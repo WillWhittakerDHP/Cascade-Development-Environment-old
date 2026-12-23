@@ -1,10 +1,11 @@
 import CascadeMemory.Balance.Meter.Basic
 
 /-!
-# What to keep when the rate is open
+# Records of the two-branch meter when the rate is open
 
 With the rate unknown and each input confined to its own range, the possible triples of constant, rate and
-branch value fix the field after every continuation; the pairs of constant and branch value do not.
+branch value fix the triples, hence the field, after every continuation (`rateTriples_add_eq`); the pairs of constant
+and branch value do not fix the field (`open_rate_pairs_insufficient`).
 -/
 
 set_option autoImplicit false
@@ -46,8 +47,6 @@ theorem mem_rateTriples_succ_iff {A : Set ℝ} {U : ℕ → Set ℝ} {s : ℕ �
     · exact hu k hk
     · exact h
 
-/-- The triples, with the ranges still to come, are a sufficient record: histories of any lengths that leave the
-same triples leave the same triples, hence the same field, after the same further readings. -/
 theorem rateTriples_add_eq {A : Set ℝ} {U₁ U₂ : ℕ → Set ℝ} {s₁ s₂ : ℕ → ℝ} {t₁ t₂ : ℕ}
     (h : rateTriples A U₁ s₁ t₁ = rateTriples A U₂ s₂ t₂) (hU : ∀ k, U₁ (t₁ + k) = U₂ (t₂ + k))
     (hs : ∀ k, s₁ (t₁ + k + 1) = s₂ (t₂ + k + 1)) (n : ℕ) :
@@ -59,8 +58,6 @@ theorem rateTriples_add_eq {A : Set ℝ} {U₁ U₂ : ℕ → Set ℝ} {s₁ s�
     rw [← Nat.add_assoc, ← Nat.add_assoc, mem_rateTriples_succ_iff, mem_rateTriples_succ_iff, ih,
       hU, hs]
 
-/-- With rates `0` and `1` and inputs in `[0, 1]`, the readings `1, 1` and `3, 1` leave the same pairs of
-constant and branch value, but a further reading `2` leaves the fields `[0, 1]` and `{1}`. -/
 theorem open_rate_pairs_insufficient :
     let s : ℝ → ℕ → ℝ := fun x k => if k = 0 then x else if k = 1 then 1 else 2
     let T : ℝ → ℕ → Set (ℝ × ℝ × ℝ) := fun x => rateTriples {0, 1} (fun _ => Set.Icc 0 1) (s x)

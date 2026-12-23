@@ -4,10 +4,9 @@ import CascadeMemory.Organization.Occurrence.SecondIncidence
 # An overlap or adjacency supplied with no participant
 
 An overlap of wholes can be supplied as a relation `O` on them, with no claim that a participant is shared.  Shared
-membership `ShareM I` is then one source of overlap: `O` contains it, and may hold where no participant of `I` is shared.
-If `O` is also symmetric, and holds of `v` with itself whenever it holds of `v` with some whole, it is the shared
-membership of `I` enlarged by a further incidence `J`, and every such enlargement gives an `O` of this kind.  The carrier
-of `J` holds names for the supplied overlaps and asserts no participant.
+membership `ShareM I` is then one source of overlap: `O` contains it, and may hold where no participant of `I` is
+shared. If `O` is also symmetric, and holds of `v` with itself whenever it holds of `v` with some whole, it is the
+shared membership of `I` enlarged by a further incidence `J`, and every such enlargement gives an `O` of this kind.
 
 An adjacency `A` can be supplied in the same way.  It is an adjacency by joints, `SecondIncidence.SecondShared`, exactly
 when it is symmetric and relates only distinct wholes that share no participant.

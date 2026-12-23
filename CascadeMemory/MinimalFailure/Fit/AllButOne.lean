@@ -3,8 +3,8 @@ import CascadeMemory.MinimalFailure.Fit.Occurrences
 /-!
 # One hypothesis with finitely many values per round
 
-For one hypothesis with at most `k` admissible values per round, the bound `k + 1` of `finC_minFail_card_le` is attained:
-`k + 1` rounds, each allowing all of `k + 1` values but its own.
+For one hypothesis with at most `k` admissible values per round, the bound `k + 1` of `finC_minFail_card_le` is
+attained: `k + 1` rounds, each allowing all of `k + 1` values but its own.
 -/
 
 set_option autoImplicit false

@@ -1,10 +1,10 @@
 import CascadeMemory.Withdrawal.Records.CorrectionGrowth
 
 /-!
-# How many correction tables there are on two states
+# The number of correction tables on two states
 
-When the step to be corrected is known, in a history of at least two steps, the tables number 4 at the first step, 6 at a
-middle one and 2 at the last, if all four operations are available (`fixedTables_ncard`); a history of one step has a
+When the step to be corrected is known, in a history of at least two steps, the tables number 4 at the first step, 6 at
+a middle one and 2 at the last, if all four operations are available (`fixedTables_ncard`); a history of one step has a
 single table.  When any step may be named, constant operations alone give a
 table fixed by the last operation (`ncard_tables_const`), while with `id`, `not` and the constants `C`, not empty, the
 number is `2 ^ n + C.ncard * (2 ^ n - 2)` at every length `n ≥ 2` (`ncard_tables_bool`).
@@ -51,7 +51,6 @@ theorem fixedTables_ncard {n k : ℕ} (hk : k < n) (hn : 2 ≤ n) (q : Bool) :
     simp only [ha, hb, zero_add, show ¬ 1 = n by omega] <;> rw [Set.ncard_eq_toFinset_card'] <;> clear * - <;>
     revert q <;> decide
 
-/-- At length one the table is that of replacing the only step, whatever the step. -/
 theorem ncard_tables_const {Q : Type} (C : Set Q) (q : Q) (n : ℕ) :
     (correctionTable (Function.const Q '' C) id q ''
       {h | h.length = n + 2 ∧ ∀ f ∈ h, f ∈ Function.const Q '' C}).ncard = C.ncard := by
@@ -76,7 +75,8 @@ theorem ncard_tables_const {Q : Type} (C : Set Q) (q : Q) (n : ℕ) :
     refine ⟨a, ha, ?_⟩
     rw [← ht h.dropLast a (by simp [hl]), e, List.dropLast_append_getLast]
   · rintro _ ⟨a, ha, rfl⟩
-    refine ⟨List.replicate (n + 1) (Function.const Q a) ++ [Function.const Q a], ⟨by simp, fun f hf => ?_⟩, ht _ a (by simp)⟩
+    refine ⟨List.replicate (n + 1) (Function.const Q a) ++ [Function.const Q a], ⟨by simp, fun f hf => ?_⟩,
+      ht _ a (by simp)⟩
     obtain rfl : f = Function.const Q a := by simpa using hf
     exact ⟨a, ha, rfl⟩
 
@@ -110,7 +110,8 @@ private theorem flags_ne (l : List Bool) : run (l.map opOf) false ≠ run (l.map
   rw [← Bool.not_false, run_not_of_flags]; simp
 
 private theorem flags_inj (hC : C.Nonempty) {l l' : List Bool} (hl : l.length = l'.length)
-    (hr : run (l.map opOf) = run (l'.map opOf)) {q : Bool} (ht : T C q (l.map opOf) = T C q (l'.map opOf)) : l = l' := by
+    (hr : run (l.map opOf) = run (l'.map opOf)) {q : Bool} (ht : T C q (l.map opOf) = T C q (l'.map opOf)) :
+    l = l' := by
   induction l generalizing l' q with
   | nil => exact (List.length_eq_zero_iff.1 hl.symm).symm
   | cons b l ih =>

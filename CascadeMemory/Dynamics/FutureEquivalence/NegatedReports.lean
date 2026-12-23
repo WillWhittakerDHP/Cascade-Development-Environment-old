@@ -5,8 +5,8 @@ import CascadeMemory.Dynamics.FutureEquivalence.LeastTranslation
 
 To reject a report is to negate its content, a value on its node and occasion.  Given both endpoint reports, "the
 midpoint is not 20" and "the valve does not drop 12" leave the same states, and acceptances and rejections keep them
-alike.  That equivalence rests on the outlet report and not on the inlet report, so a translation that puts the second
-for the first gives wrong answers once the outlet report can be withdrawn.
+alike (`fut_accNeg`).  The families stay equal when the inlet report is withdrawn (`fam_remove_inlet`), and withdrawing
+the outlet report separates them (`not_fut_full`).
 -/
 
 set_option autoImplicit false

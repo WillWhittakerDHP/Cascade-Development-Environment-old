@@ -1,18 +1,12 @@
 import CascadeMemory.Language.Identifications.DistributiveEncoding
 
 /-!
-# Where an inquiry might need common refinement
+# Withdrawal from a merge and restriction of a common refinement
 
-Three places in an inquiry about identity where common refinement of identifications could be required as an operation
-beside merge.  None of them by itself requires it.
-
-* Withdrawing an identifying ground is no operation on the merged identification, even for one known ground, a single
-  pair: the merge does not say whether the rest identifies that pair as well (`no_withdrawal_on_merge`).
-* The pairs identified in every admitted case are the common refinement `sInf G` of the cases, and pooling two families
-  refines (`sInf_union`).  Restricting the cases by evidence is no operation on that refinement
-  (`no_restriction_on_refinement`).
-* Which identifications two sources share is their common refinement, and pair flags answer it with "and" taken pair by
-  pair (`Setoid.inf_iff_and`).  With that query alone there is no obstruction, which needs merge carried as well.
+* For distinct `a` and `b`, no operation on identifications recovers `g` from the merge of `g` with the pair
+  identification of `a` and `b` (`no_withdrawal_on_merge`).
+* On a carrier with three distinct elements, no operation takes the common refinement `sInf G` of every family `G` to
+  the common refinement of the members of `G` that identify `a` and `b` (`no_restriction_on_refinement`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +32,8 @@ theorem no_restriction_on_refinement {a b c : α} (hab : a ≠ b) (hbc : b ≠ c
     ext r; simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
     exact ⟨by rintro ⟨rfl | rfl, h⟩; exacts [(hn h).elim, rfl], by rintro rfl; exact ⟨.inr rfl, trivial⟩⟩
   have h := hW {⊥, ⊤}
-  rw [h2, sInf_pair, bot_inf_eq, ← bot_inf_eq (pairSetoid a b), ← sInf_pair, hW, h1, sInf_singleton, sInf_singleton] at h
+  rw [h2, sInf_pair, bot_inf_eq, ← bot_inf_eq (pairSetoid a b), ← sInf_pair, hW, h1, sInf_singleton,
+    sInf_singleton] at h
   have : pairSetoid a b b c := h ▸ trivial
   rcases this with h | ⟨h, -⟩ | ⟨-, h⟩
   exacts [hbc h, hab h.symm, hac h.symm]

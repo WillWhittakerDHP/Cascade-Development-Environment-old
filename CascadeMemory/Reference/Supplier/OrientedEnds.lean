@@ -5,11 +5,12 @@ import CascadeMemory.Reference.Supplier.Completions
 
 Suppose that whether an answer is possible at a supplier rises with each open entry in a set `P` and falls with each
 other one, inside a given interval.  Then the answer is possible over the interval iff it is possible at one table of
-the family, the end with the known entries and the possible entries in `P` (`AtomInterval.possibleAnsOver_iff_endTable`).
-The condition holds with `P` the entries whose key `pol` sends to `true`, if `pol` orients the structural keys in the
-constraints of the input and in the condition of the answer (`AtomInterval.OrientedBy.of_keyOriented`).  So a question
-each of whose three conditions is oriented needs three evaluations, each at its own end.  For other questions the
-search over `AtomInterval.members` remains (`AtomInterval.possibleAnsOver_iff_members`).
+the family, the end with the known entries and the possible entries in `P`
+(`AtomInterval.possibleAnsOver_iff_endTable`). The condition holds with `P` the entries whose key `pol` sends to `true`,
+if `pol` orients the structural keys in the constraints of the input and in the condition of the answer
+(`AtomInterval.OrientedBy.of_keyOriented`).  So a question each of whose three conditions is oriented needs three
+evaluations, each at its own end.  For other questions the search over `AtomInterval.members` remains
+(`AtomInterval.possibleAnsOver_iff_members`).
 -/
 
 set_option autoImplicit false

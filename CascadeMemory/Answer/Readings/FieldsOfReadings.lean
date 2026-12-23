@@ -10,7 +10,7 @@ open Cascade.Supply.RetainedImage.ForcedFields (exLower)
 * `multiField_attained_iff`: an answer set is the field of some multi-reading (a nonempty set of
   meanings within the contract chosen at each stratum member) iff it consists of possible answers and
   *hits* every stratum member: each member has some meaning within its contract that either fails the
-  constraints or answers inside the set. The attainable fields form a hitting family, not an interval.
+  constraints or answers inside the set.  Every such set contains the forced answers (`forced_subset_of_hits`).
 * `single_fields_strict`: single-valued (completion-relative) readings can attain strictly fewer fields:
   on one open member with answer = meaning, `{true, false}` is a multi-reading field and no relative
   reading's field.
@@ -19,8 +19,8 @@ open Cascade.Supply.RetainedImage.ForcedFields (exLower)
   invariance (`invariant_iff_of_inert`). It can change which readings are relative and what their fields are
   (`HittingSets.inert_changes_relative_and_field`), which `Form.Joint.JInput.stratum_insensitive` excludes for joint
   forms.
-* `empty_contract_creates_invariance`: the nonempty-contract hypothesis does work: adding one member
-  with an empty contract (admitting nothing) turns a non-invariant space invariant (vacuously).
+* `empty_contract_creates_invariance`: the added members must have a meaning within their contract: adding one member
+  with an empty contract turns a non-invariant space invariant (vacuously).
 -/
 
 namespace Cascade.Answer.Readings.FieldsOfReadings
@@ -37,7 +37,6 @@ def multiField (S : Space X Sig A) (G : X → Set Sig) : Set A :=
   {a | ∃ x, S.base x ∧ ∃ σ ∈ G x, S.cons x σ ∧ S.ans x σ = a}
 
 
-/-- **Fields of multi-readings are exactly the hitting sets of possible answers.** -/
 theorem multiField_attained_iff (S : Space X Sig A) (F : Set A) :
     (∃ G, MultiRelative S G ∧ multiField S G = F) ↔
       (F ⊆ {a | S.Possible a} ∧ Sufficiency.PointDetermination.Ladder.ReadHits S F) := by
@@ -62,9 +61,6 @@ theorem multiField_attained_iff (S : Space X Sig A) (F : Set A) :
         obtain ⟨x, hb, σ, hw, hc, he⟩ := hP ha
         exact ⟨x, hb, σ, ⟨hw, fun _ => he ▸ ha⟩, hc, he⟩
 
-/-- Every hitting set contains every forced answer.  The forced and the possible answers bound sets of answers by
-inclusion, and need not be attained themselves; the two ends in `Cascade.Language.Completions.sandwich` are structures,
-completions of the presentation. -/
 theorem forced_subset_of_hits {S : Space X Sig A} {F : Set A}
     (h : Sufficiency.PointDetermination.Ladder.ReadHits S F) {a : A} (ha : S.Forced a) : a ∈ F := by
   obtain ⟨x, hb, hf⟩ := ha
@@ -72,8 +68,6 @@ theorem forced_subset_of_hits {S : Space X Sig A} {F : Set A}
   obtain ⟨hc, he⟩ := hf σ hw
   exact he ▸ hi hc
 
-/-- **Single-valued readings can attain strictly fewer fields than multi-readings.**  In `exLower` one member has two
-meanings, both within the contract and both admitting, and the answer is the meaning. -/
 theorem single_fields_strict :
     (∃ G, MultiRelative exLower G ∧ multiField exLower G = Set.univ) ∧
       ∀ M, exLower.Relative M → exLower.field M ≠ Set.univ := by
@@ -127,7 +121,6 @@ theorem possible_forced_of_inert {S T : Space X Sig A} (h : InertExtension S T) 
       rw [hc, ha]
       exact hf σ hσ
 
-/-- **Inert members never change invariance.** -/
 theorem invariant_iff_of_inert {S T : Space X Sig A} (h : InertExtension S T) :
     T.Invariant ↔ S.Invariant := by
   rw [invariant_iff, invariant_iff]
@@ -147,9 +140,6 @@ def exDifferPlus : Space (Option Bool) Bool Unit where
 /-- The same space judged only on the old members. -/
 def exDifferOld : Space (Option Bool) Bool Unit := { exDifferPlus with base := fun x => x.isSome }
 
-/-- **An empty-contract member that admits nothing can create invariance**: the old stratum is not
-invariant (`()` is possible and forced nowhere), the extended one is (vacuously). So the
-nonempty-contract half of `InertExtension.inert` does real work. -/
 theorem empty_contract_creates_invariance : ¬ exDifferOld.Invariant ∧ exDifferPlus.Invariant := by
   constructor
   · intro h

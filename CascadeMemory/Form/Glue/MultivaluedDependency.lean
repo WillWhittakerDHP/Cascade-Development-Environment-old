@@ -3,11 +3,8 @@ import CascadeMemory.Form.Glue.JoinInterface
 /-!
 # Multivalued dependency over a declared interface, and permutability
 
-Let `ω` be any setoid coarser than both kernels (a declared interface that each reading
-determines, e.g. the kernel of the coordinate overlap of two windows). The multivalued
-dependency "`ω`-related cases can be recombined" holds iff the two kernels permute and the
-declared interface is exactly their join. The dependency and permutability agree on a carrier unless the kernels permute
-while `ω` is strictly coarser than the join.
+Let `ω` be any setoid coarser than both kernels, such as the kernel of the coordinate overlap of two windows.  Any two
+`ω`-related points can be recombined iff the two kernels permute and `ω` is their join (`mvd_iff_permute_and_join_eq`).
 -/
 
 namespace Cascade.Form.Glue.MultivaluedDependency

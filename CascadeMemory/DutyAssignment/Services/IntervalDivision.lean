@@ -3,10 +3,11 @@ import CascadeMemory.DutyAssignment.Services.Division
 /-!
 # Dividing a service interval by interval
 
-Coordinates may carry a time, and a part's window may be cut into one window per interval.  Dividing with cut windows
-is possible for every service that divides with the whole ones exactly when every admitted history in the hull of the
-intended ones for the cut windows is in their hull for the whole windows.  A service that relates two instants shows
-that this can fail.  With the windows left fixed, a conjunction of services divides exactly when each conjunct does.
+Coordinates may carry a time, and a part's window may be cut into one window per interval.  Every service that divides
+with the windows `u` divides with the windows `v` exactly when every admitted history in the hull of the intended ones
+for `v` is in their hull for `u` (`divides_with_iff`).  The service that two instants agree divides with one window on
+both instants and not with a window for each (`cut_at_instants_no_division`).  With the windows left fixed, a
+conjunction of services divides exactly when each conjunct does (`division_iInter_iff`).
 -/
 
 set_option autoImplicit false
@@ -28,8 +29,6 @@ theorem division_iInter_iff {T : Type} (u : J → Set ι) (Γ G : Set (∀ i, X 
       ∀ t, ∃ D, WindowLocal u D ∧ Clears G D ∧ Sound Γ (W t) D := by
   simp only [division, Set.subset_iInter_iff]
 
-/-- Two instants, `false` and `true`, and the service that they agree.  One part whose window holds both can bear it;
-with its window cut at each instant, no division is sound. -/
 theorem cut_at_instants_no_division :
     let W : Set (Bool → Bool) := {x | x false = x true}
     (∃ D, WindowLocal (fun _ : Unit => Set.univ) D ∧ Clears W D ∧ Sound Set.univ W D) ∧

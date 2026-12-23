@@ -4,23 +4,11 @@ import CascadeMemory.Excursion.Hiding.Passage
 # Parts that a traversal changes
 
 A part with internal conditions `S` is a weighted relation on `V × S`: a passage may depend on the condition and
-change it.  The surroundings leave it as it is.  A route may use the part any number of times, and which routes exist
-from a given condition depends on the part only through the sequences of port traversals it can perform from that
-condition (`route_iff_performs`).  The single traversals it can perform are not enough (`Once.single_not_enough`).
-Whether a smaller record would do is not settled here.  One traveller moves at a time.  Under a law of the part and its
-starting condition, the law of the set of performable sequences gives every route probability
-(`RouteLaws.map_route_eq`).
-
-Assemblies of parts that share vertices are treated in `Cascade.Assembly.Ports.wsteps_iff_through`, which applies to
-places paired with conditions.  Transport of moving segments, shared witnesses and coupled formation are not connected
-to passage here.
-
-Open: several travellers or parts that respond at once, organizations that change while they do, compound and
-concurrent steps with a general presentation in higraphs, attribution to the whole, and a law in time for a feedback
-balance that carries organized channels and histories.  A statement needs the operation, the order in which its
-simultaneous changes are read, and what is to be preserved.  The parts already stated are `route_iff_performs`,
-`Feedback.ResponseWarrants.exists_stableUnder_iff` for stability under a supplied law of evolution, and
-`Correspondence.Harel.Configurations.opT_fire` for sibling transitions.
+change it.  Several parts that share conditions are one part, with all their conditions in `S`.  The surroundings leave
+the condition as it is, and one traveller moves at a time.  A route may use the part any number of times, and which
+routes exist from a given condition depends on the part only through the sequences of port traversals it can perform
+from that condition (`route_iff_performs`).  The single traversals it can perform are not enough
+(`Once.single_not_enough`).
 -/
 
 set_option autoImplicit false
@@ -46,7 +34,6 @@ inductive Thread (C : WRel V) : List (V × ℕ × V) → ℕ → V → V → Pro
   | step {l : List (V × ℕ × V)} {j k : ℕ} {a m c : V} : C j a m → Thread C l k m c → Thread C l (j + k) a c
   | use {l : List (V × ℕ × V)} {j k : ℕ} {x y c : V} : Thread C l k y c → Thread C ((x, j, y) :: l) (j + k) x c
 
-/-- Several parts that share conditions are one part here, with all of them in `S`. -/
 theorem route_iff_performs {C : WRel V} {P : WRel (V × S)} {In Face : V → Prop}
     (hP : PartOf P (In ·.1) (Face ·.1)) (hC : CtxOf C In) {k : ℕ} {a c : V} (ha : ¬ In a) (hc : ¬ In c) (s : S) :
     (∃ t, WSteps (union (still C) P) k (a, s) (c, t)) ↔

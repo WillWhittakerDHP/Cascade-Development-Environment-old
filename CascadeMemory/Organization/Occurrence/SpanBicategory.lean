@@ -7,8 +7,9 @@ import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 An occurrence structure over `A` and `B` is a 1-cell from `A` to `B` in Mathlib's bicategory of spans of types, and
 `spanEnds` is its composition.  Images preserve identities and composition, and every matrix of natural numbers over
-finite types is the multiplicity of a finite structure.  The lifts of the image relation are existence statements
-about 2-cells into the structure from structures over the selections, `Matching` among them.
+finite types is the multiplicity of a finite structure.  Each lift of the image relation holds
+iff there is a 2-cell into the structure from a structure on the selections: for `All` the one with all pairs, for `Cov`
+and `CovR` the graph of a function, for `Matching` the graph of a bijection, and for `Ex` a single pair (`lifts_iff`).
 -/
 
 set_option autoImplicit false
@@ -78,9 +79,6 @@ theorem exists_mult_eq [Fintype A] [Fintype B] [DecidableEq A] [DecidableEq B] (
   funext a b
   rw [mult_apply, Fintype.card_congr (Equiv.sigmaSubtype (a, b)), Fintype.card_fin]
 
-/-- Each lift of the image relation asks for a 2-cell into the structure from a structure on the selections: for `All`
-the one with all pairs, for `Cov` and `CovR` the graph of a function, for `Matching` the graph of a bijection, and for
-`Ex` a single pair. -/
 theorem lifts_iff (e : O → A × B) (U : Set A) (V : Set B) :
     (All (img e) U V ↔ Nonempty (cell (fun p : U × V => (p.1.1, p.2.1)) ⟶ cell e)) ∧
     (Cov (img e) U V ↔ ∃ f : U → V, Nonempty (cell (fun a : U => (a.1, (f a).1)) ⟶ cell e)) ∧

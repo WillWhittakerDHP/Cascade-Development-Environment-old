@@ -81,10 +81,8 @@ theorem obsComplete_not_necessary :
 Both are `Cascade.Withdrawal.SameFuture`: the catalogues that do not establish an exclusion are the complement of
 `Cascade.Withdrawal.Excluding` (`sameFuture_compl`), withdrawing `Y` is restricting to `Yᶜ`
 (`sameFuture_iff_sdiff`), and supports are the obstructions of that complement (`grounds_excluding_iff`,
-`Obs_eq_grounds`). -/
+`Obs_eq_grounds`).  The non-excluding catalogues of `Cascade.Support.Infinite` are the finite sets of naturals. -/
 
-/-- The non-excluding catalogues of `Cascade.Support.Infinite` are the finite sets of naturals.  So
-`Cascade.Withdrawal.Survival.future_needs_minComplete` and `finIssue_Obs_eq_not_rfut` are one example. -/
 theorem excluding_infinite_compl_eq_finIssue :
     (Cascade.Withdrawal.Excluding Set.univ Cascade.Support.Infinite.prem Cascade.Support.Infinite.q Set.univ)ᶜ =
       finIssue := by

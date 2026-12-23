@@ -4,15 +4,15 @@ import CascadeMemory.Observation.Retention.MixedFixedPoints
 /-!
 # Comparing states on the words that both can perform
 
-For operations that cannot always be performed, agreement after every word that both states can perform is still the
-greatest fixed point of one step of refinement (`agreeWhereDefined_eq_gfp`), so any relation that preserves reports and
-is preserved by the operations possible at both states lies below it.  When some report exists, a summary answers every
-word its state can perform
-exactly when its kernel lies below it (`partial_summary_iff`).  Two repertoires can be judged separately under the
-condition of `gfp_inf_eq_iff` (with `partialStep_union`), and one suffices when the other commutes with it and acts
-through the report (`agreeWhereDefined_union_of_commute`).  What is lost is transitivity (`agreeWhereDefined_not_trans`),
-and with it a coarsest summary: in the same example two exact summaries update themselves wherever the operation can be
-performed, and no exact summary is coarser than both (`no_coarsest_partial_summary`).
+For operations that cannot always be performed, agreement after every word that both states can perform is the greatest
+fixed point of one step of refinement (`agreeWhereDefined_eq_gfp`).  When some report exists, a summary answers every
+word its state can perform exactly when its kernel lies below that agreement (`partial_summary_iff`).  The step for a
+union of repertoires is the meet of the two steps (`partialStep_union`), and one repertoire suffices when the other
+commutes with it and acts through the report (`agreeWhereDefined_union_of_commute`).
+
+In the example of `agreeWhereDefined_not_trans` two exact summaries, one merging `0` with `1` and the other `1` with
+`2`, update themselves wherever the operation can be performed, and no exact summary is coarser than both
+(`no_coarsest_partial_summary`).
 -/
 
 set_option autoImplicit false
@@ -88,8 +88,6 @@ theorem agreeWhereDefined_union_of_commute {Ω₁ Ω₂ : Set Op}
   obtain ⟨u', hu', hz'⟩ := move ho w hw y t' ht' z' hz'
   exact hk o ho u u' (hxy w hw u hu u' hu') z hz z' hz'
 
-/-- The states and operation of `agreeWhereDefined_not_trans`.  One summary merges `0` with `1`, the other `1` with
-`2`. -/
 theorem no_coarsest_partial_summary :
     let act := fun (s : Fin 5) (_ : Unit) => (![some 3, none, some 4, none, none] s : Option (Fin 5))
     let obs := fun s : Fin 5 => decide (s = 3)

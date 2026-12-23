@@ -2,20 +2,15 @@ import CascadeMemory.Histories.Records.UnionSummaries
 import CascadeMemory.Histories.Records.StepDetermination
 
 /-!
-# Which criteria survive on a declared class of families
+# Criteria on a declared class of families
 
-The criteria for the reading and for the joint record were found by comparing small families.  They keep their force on
-any class that contains these: the reading criterion on a class of admissible attributions that contains the
-admissible singletons (`reading_congr_iff_of_singletons`), and the step criterion on a class that contains the
-families of one or two histories, where determination implies determination over the finite families, that is,
-monotonicity in the type (`StepDet.finite_of_pairs`; with finite types all these are equivalent, by
-`stepDet_univ_iff_finite` and `StepDet.mono`).  For admission and withdrawal nothing depends on the class, since
-`opEquiv_iff_grounds` compares two families at a time.
+The reading criterion holds on every class of admissible attributions that contains the admissible singletons
+(`reading_congr_iff_of_singletons`).  On a class that contains the families of one or two histories, step determination
+implies step determination over the finite families (`StepDet.finite_of_pairs`).
 
-Other classes consist of the unions of given blocks: the attributions that keep every lawful continuation of the pasts
-they allow, or the families reachable from arbitrary initial ones.  There the step criterion is one of blocks: whatever
-combination a block satisfies after the step, it satisfies some combination before it that no block satisfies at the
-same reading without satisfying the first after the step (`stepDet_unions_iff`).
+For the class of unions of given blocks, the step criterion is one of blocks: whatever combination a block satisfies
+after the step, it satisfies some combination before it that no block satisfies at the same reading without satisfying
+the first after the step (`stepDet_unions_iff`).
 -/
 
 set_option autoImplicit false

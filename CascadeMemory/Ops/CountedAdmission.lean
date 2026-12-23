@@ -6,18 +6,14 @@ import Cascade.Answer.Organizations
 # Admission counted on the searching routes
 
 Admission on the polar, `which` and listed-organization routes is `Cascade.Input.checkWF` and a scope check of the
-question, which no counter covers.  `admissionC` takes the same decision through the tabulated check
-`Combined.Public.wfC` (`admissionC_val`) within `admissionBound`, a polynomial in the sizes of the tables and formulas,
-also where containment is shared.  With it each route's total covers the check of the input, the scope check of the
-question and the searches (`polar_work_le`, `which_work_le`, `organizations_work_le`).
+question.  `admissionC` takes the same decision through the tabulated check `Combined.Public.wfC` (`admissionC_val`)
+within `admissionBound` (`admissionC_work_le`).  With it each route's total covers the check of the input, the scope
+check of the question and the searches (`polar_work_le`, `which_work_le`, `organizations_work_le`).
 
-What a route does around these is not counted.  For listed organizations that is the port test of
-`Cascade.Alternatives.runF` (the blobs named by the question, laws and constraints lie below `k`, and every alternative
-has at least `k` blobs) and the combining of the verdicts, and for `which` the joining of the statuses into one answer.
-
-Each total adds steps of two cost models, that of `Ops.Costed` for admission and the operations of the frontier search.
-Grounding and the choice of a variable order have no work model and are in neither, and the bounds of the searches are
-computed from the input but are not polynomial in it.
+The totals leave out, for listed organizations, the port test of `Cascade.Alternatives.runF` and the combining of the
+verdicts, and for `which` the joining of the statuses into one answer.  Each total adds steps of two cost models, that
+of `Ops.Costed` for admission and the operations of the frontier search.  Grounding and the choice of a variable order
+are in neither.
 -/
 
 set_option autoImplicit false
@@ -51,7 +47,8 @@ theorem admissionC_work_le (dep : ℕ) (I : Input) (φs : List Fml) :
     (admissionC dep I φs).work ≤ admissionBound I φs := by
   have h1 := wfC_work_le I
   have h2 := allP_work_le_sum (fmlOKP I I.laws.length dep) φs
-  have h3 : (φs.map fun φ => (fmlOKP I I.laws.length dep φ).work).sum ≤ (φs.map fun φ => φ.size * (I.laws.length + 8)).sum :=
+  have h3 : (φs.map fun φ => (fmlOKP I I.laws.length dep φ).work).sum ≤
+      (φs.map fun φ => φ.size * (I.laws.length + 8)).sum :=
     List.sum_le_sum fun φ _ => fmlOKP_work_le I _ dep φ
   rw [List.sum_map_mul_right] at h3
   simp only [admissionC, admissionBound, lengthC]
@@ -73,7 +70,8 @@ theorem which_work_le {I : Input} {κ p : Fml} {b w : Option ℕ}
     (admissionC 1 I [κ, p]).val = (I.checkWF && whichOK I κ p) ∧
     (admissionC 1 I [κ, p]).work +
         ((List.range I.nDesc).map fun x => (closureRunW (withWhich I κ p) (whichQ I x) b w).2).sum ≤
-      admissionBound I [κ, p] + ((List.range I.nDesc).map fun x => closureBound (withWhich I κ p) (whichQ I x)).sum := by
+      admissionBound I [κ, p] +
+        ((List.range I.nDesc).map fun x => closureBound (withWhich I κ p) (whichQ I x)).sum := by
   refine ⟨by simp [admissionC_val, whichOK], Nat.add_le_add (admissionC_work_le ..) (List.sum_le_sum fun x hx => ?_)⟩
   exact closureRunW_ops_le (h x (List.mem_range.1 hx)).choose_spec
 

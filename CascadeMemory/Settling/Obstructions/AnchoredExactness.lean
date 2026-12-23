@@ -5,10 +5,10 @@ import CascadeMemory.Settling.Obstructions.BlockSensitivity
 # Anchored adversaries are certificate complexity
 
 An adversary system with `Γ` at level `n` all of whose parts contain the case `x` exists exactly when `x ∈ Γ` and every
-agreement cell of `x` in `Γ` on at most `n` accessible tests is unwarranted (`exists_anchored_adversary_iff`).  The classical gap between certificate complexity
-and block sensitivity separates the two certificates: the empty set together with the `(n + 1)`-subsets of `2n + 1`
-positions, asked "is it empty?" with membership tests, has an anchored adversary at `n` and no block-sensitivity
-certificate at any allowance `m ≥ 1` (`Examples.MajorityLayer`).
+agreement cell of `x` in `Γ` on at most `n` accessible tests is unwarranted (`exists_anchored_adversary_iff`).  Such a
+system can exist without a block-sensitivity certificate: the empty set
+together with the `(n + 1)`-subsets of `2n + 1` positions, asked "is it empty?" with membership tests, has an anchored
+adversary at `n` and no block-sensitivity certificate at any allowance `m ≥ 1` (`Examples.MajorityLayer`).
 -/
 
 set_option autoImplicit false
@@ -71,7 +71,8 @@ theorem anchored (n : ℕ) (T : Finset (Fin (2 * n + 1))) (hT : T.card ≤ n) :
   have : s ≠ ∅ := fun e => by simp [e] at hc
   simp_all [R]
 
-theorem no_blockCert (n : ℕ) {m : ℕ} (hm : 1 ≤ m) (x : Finset (Fin (2 * n + 1))) (B : Fin (m + 1) → Set (Fin (2 * n + 1)))
+theorem no_blockCert (n : ℕ) {m : ℕ} (hm : 1 ≤ m) (x : Finset (Fin (2 * n + 1)))
+    (B : Fin (m + 1) → Set (Fin (2 * n + 1)))
     (xs : Fin (m + 1) → Finset (Fin (2 * n + 1))) : ¬ BlockCert R (t n) Set.univ m (G n) x B xs := by
   intro hc
   have hd := hc.disjoint (show (⟨0, by omega⟩ : Fin (m + 1)) ≠ ⟨1, by omega⟩ by simp)

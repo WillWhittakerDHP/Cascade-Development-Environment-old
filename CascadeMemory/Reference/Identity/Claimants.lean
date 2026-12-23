@@ -2,17 +2,15 @@ import Cascade.Answer.Field
 import Cascade.Reference.Consequences
 
 /-!
-# Which subject?
+# Questions about a subject and claimants to an identity
 
-A question about a subject can be asked in two ways.  About the bearer of a description, whichever it is, a question
-is a function of the bearer.  Where two descriptions certainly have one bearer, `0` or `1`, its possible answers are
-those for `0` and for `1` (`bearer_answers`): both stay possible when the two differ, in organization or otherwise,
-and certain co-reference does not say which obtains.
+Where two descriptions certainly have one bearer, `0` or `1`, the possible answers to a question `f` about the bearer
+of either description are those for `0` and for `1` (`bearer_answers`).
 
-"Which earlier subject is this?" is answered by the set of claimants under a supplied relation of continuity
-(`claimants`).  If there are candidates, it is settled exactly when it is settled of each whether it is a claimant
-(`claimants_determined_iff`).  While it is open the answers for the single candidates do not determine it: they are the
-same whether there is certainly one claimant or there are none or two (`statuses_not_enough`).
+`claimants` is the set of earlier subjects that a later one continues, under a supplied relation of continuity.  If
+there are candidates, it is settled exactly when it is settled of each whether it is a claimant
+(`claimants_determined_iff`).  While it is open the answers for the single candidates do not determine it: they are
+the same whether there is certainly one claimant or there are none or two (`statuses_not_enough`).
 -/
 
 set_option autoImplicit false
@@ -21,8 +19,6 @@ namespace Cascade.Reference.Identity
 
 open Cascade.Answer
 
-/-- `f b` is anything that is asked of the candidate bearer `b`, such as an answer about the whole it is, read by
-its own organization. -/
 theorem bearer_answers {X : Type} (A : Atoms) (f : ℕ → X) {d : ℕ} (hd : d < 2) :
     Field {W | AdmissibleA A CorefOpen.I W} (fun W => (W.ref d).map f) = {some (f 0), some (f 1)} := by
   ext x
@@ -37,12 +33,7 @@ theorem bearer_answers {X : Type} (A : Atoms) (f : ℕ → X) {d : ℕ} (hd : d 
 
 variable {M E L : Type}
 
-/-- The earlier subjects that `b` continues in the case `m`.  The answer to "which one is it?" is *none* if the set is
-empty, and it can have one member or several: in `statuses_not_enough` a relation has two claimants in one case.  That
-several are claimants in one case differs from its being open which one is.  In the converse situation several later
-subjects continue one earlier subject, as two hulls continue one ship under the disjunction of the two criteria of
-`Cascade.State.Present.Stages.Examples.Planks.two_claimants`; the set of them is `claimants` of the reversed
-relation. -/
+/-- The earlier subjects that `b` continues in the case `m`: none, one or several. -/
 def claimants (R : M → E → L → Prop) (b : L) (m : M) : Set E := {a | R m a b}
 
 theorem claimants_determined_iff [Nonempty E] {Γ : Set M} {R : M → E → L → Prop} {b : L} {S : Set E} :

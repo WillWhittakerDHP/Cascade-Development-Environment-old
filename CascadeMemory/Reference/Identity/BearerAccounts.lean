@@ -4,21 +4,18 @@ import Cascade.Observation
 import CascadeMemory.Reference.Supplier.NoAtoms
 
 /-!
-# What binds attributions to one subject? (Phase A, downstream of locked N-r2)
+# Bearers as tokens and as profiles
 
-Rival accounts of a bearer:
+In the reference language a bearer is a natural-number token.  Its profile is what is attributed to it: existence,
+attribute values and structural facts.  `merge f` redirects referents along a map `f` of tokens.
 
-* **Token account (N-r2 as adopted).** A bearer is a natural-number token. A `World` supplies
-  existence `ex b`, Boolean attribute values `val a b` and the referent of each description.
-  Organization is a separate supplier (`Atoms`), fixed for a whole admissible family.
-* **Profile account.** A bearer is understood through the attributions it carries; two tokens
-  with the same attribution profile are the same subject.
-
-`merge` identifies tokens through `f` while keeping existence, attributes and structural atoms.
-The theorems show exactly which part of the formula language notices: only `refIs` and
-`coref`, the primitives that test equality of referents. Every other formula has the same truth
-value after merging tokens with equal profiles. Co-reference is then the witness that the
-profile quotient is not a meaning-preserving reduction.
+* If `f` keeps profiles, every formula without `refIs`, `coref` and law calls keeps its truth value
+  (`merge_invariant`), and so does the answer to a question built from such formulas (`merge_answer`).
+* Two bearers with one profile are told apart by co-reference: it fails in one admitted interpretation and holds in
+  the other, and after the merge it holds in both (`coref_separates`, `count_separates`).  On the input `twinInput`
+  the question of co-reference is open (`coref_open`).
+* An encoding that gives a position and its occupant one token at each occasion identifies the occupants of different
+  occasions (`collapse_forces_merge`).
 -/
 
 namespace Cascade.Reference.Identity.BearerAccounts
@@ -26,14 +23,13 @@ namespace Cascade.Reference.Identity.BearerAccounts
 open Cascade Cascade.Reference
 open Cascade.Reference.Supplier (noAtoms)
 
-/-- Identify bearer tokens through `f`. Existence and attribute values are left as they are,
-so `f` must preserve them for the merged world to carry the same profiles. -/
+/-- Redirect every referent through `f`.  Existence and attribute values are left as they are. -/
 def merge (f : Nat → Nat) (W : World) : World where
   ref d := (W.ref d).map f
   ex := W.ex
   val := W.val
 
-/-- `f` preserves every attribution N can make of a token other than referent equality. -/
+/-- `f` preserves every attribution the reference language can make of a token other than referent equality. -/
 structure ProfilePreserving (A : Atoms) (W : World) (f : Nat → Nat) : Prop where
   ex : ∀ b, W.ex (f b) = W.ex b
   val : ∀ a b, W.val a (f b) = W.val a b
@@ -42,9 +38,7 @@ structure ProfilePreserving (A : Atoms) (W : World) (f : Nat → Nat) : Prop whe
   inComponent : ∀ X c b, A.inComponent X c (f b) ↔ A.inComponent X c b
   reaches : ∀ b Y ℓ, A.reaches (f b) Y ℓ ↔ A.reaches b Y ℓ
 
-/-- Formulas that never test whether two referents are equal or which token a referent is.
-Definitional laws are excluded to keep the induction on formulas; unfolding a law yields a body
-that must itself be checked. -/
+/-- Formulas that never test whether two referents are equal or which token a referent is, and call no law. -/
 def RefEqFree : Fml → Prop
   | .tt | .ff => True
   | .not p => RefEqFree p
@@ -54,8 +48,6 @@ def RefEqFree : Fml → Prop
   | .refIs _ _ | .coref _ _ | .law _ _ => False
   | .allQ κ p | .someQ κ p => RefEqFree κ ∧ RefEqFree p
 
-/-- **Profile invariance.** Merging tokens with equal profiles changes no formula that avoids
-referent equality. -/
 theorem merge_invariant {A : Atoms} {W : World} {f : Nat → Nat} (hf : ProfilePreserving A W f)
     (n : Nat) (L : List Law) :
     ∀ (φ : Fml) (env : List Nat), RefEqFree φ →
@@ -115,8 +107,6 @@ theorem merge_invariant {A : Atoms} {W : World} {f : Nat → Nat} (hf : ProfileP
       · rintro ⟨x, hx, hκ, hp⟩; exact ⟨x, hx, (ihκ _ h.1).1 hκ, (ihp _ h.2).1 hp⟩
       · rintro ⟨x, hx, hκ, hp⟩; exact ⟨x, hx, (ihκ _ h.1).2 hκ, (ihp _ h.2).2 hp⟩
 
-/-- Consequently every question built without referent equality has the same answer in the
-merged world. -/
 theorem merge_answer {A : Atoms} {I : InputA} {W : World} {f : Nat → Nat}
     (hf : ProfilePreserving A W f) (hL : I.laws = []) (q : Question)
     (hp : RefEqFree q.presup) (hb : RefEqFree q.body) :
@@ -126,17 +116,14 @@ theorem merge_answer {A : Atoms} {I : InputA} {W : World} {f : Nat → Nat}
 
 /-! ## Two separately identified bearers with one profile -/
 
-/-- Description 0 is anchored to bearer 0; description 1 may denote bearer 0 or bearer 1.
-Both bearers exist and every attribute is false for both. -/
+/-- Description 0 refers to bearer 0 and description 1 to bearer `second`.  Bearers 0 and 1 exist, and every attribute
+is false for both. -/
 def twin (second : Nat) : World where
   ref d := if d = 0 then some 0 else if d = 1 then some second else none
   ex b := decide (b < 2)
   val _ _ := false
 
-/-! With no organization at all (`Cascade.Reference.Supplier.noAtoms`: every atom is empty) the
-profiles also agree structurally. -/
-
-/-- The profile quotient: bearer 1 is identified with bearer 0. -/
+/-- Bearer 1 is sent to bearer 0. -/
 def toFirst (b : Nat) : Nat := if b = 1 then 0 else b
 
 theorem twin_profiles (s : Nat) : ProfilePreserving noAtoms (twin s) toFirst where
@@ -147,9 +134,6 @@ theorem twin_profiles (s : Nat) : ProfilePreserving noAtoms (twin s) toFirst whe
   inComponent _ _ _ := Iff.rfl
   reaches _ _ _ := Iff.rfl
 
-/-- **The separating question.** With identical profiles, the token account leaves the
-co-reference of the two descriptions open: it holds in one admitted case and fails in the other.
-After the profile quotient it holds in both. -/
 theorem coref_separates :
     ¬ corefA (twin 1) 0 1 ∧ corefA (twin 0) 0 1 ∧
     corefA (merge toFirst (twin 1)) 0 1 ∧ corefA (merge toFirst (twin 0)) 0 1 := by
@@ -158,14 +142,12 @@ theorem coref_separates :
   simp [twin] at h0 h1
   omega
 
-/-- The counting question also separates: two distinct existing referents in one account,
-one in the other. Here the "count" is whether descriptions 0 and 1 denote different bearers. -/
 theorem count_separates :
     (twin 1).ref 0 ≠ (twin 1).ref 1 ∧ (merge toFirst (twin 1)).ref 0 = (merge toFirst (twin 1)).ref 1 := by
   refine ⟨by simp [twin], ?_⟩
   simp [merge, twin, toFirst]
 
-/-- The same twins as an actual inquiry: description 1 has candidates bearer 0 and bearer 1. -/
+/-- Description 0 has the candidate 0 and description 1 the candidates 0 and 1. -/
 def twinInput : InputA := ⟨2, [[some 0], [some 0, some 1]], [], [], [], []⟩
 
 def corefQ : Question := ⟨.tt, .coref (.d 0) (.d 1)⟩
@@ -187,8 +169,6 @@ theorem twin_admitted (s : Nat) (hs : s < 2) : AdmissibleA noAtoms twinInput (tw
   · intro c hc; simp [twinInput] at hc
   · intro r hr; simp [twinInput] at hr
 
-/-- **Verdict level** (contributed by the critic). Under the token account the co-reference
-question is underdetermined on an actual input: both twins are admitted and answer differently. -/
 theorem coref_open :
     PossibleAnsA noAtoms twinInput corefQ .yes ∧ PossibleAnsA noAtoms twinInput corefQ .no := by
   refine ⟨⟨twin 0, twin_admitted 0 (by decide), ?_⟩, ⟨twin 1, twin_admitted 1 (by decide), ?_⟩⟩
@@ -197,8 +177,6 @@ theorem coref_open :
 
 /-! ## Re-identification across occasions -/
 
-/-- A single-sorted encoding that collapses each position with whichever unit occupies it at
-each occasion. If the occupant changes, the encoding is forced to identify the two units. -/
 theorem collapse_forces_merge {P U T Tok : Type} (occ : T → P → U) (enc : P ⊕ U → Tok)
     (collapses : ∀ t p, enc (.inl p) = enc (.inr (occ t p)))
     (p : P) (t₀ t₁ : T) : enc (.inr (occ t₀ p)) = enc (.inr (occ t₁ p)) := by

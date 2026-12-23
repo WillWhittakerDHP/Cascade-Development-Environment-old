@@ -4,21 +4,17 @@ import Mathlib.GroupTheory.Congruence.Basic
 /-!
 # The monoid of repairs and installations under evicting occupancy
 
-*It is a direct product.*  Constituent repairs and installations write and read different components, so words of them act
-equally iff, given two conditions, they have the same last repairs and their installations act equally
-(`runRI_action_eq_iff`); every pair of the two occurs (`exists_word`).  What is lost, compared with total occupancy, is
-only the factorization of the installations over the roles (`runInstalls_occ_iff`).
+*It is a direct product.*  Constituent repairs and installations write and read different components, so words of
+them act equally iff, given two conditions, they have the same last repairs and their installations act equally
+(`runRI_action_eq_iff`); every pair of the two occurs (`exists_word`).
 
 *Presentation of the installations.*  Given a condition, two words of installations act equally iff the equations `Law`
-lead from one to the other (`runInstalls_eq_iff_conGen`).  All but one of them are between words of at most three letters and hold for all
-types of roles and constituents.  The last says that a word that installs at every role, or installs every constituent,
-loses what came before it.
+lead from one to the other (`runInstalls_eq_iff_conGen`).  All but one of them are between words of at most three
+letters and hold for all types of roles and constituents.  The last says that a word that installs at every role,
+or installs every constituent, loses what came before it.
 
-The proof brings a word that ends in `s` to a normal form: `s` preceded by one letter for each role and each constituent
-touched, then the installations that survive.
-
-*Future equivalence.*  With two roles, configurations that agree at role level after every word of installations are
-equal, also when a constituent may start at several roles (`evictOcc_future_equiv_iff`).
+A word that ends in `s` has a normal form: `s` preceded by one letter for each role and each constituent touched, then
+the installations that nothing later undoes (`prod_eq_normal`).
 -/
 
 set_option autoImplicit false
@@ -26,23 +22,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.Occupancy.Replacement.Evicting
 
 variable {R K V : Type} [DecidableEq R] [DecidableEq K]
-
-theorem evictOcc_future_equiv_iff [Nontrivial R] (occ occ' : R → Option K) (cond cond' : K → V) :
-    (∀ (w : List (R × K)) (r : R), (w.foldl (fun o x => evictOcc o x.1 x.2) occ r).map cond =
-      (w.foldl (fun o x => evictOcc o x.1 x.2) occ' r).map cond') ↔ occ = occ' ∧ cond = cond' := by
-  refine ⟨fun h => ⟨funext fun r => ?_, funext fun k => ?_⟩, by rintro ⟨rfl, rfl⟩ _ _; rfl⟩
-  · obtain ⟨s, hs⟩ := exists_ne r
-    have h0 := h [] r
-    have h1 (k) := h [(s, k)] r
-    simp only [List.foldl, evictOcc, hs.symm, if_false] at h0 h1
-    rcases e : occ r with _ | k <;> rcases e' : occ' r with _ | k' <;> simp only [e, e'] at h0 h1
-    · rfl
-    · cases h0
-    · cases h0
-    · by_contra hk
-      simpa [show k' ≠ k from fun h => hk (h ▸ rfl)] using h1 k
-  · obtain ⟨r⟩ := (inferInstance : Nonempty R)
-    simpa [evictOcc] using h [(r, k)] r
 
 /-! ## The direct product -/
 

@@ -4,15 +4,14 @@ import Mathlib.Data.Finset.Max
 /-!
 # The checks of a glued presentation
 
-A well-declared presentation always passes the consistency check `presOK`: below each referent stands a holder. Under
+A well-declared presentation always passes the consistency check `presOK` (`presOK_of_wellDeclared`). Under
 the sealed gluing contract `Form.Pres.GlueOK`, a glued presentation passes the realizability check `knownOK`, or the
-resolution check `resolved`, exactly when both pieces do, so it has a completion exactly when each piece has one. What
-needs both pieces is `GlueOK` itself.
+resolution check `resolved`, exactly when both pieces do (`knownOK_glue`, `resolved_glue`), so it has a completion
+exactly when each piece has one (`nonempty_glue_iff`).
 
-Two answers computed from summaries agree under a condition read off the order in which `Form.Pres.askSumm` consults
-its inputs. For two sealed assemblies over one interface and one cut set, with equal summaries at one bound and
-endpoints in the cut set, realizability must agree always, and resolution only when the glued presentation is
-realizable and the top search finds a route.
+For two sealed assemblies over one interface and one cut set, with equal summaries at one bound and endpoints in the
+cut set, the answers agree exactly when realizability agrees and, if the glued presentation is realizable and the top
+search finds a route, resolution agrees too (`ask_glue_eq_iff`).
 -/
 
 set_option autoImplicit false

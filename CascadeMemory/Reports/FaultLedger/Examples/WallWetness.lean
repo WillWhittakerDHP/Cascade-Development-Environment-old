@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Answer.Field.Persistence.Levels
 
 /-!
-# B067 Part 2 — the wall example
+# Two cost rules on three days of wetness reports
 
 Histories `H = Fin 3 → Bool` (`true` = wet; indices 0, 1, 2 = Mon, Tue, Wed). `changes h` counts
 the `i ∈ {0, 1}` with `h i ≠ h (i+1)`. A report has a source and an optional content
@@ -15,7 +15,15 @@ Two cost rules on a delivery log:
 * `transmission d xs h = d * changes h + Σ` over maximal contiguous runs of reports from one
   logger (each inspection report its own run) containing a violated report, of the run's cost.
 
-Everything concrete is checked by `decide` (no `native_decide`).
+Results:
+* Under `transmission 6` two delivery orders of the same three reports give opposite Wednesday answers
+  (`order_matters_d6`).  Among `d = 2, …, 6` the answers for `C, A, B` and `A, C, B` differ only at `d = 5` and `d = 6`
+  (`best_CAB`, `best_ACB`, `wed_CAB_ACB`, `OrderEffects.wed_ACB_d34`).
+* The per-source cost after a new report is not a function of the cost before it and the report
+  (`no_exact_update_from_costs`), and for `d = 6` no such function gives the right Wednesday answers
+  (`no_answer_exact_update_from_costs`).
+* Withdrawing the content of a report and deleting the report can give different Wednesday answers under `transmission`
+  (`withdraw_vs_delete`), and always give the same costs under `perSource` (`perSource_withdraw_eq_delete`).
 -/
 
 namespace Cascade.Reports.FaultLedger.Examples.WallWetness
@@ -49,7 +57,7 @@ def Report.viol (r : WallWetness.Report) (h : H) : Bool :=
   | none => false
   | some (d, v) => h d != v
 
-/-- Withdraw the content, keep the delivery occurrence. -/
+/-- Withdraw the content, and keep the report in the log. -/
 def Report.withdraw (r : WallWetness.Report) : WallWetness.Report := { r with content := none }
 
 @[simp] lemma Report.viol_withdraw (r : WallWetness.Report) (h : H) : r.withdraw.viol h = «false» := rfl
@@ -71,7 +79,6 @@ lemma length_withdrawAt (i : ℕ) (xs : List WallWetness.Report) : (withdrawAt i
   | nil => cases i <;> rfl
   | cons r rs ih => cases i <;> simp [withdrawAt, Report.withdraw, ih]
 
--- The reports of the brief.
 def A : WallWetness.Report := ⟨.L1, some (0, true)⟩
 def B : WallWetness.Report := ⟨.L1, some (1, true)⟩
 def C : WallWetness.Report := ⟨.I, some (2, false)⟩
@@ -114,7 +121,7 @@ def transmission (d : ℕ) (xs : List WallWetness.Report) (h : H) : ℕ := d * c
 /-- Present answer on Wednesday. -/
 def wed (h : H) : Bool := h 2
 
-/-! ## (2a) The table, under transmission -/
+/-! ## The table, under transmission -/
 
 lemma runs_CAB : runs [C, A, B] = [[C], [A, B]] := by decide
 lemma runs_ACB : runs [A, C, B] = [[A], [C], [B]] := by decide
@@ -135,7 +142,6 @@ theorem table_ACB (d : ℕ) :
      rw [show changes WWD = 1 by decide, show transPen [A, C, B] WWD = 0 by decide];
      rw [show changes WWW = 0 by decide, show transPen [A, C, B] WWW = 5 by decide]] <;> simp
 
-/-- Best sets for `C, A, B` under transmission, `d = 2, …, 6`. -/
 theorem best_CAB :
     bestF (transmission 2 [C, A, B]) = {WWD} ∧
     bestF (transmission 3 [C, A, B]) = {DDD, WWD} ∧
@@ -144,7 +150,6 @@ theorem best_CAB :
     bestF (transmission 6 [C, A, B]) = {DDD} := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-- Best sets for `A, C, B` under transmission, `d = 2, …, 6`. -/
 theorem best_ACB :
     bestF (transmission 2 [A, C, B]) = {WWD} ∧
     bestF (transmission 3 [A, C, B]) = {WWD} ∧
@@ -153,8 +158,6 @@ theorem best_ACB :
     bestF (transmission 6 [A, C, B]) = {WWW} := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-- Wednesday answers. The order of delivery changes the present answer at `d = 5` and `d = 6` only, among `d = 2, …, 6`.
-At `d = 3` and `d = 4` the best sets differ and the answers agree (`OrderEffects.wed_ACB_d34`). -/
 theorem wed_CAB_ACB :
     (bestF (transmission 2 [C, A, B])).image wed = {false} ∧
     (bestF (transmission 2 [A, C, B])).image wed = {false} ∧
@@ -165,16 +168,13 @@ theorem wed_CAB_ACB :
     (bestF (transmission 6 [A, C, B])).image wed = {true} := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-- At `d = 6` the two delivery orders of the same three reports give opposite Wednesday answers
-(as sets of answers of the minimisers, `ans` of Part 1). -/
 theorem order_matters_d6 :
     ans wed (transmission 6 [C, A, B]) = {false} ∧ ans wed (transmission 6 [A, C, B]) = {true} := by
   rw [ans_eq_image, ans_eq_image]
   exact ⟨by rw [(wed_CAB_ACB.2.2.2.2.2.1)]; simp, by rw [(wed_CAB_ACB.2.2.2.2.2.2)]; simp⟩
 
-/-! ## (2b) Forgetting witness, per-source rule -/
+/-! ## No update from costs, per-source rule -/
 
-/-- `[A, C]` and `[A', C]` have the same per-source cost at every history, for every `d`. -/
 theorem perSource_AC_eq (d : ℕ) : perSource d [A, C] = perSource d [A', C] := by
   funext h
   simp only [perSource]
@@ -182,20 +182,16 @@ theorem perSource_AC_eq (d : ℕ) : perSource d [A, C] = perSource d [A', C] := 
   revert h
   decide
 
-/-- After appending `B` they differ at `DDD` (for every `d`). -/
 theorem perSource_ACB_ne (d : ℕ) : perSource d [A, C, B] DDD ≠ perSource d [A', C, B] DDD := by
   simp only [perSource, show perSourcePen [A, C, B] DDD = 3 by decide,
     show perSourcePen [A', C, B] DDD = 6 by decide]
   omega
 
-/-- At `d = 6` the Wednesday answers after appending `B` differ: dry versus wet. -/
 theorem wed_after_B_d6 :
     (bestF (perSource 6 [A, C, B])).image wed = {false} ∧
       (bestF (perSource 6 [A', C, B])).image wed = {true} := by
   constructor <;> decide
 
-/-- **No exact update from costs.** There is no rule computing the per-source cost after a new
-report from the cost before it and the report (any `d`). -/
 theorem no_exact_update_from_costs (d : ℕ) :
     ¬ ∃ U : (H → ℕ) → WallWetness.Report → (H → ℕ),
       ∀ xs r, perSource d (xs ++ [r]) = U (perSource d xs) r := by
@@ -205,9 +201,6 @@ theorem no_exact_update_from_costs (d : ℕ) :
   rw [perSource_AC_eq d, ← h2] at h1
   exact perSource_ACB_ne d (congrFun h1 DDD)
 
-/-- **No answer-exact update from costs.** Even asking only that the present Wednesday answers be
-right: no rule from (cost before, report) to a cost whose minimisers give the right answer
-(`d = 6`). -/
 theorem no_answer_exact_update_from_costs :
     ¬ ∃ U : (H → ℕ) → WallWetness.Report → (H → ℕ),
       ∀ xs r, ans wed (perSource 6 (xs ++ [r])) = ans wed (U (perSource 6 xs) r) := by
@@ -220,15 +213,13 @@ theorem no_answer_exact_update_from_costs :
   rw [e1, e2, wed_after_B_d6.1, wed_after_B_d6.2] at h1
   simp at h1
 
-/-! ## (2c) Withdrawal versus deletion, transmission rule
+/-! ## Withdrawal versus deletion, transmission rule
 
 A withdrawn report still separates its neighbours, so an effect of the order of arrival can outlast the withdrawal:
 with the content of `C` withdrawn, `A, C, B, X` and `C, A, B, X` give opposite Wednesday answers
 (`order_effect_survives_withdrawal`). -/
 
-/-- Withdrawing `C` (position 1) in `A, C, B, X` keeps its occurrence. -/
 lemma withdrawAt_ACBX : withdrawAt 1 [A, C, B, X] = [A, C.withdraw, B, X] := rfl
-/-- Deleting it gives `A, B, X`. -/
 lemma deleteAt_ACBX : deleteAt 1 [A, C, B, X] = [A, B, X] := rfl
 
 lemma runs_withdrawn : runs [A, C.withdraw, B, X] = [[A], [C.withdraw], [B], [X]] := by decide
@@ -243,8 +234,6 @@ theorem withdraw_costs :
     transmission 6 (deleteAt 1 [A, C, B, X]) WWW = 5 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> decide
 
-/-- **Withdrawal is not deletion** under the transmission rule: the Wednesday answer is wet after
-withdrawing `C`'s content and dry after deleting `C`. -/
 theorem withdraw_vs_delete :
     (bestF (transmission 6 (withdrawAt 1 [A, C, B, X]))).image wed = {true} ∧
       (bestF (transmission 6 (deleteAt 1 [A, C, B, X]))).image wed = {false} := by
@@ -255,8 +244,6 @@ theorem order_effect_survives_withdrawal :
       (bestF (transmission 6 (withdrawAt 0 [C, A, B, X]))).image wed = {false} := by
   constructor <;> decide
 
-/-- Under the per-source rule, withdrawal and deletion are indistinguishable (every log, every
-position, every history): a contentless entry contributes nothing and separates nothing. -/
 theorem perSource_withdraw_eq_delete (d i : ℕ) (xs : List WallWetness.Report) :
     perSource d (withdrawAt i xs) = perSource d (deleteAt i xs) := by
   funext h

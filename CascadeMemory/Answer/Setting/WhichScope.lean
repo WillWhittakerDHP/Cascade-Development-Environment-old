@@ -10,7 +10,7 @@ only laws that the input has (`whichExec_correct`); the scope check `Inquiry.whi
 
 * The premise on the constraints is needed: a constraint that calls the first missing law is false of it in the input
   and calls the appended law in the encoding (`undeclared_call_in_constraint`).
-* The scope check guards meaning.  A call of an undeclared law is false, so a question that makes one still has a
+* A call of an undeclared law is false, so a question that makes one still has a
   correct answer in the sense of `WhichCorrect`, here that no description is an answer (`undeclared_call_in_question`).
 -/
 

@@ -6,17 +6,17 @@ import CascadeMemory.Observation.Filtering.BayesSupport
 # Disturbing tests with noisy readings
 
 The relation between the original condition and the current state becomes a joint weight, and a test becomes a kernel
-from the current state to a reading and a next state.  Weights on the original condition pass through every step, so
-grounds about it commute with steps (`predict_const_mul`).  Let a reply reported as `a` be corrected to `b` with the
-transcript kept, and let the chance of that misreport, given `b`, not depend on the original.  Then the weights are
-those of the likelihood of `b` and the readings, up to a factor that is the same for every original and state
-(`recordWeight_eq`).  If the chance that `a` is reported truly does not depend on the original either, the weights with
-`a` taken at face value have the same form (`b = a`), and the correction only replaces the likelihood of `a` by that of
-`b`, up to such a factor.  The tests were chosen on the reply as reported, so their chances are still those given `a`.
+from the current state to a reading and a next state.  For an exact reading and effect, the pairs of nonzero weight step
+as in `GroundStep.step` (`support_step_of_exact`).  Weights on the original condition pass through every step
+(`predict_const_mul`).  Let a reply reported as `a` be corrected to `b` with the transcript kept, and let the chance of
+that misreport, given `b`, not depend on the original.  Then the weights are those of the likelihood of `b` and the
+readings, up to a factor that is the same for every original and state (`recordWeight_eq`).
 
 When an attribute of the original is disclosed after the first test, an error bound demanded at each value separately
-is met after a first test iff that test admits continuations at each value (`guaranteed_iff_forall_admits`); a bound
-on the average error is no such intersection (`average_not_intersection`).
+is met after a first test iff that test admits continuations at each value (`guaranteed_iff_forall_admits`).  A bound
+on the average error is no such intersection: with originals of weights `1/2, 1/4, 1/4`, a test that shows nothing, and
+disclosure of whether the original is the first, the average error can be held to `1/4`, but given "not the first" no
+continuation holds it to `1/4` (`average_not_intersection`).
 -/
 
 set_option autoImplicit false
@@ -33,8 +33,6 @@ theorem predict_const_mul (T : X → X → ℝ≥0) (c : ℝ≥0) (p : X → ℝ
     predict T (fun x => c * p x) = fun x' => c * predict T p x' := by
   funext x'; simp [predict, Finset.mul_sum, mul_assoc]
 
-/-- With an exact reading `r` and effect `T`, the possible pairs of original and current state step as they do in the
-relational account. -/
 theorem support_step_of_exact (r : X → Y) (T : X → X) {K : X → Y → X → ℝ≥0}
     (hK : ∀ x y x', K x y x' ≠ 0 ↔ r x = y ∧ T x = x') (μ : F → X → ℝ≥0) (y : Y) :
     {z : F × X | predict (fun x x' => K x y x') (μ z.1) z.2 ≠ 0} = GroundStep.step r T y {z | μ z.1 z.2 ≠ 0} := by
@@ -104,8 +102,6 @@ theorem guaranteed_iff_forall_admits [Nonempty D] (K : E → X → Y → X → �
   choose! next hnext using h
   exact ⟨next, hnext⟩
 
-/-- Three originals of weights `1/2, 1/4, 1/4`, a test that shows nothing, and disclosure of whether the original is
-the first.  The average error can be held to `1/4`; given "not the first", no continuation holds it to `1/4`. -/
 theorem average_not_intersection :
     let K : Unit → Unit → Unit → Unit → ℝ≥0 := fun _ _ _ _ => 1
     let p : Fin 3 → Unit → ℝ≥0 := fun f _ => if f = 0 then 1 / 2 else 1 / 4
@@ -120,12 +116,12 @@ theorem average_not_intersection :
   · have key (c : Tree Unit Unit Bool) (μ : Fin 3 → Unit → ℝ≥0) (h1 : 1 / 4 ≤ μ 1 ()) (h2 : 1 / 4 ≤ μ 2 ()) :
         1 / 4 ≤ c.error K q μ := by
       induction c generalizing μ with
-      | done d => 
+      | done d =>
         cases d
         · simpa [Tree.error, Fin.sum_univ_three, q] using h1
         · simpa [Tree.error, Fin.sum_univ_three, q] using le_add_left h2
-      | ask e next ih => simpa [Tree.error] using
-          ih () _ (by simpa [predict, K] using h1) (by simpa [predict, K] using h2)
+      | ask e next ih =>
+        simpa [Tree.error] using ih () _ (by simpa [predict, K] using h1) (by simpa [predict, K] using h2)
     rintro ⟨next, h⟩
     have := (key (.ask () next) (given α false p) (by simp [given, α, p]) (by simp [given, α, p])).trans h
     rw [← NNReal.coe_le_coe] at this

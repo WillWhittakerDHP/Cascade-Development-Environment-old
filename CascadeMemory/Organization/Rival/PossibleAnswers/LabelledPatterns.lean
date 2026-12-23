@@ -11,8 +11,7 @@ pattern in which it holds, with at most as many vertices as the sentence has exi
 structure (`sat_iff_pattern`).  Two conditions on the labels and edges of a pattern say when it maps into the greatest
 completion of the translated presentation and when into the situation landing at a given portion (`hom_top_iff`,
 `hom_shape_iff`).  So possible truth agrees over the two families exactly when no pattern of the sentence meets the
-first condition or some pattern meets the second (`possible_agree_iff_patterns`). For sentences with unrestricted
-negation the question is that of `possible_unbounded`.
+first condition or some pattern meets the second (`possible_agree_iff_patterns`).
 -/
 
 set_option autoImplicit false
@@ -77,7 +76,8 @@ theorem sat_iff_pattern (P : Pres) {G : Comp} (hG : ∀ e ∈ G.E, e.1 ∈ G.lea
     have hD (x : ℕ) : x ∈ D.V ↔ x ∈ W ∧ x ∈ G.leaves := by simp [D]
     refine ⟨D, (Finset.card_filter_le _ _).trans ((List.toFinset_card_le W).trans hW), ?_,
       ⟨Labelled.hom id (fun x hx => ((hD x).1 hx).2) (fun _ _ _ _ h => h) fun _ _ _ h => h⟩⟩
-    refine Hom.sentence_of_posEx (J := D.interp) ⟨id, fun _ e he => ?_, fun _ _ h => (by cases h), fun r es h => ?_⟩ hφ h
+    refine Hom.sentence_of_posEx (J := D.interp)
+      ⟨id, fun _ e he => ?_, fun _ _ h => (by cases h), fun r es h => ?_⟩ hφ h
     · have he : e ∈ G.leaves ∧ (e ∈ W ∨ ∃ _ : ℕ, (none : Option ℕ) = some e) := he
       exact (hD e).2 ⟨by simpa using he.2, he.1⟩
     · have hW : ∀ e ∈ es, e ∈ W := fun e he => by simpa [compInterp] using h.2 e he
@@ -223,11 +223,6 @@ theorem possible_agree_iff_patterns (T : Prem) {φ : Formula compSig} (hφ : φ.
   · rintro ⟨n, hn, hl, D, hc, hD, hf⟩; exact ⟨D, hc, hD, n, hn, hl, hf⟩
   · rintro ⟨D, hc, hD, n, hn, hl, hf⟩; exact ⟨n, hn, hl, D, hc, hD, hf⟩
 
-/-- **Sentences with unrestricted negation.**  For no premise selection does a computable bound on the number of leaves
-serve all claims about the completions of the translated presentation.  Over the translated situations possible truth
-is truth in one of at most three finite structures, up to the name of the landing leaf, so if this holds no algorithm
-decides for every claim whether possible truth agrees over the two families.  Expected from Trakhtenbrot's theorem, as for
-`Form.LeafClaim.SmallCompletions.alternation_unbounded`: any finite directed graph can stand on the leaves owned by `p₁`. -/
 def possible_unbounded : Cascade.Wanted :=
   ⟨∀ T : Prem, ¬ Form.LeafClaim.SmallCompletions.Bounded {τ T} Set.univ⟩
 

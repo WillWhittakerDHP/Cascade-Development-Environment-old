@@ -3,24 +3,12 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 /-!
 # Which records determine `P(Q)` on admissible configurations
 
-`Records/Determination/InclusionExclusion.lean` proves sufficiency (`recordsDetermineOn_of_decomp`):
-if `1_Q` agrees on the admissible set `G` with a sum `∑ j, f j` where each `f j` depends only on the
-coordinates in `R j`, then the records on the `R j` determine `P(Q)` over nonnegative laws
-vanishing off `G`.
-
-Here we prove the converse, and with it the characterization `recordsDetermineOn_iff`. The argument is linear algebra over `ℚ`:
-
-* the functions decomposable on `G` form a subspace `decompSubmodule G R` of `(ι → Bool) → ℚ`;
-* if `qv Q` lies outside it, a linear functional `φ` kills the subspace but not `qv Q`
-  (`Submodule.exists_le_ker_of_notMem`); its coordinate vector `d ω = φ(e_ω)` vanishes off `G`
-  (point masses off `G` are decomposable, with `f = 0`) and has zero record on every `R j`
-  (fibre indicators of `res (R j)` are decomposable);
-* the positive and negative parts of `d` are nonnegative laws vanishing off `G` with equal
-  records, but `P d⁺ Q − P d⁻ Q = φ (qv Q) ≠ 0`.
-
-Consequences: nonnegativity is irrelevant (`recordsDetermineOn_iff_signed`), and with `G`
-everything the criterion of `recordsDetermine_iff` is recovered as a global decomposition
-(`recordsDetermine_iff_decomp`).
+The records on the `R j` determine `P(Q)` over nonnegative laws vanishing off `G` iff `1_Q` agrees on `G` with a sum
+`∑ j, f j` where each `f j` depends only on the coordinates in `R j` (`recordsDetermineOn_iff`).  Determination over
+signed weights vanishing off `G` is the same condition (`recordsDetermineOn_iff_signed`).  With `G` everything it is a
+global decomposition (`recordsDetermine_iff_decomp`), equivalent to the coefficient condition of `recordsDetermine_iff`
+(`covered_iff_decomp`).  `Q0 = AB ∨ CD` has no decomposition over `{A,B,C}`, `{B,C,D}` on all configurations
+(`Q0_not_decomposable_R2`), and has one once "all four work" is excluded (`Q0_decomposable_G4`).
 -/
 
 namespace Cascade.Records.Determination
@@ -33,59 +21,52 @@ section Admissible
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {κ : Type*}
 
 omit [Fintype ι] [DecidableEq ι] in
-lemma dependsOn_zero (R : Finset ι) : DependsOn R (0 : (ι → Bool) → ℚ) := fun _ _ _ => rfl
+lemma DependsOn.add {R : Finset ι} {f g : (ι → Bool) → ℚ} (hf : DependsOn f R)
+    (hg : DependsOn g R) : DependsOn (f + g) R :=
+  fun _ _ h => by simp [hf h, hg h]
 
 omit [Fintype ι] [DecidableEq ι] in
-lemma DependsOn.add {R : Finset ι} {f g : (ι → Bool) → ℚ} (hf : DependsOn R f)
-    (hg : DependsOn R g) : DependsOn R (f + g) :=
-  fun ω ω' h => by simp [hf ω ω' h, hg ω ω' h]
-
-omit [Fintype ι] [DecidableEq ι] in
-lemma DependsOn.smul {R : Finset ι} {f : (ι → Bool) → ℚ} (c : ℚ) (hf : DependsOn R f) :
-    DependsOn R (c • f) :=
-  fun ω ω' h => by simp [hf ω ω' h]
+lemma DependsOn.smul {R : Finset ι} {f : (ι → Bool) → ℚ} (c : ℚ) (hf : DependsOn f R) :
+    DependsOn (c • f) R :=
+  fun _ _ h => by simp [hf h]
 
 /-- `g` agrees on `G` with a sum of functions, the `j`-th depending only on the `R j`
 coordinates. -/
 def DecomposableOn [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
     (g : (ι → Bool) → ℚ) : Prop :=
-  ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (R j) (f j)) ∧ ∀ ω ∈ G, g ω = ∑ j, f j ω
+  ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧ ∀ ω ∈ G, g ω = ∑ j, f j ω
 
 /-- The functions decomposable on `G` form a `ℚ`-subspace. -/
 def decompSubmodule [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι) :
     Submodule ℚ ((ι → Bool) → ℚ) where
   carrier := {g | DecomposableOn G R g}
-  zero_mem' := ⟨fun _ => 0, fun _ => dependsOn_zero _, fun ω _ => by simp⟩
+  zero_mem' := ⟨fun _ => 0, fun _ _ _ _ => rfl, fun ω _ => by simp⟩
   add_mem' := by
     rintro g h ⟨f, hf, hfg⟩ ⟨f', hf', hfh⟩
-    refine ⟨fun j => f j + f' j, fun j => (hf j).add (hf' j), fun ω hω => ?_⟩
+    refine ⟨fun j => f j + f' j, fun j => DependsOn.add (hf j) (hf' j), fun ω hω => ?_⟩
     simp [hfg ω hω, hfh ω hω, sum_add_distrib]
   smul_mem' := by
     rintro c g ⟨f, hf, hfg⟩
-    refine ⟨fun j => c • f j, fun j => (hf j).smul c, fun ω hω => ?_⟩
+    refine ⟨fun j => c • f j, fun j => DependsOn.smul c (hf j), fun ω hω => ?_⟩
     simp [hfg ω hω, mul_sum]
 
 omit [Fintype ι] [DecidableEq ι] in
-/-- The indicator of a fibre of `res R` depends only on the `R` coordinates. -/
 lemma fibre_dependsOn (R : Finset ι) (v : R → Bool) :
-    DependsOn R (fun ω => if res R ω = v then (1 : ℚ) else 0) := by
+    DependsOn (fun ω => if res R ω = v then (1 : ℚ) else 0) R := by
   intro ω ω' h
   have : res R ω = res R ω' := funext fun i => h i i.2
   simp only [this]
 
-/-- **Characterization on admissible configurations.** The new direction is the **converse of
-`recordsDetermineOn_of_decomp`**: if the records on the `R j` determine `P(Q)` over nonnegative
-laws vanishing off `G`, then `1_Q` agrees on `G` with a sum of functions, the `j`-th depending
-only on the `R j` coordinates. -/
 theorem recordsDetermineOn_iff [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn G R Q ↔
-      ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (R j) (f j)) ∧
+      ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧
         ∀ ω ∈ G, qv Q ω = ∑ j, f j ω := by
   refine ⟨fun h => ?_, fun ⟨f, hf, hQ⟩ => recordsDetermineOn_of_decomp G R Q f hf hQ⟩
   classical
   by_contra hn
   have hnot : qv Q ∉ decompSubmodule G R := hn
+  -- a functional `φ` that kills the decomposable functions but not `qv Q`; `d` is its coordinate vector
   obtain ⟨φ, hφQ, hφS⟩ := Submodule.exists_le_ker_of_notMem hnot
   obtain ⟨d, hd⟩ : ∃ d : (ι → Bool) → ℚ,
       d = fun ω => φ (fun ω' => if ω = ω' then 1 else 0) := ⟨_, rfl⟩
@@ -94,11 +75,12 @@ theorem recordsDetermineOn_iff [Fintype κ] (G : Set (ι → Bool)) (R : κ → 
     rw [LinearMap.pi_apply_eq_sum_univ φ g]
     refine sum_congr rfl fun ω _ => ?_
     rw [hd, smul_eq_mul, mul_comm]
+  -- point masses off `G` are decomposable on `G`, and so are fibre indicators of `res (R j)`
   have hdG : ∀ ω, ω ∉ G → d ω = 0 := by
     intro ω hω
     rw [hd]
     apply hφS
-    refine ⟨fun _ => 0, fun _ => dependsOn_zero _, fun ω' hω' => ?_⟩
+    refine ⟨fun _ => 0, fun _ _ _ _ => rfl, fun ω' hω' => ?_⟩
     have : ω ≠ ω' := fun e => hω (e ▸ hω')
     simp [this]
   have hrec : ∀ j v, record d (R j) v = 0 := by
@@ -108,15 +90,16 @@ theorem recordsDetermineOn_iff [Fintype κ] (G : Set (ι → Bool)) (R : κ → 
         else 0, fun j' => ?_, fun ω _ => ?_⟩
       · by_cases hj : j' = j
         · subst hj; simp only [ite_true]; exact fibre_dependsOn _ v
-        · simp only [hj, ite_false]; exact dependsOn_zero _
+        · simp only [hj, ite_false]; exact fun _ _ _ => rfl
       · rw [Finset.sum_eq_single j (fun b _ hb => by simp [hb]) (by simp)]
         simp
     have h0 := hφS hmem
     rw [LinearMap.mem_ker, hφ] at h0
     rw [← h0]
-    unfold record
+    rw [record_apply]
     refine sum_congr rfl fun ω _ => ?_
     split_ifs <;> simp
+  -- the positive and negative parts of `d` have equal records and give `Q` different weights
   set μ : (ι → Bool) → ℚ := fun ω => max (d ω) 0 with hμ
   set ν : (ι → Bool) → ℚ := fun ω => max (-d ω) 0 with hν
   have hdμν : d = fun ω => μ ω - ν ω := by
@@ -137,9 +120,6 @@ theorem recordsDetermineOn_iff [Fintype κ] (G : Set (ι → Bool)) (R : κ → 
   apply hφQ
   rw [hφ, ← P_eq_sum_mul, hdμν, P_sub, heq, sub_self]
 
-/-- Nonnegativity is irrelevant on admissible configurations too: the records determine `P(Q)`
-over nonnegative laws vanishing off `G` iff they determine it over **signed** weights
-vanishing off `G`. -/
 theorem recordsDetermineOn_iff_signed [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn G R Q ↔
@@ -148,7 +128,7 @@ theorem recordsDetermineOn_iff_signed [Fintype κ] (G : Set (ι → Bool)) (R : 
   constructor
   · intro h μ ν hμ hν hr
     obtain ⟨f, hf, hQ⟩ := (recordsDetermineOn_iff G R Q).1 h
-    -- `recordsDetermineOn_of_decomp` never uses nonnegativity; rerun it on signed weights.
+    -- the argument of `recordsDetermineOn_of_decomp`, which does not use nonnegativity
     have key : ∀ w : (ι → Bool) → ℚ, (∀ ω, ω ∉ G → w ω = 0) →
         P w Q = ∑ j, ∑ v : R j → Bool, f j (ext (R j) v) * record w (R j) v := by
       intro w hw
@@ -166,22 +146,17 @@ theorem recordsDetermineOn_iff_signed [Fintype κ] (G : Set (ι → Bool)) (R : 
   · intro h μ ν _ _ hμ hν hr
     exact h μ ν hμ hν hr
 
-/-- Global form: the records determine `P(Q)` iff `1_Q` is everywhere a sum of
-record-local functions; hence (by `recordsDetermine_iff`) iff the inclusion–exclusion
-coefficients are covered. -/
 theorem recordsDetermine_iff_decomp [Fintype κ] (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn Set.univ R Q ↔
-      ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (R j) (f j)) ∧ ∀ ω, qv Q ω = ∑ j, f j ω := by
+      ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧ ∀ ω, qv Q ω = ∑ j, f j ω := by
   rw [recordsDetermineOn_iff]
   simp
 
-/-- Decomposability everywhere is equivalent to the coefficient criterion. -/
 theorem covered_iff_decomp [Fintype κ] (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     (∀ T, coeff Q T ≠ 0 → ∃ j, T ⊆ R j) ↔
-      ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (R j) (f j)) ∧ ∀ ω, qv Q ω = ∑ j, f j ω := by
+      ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧ ∀ ω, qv Q ω = ∑ j, f j ω := by
   rw [← recordsDetermine_iff, recordsDetermine_iff_decomp]
 
-/-- With no admissible configuration everything is determined. -/
 theorem recordsDetermineOn_empty (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn (∅ : Set (ι → Bool)) R Q := by
   intro μ ν _ _ hμ hν _
@@ -193,17 +168,14 @@ end Admissible
 
 section Four
 
-/-- Adverse case: `Q0 = AB ∨ CD` admits **no** decomposition over `{A,B,C}`, `{B,C,D}` on all
-configurations (only once "all four work" is excluded, `Q0_determinedOn_G4`). -/
 theorem Q0_not_decomposable_R2 :
-    ¬ ∃ f : Fin 2 → (Fin 4 → Bool) → ℚ, (∀ j, DependsOn (R2 j) (f j)) ∧
+    ¬ ∃ f : Fin 2 → (Fin 4 → Bool) → ℚ, (∀ j, DependsOn (f j) (R2 j)) ∧
       ∀ ω, qv Q0 ω = ∑ j, f j ω := by
   rw [← recordsDetermine_iff_decomp]
   exact Q0_not_determined_R2
 
-/-- The converse recovers a decomposition on `G4` from determination alone. -/
 theorem Q0_decomposable_G4 :
-    ∃ f : Fin 2 → (Fin 4 → Bool) → ℚ, (∀ j, DependsOn (R2 j) (f j)) ∧
+    ∃ f : Fin 2 → (Fin 4 → Bool) → ℚ, (∀ j, DependsOn (f j) (R2 j)) ∧
       ∀ ω ∈ G4, qv Q0 ω = ∑ j, f j ω :=
   (recordsDetermineOn_iff G4 R2 Q0).1 Q0_determinedOn_G4
 

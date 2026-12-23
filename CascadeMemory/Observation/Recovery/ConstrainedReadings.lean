@@ -3,38 +3,24 @@ import CascadeMemory.Observation.Recovery.PotentialReadings
 /-!
 # Linear questions under constrained readings, and unknown reference levels
 
-Let finitely many linear functionals each be confined to a convex set of reals: a reading confines one to a point, a
-sign, a bound or a component's law to a half-line or an interval.  If the constraints can be met together, a linear
-question has one value on all states that meet them iff it lies in the span of the functionals that themselves have
-one value there (`determined_iff_mem_span`).  An element with several terminals is included, when its law confines
-linear functions of its terminal differences.
+Let finitely many linear functionals each be confined to a convex set of reals.  If the constraints can be met together,
+a linear question has one value on all states that meet them iff it lies in the span of the functionals that themselves
+have one value there (`determined_iff_mem_span`).
 
-So are junction defects that change with the operating state, when a law makes them linear in common parameters.  With a
-fixed leak conductance `g x` at each junction, the defects `g x * σ k x` at potentials `σ k` sum to zero in each state,
-and the values `∑ x, σ k x * (g x * σ k x)` determine the linear questions about `g` spanned by the `σ k` and their
-squares.
-
-Let each drop on a finite oriented graph, cycles included, be confined to a convex set.  If some potential meets the
-constraints with the given reading, a linear question about drops is determined there iff its divergence sums to zero
-over every set of unread nodes that no edge with a forced drop leaves (`constrained_iff_div`).  For nonnegative drops
-`NonnegativeDrops` finds these edges and sets of nodes from the graph and the reading.
+Let each drop on a finite oriented graph be confined to a convex set.  If some potential meets the constraints with the
+given reading, a linear question about drops is determined there iff its divergence sums to zero over every set of
+unread nodes that no edge with a forced drop leaves (`constrained_iff_div`).
 
 A common unknown reference level changes nothing, for any question about drops under any constraint on drops
-(`determined_iff_modulo_level`), and separate unknown levels for groups of terminals add one equation a group
-(`grouped_levels_iff_div`).
+(`determined_iff_modulo_level`).  Separate unknown levels for groups of terminals add one equation a group, where the
+label `g v` is the group of the node `v`, or `none` (`grouped_levels_iff_div`).
 
 On a series path every vector of drops comes from a potential (`path_drops_surjective`).  With both ends read, a linear
-question about drops of either sign is therefore determined by the block totals iff its coefficients are constant on
-each block between consecutive read nodes (`path_determined_iff`).
+question about drops is determined iff its coefficients are constant on each block between consecutive read nodes
+(`path_determined_iff`).
 
-Over a connected graph the drops determine the potential up to its level.  So among the potentials that given laws
-allow, they determine exactly the questions that no allowed change of level alters (`question_of_differences_iff`).
-With the potential itself as the question, the laws fix the absolute level iff they never allow two distinct shifts of
-one potential.
-
-Throughout, the drops are differences of a potential.  For drops measured edge by edge this is a further premise: they
-must sum to zero around every cycle, which holds automatically only on graphs without cycles
-(`Assembly.Ports.all_drops_potential_iff_acyclic`).
+Over a connected graph the drops determine the potential up to its level.  So among the potentials in a set `A`
+they determine exactly the questions that no change of level within `A` alters (`question_of_differences_iff`).
 -/
 
 set_option autoImplicit false
@@ -156,7 +142,6 @@ theorem determined_iff_modulo_level {G B : Type*} [AddCommGroup G] (head tail : 
   have e : drop (fun v => ψ v + a) = drop ψ := funext fun e => add_sub_add_right_eq_sub ..
   exact e ▸ h φ _ hφ (e.symm ▸ hψ) ha
 
-/-- The label `g v` names the group of terminals to which the node `v` belongs, or is `none`. -/
 theorem grouped_levels_iff_div {J : Type*} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq J] (head tail : E → V)
     (c : E → ℝ) (g : V → Option J) :
     (∀ (φ ψ : V → ℝ) (a : J → ℝ), (∀ v, ∀ j ∈ g v, φ v = ψ v + a j) → val head tail c φ = val head tail c ψ) ↔
@@ -198,8 +183,6 @@ theorem path_determined_iff {n : ℕ} (c : Fin (n + 1) → ℝ) {S : Set (Fin (n
     | zero => exact fun hv => (hv h0).elim
     | succ i => exact fun hv => (path_div_inner n c i).trans (sub_eq_zero.2 (h i hv))
 
-/-- Reconstructing a potential from its differences over a connected graph loses its level and nothing else; `A` is the
-set of potentials that the laws allow. -/
 theorem question_of_differences_iff {G B : Type*} [AddCommGroup G] {H : SimpleGraph V} (hH : H.Connected)
     (A : Set (V → G)) (q : (V → G) → B) :
     (∀ φ ∈ A, ∀ ψ ∈ A, (∀ u v, H.Adj u v → φ v - φ u = ψ v - ψ u) → q φ = q ψ) ↔

@@ -4,16 +4,15 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 # Inclusion–exclusion coefficients read from routes
 
 A question given by its routes has as coefficient at `T` the signed count of the families of routes with union `T`
-(`coeff_routeQuestion`), so whether the coefficients are covered by given records can be read from the routes and
-their unions.  There is no short way in general: for the routes built from a set of forbidden combinations of
-two-valued choices, the coefficient at the full set is minus the number of choices that avoid them all
-(`coeff_clashRoutes_univ`).  An efficient test of coverage from the routes, or of decomposability on admissible
-configurations, would therefore decide satisfiability (`clashRoutes_covered_iff`).
+(`coeff_routeQuestion`), and every monotone question is given by its minimal routes (`eq_routeQuestion_of_monotone`); it
+reads only the parts in `R` exactly when these lie in `R` (`dependsOn_iff_routes`).
 
-The direction of a link matters: `Q1` is settled by records on three of its four parts, and with a two-way link
-no records on fewer than all four parts settle it (`Q2_not_determined`).
+For the routes built from a set of forbidden combinations of two-valued choices, the coefficient at the full set is
+minus the number of choices that avoid them all (`coeff_clashRoutes_univ`).  So the records that each miss one part
+cover the coefficients exactly when no choice avoids them all (`clashRoutes_covered_iff`).
 
-`dependsOn_iff_routes` says which parts a monotone question reads.
+`Q1` is settled by records on three of its four parts, and with its link usable in both directions no records on fewer
+than all four parts settle it (`Q2_not_determined`).
 -/
 
 set_option autoImplicit false
@@ -91,9 +90,8 @@ theorem eq_routeQuestion_of_monotone (Q : (ι → Bool) → Bool) (hQ : Monotone
     rw [hM.prop] at h2
     exact top_le_iff.1 h2
 
-/-- A monotone question reads only the parts in `R` exactly when its minimal routes lie in `R`. -/
 theorem dependsOn_iff_routes (Q : (ι → Bool) → Bool) (hQ : Monotone Q) (R : Finset ι) :
-    DependsOn R (qv Q) ↔ ∀ M, Minimal (fun M => Q (ind M) = true) M → M ⊆ R := by
+    DependsOn (qv Q) R ↔ ∀ M, Minimal (fun M => Q (ind M) = true) M → M ⊆ R := by
   have hind : ∀ {M N : Finset ι}, M ⊆ N → ind M ≤ ind N := by
     intro M N h i
     by_cases hi : i ∈ M
@@ -105,7 +103,7 @@ theorem dependsOn_iff_routes (Q : (ι → Bool) → Bool) (hQ : Monotone Q) (R :
   · intro h M hM
     have h1 : Q (ind (M ∩ R)) = true := by
       rw [← hM.prop, ← hq]
-      exact h _ _ fun i hi => by simp [ind, hi]
+      exact h fun i hi => by simp [ind, Finset.mem_coe.1 hi]
     exact (hM.le_of_le h1 inter_subset_left).trans inter_subset_right
   · intro h
     have key : ∀ ω ω', (∀ i ∈ R, ω i = ω' i) → Q ω = true → Q ω' = true := by
@@ -275,8 +273,6 @@ theorem coeff_clashRoutes_univ [Nonempty ι] (F : Finset (Finset (ι × Bool))) 
       omega
     simp [this, pow_mul]
 
-/-- Whether the records that each miss one part cover the coefficients of a question given by its routes is as hard
-as whether a set of forbidden combinations leaves any choice. -/
 theorem clashRoutes_covered_iff [Nonempty ι] (F : Finset (Finset (ι × Bool))) :
     (∀ T, coeff (routeQuestion (clashRoutes F)) T ≠ 0 → ∃ p : ι × Option Bool, T ⊆ univ.erase p) ↔
       ¬ ∃ a : ι → Bool, ∀ c ∈ F, ∃ l ∈ c, a l.1 ≠ l.2 := by

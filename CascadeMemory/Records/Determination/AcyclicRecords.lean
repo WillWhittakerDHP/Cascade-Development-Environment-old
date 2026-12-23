@@ -5,10 +5,10 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 /-!
 # When records that agree on their overlaps come from one law
 
-`exists_law_iff` decides whether given records are compatible by linear inequalities.  Vorob'ev's question is for
-which systems of recorded sets agreement on the overlaps is already enough.  The expected answer is running
-intersection in some order, which `Histories.JointReturns.PossibleRecords.exists_order_iff_cliques` restates
-without an order.
+Tables on sets of binary parts, and their agreement on every overlap (`CompatibleTables`).
+`compatible_records_extend_iff` states Vorob'ev's theorem for binary parts, as a `Wanted` not proved here: agreement on
+the overlaps is enough for a common nonnegative law exactly when the recorded sets have the running intersection
+property in some order.
 -/
 
 set_option autoImplicit false
@@ -27,8 +27,6 @@ def overlapMarginal {R : Finset ι} (R' : Finset ι) (m : (R → Bool) → ℚ) 
 def CompatibleTables (R : κ → Finset ι) (m : ∀ j, (R j → Bool) → ℚ) : Prop :=
   (∀ j v, 0 ≤ m j v) ∧ ∀ j k ω, overlapMarginal (R k) (m j) ω = overlapMarginal (R j) (m k) ω
 
-/-- Vorob'ev's theorem for binary parts: every family of tables that agree on their overlaps is the family of
-records of one nonnegative law iff the recorded sets can be ordered with running intersection. -/
 def compatible_records_extend_iff : Cascade.Wanted :=
   ⟨∀ (a b : ℕ) (R : Fin b → Finset (Fin a)),
     (∀ m : ∀ j, (R j → Bool) → ℚ, CompatibleTables R m →

@@ -6,8 +6,7 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 Arc consistency keeps a value of a constituent while each window allows a reading that has it and whose other values
 are kept.  It keeps the values that wholes take (`mem_kept_of_whole`).  It can keep more: when the window that fixes a
 value is withdrawn from a cycle of three inequalities between bits, every value deleted before is kept again, yet no
-assignment satisfies the three windows left (`withdrawal_restores_values_without_whole`).  So restoring what is kept
-after a withdrawal does not restore the values of wholes.
+assignment satisfies the three windows left (`withdrawal_restores_values_without_whole`).
 -/
 
 set_option autoImplicit false

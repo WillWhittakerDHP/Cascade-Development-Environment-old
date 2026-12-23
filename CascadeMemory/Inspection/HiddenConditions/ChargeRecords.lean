@@ -5,12 +5,12 @@ import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
 A successful charge test and an untested record with the sewer observed to be charged, with the same odor reading, leave
 the same insides, so every question about the inside has the same answers after either (`charge_act_or_observation`).
-The question whether the test was made separates the two (`charge_act_settled`).  This is about one current inside and
-says nothing of what the act changed.
+If some charged inside gives that odor reading, the question whether the test was made separates the two
+(`charge_act_settled`).
 
-After a tested odor, whether a designated part is closed stays open for each participant (`tested_odor`), while *every
-participant is closed* is settled as false.  After a tested quiet reading *every participant is closed* is open.  So is
-the question about a designated trap or check valve, and for these the choice of reading is idle; but a designated
+Under `orgOut`, after a tested odor, whether a designated trap, check valve or cleanout is closed stays open
+(`tested_odor`), while *every participant is closed* is settled as false.  Under `orgOut`, after a tested quiet reading,
+*every participant is closed* is open, and so is whether a designated trap or check valve is closed; a designated
 cleanout is settled as closed (`every_participant_closed`).
 -/
 

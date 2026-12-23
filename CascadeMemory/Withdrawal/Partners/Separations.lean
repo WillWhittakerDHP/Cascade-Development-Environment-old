@@ -1,16 +1,13 @@
 import CascadeMemory.Withdrawal.Partners.BoundaryEdits
 
-open Cascade.Withdrawal.Partners (ProfileEq profileEq_of_subset_unionClosure subset_unionClosure)
-
-
 /-!
-# B020 critic-1: probes of svq87cz7 (adequate interfaces; edits on hitting profiles)
+# Two separations for profiles and interfaces
 
-1. `finer_preserves_not_performs`: for a saved profile on a family 𝒮 finer than 𝒯, answer
-   preservation after every acceptance sequence does not give performability of the edits on 𝒮
-   (pg9r8kkf §5's separation, instantiated in the hitting-profile setting).
-2. `adequate_not_factors_empty`: the `[Nonempty X]` hypothesis of `Cascade.Withdrawal.Partners.adequate_iff_factors` is
-   needed for adequate ⇒ factors.
+1. `finer_preserves_not_performs`: for a saved profile on a family `𝒮` finer than `𝒯`, answers on `𝒯` can be preserved
+   after every acceptance sequence although the edits cannot be performed on the profile on `𝒮`.  For `𝒮 = 𝒯` the two
+   coincide (`performs_iff_preserves_self`).
+2. `adequate_not_factors_empty`: the `[Nonempty X]` hypothesis of `adequate_iff_factors` is needed for adequate ⇒
+   factors.
 -/
 
 namespace Cascade.Withdrawal.Partners.Separations
@@ -56,17 +53,15 @@ theorem finer_preserves_not_performs :
       intro u S hS
       simp only [𝒮₀, Set.mem_insert_iff, Set.mem_singleton_iff] at hS
       rcases hS with rfl | rfl
-      · exact ⟨fun _ => ⟨false, rfl, rfl⟩, fun _ => ⟨false, rfl, trivial⟩⟩
-      · exact ⟨fun _ => ⟨false, trivial, rfl⟩, fun _ => ⟨false, trivial, trivial⟩⟩
+      · exact ⟨fun _ => ⟨false, rfl, rfl⟩, fun _ => ⟨false, trivial, rfl⟩⟩
+      · exact ⟨fun _ => ⟨false, rfl, trivial⟩, fun _ => ⟨false, trivial, trivial⟩⟩
     have := (hP _ _ hp {true} (by simp [𝒜₀]) () Set.univ (by simp [𝒮₀])).1
-      ⟨true, trivial, trivial, rfl⟩
-    obtain ⟨t, -, ht, htr⟩ := this
+      ⟨true, ⟨trivial, rfl⟩, trivial⟩
+    obtain ⟨t, ⟨ht, htr⟩, -⟩ := this
     rw [Set.mem_singleton_iff] at htr
     subst htr
     exact Bool.noConfusion ht
 
-/-- With no left parts every interface is adequate, but nothing factors from a nonempty
-interface type into the empty quotient. -/
 theorem adequate_not_factors_empty :
     Adequate (fun (_ : Empty) (_ : Unit) => True) (fun _ _ => ()) (fun _ => ()) ∧
     ¬ ∃ f : Unit → Quotient (KSetoid (fun (_ : Empty) (_ : Unit) => True)

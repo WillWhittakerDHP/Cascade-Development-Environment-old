@@ -1,17 +1,20 @@
 import Mathlib.Data.Finset.Card
 
+/-!
+# Which sources block a case, seen through deletions of at most `h` sources
+
+A case satisfies the claims that remain after deleting the sources in `D` exactly when `D` contains all its blocking
+sources (`blockers`, `survives_iff`).  Deletions of at most `h` sources tell two finite sets of blocking sources apart
+unless they are equal or both have more than `h` members (`sameAtDepth_iff`), and all finite deletions tell different
+sets apart (`sameAtEveryDepth_iff`).
+-/
+
 namespace Cascade.Withdrawal.SurvivalDepth
 
-/-- For a fixed base case, the finite set of sources whose claims it violates.
-The case survives deleting a set D of sources precisely when D contains this set.
-The same definition compares grounds blocked jointly by finite sets of obstacles, with D the obstacles corrected,
-provided a ground reopens exactly when all its obstacles are corrected; corrections that can also block it are
-compared in `corrections_upTo_iff` (`BlockingSets`). -/
+/-- Deleting any set of at most `h` sources removes all of `A` exactly when it removes all of `B`. -/
 def SameAtDepth {α : Type*} (h : Nat) (A B : Finset α) : Prop :=
   ∀ D : Finset α, D.card ≤ h → (A ⊆ D ↔ B ⊆ D)
 
-/-- A bounded deletion experiment identifies each obstruction of size at most h
-and identifies all obstructions larger than h with each other. -/
 theorem sameAtDepth_iff {α : Type*} (h : Nat) (A B : Finset α) :
     SameAtDepth h A B ↔ A = B ∨ (h < A.card ∧ h < B.card) := by
   constructor
@@ -43,14 +46,12 @@ theorem sameAtEveryDepth_iff {α : Type*} (A B : Finset α) :
   · rintro rfl h
     exact (sameAtDepth_iff _ _ _).mpr (Or.inl rfl)
 
-/-- Sources of explicitly retained claims violated by the case x. -/
+/-- The sources of the retained claims in `R` that the case `x` violates. -/
 noncomputable def blockers {S P X : Type*} (R : Finset (S × P))
     (holds : P → X → Prop) (x : X) : Finset S := by
   classical
   exact (R.filter (fun e => ¬ holds e.2 x)).image Prod.fst
 
-/-- The case satisfies all surviving claims exactly when each blocking source
-has been deleted. A fixed base family can be imposed on both sides. -/
 theorem survives_iff {S P X : Type*} (R : Finset (S × P)) (holds : P → X → Prop)
     (x : X) (D : Finset S) :
     (∀ e ∈ R, e.1 ∉ D → holds e.2 x) ↔ blockers R holds x ⊆ D := by

@@ -9,9 +9,7 @@ Every upper family of supplies is the family that suffice, beside one held test,
 (`isUpperSet_iff_exists_sufficient`).  A procedure that asks "does `B` suffice?" and names the minimal sufficient
 supplies of every upper family asks, on each family, about every maximal insufficient supply
 (`maximal_mem_branch`).  With `m` pairs of tests and a supply sufficient when it contains a pair, there are `m` minimal
-supplies and at least `2 ^ m` questions (`pairs_two_pow_le_queries`), so the number of questions is not bounded
-quasi-polynomially in the number of tests and of supplies listed.  This concerns the answers to such questions
-alone: the situations used here are exponentially many, and explicit tables may allow more.
+supplies and at least `2 ^ m` questions (`pairs_two_pow_le_queries`).
 -/
 
 set_option autoImplicit false
@@ -61,7 +59,7 @@ theorem maximal_mem_branch {σ : Strat (Set ι) Prop (Set (Set ι))} (hσ : List
     · exact .inr (hF h hB)
   have hl := (leaf_eq_of_agree (fun B F => B ∈ F) σ F (insert M F) fun B hB =>
     propext (or_iff_right fun h : B = M => hn (h ▸ hB))).2
-  rw [settles_leaf _ _ σ _ hσ _ hF', settles_leaf _ _ σ _ hσ _ hF] at hl
+  replace hl := ((settles_iff_run _ _ σ _).1 hσ _ hF').symm.trans (hl.trans ((settles_iff_run _ _ σ _).1 hσ _ hF))
   have : M ∈ minimals (insert M F) := by
     refine ⟨.inl rfl, fun B hB h => ?_⟩
     rcases hB with rfl | hB

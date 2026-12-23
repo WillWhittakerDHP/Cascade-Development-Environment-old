@@ -3,7 +3,7 @@ import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Normed.Order.Lattice
 
 /-!
-# Feedback: which hypotheses make a loop well posed, and what fails without them
+# Well-posedness of a scalar feedback loop
 
 For a pooled member response `pool` with slope at least `m > 0` (`SlopeAgg`), a target `tgt`, a gain `h ≥ 0` and a drive
 `u`, the loop equation is
@@ -11,26 +11,17 @@ For a pooled member response `pool` with slope at least `m > 0` (`SlopeAgg`), a 
     pool s = tgt (u − h s).
 
 * **Well-posedness.**  If the target is continuous, its *downward* slope is at most `c` (`DownSlope`) and `c h < m`,
-  there is exactly one solution for every drive (`unified_exists_unique`).  This is the one-dimensional
-  strong-monotonicity (Zarantonello/Minty–Browder) theorem.  Only the antitone part of a target is charged against the
-  pooled slope, so the sign of the loop matters only through `c`.
+  there is exactly one real solution for every drive (`unified_exists_unique`), the one-dimensional case of the
+  Zarantonello/Minty–Browder theorem on strongly monotone maps.
 * **Two routes to its hypothesis.**  A monotone target has `c = 0` (`downSlope_of_monotone`) and allows any gain.  A
   `Λ`-Lipschitz target has `c = Λ` (`downSlope_of_lipschitz`) and needs the small-gain condition `Λ h < m`
-  (`small_gain_nonlinear_pool`); it may be antitone, which is *positive* feedback.  Neither route contains the other
-  (`Regimes.high_gain_monotone`, `Regimes.small_gain_positive`).
-* **No bracket is needed on the whole line**: the slope bound alone gives a solution for every drive
-  (`SlopeAgg.surjective`).  The balance found is a real number.  It need not lie in the domain where the member laws are
-  justified, such as nonnegative values: a loop restricted to a domain needs premises of its own, as in
-  `existsUnique_contactBalance`.
-* **Sensitivity and tolerance.**  `unified_rate` bounds the change of the balance by the change of the drive, and
-  `unified_tolerance` turns a tolerance on the drive into one on the criterion `s ∈ [a, b]`.
-* **At `c h = m` both can fail.**  `Regimes.continuum`: at unit positive loop gain every value solves the loop;
-  `Regimes.none`: with an offset there is no solution.  The condition is not necessary: `Scalar.Examples` has unique
-  balances on and beyond the boundary.
-
-Static balance, dynamic feedback and technical passivity remain distinct: nothing here concerns time,
-stability of a trajectory, or energy.  The loop equation is an instantaneous joint constraint whose
-solution set is studied as a function of the drive.
+  (`small_gain_nonlinear_pool`); it may be antitone, which is *positive* feedback.  Neither route contains the other:
+  `tgt y = 2 y` with `m = h = 1` (`Regimes.high_gain_monotone`) and `tgt y = −y/2` (`Regimes.small_gain_positive`).
+* **Sensitivity and tolerance.**  `unified_rate` bounds the change of the balance by the change of the drive, for fixed
+  laws, and `unified_tolerance` turns a tolerance on the drive into one on the criterion `s ∈ [a, b]`.
+* **At `c h = m` both existence and uniqueness can fail.**  For `tgt y = −y` and `u = 0` every value solves the loop
+  (`Regimes.continuum`); for `tgt y = 1 − y` none does (`Regimes.none`).  The condition is not necessary:
+  `Scalar.Examples` has unique balances at and beyond the boundary.
 -/
 
 set_option autoImplicit false
@@ -56,7 +47,6 @@ theorem strictMono (h : SlopeAgg F m) : StrictMono F := fun s t hst => by
 
 theorem injective (h : SlopeAgg F m) : Function.Injective F := h.strictMono.injective
 
-/-- **Global surjectivity**: a slope bound on the whole line reaches every value. -/
 theorem surjective (h : SlopeAgg F m) : Function.Surjective F := by
   intro y
   have hm := h.pos
@@ -81,9 +71,7 @@ end SlopeAgg
 
 variable {pool tgt : ℝ → ℝ} {m Λ h : ℝ}
 
-/-- The loop balance at drive `u`: its zeros are the balances.  A lower slope of this residual is a property in `s` at
-one fixed drive.  It is neither passivity, which needs specified ports and a supply pairing, nor stability of a physical
-system, which needs that system's evolution law and evidence that its premises hold. -/
+/-- The residual of the loop at drive `u`: its zeros are the balances. -/
 def loopG (pool tgt : ℝ → ℝ) (h u : ℝ) : ℝ → ℝ := fun s => pool s - tgt (u - h * s)
 
 /-! ## Well-posedness, sensitivity and tolerance -/
@@ -101,7 +89,6 @@ theorem residual_slope {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (
   simp only [loopG]
   nlinarith
 
-/-- **Unified well-posedness**: `c h < m` suffices for every drive. -/
 theorem unified_exists_unique {c : ℝ} (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
     (hh : 0 ≤ h) (hgain : c * h < m) (u : ℝ) : ∃! s, pool s = tgt (u - h * s) := by
   have hG : SlopeAgg (loopG pool tgt h u) (m - c * h) :=
@@ -113,11 +100,9 @@ theorem unified_exists_unique {c : ℝ} (hS : SlopeAgg pool m) (hc : Continuous 
   simp only [loopG] at hs ⊢
   linarith
 
-/-- A monotone target has downward slope `0`. -/
 theorem downSlope_of_monotone (hm : Monotone tgt) : DownSlope tgt 0 := fun y y' hy => by
   have := hm hy; simp; linarith
 
-/-- A `Λ`-Lipschitz target has downward slope `Λ`. -/
 theorem downSlope_of_lipschitz (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) : DownSlope tgt Λ :=
   fun y y' hy => by
     have := hL y y'
@@ -125,10 +110,6 @@ theorem downSlope_of_lipschitz (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) 
     have := neg_abs_le (tgt y - tgt y')
     linarith
 
-/-- **Unified sensitivity**: `(m − c h) |s − s'| ≤ Λ |u − u'|`, for any `Λ`-Lipschitz target with
-downward slope at most `c`; for a monotone target `c = 0`.  No margin is assumed: when `m ≤ c h`
-the left side is at most `0` and the inequality says nothing.  Both balances satisfy the same three laws; the bound
-covers neither uncertainty in `pool`, `tgt` or `h` nor a gap between the model and an actual operating point. -/
 theorem unified_rate {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
     (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) {u u' s s' : ℝ}
     (hs : pool s = tgt (u - h * s)) (hs' : pool s' = tgt (u' - h * s')) :
@@ -151,9 +132,6 @@ theorem unified_rate {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
     have := neg_abs_le (loopG pool tgt h u s')
     nlinarith
 
-/-- **Unified tolerance transfer**: a drive tolerance `δ` keeps the whole criterion `s ∈ [a, b]` when
-the current solution sits `Λ δ / (m − c h)` inside the band — positive feedback included.  The balance at the nearby
-drive is a hypothesis; `existsUnique_balance_mem_Icc` adds that there is one.  Only the drive varies, not the laws. -/
 theorem unified_tolerance {c a b u δ s : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
     (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) (hgain : c * h < m) (hΛ : 0 ≤ Λ)
     (hs : pool s = tgt (u - h * s)) (hlo : a + Λ * δ / (m - c * h) ≤ s)
@@ -168,7 +146,6 @@ theorem unified_tolerance {c a b u δ s : ℝ} (hS : SlopeAgg pool m) (hd : Down
 
 /-! ## The small-gain route -/
 
-/-- **Small gain**: any pooled slope `m`, any `Λ`-Lipschitz target, monotone or not, and `Λ h < m`. -/
 theorem small_gain_nonlinear_pool (hS : SlopeAgg pool m)
     (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) (hgain : Λ * h < m) (u : ℝ) :
     ∃! s, pool s = tgt (u - h * s) := by
@@ -188,18 +165,15 @@ theorem small_gain_nonlinear_pool (hS : SlopeAgg pool m)
         _ = ε := by field_simp
   exact unified_exists_unique hS hc (downSlope_of_lipschitz hL) hh hgain u
 
-/-! ## Regimes: neither route contains the other; failures at the boundary -/
+/-! ## Regimes -/
 
 namespace Regimes
 
-/-- **High-gain negative feedback** (`tgt y = 2 y`, `k = h = 1`): loop gain `2`, outside the
-small-gain route, yet the monotone route gives one solution for every drive. -/
 theorem high_gain_monotone (u : ℝ) : ∃! s : ℝ, 1 * s = 2 * (u - 1 * s) := by
   refine ⟨2 * u / 3, by ring, fun s hs => by linarith⟩
 
 theorem high_gain_not_small : ¬ ((2 : ℝ) * 1 < 1) := by norm_num
 
-/-- **Small-gain positive feedback** (`tgt y = −y/2`, antitone): unique solution `s = −u`. -/
 theorem small_gain_positive (u : ℝ) : ∃! s : ℝ, 1 * s = -(1 / 2) * (u - 1 * s) := by
   refine ⟨-u, by ring, fun s hs => by linarith⟩
 
@@ -208,10 +182,8 @@ theorem small_gain_positive_antitone : ¬ Monotone (fun y : ℝ => -(1 / 2) * y)
   have := hm (show (0 : ℝ) ≤ 1 by norm_num)
   norm_num at this
 
-/-- **Unit positive loop gain** (`tgt y = −y`, `k = h = 1`, `u = 0`): every value solves the loop. -/
 theorem continuum (s : ℝ) : 1 * s = -(0 - 1 * s) := by ring
 
-/-- **With an offset there is no solution** (`tgt y = 1 − y`). -/
 theorem none (s : ℝ) : 1 * s ≠ 1 - (0 - 1 * s) := by intro e; linarith
 
 end Regimes

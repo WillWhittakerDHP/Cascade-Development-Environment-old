@@ -2,27 +2,17 @@ import CascadeMemory.Form.Splits.BlockProfiles
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 
 /-!
-# The least message for a verdict on admitted states
+# Messages for a verdict on admitted states
 
 A partial verdict `T` takes the value `none` at inadmissible states.  At one cut, a message of `u` together with the
 whole state `v` determines the verdict on admitted pairs iff it is a proper colouring of the graph `conflict T`
-(`exists_decoder_iff`), so the least number of its values is the chromatic number of that graph.  Every graph is a
-conflict graph (`exists_conflict_eq`), of a table as large as its adjacency matrix: to find the least number is as hard
-as to find a chromatic number.  The classes of a message are sets of pairwise compatible states, so a message right on
-admitted states is a cover by compatible states, and over a tree the condition that messages combine makes it a closed
-cover.  When the parts hold coordinates of a whole, a promise that every entry of a table extends to a whole does not
-make the least number easier to find: the admitted pairs may be the one table of a single window, whose entries are the
-wholes.  When the parts hold the tables themselves and the promise concerns the family of tables, as in
-`tables_nonempty_iff`, the difficulty is not settled here.  If all pairs are admitted, two states conflict iff their
-rows differ, and the number is that of the different rows.  A promise removes conflicts and can lower it, for a bit held
-by both sides from two to one.  For which properties of wholes the extension promise, or a sharper promise on which
-wholes exist, lowers the number below that of the different rows, and when messages that are least one at a time fail
-together, is open: `exists_node_decoder` gives a sufficient condition for joint success only.
+(`exists_decoder_iff`).  If all pairs are admitted, two states conflict exactly when their rows of verdicts differ
+(`conflict_adj_iff_of_total`).  Every graph is a conflict graph (`exists_conflict_eq`).
 
 Over a tree of blocks, messages are right on admitted states iff they are a scheme for some total verdict `F` that
-extends `T` (`exists_isScheme_iff`).  By `isScheme_blockProf` and `IsScheme.refines` the least messages for a fixed `F`
-are its response profiles, realized at all blocks at once.  So a least total over the tree is attained by the profiles
-of some extension.  Which one may be a matter of choice: `same_bit_iff`.
+extends `T` (`exists_isScheme_iff`).  When each divided block is the disjoint union of finitely many children, the
+response profiles of `F` are such a scheme (`isScheme_blockProf`), and every scheme for `F` refines them at each block
+of the tree (`IsScheme.refines`).
 -/
 
 set_option autoImplicit false
@@ -49,6 +39,17 @@ theorem exists_decoder_iff {U V O M : Type*} [Nonempty O] (T : U → V → Optio
     obtain ⟨u', hu, ho'⟩ := h.choose_spec
     simp only [dif_pos h]
     exact by_contra fun hne => c.valid ⟨v, _, ho', o, ho, hne⟩ hu
+
+theorem conflict_adj_iff_of_total {U V O : Type*} {T : U → V → Option O} (hT : ∀ u v, (T u v).isSome) {u u' : U} :
+    (conflict T).Adj u u' ↔ T u ≠ T u' := by
+  constructor
+  · rintro ⟨v, o, ho, o', ho', h⟩ e
+    exact h (Option.mem_unique ho (e ▸ ho'))
+  · intro h
+    obtain ⟨v, hv⟩ := Function.ne_iff.1 h
+    obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 (hT u v)
+    obtain ⟨o', ho'⟩ := Option.isSome_iff_exists.1 (hT u' v)
+    exact ⟨v, o, ho, o', ho', fun e => hv (by rw [ho, ho', e])⟩
 
 theorem exists_conflict_eq {U : Type*} (G : SimpleGraph U) : ∃ T : U → U → Option Bool, conflict T = G := by
   classical

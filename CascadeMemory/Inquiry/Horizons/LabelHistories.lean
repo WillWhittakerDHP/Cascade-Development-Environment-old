@@ -5,13 +5,13 @@ import CascadeMemory.ChoiceSystem.Viability.FiniteHistories
 /-!
 # What histories of labels say about viability
 
-A label on each state is a display that shows less than the state.  Viability can be read off the label when the display
-is a simulation in both directions onto a law on labels (`ChoiceSystem.Simulation.V_eq_preimage`); this is not necessary
-(`exists_no_label_law`).  The labels shown along histories of every finite length are not enough: with a countdown
+Viability can be read off a label on the states when the label is a simulation in both directions onto a law on labels
+(`ChoiceSystem.Simulation.V_eq_preimage`); this is not necessary: a system with no viable state need not have such a law
+on a single label (`exists_no_label_law`).  The labels shown along histories of every finite length are not enough.
+Label the original states `false` and the countdowns of `FiniteSurvival.extend` `true`.  With a countdown
 available at every state, the ascending and the descending chains show from the start the same finite sequences of
-"running" and "counting", and have the same horizons, but the start is viable only in the first.  Between the
-sufficient two-way simulation and the insufficient finite label histories, no exact condition for what the labels show
-to determine viability is known here.
+labels (`same_label_histories`), and have the same horizons, but the start is viable only in the first
+(`same_horizons`).
 -/
 
 set_option autoImplicit false
@@ -43,7 +43,6 @@ theorem same_horizons :
 /-- The steps of a choice system: an enabled choice and one of its responses. -/
 def steps {S C : Type} (M : ChoiceSys S C) : Sys S C := ⟨M.adm, fun s c t => M.en s c ∧ t ∈ M.resp s c⟩
 
-/-- The label `isRight` is `false`, "running", at the original states and `true`, "counting", at the countdowns. -/
 theorem label_history_iff {S C : Type} {M : ChoiceSys S C} {s : S}
     (h : ∀ n, ∃ r, r 0 = s ∧ IsHistory (steps M) n r) (n : ℕ) (w : ℕ → Bool) :
     (∃ r, r 0 = .inl s ∧ IsHistory (steps (extend M)) n r ∧ ∀ k ≤ n, (r k).isRight = w k) ↔
@@ -85,7 +84,6 @@ theorem same_label_histories (n : ℕ) (w : ℕ → Bool) :
     | zero => exact ⟨0, trivial, rfl⟩
     | succ k => exact ⟨k + 1, rfl, rfl⟩
 
-/-- No state is viable, so any label decides viability, but no law on the one label is matched in both directions. -/
 theorem exists_no_label_law : ∃ M : ChoiceSys Bool Unit, V M = ∅ ∧
     ¬ ∃ (D : Type) (N : ChoiceSys Unit D),
       (∀ s ∈ M.adm, ∀ c, M.en s c → ∃ c', N.en () c' ∧ N.resp () c' ⊆ (fun _ => ()) '' M.resp s c) ∧

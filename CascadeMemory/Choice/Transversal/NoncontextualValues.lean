@@ -4,10 +4,9 @@ import Mathlib.Tactic
 /-!
 # No values fixed in advance for every orthogonal basis
 
-A quantum measurement in an orthogonal basis reports exactly one of its vectors.  In dimension four these reports cannot
-be tests of the state, giving each vector one answer whatever basis it is measured in (`no_noncontextual_values`): the
-Kochen–Specker theorem, here by eighteen vectors that each lie in two of nine bases.  So such measurement has no
-redescription by undisturbed tests whose outcome is fixed for each vector alone.
+No assignment of one truth value to each integer vector in dimension four is true at exactly one member of every
+orthogonal basis (`no_noncontextual_values`): the Kochen–Specker theorem, here by eighteen vectors that each lie in two
+of nine bases.
 -/
 
 set_option autoImplicit false

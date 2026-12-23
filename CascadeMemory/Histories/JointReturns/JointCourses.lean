@@ -3,30 +3,29 @@ import CascadeMemory.Histories.JointReturns.OrderedCuts
 /-!
 # The courses of a joint run are pairs of courses of the parts
 
-`run_sync_iff` finds some joint run with given endpoints, without saying which presents lie between.  Keeping those:
-along any word the courses of the composition are exactly the pairs of a course of each part, each read at the number
-of its own events so far (`follows_sync_iff`).  So two courses chosen beforehand, along words that agree on the shared
-events, lie on one joint course, along any word that joins them (`exists_merge_iff`).
+Along any word the courses of the composition are exactly the pairs of a course of each part, each read at the number
+of its own events so far (`follows_sync_iff`).  So two courses, one of each part, along words that agree on the
+shared events, lie on one joint course, along any word that joins them (`exists_merge_iff`).
 
-A letter in neither alphabet moves nothing.  Allowed in joint words, it makes every pair of words that agree on the
-shared events return trivially (`exists_return_of_outside`); so `joint_return_iff`, and any claim that a whole never
-returns, needs words over the two alphabets.
+A letter in neither alphabet moves nothing.  If it is allowed in joint words, every two words that agree on the
+shared events have a joint word that returns (`exists_return_of_outside`); `joint_return_iff` concerns words over
+the two alphabets.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.OrderedCuts
 
-open Dynamics.Runs (LTS)
+open Dynamics.Bisimulation (LTS)
 
 variable {X Y L : Type}
 
 /-- `s 0, s 1, …` is a course of presents along `w`: each letter is a step from one to the next. -/
 def Follows (S : LTS X L) (w : List L) (s : ℕ → X) : Prop :=
-  ∀ i (h : i < w.length), S.step (s i) w[i] (s (i + 1))
+  ∀ i (h : i < w.length), S.step w[i] (s i) (s (i + 1))
 
 theorem follows_cons {S : LTS X L} {a : L} {w : List L} {s : ℕ → X} :
-    Follows S (a :: w) s ↔ S.step (s 0) a (s 1) ∧ Follows S w fun i => s (i + 1) :=
+    Follows S (a :: w) s ↔ S.step a (s 0) (s 1) ∧ Follows S w fun i => s (i + 1) :=
   ⟨fun h => ⟨h 0 (by simp), fun i hi => h (i + 1) (by simpa using hi)⟩, fun h i hi => by
     cases i with
     | zero => exact h.1
@@ -34,9 +33,8 @@ theorem follows_cons {S : LTS X L} {a : L} {w : List L} {s : ℕ → X} :
 
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
-/-- One part alone: it steps at its own letters and stands still at the others. -/
 theorem follows_part_iff {S : LTS X L} {w : List L} {q : ℕ → X} :
-    Follows ⟨fun x a y => (A a → S.step x a y) ∧ (¬ A a → y = x)⟩ w q ↔
+    Follows ⟨fun a x y => (A a → S.step a x y) ∧ (¬ A a → y = x)⟩ w q ↔
       ∃ s, Follows S (proj A w) s ∧ ∀ k ≤ w.length, q k = s (proj A (w.take k)).length := by
   induction w generalizing q with
   | nil => exact ⟨fun _ => ⟨q, by simp [Follows], by simp⟩, fun _ => by simp [Follows]⟩
@@ -71,8 +69,8 @@ theorem follows_sync_iff {S : LTS X L} {T : LTS Y L} {w : List L} {p : ℕ → X
     Follows (sync S T A B) w p ↔ ∃ sA sB, Follows S (proj A w) sA ∧ Follows T (proj B w) sB ∧
       ∀ k ≤ w.length, p k = jointState A B sA sB w k := by
   have h : Follows (sync S T A B) w p ↔
-      Follows ⟨fun x a y => (A a → S.step x a y) ∧ (¬ A a → y = x)⟩ w (fun k => (p k).1) ∧
-      Follows ⟨fun x a y => (B a → T.step x a y) ∧ (¬ B a → y = x)⟩ w fun k => (p k).2 := by
+      Follows ⟨fun a x y => (A a → S.step a x y) ∧ (¬ A a → y = x)⟩ w (fun k => (p k).1) ∧
+      Follows ⟨fun a x y => (B a → T.step a x y) ∧ (¬ B a → y = x)⟩ w fun k => (p k).2 := by
     simp only [Follows, sync, ← forall_and, and_assoc]
   rw [h, follows_part_iff, follows_part_iff]
   constructor

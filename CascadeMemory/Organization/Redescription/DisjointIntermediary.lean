@@ -5,7 +5,8 @@ import CascadeMemory.Organization.Redescription.Mediation
 
 A coarsening keeps mediation by any leaf and by any owned leaf (`Mediation.mediatedLe_coarsen`,
 `Mediation.direct_coarsen`). If the intermediate leaf must lie in a declared referent that shares no leaf with either
-end, it need not.
+end, it need not (`apart_not_preserved`): there the coarsening sends the part `5` holding the intermediate leaf to the
+whole `2`, which contains both ends.
 -/
 
 set_option autoImplicit false
@@ -14,8 +15,6 @@ namespace Cascade.Organization.Redescription.Mediation
 
 open _root_.Form _root_.Form.Pres _root_.Organization.Redescription.Gen
 
-/-- Points `1` and `3` in the open whole `2`, which in `P` has the further open part `5`; connections 1→3, 1→9, 9→3 with
-leaf `9` in `5`. Coarsening sends `5` to `2`, and `2` contains both ends. -/
 theorem apart_not_preserved :
     let P : Pres := ⟨[1, 2, 3, 5], [(1, 2), (3, 2), (5, 2)], [2, 5], [], [], [], [], []⟩
     let Q : Pres := ⟨[1, 2, 3], [(1, 2), (3, 2)], [2], [], [], [], [], []⟩

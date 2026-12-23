@@ -6,20 +6,8 @@ import Mathlib
 The members' laws together are a relation `L` between the error `e` and the response `s`; they are joined to the drive
 `u` by `e = u - H s`.  The balances at `u` are the fibre over `u` of the drive map `(e, s) ↦ e + H s` on `L`
 (`balanceEquiv`), so a balance at every drive, at most one, and exactly one are its surjectivity, injectivity and
-bijectivity (`balance_all_iff`).  Nothing is asked of `L`: it may restrict the domain (`e ∈ D` and `p s = t e`), relate
-rather than map, and join several members or ports when `V` and `S` are product spaces.  When `L` is the graph of a
-function `k` of the error, the drive map is `e ↦ e + H (k e)`, as in `Balance.Scalar.Fibre.U`.
-
-For linear laws both properties are read off the members (`linear_balance_all_iff`): they compare the subspace `L` with
-the states that the joining admits at zero drive.
-
-Any behaviour `R` separates its drives on its own graph, by `(u, x) ↦ u`, and the three criteria then say nothing new; a
-drive map is informative only when its surjectivity and injectivity can be decided from the members' laws.  Linear laws
-allow this.  For laws that are functions, a positive lower slope of the residual (`Balance.LowerSlopeOn`) gives at most
-one balance, and exactly one if the residual is also Lipschitz on a complete space
-(`Balance.existsUnique_contactBalance`; on the line, continuous is enough).  Lower slope alone does not give existence:
-the residual `s - 1` for `s ≤ 0`, `s + 1` for `s > 0` has lower slope `1` and no zero.  For an arbitrary relation `L`,
-`balance_all_iff` only restates the question.
+bijectivity (`balance_all_iff`), for an arbitrary `L`.  For linear laws these compare the subspace `L` with the states
+that the joining admits at zero drive (`linear_balance_all_iff`).
 -/
 
 set_option autoImplicit false

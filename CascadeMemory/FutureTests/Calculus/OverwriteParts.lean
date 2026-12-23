@@ -5,8 +5,7 @@ import CascadeMemory.FutureTests.Calculus.Saturation
 
 In the overwrite example the letter that sets `a` acts on one part and the letter that sets `b` to a target acts on the
 part `(b, c)`, and the report is the rectangle `a = 1`, `b = c = 1`.  Which coordinates each letter reads and writes is
-the same for both targets, yet the two pure records compose only for the target false (`pure_compose_iff_target`): what
-decides is how each part's letters transform that part's tests.
+the same for both targets, yet the two pure records compose only for the target false (`pure_compose_iff_target`).
 -/
 
 set_option autoImplicit false

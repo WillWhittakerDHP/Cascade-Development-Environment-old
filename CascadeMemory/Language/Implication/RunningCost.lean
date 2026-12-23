@@ -107,8 +107,8 @@ variable {σ : Signature}
 
 /-- The cost of evaluating a formula over the domains of `T`, with no early stop, when an atom of the symbol `r` costs
 `w r`: one step for each visit to a node of another kind, equality atoms included, and one for each element of a domain
-that a quantifier runs through.  At `w = 1` it is the number of these steps with atoms counted as one, and depends on `T`
-through the sizes of its domains only. -/
+that a quantifier runs through.  At `w = 1` it is the number of these steps with atoms counted as one, and depends
+on `T` through the sizes of its domains only. -/
 def Formula.evalCost (T : Table σ) (w : σ.rel → ℕ) : Formula σ → ℕ
   | .tt | .ff | .eq _ _ => 1
   | .not φ => φ.evalCost T w + 1
@@ -139,9 +139,9 @@ def loCost (t : σ.rel × List ℕ) : ℕ := (V.known.holds t.1).length + 1
 def upCost (t : σ.rel × List ℕ) : ℕ := V.loCost t + V.openTuples.length + 1
 
 /-- The cost of one atom of `r` in the evaluation of the condition `φ`: finding its orientation, building the row of `r`
-in the upper table and searching that row.  The open or forced tuples are run through once to select those of `r`; joining
-the known row to the selected tuples visits each cell of the joined row once; at a rising symbol each of these cells is
-then tested against the excluded tuples. -/
+in the upper table and searching that row.  The open or forced tuples are run through once to select those of `r`;
+joining the known row to the selected tuples visits each cell of the joined row once; at a rising symbol each of these
+cells is then tested against the excluded tuples. -/
 def rowCost (φ : Formula σ) (r : σ.rel) : ℕ :=
   (rising K φ).length + 1 +
     (if orient K φ r then
@@ -154,12 +154,12 @@ def conditionCost (φ : Formula σ) : ℕ :=
   Reach.reachCost (symLinks K) (φ.occ true) + (φ.occ false).length * ((rising K φ).length + 1) +
     φ.evalCost V.known (V.rowCost K φ)
 
-/-- **The running cost** of `implicationVerdict` in steps, a step being a visit to a list cell or to a node of a formula,
-once the constraints are read as implications.  The forced, excluded and rising lists are computed once and kept; a row
-of an upper table is built anew for each atom evaluated; searches run to the end of their list and evaluations do not
-stop early, so the count is of the worst case.  Comparing two tuples, or evaluating the terms of one atom, counts as part
-of one step.  Listing the links, premises and conclusions of `K` and the occurrences in the conditions, a fixed number
-of traversals of `K` and of the question, is not counted. -/
+/-- The cost of `implicationVerdict` in steps, a step being a visit to a list cell or to a node of a
+formula, once the constraints are read as implications.  The forced, excluded and rising lists are computed once and
+kept; a row of an upper table is built anew for each atom evaluated; searches run to the end of their list and
+evaluations do not stop early.  Comparing two tuples, or evaluating the terms of one
+atom, counts as part of one step.  Listing the links, premises and conclusions of `K` and the occurrences in the
+conditions, a fixed number of traversals of `K` and of the question, is not counted. -/
 def implicationCost (q : Question σ) : ℕ :=
   match V.implications with
   | none => 0

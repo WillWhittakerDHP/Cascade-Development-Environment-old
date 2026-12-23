@@ -6,21 +6,14 @@ import CascadeMemory.Reorganization.Refinement.Witnesses
 /-!
 # When component atoms are kept
 
-Let constituency correspond on the bearers `bs`, let indices out of range stay so, and let old compound places keep their set of parts
-and the labels of these.  Then component atoms about `bs` correspond exactly when no old atomic place that holds a bearer in `bs`
-becomes partitioned (`inComponentCorrespondence_iff_atomic`).
+Let constituency correspond on the bearers `bs`, let indices out of range stay so, and let old compound places keep
+their set of parts and the labels of these.  Then component atoms about `bs` correspond exactly when no old atomic place
+that holds a bearer in `bs` becomes partitioned (`inComponentCorrespondence_iff_atomic`).  The assumptions on old
+compound places are not necessary for the correspondence (`premises_not_necessary`).
 
-This and `memberCorrespondence_iff_atomic` are exact only about old atomic places: they assume that old compound places keep their
-parts and, for component atoms, the labels of these or, for membership, whether they are partitioned.  Those assumptions are not
-necessary (`premises_not_necessary`).  Which weaker conditions on parts, partitioning and labels are necessary and sufficient, without
-restating the correspondences, is open.  For reach `reachCorrespondence_iff_walks` is exact with none of these assumptions.
-
-Relabelling all components through one map can lose component atoms, and loses all of them at a blob whose labels it makes equal
-(`partitioned_false_of_merged`), but never creates one: each component atom that holds under the new labels comes from one that held
-under the old (`inComponent_of_relabel`).  So a total merge of labels is not a case of
-`Organization.Correspondence.JoinTranslation.law_iff_at_spurious`, which needs the conclusion carried forward: being partitioned asks for
-two distinct labels, and a map of labels need not keep them distinct.  What fails is an atom that held (`merge_inComponent_degenerates`),
-not a law at a new tuple.
+Relabelling all components through one map can lose component atoms, and loses all of them at a blob whose labels it
+makes equal (`partitioned_false_of_merged`, `merge_inComponent_degenerates`), but never creates one: each component atom
+that holds under the new labels comes from one that held under the old (`inComponent_of_relabel`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +31,8 @@ theorem inComponent_of_relabel (I : Input) (H' : FinHigraph I.org.n) (g : ℕ �
   have hp : I.org.H.partitioned ⟨X, hX⟩ = true := by
     obtain ⟨⟨y, hy⟩, ⟨z, hz⟩, h⟩ := (partitioned_iff H' _).2 hp'
     simp only [toSource, hsub, Set.mem_setOf_eq] at hy hz
-    exact (partitioned_iff _ _).1 ⟨⟨y, hy⟩, ⟨z, hz⟩, fun e => h ((hcomp _ _).trans ((congrArg g e).trans (hcomp _ _).symm))⟩
+    exact (partitioned_iff _ _).1 ⟨⟨y, hy⟩, ⟨z, hz⟩, fun e =>
+        h ((hcomp _ _).trans ((congrArg g e).trans (hcomp _ _).symm))⟩
   exact (inComponent_coarsen I H' g hsub hcomp hX hp hp' W L env c t).1 h
 
 variable {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < O.n → g X < O'.n} {bs : ℕ → Prop}
@@ -55,7 +49,8 @@ theorem keepsPartitioned_of_set (h2 : KeepsChildrenSet O O' g hr) (h4 : KeepsLab
     exact ⟨⟨_, (h2 X hX _).2 ⟨Y, hY, rfl⟩⟩, ⟨_, (h2 X hX _).2 ⟨Z, hZ, rfl⟩⟩,
       fun e => h ((h4 X hX Y hY).symm.trans (e.trans (h4 X hX Z hZ)))⟩
 
-theorem inComponentCorrespondence_iff_atomic (hcc : ConstituencyCorrespondence O O' g bs) (hout : ∀ X, O.n ≤ X → O'.n ≤ g X)
+theorem inComponentCorrespondence_iff_atomic (hcc : ConstituencyCorrespondence O O' g bs)
+    (hout : ∀ X, O.n ≤ X → O'.n ≤ g X)
     (h2 : KeepsChildrenSet O O' g hr) (h4 : KeepsLabels O O' g hr) :
     InComponentCorrespondence O O' g bs ↔
       ∀ X : Fin O.n, O.H.sub X = [] → (∃ b ∈ O.μ X, bs b) → O'.H.partitioned (gF g hr X) = false := by

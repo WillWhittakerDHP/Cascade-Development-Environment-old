@@ -4,9 +4,10 @@ import CascadeMemory.Language.PatternSummaries.Congruences
 # Operations on descriptions and on their pattern multisets
 
 Adding, withdrawing, selecting, forgetting and coarsening the constituents of a finite description `t : X → Finset F`
-act on its pattern multiset `desc t` as `add`, `del`, `sel`, `forget` and `coarse`.  A relation between descriptions
-that respects isomorphism of its input, and whose outputs from one input are isomorphic, acts on pattern multisets as
-a partial function.
+act on its pattern multiset `desc t` as `add`, `del`, `sel`, `forget` and `coarse`.  For coarsening along a map the
+portions are its fibres, and an empty fibre gives a constituent with the empty pattern (`desc_fibres`).  A relation
+between descriptions that respects isomorphism of its input, and whose outputs from one input are isomorphic, acts on
+pattern multisets as a partial function (`desc_eq_of_rel`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +39,6 @@ theorem desc_forget [DecidableEq F] (t : X → Finset F) (G : Finset F) :
     desc (fun x => t x ∩ G) = forget G (desc t) := by
   simp [desc, forget]
 
-/-- The fibres of `f` are the portions; an empty fibre gives a constituent with the empty pattern. -/
 theorem desc_fibres [Fintype F] [DecidableEq F] [DecidableEq Y] (t : X → Finset F) (f : X → Y) :
     let P := (univ : Finset Y).val.map fun y => desc fun x : {x // f x = y} => t x
     fine P = desc t ∧ coarse P = desc fun y => (univ.filter (f · = y)).biUnion t := by

@@ -6,9 +6,12 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Threshold
 Two reports whose contents exclude each other are reconciled in a run only by a change between their dates or by
 declaring one of them false (`mem_or_mem_or_ne_of_disjoint`). If the state gives a value `w k` for each address
 `k` (a part of the subject, a condition of exposure, or a pair of both), a report that concerns only the addresses
-in `A` is a dated report with content `A.pi S`. Such reports conflict only at a shared address, and everything
-proved for ranked runs applies to them. A chance to read a report of a second address at a price is a pair of
-dated reports (`cheapest_reading_eq`).
+in `A` is a dated report with content `A.pi S`. Some constant run makes every such report true iff at each address the
+reports about it share a value (`exists_constant_consistent_iff`). When staying is free, two satisfiable reports are
+decided by comparing the cheapest reconciling change with the error costs, unless they agree at every shared address
+(`TwoReport.changed_mostPlausible_iff_overlap`).
+A report that can be kept free, read as of another address at a price, or rejected at a price charges every run what a
+pair of dated reports does (`cheapest_reading_eq`).
 -/
 
 set_option autoImplicit false
@@ -28,8 +31,6 @@ section Addresses
 
 variable {K : Type*} {X : K → Type*}
 
-/-- An unchanging subject can make every report true iff at each address the reports about it share a value;
-reports with no common address never conflict. -/
 theorem exists_constant_consistent_iff (t : J → Fin (n + 1)) (A : J → Set K) (S : J → ∀ k, Set (X k))
     (e : J → ℕ∞) :
     (∃ w : ∀ k, X k, Consistent (fun j => ⟨t j, (A j).pi (S j), e j⟩) (fun _ : Fin (n + 1) => w) ∅) ↔
@@ -38,8 +39,6 @@ theorem exists_constant_consistent_iff (t : J → Fin (n + 1)) (A : J → Set K)
   exact ⟨fun ⟨w, h⟩ k => ⟨w k, fun j => h j k⟩,
     fun h => (Classical.skolem.1 h).imp fun w hw j k => hw k j⟩
 
-/-- The two-report threshold with the test for overlap: a satisfiable pair of reports either agrees at every
-shared address, and then nothing need change or be rejected, or is decided by the cheapest reconciling change. -/
 theorem TwoReport.changed_mostPlausible_iff_overlap {c : (∀ k, X k) → (∀ k, X k) → ℕ∞} (hc : ∀ w, c w w = 0)
     {A B : Set K} {S T : ∀ k, Set (X k)} {e e' : ℕ∞} (hS : (A.pi S).Nonempty) (hT : (B.pi T).Nonempty) :
     (∃ h, MostPlausible (law c) (reports (A.pi S) (B.pi T) e e') h ∅) ↔
@@ -68,9 +67,6 @@ theorem TwoReport.changed_mostPlausible_iff_overlap {c : (∀ k, X k) → (∀ k
 end Addresses
 
 open Classical in
-/-- The cheapest of three readings of a report made at `t`: `φ` as declared, free; `φ'`, of another address, at
-price `a`; or rejected, at price `e`. Two dated reports charge every run the same, so if the state distinguishes
-the addresses, the ranking needs no address on the report. Which reading was used is not recorded. -/
 theorem cheapest_reading_eq (t : Fin (n + 1)) (φ φ' : Set W) (a e : ℕ∞) (h : Run W n) :
     min (if h t ∈ φ then 0 else ⊤) (min (if h t ∈ φ' then a else ⊤) e) =
       pen ⟨t, φ, min a e⟩ h + pen ⟨t, φ ∪ φ', e - min a e⟩ h := by

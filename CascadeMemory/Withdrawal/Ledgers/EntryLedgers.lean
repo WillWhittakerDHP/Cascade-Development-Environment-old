@@ -3,17 +3,19 @@ import Mathlib
 /-!
 # Entry ledgers: accepting clauses, withdrawing documents
 
-Commission B015 (formalizer-1).
+A ledger is a list of entries `(content, doc, accepted)`.  `withdraw d` removes every entry of document `d`;
+`accept p d` marks accepted every entry with content `p` and document `d`, and has no effect if there is none.  The
+observation is the record in force, `inForce S = {p | some accepted entry has content p}`.
 
-A reader keeps a list of entries `(content, doc, accepted)`. Operations:
-* `withdraw d` removes every entry of document `d`;
-* `accept p d` marks accepted every entry with content `p` and document `d` (no effect if none).
+Two ledgers are future-equivalent (`Fut`) when the record in force is the same after every sequence of the allowed
+operations.  Under all operations this is equality of the status of every content in every document (`fut_iff`), so a
+recorded copy of an accepted clause makes no difference (`fut_dup_example`).  Under withdrawals alone it is equality of
+the documents in which each content is accepted (`fut_withdraw_iff_index`), which is strictly coarser
+(`recorded_separates`).
 
-The observation is the in-force record `inForce S = {p | some accepted entry has content p}`.
-
-Future equivalence `Fut` has the same meaning as `CascadeResearch.Revision.Fut`
-(card pg9r8kkf, exp:166b6d6fe010d55a2608a99d45c5cd3b2bdd877b, COMMISSIONS/B3-A10/histories/Revision.lean);
-it is redefined here so that this file depends on Mathlib only.
+When acceptance is per document, clauses of one document with equal status keep equal status (`pooled_ties`); accepting
+one clause at a time separates them (`split_unties`).  Giving each entry its own label turns the withdrawal of a
+document into a block of label deletions (`τ_runOps`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -25,12 +27,10 @@ namespace Cascade.Withdrawal.Ledgers.EntryLedger
 section Fut
 variable {S Op O : Type*} (act : S → Op → S) (obs : S → O)
 
-/-- Run a word of operations. -/
+/-- Run a word of operations from left to right. -/
 def runOps (s : S) (w : List Op) : S := w.foldl act s
 
-/-- Future equivalence for the operations in `Ω`.  It is a relation between two states and quantifies over all
-words from `Ω`, so it says which states later observations distinguish and not whether a state can continue.  Viability
-(`V (viabChoice T)`) is instead a set of states, each with some continuation inside the set. -/
+/-- Future equivalence for the operations in `Ω`: equal observations after every word from `Ω`. -/
 def Fut (Ω : Set Op) (s s' : S) : Prop :=
   ∀ w : List Op, (∀ o ∈ w, o ∈ Ω) → obs (runOps act s w) = obs (runOps act s' w)
 
@@ -54,21 +54,23 @@ theorem le_fut {Ω : Set Op} (R : S → S → Prop) (hobs : ∀ s s', R s s' →
     simp only [List.mem_cons, forall_eq_or_imp] at hw
     exact ih (hact s s' o hw.1 h) hw.2
 
-/-- Future equivalence for an observation implies it for any function of that observation. -/
 theorem fut_comp {O' : Type*} (g : O → O') {Ω : Set Op} {s s' : S} (h : Fut act obs Ω s s') :
     Fut act (g ∘ obs) Ω s s' := fun w hw => congrArg g (h w hw)
 
-/-- Fewer operations, fewer futures. -/
 theorem fut_mono {Ω Ω' : Set Op} (hΩ : Ω ⊆ Ω') {s s' : S} (h : Fut act obs Ω' s s') :
     Fut act obs Ω s s' := fun w hw => h w (fun o ho => hΩ (hw o ho))
 
-/-- Future equivalence for the whole repertoire is a congruence for runs. -/
+theorem fut_equivalence (Ω : Set Op) : Equivalence (Fut act obs Ω) :=
+  ⟨fun _ _ _ => rfl, fun h w hw => (h w hw).symm, fun h₁ h₂ w hw => (h₁ w hw).trans (h₂ w hw)⟩
+
+theorem fut_act {Ω : Set Op} {s s' : S} (h : Fut act obs Ω s s') {o : Op} (ho : o ∈ Ω) :
+    Fut act obs Ω (act s o) (act s' o) := fun w hw =>
+  h (o :: w) (by simp only [List.mem_cons, forall_eq_or_imp]; exact ⟨ho, hw⟩)
+
 theorem fut_univ_runOps {s s' : S} (h : Fut act obs Set.univ s s') (u : List Op) :
     Fut act obs Set.univ (runOps act s u) (runOps act s' u) := fun w _ => by
   rw [← runOps_append, ← runOps_append]; exact h _ (by simp)
 
-/-- For a set-valued observation, future equivalence is future equivalence of every membership
-question. -/
 theorem fut_set_iff {X : Type*} {obs : S → Set X} {Ω : Set Op} {s s' : S} :
     Fut act obs Ω s s' ↔ ∀ x, Fut act (fun t => x ∈ obs t) Ω s s' := by
   constructor
@@ -116,7 +118,7 @@ def act : State P D → Op P D → State P D
 /-- The whole in-force record. -/
 def inForce (S : State P D) : Set P := {p | ∃ e ∈ S, e.accepted = true ∧ e.content = p}
 
-/-- Accepted dominates recorded, per (content, doc). -/
+/-- The status of content `p` in document `d`; `accepted` if some such entry is accepted, whatever the others. -/
 def status (S : State P D) (p : P) (d : D) : Status :=
   if (⟨p, d, true⟩ : Entry P D) ∈ S then .accepted
   else if (⟨p, d, false⟩ : Entry P D) ∈ S then .recorded else .absent
@@ -214,7 +216,7 @@ theorem mem_inForce_iff_status {S : State P D} {p : P} :
     p ∈ inForce S ↔ ∃ d, status S p d = .accepted := by
   simp only [mem_inForce_iff, status_eq_accepted_iff]
 
-/-! ### Probing words -/
+/-! ### Withdrawing every other document -/
 
 theorem mem_runOps_withdraws (S : State P D) (L : List D) (e : Entry P D) :
     e ∈ runOps act S (L.map Op.withdraw) ↔ e ∈ S ∧ e.doc ∉ L := by
@@ -242,7 +244,6 @@ theorem mem_probe {S S' : State P D} {d : D} (e : Entry P D) :
     · rintro ⟨he, h⟩; exact ⟨he, h ⟨e, Or.inr he, rfl⟩⟩
     · rintro ⟨he, rfl⟩; exact ⟨he, fun _ => rfl⟩
 
-/-- After withdrawing every other document, `p` is in force iff `(p,d)` was accepted. -/
 theorem inForce_of_onlyDoc {T S : State P D} {d : D} (hT : ∀ e, e ∈ T ↔ e ∈ S ∧ e.doc = d) (p : P) :
     p ∈ inForce T ↔ (⟨p, d, true⟩ : Entry P D) ∈ S := by
   rw [mem_inForce_iff]
@@ -252,7 +253,6 @@ theorem inForce_of_onlyDoc {T S : State P D} {d : D} (hT : ∀ e, e ∈ T ↔ e 
     simp only at h2; subst h2; exact h1
   · intro h; exact ⟨d, (hT _).2 ⟨h, rfl⟩⟩
 
-/-- ... and after then accepting `(p,d)`, `p` is in force iff `(p,d)` was present at all. -/
 theorem inForce_accept_of_onlyDoc {T S : State P D} {d : D} (hT : ∀ e, e ∈ T ↔ e ∈ S ∧ e.doc = d)
     (p : P) : p ∈ inForce (accept p d T) ↔ ∃ b, (⟨p, d, b⟩ : Entry P D) ∈ S := by
   rw [mem_inForce_iff_status]
@@ -273,10 +273,8 @@ theorem inForce_accept_of_onlyDoc {T S : State P D} {d : D} (hT : ∀ e, e ∈ T
       rw [Ne, status_eq_absent_iff, not_not]; exact ⟨b, (hT _).2 ⟨hb, rfl⟩⟩
     simp [this]
 
-/-! ## T3: one question's field, all operations -/
+/-! ## One content in question, all operations -/
 
-/-- **T3.** For a fixed content `p0`, observing only whether `p0` is in force, under every
-operation: two ledgers are future-equivalent iff they give `p0` the same status in every document. -/
 theorem fut_question_iff (S S' : State P D) (p0 : P) :
     Fut act (fun T => p0 ∈ inForce T) Set.univ S S' ↔ ∀ d, status S p0 d = status S' p0 d := by
   constructor
@@ -298,10 +296,8 @@ theorem fut_question_iff (S S' : State P D) (p0 : P) :
     · intro T T' o _ hT d
       rw [status_act, status_act, hT]
 
-/-! ## T1: the whole in-force record, all operations -/
+/-! ## The whole in-force record, all operations -/
 
-/-- **T1.** Under every operation, observing the whole in-force record, two ledgers are
-future-equivalent iff they have the same status function (accepted dominating recorded). -/
 theorem fut_iff (S S' : State P D) :
     Fut act inForce Set.univ S S' ↔ status S = status S' := by
   rw [fut_set_iff]
@@ -310,7 +306,6 @@ theorem fut_iff (S S' : State P D) :
   · intro h; funext p d; exact h p d
   · intro h p d; rw [h]
 
-/-- The subtle point: a duplicate recorded copy of an accepted clause is invisible. -/
 theorem fut_dup_example (p : P) (d : D) :
     Fut act inForce Set.univ ([⟨p, d, true⟩, ⟨p, d, false⟩] : State P D) [⟨p, d, true⟩] := by
   rw [fut_iff]
@@ -322,15 +317,13 @@ theorem fut_dup_example (p : P) (d : D) :
     rw [not_and_or] at h
     rcases h with h | h <;> simp [h]
 
-/-- ... although the two lists differ as multisets of triples (the triple set is not the invariant). -/
 theorem dup_example_triples_differ (p : P) (d : D) :
     (⟨p, d, false⟩ : Entry P D) ∈ ([⟨p, d, true⟩, ⟨p, d, false⟩] : State P D) ∧
     (⟨p, d, false⟩ : Entry P D) ∉ ([⟨p, d, true⟩] : State P D) := by
   simp
 
-/-! ## T2: withdrawal only -/
+/-! ## Withdrawal only -/
 
-/-- The withdrawal-only repertoire. -/
 def withdrawals : Set (Op P D) := Set.range Op.withdraw
 
 /-- The content-to-sources index: for each content, the documents in which it is accepted. -/
@@ -359,16 +352,12 @@ theorem fut_withdraw_question_iff (S S' : State P D) (p0 : P) :
       · simp
       · exact hT d
 
-/-- **T2.** Under withdrawals only, observing the whole in-force record, two ledgers are
-future-equivalent iff they accept each content in the same documents. -/
 theorem fut_withdraw_iff (S S' : State P D) :
     Fut act inForce withdrawals S S' ↔
       ∀ p d, (status S p d = .accepted ↔ status S' p d = .accepted) := by
   rw [fut_set_iff]
   simp only [fut_withdraw_question_iff]
 
-/-- **T2, index form.** The content-to-sources index is exactly the withdrawal-only future-equivalence
-invariant: it is a sufficient record, and nothing it records is dispensable. -/
 theorem fut_withdraw_iff_index (S S' : State P D) :
     Fut act inForce withdrawals S S' ↔ acceptIndex S = acceptIndex S' := by
   rw [fut_withdraw_iff]
@@ -376,20 +365,12 @@ theorem fut_withdraw_iff_index (S S' : State P D) :
   · intro h; funext p; ext d; exact h p d
   · intro h p d; exact Set.ext_iff.1 (congrFun h p) d
 
-/-- Recorded-only entries are forgettable under withdrawals when the contents in force are the only output.  An output
-that also names the contents merely recorded, to say what they do not establish, separates `[(p, d, false)]` from `[]`
-at once. -/
 theorem fut_withdraw_forget_recorded (S : State P D) :
     Fut act inForce withdrawals S (S.filter (fun e => e.accepted)) := by
   rw [fut_withdraw_iff]
   intro p d
   simp [status_eq_accepted_iff]
 
-/-- The all-operations relation refines the withdrawal-only one. -/
-theorem fut_univ_to_withdraw {S S' : State P D} (h : Fut act inForce Set.univ S S') :
-    Fut act inForce withdrawals S S' := fut_mono (Set.subset_univ _) h
-
-/-- ... strictly: a lone recorded clause is withdrawal-invisible but not accept-invisible. -/
 theorem recorded_separates (p : P) (d : D) :
     Fut act inForce withdrawals ([⟨p, d, false⟩] : State P D) [] ∧
     ¬ Fut act inForce Set.univ ([⟨p, d, false⟩] : State P D) [] := by
@@ -401,14 +382,11 @@ theorem recorded_separates (p : P) (d : D) :
 
 /-! ## Split operations: a clause accepted, its co-clause not -/
 
-/-- Separate choice unties the clauses of one document. -/
 theorem split_unties {S : State P D} {p q : P} {d : D} (hp : status S p d = .recorded)
     (hq : status S q d = .recorded) (hqp : q ≠ p) :
     status (act S (.accept p d)) p d = .accepted ∧ status (act S (.accept p d)) q d = .recorded := by
   simp [status_act, stepAt, hp, hq, hqp]
 
-/-- A content never named by an `accept` in the word, and not accepted at the start, is never
-accepted. -/
 theorem foldl_stepAt_not_accepted (q : P) (d : D) (w : List (Op P D))
     (hw : ∀ o ∈ w, ∀ d0, o ≠ Op.accept q d0) :
     ∀ s, s ≠ .accepted → w.foldl (fun s o => stepAt o q d s) s ≠ .accepted := by
@@ -460,15 +438,11 @@ theorem status_runPool (S : State P D) (w : List (PoolOp D)) (p : P) (d : D) :
   | nil => rfl
   | cons o w ih => rw [runOps_cons, ih, status_actPool]; rfl
 
-/-- **Pooling ties fates.** Under per-document acceptance and withdrawal, two clauses of the same
-document with the same status keep the same status forever. -/
 theorem pooled_ties {S : State P D} {p q : P} {d : D} (h : status S p d = status S q d)
     (w : List (PoolOp D)) :
     status (runOps actPool S w) p d = status (runOps actPool S w) q d := by
   rw [status_runPool, status_runPool, h]
 
-/-- If `p` and `q` have the same status in every document, no pooled word puts `p` in force
-without `q`. -/
 theorem pooled_no_split {S : State P D} {p q : P} (h : ∀ d, status S p d = status S q d)
     (w : List (PoolOp D)) (hp : p ∈ inForce (runOps actPool S w)) :
     q ∈ inForce (runOps actPool S w) := by
@@ -476,7 +450,7 @@ theorem pooled_no_split {S : State P D} {p q : P} (h : ∀ d, status S p d = sta
   obtain ⟨d, hd⟩ := hp
   exact ⟨d, (pooled_ties (h d) w) ▸ hd⟩
 
-/-! ## T5: one label per clause; withdrawal of a document is a block of label deletions -/
+/-! ## One label per clause; withdrawal of a document is a block of label deletions -/
 
 abbrev State₂ (P D : Type*) := List ((P × D) × Bool)
 
@@ -557,8 +531,6 @@ theorem τ_runOps_gen (Lab : List (P × D)) (w : List (Op P D)) :
     rw [runOps_cons, List.flatMap_cons, runOps_append, ← τ_act hT o]
     exact ih _ (label_act_mem hT o)
 
-/-- **T5 (states).** Running a word in the document presentation and translating equals running
-its translation (each withdrawal a block of label deletions) on the translated state. -/
 theorem τ_runOps (S : State P D) (w : List (Op P D)) :
     τ (runOps act S w) = runOps act₂ (τ S) (w.flatMap (ω (S.map label))) :=
   τ_runOps_gen _ w S (fun e he => List.mem_map_of_mem he)
@@ -567,17 +539,15 @@ theorem inForce₂_τ (S : State P D) : inForce₂ (τ S) = inForce S := by
   ext p
   simp [inForce₂, inForce, τ, label]
 
-/-- **T5.** The in-force record is preserved by the translation, word by word. -/
 theorem inForce_translation (S : State P D) (w : List (Op P D)) :
     inForce (runOps act S w) = inForce₂ (runOps act₂ (τ S) (w.flatMap (ω (S.map label)))) := by
   rw [← τ_runOps, inForce₂_τ]
 
-/-! ## Admitted family: a coarser demand -/
+/-! ## The admitted family -/
 
 /-- The admitted family: the intersection of the extensions of the in-force contents. -/
 def fam {X : Type*} (ext : P → Set X) (S : State P D) : Set X := ⋂ p ∈ inForce S, ext p
 
-/-- Whatever the in-force record cannot tell apart, the family cannot either. -/
 theorem fut_fam_of_fut {X : Type*} (ext : P → Set X) {Ω : Set (Op P D)} {S S' : State P D}
     (h : Fut act inForce Ω S S') : Fut act (fam ext) Ω S S' :=
   fut_comp (fun A : Set P => ⋂ p ∈ A, ext p) h
@@ -588,7 +558,7 @@ theorem fut_fam_of_status_eq {X : Type*} (ext : P → Set X) {S S' : State P D}
 
 end Ledger
 
-/-! ## T4: the motivating scenario -/
+/-! ## A document with two clauses, one accepted -/
 
 inductive Cl | p | q
 deriving DecidableEq
@@ -596,14 +566,11 @@ deriving DecidableEq
 inductive Doc | D | E
 deriving DecidableEq
 
-/-- Document D asserts p and q; document E asserts p. Nothing accepted yet. -/
+/-- Document `D` contains `p` and `q`, document `E` contains `p`, and nothing is accepted. -/
 def scen : State Cl Doc := [⟨.p, .D, false⟩, ⟨.q, .D, false⟩, ⟨.p, .E, false⟩]
 
-/-- Accept p in D, accept p in E, leave q recorded, withdraw D. -/
 def scenWord : List (Op Cl Doc) := [.accept .p .D, .accept .p .E, .withdraw .D]
 
-/-- **T4 (split).** After the scenario, p stays in force and q is not; and q is in force at no
-stage of the run. -/
 theorem scenario_split :
     Cl.p ∈ inForce (runOps act scen scenWord) ∧ Cl.q ∉ inForce (runOps act scen scenWord) ∧
     ∀ k, Cl.q ∉ inForce (runOps act scen (scenWord.take k)) := by
@@ -619,23 +586,18 @@ theorem scenario_split :
     fun k => not_inForce_of_never_accepted hq0 _ (hw k)⟩
   rw [mem_inForce_iff]; exact ⟨.E, by decide⟩
 
-/-- Under separate choice, p from D can be accepted while q from D stays recorded. -/
 theorem scenario_split_unties :
     status (runOps act scen [.accept .p .D]) .p .D = .accepted ∧
     status (runOps act scen [.accept .p .D]) .q .D = .recorded := by
   decide
 
-/-- **T4 (pooled).** Under per-document acceptance, from the same scenario, p-from-D and q-from-D
-have the same status in every reachable state. -/
 theorem scenario_pooled_ties (w : List (PoolOp Doc)) :
     status (runOps actPool scen w) .p .D = status (runOps actPool scen w) .q .D :=
   pooled_ties (by decide) w
 
-/-- The single-document presentation: D asserts p and q. -/
+/-- The entries of `scen` from document `D`. -/
 def scenD : State Cl Doc := [⟨.p, .D, false⟩, ⟨.q, .D, false⟩]
 
-/-- **T4 (reachability contrast).** From D alone, no pooled word reaches p-in-force-without-q,
-while one split operation does. -/
 theorem scenario_reachability :
     (∀ w : List (PoolOp Doc),
       ¬ (Cl.p ∈ inForce (runOps actPool scenD w) ∧ Cl.q ∉ inForce (runOps actPool scenD w))) ∧
@@ -646,8 +608,6 @@ theorem scenario_reachability :
   · rw [mem_inForce_iff]; exact ⟨.D, by decide⟩
   · rw [mem_inForce_iff]; rintro ⟨d, hd⟩; cases d <;> revert hd <;> decide
 
-/-- Honest boundary: with E present, pooled acceptance of E alone does put p in force without q;
-the pooled restriction is per document, not global. -/
 theorem scenario_pooled_via_E :
     Cl.p ∈ inForce (runOps actPool scen [.acceptDoc .E]) ∧
     Cl.q ∉ inForce (runOps actPool scen [.acceptDoc .E]) := by
@@ -655,7 +615,7 @@ theorem scenario_pooled_via_E :
   · rw [mem_inForce_iff]; exact ⟨.E, by decide⟩
   · rw [mem_inForce_iff]; rintro ⟨d, hd⟩; cases d <;> revert hd <;> decide
 
-/-! ## The family demand forgets more -/
+/-! ## Ledgers with one admitted family and different records -/
 
 /-- Two ledgers: content `false` accepted in the one document, versus content `true` accepted there. -/
 def famS1 : State Bool Unit := [⟨false, (), true⟩]
@@ -681,24 +641,5 @@ theorem fam_forgets {X : Type*} (ext : Bool → Set X) (hext : ext false = ext t
   · intro h
     have := congrFun (congrFun h false) ()
     revert this; decide
-
-#print axioms fut_iff
-#print axioms fut_question_iff
-#print axioms fut_withdraw_iff
-#print axioms fut_withdraw_iff_index
-#print axioms fut_withdraw_forget_recorded
-#print axioms recorded_separates
-#print axioms fut_dup_example
-#print axioms scenario_split
-#print axioms scenario_split_unties
-#print axioms scenario_pooled_ties
-#print axioms scenario_reachability
-#print axioms scenario_pooled_via_E
-#print axioms pooled_ties
-#print axioms pooled_no_split
-#print axioms τ_runOps
-#print axioms inForce_translation
-#print axioms fut_fam_of_status_eq
-#print axioms fam_forgets
 
 end Cascade.Withdrawal.Ledgers.EntryLedger

@@ -3,9 +3,17 @@ import CascadeMemory.Reference.Designation.SplitSources
 /-!
 # Attribution cases and native inputs
 
-Which cases present a world that a native input admits, and a native input for each list of attribution claims
-over given designation candidates, under which withdrawing a source and correcting a designation are edits of
-the input.
+`admissible_toWorld_iff` says which cases present a world that a native input admits.  `claimInput` is a native input
+for a list of attribution claims over the slots `d < n` with given designation candidates.  Its worlds present exactly
+the cases of the claim family over the base where slot `d < n` designates from `cand d` and every other slot
+designates nothing; withdrawing a source deletes it, and correcting a designation changes only the candidate lists
+(`claimInput_translation`).  For claims and questions about slots `d < n` the field is the same over any base with
+these designations at the slots `d < n` (`claimInput_field`), such as those of `famD` and `fixedDesig`
+(`truncate_bases`).
+
+The absence constraint of `trapInput` is satisfiable without its description, and with `none` listed
+(`absence_satisfiable`).  `separated_field` needs intended and actual existence to be independent: where they are
+constrained to agree, an intended claim settles actual existence with nothing observed (`coupled_roles_field`).
 -/
 
 set_option autoImplicit false
@@ -14,7 +22,6 @@ namespace Cascade.Reference.Designation
 
 open Cascade Cascade.Reference Cascade.Answer
 
-/-- That a referent exists is not a condition: `toWorld` always satisfies it. -/
 theorem admissible_toWorld_iff (A : Atoms) (I : InputA) (c : Case) :
     AdmissibleA A I (toWorld c) ↔ (∀ d, nativeRef c d ∈ I.candOf d) ∧
       (∀ φ ∈ I.constraints, fsemA A I.nDesc (toWorld c) I.laws [] φ) ∧
@@ -22,7 +29,6 @@ theorem admissible_toWorld_iff (A : Atoms) (I : InputA) (c : Case) :
   ⟨fun h => ⟨h.dom, h.cons, h.rep⟩,
     fun h => ⟨h.1, fun d b _ => toWorld_denotes_exists c d b, h.2.1, h.2.2⟩⟩
 
-/-- The absence constraint of `trapInput` is satisfiable without its description, and with `none` listed. -/
 theorem absence_satisfiable (A : Atoms) :
     (∃ W, AdmissibleA A ⟨0, [], [], [], [.not (.exists_ 1)], []⟩ W) ∧ ∃ W, AdmissibleA A trapInput' W := by
   refine ⟨⟨⟨fun _ => none, fun _ => false, fun _ _ => false⟩, ?_, ?_, ?_, ?_⟩,
@@ -46,10 +52,6 @@ def claimInput (n : ℕ) (cand : ℕ → List (Option ℕ)) (xs : List ExClaim) 
 /-- The case a world of `claimInput` presents. -/
 def readCase (W : World) : Case := ⟨W.ref, W.val 0, W.val 1, fun a => W.val (a + 2)⟩
 
-/-- **Claim lists translate, with their updates.**  The native worlds present exactly the cases of the claim
-family over the base where slot `d < n` designates from `cand d` and every slot `d ≥ n` designates nothing, so a
-claim at such a slot empties both.  Withdrawing a source deletes it, and correcting a designation changes only
-its candidate list.  Bases that leave the other slots free or fill them are compared in `claimInput_field`. -/
 theorem claimInput_translation (A : Atoms) (n : ℕ) (cand : ℕ → List (Option ℕ)) (xs : List ExClaim) :
     readCase '' {W | AdmissibleA A (claimInput n cand xs) W} =
         famC {c | ∀ d, c.desig d ∈ if d < n then cand d else [none]} ExClaim.holds xs ∧
@@ -81,9 +83,6 @@ theorem claimInput_translation (A : Atoms) (n : ℕ) (cand : ℕ → List (Optio
 /-- The case with designations kept only at the slots `d < n`. -/
 def Case.truncate (n : ℕ) (c : Case) : Case := { c with desig := fun d => if d < n then c.desig d else none }
 
-/-- **Fields agree over any base with the listed designations at the slots `d < n`**, whatever it does at the
-others, when claims and question concern only slots `d < n`.  Withdrawal keeps the condition on claims, so the
-fields agree after each update of `claimInput_translation` too. -/
 theorem claimInput_field {α : Type} (A : Atoms) {n : ℕ} {cand : ℕ → List (Option ℕ)} {B : Set Case}
     (hB : Case.truncate n '' B = {c | ∀ d, c.desig d ∈ if d < n then cand d else [none]})
     {xs : List ExClaim} (hs : ∀ x ∈ xs, x.slot < n) {q : Case → α} (hq : ∀ c, q (c.truncate n) = q c) :
@@ -106,8 +105,6 @@ theorem claimInput_field {α : Type} (A : Atoms) {n : ℕ} {cand : ℕ → List 
   simp only [Set.image_image, hq] at h'
   exact h'
 
-/-- The two bases in use satisfy the hypothesis of `claimInput_field`: one slot with listed candidates and the
-others free, as in `famD`, and every slot fixed, for any `n`. -/
 theorem truncate_bases (dc : List (Option ℕ)) (n k : ℕ) :
     Case.truncate 1 '' {c | c.desig 0 ∈ dc} = {c | ∀ d, c.desig d ∈ if d < 1 then dc else [none]} ∧
       Case.truncate n '' fixedDesig k = {c | ∀ d, c.desig d ∈ if d < n then [some k] else [none]} := by
@@ -134,8 +131,6 @@ theorem truncate_bases (dc : List (Option ℕ)) (n k : ℕ) :
       split_ifs at this ⊢ <;> simp_all
     simp only [Case.truncate, this]
 
-/-- **Independence of the roles is needed for `separated_field`.**  Where intended and actual existence are
-constrained to agree, a satisfiable intended claim settles actual existence with nothing observed. -/
 theorem coupled_roles_field :
     Field (famC {c | c ∈ fixedDesig 1 ∧ c.spec 1 = c.ex 1} ExClaim.holds [planned 0]) (fun c => c.ex 1) =
       {true} := by

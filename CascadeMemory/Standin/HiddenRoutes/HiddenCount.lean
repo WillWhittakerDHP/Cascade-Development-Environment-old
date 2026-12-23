@@ -3,29 +3,29 @@ import Cascade.Standin
 import CascadeMemory.Representatives.Verdicts.Basic
 import CascadeMemory.Standin.Representatives.WitnessFamilies
 
-/-! # Representatives after restriction and hidden-member caps
+/-!
+# Filtered witness families, and caps on hidden slots
 
-The first section proves that the readable-union condition preserves witness families
-under filtering. The second works over the released slot stand-in and gives a bound
-on the number of distinct hidden members needed for a positive bounded-route answer.
+If every question conjoined with the evidence is, at each member satisfying both, implied by a question of the class
+true there, then filtering a witness family by the evidence gives a witness family of the filtered carrier
+(`filter_witness_family`), and a singleton witness family survives the evidence whenever some yes does
+(`surviving_yes_keeps_singleton`).
 
-(Copied unchanged from workspace `representatives-after-evidence`,
-`Research/RepresentativesAfterRestriction.lean`, for commission B017.)
+Over an ungated slot stand-in, take a completion with slots `B` that contain the endpoint lists of a route question
+bounded by `ℓ`.  If yes is possible, adding at most `ℓ - 1` slots to `B` gives a completion that answers yes
+(`member_bound`).  So a cap on hidden slots leaves a possible yes in place if it is at least the hidden count of `B`
+plus `ℓ - 1` (`capped_possible_yes_iff`), and a possible no if it is at least the hidden count of `B`
+(`capped_possible_no_iff`).
 -/
 
 
 namespace Cascade.Standin.Representatives.AfterRestriction
 
-/-! A yes answer is possible when some admitted member witnesses it: `Poss` of
-`Representatives/Verdicts/Basic.lean`. -/
 open Cascade.Representatives (Poss)
 variable {M Q : Type} (sat : M → Q → Prop) (Qs : Set Q) (e : Q)
 
-/-! Two families give the same existence answers on the question class: `Cascade.Standin.Representatives.WitnessFamilies.Same`
-of `Standin/Representatives/WitnessFamilies.lean` (this file formerly carried its own copy). -/
 open WitnessFamilies (Same)
 
-/-- A witness family with the old profile can itself be filtered under readable evidence. -/
 theorem filter_witness_family (A W : Set M) (hw : Same sat Qs W A)
     (hread : ∀ q ∈ Qs, ∀ x, sat x e ∧ sat x q →
       ∃ u ∈ Qs, sat x u ∧ ∀ y, sat y u → sat y e ∧ sat y q) :
@@ -39,7 +39,6 @@ theorem filter_witness_family (A W : Set M) (hw : Same sat Qs W A)
   intro q hq
   exact ⟨transfer hw q hq, transfer (fun u hu => (hw u hu).symm) q hq⟩
 
-/-- A deciding singleton in the carrier survives readable evidence whenever some yes survives. -/
 theorem surviving_yes_keeps_singleton {A : Set M} {t : M}
     (hw : Same sat Qs {t} A)
     (hread : ∀ q ∈ Qs, ∀ x, sat x e ∧ sat x q →
@@ -62,8 +61,6 @@ theorem edge_on {P : List (Fin n)} {e : GEdge} {a b : Fin n}
   simp only [onSlots, Bool.and_eq_true, List.any_eq_true, beq_iff_eq]
   exact ⟨⟨a, ha, hs.symm⟩, ⟨b, hb, hd.symm⟩⟩
 
-/-- Record the source of each step so that retaining these slots and the last endpoint
-retains the whole walk. Applied to the tail, these are exactly the internal positions. -/
 private theorem walk_sources (p : Standin n) {a z : Fin n} {k : Nat}
     (w : UWalk n p.hiN k a z) :
     ∃ xs : List (Fin n), xs.length = k ∧ (∀ u ∈ xs, u ∈ p.upSlots) ∧
@@ -88,8 +85,6 @@ private theorem walk_sources (p : Standin n) {a z : Fin n} {k : Nat}
       obtain ⟨hm, htail⟩ := hwalk P hz (fun v hv => hall v (by simp [hv]))
       exact ⟨ha, UWalk.cons e (List.mem_filter.mpr ⟨he, edge_on ha hm hs hd⟩) hs hd htail⟩
 
-/-- Over an ungated slot stand-in, take an admissible baseline completion and a bounded
-route with both endpoints on that baseline. Adding at most ℓ - 1 slots suffices. -/
 theorem member_bound (p : Standin n) {B : List (Fin n)} {baseEdges : List GEdge}
     (hB : (B, baseEdges) ∈ p.Γ) {S T : List (Fin n)} {ℓ : Nat}
     (hS : ∀ u ∈ S, u ∈ B) (hT : ∀ u ∈ T, u ∈ B)
@@ -144,8 +139,6 @@ theorem hiddenCount_append_le (hidden : Finset (Fin n)) (B xs : List (Fin n)) :
   have hx : xs.toFinset.card ≤ xs.length := List.toFinset_card_le xs
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans (Nat.add_le_add_left hx _))
 
-/-- The cap may exclude the upper graph. Its positive bounded-route answers still hold
-in the capped family, one admissible witness per question. -/
 theorem capped_possible_yes_iff (p : Standin n) (hidden : Finset (Fin n))
     {B : List (Fin n)} {baseEdges : List GEdge} (hB : (B, baseEdges) ∈ p.Γ)
     {S T : List (Fin n)} {ℓ cap : Nat}
@@ -161,7 +154,6 @@ theorem capped_possible_yes_iff (p : Standin n) (hidden : Finset (Fin n))
     exact ⟨(B ++ xs, es), ⟨hc, (hiddenCount_append_le hidden B xs).trans
       ((Nat.add_le_add_left hlen _).trans budget)⟩, hq⟩
 
-/-- For a possible negative answer the baseline slots alone suffice. -/
 theorem capped_possible_no_iff (p : Standin n) (hidden : Finset (Fin n))
     {B : List (Fin n)} {baseEdges : List GEdge} (hB : (B, baseEdges) ∈ p.Γ)
     (S T : List (Fin n)) (ℓ cap : Nat) (budget : hiddenCount hidden B ≤ cap) :

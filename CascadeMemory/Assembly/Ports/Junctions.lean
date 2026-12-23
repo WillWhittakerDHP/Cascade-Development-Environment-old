@@ -6,14 +6,17 @@ import Mathlib
 
 Members meet at one value, and their flows add to a total that a supply law admits there.  Neither the supply nor the
 members need be functions.  The supply's port states in the assembly are the common part of its own law and what the
-members draw together (`port_image_junction`), so whether the unloaded value, or the unloaded port state, survives is
-read off that intersection.  Sharing the value alone amalgamates exactly when the value fixes the total flow
-(`junctionPS_amalg_iff`); sharing the whole port state always assembles the junction from the members' own laws
-(`junction_eq_join`).
+members draw together (`port_image_junction`).  With the value alone as interface, the junction amalgamates exactly when
+the value fixes the total flow (`junctionPS_amalg_iff`); with the whole port state as interface, it is the join of the
+supply's law and the open junction of the members (`junction_eq_join`).
 
 An open junction can be functional in two senses: the members' separate flows are fixed by the value
 (`open_flows_subsingleton_iff`), or their total is (`open_port_subsingleton_iff`).  Where every member admits the value,
 each holds exactly when every member's own law is functional there; the second needs flows that cancel.
+
+Junctions over times are junctions of laws on functions of time (`mem_junction_pi`).  Two wholes with a member in common
+can each have a state and have none together (`shared_member_couples_wholes`).  The value can be the unloaded one while
+the draw and the slope of the supply's law are both nonzero (`value_kept_with_slope_and_draw`).
 -/
 
 set_option autoImplicit false
@@ -27,13 +30,7 @@ variable {V I κ T : Type*} [Fintype κ] [AddCommMonoid I]
 
 /-- States `(v, j)` of members `S k` sharing the value `v`, with flows `j k` adding to a total that the supply `W`
 admits at `v`.  The supply `{p | p.2 = 0}` closes the junction (the flows sum to zero), and `Set.univ` leaves it open.
-The values and flows may themselves be functions of time, or of the junction when members meet at several: the family of
-joint histories, or of the states of several wholes with a member in common, is then derived from the members' laws and
-the balance.  What a member's own law says across times or junctions must still be supplied.
-
-Membership says that the laws permit a state, not that it occurred.  That `m` is the state realized on an occasion
-needs a reading of the occasion, or that some state of the junction is realized and `m` is the only one; the laws
-supply neither. -/
+Membership says that the laws permit a state, not that it occurred. -/
 def Junction (W : Set (V × I)) (S : κ → Set (V × I)) : Set (V × (κ → I)) :=
   {m | (m.1, ∑ k, m.2 k) ∈ W ∧ ∀ k, (m.1, m.2 k) ∈ S k}
 
@@ -109,8 +106,6 @@ theorem two_zeroDrop_not_subsingleton :
   have := congrFun (@h ![1, -1] ⟨by simp, fun _ => rfl⟩ 0 ⟨by simp, fun _ => rfl⟩) 0
   simp at this
 
-/-- Two wholes with one member in common, which passes the same flow at both: each whole can run with what the member
-admits there, but not both at once. -/
 theorem shared_member_couples_wholes :
     let W (w : Bool) : Set (Unit × ℕ) := {p | p.2 = w.toNat}
     let S : Set ((Bool → Unit) × (Bool → ℕ)) := {p | p.2 false = p.2 true}
@@ -126,8 +121,6 @@ theorem shared_member_couples_wholes :
 section Amalgamation
 variable {V I κ : Type} [Fintype κ] [AddCommMonoid I]
 
-/-- Balance as a typed interface: when the interface is the whole port state, the junction is the join of the supply's
-own law and the open junction of the members.  An interface carrying the value alone joins them without the balance. -/
 theorem junction_eq_join {W : Set (V × I)} {S : κ → Set (V × I)} :
     (fun m => (port m, m)) '' Junction W S = join W (Junction Set.univ S) (fun p m => p = port m) := by
   ext ⟨p, m⟩
@@ -170,7 +163,6 @@ theorem value_eq_iff_drop_eq_zero {V I κ : Type*} [Fintype κ] [AddCommMonoid I
     m.1 = E ↔ d (∑ k, m.2 k) = 0 := by
   rw [show m.1 = E - d (∑ k, m.2 k) from hm.1, sub_eq_self]
 
-/-- Neither the supply's sensitivity nor the draw vanishes in this state, and still the value is the unloaded one. -/
 theorem value_kept_with_slope_and_draw {E : ℝ} (hE : E ≠ 0) :
     (E, fun _ : Unit => (1 : ℝ)) ∈ Junction {p | p.1 = E - p.2 * (p.2 - 1)} (fun _ => {p | p.2 = p.1 / E}) ∧
       HasDerivAt (fun i : ℝ => E - i * (i - 1)) (-1) 1 := by

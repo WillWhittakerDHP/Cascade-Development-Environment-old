@@ -6,9 +6,9 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 # Verdicts on a conditional duty, read from a classifier of histories
 
 Each history answers "met?" by *inapplicable* (the duty never arose), *yes* or *no* (breached): this is `polar`.
-The verdicts on a duty depend on the evidence only through the set of these answers, which also separates the kinds
-of undetermined duty.  A duty is undetermined when *no* occurs together with another answer, and not whenever the
-answers are underdetermined: with *yes* and *inapplicable* alone it is met.
+The verdicts on a duty depend on the evidence only through the set of these answers (`verdicts_iff_field`).  A duty is
+undetermined when *no* occurs together with another answer, which can happen in three ways (`undetermined_iff_field`);
+with *yes* and *inapplicable* alone it is met.
 -/
 
 set_option autoImplicit false

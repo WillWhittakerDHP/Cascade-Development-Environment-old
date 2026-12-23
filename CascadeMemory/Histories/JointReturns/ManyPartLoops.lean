@@ -3,11 +3,11 @@ import CascadeMemory.Histories.JointReturns.ManyPartCuts
 /-!
 # Joint loops of finitely many parts
 
-Part `i` has a local loop with word `p i`.  Are there positive numbers of turns `m i` at which the loops have a
-common history?  Such numbers must make observers of a kind record it equally often, a system of linear equations
-in the occurrence counts of the `p i`.  Any one positive solution of the equations decides the question
+Part `i` has a local loop with word `p i`.  The loops join when they have a common history at some positive numbers of
+turns `m i`.  Such numbers make observers of a kind record it equally often, a system of linear equations in the
+occurrence counts of the `p i`.  The loops join exactly when they do at any one positive solution of the equations
 (`loops_join_iff`), and `hasCommonHistory_iff` decides that one.  Loops that join in every pair need not join
-(`Examples.ThreeLoops.no_joint_loop`), unlike two loops, for which commuting shared projections are enough
+(`Examples.ThreeLoops.no_joint_loop`); for two loops, commuting shared projections are enough
 (`Dynamics.Composition.exists_joint_loop_iff_comm`).
 -/
 
@@ -57,15 +57,14 @@ theorem loops_join_iff [Finite ι] [DecidableEq L] {n : ι → ℕ} (hn : ∀ i,
       by_cases h : A i x ∧ A j x
       · rw [count_proj _ h.2, count_proj _ h.1, count_lpow, count_lpow, hcount i j x h.1 h.2]
       · rw [hz i j h, hz j i (by tauto)]
-    exact (List.prefix_of_prefix_length_le (pre i j) (by rw [proj_proj (A i) (A j)]; exact pre j i) hlen.le).eq_of_length hlen
+    exact (List.prefix_of_prefix_length_le (pre i j) (by rw [proj_proj (A i) (A j)]; exact pre j i)
+      hlen.le).eq_of_length hlen
   exact ⟨v, fun i _ => by rw [(hv i).1, htake]⟩
 
 namespace Examples.ThreeLoops
 
 open CommonHistory.Examples.ThreeRecords
 
-/-- The records of `ThreeRecords` as loops.  Every two join at one turn each, and the three join at no numbers of
-turns. -/
 theorem no_joint_loop : (∀ i j, HasCommonHistory Watches record {i, j}) ∧
     ¬ ∃ m : Fin 3 → ℕ, (∀ i, 0 < m i) ∧
       HasCommonHistory Watches (fun i => lpow (record i) (m i)) Set.univ := by

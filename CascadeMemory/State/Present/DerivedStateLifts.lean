@@ -8,7 +8,7 @@ coherence is the coherence of the fine readings, every coarse derived state is t
 state, provided fine coherence passes to subsets and every coherent fine set extends to a maximal one
 (`maximal_lift`).  Joint coherence over the coarse
 images of the fine worlds is such a reading (`jointCoh_image_iff`), and it has the maximal extensions when every fine
-record has a contrary (`jointCoh_maximal_lift`).  The family of worlds stays supplied throughout.
+record has a contrary (`jointCoh_maximal_lift`).
 -/
 
 set_option autoImplicit false

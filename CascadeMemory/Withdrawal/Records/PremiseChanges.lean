@@ -1,12 +1,12 @@
 import Cascade.Support
 
 /-!
-# Two things a premise change can do that the retained set and the status do not show
+# Replacing a premise, and weaker statements after a withdrawal
 
-Withdrawing premises never adds an exclusion (`Cascade.Support.fam_anti`).  Replacing one can (`correction_excludes`), so
-the order of retained sets does not order corrections.  And after a withdrawal a statement that is no longer settled
-may leave a weaker one settled or not, with nothing in its own status, before or after, to tell which
-(`status_misses_weaker`).  A premise here is the set of situations it admits.
+A premise here is the set of situations it admits.  Withdrawing premises never adds an exclusion
+(`Cascade.Support.fam_anti`); replacing one can (`correction_excludes`).  After a withdrawal a statement that is no
+longer settled may leave a weaker one settled or not, and its own status before and after does not determine which
+(`status_misses_weaker`).
 -/
 
 set_option autoImplicit false
@@ -25,7 +25,8 @@ theorem status_misses_weaker :
     let p : Set (Fin 3) := {0}
     let p' : Set (Fin 3) := {0, 1}
     F {p, p'} = p ∧ F {p} = p ∧
-      (¬ F ({p, p'} \ {p}) ⊆ p ∧ ¬ Disjoint (F ({p, p'} \ {p})) p) ∧ (¬ F ({p} \ {p}) ⊆ p ∧ ¬ Disjoint (F ({p} \ {p})) p) ∧
+      (¬ F ({p, p'} \ {p}) ⊆ p ∧ ¬ Disjoint (F ({p, p'} \ {p})) p) ∧
+      (¬ F ({p} \ {p}) ⊆ p ∧ ¬ Disjoint (F ({p} \ {p})) p) ∧
       F ({p, p'} \ {p}) ⊆ p' ∧ ¬ F ({p} \ {p}) ⊆ p' := by
   intro F p p'
   have hne : p' ≠ p := fun h => absurd (h ▸ (by simp [p'] : (1 : Fin 3) ∈ p')) (by simp [p])

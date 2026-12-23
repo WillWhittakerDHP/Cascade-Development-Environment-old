@@ -3,14 +3,12 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 /-!
 # Countable cofinality for coordinate windows
 
-On a nonempty directed cover, free realization in the full product holds for all
-value types iff countably many windows are cofinal (`universal_free_iff`).
-
-The general inverse-system result is Henkin's.  For the converse here the
-bonding maps must be literal restrictions on the prescribed windows.
-A single family of labels (natural number, window index) suffices.
-A reading extends over any family of windows that countably many windows
-cover; the extension over all windows is the countably cofinal case.
+On a nonempty directed cover, free realization in the full product holds for all value types iff countably many
+windows are cofinal (`universal_free_iff`).  One family decides this: the labels, pairs of a natural number and a
+window index, are nonempty and compatible on every cover (`labels_nonempty`, `labels_compatible`), and they have a
+whole iff the windows are countably cofinal (`cofinal_iff_one_test`).  A reading extends over any family of windows
+that countably many windows cover (`extend_over`), and over all windows when these are countably cofinal (`extend`).
+The corresponding result for general inverse systems is Henkin's.
 -/
 
 set_option autoImplicit false
@@ -22,8 +20,7 @@ open FiniteLocalSets (exists_agree)
 
 variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 
-/-- A countable subfamily cofinal for inclusion, without requiring the
-enumeration to be increasing.  A largest window may be repeated. -/
+/-- Some countable subfamily is cofinal for inclusion.  The enumeration need not be increasing and may repeat. -/
 def CountablyCofinal (U : ι → Set P) : Prop :=
   ∃ c : ℕ → ι, ∀ i, ∃ n, U i ⊆ U (c n)
 
@@ -32,8 +29,8 @@ def CountablyCofinal (U : ι → Set P) : Prop :=
 def CountablyCovered (U : ι → Set P) (J : Set ι) : Prop :=
   ∃ c : ℕ → ι, ∀ j ∈ J, ∃ n, U j ⊆ U (c n)
 
-/-- At each point give a number and the name of a window containing it.
-Only boundedly many numbers are used locally. Equal numbers name the same window. -/
+/-- Each point of `A` carries a number and the name of a window containing it.  The numbers used are bounded, and equal
+numbers name the same window. -/
 def labels (U : ι → Set P) (A : Set P) : Set (A → ℕ × ι) :=
   {x | (∃ n : ℕ, ∀ p, (x p).1 < n) ∧ (∀ p, p.1 ∈ U (x p).2) ∧
     ∀ p q, (x p).1 = (x q).1 → (x p).2 = (x q).2}
@@ -41,8 +38,6 @@ def labels (U : ι → Set P) (A : Set P) : Set (A → ℕ × ι) :=
 theorem labels_nonempty (U : ι → Set P) (i : ι) : (labels U (U i)).Nonempty :=
   ⟨fun _ => (0, i), ⟨1, fun _ => Nat.zero_lt_one⟩, fun p => p.2, fun _ _ _ => rfl⟩
 
-/-- On any subwindow the allowable labels are exactly the restrictions.
-Use one fresh number for all added points, naming the larger window. -/
 theorem labels_image (U : ι → Set P) (i : ι) {A : Set P} (h : A ⊆ U i) :
     Field (labels U (U i)) (resSub (V := fun _ => ℕ × ι) h) = labels U A := by
   classical
@@ -87,7 +82,6 @@ theorem labels_attainable (U : ι → Set P) :
   exact ⟨fun p => if hp : p ∈ U i then x ⟨p, hp⟩ else (0, i), trivial,
     funext fun p => by simp [res, p.2]⟩
 
-/-- One whole in this particular example forces countable cofinality. -/
 theorem cofinal_of_labels [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) {g : P → ℕ × ι}
     (hg : ∀ i, res (V := fun _ => ℕ × ι) (U i) g ∈ labels U (U i)) :
@@ -164,8 +158,6 @@ theorem extend_over (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
   obtain ⟨y, hy, he⟩ := exists_agree hc j (F n) (G n).2
   exact (funext fun p => (hg n p (hn p.2)).trans (he p p.2 (hn p.2)).symm : res (U j) g = y) ▸ hy
 
-/-- Every specified local possibility extends. No size restriction on the
-windows, the value types or the sets of admitted readings. -/
 theorem extend (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     (h : CountablyCofinal U) {e : ∀ i, Set (∀ p : U i, V p)}
     (hc : PairwiseCompatible U e) (K : ι) {z : ∀ p : U K, V p} (hz : z ∈ e K) :
@@ -182,8 +174,6 @@ theorem free_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ 
     obtain ⟨g, hg, hgz⟩ := extend hd hv h hc i hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
 
-/-- The labels family, which is nonempty and compatible on every cover (`labels_nonempty`, `labels_compatible`),
-decides countable cofinality: the windows are countably cofinal iff it has a whole. -/
 theorem cofinal_iff_one_test [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) :
     CountablyCofinal U ↔
@@ -197,8 +187,6 @@ theorem cofinal_iff_one_test [Nonempty ι] (hd : Directed (· ⊆ ·) U)
   · rintro ⟨g, hg⟩
     exact cofinal_of_labels hd hv hg
 
-/-- Universal free realization characterizes countable cofinality on
-nonempty directed covers, with literal coordinate restrictions. -/
 theorem universal_free_iff [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) :
     (∀ V : P → Type, FreeRealization (V := V) Set.univ U) ↔ CountablyCofinal U := by

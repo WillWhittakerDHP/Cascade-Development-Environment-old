@@ -8,10 +8,9 @@ import Mathlib.Data.Nat.Pairing
 Let `P` be well declared, and declare `K` new points of unsettled existence below each open holder.  A shared-portion
 formula over declared names with at most `K` co-witness atoms holds in some completion and leaf valuation exactly when
 its compilation holds in some completion of the extended presentation with a leaf-language valuation, for any
-injective coding of the features and with no further guard (`compile_iff`).  This is a statement for each formula
-separately: encoding renames leaves, decoding adds leaves, and neither says which leaf of one completion is which leaf
-of the other.  Nor are the tokens reusable state: kept as declared parts while their holder is closed, they change an
-answer (`tokens_kept_across_closure`).
+injective coding of the features and with no further guard (`compile_iff`).  Any `K` or fewer leaves of a completion
+that have owners can be moved to points at once, to tokens unless a point owns them already (`exists_tokens`).  Kept as
+declared parts while their holder is closed, the tokens change an answer (`tokens_kept_across_closure`).
 -/
 
 set_option autoImplicit false
@@ -36,7 +35,7 @@ def tokP (P : Pres) (K : ℕ) : Pres :=
 /-- The holder of a token; other numbers are unchanged. -/
 def red (P : Pres) (o : ℕ) : ℕ := if o < P.hub then o else (Nat.unpair (o - P.hub)).1
 
-/-- Shared portions are looked for among the points, tokens included. -/
+/-- The translation of a formula into `Form.Lf`, with shared portions looked for among the points, tokens included. -/
 def compileT (enc : ℕ → ℕ) (Q : Pres) : SF → Lf
   | .tt => .tt
   | .ff => .ff
@@ -263,7 +262,6 @@ theorem Reduct.completes_iff (hw : P.wellDeclared = true) (h : Reduct P K H G)
       have hr := mentions_edge hm (Or.inl he)
       exact ⟨f, h.edges ▸ hf, (h.den hw (hG.edges f hf).1 hr.1).2 h1, (h.den hw (hG.edges f hf).2 hr.2).2 h2⟩
 
-/-- Formulas over declared names do not read the tokens. -/
 theorem Reduct.holds_iff (hw : P.wellDeclared = true) (h : Reduct P K H G) (hG : P.Completes G) (w : LVal) :
     ∀ χ : SF, (∀ x ∈ χ.names, x ∈ P.refs) → (χ.holds (tokP P K) H w ↔ χ.holds P G w) := by
   have d : ∀ {a x}, a ∈ G.leaves → x ∈ P.refs → ((tokP P K).den H x a ↔ P.den G x a) := h.den hw
@@ -323,7 +321,6 @@ theorem holds_rename {ρ ι : ℕ → ℕ} (hG : P.Completes G) (h : RenameOK P 
 
 /-! ## The compilation -/
 
-/-- Over any presentation, the flags of `cF0` can be left out once each flagged atom has a point witness. -/
 theorem compileT_iff {Q : Pres} (hs : Q.struct = true) (hG : Q.Completes G) {enc : ℕ → ℕ} {Φ : SF} {v v₀ : Val}
     (hv : ∀ a ∈ Φ.feats, ∀ h, v.attr (enc a) h = v₀.attr a h)
     (h1 : ∀ t ∈ Φ.sames, t.1 ≠ [] → Flagged Q v₀ (codeS Φ t) t.2.2 → (siteLfL id Q t.1 t.2.1 t.2.2).holds Q G v₀)
@@ -364,7 +361,6 @@ theorem compileT_iff {Q : Pres} (hs : Q.struct = true) (hG : Q.Completes G) {enc
     | exact and_congr (ih ⟨h.1.1, h.2.1.1, h.2.2.1⟩) (ih' ⟨h.1.2, h.2.1.2, h.2.2.2⟩)
     | exact or_congr (ih ⟨h.1.1, h.2.1.1, h.2.2.1⟩) (ih' ⟨h.1.2, h.2.1.2, h.2.2.2⟩)
 
-/-- At most `K` leaves of `G` can be moved to points at once: to tokens, unless a point owns them already. -/
 theorem exists_tokens (hw : P.wellDeclared = true) (hG : P.Completes G) (w : LVal) (W : List ℕ) (hW : W.length ≤ K) :
     ∃ H u, ∃ ρ : ℕ → ℕ, (tokP P K).Completes H ∧
       (∀ χ : SF, (∀ x ∈ χ.names, x ∈ P.refs) → (χ.holds (tokP P K) H u ↔ χ.holds P G w)) ∧
@@ -459,9 +455,6 @@ theorem exists_tokens (hw : P.wellDeclared = true) (hG : P.Completes G) (w : LVa
     · obtain ⟨h1, h2, h3⟩ := h' hlW hn
       exact ⟨(kind_old h3).2.trans h1, h.trans h2⟩
 
-/-- The two possible answers of a question `ψ` under a premise `φ` are tested by compiling `.and φ ψ` and
-`.and φ (.not ψ)` separately.  The completions on the two sides need not match leaf by leaf: encoding renames leaves
-and decoding adds new ones. -/
 theorem compile_iff (hw : P.wellDeclared = true) {φ : SF} (hφ : SF.oldB P φ = true) {enc : ℕ → ℕ}
     (he : Function.Injective enc) (hK : φ.sites ≤ K) :
     (∃ G w, P.Completes G ∧ φ.holds P G w) ↔
@@ -556,8 +549,6 @@ theorem compile_iff (hw : P.wellDeclared = true) {φ : SF} (hφ : SF.oldB P φ =
       (hH'.own a ha o ho).2 (isPoint_tok (P.wellDeclared_mentions hw) hr)).1 hH'
     exact ⟨G, w, hG, (rd.holds_iff hw hG w φ hn).1 hφ'⟩
 
-/-- `2` is an open holder.  When its interior is closed it becomes a point, and no situation has the feature `0` on one
-leaf of `2`, the feature `1` on one, and both on none.  Closed with two tokens kept as its parts, it can have one. -/
 theorem tokens_kept_across_closure :
     (¬ ∃ G w, ({ OneHolder.P with openI := [] } : Pres).Completes G ∧
       source.holds { OneHolder.P with openI := [] } G w) ∧

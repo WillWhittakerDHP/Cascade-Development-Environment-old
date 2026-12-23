@@ -10,13 +10,17 @@ import Mathlib.Order.BooleanSubalgebra
 Let the answers to each question carry the discrete topology and families of answer vectors the product topology.
 The vectors all of whose finite restrictions are realized by members of `F` form the closure of `F`
 (`hull_finite_eq_closure`), which is also what the restrictions to finite sets of questions recover of `F`
-(`recover_finite_eq_closure`).  So two families have the same finite joint restrictions iff they have the same closure.
+(`recover_finite_eq_closure`).  So two families have the same finite joint restrictions iff they have the same closure
+(`finite_restrictions_eq_iff`).
 
 A family of Boolean profiles contains every family whose finite Boolean fields lie in its own iff it is closed
 (`field_subset_forces_iff_isClosed`), as every finite family is; into a finite family, field inclusion is therefore
-inclusion of the exact profiles (`field_subset_iff_of_finite`). Equality of fields does not force equality of
-families: a closed family has the same fields as each of its dense subfamilies. A case added to a family changes some
-field of a Boolean algebra of questions iff one of the questions holds of it and of no member (`field_insert_ne_iff`).
+inclusion of the exact profiles (`field_subset_iff_of_finite`).  Equality of fields does not force equality of
+families: two families have equal fields iff they have the same closure (`field_eq_iff_closure_eq`), so adding a profile
+in the closure changes no field (`field_insert_eq_iff`, `allFeatures_mem_closure`).  A closed
+family need not have a member that answers yes to every question some member answers yes (`possible_not_realized`).
+A case added to a family changes some field of a Boolean algebra of questions iff one of the questions holds of it and
+of no member (`field_insert_ne_iff`).
 -/
 set_option autoImplicit false
 
@@ -80,13 +84,15 @@ theorem field_subset_iff_of_finite {Γ Δ : Set (I → Bool)} (hΔ : Δ.Finite) 
     (∀ f g : Test I, field Γ f g ⊆ field Δ f g) ↔ Γ ⊆ Δ := by
   rw [field_subset_iff_subset_closure, hΔ.isClosed.closure_eq]
 
+theorem field_eq_iff_closure_eq (Γ Δ : Set (I → Bool)) :
+    (∀ f g : Test I, field Γ f g = field Δ f g) ↔ closure Γ = closure Δ := by
+  simp only [subset_antisymm_iff, forall_and, field_subset_iff_subset_closure, isClosed_closure.closure_subset_iff]
+
 theorem field_insert_eq_iff (p : I → Bool) (Δ : Set (I → Bool)) :
     (∀ f g : Test I, field (insert p Δ) f g = field Δ f g) ↔ p ∈ closure Δ := by
   simp only [subset_antisymm_iff, forall_and, field_subset_iff_subset_closure, insert_subset_iff, subset_closure,
     (subset_insert p Δ).trans subset_closure, and_true]
 
-/-- The profile with every feature is finitely matched by the profiles with the features below some `n`, and is none
-of them. -/
 theorem allFeatures_mem_closure :
     let Δ := range fun n a : ℕ => decide (a < n)
     (fun _ => true) ∈ closure Δ ∧ (fun _ => true) ∉ Δ := by
@@ -96,16 +102,12 @@ theorem allFeatures_mem_closure :
   · rintro ⟨n, h⟩
     simpa using congrFun h n
 
-/-- A closed family need not have a member that answers yes to every question some member answers yes: closedness is
-about membership of a prescribed profile whose finite restrictions are realized. -/
 theorem possible_not_realized :
     ∃ Δ : Set (Bool → Bool), IsClosed Δ ∧ (∀ i, ∃ p ∈ Δ, p i = true) ∧ ¬ ∃ p ∈ Δ, ∀ i, p i = true :=
   ⟨{id, not}, (toFinite _).isClosed, by simp, by simp⟩
 
 end Boolean
 
-/-- `L` is a class of yes/no questions, each read as the set of cases where it holds, that contains the constantly
-true one and is closed under negation and conjunction. -/
 theorem field_insert_ne_iff {X : Type*} (L : BooleanSubalgebra (Set X)) (Δ : Set X) (p : X) :
     (∃ f ∈ L, ∃ g ∈ L, (· ∈ g) '' (insert p Δ ∩ f) ≠ (· ∈ g) '' (Δ ∩ f)) ↔ ∃ φ ∈ L, p ∈ φ ∧ Disjoint φ Δ := by
   constructor

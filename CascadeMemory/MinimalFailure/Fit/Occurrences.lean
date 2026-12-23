@@ -3,15 +3,13 @@ import CascadeMemory.MinimalFailure.Fit.Basic
 /-!
 # Several occurrences per round
 
-(a) Exact values with at most `k` admissible values per round: witness size `k + 1`,
-so minimal failures have at most `m (k + 1)` rounds. Finiteness assumes that A's record of
-starts is complete. If A may have missed a start, and neither the unlisted times nor the
-offset is bounded, then every offset `δ` is allowed: B's reading `b` may come from an unlisted
-start at `b - δ`. The round then constrains that hypothesis to all of `X`, and dropping it
-changes no fit of the hypothesis.
+(a) Exact values with at most `k` admissible values per round: witness size `k + 1` (`finC_helly`),
+so minimal failures under `m` hypotheses have at most `m (k + 1)` rounds (`finC_minFail_card_le`).
 
 (b) Tolerance with two occurrences, `Icc (u i - 1) (u i + 1) ∪ Icc (v i - 1) (v i + 1)`:
-no uniform bound, already for one hypothesis. Round `j` excludes exactly the open hole
+no uniform bound, already for one hypothesis
+(`twoC_minFail`; `twoC_unbounded_of_nonempty` in `SeparatedOccurrences.lean` for any nonempty type of
+hypotheses). Round `j` excludes exactly the open hole
 `(x_j - ε, x_j + ε)` inside its window `[x_j - ε - 2, x_j + ε + 2]`, with
 `x_j = j ε`, `j = 0, …, n + 1`, `ε = 2 / n`. The spread of the hole centres is
 `(n+1) ε = 2 + ε > 2`; that is needed: when the centres spread by at most `2`,
@@ -31,7 +29,6 @@ def finC (D : P → ι → Finset X) : P → ι → Set X := fun p i => (D p i :
 
 variable [DecidableEq ι]
 
-/-- At most `k` admissible values per round gives witness size `k + 1`. -/
 theorem finC_helly (D : P → ι → Finset X) (p : P) (k : ℕ)
     (hk : ∀ i, (D p i).card ≤ k) : HellyWitness (finC D) p (k + 1) := by
   intro S hS
@@ -59,8 +56,6 @@ theorem finC_helly (D : P → ι → Finset X) (p : P) (k : ℕ)
       (Finset.mem_image.2 ⟨⟨x, hx0⟩, Finset.mem_attach _ _, rfl⟩))
     exact hfx x hx0 (Finset.mem_coe.1 this)
 
-/-- **(a)** With at most `k` admissible values per round, minimal failures have at most
-`m (k + 1)` rounds. -/
 theorem finC_minFail_card_le [Fintype P] (D : P → ι → Finset X) (k : ℕ)
     (hk : ∀ p i, (D p i).card ≤ k) {S : Finset ι} (h : MinFail (finC D) S) :
     S.card ≤ Fintype.card P * (k + 1) :=
@@ -81,8 +76,6 @@ noncomputable def holeU (n : ℕ) (j : Fin (n + 2)) : ℝ := holeX n j - 2 / n -
 /-- `v_j = x_j + ε + 1`. -/
 noncomputable def holeV (n : ℕ) (j : Fin (n + 2)) : ℝ := holeX n j + 2 / n + 1
 
-/-- **(b)** For every `n ≥ 1`, the `n + 2` rounds with holes at `j · (2/n)` form a minimal
-failure of one hypothesis with two tolerance occurrences per round. -/
 theorem twoC_minFail (n : ℕ) (hn : 1 ≤ n) :
     MinFail (twoC (holeU n) (holeV n)) (Finset.univ : Finset (Fin (n + 2))) := by
   set ε : ℝ := 2 / n with hε_def
@@ -149,16 +142,7 @@ theorem twoC_minFail (n : ℕ) (hn : 1 ≤ n) :
         nlinarith
       · nlinarith
 
-/-- **(b), no uniform bound.** For every `N` there is a minimal failure of one hypothesis
-with two tolerance occurrences per round having at least `N` rounds. -/
-theorem twoC_unbounded (N : ℕ) :
-    ∃ (k : ℕ) (u v : Fin k → ℝ), N ≤ k ∧ MinFail (twoC u v) (Finset.univ : Finset (Fin k)) :=
-  ⟨N + 1 + 2, holeU (N + 1), holeV (N + 1), by omega, twoC_minFail (N + 1) (by omega)⟩
-
 omit [DecidableEq ι] in
-/-- Boundary of the construction: if the hole centres `x i` of a nonempty finite record
-spread by at most `2` (with `u = x - ε - 1`, `v = x + ε + 1`, `ε ≥ 0`), the whole record fits
-(at `max x - ε - 2`). So hole centres confined to `[-1, 1]` never give a failure. -/
 theorem twoC_fits_of_spread_le_two (x : ι → ℝ) (ε : ℝ) (S : Finset ι)
     (hspread : ∀ i ∈ S, ∀ j ∈ S, x i - x j ≤ 2) :
     PFits (twoC (fun i => x i - ε - 1) (fun i => x i + ε + 1)) () S := by

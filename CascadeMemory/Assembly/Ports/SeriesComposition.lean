@@ -4,10 +4,9 @@ import Mathlib
 # Conductors in series, and the bare junction
 
 Two-terminal laws relate the port state (value, flow) at one end to that at the other and compose over the shared port
-state.  Two conductors in series are a conductor when their conductances do not cancel (`conductor_comp`).  The identity
-of the composition is equality of port states, the bare junction, and there the flow is no function of the two values
-(`bare_junction_not_function`), so no conductance represents it: with identities, the relation on values and flows must
-be kept.
+state.  Two conductors in series are a conductor when their conductances do not cancel (`conductor_comp`).  Conductors
+of opposite nonzero conductances compose to equality of port states, the bare junction (`conductor_comp_neg`), where the
+flow is no function of the two values (`bare_junction_not_function`).
 -/
 
 set_option autoImplicit false

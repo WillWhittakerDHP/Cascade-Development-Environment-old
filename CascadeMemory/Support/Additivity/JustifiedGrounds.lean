@@ -7,8 +7,8 @@ import CascadeMemory.Support.Additivity.ClassesOfGrounds
 A base `B` of cases is absorbed by enlarging the conclusion by its complement (`entails_union_compl_iff`).  If the
 justifications of an inquiry are sound on its base, a conclusion is established by the finitely many entries still
 asserted, under a bound `k` on faulty producers, iff it survives the further withdrawal of all entries of any `k`
-producers, with what was derived from them (`established_iff_fam_subset`).  Without soundness a derived entry can exclude
-cases that no asserted entry excludes (`Inquiry.Revision.Justification.derivation_unsound_incomplete`).
+producers, with what was derived from them (`established_iff_fam_subset`).  Without soundness a derived entry can
+exclude cases that no asserted entry excludes (`Inquiry.Revision.Justification.derivation_unsound_incomplete`).
 -/
 
 set_option autoImplicit false
@@ -23,7 +23,6 @@ theorem entails_union_compl_iff {G M : Type} (c : G → Set M) (B C : Set M) (T 
   simp only [Entails, Excludes, fam, Set.mem_union, Set.mem_compl_iff, Set.mem_ofPred_eq, Finset.mem_coe, id, not_not]
   exact forall_congr' fun m => by tauto
 
-/-- After a withdrawal `W` from the asserted entries `E`, take `T = E \ W`. -/
 theorem established_iff_fam_subset {M Tok U : Type} [DecidableEq U] {J : JInquiry M Tok}
     (hJ : ∀ t A, A ∈ J.just t → ∀ m ∈ J.base, (∀ s ∈ A, J.content s m) → J.content t m)
     (u : Tok → U) (C : Set M) (k : ℕ) (T : Finset Tok) :

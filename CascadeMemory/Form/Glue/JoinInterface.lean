@@ -9,13 +9,18 @@ Setting: a carrier type `S`, readings `v i : S → L i`. The kernel setoid of `v
 `Setoid.ker (v i)` (Mathlib). For a pair `i j` the *join interface* is the setoid
 `ker (v i) ⊔ ker (v j)` (Mathlib's setoid lattice: the equivalence closure of the union).
 
-1. Pushout interface: the join quotient receives both readings, and every sound equality
-   interface factors through it uniquely.
+1. Pushout interface: the join quotient receives both readings (`push_commute`), and every sound equality
+   interface factors through it uniquely (`pushout_universal`).
 2. Exactness of the pairwise interface: co-occurrence `K` is contained in join-class
    agreement `Kσ`; equality holds iff `K` is difunctional (`Cascade.Assembly.Difunctional`)
    iff the two kernels permute iff two-reading gluing holds iff `Cascade.Assembly.EqRep K`.
 3. Ear elimination: adding a reading `i` to a set `R` whose join-consistent families are
-   realized preserves realization, under the two kernel conditions; corollary by induction.
+   realized preserves realization (`ear_step`), under two conditions on the kernels, where `kerOn v R` is the meet of
+   the kernels over `R`:
+   (a) `ker (v i) ⊔ kerOn v R = ker (v i) ⊔ ker (v j)` for some `j ∈ R`;
+   (b) `ker (v i)` and `kerOn v R` permute.
+   By induction, every attainable join-consistent family on an eliminable set is realized
+   (`realizedOn_of_eliminable`).  Families of injective readings are realized too (`realized_of_injective`).
 -/
 
 namespace Cascade.Form.Glue.JoinInterface
@@ -40,8 +45,6 @@ theorem permute_iff {r q : Setoid S} :
     funext s u
     exact propext (h s u)
 
-/-- **Permuting setoids join by composition.** If `r` and `q` permute, then
-`(r ⊔ q) s u ↔ ∃ t, r s t ∧ q t u`. -/
 theorem sup_rel_iff_of_permute {r q : Setoid S} (h : Permute r q) {s u : S} :
     (r ⊔ q) s u ↔ ∃ t, r s t ∧ q t u := by
   have hp := permute_iff.mp h
@@ -70,12 +73,7 @@ end Permute
 
 variable {S : Type} {ι : Type*} {L : ι → Type} (v : ∀ i, S → L i)
 
-/-- The join interface of readings `i` and `j`: `ker (v i) ⊔ ker (v j)`.  It is computed from which values occur
-together on the carrier, and on attained values it is the only interface commuting with both readings that can glue
-them (`gluesThrough_iff`).  To declare the interface that glues is therefore to supply joint content, which
-needs its own warrant; it is no way of doing without it.  Even to say that two reports agree on what they share is to
-know which value of one goes with which value of the other: here the carrier says so, in practice it may take a joint
-observation. -/
+/-- The join interface of readings `i` and `j`: `ker (v i) ⊔ ker (v j)`. -/
 def joinSetoid (i j : ι) : Setoid S := ker (v i) ⊔ ker (v j)
 
 /-- Image of a local set `A` (along a reading `f`) in the quotient by `r`. -/
@@ -121,7 +119,6 @@ theorem kerOn_rel {R : Set ι} {s t : S} : kerOn v R s t ↔ ∀ k ∈ R, v k s 
 theorem mem_jimg {r : Setoid S} {β : Type*} {f : S → β} {A : Set β} {q : Quotient r} :
     q ∈ jimg r f A ↔ ∃ s, f s ∈ A ∧ Quotient.mk r s = q := Iff.rfl
 
-/-- Equality of join images, pointwise. -/
 theorem jimg_eq_iff {r : Setoid S} {β γ : Type*} {f : S → β} {g : S → γ} {A : Set β}
     {B : Set γ} :
     jimg r f A = jimg r g B ↔
@@ -147,9 +144,6 @@ theorem jimg_eq_iff {r : Setoid S} {β γ : Type*} {f : S → β} {g : S → γ}
       obtain ⟨s, hs, hst⟩ := h2 t ht
       exact ⟨s, hs, Quotient.sound hst⟩
 
-/-- Computing a join setoid from a class function `c`: if `c` is constant on both kernels and
-any two cases with the same `c`-value are linked by a chain of at most two kernel steps, then
-the join is the kernel of `c`. (Used to make finite examples decidable.) -/
 theorem joinSetoid_iff_of_class {i j : ι} {γ : Type*} (c : S → γ)
     (hi : ∀ s t, v i s = v i t → c s = c t) (hj : ∀ s t, v j s = v j t → c s = c t)
     (hch : ∀ s t, c s = c t →
@@ -174,7 +168,6 @@ theorem joinSetoid_iff_of_class {i j : ι} {γ : Type*} (c : S → γ)
       · exact joinSetoid_of_right h2
     exact (joinSetoid v i j).trans' e1 e2
 
-/-- Realization, pointwise, for attainable families. -/
 theorem realizedOn_iff {R : Set ι} {e : ∀ i, Set (L i)} (hA : Attainable v R e) :
     RealizedOn v R e ↔ ∀ k ∈ R, ∀ s, v k s ∈ e k → ∃ u ∈ CR v R e, v k u = v k s := by
   constructor
@@ -203,7 +196,6 @@ noncomputable def pushR (i j : ι) (b : Set.range (v j)) : Quotient (joinSetoid 
 
 variable {v}
 
-/-- **The join quotient receives both readings:** `pushL ∘ v i = Quotient.mk = pushR ∘ v j`. -/
 theorem pushL_apply (i j : ι) (s : S) :
     pushL v i j ⟨v i s, s, rfl⟩ = Quotient.mk _ s := by
   unfold pushL
@@ -220,8 +212,6 @@ theorem push_commute (i j : ι) (s : S) :
     pushL v i j ⟨v i s, s, rfl⟩ = pushR v i j ⟨v j s, s, rfl⟩ := by
   rw [pushL_apply, pushR_apply]
 
-/-- **Plain form.** Any sound equality interface (`f' ∘ v i = g' ∘ v j` on `S`) is implied by
-join-interface agreement: join-related cases have equal interface values. -/
 theorem sound_interface_of_join {i j : ι} {β : Type*} {f' : L i → β} {g' : L j → β}
     (h : ∀ s, f' (v i s) = g' (v j s)) {s t : S} (hst : joinSetoid v i j s t) :
     f' (v i s) = g' (v j t) := by
@@ -231,9 +221,6 @@ theorem sound_interface_of_join {i j : ι} {β : Type*} {f' : L i → β} {g' : 
     · exact Setoid.le_def.mpr fun {x y} hxy => ker_def.mpr (by rw [h x, h y, ker_def.mp hxy])
   rw [ker_def.mp (Setoid.le_def.mp hle hst), h t]
 
-/-- **Pushout (finest sound interface).** For any `f', g'` into any type with
-`f' ∘ v i = g' ∘ v j` on `S`, there is a unique map `φ` out of the join quotient with
-`φ ∘ pushL = f'` and `φ ∘ pushR = g'` on the images. -/
 theorem pushout_universal {i j : ι} {β : Type*} (f' : L i → β) (g' : L j → β)
     (h : ∀ s, f' (v i s) = g' (v j s)) :
     ∃! φ : Quotient (joinSetoid v i j) → β,
@@ -263,9 +250,7 @@ end Pushout
 
 section Exactness
 
-/-- Co-occurrence: `K a b ↔ ∃ s, v i s = a ∧ v j s = b`.  Declared as the compatibility of two values, it makes
-each compatible pair of values jointly occur by definition, and so decides nothing: the joint content sought has been
-put into the compatibility. -/
+/-- Co-occurrence: some case has the readings `a` and `b`. -/
 def K (v : ∀ i, S → L i) (i j : ι) : L i → L j → Prop := fun a b => ∃ s, v i s = a ∧ v j s = b
 
 /-- Join-class agreement on the images. -/
@@ -282,7 +267,6 @@ theorem K_le_Kσ (i j : ι) (a : L i) (b : L j) : K v i j a b → Kσ v i j a b 
   rintro ⟨s, rfl, rfl⟩
   exact ⟨s, s, rfl, rfl, (joinSetoid v i j).refl' s⟩
 
-/-- `Kσ` is always difunctional. -/
 theorem Kσ_difunctional (i j : ι) : Cascade.Assembly.Difunctional (Kσ v i j) := by
   rintro x x' y y' ⟨s1, t1, rfl, rfl, h1⟩ ⟨s2, t2, h2x, h2y, h2⟩ ⟨s3, t3, h3x, rfl, h3⟩
   refine ⟨s1, t3, rfl, rfl, ?_⟩
@@ -291,7 +275,6 @@ theorem Kσ_difunctional (i j : ι) : Cascade.Assembly.Difunctional (Kσ v i j) 
   exact (joinSetoid v i j).trans' h1 <| (joinSetoid v i j).trans' e1 <|
     (joinSetoid v i j).trans' ((joinSetoid v i j).symm' h2) <| (joinSetoid v i j).trans' e2 h3
 
-/-- Difunctional co-occurrence is closed under the join. -/
 theorem Kσ_le_K_of_difunctional {i j : ι} (hd : Cascade.Assembly.Difunctional (K v i j))
     (a : L i) (b : L j) : Kσ v i j a b → K v i j a b := by
   rintro ⟨s, t, rfl, rfl, hst⟩
@@ -307,7 +290,6 @@ theorem Kσ_le_K_of_difunctional {i j : ι} (hd : Cascade.Assembly.Difunctional 
     · exact Setoid.le_def.mpr fun {x y} hxy => ⟨x, rfl, ker_def.mp hxy⟩
   exact Setoid.le_def.mp hle hst
 
-/-- **`K = Kσ` iff `K` is difunctional.** -/
 theorem K_eq_Kσ_iff_difunctional (i j : ι) :
     K v i j = Kσ v i j ↔ Cascade.Assembly.Difunctional (K v i j) := by
   constructor
@@ -316,13 +298,10 @@ theorem K_eq_Kσ_iff_difunctional (i j : ι) :
     funext a b
     exact propext ⟨K_le_Kσ i j a b, Kσ_le_K_of_difunctional hd a b⟩
 
-/-- **Via the release:** `K = Kσ` iff `K` is equality of single interface values
-(`Cascade.Assembly.EqRep`), by `Cascade.Assembly.eqRep_iff_difunctional`. -/
 theorem K_eq_Kσ_iff_eqRep (i j : ι) :
     K v i j = Kσ v i j ↔ Cascade.Assembly.EqRep (K v i j) := by
   rw [K_eq_Kσ_iff_difunctional, Cascade.Assembly.eqRep_iff_difunctional]
 
-/-- **Difunctional iff the two kernels permute.** -/
 theorem difunctional_iff_permute (i j : ι) :
     Cascade.Assembly.Difunctional (K v i j) ↔ Permute (ker (v i)) (ker (v j)) := by
   rw [permute_iff]
@@ -346,7 +325,6 @@ theorem difunctional_iff_permute (i j : ι) :
       ⟨s2, ker_def.mpr h2y.symm, ker_def.mpr (h2x.trans h3x.symm)⟩
     exact ⟨t, (ker_def.mp ht1).symm, ker_def.mp ht2⟩
 
-/-- **Difunctional iff two-reading gluing.** -/
 theorem difunctional_iff_twoGlue (i j : ι) :
     Cascade.Assembly.Difunctional (K v i j) ↔ TwoGlue v i j := by
   constructor
@@ -399,11 +377,6 @@ end Exactness
 
 section Ear
 
-/-- **Ear elimination step.** Let `i ∉ R`, `j ∈ R`, with
-(a) `ker (v i) ⊔ kerOn v R = ker (v i) ⊔ ker (v j)` and
-(b) `ker (v i)` and `kerOn v R` permute.
-If every attainable join-consistent family on `R` is realized, then so is every attainable
-join-consistent family on `insert i R`. -/
 theorem ear_step {R : Set ι} {i j : ι} (hi : i ∉ R) (hj : j ∈ R)
     (ha : ker (v i) ⊔ kerOn v R = ker (v i) ⊔ ker (v j))
     (hb : Permute (ker (v i)) (kerOn v R))
@@ -453,18 +426,13 @@ theorem ear_step {R : Set ι} {i j : ι} (hi : i ∉ R) (hj : j ∈ R)
       exact ⟨u, hu, hR' k hkR⟩
 
 variable (v) in
-/-- Index sets reachable from a single index by ear steps.  The two conditions of a step are facts about the
-carrier: given what `i` shares with one partner `j`, reading `i` is independent of the joint reading of `R`
-(`ear_conditions_iff_condIndep`).  On a full product they follow from the layout of the windows when these have running
-intersection (`eliminable_of_runningIntersection`); on any other carrier they are claims that need their own
-evidence. -/
+/-- Index sets reachable from a single index by ear steps. -/
 inductive Eliminable : Set ι → Prop
   | single (j : ι) : Eliminable {j}
   | step {R : Set ι} {i j : ι} : i ∉ R → j ∈ R →
       ker (v i) ⊔ kerOn v R = ker (v i) ⊔ ker (v j) →
       Permute (ker (v i)) (kerOn v R) → Eliminable R → Eliminable (insert i R)
 
-/-- A single reading: every attainable family is realized. -/
 theorem realizedOn_single (j : ι) (e : ∀ i, Set (L i)) (hA : Attainable v {j} e) :
     RealizedOn v {j} e := by
   intro k hk
@@ -479,16 +447,12 @@ theorem realizedOn_single (j : ι) (e : ∀ i, Set (L i)) (hA : Attainable v {j}
     rw [Set.mem_singleton_iff] at hl
     subst hl; exact ha
 
-/-- **Corollary (ear elimination).** If `R` is eliminable down to a single index, every
-attainable join-consistent family on `R` is realized. -/
 theorem realizedOn_of_eliminable {R : Set ι} (hE : Eliminable v R) :
     ∀ e, Attainable v R e → JoinConsistent v R e → RealizedOn v R e := by
   induction hE with
   | single j => exact fun e hA _ => realizedOn_single j e hA
   | step hi hj ha hb _ ih => exact ear_step hi hj ha hb ih
 
-/-- **Injective readings.** If every reading is injective, every attainable join-consistent
-family (on all indices) is realized. -/
 theorem realized_of_injective (hinj : ∀ i, Function.Injective (v i)) (e : ∀ i, Set (L i))
     (hA : Attainable v Set.univ e) (hJ : JoinConsistent v Set.univ e) :
     RealizedOn v Set.univ e := by

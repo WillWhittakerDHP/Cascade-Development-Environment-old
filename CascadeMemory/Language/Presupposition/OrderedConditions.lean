@@ -3,16 +3,15 @@ import Cascade.Language.Canonical
 /-!
 # Conditions presupposed in order, and open designation
 
-A list of conditions stands before a body, and a question presupposes the first `k` of them and asks
-the rest together with the body.  Where every condition holds, each of these questions answers as the
-body does (`answer_placed_of_forall`).  Where a condition fails after all earlier ones hold, the
-question answers inapplicable if it presupposes that condition and no if it asks it
-(`answer_placed_of_first_failure`).  So a no entails that the body fails once every condition is
-presupposed, while an asked condition that fails gives a no whatever the body does.
+A list of conditions stands before a body, and a question presupposes the first `k` of them and asks the rest together
+with the body.  Where every condition holds, each of these questions answers as the body does
+(`answer_placed_of_forall`).  Where a condition fails after all earlier ones hold, the question answers inapplicable if
+it presupposes that condition and no if it asks it (`answer_placed_of_first_failure`).  So a no entails that the body
+fails once every condition is presupposed, while an asked condition that fails gives a no whatever the body does.
 
-When only the designation of a constant is open, among elements at which the presupposition holds,
-the field is the set of answers those elements give (`field_open_designation`): it can be `{no}` while
-the designation is open, and it is open only if the body differs between the elements.
+When only the designation of a constant is open, among elements at which the presupposition holds, the field is the set
+of answers those elements give (`field_open_designation`): it can be `{no}` while the designation is open, and it is
+open only if the body differs between the elements.
 -/
 
 set_option autoImplicit false
@@ -22,10 +21,7 @@ open Cascade Cascade.Language
 
 variable {σ : Signature} {E : Type}
 
-/-- The question that presupposes the first `k` conditions and asks the others together with `p`.
-For an entry's pump the conditions can be: it designates something, that is installed, its test was
-completed; and `p`: it passed.  Which `k` to ask with is the inquiry's choice: the theorems here
-compute what each choice answers and establishes, and favour none. -/
+/-- The question that presupposes the first `k` conditions and asks the others together with `p`. -/
 def placed (cs : List (Formula σ)) (p : Formula σ) (k : ℕ) : Question σ :=
   ⟨.conj (cs.take k), .and (.conj (cs.drop k)) p⟩
 

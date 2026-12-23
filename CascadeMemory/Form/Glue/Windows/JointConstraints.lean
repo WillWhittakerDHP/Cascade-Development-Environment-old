@@ -4,12 +4,10 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 /-!
 # Joint constraints that no window shows
 
-A relation on covering windows, over any values, quantities included, satisfies the join dependency iff it is a
-conjunction of constraints each reading one window (`jd_iff_localConj`, from the hull form
-`Factorization.jd_iff_hull_subset`); its failure is a joint constraint that blocks
-recombination and that no window shows.  A conserved total over finitely many positions, with values in
-a nontrivial commutative group, is such a constraint unless one window holds every position
-(`jd_conserved_total_iff`).
+A relation on covering windows, over any values, satisfies the join dependency iff it is a conjunction of constraints
+each reading one window (`jd_iff_localConj`, from the hull form `Factorization.jd_iff_hull_subset`).  For
+covering windows, a conserved total over finitely many positions, at least one, with values in a nontrivial commutative
+group, satisfies it iff one window holds every position (`jd_conserved_total_iff`).
 -/
 
 set_option autoImplicit false

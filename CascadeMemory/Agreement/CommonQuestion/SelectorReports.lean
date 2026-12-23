@@ -4,8 +4,9 @@ import CascadeMemory.Agreement.CommonQuestion.ComponentFeasibility
 /-!
 # What the selector's reports join and what its output law decides
 
-Links between equal counts, with their images under one common press, join the six tagged cases into one cycle.
-Permission read off the output is the question whether the selector is off only for suitable output laws.
+Links between equal counts, with their images under one common press, join the six tagged cases into one cycle
+(`countLinks_iso_cycle`).  A positive output says "not off" under both wirings exactly for the output laws that are
+zero with both switches open and positive with exactly one closed (`output_pos_iff_ne_off`).
 -/
 
 set_option autoImplicit false
@@ -32,8 +33,6 @@ theorem countLinks_iso_cycle :
   simp only [Equiv.ofBijective_apply, SimpleGraph.fromRel_adj]
   decide
 
-/-- Output `n` as a function of the switch states: a positive output says "not off" under both wirings exactly for
-the laws that are zero with both switches open and positive with either one closed. -/
 theorem output_pos_iff_ne_off (n : Bool × Bool → ℕ) :
     (∀ w s, 0 < n (switches w s) ↔ s ≠ .off) ↔
       n (false, false) = 0 ∧ 0 < n (true, false) ∧ 0 < n (false, true) := by

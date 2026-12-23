@@ -4,9 +4,9 @@ import CascadeMemory.Observation.Recovery.Exactness
 # Attainment of the least path cost on infinite carriers
 
 Lower semicontinuous costs that confine bounded-cost histories to compact sets have a cheapest history to every
-endpoint, so the nonstrict budget set is the nonstrict sublevel set of the cost-to-arrive.  On a compact carrier
-the confinement is free; in `ℝᵈ` it asks for bounded sublevel sets of the initial cost and bounded reach from
-bounded sets at bounded cost.  `nonstrict_budget_fails` has neither.
+endpoint, so the nonstrict budget set is the nonstrict sublevel set of the cost-to-arrive
+(`nonstrict_budget_iff_of_coercive`).  On a compact carrier the confinement holds of every cost.  Without it the
+two sets can differ (`nonstrict_budget_fails`).
 -/
 
 set_option autoImplicit false
@@ -16,8 +16,8 @@ namespace Cascade.Observation.Recovery.Exactness
 open scoped ENNReal
 open Retention
 
-theorem nonstrict_budget_iff_of_coercive {M O : Type} [TopologicalSpace M] {J₀ : M → ℝ≥0∞} {w : M → M → ℝ≥0∞}
-    {v : M → O → ℝ≥0∞} {y : ℕ → O} (hJ : LowerSemicontinuous J₀)
+theorem nonstrict_budget_iff_of_coercive {M O : Type} [TopologicalSpace M] {J₀ : M → ℝ≥0∞}
+    {w : M → M → ℝ≥0∞} {v : M → O → ℝ≥0∞} {y : ℕ → O} (hJ : LowerSemicontinuous J₀)
     (hw : LowerSemicontinuous fun p : M × M => w p.1 p.2) (hv : ∀ o, LowerSemicontinuous fun m => v m o)
     (hJc : ∀ c ≠ ⊤, ∃ K, IsCompact K ∧ ∀ x, J₀ x ≤ c → x ∈ K)
     (hwc : ∀ K, IsCompact K → ∀ c ≠ ⊤, ∃ K', IsCompact K' ∧ ∀ x ∈ K, ∀ x', w x x' ≤ c → x' ∈ K')
@@ -68,5 +68,17 @@ theorem nonstrict_budget_iff_of_coercive {M O : Type} [TopologicalSpace M] {J₀
   rcases le_total (pathCost J₀ w v y x' k) c with h | h
   · exact (hmin (hmem x' hx' h).1).trans (hmem x' hx' h).2.le
   · exact ((hmin (hmem x₁ hx₁ hc₁.le).1).trans (hmem x₁ hx₁ hc₁.le).2.le).trans (hc₁.le.trans h)
+
+theorem nonstrict_budget_iff_of_bounded {M O : Type} [PseudoMetricSpace M] [ProperSpace M] {J₀ : M → ℝ≥0∞}
+    {w : M → M → ℝ≥0∞} {v : M → O → ℝ≥0∞} {y : ℕ → O} (hJ : LowerSemicontinuous J₀)
+    (hw : LowerSemicontinuous fun p : M × M => w p.1 p.2) (hv : ∀ o, LowerSemicontinuous fun m => v m o)
+    (hJb : ∀ c ≠ ⊤, Bornology.IsBounded {x | J₀ x ≤ c})
+    (hwb : ∀ B, Bornology.IsBounded B → ∀ c ≠ ⊤, Bornology.IsBounded {x' | ∃ x ∈ B, w x x' ≤ c})
+    (k : ℕ) (m : M) (b : ℝ≥0∞) :
+    costToArrive J₀ w v y k m ≤ b ↔ ∃ x : ℕ → M, x k = m ∧ pathCost J₀ w v y x k ≤ b :=
+  nonstrict_budget_iff_of_coercive hJ hw hv
+    (fun c hc => ⟨_, (hJb c hc).isCompact_closure, fun _ hx => subset_closure hx⟩)
+    (fun K hK c hc => ⟨_, (hwb K hK.isBounded c hc).isCompact_closure,
+      fun x hx _ h => subset_closure ⟨x, hx, h⟩⟩) k m b
 
 end Cascade.Observation.Recovery.Exactness

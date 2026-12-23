@@ -103,7 +103,6 @@ private def patch (z : State A) (t m : ℕ) (p : ℕ → Bool → Bool) : State 
 private def Rest (z : State A) (t m : ℕ) (y : Bool) : Pairs (State A) :=
   fun u v => ∃ p q, follow p t m y ≠ follow q t m y ∧ u = patch z t m p ∧ v = patch z t m q
 
-/-- Some member of a pair that is read at all is read first, and its sibling is then cleared unread. -/
 private theorem spoil {w : List (Option (ℕ × Bool))} {j : ℕ} {s : Bool} (h : some (j, s) ∈ w) :
     ∃ i, ∀ u v : State A, u.1 = v.1 → (∀ l t, (l = j → t = i) → u.2 l t = v.2 l t) →
       (model A both).run (preset w) u = (model A both).run (preset w) v ∧
@@ -174,7 +173,6 @@ private theorem follow_copy (j : ℕ) (i c : Bool) {t m : ℕ} (h₁ : t ≤ j) 
     · simp only [follow, ht, false_and, if_false]
       exact ih (by omega) (by omega)
 
-/-- One block of tests either loses a distinction or leaves the levels it was to leave as open as before. -/
 private theorem block {D : Pairs (State A)} {t m : ℕ} {z : Bool → State A}
     (hD : ∀ y u v, Rest (z y) t m y u v → D u v) (w : List (Option (ℕ × Bool))) :
     (∃ s x, (model A both).branchList D w s x x) ∨
@@ -204,7 +202,7 @@ private theorem not_within {n t : ℕ} {D : Pairs (State A)} {z : Bool → State
   | zero =>
     rintro ⟨w, hw⟩
     have hs : ∀ s u v, ¬ (model A both).branchList D w s u v := by
-      have hseq : preset w = Tree.seq w fun _ : List (A ⊕ Bool) => .stop := by
+      have hseq : preset w = Tree.seq w fun _ : List (A ⊕ Bool) => .done () := by
         clear hw; induction w with
         | nil => rfl
         | cons e w ih => simp only [preset, Tree.seq, ih]
@@ -266,7 +264,7 @@ theorem adaptive_and_not_within :
       (disagreements (fun _ => True) (target Prod.fst Prod.snd)) none y) := fun y => by
     rcases y with a | y
     · exact Model.within_adaptive _ (within_opened (len := Prod.fst) (first := Prod.snd) a)
-    · exact ⟨.stop, by rintro u v ⟨x, x', h, hx, -⟩; cases hx⟩
+    · exact ⟨.done (), by rintro u v ⟨x, x', h, hx, -⟩; cases hx⟩
   choose k hk using h
   exact ⟨.ask none k, (Model.ask_iff _ _ _ _).2 hk⟩
 

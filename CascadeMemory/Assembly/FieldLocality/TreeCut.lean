@@ -11,6 +11,7 @@ import CascadeMemory.Assembly.FieldLocality.CutImage
   `Forest.fits_append` alone.  With `amalg_cut`, `CutImage.image_eq_join_iff` gives `Tree.cut_image` back from them.
 * `cut_image_at`: the fibre product at any non-root node after `Tree.reroot`; `amalg_at_of_cut_image_at`,
   `ins_image_at`.
+* `Examples.RealizedHalves.feasible_not_realized`: a feasible inside half that is not realized.
 -/
 
 namespace Cascade.Assembly.TreeCut
@@ -78,10 +79,6 @@ theorem ins_image_cut_iff (vals : List α) (F G : Forest α) (x : α × Labels �
 
 /-! ## The fibre product at a non-root node -/
 
-/-- Rerooted at a node `u` other than the root, the family's
-image under the cut at `u`'s own subtrees is the join, over the node's value, of `u`'s own subtree
-family and the family of "the rest of the tree seen from `u`" (a tree with `u`'s values at its root
-and one subtree). -/
 theorem cut_image_at (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = some u) (hne : p ≠ []) :
     ∃ (c' : α → α → Bool) (t' : Tree α),
       (T.reroot p).kids = u.kids.append (.cons c' t'.vals t'.kids .nil) ∧
@@ -98,14 +95,11 @@ theorem cut_image_at (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = 
   subst h; subst hv
   exact Tree.cut_image u.vals u.kids _
 
-/-- `Tree.amalg_at`, without `Tree.amalg_cut`. -/
 theorem amalg_at_of_cut_image_at (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = some u)
     (hne : p ≠ []) : Amalg ((T.reroot p).cut u.kids.len) := by
   obtain ⟨c', t', -, h⟩ := cut_image_at T hp hne
   exact CutImage.amalg_of_image_eq_join _ _ _ h
 
-/-- The realized inside halves at `u` are the assignments of `u`'s
-own subtree whose value at `u` the rest of the tree admits. -/
 theorem ins_image_at (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = some u) (hne : p ≠ []) :
     ∃ (c' : α → α → Bool) (t' : Tree α),
       (T.reroot p).kids = u.kids.append (.cons c' t'.vals t'.kids .nil) ∧
@@ -115,10 +109,8 @@ theorem ins_image_at (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = 
   obtain ⟨c', t', hk, h⟩ := cut_image_at T hp hne
   exact ⟨c', t', hk, CutImage.ins_image_of_image_eq_join _ _ _ h⟩
 
-/-! ## Tests -/
+/-! ## The realized halves of a small tree -/
 
-/-- Realized inside halves, read from the explicit enumeration `Tree.joint` (ties evaluation to the
-semantic set through `Tree.mem_joint`). -/
 theorem ins_image_eq_joint (T : Tree α) (n : ℕ) :
     (T.cut n).ins '' {s | T.Fits s} = {x | x ∈ T.joint.map (T.cut n).ins} := by
   ext x
@@ -137,7 +129,6 @@ theorem inside_feasible :
     (⟨vals, F⟩ : Tree ℕ).joint = [(0, .cons 0 .nil .nil), (1, .cons 1 .nil .nil)] := by
   decide
 
-/-- The outside admits only the root values `1` and `2`. -/
 theorem realized_eval :
     (⟨vals, F.append RealizedHalves.G⟩ : Tree ℕ).joint.map
         (Tree.cut ⟨vals, F.append RealizedHalves.G⟩ F.len).ins =
@@ -151,7 +142,6 @@ theorem realized :
   rw [ins_image_eq_joint, realized_eval]
   ext x; simp
 
-/-- An inside-feasible half need not be realized. -/
 theorem feasible_not_realized :
     (⟨vals, F⟩ : Tree ℕ).Fits (0, .cons 0 .nil .nil) ∧
       (0, .cons 0 .nil .nil) ∉
@@ -172,7 +162,6 @@ theorem boundary_empty :
   have : (⟨vals, F.append G₀⟩ : Tree ℕ).joint = [] := by decide
   rw [this]; ext x; simp
 
-/-- With an empty outside forest every inside-feasible half is realized. -/
 theorem boundary_nil (vals' : List α) (F' : Forest α) (x : α × Labels α) :
     x ∈ (Tree.cut ⟨vals', F'.append .nil⟩ F'.len).ins '' {s | (⟨vals', F'.append .nil⟩ : Tree α).Fits s} ↔
       (⟨vals', F'⟩ : Tree α).Fits x := by

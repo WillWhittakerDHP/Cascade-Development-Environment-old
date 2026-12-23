@@ -3,49 +3,43 @@ import Mathlib
 /-!
 # Carrying a reversal bit between occasions
 
-Reference bit `r`, subject bit `x`; the instrument reports `u = r ^^ a` and `v = x ^^ b`.
+Reference bit `r`, subject bit `x`; the instrument reports `u = r ^^ a` and `v = x ^^ b`.  Carry-over is `a = b`.
+
+* With carry-over the reports determine whether the two samples differ (`differ_determined`) and not the subject
+  (`subject_not_determined`); with the value of the reference given as well, they determine the subject
+  (`subject_of_reference`).
+* The estimate `r ^^ u ^^ v` equals `x` exactly when `a = b` (`estimate_correct_iff`).
+* With the reported `u` in place of `r`, the estimate is the subject report `v` (`circular_certification`).  With
+  `r ^^ c` in place of `r`, it errs by `c ^^ a ^^ b` (`certified_estimate`).
 -/
 
 namespace Cascade.Observation.Calibration.CarryOver
 
-/-- The comparison identity. -/
 theorem xor_identity (r x a b : Bool) :
     ((r ^^ a) ^^ (x ^^ b)) = ((r ^^ x) ^^ (a ^^ b)) := by
   cases r <;> cases x <;> cases a <;> cases b <;> rfl
 
-/-- With carry-over (`a = b`) the reports determine whether the samples differ ... -/
 theorem differ_determined (r x a r' x' a' : Bool)
     (hu : (r ^^ a) = (r' ^^ a')) (hv : (x ^^ a) = (x' ^^ a')) :
     (r ^^ x) = (r' ^^ x') := by
   cases r <;> cases x <;> cases a <;> cases r' <;> cases x' <;> cases a' <;> simp_all
 
-/-- ... but not the subject: for any reports, two carry-over histories give them with
-opposite subject bits (and opposite reference bits). -/
 theorem subject_not_determined (u v : Bool) :
     ∃ r x a r' x' a', (r ^^ a) = u ∧ (x ^^ a) = v ∧ (r' ^^ a') = u ∧ (x' ^^ a') = v ∧ x ≠ x' :=
   ⟨u, v, false, !u, !v, true, by cases u <;> cases v <;> decide⟩
 
-/-- A warranted reference value then gives the subject. -/
 theorem subject_of_reference (r x a r' x' a' : Bool) (hr : r = r')
     (hu : (r ^^ a) = (r' ^^ a')) (hv : (x ^^ a) = (x' ^^ a')) : x = x' := by
   subst hr
   cases r <;> cases x <;> cases a <;> cases x' <;> cases a' <;> simp_all
 
-/-- What carry-over is used for: only `a ^^ b`, not `a`. The estimate `r ^^ u ^^ v` equals `x`
-exactly when `a = b`, whatever `a` is. -/
 theorem estimate_correct_iff (r x a b : Bool) :
     ((r ^^ (r ^^ a)) ^^ (x ^^ b)) = x ↔ a = b := by
   cases r <;> cases x <;> cases a <;> cases b <;> decide
 
-/-- Circular certification: if the reference value was itself taken from a reading of the reference
-by the same procedure on the same occasion (`rhat = u`), the estimate is the raw subject reading.
-Such certification adds nothing: the reference then always reads as certified, so no data could show a reversal. -/
 theorem circular_certification (u v : Bool) : ((u ^^ u) ^^ v) = v := by
   cases u <;> cases v <;> rfl
 
-/-- If the certifying reading had reversal `c`, the estimate errs by `c ^^ a ^^ b`.  So certification by the same
-procedure on an earlier occasion gives the right subject value exactly when `c ^^ a ^^ b = false`: a further premise of
-stability, linking three occasions, and not an independent warrant for the value of the reference. -/
 theorem certified_estimate (r x a b c : Bool) :
     (((r ^^ c) ^^ (r ^^ a)) ^^ (x ^^ b)) = (x ^^ ((c ^^ a) ^^ b)) := by
   cases r <;> cases x <;> cases a <;> cases b <;> cases c <;> rfl
@@ -58,6 +52,10 @@ end Cascade.Observation.Calibration.CarryOver
 Each reads the reference (claimed `0`, true value `z`) and then the subject `x`.
 Instrument `i` has reversal `a i` at calibration and `b i` at the subject; its corrected reading is
 `(z ^^ a i) ^^ (x ^^ b i) = x ^^ z ^^ (a i ^^ b i)`.
+
+If the reference is correct and at most one instrument changes, agreement gives the subject (`agree_settles`).  Two
+instruments that both change can agree on a wrong answer (`agree_both_change`), and so can two that do not change, when
+the reference is wrong (`shared_reference_error`).
 -/
 namespace Cascade.Observation.Calibration.CarryOver.Mutual
 
@@ -66,21 +64,16 @@ def corrected (z x a b : Bool) : Bool := (z ^^ a) ^^ (x ^^ b)
 theorem corrected_eq (z x a b : Bool) : corrected z x a b = ((x ^^ z) ^^ (a ^^ b)) := by
   cases z <;> cases x <;> cases a <;> cases b <;> rfl
 
-/-- Agreement is compatible with both instruments changing. -/
 theorem agree_both_change :
     corrected false false false true = corrected false false true false ∧
     corrected false false false true = true := by decide
 
-/-- Bound of one change, reference correct: agreement settles the subject. -/
 theorem agree_settles (x a₁ b₁ a₂ b₂ : Bool)
     (hbound : ¬ ((a₁ ≠ b₁) ∧ (a₂ ≠ b₂)))
     (hagree : corrected false x a₁ b₁ = corrected false x a₂ b₂) :
     corrected false x a₁ b₁ = x := by
   cases x <;> cases a₁ <;> cases b₁ <;> cases a₂ <;> cases b₂ <;> simp_all [corrected]
 
-/-- A shared reference error is not counted by the per-instrument bound: with no instrument changing
-at all, the two agree, and the common answer is `x ^^ z`. Two histories with zero changes, the same
-transcript, and opposite subjects. -/
 theorem shared_reference_error :
     let t := fun (z x : Bool) => (corrected z x false false, corrected z x false false)
     t false false = t true true := by decide
@@ -90,9 +83,18 @@ end Cascade.Observation.Calibration.CarryOver.Mutual
 /-!
 # Three instruments: majority and its mirror
 
-A history over `n` subjects: subject bits `x j` and change vectors `d j : Fin 3 → Bool`;
-the corrected triple for subject `j` is `fun k => x j ^^ d j k`.
-The global flip `(x, d) ↦ (¬x, ¬d)` preserves every transcript.
+For one subject, a history is a subject bit `x` and a change vector `d : Fin 3 → Bool`; its corrected triple is
+`triple x d`.  Two histories have the same triple exactly when they are equal or related by the flip
+`(x, d) ↦ (¬x, ¬d)` (`triple_eq_iff`), which exchanges "at most one change" and "at least two changes"
+(`flip_exchanges`).  Under either of these accounts every triple is possible, and they give opposite subjects
+(`every_triple_both`).
+
+* A set of admitted change vectors settles the subject exactly when it never contains both a vector and its complement
+  (`account_settles_iff`).
+* The triples `001` and `010` of two subjects are excluded when the only possible change is that of one fixed instrument
+  (`fixed_exception_refuted`), or when both subjects have the same change vector (`fixed_behavior_refuted`); they are
+  possible when the one change may be in different instruments (`moving_exception_feasible`).
+* The triple of a subject of known value determines the change vector (`reference_reveals`).
 -/
 namespace Cascade.Observation.Calibration.CarryOver.Mirror
 
@@ -104,23 +106,19 @@ theorem flip_preserves (x : Bool) (d : Fin 3 → Bool) :
 
 def weight (d : Fin 3 → Bool) : ℕ := (Finset.univ.filter fun k => d k = true).card
 
-/-- "At most one change" and "at most one retains" are exchanged by the flip. -/
 theorem flip_exchanges (d : Fin 3 → Bool) :
     weight d ≤ 1 ↔ 2 ≤ weight (fun k => !d k) := by
   revert d; decide
 
-/-- Under "at most one change", the triple determines the subject. -/
 theorem atMostOneChange_determines (x x' : Bool) (d d' : Fin 3 → Bool)
     (hd : weight d ≤ 1) (hd' : weight d' ≤ 1) (h : triple x d = triple x' d') : x = x' := by
   revert x x' d d'; decide
 
-/-- Every triple is possible under each account, and the two accounts give opposite subjects. -/
 theorem every_triple_both (t : Fin 3 → Bool) :
     ∃ x d x' d', weight d ≤ 1 ∧ 2 ≤ weight d' ∧ triple x d = t ∧ triple x' d' = t ∧ x' = !x := by
   revert t; decide
 
-/-- Fixed possible exception `k`: each subject's change vector is zero or the unit vector at `k`.
-Two subjects with corrected triples `001` and `010` are infeasible for every `k`. -/
+/-- The change vector whose only change is at instrument `k`. -/
 def unit (k : Fin 3) : Fin 3 → Bool := fun j => decide (j = k)
 
 theorem fixed_exception_refuted (k : Fin 3) (x₁ x₂ : Bool) (d₁ d₂ : Fin 3 → Bool)
@@ -132,13 +130,10 @@ theorem fixed_exception_refuted (k : Fin 3) (x₁ x₂ : Bool) (d₁ d₂ : Fin 
       have a' := congrFun e₂ 0; have b' := congrFun e₂ 1; have c' := congrFun e₂ 2
       fin_cases k <;> cases x₁ <;> cases x₂ <;> simp_all [triple, unit]
 
-/-- With a moving exception the same pair is feasible (both subjects `0`). -/
 theorem moving_exception_feasible :
     triple false (unit 2) = ![false, false, true] ∧ triple false (unit 1) = ![false, true, false] := by
   constructor <;> funext j <;> fin_cases j <;> rfl
 
-/-- If the change vector is fixed across subjects, the corrected triples of two subjects differ by
-`000` or `111`; so `001`, `010` refute fixed behavior on its own, under either account. -/
 theorem fixed_behavior_refuted (x₁ x₂ : Bool) (d : Fin 3 → Bool) :
     ¬ (triple x₁ d = ![false, false, true] ∧ triple x₂ d = ![false, true, false]) := by
   rintro ⟨e₁, e₂⟩
@@ -146,17 +141,13 @@ theorem fixed_behavior_refuted (x₁ x₂ : Bool) (d : Fin 3 → Bool) :
   have a' := congrFun e₂ 0; have b' := congrFun e₂ 1
   cases x₁ <;> cases x₂ <;> simp_all [triple]
 
-/-- The mirror preserves whether two subjects differ. -/
 theorem flip_preserves_difference (x₁ x₂ : Bool) : ((!x₁) ^^ (!x₂)) = (x₁ ^^ x₂) := by
   cases x₁ <;> cases x₂ <;> rfl
 
-/-- A reference of known value read on the subject's occasion (same change vector) reveals the
-change vector, so it breaks the mirror: the flip would have to reverse the known value. -/
 theorem reference_reveals (z : Bool) (d d' : Fin 3 → Bool)
     (h : triple z d = triple z d') : d = d' := by
   funext k; have := congrFun h k; simp [triple] at this; exact this
 
-/-- Two (subject, change-vector) pairs give the same triple iff they are equal or mirror images. -/
 theorem triple_eq_iff (x x' : Bool) (d d' : Fin 3 → Bool) :
     triple x d = triple x' d' ↔ (x = x' ∧ d = d') ∨ (x' = !x ∧ d' = fun k => !d k) := by
   constructor
@@ -170,9 +161,6 @@ theorem triple_eq_iff (x x' : Bool) (d d' : Fin 3 → Bool) :
     · rfl
     · exact (flip_preserves x d).symm
 
-/-- An account (a set of admitted change vectors) settles the subject from the corrected triple iff
-it never admits both a change vector and its complement (coset-leader decoding for the repetition
-code). -/
 theorem account_settles_iff (D : Set (Fin 3 → Bool)) :
     (∀ x x' d d', d ∈ D → d' ∈ D → triple x d = triple x' d' → x = x') ↔
       ∀ d ∈ D, (fun k => !d k) ∉ D := by
@@ -186,8 +174,6 @@ theorem account_settles_iff (D : Set (Fin 3 → Bool)) :
     · exact hx
     · exact absurd hd' (h d hd)
 
-/-- Mirror accounts give mirror answers: if `D'` is the complement-image of `D`, every history under
-`D` has a history under `D'` with the same triple and the opposite subject. -/
 theorem mirror_account (D : Set (Fin 3 → Bool)) (x : Bool) (d : Fin 3 → Bool) (hd : d ∈ D) :
     (fun k => !d k) ∈ (fun e => fun k => !e k) '' D ∧ triple (!x) (fun k => !d k) = triple x d :=
   ⟨⟨d, hd, rfl⟩, flip_preserves x d⟩

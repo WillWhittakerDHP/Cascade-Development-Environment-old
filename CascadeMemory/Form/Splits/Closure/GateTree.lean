@@ -105,7 +105,6 @@ theorem patch_mem (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k) {c : ∀ 
       funext fun i => patch_of_ne _ _ (by rw [i.2]; exact hk)]
     exact (hE c).1 hc k'
 
-/-- The factors of a nonempty product are its projections. -/
 theorem block_eq_image (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k) (hne : C.Nonempty) (k : Quotient r) :
     E k = onBlock k '' C := by
   obtain ⟨c, hc⟩ := hne
@@ -131,7 +130,6 @@ theorem equipped_block (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k)
     funext j
     exact (hxy j.1 fun e => hk (by rw [← j.2, e, i.2])).symm
 
-/-- A splitting of the whole restricts to a splitting of each block. -/
 theorem splitsS_block (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k) (hne : C.Nonempty)
     {s : Setoid ι} (hs : SplitsS s C) (k : Quotient r) :
     SplitsS (s.comap Subtype.val) (E k) := by
@@ -149,7 +147,6 @@ theorem splitsS_block (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k) (hne 
     · rw [patch_of_ne _ _ h, patch_of_ne _ _ h]
   · exact ⟨c, hc, fun j hj => patch_of_ne _ _ fun h => hq ⟨⟨j, h⟩, hj⟩⟩
 
-/-- The blocks of the finest splitting split no further. -/
 theorem prime_of_isFinest (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k) (hne : C.Nonempty)
     (hr : IsFinest r C) (k : Quotient r) {s : Setoid {i // Quotient.mk r i = k}}
     (hs : SplitsS s (E k)) : s = ⊤ := by
@@ -179,7 +176,6 @@ theorem equipped_side {C : Set (∀ i, X i)} {i : ι} (g : Bool) (h : Equipped S
   · rw [side_false]; exact equipped_compl h
   · rwa [side_true]
 
-/-- On a free product with all coordinates essential, two proper splittings have the same gate. -/
 theorem gate_eq {C : Set (∀ i, X i)} (hC : ∀ i, Equipped Set.univ C i) {g g' : Bool} {r s : Setoid ι}
     (hr : SplitsS r (side g C)) (hs : SplitsS s (side g' C)) (hr' : r ≠ ⊤) (hs' : s ≠ ⊤) :
     g' = g := by
@@ -191,7 +187,6 @@ theorem gate_eq {C : Set (∀ i, X i)} (hC : ∀ i, Equipped Set.univ C i) {g g'
 
 namespace GateTree
 
-/-- The root of a reduced tree is the finest splitting for its gate. -/
 theorem isFinest {g : Bool} {r : Setoid ι} {ch}
     (ht : (node (X := X) g r ch).Reduced) (hC : ∀ i, Equipped Set.univ (node g r ch).eval i)
     (hne : (side g (node g r ch).eval).Nonempty) : IsFinest r (side g (node g r ch).eval) := by
@@ -210,7 +205,6 @@ theorem isFinest {g : Bool} {r : Setoid ι} {ch}
       (splitsS_of_blocks fun x => mem_side_eval) htop hred.1))
     simpa [side_side] using equipped_side g (hEk i)
 
-/-- **Uniqueness**: with all coordinates essential, reduced trees of one criterion are equal. -/
 theorem unique {t t' : GateTree ι X} (hC : ∀ i, Equipped Set.univ t.eval i) (ht : t.Reduced)
     (ht' : t'.Reduced) (h : t'.eval = t.eval) : t' = t := by
   induction t with

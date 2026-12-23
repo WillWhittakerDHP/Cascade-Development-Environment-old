@@ -3,9 +3,8 @@ import CascadeMemory.DutyAssignment.Designation.Advance
 /-!
 # A located duty for a bearer
 
-What a duty must satisfy to be located with a bearer.  When the other duties do not already guarantee the service, a
-located duty exists exactly when no failure under them shares both its information and the bearer's facts with a
-history to be cleared.
+When the other duties do not already guarantee the service, a located duty (`IsLocated`) exists exactly when no failure
+under them shares both its information and the bearer's facts with a history to be cleared (`exists_isLocated_iff`).
 -/
 
 set_option autoImplicit false
@@ -15,11 +14,9 @@ namespace Cascade.DutyAssignment.Designation
 variable {H V I : Type*}
 
 /-- `δ` gives the bearer a located duty.  `L` holds the histories meeting the other duties, `G` the service and `G₀`
-the successes to be cleared (`G₀ = G` is the strictest choice).  The duty is a rule on the bearer's facts `p`, chosen
-from the information `info` at designation time; it can fail while the other duties hold; and with them it is sound for
-`G` and clears `G₀`.
-That `p` is the bearer's own, fixed independently of `G`, is supplied and not checked: with `p := id` or
-`p := (· ∈ G)` the whole job renamed passes whenever `L ⊄ G`. -/
+the successes to be cleared.  The duty is a rule on the bearer's facts `p`, chosen from the information `info` at
+designation time; it can fail while the other duties hold; and with them it is sound for `G` and clears `G₀`. That `p`
+is the bearer's own is supplied, not part of the condition. -/
 def IsLocated (L G G₀ : Set H) (p : H → V) (info : H → I) (δ : I → Set V) : Prop :=
   (∃ h ∈ L, p h ∉ δ (info h)) ∧ Sufficient info (p ⁻¹' ·) L G δ ∧ Clears info (p ⁻¹' ·) L G₀ δ
 

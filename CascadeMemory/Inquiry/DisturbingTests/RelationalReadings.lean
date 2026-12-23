@@ -7,10 +7,10 @@ import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 an operating point where a load meets a relational law. Readings at every allowed disturbance recover a target exactly
 when any two admitted laws with a common reading at each of them agree on it (`recoverable_iff`), and no inquiry using
 them tells two such laws apart (`exists_common_returns`). In the gentle family, however small the positive error, an
-inquiry with currents in `[0,2]` answers only constant targets (`const_of_imprecise`), while the unloaded value is
-still bracketed (`bracket_of_imprecise`). That value is approximable by exact gentle readings in the usual metric
-(`Gentle.approx`), and not in one that separates distinct answers uniformly (`not_approx_of_separated`):
-approximability depends on the metric, while exact answerability is unchanged when the answers are relabelled
+inquiry with currents in `[0,2]` answers only constant targets (`const_of_imprecise`), while a reading within `η` still
+brackets the unloaded value, and at the strong current gives it to within `η` (`bracket_of_imprecise`). That value is
+approximable by exact gentle readings in the usual metric (`Gentle.approx`), and not in one that separates distinct
+answers uniformly (`not_approx_of_separated`). Exact answerability is unchanged when the answers are relabelled
 injectively (`Tree.exists_answers_comp_iff`).
 -/
 
@@ -55,8 +55,6 @@ end Tree
 namespace Gentle
 open Set BoundedDisturbance.Tree
 
-/-- An observation `o` within `η` of the reading at `0 ≤ i ≤ 1` brackets the unloaded value, and one within `η` of
-the strong reading gives it to within `η`. -/
 theorem bracket_of_imprecise {θ η o : ℝ} (hθ : θ ∈ admitted) :
     (∀ i, 0 ≤ i → i ≤ 1 → |o - V θ i| ≤ η → o - η + i ≤ U θ ∧ U θ ≤ o + η + 2 * i) ∧
       (|o - V θ 2| ≤ η → |U θ - (10 - o)| ≤ η) := by
@@ -75,8 +73,6 @@ theorem abs_V_sub_le {θ θ' d : ℝ} (hθ : θ ∈ admitted) (hθ' : θ' ∈ ad
       show 6 - d + 0 - θ * (d - 1) - (6 - d + 0 - θ' * (d - 1)) = -((θ - θ') * (d - 1)) by ring, abs_neg, abs_mul]
     exact mul_le_of_le_one_right (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith [hd.2]⟩)
 
-/-- If, whatever readings within `η > 0` of the true ones are observed, an inquiry with currents in `[0,2]` returns
-the target's value at each admitted law, then the target is constant. -/
 theorem const_of_imprecise {Ans : Type*} {q : ℝ → Ans} {η : ℝ} (hη : 0 < η) {T : Tree ℝ ℝ Ans}
     (hT : UsesOnly (Icc 0 2) T)
     (h : ∀ θ ∈ admitted, ∀ a, Returns (fun θ d o => |o - V θ d| ≤ η) T θ a → a = q θ) :

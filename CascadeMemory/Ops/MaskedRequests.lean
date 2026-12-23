@@ -3,26 +3,13 @@ import CascadeMemory.Ops.MaskTransfer
 /-!
 # Requests of other shapes and uncertain gate references
 
-The finite answer formula of the direct path does not depend on the request being one positive link under a
-presupposition of denotations.  It holds for every request whose presupposition and body are read from the two
-referents and a mask of the unsettled variables (`possible_iff_of_reads`).  A link reads its route (`reads_link`), an
-atom that only relates the referents of the two descriptions reads those, and what the two sides of a connective read
-gives what the whole reads, so negated and compound bodies and presuppositions are covered.
+The finite answer formula of the direct path holds for every request whose presupposition and body are read from the two
+referents and a mask of the unsettled variables (`possible_iff_of_reads`).  A link reads its route (`reads_link`), and
+what the parts of a negation, conjunction or disjunction read gives what the whole reads (`reads_connectives`).
 
 A gate description with several candidates is handled by cases on its referent (`possible_iff_pinned`).  In each case
 it is fixed, or refers to nothing and makes its atoms false (`ref_eq_fb_pinned`), and constraints that only relate the
-descriptions so fixed, such as a coreference, are decided and leave the input.  The number of cases is the product of
-the lengths of the candidate lists.
-
-These are the formulas of a counted evaluator for such requests, not the evaluator.  `Combined.Public.runT` still
-answers no request of another shape and none whose gate descriptions are not fixed on its reduced view, both being
-outside its shape or class, and a counted evaluator with a certificate for them has not been built.
-
-Open in particular: such an evaluator for requests with several link slots, where `Ops.shapeOf_spec` admits one.
-Several prepared requests, slots included, are read exactly through the patterns they realize jointly
-(`Prep.jointPrepared_correct`), but by `2 ^ k` runs of the reference evaluator (`Prep.length_jointFamily`), and the
-joint family is not the product of its marginals (`Cascade.Decomposition.corr_cross_query`).  That some counted route
-exists would say nothing, since a route reports its own count; what is missing is the evaluator with its charges.
+descriptions so fixed, such as a coreference, are decided and leave the input.
 -/
 
 set_option autoImplicit false
@@ -69,6 +56,12 @@ theorem possible_iff_of_reads {r : Request} {P B : Option ℕ → Option ℕ →
   · rintro ⟨hF, rx, hx, ry, hy, hxy, m, hm, rfl⟩
     have hW := mkWorld_admissible (m := m) hcons hF hiso hU hx hy hxy
     exact ⟨_, hW, by rw [e hW, mkWorld_ref_x, mkWorld_ref_y hxy, maskW_mkWorld hn hs hm]⟩
+
+theorem reads_connectives {φ ψ : RFml} {F H : Option ℕ → Option ℕ → ℕ → Prop} {x y : ℕ} (hφ : Reads σ I x y U φ F)
+    (hψ : Reads σ I x y U ψ H) : Reads σ I x y U (.not φ) (fun rx ry m => ¬ F rx ry m) ∧
+      Reads σ I x y U (.and φ ψ) (fun rx ry m => F rx ry m ∧ H rx ry m) ∧
+        Reads σ I x y U (.or φ ψ) (fun rx ry m => F rx ry m ∨ H rx ry m) :=
+  ⟨fun W hW => not_congr (hφ W hW), fun W hW => and_congr (hφ W hW) (hψ W hW), fun W hW => or_congr (hφ W hW) (hψ W hW)⟩
 
 theorem reads_link {h : Array ℕ} {es : List GEdge} (hr1 : ∀ p ∈ subPairs I.org, h.getD p.2 0 < h.getD p.1 0)
     (hr2 : ∀ a, a < I.org.n → h.getD a 0 ≤ I.org.n) (hes : ∀ W, SameWalks I sh es W)

@@ -2,15 +2,29 @@ import Mathlib
 import Cascade.Support
 
 /-!
-# Additivity of warrants over classes of grounds, and fault units (commission B046)
+# Additivity of warrants over classes of grounds, and fault units
 
-Part 1. Faces of a monotone warrant on two classes of grounds `R` and `P`
-(a present set of grounds is represented as a pair `(r, p) : Finset R × Finset P`).
-
-Part 2. Fault resistance (a bound `k` on faulty producing units) is withdrawal
-resistance after projecting grounds to their units.
-
-Part 3. Withdrawing a ground versus establishing that a unit is faulty.
+* Faces of a monotone warrant on two classes of grounds `R` and `P`; a present set of grounds is a pair
+  `(r, p) : Finset R × Finset P`.  The monotone warrants with the faces of `f` are those between `edgeOf f` and
+  `prodOf f` (`sameFaces_iff_between`), and the faces determine the warrant iff one of them is rigid, that is, holds
+  at most at the complete class (`determined_iff_rigid`); being the product of the faces is necessary
+  (`determined_imp_prod`) and not sufficient (`prod_form_not_determined`).
+* Fault units.  Resistance to a bound `k` on faulty producing units is resistance to withdrawing the grounds of any `k`
+  units (`established_iff_survives`): every set of units that meets each entailing subset has more than `k` members
+  (`established_iff_transversal`).  Entailment is the exclusion of the complement of `C` (`entails_iff_excludes`).
+* Establishing that a unit is faulty is withdrawing its grounds and spending one unit of the bound
+  (`establishedGiven_succ_iff`).  Of two copies with distinct producers, at `k = 1`, withdrawing one loses establishment
+  (`copies_withdraw_reopens`), while establishing that its producer is faulty keeps it (`copies_fault_keeps`).  With one
+  producer for both copies the conclusion is not established (`copies_same_not_established`).
+* A ground can be needed now, raise fault resistance, or be a reserve: each implies the next
+  (`PresentAdditive.faultAdditive`, `FaultAdditive.reserve`) and neither converse holds
+  (`triple_faultAdditive_not_present`, `shared_support_reserve_not_fault`).  A ground that says no more than another
+  present ground of its unit never changes establishment (`established_erase_copy`); one that says something else can
+  (`shared_identification_additive`).
+* Inconsistent units: at a bound `k ≥ 1`, an inconsistent unit is withdrawn and costs one unit of the bound
+  (`established_iff_withdraw_of_unitInconsistent`); of two jointly inconsistent units at least one is faulty
+  (`established_succ_iff_of_pairInconsistent`), and withdrawing either alone at the same bound can lose the conclusion
+  (`conflict_witness`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -19,7 +33,7 @@ namespace Cascade.Support.Additivity
 
 open Finset
 
-/-! ## Part 1: faces -/
+/-! ## Faces -/
 
 section Faces
 
@@ -29,22 +43,21 @@ variable {R P : Type*} [Fintype R] [Fintype P]
 def Mono2 (f : Finset R → Finset P → Prop) : Prop :=
   ∀ ⦃r r' : Finset R⦄ ⦃p p' : Finset P⦄, r ⊆ r' → p ⊆ p' → f r p → f r' p'
 
-/-- The `R`-face: dependence on reports with every photograph present. -/
+/-- The `R`-face: the warrant with every member of `P` present. -/
 def rface (f : Finset R → Finset P → Prop) (r : Finset R) : Prop := f r univ
 
-/-- The `P`-face: dependence on photographs with every report present. -/
+/-- The `P`-face: the warrant with every member of `R` present. -/
 def pface (f : Finset R → Finset P → Prop) (p : Finset P) : Prop := f univ p
 
 /-- `f'` has the same faces as `f`. -/
 def SameFaces (f f' : Finset R → Finset P → Prop) : Prop :=
   (∀ r, f' r univ ↔ f r univ) ∧ (∀ p, f' univ p ↔ f univ p)
 
-/-- The product of the faces, `F(r,p) = g(r) ∧ h(p)`. -/
+/-- The product of the faces. -/
 def prodOf (f : Finset R → Finset P → Prop) (r : Finset R) (p : Finset P) : Prop :=
   rface f r ∧ pface f p
 
-/-- The least monotone warrant with the faces of `f`:
-`L(r,p) = (p = all ∧ g r) ∨ (r = all ∧ h p)`. -/
+/-- For monotone `f`, the least monotone warrant with the faces of `f`. -/
 def edgeOf (f : Finset R → Finset P → Prop) (r : Finset R) (p : Finset P) : Prop :=
   (p = univ ∧ rface f r) ∨ (r = univ ∧ pface f p)
 
@@ -55,44 +68,24 @@ def DeterminedByFaces (f : Finset R → Finset P → Prop) : Prop :=
 
 variable {f : Finset R → Finset P → Prop}
 
-/-- (1a) A monotone warrant implies both of its faces. -/
-theorem faces_of_mono (hf : Mono2 f) {r : Finset R} {p : Finset P} (h : f r p) :
-    rface f r ∧ pface f p :=
-  ⟨hf subset_rfl (subset_univ _) h, hf (subset_univ _) subset_rfl h⟩
-
-/-- (1b) The product of the faces is monotone. -/
 theorem prodOf_mono (hf : Mono2 f) : Mono2 (prodOf f) :=
   fun _ _ _ _ hr hp h => ⟨hf hr subset_rfl h.1, hf subset_rfl hp h.2⟩
 
-/-- (1b) The product of the faces has the same faces as `f` (no hypothesis on `f univ univ`). -/
 theorem prodOf_sameFaces (hf : Mono2 f) : SameFaces f (prodOf f) :=
   ⟨fun _ => ⟨fun h => h.1, fun h => ⟨h, hf (subset_univ _) subset_rfl h⟩⟩,
    fun _ => ⟨fun h => h.2, fun h => ⟨hf subset_rfl (subset_univ _) h, h⟩⟩⟩
 
-/-- (1b) If the warrant fails with everything present it fails everywhere, and so does
-the product of its faces. -/
-theorem all_false_of_top_false (hf : Mono2 f) (h0 : ¬ f univ univ) (r : Finset R)
-    (p : Finset P) : ¬ f r p ∧ ¬ prodOf f r p :=
-  ⟨fun h => h0 (hf (subset_univ _) (subset_univ _) h),
-   fun h => h0 (hf (subset_univ _) subset_rfl h.1)⟩
-
-/-- The least warrant with the faces of `f` is monotone. -/
 theorem edgeOf_mono (hf : Mono2 f) : Mono2 (edgeOf f) := by
   intro r r' p p' hr hp h
   rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩
   · exact Or.inl ⟨eq_univ_of_forall fun x => hp (mem_univ x), hf hr subset_rfl h⟩
   · exact Or.inr ⟨eq_univ_of_forall fun x => hr (mem_univ x), hf subset_rfl hp h⟩
 
-/-- The least warrant with the faces of `f` has the faces of `f`. -/
 theorem edgeOf_sameFaces : SameFaces f (edgeOf f) := by
   refine ⟨fun r => ⟨?_, fun h => Or.inl ⟨rfl, h⟩⟩, fun p => ⟨?_, fun h => Or.inr ⟨rfl, h⟩⟩⟩
   · rintro (⟨_, h⟩ | ⟨rfl, h⟩) <;> exact h
   · rintro (⟨rfl, h⟩ | ⟨_, h⟩) <;> exact h
 
-/-- The monotone warrants with the faces of `f` are exactly those lying between
-`edgeOf f` and `prodOf f`.  What separate accounts of dependence on each class leave open is the pairing: which grounds
-of one class work with which of the other.  The witnesses `f1`, `f2` and `prodOf f1` below have the same faces,
-`A ∨ B` and `p ∨ q`; their minimal sufficient sets are `Ap, Bq`, then `Ap, Aq, Bq`, then all four pairs. -/
 theorem sameFaces_iff_between {f' : Finset R → Finset P → Prop} (hf' : Mono2 f') :
     SameFaces f f' ↔
       (∀ r p, edgeOf f r p → f' r p) ∧ (∀ r p, f' r p → prodOf f r p) := by
@@ -108,13 +101,10 @@ theorem sameFaces_iff_between {f' : Finset R → Finset P → Prop} (hf' : Mono2
     exact ⟨fun r => ⟨fun h => (hhi _ _ h).1, fun h => hlo _ _ (Or.inl ⟨rfl, h⟩)⟩,
       fun p => ⟨fun h => (hhi _ _ h).2, fun h => hlo _ _ (Or.inr ⟨rfl, h⟩)⟩⟩
 
-/-- (1c, forward direction) A warrant determined by its faces is the product of its faces. -/
 theorem determined_imp_prod (hf : Mono2 f) (hd : DeterminedByFaces f) (r : Finset R)
     (p : Finset P) : f r p ↔ prodOf f r p :=
   (hd _ (prodOf_mono hf) (prodOf_sameFaces hf) r p).symm
 
-/-- (1c, corrected) A monotone warrant is determined by its faces iff the product of its
-faces equals the least warrant with those faces. -/
 theorem determined_iff_prod_le_edge (hf : Mono2 f) :
     DeterminedByFaces f ↔ ∀ r p, prodOf f r p → edgeOf f r p := by
   constructor
@@ -127,9 +117,6 @@ theorem determined_iff_prod_le_edge (hf : Mono2 f) :
     obtain ⟨lo, hi⟩ := (sameFaces_iff_between hf).1 hself
     exact ⟨fun h => lo _ _ (hpe _ _ (hi' _ _ h)), fun h => lo' _ _ (hpe _ _ (hi _ _ h))⟩
 
-/-- (1c, corrected) A monotone warrant is determined by its faces iff one of its faces is
-rigid: the warrant needs every report (with all photographs present), or needs every
-photograph (with all reports present). -/
 theorem determined_iff_rigid (hf : Mono2 f) :
     DeterminedByFaces f ↔
       (∀ r, rface f r → r = univ) ∨ (∀ p, pface f p → p = univ) := by
@@ -152,15 +139,13 @@ theorem determined_iff_rigid (hf : Mono2 f) :
 
 end Faces
 
-/-! ### (1d) Witnesses -/
+/-! ### Witnesses -/
 
 section Witness
 
-/-- Reports. -/
 inductive Report | A | B
   deriving DecidableEq
 
-/-- Photographs. -/
 inductive Photo | p | q
   deriving DecidableEq
 
@@ -170,10 +155,8 @@ instance : Fintype Photo := ⟨{Photo.p, Photo.q}, by intro x; cases x <;> simp�
 
 open Additivity.Report Photo
 
-/-- `f1 = (A ∧ p) ∨ (B ∧ q)`. -/
 def f1 (r : Finset Additivity.Report) (s : Finset Photo) : Prop := (A ∈ r ∧ p ∈ s) ∨ (B ∈ r ∧ q ∈ s)
 
-/-- `f2 = (A ∧ p) ∨ (A ∧ q) ∨ (B ∧ q)`. -/
 def f2 (r : Finset Additivity.Report) (s : Finset Photo) : Prop :=
   (A ∈ r ∧ p ∈ s) ∨ (A ∈ r ∧ q ∈ s) ∨ (B ∈ r ∧ q ∈ s)
 
@@ -190,30 +173,22 @@ theorem f2_mono : Mono2 f2 := by
   · exact Or.inr (Or.inl ⟨hr h1, hs h2⟩)
   · exact Or.inr (Or.inr ⟨hr h1, hs h2⟩)
 
-/-- (1d) `f1` and `f2` have the same faces. -/
 theorem f1_f2_sameFaces : SameFaces f1 f2 := by
   unfold SameFaces f1 f2
   decide
 
-/-- (1d) They differ at `{A} ∪ {q}`. -/
 theorem f1_f2_differ : ¬ f1 {A} {q} ∧ f2 {A} {q} := by
   unfold f1 f2
   decide
 
-/-- (1d) After withdrawing photograph `p`, report `B` is indispensable for `f1`
-but not for `f2`. -/
 theorem f1_B_indispensable_f2_not :
     (f1 {A, B} {q} ∧ ¬ f1 {A} {q}) ∧ (f2 {A, B} {q} ∧ f2 {A} {q}) := by
   unfold f1 f2
   decide
 
-/-- (1c) `f1` is not determined by its faces (`f2` shares them). -/
 theorem f1_not_determined : ¬ DeterminedByFaces f1 := fun hd =>
   f1_f2_differ.1 ((hd f2 f2_mono f1_f2_sameFaces {A} {q}).1 f1_f2_differ.2)
 
-/-- (1c) The converse of `determined_imp_prod` fails: the product of `f1`'s faces,
-`(A ∨ B) ∧ (p ∨ q)`, is monotone and equals the product of its own faces, yet it is not
-determined by its faces (`f1` has the same faces and differs from it). -/
 theorem prod_form_not_determined :
     Mono2 (prodOf f1) ∧ (∀ r s, prodOf f1 r s ↔ prodOf (prodOf f1) r s) ∧
       ¬ DeterminedByFaces (prodOf f1) := by
@@ -232,7 +207,7 @@ theorem prod_form_not_determined :
 
 end Witness
 
-/-! ## Part 2: fault units -/
+/-! ## Fault units -/
 
 section Faults
 
@@ -245,35 +220,18 @@ def Entails (T : Finset G) : Prop := ∀ m, (∀ g ∈ T, m ∈ c g) → m ∈ C
 theorem entails_mono {T T' : Finset G} (h : T ⊆ T') : Entails c C T → Entails c C T' :=
   fun hE m hm => hE m fun g hg => hm g (h hg)
 
-/-- An admitted state: at most `k` faulty units, and every present ground whose unit is
-sound is true at `m`.  The contents `c`, the producer map `u` and the bound `k` are separate supplies: that two reports
-concern the same object is the content of a ground, who produced a ground is `u`, and how far producers are trusted is
-`k`.  The model does not say when two grounds have one producer, such as two traces read by one examiner; the verdict
-can turn on it (`triple_injective_established`, `triple_shared_not_established`).  The bound counts faulty units in the
-world, present or not.  To bound the faults of present reporters only, count `F ∩ T.image u`: then learning that an
-absent unit is faulty changes nothing, whereas the condition `F ⊆ T.image u` in `Established` admits no state with such
-a unit in `F`.  The map `u` and the bound express dependence between grounds only as one shared producer, not as partial
-correlation of two; which units can fail together is a condition on `F` in `Established`.  Only present grounds constrain
-a state, so the silence of a sound unit is not used. -/
+/-- An admitted state: at most `k` faulty units, and every present ground whose unit is not faulty is true at `m`.
+The grounds of a faulty unit are unconstrained, and the bound counts faulty units with or without present grounds. -/
 def Admitted (k : ℕ) (T : Finset G) (m : M) (F : Finset U) : Prop :=
   F.card ≤ k ∧ ∀ g ∈ T, u g ∉ F → m ∈ c g
 
-/-- `C` is established by the present grounds `T` under fault bound `k`: `C` holds in every
-admitted state `(m, F)` satisfying `cond`.  By default `cond` is no condition, and this is
-establishment outright.  Established given that unit `v` is faulty is the case
-`fun _ F => v ∈ F` (only states with `v ∈ F` are admitted); established given that `v` is sound
-is the case `fun _ F => v ∉ F`.  When no state satisfying `cond` is admitted, every `C` is established, the empty set
-included: at bound `0` with an inconsistent unit (`established_zero_of_unitInconsistent`) or given a faulty one
-(`establishedGiven_zero`).  That is explosion, which shows that the bound contradicts the grounds or the condition, and
-no warrant for `C`. -/
+/-- `C` is established by the present grounds `T` under fault bound `k`: `C` holds in every admitted state `(m, F)`
+satisfying `cond`, by default no condition.  Given that unit `v` is faulty, `cond` is `fun _ F => v ∈ F`; given that it
+is sound, `fun _ F => v ∉ F`.  When no state satisfying `cond` is admitted, every `C` is established
+(`established_zero_of_unitInconsistent`, `establishedGiven_zero`). -/
 def Established (k : ℕ) (T : Finset G) (cond : M → Finset U → Prop := fun _ _ => True) : Prop :=
   ∀ m F, cond m F → Admitted c u k T m F → m ∈ C
 
-/-- (2a) Established iff the entailment warrant survives the withdrawal of the grounds of
-every set of at most `k` units.  So with the map from grounds to the documents holding them in place of `u`,
-`Established` is resistance to withdrawing `k` documents.  Document and producer are different maps: two reports in
-separate documents with one producer survive either withdrawal and fail together (`copies_distinct_established`,
-`copies_same_not_established`), and with the two maps exchanged one withdrawal removes what no one fault defeats. -/
 theorem established_iff_survives (k : ℕ) (T : Finset G) :
     Established c u C k T ↔
       ∀ F : Finset U, F.card ≤ k → Entails c C (T.filter (fun g => u g ∉ F)) := by
@@ -283,7 +241,6 @@ theorem established_iff_survives (k : ℕ) (T : Finset G) :
   · rintro h m F - ⟨hF, hm⟩
     exact h F hF m fun g hg => hm g (mem_filter.1 hg).1 (mem_filter.1 hg).2
 
-/-- Fault resistance always implies resistance to withdrawing any `≤ k` grounds. -/
 theorem established_imp_withdrawals [DecidableEq G] {k : ℕ} {T : Finset G}
     (h : Established c u C k T) (W : Finset G) (hW : W.card ≤ k) : Entails c C (T \ W) := by
   have := (established_iff_survives c u C k T).1 h (W.image u) ((card_image_le).trans hW)
@@ -292,8 +249,6 @@ theorem established_imp_withdrawals [DecidableEq G] {k : ℕ} {T : Finset G}
   rw [mem_sdiff]
   exact ⟨hg.1, fun hgW => hg.2 (mem_image_of_mem u hgW)⟩
 
-/-- (2b) When each ground is its own producer (`u` injective), established iff the
-entailment warrant survives every withdrawal of at most `k` grounds. -/
 theorem established_iff_withdrawals [DecidableEq G] (hu : Function.Injective u) (k : ℕ)
     (T : Finset G) :
     Established c u C k T ↔ ∀ W : Finset G, W.card ≤ k → Entails c C (T \ W) := by
@@ -307,26 +262,17 @@ theorem established_iff_withdrawals [DecidableEq G] (hu : Function.Injective u) 
   rw [mem_filter]
   exact ⟨hg.1, fun hF' => hg.2 ⟨hg.1, hF'⟩⟩
 
-/-! ## Part 3: withdrawing a ground, establishing a fault -/
+/-! ## Withdrawing a ground, establishing a fault -/
 
-/-- (3a) Withdrawing grounds can only lose establishment. -/
 theorem established_of_subset {k : ℕ} {T T' : Finset G} (hT : T ⊆ T')
     (h : Established c u C k T) : Established c u C k T' :=
   fun m F _ ⟨hF, hm⟩ => h m F trivial ⟨hF, fun g hg hu => hm g (hT hg) hu⟩
 
-/-- Learning a fault never loses establishment. -/
-theorem establishedGiven_of_established {v : U} {k : ℕ} {T : Finset G}
-    (h : Established c u C k T) : Established c u C k T (fun _ F => v ∈ F) :=
-  fun m F _ hA => h m F trivial hA
-
-/-- With bound `0`, a fault cannot be admitted, so everything is established given it. -/
 theorem establishedGiven_zero (v : U) (T : Finset G) :
     Established c u C 0 T (fun _ F => v ∈ F) := by
   rintro m F hv ⟨hF, -⟩
   exact absurd (card_pos.2 ⟨v, hv⟩) (by omega)
 
-/-- (3b) Establishing that unit `v` is faulty = withdrawing all of `v`'s grounds and spending
-one unit of the fault bound. -/
 theorem establishedGiven_succ_iff (v : U) (k : ℕ) (T : Finset G) :
     Established c u C (k + 1) T (fun _ F => v ∈ F) ↔
       Established c u C k (T.filter (fun g => u g ≠ v)) := by
@@ -342,40 +288,30 @@ theorem establishedGiven_succ_iff (v : U) (k : ℕ) (T : Finset G) :
     · rw [mem_filter] at hg
       exact hm g hg.1 fun h' => hu (mem_erase.2 ⟨hg.2, h'⟩)
 
-/-- (3b) in the form `k ≥ 1`, `k - 1`. -/
-theorem establishedGiven_iff (v : U) {k : ℕ} (hk : 1 ≤ k) (T : Finset G) :
-    Established c u C k T (fun _ F => v ∈ F) ↔
-      Established c u C (k - 1) (T.filter (fun g => u g ≠ v)) := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  simpa using establishedGiven_succ_iff c u C v j T
-
 end Faults
 
-/-- Bridge to the release: the entailment warrant is `Cascade.Support.Excludes` with base
-`univ`, premises the contents, `q = id`, and excluded answers `Cᶜ`. -/
 theorem entails_iff_excludes {G M : Type} (c : G → Set M) (C : Set M) (T : Finset G) :
     Entails c C T ↔
       Cascade.Support.Excludes Set.univ (fun g m => m ∈ c g) id Cᶜ (↑T : Set G) := by
   simp [Entails, Cascade.Support.Excludes, Cascade.Support.fam]
 
-/-! ### (2c), (3c) Witnesses -/
+/-! ### Witnesses -/
 
 section FaultWitness
 
-/-- Three grounds; a world says which are true; the conclusion is "at least two true". -/
+/-- Three grounds; a world says which are true. -/
 abbrev World3 := Fin 3 → Bool
 
 def c3 (g : Fin 3) : Set World3 := {m | m g = true}
 
+/-- At least two of the three grounds are true. -/
 def C3 : Set World3 := {m | (m 0 && m 1) || (m 0 && m 2) || (m 1 && m 2)}
 
-/-- The triple's entailment warrant holds exactly on the sets with at least two grounds. -/
 theorem c3_entails_iff (T : Finset (Fin 3)) : Entails c3 C3 T ↔ 2 ≤ T.card := by
   revert T
   unfold Entails c3 C3
   decide
 
-/-- (2c) Each ground its own producer, `k = 1`: established. -/
 theorem triple_injective_established : Established c3 id C3 1 univ := by
   rw [established_iff_withdrawals c3 id C3 Function.injective_id]
   intro W hW
@@ -383,10 +319,9 @@ theorem triple_injective_established : Established c3 id C3 1 univ := by
   revert W
   decide
 
-/-- The shared-producer assignment: `a` and `b` share unit `0`, `c` has unit `1`. -/
+/-- Grounds `0` and `1` share unit `0`; ground `2` has unit `1`. -/
 def u3 : Fin 3 → Fin 2 := ![0, 0, 1]
 
-/-- (2c) `a` and `b` share a producer, `k = 1`: not established. -/
 theorem triple_shared_not_established : ¬ Established c3 u3 C3 1 univ := by
   rw [established_iff_survives]
   intro h
@@ -411,7 +346,6 @@ theorem cc_entails_iff (T : Finset (Fin 2)) : Entails cc Cc T ↔ T.Nonempty := 
   · rintro ⟨g, hg⟩ m hm
     simpa [cc, Cc] using hm g hg
 
-/-- (2c, 3c) Copies with distinct producers, `k = 1`: established. -/
 theorem copies_distinct_established : Established cc id Cc 1 univ := by
   rw [established_iff_withdrawals cc id Cc Function.injective_id]
   intro W hW
@@ -419,36 +353,26 @@ theorem copies_distinct_established : Established cc id Cc 1 univ := by
   revert W
   decide
 
-/-- (2c) Copies with one producer, `k = 1`: not established. -/
 theorem copies_same_not_established : ¬ Established cc (fun _ => ()) Cc 1 univ := by
   intro h
   have := h false {()} trivial ⟨by decide, fun g _ hu => absurd (mem_singleton_self _) hu⟩
   simp [Cc] at this
 
-/-- (3c) Withdrawing `r0` reopens the question. -/
 theorem copies_withdraw_reopens : ¬ Established cc id Cc 1 {1} := by
   intro h
   have := h false {1} trivial ⟨by decide, fun g hg hu => by
     rw [mem_singleton] at hg; subst hg; exact absurd (mem_singleton_self _) hu⟩
   simp [Cc] at this
 
-/-- (3c) Establishing that `r0`'s producer is faulty leaves the conclusion established:
-the other producer is thereby sound. -/
 theorem copies_fault_keeps : Established cc id Cc 1 univ (fun _ F => 0 ∈ F) := by
   rw [establishedGiven_succ_iff, established_iff_survives]
   intro F hF
   rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hF), cc_entails_iff]
   decide
 
-/-- (3c) Summary: withdrawing `r0` and establishing its producer faulty come apart. -/
-theorem withdrawal_vs_fault :
-    Established cc id Cc 1 univ ∧ ¬ Established cc id Cc 1 {1} ∧
-      Established cc id Cc 1 univ (fun _ F => 0 ∈ F) :=
-  ⟨copies_distinct_established, copies_withdraw_reopens, copies_fault_keeps⟩
-
 end FaultWitness
 
-/-! ## Part 4: kinds of additivity of a ground -/
+/-! ## Kinds of additivity of a ground -/
 
 section KindsOfAdditivity
 
@@ -467,7 +391,6 @@ def FaultAdditive (b : G) (T : Finset G) : Prop :=
 def Reserve (b : G) (T : Finset G) : Prop :=
   ∃ W ⊆ T, b ∉ W ∧ Entails c C (T \ W) ∧ ¬ Entails c C ((T \ W).erase b)
 
-/-- With fault bound `0`, establishment is entailment. -/
 theorem established_zero_iff (T : Finset G) :
     Established c u C 0 T ↔ Entails c C T := by
   rw [established_iff_survives]
@@ -478,7 +401,6 @@ theorem established_zero_iff (T : Finset G) :
     rw [Finset.card_eq_zero.1 (Nat.le_zero.1 hF)]
     simpa using h
 
-/-- Reserve, restated: `b` is indispensable in some entailing subset of `T`. -/
 theorem reserve_iff {b : G} {T : Finset G} :
     Reserve c C b T ↔
       ∃ S ⊆ T, b ∈ S ∧ Entails c C S ∧ ¬ Entails c C (S.erase b) := by
@@ -492,13 +414,11 @@ theorem reserve_iff {b : G} {T : Finset G} :
     refine ⟨T \ S, sdiff_subset, fun h => (mem_sdiff.1 h).2 hb, ?_, ?_⟩ <;>
       rwa [Finset.sdiff_sdiff_eq_self hS]
 
-/-- (4a) Needed now implies raising fault resistance (at bound `0`). -/
 theorem PresentAdditive.faultAdditive {b : G} {T : Finset G}
     (h : PresentAdditive c C b T) : FaultAdditive c u C b T :=
   ⟨0, (established_zero_iff c u C T).2 h.1,
     fun h' => h.2 ((established_zero_iff c u C _).1 h')⟩
 
-/-- (4b) Raising fault resistance implies being a reserve (for any unit assignment). -/
 theorem FaultAdditive.reserve {b : G} {T : Finset G} (h : FaultAdditive c u C b T) :
     Reserve c C b T := by
   obtain ⟨k, hT, hTb⟩ := h
@@ -538,8 +458,6 @@ theorem FaultAdditive.reserve {b : G} {T : Finset G} (h : FaultAdditive c u C b 
     rw [this]
     exact hne
 
-/-- (4d) Copy lemma: a ground `b` from the same unit as a present ground `a ≠ b`, saying
-no more than `a` (`c a ⊆ c b`), never changes establishment at any fault bound. -/
 theorem established_erase_copy {a b : G} {T : Finset G} (k : ℕ) (hu : u b = u a)
     (ha : a ∈ T) (hab : a ≠ b) (hc : c a ⊆ c b) :
     Established c u C k T ↔ Established c u C k (T.erase b) := by
@@ -551,19 +469,16 @@ theorem established_erase_copy {a b : G} {T : Finset G} (k : ℕ) (hu : u b = u 
     exact hc (hm a (mem_erase.2 ⟨hab, ha⟩) (by rw [← hu]; exact hg'))
   · exact hm g (mem_erase.2 ⟨hgb, hg⟩) hg'
 
-/-- (4d) Hence such a `b` is never fault-additive. -/
 theorem not_faultAdditive_of_copy {a b : G} {T : Finset G} (hu : u b = u a)
     (ha : a ∈ T) (hab : a ≠ b) (hc : c a ⊆ c b) : ¬ FaultAdditive c u C b T :=
   fun ⟨k, h1, h2⟩ => h2 ((established_erase_copy c u C k hu ha hab hc).1 h1)
 
 end KindsOfAdditivity
 
-/-! ### (4c), (4e) Witnesses -/
+/-! ### Witnesses -/
 
 section KindsWitness
 
-/-- (4c) In the 2-of-3 model with each ground its own producer, every ground is
-fault-additive and none is present-additive. -/
 theorem triple_faultAdditive_not_present (g : Fin 3) :
     FaultAdditive c3 id C3 g univ ∧ ¬ PresentAdditive c3 C3 g univ := by
   have key : ∀ g : Fin 3,
@@ -576,8 +491,7 @@ theorem triple_faultAdditive_not_present (g : Fin 3) :
     exact (c3_entails_iff _).1 (h W hW)
   · exact h.2 ((c3_entails_iff _).2 (key2 g))
 
-/-- Shared support: `a` (ground 0) is a photograph on which the alternative reports
-`b` (1) and `c` (2) both rest; the conclusion holds iff `a` and one of `b`, `c` hold. -/
+/-- Shared support: ground `0` holds, and one of the alternatives `1` and `2`. -/
 def CS : Set World3 := {m | m 0 && (m 1 || m 2)}
 
 theorem cS_entails_iff (T : Finset (Fin 3)) :
@@ -594,8 +508,6 @@ theorem shared_not_established_succ (k : ℕ) (T : Finset (Fin 3)) :
   rw [cS_entails_iff] at this
   simp at this
 
-/-- (4c) Shared support: `b` is a reserve but not fault-additive; at every bound,
-establishment with and without `b` agree. -/
 theorem shared_support_reserve_not_fault :
     Reserve c3 CS 1 univ ∧
       (∀ k, Established c3 id CS k univ ↔ Established c3 id CS k (univ.erase 1)) ∧
@@ -614,7 +526,6 @@ theorem shared_support_reserve_not_fault :
   · rw [cS_entails_iff]; decide
   · rw [cS_entails_iff]; decide
 
-/-- (4c) Copy under one producer: `r1` is a reserve but not fault-additive. -/
 theorem copy_one_producer_reserve_not_fault :
     Reserve cc Cc 1 univ ∧ ¬ FaultAdditive cc (fun _ => ()) Cc 1 univ := by
   refine ⟨?_, not_faultAdditive_of_copy cc (fun _ => ()) Cc (a := 0) rfl (mem_univ _)
@@ -624,13 +535,10 @@ theorem copy_one_producer_reserve_not_fault :
   · rw [cc_entails_iff]; decide
   · rw [cc_entails_iff]; decide
 
-/-- Shared identification: `x` (0) "the photographed pipe is cracked", `y` (1) "the
-photographed pipe is in service", `i` (2) "both photographs are of the same pipe";
-the conclusion "some in-service pipe is cracked" needs all three.  This is a skeleton: three independent Boolean
-contents and their conjunction.  Pipes, photographs and sameness of object are labels on it and are not modelled. -/
+/-- All three grounds are true. -/
 def CI : Set World3 := {m | m 0 && m 1 && m 2}
 
-/-- `x` and `i` share a producing unit. -/
+/-- Grounds `0` and `2` share a producing unit. -/
 def uI : Fin 3 → Fin 2 := ![0, 1, 0]
 
 theorem cI_entails_iff (T : Finset (Fin 3)) :
@@ -639,9 +547,6 @@ theorem cI_entails_iff (T : Finset (Fin 3)) :
   unfold Entails c3 CI
   decide
 
-/-- (4e) Sharing a producer does not preclude additivity: `i` shares its unit with `x`,
-yet is present-additive and fault-additive; the copy lemma does not apply because
-`i`'s content is not implied by `x`'s. -/
 theorem shared_identification_additive :
     uI 2 = uI 0 ∧ PresentAdditive c3 CI 2 univ ∧ FaultAdditive c3 uI CI 2 univ ∧
       ¬ c3 0 ⊆ c3 2 := by
@@ -653,7 +558,7 @@ theorem shared_identification_additive :
 
 end KindsWitness
 
-/-! ## Part 5: inconsistency as evidence of fault, soundness, unit transversals -/
+/-! ## Inconsistency as evidence of fault, soundness, unit transversals -/
 
 section UnitEvidence
 
@@ -668,28 +573,23 @@ def UnitInconsistent (v : U) (T : Finset G) : Prop :=
 def PairInconsistent (v w : U) (T : Finset G) : Prop :=
   ∀ m, ¬ ∀ g ∈ T, (u g = v ∨ u g = w) → m ∈ c g
 
-/-- (5a) A unit whose present grounds are inconsistent is faulty in every admitted state. -/
 theorem mem_of_unitInconsistent {v : U} {k : ℕ} {T : Finset G} {m : M} {F : Finset U}
     (hv : UnitInconsistent c u v T) (hA : Admitted c u k T m F) : v ∈ F := by
   by_contra hvF
   exact hv m fun g hg hgv => hA.2 g hg (by rw [hgv]; exact hvF)
 
-/-- (5a) Hence establishment equals establishment given `v` faulty. -/
 theorem established_iff_given_of_unitInconsistent {v : U} {k : ℕ} {T : Finset G}
     (hv : UnitInconsistent c u v T) :
     Established c u C k T ↔ Established c u C k T (fun _ F => v ∈ F) :=
-  ⟨establishedGiven_of_established c u C,
+  ⟨fun h m F _ hA => h m F trivial hA,
     fun h m F _ hA => h m F (mem_of_unitInconsistent c u hv hA) hA⟩
 
-/-- (5a) For `k ≥ 1`: an internally inconsistent unit is withdrawn and costs one unit of
-the bound. -/
 theorem established_iff_withdraw_of_unitInconsistent {v : U} {k : ℕ} {T : Finset G}
     (hv : UnitInconsistent c u v T) (hk : 1 ≤ k) :
-    Established c u C k T ↔ Established c u C (k - 1) (T.filter (fun g => u g ≠ v)) :=
-  (established_iff_given_of_unitInconsistent c u C hv).trans
-    (establishedGiven_iff c u C v hk T)
+    Established c u C k T ↔ Established c u C (k - 1) (T.filter (fun g => u g ≠ v)) := by
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  rw [established_iff_given_of_unitInconsistent c u C hv, establishedGiven_succ_iff, Nat.add_sub_cancel]
 
-/-- (5a) With bound `0`, an internally inconsistent unit leaves no admitted state. -/
 theorem not_admitted_zero_of_unitInconsistent {v : U} {T : Finset G}
     (hv : UnitInconsistent c u v T) (m : M) (F : Finset U) : ¬ Admitted c u 0 T m F := by
   intro hA
@@ -697,12 +597,10 @@ theorem not_admitted_zero_of_unitInconsistent {v : U} {T : Finset G}
   have h2 := hA.1
   omega
 
-/-- (5a) ... so at bound `0` every conclusion is (vacuously) established. -/
 theorem established_zero_of_unitInconsistent {v : U} {T : Finset G}
     (hv : UnitInconsistent c u v T) : Established c u C 0 T :=
   fun m F _ hA => absurd hA (not_admitted_zero_of_unitInconsistent c u hv m F)
 
-/-- (5b) Joint inconsistency of two units: every admitted state counts one of them faulty. -/
 theorem mem_or_mem_of_pairInconsistent {v w : U} {k : ℕ} {T : Finset G} {m : M}
     {F : Finset U} (h : PairInconsistent c u v w T) (hA : Admitted c u k T m F) :
     v ∈ F ∨ w ∈ F := by
@@ -713,18 +611,14 @@ theorem mem_or_mem_of_pairInconsistent {v w : U} {k : ℕ} {T : Finset G} {m : M
   · rw [e]; exact hc.1
   · rw [e]; exact hc.2
 
-/-- (5b) Joint inconsistency licenses reasoning by cases: established iff established
-given `v` faulty and established given `w` faulty. -/
 theorem established_iff_both_given {v w : U} {k : ℕ} {T : Finset G}
     (h : PairInconsistent c u v w T) :
     Established c u C k T ↔
       Established c u C k T (fun _ F => v ∈ F) ∧ Established c u C k T (fun _ F => w ∈ F) :=
-  ⟨fun h' => ⟨establishedGiven_of_established c u C h', establishedGiven_of_established c u C h'⟩,
+  ⟨fun h' => ⟨fun m F _ hA => h' m F trivial hA, fun m F _ hA => h' m F trivial hA⟩,
     fun ⟨h1, h2⟩ m F _ hA => (mem_or_mem_of_pairInconsistent c u h hA).elim
       (fun hv => h1 m F hv hA) (fun hw => h2 m F hw hA)⟩
 
-/-- (5b) "At least one of two is faulty": established at bound `k + 1` iff established at
-bound `k` after withdrawing `v`'s grounds AND after withdrawing `w`'s grounds. -/
 theorem established_succ_iff_of_pairInconsistent {v w : U} {k : ℕ} {T : Finset G}
     (h : PairInconsistent c u v w T) :
     Established c u C (k + 1) T ↔
@@ -732,8 +626,6 @@ theorem established_succ_iff_of_pairInconsistent {v w : U} {k : ℕ} {T : Finset
         Established c u C k (T.filter (fun g => u g ≠ w)) := by
   rw [established_iff_both_given c u C h, establishedGiven_succ_iff, establishedGiven_succ_iff]
 
-/-- (5c) Establishing `v` sound: survival of every withdrawal of at most `k` units other
-than `v`. -/
 theorem establishedSound_iff (v : U) (k : ℕ) (T : Finset G) :
     Established c u C k T (fun _ F => v ∉ F) ↔
       ∀ F : Finset U, F.card ≤ k → v ∉ F → Entails c C (T.filter (fun g => u g ∉ F)) := by
@@ -743,7 +635,6 @@ theorem establishedSound_iff (v : U) (k : ℕ) (T : Finset G) :
   · rintro h m F hv ⟨hF, hm⟩
     exact h F hF hv m fun g hg => hm g (mem_filter.1 hg).1 (mem_filter.1 hg).2
 
-/-- (5c) Same, as: `v`'s grounds are hard constraints, the bound `k` acts on the rest. -/
 theorem establishedSound_iff_erase (v : U) (k : ℕ) (T : Finset G) :
     Established c u C k T (fun _ F => v ∉ F) ↔
       ∀ F : Finset U, F.card ≤ k → Entails c C (T.filter (fun g => u g ∉ F.erase v)) := by
@@ -755,7 +646,6 @@ theorem establishedSound_iff_erase (v : U) (k : ℕ) (T : Finset G) :
     have := h F hF
     rwa [Finset.erase_eq_self.2 hv] at this
 
-/-- (5c) Established iff established in both cases: `v` sound and `v` faulty. -/
 theorem established_iff_sound_and_given (v : U) (k : ℕ) (T : Finset G) :
     Established c u C k T ↔
       Established c u C k T (fun _ F => v ∉ F) ∧ Established c u C k T (fun _ F => v ∈ F) := by
@@ -767,15 +657,6 @@ theorem established_iff_sound_and_given (v : U) (k : ℕ) (T : Finset G) :
     · exact h2 m F hv hA
     · exact h1 m F hv hA
 
-/-- (5c) Combined with (3b). -/
-theorem established_succ_iff_sound_and_withdraw (v : U) (k : ℕ) (T : Finset G) :
-    Established c u C (k + 1) T ↔
-      Established c u C (k + 1) T (fun _ F => v ∉ F) ∧
-        Established c u C k (T.filter (fun g => u g ≠ v)) := by
-  rw [established_iff_sound_and_given c u C v, establishedGiven_succ_iff]
-
-/-- (5d) Unit-transversal form: established iff every set of units meeting (through `u`)
-every entailing subset of `T` has more than `k` units. -/
 theorem established_iff_transversal (k : ℕ) (T : Finset G) :
     Established c u C k T ↔
       ∀ F : Finset U, (∀ S ⊆ T, Entails c C S → ∃ g ∈ S, u g ∈ F) → k < F.card := by
@@ -796,7 +677,7 @@ theorem established_iff_transversal (k : ℕ) (T : Finset G) :
 
 end UnitEvidence
 
-/-! ### (5b), (5c) Witnesses -/
+/-! ### Witnesses -/
 
 section UnitEvidenceWitness
 
@@ -821,9 +702,6 @@ theorem cX_pairInconsistent : PairInconsistent cX id 0 1 univ := by
   simp [cX] at h0 h1
   simp [h0] at h1
 
-/-- (5b) The conflict between units 0 and 1 spends one unit of the bound, so with `k = 1`
-unit 2 is sound and `Q` is established; but neither conflicting unit may be withdrawn
-on its own: withdrawing either one's grounds at the same bound loses `Q`. -/
 theorem conflict_witness :
     Established cX id CX 1 univ ∧
       ¬ Established cX id CX 1 (univ.filter (fun g => id g ≠ 0)) ∧
@@ -845,8 +723,6 @@ theorem conflict_witness :
     revert this
     decide
 
-/-- (5c) One report, `k = 1`: not established, but established once its producer is
-established sound. -/
 theorem one_report_sound :
     ¬ Established cc id Cc 1 {1} ∧ Established cc id Cc 1 {1} (fun _ F => 1 ∉ F) := by
   refine ⟨copies_withdraw_reopens, ?_⟩

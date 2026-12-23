@@ -4,9 +4,8 @@ import CascadeMemory.Inquiry.Resolution.LinearTargets
 # In continuous time a full history resolves the target at one date iff at every date
 
 For `x' = A x` on a finite-dimensional real space, read through `C` at every time `s ≥ 0`, the states whose record is
-`0` are those of `neverSeen A C`, as for the discrete dynamics (`exp_record_eq_zero_iff`), and the flow carries them
-onto themselves.  So no difference is erased: tracking the target from some date on is the same as recovering
-its original value.
+`0` are those of `neverSeen A C`, as for the discrete dynamics (`exp_record_eq_zero_iff`).  The target at a date
+`t ≥ 0` is resolved by the full record iff its original value is (`resolved_iff_resolved_zero`).
 -/
 
 set_option autoImplicit false

@@ -4,26 +4,21 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Tactic
 
 /-!
-# What verdicts, worst-case errors, probabilities and choices read
+# What worst-case errors, optimal acts and single losses determine
 
-Let `G` be the set of values compatible with the readings and `p` a law on them, over a finite carrier.  Taking the
-criterion "is `x`" for each `x`, the verdicts on all criteria determine exactly `G`, and the probabilities of all criteria
-determine exactly `p`.  The worst-case errors under all metrics also determine `G` (`eq_of_closedBall_iff`), and the
-optimal acts in all two-act problems determine `p` (`law_eq_of_optimal_acts`).  So `G` is the least supply for verdicts
-and for guaranteed approximation, and `p` for probabilities and for choice under a loss.
+The closed balls that contain a set, under all metrics, determine the set (`eq_of_closedBall_iff`), and the optimal
+acts in all two-act problems determine a law on a finite carrier (`law_eq_of_optimal_acts`).
 
-If `p` charges exactly the values in `G`, then `G` is its support (`Cascade.Observation.Filtering.eq_charged_points`), so
-every question that `G` answers factors through `p`.  The converse fails: the weights `t` and `1 - t` on `0` and `2` have
-one support for all `0 < t < 1` and different squared-loss optima (`zero_two_optima`).  Without the condition on `p` the
-first half fails too, since a law does not show a possible value it does not charge.
+For a set of reals with greatest lower bound `a` and least upper bound `b`, the worst-case error at `c` is
+`(b - a) / 2 + |c - (a + b) / 2|` (`isLUB_abs_sub`).  Under a law the expected squared error at `c` is that at the mean
+plus the squared distance from `c` to the mean (`sum_sq_loss`).
 
-One metric or one loss reads less: on the line the worst-case errors depend only on the ends of the set
-(`isLUB_abs_sub`), and are least at their midpoint alone; squared losses depend, up to a constant, only on the mean,
-which is their only optimum (`sum_sq_loss`).
+The laws with weights `p` at `0` and `1 - p` at `2`, `0 < p < 1`, have one support.  The optimum for squared loss is
+`2 * (1 - p)`, which is neither value; the optima for zero–one loss are the values of greatest weight, and at equal
+weights those for absolute loss are all of `[0, 2]` (`zero_two_optima`).
 
-Whether an optimum is a possible value depends on the loss (`zero_two_optima`) and on the parameter set: in the normal
-model with variance one `m * tanh (m * x)`, the Bayes rule for equal weights on `-m` and `m`, is minimax over `{-m, m}`
-among measurable estimators, is neither of the two, and lies in `[-m, m]` (`tanh_minimax`).
+For a normal reading with variance one, `m * tanh (m * x)` is minimax over the means `{-m, m}` among measurable
+estimators, and its values lie strictly between `-m` and `m` (`tanh_minimax`).
 -/
 
 set_option autoImplicit false
@@ -106,8 +101,6 @@ theorem sum_sq_loss {ι : Type} (s : Finset ι) {w x : ι → ℝ} (hw : ∑ i �
     exact Finset.sum_congr rfl fun i _ => by ring
   rw [e, e]; ring
 
-/-- The optima under a law with weights `p` at `0` and `1 - p` at `2`: squared loss, zero–one loss, and absolute loss at
-equal weights.  The possible values are `0` and `2` whatever `p` is. -/
 theorem zero_two_optima {p : ℝ} (h0 : 0 < p) (h1 : p < 1) (c : ℝ) :
     ((∀ d, p * (0 - c) ^ 2 + (1 - p) * (2 - c) ^ 2 ≤ p * (0 - d) ^ 2 + (1 - p) * (2 - d) ^ 2) ↔ c = 2 * (1 - p)) ∧
     2 * (1 - p) ∉ ({0, 2} : Set ℝ) ∧

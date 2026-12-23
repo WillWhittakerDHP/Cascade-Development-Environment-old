@@ -1,16 +1,21 @@
 import CascadeMemory.Family.Expansion.ResidualMass
 
 /-!
-# Does an observation contribute by synergy?
+# The synergy of two readings
 
-The information two readings give about `q` can be divided into four nonnegative parts: what both give, what
-only one or only the other gives, and what they give only together, their synergy (`Decomposes`).  Synergy
-implies that `o` separates a confused pair of `s` (`confused_of_synergy`), and if `o` alone gives no information
-every division agrees on the four parts (`parts_of_info_eq_zero`).  But "`o` contributes and is
-uninformative alone" is not positive synergy: an independent `o` separates confused pairs and gives nothing
-(`independent_no_synergy`), and there is synergy where an outcome of `o` alone settles `q` (`and_synergy`).  If
-"uninformative" means only that each outcome of `o` leaves every answer possible, two usual rules for the shared
-part disagree on whether there is synergy (`rules_disagree`, `copies_info_least`).
+The information two readings give about `q` can be divided into four nonnegative parts: what both give, what only one
+or only the other gives, and what they give only together, their synergy (`Decomposes`).  Synergy implies that `o`
+separates a confused pair of `s` (`confused_of_synergy`), and if `o` alone gives no information every division agrees
+on the four parts (`parts_of_info_eq_zero`).  With equally likely situations, the second coordinate in
+`Examples.XorAxis` has one bit of synergy and nothing else (`Examples.XorAxis.parts`), and in the difference model
+with two backgrounds and two samples the part of the control is all synergy (`Examples.Differential.parts`).
+
+An independent `o` can separate confused pairs and have no synergy (`Examples.independent_no_synergy`), and there can
+be synergy where an outcome of `o` alone settles `q` (`Examples.and_synergy`).  For noisy copies of two bits, where
+every pair of readings leaves every answer possible, the rule `minInfo` for the shared part gives synergy and the
+division with no shared part gives none (`Examples.rules_disagree`).  The second division is that of the rule
+`I_BROJA`, which takes as synergy what the pair gives beyond the least it gives in any law with the same joint laws of
+each reading with the question; `copies` attains that least (`Examples.copies_info_least`).
 -/
 
 set_option autoImplicit false
@@ -40,7 +45,6 @@ noncomputable def minInfo (w : M → ℝ) (s : M → B) (o : M → C) (q : M →
 
 variable {w : M → ℝ} {s : M → B} {o : M → C} {q : M → A} {r u v y : ℝ}
 
-/-- If `o` separates no confused pair, it takes nothing off the uncertainty that `s` leaves. -/
 theorem condEntropy_pair_eq (hw : ∀ m, 0 ≤ w m)
     (h : ¬ ∃ x y, Refinement.Confused (Function.support w) s q x y ∧ o x ≠ o y) :
     condEntropy w (fun m => (s m, o m)) q = condEntropy w s q := by
@@ -81,7 +85,6 @@ theorem parts_of_info_eq_zero (h : Decomposes w s o q r u v y) (ho : info w o q 
   obtain ⟨⟨h1, h2, h3, h4⟩, h5, h6, h7⟩ := h
   refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
-/-- An expectation of a function of `X` depends only on the masses of the values of `X`. -/
 theorem sum_mul_eq_of_mass_eq {p : M → ℝ} {X : M → A} (h : ∀ m, mass p X m = mass w X m) (g : A → ℝ) :
     ∑ m, p m * g (X m) = ∑ m, w m * g (X m) := by
   have key : ∀ p : M → ℝ, ∑ m, p m * g (X m) = ∑ a ∈ univ.image X, (∑ m, if X m = a then p m else 0) * g a :=
@@ -113,8 +116,6 @@ private theorem log_gap : 0 < 3 / 4 * Real.log 3 - Real.log 2 := by
   have h := Real.log_lt_log (by norm_num) (show (2 ^ 4 : ℝ) < 3 ^ 3 by norm_num)
   simp only [Real.log_pow] at h; push_cast at h; linarith
 
-/-- The second coordinate contributes one bit of synergy and nothing else; the question itself, which completes
-the first coordinate too, contributes one bit of its own and no synergy. -/
 theorem XorAxis.parts (r u v y : ℝ) :
     (Decomposes (fun _ => 1 / 4) s o₁ q r u v y ↔ r = 0 ∧ u = 0 ∧ v = 0 ∧ y = Real.log 2) ∧
     (Decomposes (fun _ => 1 / 4) s q q r u v y ↔ r = 0 ∧ u = 0 ∧ v = Real.log 2 ∧ y = 0) := by
@@ -130,8 +131,6 @@ theorem XorAxis.parts (r u v y : ℝ) :
   constructor <;> constructor <;> intro h <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
     first | linarith | exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
-/-- The model of `Differential` with two backgrounds and two samples: the part of the control is all synergy,
-but the sample reading by itself gives half a bit, so not all of the information is. -/
 theorem Differential.parts (r u v y : ℝ) :
     Decomposes (fun _ => 1 / 4) (fun m : Bool × Bool => m.1.toNat + m.2.toNat) Prod.fst Prod.snd r u v y ↔
       r = 0 ∧ u = Real.log 2 / 2 ∧ v = 0 ∧ y = Real.log 2 / 2 := by
@@ -147,8 +146,6 @@ theorem Differential.parts (r u v y : ℝ) :
   constructor <;> intro h <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
     first | linarith | exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
-/-- Two independent bits `q` and `o`, with nothing seen yet: `o` separates a confused pair, each outcome of `o`
-leaves both answers, and every part is zero. -/
 theorem independent_no_synergy :
     let s : Bool × Bool → Unit := fun _ => ()
     (∃ x y, Refinement.Confused Set.univ s Prod.fst x y ∧ x.2 ≠ y.2) ∧
@@ -166,8 +163,6 @@ theorem independent_no_synergy :
   constructor <;> intro h <;> refine ⟨?_, ?_, ?_, ?_⟩ <;>
     first | linarith | exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
-/-- The conjunction of two independent bits: every division has synergy, although one outcome of `o` settles the
-answer. -/
 theorem and_synergy :
     let q : Bool × Bool → Bool := fun m => m.1 && m.2
     (∀ m, m.2 = false → q m = false) ∧ (∃ r u v y, Decomposes (fun _ => 1 / 4) Prod.fst Prod.snd q r u v y) ∧
@@ -224,8 +219,6 @@ private theorem copies_info : info copies left Prod.fst = 3 / 4 * Real.log 3 - R
     ring_nf
   simp
 
-/-- The question asks for both bits, and every pair of readings leaves every answer possible.  Taking the shared
-part from `minInfo` gives synergy; the division with no shared part gives none. -/
 theorem rules_disagree :
     (∀ m, 0 < copies m) ∧ ∃ c, 0 < c ∧ minInfo copies left right Prod.fst = c ∧
       Decomposes copies left right Prod.fst c 0 0 c ∧ Decomposes copies left right Prod.fst 0 c c 0 := by
@@ -235,9 +228,6 @@ theorem rules_disagree :
   · refine ⟨⟨hc.le, le_rfl, le_rfl, hc.le⟩, ?_, ?_, ?_⟩ <;> ring
   · refine ⟨⟨le_rfl, hc.le, hc.le, le_rfl⟩, ?_, ?_, ?_⟩ <;> ring
 
-/-- The second division follows a rule too (`I_BROJA`), which takes as synergy what the pair gives beyond the
-least it gives in any law with the same joint laws of each copy with the question: that least is attained at
-`copies` itself. -/
 theorem copies_info_least (p : (Bool × Bool) × Bool × Bool → ℝ) (hp : ∀ m, 0 ≤ p m)
     (hs : ∀ m, mass p (fun m => (left m, m.1)) m = mass copies (fun m => (left m, m.1)) m)
     (ho : ∀ m, mass p (fun m => (right m, m.1)) m = mass copies (fun m => (right m, m.1)) m) :

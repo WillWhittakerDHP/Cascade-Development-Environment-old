@@ -1,20 +1,18 @@
 import CascadeMemory.Balance.RecordedDifferences.UncappedOmission
 
 /-!
-# What a record says once it fits, or fails to
+# Omissions forced by a record
 
-With nonnegative caps every record gives one of four verdicts, and each says what has to give.
-* It has no history whatever the outflow (`exists_uncapped_iff`): more omitted outflow does not help, and a commitment
-  other than the caps must be withdrawn.
+With nonnegative caps every record is of one of four kinds.
+* It has no history whatever the outflow (`exists_uncapped_iff`).
 * It has one without caps and none under them, so the surplus of some window exceeds its caps
-  (`window_feasibility`): the declared capacity, or the number of branches, is the commitment to withdraw.
-* It fits and some window has a positive surplus: every history omits something, at least the window bound in all.
-* It fits and no window has a positive surplus: some history omits nothing (`exists_history_omitting_nothing_iff`).
+  (`window_feasibility`).
+* It has one and some window has a positive surplus: every history omits something, at least the surplus within that
+  window (`IsHistory.surplus_le`).
+* It has one and no window has a positive surplus: some history omits nothing (`exists_history_omitting_nothing_iff`).
 
-So a record made before a branch was found shows that something was carrying unrecorded outflow then iff it fits and a
-window has a positive surplus, and then within that window (`IsHistory.surplus_le`). It shows that this branch was
-there only if nothing else can have carried the outflow: an earlier carrier, since replaced, has the same histories.
-The verdict therefore has to be reached from the earlier record, before the branch is identified.
+In `Examples.FourIntervals.isGreatest_repeated_share`, with two branches of cap `1/3`, the greatest share that some
+branch is certain to pass in both middle intervals is `1/6`.
 -/
 
 set_option autoImplicit false
@@ -38,8 +36,6 @@ theorem exists_history_omitting_nothing_iff {F : Type*} [Field F] [LinearOrder F
 
 namespace Examples.FourIntervals
 
-/-- With two branches of cap `1/3` some branch contributes in both middle intervals, but only `1/6` in each is
-certain, not `1/3`. Both branches may even contribute in both intervals with neither reaching `1/3` in either. -/
 theorem isGreatest_repeated_share :
     IsGreatest {y : ℚ | ∀ s h x, BranchHistory 4 2 La Ua r (fun _ => 0) (fun _ => 1 / 3) s h x →
       ∃ j, y ≤ x 2 j ∧ y ≤ x 3 j} (1 / 6) ∧

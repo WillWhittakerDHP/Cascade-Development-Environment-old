@@ -7,25 +7,20 @@ import Mathlib.GroupTheory.Perm.Cycle.Type
 /-!
 # When the remainder test stays exact under a further law
 
-The remainder test, which Hall's condition decides (`possible_iff_hall_remainder`), is exact under a further law for
-every relation of allowed pairs only if the law admits every matching, given at least one source
-(`remainder_exact_iff`).  This concerns the remainder test unmodified; a law may have another exact test.  A law that
-itself only restricts pairs is absorbed into the relation and needs no other test.
+The remainder test, which Hall's condition decides on finite selections (`possible_iff_hall_remainder`), is exact under
+a further law for every relation of allowed pairs only if the law admits every matching, given at least one source
+(`remainder_exact_iff`).
 
-One class of laws expressed by flows has an exact test of Hall's kind.  Sources are carried to targets through middle
-points of bounded capacity (`Routed`).  Such a matching exists unless some sources `X` and targets `Y` have
-`|X| + |Y|` greater than the number of sources plus the capacity of the middle points joining `X` to `Y`
-(`routed_nonempty_iff`).  A pair is possible exactly when, for some middle point `m`, a matching remains after its source
-may only go to `m` and its target only be reached from `m` (`possible_routed_iff`), which is again such a law.
-The other natural candidates are laws whose allowed matchings, as sets of pairs, are the common bases of two matroids,
-where the matroid intersection theorem would supply the test; they are not treated here.  Which laws in general have an
-exact test of this kind is not settled here.
+In `Routed`, sources are carried to targets through middle points of bounded capacity.  For finitely many
+middle points and equally many sources and targets, finite in number, such a matching exists unless some sources `X` and
+targets `Y` have `|X| + |Y|` greater than the number of sources plus the capacity of the middle points joining `X` to
+`Y` (`routed_nonempty_iff`).  A pair is
+possible exactly when, for some middle point `m`, a matching remains after its source may only go to `m` and its target
+only be reached from `m` (`possible_routed_iff`).
 
-Under the law "even permutations", an allowed matching of the wrong sign can be corrected exactly when the exchanges it
-allows contain a cycle of even length (`exists_opposite_sign_iff`).  To ask about one pair `a ↦ b`, allow `a` only `b`:
-if the remainder test passes and no even matching uses the pair, an odd one whose exchanges have no even cycle shows
-it.  Once some allowed matching is found, whether an even one exists is therefore the even directed cycle problem; that
-it is decided in polynomial time is stated, not proved, here (`evenMatching_polytime`).
+Given one permutation that uses allowed pairs only, one of the opposite sign exists exactly when the exchanges the first
+allows contain a cycle of even length (`exists_opposite_sign_iff`).  `evenMatching_polytime` states that whether an even
+permutation uses allowed pairs only is decided in polynomial time.
 -/
 
 set_option autoImplicit false
@@ -174,11 +169,7 @@ theorem exists_opposite_sign_iff {α : Type} [Fintype α] [DecidableEq α] {R : 
     · simpa [Perm.notMem_support.1 hx] using hσ x
 
 /-- Some function computable in polynomial time decides, from the table of allowed pairs on `n` points (`n` in unary,
-then the rows), whether an even permutation uses allowed pairs only.  Clearing the rest of the row of `a` asks it about
-the pair `a ↦ b`.
-
-Expected true: by `exists_opposite_sign_iff` it reduces, from any allowed matching, to finding a directed cycle of even
-length, reported polynomial by Robertson, Seymour and Thomas.  What is missing is a proof in Lean. -/
+then the rows), whether an even permutation uses allowed pairs only. -/
 def evenMatching_polytime : Wanted := ⟨∃ f : (Σ n, Fin n → Fin n → Bool) → Bool,
   Nonempty (Turing.TM2ComputableInPolyTime
     (fun x => List.replicate x.1 true ++ false :: (List.finRange x.1).flatMap fun i => List.ofFn (x.2 i))

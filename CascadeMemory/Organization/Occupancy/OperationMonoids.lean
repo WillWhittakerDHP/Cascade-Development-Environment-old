@@ -7,19 +7,20 @@ import Mathlib.SetTheory.Cardinal.Finite
 /-!
 # The monoids of repairs and installations under total occupancy
 
-*Constituent repairs with installations.*  A word acts by its last repair of each constituent and its last installation at
-each role (`Replacement.runRI_action_eq_iff`).  Such data come from a word iff they have finitely many entries
-(`exists_lastWrite_iff`), so the monoid is the whole product of last-write data when there are finitely many roles and
-constituents, and not otherwise if there are a constituent and a condition.  For finite types, with two constituents and two conditions, there are
-`(|V| + 1) ^ |K| * (|K| + 1) ^ |R|` actions (`card_runRI`).  An earlier copy of a repeated word is lost
-(`runRI_absorb`): `xyx = yx` in this monoid and in every quotient of it.
+*Constituent repairs with installations.*  A word acts by its last repair of each constituent and its last
+installation at each role (`Replacement.runRI_action_eq_iff`).  Such data come from a word iff they have finitely
+many entries (`exists_lastWrite_iff`), so the monoid is the whole product of last-write data when there are
+finitely many roles and constituents, and not otherwise if there are a constituent and a condition.  For finite
+types, with two constituents and two conditions, there are `(|V| + 1) ^ |K| * (|K| + 1) ^ |R|` actions
+(`card_runRI`).  An earlier copy of a repeated word is lost (`runRI_absorb`): `xyx = yx` in this monoid and in
+every quotient of it.
 
-*Role repairs with installations.*  `xyx = yx` holds between role repairs (`Replacement.repairRole_absorb`) and fails for
-a role repair and an installation at the role (`role_ins_role_ne`), so this monoid is no quotient of the other when
-there are a role, two constituents and two conditions.  No bound on the length of equations serves all finite `K`: a word
-that repairs every constituent in turn loses what was repaired before it, and shorter equations do not give this
-(`not_conGen_short`).  A finite list of equation schemes has bounded length, so none presents the monoid at all sizes.
-Whether the equations of length at most `N + 2 * |K|`, for one `N`, are enough is `roleInstall_presentation`.
+*Role repairs with installations.*  `xyx = yx` holds between role repairs (`Replacement.repairRole_absorb`) and
+fails for a role repair and an installation at the role (`role_ins_role_ne`), so this monoid is no quotient of the
+other when there are a role, two constituents and two conditions.  No bound on the length of equations serves all
+finite `K`: a word that repairs every constituent in turn loses what was repaired before it, and shorter equations
+do not give this (`not_conGen_short`).  The wanted statement `roleInstall_presentation` says that for one `N` the
+equations of length at most `N + 2 * |K|` present the monoid.
 -/
 
 set_option autoImplicit false
@@ -38,8 +39,10 @@ theorem exists_lastWrite_iff {p : K → Option V} {q : R → Option K} :
     | nil => simp [lastRep, lastIns]
     | cons a w ih =>
       rcases a with ⟨j, v⟩ | ⟨s, j⟩
-      · exact ⟨(ih.1.insert j).subset fun k => by simp only [lastRep, headRep]; grind, by simpa [lastIns, headIns] using ih.2⟩
-      · exact ⟨by simpa [lastRep, headRep] using ih.1, (ih.2.insert s).subset fun r => by simp only [lastIns, headIns]; grind⟩
+      · exact ⟨(ih.1.insert j).subset fun k => by simp only [lastRep, headRep]; grind,
+          by simpa [lastIns, headIns] using ih.2⟩
+      · exact ⟨by simpa [lastRep, headRep] using ih.1,
+          (ih.2.insert s).subset fun r => by simp only [lastIns, headIns]; grind⟩
   have h1 (l : List K) : ∃ w : List (RIOp R K V),
       (∀ k, lastRep k w = if k ∈ l then p k else none) ∧ ∀ r, lastIns r w = none := by
     induction l with
@@ -184,10 +187,7 @@ theorem not_conGen_short [Finite K] [Nontrivial V] {N : ℕ} (hN : 2 * N < Nat.c
   have := (hle h).2
   cases e : (Finset.univ : Finset K).toList <;> simp [e, all, early] at this
 
-/-- Do the equations of length at most `N + 2 * |K|` present the monoid of role repairs and installations, for one `N` and
-all types of roles, constituents and conditions?  For infinite `K` the bound is `N` (`Nat.card K = 0`), and finitely many
-schemes would do.  A term growing with finite `K` is needed (`not_conGen_short`); `2 * |K|` is the length of a word that
-installs and repairs every constituent. -/
+/-- For infinite `K` the bound on the length is `N`, since then `Nat.card K = 0`. -/
 def roleInstall_presentation : Cascade.Wanted :=
   ⟨∃ N, ∀ (R K V : Type) [DecidableEq R] [DecidableEq K] (w w' : FreeMonoid (Op R K V)),
     (∀ σ : Config R K V, runOps σ w.toList = runOps σ w'.toList) → conGen (Short (N + 2 * Nat.card K)) w w'⟩

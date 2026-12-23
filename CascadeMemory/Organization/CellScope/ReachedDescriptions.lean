@@ -85,8 +85,6 @@ theorem reach_keys (n : ℕ) (L : List Law) (env : List ℕ) (φ : Fml) :
     try simp_all only [List.map_subtype, List.unattach_attach]
     grind
 
-/-- An interpretation at whose reached referents the suppliers agree is admissible under both or neither, with
-the same answer. -/
 theorem admissibleA_congr_reach {A A' : Atoms} {I : InputA} {q : Question} {W : World}
     (h : AgreeReached A A' W (reached I q)) (hW : AdmissibleA A I W) :
     AdmissibleA A' I W ∧ answerOfA A I q W = answerOfA A' I q W := by

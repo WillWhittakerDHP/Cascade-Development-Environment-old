@@ -3,10 +3,10 @@ import CascadeMemory.Choice.Describability.Obstructions
 /-!
 # Quotients, sufficient maximal menus, and supply without describability
 
-When every test factors through one map `p`, a family of menus is describable on `Γ` exactly when it is
-describable on `p '' Γ`, so factoring by itself decides nothing.  A maximal menu outside a describable family may
-be sufficient at free allowance, every one of its joint cells resolving.  For any upper family over finitely many
-tests, describable or not, the additions that bring a held menu into it are those reaching outside every maximal
+When every test factors through one map `p`, a family of menus is describable on `Γ` exactly when it is describable on
+`p '' Γ` (`describable_comp_iff`). A maximal menu outside a describable family may be sufficient at free allowance,
+every one of its joint cells resolving (`describable_with_sufficient_maximal`). For any upper family over finitely
+many tests, describable or not, the additions that bring a held menu into it are those reaching outside every maximal
 non-member that contains the held menu; so the least supply at a bounded allowance is a minimum hitting set of the
 complements of those menus, which need not be breaker sets.
 -/

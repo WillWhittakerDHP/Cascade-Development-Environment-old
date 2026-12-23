@@ -8,7 +8,8 @@ import Mathlib.Analysis.SpecialFunctions.Exp
 
 For `x' = A x` on a finite-dimensional real space read through `C`, the error of the observer with gain `L` is
 `exp (t (A - L C))` applied to its initial value.  Some gain makes the error of a target tend to `0` from every
-start iff it does so on the never-seen subspace, as in discrete time (`exists_gain_tendsto_iff`).
+start iff it does so on the never-seen subspace (`exists_gain_exp_tendsto_iff`); `exists_gain_tendsto_iff` is the case
+of discrete time.
 -/
 
 set_option autoImplicit false

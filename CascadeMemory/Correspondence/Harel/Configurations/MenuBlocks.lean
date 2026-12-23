@@ -7,11 +7,15 @@ import Mathlib.Dynamics.FixedPoints.Basic
 # What each menu of guarded tests separates
 
 A menu confuses two distinct configurations exactly when they share their source and neither of their `D` modes is
-tested there.
-This gives the blocks on each source and the menus that identify every configuration.  With an unguarded move added to
-the menu, agreement on single attempts no longer decides agreement on sequences of them.
-The file also describes what repeating `β` adds, the families that let `A` alone decode the after-answer, and what an
-equality of projected values leaves open about the occasions.
+tested there (`menuEquiv_iff_eq_or`).  This gives the number of blocks on each source (`ncard_blocks`) and the menus
+that identify every configuration: those with at least two of the three guards at each source (`separates_iff`,
+`card_separating_menus`).  With an unguarded move added to the menu, agreement on single attempts does not decide
+agreement on sequences of them (`unguarded_move_needs_sequences`).
+
+`betaClass` is the class of agreement on `A` after every number of `β` steps (`betaClass_eq_iff_iterate`).
+`local_beta_families` lists the 40 families on which `A` alone decides the after-answer: any `B` cases beside `(C, G)`
+alone or beside `C` cases without it.  In `free_equals_joint_other_occasion` the free product equals the joint range,
+while some mixed pair is realized only on a third occasion and the projections do not determine the occasion.
 -/
 
 set_option autoImplicit false
@@ -70,7 +74,6 @@ theorem separates_iff (available : AMode → DMode → Prop) :
   revert b
   decide +kernel
 
-/-- A menu is given as its set of pairs (source, guard). -/
 theorem card_separating_menus :
     {M : Finset (AMode × DMode) | Separates fun s g => (s, g) ∈ M}.ncard = 16 ∧
       {M : Finset (AMode × DMode) | Minimal (fun M => Separates fun s g => (s, g) ∈ M) M} =
@@ -83,7 +86,6 @@ theorem card_separating_menus :
   simp only [h, Minimal, Set.ncard_eq_toFinset_card', Set.ext_iff, Set.mem_ofPred_eq]
   decide +kernel
 
-/-- The menu tests `in(E)` and `in(F)` at `B` and has the unguarded flip from `C`. -/
 theorem unguarded_move_needs_sequences :
     (∀ t ∈ [⟨3, 4, some 5⟩, ⟨3, 4, some 6⟩, βfree],
       cmem 3 (Trans.fire t (ι (.C, .E))).1 = cmem 3 (Trans.fire t (ι (.C, .F))).1) ∧
@@ -103,7 +105,6 @@ theorem viewAG_refines_betaClass :
     (∀ c c' : Cfg, viewAG c = viewAG c' → betaClass c = betaClass c') ∧
       (Finset.univ.image viewAG).card = 4 ∧ (Finset.univ.image afterB).card = 2 := by decide
 
-/-- Any `B` cases may stand beside `(C, G)` alone or beside `C` cases without it. -/
 theorem local_beta_families :
     {Γ : Finset Cfg | ∃ f : AMode → Bool, SuffOn (Γ : Set Cfg) afterB viewA f} =
         ↑(Finset.image₂ (· ∪ ·) (Finset.powerset {(.B, .E), (.B, .F), (.B, .G)})
@@ -119,7 +120,6 @@ theorem local_beta_families :
     decide +kernel
   exact ⟨h, by rw [h, Set.ncard_coe_finset]; decide +kernel⟩
 
-/-- An occasion carries a first value, a second value and a bit that neither projection reports. -/
 theorem free_equals_joint_other_occasion :
     let a : Bool × Bool × Bool → Bool := fun i => i.1
     let d : Bool × Bool × Bool → Bool := fun i => i.2.1

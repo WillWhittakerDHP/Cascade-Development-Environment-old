@@ -2,19 +2,21 @@ import CascadeMemory.Organization.CellScope.CallLocality
 import Cascade.Examples.Supplied
 
 /-!
-# A002 — the converse of marker soundness fails
+# The converse of marker soundness fails
 
-`Spec.cellScope_listed` + `Spec.listing_invariant`: marker `listed` ⇒ the verdict is the same over
-every listing extension.  Here, *listing-stable* (`Cascade.Organization.CellScope.Listing.ListingStable`) is that conclusion itself, and
-concrete witnesses show it does not imply `listed`, one per source of conservatism:
+When the marker is `listed`, the verdict is the same over every listing extension (`Spec.cellScope_listed`,
+`Spec.listing_invariant`).  *Listing-stable* (`ListingStable`) is that conclusion itself, and does not imply `listed`:
 
-* (a) an uncalled law reading a cell blob / an out-of-range number: marker `cellBlobs`, stable;
-* (b) an unlisted candidate of a description the question does not read: marker `unlisted`, stable;
-  (b′) an unlisted candidate under a tautological question: marker `unlisted`, stable;
-* (c) a question reading a cell blob in a disjunct that cannot matter: marker `cellBlobs`, stable.
+* (a) an uncalled law reads a cell blob or an out-of-range number: marker `cellBlobs`, stable (`a_witness`,
+  `a'_witness`);
+* (b) a description the question does not read has an unlisted candidate: marker `unlisted`, also with law calls
+  followed, stable (`b_witness`, `b_markerC`);
+  (b′) an unlisted candidate under a tautological question: marker `unlisted`, stable (`b2_witness`);
+* (c) a question reads a cell blob in a disjunct that cannot matter: marker `cellBlobs`, stable (`c_witness`).
 
-And a control: reading the same cell blob alone is **not** stable — a listing extension that lists a new
-bearer first renumbers the cells (`Cascade.Organization.CellScope.Listing.Counterexamples.cell_unstable`).
+The value `unclassifiedAlong` is returned only for stable questions (`listingStable_of_unclassifiedAlong`,
+`MarkerValues.lean`).  Reading the same cell blob alone is not stable: a listing extension that lists a new
+bearer first renumbers the cells (`Counterexamples.cell_unstable`).
 
 The classification: one perspective, one class (`gas`, blob `2`); bearer `10` listed and gas; `13`
 unlisted.  Blob `0` root, `1` perspective, `2` class, cells from `3`.
@@ -24,12 +26,12 @@ namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 open Cascade.Examples.Supplied (world world_admissible)
 
-/-- **Listing-stable**: the verdict over every listing extension is the verdict over `S`. -/
+/-- The verdict over every listing extension is the verdict over `S`. -/
 def ListingStable (S : Spec) (I : Input) (q : Question) : Prop :=
   ∀ S' : Spec, Spec.ListingExtension S S' →
     semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q
 
-/-! ## Verdict helpers (any supplier) -/
+/-! ## Determined verdicts, for any supplier -/
 
 theorem verdict_yes {A : Atoms} {I : InputA} {q : Question} (hex : ∃ W, AdmissibleA A I W)
     (hall : ∀ W, AdmissibleA A I W →
@@ -63,11 +65,23 @@ theorem ref0 {A : Atoms} {I : InputA} {W : World} (hW : AdmissibleA A I W) (h1 :
   rw [InputA.candOf, if_pos h1, h2] at this
   simpa using this
 
+/-- One description, with the single candidate `b`. -/
+def single (S : Spec) (b : ℕ) : Input := ⟨1, [[some b]], S.org, [], [], [], []⟩
+
+theorem semanticAnswer_single (S : Spec) {b X : Nat} : semanticAnswer ⟨1, [[some b]], S.org, [], [], [], []⟩
+    ⟨.denotes (.d 0), .constituent X (.d 0)⟩ =
+      .determined (open Classical in if S.org.atoms.constituent X b then .yes else .no) := by
+  rw [Organization.Atoms.semanticAnswer_eq]
+  have hex : ∃ W, AdmissibleA S.org.atoms ⟨1, [[some b]], [], [], [], []⟩ W :=
+    ⟨world [some b], world_admissible rfl rfl _ rfl (by simp)⟩
+  split_ifs with h
+  · exact verdict_yes hex fun W hA => by simp [fsemA, Tm.eval, ref0 hA (Nat.one_pos) rfl, h]
+  · exact verdict_no hex fun W hA => by simp [fsemA, Tm.eval, ref0 hA (Nat.one_pos) rfl, h]
+
 namespace Counterexamples
 
 def S : Spec := ⟨1, [0], [10], fun k b => k == 0 && b == 10⟩
 
-/-- `10` is a constituent of the gas class blob `2` in every listing extension of `S`. -/
 theorem gas10 {S' : Spec} (h : Spec.ListingExtension S S') : S'.org.atoms.constituent 2 10 := by
   have h0 : S.org.atoms.holds (.constituent 2) 10 :=
     (S.constituent_classBlob_iff (X := 2) (by decide) 10).2 ⟨by decide, by unfold Spec.ClassPred; decide⟩
@@ -94,11 +108,9 @@ theorem a_markerC : cellScopeC S Ia qGas = .listed := by
 theorem a'_markerC : cellScopeC S Ia' qGas = .listed := by
   unfold cellScopeC gapsC readPerspsC; rw [a'_keysC]; decide
 
-/-- **(a)** listing-stable, yet marked `cellBlobs [3]`. -/
 theorem a_witness : ListingStable S Ia qGas ∧ S.cellScope Ia qGas = .cellBlobs [3] :=
   ⟨fun _ h => (cellScopeC_listed_sound S a_markerC h).symm, a_marker⟩
 
-/-- **(a′)** listing-stable, yet marked `cellBlobs [99]` (no blob `99` exists). -/
 theorem a'_witness : ListingStable S Ia' qGas ∧ S.cellScope Ia' qGas = .cellBlobs [99] :=
   ⟨fun _ h => (cellScopeC_listed_sound S a'_markerC h).symm, a'_marker⟩
 
@@ -110,7 +122,6 @@ def Ib : Input := ⟨2, [[some 10], [some 13]], S.org, [], [], [], []⟩
 theorem b_marker : S.cellScope Ib qGas = .unlisted [13] := by decide
 theorem b_keysC : relevantKeysC Ib.toA qGas = [.constituent 2] := by
   simp [relevantKeysC, ckeys, qGas, Ib, Input.toA]
-/-- The law-sharpened marker does not help here. -/
 theorem b_markerC : cellScopeC S Ib qGas = .unlisted [13] := by
   unfold cellScopeC gapsC readPerspsC; rw [b_keysC]; decide
 
@@ -125,7 +136,6 @@ theorem b_yes {S' : Spec} (h : Spec.ListingExtension S S') :
     simp only [qGas, fsemA, Tm.eval]
     simp [h0, gas10 h]
 
-/-- **(b)** listing-stable, yet marked `unlisted [13]`. -/
 theorem b_witness : ListingStable S Ib qGas ∧ S.cellScope Ib qGas = .unlisted [13] :=
   ⟨fun _ h => by rw [b_yes h, b_yes (Spec.ListingExtension.refl S)], b_marker⟩
 
@@ -144,7 +154,6 @@ theorem b2_yes (S' : Spec) : semanticAnswer { Ib2 with org := S'.org } qTaut = .
     simp only [qTaut, fsemA]
     exact ⟨trivial, Classical.em _⟩
 
-/-- **(b′)** listing-stable, yet marked `unlisted [13]`. -/
 theorem b2_witness : ListingStable S Ib2 qTaut ∧ S.cellScope Ib2 qTaut = .unlisted [13] :=
   ⟨fun S' _ => by rw [b2_yes S', b2_yes S], b2_marker⟩
 
@@ -170,13 +179,11 @@ theorem c_yes {S' : Spec} (h : Spec.ListingExtension S S') :
     simp only [qOr, fsemA, Tm.eval]
     simp [h0, gas10 h]
 
-/-- **(c)** listing-stable, reads a cell blob in the question itself, marked `cellBlobs [3]` by both
-markers. -/
 theorem c_witness : ListingStable S Ic qOr ∧ S.cellScope Ic qOr = .cellBlobs [3] ∧
     cellScopeC S Ic qOr = .cellBlobs [3] :=
   ⟨fun _ h => by rw [c_yes h, c_yes (Spec.ListingExtension.refl S)], c_marker, c_markerC⟩
 
-/-! ### Control: the cell blob alone is not stable (cells are renumbered) -/
+/-! ### The cell blob alone -/
 
 def qCell : Question := ⟨.denotes (.d 0), .constituent 3 (.d 0)⟩
 
@@ -194,35 +201,11 @@ theorem cell3_S2 : ¬ S2.org.atoms.constituent 3 10 := by
   have hn : 10 ∉ S2.org.constSet ⟨3, by decide⟩ := by decide
   exact hn ((Cascade.Org.mem_constSet S2.org S2.acyclic _ 10).2 hc)
 
-theorem cell_verdict (S' : Spec) (hc : S'.org.atoms.constituent 3 10) :
-    semanticAnswer { Ic with org := S'.org } qCell = .determined .yes := by
-  rw [Organization.Atoms.semanticAnswer_eq]
-  show semanticAnswerA S'.org.atoms Ic.toA qCell = _
-  apply verdict_yes
-  · exact ⟨world [some 10], world_admissible rfl rfl _ rfl (by decide)⟩
-  · intro W hW
-    have h0 : W.ref 0 = some 10 := ref0 hW (by decide) rfl
-    simp only [qCell, fsemA, Tm.eval]
-    simp [h0, hc]
-
-theorem cell_verdict_no (S' : Spec) (hc : ¬ S'.org.atoms.constituent 3 10) :
-    semanticAnswer { Ic with org := S'.org } qCell = .determined .no := by
-  rw [Organization.Atoms.semanticAnswer_eq]
-  show semanticAnswerA S'.org.atoms Ic.toA qCell = _
-  apply verdict_no
-  · exact ⟨world [some 10], world_admissible rfl rfl _ rfl (by decide)⟩
-  · intro W hW
-    have h0 : W.ref 0 = some 10 := ref0 hW (by decide) rfl
-    simp only [qCell, fsemA, Tm.eval]
-    simp [h0, hc]
-
-/-- **Control**: asking whether `10` is in cell blob `3` is *not* listing-stable: listing one more
-bearer (in no class) before `10` renumbers the cells. -/
 theorem cell_unstable : ¬ ListingStable S Ic qCell := by
   intro h
-  have := h S2 S2_ext
-  rw [cell_verdict_no S2 cell3_S2, cell_verdict S cell3_S] at this
-  cases this
+  have no := (semanticAnswer_single S2).trans (congrArg _ (if_neg cell3_S2))
+  have yes := (semanticAnswer_single S).trans (congrArg _ (if_pos cell3_S))
+  cases no.symm.trans ((h S2 S2_ext).trans yes)
 
 end Counterexamples
 end Cascade.Organization.CellScope.Listing

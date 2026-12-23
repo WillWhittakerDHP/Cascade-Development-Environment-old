@@ -4,11 +4,20 @@ import CascadeMemory.PartialClassification.Marginals.Basic
 /-!
 # Testing an enlargement on small sets
 
-An enlargement `E` replaces a set of possible values by a larger one.  Which criteria survive, and on which small
-sets must one look?  Pairs suffice for the convex hull, and for the product of finitely many marginals of nonempty
-sets.  For the closed interval enclosure on `ℝ`, finite sets test only convexity; all bounded sets test closedness as
-well.  `E` keeps both verdicts of a criterion when `Keeps` holds of it and of its complement, which is preservation
-of the answer field when `S ⊆ E S` (`enlargement_preserves_iff`).
+An enlargement `E` replaces a set of possible values by a larger one, and `Keeps E K C` says that acceptance of `C`
+survives it on the sets of the class `K`.  `E` keeps both verdicts of a criterion when `Keeps` holds of it and of its
+complement, which is preservation of the answer field when `S ⊆ E S` (`enlargement_preserves_iff`).
+
+* Pairs suffice as tests for the convex hull (`keeps_convexHull_iff`), and for the product of finitely many marginals of
+  nonempty sets (`keeps_prodHull_iff`, `keeps_box_iff`).
+* For the closed interval enclosure on `ℝ`, finite sets test convexity (`keeps_encl_finite_iff`), and bounded sets
+  closedness as well (`keeps_encl_iff`).  The ray `x ≤ 0` passes the finite tests for both verdicts, and a bounded set
+  loses its rejection (`finite_tests_miss_ray`).
+* On a preconnected space, if `E S` contains the closure of `S` and `K` consists of nonempty sets and contains every
+  nonempty subset of some neighbourhood of each point, `E` keeps both verdicts only of `∅` and the whole space
+  (`keeps_both_iff_trivial`).
+* Acceptance of `C` can be read from a summary of the set of values iff `C` survives replacing each set by the union of
+  all sets with the same summary (`summary_determines_iff`).
 -/
 
 set_option autoImplicit false
@@ -41,8 +50,6 @@ theorem keeps_iff_fixed (hE : Monotone E) (hext : ∀ S, S ⊆ E S) (hC : C ∈ 
     Keeps E K C ↔ E C = C :=
   ⟨fun h => (h C hC subset_rfl).antisymm (hext C), fun h _ _ hS => (hE hS).trans h.subset⟩
 
-/-- Acceptance of `C` can be read from a summary `σ` of the set of values iff `C` survives replacing each set
-by the union of all sets with the same summary. -/
 theorem summary_determines_iff {T : Type*} (σ : Set V → T) :
     (∀ S ∈ K, ∀ S' ∈ K, σ S = σ S' → (S ⊆ C ↔ S' ⊆ C)) ↔
       Keeps (fun S => ⋃₀ {S' ∈ K | σ S' = σ S}) K C :=
@@ -88,8 +95,6 @@ theorem isClosed_of_keeps [TopologicalSpace V] (hK : ∀ p, ∃ U ∈ 𝓝 p, �
   have hm := hUK _ inter_subset_left (closure_nonempty_iff.1 ⟨p, hp'⟩)
   exact h _ hm inter_subset_right (hE _ hm hp')
 
-/-- In a real normed space with `K` the bounded nonempty sets, every `E` whose values are closed and contain their
-argument satisfies the hypotheses, with `U` a ball: for instance any choice of enclosing ellipsoids or zonotopes. -/
 theorem keeps_both_iff_trivial [TopologicalSpace V] [PreconnectedSpace V]
     (hK : ∀ p, ∃ U ∈ 𝓝 p, ∀ S ⊆ U, S.Nonempty → S ∈ K) (hne : ∀ S ∈ K, S.Nonempty)
     (hE : ∀ S ∈ K, closure S ⊆ E S) : Keeps E K C ∧ Keeps E K Cᶜ ↔ C = ∅ ∨ C = univ := by
@@ -109,7 +114,9 @@ theorem convex_of_keeps_encl {K : Set (Set ℝ)} {C : Set ℝ} (hK : pairs ⊆ K
 
 theorem keeps_encl_iff {C : Set ℝ} :
     Keeps encl {S | S.Nonempty ∧ Bornology.IsBounded S} C ↔ IsClosed C ∧ Convex ℝ C := by
-  refine ⟨fun h => ⟨isClosed_of_encl fun S h1 h2 => h S ⟨h1, h2⟩, convex_of_keeps_encl ?_ h⟩, ?_⟩
+  have hK (p : ℝ) : ∃ U ∈ 𝓝 p, ∀ S ⊆ U, S.Nonempty → S ∈ {S : Set ℝ | S.Nonempty ∧ Bornology.IsBounded S} :=
+    ⟨_, Metric.ball_mem_nhds p one_pos, fun S hS hne => ⟨hne, Metric.isBounded_ball.subset hS⟩⟩
+  refine ⟨fun h => ⟨isClosed_of_keeps hK (fun S hS => closure_subset_encl hS.2) h, convex_of_keeps_encl ?_ h⟩, ?_⟩
   · rintro _ ⟨x, y, rfl⟩
     exact ⟨insert_nonempty _ _, (toFinite _).isBounded⟩
   · rintro ⟨hc, hv⟩ S ⟨hne, hb⟩ hS
@@ -123,8 +130,6 @@ theorem keeps_encl_finite_iff {C : Set ℝ} :
   rintro _ ⟨x, y, rfl⟩
   exact ⟨insert_nonempty _ _, toFinite _⟩
 
-/-- Both verdicts of the ray `x ≤ 0` pass every finite test of the closed enclosure, and a bounded one loses
-rejection. -/
 theorem finite_tests_miss_ray :
     (Keeps encl {S | S.Nonempty ∧ S.Finite} (Iic (0 : ℝ)) ∧
       Keeps encl {S | S.Nonempty ∧ S.Finite} (Iic (0 : ℝ))ᶜ) ∧

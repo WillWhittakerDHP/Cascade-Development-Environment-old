@@ -3,16 +3,16 @@ import CascadeMemory.Reference.Policies.ReportPolicies
 import Mathlib.Tactic.TFAE
 
 /-!
-# When two report policies differ, and what a policy cannot do
+# When two report policies differ
 
 The families under `ifDenotes` and `strict`, for one source, differ iff some interpretation admitted under
-`ifDenotes` lets a description the source reports on denote nothing; `record` and `ifDenotes` differ iff some
-interpretation admitted under `record` lets such a description denote a bearer without the claimed value.  So
-constraints or other sources can make two policies coincide whatever the candidate lists say
-(`ifDenotes_eq_strict_of_forced`), and a difference is always seen by a question.  All three policies can
-differ although no reported description has both a bearer and nothing as candidates (`three_policies_differ`).
-A policy governs all reports of its source (`no_policy_splits_source`): requiring one of two reports and only
-recording the other takes two source labels.
+`ifDenotes` lets a description the source reports on denote nothing (`ifDenotes_strict_tfae`); `record` and `ifDenotes`
+differ iff some interpretation admitted under `record` lets such a description denote a bearer without the claimed value
+(`record_ifDenotes_tfae`).  In both cases they differ iff some question has different possible answers.  A constraint
+can make two policies coincide though *nothing* is a candidate (`ifDenotes_eq_strict_of_forced`).  All three policies
+can differ although no reported description has both a bearer and nothing as candidates (`three_policies_differ`).
+A policy governs all reports of its source: with two reports of one source no list of policies requires the second and
+not the first, and with two source labels one does (`no_policy_splits_source`).
 Conflicting reports that are not merely recorded force distinct bearers when nothing is on neither candidate list
 (`conflict_distinct_bearers`); nothing on one list is enough for that to fail (`conflict_one_bearer`).
 -/
@@ -23,7 +23,6 @@ namespace Cascade.Reference.Policies
 
 variable {A : Atoms} {I : InputA} {s : ℕ}
 
-/-- `Q r` is a question whose answer *no* says, when `r` holds under `p`, that it fails under the stronger `p'`. -/
 theorem policies_tfae {p p' : Policy} (hle : Policy.rank p ≤ Policy.rank p') (Q : Report → Question)
     (hQ : ∀ W r, reportHolds W r p → (answerOfA A I (Q r) W = .no ↔ ¬ reportHolds W r p')) :
     [∀ W, AdmissibleA A (setPol I s p) W ↔ AdmissibleA A (setPol I s p') W,
@@ -52,7 +51,6 @@ theorem ifDenotes_strict_tfae :
   policies_tfae (by decide) (fun r => ⟨.tt, .denotes (.d r.desc)⟩) fun W r h => by
     cases hd : W.ref r.desc <;> simp_all [answerOfA, fsemA, Tm.eval, reportHolds]
 
-/-- Nothing is a candidate, but a constraint forces denotation. -/
 theorem ifDenotes_eq_strict_of_forced (A : Atoms) :
     let I : InputA := ⟨1, [[some 0, none]], [⟨0, 0, 0, true⟩], [], [.denotes (.d 0)], []⟩
     ∀ W, AdmissibleA A (setPol I 0 .ifDenotes) W ↔ AdmissibleA A (setPol I 0 .strict) W := by
@@ -72,7 +70,6 @@ theorem record_ifDenotes_tfae :
   policies_tfae (by decide) (fun r => ⟨.denotes (.d r.desc), .attrIs r.attr (.d r.desc) r.claim⟩) fun W r _ => by
     cases hd : W.ref r.desc <;> simp [answerOfA, fsemA, Tm.eval, reportHolds, hd]
 
-/-- Description 0 must denote and description 1 cannot; one source reports on both. -/
 theorem three_policies_differ (A : Atoms) :
     let I : InputA := ⟨2, [[some 0], [none]], [⟨0, 0, 0, true⟩, ⟨0, 1, 0, true⟩], [], [], []⟩
     let q : Question := ⟨.tt, .attrIs 0 (.d 0) true⟩
@@ -94,7 +91,8 @@ theorem three_policies_differ (A : Atoms) :
     rintro (_ | _ | _)
     · exact iff_of_true rfl ⟨V true, adm fun _ _ => trivial, ans⟩
     · exact iff_of_true rfl ⟨V false, adm fun _ _ => trivial, ans⟩
-    · exact iff_of_false (by simp [Poss.has]) fun ⟨W, _, h⟩ => by simp [answerOfA, fsemA, q] at h; split at h <;> cases h
+    · exact iff_of_false (by simp [Poss.has]) fun ⟨W, _, h⟩ => by
+        simp [answerOfA, fsemA, q] at h; split at h <;> cases h
   · rw [Examples.Supplied.verdict_of ⟨true, false, false⟩]; · rfl
     have h W (hW : AdmissibleA A (setPol I 0 .ifDenotes) W) : answerOfA A (setPol I 0 .ifDenotes) q W = .yes := by
       have := hW.rep ⟨0, 0, 0, true⟩ (by simp [setPol, I])
@@ -109,8 +107,6 @@ theorem three_policies_differ (A : Atoms) :
     have := hW.rep ⟨0, 1, 0, true⟩ (by simp [setPol, I])
     simp [policyOf_setPol, reportHolds, ref hW] at this
 
-/-- Two reports about one certain bearer.  If they share a source, no list of source policies requires the second and
-not the first; with a source label each, a list does. -/
 theorem no_policy_splits_source (A : Atoms) :
     let I (π : List (ℕ × Policy)) : InputA := ⟨1, [[some 1]], [⟨0, 0, 0, true⟩, ⟨0, 0, 1, true⟩], π, [], []⟩
     let J : InputA := ⟨1, [[some 1]], [⟨0, 0, 0, true⟩, ⟨1, 0, 1, true⟩], [(1, .strict)], [], []⟩
@@ -126,7 +122,8 @@ theorem no_policy_splits_source (A : Atoms) :
   have h1 := ((h (V (· == 1))).2 ⟨⟨dom _ _, fun _ _ _ _ => rfl, by simp [I], by simp [I, InputA.policyOf, reportHolds]⟩,
     by simp [reportHolds, V]⟩).rep ⟨0, 0, 0, true⟩ (by simp [I])
   cases hp : (I π).policyOf 0 <;> simp [hp, reportHolds, V] at h1
-  have h2 := ((h (V fun _ => false)).1 ⟨dom _ _, fun _ _ _ _ => rfl, by simp [I], by simp [I] at hp ⊢; simp [hp, reportHolds]⟩).2
+  have h2 := ((h (V fun _ => false)).1 ⟨dom _ _, fun _ _ _ _ => rfl, by simp [I],
+    by simp [I] at hp ⊢; simp [hp, reportHolds]⟩).2
   simp [reportHolds, V] at h2
 
 theorem conflict_distinct_bearers {W : World} (hW : AdmissibleA A I W) {r t : Report} (hr : r ∈ I.reports)
@@ -138,7 +135,6 @@ theorem conflict_distinct_bearers {W : World} (hW : AdmissibleA A I W) {r t : Re
   exact ⟨b₁, b₂, h₁, h₂, fun e =>
     conflict_forbids_coref hpr hpt (hW.rep r hr) (hW.rep t ht) ha hc ⟨b₁, h₁, e ▸ h₂⟩⟩
 
-/-- Nothing is on the first list only, and the first description may still denote nothing. -/
 theorem conflict_one_bearer (A : Atoms) :
     let I : InputA := ⟨2, [[some 0, none], [some 1]], [⟨0, 0, 0, true⟩, ⟨0, 1, 0, false⟩], [(0, .ifDenotes)], [], []⟩
     ∃ W, AdmissibleA A I W ∧ W.ref 0 = none ∧ W.ref 1 = some 1 := by

@@ -44,7 +44,6 @@ theorem rfutRep_range_iff_agreementSets (E : κ → Set W) {I : Issue W}
         Set.inter_subset_right.trans (Set.biInter_subset_of_mem hk)⟩⟩
   simp only [rfutRep_range_iff, Set.ext_iff (a := agreementSets E I Γ), key, and_congr_right_iff, not_iff_not]
 
-/-- For a partition issue the non-resolving parts may be taken to be pairs with different answers. -/
 theorem agreementSets_partIssue {B : Type} [Nonempty B] (q : W → B) (E : κ → Set W) (Γ : Set W) :
     agreementSets E (partIssue q) Γ =
       {F | F.Finite ∧ ∃ x ∈ Γ, ∃ y ∈ Γ, q x ≠ q y ∧ ∀ k ∈ F, x ∈ E k ∧ y ∈ E k} := by

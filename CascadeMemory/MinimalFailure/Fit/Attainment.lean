@@ -5,14 +5,12 @@ import CascadeMemory.MinimalFailure.Fit.Basic
 
 Give each of finitely many hypotheses a witness size.  A minimal failure has at most as many rounds as these add up to.
 It has that many exactly when every hypothesis fails and the rounds split into blocks, one of the full witness size for
-each hypothesis, such that deleting any round of its own block rescues the hypothesis: the other blocks are neutral for
-it.  The parameters that rescue a hypothesis are distinct and satisfy every round of the other blocks.  So the sum is
-not attained when some one hypothesis is left fewer parameters than its witness size by every round and another
-hypothesis has positive witness size.
+each hypothesis, such that deleting any round of its own block rescues the hypothesis (`minFail_card_eq_sum_iff`).
 
 The parameters that rescue a hypothesis from its critical rounds are distinct and lie in the constraint of every
-non-critical round (`exists_injective_rescue`).  For `m ≥ 2` hypotheses this is what makes the bounds `max (k + 1) (m k)`
-for `k ≥ 1` exact values and `max 3 m` for pairwise distinct lines smaller than the sums `m (k + 1)` and `3 m`.
+non-critical round (`exists_injective_rescue`).  So the sum is not attained when some one hypothesis is left fewer
+parameters than its witness size by every round and another hypothesis has positive witness size
+(`exists_le_encard_of_card_eq_sum`).
 -/
 
 set_option autoImplicit false

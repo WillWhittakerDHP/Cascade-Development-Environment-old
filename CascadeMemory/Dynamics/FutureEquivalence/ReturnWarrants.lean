@@ -6,18 +6,18 @@ import CascadeMemory.Dynamics.FutureEquivalence.Recurrence
 * A protocol, or an organization, that changes by a law of its own forms with the
   present one autonomous system (`pair_autonomous`), to whose returns `observed_repeat_of_return` applies.
 * If an observation carries the law to a law on its values, future equivalence is equality of the observation
-  (`futEq_iff_of_semiconj`).  So, relative to the lamp, the controller and the counter both reduce to the toggle.
+  (`futEq_iff_of_semiconj`).  Relative to the lamp, the controller and the counter both reduce to the toggle
+  (`Examples.Lamp.reduce_to_toggle`).
 * Two readings that occur, one of each of two observers, warrant the same observed future exactly if each of them does
   so by itself and some two states with these readings share it (`related_readings_warrant_iff`).  A relation between
   readings can warrant this though no relation between readings that contains it both refines the observation and is
   carried along by the law (`warrant_without_stability`).
-* If the law and the start are known only up to a family, repetition is warranted exactly if the family is nonempty and
-  `futEq_return_iff` gives it for each pair, by that pair's own law.  A return seen under every law of the family can
-  repeat under one and not under another (`return_repeats_under_one_law`).
+* A return seen under each of two laws can repeat under one and not under the other (`return_repeats_under_one_law`).
 * An observation can warrant a later fact that follows neither from future equivalence nor from what it shows one step
-  later (`two_step_fact`).
-* A count asked only whether it is a power of two must be kept whole (`futEq_two_pow_iff`).  There is one history of
-  each length, so no memory is needed if the length is supplied.
+  later: with the stages `0, 1, 2, 3` of the controller seen as low, low, high, high, low is always followed two steps
+  later by high (`Examples.Lamp.two_step_fact`).
+* Two counts observed only as to whether they are powers of two are future equivalent only if equal
+  (`futEq_two_pow_iff`).
 -/
 
 set_option autoImplicit false
@@ -46,9 +46,6 @@ theorem reduce_to_toggle :
   simp only [nObs, counter, toggle, Nat.succ_eq_add_one, ← decide_not]
   congr 1; apply propext; omega
 
-/-- With the stages `0, 1, 2, 3` of the controller seen as low, low, high, high, low is always followed two steps
-later by high.  Two low stages need not be future equivalent, nor look alike after one step, and low can be followed
-by low twice over in what is seen from one step to the next. -/
 theorem two_step_fact :
     let high : Fin 4 → Bool := fun s => 2 ≤ s.val
     (∀ s, high s = false → high (ctrl^[2] s) = true) ∧

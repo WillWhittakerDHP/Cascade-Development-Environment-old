@@ -5,16 +5,10 @@ import Mathlib.Data.Set.Insert
 /-!
 # What settles whether two descriptions share a bearer
 
-Two descriptions choose from one list `T` of bearers and nothing else is supplied.  The atom supplier is arbitrary and
-the same in every admitted interpretation, so a route (`Atoms.reaches`) leaves co-reference as open as it was.  What
-changes the answer is a supply that restricts the set of bearers referred to, and `coref_under_law` says how: sharing
-stays possible when the law admits a singleton, and not sharing when it admits a pair.
-
-* A collective law is any such `L`.
-* Reference to one whole `X` is the law "within the members of `X`" (`member_law_iff`), so with a member in `T` it
-  settles that the bearer is shared exactly when `X` has no second member in `T`.
-* The joint predicate `coref` is the law "at most one bearer", and settles it always
-  (`CorefOpen.coref_certain_bearer_open`).
+Two descriptions choose from one list `T` of bearers, with any atom supplier.  Under a law `L` on the set of bearers
+referred to, sharing is possible exactly when `L` admits a singleton from `T`, and not sharing exactly when it admits
+a pair of different members of `T` (`coref_under_law`).  That both refer to members of a whole `X` is the law "within
+the members of `X`" (`member_law_iff`).
 -/
 
 set_option autoImplicit false

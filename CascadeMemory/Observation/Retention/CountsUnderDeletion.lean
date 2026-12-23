@@ -5,14 +5,11 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 # Counts kept while elements are deleted
 
 A finite set is retained only as the number of its elements at each value of `f`.  Taking one off the count at `f p`
-whenever the deletion of `p` is requested is right exactly when `p` is present, or, for truncated subtraction, when the
-count is already `0` (`counts_erase_iff`, `counts_erase_int_iff`).  So the same rule on the same record is exact on
-every word that deletes only what is present (`counts_foldl_erase`) and not on every word: what differs is the demand.
-If each deletion replies whether `p` was present, taking one off only then is exact on every word, since otherwise the set
-is unchanged; the counts alone do not supply that reply.
-When any element may be named, states alike in their counts after every word are equal, so the whole set must be kept
-(`fut_counts_erase_iff`).
-Counts at two functions together do not repair it (`counts_both_not_sufficient`).
+when `p` is deleted is right exactly when `p` is present, or, for truncated subtraction, when the count is already `0`
+(`counts_erase_iff`, `counts_erase_int_iff`).  So the rule is exact on every word without repetition that deletes only
+what is present (`counts_foldl_erase`).  When any element may be named, states alike in their counts after every word
+are equal (`fut_counts_erase_iff`).  Sets with equal counts at two functions can have different counts after one
+deletion (`counts_both_not_sufficient`).
 -/
 
 set_option autoImplicit false
@@ -59,6 +56,17 @@ theorem counts_foldl_erase (f : P → X) (w : List P) (G : Finset P) (hw : w.Nod
     simp only [List.nodup_cons, List.mem_cons, forall_eq_or_imp] at hw h
     simp only [List.foldl_cons, List.map_cons, ← (counts_erase_iff f G p).2 (.inl h.1)]
     exact ih _ hw.2 fun q hq => Finset.mem_erase.2 ⟨fun e => hw.1 (e ▸ hq), h.2 q hq⟩
+
+theorem counts_foldl_erase_reported (f : P → X) (w : List P) (G : Finset P) :
+    counts f (w.foldl Finset.erase G) = (w.foldl (fun s p =>
+      (s.1.erase p, if p ∈ s.1 then decrement s.2 (f p) else s.2)) (G, counts f G)).2 := by
+  induction w generalizing G with
+  | nil => rfl
+  | cons p w ih =>
+    rw [List.foldl_cons, ih, List.foldl_cons]
+    split_ifs with h
+    · rw [(counts_erase_iff f G p).2 (.inl h)]
+    · rw [Finset.erase_eq_of_notMem h]
 
 theorem fut_counts_erase_iff (f : P → X) (G G' : Finset P) :
     Withdrawal.Ledgers.EntryLedger.Fut Finset.erase (counts f) Set.univ G G' ↔ G = G' := by

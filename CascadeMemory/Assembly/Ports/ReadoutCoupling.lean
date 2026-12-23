@@ -14,10 +14,9 @@ namespace Cascade.Assembly.Ports
 
 variable {V I κ : Type*}
 
-/-- One member fixes the shared value, somewhere in `A`, and the readers `S k` copy it: no flows are summed.  In a
-conserving junction (`Junction`) the supply's law also restricts the total flow, so value and flows are fixed only
-jointly.  With several slots, each fixed by a member of its own, `V` is a type of functions on them and `A` is the
-product `{v | ∀ s, v s ∈ B s}` of the sets `B s` in which those members fix their slots. -/
+/-- One member fixes the shared value, somewhere in `A`, and the readers `S k` copy it: no flows are summed.  With
+several slots, each fixed by a member of its own, `V` is a type of functions on them and `A` is the product
+`{v | ∀ s, v s ∈ B s}` of the sets `B s` in which those members fix their slots. -/
 def ReadoutCoupling (A : Set V) (S : κ → Set (V × I)) : Set (V × (κ → I)) :=
   {m | m.1 ∈ A ∧ ∀ k, (m.1, m.2 k) ∈ S k}
 

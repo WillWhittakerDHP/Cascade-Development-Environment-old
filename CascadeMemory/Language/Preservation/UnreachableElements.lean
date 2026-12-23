@@ -26,7 +26,8 @@ theorem agree_not_automorphic :
     ¬ ∃ h : Iso arrow arrow, h.equiv (some true) = some false := by
   constructor
   · intro φ
-    have hr (b : Bool) : ∀ x e, update (update (Assign.empty : Assign (Option Bool)) 0 (some (some b))) 1 (some (some b)) x =
+    have hr (b : Bool) : ∀ x e,
+        update (update (Assign.empty : Assign (Option Bool)) 0 (some (some b))) 1 (some (some b)) x =
         some e → arrow.Reachable e :=
       Interp.update_reachable (Interp.update_reachable (by simp [Assign.empty]) (.inl ⟨(), rfl⟩)) (.inl ⟨(), rfl⟩)
     have hn r es : ¬ arrow.visiblePart.holds r es := by

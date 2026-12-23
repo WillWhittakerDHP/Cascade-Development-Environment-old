@@ -4,9 +4,8 @@ import Mathlib.Data.Set.Basic
 # Declared support does not show what a template reads
 
 A question template is a function of the referents of the descriptions, supplied with a list of those it is said to
-read. A check of the supplied metadata gives the same result for every template over that metadata. So it does not
-decide whether the template reads only what is listed, even among assignments where every listed description denotes:
-the template "`d` denotes", with `d` unlisted, is an omitted presupposition it cannot see.
+read.  If some description is not listed, no condition on the supplied metadata alone holds exactly when the template
+reads only what is listed, even among assignments where every listed description denotes (`no_metadata_check`).
 -/
 
 set_option autoImplicit false

@@ -3,9 +3,9 @@ import Cascade.Assembly
 /-!
 # The full product
 
-The full product over a one-point interface amalgamates, and is right saturated only if the outside part has at most one
-value, left saturated only if the inside part has.  Every situation belongs to the family, so saturation does not fail
-here by a situation outside the family with the same interface value, but by the free variation of the two parts.
+The full product over a one-point interface amalgamates (`rectangle_amalg`).  If the inside type is nonempty, it is
+right saturated iff the outside type has at most one value (`rectangle_right`); if the outside type is nonempty, it is
+left saturated iff the inside type has at most one value (`rectangle_left`).
 -/
 
 namespace Cascade.Assembly.FieldLocality.Rectangles

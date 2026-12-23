@@ -5,8 +5,7 @@ import Mathlib.Order.Minimal
 
 Let an account name, at each setting, active components that would yield the outcome alone.  Two accounts that share an
 outcome law can then name different producers at a setting exactly when the outcome holds there and already holds at
-some smaller set of active components.  Nothing observed of the outcome under settings of the components decides
-between them; a reading of production at such a setting does.
+some smaller set of active components (`exists_productionAccounts_ne_iff`).
 -/
 
 set_option autoImplicit false
@@ -16,8 +15,7 @@ namespace Cascade.Causation.Actual
 variable {ι : Type*}
 
 /-- `P` names, at each set of active components, those that produced the outcome with law `f`: active components that
-would yield it alone, and none when it does not occur.  That producers suffice is a premise about production, not a
-consequence of the outcome law. -/
+would yield it alone, and none when it does not occur. -/
 def ProductionAccount (f : Set ι → Prop) (P : Set ι → Set ι) : Prop :=
   ∀ s, P s ⊆ s ∧ (f s → f (P s)) ∧ (¬ f s → P s = ∅)
 

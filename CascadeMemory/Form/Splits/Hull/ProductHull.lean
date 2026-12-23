@@ -28,7 +28,6 @@ theorem splits_hull (blk : ι → κ) (D : Set (∀ i, X i)) : Splits blk (hull 
   obtain ⟨z, hz, hyz⟩ := hy k k
   exact ⟨z, hz, fun i hi => by simp only [glue, hi]; exact hyz i hi⟩
 
-/-- **The hull is the least splitting superset.** -/
 theorem hull_min (blk : ι → κ) {D E : Set (∀ i, X i)} (hE : Splits blk E) (hDE : D ⊆ E) :
     hull blk D ⊆ E := by
   intro x hx
@@ -36,8 +35,6 @@ theorem hull_min (blk : ι → κ) {D E : Set (∀ i, X i)} (hE : Splits blk E) 
   have e : glue blk z = x := funext fun i => ((hxz (blk i)) i rfl).symm
   exact e ▸ hE z fun k => hDE (hz k)
 
-/-- **Canonical test.**  Relative splitting holds iff the product hull of `C ∩ Γ` adds no admitted
-configuration outside `C`. -/
 theorem relSplits_iff_hull (blk : ι → κ) (Γ C : Set (∀ i, X i)) :
     RelSplits blk Γ C ↔ ∀ x ∈ Γ, x ∈ hull blk (C ∩ Γ) → x ∈ C := by
   constructor
@@ -52,8 +49,7 @@ theorem relSplits_iff_hull (blk : ι → κ) (Γ C : Set (∀ i, X i)) :
       · rintro ⟨z, hz, hyz⟩; exact ⟨z, hz, fun i hi => (hxy i hi).trans (hyz i hi)⟩
     · intro hxC k; exact ⟨x, ⟨hxC, hx⟩, fun _ _ => rfl⟩
 
-/-- **When the admitted family itself splits, relative splitting is splitting of `C ∩ Γ`**: the
-statement of `Cascade.Form.Splits.relSplits_iff_of_splits`, proved here through the product hull. -/
+/-- When the admitted family itself splits, relative splitting is splitting of `C ∩ Γ`. -/
 example {blk : ι → κ} {Γ C : Set (∀ i, X i)} (hΓ : Splits blk Γ) :
     RelSplits blk Γ C ↔ Splits blk (C ∩ Γ) := by
   rw [relSplits_iff_hull]

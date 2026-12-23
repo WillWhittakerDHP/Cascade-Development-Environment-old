@@ -3,27 +3,23 @@ import CascadeMemory.Histories.Edits.CorrectionReach
 /-!
 # Which entries decide whether a revision reaches the family
 
-* `fam_eq_iff_of_agree_off`: two states of one setup have the same family iff each entry on which they differ
-  is, where it stands, already implied by the other state's family.
-* `revision_fam_eq_iff`: for a revision that withdraws or admits entries, corrects one stored content and
-  changes that entry's law, on a well-founded justification graph with local rules, only two kinds of entry
-  have to be checked: those reached through computed entries, and those whose standing changes.
-* `warranted_iff_of_agree_off`, `revision_warranted_iff`: the same for one use, which can keep its value while
-  the family changes.  An answer warranted before the revision stays warranted iff it is right at every newly
-  admitted model, one that an entry reached by the revision, or no longer standing, used to exclude.  With the
-  two states exchanged, the same condition says when an answer warranted afterwards was already warranted.
-* `withdraw_fresh_fam_eq_iff`: withdrawing the downstream closure and admitting fresh contents gives the
-  re-derived family iff that family implies the old condition of every closure entry that still stands.
-* `step_correct_eq_tcorrect`, `step_correct_consistent`: the one-level `correct` event as a transitive
-  correction, and as a change of a stored entry with some direct dependents computed and all else stored.
-* `step_correct_eq_tcorrect_all`: it is the correction that re-derives the whole downstream closure when that
-  closure holds only direct dependents.  On a chain it is not
+* `fam_eq_iff_of_agree_off`: two states of one setup have the same family iff each entry on which they differ is, where
+  it stands, already implied by the other state's family.
+* `revision_fam_eq_iff`: for a revision that withdraws or admits entries, corrects one stored content and changes that
+  entry's law, on a well-founded justification graph with local rules, only two kinds of entry have to be checked: those
+  reached through computed entries, and those whose standing changes.
+* `warranted_iff_of_agree_off`, `revision_warranted_iff`: the same for one answer, which can stay warranted while the
+  family changes.  An answer warranted before the revision stays warranted iff it is right at every newly admitted
+  model, one that an entry reached by the revision, or no longer standing, used to exclude.  With the two states
+  exchanged, the same condition says when an answer warranted afterwards was already warranted.
+* `withdraw_fresh_fam_eq_iff`: withdrawing the downstream closure and admitting fresh contents gives the re-derived
+  family iff that family implies the old condition of every closure entry that still stands.
+* `step_correct_eq_tcorrect`, `step_correct_consistent`: the one-level `correct` event as a transitive correction, and
+  as a change of a stored entry with some direct dependents computed, by the rule that the policy applies to the
+  corrected content, and all else stored.
+* `step_correct_eq_tcorrect_all`: it is the correction that re-derives the whole downstream closure when that closure
+  holds only direct dependents.  On a chain it is not
   (`Inquiry.Revision.EditHistories.Limits.CorrectionPolicies.reference_not_transitive`).
-
-These conditions are about uses that re-read the present state.  A use that keeps what it read when it was made is
-not reached by later events (`Q2_append_lt`).  A yes/no follow-up `Q a` about a recorded reply `a` is the case
-`R m a := Q a m` for its Yes and `R m a := ¬ Q a m` for its No (`Withdrawal.FollowUps.Referent.verdict`).  A
-follow-up whose referent is itself read again from the revised state is not treated here.
 -/
 
 set_option autoImplicit false
@@ -124,7 +120,7 @@ theorem withdraw_fresh_fam_eq_iff (S : Setup M E) (e : E) (new : E → Option C)
       refine (mem_famWith ..).2 ⟨hm'.1, fun t ht => ?_, hm'.2.2⟩
       by_cases hd : t ∈ Down S e
       · exact h t hd ht m hm
-      · exact hm'.2.1 t ⟨hd, in_mono Set.diff_subset ht⟩
+      · exact hm'.2.1 t ⟨hd, ht.mono Set.diff_subset⟩
 
 omit [DecidableEq E] in
 theorem consistent_congr_stored {kind : E → Bool} {rule : E → (E → Option C) → Option C}
@@ -169,8 +165,6 @@ theorem step_correct_eq_tcorrect_all {A : Type} (S : Setup M E) (pol : Edits.Pol
     · exact .self
     · exact .step .self h' (by simpa using h')
 
-/-- Marked dependents are computed from `e` by the rule `r` that the policy applies to the corrected content;
-everything else is stored. -/
 theorem step_correct_consistent {A : Type} (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
     (c : C) (kind : E → Bool) (r : E → C → C) (he : kind e = false) (hm : ∀ d, kind d = true → S.Dep d e)
     (hk : ∀ d, S.Dep d e → kind d = false → ∀ o, pol d c o = o)

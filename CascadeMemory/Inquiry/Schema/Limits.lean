@@ -3,15 +3,15 @@ import CascadeMemory.Inquiry.Schema.Examples.SeparatingWitnesses
 /-!
 # Limits of the computed schema flags
 
-1. The hypotheses of the theorems about flags can be met: for every `Ready` input, `polarSolver` without a budget and
-   the base `(semanticAnswer I q).poss` satisfy those of `Inquiry.analysis_sound` (`flag_hyps_of_ready`), and `Ready`
-   holds of `Ifree`, `qE` and `obsEF` (`ready_EF`).
-2. That every outcome leaves at most one answer, and every possible answer occurs under some outcome, does not mean that
-   the observation resolves the question.  For `obsFree` the computed flags `allResolve` and `covers` are both `true`, yet
-   admissible worlds of both answers predict no outcome, so no observation that is constant on the worlds that predict
-   nothing resolves `qE` on the admissible family (`resolves_covers_not_answered`).
-3. The computed flags of the three schemas of `Examples.SeparatingWitnesses` are listed in `witness_flags`.
-4. `AllResolve` is `Resolves` on the graph of the relation, with no selection function (`allResolve_iff_graph`).
+1. For every `Ready` input, `polarSolver` without a budget and some base meet the hypotheses of
+   `Inquiry.analysis_sound` (`flag_hyps_of_ready`).
+2. For `obsFree` the computed flags `allResolve` and `covers` are both `true`, yet admissible worlds of both answers
+   predict no outcome, so no observation that is constant on the admissible worlds that predict nothing resolves `qE`
+   on the admissible family (`resolves_covers_not_answered`).
+3. The computed flags `someSplit`, `allReduce`, `allResolve` and `covers` of the three schemas of
+   `Examples.SeparatingWitnesses` are listed in `witness_flags`.
+4. `Rel.AllResolve` is `Resolves` on the graph of the relation, for the outcome coordinate and the answer of the world
+   coordinate (`allResolve_iff_graph`).
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge.Limits
@@ -19,7 +19,6 @@ namespace Cascade.Inquiry.Schema.Bridge.Limits
 open Cascade _root_.Inquiry Inquiry.Examples
 open Cascade.Observation (Resolves)
 
-/-- The flag hypotheses are jointly satisfiable whenever `Ready` holds. -/
 theorem flag_hyps_of_ready {I : Input} {q : Question} {m : Obs} (hr : Ready I q m) :
     ∃ base : Poss, (∀ a, base.has a = true ↔ PossibleAns I q a) ∧
       (analyzeObs polarSolver I q m none base).allComputed = «true» := by
@@ -33,8 +32,6 @@ theorem flag_hyps_of_ready {I : Input} {q : Question} {m : Obs} (hr : Ready I q 
 
 theorem ready_EF : Ready Ifree qE Examples.SeparatingWitnesses.obsEF := ⟨by decide, by decide, by decide⟩
 
-/-- The flags `someSplit`, `allReduce`, `allResolve` and `covers` of the three separating witnesses, computed from the
-possible answers with no slice left uncomputed. -/
 theorem witness_flags :
     let flags := fun (I : Input) (m : Obs) (v : Bool × Bool × Bool × Bool) =>
       ∃ base : Poss, (∀ a, base.has a = true ↔ PossibleAns I qE a) ∧
@@ -149,9 +146,8 @@ theorem resolves_covers_not_answered :
   rw [answer_qE rfl, answer_qE rfl] at this
   simp [w1] at this
 
-/-! ## One observation on the graph of the relation -/
+/-! ## The graph of the relation -/
 
-/-- The observation reads the outcome coordinate of the graph, and the question asks the answer of its world coordinate. -/
 theorem allResolve_iff_graph {W O A : Type} (Adm : W → Prop) (P : W → O → Prop) (ans : W → A) :
     Rel.AllResolve Adm P ans ↔
       Resolves {p : W × O | Adm p.1 ∧ P p.1 p.2} Prod.snd (fun p => ans p.1) := by

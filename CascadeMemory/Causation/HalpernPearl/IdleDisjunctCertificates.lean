@@ -7,8 +7,8 @@ import CascadeMemory.Causation.HalpernPearl.FlatModel
 
 For `C = x₁ ∨ (x₀ ∧ x₂)` on the full cube, `x₀` belongs to no minimal defeating set and no minimal certificate at `110`,
 although it can matter at its value (`Counterexamples.Redundant.under`); at `101` and `111` it belongs to a minimal
-certificate.  Warrant for the outcome is not warrant for attribution: observing `x₀ = x₁ = 1` certifies `C` at both
-`110` and `111`, while updated HP attributes the outcome to `x₀ = 1` only at `111`.
+certificate.  Observing `x₀ = x₁ = 1` certifies `C` at both `110` and `111`, while updated HP attributes the outcome to
+`x₀ = 1` only at `111` (`certified_alike_attributed_apart`).
 -/
 
 set_option autoImplicit false

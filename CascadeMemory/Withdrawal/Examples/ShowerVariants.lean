@@ -3,17 +3,18 @@ import CascadeMemory.Withdrawal.Examples.ShowerStain
 /-!
 # Withdrawal · the shower and the stain: what stays open, and changes of the model
 
-First, the model of `ShowerStain`: its three supports against an immediate leak are disjoint, so no single
-premise is essential; no premise set excludes "no leak" or a leak only under load; and the minimal resolving
-sets of the cross-off demand are the three supports (`grounds_crossOff_iff`).  Those sets do not show that
-`{dryNextDay}` alone carries the response "cross off slow": it is one of the three, and also the only support
-against a slow leak (`supports_slow_iff`, `crossOff_iff`).
+In the model of `ShowerStain` the three supports against an immediate leak are disjoint, so no single premise is
+essential; the report that nothing was seen excludes no leak by itself (`report_excludes_nothing`); no premise set
+excludes "no leak" or a leak only under load (`none_loadOnly_open`); and the minimal resolving sets of the cross-off
+demand are the three supports (`grounds_crossOff_iff`).  One of them, `{dryNextDay}`, is also the only support against a
+slow leak (`supports_slow_iff`).
 
-Then the model is changed.  A dry reading excludes an answer when the reading is bound to respond to that
-answer under conditions that are also on record (`dry_excludes_iff`).  Weakening a detection law, adding a
-loaded test, giving the meter a threshold and admitting other sources are instances.  None of them is a
-withdrawal: a withdrawal removes premises and keeps the situations, the answers and what each premise says,
-so the withdrawal criteria do not compare a model with its variant.
+A dry reading excludes an answer when the reading is bound to respond to that answer under conditions that are also
+among the premises (`dry_excludes_iff`).  Instances are changes of the model: only some readings are guaranteed to
+respond, with a loaded test among the readings (`guaranteed_excludes_iff`); the meter responds only to a large quantity,
+so that its support excludes a large immediate leak and not every immediate leak (`threshold_excludes_iff`); other
+sources may wet the readings too, which leaves unchanged what excludes a leak of this shower
+(`otherSources_excludes_iff`).
 -/
 
 set_option autoImplicit false
@@ -95,7 +96,7 @@ theorem dry_excludes_iff {X : Set A} {a : A} (ha : a ∈ X)
 end Dry
 
 /-- The readings: fresh moisture seen in the test, the meter, the next-day check, and moisture seen in a
-comparable test with weight on the base (whose own conditions are taken for granted). -/
+test with weight on the base, which is taken to need no condition. -/
 inductive Reading | seen | meter | nextDay | loaded
 
 /-- What a dry reading may need: the area watched, moisture there visible, the meter sensitive. -/
@@ -107,23 +108,18 @@ def needs : Reading → Set Condition
   | .meter => {.sensitive}
   | _ => ∅
 
-/-- The leaks whose moisture each reading is there to detect. -/
+/-- The leaks that each reading detects. -/
 def detects : Reading → Leak → Prop
   | .nextDay, l => l = .immediate ∨ l = .slow
   | .loaded, l => l = .immediate ∨ l = .loadOnly
   | _, l => l = .immediate
 
-/-- Only the readings in `G` are guaranteed to respond to what they detect; any other responds in some
-situations (those with `i ∈ x.2`) and not in others.  For `G = {seen, meter, nextDay}` and an immediate leak
-the condition is that of `excludes_immediate_iff`; `loaded ∈ G` adds the loaded test. -/
 theorem guaranteed_excludes_iff (G : Set Reading) (l : Leak) (S : Set (Reading ⊕ Condition)) :
     DryExcludes needs (fun i (x : Leak × Set Reading) => detects i x.1 ∧ (i ∈ G ∨ i ∈ x.2)) {x | x.1 = l} S ↔
       ∃ i ∈ G, detects i l ∧ dryGround needs i ⊆ S := by
   rw [dry_excludes_iff (a := (l, ∅)) rfl (by rintro ⟨_, f⟩ rfl i ⟨h, h' | h'⟩; exacts [⟨h, .inl h'⟩, h'.elim])]
   simp [and_assoc, and_left_comm]
 
-/-- The quantity is small or large (`x.2 = true`) and the meter responds only to a large one.  The meter's
-support then bears on a large immediate leak and no longer on an immediate leak. -/
 theorem threshold_excludes_iff (S : Set (Reading ⊕ Condition)) :
     let responds := fun i (x : Leak × Bool) => detects i x.1 ∧ (i = .meter → x.2 = true)
     (DryExcludes needs responds {x | x.1 = .immediate} S ↔
@@ -138,8 +134,6 @@ theorem threshold_excludes_iff (S : Set (Reading ⊕ Condition)) :
   · rw [dry_excludes_iff (a := (.immediate, true)) rfl (by rintro _ rfl i h; exact h)]
     simp [responds]
 
-/-- Other sources, in any combination `b : B`, may wet the readings too; `b₀` is their absence.  What
-excludes a leak of this shower is unchanged. -/
 theorem otherSources_excludes_iff {B : Type} (wets : Reading → B → Prop) {b₀ : B} (h₀ : ∀ i, ¬ wets i b₀)
     (l : Leak) (S : Set (Reading ⊕ Condition)) :
     DryExcludes needs (fun i (x : Leak × B) => detects i x.1 ∨ wets i x.2) {x | x.1 = l} S ↔

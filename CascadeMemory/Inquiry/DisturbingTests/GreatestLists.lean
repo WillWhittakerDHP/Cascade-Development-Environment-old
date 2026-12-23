@@ -4,8 +4,9 @@ import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
 # Strategies replaced by lists, with no greatest list
 
 When reading the mode also clears the bit, one of the lists "test `j`, then the mode" tells apart all that a given
-strategy does. With at least two modes no single list does this for all lists, on either instrument. So several
-incompatible maximal lists do not suffice for a strategy to gain on them, even with every test always available.
+strategy does (`exists_list_refines`). With at least two modes no single list does this for all lists, on either
+instrument (`no_greatest_list`). So on the first instrument every strategy is refined by a list and no list is
+greatest.
 -/
 
 set_option autoImplicit false
@@ -16,7 +17,7 @@ theorem exists_list_refines (n : ℕ) [NeZero n] (t : Tree (Test n) (Fin n ⊕ B
     (inst n true).run (preset [.T j, .M]) x = (inst n true).run (preset [.T j, .M]) x' →
       (inst n true).run t x = (inst n true).run t x' := by
   cases t with
-  | stop => exact ⟨0, fun _ _ _ => rfl⟩
+  | done => exact ⟨0, fun _ _ _ => rfl⟩
   | ask e k =>
     cases e with
     | M =>

@@ -3,17 +3,15 @@ import CascadeMemory.Inquiry.Revision.Redesignation
 /-!
 # Moving an entry between differently organized subjects
 
-Two subjects have two parts each, and "it works" is read through the organization: in series both parts have to work,
-in parallel one is enough, and with a lead part that part decides.  The first subject is in series or in parallel, which
+Two subjects have two parts each, and `Works` is read through the organization: in series both parts have to work, in
+parallel one is enough, and with a lead part that part decides.  The first subject is in series or in parallel, which
 is not known; the second has a lead part.  Entry `0` says that the subject works, entry `1` that its second part does
 not; both are attributed to the first subject.
 
-`moved_entry` moves entry `0` to the second subject.  That leaves the first exactly what entry `1` leaves of it and
-narrows the second.  If then the first subject is found to have been in series, the same question is read otherwise and
-is answered *no*; if instead the subject, as first described, is put in series, it works before and not after.  The
-earlier answer remains the one its former attribution warrants, which does not make it true: cases admitted after the
-correction contradict it.  What moving an entry leaves in general, for subjects no law links, is
-`Cascade.Inquiry.Revision.Redesignation.redesignate_warrant_iff`.
+`moved_entry` moves entry `0` to the second subject.  The first then has what entry `1` alone warrants of it, so that
+it may work or not, and the second is warranted to work.  If moreover the first subject is in series, it does not
+work; and if the subject as first described is put in series, it does not work afterwards.  What moving an entry
+leaves for subjects no law links is `Cascade.Inquiry.Revision.Redesignation.redesignate_warrant_iff`.
 -/
 
 set_option autoImplicit false

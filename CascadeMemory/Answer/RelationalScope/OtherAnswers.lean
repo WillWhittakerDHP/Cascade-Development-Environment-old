@@ -1,13 +1,13 @@
 import CascadeMemory.Answer.RelationalScope.SupportBridge
 
 /-!
-# The exclusion of the other answers does not locate the added supply
+# Supports of the exclusion of the other answers
 
 When a relational reply rests on added supply and the unadded premises alone determine `x`, a support of the
-exclusion of every answer other than `x` lies inside the unadded premises, although no support of the reply's
-own exclusion does (`restsOnAdded_no_support`).  So the label is to be read through the exclusion of the
-answers outside the reply's field.  A recorded sentence with its hypothetical negation is an instance, where
-the reply is that no situation is admissible (`Examples.ReplyScopeSituations.qE_scope`, `qE_bridge`).
+exclusion of every answer other than `x` lies inside the unadded premises (`restsOnAdded_determined_support`), although
+no support of the reply's own exclusion does (`restsOnAdded_no_support`).  A recorded sentence with its hypothetical
+negation is an instance, where the reply is that no situation is admissible (`Examples.ReplyScopeSituations.qE_scope`,
+`qE_bridge`).
 -/
 
 set_option autoImplicit false

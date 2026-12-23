@@ -9,9 +9,8 @@ reports, as in the polar catalogue; for the two stand-in settings they are those
 empty when there is none; for the presentation, leaf-claim and split settings they are the evidence of the
 presentation: its known connections and then its excluded ones.
 
-With the polar, relational and supplied catalogues this leaves only the tree setting.  A tree question is a tree of
-local values and compatibilities, a path and a question at the node: it carries no list of premises
-beside its model, so none is read off here.
+A question of the tree setting is a tree of local values and compatibilities, a path and a question at the node.  It
+carries no list of premises beside its model, and has no catalogue here.
 -/
 
 set_option autoImplicit false

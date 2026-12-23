@@ -8,11 +8,12 @@ Exactness of the composite of transports (`CompExactC`) always implies exactness
 families.  For correspondences that each relate something, the converse holds for all families and compatibilities
 exactly when both are difunctional: coarse elements that share a fine element have the same fine elements.
 If either relates nothing, both exactness statements hold trivially and the readings agree (`compExact_of_empty`).
-Functional correspondences are difunctional (`Functional.difunctional`); one fine element in two coarse elements is
-difunctional and not functional.  Transitive co-participation is not enough (`CoParticipation.Examples.NonDifunctional`).
+Functional correspondences are difunctional (`difunctional_of_rightUnique`); one fine element in two coarse elements is
+difunctional and not functional.  Transitive co-participation is not enough
+(`CoParticipation.Examples.NonDifunctional`).
 
-For maps, exactness of the whole assembly can hold while exactness fails at each of its two interfaces.  Exactness at the
-second interface can fail only if the map there identifies something (`binY_of_injective`).
+For maps, exactness of the whole assembly can hold while exactness fails at each of its two interfaces.  Exactness at
+the second interface can fail only if the map there identifies something (`binY_of_injective`).
 -/
 
 set_option autoImplicit false

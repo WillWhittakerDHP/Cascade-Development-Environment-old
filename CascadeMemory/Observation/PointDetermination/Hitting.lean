@@ -1,26 +1,31 @@
-import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
+import CascadeMemory.Observation.PointDetermination.Correspondences
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
 
-open Cascade.Sufficiency.PointDetermination (Hits col col_eq_predicted_iff ext forced hitting hitting_interval_iff predicted sInter_hitting_eq_forced univ_mem_hitting)
+open Cascade.Sufficiency.PointDetermination (Hits col col_eq_predicted_iff ext forced hitting hitting_interval_iff
+  predicted sInter_hitting_eq_forced univ_mem_hitting)
 
 
 /-!
-# B1-B91 critic-1: checks on the point-determination claims
+# Point determination in complete lattices, and hitting families
 
-Research Lean, not adopted.  Cascade 1.0.1.
+The join of a lattice-valued payload over a subfamily depends only on the view image exactly when the payload is
+constant on the fibres of the view (`iSup_descent_iff`); the additive extension of a set-valued contribution and the
+existence of a member with a property are instances.  The column equation of an assembly is such a constancy
+(`col_eq_predicted_iff_resolves`).  A hitting family, for nonempty sets within the ambient set, is an interval exactly
+when the forced points hit every one of them, even if the upper end is left free (`hitting_interval_iff_general`).
+With set-valued payloads the attainable outputs over one view image need not be a hitting family
+(`attain_not_hitting`).
 -/
 
 namespace Cascade.Observation.PointDetermination.Hitting
 open Cascade.Observation Cascade.Answer Cascade.Family Cascade.Sufficiency Sufficiency.PointDetermination
 
-/-! ## 1. The trunk in its natural generality: any complete lattice -/
+/-! ## 1. Joins in any complete lattice -/
 section Lattice
 variable {M V L : Type} [CompleteLattice L]
 
-/-- **Lattice trunk.**  The join of a lattice-valued payload over a subfamily is invariant under
-equal view images on all subfamilies of `D` iff the payload is fibre-constant on `D`. -/
 theorem iSup_descent_iff {D : Set M} {α : M → V} {f : M → L} :
     (∀ Γ₁ ⊆ D, ∀ Γ₂ ⊆ D, α '' Γ₁ = α '' Γ₂ → (⨆ m ∈ Γ₁, f m) = ⨆ m ∈ Γ₂, f m) ↔
       Resolves D α f := by
@@ -39,42 +44,30 @@ theorem iSup_descent_iff {D : Set M} {α : M → V} {f : M → L} :
     intro Γ₁ h₁ Γ₂ h₂ e
     exact le_antisymm (side Γ₁ h₁ Γ₂ h₂ e) (side Γ₂ h₂ Γ₁ h₁ e.symm)
 
-/-- `Cascade.Sufficiency.PointDetermination.ext` is the `Set X` instance of the lattice join. -/
-theorem ext_eq_iSup {X : Type} (R : M → Set X) (Γ : Set M) : PointDetermination.ext R Γ = ⨆ m ∈ Γ, R m := by
-  ext x; simp [PointDetermination.ext]
-
-/-- The set-valued trunk recovered from the lattice trunk. -/
+/-- The additive extension is the `Set X` instance (`Correspondences.ext_eq_biUnion`). -/
 example {X : Type} {D : Set M} {α : M → V} {R : M → Set X} :
     (∀ Γ₁ ⊆ D, ∀ Γ₂ ⊆ D, α '' Γ₁ = α '' Γ₂ → ext R Γ₁ = ext R Γ₂) ↔ Resolves D α R := by
-  simp only [ext_eq_iSup]; exact iSup_descent_iff
+  simp only [Correspondences.ext_eq_biUnion]; exact iSup_descent_iff
 
-/-- A `Prop`-valued instance: whether the subfamily has any `e`-member is a function of its view
-image on all subfamilies of `D` iff `e` is recognized. -/
 theorem exists_descent_iff {D : Set M} {α : M → V} {e : M → Prop} :
     (∀ Γ₁ ⊆ D, ∀ Γ₂ ⊆ D, α '' Γ₁ = α '' Γ₂ → ((∃ m ∈ Γ₁, e m) ↔ ∃ m ∈ Γ₂, e m)) ↔
       Recognizes D α e := by
   have h1 : ∀ Γ : Set M, (∃ m ∈ Γ, e m) = ⨆ m ∈ Γ, e m := fun Γ => by simp
-  have h2 : Recognizes D α e ↔ Resolves D α e :=
-    ⟨fun h m hm m' hm' hα => propext (h m hm m' hm' hα),
-     fun h m hm m' hm' hα => by rw [h m hm m' hm' hα]⟩
-  rw [h2, ← iSup_descent_iff]
+  rw [Correspondences.recognizes_iff_resolves, ← iSup_descent_iff]
   refine forall₂_congr fun Γ₁ _ => forall₂_congr fun Γ₂ _ => imp_congr_right fun _ => ?_
   rw [h1, h1]; exact ⟨propext, fun h => h ▸ Iff.rfl⟩
 
-/-- Point determination of two lattice-valued additive operations. -/
 theorem iSup_eq_iff_points {Y : Type} (R R' : Y → L) :
     (∀ O : Set Y, (⨆ y ∈ O, R y) = ⨆ y ∈ O, R' y) ↔ ∀ y, R y = R' y :=
   ⟨fun h y => by simpa using h {y}, fun h O => by simp only [h]⟩
 
 end Lattice
 
-/-! ## 2. C3's content is the (outside-side) section constancy: an MVD, pointwise -/
+/-! ## 2. The column equation is constancy of the column on interface fibres of the outside parts -/
 section Amalg
 variable {M X Y I : Type} {Γ : Set M}
 open Cascade.Assembly
 
-/-- The column equation (C3's pointwise core) is constancy of the column on the occurring outside
-parts' interface fibres: the mirror of `Cascade.Observation.FibreConstancy.amalg_iff_section_const`. -/
 theorem col_eq_predicted_iff_resolves (S : PreSurgery Γ X Y I) :
     (∀ y, col S y = predicted S y) ↔ Resolves (S.out '' Γ) S.κ (col S) := by
   rw [col_eq_predicted_iff]
@@ -98,7 +91,7 @@ theorem col_eq_predicted_iff_resolves (S : PreSurgery Γ X Y I) :
 
 end Amalg
 
-/-! ## 3. C4: "is an order interval" with a free top -/
+/-! ## 3. Hitting families that are intervals -/
 section Hitting
 variable {X : Type}
 
@@ -117,7 +110,6 @@ theorem hitting_interval_iff_general {𝒜 : Set (Set X)} {U : Set X}
     rw [hLH, hHU]
   · rintro ⟨L, hL⟩; exact ⟨L, U, hL⟩
 
-/-- Single-fibre constancy (the attainable family is one point) is "everything is forced". -/
 theorem hitting_singleton_iff {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) :
     hitting 𝒜 U = {U} ↔ U ⊆ forced 𝒜 := by
@@ -135,8 +127,7 @@ theorem hitting_singleton_iff {𝒜 : Set (Set X)} {U : Set X}
 
 end Hitting
 
-/-! ## 4. Witness: with set-valued (non-singleton) payloads, the attainable outputs over one view
-image need not be a hitting family (they need not be up-closed). -/
+/-! ## 4. Set-valued payloads: the attainable outputs over one view image need not be a hitting family -/
 section NotHitting
 
 /-- Payload on two situations sharing one view value: `{0,1}` and `{2}`. -/
@@ -172,17 +163,4 @@ theorem attain_not_hitting : ¬ ∃ (𝒜 : Set (Set (Fin 3))) (U : Set (Fin 3))
 
 end NotHitting
 
-/-! ## 5. Sufficiency ↔ Resolves is not definitional: it needs an inhabited answer type -/
-theorem resolves_without_decoder :
-    Resolves (Set.univ : Set Empty) (fun _ => ()) (fun e : Empty => (e.elim : Empty)) ∧
-      ¬ ∃ q' : Unit → Empty, SuffOn (Set.univ : Set Empty) (fun e : Empty => (e.elim : Empty))
-        (fun _ => ()) q' :=
-  ⟨fun m => m.elim, fun ⟨q', _⟩ => (q' ()).elim⟩
-
 end Cascade.Observation.PointDetermination.Hitting
-
-#print axioms Cascade.Sufficiency.PointDetermination.ext_factor_iff
-#print axioms Cascade.Sufficiency.PointDetermination.descend_apply
-#print axioms Cascade.Sufficiency.PointDetermination.ext_descent_iff
-#print axioms Cascade.Sufficiency.PointDetermination.beckChevalley_iff_amalg
-#print axioms Cascade.Sufficiency.PointDetermination.hitting_interval_iff

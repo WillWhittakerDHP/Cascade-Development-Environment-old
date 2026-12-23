@@ -5,9 +5,11 @@ import CascadeMemory.Organization.Occupancy.Replacement
 /-!
 # Translating an operation by a word that depends on the state
 
-Agreement after every translated word is again agreement at one operation.  Two operations need such words: a
-press of the selector, expressed on its switches, and a repair addressed to one of several roles, expressed on
-constituents whose places and conditions may vary.
+Agreement after every translated word, compared at the ends of the words `ω s o`, is agreement at one operation
+followed by translated words (`transfer_translateFrom_iff`).  Two operations are given by no fixed word: a press of the
+selector, expressed on its switches (`no_fixed_word_for_press`, where the letter `(true, b)` sets the first switch to
+`b` and `(false, b)` the second), and a repair addressed to one of several roles, expressed on constituents whose
+places and conditions may vary (`no_fixed_word_for_repairRole`).
 -/
 
 set_option autoImplicit false
@@ -24,8 +26,6 @@ def translateFrom (act₁ : S₁ → Op₁ → S₁) (ω : S₁ → Op₁ → Li
   | _, [] => []
   | s, o :: w => ω s o ++ translateFrom act₁ ω (act₁ s o) w
 
-/-- Only the ends of each word `ω s o` are compared.  What a state inside the word shows is the subject of
-`Agreement.CommonQuestion.ShowsOnlyEnds`. -/
 theorem transfer_translateFrom_iff (act₁ : S₁ → Op₁ → S₁) (act₂ : S₂ → Op₂ → S₂) (obs₁ : S₁ → Q₁ → A₁)
     (obs₂ : S₂ → Q₂ → A₂) (σ : Q₁ → Q₂) (ρ : A₁ → A₂) (ω : S₁ → Op₁ → List Op₂) (τ : S₁ → S₂) :
     (∀ s w q, obs₂ (runOps act₂ (τ s) (translateFrom act₁ ω s w)) (σ q) = ρ (obs₁ (runOps act₁ s w) q)) ↔
@@ -40,7 +40,6 @@ theorem transfer_translateFrom_iff (act₁ : S₁ → Op₁ → S₁) (act₂ : 
     | cons o w ih => rw [translateFrom, runOps_append, ← h, ih, runOps_cons]
 
 open Agreement.CommonQuestion in
-/-- A letter `(true, b)` sets the first switch to `b`, and `(false, b)` the second. -/
 theorem no_fixed_word_for_press (w : Wiring) (u : List (Bool × Bool)) :
     ¬ ∀ s, runOps (fun p l => bif l.1 then setX l.2 p else setY l.2 p) (switches w s) u =
       switches w (press s) := by

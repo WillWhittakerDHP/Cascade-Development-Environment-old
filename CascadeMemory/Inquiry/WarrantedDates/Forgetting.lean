@@ -9,12 +9,12 @@ Withdrawing the report `r` enlarges the retained family `HK` to `HKr`; `warrante
 1. **When a report can be forgotten.**  `r` is never needed at the dates `T'`, whatever is learned that some retained
    history satisfies, exactly when at each date of `T'` either every retained history fails `C`, or every history that
    only the withdrawal of `r` admits satisfies `C` (`never_needed_consistent_iff`; for smaller classes of learnings,
-   `never_needed_iff_pairSafe`).  If learnings that no retained history satisfies are allowed too, the second alternative
-   is required at every date (`never_needed_all_iff`).  Not being needed now is strictly weaker
-   (`not_needed_now_but_needed_later`).
+   `never_needed_iff_pairSafe`).  If learnings that no retained history satisfies are allowed too, the second
+   alternative is required at every date (`never_needed_all_iff`); for consistent learnings it is not (`naive_fails`).
+   Not being needed now is strictly weaker (`not_needed_now_but_needed_later`).
 2. **When a verdict has a last date.**  In a conditionally complete linear order with the order topology, a closed `W`
-   that contains `t₀` and is bounded above beyond `t₀` has a greatest horizon (`horizons_isGreatest_of_isClosed`); so has
-   `warranted H C`, under the same conditions on `t₀` and the bound, when each history's acceptable set is closed
+   that contains `t₀` and is bounded above beyond `t₀` has a greatest horizon (`horizons_isGreatest_of_isClosed`); so
+   has `warranted H C`, under the same conditions on `t₀` and the bound, when each history's acceptable set is closed
    (`warranted_horizons_isGreatest`).  Closedness cannot be dropped: `W = [0,1)` in `ℝ` (`no_greatest_horizon_Ico`).
 3. **Verdicts about an interval.**  With monotone per-date warrant predicates on finite report sets, the minimal report
    sets warranting every date of a finite `I` are the minimal elements of the unions of per-date minimal sets
@@ -27,11 +27,8 @@ open WarrantedDates
 
 variable {Η T : Type*}
 
-/-! ## 1. Forgetting criterion -/
+/-! ## 1. When a report can be forgotten -/
 
-/-- Pointwise unfolding: `r` is not needed at `t` after learning `L` iff some retained history
-compatible with `L` fails at `t`, or every history compatible with `L` after withdrawal
-satisfies `C` at `t`. -/
 theorem not_needed_iff (HK HKr L : Set Η) (C : Η → T → Prop) (t : T) :
     t ∉ needed (HK ∩ L) (HKr ∩ L) C ↔ (∃ h ∈ HK ∩ L, ¬ C h t) ∨ ∀ h ∈ HKr ∩ L, C h t := by
   simp only [needed, Set.mem_sdiff, warranted, Set.mem_ofPred_eq, not_and, not_not]
@@ -49,7 +46,6 @@ admitted only by withdrawing `r` that fails `C` at `t`. -/
 def PairSafe (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T) : Prop :=
   ∀ t ∈ T', ∀ h ∈ HK, ∀ h' ∈ HKr \ HK, C h t → C h' t
 
-/-- The pair condition suffices for every learning consistent with the retained reports. -/
 theorem not_needed_of_pairSafe {HK HKr : Set Η} {C : Η → T → Prop} {T' : Set T}
     (hP : PairSafe HK HKr C T') {L : Set Η} (hL : (HK ∩ L).Nonempty) {t : T} (ht : t ∈ T') :
     t ∉ needed (HK ∩ L) (HKr ∩ L) C := by
@@ -61,10 +57,6 @@ theorem not_needed_of_pairSafe {HK HKr : Set Η} {C : Η → T → Prop} {T' : S
   · obtain ⟨h, hK, hLh⟩ := hL
     exact hP t ht h hK h' ⟨h'r, h'K⟩ (hw h ⟨hK, hLh⟩)
 
-/-- **Forgetting criterion, consistent learnings.**  For any family `𝓛` of learnings, each
-consistent with the retained reports and containing every two-element learning
-`{h, h'}` with `h ∈ HK`, `h' ∈ HKr \ HK`: `r` is never needed on `T'` after any `L ∈ 𝓛`
-iff the pair condition holds.  (In particular for `𝓛 = {L | (HK ∩ L).Nonempty}`.) -/
 theorem never_needed_iff_pairSafe (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T)
     (𝓛 : Set (Set Η)) (hcons : ∀ L ∈ 𝓛, (HK ∩ L).Nonempty)
     (hpairs : ∀ h ∈ HK, ∀ h' ∈ HKr \ HK, ({h, h'} : Set Η) ∈ 𝓛) :
@@ -82,7 +74,6 @@ theorem never_needed_iff_pairSafe (HK HKr : Set Η) (C : Η → T → Prop) (T' 
   · intro hP L hL t ht
     exact not_needed_of_pairSafe hP (hcons L hL) ht
 
-/-- The consistent-learning criterion with `𝓛` all consistent learnings. -/
 theorem never_needed_consistent_iff (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T) :
     (∀ L : Set Η, (HK ∩ L).Nonempty → ∀ t ∈ T', t ∉ needed (HK ∩ L) (HKr ∩ L) C) ↔
       ∀ t ∈ T', (∀ h ∈ HK, ¬ C h t) ∨ ∀ h' ∈ HKr \ HK, C h' t := by
@@ -101,9 +92,6 @@ theorem never_needed_consistent_iff (HK HKr : Set Η) (C : Η → T → Prop) (T
     · exact absurd hC (H h hK)
     · exact H h' hh'
 
-/-- **Forgetting criterion, all learnings (including ones inconsistent with the retained
-reports).**  Then `r` is never needed on `T'` iff every history admitted only by withdrawing
-`r` satisfies `C` throughout `T'`.  The witness learning is the singleton `{h'}`. -/
 theorem never_needed_all_iff (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set T) :
     (∀ L : Set Η, ∀ t ∈ T', t ∉ needed (HK ∩ L) (HKr ∩ L) C) ↔
       ∀ t ∈ T', ∀ h' ∈ HKr \ HK, C h' t := by
@@ -121,9 +109,6 @@ theorem never_needed_all_iff (HK HKr : Set Η) (C : Η → T → Prop) (T' : Set
     · exact hw h' ⟨h'K, h'L⟩
     · exact H t ht h' ⟨h'r, h'K⟩
 
-/-- **The naive form fails for consistent learnings.**  `HK = {true}`, `HKr = univ`,
-`C` never holds: `r` is never needed after any consistent learning, yet the history
-`false`, admitted only by withdrawal, fails `C`. -/
 theorem naive_fails :
     let HK : Set Bool := {true}
     let HKr : Set Bool := Set.univ
@@ -136,10 +121,6 @@ theorem naive_fails :
   obtain ⟨h, hh⟩ := hL
   exact hw h hh
 
-/-- **Not needed now does not make a report safe to forget.**  `HK = {0, 1}` where history `0`
-fails at date `0` and history `1` satisfies it; history `2` is admitted only by withdrawing `r`
-and fails.  Now `0` is not warranted, so `r` is not needed; after learning `L = {1, 2}`
-(consistent with `HK`) the date is warranted and `r` is needed for it. -/
 theorem not_needed_now_but_needed_later :
     let HK : Set ℕ := {0, 1}
     let HKr : Set ℕ := {0, 1, 2}
@@ -156,10 +137,8 @@ theorem not_needed_now_but_needed_later :
   · intro hw
     have := hw 2 (by simp [HKr, L]); simp [C] at this
 
-/-! ## 2. Expiry adequacy -/
+/-! ## 2. When a verdict has a last date -/
 
-/-- **A closed warranted set has a greatest horizon.**  `T` a conditionally complete linear
-order with the order topology, `W` closed, `t₀ ∈ W`, and `W ∩ [t₀, ∞)` bounded above. -/
 theorem horizons_isGreatest_of_isClosed [ConditionallyCompleteLinearOrder T] [TopologicalSpace T]
     [OrderTopology T] {W : Set T} (hW : IsClosed W) {t₀ : T} (h₀ : t₀ ∈ W)
     (hB : BddAbove (W ∩ Set.Ici t₀)) :
@@ -171,9 +150,6 @@ theorem horizons_isGreatest_of_isClosed [ConditionallyCompleteLinearOrder T] [To
   · exact hBd ⟨Set.ordConnectedComponent_subset hu, h⟩
   · exact h.trans (hBd ⟨h₀, le_rfl⟩)
 
-/-- **Expiry adequacy for warranted dates.**  If each history's acceptable dates are closed,
-the start date is warranted and the warranted dates beyond it are bounded above, the
-horizons from `t₀` have a greatest element. -/
 theorem warranted_horizons_isGreatest [ConditionallyCompleteLinearOrder T] [TopologicalSpace T]
     [OrderTopology T] (H : Set Η) (C : Η → T → Prop) (hC : ∀ h ∈ H, IsClosed {t | C h t})
     {t₀ : T} (h₀ : t₀ ∈ warranted H C) (hB : BddAbove (warranted H C ∩ Set.Ici t₀)) :
@@ -182,9 +158,6 @@ theorem warranted_horizons_isGreatest [ConditionallyCompleteLinearOrder T] [Topo
   rw [warranted_eq_biInter]
   exact isClosed_biInter hC
 
-/-- **Closedness cannot be dropped.**  One history with acceptable dates `[0,1)` in `ℝ`:
-the start `0` is warranted, the warranted set is bounded, the horizons from `0` are
-`(-∞, 1)`, and there is no greatest horizon. -/
 theorem no_greatest_horizon_Ico :
     let C : Unit → ℝ → Prop := fun _ t => t ∈ Set.Ico (0 : ℝ) 1
     warranted Set.univ C = Set.Ico 0 1 ∧ (0 : ℝ) ∈ warranted Set.univ C ∧
@@ -222,9 +195,6 @@ variable {ρ : Type*} [DecidableEq ρ]
 def unionsOfMinimal (warr : T → Finset ρ → Prop) (I : Finset T) : Set (Finset ρ) :=
   {V | ∃ f : T → Finset ρ, (∀ t ∈ I, Minimal (warr t) (f t)) ∧ V = I.biUnion f}
 
-/-- **Interval verdicts.**  If each date's warrant predicate on report sets is monotone, the
-minimal report sets warranting every date of `I` are exactly the minimal elements among
-unions of per-date minimal sets. -/
 theorem minimal_interval_iff (warr : T → Finset ρ → Prop) (hmono : ∀ t, Monotone (warr t))
     (I : Finset T) (S : Finset ρ) :
     Minimal (fun S => ∀ t ∈ I, warr t S) S ↔ Minimal (· ∈ unionsOfMinimal warr I) S := by
@@ -256,9 +226,8 @@ theorem minimal_interval_iff (warr : T → Finset ρ → Prop) (hmono : ∀ t, M
     obtain ⟨V, hV, hVW⟩ := hC W hW
     exact (hS.2 hV (hVW.trans hWS)).trans hVW
 
-/-- Two reports `a = 0`, `b = 1`; date `0` needs `a`, date `1` needs `a` or `b`.
-The minimal set warranting both dates is `{0}`, though `{0, 1}` is also a union of
-per-date minimal sets. -/
+/-- Date `0` needs report `0`, date `1` needs `0` or `1`: `{0}` is the minimal set warranting both, though `{0, 1}` is
+also a union of per-date minimal sets. -/
 example :
     let warr : ℕ → Finset ℕ → Prop := fun t S => if t = 0 then 0 ∈ S else (0 ∈ S ∨ 1 ∈ S)
     Minimal (fun S => ∀ t ∈ ({0, 1} : Finset ℕ), warr t S) {0} ∧

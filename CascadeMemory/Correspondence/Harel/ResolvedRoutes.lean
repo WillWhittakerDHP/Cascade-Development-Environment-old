@@ -7,18 +7,15 @@ import Mathlib.Data.Fintype.Sum
 # One higraph for the certain and the possible routes of a resolved presentation
 
 The certain routes of a structurally sound, resolved presentation are the routes of its least completion and the
-possible ones those of its greatest (`Cascade.Language.Completions.sandwich`).  One higraph shows both.  Each
-referent is a blob containing its leaves in the two completions, the edges are the connections of the completions,
-and one further blob `known` contains the leaves of the least completion.  A route is possible iff a walk joins the
-interiors of the two blobs, and certain iff such a walk starts inside `known` (`exists_higraph_routes`).
+possible ones those of its greatest (`Cascade.Language.Completions.sandwich`).  One higraph shows both.  Each referent
+is a blob containing its leaves in the two completions, the edges are the connections of the completions, and one
+further blob `known` contains the leaves of the least completion.  A route is possible iff a walk joins the interiors
+of the two blobs, and certain iff such a walk starts inside `known` (`exists_higraph_routes`).
 
-The higraph draws the two completions and has no orthogonal components; containment between referents, open
-interiors, closed boundaries and exclusions appear only through the leaves and connections of the completions.  For
-unresolved presentations no higraph gives the certain routes in this way, since no reachability does
-(`Form.Pres.Open.Unresolved.no_single_reading`).  That obstruction lies in lists of several targets.  For one source
-and one target, when a completion exists, a higraph with a separate path of the least certain length for each pair
-gives the certain routes (`exists_higraph_certain`), but it only tabulates the answers.  A translation that reads the
-open interiors, closed boundaries and exclusions in the higraph itself remains open.
+For one source and one target, in any structurally sound presentation with a completion, a higraph with a separate path
+of the least certain length for each pair gives the certain routes (`exists_higraph_certain`).  For lists of several
+targets, `Form.Pres.Open.Unresolved.no_single_reading` is an unresolved presentation whose certain routes are given by
+no single reachability.
 -/
 
 set_option autoImplicit false

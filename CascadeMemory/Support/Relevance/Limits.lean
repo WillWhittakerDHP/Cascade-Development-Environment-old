@@ -1,25 +1,22 @@
 import CascadeMemory.Support.Relevance.SingleFlip
 
 /-!
-# B1-A05 critic-1: boundary witnesses for F1–F3 and O1 (research Lean, not adopted)
+# Limits of the flips and of gates on the coordinates
 
-1. `infinite_relevant_fails`: the finiteness hypothesis of `Cascade.Support.Relevance.flip_least_of_finite`
-   does real work.
-2. `OrBox.gate0_sound`, `OrBox.gate0_accepts_departure`, `OrBox.no_relK`,
-   `OrBox.empty_gate_unsound`: for the box of `Cascade.Support.Relevance.SingleFlip.Examples.OrBox`,
-   a per-coordinate gate *can* soundly remove one conservative refusal (gate `{0}` accepts
-   `(true,false)`, which the relevant gate refuses); the contract-relative per-instance gate is
-   empty (with the other slot held in its contract neither slot matters) and is unsound.
-3. `departure_set_insufficient`: exactness is not a function of the departure set alone.
-4. `Alternatives.flip_not_essential`: in Book I §9.4's own alternatives example each premise is
-   single-flip sensitive (§14.3 shape) and not essential.
+* The finite determining set in `flip_least_of_finite` is needed: "eventually true" has no flip and is not constant
+  (`infinite_relevant_fails`).
+* For the box of `SingleFlip.Examples.OrBox`, the gate `{0}` is sound and accepts `(true, false)`, which the gate of the
+  flips refuses (`OrBox.gate0_sound`, `OrBox.gate0_accepts_departure`).  No coordinate matters while the others stay
+  within their contracts (`OrBox.no_relK`), and the empty gate is unsound (`OrBox.empty_gate_unsound`).
+* Whether some reading within the contracts has the same value as a given reading is not determined by the set of
+  coordinates where the given reading leaves its contract (`departure_set_insufficient`).
 -/
 
 namespace Cascade.Support.Relevance.Limits
 open SingleFlip
 open Relevance (Within GateSound Flip Determines)
 
-/-! ## 1. The finite determining set is needed -/
+/-! ## The finite determining set is needed -/
 
 /-- Eventually true: no single flip changes it, yet it is not constant. -/
 def ev : (ℕ → Bool) → Prop := fun σ => ∃ n, ∀ m, n ≤ m → σ m = true
@@ -44,25 +41,23 @@ theorem infinite_relevant_fails :
   obtain ⟨n, hn⟩ := h1
   exact absurd (hn n le_rfl) (by simp)
 
-/-! ## 2. Per-coordinate gates for the `T1 ∨ T2` box -/
+/-! ## Per-coordinate gates for the `T1 ∨ T2` box -/
 
 namespace OrBox
 open Examples.OrBox
 
-/-- The gate `{0}` is sound for the box. -/
 theorem gate0_sound : GateSound Relevance.Examples.Disjunction.ff {0} K := by
   intro σ₀ h
   have h0 : σ₀ 0 = «true» := h 0 rfl
   exact (faithful_iff σ₀).2 (by simp [Relevance.Examples.Disjunction.ff, h0])
 
-/-- It accepts `(true, false)`, which the relevant gate refuses. -/
 theorem gate0_accepts_departure : (∀ i ∈ ({0} : Set (Fin 2)), K i (![true, false] i)) ∧
     ¬ (∀ i ∈ {i | Flip Set.univ Relevance.Examples.Disjunction.ff i}, K i (![true, false] i)) := by
   refine ⟨fun i hi => by simp at hi; subst hi; rfl, fun h => ?_⟩
   have := h 1 (Relevance.Examples.Disjunction.flip_both 1)
   simp [K] at this
 
-/-- Contract-relative single-flip relevance: the other coordinates range within the box. -/
+/-- Single-flip sensitivity relative to the contracts: the other coordinates range within the box. -/
 def RelK (g : (Fin 2 → Bool) → Bool) (Kb : Fin 2 → Bool → Prop) (i : Fin 2) : Prop :=
   ∃ σ σ' : Fin 2 → Bool, (∀ j, j ≠ i → σ j = σ' j) ∧ (∀ j, j ≠ i → Kb j (σ j)) ∧ g σ ≠ g σ'
 
@@ -76,7 +71,6 @@ theorem no_relK (i : Fin 2) : ¬ RelK Relevance.Examples.Disjunction.ff K i := b
     have b : σ' 0 = «true» := (hag 0 (by decide)) ▸ a
     exact hne (by simp [Relevance.Examples.Disjunction.ff, a, b])
 
-/-- The contract-relative gate is empty, and the empty gate is unsound. -/
 theorem empty_gate_unsound : ¬ GateSound Relevance.Examples.Disjunction.ff ∅ K := by
   intro h
   have := (faithful_iff _).1 (h ![false, false] (fun _ hi => absurd hi (Set.notMem_empty _)))
@@ -84,7 +78,7 @@ theorem empty_gate_unsound : ¬ GateSound Relevance.Examples.Disjunction.ff ∅ 
 
 end OrBox
 
-/-! ## 3. Exactness is not a function of the departure set -/
+/-! ## Faithfulness is not a function of the departure set -/
 
 def K3 : Unit → Fin 3 → Prop := fun _ b => b = 1
 def f3 : (Unit → Fin 3) → Bool := fun σ => decide (σ () ≠ 0)
@@ -97,20 +91,5 @@ theorem departure_set_insufficient :
   rintro ⟨τ, hτ, he⟩
   have : τ () = 1 := hτ ()
   simp [f3, this] at he
-
-/-! ## 4. §9.4's alternatives: flip-sensitive, not essential -/
-
-namespace Alternatives
-open Cascade.Support Cascade.Support.Alternatives
-
-theorem flip_not_essential (i : Fin 2) :
-    (∃ S : Finset (Fin 2), i ∉ S ∧ Excludes Set.univ prem q X ↑(insert i S) ∧
-        ¬ Excludes Set.univ prem q X ↑S) ∧
-      ¬ Essential Set.univ prem q X C i := by
-  refine ⟨⟨∅, by simp, ?_, ?_⟩, not_essential i⟩
-  · simpa using excludes_each i
-  · simpa using removing_both_loses
-
-end Alternatives
 
 end Cascade.Support.Relevance.Limits

@@ -11,31 +11,33 @@ open Cascade.Organization.Correspondence.CoParticipation (Trans' trans_of_difunc
 
 
 /-!
-# A003 critic-2 probes
+# Co-participation in overlapping zones, and assembly orders that disagree
 
-Independent checks of claims D4, D5, D6 of A003 (lead's files in workspace
-`a003-coparticipation-order`; definitions restated here where needed, verbatim in shape).
+* `SeamZones.shareW_K_eq`, `zoneK_shareW_not_trans`: for the landing compatibilities of
+  `Organization.Indispensable.OverlappingZones` and of `Organization.Integrated`, co-participation is not transitive,
+  so neither is difunctional.
+* `Exact3NotBinary.exact3_not_binX_nondeg`: three-factor exactness without exactness at the first junction, with both
+  families and the composite nonempty.
+* `DiagonalTransport.tH_diag`: the transport of a family's diagonal is overlap of coarse elements, which is a diagonal
+  for every family iff the correspondence is functional (`DiagonalTransport.tH_diag_eq_iff_functional`).
 -/
 
 namespace Cascade.Organization.Correspondence.Counterexamples
 open Cascade.Relational _root_.Organization.Incidence _root_.Organization.Correspondence Cascade.Assembly
 
 
-/-! ## D4: the §7 compatibility is not `inZone`, but has the same co-participation -/
+/-! ## The compatibility `K` and `inZone` have the same co-participation -/
 namespace SeamZones
 open Organization.Indispensable.OverlappingZones
 
-/-- The §7 compatibility `K` (landing ↦ pair of records) is a different relation from `inZone`,
-but its co-participation is exactly that of `inZone`. -/
 theorem shareW_K_eq (a a' : Por) :
     ShareW K a a' ↔ ShareW (fun x z => inZone x z = true) a a' := by
   constructor
   · rintro ⟨⟨z₁, z₂⟩, ⟨h1, _⟩, ⟨h1', _⟩⟩; exact ⟨z₁, h1, h1'⟩
   · rintro ⟨z, h, h'⟩; exact ⟨(z, z), ⟨h, h⟩, ⟨h', h'⟩⟩
 
-/-- Hence the release's `Organization.Indispensable.OverlappingZones.not_difunctional` for `K` is a
-consequence of the seam's non-transitive co-participation (§6.4's obstruction implies §7's here):
-a second proof of that adopted statement, through `shareW_K_eq`. -/
+/-- `Organization.Indispensable.OverlappingZones.not_difunctional` from the co-participation of `inZone`, which is not
+transitive. -/
 example : ¬ Difunctional K := by
   intro hd
   have ht := trans_of_difunctional hd
@@ -46,8 +48,6 @@ example : ¬ Difunctional K := by
 
 end SeamZones
 
-/-- The other §7 zones relation (`Organization.Integrated.zoneK`) also has non-transitive
-co-participation: `0 ~ 1` (zone 0), `1 ~ 2` (zone 1, `2` anonymous), not `0 ~ 2`. -/
 theorem zoneK_shareW_not_trans : ¬ Trans' (ShareW Organization.Integrated.zoneK) := by
   intro ht
   have h01 : ShareW Organization.Integrated.zoneK 0 1 :=
@@ -58,7 +58,7 @@ theorem zoneK_shareW_not_trans : ¬ Trans' (ShareW Organization.Integrated.zoneK
   simp [Organization.Integrated.zoneK] at h1 h2
   omega
 
-/-! ## D5: incomparability survives without empty families -/
+/-! ## Three-factor exactness without binary exactness, with nonempty families -/
 namespace Exact3NotBinary
 
 
@@ -68,10 +68,6 @@ def Γ₁ : Set Bool := {false}
 def Γ₂ : Set Bool := {false}
 def K : Bool → Bool → Prop := fun x y => x = y
 
-/-- Non-degenerate witness: both families nonempty, the three-factor composite nonempty (the pair
-`((), false)` is in it and in the transported composite), three-factor exactness holds, and binary
-exactness at `X'` fails at `((), true)` (an `f`-fibre-mate `true` of the realized `false` is
-compatible with `true`, which `Γ₂` excludes). -/
 theorem exact3_not_binX_nondeg :
     Exact3 f g Γ₁ Γ₂ K ∧ ¬ BinX f g Γ₁ K ∧
       comp (comp (push2 f f (Δ Γ₁)) (push2 f g K)) (push2 g g (Δ Γ₂)) () «false» := by
@@ -99,18 +95,16 @@ theorem exact3_not_binX_nondeg :
 
 end Exact3NotBinary
 
-/-! ## D6: why the two readings separate — transport of a diagonal is overlap, not a diagonal -/
+/-! ## Transport of a diagonal is overlap, not a diagonal -/
 namespace DiagonalTransport
 
 
-/-- Transport of a family's diagonal is the overlap of the family's coarse elements. -/
 theorem tH_diag {X X' : Type} (C : X → X' → Prop) (Γ : Set X) (a b : X') :
     tH C C (Δ Γ) a b ↔ ∃ x ∈ Γ, C x a ∧ C x b := by
   constructor
   · rintro ⟨x, _, ha, hb, hx, rfl⟩; exact ⟨x, hx, ha, hb⟩
   · rintro ⟨x, hx, ha, hb⟩; exact ⟨x, x, ha, hb, hx, rfl⟩
 
-/-- It is the diagonal of the transported family for every `Γ` iff `C` is functional. -/
 theorem tH_diag_eq_iff_functional {X X' : Type} (C : X → X' → Prop) :
     (∀ Γ : Set X, ∀ a b, tH C C (Δ Γ) a b ↔ Δ (Organization.Incidence.exImg C Γ) a b) ↔
       ∀ x a b, C x a → C x b → a = b := by

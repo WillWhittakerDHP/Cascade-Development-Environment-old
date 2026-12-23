@@ -3,7 +3,7 @@ import CascadeMemory.Assembly.Ports.Translation
 /-!
 # Limits of translating pressure reports into allocations
 
-* When `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z` agree (`polarity_coincide_iff_singleton`).
+* `z ∉ Tot` and `∃ t ∈ Tot, t ≠ z` agree for every `z` iff `Tot` is a singleton (`polarity_coincide_iff_singleton`).
 * The negated midpoint report against the total of the valve block, with one endpoint report withdrawn: they agree with
   the outlet report alone (`negMid_eq_valve_outlet_only`) and differ with the inlet report alone
   (`negMid_ne_valve_inlet_only`).
@@ -20,13 +20,10 @@ open Ports
 
 /-! ## Polarity -/
 
-/-- At reference value 0 the empty family separates the two polarities,
-although it has at most one element. -/
 theorem polarity_empty :
     (0 : ℝ) ∉ (∅ : Set ℝ) ∧ ¬ ∃ t ∈ (∅ : Set ℝ), t ≠ 0 := by
   simp
 
-/-- At reference value 0 the two polarities coincide on the two-element family `{1, 2}`. -/
 theorem polarity_coincide_two :
     ((0 : ℝ) ∉ ({1, 2} : Set ℝ) ↔ ∃ t ∈ ({1, 2} : Set ℝ), t ≠ 0) := by
   constructor
@@ -67,8 +64,6 @@ theorem polarity_coincide_iff_singleton (Tot : Set ℝ) :
 
 /-! ## Negation of the midpoint report under withdrawal of one endpoint -/
 
-/-- With only the outlet report (node3 = 8) standing, `¬(node2 = 20)` and
-`valve ≠ 12` still restrict to the same family. -/
 theorem negMid_eq_valve_outlet_only :
     acceptNot (accept base ⟨3, 8⟩) ⟨2, 20⟩ =
       {x | x ∈ accept base ⟨3, 8⟩ ∧ x.2 2 ≠ 12} := by
@@ -80,7 +75,6 @@ theorem negMid_eq_valve_outlet_only :
   · rintro ⟨⟨hb, h3⟩, h2⟩
     exact ⟨⟨hb, h3⟩, fun h => h2 (by linarith)⟩
 
-/-- With only the inlet report (node0 = 60) standing, they come apart. -/
 theorem negMid_ne_valve_inlet_only :
     acceptNot (accept base ⟨0, 60⟩) ⟨2, 20⟩ ≠
       {x | x ∈ accept base ⟨0, 60⟩ ∧ x.2 2 ≠ 12} := by
@@ -219,15 +213,11 @@ theorem future_equiv_withdraw_iff (S S' : Finset LReport) :
 
 /-! ## Two occasions -/
 
-/-- Two occasions: inlet 60 and outlet 8 on the first, midpoint 20 on the
-second, drops equal on both.  The lone midpoint bounds no block on its own occasion, so equal drops carry nothing back
-from it.  Equal supply as well carries the inlet and the midpoint together, which bound the block before the valve
-(`PathReadings.drop_determined_iff` is the general criterion for proportional drops). -/
+/-- Two occasions: inlet 60 and outlet 8 on the first, midpoint 20 on the second, drops equal on both. -/
 def twoOcc : Set (Latent × Latent) :=
   {u | u.1 ∈ base ∧ u.2 ∈ base ∧ pressure u.1 0 = 60 ∧ pressure u.1 3 = 8 ∧
     pressure u.2 2 = 20 ∧ u.1.2 = u.2.2}
 
-/-- Equal drops alone leave the first occasion's valve drop open (0 or 12). -/
 theorem equalDrops_valve_open :
     ∃ u ∈ twoOcc, ∃ v ∈ twoOcc, u.1.2 2 ≠ v.1.2 2 := by
   refine ⟨((60, ![52, 0, 0]), (72, ![52, 0, 0])), ?_, ((60, ![40, 0, 12]), (60, ![40, 0, 12])), ?_, ?_⟩
@@ -245,7 +235,6 @@ theorem equalDrops_valve_open :
     · simp; norm_num
   · simp
 
-/-- Equal drops and equal supply together fix the valve drop at 12. -/
 theorem equalDrops_equalSupply_valve (u : Latent × Latent) (hu : u ∈ twoOcc)
     (hs : u.1.1 = u.2.1) : u.1.2 2 = 12 := by
   obtain ⟨-, -, h0, h3, h2, hd⟩ := hu

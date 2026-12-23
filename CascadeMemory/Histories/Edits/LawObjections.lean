@@ -4,15 +4,13 @@ import Cascade.Family
 /-!
 # Restoring an answer after an objection to a law
 
-A standing entry whose law is replaced restricts the family of the other conditions by the new law
-(`fam_relaw`).  When the new law is only known to be one of the candidates `D`, a question is answered `a` iff some
-candidate admits a case and every candidate gives only `a` on the cases it admits (`relaw_pooled_determined_iff`).
-So evidence that narrows the candidates restores the original answer exactly when the survivors agree on it: one
-surviving law is not needed, and is not enough if it gives another answer.  Withdrawing and readmitting the entry
-does not remove the objection (`foldl_withdraw_readmit_content_law`).
+A standing entry whose law is replaced restricts the family of the other conditions by the new law (`fam_relaw`).  When
+the new law is only known to be one of the candidates `D`, a question is answered `a` iff some candidate admits a case
+and every candidate gives only `a` on the cases it admits (`relaw_pooled_determined_iff`).  Withdrawing and readmitting
+the entry does not remove the objection (`foldl_withdraw_readmit_content_law`).
 
-Correcting the law of a measurement thus leaves the mark as it was (`step_relaw`) and the original claim as a claim
-under the old law (`Q2_append_lt`), while the answer now warranted is read from the family under the new law.
+Replacing a law changes no content and no standing (`step_relaw`), and not whether an earlier reply was warranted when
+it was given (`Q2_append_lt`).
 -/
 
 set_option autoImplicit false

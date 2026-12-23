@@ -1,18 +1,23 @@
 import CascadeMemory.Withdrawal.FollowUps.Referent
 
 /-!
-# B007 critic-2: witnesses against / around `Cascade.Withdrawal.FollowUps.Referent`
+# The two-valve model, the No grounds and the referent map
 
-Not adopted.  Commission B007, participant critic-2, Cascade 1.0.1 (1.0.1+lean4.36.0).
+In the two-valve model the verdict after a withdrawal is a function of the warranted set and the reply's own warrant
+(`valve_followup_function_of_set_and_own_bit`), but not of the reply's own warrant before and after
+(`valve_followup_not_function_of_own_trajectory`).  Equal Yes grounds do not make replies interchangeable
+(`negative_condition_needed`).  A verdict is the same information as the image of the question on the family, so
+interchangeability is agreement of these images on every part of the catalogue (`interch_iff_image`).
 -/
 
 namespace Cascade.Withdrawal.FollowUps.Limits.Referent
 
 open _root_.Organization.Incidence Cascade.Support Support.Grounds FollowUps.Referent Examples.Valve
 
-/-! ## K1. In the valve, the post-withdrawal follow-up IS a function of the warranted set together
-with the reply's own warrant bit (for every premise set `S`, not only `C ∖ {tL}`).  So
-`followup_not_function_of_warrant` fails there only because `F` is not told which reply. -/
+/-! ## Two valves
+
+The follow-up is a function of the warranted set together with the reply's own warrant, for every premise set `S`,
+though not of the warranted set alone (`Examples.Valve.followup_not_function_of_warrant`). -/
 
 theorem other_mem_iff (a : Side) (W : Set Side) :
     other a ∈ W ↔ W = Set.univ ∨ (W.Nonempty ∧ a ∉ W) := by
@@ -35,8 +40,6 @@ theorem valve_followup_function_of_set_and_own_bit :
   refine Prod.ext (propext ?_) (propext ⟨fun h => not_fails_all (other a) S h, False.elim⟩)
   exact other_mem_iff a (up R (Γ S))
 
-/-- But the reply's own warrant trajectory alone does not determine it (this is the genuine
-content of `reply_survival_indep_followup`). -/
 theorem valve_followup_not_function_of_own_trajectory :
     ¬ ∃ G : Prop → Prop → Prop × Prop,
       ∀ (S : Set Prem) (a : Side),
@@ -53,9 +56,10 @@ theorem valve_followup_not_function_of_own_trajectory :
   rw [e2, e3] at h2
   exact hnr (cast (congrArg Prod.fst (h1.trans h2.symm)) hyl)
 
-/-! ## K2. The negative-ground condition in C3/C4 is needed: same Yes-grounds (both empty),
-different No-grounds, not interchangeable.  Stated for a referent continuation, so it also
-shows that `interch_referent_iff` needs the negative B006 family, not only `Dset R`. -/
+/-! ## The No grounds are needed
+
+Two replies with the same Yes grounds (none) and different No grounds are not interchangeable, so the No family cannot
+be dropped from `interch_referent_iff`. -/
 
 /-- Referents `true`/`false`: `true` is acceptable only at `leftOnly`; `false` never. -/
 def Rx : St → Bool → Prop
@@ -91,9 +95,10 @@ theorem negative_condition_needed :
     rw [Dset_Rx_empty, Dset_Rx_empty]
   · exact ((interch_referent_iff Set.univ prem Set.univ Rx id true false).1 h).2
 
-/-! ## K3. Rival formulation: the pair verdict is exactly the image of the question on the family
-(four values of `Set Prop` restricted to `{True, False}` ↔ four pairs).  Hence `Interch` is
-agreement of images `Q a '' Γ_S = Q b '' Γ_S` for every `S ⊆ C`. -/
+/-! ## The verdict as an image
+
+The four pairs of a verdict correspond to the four subsets of `{True, False}`, the possible images of the question on
+the family. -/
 
 section Rival
 variable {M : Type}
@@ -138,8 +143,9 @@ theorem interch_iff_image {A P : Type} (base : Set M) (prem : P → M → Prop) 
 
 end Rival
 
-/-! ## K4. C4 holds even among referent continuations of the same `R`:
-`f = other` (B007's `Q`) and `f = const left` give different `≈_C`. -/
+/-! ## Interchangeability depends on the referent map
+
+For the same `R`, `f = other` and `f` constantly `left` give different `≈_C`. -/
 
 theorem interch_not_function_of_R_referent :
     ¬ ∃ Φ : Side → Side → Prop,

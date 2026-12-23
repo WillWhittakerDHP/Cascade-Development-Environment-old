@@ -7,21 +7,18 @@ import Mathlib.Tactic
 # Accounts with an unaccounted term
 
 An account lists contributors, has readings for some of them, and says what everything adds up to.  Whatever the listed
-contributors leave over is its unaccounted term.  The closed account sets the term to zero, on the premise that every
-part is listed, each once.  Nothing in the record establishes that premise: any value of the term is also a sum of
-nonzero unlisted flows (`exists_unlisted`), zero included, so an account that balances may still omit flows that
-cancel.  An unknown outward quantity can thus be admitted before any branch is named.
+contributors leave over is its unaccounted term.  The closed account sets the term to zero.  In a nontrivial group any
+value of the term, zero included, is a sum of nonzero unlisted flows, at least one in number (`exists_unlisted`).
 
-With the term free, some flows always fit the record (`exists_mem_fam`); a record can contradict the closed account,
-whose family is then empty (`Examples.closed_empty`).  With the term fixed, a single unread contributor listed once is
-determined (`flow_eq`).  If some flows fit, they are the only ones iff at most one index is unread and multiplication by
-the number of times it is listed is injective (`fam_subsingleton_iff`); in a nontrivial group this number is then not
-zero, so the index is listed.  With the term free, flows and term are determined together iff every index is read
-(`open_subsingleton_iff`).  Both hold in every nontrivial commutative group.  The flows that fit are a coset of a
-subgroup, so what they determine of an additive question is a kernel inclusion
-(`Observation.Recovery.AffineSecants.resolves_coset_iff`).
+With the term free, some flows always fit the record (`exists_mem_fam`); the closed account can have an empty family
+(`Examples.closed_empty`).  With the term fixed, a single unread contributor listed once is determined (`flow_eq`).  If
+some flows fit, they are the only ones iff at most one index is unread and multiplication by the number of times it is
+listed is injective (`fam_subsingleton_iff`).  With the term free, flows and term are determined together iff every
+index is read (`open_subsingleton_iff`).  Both hold in every nontrivial commutative group.
 
-A junction is the account of the flows into it, with total zero.
+A junction is the account of the flows into it, with total zero.  In `Examples.clauses_needed` flows `3` and `-5` into a
+junction are read, and the third depends on the unaccounted term and on whether it was recorded into the junction or out
+of it; a flow in `ZMod 2` that is listed twice is not determined.
 -/
 
 set_option autoImplicit false
@@ -130,9 +127,6 @@ namespace Examples
 theorem closed_empty : (⟨{()}, Set.univ, fun _ => 1, 0⟩ : ListedAccount Unit ℤ).fam 0 = ∅ :=
   Set.eq_empty_of_forall_notMem fun x ⟨h, h'⟩ => by simp [h ()] at h'
 
-/-- Flows `3` and `-5` into a junction are read.  The listed third flow is `2` if nothing is unlisted, and `3` if an
-unlisted flow is `-1`.  A flow in `ZMod 2` that is listed twice is not determined.  If it is not known whether the third
-flow was recorded into the junction or out of it, it is `2` or `-2`. -/
 theorem clauses_needed :
     let J : ListedAccount (Fin 3) ℤ := ⟨{0, 1, 2}, {0, 1}, ![3, -5, 0], 0⟩
     (J.fam 0 = {![3, -5, 2]} ∧ J.fam (-1) = {![3, -5, 3]}) ∧

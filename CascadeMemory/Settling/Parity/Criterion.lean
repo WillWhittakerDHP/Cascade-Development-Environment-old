@@ -1,7 +1,7 @@
 import CascadeMemory.Settling.Strategies.Settleability
 
 /-!
-# A009 — the parity criterion for settling with independent switches
+# The parity criterion for settling with independent switches
 
 Situations are assignments `x : κ → Bool` of independent switches. The live family `live U v`
 leaves the switches in the finite set `U` unread and fixes every other switch to the background
@@ -9,6 +9,14 @@ leaves the switches in the finite set `U` unread and fixes every other switch to
 
 Main result `settleable_iff`: parity on `S` is settleable with accessible tests `A` within `b`
 readings iff every unread relevant switch is accessible and there are at most `b` of them.
+
+* `slack_conservation`: reading an accessible relevant unread switch uses up exactly one unit of allowance, on either
+  outcome.
+* `no_early_warrant`: while a relevant switch stays unread, no response is warranted.  For OR one reading can warrant
+  the answer (`Examples.OrQuestion.lucky_branch`).
+* `Examples.DependentSwitches`: for switches constrained to agree the criterion fails.
+* `Examples.Presentations`: with the test `x 0 xor x 1` one reading settles the parity of two switches; with the switch
+  tests alone it takes two.
 -/
 
 namespace Cascade.Settling.Parity
@@ -40,7 +48,6 @@ theorem mem_live {U : Finset κ} {v x : κ → Bool} : x ∈ live U v ↔ ∀ j,
 theorem mem_cell {t : κ → (κ → Bool) → Bool} {Γ : Set (κ → Bool)} {i : κ} {o : Bool}
     {x : κ → Bool} : x ∈ cell t Γ i o ↔ x ∈ Γ ∧ t i x = o := Iff.rfl
 
-/-- Reading an unread switch `j` with outcome `o`: the cell is again a live family. -/
 theorem cell_live_of_mem {U : Finset κ} {v : κ → Bool} {j : κ} (hj : j ∈ U) (o : Bool) :
     cell sw (live U v) j o = live (U.erase j) (Function.update v j o) := by
   ext x
@@ -58,14 +65,12 @@ theorem cell_live_of_mem {U : Finset κ} {v : κ → Bool} {j : κ} (hj : j ∈ 
     · show x j = o
       rw [h j (fun h' => (Finset.notMem_erase j U) h')]; simp
 
-/-- Reading an already-fixed switch with its background outcome leaves the family unchanged. -/
 theorem cell_live_of_not_mem {U : Finset κ} {v : κ → Bool} {j : κ} (hj : j ∉ U) :
     cell sw (live U v) j (v j) = live U v := by
   ext x
   rw [mem_cell]
   exact ⟨fun h => h.1, fun h => ⟨h, h j hj⟩⟩
 
-/-- Reading an already-fixed switch with the other outcome leaves nothing. -/
 theorem cell_live_of_not_mem_ne {U : Finset κ} {v : κ → Bool} {j : κ} (hj : j ∉ U) {o : Bool}
     (ho : o ≠ v j) : cell sw (live U v) j o = ∅ := by
   ext x
@@ -90,7 +95,6 @@ theorem parity_flip (P : ℕ) (b : Bool) :
   rw [Ne, decide_eq_decide]
   rcases Nat.mod_two_eq_zero_or_one P with hP | hP <;> cases b <;> simp <;> omega
 
-/-- If an unread switch is relevant, no single response is warranted on the live family. -/
 theorem not_warranted (S U : Finset κ) (v : κ → Bool) (h : (S ∩ U).Nonempty) :
     live U v ∉ mentionSome (R S) := by
   rw [mem_mentionSome_iff]
@@ -107,7 +111,6 @@ theorem not_warranted (S U : Finset κ) (v : κ → Bool) (h : (S ∩ U).Nonempt
   rw [h1] at h2
   exact parity_flip _ _ h2
 
-/-- With no relevant unread switch, the parity is warranted outright. -/
 theorem warranted_of_empty (S U : Finset κ) (v : κ → Bool) (h : S ∩ U = ∅) :
     live U v ∈ mentionSome (R S) := by
   rw [mem_mentionSome_iff]
@@ -121,7 +124,6 @@ theorem warranted_of_empty (S U : Finset κ) (v : κ → Bool) (h : S ∩ U = �
   show par S v = par S x
   rw [par, par, hs]
 
-/-- Adversary direction of the criterion. -/
 theorem settleable_forward (S : Finset κ) (A : Set κ) (b : ℕ) :
     ∀ (U : Finset κ) (v : κ → Bool), Settleable (R S) sw A b (live U v) →
       (↑(S ∩ U) : Set κ) ⊆ A ∧ (S ∩ U).card ≤ b := by
@@ -167,7 +169,6 @@ theorem settleable_forward (S : Finset κ) (A : Set κ) (b : ℕ) :
         obtain ⟨hsub, hcard⟩ := ih _ _ h'
         exact ⟨hsub, by omega⟩
 
-/-- Strategy direction of the criterion: read the relevant unread switches one by one. -/
 theorem settleable_backward (S : Finset κ) (A : Set κ) (b : ℕ) :
     ∀ (U : Finset κ) (v : κ → Bool), (↑(S ∩ U) : Set κ) ⊆ A → (S ∩ U).card ≤ b →
       Settleable (R S) sw A b (live U v) := by
@@ -192,18 +193,10 @@ theorem settleable_backward (S : Finset κ) (A : Set κ) (b : ℕ) :
         exact hA (Finset.mem_coe.2 (Finset.mem_of_mem_erase (Finset.mem_coe.1 hk)))
       · rw [Finset.inter_erase, Finset.card_erase_of_mem hj]; omega
 
-/-- **Parity criterion.** Parity on `S` is settleable on the live family `live U v` with accessible
-switches `A` within `b` readings iff every unread relevant switch is accessible and there are at
-most `b` of them. -/
 theorem settleable_iff (S U : Finset κ) (v : κ → Bool) (A : Set κ) (b : ℕ) :
     Settleable (R S) sw A b (live U v) ↔ ((↑(S ∩ U) : Set κ) ⊆ A ∧ (S ∩ U).card ≤ b) :=
   ⟨settleable_forward S A b U v, fun h => settleable_backward S A b U v h.1 h.2⟩
 
-/-- **Slack conservation.** Reading an accessible relevant unread switch, on either outcome,
-uses up exactly one unit of allowance: settleability of the cell with `b` readings is equivalent
-to settleability of the family with `b + 1`.  Access to `j` is needed: if `j` is not accessible, the family is settleable
-at no allowance, while a reading of `j` supplied from outside makes both cells settleable within `b` when the other
-relevant unread switches are accessible and at most `b` in number, and leaves both parities open when there are any. -/
 theorem slack_conservation {S U : Finset κ} {v : κ → Bool} {A : Set κ} {j : κ}
     (hjS : j ∈ S) (hjU : j ∈ U) (hjA : j ∈ A) (b : ℕ) (o : Bool) :
     Settleable (R S) sw A b (cell sw (live U v) j o) ↔
@@ -222,12 +215,6 @@ theorem slack_conservation {S U : Finset κ} {v : κ → Bool} {A : Set κ} {j :
     exact ⟨fun k hk => hA (Finset.mem_coe.2 (Finset.mem_of_mem_erase (Finset.mem_coe.1 hk))),
       by omega⟩
 
-/-- **No luck.** Reading an unread switch `j` from a live family gives a live family; if a relevant
-switch other than `j` stays unread, no response is warranted on the cell, whatever the outcome.  So here knowing how to
-settle comes furthest apart from knowing the answer: when all relevant unread switches are accessible and there are between
-one and `b` of them, the parity is known to be settleable within `b` readings, and until the last of them is read both
-answers stay possible on every branch.  For OR a lucky reading can bring the answer early
-(`Examples.OrQuestion.lucky_branch`). -/
 theorem no_early_warrant {S U : Finset κ} {v : κ → Bool} {j : κ} (hjU : j ∈ U)
     (h : (S ∩ U.erase j).Nonempty) (o : Bool) :
     cell sw (live U v) j o ∉ mentionSome (R S) := by
@@ -241,14 +228,13 @@ theorem par_eq_xor (x : Fin 2 → Bool) : par Finset.univ x = xor (x 0) (x 1) :=
   rw [par, psum_two]
   cases x 0 <;> cases x 1 <;> rfl
 
-/-! ## Contrast: OR has lucky branches -/
+/-! ## OR has lucky branches -/
 
 namespace Examples.OrQuestion
 
 /-- The OR question on two switches. -/
 def ROr (x : Fin 2 → Bool) (y : Bool) : Prop := y = (x 0 || x 1)
 
-/-- OR on two switches is not settleable with one reading. -/
 theorem not_settleable_one :
     ¬ Settleable ROr sw (Set.univ : Set (Fin 2)) 1 (Set.univ : Set (Fin 2 → Bool)) := by
   intro h
@@ -266,7 +252,6 @@ theorem not_settleable_one :
       have h2 := hy ![true, false] ⟨trivial, rfl⟩
       cases y <;> simp [ROr] at h1 h2
 
-/-- Reading switch 0 and seeing `true` warrants the response `true` at once (a lucky branch). -/
 theorem lucky_branch :
     cell sw (Set.univ : Set (Fin 2 → Bool)) 0 true ∈ mentionSome ROr := by
   rw [mem_mentionSome_iff]
@@ -274,7 +259,6 @@ theorem lucky_branch :
   have : x 0 = «true» := hx.2
   simp [ROr, this]
 
-/-- OR on two switches is settleable with two readings. -/
 theorem settleable_two :
     Settleable ROr sw (Set.univ : Set (Fin 2)) 2 (Set.univ : Set (Fin 2 → Bool)) := by
   refine (settleable_succ_iff _ _ _ 1 _).2 (Or.inr ⟨0, trivial, fun o => ?_⟩)
@@ -290,8 +274,6 @@ theorem settleable_two :
 theorem univ_eq_live : (Set.univ : Set (Fin 2 → Bool)) = live Finset.univ (fun _ => false) := by
   ext x; simp [live]
 
-/-- Parity on the same two switches has no lucky branch: after one read of either switch, with
-either outcome, nothing is warranted. -/
 theorem parity_no_lucky_branch (j : Fin 2) (o : Bool) :
     cell sw (Set.univ : Set (Fin 2 → Bool)) j o ∉ mentionSome (R Finset.univ) := by
   rw [univ_eq_live]
@@ -309,7 +291,6 @@ namespace Examples.DependentSwitches
 /-- Two switches constrained to agree. -/
 def Γdep : Set (Fin 2 → Bool) := {x | x 0 = x 1}
 
-/-- Parity on both switches is warranted outright on the dependent family, with no access. -/
 theorem settleable_zero :
     Settleable (R Finset.univ) sw (∅ : Set (Fin 2)) 0 Γdep := by
   rw [settleable_zero_iff, mem_mentionSome_iff]
@@ -319,7 +300,6 @@ theorem settleable_zero :
   rw [par, psum_two, hx]
   cases x 1 <;> rfl
 
-/-- ... although the criterion's right-hand side (both switches unread, none accessible) fails. -/
 theorem criterion_rhs_fails :
     ¬ ((↑((Finset.univ : Finset (Fin 2)) ∩ Finset.univ) : Set (Fin 2)) ⊆ ∅ ∧
       ((Finset.univ : Finset (Fin 2)) ∩ Finset.univ).card ≤ 0) := by
@@ -328,7 +308,7 @@ theorem criterion_rhs_fails :
 
 end Examples.DependentSwitches
 
-/-! ## Presentation: the same question, a different test, a different allowance -/
+/-! ## The same question with a different test -/
 
 namespace Examples.Presentations
 
@@ -337,18 +317,16 @@ def tP : Option (Fin 2) → (Fin 2 → Bool) → Bool
   | none, x => xor (x 0) (x 1)
   | some j, x => x j
 
-/-- With the xor test (and only it) accessible, one reading settles the parity. -/
 theorem settleable_one_xor :
     Settleable (R Finset.univ) tP ({none} : Set (Option (Fin 2))) 1
       (Set.univ : Set (Fin 2 → Bool)) := by
-  refine ⟨.ask none (fun o => .stop o), ⟨Set.mem_singleton _, fun _ => trivial⟩, ?_⟩
+  refine ⟨.ask none (fun o => .done o), ⟨Set.mem_singleton _, fun _ => trivial⟩, ?_⟩
   intro o x hx
   have : tP none x = o := hx.2
   show o = par Finset.univ x
   rw [par_eq_xor]
   exact this.symm
 
-/-- With switch tests alone (all accessible), one reading does not suffice ... -/
 theorem not_settleable_one_switches :
     ¬ Settleable (R Finset.univ) sw (Set.univ : Set (Fin 2)) 1
       (Set.univ : Set (Fin 2 → Bool)) := by
@@ -356,15 +334,12 @@ theorem not_settleable_one_switches :
   rintro ⟨-, h⟩
   simp at h
 
-/-- ... and two do. -/
 theorem settleable_two_switches :
     Settleable (R Finset.univ) sw (Set.univ : Set (Fin 2)) 2
       (Set.univ : Set (Fin 2 → Bool)) := by
   rw [OrQuestion.univ_eq_live, settleable_iff]
   exact ⟨Set.subset_univ _, by simp⟩
 
-/-- The same through `tP`: accessing only the switch tests `some 0, some 1`, one reading does not
-suffice. -/
 theorem not_settleable_one_tP_switches :
     ¬ Settleable (R Finset.univ) tP (Set.range some : Set (Option (Fin 2))) 1
       (Set.univ : Set (Fin 2 → Bool)) := by

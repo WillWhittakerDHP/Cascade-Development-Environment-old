@@ -2,30 +2,28 @@ import Mathlib
 import CascadeMemory.Withdrawal.Partners.Equivalence
 import CascadeMemory.Language.GapCodes.PairCode
 import CascadeMemory.Withdrawal.Ledgers.Operations
-
-open Cascade.Withdrawal.Partners (Hits ProfileEq UnionClosure mem_unionClosure_of_forall profileEq_imp_iff_subset_unionClosure profileEq_of_subset_unionClosure profileEq_unionClosure_iff)
-
+import CascadeMemory.FutureTests.Calculus.Basic
 
 /-!
-# B020: adequate interfaces for constrained families; edits on hitting profiles
+# Adequate interfaces for constrained families; edits on hitting profiles
 
-Research Lean, commission B020 (formalizer-1). Not part of any release.
-
-The A008 notions (`Hits`, `ProfileEq`, `UnionClosure` and
-`profileEq_imp_iff_subset_unionClosure`) are restated here, with the same definitions and proofs
-as `Research.A008.Partner` (lab/formal-a008-partner @ 72bbafe0), so that the module is
-self-contained (that branch also pulls in `Research.A007.Joint`).
-
-1. Part 1: when one interface value carries a whole constrained question (`Adequate`).
-2. Part 2: edits on a hitting profile: acceptance, edit closure, withdrawal, negation, failed
-   yes tests.
-3. Part 3: an empty partner empties the field.
-4. Part 4: reusing a replaced premise with a new partner.
+1. An interface `τ` is adequate when the constraint, and the question on admissible pairs, factor through it
+   (`Adequate`).  For a nonempty answer type this says that `τ` identifies only parts that have the same admissible
+   partners and the same answers (`adequate_iff`), and equivalently that the field depends on the left evidence only
+   through its image (`adequate_iff_image`).  With an empty answer type the first equivalence can fail
+   (`kerCond_not_adequate_degenerate`).  An empty partner empties the field (`field_empty_right`).
+2. Edits on a hitting profile.  Equality of the profiles on the tests after every sequence of acceptances is equality of
+   the profiles on the closure of the tests under intersection with the accepted sets (`profileEq_close_iff`).  The set
+   of active reports and the profile of the base on this closure determine the profile after any acceptances and
+   withdrawals of named reports (`determined_after_ops`); the current profile does not (`withdrawal_counterexample`).
+   An interface adequate for a question is adequate for its negation (`adequate_neg`).  Agreement on the *yes* and *no*
+   tests does not give agreement on *inapplicable* or on the test for any answer (`O1_separation`,
+   `inap_univ_not_mem_unionClosure_O1`).
+3. Whether evidence satisfying `φ` replaces `E` for a new partner is decided by hitting profiles (`replaces_iff_meets`);
+   it can hold for one partner and fail for others (`replaces_not_reusable`).
 -/
 
 namespace Cascade.Withdrawal.Partners
-
-/-! ## 0. Restated A008 notions -/
 
 /-! ## 1. Adequate interfaces for a constrained family -/
 
@@ -54,9 +52,8 @@ def KerCond (Γ : X → Y → Prop) (q : X → Y → A) (τ : X → T) : Prop :=
 def Test (C : T → Y → Prop) (g : T → Y → A) (R : Set Y) (a : A) : Set T :=
   {t | ∃ y ∈ R, C t y ∧ g t y = a}
 
-/-! A set `P` of interface values *meets* a test `S` when `(P ∩ S).Nonempty`; the statements
-below write this out (the relation, as a named contact relation, is
-`Cascade.Contact.Relations.overlap`). -/
+/-! A set `P` of interface values *meets* a test `S` when `(P ∩ S).Nonempty`
+(`Cascade.Contact.Relations.overlap`). -/
 
 variable {Γ : X → Y → Prop} {q : X → Y → A} {τ : X → T}
 
@@ -78,15 +75,11 @@ theorem adequate_of_kerCond [Nonempty A] (h : KerCond Γ q τ) : Adequate Γ q �
   simp only [dif_pos hex]
   exact (h x hex.choose hex.choose_spec.1.symm).2 y hΓ
 
-/-- **(1a)** Adequacy is the kernel condition (`A` nonempty). -/
 theorem adequate_iff [Nonempty A] :
     Adequate Γ q τ ↔ ∀ x x', τ x = τ x' →
       (∀ y, Γ x y ↔ Γ x' y) ∧ (∀ y, Γ x y → q x y = q x' y) :=
   ⟨kerCond_of_adequate, adequate_of_kerCond⟩
 
-/-- The `Nonempty A` hypothesis of (1a) cannot be dropped: with no left parts, one interface
-value, one right part and no answers, the kernel condition holds vacuously but no
-`g : T → Y → A` exists. -/
 theorem kerCond_not_adequate_degenerate :
     KerCond (fun (_ : Empty) (_ : Unit) => True) (fun x _ => (x.elim : Empty)) (fun _ => ()) ∧
     ¬ Adequate (fun (_ : Empty) (_ : Unit) => True) (fun x _ => (x.elim : Empty))
@@ -117,7 +110,6 @@ theorem kerCond_iff_singleton :
     refine ⟨fun y => ⟨fun hΓ => ((hm y _).1 ⟨hΓ, rfl⟩).1,
       fun hΓ => ((hm y _).2 ⟨hΓ, rfl⟩).1⟩, fun y hΓ => ((hm y _).1 ⟨hΓ, rfl⟩).2.symm⟩
 
-/-- **(1b)** Singleton evidence against singleton partners already decides adequacy. -/
 theorem adequate_iff_singleton [Nonempty A] :
     Adequate Γ q τ ↔ ∀ x x' y, τ x = τ x' → field Γ q {x} {y} = field Γ q {x'} {y} :=
   ⟨fun h => kerCond_iff_singleton.1 (kerCond_of_adequate h),
@@ -140,14 +132,11 @@ theorem kerCond_iff_image :
     refine kerCond_iff_singleton.2 fun x x' y hx => h {x} {x'} {y} ?_
     rw [Set.image_singleton, Set.image_singleton, hx]
 
-/-- **(1c)** Adequacy iff the field depends on the left evidence only through its image. -/
 theorem adequate_iff_image [Nonempty A] :
     Adequate Γ q τ ↔ ∀ E E' R, τ '' E = τ '' E' → field Γ q E R = field Γ q E' R :=
   ⟨fun h => kerCond_iff_image.1 (kerCond_of_adequate h),
     fun h => adequate_of_kerCond (kerCond_iff_image.2 h)⟩
 
-/-- **(1d)** Under adequacy witnesses `C`, `g`: `a` is in the field iff the image of the
-evidence meets the test `S(R, a)`. -/
 theorem mem_field_iff_meets {C : T → Y → Prop} {g : T → Y → A}
     (hC : ∀ x y, Γ x y ↔ C (τ x) y) (hg : ∀ x y, Γ x y → q x y = g (τ x) y)
     (E : Set X) (R : Set Y) (a : A) :
@@ -159,7 +148,7 @@ theorem mem_field_iff_meets {C : T → Y → Prop} {g : T → Y → A}
     exact ⟨x, hx, y, hy, (hC x y).2 hCt, (hg _ _ ((hC x y).2 hCt)).trans hga⟩
 
 variable (Γ q) in
-/-- **(1e)** The kernel relation is an equivalence. -/
+/-- The kernel relation is an equivalence. -/
 def KSetoid : Setoid X where
   r := K Γ q
   iseqv :=
@@ -168,20 +157,16 @@ def KSetoid : Setoid X where
       trans := fun h1 h2 => ⟨fun y => (h1.1 y).trans (h2.1 y),
         fun y hy => (h1.2 y hy).trans (h2.2 y ((h1.1 y).1 hy))⟩ }
 
-/-- **(1e)** The quotient map is adequate. -/
 theorem quotient_adequate [Nonempty A] :
     Adequate Γ q (Quotient.mk (KSetoid Γ q)) :=
   adequate_of_kerCond fun _ _ h => Quotient.exact h
 
-/-- **(1e)** `τ` is adequate iff it identifies only kernel-equivalent parts, i.e. iff the
-quotient map is constant on the fibres of `τ`. -/
 theorem adequate_iff_quotient [Nonempty A] :
     Adequate Γ q τ ↔ ∀ x x', τ x = τ x' →
       Quotient.mk (KSetoid Γ q) x = Quotient.mk (KSetoid Γ q) x' :=
   ⟨fun h x x' hx => Quotient.sound (kerCond_of_adequate h x x' hx),
     fun h => adequate_of_kerCond fun x x' hx => Quotient.exact (h x x' hx)⟩
 
-/-- **(1e)** Every adequate interface factors the quotient map (`X`, `A` nonempty). -/
 theorem adequate_iff_factors [Nonempty A] [Nonempty X] :
     Adequate Γ q τ ↔ ∃ f : T → Quotient (KSetoid Γ q),
       ∀ x, f (τ x) = Quotient.mk (KSetoid Γ q) x := by
@@ -196,39 +181,34 @@ theorem adequate_iff_factors [Nonempty A] [Nonempty X] :
   · rintro ⟨f, hf⟩
     exact adequate_iff_quotient.2 fun x x' hx => by rw [← hf, ← hf, hx]
 
-/-! ### Part 3: an empty partner empties the field -/
+/-! ### An empty partner empties the field -/
 
-/-- **(3)** Whatever the left evidence, the empty partner gives the empty field. -/
 theorem field_empty_right (E : Set X) : field Γ q E (∅ : Set Y) = ∅ := by
   ext a; simp [field]
 
-/-- **(3)** A verdict stored for unchanged evidence is invalidated by the partner alone. -/
 theorem field_ne_of_empty_partner {E : Set X} {R : Set Y} (h : (field Γ q E R).Nonempty) :
     field Γ q E R ≠ field Γ q E ∅ := by
   rw [field_empty_right]; exact h.ne_empty
 
 end Field
 
-/-! ### (1f) The leaking-pipe instance -/
+/-! ### Example: an answer that depends on the referent -/
 
 namespace Pipeline
 
-/-- References: `A` and `A2` name the same pipe; `B` is the drain. -/
+/-- Referents: `A` and `A2` stand for one pipe, `B` for the drain. -/
 inductive Ref | A | A2 | B
   deriving DecidableEq
 
 instance : Fintype Ref := ⟨{Ref.A, Ref.A2, Ref.B}, by intro x; cases x <;> simp⟩
 
-/-- Structures `(routeA, routeB)`; the drain cannot be routed to the furnace.  This couples the drain bit of the
-referent with `routeB`: the structure `(false, true)` is compatible with `A` and not with `B`.  An interface that keeps
-the possible referents and the possible structures apart (`const_not_adequate`) loses the coupling, and would admit "yes"
-at the referent `B` with `routeB = true`, which the family excludes (`yes_excluded`). -/
+/-- A pair `p` is `(routeA, routeB)`.  The only excluded combination is the referent `B` with `routeB = true`. -/
 abbrev pΓ (x : Ref) (p : Bool × Bool) : Prop := ¬(x = Ref.B ∧ p.2 = true)
 
-/-- "Is the referent routed to the furnace?" -/
+/-- The route of the referent. -/
 def pq (x : Ref) (p : Bool × Bool) : Bool := if x = Ref.B then p.2 else p.1
 
-/-- The drain bit. -/
+/-- Whether the referent is the drain. -/
 def drain (x : Ref) : Bool := decide (x = Ref.B)
 
 theorem drain_adequate : Adequate pΓ pq drain :=
@@ -251,7 +231,7 @@ theorem field_univ_univ : field pΓ pq Set.univ Set.univ = {false, true} := by
     · exact ⟨Ref.A, trivial, (false, false), trivial, by decide, rfl⟩
     · exact ⟨Ref.A, trivial, (true, false), trivial, by decide, rfl⟩
 
-/-- Partner: the structures where `A`'s route is `false`. -/
+/-- The structures where `routeA` is `false`. -/
 def RA : Set (Bool × Bool) := {p | p.1 = false}
 
 theorem field_univ_RA : field pΓ pq Set.univ RA = {false} := by
@@ -265,8 +245,6 @@ theorem field_univ_RA : field pΓ pq Set.univ RA = {false} := by
   · rintro rfl
     exact ⟨Ref.A, trivial, (false, false), rfl, by decide, rfl⟩
 
-/-- "Yes" is excluded although `B` is a possible referent and `routeB = true` is a possible
-structure in the partner. -/
 theorem yes_excluded :
     Ref.B ∈ (Set.univ : Set Ref) ∧ (false, true) ∈ RA ∧ true ∉ field pΓ pq Set.univ RA := by
   refine ⟨trivial, rfl, ?_⟩
@@ -280,33 +258,21 @@ section Edits
 
 variable {U T : Type*}
 
-/-- Acceptance of an interface-readable report `A`. Negation: `restrict L Aᶜ`. -/
+/-- Acceptance of the report `A`; acceptance of its negation is `restrict L Aᶜ`. -/
 def restrict (L : U → T → Prop) (A : Set T) : U → T → Prop := fun u t => L u t ∧ t ∈ A
-
-/-- **(2a)** -/
-theorem exists_restrict_iff (L : U → T → Prop) (A S : Set T) (u : U) :
-    (∃ t ∈ S, restrict L A u t) ↔ (∃ t ∈ S ∩ A, L u t) :=
-  ⟨fun ⟨t, hS, hL, hA⟩ => ⟨t, ⟨hS, hA⟩, hL⟩, fun ⟨t, ⟨hS, hA⟩, hL⟩ => ⟨t, hS, hL, hA⟩⟩
 
 theorem hits_restrict (L : U → T → Prop) (A : Set T) (u : U) (S : Set T) :
     Hits (restrict L A) u S ↔ Hits L u (S ∩ A) :=
-  exists_restrict_iff L A S u
-
-/-- Negating the claim tests the difference. -/
-theorem hits_restrict_compl (L : U → T → Prop) (A : Set T) (u : U) (S : Set T) :
-    Hits (restrict L Aᶜ) u S ↔ Hits L u (S \ A) :=
-  hits_restrict L Aᶜ u S
+  ⟨fun ⟨t, ⟨hL, hA⟩, hS⟩ => ⟨t, hL, hS, hA⟩, fun ⟨t, hL, hS, hA⟩ => ⟨t, ⟨hL, hA⟩, hS⟩⟩
 
 theorem profileEq_restrict_iff (𝒯 : Set (Set T)) (A : Set T) (L L' : U → T → Prop) :
     ProfileEq 𝒯 (restrict L A) (restrict L' A) ↔ ProfileEq ((· ∩ A) '' 𝒯) L L' := by
   constructor
   · rintro h u _ ⟨S, hS, rfl⟩
-    rw [← hits_restrict, ← hits_restrict]; exact h u S hS
+    exact (hits_restrict L A u S).symm.trans ((h u S hS).trans (hits_restrict L' A u S))
   · intro h u S hS
-    rw [hits_restrict, hits_restrict]; exact h u _ ⟨S, hS, rfl⟩
+    exact (hits_restrict L A u S).trans ((h u _ ⟨S, hS, rfl⟩).trans (hits_restrict L' A u S).symm)
 
-/-- **(2b)** Acceptance can be performed on the saved profile iff each `S ∩ A` is a union of
-tests. -/
 theorem restrict_performable_iff [Nonempty U] (𝒯 : Set (Set T)) (A : Set T) :
     (∀ L L' : U → T → Prop, ProfileEq 𝒯 L L' → ProfileEq 𝒯 (restrict L A) (restrict L' A)) ↔
       ∀ S ∈ 𝒯, S ∩ A ∈ UnionClosure 𝒯 := by
@@ -314,7 +280,7 @@ theorem restrict_performable_iff [Nonempty U] (𝒯 : Set (Set T)) (A : Set T) :
   rw [profileEq_imp_iff_subset_unionClosure]
   exact ⟨fun h S hS => h ⟨S, hS, rfl⟩, fun h _ ⟨S, hS, e⟩ => e ▸ h S hS⟩
 
-/-! ### (2c) Edit closure -/
+/-! ### Edit closure -/
 
 inductive CloseRel (𝒯 𝒜 : Set (Set T)) : Set T → Prop
   | base {S : Set T} : S ∈ 𝒯 → CloseRel 𝒯 𝒜 S
@@ -383,8 +349,6 @@ theorem mem_close_iff (𝒯 𝒜 : Set (Set T)) (S : Set T) :
       exact CloseRel.inter (ih fun B hB => hw B (List.mem_cons_of_mem A hB))
         (hw A List.mem_cons_self)
 
-/-- **(2c)** Answer preservation after every edit sequence is profile equality on the edit
-closure. -/
 theorem profileEq_close_iff (𝒯 𝒜 : Set (Set T)) (L L' : U → T → Prop) :
     (∀ w : List (Set T), (∀ A ∈ w, A ∈ 𝒜) →
         ProfileEq 𝒯 (restrictList L w) (restrictList L' w)) ↔
@@ -392,40 +356,34 @@ theorem profileEq_close_iff (𝒯 𝒜 : Set (Set T)) (L L' : U → T → Prop) 
   constructor
   · intro h u S hS
     obtain ⟨S0, h0, w, hw, rfl⟩ := (mem_close_iff 𝒯 𝒜 S).1 hS
-    have := h w hw u S0 h0
-    rwa [hits_restrictList, hits_restrictList] at this
+    exact (hits_restrictList L w u S0).symm.trans ((h w hw u S0 h0).trans (hits_restrictList L' w u S0))
   · intro h w hw u S hS
-    rw [hits_restrictList, hits_restrictList]
-    exact h u _ ((mem_close_iff 𝒯 𝒜 _).2 ⟨S, hS, w, hw, rfl⟩)
+    exact (hits_restrictList L w u S).trans
+      ((h u _ ((mem_close_iff 𝒯 𝒜 _).2 ⟨S, hS, w, hw, rfl⟩)).trans (hits_restrictList L' w u S).symm)
 
-/-- **(2c)** The profile on the edit closure is self-updating. -/
 theorem profileEq_close_restrict {𝒯 𝒜 : Set (Set T)} {L L' : U → T → Prop}
     (h : ProfileEq (Close 𝒯 𝒜) L L') {A : Set T} (hA : A ∈ 𝒜) :
     ProfileEq (Close 𝒯 𝒜) (restrict L A) (restrict L' A) := by
   intro u S hS
-  rw [hits_restrict, hits_restrict]
-  exact h u _ (close_inter hS hA)
+  exact (hits_restrict L A u S).trans ((h u _ (close_inter hS hA)).trans (hits_restrict L' A u S).symm)
 
 variable (U) in
-/-- Promise 1: equal saved profiles on `𝒮` keep the answers on `𝒯` equal after every edit
-sequence from `𝒜`. -/
+/-- Equal saved profiles on `𝒮` keep the profiles on `𝒯` equal after every sequence of acceptances from `𝒜`. -/
 def PreservesAnswers (𝒯 𝒜 𝒮 : Set (Set T)) : Prop :=
   ∀ L L' : U → T → Prop, ProfileEq 𝒮 L L' →
     ∀ w : List (Set T), (∀ A ∈ w, A ∈ 𝒜) → ProfileEq 𝒯 (restrictList L w) (restrictList L' w)
 
 variable (U) in
-/-- Promise 2: every edit in `𝒜` can be performed on the saved profile on `𝒮`. -/
+/-- Equal saved profiles on `𝒮` stay equal after each acceptance from `𝒜`. -/
 def PerformsEdits (𝒜 𝒮 : Set (Set T)) : Prop :=
   ∀ L L' : U → T → Prop, ProfileEq 𝒮 L L' →
     ∀ A ∈ 𝒜, ProfileEq 𝒮 (restrict L A) (restrict L' A)
 
-/-- **(2c)** Both promises hold for the profile on the edit closure. -/
 theorem close_promises (𝒯 𝒜 : Set (Set T)) :
     PreservesAnswers U 𝒯 𝒜 (Close 𝒯 𝒜) ∧ PerformsEdits U 𝒜 (Close 𝒯 𝒜) :=
   ⟨fun L L' h => (profileEq_close_iff 𝒯 𝒜 L L').2 h,
     fun _ _ h _ hA => profileEq_close_restrict h hA⟩
 
-/-- **(2c)** ... and for its union closure. -/
 theorem unionClosure_close_promises (𝒯 𝒜 : Set (Set T)) :
     PreservesAnswers U 𝒯 𝒜 (UnionClosure (Close 𝒯 𝒜)) ∧
       PerformsEdits U 𝒜 (UnionClosure (Close 𝒯 𝒜)) := by
@@ -434,7 +392,6 @@ theorem unionClosure_close_promises (𝒯 𝒜 : Set (Set T)) :
   rw [profileEq_unionClosure_iff] at h ⊢
   exact (close_promises 𝒯 𝒜).2 L L' h A hA
 
-/-- **(2c)** For the profile on `𝒯` itself the two promises coincide. -/
 theorem performs_iff_preserves_self (𝒯 𝒜 : Set (Set T)) :
     PerformsEdits U 𝒜 𝒯 ↔ PreservesAnswers U 𝒯 𝒜 𝒯 := by
   constructor
@@ -447,8 +404,6 @@ theorem performs_iff_preserves_self (𝒯 𝒜 : Set (Set T)) :
   · intro hP L L' h A hA
     exact hP L L' h [A] (by simpa using hA)
 
-/-- **(2c)** ... and (U nonempty) they hold iff `S ∩ A ∈ UnionClosure 𝒯` for all `S ∈ 𝒯`,
-`A ∈ 𝒜`. -/
 theorem performs_self_iff [Nonempty U] (𝒯 𝒜 : Set (Set T)) :
     PerformsEdits U 𝒜 𝒯 ↔ ∀ A ∈ 𝒜, ∀ S ∈ 𝒯, S ∩ A ∈ UnionClosure 𝒯 := by
   constructor
@@ -461,7 +416,7 @@ theorem preserves_self_iff [Nonempty U] (𝒯 𝒜 : Set (Set T)) :
     PreservesAnswers U 𝒯 𝒜 𝒯 ↔ ∀ A ∈ 𝒜, ∀ S ∈ 𝒯, S ∩ A ∈ UnionClosure 𝒯 :=
   (performs_iff_preserves_self 𝒯 𝒜).symm.trans (performs_self_iff 𝒯 𝒜)
 
-/-! ### (2d) Withdrawal of named reports -/
+/-! ### Withdrawal of named reports -/
 
 section Named
 
@@ -486,18 +441,13 @@ theorem inter_active_mem_close {𝒯 : Set (Set T)} (A : N → Set T) {S : Set T
     rw [this]
     exact close_inter ih ⟨j, rfl⟩
 
-/-- **(2d)** The profile of the base on the edit closure determines the current profile (on the
-closure, hence on `𝒯`) for every active set. -/
 theorem profileEq_current {𝒯 : Set (Set T)} (A : N → Set T) {L0 L0' : U → T → Prop}
     (h : ProfileEq (Close 𝒯 (Set.range A)) L0 L0') (W : Finset N) :
     ProfileEq (Close 𝒯 (Set.range A)) (current L0 A W) (current L0' A W) := by
   intro u S hS
-  rw [current, current, hits_restrict, hits_restrict]
-  exact h u _ (inter_active_mem_close A hS W)
+  exact (hits_restrict L0 _ u S).trans
+    ((h u _ (inter_active_mem_close A hS W)).trans (hits_restrict L0' _ u S).symm)
 
-/-- **(2d) positive form.** The pair (active set, profile of the base on
-`Close 𝒯 (range A)`) determines the current profile on `𝒯` after any sequence of
-accept/withdraw operations on the named reports (`Cascade.Withdrawal.Ledgers.Operations.Op`, run by `Cascade.Withdrawal.Ledgers.Operations.run`). -/
 theorem determined_after_ops [DecidableEq N] {𝒯 : Set (Set T)} (A : N → Set T)
     {L0 L0' : U → T → Prop} (h : ProfileEq (Close 𝒯 (Set.range A)) L0 L0')
     (W : Finset N) (ops : List (Ledgers.Operations.Op N)) :
@@ -509,9 +459,6 @@ end Named
 
 end Edits
 
-/-- **(2d) counterexample.** One name `()` reporting `{true}`; bases `L0` (everything) and
-`L0'` (only `true`). With `()` active the current relations are *equal* (so equal on any
-profile), yet after withdrawing `()` the test `{false}` separates them. -/
 theorem withdrawal_counterexample :
     let A : Unit → Set Bool := fun _ => {true}
     let L0 : Unit → Bool → Prop := fun _ _ => True
@@ -527,28 +474,24 @@ theorem withdrawal_counterexample :
     simp [current, restrict, active, A, L0, L0']
   refine ⟨heq, by rw [heq]; exact fun _ _ _ => Iff.rfl, ?_⟩
   intro h
-  have := (h () {false} rfl).1 ⟨false, rfl, trivial, by simp [active]⟩
-  obtain ⟨t, ht, h1, -⟩ := this
+  have := (h () {false} rfl).1 ⟨false, ⟨trivial, by simp [active]⟩, rfl⟩
+  obtain ⟨t, ⟨h1, -⟩, ht⟩ := this
   rw [Set.mem_singleton_iff] at ht
   subst ht
   exact absurd h1 (by simp [L0'])
 
-/-! ### (2e) Negating a question -/
+/-! ### Negating a question -/
 
-/-! The answers `yes | no | inap` and their negation are `Ans`, `neg`, `neg_neg` of
-`Language/GapCodes/PairCode.lean` (B015). -/
-
-open Language.GapCodes (Ans neg neg_neg)
+open Language.GapCodes (neg neg_neg)
 
 namespace Answers
 
-open Language.GapCodes.Ans
+open Cascade.Ans (yes no inapplicable)
 
-theorem neg_eq_iff (a b : Language.GapCodes.Ans) : neg a = b ↔ a = neg b := by
+theorem neg_eq_iff (a b : Ans) : neg a = b ↔ a = neg b := by
   cases a <;> cases b <;> decide
 
-/-- **(2e)** Membership in a negated field. -/
-theorem mem_neg_image (F : Set Language.GapCodes.Ans) (a : Language.GapCodes.Ans) : a ∈ neg '' F ↔ neg a ∈ F := by
+theorem mem_neg_image (F : Set Ans) (a : Ans) : a ∈ neg '' F ↔ neg a ∈ F := by
   constructor
   · rintro ⟨b, hb, rfl⟩; rwa [neg_neg]
   · intro h; exact ⟨neg a, h, neg_neg a⟩
@@ -559,136 +502,111 @@ section Negation
 
 variable {X Y T : Type*}
 
-/-- **(2e)** The field of the negated question is the negated field. -/
-theorem field_neg (Γ : X → Y → Prop) (q : X → Y → Language.GapCodes.Ans) (E : Set X) (R : Set Y) :
+theorem field_neg (Γ : X → Y → Prop) (q : X → Y → Ans) (E : Set X) (R : Set Y) :
     field Γ (fun x y => neg (q x y)) E R = neg '' field Γ q E R := by
   ext a
   rw [Answers.mem_neg_image]
   simp only [field, Set.mem_setOf_eq, Answers.neg_eq_iff]
 
-/-- **(2e)** The test for `a` of the negated question is the test for `neg a` of the original. -/
-theorem test_neg (C : T → Y → Prop) (g : T → Y → Language.GapCodes.Ans) (R : Set Y) (a : Language.GapCodes.Ans) :
+theorem test_neg (C : T → Y → Prop) (g : T → Y → Ans) (R : Set Y) (a : Ans) :
     Test C (fun t y => neg (g t y)) R a = Test C g R (neg a) := by
   ext t
   simp only [Test, Set.mem_setOf_eq, Answers.neg_eq_iff]
 
-/-- The negated question is adequate for every interface adequate for the original. -/
-theorem adequate_neg {Γ : X → Y → Prop} {q : X → Y → Language.GapCodes.Ans} {τ : X → T}
+theorem adequate_neg {Γ : X → Y → Prop} {q : X → Y → Ans} {τ : X → T}
     (h : Adequate Γ q τ) : Adequate Γ (fun x y => neg (q x y)) τ := by
   obtain ⟨C, g, hC, hg⟩ := h
   exact ⟨C, fun t y => neg (g t y), hC, fun x y hΓ => congrArg neg (hg x y hΓ)⟩
 
 end Negation
 
-/-! ### (2f) What a failed yes test can mean -/
+/-! ### The answers left by a failed yes test -/
+
+open FutureTests.Calculus (Same Hit)
 
 section Agree
 
 variable {α : Type*}
 
-/-- Agreement of two fields on an observation family. -/
-def AgreeOn (𝒪 : Set (Set α)) (F F' : Set α) : Prop :=
-  ∀ O ∈ 𝒪, (F ∩ O).Nonempty ↔ (F' ∩ O).Nonempty
+/-! Two fields agree on a family `𝒪` of observations when they meet the same members of it:
+`Cascade.FutureTests.Calculus.Same`. -/
 
-theorem hits_mem_iff (F O : Set α) (u : Unit) :
-    Hits (fun (_ : Unit) t => t ∈ F) u O ↔ (F ∩ O).Nonempty :=
-  ⟨fun ⟨t, hO, hF⟩ => ⟨t, hF, hO⟩, fun ⟨t, hF, hO⟩ => ⟨t, hO, hF⟩⟩
+theorem same_iff_profileEq (𝒪 : Set (Set α)) (F F' : Set α) :
+    Same 𝒪 F F' ↔ ProfileEq 𝒪 (fun (_ : Unit) t => t ∈ F) (fun _ t => t ∈ F') :=
+  ⟨fun h _ => h, fun h => h ()⟩
 
-theorem agreeOn_iff_profileEq (𝒪 : Set (Set α)) (F F' : Set α) :
-    AgreeOn 𝒪 F F' ↔ ProfileEq 𝒪 (fun (_ : Unit) t => t ∈ F) (fun _ t => t ∈ F') := by
-  simp only [AgreeOn, ProfileEq, hits_mem_iff]
-  exact ⟨fun h _ => h, fun h => h ()⟩
-
-/-- **(2f) general.** Agreement on `𝒪` forces agreement on `O'` (for all fields) iff `O'` is a
-union of observations. -/
-theorem agreeOn_imp_iff (𝒪 : Set (Set α)) (O' : Set α) :
-    (∀ F F' : Set α, AgreeOn 𝒪 F F' → ((F ∩ O').Nonempty ↔ (F' ∩ O').Nonempty)) ↔
-      O' ∈ UnionClosure 𝒪 := by
-  constructor
-  · intro h
-    apply mem_unionClosure_of_forall (U := Unit)
-    intro L L' hp u
-    have e : ∀ L : Unit → α → Prop, L = fun _ t => t ∈ {t | L () t} := by
-      intro L; funext v t; cases v; rfl
-    rw [e L, e L'] at hp ⊢
-    rw [hits_mem_iff, hits_mem_iff]
-    exact h _ _ ((agreeOn_iff_profileEq _ _ _).2 hp)
-  · intro hm F F' hag
-    have := profileEq_of_subset_unionClosure (𝒮' := {O'})
-      (Set.singleton_subset_iff.2 hm) ((agreeOn_iff_profileEq _ _ _).1 hag) () O' rfl
-    rwa [hits_mem_iff, hits_mem_iff] at this
+theorem same_imp_iff (𝒪 : Set (Set α)) (O' : Set α) :
+    (∀ F F' : Set α, Same 𝒪 F F' → ((F ∩ O').Nonempty ↔ (F' ∩ O').Nonempty)) ↔
+      O' ∈ UnionClosure 𝒪 :=
+  (FutureTests.Calculus.hit_iff_covered 𝒪 O').trans (mem_unionClosure_iff_covered 𝒪 O').symm
 
 end Agree
 
 namespace Answers
 
-open Language.GapCodes.Ans
+open Cascade.Ans (yes no inapplicable)
 
-/-- The yes test and the test negation makes available. -/
-def 𝒪₁ : Set (Set Language.GapCodes.Ans) := {{yes}, {no}}
-/-- ... plus the presupposition test. -/
-def 𝒪₂ : Set (Set Language.GapCodes.Ans) := {{yes}, {no}, {inap}}
-/-- ... plus the universal (any answer at all) test. -/
-def 𝒪₃ : Set (Set Language.GapCodes.Ans) := {{yes}, {no}, Set.univ}
+/-- The *yes* and *no* tests. -/
+def 𝒪₁ : Set (Set Ans) := {{yes}, {no}}
+/-- The *yes*, *no* and *inapplicable* tests. -/
+def 𝒪₂ : Set (Set Ans) := {{yes}, {no}, {inapplicable}}
+/-- The *yes* and *no* tests and the test for any answer at all. -/
+def 𝒪₃ : Set (Set Ans) := {{yes}, {no}, Set.univ}
 
 theorem fail_yes :
-    ¬ ({no} ∩ {yes} : Set Language.GapCodes.Ans).Nonempty ∧ ¬ ({inap} ∩ {yes} : Set Language.GapCodes.Ans).Nonempty ∧
-      ¬ ((∅ : Set Language.GapCodes.Ans) ∩ {yes}).Nonempty := by
+    ¬ ({no} ∩ {yes} : Set Ans).Nonempty ∧ ¬ ({inapplicable} ∩ {yes} : Set Ans).Nonempty ∧
+      ¬ ((∅ : Set Ans) ∩ {yes}).Nonempty := by
   simp
 
 theorem O1_separation :
-    ¬ AgreeOn 𝒪₁ {no} {inap} ∧ ¬ AgreeOn 𝒪₁ {no} ∅ ∧ AgreeOn 𝒪₁ {inap} ∅ := by
+    ¬ Same 𝒪₁ {no} {inapplicable} ∧ ¬ Same 𝒪₁ {no} ∅ ∧ Same 𝒪₁ {inapplicable} ∅ := by
   refine ⟨fun h => ?_, fun h => ?_, ?_⟩
-  · have := (h {no} (by simp [𝒪₁])).1 (by simp); simp at this
-  · have := (h {no} (by simp [𝒪₁])).1 (by simp); simp at this
+  · have := (h {no} (by simp [𝒪₁])).1 (by simp [Hit]); simp [Hit] at this
+  · have := (h {no} (by simp [𝒪₁])).1 (by simp [Hit]); simp [Hit] at this
   · intro O hO
     simp only [𝒪₁, Set.mem_insert_iff, Set.mem_singleton_iff] at hO
-    rcases hO with rfl | rfl <;> simp
+    rcases hO with rfl | rfl <;> simp [Hit]
 
 theorem O2_separation :
-    ¬ AgreeOn 𝒪₂ {no} {inap} ∧ ¬ AgreeOn 𝒪₂ {no} ∅ ∧ ¬ AgreeOn 𝒪₂ {inap} ∅ := by
+    ¬ Same 𝒪₂ {no} {inapplicable} ∧ ¬ Same 𝒪₂ {no} ∅ ∧ ¬ Same 𝒪₂ {inapplicable} ∅ := by
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have := (h {no} (by simp [𝒪₂])).1 (by simp); simp at this
-  · have := (h {no} (by simp [𝒪₂])).1 (by simp); simp at this
-  · have := (h {inap} (by simp [𝒪₂])).1 (by simp); simp at this
+  · have := (h {no} (by simp [𝒪₂])).1 (by simp [Hit]); simp [Hit] at this
+  · have := (h {no} (by simp [𝒪₂])).1 (by simp [Hit]); simp [Hit] at this
+  · have := (h {inapplicable} (by simp [𝒪₂])).1 (by simp [Hit]); simp [Hit] at this
 
 theorem O3_separation :
-    ¬ AgreeOn 𝒪₃ {no} {inap} ∧ ¬ AgreeOn 𝒪₃ {no} ∅ ∧ ¬ AgreeOn 𝒪₃ {inap} ∅ := by
+    ¬ Same 𝒪₃ {no} {inapplicable} ∧ ¬ Same 𝒪₃ {no} ∅ ∧ ¬ Same 𝒪₃ {inapplicable} ∅ := by
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-  · have := (h {no} (by simp [𝒪₃])).1 (by simp); simp at this
-  · have := (h {no} (by simp [𝒪₃])).1 (by simp); simp at this
-  · have := (h Set.univ (by simp [𝒪₃])).1 (by simp); simp at this
+  · have := (h {no} (by simp [𝒪₃])).1 (by simp [Hit]); simp [Hit] at this
+  · have := (h {no} (by simp [𝒪₃])).1 (by simp [Hit]); simp [Hit] at this
+  · have := (h Set.univ (by simp [𝒪₃])).1 (by simp [Hit]); simp [Hit] at this
 
-/-- Via the general theorem: neither the presupposition test nor the universal test is a union of
-the yes and no tests. -/
 theorem inap_univ_not_mem_unionClosure_O1 :
-    ({inap} : Set Language.GapCodes.Ans) ∉ UnionClosure 𝒪₁ ∧ (Set.univ : Set Language.GapCodes.Ans) ∉ UnionClosure 𝒪₁ := by
+    ({inapplicable} : Set Ans) ∉ UnionClosure 𝒪₁ ∧
+      (Set.univ : Set Ans) ∉ UnionClosure 𝒪₁ := by
   refine ⟨fun hm => ?_, fun hm => ?_⟩
-  · have := ((agreeOn_imp_iff 𝒪₁ {inap}).2 hm {inap} ∅ O1_separation.2.2).1 (by simp)
+  · have := ((same_imp_iff 𝒪₁ {inapplicable}).2 hm {inapplicable} ∅ O1_separation.2.2).1 (by simp)
     simp at this
-  · have := ((agreeOn_imp_iff 𝒪₁ Set.univ).2 hm {inap} ∅ O1_separation.2.2).1 (by simp)
+  · have := ((same_imp_iff 𝒪₁ Set.univ).2 hm {inapplicable} ∅ O1_separation.2.2).1 (by simp)
     simp at this
 
 end Answers
 
-/-! ## 4. Reusing a replaced premise with a new partner -/
+/-! ## 3. Replacing a premise, for a given partner and for a new one -/
 
 section Replace
 
 variable {X Y A T : Type*}
 
-/-- The replacing evidence: what survives deletion and satisfies `φ`. -/
+/-- The members of `Rest` whose interface value satisfies `φ`. -/
 def replEvidence (τ : X → T) (φ : T → Prop) (Rest : Set X) : Set X :=
   {x | x ∈ Rest ∧ φ (τ x)}
 
 theorem mem_replEvidence {τ : X → T} {φ : T → Prop} {Rest : Set X} {x : X} :
     x ∈ replEvidence τ φ Rest ↔ x ∈ Rest ∧ φ (τ x) := Iff.rfl
 
-/-- `φ` replaces `E` for partner `R`.  When `E ⊆ Rest` and `φ` is true on `E`, this is replacement of a premise
-(`Cascade.Substitution.Replaceable`) at a cut: the fact is read through the interface and the evidence meets a partner.
-`Replaceable` builds these two conditions in; here they are hypotheses of `replaces_answer`, which corresponds to
-`Cascade.Substitution.Replaceable.answer`, and without them the replacing evidence need not give `E`'s answer.  A change of partner has no counterpart there; what it needs is given by
-`replaces_iff_meets`. -/
+/-- `φ` replaces `E` for the partner `R`: `E` has an answer, and the evidence in `Rest` that satisfies `φ` has at most
+one.  That `E ⊆ Rest` and that `φ` holds on `E` are not included; with them the answers agree (`replaces_answer`). -/
 def Replaces (Γ : X → Y → Prop) (q : X → Y → A) (τ : X → T) (φ : T → Prop)
     (E Rest : Set X) (R : Set Y) : Prop :=
   (field Γ q E R).Nonempty ∧ ∃ a, ∀ b ∈ field Γ q (replEvidence τ φ Rest) R, b = a
@@ -697,8 +615,6 @@ theorem field_mono_left (Γ : X → Y → Prop) (q : X → Y → A) {E E' : Set 
     (R : Set Y) : field Γ q E R ⊆ field Γ q E' R :=
   fun _ ⟨x, hx, y, hy, hΓ, he⟩ => ⟨x, h hx, y, hy, hΓ, he⟩
 
-/-- **(4)** If `φ` replaces `E` for `R`, both fields are the same singleton: the replacing answer
-is `E`'s determined answer. -/
 theorem replaces_answer {Γ : X → Y → Prop} {q : X → Y → A} {τ : X → T} {φ : T → Prop}
     {E Rest : Set X} {R : Set Y} (hE : E ⊆ Rest) (hφ : ∀ x ∈ E, φ (τ x))
     (h : Replaces Γ q τ φ E Rest R) :
@@ -721,7 +637,6 @@ theorem image_replEvidence (τ : X → T) (φ : T → Prop) (Rest : Set X) :
 
 variable {Γ : X → Y → Prop} {q : X → Y → A} {τ : X → T} {C : T → Y → Prop} {g : T → Y → A}
 
-/-- **(4)** Nonemptiness of `E`'s field for a new partner is read off the profile. -/
 theorem field_nonempty_iff_meets (hC : ∀ x y, Γ x y ↔ C (τ x) y)
     (hg : ∀ x y, Γ x y → q x y = g (τ x) y) (E : Set X) (R' : Set Y) :
     (field Γ q E R').Nonempty ↔ (τ '' E ∩ ⋃ a, Test C g R' a).Nonempty := by
@@ -733,7 +648,6 @@ theorem field_nonempty_iff_meets (hC : ∀ x y, Γ x y ↔ C (τ x) y)
     obtain ⟨a, ha⟩ := Set.mem_iUnion.1 htS
     exact ⟨a, (mem_field_iff_meets hC hg E R' a).2 ⟨t, htE, ha⟩⟩
 
-/-- **(4)** The replacing field for a new partner is read off the profile. -/
 theorem field_replEvidence_eq (hC : ∀ x y, Γ x y ↔ C (τ x) y)
     (hg : ∀ x y, Γ x y → q x y = g (τ x) y) (φ : T → Prop) (Rest : Set X) (R' : Set Y) :
     field Γ q (replEvidence τ φ Rest) R' =
@@ -742,7 +656,6 @@ theorem field_replEvidence_eq (hC : ∀ x y, Γ x y ↔ C (τ x) y)
   rw [mem_field_iff_meets hC hg, image_replEvidence]
   rfl
 
-/-- **(4)** Whether `φ` replaces `E` for a partner is decided by the hitting profiles. -/
 theorem replaces_iff_meets (hC : ∀ x y, Γ x y ↔ C (τ x) y)
     (hg : ∀ x y, Γ x y → q x y = g (τ x) y) (φ : T → Prop) (E Rest : Set X) (R' : Set Y) :
     Replaces Γ q τ φ E Rest R' ↔
@@ -755,16 +668,12 @@ end Replace
 
 namespace Examples.Replacement
 
-/-- Every pair admissible; the answer is the partner's bit; interface the identity. -/
 def rΓ : Bool → Bool → Prop := fun _ _ => True
 def rq : Bool → Bool → Bool := fun _ y => y
 def E : Set Bool := {true}
 def Rest : Set Bool := Set.univ
 def φ : Bool → Prop := fun t => t = true
 
-/-- **(4) counterexample.** `φ` replaces `E` for partner `{true}` but not for the partner
-`univ` (two answers), nor for the empty partner (empty field), with `E`, `Rest`, `φ`
-unchanged. -/
 theorem replaces_not_reusable :
     Replaces rΓ rq id φ E Rest {true} ∧ ¬ Replaces rΓ rq id φ E Rest Set.univ ∧
       ¬ Replaces rΓ rq id φ E Rest ∅ := by

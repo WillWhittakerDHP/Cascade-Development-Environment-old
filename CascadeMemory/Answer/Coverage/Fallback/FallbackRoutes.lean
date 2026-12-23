@@ -3,28 +3,18 @@ import Cascade.Answer.Which
 import Cascade.Answer.Request
 
 /-!
-# Why a reference fallback is never counted as coverage
+# Covering routes of claims and reference fallbacks
 
-A claim of an account (`Setting.Claim`) is proved **for every policy**.  So if some policy
+A claim of an account (`Setting.Claim`) is proved for every policy.  So if some policy
 registers no route flagged as a reference fallback (`RouteInfo.fallback`), then the covering route of every
-answering or covering claim with a nonempty class is not a fallback (`claim_route_not_fallback`).  So in the
-three settings that have fallbacks (polar, `which`, request) no claim counts a fallback as question-directed coverage:
-this follows from the policy quantifier and the strict policy (`polar_account_directed`, `which_account_directed`,
-`request_account_directed`) and is not a separate check.  In a setting whose only route is a reference procedure that
-every policy registers, such as the supplied setting, nothing prevents that procedure from being the covering route.
-
-Open: an exact procedure that exploits nested or correlated quantifiers.  The polar routes that use the form of a
-quantified question cover one quantifier at the top, with or without a qualification (`unaryQuantifierPoss_eq`,
-`covers_polar_qualified`).  Other quantified questions already have an exact general procedure over acyclic containment
-(`Inquiry.closureRun_complete`), so to state the question one has to supply a class of them, given by an executable
-test, and a measure of work by which the special procedure is to beat the general one.
+answering or covering claim with a nonempty class is not a fallback (`claim_route_not_fallback`).  The strict policy
+gives this for the polar, `which` and request settings (`polar_account_directed`, `which_account_directed`,
+`request_account_directed`).
 -/
 
 namespace Cascade.Answer.Coverage.Fallback
 open Cascade.Answer
 
-/-- **A claim's covering route is registered under every policy**, so it is not a fallback if some policy
-registers none. -/
 theorem claim_route_not_fallback {S : Setting} {Cl : S.Q → Prop} (cl : S.Claim Cl) (p : S.Policy)
     (hp : ∀ rt ∈ S.registry p, (S.info rt.id).fallback = false) {q : S.Q} (hq : Cl q) {r : S.Id}
     (hr : cl.route? = some r) : (S.info r).fallback = false := by
@@ -47,7 +37,6 @@ theorem of_all {S : Setting} {p : S.Policy}
   have := List.all_eq_true.1 h rt hm
   simpa using this
 
-/-- No claim of the polar account has a fallback as its covering route (for a nonempty class). -/
 theorem polar_account_directed (c : Setting.Account.polar.Class) {q : PolarAsk}
     (hq : Setting.Account.polar.classify q = c) {r : PolarRoute}
     (hr : (Setting.Account.polar.claim c).route? = some r) : (PolarRoute.info r).fallback = false :=

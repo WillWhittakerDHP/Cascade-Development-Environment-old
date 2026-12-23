@@ -7,10 +7,8 @@ A relation among several participants can be kept as a set of occurrences with o
 position.  Every first-order question about the joint relations is then answered from the binary ones, by quantifying
 an occurrence at each atom.  Two such representations over the same participants, sorts and names answer all these
 questions alike exactly when they hold the same tuples, so neither the identity of an occurrence nor the number of
-parallel ones is needed.  Questions that count occurrences are outside: see
-`Organization.Language.ParallelOccurrences.counted`.  So is what is reached by passing repeatedly through occurrences
-that need all their sources (conjoining), serve all their targets (distributing) or both (hyperedges): see
-`Cascade.Organization.Occurrence.JointReach`.
+parallel ones is needed (`answers_alike_iff`).  Sentences that count occurrences are not among these questions
+(`Organization.Language.ParallelOccurrences.counted`).
 -/
 
 set_option autoImplicit false

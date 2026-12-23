@@ -1,14 +1,13 @@
 import CascadeMemory.Correspondence.Presentations.StateDependentWords
 
 /-!
-# When no translation of the operations is supplied
+# State-dependent translations of the operations for a given map of states
 
-Words for the operations exist, for a given map of states and up to all later answers of the target, exactly when
-the image of each result of one operation is reachable in the target from the image of the state operated on
-(`exists_translateFrom_iff`).  If every target state is reachable from every other, as with switches that can be set
-independently, words exist for every map of states (`exists_translateFrom_switches`).  Later answers then select no
-map beyond agreement with the present answers.  A map is tested only by restricting the words, for instance to one
-word for each operation (`no_fixed_word_for_press`).
+Words for the operations exist, for a given map of states and up to all later answers of the target, exactly when the
+image of each result of one operation is reachable in the target, up to future equivalence, from the image of the state
+operated on (`exists_translateFrom_iff`).  With two switches that can be set independently, words exist for every map
+of states (`exists_translateFrom_switches`; the letter `(true, b)` sets the first switch to `b` and `(false, b)` the
+second).  One word for each operation need not exist (`no_fixed_word_for_press`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +33,6 @@ theorem exists_translateFrom_iff (act₁ : S₁ → Op₁ → S₁) (act₂ : S�
       h s o _ fun _ _ => trivial, runOps_append]
 
 open Agreement.CommonQuestion in
-/-- A letter `(true, b)` sets the first switch to `b`, and `(false, b)` the second. -/
 theorem exists_translateFrom_switches (τ : Pos → Bool × Bool) :
     ∃ ω : Pos → Unit → List (Bool × Bool), ∀ s w,
       runOps (fun p l => bif l.1 then setX l.2 p else setY l.2 p) (τ s)

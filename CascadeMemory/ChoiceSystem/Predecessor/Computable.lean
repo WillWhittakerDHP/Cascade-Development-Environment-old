@@ -22,8 +22,7 @@ structure ComputablyPresented (M : ℕ → ChoiceSys ℕ ℕ) : Prop where
   resp : ComputablePred fun a : ((ℕ × ℕ) × ℕ) × ℕ => a.2 ∈ (M a.1.1.1).resp a.1.1.2 a.1.2
 
 /-- A certificate scheme for viability: a decidable check of a witness `w` for a verdict on a system
-and a start (`true` for viable), sound for both verdicts.  A post-fixed set containing the start, or
-an ordinal ranking, may need infinitely many checks, and is not by itself such a witness. -/
+and a start (`true` for viable), sound for both verdicts. -/
 structure CertificateScheme (M : ℕ → ChoiceSys ℕ ℕ) where
   Check : (ℕ × ℕ) × Bool → ℕ → Prop
   computable : ComputablePred fun a : ((ℕ × ℕ) × Bool) × ℕ => Check a.1 a.2

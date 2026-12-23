@@ -12,8 +12,7 @@ symmetric, zero or even defined from a referent to itself, or satisfy the triang
 referent at one leaf cannot continue from another (`dist_not_metric`). It fixes neither which connections are direct
 (`direct_not_determined`, on two completions that agree on every route question) nor how far apart in space two
 leaves lie, when positions are supplied beside the completion (`physical_distance_not_determined`). Over declared
-points no single route question, and no negation of one, expresses directness (`direct_not_ans`): routes persist when
-connections are added, and directness is gained and then lost.
+points no single route question, and no negation of one, expresses directness (`direct_not_ans`).
 -/
 
 set_option autoImplicit false

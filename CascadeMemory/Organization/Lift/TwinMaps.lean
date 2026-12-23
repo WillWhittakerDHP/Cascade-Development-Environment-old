@@ -15,8 +15,9 @@ surjective, and the same holds for coverage: either lift alone forces surjectivi
 
 A structure pulled back along a surjection of participants has homomorphisms both ways with the original that fix the
 wholes, and satisfies the same equality-free formulas.  So a property of wholes that homomorphic equivalence respects
-survives twins; the every-pair lift shows that the converse fails (`all_pullback_iff`, `Examples.WeakWholes.big_not_all`),
-and the matching lift does not survive twins, so no equality-free formula defines it.
+survives twins; the every-pair lift shows that the converse fails (`all_pullback_iff`,
+`Examples.WeakWholes.big_not_all`), and the matching lift does not survive twins, so no equality-free formula defines
+it.
 -/
 
 set_option autoImplicit false
@@ -77,7 +78,6 @@ theorem sat_twins_iff {g : P' → P} (hg : Surjective g) (S : IncRel P W) {φ : 
         rintro (_ | _) (_ | ⟨_ | _, _ | ⟨_ | _, _ | _⟩⟩) <;> exact Iff.rfl }
   rw [← h.sat_iff φ hφ, mapAssign_wholes]; rfl
 
-/-- One participant in each whole, the first related to the second; then the first gets a twin. -/
 theorem matchLift_not_twin_invariant : ∃ (P P' : Type) (g : P' → P) (S : IncRel P Bool), Finite P' ∧ Surjective g ∧
     S.allLift false true ∧ S.covLift false true ∧ S.matchLift false true ∧ ¬ (twins g S).matchLift false true := by
   let t : Bool → ℕ := fun b => if b then 1 else 2

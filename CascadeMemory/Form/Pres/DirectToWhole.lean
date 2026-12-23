@@ -3,10 +3,10 @@ import CascadeMemory.Organization.Redescription.Mediation
 /-!
 # Direct to a whole and not to its part
 
-In one completion and one register a referent can be directly connected to a whole and not to a part of it.  This
-compares two pairs of referents.  Whether a fixed pair stays direct when the register changes is another question
-(`Cascade.Organization.Redescription.Mediation.direct_coarsen`,
-`Cascade.Organization.Redescription.Mediation.not_direct_iff`).
+In one completion and one register a referent can be directly connected to a whole and not to a part of it
+(`direct_to_whole_not_part`).  For a fixed pair under a change of register see
+`Cascade.Organization.Redescription.Mediation.direct_coarsen` and
+`Cascade.Organization.Redescription.Mediation.not_direct_iff`.
 -/
 
 set_option autoImplicit false
@@ -14,7 +14,6 @@ set_option autoImplicit false
 namespace Cascade.Form.Pres
 open _root_.Form _root_.Form.Pres
 
-/-- Points `1`, `2`, `3` with connections 1→2 and 2→3, and the whole `4` of `2` and `3`. -/
 theorem direct_to_whole_not_part :
     let P : Pres := ⟨[1, 2, 3, 4], [(2, 4), (3, 4)], [], [], [], [], [], []⟩
     let G : Comp := ⟨[1, 2, 3], fun a => if a ∈ [1, 2, 3] then some a else none, [(1, 2), (2, 3)]⟩

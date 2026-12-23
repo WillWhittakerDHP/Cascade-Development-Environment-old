@@ -78,9 +78,6 @@ theorem isSim_star_iff (D : Set S) :
 theorem V_confine_sub (R : Set S) : V (confine M R) ⊆ V M :=
   (P M).le_gfp fun _ hs => let ⟨ha, c, hc, h⟩ := (P (confine M R)).map_gfp.ge hs; ⟨ha.1, c, hc, h⟩
 
-/-- For `x ∈ I` with `R x y`: `y` continues inside the states that `R` relates to `I` exactly when some
-part of `R` that still relates `x` to `y` has, at every pair with first member in `I`, one choice all of
-whose responses are again related to members of `I`. -/
 theorem mem_V_confine_image_iff (R : S → S → Prop) {I : Set S} {x y : S} (hx : x ∈ I) (hxy : R x y) :
     y ∈ V (confine M {b | ∃ a ∈ I, R a b}) ↔ ∃ W ≤ R, W x y ∧ ∀ a ∈ I, ∀ b, W a b →
       b ∈ M.adm ∧ ∃ c, M.en b c ∧ ∀ b' ∈ M.resp b c, ∃ a' ∈ I, W a' b' := by

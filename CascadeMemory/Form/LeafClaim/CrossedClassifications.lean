@@ -8,8 +8,9 @@ Take two finite classifications by distinct feature codes, each exclusive on the
 prescribe which cross pairs occur on a leaf of `x` (`crossed`).  One valuation, read off the prescription alone, makes
 the compiled test hold on every completion with a leaf of `x` (`crossed_test_holds`), while the formula itself has a
 leaf valuation on `G` exactly when `x` has at least as many leaves as there are prescribed pairs (`crossed_holds_iff`).
-So the flags do not see how many leaves are missing, and that number is unbounded.  The formula has no same-site atom
-(`sames_crossed`), so the guard of `sat_test_iff` holds of it.
+The formula has no same-site atom (`sames_crossed`), so the guard of `sat_test_iff` holds of it.  So for every `k` some
+such formula has a test that holds on every completion with a leaf of `x`, and needs `k` leaves of `x` itself
+(`exists_flags_hold_needing`).
 -/
 
 set_option autoImplicit false
@@ -202,5 +203,20 @@ theorem crossed_test_holds (hx : x ∈ P.openI) (hh : P.isHolder x = true) (hab 
       · exact absurd (e1.trans e2.symm) hj2
   · intro h _ c _ hc
     rw [((hv _ _).1 hc).1]; exact hG
+
+theorem exists_flags_hold_needing (hx : x ∈ P.openI) (hh : P.isHolder x = true) (k : ℕ) :
+    ∃ Φ : SF, Φ.sames = [] ∧ (∃ v, ∀ G, P.Exists G x → (test P Φ Φ).holds P G v) ∧
+      ∀ G, (∃ w, Φ.holds P G w) ↔ Nonempty (Fin k ↪ LeavesOf P G x) := by
+  have hab : Function.Injective (Sum.elim (fun i : Fin k => (i : ℕ)) fun _ : Fin 1 => k) := by
+    rintro (i | i) (j | j) h
+    · exact congrArg _ (Fin.ext h)
+    · exact absurd h i.2.ne
+    · exact absurd h.symm j.2.ne
+    · exact congrArg _ (Subsingleton.elim _ _)
+  refine ⟨crossed _ _ (fun _ _ => true) x, sames_crossed, crossed_test_holds hx hh hab, fun G => ?_⟩
+  rw [crossed_holds_iff hab]
+  let e : Pairs (fun (_ : Fin k) (_ : Fin 1) => true = true) ≃ Fin k :=
+    (Equiv.subtypeUnivEquiv fun _ => rfl).trans (Equiv.prodUnique _ _)
+  exact ⟨fun ⟨f⟩ => ⟨e.symm.toEmbedding.trans f⟩, fun ⟨f⟩ => ⟨e.toEmbedding.trans f⟩⟩
 
 end Cascade.Form.LeafClaim.FlagTranslation

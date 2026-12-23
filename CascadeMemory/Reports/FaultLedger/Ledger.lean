@@ -2,32 +2,32 @@ import Mathlib
 import CascadeMemory.Answer.Field.Persistence.Levels
 
 /-!
-# B067 Part 3 — an exact summary: the fault ledger
+# The fault ledger
 
 Sources `σ` with costs `cost : σ → ℕ`; a base cost `b : H → ℕ` (e.g. `d * changes`). A labelled
 report has a source and a violation indicator `viol : H → Bool`. An explanation is a pair
-`(h, F)` of a history and a set of faulted sources. The **ledger** of a list of labelled reports
+`(h, F)` of a history and a set of faulted sources. The ledger of a list of labelled reports
 gives each explanation its cost `b h + Σ_{s ∈ F} cost s` if every report violated by `h` has its
 source in `F`, and `⊤` otherwise.
 
-The **per-source cost** `pcost xs h = b h + Σ` over the sources of reports violated by `h`.
+The per-source cost is `pcost xs h = b h + Σ` over the sources of reports violated by `h`.
 
-* `ledger_perm` (3a): reading order of labelled reports is invisible to the ledger.
-* `ledger_snoc`, `ledger_append` (3b): the ledger after a new report is a function of the ledger
+* `ledger_perm`: the ledger does not depend on the order of the list of labelled reports.
+* `ledger_snoc`, `ledger_append`: the ledger after a new report is a function of the ledger
   before and the report (`ledgerStep`).
-* `pcost_isLeast`, `pcost_eq_inf` (3c): the per-source cost is the least ledger entry over `F`.
-* `future_of_ledger_eq` (3d): equal ledgers give equal ledgers, costs, minimisers and answers
+* `pcost_isLeast`, `pcost_eq_inf`: the per-source cost is the least ledger entry over `F`.
+* `future_of_ledger_eq`: equal ledgers give equal ledgers, costs, minimisers and answers
   after every continuation.
-* (3e) closed sources: `reduced` minimises the ledger over subsets of a closed set `C` of sources;
+* Closed sources: `reduced` minimises the ledger over subsets of a closed set `C` of sources;
   if no later report carries a source in `C`, it updates exactly (`reduced_append`), recovers the
   cost (`pcost_isLeast_reduced`) and so is future-exact (`future_of_reduced_eq`).
   `reduced_split` and `future_of_two_numbers`: if every source of the file is closed or equal to a
   single open `o`, two numbers per history (the reduced entry with `o` uncharged and with `o`
   charged) are a future-exact summary.
 
-Unlike Part 1's continuations, the penalty a later report adds here depends on the earlier file
-(a later report from an already-charged source adds nothing); this is why the cost alone is not
-exact (Part 2b) and the ledger is.
+The penalty a later report adds depends on the earlier file: a later report from an already-charged
+source adds nothing.  So the cost alone does not determine later costs
+(`Examples.WallWetness.no_exact_update_from_costs`), and the ledger does.
 -/
 
 namespace Cascade.Reports.FaultLedger
@@ -36,11 +36,8 @@ open Answer.Field.Persistence
 
 variable {H σ : Type*} [DecidableEq σ]
 
-/-- A labelled report: a source and the histories violating it.  Three orders are kept apart: that of the events belongs
-to the history `h`; that of production and delivery may enter the label, if the fault model says so; that of a list of
-labelled reports is the order of reading, and only this one is claimed to be invisible (`ledger_perm`).  Two deliveries
-of the same reports may be labelled differently and give opposite answers
-(`Examples.WallWetness.order_matters_d6`). -/
+/-- A labelled report: a source and the histories violating it.  The label may record the order of delivery;
+the order of a list of labelled reports is a separate one. -/
 structure LReport (H σ : Type*) where
   src : σ
   viol : H → Bool
@@ -77,7 +74,7 @@ def ledgerStep (r : LReport H σ) (Λ : H × Finset σ → WithTop ℕ) (e : H �
     WithTop ℕ :=
   if Covers e.2 e.1 r then Λ e else ⊤
 
-/-! ## (3a) order invariance -/
+/-! ## Order invariance -/
 
 theorem ledger_perm {xs ys : List (LReport H σ)} (hp : xs.Perm ys) :
     ledger b cost xs = ledger b cost ys := by
@@ -89,7 +86,7 @@ theorem ledger_perm {xs ys : List (LReport H σ)} (hp : xs.Perm ys) :
   · rw [ite_eq_left hx, ite_eq_left (hiff.1 hx)]
   · rw [ite_eq_right hx, ite_eq_right (fun h => hx (hiff.2 h))]
 
-/-! ## (3b) exact update -/
+/-! ## Exact update -/
 
 theorem ledger_append (xs ys : List (LReport H σ)) (e : H × Finset σ) :
     ledger b cost (xs ++ ys) e =
@@ -109,7 +106,7 @@ theorem ledger_snoc (xs : List (LReport H σ)) (r : LReport H σ) :
   rw [ledger_append]
   simp [ledgerStep]
 
-/-! ## (3c) the cost is the least ledger entry -/
+/-! ## The cost is the least ledger entry -/
 
 lemma covers_violSrc (xs : List (LReport H σ)) (h : H) :
     ∀ r ∈ xs, Covers (violSrc xs h) h r := by
@@ -138,19 +135,17 @@ lemma pcost_le_ledger (xs : List (LReport H σ)) (h : H) (F : Finset σ) :
     exact_mod_cast Nat.add_le_add_left this (b h)
   · exact le_top
 
-/-- **(3c)** The per-source cost is the least ledger entry at `h`. -/
 theorem pcost_isLeast (xs : List (LReport H σ)) (h : H) :
     IsLeast (Set.range fun F => ledger b cost xs (h, F)) (pcost b cost xs h) :=
   ⟨⟨violSrc xs h, ledger_violSrc b cost xs h⟩, by
     rintro _ ⟨F, rfl⟩; exact pcost_le_ledger b cost xs h F⟩
 
-/-- **(3c), finite form.** -/
 theorem pcost_eq_inf [Fintype σ] (xs : List (LReport H σ)) (h : H) :
     (pcost b cost xs h : WithTop ℕ) = Finset.univ.inf fun F => ledger b cost xs (h, F) :=
   le_antisymm (Finset.le_inf fun F _ => pcost_le_ledger b cost xs h F)
     ((Finset.inf_le (Finset.mem_univ (violSrc xs h))).trans (ledger_violSrc b cost xs h).le)
 
-/-! ## (3d) future exactness -/
+/-! ## Future exactness -/
 
 lemma pcost_eq_of_ledger_eq {xs xs' : List (LReport H σ)}
     (he : ledger b cost xs = ledger b cost xs') : pcost b cost xs = pcost b cost xs' := by
@@ -160,8 +155,6 @@ lemma pcost_eq_of_ledger_eq {xs xs' : List (LReport H σ)}
   rw [he] at h1
   exact_mod_cast h1.unique h2
 
-/-- **(3d)** Equal ledgers stay equal under every continuation, and so do the per-source costs,
-the minimiser sets and the present answers (for every projection). -/
 theorem future_of_ledger_eq {xs xs' : List (LReport H σ)}
     (he : ledger b cost xs = ledger b cost xs') (ys : List (LReport H σ)) :
     ledger b cost (xs ++ ys) = ledger b cost (xs' ++ ys) ∧
@@ -173,7 +166,7 @@ theorem future_of_ledger_eq {xs xs' : List (LReport H σ)}
   have hc := pcost_eq_of_ledger_eq b cost hl
   exact ⟨hl, hc, by rw [hc], fun π => by rw [hc]⟩
 
-/-! ## (3e) closed sources -/
+/-! ## Closed sources -/
 
 /-- The ledger minimised over the closed coordinates `K ⊆ C`. -/
 def reduced (C : Finset σ) (xs : List (LReport H σ)) (e : H × Finset σ) : WithTop ℕ :=
@@ -187,7 +180,6 @@ lemma covers_union_iff {G K : Finset σ} {h : H} {r : LReport H σ} (hr : r.src 
   · intro hc hv; exact (hc hv).resolve_right hr
   · intro hc hv; exact Or.inl (hc hv)
 
-/-- **(3e) exact update of the reduced ledger** by later reports whose sources are open. -/
 theorem reduced_append (C : Finset σ) (xs ys : List (LReport H σ))
     (hys : ∀ r ∈ ys, r.src ∉ C) (e : H × Finset σ) :
     reduced b cost C (xs ++ ys) e =
@@ -210,8 +202,6 @@ lemma pcost_le_reduced (C : Finset σ) (xs : List (LReport H σ)) (e : H × Fins
     (pcost b cost xs e.1 : WithTop ℕ) ≤ reduced b cost C xs e :=
   Finset.le_inf fun _ _ => pcost_le_ledger b cost xs e.1 _
 
-/-- **(3e) recovery.** The cost is the least reduced entry over open sets `G` (disjoint from
-`C`). -/
 theorem pcost_isLeast_reduced (C : Finset σ) (xs : List (LReport H σ)) (h : H) :
     IsLeast ((fun G => reduced b cost C xs (h, G)) '' {G | Disjoint G C})
       (pcost b cost xs h) := by
@@ -225,9 +215,6 @@ theorem pcost_isLeast_reduced (C : Finset σ) (xs : List (LReport H σ)) (h : H)
   · exact pcost_le_reduced b cost C xs (h, _)
   · rintro _ ⟨G, -, rfl⟩; exact pcost_le_reduced b cost C xs (h, G)
 
-/-- **(3e) future exactness of the reduced ledger.** If two files have the same reduced ledger on
-open sets, they have the same per-source cost (hence minimisers and answers) after every
-continuation whose sources are all open. -/
 theorem future_of_reduced_eq (C : Finset σ) {xs xs' : List (LReport H σ)}
     (he : ∀ h G, Disjoint G C → reduced b cost C xs (h, G) = reduced b cost C xs' (h, G))
     (ys : List (LReport H σ)) (hys : ∀ r ∈ ys, r.src ∉ C) :
@@ -246,7 +233,6 @@ theorem future_of_reduced_eq (C : Finset σ) {xs xs' : List (LReport H σ)}
 
 /-! ### Two numbers per history -/
 
-/-- Adding sources that no report of the file carries adds their cost. -/
 lemma ledger_add_absent (xs : List (LReport H σ)) (h : H) (F E : Finset σ)
     (hE : ∀ r ∈ xs, r.src ∉ E) (hd : Disjoint F E) :
     ledger b cost xs (h, F ∪ E) = ledger b cost xs (h, F) + ((∑ s ∈ E, cost s : ℕ) : WithTop ℕ) := by
@@ -265,9 +251,6 @@ lemma inf_add_const {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (f : ι → W
   · rw [hfi]; exact Finset.inf_le hi
   · exact Finset.le_inf fun j hj => add_le_add_left (Finset.inf_le hj) c
 
-/-- **Two numbers per history.** Suppose every source of the file `xs` is closed (in `C`) or is
-the single source `o`. Then on every open set `G` the reduced ledger is the reduced entry
-at `G ∩ {o}` (that is: `o` charged or not) plus the cost of the remaining (absent) sources. -/
 theorem reduced_split (C : Finset σ) (o : σ) (xs : List (LReport H σ))
     (hxs : ∀ r ∈ xs, r.src ∈ C ∨ r.src = o) (h : H) (G : Finset σ) (hG : Disjoint G C) :
     reduced b cost C xs (h, G) =
@@ -303,10 +286,6 @@ lemma filter_eq_o (G : Finset σ) (o : σ) :
   · left; ext s; simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
     rintro hs rfl; exact h hs
 
-/-- **Two numbers per history suffice.** If both files carry only closed sources and the open
-source `o`, and agree on the two numbers `reduced (h, ∅)` (`o` uncharged) and `reduced (h, {o})`
-(`o` charged) for every `h`, then their per-source costs agree after every continuation whose
-sources are open. -/
 theorem future_of_two_numbers (C : Finset σ) (o : σ) {xs xs' : List (LReport H σ)}
     (hxs : ∀ r ∈ xs, r.src ∈ C ∨ r.src = o) (hxs' : ∀ r ∈ xs', r.src ∈ C ∨ r.src = o)
     (h0 : ∀ h, reduced b cost C xs (h, ∅) = reduced b cost C xs' (h, ∅))

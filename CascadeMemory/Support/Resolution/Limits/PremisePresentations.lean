@@ -28,7 +28,7 @@ theorem resolving_presentation_iff_not_complete :
 
 theorem agreeExcludes_iff_classes_resolve {ι β A : Type} [Nonempty A] {R : (ι → β) → A → Prop}
     {D : Set (ι → β)} (hc : ObsComplete (mentionSome R) D) (J : Set ι) :
-    Excludes (obsBase R D) agreePrem (fun _ => ()) Set.univ J ↔
+    Excludes (Obs (mentionSome R) D) agreePrem (fun _ => ()) Set.univ J ↔
       ∀ c ∈ D, {x | x ∈ D ∧ ∀ i ∈ J, x i = c i} ∈ mentionSome R := by
   constructor
   · intro h c _
@@ -42,11 +42,9 @@ theorem agreeExcludes_iff_classes_resolve {ι β A : Type} [Nonempty A] {R : (ι
     exact hO.1 (mentionSome_down R _ O (show O ⊆ {x | x ∈ D ∧ ∀ i ∈ J, x i = c i} from fun x hx =>
       ⟨hOD hx, fun i hi => hag i hi x hx c hcO⟩) (h c (hOD hcO)))
 
-/-- The premises may depend on `D` and `f`. Agreement across the obstruction does give the
-determining sets (`agreeExcludes_iff_determines`), so it is not lifted from situations. -/
 theorem no_lifted_premises_determine :
     ∃ (D : Set (Fin 3 → Bool)) (f : (Fin 3 → Bool) → Bool), ∀ prem : Fin 3 → (Fin 3 → Bool) → Prop,
-      ¬ ∀ J, Excludes (obsBase (fun x b => f x = b) D) (obsPrem prem) (fun _ => ()) Set.univ J ↔
+      ¬ ∀ J, Excludes (Obs (mentionSome (fun x b => f x = b)) D) (obsPrem prem) (fun _ => ()) Set.univ J ↔
         Support.Relevance.Determines D f J := by
   let v (a b c : Bool) : Fin 3 → Bool := ![a, b, c]
   let f : (Fin 3 → Bool) → Bool := fun x => x 0 && x 1 == x 2

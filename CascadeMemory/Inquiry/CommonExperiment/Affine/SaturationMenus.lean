@@ -5,16 +5,16 @@ import Mathlib
 # Saturation and the size of the menu
 
 Laws that saturate at a level displayed before the command have obstructions cut out by one inequality.
-The number of inequalities does not bound the menu needed, even one designed for the given obstructions:
-no finite menu may do, and when the displayed level is confined to `[0, 1]` two obstructions, each avoided by
-one constant command, can have finite common menus, but only arbitrarily large ones.
+The number of inequalities does not bound the menu needed.  For the reply `u` against `min u z`, with `z` the displayed
+level, no nonempty menu bounded above suffices (`saturation_needs_unbounded_menu`).  For `z` in `[0, 1]` and the reply
+`u` against `min u z` and against `max u (z + ε)`, each obstruction is avoided by one constant command and some finite
+menu serves both, but every such menu has more than `1 / ε` settings (`saturation_menu_card`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
 
-/-- The reply `u` against the reply `min u z`, saturated at the displayed level `z`. -/
 theorem saturation_needs_unbounded_menu :
     let P : Hist ℝ 1 → Prop := fun r : ℝ × ℝ × ℝ => r.2.2 = r.2.1 ∧ r.2.2 = min r.2.1 r.1
     Avoids Set.univ P ∧ ∀ S : Set ℝ, S.Nonempty → BddAbove S → ¬ Avoids S P := by
@@ -28,9 +28,6 @@ theorem saturation_needs_unbounded_menu :
     linarith
   · exact fun h => (avoids_one_iff hne _).1 h ⟨z, fun u hu => ⟨u, rfl, (min_eq_left (hz hu)).symm⟩⟩
 
-/-- The reply `u` against `min u z` and against `max u (z + ε)`, for a displayed level `z ∈ [0, 1]`. One constant
-command separates each pair, and some finite menu serves a common plan, but every such menu has more than
-`1 / ε` settings. -/
 theorem saturation_menu_card {ε : ℝ} (hε : 0 < ε) :
     let P : Bool → Hist ℝ 1 → Prop := fun i (r : ℝ × ℝ × ℝ) => r.1 ∈ Set.Icc 0 1 ∧ r.2.2 = r.2.1 ∧
       r.2.2 = if i then min r.2.1 r.1 else max r.2.1 (r.1 + ε)

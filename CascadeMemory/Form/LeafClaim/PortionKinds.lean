@@ -8,9 +8,8 @@ no connection, and let no holder below a quantified scope have a declared part. 
 each set of the features of `χ`, saying that some leaf of the holder has exactly those features, translates `χ`: the
 compiled test is satisfiable exactly when `χ` holds in some completion with a leaf valuation (`sat_test_iff`).  Two
 tests give the possible answers to a question under a premise, and the procedure refuses outside the guard
-(`possibleAnswers`, `possibleAnswers_spec`).  Whole
-routes may occur in `χ`.  With `k` distinct features a holder gets `2 ^ k` flags.  Decoding may add leaves to the
-completion.
+(`possibleAnswers`, `possibleAnswers_spec`).  Whole routes may occur in `χ`.  With `k` distinct features a holder gets
+`2 ^ k` flags.
 -/
 
 set_option autoImplicit false
@@ -159,7 +158,6 @@ theorem compile_iff (hH : P.Completes H) (hr : ∀ S T ℓ, P.Ans G S T ℓ ↔ 
     simp only [compile, Lf.holds, QF.holds, compile_iff hH hr hx p he.1 hf.1 fun x h => hv x (.inl h),
       compile_iff hH hr hx q he.2 hf.2 fun x h => hv x (.inr h)]
 
-/-- The leaves of a holder without declared parts are its own. -/
 theorem den_iff_owner (hs : P.struct = true) (hG : P.Completes G) {h l : ℕ} (hc : P.hasChild h = false)
     (hl : l ∈ G.leaves) : P.den G h l ↔ G.owner l = some h := by
   refine ⟨fun ⟨o, ho, hx⟩ => ?_, fun ho => ⟨h, ho, P.self_mem_ups h⟩⟩

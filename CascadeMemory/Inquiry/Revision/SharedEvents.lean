@@ -1,21 +1,16 @@
 import CascadeMemory.Inquiry.Revision.Redesignation
 
 /-!
-# Finding that an event was not shared
+# Renaming a shared event
 
-Two parts act together, and an event taken to be common to both is found to belong to one part alone.  What occurred in
-each part is unchanged; only the identification of events is revised, as when a report is re-designated.  A joint word
-restricts to each part's run, so a letter in a part's run lies in that part's alphabet: the letter cannot be taken out
-of the alphabet while the run is kept (`shared_word_limits`).  The revision is a renaming of the letter in one run, and a
-renaming that the system follows leaves the part's present at every position as it was (`present_map`).
+If a renaming of labels carries the transitions of one system along a run to those of another, and its initial present
+to the same, the presents along the run are unchanged (`present_map`).  In the example of `Redesignation`, renaming
+the shared letter in the second part's run leaves its presents as they were (`present_private`), and there is a joint
+return after the renaming and none before (`private_joint_returns`, `shared_no_joint_return`).
 
-In the example the renaming alone creates the warrant for a return of the whole: `shared_no_joint_return` against
-`private_joint_returns`, with the first part and its run the same and the second part's presents unchanged
-(`present_private`).
-
-Equivalently, both words are kept and one letter less has to be matched between them: after the renaming two prefixes fit
-together exactly when they agree on the other shared letters
-(`Cascade.Histories.JointReturns.UnavoidableCuts.consistentCut_split_iff`).
+Without the clause that a joint word uses only letters of the two alphabets, a letter of neither gives a joint return
+in that example; and the run with the shared letter is the projection of no word once that letter is outside the
+second alphabet (`shared_word_limits`).
 -/
 
 set_option autoImplicit false
@@ -39,9 +34,6 @@ theorem present_private (k : ℕ) : present (Tc .s') (vT .s') k = present (Tc .s
     simp only [vT, List.mem_cons, List.not_mem_nil, or_false] at hl
     rcases hl with rfl | rfl | rfl | rfl <;> simp [Tc]) k
 
-/-- First, without the clause that a joint word uses only letters of the two alphabets, a letter of neither gives a
-return at once, both parts standing still.  Second, the run with the shared letter has no joint word once
-that letter is outside the second alphabet. -/
 theorem shared_word_limits :
     (∃ w, proj AS w = uS ∧ proj BShared w = vT .s ∧ JointReturns AS BShared Sc (Tc .s) w) ∧
       ∀ B : Lab → Bool, B .s = false → ¬ ∃ w, proj B w = vT .s :=

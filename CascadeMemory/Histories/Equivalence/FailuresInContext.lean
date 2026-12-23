@@ -1,25 +1,23 @@
 import CascadeMemory.Histories.Equivalence.RefinementReadings
 
 /-!
-# Failures in synchronous contexts, and what they leave out
+# Failures in synchronous contexts
 
 A joint failure splits its refused labels between the two parts (`failures_sync_iff`), so in a synchronous composition
-over fixed alphabets a part may be replaced by one with equal failures (`failEq_sync`).  This is about finite visible
-runs: no step here is internal.  If some labels are hidden afterwards, the refusals at presents with no hidden step are
-still equal (`failEq_hide`); whether the hidden steps can go on forever is not settled, because equal failures do not
-say whether an infinite run exists (`failEq_not_infinite_run`).  Nor do they say, even for finitely many presents,
-whether an infinite word has a fair run (`failEq_not_fair_run`).
-
-The substitution concerns parts that meet only in the labels they share.  If what the parts may be is correlated by a
-witness they share, replacing each by what is adequate for it alone can fail for both together
-(`Form.Splits.PromiseCut.const_pair_not_adequate`).
+over fixed alphabets a part may be replaced by one with equal failures (`failEq_sync`).  No step here is internal.  If
+some labels are hidden afterwards, the refusals at presents with no hidden step are still equal (`failEq_hide`).  Equal
+failures do not determine whether an infinite run exists (`failEq_not_infinite_run`: chains of every finite length,
+without and with a present that steps to itself).  Nor do they determine, even for finitely many presents, whether an
+infinite word has a fair run (`failEq_not_fair_run`: every infinite run under `false` from `0` enables `true` infinitely
+often, and one from `2` enables it only at the start).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.Equivalence
 
-open Dynamics.Runs (LTS Run)
+open Dynamics.Bisimulation (LTS)
+open Dynamics.Runs (Run)
 open Dynamics.Bisimulation.Examples.Counter (CT St Step)
 open JointReturns (sync proj run_sync_iff)
 open FutureTests.Calculus (post)
@@ -34,15 +32,15 @@ theorem failures_sync_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [Decida
   constructor
   · rintro ⟨⟨z, z'⟩, hr, hR⟩
     obtain ⟨h, h'⟩ := (run_sync_iff S T A B).1 hr
-    refine ⟨{a | A a ∧ ∀ u, ¬ S.step z a u}, {a | B a ∧ ∀ u, ¬ T.step z' a u}, fun _ h => h.1, fun _ h => h.1,
+    refine ⟨{a | A a ∧ ∀ u, ¬ S.step a z u}, {a | B a ∧ ∀ u, ¬ T.step a z' u}, fun _ h => h.1, fun _ h => h.1,
       fun a ha => ?_, ⟨z, h, fun _ h => h.2⟩, ⟨z', h', fun _ h => h.2⟩⟩
     by_contra hn
     simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_and, not_forall, not_not] at hn
-    have h₁ : ∃ u, (A a → S.step z a u) ∧ (¬ A a → u = z) := by
+    have h₁ : ∃ u, (A a → S.step a z u) ∧ (¬ A a → u = z) := by
       by_cases hA : A a
       · exact (hn.1 hA).imp fun _ h => ⟨fun _ => h, fun h => absurd hA h⟩
       · exact ⟨z, fun h => absurd h hA, fun _ => rfl⟩
-    have h₂ : ∃ u, (B a → T.step z' a u) ∧ (¬ B a → u = z') := by
+    have h₂ : ∃ u, (B a → T.step a z' u) ∧ (¬ B a → u = z') := by
       by_cases hB : B a
       · exact (hn.2 hB).imp fun _ h => ⟨fun _ => h, fun h => absurd hB h⟩
       · exact ⟨z', fun h => absurd h hB, fun _ => rfl⟩
@@ -71,11 +69,10 @@ theorem failEq_hide {S : LTS X L} (H : Set L) [DecidablePred (· ∈ H)] {x x' :
     ext; simp [hiddenFailures, Failures]
   rw [key, key, h]
 
-/-- `s` steps to chains of every finite length, `t` to these and to a present that steps to itself. -/
 theorem failEq_not_infinite_run :
-    let S : LTS St Unit := ⟨fun x a y => CT.step a x y⟩
-    FailEq S .s .t ∧ (∃ f : ℕ → St, f 0 = .t ∧ ∀ n, S.step (f n) () (f (n + 1))) ∧
-      ¬ ∃ f : ℕ → St, f 0 = .s ∧ ∀ n, S.step (f n) () (f (n + 1)) := by
+    let S : LTS St Unit := CT
+    FailEq S .s .t ∧ (∃ f : ℕ → St, f 0 = .t ∧ ∀ n, S.step () (f n) (f (n + 1))) ∧
+      ¬ ∃ f : ℕ → St, f 0 = .s ∧ ∀ n, S.step () (f n) (f (n + 1)) := by
   intro S
   have chain (w : List Unit) : Run S (.node w.length) w (.node 0) := by
     induction w with
@@ -109,14 +106,12 @@ theorem failEq_not_infinite_run :
     cases this
     exact no _ _ e
 
-/-- Under the label `false`, every infinite run from `0` enables `true` infinitely often and never takes it.  From `2`
-there is a run that enables it only at the start. -/
 theorem failEq_not_fair_run :
-    let S : LTS (Fin 4) Bool := ⟨fun x a y => (x, a, y) ∈ [(0, false, 0), (0, false, 1), (1, false, 0), (2, false, 0),
+    let S : LTS (Fin 4) Bool := ⟨fun a x y => (x, a, y) ∈ [(0, false, 0), (0, false, 1), (1, false, 0), (2, false, 0),
       (2, false, 1), (2, false, 3), (3, false, 3), (0, true, 0), (2, true, 0)]⟩
     FailEq S 0 2 ∧
-      (∀ f : ℕ → Fin 4, f 0 = 0 → (∀ n, S.step (f n) false (f (n + 1))) → ∀ n, ∃ m ≥ n, ∃ y, S.step (f m) true y) ∧
-      ∃ f : ℕ → Fin 4, f 0 = 2 ∧ (∀ n, S.step (f n) false (f (n + 1))) ∧ ∀ m > 0, ¬ ∃ y, S.step (f m) true y := by
+      (∀ f : ℕ → Fin 4, f 0 = 0 → (∀ n, S.step false (f n) (f (n + 1))) → ∀ n, ∃ m ≥ n, ∃ y, S.step true (f m) y) ∧
+      ∃ f : ℕ → Fin 4, f 0 = 2 ∧ (∀ n, S.step false (f n) (f (n + 1))) ∧ ∀ m > 0, ¬ ∃ y, S.step true (f m) y := by
   intro S
   refine ⟨?_, fun f h₀ hf n => ?_, fun n => if n = 0 then 2 else 3, rfl, fun n => ?_, fun m hm => ?_⟩
   · refine (failEq_iff_fut S 0 2).2 (le_fut (fun D D' => D = D' ∨ D = {0} ∧ D' = {2} ∨ D = {0, 1} ∧ D' = {0, 1, 3})

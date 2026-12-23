@@ -1,6 +1,6 @@
 import Cascade.Language.Basic
 import Cascade.Support
-import CascadeMemory.Reference.Kinds.Existence
+import CascadeMemory.Language.GapCodes.PairCode
 
 /-!
 # Edits of the evidence for a presupposition
@@ -32,7 +32,7 @@ theorem field_accept_denial :
   rw [Question.field, Question.field, Field, Field, ← Set.image_inter_preimage]
   congr 2; ext I; simp [Question.answer_inapplicable_iff]
 
-open Reference.Kinds.Existence (collapse) in
+open GapCodes (collapse) in
 theorem field_eq_iff_collapse :
     q.field Γ = q.field Γ' ↔
       collapse '' q.field (Γ ∩ {I | sat I Assign.empty q.presup}) =
@@ -50,8 +50,6 @@ theorem field_eq_iff_collapse :
   ext a
   cases a <;> simp_all [collapse]
 
-/-- With `I` where the presupposition holds and `J` where it fails: after the acceptance the two families have one
-field, and before it they have two. -/
 theorem field_accept_not_injective {I J : Interp σ E} (hI : sat I Assign.empty q.presup)
     (hJ : ¬ sat J Assign.empty q.presup) :
     q.field ({I} ∩ {I | sat I Assign.empty q.presup}) = q.field ({I, J} ∩ {I | sat I Assign.empty q.presup}) ∧

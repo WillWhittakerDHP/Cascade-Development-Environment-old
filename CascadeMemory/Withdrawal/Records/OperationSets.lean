@@ -1,23 +1,21 @@
 import CascadeMemory.Withdrawal.Records.BooleanCorrections
 
 /-!
-# Which operations make correction tables multiply
+# The operations on two states with exponentially many correction tables
 
 On two states, with every step open to correction, the tables multiply exponentially, so that a record needs memory
 linear in the length, exactly when `id` and `not` are both available (`twoLoops_bool_iff`).  Then there are at least
 `2 ^ (n - 1)` at every length `n ≥ 1`: `ncard_tables_flags` counts them for `id` and `not` alone, and
 `ncard_tables_bool` with constants as well, at `n ≥ 2`.  Otherwise there are at most `4 * n + 1` at length `n`
 (`ncard_tables_bool_le`).  Their number is bounded exactly when there is at most one operation, or all are constant, or
-all fix the start state (`tables_bool_bounded_iff`).  So `not` with a constant generates a permutation and still needs
-only logarithmic memory; and on three states two operations whose composites contain no group but the trivial one can
-need linear memory (`aperiodic_twoLoops`).
+all fix the start state (`tables_bool_bounded_iff`).  On three states two operations whose composites contain no group
+but the trivial one can need linear memory (`aperiodic_twoLoops`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Withdrawal.Revision
 
-/-- The tables of histories over `id` and `not` alone. -/
 theorem ncard_tables_flags (n : ℕ) (q : Bool) :
     (Set.range (table (n := n) q)).ncard = if Even n then 2 ^ n else 2 ^ (n - 1) := by
   rw [← Nat.card_coe_set_eq]

@@ -1,16 +1,19 @@
 import CascadeMemory.Support.Relevance.Limits
 
 /-!
-# What a gate can learn from the coordinates at which a reading departs
+# What the coordinates at which a reading departs settle
 
 A reading is faithful to an inhabited contract box when the box attains its value.  The set of departed coordinates
-settles faithfulness for every two-valued question exactly when a nonempty set of departures leaves one reading; point
-contracts over `Bool` suffice for this and are not necessary.  A gate that may look at the other coordinates of the
-supplied reading, though not at the coordinate it is judging, can be sound and,
-when finitely many coordinates determine the question, refuse no more than the flip gate does.
-For the disjunction box it is exact, where a fixed set of coordinates cannot be, and where no least sound set exists.
-It is not exact in general: on a single coordinate, a sound gate that ignores the value there must refuse a harmless
-departure along with a harmful one.
+settles faithfulness for every two-valued question exactly when a nonempty set of departures leaves one reading
+(`departures_decide_iff`); point contracts over `Bool` suffice for this (`eq_of_departures_bool`) and are not necessary
+(`departures_decide_without_points`).
+
+The gate `Demanded` depends on the other coordinates of the supplied reading and not on the one it judges
+(`demanded_update`), and it is unchanged by renaming the instances and recoding their values (`demanded_recode`).  It is
+sound (`demanded_gate_sound`) and, when finitely many coordinates determine the question, refuses no more than the flip
+gate does (`demanded_gate_of_flip_gate`).  For the disjunction box it is exact (`Limits.OrBox.demanded_gate_exact`), and
+there no least sound set of coordinates exists (`Limits.OrBox.no_least_gate`).  It is not exact in general: on a single
+coordinate, a sound gate that ignores the value there must refuse a harmless departure (`Limits.blind_gate_not_exact`).
 -/
 
 set_option autoImplicit false
@@ -43,7 +46,6 @@ theorem departures_decide_iff {K : ι → β → Prop} (hK : ∀ i, ∃ b, K i b
 theorem eq_of_departures_bool {k σ σ' : ι → Bool} (h : ∀ i, σ i = k i ↔ σ' i = k i) : σ = σ' :=
   funext fun i => by have := h i; revert this; cases σ i <;> cases σ' i <;> cases k i <;> simp
 
-/-- A contract with two allowed values and one departure: the departure set still settles faithfulness. -/
 theorem departures_decide_without_points (f : (Unit → Fin 3) → Bool) (σ σ' : Unit → Fin 3)
     (h : ∀ i, σ i ≠ 2 ↔ σ' i ≠ 2) :
     Faithful f (fun _ b => b ≠ 2) σ ↔ Faithful f (fun _ b => b ≠ 2) σ' := by
@@ -58,11 +60,10 @@ section Demand
 variable [DecidableEq ι]
 
 /-- With the other coordinates as supplied, some value at `i` would make the reading unfaithful.  The other coordinates
-are not presumed to respect their contracts. -/
+may depart from their contracts. -/
 def Demanded (f : (ι → β) → γ) (K : ι → β → Prop) (σ : ι → β) (i : ι) : Prop :=
   ∃ b, ¬ Faithful f K (Function.update σ i b)
 
-/-- The demand at `i` does not consult the value supplied at `i`. -/
 theorem demanded_update {f : (ι → β) → γ} {K : ι → β → Prop} {σ : ι → β} {i : ι} (b : β) :
     Demanded f K (Function.update σ i b) i ↔ Demanded f K σ i := by
   simp [Demanded]
@@ -72,7 +73,6 @@ theorem demanded_gate_sound {f : (ι → β) → γ} {K : ι → β → Prop} {�
   by_contra hn
   exact hn ⟨σ, fun i => h i ⟨σ i, by rwa [Function.update_eq_self]⟩, rfl⟩
 
-/-- A reading the flip gate accepts, the demand gate accepts. -/
 theorem demanded_gate_of_flip_gate {f : (ι → β) → γ} {K : ι → β → Prop} (hK : ∀ i, ∃ b, K i b) (R : Finset ι)
     (hR : Determines Set.univ f ↑R) {σ : ι → β} (h : ∀ i, Flip Set.univ f i → K i (σ i)) (i : ι)
     (hi : Demanded f K σ i) : K i (σ i) := by
@@ -84,7 +84,6 @@ theorem demanded_gate_of_flip_gate {f : (ι → β) → γ} {K : ι → β → P
     refine ⟨τ, hτ, e.trans (by_contra fun hne => hf ⟨σ, trivial, _, trivial, fun j hj => ?_, hne⟩)⟩
     simp [hj]
 
-/-- Renaming the instances and recoding the values of each renames the demands. -/
 theorem demanded_recode {κ α : Type} [DecidableEq κ] (e : κ ≃ ι) (v : ι → α ≃ β) (f : (ι → β) → γ)
     (K : ι → β → Prop) (σ : κ → α) (k : κ) :
     Demanded (fun ρ : κ → α => f fun i => v i (ρ (e.symm i))) (fun k a => K (e k) (v (e k) a)) σ k ↔
@@ -138,7 +137,6 @@ theorem no_least_gate : ¬ ∃ E, IsLeast {E | GateSound ff E K} E := by
   obtain ⟨i, hi⟩ := gateSound_iff.1 hE
   exact absurd ((h 0 hi).symm.trans (h 1 hi)) (by decide)
 
-/-- A sound gate that does not depend on which instance is called first demands both. -/
 theorem eq_univ_of_swap {E : Set (Fin 2)} (h : GateSound ff E K) (hs : ∀ i ∈ E, Equiv.swap 0 1 i ∈ E) :
     E = Set.univ := by
   obtain ⟨i, hi⟩ := gateSound_iff.1 h

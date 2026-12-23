@@ -31,8 +31,6 @@ theorem adjoin_fibres {M W : Type} (I : M → W → Prop) (u v : W) :
   ⟨fun _ _ => Iff.rfl, fun _ _ => Iff.rfl, fun _ => by simp [ShareM, adjoin, fib, or_and_right, exists_or],
     fun _ _ h h' => ⟨none, .inl h, .inr h'⟩⟩
 
-/-- Two wholes with one participant each, and their union adjoined.  No map back fixes the old participants and wholes,
-the two participants become co-members, and the two old wholes are joined through the new one without overlapping. -/
 theorem separate_fibres : let I : Bool → Bool → Prop := Eq
     let J := adjoin I (fib I false ∪ fib I true)
     HomEquiv (incInterp I) (incInterp J) ∧ (¬ ∃ r, PresRetraction I (fib I false ∪ fib I true) r) ∧

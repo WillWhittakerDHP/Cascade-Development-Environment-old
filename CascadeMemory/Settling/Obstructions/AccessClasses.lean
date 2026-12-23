@@ -4,12 +4,9 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessExactness
 # Obstructions one access class at a time
 
 Situations that the accessible tests `A` do not tell apart form a class.  Restricting a demand to a class keeps its
-obstructions, and these are the minimal A-obstructions inside the class (`minimal_aObstruction_image_iff`), so
-`determines_mentionSome_iff` and `minimals_blocker_minimals` hold class by class.  The witness size under access is the
-largest one over the classes (`kWitnessedOn_inseparable_iff`): computing it takes one access-blind computation per
-class, and with no accessible test it is the access-blind problem itself.  That problem is already hard: for responses
-that are the edges of a graph the witness size is the largest size of a minimal vertex cover, and deciding whether it is
-at least a given `k` is known to be NP-complete (`Inquiry.Issues.AvoidedResponses`, where this is cited, not proved).
+obstructions, and with a response available these are the minimal A-obstructions inside the class
+(`minimal_aObstruction_image_iff`).  The witness size under access is the largest one over the classes
+(`kWitnessedOn_inseparable_iff`).
 -/
 
 set_option autoImplicit false
@@ -30,7 +27,8 @@ theorem isObstruction_image_iff {f : X' → X} (hf : Injective f) (S : Set X') :
   refine and_congr (not_congr (image_mem_mentionSome_iff f S)) ⟨fun h T hT => ?_, fun h T hT => ?_⟩
   · exact (image_mem_mentionSome_iff f T).1 (h _ (hf.image_strictMono hT))
   · obtain ⟨T, -, rfl⟩ := Set.subset_image_iff.1 hT.subset
-    exact (image_mem_mentionSome_iff f T).2 (h T ⟨(Set.image_subset_image_iff hf).1 hT.1, fun k => hT.2 (Set.image_mono k)⟩)
+    exact (image_mem_mentionSome_iff f T).2
+        (h T ⟨(Set.image_subset_image_iff hf).1 hT.1, fun k => hT.2 (Set.image_mono k)⟩)
 
 theorem minimal_aObstruction_image_iff [Nonempty Y] {C : Set X} (hC : Inseparable t A C) (S : Set C) :
     Minimal (IsAObstruction R t A) (Subtype.val '' S) ↔ IsObstruction (mentionSome fun x : C => R x) S := by

@@ -6,11 +6,11 @@ import CascadeMemory.Standin.HiddenRoutes.ShortestWalks
 Let `σ` give each slot a sort, and count only the hidden slots that are not forced.  The questions are those with a
 route in the upper graph, for which the least cap is defined.  For one question the least cap is the forced hidden
 count plus the least number of sorts met by a route exactly when for every route there is a route, possibly the same
-one, with at most as many such slots as the first meets sorts (`isLeast_sorts_iff`); then, if the ends are forced, the least cap is at most the
-forced count plus the smaller of `ℓ - 1` and the number of sorts (`leastCap_le_sorts`).  A map to representatives that
-fixes every slot not so counted and preserves the ends and the edges of the upper graph is enough
-(`exists_route_le_sorts`, its fibres being the sorts).  For all bounded questions at once, whatever slots they name,
-the least caps count sorts exactly when no walk of the upper graph joins two distinct such slots of one sort
+one, with at most as many such slots as the first meets sorts (`isLeast_sorts_iff`); then, if the ends are forced, the
+least cap is at most the forced count plus the smaller of `ℓ - 1` and the number of sorts (`leastCap_le_sorts`).  A map
+to representatives that fixes every slot not so counted and preserves the ends and the edges of the upper graph is
+enough (`exists_route_le_sorts`, its fibres being the sorts).  For all bounded questions at once, whatever slots they
+name, the least caps count sorts exactly when no walk of the upper graph joins two distinct such slots of one sort
 (`forall_isLeast_sorts_iff`).  Without a condition the count fails: on the chain `Examples.Chain3`, with one sort for
 its two hidden slots, it gives 1 and the least cap is 2 (`Examples.Chain3.leastCap_eq`).
 -/
@@ -65,7 +65,6 @@ theorem leastCap_le_sorts (h : ULinkQ n ℓ S T p.hiN) (hS : S ⊆ forced p) (hT
     · exact (w.mem_dropLast u hu).resolve_right fun e => hn (hT (e ▸ hz))
   · exact Finset.card_le_card (Finset.image_subset_image Finset.inter_subset_right)
 
-/-- The sorts are the fibres of `ρ`. -/
 theorem exists_route_le_sorts (ρ : Fin n → Fin n) (hρ : ∀ u ∉ hidden \ (forced p).toFinset, ρ u = u)
     (hS : ∀ a ∈ S, ρ a ∈ S) (hT : ∀ z ∈ T, ρ z ∈ T)
     (hE : ∀ e ∈ p.hiN, ∀ u v : Fin n, e.src = u.val → e.dst = v.val →

@@ -4,16 +4,15 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.LinearLaws
 # A command to avoid that depends on the readings
 
 By `bad_command_depends_on_readings`, if only feedback separates a flat pair then at some round the command to
-avoid depends on the earlier readings.  For linear laws this dependence is not sufficient: a preset course may
-separate the pair by leaving, at an earlier round, the commands after which the dependence arises.
+avoid depends on the earlier readings.  For linear laws this dependence is not sufficient
+(`dependent_command_not_sufficient`): for the laws `y = (s, s + u₀, u₁)` and `y = (s, s, s)`, with `s` hidden, the
+second command to avoid after `u₀ = 0` is `y₀`, and every course with `u₀ ≠ 0` separates.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
 
-/-- The laws are `y = (s, s + u₀, u₁)` and `y = (s, s, s)`, with `s` hidden. After `u₀ = 0` the second command
-to avoid is `y₀`; every course with `u₀ ≠ 0` separates. -/
 theorem dependent_command_not_sufficient : ∃ L L' : LinearLaw ℝ 2,
     (∀ r, L.Both L' r ↔ commands r 0 = 0 ∧ ∀ j, readings r j = commands r 1) ∧
     (∀ w : Fin 2 → ℝ, (∀ r, L.Both L' r → commands r ≠ w) ↔ w 0 ≠ 0) ∧

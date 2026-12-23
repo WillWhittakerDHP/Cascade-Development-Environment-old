@@ -4,12 +4,11 @@ import Cascade.Reference.Supplier
 /-!
 # Asking whether a whole reaches a bearer
 
-The atom `reaches t Y ℓ` says that what `t` denotes reaches the whole `Y` within `ℓ` edges.  Its forward counterpart, that
-`Y` reaches what `t` denotes, needs no new atom of the formula language.  Reversing the edges of an organization turns
-one reading into the other (`reaches_reversed`), and one supplier can give both, with a second whole `n + Y` read in the
-reversed organization for each blob `Y` of an organization with `n` blobs (`reaches_twoWay`).  Questions about the
-original wholes keep their verdicts (`semanticAnswerA_twoWay`), and one formula may read both directions.  A decider of
-`twoWay O` must declare `2 * O.n` wholes for the scope checks to accept questions about all of them.
+The atom `reaches t Y ℓ` says that what `t` denotes reaches the whole `Y` within `ℓ` edges.  Reversing the edges of an
+organization turns it into its forward counterpart, that `Y` reaches what `t` denotes (`reaches_reversed`).  One
+supplier can give both, with a second whole `n + Y` read in the reversed organization for each blob `Y` of an
+organization with `n` blobs (`reaches_twoWay`).  Questions about the original wholes keep their verdicts
+(`semanticAnswerA_twoWay`).
 -/
 
 set_option autoImplicit false

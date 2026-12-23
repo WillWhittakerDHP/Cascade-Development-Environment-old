@@ -6,11 +6,9 @@ import CascadeMemory.Excursion.Hiding.PortTable
 Cutting a walk at its visible vertices replaces it, weight for weight, by passages whose intermediate vertices are
 all hidden (`wsteps_iff_through`).  For a part with positive weights, the table of the least weights up to `L` of such
 passages, closed under walks, gives the bounded port observations up to `L` (`portBound_iff_table`), but not the exact
-lengths (`exact_length_lost`).
-
-When edges are gated by conditions of a world, a table whose entries keep the worlds in which they hold is exact when it
-is closed within one world: that is `portBound_iff_table` for the part as it is in that world.  When edges change in
-time, the table on dated vertices is exact (`portBound_iff_table_dated`).
+lengths: with edges `0 → 1`, `0 → 2 → 1` and `2` hidden, the table holds only the direct edge and misses the walk of
+length two (`exact_length_lost`).  When edges change in time, the table on dated vertices is exact in the same sense
+(`portBound_iff_table_dated`).
 -/
 
 set_option autoImplicit false
@@ -84,8 +82,6 @@ theorem portBound_iff_table_dated {E : ℕ → WRel V} (hE : ∀ i, Pos (E i)) {
       ∃ w, 1 ≤ w ∧ w ≤ L ∧ WSteps (table (dated E) (Vis ·.1) L) w s t :=
   portBound_iff_table (fun k _ _ h => hE _ k _ _ h.1) hs ht
 
-/-- With edges `0 → 1`, `0 → 2 → 1` and `2` hidden, the table holds only the direct edge and misses the walk of
-length two. -/
 theorem exact_length_lost :
     let es := [Combined.ge 0 1, Combined.ge 0 2, Combined.ge 2 1]
     Combined.summary 3 es (· == 2) 2 = [(0, 1, 1)] ∧ Ops.CWalk (Combined.ER 3 es) 2 0 1 ∧

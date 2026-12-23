@@ -8,12 +8,13 @@ import Mathlib.Data.Fintype.Pi
 # Possible answers to sentences that read attributes
 
 For positive existential sentences of the attribute signature, possible truth over the rival family is truth at the
-greatest completion with every attribute everywhere (`possible_iff_top_attr`).  Possible truth over the integrated family
-is truth in some situation landing below portion 3 (`possible_iff_representative`), and these situations give at most
-3 · 2⁴ · 3⁴ interpretations.  So whether the two families agree on such a sentence is settled by finitely many finite
-interpretations.  The families differ on whether the landing is in `S`: over the integrated family this is certain
-exactly for the premise selections with the outside evidence, over the rival family for none, even among completions
-with at most one connection out of every leaf.
+greatest completion with every attribute everywhere (`possible_iff_top_attr`).  Possible truth over the integrated
+family is truth in some situation landing below portion 3 (`possible_iff_representative`), and these situations give at
+most 3 · 2⁴ · 3⁴ interpretations (`encard_representatives_le`).
+
+The families differ on whether the landing is in `S`: over the integrated family this is certain exactly for the premise
+selections with the outside evidence (`landsInS_certain_iff`), over the rival family for none, even among completions
+with at most one connection out of every leaf (`rival_landsInS_open`).
 -/
 
 set_option autoImplicit false

@@ -6,19 +6,12 @@ import CascadeMemory.FutureTests.Calculus.RestrictedClasses
 Let the starting families be the subfamilies of the sets `L i`, and let the families that may arise be their images
 along words of letters.  Hitting `B` is a function of the hit tests in `S` on the reachable families exactly when every
 start that leads into `B` along a word is excluded, by the tests pulled back along the words, against the starts that
-lead only outside `B` along each word (`reachable_hit_iff`).  The empty word is the declared class itself.  With
-`B` pulled back along a word, one letter, or taken from the tests, this is future determination, self-update and the
-mixed criterion on that class.
+lead only outside `B` along each word (`reachable_hit_iff`).
 
-Reconstruction is a stronger demand, because the hull of a reachable family need not be reachable.  Replacing each
-reachable family by its hull preserves hitting `B` exactly when, for each `L i` and each word, every point of `B` lies
-in a test, which may depend on the class and the word, that is missed by the image along that word of the starts in
-`L i` leading only outside `B` along it (`reachable_hull_hit_iff`).  With `B` pulled back along a further word this says
-that the hull can stand in for the family in later answers.  Tests can decide `B` on a class without reconstructing it
-(`decided_not_reconstructed`).
-
-For starting families not closed under subfamilies the condition still suffices when
-they lie in some `L i`, but need not be necessary.
+Replacing each reachable family by its hull preserves hitting `B` exactly when, for each `L i` and each word, every
+point of `B` lies in a test, which may depend on the class and the word, that is missed by the image along that word
+of the starts in `L i` leading only outside `B` along it (`reachable_hull_hit_iff`).  Tests can decide `B` on a class
+without reconstructing it (`decided_not_reconstructed`).
 -/
 
 set_option autoImplicit false

@@ -5,10 +5,11 @@ import CascadeMemory.Reference.Presentations.DependentCarrier
 # Parts, wires and comparison when the organization varies
 
 Each organization of a presentation has its own coordinates and value types; here it also has its own parts and wires.
-Within one organization, admitted configurations that agree where the kept and the dropped parts meet can be glued.
-Over a family of organizations, amalgamation, and with it the field locality of `Cascade.Assembly.fieldEq_iff_amalg`,
-holds exactly when it holds in each organization, provided the interface shows the organization.  A map of
-presentations carries questions back with their statuses.
+Within one organization, admitted configurations that agree where the kept and the dropped parts meet can be glued
+(`Wiring.exists_glue`).  Over a family of organizations, amalgamation, and with it the field locality of
+`Cascade.Assembly.fieldEq_iff_amalg`, holds exactly when it holds in each organization, provided the interface shows the
+organization (`amalg_iff_organizations`).  A map of presentations carries questions back with their statuses
+(`IQ.eval_along`).
 -/
 
 set_option autoImplicit false
@@ -20,8 +21,7 @@ open Cascade.Assembly
 variable {P P' : Pres} {A : Type}
 
 /-- The parts and wires of each organization.  Each reads some coordinates and has a law on their values; parts meet
-at the coordinates they both read.  A wire between coordinates of different value types is a law relating them, and
-where a bearer is placed can itself be a coordinate. -/
+at the coordinates they both read.  A wire between coordinates of different value types is a law relating them. -/
 structure Wiring (P : Pres) where
   Part : P.O → Type
   reads : (o : P.O) → Part o → Set (P.Coord o)
@@ -68,8 +68,7 @@ theorem amalg_iff_organizations {X Y I : Type} {Γ : Set P.Case} (S : PreSurgery
 
 /-- A map of presentations: each coordinate of the image organization is read off one coordinate, by a translation of
 its values.  Coordinates may be dropped or read twice, and value types may change.  Candidates are not constrained:
-organizations of one candidate may go to organizations of different ones, and whether an organization and its image
-belong to corresponding candidates is supplied separately. -/
+organizations of one candidate may go to organizations of different ones. -/
 structure Pres.Map (P P' : Pres) where
   org : P.O → P'.O
   coord : (o : P.O) → P'.Coord (org o) → P.Coord o

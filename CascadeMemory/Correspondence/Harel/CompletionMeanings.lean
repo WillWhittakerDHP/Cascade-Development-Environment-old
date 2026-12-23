@@ -3,12 +3,8 @@ import CascadeMemory.Form.Pres.ExposedParts
 /-!
 # A completion as a model of the organization of its presentation
 
-A completion of a presentation assigns to each holder the leaves it owns.  Under this assignment Harel's meaning of the
-blob of a referent consists of the leaves of that referent (`means_leafModel_iff`).  Only containment is compared
-here, not the connections.  For a resolved, structurally sound presentation another higraph, whose edges are the
-connections of the least and greatest completions, shows the certain and the possible routes (`exists_higraph_routes`,
-in `ResolvedRoutes`).  Whether open interiors, closed boundaries and exclusions can themselves be read in a higraph is
-not treated.
+A completion of a presentation assigns to each holder the leaves it owns (`leafModel`).  Under this assignment Harel's
+meaning of the blob of a referent consists of the leaves of that referent (`means_leafModel_iff`).
 -/
 
 set_option autoImplicit false

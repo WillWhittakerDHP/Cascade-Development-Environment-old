@@ -6,24 +6,17 @@ import CascadeMemory.Inquiry.Menus.SufficientPartitions
 
 Let `f m` be all that the available deterministic tests, read on references of known value, answer in mode `m`.
 
-* Reading them does at least the work of `R'` iff the modes with a given `f`-value have a common possible outcome under
-  `R'`, which is assumed to have some outcome (`fun_refines_iff`); between two deterministic calibrations this is refinement of partitions
-  (`fun_refines_fun_iff`).  With `R' = flip wins` it says when the tests suffice.  A reference of unknown value, or an
-  error, is covered by making it part of the mode: `fun m o => ∃ z, o = f m z` refines `R'` iff the graph of `f` on
-  pairs `(m, z)` refines `fun p => R' p.1`.  Exact refinement does not carry over in this way.
-* If a possible outcome may be chosen freely afterwards, exactly those `R'` are realized that have the same possible
-  outcomes at modes with the same `f`-value (`exactRefines_fun_iff`).
-* If an inquiry may also choose freely which of its sufficient calibrations to carry out, that choice is again
-  sufficient, and it is the weakest of them (`any_refines_iff`).  Without that freedom there may be no weakest one:
-  reading either instrument on a reference known to be `true` realizes `P1` or `P2` (`reading_true`), and no sufficient
-  deterministic calibration is coarser than both (`no_common_coarsening`).  Among the partitions of the attained values
-  of `f`, if these are finitely many and each is settled by some strategy, a coarsest sufficient one exists iff any two
-  strategies that settle a common value are dominated by a third, which settles every value that either settles
-  (`SufficientPartitions.exists_coarsest_iff`).
-* So in the three-mode example no deterministic test realizes the canonical calibration (`canonical_not_deterministic`),
-  while one reading of a freely chosen instrument does (`free_instrument_canonical`).
-* For exact refinement there is no weakest sufficient calibration there, deterministic or not
-  (`no_common_exact_coarsening`): that the canonical one is weakest depends on asking only for a possible outcome.
+* The graph of `f` refines `R'` iff the modes with a given `f`-value have a common possible outcome under `R'`, which is
+  assumed to have some outcome (`fun_refines_iff`); between two deterministic calibrations this is refinement of
+  partitions (`fun_refines_fun_iff`).  With `R' = flip wins` it says when the tests suffice.
+* The graph of `f` exactly refines those `R'` that have the same possible outcomes at modes with the same `f`-value
+  (`exactRefines_fun_iff`).
+* A free choice among calibrations refines `T` iff each of them does (`any_refines_iff`).
+* In the three-mode example, reading either instrument on a reference known to be `true` realizes `P1` or `P2`
+  (`reading_true`).  No deterministic calibration is equivalent to the canonical one (`canonical_not_deterministic`),
+  while one reading of a freely chosen instrument realizes it (`free_instrument_canonical`).
+* There, no sufficient calibration, deterministic or not, is exactly refined by both `P1` and `P2`, if it has an outcome
+  in every mode (`no_common_exact_coarsening`).
 -/
 
 set_option autoImplicit false
@@ -78,9 +71,21 @@ theorem canonical_not_deterministic {O : Type*} (f : Fin 3 → O) (h : Refines (
   no_common_coarsening f (sufficient_of_refines (flip (graph f)) P1_refines_canonical h)
     (sufficient_of_refines (flip (graph f)) P2_refines_canonical h)
 
-/-- Read a freely chosen instrument `i` on a reference known to be `true`, and use `i` if it answers `true`, the other
-one if not. -/
 theorem free_instrument_canonical :
     ∀ m π, (∃ i, π = (if reading m i true then i else !i, id)) ↔ wins3 π m := by decide
+
+theorem unknown_reference_refines_iff {M Z O O' : Type*} (f : M → Z → O) (R' : M → O' → Prop) :
+    Refines (fun m o => ∃ z, o = f m z) R' ↔
+      Refines (fun p : M × Z => fun o => o = f p.1 p.2) (fun p => R' p.1) :=
+  ⟨fun ⟨g, h⟩ => ⟨g, fun p _ e => h p.1 _ ⟨p.2, e⟩⟩, fun ⟨g, h⟩ => ⟨g, fun m _ ⟨z, e⟩ => h (m, z) _ e⟩⟩
+
+theorem unknown_reference_exactRefines_ne :
+    let f : Bool → Bool → Bool := fun m z => m || z
+    let R' : Bool → Bool → Prop := fun m o => ∃ z, o = f m z
+    ExactRefines (fun m o => ∃ z, o = f m z) R' ∧
+      ¬ ExactRefines (fun p : Bool × Bool => fun o => o = f p.1 p.2) (fun p => R' p.1) := by
+  refine ⟨⟨Eq, fun m o' => by simp⟩, fun h => ?_⟩
+  have := congrFun (h.same_outcomes (m := (false, true)) (m' := (true, true)) rfl) false
+  simp at this
 
 end Cascade.Observation.Calibration

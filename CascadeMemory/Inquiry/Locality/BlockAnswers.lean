@@ -3,20 +3,18 @@ import CascadeMemory.Support.Separation.Gluing
 /-!
 # Answers read from a separated block
 
-`blockValues` is the set of values of an output variable over the solutions of the constraints inside a block: the
-answer of the catalogue of inside constraints, whether or not the rest can be satisfied.  It contains every answer of
-the whole system and only shrinks when constraints are added or the block grows (`blockValues_anti`), so a value
-determined in the block stays determined or the block becomes unsatisfiable.  It is the answer of any system that has
-the same inside constraints, is separated by the block and has a satisfiable outside (`values_eq_blockValues`): of the
-given one when its own outside is satisfiable, and otherwise of a revision that withdraws what is wrong outside.  It
-is not a function of the solutions: two catalogues without any can have different block answers, since it depends on
-how the constraints are divided (`blockValues_not_of_solutions`).
+`blockValues` is the set of values of an output variable over the solutions of the constraints inside a block, whether
+or not the rest can be satisfied.  It contains every answer of the whole system and only shrinks when constraints are
+added or the block grows (`blockValues_anti`).  For an output variable in the block, it is the set of answers of any
+system that has the same inside constraints, is separated by the block and has a satisfiable outside
+(`values_eq_blockValues`).  It is not a function of the solutions of the whole system: two systems without any can have
+different block answers (`blockValues_not_of_solutions`).
 
-One solution of the whole system makes the outside of every block satisfiable (`outsideSat_of_sol`).  So on an input
-whose containment is acyclic, once a question has a verdict other than `noAdmissible`, no other question needs its
-outside checked, also after a certified fixing (`reducedOutsideSat_of_answered`); and once one has the verdict
-`noAdmissible`, all have (`Cascade.semanticAnswer_noAdmissible_iff`).  A satisfiable outside by itself serves every
-larger block over the same constraints (`outsideSat_mono`), but not every other block
+One solution of the whole system makes the outside of every block satisfiable (`outsideSat_of_sol`).  On an input whose
+containment is acyclic, once a question has a verdict other than `noAdmissible`, the outside is satisfiable for every
+other question, also after a certified fixing (`reducedOutsideSat_of_answered`); and once one has the verdict
+`noAdmissible`, all have (`Cascade.semanticAnswer_noAdmissible_iff`).  A satisfiable outside of one block gives that of
+every larger block over the same constraints (`outsideSat_mono`), but not of every other block
 (`Cascade.Support.Separation.Examples.outsideSat_depends_on_question`).
 -/
 
@@ -26,14 +24,12 @@ namespace Cascade.Inquiry.Locality
 
 open _root_.Inquiry G Support.Separation
 
-/-- The values of `u0` over the solutions of the constraints inside `P`.  They answer the question for the catalogue of
-those constraints; whether that catalogue is the one to ask when the rest is inconsistent is not decided here. -/
+/-- The values of `u0` over the solutions of the constraints inside `P`; the other constraints are ignored. -/
 def blockValues (vs : List GV) (dom : GV → List ℕ) (cs : List G) (P : GV → Bool) (u0 : GV) : Set ℕ :=
   {k | ∃ w, Sol (vs.filter P) dom (cs.filter (inside P)) w ∧ w u0 = k}
 
 variable {vs vs' : List GV} {dom : GV → List ℕ} {cs cs' : List G} {P P' : GV → Bool} {u0 : GV}
 
-/-- The whole system is the block of all variables. -/
 theorem blockValues_true : blockValues vs dom cs (fun _ => true) u0 = {k | ∃ w, Sol vs dom cs w ∧ w u0 = k} := by
   have : inside (fun _ => true) = fun _ => true := funext fun c => by simp [inside]
   simp [blockValues, this]

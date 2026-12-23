@@ -4,10 +4,10 @@ import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 # Two-block stability, greatest bisimulation and coinduction on languages
 
 * `ptStable_iff`: Paige–Tarjan's two-block stability for one unlabelled relation is stability of the partition
-  (`IsBisim` of a setoid, in its block form `isBisim_iff_blocks`).
+  (`IsBisim` of a setoid).
 * `bisimilar_top_isBisim`, `le_bisimilar_top`: `Bisimilar T ⊤` is a bisimulation and contains every other.
-* `langDet_beh`: in the automaton of languages each state behaves as it is; so bisimilar languages are equal
-  (`lang_coinduction`).
+* `langDet_beh`: in the automaton of languages the behaviour of each state is that state; so bisimilar languages are
+  equal (`lang_coinduction`; Rutten 1998, §4).
 -/
 
 namespace Cascade.Dynamics.Bisimulation.PaigeTarjan
@@ -64,7 +64,6 @@ theorem langDet_beh {L O : Type*} (φ : List L → O) : (langDet L O).beh φ = �
   | nil => rfl
   | cons a w ih => exact ih (fun v => φ (a :: v))
 
-/-- Coinduction on the language automaton. -/
 theorem lang_coinduction {L O : Type*} (φ ψ : List L → O)
     (h : Bisimilar (langDet L O).toLTS (Setoid.ker (langDet L O).out) φ ψ) : φ = ψ := by
   rw [bisimilar_iff_csr, Deterministic.csr_iff_beh, langDet_beh, langDet_beh] at h

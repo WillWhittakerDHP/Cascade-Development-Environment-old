@@ -8,8 +8,8 @@ has neither; the question is "`R(0)`?".  The reports are computed by `decide` on
 `Setting.askScoped relationalCatalogue`; the support statements follow from
 `Cascade.Answer.RelationalScope.SupportBridge`.
 
-* **emptied by added supply** (the reply is *no admissible situation*, outside the nonempty
-  hypothesis of `Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support`): recorded `R(0)`, hypothetical `¬R(0)`;
+* **emptied by added supply** (the reply is *no admissible situation*, and the family is empty (`qE_empty`), outside the
+  nonempty hypothesis of `Cascade.Withdrawal.determined_sub_iff`): recorded `R(0)`, hypothetical `¬R(0)`;
 * **alternative supports**: two hypothetical copies of `¬S(0)` with recorded `R(0) ∨ S(0)`;
 * **warranted**: recorded `R(0)` with an idle hypothesis;
 * **untagged**: untagged `R(0)`, recorded `⊤`.
@@ -42,13 +42,11 @@ theorem qE_scope : (Setting.askScoped relationalCatalogue dflt qE tE).scope =
     .restsOnAdded (.determined .yes) := by decide
 theorem qE_unadded : kept qE (unaddedSet tE) = {0} := by decide
 
-/-- No support of the exclusion of every answer lies inside `{0}`. -/
 theorem qE_bridge : ∀ T, Supp qE T → ¬ T ⊆ ({0} : Set ℕ) := by
   have h := restsOnAdded_no_support qE_reply qE_scope
   rw [qE_unadded] at h
   simpa using h
 
-/-- The reply's family is empty, so the determined-answer form needs its nonempty hypothesis here. -/
 theorem qE_empty : qE.family.denote = ∅ := by
   have h : Setting.relational.Correct qE .noAdmissible := Setting.askWith_sound qE_reply
   exact (Question.verdict_noAdmissible_iff _ _).1 h.symm
@@ -91,7 +89,6 @@ theorem qU_reply : Setting.relational.askWith dflt qU = .answered (.determined .
 theorem qU_scope : (Setting.askScoped relationalCatalogue dflt qU tU).scope =
     .dependsOnUnclassified (.underdetermined ⟨true, true, false⟩) := by decide
 
-/-- Every support inside the unadded premises contains the untagged premise `0`. -/
 theorem qU_bridge : ∀ T, Supp qU T → T ⊆ ↑(kept qU (unaddedSet tU)) → 0 ∈ T := by
   intro T hT hTU
   obtain ⟨i, hi, hu⟩ := (dependsOnUnclassified_support qU_reply qU_scope).2.2 T hT hTU

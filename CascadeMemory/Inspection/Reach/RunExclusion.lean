@@ -3,9 +3,9 @@ import CascadeMemory.Inspection.Reach.Basic
 /-!
 # When clear readings exclude a run of `k` affected positions
 
-Positions `1, …, n`, every pattern admitted, any set of possible examined sets, `1 ≤ k`.  A run of `k` is excluded exactly
-when no possible examined set leaves `k` unexamined positions in a row, before its first member, between two, or after its
-last.  For passes that together examine every `p`-th position, with `p ≤ k`, only the two ends can fail.
+Positions `1, …, n`, every pattern admitted, any set of possible examined sets, `1 ≤ k`.  A run of `k` is excluded
+exactly when no possible examined set leaves `k` unexamined positions in a row, before its first member, between two, or
+after its last.  For passes that together examine every `p`-th position, with `p ≤ k`, only the two ends can fail.
 -/
 
 set_option autoImplicit false
@@ -35,7 +35,6 @@ theorem run_excluded_iff {n k : ℕ} (hk : 1 ≤ k) (L : Set (Set ℕ)) :
     by_contra hy
     exact absurd (Nat.le_findGreatest (P := (· ∈ insert 0 S)) (by omega : y ≤ j - 1) (.inr hyS)) (by omega)
 
-/-- `D` holds the possible first positions, and `r` positions are examined. -/
 theorem pitch_run_excluded_iff {n k p r : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) (hr : 1 ≤ r) {D : Set ℕ}
     (hD : ∀ a ∈ D, 1 ≤ a ∧ a + p * (r - 1) ≤ n) :
     Excluded ((fun a => {x | ∃ i < r, x = a + p * i}) '' D) {P | P ⊆ Set.Icc 1 n} (HasRun k) ↔

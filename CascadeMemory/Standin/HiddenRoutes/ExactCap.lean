@@ -1,24 +1,20 @@
 import CascadeMemory.Standin.HiddenRoutes.HiddenCount
 
-/-! # Exact, baseline-free hidden-member caps for bounded-route stand-in questions
+/-!
+# Exact hidden-slot caps for bounded route questions
 
-Over the released slot stand-in `Cascade.Standin` (1.0.1) and the hidden-member count
-`Cascade.Standin.HiddenRoutes.hiddenCount` / capped family `Cascade.Standin.HiddenRoutes.capped` of
-`Standin/HiddenRoutes/HiddenCount.lean`:
-
-* `forced p` — the slots present in every completion: `presentLo` together with every slot of
-  `upSlots` that is an endpoint of a known edge (`forced_mem`, `forced_completion`);
-* `RouteSlots n ℓ S T es V` — `V` is the slot list (start, then every slot entered) of a walk of
-  length `1..ℓ` in `es` from `S` to `T` (`ulinkQ_iff_routeSlots`);
-* `shared_capped_iff` — one capped completion answers yes to every question of a finite family iff
-  there are walks in `hiN` whose slots together with `forced p` have hidden count `≤ cap`;
-* `capped_yes_iff` (one question, a corollary), `capped_yes_iff_leastCap` (exact threshold),
-  the earlier `r + (ℓ - 1)` budget (`Cascade.Standin.HiddenRoutes.capped_possible_yes_iff`) again as a corollary
-  (an `example`),
-  `capped_no_iff` (possible no);
-* examples: `Chain3` (least cap exactly `ℓ - 1 = 2` above `hiddenCount (forced p) = 0`),
-  `KnownForced` (a known edge forces a hidden slot, raising the least cap to 3),
-  `TwoTargets` (two questions each possible under cap 1, not jointly).
+* `forced p` lists the slots present in every completion: `presentLo` together with every possible slot that is an
+  endpoint of a known edge (`forced_mem`).  With consistent facts the forced slots and the known edges form a completion
+  (`forced_completion`).
+* `RouteSlots n ℓ S T es V` says that `V` is the slot list of a walk of length `1..ℓ` in `es` from `S` to `T`
+  (`ulinkQ_iff_routeSlots`).
+* `shared_capped_iff`: one capped completion answers yes to every question of a finite family iff the declared facts are
+  consistent and there are walks in the upper graph, one per question, whose slots together with the forced slots have
+  hidden count at most the cap.  For one question this is `capped_yes_iff`.
+* `capped_yes_iff_leastCap`: with consistent facts and a route in the upper graph, yes is possible within a cap iff the
+  cap is at least `leastCap`.
+* `capped_no_iff`: no is possible within a cap iff the facts are consistent, the known edges give no route, and the
+  forced slots alone meet the cap.
 -/
 
 namespace Cascade.Standin.HiddenRoutes.ExactCap
@@ -53,8 +49,6 @@ theorem VWalk.mono {es es' : List GEdge} (h : ∀ e ∈ es, e ∈ es') {a z : Fi
   | nil a => exact VWalk.nil a
   | cons e he hs hd _ ih => exact VWalk.cons e (h e he) hs hd ih
 
-/-- If every edge lies on `P`, a walk's entered slots lie in `P`, and so does its start
-when it has at least one step. -/
 theorem VWalk.slots_on {es : List GEdge} {P : List (Fin n)}
     (h : ∀ e ∈ es, onSlots P e = true) {a z : Fin n} {vs : List (Fin n)}
     (w : VWalk n es a vs z) : (∀ u ∈ vs, u ∈ P) ∧ (vs ≠ [] → a ∈ P) := by
@@ -72,7 +66,6 @@ theorem VWalk.slots_on {es : List GEdge} {P : List (Fin n)}
     · exact hvm ▸ hv
     · exact ih.1 x hx
 
-/-- A walk whose slots all lie in `P` survives restricting the edges to those on `P`. -/
 theorem VWalk.filter_on {es : List GEdge} {P : List (Fin n)} {a z : Fin n}
     {vs : List (Fin n)} (w : VWalk n es a vs z) :
     a ∈ P → (∀ u ∈ vs, u ∈ P) → VWalk n (es.filter (onSlots P)) a vs z := by
@@ -84,7 +77,6 @@ theorem VWalk.filter_on {es : List GEdge} {P : List (Fin n)} {a z : Fin n}
     exact VWalk.cons e (List.mem_filter.mpr ⟨he, edge_on ha hm hs hd⟩) hs hd
       (ih hm fun u hu => hvs u (by simp [hu]))
 
-/-- Every entered slot but the last is in `dropLast`; the last is the endpoint. -/
 theorem VWalk.mem_dropLast {es : List GEdge} {a z : Fin n} {vs : List (Fin n)}
     (w : VWalk n es a vs z) : ∀ u ∈ vs, u ∈ vs.dropLast ∨ u = z := by
   induction w with
@@ -146,7 +138,7 @@ theorem RouteSlots.lift {ℓ : Nat} {S T : List (Fin n)} {es : List GEdge} {V P 
 theorem hiN_on (p : Standin n) : ∀ e ∈ p.hiN, onSlots p.upSlots e = «true» :=
   fun e he => ((edgeOK_iff p e).mp (List.mem_filter.mp he).2).1
 
-/-! ## Forced slots (target 1) -/
+/-! ## Forced slots -/
 
 /-- Slots that may be present and are the source or destination of some known edge. -/
 def knownEnds (p : Standin n) : List (Fin n) :=
@@ -161,7 +153,6 @@ theorem forced_sub_upSlots (p : Standin n) : ∀ u ∈ forced p, u ∈ p.upSlots
   · exact List.mem_append_left _ hu
   · exact (List.mem_filter.mp hu).1
 
-/-- **Forced slots.** Every completion contains every forced slot. -/
 theorem forced_mem (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c ∈ p.Γ) :
     ∀ u ∈ forced p, u ∈ c.1 := by
   obtain ⟨hlo, -, hkn, -, -, hon⟩ := hc
@@ -191,8 +182,6 @@ theorem known_on_forced (p : Standin n) (hok : p.loOK = true) :
   · simp only [knownEnds, List.mem_filter, List.any_eq_true, Bool.or_eq_true, beq_iff_eq]
     exact ⟨hv, e, he, Or.inr hvd.symm⟩
 
-/-- **The forced completion.** With consistent declared facts, the forced slots with the known
-edges form a completion. -/
 theorem forced_completion (p : Standin n) (hok : p.loOK = true) :
     (forced p, p.known) ∈ p.Γ :=
   ⟨fun u hu => List.mem_append_left _ hu, forced_sub_upSlots p, fun _ h => h,
@@ -209,7 +198,7 @@ theorem hiddenCount_mono (hidden : Finset (Fin n)) {A B : List (Fin n)}
   obtain ⟨hu, hh⟩ := Finset.mem_inter.mp hu
   exact Finset.mem_inter.mpr ⟨List.mem_toFinset.mpr (h u (List.mem_toFinset.mp hu)), hh⟩
 
-/-! ## The slot completion and the two bounds (target 2) -/
+/-! ## The slot completion and the two bounds -/
 
 /-- The completion keeping the forced slots, the slots `V`, and every admissible edge on them. -/
 abbrev slotCompletion (p : Standin n) (V : List (Fin n)) : List (Fin n) × List GEdge :=
@@ -232,8 +221,6 @@ theorem slotCompletion_mem (p : Standin n) (hok : p.loOK = true) {V : List (Fin 
   · intro f hf
     exact (List.mem_filter.mp hf).2
 
-/-- **Upper bound (2a).** A walk in `hiN` is realized by the completion on the forced slots and
-the walk's slots, whose hidden count is exactly `hiddenCount hidden (forced p ++ V)`. -/
 theorem upper (p : Standin n) (hidden : Finset (Fin n)) (hok : p.loOK = true)
     {ℓ : Nat} {S T V : List (Fin n)} (hV : RouteSlots n ℓ S T p.hiN V) :
     slotCompletion p V ∈ p.Γ ∧ ULinkQ n ℓ S T (slotCompletion p V).2 ∧
@@ -241,8 +228,6 @@ theorem upper (p : Standin n) (hidden : Finset (Fin n)) (hok : p.loOK = true)
   ⟨slotCompletion_mem p hok (hV.on (hiN_on p)),
     hV.lift fun u hu => List.mem_append_right _ hu, rfl⟩
 
-/-- **Lower bound (2b), slot form.** A completion answering yes contains the forced slots and the
-slots of one of its own walks, which is a walk of `hiN`. -/
 theorem route_extract (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c ∈ p.Γ)
     {ℓ : Nat} {S T : List (Fin n)} (hq : ULinkQ n ℓ S T c.2) :
     ∃ V, RouteSlots n ℓ S T c.2 V ∧ RouteSlots n ℓ S T p.hiN V ∧
@@ -255,7 +240,6 @@ theorem route_extract (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c �
   · exact forced_mem p hc u hu
   · exact hV.on hc.2.2.2.2.2 u hu
 
-/-- **Lower bound (2b), count form.** -/
 theorem lower (p : Standin n) (hidden : Finset (Fin n)) {c : List (Fin n) × List GEdge}
     (hc : c ∈ p.Γ) {ℓ : Nat} {S T : List (Fin n)} (hq : ULinkQ n ℓ S T c.2) :
     ∃ V, RouteSlots n ℓ S T p.hiN V ∧
@@ -263,7 +247,7 @@ theorem lower (p : Standin n) (hidden : Finset (Fin n)) {c : List (Fin n) × Lis
   obtain ⟨V, -, hV, hsub⟩ := route_extract p hc hq
   exact ⟨V, hV, hiddenCount_mono hidden hsub⟩
 
-/-! ## Sharing one capped completion among several questions (target 4, general) -/
+/-! ## Sharing one capped completion among several questions -/
 
 /-- A bounded route question: sources, targets and length bound. -/
 structure RouteQ (n : Nat) where
@@ -271,9 +255,6 @@ structure RouteQ (n : Nat) where
   T : List (Fin n)
   ℓ : Nat
 
-/-- **Sharing.** One capped completion answers yes to every question `Q i` iff the declared facts
-are consistent and there are walks `W i` in `hiN`, one per question, whose slots together with the
-forced slots have hidden count at most `cap`. -/
 theorem shared_capped_iff (p : Standin n) (hidden : Finset (Fin n)) (cap : Nat) {m : Nat}
     (Q : Fin m → RouteQ n) :
     (∃ c ∈ capped p hidden cap, ∀ i, ULinkQ n (Q i).ℓ (Q i).S (Q i).T c.2) ↔
@@ -307,9 +288,8 @@ theorem shared_capped_iff (p : Standin n) (hidden : Finset (Fin n)) (cap : Nat) 
     intro i
     exact (hW i).lift fun u hu => List.mem_append_right _ (hWi i u hu)
 
-/-! ## One question: exact, baseline-free cap (target 2, conclusion) -/
+/-! ## One question -/
 
-/-- **Exact cap for a possible yes**, a corollary of `shared_capped_iff` with one question. -/
 theorem capped_yes_iff (p : Standin n) (hidden : Finset (Fin n)) (cap ℓ : Nat)
     (S T : List (Fin n)) :
     (∃ c ∈ capped p hidden cap, ULinkQ n ℓ S T c.2) ↔
@@ -338,8 +318,6 @@ noncomputable def leastCap (p : Standin n) (hidden : Finset (Fin n)) (ℓ : Nat)
     (S T : List (Fin n)) (h : ULinkQ n ℓ S T p.hiN) : Nat :=
   Nat.find (exists_cost p hidden h)
 
-/-- **Exact threshold.** When yes is possible at all, it is possible in the capped family exactly
-when the cap is at least `leastCap`. -/
 theorem capped_yes_iff_leastCap (p : Standin n) (hidden : Finset (Fin n)) (hok : p.loOK = true)
     {ℓ : Nat} {S T : List (Fin n)} (h : ULinkQ n ℓ S T p.hiN) (cap : Nat) :
     (∃ c ∈ capped p hidden cap, ULinkQ n ℓ S T c.2) ↔ leastCap p hidden ℓ S T h ≤ cap := by
@@ -351,10 +329,8 @@ theorem capped_yes_iff_leastCap (p : Standin n) (hidden : Finset (Fin n)) (hok :
   · rintro ⟨k, hk, V, hV, hc⟩
     exact ⟨hok, V, hV, hc.trans hk⟩
 
-/-- **The earlier baseline budget as a corollary.** With any admissible baseline completion
-containing `S` and `T`, the budget `hiddenCount hidden B + (ℓ - 1)` suffices.  This is the
-substantive direction of `Cascade.Standin.HiddenRoutes.capped_possible_yes_iff`, proved here a second time from the
-exact cap `capped_yes_iff`. -/
+/-- The sufficiency of the budget `hiddenCount hidden B + (ℓ - 1)` in
+`Cascade.Standin.HiddenRoutes.capped_possible_yes_iff` also follows from `capped_yes_iff`. -/
 example (p : Standin n) (hidden : Finset (Fin n))
     {B : List (Fin n)} {baseEdges : List GEdge} (hB : (B, baseEdges) ∈ p.Γ)
     {S T : List (Fin n)} {ℓ cap : Nat}
@@ -379,7 +355,6 @@ example (p : Standin n) (hidden : Finset (Fin n))
   rw [List.length_dropLast]
   omega
 
-/-- **Possible no in the capped family.** -/
 theorem capped_no_iff (p : Standin n) (hidden : Finset (Fin n)) (cap ℓ : Nat)
     (S T : List (Fin n)) :
     (∃ c ∈ capped p hidden cap, ¬ ULinkQ n ℓ S T c.2) ↔
@@ -392,8 +367,6 @@ theorem capped_no_iff (p : Standin n) (hidden : Finset (Fin n)) (cap ℓ : Nat)
   · rintro ⟨hok, hq, hcap⟩
     exact ⟨(forced p, p.known), ⟨forced_completion p hok, hcap⟩, hq⟩
 
-/-- Restricting the edges of `hiN` to any slot list containing a completion's slots keeps its
-routes. Used to refute small caps on concrete stand-ins by evaluation. -/
 theorem route_on_slots (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c ∈ p.Γ)
     {P : List (Fin n)} (hP : ∀ u ∈ c.1, u ∈ P) {ℓ : Nat} {S T : List (Fin n)}
     (hq : ULinkQ n ℓ S T c.2) : ULinkQ n ℓ S T (p.hiN.filter (onSlots P)) := by

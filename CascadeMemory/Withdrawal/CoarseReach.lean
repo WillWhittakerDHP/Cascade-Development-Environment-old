@@ -3,9 +3,9 @@ import Mathlib
 /-!
 # Reach between blocks, reach between elements, and the number of grounds, under withdrawal
 
-Withdrawing a ground can break the only path between two elements and leave their blocks joined, and a second ground
-for the same step keeps the path.  Which steps are present before the withdrawal, and so every summary of them by the
-pairs they connect, is the same with one ground as with two.
+Withdrawing a ground can break the only path between two elements and leave their blocks joined, and a second ground for
+the same step keeps the path, although the steps before the withdrawal are the same with one ground as with two
+(`coarse_survives_fine_lost`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +17,6 @@ open Relation
 /-- The steps with a ground in `S`, whose entries are a ground with the two elements that it joins. -/
 def Step {G V : Type*} (S : Set (G × V × V)) (x y : V) : Prop := ∃ g, (g, x, y) ∈ S
 
-/-- The elements `0` and `1` form one block and `2` another.  Ground `0` is withdrawn. -/
 theorem coarse_survives_fine_lost :
     let block : Fin 3 → Bool := (· = 2)
     let one : Set (Fin 3 × Fin 3 × Fin 3) := {(0, 0, 1), (1, 1, 2)}

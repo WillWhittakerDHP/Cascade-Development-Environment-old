@@ -3,10 +3,11 @@ import CascadeMemory.Observation.ReadingVerdicts.EnlargementTests
 /-!
 # Criteria convex on both sides
 
-On the line, a set and its complement are both convex only for the empty set, the line and the rays.  In a power
-over a finite nonempty index, a set and its complement are both closed under mixing coordinates only when the set
-reads one coordinate.  Hence the product of the convex hulls of the marginals keeps both verdicts, in `ℝⁿ` with
-`n ≥ 1`, only of rays in a single coordinate and of the two trivial criteria.
+On the line, a set and its complement are both convex only for the empty set, the line and the rays
+(`convex_both_iff_ray`).  In a power over a finite nonempty index, a set and its complement are both closed under mixing
+coordinates only when the set reads one coordinate (`mixClosed_both_iff`).  Hence the product of the convex hulls of the
+marginals keeps both verdicts exactly of the criteria that ask of a single coordinate whether it lies in a set that is
+convex with its complement (`hullBox_both_iff`).
 -/
 
 set_option autoImplicit false
@@ -88,7 +89,6 @@ theorem mixClosed_both_iff {α : Type*} {C : Set (ι → α)} :
   · rintro ⟨i, R, rfl⟩
     constructor <;> intro x y z hx hy hz <;> rcases hz i with e | e <;> simp_all
 
-/-- The product of the convex hulls of the marginals.  On `ℝ`, `convex_both_iff_ray` names the sets `R`. -/
 theorem hullBox_both_iff {W : Type*} [AddCommGroup W] [Module ℝ W] {C : Set (ι → W)} :
     (Keeps (fun S => univ.pi fun i => convexHull ℝ (marg S i)) {S | S.Nonempty} C ∧
       Keeps (fun S => univ.pi fun i => convexHull ℝ (marg S i)) {S | S.Nonempty} Cᶜ) ↔

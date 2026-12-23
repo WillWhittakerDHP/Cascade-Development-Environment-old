@@ -8,7 +8,8 @@ finite labelled forest, given by a parent map.  `types` sends it to the multiset
 forests have equal multisets iff a bijection preserves labels and parents (`types_eq_iff`).  Withdrawing a constituent
 also removes whatever rests on it, and this acts on the multiset of types (`types_remove`).  Under all such withdrawals
 the least reusable summary is that whole multiset (`fut_withdraw_iff`), for any present question that tells the empty
-description from the others; the multiset of labels does not suffice (`labels_not_enough`).
+description from the others; the multiset of labels does not suffice (`labels_not_enough`: a source with one copy
+resting on it, against two independent constituents).
 -/
 
 set_option autoImplicit false
@@ -92,7 +93,8 @@ theorem levels_of_acyclic (p : X → Option X) (h : ∀ x, ¬ Relation.TransGen 
   refine ⟨fun x => (Finset.univ.filter (Relation.TransGen (fun a b => p a = some b) x)).card, fun x => ?_,
     fun x y hxy => ?_⟩
   · exact Finset.card_lt_univ_of_notMem (x := x) (by simpa using h x)
-  · refine Finset.card_lt_card (Finset.ssubset_iff_of_subset ?_ |>.2 ⟨y, by simpa using .single hxy, by simpa using h y⟩)
+  · refine Finset.card_lt_card (Finset.ssubset_iff_of_subset ?_ |>.2
+      ⟨y, by simpa using .single hxy, by simpa using h y⟩)
     intro z hz
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hz ⊢
     exact .head hxy hz
@@ -120,7 +122,6 @@ private theorem Levels.sibling {p : X → Option X} {n : ℕ} (h : Levels p n) {
   · exact key h e
   · exact (key h e.symm).symm
 
-/-- A subforest that contains everything below `o` has the same trees there. -/
 private theorem types_map {p : X → Option X} {t : X → A} {q : Y → Option Y} {u : Y → A} (e : Y ↪ X)
     (hp : ∀ y, p (e y) = (q y).map e) (ht : ∀ y, t (e y) = u y) (C : Option Y → Prop)
     (hC : ∀ o, C o → ∀ x, p x = o.map e → ∃ y, e y = x ∧ C (some y)) :
@@ -425,8 +426,6 @@ theorem fut_withdraw_iff [DecidableEq A] {O : Type} {n : ℕ} (obs : Multiset (R
       exact tsub_eq_zero_iff_le.1 (hobs _ this.symm)
     exact le_antisymm (le N M fun w hw => (h w hw).symm) (le M N h)
 
-/-- A source with one copy resting on it, and two independent constituents, all of pattern `T`: equal labels, but
-withdrawing the source leaves nothing in the first and one constituent in the second. -/
 theorem labels_not_enough [DecidableEq A] (T : A) :
     let leaf : Rooted A 1 := (T, 0)
     let source : Rooted A 2 := (T, {leaf})

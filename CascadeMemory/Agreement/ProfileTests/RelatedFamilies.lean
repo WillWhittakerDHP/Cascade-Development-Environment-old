@@ -15,7 +15,7 @@ namespace Cascade.Agreement.ProfileTests
 
 variable {M N : Type}
 
-/-- Atoms at the old grain: the feature `a` (a leak, an attachment of a given thing) is somewhere in the cell `c`, or
+/-- Atoms at the old grain: the feature `a` is somewhere in the cell `c`, or
 the features `a` and `b` are somewhere in one cell. -/
 inductive OldAtom (F C : Type)
   | has (a : F) (c : C)
@@ -27,8 +27,6 @@ noncomputable def oldProfile {F S C : Type} (π : S → C) (at_ : F → Set S) :
   | .has a c => decide (∃ s ∈ at_ a, π s = c)
   | .coincide a b => decide (∃ s ∈ at_ a, ∃ t ∈ at_ b, π s = π t)
 
-/-- `R` is supplied, and relates situations: nothing here constructs a refinement of one presentation by another that
-has such an `R` (`Organization.Redescription.LeafSplit.full_split_fields` proves equal fields for one refinement). -/
 theorem oldGrain_field_eq {F S C : Type} (π : S → C) {Γ : Set M} {Δ : Set N} (fine : M → F → Set S)
     (coarse : N → F → Set C) (R : M → N → Prop)
     (left : ∀ m ∈ Γ, ∃ n ∈ Δ, R m n) (right : ∀ n ∈ Δ, ∃ m ∈ Γ, R m n)

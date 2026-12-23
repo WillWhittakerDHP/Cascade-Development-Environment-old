@@ -7,9 +7,8 @@ import CascadeMemory.Feedback.ResponseWarrants.Loops
 Each member has one terminal and stores nothing; at the shared value `v` it draws the flow `g k v`, and the flows sum to
 zero.  If the laws are nondecreasing, one strictly, their sum is continuous, and each member draws nothing at its
 reference `r k`, the junction has exactly one state, and its value lies between two of the references
-(`existsUnique_junction`).  A leg fed from `2` and a leg to `0`, drawing `v - 2` and `v`, meet at `1`.  A further
-nondecreasing branch that draws a nonnegative flow at the old value does not raise the value (`junction_value_le`).
-The sign condition is needed: adding the leg `v - 2` to the leg `v` alone raises the value from `0` to `1`.
+(`existsUnique_junction`).  A further nondecreasing branch that draws a nonnegative flow at the old value does not raise
+the value (`junction_value_le`); one that draws a negative flow there can (`junction_value_raised`).
 -/
 
 set_option autoImplicit false
@@ -40,5 +39,11 @@ theorem junction_value_le (hg : ∀ k, Monotone (g k)) (h₀ : StrictMono (g k�
   by_contra! h
   have := Finset.sum_lt_sum (fun k _ => hg k h.le) ⟨k₀, Finset.mem_univ _, h₀ h⟩
   linarith [hf h.le]
+
+theorem junction_value_raised :
+    let g : Unit → ℝ → ℝ := fun _ v => v
+    let f : ℝ → ℝ := fun v => v - 2
+    StrictMono (g ()) ∧ Monotone f ∧ ∑ k, g k 0 = 0 ∧ f 0 < 0 ∧ f 1 + ∑ k, g k 1 = 0 :=
+  ⟨strictMono_id, fun _ _ h => sub_le_sub_right h 2, by simp, by norm_num, by norm_num⟩
 
 end Cascade.Assembly.Ports

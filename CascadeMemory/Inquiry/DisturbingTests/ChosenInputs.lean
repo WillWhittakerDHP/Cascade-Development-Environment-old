@@ -6,12 +6,10 @@ import CascadeMemory.Inquiry.Resolution.LinearTargets
 
 For one known linear law, inputs chosen from the readings so far resolve the same targets of the initial condition as
 inputs fixed in advance (`feedback_resolves_iff`), and the full record resolves a linear target of the state at date `t`
-iff the target vanishes on what the law makes of the unseen states by then (`feedback_dated_iff`). This uses that the
-law is fixed. When it is part of the unknown the input matters (`unexcited_not_identified`, `pulse_identifies`), and an
-input chosen from the readings can do what no preset one does
-(`CommonExperiment.Affine.HoldsFollows.continuous_feedback_succeeds_real`).
+iff the target vanishes on what the law makes of the unseen states by then (`feedback_dated_iff`).
 
-Forcing two valves tells series from parallel iff they are forced to different positions.
+Forcing two valves tells series from parallel iff they are forced to different positions
+(`valves_force_identifies_org_iff`).
 -/
 
 set_option autoImplicit false
@@ -26,8 +24,7 @@ variable {K V W U : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup 
   [AddCommGroup U] [Module K U] (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W)
 
 /-- `u x` is the input sequence applied when the initial condition is `x`. Each input depends on `x` only through the
-readings up to its date: any rule that responds to the readings gives such a `u`, and a preset input is a constant
-`u`. -/
+readings up to its date; a preset input is a constant `u`. -/
 def ChosenFromReadings (u : V → ℕ → U) : Prop :=
   ∀ x x' k, (∀ j ≤ k, C (traj A B (u x) x j) = C (traj A B (u x') x' j)) → u x k = u x' k
 

@@ -6,19 +6,16 @@ import CascadeMemory.Feedback.Balance.Scalar
 open Cascade.Feedback.Balance.Scalar.Fibre (Balance U k)
 
 /-!
-# The scalar feedback fibre theorem as an instance of the drive-separating parametrization
+# The scalar feedback loop as a drive map on its states
 
-* In balance coordinates `s` the scalar laws are *not* drive-separating: a balance need not
-  determine its drive (`balance_not_driveSeparating`, `t` constant).
-* They are drive-separating on the *whole state* `(e, s)` constrained by the drive-free
-  constitutive law `p s = t e` (`State`), where the drive is read by `driveMap`, `(e, s) ↦ e + h s`.  The states at
-  drive `u` are the balances at `u` (`balanceEquiv`), so `balance_all_iff` applies.  The coordinate `e` identifies the
-  state space with `ℝ` (`stateEquiv`) and turns the drive map into `U` (`W_eq`), which gives the criteria
-  `Cascade.Feedback.Balance.Scalar.Fibre.{exists_iff_surjective, atMostOne_iff_injective, existsUnique_iff_bijective}`.
-* Under drive uncertainty, constancy on `DriveB` is *necessary and sufficient* for a common
-  answer across the epistemically possible responses; `Settles` at the actual drive needs
-  neither.
-* Given a realized response that the model admits, `Determines` alone settles.
+* In the balance coordinate `s` a balance need not determine its drive (`balance_not_driveSeparating`, `t` constant).
+* On the states `(e, s)` with `p s = t e` (`State`) the drive is read by `driveMap`, `(e, s) ↦ e + h s`, and the states
+  at drive `u` are the balances at `u` (`balanceEquiv`).  The coordinate `e` identifies the state space with `ℝ`
+  (`stateEquiv`) and turns the drive map into `U` (`W_eq`).
+* When some drive in `D` admits a response, the responses in `DriveB R D` have a common answer iff the question is
+  robustly determined over `D` (`commonAnswer_iff_robustDetermines`).
+* Given one admitted response, `Determines` gives `Settles` (`settles_of_realized`), and determinacy passes to any
+  sub-family (`determines_mono`).
 -/
 
 namespace Cascade.Feedback.ResponseWarrants.ScalarInstance
@@ -31,8 +28,6 @@ variable (p : ℝ ≃ ℝ) (t : ℝ → ℝ) (h : ℝ)
 
 /-! ## 1. Balance coordinates are not drive-separating -/
 
-/-- With `p = id`, `t ≡ 0`, `h = 1`, the balance `s = 0` is admitted at every drive, so no
-`W : ℝ → ℝ` has `Balance u s ↔ W s = u`. -/
 theorem balance_not_driveSeparating :
     ¬ ∃ W : ℝ → ℝ, ∀ u s, Balance (Equiv.refl ℝ) (fun _ => 0) 1 u s ↔ W s = u := by
   rintro ⟨W, hW⟩
@@ -42,7 +37,7 @@ theorem balance_not_driveSeparating :
 
 /-! ## 2. The whole-state instance -/
 
-/-- Whole response: error `e` and balance variable `s`, obeying the drive-free law `p s = t e`. -/
+/-- The states: error `e` and balance variable `s` with the drive-free law `p s = t e`. -/
 def State : Set (ℝ × ℝ) := {x | p x.2 = t x.1}
 
 /-- The state space is the graph of `k`, parametrized by the error coordinate. -/
@@ -65,10 +60,8 @@ theorem W_eq : driveMap (State p t) (h * ·) = U p t h ∘ stateEquiv p t := by
 
 end
 
-/-! ## 3. Drive uncertainty: what is necessary and sufficient -/
+/-! ## 3. Drive uncertainty -/
 
-/-- An inquirer who knows only `u0 ∈ D` and that some response occurs can name the answer iff
-`π` is constant on `DriveB R D`: the condition is exact, not merely sufficient. -/
 theorem commonAnswer_iff_robustDetermines {U' A Ans : Type*} {R : U' → A → Prop} {π : A → Ans}
     {D : Set U'} (hne : (DriveB R D).Nonempty) :
     (∃ c, ∀ x ∈ DriveB R D, π x = c) ↔ RobustDetermines R π D := by
@@ -78,8 +71,6 @@ theorem commonAnswer_iff_robustDetermines {U' A Ans : Type*} {R : U' → A → P
     obtain ⟨x0, hx0⟩ := hne
     exact ⟨π x0, fun x hx => hd x hx x0 hx0⟩
 
-/-- Failure of robust determinacy exhibits two epistemically possible responses (under drives
-in `D`) with different answers. -/
 theorem not_robust_witness {U' A Ans : Type*} {R : U' → A → Prop} {π : A → Ans} {D : Set U'}
     (h : ¬ RobustDetermines R π D) :
     ∃ u1 ∈ D, ∃ u2 ∈ D, ∃ x1 ∈ B R u1, ∃ x2 ∈ B R u2, π x1 ≠ π x2 := by
@@ -89,15 +80,11 @@ theorem not_robust_witness {U' A Ans : Type*} {R : U' → A → Prop} {π : A �
 
 /-! ## 4. Realized versus admitted response -/
 
-/-- If the realized response `x0` is admitted by the model (soundness), determinacy alone
-settles the question and fixes its value; model existence adds nothing. -/
 theorem settles_of_realized {U' A Ans : Type*} {R : U' → A → Prop} {π : A → Ans} {u : U'}
     {x0 : A} (hsound : x0 ∈ B R u) (hd : Determines R π u) :
     Settles R π u ∧ ∀ x ∈ B R u, π x = π x0 :=
   ⟨⟨⟨x0, hsound⟩, hd⟩, fun x hx => hd x hx x0 hsound⟩
 
-/-- Determinacy passes to any sub-family (the realized responses, if the model over-admits);
-existence does not: the model may admit responses the system never shows. -/
 theorem determines_mono {U' A Ans : Type*} {R R' : U' → A → Prop} {π : A → Ans} {u : U'}
     (hsub : B R' u ⊆ B R u) (hd : Determines R π u) : Determines R' π u :=
   fun x hx y hy => hd x (hsub hx) y (hsub hy)

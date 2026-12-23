@@ -7,11 +7,15 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 A state is a set of named items, and operations add or delete one item.  Suppose that more items never yield fewer
 consequences, and that two states look alike exactly if the items of each follow from the other.  Then they stay alike
 under later edits exactly if each item in one of them alone still follows from the other after any finitely many allowed
-deletions; which additions are allowed does not matter (`fut_edit_iff`).  Every consequence operator observed whole is
-such a case: links observed through the groups they connect, arcs through reach, requirements through what they require.
-For graphs with every deletion allowed, the ends of an edge in one graph alone must stay joined in the other after any
-finite set of deletions (`fut_edges_iff`).  On finitely many items with every deletion allowed, any observation recovers
-each item that it can see alone (`fut_edit_finite_iff`).
+deletions; which additions are allowed does not matter (`fut_edit_iff`).  Every closure operator, observed whole, is
+such a case (`fut_closure_iff`).  Links observed through the groups they connect
+are another (`fut_links_iff`).  For graphs with every deletion allowed, the ends of an edge in one graph alone must
+stay joined in the other after any finite set of deletions (`fut_edges_iff`); on finitely many vertices the graphs are
+then equal (`fut_edges_finite_iff`).
+
+On finitely many items with every deletion allowed, an observation unaffected by the items that it cannot see alone
+recovers each item that it can see alone (`fut_edit_finite_iff`).  If only a present item can be deleted and a refusal
+is reported, the futures tell any two states apart (`fut_delete_present_iff`).
 -/
 
 set_option autoImplicit false
@@ -71,8 +75,14 @@ theorem fut_edit_iff {cl : Set ι → Set ι} (mono : Monotone cl) {obs : Set ι
         · exact mono (Set.sdiff_subset_sdiff_left (by simp [edit])) (h F hF hi')
       exact ⟨step (fun F hF => (h F hF).1), step (fun F hF => (h F hF).2)⟩
 
-/-- The hypothesis `h0` says that items with no effect alone never have one, as loops have none on connection.  The
-observation may forget everything about the names, as when only the sizes of the connected groups are reported. -/
+theorem fut_closure_iff (cl : ClosureOperator (Set ι)) {Ω : Set (Bool × ι)} {S T : Set ι} :
+    Fut edit cl Ω S T ↔
+      ∀ F : Finset ι, (∀ i ∈ F, (false, i) ∈ Ω) → S \ T ⊆ cl (T \ F) ∧ T \ S ⊆ cl (S \ F) :=
+  fut_edit_iff cl.monotone fun S T => by
+    have le {A B : Set ι} : cl A ≤ cl B ↔ A ⊆ cl B :=
+      ⟨(cl.le_closure A).trans, fun h => (cl.monotone h).trans (cl.idempotent B).le⟩
+    rw [le_antisymm_iff, le, le]
+
 theorem fut_edit_finite_iff [Finite ι] {obs : Set ι → O} (h0 : ∀ S, obs S = obs {i ∈ S | obs {i} ≠ obs ∅})
     {Ω : Set (Bool × ι)} (hΩ : ∀ i, (false, i) ∈ Ω) {S T : Set ι} :
     Fut edit obs Ω S T ↔ ∀ i, obs {i} ≠ obs ∅ → (i ∈ S ↔ i ∈ T) := by
@@ -93,8 +103,6 @@ theorem fut_edit_finite_iff [Finite ι] {obs : Set ι → O} (h0 : ∀ S, obs S 
     · rintro S T ⟨b, j⟩ - h i hi
       rw [mem_edit, mem_edit, h i hi]
 
-/-- If a deletion can be made only of a present item, and a refusal is reported, the futures tell any two states
-apart. -/
 theorem fut_delete_present_iff (obs : Set ι → O) {S T : Set ι} :
     Fut (fun x i => x.bind fun S => open Classical in if i ∈ S then some (S \ {i}) else none) (Option.map obs)
       Set.univ (some S) (some T) ↔ S = T := by

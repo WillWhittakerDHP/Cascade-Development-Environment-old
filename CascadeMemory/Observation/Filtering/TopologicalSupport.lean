@@ -9,10 +9,10 @@ import CascadeMemory.Observation.Filtering.SetMembership
 
 On a second-countable metrizable space, with a weakly continuous transition kernel and likelihoods continuous in the
 state, the topological support of the unnormalized filter is the closure of the set-membership filter for the
-relations "in the support of the step from `m`" and "positive likelihood" (`support_measureFilter`).  So a closed
-conclusion has probability one, given nonzero weight, iff the set-membership filter settles it
-(`measureFilter_compl_eq_zero_iff`).  The closure is needed, and points of probability zero are not thereby excluded
-(`closure_needed`).  Discontinuous kernels and likelihoods are not treated.
+relations "in the support of the step from `m`" and "positive likelihood" (`support_measureFilter`).  So the complement
+of a closed set has measure zero iff the set contains the set-membership filter (`measureFilter_compl_eq_zero_iff`).
+The closure is needed: for Lebesgue measure on `[0, 1]` read with likelihood `x`, the set-membership filter excludes `0`
+and the support does not, while every point has measure zero (`closure_needed`).
 -/
 
 set_option autoImplicit false
@@ -24,8 +24,7 @@ open scoped NNReal ENNReal Topology
 
 variable {M O : Type} [TopologicalSpace M] [MeasurableSpace M]
 
-/-- The unnormalized filter on measures.  A reading with constant likelihood `1` changes nothing, so it can stand
-for a reading that is missing or has been withdrawn. -/
+/-- The unnormalized filter on measures. -/
 noncomputable def measureFilter (T : M → ProbabilityMeasure M) (L : M → O → ℝ≥0) (μ : Measure M) (y : ℕ → O) :
     ℕ → Measure M
   | 0 => μ.withDensity fun m => L m (y 0)
@@ -121,8 +120,6 @@ theorem measureFilter_compl_eq_zero_iff (hT : Continuous T) {L : M → O → ℝ
   have := support_eq_closure_iff.1 (support_measureFilter hT hL μ y k) Cᶜ hC.isOpen_compl
   rw [← not_iff_not, ← Ne, this, Set.inter_compl_nonempty_iff]
 
-/-- Lebesgue measure on `[0,1]` read with likelihood `x`: the filter excludes `0` and the support does not, while
-every single point has probability zero. -/
 theorem closure_needed :
     let μ : Measure ℝ := volume.restrict (Set.Icc 0 1)
     let ν := μ.withDensity fun x => (x.toNNReal : ℝ≥0∞)
@@ -134,7 +131,8 @@ theorem closure_needed :
     refine Measure.isClosed_support.closure_subset_iff.2 ?_
     simpa [Measure.support_eq_univ] using Measure.interior_inter_support (μ := (volume : Measure ℝ)) (s := Set.Icc 0 1)
   have h1 : restrict μ.support (fun x => x.toNNReal ≠ 0) = Set.Ioc 0 1 := by
-    rw [hμ]; ext x; simp only [restrict, Set.mem_ofPred_eq, Set.mem_Icc, Set.mem_Ioc, ne_eq, Real.toNNReal_eq_zero]; grind
+    rw [hμ]; ext x; simp only [restrict, Set.mem_ofPred_eq, Set.mem_Icc, Set.mem_Ioc, ne_eq, Real.toNNReal_eq_zero]
+    grind
   refine ⟨h1, ?_, fun x => ?_⟩
   · rw [← closure_Ioc (zero_ne_one' ℝ), ← h1, support_eq_closure_iff]
     intro U hU

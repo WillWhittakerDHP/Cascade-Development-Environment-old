@@ -2,14 +2,17 @@ import CascadeMemory.Histories.Records.Retention
 import Mathlib.Order.Preorder.Finite
 
 /-!
-# The joint record under further steps, and what it is compared with
+# The joint record under further steps
 
-`readings_eq_iff_joint_records` gives the coarsest record for a consumer that lets steps pass and accepts grounds
-between them, about any date reached so far: the joint records `D` of the extensions by `n` steps, for every `n`.
+Let `P` hold the histories up to some date, `τ` extend one by a step, `v` read its last state and `Ψ n` hold the grounds
+that can be accepted once `n` steps have passed, each such ground being unaffected by further steps.  Two sets of
+histories give the same readings after all steps and acceptances exactly when, for every `n`, their extensions by `n`
+steps have the same joint record `D` (`readings_eq_iff_joint_records`).
 
 Over the histories in a set `A`, the reading determines the joint record exactly when it decides every ground on `A`
 (`D_congr_iff`).  For finitely many grounds the joint record is given by the largest combinations satisfied at each
-reading (`D_eq_iff_maximal`).
+reading (`D_eq_iff_maximal`).  For pairs of a past and a present, the relation `K` between past and reading is not
+determined by the reading and the set of presents, and does not determine that set (`K_separations`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Histories.Records
 
 open Set
-open Observation.Filtering (post)
+open _root_.Organization.Incidence (exImg img_gc)
 open scoped Classical
 
 variable {P Y : Type*}
@@ -29,25 +32,25 @@ variable {P Y : Type}
 acceptances has this form, since acceptances between two steps commute (`admitList_congr`). -/
 def afterSteps (τ : P → P → Prop) (F : ℕ → Finset (Set P)) (H : Set P) : ℕ → Set P
   | 0 => {p ∈ H | ∀ ψ ∈ F 0, p ∈ ψ}
-  | n + 1 => {p ∈ post τ (afterSteps τ F H n) | ∀ ψ ∈ F (n + 1), p ∈ ψ}
+  | n + 1 => {p ∈ exImg τ (afterSteps τ F H n) | ∀ ψ ∈ F (n + 1), p ∈ ψ}
 
 variable {τ : P → P → Prop} {A : Set P} {Ψ : ℕ → Set (Set P)}
 
 theorem image_afterSteps (hΨ : Monotone Ψ)
-    (hτ : ∀ n, ∀ ψ ∈ Ψ n, ∀ p ∈ (post τ)^[n] A, ∀ p', τ p p' → (p ∈ ψ ↔ p' ∈ ψ)) (v : P → Y) {H : Set P} (hH : H ⊆ A)
+    (hτ : ∀ n, ∀ ψ ∈ Ψ n, ∀ p ∈ (exImg τ)^[n] A, ∀ p', τ p p' → (p ∈ ψ ↔ p' ∈ ψ)) (v : P → Y) {H : Set P} (hH : H ⊆ A)
     {F : ℕ → Finset (Set P)} (hF : ∀ j, ↑(F j) ⊆ Ψ j) (n : ℕ) :
-    v '' afterSteps τ F H n = surv v ((post τ)^[n] H) ((Finset.range (n + 1)).biUnion F) := by
-  have hr : ∀ n, (post τ)^[n] H ⊆ (post τ)^[n] A := fun n => Monotone.iterate
-    (fun _ _ h => Observation.Filtering.post_mono τ h) n hH
+    v '' afterSteps τ F H n = surv v ((exImg τ)^[n] H) ((Finset.range (n + 1)).biUnion F) := by
+  have hr : ∀ n, (exImg τ)^[n] H ⊆ (exImg τ)^[n] A := fun n => Monotone.iterate
+    (img_gc τ).monotone_l n hH
   rw [surv]
   congr 1
   induction n with
   | zero => ext p; simp [afterSteps]
   | succ n ih =>
     ext p'
-    simp only [afterSteps, ih, post, Function.iterate_succ_apply', Finset.mem_biUnion, Finset.mem_range, mem_ofPred_eq,
+    simp only [afterSteps, ih, exImg, Function.iterate_succ_apply', Finset.mem_biUnion, Finset.mem_range, mem_ofPred_eq,
       Nat.lt_succ_iff, Nat.le_succ_iff]
-    have key : ∀ p ∈ (post τ)^[n] H, τ p p' → ∀ j ≤ n, ∀ ψ ∈ F j, p ∈ ψ ↔ p' ∈ ψ := fun p hp hpp j hj ψ hψ =>
+    have key : ∀ p ∈ (exImg τ)^[n] H, τ p p' → ∀ j ≤ n, ∀ ψ ∈ F j, p ∈ ψ ↔ p' ∈ ψ := fun p hp hpp j hj ψ hψ =>
       hτ n ψ (hΨ hj (hF j hψ)) p (hr n hp) p' hpp
     constructor
     · rintro ⟨⟨p, ⟨hp, hs⟩, hpp⟩, h⟩
@@ -59,14 +62,11 @@ theorem image_afterSteps (hΨ : Monotone Ψ)
       exact ⟨⟨p, ⟨hp, fun ψ ⟨j, hj, hψ⟩ => (key p hp hpp j hj ψ hψ).2 (h ψ ⟨j, .inl hj, hψ⟩)⟩, hpp⟩,
         fun ψ hψ => h ψ ⟨_, .inr rfl, hψ⟩⟩
 
-/-- `P` holds the histories up to some date, `τ` extends one by a step, `v` reads its last state, and `Ψ n` holds the
-grounds that can be accepted once `n` steps have passed.  `hτ` says that such a ground concerns the past: a further step
-does not change whether it holds. -/
 theorem readings_eq_iff_joint_records (hΨ : Monotone Ψ)
-    (hτ : ∀ n, ∀ ψ ∈ Ψ n, ∀ p ∈ (post τ)^[n] A, ∀ p', τ p p' → (p ∈ ψ ↔ p' ∈ ψ)) (v : P → Y) {H H' : Set P}
+    (hτ : ∀ n, ∀ ψ ∈ Ψ n, ∀ p ∈ (exImg τ)^[n] A, ∀ p', τ p p' → (p ∈ ψ ↔ p' ∈ ψ)) (v : P → Y) {H H' : Set P}
     (hH : H ⊆ A) (hH' : H' ⊆ A) :
     (∀ F : ℕ → Finset (Set P), (∀ j, ↑(F j) ⊆ Ψ j) → ∀ n, v '' afterSteps τ F H n = v '' afterSteps τ F H' n) ↔
-      ∀ n, D v (Ψ n) ((post τ)^[n] H) = D v (Ψ n) ((post τ)^[n] H') := by
+      ∀ n, D v (Ψ n) ((exImg τ)^[n] H) = D v (Ψ n) ((exImg τ)^[n] H') := by
   constructor
   · intro h n
     refine (D_eq_iff_surv v (Ψ n) _ _).2 fun G hG => ?_
@@ -109,8 +109,6 @@ theorem D_eq_iff_maximal {v : P → Y} {Ψ : Set (Set P)} (hΨ : Ψ.Finite) {H H
   ⟨fun h y M => by rw [h], fun h => funext fun y => Set.ext fun F => by
     rw [mem_D_iff_maximal hΨ, mem_D_iff_maximal hΨ]; simp only [h]⟩
 
-/-- `K` keeps more than the reading and the fine present together, it does not keep the fine present, and if only a
-ground that excludes nothing may be accepted later it keeps more than is needed. -/
 theorem K_separations :
     (let v : Unit → Unit := id
       let H : Set (Bool × Unit) := {(false, ())}

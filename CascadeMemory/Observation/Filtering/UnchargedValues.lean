@@ -4,9 +4,9 @@ import Mathlib.Probability.ConditionalProbability
 /-!
 # When a law determines what is possible
 
-A law concentrated on a family determines the family if it charges every member.  Removing one uncharged member
-leaves the uniform law (the conditioned measure) the same, although whether the value is that member was open and
-becomes determined *no*; for Lebesgue measure on `[0, 1]` every point is uncharged.
+A law concentrated on a family determines the family if it charges every member (`eq_charged_points`).  Removing one
+uncharged member from a family with others leaves the conditioned measure the same, although whether the value is that
+member was open and becomes determined *no* (`uncharged_value_invisible`).
 -/
 
 set_option autoImplicit false

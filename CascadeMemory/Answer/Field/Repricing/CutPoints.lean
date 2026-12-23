@@ -9,7 +9,12 @@ costs, the rejected reports and the answers, and with finitely many reports as w
 there are infinitely many: at some prices `w`, moved along a direction `v`, an explanation that rejects `i` and one
 that does not each stay cheapest of their kind while the second falls ever further behind, so that they tie at ever
 larger prices of `i`; and at `w` one of the two gives an answer that no cheapest explanation of the other kind gives.
-Hence the necessary conditions `of_cuts_infinite`, which are not sufficient (`Dominated`).
+Hence the necessary conditions `of_cuts_infinite`, which are not sufficient (`Dominated.no_cuts`).
+
+For finite prices of a report, `Equiv` can be tested at finite prices of the others (`equiv_iff_nat`); for the infinite
+price it cannot (`OneEach.infinite_price_differs`).  With at least two reports, and for each report one
+explanation that rejects it alone, at no fixed cost and with an answer of its own, no two prices of a report are
+interchangeable (`OneEach.equiv_iff`).
 -/
 
 set_option autoImplicit false
@@ -20,7 +25,6 @@ open Finset Function
 namespace Field
 variable {ι E α : Type*} (P : Repricing.Field ι E α)
 
-/-- Capping every price at an amount above the cost of some explanation leaves the field unchanged. -/
 theorem F_min {w : ι → ℕ∞} {g : E} {N : ℕ∞} (hN : P.K w g < N) : P.F (fun j => min (w j) N) = P.F w := by
   have le (e : E) : P.K (fun j => min (w j) N) e ≤ P.K w e :=
     add_le_add le_rfl (Finset.sum_le_sum fun _ _ => min_le_left _ _)
@@ -31,18 +35,17 @@ theorem F_min {w : ι → ℕ∞} {g : E} {N : ℕ∞} (hN : P.K w g < N) : P.F 
       min_eq_left ((min_lt_iff.1 ((entry _ e j hj).trans_lt h)).resolve_right (lt_irrefl N)).le)
   ext x
   constructor
-  · rintro ⟨m, rfl, ht, hm⟩
+  · rintro ⟨m, ⟨ht, hm⟩, rfl⟩
     have := eq m ((hm g).trans_lt ((le g).trans_lt hN))
-    exact ⟨m, rfl, this ▸ ht, fun f => this ▸ (hm f).trans (le f)⟩
-  · rintro ⟨m, rfl, ht, hm⟩
-    refine ⟨m, rfl, (le m).trans_lt ht, fun f => ?_⟩
+    exact RankedRuns.Field.mem_field_iff_exists.2 ⟨m, rfl, this ▸ ht, fun f => this ▸ (hm f).trans (le f)⟩
+  · rintro ⟨m, ⟨ht, hm⟩, rfl⟩
+    refine ⟨m, ⟨(le m).trans_lt ht, fun f => ?_⟩, rfl⟩
     rcases lt_or_ge (P.K (fun j => min (w j) N) f) N with h | h
     · exact (le m).trans (eq f h ▸ hm f)
     · exact ((le m).trans ((hm g).trans hN.le)).trans h
 
 variable [DecidableEq ι]
 
-/-- For finite prices of a report it is enough to try finite prices of the others. -/
 theorem equiv_iff_nat (i : ι) (a b : ℕ) :
     P.Equiv i a b ↔ ∀ w : ι → ℕ, P.F (update (fun j => ↑(w j)) i ↑a) = P.F (update (fun j => ↑(w j)) i ↑b) := by
   refine ⟨fun h w => h _, fun h w => ?_⟩
@@ -66,7 +69,7 @@ theorem equiv_iff_nat (i : ι) (a b : ℕ) :
     rw [← cap a (by omega) (hm ▸ by norm_cast; omega), ← cap b (by omega) (hn ▸ by norm_cast; omega)]
     exact h _
   · have empty (c : ℕ) (hc : ∀ g, ¬ P.K (update w i c) g < ⊤) : P.F (update w i c) = ∅ :=
-      Set.eq_empty_of_forall_notMem fun _ ⟨e, _, he, _⟩ => hc e he
+      Set.eq_empty_of_forall_notMem fun _ ⟨e, he, _⟩ => hc e he.1
     rw [empty a (not_exists.1 hg), empty b fun g hb => hg ⟨g, fin b a g hb⟩]
 
 /-- The finite prices of report `i` at which the field changes from the price one below, for some other prices. -/
@@ -100,7 +103,7 @@ theorem mem_F_nat (i : ι) (w : ι → ℕ) (t : ℕ) (x : α) :
     · rw [P.K_update_of_mem _ h]; simp [rest, load, h, ← hc]
     · rw [P.K_update_of_not_mem _ h]; simp [rest, load, h, ← hc, K]
   have top (e : E) (he : P.c e = ⊤) : P.K (update (fun j => ↑(w j)) i ↑t) e = ⊤ := by simp [K, he]
-  refine exists_congr fun m => and_congr_right fun _ => ?_
+  refine RankedRuns.Field.mem_field_iff_exists.trans (exists_congr fun m => and_congr_right fun _ => ?_)
   by_cases hm : P.c m = ⊤
   · simp [hm, top]
   · rw [cost m hm]
@@ -110,8 +113,6 @@ theorem mem_F_nat (i : ι) (w : ι → ℕ) (t : ℕ) (x : α) :
     · simp [top g hg]
     · rw [cost g hg]; exact_mod_cast h.2 g hg
 
-/-- **The cut points.**  Each is a difference between the cost of the cheapest explanation that does not reject `i` and
-that of the cheapest one that does, or one more, according to which of the two has an answer of its own. -/
 theorem succ_mem_cuts_iff [Finite E] (i : ι) (t : ℕ) :
     t + 1 ∈ P.cuts i ↔ ∃ w e f, P.Cheapest i (P.rest i w) e f ∧
       (P.rest i w f = P.rest i w e + t ∧ P.OnlyWith i (P.rest i w) e f ∨
@@ -147,9 +148,6 @@ theorem rest_add (i : ι) (w v : ι → ℕ) (n : ℕ) (e : E) :
     P.rest i (w + n • v) e = P.rest i w e + n * P.load i v e := by
   simp [rest, load, Finset.sum_add_distrib, Finset.mul_sum, add_assoc]
 
-/-- **When there are infinitely many cut points.**  `e` and `f` are cheapest of their kinds at `w`, and also along `v`
-when fixed costs are left out; at `w` one of them has an answer of its own, and along `v` the cost of `f` grows faster
-than that of `e`. -/
 theorem cuts_infinite_iff [Finite E] [Finite ι] (i : ι) :
     (P.cuts i).Infinite ↔ ∃ w v e f, P.Cheapest i (P.rest i w) e f ∧
       (P.OnlyWith i (P.rest i w) e f ∨ P.OnlyWithout i (P.rest i w) e f) ∧
@@ -238,21 +236,18 @@ theorem K_eq (q : ι → α) (w : ι → ℕ∞) : (oneEach q).K w = w := by fun
 
 variable [DecidableEq ι]
 
-/-- With a different answer for each report no two prices are interchangeable. -/
 theorem equiv_iff [Nontrivial ι] (i : ι) (a b : ℕ∞) : (oneEach (id : ι → ι)).Equiv i a b ↔ a = b := by
   have lt {a b : ℕ∞} (hab : a < b) (h : (oneEach (id : ι → ι)).Equiv i a b) : False := by
     obtain ⟨j, hj⟩ := exists_ne i
     have hi : i ∈ (oneEach (id : ι → ι)).F (update (fun _ => a) i a) :=
-      ⟨i, rfl, by simp [K_eq, hab.lt_top], by simp [K_eq]⟩
-    obtain ⟨k, hk, -, hle⟩ := h _ ▸ hi
+      RankedRuns.Field.mem_field_iff_exists.2 ⟨i, rfl, by simp [K_eq, hab.lt_top], by simp [K_eq]⟩
+    obtain ⟨k, ⟨-, hle⟩, hk⟩ := h _ ▸ hi
     obtain rfl : k = i := hk
     simpa [K_eq, hj, hab.not_ge] using hle j
   refine ⟨fun h => ?_, fun h => h ▸ (oneEach id).equiv_refl i a⟩
   rcases lt_trichotomy a b with hab | hab | hab
   exacts [(lt hab h).elim, hab, (lt hab h.symm).elim]
 
-/-- `equiv_iff_nat` fails for the infinite price: with one answer throughout, finite and infinite prices of a report are
-told apart only when every other price is infinite. -/
 theorem infinite_price_differs [Nontrivial ι] (i : ι) (a : ℕ) :
     (∀ w : ι → ℕ, (oneEach fun _ : ι => ()).F (update (fun j => ↑(w j)) i ↑a) =
       (oneEach fun _ : ι => ()).F (update (fun j => ↑(w j)) i ⊤)) ∧ ¬ (oneEach fun _ : ι => ()).Equiv i a ⊤ := by
@@ -260,7 +255,8 @@ theorem infinite_price_differs [Nontrivial ι] (i : ι) (a : ℕ) :
     have : Nonempty ι := ⟨i⟩
     obtain ⟨m, hm⟩ := ciInf_mem u
     have hle (j : ι) : u m ≤ u j := hm ▸ iInf_le u j
-    refine ⟨fun ⟨e, _, he, _⟩ => ⟨e, K_eq (fun _ => ()) u ▸ he⟩, fun ⟨j, hj⟩ => ⟨m, rfl, ?_⟩⟩
+    refine RankedRuns.Field.mem_field_iff_exists.trans
+      ⟨fun ⟨e, _, he, _⟩ => ⟨e, K_eq (fun _ => ()) u ▸ he⟩, fun ⟨j, hj⟩ => ⟨m, rfl, ?_⟩⟩
     rw [K_eq]; exact ⟨(hle j).trans_lt hj, hle⟩
   obtain ⟨j, hj⟩ := exists_ne i
   refine ⟨fun w => Set.ext fun _ => ?_, fun h => ?_⟩
@@ -274,8 +270,6 @@ end OneEach
 cost 1 and one of `true` with none. -/
 def Dominated.account : Repricing.Field (Fin 2) (Fin 3) Bool := ⟨![0, 1, 0], ![{0}, {1}, {1}], ![true, false, true]⟩
 
-/-- The conditions of `of_cuts_infinite` hold and there is no cut point: the third explanation always beats the second
-and shares the answer of the first. -/
 theorem Dominated.no_cuts : (∀ g, account.D g ≠ ∅) ∧ (∀ g, account.c g ≠ ⊤) ∧ 0 ∈ account.D 0 ∧ 0 ∉ account.D 1 ∧
     account.q 0 ≠ account.q 1 ∧ ¬ account.D 1 ⊆ account.D 0 ∧ account.cuts 0 = ∅ := by
   have hc : ∀ g, account.c g ≠ ⊤ := by intro g; fin_cases g <;> simp [account]

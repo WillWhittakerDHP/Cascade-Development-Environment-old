@@ -5,7 +5,7 @@ import CascadeMemory.Form.LeafClaim.PortionFormulas
 
 `Counterexamples.dup_invariant_routes` covers the claims with no direct-incidence atom `inFrom` (`edgeFree`),
 bounded-route claims included. "Every portion of `2` receives a connection from `2`" is not of that kind, and it is
-lost when the connected portion is copied without its connections.
+lost when the connected portion is copied without its connections (`dup_not_invariant`).
 -/
 
 set_option autoImplicit false

@@ -9,7 +9,8 @@ import Cascade.Assembly
 
 * Sense A, `Cascade.Answer.Route.agree`: one procedure is sound for `Correct` under `Pre`.  It is a property of a single
   route.  Two routes that have it can answer one question differently when `Correct` is not functional
-  (`senseA_not_crossRoute`), and a route that has it need not answer at all (`senseA_not_answers`).
+  (`senseA_not_crossRoute`) and cannot when it is (`senseA_crossRoute_of_functional`).  A route that has it need not
+  answer at all (`senseA_not_answers`).
 * Sense B, `Cascade.Agreement.Agree (Form.Pres.routeObs P) G H`: two completions answer every bounded route question
   alike.  It is an equivalence between completions (`Cascade.Agreement.agree_equivalence`), and it lets one completion
   stand for the other in any bounded route question (`Form.Pres.agree_route_iff`).  It gives neither homomorphic
@@ -49,8 +50,6 @@ theorem senseA_not_crossRoute :
     r0.exec 1 = .answer 0 ∧ rSelf.exec 1 = .answer 1 ∧ (0 : Nat) ≠ 1 :=
   ⟨rfl, rfl, by decide⟩
 
-/-- Two single routes answer alike once the correctness relation is functional, which sense A does not supply;
-`Cascade.Answer.answers_agree` says the same of the answers of `dispatch`. -/
 theorem senseA_crossRoute_of_functional {ι Q α : Type} {C : Q → α → Prop}
     (hfun : ∀ q a b, C q a → C q b → a = b) {r r' : Route ι Q α C} {q : Q} {a b : α}
     (hc : r.cls q = true) (h : r.exec q = .answer a)

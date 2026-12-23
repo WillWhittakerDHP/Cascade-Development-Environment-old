@@ -17,13 +17,13 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.RestrictionFutures.RelationalOperations
 
 open _root_.Inquiry.Resolution
-open Observation.Filtering (post)
+open _root_.Organization.Incidence (exImg)
 open Withdrawal.Ledgers.EntryLedger (runOps Fut)
 
 variable {W Op B : Type}
 
 /-- The family after one operation. -/
-def step (R : Op → W → W → Prop) (Γ : Set W) (o : Op) : Set W := post (R o) Γ
+def step (R : Op → W → W → Prop) (Γ : Set W) (o : Op) : Set W := exImg (R o) Γ
 
 /-- The words from `Ω` after which some successor of `x` and some successor of `y` give `q` different values. -/
 def clashes (R : Op → W → W → Prop) (Ω : Set Op) (q : W → B) (x y : W) : Set (List Op) :=
@@ -37,7 +37,7 @@ theorem mem_runOps_step (R : Op → W → W → Prop) (w : List Op) (Γ : Set W)
     show m ∈ runOps (step R) (step R Γ o) w ↔ ∃ x ∈ Γ, m ∈ runOps (step R) (step R {x} o) w
     rw [ih]
     simp only [ih (step R {_} o)]
-    simp only [step, post, Set.mem_ofPred_eq, Set.mem_singleton_iff, exists_eq_left]
+    simp only [step, exImg, Set.mem_ofPred_eq, Set.mem_singleton_iff, exists_eq_left]
     tauto
 
 theorem fut_partIssue_iff [Nonempty B] {R : Op → W → W → Prop} {Ω : Set Op} {q : W → B} {Γ Γ' : Set W} :

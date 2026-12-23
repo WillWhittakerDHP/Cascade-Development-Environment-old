@@ -4,13 +4,9 @@ import CascadeMemory.Inquiry.Revision.DatedRules
 /-!
 # Withdrawing and correcting in either order
 
-Correcting the content of an entry and withdrawing entries commute, since withdrawal reads only what rests on what.  A
-correction may also replace what the entry rests on.  For a standing entry it then commutes with a withdrawal exactly
-when its old and its new grounds agree on whether it depends on what is withdrawn (`withdraw_reground_comm_iff`); in
-particular always when the entry corrected is itself withdrawn.
-
-For dated rules, correcting an entry changes the answer as of `t` exactly when that entry governs `t` and the two rules
-answer differently there (`Cascade.Inquiry.Revision.DatedRules.asOf_correct_iff`).
+A correction may replace the content of an entry and also what it rests on (`Inquiry.reground`).  For an active entry
+it commutes with a withdrawal exactly when the old and the new grounds agree on whether the entry depends on what is
+withdrawn (`Inquiry.withdraw_reground_comm_iff`).
 -/
 
 set_option autoImplicit false

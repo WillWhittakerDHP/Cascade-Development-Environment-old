@@ -7,8 +7,7 @@ import Combined.Summary
 
 A walk whose intermediate slots are all hidden can be replaced by one of length at most `n`, the number of slots
 (`exists_hiddenWalk_le`).  So both port summaries, of a known interior (`summary_min`) and of an unknown one
-(`summarizeG_min`), are the same when built for the bound `min ℓ n` as for `ℓ`.  The horizon stored with a summary is
-still the `ℓ` asked for, since a question's bound is compared with it.
+(`summarizeG_min`), are the same when built for the bound `min ℓ n` as for `ℓ`.
 -/
 
 set_option autoImplicit false

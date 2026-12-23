@@ -5,19 +5,17 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 # Observability of a target and control of the transposed system
 
 Over `ℝ` in finite dimension, transpose `x' = A x`, `y = C x` to `x' = Aᵀ x + Cᵀ u`.  From rest the transposed
-system reaches exactly the orthogonal complement of the states whose readings all vanish (`exists_traj_adjoint_eq_iff`).  So if the readings
-determine the target `F x`, the transposed system can drive `F x` to every value `F` takes
+system reaches exactly the orthogonal complement of the states whose readings all vanish (`exists_traj_adjoint_eq_iff`).
+So if the readings determine the target `F x`, the transposed system can drive `F x` to every value `F` takes
 (`exists_input_of_functional_observability`); the converse fails (`output_control_without_observability`).
-The implication needs the positive inner product of `ℝ`: over the field with two elements, with `A = 0` and
-`C = F = [1 1]`, the readings determine the target, but `F Cᵀ = 1 + 1 = 0`, so from rest `F x` stays `0`.
-The inputs `u` belong to the transposed system alone.  Nothing here says that the bearer of `A` has actuators, that
-an intervention on it is feasible, or that it can be controlled.
+Over the field with two elements the implication fails (`transpose_no_control_zmod_two`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Observation.Recovery.Observers
 
+open Inquiry.DisturbingTests
 open scoped InnerProductSpace
 
 variable {V W Z : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -74,5 +72,17 @@ theorem output_control_without_observability :
     rw [traj, map_zero, LinearMap.zero_apply, zero_add, innerₛₗ_apply_apply, LinearMap.adjoint_inner_right]
     rw [innerₛₗ_apply_apply, inner_add_right, he, he]
     simp
+
+theorem transpose_no_control_zmod_two :
+    let C : Matrix (Fin 1) (Fin 2) (ZMod 2) := !![1, 1]
+    (∀ n > 0, Resolves Set.univ (histMap 0 C.mulVecLin n) C.mulVecLin) ∧ (∃ x, C.mulVecLin x ≠ 0) ∧
+      ∀ u n, C.mulVecLin (traj 0 C.transpose.mulVecLin u 0 n) = 0 := by
+  intro C
+  refine ⟨fun n hn x _ y _ h => ?_, ⟨![1, 0], by decide⟩, fun u n => ?_⟩
+  · simpa [histMap] using congrFun h ⟨0, hn⟩
+  · have hC : ∀ v, C.mulVecLin (C.transpose.mulVecLin v) = 0 := by decide
+    cases n with
+    | zero => exact map_zero _
+    | succ n => rw [traj, LinearMap.zero_apply, zero_add, hC]
 
 end Cascade.Observation.Recovery.Observers

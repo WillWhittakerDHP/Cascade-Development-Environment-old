@@ -8,11 +8,8 @@ has one verdict at all its admitted configurations, or meets only states of the 
 constant (`andRoot_and_orRoot_iff`).  So the first side falls into three classes: fail, pass, and leave the verdict to
 the other side.  With a verdict-changing flip on each side all three occur (`RelativeSplit.three_values_of_and1_or1`).
 
-What remains for the second side depends on the gate.  In the ternary example the conjunction leaves it an exclusive
-or, which has neither gate, and the disjunction leaves it a conjunction (`Ternary.children`).  So the gates
-available to a child are not determined by the block alone, and the gates of a tree cannot be found block by block
-without the choice made above, whereas response profiles do pass from children to a node
-(`ProfileTrees.node_profile_factors`).
+The condition left to the second side depends on the gate.  In the ternary example the conjunction leaves it an
+exclusive or, which has neither gate, and the disjunction leaves it a conjunction (`RelativeSplit.Ternary.children`).
 -/
 
 set_option autoImplicit false
@@ -51,7 +48,6 @@ theorem andRoot_and_orRoot_iff {Ω U V : Type*} {π₁ : Ω → U} {π₂ : Ω �
 
 end RivalRoots
 
-/-- Every conjunction leaves the block `{2, 3}` the exclusive or, every disjunction leaves it `!y && z`. -/
 theorem RelativeSplit.Ternary.children :
     (∀ (L : Fin 3 → Bool) (g : Bool → Bool → Bool), (∀ x ∈ Γ3, Q3 x = (L x.1 && g x.2.1 x.2.2)) → g = xor) ∧
       (∀ (P : Fin 3 → Bool) (q : Bool → Bool → Bool), (∀ x ∈ Γ3, Q3 x = (P x.1 || q x.2.1 x.2.2)) →

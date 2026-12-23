@@ -1,13 +1,13 @@
 import CascadeMemory.Dynamics.Bisimulation.FiniteDepth.Obstruction
 
 /-!
-# A language in the class can fail where another succeeds
+# An ω-coarse language whose agreement is not bisimilarity
 
-`exists_omegaCoarse_P_iff_no_pair` is existential: *some* ω-coarse language has agreement equal to bisimilarity iff no
-pair is kept together by every finite stage without being bisimilar.  It is false of *every* ω-coarse language
-(`universal_exactness_fails`).  Witness: the complete graph on `ℕ` with the discrete initial partition `⊥`.
-There is no such pair, yet the constant one-question language is finite-depth (hence ω-coarse)
-and its agreement (everything) is not bisimilarity (equality).
+Some ω-coarse language has agreement equal to bisimilarity iff no pair is kept together by every finite stage without
+being bisimilar (`exists_omegaCoarse_P_iff_no_pair`).  The equivalence fails for an arbitrary ω-coarse language in place
+of some language (`universal_exactness_fails`).  Witness: the complete graph on `ℕ` with the discrete initial partition
+`⊥`.  There is no such pair (`no_pair_bot`), yet the constant one-question language is finite-depth, hence ω-coarse, and
+its agreement is not bisimilarity (`constLang_not_P`).
 -/
 
 namespace Cascade.Dynamics.Bisimulation.FiniteDepth.Exactness

@@ -4,7 +4,8 @@ import CascadeMemory.Support.Relevance.Examples.AlternativeSlots
 # Alternative slots: what is supplied does not change the completion-relative verdict
 
 For the constraint `T1 ∨ T2` with both slots contracted true, the completion-relative verdict is the same whatever is
-supplied, and a departure at `T2` alone is as harmless, and as surely refused, as one at `T1` alone.
+supplied (`crAdequate_supply`).  With `T2` alone supplied false, the supplied verdict is that verdict and the supplied
+reading is not relative (`second_departure_conservative`).
 -/
 
 set_option autoImplicit false

@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# B067 Part 4 — position weights
+# Position weights
 
 Reports `R`, histories `H`, a violation indicator `v : R → H → ℤ` (values `0`/`1` where
 assumed) and position weights `w : R → ℕ → ℤ`. The cost of a delivery order `x₀, x₁, …` at `h` is
@@ -11,7 +11,8 @@ assumed) and position weights `w : R → ℕ → ℤ`. The cost of a delivery or
   history unchanged iff `(w r (i+1) - w r i) * v r = (w s (i+1) - w s i) * v s` as functions.
 * `swap_invariant_flat`: if the indicators are `0/1`, differ somewhere and each takes the value `1`
   somewhere, swap invariance at `i` forces both weights to be flat at `i`
-  (`w r (i+1) = w r i`, `w s (i+1) = w s i`), so the common function vanishes; and conversely.
+  (`w r (i+1) = w r i`, `w s (i+1) = w s i`), so the common function vanishes; and conversely.  With equal indicators
+  the weights need not be flat (`swap_invariant_equal_indicators`).
 -/
 
 namespace Cascade.Reports.FaultLedger.PositionWeights
@@ -35,7 +36,6 @@ lemma costFrom_append (h : H) (n : ℕ) (pre ys : List R) :
     rw [show n + 1 + xs.length = n + (xs.length + 1) by omega]
     ring
 
-/-- **Swap of neighbours.** -/
 theorem swap_invariant_iff (pre post : List R) (r s : R) :
     (∀ h, cost w v h (pre ++ r :: s :: post) = cost w v h (pre ++ s :: r :: post)) ↔
       ∀ h, (w r (pre.length + 1) - w r pre.length) * v r h =
@@ -44,8 +44,6 @@ theorem swap_invariant_iff (pre post : List R) (r s : R) :
   simp only [cost, costFrom_append, costFrom, zero_add]
   constructor <;> intro e <;> linarith
 
-/-- **Flat weights.** With `0/1` indicators that differ somewhere and each take the value `1`
-somewhere, swap invariance at `i = pre.length` holds iff both weights are flat at `i`. -/
 theorem swap_invariant_flat (pre post : List R) (r s : R)
     (hv : ∀ x h, v x h = 0 ∨ v x h = 1) (hdiff : ∃ h, v r h ≠ v s h)
     (hr : ∃ h, v r h = 1) (hs : ∃ h, v s h = 1) :
@@ -76,9 +74,6 @@ theorem swap_invariant_flat (pre post : List R) (r s : R)
   · rintro ⟨e1, e2⟩ h
     rw [e1, e2]; ring
 
-/-- A boundary case: if `v r = v s`, swap invariance is equality of the two increments wherever
-the common indicator is nonzero, and need not force flat weights. Example: `R = Bool`,
-`H = Unit`, `v ≡ 1`, `w x i = i`: every swap is invariant, yet no weight is flat. -/
 theorem swap_invariant_equal_indicators :
     (∀ (pre post : List Bool) (r s : Bool) (h : Unit),
       cost (fun _ i => (i : ℤ)) (fun _ _ => (1 : ℤ)) h (pre ++ r :: s :: post) =

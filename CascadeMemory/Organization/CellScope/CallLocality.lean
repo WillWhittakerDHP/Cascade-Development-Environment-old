@@ -2,27 +2,26 @@ import Organization.CellScope
 import Cascade.AskScoped
 
 /-!
-# A002 — locality through the call closure of definitional laws
+# Locality through the call closure of definitional laws
 
-`fsemA` (Cascade/Reference.lean) evaluates `.law i args` by looking up `L[i]?` and evaluating the body
-in `L.take i`: a law can call only laws of smaller index, and a law nobody calls is never evaluated.
-The release's locality theorem `Cascade.Reference.semanticAnswerA_congr` nevertheless asks for
-agreement at the keys of *every* law (`lawKeys I.laws`).  Here:
+`fsemA` evaluates `.law i args` by looking up `L[i]?` and evaluating the body in `L.take i`: a law can call only
+laws of smaller index, and a law nobody calls is never evaluated.  `Cascade.Reference.semanticAnswerA_congr` asks for
+agreement at the keys of every law (`lawKeys I.laws`); here only the laws called count.
 
-* `Cascade.Organization.CellScope.Listing.ckeys L φ` — the keys `φ` reads when law calls are
-  followed exactly as `fsemA` follows them (positional lookup, then the prefix `L.take i`);
-* `Cascade.Organization.CellScope.Listing.fsemA_congrC` / `Cascade.Organization.CellScope.Listing.semanticAnswerA_congrC` — locality with these keys;
-* `Cascade.Organization.CellScope.Listing.ckeys_not_minimal` — the list can hold a key on which the truth value never depends;
-* `Cascade.Organization.CellScope.Listing.ckeys_subset`, `Cascade.Organization.CellScope.Listing.relevantKeysC_subset` — the new key set is contained in the release's;
-* `Cascade.Organization.CellScope.Listing.cellScopeC` — the listing marker computed from the sharpened keys, and its soundness
-  `Cascade.Organization.CellScope.Listing.listing_invariantC`, `Cascade.Organization.CellScope.Listing.cellScopeC_listed_sound`;
-* `Cascade.Organization.CellScope.Listing.cellScopeC_listed_of_listed` — the sharpened marker says `listed` whenever the release's does.
+* `ckeys L φ`: the keys `φ` reads when law calls are followed as `fsemA` follows them (positional lookup,
+  then the prefix `L.take i`);
+* `fsemA_congrC`, `possibleAnsA_congrC`, `semanticAnswerA_congrC`: locality with these keys;
+* `ckeys_not_minimal`: the list can hold a key on which the truth value never depends;
+* `ckeys_subset`, `relevantKeysC_subset`: these keys are among those of `Cascade.Reference.relevantKeys`;
+* `cellScopeC`: the listing marker computed from these keys, and its soundness `listing_invariantC`,
+  `cellScopeC_listed_sound`;
+* `cellScopeC_listed_of_listed`: it says `listed` whenever `Spec.cellScope` does.
 -/
 
 namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 
-/-- **The keys a formula reads, law calls followed** as `fsemA` follows them: `.law i _` contributes
+/-- The keys a formula reads, law calls followed as `fsemA` follows them: `.law i _` contributes
 the call-closed keys of `L[i]`'s body inside `L.take i`; an out-of-range call contributes nothing. -/
 def ckeys : List Law → Fml → List Key
   | _, .tt => []
@@ -62,7 +61,6 @@ theorem ckeys_law_none {L : List Law} {i : Nat} {args : List Tm} (h : L[i]? = no
     ckeys L (.law i args) = [] := by
   rw [ckeys]; split <;> simp_all
 
-/-- **Locality through the call closure.** -/
 theorem fsemA_congrC {A A' : Atoms} {nDesc : Nat} {W : World} :
     ∀ (L : List Law) (env : List Nat) (φ : Fml), AgreeAt A A' W (ckeys L φ) →
       (fsemA A nDesc W L env φ ↔ fsemA A' nDesc W L env φ)
@@ -132,7 +130,6 @@ theorem ckeys_not_minimal (L : List Law) (X : Nat) (t : Tm) :
       ∀ A nDesc W env, fsemA A nDesc W L env (.or .tt (.constituent X t)) := by
   simp [ckeys, fsemA]
 
-/-- **The call-closed keys are among the release's keys** (the formula's own keys and those of all laws). -/
 theorem ckeys_subset : ∀ (L : List Law) (φ : Fml), ∀ k ∈ ckeys L φ, k ∈ φ.keys ++ lawKeys L
   | L, .tt, k, hk => by simp [ckeys] at hk
   | L, .ff, k, hk => by simp [ckeys] at hk
@@ -193,7 +190,7 @@ decreasing_by
     | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
         Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
 
-/-- **The keys a question can read, law calls followed**: presupposition, body and constraints, each
+/-- The keys a question can read, law calls followed: presupposition, body and constraints, each
 with the laws it calls (transitively, positionally), and no other law. -/
 def relevantKeysC (I : InputA) (q : Question) : List Key :=
   ckeys I.laws q.presup ++ ckeys I.laws q.body ++ I.constraints.flatMap (ckeys I.laws)
@@ -211,7 +208,6 @@ theorem relevantKeysC_subset (I : InputA) (q : Question) :
     · exact Or.inl (Or.inr ⟨c, hc, h⟩)
     · exact Or.inr h
 
-/-- **Locality of possible answers, law calls followed.** -/
 theorem possibleAnsA_congrC {A A' : Atoms} {I : InputA} {q : Question}
     (h : ∀ k ∈ relevantKeysC I q, ∀ b ∈ I.candBearers, (A.holds k b ↔ A'.holds k b)) (a : Ans) :
     PossibleAnsA A I q a ↔ PossibleAnsA A' I q a := by
@@ -241,9 +237,6 @@ theorem possibleAnsA_congrC {A A' : Atoms} {I : InputA} {q : Question}
     obtain ⟨hW', he⟩ := trans hW hsym
     exact ⟨W, hW', he ▸ ha⟩
 
-/-- **Locality of the verdict, law calls followed**: agreement at the call-closed relevant keys, at the
-candidate bearers, gives the same verdict.  Sharpens `Cascade.Reference.semanticAnswerA_congr`
-(`relevantKeysC_subset`). -/
 theorem semanticAnswerA_congrC {A A' : Atoms} {I : InputA} {q : Question}
     (h : ∀ k ∈ relevantKeysC I q, ∀ b ∈ I.candBearers, (A.holds k b ↔ A'.holds k b)) :
     semanticAnswerA A I q = semanticAnswerA A' I q := by
@@ -252,17 +245,16 @@ theorem semanticAnswerA_congrC {A A' : Atoms} {I : InputA} {q : Question}
   rw [decide_eq_decide.2 (hp .yes), decide_eq_decide.2 (hp .no),
     decide_eq_decide.2 (hp .inapplicable)]
 
-/-- The release's theorem is the corollary with the larger key set. -/
+/-- `Cascade.Reference.semanticAnswerA_congr` is the corollary with the larger key set. -/
 example {A A' : Atoms} {I : InputA} {q : Question}
     (h : ∀ k ∈ relevantKeys I q, ∀ b ∈ I.candBearers, (A.holds k b ↔ A'.holds k b)) :
     semanticAnswerA A I q = semanticAnswerA A' I q :=
   semanticAnswerA_congrC fun k hk b hb => h k (relevantKeysC_subset I q k hk) b hb
 
-/-! ## The sharpened marker -/
+/-! ## The marker with law calls followed -/
 
 variable (S : Spec)
 
-/-- **Listing invariance, law calls followed.** -/
 theorem listing_invariantC {S S' : Spec} (h : Spec.ListingExtension S S') (I : Input) (q : Question)
     (hb : ∀ b ∈ I.toA.candBearers, b ∈ S.bs)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
@@ -281,7 +273,7 @@ def gapsC (I : Input) (q : Question) : List (Nat × List Nat) :=
   ((readPerspsC S I q).map (fun p => (p, ((I.toA.candBearers).filter (fun b => !S.inPersp p b)).dedup))).filter
     (fun pr => pr.2 ≠ [])
 
-/-- **The sharpened listing marker**: as `Spec.cellScope`, but reading only the laws the question and
+/-- The listing marker with law calls followed: as `Spec.cellScope`, but reading only the laws the question and
 the constraints call. -/
 def cellScopeC (I : Input) (q : Question) : CellScope :=
   let un := ((I.toA.candBearers).filter (fun b => !S.bs.contains b)).dedup
@@ -318,16 +310,12 @@ theorem cellScopeC_listed {I : Input} {q : Question} (h : cellScopeC S I q = .li
           List.mem_dedup.2 (List.mem_filter.2 ⟨List.mem_map_of_mem hk, by simpa using hn⟩)
         rw [he] at this; simp at this
 
-/-- **Soundness of the sharpened marker**: `listed` implies the verdict is the same over every listing
-extension. -/
 theorem cellScopeC_listed_sound {I : Input} {q : Question} (h : cellScopeC S I q = .listed)
     {S' : Spec} (hS : Spec.ListingExtension S S') :
     semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q := by
   obtain ⟨hb, hk⟩ := cellScopeC_listed S h
   exact listing_invariantC hS I q hb hk
 
-/-- **The sharpened marker is no more conservative than the release's**: whenever `cellScope` says
-`listed`, so does `cellScopeC`. -/
 theorem cellScopeC_listed_of_listed {I : Input} {q : Question} (h : S.cellScope I q = .listed) :
     cellScopeC S I q = .listed := by
   have hcov := S.cellScope_listed_covered h

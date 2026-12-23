@@ -3,11 +3,13 @@ import CascadeMemory.Answer.Field.CreativeSupplyFields
 /-!
 # Replacing an answer by *uninterpreted*
 
-When the last supplier of a meaning is withdrawn, the field may pass from one answer to *uninterpreted* alone.  Under
-a supply that creates meanings this happens exactly when there is a case, no case has a meaning without the supplier,
-and with it every case has a meaning and gives that answer.  So no case that gave the answer survives.  It rests on
-the convention that a case with no meaning reads *uninterpreted*: if such a case contributes nothing, no value,
-*uninterpreted* included, appears by withdrawal.
+When the last supplier of a meaning is withdrawn, the field may pass from one answer to *uninterpreted* alone.  This
+happens exactly when there is a case, no case has a meaning without the supplier, and with it every case has a meaning
+and gives that answer (`replacement_iff`).
+
+A case with no meaning reads *uninterpreted* here.  If such a case contributes nothing and the supply is monotone, the
+field never passes from one value at the larger supply to a different one at the smaller
+(`no_replacement_without_convention`).
 -/
 
 set_option autoImplicit false
@@ -43,8 +45,6 @@ theorem replacement_iff (r : X → M → B) (avail : Set P → X → Set M) (S T
         obtain ⟨m, hm⟩ := (hT x₀).1
         exact ⟨x₀, .inl ⟨m, hm, by rw [(hT x₀).2 m hm]⟩⟩
 
-/-- Without the convention, a growing supply never passes from the field `{u}` at the smaller supply to `{b}` at the
-larger, for `u` different from `b`. -/
 theorem no_replacement_without_convention (r : X → M → B) {avail : Set P → X → Set M} (hm : Monotone avail)
     {S T : Set P} (h : S ⊆ T) {u b : B} (hu : u ≠ b) :
     ¬ ({v | ∃ x, ∃ m ∈ avail S x, r x m = v} = {u} ∧ {v | ∃ x, ∃ m ∈ avail T x, r x m = v} = {b}) := by

@@ -4,8 +4,11 @@ import CascadeMemory.Language.ConsequenceSystems.ClosedSets
 # Anti-exchange, generating sets and meet-distributive lattices
 
 On a finite set of facts, a consequence system has anti-exchange exactly when any two sets with the same
-consequences have those consequences already from their common part.  The finite lattices that arise as the closed
-sets of such a system in which nothing follows from nothing (a convex geometry) are the meet-distributive ones.
+consequences have those consequences already from their common part (`antiExchange_iff_cl_inter_eq`).  The nonempty
+finite lattices that arise as the closed sets of such a system in which nothing follows from nothing (a convex geometry)
+are the meet-distributive ones (`meetDistributive_iff_closedSets_antiExchange`).  In a finite meet-distributive lattice
+the interval below an element down to the meet of the elements it covers is complemented as well as distributive, that
+is, Boolean (`meetDistributive_iff_boolean`).
 
 The correspondence with meet-distributive lattices is due to P. H. Edelman, *Meet-distributive lattices and the
 anti-exchange closure* (1980); convex geometries are developed in P. H. Edelman and R. E. Jamison, *The theory of
@@ -67,8 +70,7 @@ theorem antiExchange_iff_cl_inter_eq [Finite E] (hcl : IsConsequence cl) :
     · exact fun hx => ⟨Or.inr hx, Or.inr hx⟩
   exact he (hi ▸ (h _ _ heq).symm ▸ hcl.ext _ (mem_insert e S))
 
-/-- Below every element, the interval down to the meet of the elements it covers is distributive.  In a finite
-lattice such an interval is then Boolean, its bottom being a meet of coatoms. -/
+/-- Below every element, the interval down to the meet of the elements it covers is distributive. -/
 def MeetDistributive (L : Type*) [Lattice L] : Prop :=
   ∀ x m : L, IsGLB {c | c ⋖ x} m → ∀ a ∈ Icc m x, ∀ b ∈ Icc m x, ∀ c ∈ Icc m x, a ⊓ (b ⊔ c) ≤ a ⊓ b ⊔ a ⊓ c
 
@@ -151,6 +153,29 @@ private theorem prime (h : MeetDistributive L) (x : L) :
     rcases h.distrib ha hb hc h2 with rfl | rfl
     · exact Or.inl hya
     · exact Or.inr hzb
+
+theorem _root_.Cascade.Language.ConsequenceSystems.meetDistributive_iff_boolean :
+    MeetDistributive L ↔ ∀ x m : L, IsGLB {c | c ⋖ x} m →
+      (∀ a ∈ Icc m x, ∀ b ∈ Icc m x, ∀ c ∈ Icc m x, a ⊓ (b ⊔ c) ≤ a ⊓ b ⊔ a ⊓ c) ∧
+        ∀ a ∈ Icc m x, ∃ b ∈ Icc m x, a ⊓ b = m ∧ a ⊔ b = x := by
+  refine ⟨fun h x m hm => ⟨h x m hm, fun a ha => ?_⟩, fun h x m hm => (h x m hm).1⟩
+  -- a minimal `b` in the interval with `a ⊔ b = x` is a complement of `a`
+  obtain ⟨b, -, hb⟩ := (toFinite {b | b ∈ Icc m x ∧ a ⊔ b = x}).exists_le_minimal (a := x)
+    ⟨⟨ha.1.trans ha.2, le_rfl⟩, sup_eq_right.2 ha.2⟩
+  obtain ⟨hbI, hab⟩ := hb.prop
+  refine ⟨b, hbI, (hm.2 fun c hc => ?_).antisymm (le_inf ha.1 hbI.1), hab⟩
+  by_cases hac : a ≤ c
+  · exact inf_le_left.trans hac
+  have hx : a ⊔ b ⊓ c = x := by
+    by_contra hne
+    obtain ⟨d, hd, hdx⟩ := exists_coatom ((sup_le ha.2 (inf_le_left.trans hbI.2)).lt_of_ne hne)
+    rcases h.prime x d b c hdx hbI.2 hc.le (le_sup_right.trans hd) with hbd | hcd
+    · exact hdx.lt.not_ge (hab ▸ sup_le (le_sup_left.trans hd) hbd)
+    · rcases hc.eq_or_eq hcd hdx.le with rfl | rfl
+      · exact hac (le_sup_left.trans hd)
+      · exact hdx.lt.ne rfl
+  exact inf_le_right.trans
+    ((hb.le_of_le ⟨⟨le_inf hbI.1 (hm.1 hc), inf_le_left.trans hbI.2⟩, hx⟩ inf_le_left).trans inf_le_right)
 
 /-- The consequence system on the join-irreducibles: what lies below the join of the given ones. -/
 private def irrCl (L : Type*) [Lattice L] (S : Set {j : L // SupIrred j}) : Set {j : L // SupIrred j} :=

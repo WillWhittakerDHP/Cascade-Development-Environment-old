@@ -4,19 +4,14 @@ import Mathlib
 # Binary gates as relations among the response profiles of one side of a cut
 
 For a total criterion `Q : U → V → Bool`, the response profile of `u` is `Q u : V → Bool`.
-* An AND split `Q u v = f u && g v` exists iff every profile is constantly `false` or one fixed `g`.
-* An OR split exists iff every profile is constantly `true` or one fixed `g`.
-* An XOR split exists iff every profile is one fixed `g` or its complement.
-* A one-bit message suffices iff at most two profiles occur.
-So AND, OR and XOR are the one-bit interfaces whose two profiles stand in a special relation
-(one constant, or complementary).  The selector `if u then a else b` passes one bit across the
-cut, yet admits none of the three splits.
+* An AND split `Q u v = f u && g v` exists iff every profile is constantly `false` or one fixed `g` (`and_split_iff`).
+* An OR split exists iff every profile is constantly `true` or one fixed `g` (`or_split_iff`).
+* An XOR split exists iff every profile is one fixed `g` or its complement (`xor_split_iff`).
+* A one-bit message suffices iff at most two profiles occur (`one_bit_iff`).
 
-How many profiles occur says how much one side must tell the other; how they are related says which
-gate, if any, combines a condition on each side.  So a cut has no AND, OR or XOR split for one of two
-reasons: more than two profiles occur, and more than one bit must pass; or exactly two occur, neither
-constant and not complementary, and one bit passes but none of the three operations combines the parts.
-With AND and OR alone, two complementary nonconstant profiles, as for parity, also give no split.
+So a cut has none of the three splits iff more than two profiles occur, or exactly two occur, neither constant and not
+complementary.  The selector `if u then a else b` is of the second kind (`sel_one_bit`, `sel_not_and`, `sel_not_or`,
+`sel_not_xor`).
 -/
 
 namespace Cascade.Form.Splits.GateProfiles
@@ -80,7 +75,6 @@ theorem xor_split_iff (Q : U → V → Bool) :
         have hv : Q u v = !g v := by rw [h1]
         rw [hv]; simp [hne]
 
-/-- One bit across the cut suffices iff at most two response profiles occur. -/
 theorem one_bit_iff (Q : U → V → Bool) :
     (∃ f : U → Bool, ∃ φ : Bool → V → Bool, ∀ u v, Q u v = φ (f u) v) ↔
       ∃ g₀ g₁ : V → Bool, ∀ u, Q u = g₀ ∨ Q u = g₁ := by

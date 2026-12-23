@@ -1,28 +1,21 @@
 import CascadeMemory.Inquiry.Revision.Justification
 
 /-!
-# What derivation from supplied justifications does not give
+# Derivation is neither sound nor complete for the contents, and minimal environments can fail to exist
 
-A node is in when the supplied justifications derive it from the entries asserted.  That is neither sound nor complete
-for the contents (`derivation_unsound_incomplete`): a justification may add a constraint that its antecedents do not
-imply, and a content may hold in every case left while no justification derives its node.  So a label of environments,
-as in de Kleer's assumption-based truth maintenance, is complete only relative to the justifications supplied, whereas
-`Cascade.Support.Excludes` speaks of every case of the base.  Derivation is sound exactly when each rule is
-sound on the base (`Cascade.Histories.Records.Consequences.derivation_preserves_families_iff`).
+In an example with three nodes, a justification adds a constraint that its antecedent does not imply, and the content
+of another node holds in every case left although no justification derives that node
+(`derivation_unsound_incomplete`).
 
-A justification may have infinitely many antecedents, and a node infinitely many justifications.  Then a node that can
-be derived need not have a least environment, nor any minimal or finite one (`no_minimal_environment`).  This is
-about the entries that derive a node; the minimal supports of an exclusion are another matter, and on a finite
-catalogue they exist (`Cascade.Support.recorded_iff_support`).
+A justification may have infinitely many antecedents, and a node infinitely many justifications.  When a node is
+justified by each tail of the natural numbers, every environment of numbers that derives it is infinite and properly
+contains another that does, so none is minimal (`no_minimal_environment`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.Revision.Justification
 
-/-- Node `1` says `true` and is justified by node `0`, which says nothing.  Node `2` says what node `1` says and has no
-justification.  First, `{0}` asserted and its family with and without derivation; then, `{1}` is a support of the
-exclusion of `false`, the content of `2` holds in every case it leaves, and `2` is not in. -/
 theorem derivation_unsound_incomplete :
     let J : JInquiry Bool (Fin 3) := ⟨.univ, fun t m => t ≠ 0 → m = true, fun t => {A | t = 1 ∧ A = {0}}⟩
     (fam J {0} = {true} ∧ Support.fam J.base J.content {0} = .univ) ∧

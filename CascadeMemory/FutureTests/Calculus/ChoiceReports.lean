@@ -7,10 +7,7 @@ import CascadeMemory.Histories.Equivalence.SamePresent
 That some case can take `a` and then have both `b` and `c` open to it is a test on families, but the tests pulled back
 along words need not decide it (`choice_not_covered`).  The tests of this kind over answers `Q` are those got from `Q`
 by pulling back along letters and intersecting (`P₂bare R Q`).  A record determines them after every word exactly when
-its tests cover each of them (`determines_choices_iff`), so the family of these tests is itself the least such record.
-
-These reports say that acts are open to a case.  Reports that a choice of acts guarantees an answer against every
-outcome of a many-valued act are not among these tests and are not treated here.
+its tests cover each of them (`determines_choices_iff`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +24,7 @@ theorem determines_choices_iff {X O : Type*} (R : O → X → X → Prop) (S Q :
 
 open Histories.Equivalence.Examples.Branching (S rank rank_step) in
 theorem choice_not_covered :
-    let R : Fin 3 → Fin 7 → Fin 7 → Prop := fun a x y => S.step x a y
+    let R : Fin 3 → Fin 7 → Fin 7 → Prop := S.step
     ¬ Covered (Tests R {Set.univ, {2}, {3}} Set.univ) (pre R 0 (pre R 1 Set.univ ∩ pre R 2 Set.univ)) := by
   intro R h
   have hl (T : Set (Fin 7)) (w : List (Fin 3)) : ∀ x ∈ pull R T w, w.length ≤ rank x := by

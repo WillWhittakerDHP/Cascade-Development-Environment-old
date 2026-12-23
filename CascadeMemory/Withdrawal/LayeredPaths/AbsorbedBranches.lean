@@ -2,7 +2,7 @@ import CascadeMemory.Withdrawal.LayeredPaths.MinimalWithdrawals
 import CascadeMemory.Withdrawal.LayeredPaths.Messages
 
 /-!
-# B060, item 4: an absorbed branch breaks the one-blocker-set hypothesis
+# An absorbed branch breaks the one-blocker-set hypothesis
 
 Tree: path `L – M – R` with a branch `X` hanging off `M`.
 * `L : Bool`, `lo = false`; `R : Bool`, `ro = true`; `M : Fin 3` with `a = 0`, `b = 1`, `c = 2`;
@@ -11,8 +11,11 @@ Tree: path `L – M – R` with a branch `X` hanging off `M`.
 * `M–R` (blocker `∅`): `ro` is reached from `b` and `c`, not from `a`; `R = false` from all.
 * `M–X`: `(c, x_j)` has the single blocker `{ρ_j}`; `(a, x)`, `(b, x)` are free.
 
-Every edge of the tree has one blocker set. Projecting `X` away gives a path whose `L–M`
-table is available at `(lo, c)` iff `∃ j, ρ_j ∈ W`: a DNF, not of the form `B ⊆ W`.
+Every edge of the tree has one blocker set. Projecting `X` away gives a path whose `L–M` table is available at `(lo, c)`
+iff `∃ j, ρ_j ∈ W`: a DNF, for `m ≥ 2` not of the form `B ⊆ W`. The path has `m` minimal withdrawals
+(`path_minimal_encard`), more than `M 2 3 = 3` for `m ≥ 4`, so it is then no layered path with one blocker set per
+transition, internal layer of at most `3` values and H1–H3 (`no_layered_representation`). It has such descriptions with
+a wider internal layer (`merged`) and with more links (`lengthened_representation`).
 -/
 
 namespace Cascade.Withdrawal.LayeredPaths.AbsorbedBranches
@@ -38,8 +41,6 @@ def AbsLM (W : Finset (Fin m)) (l : Bool) (x : Fin 3) : Prop :=
 
 def PathAvail (W : Finset (Fin m)) : Prop := ∃ x, AbsLM W false x ∧ tMR x true
 
-/-- Projection of wholes: a tree whole restricted to `L, M, R` is exactly a whole of the
-absorbed path. -/
 theorem project_whole (W : Finset (Fin m)) (l : Bool) (x : Fin 3) (r : Bool) :
     (∃ w, TreeWhole W l x r w) ↔ AbsLM W l x ∧ tMR x r := by
   unfold TreeWhole AbsLM
@@ -50,11 +51,9 @@ theorem project_whole (W : Finset (Fin m)) (l : Bool) (x : Fin 3) (r : Bool) :
 theorem project_avail (W : Finset (Fin m)) : TreeAvail W ↔ PathAvail W :=
   exists_congr fun x => project_whole W false x true
 
-/-- The absorbed transition `(lo, c)` is available iff some `ρ_j` is withdrawn (a DNF). -/
 theorem absLM_lo_c (W : Finset (Fin m)) : AbsLM W false 2 ↔ ∃ j, j ∈ W := by
   simp [AbsLM, tLM, mxB]
 
-/-- For `m ≥ 2`, no single blocker set describes the absorbed transition `(lo, c)`. -/
 theorem absLM_not_single_blocker (hm : 2 ≤ m) :
     ¬ ∃ B : Finset (Fin m), ∀ W, AbsLM W false 2 ↔ B ⊆ W := by
   rintro ⟨B, hB⟩
@@ -82,10 +81,8 @@ theorem pathAvail_iff (W : Finset (Fin m)) : PathAvail W ↔ ∃ j, j ∈ W := b
   · rintro ⟨j, hj⟩
     exact ⟨2, ⟨by simp [tLM], j, by simp [mxB, hj]⟩, by simp [tMR]⟩
 
-/-- Path-level H1: under `∅` some whole of the absorbed path starts at `lo`. -/
 theorem path_H1 (hm : 0 < m) : ∃ x r, AbsLM (m := m) ∅ false x ∧ tMR x r :=
   ⟨0, false, ⟨by simp [tLM], ⟨0, hm⟩, by simp [mxB]⟩, by simp [tMR]⟩
-/-- Path-level H2: under `∅` some whole of the absorbed path ends at `ro`. -/
 theorem path_H2 (hm : 0 < m) : ∃ l x, AbsLM (m := m) ∅ l x ∧ tMR x «true» :=
   ⟨true, 1, ⟨by simp [tLM], ⟨0, hm⟩, by simp [mxB]⟩, by simp [tMR]⟩
 theorem path_H3 : ¬ PathAvail (m := m) ∅ := by simp [pathAvail_iff]
@@ -97,8 +94,6 @@ theorem tree_H2 (hm : 0 < m) : ∃ l x w, TreeWhole (m := m) ∅ l x true w :=
 theorem tree_H3 : ¬ TreeAvail (m := m) ∅ := by rw [project_avail]; exact path_H3
 
 /-! ## Minimal withdrawals of "some report withdrawn" -/
-
-/-! "`W` withdraws at least one report" is `W.Nonempty` (Mathlib's `Finset.Nonempty`). -/
 
 theorem minimal_nonempty_iff {W : Finset (Fin m)} : Minimal Finset.Nonempty W ↔ ∃ j, W = {j} := by
   constructor
@@ -125,8 +120,6 @@ theorem minimal_nonempty_encard : {W : Finset (Fin m) | Minimal Finset.Nonempty 
 lemma pathAvail_eq : (PathAvail : Finset (Fin m) → Prop) = Finset.Nonempty :=
   funext fun W => propext (pathAvail_iff W)
 
-/-- The absorbed path (internal layer `{a, b, c}`, `k = 3`) has exactly the `m` singleton
-minimal withdrawals. -/
 theorem path_minimal_iff {W : Finset (Fin m)} : Minimal PathAvail W ↔ ∃ j, W = {j} := by
   rw [pathAvail_eq]; exact minimal_nonempty_iff
 
@@ -138,14 +131,11 @@ theorem tree_minimal_encard : {W : Finset (Fin m) | Minimal TreeAvail W}.encard 
     funext fun W => propext (project_avail W)
   rw [this]; exact path_minimal_encard
 
-/-- **The bound fails for the absorbed description**: `m > M 2 3 = 3` for `m ≥ 4`. -/
 theorem path_exceeds_bound (hm : 4 ≤ m) :
     ((M 2 3 : ℕ) : ℕ∞) < {W : Finset (Fin m) | Minimal PathAvail W}.encard := by
   rw [path_minimal_encard, show M 2 3 = 3 by decide]
   exact_mod_cast (by omega : 3 < m)
 
-/-- Consequently the absorbed path is not any one-blocker-set layered structure with
-internal layer of size `≤ 3` satisfying H1–H3 (by the general bound). -/
 theorem no_layered_representation (hm : 4 ≤ m) :
     ¬ ∃ S : Layered 2 (Fin m), S.H1 ∧ S.H2 ∧ ¬ S.Avail ∅ ∧ S.InternalCardLe 3 ∧
       ∀ W, S.Avail W ↔ PathAvail W := by
@@ -157,13 +147,11 @@ theorem no_layered_representation (hm : 4 ≤ m) :
 
 /-! ## Keeping `X` inside `M`'s value: a one-blocker-set structure with `k = m + 2` -/
 
-abbrev U (m : ℕ) := Bool ⊕ Fin m
-
 /-- Merged path: middle values `a = inl false`, `b = inl true`, `(c, x_j) = inr j`.
-All layers use the type `U m`; at the two valve layers only `inl _` values have possible
+All layers use the type `Bool ⊕ Fin m`; at the two valve layers only `inl _` values have possible
 transitions. -/
 abbrev merged (m : ℕ) : Layered 2 (Fin m) where
-  V := fun _ => U m
+  V := fun _ => Bool ⊕ Fin m
   poss := fun i x y =>
     if (i : ℕ) = 0 then ((x = .inl false ∨ x = .inl true) ∧ (x = .inl true ∨ y ≠ .inl true))
     else ((y = .inl false ∨ y = .inl true) ∧ (y = .inl false ∨ x ≠ .inl false))
@@ -201,7 +189,7 @@ theorem merged_H3 : ¬ (merged m).Avail ∅ := by simp [merged_avail_iff]
 
 theorem merged_card : (merged m).InternalCardLe (m + 2) := by
   intro l _ _
-  show Fintype.card (U m) ≤ m + 2
+  show Fintype.card (Bool ⊕ Fin m) ≤ m + 2
   simp [Fintype.card_sum]; omega
 
 theorem merged_minimal_encard : {W : Finset (Fin m) | Minimal (merged m).Avail W}.encard = m := by
@@ -210,19 +198,17 @@ theorem merged_minimal_encard : {W : Finset (Fin m) | Minimal (merged m).Avail W
 
 theorem M_two_eq (k : ℕ) : M 2 k = 2 + (k - 2) := by simp [M, sum_range_succ]
 
-/-- The merged description obeys the general bound: `m ≤ M 2 (m + 2) = m + 2`. -/
 theorem merged_obeys_bound :
     {W : Finset (Fin m) | Minimal (merged m).Avail W}.encard ≤ M 2 (m + 2) ∧
       M 2 (m + 2) = m + 2 :=
   ⟨(merged m).minimal_encard_le (m + 2) merged_H1 merged_H2 merged_H3 merged_card,
     by rw [M_two_eq]; omega⟩
 
-/-! ## Lengthening instead of widening: a tight one-blocker description -/
+/-! ## A description with `m` links and internal layers of two values
 
-/-- The all-up binary chain of length `m` (`Messages.chain m (fun _ => true)`, report `r_j`
-blocking link `j`'s change) is a one-blocker-set description with internal layers of size `2`
-satisfying H1–H3, whose availability is exactly that of the absorbed path under `ρ_j ↔ r_j`,
-and whose `m` minimal withdrawals meet `M m 2 = m` with equality. -/
+The chain `Messages.chain m (fun _ => true)`, whose report `j` blocks the change at link `j`, is available exactly when
+the absorbed path is, report `j` standing for `ρ_j`, and its `m` minimal withdrawals attain `M m 2 = m`. -/
+
 theorem lengthened_representation (m : ℕ) :
     (Messages.chain m fun _ => true).H1 ∧ (Messages.chain m fun _ => true).H2 ∧
       ¬ (Messages.chain m fun _ => true).Avail ∅ ∧

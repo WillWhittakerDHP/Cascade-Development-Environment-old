@@ -7,7 +7,16 @@ namespace Cascade.Organization.Incidence.ExistentialSignatures
 
 open _root_.Organization.Incidence
 
-/-- At a fixed catalogue the observable data is the existential incidence image. -/
+/-!
+# Attainable existential images
+
+A set of tests is the existential image of some set of kinds iff it is fixed by universal preimage followed by
+existential image (`attainable_iff_fixed`).  With a further observation that every kind passes, so that its flag reads
+presence, this characterizes the realizable existential signatures (`realizable_iff_fixed`).  The existential image of a
+set of kinds determines whether some kind of the set lies in `P` exactly when `P` is a union of test extensions
+(`new_test_decodable_iff`).
+-/
+
 theorem attainable_iff_fixed {K F : Type} (I : K → F → Prop) (B : Set F) :
     (∃ T : Set K, exImg I T = B) ↔ exImg I (allPre I B) = B := by
   constructor
@@ -18,7 +27,8 @@ theorem attainable_iff_fixed {K F : Type} (I : K → F → Prop) (B : Set F) :
       exact ⟨k, (img_gc I _ _).1 (fun _ h => h) hk, hi⟩
   · exact fun h => ⟨_, h⟩
 
-/-- The extra observation sees every kind, so its existential flag reads presence. -/
+/-- The incidence of the kinds in `K` with the tests of `F` they pass, and with the further observation `none`, which
+every kind passes. -/
 def probe {ι κ : Type} (ev : ι → κ → Bool) (F : List ι) (K : List κ) :
     {k // k ∈ K} → Option ι → Prop
   | _, none => True
@@ -41,7 +51,7 @@ theorem compatible_iff {ι κ : Type} (ev : ι → κ → Bool) (F : List ι) (K
     · exact he
     · exact ⟨hi.1, (ExistentialSignatures.compatB_iff ev F).1 hc i hi.1 hi.2⟩
 
-theorem historical_signature_iff {ι κ : Type} (ev : ι → κ → Bool) (F : List ι) (K : List κ)
+theorem realizable_iff_fixed {ι κ : Type} (ev : ι → κ → Bool) (F : List ι) (K : List κ)
     (e : Bool) (b : ι → Bool) :
     (∃ T, ExistentialSignatures.Realizes ev F K e b T) ↔
       exImg (probe ev F K) (allPre (probe ev F K) (mask F e b)) = mask F e b := by
@@ -77,8 +87,6 @@ theorem historical_signature_iff {ι κ : Type} (ev : ι → κ → Bool) (F : L
       obtain ⟨j, hj, hv⟩ := back.2 (show some i ∈ mask F e b from ⟨hi, hb⟩)
       exact ⟨j.val, j.property, ((compatible_iff ev F K b e j).1 hj).2, hv.2⟩
 
-/-- An arbitrary decoder for one more existential test exists precisely when that
-test is a union of the retained test extensions. Contents may be any subset. -/
 theorem new_test_decodable_iff {K F : Type} (I : K → F → Prop) (P : Set K) :
     (∃ D : Set F → Prop, ∀ T : Set K, D (exImg I T) ↔ ∃ k ∈ T, k ∈ P) ↔
     ∀ k ∈ P, ∃ i, I k i ∧ ∀ k', I k' i → k' ∈ P := by

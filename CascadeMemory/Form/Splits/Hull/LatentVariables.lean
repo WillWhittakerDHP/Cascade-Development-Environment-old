@@ -2,13 +2,9 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
 import Mathlib.Basic.Rel
 
 /-!
-# Implementing a behaviour with a restricted stock of laws, and with latent variables
+# Laws from a restricted stock, and laws on latent variables
 
-`relLocal_iff` tests whether laws that each read one window carve `D` out of `Γ`.  The same test holds for any stock
-of permitted laws that may be imposed together (`exists_laws_iff`), so restricted authority or physical limits only
-change the stock.  On trajectories, with a coordinate for each variable and time, so does a causality condition on
-each law by itself.  A condition on the laws jointly, such as that a controller enforcing them exists whatever the
-plant does, is not covered and needs further supply.
+Laws from a stock `𝓐` carve `D` out of `Γ` iff the laws of `𝓐` that contain `D` do together (`exists_laws_iff`).
 
 Now let the laws act on latent variables `c`, and let `(c, w) ∈ R` say that `c` permits the outcome `w`. A
 set `K` of latent values then yields the outcomes `R.image K`. With no restriction on `K`, Mathlib's

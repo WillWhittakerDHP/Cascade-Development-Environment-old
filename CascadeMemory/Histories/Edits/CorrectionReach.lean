@@ -6,7 +6,7 @@ import CascadeMemory.Histories.Edits.EditTargets
 * `Down S e` is the downstream closure of `e`: the entries that rest on `e` through a chain of justifications.
 * `Reach S mode e` holds the entries reached from the corrected entry `e` through entries that re-derive
   (`mode d = true`; `false`: the entry keeps its content).  `tcorrect` replaces the content of exactly the reached
-  entries by recomputed contents `new`; the rule that computes them is left open.
+  entries by the contents `new`, which are arbitrary.
 
 **The reach of a transitive correction.**  An entry is reached iff some justification path from it down to `e` has only
 re-deriving entries before `e` (`reach_iff`), so the reach lies in the closure (`reach_sub_down`), is all of it when
@@ -21,15 +21,18 @@ and then the families agree; `withdraw_fresh_fam_eq_iff`, in `RevisionReach`, sa
 family (`condChanged_sub_changed`, `Examples.Reading.content_changes_family_does_not`).
 
 **The reach of a withdrawal** lies in the downstream closure of what is withdrawn (`withdraw_reach_sub_down`), and
-alternative support can stop it earlier (`Inquiry.Revision.Justification.in_diff_iff`, which holds for `In` by
-`justification_in_iff`; `Examples.ThreeAlternatives.closure_survivor`).
+alternative support can stop it earlier (`Inquiry.Revision.Justification.in_diff_iff`, which holds for `In`, the same
+closure; `Examples.ThreeAlternatives.closure_survivor`).
 
 **Computed and stored contents.**  When each entry is either stored or computed from its antecedents by a rule, on a
 well-founded justification graph, there is exactly one consistent assignment (`determined`), and a change of what is
-stored at `e` changes only entries reached from `e` through computed ones (`consistent_outside_reach`).  So the
-assignment of kinds is the policy of the correction (`computed_eq_tcorrect`); with every dependent computed the reach is
-the whole closure (`reach_eq_down_of_computed`, `computed_correction_eq_fresh`), and a stored entry can stop it
-(`Examples.ChainComputed.stored_stops`).
+stored at `e` changes only entries reached from `e` through computed ones (`consistent_outside_reach`).  Such a change
+is the transitive correction in which the computed entries re-derive (`computed_eq_tcorrect`); with every dependent
+computed the reach is the whole closure (`reach_eq_down_of_computed`, `computed_correction_eq_fresh`), and a stored
+entry can stop it (`Examples.ChainComputed.stored_stops`).
+
+**Nonempty families.**  The families of `Examples.Valves.correction_keeps_resolution` are nonempty
+(`valves_families_nonempty`).
 -/
 
 set_option autoImplicit false
@@ -57,8 +60,6 @@ inductive Reach (S : Setup M E) (mode : E → Bool) (e : E) : E → Prop
 /-- One edge of a re-deriving path: `x` rests directly on `y` and `x` re-derives. -/
 def RDep (S : Setup M E) (mode : E → Bool) (x y : E) : Prop := S.Dep x y ∧ mode x = true
 
-/-- **Reach characterized**: `d` is reached iff some justification path from `d` down to `e` has every
-entry except `e` in re-derive mode (so the reach stops at the first keep-entry on each path). -/
 theorem reach_iff (S : Setup M E) (mode : E → Bool) (e d : E) :
     Reach S mode e d ↔ Relation.ReflTransGen (RDep S mode) d e := by
   constructor
@@ -140,9 +141,6 @@ theorem mem_famWith (S : Setup M E) (s : St M E C) (new : E → Option C) (O F :
     · exact h1 t ht
     · exact h2 d hd
 
-/-- **Transitive re-derivation is retract-the-closure-then-admit-fresh.**  Re-deriving at every
-dependent gives the family of: the old entries outside the downstream closure that stood, together
-with fresh entries carrying the new contents for every closure entry that stood. -/
 theorem rederive_all_eq_fresh (S : Setup M E) (e : E) (new : E → Option C) (s : St M E C) :
     fam S (tcorrect S (fun _ => true) e new s) =
       famWith S s new {t | t ∉ Down S e ∧ In S (env s) t} {d | d ∈ Down S e ∧ In S (env s) d} := by
@@ -171,21 +169,18 @@ theorem rederive_all_eq_fresh (S : Setup M E) (e : E) (new : E → Option C) (s 
     · simp only [tcorrect, if_neg (fun h => htD ((hR t).1 h))] at hc
       exact h1 t ⟨htD, hin⟩ c hc
 
-/-- Outside the closure, withdrawing the closure changes no standing. -/
 theorem in_outside_down (S : Setup M E) (e : E) (D : Set E) {t : E} (ht : t ∉ Down S e) :
     In S (D \ Down S e) t ↔ In S D t := by
   constructor
-  · exact in_mono Set.diff_subset
+  · exact fun h => h.mono Set.diff_subset
   · intro h
     revert ht
     induction h with
-    | asserted hm => intro ht; exact In.asserted ⟨hm, ht⟩
+    | asserted hm => intro ht; exact .asserted ⟨hm, ht⟩
     | @derived t B hB _ ih =>
       intro ht
-      refine In.derived hB fun u hu => ih u hu fun huD => ht (down_up_closed S e ⟨B, hB, hu⟩ huD)
+      refine .derived hB fun u hu => ih u hu fun huD => ht (down_up_closed S e ⟨B, hB, hu⟩ huD)
 
-/-- The entries left standing by withdrawing the closure from the environment are those outside it that stood, exactly
-when no closure entry keeps standing through support that avoids the closure. -/
 theorem withdraw_fresh_eq_iff (S : Setup M E) (e : E) (D : Set E) :
     {t | In S (D \ Down S e) t} = {t | t ∉ Down S e ∧ In S D t} ↔
       ∀ d ∈ Down S e, ¬ In S (D \ Down S e) d := by
@@ -231,15 +226,13 @@ theorem fam_eq (s : St Bool (Fin 1) ℕ) (hc : 0 < s.cnt 0) (c : ℕ) (hcont : s
   simp only [Set.mem_singleton_iff]
   constructor
   · rintro ⟨-, h⟩
-    exact h 0 (In.asserted hc) c hcont |> fun h' => by rw [hl] at h'; exact h' h5
+    exact h 0 (.asserted hc) c hcont |> fun h' => by rw [hl] at h'; exact h' h5
   · rintro rfl
     refine ⟨trivial, fun t _ c' _ => ?_⟩
     have : t = 0 := Subsingleton.elim _ _
     subst this
     rw [hl]; intro _; rfl
 
-/-- **Content reach without family reach**: correcting the reading 7 to 9 changes the entry's
-content, and neither its condition on situations nor the family. -/
 theorem content_changes_family_does_not :
     CorrectionReach.Changed s0 s1 = {0} ∧ CorrectionReach.CondChanged s0 s1 = ∅ ∧ fam S s1 = fam S s0 := by
   have hreach : CorrectionReach.Reach S (fun _ => true) 0 (0 : Fin 1) := CorrectionReach.Reach.self
@@ -271,8 +264,6 @@ theorem dep21 : S.Dep 2 1 := ⟨{1}, by simp [S], rfl⟩
 theorem dep_iff (x y : Fin 3) : S.Dep x y ↔ (x = 1 ∧ y = 0) ∨ (x = 2 ∧ y = 1) := by
   fin_cases x <;> fin_cases y <;> simp [Setup.Dep, S]
 
-/-- **Mixed policy**: entry `1` keeps.  `2` lies in the downstream closure of `0` but outside the
-reach; with all entries re-deriving, it is reached. -/
 theorem keep_stops_reach :
     (2 : Fin 3) ∈ CorrectionReach.Down S 0 ∧ ¬ CorrectionReach.Reach S (fun t => decide (t ≠ 1)) 0 2 ∧
       CorrectionReach.Reach S (fun _ => true) 0 2 := by
@@ -303,10 +294,10 @@ theorem withdraw_reach_sub_down (S : Setup M E) (D W : Set E) {t : E} (h : In S 
   | @asserted t hm =>
     by_cases hw : t ∈ W
     · exact ⟨t, hw, Relation.ReflTransGen.refl⟩
-    · exact absurd (In.asserted (show t ∈ D \ W from ⟨hm, hw⟩)) hlost
+    · exact (hlost (.asserted ⟨hm, hw⟩)).elim
   | @derived t B hB _ ih =>
     by_cases hall : ∀ u ∈ B, In S (D \ W) u
-    · exact absurd (In.derived hB hall) hlost
+    · exact (hlost (.derived hB hall)).elim
     · simp only [not_forall, exists_prop] at hall
       obtain ⟨u, hu, hnu⟩ := hall
       obtain ⟨w, hw, hdown⟩ := ih u hu hnu
@@ -364,14 +355,10 @@ theorem downB : CorrectionReach.Down SB 0 = {0, 2} := by
 theorem env_s : env s = {0, 1} := by
   ext t; fin_cases t <;> simp [env, s]
 
-/-- **The criterion of `withdraw_fresh_eq_iff` can fail**: `2` is downstream of `0`, yet keeps standing
-after the closure `{0, 2}` is withdrawn from the environment `{0, 1}`, through `1`. -/
 theorem closure_survivor :
     (2 : Fin 3) ∈ CorrectionReach.Down SB 0 ∧ In SB ({0, 1} \ CorrectionReach.Down SB 0) 2 := by
   rw [downB]; refine ⟨by simp, ?_⟩; rw [in_twoB]; simp
 
-/-- Transitive re-derivation gives `{false}`; withdrawing the closure from the environment and admitting fresh contents
-gives `∅`, because the old `2` survives through `1`. -/
 theorem fresh_differs :
     fam SB (CorrectionReach.tcorrect SB (fun _ => true) 0 new s) = {false} ∧
       CorrectionReach.famWith SB s new {t | In SB (env s \ CorrectionReach.Down SB 0) t}
@@ -410,7 +397,7 @@ namespace Cascade.Histories.Edits.CorrectionReach
 open Cascade.Histories.Edits Classical
 variable {M E C : Type} [DecidableEq E]
 
-/-! ## Computed against stored dependents: the policy is the assignment -/
+/-! ## Computed and stored dependents -/
 
 /-! `y` is an antecedent of `x` when `S.Dep x y`; the antecedent relation is `flip S.Dep`. -/
 
@@ -454,16 +441,12 @@ theorem eval_consistent (S : Setup M E) (kind : E → Bool) (rule : E → (E →
     simp only [dif_pos hu']; rfl
   · rfl
 
-/-- **With computed and stored entries fixed, the contents are determined**: exactly one consistent
-assignment, for any stored contents (so after any correction of a stored entry). -/
 theorem determined (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (σ : E → Option C) :
     ∃! κ, Consistent kind rule σ κ :=
   ⟨eval S kind rule hwf σ, eval_consistent S kind rule hwf hloc σ,
     fun κ hκ => consistent_unique S kind rule hwf hloc hκ (eval_consistent S kind rule hwf hloc σ)⟩
 
-/-- **Outside the computed reach nothing changes.**  Changing stored contents at `e` only, every entry
-not reachable from `e` through computed entries keeps its content. -/
 theorem consistent_outside_reach (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' κ κ' : E → Option C}
     (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ' κ')
@@ -475,7 +458,6 @@ theorem consistent_outside_reach (S : Setup M E) (kind : E → Bool) (rule : E �
   · exact hloc d κ' κ fun u hu => ih u hu fun hr => hd (Reach.step hr hu hk)
   · exact hσ d fun hde => hd (hde ▸ Reach.self)
 
-/-- The content-level reach of a computed correction lies in the computed reach. -/
 theorem changed_sub_computed_reach (S : Setup M E) (kind : E → Bool)
     (rule : E → (E → Option C) → Option C) (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E)
     {σ σ' κ κ' : E → Option C} (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ)
@@ -484,8 +466,6 @@ theorem changed_sub_computed_reach (S : Setup M E) (kind : E → Bool)
   by_contra hr
   exact hd (consistent_outside_reach S kind rule hwf hloc e hσ h h' d hr)
 
-/-- **The policy is the computed/stored assignment**: a computed correction is the transitive correction
-`tcorrect` with mode = `kind` and recomputed contents `κ'`. -/
 theorem computed_eq_tcorrect (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' κ κ' : E → Option C}
     (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ' κ')
@@ -497,7 +477,6 @@ theorem computed_eq_tcorrect (S : Setup M E) (kind : E → Bool) (rule : E → (
   · rw [if_pos hr]
   · rw [if_neg hr]; exact (consistent_outside_reach S kind rule hwf hloc e hσ h h' d hr).symm
 
-/-- With every downstream entry computed, the computed reach is the whole downstream closure. -/
 theorem reach_eq_down_of_computed (S : Setup M E) (kind : E → Bool) (e : E)
     (hall : ∀ d ∈ Down S e, d ≠ e → kind d = true) : {d | Reach S kind e d} = Down S e := by
   apply Set.Subset.antisymm (reach_sub_down S kind e)
@@ -519,7 +498,6 @@ theorem tcorrect_congr (S : Setup M E) (k k' : E → Bool) (e : E) (new : E → 
   · rw [if_pos hr, if_pos ((hk d).1 hr)]
   · rw [if_neg hr, if_neg (fun h => hr ((hk d).2 h))]
 
-/-- **All dependents computed: correction is determined and equals retract-the-closure-then-admit-fresh.** -/
 theorem computed_correction_eq_fresh (S : Setup M E) (kind : E → Bool)
     (rule : E → (E → Option C) → Option C) (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E)
     (hall : ∀ d ∈ Down S e, d ≠ e → kind d = true) {σ σ' κ κ' : E → Option C}
@@ -564,8 +542,6 @@ theorem loc : CorrectionReach.Local Chain.S rule := by
 def allC : Fin 3 → Bool := fun d => decide (d ≠ 0)
 def mixC : Fin 3 → Bool := fun d => decide (d = 2)
 
-/-- **The bound is attained, and a stored entry stops it.**  Correcting the stored reading `0` from `7`
-to `3`: with `1, 2` computed every entry changes; with `1` stored, `2` does not change. -/
 theorem stored_stops :
     CorrectionReach.Consistent allC rule ![some 7, none, none] ![some 7, some 7, some 7] ∧
       CorrectionReach.Consistent allC rule ![some 3, none, none] ![some 3, some 3, some 3] ∧
@@ -580,8 +556,6 @@ variable {M E C : Type} [DecidableEq E]
 
 /-! ## Warrant over a nonempty family -/
 
-/-- The families of `Examples.Valves.correction_keeps_resolution` are nonempty, so its warrants do not hold vacuously.
--/
 theorem valves_families_nonempty :
     (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.h0)).Nonempty ∧
       (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.hC)).Nonempty ∧

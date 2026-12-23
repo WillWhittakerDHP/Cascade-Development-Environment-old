@@ -13,24 +13,19 @@ is available at state `s`, and a response set `resp s c`.  Its one-step predeces
 * `iter n`: the finite iterates `F₀ = adm`, `Fₙ₊₁ = P Fₙ` (a descending chain, `iter_antitone`).
 * `L = ⋂ₙ Fₙ`: the states that survive every finite horizon.
 * `V`: the greatest post-fixed point of `P`, which is Mathlib's `OrderHom.gfp (P M)`; that it is the
-  largest post-fixed set, is post-fixed and is a fixed point are Mathlib's `OrderHom.le_gfp`,
-  `OrderHom.map_gfp` (`(P M).map_gfp.ge` for the inclusion `V ⊆ P V`) and are not restated here.  It
-  lies under the whole chain (`V_sub_iter`, `V_sub_L`), equals a stage at which the chain is
-  stationary (`V_eq_iter_of_stable`), and equals `adm` exactly when `adm` is itself post-fixed
-  (`adm_sub_P_iff`).
+  largest post-fixed set, is post-fixed and is a fixed point are `OrderHom.le_gfp`,
+  `(P M).map_gfp.ge` and `OrderHom.map_gfp`.  It lies under the whole chain (`V_sub_iter`, `V_sub_L`),
+  equals a stage at which the chain is stationary (`V_eq_iter_of_stable`, Saint-Pierre's stopping
+  rule), and equals `adm` exactly when `adm` is itself post-fixed (`adm_sub_P_iff`).
 
-This module holds the construction and its order-theoretic facts only.  Instances of it are:
+Instances:
 
 * `Cascade.ChoiceSystem.Viability.FormedPresents.viabChoice T` (a choice is an input together with
   an admitted successor; the response set is that successor alone): `P` is "admitted, with some
   input leading to an admitted condition of the set", `iter` is `n`-step formation, `V` is the
   viability kernel (`∃ x ∃ s'`);
 * `Cascade.ChoiceSystem.Viability.rviabChoice T` (a choice is an enabled input; the response set is
-  every response to it): `V` is controller-input, nature-response viability (`∃ x ∀ s'`);
-* the systems of `ChoiceSystem/Simulation/Basic.lean` and `Inquiry/Horizons/FiniteSurvival.lean`.
-
-When `V = L` (the finite-witness condition, finite bases of choices) is the subject of
-`ChoiceSystem/Predecessor/FiniteWitness.lean`.
+  every response to it): `V` is controller-input, nature-response viability (`∃ x ∀ s'`).
 -/
 
 set_option autoImplicit false
@@ -56,9 +51,7 @@ def iter : ℕ → Set S
   | 0 => M.adm
   | n + 1 => P M (iter n)
 
-/-- The finite-horizon limit `L = ⋂ₙ Fₙ`.  A finite horizon here examines the law, that is the choices
-and response sets of a given system.  It is not a finite record of observations, and nothing about
-`iter`, `L` or `V` warrants inferring long-run behaviour from such a record. -/
+/-- The finite-horizon limit `L = ⋂ₙ Fₙ`. -/
 def L : Set S := ⋂ n, iter M n
 
 /-- The greatest post-fixed point of `P`: Mathlib's greatest fixed point of the monotone map `P M`
@@ -81,14 +74,9 @@ theorem V_sub_iter : ∀ n, V M ⊆ iter M n
 
 theorem V_sub_L : V M ⊆ L M := Set.subset_iInter (V_sub_iter M)
 
-/-- **The stopping rule** (Saint-Pierre): once the chain is stationary, it is the kernel. -/
 theorem V_eq_iter_of_stable {n : ℕ} (h : iter M (n + 1) = iter M n) : V M = iter M n :=
   (V_sub_iter M n).antisymm ((P M).le_gfp fun _ hs => (h ▸ hs : _ ∈ iter M (n + 1)))
 
-/-- **Admission is post-fixed exactly when it is its own kernel.**  Admission is a static property,
-as solving a balance equation is for a feedback loop: neither says what happens next.  An admitted
-state need not have an admitted continuation, and admission is the kernel exactly when every admitted
-state has an enabled choice with all its responses admitted. -/
 theorem adm_sub_P_iff : M.adm ⊆ P M M.adm ↔ V M = M.adm :=
   ⟨fun h => (V_sub_adm M).antisymm ((P M).le_gfp h), fun h => by
     have : V M ⊆ P M (V M) := (P M).map_gfp.ge

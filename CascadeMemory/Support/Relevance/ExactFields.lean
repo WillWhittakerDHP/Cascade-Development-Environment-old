@@ -4,8 +4,8 @@ import CascadeMemory.Withdrawal.Survival.Futures
 # Which answers are left, as an exclusion
 
 Premises leave exactly the answers `F` when they exclude every other answer and each answer in `F` is that of an
-admitted situation; the second half is a matter of situations, not of premises.  Hence removing one premise leaves the
-answers as they were exactly when it is not essential to the exclusion of the answers that the catalogue rules out.
+admitted situation (`field_eq_iff`).  Removing one premise leaves the answers as they were exactly when it is not
+essential to the exclusion of the answers that the catalogue rules out (`field_sdiff_singleton_eq_iff`).
 -/
 
 set_option autoImplicit false

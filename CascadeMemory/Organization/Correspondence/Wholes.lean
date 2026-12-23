@@ -6,23 +6,23 @@ import Organization.Incidence
 /-!
 # Identifying wholes: stability, recovery maps and families of correspondences
 
-Three small exact results bearing on when a subject can be carried across a change.
-
-1. **Stability of a readout**: a coarse readout `g` is constant on the fibres of a
-   fine subject `s` over an admitted family `Γ`.  This is the release's
-   `Cascade.Observation.Resolves Γ s g`, used here under that name.  It is equivalent to sufficiency
-   of `s` for `g` (`Cascade.Sufficiency.SuffOn`; the release's `Cascade.Observation.resolves_iff_factor`),
-   to field transport along one map on every restriction, and to the
-   restriction criterion "on every restriction, determination of `s` gives determination of `g`".
-   The whole-family implication alone is strictly weaker.
-2. **Recovery after adjoining a composite**: a retraction fixing old participants and wholes,
-   preserving positive incidence, exists iff an old fibre contains the new contents; if it must also
-   reflect incidence, iff an old fibre *equals* them.  Every such retraction is non-injective on
-   wholes, and the pair law fails after adjoining whenever the new contents have two members.
-3. **Pooling a family of correspondences**: unary label agreement survives pooling the family into
-   one relation; binary (relational) answers under the pooled relation are exactly those preserved
-   under every *mixed* pair of admitted correspondences, strictly more demanding than preservation
-   under each correspondence.
+1. **Stability of a readout**: a coarse readout `g` is constant on the fibres of a fine subject `s` over an admitted
+   family `Γ`.  This is `Cascade.Observation.Resolves Γ s g`.  It is equivalent to sufficiency of `s` for `g`
+   (`Cascade.Sufficiency.SuffOn`; `Cascade.Observation.resolves_iff_factor`), to field transport along one map on every
+   restriction, if `Y` is nonempty (`resolves_iff_field`), and to "on every restriction, determination of `s`
+   gives determination of `g`" (`resolves_iff_restrict`).  The implication on the whole family alone is strictly weaker
+   (`whole_family_not_stable`).
+2. **Later answers**: a description `r` of the states in `Γ` supports every later answer exactly when states with equal
+   descriptions agree on every later answer, if the type of answers is nonempty (`retained_supports_iff`).  Sets are
+   recoverable from their intersections with `C` exactly when `C` is everything (`restore_iff_univ`).
+3. **Recovery after adjoining a whole**: a retraction fixing old participants and wholes and preserving positive
+   incidence exists iff an old fibre contains the new contents (`presRetraction_iff`); if it must also reflect
+   incidence, iff an old fibre equals them (`reflRetraction_iff`).  Every such retraction is non-injective on wholes
+   (`retraction_not_injective`).  If one exists and the new contents have two members, the pair law fails after
+   adjoining (`presRetraction_breaks_pairLaw`); the converse fails (`Limits.pairLaw_fails_without_retraction`).
+4. **Pooling a family of correspondences**: a unary answer is preserved by the pooled relation iff it is preserved by
+   each correspondence (`pres1_pooled_iff`); a binary answer iff it is preserved by every *mixed* pair
+   (`pres2_pooled_iff`), which is strictly more than preservation by each correspondence (`swap_pooled_loses_equality`).
 -/
 
 namespace Cascade.Organization.Correspondence.Wholes
@@ -34,13 +34,9 @@ section Stability
 
 variable {Ω X Y : Type}
 
-/-! The readout `g` is constant on the realized fibres of the subject `s` over `Γ`: this is
-`Resolves Γ s g`.  The original form, with a grain map `π ω` that may vary with the alternative
-applied to the subject, is `Resolves Γ s (fun ω => π ω (s ω))`.  Stability is sufficiency — the
-readout factors through the subject on the family — by the release's `resolves_iff_factor`. -/
+/-! That `g` is constant on the realized fibres of `s` over `Γ` is `Resolves Γ s g`.  With a grain map `π ω` that may
+vary with the alternative, it is `Resolves Γ s (fun ω => π ω (s ω))`. -/
 
-/-- Stability is the restriction criterion: on every restriction of the family, determination of
-the subject yields determination of the readout.  Two-point restrictions suffice. -/
 theorem resolves_iff_restrict {Γ : Set Ω} {s : Ω → X} {g : Ω → Y} :
     Resolves Γ s g ↔
       ∀ Δ ⊆ Γ, ∀ x, Answer.Field.Determined Δ s x → ∃ y, Answer.Field.Determined Δ g y := by
@@ -60,7 +56,6 @@ theorem resolves_iff_restrict {Γ : Set Ω} {s : Ω → X} {g : Ω → Y} :
       · rw [Set.mem_singleton_iff] at hm; subst hm; exact hs.symm⟩
     exact (hy ω (Or.inl rfl)).trans (hy ω' (Or.inr rfl)).symm
 
-/-- Stability is field transport along one map on every restriction. -/
 theorem resolves_iff_field [Nonempty Y] {Γ : Set Ω} {s : Ω → X} {g : Ω → Y} :
     Resolves Γ s g ↔ ∃ h : X → Y, ∀ Δ ⊆ Γ, Answer.Field Δ g = h '' Answer.Field Δ s := by
   rw [resolves_iff_factor]
@@ -80,9 +75,6 @@ theorem resolves_iff_field [Nonempty Y] {Γ : Set Ω} {s : Ω → X} {g : Ω →
     subst hm'
     exact hx.symm
 
-/-- The whole-family implication does not force stability: with three alternatives the subject is
-undetermined on the whole family, so the implication holds vacuously, yet the readout differs on
-one fibre of the subject. -/
 theorem whole_family_not_stable :
     let s : Fin 3 → Bool := fun i => decide (i = 2)
     let g : Fin 3 → Bool := fun i => decide (i = 1)
@@ -94,18 +86,6 @@ theorem whole_family_not_stable :
   · exact absurd ((hx 0 trivial).trans (hx 2 trivial).symm) (by decide)
   · exact absurd (hst 0 trivial 1 trivial (by decide)) (by decide)
 
-/-- **Retention for later operations.** A retained description `r` of the states in `Γ` supports
-every later answer (the answer to `q` after operation `o`, where `o` may be a correction, a
-withdrawal or any sequence of revisions coded as one operation) exactly when states with equal
-retained descriptions agree on every later answer.  This is the release's
-`Cascade.Observation.resolves_iff_factor` with the later-answer profile as readout; the profile itself
-is the coarsest supporting description.  The operations do no work here; the case where an
-identification has already merged states is in `Withdrawal/Records/Correction.lean`, where no
-coarsest description need exist.  If the identification is itself held as an admitted family,
-learning and correcting both act on one set of pairs of a condition and an identification: learning restricts the first
-coordinate, correcting restricts or re-widens the second.  For a re-widening that restores earlier pairs, the state also
-holds the family before narrowing, and `r` is what is kept of it; the narrowed set alone does not suffice
-(`restore_iff_univ`). -/
 theorem retained_supports_iff {S D O Q A : Type} [Nonempty A] (Γ : Set S) (r : S → D)
     (run : O → S → S) (ans : S → Q → A) :
     (∃ F : D → O → Q → A, ∀ σ ∈ Γ, ∀ o q, ans (run o σ) q = F (r σ) o q) ↔
@@ -137,26 +117,15 @@ open _root_.Organization.Incidence (fib)
 /-! The contents of a whole `w` under the incidence `I` are its fibre `fib I w = {m | I m w}`
 (`Organization.Incidence.fib`). -/
 
-/-- Adjoin one fresh whole (`none`) with contents `S`, keeping every old incidence.  With `S = fib I U ∪ fib I V` this is
-one reading of "`U` and `V` as a single whole".  Others are an old whole containing both (`presRetraction_iff`), a merge
-(`JoinTranslation.push`), a relation between `U` and `V`, and a question about the pair, which adds no whole; which is
-meant has to be said, since their answers differ (`AdjoinedWholeQuestions.separating_questions`).  Of the five, a merge
-removes the independence of `U` and `V`, while adjoining and asking about the pair keep both as wholes.  Where
-adjacency is given by links supplied apart from the incidence, the new whole gives the same co-membership whether `U` and
-`V` are adjacent, only connected by such links or neither, so it does not tell these apart
-(`Organization.Incidence.CoMembership.same_incidence_different_links`).  Overlaps of the old wholes are kept, so
-connection through shared participants can still be read from those.  Where a route may step between participants of one
-whole, the new whole itself joins those of `U` to those of `V` (`AdjoinedWholeQuestions.adjoin_fibres`), so it is no
-independent evidence that they are connected. -/
+/-- Adjoin one fresh whole (`none`) with contents `S`, keeping every old incidence.  With `S = fib I U ∪ fib I V` this
+is one reading of "`U` and `V` as a single whole"; the merge `JoinTranslation.push` is another, with different answers
+(`AdjoinedWholeQuestions.separating_questions`). -/
 def adjoin (I : M → W → Prop) (S : Set M) : M → Option W → Prop
   | m, none => m ∈ S
   | m, some w => I m w
 
-/-- The pair law: two distinct participants lie together in at most one whole.  With participants as points and wholes as
-lines this is the axiom of a partial linear space.  Relative to a type, level or class of wholes it is the same law for `I`
-restricted to the wholes of that class; wholes of different classes may then share two participants, so a
-whole at one level can properly contain a whole of two participants at another, as nest-closure requires of a subwhole
-with fewer participants. -/
+/-- The pair law: two distinct participants lie together in at most one whole.  With participants as points and wholes
+as lines this is the axiom of a partial linear space. -/
 def PairLaw (I : M → W → Prop) : Prop :=
   ∀ a b u v, a ≠ b → I a u → I b u → I a v → I b v → u = v
 
@@ -179,7 +148,6 @@ theorem presRetraction_iff (I : M → W → Prop) (S : Set M) :
     | none => exact hw hx
     | some v => exact hx
 
-/-- Requiring the retraction also to reflect incidence turns containment into equality. -/
 theorem reflRetraction_iff (I : M → W → Prop) (S : Set M) :
     (∃ r, ReflRetraction I S r) ↔ ∃ w, S = fib I w := by
   constructor
@@ -191,30 +159,28 @@ theorem reflRetraction_iff (I : M → W → Prop) (S : Set M) :
     | none => show m ∈ S ↔ I m w; rw [hw]; rfl
     | some v => exact Iff.rfl
 
-/-- No fixed-object retraction distinguishes the adjoined whole from every old one: it sends the
-new whole to an old whole that it also fixes.  Reflecting incidence does not reflect identity.  For a retraction that
-reflects incidence, reading `r x = r y` as identity merges the new whole into the old and also respects incidence; whether
-to do so is a premise, not a consequence of equal contents. -/
 theorem retraction_not_injective (r : Option W → W)
     (hfix : ∀ w, r (some w) = w) : r none = r (some (r none)) ∧ (none : Option W) ≠ some (r none) :=
   ⟨(hfix _).symm, by simp⟩
 
-/-- After adjoining contents with two distinct members, any old whole containing them violates the
-pair law together with the new whole.  Only this direction holds: the pair law can fail after
-adjoining while no retraction exists (an old whole may contain two members of `S` without
-containing `S`); see `adjoin_pairLaw_iff` in `Withdrawal/Records/Correction.lean` for the exact
-criterion. -/
 theorem adjoin_pairLaw_fails (I : M → W → Prop) (S : Set M) {a b : M} (hab : a ≠ b)
     (ha : a ∈ S) (hb : b ∈ S) (w : W) (hw : S ⊆ fib I w) : ¬ PairLaw (adjoin I S) := by
   intro h
   exact absurd (h a b none (some w) hab ha hb (hw ha) (hw hb)) (by simp)
 
-/-- Hence, for two-member contents, a retraction preserving positive incidence forces failure of the
-pair law in the adjoined structure. -/
 theorem presRetraction_breaks_pairLaw (I : M → W → Prop) (S : Set M) {a b : M} (hab : a ≠ b)
     (ha : a ∈ S) (hb : b ∈ S) (h : ∃ r, PresRetraction I S r) : ¬ PairLaw (adjoin I S) := by
   obtain ⟨w, hw⟩ := (presRetraction_iff I S).1 h
   exact adjoin_pairLaw_fails I S hab ha hb w hw
+
+theorem pairLaw_within_levels_nested : ∃ I : Fin 3 → Bool → Prop,
+    (∀ ℓ, PairLaw fun m (w : {w : Bool // w = ℓ}) => I m w) ∧ fib I false ⊂ fib I true ∧
+      ∃ a b, a ≠ b ∧ fib I false = {a, b} := by
+  refine ⟨fun m w => w = true ∨ m ≠ 2, fun ℓ _ _ u v _ _ _ _ _ => Subtype.ext (u.2.trans v.2.symm), ?_, ?_⟩
+  · refine ⟨fun _ _ => .inl rfl, fun h => ?_⟩
+    have := h (show (2 : Fin 3) ∈ fib _ true from .inl rfl)
+    simp [fib] at this
+  · exact ⟨0, 1, by decide, by ext m; fin_cases m <;> simp [fib]⟩
 
 end Recovery
 
@@ -225,9 +191,7 @@ variable {M N A : Type}
 /-- The pooled relation: possible under some admitted correspondence. -/
 def pooled (R : Set (M → N → Prop)) : M → N → Prop := fun x y => ∃ ρ ∈ R, ρ x y
 
-/-- A correspondence preserves a unary answer.  Preservation gives neither identity nor equal contents: distinct wholes
-with different contents can agree on every question asked, and a constant answer is preserved by every correspondence,
-whatever it relates. -/
+/-- A correspondence preserves a unary answer. -/
 def Pres1 {M N A : Type*} (ρ : M → N → Prop) (p : M → A) (q : N → A) : Prop :=
   ∀ x y, ρ x y → p x = q y
 
@@ -235,25 +199,18 @@ def Pres1 {M N A : Type*} (ρ : M → N → Prop) (p : M → A) (q : N → A) : 
 def Pres2 (ρ σ : M → N → Prop) (P : M → M → Prop) (Q : N → N → Prop) : Prop :=
   ∀ x x' y y', ρ x y → σ x' y' → (P x x' ↔ Q y y')
 
-/-- Unary answers: preservation under the pooled relation is preservation under each correspondence. -/
 theorem pres1_pooled_iff (R : Set (M → N → Prop)) (p : M → A) (q : N → A) :
     Pres1 (pooled R) p q ↔ ∀ ρ ∈ R, Pres1 ρ p q := by
   constructor
   · intro h ρ hρ x y hxy; exact h x y ⟨ρ, hρ, hxy⟩
   · rintro h x y ⟨ρ, hρ, hxy⟩; exact h ρ hρ x y hxy
 
-/-- Binary answers: preservation under the pooled relation is preservation under every *mixed*
-pair of admitted correspondences. -/
 theorem pres2_pooled_iff (R : Set (M → N → Prop)) (P : M → M → Prop) (Q : N → N → Prop) :
     Pres2 (pooled R) (pooled R) P Q ↔ ∀ ρ ∈ R, ∀ σ ∈ R, Pres2 ρ σ P Q := by
   constructor
   · intro h ρ hρ σ hσ x x' y y' h1 h2; exact h x x' y y' ⟨ρ, hρ, h1⟩ ⟨σ, hσ, h2⟩
   · rintro h x x' y y' ⟨ρ, hρ, h1⟩ ⟨σ, hσ, h2⟩; exact h ρ hρ σ hσ x x' y y' h1 h2
 
-/-- The swap: two bijections of `Bool`, each preserving equality, whose pooled relation does not.
-Each alternative has a complete matching; no counterpart is fixed across them.  The pooled relation is total, so any
-`r`, `s` with `Pres1 (pooled _) r s` have `r false = r true`: read as equality of representatives, it would identify the
-two items. -/
 theorem swap_pooled_loses_equality :
     let ρ : Bool → Bool → Prop := fun x y => y = x
     let σ : Bool → Bool → Prop := fun x y => y = !x
@@ -268,6 +225,10 @@ theorem swap_pooled_loses_equality :
     · intro h; cases x <;> cases x' <;> simp_all
   · have := (h false false false true ⟨ρ, Or.inl rfl, rfl⟩ ⟨σ, Or.inr rfl, rfl⟩).1 rfl
     exact absurd this (by decide)
+
+theorem swap_pooled_pres1 {r s : Bool → A}
+    (h : Pres1 (pooled {fun x y : Bool => y = x, fun x y => y = !x}) r s) : r false = r true :=
+  (h false false ⟨_, .inl rfl, rfl⟩).trans (h true false ⟨_, .inr rfl, rfl⟩).symm
 
 end Pooling
 

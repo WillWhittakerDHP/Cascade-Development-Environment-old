@@ -10,9 +10,10 @@ import CascadeMemory.Balance.Meter.Basic
 * An abstract record `(σ, Q, r)` with next-step field
   `next (σ, Q, r) s' = {q ∈ Q | (σ+q)/2 ≤ s' ≤ (σ+q)/2 + r q}`. When `r ≥ 0` on
   `Q`, the map `s' ↦ next R s'` determines `Q`, `r` on `Q`, and (if `Q` is
-  nonempty) `σ` (`MeterRecord.eq_of_next_eq`).
+  nonempty) `σ` (`MeterRecord.eq_of_next_eq`). It does not determine `σ` when `Q` is empty
+  (`MeterRecord.next_empty`), nor `Q` when `r` can be negative (`MeterRecord.next_neg_slack`).
 * The record of a history `(s t, field (1/2) s t, q ↦ ρ_t + t q / 2)`
-  has `next (s (t+1)) = field (1/2) s (t+1)`.
+  has `next (s (t+1)) = field (1/2) s (t+1)` (`historyRecord_next`).
 -/
 
 open Finset
@@ -21,15 +22,12 @@ namespace Cascade.Balance.Meter
 
 /-! ## Self-update -/
 
-/-- `ρ_{t+1} = ρ_t - (s (t+1) - s t / 2)`. -/
 theorem remainingBudget_succ (s : ℕ → ℝ) (t : ℕ) :
     remainingBudget s (t + 1) = remainingBudget s t - (s (t + 1) - s t / 2) := by
   unfold remainingBudget
   rw [Finset.sum_range_succ]
   ring
 
-/-- The field after `t+1` transitions, from the field after `t` transitions,
-`s t`, `ρ_t` and the new reading `s (t+1)`. -/
 theorem mem_field_half_succ_iff (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
     q ∈ field (1 / 2) s (t + 1) ↔
       q ∈ field (1 / 2) s t ∧ (s t + q) / 2 ≤ s (t + 1) ∧
@@ -62,7 +60,6 @@ namespace MeterRecord
 def next (R : MeterRecord) (s' : ℝ) : Set ℝ :=
   {q | q ∈ R.Q ∧ (R.σ + q) / 2 ≤ s' ∧ s' ≤ (R.σ + q) / 2 + R.r q}
 
-/-- With `r ≥ 0` on `Q`, the union over new readings of the next-step fields is `Q`. -/
 theorem iUnion_next (R : MeterRecord) (hr : ∀ q ∈ R.Q, 0 ≤ R.r q) :
     ⋃ s', R.next s' = R.Q := by
   ext q
@@ -79,7 +76,6 @@ theorem Q_eq_of_next_eq (hr₁ : ∀ q ∈ R₁.Q, 0 ≤ R₁.r q) (hr₂ : ∀ 
   rw [← iUnion_next R₁ hr₁, ← iUnion_next R₂ hr₂]
   simp only [h]
 
-/-- One direction of `σ`: if `q₀ ∈ Q₁` with `r₁ q₀ ≥ 0`, then `σ₂ ≤ σ₁`. -/
 theorem σ_le_of_next_eq (h : ∀ s', R₁.next s' = R₂.next s') {q₀ : ℝ} (hq : q₀ ∈ R₁.Q)
     (hr : 0 ≤ R₁.r q₀) : R₂.σ ≤ R₁.σ := by
   have hmem : q₀ ∈ R₁.next ((R₁.σ + q₀) / 2) := ⟨hq, le_rfl, by linarith⟩
@@ -93,7 +89,6 @@ theorem σ_eq_of_next_eq (hr₁ : ∀ q ∈ R₁.Q, 0 ≤ R₁.r q) (hr₂ : ∀
   exact le_antisymm (σ_le_of_next_eq (fun s' => (h s').symm) hq₂ (hr₂ q₀ hq₂))
     (σ_le_of_next_eq h hq (hr₁ q₀ hq))
 
-/-- One direction of `r`: with equal `σ`, `r₁ q₀ ≤ r₂ q₀` on `Q₁` (when `r₁ q₀ ≥ 0`). -/
 theorem r_le_of_next_eq (h : ∀ s', R₁.next s' = R₂.next s') (hσ : R₁.σ = R₂.σ) {q₀ : ℝ}
     (hq : q₀ ∈ R₁.Q) (hr : 0 ≤ R₁.r q₀) : R₁.r q₀ ≤ R₂.r q₀ := by
   have hmem : q₀ ∈ R₁.next ((R₁.σ + q₀) / 2 + R₁.r q₀) := ⟨hq, by linarith, le_rfl⟩
@@ -115,8 +110,6 @@ theorem eq_of_next_eq (hr₁ : ∀ q ∈ R₁.Q, 0 ≤ R₁.r q) (hr₂ : ∀ q 
     R₁.Q = R₂.Q ∧ Set.EqOn R₁.r R₂.r R₁.Q ∧ (R₁.Q.Nonempty → R₁.σ = R₂.σ) :=
   ⟨Q_eq_of_next_eq hr₁ hr₂ h, r_eqOn_of_next_eq hr₁ hr₂ h, σ_eq_of_next_eq hr₁ hr₂ h⟩
 
-/-- Converse: records agreeing on `Q`, on `r` over `Q`, and on `σ` have the same
-next-step map. Together with `eq_of_next_eq` (for nonempty `Q`) this is an iff. -/
 theorem next_eq_of_eq (hQ : R₁.Q = R₂.Q) (hr : Set.EqOn R₁.r R₂.r R₁.Q) (hσ : R₁.σ = R₂.σ)
     (s' : ℝ) : R₁.next s' = R₂.next s' := by
   ext q
@@ -128,12 +121,9 @@ theorem next_eq_of_eq (hQ : R₁.Q = R₂.Q) (hr : Set.EqOn R₁.r R₂.r R₁.Q
     have hq₁ : q ∈ R₁.Q := hQ ▸ hq
     exact ⟨hq₁, hσ ▸ h1, by rw [hσ, hr hq₁]; exact h2⟩
 
-/-- Boundary: when `Q` is empty, `σ` is not determined (any two `σ`). -/
 theorem next_empty (σ : ℝ) (r : ℝ → ℝ) (s' : ℝ) : (⟨σ, ∅, r⟩ : MeterRecord).next s' = ∅ := by
   ext q; simp [next]
 
-/-- Boundary: without `r ≥ 0` the map does not determine `Q`: a point with
-negative slack never appears in any next-step field. -/
 theorem next_neg_slack (σ : ℝ) (s' : ℝ) :
     (⟨σ, {0}, fun _ => -1⟩ : MeterRecord).next s' = (⟨σ, ∅, fun _ => -1⟩ : MeterRecord).next s' := by
   ext q
@@ -157,16 +147,12 @@ theorem historyRecord_r_nonneg (s : ℕ → ℝ) (t : ℕ) :
   rw [field_half_eq] at hq
   exact hq.2.2.2
 
-/-- The history's record, fed the next reading, yields the next field. -/
 theorem historyRecord_next (s : ℕ → ℝ) (t : ℕ) :
     (historyRecord s t).next (s (t + 1)) = field (1 / 2) s (t + 1) := by
   ext q
   rw [mem_field_half_succ_iff]
   rfl
 
-/-- Two histories (possibly of different lengths) whose records induce the same
-next-step map have the same field, the same slack on it, and (if the field is
-nonempty) the same last reading. -/
 theorem historyRecord_eq_of_next_eq (s₁ s₂ : ℕ → ℝ) (t₁ t₂ : ℕ)
     (h : ∀ s', (historyRecord s₁ t₁).next s' = (historyRecord s₂ t₂).next s') :
     field (1 / 2) s₁ t₁ = field (1 / 2) s₂ t₂ ∧

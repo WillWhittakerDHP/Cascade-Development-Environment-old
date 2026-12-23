@@ -1,17 +1,24 @@
 import CascadeMemory.Inquiry.Wanted
-import CascadeMemory.Withdrawal.Records.Grounds
+import CascadeMemory.Withdrawal.Records.ExactRecords
+import CascadeMemory.Settling.Obstructions.MonotoneHardness
 import Mathlib.Computability.TuringMachine.Computable
 import Mathlib.Analysis.SpecialFunctions.Log.Base
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# Records near the bound that are quick to compute
+# Records near the bound that are computable in polynomial time
 
 A record that answers which `h`-sets of the `d` sources are survived has at least `2 ^ d.choose h` states
-(`record_card_ge`).  At `h = d / 2` a record with at most three times that many keeps a short input as it is and makes
-the table of answers for a long one (`nearRecord`, `polytimeRecord_of_nearRecord`).  Two statements are not yet proved
-here: Kleitman's theorem on how the number of antichains, the states of the minimal-set record, grows
-(`antichain_bits`), and that some record computable in polynomial time comes within a constant factor of the bound
-(`polytime_record_near_bound`).
+(`record_card_ge`).  At `h = d / 2`, `nearRecord` keeps a short input as it is and makes the table of answers for a long
+one; if it is computable in polynomial time, some such record has at most `3 * 2 ^ d.choose (d / 2)` states
+(`polytimeRecord_of_nearRecord`).  Given Kleitman's theorem, the minimal grounds take `1 + o(1)` times the bits of the
+bound when `h` differs from `d / 2` by `o(√d)` (`tendsto_minimals_bits_of_antichain_bits`).
+
+Wanted: `antichain_bits`, Kleitman's theorem on the number of antichains; `nearRecord_polytime`, that `nearRecord` is
+computable in polynomial time; `minimals_polytime`, that some function computable in polynomial time gives two lists of
+grounds the same word iff they have the same minimal grounds; `polytime_record_near_bound`, that some record computable
+in polynomial time is within a constant factor of the bound; and `cover_of_exact_polytimeRecord`, that one with at most
+`2 ^ d.choose (d / 2)` words would decide set cover in polynomial time.
 -/
 
 set_option autoImplicit false
@@ -33,19 +40,14 @@ def PolytimeRecord (N : ℕ → ℕ) : Prop :=
       r ⟨d, l⟩ = r ⟨d, l'⟩ → ∀ S : Finset (Fin d), S.card = d / 2 → (survivesL l S ↔ survivesL l' S)) ∧
     {w | ∃ l : List (Finset (Fin d)), ResilientBelow (d / 2) l.toFinset ∧ r ⟨d, l⟩ = w}.encard ≤ N d
 
-/-- The minimal-set record takes about `d.choose (d / 2)` bits: the logarithm of the number of antichains of sets of `d`
-sources, divided by that, tends to one.  This is Kleitman's theorem on the Dedekind numbers (1969); only a Lean proof is
-missing.  The minimal sets are computable in polynomial time and answer every rank (`survives_minimals`).  Since
-`d.choose h` is asymptotic to `d.choose (d / 2)` when `|h - d / 2| = o(√d)`, for all such `h` this record is within a
-factor `1 + o(1)` of the least number of bits, `d.choose h` (argued, not proved here). -/
+/-- Kleitman's theorem on the Dedekind numbers (1969): the binary logarithm of the number of antichains of sets of `d`
+sources, divided by `d.choose (d / 2)`, tends to one. -/
 def antichain_bits : Wanted := ⟨Tendsto (fun d : ℕ =>
   Real.logb 2 (Nat.card {G : Finset (Finset (Fin d)) // IsAntichain (· ⊆ ·) (G : Set (Finset (Fin d)))}) /
     d.choose (d / 2)) atTop (𝓝 1)⟩
 
 /-- An input of at most `d.choose (d / 2)` bits as it stands, and for a longer one the table of which sets of `d / 2`
-sources are survived, a set being read off the binary digits of its place.  The two are told apart by the first bit.
-The table is made only for inputs longer than `d.choose (d / 2)`, which is at least `2 ^ d / (d + 1)`, so there it is
-polynomial in the input. -/
+sources are survived, a set being read off the binary digits of its place.  The two are told apart by the first bit. -/
 def nearRecord (x : Σ d, List (Finset (Fin d))) : List Bool :=
   if (inputBits x).length ≤ x.1.choose (x.1 / 2) then true :: inputBits x
   else false :: List.ofFn fun i : Fin (2 ^ x.1) =>
@@ -75,6 +77,8 @@ theorem encard_short_words (c : ℕ) : {w : List Bool | w.length ≤ c}.encard �
     Fintype.card_fin]
   exact_mod_cast (Nat.geomSum_lt le_rfl fun _ => Finset.mem_range.1).le
 
+def nearRecord_polytime : Wanted := ⟨Nonempty (Turing.TM2ComputableInPolyTime inputBits id nearRecord)⟩
+
 theorem polytimeRecord_of_nearRecord (h : Nonempty (Turing.TM2ComputableInPolyTime inputBits id nearRecord)) :
     PolytimeRecord fun d => 3 * 2 ^ d.choose (d / 2) := by
   refine ⟨nearRecord, h, fun d => ⟨fun l l' _ _ e S hS => ?_, ?_⟩⟩
@@ -102,13 +106,106 @@ theorem polytimeRecord_of_nearRecord (h : Nonempty (Turing.TM2ComputableInPolyTi
     norm_cast
     exact (by ring : 2 * _ + _ = 3 * _).le
 
-/-- Some record computable in polynomial time has at most a constant times the least number of states.  `nearRecord` is
-one, once a machine that computes it in polynomial time is given (`polytimeRecord_of_nearRecord`).  With exactly
-the least number there is no such record unless P = NP (argued, not proved here).  Comparing states with the family of
-the empty ground would decide whether some `d / 2` sources meet every ground (`same_state_iff`).  For a 3-SAT formula
-with `n` variables and `m` clauses, take as grounds the edges of the usual vertex-cover graph, with `m` isolated
-vertices added: `d = 2 * n + 4 * m`, no cover has fewer than `d / 2` vertices, and one has `d / 2` exactly when the
-formula is satisfiable. -/
+def minimals_polytime : Wanted := ⟨∃ r : (Σ d, List (Finset (Fin d))) → List Bool,
+  Nonempty (Turing.TM2ComputableInPolyTime inputBits id r) ∧ ∀ d, ∀ l l' : List (Finset (Fin d)),
+    r ⟨d, l⟩ = r ⟨d, l'⟩ ↔ minimals l.toFinset = minimals l'.toFinset⟩
+
 def polytime_record_near_bound : Wanted := ⟨∃ K, PolytimeRecord fun d => K * 2 ^ d.choose (d / 2)⟩
+
+def cover_of_exact_polytimeRecord : Wanted := ⟨PolytimeRecord (fun d => 2 ^ d.choose (d / 2)) →
+  ∃ f : Settling.Obstructions.CoverInstance → Bool,
+    Nonempty (Turing.TM2ComputableInPolyTime Settling.Obstructions.CoverInstance.bits (fun b => [b]) f) ∧
+    ∀ I, f I = true ↔ I.Covers⟩
+
+theorem choose_add_ge {d s : ℕ} (hd : 0 < d) (hs : d ≤ 2 * s) (hs' : 2 * s ≤ d + 1) (j : ℕ) :
+    (d.choose s : ℝ) * (1 - 2 * (j * (j + 1)) / d) ≤ d.choose (s + j) := by
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    have hs1 : (d : ℝ) ≤ 2 * s := by exact_mod_cast hs
+    have hs2 : (2 * s : ℝ) ≤ d + 1 := by exact_mod_cast hs'
+    have step : (d.choose (s + (j + 1)) : ℝ) * (s + j + 1) = d.choose (s + j) * (d - (s + j) : ℕ) := by
+      exact_mod_cast Nat.choose_succ_right_eq d (s + j)
+    have hsub : (d : ℝ) - (s + j) ≤ (d - (s + j) : ℕ) := by
+      rw [sub_le_iff_le_add]
+      exact_mod_cast (by omega : d ≤ (d - (s + j)) + (s + j))
+    push_cast
+    by_cases hb : (4 * (j + 1) : ℝ) ≤ d
+    · have hr : (1 - 4 * (j + 1) / d : ℝ) * (s + j + 1) ≤ (d - (s + j) : ℕ) := by
+        refine le_trans ?_ hsub
+        have : (2 * (j + 1) : ℝ) ≤ 4 * (j + 1) / d * (s + j + 1) := by
+          rw [div_mul_eq_mul_div, le_div_iff₀ hd']; nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+        linarith
+      have h0 : (0 : ℝ) ≤ 1 - 4 * (j + 1) / d := by rw [sub_nonneg, div_le_one hd']; exact hb
+      refine le_of_mul_le_mul_right (a := (s + j + 1 : ℝ)) ?_ (by positivity)
+      rw [step]
+      calc _ ≤ (d.choose s : ℝ) * ((1 - 2 * (j * (j + 1)) / d) * (1 - 4 * (j + 1) / d)) * (s + j + 1) := by
+            gcongr
+            have : (0 : ℝ) ≤ 2 * (j * (j + 1)) / d * (4 * (j + 1) / d) := by positivity
+            have e : (2 * ((j + 1) * (j + 1 + 1)) / d : ℝ) = 2 * (j * (j + 1)) / d + 4 * (j + 1) / d := by ring
+            rw [e]; linarith
+        _ = (d.choose s : ℝ) * (1 - 2 * (j * (j + 1)) / d) * ((1 - 4 * (j + 1) / d) * (s + j + 1)) := by ring
+        _ ≤ (d.choose (s + j) : ℝ) * ((1 - 4 * (j + 1) / d) * (s + j + 1)) := by gcongr
+        _ ≤ _ := by gcongr
+    · refine le_trans (mul_nonpos_of_nonneg_of_nonpos (by positivity) ?_) (by positivity)
+      rw [sub_nonpos, one_le_div hd']
+      push Not at hb
+      nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+
+theorem tendsto_choose_div_central {h : ℕ → ℕ}
+    (hh : Tendsto (fun d : ℕ => ((h d : ℝ) - d / 2) / √d) atTop (𝓝 0)) :
+    Tendsto (fun d : ℕ => (d.choose (h d) : ℝ) / d.choose (d / 2)) atTop (𝓝 1) := by
+  have hsq : Tendsto (fun d : ℕ => √(d : ℝ)) atTop atTop := Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have h1 : Tendsto (fun d : ℕ => 1 - 2 * (|((h d : ℝ) - d / 2) / √d| + 2 / √d) ^ 2) atTop (𝓝 1) := by
+    have := (((hh.abs.add (hsq.const_div_atTop 2)).pow 2).const_mul 2).const_sub 1
+    simpa using this
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h1 tendsto_const_nhds ?_ (.of_forall fun d => ?_)
+  · filter_upwards [eventually_gt_atTop 0,
+      hh.eventually (Iio_mem_nhds (show (0 : ℝ) < 1 / 2 by norm_num))] with d hd hlt
+    have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+    have hle : h d ≤ d := by
+      replace hlt : ((h d : ℝ) - d / 2) / √d < 1 / 2 := hlt
+      rw [div_lt_iff₀ (Real.sqrt_pos.2 hd')] at hlt
+      have : √(d : ℝ) ≤ d := Real.sqrt_le_iff.2 ⟨hd'.le, by have : (1 : ℝ) ≤ d := by exact_mod_cast hd
+                                                            nlinarith⟩
+      exact_mod_cast (by linarith : (h d : ℝ) ≤ d)
+    have hC : (0 : ℝ) < d.choose (d / 2) := by exact_mod_cast Nat.choose_pos (Nat.div_le_self d 2)
+    have hs : d.choose (d - d / 2) = d.choose (d / 2) := Nat.choose_symm (Nat.div_le_self d 2)
+    have hm : (d / 2 : ℝ) - 1 / 2 ≤ (d / 2 : ℕ) := by
+      have : (d : ℝ) ≤ 2 * (d / 2 : ℕ) + 1 := by exact_mod_cast (by omega : d ≤ 2 * (d / 2) + 1)
+      linarith
+    have hm' : ((d / 2 : ℕ) : ℝ) ≤ d / 2 := by
+      have : (2 * (d / 2 : ℕ) : ℝ) ≤ d := by exact_mod_cast (by omega : 2 * (d / 2) ≤ d)
+      linarith
+    obtain ⟨j, hj, hx⟩ : ∃ j : ℕ, d.choose (h d) = d.choose (d - d / 2 + j) ∧ (j : ℝ) ≤ |(h d : ℝ) - d / 2| + 1 := by
+      obtain hc | hc := lt_or_ge (h d) (d - d / 2)
+      · have hc : h d ≤ d / 2 := by omega
+        refine ⟨d / 2 - h d, by rw [← Nat.choose_symm hle]; congr 1; omega, ?_⟩
+        rw [Nat.cast_sub hc]
+        linarith [neg_le_abs ((h d : ℝ) - d / 2)]
+      · refine ⟨h d - (d - d / 2), by congr 1; omega, ?_⟩
+        rw [Nat.cast_sub hc, Nat.cast_sub (Nat.div_le_self d 2)]
+        linarith [le_abs_self ((h d : ℝ) - d / 2)]
+    rw [le_div_iff₀ hC, hj, mul_comm, ← hs]
+    refine le_trans ?_ (choose_add_ge hd (by omega) (by omega) j)
+    gcongr
+    rw [abs_div,
+      abs_of_pos (Real.sqrt_pos.2 hd'), ← add_div, div_pow, Real.sq_sqrt hd'.le, mul_div_assoc]
+    gcongr
+    nlinarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+  · refine div_le_one_of_le₀ ?_ (by positivity)
+    exact_mod_cast Nat.choose_le_middle _ _
+
+theorem tendsto_minimals_bits_of_antichain_bits (H : antichain_bits.statement) {h : ℕ → ℕ}
+    (hh : Tendsto (fun d : ℕ => ((h d : ℝ) - d / 2) / √d) atTop (𝓝 0)) :
+    Tendsto (fun d : ℕ => Real.logb 2 (Nat.card (Set.range (minimals (d := d)))) / d.choose (h d)) atTop (𝓝 1) := by
+  have := H.div (tendsto_choose_div_central hh) one_ne_zero
+  rw [div_one] at this
+  refine this.congr fun d => ?_
+  have hC : (d.choose (d / 2) : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos (Nat.div_le_self d 2)).ne'
+  simp only [Pi.div_apply]
+  rw [div_div_div_cancel_right₀ hC, range_minimals]
+  rfl
 
 end Cascade.Withdrawal.Grounds

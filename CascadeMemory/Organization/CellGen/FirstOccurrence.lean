@@ -3,8 +3,8 @@ import CascadeMemory.Organization.CellGen.CellNumbering
 /-!
 # Numbering cells by first occurrence
 
-`Spec.sigs` keeps the last occurrence of each realized signature, and reordering the listing moves its cells
-(`exists_cell_moves`).  Keeping the first occurrence instead would still leave a cell's number dependent on the order.
+`Spec.sigs` keeps the last occurrence of each realized signature.  `firstSigs` keeps the first, and also depends on the
+order of the listing (`firstSigs_reordered`).
 -/
 
 set_option autoImplicit false

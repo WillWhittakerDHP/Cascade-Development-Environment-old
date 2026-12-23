@@ -3,9 +3,9 @@ import CascadeMemory.Organization.CellScope.CompletionVerdicts
 /-!
 # Stability under listing more bearers and filling entries together
 
-On the class-blob fragment a verdict survives every completion of a classification exactly when it survives finitely many:
-those that change undecided entries of listed candidates at the classes read, and give the unlisted candidates an assignment
-over these classes (`completion_stable_iff`).
+On the class-blob fragment a verdict survives every completion of a classification exactly when it survives finitely
+many: those that change undecided entries of listed candidates at the classes read, and give the unlisted candidates
+an assignment over these classes (`completion_stable_iff`).
 -/
 
 set_option autoImplicit false
@@ -13,8 +13,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 
-/-- `D` says which entries are decided.  When it decides the entries at bearers that some class of the entry's perspective
-holds, the changes are the fillings of the gaps `unclassifiedAlong` reports. -/
 theorem completion_stable_iff (D : ℕ → ℕ → Prop) (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     (∀ S', Completion D S S' →

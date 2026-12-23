@@ -1,12 +1,10 @@
 import CascadeMemory.Records.PoolingCertificates.Certificates
 
 /-!
-# Additions: path cells are sufficient, not necessary; the mark is needed
+# Path cells are sufficient, not necessary; the mark is needed
 
-* `readThenName_order1`: a plan whose path cell has two bays is nevertheless
-  preserved at order 1, so "every path cell is a record cell" is sufficient for
-  preservation but not necessary; the exact condition is `LocallyRefutable`
-  (covering of the failure set by record cells), by `invariant_certain_iff`.
+* `readThenName_order1`: a plan that reads one bay and names another is preserved at order 1, though its path has two
+  bays.
 * `Mark.no_bay_plan`: without the mark, no adaptive plan of two single-bay reads
   names the survivor in the four-bay exactly-one background.
 -/
@@ -39,7 +37,6 @@ end
 
 namespace Mark
 
-/-- With single-bay reads only, two adaptive reads cannot name the survivor. -/
 theorem no_bay_plan (p : Plan (Fin 4) Bool 2) : ¬ Wins p ExactlyOne := by
   classical
   intro hw

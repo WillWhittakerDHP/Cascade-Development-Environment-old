@@ -30,7 +30,6 @@ theorem length_run_preset (w : List E) (x : X) : (M.run (preset w) x).length = w
   | nil => rfl
   | cons e w ih => simp [run_preset_cons, ih]
 
-/-- At a fork the selecting test has two readings that each leave a pair to be told apart. -/
 theorem exists_pairs_of_fork {D : Pairs X} (h : M.fork D) : ∃ e a b c d, D a b ∧ D c d ∧
     M.read e a = M.read e b ∧ M.read e c = M.read e d ∧ M.read e a ≠ M.read e c ∧
       ∀ y, M.fixed (M.branch D e y) := by
@@ -101,8 +100,6 @@ private theorem exists_run_of_reached {D C : Pairs X} (h : M.Reached D C) : ∃ 
     exact ⟨x, x', hd, by simp [run_preset_append, run, preset, h₁], by simp [run_preset_append, run, preset, h₂, h₃],
       by simp [final_append, final], by simp [final_append, final]⟩
 
-/-- With at most four states, if every yes-or-no question that some strategy settles is settled by some list, so is
-every question. -/
 theorem fixed_of_boolean_of_card_le_four [Fintype X] (hX : Fintype.card X ≤ 4) {F : X → Prop}
     (hF : ∀ g : X → Bool, M.adaptive (disagreements F g) → M.fixed (disagreements F g)) (q : X → Z)
     (h : M.adaptive (disagreements F q)) : M.fixed (disagreements F q) := by
@@ -183,8 +180,6 @@ theorem fixed_of_boolean_of_card_le_four [Fintype X] (hX : Fintype.card X ≤ 4)
   · obtain ⟨L, hL⟩ := one _ _ hne₂
     exact two _ (fun h => hA ((happ _ _ _).1 h).1) hL
 
-/-- Finitely many small positions, each of which every test turns into one that contains another of them or a lost
-distinction. -/
 theorem not_fixed_of_positions (K : List (List (X × X))) (h₀ : [] ∉ K)
     (h : ∀ P ∈ K, ∀ e, (∃ p ∈ P, M.read e p.1 = M.read e p.2 ∧ M.effect e p.1 = M.effect e p.2) ∨
       ∃ P' ∈ K, ∀ p' ∈ P', ∃ p ∈ P, M.read e p.1 = M.read e p.2 ∧ (M.effect e p.1, M.effect e p.2) = p')
@@ -233,9 +228,7 @@ theorem Three.no_greatest : ¬ ∃ w, ∀ w' x x', Three.model.run (preset w) x 
   revert x
   decide
 
-/-- One test tells `2` and `4` from the rest and spoils much; the other reads nothing and moves the states. On the
-family of all five states every yes-or-no question is settled by a list, and the question that tells apart all but `1`
-and `3` by a strategy and by no list (`Five.boolean_not_all`). -/
+/-- One test tells `2` and `4` from the rest and spoils much; the other reads nothing and moves the states. -/
 def Five.model : Model (Fin 5) Bool Bool where
   read e x := e && !(x == 2 || x == 4)
   effect e := cond e ![1, 3, 3, 0, 0] ![2, 1, 0, 1, 3]

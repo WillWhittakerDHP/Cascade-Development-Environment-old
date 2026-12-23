@@ -4,16 +4,13 @@ import Mathlib.Order.Minimal
 /-!
 # Which minimal locating sets a refinement of the evidence can produce
 
-A ground that excludes cases shrinks the evidence, and so can only add locating sets.  A set of parts is a minimal
-locating set for some part of the evidence iff each of its members is, in some case, the only one of them in breach.
+A set of parts is a minimal locating set for some part of the evidence iff each of its members is, in some case, the
+only one of them in breach (`exists_minimal_locatedTo_iff`).
 
-That bounds all such grounds together.  Taken one at a time: finding the parts of `L` in order leaves the sets that
-located the evidence together with `L`; finding `k` in breach leaves `{k}` and otherwise only sets without `k`; a law
-under which `k` and `l` are in breach together makes them interchangeable.
-
-The least size of a locating set measures precision only relative to a division of the demand.  Regrouping the same
-conjunction of duties among other bearers changes that size on the same evidence: `BearerLocation.same_conjunction`,
-with one bearer enough in `thermo_located` and not in `chain_not_located_single`.
+Restricting the evidence to the cases that keep the duties of `L` leaves the sets that located it together with `L`
+(`locatedTo_elimination_iff`).  Restricting it to breaches of `k` leaves `{k}` as the only possible minimal locating
+set that contains `k` (`eq_singleton_of_minimal_anchored`).  Under a law that `k` and `l` are in breach together, the
+two are interchangeable in locating sets (`locatedTo_coupling_iff`).
 -/
 
 set_option autoImplicit false

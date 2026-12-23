@@ -6,12 +6,13 @@ import Organization.Atoms
 /-!
 # The organization of a completion
 
-A completion of a presentation is drawn as an organization: a blob for each declared referent, containing its
-declared parts and the leaves it owns, an atomic blob for each leaf, and the connections as edges between leaves.
-When containment is sound and ends, the organization is well formed, the constituents of a referent are its leaves,
-and the route answers are the walks between leaves strictly inside the blobs (`ans_iff_blobRoute`).  The structural
-`reaches` atom does not express routes, because it asks for a walk to the blob itself (`atoms_reaches_iff`);
-`completionAtoms` supplies them. Closed boundaries and exclusions act through `Form.Pres.Completes.lic`, on the
+A completion of a presentation is drawn as an organization `completionOrg`: a blob for each declared referent,
+containing its declared parts and the leaves it owns, an atomic blob for each leaf, and the connections as edges between
+leaves.  When containment ends, the organization is well formed (`completionOrg_wellFormed`).  When the presentation is
+structurally sound, the constituents of a referent are its leaves (`constituentOf_completionOrg`),
+and the route answers are the walks between leaves strictly inside the blobs (`ans_iff_blobRoute`).  No edge ends at the
+blob of a referent, so the structural `reaches` atom at such a blob asks only for membership (`atoms_reaches_iff`);
+`completionAtoms` supplies the routes.  Closed boundaries and exclusions act through `Form.Pres.Completes.lic`, on the
 edges, and are not drawn.
 -/
 
@@ -216,7 +217,6 @@ theorem ans_iff_blobRoute (hs : P.struct = true) (hG : P.Completes G) (S T : Lis
     exact ⟨a, b, k, ⟨s, hS, (subPlus_leaf_iff hs hG hi ha).1 hu⟩, ⟨t, hT, (subPlus_leaf_iff hs hG hj hb).1 hv⟩, h1,
       h2, w⟩
 
-/-- No edge ends at the blob of a referent, so the structural atom asks no more than membership. -/
 theorem atoms_reaches_iff (hs : P.struct = true) (hG : P.Completes G) {i : Fin (completionOrg P G).n} {x : ℕ}
     (hi : label i = .inl x) (a ℓ : ℕ) :
     (completionOrg P G).atoms.reaches a i ℓ ↔ a ∈ G.leaves ∧ P.den G x a := by

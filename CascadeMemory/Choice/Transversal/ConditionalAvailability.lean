@@ -4,21 +4,11 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 /-!
 # Tests available only in some situations
 
-When which tests can be made, or what they read, depends on an unknown organization, take as situations the pairs of
-an organization and a state.  A dependent reading is then a test on the pairs, so the sufficient choices are again
-the transversals of the sets of breaking tests (`sufficient_iff_hits`, and `sufficient_partIssue_iff` for a
-single-valued demand).
-
-Availability is not of this kind unless a failed attempt is itself an outcome.  If a test may be made only where it is
-known to be available, a strategy asks a test only when it is available throughout the current cell
+Test `i` is available on `av i`, and a strategy may ask a test only when it is available throughout the current cell
 (`AsksAvailable`).  With finitely many tests and a response available, such a strategy settles exactly when every
 nonempty part without a common response is broken by some test available throughout that part
-(`settles_available_iff`).  The sets of usable tests are thus again the transversals of a family, but the edge of a
-part keeps only the tests available on all of it.  Reading an unavailable test as a further outcome would add the tests
-whose availability varies on the part, which is right only when the failure can be seen and costs nothing.
-
-In either form the usable sets of tests are upward closed.  With finitely many tests, a test lies in every minimal
-usable set exactly when all the other tests together are not usable (`mem_minimal_iff`).
+(`settles_available_iff`).  With finitely many tests, a test lies in every minimal member of an upward closed family of
+sets of tests exactly when the set of all the other tests is not in the family (`mem_minimal_iff`).
 -/
 
 set_option autoImplicit false
@@ -31,7 +21,7 @@ variable {X Y ι O : Type}
 
 /-- `σ` asks a test only where it is available throughout the current cell; test `i` is available on `av i`. -/
 def AsksAvailable (t : ι → X → O) (av : ι → Set X) : Strat ι O Y → Set X → Prop
-  | .stop _, _ => True
+  | .done _, _ => True
   | .ask i k, Γ => Γ ⊆ av i ∧ ∀ o, AsksAvailable t av (k o) (cell t Γ i o)
 
 theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (av : ι → Set X) (A : Finset ι)
@@ -42,7 +32,7 @@ theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X 
   constructor
   · rintro ⟨σ, n, hw, ha, hs⟩
     induction σ generalizing n Γ with
-    | stop y => exact fun S hS _ hn => (hn ⟨y, fun x hx => hs x (hS hx)⟩).elim
+    | done y => exact fun S hS _ hn => (hn ⟨y, fun x hx => hs x (hS hx)⟩).elim
     | ask i k ih =>
       intro S hS hne hn
       obtain _ | n := n
@@ -64,7 +54,7 @@ theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X 
       intro Γ h
       by_cases hΓ : Γ ∈ mentionSome R
       · obtain ⟨y, hy⟩ := hΓ
-        exact ⟨.stop y, trivial, trivial, hy⟩
+        exact ⟨.done y, trivial, trivial, hy⟩
       have hne : Γ.Nonempty := Set.nonempty_iff_ne_empty.2 fun e =>
         hΓ (e ▸ Settling.Obstructions.AccessWitness.empty_mem_mentionSome R)
       obtain ⟨i, hi, hav, -⟩ := h Γ subset_rfl hne hΓ

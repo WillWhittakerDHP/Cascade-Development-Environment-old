@@ -4,27 +4,21 @@ import CascadeMemory.Histories.Equivalence.SamePresent
 /-!
 # Admitted conditions, enabled responses and continuation, as one system
 
-A condition can be *formed* at an input in two senses.  One requires an **admitted successor**
-(`formedAdm`), the other only an **enabled edge**, whose target need not be admitted (`formed`; both in
+A condition can be *formed* at an input in two senses.  One requires an admitted successor
+(`formedAdm`), the other only an enabled edge, whose target need not be admitted (`formed`; both in
 `Histories/Equivalence/SamePresent.lean`).  Both are one operator, `formedTo T K x`: admitted, with a
 response at `x` into `K`.  The first, projected to the condition, is `formedTo T T.adm x`
-(`formedAdm_proj_eq`), the second `formedTo T Set.univ x` (`a10_formed_proj_eq`).  They coincide exactly
-when every enabled input of an admitted condition has an admitted response (`a08_eq_a10_iff`), for
-instance when admission is closed under response (`a08_eq_a10_of_closed`).
+(`formedAdm_proj_eq`), the second `formedTo T Set.univ x` (`a10_formed_proj_eq`).  They coincide at every
+input exactly when every enabled input of an admitted condition has an admitted response
+(`a08_eq_a10_iff`), for instance when admission is closed under response (`a08_eq_a10_of_closed`).
 
-**Coverage is relative to the question** (`formed_field_eq_iff`).  *Every* question about conditions
-survives restriction to formed presents iff no admitted condition is deadlocked
-(`formed_conservative_iff`).  For one fixed question, the field survives iff each answer value is
-realized by some admitted condition that is not deadlocked; the former is the case of the identity question.
+The field of a question about conditions survives restriction to formed presents iff each answer value is
+realized by some admitted condition that is not deadlocked (`formed_field_eq_iff`); every question
+survives iff no admitted condition is deadlocked (`formed_conservative_iff`).
 
-**Quantifier patterns are not one chain** (`ainv_live_sub_viab`,
-`Examples.AdmittedSuccessor.deadlock_safe_not_viable`).  "Every response stays admitted" (`AInv`) holds
-vacuously at a deadlock, so it is not contained in viability; adding liveness repairs exactly that.
-`Inv ⊆ V (viabChoice T)` holds when some input exists (`inv_sub_viab`).  Passive persistence (a stutter)
-is viable (`Examples.AdmittedConditions.passive_viable`): passivity is not excluded by formation.  The
-pattern "I choose the input, nature chooses the response" (`∃ x ∀ s'`, `rviabChoice`) lies inside
-viability, in general strictly, and is incomparable with `Inv`
-(`Counterexamples.QuantifierSquare.quantifier_square`).
+A set of admitted states that every response keeps (`AInvDomain`) and in which every state has a response lies in the
+viability kernel (`ainv_live_sub_viab`).  The second condition is needed: a deadlocked admitted condition
+is in `AInv` and not viable (`Examples.AdmittedSuccessor.deadlock_safe_not_viable`).
 -/
 
 set_option autoImplicit false
@@ -124,7 +118,6 @@ theorem true_not_viab : true ∉ V (viabChoice F₂) := by
   obtain ⟨x, s', h, -⟩ := exists_step_of_mem_V F₂ hm
   exact absurd h.1 (by decide)
 
-/-- **A deadlocked admitted condition is vacuously safe and not viable.** -/
 theorem deadlock_safe_not_viable :
     Deadlocked F₂ true ∧ true ∈ AInv F₂ ∧ true ∉ V (viabChoice F₂) :=
   ⟨⟨trivial, fun _ _ h => absurd h.1 (by decide)⟩, true_ainv, true_not_viab⟩

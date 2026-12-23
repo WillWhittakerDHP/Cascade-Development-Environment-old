@@ -6,8 +6,9 @@ import CascadeMemory.Histories.Time.QuestionScopes
 
 A record is satisfied by a history exactly when it is satisfied by any history that agrees with it before `τ`, if each
 of its clauses is `Local` in it (`sat_congr_of_local`).  Local are the clauses of `Before`, any relation between
-occurrences that the record dates before `τ`, any condition on the names alone, any exclusion of occurrences before `τ`,
-and the time spent in a condition over a window that ends at `τ` or before.  A history run on from its end is a case
+occurrences that the record dates before `τ`, any condition on the names alone, any condition on each
+occurrence before `τ` and the names (for instance that it is not of a given kind, or that it is named in a list), and
+the time spent in a condition over a window that ends at `τ` or before.  A history run on from its end is a case
 (`SameBefore.hist_append`).  Claims about the end itself, about undated occurrences or about later times can change
 (`continuation_changes`).
 -/
@@ -16,34 +17,29 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.Records
 
-open ASIMath ASIMath.Inquiry ASIMath.Duration Set
+open Set
+open Time (SegmentLaw Hist Dur)
 
 section Local
 variable {T Op V N : Type} [LinearOrder T] {R : List (Clause (Timed T Op V) N ℕ)} {τ : T}
 
-/-- With `r e e' := e'.1 - e.1 ∈ I`, the time from `n` to `m`; with `n = m`, any reading of one occurrence, such as the
-state just after it when the operations of the log carry the states before and after them. -/
 theorem Local.related {n m : N} (hn : Dated R τ n) (hm : Dated R τ m) (r : T × Op → T × Op → Prop) :
     Local R τ fun h w => ∃ e e', h.log[w n]? = some e ∧ h.log[w m]? = some e' ∧ r e e' :=
   fun _ _ _ hh hw ⟨e, e', he, he', hr⟩ => ⟨e, e', hn.carries hh hw he, hm.carries hh hw he', hr⟩
 
-/-- For instance: every position strictly between those of `n` and `m` is named in `L`. -/
 theorem Local.names (r : (N → ℕ) → Prop) : Local R τ fun _ w => r w := fun _ _ _ _ _ h => h
 
-/-- With `Q i e w := e.2 ∉ K`, no occurrence at a time of `S` is of a kind in `K`; with `Q i e w := ∃ n ∈ L, w n = i`,
-the names `L` cover the occurrences during `S`. -/
 theorem Local.occurrences {S : Set T} (hS : ∀ t ∈ S, t < τ) (Q : ℕ → T × Op → (N → ℕ) → Prop) :
     Local R τ fun h w => ∀ i e, h.log[i]? = some e → e.1 ∈ S → Q i e w :=
   fun _ _ _ hh _ hc i e hi he => hc i e ((hh.1 i e (hS _ he)).2 hi) he
 
-/-- The window may end at `τ`: a duration does not read the states at the ends of its window. -/
 theorem Local.timeIn {Op V N : Type} {R : List (Clause (Timed ℝ Op V) N ℕ)} {τ : ℝ} (P : V → Prop) {s e : ℝ} (d : ℝ)
     (he : e ≤ τ) : Local R τ fun h _ => Dur {t | ∃ v ∈ h.present t, P v} s e d :=
   fun _ _ _ hh _ hc => hc.congr fun t _ ht => by simp only [mem_ofPred_eq, hh.2 t (ht.trans_le he)]
 
 end Local
 
-variable {O V : Type} {D : Dyn ℝ V} {Ev : O → V → V → Prop} {a b c : ℝ} {x y z : V}
+variable {O V : Type} {D : SegmentLaw ℝ V} {Ev : O → V → V → Prop} {a b c : ℝ} {x y z : V}
 
 /-- What the records read of a history: its occurrences, each with the states before and after it, and the states
 visited at each time. -/
@@ -53,7 +49,7 @@ def Timed.ofHist (h : Hist D Ev a c x y) : Timed ℝ (O × V × V) V :=
 theorem SameBefore.hist_append (h : Hist D Ev a b x y) (r : Hist D Ev b c y z) :
     SameBefore b (Timed.ofHist h) (Timed.ofHist (h.append r)) := by
   have e : Timed.ofHist (h.append r) = (Timed.ofHist h).append (Timed.ofHist r) := by
-    simp only [Timed.ofHist, Timed.append, Time.stepList_append, List.map_append, Hist.visits_append_iff]; rfl
+    simp only [Timed.ofHist, Timed.append, Hist.stepList_append, List.map_append, Hist.visits_append_iff]; rfl
   rw [e]
   refine .append _ (fun e he => ?_) fun t ht => eq_empty_of_forall_notMem fun v hv => ht.not_ge (r.visits_time hv).1
   obtain ⟨s, hs, rfl⟩ := List.mem_map.1 he
@@ -67,8 +63,6 @@ theorem timeIn_append_iff (h : Hist D Ev a b x y) (r : Hist D Ev b c y z) (P : V
   exact ⟨H ⟨fun i e he => (hh.1 i e he).symm, fun t ht => (hh.2 t ht).symm⟩, H hh⟩
 
 open Time in
-/-- A switch, off over `[0, 2]`, is run on.  In turn: nothing occurs, at any time; something occurs at `4`; it is off
-throughout `[0, 2]`; some occurrence, of no stated date, leaves it on. -/
 theorem continuation_changes :
     let p : Steady Bool 0 2 false false := still zero_le_two false
     let stays : Steady Bool 2 4 false false := still (by norm_num) false

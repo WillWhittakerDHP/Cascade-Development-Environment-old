@@ -50,7 +50,8 @@ theorem exists_potential_iff_holonomy (d : Ed → A) :
     have he : f ⟨tgt e, p (src e) + d e⟩ = f ⟨tgt e, p (tgt e)⟩ :=
       (hf.1 _ _ ⟨e, p (src e), rfl, rfl⟩).symm.trans (by rw [hp, hp, hr])
     by_contra hne
-    exact hf.2 ⟨tgt e, p (src e) + d e⟩ ⟨tgt e, p (tgt e)⟩ ⟨rfl, fun h' => hne (eq_sub_of_add_eq' (sigma_mk_injective h'))⟩ he
+    exact hf.2 ⟨tgt e, p (src e) + d e⟩ ⟨tgt e, p (tgt e)⟩ ⟨rfl, fun h' =>
+      hne (eq_sub_of_add_eq' (sigma_mk_injective h'))⟩ he
 
 theorem potential_unique_iff_connected [Nontrivial A] :
     (∀ p q : ι → A, (∀ e, p (tgt e) - p (src e) = q (tgt e) - q (src e)) → ∃ a, ∀ i, p i = q i + a) ↔

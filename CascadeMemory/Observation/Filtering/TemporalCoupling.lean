@@ -7,11 +7,11 @@ import Mathlib.Tactic
 
 A law that equates consecutive values, when there are at least two, and a positive budget summed over all times each
 keep the times from splitting into two nonempty blocks that vary independently (`constant_not_split`,
-`budget_not_split`).  They differ in what separates past from future.  Under constraints on adjacent times the value at
-one time does (`splice_mem`); under a positive summed budget the value at a time between two others does not
-(`budget_not_splice`), until the budget left is made part of the state, when the constraints are adjacent again
-(`budget_iff_adjacent`).  What a past within the budget must hand on, while any time is left, is exactly the amount
-spent (`same_continuations_iff`): one of `B + 1` numbers however long the past, kept by one subtraction at each time.
+`budget_not_split`).  Under constraints on adjacent times two words that agree at one time can be spliced there
+(`splice_mem`); under a positive summed budget words that agree at a time between two others need not splice there
+(`budget_not_splice`).  With the budget `b i` left before time `i` made part of the state, the constraints are adjacent
+again (`budget_iff_adjacent`).  Two pasts within the budget have the same continuations, while any time is left, exactly
+when they have spent the same amount (`same_continuations_iff`).
 -/
 
 set_option autoImplicit false
@@ -70,7 +70,6 @@ theorem budget_not_splice {B : ℕ} (hB : 0 < B) {k : Fin n} (hi : i < k) (hj : 
   simp [hi.le, hj] at this
   omega
 
-/-- `b i` is the budget left before time `i`. -/
 theorem budget_iff_adjacent {B : ℕ} {u : Fin n → ℕ} :
     u ∈ budget n B ↔ ∃ b : Fin (n + 1) → ℕ, b 0 = B ∧ ∀ i : Fin n, u i + b i.succ = b i.castSucc := by
   induction n generalizing B with
@@ -79,7 +78,8 @@ theorem budget_iff_adjacent {B : ℕ} {u : Fin n → ℕ} :
     constructor
     · intro h
       rw [budget, Set.mem_ofPred_eq, Fin.sum_univ_succ] at h
-      obtain ⟨b, h0, hb⟩ := (ih (B := B - u 0) (u := fun i => u i.succ)).1 (by simp only [budget, Set.mem_ofPred_eq]; omega)
+      obtain ⟨b, h0, hb⟩ := (ih (B := B - u 0) (u := fun i => u i.succ)).1
+        (by simp only [budget, Set.mem_ofPred_eq]; omega)
       refine ⟨Fin.cons B b, rfl, Fin.cases ?_ fun i => ?_⟩
       · simp only [Fin.cons_succ, Fin.castSucc_zero, Fin.cons_zero, h0]; omega
       · simpa [Fin.castSucc_succ] using hb i

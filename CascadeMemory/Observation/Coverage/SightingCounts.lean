@@ -6,8 +6,7 @@ import Mathlib.Data.Fintype.Card
 
 `n ≥ 1` sightings of a population of `N` individuals, `who i` being the individual seen at the `i`-th.  A count of
 sightings alone allows any number `1 ≤ k ≤ n` of individuals seen and any total `N ≥ k`; if the sightings are known to
-be of distinct individuals (`k = n`), any total `N ≥ n`.  So an upper bound on the total has to come from elsewhere, such
-as the effort spent together with a model of detection, or a survey of fixed effort.
+be of distinct individuals (`k = n`), any total `N ≥ n` (`sightings_iff`).
 -/
 
 set_option autoImplicit false

@@ -6,16 +6,17 @@ import CascadeMemory.Organization.Redescription.MultiSection
 
 The bipartite split `2 ↦ 5, 6` keeps its properties beside any further settled referents, unrelated to it and alike at
 both grains: it is jointly conservative, has no relaxed section, and no coarsened fine completion has a closed walk of
-three leaves of `2`, distinct or not.  So no map of leaves keeping owners carries the connections of a coarse triangle
-inside `2` to connections of a coarsened fine completion, and a condition that yields such a map for every coarse
-completion is not necessary for joint conservativity.
+three leaves of `2`, distinct or not (`Several.no_triangle`).  So no map of leaves keeping owners carries the
+connections of a coarse triangle inside `2` to connections of a coarsened fine completion.  With no further referents
+(`R = O = []`) this is the split of `BipartiteSplit.Pf`.
 
-Declaring the whole closed at the fine grain only destroys joint conservativity.  Two leaves of `2` joined only through
-an unowned leaf are at distance `2` in a coarse completion; in a fine one, a connection from a leaf of `2` ends at a
-leaf of `2`, so the distance from `2` to `2` is `1` or there is none (`closed_dist`).
+Declaring the whole closed at the fine grain only destroys joint conservativity (`closed_not_jointConservative`).  Two
+leaves of `2` joined only through an unowned leaf are at distance `2` in a coarse completion; in a fine one, a
+connection from a leaf of `2` ends at a leaf of `2`, so the distance from `2` to `2` is `1` or there is none
+(`closed_dist`).
 
 When both grains declare it closed and only connections from `5` to `6` are licensed, the split is jointly conservative
-although no `MultiSection` of it exists, so such sections are not necessary, even with one referent.
+(`LiftClosure.jointConservative`) although no `MultiSection` of it exists (`LiftClosure.no_multiSection`).
 -/
 
 set_option autoImplicit false
@@ -204,7 +205,8 @@ theorem LiftClosure.no_multiSection (fib : Nat → List Nat) (extras : List Nat)
     have cases : ∀ g ∈ fib 2, g = 5 ∨ g = 6 := fun g hg => by
       have := LiftClosure.Pf.mem_holders.2 (hh g hg).1
       rwa [show LiftClosure.Pf.holders = [5, 6] by decide, List.mem_pair] at this
-    obtain ⟨g', hg', hl⟩ := M.lic (some 2) (by decide) (some 2) (by decide) (by decide) (some h) (List.mem_map_of_mem hm)
+    obtain ⟨g', hg', hl⟩ :=
+      M.lic (some 2) (by decide) (some 2) (by decide) (by decide) (some h) (List.mem_map_of_mem hm)
     obtain ⟨g, hg, rfl⟩ := List.mem_map.1 hg'
     rcases cases h hm with rfl | rfl <;> rcases cases g hg with rfl | rfl <;>
       first | exact absurd hl (by decide) | exact ⟨rfl, hg⟩

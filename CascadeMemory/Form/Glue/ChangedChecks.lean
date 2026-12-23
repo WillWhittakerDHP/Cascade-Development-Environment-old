@@ -4,8 +4,8 @@ import Form.GlueDemo
 # Equal summaries and a changed check
 
 A glued answer is computed from four local summaries and from the checks of the glued presentation. The summaries can
-all stay the same while a new observation in one piece, or a new partner for an unchanged piece, leaves no admissible
-situation, so a stored answer may be reused only if the checks are unchanged too (`Form.Pres.ask_glue_reuse`).
+all stay the same while a new observation in one piece (`observation_empties`), or a new partner for an unchanged piece
+(`partner_empties`), leaves no admissible situation.
 -/
 
 set_option autoImplicit false

@@ -41,7 +41,6 @@ theorem relevantOpen_keep_le (V : AtomInterval) (I : InputA) (q : Question) (K :
   · exact Or.inl (Or.inr ⟨c, keepFrom_sublist 0 _ hc, hk⟩)
   · exact Or.inr h
 
-/-- **Keeping premises never increases the relevant open entries** of a supplied question. -/
 theorem openCount_keep_le (a : SuppliedAsk) (K : ℕ → Bool) :
     (suppliedCatalogue.keep a K).openCount ≤ a.openCount := by
   rcases a with ⟨I, F, q⟩

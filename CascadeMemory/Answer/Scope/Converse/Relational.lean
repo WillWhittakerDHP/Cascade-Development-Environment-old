@@ -20,10 +20,6 @@ namespace Cascade.Answer.Scope.Converse.Relational
 open Cascade Cascade.Answer Cascade.Support Converse
 
 
-/-- **The relational scope label is the location of the supports, with no `notAnalysed` hypothesis**:
-for every answered relational question (default policy), the scope is `onlyWarranted`/`warranted` iff
-the warranted premises contain a support, `restsOnAdded` iff the unadded premises contain none, and
-`dependsOnUnclassified` iff only the unadded ones do. -/
 theorem relational_label_iff {a : RelationalAsk} {tags : List Status} {v : Verdict}
     {r : RelationalRoute} (h : Setting.relational.askWith Setting.relational.default a = .answered v r) :
     (((askRelationalScoped a tags).scope = .onlyWarranted ∨ (askRelationalScoped a tags).scope = .warranted) ↔

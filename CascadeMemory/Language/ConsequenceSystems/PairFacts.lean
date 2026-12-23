@@ -3,10 +3,12 @@ import CascadeMemory.Language.ConsequenceSystems.ExchangeLimits
 /-!
 # Facts about pairs: arrangements, unordered pairs and a removed middle
 
-Any two sides of a triangle of identifications give the third, whatever their order.  Identification on unordered
-pairs has the same elementwise law as on ordered ones, and fails anti-exchange only from three handles on.
-Reachability with loops fails exchange and anti-exchange.  Removing the middle of a two-step path separates the
-restricted consequences from the consequences of the restricted pairs, alike in identification and reachability.
+Any two sides of a triangle of identifications give the third, whatever their order (`Ident.third_side`).
+Identification on unordered pairs has the same elementwise law as on ordered ones (`Ident.mem_cl_iff_mk_mem_symCl`), and
+fails anti-exchange only from three handles on (`Ident.symCl_antiExchange_iff`).  With three distinct vertices,
+reachability with loops fails exchange and anti-exchange (`ReachR.not_exchange`, `ReachR.not_antiExchange`).  Removing
+the middle of a two-step path separates the restricted consequences from the consequences of the restricted pairs, in
+identification and in reachability (`restrict_middle_ident_reach`).
 -/
 
 set_option autoImplicit false

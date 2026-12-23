@@ -3,10 +3,11 @@ import CascadeMemory.Dynamics.FutureEquivalence.EdgeDeletion
 /-!
 # Connected components when links are united or one is deleted
 
-The component partition of a union of link sets is the join of their component partitions.  Deleting an edge changes
-the partition exactly if the edge is present and is a bridge, so one deletion can separate two graphs with equal
-components only if it removes a bridge of at least one of them.  Removing a bridge of both may split the common
-component in two different ways.
+The component partition of a union of link sets is the join of their component partitions (`reachableSetoid_sup`).
+Deleting an edge changes the partition exactly if the edge is present and is a bridge (`reachable_deleteEdges_eq_iff`),
+so one deletion can separate two graphs with equal components only if it removes a bridge of at least one of them
+(`bridge_of_deletion_separates`).  Removing a bridge of both may split the common component in two different ways
+(`common_bridge_splits_differently`).
 -/
 
 set_option autoImplicit false

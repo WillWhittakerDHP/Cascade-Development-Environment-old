@@ -3,11 +3,10 @@ import CascadeMemory.Support.Additivity.FaultModes
 /-!
 # Grounds about different moments
 
-A case is a history: the set of moments at which a state holds, such as a door being closed.  Ground `g` says that the
-state holds at the moment `τ g`.  That it then also holds at `t` is no content of the ground: it is a persistence
-premise, supplied for the moments `D`.  With it, the state at `t` is established under the bound `k` iff more than `k`
-producers report on `t` or on a moment of `D` (`established_dated_iff`).  Without it (`D = ∅`) only the reports on `t`
-itself count, however many producers saw the state at other moments.
+A case is a history: the set of moments at which a state holds.  Ground `g` says that the state holds at the moment
+`τ g`.  Under the condition that the state at a moment of `D` implies the state at `t`, the state at `t` is established
+under the bound `k` iff more than `k` producers report on `t` or on a moment of `D` (`established_dated_iff`).  For
+`D = ∅` only the reports on `t` count.
 -/
 
 set_option autoImplicit false

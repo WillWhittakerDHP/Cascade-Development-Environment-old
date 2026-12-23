@@ -4,8 +4,7 @@ import CascadeMemory.Representatives.Verdicts.Restriction
 # Restriction is not a function of the pool
 
 `pool_inter` restricts a pool by evidence of the form "contains these edges".  For evidence of another form the pool of
-the survivors depends on the family and not only on its pool, because the pool does not record which member an edge comes
-from (`pool_not_determines_inter`).
+the survivors can depend on the family and not only on its pool (`pool_not_determines_inter`).
 -/
 
 set_option autoImplicit false

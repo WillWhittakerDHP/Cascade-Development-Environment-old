@@ -3,16 +3,18 @@ import CascadeMemory.Reorganization.Refinement.Examples.PremiseNecessity
 import CascadeMemory.Reorganization.Refinement.TreeRefinement
 
 /-!
-# What containment and quantification over blobs need of a refinement
+# Containment and quantification over blobs under a refinement
 
-An atom for containment between old blobs needs exactly the field `contain` of `Refines`, by its reading.  The backward half of that
-field follows from none of the other premises (`contain_independent`); on an acyclic organization it already keeps old blobs distinct
-(`eq_of_contain`).  A language with this atom needs no `newBeneath`
-(`newBeneath_independent`).  Unrestricted quantification over blobs is not preserved even by the plain furnace refinement, which
-satisfies every premise (`blob_quantifier_changes`).  Quantification restricted to the blobs at or above an old atomic place is.  Its range
-is exactly the old blobs when no new blob is at or above an old atomic place, and only then, provided that containment between old blobs
-is kept forward (`above_atomic_iff_of_contain`).  In a refinement of acyclic organizations `newBeneath` gives this condition
-(`Refines.above_atomic_iff`) and is stronger, since a new blob beside the old ones is harmless.
+The field `contain` of `Refines` is the correspondence for containment between old blobs.  Its backward half follows
+from none of the other premises (`contain_independent`), and on an acyclic organization it keeps old blobs distinct
+(`eq_of_contain`).  The field `newBeneath` does not follow from the others either (`newBeneath_independent`).
+
+A statement that quantifies over all blobs can change under the plain furnace refinement, which satisfies every premise
+(`blob_quantifier_changes`).  The blobs at or above the image of an old atomic place are exactly the images of old blobs
+when no new blob is at or above such an image, and only then, provided that the source is acyclic and containment
+between old blobs is kept forward (`above_atomic_iff_of_contain`).  In a refinement of acyclic organizations
+`newBeneath` gives this condition (`Refines.above_atomic_iff`).  The condition does not give `newBeneath`: a new blob
+may stand beside the old ones (`newBeneath_independent`).
 -/
 
 set_option autoImplicit false
@@ -36,7 +38,8 @@ theorem exists_atomic_below {n : ℕ} (H : FinHigraph n) (hc : H.acyclicCheck = 
       obtain ⟨a, ha, h⟩ := ih _ (hk ▸ H.rankOK_of_check hc x y hy) y rfl
       exact ⟨a, .head hy ha, h⟩
 
-theorem above_atomic_iff_of_contain {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < O.n → g X < O'.n} (hc : O.H.acyclicCheck = true)
+theorem above_atomic_iff_of_contain {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < O.n → g X < O'.n}
+    (hc : O.H.acyclicCheck = true)
     (hs : ∀ X Y : Fin O.n, O.H.SubStar X Y → O'.H.SubStar (gF g hr X) (gF g hr Y)) :
     (∀ Z : Fin O'.n, (∃ X : Fin O.n, O.H.sub X = [] ∧ O'.H.SubStar Z (gF g hr X)) ↔ ∃ Y, gF g hr Y = Z) ↔
       ∀ Z : Fin O'.n, (∀ Y, gF g hr Y ≠ Z) → ∀ X : Fin O.n, O.H.sub X = [] → ¬ O'.H.SubStar Z (gF g hr X) := by
@@ -68,7 +71,8 @@ def nestedPlaces : Org := ⟨3, FinHigraph.mk' 3 [[2, 1], [], []] [] [], fun x =
 /-- One occupied atomic place. -/
 def onePlace : Org := ⟨1, FinHigraph.mk' 1 [[]] [] [], fun _ => [0]⟩
 
-theorem keepBlobs_lt {n n' : ℕ} (h : n ≤ n') : ∀ X, X < n → keepBlobs n n' X < n' := fun X hX => by simp [keepBlobs, hX]; omega
+theorem keepBlobs_lt {n n' : ℕ} (h : n ≤ n') : ∀ X, X < n → keepBlobs n n' X < n' :=
+    fun X hX => by simp [keepBlobs, hX]; omega
 
 theorem keepBlobs_out {n n' : ℕ} : ∀ X, n ≤ X → n' ≤ keepBlobs n n' X := fun X hX => by simp [keepBlobs, not_lt.2 hX]
 
@@ -86,7 +90,8 @@ theorem contain_independent :
       (∀ Y : Fin nestedPlaces.n, (∀ X : Fin twoPlaces.n, keepBlobs 2 3 X ≠ Y) →
         ∃ X : Fin twoPlaces.n, twoPlaces.H.sub X = [] ∧ nestedPlaces.H.SubPlus (gF (keepBlobs 2 3) hr X) Y) ∧
       NoNewOrthogonality twoPlaces nestedPlaces (keepBlobs 2 3) hr ∧
-      (KeepsChildren twoPlaces nestedPlaces (keepBlobs 2 3) hr ∧ KeepsPartitioned twoPlaces nestedPlaces (keepBlobs 2 3) hr ∧
+      (KeepsChildren twoPlaces nestedPlaces (keepBlobs 2 3) hr ∧
+        KeepsPartitioned twoPlaces nestedPlaces (keepBlobs 2 3) hr ∧
         KeepsLabels twoPlaces nestedPlaces (keepBlobs 2 3) hr ∧ NoNewEdges twoPlaces nestedPlaces (keepBlobs 2 3) hr) ∧
       nestedPlaces.H.SubStar ⟨0, by decide⟩ ⟨1, by decide⟩ ∧ ¬ twoPlaces.H.SubStar ⟨0, by decide⟩ ⟨1, by decide⟩ := by
   have hc : twoPlaces.H.acyclicCheck = true := by decide

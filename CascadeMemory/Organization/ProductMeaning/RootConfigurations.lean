@@ -3,9 +3,8 @@ import Organization.ProductMeaning
 /-!
 # Which bearers occur in a configuration of a product root
 
-A bearer is an entry of some tuple in the root's meaning iff it is a constituent of the root and no perspective is
-empty.  So for a constituent this question separates a model with an empty perspective from one without, where
-constituency answers yes and membership of the root no in both (`Spec.root_const_not_member`).
+With at least two perspectives, a bearer is an entry of some tuple in the root's meaning iff it is a constituent of the
+root and no perspective is empty (`exists_root_entry_iff`).
 -/
 
 set_option autoImplicit false

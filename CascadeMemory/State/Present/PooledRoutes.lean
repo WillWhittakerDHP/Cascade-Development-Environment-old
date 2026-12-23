@@ -1,25 +1,19 @@
 import CascadeMemory.State.Present.Stages
-import CascadeMemory.Excursion.Pooling.PooledReach
 
 /-!
 # When a route pooled from several stages is a route at one stage
 
 `R c` holds the links at stage `c`.  Over a nonempty preorder of stages, every family of links that persist to later
 stages has its pooled paths, or its pooled reachability, at one stage iff every two stages have a common upper bound
-(`one_stage_tfae`); linear orders are a case (`Stages.oneStage_of_persist`).  The criterion is about all families: one
-family can have its pooled routes at single stages for other reasons (`Excursion.Pooling.pooled_exact_iff`, and
-`Excursion.Pooling.Examples.reach_exact_not_directed`).  For one route it is enough that each of its links persists to
-one stage `s`, whatever happens to it later: the route is then one at `s`, by `Relation.ReflTransGen.mono`.
+(`one_stage_tfae`).  The pooled reachability of one family can be reachability at single stages although the
+reachability relations of its stages are not directed (`Excursion.Pooling.Examples.reach_exact_not_directed`).
 
-When links do not persist, let `K c` hold the links known to be at stage `c` and `U` those known only to be at some
+When links need not persist, let `K c` hold the links known to be at stage `c` and `U` those known only to be at some
 stage.  Suppose every link is recorded, and a link that is not in `U` is only at the stages `c` where `K c` has it.
-Then a route at one stage from `a` to `b` is possible iff for some `c` the links in `K c` or `U` join `a` to `b`; if a
-dated link could also be at other stages, more routes could be possible.  The route is certain iff, however one
-chooses for each stage a set closed under that stage's dated links that holds `a` and not `b`, one undated link leaves
-all the chosen sets (`partly_dated_links`): the stage where that link is must then have a way out.  With no link
-dated and two stages or more, this leaves only `a = b` or a single recorded link from `a` to `b` (`undated_links`).
-Dated links can make more certain: if `a → x` and `y → b` are at every stage and `x → y` is undated, the route is
-certain, though no link joins `a` to `b` directly.
+Then a route at one stage from `a` to `b` is possible iff for some `c` the links in `K c` or `U` join `a` to `b`.  It is
+certain iff, however one chooses for each stage a set closed under that stage's dated links that holds `a` and not `b`,
+one undated link leaves all the chosen sets (`partly_dated_links`).  With no link dated and two stages or more, a route
+is certain iff `a = b` or a single recorded link joins `a` to `b` (`undated_links`).
 -/
 
 set_option autoImplicit false
@@ -31,7 +25,7 @@ open Relation Excursion.Pooling
 theorem one_stage_tfae {C : Type} [Preorder C] [Nonempty C] :
     [∀ (X : Type) (R : C → X → X → Prop), Monotone R →
         ∀ l : List X, l.IsChain (PooledStep R) → ∃ c, l.IsChain (R c),
-      ∀ (X : Type) (R : C → X → X → Prop), Monotone R → ∀ a b, SplicedReach R a b → StageReach R a b,
+      ∀ (X : Type) (R : C → X → X → Prop), Monotone R → ∀ a b, ReflTransGen (PooledStep R) a b → ReachInOne R a b,
       ∀ s t : C, ∃ u, s ≤ u ∧ t ≤ u].TFAE := by
   have dir (h : ∀ s t : C, ∃ u, s ≤ u ∧ t ≤ u) {X : Type} {R : C → X → X → Prop} (hR : Monotone R) :
       Directed (· ≤ ·) R := fun s t => let ⟨u, hs, ht⟩ := h s t; ⟨u, hR hs, hR ht⟩
@@ -56,10 +50,10 @@ theorem one_stage_tfae {C : Type} [Preorder C] [Nonempty C] :
 theorem partly_dated_links {C X : Type} (K : C → X → X → Prop) (U : X → X → Prop) (a b : X) :
     let Fits (R : C → X → X → Prop) : Prop :=
       (∀ c, K c ≤ R c) ∧ (∀ c, R c ≤ K c ⊔ U) ∧ U ≤ PooledStep R
-    ((∀ R, Fits R → StageReach R a b) ↔
+    ((∀ R, Fits R → ReachInOne R a b) ↔
         ∀ S : C → Set X, (∀ c, a ∈ S c ∧ b ∉ S c ∧ ∀ x y, K c x y → x ∈ S c → y ∈ S c) →
           ∃ x y, U x y ∧ ∀ c, x ∈ S c ∧ y ∉ S c) ∧
-      ((∃ R, Fits R ∧ StageReach R a b) ↔ ∃ c, ReflTransGen (K c ⊔ U) a b) := by
+      ((∃ R, Fits R ∧ ReachInOne R a b) ↔ ∃ c, ReflTransGen (K c ⊔ U) a b) := by
   refine ⟨⟨fun h S hS => ?_, fun h R ⟨hK, _, hU⟩ => ?_⟩, ?_, fun ⟨c, h⟩ =>
     ⟨fun c => K c ⊔ U, ⟨fun _ => le_sup_left, fun _ => le_rfl, fun _ _ h => ⟨c, .inr h⟩⟩, c, h⟩⟩
   · by_contra hn
@@ -80,10 +74,9 @@ theorem partly_dated_links {C X : Type} (K : C → X → X → Prop) (U : X → 
   · rintro ⟨R, ⟨_, hR, _⟩, c, h⟩
     exact ⟨c, ReflTransGen.mono (hR c) _ _ h⟩
 
-/-- `E` holds the recorded links, each at some stage or other; with one stage only, certain and possible coincide. -/
 theorem undated_links {C X : Type} [Nontrivial C] (E : X → X → Prop) (a b : X) :
-    ((∀ R : C → X → X → Prop, PooledStep R = E → StageReach R a b) ↔ a = b ∨ E a b) ∧
-      ((∃ R : C → X → X → Prop, PooledStep R = E ∧ StageReach R a b) ↔ ReflTransGen E a b) := by
+    ((∀ R : C → X → X → Prop, PooledStep R = E → ReachInOne R a b) ↔ a = b ∨ E a b) ∧
+      ((∃ R : C → X → X → Prop, PooledStep R = E ∧ ReachInOne R a b) ↔ ReflTransGen E a b) := by
   obtain ⟨c, d, hcd⟩ := exists_pair_ne C
   have fits (R : C → X → X → Prop) : PooledStep R = E ↔
       (∀ c, (⊥ : X → X → Prop) ≤ R c) ∧ (∀ c, R c ≤ ⊥ ⊔ E) ∧ E ≤ PooledStep R := by
@@ -104,5 +97,10 @@ theorem undated_links {C X : Type} [Nontrivial C] (E : X → X → Prop) (a b : 
   · rintro (rfl | h) S hS
     · exact absurd (hS c).1 (hS c).2.1
     · exact ⟨a, b, h, fun e => ⟨(hS e).1, (hS e).2.1⟩⟩
+
+theorem reachInOne_of_undated_link {C X : Type} {R : C → X → X → Prop} {a x y b : X} (h : PooledStep R x y)
+    (ha : ∀ c, ReflTransGen (R c) a x) (hb : ∀ c, ReflTransGen (R c) y b) : ReachInOne R a b :=
+  let ⟨c, hc⟩ := h
+  ⟨c, ((ha c).tail hc).trans (hb c)⟩
 
 end Cascade.State.Present.Stages

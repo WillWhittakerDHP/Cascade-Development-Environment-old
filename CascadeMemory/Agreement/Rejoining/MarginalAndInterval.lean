@@ -6,7 +6,7 @@ import CascadeMemory.Agreement.Rejoining.MarginalHull
 
 Split a set along `P`, so that a subset is the pair of its parts inside and outside `P`.  Recombining the parts of
 the members of a family `F` stays within the interval between the intersection and the union of `F`, the closure
-for questions monotone along inclusion, and can be strictly smaller.  The two closures are distinct.
+for questions monotone along inclusion (`recombine_subset_conc`), and can be strictly smaller (`recombine_ne_conc`).
 -/
 
 set_option autoImplicit false

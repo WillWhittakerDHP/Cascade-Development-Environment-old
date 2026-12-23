@@ -3,11 +3,17 @@ import CascadeMemory.Organization.Lift.Passage
 /-!
 # When a transfer is a passage together with a change of state
 
-A transfer relates members with states, such as the amount carried, to members with states.  It gives the verdicts of
-a passage between members together with one law for the states exactly when, inside the middle whole, any transition
-of states made on one pair of members can be made on every pair that has a transfer.  So a threshold or a loss that is
-the same everywhere adds nothing to passage with states, and a capacity that varies from pair to pair does.  The types
-of the members outside the middle are nonempty.
+A transfer relates members with states, such as the amount carried, to members with states.  The types of the members
+outside the middle are nonempty.
+
+* A transfer gives the verdicts of a passage between members together with one law for the states exactly when, inside
+  the middle whole, any transition of states made on one pair of members can be made on every pair that has a transfer
+  (`exists_prodRel_iff`).  For transfer within capacities this says that the capacity is the same for every pair of
+  members of the middle (`withinCapacity_iff_const`).
+* If the members of the middle occur in all states, with some passage among them, composing member by member is enough
+  for states exactly when the law relates every state to every state (`state_of_member_iff`).
+* Two capacities can allow a transfer of a positive amount between the same pairs and differ on the amount 2
+  (`same_passage_different_transfer`).
 -/
 
 set_option autoImplicit false
@@ -16,8 +22,6 @@ namespace Cascade.Organization.Lift.Passage
 
 variable {A M C St : Type}
 
-/-- For a middle whole whose members all occur in all states, with some passage in it, composing member by member is
-enough for states exactly when `K` relates every state to every state. -/
 theorem state_of_member_iff [Nonempty A] [Nonempty C] {P : M → M → Prop} {K : St → St → Prop} {Y : Set M}
     (hP : ∃ y ∈ Y, ∃ y' ∈ Y, P y y') :
     (∀ (X : Set A) (Z : Set C) (R : A → M × St → Prop) (S : M × St → C → Prop),
@@ -65,8 +69,6 @@ theorem withinCapacity_iff_const {Q : Type} [PartialOrder Q] [Nonempty A] [Nonem
   · rintro h p hp q hq - ⟨m, m', hm, hm', e, l⟩
     exact ⟨e, l.trans_eq (h m hm.1 m' hm'.1 p.1 hp.1 q.1 hq.1)⟩
 
-/-- Under capacities 1 and 2 the same pairs of members have a transfer of a positive amount, and two units pass only
-under the second. -/
 theorem same_passage_different_transfer :
     let T (k : ℕ) : Unit × ℕ → Unit × ℕ → Prop := withinCapacity fun _ _ => k
     (∀ m m', (∃ s s', 0 < s ∧ T 1 (m, s) (m', s')) ↔ ∃ s s', 0 < s ∧ T 2 (m, s) (m', s')) ∧

@@ -1,26 +1,20 @@
 import Mathlib
 import CascadeMemory.Observation.Plateau.ShiftPlateau
-import CascadeMemory.Observation.Recovery.LinearCriterion
+import CascadeMemory.Observation.Recovery.LinearRecovery
 
-open Cascade.Observation.Recovery.LinearCriterion (Unob hist)
+open Cascade.Observation.Recovery (unobSub histMap)
 
 
 /-!
-# Bridge from `Cascade.Observation.Plateau` to the B3-A06 linear observability vocabulary
-
-Card dfq72kq3.  `Cascade.Balance.WindowFeasibility.hist` and `Unob` are copied verbatim (statements only) from `B3A06.Linear`
-(lab/rr15-a06-a09 669544bb, `COMMISSIONS/B3-A06/observability/Linear.lean`, sha256 a9de8f8f…).  That
-file lives on a historical branch and is not part of the adopted release (Cascade 1.0.1), so it cannot
-be imported here; the copies below are character-for-character the same definitions, under this
-namespace.  Nothing else of the B3-A06 file is used.
+# The shift with zero fill as a linear system
 
 * `shiftEnd k`: the left shift with zero fill as a `Module.End ℚ (State k)`, with `pow_apply`:
   `(shiftEnd k ^ n) x = (shift k)^[n] x`; `obsMap k`: the first coordinate as a linear map.
-* `hist_eq_reading`: `hist (shiftEnd k) (obsMap k) N x t = reading k t x`.
-* `hist_zero_eq_lastBasis`: `hist A C k 0 = hist A C k e_k`.
+* `hist_eq_reading`: the `t`-th entry of the history of `x` is `reading k t x`.
+* `hist_zero_eq_lastBasis`: `0` and `e_k` have the same first `k` readings.
 * `obs_pow_lastBasis_ne`: `C ((A ^ k) e_k) ≠ 0`.
-* `lastBasis_unob`: `e_k ∈ Unob A C k ∧ e_k ∉ Unob A C (k+1)`, for every `k` (the card states `k ≥ 1`;
-  the statement also holds at `k = 0`, where `Unob A C 0` is vacuous).
+* `lastBasis_unob`: `e_k` lies in `unobSub A C k` and not in `unobSub A C (k+1)`, for every `k`; at `k = 0` the
+  first is the whole space.
 -/
 
 set_option autoImplicit false
@@ -51,23 +45,20 @@ theorem pow_apply (k n : ℕ) (x : State k) : (shiftEnd k ^ n) x = (shift k)^[n]
   rw [Module.End.coe_pow]
   rfl
 
-/-- The history of the linear system is the sequence of `ShiftPlateau` readings. -/
 theorem hist_eq_reading (k N : ℕ) (x : State k) (t : Fin N) :
-    hist (shiftEnd k) (obsMap k) N x t = reading k t x := by
-  simp only [hist, pow_apply, obsMap_apply, reading]
+    histMap (shiftEnd k) (obsMap k) N x t = reading k t x := by
+  simp [histMap, pow_apply, obsMap_apply, reading]
 
 theorem obs_pow_eq_reading (k n : ℕ) (x : State k) :
     obsMap k ((shiftEnd k ^ n) x) = reading k n x := by
   rw [pow_apply]; rfl
 
-/-- **The first `k` outputs of `0` and `e_k` agree.** -/
 theorem hist_zero_eq_lastBasis (k : ℕ) :
-    hist (shiftEnd k) (obsMap k) k 0 = hist (shiftEnd k) (obsMap k) k (lastBasis k) := by
+    histMap (shiftEnd k) (obsMap k) k 0 = histMap (shiftEnd k) (obsMap k) k (lastBasis k) := by
   funext t
   rw [hist_eq_reading, hist_eq_reading]
   exact (plateau_then_split k).1 t t.isLt
 
-/-- **The `k`-th output of `e_k` is nonzero.** -/
 theorem obs_pow_lastBasis_ne (k : ℕ) : obsMap k ((shiftEnd k ^ k) (lastBasis k)) ≠ 0 := by
   rw [obs_pow_eq_reading]
   have h := (plateau_then_split k).2
@@ -75,22 +66,12 @@ theorem obs_pow_lastBasis_ne (k : ℕ) : obsMap k ((shiftEnd k ^ k) (lastBasis k
   rw [hz] at h
   exact fun h' => h h'.symm
 
-/-- **dfq72kq3, Unob corollary.**  For every `k`, `e_k` is unobservable in `k` steps but not in
-`k + 1` steps. -/
 theorem lastBasis_unob (k : ℕ) :
-    Unob (shiftEnd k) (obsMap k) k (lastBasis k) ∧
-      ¬ Unob (shiftEnd k) (obsMap k) (k + 1) (lastBasis k) := by
+    lastBasis k ∈ unobSub (shiftEnd k) (obsMap k) k ∧
+      lastBasis k ∉ unobSub (shiftEnd k) (obsMap k) (k + 1) := by
   refine ⟨fun n hn => ?_, fun h => obs_pow_lastBasis_ne k (h k (Nat.lt_succ_self k))⟩
   have h1 := (plateau_then_split k).1 n hn
   have hz : reading k n (0 : State k) = 0 := by rw [reading_eq]; split_ifs <;> rfl
   rw [obs_pow_eq_reading, ← h1, hz]
-
-/-- The card's form, with its `k ≥ 1` hypothesis (a specialization of `lastBasis_unob`). -/
-theorem card_target (k : ℕ) (_hk : 1 ≤ k) :
-    hist (shiftEnd k) (obsMap k) k 0 = hist (shiftEnd k) (obsMap k) k (lastBasis k) ∧
-      obsMap k ((shiftEnd k ^ k) (lastBasis k)) ≠ 0 ∧
-      Unob (shiftEnd k) (obsMap k) k (lastBasis k) ∧
-      ¬ Unob (shiftEnd k) (obsMap k) (k + 1) (lastBasis k) :=
-  ⟨hist_zero_eq_lastBasis k, obs_pow_lastBasis_ne k, lastBasis_unob k⟩
 
 end Cascade.Observation.Plateau.LinearBridge

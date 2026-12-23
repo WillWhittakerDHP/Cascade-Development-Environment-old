@@ -6,7 +6,7 @@ import CascadeMemory.Form.Splits.RootSpectrum
 On four bits, with AND along `AB | CD` and OR along `AC | BD`, every rival family with a flip in each bit omits at
 least two configurations, and those that omit two are the pump example up to negating bits (`eq_pump`).  Negating bits
 permutes the configurations, so the two holes of each are complementary, every AND completion passes them and every OR
-completion fails them (`hole_forced`), and all eight complementary pairs occur.
+completion fails them (`hole_forced`), and all eight complementary pairs occur (`exists_holes_eq`).
 -/
 
 set_option autoImplicit false
@@ -85,5 +85,17 @@ theorem eq_pump {Γ : Set B4} {T : B4 → Bool} (hA : AndRoot row1 row2 Γ T) (h
   refine ⟨hΓ.antisymm (two.trans (Set.ncard_le_ncard hle)), s, fun x => ?_⟩
   have hx : x ∈ Γ ↔ F' x = G' x := by simpa using (Set.ext_iff.1 e x).not.symm
   exact ⟨hx.trans (hs x).1, fun h => (hA x h).trans ((hs x).2 (hx.1 h))⟩
+
+theorem exists_holes_eq (x : B4) : ∃ (Γ : Set B4) (T : B4 → Bool), AndRoot row1 row2 Γ T ∧ OrRoot col1 col2 Γ T ∧
+    (∀ s ∈ oneBit, ∃ y ∈ Γ, neg s y ∈ Γ ∧ T y ≠ T (neg s y)) ∧ Γᶜ = {x, neg (true, true, true, true) x} := by
+  let s := neg x (true, false, false, true)
+  refine ⟨{y | F (neg s y) = Pump.G (neg s y)}, F ∘ neg s,
+    ⟨fun p => (s.1 ^^ p.1) || (s.2.1 ^^ p.2), fun p => (s.2.2.1 ^^ p.1) || (s.2.2.2 ^^ p.2), fun _ _ => rfl⟩,
+    ⟨fun p => (s.1 ^^ p.1) && (s.2.2.1 ^^ p.2), fun p => (s.2.1 ^^ p.1) && (s.2.2.2 ^^ p.2), fun _ h => h⟩, ?_, ?_⟩
+  · simp only [s, Set.mem_ofPred_eq, Function.comp]
+    revert x; decide
+  · ext y
+    simp only [s, Set.mem_compl_iff, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    revert x y; decide
 
 end Cascade.Form.Splits.RivalRoots.Examples.Pump

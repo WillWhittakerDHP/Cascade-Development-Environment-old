@@ -1,17 +1,11 @@
 import Cascade.Assembly
 
 /-!
-# When a compatibility with pairs is difunctional
+# Difunctional compatibilities with pairs
 
 An inside part `x` that admits the values related to it by `A` and may be reported as those related to it by `K` is
 compatible with a pair when both relations hold.  This compatibility is difunctional iff any two inside parts that share
-a value in both relations have the same values in both.  So a failure of `K` to be difunctional shows only at
-inside parts whose admitted values meet: if no two share one, every `K` gives a difunctional compatibility.
-
-Difunctionality is the criterion because one single-valued interface serves every listed pair iff the compatibility is
-difunctional on the listed parts (`Cascade.Assembly.serves_points_iff_difunctional`, with pairs as outside parts).  For
-the records these pairs stand for, see `Cascade.Organization.ElementField.field_relationFamily` and `single_valued_iff`
-there.
+a value in both relations have the same values in both (`difunctional_prod_iff`).
 -/
 
 set_option autoImplicit false

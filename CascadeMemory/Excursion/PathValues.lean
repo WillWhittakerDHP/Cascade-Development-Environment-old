@@ -4,17 +4,14 @@ import Mathlib.Algebra.Group.Pointwise.Set.Basic
 import Mathlib.Data.ENat.Lattice
 
 /-!
-# One algebra of paths for weight, cost, connection and probability
+# One algebra of paths for weight, cost and connection
 
 Passages take values in a complete lattice with an addition: along a path values are added, across paths
 they are joined.  Where addition distributes over joins the value obeys the usual recursion (`value_eq`), and maps that
 keep sums and joins carry values to values (`map_value`).  Sets of weights that may vary with the
 configuration `ω` are one such algebra.  There the value from `a` to `c` is the set of weights of walks at `ω`
-(`mem_value_iff`), from which the others are read: connection is its being nonempty; the least cost is its
-infimum, again a path value (`least_cost`); and the configurations that offer a route of a given kind form an event.
-A law of the configurations gives that event its probability.  Joint configurations carry shared supplies and loads,
-and a configuration with several routes is counted once.  Probability itself is applied last, since the
-probabilities of two events do not fix that of their union (`Records.Determination.increment_not_of_reliability`).
+(`mem_value_iff`), so `a` and `c` are connected when it is nonempty.  The least cost of a walk is again a path value, in
+`ℕ∞` ordered downwards, where joins are infima and an unconnected pair costs `⊤` (`least_cost`).
 -/
 
 set_option autoImplicit false
@@ -89,7 +86,6 @@ theorem mem_value_iff {Ω : Type} (F : Ω → ℕ → V → V → Prop) (a c : V
       obtain ⟨⟨l, hl⟩, h⟩ := ih
       exact ⟨⟨m :: l, (List.getLastD_cons ..).trans hl⟩, j, e, k, h, rfl⟩
 
-/-- Order `ℕ∞` downwards, so that joins are infima; an unconnected pair costs `⊤`. -/
 theorem least_cost (F : ℕ → V → V → Prop) (a c : V) :
     OrderDual.toDual (⨅ k ∈ {k | WSteps F k a c}, (k : ℕ∞)) =
       value (fun x y => OrderDual.toDual (⨅ j ∈ {j | F j x y}, (j : ℕ∞))) a c := by

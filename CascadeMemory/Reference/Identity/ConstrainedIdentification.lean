@@ -3,11 +3,10 @@ import CascadeMemory.Reference.Identity.SameCandidate
 /-!
 # Identifying two subjects whose organizations are constrained
 
-`identification_alone_conservative` is about the family of all cases.  Here the cases are restricted beforehand: the
-subject of `α` has an organization in `P`, that of `β` one in `R`.  Accepting that they are one subject leaves the
-organizations in `P ∩ R` (`field_organization`).  So a question `g` about the organization of `α`'s subject has the
-answers `g '' P` before and `g '' (P ∩ R)` after, and co-designation alone settles which organization obtains only if
-the constraints have just one in common.
+The organization of a subject `s` in a case `c` is its value on every subject-level kind, `fun k => c.v k s`.  The
+cases are those where the subject of `α` has an organization in `P` and that of `β` one in `R`, with `R` nonempty.
+The possible organizations of `α`'s subject are `P`, and `P ∩ R` once it is accepted that the two are one subject
+(`field_organization`).
 -/
 
 set_option autoImplicit false
@@ -16,7 +15,6 @@ namespace Cascade.Reference.Identity
 
 open Cascade.Answer
 
-/-- The organization of a subject is its value on every subject-level kind, `fun k => c.v k s`. -/
 theorem field_organization {S H K : Type} (sub : K → Bool) {α β : H} (hαβ : α ≠ β) (s : S) (P : Set (K → Bool))
     {R : Set (K → Bool)} (hR : R.Nonempty) :
     let Γ : Set (Case H K) := {c | (fun k => c.v k (c.σ α)) ∈ P ∧ (fun k => c.v k (c.σ β)) ∈ R}

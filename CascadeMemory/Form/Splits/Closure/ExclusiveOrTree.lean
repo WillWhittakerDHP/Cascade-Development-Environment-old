@@ -75,7 +75,6 @@ variable [Finite ι]
 theorem xorSplits_side [Nonempty ι] (b : Bool) (h : XorSplits r C) : XorSplits r (side b C) :=
   xorSplits_iff.2 (uniformChange_side b (xorSplits_iff.1 h))
 
-/-- An exclusive-or splitting of the whole restricts to the parts of another. -/
 theorem xorSplits_block {f} (hf : XorPresents r C f) (hs : XorSplits s C) (c : ∀ i, X i)
     (k : Quotient r) : XorSplits (s.comap Subtype.val) {e | f k e = true} := by
   obtain ⟨i₀, hi₀⟩ := Quotient.exists_rep k
@@ -96,7 +95,6 @@ theorem xorSplits_block {f} (hf : XorPresents r C f) (hs : XorSplits s C) (c : �
   simp only [Set.mem_setOf_eq]
   cases b <;> grind
 
-/-- The parts of the finest exclusive-or splitting split no further. -/
 theorem xor_prime_of_finest {f} (hf : XorPresents r C f) (hr : ∀ s, XorSplits s C → r ≤ s)
     (k : Quotient r) {s : Setoid {i // Quotient.mk r i = k}} (hs : XorSplits s {e | f k e = true}) :
     s = ⊤ := by
@@ -135,7 +133,6 @@ theorem xor_prime_of_finest {f} (hf : XorPresents r C f) (hr : ∀ s, XorSplits 
   have h : b i.1 = b j.1 := hle (Quotient.exact (i.2.trans j.2.symm))
   simpa [b, i.2, j.2] using h
 
-/-- Proper splittings of a criterion have one gate. -/
 theorem gateSplits_unique (hC : ∀ i, Equipped Set.univ C i) {g g' : Option Bool}
     (h : GateSplits g r C) (h' : GateSplits g' s C) (hr : r ≠ ⊤) (hs : s ≠ ⊤) : g' = g := by
   rcases g with _ | g <;> rcases g' with _ | g'
@@ -144,7 +141,6 @@ theorem gateSplits_unique (hC : ∀ i, Equipped Set.univ C i) {g g' : Option Boo
   · exact ((eq_top_of_side_xor hC h h').elim hr hs).elim
   · exact congrArg some (gate_eq hC h h' hr hs)
 
-/-- Normalize the parts of an exclusive or to fail at `c`. -/
 theorem exists_xor_normal (h : XorSplits r C) (c : ∀ i, X i) :
     ∃ b f, XorPresents r (side b C) f ∧ ∀ k, f k (onBlock k c) = false := by
   classical
@@ -187,7 +183,6 @@ theorem xor_splits {b : Bool} {ch} (hr : r ≠ ⊤) : XorSplits r (xor (X := X) 
   have := xorSplits_side b ⟨_, xor_presents b ch⟩
   rwa [side_side] at this
 
-/-- A reduced tree splits properly only by the gate of its root. -/
 theorem Reduced.eq_top {t : XorTree ι X} {c : ∀ i, X i} (ht : t.Reduced c)
     (hC : ∀ i, Equipped Set.univ t.eval i) {g : Option Bool} (hs : GateSplits g s t.eval)
     (hg : t.gate ≠ some g) : s = ⊤ := by
@@ -236,7 +231,6 @@ theorem xor_base {b : Bool} {ch} {c : ∀ i, X i} (ht : (xor b r ch).Reduced c) 
     simp [fun k => (ht.2 k).2.2]
   cases b <;> simp_all [side]
 
-/-- **Uniqueness**: with all coordinates essential, trees reduced at `c` of one criterion are equal. -/
 theorem unique {t t' : XorTree ι X} {c : ∀ i, X i} (hC : ∀ i, Equipped Set.univ t.eval i)
     (ht : t.Reduced c) (ht' : t'.Reduced c) (h : t'.eval = t.eval) : t' = t := by
   revert ‹Finite ι›
@@ -352,14 +346,11 @@ theorem exists_reduced {C : Set (∀ i, X i)} (hC : ∀ i, Equipped Set.univ C i
 
 end XorTree
 
-/-- **The canonical tree with exclusive-or nodes**, for finitely many coordinates, all essential. -/
 theorem existsUnique_xorTree [Finite ι] (hC : ∀ i, Equipped Set.univ C i) (c : ∀ i, X i) :
     ∃! t : XorTree ι X, t.Reduced c ∧ t.eval = C := by
   obtain ⟨t, ht, rfl⟩ := XorTree.exists_reduced hC c
   exact ⟨t, ⟨ht, rfl⟩, fun _ h => XorTree.unique hC ht h.1 h.2⟩
 
-/-- **The groups of the admitted family as coordinates of a canonical tree.**  Only the groups that are
-essential to the verdict on `Γ` occur; the tree is reduced at an admitted `c`. -/
 theorem existsUnique_xorTree_blocks [Finite ι] {Γ : Set (∀ i, X i)} (hΓ : SplitsS r Γ) (C : Set (∀ i, X i))
     {c : ∀ i, X i} (hc : c ∈ Γ) :
     ∃! t : XorTree {k // Equipped Set.univ (unblock (r := r) (Γ := Γ) ⁻¹' C) k} (fun k => BlockState r Γ k.1),

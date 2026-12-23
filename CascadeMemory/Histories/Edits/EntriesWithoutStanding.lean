@@ -3,11 +3,10 @@ import CascadeMemory.Histories.Edits.EditTargets
 /-!
 # Entries recorded without standing
 
-A test that was blocked, was indecisive or whose capture failed is recorded, in a history, as an entry with a content
-of its own and no admitted occurrence (`Ev.infer`).  If nothing justifies the entry, the family is unchanged
-(`fam_infer`), as if the test had not been performed.  An entry asserted and then withdrawn is in the same state
-(`step_assert_withdraw`).  The family does not tell these cases apart from each other or from a test never attempted;
-the history does.  A negative is different: it is an admitted occurrence, whose content can exclude cases.
+A test that was blocked, was indecisive or whose capture failed is recorded, in a history, as an entry with a content of
+its own and no admitted occurrence (`Ev.infer`).  If nothing justifies the entry, the family is unchanged (`fam_infer`),
+as if the test had not been performed.  An entry asserted and then withdrawn is in the same state
+(`step_assert_withdraw`).  A negative result is recorded as an admitted occurrence, whose content can exclude cases.
 -/
 
 set_option autoImplicit false

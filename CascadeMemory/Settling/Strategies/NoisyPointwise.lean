@@ -1,12 +1,12 @@
 import CascadeMemory.Settling.Obstructions.NoisyTests
 
 /-!
-# From a noisy course for each case to one for all
+# From a noisy strategy for each case to one for all
 
-With noisy tests a course is judged by an error `δ`.  A course for the case `x` may decline to respond; it must respond
-acceptably at `x`, and respond unacceptably at no case, except with chance at most `δ`.  With finitely many cases and
-outcomes and no bound on the readings, such courses for every case and every error give, for every error, one course that
-serves all cases (`exists_error_le_iff_pointwise`).  This is the noisy form of `FreeAccess.settleable_of_pointSettleable`.
+With noisy tests a strategy is judged by an error `δ`.  A strategy for the case `x` may decline to respond; it must
+respond acceptably at `x`, and respond unacceptably at no case, except with chance at most `δ`.  With finitely many
+cases and outcomes, some response, and no bound on the readings, such strategies for every case and every error give,
+for every error, one strategy that serves all cases, and conversely (`exists_error_le_iff_pointwise`).
 -/
 
 set_option autoImplicit false
@@ -15,7 +15,7 @@ namespace Cascade.Settling
 
 variable {X Y ι O : Type} [Fintype O] {R : X → Y → Prop} {K : ι → X → O → ℝ} {A : Set ι}
 
-/-- The demand on a course for the case `x`: the response `none` declines, and is acceptable except at `x`. -/
+/-- The demand on a strategy for the case `x`: the response `none` declines, and is acceptable except at `x`. -/
 def orDecline (R : X → Y → Prop) (x x' : X) (o : Option Y) : Prop := o.elim (x' ≠ x) (R x')
 
 theorem exists_error_le_iff_pointwise [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x o)

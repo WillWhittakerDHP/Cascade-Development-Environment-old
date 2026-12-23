@@ -3,22 +3,20 @@ import Form.JointPotential
 /-!
 # When type content and role bindings are needed
 
-A semantic standard for the needs that come from no domain slot, in the manner of `Form.Joint.JInput.Needed`: a supply
-is needed where a reading of it matters.  A bearer's membership in a type matters when changing that membership alone
-changes what some situation contributes to the question (`MembershipMatters`); its role bindings matter when completing
-them, or supplying the missing entry, changes how a situation meeting all other conditions is read (`BindingsMatter`).
-Where the membership matters, an entry whose bindings leave the type's necessary or sufficient content unread is as
-wanting as no entry (`Examples.membership_question_needs_completion`).
+A semantic standard for the needs that come from no domain slot.  A bearer's membership in a type matters when changing
+that membership alone changes what some situation contributes to the question (`MembershipMatters`); its role bindings
+matter when completing them, or supplying the missing entry, changes how a situation meeting all other conditions is
+read (`BindingsMatter`).  Where the membership matters, an entry whose bindings leave the type's necessary or sufficient
+content unread is needed as a missing one is (`Examples.membership_question_needs_completion`).
 The needed supplies (`SupplyNeeded`) are among those that `Form.Joint.JInput.nonSlotNeeds` finds as written
-(`SupplyNeeded.mem`), so they are finitely many, and constraint lists equivalent under every supply of typing entries
-need the same ones (`supplyNeeded_repackage`).  Equivalence under the present entries alone is not enough: a role
-condition over a missing binding reads as false, so it is equivalent to a plain falsehood until the entry is supplied
-(`Examples.consEquiv_not_supplyNeeded`).  A mention that no contribution depends on needs nothing.
+(`SupplyNeeded.mem`), and constraint lists equivalent under every supply of typing entries need the same ones
+(`supplyNeeded_repackage`).  Equivalence under the present entries alone is not enough
+(`Examples.consEquiv_not_supplyNeeded`).
 
-Two limits.  The standard asks what is read, not what an entry would impose: an entry that is not needed can still
-change the verdict when supplied, since its type content is then a further condition
-(`Examples.unneeded_entry_changes_verdict`).  And the entries that declared supertypes and identified slots call for are
-no readings; `nonSlotNeeds` lists them whether or not they matter, and they are needed here only if they are read.
+The standard asks what is read, not what an entry would impose: an entry that is not needed can still change the verdict
+when supplied, since its type content is then a further condition (`Examples.unneeded_entry_changes_verdict`).
+`nonSlotNeeds` lists the entries that declared supertypes and identified slots call for whether or not they matter; they
+are needed here only if they are read.
 -/
 
 set_option autoImplicit false

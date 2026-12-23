@@ -135,7 +135,6 @@ theorem sum_ablate (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : �
       · rename_i he; exact absurd (sigma_mk_injective he) hba
       · exact .needed b
 
-/-- **The reply of `askScoped` at the door is the summand's reply, through `upOut`.** -/
 theorem sum_askScoped_reply (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
     (tags : List Status) :
     (Setting.askScoped (S := sum S name is complete nodup) (sumCatalogue C) P ⟨i, q⟩ tags).reply =
@@ -145,7 +144,6 @@ theorem sum_askScoped_reply (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Polic
   have e2 := Setting.askScoped_reply (C := C i) (p := P i) (q := q) (tags := tags)
   rw [e2]; exact e1.trans (sum_askWith P i q)
 
-/-- **The scope at the door says what the summand's scope says.** -/
 theorem sum_askScoped_scope (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
     (tags : List Status) :
     ScopeLift S i (Setting.askScoped (S := sum S name is complete nodup) (sumCatalogue C) P ⟨i, q⟩ tags).scope
@@ -166,7 +164,6 @@ theorem sum_askScoped_scope (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Polic
         (q := ⟨i, q⟩) (tags := tags)).2 h3]
     exact .noAnswer
 
-/-- **The single removals at the door say what the summand's say**, premise by premise. -/
 theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q)
     (tags : List Status) :
     List.Forall₂ (fun x y => x.1 = y.1 ∧ AblLift S i x.2 y.2)
@@ -192,7 +189,7 @@ theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).P
 
 /-! ## `Fin n` as index -/
 
-/-- The sum of `n` settings indexed by `Fin n`. -/
+/-- The sum of `n` settings, indexed by `Fin n`. -/
 def sumFin {n : Nat} (T : Fin n → Setting) (nm : String) : Setting :=
   sum T nm (List.finRange n) (fun i => List.mem_finRange i) (List.nodup_finRange n)
 
@@ -284,7 +281,7 @@ example : succ.askWith succ.default (12 : Nat) =
     .refused (.allDeclined [(((), .resource "succ" 10) : Unit × Decline)]) := by
   rfl
 
-/-- The door is functional, because both summands are (by the generic theorem). -/
+/-- The door is functional, because both summands are (`sum_functional_iff`). -/
 example : door.Functional :=
   sum_functional_iff.2 (fun b => by
     cases b

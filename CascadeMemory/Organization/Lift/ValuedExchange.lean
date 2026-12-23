@@ -9,8 +9,10 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 A relation with values in an ordered semiring is a matrix, and composition is the matrix product.  Middle exchange then
 says that a chain of two values whose middles agree only in a shared property is below the composite.  In a
-canonically ordered semiring where a sum of two values is always one of them, a chain is sound exactly when a single middle
-carries it; over the natural numbers it can be sound with no such middle.
+canonically ordered semiring where a sum of two values is always one of them, a chain is sound exactly when a single
+middle carries it (`chain_le_iff_exists`); over the natural numbers it can be sound with no such middle
+(`sound_chain_without_carrier`).  For relations written as 0/1 matrices of natural numbers, middle exchange is
+`Cascade.Relational.MiddleExchange` (`valuedExchange_indicator_iff`).
 -/
 
 set_option autoImplicit false
@@ -19,13 +21,12 @@ namespace Cascade.Organization.Lift
 
 variable {α μ γ ν K : Type} [Fintype μ]
 
-/-- **Middle exchange for `K`-valued relations**: every chain through two middles with the same value of `h` is below the
-composite through the middles themselves.  Such a chain is sound although the middles need not meet. -/
+/-- **Middle exchange for `K`-valued relations**: every chain through two middles with the same value of `h` is below
+the composite. -/
 def ValuedExchange [Semiring K] [LE K] (R : Matrix α μ K) (h : μ → ν) (S : Matrix μ γ K) : Prop :=
   ∀ a c m m', h m = h m' → R a m * S m' c ≤ (R * S) a c
 
 open Classical in
-/-- For relations written as 0/1 matrices of natural numbers this is `Cascade.Relational.MiddleExchange`. -/
 theorem valuedExchange_indicator_iff {R : α → μ → Prop} {h : μ → ν} {S : μ → γ → Prop} :
     ValuedExchange (K := ℕ) (.of fun a m => if R a m then 1 else 0) h (.of fun m c => if S m c then 1 else 0) ↔
       Relational.MiddleExchange R h S := by
@@ -56,8 +57,6 @@ theorem chain_le_iff_exists [Semiring K] [PartialOrder K] [CanonicallyOrderedAdd
     rw [Finset.sum_cons, e]
     exact (hK _ _).elim (fun h => ⟨i, by simp, h⟩) fun h => ⟨n, by simp [hn], h⟩
 
-/-- Every chain is sound, and the chain through the middles 0 and 1 is above what either middle carries:
-`2 * 2 = 2 * 1 + 1 * 2`. -/
 theorem sound_chain_without_carrier : let R : Matrix Unit (Fin 2) ℕ := fun _ => ![2, 1]
     let S : Matrix (Fin 2) Unit ℕ := fun m _ => ![1, 2] m
     ValuedExchange R (fun _ => ()) S ∧ ∀ n, R () n * S n () < R () 0 * S 1 () := by

@@ -25,12 +25,10 @@ def passes : List Row := [(4,0,0,0), (1,4,1,1), (2,2,4,2), (3,3,3,4)]
 theorem flips : ∀ i : Fin 4, ∃ y ∈ passes, ∃ n ∈ fails,
     ∀ j, j ≠ i → ![y.1, y.2.1, y.2.2.1, y.2.2.2] j = ![n.1, n.2.1, n.2.2.1, n.2.2.2] j := by decide +kernel
 
-/-- Any first case has a verdict after which both roots still fit and no single case decides. -/
 theorem still_unforced : Unforced passes fails ∧
     ∀ x : Row, Unforced (x :: passes) fails ∨ Unforced passes (x :: fails) := by
   decide +kernel
 
-/-- The reader asks case `x`, then case `next` of the answer, and names the root by `name`. -/
 theorem two_reads_insufficient (x : Row) (next : Bool → Row) (name : Bool → Bool → Bool) :
     let named (F : Row → Bool) := name (F x) (F (next (F x)))
     let Γ : Set Row := {x | x ∈ passes ++ fails}

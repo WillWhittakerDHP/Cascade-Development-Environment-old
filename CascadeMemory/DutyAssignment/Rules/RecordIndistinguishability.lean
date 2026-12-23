@@ -3,18 +3,14 @@ import CascadeMemory.DutyAssignment.Rules.WeakestRule
 /-!
 # What a record cannot distinguish
 
-A rule on a record judges histories with the same record alike, and a duty that does so is a rule on the record
-(`Cascade.DutyAssignment.rule_judges_alike`, `Cascade.DutyAssignment.isRule_iff`).
-
-Here a history records whether a valid call is present and which call was carried (`own` or `other`).  The record
-`record` keeps the first and forgets provenance.
+A history records whether a valid call is present and which call was carried (`own` or `other`).  The record `record`
+keeps the first and forgets provenance.
 
 * `carryOwn_not_rule`: the duty "carry this (own) call" is not a function of the record.
 * `validPresent_rule`: the duty "a valid call is present" is.
-* `accepted_carryOwn_empty`: judged on the record, with no existing duties, the weakest sufficient rule for "carry
-  own call" accepts nothing.
-* `carryOwn_rule_within_ownOnly`: under an existing duty that only own calls are carried, the record does decide it:
-  indistinguishability is relative to `L`.
+* `accepted_carryOwn_empty`: judged on the record, with no existing duties, the weakest sufficient rule for "carry own
+  call" accepts nothing.
+* `carryOwn_rule_within_ownOnly`: among the histories in which only own calls are carried, the record does decide it.
 -/
 
 set_option autoImplicit false

@@ -3,30 +3,30 @@ import CascadeMemory.DutyAssignment.Services.Division
 import CascadeMemory.Records.Determination.LinearReadings
 
 /-!
-# What readings on a series path restore, on one occasion and across occasions
+# Drops determined by readings on a series path, on one occasion and across occasions
 
-Values fall along the nodes of a path, and a reading gives the value at a node on an occasion.  A coupling law between
-occasions restores a drop only by joining readings that together bound it.
+Values fall along the nodes of a path, and a reading gives the value at a node on an occasion.
 
 * If the drops on different occasions are known positive multiples of one another, the supplies being free, a drop is
   determined exactly when its ends are joined by a chain of nodes, each read on one occasion with the next
   (`drop_determined_iff`).
-* In a steady state, where values agree across occasions, the nodes read on any of them count together.  Without a
-  coupling only those read on the occasion itself do.  The drop between two nodes is then determined exactly when both
-  are among those that count (`drop_determined_iff_read`).
+* On one occasion, or in a steady state where the nodes read on any occasion count together, the drop between two
+  distinct nodes is determined exactly when both are read (`drop_determined_iff_read`).
 
-Both hold at values that fall strictly along a path of finitely many nodes.  For any other homogeneous linear coupling
-of finitely many nonnegative rational unknowns, for instance drops that depend on a known flow by a different power in
-each segment, let the readings include the coupling equations.  A share is then determined exactly when it agrees with a
-combination of them on the unknowns that can be nonzero (`Records.Determination.reading_determines_at_iff`), and
-`Records.Determination.le_of_reading_iff` gives its sharp bounds.
+Both hold at values that fall strictly along a path of finitely many nodes.
 
-On one occasion or in a steady state, that one segment loses more than a nonnegative limit is established, or settled
-whatever the readings turn out to be, only by reading both its ends (`loss_located_iff`, `loss_decided_iff`).  Under a
-coupling that is not necessary.  With proportional drops a chain of nodes read together suffices, since it determines
-the drop, but a loss can be located without one (`located_without_chain`).  Under any homogeneous linear coupling of
-finitely many nonnegative rational unknowns it is located exactly when the sharp lower bound that the readings and the
-coupling put on the drop exceeds the limit (`located_iff_lower_bound`).
+On one occasion or in a steady state, the readings establish that a segment loses more than a nonnegative limit, or
+settle it whatever they turn out to be, only if both its ends are read (`loss_located_iff`, `loss_decided_iff`), so
+the ends of several segments are the least set of nodes whose readings settle them all (`isLeast_deciding`).  With
+proportional drops a loss can be located without a chain of nodes read together (`located_without_chain`).  Under any
+homogeneous linear coupling of finitely many nonnegative rational unknowns it is located exactly when some combination
+of the readings and the coupling bounds the drop below by more than the limit (`located_iff_lower_bound`); there `μ` are
+the unknowns on all occasions, `L` gives the readings and the two sides' differences in the coupling equations, and `q`
+selects the drop.
+
+A shortfall below a requirement passes downstream (`downstream_append_le`) and not upstream (`shortfall_not_upstream`).
+Whether the quantity `F a b` that `a` feeds to `b` meets a positive requirement is not a function of the relation
+`0 < F a b` (`requirement_not_from_relation`).
 -/
 
 set_option autoImplicit false
@@ -104,8 +104,6 @@ theorem drop_determined_iff_read [Finite N] {x : N → ℝ} (hx : StrictAnti x) 
     · simp
     · rw [hM a ha, hM b hb]
 
-/-- The duty of a segment `(a, b)` is to lose at most `ℓ`, and the evidence is the readings at `M` on one occasion, or
-on all occasions of a steady state. -/
 theorem loss_located_iff (hab : a ⋖ b) (hℓ : 0 ≤ ℓ) {x : N → ℝ} (hx : Antitone x) (M : Set N) :
     LocatedTo {y : N → ℝ | Antitone y ∧ ∀ k ∈ M, y k = x k} (fun e : N × N => {y | y e.1 - y e.2 ≤ ℓ}) {(a, b)} ↔
       a ∈ M ∧ b ∈ M ∧ ℓ < x a - x b := by
@@ -125,8 +123,6 @@ theorem loss_located_iff (hab : a ⋖ b) (hℓ : 0 ≤ ℓ) {x : N → ℝ} (hx 
     split_ifs with h1 h2 h2
     exacts [le_rfl, hx (hab.le_of_lt (h1 ▸ hkl.lt_of_ne (by grind))), (hx (h2 ▸ hkl)).trans (hx hab.le), hx hkl]
 
-/-- Four nodes, equal drops on two occasions, nodes 0 and 2 read on the one and nodes 1 and 3 on the other.  The first
-segment loses at least 6 on both, though no chain of nodes read together joins its ends. -/
 theorem located_without_chain (t : Bool) :
     let x : Bool → Fin 4 → ℝ := fun _ => ![11, 4, 1, 0]
     let M : Bool → Set (Fin 4) := fun s => if s then {0, 2} else {1, 3}
@@ -156,9 +152,6 @@ theorem located_without_chain (t : Bool) :
         cases s <;> rcases ih with rfl | rfl <;> simp_all
     simpa using this 1 h
 
-/-- The unknowns `μ` are the drops and supplies on all occasions, `L` gives the readings and the two sides' differences
-in the coupling equations, and `q` selects the drop.  The right side is a lower bound above `ℓ` got by combining the
-readings, and `Records.Determination.le_of_reading_iff` at `-q` says that the best such bound is sharp. -/
 theorem located_iff_lower_bound {Ω W : Type*} [Fintype Ω] [DecidableEq Ω] [AddCommGroup W] [Module ℚ W]
     (L : (Ω → ℚ) →ₗ[ℚ] W) (q μ₀ : Ω → ℚ) (h₀ : ∀ ω, 0 ≤ μ₀ ω) (ℓ : ℚ) :
     (∀ μ : Ω → ℚ, (∀ ω, 0 ≤ μ ω) → L μ = L μ₀ → ℓ < μ ⬝ᵥ q) ↔
@@ -203,9 +196,6 @@ theorem located_iff_lower_bound {Ω W : Type*} [Fintype Ω] [DecidableEq Ω] [Ad
     rw [← e, sum, map_sum, dotProduct]
     exact Finset.sum_le_sum fun ω _ => by simpa using mul_le_mul_of_nonneg_left (hg ω) (hμ ω)
 
-/-- Whether a segment loses more than `ℓ` is settled whatever the readings exactly when both its ends are read.  The
-least set of readings that settles this for several segments is therefore the set of their ends, and it is a cheapest
-one whatever nonnegative costs the nodes have. -/
 theorem loss_decided_iff (hab : a ⋖ b) (hℓ : 0 ≤ ℓ) (M : Set N) :
     (∀ x y : N → ℝ, Antitone x → Antitone y → (∀ k ∈ M, y k = x k) → ℓ < x a - x b → ℓ < y a - y b) ↔
       a ∈ M ∧ b ∈ M := by
@@ -217,7 +207,14 @@ theorem loss_decided_iff (hab : a ⋖ b) (hℓ : 0 ≤ ℓ) (M : Set N) :
     ⟨_, rfl, not_le.2 (h x y hx hy.1 hy.2 (by simp [x, hab.lt.not_ge]))⟩
   exact ⟨this.1, this.2.1⟩
 
-/-- That the supply is low is known only by reading it: `a` is the inlet. -/
+theorem isLeast_deciding {E : Set (N × N)} (hE : ∀ e ∈ E, e.1 ⋖ e.2) {ℓ : N × N → ℝ} (hℓ : ∀ e ∈ E, 0 ≤ ℓ e) :
+    IsLeast {M : Set N | ∀ e ∈ E, ∀ x y : N → ℝ, Antitone x → Antitone y → (∀ k ∈ M, y k = x k) →
+      ℓ e < x e.1 - x e.2 → ℓ e < y e.1 - y e.2} (Prod.fst '' E ∪ Prod.snd '' E) :=
+  ⟨fun e he => (loss_decided_iff (hE e he) (hℓ e he) _).2 ⟨.inl ⟨e, he, rfl⟩, .inr ⟨e, he, rfl⟩⟩, fun M hM => by
+    have h := fun e he => (loss_decided_iff (hE e he) (hℓ e he) M).1 (hM e he)
+    rintro _ (⟨e, he, rfl⟩ | ⟨e, he, rfl⟩)
+    exacts [(h e he).1, (h e he).2]⟩
+
 theorem supply_low_iff (ha : IsBot a) {s : ℝ} {x : N → ℝ} (hx : Antitone x) (M : Set N) :
     (∀ y : N → ℝ, Antitone y → (∀ k ∈ M, y k = x k) → y a < s) ↔ a ∈ M ∧ x a < s := by
   refine ⟨fun h => ⟨?_, h x hx fun _ _ => rfl⟩, fun ⟨ha, h⟩ y _ hM => by rwa [hM a ha]⟩
@@ -229,8 +226,6 @@ theorem supply_low_iff (ha : IsBot a) {s : ℝ} {x : N → ℝ} (hx : Antitone x
   split_ifs with h1 h2 h2
   exacts [le_rfl, absurd (le_antisymm (h1 ▸ hkl) (ha k)) h2, (hx (ha l)).trans (le_max_left _ _), hx hkl]
 
-/-- Without `0 ≤ d` a segment's share of a block total is unbounded; with it the share is bounded
-(`SeriesParallel.share_iff`). -/
 theorem share_unbounded {ι : Type*} [Fintype ι] [DecidableEq ι] {i j : ι} (hij : i ≠ j) (S s : ℝ) :
     ∃ d : ι → ℝ, ∑ k, d k = S ∧ d i = s :=
   ⟨Pi.single i s + Pi.single j (S - s), by simp [Finset.sum_add_distrib], by simp [hij]⟩
@@ -240,12 +235,9 @@ theorem downstream_append_le (p : ℝ) (ds : List ℝ) {ds' : List ℝ} (h : ∀
   simp only [downstream_eq, List.sum_append]
   linarith [List.sum_nonneg h]
 
-/-- A shortfall below a requirement passes downstream (`downstream_append_le`) and not upstream. -/
 theorem shortfall_not_upstream : downstream 40 ([10] ++ [15]) < 20 ∧ ¬ downstream 40 [10] < 20 := by
   norm_num [downstream_eq]
 
-/-- `F a b` is what `a` feeds to `b`.  Whether it meets a requirement is not a function of the relation "feeds", hence
-of no lift of that relation to wholes (`Organization.Lift`); the quantity delivered is needed. -/
 theorem requirement_not_from_relation {A B : Type} [Nonempty A] [Nonempty B] {r : ℝ} (hr : 0 < r) :
     ¬ ∃ G : (A → B → Prop) → A → B → Prop, ∀ F : A → B → ℝ, ∀ a b, r ≤ F a b ↔ G (fun a b => 0 < F a b) a b := by
   rintro ⟨G, hG⟩

@@ -1,12 +1,12 @@
 import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 
 /-!
-# Profiles are not compared source by source
+# Profiles are not determined source by source
 
 Two presentations can have equal profiles whenever some source is withdrawn, in particular under each source alone,
-and different profiles with both sources available.  In the example `round` and `path` are two ways to connect three
-vertices in both directions; one source forbids the first, the other the second, and the claim that every vertex
-reaches every other tells the presentation from the one that forbids nothing.
+and different profiles with both sources available (`profile_sourcewise_not_joint`).  In the example `round` and `path`
+are two ways to connect three vertices in both directions; one source forbids the first, the other the second, and the
+claim that every vertex reaches every other tells the presentation from the one that forbids nothing.
 -/
 
 set_option autoImplicit false

@@ -8,11 +8,11 @@ Reading an extra test in the middle of an order keeps the order sufficient, for 
 effect changes no later reading of the order (`seqSufficient_insert`).  The meet condition for ordered observations can
 hold although every effect changes readings (`meetAt_ordered_of_disturbing`).
 
-Histories also describe tests chosen in the light of earlier outcomes: performing a question tree is following the same
-tree with each question replaced by its history test (`exists_answer_iff_splitOnRoute`).  An effect that depends on the
-outcome needs nothing more, since the outcome is a function of the state.  When a test may leave the subject in any of
-several states, the hitting form holds, for every downward-closed issue, over states paired with the choices that
-disturbance makes (`possibleRecords_mem_iff_hits`).
+Performing a question tree is following the same tree with each question replaced by its history test
+(`settles_onHistories_iff`), and with a response available some tree of a given shape answers correctly on `Γ`
+exactly when every nonempty part without a common response is split on its route (`exists_answer_iff_splitOnRoute`).
+When a test may leave the subject in any of several states, the hitting form holds, for every downward-closed issue,
+over states paired with the choices that disturbance makes (`possibleRecords_mem_iff_hits`).
 -/
 
 set_option autoImplicit false
@@ -37,7 +37,6 @@ theorem seqSufficient_insert {I : Issue S} (hI : DownClosed I) {α β : List ι}
     simp only [List.cons_append, readSeq, List.cons.injEq]
     exact And.imp_right (ih _ _)
 
-/-- Every test reads the state and then negates it. -/
 theorem meetAt_ordered_of_disturbing :
     let r (_ : Bool) (s : Bool) := s
     let e (_ : Bool) (s : Bool) := !s
@@ -53,12 +52,12 @@ theorem meetAt_ordered_of_disturbing :
 
 /-- The response reached when the question tree is performed on `s`, each test changing the state after it is read. -/
 def answer : Strat ι O Y → S → Y
-  | .stop y, _ => y
+  | .done y, _ => y
   | .ask i k, s => answer (k (r i s)) (e i s)
 
 /-- The question tree with each question replaced by its history: the tests `τ` performed before it, and it. -/
 def onHistories (τ : List ι) : Strat ι O Y → Strat (List ι × ι) O Y
-  | .stop y => .stop y
+  | .done y => .done y
   | .ask i k => .ask (τ, i) fun o => onHistories (τ ++ [i]) (k o)
 
 variable {r e} in
@@ -69,7 +68,7 @@ theorem settles_onHistories_iff (R : S → Y → Prop) (σ : Strat ι O Y) (τ :
     | nil => rfl
     | cons j τ ih => exact ih _
   induction σ generalizing τ Γ with
-  | stop y => rfl
+  | done y => rfl
   | ask i k ih =>
     simp only [onHistories, settles, ih, answer, hrun]
     exact ⟨fun h s hs => h _ s ⟨hs, rfl⟩, by rintro h _ s ⟨hs, rfl⟩; exact h s hs⟩
@@ -79,18 +78,18 @@ theorem exists_answer_iff_splitOnRoute [Nonempty Y] (R : S → Y → Prop) (τ :
       ∀ T ⊆ Γ, T.Nonempty → T ∉ mentionSome R → splitOnRoute (hist r e) (onHistories [] τ) T := by
   have hsh (σ : Strat ι O Y) (l : List ι) : shape (onHistories l σ) = onHistories l (shape σ) := by
     induction σ generalizing l with
-    | stop y => rfl
+    | done y => rfl
     | ask i k ih => simp [onHistories, shape, ih]
   have hex (τ : Strat ι O Unit) (l : List ι) (σ' : Strat (List ι × ι) O Y) (h : shape σ' = onHistories l τ) :
       ∃ σ, shape σ = τ ∧ onHistories l σ = σ' := by
     induction τ generalizing l σ' with
-    | stop u => cases σ' with
-      | stop y => exact ⟨.stop y, rfl, rfl⟩
+    | done u => cases σ' with
+      | done y => exact ⟨.done y, rfl, rfl⟩
       | ask => cases h
     | ask i k ih => cases σ' with
-      | stop => cases h
+      | done => cases h
       | ask j k' =>
-        simp only [shape, onHistories, Strat.ask.injEq] at h
+        simp only [shape, onHistories, Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ask.injEq] at h
         choose σ h1 h2 using fun o => ih o _ (k' o) (congrFun h.2 o)
         exact ⟨.ask i σ, by simp [shape, h1], by simp [onHistories, h2, h.1]⟩
   rw [← fillable_iff_splitOnRoute]

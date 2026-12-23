@@ -3,10 +3,9 @@ import CascadeMemory.Histories.JointReturns.BlockReturns
 /-!
 # A possible joint return is decided by comparing states within each part
 
-Once two words that agree on their shared letters are fixed, a possible joint return depends on the local state
-sequences only through which positions of one part have equal states.  For words of lengths `m` and `n` these are
-`m (m + 1) / 2 + n (n + 1) / 2` comparisons, chosen in advance; no state of one part is compared with one of the
-other.
+For two fixed words that agree on their shared letters, a possible joint return depends on the local state
+sequences only through which positions of one part have equal states (`exists_rule_of_comparisons`).  For words of
+lengths `m` and `n` these are `m (m + 1) / 2 + n (n + 1) / 2` comparisons (`card_comparisons`).
 -/
 
 set_option autoImplicit false
@@ -21,8 +20,6 @@ def comparisons (n : ℕ) : Finset (Σ _ : ℕ, ℕ) := (Finset.range (n + 1)).s
 theorem card_comparisons (n : ℕ) : (comparisons n).card = n * (n + 1) / 2 := by
   simp [comparisons, Finset.sum_range_id, Nat.mul_comm]
 
-/-- One rule, given by the two words alone, reads off a possible joint return from the outcomes of the comparisons
-within each part. -/
 theorem exists_rule_of_comparisons {L : Type} (A B : L → Prop) [DecidablePred A] [DecidablePred B] {u v : List L}
     (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) :

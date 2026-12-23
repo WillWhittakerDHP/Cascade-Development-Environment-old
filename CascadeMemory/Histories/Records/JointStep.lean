@@ -94,7 +94,7 @@ theorem mono_not_sufficient :
 
 end Examples.InfiniteTypes
 
-/-! ## Setup A: exactness depends on the attribution domain -/
+/-! ## Two times: exactness depends on the attribution domain -/
 
 namespace Examples.Markov
 
@@ -119,8 +119,6 @@ theorem recover (A : Set Bool) : {x | code x ∈ R id (full A)} = A := by
   · intro hx
     exact ⟨x, code x, ⟨hx, Or.inr rfl⟩, rfl⟩
 
-/-- On full attributions the reading after admitting `ψ` is a function of the reading before,
-although `ψ` is not constant on the predecessor set of `2`. -/
 theorem exact_on_full_but_not_constant :
     (∃ f : Set (Fin 3) → Set (Fin 3), ∀ A : Set Bool,
         R id (adm ψ (full A)) = f (R id (full A))) ∧

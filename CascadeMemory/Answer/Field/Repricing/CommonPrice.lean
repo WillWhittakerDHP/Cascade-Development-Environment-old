@@ -3,15 +3,11 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 /-!
 # Several reports at one common price
 
-When the reports of a set share one price, the prices that give a fixed field need not form an interval
-(`Overwrites.Diag_not_interval`).  At given prices of the other reports, the finite common prices are still cut into
-intervals on which the field is constant, by at most as many cuts as there are ordered pairs of explanations; a field
-can return after a cut.
-
-The cuts depend on the other prices.  The classes of common prices that give equal fields whatever the other prices,
-which for one report are the classes of `Field.Equiv`, are not described here.  Common prices that no cut separates at
-any prices of the other reports are in one class, but a class need not be an interval (`Overwrites.Diag_one_eq_four`,
-with every report in the set).
+At given prices of the other reports, the finite common prices of a set of reports are cut into intervals on which the
+field is constant, by at most as many cuts as there are ordered pairs of explanations (`common_price_intervals`).  A
+field can return after a cut, so the common prices that give a fixed field need not form an interval: in
+`Overwrites.Diag` they give the same field at 1 and at 4 (`Overwrites.Diag_one_eq_four`) and another at 2
+(`Overwrites.Diag_not_interval`).
 -/
 
 set_option autoImplicit false
@@ -58,8 +54,9 @@ theorem common_price_intervals {ι E α : Type*} [DecidableEq ι] [Fintype E] (P
           exact ⟨c, fun a b hab h => not_iff_not.1 (hc a b hab h)⟩
   choose c hc using once
   refine ⟨univ.image c, Finset.card_image_le.trans (by simp [sq]), fun a b hab h => Set.ext fun x => ?_⟩
-  refine exists_congr fun e => and_congr_right fun _ => and_congr ?_ (forall_congr' fun f => ?_)
+  refine exists_congr fun e => and_congr_left fun _ => and_congr ?_ (forall_congr' fun f => ?_)
   · have lt (n : ℕ) : r e + n < ⊤ ↔ r e < ⊤ := WithTop.add_lt_top.trans (and_iff_left (ENat.natCast_lt_top n))
+    change P.K _ e < ⊤ ↔ P.K _ e < ⊤
     rw [cost, cost, lt, lt]
   · rw [cost, cost, cost, cost]
     exact hc (e, f) a b hab (h _ (mem_image_of_mem c (mem_univ _)))

@@ -1,12 +1,11 @@
 import CascadeMemory.Language.Presupposition.Placement
 
 /-!
-# Placement: the exact sense of "only a presupposed condition is established"
+# What the answers of the two placements of a condition entail
 
-Over any class Γ of interpretations, the body-form `no` entails `c` on Γ iff the presupposition
-already entails `c` on Γ. And the presupposing form's `inapplicable` merges the body form's
-`inapplicable` with the body form's `no`-where-`c`-fails: moving `c` is a reassignment from `no`
-to `inapplicable`, not a refinement of the three-way partition.
+Over any family `Γ` of interpretations, a no of the question that asks `c` with its body entails `c` throughout `Γ` iff
+the presupposition already entails `c` there (`body_no_entails_iff`).  The question that presupposes `c` answers
+inapplicable where the other form does, and where that form answers no and `c` fails (`presup_inap_iff`).
 -/
 
 namespace Cascade.Language.Presupposition.Placement

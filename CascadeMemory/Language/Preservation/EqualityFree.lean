@@ -1,4 +1,4 @@
-import CascadeMemory.Language.Preservation.FiniteConverses
+import CascadeMemory.Language.Preservation.CorrespondenceTransfer
 
 /-!
 # Strict surjections and equality-free formulas
@@ -6,10 +6,9 @@ import CascadeMemory.Language.Preservation.FiniteConverses
 A strict map carries each domain onto the corresponding domain, carries the denotations exactly, and preserves and
 reflects every relation; it may identify elements.  Every formula without equality has the same value on the two sides
 (`Strict.sat_iff`).  Conversely, two finite interpretations of finitely many sorts in which no name denotes, and which
-agree on every equality-free sentence, are both strict images of one finite interpretation
-(`agree_eqFree_iff`).  If every element also lies in a domain, it is equivalent that both map strictly onto one finite
-interpretation, or onto isomorphic ones: identify the interchangeable elements (`agree_eqFree_iff_image`).  So the
-strict surjection is to equality-free first-order logic what the isomorphism is to full first-order logic.
+agree on every equality-free sentence, are both strict images of one finite interpretation (`agree_eqFree_iff`).  If
+every element also lies in a domain, it is equivalent that both map strictly onto one finite interpretation
+(`agree_eqFree_iff_image`), the quotient by interchangeability (`Interp.reduced`).
 -/
 
 set_option autoImplicit false
@@ -27,13 +26,6 @@ structure Strict (I : Interp σ E) (J : Interp σ E') where
   surjOn : ∀ s, ∀ e' ∈ J.dom s, ∃ e ∈ I.dom s, toFun e = e'
   const_eq : ∀ c, J.const c = (I.const c).map toFun
   holds_iff : ∀ r es, J.holds r (es.map toFun) ↔ I.holds r es
-
-/-- Formulas without equality. -/
-def Formula.EqFree : Formula σ → Prop
-  | .eq _ _ => False
-  | .tt | .ff | .rel _ _ => True
-  | .not φ | .ex _ _ φ | .all _ _ φ => EqFree φ
-  | .and φ ψ | .or φ ψ => EqFree φ ∧ EqFree ψ
 
 namespace Strict
 
@@ -79,37 +71,22 @@ theorem agree_eqFree_iff [Finite E] [Finite E'] [Finite σ.sort] (hI : ∀ c, I.
       ∃ (L : Type) (_ : Finite L) (K : Interp σ L), Nonempty (Strict K I) ∧ Nonempty (Strict K J) := by
   constructor
   · intro h
-    let C := {φ : Formula σ | φ.EqFree}
-    have hC : ExClosed C := ⟨trivial, fun _ h _ h' => ⟨h, h'⟩, fun _ _ _ h => h⟩
-    have hsymm {F F'} {A : Interp σ F} {B : Interp σ F'} {ρ ρ'} (h : Carries C A ρ B ρ') : Carries C B ρ' A ρ :=
-      h.symm fun _ h => h
-    have all {F : Type} [Finite F] (A : Interp σ F) : ∃ L : List (σ.sort × F), ∀ p, p ∈ L ↔ p.2 ∈ A.dom p.1 :=
-      ⟨(Set.toFinite {p : σ.sort × F | p.2 ∈ A.dom p.1}).toFinset.toList, by simp⟩
-    obtain ⟨L, hL⟩ := all I
-    obtain ⟨L', hL'⟩ := all J
-    obtain ⟨ρ₁, ρ₁', N, h1, hN, hN', -, -, hp⟩ := Carries.extend hC L (fun p => (hL p).1) (N := 0)
-      (fun φ hφ => (h φ hφ).1) (fun _ _ => rfl) (fun _ _ => rfl)
-    obtain ⟨ρ₂', ρ₂, M, h2, -, -, h4, -, hq⟩ := Carries.extend hC L' (fun p => (hL' p).1) (hsymm h1) hN' hN
-    have hlt {F : Type} {τ : Assign F} {x e} (hτ : Unbound τ N) (hx : τ x = some e) : x < N := by
-      by_contra hn; rw [hτ x (by omega)] at hx; cases hx
-    let K : Interp σ {p : E × E' // ∃ x, ρ₂ x = some p.1 ∧ ρ₂' x = some p.2} :=
+    have hc : Carries (PolarizedEq Set.univ Set.univ False) I Assign.empty J Assign.empty :=
+      fun φ hφ => (h φ (hφ.2.resolve_left id)).1
+    obtain ⟨R, hR, -⟩ := (carries_iff_correspondence (N := 0) (fun _ _ => rfl) (fun _ _ => rfl)
+      (by rintro (x | c) <;> simp [Term.eval, hI, hJ])).1 hc
+    let K : Interp σ {p : E × E' // R p.1 p.2} :=
       ⟨fun s => {p | p.1.1 ∈ I.dom s ∧ p.1.2 ∈ J.dom s}, fun _ => none, fun r ps => I.holds r (ps.map fun p => p.1.1)⟩
-    choose v hv hv' using fun p : {p : E × E' // ∃ x, ρ₂ x = some p.1 ∧ ρ₂' x = some p.2} => p.2
-    have hl {F : Type} {A : Interp σ F} {τ : Assign F} {g : _ → F} (hg : ∀ p, τ (v p) = some (g p)) (ps : List _) :
-        Term.evalList A τ (ps.map fun p => .var (v p)) = some (ps.map g) := by
-      rw [evalList_eq_some_iff, List.forall₂_map_left_iff, List.forall₂_map_right_iff]
-      exact List.forall₂_same.2 fun p _ => hg p
     refine ⟨_, inferInstance, K, ⟨⟨fun p => p.1.1, fun _ _ h => h.1, fun s e he => ?_, hI, fun _ _ => Iff.rfl⟩⟩,
       ⟨⟨fun p => p.1.2, fun _ _ h => h.2, fun s e he => ?_, hJ, fun r ps => ?_⟩⟩⟩
-    · obtain ⟨x, hx, e', he', hx'⟩ := hp (s, e) ((hL _).2 he)
-      have := h4 x (hlt hN hx)
-      exact ⟨⟨(e, e'), x, this.2.trans hx, this.1.trans hx'⟩, ⟨he, he'⟩, rfl⟩
-    · obtain ⟨x, hx, e', he', hx'⟩ := hq (s, e) ((hL' _).2 he)
-      exact ⟨⟨(e', e), x, hx', hx⟩, ⟨he', he⟩, rfl⟩
-    · have a := h2 (.rel r (ps.map fun p => .var (v p))) trivial
-      have b := hsymm h2 (.rel r (ps.map fun p => .var (v p))) trivial
-      simp only [sat, hl hv, hl hv', Option.some.injEq, exists_eq_left'] at a b
-      exact ⟨a, b⟩
+    · obtain ⟨e', he', h⟩ := hR.forth s e he
+      exact ⟨⟨(e, e'), h⟩, ⟨he, he'⟩, rfl⟩
+    · obtain ⟨e', he', h⟩ := hR.back s e he
+      exact ⟨⟨(e', e), h⟩, ⟨he', he⟩, rfl⟩
+    · have : List.Forall₂ R (ps.map fun p => p.1.1) (ps.map fun p => p.1.2) := by
+        rw [List.forall₂_map_left_iff, List.forall₂_map_right_iff]
+        exact List.forall₂_same.2 fun p _ => p.2
+      exact ⟨hR.neg r trivial _ _ this, hR.pos r trivial _ _ this⟩
   · rintro ⟨L, -, K, ⟨f⟩, ⟨g⟩⟩ φ hφ
     simpa using (f.sat_iff φ hφ Assign.empty).trans (g.sat_iff φ hφ Assign.empty).symm
 

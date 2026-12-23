@@ -4,16 +4,13 @@ import CascadeMemory.Assembly.Ports.SignPassiveFlows
 # Retained flow can reverse the difference between two stores
 
 Two stores differ by `d`, and a conserving step lowers the difference by the flow times `x + y`, their level changes per
-unit, as in `step_iff`.  Here `x + y = 1`, for instance `1/2` each.
+unit, as in `step_iff`.  Here `x + y = 1`.
 
-If the flow keeps its last value and changes by the present difference, then from rest at `d > 0` the first step
-brings the difference to `0` with the flow still `d`, and the second carries it to `-d`.  The course has period `6`
-and never settles, and its flow is not a function of the present difference.  With the same step size and no retained
-flow, the law that the flow equals the present difference is sign-passive, takes no more than the stored difference
-from any `e > 0`, and leaves `0`, where its flow is `0` (`retained_flow_reverses`).  So the reversal comes from the
-retained flow and not from the size of the step.  The transfer that reverses the difference is made when nothing is
-stored, so it also exceeds the bound in `step_iff`: that bound is on the actual transfer, and with retained flow a
-step size that suits the memoryless law does not secure it.
+If the flow keeps its last value and changes by the present difference, then from rest at `d > 0` the first step brings
+the difference to `0` with the flow still `d`, and the second carries it to `-d`.  The course has period `6`, and its
+flow is not a function of the present difference.  With no retained flow, the law that the flow equals the present
+difference is sign-passive, takes no more than the stored difference from any `e > 0`, and leaves `0`
+(`retained_flow_reverses`).
 -/
 
 set_option autoImplicit false

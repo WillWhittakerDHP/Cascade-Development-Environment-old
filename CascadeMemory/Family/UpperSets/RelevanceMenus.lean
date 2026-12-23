@@ -3,17 +3,15 @@ import CascadeMemory.Family.UpperSets.Boundary
 /-!
 # Menus that settle the minimal members, or one premise's part in them
 
-The rivals are the upper families of subsets of `C` that contain `C` itself: the ways a full catalogue can suffice.
-A menu of kept subsets settles the minimal members (the supports) for every rival exactly when it has every proper
-subset of `C` (`settles_minimals_iff`), and the same menu is needed to settle whether one given premise lies in some
-support (`settles_relevant_iff`).  Whether a premise is essential, `{i}ᶜ ∉ U`, is a single comparison, and a menu
-settles it exactly when it has `{i}ᶜ` (`settles_interval_mem_iff`).  So on `n` premises a fixed menu takes `2 ^ n - 1`
-runs for the supports or for one relevance, and one run for each essentiality.
+The rivals are the upper families of subsets of `C` that contain `C` itself.  A menu of subsets settles the minimal
+members (the supports) for every rival exactly when it has every proper subset of `C` (`settles_minimals_iff`), and the
+same menu is needed to settle whether one given premise lies in some support (`settles_relevant_iff`).  Whether a
+premise is essential, `{i}ᶜ ∉ U`, is a single comparison, and a menu settles it exactly when it has `{i}ᶜ`
+(`settles_interval_mem_iff`).  So on `n` premises a fixed menu takes `2 ^ n - 1` comparisons for the supports or for one
+relevance, and one for each essentiality.
 
-On a finite catalogue, a report of which unions of classes of premises contain a support, the classes being statuses or
-sources, is the report of the family on those unions, so it adds no information to such runs.  It settles the supports
-exactly when no two premises share a class (`settles_minimals_preimage_iff`).  This is without any further restriction
-on the rivals.
+The menu of all unions of classes of premises, the classes being the fibres of `f`, settles the supports exactly when no
+two premises share a class (`settles_minimals_preimage_iff`).
 -/
 
 set_option autoImplicit false

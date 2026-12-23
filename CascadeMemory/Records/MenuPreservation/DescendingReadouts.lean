@@ -3,12 +3,12 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.Order.Field.Rat
 
 /-!
-# Sufficient readouts with no coarsest one on offer
+# Sufficient readouts with no coarsest one among them
 
 A situation is an infinite binary sequence and the target is its bit `0`.  Readout `n` returns bit `0` and the tail
-from `n` on.  Every readout with `n ≥ 1` resolves the target, and the next one is strictly coarser, so none on offer
-is minimally informative.  This compares single readouts by information; inclusion-minimal subsets of a finite menu
-are another question.
+from `n` on.  Every readout with `n ≥ 1` resolves the target, and the next one is strictly coarser
+(`strictly_coarser`).  A threshold test `ε ≤ x` with `ε > 0` does not resolve whether `x > 0`
+(`threshold_not_resolves`).
 -/
 
 set_option autoImplicit false
@@ -30,7 +30,6 @@ theorem strictly_coarser {n : ℕ} (hn : 1 ≤ n) :
       (Prod.ext (by simp [readout]; omega) (funext fun k => by simp [readout]; omega))
     simpa [readout] using congrFun (Prod.ext_iff.1 this).2 0
 
-/-- A threshold test `ε ≤ x` with `ε > 0` is no such example, since it does not resolve whether `x > 0`. -/
 theorem threshold_not_resolves {ε : ℚ} (hε : 0 < ε) :
     ¬ Resolves Set.univ (fun x : ℚ => ε ≤ x) (fun x => 0 < x) := fun h => by
   have := h 0 trivial (ε / 2) trivial (propext ⟨fun h => by linarith, fun h => by linarith⟩)

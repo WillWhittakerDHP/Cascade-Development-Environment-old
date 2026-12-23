@@ -372,8 +372,7 @@ def run(args):
     level = "major" if classes["M2"] or classes["M3"] else "minor" if classes["M1"] or f["additions"]["count"] else "patch"
     why = ([f"{len(unresolved)} declarations are unresolved"] if unresolved else []) + (
         [] if args.unified else ["the foundation's side of B is projected from the plan, not read from compiled source"])
-    tier = {d["name"]: "history (Inherited, Pinned)" if "Inherited" in d["module"].split(".") or root(d["module"]) == "Pinned"
-            else "corpus" for d in b.decls if d["module"] not in b.adopted}
+    tier = {d["name"]: "history (Inherited)" if "Inherited" in d["module"].split(".") else "corpus" for d in b.decls if d["module"] not in b.adopted}
     owners = {d["name"]: d["own"] for d in b.decls}
     moved = [d for d in a.decls if new.get(d["name"], d["name"]) != d["name"] or ex.module(d["module"]) != d["module"]]
     seen = {d["name"]: d for d in a.decls}

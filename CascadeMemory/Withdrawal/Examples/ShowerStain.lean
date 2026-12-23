@@ -2,27 +2,24 @@ import Cascade.Support
 import CascadeMemory.Withdrawal.Resolution
 
 /-!
-# Withdrawal · a worked inquiry: the shower and the ceiling stain
+# Withdrawal · a finite example: a shower leak and six premises
 
-A shower is run briefly with no one standing in it.  Could it be the source of the stain below?  The model
-is small enough to list, so the adopted executables (`excludesB`, `shrink`) compute every fact stated here
-and the general theorems are applied to a case whose answers can be checked by hand.
+A situation says how a shower leaks, if it does, and which of three conditions of observation hold.  Six premises are in
+the catalogue.  An immediate leak is excluded, by exactly three supports (`supports_immediate_iff`); a slow leak by one
+(`supports_slow_iff`); a leak only under load by none (`loadOnly_not_excluded`).  Withdrawing one premise keeps the
+first exclusion (`withdraw_visible_survives`), and withdrawing one from each support loses it
+(`withdraw_transversal_dies`).
 
-**The model guarantees detection.**  Fresh moisture appears during the test exactly for an `immediate`
-leak; it is seen exactly when it appears, the area was watched throughout and moisture there is visible; a
-sensitive meter reads wet exactly when it appears; the area is wet the next day for an `immediate` or a
-`slow` leak.  These laws are assumptions of the model, not findings about any house.  Time is not modelled:
-the test, the meter reading and the next-day check are separate premises, not dated events, and the old stain
-has no date.
+The laws of the model are stipulated: fresh moisture appears during the test exactly for an `immediate` leak; it is seen
+exactly when it appears, the area was watched and moisture there is visible; a sensitive meter reads wet exactly when it
+appears; the area is wet the next day exactly for an `immediate` or a `slow` leak.
 -/
 
 namespace Cascade.Withdrawal.Examples.ShowerStain
 open Cascade.Support
 
-/-- How the shower leaks, if it does.  The four behaviours are stipulated exhaustive and exclusive; other
-sources, and several at once, are left out.  So the model can exclude a way this shower might leak but cannot
-attribute the stain to a source.  Excluding one listed behaviour does not depend on the list being exhaustive;
-inferring a cause elsewhere, or the one behaviour left, would. -/
+/-- How the shower leaks, if it does; `loadOnly` is a leak only with weight on the base.  The four cases are stipulated
+exhaustive and exclusive. -/
 inductive Leak | none | immediate | loadOnly | slow
   deriving DecidableEq, Repr
 
@@ -48,9 +45,8 @@ def all : List Sit :=
   [Leak.none, .immediate, .loadOnly, .slow].flatMap fun l =>
     [true, false].flatMap fun w => [true, false].flatMap fun v => [true, false].map fun s => ⟨l, w, v, s⟩
 
-/-- The premises on record.  That nothing was seen (`report`), that the area was watched and that moisture
-there is visible are three premises, so the observation stays on record when a condition it depended on is
-withdrawn; alone it excludes no leak (`report_excludes_nothing`, in `ShowerVariants`). -/
+/-- The premises.  `report` says that nothing was seen; that the area was watched and that moisture there is visible are
+separate premises. -/
 inductive Prem | report | watched | visible | meterDry | meterSensitive | dryNextDay
   deriving DecidableEq, Repr
 
@@ -62,9 +58,7 @@ def prem : Prem → Sit → Bool
   | .meterSensitive, m => m.sensitive
   | .dryNextDay, m => !m.wetNextDay
 
-/-- The whole record.  A withdrawal removes premises from it and keeps what each premise says, the situations
-and the answers.  Adding an observation, rereading a premise (a meter with a threshold) or admitting another
-source changes the model, and is no withdrawal. -/
+/-- All six premises. -/
 def catalogue : List Prem := [.report, .watched, .visible, .meterDry, .meterSensitive, .dryNextDay]
 
 /-- "The leak is `l`." -/
@@ -85,11 +79,9 @@ theorem catalogue_finite : {p | p ∈ catalogue}.Finite := List.finite_toSet cat
 
 /-! ## The exclusion and its three independent supports -/
 
-/-- **The record excludes an immediate leak.** -/
 theorem immediate_excluded : Ex .immediate {p | p ∈ catalogue} :=
   (excludesB_iff ..).1 (by decide)
 
-/-- **Seeing nothing**: the report, having watched, and visibility, together. -/
 theorem support_seen : Sup .immediate {p | p ∈ [Prem.report, .watched, .visible]} := by
   have h := shrink_isSupport all prem Sit.leak (isLeak .immediate)
     (C := [.meterDry, .meterSensitive, .dryNextDay, .report, .watched, .visible]) (by decide)
@@ -97,7 +89,6 @@ theorem support_seen : Sup .immediate {p | p ∈ [Prem.report, .watched, .visibl
     show shrink _ [] _ = [Prem.report, .watched, .visible] from by decide] at h
   exact h
 
-/-- **The meter**: a dry reading from a meter that responds to any fresh moisture. -/
 theorem support_meter : Sup .immediate {p | p ∈ [Prem.meterDry, .meterSensitive]} := by
   have h := shrink_isSupport all prem Sit.leak (isLeak .immediate)
     (C := [.report, .watched, .visible, .dryNextDay, .meterDry, .meterSensitive]) (by decide)
@@ -105,14 +96,11 @@ theorem support_meter : Sup .immediate {p | p ∈ [Prem.meterDry, .meterSensitiv
     show shrink _ [] _ = [Prem.meterDry, .meterSensitive] from by decide] at h
   exact h
 
-/-- **The next day**: the area was still dry. -/
 theorem support_nextDay : Sup .immediate {p | p ∈ [Prem.dryNextDay]} := by
   have h := shrink_isSupport all prem Sit.leak (isLeak .immediate) (C := catalogue) (by decide)
   rw [show shrink _ [] _ = [Prem.dryNextDay] from by decide] at h
   exact h
 
-/-- The premises `S` exclude an immediate leak iff `S` contains one of the three sets
-`{report, watched, visible}`, `{meterDry, meterSensitive}`, `{dryNextDay}`. -/
 theorem excludes_immediate_iff (S : Set Prem) :
     Ex .immediate S ↔
       {p | p ∈ [Prem.report, .watched, .visible]} ⊆ S ∨ {p | p ∈ [Prem.meterDry, .meterSensitive]} ⊆ S ∨
@@ -157,13 +145,9 @@ theorem excludes_immediate_iff (S : Set Prem) :
     · exact support_meter.2.1.mono h
     · exact support_nextDay.2.1.mono h
 
-/-- A support of the exclusion of `l` that contains a set excluding `l` is that set. -/
 theorem sup_eq_of_subset {l : Leak} {S T : Set Prem} (h : Sup l S) (hT : Ex l T) (hTS : T ⊆ S) : S = T :=
   Set.Subset.antisymm (by by_contra hn; exact h.2.2 T ⟨hTS, hn⟩ hT) hTS
 
-/-- **The supports are exactly three.**  A set of premises is a support, within the catalogue, of the
-exclusion of an immediate leak iff it is `{report, watched, visible}`, `{meterDry, meterSensitive}` or
-`{dryNextDay}`. -/
 theorem supports_immediate_iff (S : Set Prem) :
     Sup .immediate S ↔
       S = {p | p ∈ [Prem.report, .watched, .visible]} ∨ S = {p | p ∈ [Prem.meterDry, .meterSensitive]} ∨
@@ -177,7 +161,6 @@ theorem supports_immediate_iff (S : Set Prem) :
   · rintro (rfl | rfl | rfl)
     exacts [support_seen, support_meter, support_nextDay]
 
-/-- The premises `S` exclude a slow leak iff `dryNextDay` is among them. -/
 theorem excludes_slow_iff (S : Set Prem) : Ex .slow S ↔ Prem.dryNextDay ∈ S := by
   constructor
   · intro h
@@ -188,7 +171,6 @@ theorem excludes_slow_iff (S : Set Prem) : Ex .slow S ↔ Prem.dryNextDay ∈ S 
     exact ((excludesB_iff all prem Sit.leak (isLeak .slow) [.dryNextDay]).1 (by decide)).mono
       fun p hp => by rw [List.mem_singleton.1 hp]; exact hd
 
-/-- **The only support of the exclusion of a slow leak** within the catalogue is `{dryNextDay}`. -/
 theorem supports_slow_iff (S : Set Prem) : Sup .slow S ↔ S = {p | p ∈ [Prem.dryNextDay]} := by
   have hx : Ex .slow {p | p ∈ [Prem.dryNextDay]} := (excludes_slow_iff _).2 (by simp)
   constructor
@@ -201,13 +183,10 @@ theorem supports_slow_iff (S : Set Prem) : Sup .slow S ↔ S = {p | p ∈ [Prem.
 
 /-! ## Withdrawing a premise -/
 
-/-- **Withdraw visibility: the exclusion stands**, because the meter support avoids the withdrawal. -/
 theorem withdraw_visible_survives : Ex .immediate ({p | p ∈ catalogue} \ {Prem.visible}) :=
   (exclusion_survives_iff_finite catalogue_finite _).2
     ⟨_, support_meter, Set.disjoint_singleton_right.2 (by simp)⟩
 
-/-- **Withdraw one premise from each support: the exclusion is lost.**  The report of seeing nothing is
-still on record. -/
 theorem withdraw_transversal_dies :
     ¬ Ex .immediate ({p | p ∈ catalogue} \ {Prem.visible, Prem.meterSensitive, Prem.dryNextDay}) ∧
       Prem.report ∈ ({p | p ∈ catalogue} \ {Prem.visible, Prem.meterSensitive, Prem.dryNextDay} : Set Prem) := by
@@ -215,14 +194,13 @@ theorem withdraw_transversal_dies :
   refine h ⟨.immediate, true, false, false⟩ ⟨by decide, fun p hp => ?_⟩ (by decide)
   cases p <;> first | rfl | exact absurd (by simp) hp.2
 
-/-- **A leak that needs weight on the base is never excluded**, even by the whole record. -/
 theorem loadOnly_not_excluded : ¬ Ex .loadOnly {p | p ∈ catalogue} := fun h =>
   absurd ((excludesB_iff all prem Sit.leak (isLeak .loadOnly) catalogue).2 h) (by decide)
 
 /-! ## Keeping some answer and keeping this answer
 
-The buyer asks for *one explanation that can be crossed off*.  Crossing off `l` is acceptable in a
-situation whose leak is not `l`; any such response resolves the demand. -/
+The demand is for one leak to cross off.  Without the next-day check the slow leak can no longer be crossed off, the
+immediate leak can, and the demand stays resolved (`withdraw_nextDay`). -/
 
 /-- Crossing off `l` is acceptable where the leak is not `l`. -/
 def crossOff : Sit → Leak → Prop := fun m l => m.leak ≠ l
@@ -233,8 +211,6 @@ theorem crossOff_iff (l : Leak) (S : Set Prem) :
   · intro h m hm hX; exact h m hm (by simpa [isLeak] using hX)
   · intro h m hm hl; exact h m hm (by simp [isLeak, hl])
 
-/-- **Withdraw the next-day check.**  "Cross off a slow leak" is lost; "cross off an immediate leak"
-survives; the demand stays resolved. -/
 theorem withdraw_nextDay :
     Ex .slow {p | p ∈ catalogue} ∧
       ¬ Ex .slow ({p | p ∈ catalogue} \ {Prem.dryNextDay}) ∧

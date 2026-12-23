@@ -8,12 +8,17 @@ import Mathlib.MeasureTheory.Measure.Basic
 Merging each `k` consecutive occasions into one by a rule (`regrain`), for `k ≥ 2` and at least two merged occasions,
 the durations before determine those after only if the rule is constant (`regrained_profile_determined_iff`).  A window
 merged into a single occasion needs only a rule that ignores order (`regrained_profile_determined_one_iff`), and for
-`k = 1`, where the rule relabels values, the durations after are always determined.  Any merging
-in order, by which a coarse occasion where the condition holds, or fails, has a fine one where it does, gives at most as
-many episodes as before (`encard_runs_regrain_le`), and may give fewer (`regrain_fewer_episodes`).  If instead
-resolution is lost by filling gaps between episodes, the durations of the gaps add to the time in the condition
-(`measure_fill_gaps`), so if that time is finite, all durations are kept exactly when every filled gap has zero duration
-(`fill_gaps_keeps_iff`).
+`k = 1` any rule will do (`regrained_profile_determined_single`).
+
+Let a monotone `φ` send each time to the coarse time it falls in, coarse times being of any lengths, and let each coarse
+time where the condition holds, or fails, contain a fine one where it does.  Then there are at most as many episodes as
+before (`encard_runs_regrain_le`), and there may be fewer (`regrain_fewer_episodes`).  `episodes` counts the runs that
+meet the window, one under way at its first occasion included (`episodes_eq_encard_runs`).
+
+If the gaps `g i` between the episodes that make up `F` are filled, the durations of the gaps add to the time in the
+condition (`measure_fill_gaps`), so if that time is finite, all durations are kept exactly when every filled gap has
+zero duration (`fill_gaps_keeps_iff`).  With `n` filled gaps of duration at most `d` the time in the condition within
+any window grows by at most `n * d` (`measure_fill_gaps_le`).
 -/
 
 set_option autoImplicit false
@@ -109,7 +114,16 @@ theorem regrained_profile_determined_one_iff {V V' : Type} [DecidableEq V] [Deci
     congr 1
     ext; simp
 
-/-- `φ` sends each time to the coarse time it falls in; the coarse times may be of any and unequal lengths. -/
+theorem regrained_profile_determined_single {V V' : Type} [DecidableEq V] [DecidableEq V'] {m : ℕ}
+    (f : (Fin 1 → V) → V') {x y : Fin (m * 1) → V} (h : profile x = profile y) :
+    profile (regrain f x) = profile (regrain f y) := by
+  obtain ⟨σ, rfl⟩ := exists_perm_of_profile_eq h
+  let e : Fin m ≃ Fin (m * 1) := (Equiv.prodUnique (Fin m) (Fin 1)).symm.trans finProdFinEquiv
+  have he : ∀ (z : Fin (m * 1) → V) i, regrain f z i = f fun _ => z (e i) := fun z i =>
+    congrArg f (funext fun j => by rw [Subsingleton.elim j default]; rfl)
+  have : regrain f (y ∘ σ) = regrain f y ∘ (e.trans (σ.trans e.symm)) := funext fun i => by simp [he]
+  rw [this, profile_perm]
+
 theorem encard_runs_regrain_le {T S : Type*} [LinearOrder T] [LinearOrder S] {φ : T → S} (hφ : Monotone φ) {U : Set T}
     {U' : Set S} (hon : ∀ s ∈ U', ∃ x ∈ U, φ x = s) (hoff : ∀ s ∉ U', ∃ x ∉ U, φ x = s) :
     (runs U').encard ≤ (runs U).encard := by
@@ -136,7 +150,6 @@ theorem encard_runs_regrain_le {T S : Type*} [LinearOrder T] [LinearOrder S] {φ
   dsimp only at e
   exact e ▸ self_mem_ordConnectedComponent.2 (hgU _ (hp s hs).1)
 
-/-- `episodes` counts the runs that meet the window, one under way at its first occasion included. -/
 theorem episodes_eq_encard_runs (x : W) (P : ℕ → Prop) [DecidablePred P] :
     (episodes x P : ℕ∞) = (runs {i | P (x i)}).encard := by
   rw [encard_runs_eq_onsets, encard_eq_coe_toFinset_card, episodes, Fintype.card_subtype]
@@ -146,7 +159,6 @@ theorem episodes_eq_encard_runs (x : W) (P : ℕ → Prop) [DecidablePred P] :
     Nat.covBy_iff_add_one_eq]
   exact and_congr_right fun _ => or_iff_right_of_imp fun h j hj => by simp [h] at hj
 
-/-- Off and on by turns, read two occasions at a time by "on at some occasion of the two". -/
 theorem regrain_fewer_episodes :
     (runs {i | regrain (m := 2) (k := 2) (fun b => ∃ j, b j = 1) ![1, 0, 1, 0] i}).encard = 1 ∧
       (runs {i | ![1, 0, 1, 0] i = 1}).encard = 2 := by
@@ -159,11 +171,16 @@ section Gaps
 open MeasureTheory
 variable {T ι : Type*} [MeasurableSpace T] {μ : Measure T} {F : Set T} {s : Finset ι} {g : ι → Set T}
 
-/-- `F` is where the condition holds and `g i` are the gaps filled; with `n` gaps of duration at most `d` the error is
-at most `n * d`, not `d`. -/
 theorem measure_fill_gaps (hF : ∀ i ∈ s, Disjoint F (g i)) (hd : (s : Set ι).PairwiseDisjoint g)
     (hg : ∀ i ∈ s, MeasurableSet (g i)) : μ (F ∪ ⋃ i ∈ s, g i) = μ F + ∑ i ∈ s, μ (g i) := by
   rw [measure_union (by simpa using hF) (s.measurableSet_biUnion hg), measure_biUnion_finset hd hg]
+
+theorem measure_fill_gaps_le {d : ENNReal} (hd : ∀ i ∈ s, μ (g i) ≤ d) (W : Set T) :
+    μ ((F ∪ ⋃ i ∈ s, g i) ∩ W) ≤ μ (F ∩ W) + s.card * d := by
+  rw [union_inter_distrib_right]
+  refine (measure_union_le _ _).trans (add_le_add_right ?_ _)
+  refine (measure_mono inter_subset_left).trans ((measure_biUnion_finset_le s g).trans ?_)
+  simpa using Finset.sum_le_card_nsmul s _ d hd
 
 theorem fill_gaps_keeps_iff (hF : ∀ i ∈ s, Disjoint F (g i)) (hd : (s : Set ι).PairwiseDisjoint g)
     (hg : ∀ i ∈ s, MeasurableSet (g i)) (hfin : μ F ≠ ⊤) :

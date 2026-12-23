@@ -176,7 +176,6 @@ variable {S} [Repr ι] {name : String} {is : List ι} {complete : ∀ i, i ∈ i
 
 /-! ## Functionality -/
 
-/-- **The sum is functional exactly when every summand is.** -/
 theorem sum_functional_iff : (sum S name is complete nodup).Functional ↔ ∀ i, (S i).Functional := by
   constructor
   · intro h i q a b ha hb
@@ -195,7 +194,6 @@ theorem sum_validate (i : ι) (q : (S i).Q) :
 theorem sum_registry (P : ∀ i, (S i).Policy) :
     (sum S name is complete nodup).registry P = sumRegistry S is P := rfl
 
-/-- Routes whose class test fails are skipped, each logged as `outsideClass`. -/
 theorem tryRoutes_skip {κ Q α : Type} {C : Q → α → Prop} (q : Q) :
     ∀ (xs ys : List (Route κ Q α C)) (t : List (κ × Decline)), (∀ r ∈ xs, r.cls q = false) →
       tryRoutes q (xs ++ ys) t =
@@ -207,7 +205,6 @@ theorem tryRoutes_skip {κ Q α : Type} {C : Q → α → Prop} (q : Q) :
     rw [tryRoutes_skip q xs ys _ (fun r hr => h r (List.mem_cons_of_mem _ hr))]
     simp
 
-/-- A summand's first answer is the lifted block's first answer. -/
 theorem tryRoutes_lift (i : ι) (q : (S i).Q) :
     ∀ (rs : List (Route (S i).Id (S i).Q (S i).A (S i).Correct))
       (ys : List (Route (Σ j, (S j).Id) (Σ j, (S j).Q) (Σ j, (S j).A) (SumCorrect S)))
@@ -243,8 +240,6 @@ theorem tryRoutes_sumRegistry {l : List ι} (hc : ∀ i, i ∈ l) (hn : l.Nodup)
     obtain ⟨rt, -, rfl⟩ := List.mem_map.1 hR
     exact liftRoute_cls_ne rt q (fun e => hni (e ▸ hj))
 
-/-- **A refusal after validation in a summand is one in the sum**; the sum's log lists every route of
-every summand with its own reason (the foreign ones `outsideClass`). -/
 theorem sum_askWith_refused {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {t : List ((S i).Id × Decline)}
     (h : (S i).askWith (P i) q = .refused (.allDeclined t)) :
     (sum S name is complete nodup).askWith P ⟨i, q⟩ =
@@ -283,9 +278,6 @@ def upOut (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q) :
   | .refused (.allDeclined _) =>
     .refused (.allDeclined ((sumRegistry S is P).map fun R => (R.id, R.reason ⟨i, q⟩)))
 
-/-- **The sum's dispatcher on a question of summand `i` is the summand's dispatcher**: the same answer
-and route tagged by `i`, the same validation refusal, and a refusal after validation exactly when the
-summand refuses after validation. -/
 theorem sum_askWith (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q) :
     (sum S name is complete nodup).askWith P ⟨i, q⟩ = upOut S is P i q ((S i).askWith (P i) q) := by
   cases h : (S i).askWith (P i) q with
@@ -311,8 +303,6 @@ theorem sum_askWith (P : ∀ i, (S i).Policy) (i : ι) (q : (S i).Q) :
         exact Setting.askWith_invalid (S := sum S name is complete nodup) hv
     | allDeclined t => exact sum_askWith_refused h
 
-/-- **An answer of a summand is the sum's answer, and conversely**, with the same route, tagged by
-the index: answers correspond exactly. -/
 theorem sum_askWith_answered_iff {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {a : (S i).A} {r : (S i).Id} :
     (sum S name is complete nodup).askWith P ⟨i, q⟩ = .answered ⟨i, a⟩ ⟨i, r⟩ ↔
       (S i).askWith (P i) q = .answered a r := by
@@ -327,7 +317,6 @@ theorem sum_askWith_answered_iff {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q
     | refused rf => rw [e] at h; cases rf <;> simp [upOut] at h
   · intro h; rw [h]; rfl
 
-/-- Every answer of the sum to a question of summand `i` is an answer of summand `i`. -/
 theorem sum_askWith_answered_inv {P : ∀ i, (S i).Policy} {i : ι} {q : (S i).Q} {A : Σ j, (S j).A}
     {R : Σ j, (S j).Id} (h : (sum S name is complete nodup).askWith P ⟨i, q⟩ = .answered A R) :
     ∃ a r, A = ⟨i, a⟩ ∧ R = ⟨i, r⟩ ∧ (S i).askWith (P i) q = .answered a r := by
@@ -435,8 +424,6 @@ theorem sumAccount_answered_iff (Acc : ∀ i, (S i).Account) {i : ι} {q : (S i)
   exact Iff.of_eq (congrArg (· = Setting.ClaimKind.answers)
     (liftClaim_kind Acc i _ ((Acc i).claim ((Acc i).classify q))))
 
-/-- The generic account theorem, at the door: a question supported in its summand is answered by the
-sum, or refused after validation with a covering route's reason an allowance or a missing supply. -/
 theorem sum_supported_reply (Acc : ∀ i, (S i).Account) {i : ι} {q : (S i).Q} (h : (Acc i).Supported q)
     (P : ∀ i, (S i).Policy) :
     ∃ R, ((sum S name is complete nodup).askWith P ⟨i, q⟩).CoveredBy R :=

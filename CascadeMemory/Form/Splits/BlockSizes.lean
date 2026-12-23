@@ -6,10 +6,8 @@ import CascadeMemory.Form.Splits.ThreeCases
 At a hole of type I every AND completion passes and every OR completion fails: it lies in the hull of the admitted
 successes along the AND cut and in that of the admitted failures along the OR cut.  A rival on two cuts has such a hole
 only if each of the four blocks takes at least three values (`three_values`), and when every coordinate has at least
-two values this suffices for some rival (`exists_typeI_iff`).  So small blocks exclude type I, not empty cells of the
-crossing.  If a block of one cut is disjoint from a block of the other, each lies in the complement of the other, and
-the condition on these two gives it for all four.  For bits every block then has at least two coordinates, so there are
-at least four coordinates, and with four both cuts are two against two (`typeI_bits`).
+two values this suffices for some rival (`exists_typeI_iff`).  For bits every block then has at least two coordinates,
+so there are at least four coordinates, and with four both cuts are two against two (`typeI_bits`).
 -/
 
 set_option autoImplicit false
@@ -25,8 +23,6 @@ variable {ι : Type} {X : ι → Type}
 def TypeI (P Q : ι → Bool) (Γ C : Set (∀ i, X i)) (x : ∀ i, X i) : Prop :=
   x ∉ Γ ∧ x ∈ ProductHull.hull P (C ∩ Γ) ∧ x ∈ ProductHull.hull Q (Cᶜ ∩ Γ)
 
-/-- Each block of a conjunction; a disjunction is a conjunction for `Cᶜ`, and its flips are those of `C`
-(`Closure.equipped_compl`). -/
 theorem three_values {P : ι → Bool} {Γ C : Set (∀ i, X i)} (hA : RelSplits P Γ C)
     (hf : ∀ i, Equipped Γ C i) {x : ∀ i, X i} (hx : x ∉ Γ) (hh : x ∈ ProductHull.hull P (C ∩ Γ)) (b : Bool) :
     Nonempty (Fin 3 ↪ ∀ i : {i // P i = b}, X i) := by
@@ -83,7 +79,6 @@ private theorem code_step (hγ : ∀ i, γ i ≠ β i) {i : ι} (hi : cell i = k
   unfold code
   rw [if_neg fun h => hγ i (by simpa using h i hi), if_pos ⟨i, hi, fun _ _ => rfl⟩]
 
-/-- A cell that is a block with three values takes the value 2. -/
 private theorem exists_code_two (hγ : ∀ i, γ i ≠ β i) {R : ι → Bool} {b : Bool} (hR : ∀ i, R i = b → cell i = k)
     (e : Fin 3 ↪ ∀ i : {i // R i = b}, X i) : ∃ x, code cell β γ x k = 2 := by
   classical
@@ -207,7 +202,6 @@ private theorem good_two : ∀ p q, let t := fun b c => tab (p, q) 0 b c 0
 
 end Code
 
-/-- **Three values in every block are necessary and sufficient for some rival to have a type I hole.** -/
 theorem exists_typeI_iff [∀ i, Nontrivial (X i)] (P Q : ι → Bool) :
     (∃ Γ C : Set (∀ i, X i), ∃ x, Rival P Q Γ C ∧ TypeI P Q Γ C x) ↔
       ∀ b, Nonempty (Fin 3 ↪ ∀ i : {i // P i = b}, X i) ∧ Nonempty (Fin 3 ↪ ∀ i : {i // Q i = b}, X i) := by

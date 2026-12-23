@@ -5,9 +5,10 @@ import CascadeMemory.Withdrawal.Exclusion
 # When the losing withdrawals form an interval
 
 For an upward-closed family without `∅` and a complete stock, the withdrawals from the stock that lose membership are
-the hitting family of the grounds.  They form an interval exactly when every ground is a single premise, and then run
-from the set of those premises to the whole stock.  At `Excluding` the grounds are the supports of an exclusion
-(`grounds_excluding_iff`); finite stocks are complete.  The same criterion at the fields updated at one retained image is
+the hitting family of the grounds (`losing_eq_hitting`).  They form an interval exactly when every ground is a single
+premise (`losing_interval_iff`), and then run from the set of those premises to the whole stock (`losing_eq_Icc`).  At
+`Excluding` the grounds are the supports of an exclusion (`grounds_excluding_iff`); finite stocks are complete.  The
+same criterion at the fields updated at one retained image is
 `Sufficiency.PointDetermination.Ladder.updated_interval_iff`, and at the fields of multi-readings
 `Sufficiency.PointDetermination.Ladder.reading_interval_iff`.
 -/

@@ -3,11 +3,15 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 /-!
 # Coverage: readings no condition produces, and conditions that produce no reading
 
-A settled reading accepts or rejects as soon as some admitted condition can produce it, so a resolution theorem
-carries coverage of the readings as a separate conjunct.  It can be checked at each reading.  Coverage of the
-conditions cannot be checked from the verdicts: removing the conditions that predict no reading changes no
-compatible set.  It has to be supplied, as by an additive error law with a nonempty error set, under which every
-condition predicts a reading.
+A reading accepts or rejects iff it is settled and some admitted condition can produce it (`accept_or_reject_iff`), so
+every reading does iff every reading has a compatible condition and no reading comes from two admitted conditions with
+opposite answers (`accept_or_reject_all_iff`).  At a settled reading the verdict is right of every condition compatible
+with it (`right_of_settled`).  Removing the conditions that predict no reading changes no compatible set
+(`compat_of_predicting`).
+
+Under an additive error law with error set `E` the readings with a compatible condition are `O '' Γ + E`
+(`additive_nonempty_iff`).  For the diagonal reading with error at most `ε` a reading is inconsistent iff its
+coordinates differ by more than `2 ε` (`diag_inconsistent_iff`).
 -/
 
 set_option autoImplicit false
@@ -30,7 +34,6 @@ theorem accept_or_reject_all_iff :
         ∀ x ∈ Γ, ∀ y ∈ Γ, f x ∈ C → f y ∉ C → ¬ ∃ w, P x w ∧ P y w := by
   simp only [accept_or_reject_iff, forall_and, settled_all_iff_no_confusion]
 
-/-- What a settled reading says of the actual condition needs that condition admitted and able to produce it. -/
 theorem right_of_settled (h : SettledAt Γ P f C w) {x : X} (hx : x ∈ compat Γ P w) :
     f x ∈ C ∧ IsAccept (values Γ P f w) C ∨ f x ∉ C ∧ IsReject (values Γ P f w) C :=
   have hv : f x ∈ values Γ P f w := ⟨x, hx, rfl⟩

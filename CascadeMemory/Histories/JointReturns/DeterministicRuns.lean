@@ -8,12 +8,12 @@ A run of a deterministic system (`DLTS`, in `Inquiry/Revision/Redesignation.lean
 `present S u` for a part `S` with word `u`, `present T v` for `T` with `v`, with values in `Option`, since a step may
 be undefined.  `JointReturns` and `CompReturns`, which ask that the state that returns be defined, then become returns
 of state sequences (`jointReturns_iff`, `compReturns_iff`), and blocks decide whether some joint word has a joint return
-(`exists_jointReturns_iff_blocks`).
+(`exists_jointReturns_iff_blocks`).  `Examples.DesignatedReturn` applies this to the systems of
+`Inquiry/Revision/Redesignation.lean`.
 
 These equivalences assume that each part executes its whole run (`(S.exec S.init u).isSome`), so that the state is
 defined after every prefix.  For one joint word this is needed (`Examples.DeadComponent.jointReturns_iff_needs_full_run`
-in `PartialRuns.lean`).  One shared occurrence gives a joint return without it (`jointReturns_of_one_shared`, there),
-and `PartialRunBlocks.lean` has the block condition for runs that may stop.
+in `PartialRuns.lean`).  `PartialRunBlocks.lean` has the block condition for runs that may stop.
 -/
 
 set_option autoImplicit false
@@ -47,7 +47,6 @@ theorem exec_append (S : DLTS σ L) :
   | nil => simp [DLTS.exec]
   | cons l x ih => simp [DLTS.exec, ih, Option.bind_assoc]
 
-/-- If the whole run executes, every prefix present is defined. -/
 theorem present_isSome (S : DLTS σ L) {u : List L} (hS : (S.exec S.init u).isSome) (a : ℕ) :
     (present S u a).isSome := by
   rw [← List.take_append_drop a u, exec_append] at hS
@@ -56,7 +55,7 @@ theorem present_isSome (S : DLTS σ L) {u : List L} (hS : (S.exec S.init u).isSo
   | none => simp [h] at hS
   | some s => simp
 
-/-- Pairing two optional presents (the shape of `jointPresent`). -/
+/-- The pair of two optional presents, defined when both are. -/
 def optPair (p : Option σ × Option τ) : Option (σ × τ) :=
   p.1.bind fun s => p.2.map fun t => (s, t)
 
@@ -68,8 +67,6 @@ theorem optPair_inj {p q : Option σ × Option τ} (h1 : p.1.isSome) (h2 : p.2.i
     (h3 : q.1.isSome) (h4 : q.2.isSome) (h : optPair p = optPair q) : p = q := by
   obtain ⟨_ | s, _ | t⟩ := p <;> obtain ⟨_ | s', _ | t'⟩ := q <;> simp_all [optPair]
 
-/-- Along a joint word, `jointPresent` is the pairing of the `jointState` read through the
-state sequences `present S u`, `present T v`. -/
 theorem jointPresent_eq (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v w : List L}
     (hw : JointWord A B u v w) (k : ℕ) :
     jointPresent A B S T (w.take k) =
@@ -151,8 +148,6 @@ namespace Examples.DesignatedReturn
 
 open Inquiry.Revision.Redesignation (AS BShared Lab Sc Tc uS vT)
 
-/-- The return that `shared_no_joint_return` in `Inquiry/Revision/Redesignation.lean` excludes by comparing cuts is
-excluded here by blocks: of the two shared occurrences, `S`'s return straddles both and `T`'s only the first. -/
 theorem shared_no_joint_return_by_blocks :
     (Inquiry.Revision.Redesignation.proj BShared uS).length = 2 ∧ CompReturns Sc uS ∧ CompReturns (Tc .s) (vT .s) ∧
     ¬ ∃ w, JointWord AS BShared uS (vT .s) w ∧ JointReturns AS BShared Sc (Tc .s) w := by

@@ -5,8 +5,8 @@ import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 # Two loadings of an affine source
 
 An affine source with a nonzero unloaded value is determined by its operating points on two distinct proportional
-load lines (`eq_of_mem_two_loads`). Two readings at distinct currents always fit exactly one affine source
-(`existsUnique_affine`), so they cannot show that the source is affine or stayed the same between them.
+load lines (`eq_of_mem_two_loads`). Any two readings at distinct currents fit exactly one affine source
+(`existsUnique_affine`).
 -/
 
 set_option autoImplicit false

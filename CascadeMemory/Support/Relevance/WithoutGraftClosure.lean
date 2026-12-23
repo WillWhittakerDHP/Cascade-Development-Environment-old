@@ -2,12 +2,11 @@ import CascadeMemory.Support.Relevance.QuestionRelevance
 
 open Cascade.Support.Relevance.Examples.CorrelatedFamily (ff)
 
-
 /-!
-# critic-2 probe (B1-B90): graft-closedness is not necessary, even for a non-constant question
+# Graft-closure is not necessary
 
-D = {00, 01, 11} (x 0 → x 1) is not graft-closed, f = first bit, yet Essential = Relevant at every
-coordinate and the flip set {0} determines f and lies in every determining set.
+On `D = {00, 01, 11}`, that is `x 0 → x 1`, with the first bit as the question, the family is not graft-closed, and yet
+every coordinate is a flip exactly when it is relevant, and the set of flips `{0}` is the least determining set.
 -/
 
 namespace Cascade.Support.Relevance.Limits
@@ -36,7 +35,6 @@ theorem not_det1 : ¬ Determines DD ff {1} := by
     (fun i hi => by rw [Set.mem_singleton_iff.1 hi]; rfl)
   simp [ff] at this
 
-/-- Essential = Relevant at every coordinate although `DD` is not graft-closed. -/
 theorem essential_iff_relevant (i : Fin 2) : Flip DD ff i ↔ PRelevant DD ff i := by
   constructor
   · intro h
@@ -52,7 +50,6 @@ theorem essential_iff_relevant (i : Fin 2) : Flip DD ff i ↔ PRelevant DD ff i 
     subst hS0
     rw [Set.mem_singleton_iff.1 hiS]; exact flip0
 
-/-- The flip set is the least determining set. -/
 theorem flip_least :
     Determines DD ff {i | Flip DD ff i} ∧ ∀ E, Determines DD ff E → {i | Flip DD ff i} ⊆ E := by
   have e : {i | Flip DD ff i} = {0} := by

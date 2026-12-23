@@ -12,8 +12,7 @@ An observation `o : S → O` restricts what the chooser may use.
   kernels of `follow`, each equal to its own finite-horizon limit (`V_follow_eq_L`).  With finitely
   many observations and choices, that union is also the limit of the states covered at each horizon.
 * A choice that may use the whole history of observations: the kernel of the choice system `beliefs`
-  on sets of possible states (`mem_V_beliefs_iff`), to which the theorems on choice systems, the
-  finite-witness characterization included, apply as they stand.
+  on sets of possible states (`mem_V_beliefs_iff`).
 -/
 
 set_option autoImplicit false

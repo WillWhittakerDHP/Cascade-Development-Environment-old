@@ -1,5 +1,5 @@
 import CascadeMemory.Inquiry.Issues.MentionSome
-import CascadeMemory.Settling.Obstructions.Inseparability
+import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 
 /-!
 # A choice of tests is sufficient exactly when it breaks every obstruction
@@ -10,8 +10,15 @@ Setting: situations `X`, a state `Γ : Set X`, a downward-closed issue `I : Issu
 agree with `x` on every chosen test) resolves `I`.
 
 `Inseparable t J Δ` says that no chosen test separates two points of `Δ`.  An `Obstruction` is relative to a choice: a
-nonempty non-resolving subset of `Γ` that `J` cannot split.  It is *not* `IsObstruction`, which is minimality of
-non-resolution, independent of tests; the forms with minimal obstructions below use the latter.
+nonempty non-resolving subset of `Γ` that `J` cannot split.  For `I = mentionSome R` it is a part of `Γ` with
+`Settling.Obstructions.AccessWitness.IsAObstruction` (`obstruction_mentionSome_iff`).  It is *not* `IsObstruction`,
+which is minimality of non-resolution, independent of tests; the forms with minimal obstructions below use the latter.
+
+For a downward-closed `I` a choice is sufficient iff it breaks every nonempty non-resolving part of `Γ`
+(`sufficient_iff_hits`), with no finiteness.  Over finitely many situations, and with `∅ ∈ I`, breaking the minimal
+obstructions is enough (`sufficient_iff_hits_minimal`); neither condition can be dropped (`hits_minimal_needs_finite`,
+`hits_minimal_needs_empty_mem`).  If `I` is pairwise witnessed, separating the unresolved pairs is enough
+(`sufficient_iff_separates_pairs`); in general it is not (`pair_separation_not_sufficient`).
 -/
 
 namespace Cascade.Choice.Transversal
@@ -38,9 +45,15 @@ def Sufficient (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Pr
 def Breaks (t : ι → X → O) (i : ι) (S : Set X) : Prop :=
   ∃ x ∈ S, ∃ y ∈ S, t i x ≠ t i y
 
-/-- An obstruction for `J`: a nonempty, non-resolving subset of `Γ` that `J` cannot split. -/
+/-- An obstruction for `J`: a nonempty, non-resolving subset of `Γ` that `J` cannot split.  At `I = mentionSome R` this
+is `S ⊆ Γ` with `Settling.Obstructions.AccessWitness.IsAObstruction R t J S` (`obstruction_mentionSome_iff`). -/
 def Obstruction (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ S : Set X) : Prop :=
   S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I ∧ Inseparable t J S
+
+theorem obstruction_mentionSome_iff {Y : Type} {R : X → Y → Prop} {t : ι → X → O} {J : Set ι} {Γ S : Set X} :
+    Obstruction (mentionSome R) t J Γ S ↔
+      S ⊆ Γ ∧ Settling.Obstructions.AccessWitness.IsAObstruction R t J S :=
+  and_congr_right fun _ => and_congr_right fun _ => and_comm
 
 variable {I : Issue X} {t : ι → X → O} {J : Set ι} {Γ : Set X}
 
@@ -69,15 +82,12 @@ theorem subset_jointCell_of_inseparable {S : Set X} {x : X} (hS : S ⊆ Γ) (hx 
     (h : Inseparable t J S) : S ⊆ jointCell t J Γ x :=
   fun y hy => ⟨hS hy, fun i hi => h i hi y hy x hx⟩
 
-/-- The joint cell is the fibre of the joint outcome map `y ↦ (i ↦ t i y)` (on `J`) through `x`,
-cut down to `Γ`. -/
 theorem jointCell_eq_preimage (t : ι → X → O) (J : Set ι) (Γ : Set X) (x : X) :
     jointCell t J Γ x = Γ ∩ (fun y (i : J) => t i y) ⁻¹' {fun i : J => t i x} := by
   ext y
   simp only [jointCell, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_preimage,
     Set.mem_singleton_iff, funext_iff, Subtype.forall]
 
-/-- **1a.** Sufficient iff there is no obstruction (no finiteness). -/
 theorem sufficient_iff_no_obstruction (hI : DownClosed I) :
     Sufficient I t J Γ ↔ ∀ S, ¬ Obstruction I t J Γ S := by
   constructor
@@ -87,8 +97,6 @@ theorem sufficient_iff_no_obstruction (hI : DownClosed I) :
     by_contra hc
     exact h _ ⟨jointCell_subset x, ⟨x, mem_jointCell_self hx⟩, hc, jointCell_inseparable x⟩
 
-/-- **1.** A choice of tests is sufficient iff it breaks every nonempty non-resolving subset of `Γ`
-(no finiteness; only the `→` direction uses downward closure). -/
 theorem sufficient_iff_hits (hI : DownClosed I) :
     Sufficient I t J Γ ↔ ∀ S ⊆ Γ, S.Nonempty → S ∉ I → ∃ i ∈ J, Breaks t i S := by
   rw [sufficient_iff_no_obstruction hI]
@@ -101,7 +109,6 @@ theorem sufficient_iff_hits (hI : DownClosed I) :
     obtain ⟨i, hi, hb⟩ := h S hSΓ hne hSI
     exact inseparable_iff_not_breaks.1 hins i hi hb
 
-/-- **1, corollary.** Sufficiency is upward closed in the choice of tests. -/
 theorem sufficient_mono (hI : DownClosed I) {J' : Set ι} (hJ : J ⊆ J')
     (h : Sufficient I t J Γ) : Sufficient I t J' Γ := by
   rw [sufficient_iff_hits hI] at h ⊢
@@ -109,8 +116,6 @@ theorem sufficient_mono (hI : DownClosed I) {J' : Set ι} (hJ : J ⊆ J')
   obtain ⟨i, hi, hb⟩ := h S hSΓ hne hSI
   exact ⟨i, hJ hi, hb⟩
 
-/-- **1, relative form.** Adding tests `B` to `A` is sufficient iff `B` breaks every obstruction
-left by `A`. -/
 theorem sufficient_union_iff (hI : DownClosed I) {A B : Set ι} :
     Sufficient I t (A ∪ B) Γ ↔ ∀ S, Obstruction I t A Γ S → ∃ i ∈ B, Breaks t i S := by
   rw [sufficient_iff_hits hI]
@@ -128,13 +133,10 @@ theorem sufficient_union_iff (hI : DownClosed I) {A B : Set ι} :
       obtain ⟨i, hi, hb⟩ := h S ⟨hSΓ, hne, hSI, inseparable_iff_not_breaks.2 hA⟩
       exact ⟨i, Or.inr hi, hb⟩
 
-/-- `sufficient_iff_hits` is the relative form at `A = ∅`. -/
 theorem sufficient_iff_hits' (hI : DownClosed I) :
     Sufficient I t J Γ ↔ ∀ S, Obstruction I t ∅ Γ S → ∃ i ∈ J, Breaks t i S := by
   rw [← sufficient_union_iff hI, Set.empty_union]
 
-/-- The outcome-cell form: "every fibre of the joint outcome map, cut to `Γ`, resolves".  No downward closure is
-needed. -/
 theorem sufficient_iff_cells (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔ ∀ c : J → O, Γ ∩ (fun y (i : J) => t i y) ⁻¹' {c} ∈ I := by
   constructor
@@ -155,8 +157,6 @@ theorem sufficient_iff_no_minimal_obstruction_in_cell [Finite X] (hI : DownClose
   rw [sufficient_iff_cells h0]
   exact outcome_cells_resolve_iff hI (fun y (i : J) => t i y) Γ
 
-/-- Breaking the minimal obstructions is enough.  Both finiteness and `∅ ∈ I` are needed (`hits_minimal_needs_finite`,
-`hits_minimal_needs_empty_mem`). -/
 theorem sufficient_iff_hits_minimal [Finite X] (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔ ∀ S ⊆ Γ, IsObstruction I S → ∃ i ∈ J, Breaks t i S := by
   rw [sufficient_iff_hits hI]
@@ -171,8 +171,6 @@ theorem sufficient_iff_hits_minimal [Finite X] (hI : DownClosed I) (h0 : (∅ : 
     obtain ⟨i, hi, hb⟩ := h S₀ (hS₀S.trans hSΓ) hob
     exact ⟨i, hi, hb.mono hS₀S⟩
 
-/-- The pair form.  `I` is pairwise witnessed when a state all of whose pairs resolve, resolves.  No finiteness is
-needed. -/
 theorem sufficient_iff_separates_pairs (hI : DownClosed I) (hP : PairwiseWitnessed I) :
     Sufficient I t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y := by
@@ -202,8 +200,6 @@ theorem sufficient_iff_separates_pairs_of_small_obstructions [Finite X] (hI : Do
       ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y :=
   sufficient_iff_separates_pairs hI (pairwiseWitnessed_iff.2 ⟨h0, hS⟩)
 
-/-- **3, function-valued relations.** For the partition issue of `q` (= `mentionSome` of the graph
-`q m = a`), a choice is sufficient iff it separates every pair of `Γ` with different answers. -/
 theorem sufficient_partIssue_iff {A : Type} [Nonempty A] (q : X → A) :
     Sufficient (partIssue q) t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, q x ≠ q y → ∃ i ∈ J, t i x ≠ t i y := by
@@ -222,9 +218,6 @@ end General
 
 section Boundary
 
-/-- Finiteness is needed in `sufficient_iff_hits_minimal`: on `ℕ` with `I` = finite sets, there are no minimal
-obstructions at all (`finiteSets_no_obstruction`), so the empty choice hits them all vacuously, yet it is
-not sufficient on `univ`. -/
 theorem hits_minimal_needs_finite :
     DownClosed ({s : Set ℕ | s.Finite} : Issue ℕ) ∧ (∅ : Set ℕ) ∈ ({s : Set ℕ | s.Finite} : Issue ℕ) ∧
     (∀ S ⊆ (Set.univ : Set ℕ), IsObstruction {s : Set ℕ | s.Finite} S →
@@ -235,8 +228,6 @@ theorem hits_minimal_needs_finite :
   have h1 : (jointCell (fun (_ : Unit) (_ : ℕ) => ()) ∅ Set.univ 0).Finite := h 0 trivial
   exact h1.subset fun y _ => ⟨trivial, fun i hi => hi.elim⟩
 
-/-- `∅ ∈ I` is needed in `sufficient_iff_hits_minimal`: for the empty issue and empty `Γ`, the (vacuously) sufficient
-empty choice fails to break the minimal obstruction `∅`. -/
 theorem hits_minimal_needs_empty_mem :
     DownClosed (∅ : Issue Unit) ∧ Sufficient (∅ : Issue Unit) (fun (_ : Unit) (_ : Unit) => ()) ∅ ∅ ∧
     ¬ (∀ S ⊆ (∅ : Set Unit), IsObstruction (∅ : Issue Unit) S →
@@ -248,21 +239,18 @@ theorem hits_minimal_needs_empty_mem :
 
 end Boundary
 
-/-! ## 4. The triangle: pairwise separation is not the criterion for relations -/
+/-! ## The triangle: pairwise separation is not the criterion for relations -/
 
 section Triangle
 
 /-- One test splitting off the point `0`. -/
 def split0 : Unit → Fin 3 → Bool := fun _ x => decide (x = 0)
 
-/-- With no tests at all, every pair of situations that fails to resolve `mentionSome Tri` is
-separated (vacuously: every pair resolves, `Tri_pairs`). -/
 theorem Tri_empty_separates_unresolved_pairs :
     ∀ x ∈ (Set.univ : Set (Fin 3)), ∀ y ∈ (Set.univ : Set (Fin 3)),
       ({x, y} : Set (Fin 3)) ∉ mentionSome Tri → ∃ i ∈ (∅ : Set Unit), split0 i x ≠ split0 i y :=
   fun x _ y _ h => absurd (Tri_pairs x y) h
 
-/-- ... yet the empty choice is not sufficient (its only cell is `univ`, `Tri_univ_not_mem`). -/
 theorem Tri_empty_not_sufficient : ¬ Sufficient (mentionSome Tri) split0 ∅ Set.univ := by
   intro h
   apply Tri_univ_not_mem
@@ -270,7 +258,6 @@ theorem Tri_empty_not_sufficient : ¬ Sufficient (mentionSome Tri) split0 ∅ Se
   intro y _
   exact ⟨trivial, fun i hi => hi.elim⟩
 
-/-- The single splitting test is sufficient (cells `{0}` and `{1,2}`). -/
 theorem Tri_split_sufficient : Sufficient (mentionSome Tri) split0 Set.univ Set.univ := by
   intro x _
   have key : ∀ x : Fin 3, ∃ b, ∀ w : Fin 3, decide (w = 0) = decide (x = 0) → Tri w b := by
@@ -278,7 +265,6 @@ theorem Tri_split_sufficient : Sufficient (mentionSome Tri) split0 Set.univ Set.
   obtain ⟨b, hb⟩ := key x
   exact ⟨b, fun w hw => hb w (hw.2 () trivial)⟩
 
-/-- **4.** For relations, "separates every unresolved pair" does not imply sufficiency. -/
 theorem pair_separation_not_sufficient :
     ∃ (I : Issue (Fin 3)) (t : Unit → Fin 3 → Bool) (J : Set Unit),
       DownClosed I ∧
@@ -288,8 +274,7 @@ theorem pair_separation_not_sufficient :
   ⟨_, split0, ∅, mentionSome_down Tri, Tri_empty_separates_unresolved_pairs,
     Tri_empty_not_sufficient⟩
 
-/-- The same through the general theorem: the triangle's obstruction `univ` is unbroken by `∅`.
-(An alternative proof of `Tri_empty_not_sufficient`, kept as an example.) -/
+/-- `Tri_empty_not_sufficient` from `sufficient_iff_hits`: the empty choice does not break the obstruction `univ`. -/
 example : ¬ Sufficient (mentionSome Tri) split0 ∅ Set.univ := by
   rw [sufficient_iff_hits (mentionSome_down Tri)]
   intro h

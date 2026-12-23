@@ -7,8 +7,7 @@ Among all relations with a given image along `r`, the largest is `pull r T`, and
 points of arrival and departure apart in every class of several members.  A constraint on the relations admitted can
 exclude either while some realization meets it.  In one example, admitting no cycles, at most one step out of a point,
 or only steps inside given parts excludes the largest, and symmetry excludes every relation that keeps the points apart
-(`constraints_exclude_extremes`).  So the proofs of `possible_iff` and `entailed_iff` need other witnesses for
-such a family.
+(`constraints_exclude_extremes`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +16,6 @@ namespace Cascade.Relational.Realizations
 
 open Relation
 
-/-- The classes are `{0, 1}` and `{2}`, each related to the other; the parts are `{0, 2}` and `{1}`. -/
 theorem constraints_exclude_extremes :
     let r : Fin 3 → Bool := (· == 2)
     let T : Bool → Bool → Prop := (· ≠ ·)

@@ -4,10 +4,10 @@ import CascadeMemory.Records.Determination.LinearReadings
 /-!
 # Forced failure, common causes and what a part has to expose about them
 
-The reliability with a part forced to fail is the conditional reliability given its failure exactly when the two
-events are uncorrelated.  A part that is independent of its surroundings given a cause `c` is described for every
-such surrounding by its conditional reliability `k c`, and a coarser description of the cause suffices iff `k` is
-a function of it.
+If a part fails with nonzero probability, the reliability with the part forced to fail is the conditional reliability
+given its failure exactly when the two events are uncorrelated (`forced_eq_conditional_iff`).  For a part that works
+with probability `k c` given a cause `c`, independently of its surroundings, a coarser description `τ` of the cause
+suffices for every question and every surrounding iff `k` is a function of `τ` (`exposure_suffices_iff`).
 -/
 
 set_option autoImplicit false

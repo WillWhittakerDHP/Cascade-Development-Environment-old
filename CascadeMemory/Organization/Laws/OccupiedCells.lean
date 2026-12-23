@@ -1,7 +1,11 @@
 import Organization.Laws
 
 /-!
-# Pointwise laws are what an organization of possibilities represents
+# Pointwise laws as organizations of possibilities
+
+A law is pointwise iff, for one set of allowed signatures, it says that every bearer lies in some cell of the
+organization of possibilities `AllowOrg` (`pointwise_iff_occupied_cells`).  `AllowOrg` drops a bearer whose signature is
+not allowed (`allow_disallowed_nowhere`).
 -/
 
 set_option autoImplicit false
@@ -9,10 +13,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.Laws.OccupiedCells
 open _root_.Organization.Laws _root_.Organization.Perspectives Cascade.PriorArt.Harel
 
-/-- A law is pointwise iff, for one set of allowed signatures, it says that every bearer lies in some cell of the
-organization of possibilities.  The allowed set of the law is the parameter of `AllowOrg`; a separable law, whose
-allowed set may vary with the bearer, need not have this form, and `AllowOrg` itself reports no violation: it drops a
-bearer whose signature is not allowed (`allow_disallowed_nowhere`). -/
 theorem pointwise_iff_occupied_cells {β P C : Type} (L : _root_.Organization.Laws.Law β P C) :
     Pointwise L ↔ ∃ allow : Set (P → Set C), ∀ c, L c ↔
       ∀ b, ∃ s : ASig allow, SetMeans (AllowOrg allow) (allowModel c allow) (.cell s) (.atom b) := by

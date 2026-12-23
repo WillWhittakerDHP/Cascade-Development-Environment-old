@@ -5,13 +5,12 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 # How many rounds of splitting are enough
 
 On a finite state space the coarsest stable refinement is reached after as many rounds as there are states
-(`approx_card_eq_csr`), and with finitely many labels, decidable steps and a decidable initial partition each round can
-be computed.  On an infinite state space no finite number of rounds need be enough, even when no state has
-more than one successor (`countdown_no_round_enough`), although the rounds then converge in the limit
-(`omegaApprox_eq_csr`).
+(`approx_card_eq_csr`), and with finitely many labels, decidable steps and a decidable initial partition each round is
+decidable (`decidableApprox`).  On an infinite state space no finite number of rounds need be enough, even when no state
+has more than one successor (`countdown_no_round_enough`).
 
-Future equivalence of total deterministic operations, for the words over an allowed alphabet, is such a coarsest stable
-refinement (`fut_iff_csr`).  So on a finite state space splitting the partition by present reports computes it.
+Future equivalence of total deterministic operations, for the words over an allowed alphabet, is the coarsest stable
+refinement of the partition by present reports (`fut_iff_csr`).
 -/
 
 set_option autoImplicit false

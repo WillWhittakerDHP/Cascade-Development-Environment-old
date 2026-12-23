@@ -9,8 +9,7 @@ question, a bounded route question in a context of its choice, from the answers 
 present, asking for a route within `1, 2, 4, …` until the first yes and then halving the interval finds `n` after at
 most `max 1 (2 * clog₂ n)` questions (`search_finds`).  No bound on the number of yes-or-no answers, whatever the
 questions, serves every `n` (`no_uniform_bound`).  If the passage may be absent, a policy that stops when it is absent
-gives the same answer for every large weight (`absent_or_heavy`), so none is right in every case.  This concerns a
-single passage; it is no method for recovering an arbitrary hidden network.
+gives the same answer for every large weight (`absent_or_heavy`), so none is right in every case.
 -/
 
 set_option autoImplicit false

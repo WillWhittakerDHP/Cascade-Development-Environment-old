@@ -8,13 +8,15 @@ import Mathlib.Tactic.IntervalCases
 /-!
 # An answered supplied question left unanalysed at the default policy
 
-Eighteen descriptions each denote bearer 0 or nothing, and the question is whether some description denotes
-nothing.  Without premises every ordering of the variables needs more than 100000 states just before its last
-reference variable, so that run is refused at the default policy.  Two sets of hypothetical premises keep the
-full search small.  Eighteen of them, each saying that one description denotes nothing, pin every reference as
-soon as it is processed, and the answer is yes.  A single contradiction leaves no state, and the reply is that
-no interpretation is admissible; there the single removal is refused too.  In both cases the scope is
-`notAnalysed`, so the hypothesis of `supplied_label_iff` that it is not is needed.
+Eighteen descriptions each denote bearer 0 or nothing, and the question is whether some description denotes nothing.
+Without premises every ordering of the variables needs more than 100000 states just before its last reference variable
+(`wide`), so that run is refused at the default policy (`refused`).  Two sets of hypothetical premises keep the full
+search small.  Eighteen of them, each saying that one description denotes nothing, pin every reference as soon as it
+is processed, and the answer is yes; if the search variables are only the answer, the existence of bearer 0 and the
+references, constraints that fix the first seventeen references one by one at one value keep the search within 100000
+states in every order (`states_of_fixed`).  A single contradiction leaves no state, and the reply is that no
+interpretation is admissible; there the single removal is refused too.  In both cases the scope is `notAnalysed`, so
+the hypothesis of `supplied_label_iff` that it is not is needed.
 -/
 
 set_option autoImplicit false
@@ -164,8 +166,6 @@ theorem reply_of_bound {cs : List Fml} (hv : validateSupplied (ask cs) = none)
       runFamily_fixed hv 100000 16, h, hr] at h'
     cases h'
 
-/-- Constraints that fix the referents of the first seventeen descriptions one by one keep the search small, whatever
-its order: a state can then differ from another only in the answer, in bearer 0 and in the last description. -/
 theorem states_of_fixed {cs : List Fml} (hvars : ∀ u ∈ allVars2 (I cs) (AtomTable.decider ⟨0, []⟩) q,
       (match u with | .ans => true | .ex b => b == 0 | .ref _ => true | _ => false) = true) (k : ℕ)
     (hfix : ∀ d < 17, ∃ φ ∈ cs, (∀ u ∈ (compile (I cs) (AtomTable.decider ⟨0, []⟩) [] [] φ).vars, u = .ref d) ∧

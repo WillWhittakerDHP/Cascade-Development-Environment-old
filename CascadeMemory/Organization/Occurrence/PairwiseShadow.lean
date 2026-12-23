@@ -3,7 +3,7 @@ import Organization.Occurrence
 import Cascade.Assembly
 
 /-!
-# B023 Target E: pairwise shadows of ternary relations, and keeping the occurrence node
+# Pairwise shadows of ternary relations, and keeping the occurrence node
 
 A ternary relation `R : A → B → C → Prop`. Its **pairwise shadow** is the triple of its
 three binary projections. The **join** of a triple `(P, Q, S)` is
@@ -16,14 +16,14 @@ three binary projections. The **join** of a triple `(P, Q, S)` is
   triple. Each fibre of `shadow` contains exactly one decomposable relation (its largest
   member), so `shadow` is injective on decomposable relations and `join ∘ shadow = id`
   exactly there.
-* Parity (`Organization.Occurrence.Parity.par`, release 1.0.1) has the same shadow as the
-  full relation on `Bool³` (from the release theorem `Organization.Occurrence.Parity.parity`),
-  but differs from it: `shadow` is not injective and `par` is not decomposable.
-* The cyclic triple `(≠, ≠, ≠)` on `Bool` (release `Cascade.Assembly.CyclicMarginals.cyclic`)
+* Parity (`Organization.Occurrence.Parity.par`) has the same shadow as the full relation on
+  `Bool³` (by `Organization.Occurrence.Parity.parity`), but differs from it: `shadow` is not injective and `par` is
+  not decomposable.
+* The cyclic triple `(≠, ≠, ≠)` on `Bool` (`Cascade.Assembly.CyclicMarginals.cyclic`)
   has every pairwise relation total, but empty join; it is the shadow of no relation.
 * Keeping the occurrence node: a ternary occurrence structure `ends : O → A × (B × C)`
-  (release `Organization.Occurrence.img`) determines its relation exactly, and forgetting
-  the occurrence node (pairwise co-occurrence) yields precisely the shadow.
+  (`Organization.Occurrence.img`) determines its relation, every relation is so obtained
+  (`rel_occOf`), and pairwise co-occurrence at two argument positions is the shadow (`shadow_rel`).
 -/
 
 namespace Cascade.Organization.Occurrence.PairwiseShadow
@@ -58,7 +58,6 @@ theorem join_mono {T T' : Triple A B C} (h : T.Le T') {a b c} :
     join T a b c → join T' a b c :=
   fun ⟨h1, h2, h3⟩ => ⟨h.1 _ _ h1, h.2.1 _ _ h2, h.2.2 _ _ h3⟩
 
-/-- `join ∘ shadow` is idempotent on shadows. -/
 theorem shadow_join_shadow (R : A → B → C → Prop) : shadow (join (shadow R)) = shadow R := by
   ext a b
   · exact ⟨fun ⟨_, h⟩ => h.1, fun ⟨c, h⟩ => ⟨c, le_join_shadow R h⟩⟩
@@ -71,14 +70,9 @@ example {R R' : A → B → C → Prop} (h : shadow R' = shadow R) {a b c}
     (hr : R' a b c) : join (shadow R) a b c := by
   rw [← h]; exact le_join_shadow R' hr
 
-/-- Pairwise-decomposable: the relation is the join of its own shadow.  An account that keeps only pairwise shadows gets a
-decomposable relation back by `join`, provided it knows that the relation is decomposable; other knowledge that leaves
-one relation with that shadow also suffices.  Without such knowledge it must keep the common occurrence with its argument
-positions (`rel`).  Whether a given triple is the shadow of any relation is a different question
-(`exists_shadow_eq_iff`). -/
+/-- Pairwise-decomposable: the relation is the join of its own shadow. -/
 def Decomposable (R : A → B → C → Prop) : Prop := join (shadow R) = R
 
-/-- Decomposable iff in the range of `join`. -/
 theorem decomposable_iff_exists_join (R : A → B → C → Prop) :
     Decomposable R ↔ ∃ T : Triple A B C, join T = R := by
   constructor
@@ -91,12 +85,10 @@ theorem decomposable_iff_exists_join (R : A → B → C → Prop) :
 theorem join_shadow_decomposable (R : A → B → C → Prop) : Decomposable (join (shadow R)) :=
   (decomposable_iff_exists_join _).2 ⟨_, rfl⟩
 
-/-- **Injectivity on decomposable relations.** -/
 theorem shadow_injOn_decomposable {R R' : A → B → C → Prop} (hR : Decomposable R)
     (hR' : Decomposable R') (h : shadow R = shadow R') : R = R' := by
   rw [← hR, ← hR', h]
 
-/-- Each fibre of `shadow` has exactly one decomposable member, namely `join (shadow R)`. -/
 theorem unique_decomposable_in_fibre (R : A → B → C → Prop) :
     ∃! R' : A → B → C → Prop, shadow R' = shadow R ∧ Decomposable R' :=
   ⟨join (shadow R), ⟨shadow_join_shadow R, join_shadow_decomposable R⟩,
@@ -106,8 +98,6 @@ theorem unique_decomposable_in_fibre (R : A → B → C → Prop) :
 /-! ## Parity: shadow is not injective -/
 
 open Organization.Occurrence.Parity in
-/-- The pairwise shadows of parity equal those of the full relation on `Bool³`
-(derived from the release theorem `parity`). -/
 theorem shadow_par_eq_top : shadow par = shadow (fun _ _ _ : Bool => True) := by
   obtain ⟨h1, h2, h3, -⟩ := parity
   ext a b
@@ -120,12 +110,10 @@ theorem par_ne_top : par ≠ fun _ _ _ : Bool => True := by
   intro h
   exact parity.2.2.2 (fun x y z => by rw [h]; trivial)
 
-/-- **`shadow` is not injective.** -/
 theorem shadow_not_injective : ¬ Function.Injective (shadow (A := Bool) (B := Bool) (C := Bool)) :=
   fun hinj => par_ne_top (hinj shadow_par_eq_top)
 
 open Organization.Occurrence.Parity in
-/-- Parity is not pairwise-decomposable: its join-of-shadows is the full relation. -/
 theorem par_not_decomposable : ¬ Decomposable par := by
   intro h
   apply par_ne_top
@@ -133,7 +121,6 @@ theorem par_not_decomposable : ¬ Decomposable par := by
   funext a b c
   exact propext ⟨fun _ => trivial, fun _ => ⟨⟨c, trivial⟩, ⟨b, trivial⟩, ⟨a, trivial⟩⟩⟩
 
-/-- The full relation is decomposable (it is the decomposable member of parity's fibre). -/
 theorem top_decomposable : Decomposable (fun _ _ _ : Bool => True) := by
   funext a b c
   exact propext ⟨fun _ => trivial, fun _ => ⟨⟨c, trivial⟩, ⟨b, trivial⟩, ⟨a, trivial⟩⟩⟩
@@ -147,8 +134,6 @@ theorem join_neTriple_empty (a b c : Bool) : ¬ join neTriple a b c := by
   rintro ⟨h1, h2, h3⟩
   exact Cascade.Assembly.CyclicMarginals.cyclic.2.2.2 ⟨a, b, c, h1, h3, fun e => h2 e.symm⟩
 
-/-- Every component of the cyclic triple is total (from the release theorem), yet it is the
-shadow of no ternary relation. -/
 theorem neTriple_total_not_shadow :
     (∀ x : Bool, ∃ y, neTriple.ab x y) ∧ ¬ ∃ R : Bool → Bool → Bool → Prop, shadow R = neTriple := by
   refine ⟨Cascade.Assembly.CyclicMarginals.cyclic.2.1, ?_⟩
@@ -164,16 +149,14 @@ theorem neTriple_total_not_shadow :
 open _root_.Organization.Occurrence
 
 /-- The relation carried by a ternary occurrence structure `ends : O → A × (B × C)`
-(an occurrence node joined to its three argument positions), via the release's `img`. -/
+(an occurrence node joined to its three argument positions), via `img`. -/
 def rel {O : Type} (ends : O → A × (B × C)) : A → B → C → Prop :=
   fun a b c => img ends a (b, c)
 
-/-- The canonical occurrence structure of a relation: one occurrence per tuple.  It represents the
-tuples it is given, and does not establish that the related things are in fact so related, a contact among them. -/
+/-- The canonical occurrence structure of a relation: one occurrence per tuple. -/
 def occOf (R : A → B → C → Prop) : {t : A × (B × C) // R t.1 t.2.1 t.2.2} → A × (B × C) :=
   Subtype.val
 
-/-- The occurrence structure recovers the relation exactly. -/
 theorem rel_occOf (R : A → B → C → Prop) : rel (occOf R) = R := by
   funext a b c
   apply propext
@@ -181,17 +164,6 @@ theorem rel_occOf (R : A → B → C → Prop) : rel (occOf R) = R := by
   · rintro ⟨⟨t, ht⟩, rfl⟩; exact ht
   · intro h; exact ⟨⟨(a, (b, c)), h⟩, rfl⟩
 
-/-- Hence relations are determined by their occurrence structures' images (keeping the
-occurrence node loses nothing). -/
-theorem occ_determines {R R' : A → B → C → Prop}
-    (h : rel (occOf R) = rel (occOf R')) : R = R' := by
-  rwa [rel_occOf, rel_occOf] at h
-
-/-- Forgetting the occurrence node: pairwise co-occurrence at two argument positions is
-exactly the pairwise shadow of the carried relation.  The right side is `Organization.Incidence.ShareW` of the
-participation incidence with positions kept apart: for `ends : O → (i : ι) → V i`, with any number of positions, unfolding
-`ShareW` for `fun (p : Σ i, V i) o => ends o p.1 = p.2` gives the realized tuples with the two given entries.
-`Organization.Occurrence.partInc` pools the positions, so its `ShareW` is the union over them and not the shadow. -/
 theorem shadow_rel {O : Type} (ends : O → A × (B × C)) :
     shadow (rel ends) =
       ⟨fun a b => ∃ o, (ends o).1 = a ∧ (ends o).2.1 = b,
@@ -209,13 +181,20 @@ theorem shadow_rel {O : Type} (ends : O → A × (B × C)) :
     · rintro ⟨o, rfl, rfl⟩; exact ⟨(ends o).1, o, rfl⟩
 
 open Organization.Occurrence.Parity in
-/-- **The parity witness, both ways.** The occurrence structures of `par` and of the full
-relation on `Bool³` carry different relations, while their pairwise co-occurrence data
-(their shadows) coincide. -/
 theorem par_occurrence_vs_shadow :
     rel (occOf par) ≠ rel (occOf fun _ _ _ : Bool => True) ∧
       shadow (rel (occOf par)) = shadow (rel (occOf fun _ _ _ : Bool => True)) := by
   rw [rel_occOf, rel_occOf]
   exact ⟨par_ne_top, shadow_par_eq_top⟩
+
+theorem shareW_positions_iff {O ι : Type} {V : ι → Type} (ends : O → ∀ i, V i) (i j : ι) (a : V i) (b : V j) :
+    _root_.Organization.Incidence.ShareW (fun (p : Σ i, V i) o => ends o p.1 = p.2) ⟨i, a⟩ ⟨j, b⟩ ↔
+      ∃ o, ends o i = a ∧ ends o j = b := Iff.rfl
+
+theorem shareW_partInc_iff {O P : Type} (ends : O → P × P) (a b : P) :
+    _root_.Organization.Incidence.ShareW (partInc ends) a b ↔ ∃ i j : Bool, _root_.Organization.Incidence.ShareW
+      (fun (p : Bool × P) o => (if p.1 then (ends o).1 else (ends o).2) = p.2) (i, a) (j, b) := by
+  simp only [_root_.Organization.Incidence.ShareW, partInc, Bool.exists_bool]
+  grind
 
 end Cascade.Organization.Occurrence.PairwiseShadow

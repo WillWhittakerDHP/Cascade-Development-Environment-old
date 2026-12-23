@@ -1,19 +1,13 @@
 import CascadeMemory.RankedRuns.PenalizedField.FinitePenalty
 
 /-!
-# Which revisions the least record is for
+# Revisions that are penalties
 
 A revision is a penalty on the further question iff it lowers no cost and raises explanations with the same answer
-to that question equally (`exists_penalty_iff`); withdrawing a ground, re-addressing a report and changing the rule
-that assigned the costs need not do either, and `SameRecord` need not decide the field after a revision that is not such
-a penalty (`answer_revision_not_determined`).  Among penalties, `SameRecord` is already the coarsest record that can be
-updated by them (`sameRecord_iff_stable`).  When the argmin sets are all the same, a penalty either
+to that question equally (`exists_penalty_iff`).  `SameRecord` need not decide the field after a revision that is not
+such a penalty (`answer_revision_not_determined`).  Among penalties, `SameRecord` is the coarsest relation that is kept
+by them and gives equal fields (`sameRecord_iff_stable`).  When the argmin sets are all the same, a penalty either
 keeps the whole common set or empties the field (`field_of_const`).
-
-What must be kept for revisions that are not penalties is open in general.  One such class is settled: when reports are
-only withdrawn, the record is the field as a function of the withdrawn sets
-(`Cascade.Answer.Field.Repricing.Overwrites.withdrawals_iff`), and `card_withdrawal_records_le` there bounds how many
-such records there are.  How the numbers of states needed for penalties and for other revisions compare is open.
 -/
 
 set_option autoImplicit false

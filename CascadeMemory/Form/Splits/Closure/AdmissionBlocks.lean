@@ -9,11 +9,8 @@ exactly its splittings relative to `Γ` along partitions coarser than `r` (`spli
 relative splitting that cuts a group of `r` is not seen there.
 
 Take `r = rΓ`, the finest splitting of `Γ`, and let `rD` be the finest splitting of `C ∩ Γ`.  The finest
-partition that respects `Γ` and along which `C` splits is `rΓ ⊔ rD` (`finest_respecting`).  This attributes
-dependencies in part.  Coordinates related by `rΓ` are tied by the admission alone, whatever `C` is; the
-further ties of `rΓ ⊔ rD` appear only with the verdict `C`.  A pair related by both `rΓ` and `rD` is not
-attributed to one side.  Which ties are due to the chosen description of the parts is open: both partitions
-are relative to the given coordinates, and an invertible recoding can remove a tie
+partition that respects `Γ` and along which `C` splits relative to `Γ` is `rΓ ⊔ rD` (`finest_respecting`).  Both
+partitions are relative to the given coordinates: an invertible recoding can remove a tie
 (`Recoding.XorRecoding.rect_image`).
 -/
 

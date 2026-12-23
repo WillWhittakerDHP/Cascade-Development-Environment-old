@@ -6,7 +6,7 @@ import CascadeMemory.Withdrawal.Cuts.Composition
 
 `GlueCond` gives each matching pair of halves a whole with the same readings and no more violations.  The pair's own
 violations may then be those of no whole, so the readings and violations together are not preserved by
-reconstruction from the halves.
+reconstruction from the halves (`glueCond_not_preserves`).
 -/
 
 set_option autoImplicit false

@@ -2,15 +2,12 @@ import Cascade.Support
 import Cascade.Supply
 
 /-!
-Gen 9 recovery, evaluator B — statement-level checks against Version N.
+# Conservative supply on yes/no questions, and the case of a unique support
 
-1. `conservative_iff_polar`: Gen 9's "no-information law" (`pullback_statuses_iff_covers`, 1March10) in N's terms,
-   with yes/no questions only and WITHOUT the `Extends` premise.
-2. `resolves_iff_excludes`: a set of observations resolves a question iff, on the family of answer-separated pairs,
-   the premises "the pair agrees on observation i" exclude everything — so N's support theory
-   (`Cascade.Support`) is the theory of minimal sufficient observation sets (Gen 9 `Evidence`, 1March06).
-3. `support_unique_of_essential_excludes`: if the essential premises already exclude, they are the unique support
-   (Gen 9 `necessary_unique_minimal`).
+* `conservative_iff_polar`: a supply is conservative (`Cascade.Supply.Conservative`) as soon as it changes the set of
+  possible answers of no yes/no question.
+* `support_unique_of_essential_excludes`: when the essential premises of a finite catalogue already exclude, they are
+  its only support.
 -/
 
 namespace Cascade.Support.Resolution
@@ -36,32 +33,6 @@ theorem conservative_iff_polar {M M' : Type} {Γ : Set M} {Γ' : Set M'} {π : M
       obtain ⟨m', hm', he⟩ := h1
       have : π m' = m := by simpa using he
       exact ⟨m', hm', this⟩
-
-section Obs
-variable {M ι α A : Type}
-
-/-- The answer-separated pairs of a family. -/
-def sepPairs (Γ : Set M) (q : M → A) : Set (M × M) := {p | p.1 ∈ Γ ∧ p.2 ∈ Γ ∧ q p.1 ≠ q p.2}
-
-/-- Premise `i`: the pair agrees on observation `i`. -/
-def agreeAt (obs : ι → M → α) (i : ι) (p : M × M) : Prop := obs i p.1 = obs i p.2
-
-theorem resolves_iff_excludes (Γ : Set M) (obs : ι → M → α) (q : M → A) (S : Set ι) :
-    (∀ m ∈ Γ, ∀ m' ∈ Γ, (∀ i ∈ S, obs i m = obs i m') → q m = q m') ↔
-      Excludes (sepPairs Γ q) (agreeAt obs) (fun _ : M × M => ()) Set.univ S := by
-  constructor
-  · rintro h ⟨m, m'⟩ ⟨⟨hm, hm', hq⟩, hag⟩ _
-    exact hq (h m hm m' hm' hag)
-  · intro h m hm m' hm' hag
-    by_contra hq
-    exact h (m, m') ⟨⟨hm, hm', hq⟩, hag⟩ trivial
-
-/-- Inside any finite resolving set there is an inclusion-minimal resolving set (N's `exists_support`). -/
-theorem exists_minimal_resolving [DecidableEq ι] (Γ : Set M) (obs : ι → M → α) (q : M → A) (T : Finset ι)
-    (hT : ∀ m ∈ Γ, ∀ m' ∈ Γ, (∀ i ∈ T, obs i m = obs i m') → q m = q m') :
-    ∃ S ⊆ T, IsSupport (sepPairs Γ q) (agreeAt obs) (fun _ : M × M => ()) Set.univ (↑T) (↑S) :=
-  exists_support T (Set.Subset.refl _) ((resolves_iff_excludes Γ obs q ↑T).1 hT)
-end Obs
 
 theorem support_unique_of_essential_excludes {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A}
     {X : Set A} [DecidableEq P] (C : Finset P) (hC : Excludes base prem q X ↑C)

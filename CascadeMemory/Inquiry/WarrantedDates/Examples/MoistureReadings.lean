@@ -4,11 +4,13 @@ import CascadeMemory.Inquiry.WarrantedDates.Examples.MoistureIndex
 /-!
 # The moisture ledger: single courses, unobserved exposure, and what each reading resolves
 
-One fully known course can lose and regain acceptability.  With the initial value known and the
-exposure not, the value is determined at dates `0` and `2` and not at date `1`.  For the question
-whether the material stayed acceptable through date 2, the exposure bit and the date-1 reading
-resolve every history and the exact date-2 reading none.  A reading of the drying amount can
-resolve nothing about the date-4 verdict while resolving its grounds.
+One fully known course can lose and regain acceptability (`single_course_alternates`).  With the initial value and
+the drying amount known and the exposure not, the value is determined at every date but `1`
+(`value_determined_iff_ne_one`).  For the question whether the values stayed acceptable through date `2`, over the
+histories the report allows, the exposure bit and the date-1 reading resolve every history and the exact date-2 reading
+none (`through2_resolvedBy`).  With `d` known to be
+`1` or `2` and the report retained, the date-4 verdict needs no reading; once the report is withdrawn no history is
+resolved until `d` is read, and then exactly those with `d = 2` are (`drying_reading_resolves_only_grounds`).
 -/
 
 set_option autoImplicit false
@@ -25,7 +27,6 @@ theorem value_determined_iff_ne_one (x d t : ℕ) :
       t ≠ 1 := by
   rcases t with _ | _ | _ | _ | _ | t <;> simp [course]
 
-/-- Histories are pairs `(x, e)` allowed by the report `x ≤ 1`, with the drying amount `d` known. -/
 theorem through2_resolvedBy (d : ℕ) :
     let H : Set (ℕ × ℕ) := {p | p.1 ≤ 1 ∧ p.2 ≤ 1}
     let Q : ℕ × ℕ → Prop := fun p => ∀ t ≤ 2, course p.1 p.2 d t ≤ 1
@@ -54,9 +55,6 @@ theorem through2_resolvedBy (d : ℕ) :
     simp only at this
     omega
 
-/-- Histories are pairs `(x, d)` with `d` known to be `1` or `2`; `n = 1` with the report `x ≤ 1`,
-`n = 2` once it is withdrawn.  With the report the date-4 verdict needs no reading.  Without it no
-history is resolved until `d` is read, and then exactly those with `d = 2` are. -/
 theorem drying_reading_resolves_only_grounds (e : ℕ) :
     let H : ℕ → Set (ℕ × ℕ) := fun n => {p | p.1 ≤ n ∧ (p.2 = 1 ∨ p.2 = 2)}
     let Q : ℕ × ℕ → Prop := fun p => course p.1 e p.2 4 ≤ 1
@@ -91,7 +89,6 @@ theorem drying_reading_resolves_only_grounds (e : ℕ) :
       rw [hQ, hQ]
       omega
 
-/-- Learning `d = 2` frees the report `r` at date 4 only: it is still needed at dates `0` and `2`. -/
 theorem needR_d2 : W true [2] = [0, 2, 3, 4] ∧ W false [2] = [3, 4] ∧ needR [2] = [0, 2] := by decide
 
 end Cascade.Inquiry.WarrantedDates.Examples.MoistureIndex

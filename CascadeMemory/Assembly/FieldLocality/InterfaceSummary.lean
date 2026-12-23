@@ -9,8 +9,7 @@ value and answer it leaves (`fields_eq_iff_interface_answers`).  Equality of the
 profiles on the tests `{x | ι x = v ∧ q x = a}`, the pieces into which the answers of `q` cut the interface fibres:
 `(v, a)` is in the set of `i` iff an occurring inside part passing `i` lies in the test of `v` and `a`.  For a single
 outside evidence `o`, `LocalAmalgamation.fieldEqQ_class_iff_localAmalg` writes the field as the union, over the
-interface values `v` that `o` leaves possible, of the slices `{a | (v, a) is in the set of i}`; so a restricted class
-of outside evidences needs only these unions, one for each `o` in the class.
+interface values `v` that `o` leaves possible, of the slices `{a | (v, a) is in the set of i}`.
 
 An inside target is a function of the interface value (`Observation.Filtering.Counterexamples.IfaceFactor`, which is
 `Resolves Γ (val S) (q ∘ S.ins)` unfolded) exactly when the outside part determines it and it amalgamates locally for

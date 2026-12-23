@@ -3,10 +3,10 @@ import CascadeMemory.Organization.Containment.PairLaw
 /-!
 # Witnesses sharing at most one whole do not make negations jointly lawful
 
-Four names `B`, `E`, `X`, `Y` have three perfect matchings, and each of `T₁`, `T₂`, `T₃` may be split along two of
-them (`Φ`). Each of two negations has a lawful faithful realization with the accepted inclusions, and its witness can be
-taken in the wholes `T₁`, `B`, `E`, respectively `T₂`, `B`, `X`, which share only `B`. No lawful faithful realization
-has both: the two witnesses fix two matchings, and the members separating `T₃` from the others need one of these.
+Four names `B`, `E`, `X`, `Y` have three perfect matchings, and each of `T₁`, `T₂`, `T₃` is included in the unions along
+two of them (`Φ`). Each of two negations has a lawful faithful realization with the accepted inclusions, and its witness
+can be taken in the wholes `T₁`, `B`, `E`, respectively `T₂`, `B`, `X`, which share only `B`. No lawful faithful
+realization has both (`joint_negations_fail`).
 -/
 
 set_option autoImplicit false
@@ -80,7 +80,6 @@ theorem not_joint {U : Type} {F : N7 → Set U} (hF : Faithful F) (hL : PairLaw 
     rcases key r hr with rfl | rfl | rfl | rfl <;> tauto
   tauto
 
-/-- In the first two clauses `x` is the witness of the negation. -/
 theorem joint_negations_fail :
     (∃ (U : Type) (F : N7 → Set U) (x : U), Faithful F ∧ PairLaw F ∧ (∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2) ∧
         ¬ unionF F {T₁} ⊆ unionF F {X, Y} ∧ {g | x ∈ F g} = {T₁, B, E}) ∧

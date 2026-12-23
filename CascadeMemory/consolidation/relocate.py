@@ -22,7 +22,7 @@ batch mapping σ over declarations, namespaces and module paths, and prove that 
     relocate.py residue (--sigma FILE ...) [--root DIR]         non-Lean text that still names an old name or path
     relocate.py set-aside --moves FILE [--phase P] --commission ID
         Takes files out of the population verbatim: history, scratch and negative controls to directories the build
-        leaves out, tooling and pinned sources to compiled directories (`tree.py` settings, `compiled`).  Certified
+        leaves out, tooling to a compiled directory (`tree.py` settings, `compiled`).  Certified
         when the remaining population is unchanged (module map only for a compiled file whose name moves, its
         importers' import lines following), each file is byte-identical where it went and nothing left imports a
         file set out of the build; ledgered as a `remove` entry.
@@ -31,7 +31,7 @@ batch mapping σ over declarations, namespaces and module paths, and prove that 
 for a namespace split across files: in that module's file its `namespace`/`end` lines follow the rule, its
 declarations take the longest matching rule (a file rule winning a tie with a global one), and auto-named instances are predicted from it.  An `open F (a b)`
 list whose names go to several namespaces becomes one line per namespace; an `open F` of a namespace σ empties opens
-where its members went.  Files in compiled directories (Inherited, Pinned, Tooling) are compiled and read
+where its members went.  Files in compiled directories (Inherited, Tooling) are compiled and read
 with the tree but never edited.  When a batch changes subjects' modules, namespaces or sources, subject.json is
 rewritten, the account's declaration references (`{{lean …}}`, `{{use …}}`, `grounds:`, `partial:`) that σ would
 leave naming nothing or something else are rewritten to a form naming the same declaration (prose is not touched),
@@ -74,7 +74,7 @@ _ID_COMP = f"(?:«[^»\\n]+»|[{_ID_FIRST}][{_ID_REST}]*)"
 IDENT_TOKEN = re.compile(_ID_COMP + r"(?:\." + _ID_COMP + ")*")
 TEXT_SUFFIXES = (".md", ".json", ".jsonl", ".py", ".toml", ".txt", ".yml", ".yaml", ".csv", ".tsv")
 RESIDUE_SKIP = (".git", ".lake", ".work", "node_modules", "__pycache__")
-HISTORY = ("ledger", "receipts", "returns", "RECOVERIES", "Pinned", "releases", "pins")   # left alone, listed apart
+HISTORY = ("ledger", "receipts", "returns", "RECOVERIES", "releases", "pins")   # left alone, listed apart
 
 
 class Halt(Exception):
@@ -969,7 +969,7 @@ class Planner:
                 self.refusals.append({"kind": "module not placed in the target layout", "names": [m + " -> " + nm]})
             elif new_rel != st.repo_rel(rel):
                 self.file_moves[rel] = new_rel
-        # a compiled file (Inherited, Pinned, Tooling: never edited) that imports a module this batch renames
+        # a compiled file (Inherited, Tooling: never edited) that imports a module this batch renames
         # would be left with a stale import, built or not: refused, never silently broken
         moving = {m for m, nm in self.module_map.items() if nm != m}
         stale = []
@@ -2623,7 +2623,7 @@ def apply(state, batches, authority, store=None, jobs=2, setup=None, say=print, 
 
 # ------------------------------------------------------------------------------------------------- setting aside
 
-SET_ASIDE_REASONS = ("history", "scratch", "negative control", "tooling", "pinned")
+SET_ASIDE_REASONS = ("history", "scratch", "negative control", "tooling")
 
 
 def canon(name):
@@ -2661,7 +2661,7 @@ def declared_unread(state):
 
 def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=None):
     """Take files out of the population, verbatim (DESIGN §14; lead's ruling, CE-38): history, scratch and negative
-    controls to directories the build leaves out; tooling and pinned sources to compiled directories (compiled
+    controls to directories the build leaves out; tooling to a compiled directory (compiled
     when imported, never edited).  One step, all or nothing.  Its check: the remaining population's facts are
     M0 under the identity (a compiled file whose module name changes is moved by the module map, and its importers'
     import lines follow), every file is byte-identical at its destination, and nothing left in the population
@@ -2714,7 +2714,7 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
         if not i["compiled"]:
             if users:
                 refusals.append(f"{i['from']}: imported by {', '.join(users[:3])}; only a compiled directory "
-                                "(Tooling, Pinned) may hold an imported file")
+                                "(Tooling) may hold an imported file")
             continue
         if i["new_module"] == i["old_module"]:
             continue
@@ -3126,7 +3126,7 @@ def main(argv=None, kind=None):
     cp.add_argument("--corpus"); cp.add_argument("--json", action="store_true")
     rp = sub.add_parser("residue"); _spec_args(rp); rp.add_argument("--json", action="store_true")
     sp = sub.add_parser("set-aside", help="take files out of the population verbatim (history, scratch, controls, "
-                                          "tooling, pinned), certified and ledgered")
+                                          "tooling), certified and ledgered")
     sp.add_argument("--moves", required=True, help='JSON: a list of {"from", "to", "reason"} (repository paths), or '
                                                    '{"set_aside": {PHASE: [...]}} with --phase')
     sp.add_argument("--phase"); sp.add_argument("--commission"); sp.add_argument("--participant")

@@ -2,13 +2,11 @@ import Organization.Incidence
 import Cascade.Observation
 
 /-!
-# What incidence adds to membership and reach
+# Membership and reach do not determine reach after a removal
 
-Parts are incident with connections.  Two arrangements can have the same parts and the same pairs of parts joined
-by some connection, hence the same reach within every number of steps, and differ in whether one part still reaches
-another once a given connection is removed.  So membership with reach does not settle that question:
-something about which connections join which parts must be kept as well.  The incidence itself suffices; a coarser
-record can too, such as reach after that removal.  Every connection here ends on some part.
+Parts are incident with connections, and every connection ends on some part.  Two arrangements can have the same parts
+and the same pairs of parts joined by some connection, hence the same reach within every number of steps, and differ in
+whether one part still reaches another once a given connection is removed (`membership_reach_not_resolves`).
 -/
 
 set_option autoImplicit false

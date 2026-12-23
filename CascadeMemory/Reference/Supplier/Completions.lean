@@ -8,13 +8,14 @@ import CascadeMemory.Reference.Supplier.ConstrainedIntervals
 Each completion of a presentation supplies the structural relations (`Cascade.Form.Pres.completionAtoms`), and there is
 no bound on its leaves.  A reference question about one completion is a question about a finite table
 (`possibleAnsA_completionTable`), and about all of them a question about the tables of the completions of one bounded
-size (`possibleAnsOver_completions_iff`), so every such question has an exact procedure.
+size (`possibleAnsOver_completions_iff`), which is a finite search with computed tests.  The tables are in the
+vocabulary of the evaluator of supplied tables (`completionTable_inVocabulary`).
 
 When containment is sound and the known connections are resolved, two completions suffice for the answers whose
-condition reads routes with one polarity (`possibleAnsOver_completions_ends`): the top if constraints and condition read routes
-only positively, the bottom if only negatively.  So if the body reads routes only positively, and the presupposition and
-the constraints do not read them, yes is possible iff it is at the top, no iff it is at the bottom, and inapplicable iff
-it is at either.
+condition reads routes with one polarity (`possibleAnsOver_completions_ends`): the top if constraints and condition read
+routes only positively, the bottom if only negatively.  So if the body reads routes only positively, and the
+presupposition and the constraints do not read them, yes is possible iff it is at the top, no iff it is at the bottom,
+and inapplicable iff it is at either.
 -/
 
 set_option autoImplicit false
@@ -28,8 +29,6 @@ open Cascade.Form.LeafClaim.SmallCompletions (BoolOneSided size exists_small_com
 
 variable {A U : Atoms} {I : InputA} {q : Cascade.Question} {a : Ans} {P : Pres} {G : Comp}
 
-/-- An answer stays possible when each structural relation grows where the constraints and the condition of the answer
-read it positively and shrinks where they read it negatively. -/
 theorem PossibleAnsA.of_occ
     (h : ∀ φ ∈ (translateQ I.laws q).condOf a :: I.constraints.map (translate I.laws), ∀ k : Key,
       (k.rel ∈ φ.occ true → ∀ b, A.holds k b → U.holds k b) ∧ (k.rel ∈ φ.occ false → ∀ b, U.holds k b → A.holds k b))
@@ -101,8 +100,6 @@ def referenceBound (P : Pres) (I : InputA) (q : Cascade.Question) : ℕ :=
     | .reaches _ ℓ => ℓ + 3
     | _ => 2).sum + 1 + P.refs.length + 2 * P.known.length)
 
-/-- The right side is a finite search with computed tests, over tables that the evaluator of supplied tables accepts
-(`completionTable_inVocabulary`, `Cascade.Reference.Supplied.runTable_eq_semanticAnswerA`). -/
 theorem possibleAnsOver_completions_iff : PossibleAnsOver (completions P) I q a ↔
     ∃ o e, P.completesB (finComp (referenceBound P I q) o e) = true ∧
       PossibleAnsA (completionTable P (finComp (referenceBound P I q) o e) I q).toAtoms I q a := by

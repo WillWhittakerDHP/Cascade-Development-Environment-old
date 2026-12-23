@@ -4,13 +4,10 @@ import CascadeMemory.Organization.CellScope.ExtensionReadings
 /-!
 # The verdicts a partly decided classification leaves possible
 
-The verdicts over all completions of a classification grade its reply: they are one verdict exactly when the reply is
-stable (`completionVerdicts_eq_singleton_iff`).  On the class-blob fragment finitely many completions attain them all
-(`mem_completionVerdicts_iff`).  With every membership decided they are the possible verdicts over the listing extensions
-(`completionVerdicts_of_decided`).
-
-They are what a record leaves possible when it says nothing beyond its decided entries.  If it also relates open entries,
-for instance by making two classes exclusive, only some completions are permitted and fewer verdicts may be possible.
+The verdicts over all completions of a classification are one verdict exactly when the verdict is stable
+(`completionVerdicts_eq_singleton_iff`).  On the class-blob fragment finitely many completions attain them all
+(`mem_completionVerdicts_iff`).  With every membership decided they are the possible verdicts over the listing
+extensions (`completionVerdicts_of_decided`).
 -/
 
 set_option autoImplicit false
@@ -18,7 +15,8 @@ set_option autoImplicit false
 namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 
-/-- The verdicts attained when more bearers may be listed and the entries of listed bearers that `D` leaves out may change. -/
+/-- The verdicts attained when more bearers may be listed and the entries of listed bearers that `D` leaves out may
+change. -/
 def completionVerdicts (D : ℕ → ℕ → Prop) (S : Spec) (I : Input) (q : Question) : Set Verdict :=
   {v | ∃ S', Completion D S S' ∧ semanticAnswer { I with org := S'.org } q = v}
 
@@ -67,7 +65,8 @@ theorem mem_completionVerdicts_iff (hk : ∀ k ∈ relevantKeysC I.toA q, k.whol
       · cases h : S'.cls j b <;> cases h' : S.cls j b <;> simp [extend, changeEntries, hbS, hj', hb, h, h']
       · by_cases hb' : b ∈ S'.bs <;> simp_all [extend, changeEntries, assignOn, mem_unlistedCands]
   · rintro ⟨T, _, hT, α, e⟩
-    refine ⟨extend (changeEntries S T) (unlistedCands S I) (assignOn α), ⟨rfl, rfl, fun b hb => List.mem_append_left _ hb, fun k b hb hD => ?_⟩, e⟩
+    refine ⟨extend (changeEntries S T) (unlistedCands S I) (assignOn α),
+      ⟨rfl, rfl, fun b hb => List.mem_append_left _ hb, fun k b hb hD => ?_⟩, e⟩
     have : (k, b) ∉ T := fun hm => hT _ hm hD
     simp [extend, changeEntries, hb, this]
 

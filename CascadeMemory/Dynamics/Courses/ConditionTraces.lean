@@ -4,22 +4,21 @@ import CascadeMemory.Dynamics.Courses.Simulation
 # What a word does to a condition, read off the traces of the condition
 
 `CondTrace S C x w v`: some run along `w` from `x` shows the values `v` of `C`.  A word permits a passage when some
-trace of it passes (`permits_iff`), and forces one when it has a trace and all its traces pass (`forces_iff`).  So
-both depend on the traces alone, a linear-time datum, and a simulation respecting `C` carries traces forward
-(`condTrace_of_sim`).
+trace of it passes (`permits_iff`), and forces one when it has a trace and all its traces pass (`forces_iff`).  A
+simulation respecting `C` carries traces forward (`condTrace_of_sim`).
 
 `Forces` ignores courses that block before the word is spent; `ForcesMax` counts them.  They agree under a total law
 (`forcesMax_iff_forces`).
 
-A relation re-permits every witnessed passage iff it lies in `fun x z => Permits S C x ≤ Permits S C z`, by
-definition.  Inside this relation, as inside any other, there is a greatest simulation (`isGreatest_sim`).
-`Examples/TraceLimits.lean` separates these notions.
+Inside any relation there is a greatest simulation, where a simulation is `IsSim` with the condition `True`, which says
+only that steps are matched (`isGreatest_sim`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Dynamics.Courses
 open Runs
+open Bisimulation (LTS)
 
 variable {X L : Type} {S : LTS X L} {C : X → Prop}
 
@@ -27,14 +26,14 @@ variable {X L : Type} {S : LTS X L} {C : X → Prop}
 inductive CondTrace (S : LTS X L) (C : X → Prop) : X → List L → List Prop → Prop
   | nil (x : X) : CondTrace S C x [] [C x]
   | cons {x y : X} {a : L} {w : List L} {v : List Prop} :
-      S.step x a y → CondTrace S C y w v → CondTrace S C x (a :: w) (C x :: v)
+      S.step a x y → CondTrace S C y w v → CondTrace S C x (a :: w) (C x :: v)
 
 /-- The same for a maximal course along the word, which may block before the word is spent. -/
 inductive MaxTrace (S : LTS X L) (C : X → Prop) : X → List L → List Prop → Prop
   | nil (x : X) : MaxTrace S C x [] [C x]
   | cons {x y : X} {a : L} {w : List L} {v : List Prop} :
-      S.step x a y → MaxTrace S C y w v → MaxTrace S C x (a :: w) (C x :: v)
-  | block {x : X} {a : L} {w : List L} : (∀ y, ¬ S.step x a y) → MaxTrace S C x (a :: w) [C x]
+      S.step a x y → MaxTrace S C y w v → MaxTrace S C x (a :: w) (C x :: v)
+  | block {x : X} {a : L} {w : List L} : (∀ y, ¬ S.step a x y) → MaxTrace S C x (a :: w) [C x]
 
 /-- The condition fails somewhere and holds at the end. -/
 def Passes (v : List Prop) : Prop := (∃ p ∈ v, ¬ p) ∧ v.getLast? = some True
@@ -144,7 +143,6 @@ theorem forcesMax_iff_forces (hT : Total S) {x : X} {w : List L} : ForcesMax S C
 
 /-! ## The greatest simulation inside a relation -/
 
-/-- With the condition `True`, `IsSim` says only that steps are matched. -/
 theorem isGreatest_sim (S : LTS X L) (q : X → X → Prop) :
     IsGreatest {r | IsSim S (fun _ => True) r ∧ r ≤ q}
       fun x z => ∃ r, (IsSim S (fun _ => True) r ∧ r ≤ q) ∧ r x z := by

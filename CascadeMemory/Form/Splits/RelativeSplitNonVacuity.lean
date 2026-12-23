@@ -3,10 +3,10 @@ import CascadeMemory.Form.Splits.RelativeSplits
 /-!
 # The relative-split classification: an instance and a needed hypothesis
 
-* Non-vacuity of `Bool3.classification`: a concrete role form (majority on the
-  admitted set where `H → L`).
+* `classification_nonvacuous`: a criterion with a role form, hence with both splits and all three flips of
+  `Bool3.classification`: majority on the admitted set where `H → L`.
 * The flip in coordinate 1 is needed in `three_values_of_and1_or1`: with `X1 = Bool`,
-  AND and OR splits along `{1}|{2,3}` coexist with flips in coordinates 2 and 3.
+  AND and OR splits along `{1}|{2,3}` coexist with flips in coordinates 2 and 3 (`flip1_needed`).
 -/
 
 namespace Cascade.Form.Splits.RelativeSplit.NonVacuity
@@ -29,8 +29,6 @@ theorem classification_nonvacuous :
   (classification Γm Qm).2 ⟨0, 1, 2, by decide, by decide, by decide, false, false, false,
     roleForm_example⟩
 
-/-- Without the coordinate-1 flip: `Q = x.2.1 && x.2.2` on all of `Bool³` has an AND and
-an OR split along `{1}|{2,3}` (with constant singleton predicates) and flips in 2 and 3. -/
 theorem flip1_needed :
     AndSplit1 (Set.univ : Set B3) (fun x => x.2.1 && x.2.2) ∧
     OrSplit1 (Set.univ : Set B3) (fun x => x.2.1 && x.2.2) ∧

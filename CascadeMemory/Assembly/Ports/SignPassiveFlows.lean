@@ -2,19 +2,14 @@ import CascadeMemory.Answer.Coarse.CoarseRecordFields
 import CascadeMemory.Observation.Recovery.PotentialReadings
 
 /-!
-# What the sign of drop times flow gives on a graph and over a step
+# The sign of drop times flow on a graph and over a step
 
-On a finite directed graph with node potentials, drop times flow summed over the parts is potential times net outflow
-summed over the nodes (`Observation.Recovery.PotentialReadings.val_eq_sum_div`, with the flows as coefficients).
-So if the listed flows balance at every node, and drop times flow is positive in each part that carries flow, no part
-carries any (`flow_eq_zero_of_balanced`).  Given the potentials and the members' laws, a nonzero listed flow therefore
-refutes balance at some node.  The product need not be a power.
+On a finite directed graph with node potentials, if the flows balance at every node, and drop times flow is positive in
+each part that carries flow, no part carries any (`flow_eq_zero_of_balanced`).
 
 In a conserving step a difference `d` between two stores falls by the amount transferred times `x + y`, their level
 changes per unit.  Under a sign-passive law, a step that takes no more than the stored difference does not reverse it,
-and lowers it whenever something flows (`step_iff`).  The premises are of four kinds: the sign of the flow; a content
-law with conservation, which gives the form of the new difference; no retained flow, so that the law reads the present
-difference; and the bound on the step.
+and lowers it exactly when something flows (`step_iff`).
 -/
 
 set_option autoImplicit false

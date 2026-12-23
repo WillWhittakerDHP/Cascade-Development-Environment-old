@@ -37,8 +37,6 @@ theorem exists_union_iff_irect {XL XR T : Type} {C : Type*} (σL : XL → T) (σ
     · rintro c (hc | hc)
       exacts [hc y hxy, hc x hxy]
 
-/-- With no separator, "both halves are `false`" is a union of violations of the halves although neither half alone
-decides it, and "the halves are equal" is not such a union. -/
 theorem disjunction_union_not_one_sided :
     let both : Bool → Bool → Set Unit := fun x y => {_c | ¬ (x = false ∧ y = false)}
     let same : Bool → Bool → Set Unit := fun x y => {_c | x ≠ y}
@@ -68,9 +66,6 @@ theorem admV_joint_iff {XL XR W U V C : Type*} (qL : XL → U) (vL : XL → Set 
   ⟨fun ⟨w, h1, h2, h⟩ => ⟨⟨w, subset_union_right.trans h⟩, h1, h2, subset_union_left.trans h⟩,
     fun ⟨w, h1, h2, h⟩ => ⟨w, h1, h2, union_subset h w.2⟩⟩
 
-/-- Three segments: one that copies its value and violates nothing, then the two of `joint_overadmits`. At the first cut
-the violations of a whole are the union of those of its halves, and the product is exact. At the second they are not, and
-with nothing withdrawn the product of the three admits a pair of readings that no whole admits. -/
 theorem second_cut_overadmits :
     let vL : Bool × Bool → Set Req := fun p => if p.1 = p.2 then ∅ else {Req.e12}
     let vR : Bool × Bool → Set Req := fun p => if p.1 = p.2 then ∅ else {Req.e23}

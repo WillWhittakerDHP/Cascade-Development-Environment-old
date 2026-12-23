@@ -8,9 +8,7 @@ Take the reference language without bearer literals (`exists_`, `refIs`) but wit
 supplier vary with the interpretation.  If finitely many bearers are referred to, two pairs of supplier and
 interpretation agree on this language exactly when an injective renaming carries the referents of one to those of the
 other and keeps the attribute values and structural facts of each (`renamed_iff_agree`).  Facts about bearers that are
-not referred to do not matter.  So a retagging that takes the supplier along is never noticed.  Under a fixed supplier
-a structural atom can be added without noticing a retagging only if it holds of all bearers or of none
-(`test_neutral_iff`).
+not referred to do not matter.
 -/
 
 set_option autoImplicit false

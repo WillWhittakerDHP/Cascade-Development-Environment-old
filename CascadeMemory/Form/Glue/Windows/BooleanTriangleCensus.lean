@@ -2,7 +2,7 @@
 # Census of the Boolean triangle carriers
 
 All 256 carriers `S ⊆ (Fin 2)^3` with the three pair readings `xy, yz, xz`. For each carrier,
-every attainable family `e k ⊆ range (v k)` is enumerated, and we test:
+every attainable family `e k ⊆ range (v k)` is enumerated, and the following are tested:
 * gluing under overlap agreement (∀∃ form, as `Cascade.Form.Glue.Windows.Examples.OverlapAgree`);
 * gluing under join-consistency (as `Cascade.Form.Glue.JoinInterface.JoinConsistent`);
 * eliminability of the full index set (as `Cascade.Form.Glue.JoinInterface.Eliminable`, unfolded for

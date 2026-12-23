@@ -8,7 +8,8 @@ import CascadeMemory.Histories.Edits.CorrectionReach
   (`Examples.Hidden`).
 * **Well-foundedness** of the justification graph is needed for both as well (`Examples.Cycle`).
 * `CorrectionReach.withdraw_fresh_eq_iff` is an equivalence for the entries left standing.  For the families only one
-  direction holds: they can agree although the criterion fails (`Examples.FamilyConverse`).
+  direction holds: they can agree although the criterion fails
+  (`Examples.FamilyConverse.criterion_fails_families_agree`).
 * An entry survives a withdrawal when some derivation avoids the withdrawn entries *as assertions*; every derivation may
   still pass through a withdrawn entry that is itself derived (`Examples.NodeAvoidance`).
 * `ExactConditions.edit_unchanged_iff` is about an edit of one condition with the others fixed.  Editing one entry's
@@ -39,7 +40,6 @@ theorem selfRule_not_local : ¬ Local S selfRule := by
   have := h 0 (fun _ => none) (fun _ => some 0) (fun u hu => absurd hu (not_dep _ _))
   simp [selfRule] at this
 
-/-- Two consistent assignments: determination fails without locality (acyclicity holds). -/
 theorem not_unique :
     Consistent (fun _ => true) selfRule (fun _ => none) (fun _ => none) ∧
       Consistent (fun _ => true) selfRule (fun _ => none) (fun _ => some 0) ∧
@@ -90,7 +90,6 @@ theorem not_wf : ¬ WellFounded (flip S.Dep) := by
   have := h.asymmetric (a := 1) (b := 2)
   exact this dep21 dep12
 
-/-- Two consistent assignments for the same stored contents. -/
 theorem not_unique :
     Consistent Edits.Examples.ChainComputed.allC rule ![some 7, none, none] ![some 7, none, none] ∧
       Consistent Edits.Examples.ChainComputed.allC rule ![some 7, none, none] ![some 7, some 5, some 5] := by
@@ -103,8 +102,6 @@ theorem not_reach (d : Fin 3) (hd : d ≠ 0) : ¬ Reach S Edits.Examples.ChainCo
   · exact hd h.symm
   · exact not_dep_to0 c hc
 
-/-- **The bound `changed_sub_computed_reach` fails without well-foundedness**: correcting the stored
-entry `0` (7 to 3), a consistent recomputation changes entry `1`, which is not reachable from `0`. -/
 theorem bound_fails :
     Consistent Edits.Examples.ChainComputed.allC rule ![some 7, none, none] ![some 7, none, none] ∧
       Consistent Edits.Examples.ChainComputed.allC rule ![some 3, none, none] ![some 3, some 5, some 5] ∧
@@ -154,9 +151,6 @@ open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 
 open Examples.ThreeAlternatives
 
-/-- With unchanged recomputed contents, the criterion fails (entry `2` keeps standing through `1`
-after the closure is withdrawn), yet the withdraw-then-fresh family equals the transitive
-re-derivation family. -/
 theorem criterion_fails_families_agree :
     (∃ d ∈ Down SB 0, In SB (env s \ Down SB 0) d) ∧
       fam SB (tcorrect SB (fun _ => true) 0 s.content s) =
@@ -178,7 +172,7 @@ theorem criterion_fails_families_agree :
         exfalso
         rw [in_otherB _ 0 (by decide)] at ht
         simp at ht
-      · exact h1 t ⟨⟨h0t, h2t⟩, in_mono Set.diff_subset ht⟩ c hc
+      · exact h1 t ⟨⟨h0t, h2t⟩, ht.mono Set.diff_subset⟩ c hc
   · rintro ⟨hb, h1, h2⟩
     refine ⟨hb, fun t ht c hc => h1 t ?_ c hc, h2⟩
     obtain ⟨⟨h0t, h2t⟩, hin⟩ := ht
@@ -189,7 +183,7 @@ theorem criterion_fails_families_agree :
 
 end Cascade.Histories.Edits.Limits.Examples.FamilyConverse
 
-/-! ## "No derivation avoiding the withdrawn set" must mean avoiding it as assertions -/
+/-! ## Survival through a withdrawn entry that is derived -/
 
 namespace Cascade.Histories.Edits.Limits.Examples.NodeAvoidance
 open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
@@ -197,15 +191,13 @@ open Cascade.Histories.Edits Cascade.Histories.Edits.CorrectionReach Classical
 /-- `0` rests on `1`; `2` rests on `0`. -/
 def S : Setup Unit (Fin 3) := ⟨Set.univ, fun t => if t = 0 then {{1}} else if t = 2 then {{0}} else ∅⟩
 
-/-- Withdraw `0` from `{0, 1}`: `2` survives, though its only justification lies inside the
-withdrawn set (every derivation of `2` passes through the node `0`). -/
 theorem survives_through_withdrawn_node :
     In S ({0, 1} \ {0}) 2 ∧ (∀ B ∈ S.just 2, B ⊆ ({0} : Set (Fin 3))) ∧
       (2 : Fin 3) ∉ ({0, 1} \ {0} : Set (Fin 3)) := by
   refine ⟨?_, ?_, by simp⟩
-  · refine In.derived (B := {0}) (by simp [S]) fun u hu => ?_
+  · refine .derived (A := {0}) (by simp [S]) fun u hu => ?_
     rw [Set.mem_singleton_iff] at hu; subst hu
-    exact In.derived (B := {1}) (by simp [S]) fun v hv => In.asserted (by
+    exact .derived (A := {1}) (by simp [S]) fun v hv => .asserted (by
       rw [Set.mem_singleton_iff] at hv; subst hv; simp)
   · intro B hB; simp [S] at hB; subst hB; exact le_rfl
 
@@ -236,7 +228,7 @@ theorem fam_eq (t : St Bool (Fin 2) Bool) (hc : ∀ e, 0 < t.cnt e) (b : Bool)
   simp only [Set.mem_singleton_iff]
   constructor
   · rintro ⟨-, h⟩
-    have := h 1 (In.asserted (hc 1)) b h1
+    have := h 1 (.asserted (hc 1)) b h1
     rw [hl1] at this; exact this
   · rintro rfl
     refine ⟨trivial, fun e _ c hc' => ?_⟩

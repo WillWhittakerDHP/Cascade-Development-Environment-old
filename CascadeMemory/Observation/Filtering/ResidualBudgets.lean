@@ -7,15 +7,16 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 # When possible values carry an unspent budget
 
 Under a summed budget the later possibilities depend on the budget each value has left.  For the unit budget on
-positions, with exact readings, the least record for all later readings is the greatest residual at each possible next
-position (`fut_iff_reserve_post`); the greatest residual at each present position suffices (`reserve_post_mono`) and
-says more than the readings show (`present_reserve_not_recoverable`).
+positions, with exact readings, two families allow the same later readings iff they have the same greatest residual at
+each possible next position (`fut_iff_reserve_post`).  The greatest residual at each present position suffices
+(`reserve_post_mono`) and is not determined by the later readings (`present_reserve_not_recoverable`).
 
-For an unchanging value read at a cost, let a reading at `x` be able to cost any nonnegative amount.  On a declared
+For an unchanging value read at a cost, let a reading at `x` be able to cost any nonnegative amount.  On a
 collection of residual functions the set of possible values updates exactly iff it determines the residual at each of
-its points (`exists_update_iff_residual_determined`).  Squared errors with a summed budget have this property at each
-known date after the first reading (`possible_update_of_length`), although one possible value can have different continuations
-(`same_value_different_next`) and the set without the date does not suffice (`date_needed`).
+its points (`exists_update_iff_residual_determined`).  With squared errors and a summed budget, the set and the number
+of readings, at least one, determine the set after the next reading (`possible_update_of_length`).  One possible value
+can have different continuations (`same_value_different_next`), and the set without the number of readings does not
+determine the residual (`date_needed`).
 -/
 
 set_option autoImplicit false
@@ -23,6 +24,7 @@ set_option autoImplicit false
 namespace Cascade.Observation.Filtering
 
 open Cascade.Family
+open _root_.Organization.Incidence (exImg)
 open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut)
 
 /-! ## The unit budget on positions -/
@@ -35,7 +37,7 @@ def reserve (Γ : Set (ℤ × ℕ)) : Set (ℤ × ℕ) := {p | ∃ c, p.2 ≤ c 
 def readStep (Γ : Set (ℤ × ℕ)) (y : ℤ) : Set (ℤ × ℕ) := Retention.condUpdate Rb Ob y Γ
 
 theorem reserve_post_mono {Γ Γ' : Set (ℤ × ℕ)} (h : reserve Γ ⊆ reserve Γ') :
-    reserve (post Rb Γ) ⊆ reserve (post Rb Γ') := by
+    reserve (exImg Rb Γ) ⊆ reserve (exImg Rb Γ') := by
   rintro ⟨x, n⟩ ⟨c, hn, ⟨z, b⟩, hm, hr⟩
   obtain ⟨b', hb, hm'⟩ := h (show (z, b) ∈ reserve Γ from ⟨b, le_rfl, hm⟩)
   simp only [Rb] at hn hr hb
@@ -44,14 +46,13 @@ theorem reserve_post_mono {Γ Γ' : Set (ℤ × ℕ)} (h : reserve Γ ⊆ reserv
   · exact ⟨b' - 1, by simp only; omega, _, hm', .inr ⟨by simp only; omega, hx, rfl⟩⟩
 
 theorem reserve_readStep (Γ : Set (ℤ × ℕ)) (y : ℤ) :
-    reserve (readStep Γ y) = {p ∈ reserve (post Rb Γ) | p.1 = y} := by
+    reserve (readStep Γ y) = {p ∈ reserve (exImg Rb Γ) | p.1 = y} := by
   ext ⟨x, n⟩
   exact ⟨fun ⟨c, h, hm, hy⟩ => ⟨⟨c, h, hm⟩, hy⟩, fun ⟨⟨c, h, hm⟩, hy⟩ => ⟨c, h, hm, hy⟩⟩
 
-theorem nonempty_iff_reserve_post {Γ : Set (ℤ × ℕ)} : Γ.Nonempty ↔ (reserve (post Rb Γ)).Nonempty :=
+theorem nonempty_iff_reserve_post {Γ : Set (ℤ × ℕ)} : Γ.Nonempty ↔ (reserve (exImg Rb Γ)).Nonempty :=
   ⟨fun ⟨m, hm⟩ => ⟨m, m.2, le_rfl, m, hm, .inl ⟨rfl, rfl⟩⟩, fun ⟨_, _, _, m, hm, _⟩ => ⟨m, hm⟩⟩
 
-/-- From position `x`, some word of readings is compatible exactly with a residual of at least `n`. -/
 theorem exists_word_iff_residual (n : ℕ) (x : ℤ) : ∃ w : List ℤ, ∀ Γ : Set (ℤ × ℕ), (∀ p ∈ Γ, p.1 = x) →
     ((runOps readStep Γ w).Nonempty ↔ ∃ p ∈ Γ, n ≤ p.2) := by
   induction n generalizing x with
@@ -68,10 +69,10 @@ theorem exists_word_iff_residual (n : ℕ) (x : ℤ) : ∃ w : List ℤ, ∀ Γ 
       exact ⟨(x + 1, m.2 - 1), ⟨⟨m, hm, .inr ⟨by omega, .inl (by simp [this]), rfl⟩⟩, rfl⟩, by simp only; omega⟩
 
 theorem fut_iff_reserve_post {Γ Γ' : Set (ℤ × ℕ)} :
-    Fut readStep Set.Nonempty Set.univ Γ Γ' ↔ reserve (post Rb Γ) = reserve (post Rb Γ') := by
+    Fut readStep Set.Nonempty Set.univ Γ Γ' ↔ reserve (exImg Rb Γ) = reserve (exImg Rb Γ') := by
   constructor
   · have key : ∀ Γ Γ', Fut readStep Set.Nonempty Set.univ Γ Γ' →
-        reserve (post Rb Γ) ⊆ reserve (post Rb Γ') := by
+        reserve (exImg Rb Γ) ⊆ reserve (exImg Rb Γ') := by
       rintro Γ Γ' h ⟨x, n⟩ ⟨c, hn, hm⟩
       obtain ⟨w, hw⟩ := exists_word_iff_residual n x
       obtain ⟨⟨z, c'⟩, ⟨hm', hz⟩, hn'⟩ := (hw (readStep Γ' x) fun p hp => hp.2).1
@@ -79,20 +80,19 @@ theorem fut_iff_reserve_post {Γ Γ' : Set (ℤ × ℕ)} :
       obtain rfl : z = x := hz
       exact ⟨c', hn', hm'⟩
     exact fun h => (key _ _ h).antisymm (key _ _ fun w hw => (h w hw).symm)
-  · refine le_fut (fun Γ Γ' => reserve (post Rb Γ) = reserve (post Rb Γ'))
+  · refine le_fut (fun Γ Γ' => reserve (exImg Rb Γ) = reserve (exImg Rb Γ'))
       (fun Γ Γ' h => propext (by rw [nonempty_iff_reserve_post, h, ← nonempty_iff_reserve_post]))
       fun Γ Γ' y _ h => ?_
     have e : reserve (readStep Γ y) = reserve (readStep Γ' y) := by rw [reserve_readStep, reserve_readStep, h]
     exact (reserve_post_mono e.subset).antisymm (reserve_post_mono e.superset)
 
-/-- The residual at `1` cannot be seen behind the neighbours, which can move there with one unit left. -/
 theorem present_reserve_not_recoverable :
     let Γ (b : ℕ) : Set (ℤ × ℕ) := {(0, 2), (1, b), (2, 2)}
     Fut readStep Set.Nonempty Set.univ (Γ 0) (Γ 1) ∧ Prod.fst '' Γ 0 = Prod.fst '' Γ 1 ∧
       reserve (Γ 0) ≠ reserve (Γ 1) := by
   refine ⟨fut_iff_reserve_post.2 ?_, by simp [Set.image_insert_eq], fun h => ?_⟩
   · ext ⟨x, n⟩
-    simp only [reserve, post, Rb, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, exists_eq_or_imp,
+    simp only [reserve, exImg, Rb, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, exists_eq_or_imp,
       exists_eq_left]
     constructor <;> rintro ⟨c, hn, h⟩
     · by_cases hx : x = 1
@@ -158,8 +158,10 @@ theorem quadResidual_eq_of_possible {ys ys' : List ℝ} (hne : ys ≠ []) (hl : 
     rw [hset zs hz, Set.mem_ofPred_eq] at hx
     have : 0 ≤ (x - zs.sum / ys.length) ^ 2 / (ys.length : ℝ)⁻¹ := by positivity
     linarith
-  obtain ⟨e1, e2⟩ := Counterexamples.sublevel_determines (inv_pos.2 hn) (hd ys rfl hp) (hd ys' hl.symm (h ▸ hp))
-    (by rw [← hset ys rfl, ← hset ys' hl.symm, h])
+  obtain ⟨e1, e2⟩ := Retention.ellipsoid_determines (Q := fun x : ℝ => x ^ 2 / (ys.length : ℝ)⁻¹)
+    (fun _ _ => by positivity) (fun s x => by simp only [smul_eq_mul]; ring) (hd ys rfl hp) (hd ys' hl.symm (h ▸ hp))
+    ((hset ys rfl).symm.trans (h.trans (hset ys' hl.symm)))
+  replace e2 := e2 ⟨1, one_ne_zero⟩
   funext x; rw [key ys rfl, key ys' hl.symm, e1, e2]
 
 theorem possible_update_of_length : ∃ Ψ : ℕ → Set ℝ → ℝ → Set ℝ, ∀ ys ≠ [], ∀ y,

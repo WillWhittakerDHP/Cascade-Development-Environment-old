@@ -5,13 +5,12 @@ import CascadeMemory.Records.Determination.NormalizedLaws
 /-!
 # Records at a fixed value, normalized laws, and the laws the records cannot tell apart
 
-`recordsDetermine_iff` asks for determination at every value the records might take.  At one value the records
-settle exactly what admissible configurations settle on the support that value leaves possible
-(`fixed_records_determine_iff`); if some law with those records is positive everywhere, nothing is gained
-(`fixed_records_determine_iff_of_pos`).  For normalized laws only the empty set drops out of the coefficient
-condition.  The signed weights invisible to the records are spanned by parity measures.  The single numbers
-`P(all of T work)` for listed `T` fix `P(Q)` iff every `T` with nonzero coefficient is listed
-(`joint_work_probabilities_determine_iff`).
+At one value of the records, they fix `P(Q)` iff they determine it on the support that value leaves possible
+(`fixed_records_determine_iff`); if some law with those records is positive everywhere, this is the coefficient
+condition of `recordsDetermine_iff` (`fixed_records_determine_iff_of_pos`).  For normalized laws only the empty set
+drops out of the coefficient condition (`recordsDetermine_normalized_iff`).  The signed weights invisible to the records
+are spanned by parity measures (`records_eq_zero_iff_mem_span_parity`).  The single numbers `P(all of T work)` for
+listed `T` fix `P(Q)` iff every `T` with nonzero coefficient is listed (`joint_work_probabilities_determine_iff`).
 -/
 
 set_option autoImplicit false
@@ -29,8 +28,8 @@ def recordMap (R : κ → Finset ι) :
   LinearMap.pi fun j => recordLaw (res (R j))
 
 lemma recordMap_eq_iff (R : κ → Finset ι) (μ ν : (ι → Bool) → ℚ) :
-    recordMap R μ = recordMap R ν ↔ SameRecords R μ ν := by
-  simp only [funext_iff, SameRecords, recordMap, LinearMap.pi_apply, recordLaw_apply, record]
+    recordMap R μ = recordMap R ν ↔ SameRecords R μ ν :=
+  funext_iff
 
 lemma P_eq_dotProduct (w : (ι → Bool) → ℚ) (Q : (ι → Bool) → Bool) : P w Q = w ⬝ᵥ qv Q :=
   P_eq_sum_mul w Q
@@ -64,7 +63,7 @@ theorem recordsDetermine_normalized_iff (R : κ → Finset ι) (Q : (ι → Bool
     cases o with
     | none =>
       have hmass : ∀ (w : (ι → Bool) → ℚ) (v : (∅ : Finset ι) → Bool), record w ∅ v = ∑ ω, w ω :=
-        fun w v => sum_congr rfl fun ω _ => if_pos (Subsingleton.elim _ _)
+        fun w v => (record_apply _ _ _).trans <| sum_congr rfl fun ω _ => if_pos (Subsingleton.elim _ _)
       funext v; exact (hmass μ v).trans ((h1.trans h2.symm).trans (hmass ν v).symm)
     | some j => exact hr j
   rw [h1, recordsDetermine_iff]

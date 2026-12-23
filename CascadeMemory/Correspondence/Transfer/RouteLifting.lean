@@ -4,10 +4,11 @@ import CascadeMemory.Correspondence.Transfer.FamilyTransfer
 /-!
 # Lifting coarse routes: one pair of points, and the limit of the entry-to-exit condition
 
-A fine route is a chain of hops: inside a fibre to a point where a step leaves it.  So a route joins two given points
-when, along some coarse path, each entry reaches an exit used next.  Entry-to-exit reachability in every fibre is
-sufficient for lifting every coarse route and not necessary.  Coarse steps inside a fibre do not matter to coarse
-routes between distinct fibres.
+A fine route is a chain of hops, each inside a fibre to a point where a step leaves it, and then a path inside the last
+fibre (`reflTransGen_iff_hops`).  Entry-to-exit reachability in every fibre is sufficient for lifting every coarse
+route between distinct fibres (`push_transGen_of_entryExit`) and not necessary (`entryExit_not_necessary`, where every
+coarse route lifts through `4 → 5 → 6` and the entry `1` does not reach the exit `2`).  Coarse steps inside a fibre do
+not matter to coarse routes between distinct fibres (`transGen_pushOff_iff`).
 -/
 
 set_option autoImplicit false
@@ -63,8 +64,6 @@ theorem reflTransGen_iff_hops (f : α → β) (R : α → α → Prop) (a b : α
     | refl => exact .refl
     | tail _ h ih => obtain ⟨d, hd, hs, _⟩ := h; exact (ih.trans (mono hd)).tail hs
 
-/-- Steps 0→1, 2→3, 4→5→6 with fibres `{0,4}`, `{1,2,5}`, `{3,6}`: every coarse route lifts through 4→5→6, and the
-entry 1 does not reach the exit 2. -/
 theorem entryExit_not_necessary :
     let R : Fin 7 → Fin 7 → Prop := fun a b => (a, b) ∈ [(0, 1), (2, 3), (4, 5), (5, 6)]
     let f : Fin 7 → Fin 3 := ![0, 1, 1, 2, 0, 1, 2]

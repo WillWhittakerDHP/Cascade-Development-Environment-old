@@ -7,15 +7,13 @@ import Cascade.Examples.SuppliedLanding
 # When one supplier gives the verdict of a family of suppliers
 
 A supplier gives the verdict of a family on a question exactly when it decides, as a representative, which
-answers are possible (`semanticAnswerA_eq_over_iff`).  So a family of structures, none of them supplied, has
-content beyond one fixed structure, for that input and question, exactly when no supplier does so.  A member does
-so exactly when every answer possible at some member is possible at it (`semanticAnswerA_eq_over_iff_of_mem`).
+answers are possible (`semanticAnswerA_eq_over_iff`).  A member does so exactly when every answer possible at some
+member is possible at it (`semanticAnswerA_eq_over_iff_of_mem`).
 
 * The upper end of a consistent interval gives the verdict when the constraints read the structural relations
   positively, or only through assemblies `a(t) ↔ κ(t)` with an attribute that every report on it affirms, and no
   condition for an answer reads a structural relation, or such an attribute, negatively
-  (`AtomInterval.upper_verdict`).  The hypotheses survive deleting constraints or reports, changing policies, and
-  changing the possible entries of an interval that stays consistent.
+  (`AtomInterval.upper_verdict`).
 * The condition on the question is needed: over an interval, with no constraint and no report, a question that
   reads one class positively can have a verdict that no supplier gives (`DecidingMember.interval_exceeds_suppliers`).
 -/
@@ -167,8 +165,7 @@ theorem interval_exceeds_suppliers :
   exact ⟨h, fun A => by rw [h, qExt_semantic]; simp⟩
 
 open Cascade.Examples.SuppliedLanding in
-/-- The union of the suppliers of the landing gives the family's verdict for every selection of premises, with no
-verdict computed. -/
+/-- The union of the suppliers of the landing gives the family's verdict for every selection of premises. -/
 example (P : Premises) : semanticAnswerA (upper P).toAtoms (input P) qLand =
     semanticAnswerOver (family P).denote (input P) qLand := by
   refine AtomInterval.upper_verdict (V := ⟨5, [], classEntries (supplyRange P) (bodyRange P)⟩)

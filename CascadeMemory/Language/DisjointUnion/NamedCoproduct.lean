@@ -9,7 +9,7 @@ summands are identified.  Homomorphisms out of it are families of homomorphisms 
 (`existsUnique_hom_coproduct`).  The coproduct of a family `Γ`, with any partial names and no assumption of
 visibility, decides "somewhere" for every positive existential sentence iff `Γ` is nonempty and positive existentially
 directed (`coproduct_decides_iff`).  A path through a named element can hold in the coproduct and in no member
-(`path_through_name`): atoms that share an element need not come from one summand, as they do in `union`.
+(`path_through_name`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +27,7 @@ def SameName (I : κ → Interp σ E) (p q : κ × E) : Prop :=
 open Classical in
 /-- **The coproduct** of interpretations: the disjoint sum of the carriers with the denotations of each name
 identified; domains, extents and denotations are the unions of the images.  An element that a name fuses may lie in the
-domains of several summands.  Without denoting names nothing is identified, and this is a copy of `union`. -/
+domains of several summands. -/
 noncomputable def coproduct (I : κ → Interp σ E) : Interp σ (Quot (SameName I)) where
   dom s := {q | ∃ k, ∃ e ∈ (I k).dom s, q = Quot.mk _ (k, e)}
   const c := if h : ∃ p : κ × E, (I p.1).const c = some p.2 then some (Quot.mk _ h.choose) else none
@@ -80,7 +80,8 @@ def ElementFact.In (J : Interp σ E') (f : E → E') : ElementFact σ E → Prop
   | .const c e => J.const c = some (f e)
   | .holds r es => J.holds r (es.map f)
 
-theorem exists_posEx_of_facts [Nonempty E] {I : Interp σ E} (L : List (ElementFact σ E)) (hL : ∀ a ∈ L, a.In I.visiblePart id) :
+theorem exists_posEx_of_facts [Nonempty E] {I : Interp σ E} (L : List (ElementFact σ E))
+    (hL : ∀ a ∈ L, a.In I.visiblePart id) :
     ∃ φ : Formula σ, φ.PosEx ∧ sat I Assign.empty φ ∧
       ∀ J : Interp σ E, ∃ f : E → E, sat J Assign.empty φ → ∀ a ∈ L, a.In J f := by
   classical
@@ -114,7 +115,8 @@ theorem exists_posEx_of_facts [Nonempty E] {I : Interp σ E} (L : List (ElementF
       split_ifs at h with hs
       cases h
       simpa only [hg e he] using hs.choose_spec
-    · set ρ : Assign E := fun x => if x ∈ Q.map Prod.fst then some (S.getD x (Classical.arbitrary E)) else Assign.empty x
+    · set ρ : Assign E := fun x => if x ∈ Q.map Prod.fst then some (S.getD x (Classical.arbitrary E))
+          else Assign.empty x
       have he e (he : e ∈ S) : (t e).eval I ρ = some e := by
         by_cases h : ∃ c, I.const c = some e
         · simp only [t, dif_pos h]; exact h.choose_spec
@@ -180,8 +182,10 @@ theorem exists_ultraproduct_of_directed [Nonempty E] (hne : Γ.Nonempty) (hD : D
   refine ⟨Finset F, .of atTop, M, fun k => ?_⟩
   have hU (a : ElementFact σ E) (ha : a.In k.1.visiblePart id) :
       ∀ᶠ L in ((Ultrafilter.of atTop : Ultrafilter (Finset F)) : Filter (Finset F)), a.In (M L).1 (f L k) :=
-    Ultrafilter.of_le _ ((eventually_ge_atTop {⟨(k, a), ha⟩}).mono fun L hL => hf L _ (hL (Finset.mem_singleton_self _)))
-  have ho := fun e => germ_out_ofFun (F := ((Ultrafilter.of atTop : Ultrafilter (Finset F)) : Filter (Finset F))) fun L => f L k e
+    Ultrafilter.of_le _ ((eventually_ge_atTop {⟨(k, a), ha⟩}).mono fun L hL =>
+      hf L _ (hL (Finset.mem_singleton_self _)))
+  have ho := fun e => germ_out_ofFun
+    (F := ((Ultrafilter.of atTop : Ultrafilter (Finset F)) : Filter (Finset F))) fun L => f L k e
   refine ⟨⟨fun e => Germ.ofFun fun L => f L k e, fun s e h => ?_, fun c e h => ?_, fun r es h => ?_⟩⟩
   · filter_upwards [hU (.dom s e) h, ho e] with L h h'
     rwa [h']
@@ -193,7 +197,8 @@ theorem exists_ultraproduct_of_directed [Nonempty E] (hne : Γ.Nonempty) (hD : D
     rw [List.map_map]
     exact (congrArg _ (List.map_congr_left fun e he => h' e (List.mem_toFinset.2 he))).mpr h
 
-theorem reachable_of_coproduct {k : κ} {e : E} (h : (coproduct I).Reachable (Quot.mk _ (k, e))) : (I k).Reachable e := by
+theorem reachable_of_coproduct {k : κ} {e : E} (h : (coproduct I).Reachable (Quot.mk _ (k, e))) :
+    (I k).Reachable e := by
   let R : Quot (SameName I) → Prop := Quot.lift (fun p => (I p.1).Reachable p.2) fun p q ⟨c, hp, hq⟩ =>
     propext (iff_of_true (.inr ⟨c, hp⟩) (.inr ⟨c, hq⟩))
   have key {q} : (coproduct I).Reachable q → R q := by
@@ -210,7 +215,8 @@ theorem exists_of_coproduct (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ)
     (hs : sat (coproduct fun k : Γ => k.1) Assign.empty φ) : ∃ I ∈ Γ, sat I Assign.empty φ := by
   rcases isEmpty_or_nonempty E with hE | hE
   · have he : IsEmpty (Quot (SameName fun k : Γ => k.1)) := ⟨Quot.ind fun p => hE.elim p.2⟩
-    refine exists_of_union hne hD hφ (Hom.sentence_of_posEx ⟨he.elim, fun _ e => he.elim e, fun _ e => he.elim e, ?_⟩ hφ hs)
+    refine exists_of_union hne hD hφ
+      (Hom.sentence_of_posEx ⟨he.elim, fun _ e => he.elim e, fun _ e => he.elim e, ?_⟩ hφ hs)
     rintro r _ ⟨k, es, rfl, h⟩
     cases es with
     | nil => exact ⟨k, [], rfl, h⟩
@@ -226,8 +232,6 @@ theorem exists_of_coproduct (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ)
     obtain ⟨i, hi⟩ := h.exists
     exact ⟨_, (M i).2, by simpa using hi⟩
 
-/-- **The coproduct decides "somewhere"** for every positive existential sentence iff the family is nonempty and
-positive existentially directed. -/
 theorem coproduct_decides_iff :
     (∀ φ : Formula σ, φ.PosEx →
       ((∃ I ∈ Γ, sat I Assign.empty φ) ↔ sat (coproduct fun k : Γ => k.1) Assign.empty φ)) ↔
@@ -237,6 +241,30 @@ theorem coproduct_decides_iff :
   · obtain ⟨I, hI, -⟩ := (h .tt trivial).2 trivial
     exact ⟨I, hI⟩
   · exact (coproductIncl (fun k : Γ => k.1) ⟨I, hI⟩).sentence_of_posEx hφ hs
+
+theorem nonempty_iso_union (h : ∀ I ∈ Γ, ∀ c, I.const c = none) :
+    Nonempty (Iso (union Γ) (coproduct fun k : Γ => k.1)) := by
+  have hs : ∀ p q : Γ × E, ¬ SameName (fun k : Γ => k.1) p q := fun p q ⟨c, hp, _⟩ => by simp [h p.1.1 p.1.2 c] at hp
+  have hinj : Function.Injective (Quot.mk (SameName fun k : Γ => k.1)) := fun p q e => by
+    have := Quot.eqvGen_exact e
+    induction this with
+    | rel _ _ h => exact (hs _ _ h).elim
+    | refl => rfl
+    | symm _ _ _ ih => exact (ih (Quot.eqvGen_sound ‹_›)).symm
+    | trans _ _ _ _ _ ih ih' => exact (ih (Quot.eqvGen_sound ‹_›)).trans (ih' (Quot.eqvGen_sound ‹_›))
+  refine ⟨⟨Equiv.ofBijective _ ⟨hinj, Quot.mk_surjective⟩, fun s p => ?_, fun c => ?_, fun r ps => ?_⟩⟩
+  · constructor
+    · rintro ⟨k, e, he, hq⟩
+      obtain rfl := hinj hq
+      exact he
+    · exact fun hp => ⟨p.1, p.2, hp, rfl⟩
+  · have : ¬ ∃ p : Γ × E, p.1.1.const c = some p.2 := fun ⟨p, hp⟩ => by simp [h p.1.1 p.1.2 c] at hp
+    simp [coproduct, union, this]
+  · constructor
+    · rintro ⟨k, es, he, hr⟩
+      exact ⟨k, es, List.map_injective_iff.2 hinj (he.trans (List.map_map (f := Prod.mk k)).symm), hr⟩
+    · rintro ⟨k, es, rfl, hr⟩
+      exact ⟨k, es, List.map_map, hr⟩
 
 /-! ## A path through a name -/
 

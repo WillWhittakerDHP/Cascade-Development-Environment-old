@@ -6,9 +6,9 @@ import Mathlib.Tactic.Linarith
 /-!
 # One order for each subset of the catalogue reaches every support
 
-For a monotone test, reaching every minimal passing set by reruns of the deletion filter does not take all orders of the catalogue.  The orders that
-put the members outside a subset first and the subset last suffice, and there are at most `2 ^ n` of them for `n`
-distinct members, fewer than the `n!` orders once `n ≥ 4` (`two_pow_lt_factorial`).
+For a monotone test, every minimal passing set is the output of the deletion filter on some order that puts the members
+outside a subset first and the subset last (`exists_subsetOrder_shrink`).  There are at most `2 ^ n` such orders for `n`
+distinct members (`card_subsetOrders_le`), fewer than `n!` once `n ≥ 4` (`two_pow_lt_factorial`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +34,6 @@ theorem two_pow_lt_factorial {n : ℕ} (hn : 4 ≤ n) : 2 ^ n < n.factorial := b
   | base => decide
   | succ n hn ih => rw [pow_succ, Nat.factorial_succ]; nlinarith
 
-/-- `T` is a minimal passing set of the monotone test. -/
 theorem exists_subsetOrder_shrink {test : List P → Bool} (hm : Mono test) {C : List P} {T : Finset P}
     (hT : T ⊆ C.toFinset) (hp : test T.toList = true)
     (hmin : ∀ L : List P, L.toFinset ⊂ T → test L = false) :

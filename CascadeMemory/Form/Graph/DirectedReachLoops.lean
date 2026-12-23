@@ -1,13 +1,10 @@
 import CascadeMemory.Form.Graph.DirectedReach
 
 /-!
-# The consequence law recovered by observation is reflexive
+# Loops are invisible to overlays
 
-`redundant_iff_reach` recovers `ReflTransGen` as the consequence law of the addition repertoire.  In particular every
-loop is a consequence of the empty network: adding a loop is invisible in every overlay context (`loop_redundant`),
-and no keep-then-overlay test detects a loop (`loops_invisible`).  So the reachability law grounded in these
-observations puts loops in `cl ∅`, like identification on ordered pairs, and unlike
-`Cascade.Language.ConsequenceSystems.Reach.cl`, which uses `TransGen`.
+Adding a loop changes strong connectedness under no overlay (`loop_redundant`), and no deletion mask followed by an
+overlay detects a loop (`loops_invisible`).
 -/
 
 namespace Cascade.Form.Graph.DirectedReach

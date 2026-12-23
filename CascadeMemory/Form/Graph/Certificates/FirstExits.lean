@@ -4,16 +4,13 @@ import Form.Pres
 /-!
 # First exits from a region
 
-A route that leaves a region passes a first exit, and the first exits depend on the region as well as on what
-reaches what: a free step standing for an internal connection that goes outside hides the exit made there. In a
-completion of a presentation the region is the set of leaves of a referent. When containment is
-soundly declared, the referent is closed and its declared outgoing connections all go to `D`, every exit in every
-completion is a leaf of `D`.
-
-The hypotheses of `exitOwners_closed` and `exit_determined` survive added known connections and exclusions. Their
-conclusions hold in every completion, so they are vacuous when none remains; one exists exactly when `presOK` and
-`knownOK` hold (`Form.Pres.nonempty_iff`). `exitOwners_closed` does not show that there is an exit: the set may be
-empty. The known connection in `exit_determined` supplies one, on routes from some leaf of `x`.
+A route that leaves a region passes a first exit (`exists_firstExit`), and the first exits depend on the region as well
+as on what reaches what: a free step standing for an internal connection that goes outside changes no unbounded verdict
+and can add a first exit (`firstExits_not_kept_by_contraction`). In a completion of a presentation the region is the
+set of leaves of a referent. When the presentation satisfies `Form.Pres.struct`, the referent is closed and its
+declared outgoing connections all go to `D`, every exit in every completion is a leaf of `D` (`exits_closed`,
+`exitOwners_closed`). The set of exits may be empty; a known connection leaving the referent supplies one, on routes
+from some leaf of `x` (`exit_determined`).
 -/
 
 set_option autoImplicit false
@@ -37,8 +34,6 @@ theorem exists_firstExit {V : Type*} {R : V → V → Prop} {U : Set V} {s b : V
       exact ⟨d, ⟨hd, a, ha.head ⟨e, hs, hc⟩, e'⟩, hdb⟩
     · exact ⟨c, ⟨hc, s, .refl, hs, e⟩, h⟩
 
-/-- The path `0 → 1 → 2 → 3` with region `{0, 2}`: the internal connection from `0` to `2` goes outside. The free step
-`0 → 2` changes no unbounded verdict (`contract_reflTransGen_iff`), yet makes `3` a first exit from `0`. -/
 theorem firstExits_not_kept_by_contraction :
     let E : Fin 4 → Fin 4 → Prop := fun x y => y.val = x.val + 1
     ReflTransGen E 0 2 ∧ firstExits E {0, 2} 0 = {1} ∧ 3 ∈ firstExits (add E 0 2) {0, 2} 0 := by
@@ -61,8 +56,7 @@ theorem firstExits_not_kept_by_contraction :
 variable (P : Form.Pres)
 
 /-- What a completion `G` shows of the first exits from the leaves of `x`, on routes from some leaf of `z`: the owner
-of each exit leaf, `none` for an unowned one. `exitOwners P x z` can serve as the route observation `X` of `TP`, with
-any merging `f` of owners, so the theorems on translated profiles hold for it. -/
+of each exit leaf, `none` for an unowned one. -/
 def exitOwners (x z : ℕ) (G : Form.Comp) : Set (Option ℕ) :=
   {o | ∃ s b, P.den G z s ∧ P.den G x s ∧
     b ∈ firstExits (fun a b => (a, b) ∈ G.E) {a | P.den G x a} s ∧ G.owner b = o}
@@ -97,8 +91,6 @@ theorem exitOwners_closed (hs : P.struct = true) {x D : ℕ} (hx : x ∈ P.close
   obtain ⟨o, ho, hDo⟩ := exits_closed hs hx hD hG e ha hb
   rwa [ho]
 
-/-- `hk` is the known connection leaving `x`: it starts inside `x` and ends at a referent none of whose holders is
-inside `x`. For the latter it is enough that the referent is neither inside `x` nor a whole containing `x`. -/
 theorem exit_determined (hs : P.struct = true) {x D : ℕ} (hx : x ∈ P.closedB)
     (hD : ∀ d ∈ P.possible, x ∈ P.ups d.1 → x ∉ P.ups d.2 → D ∈ P.ups d.2) {e : Form.Edge}
     (he : e ∈ P.known) (hk : x ∈ P.ups e.1 ∧ ∀ o ∈ P.holders, e.2 ∈ P.ups o → x ∉ P.ups o) {G : Form.Comp}

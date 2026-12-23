@@ -4,14 +4,13 @@ import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 /-!
 # Histories read at their first state
 
-The `n`-step formed set is the set of first states of admitted `n`-step histories, and the viability kernel
-is the set of first states of infinite admitted runs; the run is built by choosing a viable successor at
-every stage (dependent choice).  Every finite history extends by a step exactly when the kernel is all of
-admission.
+The `n`-step formed set is the set of first states of admitted `n`-step histories, and the viability
+kernel is the set of first states of infinite admitted runs.  Every finite history extends by a step
+exactly when the kernel is all of admission.
 
-The kernel does not tell persistence from change.  A system in which every state only stays put and one in
-which every state only changes have the same kernel; counting only steps to another state leaves nothing of
-the first kernel and all of the second.
+A system in which every state only stays put and one in which every state only changes can have the same
+kernel; counting only steps to another state leaves nothing of the first kernel and all of the second
+(`persistence_or_change`).
 -/
 
 set_option autoImplicit false
@@ -22,11 +21,7 @@ open Predecessor (P iter V HasRun)
 
 variable {S X : Type} (T : Sys S X)
 
-/-- `r 0, …, r n` are admitted and each steps to the next; later values of `r` do not matter.  The
-histories of length `n` are the local set of the window `{0, …, n}`.  These windows form a countable
-cofinal chain, so compatible histories have a whole, and histories can fail only by some history having no
-extension.  When all extend, every formed set is `T.adm` and stabilizing images changes nothing; otherwise
-the images shrink to `L` and iteration to a post-fixed set gives `V`, which can be smaller. -/
+/-- `r 0, …, r n` are admitted and each steps to the next; later values of `r` do not matter. -/
 def IsHistory (n : ℕ) (r : ℕ → S) : Prop :=
   (∀ k ≤ n, r k ∈ T.adm) ∧ ∀ k < n, ∃ x, T.step (r k) x (r (k + 1))
 

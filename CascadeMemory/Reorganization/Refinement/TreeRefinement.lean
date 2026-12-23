@@ -4,10 +4,11 @@ import CascadeMemory.Reorganization.Refinement.AtomCorrespondence
 /-!
 # Refinements of tree-shaped organizations
 
-If both hierarchies are acyclic and no blob is a part of two blobs, a refinement keeps the set of parts of every old compound place
-(`Refines.keepsChildrenSet`).  The order of the parts is not determined, since `Refines` does not read it.  All four organizational atoms
-about old bearers are then kept if no orthogonality is introduced beneath old atomic places, old labels are kept and no edges are added
-or removed (`Refines.atomCorrespondence_of_tree`).  In `E2_does_work` the refined organization shares a part, and both conclusions fail.
+If both hierarchies are acyclic and no blob is a part of two blobs, a refinement keeps the set of parts of every old
+compound place (`Refines.keepsChildrenSet`).  The order of the parts is not determined, since `Refines` does not read
+it.  All four organizational atoms about old bearers are then kept if no orthogonality is introduced beneath old atomic
+places, old labels are kept and no edges are added or removed (`Refines.atomCorrespondence_of_tree`).  In `E2_does_work`
+the refined organization shares a part, and both conclusions fail.
 -/
 
 set_option autoImplicit false
@@ -25,7 +26,8 @@ theorem OneParent.above {n : ℕ} {H : FinHigraph n} (ht : OneParent H) {w p c :
   · exact absurd e.symm hne
   · exact ht b p c hbc hc ▸ hb
 
-theorem eq_of_subStar {n : ℕ} {H : FinHigraph n} (hc : H.Acyclic) {x y : Fin n} (h : H.SubStar x y) (h' : H.SubStar y x) : x = y := by
+theorem eq_of_subStar {n : ℕ} {H : FinHigraph n} (hc : H.Acyclic) {x y : Fin n} (h : H.SubStar x y)
+    (h' : H.SubStar y x) : x = y := by
   rcases reflTransGen_iff_eq_or_transGen.1 h with e | h
   · exact e.symm
   · exact absurd (h.trans_left h') (hc x)
@@ -65,7 +67,7 @@ theorem Refines.atomCorrespondence_of_tree {O O' : Org} {g : ℕ → ℕ} (hR : 
     (h4 : KeepsLabels O O' g hR.range) (h5 : NoNewEdges O O' g hR.range) : AtomCorrespondence O O' g (OldBearer O) :=
   have h2 := hR.keepsChildrenSet hc hc' ht ht'
   { constituent := hR.const
-    member := memberCorrespondence_of_set hR.const hR.out h1 h2 (keepsPartitioned_of_set h2 h4)
+    member := memberCorrespondence_of hR.const hR.out h1 h2 (keepsPartitioned_of_set h2 h4)
     inComponent := (inComponentCorrespondence_iff_atomic hR.const hR.out h2 h4).2 fun X hX _ => h1 X hX _ .refl
     reach := reachCorrespondence_of hR.const hR.out
       (fun X Y h => Fin.ext (hR.inj X Y X.2 Y.2 (congrArg Fin.val h))) h5 }

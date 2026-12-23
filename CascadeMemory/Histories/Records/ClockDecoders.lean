@@ -5,20 +5,18 @@ import CascadeMemory.Histories.Time.Clocks
 # What readings settle when the clocks and the histories are known in part
 
 A case is a history `s ∈ D` and a relation `g ∈ H`, a bijection, between histories and readings; the reading is `g s`.
-One regrading for all occurrences, a clock for each source, a rate that varies, clocks calibrated in part, and labels of
-the sources' own are of this form when the sources together report each occurrence once (`sourceReading`).  If `c e` is
-the clock of occurrence `e`, take `g e := g' (c e)` there; `Consequences.clock_decoder_iff_relative` and
-`Consequences.local_clock_answers` are the case of one clock.  A question with some possible
-answer can be decoded from the readings exactly when each reading leaves at most one (`decoder_iff_answersAt`), and
-exactly when no two histories of `D` that some reading confuses answer it differently (`decoder_iff_relative`).  A
-history law therefore makes dates decodable across an unknown origin exactly when no history of `D` has another of its
-translates in `D` (`date_decoder_iff`); a weaker law may settle the date at some readings only
-(`date_settled_at_some_readings`).
+Clocks for the sources, with labels of the sources' own, are of this form when the sources together report each
+occurrence once (`sourceReading`); `Consequences.clock_decoder_iff_relative` and `Consequences.local_clock_answers` are
+the case of one clock.  A question with some possible answer can be decoded from the readings exactly when each reading
+leaves at most one (`decoder_iff_answersAt`), and exactly when no two histories of `D` that some reading confuses answer
+it differently (`decoder_iff_relative`).  Dates are decodable across an unknown origin exactly when no history of `D`
+has another of its translates in `D` (`date_decoder_iff`); otherwise the date may be settled at some readings only
+(`date_settled_at_some_readings`).  Two readings of a clock whose rate is unknown fit every pair of true dates in the
+same order (`two_readings_fit_iff`).
 
-Two reports may also be of one occurrence, and some occurrences may go unreported.  The reading is then no bijection of
-the histories, and a case is a map from reports to occurrences together with the clocks and the true times.
-`identification_decoder_iff` is the criterion for these; its question may concern any part of the case, such as which
-occurrence a report is of or whether two reports are of the same one.  With exact clocks and two reports that may be
+If two reports may be of one occurrence, or some occurrences go unreported, the reading is no bijection of the
+histories, and a case is a map from reports to occurrences together with the clocks and the true times.
+`identification_decoder_iff` is the criterion for these.  With exact clocks and two reports that may be
 swapped, the date of a given occurrence is lost and the earlier of the two dates is kept (`swapped_reports_date`).
 -/
 
@@ -100,9 +98,6 @@ theorem swapped_reports_date :
 def commonShifts (E T : Type*) [AddCommGroup T] : Set ((E → T) ≃ (E → T)) :=
   Set.range fun c => Equiv.addRight (Function.const E c)
 
-/-- The date of one occurrence is decodable exactly when the offset of the clock is, and exactly when the whole history
-is, hence every question about it.  Some questions, such as the delay between two occurrences, can be decodable when
-these are not. -/
 theorem date_decoder_iff [AddCommGroup T] (D : Set (E → T)) (e : E) :
     ((∃ d : (E → T) → T, ∀ s ∈ D, ∀ g ∈ commonShifts E T, d (g s) = s e) ↔
         ∀ s ∈ D, ∀ c, s + Function.const E c ∈ D → c = 0) ∧
@@ -140,8 +135,6 @@ theorem date_decoder_iff [AddCommGroup T] (D : Set (E → T)) (e : E) :
       simp [this]⟩
   · exact congrFun (hd s hs g hg) e
 
-/-- The two occurrences were at `0` and `0`, at `1` and `1`, or at `0` and `1`, on a clock with an unknown origin.
-Readings one unit apart date the first; equal readings do not; readings in the other order are inconsistent. -/
 theorem date_settled_at_some_readings (a : ℤ) :
     let field := answersAt {![0, 0], ![1, 1], ![0, 1]} (commonShifts (Fin 2) ℤ) fun s => s 0
     field ![a, a + 1] = {0} ∧ field ![a, a] = {0, 1} ∧ field ![a + 1, a] = ∅ := by
@@ -157,8 +150,6 @@ theorem date_settled_at_some_readings (a : ℤ) :
     simp [key]
   omega
 
-/-- Two readings of a clock whose rate is unknown, or varies in any way, fit every pair of true dates in the same order,
-so they do not tell which of several such pairs was timed. -/
 theorem two_readings_fit_iff {G : Set (ℝ ≃ ℝ)} (h₁ : affine ⊆ G) (h₂ : G ⊆ orderOnly) {a a' b b' : ℝ} (h : a < a') :
     (∃ g ∈ G, g a = b ∧ g a' = b') ↔ b < b' := by
   constructor

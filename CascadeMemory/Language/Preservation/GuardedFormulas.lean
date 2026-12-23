@@ -100,11 +100,13 @@ theorem forth_carries [Finite E'] : Forth I J fun V ρ ρ' => Carries (over V) I
   move {V ρ ρ'} h Q α hα hw ρ₁ h₁ hs := by
     by_contra hn
     push Not at hn
-    obtain ⟨φ, hφ, ht, hf⟩ := exists_separating (C := over (vars α)) (I := I) (J := J) (ρ := ρ₁) ⟨.tt, fun _ h => h.elim⟩
+    obtain ⟨φ, hφ, ht, hf⟩ := exists_separating (C := over (vars α)) (I := I) (J := J) (ρ := ρ₁)
+      ⟨.tt, fun _ h => h.elim⟩
       (fun φ h ψ h' => ⟨h.1.and h'.1, fun _ hx => Or.elim hx (fun hx => h.2 hx) fun hx => h'.2 hx⟩)
       ((ext_finite (I := J) Q ρ').subset (Set.sep_subset _ fun ρ₁' => sat J ρ₁' α)) fun ρ₁' h' => hn ρ₁' h'.1 h'.2
     obtain ⟨ρ₁', h', ha, hs'⟩ := (sat_exs Q ρ').1 (h (.exs Q (.and α φ))
-      ⟨.exs Q hα hφ.1 fun _ hx => hφ.2 hx, fun x hx => hw x (free_exs (φ := .and _ _) (fun hx => Or.elim hx id fun hx => hφ.2 hx) Q hx)⟩
+      ⟨.exs Q hα hφ.1 fun _ hx => hφ.2 hx,
+        fun x hx => hw x (free_exs (φ := .and _ _) (fun hx => Or.elim hx id fun hx => hφ.2 hx) Q hx)⟩
       ((sat_exs Q ρ).2 ⟨ρ₁, h₁, hs, ht⟩))
     exact hf ρ₁' ⟨h', ha⟩ hs'
 

@@ -1,18 +1,17 @@
 import CascadeMemory.Reference.Identity.ElementaryChanges
 
 /-!
-# What a lattice map can forget about identifications
+# Lattice maps from the identifications of a carrier
 
 A map from the identifications of a carrier to a lattice that preserves merge and common refinement, and gives two
 different identifications one value, gives every pair identification the value of no identification
-(`map_pair_eq_of_map_eq`).  So on a finite carrier it is injective or constant (`injective_or_constant`): the
-lattice of partitions of a finite set is simple, in particular that of three handles, `M₃` (`fin_three_lattice`).
-Into a distributive lattice, given three distinct handles, it is never injective, so it forgets every pair
-identification (`map_pair_of_distrib`).  It then forgets everything, on infinite carriers too, where merging finitely
-many pairs does not reach the total identification (`constant_of_distrib`).
+(`map_pair_eq_of_map_eq`).  So on a finite carrier it is injective or constant (`injective_or_constant`): the lattice of
+partitions of a finite set is simple, in particular that of three handles, `M₃` (`fin_three_lattice`). Into a
+distributive lattice, given three distinct handles, it gives every pair identification the value of no identification
+(`map_pair_of_distrib`), and it is constant, on infinite carriers too (`constant_of_distrib`).
 
-Extending an identification along an injection by singletons is Mathlib's `Setoid.map` (`Setoid.coe_map_of_ker_le`).
-It is injective (`Setoid.comap_map_eq`) and carries merge to merge (`Setoid.gc_map_comap`); `map_inf` adds common
+Extending an identification along an injection by singletons is Mathlib's `Setoid.map` (`Setoid.coe_map_of_ker_le`). It
+is injective (`Setoid.comap_map_eq`) and carries merge to merge (`Setoid.gc_map_comap`); `map_inf` adds common
 refinement, so the partitions of three handles embed as a lattice in those of any carrier that contains them.
 -/
 
@@ -28,7 +27,8 @@ theorem map_pair_eq_of_map_eq {φ : Setoid α → L} (hjoin : ∀ r s, φ (r ⊔
     (hmeet : ∀ r s, φ (r ⊓ s) = φ r ⊓ φ s) {r s : Setoid α} (h : φ r = φ s) (hne : r ≠ s) (a b : α) :
     φ (pairSetoid a b) = φ ⊥ := by
   have pair_comm : ∀ a b : α, pairSetoid a b = pairSetoid b a := fun a b =>
-    le_antisymm (pairSetoid_le_iff.2 (Setoid.symm' _ (pair_rel b a))) (pairSetoid_le_iff.2 (Setoid.symm' _ (pair_rel a b)))
+    le_antisymm (pairSetoid_le_iff.2 (Setoid.symm' _ (pair_rel b a)))
+      (pairSetoid_le_iff.2 (Setoid.symm' _ (pair_rel a b)))
   -- one pair collapses
   obtain ⟨a₀, b₀, h₀, hab⟩ : ∃ a b, φ (pairSetoid a b) = φ ⊥ ∧ a ≠ b := by
     wlog hrs : ¬ r ≤ s generalizing r s
@@ -45,7 +45,8 @@ theorem map_pair_eq_of_map_eq {φ : Setoid α → L} (hjoin : ∀ r s, φ (r ⊔
     by_cases hbc : b = c
     · exact hbc ▸ h
     have h1 : pairSetoid a c ≤ pairSetoid a b ⊔ pairSetoid b c := pairSetoid_le_iff.2 <|
-      Setoid.trans' _ ((le_sup_left : pairSetoid a b ≤ _) (pair_rel a b)) ((le_sup_right : pairSetoid b c ≤ _) (pair_rel b c))
+      Setoid.trans' _ ((le_sup_left : pairSetoid a b ≤ _) (pair_rel a b))
+        ((le_sup_right : pairSetoid b c ≤ _) (pair_rel b c))
     have h2 : pairSetoid b c ⊓ pairSetoid a c = ⊥ := le_bot_iff.1 (pair_inf_le_diag fun x y h1 h2 => by aesop)
     rw [← inf_eq_right.2 h1, hmeet, hjoin, h, ← hjoin, bot_sup_eq, ← hmeet, h2]
   by_cases ha : a = b
@@ -62,7 +63,8 @@ theorem injective_or_constant [Finite α] {φ : Setoid α → L} (hjoin : ∀ r 
   suffices ∀ r, φ r = φ ⊥ from fun r s => (this r).trans (this s).symm
   intro r
   have hr : r = ⨆ x ∈ {x : α × α | r x.1 x.2}, pairSetoid x.1 x.2 := le_antisymm
-    (fun x y h => le_iSup₂ (f := fun (x : α × α) (_ : x ∈ {x | r x.1 x.2}) => pairSetoid x.1 x.2) (x, y) h (pair_rel x y))
+    (fun x y h => le_iSup₂ (f := fun (x : α × α) (_ : x ∈ {x | r x.1 x.2}) => pairSetoid x.1 x.2)
+      (x, y) h (pair_rel x y))
     (iSup₂_le fun _ h => pairSetoid_le_iff.2 h)
   rw [hr]
   generalize {x : α × α | r x.1 x.2} = T
@@ -73,7 +75,8 @@ theorem injective_or_constant [Finite α] {φ : Setoid α → L} (hjoin : ∀ r 
 theorem map_pair_of_distrib {φ : Setoid α → D} {a b c : α} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
     (hjoin : ∀ r s, φ (r ⊔ s) = φ r ⊔ φ s) (hmeet : ∀ r s, φ (r ⊓ s) = φ r ⊓ φ s) (x y : α) :
     φ (pairSetoid x y) = φ ⊥ :=
-  map_pair_eq_of_map_eq hjoin hmeet (by rw [hmeet, hjoin, hjoin, hmeet, hmeet, inf_sup_left]) (not_distrib hab hbc hac) x y
+  map_pair_eq_of_map_eq hjoin hmeet (by rw [hmeet, hjoin, hjoin, hmeet, hmeet, inf_sup_left])
+    (not_distrib hab hbc hac) x y
 
 theorem constant_of_distrib {φ : Setoid α → D} {a b c : α} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
     (hjoin : ∀ r s, φ (r ⊔ s) = φ r ⊔ φ s) (hmeet : ∀ r s, φ (r ⊓ s) = φ r ⊓ φ s) (r s : Setoid α) : φ r = φ s := by
@@ -84,7 +87,8 @@ theorem constant_of_distrib {φ : Setoid α → D} {a b c : α} (hab : a ≠ b) 
   | inr _ =>
   have mono : ∀ {r s}, r ≤ s → φ r ≤ φ s := fun {r s} h => by
     rw [← sup_eq_right, ← hjoin, sup_eq_right.2 h]
-  -- on `G × G`, equality of first coordinates, of second coordinates and of differences: any two meet in `⊥`, join to `⊤`
+  -- on `G × G`, equality of first coordinates, of second coordinates and of differences: any two meet in
+  -- `⊥` and join to `⊤`
   suffices h : φ ⊤ = φ ⊥ by
     have k : ∀ r, φ r = φ ⊥ := fun r => le_antisymm (h ▸ mono le_top) (mono bot_le)
     rw [k, k s]
@@ -105,16 +109,16 @@ theorem constant_of_distrib {φ : Setoid α → D} {a b c : α} (hab : a ≠ b) 
       obtain ⟨z, h1, h2⟩ := h x y
       exact Setoid.trans' _ ((le_sup_left : A ≤ _) h1) ((le_sup_right : B ≤ _) h2)
   have hRC : R ⊔ C = ⊤ := join fun x y => ⟨e.symm ((e x).1, (e y).2), by simp [R, C, Setoid.ker_def]⟩
-  have hCL : C ⊔ L = ⊤ := join fun x y => ⟨e.symm ((e y).1 - (e y).2 + (e x).2, (e x).2), by simp [L, C, Setoid.ker_def]⟩
-  have hRL : R ⊔ L = ⊤ := join fun x y => ⟨e.symm ((e x).1, (e x).1 - ((e y).1 - (e y).2)), by simp [L, R, Setoid.ker_def]⟩
+  have hCL : C ⊔ L = ⊤ := join fun x y =>
+    ⟨e.symm ((e y).1 - (e y).2 + (e x).2, (e x).2), by simp [L, C, Setoid.ker_def]⟩
+  have hRL : R ⊔ L = ⊤ := join fun x y =>
+    ⟨e.symm ((e x).1, (e x).1 - ((e y).1 - (e y).2)), by simp [L, R, Setoid.ker_def]⟩
   have hR : φ R = φ ⊥ := by
     rw [← inf_top_eq R, ← hCL, hmeet, hjoin, inf_sup_left, ← hmeet, ← hmeet, bots.1, bots.2.1, sup_idem]
   have hC : φ C = φ ⊥ := by
     rw [← inf_top_eq C, ← hRL, hmeet, hjoin, inf_sup_left, ← hmeet, ← hmeet, inf_comm C R, bots.1, bots.2.2, sup_idem]
   rw [← hRC, hjoin, hR, hC, sup_idem]
 
-/-- The lattice `M₃`: besides the identity and the total identification there are three pair identifications, any two of
-which refine to the identity and merge to the total one. -/
 theorem fin_three_lattice : let P : Fin 3 → Setoid (Fin 3) := fun i => pairSetoid (i + 1) (i + 2)
     (∀ r, r = ⊥ ∨ r = ⊤ ∨ ∃ i, r = P i) ∧ (∀ i, P i ≠ ⊥) ∧ ∀ i j, i ≠ j → P i ⊓ P j = ⊥ ∧ P i ⊔ P j = ⊤ := by
   intro P

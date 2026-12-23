@@ -3,9 +3,8 @@ import Form.Pres
 /-!
 # One cut for every completion
 
-Licensing is a condition on each connection by itself, so all licensed connections can be present together: the top,
-into which every completion maps, is itself a completion whenever there is one (`Form.Pres.top_completes`).  Hence the
-top alone decides whether some completion has a path from `S` to `T`, length zero included (`exists_reach_iff_top`).
+The top, into which every completion maps, is itself a completion whenever there is one (`Form.Pres.top_completes`), and
+it alone decides whether some completion has a path from `S` to `T`, length zero included (`exists_reach_iff_top`).
 Every cut in the top pulls back to a cut in every completion (`IsCut.toTop`), so if the top has no path, one set of its
 leaves certifies this for all of them (`exists_common_cut`).  When no holder lies both in `S` and in `T`, paths of
 length zero do not matter (`reach_iff_ans`).

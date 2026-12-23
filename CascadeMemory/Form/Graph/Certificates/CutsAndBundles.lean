@@ -6,13 +6,17 @@ import CascadeMemory.Excursion.Pooling.PooledReach
 
 * Certificates.  In a family `E σ` of networks on common vertices, an invariant certificate (`Cert`) shows that no
   installation `σ` leads from `s` to `t`.  One that is measurable for a partition of the installations exists iff the
-  pooled graph of no inhabited block leads from `s` to `t`; one cut for all installations exists iff the pooled graph
-  of the whole family does not.
+  pooled graph of no inhabited block leads from `s` to `t` (`exists_measurable_cert_iff`); for all blocks this needs
+  `s ≠ t` or an installation (`exists_measurable_cert_iff_blocks`, `blocks_statement_false`).  One cut for all
+  installations exists iff the pooled graph of the whole family does not lead from `s` to `t` (`fixed_cut_iff`); the
+  same holds of a constant certificate when there is an installation (`exists_constant_cert_iff`,
+  `constant_cert_statement_needs_nonempty`).
 * Forbidden bundles.  An installation is an edge set `Set (V × V)`.  Over a down-closed family of allowed ones,
   possible reach is the existence of a walk (`Walk`, a vertex sequence with edge set `Walk.edges`) whose edge set is
-  allowed.
-* Profiles.  What a family answers to claims about endpoints as claims are accepted and the sources of constraints
-  withdrawn.  Verdicts on each pair do not decide this; the profile does for acceptance, but not for withdrawal.
+  allowed (`exists_reach_iff_exists_walk`).
+* Profiles.  Equal profiles give equal verdicts on claims about endpoints after any claims are accepted
+  (`verdicts_after_acceptAll`).  Equal verdicts on each pair do not (`C2_after_accept`), and presentations with equal
+  profiles can differ once a source is withdrawn (`C3_models_eq_of_mem`, `C3_profile_separates`).
 -/
 
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
@@ -36,11 +40,7 @@ variable {V : Type u} {Sel : Type v}
 
 /-- An invariant certificate: every installation is in `I s`, none in `I t`, and
 membership of `σ` is carried along the edges of installation `σ`. Read `I v` as the installations in
-which `v` may be reached. With the guard `L x y = {σ | E σ x y}` on each edge the last clause says
-`L x y ∩ I x ⊆ I y`, so a presentation by guarded edges checks only that. The family is given directly as
-`E`: constraints on which edges can be installed together are not represented. The least certificate
-`v ↦ {σ | ReflTransGen (E σ) s v}` (`reach_le_of_cert`) is what family-based model checking computes as the
-lifted reachability fixpoint of a featured transition system (Classen et al. 2013, cited for comparison). -/
+which `v` may be reached. -/
 def Cert (E : Sel → V → V → Prop) (s t : V) (I : V → Set Sel) : Prop :=
   (∀ σ, σ ∈ I s) ∧ (∀ σ, σ ∉ I t) ∧ (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y)
 
@@ -59,18 +59,11 @@ theorem exists_cert_iff (E : Sel → V → V → Prop) (s t : V) :
 def FibreMeasurable {B : Type w} (π : Sel → B) (I : V → Set Sel) : Prop :=
   ∀ v σ σ', π σ = π σ' → (σ ∈ I v ↔ σ' ∈ I v)
 
-/-- The pooled graph of block `b`: an edge of some installation in the fibre over `b`. In the product
-system on pairs `(x, σ)`, whose steps follow the edges of `σ`, this is the existential abstraction along
-`(x, σ) ↦ (x, π σ)`: an edge is present in a block when some installation of the block has it. A measurable
-certificate is an inductive invariant of this abstraction, and one exists iff for every installation `σ` the
-abstraction does not reach `(t, π σ)` from `(s, π σ)` (`exists_measurable_cert_iff`). Partitions correspond to the
-variability abstractions of Dimovski, Brabrand and Wąsowski (2015, cited for comparison), whose results state
-soundness only. The partition with one block gives the pooled graph `PooledStep E` of the whole family
-(`blockGraph_const`) and corresponds to their "join". -/
+/-- The pooled graph of block `b`: an edge of some installation in the fibre over `b`. The partition with one block
+gives the pooled graph `PooledStep E` of the whole family (`blockGraph_const`). -/
 def blockGraph {B : Type w} (E : Sel → V → V → Prop) (π : Sel → B) (b : B) (x y : V) : Prop :=
   ∃ σ, π σ = b ∧ E σ x y
 
-/-- Only inhabited blocks `π σ` are asked about; for all blocks see `exists_measurable_cert_iff_blocks`. -/
 theorem exists_measurable_cert_iff {B : Type w} (E : Sel → V → V → Prop) (s t : V)
     (π : Sel → B) :
     (∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
@@ -89,8 +82,6 @@ theorem exists_measurable_cert_iff {B : Type w} (E : Sel → V → V → Prop) (
     · intro v σ σ' hσ
       simp only [Set.mem_ofPred_eq, hσ]
 
-/-- An empty block has no edges, so it connects `s` to `t` only when `s = t`. The hypothesis `hst` is needed
-(`blocks_statement_false`). -/
 theorem exists_measurable_cert_iff_blocks {B : Type w} (E : Sel → V → V → Prop) (s t : V)
     (π : Sel → B) (hst : s ≠ t ∨ Nonempty Sel) :
     (∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
@@ -110,7 +101,6 @@ theorem exists_measurable_cert_iff_blocks {B : Type w} (E : Sel → V → V → 
       subst hseq
       exact h σ ReflTransGen.refl
 
-/-- The counterexample has no installation, `s = t`, and one block, which is empty. -/
 theorem blocks_statement_false :
     ¬ ∀ (V Sel B : Type) (E : Sel → V → V → Prop) (s t : V) (π : Sel → B),
       ((∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
@@ -136,8 +126,6 @@ theorem blockGraph_const (E : Sel → V → V → Prop) :
   funext x y
   simp [blockGraph, PooledStep]
 
-/-- The certificate does not depend on the installation. For no installation and `s = t` the statement fails
-(`constant_cert_statement_needs_nonempty`); `fixed_cut_iff` needs no such hypothesis. -/
 theorem exists_constant_cert_iff [Nonempty Sel] (E : Sel → V → V → Prop) (s t : V) :
     (∃ I, Cert E s t I ∧ ∀ v σ σ', (σ ∈ I v ↔ σ' ∈ I v)) ↔
       ¬ ReflTransGen (PooledStep E) s t := by
@@ -224,7 +212,6 @@ theorem Reach.exists_walk {F : Set (V × V)} {x y : V} (h : Reach F x y) :
 /-- Down-closed family of edge sets. -/
 def DownClosed (A : Set (Set (V × V))) : Prop := ∀ F G, G ⊆ F → F ∈ A → G ∈ A
 
-/-- So the witness on the left may be taken to be the edge set of one walk (`Walk.reach`). -/
 theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : DownClosed A) (s t : V) :
     (∃ F ∈ A, Reach F s t) ↔ ∃ p : Walk s t, p.edges ∈ A := by
   constructor
@@ -257,7 +244,6 @@ theorem exists_allowedBy_reach_iff_walk (U : Set (V × V)) (Bs : Set (Set (V × 
 theorem allowedBy_singleton (B F : Set (V × V)) : F ∈ AllowedBy {B} ↔ ∃ e ∈ B, e ∉ F := by
   simp [AllowedBy, Set.not_subset]
 
-/-- Neither `B ⊆ U` nor `B.Nonempty` is needed. -/
 theorem single_bundle_monotone (U B : Set (V × V)) (q : Set (V × V) → Prop)
     (hq : ∀ F F', F ⊆ F' → q F → q F') :
     (∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ q F) ↔ ∃ e ∈ B, q (U \ {e}) := by
@@ -286,7 +272,6 @@ theorem unrealized_iff_bridges (U B : Set (V × V)) (s t : V) :
 def IsBridge (U : Set (V × V)) (s t : V) (e : V × V) : Prop :=
   Reach U s t ∧ ¬ Reach (U \ {e}) s t
 
-/-- `U` need not be allowed itself, so its verdict can be one that no allowed installation in it realizes. -/
 theorem pooled_unrealized_iff_all_bridges (U B : Set (V × V)) (s t : V) (hU : Reach U s t) :
     (¬ ∃ F ⊆ U, (∃ e ∈ B, e ∉ F) ∧ Reach F s t) ↔ ∀ e ∈ B, IsBridge U s t e := by
   rw [unrealized_iff_bridges]
@@ -324,10 +309,7 @@ theorem B4_no_allowed_contains_walk :
 section C
 variable {V : Type u}
 
-/-- The profile of a family of installations: its set of reachability relations `Reach G`. Equal profiles
-keep every endpoint verdict equal through acceptance and negation of endpoint claims
-(`verdicts_after_acceptAll`). Equal verdicts on each pair need not, since accepting a claim about one pair
-selects whole installations and so can change the verdict on another (`C2_after_accept`). -/
+/-- The profile of a family of installations: its set of reachability relations `Reach G`. -/
 def Profile (Gs : Set (Set (V × V))) : Set (V → V → Prop) := Reach '' Gs
 
 /-- Accepting an endpoint claim `φ`. -/
@@ -479,20 +461,7 @@ def active (P : Set (Set (V × V) × Set Src)) (A : Set Src) : Set (Set (V × V)
   {B | ∃ S, (B, S) ∈ P ∧ (S ∩ A).Nonempty}
 
 /-- Installations of presentation `P` with available sources `A`. Withdrawal shrinks `A`; an accepted
-report has no source here, so its withdrawal is not modelled. Accepting a claim filters the family, so after
-any interleaving of acceptances, negations and changes of `A` the family is `acceptAll l (Models U P A)`
-for the current `A` and the claims `l` accepted so far. The map `A ↦ Profile (Models U P A)` is therefore
-enough to answer every endpoint question throughout, and nothing coarser is
-(`verdicts_exact_iff_profile_models`): having equal maps is the Nerode right congruence for these questions
-and operations (Nerode 1958, cited for comparison). The constraints with their sources are a finer record
-(`models_insert_of_subset`): reading a source set as the disjunction of its members, they are ATMS labels, that
-is, PosBool provenance (de Kleer; Green, Karvounarakis and Tannen 2007, cited for comparison). If nothing has been
-accepted, the record for named witnesses is which walks have their edges in some member of `Models U P A`, as a
-function of `A`. What stays exact depends on the observations
-promised and the operations allowed: in the example below equal profiles at the full `A` do not survive a
-withdrawal (`C3_models_eq_of_mem`, `C3_profile_separates`), nor does a named witness (`C3_withdraw`), while
-the verdicts on pairs agree at every `A` (the direct edge `0 → 2` makes them independent of `A`) but not
-after a withdrawal followed by an accepted claim (`C3_pairs_defeated_after_withdraw_accept`). -/
+report has no source here, so its withdrawal is not modelled. -/
 def Models (U : Set (V × V)) (P : Set (Set (V × V) × Set Src)) (A : Set Src) :
     Set (Set (V × V)) :=
   {F | F ⊆ U ∧ F ∈ AllowedBy (active P A)}
@@ -596,7 +565,6 @@ theorem active_P2_of_mem (A : Set (Fin 2)) (h0 : (0 : Fin 2) ∈ A) : active P2 
   subst hB
   exact ⟨{0, 1}, Set.mem_singleton _, 0, Set.mem_insert _ _, h0⟩
 
-/-- In particular the two presentations have the same installations with all sources available. -/
 theorem C3_models_eq_of_mem (A : Set (Fin 2)) (h0 : (0 : Fin 2) ∈ A) :
     Models U3 P1 A = Models U3 P2 A := by
   unfold Models

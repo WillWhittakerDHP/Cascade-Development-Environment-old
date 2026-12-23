@@ -6,8 +6,9 @@ import Mathlib.Data.Set.Lattice.Image
 
 `extE e P` and `extA e P` are the image and the kernel image of `P` along `e`, so they are the left and right
 adjoints of precomposition with `e`.  A predicate `Q` on `E` extends `P` along `e` exactly when it lies between
-them.  Whether any extension exists is a separate matter: `Cascade.Sufficiency.recognizes_iff_factor`, over the
-whole domain, says one does exactly when `P` is constant on the fibres of `e`.
+them (`extends_iff_between`).  An extension exists exactly when `P` is constant on the fibres of `e`
+(`Cascade.Sufficiency.recognizes_iff_factor`, over the whole domain), and then both are extensions
+(`both_extend_of_constant`).
 -/
 
 set_option autoImplicit false

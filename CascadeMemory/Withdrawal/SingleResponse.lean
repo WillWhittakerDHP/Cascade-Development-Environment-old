@@ -1,12 +1,12 @@
 import CascadeMemory.Withdrawal.Resolution
 
 /-!
-# When the demand can outlive the response given
+# Demands with at most one acceptable response in some situation
 
 If one situation left by the catalogue accepts at most one response, a part of the catalogue resolves the demand only by
-warranting the response the catalogue warrants.  So for the demand to stay resolved while that response is lost, every
-situation the catalogue leaves must accept several responses.  `exact_resolution_iff` is the case of a question with one
-answer in each situation.  Nothing is said of an inconsistent catalogue, which warrants every response.
+warranting the response that the catalogue warrants (`mem_resolving_iff_warrants`).  So if the demand stays resolved
+while that response is lost, every situation the catalogue leaves accepts several responses.  `exact_resolution_iff` is
+the case of a question with one answer in each situation.
 -/
 
 set_option autoImplicit false

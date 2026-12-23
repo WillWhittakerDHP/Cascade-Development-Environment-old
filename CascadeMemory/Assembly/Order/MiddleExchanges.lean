@@ -6,22 +6,20 @@ import Cascade.Assembly
 For the image compatibility, assembling before or after redescribing both parts gives the same family iff the
 redescription of pairs has middle exchange (`order_image_iff_middleExchange`).
 
-That concerns fixed families of parts and says nothing about evolution.  For histories the redescription becomes a
-step relation, with retained data at each stage, and there are two comparisons.
+For histories the redescription becomes a step relation, with retained data at each stage.
 
-*Assembling at each stage, against evolving the parts and then assembling.*  Each joint run gives a pair of part runs
-whose records are coarsely compatible at each stage (`JointEndsAt.partsFit`).  Every such pair of records, of any
-length, comes from a joint run iff the static orders agree at the first stage and a back condition holds at every cut
-(`partHistories_exact_iff`); the first clause is that of
-`Cascade.Assembly.order_exact_iff`, for full families.  The orders can agree for the parts
-at every stage and not for histories (`static_exact_histories_not`).
+*Joint records and joint runs.*  The steps are joint, and `h` is what is retained of the joint state.  Each step of the
+record of a joint history is that of some joint step (`recorded_steps`).  Every such record, of any positive number of
+steps, comes from one joint history iff at every cut the states in which a joint history with the record so far can end
+have middle exchange with the next step (`histories_exact_iff`).
 
-*Joint records step by step, against whole joint runs.*  Here the steps are already joint; `h` is what is retained of
-the joint state.  Recording a joint history gives a record each of whose steps some joint step fits (`recorded_steps`).
-Every such record, of any positive number of steps, comes from one joint history iff at every cut the states in
-which a joint history with the record so far can end have middle exchange with the next step
-(`histories_exact_iff`).  It is enough that the retained data determine what the past says about the state at the cut
-(`Cascade.Relational.me_of_leftSat`).
+*Assembling at each stage, and evolving the parts and then assembling.*  Each joint run gives a pair of part runs whose
+records are coarsely compatible at each stage (`JointEndsAt.partsFit`).  Every such pair of records, of any length,
+comes from a joint run iff the two orders agree at the first stage, for full families, and at every cut a back condition
+holds: where the parts have pasts with a jointly realized record, and can each step so that the results are coarsely
+compatible, some joint past with that record has a joint step to finely compatible states with the same retained values
+(`partHistories_exact_iff`).  The orders can agree for full families at every stage and not for histories
+(`static_exact_histories_not`).
 -/
 
 set_option autoImplicit false
@@ -142,10 +140,6 @@ theorem JointEndsAt.partsFit (hK : ∀ i x y, K i x y → K' i (f x) (g y)) {n :
   · exact hK _ _ _ (hs i h).2
   · exact hK _ _ _ hn
 
-/-- **The two orders agree for histories of every length iff they agree at the first stage and a back condition holds at
-every cut**: where the parts have pasts with a record that is jointly realized, and can each step so that the results
-are coarsely compatible, some joint past with that record has a joint step to finely compatible states with the same
-retained values. -/
 theorem partHistories_exact_iff (hK : ∀ i x y, K i x y → K' i (f x) (g y)) :
     (∀ n c, PartsFit S₁ S₂ f g K' n c → ∃ m, JointEndsAt S₁ S₂ K f g n c m) ↔
       thenAssemble f g .univ .univ (K' 0) ⊆ assembleThen f g .univ .univ (K 0) ∧
@@ -189,8 +183,6 @@ theorem partHistories_exact_iff (hK : ∀ i x y, K i x y → K' i (f x) (g y)) :
         hx hy hs₁ hs₂ (by rw [e₁, e₂]; exact hk _ le_rfl)
       exact ⟨m', hm.1.succ ⟨⟨h₁, h₂⟩, hm.2⟩ (Prod.ext (h₄.trans e₁) (h₅.trans e₂)), h₃⟩
 
-/-- One part never changes and the other always does, compatibility is equality, and nothing is retained.  For full
-families the orders agree at every stage; the parts have runs of one step, and no joint run has one. -/
 theorem static_exact_histories_not :
     let u : Bool → Unit := fun _ => ()
     let K : ℕ → Bool → Bool → Prop := fun _ => Eq

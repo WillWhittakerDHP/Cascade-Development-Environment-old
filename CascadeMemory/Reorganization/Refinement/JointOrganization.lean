@@ -8,10 +8,11 @@ import CascadeMemory.Reorganization.Refinement.MergedComponents
 /-!
 # One organization for finitely many perspectives
 
-Finitely many well-formed organizations of the same bearers, each satisfying the reflexive orthogonality clause, have a joint one:
-their disjoint union, with a cell for each choice of at most one blob per perspective, placed beneath the chosen atomic places.  A bearer
-goes to the cell of its atomic places, so only cells whose choices are atomic places hold bearers.  The joint organization is well formed and keeps all four organizational atoms of each perspective, for every
-bearer.
+Finitely many well-formed organizations of the same bearers, each satisfying the reflexive orthogonality clause, have a
+joint one: their disjoint union, with a cell for each choice of at most one blob per perspective, placed beneath the
+chosen atomic places.  A bearer goes to the cell of its atomic places, so only cells whose choices are atomic places
+hold bearers.  The joint organization is well formed and keeps all four organizational atoms of each perspective, for
+every bearer.
 -/
 
 set_option autoImplicit false
@@ -29,9 +30,11 @@ abbrev JointBlob : Type := (Σ p, Fin (O p).n) ⊕ (∀ p, Option (Fin (O p).n))
 noncomputable def placeOf (b : ℕ) (p : P) : Option (Fin (O p).n) :=
   if h : ∃ x, (O p).H.sub x = [] ∧ b ∈ (O p).μ x then some h.choose else none
 
-/-- The parts: an old atomic place gets the cells that choose it, an old compound place keeps its parts, and cells have none. -/
+/-- The parts: an old atomic place gets the cells that choose it, an old compound place keeps its parts, and cells have
+none. -/
 noncomputable def jointSub : JointBlob O → List (JointBlob O)
-  | .inl ⟨p, x⟩ => if (O p).H.sub x = [] then (Finset.univ.filter fun s : ∀ p, Option (Fin (O p).n) => s p = some x).toList.map .inr
+  | .inl ⟨p, x⟩ => if (O p).H.sub x = [] then
+      (Finset.univ.filter fun s : ∀ p, Option (Fin (O p).n) => s p = some x).toList.map .inr
       else ((O p).H.sub x).map fun y => .inl ⟨p, y⟩
   | .inr _ => []
 
@@ -52,17 +55,20 @@ noncomputable def blobIndex : JointBlob O ≃ Fin (Fintype.card (JointBlob O)) :
 noncomputable def jointH : FinHigraph (Fintype.card (JointBlob O)) where
   sub i := (jointSub O ((blobIndex O).symm i)).map (blobIndex O)
   comp i j := jointComp O ((blobIndex O).symm i) ((blobIndex O).symm j)
-  edge := Finset.univ.toList.flatMap fun p => (O p).H.edge.map fun e => (blobIndex O (.inl ⟨p, e.1⟩), blobIndex O (.inl ⟨p, e.2⟩))
+  edge := Finset.univ.toList.flatMap fun p => (O p).H.edge.map fun e =>
+      (blobIndex O (.inl ⟨p, e.1⟩), blobIndex O (.inl ⟨p, e.2⟩))
 
 /-- The joint organization of the perspectives `O`. -/
 noncomputable abbrev joint : Org := ⟨_, jointH O, fun i => jointBearers O ((blobIndex O).symm i)⟩
 
 /-- The blob of the joint organization for blob `X` of perspective `p`; other indices stay out of range. -/
-noncomputable def jointMap (p : P) (X : ℕ) : ℕ := if h : X < (O p).n then blobIndex O (.inl ⟨p, X, h⟩) else (joint O).n + X
+noncomputable def jointMap (p : P) (X : ℕ) : ℕ :=
+    if h : X < (O p).n then blobIndex O (.inl ⟨p, X, h⟩) else (joint O).n + X
 
 variable {O} {p : P}
 
-theorem mem_joint_sub {a c : JointBlob O} : blobIndex O c ∈ (jointH O).sub (blobIndex O a) ↔ c ∈ jointSub O a := by simp [jointH]
+theorem mem_joint_sub {a c : JointBlob O} :
+    blobIndex O c ∈ (jointH O).sub (blobIndex O a) ↔ c ∈ jointSub O a := by simp [jointH]
 
 theorem joint_sub_atomic {x : Fin (O p).n} (h : (O p).H.sub x = []) {c : JointBlob O} :
     c ∈ jointSub O (.inl ⟨p, x⟩) ↔ ∃ s, s p = some x ∧ .inr s = c := by simp [jointSub, h]
@@ -72,11 +78,13 @@ theorem joint_sub_compound {x : Fin (O p).n} (h : (O p).H.sub x ≠ []) :
 
 theorem joint_star_forth {x y : Fin (O p).n} (h : (O p).H.SubStar x y) :
     (jointH O).SubStar (blobIndex O (.inl ⟨p, x⟩)) (blobIndex O (.inl ⟨p, y⟩)) := by
-  refine Relation.ReflTransGen.lift (p := (jointH O).SubRel) (fun y => blobIndex O (.inl ⟨p, y⟩)) (fun x y h => ?_) _ _ h
+  refine Relation.ReflTransGen.lift (p := (jointH O).SubRel)
+      (fun y => blobIndex O (.inl ⟨p, y⟩)) (fun x y h => ?_) _ _ h
   have h : y ∈ (O p).H.sub x := h
   exact mem_joint_sub.2 (by rw [joint_sub_compound (List.ne_nil_of_mem h)]; exact List.mem_map_of_mem h)
 
-theorem joint_star_back {x : Fin (O p).n} {c : JointBlob O} (h : (jointH O).SubStar (blobIndex O (.inl ⟨p, x⟩)) (blobIndex O c)) :
+theorem joint_star_back {x : Fin (O p).n} {c : JointBlob O}
+    (h : (jointH O).SubStar (blobIndex O (.inl ⟨p, x⟩)) (blobIndex O c)) :
     ∃ y, (O p).H.SubStar x y ∧ (c = .inl ⟨p, y⟩ ∨ (O p).H.sub y = [] ∧ ∃ s, c = .inr s ∧ s p = some y) := by
   generalize hi : blobIndex O c = i at h
   induction h generalizing c with
@@ -113,7 +121,8 @@ theorem mem_jointBearers {s : ∀ p, Option (Fin (O p).n)} {b : ℕ} :
 
 theorem joint_sub_inl_ne_nil (x : Fin (O p).n) : (jointH O).sub (blobIndex O (.inl ⟨p, x⟩)) ≠ [] := by
   by_cases h : (O p).H.sub x = []
-  · exact List.ne_nil_of_mem (mem_joint_sub.2 ((joint_sub_atomic h).2 ⟨Function.update (fun _ => none) p (some x), by simp, rfl⟩))
+  · exact List.ne_nil_of_mem (mem_joint_sub.2
+        ((joint_sub_atomic h).2 ⟨Function.update (fun _ => none) p (some x), by simp, rfl⟩))
   · simpa [jointH, joint_sub_compound h] using h
 
 theorem joint_constituent (hw : (O p).wellFormed = true) (x : Fin (O p).n) (b : ℕ) :
@@ -194,9 +203,11 @@ theorem joint_atomCorrespondence (hw : (O p).wellFormed = true) :
     AtomCorrespondence (O p) (joint O) (jointMap O p) fun _ => True := by
   have hr : ∀ X, X < (O p).n → jointMap O p X < (joint O).n := fun X hX => by
     simp only [jointMap, hX, dite_true]; exact Fin.isLt _
-  have hg : gF (jointMap O p) hr = fun x => blobIndex O (.inl ⟨p, x⟩) := funext fun x => Fin.ext (by simp [gF, jointMap])
+  have hg : gF (jointMap O p) hr = fun x => blobIndex O (.inl ⟨p, x⟩) :=
+      funext fun x => Fin.ext (by simp [gF, jointMap])
   have hout : ∀ X, (O p).n ≤ X → (joint O).n ≤ jointMap O p X := fun X hX => by simp [jointMap, not_lt.2 hX]
-  refine atomCorrespondence_of (hr := hr) (fun X b _ => ?_) hout (fun x hx i hi => ?_) (fun x hx => ?_) (fun x _ y _ => ?_)
+  refine atomCorrespondence_of (hr := hr) (fun X b _ => ?_) hout
+      (fun x hx i hi => ?_) (fun x hx => ?_) (fun x _ y _ => ?_)
     fun i y => ?_
   · by_cases hX : X < (O p).n
     · have h := joint_constituent hw ⟨X, hX⟩ b
@@ -224,7 +235,8 @@ theorem joint_atomCorrespondence (hw : (O p).wellFormed = true) :
     · rintro ⟨x, he, rfl⟩
       exact ⟨p, (x, y), he, rfl, rfl⟩
 
-theorem jointMap_injective {q : P} {X Y : ℕ} (hX : X < (O p).n) (hY : Y < (O q).n) (h : jointMap O p X = jointMap O q Y) :
+theorem jointMap_injective {q : P} {X Y : ℕ} (hX : X < (O p).n) (hY : Y < (O q).n)
+    (h : jointMap O p X = jointMap O q Y) :
     p = q ∧ X = Y := by
   simp only [jointMap, hX, hY, dite_true] at h
   cases (blobIndex O).injective (Fin.ext h)

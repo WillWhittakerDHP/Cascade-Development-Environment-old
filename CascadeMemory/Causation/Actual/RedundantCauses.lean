@@ -7,9 +7,10 @@ import CascadeMemory.Inquiry.Attribution.InterventionEquivalence
 
 Let the effect hold when some coordinate has the value `v`, and let all have it.  Only changing every coordinate defeats
 the effect, each coordinate alone certifies it, each is an updated cause (hence an original one), and none is a modified
-cause if there are two or more.  For two barriers these facts are unchanged by exchanging the barriers, so no criterion
-that respects the exchange picks out the one that arrested the cart, even if the route order is known.  Two circulators
-of which either would hold the temperature have the same outcome law, and there both produce.
+cause if there are two or more (`redundant_causes`).  For two barriers these facts are unchanged by exchanging the
+barriers, so no criterion that respects the exchange picks out the one that arrested the cart, even if the route order
+is known (`no_exchangeable_criterion_for_arrester`).  The law that some component is active has an account on which
+every active component produces, and one on which only the first barrier met does (`parallel_and_series_accounts`).
 -/
 
 set_option autoImplicit false
@@ -56,9 +57,6 @@ theorem no_exchangeable_criterion_for_arrester (crit : (Settings → Bool) → S
   revert this; cases o <;> decide
 
 open Classical in
-/-- The outcome law is that some component is active.  Circulators in parallel all produce; of barriers in series only
-the first one met does.  When both produce there is a further question, how much each delivered, which neither the
-outcome law nor the set of producers answers. -/
 theorem parallel_and_series_accounts (o : Order) :
     let series : Set (Fin 2) → Set (Fin 2) := fun s => {k | arrester o (fun j => decide (j ∈ s)) = some k}
     ProductionAccount Set.Nonempty (id : Set (Fin 2) → Set (Fin 2)) ∧ ProductionAccount Set.Nonempty series ∧

@@ -189,8 +189,6 @@ tools/selftest.py
                                `Cascade.` on adoption. `consolidation/existing.py organization` shows the areas
 Controls/*.lean                negative controls: each must fail at its guard (consolidation/negative_controls.json)
 Tooling/*.lean                 the scan commands and other Lean tooling
-Pinned/<Name>/                 outside modules that tree files import, at a verified commit; PIN.json gives the
-                               repository, commit, original path and digests. History: never edited or merged onto
 Inherited/<commission>/*.lean  unchanged copies of the inherited files the subjects' statement checks import
 consolidation/                 build, find, compare and relocate (its README); the ledger of every change
 subjects/<id>/subject.json     title, modules and their roles, bridges, material that could not be reached

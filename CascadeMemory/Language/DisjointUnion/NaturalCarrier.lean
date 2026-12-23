@@ -7,11 +7,11 @@ import CascadeMemory.Representatives.Verdicts.Instances.DisjointUnion
 # Generic points on the natural numbers
 
 In the topology of positive existential sentences the irreducible families are the nonempty positive existentially
-directed ones (`isIrreducible_iff_directed`, an instance of `Representatives.pairDirected_iff_isIrreducible`).  Over a
-countable signature, every irreducible closed set of interpretations on `ℕ` has a generic point
-(`quasiSober_interp_nat`), so the coproduct of a nonempty directed family of them satisfies the same positive
-existential sentences as some interpretation on `ℕ`.  If there are countably many formulas, a countable part of any
-family has the same possible sentences (`exists_countable_subfamily`).
+directed ones (`isIrreducible_iff_directed`).  Over a countable signature, every irreducible closed set of
+interpretations on `ℕ` has a generic point (`quasiSober_interp_nat`), and some interpretation on `ℕ` satisfies exactly
+the positive existential sentences that hold in some member of a family on `ℕ` if and only if the family is nonempty
+and positive existentially directed (`exists_interp_nat_iff_directed`).  If there are countably many formulas, a
+countable part of any family has the same possible sentences (`exists_countable_subfamily`).
 -/
 
 set_option autoImplicit false
@@ -49,7 +49,8 @@ theorem quasiSober_interp_nat [Countable σ.sort] [Countable σ.rel] : QuasiSobe
             exact ⟨φ.1.2, (of_decide_eq_true (List.mem_filter.1 φ.2).2).choose_spec.2⟩)
         refine ⟨I, trivial, fun φ hφ => ?_⟩
         split_ifs with hp
-        · exact h _ (List.mem_map.2 ⟨⟨φ, List.mem_filter.2 ⟨Finset.mem_toList.2 hφ, by simpa using hp⟩⟩, List.mem_attach .., rfl⟩)
+        · exact h _ (List.mem_map.2 ⟨⟨φ, List.mem_filter.2 ⟨Finset.mem_toList.2 hφ, by simpa using hp⟩⟩,
+            List.mem_attach .., rfl⟩)
         · exact fun hs => hp ⟨I, hI, hs⟩
     refine ⟨J, ?_⟩
     rw [← hc.closure_eq, ← decides_iff_isGenericPoint]
@@ -58,6 +59,14 @@ theorem quasiSober_interp_nat [Countable σ.sort] [Countable σ.rel] : QuasiSobe
     split_ifs at this with hp
     · exact iff_of_true hp this
     · exact iff_of_false hp this
+
+theorem exists_interp_nat_iff_directed [Countable σ.sort] [Countable σ.rel] {Γ : Set (Interp σ ℕ)} :
+    (∃ J : Interp σ ℕ, ∀ φ : Formula σ, φ.PosEx → ((∃ I ∈ Γ, sat I Assign.empty φ) ↔ sat J Assign.empty φ)) ↔
+      Γ.Nonempty ∧ DisjointUnion.Directed Γ := by
+  have := quasiSober_interp_nat (σ := σ)
+  simp only [decides_iff_isGenericPoint, ← isIrreducible_iff_directed]
+  exact ⟨fun ⟨_, hJ⟩ => isIrreducible_iff_closure.1 hJ.isIrreducible,
+    fun h => QuasiSober.sober h.closure isClosed_closure⟩
 
 theorem exists_countable_subfamily [Countable (Formula σ)] (Γ : Set (Interp σ E)) :
     ∃ Γ' ⊆ Γ, Γ'.Countable ∧ ∀ φ : Formula σ, (∃ I ∈ Γ', sat I Assign.empty φ) ↔ ∃ I ∈ Γ, sat I Assign.empty φ := by

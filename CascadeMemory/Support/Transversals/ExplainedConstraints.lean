@@ -2,13 +2,12 @@ import CascadeMemory.Support.Transversals.ViolationFamily
 import CascadeMemory.Bracket.Converse.Limits
 
 /-!
-# B1-B90: what a listed explanation's constraint set is, as a hitting set
+# A listed explanation's constraint set as a hitting set
 
-Corollaries of the transversal characterization (Support/Transversals/ViolationFamily.lean) and
-critic-1's `explain_isSupport` (section C8 of Bracket/Converse/Limits.lean, imported): in each of
-the three cases, the constraint set `Listed.explain` returns meets, minimally, the set of
-constraints violated by each listed table whose answer is unwanted. (B1-B90 critic-1 independently
-proved the two non-determined cases in workspace critic-b1b90-c1.)
+In each of its three cases the constraint set that `Listed.explain` returns is a support
+(`Bracket.Converse.Limits.explain_isSupport`).  So it meets, minimally, the set of constraints violated by each listed
+table whose answer is unwanted: an answer other than the determined one, any answer when no table is admissible, and an
+answer without a witness when the question is left underdetermined.
 -/
 
 namespace Cascade.Support.Transversals
@@ -16,7 +15,6 @@ open Cascade.Language Cascade.Support
 
 variable {σ : Signature}
 
-/-- **Determined.** -/
 theorem explain_determined_minimal_transversal (L : Listed σ) (q : Language.Question σ) {a S W}
     (h : L.explain q = .determined a S W) :
     {p | p ∈ S} ⊆ {p | p < L.constraints.length} ∧
@@ -30,7 +28,6 @@ theorem explain_determined_minimal_transversal (L : Listed σ) (q : Language.Que
   rw [h] at this
   exact (isSupport_iff_minimal_transversal _ _ _ _).1 this
 
-/-- **No admissible situation.** Every listed table violates a constraint of `c`, minimally. -/
 theorem explain_noAdmissible_minimal_transversal (L : Listed σ) (q : Language.Question σ) {c}
     (h : L.explain q = .noAdmissible c) :
     {p | p ∈ c} ⊆ {p | p < L.constraints.length} ∧
@@ -44,8 +41,6 @@ theorem explain_noAdmissible_minimal_transversal (L : Listed σ) (q : Language.Q
   rw [h] at this
   exact (isSupport_iff_minimal_transversal _ _ _ _).1 this
 
-/-- **Underdetermined.** Every listed table with an unwitnessed answer violates a constraint of
-`S`, minimally. -/
 theorem explain_underdetermined_minimal_transversal (L : Listed σ) (q : Language.Question σ) {ws S}
     (h : L.explain q = .underdetermined ws S) :
     {p | p ∈ S} ⊆ {p | p < L.constraints.length} ∧

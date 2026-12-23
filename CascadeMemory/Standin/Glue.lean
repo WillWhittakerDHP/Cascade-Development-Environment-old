@@ -16,9 +16,8 @@ open Prep
 
 variable {n : ℕ}
 
-/-- The stand-in that puts two side by side over the same slots.  Its possible edges are those each side allows once
-its own exclusions and slots are applied; from the raw lists, an edge that `p` lists off its own slots could appear on
-the slots of `q`.  The two sides carry no constraint between them. -/
+/-- The stand-in that declares what `p` and `q` declare over the same slots.  Its possible edges are those that each
+side allows once its own exclusions and slots are applied. -/
 def glue (p q : Standin n) : Standin n where
   ports := p.ports ++ q.ports
   named := p.named ++ q.named

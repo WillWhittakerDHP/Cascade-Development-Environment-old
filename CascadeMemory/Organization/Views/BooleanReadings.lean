@@ -1,44 +1,19 @@
 import CascadeMemory.Form.Glue.Attachment
 
 /-!
-# B3-A12 · Modes — Boolean readings "as intended for this state of the whole"
-
-Nothing here is adopted.  Imports B3-A12's `Attachment` (and through it Mathlib and N-r2).
-
-Will proposed reading each part's heterogeneous value through one Boolean question — "is this part
-in the condition intended for this state of the whole?" — so that we need not say on/off of one part
-and maintained/unmaintained of another.  This module asks exactly what that reduction costs.
+# Modes: Boolean readings "as intended for this state of the whole"
 
 A whole criterion is a set `Cr` of complete conditions.  A *mode reading* supplies, for each whole
 mode `m` and part `p`, a Boolean reading of `p`'s value ("as intended for `m`").  It *represents*
 `Cr` when a condition is accepted exactly if, for some mode, every part reads as intended.
 
-## What is proved
-
-* **The reduction always exists** (`represents_points`): take the accepted conditions themselves as
-  modes.  Heterogeneity of part vocabularies is fully absorbed into Boolean readings.
-* **Its residue is the mode.**  A representation by modes is exactly a cover of `Cr` by boxes
-  (products of per-part sets), one per mode (`represents_iff_boxes`).  So the least number of modes
-  is the box-cover number of `Cr` — in the two-part case the rectangle-cover number of
-  communication complexity (nondeterministic complexity is its logarithm; Yao 1979,
-  Kushilevitz–Nisan 1997).
-* **One mode suffices exactly for a box** (`represents_unit_iff`), and a box is exactly a criterion
-  that **organization-level attachment to the separate parts already determines**
-  (`box_iff_closed`): it equals the canonical bearer-level candidate of its own single-part family.
-* **Matched criteria need a mode per shared value** (`matched_modes_injective`): "the two parts are
-  in the same setting" over a value set `X` needs at least `|X|` whole modes — no Boolean reading
-  can share a mode between two settings.
-
-## What it means
-
-Will's reduction is sound and always available, and it relocates rather than removes the whole-level
-content: what remains is a whole-level coordinate — the mode — whose minimal size measures how far the
-whole criterion is from being determined by its parts separately.  The mode is shared by all the parts
-of one accepting witness; it is not thereby a state coordinate of the subject.  The number of modes
-measures the information kept for the criterion under the chosen local tests and grouping of parts,
-not the physical complexity of the whole's state.  For conjunctive criteria ("everything as intended") the
-mode is trivial; for tolerance criteria ("at least k of n within tolerance") it ranges over which
-parts may be out; for matched or feedback criteria it must carry the shared target.
+* Every criterion has a representation, with the accepted conditions themselves as modes (`represents_points`).
+* A representation by modes is exactly a cover of `Cr` by boxes (products of per-part sets), one per mode
+  (`represents_iff_boxes`).
+* One mode suffices exactly for a box (`represents_unit_iff`), and a box is exactly a criterion that equals the
+  canonical bearer-level candidate of the family it induces on single parts (`box_iff_closed`).
+* The criterion that two parts have the same value in a set `X` needs a distinct mode for every element of `X`
+  (`matched_modes_injective`); for three values two modes do not suffice (`matched_three_not_two`).
 -/
 
 set_option autoImplicit false
@@ -53,10 +28,7 @@ variable {P : Type} {V : P → Type}
 abbrev Reading (Mode : Type) (V : P → Type) := Mode → ∀ p, V p → Prop
 
 /-- The readings represent the whole criterion: a condition is accepted iff some mode, shared by all
-parts, accepts each part's value.  A condition may have several such modes.  This describes the
-accepted conditions statically: it says nothing about what an accepting mode must satisfy after an
-operation, a change of criterion or a regrouping.  Any local tests may serve as readings; with fewer
-allowed, a representation needs at least as many modes, or there is none. -/
+parts, accepts each part's value.  A condition may have several such modes. -/
 def Represents {Mode : Type} (R : Reading Mode V) (Cr : Set (∀ p, V p)) : Prop :=
   ∀ g, g ∈ Cr ↔ ∃ m, ∀ p, R m p (g p)
 
@@ -64,9 +36,6 @@ def Represents {Mode : Type} (R : Reading Mode V) (Cr : Set (∀ p, V p)) : Prop
 def box {Mode : Type} (R : Reading Mode V) (m : Mode) : Set (∀ p, V p) :=
   Set.pi Set.univ fun p => {v | R m p v}
 
-/-- **The reduction always exists**: accepted conditions as modes.  This only renames the accepted
-conditions: the readings are propositions, with no computable test or economical list of modes, and
-the mode is not shown to be a state coordinate of the subject. -/
 theorem represents_points (Cr : Set (∀ p, V p)) :
     Represents (Mode := Cr) (fun m p v => v = m.1 p) Cr := by
   intro g
@@ -76,7 +45,6 @@ theorem represents_points (Cr : Set (∀ p, V p)) :
     have : g = m.1 := funext hm
     exact this ▸ m.2
 
-/-- **A mode representation is a cover of the criterion by boxes, one per mode.** -/
 theorem represents_iff_boxes {Mode : Type} (R : Reading Mode V) (Cr : Set (∀ p, V p)) :
     Represents R Cr ↔ Cr = ⋃ m, box R m := by
   constructor
@@ -86,7 +54,6 @@ theorem represents_iff_boxes {Mode : Type} (R : Reading Mode V) (Cr : Set (∀ p
 /-- A box criterion. -/
 def IsBox (Cr : Set (∀ p, V p)) : Prop := ∃ A : ∀ p, Set (V p), Cr = Set.pi Set.univ A
 
-/-- **One mode suffices exactly for a box.** -/
 theorem represents_unit_iff (Cr : Set (∀ p, V p)) :
     (∃ R : Reading Unit V, Represents R Cr) ↔ IsBox Cr := by
   constructor
@@ -100,20 +67,16 @@ theorem represents_unit_iff (Cr : Set (∀ p, V p)) :
 /-- The single-part organizations. -/
 def singles (P : Type) : Set (Set P) := Set.range fun p : P => ({p} : Set P)
 
-/-- **A box is exactly a criterion determined by attachment to the separate parts**: it equals the
-canonical bearer-level candidate of the family it induces on single parts.  So its projections determine a criterion
-known to be a box, or taken to be the greatest one with them.  They do not exclude other sets: the diagonal of two
-Boolean parts has the projections of the whole square. -/
 theorem box_iff_closed (Cr : Set (∀ p, V p)) :
     IsBox Cr ↔ Cr = canon (singles P) (familyOf Cr) := by
   constructor
   · rintro ⟨A, hA⟩
     apply Set.Subset.antisymm
-    · intro g hg U hU; exact ⟨g, hg, rfl⟩
+    · exact fun g hg => mem_canon.2 fun U _ => ⟨g, hg, rfl⟩
     · intro g hg
       rw [hA]
       intro p _
-      obtain ⟨g', hg', he⟩ := hg {p} ⟨p, rfl⟩
+      obtain ⟨g', hg', he⟩ := mem_canon.1 hg {p} ⟨p, rfl⟩
       have hp : g' p = g p := (res_eq_iff.1 he) p rfl
       rw [hA] at hg'
       exact hp ▸ hg' p trivial
@@ -122,7 +85,7 @@ theorem box_iff_closed (Cr : Set (∀ p, V p)) :
     apply Set.Subset.antisymm
     · intro g hg p _; exact ⟨g, hg, rfl⟩
     · intro g hg
-      rw [h]
+      rw [h, mem_canon]
       rintro U ⟨p, rfl⟩
       obtain ⟨g', hg', he⟩ := hg p trivial
       refine ⟨g', hg', ?_⟩
@@ -134,8 +97,6 @@ theorem box_iff_closed (Cr : Set (∀ p, V p)) :
 /-- Two parts (indexed by `Bool`) "in the same setting", over a common value set `X`. -/
 def matched (X : Type) : Set (Bool → X) := {g | g false = g true}
 
-/-- **A matched criterion needs a distinct mode for every shared value**: any representation by
-modes yields an injection of the value set into the modes. -/
 theorem matched_modes_injective {X Mode : Type} (R : Reading Mode (fun _ : Bool => X))
     (hR : Represents R (matched X)) : ∃ φ : X → Mode, Function.Injective φ := by
   have hx : ∀ x : X, ∃ m, ∀ p, R m p x := by
@@ -152,12 +113,14 @@ theorem matched_modes_injective {X Mode : Type} (R : Reading Mode (fun _ : Bool 
     · simpa [hxy] using hφ y true
   simpa [matched] using hmix
 
-/-- A two-setting example: with three settings, no two-mode representation exists. -/
 theorem matched_three_not_two (R : Reading Bool (fun _ : Bool => Fin 3)) :
     ¬ Represents R (matched (Fin 3)) := by
   intro hR
   obtain ⟨φ, hφ⟩ := matched_modes_injective R hR
   have := Fintype.card_le_of_injective φ hφ
   simp at this
+
+theorem matched_projection (X : Type) (p : Bool) : (fun g => g p) '' matched X = Set.univ :=
+  Set.eq_univ_of_forall fun x => ⟨fun _ => x, rfl, rfl⟩
 
 end Cascade.Organization.Views.BooleanReadings

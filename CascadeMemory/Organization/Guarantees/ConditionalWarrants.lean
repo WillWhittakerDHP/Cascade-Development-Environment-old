@@ -6,8 +6,7 @@ import Mathlib.Data.Set.Lattice.Indexed
 
 Part `i` is warranted only on condition that the parts it relies on deliver. Whatever the parts are to deliver,
 these conditional warrants jointly deliver it exactly when the reliance is well founded, given that there is
-some history (`conditional_iff`). In an assume–guarantee argument over time, an index is a part at a date, and
-reliance on earlier dates only is well founded. Under circular reliance the guarantee depends on the admitted
+some history (`conditional_iff`). Under circular reliance the guarantee depends on the admitted
 histories: two parts relying on each other both deliver, on every admitted history that meets the two warrants,
 exactly when every admitted history has at least one of them delivering (`mutual_iff`).
 -/
@@ -27,6 +26,12 @@ theorem conditional_iff [Nonempty H] {relies : ι → ι → Prop} :
       (Set.mem_iInter.2 fun i (hi : ∀ j, relies i j → Acc _ j) => ⟨i, hi⟩)
     exact Set.mem_iInter.1 this i
   · exact fun wf G h hh => Set.mem_iInter.2 fun i => wf.induction i fun i ih => Set.mem_iInter.1 hh i ih
+
+theorem deliver_of_reliance_on_earlier {T : Type*} [LT T] [WellFoundedLT T] (date : ι → T) {relies : ι → ι → Prop}
+    (h : ∀ i j, relies i j → date j < date i) (G : ι → Set H) :
+    ⋂ i, {h | (∀ j, relies i j → h ∈ G j) → h ∈ G i} ⊆ ⋂ i, G i := fun x hx =>
+  have : Nonempty H := ⟨x⟩
+  conditional_iff.2 (Subrelation.wf (fun {j i} => h i j) (InvImage.wf date wellFounded_lt)) G hx
 
 theorem mutual_iff {Γ G₁ G₂ : Set H} :
     Γ ∩ ({h | h ∈ G₂ → h ∈ G₁} ∩ {h | h ∈ G₁ → h ∈ G₂}) ⊆ G₁ ∩ G₂ ↔ Γ ⊆ G₁ ∪ G₂ := by

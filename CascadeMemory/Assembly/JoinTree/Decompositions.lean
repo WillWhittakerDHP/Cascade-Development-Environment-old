@@ -10,15 +10,13 @@ family (`RelTree.exists_fullJoin_iff`).
 
 Take local windows and a tree of schemas with running intersection in which some schema contains each enforced window.
 Relations of at most `|V| ^ |S|` tuples on the schemas `S` then have the solutions of these windows as their full join,
-so a pass over the tree gives the projection of the solutions onto any part of a schema (`exists_relations`).  To ask
-about coordinates that no window contains, add them to the scheme, which may need larger schemas: the windows `{0, 1}`
-and `{1, 2}` have a tree of pairs (`RelTree.runningIntersection_two`), but with `{2, 0}` added some schema contains all
-three coordinates (`RelTree.exists_node_of_pairwise`).
+so a pass over the tree gives the projection of the solutions onto any part of a schema (`exists_relations`).
+Adding a window can force larger schemas: the windows `{0, 1}` and `{1, 2}` have a tree of pairs with running
+intersection (`RelTree.runningIntersection_two`), but in every tree with running intersection whose schemas also
+cover `{2, 0}` some schema contains all three coordinates (`RelTree.exists_node_of_pairwise`).
 
 If the schemas have at most `k` coordinates and `k` values are allowed everywhere, the pass never refutes that all
-values are distinct (`distinct_fullJoin_nonempty`), although on `k + 1` coordinates there are no such values.  The only
-Hall violator is then the set of all `k + 1` coordinates (`Matching.assignment_iff_hall`).  This separates it from the
-certificates by trees of bounded width.  Whether a more general duality has both as instances is open.
+values are distinct (`distinct_fullJoin_nonempty`), although on `k + 1` coordinates there are no such values.
 -/
 
 set_option autoImplicit false

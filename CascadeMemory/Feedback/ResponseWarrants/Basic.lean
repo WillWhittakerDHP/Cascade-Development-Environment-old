@@ -11,6 +11,14 @@ A behaviour `R : U → A → Prop` admits, at drive `u`, the response family
 * `Settles R π u`  : both.
 * `Necessarily` / `Possibly` : modal readings of a criterion `P` on answers.
 * `DriveB R D`     : the union of families over a set of drives `D`; robust versions.
+
+Existence and determinacy are independent (`determines_without_existence`, `existence_without_determines`), and a
+question can be settled at every drive of `D` without being robustly determined over `D` (`settles_each_not_robust`).
+For a map `T` whose fixed points are the admitted responses, convergence of the answers along every orbit to one limit
+determines the question (`determines_of_tendsto`), and convergence of the orbits of a continuous `T` to one point gives
+exactly one response (`B_eq_singleton_of_tendsto`); a unique fixed point does not give convergence
+(`neg_unique_fixed_not_convergent`).  For a monotone map of a complete lattice the least and greatest fixed points
+decide every monotone question (`determines_iff_lfp_eq_gfp`) and every band (`band_iff`).
 -/
 
 namespace Cascade.Feedback.ResponseWarrants
@@ -19,15 +27,8 @@ open Function Filter Topology
 
 variable {U A Ans C : Type*}
 
-/-- The admitted response family at drive `u`.  The member laws and their interconnection supply it (slope and
-Lipschitz data of those laws supply certificates about it).  Calling one admitted response *the* response is a
-convention, which the family itself supplies only when it has exactly one member; that the realized response lies
-in the family is evidence about the occasion.
-
-`R`, the questions, and any evolution law or map used to study the family are premises, as is every hypothesis tying
-such a law to the family; no theorem here shows that a system has these laws.  Membership says that a response is
-permitted at the drive, not that it occurs: compatible endpoints are not a transition, a command is not a completed
-motion, and permission with a selected drive is not an actual transfer. -/
+/-- The admitted response family at drive `u`.  Membership says that a response is permitted at the drive, not that it
+occurs. -/
 def B (R : U → A → Prop) (u : U) : Set A := {x | R u x}
 
 /-- Some response is admitted at `u`. -/
@@ -41,8 +42,7 @@ def Determines (R : U → A → Prop) (π : A → Ans) (u : U) : Prop :=
 def Settles (R : U → A → Prop) (π : A → Ans) (u : U) : Prop :=
   Existence R u ∧ Determines R π u
 
-/-- Every admitted response satisfies the criterion `P` on its answer.  When `P` is a tolerance band and this
-holds at every drive of a set (the drive may include which laws are in force), it is reliability over that set. -/
+/-- Every admitted response satisfies the criterion `P` on its answer. -/
 def Necessarily (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) : Prop :=
   ∀ x ∈ B R u, P (π x)
 
@@ -50,9 +50,8 @@ def Necessarily (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : 
 def Possibly (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) : Prop :=
   ∃ x ∈ B R u, P (π x)
 
-/-- Responses admitted under some drive in `D` (drive uncertainty).  Which drives `D` holds is evidence about
-the occasion.  Uncertainty about the laws has the same form: for laws `R m`, take the pairs `(u, m)` as drives and the
-behaviour `fun p => R p.2 p.1`. -/
+/-- Responses admitted under some drive in `D` (drive uncertainty).  Uncertainty about the laws has the same form: for
+laws `R m`, take the pairs `(u, m)` as drives and the behaviour `fun p => R p.2 p.1`. -/
 def DriveB (R : U → A → Prop) (D : Set U) : Set A := ⋃ u ∈ D, B R u
 
 /-- Robust existence: every drive in `D` admits a response. -/
@@ -72,7 +71,6 @@ theorem mem_DriveB {R : U → A → Prop} {D : Set U} {x : A} :
     x ∈ DriveB R D ↔ ∃ u ∈ D, R u x := by
   simp [DriveB, B]
 
-/-- Determinacy is subsingleton-ness of the image of the family. -/
 theorem determines_iff_image_subsingleton {R : U → A → Prop} {π : A → Ans} {u : U} :
     Determines R π u ↔ (π '' B R u).Subsingleton := by
   constructor
@@ -81,21 +79,17 @@ theorem determines_iff_image_subsingleton {R : U → A → Prop} {π : A → Ans
 
 /-! ## 1. Refinement monotonicity -/
 
-/-- If `π` factors through `ρ`, `ρ`-determinacy gives `π`-determinacy. -/
 theorem Determines.comp {R : U → A → Prop} {ρ : A → C} {u : U}
     (h : Determines R ρ u) (f : C → Ans) : Determines R (f ∘ ρ) u := by
   intro x hx y hy; simp [h x hx y hy]
 
-/-- Uniqueness (at most one response) determines every question. -/
 theorem determines_of_unique {R : U → A → Prop} {u : U} (h : Determines R id u)
     (π : A → Ans) : Determines R π u :=
   h.comp π
 
-/-- `Determines R id u` is exactly `B R u` being a subsingleton. -/
 theorem determines_id_iff {R : U → A → Prop} {u : U} :
     Determines R id u ↔ (B R u).Subsingleton := Iff.rfl
 
-/-- A determined question does not make the response unique: two admitted responses, a constant question. -/
 theorem determines_const_two_responses :
     Determines (fun (_ : Unit) (_ : Bool) => True) (fun _ => ()) () ∧
       ¬ Determines (fun (_ : Unit) (_ : Bool) => True) id () := by
@@ -114,20 +108,16 @@ theorem existence_without_determines :
       ¬ Determines (fun (_ : Unit) (_ : Bool) => True) id () :=
   ⟨⟨true, trivial⟩, determines_const_two_responses.2⟩
 
-/-- Vacuity: with no admitted response, every criterion holds necessarily, so an empty family establishes nothing
-positive about a response. -/
 theorem necessarily_of_not_existence {R : U → A → Prop} {u : U} (h : ¬ Existence R u)
     (π : A → Ans) (P : Ans → Prop) : Necessarily R π P u :=
   fun x hx => (h ⟨x, hx⟩).elim
 
-/-- Likewise every question is determined. -/
 theorem determines_of_not_existence {R : U → A → Prop} {u : U} (h : ¬ Existence R u)
     (π : A → Ans) : Determines R π u :=
   fun x hx _ _ => (h ⟨x, hx⟩).elim
 
 /-! ## 3. Settling a criterion -/
 
-/-- Settling the Prop-valued question `P ∘ π` is existence plus necessity of `P` or of `¬P`. -/
 theorem settles_criterion_iff {R : U → A → Prop} {π : A → Ans} {P : Ans → Prop} {u : U} :
     Settles R (fun x => P (π x)) u ↔
       Existence R u ∧ (Necessarily R π P u ∨ Necessarily R π (fun a => ¬ P a) u) := by
@@ -141,7 +131,6 @@ theorem settles_criterion_iff {R : U → A → Prop} {π : A → Ans} {P : Ans �
     · exact ⟨he, fun x hx y hy => propext ⟨fun _ => hn y hy, fun _ => hn x hx⟩⟩
     · exact ⟨he, fun x hx y hy => propext ⟨fun h => (hn x hx h).elim, fun h => (hn y hy h).elim⟩⟩
 
-/-- Bool-valued version. -/
 theorem settles_bool_criterion_iff {R : U → A → Prop} {π : A → Ans} {p : Ans → Bool} {u : U} :
     Settles R (fun x => p (π x)) u ↔
       Existence R u ∧ (Necessarily R π (fun a => p a = true) u ∨
@@ -160,7 +149,6 @@ theorem possibly_of_necessarily {R : U → A → Prop} {π : A → Ans} {P : Ans
     (hn : Necessarily R π P u) (he : Existence R u) : Possibly R π P u :=
   let ⟨x, hx⟩ := he; ⟨x, hx, hn x hx⟩
 
-/-- Possibly does not imply necessarily. -/
 theorem possibly_not_necessarily :
     Possibly (fun (_ : Unit) (_ : Bool) => True) id (fun b => b = true) () ∧
       ¬ Necessarily (fun (_ : Unit) (_ : Bool) => True) id (fun b => b = true) () :=
@@ -168,8 +156,6 @@ theorem possibly_not_necessarily :
 
 /-! ## 4. Drive uncertainty -/
 
-/-- Robust determinacy over `D`, plus existence at the actual drive `u0 ∈ D`, settles `π` at
-`u0`, and the actual answer is the answer of every response admissible under any drive in `D`. -/
 theorem settles_of_robustDetermines {R : U → A → Prop} {π : A → Ans} {D : Set U} {u0 : U}
     (hu0 : u0 ∈ D) (he : Existence R u0) (hd : RobustDetermines R π D) :
     Settles R π u0 ∧ ∀ x ∈ B R u0, ∀ y ∈ DriveB R D, π x = π y := by
@@ -177,11 +163,9 @@ theorem settles_of_robustDetermines {R : U → A → Prop} {π : A → Ans} {D :
   exact ⟨⟨he, fun x hx y hy => hd x (hsub hx) y (hsub hy)⟩,
     fun x hx y hy => hd x (hsub hx) y hy⟩
 
-/-- The identity behaviour on `Bool` (response = drive): each drive is uniquely determined. -/
+/-- The identity behaviour on `Bool`: the response is the drive. -/
 def idBehaviour : Bool → Bool → Prop := fun u x => x = u
 
-/-- Counterexample: every drive in `D = univ` settles `id`, but no answer is robust over `D`:
-conditional uniqueness does not settle the actual answer under drive uncertainty. -/
 theorem settles_each_not_robust :
     (∀ u ∈ (Set.univ : Set Bool), Settles idBehaviour id u) ∧
       ¬ RobustDetermines idBehaviour id (Set.univ : Set Bool) ∧
@@ -197,9 +181,7 @@ theorem settles_each_not_robust :
 
 /-! ## 5. Loop reduction (interconnection) -/
 
-/-- Interconnection of a functional component `x1 = g1 u x2` with a relational one.  Each law is one
-component's and the interconnection is fixed: assignments shared by the components and borne by neither, and
-reconfiguration over time, are not treated. -/
+/-- Interconnection of a functional component `x1 = g1 u x2` with a relational one. -/
 def interconnect {X1 X2 : Type*} (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) :
     Set (X1 × X2) :=
   {p | p.1 = g1 u p.2 ∧ R2 u p.1 p.2}
@@ -232,7 +214,6 @@ theorem interconnect_subsingleton_iff {X1 X2 : Type*} (g1 : U → X2 → X1)
   rw [← Set.subsingleton_coe, ← Set.subsingleton_coe]
   exact (loopEquiv g1 R2 u).subsingleton_congr
 
-/-- When component 2 is a function `g2`, the loop set is the fixed-point set of the loop map. -/
 theorem loopSet_fun {X1 X2 : Type*} (g1 : U → X2 → X1) (g2 : U → X1 → X2) (u : U) :
     loopSet g1 (fun u x1 x2 => x2 = g2 u x1) u = Function.fixedPoints (fun x2 => g2 u (g1 u x2)) := by
   ext x2; simp [loopSet, Function.fixedPoints, Function.IsFixedPt, eq_comm]
@@ -280,8 +261,6 @@ theorem settles_id_all_iff_bijective (hW : ∀ u x, R u x ↔ W x = u) :
     exact ⟨(existence_all_iff_surjective hW).2 h.2 u,
       (determines_id_all_iff_injective hW).2 h.1 u⟩
 
-/-- `π` is determined at every drive iff `π` is constant on the fibres of `W` (Mathlib's
-`Function.FactorsThrough π W`). -/
 theorem determines_all_iff_fibres (hW : ∀ u x, R u x ↔ W x = u) (π : A → Ans) :
     (∀ u, Determines R π u) ↔ ∀ x y, W x = W y → π x = π y := by
   constructor
@@ -290,7 +269,6 @@ theorem determines_all_iff_fibres (hW : ∀ u x, R u x ↔ W x = u) (π : A → 
   · intro h u x hx y hy
     exact h x y (((hW _ _).1 hx).trans ((hW _ _).1 hy).symm)
 
-/-- Equivalently (for inhabited `Ans`), `π` factors through `W`. -/
 theorem determines_all_iff_factors [Nonempty Ans] (hW : ∀ u x, R u x ↔ W x = u)
     (π : A → Ans) : (∀ u, Determines R π u) ↔ ∃ f : U → Ans, π = f ∘ W := by
   classical
@@ -311,8 +289,6 @@ end Param
 
 section Convergence
 
-/-- If every orbit's answers converge to one `ℓ`, every balance (fixed point) has answer `ℓ`,
-so `π` is determined. No continuity is needed; Hausdorffness of `Ans` is. -/
 theorem answer_eq_of_tendsto [TopologicalSpace Ans] [T2Space Ans]
     {R : U → A → Prop} {u : U} {T : A → A} {π : A → Ans} {ℓ : Ans}
     (hfix : Function.fixedPoints T = B R u)
@@ -333,8 +309,6 @@ theorem determines_of_tendsto [TopologicalSpace Ans] [T2Space Ans]
     Determines R π u := fun x hx y hy =>
   (answer_eq_of_tendsto hfix hconv x hx).trans (answer_eq_of_tendsto hfix hconv y hy).symm
 
-/-- Global convergence of a continuous dynamics on a Hausdorff space to `xs` gives
-existence and uniqueness: the admitted family is exactly `{xs}`. -/
 theorem B_eq_singleton_of_tendsto [TopologicalSpace A] [T2Space A]
     {R : U → A → Prop} {u : U} {T : A → A} {xs : A} (hT : Continuous T)
     (hfix : Function.fixedPoints T = B R u)
@@ -363,8 +337,6 @@ theorem abs_iterate_neg_one (n : ℕ) : |(fun s : ℝ => -s)^[n] 1| = 1 := by
   | zero => simp
   | succ n ih => rw [Function.iterate_succ_apply', abs_neg, ih]
 
-/-- Converse failure: `s ↦ -s` on `ℝ` is continuous with unique fixed point `0`, but the
-orbit of `1` does not converge. -/
 theorem neg_unique_fixed_not_convergent :
     Continuous (fun s : ℝ => -s) ∧ Function.fixedPoints (fun s : ℝ => -s) = {0} ∧
       ¬ ∃ l : ℝ, Tendsto (fun n => (fun s : ℝ => -s)^[n] 1) atTop (𝓝 l) := by
@@ -400,7 +372,6 @@ theorem lfp_mem (hfix : Function.fixedPoints Φ = B R u) : OrderHom.lfp Φ ∈ B
 theorem gfp_mem (hfix : Function.fixedPoints Φ = B R u) : OrderHom.gfp Φ ∈ B R u := by
   rw [← hfix]; exact Φ.isFixedPt_gfp
 
-/-- Knaster–Tarski: a monotone balance on a complete lattice always admits a response. -/
 theorem existence_of_monotone (hfix : Function.fixedPoints Φ = B R u) : Existence R u :=
   ⟨_, lfp_mem hfix⟩
 
@@ -412,13 +383,11 @@ theorem le_gfp_of_mem (hfix : Function.fixedPoints Φ = B R u) {x : A} (hx : x �
     x ≤ OrderHom.gfp Φ := by
   rw [← hfix] at hx; exact Φ.le_gfp hx.symm.le
 
-/-- Bracketing: every admitted answer lies between the answers at `lfp` and `gfp`. -/
 theorem bracket [Preorder Ans] {π : A → Ans} (hπ : Monotone π)
     (hfix : Function.fixedPoints Φ = B R u) {x : A} (hx : x ∈ B R u) :
     π (OrderHom.lfp Φ) ≤ π x ∧ π x ≤ π (OrderHom.gfp Φ) :=
   ⟨hπ (lfp_le_of_mem hfix hx), hπ (le_gfp_of_mem hfix hx)⟩
 
-/-- Determinacy of a monotone question is decided by the two extreme balances. -/
 theorem determines_iff_lfp_eq_gfp [PartialOrder Ans] {π : A → Ans} (hπ : Monotone π)
     (hfix : Function.fixedPoints Φ = B R u) :
     Determines R π u ↔ π (OrderHom.lfp Φ) = π (OrderHom.gfp Φ) := by
@@ -437,8 +406,6 @@ theorem settles_iff_lfp_eq_gfp [PartialOrder Ans] {π : A → Ans} (hπ : Monoto
   ⟨fun h => (determines_iff_lfp_eq_gfp hπ hfix).1 h.2,
     fun h => ⟨existence_of_monotone hfix, (determines_iff_lfp_eq_gfp hπ hfix).2 h⟩⟩
 
-/-- An order-interval band `[a, b]` contains every admitted answer iff it contains the
-answers at `lfp` and `gfp`. -/
 theorem band_iff [Preorder Ans] {π : A → Ans} (hπ : Monotone π)
     (hfix : Function.fixedPoints Φ = B R u) (a b : Ans) :
     Necessarily R π (fun v => a ≤ v ∧ v ≤ b) u ↔
@@ -450,8 +417,6 @@ theorem band_iff [Preorder Ans] {π : A → Ans} (hπ : Monotone π)
     have := bracket hπ hfix hx
     exact ⟨ha.trans this.1, this.2.trans hb⟩
 
-/-- Counterexample: `Φ = id` on `Bool` has every point a balance; `lfp` is not the only
-response and `id` is not determined. -/
 theorem lfp_not_only_response :
     let R : Unit → Bool → Prop := fun _ x => x ∈ Function.fixedPoints (OrderHom.id : Bool →o Bool)
     Function.fixedPoints (OrderHom.id : Bool →o Bool) = B R () ∧

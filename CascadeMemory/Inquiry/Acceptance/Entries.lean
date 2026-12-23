@@ -7,9 +7,12 @@ import Mathlib.Tactic.NormNum
 /-!
 # What a sufficient grant leaves unsettled for the record
 
-A grant that covers every open breach settles what to do without a finding.  A register of the departures actually
-excused then asks the question of breach all over again, and what is known may fix neither the departure nor its
-amount.
+After a grant that covers every open breach, whether a case is an excused departure is the question whether it is a
+breach, open whenever a breach and a non-breach are both open, while "excused if a departure" is settled
+(`register_after_grant`).  For a width known only to lie between 2 and 5 under a limit of 3, the grant "up to 5" covers
+every open case, and neither the departure nor its amount is determined (`grant_before_measurement`).  A grant for the
+joint recorded as 4 mm covers other cases if the recorded value identifies the joint than if it bounds the width
+(`recorded_value_identifies_or_bounds`).
 -/
 
 set_option autoImplicit false
@@ -18,10 +21,6 @@ namespace Cascade.Inquiry.Acceptance
 
 open Set Answer Joint
 
-/-- **After a sufficient grant, registering exactly the excused departures is the question of breach**, open whenever a
-breach and a non-breach are both open.  With no grant nothing is registered, so it is the grant that creates the
-question.  The conditional entry "excused if a departure" is already settled, but it also holds in open cases that are
-no departure, so a register admitting it records something else. -/
 theorem register_after_grant {α : Type} {J D K : Set α} (h : J ∩ D ⊆ K) :
     (∀ c ∈ J, c ∈ D ∩ K ↔ c ∈ D) ∧
     (Field.Underdetermined J (· ∈ D ∩ K) ↔ (J ∩ D).Nonempty ∧ (J \ D).Nonempty) ∧
@@ -36,8 +35,6 @@ theorem register_after_grant {α : Type} {J D K : Set α} (h : J ∩ D ⊆ K) :
   · rintro ⟨⟨a, ha, haD⟩, b, hb, hbD⟩
     exact ⟨a, ha, b, hb, fun e => hbD ((hr b hb).1 ((iff_of_eq e).1 ((hr a ha).2 haD)))⟩
 
-/-- A width known only to lie between 2 and 5, under a limit of 3.  The grant "up to 5" covers every open case before
-any measurement, while neither the departure nor its amount can be entered. -/
 theorem grant_before_measurement :
     Icc (2 : ℚ) 5 ⊆ Iic 5 ∧ ¬ Icc (2 : ℚ) 5 ⊆ Ioi 3 ∧
       Field.Underdetermined (Icc (2 : ℚ) 5 ∩ Ioi 3) (· - 3) := by
@@ -46,9 +43,6 @@ theorem grant_before_measurement :
     norm_num at this
   all_goals norm_num
 
-/-- "I accept the joint recorded as 4 mm."  If the recorded value picks out the work, this is `G1 new`, which
-still covers it when its width is corrected to 6.  If the value bounds the grant, it covers widths up to 4: the
-retained joint too, the new one no longer after the correction, and not all that `G2` covers. -/
 theorem recorded_value_identifies_or_bounds :
     (∀ c, widthReported c = 4 ↔ G1 new c) ∧
     (widthReported retained ≤ 4 ∧ ¬ G1 new retained) ∧ ¬ widthTrue new ≤ 4 ∧

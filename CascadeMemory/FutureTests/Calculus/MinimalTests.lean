@@ -10,9 +10,7 @@ cover `S`, and then it is the least (`minimal_iff`).  The rays `x < q` over the 
 indispensable member, and no family with their record is minimal (`rays_not_minimal`).
 
 On a restricted class of families minimal families of tests need not be unique: for the one-member families of a
-two-point set either point alone serves as the only test (`singletons_two_minimal`).  Which families of tests are
-minimal on a given restricted class remains open, and so does finding the indispensable tests among those pulled back
-along words directly from the answers and the letters, without forming all the pulled-back tests, on a finite carrier.
+two-point set either point alone serves as the only test (`singletons_two_minimal`).
 -/
 
 set_option autoImplicit false

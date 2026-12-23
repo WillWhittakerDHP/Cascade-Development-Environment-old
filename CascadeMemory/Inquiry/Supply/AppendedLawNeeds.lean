@@ -3,9 +3,9 @@ import Inquiry.Revision
 /-!
 # Which appended laws remove a law need
 
-A need for a law at slot `i` with `k` arguments is met by an appended list exactly when the lengthened list holds a law of
-arity `k` at slot `i` (`law_need_removed_iff`).  Appending replaces no slot: a law of the right arity is not enough when it
-lands in another slot, and a slot that holds a law of another arity is not repaired by appending.
+A need for a law at slot `i` with `k` arguments is met by an appended list exactly when the lengthened list holds a law
+of arity `k` at slot `i` (`law_need_removed_iff`).  Appending replaces no slot: a law of the right arity is not enough
+when it lands in another slot, and a slot that holds a law of another arity is not repaired by appending.
 -/
 
 set_option autoImplicit false
@@ -14,7 +14,8 @@ namespace Cascade.Inquiry.Supply
 
 open _root_.Inquiry
 
-theorem law_need_removed_iff {I : Input} {q : Question} {i k : ℕ} (h : Need.law i k ∈ questionNeeds I q) (M : List Law) :
+theorem law_need_removed_iff {I : Input} {q : Question} {i k : ℕ} (h : Need.law i k ∈ questionNeeds I q)
+    (M : List Law) :
     Need.law i k ∉ questionNeeds (appendLaws I M) q ↔
       I.laws.length ≤ i ∧ ∃ l ∈ M[i - I.laws.length]?, l.arity = k := by
   let Supplied (J : Input) : Prop := ∃ l ∈ J.laws[i]?, l.arity = k

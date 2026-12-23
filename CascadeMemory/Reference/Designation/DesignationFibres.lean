@@ -24,10 +24,8 @@ theorem filter_eq_iff {K : Type} {ex : K → Bool} {r : Option K} (h : ∀ k, r 
 theorem toWorld_eq_iff {W : World} (hW : ∀ d k, W.ref d = some k → W.ex k = true) (c : Case) :
     toWorld c = W ↔ c.ex = W.ex ∧ c.val = W.val ∧ ∀ d, (∀ k, W.ref d = some k → c.desig d = some k) ∧
       (W.ref d = none → ∀ k, c.desig d = some k → W.ex k = false) := by
-  have h : ∀ d, nativeRef c d = (c.desig d).filter c.ex := fun d => by
-    unfold nativeRef; cases c.desig d <;> simp [Option.filter]
   obtain ⟨r, e, v⟩ := W
-  simp only [toWorld, World.mk.injEq, funext_iff (f := nativeRef c), h]
+  simp only [toWorld, World.mk.injEq, funext_iff (f := nativeRef c), nativeRef]
   constructor
   · rintro ⟨hr, rfl, rfl⟩
     exact ⟨rfl, rfl, fun d => (filter_eq_iff (hW d) _).1 (hr d)⟩
@@ -54,7 +52,6 @@ theorem card_designations (h : ∀ d k, ref d = some k → ex k = true) :
   simp only [hs, Finset.prod_ite, Finset.prod_const, one_pow, mul_one]
   rw [Nat.card_eq_fintype_card (α := {d // ref d = none}), Fintype.card_subtype]
 
-/-- An auxiliary code of `b` bits that recovers every choice. -/
 theorem exists_code_iff (h : ∀ d k, ref d = some k → ex k = true) (b : ℕ) :
     (∃ f : {g : D → Option K // ∀ d, (g d).filter ex = ref d} → Fin b → Bool, Function.Injective f) ↔
       (Nat.card {k // ex k = false} + 1) ^ Nat.card {d // ref d = none} ≤ 2 ^ b := by

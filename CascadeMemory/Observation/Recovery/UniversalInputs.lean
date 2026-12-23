@@ -6,15 +6,15 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-!
-# Local recovery of the state, and one input that tells apart whatever some input tells apart
+# Local recovery of the state, and inputs that tell all states apart
 
-If the readings are strictly differentiable at a state (continuously differentiable, for example) and the derivative
-there has kernel `0`, they resolve the state on a neighbourhood (`exists_nhds_resolves_of_injective`).  This is
-stronger than telling the state itself apart from its neighbours: `x ^ 2` does that at `0` and resolves no
-neighbourhood of `0`.  It is weaker than recovery on the whole family (`LocalRankLimit.state_not_resolved_off_zero`).
-The rank condition on Lie derivatives along a flow is not formalized.  When the readings depend on a chosen input, every two states may be
-told apart by some input while no single input resolves the state, even for a polynomial step in discrete time
-(`not_exists_universal_input`).
+If the readings are strictly differentiable at a state and the derivative there has kernel `0`, they resolve the state
+on a neighbourhood (`exists_nhds_resolves_of_injective`).  Without the condition on the derivative this can fail:
+`x ^ 2` resolves no neighbourhood of `0` (`sq_not_resolves_nhds_zero`).
+
+When the readings depend on a chosen input, every two states may be told apart by some input while no single input
+resolves the state, even for a polynomial step in discrete time (`not_exists_universal_input`: the step writes `a + u b`
+into the register that is read, and erases `a` and `b`).
 -/
 
 set_option autoImplicit false
@@ -37,12 +37,20 @@ theorem exists_nhds_resolves_of_injective {V W : Type} [NormedAddCommGroup V] [N
     push_cast; field_simp))
   exact dist_le_zero.1 (show dist y z ≤ 0 by linarith)
 
+theorem sq_not_resolves_nhds_zero : ∀ U ∈ 𝓝 (0 : ℝ), ¬ Resolves U (fun x : ℝ => x ^ 2) id := by
+  intro U hU h
+  obtain ⟨ε, hε, hb⟩ := Metric.mem_nhds_iff.1 hU
+  have h1 : ε / 2 ∈ U := hb (by rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith)
+  have h2 : -(ε / 2) ∈ U := hb (by rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith)
+  have := h _ h1 _ h2 (by ring)
+  simp only [id] at this
+  linarith
+
 /-- The state of `x' = f x u` after the inputs `u 0, …, u (n - 1)`. -/
 def inputRun {X U : Type} (f : X → U → X) (u : ℕ → U) (x : X) : ℕ → X
   | 0 => x
   | n + 1 => f (inputRun f u x n) (u n)
 
-/-- The register `r` is read; the step writes `a + u b` into it and erases `a` and `b`. -/
 theorem not_exists_universal_input :
     let f : ℝ × ℝ × ℝ → ℝ → ℝ × ℝ × ℝ := fun x u => (0, 0, x.1 + u * x.2.1)
     (∀ x y, x ≠ y → ∃ u n, (inputRun f u x n).2.2 ≠ (inputRun f u y n).2.2) ∧
@@ -64,10 +72,8 @@ theorem not_exists_universal_input :
       · simp only [inputRun, f])
     simpa using congrArg (fun x : ℝ × ℝ × ℝ => x.2.1) this
 
-/-- A universal input for analytic systems in continuous time: one continuous input under which two initial states
-read alike at all later times only if they do so under every continuous input.  `φ u x` is the solution from `x`
-under `u`, assumed to exist for all times.  Solutions can be run backwards, so the obstruction of
-`not_exists_universal_input` does not arise. -/
+/-- A universal input for analytic systems in continuous time.  `φ u x` is the solution from `x` under `u`, assumed to
+exist for all times. -/
 def exists_universal_input : Cascade.Wanted :=
   ⟨∀ (n m p : ℕ) (f : (Fin n → ℝ) × (Fin m → ℝ) → Fin n → ℝ) (h : (Fin n → ℝ) → Fin p → ℝ)
     (φ : (ℝ → Fin m → ℝ) → (Fin n → ℝ) → ℝ → Fin n → ℝ), AnalyticOnNhd ℝ f Set.univ →

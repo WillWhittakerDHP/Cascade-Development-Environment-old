@@ -2,20 +2,17 @@ import CascadeMemory.Withdrawal.Supports.Nogoods
 import Mathlib.GroupTheory.GroupAction.Quotient
 
 /-!
-# When a law on permutations shows in what happens at few points
+# Marginals of uniform laws on a group and a subgroup
 
 For a finite group acting on a set, a uniformly chosen element of a subgroup and one of the whole group send `x` to the
-same places with the same probabilities exactly when `x` has the same orbit under both.  With `k`-tuples for `x`, the
-subgroup agrees with the group on all placements of `k` points exactly when they have the same orbits of `k`-tuples.
+same places with the same probabilities exactly when `x` has the same orbit under both (`marginal_eq_iff_orbit_eq`).
+With `k`-tuples for `x`, the subgroup agrees with the group on all placements of `k` points exactly when they have the
+same orbits of `k`-tuples.
 
-For the even permutations of `n` points, no question about at most `n - 2` places has another field than on all
-permutations, and `exists_placement_odd_only` gives one about `n - 1` places that does.  This needs every pair to be
-allowed (`allowed_only_odd`).
-
-The sign can still be read from small questions about one and the same permutation: it is the product, over the pairs of
-places, of `1` or `-1` as the order of the two images is kept or inverted (`Equiv.Perm.sign_eq_prod_prod_Iio`).  All
-these answers together decide it.  For `n ≥ 4` no single one distinguishes the even permutations from all, since both
-answers occur among each (`field_even_eq`).
+A question about the images of at most `n - 2` of `n` points has the same field on the even permutations as on all
+(`field_even_eq`), and `exists_placement_odd_only` gives a placement of `n - 1` points that only an odd permutation
+extends.  For permutations restricted to allowed pairs the first can fail: with two points, each allowed only the other,
+the one allowed permutation is odd (`allowed_only_odd`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +54,6 @@ theorem field_even_eq {n : ℕ} {A : Type} {dom : Finset (Fin n)} (hcard : dom.c
     let ⟨τ, hτ, hs⟩ := (realized_iff_realized_even (by omega) dom σ (by omega)).1 ⟨σ, fun _ _ => rfl⟩
     ⟨τ, hs, (hq τ σ hτ).trans h⟩
 
-/-- Two points, each allowed only the other: some permutation is allowed and no even one, before anything is placed. -/
 theorem allowed_only_odd :
     (∃ σ : Perm (Fin 2), ∀ x, σ x ≠ x) ∧ ∀ σ : Perm (Fin 2), (∀ x, σ x ≠ x) → Perm.sign σ = -1 := by
   decide

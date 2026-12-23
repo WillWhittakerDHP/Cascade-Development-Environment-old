@@ -5,16 +5,14 @@ import CascadeMemory.Observation.Calibration.Limits
 
 * Worst case.  `R` refines `R'` iff, for every loss with values in a given nontrivial complete lattice, the best
   guaranteed loss from the outcome of `R` is at most that from the outcome of `R'` (`refines_iff_forall_minimax_le`).
-* Certain success.  A strategy succeeds with probability one iff it wins at every outcome of positive probability
-  (`PMF.toOuterMeasure_apply_eq_one_iff`), so for that aim a noisy calibration is the relation "`o` has positive
-  probability in mode `m`", and `sufficient_iff_refines_canonical` applies to it.
 * Average.  A finite noisy calibration is a matrix `P m o` of probabilities, and `Garbles P P'` says that `P'` is `P`
-  followed by a random transformation of its outcome.  This holds iff for every loss the best average from `P` is at most that
-  from `P'` (`garbles_iff_forall_loss`, Blackwell's theorem); weights on the modes are part of the loss.
-* With garbling as the order the canonical calibration has no counterpart in general.  In the three-mode example every garbling of both `P1` and `P2`,
-  each of which allows certain success, fails in mode `0` or in mode `2` with probability at least a half
-  (`no_weakest_garbling`).  So there is no weakest calibration among those that allow failure with probability at most
-  `δ`, if `δ < 1/2`, nor among those with average failure at most `δ` for equal weights on these two modes.
+  followed by a random transformation of its outcome.  For finitely many modes this holds iff for every loss the best
+  average from `P` is at most that from `P'` (`garbles_iff_forall_loss`, Blackwell's theorem); weights on the modes are
+  part of the loss.
+* In the three-mode example, whatever strategy is chosen from the outcome of a common garbling of `P1` and `P2`, its
+  probabilities of winning in mode `0` and in mode `2` add to at most `1` (`no_weakest_garbling`).  For
+  `δ < 1/2`, no calibration is weakest in the garbling order among those from which some strategy fails with probability
+  at most `δ` in every mode (`no_weakest_of_failure_le`).
 * Two noisy calibrations need not have a strongest common garbling (`garbling_not_lattice`).
 -/
 
@@ -109,6 +107,35 @@ theorem no_weakest_garbling {O : Type*} {W : Fin 3 → PMF O} {G₁ G₂ : Bool 
     simp [h0, h2]
   · simpa [h0] using Set.indicator_le_self _ _ _
 
+theorem no_weakest_of_failure_le {δ : ENNReal} (hδ : δ < 1 / 2) :
+    ¬ ∃ (O : Type) (W : Fin 3 → PMF O),
+      (∃ σ : O → Strat, ∀ m, (W m).toOuterMeasure {o | ¬ wins3 (σ o) m} ≤ δ) ∧
+      ∀ (O' : Type) (W' : Fin 3 → PMF O'),
+        (∃ σ : O' → Strat, ∀ m, (W' m).toOuterMeasure {o | ¬ wins3 (σ o) m} ≤ δ) →
+          ∃ G : O' → PMF O, ∀ m, W m = (W' m).bind G := by
+  rintro ⟨O, W, ⟨σ, hσ⟩, h⟩
+  have key : ∀ (f : Fin 3 → Bool), Sufficient wins3 (graph f) →
+      ∃ G : Bool → PMF O, ∀ m, W m = (PMF.pure (f m)).bind G := by
+    rintro f ⟨s, hs⟩
+    refine h Bool (fun m => PMF.pure (f m)) ⟨s, fun m => ?_⟩
+    rw [(PMF.toOuterMeasure_apply_eq_zero_iff _ _).2]
+    · exact zero_le
+    · rw [PMF.support_pure, Set.disjoint_singleton_left]
+      exact fun hn => hn (hs m _ rfl)
+  obtain ⟨G₁, h₁⟩ := key P1 P1_sufficient
+  obtain ⟨G₂, h₂⟩ := key P2 P2_sufficient
+  have e : W 0 = W 2 := ((h₁ 0).trans (h₁ 1).symm).trans ((h₂ 1).trans (h₂ 2).symm)
+  have hu : (1 : ENNReal) ≤ δ + δ := by
+    calc (1 : ENNReal) = (W 2).toOuterMeasure Set.univ :=
+          ((PMF.toOuterMeasure_apply_eq_one_iff _ _).2 (Set.subset_univ _)).symm
+      _ ≤ (W 2).toOuterMeasure ({o | ¬ wins3 (σ o) 0} ∪ {o | ¬ wins3 (σ o) 2}) :=
+          (W 2).toOuterMeasure.mono fun o _ => not_and_or.1 (no_joint_0_2 (σ o))
+      _ ≤ _ := MeasureTheory.measure_union_le _ _
+      _ ≤ δ + δ := add_le_add (e ▸ hσ 0) (hσ 2)
+  have := ENNReal.add_lt_add hδ hδ
+  rw [ENNReal.add_halves] at this
+  exact absurd hu (not_le.2 this)
+
 theorem garbling_not_lattice :
     ∃ (P : Matrix (Fin 4) (Fin 3) ℝ) (Q : Matrix (Fin 4) (Fin 4) ℝ) (A B : Matrix (Fin 4) (Fin 2) ℝ),
       (∀ m, P m ∈ stdSimplex ℝ _) ∧ (∀ m, Q m ∈ stdSimplex ℝ _) ∧
@@ -142,5 +169,36 @@ theorem garbling_not_lattice :
   all_goals first
     | (intro i; fin_cases i <;> simp [stdSimplex, Fin.forall_fin_succ, Fin.sum_univ_succ] <;> norm_num)
     | (ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ])
+
+theorem certain_success_iff {M O S : Type*} {wins : S → M → Prop} (W : M → PMF O) :
+    (∃ σ : O → S, ∀ m, (W m).toOuterMeasure {o | wins (σ o) m} = 1) ↔
+      Sufficient wins fun m o => o ∈ (W m).support :=
+  exists_congr fun _ => forall_congr' fun _ => PMF.toOuterMeasure_apply_eq_one_iff _ _
+
+theorem no_weakest_of_average_failure_le {δ : ENNReal} (hδ : δ < 1 / 2) :
+    ¬ ∃ (O : Type) (W : Fin 3 → PMF O),
+      (∃ σ : O → Strat, ((W 0).toOuterMeasure {o | ¬ wins3 (σ o) 0} +
+        (W 2).toOuterMeasure {o | ¬ wins3 (σ o) 2}) / 2 ≤ δ) ∧
+      ∀ (O' : Type) (W' : Fin 3 → PMF O'),
+        (∃ σ : O' → Strat, ((W' 0).toOuterMeasure {o | ¬ wins3 (σ o) 0} +
+          (W' 2).toOuterMeasure {o | ¬ wins3 (σ o) 2}) / 2 ≤ δ) →
+          ∃ G : O' → PMF O, ∀ m, W m = (W' m).bind G := by
+  rintro ⟨O, W, ⟨σ, hσ⟩, h⟩
+  have key : ∀ (f : Fin 3 → Bool), Sufficient wins3 (graph f) →
+      ∃ G : Bool → PMF O, ∀ m, W m = (PMF.pure (f m)).bind G := by
+    rintro f ⟨s, hs⟩
+    have h0 (m) : (PMF.pure (f m)).toOuterMeasure {o | ¬ wins3 (s o) m} = 0 := by
+      rw [PMF.toOuterMeasure_apply_eq_zero_iff, PMF.support_pure, Set.disjoint_singleton_left]
+      exact fun hn => hn (hs m _ rfl)
+    exact h Bool (fun m => PMF.pure (f m)) ⟨s, by simp [h0]⟩
+  obtain ⟨G₁, h₁⟩ := key P1 P1_sufficient
+  obtain ⟨G₂, h₂⟩ := key P2 P2_sufficient
+  have e : W 0 = W 2 := ((h₁ 0).trans (h₁ 1).symm).trans ((h₂ 1).trans (h₂ 2).symm)
+  have hu : (1 : ENNReal) ≤ (W 0).toOuterMeasure {o | ¬ wins3 (σ o) 0} +
+      (W 2).toOuterMeasure {o | ¬ wins3 (σ o) 2} := by
+    rw [e, ← (PMF.toOuterMeasure_apply_eq_one_iff (W 2) Set.univ).2 (Set.subset_univ _)]
+    exact (MeasureTheory.measure_mono (μ := (W 2).toOuterMeasure)
+      fun o _ => not_and_or.1 (no_joint_0_2 (σ o))).trans (MeasureTheory.measure_union_le _ _)
+  exact absurd ((ENNReal.div_le_div_right hu 2).trans hσ) (not_le.2 hδ)
 
 end Cascade.Observation.Calibration

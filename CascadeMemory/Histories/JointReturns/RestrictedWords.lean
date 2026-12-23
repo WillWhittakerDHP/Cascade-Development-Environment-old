@@ -3,11 +3,11 @@ import CascadeMemory.Histories.JointReturns.CertainState
 import CascadeMemory.Histories.JointReturns.SimultaneousLetters
 
 /-!
-# Joint returns when timing restricts the joint words
+# Joint returns for a restricted set of joint words
 
-Imposed timing leaves a set `W` of the joint words of `u` and `v`.  The four grades relative to `W` are the same
-quantifiers over `W` (`grades_realizing`), so with fewer words a possible return is harder to have and the three certain
-grades easier (`grades_mono`).
+For a set `W` of joint words of `u` and `v`, the four grades of a joint return relative to `W` are quantifiers over `W`;
+for all joint words they are the grades of `UnavoidableCuts` (`grades_realizing`).  A possible return passes to larger
+sets and the three certain grades to smaller ones (`grades_mono`).
 
 If `W` consists of the joint words whose cuts all lie in a set `K` of consistent cuts, and one can pass within `K`,
 letter by letter, between any two comparable members (`Passable`), then `K` takes the place of the consistent cuts:
@@ -15,13 +15,9 @@ the words of `W` pass through each member of `K` (`exists_wordsWithin_through`),
 exactly when it lies in `K` and is comparable with every member (`forall_wordsWithin_passes_iff`), and possible
 return and return at fixed cuts are decided accordingly (`possibleIn_iff`, `identifiedIn_iff`).
 
-Dated occurrences are such a case.  If each occurrence has a date, not decreasing along either word and the same for
-the two copies of a shared occurrence, then `K` is the set of consistent cuts with nothing before the cut dated later
-than anything after it (`Dated`, `passable_dated`).
-
-Open: a condition on cuts for certain return, even without timing; one for a state certain to recur, which without
-timing is return at fixed cuts if every letter changes its part's state (`certainState_iff_identifiedReturn`); and what
-takes the place of `K` for bounds on delays, where whether a word is allowed depends on several of its cuts together.
+If each occurrence has a date, not decreasing along either word and the same for the two copies of a shared occurrence,
+the consistent cuts with nothing before the cut dated later than anything after it are such a `K` (`Dated`,
+`passable_dated`).
 -/
 
 set_option autoImplicit false

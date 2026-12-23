@@ -4,20 +4,17 @@ import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 /-!
 # The reliability of routes that use an uncertain part once
 
-On each demand `ω` a part offers the passages `c ω` between ports, each of length one.  A one-use question asks
-whether some offered passage `(x, y)` keeps `pre x + post y` within a budget, where `pre` and `post` are the
-costs outside the part of reaching its entry and of leaving from its exit.  The probabilities of these questions
-fix the joint law of all distances from one source (`cost_weight_eq_of_oneUse`), hence the probability of every
-route question with one source, bounded (`route_weight_eq_of_oneUse`) or not (`reach_weight_eq_of_oneUse`),
-however often the route goes through the part.  They do not fix the joint law of the passages, nor whether two
-sources are both served (`oneUse_not_two_sources`).
+On each demand `ω` a part offers the passages `c ω` between ports, each of length one, the same throughout the demand.
+A one-use question asks whether some offered passage `(x, y)` keeps `pre x + post y` within a budget, where `pre` and
+`post` are the costs outside the part of reaching its entry and of leaving from its exit.  The probabilities of these
+questions and the total mass fix the joint law of all distances from one source (`cost_weight_eq_of_oneUse`), hence the
+probability of every route question with one source, bounded (`route_weight_eq_of_oneUse`) or not
+(`reach_weight_eq_of_oneUse`), however often the route goes through the part.  They do not fix the joint law of the
+passages, nor whether two sources are both served (`oneUse_not_two_sources`).
 
-The proof reads distances through inequalities on single edges (`cost_eq_iff`): a function bounded by `n > 0`
+Distances are read through inequalities on single edges (`cost_eq_iff`): a function bounded by `n > 0`
 and zero exactly at `s` is the distance from `s` capped at `n` iff no edge raises it by more than one and every
 value strictly between `0` and `n` is reached by an edge from a smaller value.
-
-The part offers the same passages throughout a demand.  If a passage changes it, `c ω` does not say what a second
-use finds (`LinearReadings`, `first_passage_not_determines_second`).
 -/
 
 set_option autoImplicit false
@@ -29,7 +26,8 @@ open Cascade.Excursion (Steps)
 open Cascade.Form.Graph.Certificates.CutsAndBundles (Reach)
 
 open Classical in
-/-- The weight of an event. -/
+/-- The weight of an event, on any finite type and for any proposition.  `Reliability.P` is the same for Boolean events
+on `ι → Bool`, and `Reliability.mass` for Boolean events on a product of three types, in curried form. -/
 noncomputable def weight {Ω : Type*} [Fintype Ω] (μ : Ω → ℚ) (E : Ω → Prop) : ℚ :=
   ∑ ω, if E ω then μ ω else 0
 

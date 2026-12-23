@@ -2,25 +2,24 @@ import Cascade.Reference.Varying
 import CascadeMemory.Reference.Supplier.NoAtoms
 import CascadeMemory.Reference.Placement.ExistenceRule
 
-open Cascade.Reference.Placement.ExistenceRule (Rule Wnone PossibleAnsWhere possibleAnsWhere_sub)
-
+open Cascade.Reference.Placement.ExistenceRule (Wnone PossibleAnsWhere possibleAnsWhere_sub)
 
 /-!
-# Critic.Placement — potential vs effective placement vs placement ⇒ existence
+# Potential placement, effective placement, and placement that requires existence
 
-Placement is read through the structural atom supplier `Cascade.Reference.Atoms`; uncertain
-placement is a family of suppliers (`Cascade.Reference.PossibleAnsOver`).  Existence is
-`Cascade.World.ex`, read by `Fml.exists_`.
+Placement is read through the supplier of structural atoms, `Cascade.Reference.Atoms`; uncertain placement is a family
+of suppliers (`Cascade.Reference.PossibleAnsOver`).  Existence is `Cascade.World.ex`, read by `Fml.exists_`.
 
-* potential: pairs `(A, W)` with `A ∈ 𝒜`, `W` admissible under `A` (the release's semantics);
-* effective: the supplier in world `W` is `effA A W` (non-existent bearers are at no place);
-* placement ⇒ existence (`PE`): pairs where every `member` placement forces existence: the
-  possible answers under that clause are `PossibleAnsWhere PlacedExists`, the formal file's
-  definition at this clause.
+* Potential placement: pairs `(A, W)` with `A ∈ 𝒜` and `W` admissible under `A`, as in `PossibleAnsOver`.
+* Effective placement: the supplier at `W` is `effA A W`, under which bearers that do not exist in `W` are at no place.
+  It gives the same possible answers to every polar question, for every input and family (`possibleAnsOver_iff_eff`).
+* Placement that requires existence: only the pairs in which every member exists (`PlacedExists`); the possible answers
+  are `PossibleAnsWhere PlacedExists`.  This can remove an answer (`pot_no`, `pe_not_no`), or all of them when a
+  constraint reads existence (`pot_yes_I1`, `pe_none_I1`).
 
-A clause that holds after erasing the placements of non-existent bearers changes no possible answer
-over a family closed under that erasing (`possibleAnsWhere_iff_of_effA_closed`); `PlacedExists` and
-the clause for one bearer, `Rule b`, are two such clauses.
+A clause that holds after erasing the placements of non-existent bearers changes no possible answer over a family closed
+under that erasing (`possibleAnsWhere_iff_of_effA_closed`).  `PlacedExists` is such a clause, and so is the clause for
+one bearer, `ExistenceRule.Rule b`.
 -/
 
 namespace Cascade.Reference.Placement.EffectivePlacement
@@ -38,7 +37,6 @@ theorem effA_holds (A : Atoms) (W : World) (k : Key) (b : Nat) :
     (effA A W).holds k b ↔ A.holds k b ∧ W.ex b = «true» := by
   cases k <;> rfl
 
-/-- In a world meeting `dom` and `exist`, every referred-to bearer exists. -/
 theorem ref_ex {I : InputA} {W : World} (dom : ∀ d, W.ref d ∈ I.candOf d)
     (ex : ∀ d b, d < I.nDesc → W.ref d = some b → W.ex b = true) {d b : Nat}
     (h : W.ref d = some b) : W.ex b = «true» := by
@@ -68,9 +66,6 @@ theorem ans_eff {I : InputA} {W : World} {A : Atoms} (h : AdmissibleA A I W) (q 
   rw [propext (fsem_eff h.dom h.exist A I.laws [] q.presup),
     propext (fsem_eff h.dom h.exist A I.laws [] q.body)]
 
-/-- **Potential = effective, for every polar reference question, every input, every family of
-suppliers**: the possible answers are exactly the possible answers under effective placement (each
-supplier `A` read in world `W` as `effA A W`). -/
 theorem possibleAnsOver_iff_eff (𝒜 : Set Atoms) (I : InputA) (q : Question) (a : Ans) :
     PossibleAnsOver 𝒜 I q a ↔
       ∃ A ∈ 𝒜, ∃ W, AdmissibleA (effA A W) I W ∧ answerOfA (effA A W) I q W = a := by
@@ -81,7 +76,7 @@ theorem possibleAnsOver_iff_eff (𝒜 : Set Atoms) (I : InputA) (q : Question) (
     have hW' := adm_eff.1 hW
     exact ⟨A, hA, W, hW', (ans_eff hW' q) ▸ he⟩
 
-/-- Placement (membership) forces existence. -/
+/-- Every member of a whole exists. -/
 def PlacedExists (A : Atoms) (W : World) : Prop := ∀ X b, A.member X b → W.ex b = true
 
 theorem possibleAnsWhere_iff_of_effA_closed {R : Atoms → World → Prop} (hR : ∀ A W, R (effA A W) W)
@@ -90,18 +85,6 @@ theorem possibleAnsWhere_iff_of_effA_closed {R : Atoms → World → Prop} (hR :
   refine ⟨possibleAnsWhere_sub, ?_⟩
   rintro ⟨A, hA, W, hW, he⟩
   exact ⟨_, hc A hA W, W, adm_eff.2 hW, hR A W, (ans_eff hW q).trans he⟩
-
-/-- **Sufficient condition ("no place" allowed)**: if the family is closed under dropping the
-placements of non-existent bearers, placement ⇒ existence changes no answer of any question. -/
-theorem possPE_iff_of_closed {𝒜 : Set Atoms} (hc : ∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜)
-    (I : InputA) (q : Question) (a : Ans) :
-    PossibleAnsWhere PlacedExists 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a :=
-  possibleAnsWhere_iff_of_effA_closed (fun _ _ _ _ h => h.2) hc I q a
-
-theorem possRule_iff_of_closed {𝒜 : Set Atoms} (hc : ∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜) (b : ℕ)
-    (I : InputA) (q : Question) (a : Ans) :
-    PossibleAnsWhere (Rule b) 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a :=
-  possibleAnsWhere_iff_of_effA_closed (fun _ _ ⟨_, h⟩ => h.elim And.right And.right) hc I q a
 
 /-! ## Witnesses -/
 
@@ -119,29 +102,24 @@ def I0 : InputA := ⟨0, [], [], [], [], []⟩
 
 def qEx : Question := ⟨.tt, .exists_ 7⟩
 
-
 theorem adm_Wnone (A : Atoms) (e : Bool) : AdmissibleA A EffectivePlacement.I0 (Wnone e) :=
   ⟨fun d => by simp [InputA.candOf, EffectivePlacement.I0, Wnone], fun d b hd => by simp [EffectivePlacement.I0] at hd,
     fun c hc => by simp [EffectivePlacement.I0] at hc, fun r hr => by simp [EffectivePlacement.I0] at hr⟩
 
-/-- (1) Potential: `exists_ 7` can be answered no. -/
 theorem pot_no : PossibleAnsOver {A0} EffectivePlacement.I0 qEx .no :=
   ⟨A0, rfl, Wnone false, adm_Wnone _ _, by simp [answerOfA, qEx, fsemA, Wnone]⟩
 
-/-- (1) Placement ⇒ existence with placement forced: it cannot. -/
 theorem pe_not_no : ¬ PossibleAnsWhere PlacedExists {A0} EffectivePlacement.I0 qEx .no := by
   rintro ⟨A, hA, W, -, hP, he⟩
   simp only [Set.mem_singleton_iff] at hA; subst hA
   have h7 : W.ex 7 = «true» := hP 0 7 ⟨rfl, rfl⟩
   simp [answerOfA, qEx, fsemA, h7] at he
 
-/-- (2) With "no place" in the family, placement ⇒ existence again allows no. -/
 theorem pe_no_with_none : PossibleAnsWhere PlacedExists {A0, noAtoms} EffectivePlacement.I0 qEx .no :=
   ⟨noAtoms, by simp, Wnone false, adm_Wnone _ _, fun X b h => h.elim,
     by simp [answerOfA, qEx, fsemA, Wnone]⟩
 
-/-- (3) "Nothing asks `exists_`" read as the question alone is not enough: a constraint can read
-it.  Question `⟨tt, tt⟩`; constraint `¬ exists_ 7`. -/
+/-- The one constraint says that bearer 7 does not exist. -/
 def I1 : InputA := ⟨0, [], [], [], [.not (.exists_ 7)], []⟩
 
 def qTT : Question := ⟨.tt, .tt⟩
@@ -162,8 +140,7 @@ theorem pe_none_I1 (a : Ans) : ¬ PossibleAnsWhere PlacedExists {A0} I1 qTT a :=
   rw [fsemA, fsemA] at this
   exact this h7
 
-/-- (4) "Only if" is not necessary: placement forced, `exists_ 7` asked of the placed bearer,
-yet no answer changes, because a description already forces 7 to exist. -/
+/-- One description, whose only candidate is bearer 7. -/
 def I2 : InputA := ⟨1, [[some 7]], [], [], [], []⟩
 
 theorem I2_iff (a : Ans) :
@@ -176,11 +153,5 @@ theorem I2_iff (a : Ans) :
   have h0 := hW.dom 0
   simp [InputA.candOf, I2] at h0
   exact hW.exist 0 7 (by simp [I2]) h0
-
-#print axioms possibleAnsOver_iff_eff
-#print axioms possPE_iff_of_closed
-#print axioms pe_not_no
-#print axioms pe_none_I1
-#print axioms I2_iff
 
 end Cascade.Reference.Placement.EffectivePlacement

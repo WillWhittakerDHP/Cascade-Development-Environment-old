@@ -3,9 +3,14 @@ import CascadeMemory.Dynamics.FutureEquivalence.LeastTranslation
 /-!
 # Reports whose designation can fail
 
-A reading `read x : Option V` is `none` at the points where what the report is about does not exist.  Denying
-a value may then require that something was read (`strict`) or not (`ifDenotes`), and the second is the negative
-literal of `Lit`.  Whether contents still separate latent families depends on where they apply.
+A reading `read x : Option V` is `none` at the points where what the report is about does not exist.  The denial of a
+value that also holds where nothing was read is the negative literal of `Lit`; the denial that requires a reading is
+that literal only if the reading never fails (`denial_holds_iff`).
+
+Contents separate latent families exactly when every point of the base satisfies one that no other point of the base
+with the same observation satisfies (`separating_iff`).  `separating_values_iff` gives the condition for the positive
+reports with the trivial one, `separating_outcomes_iff` for the positive reports with the report that the reading
+failed, and `separating_literals_iff` for the positive reports with their negative literals.
 -/
 
 set_option autoImplicit false
@@ -14,8 +19,6 @@ namespace Cascade.Dynamics.FutureEquivalence.LeastTranslation
 
 variable {X Y V : Type*}
 
-/-- Contents separate exactly when every point of the base satisfies one that no other point of the base with
-the same observation satisfies. -/
 theorem separating_iff {B : Set X} {C : Set (Set X)} {π : X → Y} :
     Separating B C π ↔ ∀ x ∈ B, ∃ φ ∈ C, x ∈ φ ∧ ∀ y ∈ B, y ∈ φ → π y = π x → y = x := by
   constructor
@@ -38,8 +41,6 @@ theorem separating_iff {B : Set X} {C : Set (Set X)} {π : X → Y} :
       exact hu y (hG' hy) hyφ hπ ▸ hy
     exact (key F F' hF hF' h).antisymm (key F' F hF' hF fun φ hφ => (h φ hφ).symm)
 
-/-- The two denials of the value `r`.  The `ifDenotes` one is always the negative literal; the `strict` one is
-only where the reading never fails. -/
 theorem denial_holds_iff {L : Type*} (l : L) (read : X → Option V) (r : V) :
     {x | ∀ s, read x = some s → s ≠ r} = Lit.holds ⟨l, {x | read x = some r}, false⟩ ∧
       ({x | ∃ s, read x = some s ∧ s ≠ r} = Lit.holds ⟨l, {x | read x = some r}, false⟩ ↔
@@ -50,11 +51,6 @@ theorem denial_holds_iff {L : Type*} (l : L) (read : X → Option V) (r : V) :
   · refine forall_congr' fun x => ?_
     cases read x <;> simp
 
-/-- **Separation by value reports that can fail**, the contents being the positive reports and the trivial one,
-holds exactly when any two distinct points of the base with the same observation are both read, and read
-differently.  If the failure itself is also a content, `separating_iff` shows it is enough that they are read
-differently.  Denials can separate more (`separating_literals_iff`).  `Separating` is only a sufficient
-hypothesis in `fut_full_iff`, so its failure here does not refute that conclusion. -/
 theorem separating_values_iff {B : Set X} {π : X → Y} (read : X → Option V) :
     Separating B (insert Set.univ {φ | ∃ r, φ = {x | read x = some r}}) π ↔
       ∀ x ∈ B, ∀ y ∈ B, π x = π y → x ≠ y → read x ≠ none ∧ read x ≠ read y := by
@@ -72,9 +68,16 @@ theorem separating_values_iff {B : Set X} {π : X → Y} (read : X → Option V)
     | some r => exact ⟨_, .inr ⟨r, rfl⟩, hr, fun y hy hyr hπ => by_contra fun hne =>
         (H x hx y hy hπ.symm (Ne.symm hne)).2 (hr.trans (Eq.symm hyr))⟩
 
-/-- **With the `ifDenotes` denials as contents** in place of the trivial one, separation holds exactly when at
-each point of the base some value is read there and at no other point of the base with its observation, or at
-all the others and not there.  One of two points may then be unread. -/
+theorem separating_outcomes_iff {B : Set X} {π : X → Y} (read : X → Option V) :
+    Separating B {φ | ∃ r, φ = {x | read x = r}} π ↔ ∀ x ∈ B, ∀ y ∈ B, π x = π y → x ≠ y → read x ≠ read y := by
+  rw [separating_iff]
+  constructor
+  · intro H x hx y hy hπ hne e
+    obtain ⟨_, ⟨r, rfl⟩, hxr, hu⟩ := H x hx
+    exact hne (hu y hy (e.symm.trans hxr) hπ.symm).symm
+  · exact fun H x hx => ⟨_, ⟨read x, rfl⟩, rfl, fun y hy hyr hπ => by_contra fun hne =>
+      H y hy x hx hπ hne hyr⟩
+
 theorem separating_literals_iff {B : Set X} {π : X → Y} (read : X → Option V) :
     Separating B {φ | ∃ r, φ = {x | read x = some r} ∨ φ = {x | read x = some r}ᶜ} π ↔
       ∀ x ∈ B, ∃ r, ∀ y ∈ B, π y = π x → y ≠ x → ¬(read y = some r ↔ read x = some r) := by

@@ -6,9 +6,8 @@ import Mathlib.Data.Set.Finite.Powerset
 # Relevant premises from the violation family
 
 In a finite catalogue a premise lies in some support exactly when it lies in an inclusion-minimal violation set of an
-unwanted situation; equivalently, when an unwanted situation with an inclusion-maximal set of satisfied premises violates
-it.  So over a listed background relevance is read off by comparing the violation sets in pairs, with no enumeration of
-supports.
+unwanted situation; equivalently, when an unwanted situation with an inclusion-maximal set of satisfied premises
+violates it (`relevant_iff_mem_minimal_viol`).
 -/
 
 set_option autoImplicit false

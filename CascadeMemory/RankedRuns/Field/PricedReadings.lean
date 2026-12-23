@@ -4,10 +4,15 @@ import Mathlib.Logic.Function.DependsOn
 /-!
 # Reports that can each be read in several ways, at a price
 
-An explanation chooses a run and a reading of every report. Questions about the run see only the cheapest
-reading of each report. When the readings concern two parts of the subject whose laws add, questions about one
-part see the readings about the other through one drop price; when the law couples the parts, or the question
-is about the other part, rejecting a report and re-addressing it can give different answers.
+An explanation chooses a run and a reading of every report. Questions about the run see only the cheapest reading of
+each report (`projCost_run`). When the readings concern two parts of the subject whose laws add, questions about one
+part see the readings about the other through one price (`dropPrice`, `projCost_part`), which is not determined by the
+prices of dropping the reports one at a time (`dropPrice_pair`).
+
+When the law couples the parts, rejecting a report and re-addressing it can settle a question about the first part
+differently (`coupled_law_separates`). For one report and a law that adds over the parts, `field_B_eq_iff` says when the
+two give the same answers about the other part. A price that depends only on one part and also only on a disjoint one is
+the same in every run (`eq_of_dependsOn_disjoint`).
 -/
 
 set_option autoImplicit false
@@ -22,10 +27,7 @@ variable {H HA HB J K KA KB : Type*} [Fintype J]
 
 /-- Cost of a run with a reading of each report. Reading `k` of report `j` costs `price j k h`, which is `⊤` when
 the reading's content fails in `h`. A report kept as declared costs `0` where its content holds, and a rejected one
-costs the same in every run. Re-addressing keeps the relation between the raw report and the condition, and applies it
-to another part of the subject, or to another occupant of the same role; reinterpreting keeps the part and changes the
-relation (an indicator read as a set point, a test read as valid only under its exposure condition). A report about an entity new to the subject has a
-content on an added part of the run. -/
+costs the same in every run. -/
 def readingsCost (law : H → ℕ∞) (price : J → K → H → ℕ∞) (x : H × (J → K)) : ℕ∞ :=
   law x.1 + ∑ j, price j (x.2 j) x.1
 
@@ -37,13 +39,18 @@ theorem projCost_run [Nonempty K] (law : H → ℕ∞) (price : J → K → H �
   exact add_le_add le_rfl (Finset.sum_le_sum fun j _ => iInf_le _ _)
 
 /-- What the readings about part B add to a run of part A in which the cheapest reading of report `j` about A
-costs `x j`: the cheapest run of B, each report being read the cheaper way. If the only reading about A is the
-declared one, free where it holds, `x j` is `0` or `⊤` and this is one price for each set of falsified reports. The price
-belongs to the set: reports that agree one at a time need not agree together. Let two reports each be rejected at `1`,
-or each be re-addressed at `1` to a free part B, where one says `true` and the other `false`. Dropping either alone costs
-`1` both ways; dropping both costs `2` by rejection and `⊤` by re-addressing. -/
+costs `x j`: the cheapest run of B, each report being read the cheaper way. -/
 noncomputable def dropPrice (lawB : HB → ℕ∞) (priceB : J → KB → HB → ℕ∞) (x : J → ℕ∞) : ℕ∞ :=
   ⨅ b, lawB b + ∑ j, min (x j) (⨅ k, priceB j k b)
+
+theorem dropPrice_pair :
+    let price : Bool → Unit → Bool → ℕ∞ := fun j _ b => if b = j then 1 else ⊤
+    let one : Bool → Unit → Bool → ℕ∞ := fun _ _ _ => 1
+    dropPrice 0 price (fun j => if j then 0 else ⊤) = 1 ∧ dropPrice 0 price (fun j => if j then ⊤ else 0) = 1 ∧
+      dropPrice 0 price (fun _ => ⊤) = ⊤ ∧
+      dropPrice 0 one (fun j => if j then 0 else ⊤) = 1 ∧ dropPrice 0 one (fun j => if j then ⊤ else 0) = 1 ∧
+      dropPrice 0 one (fun _ => ⊤) = 2 := by
+  simp [dropPrice, iInf_bool_eq, one_add_one_eq_two]
 
 theorem projCost_part [Nonempty KB] (lawA : HA → ℕ∞) (lawB : HB → ℕ∞) (priceA : J → KA → HA → ℕ∞)
     (priceB : J → KB → HB → ℕ∞) (a : HA) :
@@ -60,21 +67,12 @@ theorem projCost_part [Nonempty KB] (lawA : HA → ℕ∞) (lawB : HB → ℕ∞
 
 end Model
 
-/-- A reading whose price depends only on the parts in `A`, and also only on the parts in `B`, disjoint from `A`, costs
-the same in every run. The prices are compared on all runs, the parts varying freely. So compared, neither of
-re-addressing to a separate part and reinterpreting at the same part subsumes the other: a reading available both ways
-constrains nothing. Under a law that ties the two parts this can fail on the lawful runs: if the law allows only runs in
-which the parts are equal, re-addressing `true` to the second and reading `true` at the first cost the same in every
-lawful run, and both constrain. If a reinterpretation may consult the whole subject, every re-addressing is one. -/
 theorem eq_of_dependsOn_disjoint {I α : Type*} {X : I → Type*} {f : (∀ i, X i) → α} {A B : Set I}
     (hA : DependsOn f A) (hB : DependsOn f B) (h : Disjoint A B) (w w' : ∀ i, X i) : f w = f w' := by
   classical
   exact (hA fun i hi => (A.piecewise_eq_of_mem w w' hi).symm).trans
     (hB fun i hi => A.piecewise_eq_of_notMem w w' (Set.disjoint_right.1 h hi))
 
-/-- **A coupled law.** The report `a = 1` is rejected at `2`, or re-addressed at `1` to the second part, where it
-says `true`. With the cheapest run that allows it, each way costs `2`, yet they settle the question about
-the first part differently. -/
 theorem coupled_law_separates :
     let law : Fin 3 × Bool → ℕ∞ := fun h => ![![0, 3], ![3, 3], ![10, 1]] h.1 (if h.2 then 1 else 0)
     let price (other : Fin 3 × Bool → ℕ∞) (_ : Unit) (k : Bool) (h : Fin 3 × Bool) : ℕ∞ :=
@@ -91,6 +89,12 @@ theorem coupled_law_separates :
     rw [h1, h2]; rfl
   all_goals
     unfold Settled; ext a; rw [mem_field_iff_exists]; simp only [Set.mem_singleton_iff]; revert a; decide
+
+theorem tied_parts_equal_prices :
+    let law : Bool × Bool → ℕ∞ := fun h => if h.1 = h.2 then 0 else ⊤
+    let price : Bool → ℕ∞ := fun b => if b then 0 else 1
+    (∀ h, law h < ⊤ → price h.1 = price h.2) ∧ ∃ h h', law h < ⊤ ∧ law h' < ⊤ ∧ price h.1 ≠ price h'.1 :=
+  ⟨by simp +contextual, (true, true), (false, false), by simp⟩
 
 section OtherPart
 
@@ -179,11 +183,6 @@ theorem projCost_B (e ra : ℕ∞) (b : HB) :
       gcongr
       exact ((min_le_right _ _).trans (min_le_left _ _)).trans (by gcongr)
 
-/-- **Questions about the other part**, for one report and a law that adds over the parts. A system that can only reject
-the report and one that can only re-address it to B, each at a finite total price, give the same answers about B's run exactly when
-keeping the report as declared costs no more than re-addressing it; or B's cheapest runs all honour it; or it can be
-kept at a finite price, none of B's cheapest runs honours it, and moving B to a run that does costs more than
-re-addressing saves. -/
 theorem field_B_eq_iff {e ra : ℕ∞} (he : e + minB lawA < ⊤) (hra : ra + minB lawA < ⊤) :
     field (readCost lawA lawB pA pB e ⊤) (fun x => x.2.1) = field (readCost lawA lawB pA pB ⊤ ra) (fun x => x.2.1) ↔
       minBr lawA pA ≤ ra + minB lawA ∨ (∀ b ∈ Best lawB, pB b) ∨

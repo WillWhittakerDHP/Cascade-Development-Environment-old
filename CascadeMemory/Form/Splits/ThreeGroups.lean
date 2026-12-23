@@ -11,9 +11,8 @@ the columns of a square of groups `A B / C D` become, once the state of `A` is f
 the conjunction separates `B`, the disjunction separates `C` (`slice_splits`).
 
 Every table with both splits lies inside the set where the conjunction and the disjunction agree, and there its
-verdict is the conjunction's (`subset_agreement`).  An admitted pair of states with different verdicts in the table is
-therefore one in the agreement set: flip witnesses only disappear under restriction, so it suffices to test the
-maximal agreement sets, one for each choice of `f, g, p, q`.
+verdict is the conjunction's, so two admitted states with different verdicts in the table differ in the conjunction's
+verdict too (`subset_agreement`).
 -/
 
 set_option autoImplicit false

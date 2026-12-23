@@ -4,12 +4,9 @@ import CascadeMemory.Reference.Placement.ConservativeClause
 /-!
 # Counting existing bearers over the admissible interpretations
 
-`BearerCount.card_coref_classes` counts the bearers referred to in one interpretation.  Counting every bearer that exists
-there, referred to or not, gives a number at least as large, and the input fixes only its least value: whatever answer
-is asked for, the possible finite numbers are all those from some `k` on (`card_existing_iff`).  An input says of finitely
-many bearers whether they exist, by reference or by an existence test, and the others may exist or not without changing
-any answer.  So the unreferred and the merely possible bearers can be bounded in number only by a further premise, such
-as a complete list of what exists.
+Whatever possible answer is asked for, the possible finite numbers of existing bearers are all those from some `k` on
+(`card_existing_iff`).  In an admissible interpretation with finitely many existing bearers, at most as many are
+referred to as exist (`card_referred_le`).
 -/
 
 set_option autoImplicit false

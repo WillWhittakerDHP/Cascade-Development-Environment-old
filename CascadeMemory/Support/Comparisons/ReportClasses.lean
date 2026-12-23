@@ -5,34 +5,20 @@ import Cascade.Answer.Scope
 /-!
 # The families left open by a report of possible answers
 
-A question over a catalogue of premises has, at each retained set, its possible answers.  Fix them at some retained sets.
-If any question has them, the families of sets that warrant one answer `a` form an interval class
-(`warranting_reported_eq_interval`).  The lower end holds more than the sets above a run where `a` is the only possible
-answer: a set is there as soon as each other answer is excluded by some run below it.  On a finite catalogue the further
-runs that settle a decision about such a family are then those it turns on (`settles_interval_iff`).
+A question over a catalogue of premises has, at each retained set, its possible answers.  Fix them at some retained
+sets. If any question has them, the families of sets that warrant one answer `a` form an interval class
+(`warranting_reported_eq_interval`).  A set lies in its lower end as soon as each other answer is excluded by some run
+below it.
 
-A scope report fixes possible answers in this way.  It gives the answer with all premises, with the warranted ones, with
-those not added, and with each unwarranted one left out, as far as these runs are made, answered and shown
-(`answeredRuns`).  Where an answer stands for one set of possible answers, the questions with `n` premises and a given
-report therefore have their families in one such class (`exists_warranting_mem_reported`).  Two things are left out.  At a
-refused run (`notAnalysed`, `notRun`, `noAnswer`) nothing is fixed, although a refusal may itself say something about the
-question in a particular setting.  And with unclassified premises `restsOnAdded` also says that the warranted run was
-answered otherwise than the reply; this follows from the run it shows, since fewer premises leave no fewer possible
-answers.
+A scope report gives the answer with all premises, with the warranted ones, with those not added, and with each
+unwarranted one left out, as far as these runs are made, answered and shown (`answeredRuns`).  Where an answer stands
+for one set of possible answers, the questions with `n` premises and a given report have their families in one such
+class (`exists_warranting_mem_reported`).
 
-So the interval bounds what a report allows. Whether the questions of one setting, answered by one route, realize all
-of it, or some smaller interval class, is a separate question. In general they do not: the relational questions with
-twenty recorded premises that a bounded enumeration answers `yes` have families that form no interval class
-(`Cascade.AskScoped.ScopeReport.EnumeratedFamilies.not_forall_exists_interval`). Listed relational questions
-realize all of it, for every report (`Cascade.AskScoped.ScopeReport.ListedFamilies.families_eq_reported`); for one report
-the class is computed in `Cascade.AskScoped.ScopeReport.Collisions.yesFamilies_of_report`. Supplied questions do when the
-reply is `yes` and the other runs give `yes` or leave `yes` and `no` open (`supplied_report` in
-`Cascade.AskScoped.ScopeReport.RealizedFamilies`); their other reports are not settled here.
-
-A report could show runs at more retained sets, such as those given by a lattice of premise classes.  This adds only what
-those runs say.  On a finite catalogue, the further runs that matter for one decision on the interval class are its pivotal
-ones (`settles_interval_iff`).  Whether a report should show them, at the cost of making them, is a design choice left open
-here.
+The families of the questions of one setting need not form an interval class: those of the relational questions with
+twenty recorded premises that a bounded enumeration answers `yes` do not
+(`Cascade.AskScoped.ScopeReport.EnumeratedFamilies.not_forall_exists_interval`).  Listed relational questions realize
+the whole class, for every report (`Cascade.AskScoped.ScopeReport.ListedFamilies.families_eq_reported`).
 -/
 
 set_option autoImplicit false
@@ -86,7 +72,8 @@ theorem warranting_reported_eq_interval {𝓡 : Set (Set P)} {ρ : Set P → Set
 section ScopeReport
 open Answer
 
-/-- The runs whose answer a scope report shows, each given by the premises it keeps. -/
+/-- The runs whose answer a scope report shows, each given by the premises it keeps.  A refused run (`notAnalysed`,
+`notRun`, `noAnswer`) is not among them. -/
 def answeredRuns {ι A : Type} (tags : List Status) (r : ScopeReport ι A) : Set (ℕ → Bool) :=
   {K | (K = fun _ => true) ∧ r.scope ≠ .noAnswer ∨
     K = warrantedSet tags ∧ (r.scope = .warranted ∨ ∃ b, r.scope = .dependsOnUnclassified b) ∨
@@ -112,7 +99,6 @@ theorem exists_correct_of_answeredRuns {q₀ : S.Q} {K : ℕ → Bool}
     · exact ⟨a, fun q e => (Setting.ablation_dispensable (hr e) (e ▸ hs)).2.2⟩
     · exact ⟨b, fun q e => (Setting.ablation_needed (hr e) (e ▸ hs)).2.2.2⟩
 
-/-- `correct` holds for polar, relational and supplied questions (`Cascade.Answer.Scope.Converse.FamCat`). -/
 theorem exists_warranting_mem_reported {M : S.Q → Type} {base : ∀ q, Set (M q)} {prem : ∀ q, ℕ → M q → Prop}
     {ask : ∀ q, M q → A} {enc : Set A → S.A} (inj : Function.Injective enc)
     (correct : ∀ q K c, S.Correct (C.keep q K) c ↔

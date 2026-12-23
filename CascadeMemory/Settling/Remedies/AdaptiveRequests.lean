@@ -1,14 +1,13 @@
 import CascadeMemory.Settling.Obstructions.Inseparability
 
 /-!
-# Remedies requested along the way
+# Policies that request reports and confinements
 
 A policy reads tests, receives requested reports, asks that the case be confined, and finally responds.  It settles a
 family iff the policy without its confinements settles the cases that every confinement met on their own route lets
-through (`Policy.settles_iff`).  So if any set of cases may be the initial confinement, requesting confinements
-adaptively excludes no fewer cases than one confinement made at the start.  When confinements come from a menu,
-adaptive confinement can keep strictly more cases than every fixed choice that settles (`Policy.confine_after_reading`),
-because the set it keeps need not be on offer.  Requested reports are tests and are chosen by question trees.
+through (`Policy.settles_iff`), so one confinement to those cases at the start does the same.  When the confinements
+come from a menu, a confinement chosen after a reading can keep strictly more cases than every initial choice from the
+menu that leaves a settleable family (`Policy.confine_after_reading`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +16,7 @@ namespace Cascade.Settling.Remedies
 
 variable {X Y ι O : Type}
 
-/-- A course of inquiry that may ask for remedies.  `ask` is a reading of a test or the receipt of a requested report,
+/-- A course of inquiry that may confine the cases.  `ask` is a reading of a test or the receipt of a requested report,
 which the indices tell apart; `confine C` has the case confined to `C` from then on. -/
 inductive Policy (X ι O Y : Type) where
   | stop : Y → Policy X ι O Y
@@ -34,7 +33,7 @@ def settles (R : X → Y → Prop) (t : ι → X → O) : Policy X ι O Y → Se
 
 /-- The same course without its confinements. -/
 def strat : Policy X ι O Y → Strat ι O Y
-  | .stop y => .stop y
+  | .stop y => .done y
   | .ask i k => .ask i fun o => (k o).strat
   | .confine _ p => p.strat
 
@@ -67,7 +66,8 @@ theorem confine_after_reading :
     not_settleable_of_obstruction R t Set.univ (Set.pair_subset ha hb) ⟨a, .inl rfl⟩
       (by rintro ⟨⟩ - x (rfl | rfl) y (rfl | rfl) <;> first | rfl | exact ht | exact ht.symm)
       (fun ⟨y, hy⟩ => hab ((hy a (.inl rfl)).trans (hy b (.inr rfl)).symm)) n
-  refine ⟨by intro b; cases b <;> simp [settles, cell, t, C, R] <;> intro x <;> fin_cases x <;> simp, fun S hS n h => ?_⟩
+  refine ⟨by intro b; cases b <;> simp [settles, cell, t, C, R] <;> intro x <;> fin_cases x <;> simp,
+    fun S hS n h => ?_⟩
   have mem (b : Bool) : C b ∈ S := by
     by_contra hb
     have hS' : ∀ D ∈ S, D = C !b := by

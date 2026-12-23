@@ -8,8 +8,7 @@ import Mathlib.Logic.Relation
 selected.  Here only the restrictions in `D` are available, and `E a b` says that the subjects at `a` and `b` count as
 the same.  For one total subject `s` this is `s a = s b`.  When the carrier varies with the alternative, it is that a
 supplied identification relates `s a` and `s b`; when `s` is partial, that both are designated and equal, so that
-undesignated alternatives are not constrained, or equality in `Option`, which counts them as one more subject.  Which
-`E` is meant is a premise.
+undesignated alternatives are not constrained, or equality in `Option`, which counts them as one more subject.
 
 A readout passes the test on `D` exactly when it is constant along chains of admitted links
 (`constant_on_restrictions_iff`).  If readouts can take two values, passing gives stability over `Γ`, for every readout,

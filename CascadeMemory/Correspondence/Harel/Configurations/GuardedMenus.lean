@@ -4,16 +4,19 @@ import CascadeMemory.Correspondence.Harel.Configurations
 # Observation under menus of guarded transitions
 
 The tests of a menu are separately selectable experiments on the same initial configuration, and their availability
-is supplied.  Among these guarded moves of `A` only `β` belongs to the source fragment.  `MenuBlocks.lean` says which
-menus separate which configurations: two of the three `D` guards at each source suffice, since failing both
-identifies the third (`separates_iff`).
+is supplied.  Among these guarded moves of `A` only `β` belongs to the source fragment.  Two configurations are
+equivalent under a menu iff they share their `A` mode and agree on every `D` guard available there (`menuEquiv_iff`).
+
+`betaClass` is the coarsest observation that decides both the present `A` mode and "in `B` after `β`?"
+(`betaClass_kernel`, `betaClass_coarsest`).  `local_beta_suff_iff` gives the families on which `A` alone decides the
+second.  `free_equals_joint_iff` says when the free product of two projections equals their joint range.
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations.GuardedMenus
 
 open Configurations Cascade.Sufficiency
 
-/-- Three realized answers to the joint question about present A and after-beta B. -/
+/-- The joint answer to `viewA` and `afterB`; three of the four pairs are realized. -/
 def betaClass : Cfg → Fin 3
   | (.B, _) => 0
   | (.C, .G) => 2
@@ -26,7 +29,6 @@ theorem betaClass_surjective : Function.Surjective betaClass := by
 theorem betaClass_kernel : ∀ c c' : Cfg, betaClass c = betaClass c' ↔
     viewA c = viewA c' ∧ afterB c = afterB c' := by decide
 
-/-- The class records precisely the distinctions required by both decoders. -/
 theorem betaClass_coarsest {V : Type} (v : Cfg → V) (now : V → AMode)
     (after : V → Bool) (hn : ∀ c, viewA c = now (v c))
     (ha : ∀ c, afterB c = after (v c)) {c c' : Cfg} (h : v c = v c') :
@@ -37,7 +39,6 @@ theorem betaClass_coarsest {V : Type} (v : Cfg → V) (now : V → AMode)
 theorem beta_step_idempotent : ∀ c : Cfg,
     (stepβ (stepβ c).1).1 = (stepβ c).1 := by decide
 
-/-- Exactly which families permit a decoder from A alone? -/
 theorem local_beta_suff_iff (Γ : Set Cfg) :
     (∃ f : AMode → Bool, SuffOn Γ afterB viewA f) ↔
       ¬ (((AMode.C, DMode.G) : Cfg) ∈ Γ ∧
@@ -93,7 +94,6 @@ theorem menuEquiv_iff (available : AMode → DMode → Prop) (c c' : Cfg) :
     rintro rfl
     exact hguards g hg
 
-/-- Once occurrence tokens are forgotten, a mixed pair can be realized on a third occasion. -/
 theorem free_equals_joint_iff {I A D : Type} (a : I → A) (d : I → D) :
     Set.range (fun p : I × I => (a p.1, d p.2)) = Set.range (fun i => (a i, d i)) ↔
       ∀ i j, ∃ k, a k = a i ∧ d k = d j := by

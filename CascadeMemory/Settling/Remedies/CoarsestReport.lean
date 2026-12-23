@@ -1,11 +1,17 @@
 import CascadeMemory.Settling.Remedies.ReportSufficiency
 
 /-!
-# B050 — when is there a least remedy among reports?
+# Coarsest sufficient reports
 
-Over a finite `Γ` whose singletons are all settleable, a coarsest sufficient report exists exactly
-when the maximal settleable subsets of `Γ` are pairwise equal or disjoint. The report witnessing
-`←` sends each case to the (then unique) maximal settleable set containing it.
+If some response exists, then over a finite `Γ` whose singletons are all settleable, a coarsest sufficient report exists
+iff the maximal settleable subsets of `Γ` are pairwise equal or disjoint (`exists_coarsest_iff`).  The forward direction
+needs none of these hypotheses (`maxSettleableDisjoint_of_coarsest`); for the converse, the report sends each case to
+the maximal settleable set that contains it.  The same holds with any family of sets that is closed under subsets and
+has the empty set and the singletons in place of the settleable sets (`exists_coarsest_fibres_iff`).
+
+If each case of `Γ` has exactly one acceptable response, the report of that response is coarsest sufficient at allowance
+`0`, whether or not `Γ` is finite (`answer_coarsestSufficient`).  For parity with one reading the maximal settleable
+sets are not pairwise disjoint (`Parity.not_maxSettleableDisjoint`).
 -/
 
 namespace Cascade.Settling.Remedies
@@ -32,7 +38,6 @@ def MaxSettleableDisjoint (R : X → Y → Prop) (t : ι → X → O) (A : Set �
     (Γ : Set X) : Prop :=
   ∀ M M', MaxSettleable R t A n Γ M → MaxSettleable R t A n Γ M' → M = M' ∨ Disjoint M M'
 
-/-- In a finite `Γ`, every settleable subset extends to a maximal one. -/
 theorem exists_maxSettleable_superset {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ}
     {Γ : Set X} (hΓ : Γ.Finite) {S : Set X} (hS : S ⊆ Γ) (hset : Settleable R t A n S) :
     ∃ M, S ⊆ M ∧ MaxSettleable R t A n Γ M := by
@@ -41,7 +46,6 @@ theorem exists_maxSettleable_superset {R : X → Y → Prop} {t : ι → X → O
   obtain ⟨M, hSM, hM⟩ := hfin.exists_le_maximal (a := S) ⟨hS, hset⟩
   exact ⟨M, hSM, hM⟩
 
-/-- Singletons are settleable whenever any report suffices. -/
 theorem singleton_of_reportSuffices {β : Type} {R : X → Y → Prop} {t : ι → X → O}
     {A : Set ι} {n : ℕ} {Γ : Set X} {L : X → β} (h : ReportSuffices R t A n Γ L) :
     ∀ x ∈ Γ, Settleable R t A n {x} := by
@@ -49,9 +53,6 @@ theorem singleton_of_reportSuffices {β : Type} {R : X → Y → Prop} {t : ι �
   refine settleable_mono _ _ subset_rfl le_rfl ?_ (h (L x))
   intro z hz; rw [hz]; exact ⟨hx, rfl⟩
 
-/-- `→` (needs no finiteness): if a coarsest sufficient report exists, maximal settleable
-subsets are equal or disjoint. Only the settleability of singletons is used, and that is implied
-by the sufficiency of `L` (`singleton_of_reportSuffices`), so it is no hypothesis. -/
 theorem maxSettleableDisjoint_of_coarsest {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
     {n : ℕ} {Γ : Set X} {β : Type} {L : X → β} (hL : CoarsestSufficient R t A n Γ L) :
     MaxSettleableDisjoint R t A n Γ := by
@@ -96,13 +97,6 @@ theorem maxSettleableDisjoint_of_coarsest {R : X → Y → Prop} {t : ι → X �
     obtain ⟨x, hx, hx'⟩ := Set.not_disjoint_iff.mp h
     rw [← hfib M hM x hx, hfib M' hM' x hx']
 
-/-- **Least remedy among reports.** Over a finite `Γ` all of whose singletons are settleable, a
-coarsest sufficient report exists iff any two maximal settleable subsets of `Γ` are equal or
-disjoint. `→` is `maxSettleableDisjoint_of_coarsest`. `←`: if maximal settleable subsets are equal
-or disjoint, the report "the maximal settleable set containing the case" is coarsest sufficient.
-Only closure of the settleable sets under subsets, with the singletons, is used: any such family of subsets of a finite set
-has a coarsest partition into members iff its maximal members are pairwise disjoint
-(`Inquiry.Menus.SufficientPartitions.exists_coarsest_iff` with `unionClosed_iff_maximal_disjoint`). -/
 theorem exists_coarsest_iff [Inhabited Y] {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
     {n : ℕ} {Γ : Set X} (hΓ : Γ.Finite) (hsing : ∀ x ∈ Γ, Settleable R t A n {x}) :
     (∃ (β : Type) (L : X → β), CoarsestSufficient R t A n Γ L) ↔
@@ -139,43 +133,83 @@ theorem exists_coarsest_iff [Inhabited Y] {R : X → Y → Prop} {t : ι → X �
     obtain ⟨M, hGM, hM⟩ := exists_maxSettleable_superset hΓ hG (hg (g x))
     rw [← huniq x hx M (hGM ⟨hx, rfl⟩) hM, ← huniq x' hx' M (hGM ⟨hx', hgx.symm⟩) hM]
 
-/-- Singletons are settleable (with no reading) whenever each case has an acceptable response. -/
 theorem settleable_singleton_of_total {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ}
     {x : X} (h : ∃ y, R x y) : Settleable R t A n {x} := by
   obtain ⟨y, hy⟩ := h
-  exact ⟨.stop y, trivial, fun z hz => by rw [hz]; exact hy⟩
+  exact ⟨.done y, trivial, fun z hz => by rw [hz]; exact hy⟩
 
-/-- **Functional question, no readings.** If on `Γ` each case has exactly one acceptable response,
-given by `f`, then with allowance `0` the report "the answer" `f` is coarsest sufficient (any
-access, no finiteness needed). -/
 theorem answer_coarsestSufficient {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {Γ : Set X}
     {f : X → Y} (hf : ∀ x ∈ Γ, R x (f x) ∧ ∀ y, R x y → y = f x) :
     CoarsestSufficient R t A 0 Γ f := by
-  refine ⟨fun y => ⟨.stop y, trivial, ?_⟩, ?_⟩
+  refine ⟨fun y => ⟨.done y, trivial, ?_⟩, ?_⟩
   · rintro x ⟨hx, rfl⟩; exact (hf x hx).1
   · intro γ g hg x hx x' hx' hgx
     obtain ⟨σ, hw, hs⟩ := hg (g x)
     cases σ with
-    | stop y =>
+    | done y =>
         rw [← (hf x hx).2 y (hs x ⟨hx, rfl⟩), ← (hf x' hx').2 y (hs x' ⟨hx', hgx.symm⟩)]
     | ask i k => exact hw.elim
 
-/-- Consistency with the general theorem: under the hypotheses of `answer_coarsestSufficient`
-(no finiteness needed), the maximal settleable subsets at allowance `0` are pairwise equal or disjoint. -/
 theorem answer_maxSettleableDisjoint {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
     {Γ : Set X} {f : X → Y} (hf : ∀ x ∈ Γ, R x (f x) ∧ ∀ y, R x y → y = f x) :
     MaxSettleableDisjoint R t A 0 Γ :=
   maxSettleableDisjoint_of_coarsest (answer_coarsestSufficient hf)
 
-/-- Parity (one reading, full access) fails the disjointness condition, as it must by
-`Examples.TwoSwitchParity.no_coarsest_sufficient_report`: `{x = 0}` and `{y = 0}` are distinct
-maximal settleable sets meeting at `(0,0)`. Derived here from the general theorem. -/
 theorem Parity.not_maxSettleableDisjoint :
-    ¬ MaxSettleableDisjoint Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t Set.univ 1 (Set.univ : Set Examples.TwoSwitchParity.Case) := by
+    ¬ MaxSettleableDisjoint Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t Set.univ 1
+      (Set.univ : Set Examples.TwoSwitchParity.Case) := by
   intro h
   obtain ⟨β, L, hL⟩ := (exists_coarsest_iff (Set.toFinite _)
     (fun x _ => settleable_singleton_of_total ⟨xor x.1 x.2, rfl⟩)).2 h
   exact Examples.TwoSwitchParity.no_coarsest_sufficient_report
     ⟨β, L, hL.1, fun γ g hg c c' hc => hL.2 γ g hg c trivial c' trivial hc⟩
+
+theorem pairwiseDisjoint_maximal_of_coarsest_fibres {Γ : Set X} {𝓘 : Set (Set X)} (hI : IsLowerSet 𝓘) {β : Type}
+    {L : X → β} (hL : ∀ b, fibre L Γ b ∈ 𝓘) (h : ∀ (γ : Type) (g : X → γ), (∀ c, fibre g Γ c ∈ 𝓘) →
+      ∀ x ∈ Γ, ∀ x' ∈ Γ, g x = g x' → L x = L x') : {M | Maximal (fun S => S ⊆ Γ ∧ S ∈ 𝓘) M}.PairwiseDisjoint id := by
+  classical
+  have hfib : ∀ M, Maximal (fun S => S ⊆ Γ ∧ S ∈ 𝓘) M → ∀ x ∈ M, M = fibre L Γ (L x) := by
+    intro M hM x hx
+    refine hM.eq_of_le ⟨fun z hz => hz.1, hL _⟩ fun z hz => ⟨hM.1.1 hz, ?_⟩
+    refine h (Option X) (fun z => if z ∈ M then none else some z) (fun c => ?_) z (hM.1.1 hz) x (hM.1.1 hx)
+      (by simp [hx, hz])
+    cases c with
+    | none =>
+      refine hI ?_ hM.1.2
+      rintro w ⟨-, hw⟩
+      by_contra hwM
+      simp [hwM] at hw
+    | some w =>
+      refine hI ?_ (hL (L w))
+      rintro v ⟨hv, hvw⟩
+      by_cases hvM : v ∈ M
+      · simp [hvM] at hvw
+      · obtain rfl : v = w := by simpa [hvM] using hvw
+        exact ⟨hv, rfl⟩
+  exact fun M hM M' hM' hne => Set.disjoint_left.2 fun x hx hx' =>
+    hne ((hfib M hM x hx).trans (hfib M' hM' x hx').symm)
+
+theorem exists_coarsest_fibres_iff {Γ : Set X} (hΓ : Γ.Finite) {𝓘 : Set (Set X)} (hI : IsLowerSet 𝓘) (h0 : ∅ ∈ 𝓘)
+    (h1 : ∀ x ∈ Γ, {x} ∈ 𝓘) :
+    (∃ (β : Type) (L : X → β), (∀ b, fibre L Γ b ∈ 𝓘) ∧ ∀ (γ : Type) (g : X → γ), (∀ c, fibre g Γ c ∈ 𝓘) →
+      ∀ x ∈ Γ, ∀ x' ∈ Γ, g x = g x' → L x = L x') ↔
+      {M | Maximal (fun S => S ⊆ Γ ∧ S ∈ 𝓘) M}.PairwiseDisjoint id := by
+  refine ⟨fun ⟨β, L, hL, h⟩ => pairwiseDisjoint_maximal_of_coarsest_fibres hI hL h, fun hd => ?_⟩
+  have hex {S : Set X} (hS : S ⊆ Γ) (hS' : S ∈ 𝓘) : ∃ M, S ⊆ M ∧ Maximal (fun S => S ⊆ Γ ∧ S ∈ 𝓘) M :=
+    (hΓ.finite_subsets.subset fun _ h => h.1 : {S : Set X | S ⊆ Γ ∧ S ∈ 𝓘}.Finite).exists_le_maximal ⟨hS, hS'⟩
+  have hM : ∀ x, ∃ M, x ∈ Γ → x ∈ M ∧ Maximal (fun S => S ⊆ Γ ∧ S ∈ 𝓘) M := fun x => by
+    by_cases hx : x ∈ Γ
+    · obtain ⟨M, hxM, hM⟩ := hex (Set.singleton_subset_iff.2 hx) (h1 x hx)
+      exact ⟨M, fun _ => ⟨hxM rfl, hM⟩⟩
+    · exact ⟨∅, fun h => (hx h).elim⟩
+  choose L hL using hM
+  have huniq {x M} (hx : x ∈ Γ) (hxM : x ∈ M) (hM : Maximal (fun S => S ⊆ Γ ∧ S ∈ 𝓘) M) : L x = M :=
+    hd.elim_set (hL x hx).2 hM x (hL x hx).1 hxM
+  refine ⟨Set X, L, fun b => ?_, fun γ g hg x hx x' hx' e => ?_⟩
+  · obtain hb | ⟨x, hx, rfl⟩ := (fibre L Γ b).eq_empty_or_nonempty
+    · rwa [hb]
+    · exact hI (fun z hz => hz.2 ▸ (hL z hz.1).1) (hL x hx).2.1.2
+  · obtain ⟨M, hgM, hM⟩ := hex (S := fibre g Γ (g x)) (fun z hz => hz.1) (hg _)
+    rw [huniq hx (hgM ⟨hx, rfl⟩) hM, huniq hx' (hgM ⟨hx', e.symm⟩) hM]
 
 end Cascade.Settling.Remedies

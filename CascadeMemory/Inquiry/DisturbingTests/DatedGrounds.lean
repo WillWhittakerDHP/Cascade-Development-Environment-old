@@ -4,22 +4,23 @@ import Mathlib.Basic.Rel
 /-!
 # Grounds admitted, withdrawn and corrected among steps
 
-A relation `H` of originals and current states changes by composition with a relation of states: a test with its
-reading (`step_eq_comp`), a whole run (`run_eq_comp`), an effect known only by its possible results, or a ground about
-the current state. A ground about the original commutes with all of these (`adm_comp`), so in any history its place
-does not matter (`replay_insert`), and the relation computed from the steps alone, with the set of standing grounds,
-is enough for admitting and withdrawing them (`replay_eq`). Correcting such a ground is withdrawing it and admitting
-another, whenever that is done.
+A relation `H` of originals and current states changes by composition with a relation of states, for a test with its
+reading (`step_eq_comp`) and for a whole run (`run_eq_comp`). A ground about the original commutes with all such
+compositions (`adm_comp`), so in any history its place does not matter (`replay_insert`), and the relation after a
+history is the one computed from its steps alone, restricted to the originals that satisfy all its grounds
+(`replay_eq`).
 
 A ground about the current state moves back across a test as the condition that the test's effect makes it true
-(`filtCur_step`), whatever was known before. It can be exchanged for one about the original exactly when what is known
-of each original settles whether the ground holds (`filtCur_eq_adm_iff`). Under deterministic tests started from the
-original this is always so: the ground is pulled back through the tests performed before it (`run_filtCur_run`), and
-what must be kept is the pulled-back ground, or the ground with those tests. Revising a law is different: it needs the
-performed tests, their readings and the relation before them (`recompute_needs`). So a physical step and a revision of
-its account are kept apart by the pair of the subject's state and the log of tests and readings: a test changes both,
-a revision only how the log is read. Read with revised laws the log admits every genuine course exactly when those are
-the true laws (`account_iff`).
+(`filtCur_step`). It can be exchanged for one about the original exactly when what is known of each original settles
+whether the ground holds (`filtCur_eq_adm_iff`). Under deterministic tests started from the diagonal the ground is
+pulled back through the tests performed before it (`run_filtCur_run`).
+
+The relation after a step does not determine the relation recomputed under a revised reading law: that depends on the
+performed tests, their readings and the relation before them (`Examples.recompute_needs`). Read with laws `r'` and `T'`,
+the logs of tests and readings admit every course of `r` and `T` exactly when `r' = r` and `T' = T`
+(`DisturbingSteps.account_iff`). A command that makes a condition true and one that leaves it alone can give the same
+readings of a flag; learning that the condition holds now adds nothing in the first model, and in the second shows that
+it held originally (`Examples.command_and_flag`).
 -/
 
 set_option autoImplicit false
@@ -133,7 +134,8 @@ theorem account_iff (r' : E → X → Y) (T' : E → X → X) :
   constructor
   · intro h
     have h e x := (mem_run_diag_iff r' T' _ x _).1 (h [e] x)
-    simp only [reads, List.zip_cons_cons, List.zip_nil_right, List.map_cons, List.map_nil, eff, List.cons.injEq,
+    simp only [reads, AdaptivePlans.Model.run, AdaptivePlans.preset, List.zip_cons_cons, List.zip_nil_right,
+      List.map_cons, List.map_nil, eff, List.cons.injEq,
       and_true] at h
     exact ⟨funext₂ fun e x => (h e x).1, funext₂ fun e x => (h e x).2.symm⟩
   · rintro ⟨rfl, rfl⟩ es x
@@ -145,15 +147,6 @@ end DisturbingSteps
 
 namespace Examples
 
-/-- The state after a step does not give the state recomputed under a revised law `r'`.  In the first four clauses two
-courses agree now and differ after the revision, and they differ only in the relation before the step, its reading, the
-test performed, or whether a later test followed.  In the fifth, two old laws give the same relation now, though under
-each the reading imposes a different condition on the state before the step.  The last is about the content of a
-reading, with no step taken: two old laws, each with its own reading, give the same content, and under the revised law
-the two readings give different contents.  So what a reading conveyed under the old law, together with the revised law,
-does not give the revised content: the reading itself must be kept.  The report that selected a performed test is not
-among what is needed: correcting it changes nothing about what the reading says, unless the reading law depends on the
-report, and then the correction revises the law. -/
 theorem recompute_needs :
     let step := GroundStep.step (F := Bool) (X := Bool) (Y := Bool)
     let zero : Bool → Bool := fun _ => false
@@ -180,13 +173,6 @@ theorem recompute_needs :
     | simp [step, zero, GroundStep.step]
     | simpa using Set.ext_iff.1 h false
 
-/-- A command (`false`), always carried out, and then a reading of its flag (`true`).  Either the command makes the
-condition true and the flag reads the condition, or the command leaves the condition alone and the flag only records
-the command.  The readings are the same on every case; in the first account the condition holds now, in the second it is
-as open now as before, and in neither does the flag say whether it held before.  Learning in addition that the condition
-holds now adds nothing in the first account, where the command made it true, and in the second shows that it held
-originally.  When the command makes the condition true it does not matter whether the flag reads the condition or only
-records the command: the relation is the same, so there too learning that the condition holds now adds nothing. -/
 theorem command_and_flag :
     let r : Bool → Bool → Bool := fun e x => !e || x
     let T : Bool → Bool → Bool := fun e x => !e || x
@@ -204,11 +190,13 @@ theorem command_and_flag :
   have h : DisturbingSteps.run r T [(false, true), (true, true)] DisturbingSteps.diag = {p | p.2 = true} := by
     ext ⟨a, b⟩
     rw [DisturbingSteps.mem_run_diag_iff]
-    simp [r, T, DisturbingSteps.reads, DisturbingSteps.eff]
+    simp [r, T, DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, DisturbingSteps.eff,
+      AdaptivePlans.Model.final]
   have h' : DisturbingSteps.run r' T' [(false, true), (true, true)] DisturbingSteps.diag = DisturbingSteps.diag := by
     ext ⟨a, b⟩
     rw [DisturbingSteps.mem_run_diag_iff]
-    simp [r', T', DisturbingSteps.reads, DisturbingSteps.eff, DisturbingSteps.diag]
+    simp [r', T', DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, DisturbingSteps.eff,
+      AdaptivePlans.Model.final, DisturbingSteps.diag]
   refine ⟨by decide, h, h', ?_, ?_, ?_⟩
   · rw [h]
     exact Set.ext fun _ => and_self_iff
@@ -217,7 +205,8 @@ theorem command_and_flag :
     cases a <;> cases b <;> simp [GroundStep.filtCur, DisturbingSteps.diag]
   · ext ⟨a, b⟩
     rw [DisturbingSteps.mem_run_diag_iff]
-    simp [r', T, DisturbingSteps.reads, DisturbingSteps.eff]
+    simp [r', T, DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, DisturbingSteps.eff,
+      AdaptivePlans.Model.final]
 
 end Examples
 

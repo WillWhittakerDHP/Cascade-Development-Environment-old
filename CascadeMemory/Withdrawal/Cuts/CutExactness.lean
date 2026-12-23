@@ -56,8 +56,6 @@ theorem image_pair_eq_field_of_amalg (hS : Amalg S) (qL : X → U) (qR : Y → V
   obtain ⟨n, hn, h₁, h₂⟩ := hS m hm m' hm' e
   exact ⟨n, hn, congrArg qL h₁, congrArg qR h₂⟩
 
-/-- When the readings determine the separator value, the composition is a join of images, so
-`Assembly.CutImage.image_eq_join_iff` splits equality into amalgamation and two identifications. -/
 theorem field_eq_join (ι : U → I) (κ : V → I) (qL : X → U) (qR : Y → V) (A : Set X) (B : Set Y) :
     field (ι ∘ qL) (κ ∘ qR) qL qR A B = join (qL '' A) (qR '' B) fun u v => ι u = κ v := by
   ext ⟨u, v⟩
@@ -144,7 +142,6 @@ theorem cut_eq_of_surviving (hΓ : GlueClosed side Γ) (π : ι → (K → V) �
   · exact hL i hi h _ _ (glue_left side x y) (hx.2 i (by simp [hi, h]))
   · exact hR i hi h _ _ (glue_right side x y hS) (hy.2 i (by simp [hi, h]))
 
-/-- The one window asks that the two coordinates be equal, and the left half keeps it. -/
 theorem crossing_window_breaks :
     let π : Unit → (Bool → Bool) → Bool → Bool := fun _ x => x
     let E : Unit → Set (Bool → Bool) := fun _ => {x | x false = x true}
@@ -159,8 +156,6 @@ theorem crossing_window_breaks :
     simp_all
   · simp at h
 
-/-- The two coordinates of a configuration in the carrier are equal, so halves do not glue; constant readings do not
-see it. -/
 theorem constant_readings_exact :
     let Γ : Set (Bool → Bool) := {x | x false = x true}
     let k : (Bool → Bool) → Unit := fun _ => ()
@@ -190,8 +185,6 @@ theorem sound_iff_dominated {XL XR W T U V C : Type*} (σL : XL → T) (qL : XL 
     exact ⟨_, ⟨x, rfl, h₂, (Set.subset_union_left.trans h₄).trans hD⟩, y, h₁.symm, h₃,
       (Set.subset_union_right.trans h₄).trans hD⟩
 
-/-- The left half `true` violates the one requirement and the right half nothing.  One whole violates less than its
-halves and the other more, and still whole and composed admission agree. -/
 theorem exact_without_containment :
     let k {X : Type} : X → Unit := fun _ => ()
     let vL : Bool → Set Unit := fun x => {_c | x = true}

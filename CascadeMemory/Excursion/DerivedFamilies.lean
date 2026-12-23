@@ -5,18 +5,17 @@ import Mathlib.Order.Basic
 /-!
 # Families of excursion relations derived from outside step relations
 
-The families `Correlated` and `Disjunctive` of `Cascade.Excursion` give their excursion relations directly.  With inside
-`{0, 5}` the step `2 → 3` of `Correlated.Ein` is not an in-step, and no other choice helps: no two step relations with
-the in-steps `Correlated.Ein` have the excursions `σ₁` and `σ₂` over one inside and interface
+The families `Correlated` and `Disjunctive` of `Cascade.Excursion` give their excursion relations directly.  No two step
+relations with the in-steps `Correlated.Ein` have the excursions `σ₁` and `σ₂` over one inside and interface
 (`Correlated.not_derived`).  `DerivedPair` has another pair, derived from sealed step relations, for which the union
-allows a route that each member refuses.  The disjunctive family is derived (`Disjunctive.derived`).
+allows a route that each member refuses (`DerivedPair.union_not_exact`).  The disjunctive family is derived
+(`Disjunctive.derived`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Excursion
 
-/-- When every out-step joins interface vertices and no two compose, the excursions are the single out-steps. -/
 theorem exc_iff_outStep {V : Type} {E : V → V → Prop} {In Face : V → Prop}
     (hf : ∀ x y, OutStep E In x y → Face x ∧ Face y) (hc : ∀ x y z, OutStep E In x y → ¬ OutStep E In y z)
     (k : Nat) (x y : V) : Exc E In Face k x y ↔ k = 1 ∧ OutStep E In x y := by
@@ -27,11 +26,11 @@ theorem exc_iff_outStep {V : Type} {E : V → V → Prop} {In Face : V → Prop}
     | nil => exact ⟨rfl, h⟩
     | cons h' _ => exact absurd h' (hc _ _ _ h)
 
-/-- The excursion `1 ⇝ 2` puts `2` outside the inside and `3 ⇝ 4` puts `3` there, so `2 → 3` is no in-step. -/
 theorem Correlated.not_derived : ¬ ∃ (In Face : Fin 6 → Prop) (E₁ E₂ : Fin 6 → Fin 6 → Prop),
     (∀ x y, InStep E₁ In x y ↔ Ein x y) ∧ (∀ j x y, Exc E₁ In Face j x y ↔ σ₁ j x y) ∧
       ∀ j x y, Exc E₂ In Face j x y ↔ σ₂ j x y := by
   rintro ⟨In, Face, E₁, E₂, hi, h₁, h₂⟩
+  -- the excursion `1 ⇝ 2` puts `2` outside the inside and `3 ⇝ 4` puts `3` there, so `2 → 3` is no in-step
   obtain ⟨-, m, h⟩ := ((h₁ 1 1 2).2 ⟨rfl, rfl, rfl⟩).2.2.2.ends le_rfl
   obtain ⟨⟨m', h'⟩, -⟩ := ((h₂ 1 3 4).2 ⟨rfl, rfl, rfl⟩).2.2.2.ends le_rfl
   exact ((hi 2 3).2 (.inr (.inl ⟨rfl, rfl⟩))).2.elim h.2.2 h'.2.1

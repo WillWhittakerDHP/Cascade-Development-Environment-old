@@ -1,18 +1,19 @@
 import CascadeMemory.Withdrawal.Cuts.Composition
 
 /-!
-# A008 critic-1: what the union-of-halves assumption does in `j8f9c3fc`
+# Violations of a whole that are not the union of its halves'
 
-Research Lean (critic-1, commission A008). Generalizes `AdmW` to an arbitrary whole violation
-map `viol : W → Set C` and asks which results need `viol w = vL (rL w) ∪ vR (rR w)`.
+`AdmW` gives a whole the union of its halves' violations.  Here a whole has an arbitrary violation set
+`viol : W → Set C` (`AdmV`).
 
-* `sound_of_superset`: soundness needs only `vL (rL w) ∪ vR (rR w) ⊆ viol w`.
-* `complete_iff_glueCondV`: the exactness theorem holds verbatim for arbitrary `viol`.
-* `sound_fails_of_repair`: if a whole can violate less than its halves, soundness fails.
-* `joint_overadmits`: a requirement on `(x1, x2, x3)` jointly (all three equal) breaks completeness
-  even though every matched pair is a whole witness.
-* `filter_compose`: extra violations depending only on the reading pair factor out as a filter
-  (`tri_compose` is the instance `g = vE e13`).
+* `sound_of_superset`: for restrictions that match at the separator, whole admission implies composed admission as soon
+  as `vL (rL w) ∪ vR (rR w) ⊆ viol w`.
+* `complete_iff_glueCondV`: the exact condition for the converse is the same for arbitrary `viol`.
+* `sound_fails_of_repair`: a whole that violates less than its halves can be admitted when the composition excludes it.
+* `joint_overadmits`: a requirement on three coordinates jointly (here, not all three equal) can break the converse even
+  though every matched pair is a whole.
+* `filter_compose`: extra violations that depend only on the pair of readings factor out as a filter
+  (`Examples.StarredTriangle.tri_compose` is an instance).
 -/
 
 namespace Cascade.Withdrawal.Cuts.Composition.Limits
@@ -53,7 +54,6 @@ theorem complete_iff_glueCondV (rL : W → XL) (rR : W → XR) (viol : W → Set
     obtain ⟨w, h1, h2, h3⟩ := hg x y (hx.trans hy.symm)
     exact ⟨w, h1, h2, h3.trans (union_subset hxD hyD)⟩
 
-/-- Extra violations depending only on the reading pair factor out as a filter. -/
 theorem filter_compose (rL : W → XL) (rR : W → XR) (g : U → V → Set C) (u : U) (v : V)
     (D : Set C) :
     AdmV qL qR rL rR (fun w => vL (rL w) ∪ vR (rR w) ∪ g (qL (rL w)) (qR (rR w))) u v D ↔
@@ -65,7 +65,6 @@ theorem filter_compose (rL : W → XL) (rR : W → XR) (g : U → V → Set C) (
     exact ⟨w, rfl, rfl, union_subset h hg⟩
 end
 
-/-- **Soundness fails when a whole may violate less than its halves.** -/
 theorem sound_fails_of_repair :
     AdmV (W := Unit) (C := Unit) (fun _ : Unit => ()) (fun _ : Unit => ()) id id (fun _ => ∅)
         () () ∅ ∧
@@ -78,7 +77,6 @@ theorem sound_fails_of_repair :
 inductive Req | e12 | e23 | c
   deriving DecidableEq
 
-/-- **A jointly violated requirement breaks completeness.** -/
 theorem joint_overadmits :
     let vL : Bool × Bool → Set Req := fun p => if p.1 = p.2 then ∅ else {Req.e12}
     let vR : Bool × Bool → Set Req := fun p => if p.1 = p.2 then ∅ else {Req.e23}

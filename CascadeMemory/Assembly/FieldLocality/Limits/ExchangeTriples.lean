@@ -4,8 +4,8 @@ import Cascade.Assembly
 # Middle exchange with neither saturation does not come from a family
 
 The two relations that a family gives to `Cascade.Assembly.amalg_iff_exchange` have the family itself as their common
-domain on situations.  The relations of `Cascade.Relational.Separations.me_neither` have different ones, so that example
-says nothing about amalgamation.  For families see `Cascade.Assembly.Unsaturated.amalg_without_saturation`.
+domain on situations.  The relations of `Cascade.Relational.Separations.me_neither` have different ones, so they come
+from no family (`me_neither_not_presurgery`).  For families see `Cascade.Assembly.Unsaturated.amalg_without_saturation`.
 -/
 
 set_option autoImplicit false

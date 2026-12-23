@@ -39,21 +39,16 @@ open Cascade.Supply (Restricting)
 
 variable {M M' A : Type} {π : M' → M} {Γ : Set M} {Γ' : Set M'}
 
-/-- Every old situation has a new one above it.  An intervention that inserts
-something new enlarges the carrier, `π` forgetting what was inserted; this is the check it owes besides `Restricting`,
-and for an insertion described by its interpretations it says that every old situation has one
-(`Cascade.Supply.expand_conservative_iff`). -/
+/-- Every old situation has a new one above it. -/
 def CoversOld (π : M' → M) (Γ : Set M) (Γ' : Set M') : Prop := ∀ s, s ∈ Γ → ∃ t, t ∈ Γ' ∧ π t = s
 
 theorem image_eq_iff_restricting_covers :
     π '' Γ' = Γ ↔ Restricting Γ Γ' π ∧ CoversOld π Γ Γ' := Set.Subset.antisymm_iff
 
-/-- **A settled answer stays settled the same way**, as long as some situation remains. -/
 theorem determined_of_restricting (h : Restricting Γ Γ' π) (hne : Γ'.Nonempty) {q : M → A} {a : A}
     (hd : Field.Determined Γ q a) : Field.Determined Γ' (q ∘ π) a :=
   ⟨hne, fun t ht => hd.2 (π t) (h (Set.mem_image_of_mem π ht))⟩
 
-/-- **Yes/no questions suffice, and nothing need be assumed about the projection.** -/
 theorem polar_fields_eq_iff_image :
     (∀ φ : M → Prop, Field Γ' (φ ∘ π) = Field Γ φ) ↔ π '' Γ' = Γ := by
   constructor
@@ -119,7 +114,6 @@ theorem expand_restricting (Γ : Set M) (I : M → Set R) : Restricting Γ (expa
 /-- The family after the introduced distinction is witnessed to answer `r`. -/
 def witnessed (Γ : Set M) (I : M → Set R) (r : R) : Set (M × R) := {p | p ∈ expand Γ I ∧ p.2 = r}
 
-/-- **Witnessing an answer keeps every old field iff every old situation admits that answer.** -/
 theorem witnessed_fields_iff {I : M → Set R} {r : R} :
     (∀ (B : Type) (q : M → B), Field (witnessed Γ I r) (q ∘ Prod.fst) = Field Γ q) ↔ ∀ m ∈ Γ, r ∈ I m := by
   rw [← Cascade.Supply.conservative_iff, Cascade.Supply.Conservative]

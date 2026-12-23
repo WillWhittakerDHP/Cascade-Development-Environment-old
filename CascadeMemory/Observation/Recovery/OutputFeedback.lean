@@ -15,7 +15,7 @@ set_option autoImplicit false
 
 namespace Cascade.Observation.Recovery.Observers
 
-open Filter Topology Polynomial
+open Filter Topology Polynomial Inquiry.DisturbingTests
 
 section Algebra
 
@@ -64,7 +64,8 @@ theorem tendsto_pow_iff_roots {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ
   -- coordinates, as complex numbers
   let F : V →ₗ[ℝ] Fin (Module.finrank ℝ V) → ℂ :=
     LinearMap.pi fun i => Complex.ofRealCLM.toLinearMap ∘ₗ LinearMap.proj i ∘ₗ b.equivFun.toLinearMap
-  have hF : Topology.IsClosedEmbedding F := LinearMap.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.2 fun x y h =>
+  have hF : Topology.IsClosedEmbedding F := LinearMap.isClosedEmbedding_of_injective
+    (LinearMap.ker_eq_bot.2 fun x y h =>
     b.equivFun.injective (funext fun i => Complex.ofReal_injective (congrFun h i)))
   have hFC : ∀ w, F.liftBaseChange ℂ w = 0 → w = 0 := fun w hw => by
     have : F.liftBaseChange ℂ = (b.baseChange ℂ).equivFun.toLinearMap :=

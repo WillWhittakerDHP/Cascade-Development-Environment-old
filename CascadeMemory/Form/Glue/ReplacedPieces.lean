@@ -2,7 +2,7 @@ import CascadeMemory.Form.Glue.CheckLocalityLimits
 import Form.OpenGlue.LocalCases
 
 /-!
-# When a replaced piece leaves the interface answers unchanged
+# Replaced pieces that leave the interface answers unchanged
 
 A piece `E₁` of a graph is replaced by `E₁'`, both meeting the rest `E₂` only at leaves of the interface `I`.  The
 bounded route answers between interface leaves are the same for every such rest and every bound up to `ℓ` exactly when
@@ -12,15 +12,7 @@ sufficient and not necessary, since a summary also lists longer passages (`summa
 
 For an open split the checked agreement of the outsides, the condition of `Form.Pres.Open.Split.askWith_reuse_top`, is
 likewise not necessary: an outside point with no connection allowed breaks the agreement and leaves the stored summary
-correct (`agreement_may_fail`).  Nor is recomputing a bottom summary whenever the glued base or offset changes
-necessary: `Cascade.Form.Glue.CheckLocality.bottom_summary_unchanged` is an instance where both change and the summary
-does not.
-
-Which claims about a whole with an open remainder reach some part, every part, a designated part or a boundary quantity,
-and when claims about parts reach the whole, is open beyond such cases and `Form.LeafClaim.possYes_all`,
-`Cascade.Form.LeafClaim.SupportReading.named_part_settles_iff` and `Cascade.Form.Graph.RouteIsolation.not_partwise`.  To
-state it one would have to fix the class of criteria for a whole, the operations admitted besides replacing a part by
-one with the same port behaviour, and a model of the remainder and of boundary quantities.
+correct (`agreement_may_fail`).
 -/
 
 set_option autoImplicit false

@@ -8,35 +8,17 @@ import CascadeMemory.Form.Splits.Closure.OneGate
 A criterion `C` is known on an admitted family `Γ` only.  Its root spectrum is the set of pairs of a two-block cut and
 a gate, AND or OR, that some total criterion agreeing with `C` on `Γ` has at its root (`mem_spectrum_iff`).  The total
 criteria with one such root that agree with `C` on `Γ` are those with that root between the configurations all of them
-pass and the configurations some of them pass (`completions_eq`).  So the spectrum and these two regions determine
-every property that the completions share.  The two regions without the root do not: two configurations can get equal
-verdicts in every completion though neither verdict is forced (`Examples.equal_not_forced`).
+pass and the configurations some of them pass (`completions_eq`).  The two regions without the root do not determine
+the completions: two configurations can get equal verdicts in every completion though neither verdict is forced
+(`Examples.equal_not_forced`).  The conjunction of all bits, known everywhere, has an AND root at every two-block cut
+and no OR root (`spectrum_forall_true`).
 
-Given that there is some AND or OR root, "the parts work together by this gate at this cut, and by no other two-block
-AND or OR root" is warranted exactly when one pair survives (`spectrum_subset_singleton_iff`).  A second surviving pair
-does not by itself make the first unwarranted, for one criterion can have both: a conjunction of three bits, known
-everywhere, has an AND root at each of its three cuts.  Nothing finer is warranted: the condition on one block is
-free at local states that no admitted configuration has, though it can be chosen as a function of the marked profiles
-(`ProfileTrees.exists_on_profiles`), and the gate of a child needs the same test on the family the root induces on it
-(`RelativeSplit.Ternary.children`).  A new case is certain to remove a root iff two surviving roots force opposite
-verdicts on it (`decisive_singleton_iff`).  If `Γ` splits along the cut of one of two
-surviving pairs with different gates, some coordinate has no admitted verdict-changing flip
-(`Closure.eq_top_of_and_or`): with a flip at each, such rivals need holes.
+At most the pair `s` survives iff every total criterion that agrees with `C` on `Γ` has no root but `s`
+(`spectrum_subset_singleton_iff`).  A new case is certain to remove a root iff two surviving roots force opposite
+verdicts on it (`decisive_singleton_iff`).
 
-On three bits with a flip at each, an AND and an OR root have two different singleton blocks and the verdict has one
-form (`RelativeSplit.Bool3.classification`).  This needs both that values are Boolean and that there are three
-coordinates.  With a coordinate of three values both roots can have the same singleton block
-(`RelativeSplit.Ternary.separating`).  On four bits the pump example has an AND and an OR root, neither with a singleton
-block, and an admitted verdict-changing flip in each bit (`Examples.Pump.flips`).
-
-All completions agree on `Γ`, so to assert one root when others survive is to assert something about configurations
-outside `Γ`.  In the pump example a shared discharge path passes the two configurations that are not admitted, and
-dedicated paths fail them (`Examples.Pump.hole_forced`), though each of their local states occurs in admitted ones.
-If the two cannot occur, the criterion warrants neither picture; only the physical connections, or a verdict on an
-enlargement that can be realized, separates them.  A verdict in a changed installation bears on the old one only under
-a further premise: that the parts respond to the local states already realized, in the new combinations too, as they
-would have in the old installation.  Agreement on `Γ` does not give this. If instead a configuration was always
-possible, `Γ` was misdescribed, and the true family may already lack a root.
+The pump example has an admitted verdict-changing flip in each bit (`Examples.Pump.flips`).  Its two configurations that
+are not admitted pass in every AND completion and fail in every OR completion (`Examples.Pump.hole_forced`).
 -/
 
 set_option autoImplicit false
@@ -45,15 +27,35 @@ namespace Cascade.Form.Splits.RivalRoots
 
 variable {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {s : Setoid ι × Bool}
 
-/-- The two-block cuts and gates (`true` for AND, `false` for OR) along which `C` splits on `Γ`.  Relative splitting
-is the hull test of `ProductHull.relSplits_iff_hull`.  A criterion with neither gate at its root, such as the parity
-of all coordinates, does not appear, so a single surviving pair does not exclude one. -/
+/-- The two-block cuts and gates (`true` for AND, `false` for OR) along which `C` splits on `Γ`.  Total criteria
+with neither gate at the root do not enter. -/
 def spectrum (Γ C : Set (∀ i, X i)) : Set (Setoid ι × Bool) :=
   {s | Nat.card (Quotient s.1) = 2 ∧ RelSplits (Quotient.mk s.1) Γ (if s.2 then C else Cᶜ)}
 
 /-- The total criteria with root `s` that agree with `C` on `Γ`. -/
 def completions (Γ C : Set (∀ i, X i)) (s : Setoid ι × Bool) : Set (Set (∀ i, X i)) :=
   {W | s ∈ spectrum Set.univ W ∧ W ∩ Γ = C ∩ Γ}
+
+theorem spectrum_forall_true : spectrum Set.univ {x : ι → Bool | ∀ i, x i = true} =
+    {s | Nat.card (Quotient s.1) = 2 ∧ s.2 = true} := by
+  classical
+  ext ⟨r, b⟩
+  refine and_congr_right fun h2 => ?_
+  dsimp only at h2
+  cases b
+  · simp only [Bool.false_eq_true, if_false, iff_false]
+    rintro ⟨P, hl, h⟩
+    have : Finite (Quotient r) := Nat.finite_of_card_ne_zero (by rw [h2]; decide)
+    have : Nontrivial (Quotient r) := Finite.one_lt_card_iff_nontrivial.1 (by rw [h2]; decide)
+    refine (h (fun _ => true) trivial).2 (fun k => ?_) fun _ => rfl
+    obtain ⟨k', hk⟩ := exists_ne k
+    obtain ⟨i, rfl⟩ := Quotient.exists_rep k'
+    refine (hl k (Function.update (fun _ => true) i false) _ fun j hj => ?_).1 ((h _ trivial).1 (fun hx => ?_) k)
+    · exact Function.update_of_ne (by rintro rfl; exact hk hj) _ _
+    · simpa using hx i
+  · simp only [if_true, iff_true]
+    exact ⟨fun k x => ∀ i, Quotient.mk r i = k → x i = true,
+      fun k x y e => forall₂_congr fun i hi => by rw [e i hi], fun x _ => ⟨fun h _ i _ => h i, fun h i => h _ i rfl⟩⟩
 
 theorem mem_spectrum_iff : s ∈ spectrum Γ C ↔ (completions Γ C s).Nonempty := by
   constructor
@@ -82,14 +84,12 @@ theorem spectrum_subset_singleton_iff :
   ⟨fun h W hW _ ht => h (mem_spectrum_iff.2 ⟨W, ht, hW⟩),
     fun h _ ht => let ⟨W, hW, e⟩ := mem_spectrum_iff.1 ht; h W e hW⟩
 
-/-- Every completion of every surviving root gives the unadmitted `x` the verdict `v`: what the criterion warrants
-off `Γ`, given that it has some two-block AND or OR root. -/
+/-- Every completion of every surviving root gives the unadmitted `x` the verdict `v`, and
+some root survives. -/
 def JointlyForced (Γ C : Set (∀ i, X i)) (x : ∀ i, X i) (v : Prop) : Prop :=
   x ∉ Γ ∧ (spectrum Γ C).Nonempty ∧ ∀ s, ∀ W ∈ completions Γ C s, x ∈ W ↔ v
 
-/-- Whatever the verdicts on `S`, some surviving root is lost.  These are the sets of cases sure to bear on the
-organization; a set for which only some verdicts remove a root may bear on it too.  With one AND and one OR root this
-is `Decides`. -/
+/-- Whatever the verdicts on `S`, some surviving root is lost. -/
 def Decisive (Γ C S : Set (∀ i, X i)) : Prop :=
   ∀ C', C' ∩ Γ = C ∩ Γ → ¬ spectrum Γ C ⊆ spectrum (Γ ∪ S) C'
 

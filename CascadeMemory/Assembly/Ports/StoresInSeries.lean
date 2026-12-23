@@ -1,14 +1,13 @@
 import CascadeMemory.Assembly.Ports.SeriesComposition
 
 /-!
-# Which laws compose instant by instant
+# Series composition instant by instant, and a store in series
 
 Laws on the port states at one instant, read over a span of time, compose in series instant by instant
-(`comp_pointwise`), so a chain of branches without storage acts at each instant through one two-terminal law.  A store
-of nonzero capacity between two branches, of which the first has nonzero conductance, does not reduce in this way: its
-content is carried from one instant to the next, and no law on the outer port states at single instants, not even
-one that varies with time, says which outer histories are possible (`store_between_not_pointwise`).  Its law still
-composes in series, on histories.
+(`comp_pointwise`).  Two stores in series are one store of the sum of their capacities (`comp_store`).  A store of
+nonzero capacity between two branches, of which the first has nonzero conductance, does not reduce in this way: no
+family of laws on the outer port states at single instants, even one that varies with time, says which outer histories
+are possible (`store_between_not_pointwise`).
 -/
 
 set_option autoImplicit false
@@ -29,6 +28,19 @@ variable {K : Type*} [Field K] {a g h : K}
 level, and over each step its content grows by what enters at `p` less what leaves at `q`. -/
 def store (a : K) (p q : ℕ → K × K) : Prop :=
   ∀ t, (p t).1 = (q t).1 ∧ a * ((p (t + 1)).1 - (p t).1) = (p t).2 - (q t).2
+
+theorem comp_store (a b : K) : Comp (store a) (store b) = store (a + b) := by
+  ext p r
+  constructor
+  · rintro ⟨q, h, h'⟩ t
+    have e := (h (t + 1)).1
+    obtain ⟨h1, h2⟩ := h t
+    obtain ⟨h3, h4⟩ := h' t
+    exact ⟨h1.trans h3, by rw [← h1, ← e] at h4; linear_combination h2 + h4⟩
+  · intro h
+    refine ⟨fun t => ((p t).1, (p t).2 - a * ((p (t + 1)).1 - (p t).1)), fun t => ⟨rfl, by simp⟩,
+      fun t => ⟨(h t).1, ?_⟩⟩
+    linear_combination (h t).2
 
 theorem store_between_not_pointwise (ha : a ≠ 0) (hg : g ≠ 0) :
     ¬ ∃ L : ℕ → K × K → K × K → Prop,

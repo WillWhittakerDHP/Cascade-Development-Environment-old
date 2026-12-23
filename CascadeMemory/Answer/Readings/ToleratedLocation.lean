@@ -4,10 +4,10 @@ import Mathlib.Basic.Real.Basic
 /-!
 # Location within a tolerance
 
-Under each admitted reading the cases lie within `η` of that reading's own centre, and the centres lie within `δ` of one
-value: `δ` is what the unknown correspondence can shift.  One place then locates all the pooled cases to within `w`,
-whatever the readings and cases, exactly when `η + δ ≤ w`.  For given readings and cases the exact condition is on the
-pairs of pooled cases: `Cascade.Records.PoolingCertificates.exists_within_iff` with `pairwise_pool_iff`.
+Under each admitted reading the cases lie within `η` of that reading's own centre, and the centres lie within `δ` of
+one value.  One place then locates all the pooled cases to within `w`, whatever the readings and cases, exactly when
+`η + δ ≤ w` (`located_pool_within_iff`).  For given readings and cases the exact condition is on the pairs of pooled
+cases: `Cascade.Records.PoolingCertificates.exists_within_iff` with `pairwise_pool_iff`.
 -/
 
 set_option autoImplicit false

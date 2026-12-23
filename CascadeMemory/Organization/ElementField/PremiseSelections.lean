@@ -5,10 +5,12 @@ import Organization.Rival
 # The landing under selections of premises
 
 `selection` is the family of integrated situations under a choice of named portions, of portions known to lie outside
-`S`, and of premises.  Its landing field is that of the element family over `admissible` (`field_selection`), also when the
-recorded endpoint is asked to be the landing.  The families `Γ`, `Γu` and `ΓT T` are instances.  In particular a premise set
-admits a portion other than `3` as landing exactly when its translation licenses the connection to that portion's referent
-(`mem_field_ΓT_iff`).
+`S`, and of premises.  Its landing field is that of the element family over `admissible` (`field_selection`), also when
+the recorded endpoint is asked to be the landing.  The families `Γ`, `Γu` and `ΓT T` are instances.  In particular a
+premise set admits a portion other than `3` as landing exactly when its translation licenses the connection to that
+portion's referent (`mem_field_ΓT_iff`).  If `0` and `1` are the named portions, `0` lies outside `S`, and the outside
+record, the interior premise and the typed relation are kept, the licence is idle (`licence_idle_of_unnamed`).  With the
+recorded zone fixed, the zone premise is a licence on the landing (`field_ZΓe`).
 -/
 
 set_option autoImplicit false
@@ -16,13 +18,12 @@ set_option autoImplicit false
 namespace Cascade.Organization.ElementField.Integrated
 open Cascade.Answer _root_.Organization.Integrated _root_.Organization.Rival
 
-/-- Situations with `N` the named portions and `O` outside `S`, keeping the licence, the outside record, the interior premise
-and the typed relation as selected.  That the record reads `S` at the landing (`CompatS`) is always kept. -/
+/-- Situations with `N` the named portions and `O` outside `S`, keeping the licence, the outside record, the interior
+premise and the typed relation as selected.  That the record reads `S` at the landing (`CompatS`) is always kept. -/
 def selection (N O : Set ℕ) (licence record interior cross : Prop) : Set Sit :=
   {s | (licence → Lic s) ∧ CompatS s ∧ (record → OutEv s) ∧ (∀ x ∈ O, s.inS x = false) ∧
     (interior → ∀ x ∉ N, s.cls x = .liner) ∧ (cross → CrossLaw s)}
 
-/-- `Δ` may, but need not, also require that the recorded endpoint is the landing. -/
 theorem field_selection (N O : Set ℕ) (licence record interior cross : Prop) {Δ : Set Sit}
     (h : Δ ⊆ selection N O licence record interior cross)
     (h' : ∀ s ∈ selection N O licence record interior cross, CompatR s → s ∈ Δ) :
@@ -43,7 +44,6 @@ theorem field_Γu : Field Γu Sit.land = {x | ¬ Named x} := by
   · rintro s ⟨hl, hc, ho, h, -⟩ hr
     exact ⟨hl trivial, ⟨hr, hc⟩, ho trivial, h 0 (.inl rfl), h 1 (.inr rfl)⟩
 
-/-- If portion `3` is not named, the licence excluding it is idle: the landing is determined with or without it. -/
 theorem licence_idle_of_unnamed (licence : Prop) :
     Field (selection {0, 1} {0} licence True True True) Sit.land = {1} := by
   rw [field_selection _ _ _ _ _ _ subset_rfl fun _ h _ => h]
@@ -70,7 +70,6 @@ theorem mem_field_ΓT_iff (T : Prem) (x : ℕ) :
       · simp [f, h0, h1, h3, Named]
         cases T.outEv <;> cases T.interior <;> cases T.cross <;> decide
 
-/-- With the recorded zone fixed, the zone premise is a licence on the landing. -/
 theorem field_ZΓe (e : Fin 3) :
     Field (ZΓe e) ZSit.land = Field (elementFamily (A False) (zoneK · e) R) Prod.fst := by
   refine field_eq_of_codes _ _ _ _ _ (fun s => (s.land, fun x => (s.inS x, s.cls x)))

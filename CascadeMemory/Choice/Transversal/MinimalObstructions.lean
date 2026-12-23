@@ -5,13 +5,13 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessExactness
 # Hitting the minimal obstructions
 
 For a downward-closed issue over a finite family it is enough to break the minimal obstructions that the held tests
-leave (`sufficient_union_iff_minimal`), so a smallest or cheapest addition from a menu is a minimum or minimum-weight
-hitting set.  With finitely many tests the sufficient choices are the transversals of the minimal sets of breaking tests
-(`setOf_sufficient_eq_blocker`), and so the minimal sufficient choices are the minimal transversals.  Once those sets
-of breaking tests are listed, the minimal transversals can be enumerated in incremental quasi-polynomial time (M. L.
-Fredman and L. Khachiyan, *On the complexity of dualization of monotone disjunctive normal forms*, J. Algorithms 21
-(1996), 618-628; not formalized here).  Disjoint sets of breaking tests bound the size of a sufficient choice from
-below, with finitely many tests or not.
+leave (`sufficient_union_iff_minimal`).  With finitely many tests the sufficient choices are the transversals of the
+minimal sets of breaking tests (`setOf_sufficient_eq_blocker`).  Pairwise disjoint sets of breaking tests bound the size
+of a sufficient choice from below, with finitely many tests or not (`card_le_of_disjoint_breakers`).
+
+A choice with `j` added is sufficient exactly when the choice is sufficient on every cell of `j`
+(`sufficient_insert_iff_cells`).  A test can break some obstructions and leave another unbroken
+(`breaking_some_obstructions_not_sufficient`).
 -/
 
 set_option autoImplicit false
@@ -58,9 +58,6 @@ theorem card_le_of_disjoint_breakers {κ : Type} (hI : DownClosed I) {S : κ →
   have hkl : f k = f l := congrArg Subtype.val hkl
   exact Set.disjoint_left.1 (hd hne) (hb k) (show Breaks t (f k) (S l) from hkl ▸ hb l)
 
-/-- When the supply delivers one outcome `o` of `j`, only the cell of `o` has to be left without obstructions.  That is
-weaker than `j` breaking every obstruction: in `breaking_some_obstructions_not_sufficient` the cell of `0` is a single
-case, while `{1, 2}` stays unbroken. -/
 theorem sufficient_insert_iff_cells {j : ι} :
     Sufficient I t (insert j A) Γ ↔ ∀ o, Sufficient I t A (cell t Γ j o) := by
   have h (x : X) : jointCell t (insert j A) Γ x = jointCell t A (cell t Γ j (t j x)) x := by

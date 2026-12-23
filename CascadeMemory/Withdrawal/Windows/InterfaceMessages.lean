@@ -2,21 +2,20 @@ import CascadeMemory.Withdrawal.Records.ExactRecords
 import CascadeMemory.Withdrawal.Windows.JointField
 
 /-!
-# What a message across a cut has to carry
+# Messages across a cut
 
 Let `T` be the interface values, `U` the left readings, both finite, and let the right sides be all sets of pairs of an
 interface value and a right reading, with at least one right reading.  A message from the left side is sufficient if
 equal messages give equal joint fields with every right side.  The bits it needs are counted by the interface relations
 that can arise (`exists_message_iff`).  If every relation between `T` and `U` arises, `|T| * |U|` bits are needed and
-enough (`exists_message_iff_of_full`); with `U := Unit` only the feasible interface values count, and `|T|` bits do.  So
-on a path of two windows over `V` the first window needs `|V| * |V|` bits if the question reads both endpoints, and `|V|`
-if it reads the second window only.
+enough (`exists_message_iff_of_full`).
 
-Coordinates are another count.  If there are at least two values, each coordinate of the separator and of the reading is
-needed: without it two left sides that some right side tells apart send the same message (`coordinate_needed`).
+If there are at least two values, each coordinate of the separator and of the reading is needed: without it two left
+sides that some right side tells apart send the same message (`coordinate_needed`).
 
-Less is owed to fewer right sides.  Interface values that no right point carries are never seen (`fields_eq_iff_on_range`),
-and right sides that carry every value and read a constant see only the left readings (`field_of_const`).
+Two left sides give the same field with every set of right points iff their interface relations agree at the interface
+values that some right point carries (`fields_eq_iff_on_range`).  With a right side that carries every interface value
+and reads a constant, the field depends only on the left readings (`field_of_const`).
 -/
 
 set_option autoImplicit false

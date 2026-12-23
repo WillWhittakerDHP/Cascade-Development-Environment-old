@@ -69,8 +69,6 @@ theorem hull_iff (J : Interp sig ℕ) :
   (Bracket.Converse.bottom_exact_iff_hull_eq HomLE.refl (by rintro _ ⟨φ, hφ, rfl⟩; exact posEx_mono hφ)
     (Bracket.Converse.principal_mem edgeSupport edge_visible)).1 (by rintro _ ⟨φ, hφ, rfl⟩; exact forall_iff φ hφ) J
 
-/-- A part of an odd cycle, with some domain elements or connections removed, that receives an odd cycle is the whole
-cycle. -/
 theorem eq_cycle_of_le {k : ℕ} {J : Interp sig ℕ} (hd : ∀ s, J.dom s ⊆ (cycle k).toInterp.dom s)
     (hc : J.const = (cycle k).toInterp.const) (hh : ∀ r es, J.holds r es → (cycle k).toInterp.holds r es)
     (h : ∃ I ∈ family, HomLE I J) : J = (cycle k).toInterp := by

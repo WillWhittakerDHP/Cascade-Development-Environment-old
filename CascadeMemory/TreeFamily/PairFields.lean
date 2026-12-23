@@ -3,11 +3,10 @@ import CascadeMemory.Assembly.FieldLocality.Reroot
 /-!
 # The joint field of two nodes
 
-The pairs of values that the root and another node take together are computed along the path between them
-(`Tree.pairs`, `Tree.mem_pairs`): the subtrees off the path only filter the values at the nodes of the path, and what
-remains is composed edge by edge.  Rerooting at one of two nodes, wherever they are, gives their joint field
-(`Tree.mem_pairs_reroot`).  For a join tree with running intersection, `JoinTree.RelTree.exists_fullJoin_iff` then
-reads the full join on the two schemas.
+The pairs of values that the root and another node take together are computed along the path between them (`Tree.pairs`,
+`Tree.mem_pairs`): the subtrees off the path only filter the values at the nodes of the path, and what remains is
+composed edge by edge.  Rerooting at one of two nodes, wherever they are, gives their joint field
+(`Tree.mem_pairs_reroot`).
 -/
 
 set_option autoImplicit false

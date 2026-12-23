@@ -5,17 +5,8 @@ import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 # Colourings as wholes
 
 The windows are the edges of a graph and each local set asks for different colours at the two ends.  With at least
-two colours this family is compatible, its wholes are the proper colourings, and if the graph has an edge it is
-exactly realized iff a proper colouring exists.
-
-Suppose the input lists finitely many constituents, the windows and the readings in each local set.  Whether the
-family has a whole and whether it is exactly realized are then both NP-complete, already for compatible families with
-two constituents in each window and three values.  They are NP-hard because 3-colourability, which is NP-complete, is
-a special case of both.  They are in NP: a whole certifies that there is one, and one whole for each listed reading,
-extending it and passing every window, certifies exact realization; both certificates have size polynomial in the
-input and are checked window by window.  The two complexity statements are argued here and not proved in Lean; the
-theorems below are the equivalence behind the reduction.  The hardness needs the full product given implicitly: over
-an explicitly listed carrier exact realization is checked directly.
+two colours this family is compatible (`differ_compatible`), its wholes are the proper colourings (`mem_wholes_iff`),
+and if the graph has an edge it is exactly realized iff a proper colouring exists (`exactlyRealized_iff_colouring`).
 -/
 
 set_option autoImplicit false

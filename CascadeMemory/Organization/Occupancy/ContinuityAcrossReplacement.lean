@@ -6,11 +6,9 @@ import CascadeMemory.Organization.Correspondence.Wholes
 # Continuity of a role and continuity of its occupant
 
 The condition of a role at every time tells a succession of `a` by `b` from the continuing `a` iff the two
-conditions differ (`roleState_repl_eq_iff`).  With equal conditions the role's condition leaves it open whether
-one bearer was observed twice; a feature that distinguishes the occupants, or evidence of whether the occupancy
-changed between the observations (`Attribution.repl_time_eq_iff`), can decide it.
-Conversely, a system taken to be the same across a replacement can differ in contents and in answers
-(`Replacement.continuing_system_not_preserving`).
+conditions differ (`Attribution.roleState_repl_eq_iff`).  Conversely, a system with the same place before and after a
+replacement can differ in contents and in answers (`Replacement.continuing_system_not_preserving`, where `Unit` is the
+one place and `Eq` identifies it before and after).
 -/
 
 set_option autoImplicit false
@@ -23,7 +21,6 @@ theorem Attribution.roleState_repl_eq_iff {T K V : Type*} [LinearOrder T] (a b :
   by_cases ht : t < d <;> simp [roleState, repl, ht, h]
 
 open Replacement Replacement.Examples.Pump in
-/-- `Unit` is the pump's one place in the continuing system; `Eq` identifies it before and after. -/
 theorem Replacement.continuing_system_not_preserving :
     start.occ ≠ replaced.occ ∧
       ¬ Correspondence.Wholes.Pres1 (Eq : Unit → Unit → Prop) (roleState start) (roleState replaced) :=

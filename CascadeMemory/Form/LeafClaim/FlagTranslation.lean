@@ -13,8 +13,9 @@ open Cascade.Form.LeafClaim.PortionFormulas.OneHolder (Gr Gr_completes)
 `SF` is a language of claims about a completion with a feature valuation of its leaves: that some portion of a referent
 has a feature, that one portion has two (`co`), and that one portion receives a connection from a referent and has given
 features (`same`).  `CodedFragment.cF0` and `CodedFragment.axioms0` translate such a formula into `Form.Lf`, with a flag
-at each open holder for each atom that needs one leaf to witness several things.  A completion and flags that satisfy
-the translation need not come from any feature valuation of that same completion (`no_fixed_graph_decoder`).
+at each open holder for each atom that needs one leaf to witness several things.  Even for a formula in the fragment
+`CodedFragment.frag0`, a completion and flags that satisfy the translation need not come from any feature valuation of
+that same completion (`no_fixed_graph_decoder`).
 -/
 
 namespace Cascade.Form.LeafClaim.FlagTranslation
@@ -26,20 +27,8 @@ def CoSup (P : Pres) (G : Comp) (w : LVal) (a b x : Nat) : Prop :=
 /-- One leaf of `r` receives a direct connection from `s` and carries every feature of `as`. -/
 def SameSiteL (P : Pres) (G : Comp) (w : LVal) (as : List Nat) (s r : Nat) : Prop :=
   ∃ f ∈ G.E, P.den G s f.1 ∧ P.den G r f.2 ∧ ∀ a ∈ as, w a f.2 = true
-/-- The source-level site language, compiled in two ways.
-Flags on holders keep the presentation. They preserve the answer to a formula under `Guarded` (`sat_test_iff`), which
-`CodedFragment.frag0` implies. The guard is sufficient, not necessary (`Guards.guard_not_necessary`); without it the
-answer can change (`Guards.open_parts`, `Guards.whole_source`). For a fixed `Φ` one witness serves every formula over
-the atoms and features of `Φ`, infinitely many included (`profile_iff`); questions compiled with different `Φ` are not
-joined.
-Point tokens are extra declared points added below the open holders before compiling
-(`Cascade.Form.LeafClaim.PointTokens.tokP`). With no such guard they preserve the answer to each formula over declared
-names whose co-witness atoms (`SF.sites`) are within the budget (`PointTokens.compile_iff`). That is a statement for one
-formula, so finitely many questions with prescribed answers are asked together as one conjunction.
-For flags, encoding keeps the completion (`encode`), and decoding keeps every old leaf, its owner and the connections
-among old leaves, and only adds leaves with their connections (`decode`); in general there is no decoder on the same
-completion (`no_fixed_graph_decoder`). For tokens, encoding renames leaves and decoding adds leaves, and
-`PointTokens.compile_iff` does not say which source leaf is which target leaf. -/
+/-- Shared-portion formulas: `some a x` says that a leaf of `x` has the feature `a`, `same as s r` that one leaf of `r`
+receives a connection from `s` and has all features of `as`, `co a b x` that one leaf of `x` has both `a` and `b`. -/
 inductive SF where
   | tt
   | ff
@@ -55,7 +44,7 @@ inductive SF where
 
 namespace SF
 
-/-- **The independent meaning** of a site formula in one situation. -/
+/-- Truth of a formula in one completion with a feature valuation. -/
 def holds (P : Pres) (G : Comp) (w : LVal) : SF → Prop
   | tt => True
   | ff => False
@@ -81,7 +70,7 @@ def names : SF → List Nat
   | and p q => names p ++ names q
   | or p q => names p ++ names q
 
-/-- The formula names only declared referents of `P` (its vocabulary is old). -/
+/-- The formula names only declared referents of `P`. -/
 def oldB (P : Pres) (φ : SF) : Bool := φ.names.all (fun x => decide (x ∈ P.refs))
 
 /-- The same-site atoms of a formula, with multiplicity. -/
@@ -100,8 +89,7 @@ def cos : SF → List (Nat × Nat × Nat)
   | or p q => cos p ++ cos q
   | _ => []
 
-/-- The number of site variables a formula can need: its co-witness atoms.  This is the
-compiler's site budget per open holder. -/
+/-- The number of co-witness atoms of a formula, with multiplicity. -/
 def sites (φ : SF) : Nat := φ.sames.length + φ.cos.length
 
 /-- The features a formula mentions. -/
@@ -118,24 +106,24 @@ end SF
 section
 variable (enc : Nat → Nat)
 
-/-- Support somewhere below `x`, at holder level: some holder in `x` has the feature. -/
+/-- Some holder in `x` has the feature `a`. -/
 def supC (Q : Pres) (a x : Nat) : Lf := Lf.disj ((Q.holdersBelow x).map (fun h => .atom (.attr (enc a) h)))
 
 /-- All features of `as` at the point `p`. -/
 def attrsAt (as : List Nat) (p : Nat) : Lf := Lf.conj (as.map (fun a => .atom (.attr (enc a) p)))
 
-/-- **Same site, compiled**: some point below `r` receives a direct connection from `s` and carries
-every feature of `as`. -/
+/-- Same site, compiled: some point below `r` receives a direct connection from `s` and carries every feature of
+`as`. -/
 def siteLfL (Q : Pres) (as : List Nat) (s r : Nat) : Lf :=
   Lf.disj (((Q.holdersBelow r).filter Q.isPoint).map
     (fun p => .and (.atom (.route [s] [p] 1)) (attrsAt enc as p)))
 
-/-- **Co-location, compiled**: some existing point below `x` carries both features. -/
+/-- Co-location, compiled: some existing point below `x` carries both features. -/
 def coLf (Q : Pres) (a b x : Nat) : Lf :=
   Lf.disj (((Q.holdersBelow x).filter Q.isPoint).map
     (fun p => .and (.atom (.ex p)) (.and (.atom (.attr (enc a) p)) (.atom (.attr (enc b) p)))))
 
-/-- A remainder attribute implies existence of its holder. -/
+/-- A holder that carries a feature of `fs` exists. -/
 def coupleC (Q : Pres) (fs : List Nat) : Lf :=
   Lf.conj (Q.holders.flatMap (fun h => fs.map (fun a => Lf.imp (.atom (.attr (enc a) h)) (.atom (.ex h)))))
 end
@@ -183,7 +171,8 @@ def axioms0 (P : Pres) (φ : SF) : Lf :=
     (Sh.flatMap (fun k => (Ch.filter (fun j => impSC k j)).map (fun j => Lf.imp (xs k h) (xc j h)))) ++
     (Ch.flatMap (fun k => (Ch.filter (fun j => impC k j)).map (fun j => Lf.imp (xc k h) (xc j h))))))
 
-/-- The fragment `F0`. -/
+/-- The source of each same-site atom is a point, and no open holder below the target of a same-site or co-location
+atom has a declared part. -/
 def frag0 (P : Pres) (φ : SF) : Bool :=
   φ.sames.all (fun t => P.isPoint t.2.1 && (opensBelow P t.2.2).all (fun h => !P.hasChild h)) &&
   φ.cos.all (fun t => (opensBelow P t.2.2).all (fun h => !P.hasChild h))
@@ -217,10 +206,6 @@ theorem readAtom_eq (a : Atom) : readAtom a = P.truth Gr values a := by
   | prop _ => rfl
   | slot _ _ _ => rfl
 
-/-- Even within the guard, one admitted compiled witness cannot be decoded
-at the same graph. Both features must occur, and they must occur separately, which one leaf cannot supply. So
-preserving the answer field of a guarded formula, which may change the completion, gives no decoder on the same
-completion. -/
 theorem no_fixed_graph_decoder :
     P.wellDeclared = true ∧ SF.oldB P inventory = true ∧ frag0 P inventory = true ∧
     P.Completes Gr ∧ compiled.holds P Gr values ∧ ¬ ∃ w, source.holds P Gr w := by

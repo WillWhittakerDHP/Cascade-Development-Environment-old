@@ -4,12 +4,10 @@ import CascadeMemory.JointIdentification.Gauge.Examples.PumpOffset
 /-!
 # Cutting the pump record between its two rounds
 
-The plant's present is the time of its last start, and the plant alone lets every later round follow.  So its
-continuations are transported, with their words and ending presents, and each round fits on its own; still the recorded
-rounds have no common fit (`plant_transports_no_fit`).  The pump that B is attached to and the offset of B's clock
-belong to the observer, not to the plant, and both must continue across the cut (`both_witnesses_needed`).  Letting
-either change there restores a fit, and the two repairs give disjoint accounts of which starts B recorded
-(`repairs_disagree`).
+`plant` starts both pumps in every round, and its state is the time of the last start.  The identity transports its
+continuations, it has a run through the starts of both rounds, and each round has a fit, but the two rounds have no
+common fit (`plant_transports_no_fit`).  A fit of the first round and a fit of the second that agree on the pump alone,
+or on the offset alone, need not give a common fit (`both_witnesses_needed`).
 -/
 
 set_option autoImplicit false
@@ -17,9 +15,10 @@ set_option autoImplicit false
 namespace Cascade.JointIdentification.Gauge.Examples.PumpOffset
 
 open Pump Dynamics.Runs Histories.Equivalence Relational
+open Dynamics.Bisimulation (LTS)
 
 /-- A round starts both pumps, no earlier than the last start so far. -/
-def plant : LTS ℤ (Pump → ℤ) := ⟨fun t a t' => (∀ p, t ≤ a p) ∧ t' = max (a P) (a Q)⟩
+def plant : LTS ℤ (Pump → ℤ) := ⟨fun a t t' => (∀ p, t ≤ a p) ∧ t' = max (a P) (a Q)⟩
 
 theorem plant_transports_no_fit :
     KeySim plant id ∧ Run plant 0 [r1.a, r2.a] 21 ∧ (roundFit r1).Nonempty ∧ (roundFit r2).Nonempty ∧

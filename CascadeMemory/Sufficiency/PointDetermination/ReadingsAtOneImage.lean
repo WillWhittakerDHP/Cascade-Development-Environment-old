@@ -5,10 +5,10 @@ import CascadeMemory.Supply.RetainedImage.ForcedFields
 # Subfamilies with one image
 
 The subfamilies of `D` with view image `S` are the independent nonempty choices in the fibres over `S`
-(`choicesEquiv`).  The answers of a reading space are a case: pair each member with its meanings and view the member; the
-fields of multi-readings are the possible updated fields at the stratum, with the same fibre system and the same ambient
-answers (`multiFields_eq_updated`, `readFibres_eq`).  When the evidence holds throughout `D`, the updated fields are the
-attainable ones (`updated_eq_attainable`).
+(`choicesEquiv`).  The answers of a reading space are a case: pair each member with its meanings and view the member;
+the fields of multi-readings are the possible updated fields at the stratum, with the same fibre system and the same
+ambient answers (`multiFields_eq_updated`, `readFibres_eq`).  When the evidence holds throughout `D`, the updated
+fields are the attainable ones (`updated_eq_attainable`).
 -/
 
 set_option autoImplicit false
@@ -60,7 +60,8 @@ theorem multiFields_eq_updated (S : Space X Sig A) :
         fun ⟨p, ⟨hp, hc⟩, h⟩ => ⟨p.1, (hΓ hp).1, p.2, hp, hc, h⟩⟩
 
 theorem readFibres_eq (S : Space X Sig A) :
-    gFibres (ForcedFields.D S) Prod.fst (fun p => S.cons p.1 p.2) (fun p => S.ans p.1 p.2) {x | S.base x} = readFibres S ∧
+    gFibres (ForcedFields.D S) Prod.fst (fun p => S.cons p.1 p.2) (fun p => S.ans p.1 p.2) {x | S.base x} =
+        readFibres S ∧
       gAmb (ForcedFields.D S) Prod.fst (fun p => S.cons p.1 p.2) (fun p => S.ans p.1 p.2) {x | S.base x} =
         {a | S.Possible a} := by
   have key {x : X} (hx : S.base x) :

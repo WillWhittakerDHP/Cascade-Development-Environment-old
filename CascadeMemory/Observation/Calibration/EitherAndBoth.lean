@@ -4,15 +4,15 @@ import CascadeMemory.Observation.Calibration.Sufficiency
 # Two calibrations: read both, or be handed one of them
 
 In the order `Refines`, reading both outcomes is the weakest calibration that refines two given ones
-(`refines_both_iff`), and being handed one of the two outcomes, marked with its source, is the strongest that both refine
-(`either_refines_iff`).  Since `Sufficient wins` is refining `flip wins`, the second is sufficient iff both are.  So the
-partitions `P1` and `P2`, which no sufficient deterministic calibration is coarser than, have a common sufficient
-coarsening (`either_P1_P2`).
+(`refines_both_iff`), and being handed one of the two outcomes, marked with its source, is the strongest that both
+refine (`either_refines_iff`).  Since `Sufficient wins` is refining `flip wins`, the second is sufficient iff both
+are.  So the partitions `P1` and `P2`, which no sufficient deterministic calibration is coarser than, have a common
+sufficient coarsening (`either_P1_P2`).
 
-This depends on asking only that each outcome go to a possible one.  If the outcomes of the coarser calibration must be
-exactly those obtained from the finer one, modes that the finer does not separate stay unseparated
-(`ExactRefines.same_outcomes`), and `P1` exactly refines neither that coarsening nor the canonical calibration.  The same
-holds with probabilities: a mixture that gives `P2` positive weight is not `P1` followed by a random transformation of its outcome
+`ExactRefines` asks that the outcomes of the coarser calibration be exactly those obtained from the finer one.  Then
+modes that the finer does not separate stay unseparated (`ExactRefines.same_outcomes`), and `P1` exactly refines neither
+that coarsening (`P1_not_exactRefines_either`) nor the canonical calibration (`P1_not_exactRefines_canonical`).  With
+probabilities, a mixture that gives `P2` positive weight is not `P1` followed by a random transformation of its outcome
 (`mixture_not_garbling`).
 -/
 

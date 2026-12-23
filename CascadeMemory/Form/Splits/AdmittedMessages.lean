@@ -7,31 +7,23 @@ import CascadeMemory.Form.Splits.ProfileOrder
 
 A partial verdict `T` takes the value `none` at inadmissible states, so equality of response profiles
 compares admission too.  Whatever rule combines messages of finitely many parts into the verdict on admitted states, the
-messages can be chosen as functions of the parts' profiles (`exists_on_profiles`); at a cut with a gate this chooses
-one of the completions of `GateProfiles.relative_gate_iff`.  In a tree of gates it reaches the leaves only: the value of
-an inner gate need not be a function of the profile of its block (`inner_gate_not_on_profile`).
+messages can be chosen as functions of the parts' profiles (`exists_on_profiles`).  In a tree of gates this holds of the
+leaves only: the value of an inner gate need not be a function of the profile of its block
+(`inner_gate_not_on_profile`).
 
-Agreement wherever both states are admitted need not be transitive (`compatible_not_trans`), and what one part must send
-depends on what the others send; `exists_node_decoder` has a condition under which messages that suffice one at a time
-suffice together.  If all parts hold the same bit, their messages determine it iff some part sends its bit
-(`same_bit_iff`).  This is the case of the wholes of a chain of windows each carrying the equality table: every entry
-extends, the wholes are the constant tuples, and the question is the value of the whole.  So two or more parts have
-several minimal choices and no least one.  A cheapest choice sends one bit in all; an exchange of parts carries it to
-another, and a choice that treats all parts alike sends the bit from each. Over a tree, a least total for an arbitrary
+Agreement wherever both states are admitted need not be transitive (`compatible_not_trans`); `exists_node_decoder` has a
+condition under which messages that suffice one at a time suffice together.  If all parts hold the same bit, their
+messages determine it iff some part sends its bit (`same_bit_iff`).  Over a tree, a least total for an arbitrary
 admitted family is attained by the profiles of some total verdict that extends the partial one (`exists_isScheme_iff`);
-already at one cut it is a chromatic number (`exists_decoder_iff`).
+at one cut it is a chromatic number (`exists_decoder_iff`).
 
-The tables of a family of windows give a second case (`tables_nonempty_iff`, `tables_not_constant`).  If every entry is
-promised to extend to a whole, any one table tells whether a whole exists, and whether one exists with a property that
-every window shows, such as a given value at a boundary common to all.  So each part may be silent when another part's
-table is known, but not all parts may be silent: the extension promise alone, which makes the tables agree on what they
-share, is enough for this failure.  Without the promise every family of tables is admitted, and for finitely many parts
-the profiles can be used at all of them at once (`isScheme_blockProf`).  But then a part must tell whether its own table
-shows the property, since the answer turns on this when the other tables are full.  So, given the other tables, a part
-needs at least two messages for a property that some whole has, where one is enough under the promise.  Two are enough
-for a given value at a boundary when the windows share nothing but that boundary: there a message is adequate beside the
-other tables iff it tells whether the part's own table shows the value (`boundary_message_iff`).  In general more are
-needed, as for whether a whole exists, where the part must tell which boundary values its table shows.
+For the tables of a family of windows, if every entry extends to a whole, any one table tells whether there is a whole
+with a property that every window shows (`tables_nonempty_iff`).  With at least one window and a property that
+something has, the answer is not the same for all such families of tables (`tables_not_constant`).  When entries need
+not extend and the windows, each with some state of its own, share nothing but a boundary, a message about one table
+is adequate beside the other tables, for whether there is a whole with a given value at the boundary, iff it tells
+whether that table shows the value (`boundary_message_iff`); with at least two windows it is adequate
+for whether there is a whole at all iff it tells which boundary values that table shows (`whole_message_iff`).
 -/
 
 set_option autoImplicit false
@@ -50,8 +42,6 @@ theorem exists_on_profiles {J O : Type*} [Finite J] [DecidableEq J] {Y M : J →
   · have : p j a = p j a' := funext e
     simp only [s, this]
 
-/-- The tree is `(a ∧ b) ∧ c`.  The states `(0, true)` and `(2, true)` of the inner block are never admitted, so their
-profiles agree. -/
 theorem inner_gate_not_on_profile :
     let T : Fin 3 → Bool → Bool → Option Bool := fun a b c => if b && a != 1 then none else some (a != 2 && c)
     let Fits := fun (f : Fin 3 → Bool) (g h : Bool → Bool) => ∀ a b c, ∀ o ∈ T a b c, (f a && g b && h c) = o
@@ -82,7 +72,6 @@ theorem same_bit_iff {J : Type*} {M : J → Type*} (m : ∀ j, Bool → M j) :
   · rintro ⟨j, hj⟩
     exact ⟨fun μ => decide (μ j = m j true), fun b => by simp [hj.eq_iff]⟩
 
-/-- `r k x` is what the whole `x` shows in the window `k`; the property `p` of a whole is read there by `q`. -/
 theorem tables_nonempty_iff {K X : Type*} {E : K → Type*} {r : ∀ k, X → E k} {T : ∀ k, Set (E k)}
     (hT : ∀ k, ∀ e ∈ T k, ∃ x, r k x = e ∧ ∀ l, r l x ∈ T l) {p : X → Prop} (k : K) {q : E k → Prop}
     (hq : ∀ x, p x ↔ q (r k x)) : {e ∈ T k | q e}.Nonempty ↔ ∃ x, p x ∧ ∀ l, r l x ∈ T l :=
@@ -122,6 +111,39 @@ theorem boundary_message_iff {K B M : Type*} {F : K → Type*} [∀ k, Nonempty 
     refine forall_congr' fun l => ?_
     by_cases hl : l = k
     · subst hl; exact h _ _ e
+    · rw [hT l hl]
+
+theorem whole_message_iff {K B M : Type*} [Nontrivial K] {F : K → Type*} [∀ k, Nonempty (F k)] (k : K)
+    (m : Set (B × F k) → M) :
+    (∀ T T' : ∀ l, Set (B × F l), (∀ l ≠ k, T l = T' l) → m (T k) = m (T' k) →
+      ((∃ b, ∃ y : ∀ l, F l, ∀ l, (b, y l) ∈ T l) ↔ ∃ b, ∃ y : ∀ l, F l, ∀ l, (b, y l) ∈ T' l)) ↔
+    ∀ S S', m S = m S' → ∀ b, (∃ c, (b, c) ∈ S) ↔ ∃ c, (b, c) ∈ S' := by
+  classical
+  have sk (T : ∀ l, Set (B × F l)) (b) : (∃ y : ∀ l, F l, ∀ l, (b, y l) ∈ T l) ↔ ∀ l, ∃ c, (b, c) ∈ T l :=
+    ⟨fun ⟨y, h⟩ l => ⟨y l, h l⟩, fun h => ⟨fun l => (h l).choose, fun l => (h l).choose_spec⟩⟩
+  simp only [sk]
+  constructor
+  · intro h S S' e b
+    obtain ⟨j, hj⟩ := exists_ne k
+    let U (S : Set (B × F k)) : ∀ l, Set (B × F l) := Function.update (fun _ => {p | p.1 = b}) k S
+    have key S : (∃ b', ∀ l, ∃ c, (b', c) ∈ U S l) ↔ ∃ c, (b, c) ∈ S := by
+      constructor
+      · rintro ⟨b', H⟩
+        have h1 := H j
+        have h2 := H k
+        simp [U, hj] at h1 h2
+        subst h1; exact h2
+      · intro H
+        refine ⟨b, fun l => ?_⟩
+        by_cases hl : l = k
+        · subst hl; simpa [U] using H
+        · simp [U, hl]
+    rw [← key S, ← key S']
+    exact h (U S) (U S') (fun l hl => by simp [U, hl]) (by simpa [U] using e)
+  · intro h T T' hT e
+    refine exists_congr fun b => forall_congr' fun l => ?_
+    by_cases hl : l = k
+    · subst hl; exact h _ _ e b
     · rw [hT l hl]
 
 end Cascade.Form.Splits.ProfileTrees

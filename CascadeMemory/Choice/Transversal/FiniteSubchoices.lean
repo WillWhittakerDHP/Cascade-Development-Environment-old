@@ -4,25 +4,23 @@ import Mathlib.Topology.Compactification.StoneCech
 /-!
 # When a finite part of a choice is sufficient
 
-For a downward-closed issue, some finite part of `J` is sufficient exactly when `J` breaks every obstruction in the
-limit: for each ultrafilter on the obstructions, one test of `J` breaks almost all of them
-(`exists_finite_sufficient_iff_ultrafilter`).  No compactness or finiteness is assumed; the principal ultrafilters give
-back the condition that `J` be sufficient.
+For a downward-closed issue, some finite part of `J` is sufficient exactly when for each ultrafilter on the
+obstructions one test of `J` breaks almost all of them (`exists_finite_sufficient_iff_ultrafilter`).
 
-If the closure of the profile image is compact, in particular if tests have finitely many outcomes, it is enough to
-look at the limit profiles, those in the closure: each needs a finite certificate, whether or not a case has that
-profile (`exists_finite_sufficient_iff_closure`).  For the tests "is it `i`?" on `ℕ` the closure adds one profile,
+If the closure of the profile image is compact, in particular if tests have finitely many outcomes, this holds exactly
+when each profile in the closure has a finite certificate, whether or not a case has that profile
+(`exists_finite_sufficient_iff_closure`).  For the tests "is it `i`?" on `ℕ` the closure adds one profile,
 false throughout, and it has no certificate (`nat_closure_profile`).  With infinitely many outcomes certificates at all
-limit profiles need not be enough: in `Examples.NamedBit` over an infinite type the profile image is closed and two
-tests certify each case, yet no finite choice is sufficient.
+limit profiles need not be enough: in `Examples.NamedBit` over an infinite type the profile image is closed
+(`Examples.NamedBit.isClosed_profile`) and two tests certify each case, yet no finite choice is sufficient.
 
 A finite choice of tests with finitely many outcomes settles only questions with finitely many answers on the family
-(`finite_answers_of_sufficient`).  So if it settles which profile a case has, the profile image is finite, hence
-closed.  The converse fails for all Boolean sequences.  For other issues closure is not even necessary: an issue that
-every state resolves needs no test, whatever the profiles.
+(`finite_answers_of_sufficient`).  The profile image of all Boolean sequences is closed, and no finite choice of
+coordinates settles which sequence a case is (`boolSeq_closed_not_sufficient`).
 
-If the family is finite, a sufficient choice has a sufficient part with at most one test for each minimal obstruction,
-thus for a single-valued demand at most one for each pair of cases with different answers.
+If the family is finite, a sufficient choice has a sufficient part with at most one test for each minimal obstruction
+(`exists_sufficient_card_le_obstructions`), and one with fewer tests than there are cases, which even separates the
+cases as the whole choice does (`exists_card_lt_jointCell_eq`, `exists_sufficient_card_lt`).
 -/
 
 set_option autoImplicit false
@@ -95,11 +93,13 @@ theorem exists_finite_sufficient_iff_closure (hI : DownClosed I)
 end Closure
 
 theorem nat_closure_profile :
-    closure (Set.range fun x i => nT i x) = insert (fun _ => false) (Set.range fun x i => nT i x) ∧
-      ∀ F : Finset ℕ, {y | ∀ i ∈ F, nT i y = false} ∉ mentionSome fun x y : ℕ => x = y := by
-  have key (F : Finset ℕ) : ∃ m ∉ F, ∀ i ∈ F, nT i m = false := by
+    closure (Set.range fun x i => Settling.Limits.InfiniteFamily.t i x) =
+        insert (fun _ => false) (Set.range fun x i => Settling.Limits.InfiniteFamily.t i x) ∧
+      ∀ F : Finset ℕ,
+        {y | ∀ i ∈ F, Settling.Limits.InfiniteFamily.t i y = false} ∉ mentionSome fun x y : ℕ => x = y := by
+  have key (F : Finset ℕ) : ∃ m ∉ F, ∀ i ∈ F, Settling.Limits.InfiniteFamily.t i m = false := by
     obtain ⟨m, hm⟩ := Infinite.exists_notMem_finset F
-    exact ⟨m, hm, fun i hi => by simpa [nT] using fun e : m = i => hm (e ▸ hi)⟩
+    exact ⟨m, hm, fun i hi => by simpa [Settling.Limits.InfiniteFamily.t] using fun e : m = i => hm (e ▸ hi)⟩
   constructor
   · ext p
     rw [← Set.image_univ, mem_closure_profile_iff]
@@ -109,7 +109,7 @@ theorem nat_closure_profile :
       · obtain ⟨i, hi⟩ := hp
         refine .inr ⟨i, trivial, funext fun j => ?_⟩
         obtain ⟨x, -, hx⟩ := h {i, j}
-        obtain rfl : x = i := by simpa [nT, hi] using hx i (by simp)
+        obtain rfl : x = i := by simpa [Settling.Limits.InfiniteFamily.t, hi] using hx i (by simp)
         exact hx j (by simp)
       · exact .inl (funext fun i => by simpa using fun h => hp ⟨i, h⟩)
     · rintro (rfl | ⟨x, hx, rfl⟩) F
@@ -148,6 +148,14 @@ theorem finite_answers_of_sufficient [Finite O] {A : Type} {q : X → A} {K : Fi
   rintro _ ⟨x, hx, rfl⟩
   exact ⟨_, (congrFun he ⟨x, hx⟩).symm⟩
 
+theorem boolSeq_closed_not_sufficient :
+    IsClosed ((fun (x : ℕ → Bool) i => x i) '' Set.univ) ∧
+      ¬ ∃ K : Finset ℕ, Sufficient (partIssue id) (fun i (x : ℕ → Bool) => x i) K Set.univ := by
+  refine ⟨by simp, fun ⟨K, h⟩ => ?_⟩
+  have hf := finite_answers_of_sufficient h
+  rw [Set.image_id] at hf
+  exact Set.infinite_univ hf
+
 theorem exists_sufficient_card_le_obstructions (hI : DownClosed I) (hΓ : Γ.Finite) (h : Sufficient I t J Γ) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ K.card ≤ {S | S ⊆ Γ ∧ IsObstruction I S}.ncard ∧ Sufficient I t K Γ := by
   classical
@@ -167,5 +175,40 @@ theorem exists_sufficient_card_le_obstructions (hI : DownClosed I) (hΓ : Γ.Fin
   · obtain ⟨T, hT, hob⟩ := exists_obstruction_of_not_mem (hΓ.subset hS) hSI
     exact ⟨_, Finset.mem_coe.2 (Finset.mem_image_of_mem _ (Finset.mem_univ ⟨T, by simpa using ⟨hT.trans hS, hob⟩⟩)),
       (hf T ⟨hT.trans hS, hob⟩).mono hT⟩
+
+theorem exists_card_lt_jointCell_eq (t : ι → X → O) (J : Set ι) (hΓ : Γ.Finite) (hne : Γ.Nonempty) :
+    ∃ K : Finset ι, ↑K ⊆ J ∧ K.card < Γ.ncard ∧ ∀ x ∈ Γ, jointCell t K Γ x = jointCell t J Γ x := by
+  classical
+  suffices ∃ K : Finset ι, ↑K ⊆ J ∧ K.card < Γ.ncard ∧
+      ∀ x ∈ Γ, ∀ y ∈ Γ, (∀ i ∈ K, t i y = t i x) → ∀ i ∈ J, t i y = t i x by
+    obtain ⟨K, hK, hc, h⟩ := this
+    exact ⟨K, hK, hc, fun x hx => Set.ext fun y => and_congr_right fun hy =>
+      ⟨h x hx y hy, fun h i hi => h i (hK hi)⟩⟩
+  induction Γ, hΓ using Set.Finite.induction_on with
+  | empty => simp at hne
+  | @insert a Γ ha hΓ ih =>
+    rw [Set.ncard_insert_of_notMem ha hΓ]
+    obtain rfl | hne := Γ.eq_empty_or_nonempty
+    · exact ⟨∅, by simp, by simp, by simp⟩
+    obtain ⟨K, hK, hc, h⟩ := ih hne
+    by_cases hb : ∀ b ∈ Γ, (∀ i ∈ K, t i b = t i a) → ∀ i ∈ J, t i b = t i a
+    · refine ⟨K, hK, by omega, ?_⟩
+      rintro x (rfl | hx) y (rfl | hy) e
+      exacts [fun _ _ => rfl, hb y hy e, fun i hi => (hb x hx (fun i hi => (e i hi).symm) i hi).symm, h x hx y hy e]
+    -- one more test parts the new case from the one class it fell into
+    push Not at hb
+    obtain ⟨b, hbΓ, hbK, i, hi, hib⟩ := hb
+    have key : ∀ x ∈ Γ, ¬ ∀ j ∈ insert i K, t j x = t j a := fun x hx e =>
+      hib ((h x hx b hbΓ (fun j hj => (hbK j hj).trans (e j (Finset.mem_insert_of_mem hj)).symm) i hi).trans
+        (e i (Finset.mem_insert_self ..)))
+    refine ⟨insert i K, by simpa [Set.insert_subset_iff] using ⟨hi, hK⟩,
+      (Finset.card_insert_le _ _).trans_lt (by omega), ?_⟩
+    rintro x (rfl | hx) y (rfl | hy) e
+    exacts [fun _ _ => rfl, (key y hy e).elim, (key x hx fun i hi => (e i hi).symm).elim,
+      h x hx y hy fun j hj => e j (Finset.mem_insert_of_mem hj)]
+
+theorem exists_sufficient_card_lt (hΓ : Γ.Finite) (hne : Γ.Nonempty) (h : Sufficient I t J Γ) :
+    ∃ K : Finset ι, ↑K ⊆ J ∧ K.card < Γ.ncard ∧ Sufficient I t K Γ :=
+  (exists_card_lt_jointCell_eq t J hΓ hne).imp fun _ ⟨hK, hc, e⟩ => ⟨hK, hc, fun x hx => e x hx ▸ h x hx⟩
 
 end Cascade.Choice.Transversal.Compactness

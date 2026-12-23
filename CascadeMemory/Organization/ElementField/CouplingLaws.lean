@@ -6,21 +6,21 @@ import Mathlib.Tactic.FinCases
 /-!
 # When a law coupling bearers changes the field
 
-Let `C y` be a class of values at each bearer `y`.  Bearer `y` is forced into the class if `A y ⊆ C y`, and able to be in
-it if `A y` meets `C y`.  For any law on which bearers are in the class, `field_classLaw` gives the field from the
+Let `C y` be a class of values at each bearer `y`.  Bearer `y` is forced into the class if `A y ⊆ C y`, and able to be
+in it if `A y` meets `C y`.  For any law on which bearers are in the class, `field_classLaw` gives the field from the
 per-bearer sets.
-For nonempty sets and a record that puts the answer in the class, a law that between `m` and `k` bearers are in it, `m ≤ k`,
-removes just the answers `x` for which fewer than `m` bearers are able or more than `k` are forced, `x` included
-(`field_window`).  So an at-most-`k` law (`m = 0`) is idle iff every licensed reach point passes the second test; an
-existential law (`m = 1`, `k = ⊤`) always is.  `field_implication` treats an implication between two bearers.
+For nonempty sets and a record that puts the answer in the class, a law that between `m` and `k` bearers are in it,
+`m ≤ k`, removes just the answers `x` for which fewer than `m` bearers are able or more than `k` are forced, `x`
+included (`field_window`).  So an at-most-`k` law (`m = 0`) is idle iff every licensed reach point passes the second
+test; an existential law (`m = 1`, `k = ⊤`) always is.  `field_implication` treats an implication between two bearers.
 
 In that setting an at-most-`k` law that removes an answer is, given the per-bearer sets, equivalent to per-bearer facts
-(`atMost_absorbed`).  Likewise a separable law joined to an at-most-one law is separable if it forces some bearer into the
-class (`separable_atMostOne`), as in both instances of `JoinWithLaws` where at-most-one changes the field.  Other coupling
-laws can remove an answer without being so (`Examples.effective_not_absorbed`).
+(`atMost_absorbed`).  Likewise a separable law joined to an at-most-one law is separable if it forces some bearer into
+the class (`separable_atMostOne`), as in both instances of `JoinWithLaws` where at-most-one changes the field.  Other
+coupling laws can remove an answer without being so (`Examples.effective_not_absorbed`).
 
-Idleness is relative to the question asked: the at-most-one law that is idle for the landing (`Join.amo_idle`) decides, over
-the same family, whether portion `3` is in the class (`amo_settles_other_question`).
+Idleness is relative to the question asked: the at-most-one law that is idle for the landing (`Join.amo_idle`) decides,
+over the same family, whether portion `3` is in the class (`amo_settles_other_question`).
 -/
 
 set_option autoImplicit false
@@ -71,7 +71,8 @@ theorem field_window {m k : ℕ∞} (hmk : m ≤ k) :
   · rintro ⟨⟨hl, a, ha, hr⟩, hm, hk⟩
     have hsub : insert x {y | A y ⊆ C y} ⊆ {y | (A y ∩ C y).Nonempty} :=
       insert_subset ⟨a, ha, hR x a hr⟩ fun y hy => (hA y).imp fun b hb => ⟨hb, hy hb⟩
-    obtain ⟨S, h₁, h₂, h₃⟩ := exists_superset_subset_encard_eq hsub (le_max_left _ m) (max_le (encard_le_encard hsub) hm)
+    obtain ⟨S, h₁, h₂, h₃⟩ := exists_superset_subset_encard_eq hsub (le_max_left _ m)
+      (max_le (encard_le_encard hsub) hm)
     exact ⟨hl, a, ha, hr, S, h₃ ▸ ⟨le_max_right _ _, max_le (hc x ▸ hk) hmk⟩, (subset_insert _ _).trans h₁, h₂,
       iff_of_true (h₁ (mem_insert _ _)) (hR x a hr)⟩
 
@@ -85,8 +86,8 @@ theorem field_implication (b b' : X) :
   · rintro ⟨hl, a, ha, hr, S, hP, hF, hS, hx⟩
     exact ⟨⟨hl, a, ha, hr⟩, fun h => hS (hP (h.elim (fun e => e ▸ hx.2 (hR x a hr)) fun h => hF h))⟩
   · rintro ⟨⟨hl, a, ha, hr⟩, h⟩
-    refine ⟨hl, a, ha, hr, {y | y = x ∨ A y ⊆ C y ∨ (y = b' ∧ (A b' ∩ C b').Nonempty)}, ?_, fun y hy => .inr (.inl hy), ?_,
-      iff_of_true (.inl rfl) (hR x a hr)⟩
+    refine ⟨hl, a, ha, hr, {y | y = x ∨ A y ⊆ C y ∨ (y = b' ∧ (A b' ∩ C b').Nonempty)}, ?_,
+      fun y hy => .inr (.inl hy), ?_, iff_of_true (.inl rfl) (hR x a hr)⟩
     · rintro (e | h' | ⟨rfl, h'⟩)
       exacts [.inr (.inr ⟨rfl, h (.inl e.symm)⟩), .inr (.inr ⟨rfl, h (.inr h')⟩), .inr (.inr ⟨rfl, h'⟩)]
     · rintro y (rfl | h' | ⟨rfl, h'⟩)
@@ -106,7 +107,8 @@ theorem atMost_absorbed {k : ℕ} {x : X} (hx : ¬ 1 + {y | y ≠ x ∧ A y ⊆ 
         (add_le_add_right (encard_le_encard fun _ h => And.right h) 1).trans_eq (add_comm _ _)
     have := hf.eq_of_subset_of_encard_le (hsub v hv) (hk.trans hle)
     exact this.ge hy
-  · exact ⟨fun _ => ∅, fun v => ⟨fun ⟨hv, hk⟩ => absurd ((encard_le_encard (hsub v hv)).trans hk) hF, fun h => (h x).elim⟩⟩
+  · exact ⟨fun _ => ∅, fun v => ⟨fun ⟨hv, hk⟩ => absurd ((encard_le_encard (hsub v hv)).trans hk) hF,
+      fun h => (h x).elim⟩⟩
 
 end ClassLaws
 
@@ -151,8 +153,6 @@ namespace Examples
 /-- Allowed values of three bearers. -/
 def three : Fin 3 → Set (Fin 3) := ![univ, {1, 2}, {0}]
 
-/-- The law that bearers `0` and `1` have equal values removes the answer `0` and keeps `2`; no per-bearer sets express it
-together with `three`. -/
 theorem effective_not_absorbed :
     Field (elementFamily three (fun _ => True) (· = 0)) Prod.fst = {0, 2} ∧
       Field {p ∈ elementFamily three (fun _ => True) (· = 0) | p.2 0 = p.2 1} Prod.fst = {2} ∧

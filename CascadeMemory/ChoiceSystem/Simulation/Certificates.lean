@@ -64,7 +64,7 @@ response in `W` that is `r`-below it. -/
 def IsCert (W : Set S) (r : S → S → Prop) : Prop :=
   ∀ w ∈ W, w ∈ M.adm → ∀ c, M.en w c → ∃ w' ∈ M.resp w c, w' ∈ W ∧ r w' w
 
-/-- An ordinal ranking certificate: a ranking function played against a chooser.  Whatever choice is made at
+/-- An ordinal ranking certificate: whatever choice is made at
 an admitted member of `W`, some response in `W` has smaller rank. -/
 def IsRanking (W : Set S) (ρ : S → Ordinal.{0}) : Prop := IsCert M W (fun a b => ρ a < ρ b)
 
@@ -77,7 +77,8 @@ theorem not_mem_V_of_cert {W : Set S} {r : S → S → Prop} (hwf : WellFounded 
   obtain ⟨w', hw', hw'W, hr'⟩ := h w hw ha c hc
   exact ih w' hr' hw'W (hr hw')
 
-/-- Losing within ordinal `o` (skolemized so that the inductive is not nested). -/
+/-- Losing within ordinal `o`: `s` is not admitted, or every enabled choice at `s` has a response losing within some
+smaller ordinal. -/
 inductive LoseAt : Ordinal.{0} → S → Prop
   | nadm {o : Ordinal.{0}} {s : S} : s ∉ M.adm → LoseAt o s
   | step {o : Ordinal.{0}} {s : S} : s ∈ M.adm → (f : ∀ c, M.en s c → S) →
@@ -106,9 +107,7 @@ theorem exists_loseAt_of_not_mem_V {s : S} (hs : s ∉ V M) : ∃ o, LoseAt M o 
 /-- The set of states losing within some ordinal. -/
 def loseSet : Set S := {s | ∃ o, LoseAt M o s}
 
-/-- The least ordinal within which `s` loses.  `{s | LoseAt M o s}` is `Q M` of the states that lose within
-some `p < o`, so for `s` in `loseSet M` this is the attractor rank: the stage at which `s` enters the
-iteration of `Q M` from the empty set. -/
+/-- The least ordinal within which `s` loses; `0` for a state outside `loseSet M`. -/
 noncomputable def rank (s : S) : Ordinal.{0} := sInf {o | LoseAt M o s}
 
 theorem loseAt_rank {s : S} (h : s ∈ loseSet M) : LoseAt M (rank M s) s :=

@@ -4,17 +4,11 @@ import CascadeMemory.TreeFamily.PairFields
 # Subtrees are independent given the nodes they hang from
 
 Fix the values of an admissible assignment on a set of nodes that contains the root and every ancestor of its members.
-Each subtree hanging from the set can then be labelled by anything that fits it and is compatible with the value at
-the node it hangs from, for all subtrees independently (`Tree.exists_fits_of_hanging`, where `K` is the set and `x`
-the labels chosen), and an admissible assignment labels them in no other way (`Tree.fits_hanging`).  So the labellings
-left are the product of these locally defined sets, which is variation conditional independence; in particular each
-subtree can be taken from either of two admissible assignments that agree on the set (`Tree.exists_fits_mix`, where
-`S` says which to follow).  With the root alone the subtrees may be divided in any way, contiguous or not; with the
-nodes on a path from the root it is the independence behind the exact computation along the path (`Tree.mem_pairs`).
-For a path between two nodes that misses the root, first reroot at one of its ends (`Assembly.Reroot.rerootEquiv`).
-`Forest.exists_fits_iff` says only that the product is nonempty when its factors are.  That is weaker for families in
-general: on the diagonal of `Bool × Bool` it holds and independence fails (`Assembly.CutImage.Diag.separation`).
--/
+Each subtree hanging from the set can then be labelled by anything that fits it and is compatible with the value at the
+node it hangs from, for all subtrees independently (`Tree.exists_fits_of_hanging`, where `K` is the set and `x` the
+labels chosen), and an admissible assignment labels them in no other way (`Tree.fits_hanging`).  In particular each
+subtree can be taken from either of two admissible assignments that agree on the set (`Tree.exists_fits_mix`, where `S`
+says which to follow).  -/
 
 set_option autoImplicit false
 

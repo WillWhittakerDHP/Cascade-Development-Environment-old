@@ -4,20 +4,18 @@ import CascadeMemory.Dynamics.FutureEquivalence.Exchange
 # Exchange when report types are added
 
 `Y`-reports exchange up to later `Y`-reports, and new `Z`-reports commute with them.  If the `Z`-reports also exchange
-among themselves, then all reports exchange up to all later reports (`exchangeOn_union`), and
-`block_perm_futEq_of_closedOn` applies to blocks that mix the two kinds.  The present answer need not respect the
-`Z`-reports, as it must in `Observation.Retention.fut_union_of_commute`.
+among themselves, then all reports exchange up to all later reports (`exchangeOn_union`).
 
-For permuting a block of `Y`-reports, it is enough that `R` is closed under `Y`-reports and holds the state in which
-the block begins (`block_perm_futEq_of_closedOn`).
+For permuting a block of `Y`-reports between an arbitrary prefix and an arbitrary suffix, it is enough that `Y`-reports
+exchange on a set `R` that is closed under `Y`-reports and holds the state in which the block begins
+(`block_perm_futEq_of_closedOn`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Dynamics.FutureEquivalence.Exchange
 
-open Withdrawal.Ledgers.EntryLedger (Fut runOps runOps_cons runOps_append fut_univ_runOps)
-open Inquiry.Revision (fut_equivalence)
+open Withdrawal.Ledgers.EntryLedger (Fut runOps runOps_cons runOps_append fut_equivalence fut_univ_runOps)
 
 variable {S X α : Type*} {δ : S → X → S} {D : S → α} {R : Set S} {Y Z : Set X}
 

@@ -4,16 +4,15 @@ import CascadeMemory.Withdrawal.Records.Grounds
 # Records of the exact size
 
 `Nat.clog 2 M` bits are what `M` classes need (`exists_bits_iff`).  Over families that survive every loss of fewer than
-`h` sources, `1 ≤ h ≤ d`, every set of `h`-sets is an answer table (`rankTables_eq`), so the table attains the bound of
-`record_card_ge`, and a record of that size tells two such families apart only by their tables (`same_state_iff`).
-Comparing its state with that of `{∅}` therefore decides whether every `h`-set is survived; when the grounds are the
-edges of a graph, that is whether the graph has no vertex cover of size `h`.
+`h` sources, `1 ≤ h ≤ d`, every set of `h`-sets is an answer table (`rankTables_eq`), and for `2 ≤ h` a single ground
+gives only one (`rankTables_one`).  So the table attains the bound of `record_card_ge`, and a record of that size tells
+two such families apart only by their tables (`same_state_iff`).
 
-Without the promise, for the same `h`, the answers up to rank `h` take more values (`two_pow_lt_tables`).  The proof
-adds only the table of the empty family; the lower ranks are freer than that, and at `d = 4`, `h = 2` a computation, not
-proved here, gives 114 values against `2 ^ 6`.  When any set may be withdrawn, the minimal grounds are the record: they
-are equal exactly when all answers are (`survives_iff_minimals_eq`), and they range over the antichains
-(`range_minimals`).
+Over all families, for `1 ≤ h ≤ d`, the answers up to rank `h` take more than `2 ^ d.choose h` values
+(`two_pow_lt_tables`): their values are the lower sets of sets of at most `h` sources (`range_tables_upTo`), of which
+there are `1 + ∑ j ≤ d, d.choose j * 2 ^ j.choose 2` for `h = 2` (`encard_tables_upTo_two`), so `114` for `d = 4`
+(`encard_tables_four_two`).  When any set may be withdrawn, the minimal grounds are the record: they are equal exactly
+when all answers are (`survives_iff_minimals_eq`), and they range over the antichains (`range_minimals`).
 -/
 
 set_option autoImplicit false
@@ -38,8 +37,7 @@ theorem exists_bits_iff {S C : Type*} (f : S → C) [Finite (Set.range f)] {b : 
 variable {d : ℕ}
 
 /-- The answers on `h`-sets, as the set of those survived, that at most `m` grounds can give while surviving every loss
-of fewer than `h` sources.  Their number is known at the ends (`rankTables_eq`, `rankTables_one`); no formula in
-`d`, `h` and `m` is recorded for the values between. -/
+of fewer than `h` sources. -/
 def rankTables (d h m : ℕ) : Set (Finset (Finset (Fin d))) :=
   {W | ∃ G, G.card ≤ m ∧ ResilientBelow h G ∧ W = {S ∈ powersetCard h (univ : Finset (Fin d)) | survives G S}}
 
@@ -154,5 +152,102 @@ theorem antichains_card_le {σ : Type*} [Finite σ] (r : Finset (Finset (Fin d))
   Nat.card_le_card_of_injective (fun G => r G) fun G G' e => Subtype.ext <| by
     rw [← minimals_eq_self G.2, ← minimals_eq_self G'.2, ← survives_iff_minimals_eq]
     exact fun S => by rw [← hans, ← hans]; exact iff_of_eq (congrArg (ans · S) e)
+
+theorem range_tables_upTo (h : ℕ) :
+    Set.range (fun G : Finset (Finset (Fin d)) => {S ∈ (univ : Finset (Finset (Fin d))) | S.card ≤ h ∧ survives G S}) =
+      {W | (∀ S ∈ W, S.card ≤ h) ∧ ∀ S ∈ W, ∀ T ⊆ S, T ∈ W} := by
+  ext W
+  constructor
+  · rintro ⟨G, rfl⟩
+    simp only [Set.mem_ofPred_eq, mem_filter, mem_univ, true_and]
+    exact ⟨fun S hS => hS.1, fun S hS T hT => ⟨(card_le_card hT).trans hS.1, survives_antitone G hT hS.2⟩⟩
+  · rintro ⟨h1, h2⟩
+    refine ⟨canonical (· ∈ W), ?_⟩
+    ext S
+    simp only [mem_filter, mem_univ, true_and, ← antitone_eq_survives (· ∈ W) fun S T hST hT => h2 T hT S hST]
+    exact and_iff_right_of_imp (h1 S)
+
+theorem encard_tables_upTo_two :
+    (Set.range fun G : Finset (Finset (Fin d)) =>
+      {S ∈ (univ : Finset (Finset (Fin d))) | S.card ≤ 2 ∧ survives G S}).encard =
+      (1 + ∑ j ∈ range (d + 1), d.choose j * 2 ^ j.choose 2 : ℕ) := by
+  -- a nonempty table is a set of vertices with a graph on it
+  let P := (univ : Finset (Finset (Fin d))).sigma fun V => (powersetCard 2 V).powerset
+  let g (x : Σ _ : Finset (Fin d), Finset (Finset (Fin d))) := insert ∅ (x.1.image singleton ∪ x.2)
+  have mem {x} (hx : x ∈ P) {S} (hS : S ∈ x.2) : S ⊆ x.1 ∧ S.card = 2 :=
+    mem_powersetCard.1 (mem_powerset.1 (mem_sigma.1 hx).2 hS)
+  have vert {x} (hx : x ∈ P) (i) : {i} ∈ g x ↔ i ∈ x.1 := by
+    simp only [g, mem_insert, singleton_ne_empty, false_or, mem_union, mem_image, singleton_inj, exists_eq_right]
+    exact or_iff_left fun h => by simpa using (mem hx h).2
+  have edge {x} (hx : x ∈ P) (S) : S ∈ x.2 ↔ S ∈ g x ∧ S.card = 2 := by
+    simp only [g, mem_insert, mem_union, mem_image]
+    refine ⟨fun h => ⟨.inr (.inr h), (mem hx h).2⟩, ?_⟩
+    rintro ⟨rfl | ⟨i, -, rfl⟩ | h, h2⟩
+    · simp at h2
+    · simp at h2
+    · exact h
+  have hg : Set.InjOn g P := by
+    rintro ⟨V, E⟩ hx ⟨V', E'⟩ hy e
+    obtain rfl : V = V' := by ext i; rw [← vert hx, ← vert hy]; exact iff_of_eq (congrArg ({i} ∈ ·) e)
+    obtain rfl : E = E' := by ext S; rw [edge hx, edge hy]; exact iff_of_eq (congrArg (S ∈ · ∧ S.card = 2) e)
+    rfl
+  have hr : {W : Finset (Finset (Fin d)) | (∀ S ∈ W, S.card ≤ 2) ∧ ∀ S ∈ W, ∀ T ⊆ S, T ∈ W} =
+      (insert ∅ (P.image g) : Finset _) := by
+    ext W
+    simp only [Set.mem_ofPred_eq, coe_insert, Set.mem_insert_iff, mem_coe, mem_image]
+    constructor
+    · rintro ⟨h1, h2⟩
+      obtain rfl | ⟨S₀, h0⟩ := W.eq_empty_or_nonempty
+      · exact .inl rfl
+      refine .inr ⟨⟨({i | {i} ∈ W} : Finset (Fin d)), {S ∈ W | S.card = 2}⟩, ?_, ?_⟩
+      · refine mem_sigma.2 ⟨mem_univ _, mem_powerset.2 fun S hS => mem_powersetCard.2 ⟨fun i hi => ?_, ?_⟩⟩
+        · simpa using h2 S (mem_filter.1 hS).1 {i} (by simpa using hi)
+        · exact (mem_filter.1 hS).2
+      · ext S
+        simp only [g, mem_insert, mem_union, mem_image, mem_filter, mem_univ, true_and]
+        constructor
+        · rintro (rfl | ⟨i, hi, rfl⟩ | h)
+          exacts [h2 _ h0 _ (empty_subset _), hi, h.1]
+        · intro hS
+          have := h1 S hS
+          interval_cases hc : S.card
+          · exact .inl (card_eq_zero.1 hc)
+          · obtain ⟨i, rfl⟩ := card_eq_one.1 hc
+            exact .inr (.inl ⟨i, hS, rfl⟩)
+          · exact .inr (.inr ⟨hS, rfl⟩)
+    · rintro (rfl | ⟨x, hx, rfl⟩)
+      · simp
+      have hc : ∀ S ∈ g x, S.card ≤ 2 := by
+        intro S hS
+        simp only [g, mem_insert, mem_union, mem_image] at hS
+        obtain rfl | ⟨i, -, rfl⟩ | h := hS
+        exacts [by simp, by simp, (mem hx h).2.le]
+      refine ⟨hc, fun S hS T hT => ?_⟩
+      have h0 : ∅ ∈ g x := mem_insert_self _ _
+      obtain rfl | hne := eq_or_ne T S
+      · exact hS
+      have hlt := card_lt_card (hT.ssubset_of_ne hne)
+      have : T.card ≤ 1 := by have := hc S hS; omega
+      obtain rfl | ⟨i, rfl⟩ := (Nat.le_one_iff_eq_zero_or_eq_one.1 this).imp card_eq_zero.1 card_eq_one.1
+      · exact h0
+      refine (vert hx i).2 ?_
+      have hi : i ∈ S := hT (mem_singleton_self i)
+      simp only [g, mem_insert, mem_union, mem_image] at hS
+      obtain rfl | ⟨j, hj, rfl⟩ | h := hS
+      · simp at hi
+      · exact mem_singleton.1 hi ▸ hj
+      · exact (mem hx h).1 hi
+  rw [range_tables_upTo, hr, Set.encard_coe_eq_coe_finsetCard, card_insert_of_notMem, card_image_of_injOn hg,
+    card_sigma, add_comm]
+  · simp only [card_powerset, card_powersetCard]
+    rw [← powerset_univ, sum_powerset_apply_card (fun j => 2 ^ j.choose 2)]
+    simp
+  · simp [g]
+
+theorem encard_tables_four_two :
+    (Set.range fun G : Finset (Finset (Fin 4)) =>
+      {S ∈ (univ : Finset (Finset (Fin 4))) | S.card ≤ 2 ∧ survives G S}).encard = 114 := by
+  rw [encard_tables_upTo_two]
+  norm_num [sum_range_succ, Nat.choose]
 
 end Cascade.Withdrawal.Grounds

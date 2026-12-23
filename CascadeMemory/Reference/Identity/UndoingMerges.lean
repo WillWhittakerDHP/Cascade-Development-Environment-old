@@ -7,31 +7,25 @@ import Mathlib.Basic.Finite.Sum
 
 A renaming `ρ` that fixes its own values rewrites a record.  With finitely many handles and kinds, a question about
 handles keeps its field for every record and accepted set whose cases all encode `ρ` exactly when no case answers it
-differently after being read through `ρ` (`survives_rewriting_iff`).  In the worked inquiry the question about the
-replaced handle is lost (`replaced_handle_open`).
+differently after being read through `ρ` (`survives_rewriting_iff`).  In `inquiry` the absence of β is determined
+before the rewriting; afterwards that of α still is, and the presence of β is open, no claim being about β
+(`replaced_handle_open`).
 
 Accepting a report that `α` and `β` are one subject adds to the record instead of rewriting it.  Again with finitely
 many handles and kinds, a question keeps its field under this for every record silent about `β` exactly when its
 answer in any case is still its answer once `β` is redirected to the subject of `α`, for some choice of the values at
-`β` of the kinds that belong to the handle and not to its subject (`survives_acceptance_iff`).  If every kind belongs
-to the subject, this says that the question is invariant under the redirection.  Records that mention `β`, or cases
-constrained beforehand, can lose answers that this condition protects (`field_organization` computes the loss for
-constrained organizations).
+`β` of the handle-level kinds (`survives_acceptance_iff`).  If every kind is subject-level, this says that the question
+is invariant under the redirection.  The record has to be silent about `β`: in `inquiry`, which mentions `β`, accepting
+the identification changes the field of `presentα` (`accepted_discrepancy`, `withdrawal_reopens`).  For cases
+constrained beforehand the change is computed by `field_organization`.
 
-The counterpart for merging the bearers themselves, rather than renaming handles in a record, is
-`BearerAccounts.merge_invariant_iff`: the formulas that keep their value under every redirection of referents to
-bearers of the same profile are, up to equivalence, those without `refIs` and `coref`.
+For redirections of referents to bearers of the same profile, `BearerAccounts.merge_invariant_iff` says which formulas
+keep their value.
 
-To recompute the family after any withdrawals, a summary of the record must determine what each source by itself
-admits, and that is enough (`recoverable_iff`).  No particular representation is needed: a table of what each source
-admits does, and so do the original claims with their sources and handles.  The rewritten claims do not, even if the
-identification is kept beside them as a revisable link with its own source and accepted status, and the accepted family
-is kept too (`link_not_enough`).  So one sufficient design for an identification that can be withdrawn is a sourced
-claim (`Claim.same`) in a record that is not rewritten.  A split that gave some claims about a handle a new one is
-undone by `mergeQ` along the map from the new handles to the old, which is then all that has to be kept.
-
-Which retained descriptions are minimal, for any identification and any class of corrected answers, is
-`Cascade.Withdrawal.Records.Correction.maximal_supports_iff`.
+A summary of the record determines the family after every withdrawal iff it determines what each source by itself
+admits (`recoverable_iff`).  The rewritten claims do not, even together with the original claims about identity with
+their sources, and the accepted family (`link_not_enough`).
+`Cascade.Withdrawal.Records.Correction.maximal_supports_iff` says which retained descriptions are minimal.
 -/
 
 set_option autoImplicit false
@@ -130,7 +124,6 @@ theorem survives_acceptance_iff [Finite H] [Finite K] [Nonempty S] [DecidableEq 
     · obtain rfl := List.mem_singleton.1 he
       simp [satD, hαβ]
 
-/-- Before the rewriting β is absent.  Afterwards only α is, as no claim is about β any more. -/
 theorem replaced_handle_open :
     Field (famD deRe inquiry Set.univ) presentβ = {false} ∧
       Field (famD deRe (mergeQ βtoα inquiry) Set.univ) presentβ = Set.univ ∧
@@ -144,7 +137,6 @@ theorem replaced_handle_open :
   · rw [← merge_keeps_present _ presentα_merge_invariant]
     exact (Field.determined_iff).1 accepted_discrepancy.1
 
-/-- `content Q s` is what source `s` by itself admits on the record `Q`, for claims of any kind. -/
 theorem recoverable_iff {Q R S M : Type*} (content : Q → S → Set M) (D : Q → R) :
     (∃ W : R → Set S → Set M, ∀ x acc, W (D x) acc = ⋂ s ∈ acc, content x s) ↔
       ∀ x y, D x = D y → content x = content y := by
@@ -157,8 +149,6 @@ theorem recoverable_iff {Q R S M : Type*} (content : Q → S → Set M) (D : Q �
     dsimp only
     rw [Function.FactorsThrough.extend_apply (fun x y e => h x y e)]
 
-/-- The three things kept are the rewritten record, the claims about identity as they were made, with their sources,
-and the accepted family. -/
 theorem link_not_enough :
     ¬ ∃ W : List E → List E → Set C → Set C, ∀ Q : List E,
       W (mergeQ βtoα Q) (Q.filter fun e => e.claim matches .same _ _ | .apart _ _) (famD deRe Q Set.univ) =

@@ -6,12 +6,11 @@ import CascadeMemory.Settling.Policies.Drawers
 # Guaranteed conclusion on finite records
 
 The record game of a family of cases is played on its finite records: the inquirer picks a test and the
-response is any outcome that leaves a record of some case of the family.  The game is built from the set of
-finite records alone, so families with the same finite records have the same guaranteed conclusions for
-every goal set of records; with finitely many outcomes each such conclusion comes within some fixed
-number of tests.  The warrant that a token exists changes no finite record of the drawers.  With it the
-empty record has no guaranteed conclusion, although searching the drawers in order settles every warranted
-case (`Settling.Policies.Drawers.search_settles_eventually`).
+response is any outcome that leaves a record of some case of the family.  With finitely many outcomes each guaranteed
+conclusion comes within some fixed number of tests (`mu_recordGame`).  The drawers with a token somewhere have the same
+finite records as all the drawers (`Drawers.records_warranted`).  On them the
+empty record has no guaranteed conclusion (`Drawers.nil_not_mem_mu`), although searching the drawers in order settles
+every case with a token (`Settling.Policies.Drawers.search_settles_eventually`).
 -/
 
 set_option autoImplicit false

@@ -5,11 +5,10 @@ import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Prod
 
 /-!
-# Limits of the ear conditions
+# Independence of the ear conditions
 
-Neither ear condition implies the other.  Two carriers can have the same co-occurrence for each pair of readings while
-one can be eliminated and the other does not glue: elimination, and gluing on a cycle, involve joint content of
-three readings.
+Neither ear condition implies the other (`conditions_independent`).  Two carriers can have the same co-occurrence for
+each pair of readings while one can be eliminated and the other does not glue (`same_pairs_differ_in_gluing`).
 -/
 
 set_option autoImplicit false

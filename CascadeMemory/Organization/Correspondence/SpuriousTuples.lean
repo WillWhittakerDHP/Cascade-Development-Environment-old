@@ -6,16 +6,18 @@ import CascadeMemory.Organization.Correspondence.JoinTranslation
 Let `h` send tuples to tuples and carry the conclusion of a law forward.  After the translation the law can fail only at
 a *spurious* tuple of the new antecedent, one that no old antecedent tuple is sent to (`law_iff_at_spurious`).
 `JoinTranslation.violation_spurious` is the case of the pair law and `edge_functional_image_iff` that of functionality.
-What the spurious tuples are depends on the translation.
 
 * For a merge they are pairs of witnesses in one kernel class that no single witness completes
   (`push_join_eq_iff`), and for a composite they are pairs of middles sharing a coarse element
   (`Organization.Correspondence.transR_exact_iff_via`).
-* For a graft, which adds leaves `k` below old atoms, `h` includes the old scheme.  The grafted scheme is not an
-  image of the old one, yet the same criterion applies: common descendants that are not old are leaves under an old
-  atom below both nodes (`graft_common_descendant_iff`).
+* For a graft, which adds leaves `k` below old nodes, `h` includes the old scheme.  The grafted scheme is not an
+  image of the old one, yet the same criterion applies.  If no child lies in another source and a leaf is put below at
+  most one node of each source, the common strict descendants of two nodes of one source that are not old are the leaves
+  under an old node that is, or lies below, both nodes (`graft_common_descendant_iff`).
 
-The criterion is about universal laws.  A rate can change under pooling with no spurious tuple (`pooling_shifts_rate`).
+The criterion is about universal laws.  Merging two classes commutes with the join of membership with the total
+relation, so that no tuple of that join is spurious, and can give a share of marked members that neither class had
+(`pooling_shifts_rate`).
 -/
 
 set_option autoImplicit false
@@ -57,9 +59,6 @@ theorem tc_graft_iff {c : N} {x : N ⊕ K} : TransGen (graft child att) (.inl c)
     · exact h.lift (p := graft child att) Sum.inl fun _ _ h => h
     · exact .tail' (h.lift (p := graft child att) Sum.inl fun _ _ h => h) ha
 
-/-- The nodes come from several sources, no child lies in another source, and a leaf is put below at most one node of
-each source.  Then two nodes of one source, such as siblings, have as common strict descendants the old ones and the
-leaves put below a node that is, or lies below, both. -/
 theorem graft_common_descendant_iff {src : N → S} (hs : ∀ a b, child a b → src a = src b)
     (hatt : ∀ k a b, att k a → att k b → src a = src b → a = b) {c d : N} (hcd : src c = src d) {x : N ⊕ K} :
     TransGen (graft child att) (.inl c) x ∧ TransGen (graft child att) (.inl d) x ↔
@@ -81,8 +80,6 @@ theorem graft_common_descendant_iff {src : N → S} (hs : ∀ a b, child a b →
 
 end Graft
 
-/-- Four members in two classes, one member marked and alone in its class.  Merging the classes commutes with the join
-and gives a share of marked members that neither class had. -/
 theorem pooling_shifts_rate :
     let I : Fin 4 → Bool → Prop := fun m t => t = decide (m = 0)
     let f : Bool → Unit := fun _ => ()

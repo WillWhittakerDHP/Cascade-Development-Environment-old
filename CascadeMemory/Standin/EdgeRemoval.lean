@@ -2,21 +2,19 @@ import CascadeMemory.Standin.HiddenRoutes.ShortestWalks
 import Combined.Op
 
 /-!
-# When edges can be removed without changing a route answer
+# Removing edges without changing a route answer
 
 Removing a set `D` of edges from every completion of a consistent stand-in leaves the answer of a bounded route question
 the same in each of them exactly when each simple route `W` of the upper graph has a replacement, within the bound and
-avoiding all of `D`, among `W` and the known edges (`remove_iff`).  Those edges form the least completion that has the
-route, so the replacement lies in the same member.  For one unknown edge, the failure of this condition says that its
-presence matters in some completion (`pivotal_iff`).
+avoiding all of `D`, among `W` and the known edges (`remove_iff`).  For one unknown edge, this condition fails exactly
+when its presence decides the answer in some completion (`pivotal_iff`).
 
 Routes here ignore gates (`ULinkQ`), so these results decide the answers when all edges are ungated
 (`ulinkQ_iff_linkQ`).  With gates they do not: a replacement walk that ignores gates can hold in no single world, and
 removing the edge then changes the answer in some world (`Ops.unionRoute_refuted`).
 
-The replacement must avoid the whole of `D`: two edges can each be removable, and not both (`removals_not_joint`).  The
-relevance cone is sufficient and not least: in a consistent stand-in, an edge on a bounded route may change no answer
-(`relevant_removable`).
+The replacement must avoid the whole of `D`: two edges can each be removable, and not both (`removals_not_joint`).  In a
+consistent stand-in, a relevant edge may change no answer (`relevant_removable`).
 -/
 
 set_option autoImplicit false

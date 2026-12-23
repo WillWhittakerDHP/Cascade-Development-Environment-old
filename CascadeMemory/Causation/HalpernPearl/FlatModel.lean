@@ -74,7 +74,6 @@ theorem origHP_iff_canMatterAt (C : (ι → Bool) → Bool) (a : ι → Bool) (i
         · simp [cfg, hj]
       rw [e]; exact hw
 
-/-- **Modified HP singleton causation is actual but-for** in the flat root-copy model. -/
 theorem modHP_iff_pivotal (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
     ModHP C a i ↔ Pivotal Set.univ (toSet C) i a := by
   have e : ∀ v W, cfg a i v W a = Function.update a i v := by
@@ -103,11 +102,9 @@ def C (x : Fin 3 → Bool) : Bool := x 1 || (x 0 && x 2)
 
 def act : Fin 3 → Bool := ![true, true, false]
 
-/-- **Original HP accepts `x₀ = 1`.** -/
 theorem orig : OrigHP C act 0 := by
   refine ⟨rfl, {1, 2}, by decide, ![false, false, true], false, by decide, by decide⟩
 
-/-- **Updated HP rejects it.** -/
 theorem not_upd : ¬ UpdHP C act 0 := by
   rintro ⟨-, W, hiW, w, v, hfail, hall⟩
   have hhold := hall W (subset_refl _)
@@ -137,7 +134,6 @@ theorem not_upd : ¬ UpdHP C act 0 := by
   have e2 : cfg act 0 (act 0) {1} w 2 = «false» := by simp [cfg, act]
   simp [C, e1, e2] at this
 
-/-- **Modified HP rejects it**: `x₀` is not actually but-for. -/
 theorem not_mod : ¬ ModHP C act 0 := by
   rw [modHP_iff_pivotal]
   rintro ⟨-, -, x', -, hx', hx'C⟩

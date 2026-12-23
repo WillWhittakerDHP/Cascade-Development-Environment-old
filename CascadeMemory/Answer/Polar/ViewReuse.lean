@@ -7,9 +7,9 @@ import Inquiry.Basic
 Take two inputs with one organization, neither with constraints or binding reports, and let every description of the
 first have a candidate.  The answers to all questions of the mention fragment about the descriptions in `D` agree
 exactly when every description of the second has a candidate and each description in `D` has the same candidates in
-both, order and repetition aside (`reuse_iff`).  So the sufficient conditions of `semanticAnswer_reuse` are sharp for
-the questions about `D` together, up to order and repetition.  They are not necessary for a single question: a tautology
-about `d` keeps its answer when the candidates of `d` change (`reuse_without_same_candidates`).
+both, order and repetition aside (`reuse_iff`).  So the sufficient conditions of `semanticAnswer_reuse` are also
+necessary for the questions about `D` together, up to order and repetition.  They are not for a single question: a
+tautology about `d` keeps its answer when the candidates of `d` change (`reuse_without_same_candidates`).
 -/
 
 set_option autoImplicit false

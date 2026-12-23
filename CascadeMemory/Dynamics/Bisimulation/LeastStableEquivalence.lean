@@ -6,8 +6,7 @@ import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 A question respects the links of `p` after every word of deterministic operations exactly when it is a function of the
 classes of the least equivalence that contains `p` and is preserved by every operation (`respects_words_iff`).  If there
 are at least two answers, every such question is constant exactly when that equivalence relates everything
-(`only_constant_iff`).  With `p` the kernel of the
-report these are the questions that agree wherever the reports of the states acted on agree.
+(`only_constant_iff`).
 -/
 
 set_option autoImplicit false

@@ -8,18 +8,22 @@ open Cascade.Observation.FibreConstancy (spec)
 
 
 /-!
-# B1-A03 critic-1 — checks on the lead's C1, C3, C4
+# Limits of replaceability, of the update interval and of exactness for a class of questions
 
-Research Lean, not adopted.  Cascade 1.0.1.
+Deleted information about a determined question is replaceable by a fact about the view exactly when the view resolves
+the question on the saturated domain (`replaceable_univ_iff_resolves_sat`); without determinedness, constancy of the
+field on the family fibre is weaker (`family_fibre_const_not_pointwise`).  Without a sufficient view the possible
+updated fields are given by a hitting condition (`updated_fields_general`) and need not form an interval
+(`updated_fields_not_interval`).  For a class of questions, exactness gives a top in the specialization relation of
+the class when the class contains the up-set of that point, or, on a finite family, when it contains the true question
+and is closed under binary conjunction (`tops_spec_iff_of_principal`, `tops_spec_iff_of_finite`).
 -/
 
 namespace Cascade.Observation.FibreConstancy.Limits
 open Cascade.Answer Cascade.Family Cascade.Observation Cascade.Sufficiency
 
-/-! ## C1. §9.6 replaceability is *pointwise* fibre constancy on the saturated domain -/
+/-! ## Replaceability is *pointwise* fibre constancy on the saturated domain -/
 
-/-- With the full grammar and `Γ` determined, replaceability is pointwise resolving of `q` by `v`
-on the members of `Rest` whose view is realized in `Γ`.  No family level is needed. -/
 theorem replaceable_univ_iff_resolves_sat {M V A : Type} {Γ Rest : Set M} {v : M → V} {q : M → A}
     {a : A} (hΓ : Γ ⊆ Rest) (hd : Field.Determined Γ q a) :
     Cascade.Substitution.Replaceable Set.univ Γ Rest v q ↔
@@ -37,9 +41,6 @@ def v4 : Fin 4 → Fin 3
 def q4 : Fin 4 → Bool
   | 0 => false | 1 => true | 2 => false | 3 => true
 
-/-- Without determinedness, constancy of the field on the one family-fibre through `Γ` is strictly
-weaker than pointwise resolving on the saturated domain: every `Γ'` with the full view image has
-field `{false, true}`, but `q4` separates the two members of the fibre of `0`. -/
 theorem family_fibre_const_not_pointwise :
     (∀ Γ' : Set (Fin 4), v4 '' Γ' = v4 '' Set.univ → Field Γ' q4 = Field Set.univ q4) ∧
       ¬ Resolves (Set.univ ∩ v4 ⁻¹' (v4 '' Set.univ)) v4 q4 := by
@@ -64,11 +65,8 @@ theorem family_fibre_const_not_pointwise :
     have := h 0 ⟨trivial, 0, trivial, rfl⟩ 1 ⟨trivial, 1, trivial, rfl⟩ rfl
     simp [q4] at this
 
-/-! ## C3. Without `SuffOn` the updated fields need not form an interval -/
+/-! ## Without `SuffOn` the updated fields need not form an interval -/
 
-/-- Two situations with one view, both passing the evidence, with different answers: the possible
-updated fields given the retained image are `{false}`, `{true}` and `{false, true}` — no least
-element, so not an interval `Icc L U` for any `L`, `U`. -/
 theorem updated_fields_not_interval :
     ∃ (D : Set Bool) (α : Bool → Unit) (e : Bool → Prop) (q : Bool → Bool) (S : Set Unit),
       S ⊆ α '' D ∧
@@ -103,9 +101,6 @@ theorem updated_fields_not_interval :
   rw [hF] at this
   exact this
 
-/-- **The general set without `SuffOn`.**  For `S ⊆ α '' D`, a set of answers is the updated field of
-some `Γ ⊆ D` with retained image `S` iff it lies in the answers of the passing situations over `S`
-and meets the answers of every fibre over the lower bound (a hitting condition, not an interval). -/
 theorem updated_fields_general {M V A : Type} {D : Set M} {α : M → V} {e : M → Prop} {q : M → A}
     {S : Set V} (hS : S ⊆ α '' D) (F : Set A) :
     (∃ Γ ⊆ D, α '' Γ = S ∧ Field (restrict Γ e) q = F) ↔
@@ -139,32 +134,26 @@ theorem updated_fields_general {M V A : Type} {D : Set M} {α : M → V} {e : M 
         obtain ⟨m, ⟨hm, hw, he⟩, rfl⟩ := hF hb
         exact ⟨m, ⟨⟨hm, hw, Or.inl ⟨he, hb⟩⟩, he⟩, rfl⟩
 
-/-! ## C4. The class-relative converse -/
+/-! ## The class-relative converse -/
 section Bracket
 open Cascade.Bracket
 variable {M : Type*}
 
-/-- For any class, `Tops (spec Q)` gives exactness for every member of the class. -/
 theorem exact_of_tops_spec {Q : Set (M → Prop)} {Γ : Set M} {t : M}
     (h : Tops (spec Q) Γ t) : ∀ q ∈ Q, (∃ m ∈ Γ, q m) ↔ q t :=
   fun q hq => ⟨fun ⟨m, hm, hqm⟩ => h.1 m hm q hq hqm,
     fun hqt => let ⟨m, hm, htm⟩ := h.2; ⟨m, hm, htm q hq hqt⟩⟩
 
-/-- The upper half of `Tops (spec Q)` is free: exactness alone gives it. -/
 theorem below_of_exact {Q : Set (M → Prop)} {Γ : Set M} {t : M}
     (h : ∀ q ∈ Q, (∃ m ∈ Γ, q m) ↔ q t) : ∀ m ∈ Γ, spec Q m t :=
   fun m hm q hq hqm => (h q hq).1 ⟨m, hm, hqm⟩
 
-/-- **The class-relative converse holds when the principal up-set of `t` in the class's
-specialization relation is itself in the class** (e.g. `Q` closed under arbitrary meets). -/
 theorem tops_spec_iff_of_principal {Q : Set (M → Prop)} {Γ : Set M} {t : M}
     (hP : spec Q t ∈ Q) :
     (∀ q ∈ Q, (∃ m ∈ Γ, q m) ↔ q t) ↔ Tops (spec Q) Γ t := by
   refine ⟨fun h => ⟨below_of_exact h, ?_⟩, exact_of_tops_spec⟩
   exact (h _ hP).2 (fun _ _ hx => hx)
 
-/-- **Finite variant**: for a finite family, closure of `Q` under binary meets and the true question
-suffices. -/
 theorem tops_spec_iff_of_finite {Q : Set (M → Prop)} {Γ : Set M} {t : M} (hΓ : Γ.Finite)
     (htrue : (fun _ => True) ∈ Q) (hmeet : ∀ p ∈ Q, ∀ r ∈ Q, (fun x => p x ∧ r x) ∈ Q) :
     (∀ q ∈ Q, (∃ m ∈ Γ, q m) ↔ q t) ↔ Tops (spec Q) Γ t := by

@@ -5,8 +5,7 @@ import CascadeMemory.Balance.RecordedDifferences.ContributorCounts
 
 A store's level is bounded at the cuts and its gain over interval `i` lies between `ρ i` and `σ i`. When a history
 exists, the least omitted outflow is the total of the excesses `r i - σ i` that are positive, plus the window bound
-for the record with those excesses taken off (`isLeast_omitted_of_gains`). So what a level bound lets storage
-absorb over a run of intervals a rate bound can still force out in each interval.
+for the record with those excesses taken off (`isLeast_omitted_of_gains`).
 -/
 
 set_option autoImplicit false

@@ -2,7 +2,7 @@ import Cascade.Observation
 import CascadeMemory.Histories.Time.Durations
 
 /-!
-# What more than durations, or a law on the histories, settles
+# Occupation profiles together with a further record or a law
 
 `Γ` is the family of admitted windows and `S` a record kept beside the occupation profile.  Together they settle a
 question exactly when it is unchanged by the rearrangements that stay in `Γ` and keep `S` (`resolves_with_profile_iff`).

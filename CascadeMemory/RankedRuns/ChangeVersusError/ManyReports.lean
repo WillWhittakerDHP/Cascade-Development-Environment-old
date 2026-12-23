@@ -5,8 +5,8 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 
 For any family of dated reports, any number of times and any law, group the runs by the reports they
 falsify. Rejecting exactly `F` costs the prices of `F` plus the cheapest run falsifying exactly `F`, and the
-comparison of these sums over the sets `F` decides which rejections are most plausible. At `F = ∅` this is the
-test for "no report was wrong"; the subject must then have changed if no constant run makes every report true.
+comparison of these sums over the sets `F` decides which rejections are most plausible (`exists_mostPlausible_iff`).
+At `F = ∅` this decides whether some most plausible explanation rejects no report.
 -/
 
 set_option autoImplicit false

@@ -1,30 +1,24 @@
 import CascadeMemory.Standin.HiddenRoutes.ExactCapExamples
 
-/-! # Critic checks for the exact hidden-slot cap (card bgd864mq)
+/-!
+# The exact hidden-slot cap: forced slots, joint noes and length zero
 
-Edge cases and the prose-only claims of the card:
-* `forced_exact` — with consistent facts, a slot is in every completion iff it is in `forced p`
-  ("no other slot is forced"), and the adopted `Cascade.Standin.family_empty_iff` — without them
-  every slot is vacuously forced;
-* `ExactCap.Limits.ConsistencyNeeded.witness` — the `p.loOK` conjunct of `capped_yes_iff` cannot be
-  dropped;
-* `no_served_jointly` — one completion `(forced p, p.known)` serves every question whose no is
-  possible under the cap;
-* `leastCap_le`, `leastCap_attained` — `leastCap` is the minimum over walks;
-* `zero_length` — at ℓ = 0 both sides of `capped_yes_iff` are false.
+* `forced_exact`: with consistent facts, a slot is in every completion iff it is in `forced p`.
+* `ConsistencyNeeded.witness`: the conjunct `p.loOK` of `capped_yes_iff` cannot be dropped.
+* `no_served_jointly`: if each of finitely many questions, at least one, can be answered no within the cap, the
+  completion `(forced p, p.known)` is within the cap and answers no to all of them.
+* `leastCap_le`, `leastCap_attained`: `leastCap` is the minimum over the walks.
+* `zero_length`: at `ℓ = 0` no completion answers yes, whatever the cap.
 -/
 
 namespace Cascade.Standin.HiddenRoutes.ExactCap.Limits
 open Cascade Cascade.Standin Prep Reduce HiddenRoutes ExactCap
 variable {n : Nat}
 
-/-- "No other slot is forced", as a theorem: with consistent facts, `forced p` is exactly the set
-of slots present in every completion. -/
 theorem forced_exact (p : Standin n) (hok : p.loOK = true) (u : Fin n) :
     (∀ c ∈ p.Γ, u ∈ c.1) ↔ u ∈ forced p :=
   ⟨fun h => h _ (forced_completion p hok), fun hu _ hc => forced_mem p hc u hu⟩
 
-/-- Possible no answers under a cap are all served by `(forced p, p.known)`. -/
 theorem no_served_jointly (p : Standin n) (hidden : Finset (Fin n)) (cap : Nat) {m : Nat}
     (Q : Fin m → RouteQ n)
     (h : ∀ i, ∃ c ∈ capped p hidden cap, ¬ ULinkQ n (Q i).ℓ (Q i).S (Q i).T c.2)
@@ -67,8 +61,6 @@ theorem route : RouteSlots 2 1 [0] [1] p.hiN [0, 1] :=
   ⟨0, by simp, 1, by simp, [1], rfl, by decide, by decide,
     VWalk.cons (ge 0 1) (by decide) rfl rfl (VWalk.nil 1)⟩
 
-/-- The right side of `capped_yes_iff` without its `p.loOK` conjunct holds at cap 0, but no
-capped (indeed no admissible) completion exists. -/
 theorem witness :
     (∃ V, RouteSlots 2 1 [0] [1] p.hiN V ∧ hiddenCount ∅ (forced p ++ V) ≤ 0) ∧
       ¬ ∃ c ∈ capped p ∅ 0, ULinkQ 2 1 [0] [1] c.2 := by

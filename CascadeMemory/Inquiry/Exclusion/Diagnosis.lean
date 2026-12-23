@@ -9,12 +9,18 @@ Setting of `Exclusion.Reopening`: an inquiry admits `H ⊆ G`, with record `T` a
 * Tests cannot tell `H` from `G` iff `G` lies in the hull of `H` for those tests (`same_iff_subset_hull`); for all
   tests built from `T` this says that `H` and `G` have the same records (`same_preimages_iff`).
 * Some admitted record confirms the exclusion unless every admitted record also comes from an excluded history
-  (`never_confirmed_iff`).  Equal record images do not imply that (`equal_images_confirm`); they imply only that some
-  admitted record leaves the exclusion unconfirmed (`exists_unconfirmed`).
+  (`never_confirmed_iff`).  Equal record images do not imply that (`equal_images_confirm`); if `H` and `G` differ, they
+  imply only that some admitted record leaves the exclusion unconfirmed (`exists_unconfirmed`).
+* Let a history be a set of differences with the subset of them that controls exposed, and let the exclusion say that
+  the whole set lies within a bound.  No exposed set confirms the exclusion, unless the bound is everything, and one
+  refutes it iff some exposed difference lies outside the bound (`controls_one_sided`).
 * Dependence of a determined answer on the exclusion is seen from `H ∪ K` iff `K` keeps one history with the
-  same record and another value (`not_determinedAt_union_iff`).  Failure of the exclusion is shown, without any of
-  `G \ H`, by a record outside `T '' H`, and by no record when the images agree (`never_refuted`).
-* An encoding can itself exclude histories (`coupled_field`) or hide that a law has a precondition
+  same record and another value (`not_determinedAt_union_iff`, `retained_verdicts_iff`).  Failure of the exclusion is
+  shown, without any of `G \ H`, by a record outside `T '' H`, and by no record when the images agree (`never_refuted`).
+* The verdicts depend only on the pairs of record and value that occur (`determinedAt_congr`).
+* An encoding can itself exclude histories: with two facts in one field each record determines the second, and with the
+  facts separate none does, though the records are the same (`coupled_field`).  A law and its version with a
+  precondition leave the same members of a family iff the precondition holds wherever the law fails in it
   (`precondition_hidden_iff`).
 -/
 
@@ -48,7 +54,6 @@ theorem exists_unconfirmed (himg : T '' H = T '' G) (h : ¬ G ⊆ H) : ∃ t ∈
   let ⟨g, hg, hn⟩ := Set.not_subset.1 h
   ⟨T g, himg ▸ ⟨g, hg, rfl⟩, fun hc => hn (hc g hg rfl)⟩
 
-/-- History `2` is excluded and shares its record with `1`; the record of `0` confirms the exclusion. -/
 theorem equal_images_confirm :
     let T : Fin 3 → Bool := ![false, true, true]
     T '' {0, 1} = T '' Set.univ ∧ Confirmed T {0, 1} Set.univ false := by
@@ -56,10 +61,6 @@ theorem equal_images_confirm :
   · cases b <;> simp
   · fin_cases g <;> simp
 
-/-- Controls are one-sided.  A history is a set `D` of admitted differences with the set of differences the controls
-exposed, all in `D`; the exclusion says that `D` lies within a bound `B`, such as `{0}` or an interval.  No exposed
-differences, finitely many or not, confirm the bound, and they refute it iff one of them lies outside `B`.  Nothing
-here supplies that the controls exhaust `D`. -/
 theorem controls_one_sided {δ : Type*} {B : Set δ} (hB : B ≠ Set.univ) (R : Set δ) :
     let G : Set (Set δ × Set δ) := {ω | ω.2 ⊆ ω.1}
     let H := {ω ∈ G | ω.1 ⊆ B}
@@ -77,8 +78,6 @@ theorem not_determinedAt_union_iff {η : Ω} (hη : η ∈ H) (hH : DeterminedAt
   exact ⟨fun ⟨g, hg, e, hn⟩ => ⟨g, hg.resolve_left fun h => hn (hH g h η hη e rfl), e, hn⟩,
     fun ⟨g, hg, h⟩ => ⟨g, .inr hg, h⟩⟩
 
-/-- What has to be kept of `G` for `H ∪ K` to give the verdicts of `G` at every admitted record: one disagreeing
-history for each record at which `G` has one. -/
 theorem retained_verdicts_iff (hHG : H ⊆ G) :
     (∀ η ∈ H, DeterminedAt T q H (T η) → (DeterminedAt T q (H ∪ K) (T η) ↔ DeterminedAt T q G (T η))) ↔
       ∀ η ∈ H, DeterminedAt T q H (T η) →
@@ -87,7 +86,6 @@ theorem retained_verdicts_iff (hHG : H ⊆ G) :
   rw [← not_determinedAt_union_iff hη hH, ← not_determinedAt_union_iff hη hH, Set.union_eq_self_of_subset_left hHG,
     not_iff_not]
 
-/-- The verdicts depend only on the pairs of record and value that occur, so keeping these pairs of `G` keeps them. -/
 theorem determinedAt_congr {F F' : Set Ω} (h : (fun ω => (T ω, q ω)) '' F = (fun ω => (T ω, q ω)) '' F') (t : τ) :
     DeterminedAt T q F t ↔ DeterminedAt T q F' t := by
   have key (F : Set Ω) : DeterminedAt T q F t ↔
@@ -97,8 +95,6 @@ theorem determinedAt_congr {F F' : Set Ω} (h : (fun ω => (T ω, q ω)) '' F = 
       fun h ω hω ω' hω' e e' => h _ _ ⟨ω, hω, e, rfl⟩ ⟨ω', hω', e', rfl⟩⟩
   rw [key, key, h]
 
-/-- Two facts entered in one field: one determines the other in every situation the encoding can represent, and in
-none of the records once the facts can vary separately, though the records are the same. -/
 theorem coupled_field :
     let H := Set.range fun c : Bool => (c, c)
     Prod.fst '' H = Prod.fst '' (Set.univ : Set (Bool × Bool)) ∧
@@ -108,8 +104,6 @@ theorem coupled_field :
     exact e.trans e'.symm
   · exact absurd (h (t, false) trivial (t, true) trivial rfl rfl) (by simp)
 
-/-- A law `L` and its version with precondition `P` leave the same members of `F` iff `P` holds wherever `L` fails in
-`F`; in particular whenever `P` is constantly true on `F`. -/
 theorem precondition_hidden_iff {F : Set Ω} {P L : Ω → Prop} :
     {ω ∈ F | L ω} = {ω ∈ F | P ω → L ω} ↔ ∀ ω ∈ F, ¬ L ω → P ω := by
   simp only [Set.ext_iff, Set.mem_setOf_eq, and_congr_right_iff]

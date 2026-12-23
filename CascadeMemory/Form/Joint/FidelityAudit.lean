@@ -8,8 +8,8 @@ import Form.JointPotential
 Global fidelity quantifies over all argument lists.  Meanings and contracts read finitely many argument positions, and
 an undeclared referent has no leaf in any completion, so only the free attribute and membership values tell apart two
 referents that nothing names.  A violation therefore moves to a list of bounded length whose entries are named or come
-from a bounded stock of fresh numbers, and `globallyFaithfulB` tries these lists (`globallyFaithfulB_iff`).  The search
-is exponential.
+from a bounded stock of fresh numbers, and `globallyFaithfulB` tries these lists (`globallyFaithfulB_iff`, for a
+structurally sound presentation).
 -/
 
 set_option autoImplicit false
@@ -44,8 +44,8 @@ def auditArgs : List (List ℕ) :=
   (List.range (argBound J + 1)).flatMap fun n =>
     (List.replicate n (List.range (nameBound J + argBound J))).sections
 
-/-- **The audit of global contract fidelity**: no potentially admitted situation makes a supplied meaning leave its
-contract at an argument list of `auditArgs J`. -/
+/-- No potentially admitted situation makes a supplied meaning leave its contract at an argument list of
+`auditArgs J`. -/
 def globallyFaithfulB : Bool :=
   J.refChoices.all fun l => J.contracts.all fun K => (auditArgs J).all fun args =>
     !J.pres.sat (.and (J.potLf (rhoOf l) ⟨.tt, .tt⟩) (J.badLf (K.name, args)))

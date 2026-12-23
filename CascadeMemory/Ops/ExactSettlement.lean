@@ -7,17 +7,11 @@ import Combined.Public
 
 A list of literals entails a gate exactly when a propositional formula computed from them is a tautology
 (`entails_iff_tautology`), and a propositional formula is a tautology exactly when a gate computed from it holds in
-every interpretation (`ofBool_holds_iff_tautology`).  The first translation is linear in size, and so is the second on
-formulas built from literals, constants, negation, conjunction and disjunction; it copies the arguments of the other
-connectives.  So deciding whether literals settle a gate is propositional validity, and a complete check is polynomial
-only if P = NP.  Only the equivalences are proved here.
+every interpretation (`ofBool_holds_iff_tautology`).
 
-`settle` is a complete check against all the admitted premises of an input, not only its literals: it asks the
-reference evaluator each gate as a question.  On a well-formed input it settles a gate about declared descriptions
-exactly when some interpretation is admissible and the gate has one value in all of them (`settle_eq_some_iff`), and
-settling edges by it changes no bounded route (`exactOp`).  The operations the evaluator reports for each question it
-answers are at most `Reference.boundPolar` (`Reference.runStats_ops_le`); that counter covers the frontier phase of the
-search and not the ordering before it.
+`settle` asks the reference evaluator each gate as a question.  On a well-formed input it settles a gate about declared
+descriptions exactly when some interpretation is admissible and the gate has one value in all of them
+(`settle_eq_some_iff`), and settling edges by it changes no bounded route in an admissible interpretation (`exactOp`).
 -/
 
 set_option autoImplicit false

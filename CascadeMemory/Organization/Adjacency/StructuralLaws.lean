@@ -4,25 +4,18 @@ import CascadeMemory.Organization.Adjacency.Separation
 /-!
 # Adjacency laws written in the structural vocabulary
 
-Suppose the laws of an input read only references and the organization: membership, components, edges and reach, but no
-attribute and no existence.  That restriction alone gives no rule from the organization to the adjacency answer: over
-every organization such a law and its negation get opposite determined answers (`structural_negation_opposite`).
+Let the laws of an input read only references and the organization: membership, components, edges and reach, but no
+attribute and no existence (`Structural`).  Over every organization such a law and its negation get opposite determined
+answers to the adjacency question (`structural_negation_opposite`).
 
-Supply the laws themselves and what the descriptions refer to, and there is a rule, for every question in the same
-vocabulary.  Two inputs that agree on number of descriptions, organization and laws, and whose admissible
-interpretations realize the same reference functions, have the same answer, whatever their reports and constraints
-(`semanticAnswer_eq_of_structural`).  The references may be open, and there may be no admissible interpretation.  Where
-there is one and the references are the same in all of them, the answer is also determined
+Two inputs that agree on number of descriptions, organization and laws, and whose admissible interpretations realize the
+same reference functions, have the same answer to every question in this vocabulary, whatever their reports and
+constraints (`semanticAnswer_eq_of_structural`).  The references may be open, and there may be no admissible
+interpretation.  Where there is one and the references are the same in all of them, the answer is also determined
 (`semanticAnswer_structural`).
 
-So telling two things apart does not make them adjacent.  In both inputs of `no_org_invariant_rule` the two
-descriptions have distinct referents, and the answers are opposite.  Nor does anything placed in the organization
-supply the step, be it a further participant, a further whole, a shared member or an edge, since the separation holds
-over every organization.  A supplied law, read at fixed references, does supply it, and such a law may be the one that
-reads a shared member or an edge.  For wholes against supplied links see `Organization.Adjacency.ChoiceOfWholes`.
-
-The inputs `mkI O φ` have no constraints, and the law body does not touch their admissible interpretations
-(`admissible_mkI_iff`): it changes the answer with the organization and the interpretations fixed.
+The inputs `mkI O φ` have no constraints, and neither the organization nor the law body affects their admissible
+interpretations (`admissible_mkI_iff`).
 -/
 
 set_option autoImplicit false
@@ -31,7 +24,7 @@ namespace Cascade.Organization.Adjacency
 open Cascade
 
 /-- Formulas whose atoms read only the references and the organization: no attribute and no existence.  A call of a law
-passes, so the bodies of the laws are to be asked for separately. -/
+passes, whatever the body of the law. -/
 def Structural : Fml → Bool
   | .not p => Structural p
   | .and p q | .or p q | .allQ p q | .someQ p q => Structural p && Structural q

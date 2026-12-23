@@ -8,8 +8,7 @@ import Cascade.Assembly
 * Middle exchange for the closure triple implies the exchange into the closure (`me_imp_closure`).
 * Either saturation of the triple (`insRel`, `val`, `outRel`) gives amalgamation (`amalg_of_rightSat`,
   `amalg_of_leftSat`).
-* A family without a greatest member can still have an exact union for some route question (`union_exact_without_top`),
-  so without extremal members a combination may fail to be exact but need not.
+* A family without a greatest member can still have an exact union for some route question (`union_exact_without_top`).
 * The two joint families of `Cascade.Assembly.shareMsg_loses_correlation` are told apart by a two-sided question
   (`two_sided_distinguishes`).
 -/
@@ -32,7 +31,6 @@ theorem one_step (σ : Nat → Fin 6 → Fin 6 → Prop) :
   exact ⟨0, 1, 1, rfl, rfl, le_refl _, le_refl _, by simpa using w⟩
 
 open Cascade.Excursion in
-/-- The family {σ₁, σ₂} has no greatest member, yet for the question 0 ⇝ 1 the union is exact. -/
 theorem union_exact_without_top :
     (¬ ∃ σ, (σ = Correlated.σ₁ ∨ σ = Correlated.σ₂) ∧
         (∀ j x y, Correlated.σ₁ j x y → σ j x y) ∧ (∀ j x y, Correlated.σ₂ j x y → σ j x y)) ∧

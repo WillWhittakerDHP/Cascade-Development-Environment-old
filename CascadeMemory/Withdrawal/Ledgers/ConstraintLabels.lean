@@ -3,12 +3,11 @@ import Cascade.Support
 /-!
 # What the answers at every set of sources keep of the constraints' labels
 
-A premise `p` holds under the sets of sources in `ℓ p`, its label: an upward-closed family, given for finitely many
-sources by its minimal members, as in an assumption-based truth maintenance system.  The answers still possible, as a
-function of the sources in force, are exactly the labels of the conclusions "the answer is not `a`".  Each is found by
-taking, for every case with answer `a`, the union of the labels of the premises that exclude the case, and
-intersecting over these cases.  Which premise a label belongs to, and any part of it absorbed in these unions and
-intersections, is forgotten.
+A premise `p` holds under the sets of sources in `ℓ p`, its label.  The sets of sources under which the answer `a` is
+not possible are found by taking, for every case with answer `a`, the union of the labels of the premises that exclude
+the case, and intersecting over these cases (`excluded_label`).  Two labelled systems of premises over one base leave
+the same answers possible at every set of sources exactly when these intersections agree for every answer
+(`profile_eq_iff_labels`).
 -/
 
 set_option autoImplicit false

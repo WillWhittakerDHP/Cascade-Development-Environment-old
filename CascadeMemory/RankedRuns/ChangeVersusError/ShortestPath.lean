@@ -5,7 +5,8 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 
 For any number of dated reports and any change law, the rank of a run is the cost of a path through the pairs of
 a time and a state: each step pays its change cost, and each pair visited pays for the reports about that time that
-are false there. The least rank of the runs ending in a given state is computed one time after another.
+are false there (`rank_eq_path`). The least rank of the runs ending in a given state is computed one time after another
+(`iInf_rank_eq_leastArrival`).
 -/
 
 set_option autoImplicit false
@@ -20,9 +21,7 @@ noncomputable def penaltyAt [Fintype J] (r : J → Report W n) (t : Fin (n + 1))
   ∑ j, if (r j).t = t ∧ w ∉ (r j).φ then (r j).e else 0
 
 /-- Least cost of arriving at each state at the last time, starting at the prices `V` and paying the steps of `c`,
-computed step by step. `Cascade.Observation.Retention.costToArrive`, with `costToArrive_eq_iInf`, is the same
-recursion for costs in `ℝ≥0∞`, one step cost for all times and a separate reading cost at each state; here costs lie
-in `ℕ∞`, the step cost may vary with time, and any cost of a state is part of the step into it. -/
+computed step by step. -/
 noncomputable def leastArrival (V : W → ℕ∞) : {n : ℕ} → Law W n → W → ℕ∞
   | 0, _ => V
   | _ + 1, c => fun w' => ⨅ w, leastArrival V (fun i => c i.castSucc) w + c (Fin.last _) w w'
@@ -53,7 +52,8 @@ theorem leastArrival_eq (V : W → ℕ∞) (c : Law W n) (w : W) :
       simp [stepCost, Fin.sum_univ_castSucc, add_assoc]
     · refine iInf₂_le_of_le (Fin.snoc h w) (Fin.snoc_last _ _) ?_
       subst ha
-      have h1 (i : Fin (n + 1)) : (Fin.snoc h w : Run W (n + 1)) i.castSucc = h i := Fin.snoc_castSucc (α := fun _ => W) w h i
+      have h1 (i : Fin (n + 1)) : (Fin.snoc h w : Run W (n + 1)) i.castSucc = h i :=
+        Fin.snoc_castSucc (α := fun _ => W) w h i
       have h2 (i : Fin n) : (Fin.snoc h w : Run W (n + 1)) i.castSucc.succ = h i.succ := h1 i.succ
       have h3 : (Fin.snoc h w : Run W (n + 1)) (Fin.last n).succ = w := Fin.snoc_last (α := fun _ => W) w h
       simp only [stepCost, Fin.sum_univ_castSucc, h1, h2, h3, show (Fin.snoc h w : Run W (n + 1)) 0 = h 0 from h1 0,

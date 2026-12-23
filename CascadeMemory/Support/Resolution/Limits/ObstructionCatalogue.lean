@@ -1,33 +1,29 @@
 import CascadeMemory.Support.Resolution.ObstructionCatalogue
 
-open Cascade.Support.Relevance (Determines)
-
-
 /-!
-# B006 critic-1 probes of `B006.ObstructionCatalogue` (405ef0d)
+# Limits of the obstruction catalogue
 
-Not adopted. Witnesses for the review:
-* `obsComplete_of_forall_iff` : completeness is *exactly* the hypothesis of O1 when the
-  premise system is arbitrary (A1 exactness).
-* `common_warrant_iff` / `common_warrant_congr` : which premise sets share a warranted answer is
-  determined by the mention-some issue alone (deflates A4 to answer labels).
-* `support_warrant_support` / `perResponse_support_not_demand` : a minimal ground of the demand is
-  a minimal ground of every answer it warrants, not conversely (A2 reading of "minimal grounds").
-* `agreeExcludes_iff_determines` : a single obstruction catalogue (no reference reading) whose
-  premise is *agreement across the obstruction* excludes exactly the determining sets (A3 rival).
+* Obstruction-completeness of `base` is necessary, not only sufficient, for "resolving is hitting every obstruction" to
+  hold for every choice of premises, already for one premise (`obsComplete_of_forall_iff`).  For a fixed choice it is
+  not necessary (`Limits/FixedPresentation.lean`).
+* Which collections of premise sets share a warranted response depends only on which families resolve the demand
+  (`common_warrant_iff`, `common_warrant_congr`).
+* A minimal resolving premise set is a support for every response it warrants (`support_warrant_support`).  Not
+  conversely: a response accepted nowhere has as supports the minimal premise sets that empty the family, and these need
+  not be minimal resolving sets (`perResponse_support_not_demand`).
+* With *agreement across the obstruction* as premise, one obstruction catalogue, without reference readings, excludes
+  exactly the determining sets (`agreeExcludes_iff_determines`).
 -/
 
 namespace Cascade.Support.Resolution.Limits.ObstructionCatalogue
 
 open _root_.Inquiry.Resolution Cascade.Support Inquiry.Issues.MentionSome Inquiry.RestrictionFutures
 open Resolution.ObstructionCatalogue
+open Withdrawal (Warrants warrants_iff_excludes)
 
 section General
 variable {M A : Type}
 
-/-- A1 exactness: if O1's equivalence holds for every premise system on `base` (indeed for
-one-premise systems), `base` is obstruction-complete. So `ObsComplete` is necessary and
-sufficient for O1 to hold uniformly in the premises. -/
 theorem obsComplete_of_forall_iff (R : M → A → Prop) (base : Set M)
     (h : ∀ (prem : Unit → M → Prop) (S : Set Unit),
       fam base prem S ∈ mentionSome R ↔
@@ -46,11 +42,9 @@ theorem obsComplete_of_forall_iff (R : M → A → Prop) (base : Set M)
 
 variable {P : Type}
 
-/-- A4 deflation: a family of premise sets shares a warranted answer iff the union of their
-families resolves the mention-some issue. -/
 theorem common_warrant_iff (R : M → A → Prop) (base : Set M) (prem : P → M → Prop)
     (𝒮 : Set (Set P)) :
-    (∃ a, ∀ S ∈ 𝒮, Warrants R base prem S a) ↔
+    (∃ a, ∀ S ∈ 𝒮, Warrants R base prem a S) ↔
       (⋃ S ∈ 𝒮, fam base prem S) ∈ mentionSome R := by
   constructor
   · rintro ⟨a, ha⟩
@@ -60,33 +54,24 @@ theorem common_warrant_iff (R : M → A → Prop) (base : Set M) (prem : P → M
   · rintro ⟨a, ha⟩
     exact ⟨a, fun S hS m hm => ha m (Set.mem_biUnion hS hm)⟩
 
-/-- Hence two relations with the same mention-some issue on `base` have the same co-warranting
-pattern. They need not be relabellings of one another: `Grounds.Limits.flat_sameIssue` gives two
-relations with one issue, and `Grounds.Limits.Withdrawal.flat_not_relabelling` says that no injective
-relabelling of answers carries the second into the first. -/
 theorem common_warrant_congr {A' : Type} {R : M → A → Prop} {R' : M → A' → Prop}
     {base : Set M} (prem : P → M → Prop)
     (h : ∀ T ⊆ base, T ∈ mentionSome R ↔ T ∈ mentionSome R') (𝒮 : Set (Set P)) :
-    (∃ a, ∀ S ∈ 𝒮, Warrants R base prem S a) ↔ (∃ a', ∀ S ∈ 𝒮, Warrants R' base prem S a') := by
+    (∃ a, ∀ S ∈ 𝒮, Warrants R base prem a S) ↔ (∃ a', ∀ S ∈ 𝒮, Warrants R' base prem a' S) := by
   rw [common_warrant_iff, common_warrant_iff]
   exact h _ (Set.iUnion₂_subset fun S _ m hm => hm.1)
 
-/-- A minimal resolving `S` is a support (in the release sense) of the exclusion `R(·,a) = False`
-for every `a` it warrants. -/
 theorem support_warrant_support (R : M → A → Prop) (base : Set M) (prem : P → M → Prop)
     {C S : Set P} (hS : S ⊆ C) (hmin : ∀ T, T ⊂ S → fam base prem T ∉ mentionSome R)
-    {a : A} (ha : Warrants R base prem S a) :
+    {a : A} (ha : Warrants R base prem a S) :
     IsSupport base prem (fun m => R m a) {False} C S := by
-  refine ⟨hS, (warrants_iff_excludes R base prem S a).1 ha, fun T hT hTx => ?_⟩
-  exact hmin T hT ⟨a, (warrants_iff_excludes R base prem T a).2 hTx⟩
+  refine ⟨hS, (warrants_iff_excludes a S).1 ha, fun T hT hTx => ?_⟩
+  exact hmin T hT ⟨a, (warrants_iff_excludes a T).2 hTx⟩
 
-/-! The converse fails: an answer accepted nowhere has as supports the minimal premise sets that
-empty the family, which need not be minimal resolving. -/
-
-/-- Situations `Bool`; premise `b` rules out situation `!b`... concretely `prem p m := m = p`. -/
+/-- On the situations `Bool` the premise `p` admits only the situation `p`. -/
 def premB (p m : Bool) : Prop := m = p
 
-/-- Answers `Bool`: `true` accepted at situation `false` only; `false` accepted nowhere. -/
+/-- Responses `Bool`: `true` accepted at situation `false` only; `false` accepted nowhere. -/
 def RB (m a : Bool) : Prop := a = true ∧ m = false
 
 theorem perResponse_support_not_demand :
@@ -99,9 +84,8 @@ theorem perResponse_support_not_demand :
     cases m <;> simp at h1
   refine ⟨⟨subset_rfl, ?_, fun T hT hx => ?_⟩, fun h => ?_⟩
   · intro m hm; rw [hfam_univ] at hm; exact hm.elim
-  · -- a proper subset of `univ : Set Bool` misses some `b`; then `!b`... situations survive
+  · -- a proper subset misses some `b`, so it admits the situation `!b`
     obtain ⟨b, -, hb⟩ := Set.exists_of_ssubset hT
-    -- every element of T equals !b, so situation !b is admitted
     have hmem : (!b) ∈ fam Set.univ premB T := by
       refine ⟨trivial, fun p hp => ?_⟩
       show (!b) = p
@@ -116,7 +100,7 @@ theorem perResponse_support_not_demand :
 
 end General
 
-/-! ## A3 rival: agreement premises on the obstruction catalogue itself -/
+/-! ## Agreement premises on the obstruction catalogue -/
 
 section Agree
 variable {ι β γ : Type} {D : Set (ι → β)} {f : (ι → β) → γ}
@@ -124,10 +108,8 @@ variable {ι β γ : Type} {D : Set (ι → β)} {f : (ι → β) → γ}
 /-- Premise `i` at an obstruction: all its members agree at `i`. -/
 def agreePrem (i : ι) (O : Set (ι → β)) : Prop := ∀ x ∈ O, ∀ y ∈ O, x i = y i
 
-/-- One catalogue, no reference reading: the obstruction catalogue of `f` over `D` with agreement
-premises excludes `J` iff `J` determines `f` on `D` (B1B90's `Determines`). -/
 theorem agreeExcludes_iff_determines [Nonempty γ] (J : Set ι) :
-    Excludes (obsBase (fun x b => f x = b) D) agreePrem (fun _ => ()) Set.univ J ↔
+    Excludes (Obs (mentionSome (fun x b => f x = b)) D) agreePrem (fun _ => ()) Set.univ J ↔
       Support.Relevance.Determines D f J := by
   rw [excludes_univ_iff, Set.eq_empty_iff_forall_notMem]
   constructor
@@ -144,9 +126,8 @@ theorem agreeExcludes_iff_determines [Nonempty γ] (J : Set ι) :
     obtain ⟨x, y, hx, hy, hne, rfl⟩ := (graph_obsBase_iff f D O).1 hO
     exact hne (h x hx y hy fun i hi => hall i hi x (by simp) y (by simp))
 
-/-- Its release supports are B1B90's minimal determining sets, directly. -/
 theorem agreeSupport_iff [Nonempty γ] (C S : Set ι) :
-    IsSupport (obsBase (fun x b => f x = b) D) agreePrem (fun _ => ()) Set.univ C S ↔
+    IsSupport (Obs (mentionSome (fun x b => f x = b)) D) agreePrem (fun _ => ()) Set.univ C S ↔
       S ⊆ C ∧ Support.Relevance.Determines D f S ∧ ∀ T, T ⊂ S → ¬ Support.Relevance.Determines D f T := by
   unfold IsSupport
   simp only [agreeExcludes_iff_determines]

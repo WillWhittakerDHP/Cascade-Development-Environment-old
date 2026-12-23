@@ -6,8 +6,9 @@ import CascadeMemory.ChoiceSystem.Predecessor.Limits
 
 `V = L` exactly when at each state of `L` finitely many enabled choices serve for all of them, where
 `b` serves for `c` if every response to `b` lies above some response to `c` in the horizon preorder.
-To show `V = L`, any relation contained in `hle M` may be used in its place; by `sim_le_hle` a
-simulation that preserves admittedness is one, when no enabled choice has an empty response set.
+For `V = L` it is enough that finitely many choices serve in this sense with a relation contained in `hle M`
+in its place; by `sim_le_hle` a simulation that preserves admittedness is one, when no enabled choice has
+an empty response set.
 -/
 
 set_option autoImplicit false

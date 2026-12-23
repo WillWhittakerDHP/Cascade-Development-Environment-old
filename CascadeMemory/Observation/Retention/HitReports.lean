@@ -5,9 +5,8 @@ import CascadeMemory.Observation.Retention.DeclaredQuestions
 # Retention when the report is which tests a family meets
 
 Families of possibilities are the states, direct image under a relation is the operation, and the report is the set of
-tests in `Q` that the family meets.  Direct image is a total function on families even when the relations are not
-functional, so the deterministic account applies: two families have the same future for the words over `Ω` exactly when
-they meet the same of the tests pulled back along those words.
+tests in `Q` that the family meets.  Two families have the same future for the words over `Ω` exactly when they meet the
+same of the tests pulled back along those words (`fut_post_iff`).
 -/
 
 set_option autoImplicit false

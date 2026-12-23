@@ -2,7 +2,7 @@ import Cascade.Answer.Joint
 import Form.JointPotentialDemo
 
 /-!
-# What an adequate joint answer rests on, and which route gives it
+# Adequate joint answers
 
 A verdict is an adequate joint answer exactly when the supplied meanings lie within their contracts wherever they
 matter and it is the verdict of every completion-relative reading; that it is the joint verdict then follows

@@ -3,11 +3,12 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.PresetCourses
 /-!
 # One-shot latching
 
-If the initial reading is constant and the first command fixes every later reply, further rounds are of no
-use: a plan separates a family of pairs exactly when one first command does.  Hence separate experiments
-need not combine.  Three arrangements tested by "is it arrangement `k`?" are pairwise separable and never all
-separated.  Affine replies that agree at the same three tests block the menu of those tests too, but there
-any fourth setting separates all pairs, so what that menu lacks is a setting.
+If the initial reading is constant and the first command fixes every later reply, a plan separates a family of pairs
+exactly when one first command does (`avoids_latched_iff`).  Pairs that are separable one by one need not be separable
+together (`separate_latched_pairs_not_combined`).  Three arrangements tested by "is it arrangement `k`?" are pairwise
+separable and never all separated (`yes_no_tests_not_combined`).  Three affine replies with the same agreements at the
+tests `1, 2, 3` are all separated on a menu exactly when it has a setting other than these
+(`affine_tests_combined_iff`).
 -/
 
 set_option autoImplicit false
@@ -56,8 +57,6 @@ theorem avoids_latched_pair_iff {f g : ℝ → Fin (n + 1) → Y} :
     Avoids S (Latched f g) ↔ ∃ u ∈ S, f u ≠ g u := by
   simpa using avoids_latched_iff (ι := Unit) (S := S) (f := fun _ => f) (g := fun _ => g)
 
-/-- For `i = 0, 1`, two laws reply `0` or `1` at every round if the first command was `i`, and both reply
-`0` otherwise. -/
 theorem separate_latched_pairs_not_combined (n : ℕ) :
     let L (b : ℝ) (i : Fin 2) (u : ℝ) (_ : Fin (n + 1)) : ℝ := if u = (i : ℕ) then b else 0
     (∀ i : Fin 2, Avoids {((i : ℕ) : ℝ)} (Latched (L 0 i) (L 1 i))) ∧
@@ -71,8 +70,6 @@ theorem separate_latched_pairs_not_combined (n : ℕ) :
   have h1 := (key 1 u).1 (hu 1)
   norm_num [h0] at h1
 
-/-- Arrangement `k = 0, 1, 2` answers the test `u` by whether `u = k + 1`; the later replies `c u` are the same
-for all three. -/
 theorem yes_no_tests_not_combined (c : ℝ → Fin n → ℝ) :
     let L (k : Fin 3) (u : ℝ) : Fin (n + 1) → ℝ := Fin.cons (if u = (k : ℕ) + 1 then 1 else 0) (c u)
     (∀ i j k : Fin 3, i ≠ j → i ≠ k → j ≠ k → ∀ t : Fin 3,
@@ -95,7 +92,6 @@ theorem yes_no_tests_not_combined (c : ℝ → Fin n → ℝ) :
     simp only [ne_eq, key] at h01 h02 h12
     tauto
 
-/-- Affine first replies with the same agreements at the tests `1, 2, 3`, though not with the same values. -/
 theorem affine_tests_combined_iff (c : ℝ → Fin n → ℝ) :
     let a : Fin 3 → ℝ → ℝ := ![fun _ => 0, fun u => u - 3, fun u => 2 * u - 4]
     let L (k : Fin 3) (u : ℝ) : Fin (n + 1) → ℝ := Fin.cons (a k u) (c u)

@@ -1,12 +1,11 @@
 import CascadeMemory.Records.Determination.OverlapCycles
 
 /-!
-# The cycle condition is a further supply
+# The cycle condition on drops
 
 Drops on the edges of a graph are the differences of values at its nodes iff they sum to zero around every cycle
-(`OverlapCycles.exists_potential_iff_cycles`).  On a series path, or any graph without cycles, this asks nothing of
-the drops, and on every graph with a cycle some drops with values in a nontrivial group violate it
-(`all_drops_potential_iff_acyclic`).  So it does not follow from readings along paths, and has to be supplied.
+(`OverlapCycles.exists_potential_iff_cycles`).  All drops with values in a nontrivial group are such differences iff the
+graph has no cycles (`all_drops_potential_iff_acyclic`).
 -/
 
 set_option autoImplicit false

@@ -4,8 +4,8 @@ import CascadeMemory.Observation.Retention.DeclaredQuestions
 # What sufficiency for separate repertoires leaves open
 
 In the five-state example of `Examples.MixedOperationClasses` the summary `κ` fails already for the words over `false`,
-and the operation `false` does not act through the present report (`summary_not_false_only`).  The summary `lam` suffices
-for either pure repertoire, not for the mixture, and does not determine its own value after `true`
+and the operation `false` does not act through the present report (`summary_not_false_only`).  The summary `lam`
+suffices for either pure repertoire, not for the mixture, and does not determine its own value after `true`
 (`lam_separate_not_joint`).
 
 Separate sufficiency fails to be joint also when the two repertoires commute and act on different coordinates of a

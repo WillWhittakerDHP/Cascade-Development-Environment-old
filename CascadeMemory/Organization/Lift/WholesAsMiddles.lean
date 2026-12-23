@@ -6,8 +6,8 @@ import Organization.Lift
 # Composing facts about wholes as an exchange of middles
 
 Let `I b n` say that the middle element `b` lies in the whole `n`.  Two facts "some member to some member" that meet at
-a whole join their ends through two middle elements sharing that whole.  So composing them at every whole without
-inventing a route is `Cascade.Relational.ExchangeVia` for `Organization.Incidence.ShareW I`.  When the wholes are the
+a whole join their ends through two middle elements sharing that whole.  That they compose at every
+whole is `Cascade.Relational.ExchangeVia` for `Organization.Incidence.ShareW I`.  When the wholes are the
 fibres of a map, sharing is the kernel of the map (`Cascade.Organization.Correspondence.ClosureLaw.shareW_graph`) and
 this is middle exchange; when they overlap, sharing need not be the kernel of any map
 (`Cascade.Organization.Correspondence.CoParticipation.Examples.SeamZones.seam_shareW_not_trans`).  For one region and

@@ -3,16 +3,11 @@ import CascadeMemory.Organization.Occupancy.Replacement.RepairVersusReplacement
 
 open Cascade.Organization.Occupancy.Replacement (Config install repair repairRole)
 
-
 /-!
-# B029 · Target traces of mixed repair / install / role-repair words
+# Target traces of mixed repair / install / role-repair words
 
-Nothing here is adopted.
-
-The model is B3-A13's (`Cascade.Organization.Occupancy.Replacement`,
-`Organization/Occupancy/Replacement/RepairVersusReplacement.lean`): `Config`, `repair`, `install`
-and `repairRole` are imported from there (an earlier version of this file restated them verbatim,
-from exp:a4324b86c147cb559f9076437a83f88f0e0fa8c8, so as to be self-contained).
+The configurations and operations are `Config`, `repair`, `install` and `repairRole` of
+`Organization/Occupancy/Replacement/RepairVersusReplacement.lean`.
 
 * `Letter`: the three letters `rep k v` (constituent repair), `ins r k` (install), `role r v`
   (role repair, which repairs `σ.occ r` at the time it runs).
@@ -21,6 +16,16 @@ from exp:a4324b86c147cb559f9076437a83f88f0e0fa8c8, so as to be self-contained).
 * `S w`: roles role-repaired at some position before any install of that role
   (`mem_S_iff` gives the positional reading).
 * `U w`: roles never installed in `w`.
+
+The target trace of a known word depends on the occupancy of the roles in `S w` (`targetTrace_eq_iff`),
+as does its translation into a word without role repairs (`translate_eq_iff`); those of all its continuations
+depend on the occupancy of the roles in `S w ∪ U w` (`targetTrace_future_iff`).  When it is only known that a
+word consists of role repairs, the whole occupancy is needed (`roleOnly_targetTrace_iff`).
+The final conditions depend on less than the target trace does (`final_cond_eq_of_targetTrace_eq`,
+`Examples.Witnesses.final_cond_coarser`): over all initial conditions, with at least two values, they depend on
+the last write to each constituent (`final_cond_all_eq_iff`; one condition is not enough,
+`Hypotheses.final_cond_all_eq_iff_needs_nontrivial`).  For a single initial condition they can agree although the last
+writes differ (`Examples.Witnesses.final_cond_not_lastWrite`).
 -/
 
 set_option autoImplicit false
@@ -98,14 +103,9 @@ theorem targetTrace_eq_occTrace (w : List (Letter R K V)) (σ : Config R K V) :
   | cons a w ih =>
     cases a <;> simp only [targetTrace, occTrace, Letter.target, ih, Letter.act] <;> rfl
 
-/-- **The target trace does not depend on conditions.** -/
 theorem targetTrace_cond_indep (w : List (Letter R K V)) (σ σ' : Config R K V)
     (h : σ.occ = σ'.occ) : targetTrace w σ = targetTrace w σ' := by
   rw [targetTrace_eq_occTrace, targetTrace_eq_occTrace, h]
-
-theorem targetTrace_cond_indep' (w : List (Letter R K V)) (σ : Config R K V) (c : K → V) :
-    targetTrace w σ = targetTrace w ⟨σ.occ, c⟩ :=
-  targetTrace_cond_indep w σ _ rfl
 
 end Run
 
@@ -121,8 +121,6 @@ def S : List (Letter R K V) → Set R
 /-- Roles never installed in `w`. -/
 def U (w : List (Letter R K V)) : Set R := {r | ∀ k, ins r k ∉ w}
 
-/-- Positional reading of `S`: `r ∈ S w` iff `w = p ++ role r v :: q` with no install of `r`
-in `p`. -/
 theorem mem_S_iff (w : List (Letter R K V)) (r : R) :
     r ∈ S w ↔ ∃ p q v, w = p ++ role r v :: q ∧ ∀ k, ins r k ∉ p := by
   induction w with
@@ -178,7 +176,7 @@ section Main
 
 variable [DecidableEq R] [DecidableEq K]
 
-/-! ## A. The target trace determines, and is determined by, the occupancy on `S w` -/
+/-! ## The target trace determines, and is determined by, the occupancy on `S w` -/
 
 theorem occTrace_eq_iff (w : List (Letter R K V)) (o o' : R → K) :
     occTrace w o = occTrace w o' ↔ ∀ r ∈ S w, o r = o' r := by
@@ -198,8 +196,6 @@ theorem occTrace_eq_iff (w : List (Letter R K V)) (o o' : R → K) :
       simp only [occTrace, S, List.cons.injEq, Option.some.injEq, ih, Set.mem_insert_iff,
         forall_eq_or_imp]
 
-/-- **Target A.** Two configurations give `w` the same target trace iff they have the same
-occupant in every role that `w` role-repairs before installing it. -/
 theorem targetTrace_eq_iff (w : List (Letter R K V)) (σ σ' : Config R K V) :
     targetTrace w σ = targetTrace w σ' ↔ ∀ r ∈ S w, σ.occ r = σ'.occ r := by
   rw [targetTrace_eq_occTrace, targetTrace_eq_occTrace, occTrace_eq_iff]
@@ -216,12 +212,10 @@ theorem occTrace_append (w u : List (Letter R K V)) (o : R → K) :
   | nil => rfl
   | cons a w ih => cases a <;> simp [occTrace, occAfter, Letter.actOcc, ih]
 
-/-! ## B. Translation into a word without role repairs -/
+/-! ## Translation into a word without role repairs -/
 
 /-- Replace each role repair by a constituent repair of the current occupant, tracking
-installs, starting from occupancy `o`.  The new word reads no occupancy, but the reading is not eliminated: it has moved into
-the record used to translate.  For a known word that record is exactly the occupancy on `S w` (`translate_eq_iff`); if only
-the class of role-repair words is known it is the whole occupancy (`Hypotheses.roleOnly_targetTrace_iff'`). -/
+installs, starting from occupancy `o`. -/
 def translate : List (Letter R K V) → (R → K) → List (Letter R K V)
   | [], _ => []
   | rep k v :: w, o => rep k v :: translate w o
@@ -241,7 +235,6 @@ theorem translate_no_role (w : List (Letter R K V)) (o : R → K) :
     cases a <;> simp only [translate, List.mem_cons, forall_eq_or_imp] <;>
       exact ⟨rfl, ih _⟩
 
-/-- **Target B (soundness).** Running the translation from `σ.occ` is running `w`. -/
 theorem run_translate (w : List (Letter R K V)) (σ : Config R K V) :
     run (translate w σ.occ) σ = run w σ := by
   induction w generalizing σ with
@@ -252,8 +245,6 @@ theorem run_translate (w : List (Letter R K V)) (σ : Config R K V) :
     | ins r k => exact ih (install r k σ)
     | role r v => exact ih (repair (σ.occ r) v σ)
 
-/-- **Target B (exact dependence).** The translation depends on the occupancy exactly through
-its restriction to `S w`. -/
 theorem translate_eq_iff (w : List (Letter R K V)) (o o' : R → K) :
     translate w o = translate w o' ↔ ∀ r ∈ S w, o r = o' r := by
   induction w generalizing o o' with
@@ -272,12 +263,11 @@ theorem translate_eq_iff (w : List (Letter R K V)) (o o' : R → K) :
       simp only [translate, S, List.cons.injEq, Letter.rep.injEq, and_true, ih,
         Set.mem_insert_iff, forall_eq_or_imp]
 
-/-- Translation and target trace carry the same information. -/
 theorem translate_eq_iff_targetTrace_eq (w : List (Letter R K V)) (σ σ' : Config R K V) :
     translate w σ.occ = translate w σ'.occ ↔ targetTrace w σ = targetTrace w σ' := by
   rw [translate_eq_iff, targetTrace_eq_iff]
 
-/-! ## C. Unknown future words -/
+/-! ## Unknown future words -/
 
 theorem occAfter_of_mem_U (w : List (Letter R K V)) (o : R → K) (r : R) (hr : r ∈ U w) :
     occAfter w o r = o r := by
@@ -337,7 +327,6 @@ theorem occAfter_eq_iff (w : List (Letter R K V)) (o o' : R → K) :
     · rw [occAfter_of_mem_U w o r hr, occAfter_of_mem_U w o' r hr, h r hr]
     · exact occAfter_of_not_mem_U w o o' r hr
 
-/-- With at least one condition value, all role-repair futures separate occupancies. -/
 theorem occTrace_all_eq_iff [Nonempty V] (p p' : R → K) :
     (∀ u : List (Letter R K V), occTrace u p = occTrace u p') ↔ p = p' := by
   constructor
@@ -348,12 +337,12 @@ theorem occTrace_all_eq_iff [Nonempty V] (p p' : R → K) :
     simpa [occTrace] using this
   · rintro rfl u; rfl
 
-/-- **Target C.** The target traces of `w ++ u` agree for every future word `u` iff the
-occupancies agree on `S w ∪ U w`.  `Nonempty V` serves this proof only: with `V` empty a configuration exists only if `K`,
-and hence `R`, is empty, and `Hypotheses.targetTrace_future_iff'` states the result without it. -/
-theorem targetTrace_future_iff [Nonempty V] (w : List (Letter R K V)) (σ σ' : Config R K V) :
+theorem targetTrace_future_iff (w : List (Letter R K V)) (σ σ' : Config R K V) :
     (∀ u, targetTrace (w ++ u) σ = targetTrace (w ++ u) σ') ↔
       ∀ r ∈ S w ∪ U w, σ.occ r = σ'.occ r := by
+  rcases isEmpty_or_nonempty V with _ | _
+  · have h : σ.occ = σ'.occ := funext fun r => isEmptyElim (σ.cond (σ.occ r))
+    exact iff_of_true (fun _ => targetTrace_cond_indep _ σ σ' h) fun r _ => congrFun h r
   simp only [targetTrace_eq_occTrace, occTrace_append]
   have key : (∀ u : List (Letter R K V), occTrace w σ.occ ++ occTrace u (occAfter w σ.occ) =
       occTrace w σ'.occ ++ occTrace u (occAfter w σ'.occ)) ↔
@@ -373,15 +362,14 @@ theorem targetTrace_future_iff [Nonempty V] (w : List (Letter R K V)) (σ σ' : 
   · intro h
     exact ⟨fun r hr => h r (Or.inl hr), fun r hr => h r (Or.inr hr)⟩
 
-/-! ## D. Final conditions only -/
+/-! ## Final conditions only -/
 
-/-- Condition-level action of a role-free letter (role letters read the occupancy, given). -/
+/-- Action of a letter on the conditions, at occupancy `o`. -/
 def Letter.actCond (o : R → K) : Letter R K V → (K → V) → (K → V)
   | rep k v, c => Function.update c k v
   | ins _ _, c => c
   | role r v, c => Function.update c (o r) v
 
-/-- Final conditions of a role-free word depend only on the initial conditions. -/
 theorem run_cond_of_no_role (u : List (Letter R K V)) (hu : ∀ a ∈ u, a.isRole = false)
     (σ σ' : Config R K V) (hc : σ.cond = σ'.cond) : (run u σ).cond = (run u σ').cond := by
   induction u generalizing σ σ' with
@@ -394,8 +382,6 @@ theorem run_cond_of_no_role (u : List (Letter R K V)) (hu : ∀ a ∈ u, a.isRol
     | ins r k => exact hc
     | role r v => simp [Letter.isRole] at hu
 
-/-- **Target D (refinement).** Equal conditions and equal target traces give equal final
-conditions. -/
 theorem final_cond_eq_of_targetTrace_eq (w : List (Letter R K V)) (σ σ' : Config R K V)
     (hc : σ.cond = σ'.cond) (ht : targetTrace w σ = targetTrace w σ') :
     (run w σ).cond = (run w σ').cond := by
@@ -433,14 +419,10 @@ theorem run_cond_lastWriteAux (w : List (Letter R K V)) (σ : Config R K V) (m :
       simp only [Letter.act, repairRole, repair, Function.update_apply]
       split_ifs <;> simp [h]
 
-/-- Final conditions are the last writes over the initial conditions. -/
 theorem run_cond_eq (w : List (Letter R K V)) (σ : Config R K V) (k : K) :
     (run w σ).cond k = (lastWrite w σ.occ k).getD (σ.cond k) :=
   run_cond_lastWriteAux w σ _ σ.cond (fun _ => rfl) k
 
-/-- **Target D (exact characterization).** With nontrivial conditions, `w` leaves the same final
-conditions from occupancies `o`, `o'` for *every* common initial condition iff the last-write
-maps agree. -/
 theorem final_cond_all_eq_iff [Nontrivial V] (w : List (Letter R K V)) (o o' : R → K) :
     (∀ c : K → V, (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond) ↔
       lastWrite w o = lastWrite w o' := by
@@ -471,37 +453,41 @@ theorem final_cond_all_eq_iff [Nontrivial V] (w : List (Letter R K V)) (o o' : R
     rw [run_cond_eq, run_cond_eq]
     simp only [h]
 
-/-- With a fixed common initial condition, last-write equality gives final-condition equality
-(the converse fails: `Examples.Witnesses.final_cond_not_lastWrite`). -/
 theorem lastWrite_eq_final_cond (w : List (Letter R K V)) (o o' : R → K) (c : K → V)
     (h : lastWrite w o = lastWrite w o') : (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond := by
   funext k; rw [run_cond_eq, run_cond_eq]; simp only [h]
 
-/-- Last-write equality is implied by target-trace equality. -/
-theorem lastWrite_eq_of_targetTrace_eq [Nontrivial V] (w : List (Letter R K V))
+theorem lastWrite_eq_of_targetTrace_eq (w : List (Letter R K V))
     (o o' : R → K) (h : ∀ r ∈ S w, o r = o' r) : lastWrite w o = lastWrite w o' := by
-  rw [← final_cond_all_eq_iff]
-  intro c
-  apply final_cond_eq_of_targetTrace_eq w ⟨o, c⟩ ⟨o', c⟩ rfl
-  rw [targetTrace_eq_iff]; exact h
+  unfold lastWrite
+  generalize (fun _ => none : K → Option V) = m
+  induction w generalizing o o' m with
+  | nil => rfl
+  | cons a w ih =>
+    cases a with
+    | rep k v => exact ih o o' (by simpa [S] using h) _
+    | ins s k =>
+      refine ih _ _ (fun r hr => ?_) m
+      by_cases hrs : r = s
+      · subst hrs; simp
+      · simp only [Function.update_of_ne hrs]
+        exact h r (by simp [S, hr, hrs])
+    | role s v =>
+      simp only [lastWriteAux, h s (by simp [S])]
+      exact ih o o' (fun r hr => h r (by simp [S, hr])) _
 
-/-! ## E. Only the letter class is known -/
+/-! ## Only the letter class is known -/
 
-/-- **Target E (one boundary).** If only "the word consists of role repairs" is known, no
-restriction of the occupancy suffices: agreement of target traces on every role-repair-only
-word is equality of occupancy. -/
-theorem roleOnly_targetTrace_iff [Nonempty V] (σ σ' : Config R K V) :
+theorem roleOnly_targetTrace_iff (σ σ' : Config R K V) :
     (∀ w : List (Letter R K V), (∀ a ∈ w, a.isRole = true) →
         targetTrace w σ = targetTrace w σ') ↔ σ.occ = σ'.occ := by
   constructor
   · intro h
     funext r
-    obtain ⟨v⟩ := ‹Nonempty V›
-    have := h [role r v] (by simp [Letter.isRole])
+    have := h [role r (σ.cond (σ.occ r))] (by simp [Letter.isRole])
     simpa [targetTrace, Letter.target] using this
   · intro h w _; exact targetTrace_cond_indep w σ σ' h
 
-/-- The union of `S w` over role-repair-only words is every role. -/
 theorem iUnion_S_roleOnly [Nonempty V] (r : R) :
     ∃ w : List (Letter R K V), (∀ a ∈ w, a.isRole = true) ∧ r ∈ S w := by
   obtain ⟨v⟩ := ‹Nonempty V›
@@ -518,8 +504,6 @@ open Replacement.Examples.TwoRoles (Cfg shared separate swapped)
 /-- Repair role `false`, then role `true`, both to `true`. -/
 def w : List (Letter Bool (Fin 2) Bool) := [role false true, role true true]
 
-/-- **Target D witness.** Same initial conditions, swapped occupants: the same final conditions
-(indeed the same last-write map) but different target traces. -/
 theorem final_cond_coarser :
     separate.cond = swapped.cond ∧ (run w separate).cond = (run w swapped).cond ∧
       lastWrite w separate.occ = lastWrite w swapped.occ ∧
@@ -529,8 +513,6 @@ theorem final_cond_coarser :
   · funext k; fin_cases k <;> rfl
   · decide
 
-/-- **At a fixed initial condition, final-condition equality is strictly coarser than
-last-write equality**: a repair to the value already held leaves no trace in the conditions. -/
 theorem final_cond_not_lastWrite :
     let ρ : Cfg := ⟨fun r => if r then 1 else 0, fun _ => true⟩
     let ρ' : Cfg := ⟨fun r => if r then 0 else 1, fun _ => true⟩
@@ -552,8 +534,6 @@ theorem S_w₁ : S w₁ = {true} := by simp [S, w₁]
 theorem U_w₁ : U w₁ = Set.univ := by
   ext r; simp [U, w₁]
 
-/-- **Target C witness.** `w₁`'s own targets agree from `shared` and `swapped`, but a future
-role repair of `false` (a role in `U w₁ \ S w₁`) separates them. -/
 theorem future_needs_more :
     targetTrace w₁ shared = targetTrace w₁ swapped ∧
       targetTrace (w₁ ++ [role false true]) shared ≠ targetTrace (w₁ ++ [role false true]) swapped := by
@@ -563,17 +543,3 @@ theorem future_needs_more :
 end Examples.Witnesses
 
 end Cascade.Organization.Occupancy.TargetTraces
-
-#print axioms Cascade.Organization.Occupancy.TargetTraces.targetTrace_eq_iff
-#print axioms Cascade.Organization.Occupancy.TargetTraces.targetTrace_cond_indep
-#print axioms Cascade.Organization.Occupancy.TargetTraces.mem_S_iff
-#print axioms Cascade.Organization.Occupancy.TargetTraces.run_translate
-#print axioms Cascade.Organization.Occupancy.TargetTraces.translate_eq_iff
-#print axioms Cascade.Organization.Occupancy.TargetTraces.targetTrace_future_iff
-#print axioms Cascade.Organization.Occupancy.TargetTraces.final_cond_eq_of_targetTrace_eq
-#print axioms Cascade.Organization.Occupancy.TargetTraces.final_cond_all_eq_iff
-#print axioms Cascade.Organization.Occupancy.TargetTraces.lastWrite_eq_of_targetTrace_eq
-#print axioms Cascade.Organization.Occupancy.TargetTraces.roleOnly_targetTrace_iff
-#print axioms Cascade.Organization.Occupancy.TargetTraces.Examples.Witnesses.final_cond_coarser
-#print axioms Cascade.Organization.Occupancy.TargetTraces.Examples.Witnesses.future_needs_more
-#print axioms Cascade.Organization.Occupancy.TargetTraces.Examples.Witnesses.final_cond_not_lastWrite

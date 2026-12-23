@@ -4,13 +4,11 @@ import Form.OpenGlue.Extremal
 /-!
 # Route transfer along homomorphisms of completion interpretations
 
-Which of the two structures must have its connections between its own leaves?  Only the source.
-
 * The route formula holds in the interpretation of a structure iff the structure answers the route question yes, when
   its connections run between its leaves (`ans_iff_sat_of_edges'`).  From satisfaction to the answer nothing is needed
   (`ans_of_sat`).
-* So routes transfer along a homomorphism whose source has this property, whatever the target (`ans_of_hom_src`), and
-  the property cannot be dropped at the source (`Examples.SourceEdgeNeeded.need_src`).
+* Routes transfer along a homomorphism whose source has this property, whatever the target (`ans_of_hom_src`), and the
+  property cannot be dropped at the source (`Examples.SourceEdgeNeeded.need_src`).
 * `Cascade.Language.Completions.ans_of_ans_bot_struct` needs containment to be sound but not the presentation to be
   resolved, nor the bottom to be a completion (`Examples.WholeAttached`).  Without resolution, though, the bottom does
   not decide no: every completion can answer yes while the bottom answers no (`unresolved_bot_not_exact`).
@@ -22,7 +20,6 @@ open Cascade.Language Cascade.Language.Completions _root_.Form
 section General
 variable {P : Pres} {G : Comp}
 
-/-- `Cascade.Language.Completions.sat_walkTo` for any structure whose connections run between its leaves. -/
 theorem sat_walkTo' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) (T : List ℕ) :
     ∀ (k v : ℕ) (ρ : Assign ℕ) (a : ℕ), ρ v = some a →
       (sat (compInterp P G) ρ (walkTo T k v) ↔
@@ -68,7 +65,6 @@ theorem walkTo_mp (T : List ℕ) :
     obtain ⟨c, w, hT⟩ := walkTo_mp T k (v + 1) _ b (by simp) hw
     exact ⟨c, .cons he w, hT⟩
 
-/-- `Cascade.Language.Completions.ans_iff_sat` for any structure whose connections run between its leaves. -/
 theorem ans_iff_sat_of_edges' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves)
     (S T : List ℕ) (ℓ : ℕ) :
     P.Ans G S T ℓ ↔ sat (compInterp P G) Assign.empty (routeFml S T ℓ) := by
@@ -136,7 +132,6 @@ theorem B_no : ¬ P.Ans B [1] [1] 1 := by
   simp [B] at ho
 
 theorem B_edges : ∀ e ∈ B.E, e.1 ∈ B.leaves ∧ e.2 ∈ B.leaves := by decide
-/-- There is a homomorphism `f` from `A` to `B`, and only `B` has its connections between its leaves. -/
 theorem need_src : P.Ans A [1] [1] 1 ∧ ¬ P.Ans B [1] [1] 1 ∧
     (∀ e ∈ B.E, e.1 ∈ B.leaves ∧ e.2 ∈ B.leaves) := ⟨A_yes, B_no, B_edges⟩
 end Examples.SourceEdgeNeeded

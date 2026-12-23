@@ -1,4 +1,3 @@
-import CascadeMemory.Language.GapCodes.Exactness
 import CascadeMemory.Reference.Kinds.Existence
 
 /-!
@@ -7,8 +6,8 @@ import CascadeMemory.Reference.Kinds.Existence
 Recoding one answer `a` as another `b` leaves the field of a question unchanged exactly when `a` is not a
 possible answer (`field_recoded_iff`), and determines `b` on a nonempty family exactly when every case answers
 `a` or `b` (`determined_recoded_iff`): with *inapplicable* recoded as *no*, a question that applies in no case
-gets a determined *no*.  The collapse and the negation of the dual-domain readings are those of the gap codes
-(`collapse_toCascade`, `neutralRead_not`).
+gets a determined *no*.  The neutral reading of the negated attribute is the gap-fixing negation of the neutral
+reading (`neutralRead_not`).
 -/
 
 set_option autoImplicit false
@@ -34,16 +33,11 @@ theorem determined_recoded_iff :
 
 end Recode
 
-theorem collapse_toCascade (a : GapCodes.Ans) :
-    collapse (GapCodes.Exactness.toCascade a) = GapCodes.collapse a := by cases a <;> rfl
-
-theorem neutralRead_not {C : Type} (val : C → Bool) (w : DualCase C) {a : GapCodes.Ans}
-    (h : neutralRead val w = GapCodes.Exactness.toCascade a) :
-    neutralRead (fun c => !val c) w = GapCodes.Exactness.toCascade (GapCodes.neg a) := by
-  unfold neutralRead at h ⊢
-  generalize innerRef w = o at h ⊢
-  cases o with
-  | none => cases a <;> simp_all [GapCodes.Exactness.toCascade, GapCodes.neg]
-  | some c => cases hv : val c <;> cases a <;> simp_all [GapCodes.Exactness.toCascade, GapCodes.neg]
+theorem neutralRead_not {C : Type} (val : C → Bool) (w : DualCase C) :
+    neutralRead (fun c => !val c) w = GapCodes.neg (neutralRead val w) := by
+  unfold neutralRead
+  cases innerRef w with
+  | none => rfl
+  | some c => cases h : val c <;> simp [h, GapCodes.neg]
 
 end Cascade.Reference.Kinds.Existence

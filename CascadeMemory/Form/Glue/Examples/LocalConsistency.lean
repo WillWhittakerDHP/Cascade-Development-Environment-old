@@ -3,12 +3,12 @@ import CascadeMemory.Form.Glue.LocalConsistency
 import CascadeMemory.Form.Glue.MultivaluedDependency
 
 /-!
-# Limits of building a gluing carrier up reading by reading
+# Three readings that glue while pairs of them do not
 
-The three readings of `NoEar` glue although two of their kernels do not permute.  On three disjoint copies of it,
-with the readings rotated, all three glue and no two do.  So no rule that adds one reading at a time and keeps gluing at
-every step, whatever its conditions on the step, reaches every family that glues.  That carrier falls into parts
-that no reading connects; `JoinInterface.connected_glues_on_pair` asks about a connected one.
+The three readings of `NoEar` glue although two of their kernels do not permute (`glues_without_permuting`).  On three
+disjoint copies of it, with the readings rotated, all three glue and no two do (`glues_but_no_pair`).  On
+`00, 01, 10, 22` with the two coordinates, the multivalued dependency over the empty overlap and permutability both
+fail, while the join of the kernels is finer than the overlap kernel (`mvd_iff_permute_without_join_eq`).
 -/
 
 set_option autoImplicit false
@@ -92,8 +92,6 @@ theorem glues_but_no_pair :
         ⟨(c, 1), by simp [ker_def, rotated, hj]; decide, by simp [ker_def, rotated, hi]; decide⟩
       exact key j i u hj hi h1 h2
 
-/-- On `00, 01, 10, 22` with the two coordinates, the multivalued dependency over the empty overlap and permutability
-both fail, so they agree, while the join of the kernels is finer than the overlap kernel. -/
 theorem mvd_iff_permute_without_join_eq :
     let v : ∀ _ : Fin 2, Fin 4 → Fin 3 := ![![0, 0, 1, 2], ![0, 1, 0, 2]]
     (¬ ∀ s t, (⊤ : Setoid (Fin 4)) s t → ∃ u, ker (v 0) s u ∧ ker (v 1) u t) ∧ ¬ Permute (ker (v 0)) (ker (v 1)) ∧

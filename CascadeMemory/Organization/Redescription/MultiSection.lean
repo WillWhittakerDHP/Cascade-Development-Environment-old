@@ -70,7 +70,8 @@ def lift (P : Pres) (fib : Nat → List Nat) (extras : List Nat) (G : Comp) : Co
       if P.lic h.1 h.2 = true then some (copy P e.1 h.1, copy P e.2 h.2) else none⟩
 
 theorem point_lt {P : Pres} {h : Nat} (hp : P.isPoint h = true) : h < P.refs.sum + 1 :=
-  Nat.lt_succ_of_le (_root_.Organization.Redescription.le_sum_of_mem' (P.mem_refs_of_isHolder (P.isHolder_of_isPoint hp)))
+  Nat.lt_succ_of_le (_root_.Organization.Redescription.le_sum_of_mem'
+    (P.mem_refs_of_isHolder (P.isHolder_of_isPoint hp)))
 
 theorem copyOwner_copy (P : Pres) (a : Nat) (h : Option Nat) : copyOwner P (copy P a h) = h := by
   cases h with

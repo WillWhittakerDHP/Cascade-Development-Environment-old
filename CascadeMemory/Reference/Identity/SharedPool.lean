@@ -5,10 +5,9 @@ import Mathlib.Data.Fintype.EquivFin
 /-!
 # Tokens for an unlisted bearer, shared by several descriptions
 
-When every description may refer outside its list, the tokens that stand for "another bearer" decide which identities
-are possible: with a single token shared by all, two descriptions that both refer outside have one bearer although
-nothing said so.  Without constraints and reports, a pool of tokens offered to every description leaves every pattern
-of sameness among them possible exactly when it has at least as many tokens as there are descriptions.
+Without constraints and reports, a pool of tokens offered to every description leaves every pattern of sameness among
+the descriptions possible, with all of them referring into the pool, exactly when it has at least as many tokens as
+there are descriptions (`every_pattern_iff`).
 -/
 
 set_option autoImplicit false

@@ -4,17 +4,18 @@ import CascadeMemory.Language.ConsequenceSystems.ReachabilityContraction
 # Reachability with necessary waypoints
 
 Laws that make a waypoint necessary (a route from `a` to `c` gives one from `a` to `b`, or one from `b` to `c`) are
-added to reachability.  One such law creates a triangle.  For laws about the first part of a route, the system has no
-triangle exactly when each law is matched by a converse consequence, and it has exchange exactly when any route
-from a vertex gives all routes from it; laws about the last part are the same with the arcs reversed.
+added to reachability.  One such law on three distinct vertices creates a triangle (`triangle_of_single_law`).  For
+laws about the first part of a route, the system has no triangle exactly when each law is matched by a converse
+consequence (`first_triangle_free_iff`), and it has exchange exactly when any route from a vertex to another gives all
+routes from it (`first_exchange_iff`); laws about the last part are the same with the arcs reversed
+(`last_triangle_free_iff`, `last_exchange_iff`).
 
-A necessary waypoint in the full sense gives both parts, and for laws about both parts together neither property is
-characterized here.  Matching each waypoint by its converses is neither sufficient nor necessary for the absence of
-triangles: there are matched waypoints with a triangle on four vertices (`triangle_of_matched_waypoints`) and
-unmatched ones without a triangle on three (`triangle_free_of_unmatched_waypoint`).  When the laws about the two
-parts may differ, three vertices already carry a matched family with a triangle (`triangle_of_matched_laws`).  A
-condition that is necessary is that no law `a`, `b`, `c` with `a ≠ c` has the route from `a` to `c` independent of
-each of its two parts (`triangle_of_law`).
+For waypoints whose laws give both parts, matching each by its converses is neither sufficient nor necessary for the
+absence of triangles: there are matched waypoints with a triangle on four vertices (`triangle_of_matched_waypoints`)
+and unmatched ones without a triangle on three (`triangle_free_of_unmatched_waypoint`).  When the laws about the two
+parts may differ, three vertices already carry a matched family with a triangle (`triangle_of_matched_laws`).  In a
+system without triangles, for every law `a`, `b`, `c` with `a ≠ c` the route from `a` to `c` follows from one of its
+two parts (`triangle_of_law`).
 -/
 
 set_option autoImplicit false
@@ -131,7 +132,6 @@ private theorem source {S : Set (V × V)} {x y : V} (h : (x, y) ∈ clFirst T S)
   | first _ n _ ih => exact Or.inr (ih.resolve_left n)
   | last l => exact l.elim
 
-/-- Routes from `p` use one arc from `p` only, unless they pass the tail of another arc. -/
 private theorem from_tail {p s u v : V} {x y : V} (h : (x, y) ∈ clFirst T {(p, s), (u, v)}) (hx : x = p) :
     (p, y) ∈ clFirst T {(p, s)} ∨ (p, u) ∈ clFirst T {(p, s)} ∧ (u ≠ p ∨ (p, y) ∈ clFirst T {(u, v)}) := by
   change Route T _ _ x y at h
@@ -312,8 +312,6 @@ theorem last_exchange_iff :
 
 /-! ## Laws about both parts -/
 
-/-- Any route to a vertex other than `0` gives all of them: each law has its converse, and there is a triangle.  The
-laws about the two parts differ. -/
 theorem triangle_of_matched_laws :
     ∃ T H : Fin 3 → Fin 3 → Fin 3 → Prop,
       (∀ a b c, T a b c → a ≠ b → a ≠ c → (a, c) ∈ cl T H {(a, b)}) ∧
@@ -369,7 +367,6 @@ theorem mem_round {L : List (Fin n × Fin n × Fin n)} {A : List (Fin n × Fin n
   simp only [round, List.mem_filter, hp, true_and, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
     bne_iff_ne, List.contains_iff_mem, List.mem_finRange, Prod.exists, or_assoc, and_assoc]
 
-/-- Adding arcs by the rules until none is new computes the closure. -/
 theorem mem_cl_iff_mem_iterate_round (L : List (Fin n × Fin n × Fin n)) (A : List (Fin n × Fin n)) (k : ℕ)
     (hk : ∀ p ∈ round L ((round L)^[k] A), p ∈ (round L)^[k] A) (p : Fin n × Fin n) :
     p ∈ cl (fun a b c => (a, b, c) ∈ L) (fun a b c => (a, b, c) ∈ L) {q | q ∈ A} ↔ p ∈ (round L)^[k] A := by
@@ -413,7 +410,6 @@ private theorem two (f g : Fin n × Fin n) : ({f, g} : Set (Fin n × Fin n)) = {
 
 end Listed
 
-/-- Necessary waypoints that are all recovered from either part of the route, with a triangle. -/
 theorem triangle_of_matched_waypoints :
     ∃ T : Fin 4 → Fin 4 → Fin 4 → Prop,
       (∀ a b c, T a b c → (a, c) ∈ cl T T {(a, b)} ∧ (a, c) ∈ cl T T {(b, c)}) ∧
@@ -431,7 +427,6 @@ theorem triangle_of_matched_waypoints :
       mem_cl_iff_mem_iterate_round matched [(0, 2), (3, 0)] 5 (by decide +kernel)]
     decide +kernel
 
-/-- Necessary waypoints without a triangle, one of which is not recovered from the last part of its route. -/
 theorem triangle_free_of_unmatched_waypoint :
     ∃ T : Fin 3 → Fin 3 → Fin 3 → Prop,
       (∀ e f g, ¬ Triangle (cl T T) e f g) ∧ T 0 1 2 ∧ (0, 2) ∉ cl T T {(1, 2)} := by

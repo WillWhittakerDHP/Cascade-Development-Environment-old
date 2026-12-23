@@ -3,11 +3,11 @@ import CascadeMemory.Reorganization.Refinement.Directional
 /-!
 # Correspondences keep answers
 
-`fsem_org` at the level of answers.  If constituency, and each further kind of organizational atom that the constraints and the question
-use, correspond on bearers that include every candidate, and no law reads the organization, then the input with the new organization and
-its constraints renamed by `Fml.mapOrg` answers the renamed question as before.  `Refines` gives these correspondences on the old
-bearers, under the premises of `Refines.memberCorrespondence`, `inComponentCorrespondence_of` and `reachCorrespondence_of`; so the
-candidates must then be old bearers.
+`fsem_org` at the level of answers.  If constituency, and each further kind of organizational atom that the constraints
+and the question use, correspond on bearers that include every candidate, and no law reads the organization, then the
+input with the new organization and its constraints renamed by `Fml.mapOrg` answers the renamed question as before.
+`Refines` gives these correspondences on the old bearers, under the premises of `Refines.memberCorrespondence`,
+`inComponentCorrespondence_of` and `reachCorrespondence_of`; so the candidates must then be old bearers.
 -/
 
 set_option autoImplicit false

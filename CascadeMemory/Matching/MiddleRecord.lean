@@ -5,12 +5,12 @@ import Mathlib.SetTheory.Cardinal.SchroederBernstein
 /-!
 # What a composite assignment needs from its middle region
 
-A composite can relate every pair although the middle region has points no source reaches and points without a
-target.  A composite assignment picks a middle point for each source, possibly the same one for several.  How many
-sources pick each middle point is what the second step needs to know, and no less will do for all second steps
-(`continues_iff_fibers`).  For finitely many sources, a composite assignment exists just when some number of copies of
-each middle point is filled exactly by the first step and sent on by the second (`assignment_compVia_iff`), which are
-two separate checks.
+A composite can relate every pair, and be a matching, although the middle region has points no source reaches and
+points without a target (`composite_matching_neither_coverage`).  Two choices of a middle point for each source can be
+continued along the same second steps exactly when equally many sources pick each middle point (`continues_iff_fibers`).
+For finitely many sources, a composite assignment exists exactly when, for some number `n b` of copies of each middle
+point `b`, the sources match onto the copies along the first step and the copies have an assignment along the second
+(`assignment_compVia_iff`).
 -/
 
 set_option autoImplicit false
@@ -53,7 +53,6 @@ theorem continues_iff_fibers {A B : Type} (f f' : A → B) :
 
 variable {A B C : Type} {R : A → B → Prop} {S : B → C → Prop} {U : Set A} {V : Set B} {W : Set C}
 
-/-- `n b` is the number of sources that go through the middle point `b`. -/
 theorem assignment_compVia_iff [Finite U] :
     Assignment (compVia R S V) U W ↔ ∃ n : V → ℕ,
       Matching (fun a (p : Σ b, Fin (n b)) => R a p.1) U Set.univ ∧

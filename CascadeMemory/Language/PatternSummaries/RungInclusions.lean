@@ -3,10 +3,12 @@ import CascadeMemory.Language.PatternSummaries.Retention
 import CascadeMemory.Language.PatternSummaries.Separations
 
 /-!
-# Inclusions between the rungs
+# Implications between the pattern invariants
 
-Each of support, down-closure and union of patterns determines the next, and multiplicities clipped at `r ≥ 1`
-determine the support; at `r = 0` they say nothing.
+Each of support, down-closure and union of patterns determines the next (`down_eq_union_eq` for the last step; the
+down-closure is a function `down` of the support), and multiplicities clipped at `r ≥ 1` determine the support
+(`clipped_supp`); at `r = 0` they are the same for all descriptions (`clipped_zero`).  An invariant that determines the
+answers to all Boolean existential tests takes at least `2 ^ 2 ^ card F` values (`complete_C_invariant_range`).
 -/
 
 namespace Cascade.Language.PatternSummaries.RungInclusions
@@ -16,11 +18,6 @@ open Finset PatternSummaries
 variable {F : Type} [Fintype F] [DecidableEq F]
 variable {X Y : Type} [Fintype X] [Fintype Y]
 
-/-- Support determines the down-closure (C finer than B). -/
-theorem supp_eq_down_eq (t : X → Finset F) (u : Y → Finset F) (h : supp t = supp u) :
-    down (supp t) = down (supp u) := by rw [h]
-
-/-- Down-closure determines the union of patterns (B finer than A). -/
 theorem down_eq_union_eq (t : X → Finset F) (u : Y → Finset F)
     (h : down (supp t) = down (supp u)) : univ.biUnion t = univ.biUnion u := by
   rw [← marginals_iff]
@@ -28,7 +25,6 @@ theorem down_eq_union_eq (t : X → Finset F) (u : Y → Finset F)
   have := (conj_iff_down t u).2 h {f}
   simpa using this
 
-/-- Clipped counts at any r ≥ 1 determine support (D finer than C). -/
 theorem clipped_supp (r : ℕ) (hr : 1 ≤ r) (t : X → Finset F) (u : Y → Finset F)
     (h : ∀ T, min (mult t T) r = min (mult u T) r) : supp t = supp u := by
   ext T
@@ -41,11 +37,9 @@ theorem clipped_supp (r : ℕ) (hr : 1 ≤ r) (t : X → Finset F) (u : Y → Fi
   rw [key, key]
   omega
 
-/-- At r = 0 the threshold rung is vacuous: every two descriptions agree. -/
 theorem clipped_zero (t : X → Finset F) (u : Y → Finset F) :
     ∀ T, min (mult t T) 0 = min (mult u T) 0 := by intro T; simp
 
-/-- The counting bound `complete_C_invariant_card` for the values taken, with no finiteness of `β`. -/
 theorem complete_C_invariant_range {β : Type}
     (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
     (hι : ∀ (X Y : Type) [Fintype X] [Fintype Y] (t : X → Finset F) (u : Y → Finset F),

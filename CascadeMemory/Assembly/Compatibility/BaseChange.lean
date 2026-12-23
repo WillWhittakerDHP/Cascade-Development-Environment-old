@@ -7,14 +7,13 @@ import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
 Restricting by outside evidence and then hiding gives the same inside parts as passing the evidence along a relation
 `K`, for every evidence, iff `K x y` says that `x` and `y` have a common admitted witness (`image_restrict_iff`).  The
-admitted family and `K` are arbitrary here, so this covers a change of admissibility or of the interface maps between
-the two routes.  Base change relative to a family is base change of the square on its attained values
-(`amalg_iff_bc_attained`).  For a plain square it is commutation, middle exchange, and attainment of both members of
-every matching pair (`bc_iff_exchange`); the first two do not suffice (`exchange_without_bc`).  Where base
-change fails for some evidence, it fails at a single outside value in that evidence (`exists_col_ssubset`), and that
-value need not determine the inside part (`narrows_without_determining`).
-Conversely the outside part can determine the inside part where base change holds, and then the interface value
-already does (`interface_determines_iff`).
+admitted family and `K` are arbitrary here.  Base change relative to a family is base change of the square on its
+attained values (`amalg_iff_bc_attained`).  For a plain square it is commutation, middle exchange, and attainment of
+both members of every matching pair (`bc_iff_exchange`); the first two do not suffice (`exchange_without_bc`).  Where
+base change fails for some evidence, it fails at a single outside value in that evidence (`exists_col_ssubset`), and
+that value need not determine the inside part (`narrows_without_determining`). Conversely the outside part can
+determine the inside part where base change holds, and then the interface value already does
+(`interface_determines_iff`).
 -/
 
 set_option autoImplicit false

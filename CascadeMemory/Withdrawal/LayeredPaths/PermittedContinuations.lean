@@ -10,8 +10,8 @@ Under the promise that every table entry extends to a whole, a continuation is p
 use the same interface values.  So no permitted continuation separates two left sides, on whether both valves can be
 open, iff equal supports imply equal open rows (`unseparated_iff`).  This relation fails to be transitive at two sides
 with one support and different open rows, through any side of another support, and `card_nontransitive` counts these
-triples among the nonempty left sides: with the first and third side in either order there are 432 for two interface
-values and 31536 for three.
+triples among the nonempty left sides, each given by its columns: with the first and third side in either order there
+are 432 for two interface values and 31536 for three.
 -/
 
 set_option autoImplicit false
@@ -23,7 +23,8 @@ open Finset
 variable {T : Type*}
 
 theorem unseparated_iff {L L' : Bool → T → Prop} :
-    (∀ (C : T → T → Prop) (R : T → Bool → Prop), AllExtend L C R → AllExtend L' C R → (BothOpen L C R ↔ BothOpen L' C R)) ↔
+    (∀ (C : T → T → Prop) (R : T → Bool → Prop), AllExtend L C R → AllExtend L' C R →
+        (BothOpen L C R ↔ BothOpen L' C R)) ↔
       ((∀ s, (∃ u, L u s) ↔ ∃ u, L' u s) → ∀ s, L true s ↔ L' true s) := by
   constructor
   · intro h e t
@@ -46,14 +47,14 @@ theorem unseparated_iff {L L' : Bool → T → Prop} :
       fun ⟨u, hu⟩ => let ⟨s', _, hC, _⟩ := h₂.1 u s hu; (h₁.2.1 s s' hC).1⟩
     simp only [BothOpen, e]
 
-/-- Left sides are given by their columns. -/
 theorem card_nontransitive [Fintype T] :
     let near : (T → Bool → Bool) → (T → Bool → Bool) → Prop := fun c d => ∀ (C : T → T → Prop) (R : T → Bool → Prop),
       AllExtend (fun u t => c t u) C R → AllExtend (fun u t => d t u) C R →
         (BothOpen (fun u t => c t u) C R ↔ BothOpen (fun u t => d t u) C R)
     {p : (T → Bool → Bool) × (T → Bool → Bool) × (T → Bool → Bool) | (∃ t u, p.1 t u) ∧ (∃ t u, p.2.1 t u) ∧
       (∃ t u, p.2.2 t u) ∧ near p.1 p.2.1 ∧ near p.2.1 p.2.2 ∧ ¬ near p.1 p.2.2}.ncard =
-    ∑ s ∈ range (Fintype.card T + 1), (Fintype.card T).choose s * ((9 ^ s - 5 ^ s) * (4 ^ Fintype.card T - 1 - 3 ^ s)) := by
+    ∑ s ∈ range (Fintype.card T + 1), (Fintype.card T).choose s *
+      ((9 ^ s - 5 ^ s) * (4 ^ Fintype.card T - 1 - 3 ^ s)) := by
   classical
   intro near
   let support (c : T → Bool → Bool) : Finset T := {t | c t ≠ fun _ => false}
@@ -74,9 +75,11 @@ theorem card_nontransitive [Fintype T] :
     simp only [A, mem_filter, mem_univ, true_and, Finset.ext_iff, Fintype.mem_piFinset]
     refine forall_congr' fun t => ?_
     by_cases h : t ∈ S <;> simp [h, support]
-  let B (S : Finset T) : Finset ((T → Bool → Bool) × (T → Bool → Bool)) := {p ∈ A S ×ˢ A S | ∀ t, p.1 t true = p.2 t true}
+  let B (S : Finset T) : Finset ((T → Bool → Bool) × (T → Bool → Bool)) :=
+    {p ∈ A S ×ˢ A S | ∀ t, p.1 t true = p.2 t true}
   have hB (S : Finset T) : #(B S) = 5 ^ #S := by
-    let W : Finset ((Bool → Bool) × (Bool → Bool)) := {p | p.1 ≠ (fun _ => false) ∧ p.2 ≠ (fun _ => false) ∧ p.1 true = p.2 true}
+    let W : Finset ((Bool → Bool) × (Bool → Bool)) :=
+      {p | p.1 ≠ (fun _ => false) ∧ p.2 ≠ (fun _ => false) ∧ p.1 true = p.2 true}
     rw [show 5 = #W by decide, ← pi _ ((fun _ => false, fun _ => false) : (Bool → Bool) × (Bool → Bool))]
     refine card_equiv (Equiv.arrowProdEquivProdArrow T (fun _ => Bool → Bool) fun _ => Bool → Bool).symm fun p => ?_
     simp only [B, A, mem_filter, mem_product, mem_univ, true_and, Finset.ext_iff, Fintype.mem_piFinset, ← forall_and]
@@ -87,7 +90,8 @@ theorem card_nontransitive [Fintype T] :
     rw [card_sdiff_of_subset, card_compl, hA, hA]
     · simp
     · intro c hc; simp only [A, mem_filter, mem_univ, true_and, mem_compl] at hc ⊢; rwa [hc]
-  rw [Set.ncard_eq_toFinset_card', card_eq_sum_card_fiberwise (f := fun p => support p.1) (t := univ.powerset) (by simp),
+  rw [Set.ncard_eq_toFinset_card', card_eq_sum_card_fiberwise (f := fun p => support p.1) (t := univ.powerset)
+    (by simp),
     ← card_univ (α := T)]
   simp only [← smul_eq_mul ((#(univ : Finset T)).choose _)]
   rw [← sum_powerset_apply_card fun s => (9 ^ s - 5 ^ s) * (4 ^ #(univ : Finset T) - 1 - 3 ^ s)]
@@ -97,7 +101,8 @@ theorem card_nontransitive [Fintype T] :
     exact fun p hp => (ne _).1 hp.1
   rw [card_univ, ← hY S hS, show 9 ^ #S - 5 ^ #S = #((A S ×ˢ A S) \ B S) by
     rw [card_sdiff_of_subset (filter_subset _ _), card_product, hA, hB, ← mul_pow]; norm_num, ← card_product]
-  refine card_nbij' (fun p => ((p.1, p.2.2), p.2.1)) (fun p => (p.1.1, p.2, p.1.2)) ?_ ?_ (fun _ _ => rfl) fun _ _ => rfl
+  refine card_nbij' (fun p => ((p.1, p.2.2), p.2.1)) (fun p => (p.1.1, p.2, p.1.2)) ?_ ?_
+    (fun _ _ => rfl) fun _ _ => rfl
   · rintro ⟨x, y, z⟩ h
     simp only [coe_filter, Set.mem_toFinset, Set.mem_setOf_eq, ne, near_iff] at h
     simp [A, B]

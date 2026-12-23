@@ -3,11 +3,10 @@ import CascadeMemory.Dynamics.Reactions.OrthogonalSteps
 /-!
 # Reactions whose emissions are sensed one step later
 
-Sensing the previous step's emissions, a composite always has exactly one next step, whether or not it has a
-consistent same-step response: the composite of `¬a / b` and `b / a` runs through a cycle of four and never settles
-(`Compose.delayed_cycle`).  Such a coupling can lack a successor only when a joint admissibility condition excludes
-the one it has.  If a monotone reaction under constant external events, starting from no emissions, does come to
-rest, it rests at the least consistent step (`iterate_eq_lfp_of_rest`).
+When the previous step's emissions are sensed, `stepMap F E` gives the next step.  The composite of `¬a / b` and
+`b / a`, which has no consistent same-step response, runs through a cycle of four (`Compose.delayed_cycle`).  If a
+monotone reaction under constant external events, starting from no emissions, comes to rest, it rests at the least
+consistent step (`iterate_eq_lfp_of_rest`).
 -/
 
 set_option autoImplicit false

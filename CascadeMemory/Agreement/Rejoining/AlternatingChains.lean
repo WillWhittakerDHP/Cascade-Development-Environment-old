@@ -6,8 +6,8 @@ import Mathlib.Algebra.Group.Nat.Even
 
 Every position of a chain of two-valued parts with neighbours different has both values feasible, whatever the number of
 parts (`proj_alternating`), but the two ends differ exactly when the number of parts is even (`alternating_ends`).  So
-closing the cycle keeps every member for an even number of parts and none for an odd number, and feasible values, the
-same in both cases, do not tell which: the relation between the ends has to be passed on.
+the members whose ends also differ are all of them for an even number of parts and none for an odd number, with the
+same feasible values in both cases.
 -/
 
 set_option autoImplicit false

@@ -1,20 +1,18 @@
 import CascadeMemory.Contact.Tilings.Contact
 
 /-!
-# What the tiling contact results rest on
+# Density and gap patterns in the contact of tilings
 
-1. Density is needed on both sides. In `ℤ` (not densely ordered), with the `Sorted` clauses
+1. Density is needed in `IsTiling.meets_iff_adj` and `Sorted.adj_of_meets`.  In `ℤ`, with the clauses of `Sorted`
    written out:
    * `int_covers_not_meets`: `[0,1]`, `[2,3]` are nondegenerate, sorted, with disjoint open
-     interiors, their union is `[0,3]`, yet they do not meet (covering without contact);
-   * `int_meets_nonadjacent`: `[0,2]`, `[1,3]`, `[2,4]` likewise nondegenerate, sorted and with disjoint
-     open interiors, yet intervals 0 and 2 meet (contact outside adjacency: `Sorted.adj_of_meets` fails).
-2. `leftOrder_const_on_sorted`: on the whole sorted family the left-endpoint order is the index
-   order, so it is constant there and carries no information: `not_resolves_sorted_leftOrder` says no more
-   than that a constant observation does not resolve contact.
-3. `contact_iff_gapPattern`, `resolves_sorted_gapPattern`: on the sorted family contact is
-   determined by the gap pattern (which consecutive pairs share an endpoint).  On the tilings the gap
-   pattern is constant, which is why any observation resolves contact there (`resolves_tile`).
+     interiors, their union is `[0,3]`, yet they do not meet;
+   * `int_meets_nonadjacent`: `[0,2]`, `[1,3]`, `[2,4]` are likewise nondegenerate, sorted and with disjoint
+     open interiors, yet intervals 0 and 2 meet (`Sorted.adj_of_meets` fails).
+2. `leftOrder_const_on_sorted`: on the sorted families the left-endpoint order is the index
+   order, so it is constant there.
+3. `contact_iff_gapPattern`, `resolves_sorted_gapPattern`: on the sorted families contact is
+   determined by the gap pattern (which consecutive pairs share an endpoint).
 -/
 
 set_option linter.unusedSectionVars false

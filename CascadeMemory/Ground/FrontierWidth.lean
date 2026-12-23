@@ -9,7 +9,7 @@ The width of an order of the variables is the largest number of variables a pref
 outside the prefix still reads them or they are the output (`Cascade.Frontier.Problem.Needed`).  In an order of width
 at most `w` the exact search counts at most `D ^ (w + 1)` operations, up to a factor linear in the problem, whether or
 not the constraints form a cycle (`run_ops_le_width`).  Constraints around one cycle have an order of width at most
-two besides the output (`needed_cycle`).  The order is given; finding a narrow one is another problem.
+two besides the output (`needed_cycle`).
 -/
 
 set_option autoImplicit false
@@ -84,7 +84,6 @@ theorem costBound_le {pos : GV → ℕ} (hp : pb.PosOK pos (slowLast pb pos)) (h
     rw [← e1, ← e2]
     nlinarith
 
-/-- The search is the exact one: `Cascade.posOK_slow` gives the hypothesis of `run_spec` and `run_output`. -/
 theorem run_ops_le_width (hnd : pb.vars.Nodup) (hcov : ∀ c ∈ pb.cs, ∀ u ∈ c.vars, u ∈ pb.vars) (hD : 1 ≤ D)
     (hdom : ∀ u ∈ pb.vars, (pb.dom u).length ≤ D) (hw : ∀ i, {u | pb.Needed (pb.vars.take i) u}.ncard ≤ w) :
     ∃ F S ops mx, pb.run (slowPos pb.vars) (slowLast pb (slowPos pb.vars)) none = .done F S ops mx ∧
@@ -99,7 +98,6 @@ theorem run_ops_le_width (hnd : pb.vars.Nodup) (hcov : ∀ c ∈ pb.cs, ∀ u �
   rw [(perm.map _).sum_eq, perm.length_eq] at this
   simpa [annotate, Function.comp_def] using this
 
-/-- `v 0, …, v (n - 1)` lie on a cycle and each constraint reads only two neighbours. -/
 theorem needed_cycle {n : ℕ} {v : ℕ → GV} (hnd : pb.vars.Nodup) (hv : pb.vars = (List.range n).map v)
     (hc : ∀ c ∈ pb.cs, ∃ j < n, ∀ u ∈ c.vars, u = v j ∨ u = v ((j + 1) % n)) {i : ℕ} {u : GV}
     (hu : pb.Needed (pb.vars.take i) u) : pb.out u = true ∨ u = v 0 ∨ u = v (i - 1) := by

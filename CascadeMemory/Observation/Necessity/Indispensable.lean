@@ -9,8 +9,12 @@ import Mathlib.Tactic.TFAE
 
 In a finite catalogue that resolves the question, an observation lies in every inclusion-minimal resolving set
 exactly when the catalogue without it does not resolve, and exactly when it alone separates some two admitted
-situations with different answers.  When the catalogue does not resolve, the first (vacuously) and the
-second hold of every observation, and the third can fail.
+situations with different answers (`indispensable_tfae`).  When the catalogue does not resolve, the first (vacuously)
+and the second hold of every observation, and the third can fail (`Examples.indispensable_unresolved`).
+
+Both coordinates of a pair are needed for the pair.  If each rests on its own premise, withdrawing either premise leaves
+the other coordinate resolved; if both rest on one premise, withdrawing it leaves neither
+(`Examples.irredundant_whatever_the_premises`).
 -/
 
 set_option autoImplicit false
@@ -41,7 +45,6 @@ theorem indispensable_tfae (hC : C.Finite) (h : ResolvesBy Γ obs C q) (i : ι) 
 
 namespace Examples
 
-/-- The only observation is constant and the question is not, so nothing resolves. -/
 theorem indispensable_unresolved :
     let obs : Unit → Bool → Unit := fun _ _ => ()
     (∀ S, ¬ ResolvesBy Set.univ obs S id) ∧
@@ -52,13 +55,12 @@ theorem indispensable_unresolved :
 /-- The two coordinates of a pair. -/
 def coord (i : Bool) (m : Bool × Bool) : Bool := bif i then m.2 else m.1
 
-/-- Both coordinates are needed, whatever they rest on.  If each rests on its own premise, withdrawing either
-premise leaves the other coordinate settled; if both rest on one premise, withdrawing it leaves neither. -/
 theorem irredundant_whatever_the_premises :
     Irredundant Set.univ coord Set.univ id ∧
       (∀ p, ResolvesBy Set.univ coord {i | p ∉ ({i} : Set Bool)} (coord !p)) ∧
       ∀ i, ¬ ResolvesBy Set.univ coord {_i | true ∉ ({true} : Set Bool)} (coord i) := by
-  simp only [Irredundant, resolvesBy_iff, Set.mem_univ, true_imp_iff, true_and, not_true, false_imp_iff, Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
+  simp only [Irredundant, resolvesBy_iff, Set.mem_univ, true_imp_iff, true_and, not_true, false_imp_iff,
+    Set.mem_sdiff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
   decide
 
 end Examples

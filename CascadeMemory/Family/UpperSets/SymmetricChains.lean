@@ -6,8 +6,9 @@ import Mathlib.Tactic.IntervalCases
 
 The subsets of an `n`-set split into chains, each with one member of every size from some `r` to `n - r`, in such a way
 that for consecutive `K ⊂ L ⊂ M` on a chain the relative complement `K ∪ (M \ L)` of `L` lies on a chain two shorter
-(`exists_symmetricChains`).  The chains are those of the usual recursion: from `C₀ ⊂ … ⊂ C_k` and a new point `x` come
-`C₀ ⊂ … ⊂ C_k ⊂ C_k ∪ {x}` and, for `k ≥ 1`, `C₀ ∪ {x} ⊂ … ⊂ C_{k-1} ∪ {x}`.
+(`exists_symmetricChains`).  There `b K` names the chain of `K`, a chain with one member of every size from `#(b K)` to
+`n - #(b K)`.  The chains come from recursion: `C₀ ⊂ … ⊂ C_k` and a new point `x` give `C₀ ⊂ … ⊂ C_k ⊂ C_k ∪ {x}` and,
+for `k ≥ 1`, `C₀ ∪ {x} ⊂ … ⊂ C_{k-1} ∪ {x}`.
 -/
 
 set_option autoImplicit false
@@ -18,8 +19,6 @@ open Finset
 
 variable {α : Type*} [DecidableEq α]
 
-/-- `b` names the chain of each subset of `S`, and the chain named `b K` has one member of every size from `#(b K)` to
-`#S - #(b K)`, so its length is `#S - 2 * #(b K) + 1`. -/
 theorem exists_symmetricChains (S : Finset α) : ∃ b : Finset α → Finset α, ∀ K ⊆ S,
     (b K ⊆ K ∧ #K + #(b K) ≤ #S) ∧
     (∀ L ⊆ S, b L = b K → #K ≤ #L → K ⊆ L) ∧

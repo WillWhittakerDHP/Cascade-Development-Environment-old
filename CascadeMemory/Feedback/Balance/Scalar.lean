@@ -4,20 +4,18 @@ import CascadeMemory.Feedback.Balance.LoopWellPosedness
 open Cascade.Feedback.Balance (SlopeAgg)
 
 /-!
-# Scalar feedback balances: slope aggregates, the drive fibre, contraction, boundary examples, evolution
+# Scalar feedback balances: the drive fibre, contraction, boundary examples, evolution
 
-The loop balance at drive `u` is `p s = t (u - h s)`.  `SlopeAgg` is `Cascade.Feedback.Balance.SlopeAgg`; this file adds
-its lemmas `bijective` and `abs_le` (in the structure's namespace, so `hS.bijective`, `hS.abs_le`).
+The loop balance at drive `u` is `p s = t (u - h s)`.
 
 * `Fibre.*`: the fibres of the drive map `U e = e + h k e` are the balances, so balances
   exist, are at most one, or are unique at every drive iff `U` is surjective, injective or bijective.
 * `Contraction.*`: with `p` of lower slope `m > 0`, `t` `Λ`-Lipschitz, `h ≥ 0`, `Λ h < m`,
   `Φ s = p⁻¹ (t (u - h s))` is a `Λ h / m`-contraction whose fixed points are exactly the balances,
-  and `|Φ^[n] s₀ - s*| ≤ (Λ h / m)^n |s₀ - s*|` at a balance `s*`.  That there is exactly one balance
-  is `Cascade.Feedback.Balance.small_gain_nonlinear_pool`, which needs no sign condition on `Λ`.
-* `Examples.ZeroMargin.*`, `Examples.NegativeMargin.*`: `p s = s + s³` (lower slope 1), `t y = -y`, `h = 1`: a unique
-  balance at every drive, but the response is not bounded by any `L |u|` near `0`; `p s = s`, `t y = -2y`:
-  unique balance `s = 2u`.
+  and `|Φ^[n] s₀ - s*| ≤ (Λ h / m)^n |s₀ - s*|` at a balance `s*`.
+* `Examples.ZeroMargin.*`: `p s = s + s³` (lower slope `1`), `t y = -y`, `h = 1`, so the margin `m - c h` is `0`: a
+  unique balance at every drive, but the response is not bounded by any `L |u|` near `0`.
+* `Examples.NegativeMargin.*`: `p s = s`, `t y = -2y`, `h = 1`, with margin `1 - 2 < 0`: the unique balance is `s = 2u`.
 * `Evolution.*`: for the balance `s = 2(u - s)`, the iteration `s ↦ 2(u - s)` satisfies
   `s_n - s* = (-2)^n (s₀ - s*)`, while `s(τ) = s* + (s₀ - s*) exp(-3τ)` solves `ds/dτ = 2u - 3s`, tends to `s*`,
   and is the only solution with that initial value.
@@ -32,10 +30,8 @@ namespace Cascade.Feedback.Balance.SlopeAgg
 
 variable {F : ℝ → ℝ} {m : ℝ}
 
-
 theorem bijective (h : SlopeAgg F m) : Function.Bijective F := ⟨h.injective, h.surjective⟩
 
-/-- Two-sided form of the slope bound. -/
 theorem abs_le (h : SlopeAgg F m) (s t : ℝ) : m * |s - t| ≤ |F s - F t| := by
   rcases le_total s t with hst | hst
   · have := h.slope s t hst
@@ -61,11 +57,10 @@ def k (e : ℝ) : ℝ := p.symm (t e)
 /-- The drive map `U e = e + h k e`. -/
 def U (e : ℝ) : ℝ := e + h * k p t e
 
-/-- Balances at drive `u`, over the whole real line: nothing says that `s` lies in the domain where `p` and `t` are
-justified as member laws. -/
+/-- `s` is a balance at drive `u`. -/
 def Balance (u s : ℝ) : Prop := p s = t (u - h * s)
 
-/-- **Fibres of the drive map are the balances.** -/
+/-- The fibres of the drive map are the balances. -/
 def fibreEquiv (u : ℝ) : {e // U p t h e = u} ≃ {s // Balance p t h u s} where
   toFun e := ⟨k p t e.1, by
     have he : e.1 + h * k p t e.1 = u := e.2
@@ -147,16 +142,13 @@ theorem p_pinv (hS : SlopeAgg p m) (y : ℝ) : p (pinv hS y) = y :=
 theorem pinv_p (hS : SlopeAgg p m) (s : ℝ) : pinv hS (p s) = s :=
   (Equiv.ofBijective p (hS.bijective)).symm_apply_apply s
 
-/-- `p⁻¹` is `1/m`-Lipschitz. -/
 theorem pinv_lip (hS : SlopeAgg p m) (a b : ℝ) : m * |pinv hS a - pinv hS b| ≤ |a - b| := by
   have := hS.abs_le (pinv hS a) (pinv hS b)
   rwa [p_pinv hS, p_pinv hS] at this
 
-/-- The iteration map, a way of computing the balance.  Its convergence says nothing about a physical trajectory, which
-needs an evolution law of its own, and its divergence says nothing against existence or uniqueness of the balance. -/
+/-- The iteration map whose fixed points are the balances. -/
 def Φ (hS : SlopeAgg p m) (t : ℝ → ℝ) (h u : ℝ) (s : ℝ) : ℝ := pinv hS (t (u - h * s))
 
-/-- **Fixed points of `Φ` are exactly the balances.** -/
 theorem fixed_iff_balance (hS : SlopeAgg p m) (u s : ℝ) :
     Φ hS t h u s = s ↔ p s = t (u - h * s) := by
   constructor
@@ -166,7 +158,6 @@ theorem fixed_iff_balance (hS : SlopeAgg p m) (u s : ℝ) :
     exact hp
   · intro e; unfold Φ; rw [← e, pinv_p hS]
 
-/-- **`Φ` is a `Λ h / m`-contraction.** -/
 theorem contraction (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x - y|) (hh : 0 ≤ h)
     (u s s' : ℝ) : |Φ hS t h u s - Φ hS t h u s'| ≤ (Λ * h / m) * |s - s'| := by
   have hm := hS.pos
@@ -179,7 +170,6 @@ theorem contraction (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x -
   unfold Φ
   nlinarith [abs_nonneg (pinv hS (t (u - h * s)) - pinv hS (t (u - h * s')))]
 
-/-- **Geometric convergence to any balance.** -/
 theorem iterate_rate (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x - y|) (hh : 0 ≤ h)
     (u s₀ sstar : ℝ) (hstar : p sstar = t (u - h * sstar)) (n : ℕ) :
     |(Φ hS t h u)^[n] s₀ - sstar| ≤ (Λ * h / m) ^ n * |s₀ - sstar| := by
@@ -210,7 +200,6 @@ noncomputable section
 def p (s : ℝ) : ℝ := s + s ^ 3
 def t (y : ℝ) : ℝ := -y
 
-/-- `p` has lower slope `1`: the difference quotient is `1 + a² + ab + b² ≥ 1`. -/
 theorem p_slope : SlopeAgg p 1 where
   pos := one_pos
   cont := by unfold p; fun_prop
@@ -221,13 +210,11 @@ theorem p_slope : SlopeAgg p 1 where
       nlinarith [sq_nonneg (r + s), sq_nonneg r, sq_nonneg s]
     nlinarith
 
-/-- The target `t y = -y` has downward slope exactly `1`, so with `h = 1` the margin `m - c h` is `0`. -/
 theorem t_downward (x y : ℝ) (hxy : x ≤ y) : t y - t x = -(1 * (y - x)) := by unfold t; ring
 
 theorem balance_iff (u s : ℝ) : p s = t (u - 1 * s) ↔ s ^ 3 = -u := by
   unfold p t; constructor <;> intro h <;> linarith
 
-/-- **A unique balance at every drive.** -/
 theorem existsUnique (u : ℝ) : ∃! s, p s = t (u - 1 * s) := by
   simp only [balance_iff]
   have hmono : StrictMono (fun s : ℝ => s ^ 3) := Odd.strictMono_pow (by decide)
@@ -246,8 +233,6 @@ theorem existsUnique (u : ℝ) : ∃! s, p s = t (u - 1 * s) := by
         linarith [neg_le_abs u])
   exact ⟨s, hs, fun s' hs' => hmono.injective (hs'.trans hs.symm)⟩
 
-/-- **No bound `|s| ≤ L |u|` near zero**: the response is not Lipschitz at drive `0`
-(compare `u = -ε³`, `s = ε`). -/
 theorem not_lipschitz_at_zero :
     ¬ ∃ L δ : ℝ, 0 < δ ∧ ∀ u s, |u| < δ → p s = t (u - 1 * s) → |s| ≤ L * |u| := by
   rintro ⟨L, δ, hδ, hb⟩
@@ -282,12 +267,9 @@ end Cascade.Feedback.Balance.Scalar.Examples.ZeroMargin
 namespace Cascade.Feedback.Balance.Scalar.Examples.NegativeMargin
 noncomputable section
 
-/-- `p s = s` (slope `1`), `t y = -2y` (downward slope `2`), `h = 1`: margin `1 - 2 < 0`, yet the balance
-is unique and globally Lipschitz, `s = 2u`. -/
 theorem balance_iff (u s : ℝ) : s = -2 * (u - 1 * s) ↔ s = 2 * u := by
   constructor <;> intro h <;> linarith
 
-/-- **A unique balance at every drive**, despite the negative margin. -/
 theorem existsUnique (u : ℝ) : ∃! s : ℝ, s = -2 * (u - 1 * s) :=
   ⟨2 * u, (balance_iff u _).2 rfl, fun s hs => (balance_iff u s).1 hs⟩
 
@@ -304,14 +286,11 @@ end Cascade.Feedback.Balance.Scalar.Examples.NegativeMargin
 namespace Cascade.Feedback.Balance.Scalar.Evolution
 noncomputable section
 
-/-- The balance of `s = 2 (u - s)` is `s* = 2u/3`. -/
 theorem balance_iff (u s : ℝ) : s = 2 * (u - s) ↔ s = 2 * u / 3 := by
   constructor <;> intro h <;> linarith
 
-/-- The iteration `s ↦ 2 (u - s)`. -/
 def step (u s : ℝ) : ℝ := 2 * (u - s)
 
-/-- **The iteration multiplies the error by `-2`.** -/
 theorem iterate_error (u s₀ : ℝ) (n : ℕ) :
     (step u)^[n] s₀ - 2 * u / 3 = (-2) ^ n * (s₀ - 2 * u / 3) := by
   induction n with
@@ -320,7 +299,6 @@ theorem iterate_error (u s₀ : ℝ) (n : ℕ) :
     rw [Function.iterate_succ_apply', step, pow_succ]
     linear_combination (-2) * ih
 
-/-- **It diverges from every non-equilibrium start.** -/
 theorem iterate_diverges (u s₀ : ℝ) (hs : s₀ ≠ 2 * u / 3) :
     Filter.Tendsto (fun n => |(step u)^[n] s₀ - 2 * u / 3|) Filter.atTop Filter.atTop := by
   simp only [iterate_error, abs_mul, abs_pow]
@@ -331,7 +309,6 @@ theorem iterate_diverges (u s₀ : ℝ) (hs : s₀ ≠ 2 * u / 3) :
 /-- The relaxation `s(τ) = s* + (s₀ - s*) exp(-3τ)`. -/
 def relax (u s₀ τ : ℝ) : ℝ := 2 * u / 3 + (s₀ - 2 * u / 3) * Real.exp (-3 * τ)
 
-/-- **It solves `ds/dτ = 2u - 3s`.** -/
 theorem relax_deriv (u s₀ τ : ℝ) : HasDerivAt (relax u s₀) (2 * u - 3 * relax u s₀ τ) τ := by
   unfold relax
   have h1 : HasDerivAt (fun τ => Real.exp (-3 * τ)) (Real.exp (-3 * τ) * (-3)) τ := by
@@ -344,7 +321,6 @@ theorem relax_deriv (u s₀ τ : ℝ) : HasDerivAt (relax u s₀) (2 * u - 3 * r
 
 theorem relax_zero (u s₀ : ℝ) : relax u s₀ 0 = s₀ := by simp [relax]
 
-/-- **It converges to the balance.** -/
 theorem relax_tendsto (u s₀ : ℝ) :
     Filter.Tendsto (relax u s₀) Filter.atTop (nhds (2 * u / 3)) := by
   unfold relax
@@ -354,8 +330,6 @@ theorem relax_tendsto (u s₀ : ℝ) :
     simpa [Function.comp_def] using this
   simpa using (h.const_mul (s₀ - 2 * u / 3)).const_add (2 * u / 3)
 
-/-- **Uniqueness**: any solution of `ds/dτ = 2u - 3s` on the whole line is the relaxation with its own
-initial value. -/
 theorem relax_unique (u : ℝ) (s : ℝ → ℝ) (hs : ∀ τ, HasDerivAt s (2 * u - 3 * s τ) τ) (τ : ℝ) :
     s τ = relax u (s 0) τ := by
   let g : ℝ → ℝ := fun τ => (s τ - 2 * u / 3) * Real.exp (3 * τ)

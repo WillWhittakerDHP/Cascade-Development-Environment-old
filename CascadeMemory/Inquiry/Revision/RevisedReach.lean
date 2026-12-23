@@ -1,25 +1,25 @@
-import CascadeMemory.Histories.Records.Alignments
 import CascadeMemory.Inquiry.Revision.CorrectionOnFamilies
 import CascadeMemory.Inquiry.Revision.Redesignation
 
 /-!
 # Revising what a report constrains
 
-A report may be found to concern another bearer, region, level or channel than was assumed.  Each is a change of which
-histories the report constrains, that is a correction of its content (`Inquiry.correct`); re-attribution to another
-bearer is one case (`fam_redesignate`).  The revised family is the family without the report, restricted by the new
-content (`fam_correct`).  So a conclusion that some of the other entries warrant keeps its warrant, provided that the
-revised family is nonempty (`determined_correct`).
+Re-attributing a report to another bearer is a correction of its content (`fam_redesignate`).  A conclusion that some
+of the other active entries determine stays determined under any correction of the report, provided that the corrected
+family is nonempty (`determined_correct`).
 
-Suppose that the law and every other report constrain each bearer separately, and that the report now constrains one
-bearer only.  Then a question that does not depend on this bearer has the answer it has with the report deleted, if some
-trajectory of this bearer satisfies its law, its other reports and the revised one; otherwise the revised family is
-empty (`field_correct_of_separate`).  Bearers may be the channels or coordinates of one case.  This fails for a question
-about the bearer now constrained, and when a law or a report links the bearers, which has to be supplied
-(`revised_reach_limits`).
+Suppose that the law and every other report constrain each bearer separately, `claims r b` being what report `r` says
+of bearer `b`, and that the corrected report constrains one bearer only.  Then a question that does not depend on this
+bearer has the answer it has with the report deleted, if some trajectory of this bearer satisfies its law, its other
+reports and the corrected one; otherwise it has none (`field_correct_of_separate`).
 
-If a bearer's log is assumed complete on some dates, a reading moved away leaves a gap, and with nothing else known of the
-bearer the gap is evidence at exactly those dates (`field_logged`).
+`revised_reach_limits` has two valves, each open or not.  Entry `0` says that the first is open, and an entry `J` does
+not determine whether it is.  Moved to the second valve, entry `0` leaves no case if `J` says that the second is
+closed, and still determines that the first is open if `J` says that it is when the second is.  Corrected to say that
+the first is closed, with `J` saying nothing, it determines that.
+
+If a bearer's log is complete on the dates `Cov`, whether the bearer was closed at a date without a report is settled
+exactly when that date is in `Cov` (`field_logged`).
 -/
 
 set_option autoImplicit false
@@ -46,7 +46,6 @@ theorem fam_redesignate {α R : Type} [DecidableEq R] (Adm : (Bearer → α) →
   · subst e; simp [Inquiry.correct]
   · simp [Inquiry.correct, e]
 
-/-- `claims r b` is what the report `r` says of the bearer `b`: everything is allowed if it says nothing of `b`. -/
 theorem field_correct_of_separate {B R A : Type} [DecidableEq B] [DecidableEq R] {X : B → Type} (L : ∀ b, Set (X b))
     (claims : R → ∀ b, Set (X b)) (rests : R → R → Prop) {E : Set R} {r : R} (hr : r ∈ E) (b : B) (C : Set (X b))
     {q : (∀ b, X b) → A} (hq : ∀ h x, q (Function.update h b x) = q h) :
@@ -67,10 +66,6 @@ theorem field_correct_of_separate {B R A : Type} [DecidableEq B] [DecidableEq R]
     · simpa using hx p hp
     · simpa [e] using hd.2 p hp b' trivial
 
-/-- A case says whether each of two valves is open.  Entry `0` says that the first is open; `J`, a law or a report, is all
-else that is known, and does not determine whether the first is open.  Moved to the second valve, entry `0` leaves no case if `J` says
-that the second is closed, and still determines that the first is open if `J` links the two.  Corrected to say that the
-first is closed, it determines that. -/
 theorem revised_reach_limits :
     let I (J : Bool × Bool → Prop) : Inquiry (Bool × Bool) (Fin 2) :=
       ⟨.univ, ![fun m => m.1 = true, J], fun _ _ => False, .univ⟩
@@ -79,22 +74,19 @@ theorem revised_reach_limits :
     (without (fun m => m.2 = false) = .univ ∧ moved (fun m => m.2 = false) = ∅) ∧
       (without (fun m => m.2 = true → m.1 = true) = .univ ∧
         Field (moved fun m => m.2 = true → m.1 = true) Prod.fst = {true}) ∧
-      without (fun _ => True) = .univ ∧ Field ((I fun _ => True).correct 0 fun m => m.1 = false).fam Prod.fst = {false} := by
+      without (fun _ => True) = .univ ∧
+        Field ((I fun _ => True).correct 0 fun m => m.1 = false).fam Prod.fst = {false} := by
   intro I without moved
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_⟩ <;> ext a <;>
     simp [without, moved, I, Answer.Field, Inquiry.fam, Support.fam, Inquiry.correct, Fin.forall_fin_two]
 
 section Logs
-open Histories.Records
 variable {T : Type}
 
 /-- The sets of dates at which a bearer may have been closed, when its log reports it closed at the dates `A` and is
-assumed complete on `Cov`: what it holds of `Cov` is reported.  Moving the reading at `t` to another bearer
-replaces `A` by `A \ {t}`, and so does deleting it if the log is still assumed complete at `t`; a withdrawal that
-gives up this assumption also takes `t` out of `Cov`. -/
-def logged (A Cov : Set T) : Set (Set T) := {h | A ⊆ h ∧ exactReport Cov h ⊆ A}
+complete on `Cov`: what it holds of `Cov` is reported. -/
+def logged (A Cov : Set T) : Set (Set T) := {h | A ⊆ h ∧ h ∩ Cov ⊆ A}
 
-/-- Was the bearer closed at `t`, a date without a report?  No other law or report about the bearer is assumed. -/
 theorem field_logged {A : Set T} (Cov : Set T) {t : T} (ht : t ∉ A) :
     Field (logged A Cov) (t ∈ ·) = {p | p → t ∉ Cov} := by
   ext p

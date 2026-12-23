@@ -5,8 +5,8 @@ import CascadeMemory.FutureTests.Calculus.Basic
 # Local images as a record of tests
 
 Take as tests the local cells of a carrier, the cases of it with a given local reading.  Which cells a subfamily of the
-carrier meets says the same as its local images, and the greatest subfamily of the carrier with the same record is the
-reconstruction from those images.
+carrier meets says the same as its local images (`same_cells_iff`), and the greatest subfamily of the carrier with the
+same record is the reconstruction from those images (`hull_cells_inter`).
 -/
 
 set_option autoImplicit false

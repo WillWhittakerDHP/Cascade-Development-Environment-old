@@ -3,13 +3,11 @@ import CascadeMemory.JointIdentification.Gauge.OffsetDelay
 /-!
 # Delays that depend on an unrecorded state
 
-Each message has its own delay, fixed by a state that no record shows.  The timestamps then determine the clock offset
-exactly when the supplied law of the delays admits no other case that adds a constant to the offset, takes it from every
-delay of one direction and adds it to every delay of the other (`offset_determined_iff_law`).  That delays vary with the
-state does not exclude this: if they are an unknown function of the state in each direction, every constant is
-admitted.  A law can exclude it.  If the least delay of each direction is known, and nothing else, finitely many
-messages, some each way, determine the offset exactly when in each direction one of them met a state with that delay
-(`offset_determined_iff_least_delay`).
+Each message has its own delay.  The timestamps determine the clock offset exactly when the supplied law `S`, the set of
+offsets and delays that are possible together, admits no other case that adds a constant to the offset, takes it from
+every delay of one direction and adds it to every delay of the other (`offset_determined_iff_law`).  If the law gives
+a least delay for each direction and nothing else, finitely many messages, some each way, determine the offset exactly
+when in each direction one of them has the least delay (`offset_determined_iff_least_delay`).
 -/
 
 set_option autoImplicit false
@@ -18,8 +16,8 @@ namespace Cascade.JointIdentification.Gauge
 
 variable {G I J : Type*} [AddCommGroup G]
 
-/-- What the clocks read when the messages arrive.  Message `i` leaves A at `a i` and message `j` leaves B at `b j`, each
-by its sender's clock; `θ` has the offset of B's clock, the delays of the messages to B, and those of the messages
+/-- What the clocks read when the messages arrive.  Message `i` leaves A at `a i` and message `j` leaves B at `b j`,
+each by its sender's clock; `θ` has the offset of B's clock, the delays of the messages to B, and those of the messages
 to A. -/
 def arrivals (a : I → G) (b : J → G) (θ : G × (I → G) × (J → G)) : (I → G) × (J → G) :=
   (fun i => a i + θ.2.1 i + θ.1, fun j => b j - θ.1 + θ.2.2 j)
@@ -41,7 +39,6 @@ theorem arrivals_eq_iff {a : I → G} {b : J → G} {θ θ' : G × (I → G) × 
   · rintro ⟨c, rfl, h, h'⟩
     exact ⟨fun i => by rw [h]; abel, fun j => by rw [h']; abel⟩
 
-/-- `S` is the supplied law: the offsets and delays that are possible together, whatever the states. -/
 theorem offset_determined_iff_law (S : Set (G × (I → G) × (J → G))) (a : I → G) (b : J → G)
     (θ : G × (I → G) × (J → G)) :
     (∀ θ' ∈ S, arrivals a b θ' = arrivals a b θ → θ'.1 = θ.1) ↔

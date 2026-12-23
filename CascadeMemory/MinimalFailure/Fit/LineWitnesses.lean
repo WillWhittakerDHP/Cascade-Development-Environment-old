@@ -4,15 +4,16 @@ import CascadeMemory.MinimalFailure.Fit.RateLines
 /-!
 # Line constraints with and without repeated lines
 
-Lines in the plane of rate and offset have witness size 3, repeated or not, so by `card_le_card_mul_helly` minimal
-failures under `m` hypotheses have at most `3m` rounds.  When the lines of each hypothesis are pairwise distinct the
-bound is `max 3 m` (`lines_minFail_card_le`), and over an infinite field it is attained for every `m ≥ 1`.
+Lines in the plane of rate and offset have witness size 3, repeated or not (`lines_helly`), so by
+`card_le_card_mul_helly` minimal failures under `m` hypotheses have at most `3m` rounds.  When the lines of each
+hypothesis are pairwise distinct the bound is `max 3 m` (`lines_minFail_card_le`), and over an infinite field it is
+attained for every `m ≥ 1` (`lines_sharp`).
 
-Distinctness cannot be dropped for any `m ≥ 2`: with repeated lines `m + 1` rounds can form a minimal failure over any
-field, and for `m = 2` four can over the rationals (`rateDup_exceeds`).  Repeated lines never give more than
-`max 4 (m + 1)` rounds, so `3m` is not attained for any `m ≥ 2`, and for `m ≥ 3` the exact value is `m + 1`.  The reason
-is that among five or more rounds a hypothesis has at most two critical ones, and when it has two, all its other lines
-coincide.
+With repeated lines `m + 1` rounds can form a minimal failure over any field, for every `m ≥ 1`
+(`lines_repeated_minFail`), and for `m = 2` four can over the rationals (`rateDup_exceeds`).  There are never more than
+`max 4 (m + 1)` rounds (`lines_repeated_minFail_card_le`), so `3m` is not attained for any `m ≥ 2`, and for `m ≥ 3` the
+exact value is `m + 1`.  Among five or more rounds a hypothesis has at most two critical ones
+(`lines_crit_card_le_two`), and when it has two or more, all its other lines coincide (`lines_eq_off_crit`).
 -/
 
 set_option autoImplicit false
@@ -161,7 +162,8 @@ theorem lines_repeated_minFail_card_le [DecidableEq ι] [Fintype P] (a : ι → 
           obtain ⟨s, hs, hsc⟩ := exists_mem_notMem_of_card_lt_card
             (lt_of_le_of_lt (card_union_le (crit (lineC a b) p S) (crit (lineC a b) q S)) (by omega : _ < S.card))
           simp only [mem_union, not_or] at hsc
-          exact hzb ((lines_eq_off_crit a b q hq hz hs hzq hsc.2).2.trans (lines_eq_off_crit a b p hp hs ht hsc.1 htc).2)
+          exact hzb
+            ((lines_eq_off_crit a b q hq hz hs hzq hsc.2).2.trans (lines_eq_off_crit a b p hp hs ht hsc.1 htc).2)
         rw [card_erase_of_mem hzq]; omega
       · exact (card_erase_le).trans (by omega)
     · push Not at hJ

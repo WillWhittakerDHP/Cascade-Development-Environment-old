@@ -7,18 +7,15 @@ A tuple of positive length holds in the disjoint union iff it lies in one compon
 (`union_holds_cons_iff`).  So a visible interpretation without empty tuples, whose reachable elements are all linked
 through its tuples, maps into the union only through one member (`exists_hom_of_connected`).
 
-For any set of members, whatever evidence it comes from, the union of the members that remain is the part of the old
-union on their components: the domains agree by definition, and so do the tuples of positive length
-(`union_inter_holds_cons_iff`).  The empty tuple is the exception.  The union does not record which member it comes
-from, so whether a 0-ary relation holds in the restricted union need not be determined by the old one.
+For any set of members, the union of the members that remain is, on tuples of positive length, the part of the old union
+on their components (`union_inter_holds_cons_iff`).
 
-A tuple spread over two components need not hold in any member, and evidence that is not positive existential can leave
-survivors that their union does not decide (`spread_witnesses`).
+In a directed family there can be two members whose own union does not decide "somewhere" for the two
+(`spread_witnesses`).
 
 For one member, reading each name in its only copy gives a union with the positive existential sentences of that member
-(`sat_union_singleton_iff`).  In general, if the members of a nonempty directed family name an element, there may be no
-reading of the names in the disjoint union that decides (`no_reading_of_names`); the coproduct that identifies what a
-name denotes does.
+(`sat_union_singleton_iff`).  If the members of a nonempty directed family name an element, there may be no reading of
+the names in the disjoint union that decides (`no_reading_of_names`).
 -/
 
 set_option autoImplicit false
@@ -63,7 +60,8 @@ theorem exists_hom_of_connected {K : Interp σ E'} (f : Hom K (union Γ)) (h0 : 
     | refl => rfl
     | symm _ _ _ ih => exact ih.symm
     | trans _ _ _ _ _ ih1 ih2 => exact ih2.trans ih1
-  refine ⟨⟨fun b => (f.toFun b).2, fun s b hb => ?_, fun c b hb => ?_, fun r es h => ?_⟩, fun b hb => Prod.ext (hk b hb) rfl⟩
+  refine ⟨⟨fun b => (f.toFun b).2, fun s b hb => ?_, fun c b hb => ?_, fun r es h => ?_⟩,
+    fun b hb => Prod.ext (hk b hb) rfl⟩
   · rw [← hk b (.inl ⟨s, hb⟩)]; exact f.dom s b hb
   · cases f.const c b hb
   · cases es with
@@ -98,7 +96,8 @@ theorem spread_witnesses :
   have hi : (union Γ).holds true [(i, 0)] := union_holds_cons_iff.2 ⟨by simp, 0, by simp, rfl⟩
   have hj : (union Γ).holds false [(j, 0)] := union_holds_cons_iff.2 ⟨by simp, 0, by simp, rfl⟩
   refine ⟨fun φ ψ hφ hψ ⟨M, hM, h⟩ ⟨N, hN, h'⟩ => ⟨_, .inr (.inr rfl), (hK M hM).some.sentence_of_posEx hφ h,
-      (hK N hN).some.sentence_of_posEx hψ h'⟩, ⟨i, j, rfl, hi, hj, ⟨_, rfl, hi⟩, (j, 0), trivial, _, rfl, hj⟩, ?_, ?_, ?_⟩
+      (hK N hN).some.sentence_of_posEx hψ h'⟩,
+    ⟨i, j, rfl, hi, hj, ⟨_, rfl, hi⟩, (j, 0), trivial, _, rfl, hj⟩, ?_, ?_, ?_⟩
   · rintro _ (rfl | rfl | rfl) <;> simp [I, J, twoSets]
   · simp [I, someR, sat, Term.evalList, Term.eval, twoSets]
   · intro h
@@ -146,5 +145,24 @@ theorem no_reading_of_names :
       simp only [Term.evalList, Term.eval, hc, Option.some.injEq] at h
       subst h
       exact absurd (union_holds_cons_iff.1 h').2.1 (by simp)
+
+theorem union_holds_nil_iff {r : σ.rel} : (union Γ).holds r [] ↔ ∃ I ∈ Γ, I.holds r [] := by
+  constructor
+  · rintro ⟨k, es, h, hk⟩
+    obtain rfl : es = [] := List.map_eq_nil_iff.1 h.symm
+    exact ⟨k.1, k.2, hk⟩
+  · rintro ⟨I, hI, h⟩
+    exact ⟨⟨I, hI⟩, [], rfl, h⟩
+
+theorem union_inter_holds_nil_iff {r : σ.rel} :
+    (∀ e : Set (Interp σ E), (Γ ∩ e).Nonempty → ((union (Γ ∩ e)).holds r [] ↔ (union Γ).holds r [])) ↔
+      ∀ I ∈ Γ, ∀ J ∈ Γ, I.holds r [] → J.holds r [] := by
+  simp only [union_holds_nil_iff]
+  constructor
+  · intro h I hI J hJ hr
+    obtain ⟨_, ⟨-, rfl⟩, h'⟩ := (h {J} ⟨J, hJ, rfl⟩).2 ⟨I, hI, hr⟩
+    exact h'
+  · rintro h e ⟨J, hJ⟩
+    exact ⟨fun ⟨I, hI, hr⟩ => ⟨I, hI.1, hr⟩, fun ⟨I, hI, hr⟩ => ⟨J, hJ, h I hI J hJ.1 hr⟩⟩
 
 end Cascade.Language.DisjointUnion

@@ -4,15 +4,10 @@ import CascadeMemory.Correspondence.Transfer.CarriedAnswers
 /-!
 # Concerns across a split and across a lapse
 
-A split leaves open which part takes over a concern about the bearer: each choice of part is a different
-correspondence, and settles the concern by that part's answer.  Expiry and re-establishment are visible along a
-chain of dated correspondences and not in the correspondence from first to last.
-
-With `CarriedAnswers` this treats persistence, split, merge, ambiguity, lapse and return, and a concern that becomes
-inapplicable.  Replacement of the bearer is treated only where the concern is read as a question that the new bearer can
-answer.  Supersession of one concern by another, invalidation of a concern as distinct from its having no answer,
-the identity and transport of the consequences of a response, and conflict or incomparability between several
-concerns are not treated.
+If a split relates a bearer to two parts with different answers, the concern is open after it, and restricting the
+correspondence to one part settles the concern by that part's answer (`split_choice`).  Replacing a radiator and then
+putting it back relates first to last exactly as leaving everything in place does; in between, the concern with that
+radiator has no answer in one history and is settled *yes* in the other (`lapse_not_in_composite`).
 -/
 
 set_option autoImplicit false
@@ -34,8 +29,6 @@ namespace Examples.Radiator
 /-- The radiator is replaced by the next one. -/
 def swap : Sit → Sit → Prop := fun s t => t = (s.1 + 1, s.2)
 
-/-- Swapping and swapping back relates first to last exactly as leaving everything in place does, so every concern is
-carried alike at the end; in between, the concern with that radiator has lapsed in one history and not in the other. -/
 theorem lapse_not_in_composite :
     Relational.comp swap (flip swap) = Relational.comp Eq Eq ∧
     Field.Determined (exImg (Relational.comp swap (flip swap)) Γ) thatOne (some true) ∧

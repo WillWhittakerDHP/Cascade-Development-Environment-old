@@ -5,10 +5,11 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Diagnosis
 # Diagnoses when reports can be read in other ways or share faults
 
 Under a law that prices a step only by whether it is a change, an explanation that reads each report as declared or
-in one of several other ways, each with its price, costs the weight of its changed steps and its departures from the
-declared readings; re-addressing a report and rejecting it are two such ways, of which it uses at most one. A price
-on sets of false reports is the least weight of a diagnosis, over some components of which any further failure still
-allows a report to be false, exactly when it is monotone, subadditive and zero on the empty set.
+in one of several other ways, each with its price, and all of whose readings are true of its run, costs the weight of
+its changed steps and its departures from the declared readings (`readingsCost_eq_weight`); so least cost is least
+weight among such explanations (`readingsCost_le_iff_weight_le`). A price on sets of false reports is the least weight
+of a diagnosis, over some components of which any further failure still allows a report to be false, exactly when it is
+monotone, subadditive and zero on the empty set (`exists_eq_diagnosisPrice_iff`).
 -/
 
 set_option autoImplicit false
@@ -23,8 +24,8 @@ variable {W J M : Type*} [Fintype J] [Fintype M] {n : ℕ} {c : Law W n} {s : Fi
 
 /-- Price of reading a report as declared (`none`, free) or in the way `m`, at the price `e j m`; `holds j k` is the
 set of runs on which that reading is true. -/
-noncomputable def modePrice (holds : J → Option M → Set (Run W n)) (e : J → M → ℕ∞) (j : J) (k : Option M) (h : Run W n) :
-    ℕ∞ :=
+noncomputable def modePrice (holds : J → Option M → Set (Run W n)) (e : J → M → ℕ∞) (j : J) (k : Option M)
+    (h : Run W n) : ℕ∞ :=
   open Classical in if h ∈ holds j k then k.elim 0 (e j) else ⊤
 
 /-- The departures from the declared readings, each with its way, and the changed steps. -/
@@ -41,7 +42,6 @@ theorem readingsCost_eq_weight (hc : Diagnosis.ChangeOnly c s) {holds : J → Op
   refine sum_congr rfl fun j _ => ?_
   cases x.2 j <;> simp
 
-/-- **Least cost is least weight** among the explanations all of whose readings are true. -/
 theorem readingsCost_le_iff_weight_le (hc : Diagnosis.ChangeOnly c s) {holds : J → Option M → Set (Run W n)}
     (e : J → M → ℕ∞) {x : Run W n × (J → Option M)} (hx : ∀ j, x.1 ∈ holds j (x.2 j)) :
     (∀ y, readingsCost (stepCost c) (modePrice holds e) x ≤ readingsCost (stepCost c) (modePrice holds e) y) ↔
@@ -70,7 +70,8 @@ noncomputable def diagnosisPrice {K : Type*} (w : K → ℕ∞) (fails : J → S
   ⨅ (Δ : Finset K) (_ : ∀ j ∈ S, Δ ∈ fails j), ∑ k ∈ Δ, w k
 
 theorem exists_eq_diagnosisPrice_iff [DecidableEq J] (Φ : Finset J → ℕ∞) :
-    (∃ (K : Type u) (w : K → ℕ∞) (fails : J → Set (Finset K)), (∀ j, IsUpperSet (fails j)) ∧ Φ = diagnosisPrice w fails) ↔
+    (∃ (K : Type u) (w : K → ℕ∞) (fails : J → Set (Finset K)), (∀ j, IsUpperSet (fails j)) ∧
+        Φ = diagnosisPrice w fails) ↔
       Monotone Φ ∧ Φ ∅ = 0 ∧ ∀ S T, Φ (S ∪ T) ≤ Φ S + Φ T := by
   classical
   constructor

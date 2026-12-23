@@ -88,7 +88,6 @@ theorem exists_fits_of_prune : ∀ (F : Forest α) (i : ℕ) (p : List ℕ) (v :
     obtain ⟨l', h₁, h₂, h₃⟩ := exists_fits_of_prune r i p v u a lr x h hx hl'.2.2.2 e
     exact ⟨.cons b kb l', ⟨hl'.1, hl'.2.1, hl'.2.2.1, h₁⟩, h₂, by cases p <;> simp [pruneLabels, h₃]⟩
 
-/-- `asgAt` is optional because a path may name no node, hence `some` on the subtree side. -/
 theorem image_subtree_prune (T u : Tree α) {p : List ℕ} (h : T.sub p = some u) :
     (fun s => (asgAt s p, pruneAsg s p)) '' {s | T.Fits s} =
       assembleThen some id {x | u.Fits x} {y | (prune T p).Fits y} (fun x y => valAt y p = some x.1) := by

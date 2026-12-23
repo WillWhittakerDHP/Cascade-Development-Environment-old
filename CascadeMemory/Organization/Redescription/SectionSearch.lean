@@ -6,10 +6,9 @@ import Mathlib.Data.Fintype.Pi
 # Searching for a section
 
 Whether a coarsening has a relaxed section is decidable: it is enough to try the finitely many choices of a fine holder
-for each coarse one, with every fine holder as an extra.  Having no section, even one that chooses several holders, does
-not refute joint conservativity, with two old referents (`JointLimits.OpenWhole.no_multiSection`) as with one
-(`LiftClosure.no_multiSection`).  Whether some checkable certificate exists exactly for the jointly conservative
-coarsenings is open; it bears on the bound asked for in `refutation_bounded`.
+for each coarse one, with every fine holder as an extra (`nonempty_relSection_iff`).  A jointly conservative coarsening
+may have no section, not even one that chooses several holders, with two old referents
+(`JointLimits.OpenWhole.no_multiSection`) as with one (`LiftClosure.no_multiSection`).
 -/
 
 set_option autoImplicit false

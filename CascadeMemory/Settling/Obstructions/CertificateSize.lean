@@ -3,21 +3,26 @@ import CascadeMemory.Settling.Obstructions.AccessClasses
 /-!
 # How many responses bound the certificates of a demand
 
-A situation with few acceptable responses lies only in small obstructions, and at most `d` acceptable responses for every
-situation give witness size at most `d + 1`; `AllBut` attains both.  So among `n` situations with at most `d` acceptable
-responses each there are at most `∑ j ≤ d + 1, n.choose j` obstructions, polynomially many for fixed `d`, and checking
-the sets of at most `d + 1` situations lists them.  The maximal resolving states are the maximal response
-fibres, so there are at most as many of them as responses.  The number of obstructions has no bound in the number of
-responses, their multiplicity and the witness size (`encard_ne_le_encard_obstructions`).  When different situations
-have different response sets, the number of responses does bound it, and the least bound is known
-(`encard_obstructions_le`).
+An obstruction containing a situation with `d` acceptable responses has at most `d + 1` members
+(`encard_obstruction_le`), and at most `d` acceptable responses for every situation give witness size at most `d + 1`
+(`kWitnessed_of_encard_le`); `AllBut` attains both (`encard_wholesOf_allBut`, `allBut_tight`).  The maximal resolving
+states are the maximal response fibres (`maximal_mem_mentionSome_iff`), so there are at most as many of them as
+responses (`encard_maximal_mentionSome_le`).
+
+For the demand to name the value of `q`, the obstructions are at least as many as the situations whose value differs
+from that of a given one (`encard_ne_le_encard_obstructions`).  When different situations have different response sets,
+there are at most as many obstructions as minimal families of sets of responses with no common member, the number for
+the demand whose situations are all the sets of responses (`encard_obstructions_le`).  That demand has as many maximal
+resolving states as responses (`encard_maximal_mentionSome_mem`).  With `n` situations, each with at most `d` acceptable
+responses, there are at most `∑ j ≤ d + 1, n.choose j` obstructions (`encard_obstructions_le_sum_choose`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Settling.Obstructions.AccessWitness
 
-open _root_.Inquiry.Resolution _root_.Organization.Incidence Inquiry.Issues.ObstructionBreaking Inquiry.Issues.MentionSome
+open _root_.Inquiry.Resolution _root_.Organization.Incidence Inquiry.Issues.ObstructionBreaking
+  Inquiry.Issues.MentionSome
 open Function (Injective)
 
 variable {X Y : Type} {R : X → Y → Prop}
@@ -66,8 +71,6 @@ theorem encard_maximal_mentionSome_le (R : X → Y → Prop) :
   calc _ ≤ (Set.range (fib R)).encard := Set.encard_le_encard fun S hS => ((maximal_mem_mentionSome_iff S).1 hS).1
     _ ≤ _ := by rw [← Set.image_univ, ← Set.encard_univ]; exact Set.encard_image_le _ _
 
-/-- With one acceptable response for each situation the witness size is at most 2.  Many situations can still differ from
-`x₀`: with two responses when `q` is not injective, and with pairwise different response sets when it is. -/
 theorem encard_ne_le_encard_obstructions (q : X → Y) (x₀ : X) :
     {x | q x ≠ q x₀}.encard ≤ {S | IsObstruction (partIssue q) S}.encard := by
   have : Nonempty Y := ⟨q x₀⟩
@@ -76,16 +79,39 @@ theorem encard_ne_le_encard_obstructions (q : X → Y) (x₀ : X) :
   have hxz : x ∈ ({z, x₀} : Set X) := (Set.ext_iff.1 h x).1 (.inl rfl)
   exact hxz.resolve_right fun e => hx (congrArg q e)
 
-/-- The bound is the number of minimal families of sets of responses with no common member; taking complements, it is the
-number of minimal covers of `Y` by subsets of `Y` (1 and 2 when `Y` has one and two elements).  It is finite when `Y` is,
-and is attained by the demand whose situations are all the sets of responses.  The response fibres of that demand are
-pairwise incomparable, so it also has exactly as many maximal resolving states as there are responses and attains
-`encard_maximal_mentionSome_le`.  The least bound on obstructions and maximal resolving states together is therefore that
-number of covers plus the number of responses. -/
 theorem encard_obstructions_le (hR : Injective (wholesOf R)) :
     {S | IsObstruction (mentionSome R) S}.encard ≤
       {F | IsObstruction (mentionSome fun (B : Set Y) y => y ∈ B) F}.encard :=
   Set.encard_le_encard_of_injOn (f := (wholesOf R '' ·)) (fun S hS => (isObstruction_image_iff hR S).2 hS)
     hR.image_injective.injOn
+
+theorem encard_obstructions_le_sum_choose [Finite X] {d : ℕ} (hd : ∀ x, (wholesOf R x).encard ≤ d) :
+    {S | IsObstruction (mentionSome R) S}.encard ≤ (∑ j ∈ Finset.range (d + 2), (Nat.card X).choose j : ℕ) := by
+  classical
+  have := Fintype.ofFinite X
+  let F := (Finset.range (d + 2)).biUnion fun j => (Finset.univ : Finset X).powersetCard j
+  have hF : F.card ≤ ∑ j ∈ Finset.range (d + 2), (Nat.card X).choose j :=
+    Finset.card_biUnion_le.trans (by simp)
+  refine (Set.encard_le_encard (t := (fun s : Finset X => (s : Set X)) '' F) fun S hS => ?_).trans
+    ((Set.encard_image_le _ _).trans (by rw [Set.encard_coe_eq_coe_finsetCard]; exact_mod_cast hF))
+  refine ⟨S.toFinset, ?_, by simp⟩
+  have hk : S.encard ≤ (d + 1 : ℕ) := by
+    obtain rfl | ⟨x, hx⟩ := S.eq_empty_or_nonempty
+    · simp
+    · exact (encard_obstruction_le hS hx).trans (by push_cast; gcongr; exact hd x)
+  rw [Set.encard_eq_coe_toFinset_card, Nat.cast_le] at hk
+  exact Finset.mem_coe.2 (Finset.mem_biUnion.2 ⟨_, Finset.mem_range.2 (Nat.lt_succ_of_le hk),
+    Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, rfl⟩⟩)
+
+theorem encard_maximal_mentionSome_mem (Y : Type) :
+    {S | Maximal (· ∈ mentionSome fun (B : Set Y) y => y ∈ B) S}.encard = ENat.card Y := by
+  refine (encard_maximal_mentionSome_le _).antisymm ?_
+  rw [← Set.encard_univ]
+  refine Set.encard_le_encard_of_injOn (f := fun y => {B : Set Y | y ∈ B}) (fun y _ => ⟨⟨y, fun _ h => h⟩, ?_⟩)
+    fun y _ z _ h => ?_
+  · rintro T ⟨z, hz⟩ hT B hB
+    obtain rfl : z = y := hz {y} (hT rfl)
+    exact hz B hB
+  · exact (show y = z from (Set.ext_iff.1 h {z}).2 rfl)
 
 end Cascade.Settling.Obstructions.AccessWitness

@@ -3,11 +3,16 @@ import CascadeMemory.DutyAssignment.Services.SelectionRealization
 /-!
 # A law, a further bearer, or one coordinate for two
 
-Demanding nothing is adequate iff the admitted histories already give the service and show every owed circumstance.  A
-law that reads one window can be replaced by a further part that has this window and the law as its duty.  So a service
-that some history gives in each owed circumstance is always divided by adding a part that reads everything and bears the
-whole service: the question of dividing it has content only for given parts and windows.  A law that identifies
-coordinates can be replaced by merging them.
+Demanding nothing is adequate iff the admitted histories already give the service and show every owed circumstance
+(`adequate_idle_iff`).  A law that reads one window can be replaced by a further part that has this window and the law
+as its duty (`adequate_bearer_iff`).  With a further part that reads every coordinate, some duties are adequate iff each
+owed circumstance is shown by an admitted history that gives the service (`exists_adequate_whole_iff`).  A law that
+identifies coordinates can be replaced by merging them along a map `π` that sends each coordinate to the one that
+replaces it (`adequate_merge`).
+
+Two pumps, exactly one of which must deliver: with either value of the shared bit fixed, `leader` is adequate
+(`Examples.SharedChoice.adequate_leader_at`).  If B reads a further coordinate, `none`, in place of A's delivery, the
+fallback is not sound, and it is sound under the law that the two agree (`Examples.Pumps.fallback_proxy`).
 -/
 
 set_option autoImplicit false
@@ -32,7 +37,18 @@ theorem adequate_bearer_iff {w : Set ι} {L : Set (∀ i, X i)} (hL : ReadsOnly 
   rw [Adequate, Adequate, Sound, Sound, Covering, Covering, hi]
   exact and_congr_left' ⟨fun h j => h (some j), fun h => Option.rec hL h⟩
 
-/-- `π` sends each coordinate to the one that replaces it. -/
+theorem exists_adequate_whole_iff :
+    (∃ D, Adequate (fun o : Option J => o.elim Set.univ u) Γ W circ Owed D) ↔ Owed ⊆ circ '' (Γ ∩ W) := by
+  constructor
+  · rintro ⟨D, -, hs, hc⟩ c h
+    obtain ⟨x, hx, rfl⟩ := hc c h
+    exact ⟨x, ⟨hx.1, hs hx⟩, rfl⟩
+  · intro h
+    refine ⟨_, (adequate_bearer_iff (w := Set.univ) (L := W) ?_ fun _ => Set.univ).2
+      (adequate_idle_iff.2 ⟨Set.inter_subset_right, h⟩)⟩
+    intro x y hxy
+    rw [show x = y from funext fun i => hxy i trivial]
+
 theorem adequate_merge {κ : Type} {Y : κ → Type} (π : ι → κ) {u : J → Set ι} {Γ W : Set (∀ i, Y (π i))}
     {circ : (∀ i, Y (π i)) → Cir} {D : J → Set (∀ i, Y (π i))}
     (hD : Adequate u (Γ ∩ Set.range fun (y : ∀ k, Y k) i => y (π i)) W circ Owed D) :
@@ -46,8 +62,6 @@ theorem adequate_merge {κ : Type} {Y : κ → Type} (π : ι → κ) {u : J →
 
 end General
 
-/-- **Who chooses the shared bit owes nothing**: with either value of the bit fixed, `leader` is adequate for
-`Exactly`.  What is owed is that both pumps read the same choice. -/
 theorem Examples.SharedChoice.adequate_leader_at (k : Bool) :
     Adequate win (ΓLaw ∩ {x | x .kA = k}) Exactly circ TwoPumps.Owed leader := by
   refine ⟨windowLocal_leader, fun x hx => sound_leader ⟨hx.1.1, hx.2⟩, ?_⟩
@@ -56,8 +70,6 @@ theorem Examples.SharedChoice.adequate_leader_at (k : Bool) :
   · exact ⟨hc, by simp +contextual, by simp +contextual⟩
   · rintro (_ | _) <;> simp [leader]
 
-/-- **A proxy for the partner's output.**  B reads `none` in place of A's delivery.  The fallback then fails when the
-two come apart, and is sound under a law that they agree. -/
 theorem Examples.Pumps.fallback_proxy :
     let D : TwoPumps.Pump → Set (Option TwoPumps.Coord → Bool)
       | .A => {x | (fun i => x (some i)) ∈ fallback .A}

@@ -39,7 +39,7 @@ instance [Fintype V] [DecidableEq V] [DecidableEq β] [DecidableRel R] [∀ v b,
 
 theorem adjUnmediated_of_nerveO (hu : ρ u A) (hv : ρ v B) (hR : R u v) (huv : u ≠ v) (hcov : ∀ w, ∃ b, ρ w b)
     (hQ : AdjUnmediated (NerveO R ρ) A B) (huniq : UniqueCrossingO R ρ A B u v) : AdjUnmediated R u v :=
-  adjUnmediated_of_coarseO hu hv hR huv hcov
+  adjUnmediated_of_coarseO huv hcov
     (hQ.of_le (fun _ _ ⟨h, p, q, hp, hq, hpq⟩ => ⟨h, p, q, hp, hq, .inr hpq⟩) ⟨hQ.1, u, v, hu, hv, hR⟩) huniq
 
 theorem nerveO_adjUnmediated_of_adjUnmediated (hAB : A ≠ B) (hu : ρ u A) (hv : ρ v B)

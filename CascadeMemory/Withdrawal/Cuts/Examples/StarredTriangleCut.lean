@@ -5,23 +5,23 @@ import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Set.Finite.Basic
 
 /-!
-# A008 item 5: the starred triangle, cut at `x2`
+# The starred triangle, cut at `x2`
 
 Coordinates `x1 x2 x3 ∈ {0, 1, ★}`; requirements `e12`, `e23`, `e13` each allow `01`, `10`, `★★`.
 Cut at `x2`: left side = `(x1, x2)` with `e12` (separator `x2`, reading `x1`); right side `(x2, x3)`
 with `e23` (separator `x2`, reading `x3`); `e13` is a filter on the endpoint reading `(x1, x3)`.
 
-`tri_compose` ties whole-witness admission to the composition (via the general model and
-`admW_iff_composed`); `minAdm_*` compute the minimal admitting withdrawals by `decide`;
-`minimal_tri_iff` ties the finite computation to the semantic `minSet` on `Set Edge`.
+Whole admission is the filter and the composition of the two halves (`tri_compose`; `admF_iff_composed` on finite
+withdrawals).  `minAdm_*` give the minimal admitting withdrawals of each endpoint reading, and `minimal_tri_iff` says
+that these are the `minimals` on `Set Edge`.  The coordinate values `Val = {z, o, s}` and the requirements `Edge` are
+those of `Windows.Examples.StarredTriangle`.
 -/
 
 namespace Cascade.Withdrawal.Cuts.Composition.Examples.StarredTriangle
 
+open Family.UpperSets.Boundary (minimals)
 open Composition Set
 
--- The coordinate values `Val = {z, o, s}` and the requirements `Edge = {e12, e23, e13}` are A007's own
--- (`Withdrawal/Windows/Examples/StarredTriangle.lean`), with their `Fintype` instances.
 open Windows.Examples.StarredTriangle (Val Edge)
 open Windows.Examples.StarredTriangle.Val Windows.Examples.StarredTriangle.Edge
 
@@ -48,8 +48,6 @@ def violF (w : Val × Val × Val) : Finset Edge :=
 def AdmTri (a c : Val) (D : Set Edge) : Prop :=
   ∃ w : Val × Val × Val, w.1 = a ∧ w.2.2 = c ∧ (↑(violF w) : Set Edge) ⊆ D
 
-/-- **The triangle decomposes at the cut.** Whole admission = the `e13` filter on the endpoints and
-the composition of the two halves over the separator `x2`. -/
 theorem tri_compose (a c : Val) (D : Set Edge) :
     AdmTri a c D ↔ (↑(vE e13 a c) : Set Edge) ⊆ D ∧
       Composed (fun p : Val × Val => p.2) (fun p => p.1) vL (fun p : Val × Val => p.1)
@@ -87,11 +85,9 @@ def minAdm (a c : Val) : Finset (Finset Edge) :=
   (Finset.univ : Finset Edge).powerset.filter
     (fun F => admF a c F ∧ ∀ G ∈ F.powerset, admF a c G → G = F)
 
-/-- **Tie to the semantics.** `↑F` is a minimal admitting withdrawal (Mathlib `Minimal` on
-`Set Edge`) iff `F ∈ minAdm a c`; and every set of edges is some `↑F`. -/
 theorem minimal_tri_iff (a c : Val) (F : Finset Edge) :
-    ↑F ∈ minSet {D | AdmTri a c D} ↔ F ∈ minAdm a c := by
-  simp only [minSet, minAdm, Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and]
+    ↑F ∈ minimals {D | AdmTri a c D} ↔ F ∈ minAdm a c := by
+  simp only [minimals, minAdm, Finset.mem_filter, Finset.mem_powerset, Finset.subset_univ, true_and]
   constructor
   · rintro ⟨hF, hmin⟩
     refine ⟨(admTri_coe a c F).1 hF, fun G hGF hG => ?_⟩
@@ -105,7 +101,7 @@ theorem minimal_tri_iff (a c : Val) (F : Finset Edge) :
     rw [hmin _ (Finset.coe_subset.1 hDF) ((admTri_coe a c _).1 hD)]
 
 theorem minSet_tri_eq (a c : Val) :
-    minSet {D | AdmTri a c D} = (fun F : Finset Edge => (↑F : Set Edge)) '' ↑(minAdm a c) := by
+    minimals {D | AdmTri a c D} = (fun F : Finset Edge => (↑F : Set Edge)) '' ↑(minAdm a c) := by
   ext D
   constructor
   · intro h
@@ -127,19 +123,16 @@ theorem minAdm_so : minAdm s o = {{e12, e13}, {e23, e13}} := by decide
 theorem minAdm_zs : minAdm z s = {{e12, e13}, {e23, e13}} := by decide
 theorem minAdm_os : minAdm o s = {{e12, e13}, {e23, e13}} := by decide
 
-/-- The two required cases, stated semantically. -/
-theorem minSet_zz : minSet {D | AdmTri z z D} = {{e13}} := by
+theorem minSet_zz : minimals {D | AdmTri z z D} = {{e13}} := by
   rw [minSet_tri_eq, minAdm_zz]
   simp
 
-theorem minSet_zo : minSet {D | AdmTri z o D} = {{e12}, {e23}} := by
+theorem minSet_zo : minimals {D | AdmTri z o D} = {{e12}, {e23}} := by
   rw [minSet_tri_eq, minAdm_zo]
   simp [Set.image_insert_eq]
 
 /-! ### The composed computation agrees with the direct one -/
 
-/-- Computed: the composed admission (the `e13` filter and some separator value `t` admitted by both
-halves) and the direct one agree on all `9 × 8` inputs. -/
 theorem admF_iff_composed : ∀ a c F,
     admF a c F ↔ vE e13 a c ⊆ F ∧ ∃ t : Val, vE e12 a t ⊆ F ∧ vE e23 t c ⊆ F := by decide
 

@@ -11,9 +11,8 @@ The table is `M r c := r ≠ c` on `Fin n × Fin n`.  A rectangle inside its 1-e
 off-diagonal cell.  `coverNumber n` is the least such `k`.
 
 * `hasCover_iff_antichain`: a cover by `k` rectangles exists iff there are `n` pairwise
-  ⊆-incomparable subsets of `Fin k` (the standard reduction: row `r` ↦ the rectangles using `r`
-  as a row).
-* `coverNumber_two` … `coverNumber_six`: the values 2, 3, 4, 4, 4 for n = 2..6, decided.
+  ⊆-incomparable subsets of `Fin k` (row `r` ↦ the rectangles using `r` as a row).
+* `coverNumber_two` … `coverNumber_six`: the values 2, 3, 4, 4, 4 for n = 2..6.
 * For every `n` the cover number is the least `k` with `n ≤ C(k, ⌊k/2⌋)` (de Caen, Gregory and Pullman,
   via Sperner's theorem): `coverNumber_le_iff` in `SpernerNumber.lean`.
 -/
@@ -50,19 +49,16 @@ theorem hasCover_iff_antichain (n k : ℕ) : Nonempty (Cover n k) ↔ AntichainO
       obtain ⟨t, ht, ht'⟩ := Finset.not_subset.1 (hf r c hrc)
       exact ⟨t, by simp [ht], by simp [ht']⟩
 
-/-- Fewer rows: restrict a cover. -/
 theorem antichain_mono_n {m n k : ℕ} (h : m ≤ n) : AntichainOf n k → AntichainOf m k := by
   rintro ⟨f, hf⟩
   refine ⟨fun r => f (Fin.castLE h r), fun r c hrc => hf _ _ ?_⟩
   intro e; exact hrc (Fin.castLE_injective h e)
 
-/-- More rectangles: an unused rectangle may be added. -/
 theorem antichain_mono_k {n k k' : ℕ} (h : k ≤ k') : AntichainOf n k → AntichainOf n k' := by
   rintro ⟨f, hf⟩
   refine ⟨fun r => (f r).map (Fin.castLEEmb h), fun r c hrc hsub => hf r c hrc ?_⟩
   exact (Finset.map_subset_map).1 hsub
 
-/-- `n` singletons form an antichain: the table always has a cover by `n` rectangles. -/
 theorem antichain_self (n : ℕ) : AntichainOf n n :=
   ⟨fun i => {i}, fun _ _ hrc h => hrc (Finset.singleton_subset_singleton.1 h)⟩
 
@@ -79,7 +75,7 @@ theorem coverNumber_eq {n k : ℕ} (h1 : AntichainOf n k) (h0 : ¬ AntichainOf n
   refine ⟨(hasCover_iff_antichain n k).2 h1, fun j hj hc => h0 ?_⟩
   exact antichain_mono_k (by omega) ((hasCover_iff_antichain n j).1 hc)
 
-/-! ## Finite facts, decided -/
+/-! ## Small tables -/
 
 /-- The six 2-subsets of `Fin 4`. -/
 def sixPairs : Fin 6 → Finset (Fin 4) :=
@@ -92,8 +88,6 @@ theorem not_antichain_2_1 : ¬ AntichainOf 2 1 := by unfold AntichainOf; decide
 theorem not_antichain_3_2 : ¬ AntichainOf 3 2 := by unfold AntichainOf; decide
 
 set_option maxRecDepth 100000 in
-/-- No four pairwise incomparable subsets of a 3-set (4096 assignments checked by the
-kernel). -/
 theorem not_antichain_4_3 : ¬ AntichainOf 4 3 := by unfold AntichainOf; decide +kernel
 
 theorem coverNumber_two : coverNumber 2 = 2 :=

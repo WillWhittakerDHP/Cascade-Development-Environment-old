@@ -3,13 +3,13 @@ import CascadeMemory.Inquiry.Revision.AdmissionOrder
 /-!
 # Later entries in a list read by its last entry
 
-Cut by date of admission, a list splits into the earlier view followed by the entries of the window since exactly when no
-entry of the window is listed before one of the earlier view (`window_split_iff`).  A list in admission order satisfies
-this, whatever the order among entries of one date.  The two sides always have the same members, so only a reading that
-uses the order of the list, such as `Bitemporal.current`, needs the premise.
+Cut by date of admission at `τ ≤ τ'`, a list splits into the entries admitted by `τ` followed by those admitted after
+`τ` and by `τ'` exactly when none of the latter is listed before one of the former (`window_split_iff`).
+A list in the order of admission splits so (`window_split_of_pairwise`), and every list does up to order
+(`window_split_perm`).
 
-For such a log, with no law linking the dates, an entry about one date leaves every answer about another alone
-(`field_append_of_ne`); under a law it need not (`coupled_correction`).
+In a bitemporal log with no law linking the dates, further entries leave the answer about a date alone if none of them
+admitted by the cut is about that date, whether or not anything is recorded about it (`field_append_of_ne`).
 -/
 
 set_option autoImplicit false
@@ -41,7 +41,24 @@ theorem window_split_iff {E T : Type} [LinearOrder T] (adm : E → T) {τ τ' : 
           rintro rfl; exact absurd hy h1
       · simp [h1, h2]
 
-/-- Unlike `field_of_current`, this includes a date about which nothing is recorded. -/
+theorem window_split_of_pairwise {E T : Type} [LinearOrder T] (adm : E → T) {τ τ' : T} (h : τ ≤ τ') {l : List E}
+    (hl : l.Pairwise fun x y => adm x ≤ adm y) :
+    l.filter (adm · ≤ τ') = l.filter (adm · ≤ τ) ++ l.filter (fun e => τ < adm e ∧ adm e ≤ τ') :=
+  (window_split_iff adm h l).2 (hl.imp fun hxy hy hx => (hxy.trans hy).not_gt hx.1)
+
+theorem window_split_perm {E T : Type} [LinearOrder T] (adm : E → T) {τ τ' : T} (h : τ ≤ τ') (l : List E) :
+    (l.filter (adm · ≤ τ')).Perm (l.filter (adm · ≤ τ) ++ l.filter (fun e => τ < adm e ∧ adm e ≤ τ')) := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    by_cases h1 : adm a ≤ τ
+    · simpa [h1, h1.trans h, h1.not_gt] using ih
+    · by_cases h2 : adm a ≤ τ'
+      · simp only [h1, h2, not_le.1 h1, decide_true, decide_false, List.filter_cons, and_self, if_true,
+          Bool.false_eq_true, if_false]
+        exact (ih.cons a).trans List.perm_middle.symm
+      · simpa [h1, h2] using ih
+
 theorem field_append_of_ne (k : ℕ) (log more : List Entry) (v : Fin 2) (h : ∀ e ∈ more, e.stage ≤ k → e.vt ≠ v) :
     Field (fam k (log ++ more)) (fun g => g v) = Field (fam k log) (fun g => g v) := by
   have key (l : List Entry) : Field (fam k l) (fun g => g v) = {b | ∀ b', current k l v = some b' → b = b'} := by

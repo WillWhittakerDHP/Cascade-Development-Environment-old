@@ -8,7 +8,7 @@ meaning reads out the values of its meanings, and a case with none reads `none`,
 `exists_supply_iff` says which fields arise: apart from the field that is always empty, those that are never empty,
 whose values persist as suppliers are added, and whose `none` persists as suppliers are withdrawn.
 Such a field comes from restricting one fixed family by premises exactly when its values do not depend on the
-suppliers: a supply that adds an answer is no such restriction.
+suppliers (`supply_is_restriction_iff`).
 -/
 
 set_option autoImplicit false

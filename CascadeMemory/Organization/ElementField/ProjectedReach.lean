@@ -8,17 +8,17 @@ A value is a pair: what the remaining perspectives say (`V₁`, which may itself
 one says (`V₂`).  After the deletion a record `R₁` and sets `B₁` on `V₁` remain, each implied by what was
 there.  If the full family is nonempty, a fact it entails which forces every first coordinate into the projection
 of its bearer's set leaves exactly the licensed reach set of the projections under `R₁`, whatever `B₁` is
-(`field_eq_projected_reach`).  If the grammar contains the fact "every first coordinate lies in the
+(`field_eq_projected_reach`).  If moreover the grammar contains the fact "every first coordinate lies in the
 projection of its bearer's set", the deleted perspective is indispensable iff the licensed reach set of the
 projections under `R₁` has two points, whatever `B₁` is (`indispensable_iff_projected_reach`).
 
-For products of nonempty sets `A₁ x ×ˢ A₂ x` the projections are the `A₁ x`.  With `B₁ = A₁` and a nonempty full family every
-entailed fact then leaves the field `Lic ∩ F₁` (the same theorem), `F₁` the reach set of `A₁` under `R₁`; so a grammar
-containing that fact can replace the deleted perspective iff `Lic ∩ F₁` is one point.
+For products of nonempty sets `A₁ x ×ˢ A₂ x` the projections are the `A₁ x`.  With `B₁ = A₁` and a nonempty full family
+every entailed fact then leaves the field `Lic ∩ F₁` (the same theorem), `F₁` the reach set of `A₁` under `R₁`; so a
+grammar containing that fact can replace the deleted perspective iff `Lic ∩ F₁` is one point.
 
-If instead all the sets are deleted, the licence and a record `R'` implied by `R` are kept, and the full family determines the
-answer, a grammar of facts about any view can replace the sets iff it has an entailed fact which forces every licensed bearer
-whose value meets `R'` into the reach set of `A` under `R` (`replaceable_iff_forces_reach`).
+If instead all the sets are deleted, the licence and a record `R'` implied by `R` are kept, and the full family
+determines the answer, a grammar of facts about any view can replace the sets iff it has an entailed fact which forces
+every licensed bearer whose value meets `R'` into the reach set of `A` under `R` (`replaceable_iff_forces_reach`).
 -/
 
 set_option autoImplicit false

@@ -4,13 +4,13 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 /-!
 # Inclusion–exclusion coefficients of a directed network
 
-Parts are the directed edges of a finite network, and the question is whether the working edges carry a walk from
-`s` to `t`.  The coefficient at a nonempty set `T` of edges is nonzero exactly when `T` is acyclic and each of its
-edges lies on a walk from `s` to `t` within `T` (so on a path, since `T` is acyclic), and it is then `1` or `-1`
-(`coeff_connects_ne_zero_iff`, `coeff_connects_mem`; Satyanarayana and Prabhakar), with the sign of the number of edges
-plus the number of vertices they enter, which are the vertices of `T` other than `s` (`coeff_connects_eq`).  The proof
-removes an edge leaving the sources reached so far, and either deletes it or adds its target to the sources.  Walks here are
-the reachability of `CutsAndBundles` (`carries_iff_reach`), with parallel edges kept apart.
+Parts are the directed edges of a finite network, with parallel edges kept apart, and the question is whether the
+working edges carry a walk from `s` to `t`.  For `s ≠ t` the coefficient at a set `T` of edges is nonzero exactly when
+`T` is nonempty and acyclic and each of its edges lies on a walk from `s` to `t` within `T`
+(`coeff_connects_ne_zero_iff`; Satyanarayana and Prabhakar).  A nonzero coefficient is `1` or `-1`
+(`coeff_connects_mem`), with the sign of the number of edges plus the number of vertices they enter
+(`coeff_connects_eq`), which are the vertices of `T` other than `s` (`image_tgt_of_coeff_connects_ne_zero`).  Walks here
+are the reachability of `CutsAndBundles` (`carries_iff_reach`).
 -/
 
 set_option autoImplicit false
@@ -48,7 +48,6 @@ private def From (src tgt : E → V) (A : Set V) (T : Finset E) (y : V) : Prop :
   ∃ a ∈ A, Carries src tgt T a y
 
 omit [Fintype E] in
-/-- Under no edge into `A`, a walk starting outside `A` avoids `A`, and so avoids an edge leaving `A`. -/
 private lemma avoid {A : Set V} {T : Finset E} (ha : ∀ g ∈ T, tgt g ∉ A) {e : E} (he : src e ∈ A)
     {x y : V} (hx : x ∉ A) (hw : Carries src tgt T x y) :
     Carries src tgt (T.erase e) x y ∧ y ∉ A := by
@@ -90,7 +89,6 @@ private lemma from_insert {A : Set V} {S : Finset E} {e : E} (he : src e ∈ A) 
     · exact ⟨a, ha, mono (subset_insert _ _) hw⟩
 
 omit [Fintype E] in
-/-- An edge whose source is not reached changes nothing. -/
 private lemma from_insert_of_not {A : Set V} {S : Finset E} {e : E}
     (he : ¬ From src tgt A S (src e)) (y : V) :
     From src tgt A (insert e S) y ↔ From src tgt A S y := by
@@ -108,7 +106,6 @@ private lemma from_insert_of_not {A : Set V} {S : Finset E} {e : E}
     exact ⟨a, ha, mono (subset_insert _ _) hw⟩
 
 omit [Fintype E] in
-/-- An edge into the sources changes nothing. -/
 private lemma from_insert_of_mem {A : Set V} {S : Finset E} {e : E} (he : tgt e ∈ A) (y : V) :
     From src tgt A (insert e S) y ↔ From src tgt A S y := by
   constructor
@@ -186,7 +183,8 @@ private theorem signed_spec (T : Finset E) : ∀ A : Set V,
   rcases T.eq_empty_or_nonempty with rfl | ⟨e₀, he₀⟩
   · have h1 : From src tgt A ∅ t ↔ t ∈ A :=
       ⟨from_mem_of_no_exit (by simp), fun h => ⟨t, h, .refl⟩⟩
-    have h2 : signed src tgt t A ∅ = if t ∈ A then 1 else 0 := by simp only [signed, powerset_empty, sum_singleton, h1]; simp
+    have h2 : signed src tgt t A ∅ = if t ∈ A then 1 else 0 := by
+      simp only [signed, powerset_empty, sum_singleton, h1]; simp
     rw [h2]
     by_cases h : t ∈ A <;> simp [Good, h]
   by_cases htA : t ∈ A
@@ -207,6 +205,7 @@ private theorem signed_spec (T : Finset E) : ∀ A : Set V,
       hout e₀ he₀ (from_mem_of_no_exit hout (h.2.2.1 e₀ he₀).1)
     rw [if_neg fun h => htA (from_mem_of_no_exit (fun g hg => hout g (mem_powerset.1 hS hg)) h),
       mul_zero]
+  -- `e` leaves the sources `A`: either delete it or add its target to the sources
   obtain ⟨e, he, hsA⟩ := hout
   have hvA := hin e he
   have hss := erase_ssubset he
@@ -356,6 +355,23 @@ open Classical in
 theorem coeff_connects_eq (src tgt : E → V) (s t : V) {T : Finset E} (h : coeff (connects src tgt s t) T ≠ 0) :
     coeff (connects src tgt s t) T = (-1) ^ (#T + #(T.image tgt)) := by
   rw [coeff_connects] at h ⊢; exact (signed_spec T {s}).2 h
+
+open Classical in
+theorem image_tgt_of_coeff_connects_ne_zero (src tgt : E → V) (s t : V) {T : Finset E}
+    (h : coeff (connects src tgt s t) T ≠ 0) : T.image tgt = (T.image src ∪ T.image tgt).erase s := by
+  rw [coeff_connects, (signed_spec T {s}).1] at h
+  obtain ⟨hs, -, hw, -⟩ := h
+  ext v
+  simp only [mem_image, mem_erase, mem_union]
+  constructor
+  · rintro ⟨e, he, rfl⟩
+    exact ⟨hs e he, .inr ⟨e, he, rfl⟩⟩
+  · rintro ⟨hv, ⟨e, he, rfl⟩ | h⟩
+    · obtain ⟨_, rfl, h⟩ := (hw e he).1
+      rcases ReflTransGen.cases_tail h with h | ⟨_, _, g, hg, _, h⟩
+      · exact absurd h hv
+      · exact ⟨g, hg, h⟩
+    · exact h
 
 theorem coeff_connects_mem (src tgt : E → V) (s t : V) (T : Finset E) :
     coeff (connects src tgt s t) T ∈ ({0, 1, -1} : Set ℚ) := by

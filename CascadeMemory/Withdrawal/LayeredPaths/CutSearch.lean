@@ -5,20 +5,20 @@ import CascadeMemory.Withdrawal.LayeredPaths.ReachFormulas
 # Finding a report on which two withdrawals differ, cut by cut
 
 One side holds a withdrawal `W` under which the layered path is available, the other a withdrawal `Z` under which it is
-not, and they must agree on a report in `W` but not in `Z`: the game whose cost is the least depth of a monotone formula
-for availability (Karchmer and Wigderson, 1990; cited, not proved here). The first side fixes a path available under
-`W`; at a layer `l` the second side holds the values that paths from `lo` reach with their first `l` links available
-under `Z` (`Layered.Seg Z 0 l S.lo`, the segments of `Layered.availFormula`), the message about `Z` at the cut `l`.
-Bisecting the layers, the first side names its value at the middle layer in `c` bits and the second answers in one bit
-whether it lies in that message. After `Nat.clog 2 n` rounds they hold a link whose first value is reached and whose
-second is not, so its blocker set lies in `W` and not in `Z`, and the second side names a report of it in `b` bits. Only
-internal layers are ever named, the end values `lo` and `ro` being known to both, so the code `enc` need be injective
-only there: with blocker sets of at most `2 ^ b` reports, `Nat.clog 2 n * (c + 1) + b` bits suffice
-(`Layered.exists_cut_search`). The exchange is the bisection itself: the first side's words are the values of one path
-available under `W`, and every search bit of the second side is its message at the cut (`Layered.cutAnswer`). Internal
-layers of at most `k` values have such a code in `c = Nat.clog 2 k` bits (`Layered.exists_internal_code`, `k = 1`
-included, with `c = 0`), so under the hypotheses of `Layered.availFormula`, internal size at most `k` and blocker sets
-of at most `β` reports, `b = Nat.clog 2 β` gives its depth `Nat.clog 2 n * (Nat.clog 2 k + 1) + Nat.clog 2 β`.
+not, and they must agree on a report in `W` but not in `Z`. The first side fixes a path available under `W`; at a layer
+`l` the second side holds the values that paths from `lo` reach with their first `l` links available under `Z`
+(`Layered.Seg Z 0 l S.lo`), its message at the cut `l`. Bisecting the layers, the first side names its value at the
+middle layer in `c` bits and the second answers in one bit whether it lies in that message (`Layered.cutAnswer`). After
+`Nat.clog 2 n` rounds they hold a link whose first value is reached and whose second is not, so its blocker set lies in
+`W` and not in `Z`, and the second side names a report of it in `b` bits. With blocker sets of at most `2 ^ b` reports
+and a code `enc` of the values in `c` bits, injective at internal layers, `Nat.clog 2 n * (c + 1) + b` bits suffice
+(`Layered.exists_cut_search`). Internal layers of at most `k` values have such a code in `c = Nat.clog 2 k` bits
+(`Layered.exists_internal_code`), so with blocker sets of at most `β` reports the number of bits is the depth
+`Nat.clog 2 n * (Nat.clog 2 k + 1) + Nat.clog 2 β` of `Layered.availFormula`.
+
+For any property `f` of withdrawals of a nonempty set of reports, an exchange of at most `d` bits finds a report in `W`
+and not in `Z` whenever `f W` and `¬ f Z` exactly when `f` has a monotone formula of depth at most `d` (Karchmer and
+Wigderson; `exists_monotoneFormula_iff_exchange`).
 -/
 
 set_option autoImplicit false
@@ -251,5 +251,83 @@ theorem exists_cut_search [DecidableEq ρ] {c b : ℕ} (enc : ∀ l, S.V l → F
   simp only [run, dif_pos hex, dif_pos hd, (e _).injective hd.choose_spec]
 
 end Layered
+
+/-! ## The search game and formula depth -/
+
+section
+
+open Messages
+
+variable {ρ : Type*}
+
+theorem exists_exchange_of_monotoneFormula [Nonempty ρ] {f : Finset ρ → Prop} {s d : ℕ} (h : MonotoneFormula f s d) :
+    ∃ P : Exchange (Finset ρ) (Finset ρ) ρ, P.depth ≤ d ∧
+      ∀ W Z, f W → ¬ f Z → P.run W Z ∈ W ∧ P.run W Z ∉ Z := by
+  classical
+  induction h with
+  | report r => exact ⟨.done r, le_rfl, fun W Z h h' => ⟨h, h'⟩⟩
+  | const p => exact ⟨.done (Classical.arbitrary ρ), le_rfl, fun W Z h h' => absurd h h'⟩
+  | @and f g s t d e _ _ i j =>
+    obtain ⟨P, hP, h⟩ := i
+    obtain ⟨Q, hQ, h'⟩ := j
+    refine ⟨.right (fun Z => decide (f Z)) fun b => if b then Q else P, by simp [Exchange.depth]; omega, ?_⟩
+    intro W Z hW hZ
+    by_cases hf : f Z
+    · simpa [Exchange.run, hf] using h' W Z hW.2 fun hg => hZ ⟨hf, hg⟩
+    · simpa [Exchange.run, hf] using h W Z hW.1 hf
+  | @or f g s t d e _ _ i j =>
+    obtain ⟨P, hP, h⟩ := i
+    obtain ⟨Q, hQ, h'⟩ := j
+    refine ⟨.left (fun W => decide (f W)) fun b => if b then P else Q, by simp [Exchange.depth]; omega, ?_⟩
+    intro W Z hW hZ
+    by_cases hf : f W
+    · simpa [Exchange.run, hf] using h W Z hf fun hg => hZ (.inl hg)
+    · simpa [Exchange.run, hf] using h' W Z (hW.resolve_left hf) fun hg => hZ (.inr hg)
+  | mono _ _ hd i =>
+    obtain ⟨P, hP, h⟩ := i
+    exact ⟨P, hP.trans hd, h⟩
+
+theorem exists_monotoneFormula_of_exchange (P : Exchange (Finset ρ) (Finset ρ) ρ) : ∀ A B : Finset ρ → Prop,
+    (∀ W Z, A W → B Z → P.run W Z ∈ W ∧ P.run W Z ∉ Z) →
+    ∃ g s, MonotoneFormula g s P.depth ∧ (∀ W, A W → g W) ∧ ∀ Z, B Z → ¬ g Z := by
+  induction P with
+  | done r =>
+    intro A B h
+    by_cases hB : ∃ Z, B Z
+    · by_cases hA : ∃ W, A W
+      · obtain ⟨Z, hZ⟩ := hB
+        obtain ⟨W, hW⟩ := hA
+        exact ⟨_, _, .report r, fun W hW => (h W Z hW hZ).1, fun Z hZ => (h W Z hW hZ).2⟩
+      · exact ⟨_, _, .const False, fun W hW => hA ⟨W, hW⟩, fun _ _ => id⟩
+    · exact ⟨_, _, .const True, fun _ _ => trivial, fun Z hZ => absurd ⟨Z, hZ⟩ hB⟩
+  | left b next ih =>
+    intro A B h
+    obtain ⟨g, s, hg, h1, h2⟩ := ih false (fun W => A W ∧ b W = false) B fun W Z hW hZ => by
+      simpa [Exchange.run, hW.2] using h W Z hW.1 hZ
+    obtain ⟨g', s', hg', h1', h2'⟩ := ih true (fun W => A W ∧ b W = true) B fun W Z hW hZ => by
+      simpa [Exchange.run, hW.2] using h W Z hW.1 hZ
+    refine ⟨_, _, hg.or hg', fun W hW => ?_, fun Z hZ => not_or.2 ⟨h2 Z hZ, h2' Z hZ⟩⟩
+    cases e : b W
+    · exact .inl (h1 W ⟨hW, e⟩)
+    · exact .inr (h1' W ⟨hW, e⟩)
+  | right b next ih =>
+    intro A B h
+    obtain ⟨g, s, hg, h1, h2⟩ := ih false A (fun W => B W ∧ b W = false) fun W Z hW hZ => by
+      simpa [Exchange.run, hZ.2] using h W Z hW hZ.1
+    obtain ⟨g', s', hg', h1', h2'⟩ := ih true A (fun W => B W ∧ b W = true) fun W Z hW hZ => by
+      simpa [Exchange.run, hZ.2] using h W Z hW hZ.1
+    refine ⟨_, _, hg.and hg', fun W hW => ⟨h1 W hW, h1' W hW⟩, fun Z hZ => ?_⟩
+    cases e : b Z
+    · exact fun k => h2 Z ⟨hZ, e⟩ k.1
+    · exact fun k => h2' Z ⟨hZ, e⟩ k.2
+
+theorem exists_monotoneFormula_iff_exchange [Nonempty ρ] (f : Finset ρ → Prop) (d : ℕ) :
+    (∃ s, MonotoneFormula f s d) ↔ ∃ P : Exchange (Finset ρ) (Finset ρ) ρ, P.depth ≤ d ∧
+      ∀ W Z, f W → ¬ f Z → P.run W Z ∈ W ∧ P.run W Z ∉ Z := by
+  refine ⟨fun ⟨s, h⟩ => exists_exchange_of_monotoneFormula h, fun ⟨P, hP, h⟩ => ?_⟩
+  obtain ⟨g, s, hg, h1, h2⟩ := exists_monotoneFormula_of_exchange P f (fun Z => ¬ f Z) h
+  exact ⟨s, (hg.congr fun W => ⟨fun k => by_contra fun n => h2 W n k, h1 W⟩).mono le_rfl hP⟩
+
+end
 
 end Cascade.Withdrawal.LayeredPaths

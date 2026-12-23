@@ -2,11 +2,12 @@ import CascadeMemory.Organization.Redescription.LeafSplit
 import CascadeMemory.Organization.Redescription.PointSplit
 
 /-!
-# What agreement of answer fields or of a few tests leaves open
+# Limits of agreement of answer fields and of restricted tests
 
-Equal answer fields give matching completions in the two families, not equal answers at each pair related by a split:
-a portion with two features can be split into portions with one each.  And agreement on a restricted family of feature
-tests does not give exactness of a landing label, which `PointSplit.projected_landing_iff` derives from all tests.
+Two completions related by a split of a portion can answer a question differently, although the two presentations have
+equal answer fields (`LeafSplit.related_pair_not_invariant`): a portion with two features can be split into portions
+with one each.  Agreement on a restricted family of feature tests does not give exactness of a landing label
+(`PointSplit.restricted_tests_not_exact`), which `PointSplit.projected_landing_iff` derives from all tests.
 -/
 
 set_option autoImplicit false

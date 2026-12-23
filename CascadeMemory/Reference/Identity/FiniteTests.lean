@@ -7,19 +7,15 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # Testing the couplings of identity flags by finitely many claims
 
-Flags `F` on handles are tested by lists of claims true at `F`: a list passes if some designation case satisfies all of
-it.  Over any handles, `F` is coupled exactly when every finite list passes (`coupled_iff_finite_tests`).
+Flags `F` on handles are tested by lists of claims true at `F`: a list passes if some designation case satisfies all
+of it.  Over any handles, `F` is coupled exactly when every finite list passes (`coupled_iff_finite_tests`).
 
 * Lists of at most two claims pass exactly when identity is reflexive and symmetric (`pair_tests_iff`), so they miss
-  every failure of transitivity or congruence, and the bound in `TokenBudget.bounded_coupling_witness`, two claims and
-  a further one, cannot be lowered.  On three handles without value kinds, identity 0–1 and 1–2 without 0–2 is such a
-  failure, and any two of its three flags are those of some partition.
-* Passing every finite test does not give one case for all of `F`: with every two handles distinct there is one exactly
-  when the handles are countable (`discrete_realizable_iff`), as subjects are natural numbers.
-* If the couplings of `n` handles are to be imposed as forbidden lists of claims, there must be at least
-  `n * (n - 1).choose 2` of them, one for each path of two identifications (`le_card_forbidden`).  Designation needs
-  none (`view_coupled`).  This counts constraints of that form only: a language with quantifiers over handles says the
-  same in one formula, so it is no advantage of designation in general.
+  every failure of transitivity or congruence.
+* Passing every finite test does not give one case for all of `F`: with every two handles distinct there is one
+  exactly when the handles are countable (`discrete_realizable_iff`), as subjects are natural numbers.
+* If the couplings of `n` handles are imposed as forbidden lists of claims, there are at least `n * (n - 1).choose 2`
+  of them (`le_card_forbidden`).
 -/
 
 set_option autoImplicit false

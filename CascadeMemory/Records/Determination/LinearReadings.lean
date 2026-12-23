@@ -3,20 +3,15 @@ import Mathlib
 /-!
 # What a linear reading of an unknown law settles
 
-A law is a nonnegative weight on a finite type `Ω` of joint configurations, a reading is a linear map `L` on
-weights (marginals, probabilities of named events, total mass, or several of these together), and the
-probability of a question `q` is `μ ⬝ᵥ q`.  The file settles which questions a reading fixes for all its values
-(`reading_determines_iff`) or at one value (`reading_determines_at_iff`), the sharp bounds otherwise
-(`le_of_reading_iff`), which values are realized at all (`exists_law_iff`), and how small an exact reading can
-be (`finrank_span_le_of_reading_determines`; recording a basis of the span of the questions attains the bound).  A
-further observation `L'` is covered by reading `L.prod L'`.
-Everything rests on Farkas' lemma over `ℚ` (`exists_nonneg_combination_iff`) and linear duality.
+A law is a nonnegative weight on a finite type `Ω` of joint configurations, a reading is a linear map `L` on weights
+(marginals, probabilities of named events, total mass, or several of these together), and the probability of a question
+`q` is `μ ⬝ᵥ q`.  The file proves which questions a reading fixes for all its values (`reading_determines_iff`) or at
+one value (`reading_determines_at_iff`), the sharp bounds otherwise (`le_of_reading_iff`), and which values are realized
+at all (`exists_law_iff`).  A reading that fixes every question of a set has at least the rank of their span
+(`finrank_span_le_of_reading_determines`), and some reading attains it (`exists_reading_finrank_eq`).  Farkas' lemma
+over `ℚ` is `exists_nonneg_combination_iff`.
 
-A configuration carries everything the question can depend on.  If a passage changes a part, the configuration has
-to say how the part answers after each earlier passage, and the law of the first answers does not fix the
-probability that a second passage works (`first_passage_not_determines_second`).  For a part that stays the same
-throughout a demand, one-use probabilities suffice for one source however often a route returns to it
-(`OneUse.reach_weight_eq_of_oneUse`).
+The law of the first of two bits does not fix the probability of the second (`first_passage_not_determines_second`).
 -/
 
 set_option autoImplicit false
@@ -141,7 +136,8 @@ theorem reading_determines_iff (G : Set Ω) (L : (Ω → ℚ) →ₗ[ℚ] W) (q 
       have hd' : L (S d) = 0 := hd
       have e := pos_sub_neg (S d)
       have hz : ∀ ω ∉ G, S d ω = 0 := fun ω hω => by rw [hS, if_neg hω]
-      have := h (fun ω => max (S d ω) 0) (fun ω => max (-S d ω) 0) (fun _ => le_max_right _ _) (fun _ => le_max_right _ _)
+      have := h (fun ω => max (S d ω) 0) (fun ω => max (-S d ω) 0) (fun _ => le_max_right _ _)
+        (fun _ => le_max_right _ _)
         (fun ω hω => by simp [hz ω hω]) (fun ω hω => by simp [hz ω hω])
         (sub_eq_zero.1 (by rw [← map_sub, ← e, hd']))
       show φ (S d) = 0
@@ -320,6 +316,18 @@ theorem finrank_span_le_of_reading_determines [FiniteDimensional ℚ W] (L : (Ω
   calc _ ≤ finrank ℚ ((LinearMap.range L.dualMap).map e) := Submodule.finrank_mono hle
     _ ≤ finrank ℚ (LinearMap.range L.dualMap) := Submodule.finrank_map_le _ _
     _ = _ := LinearMap.finrank_range_dualMap_eq_finrank_range L
+
+theorem exists_reading_finrank_eq (𝒬 : Set (Ω → ℚ)) :
+    ∃ L : (Ω → ℚ) →ₗ[ℚ] Dual ℚ (Submodule.span ℚ 𝒬),
+      (∀ q ∈ 𝒬, ∀ μ ν : Ω → ℚ, L μ = L ν → μ ⬝ᵥ q = ν ⬝ᵥ q) ∧
+        finrank ℚ (LinearMap.range L) = finrank ℚ (Submodule.span ℚ 𝒬) := by
+  let L : (Ω → ℚ) →ₗ[ℚ] Dual ℚ (Submodule.span ℚ 𝒬) :=
+    LinearMap.mk₂ ℚ (fun μ q => μ ⬝ᵥ (q : Ω → ℚ)) (fun _ _ _ => add_dotProduct _ _ _)
+      (fun _ _ _ => smul_dotProduct _ _ _) (fun _ _ _ => dotProduct_add _ _ _) fun _ _ _ => dotProduct_smul _ _ _
+  have h : ∀ q ∈ 𝒬, ∀ μ ν : Ω → ℚ, L μ = L ν → μ ⬝ᵥ q = ν ⬝ᵥ q := fun q hq _ _ e =>
+    LinearMap.congr_fun e ⟨q, Submodule.subset_span hq⟩
+  exact ⟨L, h, ((Submodule.finrank_le _).trans_eq Subspace.dual_finrank_eq).antisymm
+    (finrank_span_le_of_reading_determines L 𝒬 fun q hq μ ν _ _ => h q hq μ ν)⟩
 
 /-- The law of the record `ρ` under a weight. -/
 def recordLaw {C : Type*} [DecidableEq C] (ρ : Ω → C) : (Ω → ℚ) →ₗ[ℚ] (C → ℚ) :=

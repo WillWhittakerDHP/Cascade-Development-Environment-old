@@ -5,14 +5,16 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
 /-!
-# Fisher information as the measure of excitation, and the best allocation of readings
+# Fisher information and the best allocation of readings
 
 For laws on finitely many outcomes that depend differentiably on a parameter, the spread of any estimate is bounded
-below through the Fisher information (`cramer_rao`).  Where the information is `0`, no estimate has a mean that moves to first order:
-a parameter the experiment does not excite.  With independent readings `o a x` plus noise of unit variance and a
-share `w a` of the readings given to `a`, the estimate with coefficients `c` of a target `f = ∑ a, c a • o a` has
-variance `∑ a, c a ^ 2 / w a` per reading.  The least standard error over all allocations and all such estimates is
-the least `∑ a, |c a|` (`exists_allocation_iff`).
+below through the Fisher information (`cramer_rao`); where the information is `0`, the mean of every estimate has
+derivative `0`.
+
+With independent readings `o a x` plus noise of unit variance and a share `w a` of the readings given to `a`, the
+estimate with coefficients `c` of a target `f = ∑ a, c a • o a` has variance `∑ a, c a ^ 2 / w a` per reading.  Some
+allocation and coefficients bring this to at most `s ^ 2` iff some coefficients have `∑ a, |c a| ≤ s`
+(`exists_allocation_iff`).
 -/
 
 set_option autoImplicit false
@@ -59,8 +61,8 @@ theorem exists_allocation_iff {ι V : Type*} [Fintype ι] [Nonempty ι] [AddComm
         abs_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun a _ => abs_nonneg (c a)).1 h0.symm a (mem_univ a))
       classical
       obtain ⟨a⟩ := ‹Nonempty ι›
-      exact ⟨Pi.single a 1, c, fun b => (Pi.single_nonneg.2 zero_le_one : (0 : ι → ℝ) ≤ _) b, by simp, fun b _ => hc b, hf,
-        by simp [hc, sq_nonneg]⟩
+      exact ⟨Pi.single a 1, c, fun b => (Pi.single_nonneg.2 zero_le_one : (0 : ι → ℝ) ≤ _) b, by simp, fun b _ => hc b,
+        hf, by simp [hc, sq_nonneg]⟩
     · refine ⟨fun a => |c a| / ∑ b, |c b|, c, fun a => by positivity, by rw [← Finset.sum_div, div_self h0.ne'],
         fun a ha => by simpa [h0.ne'] using ha, hf, ?_⟩
       have : ∀ a, c a ^ 2 / (|c a| / ∑ b, |c b|) = |c a| * ∑ b, |c b| := fun a => by

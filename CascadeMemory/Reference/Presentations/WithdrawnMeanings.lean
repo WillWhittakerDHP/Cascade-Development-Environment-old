@@ -3,18 +3,12 @@ import CascadeMemory.Reference.Presentations.DependentCarrier
 /-!
 # What remains of an answer when its meaning is withdrawn
 
-When the last supplier of a question's meaning at an organization is withdrawn, the question can no longer be
-formed there.  What is then in force does not depend on the meaning that was withdrawn (`withdraw_supply`), and a
-report of an answer, accepted conditionally (`acceptIf`) under what is in force, excludes no case of that
-organization, whatever answer it gives (`acceptIf_withdraw`).  So the earlier answer is lost to the present.
-A valve known to be closed shows it (`earlier_answer_not_present`): one history asked whether it is open and
-answered no, the other whether it is closed and answered yes.  Afterwards they agree in the family, the question in
-force and its field; only acceptance of the report under the meaning in force when it was made tells them apart.
-
-Assumed of the two histories: no supplier stands at the end, and the reports accepted on other matters are the same
-in both.  Such reports may settle everything about the configuration, as here, and still not give the earlier answer.
-The as-made content is not the only possible carrier: a record of which supplier stood, kept with the meaning that
-supplier gave, also determines the earlier answer from the family, but it is a record of the past that has to be kept.
+When the meaning of a question at an organization is withdrawn (`IQ.withdraw`), the question in force does not depend on
+the meaning that was withdrawn (`withdraw_supply`), and a report of an answer, accepted conditionally (`acceptIf`) under
+the question in force, excludes no case of that organization, whatever answer it gives (`acceptIf_withdraw`).
+For a valve known to be closed (`earlier_answer_not_present`), "is it open?" has the answer no and "is it closed?" the
+answer yes.  After withdrawal the two questions are equal and have one field; acceptance of the report "no" under the
+question as it was before withdrawal keeps the family for the first and empties it for the second.
 -/
 
 set_option autoImplicit false

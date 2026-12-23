@@ -54,7 +54,7 @@ theorem comp3_tc_exact_iff {A B : Type} {C Cv Cw : A → B → Prop} (hC : Organ
     (hv : Organization.Grain.Covers Cv) (hw : Organization.Grain.Covers Cw) {P Q S : A → A → Prop} :
     (∀ x z, TransGen (comp (comp (tH C Cv P) (tH Cv Cw Q)) (tH Cw C S)) x z →
         transR C (TransGen (comp (comp P Q) S)) x z) ↔
-      ExchangeVia (comp (comp (LeftH C P) (ShareW Cv)) Q) (ShareW Cw) (RightH C S)
+      ExchangeVia (comp (comp (LeftF C P) (ShareW Cv)) Q) (ShareW Cw) (RightF C S)
           (transR C (TransGen (comp (comp P Q) S))) ∧
         ExchangeVia (LeftF C (TransGen (comp (comp P Q) S))) (ShareW C) (RightF C (comp (comp P Q) S))
           (transR C (TransGen (comp (comp P Q) S))) := by

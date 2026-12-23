@@ -18,25 +18,17 @@ constraints are compared.
 * A fixed carrier into which the names inject keeps both deciders (`exists_carrier_deciders`). For two or more
   pairwise incomparable names, finitely or infinitely many, that is also necessary: some realization on `U` satisfies
   exactly the inclusions forced on `U`, or exactly those possible on `U`, iff the names inject into `U`
-  (`necessity_decider_carrier_iff`, `possibility_decider_carrier_iff`).
+  (`necessity_decider_carrier_iff`, `possibility_decider_carrier_iff`). For comparable names it is not: a chain of
+  `n + 1` names keeps both deciders on `n` points (`exists_chain_deciders`).
 * Fibres of at most `s` points: `downRep` still qualifies when no name has more than `s` names below or equal to it, so
   for pairwise incomparable names whenever `s ≥ 1` (`necessity_decider_fibre`). For `s ≥ 2` and
   pairwise incomparable names a realization satisfying exactly the possible inclusions exists iff there are at most
   `s + 1` names (`possibility_decider_fibre_iff`). For `s = 1` the fibres of two or more such names are distinct
-  singletons, so every realization within the bound satisfies exactly the inclusions with `L ⊆ R`. In other orders the
-  bound can force new inclusions (`subset_union_of_encard_le_two`).
+  singletons, so every realization within the bound satisfies exactly the inclusions with `L ⊆ R`
+  (`union_subset_iff_of_encard_le_one`). In other orders the bound can force new inclusions
+  (`subset_union_of_encard_le_two`).
 
 Either bound can make separately realizable negations conflict (`Examples.ConstrainedCooccurrence`).
-
-Still open are:
-
-* for names some of which are comparable, when a carrier into which they do not inject keeps either deciding member
-  (a finite chain keeps both on one point fewer than its names), when a fibre bound keeps one for possibility, and when
-  one for necessity if some name has more than `s` names below or equal to it;
-* under each bound, which accepted inclusions and negations are jointly realizable whenever each negation is separately;
-* all of these for classes closed under operations other than sums, which sum-closed classes keep a deciding member
-  for possibility, and which keep one for necessity when there are infinitely many names and the class is not closed
-  under sums of arbitrary families.
 -/
 
 set_option autoImplicit false
@@ -311,13 +303,69 @@ theorem possibility_decider_carrier_iff [Nontrivial G] (hG : ∀ x y : G, x ≤ 
     exact ⟨F, hF, fun L R => ⟨fun hs => ⟨F, hF, hs⟩, fun ⟨F', hF', hs⟩ =>
       (h L R).2 ((possible_iff L R).1 ⟨U, F', hF', hs⟩)⟩⟩
 
+theorem exists_chain_deciders (n : ℕ) : ∃ F : Fin (n + 1) → Set (Fin n), Faithful F ∧ ∀ L R,
+    (unionF F L ⊆ unionF F R ↔ ∀ F' : Fin (n + 1) → Set (Fin n), Faithful F' → unionF F' L ⊆ unionF F' R) ∧
+      (unionF F L ⊆ unionF F R ↔ ∃ F' : Fin (n + 1) → Set (Fin n), Faithful F' ∧ unionF F' L ⊆ unionF F' R) := by
+  have key {F : Fin (n + 1) → Set (Fin n)} (hF : Faithful F) (L R : Set (Fin (n + 1))) :
+      unionF F L ⊆ unionF F R ↔ ∀ g ∈ L, g ≠ 0 → ∃ r ∈ R, g ≤ r := by
+    have hmono : StrictMono F := fun a b hab =>
+      ⟨(hF a b).1 hab.le, fun h => absurd ((hF b a).2 h) (not_le.2 hab)⟩
+    have hcard : ∀ i (hi : i < n + 1), (F 0).ncard + i ≤ (F ⟨i, hi⟩).ncard := by
+      intro i
+      induction i with
+      | zero => intro hi; exact le_rfl
+      | succ i ih =>
+        intro hi
+        have h1 := ih (by omega)
+        have h2 := Set.ncard_lt_ncard (hmono (show (⟨i, by omega⟩ : Fin (n + 1)) < ⟨i + 1, hi⟩ by simp [Fin.lt_def]))
+          (Set.toFinite _)
+        omega
+    have h0 : F 0 = ∅ := by
+      have h1 := hcard n (by omega)
+      have h2 : (F ⟨n, by omega⟩).ncard ≤ n := by
+        simpa using Set.ncard_le_ncard (Set.subset_univ (F ⟨n, by omega⟩)) (Set.toFinite _)
+      exact (Set.ncard_eq_zero (Set.toFinite _)).1 (by omega)
+    constructor
+    · intro h g hg hg0
+      by_contra! hr
+      have hpos : 0 < g.val := Nat.pos_of_ne_zero fun h => hg0 (Fin.ext h)
+      have hlt : (⟨g.val - 1, by omega⟩ : Fin (n + 1)) < g := by simp only [Fin.lt_def]; omega
+      refine absurd ((hF g _).2 fun x hx => ?_) (not_le.2 hlt)
+      obtain ⟨r, hrR, hxr⟩ := mem_unionF.1 (h (mem_unionF.2 ⟨g, hg, hx⟩))
+      have hrg := hr r hrR
+      exact (hF r _).1 (by simp only [Fin.le_def, Fin.lt_def] at *; omega) hxr
+    · intro h x hx
+      obtain ⟨g, hg, hxg⟩ := mem_unionF.1 hx
+      obtain ⟨r, hr, hgr⟩ := h g hg (by rintro rfl; simp [h0] at hxg)
+      exact mem_unionF.2 ⟨r, hr, (hF g r).1 hgr hxg⟩
+  have hF : Faithful fun g : Fin (n + 1) => {x : Fin n | x.val < g.val} := fun g h => by
+    refine ⟨fun hgh x hx => Nat.lt_of_lt_of_le (show x.val < g.val from hx) hgh, fun hs => ?_⟩
+    by_contra hgh
+    have hlt := not_le.1 hgh
+    exact Nat.lt_irrefl h.val (@hs ⟨h.val, by have := g.isLt; simp only [Fin.lt_def] at hlt; omega⟩ hlt)
+  exact ⟨_, hF, fun L R => ⟨⟨fun h F' hF' => (key hF' L R).2 ((key hF L R).1 h), fun h => h _ hF⟩,
+    ⟨fun h => ⟨_, hF, h⟩, fun ⟨_, hF', h⟩ => (key hF L R).2 ((key hF' L R).1 h)⟩⟩⟩
+
 /-! ## Bounded fibres -/
+
+theorem union_subset_iff_of_encard_le_one [Nontrivial G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u}
+    {F : G → Set U} (hF : Faithful F) (hc : ∀ g, (F g).encard ≤ 1) (L R : Set G) :
+    unionF F L ⊆ unionF F R ↔ L ⊆ R := by
+  refine ⟨fun h g hg => ?_, fun h x hx => ?_⟩
+  · obtain ⟨k, hk⟩ := exists_ne g
+    obtain ⟨x, hx, -⟩ := Set.not_subset.1 fun hs => hk (hG _ _ ((hF g k).2 hs)).symm
+    obtain ⟨r, hr, hxr⟩ := mem_unionF.1 (h (mem_unionF.2 ⟨g, hg, hx⟩))
+    have hgr : F g ⊆ F r := fun y hy => Set.encard_le_one_iff.1 (hc g) y x hy hx ▸ hxr
+    exact hG g r ((hF g r).2 hgr) ▸ hr
+  · obtain ⟨g, hg, hxg⟩ := mem_unionF.1 hx
+    exact mem_unionF.2 ⟨g, h hg, hxg⟩
 
 theorem necessity_decider_fibre {s : ℕ} (hs : ∀ g : G, (Set.Iic g).encard ≤ s) :
     ∃ (U : Type u) (F : G → Set U), Faithful F ∧ (∀ g, (F g).encard ≤ s) ∧
       ∀ L R, unionF F L ⊆ unionF F R ↔ ∀ (V : Type u) (F' : G → Set V), Faithful F' →
         (∀ g, (F' g).encard ≤ s) → unionF F' L ⊆ unionF F' R :=
-  ⟨G, downRep, downRep_faithful, hs, fun L R => ⟨fun h V F' hF' _ => (forced_iff L R).2 ((downRep_iff L R).1 h) V F' hF',
+  ⟨G, downRep, downRep_faithful, hs, fun L R =>
+    ⟨fun h V F' hF' _ => (forced_iff L R).2 ((downRep_iff L R).1 h) V F' hF',
     fun H => H G downRep downRep_faithful hs⟩⟩
 
 theorem subset_union_of_encard_le_two {U : Type u} {F : G → Set U} (hF : Faithful F) {a b g : G} (ha : a ≤ g)

@@ -5,16 +5,16 @@ import Ops.Catalogue
 /-!
 # Settling gates by inference from the constraints
 
-`ForcedLiterals` carries one literal at a time through the disjunctions among the constraints of an input.  Here the
-implications among them, from a conjunction of literals to literals, are read as rules with several premises, the links
-of `ForcedLiterals` are rules with one, and forward chaining adds what follows from the known literals.  The result is
-the least set of literals that contains the start and is closed under the rules (`mem_infer_iff`), found with
-a number of literal comparisons at most the number of rules times their total length (`infer_work_le`; what else
-`Language.Horn.Propagation` leaves uncounted is uncounted here).  The inferred literals hold
-in every admissible interpretation (`inferred_sound`), so settling edges by them changes no bounded route (`inferOp`).
-The direct route does not use them: its class (`Ops.ClassOK`) still asks each constraint to be a conjunction of literals.
+The implications among the constraints of an input, from a conjunction of literals to literals, are read as rules with
+several premises, the links of `ForcedLiterals` are rules with one, and forward chaining adds what follows from the
+known literals.  The result is the least set of literals that contains the start and is closed under the rules
+(`mem_infer_iff`), found with a number of literal comparisons at most the number of rules times their total length
+(`infer_work_le`).  The inferred literals hold in every admissible interpretation (`inferred_sound`), so settling edges
+by them changes no bounded route (`inferOp`).
+
 The rules `couplings` settle the atom that literal settlement leaves open on `Reduce.Settlement.kCouple`
-(`couplings_settle`).  Settlement stays incomplete: with no rule and no literal, `Reduce.Settlement.tautG` is unsettled.
+(`couplings_settle`).  Settlement is incomplete: without literals `Reduce.Settlement.tautG` is unsettled
+(`Reduce.Settlement.gEval3_taut_unsettled`).
 -/
 
 set_option autoImplicit false

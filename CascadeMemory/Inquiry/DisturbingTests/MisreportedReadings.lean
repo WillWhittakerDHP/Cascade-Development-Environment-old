@@ -1,14 +1,13 @@
 import CascadeMemory.Inquiry.DisturbingTests.NoisyReadings
 
 /-!
-# Correcting a noisy reading in a transcript already performed
+# Correcting a noisy reading in a transcript
 
 Each test gives a reading and may change the state; what is recorded may differ from the reading, and each later test is
 chosen on what was recorded.  If the chance of a misreport depends only on the test, the reading and what was recorded,
 the weights given the true readings and the recorded ones are those of the true readings, up to a factor that is the
 same for every original and state (`reportedWeight_eq`).  So correcting a recorded reading, even one that selected later
-tests, replaces the likelihood at its own place.  The other readings keep theirs, for the tests in fact performed, and
-that those tests were chosen on the uncorrected reading is no evidence.
+tests, replaces the likelihood at its own place, up to such a factor.
 -/
 
 set_option autoImplicit false

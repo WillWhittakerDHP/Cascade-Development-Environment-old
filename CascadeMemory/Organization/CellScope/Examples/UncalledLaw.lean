@@ -1,27 +1,17 @@
-/-
-Probe r5_uncalled_law — Book II §3.3 (II:270) and Scope and limits (II:850), post-r4 wording:
-  "`unclassifiedAlong gs` when some candidate bearers are in no class of a perspective that the
-   question, its constraints or its definitional laws read"
-
-Point checked: the marker reads the keys of EVERY definitional law of the input
-(`relevantKeys` = presup ++ body ++ constraints ++ `lawKeys I.laws`, Cascade/Reference/Supplier.lean:257-258;
-`lawKeys` flatMaps all laws, :157), not only the laws the question (or a constraint) calls.
-If "its definitional laws" is read as "the laws the question calls" (as "its definitional laws" is
-used of a formula in Book I §3.3), the text predicts `listed` here; the library gives `unclassifiedAlong`.
-Same direction as r4 N1 (over-marking, never false certification).
-
-Instance: the classification of tests/CellScope.lean (fuel: gas 0, electric 1; venting: atmospheric 2;
-listed 10, 11, 12; 11 electric, in no venting class).  Question "is d0 (= 11) gas?" reads only fuel.
-One law, arity 1, body "v0 is a constituent of atmospheric (blob 5)", called by nothing.
-
-CONFIRMS (library reads uncalled laws; the narrow reading of "its definitional laws" is too narrow):
-  every #guard passes — readPersps = [0, 1] and the marker is `unclassifiedAlong [(1, [11])]`.
-REFUTES: the marker guard fails (e.g. the marker is `listed`).
-The last #guard is a control: the same question with no law is `listed`.
-
-Run: lake env lean <this file>
--/
 import Cascade.AskScoped
+
+/-!
+# The marker reads the laws nobody calls
+
+`Spec.cellScope` reads the keys of *every* definitional law of the input (`Cascade.Reference.relevantKeys` includes
+`lawKeys I.laws`), not only of the laws the question or a constraint calls.  So `unclassifiedAlong` can name a
+perspective that only an uncalled law reads.  `Listing.cellScopeC` follows the calls.
+
+The classification has two perspectives, fuel (gas 0, electric 1) and venting (atmospheric 2); 10, 11 and 12 are listed,
+and 11 is electric and in no venting class.  "Is description 0, which is 11, gas?" reads only fuel, and the one law,
+which nothing calls, reads atmospheric (blob 5).  The marker is `unclassifiedAlong [(1, [11])]`; without the law it is
+`listed`.
+-/
 
 open Cascade Organization.CellGen
 
@@ -39,7 +29,7 @@ def atmLaw : Law := { arity := 1, body := .constituent 5 (.v 0) }
 
 /-- one description with candidate 11; no reports, no constraints; one uncalled law -/
 def IL : Input := ⟨1, [[some 11]], S.org, [], [], [], [atmLaw]⟩
-/-- control: no law -/
+/-- `IL` without the law -/
 def I0 : Input := ⟨1, [[some 11]], S.org, [], [], [], []⟩
 
 def isGas : Question := ⟨.denotes (.d 0), .constituent 3 (.d 0)⟩

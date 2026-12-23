@@ -4,9 +4,9 @@ import CascadeMemory.Correspondence.Harel.LegalConfigurations
 /-!
 # Which legal configurations the default entry reaches
 
-Legality on `Y19` is the general notion at its root (`legal_iff_legalAt`), and it is static: with the text-stated
-transitions only, `(C, F)` is the one mode pair whose legal configuration no run from the default entry `(B, F)`
-reaches (`reachable_iff`).  Other arrows of the source figure are not modelled.
+Legality on `Y19` is the general notion at its root (`legal_iff_legalAt`).  With the transitions of `FragmentStep`,
+which are those stated in the source text, `(C, F)` is the one mode pair whose legal configuration no run from the
+default entry `(B, F)` reaches (`reachable_iff`).
 -/
 
 set_option autoImplicit false

@@ -8,7 +8,7 @@ The drain graph of `Form/Graph/RouteIsolation.lean` has four Boolean coordinates
 `Inspection/HiddenConditions/SealAndCheckValve.lean` also has a trap depth, a sewer that is charged or quiet, laws
 for the test and the odor, and a vent that can be blocked.  Where the vent ends outdoors the two criteria agree;
 where it ends indoors the graph never isolates, and the other model isolates exactly when it would outdoors and the
-vent is blocked.
+vent is blocked (`isolates_iff_graph`).
 -/
 
 set_option autoImplicit false

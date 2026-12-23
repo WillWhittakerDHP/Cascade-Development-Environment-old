@@ -8,12 +8,11 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful pred present)
 
 
 /-!
-# Which grounds about the past the present answers for
+# Present effects of grounds about the past
 
 * Two history attributions, under no law and with no assumption that their presents agree, are equal as soon as every
   ground about the past has the same present effect on both, because `present (H ∩ before {w})` is the set of
-  `H`-successors of `w` (`ground_effects_determine`).  So sufficiency of the present for all grounds is injectivity of
-  `present` already pair by pair; the condition on the law says only when equal presents force it.
+  `H`-successors of `w` (`ground_effects_determine`).
 * A backward-deterministic law need not be a function (`backward_not_forward`): the condition is that no two states have
   a common successor, not that the law is reversible.
 * With no grounds, or an empty prior, both sides of `present_sufficient_on_grounds_iff` hold trivially
@@ -57,7 +56,6 @@ theorem backward_not_forward :
   · have := h false true false rfl rfl; simp at this
   · exact (present_sufficient_iff _).mpr fun w v w' hw hv => hw.trans hv.symm
 
-/-- Boundary: the empty family of grounds. -/
 theorem joint_empty_family (τ : W → W → Prop) (A₀ : Set W) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
         present H = present H' →
@@ -65,7 +63,6 @@ theorem joint_empty_family (τ : W → W → Prop) (A₀ : Set W) :
       (∀ ψ ∈ (∅ : Set (Set W)), ∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) :=
   ⟨fun _ _ _ _ _ ψ h => absurd h (Set.notMem_empty ψ), fun ψ h => absurd h (Set.notMem_empty ψ)⟩
 
-/-- Boundary: the empty prior. -/
 theorem joint_empty_prior (τ : W → W → Prop) (Ψ : Set (Set W)) :
     ∀ ψ ∈ Ψ, ∀ w', (∅ : Set W) ∩ pred τ w' ⊆ ψ ∨ (∅ : Set W) ∩ pred τ w' ∩ ψ = ∅ :=
   fun _ _ _ => Or.inl (by simp)

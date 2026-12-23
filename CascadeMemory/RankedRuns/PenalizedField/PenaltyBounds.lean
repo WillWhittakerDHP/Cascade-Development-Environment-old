@@ -6,10 +6,12 @@ import CascadeMemory.RankedRuns.PenalizedField.JointMinMarginal
 
 What penalties bounded by `K` separate, for each `K`.  With finite penalties the exact record is `SameRecordUpTo K`
 (`field_fin_le_iff_sameRecordUpTo`).  It is decided by the penalties that are `0` at one value, at most `K` at another
-and `K` elsewhere (`field_fin_le_iff_twoValue`), so the least bound that separates two tables is the least `K` at which
-one of these does.  A bound one above the spread of least costs recovers `SameRecordFin`.  With `⊤` allowed the exact
-record is a list of switch points cut off at `K` (`field_bounded_iff`).  The largest least-cost difference between
-values with different argmin sets then suffices, and need not be the least sufficient bound (`least_bound_cK`).
+and `K` elsewhere (`field_fin_le_iff_twoValue`).  A bound one above the spread of least costs recovers `SameRecordFin`
+(`field_fin_spread_iff_sameRecordFin`); the spread itself need not (`finite_bound_must_exceed_cost`, whose tables have
+spreads `K` and `0`).  With `⊤` allowed the exact record is the feasible values, their argmin sets, and the points, cut
+off at `K`, at which the field under a pair penalty switches (`field_bounded_iff`).  The largest least-cost difference
+between values with different argmin sets then suffices (`field_bounded_iff_sameRecord_of_differing`), and need not be
+the least sufficient bound (`bound_must_reach_spread`).
 -/
 
 set_option autoImplicit false
@@ -116,7 +118,6 @@ private lemma liveOut_of_gain (hρ : ∀ b, ρ b ≤ K) (hs : ρ s < K) (hn : ¬
   · simp only [Function.update_of_ne h, Function.update_of_ne hts] at h3
     eomega [μ b', μ b, μ t]
 
-/-- Two live values can be tied within the bound, and each then decides the answer. -/
 private lemma exists_critical (ht : t ∈ liveIn K μ T) (hs : s ∈ liveOut K μ T) :
     (∃ ρ : B → ℕ, (∀ b, ρ b ≤ K) ∧ ρ t < K ∧ Wins μ T ρ ∧
       ¬ Wins μ T (Function.update ρ t (ρ t + 1)) ∧ μ t + ρ t = μ s + ρ s) ∧
@@ -317,7 +318,6 @@ theorem field_fin_le_iff_sameRecordUpTo (K : ℕ) (c c' : Q → B → ℕ∞) :
           fun h => by_contra fun h' => hn (live_nonempty (by simp) hρ h h')⟩
       rw [const hne.1, const hne.2, h0]
 
-/-- A separation survives raising the penalty anywhere but at one cheapest value of each table. -/
 theorem separates_of_raise {ρ σ : B → ℕ∞} {q : Q} {b₁ b₂ : B} (h : ∀ b, ρ b ≤ σ b) (h₁ : σ b₁ = ρ b₁)
     (h₂ : σ b₂ = ρ b₂) (hb₁ : b₁ ∈ RankedRuns.Field.Best (m c + ρ)) (hq : q ∈ S c b₁)
     (hb₂ : ∀ b, m c' b₂ + ρ b₂ ≤ m c' b + ρ b) (hq' : q ∉ field c' ρ) : q ∈ field c σ ∧ q ∉ field c' σ := by
@@ -390,8 +390,6 @@ private lemma exists_normal {D : ℕ} (hc : SpreadLe D c) :
   · refine ⟨c, fun _ => rfl, fun b => ?_⟩
     rw [not_lt_top_iff.1 fun h => hex ⟨b, feas_iff.2 h⟩]; simp
 
-/-- One above the spread of least costs is enough for finite penalties; the spread itself is not, by
-`FinitePenalty.finite_bound_must_exceed_cost`, whose two tables have spreads `K` and `0`. -/
 theorem field_fin_spread_iff_sameRecordFin (D : ℕ) (hc : SpreadLe D c) (hc' : SpreadLe D c') :
     (∀ ρ : B → ℕ, (∀ b, ρ b ≤ D + 1) → field c (finPen ρ) = field c' (finPen ρ)) ↔ SameRecordFin c c' := by
   refine ⟨fun h => ?_, fun h ρ _ => field_eq_of_sameRecordFin h ρ⟩
@@ -403,8 +401,6 @@ theorem field_fin_spread_iff_sameRecordFin (D : ℕ) (hc : SpreadLe D c) (hc' : 
 
 /-! ## Penalties at most `K` or `⊤` -/
 
-/-- For an answer offered at `b₁` and not at `b₂`, the field under a pair penalty switches where the penalty
-difference `t` reaches the least-cost difference; the bound `K` hides switch points beyond `K`. -/
 theorem field_bounded_iff (K : ℕ) (c c' : Q → B → ℕ∞) :
     (∀ ρ : B → ℕ∞, Bounded K ρ → field c ρ = field c' ρ) ↔
       (∀ b, Feas c b ↔ Feas c' b) ∧ (∀ b, Feas c b → S c b = S c' b) ∧
@@ -494,12 +490,5 @@ theorem field_bounded_iff_sameRecord_of_differing (D : ℕ)
     omega
   · have := pair b b₁ hb f₁ hb₁
     omega
-
-/-- The least-cost differences are `n` and `K`, yet the least separating bound is `K + 1`, however large `n` is. -/
-theorem least_bound_cK {K n : ℕ} (h : K < n) :
-    (∀ ρ, Bounded K ρ → field (cK n) ρ = field (cK K) ρ) ∧
-      ¬ ∀ ρ, Bounded (K + 1) ρ → field (cK n) ρ = field (cK K) ρ :=
-  ⟨fun ρ hρ => by rw [field_cK h.le hρ, field_cK le_rfl hρ], fun H => (bound_must_reach_spread K).2
-    fun ρ hρ => by rw [← H ρ hρ, field_cK h hρ, field_cK le_rfl hρ]⟩
 
 end Cascade.RankedRuns.PenalizedField

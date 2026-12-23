@@ -4,10 +4,10 @@ import CascadeMemory.Organization.Correspondence.JoinTranslation
 /-!
 # Adjoining the union of two wholes and merging them
 
-For wholes `U` and `V`, one may adjoin a whole with contents `U ∪ V`, or merge the two by a map that identifies nothing
-else.  Positive existential questions about old participants, and about old wholes other than those merged, have the same
-answers after either (`posEx_adjoin_iff_merge`).  This is a sufficient class, not a characterization: questions that name
-`U`, or that quantify over all wholes, can separate the two (`separating_questions`), but need not.
+For wholes `U` and `V`, one may adjoin a whole with contents `U ∪ V`, or merge the two by a map that identifies
+nothing else.  Positive existential questions about old participants, and about old wholes other than those merged,
+have the same answers after either (`posEx_adjoin_iff_merge`).  Questions that name `U`, or that quantify over all
+wholes, can separate the two (`separating_questions`).
 -/
 
 set_option autoImplicit false
@@ -51,8 +51,6 @@ theorem posEx_adjoin_iff_merge {M W W' : Type} (I : M → W → Prop) {f : W →
     · rfl
     · exact congrArg (fun z => some (Sum.inr z)) (hbw w.1 w.2).symm
 
-/-- Two wholes with one participant each.  After the merge, the whole now standing for `false` has the participant `true`,
-and every whole that has `false` has `true`; after adjoining, neither. -/
 theorem separating_questions : let I : Bool → Bool → Prop := Eq
     let J := adjoin I (fib I false ∪ fib I true)
     let K := push (fun _ : Bool => ()) I

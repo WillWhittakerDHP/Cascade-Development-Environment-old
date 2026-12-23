@@ -4,11 +4,12 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 /-!
 # When the ear conditions hold
 
-A reading determined by one partner in `R` satisfies both ear conditions, on any carrier.  On a full product the
-kernels of two window restrictions permute and their join is the kernel of the overlap.  There, when each
-coordinate has a value, condition (a) of `JoinInterface.ear_step` says that the new window meets the earlier ones
-inside its partner, up to coordinates with only one value; so constant coordinates may be dropped before looking for an
-elimination order.
+A reading determined by one partner in `R` satisfies both ear conditions, on any carrier
+(`eliminable_insert_of_ker_le`).  On a full product the kernels of two window restrictions permute and their join is the
+kernel of the overlap (`permute_and_sup_ker_res`).  There, when each coordinate has a value, condition (a) of
+`JoinInterface.ear_step` says that the new window meets the earlier ones inside its partner, up to coordinates with only
+one value (`ear_condition_iff`); so running intersection of the windows without their constant coordinates is enough for
+an elimination order (`eliminable_of_runningIntersection`).
 -/
 
 set_option autoImplicit false

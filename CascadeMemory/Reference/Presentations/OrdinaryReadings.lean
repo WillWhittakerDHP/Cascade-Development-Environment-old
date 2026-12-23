@@ -5,9 +5,7 @@ import CascadeMemory.Reference.Presentations.AvailableMeanings
 
 Restricted to one organization, a dependent family has the field of an ordinary family of that organization's
 configurations (`field_restrict_organization`).  The question whose answers are the values and *inapplicable* has an
-answer in every admitted case exactly when no admitted case lacks a meaning (`exists_ordinary_iff`): a failed
-presupposition can be one more answer, while a missing meaning needs a supply
-or a restriction to the cases that have one (`fst_image_expand_interp`).
+answer in every admitted case exactly when no admitted case lacks a meaning (`exists_ordinary_iff`).
 -/
 
 set_option autoImplicit false

@@ -4,17 +4,20 @@ import CascadeMemory.Assembly.Ports.Translation
 # Linear questions about several blocks of nonnegative drops
 
 When the totals of several nonempty blocks are fixed and the drops are nonnegative, a linear question about all the
-drops has one value iff its coefficients are equal within each block of positive total.
-
+drops has one value iff its coefficients are equal within each block of positive total (`linear_constant_blocks_iff`).
+On a block of total `0` all drops are zero (`blockSimplex_zero`).
 If the drops may have either sign, the coefficients must be equal within every block
-(`Observation.Recovery.PotentialReadings.path_determined_iff`).  So the two criteria agree on a block of positive total
-and differ on a block of total `0` with two or more segments.  There nonnegativity leaves only the zero drops, and every
-question about the block, linear or not, has one value.
+(`Observation.Recovery.PotentialReadings.path_determined_iff`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Assembly.Ports
+
+theorem blockSimplex_zero (ι : Type*) [Fintype ι] : blockSimplex ι 0 = {0} := by
+  ext d
+  refine ⟨fun h => funext fun i => ?_, by rintro rfl; simp [blockSimplex]⟩
+  exact (Finset.sum_eq_zero_iff_of_nonneg fun i _ => h.1 i).1 h.2 i (Finset.mem_univ i)
 
 theorem linear_constant_blocks_iff {κ : Type*} [Fintype κ] {ι : κ → Type*} [∀ k, Fintype (ι k)] [∀ k, Nonempty (ι k)]
     {T : κ → ℝ} (hT : ∀ k, 0 ≤ T k) (c : ∀ k, ι k → ℝ) :

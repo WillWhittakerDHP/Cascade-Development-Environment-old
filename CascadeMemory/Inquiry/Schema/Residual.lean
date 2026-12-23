@@ -13,16 +13,18 @@ A pair of situations is *confused* by `s` when `s` does not tell them apart and 
 pairs.  It *contributes* when it separates some of them (`Residual.Contributes`; for a schema,
 `Residual.RContributes`).  It *completes* `q` on `Γ` when the paired observation resolves it,
 `Resolves Γ (fun m => (s m, o m)) q`, which says that it separates all of them
-(`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  It is *needed* when it completes `q` and `s` alone does
-not resolve it (`Residual.Needed`).
+(`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).  It is *needed* when it completes `q` and `s` alone
+does not resolve it (`Residual.Needed`).
 
 That nothing is known yet, "`s` is constant on `Γ`", is `Resolves Γ (fun _ => ()) s`: the observation that sees nothing
 resolves `s`.  Then a split contributes (`Residual.rcontributes_of_someSplit`), `allResolve` is completion
 (`Residual.allResolve_iff_resolves_pair`), and needed is `allResolve` and `allReduce` on a nonempty family
 (`Residual.needed_iff`).  The converse of the first fails, and the four flags do not determine whether an observation
 contributes (`Examples.ResidualCatalogue.contributes_not_split`,
-`Examples.ResidualCatalogue.flags_do_not_determine_contributes`).  For other `s` the statements hold cell by cell, except
-that needed is not `allResolve` and `allReduce` on every cell (`Residual.needed_iff_cells`).
+`Examples.ResidualCatalogue.flags_do_not_determine_contributes`).  For constant `s`, a functional observation
+contributes exactly when two points of the answer–outcome field differ in both coordinates
+(`Residual.contributes_iff_field`).  For other `s` the statements hold cell by cell, except that needed asks two answers
+of some cell only, not `allReduce` of every cell (`Residual.needed_iff_cells`).
 -/
 
 namespace Cascade.Inquiry.Schema.Bridge
@@ -37,9 +39,9 @@ variable {W O A : Type} (Adm : W → Prop) (P : W → O → Prop) (ans : W → A
 
 def PossibleAns (a : A) : Prop := ∃ w, Adm w ∧ ans w = a
 def Feasible (c : O) : Prop := ∃ w, Adm w ∧ P w c
-/-- Semantic `someSplit` (as in `Inquiry.analysis_sound`). -/
+/-- Semantic `someSplit`: some feasible outcome excludes a possible answer. -/
 def SomeSplit : Prop := ∃ c, Feasible Adm P c ∧ ∃ a, Rel.PossibleAns Adm ans a ∧ ¬ Fld Adm P ans a c
-/-- Semantic `allReduce`. -/
+/-- Semantic `allReduce`: every feasible outcome excludes a possible answer. -/
 def AllReduce : Prop := ∀ c, Feasible Adm P c → ∃ a, Rel.PossibleAns Adm ans a ∧ ¬ Fld Adm P ans a c
 
 variable {Adm P ans}
@@ -79,7 +81,7 @@ variable {M B C A : Type}
 def Contributes (Γ : Set M) (s : M → B) (q : M → A) (o : M → C) : Prop :=
   ∃ x y, Confused Γ s q x y ∧ o x ≠ o y
 
-/-- In context `s`, `s` alone does not resolve `q`, the pair `(s, o)` does (`o` completes `s`). -/
+/-- `s` alone does not resolve `q`, and the pair `(s, o)` does. -/
 def Needed (Γ : Set M) (s : M → B) (q : M → A) (o : M → C) : Prop :=
   ¬ Resolves Γ s q ∧ Resolves Γ (fun m => (s m, o m)) q
 
@@ -155,8 +157,6 @@ theorem needed_iff {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} (hs : 
   · rintro ⟨hr, hred, x, hx⟩
     exact ⟨Rel.two_answers_of_allReduce hred ⟨o x, x, hx, rfl⟩, hr⟩
 
-/-- With `s` constant, contribution is a property of the answer–outcome field: two field points
-differing in both coordinates. -/
 theorem contributes_iff_field {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} (hs : Resolves Γ (fun _ => ()) s) :
     Contributes Γ s q o ↔
       ∃ a c a' c', Rel.Fld (· ∈ Γ) (graph o) q a c ∧ Rel.Fld (· ∈ Γ) (graph o) q a' c' ∧
@@ -169,7 +169,6 @@ theorem contributes_iff_field {Γ : Set M} {s : M → B} {q : M → A} {o : M �
 
 /-! ### Any `s`: cell by cell -/
 
-/-- The pair `(s, o)` resolves `q` on `Γ` exactly when `o` resolves it on every `s`-cell. -/
 theorem resolves_pair_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} :
     Resolves Γ (fun m => (s m, o m)) q ↔ ∀ b, Resolves (cell Γ s b) o q := by
   constructor
@@ -178,7 +177,6 @@ theorem resolves_pair_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M 
   · intro h x hx y hy he
     exact h (s x) x ⟨hx, rfl⟩ y ⟨hy, (congrArg Prod.fst he).symm⟩ (congrArg Prod.snd he)
 
-/-- Completion relative to `s` = semantic `allResolve` of `o` on *every* accepted `s`-cell. -/
 theorem resolves_pair_iff_allResolve_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} :
     Resolves Γ (fun m => (s m, o m)) q ↔ ∀ b, Rel.AllResolve (· ∈ cell Γ s b) (graph o) q := by
   rw [resolves_pair_iff_cells]
@@ -186,7 +184,6 @@ theorem resolves_pair_iff_allResolve_cells {Γ : Set M} {s : M → B} {q : M →
   exact (Rel.allResolve_iff_resolves_of_exact _ _ q o (fun _ _ => rfl)
     (fun _ _ _ h => h.symm)).symm
 
-/-- Contribution relative to `s` = contribution (with nothing known) on *some* `s`-cell. -/
 theorem contributes_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} :
     Contributes Γ s q o ↔ ∃ b, Contributes (cell Γ s b) (fun _ => ()) q o := by
   constructor
@@ -195,13 +192,10 @@ theorem contributes_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M �
   · rintro ⟨b, x, y, ⟨⟨hx, hxs⟩, ⟨hy, hys⟩, -, hq⟩, ho⟩
     exact ⟨x, y, ⟨hx, hy, hxs.trans hys.symm, hq⟩, ho⟩
 
-/-- A split on one accepted cell contributes relative to `s`. -/
 theorem contributes_of_someSplit_cell {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} (b : B)
     (h : Rel.SomeSplit (· ∈ cell Γ s b) (graph o) q) : Contributes Γ s q o :=
   contributes_iff_cells.mpr ⟨b, contributes_of_someSplit (fun _ _ _ _ _ => rfl) h⟩
 
-/-- Neededness relative to `s` is *not* cellwise `allResolve ∧ allReduce`: `s` may already
-resolve on some cells. Needed iff completes and some cell has two answers. -/
 theorem needed_iff_cells {Γ : Set M} {s : M → B} {q : M → A} {o : M → C} :
     Needed Γ s q o ↔ (∀ b, Rel.AllResolve (· ∈ cell Γ s b) (graph o) q) ∧
       ∃ b, ¬ Resolves (cell Γ s b) s q := by
@@ -227,21 +221,17 @@ open Rel Residual
 abbrev Γ : Set (Bool × Bool) := Set.univ
 abbrev s : Bool × Bool → Unit := fun _ => ()
 abbrev q : Bool × Bool → Bool := Prod.fst
-/-- `o₁ = snd`: x₁=(ff,ff), x₂=(ff,tt), y₁=(tt,ff), y₂=(tt,tt); o(x₁)=o(y₁)=ff, o(x₂)=o(y₂)=tt. -/
 abbrev o₁ : Bool × Bool → Bool := Prod.snd
 abbrev o₂ : Bool × Bool → Bool := fun _ => false
 
 theorem fld₁ (a c : Bool) : Fld (· ∈ Γ) (graph o₁) q a c := ⟨(a, c), trivial, rfl, rfl⟩
 theorem fld₂ (a : Bool) : Fld (· ∈ Γ) (graph o₂) q a «false» := ⟨(a, false), trivial, rfl, rfl⟩
 
-/-- The converse of `Residual.contributes_of_someSplit` fails: `o₁` contributes, yet no outcome splits. -/
 theorem contributes_not_split :
     Contributes Γ s q o₁ ∧ ¬ SomeSplit (· ∈ Γ) (graph o₁) q :=
   ⟨⟨(false, false), (true, true), ⟨trivial, trivial, rfl, by decide⟩, by decide⟩,
    fun ⟨c, _, a, _, hn⟩ => hn (fld₁ a c)⟩
 
-/-- The four flags do not determine contribution: `o₁` and `o₂` agree on all four flags
-(no split, no reduce, no resolve, covers), but only `o₁` contributes. -/
 theorem flags_do_not_determine_contributes :
     (¬ SomeSplit (· ∈ Γ) (graph o₁) q ∧ ¬ AllReduce (· ∈ Γ) (graph o₁) q ∧
       ¬ AllResolve (· ∈ Γ) (graph o₁) q ∧ Covers (· ∈ Γ) (graph o₁) q) ∧

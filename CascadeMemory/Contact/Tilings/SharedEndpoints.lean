@@ -5,10 +5,11 @@ import CascadeMemory.Contact.Tilings.Contact
 
 In any linear order, finitely many nondegenerate intervals whose consecutive endpoints coincide form a tiling
 (`isTiling_of_localNoGap`), and their contact is index adjacency (`meets_iff_adj_of_localNoGap`).  Finiteness is
-needed: `noGap_not_covers` indexes intervals of `ℝ` by `WithTop ℕ`.  Density enters only in the other direction,
+needed: `noGap_not_covers` indexes intervals of `ℝ` by `WithTop ℕ`, namely `[-1/(k+1), -1/(k+2)]` for `k : ℕ` and then
+`[1, 2]`, which leave `0` uncovered.  Density enters only in the other direction,
 from covering to coinciding endpoints, and only at two pairs of endpoints for each two consecutive intervals
-(`Sorted.localNoGap_iff_not_covBy`).  Density at shared endpoints alone is not enough: the two intervals of
-`Density.int_covers_not_meets` cover, share no endpoint and do not meet.
+(`Sorted.localNoGap_iff_not_covBy`).  The two intervals of `Density.int_covers_not_meets` cover, share no endpoint and
+do not meet.
 -/
 
 set_option autoImplicit false
@@ -82,7 +83,6 @@ theorem Sorted.localNoGap_iff_not_covBy (h : Sorted a b) (hc : Covers a b) :
   · exact (hk.2.trans (hb hki)).not_gt h1
   · exact ((h.mono (Fin.le_def.mpr (by omega))).trans hk.1).not_gt h2
 
-/-- The intervals `[-1/(k+1), -1/(k+2)]` for `k : ℕ`, then `[1, 2]`: nothing covers `0`. -/
 theorem noGap_not_covers : ∃ a b : WithTop ℕ → ℝ, (∀ i, a i < b i) ∧ Monotone a ∧
     (∀ i j, i ≠ j → Disjoint (Ioo (a i) (b i)) (Ioo (a j) (b j))) ∧ (∀ i j, i ⋖ j → b i = a j) ∧
     (⋃ i, Icc (a i) (b i)) ≠ Icc (a 0) (b ⊤) := by

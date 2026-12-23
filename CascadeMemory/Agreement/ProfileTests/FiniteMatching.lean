@@ -66,8 +66,6 @@ def field (Γ : Set (I → Bool)) (prem question : Test I) : Set Bool :=
 def FiniteMatch (Γ Δ : Set (I → Bool)) : Prop :=
   ∀ p ∈ Γ, ∀ is : List I, ∃ q ∈ Δ, ∀ i ∈ is, q i = p i
 
-/-- A finite list of jointly signed answers is one test. Conversely every premise and
-question depend jointly on one finite list. No finite-family hypothesis. -/
 theorem field_subset_iff_finiteMatch (Γ Δ : Set (I → Bool)) :
     (∀ f g : Test I, field Γ f g ⊆ field Δ f g) ↔ FiniteMatch Γ Δ := by
   constructor
@@ -84,9 +82,6 @@ theorem field_subset_iff_finiteMatch (Γ Δ : Set (I → Bool)) :
     have g_eq := Test.local_eval q p g fun i hi => eq i (List.mem_append_right _ hi)
     exact ⟨q, hq, f_eq.2 hf, g_eq.trans hg⟩
 
-/-- Exactly the profile families determined by their finite Boolean answer fields
-against arbitrary rivals are those containing every finitely matchable profile,
-in the one-sided sense that field inclusion into them forces profile inclusion. -/
 theorem finite_closure_criterion (Δ : Set (I → Bool)) :
     (∀ Γ, (∀ f g : Test I, field Γ f g ⊆ field Δ f g) → Γ ⊆ Δ) ↔
     ∀ p, (∀ is : List I, ∃ q ∈ Δ, ∀ i ∈ is, q i = p i) → p ∈ Δ := by
@@ -103,13 +98,8 @@ section CoLocation
 
 variable {A B L : Type}
 
-/-- Two feature inventories on one carrier. A leaf can have at most one feature
-of each inventory. The cross-inventory same-leaf readings must be exactly R.
-There is no independent marginal-presence or total-classification requirement.
-The carrier `L` is fixed, so `realizesPairs_iff` counts the leaves that must be available as
-distinct witnesses, not physical constituents observed: further leaves may be unlabelled or
-repeat a pair already witnessed. The count needs both exclusivity clauses: without them one
-leaf carrying every feature of both inventories realizes all pairs. -/
+/-- Two feature inventories on the leaves `L`.  A leaf has at most one feature of each inventory, and the pairs of
+features that occur at one leaf are exactly those of `R`.  A leaf may be unlabelled, and a pair may occur at several. -/
 def RealizesPairs (R : A → B → Prop) (L : Type) : Prop :=
   ∃ (left : L → A → Prop) (right : L → B → Prop),
     (∀ l a a', left l a → left l a' → a = a') ∧
@@ -118,8 +108,6 @@ def RealizesPairs (R : A → B → Prop) (L : Type) : Prop :=
 
 abbrev Pairs (R : A → B → Prop) := { p : A × B // R p.1 p.2 }
 
-/-- A complete cross-feature trace is realizable on the specified leaves exactly
-when they have room for a distinct witness for every positive pair. -/
 theorem realizesPairs_iff (R : A → B → Prop) :
     RealizesPairs R L ↔ Nonempty (Pairs R ↪ L) := by
   classical

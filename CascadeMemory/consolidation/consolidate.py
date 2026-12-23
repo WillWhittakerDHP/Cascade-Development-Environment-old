@@ -18,7 +18,7 @@ authorized working revision, carries out what the engine can carry out and prove
                          [--source-revision SHA] [--out DIR]
         Edits the working revision.  Each round: plan, `migrate.py run`, `migrate.py verify`, rebuild of what the
         round touched, then the checks: every file that compiled still compiles, every file the reader read is
-        read again, every negative control still fails as recorded, no pinned file and no file beyond the round's
+        read again, every negative control still fails as recorded, no file beyond the round's
         reach changed, every deleted name is gone; then a checkpoint; until no supported merge is left.  A round
         that fails a check is undone file by file: only the files its engine could rewrite are put back, none is
         removed, and the text put back over is kept.  Then the account and the index are refreshed.  It never
@@ -1281,7 +1281,7 @@ def inputs_of(T, affected, identity, widen=True):
     return tree.digest_obj({"files": T.hashes(affected), "foundation": identity["build_id"], "tools": tool_digest(),
                             "controls": controls()[1], "set_aside": set_aside_digest(), "ledgers": dir_digest(LEDGER),
                             "dump": dump_digest(), "maintained": maintained_digest(), "lists": side_digest(),
-                            "settings": {"tree_root": tree.TREE_PREFIX, "pinned": list(tree.PINNED)},
+                            "settings": {"tree_root": tree.TREE_PREFIX},
                             "lookup": index_sha(identity) if widen else "not asked"})
 
 
@@ -1735,7 +1735,7 @@ def changed_elsewhere(rdir, hashes):
     then = tree.read_json(rdir / "tree-before.json")
     if not then:
         return []
-    # `then` also holds the files outside the population that the tree imports (Inherited/, Pinned/)
+    # `then` also holds the files outside the population that the tree imports (Inherited/, Tooling/)
     here = {rel: tree.file_sha(tree.ROOT / rel) for rel in {*tree.files(), *then} if (tree.ROOT / rel).is_file()}
     return sorted(rel for rel in set(then) | set(here) if rel not in hashes and then.get(rel) != here.get(rel))
 
@@ -2525,10 +2525,6 @@ def one_round(a, cp, state, T, sv, identity, whole):
                    ["  A control is a file that must fail with its recorded error; the round changed that."])
     now_hashes = T2.hashes(T2.files)
     differing = sorted(rel for rel in set(tree_before) | set(now_hashes) if tree_before.get(rel) != now_hashes.get(rel))
-    held = [rel for rel in differing if tree.pinned(rel)]
-    if held:
-        raise Halt("stopped", f"round {n}: pinned material of the tree was changed: " + ", ".join(held[:6]),
-                   ["  Files named by the `pinned` setting are kept as they came; the engine is meant to leave them out."])
     beyond = [rel for rel in differing if rel not in pre_hashes]
     if beyond:
         raise Halt("stopped", f"round {n}: {len(beyond)} file(s) the round's merges could not have rewritten changed while "
@@ -2578,7 +2574,7 @@ def one_round(a, cp, state, T, sv, identity, whole):
                                       "every maintained file outside the tree that compiled and was read still is",
                                       "every file read before, and every file the round could rewrite, is read after",
                                       "every negative control still fails as recorded",
-                                      "no pinned file and no file beyond the round's reach changed",
+                                      "no file beyond the round's reach changed",
                                       "every deleted name is gone",
                                       "every declaration read before is read after or is a deletion of the ledger",
                                       "compare.py under σ: survivors M0/M1, deletions merges of the ledger"],

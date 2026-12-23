@@ -4,10 +4,9 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 /-!
 # Reading a condition of the whole, and a part from the whole
 
-A word such as "on", said of a whole, does not say how it reads the parts.  *Some participant* and *every
-participant* agree on all assignments exactly when there is one participant (`some_iff_every_iff_unique`), and at
-a two-leg junction the coordinated, designated and aggregate criteria are pairwise inequivalent
-(`criteria_differ`).
+"Some part is on" and "every part is on" agree on all assignments exactly when there is one part
+(`some_iff_every_iff_unique`).  At a two-leg junction the coordinated, designated and aggregate criteria (`Coordinated`,
+`Designated` and `aggregate p = 2`) are pairwise inequivalent (`criteria_differ`).
 
 A total and all but one of its contributions determine the last one when the listed parts cover the whole, and
 leave it open to every value when an unlisted remainder is allowed (`part_of_total`).
@@ -28,11 +27,9 @@ theorem some_iff_every_iff_unique {I : Type} :
 /-- "The whole is on" read as coordination: the first leg runs at full flow and the second is idle. -/
 def Coordinated (p : TwoLegs) : Prop := p.1 = 2 ∧ p.2 = 0
 
-/-- "The whole is on" read of a designated participant: the first leg flows.  The question has two answers; the
-leg's state still has three values. -/
+/-- "The whole is on" read of a designated participant: the first leg flows. -/
 def Designated (p : TwoLegs) : Prop := 1 ≤ p.1
 
-/-- The third criterion is `aggregate p = 2`.  It is met at `(1, 1)` with neither leg at full flow. -/
 theorem criteria_differ :
     (Coordinated (2, 0) ∧ Designated (2, 0) ∧ aggregate (2, 0) = 2) ∧
       (¬ Coordinated (1, 1) ∧ Designated (1, 1) ∧ aggregate (1, 1) = 2) ∧

@@ -3,22 +3,20 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 /-!
 # A criterion, its value, and the evidence
 
-Evidence that leaves the value open can settle a criterion on it, and settles every criterion of a class that separates
-points, such as the equalities, the thresholds or the bands of a line, only by settling the value
-(`settledAt_all_iff_subsingleton`).
+Evidence settles every criterion of a class that separates points, such as the equalities, the thresholds or the bands
+of a line, only by settling the value (`settledAt_all_iff_subsingleton`).
 
-* An interval of possible values inside a band settles the band, and an endpoint moved out of the band reopens it.  On the
-  same evidence, if more than one value is possible, equality with a nominal value is open iff that value is possible.
-* The convex hull of a set of reals answers all band questions as the set itself does iff the set has no gap
-  (`band_fields_agree_iff`), though for a nonempty set it always answers the threshold questions so
-  (`convex_both_iff_answerField`).
+* A nonempty interval of possible values is accepted by a band iff it lies inside (`band_accept_iff`), and is open for
+  the band when only its upper end lies above (`band_open`).  If more than one value is possible, equality with a
+  nominal value is open iff that value is possible (`nominal_open_iff`).
+* The convex hull of a set of reals answers all band questions as the set itself does iff the set is convex
+  (`band_fields_agree_iff`).
 * With values that differ in kind from one organization to another, a criterion is settled iff it is settled in each
-  organization and with the same answer.
-* A change between two dates needs a common regime, subject and unit.  Without a common regime or a common subject the
-  readings leave every change possible, and so they do without a common unit when both are positive (`change_free`);
-  readings of opposite signs still fix the sign of the change.  With all three the change, in that unit, is that of the readings
-  (`Calibration.Shift.difference_determined`).
-* A narrowed law can turn an inconsistent verdict into an acceptance.
+  organization and with the same answer (`settledAt_sigma_iff`).
+* Without a common regime or a common subject two readings leave every change between two dates possible, and so they do
+  without a common unit when both are positive (`change_free`).
+* Among the pairs `(p, q)` with `q` true, the law `¬ q` leaves none, and the narrower law `p → ¬ q` leaves those with
+  `¬ p` (`inconsistent_then_accept`).
 -/
 
 set_option autoImplicit false
@@ -68,11 +66,11 @@ theorem settledAt_sigma_iff {ι W : Type*} {X V : ι → Type*} {Γ : Set (Σ i,
   simp only [SettledAt, values, image_subset_iff]
   exact or_congr ⟨fun h i x hx => h hx, fun h x hx => h x.1 hx⟩ ⟨fun h i x hx => h hx, fun h x hx => h x.1 hx⟩
 
-/-! ## Comparisons across dates -/
+/-! ## Comparisons across dates
 
-/-- Without a common regime, a common subject or a common unit.  In the second clause `x j i` is the value of body `j`
-at date `i`, body `i` is read at date `i`, and both bodies change by `d`.  In the third the units are unknown positive
-gains `a i`, and both readings are positive. -/
+In the second clause of `change_free`, `x j i` is the value of body `j` at date `i`, body `i` is read at date `i`, and
+both bodies change by `d`.  In the third the units are unknown positive gains `a i`. -/
+
 theorem change_free (w : Fin 2 → ℝ) (d : ℝ) :
     (∃ v e : Fin 2 → ℝ, (∀ i, v i + e i = w i) ∧ v 1 - v 0 = d) ∧
       (∃ x : Fin 2 → Fin 2 → ℝ, (∀ i, x i i = w i) ∧ ∀ j, x j 1 - x j 0 = d) ∧
@@ -86,7 +84,6 @@ theorem change_free (w : Fin 2 → ℝ) (d : ℝ) :
 
 /-! ## A narrowed law -/
 
-/-- Worlds `(p, q)` with `q` recorded.  The law `¬ q` excludes them all; narrowed to `p → ¬ q` it leaves `¬ p`. -/
 theorem inconsistent_then_accept :
     IsInconsistent {x : Bool × Bool | x.2 = true ∧ x.2 = false} ∧
       IsAccept {x : Bool × Bool | x.2 = true ∧ (x.1 = true → x.2 = false)} {x | x.1 = false} := by

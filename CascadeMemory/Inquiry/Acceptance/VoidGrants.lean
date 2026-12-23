@@ -1,14 +1,11 @@
 import CascadeMemory.Inquiry.Acceptance.Tests
 
 /-!
-# Discovering that the signer had no authority
+# Grants signed without authority
 
-The grant `K` is valid in the cases `V`, so it relieves those in `K ∩ V`.  Leaving the work in place is warranted
-on `J` exactly when it is warranted on the cases of `J` where the grant is valid and no other case of `J` is a
-breach (`no_owed_valid_iff`).  A discovery that the authority was lacking admits only cases outside `V`, where every
-breach is owed.  If one is still possible then, not all the cases admitted are among those on which leaving was
-warranted (`not_subset_of_void`): that warrant assumed validity, and the evidence for it is revised, not narrowed.
-What was warranted on the earlier cases stays so, as it does not mention the later ones.
+The grant `K` is valid in the cases `V`, so it relieves those in `K ∩ V`.  No correction is owed on `J` exactly when
+none is owed on the cases of `J` where the grant is valid and no other case of `J` is a breach (`no_owed_valid_iff`).
+Cases `J'` that all lie outside `V` and include a breach are then not all in `J` (`not_subset_of_void`).
 -/
 
 set_option autoImplicit false

@@ -3,11 +3,16 @@ import CascadeMemory.Organization.CellScope.ListingStability
 /-!
 # Completing a classification whose memberships are only partly decided
 
-A relation `D` says which memberships a record decides.  A completion lists more bearers and may change the entries of
+A relation `D` says which memberships are decided.  A completion lists more bearers and may change the entries of
 listed bearers that `D` leaves out.  A class-blob atom is the same over every completion exactly when it is settled
 (`constituent_completion_iff`), and a question that reads only settled atoms keeps its verdict (`completion_invariant`).
 With every membership decided this is listing extension; with only the memberships that hold decided, it is the filling
 of open entries together with listing more bearers, and one class of any existing perspective settles the root.
+
+With the listing and all other classes fixed, the classes of an existing perspective matter to the root atom at a listed
+bearer exactly when there is one and no class of another existing perspective holds the bearer
+(`root_distinguishes_iff`).  A verdict can be stable under listing more bearers and under filling open entries, and
+change under the two together (`listing_and_filling_jointly`).
 -/
 
 set_option autoImplicit false
@@ -17,11 +22,8 @@ open Cascade Cascade.Reference _root_.Organization.CellGen
 open Cascade.Examples.Supplied (world world_admissible)
 
 /-- `S'` has the perspectives and classes of `S`, lists its bearers, and agrees with it at the entries of listed bearers
-that `D` decides.  `D` does not say why it leaves an entry out: the record may be silent on it or conflict with itself.
-It carries no observation condition either; `EntryRecord` in `DecidedEntries.lean` keeps both.
-A `Spec` decides every membership of a listed bearer, so a record with open entries is represented by a family of
-completions and not by one `Spec`.  The theorems bound how the verdict varies over a family of completions; which
-completions the record permits, for instance when it relates two open entries, has to be supplied. -/
+that `D` decides.  A `Spec` has a value at every membership, so a record with open entries is represented by the family
+of its completions. -/
 structure Completion (D : Nat → Nat → Prop) (S S' : Spec) : Prop where
   np_eq : S'.np = S.np
   ks_eq : S'.ks = S.ks
@@ -33,8 +35,8 @@ the classes of its perspective, a class blob its class. -/
 def ReadsClass (S : Spec) (X k : Nat) : Prop :=
   k < S.K ∧ if X = 0 then S.ks.getD k 0 < S.np else if X ≤ S.np then S.ks.getD k 0 = X - 1 else k = X - 1 - S.np
 
-/-- What `D` decides fixes the atom of blob `X` at `b`: `X` reads no class, or `b` is listed and either some class read is
-decided to hold it or every class read is decided. -/
+/-- What `D` decides fixes the atom of blob `X` at `b`: `X` reads no class, or `b` is listed and either some class
+read is decided to hold it or every class read is decided. -/
 def Settled (D : Nat → Nat → Prop) (S : Spec) (X b : Nat) : Prop :=
   (∀ k, ¬ ReadsClass S X k) ∨
     b ∈ S.bs ∧ ((∃ k, ReadsClass S X k ∧ D k b ∧ S.cls k b = true) ∨ ∀ k, ReadsClass S X k → D k b)
@@ -91,8 +93,6 @@ theorem constituent_completion_iff {X : Nat} (hX : X < S.classBlobBound) (b : Na
     · exact and_congr (iff_of_true hb (hS.listed b hb)) (exists_congr fun k => and_congr_right fun hk => by
         rw [hS.cls_eq k b hb (h k hk)])
 
-/-- A question that reads only class blobs, each settled at every candidate bearer, keeps its verdict; in particular when
-every candidate is listed and every class read is decided at it. -/
 theorem completion_invariant (h : Completion D S S') (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound ∧
       ∀ b ∈ I.toA.candBearers, Settled D S k.whole b) :
@@ -106,8 +106,6 @@ theorem completion_invariant (h : Completion D S S') (I : Input) (q : Question)
   | inComponent X c => exact iff_of_false (S.not_inComponent X c b) (S'.not_inComponent X c b)
   | reaches Y ℓ => exact (S.reaches_iff_constituent b Y ℓ).trans (e.trans (S'.reaches_iff_constituent b Y ℓ).symm)
 
-/-- With the listing and all other classes fixed, the classes of perspective `p` matter to the root atom at a listed bearer
-exactly when `p` has a class and no class of another existing perspective holds the bearer. -/
 theorem root_distinguishes_iff {p b : Nat} (hp : p < S.np) (hb : b ∈ S.bs) :
     (∃ S', Completion (fun k _ => S.ks.getD k 0 ≠ p) S S' ∧ S'.bs = S.bs ∧
       ¬ (S.org.atoms.constituent 0 b ↔ S'.org.atoms.constituent 0 b)) ↔
@@ -119,7 +117,8 @@ theorem root_distinguishes_iff {p b : Nat} (hp : p < S.np) (hb : b ∈ S.bs) :
       ∃ S', Completion (fun k _ => S.ks.getD k 0 ≠ p) S S' ∧
         ¬ (S.org.atoms.constituent 0 b ↔ S'.org.atoms.constituent 0 b) := by
     refine ⟨fun ⟨S', h, _, hn⟩ => ⟨S', h, hn⟩, fun ⟨S', h, hn⟩ => ?_⟩
-    have h' : Completion (fun k _ => S.ks.getD k 0 ≠ p) S { S' with bs := S.bs } := ⟨h.np_eq, h.ks_eq, fun _ h => h, h.cls_eq⟩
+    have h' : Completion (fun k _ => S.ks.getD k 0 ≠ p) S { S' with bs := S.bs } :=
+      ⟨h.np_eq, h.ks_eq, fun _ h => h, h.cls_eq⟩
     have h0 : 0 < S.classBlobBound := by unfold Spec.classBlobBound; omega
     refine ⟨_, h', rfl, fun e => hn (e.trans ?_)⟩
     rw [h'.constituent_iff h0, h.constituent_iff h0]
@@ -141,8 +140,6 @@ theorem root_distinguishes_iff {p b : Nat} (hp : p < S.np) (hb : b ∈ S.bs) :
       exact .inr (.inl ⟨k, ⟨hk, hp'⟩, hne, by simpa using hc⟩)
     · exact .inr (.inr fun k hk e => hj ⟨k, hk.1, e⟩)
 
-/-- Listing more bearers and filling open entries have to be taken together: each family alone can leave a verdict
-standing that the two together change. -/
 theorem listing_and_filling_jointly : ∃ (S : Spec) (I : Input) (q : Question), ListingStable S I q ∧
     (∀ S', Completion (fun _ _ => False) S S' → S'.bs = S.bs →
       semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q) ∧

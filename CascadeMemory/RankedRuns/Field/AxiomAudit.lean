@@ -4,7 +4,7 @@ import CascadeMemory.RankedRuns.Field.TwoReport
 import CascadeMemory.RankedRuns.Field.SharedFaults
 import CascadeMemory.RankedRuns.Field.Parsimony
 
-/-! Axiom audit of the headline declarations of Cascade.RankedRuns.Field. -/
+/-! Prints the axioms that the main theorems about answer fields of a ranking depend on. -/
 
 open Cascade.RankedRuns.Field
 
@@ -20,7 +20,6 @@ open Cascade.RankedRuns.Field
 #print axioms iUnion_field_eq_image
 #print axioms forall_best_iff
 #print axioms robust_not_settled
-#print axioms feasibleNecessary_iff_forall_bestNecessary
 #print axioms Examples.ModalitySeparations.i_not_ii
 #print axioms Examples.ModalitySeparations.ii_not_iv
 #print axioms Examples.ModalitySeparations.iv_not_v
@@ -37,7 +36,6 @@ open Cascade.RankedRuns.Field
 #print axioms TwoReport.witness_b
 #print axioms DropCost.projCost_run
 #print axioms DropCost.field_run_comp
-#print axioms DropCost.projCost_run_additive
 #print axioms DropCost.reversal_earlier_pair
 #print axioms DropCost.reversal_present_pair
 #print axioms Readdress.projCost_A
@@ -46,4 +44,4 @@ open Cascade.RankedRuns.Field
 #print axioms Readdress.B_question_separates
 #print axioms Parsimony.iUnion_field_additive
 #print axioms Parsimony.forall_best_additive_iff
-#print axioms Parsimony.librarian_witness
+#print axioms Parsimony.exists_best_not_best_additive

@@ -7,16 +7,12 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
 /-!
 # Sufficiency of the present relative to a fixed prior
 
-`present_sufficient_iff` quantifies over *all* lawful history attributions.  Restricting the
-history attributions instead of the grounds also weakens the law condition: if every history
-attribution considered has its earlier coordinate in a fixed prior `A₀`, the present suffices for
-every later ground about the past iff `τ` is backward-deterministic **on `A₀`** (`present_sufficient_on_iff`).
+If every history attribution considered has its earlier coordinate in a fixed prior `A₀`, the present suffices for every
+later ground about the past iff `τ` is backward-deterministic on `A₀` (`present_sufficient_on_iff`).
 
-For the book-and-magazine law, `onlyBook` is not backward-deterministic
-(`Table.onlyBook_not_backward`) but it is backward-deterministic on the prior
-`A = exactly one is on the table` (`Table.onlyBook_backward_on_A`).  So among history attributions
-whose past lies in `A`, the present determines the effect of every ground about the past; the
-failure in `Examples.BookTable.present_forgets_past` uses `H₂`, whose earlier coordinate leaves `A`.
+The book-and-magazine law `onlyBook` is not backward-deterministic (`Table.onlyBook_not_backward`) but is so on the
+prior `A`, "exactly one is on the table" (`Table.onlyBook_backward_on_A`).  So among history attributions whose past
+lies in `A` the present determines the effect of every ground about the past (`Table.present_sufficient_on_A`).
 -/
 
 set_option autoImplicit false
@@ -60,7 +56,6 @@ theorem present_sufficient_on_iff (τ : W → W → Prop) (A₀ : Set W) :
     intro H H' hH hH' hp ψ
     exact Set.Subset.antisymm (key H H' hH hH' hp ψ) (key H' H hH' hH hp.symm ψ)
 
-/-- `onlyBook` is backward-deterministic on the prior "exactly one is on the table". -/
 theorem Table.onlyBook_backward_on_A :
     ∀ w ∈ Examples.BookTable.A, ∀ v ∈ Examples.BookTable.A, ∀ w' : Examples.BookTable.C,
       Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' → w = v := by
@@ -70,8 +65,6 @@ theorem Table.onlyBook_backward_on_A :
   cases b <;> cases b' <;> cases y <;>
     first | rfl | exact absurd rfl hw | exact absurd rfl hv
 
-/-- Hence, among history attributions whose past lies in `A`, the present determines the effect
-of every later ground about the past, although `onlyBook` is not backward-deterministic. -/
 theorem Table.present_sufficient_on_A :
     ∀ H H' : Set (Examples.BookTable.C × Examples.BookTable.C),
       H ⊆ lawful Examples.BookTable.onlyBook ∩ before Examples.BookTable.A →

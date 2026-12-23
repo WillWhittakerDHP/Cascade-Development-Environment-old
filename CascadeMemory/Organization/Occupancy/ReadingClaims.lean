@@ -1,15 +1,11 @@
 import CascadeMemory.Organization.Occupancy.Misaddressing
 
 /-!
-# Interpretation is not a matter of address
+# Claims with a set of allowed values
 
 A claim is an address with the set of values it allows there.  Two claims say the same, under every assignment of
 values, iff they allow the same values and, unless they allow none or all, their addresses name one bearer and one
-quantity (`sameClaim_iff`).  So a report read at its right address under a wrong reading relation, which allows other
-values, is not a report misaddressed: no change of address puts it right.  Taking an indication for the physical
-quantity, or a test for one made under other conditions, is a change of address only if the two are listed as
-quantities with values of their own.  A set-point display read as the compartment's temperature admits both repairs:
-the claim can be moved to the register, or kept at the compartment with other values allowed.
+quantity (`sameClaim_iff`).  So claims that allow different values differ at every pair of addresses.
 -/
 
 set_option autoImplicit false

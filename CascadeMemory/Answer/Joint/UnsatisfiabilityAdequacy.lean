@@ -3,13 +3,9 @@ import CascadeMemory.Answer.Joint.AdequateAnswers
 /-!
 # Unsatisfiability as joint adequacy
 
-A conjunctive normal form becomes a well-formed joint question with one description, one candidate, and one
-constraint that reads the variables as instances of one slot whose contract leaves it open.  The verdict that no
-situation is admissible is adequate exactly when the form is unsatisfiable (`adequate_iff_unsat`).  The question's size
-is polynomial in the form's, with the variables numbered from zero in unary, so deciding whether a verdict is adequate
-is coNP-hard already for one reference assignment.  An exact procedure whose work is polynomial in the input would
-decide unsatisfiability in polynomial time; a search that branches over fewer readings than the full expansion is not
-excluded.
+A conjunctive normal form becomes a well-formed joint question (`ask_valid`) with one description, one candidate, and
+one constraint that reads the variables as instances of one slot whose contract leaves it open.  The verdict that no
+situation is admissible is adequate exactly when the form is unsatisfiable (`adequate_iff_unsat`).
 -/
 
 set_option autoImplicit false

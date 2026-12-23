@@ -3,10 +3,13 @@ import CascadeMemory.Inquiry.Menus.Preservation
 /-!
 # When a smaller comparison decides menu preservation
 
-Beside every surrounding driven by the same control, a part keeps the whole's menus iff it is dominated at
-each control value.  Finite menus decide all menus for every C iff the menus D offers are closed under
-directed unions.  Menus of two questions decide the finite ones when D's procedures are linearly ordered, as
-by a dial or a threshold, and each question is answered on an interval of them.
+Beside every surrounding driven by the same control, a part keeps the whole's menus iff it is dominated at each
+control value (`preserves_beside_iff`, where `κ p` and `l r` are the control values that the procedures set and `E k`
+is what the surrounding answers at `k`); beside one given surrounding this is not necessary
+(`Examples.FaultLog.preserves_beside_orig`).  Finite menus decide all menus for every C iff the menus D offers are
+closed under directed unions (`preserves_of_finite_iff_directed_closed`).  Menus of at most two questions decide the
+finite ones when D's procedures are linearly ordered and each question is answered on an interval of them
+(`preserves_finite_of_encard_le_two`).
 -/
 
 set_option autoImplicit false
@@ -16,16 +19,6 @@ namespace Cascade.Inquiry.Menus.Preservation
 universe u v
 variable {P R Q : Type*} {K : Type v} {SC : P → Set Q} {SD : R → Set Q}
 
-/-- `κ p` and `l r` are the control values that the procedures set, and the surrounding answers `E k` when the
-control is `k`.  In one given whole the comparison on the right is not necessary
-(`Examples.FaultLog.preserves_beside_orig`).
-
-An existing controller that must run unchanged is one of two cases.  If D may use only procedures that C
-already has, the comparison is `preserves_univ_iff` with D's family restricted to the common ones: for each `p`
-some common `r`, perhaps another procedure than `p`, has `SC p ⊆ SD r`.  The replacement in `Examples.FaultLog`
-fails this because each of its procedures arms channels and the original has none that does.  If the controller
-also issues the very command it issued before, take `κ p` and `l r` to be the commands: the comparison is the
-one here, which is stronger. -/
 theorem preserves_beside_iff {κ : P → K} {l : R → K} :
     (∀ (Q' : Type v) (E : K → Set Q'),
       Preserves Set.univ (fun p => Sum.inl '' SC p ∪ Sum.inr '' E (κ p))

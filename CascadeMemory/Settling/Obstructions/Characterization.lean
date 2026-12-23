@@ -2,15 +2,13 @@ import CascadeMemory.Settling.Obstructions.Inseparability
 import CascadeMemory.Settling.Strategies.FreeAccess
 
 /-!
-# A009 — with finite access, the line of inquiry is at its limit exactly when an obstruction exists
+# With finite access, no allowance settles exactly when an obstruction exists
 
-(Copied from workspace `a009-settle-c`, file `A009/Characterize.lean`, for commission B011; only the
-import paths changed.)
-
-For deterministic non-disturbing tests and a finite accessible set `A` (and some response at all),
+For deterministic non-disturbing tests, a finite accessible set `A` and a nonempty response type,
 some allowance settles `Γ` iff every nonempty part of `Γ` that no accessible test can split has a
-common acceptable response; and then `A.card` readings suffice. The certificate of the limit is a
-single such part (critic-1 noted completeness fails for infinite `A`).
+common acceptable response (`settleable_iff_no_obstruction`); and then `A.card` readings suffice
+(`Limits.complete_of_finite_access`).  For infinite `A` an unsettleable family need not contain such a part
+(`Limits.InfiniteFamily`).
 -/
 
 namespace Cascade.Settling

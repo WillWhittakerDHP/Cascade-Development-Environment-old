@@ -6,18 +6,8 @@ import CascadeMemory.Excursion.Hiding.PortTesting
 With the surrounding organization `C₀` left in place and only the vertices of `Acc` within reach, everything
 inaccessible is one hidden part whose interface is `Acc`.  A question about the configuration is settled by all
 bounded route experiments made from `Acc`, with any added positive passages between accessible vertices, exactly
-when it is settled by the least lengths between accessible vertices through the assembled whole.  All passages
-have positive length, and passage is stateless: an experiment does not change the part.
-
-Open: the corresponding exact record when traversal changes the configuration, so that one experiment alters what the
-next can find; and when passages are open under conditions that differ from place to place or with what is passing,
-and the experimenter controls only some of those conditions.
-
-Giving or restricting access for observation is a capability of an organization that a division of the subject by
-membership, roles, connection, change, laws, capacity, function and evidence can leave without a place, as it can
-geometry and surroundings.  Whether a proposed division leaves one out is an open question about the division, not yet
-a mathematical one: it would need the division and a rule that assigns each notion its part.  What a restriction of
-access conceals is stated below.
+when it is settled by the least lengths between accessible vertices through the assembled whole
+(`resolves_iff_portBound`).  All passages have positive length, and an experiment does not change the part.
 -/
 
 set_option autoImplicit false

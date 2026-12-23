@@ -5,10 +5,10 @@ import CascadeMemory.Withdrawal.Exclusion
 # Conflicts among reports and steps, and which kind of diagnosis is least
 
 Read each component as a description of a run: "report `j` holds" or "the subject does not change at step `i`". The
-weak diagnoses are the sets of descriptions that meet every minimal set of descriptions no run satisfies together, so
-that withdrawing them restores consistency. Under a change-only law the most plausible runs are those whose abnormal
-set weighs least among such sets (`best_iff_minWeak`), and whether some of them belongs to a given kind, say changes
-at some step, is a comparison of the least weights of diagnoses of that kind and of the others.
+weak diagnoses are the sets of descriptions that meet every minimal set of descriptions no run satisfies together
+(`isWeakDiagnosis_iff_meets_supports`). Under a change-only law, some most plausible run has its abnormal set in a class
+`D` iff some diagnosis in `D` weighs no more than any diagnosis outside `D` (`exists_mostPlausible_abnormal_mem_iff`).
+The most plausible runs can differ in the step at which the subject changes (`change_date_open`).
 -/
 
 set_option autoImplicit false
@@ -31,9 +31,6 @@ theorem isWeakDiagnosis_iff_meets_supports {W J : Type} [Fintype J] {n : ℕ} (r
 
 variable {W J : Type*} [Fintype J] {n : ℕ} {c : Law W n} {s : Fin n → ℕ∞} {r : J → Report W n}
 
-/-- With `D` the diagnoses containing a step, mixed ones included, this decides whether a most plausible run changes;
-with `D` those containing no report, whether one keeps every report. Applied to the complement of `D`, it decides
-whether every most plausible run is of the kind `D`. -/
 theorem exists_mostPlausible_abnormal_mem_iff (hc : ChangeOnly c s) (D : Set (Finset (J ⊕ Fin n))) :
     (∃ h F, MostPlausible c r h F ∧ abnormal r h ∈ D) ↔
       ∃ Δ ∈ D, IsDiagnosis r Δ ∧ ∀ Δ' ∉ D, IsDiagnosis r Δ' → weight r s Δ ≤ weight r s Δ' := by
@@ -49,8 +46,6 @@ theorem exists_mostPlausible_abnormal_mem_iff (hc : ChangeOnly c s) (D : Set (Fi
     · exact not_lt.1 (hmin Δ' ⟨hD', hΔ'⟩)
     · exact (not_lt.1 (hmin Δ ⟨hD, hΔ⟩)).trans (hle Δ' hD' hΔ')
 
-/-- Open at time `0`, shut at time `2`: a change at either step is most plausible, so the date of the report that
-reveals a change is not the date of the change. -/
 theorem change_date_open :
     best (fun _ a b => if a = b then 0 else 1 : Law Bool 2)
       (fun b : Bool => if b then ⟨2, {false}, 2⟩ else ⟨0, {true}, 2⟩) =

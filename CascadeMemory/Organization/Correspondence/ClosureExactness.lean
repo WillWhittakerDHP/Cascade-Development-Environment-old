@@ -1,40 +1,33 @@
 import CascadeMemory.Organization.Correspondence.ClosureLaw
 import CascadeMemory.Organization.Correspondence.CoParticipation
-import Organization.Lift
 import Organization.Correspondence
 import Cascade.Abstraction
-import CascadeMemory.Organization.Lift.RegionRoutes
 
 open Cascade.Organization.Correspondence.ClosureLaw (Rc tc_transR_of_tc)
 
 
-/-! Critic tests for A003 (critic-1).
+/-!
+# Limits of closure exactness along a correspondence
 
-Claims under test (written before any construction):
-* C1: the `Rc` form characterises closure exactness without covering.
-  Prediction tested: the `Rc` left side is *strictly stronger* than plain closure exactness.
-* C1 rival: the closure law is the generic fact `TG S ⊆ T ↔ T ; S ⊆ T` (for `S ⊆ T ⊆ TG S`)
-  composed with the release's composite unfolding.
-* C2: `tc_lift_not_conn` is witnessed only vacuously; test a non-vacuous witness.
-* C3: A003's membership instances have literally the A001 statements.
-* C4: `CBack` is not necessary for closure exactness (so the release gives sufficiency only).
+* `tc_le_iff`, `exch_iff_comp`: if `S ⊆ T ⊆ TransGen S`, then `TransGen S ⊆ T` iff `T ; S ⊆ T`, and the exchange of
+  the closure law says that a transported step after the transported closure stays in it.  Together these give
+  `ClosureLaw.transR_tc_exact_iff_of_tgt`.
+* `Examples.RcStrict`: without covering, exactness for the restriction `Rc C R` to participating targets is strictly
+  stronger than closure exactness for `R`.
+* `Examples.NonVacuous.witness`: there are nonempty coarse routes, and all of them lift, although two co-participants
+  are not connected.  In `ClosureLaw.tc_lift_not_conn` there are no routes at all.
+* `Examples.NotCBack`: the back condition `CBack` is not necessary for closure exactness, even over a covering.
 -/
 
 namespace Cascade.Organization.Correspondence.ClosureExactness
 open Cascade.Relational _root_.Organization.Incidence _root_.Organization.Correspondence ClosureLaw
+open CoParticipation (LeftF RightF)
 
-/-! ## C3: the A001 statements and the A003 instances are the same propositions -/
+/-! ## Closure below a relation, and the exchange as a composite -/
 
-example : @Lift.RegionRoutes.all_of_rtc_lift_iff = @Lift.RegionRoutes.all_of_rtc_lift_iff := rfl
-example : @Lift.RegionRoutes.all_transGen_of_tc_lift =
-    @Lift.RegionRoutes.all_transGen_of_tc_lift := rfl
-
-/-! ## C1 rival: a generic closure lemma plus the composite unfolding -/
-
-section Rival
+section Generic
 variable {α : Type}
 
-/-- Generic: if `S ⊆ T`, closure is below `T` when `T ; S ⊆ T`; conversely when `T ⊆ TG S`. -/
 theorem tc_le_iff {S T : α → α → Prop} (hST : ∀ a b, S a b → T a b)
     (hTS : ∀ a b, T a b → Relation.TransGen S a b) :
     (∀ a b, Relation.TransGen S a b → T a b) ↔ (∀ a c, comp T S a c → T a c) := by
@@ -47,9 +40,8 @@ theorem tc_le_iff {S T : α → α → Prop} (hST : ∀ a b, S a b → T a b)
 
 variable {A B : Type} {C : A → B → Prop}
 
-/-- The exchange of the closure law is literally "`transR C X ; transR C R ⊆ Y`". -/
 theorem exch_iff_comp {X R : A → A → Prop} {Y : B → B → Prop} :
-    ExchangeVia (Correspondence.CoParticipation.LeftF C X) (ShareW C) (Correspondence.CoParticipation.RightF C R) Y ↔
+    ExchangeVia (LeftF C X) (ShareW C) (RightF C R) Y ↔
       ∀ x z, comp (transR C X) (transR C R) x z → Y x z := by
   constructor
   · rintro h x z ⟨y, ⟨a, b, hx, hb, hab⟩, ⟨b', c, hb', hz, r⟩⟩
@@ -57,25 +49,23 @@ theorem exch_iff_comp {X R : A → A → Prop} {Y : B → B → Prop} :
   · rintro h x z ⟨b', ⟨b, ⟨a, hx, hab⟩, ⟨y, hb, hb'⟩⟩, ⟨c, r, hz⟩⟩
     exact h x z ⟨y, ⟨a, b, hx, hb, hab⟩, ⟨b', c, hb', hz, r⟩⟩
 
-/-- The statement of `Cascade.Organization.Correspondence.ClosureLaw.transR_tc_exact_iff_of_tgt`, rederived from the two lemmas
-above (the rival reading of C1: the closure law is the generic fact plus the composite unfolding). -/
+/-- `ClosureLaw.transR_tc_exact_iff_of_tgt` from `tc_le_iff` and `exch_iff_comp`. -/
 example {R : A → A → Prop} (hR : ∀ a b, R a b → ∃ y, C b y) :
     (∀ x y, Relation.TransGen (transR C R) x y → transR C (Relation.TransGen R) x y) ↔
-      ExchangeVia (Correspondence.CoParticipation.LeftF C (Relation.TransGen R)) (ShareW C) (Correspondence.CoParticipation.RightF C R)
+      ExchangeVia (LeftF C (Relation.TransGen R)) (ShareW C) (RightF C R)
         (transR C (Relation.TransGen R)) := by
   rw [exch_iff_comp]
   exact tc_le_iff (fun _ _ ⟨a, c, ha, hc, r⟩ => ⟨a, c, ha, hc, .single r⟩)
     (fun _ _ ⟨a, c, ha, hc, r⟩ => tc_transR_of_tc hR r ha hc)
 
-end Rival
+end Generic
 
-/-! ## C1: the `Rc` exactness is strictly stronger than plain exactness (no covering) -/
+/-! ## The `Rc` exactness is strictly stronger than plain exactness (no covering) -/
 
 namespace Examples.RcStrict
 
-/-! The fine and coarse points and the correspondence `C` are those of the subject's own example
-`Cascade.Organization.Correspondence.ClosureLaw.Examples.NonCoveringCorrespondence` (`m`
-participates nowhere); the fine steps `R` here differ. -/
+/-! The fine and coarse points and the correspondence `C` are those of
+`ClosureLaw.Examples.NonCoveringCorrespondence` (`m` participates nowhere); the fine steps `R` differ. -/
 open Examples.NonCoveringCorrespondence (Fine Coarse C)
 open Examples.NonCoveringCorrespondence.Fine Examples.NonCoveringCorrespondence.Coarse
 
@@ -100,7 +90,6 @@ theorem tc {p q : Coarse} (h : Relation.TransGen (transR C R) p q) :
       · exact absurd h (by decide)
       · exact absurd h (by decide)
 
-/-- Plain closure exactness holds. -/
 theorem plain_exact :
     ∀ p q, Relation.TransGen (transR C R) p q → transR C (Relation.TransGen R) p q := by
   intro p q h
@@ -118,7 +107,6 @@ theorem reach_a {p q : Fine} (h : Relation.TransGen (Rc C R) p q) (hp : p = a) :
   | tail _ r ih =>
     subst ih; obtain ⟨r, -⟩ := r; simp [R] at r
 
-/-- The `Rc` form of exactness fails on the same data. -/
 theorem restrict_fails :
     ¬ ∀ p q, Relation.TransGen (transR C R) p q → transR C (Relation.TransGen (Rc C R)) p q := by
   intro h
@@ -133,7 +121,7 @@ theorem restrict_fails :
 
 end Examples.RcStrict
 
-/-! ## C2: a non-vacuous witness that `TransGen` lifting does not need connectivity -/
+/-! ## A non-vacuous witness that `TransGen` lifting does not need connectivity -/
 
 namespace Examples.NonVacuous
 
@@ -181,13 +169,13 @@ theorem witness :
 
 end Examples.NonVacuous
 
-/-! ## C4: `CBack` is not necessary for closure exactness, even over a covering -/
+/-! ## `CBack` is not necessary for closure exactness, even over a covering -/
 
 namespace Examples.NotCBack
 
 inductive Fine | a | b | b' | c deriving DecidableEq
-/-! The coarse type is the three-point `Cascade.Organization.Correspondence.ClosureLaw.Examples.NonCoveringCorrespondence.Coarse` (`x`, `y`, `z`), as in
-`RcStrict` above; the fine type is this example's own (no `m`). -/
+/-! The coarse type is the three-point `ClosureLaw.Examples.NonCoveringCorrespondence.Coarse`; the fine type has no
+non-participant. -/
 open Examples.NonCoveringCorrespondence (Coarse)
 open Fine Examples.NonCoveringCorrespondence.Coarse
 

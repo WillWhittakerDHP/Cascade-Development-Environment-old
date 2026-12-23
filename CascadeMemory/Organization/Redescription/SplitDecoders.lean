@@ -16,9 +16,6 @@ namespace Cascade.Organization.Redescription.PointSplit.CommutingTests
 
 open _root_.Organization.Incidence Cascade.Organization.Incidence.ExistentialSignatures
 
-/-- The forward proof finds, for every profile passing `T`, a retained test it passes, presence (`none`) or a feature
-`some i`, all of whose profiles pass `T`.  By `new_test_decodable_iff` this covering is equivalent to a decoder for all
-sets of profiles, so all three conditions are equivalent. -/
 theorem commuting_iff_decodable {I : Type} [DecidableEq I] (T : Finset I → Prop) :
     Commuting T ↔ ∃ D : Set (Option I) → Prop, ∀ X : Set (Finset I), X.Finite → X.Nonempty →
       (D (exImg (fun u i => ∀ j ∈ i, j ∈ u) X) ↔ ∃ u ∈ X, T u) := by

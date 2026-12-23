@@ -2,7 +2,7 @@ import Cascade.Assembly
 import Cascade.Support
 
 /-!
-# Representatives: when one case answers for a family
+# Verdicts that decide what is possible in a family
 
 Members `M`, questions `Q`, a satisfaction relation `sat : M → Q → Prop`, an admitted family
 `Γ : Set M` and a class of questions `Qs : Set Q`.  A *representative* is a verdict
@@ -13,28 +13,26 @@ Members `M`, questions `Q`, a satisfaction relation `sat : M → Q → Prop`, an
 * `Sound`, `Certified`, `CertifiedLe`: the two halves of the criterion; a certificate for `q` is a
   list of requirements (`satR : M → R → Prop`), each separately possible in `Γ`, that together
   force `q` in every member.
-* `JointUpTo satR Γ m`, `Joint satR Γ`: separately possible requirements (at most `m` of them, or
+* `JointUpTo Γ satR m`, `Joint Γ satR`: separately possible requirements (at most `m` of them, or
   any finite number) are jointly satisfied by one member.
 
 Main results.
 * `decides_of_certifiedLe_jointUpTo` (budget form) and `decides_of_certified_joint`: soundness,
   certificates and jointness give `Decides`.
-* `decides_iff_sound_certifiedLe_self`: with requirements = questions, `Decides` is exactly
-  soundness plus one-requirement certificates (so the criterion loses nothing; its content is in
-  the choice of requirements).
-* `pairDirected_of_decides`, `nonempty_of_decides`: the converse, through conjunction / top.
+* `decides_iff_sound_certifiedLe_self`: over a nonempty family, with requirements = questions, `Decides` is exactly
+  soundness plus one-requirement certificates.  Over the empty family this fails (`empty_family_boundary`).
+* `pairDirected_of_decides`, `nonempty_of_decides`: if `Qs` is closed under conjunction, a deciding verdict that
+  respects it makes the family pairwise directed on `Qs`; a deciding verdict that affirms some question of `Qs` makes
+  the family nonempty.
 * `jointList_of_pairDirected`, `joint_of_pairDirected`: directed + nonempty + conjunction gives
   `Joint`.
 * `member_decides_iff`: a member decides iff its profile on `Qs` is greatest.
 * `exists_member_decides_iff`: for finite nonempty `Γ` and conjunction-closed `Qs`, a member
-  decider exists iff `Γ` is pairwise directed on `Qs`.
-* `Nat.*`: on `ℕ` with questions `x ≥ n` the family is directed, no member decides, the constant
-  verdict `True` decides and is certified with one-requirement certificates.
-* Continuation by evidence: `poss_inter_iff`, `member_decides_inter`, and the separation
-  `Subsets.*`.
-
-The file uses no Cascade definitions; the Cascade imports only supply the (partial) Mathlib that
-the server's foundation build has compiled.
+  decider exists iff `Γ` is pairwise directed on `Qs`.  For infinite `Γ` directedness does not suffice
+  (`Examples.NaturalThresholds.member_vs_constructed`).
+* `poss_inter_iff`, `member_decides_inter`: restriction to the members that satisfy a question `e`.  For `e` outside the
+  class, the verdicts on the class need not determine those of the restricted family
+  (`Examples.Subsets.continuation_not_determined`); `Limits.serves_restriction_iff` gives the exact condition.
 -/
 
 namespace Cascade.Representatives
@@ -49,37 +47,18 @@ variable (sat : M → Q → Prop) (Γ : Set M)
 /-- Some member of `Γ` satisfies `q`. -/
 def Poss (q : Q) : Prop := ∃ x ∈ Γ, sat x q
 
-/-- The verdict `v` agrees with possibility in `Γ` on every question of `Qs`.
-
-Nothing here constrains `v`: `Poss sat Γ` decides trivially.  A representative is a *case* when `v` is the reading of a
-structure of the members' kind, so that it respects conjunction.  A member reads the questions by `sat`; a case built
-outside the family needs its own reading of them and a proof that it decides, and one whose verdict is not `Sound`
-denies something that a member satisfies, so its "no" does not mean "in no member".
-
-Agreement of verdicts suffices when later steps use only verdicts on `Qs`.  A step that uses a witness, such as an actual
-route or a named element, needs that witness in a member, and `Decides` does not supply it. -/
+/-- The verdict `v` agrees with possibility in `Γ` on every question of `Qs`. -/
 def Decides (Qs : Set Q) (v : Q → Prop) : Prop := ∀ q ∈ Qs, (Representatives.Poss sat Γ q ↔ v q)
 
 /-- What is possible in `Γ` is affirmed by `v` (on `Qs`). -/
 def Sound (Qs : Set Q) (v : Q → Prop) : Prop := ∀ q ∈ Qs, Representatives.Poss sat Γ q → v q
 
 /-- `L` certifies `q` in `Γ`: each requirement of `L` is separately possible in `Γ`, and every member
-satisfying all of `L` satisfies `q`.
-
-A witness shown by a representative, such as a pooled walk or elements of a disjoint union, comes with ground requirements:
-the excursions it uses, or the atoms it uses in each component.  When it occurs in a member exactly if that member
-satisfies them all, it occurs in some member iff one member satisfies them jointly; that each is possible separately is
-not enough. -/
+satisfying all of `L` satisfies `q`. -/
 def Cert (satR : M → R → Prop) (q : Q) (L : List R) : Prop :=
   (∀ r ∈ L, ∃ x ∈ Γ, satR x r) ∧ ∀ x ∈ Γ, (∀ r ∈ L, satR x r) → sat x q
 
-/-- Every question of `Qs` affirmed by `v` has a certificate.
-
-Over a nonempty family, soundness and certificates whose requirements are the questions themselves only restate that `v`
-decides (`decides_iff_sound_certifiedLe_self`).  The criterion `decides_of_certified_joint` has content when the
-requirements are fixed without reference to `v`, soundness comes from a map of each member into the case, and `Joint` is
-proved from hypotheses on `Γ` alone.  The finite lists are the compactness a constructed case uses; a member decider can
-take it from a finite family instead (`exists_separating_list`). -/
+/-- Every question of `Qs` affirmed by `v` has a certificate. -/
 def Certified (satR : M → R → Prop) (Qs : Set Q) (v : Q → Prop) : Prop :=
   ∀ q ∈ Qs, v q → ∃ L : List R, Cert sat Γ satR q L
 
@@ -108,14 +87,11 @@ theorem Decides.sound (h : Decides sat Γ Qs v) : Sound sat Γ Qs v :=
 
 /-! ## The criterion -/
 
-/-- A certificate whose requirements are jointly satisfied by one member yields possibility. -/
 theorem poss_of_cert {satR : M → R → Prop} {q : Q} {L : List R} (hc : Cert sat Γ satR q L)
     (hj : ∃ x ∈ Γ, ∀ r ∈ L, satR x r) : Representatives.Poss sat Γ q := by
   obtain ⟨x, hx, hL⟩ := hj
   exact ⟨x, hx, hc.2 x hx hL⟩
 
-/-- **(b) Budget form.**  Soundness, certificates of length at most `m`, and jointness up to `m`
-give `Decides`. -/
 theorem decides_of_certifiedLe_jointUpTo {satR : M → R → Prop} {m : ℕ}
     (hs : Sound sat Γ Qs v) (hc : CertifiedLe sat Γ satR m Qs v) (hj : JointUpTo Γ satR m) :
     Decides sat Γ Qs v := by
@@ -124,7 +100,6 @@ theorem decides_of_certifiedLe_jointUpTo {satR : M → R → Prop} {m : ℕ}
   obtain ⟨L, hL, hcert⟩ := hc q hq hv
   exact poss_of_cert hcert (hj L hL hcert.1)
 
-/-- **(a)** Soundness, certificates and jointness give `Decides`. -/
 theorem decides_of_certified_joint {satR : M → R → Prop}
     (hs : Sound sat Γ Qs v) (hc : Certified sat Γ satR Qs v) (hj : Joint Γ satR) :
     Decides sat Γ Qs v := by
@@ -133,7 +108,6 @@ theorem decides_of_certified_joint {satR : M → R → Prop}
   obtain ⟨L, hcert⟩ := hc q hq hv
   exact poss_of_cert hcert (hj L.length L le_rfl hcert.1)
 
-/-- Jointness for the empty list is nonemptiness of the family. -/
 theorem jointUpTo_zero_iff (satR : M → R → Prop) : JointUpTo Γ satR 0 ↔ Γ.Nonempty := by
   constructor
   · intro h
@@ -143,13 +117,11 @@ theorem jointUpTo_zero_iff (satR : M → R → Prop) : JointUpTo Γ satR 0 ↔ �
     rw [List.length_eq_zero_iff.1 (Nat.le_zero.1 hL)]
     exact ⟨x, hx, fun _ h => absurd h List.not_mem_nil⟩
 
-/-- A single separately possible requirement is satisfied by one member. -/
 theorem joint_singleton {satR : M → R → Prop} {r : R} (h : ∀ r' ∈ [r], ∃ x ∈ Γ, satR x r') :
     ∃ x ∈ Γ, ∀ r' ∈ [r], satR x r' := by
   obtain ⟨x, hx, h⟩ := h r (List.mem_singleton.2 rfl)
   exact ⟨x, hx, fun r' hr' => by rw [List.mem_singleton.1 hr']; exact h⟩
 
-/-- For a nonempty family, jointness up to one requirement always holds. -/
 theorem jointUpTo_one (satR : M → R → Prop) (hne : Γ.Nonempty) : JointUpTo Γ satR 1 := by
   intro L hL hp
   match L, hL with
@@ -157,11 +129,6 @@ theorem jointUpTo_one (satR : M → R → Prop) (hne : Γ.Nonempty) : JointUpTo 
   | [r], _ => exact joint_singleton hp
   | _ :: _ :: _, h => exact absurd h (by simp)
 
-/-- **The criterion loses nothing.**  Taking the questions themselves as requirements, `Decides`
-is exactly soundness plus certificates of length at most one, for a nonempty family.  (The
-content of the criterion therefore lies in the choice of a requirement type for which jointness
-can be shown.)  Nonemptiness is needed for `←`: over `Γ = ∅` the empty certificate certifies
-every question. -/
 theorem decides_iff_sound_certifiedLe_self (hne : Γ.Nonempty) :
     Decides sat Γ Qs v ↔ Sound sat Γ Qs v ∧ CertifiedLe sat Γ sat 1 Qs v := by
   constructor
@@ -173,8 +140,6 @@ theorem decides_iff_sound_certifiedLe_self (hne : Γ.Nonempty) :
   · rintro ⟨hs, hc⟩
     exact decides_of_certifiedLe_jointUpTo hs hc (jointUpTo_one sat hne)
 
-/-- The boundary: over the empty family the constant verdict `True` is sound and certified (by
-the empty certificate) for every class, yet decides no nonempty class. -/
 theorem empty_family_boundary (q : Q) :
     Sound sat (∅ : Set M) {q} (fun _ => True) ∧ CertifiedLe sat (∅ : Set M) sat 0 {q} (fun _ => True) ∧
       ¬ Decides sat (∅ : Set M) {q} (fun _ => True) := by
@@ -188,7 +153,6 @@ theorem empty_family_boundary (q : Q) :
 section Conj
 variable (and : Q → Q → Q)
 
-/-- Finite conjunctions of a nonempty list stay in a conjunction-closed class. -/
 theorem exists_conj (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) :
     ∀ (L : List Q) (q : Q), q ∈ Qs → (∀ r ∈ L, r ∈ Qs) →
@@ -208,7 +172,6 @@ theorem exists_conj (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     · rintro ⟨h1, h2⟩
       exact ⟨⟨h1, h2 r (List.mem_cons_self ..)⟩, fun s hs => h2 s (List.mem_cons_of_mem _ hs)⟩
 
-/-- **Directed + nonempty + conjunction-closed gives joint satisfaction of every finite list.** -/
 theorem jointList_of_pairDirected (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hne : Γ.Nonempty) (hD : PairDirected sat Γ Qs) :
     ∀ L : List Q, (∀ q ∈ L, q ∈ Qs ∧ Representatives.Poss sat Γ q) → ∃ x ∈ Γ, ∀ q ∈ L, sat x q
@@ -235,8 +198,6 @@ theorem jointList_of_pairDirected (hsat : ∀ x q r, sat x (and q r) ↔ sat x q
       · exact hr
       · exact hL' s hs
 
-/-- **(c) Converse, directedness.**  If `Qs` is closed under a conjunction `and` that `v`
-respects (`v q → v r → v (and q r)`), a deciding verdict makes `Γ` pairwise directed on `Qs`. -/
 theorem pairDirected_of_decides (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hv : ∀ q r, v q → v r → v (and q r))
     (h : Decides sat Γ Qs v) : PairDirected sat Γ Qs := by
@@ -246,15 +207,11 @@ theorem pairDirected_of_decides (hsat : ∀ x q r, sat x (and q r) ↔ sat x q �
 
 end Conj
 
-/-- **(c) Converse, nonemptiness.**  If some question `top ∈ Qs` is affirmed by `v`, a deciding
-verdict forces `Γ` nonempty.  (No hypothesis on `sat _ top` is needed.) -/
 theorem nonempty_of_decides {top : Q} (htop : top ∈ Qs) (hv : v top) (h : Decides sat Γ Qs v) :
     Γ.Nonempty := by
   obtain ⟨x, hx, -⟩ := (h top htop).2 hv
   exact ⟨x, hx⟩
 
-/-- **(d)** Pairwise directed (on all requirements) + nonempty + a conjunction on requirements
-gives `Joint`. -/
 theorem joint_of_pairDirected {satR : M → R → Prop} (andR : R → R → R)
     (hsat : ∀ x r s, satR x (andR r s) ↔ satR x r ∧ satR x s) (hne : Γ.Nonempty)
     (hD : PairDirected satR Γ Set.univ) : Joint Γ satR := by
@@ -264,7 +221,6 @@ theorem joint_of_pairDirected {satR : M → R → Prop} (andR : R → R → R)
 
 /-! ## Member representatives -/
 
-/-- **(e)** A member `t ∈ Γ` decides `Qs` iff its profile on `Qs` contains every member's. -/
 theorem member_decides_iff {t : M} (ht : t ∈ Γ) :
     Decides sat Γ Qs (sat t) ↔ ∀ x ∈ Γ, ∀ q ∈ Qs, sat x q → sat t q := by
   constructor
@@ -273,8 +229,6 @@ theorem member_decides_iff {t : M} (ht : t ∈ Γ) :
   · intro h q hq
     exact ⟨fun ⟨x, hx, hs⟩ => h x hx q hq hs, fun hs => ⟨t, ht, hs⟩⟩
 
-/-- For a finite family, any `t` has a finite list of its own questions that, satisfied by a
-member, forces that member's profile to contain `t`'s. -/
 theorem exists_separating_list (hfin : Γ.Finite) (t : M) :
     ∃ L : List Q, (∀ q ∈ L, q ∈ Qs ∧ sat t q) ∧
       ∀ y ∈ Γ, (∀ q ∈ L, sat y q) → ∀ q ∈ Qs, sat t q → sat y q := by
@@ -300,8 +254,6 @@ theorem exists_separating_list (hfin : Γ.Finite) (t : M) :
       · exact fun q hq htq => Classical.byContradiction fun h => hy ⟨q, hq, htq, h⟩
       · exact hsep z (Finset.mem_coe.2 hz) hzL
 
-/-- For a finite nonempty family, pairwise directed on a conjunction-closed class, some member's
-profile on the class contains every member's. -/
 theorem exists_greatest_profile (and : Q → Q → Q)
     (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hfin : Γ.Finite) (hne : Γ.Nonempty)
@@ -342,8 +294,6 @@ theorem exists_greatest_profile (and : Q → Q → Q)
   rw [← hS] at hx
   exact Finset.mem_coe.1 hx
 
-/-- **(f)** For a finite nonempty family and a conjunction-closed class, some member decides iff
-the family is pairwise directed on the class. -/
 theorem exists_member_decides_iff (and : Q → Q → Q)
     (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hfin : Γ.Finite) (hne : Γ.Nonempty) :
@@ -355,10 +305,8 @@ theorem exists_member_decides_iff (and : Q → Q → Q)
     obtain ⟨t, ht, h⟩ := exists_greatest_profile and hsat hcl hfin hne hD
     exact ⟨t, ht, (member_decides_iff ht).2 h⟩
 
-/-! ## Witness transfer, abstractly -/
+/-! ## One more question, and possibility from a deciding verdict -/
 
-/-- Adding one question to a decided class keeps it decided exactly when the representative's
-verdict on that question is right. -/
 theorem decides_insert_iff {q : Q} :
     Decides sat Γ (insert q Qs) v ↔ Decides sat Γ Qs v ∧ (Representatives.Poss sat Γ q ↔ v q) := by
   constructor
@@ -369,15 +317,12 @@ theorem decides_insert_iff {q : Q} :
     · exact hq
     · exact h r hr
 
-/-- **Witness transfer.**  A question affirmed by a representative that decides a class
-containing it is satisfied by some member. -/
 theorem poss_of_decides {q : Q} (h : Decides sat Γ Qs v) (hq : q ∈ Qs) (hv : v q) :
     Representatives.Poss sat Γ q :=
   (h q hq).2 hv
 
-/-! ## Continuation by evidence -/
+/-! ## Restriction to the members satisfying a question -/
 
-/-- **(h)** Restricting to the members satisfying the evidence `e` is conjoining `e`. -/
 theorem poss_inter_iff (and : Q → Q → Q) (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
     (e q : Q) : Representatives.Poss sat (Γ ∩ {x | sat x e}) q ↔ Representatives.Poss sat Γ (and e q) := by
   constructor
@@ -387,9 +332,6 @@ theorem poss_inter_iff (and : Q → Q → Q) (hsat : ∀ x q r, sat x (and q r) 
     obtain ⟨he, hq⟩ := (hsat x e q).1 h
     exact ⟨x, ⟨hx, he⟩, hq⟩
 
-/-- **(i)** A member decider survives evidence from its own class: if `t ∈ Γ` decides `Qs`,
-`e ∈ Qs` and `e` is possible in `Γ`, then `t` satisfies `e` and decides `Qs` for the survivors.
-(No closure of `Qs` under conjunction is needed.) -/
 theorem member_decides_inter {t : M} {e : Q} (ht : t ∈ Γ) (h : Decides sat Γ Qs (sat t))
     (he : e ∈ Qs) (hp : Representatives.Poss sat Γ e) :
     t ∈ Γ ∩ {x | sat x e} ∧ Decides sat (Γ ∩ {x | sat x e}) Qs (sat t) := by

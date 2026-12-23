@@ -4,19 +4,17 @@ import CascadeMemory.Observation.Filtering.PosteriorLaws
 /-!
 # Suppliers that rest on other suppliers
 
-A source that takes an identification from another source rests on it.  Withdrawal leaves the greatest standing set
-that avoids what is withdrawn and is closed under resting (`withdraw_isGreatest`).  Whether an identification was
-borrowed is invisible in the contents, the family and the answers while both sources stand, and decides the answer
-once the lender is withdrawn (`BorrowedIdentification.borrowed_vs_independent`).  To answer after every withdrawal of
-suppliers of meanings that do not rest on one another, an expanded family has to be kept with exactly the relation
-of who supplied what in which case (`expand_withdraw_iff`).  Where suppliers borrow from one another the resting relation
-is needed too.  Resting is a special case of justification, cycles of resting included (`justified_fam`).
+For an active set closed under resting, withdrawal leaves the greatest set of active entries that avoids what is
+withdrawn and is closed under resting (`Inquiry.withdraw_isGreatest`), and it is the withdrawal of own assertions in a
+structure of justifications, cycles of resting included (`Inquiry.justified_fam`).
 
-Dependence between weighted reports shows before any withdrawal, but only in the weights: a copied report and an
-independent one leave the same support and different posteriors
-(`Cascade.Observation.Filtering.copy_vs_independent_posterior`).  Nor does the posterior replace the record of sources:
-equal posteriors can part when a source is withdrawn or corrected
-(`Cascade.Observation.Filtering.source_revision_not_from_posterior`).
+Two inquiries with the same base, contents and active entries, one entry borrowing an identification from the other in
+the first only, have the same family, and give different answers once the lender is withdrawn
+(`BorrowedIdentification.borrowed_vs_independent`).
+
+When suppliers of meanings do not rest on one another, `R s m μ` saying that `s` supplied the meaning `μ` in the case
+`m`, two such relations give the same expanded family after every withdrawal of suppliers exactly when they agree on
+the cases of the family (`expand_withdraw_iff`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +25,6 @@ open Cascade.Answer
 
 variable {M Tok : Type}
 
-/-- For an active set closed under resting. -/
 theorem Inquiry.withdraw_isGreatest (I : Inquiry M Tok) (hI : ∀ t ∈ I.active, ∀ s, I.rests t s → s ∈ I.active)
     (W : Set Tok) :
     IsGreatest {D | D ⊆ I.active \ W ∧ ∀ t ∈ D, ∀ s, I.rests t s → s ∈ D} (I.withdraw W).active := by
@@ -63,7 +60,6 @@ theorem depends_iff (b : Bool) (t s : Fin 2) :
     · exact .refl
     · exact .single h
 
-/-- The two inquiries have the same base, contents and standing entries, hence the same family. -/
 theorem borrowed_vs_independent :
     (testimony true).fam = (testimony false).fam ∧ Field (testimony true).fam passed = {false} ∧
       Field ((testimony false).withdraw {0}).fam passed = {false} ∧
@@ -74,8 +70,6 @@ theorem borrowed_vs_independent :
 
 end BorrowedIdentification
 
-/-- `R s m μ`: supplier `s` supplied the meaning `μ` in the case `m`.  The suppliers do not rest on one another.  After
-the suppliers `W` are withdrawn, each case stays paired with the meanings that some other supplier supplied in it. -/
 theorem expand_withdraw_iff {S X : Type} (Γ : Set M) (R R' : S → M → X → Prop) :
     (∀ W : Set S, Cascade.Family.expand Γ (fun m => {μ | ∃ s ∉ W, R s m μ}) =
       Cascade.Family.expand Γ fun m => {μ | ∃ s ∉ W, R' s m μ}) ↔ ∀ m ∈ Γ, ∀ s μ, R s m μ ↔ R' s m μ := by
@@ -106,7 +100,6 @@ theorem Inquiry.in_justified_iff (I : Inquiry M Tok) (D : Set Tok) (t : Tok) :
       | derived h => exact h.elim
   · exact fun h => .derived rfl (by rintro _ ⟨s, hs, rfl⟩; exact .asserted ⟨s, h s hs, rfl⟩)
 
-/-- For an active set closed under resting, withdrawing entries is withdrawing their own assertions. -/
 theorem Inquiry.justified_fam (I : Inquiry M Tok)
     (hI : ∀ t ∈ I.active, ∀ s, I.rests t s → s ∈ I.active) (W : Set Tok) :
     Justification.fam I.justified (.inr '' I.active \ .inr '' W) = (I.withdraw W).fam := by

@@ -2,25 +2,24 @@ import CascadeMemory.Organization.ProductMeaning.NestedClassification
 import Form.Witness
 
 /-!
-# A002 — the optional-component product, a rival to Harel's product
+# The optional-component product and Harel's product
 
-A configuration on a vent may have a water heater alone, or a water heater and a furnace:
-removing an aspect yields a *different* configuration, not an empty one.  The rival reading
-(`Opt`): tuples with one entry per component, each entry either *present* (a value of that
-component's meaning) or *absent* (`none`).  **Choice made here:** the all-absent tuple is excluded
-(`Opt`); the variant that keeps it is `Opt0`.
+A tuple of the optional product `Opt` has one entry per component, either *present* (a value of that component's
+meaning) or *absent* (`none`), and not all absent.  `Opt0` also admits the all-absent tuple.
 
-* `hprod_nonempty_iff` (Harel: annihilation with converse) vs `opt_nonempty_iff` (rival: nonempty
-  iff *some* component is nonempty) and `opt0_allAbsent` (the variant is never empty).
+* `hprod_nonempty_iff`: Harel's product is nonempty iff every component is.  `opt_nonempty_iff`: `Opt` is nonempty iff
+  some component is.  `opt0_nonempty`: `Opt0` is never empty.
 * `hprod_embed`, `opt_total_iff`: Harel's product embeds (by `some`) as exactly the total tuples.
-  With mandatory flags (`OptR`): `optR_all_mandatory` (all mandatory ⇒ equal to Harel's product)
-  and `optR_eq_hprod_iff` (with ≥ 2 nonempty components: equal iff all mandatory).
-* On any finite presentation: `OptMeans`, `optMeans_nonempty_iff`, `ordMeans_nonempty_iff`,
-  `ordMeans_embed`, `optMeans_participation`, `optMeans_present_constituent`.
-* Encoding in Harel's product by an *absent marker* per component: `enc_iff` (the encoded product
-  is exactly the decoded `Opt0`, all-absent tuple included), `dec_injective` (faithful iff the
-  marker is fresh), `dec_collision`, and `enc_not_rectangular` (the rival `Opt`, without the
-  all-absent tuple, is not a Harel product of any components).
+* With mandatory flags (`OptR`) and at least one component: if all components are mandatory the product is Harel's
+  (`optR_all_mandatory`), and for at least two components, each nonempty, only then (`optR_eq_hprod_iff`).  Both
+  hypotheses are needed: with one component (`optR_single_optional`) or with all components empty
+  (`optR_iff_hprod_of_empty`) an optional flag changes nothing.
+* On a finite presentation: `OptMeans`, `optMeans_nonempty_iff`, `ordMeans_nonempty_iff`, `ordMeans_embed`,
+  `optMeans_participation`, `optMeans_present_constituent`.
+* Encoding in Harel's product by an *absent marker* per component: the encoded product is exactly the decoded `Opt0`
+  (`enc_iff`); decoding is injective if every marker is fresh (`dec_injective`), and not if a marker is a member of its
+  component (`dec_collision`).  With two nonempty components and fresh markers the encoded `Opt` is not a Harel product
+  of any components (`enc_not_rectangular`).
 -/
 
 namespace Cascade.Organization.ProductMeaning.OptionalComponents
@@ -35,16 +34,13 @@ def HProd (Ms : List (α → Prop)) (vs : List α) : Prop := List.Forall₂ (fun
 /-- Entry relation of the optional product: absent, or present in the component's meaning. -/
 def OptEntry (M : α → Prop) (o : Option α) : Prop := ∀ w, o = some w → M w
 
-/-- Optional product, all-absent tuple included.  It reads a varying set of present components as a total assignment into
-`Option`, one coordinate per component (`opt0_ofFn_iff`): an element of `Sections.Padded` over the components' members,
-whose support, by `Sections.sigma_equiv_padded`, is the set of components present. -/
+/-- Optional product, all-absent tuple included: one entry in `Option` per component (`opt0_ofFn_iff`). -/
 def Opt0 (Ms : List (α → Prop)) (os : List (Option α)) : Prop := List.Forall₂ OptEntry Ms os
 
-/-- **Optional-component product** (chosen reading): all-absent tuple excluded. -/
+/-- **Optional-component product**: all-absent tuple excluded. -/
 def Opt (Ms : List (α → Prop)) (os : List (Option α)) : Prop := Opt0 Ms os ∧ ∃ w, some w ∈ os
 
 
-/-- **Harel: annihilation with converse** — the product is nonempty iff every component is. -/
 theorem hprod_nonempty_iff : ∀ Ms : List (α → Prop), (∃ vs, HProd Ms vs) ↔ ∀ M ∈ Ms, ∃ w, M w
   | [] => ⟨fun _ M hM => by simp at hM, fun _ => ⟨[], .nil⟩⟩
   | M :: Ms => by
@@ -65,7 +61,6 @@ theorem opt0_allAbsent : ∀ Ms : List (α → Prop), Opt0 Ms (Ms.map fun _ => n
   | [] => .nil
   | _ :: Ms => .cons (fun _ e => by cases e) (opt0_allAbsent Ms)
 
-/-- The variant keeping the all-absent tuple is never empty. -/
 theorem opt0_nonempty (Ms : List (α → Prop)) : ∃ os, Opt0 Ms os := ⟨_, opt0_allAbsent Ms⟩
 
 theorem opt0_single {w : α} {M : α → Prop} (hw : M w) :
@@ -83,7 +78,6 @@ theorem opt0_single {w : α} {M : α → Prop} (hw : M w) :
       obtain ⟨os, h1, h2⟩ := opt0_single hw Ms hM
       exact ⟨none :: os, .cons (fun _ e => by cases e) h1, List.mem_cons_of_mem _ h2⟩
 
-/-- **No annihilation**: the optional product is nonempty iff *some* component is nonempty. -/
 theorem opt_nonempty_iff (Ms : List (α → Prop)) : (∃ os, Opt Ms os) ↔ ∃ M ∈ Ms, ∃ w, M w := by
   constructor
   · rintro ⟨os, h0, w, hw⟩
@@ -93,7 +87,6 @@ theorem opt_nonempty_iff (Ms : List (α → Prop)) : (∃ os, Opt Ms os) ↔ ∃
     obtain ⟨os, h1, h2⟩ := opt0_single hw Ms hM
     exact ⟨os, h1, w, h2⟩
 
-/-- Harel's product embeds (entrywise `some`). -/
 theorem hprod_embed {Ms : List (α → Prop)} {vs : List α} (h : HProd Ms vs) :
     Opt0 Ms (vs.map some) := by
   unfold HProd at h
@@ -108,11 +101,9 @@ theorem hprod_embed_opt {Ms : List (α → Prop)} {vs : List α} (h : HProd Ms v
   | nil => exact absurd rfl hne
   | cons _ _ => exact ⟨_, List.mem_cons_self⟩
 
-/-- The embedding is injective. -/
 theorem embed_injective : Function.Injective (fun vs : List α => vs.map some) :=
   List.map_injective_iff.2 (Option.some_injective α)
 
-/-- **The image of the embedding is the total tuples.** -/
 theorem opt0_total_iff (Ms : List (α → Prop)) (os : List (Option α)) :
     (Opt0 Ms os ∧ ∀ o ∈ os, o.isSome = true) ↔ ∃ vs, os = vs.map some ∧ HProd Ms vs := by
   constructor
@@ -150,7 +141,6 @@ abbrev ReqEntry (C : (α → Prop) × Bool) (o : Option α) : Prop :=
 def OptR (Cs : List ((α → Prop) × Bool)) (os : List (Option α)) : Prop :=
   List.Forall₂ ReqEntry Cs os ∧ ∃ w, some w ∈ os
 
-/-- **All components mandatory: the rival is Harel's product** (through the embedding). -/
 theorem optR_all_mandatory {Cs : List ((α → Prop) × Bool)} (hm : ∀ C ∈ Cs, C.2 = true)
     (hne : Cs ≠ []) (os : List (Option α)) :
     OptR Cs os ↔ ∃ vs, os = vs.map some ∧ HProd (Cs.map Prod.fst) vs := by
@@ -180,7 +170,6 @@ theorem optR_all_mandatory {Cs : List ((α → Prop) × Bool)} (hm : ∀ C ∈ C
     | nil => have := h.length_eq; simp at this; exact absurd this hne
     | cons v vs' => exact ⟨v, by simp⟩
 
-/-- A tuple with one absent entry at an optional component and all others present. -/
 theorem exists_one_absent : ∀ Cs : List ((α → Prop) × Bool), (∀ C ∈ Cs, ∃ w, C.1 w) →
     (∃ C ∈ Cs, C.2 = false) →
     ∃ vs1 vs2 : List α, List.Forall₂ ReqEntry Cs (vs1.map some ++ none :: vs2.map some) ∧
@@ -211,9 +200,6 @@ theorem exists_one_absent : ∀ Cs : List ((α → Prop) × Bool), (∀ C ∈ Cs
       refine ⟨w :: vs1, vs2, .cons ⟨fun _ => rfl, fun w' e => by cases e; exact hw⟩ h, ?_⟩
       simp; omega
 
-/-- **Equality iff every component is mandatory** (for at least two components, each nonempty).
-Both hypotheses are needed: with all components empty, or with one component, an optional flag
-changes nothing (`optR_iff_hprod_of_empty`, `optR_single_optional`). -/
 theorem optR_eq_hprod_iff {Cs : List ((α → Prop) × Bool)} (hne : ∀ C ∈ Cs, ∃ w, C.1 w)
     (h2 : 2 ≤ Cs.length) :
     (∀ os, OptR Cs os ↔ ∃ vs, os = vs.map some ∧ HProd (Cs.map Prod.fst) vs) ↔
@@ -240,7 +226,6 @@ theorem optR_eq_hprod_iff {Cs : List ((α → Prop) × Bool)} (hne : ∀ C ∈ C
   · intro hm os
     exact optR_all_mandatory hm (by rintro rfl; simp at h2) os
 
-/-- With a single component, an optional flag changes nothing (the all-absent tuple is excluded). -/
 theorem optR_single_optional (M : α → Prop) (os : List (Option α)) :
     OptR [(M, false)] os ↔ ∃ vs, os = vs.map some ∧ HProd [M] vs := by
   constructor
@@ -257,7 +242,7 @@ theorem optR_single_optional (M : α → Prop) (os : List (Option α)) :
       exact ⟨show List.Forall₂ ReqEntry [(M, false)] [some b] from
         .cons ⟨fun h => (by cases h), fun w e => by cases e; exact h1⟩ .nil, b, by simp⟩
 
-/-! ### Encoding the rival in Harel's product with an absent marker per component -/
+/-! ### Encoding the optional product in Harel's product with an absent marker per component -/
 
 /-- Each component gains its marker `a` as an extra member. -/
 def enc (Ms : List (α → Prop)) (as : List α) : List (α → Prop) :=
@@ -266,8 +251,6 @@ def enc (Ms : List (α → Prop)) (as : List α) : List (α → Prop) :=
 /-- Decoding: an absent entry becomes the component's marker. -/
 def dec (os : List (Option α)) (as : List α) : List α := List.zipWith (fun o a => o.getD a) os as
 
-/-- **The encoded Harel product is exactly the decoded optional product with the all-absent tuple
-included.** -/
 theorem enc_iff : ∀ (Ms : List (α → Prop)) (as : List α), Ms.length = as.length →
     ∀ vs, HProd (enc Ms as) vs ↔ ∃ os, Opt0 Ms os ∧ vs = dec os as
   | [], [], _, vs => by
@@ -294,7 +277,6 @@ theorem enc_iff : ∀ (Ms : List (α → Prop)) (as : List α), Ms.length = as.l
         | none => exact Or.inr rfl
         | some w => exact Or.inl (h1 w rfl)
 
-/-- The all-absent tuple is always in the encoded product: it decodes to the markers themselves. -/
 theorem enc_allAbsent (Ms : List (α → Prop)) (as : List α) (hl : Ms.length = as.length) :
     HProd (enc Ms as) as := by
   suffices hd : ∀ (Ms : List (α → Prop)) (as : List α), Ms.length = as.length →
@@ -310,8 +292,6 @@ theorem enc_allAbsent (Ms : List (α → Prop)) (as : List α) (hl : Ms.length =
       simp only [List.map_cons, dec, List.zipWith_cons_cons, Option.getD_none]
       exact congrArg _ (ih Ms (by simpa using hl))
 
-/-- **Faithfulness**: if each marker is fresh (not in its component's meaning), decoding is
-injective on the optional product, so the encoded product is in bijection with `Opt0`. -/
 theorem dec_injective : ∀ {Ms : List (α → Prop)} {as : List α},
     List.Forall₂ (fun M a => ¬ M a) Ms as → ∀ {os os' : List (Option α)},
       Opt0 Ms os → Opt0 Ms os' → dec os as = dec os' as → os = os'
@@ -333,19 +313,12 @@ theorem dec_injective : ∀ {Ms : List (α → Prop)} {as : List α},
       | none => simp at e1; subst e1; exact absurd (h1 w rfl) hf
       | some w' => simp at e1; rw [e1]
 
-/-- **Collision**: if a marker is a genuine member of its component, an absent entry and a present
-entry decode to the same value. -/
 theorem dec_collision {M : α → Prop} {a : α} (h : M a) :
     Opt0 [M] [none] ∧ Opt0 [M] [some a] ∧ dec [none] [a] = dec [some a] [a] ∧
       ([none] : List (Option α)) ≠ [some a] :=
   ⟨.cons (fun _ e => by cases e) .nil, .cons (fun w e => by cases e; exact h) .nil, rfl,
     by simp⟩
 
-/-- **The rival without the all-absent tuple is not a Harel product.**  With two nonempty
-components and fresh markers, no pair of component meanings has as its product exactly the
-encodings of the optional configurations (water heater alone, furnace alone, both).  The same holds of every entrywise
-encoding that distinguishes absence (`not_product_of_distinguishes`).  For a union of products in place of one
-product, and its limits, see `Examples.OptionalLimits.alternatives_root`. -/
 theorem enc_not_rectangular {M1 M2 : α → Prop} {a1 a2 w1 w2 : α} (hw1 : M1 w1) (hw2 : M2 w2)
     (hf1 : ¬ M1 a1) (hf2 : ¬ M2 a2) :
     ¬ ∃ N1 N2 : α → Prop, ∀ vs, HProd [N1, N2] vs ↔ ∃ os, Opt [M1, M2] os ∧ vs = dec os [a1, a2] := by
@@ -392,7 +365,7 @@ def compM (x : Fin n) (c : ℕ) : Value D → Prop := fun w => ∃ y ∈ H.compo
 def comps (x : Fin n) : List (Value D → Prop) := (H.labels x).map (compM H μ x)
 
 /-- **The optional-component meaning** of a partitioned blob, one level deep: the entries are Harel meanings, so a
-partitioned blob inside a component still annihilates.  `OptOrd` is the reading at every level. -/
+partitioned blob inside a component is still empty when one of its components is. -/
 def OptMeans (x : Fin n) (os : List (Option (Value D))) : Prop :=
   H.partitioned x = true ∧ Opt (comps H μ x) os
 
@@ -410,7 +383,6 @@ theorem comps_ne_nil {x : Fin n} (hp : H.partitioned x = true) : comps H μ x �
   rw [List.map_eq_nil_iff] at h
   unfold FinHigraph.partitioned at hp; rw [h] at hp; simp at hp
 
-/-- Harel's meaning of a partitioned blob: nonempty iff every component is (annihilation). -/
 theorem ordMeans_nonempty_iff {x : Fin n} (hp : H.partitioned x = true) :
     (∃ v, OrdMeans H μ x v) ↔ ∀ c ∈ H.labels x, ∃ w, compM H μ x c w := by
   constructor
@@ -423,7 +395,6 @@ theorem ordMeans_nonempty_iff {x : Fin n} (hp : H.partitioned x = true) :
       intro M hM; obtain ⟨c, hc, rfl⟩ := List.mem_map.1 hM; exact h c hc)
     exact ⟨_, (ordMeans_tup_iff H μ hp vs).2 hvs⟩
 
-/-- **The rival meaning of a partitioned blob is nonempty iff some component is.** -/
 theorem optMeans_nonempty_iff {x : Fin n} (hp : H.partitioned x = true) :
     (∃ os, OptMeans H μ x os) ↔ ∃ c ∈ H.labels x, ∃ w, compM H μ x c w := by
   unfold OptMeans
@@ -433,7 +404,6 @@ theorem optMeans_nonempty_iff {x : Fin n} (hp : H.partitioned x = true) :
   · rintro ⟨M, hM, w, hw⟩; obtain ⟨c, hc, rfl⟩ := List.mem_map.1 hM; exact ⟨c, hc, w, hw⟩
   · rintro ⟨c, hc, w, hw⟩; exact ⟨_, List.mem_map_of_mem hc, w, hw⟩
 
-/-- **Harel's meaning embeds into the rival**, as its total tuples. -/
 theorem ordMeans_embed {x : Fin n} (hp : H.partitioned x = true) {vs : List (Value D)}
     (h : OrdMeans H μ x (.tup vs)) : OptMeans H μ x (vs.map some) :=
   ⟨hp, hprod_embed_opt ((ordMeans_tup_iff H μ hp vs).1 h) (comps_ne_nil H μ hp)⟩
@@ -445,8 +415,6 @@ theorem optMeans_total_iff {x : Fin n} (hp : H.partitioned x = true) (os : List 
   simp only [hp, true_and, ordMeans_tup_iff H μ hp]
   exact opt_total_iff (comps_ne_nil H μ hp) os
 
-/-- **Participation in the rival needs no sibling**: every value of every component is an entry of
-some member of the rival meaning (in Harel's meaning, only when every component is nonempty). -/
 theorem optMeans_participation {x : Fin n} (hp : H.partitioned x = true) {c : ℕ}
     (hc : c ∈ H.labels x) {w : Value D} (hw : compM H μ x c w) :
     ∃ os, OptMeans H μ x os ∧ some w ∈ os := by
@@ -466,8 +434,6 @@ theorem constituent_of_means_atom {y : Fin n} {b : D} (h : OrdMeans H μ y (.ato
   | nil => trivial
   | cons _ _ _ _ _ => trivial
 
-/-- **Membership changes, constituency does not**: a bearer present as an entry of a member of the
-rival meaning is a constituent of the blob — the same σ/μ relation as for Harel's meaning. -/
 theorem optMeans_present_constituent {x : Fin n} {os : List (Option (Value D))}
     (h : OptMeans H μ x os) {b : D} (hb : some (.atom b) ∈ os) : ConstituentOf H μ x b := by
   obtain ⟨M, hM, hR⟩ := Form.Pres.forall₂_right h.2.1 _ hb

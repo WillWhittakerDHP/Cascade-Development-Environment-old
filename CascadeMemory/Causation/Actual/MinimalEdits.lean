@@ -20,7 +20,8 @@ Results:
 2. `Hypergraph.exists_minimal_edge_mem_iff` (general finite-hypergraph lemma) and its instance
    `mem_minimalDefeatingEdit_iff_mem_minimal_exclusionCertificate` for exclusion observations.
 3. `modifiedCause_iff_mem_all_minimal_exactCertificate`.
-4. `Separating.*`: `X : Bool`, `Y : Fin 3`, `f = (Y = 0 ∨ (Y = 1 ∧ X))` at `(true, 0)`.
+4. `Separating.separation`: with `X : Bool`, `Y : Fin 3` and `f = (Y = 0 ∨ (Y = 1 ∧ X))` at `(true, 0)`, `X` is an
+   updated cause that lies in no minimal exact certificate.
 5. Exact certificates: `mem_minimal_exactCertificate_imp_updatedCause` (all value types) and
    `updatedCause_iff_mem_minimal_exactCertificate_of_twoValued` (two-valued coordinates, e.g. Bool).
 -/
@@ -39,8 +40,6 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 /-- `T` meets every edge of `E`. -/
 def IsTransversal (E : Set (Finset V)) (T : Finset V) : Prop := ∀ e ∈ E, (e ∩ T).Nonempty
 
-/-- **A vertex lies in some inclusion-minimal edge iff it lies in some inclusion-minimal
-transversal.** -/
 theorem exists_minimal_edge_mem_iff (E : Set (Finset V)) (v : V) :
     (∃ e, Minimal (· ∈ E) e ∧ v ∈ e) ↔ ∃ T, Minimal (IsTransversal E) T ∧ v ∈ T := by
   constructor
@@ -129,7 +128,6 @@ theorem patch_patch {a b : ∀ i, α i} {S T : Finset ι} (h : S ⊆ T) :
 def MinimalDefeatingEdit (f : (∀ i, α i) → Prop) (a b : ∀ i, α i) : Prop :=
   ¬ f b ∧ ∀ S, S ⊂ diff a b → f (patch a b S)
 
-/-- Every defeating edit has a minimal defeating sub-edit. -/
 theorem exists_minimalDefeatingEdit_sub {f : (∀ i, α i) → Prop} {a e : ∀ i, α i} (he : ¬ f e) :
     ∃ T ⊆ diff a e, MinimalDefeatingEdit f a (patch a e T) := by
   obtain ⟨T, -, hT⟩ := exists_minimal_le_of_wellFoundedLT
@@ -172,8 +170,6 @@ theorem UpdatedCause.originalCause {f : (∀ i, α i) → Prop} {a : ∀ i, α i
 
 /-! ## 1. Updated causes are the coordinates of minimal defeating edits -/
 
-/-- **Theorem 1.** `i` is an updated singleton cause iff `i` is changed by some minimal defeating
-edit. -/
 theorem updatedCause_iff_mem_minimalDefeatingEdit (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) :
     UpdatedCause f a i ↔ ∃ b, MinimalDefeatingEdit f a b ∧ i ∈ diff a b := by
   constructor
@@ -286,7 +282,6 @@ theorem minimal_defeatingPairs_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i
     · rw [hceq, hd, patch_diff]
     · exact absurd (hceq ▸ hmin _ (Finset.ssubset_iff_subset_ne.2 ⟨hsub, hd⟩)) hc
 
-/-- For an admissible observation, certifying is meeting every defeating edit. -/
 theorem certifies_iff_isTransversal {f : (∀ i, α i) → Prop} {a : ∀ i, α i}
     {P : Finset (Σ j, α j)} (hP : ∀ p ∈ P, p.2 ≠ a p.1) :
     (∀ y, Avoids y P → f y) ↔ Hypergraph.IsTransversal (defeatingPairs f a) P := by
@@ -324,8 +319,6 @@ theorem minimal_exclusionCertifies_iff (f : (∀ i, α i) → Prop) (a : ∀ i, 
     refine ⟨⟨hadm, (certifies_iff_isTransversal hadm).2 hP.1⟩, fun Q hQ hQP => ?_⟩
     exact hP.2 ((certifies_iff_isTransversal hQ.1).1 hQ.2) hQP
 
-/-- **Theorem 2 (pair level).** The pair `⟨i, v⟩` is part of some minimal defeating edit iff it is
-excluded by some inclusion-minimal certifying exclusion observation. -/
 theorem pair_mem_minimalDefeatingEdit_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i)
     (p : Σ j, α j) :
     (∃ b, MinimalDefeatingEdit f a b ∧ p ∈ pairs a b) ↔
@@ -337,8 +330,6 @@ theorem pair_mem_minimalDefeatingEdit_iff (f : (∀ i, α i) → Prop) (a : ∀ 
   · rintro ⟨b, hb, hp⟩; exact ⟨_, ⟨b, hb, rfl⟩, hp⟩
   · rintro ⟨_, ⟨b, hb, rfl⟩, hp⟩; exact ⟨b, hb, hp⟩
 
-/-- **Theorem 2 (coordinate level).** `i` is changed by some minimal defeating edit iff some
-inclusion-minimal certifying exclusion observation excludes a value of `i`. -/
 theorem mem_minimalDefeatingEdit_iff_mem_minimal_exclusionCertificate
     (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) :
     (∃ b, MinimalDefeatingEdit f a b ∧ i ∈ diff a b) ↔
@@ -352,7 +343,6 @@ theorem mem_minimalDefeatingEdit_iff_mem_minimal_exclusionCertificate
     obtain ⟨b, hb, hp⟩ := (pair_mem_minimalDefeatingEdit_iff f a ⟨i, v⟩).2 ⟨P, hP, hv⟩
     exact ⟨b, hb, (mem_pairs.1 hp).1⟩
 
-/-- Theorems 1 and 2 together. -/
 theorem updatedCause_iff_mem_minimal_exclusionCertificate
     (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) :
     UpdatedCause f a i ↔
@@ -368,8 +358,6 @@ end Exclusion
 def ExactCertifies (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (S : Finset ι) : Prop :=
   ∀ y, (∀ j ∈ S, y j = a j) → f y
 
-/-- **Theorem 3.** Given `f a`: `i` is a modified singleton cause iff `i` belongs to every
-inclusion-minimal exact-value certificate.  Arbitrary value types. -/
 theorem modifiedCause_iff_mem_all_minimal_exactCertificate {f : (∀ i, α i) → Prop}
     {a : ∀ i, α i} (ha : f a) (i : ι) :
     ModifiedCause f a i ↔ ∀ S, Minimal (ExactCertifies f a) S → i ∈ S := by
@@ -397,7 +385,6 @@ theorem modifiedCause_iff_mem_all_minimal_exactCertificate {f : (∀ i, α i) �
     have := hSle (h S hS)
     simp at this
 
-/-- Exact certificates are the transversals of the difference sets of the defeating edits. -/
 theorem exactCertifies_iff_isTransversal (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (S : Finset ι) :
     ExactCertifies f a S ↔
       Hypergraph.IsTransversal {D | ∃ b, ¬ f b ∧ diff a b = D} S := by
@@ -413,8 +400,6 @@ theorem exactCertifies_iff_isTransversal (f : (∀ i, α i) → Prop) (a : ∀ i
     rw [Finset.mem_inter, mem_diff] at hj
     exact hj.1 (hy j hj.2)
 
-/-- An inclusion-minimal difference set of a defeating edit is the difference set of a minimal
-defeating edit (any value types). -/
 theorem minimalDefeatingEdit_of_minimal_diff {f : (∀ i, α i) → Prop} {a : ∀ i, α i}
     {D : Finset ι} (hD : Minimal (· ∈ {D | ∃ b, ¬ f b ∧ diff a b = D}) D) :
     ∃ b, MinimalDefeatingEdit f a b ∧ diff a b = D := by
@@ -423,8 +408,6 @@ theorem minimalDefeatingEdit_of_minimal_diff {f : (∀ i, α i) → Prop} {a : �
   by_contra hf
   exact hS.not_subset (hmin ⟨_, hf, diff_patch hS.subset⟩ hS.subset)
 
-/-- **Exact certificates, one direction for all value types**: a coordinate in some
-inclusion-minimal exact-value certificate is an updated singleton cause. -/
 theorem mem_minimal_exactCertificate_imp_updatedCause {f : (∀ i, α i) → Prop}
     {a : ∀ i, α i} {i : ι} (h : ∃ S, Minimal (ExactCertifies f a) S ∧ i ∈ S) :
     UpdatedCause f a i := by
@@ -452,8 +435,6 @@ theorem minimal_diff_of_minimalDefeatingEdit {f : (∀ i, α i) → Prop} {a : �
   by_contra hne
   exact hc (hceq ▸ hb.2 _ (Finset.ssubset_iff_subset_ne.2 ⟨hcb, fun h => hne (h ▸ le_rfl)⟩))
 
-/-- **Boolean-type correspondence**: with at most one non-actual value per coordinate, `i` is an
-updated singleton cause iff `i` lies in some inclusion-minimal exact-value certificate. -/
 theorem updatedCause_iff_mem_minimal_exactCertificate_of_twoValued {f : (∀ i, α i) → Prop}
     {a : ∀ i, α i} (h2 : TwoValued a) (i : ι) :
     UpdatedCause f a i ↔ ∃ S, Minimal (ExactCertifies f a) S ∧ i ∈ S := by
@@ -464,7 +445,6 @@ theorem updatedCause_iff_mem_minimal_exactCertificate_of_twoValued {f : (∀ i, 
   rw [e, ← Hypergraph.exists_minimal_edge_mem_iff]
   exact ⟨_, minimal_diff_of_minimalDefeatingEdit h2 hb, hi⟩
 
-/-- The Boolean specialisation. -/
 theorem updatedCause_iff_mem_minimal_exactCertificate_bool {κ : Type*} [Fintype κ] [DecidableEq κ]
     (f : (κ → Bool) → Prop) (a : κ → Bool) (i : κ) :
     UpdatedCause (α := fun _ => Bool) f a i ↔
@@ -523,7 +503,6 @@ theorem f_act : f act := Or.inl rfl
 theorem f_mk (x : Bool) (y : Fin 3) : f (mk x y) ↔ (y = 0 ∨ (y = 1 ∧ x = true)) := by
   simp only [f, xval_mk, yval_mk]
 
-/-- `X = true` is an updated singleton cause (contingency `Y := 1`, flip `X := false`). -/
 theorem updatedCause_X : UpdatedCause f act .X := by
   refine ⟨f_act, mk true 1, false, rfl, ?_, fun S _ => ?_⟩
   · have : Function.update (mk true 1) Coord.X (false : Val .X) = mk false 1 := by
@@ -536,7 +515,6 @@ theorem updatedCause_X : UpdatedCause f act .X := by
     by_cases hX : Coord.X ∈ S <;> by_cases hY : Coord.Y ∈ S <;>
       simp [hX, hY, act]
 
-/-- The minimal defeating edit witnessing it: `(X, Y) := (false, 1)`, which changes `X`. -/
 theorem minimalDefeatingEdit_false_one : MinimalDefeatingEdit f act (mk false 1) ∧
     Coord.X ∈ diff act (mk false 1) := by
   have hXd : Coord.X ∈ diff act (mk false 1) := mem_diff.2 Bool.false_ne_true
@@ -552,7 +530,6 @@ theorem minimalDefeatingEdit_false_one : MinimalDefeatingEdit f act (mk false 1)
     · exact hY
   all_goals simp [hX, hY, act]
 
-/-- Every exact-value certificate contains `Y`. -/
 theorem Y_mem_of_exactCertifies {S : Finset Coord} (hS : ExactCertifies f act S) : Coord.Y ∈ S := by
   by_contra hY
   have := hS (mk true 2) fun j hj => by
@@ -566,7 +543,6 @@ theorem exactCertifies_Y : ExactCertifies f act {.Y} := by
   intro y hy
   exact Or.inl (hy .Y (Finset.mem_singleton_self _))
 
-/-- **`{Y}` is the only inclusion-minimal exact-value certificate.** -/
 theorem minimal_exactCertificate_iff (S : Finset Coord) :
     Minimal (ExactCertifies f act) S ↔ S = {.Y} := by
   constructor
@@ -578,8 +554,6 @@ theorem minimal_exactCertificate_iff (S : Finset Coord) :
     refine ⟨exactCertifies_Y, fun T hT _ => ?_⟩
     simpa using Y_mem_of_exactCertifies hT
 
-/-- **`X` lies in no inclusion-minimal exact-value certificate**, although it is an updated
-singleton cause: the exact-value form of the Boolean correspondence fails for a three-valued root. -/
 theorem not_mem_minimal_exactCertificate_X :
     ¬ ∃ S, Minimal (ExactCertifies f act) S ∧ Coord.X ∈ S := by
   rintro ⟨S, hS, hX⟩
@@ -587,7 +561,6 @@ theorem not_mem_minimal_exactCertificate_X :
   subst hS
   simp at hX
 
-/-- `X` is not a modified (actual but-for) cause. -/
 theorem not_modifiedCause_X : ¬ ModifiedCause f act .X := by
   rintro ⟨-, x', hx'⟩
   apply hx'
@@ -596,13 +569,11 @@ theorem not_modifiedCause_X : ¬ ModifiedCause f act .X := by
   rw [Function.update_of_ne (by decide)]
   rfl
 
-/-- `X` is changed by a minimal defeating edit; by theorem 1 this is another proof of
-`updatedCause_X`. -/
+/-- `updatedCause_X` from the minimal defeating edit `(X, Y) := (false, 1)`, which changes `X`. -/
 example : UpdatedCause f act .X :=
   (updatedCause_iff_mem_minimalDefeatingEdit f act .X).2
     ⟨_, minimalDefeatingEdit_false_one.1, minimalDefeatingEdit_false_one.2⟩
 
-/-- The separation in one statement. -/
 theorem separation :
     UpdatedCause f act .X ∧ ¬ ∃ S, Minimal (ExactCertifies f act) S ∧ Coord.X ∈ S :=
   ⟨updatedCause_X, not_mem_minimal_exactCertificate_X⟩

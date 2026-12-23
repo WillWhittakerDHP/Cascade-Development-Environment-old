@@ -14,7 +14,7 @@ intermediate leaf may be any leaf, must have an owner, or must lie in a given re
 shortens routes and does not preserve the bounded question (`Cascade.Abstraction.Bridges.mediatedLe_not_reflected`).
 Between two completions with the same leaves and connections, in which the two referents have the same leaves, a direct
 step stops being direct exactly when a leaf that had no owner, inside a route between them that avoids both, gets one
-(`not_direct_iff`).
+(`not_direct_iff`); `direct_lost` is an instance, in which the leaf gets the added open referent `2` as its owner.
 -/
 
 set_option autoImplicit false
@@ -139,8 +139,6 @@ theorem not_direct_iff (hG : P.Completes G) (hH : Q.Completes H) (hL : H.leaves 
   · rintro ⟨a, b, d, c, ha, hc, hb, r⟩
     exact ⟨a, b, d, c, ha, hc, hb.2, r⟩
 
-/-- Points `1` and `3` with connections 1→3, 1→7, 7→3. Declaring an open referent `2` that owns leaf `7` makes the
-step from `1` to `3` mediated. This enlargement of the register is not a coarsening in either direction. -/
 theorem direct_lost :
     let P : Pres := ⟨[1, 3], [], [], [], [], [], [], []⟩
     let Q : Pres := ⟨[1, 2, 3], [], [2], [], [], [], [], []⟩

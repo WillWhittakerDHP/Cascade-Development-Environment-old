@@ -6,11 +6,10 @@ import Mathlib.Data.Set.Piecewise
 # A region of bearers that suffices for a located question
 
 Split everything required of the values, laws and per-bearer sets together, into requirements `M` that read only the
-bearers in `U` and requirements `N` that read only those in `W`.  For an answer in `U`, all that matters about `N` is which
-values on the shared bearers `U ∩ W` it lets be completed (`field_region`).  If nothing is shared, it is only whether `N` can
-be met.  This holds for every kind of law; the work left to a law class is a choice of `U` and the completable values.  No
-bound on the number of steps between linked bearers gives such a region: along a chain of equalities the set at any distance
-can decide the answer (`no_step_bound`).
+bearers in `U` and requirements `N` that read only those in `W`.  For an answer in `U`, all that matters about `N` is
+which values on the shared bearers `U ∩ W` it lets be completed (`field_region`).  If nothing is shared, it is only
+whether `N` can be met.  No bound on the number of steps between linked bearers gives such a region: along a chain of
+equalities the set at any distance can decide the answer (`no_step_bound`).
 -/
 
 set_option autoImplicit false
@@ -30,7 +29,8 @@ theorem field_region {U W : Set X} {M N : (X → V) → Prop} (hM : DependsOn M 
     exact ⟨hl, v, hr, hm, v, hn, fun _ _ => rfl⟩
   · rintro ⟨hl, u, hr, hm, w, hn, h⟩
     have hU : ∀ y ∈ U, U.piecewise u w y = u y := fun y hy => Set.piecewise_eq_of_mem U u w hy
-    refine ⟨(x, U.piecewise u w), ⟨hl, by simpa only [hU x hx] using hr, (hM hU).mpr hm, (hN fun y hy => ?_).mpr hn⟩, rfl⟩
+    refine ⟨(x, U.piecewise u w), ⟨hl, by simpa only [hU x hx] using hr, (hM hU).mpr hm,
+      (hN fun y hy => ?_).mpr hn⟩, rfl⟩
     by_cases e : y ∈ U
     · exact (hU y e).trans (h ⟨e, hy⟩)
     · exact Set.piecewise_eq_of_notMem U u w e

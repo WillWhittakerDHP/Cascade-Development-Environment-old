@@ -7,12 +7,11 @@ import Mathlib.ModelTheory.Skolem
 An interpretation is a one-sorted relational structure with a predicate for each sort, one for each name, and one for
 each relation symbol and length of tuple.  The structures so obtained are those in which each name holds of at most one
 element (`exists_oneSorted_eq_iff`), homomorphisms are the classical ones (`homEquivOneSorted`), and every formula has a
-classical translation, with its quantifiers relativised to the sorts (`exists_oneSorted_formula`).  So the downward
-Löwenheim–Skolem theorem applies when the signature is countable (`exists_nat_model`).
-
-The converse translation fails: a classical quantifier reaches every element of the carrier, a sentence only those in
-some domain or under some name.  `Interp.Visible` says that in the classical canonical query of a table every variable
-is guarded by a sort or a name, and the element of `Ghost.ghost` is one that no guarded quantifier reaches.
+classical translation, with its quantifiers relativised to the sorts (`exists_oneSorted_formula`).  There is no
+converse translation: some classical sentence is equivalent, over the interpretations on `ℕ`, to no formula evaluated at
+the empty assignment (`exists_oneSorted_not_sentence`).  By the downward Löwenheim–Skolem
+theorem an interpretation of a countable signature on an infinite carrier satisfies the same sentences as some
+interpretation on `ℕ` (`exists_nat_model`).
 -/
 
 set_option autoImplicit false
@@ -23,8 +22,7 @@ open FirstOrder FirstOrder.Language
 
 variable {σ : Signature} {E E' : Type}
 
-/-- The predicates of the one-sorted language of a signature.  Every number is a name in every signature, so what can
-use finitely many symbols is a table, by its support, and not a signature. -/
+/-- The predicates of the one-sorted language of a signature.  Every number is a name in every signature. -/
 inductive OneSortedRel (σ : Signature) : ℕ → Type
   | dom (s : σ.sort) : OneSortedRel σ 1
   | name (c : ℕ) : OneSortedRel σ 1
@@ -118,14 +116,16 @@ theorem exists_oneSorted_formula (φ : Formula σ) : ∀ B : Set ℕ, ∃ χ : �
       let := I.oneSorted
       exact Formula.realize_rel
   have hq (x : ℕ) (s : σ.sort) {B : Set ℕ} {χ : σ.oneSorted.Formula ℕ} {φ : Formula σ}
-      (h : ∀ (E : Type) (I : Interp σ E) (v : ℕ → E), @Formula.Realize _ E I.oneSorted _ χ v ↔ sat I (.on (insert x B) v) φ) :
+      (h : ∀ (E : Type) (I : Interp σ E) (v : ℕ → E),
+        @Formula.Realize _ E I.oneSorted _ χ v ↔ sat I (.on (insert x B) v) φ) :
       ∃ χ : σ.oneSorted.Formula ℕ, ∀ (E : Type) (I : Interp σ E) (v : ℕ → E),
         @Formula.Realize _ E I.oneSorted _ χ v ↔ sat I (.on B v) (.ex x s φ) := by
     refine ⟨Formula.iExs Unit (Relations.formula (L := σ.oneSorted) (OneSortedRel.dom s) ![var (.inr ())] ⊓
       Formula.relabel (fun y => if y = x then .inr () else .inl y) χ), fun E I v => ?_⟩
     let := I.oneSorted
     have key (e : E) : (Relations.formula (L := σ.oneSorted) (OneSortedRel.dom s) ![var (.inr ())] ⊓ Formula.relabel
-        (fun y => if y = x then .inr () else .inl y) χ : σ.oneSorted.Formula (ℕ ⊕ Unit)).Realize (Sum.elim v fun _ => e) ↔
+        (fun y => if y = x then .inr () else .inl y) χ : σ.oneSorted.Formula (ℕ ⊕ Unit)).Realize
+          (Sum.elim v fun _ => e) ↔
           e ∈ I.dom s ∧ sat I (Function.update (Assign.on B v) x (some e)) φ := by
       rw [Formula.realize_inf, Formula.realize_relabel, h]
       refine and_congr Formula.realize_rel (iff_of_eq (congrArg (sat I · φ) ?_))
@@ -175,8 +175,24 @@ theorem exists_oneSorted_formula (φ : Formula σ) : ∀ B : Set ℕ, ∃ χ : �
     obtain ⟨χ', h'⟩ := hq x s (B := B) (χ := χ.not) (φ := .not φ) fun E I v => by simp [sat, h]
     exact ⟨χ'.not, fun E I v => by simp [h', sat]⟩
 
-/-- **Downward Löwenheim–Skolem**, along a homomorphism `f`. -/
-theorem exists_nat_model [Countable σ.sort] [Countable σ.rel] [Infinite E] (I : Interp σ E) {K : Interp σ ℕ} (f : Hom K I) :
+theorem exists_oneSorted_not_sentence : ∃ χ : Ghost.sig.oneSorted.Sentence,
+    ¬ ∃ φ : Formula Ghost.sig, ∀ I : Interp Ghost.sig ℕ,
+      @Sentence.Realize _ ℕ I.oneSorted χ ↔ sat I Assign.empty φ := by
+  let χ : Ghost.sig.oneSorted.Sentence :=
+    ∃' (Relations.boundedFormula (L := Ghost.sig.oneSorted) (OneSortedRel.holds () 1) ![&0])
+  have h (I : Interp Ghost.sig ℕ) : @Sentence.Realize _ ℕ I.oneSorted χ ↔ ∃ e, I.holds () [e] := by
+    let := I.oneSorted
+    simp only [χ, Sentence.Realize, Formula.Realize, BoundedFormula.realize_ex, BoundedFormula.realize_rel]
+    exact exists_congr fun e => by
+      show I.holds () (List.ofFn _) ↔ _
+      simp [Fin.snoc]
+  refine ⟨χ, fun ⟨φ, hφ⟩ => ?_⟩
+  have a := (hφ Ghost.ghost.toInterp).1 ((h _).2 ⟨0, List.mem_singleton.2 rfl⟩)
+  obtain ⟨e, he⟩ := (h _).1 ((hφ Ghost.empty.toInterp).2 ((Ghost.sentence_iff φ).1 a))
+  exact List.not_mem_nil he
+
+theorem exists_nat_model [Countable σ.sort] [Countable σ.rel] [Infinite E] (I : Interp σ E)
+    {K : Interp σ ℕ} (f : Hom K I) :
     ∃ J : Interp σ ℕ, HomLE K J ∧ ∀ φ : Formula σ, sat J Assign.empty φ ↔ sat I Assign.empty φ := by
   classical
   let := I.oneSorted
@@ -199,7 +215,8 @@ theorem exists_nat_model [Countable σ.sort] [Countable σ.rel] [Infinite E] (I 
   let k : @FirstOrder.Language.Hom σ.oneSorted ℕ ℕ K.oneSorted e.inducedStructure :=
     @FirstOrder.Language.Hom.mk _ _ _ K.oneSorted e.inducedStructure (fun k => e ⟨f.toFun k, hS ⟨k, rfl⟩⟩)
       (fun f => nomatch f) fun {n} R x h => by
-        have : I.relMap R (f.toFun ∘ x) := @FirstOrder.Language.Hom.map_rel _ _ _ K.oneSorted _ (homEquivOneSorted K I f) n R x h
+        have : I.relMap R (f.toFun ∘ x) :=
+          @FirstOrder.Language.Hom.map_rel _ _ _ K.oneSorted _ (homEquivOneSorted K I f) n R x h
         show I.relMap R fun i => (e.symm (e ⟨f.toFun (x i), _⟩)).1
         simp only [Equiv.symm_apply_apply]
         exact this

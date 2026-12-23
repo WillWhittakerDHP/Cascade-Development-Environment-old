@@ -3,10 +3,11 @@ import CascadeMemory.Form.Glue.Windows.ExactRealization
 /-!
 # When the free criterion decides realization in a carrier
 
-For a nonempty family of covering windows, the join dependency of a carrier says exactly that each attainable
-family is realized in it whenever every local reading extends to a whole in the full product.  It also says that
-the carrier contains each condition whose own readings are attainable; on all finite windows this is closure under
-finite restrictions.
+For a nonempty family of covering windows, the join dependency of a carrier says exactly that an attainable family is
+realized in it iff every local reading extends to a whole in the full product (`jd_iff_realized_iff_exactlyRealized`).
+On all finite windows it says that the carrier contains each condition whose finite restrictions are those of its
+members (`jd_finite_windows_iff`).  A condition's own readings are realized in a carrier iff the carrier contains it
+(`realized_singletons_iff`).
 -/
 
 set_option autoImplicit false

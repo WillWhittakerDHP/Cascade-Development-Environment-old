@@ -2,20 +2,23 @@ import Organization.Laws
 import Organization.IntegratedLaws
 
 /-!
-# Which laws are allowability constraints (A004, part B)
+# Which laws are allowability constraints
 
-In `Organization.Laws` terms.  `Organization.Laws.Pointwise L` says `L` is "every bearer's signature
-lies in one allowed set".  `Separable L` lets the allowed set depend on the bearer.
+`Organization.Laws.Pointwise L` says that `L` is "every bearer's signature lies in one allowed set".  `Separable L` lets
+the allowed set depend on the bearer.
 
-* `pointwise_iff_recombination` (B1): pointwise iff closed under recombination of realized
-  signatures (any bearer may take any signature some model of `L` realizes at any bearer).
-* `pointwise_separable`, `separable_iff_mixing` (B2): pointwise ⇒ separable; separable iff closed
-  under bearerwise mixing (bearer `b` may take any signature some model realizes **at `b`**).
-* `interiorLaw_separable`, `perspLaw_separable`, `perspLaw_not_pointwise` (B3).
-* `exLaw_not_separable`, `atMostOneLaw_not_separable` (B4).
-* `sigC_image_eq_pi`, `adm_separable`, `adm_image_eq_pi` (B5): a separable law's models are,
-  read through the bijection `c ↦ (b ↦ sig c b)`, exactly the product `Set.univ.pi A`; a list of
-  separable laws with named data is separable, so its admissible family is a product over bearers.
+* `pointwise_iff_recombination`: a law is pointwise iff it is closed under recombination of realized signatures, where
+  any bearer may take any signature that some model realizes at any bearer.
+* `pointwise_separable`, `separable_iff_mixing`: a pointwise law is separable, and a law is separable iff it is closed
+  under bearerwise mixing, where a bearer may take any signature that some model realizes at that bearer.
+* `interiorLaw_separable`, `perspLaw_separable`, `perspLaw_not_pointwise`: the interior law and the law about the one
+  portion `0` are separable and neither is pointwise (for the first,
+  `Organization.IntegratedLaws.interiorLaw_not_pointwise`).
+* `exLaw_not_separable_general`, `atMostOneLaw_not_separable`: with two distinct bearers, neither the law that some
+  bearer is in a class nor the law that at most one is, is separable.
+* `sigC_image_eq_pi`, `separable_of_image_eq_pi`: a law is separable iff its models, read through the bijection
+  `c ↦ (b ↦ sig c b)`, are a product `Set.univ.pi A`.  A list of separable laws with named data is separable, so its
+  admissible family is a product over bearers (`adm_separable`, `adm_image_eq_pi`).
 -/
 
 namespace Cascade.Organization.SeparableLaws
@@ -31,7 +34,6 @@ allowed set. -/
 def Separable (L : Organization.Laws.Law β P C) : Prop :=
   ∃ A : β → Set (P → Set C), ∀ c, L c ↔ ∀ b, sigC c b ∈ A b
 
-/-- **B1.** Pointwise iff closed under recombination of realized signatures. -/
 theorem pointwise_iff_recombination (L : Organization.Laws.Law β P C) :
     Pointwise L ↔
       ∀ c, (∀ b, ∃ c' b', L c' ∧ sigC c' b' = sigC c b) → L c := by
@@ -44,12 +46,10 @@ theorem pointwise_iff_recombination (L : Organization.Laws.Law β P C) :
   · intro h
     refine ⟨{s | ∃ c' b', L c' ∧ sigC c' b' = s}, fun c => ⟨fun hL b => ⟨c, b, hL, rfl⟩, h c⟩⟩
 
-/-- **B2.** Pointwise laws are separable. -/
 theorem pointwise_separable {L : Organization.Laws.Law β P C} (h : Pointwise L) : Separable L := by
   obtain ⟨A, hA⟩ := h
   exact ⟨fun _ => A, hA⟩
 
-/-- **B2.** Separable iff closed under bearerwise mixing. -/
 theorem separable_iff_mixing (L : Organization.Laws.Law β P C) :
     Separable L ↔ ∀ c, (∀ b, ∃ c', L c' ∧ sigC c' b = sigC c b) → L c := by
   constructor
@@ -61,22 +61,18 @@ theorem separable_iff_mixing (L : Organization.Laws.Law β P C) :
     exact ⟨fun b => {s | ∃ c', L c' ∧ sigC c' b = s},
       fun c => ⟨fun hL b => ⟨c, hL, rfl⟩, h c⟩⟩
 
-/-! ## B3: the integrated case's laws -/
+/-! ## The laws of `Organization.IntegratedLaws` -/
 
-section B3
+section IntegratedLaws
 open Organization.IntegratedLaws Organization.Integrated
 
-/-- **The interior law is separable**: named portions may have any signature, anonymous ones must
-have the liner class. -/
 theorem interiorLaw_separable : Separable (β := ℕ) interiorLaw :=
   ⟨fun b => {s | ¬ Named b → Sum.inl AClass.liner ∈ s false}, fun _ => Iff.rfl⟩
 
-/-- **The law about `p₁` is separable**: only bearer `0` is constrained. -/
 theorem perspLaw_separable : Separable (β := ℕ) perspLaw := by
   refine ⟨fun b => {s | b = 0 → Sum.inr () ∉ s true}, fun c => ⟨fun h b hb => ?_, fun h => h 0 rfl⟩⟩
   subst hb; exact h
 
-/-- **The law about `p₁` is not pointwise**: the signature it forbids at `p₁` is allowed at `p₂`. -/
 theorem perspLaw_not_pointwise : ¬ Pointwise (β := ℕ) perspLaw := by
   intro hP
   let c₁ : Classif ℕ Bool ICl := fun p x k => p = true ∧ x = 1 ∧ k = Sum.inr ()
@@ -90,30 +86,10 @@ theorem perspLaw_not_pointwise : ¬ Pointwise (β := ℕ) perspLaw := by
     · exact ⟨c₁, 2, h₁, by funext p; ext k; simp [sig, c₁, c₂, hb]⟩
   simp [perspLaw, c₂] at h₂
 
-/-- Interior law: separable but not pointwise (released `interiorLaw_not_pointwise`). -/
-theorem interiorLaw_separable_not_pointwise :
-    Separable (β := ℕ) interiorLaw ∧ ¬ Pointwise (β := ℕ) interiorLaw :=
-  ⟨interiorLaw_separable, interiorLaw_not_pointwise⟩
+end IntegratedLaws
 
-end B3
+/-! ## Laws that are not separable -/
 
-/-! ## B4: laws that are not separable -/
-
-/-- **The existential law is not separable** (two bearers, one perspective, one class). -/
-theorem exLaw_not_separable : ¬ Separable (ExLaw (β := Bool) (P := Unit) (C := Unit) () ()) := by
-  intro hS
-  let onlyT : Classif Bool Unit Unit := fun _ b _ => b = true
-  let onlyF : Classif Bool Unit Unit := fun _ b _ => b = false
-  let none' : Classif Bool Unit Unit := fun _ _ _ => False
-  have h := (separable_iff_mixing _).1 hS none' fun b => by
-    cases b
-    · exact ⟨onlyT, ⟨true, rfl⟩, by funext p; ext x; simp [sig, onlyT, none']⟩
-    · exact ⟨onlyF, ⟨false, rfl⟩, by funext p; ext x; simp [sig, onlyF, none']⟩
-  obtain ⟨b, hb⟩ := h
-  exact hb
-
-/-- **The existential law is not separable on any bearer type with two distinct bearers** (any
-`P`, `C`).  Generalization due to critic-1 (`SeparableLaws.exLaw_not_separable_general`). -/
 theorem exLaw_not_separable_general {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P) (x : C) :
     ¬ Separable (ExLaw (β := β) p x) := by
   classical
@@ -135,7 +111,6 @@ theorem exLaw_not_separable_general {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : 
 `∀`-statement over bearers). -/
 def AtMostOneLaw (p : P) (x : C) : Organization.Laws.Law β P C := fun c => ∀ b b', c p b x → c p b' x → b = b'
 
-/-- **The at-most-one law is not separable** on any bearer type with two distinct bearers. -/
 theorem atMostOneLaw_not_separable {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P) (x : C) :
     ¬ Separable (AtMostOneLaw (β := β) p x) := by
   classical
@@ -154,7 +129,7 @@ theorem atMostOneLaw_not_separable {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P
       funext q; ext y; simp [sig, c₂, c, hb]
   exact hne (h b₁ b₂ ⟨rfl, Or.inl rfl, rfl⟩ ⟨rfl, Or.inr rfl, rfl⟩)
 
-/-! ## B5: separable laws make the admissible family a product over bearers -/
+/-! ## Separable laws make the admissible family a product over bearers -/
 
 /-- The inverse of `sigC`, which is a bijection between classifications and families of bearer
 signatures. -/
@@ -163,8 +138,6 @@ def ofSigs (f : β → P → Set C) : Classif β P C := fun p b x => x ∈ f b p
 theorem sigC_ofSigs (f : β → P → Set C) : sigC (ofSigs f) = f := rfl
 theorem ofSigs_sigC (c : Classif β P C) : ofSigs (sigC c) = c := rfl
 
-/-- **B5.** A separable law's models, read as families of bearer signatures, are exactly the
-product of the per-bearer allowed sets. -/
 theorem sigC_image_eq_pi {L : Organization.Laws.Law β P C} {A : β → Set (P → Set C)}
     (hA : ∀ c, L c ↔ ∀ b, sigC c b ∈ A b) :
     sigC '' {c | L c} = Set.univ.pi A := by
@@ -174,7 +147,6 @@ theorem sigC_image_eq_pi {L : Organization.Laws.Law β P C} {A : β → Set (P �
   · rintro ⟨c, hc, rfl⟩; exact (hA c).1 hc
   · intro hf; exact ⟨ofSigs f, (hA _).2 hf, rfl⟩
 
-/-- Separable laws are closed under arbitrary conjunction. -/
 theorem separable_iInter {ι : Type} (L : ι → Organization.Laws.Law β P C) (h : ∀ i, Separable (L i)) :
     Separable (fun c => ∀ i, L i c) := by
   choose A hA using h
@@ -182,7 +154,6 @@ theorem separable_iInter {ι : Type} (L : ι → Organization.Laws.Law β P C) (
   simp only [hA, Set.mem_setOf_eq]
   exact forall_comm
 
-/-- Agreement with named data is separable (named bearers have their supplied signature). -/
 theorem agrees_separable (named : Set β) (c₀ : Classif β P C) :
     Separable (Agrees named c₀) := by
   refine ⟨fun b => {s | b ∈ named → s = sigC c₀ b}, fun c => ⟨fun h b hb => ?_, fun h p b hb x => ?_⟩⟩
@@ -190,7 +161,6 @@ theorem agrees_separable (named : Set β) (c₀ : Classif β P C) :
   · have := congrFun (h b hb) p
     exact Set.ext_iff.1 this x
 
-/-- **B5.** If every supplied law is separable, so is membership in `Adm named c₀ Ls`. -/
 theorem adm_separable (named : Set β) (c₀ : Classif β P C) (Ls : List (Organization.Laws.Law β P C))
     (h : ∀ L ∈ Ls, Separable L) : Separable (fun c => c ∈ Adm named c₀ Ls) := by
   obtain ⟨A₀, hA₀⟩ := agrees_separable named c₀
@@ -202,16 +172,12 @@ theorem adm_separable (named : Set β) (c₀ : Classif β P C) (Ls : List (Organ
   · intro hb
     exact ⟨fun b => (hb b).1, fun L hL => (hA₁ c).2 (fun b => (hb b).2) ⟨L, hL⟩⟩
 
-/-- **B5, the admissible family as a product**: under separable laws there are per-bearer allowed
-sets whose product is the admissible family (read through `sigC`). -/
 theorem adm_image_eq_pi (named : Set β) (c₀ : Classif β P C) (Ls : List (Organization.Laws.Law β P C))
     (h : ∀ L ∈ Ls, Separable L) :
     ∃ A : β → Set (P → Set C), sigC '' Adm named c₀ Ls = Set.univ.pi A := by
   obtain ⟨A, hA⟩ := adm_separable named c₀ Ls h
   exact ⟨A, sigC_image_eq_pi (L := fun c => c ∈ Adm named c₀ Ls) hA⟩
 
-/-- The product form is also sufficient: a law whose models are a product of per-bearer sets is
-separable. -/
 theorem separable_of_image_eq_pi {L : Organization.Laws.Law β P C} {A : β → Set (P → Set C)}
     (h : sigC '' {c | L c} = Set.univ.pi A) : Separable L := by
   refine ⟨A, fun c => ⟨fun hc => ?_, fun hc => ?_⟩⟩

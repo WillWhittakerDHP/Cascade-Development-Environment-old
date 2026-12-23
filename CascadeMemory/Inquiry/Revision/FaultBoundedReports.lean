@@ -4,10 +4,9 @@ import CascadeMemory.Inquiry.Revision.Justification
 /-!
 # Withdrawing one of two independent reports under a fault bound
 
-A bound on faulty sources can be the base of an inquiry with justifications, whose entries are reports that hold unless
-their source is faulty.  With at most one faulty source, two independent reports of a leak exclude "no leak" together and
-neither does alone (`excludes_iff`).  So withdrawing either loses the conclusion, whereas a conclusion with two
-alternative supports survives either withdrawal (`Justification.Examples.Alternatives.alternative_support`).
+The base of the inquiry bounds the number of faulty processes by one, and each report that there is a leak holds
+unless its process is faulty.  Two reports from different processes exclude "no leak" together and neither does alone;
+two reports from one process never exclude it (`excludes_iff`).
 -/
 
 set_option autoImplicit false
@@ -16,11 +15,9 @@ namespace Cascade.Inquiry.Revision.Justification.Examples.FaultBounded
 
 open Histories.Records.Counterexamples
 
-/-- Report `t` says that there is a leak and comes from the process whose fault is `fault t`; the bound is kept
-whatever is withdrawn. -/
+/-- Report `t` says that there is a leak and comes from the process whose fault is `fault t`. -/
 def J (fault : Fin 2 → FW → Bool) : JInquiry FW (Fin 2) := ⟨{w | oneFault w}, fun t => soundIf (fault t), fun _ => ∅⟩
 
-/-- Two processes, and then one process reporting twice. -/
 theorem excludes_iff (E : Set (Fin 2)) :
     ((∀ w ∈ fam (J ![fun w => w.2.1, fun w => w.2.2]) E, w.1 ≠ false) ↔ E = Set.univ) ∧
       ¬ ∀ w ∈ fam (J fun _ w => w.2.1) E, w.1 ≠ false := by

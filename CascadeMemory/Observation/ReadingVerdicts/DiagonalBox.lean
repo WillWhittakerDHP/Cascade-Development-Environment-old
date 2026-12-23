@@ -4,9 +4,8 @@ import CascadeMemory.Agreement.Rejoining.MarginalHull
 /-!
 # What the box of a diagonal family leaves open
 
-One quantity compared at two dates: the joint family of value pairs can settle that the two are close when the box, which
-keeps only what is known at each date separately, leaves it open. `rise_B₀`, `rise_B₂_open` and `marginals_agree` show
-the same for a rise read with a shared error.
+The box of the diagonal family over `I` is `I ×ˢ I` (`hull_diagonal`).  The pairs `(e, e)` with `e` in `[0, 1]` settle
+that the two coordinates are within `0.1` of each other, and their box leaves it open (`diagonal_accepts_box_open`).
 -/
 
 set_option autoImplicit false

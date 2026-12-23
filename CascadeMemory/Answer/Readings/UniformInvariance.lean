@@ -17,7 +17,8 @@ open Cascade.Answer.Readings.FieldsOfReadings (MultiRelative multiField)
 * `fixedInvariant_not_uniformInvariant_fst`: family-fixed invariance does not imply uniform invariance, here through
   an observation that is not injective; `Examples.ForcedAndRelativeFields.exDiffer_strict_id` has the identity.
 * `invariant_iff_multi`: completion-relative invariance is unchanged if a reading may choose a
-  nonempty *set* of meanings within the contract at each member (the field pooling them).
+  nonempty *set* of meanings within the contract at each member (the field pooling them); under invariance every such
+  field is the set of possible answers (`multiField_eq_possible`).
 * `invariant_not_hereditary`, `invariant_not_upward`: invariance is preserved neither by
   shrinking the stratum nor by enlarging it.
 * `invariant_iff_fixedImage`: the reading space is a family of (member, reading) pairs viewed by the first projection,
@@ -70,7 +71,6 @@ theorem multiRelative_singleton {S : Space X Sig A} {M : X → Sig} (hM : S.Rela
     MultiRelative S (fun x => {M x}) :=
   fun x hb => ⟨⟨M x, rfl⟩, fun σ hσ => by rw [Set.mem_singleton_iff] at hσ; subst hσ; exact hM x hb⟩
 
-/-- Under invariance every multi-reading has the possible answers as its field. -/
 theorem multiField_eq_possible {S : Space X Sig A} (hi : S.Invariant) {G : X → Set Sig}
     (hG : MultiRelative S G) : multiField S G = {a | S.Possible a} := by
   ext a
@@ -82,10 +82,6 @@ theorem multiField_eq_possible {S : Space X Sig A} (hi : S.Invariant) {G : X →
     obtain ⟨hc, he⟩ := hf σ ((hG x hb).2 σ hσ)
     exact ⟨x, hb, σ, hσ, hc, he⟩
 
-/-- Completion-relative invariance is unchanged if a reading may choose a nonempty set of meanings
-within the contract at each member: all such multi-readings give one pooled field.  So a supplied meaning that is itself
-a nonempty set of acceptable readings at a member needs no separate standard, though without invariance it can attain a
-field that no single-valued reading attains. -/
 theorem invariant_iff_multi {S : Space X Sig A} :
     S.Invariant ↔
       ∀ G G', MultiRelative S G → MultiRelative S G' → multiField S G = multiField S G' := by
@@ -101,8 +97,6 @@ theorem invariant_iff_multi {S : Space X Sig A} :
 /-- `exThree` with member `0` removed from the stratum. -/
 def exThreeNo0 : Space (Fin 3) Bool Ans := { exThree with base := fun x => x ≠ 0 }
 
-/-- **Shrinking the stratum can destroy invariance**: `exThree` is invariant; its restriction to
-`{1, 2}` is not (`yes` is possible at `2` and forced nowhere). -/
 theorem invariant_not_hereditary : exThree.Invariant ∧ ¬ exThreeNo0.Invariant := by
   refine ⟨invariant_not_pointwise.1, fun h => ?_⟩
   rw [invariant_iff] at h
@@ -129,8 +123,6 @@ def exUp : Space (Fin 2) Bool Ans where
 /-- The same space judged on the stratum `{0}` only. -/
 def exUp0 : Space (Fin 2) Bool Ans := { exUp with base := fun x => x = 0 }
 
-/-- **Enlarging the stratum can destroy invariance**: on `{0}` the space is invariant; adding the
-open member `1` makes `no` possible and forced nowhere. -/
 theorem invariant_not_upward : exUp0.Invariant ∧ ¬ exUp.Invariant := by
   constructor
   · rw [invariant_iff]
@@ -152,8 +144,6 @@ theorem invariant_not_upward : exUp0.Invariant ∧ ¬ exUp.Invariant := by
 
 /-! ## The reading space as a fixed-image family -/
 
-/-- **Completion-relative invariance is uniqueness of the outcome union over all subfamilies of the
-pairs with the full stratum as retained image** (view = first projection). -/
 theorem invariant_iff_fixedImage (S : Space X Sig A) :
     S.Invariant ↔ ∀ G ⊆ ForcedFields.D S, ∀ H ⊆ ForcedFields.D S,
       Prod.fst '' G = {x | S.base x} → Prod.fst '' H = {x | S.base x} →
@@ -205,9 +195,6 @@ def exPair : Space (Bool × Bool) Bool Unit where
   cons := fun x σ => (σ = x.1)
   ans := fun _ _ => ()
 
-/-- **Family-fixed invariance does not give uniform invariance through a non-injective
-observation**: every family-fixed reading of `exPair` gives `{()}`, while the reading `!x.1`, uniform
-through `Prod.fst`, empties the family. -/
 theorem fixedInvariant_not_uniformInvariant_fst :
     ¬ Function.Injective (Prod.fst : Bool × Bool → Bool) ∧
       exPair.FixedInvariant ∧ ¬ exPair.UniformInvariant Prod.fst := by

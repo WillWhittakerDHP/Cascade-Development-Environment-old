@@ -1,19 +1,20 @@
-import CascadeMemory.Reference.Kinds.Existence
 import Cascade.Language.Basic
+import CascadeMemory.Language.GapCodes.PairCode
 
 /-!
 # A determined no against a determined collapsed false
 
-The collapse keeps only the test for yes.  Its false is determined over a nonempty family exactly when presupposition and
-body hold together in no member, which leaves open that the presupposition fails.  A determined no asks in addition
-that the presupposition hold in every member.
+The collapse keeps only the test for yes.  Its false is determined over a nonempty family exactly when presupposition
+and body hold together in no member, which leaves open that the presupposition fails.  A determined no asks in
+addition that the presupposition hold in every member.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Language.Presupposition
 
-open Cascade.Answer.Field Reference.Kinds.Existence
+open Cascade.Answer.Field
+open GapCodes (collapse)
 
 variable {σ : Signature} {E : Type} (q : Question σ) (Γ : Set (Interp σ E))
 

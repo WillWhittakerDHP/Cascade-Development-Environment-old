@@ -5,13 +5,13 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 # Decoders whose guard is exact, and least decoder gains
 
 For a real target `f` and a reading `w` with error at most `ε`, a linear decoder `R` guarantees `f x ≤ R w + ‖R‖ ε`.
-If some state reads strictly within `ε` of `w`, one decoder makes this bound the least one
-(`exists_guard_le`); at `w = 0` this decoder has gain equal to the least stability constant of `f`.  If every
-compatible state reads at distance exactly `ε`, there may be no such decoder.  For a target with vector values the
-least decoder gain can exceed the least stability constant.
+If some state reads strictly within `ε` of `w`, every upper bound of `f` on the compatible states is met by the
+guarantee of some decoder (`exists_guard_le`).  If every compatible state reads at distance exactly `ε`, there may be no
+such decoder (`not_exists_guard_le_of_boundary`).  Every linear decoder of the identity on the plane `∑ i, x i = 0` in
+`ℝ³`, with the sup norm, has norm at least `4 / 3` (`four_thirds_le_decoder_norm`).
 
-The guarded test with gain `κ` always decides a true margin of `2 κ ε` (`guard_fires`).  So a sign can be decided at
-every admissible reading while the estimate is poor: for the reading `(x, t y)` the estimate of `y` can be off by
+The guarded test with gain `κ` decides every true margin of `2 κ ε` (`guard_fires`).  For the reading `(x, t y)` with
+`t ≠ 0` the sign of `y` is decided at every reading once `|y| ≥ 2 ε / |t|`, and the estimate of `y` can be off by
 `ε / |t|` (`scaled_reading_decided_poorly_estimated`).
 -/
 
@@ -71,6 +71,15 @@ theorem exists_guard_le {V W : Type*} [AddCommGroup V] [Module ℝ V] [NormedAdd
     rw [← ContinuousLinearMap.sSup_unit_ball_eq_norm]
     exact csSup_le ⟨_, 0, by simp, rfl⟩ (by rintro _ ⟨z, hz, rfl⟩; exact hball z hz)
   linarith [(le_div_iff₀ hε).1 hn]
+
+theorem exists_decoder_norm_eq {V W : Type*} [AddCommGroup V] [Module ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
+    (O : V →ₗ[ℝ] W) (f : V →ₗ[ℝ] ℝ) {κ : ℝ} (h : IsLeast {κ | 0 ≤ κ ∧ ∀ x, |f x| ≤ κ * ‖O x‖} κ) :
+    ∃ R : W →L[ℝ] ℝ, R.toLinearMap ∘ₗ O = f ∧ ‖R‖ = κ := by
+  obtain ⟨R, hR, hle⟩ := exists_guard_le O f (w := 0) (ε := 1) (c := κ) ⟨0, by simp⟩ fun x hx =>
+    (le_abs_self _).trans ((h.1.2 x).trans (mul_le_of_le_one_right h.1.1 (by simpa using hx)))
+  refine ⟨R, hR, le_antisymm (by simpa using hle) (h.2 ⟨norm_nonneg R, fun x => ?_⟩)⟩
+  rw [← hR]
+  exact R.le_opNorm (O x)
 
 theorem not_exists_guard_le_of_boundary :
     (∀ x : ℝ, ‖Complex.ofRealCLM x - Complex.I‖ ≤ 1 ↔ x = 0) ∧

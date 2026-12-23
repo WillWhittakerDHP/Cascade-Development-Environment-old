@@ -9,10 +9,8 @@ realizable alone and each negated inclusion fails at some such up-set (`realizab
 If `Φ` is realizable, it entails an inclusion iff every name on the left is derived from the right side by going
 down the order and applying the accepted covers (`entails_iff`), and one realization, `coverRep Φ`, satisfies
 exactly the entailed inclusions (`coverRep_iff`). Whether `Φ` is realizable is read off the same derivations
-(`coverRep_faithful_iff`). For finitely many names the carrier of `coverRep Φ` is finite, and for finitely many covers
-derivation ends within as many rounds as there are names, each a pass over the names and covers, so entailment
-is decided in polynomial time (`mem_iterate_coverRound`).
-The pair law constrains pairs of points and is outside this account.
+(`coverRep_faithful_iff`). For finitely many names and covers, derivation ends within as many rounds as there are names
+(`mem_iterate_coverRound`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +32,6 @@ inductive CoverDerives (Φ : Set (Set G × Set G)) (R : Set G) : G → Prop
   | down {g h} : g ≤ h → CoverDerives Φ R h → CoverDerives Φ R g
   | cover {φ g} : φ ∈ Φ → (∀ r ∈ φ.2, CoverDerives Φ R r) → g ∈ φ.1 → CoverDerives Φ R g
 
-/-- The names not derived from `R` are the largest up-set that respects `Φ` and misses `R`. -/
 theorem isGreatest_not_coverDerives (Φ : Set (Set G × Set G)) (R : Set G) :
     IsGreatest {S | Respects Φ S ∧ Disjoint S R} {g | ¬ CoverDerives Φ R g} := by
   refine ⟨⟨⟨fun g h hgh hg hh => hg (.down hgh hh), fun φ hφ ⟨g, hg, hgφ⟩ => ?_⟩,

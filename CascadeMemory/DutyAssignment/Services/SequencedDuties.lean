@@ -6,24 +6,22 @@ import CascadeMemory.DutyAssignment.Services.SelectionRealization
 
 Give each part its decision window: its outputs and what it has read before acting.  When every setting is admitted, a
 duty that reads only this window and is dischargeable can be followed, by a rule that sets the outputs from what has
-been read (`exists_strategy`); under a restricted family the admitted response may depend on coordinates the part has
-not read.  If finitely many parts act in an order, so that none reads an output set later, following all the duties
-completes every admitted setting of the coordinates no part controls (`exists_compliant_of_order`).  This guarantee
-takes the place of covering, which asks only that some compliant history exist in each owed circumstance.  A part that
-has read nothing needs one output that serves for every setting, and one that has read them all an output for each, as
-robust answers differ from settled ones in `Feedback.ResponseWarrants.settles_each_not_robust`.
+been read (`exists_strategy`).  For a restricted family of settings there need not be such a rule
+(`dischargeable_not_followable`).  If finitely many parts act in an order, so that none reads an output set later,
+following all the duties completes every admitted setting of the coordinates no part controls
+(`exists_compliant_of_order`).
 
-An adequate division on decision windows need not be followable, even when every output is always open and every setting
-of the uncontrolled coordinates is owed (`adequate_not_followable`).  When every setting is admitted,
-`exists_adequate_dischargeable_iff` says when a followable adequate division exists: the condition of
-`controlled_division` must hold for some admitted histories that cover what is owed.  `controlled_division_iff_hull`
-says when the hull condition of `selection` is enough.
+An adequate and dischargeable division exists iff some admitted histories cover what is owed and satisfy the condition
+of `controlled_division`, where `f j` is the response of the part `j` (`exists_adequate_dischargeable_iff`).  An
+adequate division need not be dischargeable, even when every history is admitted and every setting of the uncontrolled
+coordinates is owed (`adequate_not_followable`).  The example has one part that sets `x true` and reads nothing else,
+a second that reads both coordinates and sets none, and the service `x true = x false`.  No sound division is
+dischargeable there; without the second part none is adequate; and a single part that sets `x true` and reads
+`x false` has an adequate and dischargeable one.
 
-A duty can be checked on more than its bearer can decide on.  Let exactly one of two pumps have to deliver.  If B
-learns whether A is ready only after B has acted, B's duty can still be checked on the windows `asym`, where making A
-primary is adequate (`adequate_primaryA_asym`); but the decision windows are `own`, on which no division is adequate
-(`exactly_own_none`).  A replacement for B that can deliver as well but no longer receives A's signal is confined to
-`own` for checking too.
+The fallback division of two pumps can be followed when A acts first and B reads A's delivery, and it is not local to
+the windows `full`, which leave out the partner's delivery (`fallback_followable`), nor to any others from which B
+cannot read A's delivery (`mem_of_windowLocal_fallback`).
 -/
 
 set_option autoImplicit false
@@ -36,7 +34,6 @@ section General
 
 variable {ι J : Type} {X : ι → Type} {u c : J → Set ι} {D : J → Set (∀ i, X i)}
 
-/-- When every setting is admitted, dischargeable duties have responses that depend on the parts' inputs alone. -/
 theorem exists_strategy (hD : WindowLocal u D) (hc : Dischargeable c Set.univ D) :
     ∃ f : J → (∀ i, X i) → ∀ i, X i, ∀ j, (∀ x, f j x ∈ D j ∧ AgreeOn (c j)ᶜ (f j x) x) ∧
       ∀ x x', AgreeOn (u j \ c j) x x' → AgreeOn (c j) (f j x) (f j x') := by
@@ -73,7 +70,6 @@ theorem exists_compliant_of_order [LinearOrder J] [Finite J] (hu : ∀ j k, j < 
     · exact hza
     · exact (hD j z y fun i hi => hzy i (Set.disjoint_left.1 (hu j a (ha j hj)) hi)).2 (h j hj)
 
-/-- As in `controlled_division`, `f j` is the response of the part `j`. -/
 theorem exists_adequate_dischargeable_iff {Cir : Type} (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir)
     (Owed : Set Cir) :
     (∃ D, Adequate u Γ W circ Owed D ∧ Dischargeable c Γ D) ↔
@@ -89,10 +85,25 @@ theorem exists_adequate_dischargeable_iff {Cir : Type} (Γ W : Set (∀ i, X i))
 
 end General
 
-/-- The first part sets `x true` and reads nothing; the service is that it equal `x false`, which no part sets.  With a
-second part that reads both and sets nothing there is an adequate division, and none that is sound and dischargeable.
-Without the second part there is no adequate division; if the first part has read `x false` when it acts, there is one,
-and it can follow it. -/
+theorem dischargeable_not_followable :
+    let Γ : Set (Bool → Bool) := {x | x true = x false}
+    let u : Unit → Set Bool := fun _ => {true}
+    let D : Unit → Set (Bool → Bool) := fun _ => Set.univ
+    WindowLocal u D ∧ Dischargeable u Γ D ∧
+      ¬ ∃ f : Unit → (Bool → Bool) → Bool → Bool, ∀ j,
+        (∀ x ∈ Γ, f j x ∈ Γ ∩ D j ∧ AgreeOn (u j)ᶜ (f j x) x) ∧
+          ∀ x x', AgreeOn (u j \ u j) x x' → AgreeOn (u j) (f j x) (f j x') := by
+  intro Γ u D
+  refine ⟨fun _ _ _ _ => Iff.rfl, fun _ x hx => ⟨x, ⟨hx, trivial⟩, fun _ _ => rfl⟩, ?_⟩
+  rintro ⟨f, hf⟩
+  obtain ⟨h, hl⟩ := hf ()
+  have key : ∀ b : Bool, f () (fun _ => b) true = b := fun b =>
+    ((h (fun _ => b) rfl).1.1 : f () (fun _ => b) true = f () (fun _ => b) false).trans
+      ((h (fun _ => b) rfl).2 false (by simp [u]))
+  have := hl (fun _ => true) (fun _ => false) (by simp [AgreeOn]) true rfl
+  rw [key, key] at this
+  cases this
+
 theorem adequate_not_followable :
     let W : Set (Bool → Bool) := {x | x true = x false}
     let u : Bool → Set Bool := fun j => if j then Set.univ else {true}
@@ -144,9 +155,6 @@ def sets : Pump → Set Coord
   | .A => {.dA}
   | .B => {.dB}
 
-/-- The fallback can be followed when A acts first and B reads what it did: each pump has an admitted response that
-depends only on what it has read, and A reads nothing that B sets.  Pumps acting at once cannot follow it: it is not
-local to any windows without the partner's output, even with all the readiness bits. -/
 theorem fallback_followable :
     (∃ f : Pump → Hist → Hist, ∀ j, (∀ x ∈ Γ, f j x ∈ Γ ∩ fallback j ∧ AgreeOn (sets j)ᶜ (f j x) x) ∧
       ∀ x x', AgreeOn (seq j \ sets j) x x' → AgreeOn (sets j) (f j x) (f j x')) ∧
@@ -165,5 +173,11 @@ theorem fallback_followable :
         have hd := h .dA (by simp [seq, sets])
         rintro (_ | _ | _ | _) <;> simp [sets, hr, hd]
   · simpa [fallback] using h .B (mk true true true false) (mk true true false false) (by agree_tac)
+
+theorem mem_of_windowLocal_fallback {u : Pump → Set TwoPumps.Coord} (h : WindowLocal u fallback) : .dA ∈ u .B := by
+  by_contra hn
+  have := h .B (mk true true true false) (mk true true false false) fun i hi => by
+    cases i <;> first | rfl | exact (hn hi).elim
+  simp [fallback] at this
 
 end Cascade.DutyAssignment.Services.Selection.Examples.Pumps

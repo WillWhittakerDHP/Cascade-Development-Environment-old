@@ -4,12 +4,10 @@ import Mathlib
 /-!
 # How many settings a family of flat obstructions needs
 
-A menu is wide for a family exactly when it has more settings than the family has members, and wide menus are
-the only ones on which every such family of separately avoidable flat obstructions combines.  With all real
-commands this covers exactly the families smaller than the continuum; for a single obstruction it
-says that flat obstructions stay avoidable on any menu of two settings.  A half-line of admissible commands
-can make a convex pair inseparable, and for obstructions cut out by inequalities no count of them or of the
-inequalities bounds the menu (`saturation_menu_card`).
+A menu is wide for a family exactly when it has more settings than the family has members (`wide_iff`), and wide
+menus are the only ones on which every such family of separately avoidable flat obstructions combines
+(`wide_iff_common_plan`).  A pair avoidable with all real commands can be inseparable on a half-line of commands
+(`CheckValve.bothFwd_not_avoids_Ici`).
 -/
 
 set_option autoImplicit false
@@ -47,7 +45,6 @@ theorem wide_iff_common_plan : Wide ι S ↔ ∀ P : ι → Hist ℝ 1 → Prop,
     change u = f i + 1 at hu
     linarith
 
-/-- Though `obs_avoids`: a limit on the admissible commands can make one pair inseparable. -/
 theorem CheckValve.bothFwd_not_avoids_Ici : ¬ Avoids (Set.Ici 0) (obs .bothFwd) := by
   rw [avoids_one_iff ⟨0, Set.self_mem_Ici⟩, not_not]
   exact ⟨0, fun u hu => ⟨u, (obs_bothFwd 0 u u).2 ⟨rfl, rfl, hu⟩⟩⟩

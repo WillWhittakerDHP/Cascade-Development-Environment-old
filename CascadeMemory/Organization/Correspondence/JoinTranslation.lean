@@ -3,21 +3,20 @@ import Mathlib
 /-!
 # Translations that coarsen a shared variable: when the read relation commutes, where laws break
 
-A question often reads a relation formed by *joining* two relations on a shared variable
-(`R x w ∧ S y w`). Translating by a map `f` on the sort of the shared variable, the relation computed
-from the translated data always contains the translated relation (`push2_join_le`); they agree exactly
-when `f` has the *exchange property* (`push_join_eq_iff`): two partial witnesses lying in one kernel
-class are completed by a single witness in that class. A universal law whose antecedent is the join can
-fail after translation only at a *spurious* join, one that does not lift (`violation_spurious`).
+Two relations are *joined* on a shared variable: `R x w ∧ S y w`. Translating by a map `f` on the sort of the shared
+variable, the relation computed from the translated data always contains the translated relation (`push2_join_le`);
+they agree exactly when `f` has the *exchange property* (`push_join_eq_iff`): two partial witnesses lying in one
+kernel class are completed by a single witness in that class. A universal law whose antecedent is the join can fail
+after translation only at a *spurious* join, one that does not lift (`violation_spurious`).
 
 Instances:
 * Pair relation of an incidence (`PairRel`): merging wholes. The merge `{a}`,`{b}` ↦ one whole, with
   `T = {a,b}` retained, keeps the pushed-forward pair relation functional but the recomputed one not
-  (`Merge.*`).
+  (`Merge.*`).  Under the pair law two distinct wholes share at most one member (`shared_subsingleton`).
 * Adjoining a union whole admits a retraction fixing old objects (here `T` contains the union) yet
   breaks pair uniqueness (`Adjoin.*`): the law is not preserved by homomorphic equivalence.
-* Edge functionality (`edge_functional_image_iff`): the image of a functional relation is functional
-  iff coalesced sources never carry distinct targets.
+* Edge functionality (`edge_functional_image_iff`): the image of a relation along `f` and `g` is functional
+  iff targets of sources that `f` identifies have the same image under `g`.
 -/
 
 namespace Cascade.Organization.Correspondence.JoinTranslation
@@ -30,8 +29,7 @@ variable {X : Type u} {Y : Type v} {W : Type w} {W' : Type z}
 def join (R : X → W → Prop) (S : Y → W → Prop) (x : X) (y : Y) (t : W) : Prop := R x t ∧ S y t
 
 /-- Translate the shared variable of a binary relation.  For an incidence and a map `f` that merges wholes this is the
-merged incidence.  A question naming an old whole `U` is asked of it only through `f U`, and `U` and `V` with
-`f U = f V` can no longer be named apart. -/
+merged incidence: a member belongs to a merged whole iff it belongs to one of its parts. -/
 def push (f : W → W') (R : X → W → Prop) (x : X) (t' : W') : Prop := ∃ t, f t = t' ∧ R x t
 
 /-- Translate the shared variable of a ternary relation. -/
@@ -68,32 +66,25 @@ def PairRel (I : M → W → Prop) (a b : M) (t : W) : Prop := a ≠ b ∧ I a t
 def PairFunctional (I : M → W → Prop) : Prop :=
   ∀ a b t₁ t₂, PairRel I a b t₁ → PairRel I a b t₂ → t₁ = t₂
 
-/-- The pushed-forward pair relation is functional whenever the old one is. -/
 theorem pushed_pair_functional (f : W → W') (I : M → W → Prop) (h : PairFunctional I) :
     ∀ a b t₁' t₂', push3 f (PairRel I) a b t₁' → push3 f (PairRel I) a b t₂' → t₁' = t₂' := by
   rintro a b _ _ ⟨t₁, rfl, hp₁⟩ ⟨t₂, rfl, hp₂⟩
   rw [h a b t₁ t₂ hp₁ hp₂]
 
-/-- With immediate membership the law leaves only a counting obstruction to covers: a whole shares at
-most one member with each other whole, so a cover of `c` by wholes other than `c` takes at most one
-of its members from each. -/
 theorem shared_subsingleton (I : M → W → Prop) (h : PairFunctional I) {c t : W} (hne : c ≠ t) :
     {m | I m c ∧ I m t}.Subsingleton := by
   intro a ha b hb
   by_contra hab
   exact hne (h a b c t ⟨hab, ha.1, hb.1⟩ ⟨hab, ha.2, hb.2⟩)
 
-/-- The recomputed pair relation contains the pushed one. Merging wholes along `f` is `push f I`: a
-member belongs to a merged whole iff it belongs to one of its parts. -/
 theorem pushed_le_recomputed (f : W → W') (I : M → W → Prop) {a b t'} :
     push3 f (PairRel I) a b t' → PairRel (push f I) a b t' := by
   rintro ⟨t, rfl, hab, ha, hb⟩
   exact ⟨hab, ⟨t, rfl, ha⟩, ⟨t, rfl, hb⟩⟩
 
-/-- A fresh violation of the law after merging needs a spurious join: a pair spread over parts of a
-merged whole with no single part holding both. -/
 theorem violation_spurious (f : W → W') (I : M → W → Prop) (h : PairFunctional I)
-    {a b : M} {t₁' t₂' : W'} (h₁ : PairRel (JoinTranslation.push f I) a b t₁') (h₂ : PairRel (JoinTranslation.push f I) a b t₂')
+    {a b : M} {t₁' t₂' : W'} (h₁ : PairRel (JoinTranslation.push f I) a b t₁')
+    (h₂ : PairRel (JoinTranslation.push f I) a b t₂')
     (hne : t₁' ≠ t₂') :
     ¬ push3 f (PairRel I) a b t₁' ∨ ¬ push3 f (PairRel I) a b t₂' := by
   by_contra hc
@@ -171,18 +162,14 @@ end Adjoin
 
 /-! ## Edge functionality under translation of both ends -/
 
-/-- The image of a relation along maps of both ends. -/
-def image {X' : Type u} {Y' : Type v} (f : X → X') (g : Y → Y') (E : X → Y → Prop)
-    (x' : X') (y' : Y') : Prop := ∃ x y, f x = x' ∧ g y = y' ∧ E x y
-
 theorem edge_functional_image_iff {X' : Type u} {Y' : Type v} (f : X → X') (g : Y → Y')
     (E : X → Y → Prop) :
-    (∀ x' y₁' y₂', image f g E x' y₁' → image f g E x' y₂' → y₁' = y₂') ↔
+    (∀ x' y₁' y₂', Relation.Map E f g x' y₁' → Relation.Map E f g x' y₂' → y₁' = y₂') ↔
       ∀ x₁ x₂ y₁ y₂, E x₁ y₁ → E x₂ y₂ → f x₁ = f x₂ → g y₁ = g y₂ := by
   constructor
   · intro h x₁ x₂ y₁ y₂ h₁ h₂ hf
-    exact h (f x₁) (g y₁) (g y₂) ⟨x₁, y₁, rfl, rfl, h₁⟩ ⟨x₂, y₂, hf.symm, rfl, h₂⟩
-  · rintro h _ _ _ ⟨x₁, y₁, rfl, rfl, h₁⟩ ⟨x₂, y₂, hx, rfl, h₂⟩
+    exact h (f x₁) (g y₁) (g y₂) ⟨x₁, y₁, h₁, rfl, rfl⟩ ⟨x₂, y₂, h₂, hf.symm, rfl⟩
+  · rintro h _ _ _ ⟨x₁, y₁, h₁, rfl, rfl⟩ ⟨x₂, y₂, h₂, hx, rfl⟩
     exact h x₁ x₂ y₁ y₂ h₁ h₂ hx.symm
 
 end Cascade.Organization.Correspondence.JoinTranslation

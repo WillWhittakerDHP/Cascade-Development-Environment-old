@@ -16,7 +16,8 @@ certificates are the `ExactCertifies` sets of `Actual.MinimalEdits`, and the las
 `mem_minimal_exactCertificate_iff` of `Actual.CertificateForms`.
 
 A certificate is local to `x`.  Its coordinates resolve membership in `C` on the whole family exactly when they certify
-at every admitted accepted configuration.
+at every admitted accepted configuration (`resolvesBy_iff_forall_certifies`); certifying at one does not suffice
+(`certifies_both_not_resolvesBy`).
 -/
 
 set_option autoImplicit false
@@ -67,8 +68,6 @@ theorem resolvesBy_iff_forall_certifies {V : Type} {Γ C : Set (ι → V)} (T : 
   · exact h z ⟨hz, hC⟩ y hy e
 
 open DutyAssignment.Contribution.Examples in
-/-- One closed member certifies the interruption at `both`, though reading that member alone does not settle
-interruption on the family. -/
 theorem certifies_both_not_resolvesBy :
     Certifies OverlappingDisjuncts.Γ OverlappingDisjuncts.C {0} OverlappingDisjuncts.both ∧
       ¬ Observation.Necessity.ResolvesBy OverlappingDisjuncts.Γ (fun i y => y i) {0}

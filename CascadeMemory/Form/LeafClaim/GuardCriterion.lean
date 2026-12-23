@@ -11,9 +11,9 @@ the same routes and the same existing referents has one, between holders `o` and
 `h` or a whole of `h` below the target, at which every atom of `Φ` that a leaf with just the features of `t` would
 make true is one the flag of `t` at `h` implies.
 
-Necessity sets one flag.  For sufficiency, the completions found for the flags that are set are joined along their
-points (`glue`): a route can change from one to another only at a point, and all have the same routes, so no answer
-changes.  Then each flag gets a new leaf, which repeats one connection (`attach`).
+Let the declared containment be coherent.  Two completions with the same routes and the same existing referents have a
+common one with these, in which every connection of either has a counterpart between the same holders (`glue`).  New
+leaves of holders that are not points, each repeating one connection, change no route and no existence (`attach`).
 -/
 
 set_option autoImplicit false

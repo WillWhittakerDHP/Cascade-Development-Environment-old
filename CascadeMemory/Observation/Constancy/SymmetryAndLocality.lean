@@ -3,36 +3,29 @@ import Cascade.Observation
 /-!
 # What symmetric records and local views leave open
 
-Records unchanged by a transformation of the situations settle no question whose answer the transformation changes:
-rotating an assembly leaves membership and connection alone and changes a compass designation, and exchanging two places
-that agree on every record changes which bearer is at each.  So a supply that settles a question whose answer the
-transformations change (a landmark, a boundary, a named connection point) is not itself unchanged by them.  For this the
-transformations need only keep the family.  When none leads into the family from outside either, the converse holds: a
-question they do not change is resolved by some observation they do not change (`exists_invariant_resolves_iff`).
+Let a set of transformations keep a family and its complement.  A question is resolved on the family by some observation
+that the transformations do not change iff they do not change its answer on the family
+(`exists_invariant_resolves_iff`).
 
 ## Position and dependence
 
 A configuration here is a pair `(p, D)`: `p` puts each component at a place, and `D x y` says that `y` depends on `x`.
-A relation `R` between places holds of two components when it holds of their places, `R (p x) (p y)`; it is read from `p`
-alone and says nothing of `D`.
 
-* Position matters to a question when some relocation that leaves the dependence alone changes the answer
-  (`not_resolves_dependence_iff`).
-* A view that shows the places, and the dependence of some pairs chosen by their places, preserves the dependence of the
-  pairs it always chooses and of no others (`resolves_dependence_iff`).  Choosing every pair preserves every dependence,
-  remote ones included; choosing the near pairs loses the remote ones; choosing none, so that only places are shown,
-  settles no dependence, whatever is near what.
-
-In particular a fixed distance between two places is a constant observation, so by `Constancy.resolves_of_constant_iff` it
-settles only what is already constant on the family.  Where the conditions at the two places, or the dependence between
-them, are left free, it settles neither whether one condition implies the other nor which way a dependence runs.
+* The dependence alone fails to resolve a question exactly when some relocation inside the family that leaves the
+  dependence alone changes the answer (`not_resolves_dependence_iff`).
+* Let a view show the places, and the dependence of the pairs that `K` chooses by their places; for near pairs
+  `K p x y` is `near (p x) (p y)`.  When every dependence is possible at each placement, the view resolves the
+  dependence of a pair iff it chooses that pair at every placement (`resolves_dependence_iff`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Observation
 
-/-- `T` is any set of transformations under which the family and its complement are closed. -/
+theorem not_resolves_of_invariant {M A O : Type} {Γ : Set M} {t : M → M} (hΓ : ∀ m ∈ Γ, t m ∈ Γ) {q : M → A}
+    (hq : ∃ m ∈ Γ, q (t m) ≠ q m) {obs : M → O} (hobs : ∀ m, obs (t m) = obs m) : ¬ Resolves Γ obs q :=
+  let ⟨m, hm, hne⟩ := hq; fun h => hne (h _ (hΓ m hm) m hm (hobs m))
+
 theorem exists_invariant_resolves_iff {M A : Type} {Γ : Set M} {T : Set (M → M)}
     (hΓ : ∀ t ∈ T, ∀ m, t m ∈ Γ ↔ m ∈ Γ) (q : M → A) :
     (∃ (O : Type) (obs : M → O), (∀ t ∈ T, ∀ m, obs (t m) = obs m) ∧ Resolves Γ obs q) ↔
@@ -54,8 +47,6 @@ theorem not_resolves_dependence_iff {V X A : Type} {Γ : Set ((V → X) × (V �
   · rintro ⟨p, p', D, h, h', hq⟩
     exact ⟨_, h, _, h', rfl, hq⟩
 
-/-- `K p x y` says that the view shows the dependence of `y` on `x` when the places are `p`; for a view of near pairs it is
-`near (p x) (p y)`.  The places range over `P`, and every dependence is possible at each. -/
 theorem resolves_dependence_iff {V X : Type} (P : Set (V → X)) (K : (V → X) → V → V → Prop) (a b : V) :
     Resolves {c : (V → X) × (V → V → Prop) | c.1 ∈ P} (fun c => (c.1, fun x y => K c.1 x y ∧ c.2 x y))
       (fun c => c.2 a b) ↔ ∀ p ∈ P, K p a b := by

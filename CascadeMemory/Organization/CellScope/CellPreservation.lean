@@ -6,13 +6,15 @@ import CascadeMemory.Organization.CellScope.UnlistedMembership
 # Which listing extensions keep the cells
 
 A listing extension is cell-preserving exactly when every blob number of `S` keeps its bearers among those `S` lists
-(`cellPreserving_iff_constituent`); then the atoms at these bearers agree at every key (`CellPreserving.holds_iff`), and a
-question whose candidates are all listed keeps its verdict whatever it reads (`cpStable_of_listed`).  With an unlisted
-candidate the canonical extensions need not decide stability at keys from `S.n` on (`canonical_misses_new_cells`).
+(`cellPreserving_iff_constituent`); then the atoms at these bearers agree at every key (`CellPreserving.holds_iff`),
+and a question whose candidates are all listed keeps its verdict whatever it reads (`cpStable_of_listed`), though it may
+not be stable over all listing extensions (`cell_cpStable`).  With an unlisted candidate the canonical extensions need
+not decide stability at keys from `S.n` on (`canonical_misses_new_cells`).
 
-Appending bearers moves the signatures they realize to the end (`sigs_append`), so it preserves the cells exactly when these
-begin by repeating a final segment of `S.sigs` and are otherwise new (`cellPreserving_append_iff`).  If cells were numbered
-by first occurrence, every appending extension would preserve them (`firstSigs_prefix`).
+Appending bearers moves the signatures they realize to the end (`sigs_append`), so it preserves the cells exactly when
+these begin by repeating a final segment of `S.sigs` and are otherwise new (`cellPreserving_append_iff`).  With the
+cells numbered by first occurrence, every appending extension preserves them (`firstSigs_prefix`,
+`firstSigs_cellPreserving`).
 -/
 
 set_option autoImplicit false
@@ -63,8 +65,10 @@ theorem cpStable_of_listed (S : Spec) (I : Input) (q : Question) (h : ∀ b ∈ 
   rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
   exact semanticAnswerA_congrC fun k _ b hb => hS.holds_iff (h b hb) k
 
-/-- `cpStable_iff_canonical` needs its hypothesis on the keys: a number `X` beyond the blobs of `S` can name a cell of some
-cell-preserving extension and of no canonical one. -/
+theorem cell_cpStable : CPStable Counterexamples.S Counterexamples.Ic Counterexamples.qCell ∧
+    ¬ ListingStable Counterexamples.S Counterexamples.Ic Counterexamples.qCell :=
+  ⟨cpStable_of_listed _ _ _ (by decide), Counterexamples.cell_unstable⟩
+
 theorem canonical_misses_new_cells : ∃ (S : Spec) (b X : ℕ), S.n ≤ X ∧
     let I := single S b
     let q : Question := ⟨.denotes (.d 0), .constituent X (.d 0)⟩
@@ -119,14 +123,13 @@ theorem cellPreserving_append_iff (h : Spec.ListingExtension S S') {new : List �
 
 theorem firstSigs_prefix (h : PrefixExtension S S') : firstSigs S <+: firstSigs S' := by
   obtain ⟨h, new, hbs⟩ := h
-  rw [firstSigs, firstSigs, hbs, List.map_append, List.map_congr_left fun b hb => sigOf_of_ext h hb, List.eraseDups_append]
+  rw [firstSigs, firstSigs, hbs, List.map_append, List.map_congr_left fun b hb => sigOf_of_ext h hb,
+    List.eraseDups_append]
   exact List.prefix_append _ _
 
-/-- `N` and `N'` are `S` and `S'` with the cells renumbered by first occurrence (they exist: `exists_listing_sigs`).  So
-under that numbering what holds over cell-preserving extensions, such as `cpStable_of_listed`, holds over every appending
-one. -/
 theorem firstSigs_cellPreserving (h : PrefixExtension S S') {N N' : Spec} (hN : Spec.ListingExtension N S)
-    (hN' : Spec.ListingExtension S' N') (e : N.sigs = firstSigs S) (e' : N'.sigs = firstSigs S') : CellPreserving N N' :=
+    (hN' : Spec.ListingExtension S' N') (e : N.sigs = firstSigs S) (e' : N'.sigs = firstSigs S') :
+    CellPreserving N N' :=
   ⟨⟨by rw [hN'.np_eq, h.1.np_eq, hN.np_eq], by rw [hN'.ks_eq, h.1.ks_eq, hN.ks_eq],
     fun b hb => hN'.listed b (h.1.listed b (hN.listed b hb)), fun k b hb => by
       rw [hN'.cls_eq k b (h.1.listed b (hN.listed b hb)), h.1.cls_eq k b (hN.listed b hb), hN.cls_eq k b hb]⟩,

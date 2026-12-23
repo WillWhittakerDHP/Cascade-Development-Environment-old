@@ -4,15 +4,16 @@ import CascadeMemory.Support.Additivity.ClassesOfGrounds
 /-!
 # Errors of a reference
 
-* Agreement of two corrected readings tests only the difference of the instruments' changes (`corrected_xor_corrected`).
-  An error of the shared reference cancels there: with the opposite subject, it leaves every corrected reading as it was
-  (`corrected_not_not`).
-* The reference as a producing unit.  In the model of `Support.Additivity`, where at most `k` units are faulty, let the
-  reference supply the ground "my value is `false`" and each instrument the ground "I did not change".  However many
-  instruments agree (at least one), their answer is established only for `k = 0` (`agreement_established_iff`); with the
-  reference warranted it is established iff `k` is less than their number (`agreement_established_given_reference_iff`).
-* Along a chain of calibrations the error of the certified value is that of the first one plus the sum of the failures
-  of stability (`chain_error`).
+* The difference of two corrected readings is the difference of the instruments' changes, whatever the reference and the
+  subject (`corrected_xor_corrected`).  An error of the shared reference together with the opposite subject leaves every
+  corrected reading as it was (`corrected_not_not`).
+* In the model of `Support.Additivity`, where at most `k` units are faulty, let the reference supply the ground "my
+  value is `false`" and each instrument the ground "I did not change".  However many instruments agree (at least one),
+  their answer is established only for `k = 0` (`agreement_established_iff`); with the reference warranted it is
+  established iff `k` is less than their number (`agreement_established_given_reference_iff`).
+* Along a chain of calibrations, step `k` reads reference `k` with error `a k` and reference `k + 1` with error `b k`,
+  and corrects the second reading by the first and the value `c k` already certified.  The error of the certified value
+  is that of the first one plus the sum of the differences `b k - a k` (`chain_error`).
 -/
 
 set_option autoImplicit false
@@ -80,9 +81,6 @@ theorem agreement_established_given_reference_iff :
 
 end Mutual
 
-/-- Step `k` reads reference `k` with error `a k` and reference `k + 1` with error `b k`, and corrects the second
-reading by the first and the value `c k` already certified.  One step with `c 0` the true value is the estimate from a
-known difference of errors, and `b = a` is carry-over. -/
 theorem chain_error {G : Type*} [AddCommGroup G] {r c a b : ℕ → G}
     (h : ∀ k, c (k + 1) = (r (k + 1) + b k) - (r k + a k) + c k) (n : ℕ) :
     c n - r n = c 0 - r 0 + ∑ k ∈ Finset.range n, (b k - a k) := by

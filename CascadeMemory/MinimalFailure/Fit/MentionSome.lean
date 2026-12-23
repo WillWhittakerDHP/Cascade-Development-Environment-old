@@ -2,22 +2,19 @@ import CascadeMemory.MinimalFailure.Fit.Basic
 import Inquiry.Resolution
 
 /-!
-# The disjunctive fit is a mention-some issue (critic, B047)
+# The disjunctive fit is a mention-some issue
 
 With responses `P × X` and `R i (p, x) := x ∈ C p i`, `Fits C S` is membership of `S`
 in `Inquiry.Resolution.mentionSome R`; a minimal failure is a finite obstruction
-(missing face of the nerve of `R`). So m3nmskr4's bounds are witness-size bounds for a
-mention-some issue whose response set is a disjoint union over hypotheses.
+(missing face of the nerve of `R`). So the bounds on the size of minimal failures (`card_le_sum_helly` and its cases)
+are witness-size bounds for a mention-some issue whose response set is a disjoint union over hypotheses.
 -/
 
 namespace Cascade.MinimalFailure
 
 variable {ι P X : Type}
 
-/-- Response relation of the disjunctive fit.  The fit set of a record is the set of its common responses.  For the join of
-two records the rounds are the two records, a hypothesis fixes which occurrences correspond and how the clocks are
-calibrated, and the parameters are the courses: the fit set is the pairs of a hypothesis and a course under which that
-one course reproduces both records, and questions about the course are read on it (`Cascade.Answer.Field.Determined`). -/
+/-- Response relation of the disjunctive fit: a response is a hypothesis with a parameter. -/
 def fitR (C : P → ι → Set X) : ι → P × X → Prop := fun i q => q.2 ∈ C q.1 i
 
 theorem fits_iff_mem_mentionSome (C : P → ι → Set X) (S : Finset ι) :

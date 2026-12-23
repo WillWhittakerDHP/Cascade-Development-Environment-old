@@ -12,9 +12,8 @@ A revocation can be recorded in two ways.
   evidence of the grant is lost (`reliance_after_revocation`).
 * As a change of the rule: a new dated entry among the rules by which acts are judged (`asOf_enter_iff`).  An act is
   judged by the new entry iff its date is not before the entry's and no other entry comes between.  So a revocation
-  from a later date leaves the warrant of the act alone.  A revocation, or a discovery that authority was lacking,
-  entered for an earlier date and followed by no other entry up to the act leaves the act warranted iff the new rule
-  warrants it, as a rule that protects reliance may.
+  from a later date leaves the warrant of the act alone, and after one entered for an earlier date and followed by no
+  other entry up to the act, the act is warranted iff the new rule warrants it.
 -/
 
 set_option autoImplicit false
@@ -23,8 +22,6 @@ namespace Cascade.Inquiry.Acceptance
 
 open Set Revocation Histories.Edits
 
-/-- The grant is asserted, and the work is left in place in reliance on it.  Then either the grant is corrected to "not
-in force", or its evidence is withdrawn. -/
 theorem reliance_after_revocation {α : Type} (J D K : Set α) (pol : Histories.Edits.Policy Unit Bool) :
     let S : Setup (α × Bool) Unit := ⟨J ×ˢ univ, fun _ => ∅⟩
     let leave : α × Bool → Unit → Prop := fun m _ => ¬ owedG D K m
@@ -51,7 +48,6 @@ namespace Cascade.Inquiry.Revision.DatedRules
 
 variable {T R O : Type} [LinearOrder T]
 
-/-- The rule in force at `t` was `r`, and `r'` is entered for `t₀`, whether or not an entry for `t₀` is replaced. -/
 theorem asOf_enter_iff (ans : R → T → O) (e : T → Option R) (t₀ : T) {t : T} {r : R} (r' : R) (h : InForce e t r)
     (o : O) :
     AsOf ans (Function.update e t₀ (some r')) t o ↔

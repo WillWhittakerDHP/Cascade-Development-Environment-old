@@ -7,10 +7,9 @@ import CascadeMemory.Family.Expansion.IntroducedDistinction
 A word may have a meaning at some organizations only.  An interpreted question (`IQ`) keeps every case and answers
 *uninterpreted* where the meaning is missing.  An expansion by the meanings available at each case
 (`Cascade.Family.expand`) loses the cases without one: supplying the meaning `μ` restricts the family to the cases
-that have `μ` (`field_witnessed`), so the use of a word counts as evidence about the organization.  The cases lost
-are those the first encoding answers *uninterpreted*.  As the type of a meaning depends on the organization,
-`fst_image_expand_interp` expands each case by the answer its meaning gives there, which is `none` where the
-presupposition fails: there is such an answer exactly when there is a meaning, so the same cases remain.
+that have `μ` (`field_witnessed`; with `q = Prod.fst` it gives the cases that remain).  When each case is expanded by
+the answer its meaning gives there, which is `none` where the presupposition fails, the cases that remain are those the
+question does not answer *uninterpreted* (`fst_image_expand_interp`).
 -/
 
 set_option autoImplicit false
@@ -18,7 +17,6 @@ set_option autoImplicit false
 namespace Cascade.Reference.Presentations.DependentCarrier
 open Cascade.Answer Cascade.Family Cascade.Family.Expansion
 
-/-- With `q = Prod.fst` this gives the cases that remain, and with `q p = p.2 p.1` the answers of `μ` on them. -/
 theorem field_witnessed {M X A : Type} (Γ : Set M) (I : M → Set X) (μ : X) (q : M × X → A) :
     Field (witnessed Γ I μ) q = Field (restrict Γ fun m => μ ∈ I m) fun m => q (m, μ) := by
   ext a

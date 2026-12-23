@@ -5,16 +5,14 @@ import Mathlib.Data.Fintype.Perm
 /-!
 # When a referent map leaves the grounds of the replies themselves
 
-A follow-up about the referent `f a` compares replies by the Yes and No grounds of their referents.  If `f` is the
-reply part of a symmetry of the whole setting, these can be replaced by the replies' own.  It is not enough that `f`
-commutes with every symmetry of the response relation: interchangeability need then be neither being warranted
-together nor equality of `Dset R` (`equivariant_referent_not_demand_level`).  In that example the replies are acceptable
-at one, two and three situations, so every symmetry of `R` fixes each reply and every `f` commutes with it; the
-condition asks nothing of `f` there.  The No grounds of two referents can be dropped, equal Yes grounds forcing equal No
-grounds whatever the situations, premises and catalogue, exactly when the two are acceptable at the same situations or
-at every situation at least one of them is.  Which referent maps, and which follow-ups `Q` not of the form `R(·, f a)`,
-in one given setting, make interchangeability coincide with a relation read from the demand alone (being warranted
-together, equal `Dset R`, or the same mention-some issue) is open beyond these cases and `interch_referent_iff`.
+A follow-up about the referent `f a` compares replies by the Yes and No grounds of their referents.  If `f` is the reply
+part of a symmetry of the whole setting, these can be replaced by the replies' own
+(`interch_iff_own_grounds_of_symmetry`).  It is not enough that `f` commutes with every symmetry of the response
+relation: interchangeability need then be neither being warranted together nor equality of `Dset R`
+(`equivariant_referent_not_demand_level`, where the replies are acceptable at one, two and three situations, so every
+symmetry of `R` fixes each reply).  The No grounds of two referents can be dropped, equal Yes grounds forcing equal No
+grounds whatever the base, premises and catalogue, exactly when the two are acceptable at the same situations or at
+every situation at least one of them is (`no_grounds_follow_iff`).
 -/
 
 set_option autoImplicit false

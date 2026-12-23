@@ -10,7 +10,7 @@ many visible supported tables maps (`exists_tables_of_posEx`), so with `upset_de
 over `ℕ` are the up-sets of finite lists of such tables, and they are the compact open sets of `posExTopology`
 (`isCompact_isOpen_iff`).  On any family of such tables, all of them for instance, `posExTopology` restricts to the
 topology of all up-sets of `HomLE` (`isOpen_tables_iff`), whose compact open sets are the up-sets of finite lists
-(`isCompact_isOpen_tables_iff`).  Two tools: finitely satisfiable sets of sentences hold in one ultraproduct
+(`isCompact_isOpen_tables_iff`).  Finitely satisfiable sets of sentences hold in one ultraproduct
 (`exists_ultraproduct_of_finite`), and a visible interpretation on `ℕ` maps, for a suitable ultrafilter on its
 finite parts, into every ultraproduct of interpretations into which these parts map (`exists_finite_parts`).
 -/
@@ -45,7 +45,8 @@ noncomputable def part (J : Interp σ ℕ) (p : ℕ × Finset σ.sort × Finset 
       holds := fun r => ((p.2.2.toList.filter fun q => q.1 = r).map Prod.snd).filter (J.holds r ·) }
 
 /-- The bounds of a part give it a finite support. -/
-noncomputable def partSupport (J : Interp σ ℕ) (p : ℕ × Finset σ.sort × Finset (σ.rel × List ℕ)) : (part J p).Support where
+noncomputable def partSupport (J : Interp σ ℕ) (p : ℕ × Finset σ.sort × Finset (σ.rel × List ℕ)) :
+    (part J p).Support where
   sorts := p.2.1.toList
   rels := p.2.2.toList.map Prod.fst
   names := List.range p.1
@@ -135,7 +136,8 @@ theorem exists_tables_of_posEx {φ : Formula σ} (hφ : φ.PosEx) :
   let κ := {T : Table σ // T.Supported ∧ T.toInterp.Visible ∧ sat T.toInterp Assign.empty φ}
   obtain ⟨ι, U, I, h1, h2⟩ := exists_ultraproduct_of_finite (E := ℕ) (ψ := φ) (θ := fun T : κ => .not T.1.canonOf)
     fun L => by
-      obtain ⟨E, _, J, h⟩ := hn (L.toList.map Subtype.val) (by simp only [List.mem_map]; rintro _ ⟨T, -, rfl⟩; exact ⟨T.2.1, T.2.2.1⟩)
+      obtain ⟨E, _, J, h⟩ := hn (L.toList.map Subtype.val)
+        (by simp only [List.mem_map]; rintro _ ⟨T, -, rfl⟩; exact ⟨T.2.1, T.2.2.1⟩)
       have h : sat J Assign.empty φ ∧ ∀ T ∈ L, ¬ Nonempty (Hom T.1.toInterp J) := by
         simp only [List.mem_map, Finset.mem_toList] at h
         rcases h with ⟨hs, h⟩ | ⟨hs, _, ⟨T, -, rfl⟩, ⟨f⟩⟩

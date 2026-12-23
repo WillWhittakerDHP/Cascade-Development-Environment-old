@@ -3,17 +3,11 @@ import Mathlib.Data.Set.Basic
 /-!
 # Several distinctions for one account along one route
 
-`T a d r` says that account `a` admits distinction `d` along route `r`. "One account admits several distinctions along
-the same route" fixes the account and reads "same" on routes; "one route has several distinctions in the same account"
-fixes the route and reads "same" on accounts. With identity for both they are one statement, whatever counts as the
-same distinction. When routes count as the same by their endpoints alone the first can hold and the second fail
-(`same_endpoints_separate`). With distinctions and accounts exchanged, the same holds of "one distinction has several
-accounts on the same route" and "one route has several accounts on the same distinction". The two pairs are independent
-already for identity (`pairs_independent`).
-
-Two things stay open. In `Several` a sameness of routes relates two routes, so it does not state the uniform reading,
-one route that serves in every account. And no organizations, classifications or route questions are identified here as
-the accounts, distinctions and routes, so which sameness each of them supplies is not decided.
+`T a d r` says that account `a` admits distinction `d` along route `r`.  `Several` takes a sameness for accounts, for
+routes and for distinctions.  With identity for accounts and routes, "one account admits several distinctions along the
+same route" and "one route has several distinctions in the same account" are one statement.  When routes count as the
+same by their endpoints alone the first can hold and the second fail (`same_endpoints_separate`).  Several distinctions
+for one account along one route do not give several accounts for one distinction along one route (`pairs_independent`).
 -/
 
 set_option autoImplicit false

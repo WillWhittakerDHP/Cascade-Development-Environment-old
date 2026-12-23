@@ -9,11 +9,12 @@ open Cascade.Choice.Transversal.BoundaryWitnesses (Ind)
 
 * `four_depth2_not_describable`: the menus that settle the identity demand on four points in two readings are not
   describable: the indicator menu is a maximal non-member whose joint cells are singletons.
-* `Examples.DoubledFourPoint`: a maximal non-member with only singleton joint cells is sufficient for a family not to
-  be describable (`not_describable_of_cells_subsingleton`), but not necessary. Doubling each of the four
-  points by a bit that only the low-bit test reports gives an identification demand whose depth-2
-  settleable menus are not describable, although every menu outside the family has a joint cell
-  with two points, and the full menu separates all points.
+* `Examples.DoubledFourPoint`: a maximal non-member other than the full menu, with only singleton joint cells, is
+  sufficient for a family not to be describable (`not_describable_of_cells_subsingleton`), but not necessary.
+  Doubling each of the four points by a bit that only the low-bit test reports gives an identification demand whose
+  depth-2 settleable menus are not describable, although every menu outside the family has a joint cell with two
+  points (`nonmember_has_big_cell`), and the full menu separates all points.  The cells of the maximal non-member `Ind`
+  are the doubled points, each broken by test `1` and not by test `0` (`Ind_cell_breakers`).
 -/
 
 namespace Cascade.Choice.Describability
@@ -26,7 +27,6 @@ section Helpers
 
 variable {X Y ι O : Type}
 
-/-- Two adaptive readings: read `a`, then the test `m o` chosen by its outcome. -/
 theorem settleable_two {R : X → Y → Prop} {t : ι → X → O} {M : Set ι} {Γ : Set X} {a : ι}
     (ha : a ∈ M) (m : O → ι) (hm : ∀ o, m o ∈ M)
     (hres : ∀ o o', cell t (cell t Γ a o) (m o) o' ∈ mentionSome R) :
@@ -40,7 +40,7 @@ theorem settleable_two {R : X → Y → Prop} {t : ι → X → O} {M : Set ι} 
 
 end Helpers
 
-/-! ## 4. The four-point witness as a corollary -/
+/-! ## Four points -/
 
 section Four
 
@@ -55,7 +55,6 @@ theorem mentionSome_eq_of {S : Set (Fin 4)} (h : ∀ x ∈ S, ∀ y ∈ S, x = y
   · exact ⟨0, fun x hx => hx.elim⟩
   · exact ⟨z, fun x hx => h x hx z hz⟩
 
-/-- Low bit, then "is it 1?" or "is it 0?": two readings from `Ind ∪ {1}` settle. -/
 theorem t4_low_depth2 {M : Set (Fin 6)} (h1 : 1 ∈ M) (h2 : 2 ∈ M) (h3 : 3 ∈ M) :
     Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ := by
   have key : ∀ x y : Fin 4, t4 1 x = t4 1 y →
@@ -68,7 +67,6 @@ theorem t4_low_depth2 {M : Set (Fin 6)} (h1 : 1 ∈ M) (h2 : 2 ∈ M) (h3 : 3 �
   rw [hx]
   exact hx'.trans hy'.symm
 
-/-- The indicator menu is a maximal menu outside depth-2 settleability. -/
 theorem t4_Ind_maximal :
     Maximal (· ∉ {M : Set (Fin 6) | Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ}) Ind := by
   refine ⟨t4_indicators_depth2, fun M' hM' hsub i hi => ?_⟩
@@ -99,8 +97,6 @@ theorem t4_Ind_cells (x : Fin 4) : (jointCell t4 Ind Set.univ x).Subsingleton :=
   obtain ⟨i, hi, h⟩ := t4_indicators_separate y z hne
   exact h ((hy.2 i hi).trans (hz.2 i hi).symm)
 
-/-- The maximal non-member `Ind` has singleton joint cells.  The statement is that of
-`four_depth2_not_breaker_transversal`, which is proved directly. -/
 theorem four_depth2_not_describable :
     ¬ Describable t4 Set.univ
       {M : Set (Fin 6) | Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ} :=
@@ -112,7 +108,7 @@ theorem four_depth2_not_describable :
 
 end Four
 
-/-! ## 3. Undescribable, although no maximal non-member has only singleton joint cells -/
+/-! ## Undescribable, although no maximal non-member has only singleton joint cells -/
 
 namespace Examples.DoubledFourPoint
 
@@ -141,7 +137,6 @@ theorem not_mem_R {S : Set Pt} {x y : Pt} (hx : x ∈ S) (hy : y ∈ S) (hxy : x
     S ∉ mentionSome R := fun ⟨_, h⟩ => hxy ((h x hx).trans (h y hy).symm)
 
 open BoundaryWitnesses in
-/-- The full menu separates every pair of points. -/
 theorem separates : ∀ x y : Pt, x ≠ y → ∃ i : Fin 6, t i x ≠ t i y := by
   rintro ⟨a, b⟩ ⟨c, d⟩ hne
   by_cases hac : a = c
@@ -151,8 +146,6 @@ theorem separates : ∀ x y : Pt, x ≠ y → ∃ i : Fin 6, t i x ≠ t i y := 
   · obtain ⟨i, -, h⟩ := t4_indicators_separate a c hac
     exact ⟨i, fun e => h (congrArg Prod.fst e)⟩
 
-/-- Read `a`, then `k` or `j` by the first component of the outcome: settles whenever the key
-check passes. -/
 theorem settle2 {M : Set (Fin 6)} {a j k : Fin 6} (ha : a ∈ M) (hj : j ∈ M) (hk : k ∈ M)
     (key : ∀ x y : Fin 4, Transversal.BoundaryWitnesses.t4 a x = Transversal.BoundaryWitnesses.t4 a y →
       Transversal.BoundaryWitnesses.t4 (if Transversal.BoundaryWitnesses.t4 a x then k else j) x =
@@ -192,7 +185,6 @@ theorem t_false {i : Fin 6} {x : Fin 4} (h : Transversal.BoundaryWitnesses.t4 i 
     t i (x, false) = (false, false) := by
   simp [t, h]
 
-/-- The indicators cannot settle within two readings. -/
 theorem Ind_not_mem : Ind ∉ F := by
   intro h
   rcases (settleable_succ_iff R t Ind 1 Set.univ).1 h with h0 | ⟨i, hi, hc⟩
@@ -208,7 +200,6 @@ theorem Ind_not_mem : Ind ∉ F := by
         ((settleable_zero_iff R t Ind _).1 (hc' (false, false)))
 
 
-/-- `Ind` is a maximal menu outside `F`. -/
 theorem Ind_maximal : Maximal (· ∉ F) Ind := by
   refine ⟨Ind_not_mem, fun M' hM' hsub i hi => ?_⟩
   by_contra hni
@@ -226,8 +217,6 @@ theorem Ind_maximal : Maximal (· ∉ F) Ind := by
   · exact settle2 hi h2 h4 key_high
   · exact settle2 hi h2 h3 (key_low 2 3 (by decide) (by decide))
 
-/-- No part of `Γ` has breaker set exactly `{0, 1} = Indᶜ`: whatever the indicators leave unbroken
-has one `Fin 4` value, which the high-bit test `0` cannot split. -/
 theorem Ind_not_witnessed : ¬ Witnessed t Set.univ Ind := by
   rintro ⟨S, -, hS⟩
   have h0 : Breaks t 0 S := (hS 0).2 (fun h => (by decide : ¬ 2 ≤ (0 : Fin 6).val) h)
@@ -236,8 +225,6 @@ theorem Ind_not_witnessed : ¬ Witnessed t Set.univ Ind := by
   obtain ⟨i, hi, h⟩ := Transversal.BoundaryWitnesses.t4_indicators_separate x.1 y.1 hxy
   exact (hS i).1 ⟨x, hx, y, hy, fun e => h (congrArg Prod.fst e)⟩ hi
 
-/-- The family is not describable by breaker sets of parts of `Γ = univ` (via the describability
-theorem). -/
 theorem not_describable : ¬ Describable t Set.univ F :=
   fun hD => Ind_not_witnessed (witnessed_of_describable hD Ind_maximal)
 
@@ -247,7 +234,6 @@ theorem sep02 : ∀ j : Fin 6, t j (0, false) ≠ t j (2, false) → j = 0 ∨ j
 theorem sep13 : ∀ k : Fin 6, t k (1, false) ≠ t k (3, false) → k = 0 ∨ k = 3 ∨ k = 5 := by
   decide
 
-/-- Every menu outside `F` (in particular every maximal one) has a joint cell with two points. -/
 theorem nonmember_has_big_cell (M : Set (Fin 6)) (hM : M ∉ F) :
     ∃ x : Pt, ¬ (jointCell t M Set.univ x).Subsingleton := by
   by_contra hall
@@ -272,10 +258,7 @@ theorem nonmember_has_big_cell (M : Set (Fin 6)) (hM : M ∉ F) :
       ⟨trivial, fun i hi => (hsame i (fun e => h1 (e ▸ hi))).symm⟩
     exact absurd this (by decide)
 
-/-- So the converse of `not_describable_of_cells_subsingleton` fails, for the family `F` of depth-2 settleable menus.
-Every menu outside `F`, maximal or not, has a two-point joint cell (`nonmember_has_big_cell`).  Since the full menu
-separates all points, reading "singleton" as "a class of the full menu" does not save it. -/
-theorem conjecture_only_if_fails :
+theorem not_describable_without_subsingleton_cells :
     ¬ Describable t Set.univ F ∧
       (¬ ∃ M, Maximal (· ∉ F) M ∧ ∀ x ∈ (Set.univ : Set Pt), (jointCell t M Set.univ x).Subsingleton) ∧
       (∀ x y : Pt, x ≠ y → ∃ i, t i x ≠ t i y) := by
@@ -284,8 +267,6 @@ theorem conjecture_only_if_fails :
   obtain ⟨x, hx⟩ := nonmember_has_big_cell M hM.1
   exact hx (hC x trivial)
 
-/-- And it fails for the cells of the obstructing menu itself: `Ind`'s cells are the doubled
-points `{(a,false),(a,true)}`, each broken by test `1` but none by test `0`. -/
 theorem Ind_cell_breakers (a : Fin 4) (b : Bool) (i : Fin 6) :
     Breaks t i (jointCell t Ind Set.univ (a, b)) ↔ i = 1 := by
   constructor

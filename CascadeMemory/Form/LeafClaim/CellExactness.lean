@@ -13,13 +13,8 @@ completions of the cells, when owners off the leaves and values off the leaves o
 same claims are possible (`possible_iff`).  Quantifiers, negation and distinctness are all allowed; holders named by a
 claim are declared in `P`.
 
-Hence the encoding decodes on the same constituents and carries whole joint profiles.  The flags of
-`FlagTranslation` and the tokens of `PointTokens` need no declaration for each value but may change the completion
-(`FlagTranslation.no_fixed_graph_decoder`).
-
-If the value of a leaf is to be read from its owner, distinct values need distinct owners, so all `2 ^ k` values of `k`
-yes/no attributes need `2 ^ k` holders (`card_le_holders`).  Connections do better: the attributes can be read from
-connections to `k` declared points (`markers_carry`).
+The attributes can also be read from connections to `k` declared points (`markers_carry`), without a holder for each of
+the `2 ^ k` values.
 -/
 
 set_option autoImplicit false
@@ -70,8 +65,6 @@ noncomputable def toClaim [Fintype A] (name : A → ℕ) : AClaim A → Claim
 
 end AClaim
 
-/-- A claim does not distinguish two situations with the same leaves and connections in which the holders it names
-have the same leaves. -/
 theorem holds_congr_names {P Q : Pres} {G H : Comp} (hl : H.leaves = G.leaves) (hE : H.E = G.E)
     (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) : ∀ (φ : Claim) (ρ : Env),
       (∀ x ∈ φ.names, ∀ a ∈ G.leaves, (Q.den H x a ↔ P.den G x a)) → (φ.holds Q H ρ ↔ φ.holds P G ρ) := by
@@ -151,7 +144,6 @@ theorem holds_toClaim (h : ExposeOK P r (names name)) (hinj : Function.Injective
     exact fun ρ hn => or_congr (ih ρ fun x hx => hn x (List.mem_append_left _ hx))
       (ih' ρ fun x hx => hn x (List.mem_append_right _ hx))
 
-/-- Every completion of the cells is, on its leaves, the re-owned form of a completion of `P` with leaf values. -/
 theorem exists_reown [Nonempty A] (h : ExposeOK P r (names name)) {H : Comp} (hH : (cells P r name).Completes H) :
     ∃ G w, P.Completes G ∧ H.leaves = G.leaves ∧ H.E = G.E ∧
       ∀ a ∈ G.leaves, H.owner a = (reown r name G w).owner a := by
@@ -200,7 +192,6 @@ theorem reown_determines (h : ExposeOK P r (names name)) (hinj : Function.Inject
   · exact absurd key (f1 _)
   · exact ⟨key, fun h => absurd h e⟩
 
-/-- With `.not φ` for `φ`, this gives the possible no as well, and so the certain answers. -/
 theorem possible_iff [Nonempty A] (h : ExposeOK P r (names name)) (hinj : Function.Injective name) (φ : AClaim A)
     (hφ : ∀ x ∈ φ.names, x ∈ P.refs) : (∃ G w, P.Completes G ∧ φ.holds P r G w Env.empty) ↔
       ∃ H, (cells P r name).Completes H ∧ (φ.toClaim name).holds (cells P r name) H Env.empty := by
@@ -218,9 +209,6 @@ theorem possible_iff [Nonempty A] (h : ExposeOK P r (names name)) (hinj : Functi
 /-- An open holder `0` and `k` points of unsettled existence. -/
 def markers (k : ℕ) : Pres := ⟨List.range (k + 1), [], [0], [], (List.range k).map (· + 1), [], [], []⟩
 
-/-- Any set of `k` attributes for each leaf of `0`, with any connections `E` among those leaves, is realized with
-"the leaf has attribute `j`" read as "the leaf connects to the point `j + 1`".  Since the points send no connection,
-they lie on no walk between leaves of `0`. -/
 theorem markers_carry {k : ℕ} {V : List ℕ} (hV : V ≠ []) (hk : ∀ a ∈ V, k < a) {E : List Edge}
     (hE : ∀ e ∈ E, e.1 ∈ V ∧ e.2 ∈ V) (w : ℕ → ℕ → Bool) : ∃ G, (markers k).Completes G ∧
       (∀ a ∈ G.leaves, (markers k).den G 0 a ↔ a ∈ V) ∧

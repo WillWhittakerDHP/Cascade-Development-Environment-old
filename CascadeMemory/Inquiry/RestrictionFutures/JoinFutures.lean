@@ -24,10 +24,8 @@ def maxOuts (U : Set (Set α)) (Γ : Set α) : Set (Set α) := {M | Γ ⊆ M ∧
 
 theorem maxOuts_eq_of_join (h : ∀ E, Γ ∪ E ∈ U ↔ Γ' ∪ E ∈ U) : maxOuts U Γ = maxOuts U Γ' := by
   have key {Γ Γ' : Set α} (h : ∀ E, Γ ∪ E ∈ U ↔ Γ' ∪ E ∈ U) : maxOuts U Γ ⊆ maxOuts U Γ' := by
-    refine fun M ⟨hM, hO⟩ => ⟨?_, hO⟩
-    by_contra hn
-    exact hO.1 (Set.union_eq_right.2 hM ▸ (h M).2 (hO.2 _ ⟨Set.subset_union_right, fun k =>
-      hn (Set.subset_union_left.trans k)⟩))
+    refine fun M ⟨hM, hO⟩ => ⟨Set.subset_union_left.trans (hO.2 (fun k => hO.1 ?_) Set.subset_union_right), hO⟩
+    exact Set.union_eq_right.2 hM ▸ (h M).2 k
   exact (key h).antisymm (key fun E => (h E).symm)
 
 theorem join_iff_maxOuts_eq (hU : IsUpperSet U) (hc : ∀ T, Γ ⊆ T → T ∉ U → ∃ M, T ⊆ M ∧ IsMaxOut U M)
@@ -50,16 +48,14 @@ theorem join_iff_minAdditions_eq (hU : IsUpperSet U) (hc : MinComplete {E | Γ �
   exact (mem_iff_ground_sub (up Γ) hc E.subset_univ).trans
     (h ▸ (mem_iff_ground_sub (up Γ') hc' E.subset_univ).symm)
 
-/-- The family of cofinite sets has no maximal non-member: a set with infinite complement keeps one after gaining a
-point. -/
 theorem maxOuts_not_complete :
     let U : Set (Set ℕ) := {S | Sᶜ.Finite}
     IsUpperSet U ∧ maxOuts U ∅ = maxOuts U Set.univ ∧ ¬ ∀ E, ∅ ∪ E ∈ U ↔ Set.univ ∪ E ∈ U := by
   intro U
   have h0 (M : Set ℕ) : ¬ IsMaxOut U M := fun ⟨hM, h⟩ => by
     obtain ⟨x, hx⟩ := Set.Infinite.nonempty hM
-    have : (insert x M)ᶜ.Finite := h _ (Set.ssubset_insert hx)
-    exact hM ((this.insert x).subset fun y hy => by by_cases e : y = x <;> simp_all)
+    refine hx (h (fun k : (insert x M)ᶜ.Finite => hM ?_) (Set.subset_insert x M) (Set.mem_insert x M))
+    exact (k.insert x).subset fun y hy => by by_cases e : y = x <;> simp_all
   refine ⟨fun _ _ h hS => Set.Finite.subset hS (Set.compl_subset_compl.2 h), ?_, fun h => ?_⟩
   · simp [maxOuts, h0]
   · have := (h ∅).2 (by simp [U])

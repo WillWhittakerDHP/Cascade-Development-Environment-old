@@ -3,15 +3,11 @@ import CascadeMemory.Settling.Remedies.ChangingAccess
 /-!
 # Waiting for a test to become available
 
-When the world decides which tests are offered at each visit, take as state the timetable from now on, `T : ℕ → Set ι`:
-the tests `T 0` are accessible, and a visit leads to the timetable `fun d => T (d + 1)`.  Whatever is settled under a
-timetable is settled under one that offers at least as much at every visit (`settleableFrom_mono`).  Having more tests
-today is not enough, if fewer are offered later.
-
-The allowance counts visits, and a wait is a visit whose outcome is known beforehand.  It is never better than reading a
-test offered now, provided each outcome of the reading leaves at least the access that the wait leaves
-(`settles_ask_of_wait`), as it does under a timetable.  So under a timetable a wait has a point only when nothing is
-offered now.
+A wait is a visit that reads a test whose outcome is the same at every live case, and it counts against the allowance.
+If a strategy that waits first settles the family, so does one that first reads a test offered now, provided each
+outcome of the reading leaves at least the state that the wait leaves, and access and the next state are monotone in the
+state (`settles_ask_of_wait`).  The proviso holds for a timetable of visits, where the next state does not depend on the
+test or its outcome.
 -/
 
 set_option autoImplicit false

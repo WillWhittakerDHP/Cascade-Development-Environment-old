@@ -5,17 +5,9 @@ import Mathlib.Data.Set.Card
 # The objective of the ranking of observations, and its optimality
 
 `Inquiry.inspect` ranks the schemas of a catalogue whose slices were all computed and some outcome of which excludes a
-possible answer.  Its objective is the greatest number of answers an outcome leaves possible (`worst_le_iff`), and the
-first schema ranked attains the least value among the ranked ones (`ranking_optimal`).  The other schemas are not
-compared, and a schema whose outcomes restate the question can come first
-(`Cascade.Observation.Example.same_score`).
-
-Open: which observation of a presentation should be made next, when no catalogue is supplied?  To state it one has to
-supply the observations a presentation allows and an objective; the ranking over a supplied catalogue is the only choice
-here with an objective.
-
-Open: under what assumption is a schema safe to use?  `Inquiry.Obs` has only a name and outcomes, and nothing represents
-the performing of an observation, so both an account of performance and what counts as harm have to be supplied.
+possible answer.  Its objective is the greatest number of answers an outcome leaves possible (`worst_le_iff`, for a
+sound solver on a `Ready` input), and the first schema ranked attains the least value among the ranked ones
+(`ranking_optimal`).
 -/
 
 set_option autoImplicit false
@@ -46,7 +38,8 @@ theorem ranking_optimal {I : Input} {q : Question} {cat : List Obs} {focus : Lis
         and_assoc, eq_comm (a := y)]
   have hs : (x :: l).Pairwise fun a b => a.2 ≤ b.2 := by
     rw [← h]
-    exact (List.pairwise_mergeSort (fun a b c => by simpa using le_trans) (fun a b => by simpa using le_total _ _) _).imp
+    exact (List.pairwise_mergeSort (fun a b c => by simpa using le_trans)
+      (fun a b => by simpa using le_total _ _) _).imp
       (by simp)
   refine ⟨(mem x).1 (by simp), fun r hr A h1 h2 h3 => ?_⟩
   rcases List.mem_cons.1 ((mem _).2 ⟨r, hr, A, h1, h2, h3, rfl⟩) with e | hl
@@ -67,7 +60,8 @@ theorem worst_le_iff {σ : Solver} (hσ : σ.Sound) {I : Input} {q : Question} {
     induction l with
     | nil => simp
     | cons a l ih => intro i; simp [ih, and_assoc]
-  have key : ∀ o < m.outs.length, (outPoss (σ (cond I (m.out o)) q b)).card = {a | Field I q m a o}.ncard := fun o ho => by
+  have key : ∀ o < m.outs.length, (outPoss (σ (cond I (m.out o)) q b)).card = {a | Field I q m a o}.ncard :=
+      fun o ho => by
     rw [card_eq_ncard]; congr 1; ext a; exact slices_poss hσ hr hall ho a
   show ((slices σ I q m b).map _).foldl max 0 ≤ k ↔ _
   simp only [fold, zero_le, true_and, slices, List.map_map, List.forall_mem_map, List.mem_range, Function.comp_def]

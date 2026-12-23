@@ -18,7 +18,7 @@ set_option autoImplicit false
 
 namespace Cascade.Inquiry.ChangeVersusRevision
 
-open Observation.Filtering (post)
+open _root_.Organization.Incidence (exImg)
 
 variable {W : Type}
 
@@ -27,7 +27,7 @@ theorem present_sufficient_fallback_iff (τ : W → W → Prop) (A₀ ψ F : Set
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ → present H = present H' →
         (if (H ∩ before ψ).Nonempty then present (H ∩ before ψ) else F) =
           if (H' ∩ before ψ).Nonempty then present (H' ∩ before ψ) else F) ↔
-      (∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) ∨ ∃ w', F = {w'} ∧ post τ (A₀ ∩ ψ) = {w'} := by
+      (∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) ∨ ∃ w', F = {w'} ∧ exImg τ (A₀ ∩ ψ) = {w'} := by
   constructor
   · intro h
     refine or_iff_not_imp_left.2 fun hc => ?_
@@ -66,8 +66,8 @@ theorem present_sufficient_fallback_iff (τ : W → W → Prop) (A₀ ψ F : Set
 theorem single_present_not_constant :
     (¬ ∀ w', Set.univ ∩ pred (fun _ v : Bool => v = false) w' ⊆ {false} ∨
         Set.univ ∩ pred (fun _ v : Bool => v = false) w' ∩ {false} = ∅) ∧
-      post (fun _ v : Bool => v = false) (Set.univ ∩ {false}) = {false} := by
-  refine ⟨fun h => ?_, by ext v; simp [post]⟩
+      exImg (fun _ v : Bool => v = false) (Set.univ ∩ {false}) = {false} := by
+  refine ⟨fun h => ?_, by ext v; simp [exImg]⟩
   rcases h false with h | h
   · exact absurd (h ⟨trivial, rfl⟩ : true ∈ ({false} : Set Bool)) (by simp)
   · exact h.subset ⟨⟨trivial, rfl⟩, rfl⟩

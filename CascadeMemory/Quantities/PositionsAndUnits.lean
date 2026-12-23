@@ -1,15 +1,17 @@
 import Cascade.Observation
+import Mathlib.Algebra.Order.Group.Defs
+import Mathlib.Algebra.Order.Group.Unbundled.Basic
 import Mathlib.Tactic.Abel
 
 /-!
-# What a relative position and a unit add
+# Relative positions and units
 
 A quantity `p` borne by each bearer gives the relative positions `p b - p a`. These answer exactly the questions that do
-not change when every bearer's quantity is shifted by the same amount. So whether one bearer lies between two others can
-be asked of either, and whether a bearer reaches a stipulated level needs the quantity.
+not change when every bearer's quantity is shifted by the same amount (`relativePosition_resolves_iff`).
 
 A unit is the map from numbers to the values they report. When distinct numbers name distinct values in one of two
-reports, equality of numbers stands for equality of values, whatever the numbers, exactly when both reports use one map.
+reports, equality of numbers stands for equality of values, whatever the numbers, exactly when both reports use one map
+(`numbers_compare_iff_same_unit`).
 -/
 
 set_option autoImplicit false
@@ -26,6 +28,22 @@ theorem relativePosition_resolves_iff {B G A : Type} [Nonempty B] [AddCommGroup 
   have : p b - p o = p' b - p' o := congrFun (congrFun e o) b
   rw [← sub_add_cancel (p b) (p o), this]
   abel
+
+theorem relativePosition_resolves_between {B G : Type} [Nonempty B] [AddCommGroup G] [LE G] [AddRightMono G]
+    [AddRightReflectLE G] (a b c : B) : Observation.Resolves Set.univ (fun (p : B → G) a b => p b - p a)
+      fun p => p a ≤ p b ∧ p b ≤ p c :=
+  (relativePosition_resolves_iff _).2 fun p d => by simp
+
+theorem relativePosition_not_resolves_level {B G : Type} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
+    [Nontrivial G] (a : B) (l : G) :
+    ¬ Observation.Resolves Set.univ (fun (p : B → G) a b => p b - p a) fun p => l ≤ p a := by
+  have : Nonempty B := ⟨a⟩
+  obtain ⟨d, hd⟩ := exists_zero_lt (α := G)
+  rw [relativePosition_resolves_iff]
+  intro h
+  have := h (fun _ => l) (-d)
+  simp only [le_refl, eq_iff_iff, iff_true] at this
+  exact absurd this (by simpa using hd)
 
 theorem numbers_compare_iff_same_unit {N V : Type*} {u v : N → V} (hu : Function.Injective u) :
     (∀ a b, u a = v b ↔ a = b) ↔ u = v :=

@@ -5,11 +5,12 @@ import Mathlib
 /-!
 # How much of the first reading a command needs
 
-One command is chosen from a signal `σ b` of the first reading `b`; everything else arrives later.  The signal
-suffices exactly when after each of its values one command separates for all readings with that value, so the
-least number of values is the least number of commands of which every reading has one that separates.  For
-Holds/Follows a signal suffices exactly when it splits the menu, and the threshold rule works on inexact
-readings with errors below `1 / 2`.
+One command is chosen from a signal `σ b` of the first reading `b`; everything else arrives later.  The signal suffices
+exactly when after each of its values one command separates for all readings with that value (`signalSuffices_iff`), and
+some signal with values in `K` suffices exactly when there are commands indexed by `K` of which every reading has one
+that separates (`exists_signalSuffices_iff`).  For Holds/Follows a signal suffices exactly when it is not constant on
+the menu (`HoldsFollows.signalSuffices_iff_nontrivial`), and the threshold rule works on inexact readings with errors
+below `ε` exactly when `ε ≤ 1 / 2` (`HoldsFollows.threshold_tolerates_iff`).
 -/
 
 set_option autoImplicit false
@@ -41,10 +42,10 @@ theorem signalSuffices_iff_reportSuffices {ι O : Type} {P : Hist Y 1 → Prop} 
   rw [signalSuffices_iff]
   refine forall_congr' fun k => ⟨?_, ?_⟩
   · rintro ⟨u, hu, h⟩
-    exact ⟨.stop ⟨u, hu⟩, trivial, fun b hb => h b hb.2⟩
+    exact ⟨.done ⟨u, hu⟩, trivial, fun b hb => h b hb.2⟩
   · rintro ⟨s, hw, hs⟩
     cases s with
-    | stop u => exact ⟨u.1, u.2, fun b hb => hs b ⟨trivial, hb⟩⟩
+    | done u => exact ⟨u.1, u.2, fun b hb => hs b ⟨trivial, hb⟩⟩
     | ask i k => exact hw.elim
 
 theorem exists_signalSuffices_iff {P : Hist Y 1 → Prop} :
@@ -60,8 +61,6 @@ theorem exists_signalSuffices_iff {P : Hist Y 1 → Prop} :
 
 namespace HoldsFollows
 
-/-- With all real commands every non-constant signal suffices; on a menu of two settings, exactly those that
-tell the two apart. -/
 theorem signalSuffices_iff_nontrivial {σ : ℝ → K} :
     SignalSuffices S E σ ↔ (σ '' S).Nontrivial := by
   have good (u b : ℝ) : (∀ y, ¬ E (b, u, y)) ↔ b ≠ u :=
@@ -76,7 +75,6 @@ theorem signalSuffices_iff_nontrivial {σ : ℝ → K} :
     obtain ⟨_, ⟨u, hu, rfl⟩, hk⟩ := h.exists_ne k
     exact ⟨u, hu, fun b hb => (good u b).2 fun e => hk (e ▸ hb)⟩
 
-/-- The rule sees `b'` while the setting is `b`. -/
 theorem threshold_tolerates_iff {ε : ℝ} :
     (∀ b b' y : ℝ, |b' - b| < ε → ¬ E (b, (threshold.2 b').1, y)) ↔ ε ≤ 1 / 2 := by
   have val (b' : ℝ) : (threshold.2 b').1 = if b' ≤ 1 / 2 then 1 else 0 := rfl

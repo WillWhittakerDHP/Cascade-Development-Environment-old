@@ -5,9 +5,9 @@ import CascadeMemory.Support.Relevance.Examples.AlternativeSlots
 /-!
 # Contracts as a box of readings, and as premises
 
-At a fixed situation the readings of a joint question that lie within the contracts at its essential instances form a box,
-so the junta theorem holds on them.  The essential instances are the least set of instances at which it is enough to check
-a reading against its contract, whatever the contracts, provided each allows some value.
+At a fixed situation the readings of a joint question that lie within the contracts at its essential instances form a
+box, so the junta theorem holds on them.  The essential instances are the least set of instances at which it is enough
+to check a reading against its contract, whatever the contracts, provided each allows some value.
 
 For one box the sets of instances enough to check are the excluding sets of a premise catalogue whose premise `i` says
 that the reading keeps contract `i`.  For the constraint `T1 ∨ T2` with both contracted true, each of these premises is
@@ -44,8 +44,6 @@ theorem withinEss_junta :
     fun x _ y _ => determines_read J s q x trivial y trivial
   exact ⟨hK, hg, graft_relevant_iff_flip hg _ hd, (graft_least hg _ hd).1⟩
 
-/-- When `K p` says that a value lies within the contract bounds at `p`, evaluated at `s`, checking a reading against `K` on
-this set of instances is by definition `Form.Joint.JInput.WithinEss`. -/
 theorem essential_least_gate :
     IsLeast {E | ∀ K : String × List ℕ → Prop → Prop, (∀ p, ∃ b, K p b) → GateSound (outF J s q) E K}
       {p | J.Essential s q p} := by
@@ -57,7 +55,6 @@ end JointPotentialBridge
 namespace Limits.OrBox
 open Examples.Disjunction
 
-/-- The premises "instance `i` is true" against the answer `false` to `σ 0 ∨ σ 1`. -/
 theorem alternative_premises :
     (∀ S : Set (Fin 2), IsSupport Set.univ (fun i σ => σ i = true) ff {false} Set.univ S ↔ ∃ i, S = {i}) ∧
       ∀ i, ¬ Essential Set.univ (fun i σ => σ i = true) ff {false} Set.univ i := by
@@ -85,9 +82,9 @@ end Limits.OrBox
 namespace Examples.AlternativeSlots
 open _root_.Form Form.Joint Form.Joint.JInput Form.JointSlotsDemo Form.JointPotentialDemo JointPotentialBridge
 
-/-- The contribution of `T1 ∨ T2` to a question that reads no slot is the disjunction of its two instances. -/
 theorem outF_or {m1 m2 : SF Arg} {s : JSit} (hs : (Jor m1 m2).Potential s) :
-    ∃ a, ∀ x, outF (Jor m1 m2) s qAttr x = open Classical in if x ("T1", [0]) ∨ x ("T2", [0]) then some a else none := by
+    ∃ a, ∀ x, outF (Jor m1 m2) s qAttr x =
+      open Classical in if x ("T1", [0]) ∨ x ("T2", [0]) then some a else none := by
   have h0 : s.ref 0 = some 0 := by
     have := (potential_frame _ hs).dom 0
     simpa [candOf, Jor] using this

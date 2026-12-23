@@ -4,17 +4,19 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # What a withdrawn node is relaxed to
 
-Give every withdrawn node of a join tree the relation that `rel` lists for its schema, whatever it is.  The full join is
-then `J D T` cut down by these relations at the withdrawn nodes (`fullJoin_relax_eq`), and with running intersection the
-pass is exact for this set at every node (`feasibleAt_relax_iff`).  So `rel` has to cover the restrictions of all tuples
-only at the withdrawn nodes, for `Relaxation.fullJoin_relax` and `Relaxation.exact_at_withdrawn` to hold.  A list that
-covers every schema exists iff there are finitely many values or no coordinates (`exists_covers_iff`).
+Give every withdrawn node of a join tree the relation that `rel` lists for its schema, whatever it is. The full join
+is then `J D T` cut down by these relations at the withdrawn nodes (`fullJoin_relax_eq`), and with running
+intersection the pass is exact for this set at every node (`feasibleAt_relax_iff`). So the conclusions of
+`Relaxation.fullJoin_relax` and `Relaxation.exact_at_withdrawn` hold if `rel` covers the restrictions of all tuples at
+the withdrawn nodes. A list that covers every schema exists iff there are finitely many values or no coordinates
+(`exists_covers_iff`).
 
 On a carrier `Γ` a withdrawn node can be given the restrictions of the members of `Γ` instead of all tuples.  The full
 join then contains `Γ ∩ J D T`, and equals it iff `Γ` contains every member of `J D T` that agrees on each withdrawn
 schema with some member of `Γ` (`fullJoin_relax_carrier`).  This holds if `Γ` is the join of its restrictions to the
-schemas and every other node allows only restrictions of `Γ`.  In general the pass is not exact for `Γ ∩ J D T`, even at
-the withdrawn node (`carrier_not_exact`).
+schemas and every other node allows only restrictions of `Γ` (`fullJoin_relax_carrier_of_join`).  In general the pass is
+not exact for `Γ ∩ J D T`, even at the withdrawn node: `carrier_not_exact` has the diagonal of `Bool → Bool` as carrier,
+a withdrawn root that reads one coordinate and a child that reads the other.
 -/
 
 set_option autoImplicit false
@@ -59,8 +61,19 @@ theorem fullJoin_relax_carrier {Γ : Set (K → V)}
   simp only [hrel]
   exact ⟨fun h u hu hg => (h ⟨hu, hg⟩).1, fun h u hu => ⟨h u hu.1 hu.2, hu.1⟩⟩
 
-/-- The carrier is the diagonal, listed by `diag`, so relaxing to its restrictions is relaxing to `diag`.  The root reads
-the first coordinate and is withdrawn; its child asks that the second is `true`.  The pass keeps `false` at the root. -/
+theorem fullJoin_relax_carrier_of_join {Γ : Set (K → V)}
+    (hrel : ∀ (S : List K) (u : K → V), (∃ t ∈ rel S, ∀ k ∈ S, t k = u k) ↔ ∃ g ∈ Γ, ∀ k ∈ S, g k = u k)
+    (hΓ : ∀ u, (∀ p U, T.sub p = some U → ∃ g ∈ Γ, ∀ k ∈ U.S, g k = u k) → u ∈ Γ)
+    (hR : ∀ p U, T.sub p = some U → D p = false → ∀ t ∈ U.R, ∃ g ∈ Γ, ∀ k ∈ U.S, g k = t k) :
+    (relax rel D T).FullJoin = Γ ∩ Relaxation.J D T := by
+  refine (fullJoin_relax_carrier hrel).2.2 fun u hu h => hΓ u fun p U hp => ?_
+  cases hD : D p with
+  | true => exact h p U hp hD
+  | false =>
+    obtain ⟨t, ht, e⟩ := hu p U hp hD
+    obtain ⟨g, hg, e'⟩ := hR p U hp hD t ht
+    exact ⟨g, hg, fun k hk => (e' k hk).trans (e k hk)⟩
+
 theorem carrier_not_exact :
     let diag : List (Bool → Bool) := [fun _ => false, fun _ => true]
     let T : RelTree Bool Bool := ⟨[false], [], .cons [true] [fun _ => true] .nil .nil⟩

@@ -2,12 +2,11 @@ import CascadeMemory.Withdrawal.Cuts.TwoNode
 import CascadeMemory.Withdrawal.Windows.Examples.StarredTriangle
 
 /-!
-# A007: the starred triangle with `e13` withdrawn, derived by the path theorem (item 4)
+# The starred triangle with `e13` withdrawn, as a path
 
-The triangle with `e13` withdrawn is the path `x1 – x2 – x3` with `E12 = E23 = {01, 10, ★★}`.
-The field on `(x1, x3)` is derived from `Cascade.Withdrawal.Cuts.TwoNode.path_field_all`, not by
-enumerating triples; the result agrees with the enumerated
-`Windows.Examples.StarredTriangle.field_e13_J_e13`.
+The triangle with `e13` withdrawn is the path `x1 – x2 – x3` with `E12 = E23 = {01, 10, ★★}` (`triangle_e13_eq_path`).
+Its field on `(x1, x3)` is the composition `E12 ; E23 = {00, 11, ★★}` (`chain_odd_odd`, `chain_eq_enumerated`).  With
+`e12` withdrawn as well the field is every pair (`path_withdraw_first`).
 -/
 
 namespace Cascade.Withdrawal.Cuts.TwoNode.Examples.StarredTriangle
@@ -24,8 +23,6 @@ def toPath (t : Triple) : ℕ → Val
   | 1 => t.2.1
   | _ + 2 => t.2.2
 
-/-- The triangle's field on `e13 = (x1, x3)` after withdrawing `e13` is the path field on
-`(x 0, x 2)` of the two-window path with windows `odd, odd`. -/
 theorem triangle_e13_eq_path :
     proj e13 '' J Set.univ proj win {e13} =
       (fun x : ℕ → Val => (x 0, x 2)) '' J Set.univ pathπ (fun _ => odd) {k | 2 ≤ k} := by
@@ -44,7 +41,6 @@ theorem triangle_e13_eq_path :
     · exact hx 1 (by simp)
     · exact absurd rfl hi
 
-/-- `E12 ; E23 = {00, 11, ★★}` for `E12 = E23 = {01, 10, ★★}` (with the trailing diagonal). -/
 theorem chain_odd_odd : chain 2 (fun _ => odd) = {(z, z), (o, o), (s, s)} := by
   ext ⟨u, w⟩
   simp only [chain, rcomp, odd, win_eq, Set.mem_ofPred_eq, Set.mem_insert_iff,
@@ -58,30 +54,20 @@ theorem chain_odd_odd : chain 2 (fun _ => odd) = {(z, z), (o, o), (s, s)} := by
     · exact ⟨z, by simp, o, by simp, rfl⟩
     · exact ⟨s, by simp, s, by simp, rfl⟩
 
-/-- **Item 4.** The triangle's field on `e13` after withdrawing `e13`, derived by the path theorem:
-`{00, 11, ★★}`.  This is the statement of `Windows.Examples.StarredTriangle.field_e13_J_e13`, which
-is proved there by enumerating triples; the derivation is kept here as a second proof of that one
-statement. -/
+/-- `Windows.Examples.StarredTriangle.field_e13_J_e13` from the path theorem `path_field_all`. -/
 example :
     proj e13 '' J Set.univ proj win {e13} = {(z, z), (o, o), (s, s)} := by
   rw [triangle_e13_eq_path, path_field_all, chain_odd_odd]
 
-/-- The derived field agrees with the enumerated one
-(`Windows.Examples.StarredTriangle.field_e13_J_e13`): the composition `E12 ; E23` is the enumerated
-field. -/
 theorem chain_eq_enumerated :
     chain 2 (fun _ => odd) = proj e13 '' J Set.univ proj win {e13} := by
   rw [chain_odd_odd, field_e13_J_e13]
 
-/-- Same instance through the withdrawal form: on the three-coordinate path with nothing
-withdrawn, `relax` changes nothing. -/
 theorem path_with_empty_withdrawal :
     (fun x : ℕ → Val => (x 0, x 2)) '' J Set.univ pathπ (fun _ => odd) (∅ ∪ {k | 2 ≤ k}) =
       {(z, z), (o, o), (s, s)} := by
   rw [Set.empty_union, path_field_all, chain_odd_odd]
 
-/-- Boundary case: withdrawing window `0` (`e12`) relaxes it to the full relation, and the field
-becomes `univ ; E23 = Val × Val` (every pair). -/
 theorem path_withdraw_first :
     (fun x : ℕ → Val => (x 0, x 2)) '' J Set.univ pathπ (fun _ => odd) ({0} ∪ {k | 2 ≤ k}) =
       Set.univ := by

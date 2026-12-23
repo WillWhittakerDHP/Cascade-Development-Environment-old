@@ -1,6 +1,6 @@
 import Cascade.Observation
+import CascadeMemory.Histories.Time.TimeInConditions
 import Mathlib.Topology.Instances.Real.Lemmas
-import Pinned.BookIIIPreparation.BookIII.Source.HistDuration
 
 /-!
 # The temporal scope of a condition
@@ -17,41 +17,29 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.Time
 
-open ASIMath ASIMath.Inquiry ASIMath.Dynamics ASIMath.Duration Set Topology
+open Set Topology
 
 universe u
 
 /-- States move only at occurrences: every segment is constant. -/
-def steady (V : Type u) : Dyn ℝ V where
-  L :=
-    { Adm := fun a b p => ∀ t, a ≤ t → t ≤ b → p t = p a
-      ext := fun h hp t h1 h2 => by rw [← h t h1 h2, ← h _ le_rfl (h1.trans h2), hp t h1 h2]
-      glue := fun hab _ h₁ h₂ t h1 h2 => (le_total t _).elim (h₁ t h1) fun h => (h₂ t h h2).trans (h₁ _ hab le_rfl)
-      mono := fun h1 h2 h3 hp t ht1 ht2 => (hp t (h1.trans ht1) (ht2.trans h3)).trans (hp _ h1 (h2.trans h3)).symm }
+noncomputable def steady (V : Type u) : SegmentLaw ℝ V where
+  L := .const id
   Φ := fun _ => True
-  E := fun _ _ => True
   formed := fun _ _ _ _ => trivial
   unit := fun _ _ _ _ _ _ => rfl
-  ev_valid := fun _ => ⟨trivial, trivial⟩
 
 variable {V : Type u}
-
-theorem stepList_append {O : Type*} {D : Dyn ℝ V} {Ev : O → V → V → Prop} :
-    ∀ {a b c : ℝ} {x y z : V} (h : Hist D Ev a b x y) (r : Hist D Ev b c y z),
-      (h.append r).stepList = h.stepList ++ r.stepList
-  | _, _, _, _, _, _, .done _ _ _, _ => rfl
-  | _, _, _, _, _, _, .seg _ _ _ _ h, r => stepList_append h r
-  | _, _, _, _, _, _, .evt _ _ h, r => congrArg (List.cons _) (stepList_append h r)
 
 /-- Histories in which states move only at occurrences, and an occurrence may take any state to any other. -/
 abbrev Steady (V : Type u) (a c : ℝ) (x y : V) := Hist (steady V) (fun (_ : Unit) _ _ => True) a c x y
 
 /-- The state is `x` throughout `[a, c]`, without occurrences. -/
-def still {a c : ℝ} (h : a ≤ c) (x : V) : Steady V a c x x :=
+noncomputable def still {a c : ℝ} (h : a ≤ c) (x : V) : Steady V a c x x :=
   .seg (fun _ => x) h (fun _ _ _ => rfl) rfl (.done c x trivial)
 
 /-- The state is `x` from `0` to `1` and `y` from `1` to `2`, with one occurrence, at `1`. -/
-def jump (x y : V) : Steady V 0 2 x y := (still zero_le_one x).append (.evt () trivial (still one_le_two y))
+noncomputable def jump (x y : V) : Steady V 0 2 x y :=
+  (still zero_le_one x).append (.evt () trivial (still one_le_two y))
 
 theorem jump_visits {x y v : V} {t : ℝ} :
     (jump x y).Visits t v ↔ (0 ≤ t ∧ t ≤ 1 ∧ v = x) ∨ (1 ≤ t ∧ t ≤ 2 ∧ v = y) := by
@@ -62,11 +50,10 @@ theorem jump_visits {x y v : V} {t : ℝ} :
   · rintro (h | h)
     exacts [.inl h, .inr (.inr (.inl h))]
 
-/-- What a question about a condition has to name besides the condition: a side of the `i`-th occurrence (counted from
+/-- What a question about a condition names besides the condition: a side of the `i`-th occurrence (counted from
 `0`), a set of times with `some` or `all`, or a transition, here the loss of the condition at the `i`-th occurrence.
 `some {t}` and `all {t}` read an instant from any side and from all sides.  Occurrences that share an instant are taken
-in the order the history gives them, and the states between them count as present at that instant.  The state may be an
-organization together with a state of it, so that the condition is one of the whole and the organization may vary. -/
+in the order the history gives them, and the states between them count as present at that instant. -/
 inductive Scope
   | before (i : ℕ)
   | after (i : ℕ)
@@ -74,7 +61,7 @@ inductive Scope
   | all (S : Set ℝ)
   | loss (i : ℕ)
 
-variable {O : Type*} {D : Dyn ℝ V} {Ev : O → V → V → Prop} {a c : ℝ} {x y : V}
+variable {O : Type*} {D : SegmentLaw ℝ V} {Ev : O → V → V → Prop} {a c : ℝ} {x y : V}
 
 /-- The condition `P` holds of the history `h` in the scope. -/
 def Scope.Holds (P : V → Prop) (h : Hist D Ev a c x y) : Scope → Prop
@@ -84,8 +71,6 @@ def Scope.Holds (P : V → Prop) (h : Hist D Ev a c x y) : Scope → Prop
   | all S => ∀ t ∈ S, t ∈ h.timesAll P
   | loss i => ∃ s, h.stepList[i]? = Option.some s ∧ P s.pre ∧ ¬ P s.post
 
-/-- `P` is true of some state and false of another.  `S` may be the instant `{1}` of the occurrence, or a window around
-it. -/
 theorem scope_undetermined {V : Type} {P : V → Prop} {x y : V} (hx : P x) (hy : ¬ P y) {S : Set ℝ} (hS : 1 ∈ S) :
     let reads (q : Scope) (p : V × V) : Prop := q.Holds P (jump p.1 p.2)
     [Scope.before 0, .after 0, .some S, .all S, .loss 0].Pairwise fun q r =>
@@ -121,8 +106,6 @@ theorem scope_undetermined {V : Type} {P : V → Prop} {x y : V} (hx : P x) (hy 
     | (refine key (x, y) (y, y) ?_ ?_ <;> simp [hx, hy]; done)
     | (refine key (y, x) (y, y) ?_ ?_ <;> simp [hx, hy])
 
-/-- "On at `t`", for a history on exactly at the times in `U`, can mean on just before `t` (the left limit), on at `t`
-(the value) or on just after `t` (the right limit). -/
 theorem exists_three_readings (t : ℝ) (p q r : Prop) :
     ∃ U : Set ℝ, (p ∧ U ∈ 𝓝[<] t ∨ ¬ p ∧ Uᶜ ∈ 𝓝[<] t) ∧ (t ∈ U ↔ q) ∧ (r ∧ U ∈ 𝓝[>] t ∨ ¬ r ∧ Uᶜ ∈ 𝓝[>] t) := by
   refine ⟨{s | s < t ∧ p ∨ s = t ∧ q ∨ t < s ∧ r}, ?_, by simp, ?_⟩
@@ -131,21 +114,18 @@ theorem exists_three_readings (t : ℝ) (p q r : Prop) :
   · by_cases h : r <;> simp only [h, true_and, false_and, not_true, not_false_iff, or_false, false_or] <;>
       filter_upwards [self_mem_nhdsWithin] with s (hs : t < s) <;> simp [hs, hs.ne', hs.le]
 
-/-- The histories have continuous profiles, one span, equal ends and no occurrences. -/
 theorem ends_and_log_leave_duration :
-    ∃ (D : Dyn ℝ ℝ) (h h' : Hist D (fun (_ : Unit) _ _ => True) 0 4 9 9), h.ops = [] ∧ h'.ops = [] ∧
+    ∃ (D : SegmentLaw ℝ ℝ) (h h' : Hist D (fun (_ : Unit) _ _ => True) 0 4 9 9), h.ops = [] ∧ h'.ops = [] ∧
       h.TimeIn (8 ≤ ·) 0 4 4 ∧ h'.TimeIn (8 ≤ ·) 0 4 2 := by
-  let D : Dyn ℝ ℝ :=
+  let D : SegmentLaw ℝ ℝ :=
     { L :=
         { Adm := fun a b p => ContinuousOn p (Icc a b)
           ext := fun h hp => hp.congr fun t ht => (h t ht.1 ht.2).symm
           glue := fun hab hbc h₁ h₂ => Icc_union_Icc_eq_Icc hab hbc ▸ h₁.union_of_isClosed h₂ isClosed_Icc isClosed_Icc
           mono := fun h1 _ h3 hp => hp.mono (Icc_subset_Icc h1 h3) }
       Φ := fun _ => True
-      E := fun _ _ => True
       formed := fun _ _ _ _ => trivial
-      unit := fun _ _ _ => continuousOn_const
-      ev_valid := fun _ => ⟨trivial, trivial⟩ }
+      unit := fun _ _ _ => continuousOn_const }
   have run (p : ℝ → ℝ) (hp : Continuous p) (x y : ℝ) (h0 : p 0 = x) (h4 : p 4 = y) :
       ∃ h : Hist D (fun (_ : Unit) _ _ => True) 0 4 x y, h.ops = [] ∧
         ∀ t, 0 < t → t < 4 → (t ∈ h.timesAny (8 ≤ ·) ↔ 8 ≤ p t) := by

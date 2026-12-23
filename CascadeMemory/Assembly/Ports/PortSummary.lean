@@ -5,8 +5,9 @@ import Mathlib.Logic.Relation
 
 `B i` are blocks, `Rl i` step relations inside them, and `Glob Rl` is their union.  A bearer is *shared* when it lies in
 two distinct blocks.  The port summary of block `i` is local reach `(Rl i)*` between shared bearers of `B i`, and
-`PortStep` is the union of the summaries.  Reach in the union factors through them (`reach_iff_factored`); the blocks
-and their shared bearers alone do not determine it (`membership_not_summary`).
+`PortStep` is the union of the summaries.  If the step relations stay inside their blocks, reach in the union factors
+through the summaries and the local reach of the two end blocks (`reach_iff_factored`).  The blocks and their shared
+bearers alone do not determine it (`membership_not_summary`).
 -/
 
 namespace Cascade.Assembly.Ports
@@ -46,7 +47,6 @@ theorem port_le_glob {B : ι → Set X} {Rl : ι → X → X → Prop} {p q : X}
     obtain ⟨i, _, _, _, _, hr⟩ := hs
     exact ih.trans (local_le_glob hr)
 
-/-- The end of a nonempty local walk lies in the block. -/
 theorem end_mem {B : ι → Set X} {Rl : ι → X → X → Prop}
     (hB : ∀ i a b, Rl i a b → a ∈ B i ∧ b ∈ B i) {i : ι} {a b : X}
     (h : ReflTransGen (Rl i) a b) : a = b ∨ b ∈ B i := by
@@ -54,11 +54,6 @@ theorem end_mem {B : ι → Set X} {Rl : ι → X → X → Prop}
   · exact Or.inl h.symm
   · exact Or.inr (hB i c b hcb).2
 
-/-- **Port-summary factorization.**  Reach across the assembly holds iff the endpoints are equal,
-or one block's local relation carries the walk, or the walk leaves the first block at a shared
-bearer, runs through port summaries only, and enters the last block at a shared bearer.  So reach
-is a function of every block's port summary together with the local relations of the two end
-blocks.  The hypothesis `hB` (local relations stay inside their blocks) is the only premise. -/
 theorem reach_iff_factored [DecidableEq ι] {B : ι → Set X} {Rl : ι → X → X → Prop}
     (hB : ∀ i a b, Rl i a b → a ∈ B i ∧ b ∈ B i) (x y : X) :
     ReflTransGen (Glob Rl) x y ↔ Factored B Rl x y := by
@@ -93,8 +88,6 @@ theorem reach_iff_factored [DecidableEq ι] {B : ι → Set X} {Rl : ι → X �
     · exact local_le_glob hi
     · exact (local_le_glob hxp).trans ((port_le_glob hpq).trans (local_le_glob hqy))
 
-/-- **Reuse.**  Two assemblies on the same blocks with the same port summaries, and the same local
-reach in every block, have the same reach.  (Sharper: only the end blocks' local reach is read.) -/
 theorem reach_congr [DecidableEq ι] {B : ι → Set X} {Rl Rl' : ι → X → X → Prop}
     (hB : ∀ i a b, Rl i a b → a ∈ B i ∧ b ∈ B i)
     (hB' : ∀ i a b, Rl' i a b → a ∈ B i ∧ b ∈ B i)
@@ -110,10 +103,10 @@ theorem reach_congr [DecidableEq ι] {B : ι → Set X} {Rl Rl' : ι → X → X
   unfold Factored
   simp only [hloc, hps]
 
-/-! ### Membership and ports do not supply the summary
+/-! ### Equal blocks with different reach
 
 Blocks `{0,1}` and `{1,2}` on `Fin 3`.  In `R1` the second block carries `1 → 2`; in `R2` it
-carries nothing.  Same blocks, hence the same shared bearers; different reach. -/
+carries nothing. -/
 
 def Bex : Bool → Set (Fin 3)
   | false => {x | x = 0 ∨ x = 1}
@@ -173,7 +166,6 @@ theorem R2_no_reach : ¬ ReflTransGen (Glob R2) 0 2 := by
         exact h'.elim
   exact fun h => key 0 2 h rfl rfl
 
-/-- Same blocks, different reach: membership and port identity do not supply the summary. -/
 theorem membership_not_summary :
     (∀ i a b, R1 i a b → a ∈ Bex i ∧ b ∈ Bex i) ∧ (∀ i a b, R2 i a b → a ∈ Bex i ∧ b ∈ Bex i) ∧
       ReflTransGen (Glob R1) 0 2 ∧ ¬ ReflTransGen (Glob R2) 0 2 :=

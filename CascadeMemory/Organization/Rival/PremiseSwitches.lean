@@ -1,10 +1,17 @@
 import Organization.Rival
 import Mathlib.Data.Fintype.Card
 
+/-!
+# How many switches a translation of premises needs
+
+If every premise contributes a set of switches and all switches are on exactly when all premises are present, there are
+at least as many switches as premises (`switch_lower_bound`), and as many suffice (`switch_bound_attained`).  So four
+premises cannot be translated to two exclusions in this way (`no_four_to_two`).
+-/
+
 namespace Cascade.Organization.Rival.PremiseSwitches
 
-/-- Each present premise contributes a set of target switches. The translation unions
-    these contributions and the target requests every switch. -/
+/-- Premise `i` turns on the switches `j` with `contributes i j`; every switch is on iff every premise is present. -/
 def ExactSwitches (n m : Nat) (contributes : Fin n → Fin m → Prop) : Prop :=
   ∀ T : Set (Fin n), (∀ j, ∃ i ∈ T, contributes i j) ↔ T = Set.univ
 
@@ -43,7 +50,6 @@ theorem switch_bound_attained (n : Nat) : ExactSwitches n n (· = ·) := by
   · rintro rfl i
     exact ⟨i, Set.mem_univ _, rfl⟩
 
-/-- The size obstruction in the four-premise, two-exclusion rival. -/
 theorem no_four_to_two : ¬ ∃ f, ExactSwitches 4 2 f := by
   rintro ⟨f, h⟩
   have := switch_lower_bound h

@@ -5,11 +5,13 @@ import Mathlib.Order.Zorn
 /-!
 # Coarsest completions and their joint kernels
 
-An observation matters for completion only through its kernel on the family.  On the family, `o` completes `s`
-for `q` when `E ⊓ S ≤ Q` for the kernels `E`, `S`, `Q` of `o`, `s`, `q` (`resolves_pair_iff_inf_le`).  Every
-completion lies below a coarsest one, and one that forgets everything `q` forgets has joint kernel exactly
-`Q ⊓ S`; so some coarsest completion is always exact.  All of them are, exactly when there are no two situations
-with the same `s` and `q` beside an unsettled `s`-cell other than theirs (`coarsest_exact_iff`).
+An observation matters for completion only through its kernel on the family.  On the family, `o` completes `s` for `q`
+when `E ⊓ S ≤ Q` for the kernels `E`, `S`, `Q` of `o`, `s`, `q` (`resolves_pair_iff_inf_le`).  Every completion lies
+below a coarsest one (`exists_coarsest_completion`), and one that forgets everything `q` forgets has joint kernel
+exactly `Q ⊓ S` (`exact_of_le`); so some coarsest completion is always exact (`exists_exact_coarsest`).  All of them
+are, exactly when there are no two situations with the same `s` and `q` beside an unsettled `s`-cell other than theirs
+(`coarsest_exact_iff`): so it is in `Examples.XorAxis`, and not in the five points of `Examples.FinerJoint`
+(`Examples.coarsest_exact_xor_not_fivePoint`).
 -/
 
 set_option autoImplicit false
@@ -97,8 +99,6 @@ end Cascade.Family.Expansion.Refinement
 
 namespace Cascade.Family.Expansion.Examples
 
-/-- With the first coordinate and the exclusive or, every coarsest completion is exact; in the five-point
-family one is not. -/
 theorem coarsest_exact_xor_not_fivePoint :
     (∀ E, Maximal (fun F => F ⊓ Setoid.ker XorAxis.s ≤ Setoid.ker XorAxis.q) E →
       E ⊓ Setoid.ker XorAxis.s = Setoid.ker XorAxis.q ⊓ Setoid.ker XorAxis.s) ∧

@@ -44,16 +44,12 @@ theorem clsA_spec (k l : Fin 3) (hkl : k ≠ l) (s t : Fin 6) :
   · revert k l hkl; decide
   · revert k l hkl; decide
 
-/-- Join-consistency, pointwise, with the decided join classes. -/
 theorem jc_step {e : ∀ _ : Fin 3, Set (Fin 3 × Fin 3)} (hJ : JoinConsistent va Set.univ e)
     (k l : Fin 3) (hkl : k ≠ l) (s : Fin 6) (h : va k s ∈ e k) :
     ∃ t : Fin 6, va l t ∈ e l ∧ clsA k l s = clsA k l t := by
   obtain ⟨t, ht, hst⟩ := (jimg_eq_iff.mp (hJ k trivial l trivial hkl)).1 s h
   exact ⟨t, ht, (clsA_spec k l hkl s t).mp hst⟩
 
-/-- The propositional core: the 30 pairwise implications force a realizer for each value.
-Atoms: `X·` for `xy` values `00,01,02,11,20`; `Y·` for `yz` values `00,02,11,21,10`;
-`Z·` for `xz` values `00,02,01,10,22`. -/
 theorem core (X0 X1 X2 X3 X4 Y0 Y1 Y2 Y3 Y4 Z0 Z1 Z2 Z3 Z4 : Prop)
     (a1 : X0 → Y0 ∨ Y1) (b1 : X0 → Z0 ∨ Z1) (b5 : X4 → Z4)
     (c3 : Y2 → X1) (c4 : Y3 → X2) (c5 : Y4 → X3)
@@ -68,6 +64,8 @@ theorem core (X0 X1 X2 X3 X4 Y0 Y1 Y2 Y3 Y4 Z0 Z1 Z2 Z3 Z4 : Prop)
     (Z0 → X0 ∧ Y0 ∧ Z0) ∧ (Z1 → X0 ∧ Y1 ∧ Z1) ∧
     (Z2 → (X1 ∧ Y2 ∧ Z2) ∨ (X2 ∧ Y3 ∧ Z2)) ∧ (Z3 → X3 ∧ Y4 ∧ Z3) ∧
     (Z4 → X4 ∧ Y1 ∧ Z4) := by
+  -- `X·` stands for the `xy` values `00,01,02,11,20`, `Y·` for the `yz` values `00,02,11,21,10`,
+  -- `Z·` for the `xz` values `00,02,01,10,22`
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x0
     rcases a1 x0 with y0 | y1
@@ -148,16 +146,12 @@ theorem realized (e : ∀ _ : Fin 3, Set (Fin 3 × Fin 3)) (hA : Attainable va S
   · exact ⟨4, Rm 4 (q14 hs), rfl⟩
   · exact ⟨5, Rm 5 (q15 hs), rfl⟩
 
-/-- Any two of the three pair projections determine the point. -/
 theorem two_determine : ∀ i : Fin 3, ∀ s t : Fin 6, (∀ k, k ≠ i → va k s = va k t) → s = t := by
   decide
 
-/-- No kernel is below another. -/
 theorem not_ker_le : ∀ i j : Fin 3, i ≠ j → ∃ s t : Fin 6, va j s = va j t ∧ va i s ≠ va i t := by
   decide
 
-/-- For every reading `i` (with `R` the other readings) and every `j ∈ R`,
-the first condition of the ear step (`Eliminable`) fails. -/
 theorem ear_condition_fails (R : Set (Fin 3)) (i j : Fin 3) (hi : i ∉ R) (hj : j ∈ R)
     (hU : insert i R = Set.univ) :
     ker (va i) ⊔ kerOn va R ≠ ker (va i) ⊔ ker (va j) := by

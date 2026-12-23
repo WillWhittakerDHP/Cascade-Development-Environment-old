@@ -4,25 +4,22 @@ import CascadeMemory.Observation.Recovery.NeverSeenHorizon
 # When a target has a least self-updating view beside the readings
 
 A target is augmented until its next value follows from its present value and the readings supplied to the observer.
-If the supplied readings, with the present and next value of the target, determine the next readings, one such
-augmentation leaves the least joint information (`isGreatest_jointViews`); the whole record from any date on
-determines its successor by itself.  In general the joint views are the subspaces of `mem_jointViews_iff`, whose
-condition on `A x` passes to intersections but not to sums.  So there may be no greatest one, as for any fixed
-number of consecutive readings in `ConsecutiveReadings.not_exists_isGreatest`: one reading is the plain observer,
-two are an observer with feedthrough, more are an observer that also reads ahead.
+The joint views `jointViews A R F` are the subspaces of `mem_jointViews_iff`.  If the supplied readings, with the
+present and next value of the target, determine the next readings, one such augmentation leaves the least joint
+information (`isGreatest_jointViews`).  In general there may be none: `ConsecutiveReadings.not_exists_isGreatest` has
+an example for every positive number of consecutive readings.
 
-When the supplied readings are a linear map `C`, the kernels `P` of the self-updating augmentations are the
-conditioned (relatively) invariant subspaces: some gain `L` makes `P` invariant under `A - L C`
-(`inf_ker_le_comap_iff_exists_gain`).  They are dual to the controlled invariant subspaces, are closed under
-intersections and not under sums, and so need not have a greatest one inside `ker F`.
+When the supplied readings are a linear map `C`, the kernels `P` of the self-updating augmentations are the conditioned
+invariant subspaces: some gain `L` makes `P` invariant under `A - L C` (`inf_ker_le_comap_iff_exists_gain`).
 
-In finite dimension an augmentation with the fewest coordinates always exists.  The most coordinates an augmentation
-with a given joint view can leave out is the dimension of the kernel of that view plus a constant
-(`isGreatest_finrank_augmentation`), so fewest coordinates means a joint view of least rank.  Where there is a least joint view, every augmentation with
-the fewest coordinates has it (`inf_eq_of_isGreatest`); the converse fails, even for the target's own future
-(`neverSeen_not_fewest`).
+An augmentation with kernel `P` leaves out `finrank P` coordinates.  In finite dimension the most coordinates that an
+augmentation with a given joint view can leave out is the dimension of the kernel of that view plus a constant
+(`isGreatest_finrank_augmentation`).  Where there is a least joint view, every augmentation with the fewest coordinates
+has it (`inf_eq_of_isGreatest`).  The converse fails: for `x' = (x₂, 0)` with target `x₁` and reading `x₂` the target
+alone and its two-dimensional future have the same least joint view (`neverSeen_not_fewest`).
 
-Neither the least joint view nor the fewest coordinates decides whether a stable observer without feedthrough exists
+For `x' = (2 x₁ + x₂, x₁)` with target `x₁` and reading `x₂` the target alone has the least joint view and the fewest
+coordinates, and its only closure has `N = 2`; for the full state some gain makes the error vanish after two steps
 (`least_fewest_not_stable`).
 -/
 
@@ -51,9 +48,8 @@ theorem inf_ker_le_comap_iff_exists_gain {W : Type} [AddCommGroup W] [Module K W
     simpa [LinearMap.mem_ker.1 hC] using h x hx
 
 /-- The states that a self-updating augmentation of the target `F` and the supplied readings together cannot tell
-from `0`.  `R` is the kernel of the supplied readings and `P` that of the augmented target; the inclusion
-`P ⊓ R ≤ P.comap A` is the closure condition of `Observers.functional_closure_iff`.  A larger member carries less
-joint information, so a least joint view is a greatest member. -/
+from `0`, where `R` is the kernel of the supplied readings and `P` that of the augmented target.  A larger member
+carries less joint information, so a least joint view is a greatest member. -/
 def jointViews (A : Module.End K V) (R : Submodule K V) (F : V →ₗ[K] Z) : Set (Submodule K V) :=
   {Q | ∃ P ≤ LinearMap.ker F, P ⊓ R ≤ P.comap A ∧ P ⊓ R = Q}
 
@@ -85,7 +81,42 @@ theorem isGreatest_jointViews (A : Module.End K V) {R : Submodule K V} (F : V �
   exact le_inf ((isGreatest_neverSeen A F).2 ⟨fun x hx => h x hx (hR (hQ hx)), fun x hx => (hQ hx).1.1⟩)
     fun x hx => (hQ hx).2
 
-/-- `finrank P` is the number of coordinates that an augmentation with kernel `P` leaves out. -/
+theorem isGreatest_jointViews_wholeRecord {W : Type} [AddCommGroup W] [Module K W] (A : Module.End K V)
+    (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
+    IsGreatest (jointViews A (neverSeen A C) F) (neverSeen A F ⊓ neverSeen A C) :=
+  isGreatest_jointViews A F (inf_le_right.trans fun x hx => mem_neverSeen.2 fun k => by
+    simpa [pow_succ] using mem_neverSeen.1 hx (k + 1))
+
+theorem inf_ker_le_comap_inf {A : Module.End K V} {R P P' : Submodule K V} (h : P ⊓ R ≤ P.comap A)
+    (h' : P' ⊓ R ≤ P'.comap A) : P ⊓ P' ⊓ R ≤ (P ⊓ P').comap A :=
+  fun _ hx => ⟨h ⟨hx.1.1, hx.2⟩, h' ⟨hx.1.2, hx.2⟩⟩
+
+theorem inf_ker_le_comap_not_sup :
+    let A : Module.End ℚ (ℚ × ℚ × ℚ) := LinearMap.inr ℚ ℚ (ℚ × ℚ) ∘ₗ LinearMap.inr ℚ ℚ ℚ ∘ₗ LinearMap.fst ℚ ℚ (ℚ × ℚ)
+    let R := LinearMap.ker (LinearMap.fst ℚ ℚ (ℚ × ℚ) - LinearMap.fst ℚ ℚ ℚ ∘ₗ LinearMap.snd ℚ ℚ (ℚ × ℚ))
+    let P := LinearMap.range (LinearMap.inl ℚ ℚ (ℚ × ℚ))
+    let P' := LinearMap.range (LinearMap.inr ℚ ℚ (ℚ × ℚ) ∘ₗ LinearMap.inl ℚ ℚ ℚ)
+    P ⊓ R ≤ P.comap A ∧ P' ⊓ R ≤ P'.comap A ∧ ¬ (P ⊔ P') ⊓ R ≤ (P ⊔ P').comap A := by
+  refine ⟨?_, ?_, fun h => ?_⟩
+  · rintro _ ⟨⟨a, rfl⟩, hR⟩
+    obtain rfl : a = 0 := by simpa using hR
+    simp only [map_zero, zero_mem]
+  · rintro _ ⟨⟨a, rfl⟩, hR⟩
+    simp
+  · obtain ⟨_, ⟨a, rfl⟩, _, ⟨b, rfl⟩, e⟩ := Submodule.mem_sup.1 (h (x := (1, 1, 0))
+      ⟨Submodule.mem_sup.2 ⟨(1, 0, 0), ⟨1, rfl⟩, (0, 1, 0), ⟨1, rfl⟩, by simp⟩, by simp⟩)
+    simpa using congrArg (fun x : ℚ × ℚ × ℚ => x.2.2) e
+
+theorem inf_le_comap_iff_dualAnnihilator {A : Module.End K V} {R P : Submodule K V} :
+    P ⊓ R ≤ P.comap A ↔ P.dualAnnihilator.map A.dualMap ≤ P.dualAnnihilator ⊔ R.dualAnnihilator := by
+  rw [← Subspace.dualAnnihilator_inf_eq, Submodule.map_le_iff_le_comap]
+  constructor
+  · exact fun h φ hφ => (Submodule.mem_dualAnnihilator _).2 fun x hx =>
+      (Submodule.mem_dualAnnihilator _).1 hφ _ (h hx)
+  · refine fun h x hx => ?_
+    rw [Submodule.mem_comap, ← Subspace.dualAnnihilator_dualCoannihilator_eq (W := P)]
+    exact (Submodule.mem_dualCoannihilator _).2 fun φ hφ => (Submodule.mem_dualAnnihilator _).1 (h hφ) x hx
+
 theorem isGreatest_finrank_augmentation [FiniteDimensional K V] {A : Module.End K V} {R : Submodule K V}
     {F : V →ₗ[K] Z} {Q : Submodule K V} (hQ : Q ∈ jointViews A R F) :
     IsGreatest {d | ∃ P ≤ LinearMap.ker F, P ⊓ R ≤ P.comap A ∧ P ⊓ R = Q ∧
@@ -122,8 +153,6 @@ theorem inf_eq_of_isGreatest [FiniteDimensional K V] {A : Module.End K V} {R : S
   have := h P' hF' hP'
   exact Submodule.eq_of_le_of_finrank_le (hQ.2 hPQ) (by omega)
 
-/-- `x' = (x₂, 0)` with target `x₁` and reading `x₂`: the target alone closes, and its two-dimensional future gives
-the same least joint view. -/
 theorem neverSeen_not_fewest :
     let A : Module.End ℚ (ℚ × ℚ) := LinearMap.inl ℚ ℚ ℚ ∘ₗ LinearMap.snd ℚ ℚ ℚ
     let F := LinearMap.fst ℚ ℚ ℚ
@@ -143,9 +172,6 @@ theorem neverSeen_not_fewest :
   · rw [h0 x hx]; exact zero_mem _
   · simpa using h0 (0, 1) (h ▸ rfl)
 
-/-- `x' = (2 x₁ + x₂, x₁)` with target `x₁` and reading `x₂`: the target alone closes, with the fewest coordinates and
-the least joint view, but only with the unstable `N = 2`.  The full state has the same joint view, and a gain that
-makes its error vanish after two steps. -/
 theorem least_fewest_not_stable :
     let A : Module.End ℚ (ℚ × ℚ) :=
       ((2 : ℚ) • LinearMap.fst ℚ ℚ ℚ + LinearMap.snd ℚ ℚ ℚ).prod (LinearMap.fst ℚ ℚ ℚ)

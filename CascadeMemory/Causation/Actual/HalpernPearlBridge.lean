@@ -28,7 +28,6 @@ theorem cfg_actual_eq_patch (a : ι → Bool) (i : ι) (W : Finset ι) (w : ι �
   · subst hj; simp [cfg, patch, hiW]
   · by_cases hjW : j ∈ W <;> simp [cfg, patch, hj, hjW]
 
-/-- **UpdHP (Bool) is UpdatedCause at `α := fun _ => Bool`.** -/
 theorem updHP_iff_updatedCause (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
     UpdHP C a i ↔ UpdatedCause (α := fun _ => Bool) (fun x => C x = true) a i := by
   constructor
@@ -76,7 +75,6 @@ theorem updHP_iff_updatedCause (C : (ι → Bool) → Bool) (a : ι → Bool) (i
         · simp [cfg, patch, hj]
       rw [this]; exact hall W' hW'
 
-/-- **ModHP (Bool) is ModifiedCause at `α := fun _ => Bool`.** -/
 theorem modHP_iff_modifiedCause (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
     ModHP C a i ↔ ModifiedCause (α := fun _ => Bool) (fun x => C x = true) a i := by
   have key : ∀ (W : Finset ι) (v : Bool), cfg a i v W a = Function.update a i v := by
@@ -90,7 +88,6 @@ theorem modHP_iff_modifiedCause (C : (ι → Bool) → Bool) (a : ι → Bool) (
   · rintro ⟨ha, v, hv⟩
     exact ⟨ha, ∅, by simp, v, by rw [key]; simpa using hv⟩
 
-/-- **OrigHP (Bool) is OriginalCause at `α := fun _ => Bool`.** -/
 theorem origHP_iff_originalCause (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
     OrigHP C a i ↔ OriginalCause (α := fun _ => Bool) (fun x => C x = true) a i := by
   constructor
@@ -119,7 +116,6 @@ theorem origHP_iff_originalCause (C : (ι → Bool) → Bool) (a : ι → Bool) 
 
 /-! ## Two-valuedness is sufficient, not necessary -/
 
-/-- One coordinate with three values: the exact-certificate correspondence holds for every effect. -/
 theorem single_fin3_correspondence (f : (Unit → Fin 3) → Prop) (a : Unit → Fin 3) :
     UpdatedCause (α := fun _ => Fin 3) f a () ↔
       ∃ S, Minimal (ExactCertifies (α := fun _ => Fin 3) f a) S ∧ () ∈ S := by
@@ -140,7 +136,6 @@ theorem single_fin3_correspondence (f : (Unit → Fin 3) → Prop) (a : Unit →
     ext u; cases u; simp [hT']
   exact hne (this ▸ hT)
 
-/-- And the actual value need not be two-valued: `TwoValued` fails there. -/
 theorem single_fin3_not_twoValued :
     ¬ TwoValued (α := fun (_ : Unit) => Fin 3) (fun _ => (0 : Fin 3)) := by
   intro h

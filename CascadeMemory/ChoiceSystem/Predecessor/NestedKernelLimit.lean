@@ -5,8 +5,8 @@ import CascadeMemory.ChoiceSystem.Predecessor.NestedKernel
 
 A line of states, the `i`-th of which may move on or enter a countdown of length `i`, with progress
 made only in the countdowns.  Every state has finitely many enabled choices, each with one response, so
-the finite-witness condition holds everywhere.  Every outer iterate contains the whole line,
-and the kernel is empty.
+the finite-witness condition holds everywhere (`fw`).  The intersection of the outer iterates is the whole
+line (`iInter_recurIter_eq`), and the kernel is empty (`recur_eq_empty`).
 -/
 
 set_option autoImplicit false

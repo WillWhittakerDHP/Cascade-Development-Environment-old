@@ -3,11 +3,11 @@ import CascadeMemory.Reference.Designation.ContentPreservation
 /-!
 # What preserved content does not settle
 
-Preserving every yes/no assertion about a handle fixes what it designates exactly when the admitted worlds separate
-the candidates (`separates_iff`), and only for one evaluation: with a changed one, `renaming_preserves` keeps all
-content while designata change.  Preserved content can fail once a withdrawn ground readmits worlds
-(`withdrawal_ends_preservation`), and the predicate a handle expresses, enough for reading an earlier assertion, does
-not tell what the handle says after a correction of designations (`no_correction_on_predicates`).
+Preserving every yes/no assertion about a handle under one evaluation fixes what it designates exactly when the
+admitted worlds separate the candidates (`separates_iff`).  Content preserved while two candidates are known to be
+alike can fail once worlds where they differ are readmitted (`withdrawal_ends_preservation`).  The predicate a handle
+expresses does not determine the predicate it expresses after a correction of designations
+(`no_correction_on_predicates`).
 -/
 
 set_option autoImplicit false
@@ -20,15 +20,12 @@ theorem separates_iff {W H C : Type} (Γ : Set W) (v : W → C → Bool) (h : H)
   ⟨fun H c c' e => H (fun _ => c) (fun _ => c') ((preserves_iff ..).2 e),
     fun hsep d₀ d₁ => (fixed_evaluation Γ v d₀ d₁ h hsep).1⟩
 
-/-- A ground says that two candidates are alike.  While it stands, moving a handle from one to the other preserves
-every assertion about it; once it is withdrawn, not. -/
 theorem withdrawal_ends_preservation :
     let v : Bool × Bool → Bool → Bool := fun w c => if c then w.1 else w.2
     Preserves {w | w.1 = w.2} v (fun _ : Unit => true) v (fun _ => false) () ∧
       ¬ Preserves Set.univ v (fun _ : Unit => true) v (fun _ => false) () := by
   simp [preserves_iff]
 
-/-- `f` is the correction: it moves candidate `0` to `2` and leaves the others. -/
 theorem no_correction_on_predicates :
     let v : Unit → Fin 3 → Bool := fun _ c => c = 2
     let f : Fin 3 → Fin 3 := ![2, 1, 2]

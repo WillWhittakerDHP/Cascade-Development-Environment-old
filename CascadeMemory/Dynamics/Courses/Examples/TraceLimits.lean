@@ -4,20 +4,22 @@ import CascadeMemory.Dynamics.FutureEquivalence.Counterexamples
 /-!
 # Limits: traces of a condition, permission, forcing and simulation
 
-* `BranchingLaw`: equal traces, no simulation, and only one of the two presents forces the passage when blocked
+* `Examples.BranchingLaw`: equal traces, no simulation, and only one of the two presents forces the passage when blocked
   courses count.  So `ForcesMax` is not determined by the traces.
-* `Shortcut`: under a total deterministic law two presents permit the same nonempty set of passages, yet the
+* `Examples.Shortcut`: under a total deterministic law two presents permit the same nonempty set of passages, yet the
   traces of one are not included in those of the other and `FutC` fails.
-* `NoSimulation.plain_sim`: a simulation inside inclusion of permitted words relates presents that no simulation
-  respecting the condition relates.
-* `Jam.not_forcesMax`: the word forced by its completed courses is not forced by its maximal ones.
-* `endpoints_not_forces`: forcing is a statement about courses, not endpoints.
+* `NoSimulation.plain_sim`: a simulation inside inclusion of permitted words relates two presents that no simulation
+  respecting the condition relates (`NoSimulation.no_sim`).
+* `Jam.not_forcesMax`: the word forced in `Jam.forces_yet_may_jam_closed` is not forced when blocked courses count.
+* `Examples.endpoints_not_forces`: a word can fail to force the passage although its every endpoint is in `C` and is
+  reached by some run through a present outside `C`.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Dynamics.Courses
 open Runs
+open Bisimulation (LTS)
 
 namespace Examples.BranchingLaw
 
@@ -35,13 +37,13 @@ theorem condTrace_eq : CondTrace S C 0 = CondTrace S C 1 := by
   · cases h with
     | nil => rw [h01]; exact .nil 1
     | cons hs h =>
-      obtain rfl := (by decide : ∀ a y, S.step 0 a y → a = 0) _ _ hs
+      obtain rfl := (by decide : ∀ a y, S.step a 0 y → a = 0) _ _ hs
       obtain rfl := (by decide : ∀ y, S.step 0 0 y → y = 4) _ hs
       rw [h01]
       cases h with
       | nil => rw [e (x := 4) (z := 2) (by simp [C]) (by simp [C])]; exact .cons (by decide) (.nil 2)
       | cons hs h =>
-        rcases (by decide : ∀ a y, S.step 4 a y → S.step 2 a y ∨ S.step 3 a y) _ _ hs with hs | hs
+        rcases (by decide : ∀ a y, S.step a 4 y → S.step a 2 y ∨ S.step a 3 y) _ _ hs with hs | hs
         · rw [e (x := 4) (z := 2) (by simp [C]) (by simp [C])]; exact .cons (y := 2) (by decide) (.cons hs h)
         · rw [e (x := 4) (z := 3) (by simp [C]) (by simp [C])]; exact .cons (y := 3) (by decide) (.cons hs h)
   · refine condTrace_of_sim (r := fun x z => x = z ∨ (x, z) ∈ [((1 : Fin 8), (0 : Fin 8)), (2, 4), (3, 4)])
@@ -50,10 +52,10 @@ theorem condTrace_eq : CondTrace S C 0 = CondTrace S C 1 := by
     · exact ⟨x', hs, .inl rfl⟩
     · simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at h
       rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · obtain ⟨rfl, h⟩ := (by decide : ∀ a y, S.step 1 a y → a = 0 ∧ (y = 2 ∨ y = 3)) _ _ hs
+      · obtain ⟨rfl, h⟩ := (by decide : ∀ a y, S.step a 1 y → a = 0 ∧ (y = 2 ∨ y = 3)) _ _ hs
         rcases h with rfl | rfl <;> exact ⟨4, by decide, by simp⟩
-      · exact ⟨x', (by decide : ∀ a y, S.step 2 a y → S.step 4 a y) _ _ hs, .inl rfl⟩
-      · exact ⟨x', (by decide : ∀ a y, S.step 3 a y → S.step 4 a y) _ _ hs, .inl rfl⟩
+      · exact ⟨x', (by decide : ∀ a y, S.step a 2 y → S.step a 4 y) _ _ hs, .inl rfl⟩
+      · exact ⟨x', (by decide : ∀ a y, S.step a 3 y → S.step a 4 y) _ _ hs, .inl rfl⟩
 
 theorem forcesMax_separates : ForcesMax S C 0 [0, 1, 3] ∧ ¬ ForcesMax S C 1 [0, 1, 3] := by
   constructor
@@ -65,11 +67,11 @@ theorem forcesMax_separates : ForcesMax S C 0 [0, 1, 3] ∧ ¬ ForcesMax S C 1 [
       cases h with
       | block h => exact (h 5 (by decide)).elim
       | cons hs h =>
-        obtain rfl := (by decide : ∀ y, S.step 4 1 y → y = 5) _ hs
+        obtain rfl := (by decide : ∀ y, S.step 1 4 y → y = 5) _ hs
         cases h with
         | block h => exact (h 6 (by decide)).elim
         | cons hs h =>
-          obtain rfl := (by decide : ∀ y, S.step 5 3 y → y = 6) _ hs
+          obtain rfl := (by decide : ∀ y, S.step 3 5 y → y = 6) _ hs
           cases h; exact ⟨⟨_, by simp, fun h : C 5 => h rfl⟩, by simp [C]⟩
   · intro h
     simpa [Passes, C] using h _ (.cons (y := 3) (by decide) (.block (by decide)))
@@ -79,13 +81,12 @@ end Examples.BranchingLaw
 namespace Examples.Shortcut
 
 /-- `0 → 1 → 2 → 3` and `4 → 5 → 2`, with `3` staying put.  The condition fails at `2` and `5`. -/
-def S : LTS (Fin 6) Unit := ⟨fun x _ y => y = (![1, 2, 3, 3, 5, 2] : Fin 6 → Fin 6) x⟩
+def S : LTS (Fin 6) Unit := ⟨fun _ x y => y = (![1, 2, 3, 3, 5, 2] : Fin 6 → Fin 6) x⟩
 def C : Fin 6 → Prop := fun x => x ≠ 2 ∧ x ≠ 5
 
 theorem total_deterministic : Total S ∧ Deterministic S :=
   ⟨fun _ _ => ⟨_, rfl⟩, fun _ _ _ _ h h' => h.trans h'.symm⟩
 
-/-- `0` and `4` permit exactly the words of at least three letters, and their futures differ after one step. -/
 theorem permits_eq_not_condTrace_le :
     Permits S C 0 = Permits S C 4 ∧ Permits S C 0 [(), (), ()] ∧ ¬ FutC S C 0 4 ∧
       ¬ CondTrace S C 0 ≤ CondTrace S C 4 := by
@@ -136,12 +137,10 @@ theorem permits_eq_not_condTrace_le :
 
 end Examples.Shortcut
 
-/-- One word whose only endpoint is in `C`, and is reached through a present outside `C`, does not force the
-passage: another course to the same endpoint stays in `C`. -/
 theorem Examples.endpoints_not_forces :
     ∃ (S : LTS Bool Bool) (C : Bool → Prop) (x : Bool) (w : List Bool), (∃ z, Run S x w z) ∧
       (∀ z, Run S x w z → C z ∧ ∃ u u' y, w = u ++ u' ∧ Run S x u y ∧ ¬ C y ∧ Run S y u' z) ∧ ¬ Forces S C x w := by
-  refine ⟨⟨fun x a y => if a then y = true else x = true⟩, (· = true), true, [false, true],
+  refine ⟨⟨fun a x y => if a then y = true else x = true⟩, (· = true), true, [false, true],
     ⟨true, .cons (y := true) rfl (.cons rfl (.nil _))⟩, fun z h => ?_, fun h => h.2.2 ⟨true, ?_⟩⟩
   · obtain ⟨y, -, h⟩ := Run.cons_iff.1 h
     obtain ⟨z, rfl, h⟩ := Run.cons_iff.1 h

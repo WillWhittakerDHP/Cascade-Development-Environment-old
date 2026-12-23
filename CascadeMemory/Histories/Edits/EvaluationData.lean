@@ -3,19 +3,14 @@ import CascadeMemory.Histories.Edits.EditTargets
 /-!
 # As-of answers depend on the evaluation data
 
-`Q2` ("was the reply warranted when it was given?") is settled by the history before the reply together with
-data the history does not carry: base, justifications, policy and response relation.  Changing any one of them
-can change the answer about a fixed past reply (`Q2_depends_on_evaluation_data`).  When these data are
-themselves revised, "warranted then" has at least three readings, and no two of them determine the third
-(`readings_independent`).  To recompute each of them it is enough to keep, besides the history before the reply,
-the data then in force, today's data, and the data now held to have governed then.  The history has to hold everything
-these data read.  A record of it determines what a new rule says iff histories with the same record get the same
-verdict (`Observation.Resolves`); if the rule reads a report that was dropped, or never sought because the old rule did
-not need it, they need not, and today's reading is then open.
+`Q2` ("was the reply warranted when it was given?") is settled by the history before the reply together with data the
+history does not carry: base, justifications, policy and response relation.  Changing any one of them can change the
+answer about a fixed past reply (`Q2_depends_on_evaluation_data`).  Let `D known date` be the evaluation data that the
+rules recorded by stage `known` give for `date`.  A reply at `3` can be judged by the data then in force (`D 3 3`), by
+the data recorded by `now` for `now` (`D now now`), or by the data recorded by `now` for its own date (`D now 3`).  All
+eight combinations of verdicts occur on one history (`readings_independent`).
 
-Which of the three is the reading meant by "warranted then", and so which revisions may legitimately change the
-answer, is not settled here.  `Inquiry.Revision.DatedRules.asOf_correct_iff` says when correcting a dated rule
-changes an answer as of a date.
+`Inquiry.Revision.DatedRules.asOf_correct_iff` says when correcting a dated rule changes an answer as of a date.
 -/
 
 set_option autoImplicit false
@@ -28,7 +23,7 @@ structure EvaluationData (M E C A : Type) where
   policy : Edits.Policy E C
   response : M → A → Prop
 
-/-- Was the reply at `k` warranted under the evaluation data `D`? -/
+/-- The reply at `k` was warranted under the evaluation data `D`. -/
 def WarrantedUnder {M E C A : Type} [DecidableEq E] (D : EvaluationData M E C A) (h : History M E C A)
     (k : ℕ) : Prop := Q2 D.setup D.policy D.response h k
 
@@ -59,8 +54,6 @@ theorem Q2_iff (B : Set (Bool × Bool)) (j : Bool → Set (Set Bool)) (pol : Edi
   by_cases hd : Setup.Dep ⟨B, j⟩ true false <;>
     simp [Q1, h, replyOf, run, step, St.init, Edits.cond, hd, Unique.exists_iff]
 
-/-- The reply is warranted, and stops being so when the base, the justifications, the policy or the response
-relation is changed and the history and the other three are kept. -/
 theorem Q2_depends_on_evaluation_data :
     Q2 ⟨{m | m.2 = true}, just⟩ follow R h 3 ∧ ¬ Q2 ⟨Set.univ, just⟩ follow R h 3 ∧
       ¬ Q2 ⟨{m | m.2 = true}, fun _ => ∅⟩ follow R h 3 ∧
@@ -68,10 +61,6 @@ theorem Q2_depends_on_evaluation_data :
       ¬ Q2 ⟨{m | m.2 = true}, just⟩ follow (fun m _ => m.1 = true) h 3 := by
   simp [Q2_iff, Setup.Dep, just, follow, R]
 
-/-- Let `D known date` be the evaluation data that the rules recorded by stage `known` give for `date`.  A reply
-at `3` can be judged by the data then in force (`D 3 3`), by today's data applied to what was then available
-(`D now now`), or by the data now held to have governed then (`D now 3`).  All eight combinations of
-verdicts occur, on one history. -/
 theorem readings_independent (now : ℕ) (hnow : 3 < now) (p q r : Prop) :
     ∃ D : ℕ → ℕ → EvaluationData (Bool × Bool) Bool Bool Unit,
       (WarrantedUnder (D 3 3) h 3 ↔ p) ∧ (WarrantedUnder (D now now) h 3 ↔ q) ∧

@@ -7,15 +7,12 @@ import CascadeMemory.ChoiceSystem.Simulation.HorizonOrder
 When a transitive relation is a simulation and finitely many viable states lie below all the viable ones,
 viability of a start is certified by finitely many states (`mem_V_iff_exists_finset`).  If the relation,
 admission, finite bases of choices and their finite response sets are computable too, viability is decidable
-(`computablePred_mem_V`), and the generating states need not be known; refuting viability by a search needs no
-relation (`ComputableBasis.rePred_not_mem_V`).  A well-quasi-order generates every set of states finitely
-(`exists_finset_of_wellQuasiOrdered`), but only the kernel has to be so generated: equality serves whenever
-the kernel is finite, however many states there are.
+(`computablePred_mem_V`).  A well-quasi-order generates every set of states finitely
+(`exists_finset_of_wellQuasiOrdered`), but only the kernel has to be so generated.
 
 The horizon preorder is a compatible well-quasi-order whenever `V = L` and no response set is empty
-(`hle_isSimAdm`, `wellQuasiOrdered_hle`), but comparing the adjoined self-loop with a state in it already asks
-whether that state is in `L` (`hle_star_none_iff`): the relation has to be decidable independently of the
-answer.
+(`hle_isSimAdm`, `wellQuasiOrdered_hle`); a state lies above the adjoined self-loop in it exactly when it is
+in `L` (`hle_star_none_iff`).
 -/
 
 set_option autoImplicit false
@@ -91,9 +88,6 @@ private theorem ex {f : α → List β} (hf : Computable f) {q : α × β → Pr
 
 end
 
-/-- Viability is decidable, uniformly in the system `e` and the start `s`, when the family has a computable
-finite basis and a decidable transitive relation that is a simulation in the sense of `IsSimAdm` and under
-which finitely many viable states lie below all of them, as they do under a well-quasi-order. -/
 theorem computablePred_mem_V {M : ℕ → ChoiceSys ℕ ℕ} (B : ComputableBasis M) {r : ℕ → ℕ → ℕ → Prop}
     (hr : ComputablePred fun a : (ℕ × ℕ) × ℕ => r a.1.1 a.1.2 a.2)
     (hsim : ∀ e, IsSimAdm (M e) (r e)) (htrans : ∀ e x y z, r e x y → r e y z → r e x z)

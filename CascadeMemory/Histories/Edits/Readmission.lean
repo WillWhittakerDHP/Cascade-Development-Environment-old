@@ -1,10 +1,10 @@
 import CascadeMemory.Histories.Edits.EditTargets
 
 /-!
-# What withdrawals and readmissions leave alone
+# Withdrawals and readmissions change no content and no law
 
-No sequence of withdrawals and readmissions changes a content or a law: when an entry was asserted with two different
-contents, these acts cannot remove the later content and return the earlier one.
+No sequence of withdrawals and readmissions changes a content or a law (`foldl_withdraw_readmit_content_law`): when an
+entry was asserted with two different contents, these acts cannot remove the later content and return the earlier one.
 -/
 
 set_option autoImplicit false

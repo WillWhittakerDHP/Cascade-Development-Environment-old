@@ -3,10 +3,11 @@ import CascadeMemory.Observation.Filtering.SetMembership
 /-!
 # Smoothing and fixed lag for possible states
 
-Later readings revise which states were possible at an earlier time.  On any carrier, finite or not, the states possible
-at time `j` given the readings up to `j + d` are those the filter leaves at `j` from which some course meets the readings
-at `j, …, j + d` (`consistent_eq_filt_inter_ahead`).  A lag `d` suffices for every family of candidates at `j` and every
-longer record that can occur exactly when it suffices against one further reading (`lag_sufficient_iff`).
+Later readings revise which states were possible at an earlier time.  On any carrier, finite or not, the states
+possible at time `j` given the readings up to `j + d` are those the filter leaves at `j` from which some course meets
+the readings at `j, …, j + d` (`consistent_eq_filt_inter_ahead`).  A lag `d` suffices for every family of candidates
+at `j` and every longer record that can occur exactly when it suffices against one further reading
+(`lag_sufficient_iff`).
 -/
 
 set_option autoImplicit false

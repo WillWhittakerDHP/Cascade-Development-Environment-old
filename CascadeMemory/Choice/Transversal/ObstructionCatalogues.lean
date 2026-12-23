@@ -36,7 +36,6 @@ namespace Cascade.Choice.Transversal
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Inquiry.RestrictionFutures
 open Settling (Inseparable)
-open Support.Resolution.ObstructionCatalogue (obsBase)
 
 variable {X ι O : Type} {t : ι → X → O} {J : Set ι} {Γ : Set X}
 
@@ -110,7 +109,7 @@ theorem cells_iff_hits_minimal_needs_outcome :
 
 theorem constantExcludes_of_sufficient {Y : Type} [Nonempty Y] {R : X → Y → Prop}
     (h : Sufficient (mentionSome R) t J Γ) :
-    Support.Excludes (obsBase R Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ J := by
+    Support.Excludes (Obs (mentionSome R) Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ J := by
   rw [Support.excludes_univ_iff, Set.eq_empty_iff_forall_notMem]
   rw [sufficient_iff_no_obstruction (mentionSome_down R)] at h
   rintro S ⟨⟨hS, hob⟩, hJ⟩
@@ -120,7 +119,7 @@ theorem constantExcludes_of_sufficient {Y : Type} [Nonempty Y] {R : X → Y → 
 
 theorem constantExcludes_iff_sufficient {Y : Type} [Nonempty Y] {R : X → Y → Prop}
     (hc : ObsComplete (mentionSome R) Γ) :
-    Support.Excludes (obsBase R Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ J ↔
+    Support.Excludes (Obs (mentionSome R) Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ J ↔
       Sufficient (mentionSome R) t J Γ := by
   refine ⟨fun h => ?_, constantExcludes_of_sufficient⟩
   rw [Support.excludes_univ_iff, Set.eq_empty_iff_forall_notMem] at h
@@ -131,7 +130,7 @@ theorem constantExcludes_iff_sufficient {Y : Type} [Nonempty Y] {R : X → Y →
 
 theorem constantSupport_iff {Y : Type} [Nonempty Y] {R : X → Y → Prop} (hc : ObsComplete (mentionSome R) Γ)
     (C S : Set ι) :
-    Support.IsSupport (obsBase R Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ C S ↔
+    Support.IsSupport (Obs (mentionSome R) Γ) (fun i S => ∀ x ∈ S, ∀ y ∈ S, t i x = t i y) (fun _ => ()) Set.univ C S ↔
       S ⊆ C ∧ Sufficient (mentionSome R) t S Γ ∧ ∀ T, T ⊂ S → ¬ Sufficient (mentionSome R) t T Γ := by
   unfold Support.IsSupport
   simp only [constantExcludes_iff_sufficient hc]

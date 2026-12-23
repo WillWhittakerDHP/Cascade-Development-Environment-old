@@ -4,12 +4,12 @@ import Mathlib
 /-!
 # Sharpness of the size of the menu, and imitated commands
 
-1. `common_plan` holds for infinite families too: with all real commands any countable family of flat
-   obstructions combines (`common_plan_countable`).
-2. For `m` obstructions a menu of `m` settings can be too small.  The display shows `m` settings, and pair `k` sets a
-   rule that holds the displayed setting `k` against one that follows the command.  These pairs block every menu of
-   at most `m` settings, while each pair is separately avoidable with all real commands.
-3. No preset course separates Holds from Follows, since every command is itself a possible setting.
+For `m` obstructions a menu of `m` settings can be too small.  The first reading displays `m` settings, and pair `k`
+sets a rule that holds the displayed setting `k` against one that follows the command.  These pairs block every nonempty
+menu of at most `m` settings (`display_blocks`), while each pair is flat and separately avoidable with all real commands
+(`Dk_flat`, `Dk_avoids`).
+
+Every command `u` is itself a setting at which the obstruction of Holds and Follows has a record (`preset_imitated`).
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine.Sharpness
@@ -50,7 +50,6 @@ theorem Dk_avoids (k : Fin m) : Avoids Set.univ (Dk m k) := by
   change b k + 1 = b k at h2
   linarith
 
-/-- Every nonempty menu of at most m settings is blocked by the union. -/
 theorem display_blocks (S : Finset ℝ) (hS : S.Nonempty) (hcard : S.card ≤ m) :
     ¬ Avoids (S : Set ℝ) (fun r => ∃ k, Dk m k r) := by
   classical
@@ -72,9 +71,6 @@ end Display
 
 /-! ## Holds/Follows: preset courses -/
 
-/-- The command `u` does not separate when the setting is `u` as well. So on the menu `{0, 1}` a rule that sees only
-whether the setting is in `{0, 1}` fails: its command there is one of these settings. With all real commands every
-non-constant signal suffices; on a menu `S` it must be non-constant on `S` (`signalSuffices_iff_nontrivial`). -/
 theorem preset_imitated (u : ℝ) : HoldsFollows.E (u, u, u) := ⟨rfl, rfl⟩
 
 end Cascade.Inquiry.CommonExperiment.Affine.Sharpness

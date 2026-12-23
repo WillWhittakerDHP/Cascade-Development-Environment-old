@@ -5,12 +5,12 @@ import Mathlib.Data.Set.Finite.Lattice
 # Premises as an information system
 
 Premises that each hold somewhere in the background form an information system in Scott's sense: a finite set is
-consistent when some situation satisfies it, and entails the premises that hold wherever it does.  This presentation
-sees finite sets only.  That a set of premises with consistent finite parts is satisfied somewhere is an extra
-property, compactness of the exclusion of every situation, and it can fail; so results on finite supports or finite
-witnesses do not follow from the presentation.  For the exclusion of `X` alone, take as background the situations
-answering in `X` and as tokens the premises true at one of them: its exclusions have finite witnesses exactly when every
-element of that information system is satisfied by one of these situations (`compact_iff_elements_satisfiable`).
+consistent when some situation satisfies it, and entails the premises that hold wherever it does
+(`InformationSystem.ofPremises`).  That every set of premises with consistent finite parts is satisfied somewhere is
+compactness of the exclusion of every situation (`satisfiable_of_finite_iff_compact`), and it can fail
+(`Limits.finite_parts_satisfiable`).  For the exclusion of `X` alone, take as background the situations answering in `X`
+and as tokens the premises true at one of them: its exclusions have finite witnesses exactly when every element of that
+information system is satisfied by one of these situations (`compact_iff_elements_satisfiable`).
 -/
 
 set_option autoImplicit false
@@ -91,6 +91,7 @@ theorem compact_iff_elements_satisfiable {q : M → A} {X : Set A} :
 
 theorem Limits.finite_parts_satisfiable :
     (∀ u : Set ℕ, u.Finite → (fam Set.univ Infinite.prem u).Nonempty) ∧ fam Set.univ Infinite.prem Set.univ = ∅ :=
-  ⟨fun _ hu => hu.bddAbove.imp fun _ hm => ⟨trivial, fun _ hp => hm hp⟩, excludes_univ_iff.1 Infinite.catalogue_excludes⟩
+  ⟨fun _ hu => hu.bddAbove.imp fun _ hm => ⟨trivial, fun _ hp => hm hp⟩,
+    excludes_univ_iff.1 Infinite.catalogue_excludes⟩
 
 end Cascade.Support.Catalogues

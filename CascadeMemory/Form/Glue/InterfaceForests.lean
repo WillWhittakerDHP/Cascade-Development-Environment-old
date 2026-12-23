@@ -7,12 +7,9 @@ import Mathlib.Data.ZMod.Basic
 
 Readings compared along the edges of a finite graph `G`: the ends `i`, `j` of an edge map their values to a common
 interface.  In every such system each reading allowed by nonempty local sets that agree on every edge extends to a
-matching tuple of allowed readings iff `G` has no cycle.  This is the free condition of
-`Agreement.Rejoining.PairwiseInterfaces.glue_iff_carrier_and_free`; its carrier condition is joint content that no
-pairwise interface holds (`Examples.EarConditions.same_pairs_differ_in_gluing`).  A particular system can satisfy the
-free condition on a graph with cycles.  With the join interfaces between all pairs, `JoinInterface.Eliminable` suffices
-and is not necessary (`Examples.NoEar`); which systems on a graph with cycles satisfy it, in terms of the kernels of
-the readings, is open.
+matching tuple of allowed readings iff `G` has no cycle (`isAcyclic_iff_extends`).  A particular system can do so on a
+graph with cycles, as when every interface has one value (`extends_of_subsingleton`).  This is the free condition of
+`Agreement.Rejoining.PairwiseInterfaces.glue_iff_carrier_and_free`.
 -/
 
 set_option autoImplicit false
@@ -27,6 +24,15 @@ variable {ι : Type}
 def Extends (G : SimpleGraph ι) {L : ι → Type} {M : Sym2 ι → Type} (c : ∀ i e, L i → M e) (E : ∀ i, Set (L i)) :
     Prop :=
   ∀ k, ∀ x ∈ E k, ∃ g : ∀ i, L i, g k = x ∧ (∀ i, g i ∈ E i) ∧ ∀ i j, G.Adj i j → c i s(i, j) (g i) = c j s(i, j) (g j)
+
+theorem extends_of_subsingleton (G : SimpleGraph ι) {L : ι → Type} {M : Sym2 ι → Type} [∀ e, Subsingleton (M e)]
+    (c : ∀ i e, L i → M e) (E : ∀ i, Set (L i)) (hne : ∀ i, (E i).Nonempty) : Extends G c E := by
+  classical
+  refine fun k x hx => ⟨Function.update (fun i => (hne i).some) k x, by simp, fun i => ?_, fun _ _ _ =>
+    Subsingleton.elim _ _⟩
+  by_cases h : i = k
+  · subst h; simpa
+  · simpa [h] using (hne i).some_mem
 
 theorem extends_of_isAcyclic [Finite ι] {G : SimpleGraph ι} (hG : G.IsAcyclic) {L : ι → Type} {M : Sym2 ι → Type}
     (c : ∀ i e, L i → M e) (E : ∀ i, Set (L i)) (hne : ∀ i, (E i).Nonempty)

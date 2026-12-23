@@ -4,8 +4,8 @@ import CascadeMemory.Organization.Containment.PairLaw
 # Equal single verdicts, one-way entailment
 
 In the four-name order `A ⊆ C ∪ B` and `A ⊆ P ∪ B` are each possible and not forced, and the first entails the
-second (`phi_entails_psi`). The second does not entail the first (`psi_not_entails_phi`), so the separate verdicts on two
-inclusions do not decide entailment between them.
+second (`phi_entails_psi`). The second does not entail the first (`psi_not_entails_phi`), so the separate verdicts on
+two inclusions do not decide entailment between them.
 -/
 
 set_option autoImplicit false

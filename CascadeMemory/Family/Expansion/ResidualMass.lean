@@ -4,17 +4,13 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 /-!
 # How much confusion a reading leaves
 
-A nonnegative weight `w` on finitely many situations grades what a reading leaves open: by the mass of the
-confused pairs (`confusedMass`) and by the uncertainty about `q` that remains given the reading
-(`condEntropy`).  The family is where the weight is not zero, and on it each grade is zero exactly when the
-reading resolves `q`.  What a further observation takes off the first grade is the mass of the confused pairs it
-separates (`confusedMass_eq_add`).  Conditioning on a subfamily restricts the family (`support_given`), so
-completion is kept, while whether `o` is needed can change either way, as it does under restriction
-(`Conditioned.need_not_monotone`).
-
-The statements about pair masses hold in the same way for countably many situations and a summable weight, with
-infinite sums for the finite ones, and the entropy criterion does when the conditional entropy is finite.  Only
-finitely many situations are treated here.
+A nonnegative weight `w` on finitely many situations grades what a reading leaves open: by the mass of the confused
+pairs (`confusedMass`) and by the uncertainty about `q` that remains given the reading (`condEntropy`).  The family is
+where the weight is not zero, and on it each grade is zero exactly when the reading resolves `q`
+(`confusedMass_eq_zero_iff`, `condEntropy_eq_zero_iff`).  What a further observation takes off the first grade is the
+mass of the confused pairs it separates (`confusedMass_eq_add`).  Conditioning on a subfamily restricts the family
+(`support_given`), so completion is kept, while whether `o` is needed can change either way, as it does under
+restriction (`Examples.Conditioned.need_not_monotone`).
 -/
 
 set_option autoImplicit false
@@ -120,8 +116,6 @@ open Mass
 /-! Situations `(b₁, b₂, m)` of three bits, read as in `Differential`: the sample shows `b₂ + m`, the control
 shows `b₁`, and the question is `m`. -/
 
-/-- For every weight that gives each situation something: the sample and the control together leave `m` open;
-given `b₁ = b₂` the control is needed and suffices; given `b₁ = b₂ = 0` it is not needed. -/
 theorem need_not_monotone {w : Fin 2 × Fin 2 × Fin 2 → ℝ} (hw : ∀ m, 0 < w m) :
     let s : Fin 2 × Fin 2 × Fin 2 → ℕ := fun m => m.2.1.val + m.2.2.val
     let both := fun m => (s m, m.1)

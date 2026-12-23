@@ -6,16 +6,17 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 /-!
 # Durations above a level: from other levels, and from one value
 
-For which families of profiles do the times above finitely many levels fix the time above every level (`LevelsFix`)?  On
-a window of nonzero finite length:
-* for all profiles with values in `V`, exactly when `V` is finite (`finite_levels_iff`);
+`LevelsFix` says of a family of profiles that the times above some finitely many levels fix the time above every level.
+On a window of nonzero finite length:
+* for all profiles with values in `V`, this holds exactly when `V` is finite (`finite_levels_iff`);
 * for a family whose level-durations, as functions of the level, form a convex set, exactly when these functions span a
   finite-dimensional space (`levelsFix_iff_of_convex`);
-* without convexity finite dimension still suffices (`levelsFix_of_finiteDimensional`) but is not needed.  A restricted
-  family can be fixed by finitely many levels though its profiles take infinitely many values: one level fixes the
-  profiles `t + a` on `[0, 1]` with `0 ≤ a ≤ 1` (`levelsFix_shifts`).
+* without convexity finite dimension still suffices (`levelsFix_of_finiteDimensional`);
+* without convexity finite dimension is not necessary: `LevelsFix` holds of the profiles `t + a` on `[0, 1]` with
+  `0 ≤ a ≤ 1` (`levelsFix_shifts`), and their level-durations span a space of infinite dimension
+  (`shifts_not_finiteDimensional`).
 
-The value at one date shows that a positive time is spent above a level right after that date if the profile is
+A value above a level at one date shows that a positive time is spent above it right after that date if the profile is
 continuous from the right there (`duration_pos_of_value`), and otherwise need not (`value_without_duration`).
 -/
 
@@ -34,7 +35,6 @@ def LevelsFix {T R : Type*} [MeasurableSpace T] [LinearOrder R] (μ : Measure T)
 section Families
 variable {T R : Type*} [MeasurableSpace T] [LinearOrder R] {μ : Measure T}
 
-/-- Constant profiles suffice for the necessity of `V.Finite`. -/
 theorem finite_levels_iff (hμ : μ univ ≠ 0) (V : Set R) : LevelsFix μ {x : T → R | ∀ t, x t ∈ V} ↔ V.Finite := by
   constructor
   · rintro ⟨C, hC⟩
@@ -139,6 +139,38 @@ theorem levelsFix_shifts :
   have := h 1 (Finset.mem_singleton_self 1)
   rw [key a ha, key b hb, ENNReal.ofReal_eq_ofReal_iff ha.1 hb.1] at this
   rw [this]
+
+theorem shifts_not_finiteDimensional :
+    ¬ FiniteDimensional ℝ (vectorSpan ℝ ((fun (x : ℝ → ℝ) c => (volume.restrict (Icc (0 : ℝ) 1)).real {t | c < x t}) ''
+      {x | ∃ a ∈ Icc (0 : ℝ) 1, x = fun t => t + a})) := by
+  intro hfin
+  set G := (fun (x : ℝ → ℝ) c => (volume.restrict (Icc (0 : ℝ) 1)).real {t | c < x t}) ''
+    {x | ∃ a ∈ Icc (0 : ℝ) 1, x = fun t => t + a} with hG
+  have key : ∀ a ∈ Icc (0 : ℝ) 1, ∀ c, 1 ≤ c →
+      (volume.restrict (Icc (0 : ℝ) 1)).real {t | c < t + a} = max (1 - (c - a)) 0 := by
+    intro a ha c hc
+    rw [measureReal_def, Measure.restrict_apply (measurableSet_lt (by fun_prop) (by fun_prop)),
+      show {t | c < t + a} ∩ Icc 0 1 = Ioc (c - a) 1 from Set.ext fun t =>
+        ⟨fun h => ⟨by linarith [show c < t + a from h.1], h.2.2⟩, fun h =>
+          ⟨show c < t + a by linarith [h.1], by linarith [h.1, ha.2], h.2⟩⟩, Real.volume_Ioc, ENNReal.toReal_ofReal']
+  -- The members of the span that vanish from `1 + a` on: these subspaces shrink strictly as `a` decreases to `0`.
+  let K : ℝ → Submodule ℝ (vectorSpan ℝ G) := fun a =>
+    ⨅ c ∈ Ici (1 + a), LinearMap.ker (LinearMap.proj c ∘ₗ (vectorSpan ℝ G).subtype)
+  have hK : ∀ a (w : vectorSpan ℝ G), w ∈ K a ↔ ∀ c, 1 + a ≤ c → w.1 c = 0 := fun a w => by
+    simp [K, Submodule.mem_iInf]
+  obtain ⟨_, ⟨a, ha, rfl⟩, hmin⟩ := wellFounded_lt.has_min (K '' Ioc 0 1) ⟨_, 1, ⟨one_pos, le_rfl⟩, rfl⟩
+  have ha0 := ha.1
+  refine hmin _ ⟨a / 2, ⟨by linarith, by linarith [ha.2]⟩, rfl⟩ (lt_of_le_not_ge (fun w hw => ?_) fun hle => ?_)
+  · exact (hK _ _).2 fun c hc => (hK _ _).1 hw c (by linarith)
+  · let w : vectorSpan ℝ G := ⟨_, vsub_mem_vectorSpan ℝ
+      (mem_image_of_mem _ ⟨a, ⟨ha.1.le, ha.2⟩, rfl⟩) (mem_image_of_mem _ ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩)⟩
+    have hw : ∀ c, 1 ≤ c → w.1 c = max (1 - (c - a)) 0 - max (1 - (c - 0)) 0 := fun c hc => by
+      rw [← key a ⟨ha.1.le, ha.2⟩ c hc, ← key 0 ⟨le_rfl, zero_le_one⟩ c hc]; rfl
+    have h1 : w ∈ K a := (hK _ _).2 fun c hc => by
+      rw [hw c (by linarith), max_eq_right (by linarith), max_eq_right (by linarith), sub_zero]
+    have h2 := (hK _ _).1 (hle h1) (1 + a / 2) le_rfl
+    rw [hw _ (by linarith), max_eq_left (by linarith), max_eq_right (by linarith)] at h2
+    linarith
 
 theorem duration_pos_of_value {x : ℝ → ℝ} {t b c : ℝ} (hx : ContinuousWithinAt x (Ici t) t) (h : c < x t)
     (hb : t < b) :

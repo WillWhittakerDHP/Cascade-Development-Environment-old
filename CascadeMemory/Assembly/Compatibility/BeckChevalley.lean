@@ -3,8 +3,8 @@ import Cascade.Assembly
 /-!
 # Hiding and reindexing: Beck–Chevalley and amalgamation
 
-Along a map `f`, a set of possibilities can be **reindexed** (preimage `f ⁻¹'`: ask about the coarser description in the
-finer one) or **hidden** (image `f ''`: forget the finer detail, by existential quantification).  For a square
+Along a map `f`, a set of possibilities can be **reindexed** (preimage `f ⁻¹'`) or **hidden** (image `f ''`).  For a
+square
 
 ```
         g
@@ -25,20 +25,11 @@ readout `out`, interface values `ι, κ`.  The condition relative to `Γ` is **a
 locality for every inside and outside evidence (`bc_iff_fieldEq`).  With a one-point interface it is rectangularity
 (`bc_point_iff_rect`).
 
-**What this means for state.**  Hiding a constituent's condition is how a coarser organisation of a bearer receives its
-state from a finer one.  Beck–Chevalley says that conditioning on evidence about the visible side and then hiding agrees
-with hiding and then conditioning: the hidden side carries no information beyond the interface.  Its *failure* is not a
-defect: some visible evidence then says more about the hidden side than the interface conveys (`trap_bc_fails`, the
-P-trap: a smell and a hidden water seal correlated by a law).  This is not a criterion for inferring hidden state.  A
-failure may narrow the possibilities without determining the hidden part (`narrows_without_determining` in
-`BaseChange`), and an informative interface may let the visible side determine it while the condition holds: when the
-visible part determines the hidden one, the condition holds iff the interface value determines it too
-(`interface_determines_iff` in `BaseChange`).
-
-**Open.**  The admitted family, the compatibility and the interface are supplied here.  What independently warrants them
-(which conditions on records, alignments of occurrences, response laws or practices of observation), and what separates
-an encoding of whole-level content from an organization whose local readings warrant it, is open.  To state it one would
-have to supply a notion of warrant that does not refer to the admitted class.
+When the condition fails, outside evidence can narrow the inside parts further than the interface does.  In the family
+of `Examples.HideFirst` "no smell" leaves only the full seal (`no_smell_full`), while the interface leaves both seal
+values (`hide_first_loses`), so the condition fails (`trap_bc_fails`).  A failure may narrow the inside part without
+determining it (`narrows_without_determining` in `BaseChange`).  When the outside part determines the inside one, the
+condition holds iff the interface value determines it too (`interface_determines_iff` in `BaseChange`).
 -/
 
 set_option autoImplicit false
@@ -47,7 +38,7 @@ namespace Cascade.Assembly.Compatibility.BeckChevalley
 
 open Cascade.Assembly Cascade.Answer Cascade.Family
 
-/-! ## The classical characterisation for a commuting square of maps -/
+/-! ## A square of maps -/
 
 section Square
 variable {A X Y I : Type} (f : A → X) (g : A → Y) (h : X → I) (k : Y → I)
@@ -55,16 +46,11 @@ variable {A X Y I : Type} (f : A → X) (g : A → Y) (h : X → I) (k : Y → I
 /-- Hiding along `f` after reindexing along `g` equals reindexing along `h` after hiding along `k`. -/
 def BeckChevalley : Prop := ∀ O : Set Y, f '' (g ⁻¹' O) = h ⁻¹' (k '' O)
 
-/-- One inclusion holds for every commuting square. -/
 theorem image_preimage_sub (comm : ∀ a, h (f a) = k (g a)) (O : Set Y) :
     f '' (g ⁻¹' O) ⊆ h ⁻¹' (k '' O) := by
   rintro _ ⟨a, ha, rfl⟩
   exact ⟨g a, ha, (comm a).symm⟩
 
-/-- **Beck–Chevalley for possibility sets holds exactly for weak pullbacks**: the square commutes
-and every matching pair `(x, y)` with `h x = k y` is realised by some element of the apex.  The
-commutation is part of the condition, not a hypothesis: the Beck–Chevalley equation at the
-singletons `{g a}` already forces it, while realisation of matching pairs alone does not. -/
 theorem bc_iff_weakPullback :
     BeckChevalley f g h k ↔
       (∀ a, h (f a) = k (g a)) ∧ ∀ x y, h x = k y → ∃ a, f a = x ∧ g a = y := by
@@ -92,8 +78,6 @@ end Square
 section Relative
 variable {M X Y I : Type} {Γ : Set M}
 
-/-- The left side is Beck–Chevalley relative to `Γ`: the inside parts of admitted situations satisfying outside evidence
-`O` are the admitted inside parts whose interface value is that of some admitted outside part satisfying `O`. -/
 theorem bc_iff_amalg (S : PreSurgery Γ X Y I) :
     (∀ O : Set Y, S.ins '' (Γ ∩ S.out ⁻¹' O) =
       (S.ins '' Γ) ∩ S.ι ⁻¹' (S.κ '' (S.out '' Γ ∩ O))) ↔ Amalg S := by
@@ -126,9 +110,6 @@ def pointSquare (Γ : Set (X × Y)) : PreSurgery Γ X Y Unit where
   κ := fun _ => ()
   compat := fun _ _ => rfl
 
-/-- **With nothing shared at the interface, Beck–Chevalley is rectangularity** — hiding one part
-commutes with conditioning on the other exactly when every admitted inside part occurs with every
-admitted outside part.  This is about which pairs are possible, not about probabilistic independence. -/
 theorem bc_point_iff_rect (Γ : Set (X × Y)) : Amalg (pointSquare Γ) ↔ Rect Γ := by
   constructor
   · intro h p hp p' hp'
@@ -140,34 +121,25 @@ theorem bc_point_iff_rect (Γ : Set (X × Y)) : Amalg (pointSquare Γ) ↔ Rect 
 
 end Relative
 
-/-! ## The P-trap: a failure that determines the hidden state
+/-! ## A point square without Beck–Chevalley
 
-Inside: the trap's seal (`true` = full of water), never observed directly.  Outside: sewer gas at
-the fixture (`true` = smell).  The supplied law: smell exactly when the seal is lost.  The admitted
-family is the graph of that law.  The law is assumed total and exact; nothing here is evidence that a
-real trap obeys it. -/
+The inside part is a seal (`true` = full), the outside part a smell (`true` = smell), and the admitted family is the
+graph of the law that there is a smell exactly when the seal is lost. -/
 
 namespace Examples.HideFirst
 
-/-- Admitted (seal, smell) pairs under the supplied law, which is assumed total and exact and is not validated here. -/
+/-- The admitted (seal, smell) pairs: a smell exactly when the seal is lost. -/
 def law : Set (Bool × Bool) := {p | p.2 = !p.1}
 
-/-- Hiding the seal and then conditioning on "no smell" leaves both seal values among the
-admitted inside parts' interface-compatible candidates; conditioning first leaves only `full`.
-So Beck–Chevalley fails: here the evidence "no smell" says more than the interface does, and under
-this law it leaves only the full seal (`no_smell_full`). -/
 theorem trap_bc_fails : ¬ Amalg (pointSquare law) := by
   rw [bc_point_iff_rect]
   intro h
   have := h (true, false) rfl (false, true) rfl
   simp [law] at this
 
-/-- The inference itself: under the law, every admitted case without a smell has a full seal. -/
 theorem no_smell_full : Prod.fst '' (law ∩ Prod.snd ⁻¹' {false}) = {true} := by
   ext b; cases b <;> simp [law]
 
-/-- Hiding first loses it: the admitted seals compatible with *some* admitted no-smell outside
-reading, through a one-point interface, are both values. -/
 theorem hide_first_loses :
     (Prod.fst '' law) ∩ (fun _ => ()) ⁻¹' ((fun _ => ()) '' (Prod.snd '' law ∩ {false})) =
       Set.univ := by

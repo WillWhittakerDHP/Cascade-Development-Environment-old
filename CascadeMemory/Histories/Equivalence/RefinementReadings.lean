@@ -21,21 +21,21 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.Equivalence
 
-open Dynamics.Runs (LTS Run)
+open Dynamics.Bisimulation (LTS)
+open Dynamics.Runs (Run)
 open Withdrawal.Ledgers.EntryLedger (Fut runOps)
 open FutureTests.Calculus (post)
 
 variable {X L K : Type}
 
 theorem keySim_iff_isBisim (S : LTS X L) (κ : X → K) :
-    KeySim S κ ↔ Dynamics.Bisimulation.IsBisim ⟨fun a x y => S.step x a y⟩ (Setoid.ker κ) :=
+    KeySim S κ ↔ Dynamics.Bisimulation.IsBisim S (Setoid.ker κ) :=
   ⟨fun h x y e a => ⟨fun x' => h x y a x' e,
       fun y' hy => (h y x a y' e.symm hy).imp fun _ => .imp_right Eq.symm⟩,
     fun h x x' a y e => (h x x' e a).1 y⟩
 
-/-- `0` steps to `2` and `3`, and `1` to `4` and `5`.  The keys match these successors in the two possible ways. -/
 theorem keySim_pair_fails :
-    let S : LTS (Fin 6) Unit := ⟨fun x _ y => x = 0 ∧ (y = 2 ∨ y = 3) ∨ x = 1 ∧ (y = 4 ∨ y = 5)⟩
+    let S : LTS (Fin 6) Unit := ⟨fun _ x y => x = 0 ∧ (y = 2 ∨ y = 3) ∨ x = 1 ∧ (y = 4 ∨ y = 5)⟩
     let κ : Fin 6 → Fin 3 := ![0, 0, 1, 2, 1, 2]
     let κ' : Fin 6 → Fin 3 := ![0, 0, 1, 2, 2, 1]
     KeySim S κ ∧ KeySim S κ' ∧ ¬ KeySim S fun x => (κ x, κ' x) := by
@@ -46,10 +46,10 @@ theorem keySim_pair_fails :
     revert y; decide
 
 theorem failEq_iff_fut (S : LTS X L) (x x' : X) :
-    FailEq S x x' ↔ Fut (fun D a => post (fun a y z => S.step y a z) a D)
+    FailEq S x x' ↔ Fut (fun D a => post S.step a D)
       (fun D => {R | ∃ z ∈ D, Refuses S z R}) Set.univ {x} {x'} := by
   have run (w : List L) (D : Set X) (z : X) :
-      z ∈ runOps (fun D a => post (fun a y z => S.step y a z) a D) D w ↔ ∃ y ∈ D, Run S y w z := by
+      z ∈ runOps (fun D a => post S.step a D) D w ↔ ∃ y ∈ D, Run S y w z := by
     induction w generalizing D with
     | nil => simp [runOps, Run.nil_iff]
     | cons a w ih =>

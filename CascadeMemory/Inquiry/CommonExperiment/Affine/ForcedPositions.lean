@@ -4,10 +4,9 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.LinearLaws
 # Commands that set the position they read
 
 The reading before any command is the prior position. Each command then sets the position, and is answered by the
-position it set, times a gain that stands for the organization. Two organizations have a flat obstruction, and one
+position it set, times a gain. The laws with two gains have a flat obstruction, and one
 preset course tells different gains apart, while no reading after a command says anything about the prior position
-(`forcing_discloses_only_gain`). So the later readings disclose the organization, and the positions they show were
-brought about.
+(`forcing_discloses_only_gain`).
 -/
 
 set_option autoImplicit false

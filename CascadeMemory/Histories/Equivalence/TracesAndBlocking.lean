@@ -11,23 +11,24 @@ refine makes two presents the same only if they enable the same labels (`enabled
 some present has no step and each present has a companion with the same steps and also, under each label it enables, a
 step to that present (`eqvGen_traceEq_blockEq_iff`).  Every system is a part, closed under steps, of one with these
 companions, and there its presents have equal words, or equal blocking, exactly when they had before
-(`exists_embedding_companions`).  So equality of the enabled labels is the answer for the presents of any system once
-the companions are added; within the system itself the equivalence can be finer.
+(`exists_embedding_companions`).  Without the companions the equivalence can be strictly finer than equality of the
+enabled labels (`enabled_not_eqvGen`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.Equivalence
 
-open Dynamics.Runs (LTS Run)
+open Dynamics.Bisimulation (LTS)
+open Dynamics.Runs (Run)
 
 variable {X L : Type} {S : LTS X L}
 
 theorem blockEq_of_dead_steps {x x' : X}
-    (h : ∀ a y, S.step x a y → ∃ d, S.step x' a d ∧ ∀ b z, ¬ S.step d b z)
-    (h' : ∀ a y, S.step x' a y → ∃ d, S.step x a d ∧ ∀ b z, ¬ S.step d b z) : BlockEq S x x' := by
-  have one {x x' : X} (h : ∀ a y, S.step x a y → ∃ d, S.step x' a d ∧ ∀ b z, ¬ S.step d b z)
-      (h' : ∀ a y, S.step x' a y → ∃ d, S.step x a d ∧ ∀ b z, ¬ S.step d b z) (Y : Type) (E : LTS Y L) (e : Y) :
+    (h : ∀ a y, S.step a x y → ∃ d, S.step a x' d ∧ ∀ b z, ¬ S.step b d z)
+    (h' : ∀ a y, S.step a x' y → ∃ d, S.step a x d ∧ ∀ b z, ¬ S.step b d z) : BlockEq S x x' := by
+  have one {x x' : X} (h : ∀ a y, S.step a x y → ∃ d, S.step a x' d ∧ ∀ b z, ¬ S.step b d z)
+      (h' : ∀ a y, S.step a x' y → ∃ d, S.step a x d ∧ ∀ b z, ¬ S.step b d z) (Y : Type) (E : LTS Y L) (e : Y) :
       CanBlock S E (x, e) → CanBlock S E (x', e) := by
     rintro ⟨w, ⟨z, f⟩, hr, ⟨a, g, hg⟩, hb⟩
     cases hr with
@@ -48,7 +49,7 @@ theorem blockEq_of_dead_steps {x x' : X}
 
 theorem enabled_iff_of_eqvGen {x x' : X}
     (h : Relation.EqvGen (fun x x' => TraceEq S x x' ∨ BlockEq S x x') x x') :
-    ∀ a, (∃ y, S.step x a y) ↔ ∃ y, S.step x' a y := by
+    ∀ a, (∃ y, S.step a x y) ↔ ∃ y, S.step a x' y := by
   induction h with
   | refl => exact fun _ => .rfl
   | symm _ _ _ ih => exact fun a => (ih a).symm
@@ -57,8 +58,8 @@ theorem enabled_iff_of_eqvGen {x x' : X}
     intro a
     rcases h with h | h
     · simpa [Traces, Run.cons_iff, Run.nil_iff] using Set.ext_iff.1 h [a]
-    · have key (x : X) : CanBlock S ⟨fun e b f => e = false ∧ b = a ∧ f = true⟩ (x, false) ↔
-          ¬ ∃ y, S.step x a y := by
+    · have key (x : X) : CanBlock S ⟨fun b e f => e = false ∧ b = a ∧ f = true⟩ (x, false) ↔
+          ¬ ∃ y, S.step a x y := by
         constructor
         · rintro ⟨w, q, hr, ⟨b, f, hq, rfl, rfl⟩, hb⟩ ⟨y, hy⟩
           cases hr with
@@ -74,14 +75,14 @@ theorem enabled_iff_of_eqvGen {x x' : X}
           exact hn ⟨_, h⟩
       exact not_iff_not.1 ((key x).symm.trans ((h _ _ _).trans (key x')))
 
-theorem eqvGen_traceEq_blockEq_iff {d : X} (hd : ∀ a y, ¬ S.step d a y)
-    (hat : ∀ x, ∃ x₀, ∀ a y, S.step x₀ a y ↔ S.step x a y ∨ y = d ∧ ∃ z, S.step x a z) {x x' : X} :
+theorem eqvGen_traceEq_blockEq_iff {d : X} (hd : ∀ a y, ¬ S.step a d y)
+    (hat : ∀ x, ∃ x₀, ∀ a y, S.step a x₀ y ↔ S.step a x y ∨ y = d ∧ ∃ z, S.step a x z) {x x' : X} :
     Relation.EqvGen (fun x x' => TraceEq S x x' ∨ BlockEq S x x') x x' ↔
-      ∀ a, (∃ y, S.step x a y) ↔ ∃ y, S.step x' a y := by
+      ∀ a, (∃ y, S.step a x y) ↔ ∃ y, S.step a x' y := by
   refine ⟨enabled_iff_of_eqvGen, fun h => ?_⟩
   obtain ⟨u, hu⟩ := hat x
   obtain ⟨u', hu'⟩ := hat x'
-  have tr {x u : X} (hu : ∀ a y, S.step u a y ↔ S.step x a y ∨ y = d ∧ ∃ z, S.step x a z) : TraceEq S x u := by
+  have tr {x u : X} (hu : ∀ a y, S.step a u y ↔ S.step a x y ∨ y = d ∧ ∃ z, S.step a x z) : TraceEq S x u := by
     ext w
     cases w with
     | nil => exact iff_of_true ⟨_, .nil _⟩ ⟨_, .nil _⟩
@@ -94,27 +95,69 @@ theorem eqvGen_traceEq_blockEq_iff {d : X} (hd : ∀ a y, ¬ S.step d a y)
         · cases hr with
           | nil => exact ⟨y', y', hs, .nil _⟩
           | cons h _ => exact (hd _ _ h).elim
-  have bl {x x' u u' : X} (h : ∀ a, (∃ y, S.step x a y) → ∃ y, S.step x' a y)
-      (hu : ∀ a y, S.step u a y ↔ S.step x a y ∨ y = d ∧ ∃ z, S.step x a z)
-      (hu' : ∀ a y, S.step u' a y ↔ S.step x' a y ∨ y = d ∧ ∃ z, S.step x' a z) (a : L) (y : X)
-      (hs : S.step u a y) : ∃ d, S.step u' a d ∧ ∀ b z, ¬ S.step d b z :=
+  have bl {x x' u u' : X} (h : ∀ a, (∃ y, S.step a x y) → ∃ y, S.step a x' y)
+      (hu : ∀ a y, S.step a u y ↔ S.step a x y ∨ y = d ∧ ∃ z, S.step a x z)
+      (hu' : ∀ a y, S.step a u' y ↔ S.step a x' y ∨ y = d ∧ ∃ z, S.step a x' z) (a : L) (y : X)
+      (hs : S.step a u y) : ∃ d, S.step a u' d ∧ ∀ b z, ¬ S.step b d z :=
     ⟨d, (hu' a d).2 (.inr ⟨rfl, h a (((hu a y).1 hs).elim (⟨y, ·⟩) (·.2))⟩), hd⟩
   exact .trans _ _ _ (.rel _ _ (.inl (tr hu))) (.trans _ _ _
     (.rel _ _ (.inr (blockEq_of_dead_steps (bl (fun a => (h a).1) hu hu') (bl (fun a => (h a).2) hu' hu))))
     (.symm _ _ (.rel _ _ (.inl (tr hu')))))
 
-/-- The conditions on `S'` and `d` are those of `eqvGen_traceEq_blockEq_iff`. -/
+theorem enabled_not_eqvGen :
+    let S : LTS (Fin 3) Unit := ⟨fun _ x y => x = 1 ∧ y = 0 ∨ x = 2 ∧ y = 1⟩
+    (∀ a, (∃ y, S.step a 1 y) ↔ ∃ y, S.step a 2 y) ∧
+      ¬ Relation.EqvGen (fun x x' => TraceEq S x x' ∨ BlockEq S x x') 1 2 := by
+  intro S
+  refine ⟨fun a => by simp [S], fun h => ?_⟩
+  have tr (x : Fin 3) : [(), ()] ∈ Traces S x ↔ x = 2 := by
+    simp only [Traces, Set.mem_ofPred_eq, Run.cons_iff, Run.nil_iff, S]
+    revert x; decide
+  -- `S` as its own environment: from `(2, 2)` the two parts move together, and any other start can be left behind
+  have run {p q : Fin 3 × Fin 3} {w : List Unit} (h : Run (JointReturns.sync S S full full) p w q) :
+      p.1 = p.2 → q.1 = q.2 := by
+    induction h with
+    | nil => exact id
+    | cons hs _ ih =>
+      intro e
+      have := (sync_full_step ..).1 hs
+      refine ih ?_
+      simp only [S, e] at this
+      omega
+  have bl (x : Fin 3) : CanBlock S S (x, 2) ↔ x ≠ 2 := by
+    constructor
+    · rintro ⟨w, ⟨y, e⟩, hr, ⟨a, f, hf⟩, hn⟩ rfl
+      obtain rfl : y = e := run hr rfl
+      exact hn a (f, f) ((sync_full_step ..).2 ⟨hf, hf⟩)
+    · intro hx
+      obtain rfl | rfl : x = 0 ∨ x = 1 := by omega
+      · exact ⟨[], (0, 2), .nil _, ⟨(), 1, by simp [S]⟩, fun a q hq => by
+          have := (sync_full_step ..).1 hq; simp [S] at this⟩
+      · exact ⟨[()], (0, 1), .single ((sync_full_step ..).2 (by simp [S])), ⟨(), 0, by simp [S]⟩, fun a q hq => by
+          have := (sync_full_step ..).1 hq; simp [S] at this⟩
+  have key : ∀ x x', Relation.EqvGen (fun x x' => TraceEq S x x' ∨ BlockEq S x x') x x' → (x = 2 ↔ x' = 2) := by
+    intro x x' h
+    induction h with
+    | rel x x' h =>
+      rcases h with h | h
+      · rw [← tr, ← tr, h]
+      · exact not_iff_not.1 (by rw [← ne_eq, ← ne_eq, ← bl, ← bl]; exact h _ S 2)
+    | refl => rfl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+  exact absurd ((key 1 2 h).2 rfl) (by decide)
+
 theorem exists_embedding_companions (S : LTS X L) :
-    ∃ (X' : Type) (S' : LTS X' L) (d : X') (ι : X → X'), (∀ a y, ¬ S'.step d a y) ∧
-      (∀ x, ∃ x₀, ∀ a y, S'.step x₀ a y ↔ S'.step x a y ∨ y = d ∧ ∃ z, S'.step x a z) ∧
-      Function.Injective ι ∧ (∀ x a q, S'.step (ι x) a q ↔ ∃ y, q = ι y ∧ S.step x a y) ∧
+    ∃ (X' : Type) (S' : LTS X' L) (d : X') (ι : X → X'), (∀ a y, ¬ S'.step a d y) ∧
+      (∀ x, ∃ x₀, ∀ a y, S'.step a x₀ y ↔ S'.step a x y ∨ y = d ∧ ∃ z, S'.step a x z) ∧
+      Function.Injective ι ∧ (∀ x a q, S'.step a (ι x) q ↔ ∃ y, q = ι y ∧ S.step a x y) ∧
       ∀ x x', (TraceEq S' (ι x) (ι x') ↔ TraceEq S x x') ∧ (BlockEq S' (ι x) (ι x') ↔ BlockEq S x x') := by
-  let S' : LTS (Option (X × Bool)) L := ⟨fun p a q => match p, q with
-    | some (x, _), some (y, c) => S.step x a y ∧ c = false
-    | some (x, b), none => b = true ∧ ∃ z, S.step x a z
+  let S' : LTS (Option (X × Bool)) L := ⟨fun a p q => match p, q with
+    | some (x, _), some (y, c) => S.step a x y ∧ c = false
+    | some (x, b), none => b = true ∧ ∃ z, S.step a x z
     | none, _ => False⟩
   let ι : X → Option (X × Bool) := fun x => some (x, false)
-  have hι (x : X) (a : L) (q) : S'.step (ι x) a q ↔ ∃ y, q = ι y ∧ S.step x a y := by
+  have hι (x : X) (a : L) (q) : S'.step a (ι x) q ↔ ∃ y, q = ι y ∧ S.step a x y := by
     rcases q with _ | ⟨y, c⟩ <;> simp [S', ι, and_comm]
   have run (x : X) (w : List L) (q) : Run S' (ι x) w q ↔ ∃ z, q = ι z ∧ Run S x w z := by
     induction w generalizing x with
@@ -145,17 +188,15 @@ theorem exists_embedding_companions (S : LTS X L) :
   · rintro (_ | ⟨x, b⟩)
     · exact ⟨none, by simp [S']⟩
     · refine ⟨some (x, true), fun a y => ?_⟩
-      have hz : (∃ z, S'.step (some (x, b)) a z) ↔ ∃ z, S.step x a z :=
+      have hz : (∃ z, S'.step a (some (x, b)) z) ↔ ∃ z, S.step a x z :=
         ⟨fun ⟨q, h⟩ => by rcases q with _ | ⟨z, c⟩; exacts [h.2, ⟨z, h.1⟩], fun ⟨z, h⟩ => ⟨some (z, false), h, rfl⟩⟩
       rw [hz]
       rcases y with _ | ⟨y, c⟩ <;> simp [S']
   · simp [TraceEq, Traces, run, Set.ext_iff]
   · simp only [BlockEq, bl]
 
-/-- One label.  `0` is dead and `1` steps to it, `2` steps to `1` only and `3` to `1` or `0`; `4` steps to `0` or `2`,
-and `5` to `0` or `3`.  After two steps `5` can be at a dead end and `4` cannot. -/
 theorem traceEq_blockEq_not_failEq :
-    let S : LTS (Fin 6) Unit := ⟨fun x _ y => y ∈ (![[], [0], [1], [0, 1], [0, 2], [0, 3]] : Fin 6 → List (Fin 6)) x⟩
+    let S : LTS (Fin 6) Unit := ⟨fun _ x y => y ∈ (![[], [0], [1], [0, 1], [0, 2], [0, 3]] : Fin 6 → List (Fin 6)) x⟩
     TraceEq S 4 5 ∧ BlockEq S 4 5 ∧ ¬ FailEq S 4 5 := by
   intro S
   refine ⟨?_, blockEq_of_dead_steps (fun _ _ _ => ⟨0, by simp [S], by simp [S]⟩)

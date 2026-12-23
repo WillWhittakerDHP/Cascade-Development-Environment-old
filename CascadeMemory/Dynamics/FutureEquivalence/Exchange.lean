@@ -8,14 +8,11 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 A total deterministic update `δ : S → X → S` (states `S`, reports `X`), extended to lists by
 `foldl` (`Cascade.Withdrawal.Ledgers.EntryLedger.runOps`), and a diagnosis `D : S → α`.  Future equivalence
 `EntryLedger.Fut δ D Set.univ s t` says that `s` and `t` give the same diagnosis after every list
-of further reports; it is an equivalence and a congruence (`Inquiry.Revision.fut_equivalence`,
-`fut_univ_runOps`).
+of further reports; it is an equivalence and a congruence (`fut_equivalence`, `fut_univ_runOps`).
 
 * `perm_futEq_of_exchangeOn`: local exchange (up to future equivalence) of `Y`-reports at every state of a
   `δ`-closed set `R` gives future equivalence for every permutation of a list of `Y`-reports, from any
-  state of `R`.  The states reachable from a given one are such a set (`reachable_closed`).  For a block of `Y`-reports
-  between an arbitrary prefix and an arbitrary suffix see `block_perm_futEq_of_closedOn`, in
-  `Dynamics/FutureEquivalence/MixedRepertoires.lean`.
+  state of `R`.  The states reachable from a given one are such a set (`reachable_closed`).
 * `exchangeOn_iff_perm`: on a closed set, local exchange is equivalent to permutation invariance.
 * `AppendLog.diag_exchange_not_enough`, `AppendLog.initial_exchange_not_enough`: exchange judged by the present
   diagnosis, or at the initial state alone, is not enough.
@@ -25,8 +22,7 @@ namespace Cascade.Dynamics.FutureEquivalence.Exchange
 
 variable {S X α : Type*}
 
-open Withdrawal.Ledgers.EntryLedger (Fut runOps runOps_append runOps_cons fut_univ_runOps)
-open Inquiry.Revision (fut_equivalence)
+open Withdrawal.Ledgers.EntryLedger (Fut runOps runOps_append runOps_cons fut_equivalence fut_univ_runOps)
 
 /-- A set of states closed under every report. -/
 def ClosedUnder (δ : S → X → S) (R : Set S) : Prop := ∀ s ∈ R, ∀ x, δ s x ∈ R
@@ -54,9 +50,6 @@ section Exchange
 
 variable {δ : S → X → S} {D : S → α} {R : Set S} {Y : Set X}
 
-/-- **Local exchange gives permutation invariance.**  If `R` is closed under `δ` and any two
-`Y`-reports exchange up to future equivalence at every state of `R`, then from any state of `R`
-every permutation of a list of `Y`-reports leads to a future-equivalent state. -/
 theorem perm_futEq_of_exchangeOn (hR : ClosedUnder δ R) (hex : ExchangeOn δ D R Y)
     {xs xs' : List X} (hp : xs.Perm xs') (hY : ∀ x ∈ xs, x ∈ Y) :
     ∀ s ∈ R, Fut δ D Set.univ (runOps δ s xs) (runOps δ s xs') := by
@@ -76,7 +69,6 @@ theorem perm_futEq_of_exchangeOn (hR : ClosedUnder δ R) (hex : ExchangeOn δ D 
     exact (fut_equivalence _).trans (ih₁ hY s hs)
       (ih₂ (fun a ha => hY a (h₁.mem_iff.mpr ha)) s hs)
 
-/-- On a closed set, local exchange is equivalent to permutation invariance of `Y`-lists. -/
 theorem exchangeOn_iff_perm (hR : ClosedUnder δ R) :
     ExchangeOn δ D R Y ↔
       ∀ s ∈ R, ∀ xs xs' : List X, xs.Perm xs' → (∀ x ∈ xs, x ∈ Y) →
@@ -106,13 +98,9 @@ def δ : List Bool → Bool → List Bool := fun s x => s ++ [x]
 theorem run_eq (s ys : List Bool) : runOps δ s ys = s ++ ys :=
   runOps_append_log s ys
 
-/-- (a) Diagnosis: the first report, once at least three reports are in. -/
+/-- The first report, once at least three reports are in. -/
 def Dfirst (s : List Bool) : Option Bool := if 3 ≤ s.length then s.head? else none
 
-/-- **(a) Exchange checked only on the present diagnosis is not enough.**  At every state (so
-at every reachable state) two-step swaps agree on `Dfirst` now; yet the permuted histories
-`[true, false]` and `[false, true]` from the empty log are not future equivalent: after the
-continuation `[true]` their diagnoses differ. -/
 theorem diag_exchange_not_enough :
     (∀ s : List Bool, ∀ x y : Bool, Dfirst (δ (δ s x) y) = Dfirst (δ (δ s y) x)) ∧
     [true, false].Perm [false, true] ∧
@@ -126,13 +114,9 @@ theorem diag_exchange_not_enough :
     simp [δ, Dfirst] at this
   · simp [δ, Dfirst]
 
-/-- (b) Diagnosis: the third report, if any. -/
+/-- The third report, if any. -/
 def Dthird (s : List Bool) : Option Bool := s[2]?
 
-/-- **(b) Exchange at the initial state only is not enough.**  From the empty log every two
-reports exchange up to future equivalence; but at the reachable state `[true]` the exchange
-fails, and the permutation `[true, true, false]` / `[true, false, true]` from the empty log
-gives different diagnoses already now. -/
 theorem initial_exchange_not_enough :
     (∀ x y : Bool, Fut δ Dthird Set.univ (δ (δ [] x) y) (δ (δ [] y) x)) ∧
     [true] ∈ Reachable δ [] ∧

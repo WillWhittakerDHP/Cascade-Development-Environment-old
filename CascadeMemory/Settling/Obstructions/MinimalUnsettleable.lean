@@ -9,9 +9,10 @@ With some response available and an allowance of at least the number of accessib
 minimal families not settleable within the allowance are the minimal A-obstructions (`minimal_not_settleable_iff`), so a
 demand witnessed by `k` cases bounds their size by `k` (`AccessWitness.minimal_aObstruction_iff`).
 
-With a smaller allowance no such bound holds.  With the identity as demand, which is witnessed by pairs, minimal families not settleable within one reading can have
-every positive even size: for every `m ≥ 1` the pairs `(i, b)` with `i < m` form one, under fixed tests, test `i`
-blanking out the cases with first coordinate `i`, when the tests below `m` are accessible.  So no bound depending on the demand alone limits these certificates, already at one reading.
+With a smaller allowance this bound fails.  With the identity as demand, which is witnessed by pairs, minimal families
+not settleable within one reading can have every positive even size: for every `m ≥ 1` the pairs `(i, b)` with `i < m`
+form one, when test `i` blanks out the cases with first coordinate `i` and the tests below `m` are accessible
+(`Examples.BlankedPairs.minimal_G`, `Examples.BlankedPairs.encard_G`).
 -/
 
 set_option autoImplicit false
@@ -20,13 +21,15 @@ namespace Cascade.Settling.Obstructions
 
 open AccessWitness
 
-theorem minimal_not_settleable_iff {X Y ι O : Type} [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {A : Finset ι} {n : ℕ}
+theorem minimal_not_settleable_iff {X Y ι O : Type} [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {A : Finset ι}
+    {n : ℕ}
     (hn : A.card ≤ n) (Δ : Set X) :
     Minimal (fun S => ¬ Settleable R t ↑A n S) Δ ↔ Minimal (IsAObstruction R t ↑A) Δ := by
   have h (Γ : Set X) : ¬ Settleable R t ↑A n Γ ↔ ∃ S ⊆ Γ, IsAObstruction R t ↑A S := by
     refine ⟨fun h => ?_, fun ⟨S, hS, ho⟩ => ho.not_settleable hS n⟩
     by_contra! hc
-    obtain ⟨m, hm⟩ := (settleable_iff_no_obstruction R t A Γ).2 fun S hS hne hs => by_contra fun hr => hc S hS ⟨hne, hs, hr⟩
+    obtain ⟨m, hm⟩ := (settleable_iff_no_obstruction R t A Γ).2 fun S hS hne hs => by_contra fun hr =>
+        hc S hS ⟨hne, hs, hr⟩
     exact h (settleable_mono R t subset_rfl hn subset_rfl
       (FreeAccess.settleable_of_pointSettleable R t A m Γ (settleable_pointSettleable R t _ m Γ hm)))
   constructor
@@ -58,13 +61,13 @@ theorem encard_G (m : ℕ) : (G m).encard = 2 * m := by
 theorem minimal_G {m : ℕ} (hm : 1 ≤ m) :
     Minimal (fun S => ¬ Settleable (· = ·) t (Set.Iio m) 1 S) (G m) := by
   refine ⟨fun h => ?_, fun S hS hSG x hx => ?_⟩
-  · rcases (Remedies.settleable_succ_iff ..).1 h with ⟨y, hy⟩ | ⟨i, hi, h⟩
+  · rcases (Settling.settleable_succ_iff ..).1 h with ⟨y, hy⟩ | ⟨i, hi, h⟩
     · exact Bool.false_ne_true (congrArg Prod.snd ((hy (0, false) hm).trans (hy (0, true) hm).symm))
-    · obtain ⟨y, hy⟩ := (Remedies.settleable_zero_iff ..).1 (h none)
+    · obtain ⟨y, hy⟩ := (Settling.settleable_zero_iff ..).1 (h none)
       have := (hy (i, false) ⟨hi, by simp [t]⟩).trans (hy (i, true) ⟨hi, by simp [t]⟩).symm
       simp at this
   · by_contra hxS
-    refine hS ((Remedies.settleable_succ_iff ..).2 (.inr ⟨x.1, hx, fun o => (Remedies.settleable_zero_iff ..).2 ?_⟩))
+    refine hS ((Settling.settleable_succ_iff ..).2 (.inr ⟨x.1, hx, fun o => (Settling.settleable_zero_iff ..).2 ?_⟩))
     cases o with
     | none =>
       refine ⟨(x.1, !x.2), fun z ⟨hz, hzo⟩ => ?_⟩

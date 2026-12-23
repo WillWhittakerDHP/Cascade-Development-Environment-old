@@ -3,28 +3,26 @@ import CascadeMemory.Histories.Edits.PremiseRecords
 /-!
 # Objections that are themselves open to objection
 
-An objection may be answered by a further objection.  Which entries objections are directed at is supplied; from this
-the standing of each follows (`Judged`, `status`): an entry falls to an objection that stands, and stands when every
-objection to it falls.  An entry with one objector stands exactly when the objector falls (`judged_sole_iff`).  So an
-unanswered objection to the objector reinstates the entry, and the objector regains force when that further objection is
-itself answered.  Two objections that answer only each other settle nothing (`not_judged_mutual`), and then the policy
-decides whether their targets are kept: the skeptical one keeps what stands, the credulous one what does not fall
-(`keeps_status_iff`).
+Given which entries object to which, an entry falls to an objection that stands, and stands when every objection to it
+falls (`Judged`, `status`).  No entry does both (`Judged.unique`).  An entry with one objector stands exactly when the
+objector falls, and falls exactly when it stands (`judged_sole_iff`).  Two entries whose only objectors are each other
+neither stand nor fall (`not_judged_mutual`).  The skeptical policy keeps the entries that stand, and the credulous
+one those that do not fall (`keeps_status_iff`).
 
-The relation alone does not say which entries are in.  With `envObj` and `status A`, an objector that has been
-withdrawn still suspends its target; for a withdrawal to lift the objection, only entries still asserted may object.
-`standing` does this on the states of the event model, which carry assertion counts, contents, laws and
-justifications, and there the acts compare as follows (`famObjected`).
+On the states of `Histories.Edits`, `standing` lets only asserted entries object, and `famObjected` is the family of
+the entries derived from those that stand.
 
-* A sole unanswered objection does what withdrawing its target does, when the target is asserted once
-  (`famObjected_eq_withdraw`).  Asserted twice, the target survives one withdrawal and not the objection.
-* Asserting the target again does not lift the objection (`famObjected_readmit`); withdrawing the objector does
+* A sole objection, by an asserted entry, does what withdrawing its target does, when the target is asserted once and
+  does not object to itself (`famObjected_eq_withdraw`).  A target asserted twice survives one withdrawal and not the
+  objection (`withdraw_objected_of_two`).
+* Readmitting an asserted entry leaves the family under the objections as it was, so it does not lift an objection
+  (`famObjected_readmit`).  When all objections come from one entry, asserted once, withdrawing it lifts them
   (`famObjected_withdraw_objector`).
-* A correction leaves the objections in force.  How it treats the entries derived from the corrected one makes no
-  difference while none of them stands (`famObjected_correct`), and does once the objection is lifted
-  (`Examples.correction_under_objection`).
-
-As with a withdrawal, an objection to an entry that also stands through its justifications does not remove it.
+* How a correction treats the entries that depend on the corrected one makes no difference while none of them is in
+  (`famObjected_correct`).  In an example it makes none while an objection stands.  Once the objector is
+  withdrawn, or when the target also objects to its objector and the policy is credulous, the family is that of the
+  correction without objections (`Examples.correction_under_objection`), which depends on the treatment
+  (`Histories.Edits.Correct.correction_needs_policy`).
 -/
 
 set_option autoImplicit false
@@ -33,8 +31,8 @@ namespace Cascade.Inquiry.Revision.Justification
 
 variable {Tok : Type} (A : Tok → Tok → Prop)
 
-/-- `A s t`: entry `s` objects to entry `t`.  `Judged A true t`: `t` stands against the objections; `Judged A false t`: it
-falls.  Neither holds when the objections do not settle it, as when two of them answer only each other. -/
+/-- `A s t`: entry `s` objects to entry `t`.  `Judged A true t`: `t` stands against the objections; `Judged A false t`:
+it falls.  Neither holds when the objections do not settle it, as when two of them answer only each other. -/
 inductive Judged : Bool → Tok → Prop
   | stands {t : Tok} : (∀ s, A s t → Judged false s) → Judged true t
   | falls {s t : Tok} : A s t → Judged true s → Judged false t
@@ -61,7 +59,6 @@ theorem keeps_status_iff {t : Tok} :
     · simpa [status, h0, keeps, h] using h.unique
     · by_cases h' : Judged A false t <;> simp [status, h0, keeps, h, h']
 
-/-- A sole objector `s`. -/
 theorem judged_sole_iff {s t : Tok} (h : ∀ u, A u t ↔ u = s) {b : Bool} : Judged A b t ↔ Judged A (!b) s := by
   constructor
   · rintro (H | ⟨hu, H⟩)
@@ -98,9 +95,8 @@ noncomputable def famObjected (S : Setup M Tok) (A : Tok → Tok → Prop) (skep
 
 theorem mem_famObjected {S : Setup M Tok} {b : Bool} {s : St M Tok C} {m : M} :
     m ∈ famObjected S A b s ↔
-      m ∈ S.base ∧ ∀ t, Histories.Edits.In S (standing A b s) t → Histories.Edits.cond s t m := by
-  simp only [← Histories.Edits.justification_in_iff S (Histories.Edits.cond s)]
-  rfl
+      m ∈ S.base ∧ ∀ t, Histories.Edits.In S (standing A b s) t → Histories.Edits.cond s t m :=
+  Iff.rfl
 
 theorem keeps_status_sole {u t : Tok} (hut : u ≠ t) (h : ∀ v w, A v w ↔ v = u ∧ w = t) {b : Bool} {w : Tok} :
     keeps b (status A w) ↔ w ≠ t := by
@@ -139,6 +135,12 @@ theorem famObjected_eq_withdraw (hut : u ≠ t) (h : ∀ v w, A v w ↔ v = u �
   rw [← Histories.Edits.justification_fam_eq, this, famObjected, standing_sole hut h hu]
   rfl
 
+theorem withdraw_objected_of_two (hut : u ≠ t) (h : ∀ v w, A v w ↔ v = u ∧ w = t) (hu : u ∈ env s)
+    (ht : s.cnt t = 2) :
+    t ∈ env (step (A := Act) S pol s (.withdraw t)) ∧ t ∉ standing A b s := by
+  rw [standing_sole hut h hu]
+  simp [env, step, ht]
+
 theorem famObjected_readmit (ht : t ∈ env s) :
     famObjected S A b (step (A := Act) S pol s (.readmit t)) = famObjected S A b s := by
   have : env (step (A := Act) S pol s (.readmit t)) = env s := by
@@ -176,11 +178,6 @@ namespace Examples
 open Histories.Edits (run env step St)
 open Histories.Edits.Correct (S h idL)
 
-/-- Entry `0` is corrected, entries `1` and `2` rest on it, and entry `3`, which says nothing about the reading,
-objects to it.  In turn: while the objection stands, no treatment of `1` and `2` matters; once the objector is
-withdrawn, the family is that of the correction, which depends on their treatment
-(`Histories.Edits.Correct.correction_needs_policy`).  If `0` also objects to `3`, the skeptical policy gives the first
-answer and the credulous one the second. -/
 theorem correction_under_objection (pol : Histories.Edits.Policy (Fin 4) (ℕ → Prop)) :
     let one : Fin 4 → Fin 4 → Prop := fun u t => u = 3 ∧ t = 0
     let both : Fin 4 → Fin 4 → Prop := fun u t => u = 3 ∧ t = 0 ∨ u = 0 ∧ t = 3
@@ -205,7 +202,7 @@ theorem correction_under_objection (pol : Histories.Edits.Policy (Fin 4) (ℕ �
   have huniv {A : Fin 4 → Fin 4 → Prop} {b : Bool} (hs : standing A b (run S pol o) ⊆ {3}) :
       famObjected S A b (run S pol o) = Set.univ := by
     refine Set.eq_univ_of_forall fun m => mem_famObjected.2 ⟨trivial, fun t ht => ?_⟩
-    have := (Histories.Edits.Correct.in_S _ t).1 (Histories.Edits.in_mono hs ht)
+    have := (Histories.Edits.Correct.in_S _ t).1 (ht.mono hs)
     simp only [Set.mem_singleton_iff, show (0 : Fin 4) ≠ 3 by decide, and_false, or_false] at this
     exact this ▸ h3 m
   have hm : ∀ b, ¬ Judged (fun u t => u ∈ env (run S pol o) ∧ both u t) b 0 := fun b =>

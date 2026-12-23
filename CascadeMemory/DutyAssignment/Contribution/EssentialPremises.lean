@@ -5,9 +5,9 @@ import Cascade.Support
 # But-for contributors are the essential premises
 
 Take the readings `m i = x i` of an admitted configuration as premises over the admitted family, and "outside `C`" as
-the unwanted answer.  Then `i` is but-for at `x` exactly when its premise is essential.  So with finitely many
-coordinates the but-for contributors lie in every support (`Support.essential_iff_forall_support`), and `i` can matter
-at its value exactly when its premise is essential for the readings of some configuration in `Γ ∩ C` with that value.
+the unwanted answer.  Then `i` is but-for at `x` exactly when its premise is essential (`essential_iff_pivotal`), and
+`i` can matter at its value at `x`, itself admitted and in `C`, exactly when the premise is essential for some admitted
+configuration that has this value (`canMatterAt_iff_essential`).
 -/
 
 set_option autoImplicit false
@@ -26,5 +26,11 @@ theorem essential_iff_pivotal (hx : x ∈ Γ) :
     simpa using h
   simp only [Essential, hall, Pivotal, hx, Set.mem_univ, true_and]
   simp [Excludes, fam, OnlyAt, eq_comm]
+
+theorem canMatterAt_iff_essential :
+    CanMatterAt Γ C i x ↔ x ∈ Γ ∧ x ∈ C ∧
+      ∃ w ∈ Γ, w i = x i ∧ Essential Γ (fun j m => m j = w j) (· ∈ C) {False} Set.univ i :=
+  and_congr_right fun _ => and_congr_right fun _ => exists_congr fun _ =>
+    ⟨fun ⟨e, h⟩ => ⟨h.1, e, (essential_iff_pivotal h.1).2 h⟩, fun ⟨hw, e, h⟩ => ⟨e, (essential_iff_pivotal hw).1 h⟩⟩
 
 end Cascade.DutyAssignment.Contribution

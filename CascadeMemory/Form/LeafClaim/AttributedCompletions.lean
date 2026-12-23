@@ -7,10 +7,6 @@ import CascadeMemory.Form.LeafClaim.PortionFormulas
 A completion with a supplied valuation of its leaves by features is an interpretation of the attribute signature, and
 the claims about portions translate into sentences about it: truth agrees at each completion and valuation
 (`sat_toFormula`), so exactly the same claims are realizable over all completions and valuations (`realizable_iff`).
-The translation is not a procedure: it says nothing about which claims a solver would refuse, at what cost it would
-answer, or which part of a presentation is relevant to a claim.  Still wanted is a procedure on this target, proved to
-agree with the guarded solver for portion formulas on realizability, refusals and cost; an exact translation of a
-fragment does not by itself supply a relevance closure.
 -/
 
 set_option autoImplicit false

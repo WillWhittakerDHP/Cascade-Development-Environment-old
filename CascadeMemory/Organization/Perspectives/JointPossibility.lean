@@ -4,9 +4,13 @@ import Mathlib.Order.UpperLower.Closure
 /-!
 # What the joint questions of an organization of possibilities determine
 
-The questions "may these classes be had together?" determine the lower closure of the set of allowed signatures.
-Among sets of single-valued signatures that is the whole organization; in general it is not.  Some choice of one class
-per perspective extends to an allowed signature iff some allowed signature is nonempty in every perspective.
+The questions "may these classes be had together?" determine the lower closure of the set of allowed signatures
+(`together_eq_iff_lowerClosure`).  Among sets of single-valued signatures that is the whole organization
+(`eq_of_together_eq`); in general it is not (`together_not_whole`).
+
+Some choice of one class per perspective extends to an allowed signature iff some allowed signature is nonempty in every
+perspective.  Otherwise no choice extends (`no_choice_extends_iff`), though all pairs of a choice may be allowed
+(`strong_form`).
 -/
 
 set_option autoImplicit false
@@ -49,8 +53,6 @@ theorem eq_of_together_eq {A A' : Set ((p : P) → Set (Cl p))} (hA : ∀ s ∈ 
   have h := (together_eq_iff_lowerClosure A A').1 h
   exact (sub hA hA' h).antisymm (sub hA' hA h.symm)
 
-/-- The same joint questions are answered alike, and yet the bearer, of class `false` alone, is a constituent of
-that class in the second organization and not in the first. -/
 theorem together_not_whole :
     let cls : Unit → Unit → Bool → Prop := fun _ _ c => c = false
     let A : Set (Unit → Set Bool) := {fun _ => Set.univ}
@@ -70,12 +72,6 @@ theorem together_not_whole :
       rw [show ({false} : Set Bool) = Set.univ from congrFun h ()]; trivial
     simp at this
 
-/-- **When no pairwise allowed choice extends.**  Read `allow` as the global sections of a possibilistic model on the
-cover of the perspectives by pairs, its binary projections being the local sections.  In `ParityAllowed` the three
-pairwise sections `(true, true)` are compatible and do not glue to an allowed global section, though others do.  In
-the strong form nothing glues: every choice of one class per perspective whose pairs are all allowed fails to extend
-to an allowed signature.  That holds iff every allowed signature is empty in some perspective, so one allowed
-signature with a class in every perspective, in particular a single-valued one, rules it out. -/
 theorem no_choice_extends_iff (allow : Set ((p : P) → Set (Cl p))) :
     (∀ c : ∀ p, Cl p, (∀ p q, ∃ s ∈ allow, c p ∈ s p ∧ c q ∈ s q) → ¬ ∃ s ∈ allow, ∀ p, c p ∈ s p) ↔
       ∀ s ∈ allow, ∃ p, s p = ∅ := by
@@ -89,8 +85,6 @@ theorem no_choice_extends_iff (allow : Set ((p : P) → Set (Cl p))) :
     obtain ⟨p, hp⟩ := h s hs
     exact (hp ▸ hc p : c p ∈ (∅ : Set (Cl p)))
 
-/-- Three perspectives of one class each, a signature allowed when it is empty in exactly one: the only choice of
-classes is pairwise allowed, and no choice extends. -/
 theorem strong_form :
     let allow : Set (Fin 3 → Set Unit) := {s | ∃ i, s = fun p => {_c | p ≠ i}}
     (∀ (c : Fin 3 → Unit) (p q : Fin 3), ∃ s ∈ allow, c p ∈ s p ∧ c q ∈ s q) ∧

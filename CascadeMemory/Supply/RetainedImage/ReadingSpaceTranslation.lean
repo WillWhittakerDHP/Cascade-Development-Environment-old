@@ -1,21 +1,21 @@
 import CascadeMemory.Supply.RetainedImage.ForcedFields
 
 /-!
-# RR-91, A1 (converse): RR-06's criterion derived from Chapter 8's
+# Retained images as reading spaces
 
-Translation `T2`: an RR-06 instance `(D, view, S, R)` becomes a reading space whose members are
-pairs (visible value, answer), whose readings are sources, with
+An instance `(D, view, S, R)` of `Supply/RetainedImage/Fields.lean` becomes a reading space `sp D view S R` whose
+members are pairs (visible value, answer), whose readings are sources, with
 * stratum: `v ∈ S`;
 * contract at `(v, a)`: the source lies in `D` and in the fibre over `v`;
 * constraints at `(v, a)` under `m`: `a ∈ R m`;
 * answer at `(v, a)`: `a`.
 
-An `example` re-proves RR-06's `fixed_image_exact_iff` from the adopted
-`Cascade.Answer.Readings.Space.invariant_iff` (not from RR-06's own `forced_iff`).
-Together with the converse `example` in `CascadeMemory.Supply.RetainedImage.ForcedFields` this makes
-the two criteria interderivable. (Both were first named theorems, `fixed_image_exact_iff_via_Ch8`
-and `invariant_iff_via_RR06`.) `T2_field_not_output` shows that `T2` does not carry RR-06's family
-of attainable outputs onto Chapter 8's family of fields: it enlarges it.
+Possible and forced answers are those of the instance (`possible_iff`, and `forced_iff` when `S ⊆ view '' D`). If `M`
+is nonempty, every output of a source family in `D` with image `S` is the field of a relative reading
+(`output_is_field`); the field of a relative reading need not be such an output (`T2_field_not_output`).
+
+An `example` derives `Cascade.Supply.RetainedImage.fixed_image_exact_iff` from
+`Cascade.Answer.Readings.Space.invariant_iff`; the `example` in `ForcedFields` derives the second from the first.
 -/
 
 set_option autoImplicit false
@@ -24,7 +24,7 @@ namespace Cascade.Supply.RetainedImage.ReadingSpaceTranslation
 open Cascade.Answer.Readings
 variable {M V A : Type}
 
-/-- `T2`. -/
+/-- The reading space of `(D, view, S, R)`. -/
 def sp (D : Set M) (view : M → V) (S : Set V) (R : M → Set A) : Space (V × A) M A where
   base := fun p => p.1 ∈ S
   within := fun p m => m ∈ D ∧ view m = p.1
@@ -54,9 +54,9 @@ theorem forced_iff (feasible : S ⊆ view '' D) (a : A) :
     exact ⟨(v, a), hv, fun m ⟨hm, e⟩ => ⟨h m hm e, rfl⟩⟩
 
 open Classical in
-/-- Bridge (i): every RR-06 output is the field of some relative reading of `T2`. -/
 theorem output_is_field {G : Set M} (hG : G ⊆ D) (pG : view '' G = S) (m₀ : M) :
-    ∃ N : V × A → M, (sp D view S R).Relative N ∧ (sp D view S R).field N = Sufficiency.PointDetermination.ext R G := by
+    ∃ N : V × A → M, (sp D view S R).Relative N ∧
+      (sp D view S R).field N = Sufficiency.PointDetermination.ext R G := by
   have cover : ∀ v ∈ S, ∃ m ∈ G, view m = v := by
     intro v hv
     obtain ⟨m, hm, e⟩ := (show v ∈ view '' G from pG ▸ hv)
@@ -90,8 +90,6 @@ theorem output_is_field {G : Set M} (hG : G ⊆ D) (pG : view '' G = S) (m₀ : 
     rw [e]
     exact (Classical.choose_spec h).2.2
 
-/-- Bridge (ii): a relative reading of `T2`, read at one answer `a`, picks a full-image source
-family whose output contains `a` exactly when the reading's field does. -/
 theorem field_mem_iff_output {N : V × A → M} (hN : (sp D view S R).Relative N) (a : A) :
     let G : Set M := {m | ∃ v ∈ S, m = N (v, a)}
     G ⊆ D ∧ view '' G = S ∧ (a ∈ (sp D view S R).field N ↔ a ∈ Sufficiency.PointDetermination.ext R G) := by
@@ -113,11 +111,10 @@ theorem field_mem_iff_output {N : V × A → M} (hN : (sp D view S R).Relative N
     · rintro ⟨m, ⟨v, hv, rfl⟩, ha⟩
       exact ⟨(v, a), hv, ha, rfl⟩
 
-/-- **RR-06's fixed-image criterion derived from Chapter 8's invariance criterion** through `T2`.
-The statement is RR-06's `fixed_image_exact_iff`; the proof uses the adopted
-`Space.invariant_iff`, not RR-06's `forced_iff`. -/
+/-- A second proof of `Cascade.Supply.RetainedImage.fixed_image_exact_iff`, from `Space.invariant_iff`. -/
 example (feasible : S ⊆ view '' D) :
-    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = S → view '' H = S → Sufficiency.PointDetermination.ext R G = Sufficiency.PointDetermination.ext R H) ↔
+    (∀ G ⊆ D, ∀ H ⊆ D, view '' G = S → view '' H = S →
+      Sufficiency.PointDetermination.ext R G = Sufficiency.PointDetermination.ext R H) ↔
       ∀ m ∈ D, view m ∈ S → ∀ a ∈ R m, ∃ v ∈ S, ∀ n ∈ D, view n = v → a ∈ R n := by
   by_cases hM : Nonempty M
   swap
@@ -137,7 +134,8 @@ example (feasible : S ⊆ view '' D) :
       obtain ⟨m, hm, hv, ha⟩ := (possible_iff D view S R a).1 hp
       exact (ReadingSpaceTranslation.forced_iff D view S R feasible a).2 (h m hm hv a ha)
     · intro h m hm hv a ha
-      exact (ReadingSpaceTranslation.forced_iff D view S R feasible a).1 (h a ((possible_iff D view S R a).2 ⟨m, hm, hv, ha⟩))
+      exact (ReadingSpaceTranslation.forced_iff D view S R feasible a).1
+        (h a ((possible_iff D view S R a).2 ⟨m, hm, hv, ha⟩))
   rw [rhs, ← Space.invariant_iff]
   constructor
   · intro same N N' hN hN'
@@ -152,10 +150,6 @@ example (feasible : S ⊆ view '' D) :
 
 end
 
-/-- **`T2` enlarges the choice family.**  On RR-06's own Boolean example, the `T2` reading that
-pairs each answer with the other source is relative and has the empty field, which no RR-06 source
-family attains.  So `T2` preserves possible, forced and invariance, but not the set of attainable
-fields. -/
 theorem T2_field_not_output :
     let v : Bool → Unit := fun _ => ()
     let R : Bool → Set Bool := fun b => {b}

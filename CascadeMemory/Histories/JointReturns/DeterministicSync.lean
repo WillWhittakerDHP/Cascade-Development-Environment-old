@@ -13,13 +13,14 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.DeterministicRuns
 
-open Dynamics.Runs (LTS Run)
+open Dynamics.Bisimulation (LTS)
+open Dynamics.Runs (Run)
 open Inquiry.Revision.Redesignation (DLTS DLTS.exec)
 
 variable {L σ τ : Type}
 
 /-- A deterministic system read as a transition system: `x` steps by `a` to the value of its transition function. -/
-def graph (S : DLTS σ L) : LTS σ L := ⟨fun x a y => S.δ x a = some y⟩
+def graph (S : DLTS σ L) : LTS σ L := ⟨fun a x y => S.δ x a = some y⟩
 
 theorem run_graph_iff (S : DLTS σ L) {s s' : σ} {w : List L} : Run (graph S) s w s' ↔ S.exec s w = some s' := by
   induction w generalizing s with

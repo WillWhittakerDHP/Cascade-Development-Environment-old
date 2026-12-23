@@ -5,15 +5,16 @@ import Mathlib.SetTheory.Cardinal.Regular
 /-!
 # Limits of chains of stages
 
-On a countable chain whose images stabilize (`IsMittagLeffler`), nonempty stages have a compatible family,
-and an element of a stage extends to one exactly when it lies in every image.  The tails of `ℕ` under
-inclusion are nonempty stages without a compatible family.
+On a countable chain whose images stabilize (`IsMittagLeffler`), nonempty stages have a compatible family
+(`nonempty_sections`), and an element of a stage extends to one exactly when it lies in every image
+(`exists_section_iff`).  The tails of `ℕ` under inclusion are nonempty stages without a compatible family
+(`tails_sections_eq_empty`).
 
-For values in a well-order of regular order type `κ` and horizons that ask for a value at least `γ`, each
-value is excluded by one horizon, and a set of horizons excludes all values exactly when it has `κ`
-members.  With `κ = ℵ₀` these are the first choices of the branching countdown
-(`InfiniteBranching.iter_some`); there no state has a successor in the limit, though the root lies in it,
-so finiteness has to be asked of all admitted successors and not only of those in the limit.
+For values in a well-order of regular order type `κ` and horizons that ask for a value at least `γ`, a set
+of horizons excludes all values exactly when it has `κ` members (`iInter_Ici_eq_empty_iff`).
+
+In the branching countdown `InfiniteBranching` no state has an admitted successor in the limit
+(`succSet_inter_L_eq_empty`), though the root lies in it (`InfiniteBranching.root_in_all`).
 -/
 
 set_option autoImplicit false

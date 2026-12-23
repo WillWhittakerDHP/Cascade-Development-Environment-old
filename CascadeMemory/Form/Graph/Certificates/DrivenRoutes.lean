@@ -4,18 +4,12 @@ import CascadeMemory.Form.Graph.Certificates.PortContraction
 /-!
 # Routes that need a driving force
 
-When a connection can be used only down a gradient, a target can be out of reach with no cut in the network of
-connections. Certificates still apply, since the steps of an installation are any relation: when each installation has
-a fixed state, let `Sel` run over pairs of an installation and a state, so that a certificate is a
-condition on vertex, installation and state; when the state changes along the route, take vertices
-`V × State` (`exists_measurable_cert_between_sets_iff` lets the source and target be taken in any state). The
-pooled-graph criterion holds in both. What is lost is the certificate that ignores the state: over all
-gradients it exists only for a cut in the network. Possible reach asks for one route and one state that drives
-all of it, and necessary reach for a route in every state. Adding a free step from port `p`
-to port `q` is exact for bounded reach in a state iff `p = q` or that state drives the connection from `p` to `q`
-(`contract_reachLe_exact_iff`). Treating two ports as one adds the step both ways, so it is exact iff the state
-drives both directions (`merge_ports_reachLe_exact_iff`), which no potential does for distinct ports. A forced exit
-stays forced, since a gradient only removes steps, but whether anything gets out now depends on the state.
+When a connection can be used only down a gradient, a target at least as high as the source and distinct from it is out
+of reach, however the two are connected (`lt_of_reach_downhill`). A certificate that ignores the gradient exists, over
+all gradients, only for a cut in the network (`state_blind_cert_iff_cut`). Possible reach asks for one route and one
+state that drives all of it (`exists_reach_in_state_iff_walk`). Adding the steps `p → q` and `q → p` is exact for
+bounded reach iff `p = q` or both are already connections (`merge_ports_reachLe_exact_iff`); for distinct ports it is
+never exact on `Downhill C h` (`not_merge_ports_exact_downhill`).
 -/
 
 set_option autoImplicit false
@@ -26,12 +20,10 @@ open Relation
 
 variable {V : Type*}
 
-/-- The connections of `C` along which `h` falls. The value `h v` stands for the potential at `v`: a height for
-drainage, a pressure or draft for air. A force that comes from no potential gives an arbitrary relation, to
-which `Cert` applies as well. -/
+/-- The connections of `C` along which `h` falls. The value `h v` stands for the potential at `v`, such as a height or
+a pressure. -/
 def Downhill {R : Type*} [LT R] (C : V → V → Prop) (h : V → R) (x y : V) : Prop := C x y ∧ h y < h x
 
-/-- So with `h t ≥ h s` the target is out of reach however `s` and `t` are connected. -/
 theorem lt_of_reach_downhill {R : Type*} [Preorder R] {C : V → V → Prop} {h : V → R} {s t : V}
     (hr : ReflTransGen (Downhill C h) s t) : t = s ∨ h t < h s := by
   induction hr with
@@ -50,7 +42,6 @@ theorem state_blind_cert_iff_cut (C : V → V → Prop) (s t : V) :
     · exact hxy ▸ .refl
     · exact .single ⟨fun v => if v = x then 1 else 0, e, by simp [Ne.symm hxy]⟩
 
-/-- `usable z` are the connections that state `z` drives. -/
 theorem exists_reach_in_state_iff_walk {State : Type*} {A : Set (Set (V × V))} (hA : DownClosed A)
     (usable : State → Set (V × V)) (s t : V) :
     (∃ F ∈ A, ∃ z, Reach (F ∩ usable z) s t) ↔ ∃ p : Walk s t, p.edges ∈ A ∧ ∃ z, p.edges ⊆ usable z := by

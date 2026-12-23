@@ -8,11 +8,7 @@ When the declarations are well formed (`wellDeclared`), isomorphic completions a
 isolated leaves (`generated_of_iso`), and that identification is strictly larger than isomorphism
 (`generated_not_iso`). It is also all of route agreement when containment is sound, no interior is open, every
 referent is settled and every connection of the two completions runs between owned leaves (`generated_iff_agree_route`).
-On that fragment no richer identification is needed, because a leaf with an owner is then a point named by itself, so
-route agreement at length one already fixes the connections. With open holders, or connections at leaves without an
-owner, the question stays open: `TwoLoops` is a presentation with an open holder on which route agreement is strictly
-larger, and no identification that generates it there is given. Nor is any of this carried to Harel's own
-configurations, for which a translation of presentations into higraphs would be needed.
+`TwoLoops` is a presentation with an open holder on which route agreement is strictly larger.
 -/
 
 set_option autoImplicit false

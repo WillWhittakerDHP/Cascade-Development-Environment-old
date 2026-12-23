@@ -1,17 +1,15 @@
 import CascadeMemory.DutyAssignment.Services.Selection
 
 /-!
-# Why the part that cannot tell must act
+# When a part that cannot tell the circumstance must act
 
-Suppose a part cannot tell the present circumstance from an owed one.  Suppose also that, however the owed one is
-served, what the part now sees, its own conduct included, joined to what the others then see, is an admitted history
-that fails.  Then its present conduct complies with no adequate division (`not_compliant_of_untold`).  So a part that
-alone can serve in some owed circumstance must act wherever its window does not rule that circumstance out, provided
-that the others' windows would not show its failing to act there.
+Let `D` be adequate, `c` an owed circumstance and `A` a part.  Suppose that for every admitted history `y` with the
+service in circumstance `c`, some admitted history without the service joins what `A` sees in `x` to what the others see
+in `y`.  Then `x` does not comply with `D` (`not_compliant_of_untold`).
 
-Having less information does not by itself force the part to act.  If another part sees whether it acts, that part's
-duty can exclude the failure in the owed circumstance and leave the first free to be idle in the present one
-(`Examples.TwoPumps.atLeast_observed_idle`).
+Two pumps, at least one of which must deliver: on the windows `asym`, A delivers whenever it is ready in every compliant
+history (`Examples.TwoPumps.atLeast_asym_forced`).  With the same window for A and another for B, A may be idle when it
+is ready (`Examples.TwoPumps.atLeast_observed_idle`).
 -/
 
 set_option autoImplicit false
@@ -20,7 +18,6 @@ namespace Cascade.DutyAssignment.Services.Selection
 
 open Form.Splits.LocalHull Division
 
-/-- `z` joins what the part `A` sees in `x` to what the others see in `y`. -/
 theorem not_compliant_of_untold {ι J Cir : Type} {X : ι → Type} {u : J → Set ι} {Γ W : Set (∀ i, X i)}
     {circ : (∀ i, X i) → Cir} {Owed : Set Cir} {D : J → Set (∀ i, X i)} (hD : Adequate u Γ W circ Owed D) {A : J}
     {x : ∀ i, X i} {c : Cir} (hc : c ∈ Owed)
@@ -34,8 +31,6 @@ theorem not_compliant_of_untold {ι J Cir : Type} {X : ι → Type} {u : J → S
   · exact ⟨x, hx, hj ▸ hzx⟩
   · exact ⟨y, hy.2, hzy j hj⟩
 
-/-- On the asymmetric windows A must deliver whenever ready, also when both may deliver (`adequate_mono` gives the case
-of `Exactly`). -/
 theorem Examples.TwoPumps.atLeast_asym_forced {D : Pump → Set Hist} (hD : Adequate asym Γ AtLeast circ Owed D)
     {x : Hist} (hx : x ∈ ⋂ j, D j) (hr : x .rA = true) : x .dA = true := by
   by_contra hd
@@ -52,8 +47,6 @@ theorem Examples.TwoPumps.atLeast_asym_forced {D : Pump → Set Hist} (hD : Adeq
       have h2 : y .rB = false := congrArg Prod.snd hyc
       intro i hi; cases i <;> simp_all [asym]
 
-/-- A sees what it sees under `asym`, and it alone can deliver in the circumstance `(true, false)`, but B sees A's
-delivery: A may be idle when both are ready. -/
 theorem Examples.TwoPumps.atLeast_observed_idle :
     ∃ (u : Pump → Set Coord) (D : Pump → Set Hist), u .A = asym .A ∧ Adequate u Γ AtLeast circ Owed D ∧
       ∃ x ∈ Γ ∩ ⋂ j, D j, x .rA = true ∧ x .dA = false := by

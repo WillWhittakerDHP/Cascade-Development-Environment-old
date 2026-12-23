@@ -26,10 +26,7 @@ open Predecessor
 
 variable {S C : Type} (M : ChoiceSys S C)
 
-/-- The horizon preorder: `y` survives every finite horizon that `x` survives.  It is defined from all the
-horizons, so it is no evidence about them that could be had independently; a relation that can be checked
-without them certifies that `s` is viable when it is a simulation, preserving admission, from the adjoined
-self-loop to `s` (`mem_V_iff_exists_sim`). -/
+/-- The horizon preorder: `y` survives every finite horizon that `x` survives. -/
 def hle (x y : S) : Prop := ∀ n, x ∈ iter M n → y ∈ iter M n
 
 /-- Simulation: for `R x y` with `x` admitted, every enabled choice `c` of `x` whose response set
@@ -45,9 +42,7 @@ def AdmPres (R : S → S → Prop) : Prop := ∀ x y, R x y → x ∈ M.adm → 
 /-- No enabled choice has an empty response set. -/
 def NoEmptyResp : Prop := ∀ s c, M.en s c → (M.resp s c).Nonempty
 
-/-- The system that keeps only the choices with a nonempty response set.  The predecessor through
-choices with nonempty response sets is the one predecessor operator at this system,
-`P (neChoices M)`. -/
+/-- The system that keeps only the choices with a nonempty response set. -/
 def neChoices : ChoiceSys S C :=
   ⟨M.adm, fun s c => M.en s c ∧ (M.resp s c).Nonempty, M.resp⟩
 
@@ -107,8 +102,6 @@ theorem sim_preserves_V (hne : NoEmptyResp M) {R : S → S → Prop} (hR : IsSim
 
 /-! ## When the horizon preorder is a simulation -/
 
-/-- An admitted response set either lies in `L`, or has a member `x0` of exact finite rank `m`
-while all its members survive horizon `m`. -/
 theorem resp_cases {x : S} {c : C} (hsub : M.resp x c ⊆ M.adm) :
     M.resp x c ⊆ L M ∨
       ∃ m, ∃ x0 ∈ M.resp x c, M.resp x c ⊆ iter M m ∧ x0 ∉ iter M (m + 1) := by
@@ -141,8 +134,6 @@ theorem hle_of_rank {x0 y' : S} {m : ℕ} (hx0 : x0 ∉ iter M (m + 1)) (hy' : y
   · exact iter_antitone M hnm hy'
   · exact absurd (iter_antitone M (by omega : m + 1 ≤ n) hn) hx0
 
-/-- **Exact form.** `hle` is a simulation iff whenever `x` reaches `L` in one step through a
-choice with nonempty response set, every `y` above `x` reaches `L` in one step. -/
 theorem hle_isSim_iff :
     IsSim M (hle M) ↔ ∀ x y, hle M x y → x ∈ P (neChoices M) (L M) → y ∈ P M (L M) := by
   constructor
@@ -160,8 +151,6 @@ theorem hle_isSim_iff :
       obtain ⟨-, c', hc', hr'⟩ := hxy (m + 1) hxm
       exact ⟨c', hc', fun y' hy' => ⟨x0, hx0, hle_of_rank M hx0n (hr' hy')⟩⟩
 
-/-- The horizon preorder is a simulation iff no state reaches `L`
-in one step through a choice with nonempty response set, or `V = L`. -/
 theorem hle_isSim_iff_dichotomy :
     IsSim M (hle M) ↔ (P (neChoices M) (L M) = ∅ ∨ V M = L M) := by
   rw [hle_isSim_iff]
@@ -186,7 +175,6 @@ theorem hle_isSim_iff_dichotomy :
       rw [← hV] at hyL ⊢
       rw [show P M (V M) = V M from (P M).map_gfp]; exact hyL
 
-/-- The reverse direction of the dichotomy with `P` holds with no hypothesis. -/
 theorem hle_isSim_of_dichotomy (h : P M (L M) = ∅ ∨ V M = L M) : IsSim M (hle M) := by
   rw [hle_isSim_iff_dichotomy]
   rcases h with h | h

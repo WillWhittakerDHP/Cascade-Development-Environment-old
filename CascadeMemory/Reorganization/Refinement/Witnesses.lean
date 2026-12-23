@@ -3,20 +3,20 @@ import CascadeMemory.Reorganization.Refinement.Examples.PremiseNecessity
 
 open Cascade.Reorganization.Refinement (OA OB OC OD OF OG rangeAB)
 
-
 /-!
-# critic-4 (A003): witnesses for the review of the directional-refinement claims F1–F6
+# Relations between the premises on a directional refinement
 
-`Research/A003/DirectionalRefinement.lean` in this workspace is a verbatim copy of the
-definitions `OldBearer`, `gF`, `Refines`, `MemberCorrespondence`, `NoNewOrthogonality`,
-`KeepsChildren`, `KeepsPartitioned`, `KeepsLabels` and a few lemmas from the investigator's
-workspace `a003-directional-refinement` (same build).
+* `KeepsChildren` already gives the forward half of `Refines.contain` (`keepsChildren_contain_forth`).
+* `Refines` is not directional for orthogonality or edges: it holds in both directions between an organization and its
+  π-collapse (`refines_both_ways`), and along the removal of an edge (`refines_edge_removed`).
+* In `E2_does_work` membership changes although only `KeepsChildren` fails among the five premises
+  (`E2_example_other_premises`).
 -/
 
 namespace Cascade.Reorganization.Refinement
 open FinHigraph Refinement
 
-/-! ## 1. (E2) already implies the forward half of `Refines.contain` -/
+/-! ## 1. `KeepsChildren` implies the forward half of `Refines.contain` -/
 
 theorem keepsChildren_contain_forth {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n}
     (h2 : KeepsChildren O O' g hr) {X Y : Fin O.n} (h : O.H.SubStar X Y) :
@@ -29,99 +29,17 @@ theorem keepsChildren_contain_forth {O O' : Org} {g : Nat → Nat} {hr : ∀ X, 
     have : gF g hr z ∈ O'.H.sub (gF g hr y) := by rw [h2 y hne]; exact List.mem_map_of_mem hz
     exact Relation.ReflTransGen.tail ih this
 
-/-! ## 2. (E2) as list equality is stronger than needed: child *sets* suffice for membership -/
+/-! ## 2. `Refines` is not directional for orthogonality or edges -/
 
-def KeepsChildrenSet (O O' : Org) (g : Nat → Nat) (hr : ∀ X, X < O.n → g X < O'.n) : Prop :=
-  ∀ X : Fin O.n, O.H.sub X ≠ [] → ∀ y, y ∈ O'.H.sub (gF g hr X) ↔ ∃ Y ∈ O.H.sub X, y = gF g hr Y
-
-theorem keepsChildrenSet_of {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n}
-    (h2 : KeepsChildren O O' g hr) : KeepsChildrenSet O O' g hr := by
-  intro X hX y
-  rw [h2 X hX, List.mem_map]
-  exact ⟨fun ⟨Y, hY, e⟩ => ⟨Y, hY, e.symm⟩, fun ⟨Y, hY, e⟩ => ⟨Y, hY, e.symm⟩⟩
-
-section member
-variable {O O' : Org} {g : Nat → Nat} {hr : ∀ X, X < O.n → g X < O'.n} {bs : Nat → Prop}
-
-theorem member_forth' (hcc : ConstituencyCorrespondence O O' g bs) (h1 : NoNewOrthogonality O O' g hr)
-    (h2 : KeepsChildrenSet O O' g hr) (h3 : KeepsPartitioned O O' g hr) (X : Fin O.n) {b : Nat}
-    (hb : bs b) (h : OrdMeans O.H O.μ X (.atom b)) : OrdMeans O'.H O'.μ (gF g hr X) (.atom b) := by
-  suffices key : ∀ X (v : Value Nat), OrdMeans O.H O.μ X v → ∀ b, v = .atom b → bs b →
-      OrdMeans O'.H O'.μ (gF g hr X) (.atom b) from key X _ h b rfl hb
-  intro X v hv
-  induction hv using OrdMeans.rec (motive_2 := fun _ _ _ _ => True) with
-  | @atom x d hs hd =>
-    intro b e hb
-    cases e
-    have hc : ConstituentOf O.H O.μ x d := ⟨x, Relation.ReflTransGen.refl, hs, hd⟩
-    exact (means_atom_iff_constituent_of_unpartitioned O'.H O'.μ (h1 x hs)).mpr
-      ((cc_fin hcc x hb).mpr hc)
-  | @union x y v hne hpf hy _ ih =>
-    intro b e hb
-    have hy' : gF g hr y ∈ O'.H.sub (gF g hr x) := (h2 x hne _).mpr ⟨y, hy, rfl⟩
-    exact OrdMeans.union (List.ne_nil_of_mem hy') (by rw [h3 x hne]; exact hpf) hy' (ih b e hb)
-  | prod _ _ _ => intro b e; cases e
-  | nil => trivial
-  | cons _ _ _ _ _ => trivial
-
-theorem member_back' (hcc : ConstituencyCorrespondence O O' g bs)
-    (h2 : KeepsChildrenSet O O' g hr) (h3 : KeepsPartitioned O O' g hr) (X : Fin O.n) {b : Nat}
-    (hb : bs b) (h : OrdMeans O'.H O'.μ (gF g hr X) (.atom b)) : OrdMeans O.H O.μ X (.atom b) := by
-  suffices key : ∀ Y (v : Value Nat), OrdMeans O'.H O'.μ Y v → ∀ b, v = .atom b → bs b →
-      ∀ X : Fin O.n, Y = gF g hr X → OrdMeans O.H O.μ X (.atom b) from key _ _ h b rfl hb X rfl
-  intro Y v hv
-  induction hv using OrdMeans.rec (motive_2 := fun _ _ _ _ => True) with
-  | @atom y d hs hd =>
-    intro b e hb X hY
-    cases e
-    subst hY
-    by_cases hX : O.H.sub X = []
-    · exact member_back_atomic hcc hX hb (OrdMeans.atom hs hd)
-    · obtain ⟨Z, hZ⟩ := List.exists_mem_of_ne_nil _ hX
-      have := (h2 X hX _).mpr ⟨Z, hZ, rfl⟩
-      rw [hs] at this; cases this
-  | @union y z v hne hpf hz hv' ih =>
-    intro b e hb X hY
-    subst hY e
-    by_cases hX : O.H.sub X = []
-    · exact member_back_atomic hcc hX hb (OrdMeans.union hne hpf hz hv')
-    · obtain ⟨Z, hZ, rfl⟩ := (h2 X hX _).mp hz
-      exact OrdMeans.union hX (by rw [← h3 X hX]; exact hpf) hZ (ih b rfl hb Z rfl)
-  | prod _ _ _ => intro b e; cases e
-  | nil => trivial
-  | cons _ _ _ _ _ => trivial
-
-/-- Membership preservation with (E2) weakened to equality of child sets. -/
-theorem memberCorrespondence_of_set (hcc : ConstituencyCorrespondence O O' g bs)
-    (hout : ∀ X, O.n ≤ X → O'.n ≤ g X) (h1 : NoNewOrthogonality O O' g hr)
-    (h2 : KeepsChildrenSet O O' g hr) (h3 : KeepsPartitioned O O' g hr) :
-    MemberCorrespondence O O' g bs := by
-  intro X b hb
-  by_cases hX : X < O.n
-  · exact ⟨fun ⟨_, h⟩ => ⟨hX, member_back' hcc h2 h3 ⟨X, hX⟩ hb h⟩,
-      fun ⟨_, h⟩ => ⟨hr X hX, member_forth' hcc h1 h2 h3 ⟨X, hX⟩ hb h⟩⟩
-  · have := hout X (by omega)
-    exact ⟨fun ⟨h, _⟩ => absurd h (by omega), fun ⟨h, _⟩ => absurd h hX⟩
-
-end member
-
-/-! ## 3. `Refines` is not directional for orthogonality or edges -/
-
-
-/-- **Refines holds in both directions between `OC` and its π-collapse `OD`, along the identity**:
-removing the orthogonal decomposition and adding it are both "refinements". -/
 theorem refines_both_ways : Refines OC OD id ∧ Refines OD OC id ∧
     OC.H.partitioned ⟨0, by decide⟩ = true ∧ OD.H.partitioned ⟨0, by decide⟩ = «false» := by
   refine ⟨(sameParts_premises OC OC.H.collapse rfl).1, ?_, by decide, by decide⟩
   exact (sameParts_premises OD OC.H rfl).1
 
-
-/-- **Deleting an edge is a `Refines`** (along the identity). -/
 theorem refines_edge_removed : Refines OG OF id :=
   (sameParts_premises OG OF.H rfl).1
 
-/-! ## 4. The (E2) example changes membership with no orthogonality change: (E1), (E3), (E4), (E5) all hold -/
-
+/-! ## 3. In `E2_does_work` the other four premises hold -/
 
 theorem E2_example_other_premises :
     KeepsLabels OA OB (keepBlobs 4 5) rangeAB ∧ KeepsPartitioned OA OB (keepBlobs 4 5) rangeAB ∧

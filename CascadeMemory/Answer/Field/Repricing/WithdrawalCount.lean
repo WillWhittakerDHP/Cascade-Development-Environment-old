@@ -6,13 +6,12 @@ import CascadeMemory.Answer.Field.Repricing.JointInstructions
 Two price lists show the same field after every withdrawal when they have the same infinite prices and, for every two
 explanations `e` and `f`, the same comparisons of `c e` and prices of reports that `e` alone rejects with `c f` and
 prices of reports that `f` alone rejects (`withdrawal_record_eq`).  This is sufficient and not necessary: two
-explanations with one answer may compare differently and leave the field as it is.
+explanations with one answer may compare differently and leave the field as it is
+(`withdrawal_comparisons_not_necessary`).
 
 `card_signs_le` bounds the number of sign patterns that finitely many affine functions take on a real space of finite
 dimension.  So with `n` reports and `m` explanations the record of `withdrawals_iff` takes at most
-`2 ^ n * (2 * (m ^ 2 * 2 ^ n) + 1) ^ n` values, whatever the fixed costs.  This is only an upper bound.  Open are a
-compact description of the classes themselves in terms of `c` and `D`, as thresholds give for overwriting or as minimal
-rejected sets might when the fixed costs are zero, and the exact number of classes.
+`2 ^ n * (2 * (m ^ 2 * 2 ^ n) + 1) ^ n` values, whatever the fixed costs (`card_withdrawal_records_le`).
 -/
 
 set_option autoImplicit false
@@ -33,8 +32,6 @@ theorem signs_insert (f : κ → V →ᵃ[ℝ] ℝ) {s : Finset κ} {k : κ} (x 
   · subst hj; simp [signs]
   · simp [signs, hj]
 
-/-- Between two points with the same signs on `s` at which `f k` has opposite signs lies one with those signs at which
-it vanishes. -/
 theorem exists_zero_between (f : κ → V →ᵃ[ℝ] ℝ) {s : Finset κ} {k : κ} (A : AffineSubspace ℝ V) {x y : V} (hx : x ∈ A)
     (hy : y ∈ A) (h : signs f s x = signs f s y) (h1 : 0 < f k x) (h2 : f k y < 0) :
     ∃ z ∈ A, f k z = 0 ∧ signs f s z = signs f s x := by
@@ -151,7 +148,17 @@ theorem withdrawal_record_eq {ι E α : Type*} [DecidableEq ι] (P : Repricing.F
     · exact (WithTop.add_le_add_iff_right h).trans <| (le e f _ sdiff_subset _ sdiff_subset).trans
         (WithTop.add_le_add_iff_right (mt (sumTop _).2 h)).symm
   ext y
-  exact exists_congr fun e => and_congr_right fun _ => and_congr (fin e) (forall_congr' fun f => cmp e f)
+  exact exists_congr fun e => and_congr_left fun _ => and_congr (fin e) (forall_congr' fun f => cmp e f)
+
+theorem withdrawal_comparisons_not_necessary : ∃ (P : Repricing.Field Unit Bool Unit) (w w' : Unit → ℕ∞),
+    (∀ T : Finset Unit, P.F (Field.overwrite T 0 w) = P.F (Field.overwrite T 0 w')) ∧ (∀ i, w i = ⊤ ↔ w' i = ⊤) ∧
+      ¬ ∀ e f, ∀ A ⊆ P.D e \ P.D f, ∀ B ⊆ P.D f \ P.D e,
+        (P.c e + ∑ i ∈ A, w i ≤ P.c f + ∑ i ∈ B, w i ↔ P.c e + ∑ i ∈ A, w' i ≤ P.c f + ∑ i ∈ B, w' i) := by
+  let P : Repricing.Field Unit Bool Unit := ⟨0, fun e => if e then {()} else ∅, fun _ => ()⟩
+  have one (w : Unit → ℕ∞) : P.F w = Set.univ :=
+    Set.eq_univ_of_forall fun _ => ⟨false, by simp [RankedRuns.Field.Best, RankedRuns.Field.Feasible, Field.K, P], rfl⟩
+  refine ⟨P, 0, 1, fun T => by rw [one, one], by simp, fun h => ?_⟩
+  simpa [P] using h true false {()} (by simp [P]) ∅ (by simp)
 
 theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype ι] [Fintype E] (P : Repricing.Field ι E α) :
     (Set.range fun (w : ι → ℕ∞) (T : Finset ι) => P.F (Field.overwrite T 0 w)).ncard ≤
@@ -191,7 +198,7 @@ theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype �
   have fac : (fun (w : ι → ℕ∞) (T : Finset ι) => P.F (Field.overwrite T 0 w)).FactorsThrough key := by
     intro w w' h
     funext T; ext y
-    simp only [Field.F, Set.mem_setOf, lt_top_iff_ne_top, Ne, le, top, h]
+    simp only [Field.F, RankedRuns.Field.mem_field_iff_exists, lt_top_iff_ne_top, Ne, le, top, h]
   obtain ⟨g, hg⟩ := (factorsThrough_iff _).1 fac
   rw [hg, Set.range_comp]
   have sub : Set.range key ⊆ Set.univ ×ˢ (signs f univ '' (⊤ : AffineSubspace ℝ (ι → ℝ))) := by

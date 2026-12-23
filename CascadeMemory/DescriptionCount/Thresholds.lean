@@ -6,11 +6,10 @@ import Mathlib.Data.Nat.Count
 # Threshold questions about the description count
 
 For a unary formula, "at least `n` descriptions satisfy it" is a formula of the reference language on any given input
-(`fsem_atLeast`), so a threshold question is a polar question.  The formula depends on the input: for `2 ≤ n` no single
-sentence, with or without description constants, says "at least `n` descriptions denote" on every input
-(`no_uniform_atLeast`).  Removing the constraints and reports keeps every possible count, for any formula
-(`PossibleCount.of_premises`): ignoring a coupling loses no count.  For a unary formula over an acyclic organization
-the possible counts lie in the interval read from the candidates alone (`PossibleCount.mem_Icc`).
+(`fsem_atLeast`).  The formula depends on the input: for `2 ≤ n` no single sentence says "at least `n` descriptions
+denote" on every input (`no_uniform_atLeast`).  Removing the constraints and reports keeps every possible count, for
+any formula (`PossibleCount.of_premises`).  For a unary formula over an acyclic organization the possible counts lie in
+the interval read from the candidates alone (`PossibleCount.mem_Icc`).
 -/
 
 set_option autoImplicit false
@@ -58,7 +57,8 @@ theorem fsem_atLeast (I : Input) {φ : Fml} (hu : uf φ = true) (n : ℕ) (W : W
     | nil => simp [fsem]
     | cons ψ l ih => simp [fsem_and, ih]
   simp only [atLeast, hor, List.mem_map, exists_exists_and_eq_and, hand, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, List.mem_sublistsLen, fsem_inst I W I.laws [] _ φ hu, ← fsem_usem I W I.laws _ [] φ hu, countOf, cntR]
+    forall_apply_eq_imp_iff₂, List.mem_sublistsLen, fsem_inst I W I.laws [] _ φ hu, ← fsem_usem I W I.laws _ [] φ hu,
+    countOf, cntR]
   constructor
   · rintro ⟨S, ⟨hS, rfl⟩, h⟩
     simpa [List.filter_eq_self.2 fun d hd => decide_eq_true (h d hd)] using

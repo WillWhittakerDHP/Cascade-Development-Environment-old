@@ -7,9 +7,14 @@ import Mathlib.Tactic.FinCases
 # Replacing a middle relation by agreement of readouts, with the ends fixed
 
 `R : A → X → Prop` and `S : Y → B → Prop` attach ends to a middle relation `K : X → Y → Prop`, and `Seen R K S` is
-what the ends see of it.  `Cascade.Assembly.eqRep_iff_difunctional` says when `K` itself is agreement of two
-readouts; here `K` may be exchanged for any middle with the same view.  For ends attached by maps see
-`Cascade.Matching.Capacities.replaceable_iff_cover`.
+what the ends see of it.  Some difunctional relation containing `K` has the same view iff the least one, `Closure K`,
+lies in the saturation of `K` (`containing_iff`).  `Replaceable R K S` asks for a difunctional relation with the same
+view that need not contain `K`.  If ends single out the four points of a failure of difunctionality, there is none
+(`not_replaceable_of_singledOut`).  The view determines the middle iff every pair of middle points is singled out by
+some pair of ends (`middle_recoverable_iff`).  Agreement of two readouts can be stated with representatives among the
+left points as values (`exists_representatives`).  Difunctional relations compose to a difunctional one over a type of
+at most two points (`comp_of_atMostTwo`), and need not over three
+(`Examples.ThreeBetween.comp_not_difunctional`).
 -/
 
 namespace Cascade.Assembly.Surgery.DifunctionalReplacement
@@ -26,6 +31,10 @@ def Seen (R : A → X → Prop) (K : X → Y → Prop) (S : Y → B → Prop) (a
 /-- The pairs whose addition to the middle shows the ends nothing new. -/
 def saturation (R : A → X → Prop) (K : X → Y → Prop) (S : Y → B → Prop) (x : X) (y : Y) : Prop :=
   ∀ a b, R a x → S y b → Seen R K S a b
+
+/-- Some difunctional relation shows the ends the same as `K`. -/
+def Replaceable (R : A → X → Prop) (K : X → Y → Prop) (S : Y → B → Prop) : Prop :=
+  ∃ D, Difunctional D ∧ ∀ a b, Seen R D S a b ↔ Seen R K S a b
 
 /-- The least difunctional relation containing `K`. -/
 inductive Closure (K : X → Y → Prop) : X → Y → Prop
@@ -76,7 +85,7 @@ theorem not_replaceable_of_singledOut {x x' : X} {y y' : Y} {a a' : A} {b b' : B
     (ha : SinglesOut R a x) (ha' : SinglesOut R a' x')
     (hb : SinglesOut (fun b y => S y b) b y) (hb' : SinglesOut (fun b y => S y b) b' y')
     (h1 : K x y) (h2 : K x' y) (h3 : K x' y') (h4 : ¬ K x y') :
-    ¬ ∃ D, Difunctional D ∧ ∀ a b, Seen R D S a b ↔ Seen R K S a b := by
+    ¬ Replaceable R K S := by
   rintro ⟨D, hD, h⟩
   have t {a : A} {b : B} {x : X} {y : Y} (ha : SinglesOut R a x)
       (hb : SinglesOut (fun b y => S y b) b y) : D x y ↔ K x y :=
@@ -103,6 +112,25 @@ theorem middle_recoverable_iff :
     obtain ⟨a, b, ha, hb⟩ := h x y
     exact (seen_iff_of_singlesOut ha hb K).symm.trans
       ((hs a b).trans (seen_iff_of_singlesOut ha hb K'))
+
+/-! ## Representatives -/
+
+theorem exists_representatives {X Y U : Type*} (ι : X → U) (κ : Y → U) :
+    ∃ (l : X → X) (r : Y → Option X), (∀ x, l (l x) = l x) ∧ ∀ x y, ι x = κ y ↔ r y = some (l x) := by
+  classical
+  let s : U → Option X := fun u => if h : ∃ x, ι x = u then some h.choose else none
+  have hs : ∀ u x, s u = some x → ι x = u := by
+    intro u x h
+    by_cases hu : ∃ x, ι x = u
+    · simp only [s, dite_eq_left hu, Option.some.injEq] at h
+      exact h ▸ hu.choose_spec
+    · simp only [s, dite_eq_right hu, reduceCtorEq] at h
+  have hl : ∀ x, ∃ i, s (ι x) = some i := fun x => ⟨_, dite_eq_left ⟨x, rfl⟩⟩
+  choose l hl using hl
+  refine ⟨l, s ∘ κ, fun x => Option.some.inj ?_, fun x y => ⟨fun h => ?_, fun h => ?_⟩⟩
+  · rw [← hl, ← hl, hs _ _ (hl x)]
+  · rw [Function.comp_apply, ← h, hl]
+  · exact (hs _ _ (hl x)).symm.trans (hs _ _ h)
 
 /-! ## Composition -/
 

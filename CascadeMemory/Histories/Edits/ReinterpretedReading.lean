@@ -8,11 +8,10 @@ One history in which a channel is chosen in order to read `P`, entry `1` reports
 as `P`, a reply says that `P` holds, and the channel's law is then corrected to one that indicates `C`.  Entry `0` is
 asserted independently or, when `copy = true`, is a copy resting on entry `1`.
 
-`reinterpreted`: after the correction (a) `P` is open and its reply is no longer warranted; (b) entry `1` stands and
-by itself determines `C`, and `C` stays determined when entry `1` is withdrawn exactly if entry `0` is not a copy;
-(c) the reply was warranted when made; (d) the reason for the choice, recorded with it, held then and fails now, while
-the channel now settles `C`.  No content is corrected, so no correction policy is needed; the copy relation, the
-corrected law and the reason for the choice are supplied.
+`reinterpreted`: after the correction (a) `P` is open and its reply is no longer warranted; (b) entry `1` stands and by
+itself determines `C`, and `C` stays determined when entry `1` is withdrawn exactly if entry `0` is not a copy; (c) the
+reply was warranted when made; (d) the reason for the choice, recorded with it, held then and fails now, while the
+channel now settles `C`.  No content is corrected, and this holds for every correction policy.
 -/
 
 set_option autoImplicit false
@@ -21,7 +20,7 @@ namespace Cascade.Histories.Edits
 
 open Cascade.Answer
 
-/-- Under `law`, whatever content is read settles `q`: the reason for choosing a test in order to learn `q`. -/
+/-- Under `law`, whatever content is read settles `q`. -/
 def LawSettles {M C B : Type} (law : C → M → Prop) (q : M → B) : Prop := ∀ c m m', law c m → law c m' → q m = q m'
 
 namespace Examples.Reinterpreted
@@ -38,7 +37,7 @@ inductive Act
   | choose (q : Bool × Bool → Bool)
   | sayP
 
-/-- `sayP` is acceptable where `P` holds; the reason for a choice is judged by the law, not here. -/
+/-- `sayP` is acceptable where `P` holds; every choice is acceptable. -/
 def R : Bool × Bool → Act → Prop
   | m, .sayP => m.1 = true
   | _, .choose _ => True

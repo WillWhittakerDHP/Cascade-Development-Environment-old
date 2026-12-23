@@ -12,9 +12,11 @@ Contents are accepted or denied from `C` under any label, and only labels in `Λ
   (`fut_menu_iff_obs`).
 * Readings of any one node of the pressure path separate, since the observed drops give back the inlet pressure
   (`pressure_node_separating`).  Reports of drops alone do not (`drops_miss_inlet`).
-* With several occasions the latent points are tuples.  Node readings on every occasion separate their families whatever
-  is observed, also when contents that relate occasions are added (`occasions_separating`).
-* A state is not determined by its families: only the joint content under each label matters (`fut_of_label_meets`).
+* With several occasions the latent points are tuples.  Finite conjunctions of node readings on every
+  occasion separate their families whatever is observed, also when contents that relate occasions are added
+  (`occasions_separating`).
+* States with the same joint content under each label are future equivalent (`fut_of_label_meets`).  Under one
+  label the contradictory readings 60 and 61 of a node have the same futures as 60 and 62 (`fut_contradictory`).
 -/
 
 set_option autoImplicit false
@@ -123,7 +125,6 @@ theorem fut_of_label_meets (A : Op L X → Prop)
 
 /-! ## The pressure path -/
 
-/-- Two contradictory readings under one label: which two they are makes no difference to any future. -/
 theorem fut_contradictory (A : Op Label Latent → Prop) :
     [rep .a (.node 0) 60, rep .a (.node 0) 61] ≠ [rep .a (.node 0) 60, rep .a (.node 0) 62] ∧
       Fut base Prod.snd A [rep .a (.node 0) 60, rep .a (.node 0) 61] [rep .a (.node 0) 60, rep .a (.node 0) 62] := by

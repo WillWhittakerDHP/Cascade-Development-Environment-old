@@ -3,9 +3,14 @@ import CascadeMemory.Agreement.CommonQuestion.ComponentFeasibility
 /-!
 # One act in one presentation, a word in another
 
-A press of the selector is a two-step word on the switches, so the switches pass through a state that the press
-does not show.  Whether the word can stand for the press, for a given question, depends on where that state is
-linked.
+A word that expresses an act may pass through intermediate states.  `Expresses` says when the word stands for the act
+for a given question, and `forall_expresses_iff` when it does so for every question that respects the links.
+
+A press of the selector from `one` under wiring `A` is a two-step word on the switches, in either order
+(`press_as_word`).  Closing the second switch first passes through a state with three pulses, whose report no other
+case has; opening the first switch first passes through a state that reports as the selector's `off`.
+`expressesPress_iff` gives the questions for which each word expresses the press, and `permission_expressesPress` the
+case of a positive count.
 -/
 
 set_option autoImplicit false
@@ -26,9 +31,6 @@ theorem showsOnlyEnds_iff (hq : ∀ x y, R x y → q x = q y) :
   have hm {y} (h : Relation.EqvGen R m y) := Language.Identifications.eq_of_eqvGen hq h
   exact ⟨fun h ⟨y, hy, hmy⟩ => hm hmy ▸ h y hy hmy, fun h y hy hmy => hm hmy ▸ h ⟨y, hy, hmy⟩⟩
 
-/-- A link from `m` to an asked case outside the ends does no harm if `m` is linked to an end as well.  Having no
-link outside the ends is not enough either: an `m` linked to nothing else, and not itself an end, fails exactly
-when it is itself asked. -/
 theorem forall_showsOnlyEnds_iff [Nontrivial β] :
     (∀ q : X → β, (∀ x y, R x y → q x = q y) → ShowsOnlyEnds R D E m q) ↔
       ∀ y ∈ D, Relation.EqvGen R m y → ∃ e ∈ E, Relation.EqvGen R m e := by
@@ -55,10 +57,6 @@ first demand remains. -/
 def Expresses (T : X → X → Prop) (F : X → X) (M : X → Set X) : Prop :=
   ∀ x y, T x y → q (F x) = q (F y) ∧ ∀ m ∈ M y, ShowsOnlyEnds R D {y, F y} m q
 
-/-- The word expresses the act for every question that respects the links exactly when the links, as an
-equivalence, join the ends of act and word in every performance, and every observable intermediate linked to an
-asked case is linked to an end of its word.  If `T` is the links themselves, the first condition is their closure
-under the act and the word performed together, and with the intermediates hidden it alone decides. -/
 theorem forall_expresses_iff [Nontrivial β] (T : X → X → Prop) (F : X → X) (M : X → Set X) :
     (∀ q : X → β, (∀ x y, R x y → q x = q y) → Expresses R D q T F M) ↔
       ∀ x y, T x y → Relation.EqvGen R (F x) (F y) ∧
@@ -77,8 +75,7 @@ end Intermediate
 
 /-! ## The press from `one` to `two` under wiring `A` -/
 
-/-- Open (`false`) or close (`true`) the first switch.  The switches can be set independently; the selector's only
-operation is `press`, and the device, seen only through its output, has none. -/
+/-- Open (`false`) or close (`true`) the first switch. -/
 def setX (b : Bool) (p : Bool × Bool) : Bool × Bool := (b, p.2)
 
 /-- Open or close the second switch. -/
@@ -91,9 +88,6 @@ abbrev Case := (Bool × Bool) ⊕ (Wiring × Pos) ⊕ Fin 3
 /-- The pulse count reported in each presentation. -/
 def report : Case → ℕ := Sum.elim pulses (Sum.elim (fun c => count c.1 c.2) Fin.val)
 
-/-- Closing the second switch first passes through a state with three pulses, whose report no other case has.  It
-is therefore alone in its component of the report links, and these constrain no question there.  Opening the first
-switch first passes through a state that reports as the selector's `off`. -/
 theorem press_as_word :
     let p := switches .A .one
     setX false (setY true p) = switches .A (press .one) ∧
@@ -114,9 +108,6 @@ def ExpressesPress {β : Type*} (D : Set Case) (q : Case → β) (g h : Bool × 
     (Sum.map (h ∘ g) (Sum.map (Prod.map id press) id))
     (Sum.elim (fun p => {.inl (g p)}) fun _ => ∅)
 
-/-- Through the state that reports as `off`, the word fails for a question that is asked at some case with no
-pulses and separates it from both ends; permission is one.  Through the state with three pulses it fails only for
-a question asked at that very state. -/
 theorem expressesPress_iff {β : Type*} (D : Set Case) (q : Case → β)
     (hq : ∀ c d, report c = report d → q c = q d) :
     (ExpressesPress D q (setX false) (setY true) ↔ ((∃ c ∈ D, report c = 0) →

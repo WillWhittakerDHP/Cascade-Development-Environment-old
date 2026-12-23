@@ -1,13 +1,16 @@
 import Mathlib
 
 /-!
-# Menu preservation: finite checks and two counterexamples (B053, critic-1, review of drw24dg2)
+# Menu preservation: finite checks and two counterexamples
 
-* `FaultLog`: the fault log of drw24dg2 §2 (cases `Fin 4`, 0 = no fault, channels 1,2,3).
-* `FaultLog2`: the two-channel log, where one armed channel already answers both questions.
-* `DirectedUnion`: drw24dg2 §3's "closed under directed unions" does not make finite-menu
-  preservation equal to full preservation.
-* `InfiniteGrouping`: drw24dg2 §4's coarsest-grouping criterion needs finiteness.
+* `FaultLog`: a log of at most one fault among the channels 1, 2, 3 (cases `Fin 4`, 0 = no fault), read by one detail
+  reading.  Some channel settles each Boolean target (`all_boolean_settled`), and each of 11 of the 15 partitions of the
+  cases (`partitions_settled_card`).  A replacement in which only two channels can be armed offers every two of the
+  questions "was it `j`?" together, but not all three (`two_menus_offered`, `three_menu_not_offered`).
+* `TwoChannelLog`: with two channels, one armed channel settles every Boolean target.
+* `DirectedUnion`: a family of menus closed under directed unions can offer every finite menu and not the full one.
+* `InfiniteGrouping`: when exactly the finite sets of values have a common winning move, there is no maximal set with a
+  common move (`no_maximal`) and no coarsest sufficient grouping (`no_coarsest`).
 -/
 
 namespace Cascade.Records.MenuPreservation.FaultLog
@@ -26,7 +29,7 @@ def channels : Finset (Fin 4) := {1, 2, 3}
 /-- "Was it j?" -/
 def wasIt (j : Fin 4) : Fin 4 → Bool := fun c => decide (c = j)
 
-/-- Original reader: settles `f` iff some channel reading settles it. -/
+/-- The unrestricted reader settles `f` iff some channel reading settles it. -/
 def SOrig {Z : Type} (f : Fin 4 → Z) : Prop := ∃ x ∈ channels, Settles x f
 
 /-- Replacement armed with the pair `P`. -/
@@ -39,8 +42,6 @@ instance {Z : Type} [DecidableEq Z] (P : Finset (Fin 4)) (f : Fin 4 → Z) :
     Decidable (SRepl P f) := by
   unfold SRepl; infer_instance
 
-/-- All 16 Boolean targets are settled by the original reader (and so per-question by the
-replacement: any one channel can be armed in some pair). -/
 theorem all_boolean_settled :
     (Finset.univ.filter (fun f : Fin 4 → Bool => ∃ x ∈ channels, Settles x f)).card = 16 := by
   decide
@@ -57,19 +58,16 @@ theorem partitions_card : (Finset.univ.filter RG).card = 15 := by decide
 theorem partitions_settled_card :
     (Finset.univ.filter (fun f => RG f ∧ ∃ x ∈ channels, Settles x f)).card = 11 := by decide
 
-/-- Every pair of the three questions is offered by an armed pair. -/
 theorem two_menus_offered :
     ∀ i ∈ channels, ∀ j ∈ channels, ∃ P ∈ channels.powerset, P.card ≤ 2 ∧
       SRepl P (wasIt i) ∧ SRepl P (wasIt j) := by
   decide
 
-/-- The three-question menu is offered by no armed pair. -/
 theorem three_menu_not_offered :
     ∀ P ∈ channels.powerset, P.card ≤ 2 →
       ¬ (∀ j ∈ channels, SRepl P (wasIt j)) := by
   decide
 
-/-- The original offers it. -/
 theorem three_menu_offered_orig : ∀ j ∈ channels, SOrig (wasIt j) := by decide
 
 end Cascade.Records.MenuPreservation.FaultLog
@@ -84,16 +82,13 @@ def Settles (x : Fin 3) (f : Fin 3 → Bool) : Prop := ∀ c d, rec x c = rec x 
 instance (x : Fin 3) (f : Fin 3 → Bool) : Decidable (Settles x f) := by
   unfold Settles; infer_instance
 
-/-- With two channels, arming a single channel settles every target at all: the
-"n channels, n-1 armable" witness gives no separation at n = 2. -/
 theorem one_armed_settles_everything : ∀ f : Fin 3 → Bool, Settles 1 f := by decide
 
 end Cascade.Records.MenuPreservation.TwoChannelLog
 
 namespace Cascade.Records.MenuPreservation.DirectedUnion
 
-/-- D's menu family: S(r_n) = ℕ \ {n}.  This is an infinite fault log in which procedure `r_n` arms every channel
-except `n`. -/
+/-- The menus `ℕ \ {n}`: member `n` arms every channel except `n`. -/
 def fam : Set (Set ℕ) := Set.range (fun n : ℕ => ({n}ᶜ : Set ℕ))
 
 lemma compl_singleton_subset {a c : ℕ} (h : ({a}ᶜ : Set ℕ) ⊆ {c}ᶜ) : c = a := by
@@ -101,7 +96,6 @@ lemma compl_singleton_subset {a c : ℕ} (h : ({a}ᶜ : Set ℕ) ⊆ {c}ᶜ) : c
   have : c ∈ ({a}ᶜ : Set ℕ) := by simpa using hne
   exact (h this) rfl
 
-/-- The family is closed under directed unions (its directed subfamilies are singletons). -/
 theorem closed_directed (𝒮 : Set (Set ℕ)) (hS : 𝒮 ⊆ fam) (hne : 𝒮.Nonempty)
     (hdir : DirectedOn (· ⊆ ·) 𝒮) : ⋃₀ 𝒮 ∈ fam := by
   obtain ⟨A, hA⟩ := hne
@@ -118,7 +112,6 @@ theorem closed_directed (𝒮 : Set (Set ℕ)) (hS : 𝒮 ⊆ fam) (hne : 𝒮.N
     · exact Set.subset_sUnion_of_mem hA
   rw [key]; exact hS hA
 
-/-- Every finite menu of C (whose single S is ℕ) is offered by D. -/
 theorem finite_menus_offered (F : Finset ℕ) : ∃ S ∈ fam, (↑F : Set ℕ) ⊆ S := by
   refine ⟨{F.sup id + 1}ᶜ, ⟨_, rfl⟩, ?_⟩
   intro x hx h
@@ -126,7 +119,6 @@ theorem finite_menus_offered (F : Finset ℕ) : ∃ S ∈ fam, (↑F : Set ℕ) 
   have : x ≤ F.sup id := Finset.le_sup (f := id) hx
   omega
 
-/-- The full menu ℕ is not offered by D. -/
 theorem full_menu_not_offered : ¬ ∃ S ∈ fam, (Set.univ : Set ℕ) ⊆ S := by
   rintro ⟨S, ⟨n, rfl⟩, h⟩
   exact (h (Set.mem_univ n)) rfl
@@ -135,16 +127,14 @@ end Cascade.Records.MenuPreservation.DirectedUnion
 
 namespace Cascade.Records.MenuPreservation.InfiniteGrouping
 
-/-- Selector values ℕ; a set of values has a common winning move iff it is finite
-(moves: arm a finite set, as in drw24dg2 §3's D). A grouping is a labelling g : ℕ → ℕ;
+/-- Selector values ℕ; a move arms a finite set, so a set of values has a common winning move iff it is finite.
+A grouping is a labelling g : ℕ → ℕ;
 it is sufficient iff every block is finite. -/
 def Sufficient (g : ℕ → ℕ) : Prop := ∀ k, {x | g x = g k}.Finite
 
 /-- g refines h: blocks of g lie inside blocks of h. -/
 def Refines (g h : ℕ → ℕ) : Prop := ∀ x y, g x = g y → h x = h y
 
-/-- No maximal sets with a common move exist, so "maximal sets are pairwise disjoint"
-holds vacuously. -/
 theorem no_maximal (s : Set ℕ) (hs : s.Finite) : ∃ t : Set ℕ, t.Finite ∧ s ⊂ t := by
   obtain ⟨n, hn⟩ := hs.bddAbove
   refine ⟨insert (n + 1) s, hs.insert _, Set.ssubset_insert ?_⟩
@@ -165,7 +155,6 @@ lemma merge_sufficient (n : ℕ) : Sufficient (merge n) := by
   · rw [if_neg h] at hx
     exact Or.inr (Or.inr hx)
 
-/-- Yet no coarsest sufficient grouping exists. -/
 theorem no_coarsest :
     ¬ ∃ g, Sufficient g ∧ ∀ h, Sufficient h → Refines h g := by
   rintro ⟨g, hg, hmax⟩

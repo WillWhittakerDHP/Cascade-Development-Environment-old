@@ -12,10 +12,8 @@ open Cascade.Family.UpperSets.Boundary (boundary)
 # Upper-set certificates, duality of minimal members and maximal non-members, and comparisons
 
 Duality.  An upper set of finsets is determined by its minimal members and also by its maximal non-members
-(`finset_min_eq_iff_maxOut_eq`).  Transport along `Finset α → Set α` gives a second derivation of
-`Cascade.Inquiry.RestrictionFutures.MeetFutures.min_eq_iff_maxOut_eq` from
-`Cascade.Family.UpperSets.Certificates.eq_of_agree_on_boundary`; it is kept as an `example`.  Minimal members are there
-`Cascade.Withdrawal.IsGround`, and maximal non-members `MeetFutures.IsMaxOut`.
+(`finset_min_eq_iff_maxOut_eq`).  Along the coercion `Finset α → Set α`, minimal members are
+`Cascade.Withdrawal.IsGround` (`isGround_coe`) and maximal non-members `MeetFutures.IsMaxOut` (`isMaxOut_coe`).
 
 Comparisons.  `Boundary.determines_iff` says that the menu `T` identifies the upper set `U` among upper sets iff it
 contains the boundary of `U` (`teaches_iff_agree`).  Equivalently every comparison's answer is determined by the results
@@ -42,16 +40,12 @@ section FinsetLevel
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- Two upper sets of finsets with the same minimal members are equal; a corollary of
-`eq_of_agree_on_boundary`. -/
 theorem eq_of_minimal_iff {U V : Set (Finset α)} (hU : IsUpperSet U) (hV : IsUpperSet V)
     (h : ∀ S, Minimal (· ∈ U) S ↔ Minimal (· ∈ V) S) : U = V := by
   refine eq_of_agree_on_boundary hV (fun m hm => ((h m).1 hm).prop) (fun M hM hMV => ?_)
   obtain ⟨m, hmM, hm⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ V) _ hMV
   exact hM.prop (hU hmM ((h m).2 hm).prop)
 
-/-- Two upper sets of finsets with the same maximal non-members are equal; a corollary of
-`eq_of_agree_on_boundary`. -/
 theorem eq_of_maximal_iff {U V : Set (Finset α)} (hU : IsUpperSet U) (hV : IsUpperSet V)
     (h : ∀ M, Maximal (· ∉ U) M ↔ Maximal (· ∉ V) M) : U = V := by
   refine eq_of_agree_on_boundary hV (fun m hm => ?_) (fun M hM => ((h M).1 hM).prop)
@@ -102,18 +96,10 @@ theorem isGround_coe (U : Set (Set α)) (s : Finset α) :
 
 theorem isMaxOut_coe (U : Set (Set α)) (s : Finset α) :
     IsMaxOut U (↑s : Set α) ↔ Maximal (· ∉ pull U) s := by
-  constructor
-  · rintro ⟨h1, h2⟩
-    refine ⟨h1, fun t ht hst => ?_⟩
-    by_contra hts
-    exact ht (h2 (↑t : Set α) (ssubset_iff_subset_not_subset.2
-      ⟨Finset.coe_subset.2 hst, fun h => hts (Finset.coe_subset.1 h)⟩))
-  · rintro ⟨h1, h2⟩
-    refine ⟨h1, fun T hT => ?_⟩
-    by_contra hTU
-    obtain ⟨t, rfl⟩ := exists_coe T
-    obtain ⟨hst, hts⟩ := ssubset_iff_subset_not_subset.1 hT
-    exact hts (Finset.coe_subset.2 (@h2 t hTU (Finset.coe_subset.1 hst)))
+  refine ⟨fun h => ⟨h.1, fun t ht hst => Finset.coe_subset.1 (h.2 ht (Finset.coe_subset.2 hst))⟩,
+    fun h => ⟨h.1, fun T hT hsT => ?_⟩⟩
+  obtain ⟨t, rfl⟩ := exists_coe T
+  exact Finset.coe_subset.2 (h.2 hT (Finset.coe_subset.1 hsT))
 
 end Transport
 
@@ -139,7 +125,6 @@ section Comparisons
 
 section AnyOrder
 
-/-- Pointwise agreement on `T` is agreement of the traces on `T`. -/
 theorem agree_iff_inter_eq {X : Type*} (U V T : Set X) :
     (∀ K ∈ T, K ∈ U ↔ K ∈ V) ↔ V ∩ T = U ∩ T := by
   constructor
@@ -152,7 +137,6 @@ theorem agree_iff_inter_eq {X : Type*} (U V T : Set X) :
 
 variable {X : Type}
 
-/-- Settling the identity of the family is settling every membership bit, on any rival class. -/
 theorem settles_id_iff_forall_settles_mem {R : Set (Set X)} {M : Set X} :
     Settles R M id ↔ ∀ K₀, Settles R M (fun U => K₀ ∈ U) := by
   constructor
@@ -166,16 +150,12 @@ end AnyOrder
 
 variable {α : Type} [Fintype α] [DecidableEq α]
 
-/-- `Boundary.determines_iff` for menus: among upper sets, every rival agreeing with `U` on the menu `T` is `U` iff `T`
-contains the boundary of `U`. -/
 theorem teaches_iff_agree {U : Set (Finset α)} (hU : IsUpperSet U) (T : Set (Finset α)) :
     (∀ V ∈ {W : Set (Finset α) | IsUpperSet W}, Agree T U V → U = V) ↔ boundary U ⊆ T := by
   rw [← Boundary.determines_iff hU]
   exact ⟨fun h V hV ha => (h V hV ((agree_iff_inter_eq U V T).2 ha)).symm,
     fun h V hV ha => (h V hV ((agree_iff_inter_eq U V T).1 ha)).symm⟩
 
-/-- `T` contains the boundary of `U` iff every comparison `K₀` is `Determined` by `U`'s results on `T` (positives
-`T ∩ U`, negatives `T \ U`). -/
 theorem teaches_iff_forall_determined {U : Set (Finset α)} (hU : IsUpperSet U)
     (T : Set (Finset α)) :
     boundary U ⊆ T ↔ ∀ K₀, Determined (T ∩ U) (T \ U) K₀ := by
@@ -188,7 +168,6 @@ theorem teaches_iff_forall_determined {U : Set (Finset α)} (hU : IsUpperSet U)
     ext K
     exact h K U V hU hV hfU (agree_iff_fits.1 ha)
 
-/-- `T` contains the boundary of `U` iff every comparison lies above a positive result or below a negative one. -/
 theorem boundary_subset_iff_up_down {U : Set (Finset α)} (hU : IsUpperSet U)
     (T : Set (Finset α)) :
     boundary U ⊆ T ↔
@@ -221,7 +200,6 @@ end Comparisons
 
 /-! ## Small examples -/
 
-/-- On two points, the boundary of the family of all finsets is `{∅}`. -/
 theorem boundary_univ_fin2 : boundary (Set.univ : Set (Finset (Fin 2))) = {∅} := by
   ext K
   constructor
@@ -233,13 +211,11 @@ theorem boundary_univ_fin2 : boundary (Set.univ : Set (Finset (Fin 2))) = {∅} 
   · rintro rfl
     exact Or.inl ⟨Set.mem_univ _, fun L _ _ => Finset.empty_subset L⟩
 
-/-- The single labelled point `∅` singles out `univ` among all upper sets on two points. -/
 theorem teaches_univ_fin2 :
     ∀ V : Set (Finset (Fin 2)), IsUpperSet V →
       (∀ K ∈ ({∅} : Set (Finset (Fin 2))), K ∈ Set.univ ↔ K ∈ V) → V = Set.univ :=
   fun V hV h => ((teaches_iff_agree isUpperSet_univ _).2 boundary_univ_fin2.le V hV h).symm
 
-/-- Boundary case: the empty menu does not single out `univ`. -/
 theorem not_teaches_univ_fin2_empty :
     ¬ ∀ V : Set (Finset (Fin 2)), IsUpperSet V →
       (∀ K ∈ (∅ : Set (Finset (Fin 2))), K ∈ Set.univ ↔ K ∈ V) → V = Set.univ := by

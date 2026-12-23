@@ -3,14 +3,11 @@ import CascadeMemory.Organization.CellScope.ClassesRead
 /-!
 # Records whose entries are yes, no, open or conflicting
 
-A record says, under each observation condition and for each class and bearer, *yes*, *no*, nothing, or both.  A question
-asked under a condition is `Listed` when its candidates are listed, its call-closed keys name class blobs, and every entry
-it reads is a yes or a no.  Then every atom read is settled (`EntryRecord.Listed.settled`) and the verdict is the same over
-every completion of the record (`EntryRecord.Listed.invariant`).  Otherwise `EntryRecord.entriesRead` names the open entries
-and the conflicting ones separately (`EntryRecord.listed_iff`).
-
-Coverage and detection limits, which say when finding nothing under a condition is a *no*, are not in the record: they
-decide which entry to write.
+A record says, under each observation condition and for each class and bearer, *yes*, *no*, nothing, or both.  A
+question asked under a condition is `Listed` when its candidates are listed, its call-closed keys name class blobs,
+and every entry it reads is a yes or a no.  Then every atom read is settled (`EntryRecord.Listed.settled`) and the
+verdict is the same over every completion of the record (`EntryRecord.Listed.invariant`).  Otherwise
+`EntryRecord.entriesRead` names the open entries and the conflicting ones separately (`EntryRecord.listed_iff`).
 -/
 
 set_option autoImplicit false
@@ -18,16 +15,13 @@ set_option autoImplicit false
 namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 
-/-- What a record says of one membership; `conflict` when it says both yes and no.  The value does not say where it comes
-from, so without a source or a resolution beside it other statuses are lost: a reported negative overridden by a stipulation,
-a comparison of two recorded values whose difference is within the measurement's resolution, so that neither "meets" nor
-"fails" is decided, and an entry that is recorded but illegible or ambiguously paired. -/
+/-- What a record says of one membership: `open` when it says nothing, `conflict` when it says both yes and no. -/
 inductive Entry
   | yes | no | «open» | conflict
   deriving DecidableEq
 
-/-- Perspectives, classes and listed bearers as in `Spec`, with an entry for each condition, class and bearer.  Different
-entries under different conditions are not a conflict. -/
+/-- Perspectives, classes and listed bearers as in `Spec`, with an entry for each condition, class and bearer.
+Different entries under different conditions are not a conflict. -/
 structure EntryRecord (Ω : Type) where
   np : ℕ
   ks : List ℕ
@@ -44,7 +38,8 @@ def spec : Spec := ⟨R.np, R.ks, R.bs, fun k b => R.entry ω k b == .yes⟩
 /-- The decided memberships under `ω`. -/
 def Decided (k b : ℕ) : Prop := R.entry ω k b = .yes ∨ R.entry ω k b = .no
 
-/-- The candidates are listed, the call-closed keys name class blobs, and every class read is decided at every candidate. -/
+/-- The candidates are listed, the call-closed keys name class blobs, and every class read is decided at every
+candidate. -/
 def Listed : Prop :=
   (∀ b ∈ I.toA.candBearers, b ∈ R.bs) ∧ (∀ k ∈ relevantKeysC I.toA q, k.whole < (R.spec ω).classBlobBound) ∧
     ∀ j ∈ readClasses (R.spec ω) I q, ∀ b ∈ I.toA.candBearers, R.Decided ω j b

@@ -3,9 +3,14 @@ import CascadeMemory.Support.Resolution.Limits.ObstructionCatalogue
 
 set_option autoImplicit false
 
-/-! What the family `D` of resolving premise sets determines: when two demands share it, when its
-minimal members are those of the per-response families, when resolution survives a withdrawal, and
-that it does not say which premise sets warrant a common response. -/
+/-!
+# What the family of resolving premise sets determines
+
+Two demands have the same `D` for every single premise iff the same subfamilies of the base have a uniformly
+acceptable response (`forall_D_eq_iff_sameIssue`).  `Min_D_eq_iff` says when the grounds of `D` are the minimal members
+among the grounds of all responses, and `withdraw_resolves_iff_of_Hstar`, under `Hstar`, when resolution survives a
+withdrawal.  `D` does not determine which premise sets warrant a common response (`common_warrant_not_of_D`).
+-/
 
 namespace Cascade.Support.Grounds
 
@@ -55,11 +60,6 @@ theorem withdraw_resolves_iff_of_Hstar (h : Hstar R base pr C) (Y : Set P) :
 
 end
 
-/-- Which premise sets warrant a common response lies strictly between the labelled family
-`a ↦ Dset a` and `D`. The labelled family determines it and it determines `D`; by
-`common_warrant_congr` it is the same for the two demands of `flat_keeps_both`, whose labelled
-families differ, and here it differs between two demands with one `D`: after withdrawing `p` some
-response warranted by `{p}` is still warranted under the second demand and none under the first. -/
 theorem common_warrant_not_of_D :
     let R₁ : Bool × Bool → Resp → Prop := fun m x => match x with
       | .a => m.1 = true

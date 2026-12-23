@@ -4,12 +4,14 @@ import CascadeMemory.Inquiry.Horizons.IntersectionImages
 /-!
 # The two-branch meter when the rate is open
 
-A known rate below `1` narrows the field of the constant to width `4 / ((1 - a) t)`, and rate `1` never
-narrows it. For a nonempty set of rates up to `1` and a positive constant record, the finite fields determine what
-the infinite record determines exactly when the admitted rates do not approach `1` without containing it
+After `t ≥ 1` steps a known rate `a < 1` leaves a field of width at most `4 / ((1 - a) t)`
+(`field_subset_Icc_of_rate_lt_one`), and rate `1` never narrows it while it is nonempty (`field_rate_one`). For a
+nonempty set of rates up to `1` and a positive constant record, the finite fields determine what the infinite record
+determines exactly when the admitted rates do not approach `1` without containing it
 (`iInter_fields_const_eq_forever_iff`). For a constant `c > 0` and the rates `[0, 1)`, the finite fields intersect in
 `[0, c]` and the infinite record leaves only `c`; for the rates `[0, 1]`, both give `[0, c]`.
-At each fixed rate in `[0, 1)` the readings converge to the constant, at no speed uniform in the rate.
+At each fixed rate in `[0, 1)` the readings of a consistent infinite record converge to the constant
+(`ConsistentForever.tendsto`), at no speed uniform in the rate (`no_uniform_convergence_date`).
 -/
 
 set_option autoImplicit false
@@ -66,7 +68,6 @@ theorem field_after_constant (c : ℝ) {t : ℕ} (ht : 1 ≤ t) :
     field (1 / 2) (fun _ => c) t = Set.Icc (max 0 (c - 8 / t)) c := by
   rw [field_const_eq_Icc (by norm_num) c ht, show (4 : ℝ) / ((1 - 1 / 2) * t) = 8 / t by field_simp; norm_num]
 
-/-- At rate `1` the readings either contradict the model or leave the field they started with. -/
 theorem field_rate_one {s : ℕ → ℝ} {t : ℕ} (h : (field 1 s t).Nonempty) :
     field 1 s t = Set.Icc 0 (s 0) := by
   have hf : ∀ q q' k, forcedInput 1 q s k = forcedInput 1 q' s k := by

@@ -6,11 +6,12 @@ import CascadeMemory.Answer.Readings.UniformInvariance
 
 The fields of the multi-readings of a space are the hitting sets of possible answers (`multiField_attained_iff`).
 They reduce to the one set of possible answers exactly when the space is invariant and every stratum member has a
-meaning within its contract; without the second condition the family is empty although invariance holds.
+meaning within its contract (`multiFields_eq_singleton_iff`); without the second condition the family is empty although
+invariance holds.
 
-On a stratum with one member whose meanings all satisfy the constraints, the possible answers determine the family.
-With two members they do not, nor do they settle invariance.  So a reply about one record can be graded by its
-possible answers, and a reply about several records needs the family.
+On a stratum with one member whose meanings all satisfy the constraints, the possible answers determine the family
+(`attained_iff_of_one_member`).  With two members they do not settle invariance, and so do not determine the family
+(`possible_not_enough`).
 -/
 
 set_option autoImplicit false
@@ -47,8 +48,6 @@ theorem attained_iff_of_one_member (S : Space X Sig A) {x₀ : X} (hx : ∀ x, S
     obtain rfl := (hx y).1 hy
     exact ⟨σ, hw, fun _ => he ▸ ha⟩
 
-/-- Two members, any meaning: in the first space member `x` always answers `x`, in the second it answers the
-meaning. -/
 theorem possible_not_enough :
     let S : Space Bool Bool Bool := ⟨fun _ => True, fun _ _ => True, fun _ _ => True, fun x _ => x⟩
     let T : Space Bool Bool Bool := ⟨fun _ => True, fun _ _ => True, fun _ _ => True, fun _ σ => σ⟩

@@ -3,14 +3,16 @@ import CascadeMemory.Inquiry.Revision.SupplierDependence
 /-!
 # Splitting an entry into an observation and an identification
 
-An entry that says something of a thing identified by another source can be split into two that together say the
-same: an observation that rests on nothing, and an identification that rests on whatever the entry rested on.  Where
-grounds are listed with their producers, these are two grounds with different producers: the witness and the
-lender.  The cases may be refined, so that the observation has a designation of its own.  While the entry stands, or
-once it is itself withdrawn, the split and the whole entry leave the same cases.  When only something it rests on is
-withdrawn, they do so exactly when every remaining case is compatible with the observation (`split_withdraw_iff`).
-An observation with its own designation passes this test in the example of borrowed testimony; one that shares the
-borrowed designation fails it, since it brings the identification back (`BorrowedIdentification.split_testimony`).
+An entry can be split, over refined cases, into an observation that rests on nothing and an identification that rests
+on what the entry rested on, the two together saying the same (`Inquiry.split`).  `Inquiry.mem_split_withdraw_fam`
+gives the family of the split entry after a withdrawal, which takes the observation too if it takes the entry.  Over a
+surjective refinement, the split and the whole entry leave the same cases after a withdrawal exactly when the entry
+still stands, or is itself withdrawn, or every remaining case is compatible with the observation
+(`Inquiry.split_withdraw_iff`).
+
+In the example of borrowed testimony, an observation with its own designation agrees with the whole entry after every
+withdrawal, and still fixes what the witness designated once the lender is withdrawn; one that shares the lender's
+designation answers the question again (`BorrowedIdentification.split_testimony`).
 -/
 
 set_option autoImplicit false
@@ -22,15 +24,13 @@ open Cascade.Answer
 variable {M X Tok : Type} [DecidableEq Tok]
 
 /-- Entry `t` is split over refined cases, `x` refining `π x`.  Token `some t` is the identification `i` and rests on
-what `t` rested on; token `none` is the observation `o` and rests on nothing.  If `t` says `c m (d m)`, with `d m` what is
-designated, the observation with its own designation is `o x = c x.1 x.2` over the pairs `x`, with `i x` saying `x.2 = d x.1`. -/
+what `t` rested on; token `none` is the observation `o` and rests on nothing. -/
 def Inquiry.split (I : Inquiry M Tok) (t : Tok) (π : X → M) (o i : X → Prop) : Inquiry X (Option Tok) where
   base := π ⁻¹' I.base
   content u := u.elim o fun u x => if u = t then i x else I.content u (π x)
   rests u s := ∃ u' s', u = some u' ∧ s = some s' ∧ I.rests u' s'
   active := {u | u.getD t ∈ I.active}
 
-/-- Withdrawing the tokens `W` withdraws the observation too if `t ∈ W`. -/
 theorem Inquiry.mem_split_withdraw_fam (I : Inquiry M Tok) {t : Tok} (ht : t ∈ I.active) (π : X → M) (o i : X → Prop)
     (W : Set Tok) (x : X) :
     x ∈ ((I.split t π o i).withdraw {u | u.getD t ∈ W}).fam ↔ π x ∈ I.base ∧ (t ∉ W → o x) ∧
@@ -88,9 +88,6 @@ theorem Inquiry.split_withdraw_iff (I : Inquiry M Tok) {t : Tok} (ht : t ∈ I.a
         · obtain ⟨x, rfl⟩ := hπ m; exact ⟨x, ⟨hm.1, fun h => absurd hw h, hm.2⟩, rfl⟩
         · obtain ⟨x, rfl, ho⟩ := H.resolve_left hw m hm; exact ⟨x, ⟨hm.1, fun _ => ho, hm.2⟩, rfl⟩
 
-/-- With its own designation `x.2`, the witness's observation agrees with the whole entry after every withdrawal, and once
-the lender is withdrawn it still fixes what the witness designated.  Sharing the lender's designation, it answers the
-question again. -/
 theorem BorrowedIdentification.split_testimony :
     let own := (testimony true).split 1 Prod.fst (fun x : _ × Bool => (if x.2 then x.1.1 else x.1.2.1) = true)
       fun x => x.2 = x.1.2.2

@@ -6,14 +6,12 @@ import CascadeMemory.Reports.FaultLedger.PredecessorPrices
 # Other rules with the transmission table
 
 The penalties of the transmission rule for the deliveries `C, A, B` and `A, C, B`, at every history, are also those of a
-reader that forgets which sources it has charged and keeps only the costs and the last report, and of prices that
-depend on the set of earlier reports, without labels (`transPen_eq_rivals`).  So the table does not show whether an order
-effect comes from what the delivery says about joint failure, from forgetting, or from the prices; that needs an account
-of which reports can fail together, given independently of the table.
+reader that forgets which sources it has charged and keeps only the costs and the last report (`lastReportStep`), and of
+prices that depend on the set of earlier reports, without labels (`exemptingPrice`, `transPen_eq_rivals`).
 
-Further continuations tell more.  The transmission costs of `A, C` and `C, A` are equal and `B` separates them, so no
-update computes the transmission costs from the costs before, and no update that respects shifts gives them even up to a
-constant (`transmission_no_costTable_reader`).  Without that restriction some update does the latter
+The transmission costs of `A, C` and `C, A` are equal and `B` separates them, so no update computes the transmission
+costs from the costs before, and no update that respects shifts gives them even up to a constant
+(`transmission_no_costTable_reader`).  Without that restriction some update does the latter
 (`Cascade.Answer.Field.Persistence.exists_costTable_reader`).
 -/
 
@@ -23,7 +21,8 @@ namespace Cascade.Reports.FaultLedger.Examples.WallWetness
 
 open Answer.Field.Persistence OrderEffects PredecessorPrices
 
-/-- Charge a violated report the cost of its source, unless the last report came from that source and is violated too. -/
+/-- Charge a violated report the cost of its source, unless the last report came from that source and is violated too.
+-/
 def lastReportStep (s : (H → ℕ) × Option WallWetness.Report) (r : WallWetness.Report) :
     (H → ℕ) × Option WallWetness.Report :=
   (fun h => s.1 h + if r.viol h ∧ ¬ s.2.any (fun a => a.src = r.src ∧ a.viol h) then r.src.cost else 0, some r)

@@ -4,15 +4,14 @@ import CascadeMemory.Withdrawal.LayeredPaths.MinimalWithdrawals
 # Monotone circuits and formulas for availability on layered paths
 
 With internal layers of at most `k ≥ 1` values and blocker sets of at most `β` reports, availability has a monotone
-circuit of `n * (k * (k * (2 * β + 3) + 1)) + 1` gates, computing layer by layer which values a path from `lo`
-reaches (`Layered.availCircuit`): linear in `n` for fixed `k` and `β`. Splitting a layered path at its middle layer,
-availability between two values is the disjunction over the middle value of availability on the two halves, which
-gives a monotone formula with at most `(2 * k) ^ Nat.clog 2 n * (β + 1)` leaves and depth at most
-`Nat.clog 2 n * (Nat.clog 2 k + 1) + Nat.clog 2 β` (`Layered.availFormula`), that is `(β + 1) * n ^ log₂ (2 * k)`
-leaves when `n` is a power of two: polynomial in `n` for fixed `k` and `β`, while the list of minimal withdrawals can
-have `2 ^ (n - 1)` members already at `k = 4` (`two_pow_le_M`). So on layered paths of fixed width the exponential gap
-lies between that list and formulas or circuits. The same segments from `lo` are the messages at the cuts in the
-search for a report separating two withdrawals (`Layered.cutAnswer`, `Layered.exists_cut_search`).
+circuit of `n * (k * (k * (2 * β + 3) + 1)) + 1` gates, computing layer by layer which values a path from `lo` reaches
+(`Layered.availCircuit`): linear in `n` for fixed `k` and `β`. Splitting a layered path at its middle layer,
+availability between two values is the disjunction over the middle value of availability on the two halves, which gives
+a monotone formula with at most `(2 * k) ^ Nat.clog 2 n * (β + 1)` leaves and depth at most
+`Nat.clog 2 n * (Nat.clog 2 k + 1) + Nat.clog 2 β` (`Layered.availFormula`), that is `(β + 1) * n ^ log₂ (2 * k)` leaves
+when `n` is a power of two: polynomial in `n` for fixed `k` and `β`, while the list of minimal withdrawals can have
+`2 ^ (n - 1)` members already at `k = 4` (`two_pow_le_M`). The same segments from `lo` are the messages at the cuts in
+the search for a report separating two withdrawals (`Layered.cutAnswer`, `Layered.exists_cut_search`).
 -/
 
 set_option autoImplicit false
@@ -163,7 +162,8 @@ theorem seg_split {W : Finset ρ} {a m b : Fin (n + 1)} (ham : a ≤ m) (hmb : m
     S.Seg W a b x y ↔ ∃ z, S.Seg W a m x z ∧ S.Seg W m b z y := by
   constructor
   · rintro ⟨p, hx, hy, hp⟩
-    exact ⟨p m, ⟨p, hx, rfl, fun i h1 h2 => hp i h1 (h2.trans hmb)⟩, ⟨p, rfl, hy, fun i h1 h2 => hp i (ham.trans h1) h2⟩⟩
+    exact ⟨p m, ⟨p, hx, rfl, fun i h1 h2 => hp i h1 (h2.trans hmb)⟩,
+      ⟨p, rfl, hy, fun i h1 h2 => hp i (ham.trans h1) h2⟩⟩
   · rintro ⟨z, ⟨p, hx, hz, hp⟩, ⟨q, hz', hy, hq⟩⟩
     refine ⟨S.splice p q m, by simp [splice, ham, hx], ?_, fun i h1 h2 => ?_⟩
     · by_cases h : b ≤ m

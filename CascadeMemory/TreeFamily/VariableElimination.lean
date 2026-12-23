@@ -3,20 +3,17 @@ import Mathlib
 /-!
 # Eliminating the nodes of any network of constraints
 
-A tree lets each node be absorbed into one neighbour.  In a network with cycles a node can still be removed: the
-constraints that mention it are replaced by one constraint on the other nodes they mention, satisfied when some value of
-the node satisfies them all.  This is exact for every network and every order of elimination (`sat_eliminateAll`).  If
-no step involves more than `m` nodes, the eliminated one included, and no node has more than `d ≥ 1` values, then
-eliminating `n` nodes from `e` constraints takes at most `(e + n) * d ^ m` evaluations of constraints
-(`evaluations_le`).  To read off the values of one node, eliminate the others; the evaluations at the node are then
-those of a last step that would eliminate it.
+A node of a network is removed by replacing the constraints that mention it by one constraint on the other nodes they
+mention, satisfied when some value of the node satisfies them all.  This is exact for every network and every order of
+elimination (`sat_eliminateAll`).  If no step involves more than `m` nodes, the eliminated one included, and no node has
+more than `d ≥ 1` values, then eliminating `n` nodes from `e` constraints takes at most `(e + n) * d ^ m` evaluations of
+constraints (`evaluations_le`).
 
-The exponent `m` depends on the network and on the order.  A tree eliminated from the leaves, every node before its
-parent, has `m ≤ 2`; if the constraints may also mention the nodes of a set `s`, none of them eliminated before another
-node, then `m ≤ s.card + 2` (`maxInvolved_le`, with `s` empty for a tree).  So a single cycle, with constraints on its
-consecutive pairs `i, i + 1` in `Fin (n + 1)` and eliminated in cyclic order, has `m ≤ 3` (`maxInvolved_cycle_le`): the
-constraint that closes it costs one more factor `d`, at most `(e + n) * d ^ 3` evaluations against `(e + n) * d ^ 2`.
-The order matters: a star eliminated from its centre involves all its nodes at the first step.
+A tree eliminated from the leaves, every node before its parent, has `m ≤ 2`; if the constraints may also mention the
+nodes of a set `s`, none of them eliminated before another node, then `m ≤ s.card + 2` (`maxInvolved_le`, with `s` empty
+for a tree).  A single cycle, with constraints on its consecutive pairs `i, i + 1` in `Fin (n + 1)` and eliminated in
+cyclic order, has `m ≤ 3` (`maxInvolved_cycle_le`).  A star with `n + 1` nodes, eliminated from its centre, has
+`n + 1 ≤ m` (`le_maxInvolved_star`).
 -/
 
 set_option autoImplicit false
@@ -163,6 +160,17 @@ theorem maxInvolved_cycle_le {n : ℕ} {V : Fin (n + 1) → Type} (cs : List (Co
       intro j hj
       simp only [e, if_false, Finset.mem_insert, Finset.mem_singleton] at hj ⊢
       tauto
+
+theorem le_maxInvolved_star {n : ℕ} {V : Fin (n + 1) → Type} (cs : List (Constraint V))
+    (h : ∀ i : Fin n, ∃ c ∈ cs, c.scope = {0, i.succ}) (ks : List (Fin (n + 1))) :
+    n + 1 ≤ maxInvolved (0 :: ks) cs := by
+  have : involved 0 cs = Finset.univ := by
+    ext j
+    simp only [Finset.mem_univ, iff_true]
+    refine Fin.cases (by simp [involved]) (fun i => ?_) j
+    obtain ⟨c, hc, e⟩ := h i
+    exact scope_subset_involved (c := c) (by simp [bucket, hc, e]) (by simp [e])
+  exact le_max_of_le_left (by simp [this])
 
 variable [∀ k, Fintype (V k)]
 

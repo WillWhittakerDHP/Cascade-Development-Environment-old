@@ -23,8 +23,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.ElementField.PerspectiveDeletion
 open Cascade.Answer Cascade.Substitution
 
-/-- `f` is what the record reads of a value, as one perspective of several; `Rest` is what is left after
-the deletion, and must keep the licence and the record. -/
 theorem replaceable_of_read {X V W : Type} (f : V → W) (A : X → Set V) (Lic : X → Prop) (R : W → Prop)
     {Rest : Set (X × (X → V))} (hsub : elementFamily A Lic (fun a => R (f a)) ⊆ Rest)
     (hRest : ∀ p ∈ Rest, Lic p.1 ∧ R (f (p.2 p.1))) {x₀ : X}

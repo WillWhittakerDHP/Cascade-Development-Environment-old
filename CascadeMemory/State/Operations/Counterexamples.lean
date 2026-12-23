@@ -1,27 +1,23 @@
--- Independent critic probe for COMMISSIONS/B3-A01/degrees (first draft, commit 935a024). Kept as evidence; see CRITIC.md.
 import Cascade.Reference
 import Cascade.Reference.Varying
 import Cascade.Reference.Consequences
-import Cascade.Assembly
-import CascadeMemory.Reference.Identity.BearerAccounts
-import CascadeMemory.State.Operations.FormationQualificationSuccession
+import CascadeMemory.Reference.Supplier.NoAtoms
+
+/-!
+# Organization open within one admissible family
+
+Organization can vary within one admissible family of situations and be constrained jointly with attributes, by a
+constraint that mentions a reach atom.  The constraint here says that holder 0 reaches whole 7 exactly when its
+attribute 3 is true.  Both answers to "does holder 0 reach whole 7?" are possible over the family
+(`org_open`), and under the supplier that has the reach the attribute cannot be false (`coupled`).
+-/
 
 open Cascade.Reference.Supplier (noAtoms)
-open Cascade.State.Operations (mirrors post)
-
 
 open Cascade Cascade.Reference
 
 namespace Cascade.State.Operations.Counterexamples
 
--- (P1) law reading is evidence reading under a restricted transition relation: the "kind" is absorbable into step.
--- This is `Cascade.State.Operations.law_is_evidence_under_restricted_step` of
--- `State/Operations/FormationQualificationSuccession.lean` (stated
--- there with `lawNext step L Γ`, which is `post step Γ ∩ L`), where it is declared once.
-
--- (P2) Organization varies within ONE admissible family of situations (Varying semantics),
--- and is constrained jointly with attributes by a constraint mentioning an atom.
--- (The supplier with no atoms is `Cascade.Reference.Supplier.noAtoms`.)
 def A1 : Atoms := ⟨fun _ _ => False, fun _ _ => False, fun _ _ _ => False, fun b Y ℓ => b = 0 ∧ Y = 7 ∧ ℓ = 1⟩
 -- constraint: d0 reaches whole 7 within 1 step  iff  attribute 3 of d0 is true
 def I : InputA := ⟨1, [[some 0]], [], [], [.or (.and (.reaches (.d 0) 7 1) (.attrIs 3 (.d 0) true))
@@ -41,23 +37,14 @@ theorem adm0 : AdmissibleA noAtoms I (W false) := by
   · intro d b _ _; rfl
   · intro c hc; simp [I] at hc; subst hc; simp only [fsemA]; right; simp [W, noAtoms, Tm.eval]
   · intro r hr; simp [I] at hr
-/-- Both answers are possible over the family `{noAtoms, A1}`: organization is open within one admissible family.  What
-varies is which static supplier holds at a single occasion.  Nothing here changes in time, and the input has no report of
-the reach atom, let alone one attributed to a source, so the example says nothing about either. -/
 theorem org_open : PossibleAnsOver {noAtoms, A1} I q .yes ∧ PossibleAnsOver {noAtoms, A1} I q .no := by
   refine ⟨⟨A1, by simp, W true, adm1, ?_⟩, ⟨noAtoms, by simp, W false, adm0, ?_⟩⟩
   · simp [answerOfA, q, fsemA, W, A1, Tm.eval]
   · simp [answerOfA, q, fsemA, W, noAtoms, Tm.eval]
--- ... and the "observation of organization" (attr 3 reported) settles it: excluding the (A1, false) pairing.
 theorem coupled : ¬ AdmissibleA A1 I (W false) := by
-  intro h; have := h.cons _ (List.mem_singleton_self _); simp only [fsemA] at this; simp [W, A1, Tm.eval, I] at this
-
--- (P3) The coref separation at the verdict level for an actual input.
--- This is `Cascade.Reference.Identity.BearerAccounts.coref_open` (with `twinInput`, `corefQ`, `twin_admitted`) of
--- `Reference/Identity/BearerAccounts.lean`, where it is declared once.
-
--- (P4) the law reading is not vacuously "determined yes": nonempty.
-theorem law_nonempty : (true, true) ∈ post (fun (_ : Bool × Bool) => Set.univ) (Set.univ ∩ mirrors) ∩ mirrors :=
-  ⟨⟨(true,true), ⟨trivial, rfl⟩, trivial⟩, rfl⟩
+  intro h
+  have := h.cons _ (List.mem_singleton_self _)
+  simp only [fsemA] at this
+  simp [W, A1, Tm.eval] at this
 
 end Cascade.State.Operations.Counterexamples

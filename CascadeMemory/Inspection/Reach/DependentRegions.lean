@@ -4,16 +4,17 @@ import CascadeMemory.PartialClassification.Marginals.NegativeWarrant
 /-!
 # What silence says about uncovered positions, by how the admitted patterns tie them to the covered ones
 
-One examined set `Cov`, exact detection, any admitted family `Γ`; silence leaves `clearCompat {Cov} Γ`, which is `Γ` cut
-down to `Histories.Edits.Examples.MissingA2.silentExact Cov`.  Silence settles "nothing in `S`" exactly when no
+One examined set `Cov`, exact detection, any admitted family `Γ`; silence leaves `clearCompat {Cov} Γ`, which is `Γ`
+cut down to `Histories.Edits.Examples.MissingA2.silentExact Cov`.  Silence settles "nothing in `S`" exactly when no
 uncovered position of `S` can be affected without a covered one.  The same condition is the detection law from `S` to
-`Cov`: in every admitted situation, if a position of `S` is affected then so is a covered one (`warrant_iff_dependent`).
-It is fixed by `Γ` alone, without knowing which pattern is the actual one.  When every pattern is admitted it says
-`S ⊆ Cov` (`warrant_univ_iff`); for a restricted `Γ` it can be weaker, as when only `∅` and the whole are admitted and
-one position is examined (`Histories.Edits.Limits.MissingInformation.corrPrior`).  Silence leaves
-every region outside `Cov` as if untested exactly when `Γ` is closed under deleting the covered part of a pattern, and a single region `S` as if untested exactly
-when no admitted pattern has a covered position in `S` and the traces of `Γ` on `S ∪ Cov` are closed under that deletion.
-Every product of a family on `Cov` that admits `∅` with a family off `Cov` is closed under it.
+`Cov` with an unrestricted correspondence: in every admitted situation, if a position of `S` is affected then so is a
+covered one (`warrant_iff_dependent`).  When every pattern is admitted it says `S ⊆ Cov` (`warrant_univ_iff`); for a
+restricted `Γ` it can be weaker, as when only `∅` and the whole are admitted and one position is examined
+(`Histories.Edits.Limits.MissingInformation.corrPrior`).  Silence leaves every region outside `Cov` as if untested
+exactly when `Γ` is closed under deleting the covered part of a pattern, and a single region `S` as if untested exactly
+when no admitted pattern has a covered position in `S` and the traces of `Γ` on `S ∪ Cov` are closed under that
+deletion (`silence_untested_off_iff`, `silence_untested_on_iff`).  Families that combine any trace on `Cov` from a
+family that has `∅` with any trace off `Cov` from another are closed under that deletion (`product_sdiff_mem`).
 -/
 
 set_option autoImplicit false
@@ -36,8 +37,6 @@ theorem silence_settles_iff_dependent (S : Set α) :
 
 open PartialClassification.NegativeWarrant (Warrant)
 
-/-- The correspondence is left unrestricted, so this is the weakest law of this kind: a warrant in every admitted
-situation along any other correspondence implies it. -/
 theorem warrant_iff_dependent (S : Set α) :
     (∀ P ∈ Γ, Warrant S (· ∈ P) (fun _ _ => True) Cov (· ∈ P)) ↔
       ∀ x ∈ S \ Cov, ∀ P ∈ Γ, x ∈ P → (P ∩ Cov).Nonempty := by
@@ -59,7 +58,6 @@ theorem warrant_univ_iff (S : Set α) :
     exact hy
   · exact fun h P x hx hxP => ⟨x, h hx, trivial, hxP⟩
 
-/-- Under closure, silence settles an uncovered part of `S` only if no admitted pattern met it to begin with. -/
 theorem silence_settles_iff_of_sdiff_mem (hΓ : ∀ P ∈ Γ, P \ Cov ∈ Γ) (S : Set α) :
     Excluded {Cov} Γ (fun P => (P ∩ S).Nonempty) ↔ ∀ P ∈ Γ, Disjoint P (S \ Cov) := by
   rw [silence_settles_iff_dependent]
@@ -69,7 +67,6 @@ theorem silence_settles_iff_of_sdiff_mem (hΓ : ∀ P ∈ Γ, P \ Cov ∈ Γ) (S
     exact hy.2 hyC
   · exact fun h x hx P hP hxP => absurd hx (Set.disjoint_left.1 (h P hP) hxP)
 
-/-- The patterns left by silence have the same parts in `S` as those admitted before it. -/
 theorem silence_untested_on_iff (S : Set α) :
     (· ∩ S) '' clearCompat {Cov} Γ = (· ∩ S) '' Γ ↔
       ∀ P ∈ Γ, Disjoint (P ∩ S) Cov ∧ P ∩ S ∈ (· ∩ (S ∪ Cov)) '' Γ := by
@@ -100,5 +97,9 @@ theorem silence_untested_off_iff :
     have : x ∈ S → x ∉ Cov := fun h => Set.disjoint_left.1 hS h
     simp only [Set.mem_inter_iff, Set.mem_sdiff, Set.mem_union]
     tauto
+
+theorem product_sdiff_mem {A B : Set (Set α)} (hA : ∅ ∈ A) :
+    ∀ P ∈ {P | P ∩ Cov ∈ A ∧ P \ Cov ∈ B}, P \ Cov ∈ {P | P ∩ Cov ∈ A ∧ P \ Cov ∈ B} := fun P hP =>
+  ⟨by rwa [Set.sdiff_inter_self], by simpa using hP.2⟩
 
 end Cascade.Inspection.Reach

@@ -14,7 +14,6 @@ set_option autoImplicit false
 namespace Cascade.Form.LeafClaim.FlagTranslation
 open _root_.Form _root_.Form.Pres PortionFormulas PortionFormulas.OneHolder
 
-/-- `l'` is added with the owner of `l`, with no connection, and with features `w' · l'`. -/
 theorem sf_dup {P : Pres} {G : Comp} {w w' : LVal} {l l' : ℕ} (hE : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves)
     (hl : l ∈ G.leaves) (hl' : l' ∉ G.leaves) (old : ∀ a, ∀ b ∈ G.leaves, w' a b = w a b)
     (pairs : ∀ a b, w' a l' = true → w' b l' = true →
@@ -38,7 +37,7 @@ theorem sf_dup {P : Pres} {G : Comp} {w w' : LVal} {l l' : ℕ} (hE : ∀ e ∈ 
   | tt | ff => exact Iff.rfl
   | route S T k =>
     refine P.ans_congr (G := dupC G l l') (H := G) rfl (fun e he => ?_) S T k
-    simp [dupC, ne _ (hE e he).1, ne _ (hE e he).2]
+    simp [dupC, Cascade.Form.Pres.addLeaves, ne _ (hE e he).1, ne _ (hE e he).2]
   | ex x =>
     constructor
     · rintro ⟨c, hc, hd⟩
@@ -71,7 +70,6 @@ theorem noTriple_dominated {G : Comp} {w w' : LVal} {l l' : ℕ} (hl : l ∈ G.l
   · exact ⟨l, hl, dup_den_new.1 hd, fun a ha => dom a (h a ha)⟩
   · exact ⟨c, hc, (dup_den_old (ne c hc)).1 hd, fun a ha => old a c hc ▸ h a ha⟩
 
-/-- Portions `10`, `11`, `12` of `2` each lack one of the three features, and `13` has them all. -/
 theorem noTriple_not_definable :
     ¬ ∃ χ : SF, ∀ G w, OneHolder.P.Completes G → (χ.holds OneHolder.P G w ↔ NoTriple G w) := by
   rintro ⟨χ, h⟩
@@ -80,7 +78,7 @@ theorem noTriple_not_definable :
   have h1 := h G w ((OneHolder.P.completesB_iff _).1 (by decide))
   have h2 := h (dupC G 10 13) w ((OneHolder.P.completesB_iff _).1 (by decide))
   rw [sf_dup (w := w) (by simp [G]) (by simp [G]) (by simp [G]) (fun _ _ _ => rfl), h1] at h2
-  · refine h2.1 ?_ ⟨13, by simp [dupC], ⟨2, by simp [dupC, G], by decide⟩, by decide⟩
+  · refine h2.1 ?_ ⟨13, by simp [dupC_leaves], ⟨2, rfl, by decide⟩, by decide⟩
     rintro ⟨l, hl, -, hw⟩
     have : ∀ l ∈ G.leaves, ¬ ∀ a < 3, w a l = true := by decide
     exact this l hl hw

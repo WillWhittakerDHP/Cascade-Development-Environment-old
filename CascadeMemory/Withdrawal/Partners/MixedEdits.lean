@@ -5,18 +5,16 @@ import CascadeMemory.Inquiry.Revision.Acts
 /-!
 # Permanent acceptances and named reports in one edit language
 
-The state is a base relation with the set of names in force.  Sets in `𝒜` may be accepted for good, and the reports `A i`
-accepted and withdrawn by name.  Two bases with the same names in force give the same profile on the tests after all these
-edits exactly when they have the same profile on the tests closed under intersection with the sets in `𝒜` and the reports
-(`fut_edit_iff`).  So with the names in force given, that profile of the base is the least summary; with only names it is
-the profile on `Close 𝒯 (Set.range A)`, and with only acceptances future equivalence is `fut_restrict_iff`.  The names
-in force are not themselves determined by the futures: a report that excludes nothing may be in force or not
-(`fut_vacuous_report`).
+The state is a base relation with the set of names in force.  Sets in `𝒜` may be accepted for good, and the reports
+`A i` accepted and withdrawn by name.  Two bases with the same names in force give the same profile on the tests after
+all these edits exactly when they have the same profile on the tests closed under intersection with the sets in `𝒜` and
+the reports (`fut_edit_iff`); with only acceptances this is `fut_restrict_iff`.  The names in force are not themselves
+determined by the futures: a report that excludes nothing may be in force or not (`fut_vacuous_report`).
 
 A saved profile supports self-update under the acceptances, by a map on saved profiles for each accepted set that
 commutes with the restriction, exactly when it performs the edits (`performsEdits_iff_update`).
 
-The criterion for performing an acceptance on a saved profile needs a reading: with none, all profiles agree
+The criterion `restrict_performable_iff` needs a nonempty type of readings: with none, all profiles agree
 (`restrict_performable_needs_reading`).
 -/
 
@@ -24,8 +22,8 @@ set_option autoImplicit false
 
 namespace Cascade.Withdrawal.Partners
 
-open Ledgers.EntryLedger (Fut le_fut)
-open Inquiry.Revision (fut_act fut_obs)
+open Ledgers.EntryLedger (Fut le_fut fut_act)
+open Inquiry.Revision (fut_obs)
 open Ledgers.Operations (Op)
 
 variable {U T N : Type}
@@ -74,7 +72,8 @@ theorem fut_edit_iff (𝒯 𝒜 : Set (Set T)) (A : N → Set T) (W : Finset N) 
         | base hS =>
           intro W L L' h
           have := fut_obs h
-          simpa only [current, hits_restrict] using profile_eq_iff.1 this u _ hS
+          exact (hits_restrict L _ u _).symm.trans
+            ((profile_eq_iff.1 this u _ hS).trans (hits_restrict L' _ u _))
         | @inter S B _ hB ih =>
           intro W L L' h
           obtain hB | ⟨i, rfl⟩ := hB
@@ -83,12 +82,14 @@ theorem fut_edit_iff (𝒯 𝒜 : Set (Set T)) (A : N → Set T) (W : Finset N) 
           · -- accept `i` by name, the first constructor of `Op`
             have := ih _ _ _ (fut_act h (Or.inr ⟨by constructor; exact i, rfl⟩))
             simpa only [Op.apply, active, Finset.set_biInter_insert, ← Set.inter_assoc] using this
-      simpa [active] using key ∅ L L' h
+      have := key ∅ L L' h
+      rwa [show S ∩ active A ∅ = S by simp [active]] at this
   · have sub : Close 𝒯 (Set.range A) ⊆ Close 𝒯 (𝒜 ∪ Set.range A) :=
       close_least (subset_close _ _) fun S hS B hB => close_inter hS (Set.mem_union_right _ hB)
     refine fun h => le_fut (fun s s' => s.2 = s'.2 ∧ ProfileEq (Close 𝒯 (𝒜 ∪ Set.range A)) s.1 s'.1) ?_ ?_ ⟨rfl, h⟩
     · rintro ⟨L, W⟩ ⟨L', _⟩ ⟨rfl, h⟩
-      exact profile_eq_iff.2 fun u S hS => profileEq_current A (fun u S hS => h u S (sub hS)) W u S (subset_close _ _ hS)
+      exact profile_eq_iff.2 fun u S hS => profileEq_current A (fun u S hS => h u S (sub hS)) W u S
+        (subset_close _ _ hS)
     · rintro ⟨L, W⟩ ⟨L', _⟩ _ (⟨B, hB, rfl⟩ | ⟨o, rfl⟩) ⟨rfl, h⟩
       · exact ⟨rfl, profileEq_close_restrict h (.inl hB)⟩
       · exact ⟨rfl, h⟩

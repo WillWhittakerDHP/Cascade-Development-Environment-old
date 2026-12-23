@@ -11,11 +11,11 @@ A history is `s, h : ℕ → F` with `L i ≤ s i ≤ U i` (`i ≤ m`), `0 ≤ h
 `R r a b = ∑_{a < i ≤ b} r i`; the cap sum `C a b` is `R cap a b`.
 
 * If `0 ≤ cap i` on the intervals, a history exists iff `WindowCondition` holds: `L i ≤ U i` at every cut and
-  `L b - U a ≤ R a b ≤ U b - L a + C a b` for `a < b ≤ m` (`window_feasibility`).  Neither the nonnegative caps nor the
-  condition at single cuts can be left out (`cap_nonneg_needed`, `pointwise_band_needed`).
+  `L b - U a ≤ R a b ≤ U b - L a + C a b` for `a < b ≤ m` (`window_feasibility`).  Necessity holds for any caps
+  (`windowCondition_of_history`).  Neither the nonnegative caps nor the condition at single
+  cuts can be left out (`cap_nonneg_needed`, `pointwise_band_needed`).
 * When a history exists, the least total omission `∑ h` is `max 0 (max_{a<b≤m} (R a b + L a - U b))`, and it is
-  attained (`least_omitted`, `isLeast_omitted`).  The caps decide whether there is a history and play no role in this
-  value.
+  attained (`least_omitted`, `isLeast_omitted`).  This value does not involve the caps.
 * Sets `A i` of the `k` contributors have at least `∑ |A i| - (m - 1) k` in common, `m` the number of sets
   (`card_inf_ge`), and for `m` given sizes, each at most `k`, some sets attain this or `0`, whichever is greater
   (`exists_sharp_intersection`).
@@ -38,11 +38,8 @@ def R (r : ℕ → F) (a b : ℕ) : F := ∑ i ∈ Ioc a b, r i
 
 /-- A history for the data `m, L, U, r, cap`: `s i` is the level of a single store at cut `i`, `r i` the recorded
 inflow less the recorded outflow of interval `i`, and `h i` an outward transfer that went unrecorded, at most `cap i`
-(`k * c i` for `k` branches each passing at most `c i`; unrestricted outflow is `cap = h`). The accuracy of the
-meters, a common clock, the boundary, conservation and storage in one store are held fixed, and every conclusion
-about `h` is relative to them. What is found is a volume: without a law relating volumes to units, such as a cap, a
-threshold or persistence, seepage with no individual bearer realizes every history, and nothing follows about a
-participant or how many there are. -/
+(`k * c i` for `k` branches each passing at most `c i`; unrestricted outflow is `cap = h`). The records `r` are taken
+as accurate. -/
 structure IsHistory (m : ℕ) (L U r cap s h : ℕ → F) : Prop where
   band : ∀ i, i ≤ m → L i ≤ s i ∧ s i ≤ U i
   step : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ h i ∧ h i ≤ cap i ∧ r i = s i - s (i - 1) + h i
@@ -88,7 +85,6 @@ lemma IsHistory.diff (H : IsHistory m L U r cap s h) {a b : ℕ} (hab : a ≤ b)
   have := (H.step i (by omega) (by omega)).2.2
   linarith
 
-/-- This half needs no assumption on the caps. -/
 theorem windowCondition_of_history (H : IsHistory m L U r cap s h) :
     WindowCondition m L U r cap := by
   refine ⟨fun i hi => le_trans (H.band i hi).1 (H.band i hi).2, fun a b hab hb => ?_⟩
@@ -196,8 +192,6 @@ theorem history_of_windowCondition (hW : WindowCondition m L U r cap)
     have hm2 := le_max_right (lowEnv m L r (k + 1)) (fwd m L r cap k + r (k + 1) - cap (k + 1))
     refine ⟨by linarith, by linarith, by ring⟩
 
-/-- This is about levels at the cuts only, the discrete counterpart of a law bracketing the change of storage over every
-interval of time; whether the level can stay within bounds between two cuts is not decided. -/
 theorem window_feasibility (hcap : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ cap i) :
     (∃ s h : ℕ → F, IsHistory m L U r cap s h) ↔ WindowCondition m L U r cap :=
   ⟨fun ⟨_, _, H⟩ => windowCondition_of_history H,
@@ -205,7 +199,6 @@ theorem window_feasibility (hcap : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ cap i) :
 
 /-! ### Least total omitted volume -/
 
-/-- Shifted positions `t i = s i - R r 0 i` are nonincreasing along a history. -/
 lemma IsHistory.shift_anti (H : IsHistory m L U r cap s h) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ m) :
     s j - R r 0 j ≤ s i - R r 0 i := by
   have hd := H.diff hij hj
@@ -227,7 +220,6 @@ lemma IsHistory.pair_le_omitted (H : IsHistory m L U r cap s h) {a b : ℕ} (ha 
   have h4 := (H.band b hb).2
   linarith
 
-/-- Lower bounds: every history has `0 ≤ ∑ h` and `R a b + L a - U b ≤ ∑ h` for `a < b ≤ m`. -/
 theorem IsHistory.omitted_lower (H : IsHistory m L U r cap s h) :
     0 ≤ R h 0 m ∧ ∀ a b, a < b → b ≤ m → R r a b + L a - U b ≤ R h 0 m := by
   refine ⟨R_nonneg (fun k h1 h2 => (H.step k h1 h2).1) le_rfl, fun a b hab hb => ?_⟩
@@ -250,12 +242,10 @@ noncomputable def topLow (m : ℕ) (L r : ℕ → F) : F :=
 noncomputable def botUp (m : ℕ) (U r : ℕ → F) : F :=
   (range (m + 1)).inf' ⟨0, by simp⟩ (fun i => U i - R r 0 i)
 
-/-- Attainment: from any history, clamping its shifted positions into `[min M N, M]` gives a
-history whose total omission is `M - min M N = max 0 (M - N)`. Caps are only used through the
-given history. -/
 theorem exists_history_omitted (H : IsHistory m L U r cap s h) :
     ∃ s' h' : ℕ → F, IsHistory m L U r cap s' h' ∧
       R h' 0 m = topLow m L r - min (topLow m L r) (botUp m U r) := by
+  -- clamp the shifted positions of the given history into `[min M N, M]`
   set M := topLow m L r with hM
   set N := botUp m U r with hN
   set c : ℕ → F := fun i => max (min M N) (min M (s i - R r 0 i)) with hc
@@ -338,11 +328,7 @@ def pairSet (m : ℕ) : Finset (ℕ × ℕ) :=
   ((range (m + 1)) ×ˢ (range (m + 1))).filter (fun p => p.1 < p.2)
 
 /-- The window bound `max(0, max_{a<b≤m} (R a b + L a - U b))`. It does not involve the caps. The surplus
-`R a b + L a - U b` of a window is the recorded net arrival beyond the room the bands leave. A failing closure says
-only that the commitments of the account fail together; with the others held fixed, a positive surplus says that at
-least this much outward transfer was omitted. A change to a commitment held fixed, such as the capacity or the
-calibration of a meter, is a possible repair if the changed record has a history with `h = 0`. Admitting more repairs
-can remove a forced omission, and the reason to keep a commitment has to come from evidence other than the balance. -/
+`R a b + L a - U b` of a window is the recorded net arrival beyond the room the bands leave. -/
 noncomputable def omittedBound (m : ℕ) (L U r : ℕ → F) : F :=
   (insert 0 ((pairSet m).image fun p => R r p.1 p.2 + L p.1 - U p.2)).max'
     (Finset.insert_nonempty _ _)
@@ -378,8 +364,6 @@ end Window
 
 section Boundary
 
-/-- Without `L i ≤ U i` at single cuts the pair condition alone does not suffice:
-`m = 1, L0 = 2, U0 = 1, L1 = 0, U1 = 10, r1 = 1, K1 = 10`. -/
 theorem pointwise_band_needed :
     let L : ℕ → ℚ := fun i => if i = 0 then 2 else 0
     let U : ℕ → ℚ := fun i => if i = 0 then 1 else 10
@@ -396,8 +380,6 @@ theorem pointwise_band_needed :
     simp [L, U] at this
     linarith
 
-/-- Nonnegative caps are needed for sufficiency: `m = 2`, bands `[0,10]`, `r = 0`,
-`cap 1 = -1`, `cap 2 = 5` satisfy `WindowCondition` but admit no history. -/
 theorem cap_nonneg_needed :
     let L : ℕ → ℚ := fun _ => 0
     let U : ℕ → ℚ := fun _ => 10
@@ -425,8 +407,6 @@ end Boundary
 
 section Intersection
 
-/-- For any finite family of subsets of `Fin k` indexed by `s`,
-`|⋂_{i∈s} A i| ≥ ∑_{i∈s} |A i| - (|s| - 1) k` (in `ℤ`; for `s = ∅` this reads `k ≤ k`). -/
 theorem card_inf_ge {ι : Type*} {k : ℕ} (s : Finset ι) (A : ι → Finset (Fin k)) :
     (∑ i ∈ s, ((A i).card : ℤ)) - ((s.card : ℤ) - 1) * k ≤ (s.inf A).card := by
   classical
@@ -444,8 +424,6 @@ theorem card_inf_ge {ι : Type*} {k : ℕ} (s : Finset ι) (A : ι → Finset (F
     push_cast
     linarith
 
-/-- One step of sharpness: given `X ⊆ Fin k` and `q ≤ k`, some `A` with `|A| = q` meets `X` in
-exactly `max 0 (|X| + q - k)` points. -/
 lemma exists_card_inter (k q : ℕ) (hq : q ≤ k) (X : Finset (Fin k)) :
     ∃ A : Finset (Fin k), A.card = q ∧
       ((A ∩ X).card : ℤ) = max 0 ((X.card : ℤ) + q - k) := by
@@ -606,7 +584,6 @@ theorem free_start {s h : ℕ → ℚ} (H : IsHistory 4 Lb Ub r cap s h) :
 def sw : ℕ → ℚ := fun i => if i = 0 then 1 else if i = 2 then 2 else if i = 3 then 3 else 0
 def hw : ℕ → ℚ := fun i => if i = 3 then 1 else 0
 
-/-- Both variants are feasible (the theorems above are not vacuous). -/
 theorem witness_a : IsHistory 4 La Ua r cap sw hw := by
   constructor
   · intro i hi

@@ -1,11 +1,14 @@
 import CascadeMemory.Organization.ProductMeaning.NestedClassification
 
 /-!
-# A002 — nested product presentations: small and adverse instances
+# Nested product presentations: small and adverse instances
 
 `vent`: root aspect node `0` with components `1` (an aspect node: appliances, with components
 `3` water heaters and `4` furnaces) and `2` (vent connectors).  Bearers: water heater `10`,
-furnace `20`, connector `30`.
+furnace `20`, connector `30`.  The root means exactly the nested tuple `((10, 20), 30)` (`vent_root`).
+
+With no furnace listed the root means nothing (`vent0_root_empty`), although its constituents are `10` and `30`
+(`vent0_root_constituents`); with a class node for the appliances it means `(10, 30)` (`ventCls_root_computed`).
 -/
 
 namespace Cascade.Organization.ProductMeaning.Examples.VentNested
@@ -25,12 +28,10 @@ def vent : NSpec where
 
 theorem vent_shape : vent.tkids 0 = [1, 2] ∧ vent.tkids 1 = [3, 4] ∧ vent.N = 8 := by decide
 
-/-- Well formed (computed), hence no sharing between components (`wellFormed_iff`). -/
 theorem vent_wellFormed : vent.org.wellFormed = «true» := by decide
 
 theorem vent_noShare : vent.NoShare := (vent.wellFormed_iff.1 vent_wellFormed).2
 
-/-- **Nested tuples, derived from the general theorems** (`asp_meaning`, `leaf_meaning`). -/
 theorem vent_inner (v : Value ℕ) :
     OrdMeans vent.H vent.μF ⟨1, by decide⟩ v ↔ v = .tup [.atom 10, .atom 20] := by
   rw [vent.asp_meaning (x := ⟨1, by decide⟩) (by decide) rfl (by decide)]
@@ -54,8 +55,6 @@ theorem vent_inner (v : Value ℕ) :
   · rintro ⟨vs, rfl, _, _, rfl, rfl, rfl⟩; rfl
   · rintro rfl; exact ⟨_, rfl, _, _, rfl, rfl, rfl⟩
 
-/-- The executable interpreter agrees (computed), and by `mem_ordMeaning` this is the declarative
-meaning: the root means exactly the nested tuple `((10, 20), 30)`. -/
 theorem vent_root_computed :
     ordMeaning vent.H vent.μF ⟨0, by decide⟩ = [.tup [.tup [.atom 10, .atom 20], .atom 30]] := by
   decide
@@ -75,7 +74,7 @@ theorem ventShared_not_wellFormed : ventShared.org.wellFormed = «false» := by 
 theorem ventShared_not_noShare : ¬ ventShared.NoShare := fun h =>
   absurd (ventShared.wellFormed_iff.2 ⟨by decide, h⟩) (by rw [ventShared_not_wellFormed]; decide)
 
-/-- Sharing *within* a class node is allowed: two subclasses of one class both containing `10`. -/
+/-- Two subclasses of one class node both contain `10`. -/
 def classShare : NSpec where
   m := 5
   kind := fun i => if i = 0 then .asp else if i = 1 then .cls else .leaf
@@ -85,7 +84,7 @@ def classShare : NSpec where
 
 theorem classShare_wellFormed : classShare.org.wellFormed = «true» := by decide
 
-/-- A duplicated listing breaks well-formedness (two cells hold one bearer). -/
+/-- `vent` with bearer `10` listed twice, so that two cells hold it. -/
 def ventDup : NSpec := { vent with bs := [10, 20, 30, 10] }
 
 theorem ventDup_not_wellFormed : ventDup.org.wellFormed = «false» := by decide
@@ -98,18 +97,15 @@ def vent0 : NSpec := { vent with bs := [10, 30] }
 theorem vent0_furnace_empty : ∀ w, ¬ OrdMeans vent0.H vent0.μF ⟨4, by decide⟩ w :=
   (vent0.leaf_empty_iff (x := ⟨4, by decide⟩) (by decide) rfl).2 (by decide)
 
-/-- The empty furnace component empties the appliance aspect node, and that empties the root
-(two applications of `asp_empty_of_child`). -/
 theorem vent0_root_empty : ∀ v, ¬ OrdMeans vent0.H vent0.μF ⟨0, by decide⟩ v :=
   vent0.asp_empty_of_child (x := ⟨0, by decide⟩) (y := ⟨1, by decide⟩) (by decide) rfl (by decide)
     (by decide)
     (vent0.asp_empty_of_child (x := ⟨1, by decide⟩) (y := ⟨4, by decide⟩) (by decide) rfl (by decide)
       (by decide) vent0_furnace_empty)
 
-/-- ... while the root's constituents are still `10` and `30` (constituency is blind to this). -/
 theorem vent0_root_constituents : vent0.org.constSet ⟨0, by decide⟩ = [10, 30] := by decide
 
-/-- Make the appliance node a *class* node: then the missing furnace does not annihilate. -/
+/-- `vent0` with a class node for the appliances. -/
 def ventCls : NSpec := { vent0 with kind := fun i => if i = 0 then .asp else if i = 1 then .cls else .leaf }
 
 theorem ventCls_root_computed :
@@ -117,7 +113,7 @@ theorem ventCls_root_computed :
 
 theorem ventCls_wellFormed : ventCls.org.wellFormed = «true» := by decide
 
-/-! ### The release's root-only product is the depth-one case -/
+/-! ### The product at the root only is the depth-one case -/
 
 /-- `Organization.CellGen.Px.spec` as a nested classification: root aspect node, one class node
 per perspective, one leaf per class. -/

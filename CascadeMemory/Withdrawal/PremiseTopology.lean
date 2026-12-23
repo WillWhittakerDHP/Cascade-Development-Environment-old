@@ -12,9 +12,8 @@ and so whenever they are compact in some topology of their own in which every pr
 closed set (`exists_finite_support_of_compactSpace`).  In the second, each of these situations falsifies only finitely
 many premises of `C` (`minComplete_excluding_of_finite_failures`).  The second does not give the first: when premise `p`
 fails at situation `p` alone, only the whole catalogue excludes (`CounterexampleCovers.diagonal_excludes_iff`).
-Nor does the first give the second: when infinitely many premises fail at the only situation, each excludes alone. So
-each condition is sufficient for supports and neither is necessary; no condition on situations and premises equivalent
-to `MinComplete` is given here.
+Nor does the first give the second: when infinitely many premises fail at the only situation, each excludes alone
+(`finite_excludes_not_finite_failures`).
 
 `compact_excluding_of_isCompact` (`CompactLocus`) is the case of `exists_finite_support_of_compactSpace` with the
 topology on all situations and every premise closed.
@@ -87,5 +86,16 @@ theorem minComplete_excluding_of_finite_failures {C : Set P}
     (fun c hc hch hne => ⟨⋂₀ c, ⟨(Set.sInter_subset_of_mem hne.some_mem).trans (hc hne.some_mem).1, lb c hc hch hne⟩,
       fun _ => Set.sInter_subset_of_mem⟩) T ⟨subset_rfl, hTU⟩
   exact ⟨S, hST, hS.prop.2, fun V hV hVU => hV.not_subset (hS.le_of_le ⟨hV.subset.trans hST, hVU⟩ hV.subset)⟩
+
+theorem finite_excludes_not_finite_failures :
+    let prem : ℕ → Unit → Prop := fun _ _ => False
+    (∀ S, Excludes Set.univ prem id Set.univ S → ∃ T ⊆ S, T.Finite ∧ Excludes Set.univ prem id Set.univ T) ∧
+      ¬ {p | ¬ prem p ()}.Finite := by
+  intro prem
+  refine ⟨fun S hS => ?_, by simpa [prem] using Set.infinite_univ⟩
+  obtain ⟨p, hp⟩ : S.Nonempty := by
+    by_contra! h
+    exact hS () ⟨trivial, by simp [h]⟩ trivial
+  exact ⟨{p}, Set.singleton_subset_iff.2 hp, Set.finite_singleton p, fun _ hm => (hm.2 p rfl).elim⟩
 
 end Cascade.Withdrawal

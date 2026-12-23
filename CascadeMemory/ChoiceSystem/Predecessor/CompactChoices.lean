@@ -5,12 +5,11 @@ import Mathlib.Topology.Maps.Proper.Basic
 /-!
 # Compactness of the enabled choices
 
-`V = L` exactly when at each state of `L` the enabled choices carry some compact topology in which,
-for every horizon, those answered inside that horizon are closed.  The horizons enter, but `L` does
-not have to be computed.  If states and choices carry topologies, the choices a compact one, then
-closed admission, a closed enabling relation and lower hemicontinuous responses make every horizon
-closed, and `V = L`: a condition on the system alone.  For viability it is enough that the constraint set
-is compact and the one-step relation closed; neither the states nor the inputs need be compact.
+`V = L` exactly when at each state of `L` the enabled choices carry some compact topology in which, for
+every horizon, those answered inside that horizon are closed.  If states and choices carry topologies,
+the choices a compact one, then closed admission, a closed enabling relation and lower hemicontinuous
+responses make every horizon closed, and `V = L`.  For viability it is enough that the constraint set is
+compact and the one-step relation closed; neither the states nor the inputs need be compact.
 -/
 
 set_option autoImplicit false
@@ -46,7 +45,6 @@ theorem V_eq_L_iff_exists_compactSpace : V M = L M ↔ ∀ s ∈ L M,
       (hcl 0).isCompact hcl
     exact ⟨Set.mem_iInter.1 hs 0, c, c.2, Set.subset_iInter (Set.mem_iInter.1 hc)⟩
 
-/-- The case of viability, with a topology on the states. -/
 theorem V_viabChoice_eq_L_of_isCompact {X : Type} [TopologicalSpace S]
     (T : Viability.FormedPresents.Sys S X)
     (h : ∀ s ∈ L (Viability.FormedPresents.viabChoice T), IsCompact (Viability.succSet T s) ∧

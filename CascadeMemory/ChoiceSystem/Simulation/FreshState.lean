@@ -69,7 +69,6 @@ theorem adm_adjoin (r : Set (Option S)) : (adjoin M r).adm = lift M.adm := by
 
 variable (M)
 
-/-- On lifted sets the predecessor of the extension is the lifted predecessor. -/
 theorem P_adjoin {r : Set (Option S)} (hr : r ⊆ {none}) (D : Set S) :
     P (adjoin M r) (lift D) = lift (P M D) := by
   ext z

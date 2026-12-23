@@ -5,11 +5,11 @@ import CascadeMemory.Organization.Occupancy.OperationClasses
 
 An overwrite letter reads nothing: on each role and each constituent it keeps what is there or writes a constant.
 Two configurations that agree at role level after every word of one class and after every word of another can
-still be separated by a mixed word (`Examples.overwrite_separates`).  `fut_overwrite_comp_iff` gives the exact condition on the letters for this
-not to happen.  Letters that write at most one constituent's condition always satisfy it, so any two classes of
-constituent repairs and installations compose (`fut_rep_ins_classes`).  Under evicting occupancy installations read, and
-the class of all repairs still composes with that of all installations (`Replacement.Evicting.fut_reps_inss_iff`).  The
-criterion concerns role-level observation; for an
+still be separated by a mixed word (`Examples.overwrite_separates`).  `fut_overwrite_comp_iff` gives the exact
+condition on the letters for this not to happen.  Letters that write at most one constituent's condition always
+satisfy it, so any two classes of constituent repairs and installations compose (`fut_rep_ins_classes`).  Under
+evicting occupancy installations read, and the class of all repairs still composes with that of all installations
+(`Replacement.Evicting.fut_reps_inss_iff`).  The criterion concerns role-level observation; for an
 arbitrary observation there is the criterion on the equivalences, `Cascade.Observation.Retention.fut_union_iff`.
 -/
 
@@ -18,14 +18,11 @@ set_option autoImplicit false
 namespace Cascade.Organization.Occupancy.OperationClasses
 
 open Replacement
+open Withdrawal.Ledgers
 
 variable {R K V A B : Type}
 
-/-- The occupants and the conditions a letter writes; `none` keeps what is there.  Constituent repairs and installations
-are such letters.  A role repair reads the occupancy before it writes and a swap reads its own component, and each has a
-class it does not compose with (`Examples.RoleWitness.strict`, `Examples.SwapWitness.strict`).  Reading does not always
-break composition (`fut_rep_rr_iff`), and under another observation letters that read nothing can fail to compose
-(`Cascade.FutureTests.Calculus.Examples.Overwrite.mixed_separates`). -/
+/-- The occupants and the conditions a letter writes; `none` keeps what is there. -/
 abbrev Overwrite (R K V : Type) := (R → Option K) × (K → Option V)
 
 def Overwrite.act (a : Overwrite R K V) (σ : Config R K V) : Config R K V :=
@@ -45,24 +42,24 @@ theorem fut_overwrite_iff (f : A → Overwrite R K V) (σ σ' : Config R K V) :
       ∀ r, Alike f r (σ.occ r) (σ'.occ r) ∨ Only f r (σ.occ r) (σ'.occ r) (roleState σ r) := by
   constructor
   · intro h
-    refine ⟨h [], fun i r k hr hk => ?_, fun r => ?_⟩
-    · simpa [run, Overwrite.act, roleState, hr, hk] using congrFun (h [i]) r
+    refine ⟨h [] (by simp), fun i r k hr hk => ?_, fun r => ?_⟩
+    · simpa [EntryLedger.runOps, Overwrite.act, roleState, hr, hk] using congrFun (h [i] (by simp)) r
     · by_contra hn
       simp only [Alike, Only, not_or, not_forall] at hn
       obtain ⟨⟨i, hi, hne⟩, j, hj, u, hu, huv⟩ := hn
-      have h0 := congrFun (h []) r
-      have h1 := congrFun (h [i]) r
-      have h2 := congrFun (h [j]) r
-      have h3 := congrFun (h [j, i]) r
-      simp only [run, Overwrite.act, roleState, List.foldl, Function.comp_apply, hi, hj,
+      have h0 := congrFun (h [] (by simp)) r
+      have h1 := congrFun (h [i] (by simp)) r
+      have h2 := congrFun (h [j] (by simp)) r
+      have h3 := congrFun (h [j, i] (by simp)) r
+      simp only [EntryLedger.runOps, Overwrite.act, roleState, List.foldl, Function.comp_apply, hi, hj,
         Option.getD_none] at h0 h1 h2 h3 huv
       generalize (f i).2 (σ.occ r) = x, (f i).2 (σ'.occ r) = x' at *
       cases x <;> cases x' <;> grind
-  · refine fut_of_invariant _ (fun σ σ' => roleState σ = roleState σ' ∧
+  · refine EntryLedger.le_fut (fun σ σ' => roleState σ = roleState σ' ∧
       (∀ i r k, (f i).1 r = some k → (f i).2 k = none → σ.cond k = σ'.cond k) ∧
       ∀ r, Alike f r (σ.occ r) (σ'.occ r) ∨ Only f r (σ.occ r) (σ'.occ r) (roleState σ r))
-      (fun _ _ h => h.1) ?_ σ σ'
-    rintro i σ σ' ⟨h₀, h₁, h₂⟩
+      (fun _ _ h => h.1) ?_
+    rintro σ σ' i _ ⟨h₀, h₁, h₂⟩
     have h₀' := fun r => congrFun h₀ r
     simp only [roleState, Function.comp_apply] at h₀'
     refine ⟨funext fun r => ?_, fun j r k hr hk => ?_, fun r => ?_⟩

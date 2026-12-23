@@ -10,10 +10,9 @@ import CascadeMemory.Inquiry.Acceptance.Tests
   disappears (`disappears_iff`).
 * Add a grant coordinate (`Bool`, `true` = grant in force).  Losing the evidence of whether the grant is in force is
   the growth `J ×ˢ {true} ⊆ J ×ˢ univ` with duty fixed, and its pair set is `P1 ∪ P0` (`pairs_lost_grant_eq`).  It
-  equals the after-revocation set `P0` iff no pair disappears on revocation (`revocation_as_growth_iff`).  So for a
-  sufficient grant, at the level of pairs of reading and duty, revocation can be modelled as growth of the open cases
-  exactly when no reading establishes the breach.  With two joints, one of them a breach, and one reading for both,
-  revocation changes the pair set and yet no pair disappears (`example_revocation_visible_not_disappearing`).
+  equals the after-revocation set `P0` iff no pair disappears on revocation (`revocation_as_growth_iff`).
+* With two joints, one of them a breach, and one reading for both, revocation changes the pair set and yet no pair
+  disappears (`example_revocation_visible_not_disappearing`).
 * Authority conditioned on compliance, rather than on noncompliance, and evaluated throughout force has two consistent
   validity values when `¬ base` (`truth_teller`), where `no_fixed_point` has none.
 * Authority conditioned on "correction owed", with the grant's own effect, is an instance of `comp` with `base := ¬ d`
@@ -70,7 +69,6 @@ theorem pairs_in_force :
   · rintro ⟨c, hc, he⟩
     exact ⟨c, true, ⟨hc, rfl⟩, by simpa [owedG] using he⟩
 
-/-- Losing the evidence of whether the grant is in force: pairs over `J ×ˢ univ`. -/
 theorem pairs_lost_grant_eq :
     pairs (fun cg : α × Bool => r cg.1) (J ×ˢ Set.univ) (owedG D K)
       = P1 r J D K ∪ P0 r J D := by
@@ -87,8 +85,6 @@ theorem pairs_lost_grant_eq :
     · exact ⟨c, true, hc, by simpa [owedG] using he⟩
     · exact ⟨c, false, hc, by simpa [owedG] using he⟩
 
-/-- The growth `J ×ˢ {true} ⊆ J ×ˢ univ` (evidence of the grant lost, duty fixed) yields
-exactly the after-revocation pair set iff no pair disappears on revocation. -/
 theorem revocation_as_growth_iff :
     pairs (fun cg : α × Bool => r cg.1) (J ×ˢ Set.univ) (owedG D K) = P0 r J D
       ↔ ¬ Disappears (P1 r J D K) (P0 r J D) := by
@@ -114,8 +110,6 @@ theorem example_revocation_visible_not_disappearing :
     exact ⟨new, trivial, rfl⟩
   · exact (revocation_as_growth_iff (fun _ : Joint => ()) Set.univ {new} Set.univ).mpr hND
 
-/-- `false_not_mem_P0_iff` at a reading outside `r '' J`: the right side holds vacuously,
-yet `(x, False)` was never in `P1`, so nothing is "removed" there. -/
 theorem example_unreached_reading :
     (false, False) ∉ P1 (fun _ : Joint => true) Set.univ {new} Set.univ ∧
     (∀ c ∈ (Set.univ : Set Joint), (fun _ : Joint => true) c = false → c ∈ ({new} : Set Joint)) := by
@@ -127,8 +121,6 @@ theorem example_unreached_reading :
 
 /-! ## Authority that reads what the grant changes -/
 
-/-- Authority conditioned on compliance (`v ↔ comp base v`), evaluated throughout force:
-when `¬ base`, both `True` and `False` are consistent validity values. -/
 theorem truth_teller (base : Prop) (hb : ¬ base) :
     (True ↔ comp base True) ∧ (False ↔ comp base False) := by
   simp [comp, hb]

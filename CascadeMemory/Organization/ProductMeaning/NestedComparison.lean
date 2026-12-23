@@ -9,15 +9,19 @@ open Cascade.Organization.ProductMeaning.NestedClassification.NSpec (H N cells o
 # Classifications by perspectives compared with nested classifications
 
 `toN` presents a classification by perspectives as a nesting of depth one.  For a well-tagged `S`,
-`(toN S).NoShare ↔ S.OnePersp` (`noShare_iff` in `PerspectivesAsNesting`), so by `NSpec.wellFormed_iff` the presentation
-`(toN S).org` is well formed iff `S.bs.Nodup` and `S.OnePersp`.  The instances here illustrate this; `pxDup` shows that the
-`Nodup` conjunct is a real difference from `Spec.prodOrg`, and `untagged_nspec_not_wf` that the tagging is needed.
+`(toN S).NoShare ↔ S.OnePersp` (`noShare_iff`, in `ProductMeaning/PerspectivesAsNesting.lean`), so by
+`NSpec.wellFormed_iff` the presentation `(toN S).org` is well formed iff `S.bs.Nodup` and `S.OnePersp`.
+
+`Spec.prodOrg` has one cell per signature and needs no `Nodup`: `pxDup`, which lists a bearer twice, is well formed
+there and not under `toN`.  Without the tagging hypothesis the two also differ (`untagged_release_wf`,
+`untagged_nspec_not_wf`): `Spec.prodOrg` ignores a class tagged with a missing perspective, while `toN` hangs its leaf
+below the root as a further component.
 -/
 
 namespace Cascade.Organization.ProductMeaning.NestedComparison
 open Cascade Cascade.FinHigraph _root_.Organization.CellGen
 
-/-- Depth-one translation of a release classification: root aspect node `0`, class node `1 + p` per
+/-- Depth-one translation of a classification by perspectives: root aspect node `0`, class node `1 + p` per
 perspective, leaf `1 + np + k` per class `k`, hung below `1 + ks[k]`. -/
 def toN (S : Spec) : NSpec where
   m := 1 + S.np + S.K
@@ -26,7 +30,7 @@ def toN (S : Spec) : NSpec where
   test l b := S.cls (l - 1 - S.np) b
   bs := S.bs
 
-/-! ## 1. The `Nodup` conjunct is an artifact of one-cell-per-listed-bearer -/
+/-! ## 1. A listing with a repeated bearer -/
 
 /-- `Px.spec` with bearer `100` listed twice. -/
 def pxDup : Spec where
@@ -35,15 +39,14 @@ def pxDup : Spec where
   bs := [100, 200, 100]
   cls k b := (k == 0 && b == 100) || (k == 1 && b == 200)
 
-/-- The release's signature-cell product presentation is well formed with a duplicated listing … -/
 theorem pxDup_release_wf : pxDup.prodOrg.wellFormed = «true» := pxDup.prod_wellFormed_iff.2 (by decide)
 
-/-- … while the NSpec presentation of the same classification is not (two cells hold `100`). -/
 theorem pxDup_nspec_not_wf : (toN pxDup).org.wellFormed = «false» := by decide
 
 /-! ## 2. Agreement on well-tagged instances
 
-Instances of `noShare_iff` with `NSpec.wellFormed_iff` and `Spec.prod_wellFormed_iff`, for listings without repetition. -/
+Instances of `noShare_iff` with `NSpec.wellFormed_iff` and `Spec.prod_wellFormed_iff`, for listings without
+repetition. -/
 
 theorem agree_px : (toN Px.spec).org.wellFormed = Px.spec.prodOrg.wellFormed := by decide
 theorem agree_spec3 : (toN spec3).org.wellFormed = spec3.prodOrg.wellFormed := by decide
@@ -53,19 +56,17 @@ theorem agree_unclassified :
     (toN Boundary.unclassifiedSpec).org.wellFormed =
       Boundary.unclassifiedSpec.prodOrg.wellFormed := by decide
 
-/-! ## 3. Untagged classes have no place in an NSpec tree -/
+/-! ## 3. A class tagged with a missing perspective -/
 
-/-- Release: a class tagged `5` (no such perspective) is ignored; well formed. -/
 theorem untagged_release_wf : Boundary.untaggedSpec.prodOrg.wellFormed = «true» :=
   Boundary.untaggedSpec.prod_wellFormed_iff.2 (by decide)
 
-/-- NSpec: every node lies in the root's tree (`par j < j`, default root), so the untagged class's
-leaf becomes a third component of the root and shares bearer `100`. -/
 theorem untagged_nspec_not_wf : (toN Boundary.untaggedSpec).org.wellFormed = «false» := by decide
 
-/-! ## 4. Meanings agree where both are well formed (computed) -/
+/-! ## 4. The root meanings of `Px.spec` agree
 
-/-- `root_meaning_iff` gives this for every well-tagged classification. -/
+`root_meaning_iff` gives this for every well-tagged classification. -/
+
 theorem px_root_same :
     ordMeaning (toN Px.spec).H (toN Px.spec).μF ⟨0, by decide⟩ =
       ordMeaning Px.spec.prodH Px.spec.μF Px.spec.rootF := by decide

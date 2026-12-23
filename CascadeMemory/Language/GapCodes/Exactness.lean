@@ -6,53 +6,45 @@ open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons runOp
 
 
 /-!
-# Critic-2 (B015): exact conditions and converses for the gap-code and transfer findings
+# Exact conditions for the gap codes and for transfer along a translation
 
-Part A (s73gkmrj):
 * `or_eq_nogood_iff_sOr_defined`: on codes, `R ∨ S` and the Horn nogood `¬(R̄ ∧ S̄)` agree
-  exactly when the strong-Kleene disjunction is defined (≠ inap). This is the exact region;
-  "exactly on bivalent pairs" is only the sufficient half (`agree_not_bivalent`: inap with yes).
-* `compositional_of_injective`: any injective code is compositional for any binary operation;
-  so `code_eval`'s content is the explicit Boolean formulas, not compositionality as such.
+  iff the strong Kleene disjunction is defined (≠ inapplicable).  That both pairs are bivalent is sufficient and not
+  necessary (`agree_not_bivalent`: inapplicable with yes).
+* `compositional_of_injective`: any injective code is compositional for any binary operation.
 * `code_eq_collapse_pair`, `collapse_neg_orbit_iff`: the pair code is (collapse, collapse ∘ neg),
-  and the {neg}-future-equivalence of the collapse is equality on answers.
-* `answer_eq_gate`: the release's `Cascade.Language.Question.answer` is the `gate` of the
+  and two answers whose collapses agree after every number of negations are equal.
+* `answer_eq_gate`: the answer `Cascade.Language.Question.answer` is the `gate` of the
   presupposition and the body.
-
-Part B (k4rby2at):
-* `transfer_iff`: the conclusion of `obs_transfer` (for all states) is EQUIVALENT to HObs ∧ HWeak.
-* `futFull_transfer_iff`: the conclusion of `futFull_transfer` is EQUIVALENT to HWeakFull.
+* `transfer_iff`: the conclusion of `obs_transfer`, for all states, is equivalent to `HObs` and `HWeak` together.
+* `futFull_transfer_iff`: the conclusion of `futFull_transfer` is equivalent to `HWeakFull`.
 -/
 
 namespace Cascade.Language.GapCodes.Exactness
 
 open GapCodes
-open GapCodes.Ans
+open Cascade.Ans (yes no inapplicable)
 
-/-! ## Part A -/
+/-! ## The code and the collapse -/
 
-/-- Exact region where the complement-token disjunction and the Horn nogood agree. -/
-theorem or_eq_nogood_iff_sOr_defined (a b : GapCodes.Ans) :
-    ((code a).1 || (code b).1) = !((code a).2 && (code b).2) ↔ sOr a b ≠ inap := by
+theorem or_eq_nogood_iff_sOr_defined (a b : Ans) :
+    ((code a).1 || (code b).1) = !((code a).2 && (code b).2) ↔ sOr a b ≠ inapplicable := by
   cases a <;> cases b <;> decide
 
-/-- Agreement does not require bivalence: `inap` paired with `yes`. -/
 theorem agree_not_bivalent :
-    ((code inap).1 || (code yes).1) = !((code inap).2 && (code yes).2) ∧
-      ¬ Bivalent (code inap) := by decide
+    ((code inapplicable).1 || (code yes).1) = !((code inapplicable).2 && (code yes).2) ∧
+      ¬ Bivalent (code inapplicable) := by decide
 
-/-- Every injective code is compositional for every binary operation. -/
 theorem compositional_of_injective {α β : Type*} [Nonempty α] (c : α → β)
     (hc : Function.Injective c) (f : α → α → α) :
     ∃ F : β → β → β, ∀ a b, c (f a b) = F (c a) (c b) :=
   ⟨fun x y => c (f (Function.invFun c x) (Function.invFun c y)), fun a b => by
     simp [Function.leftInverse_invFun hc a, Function.leftInverse_invFun hc b]⟩
 
-theorem code_eq_collapse_pair (a : GapCodes.Ans) : code a = (collapse a, collapse (neg a)) := by
+theorem code_eq_collapse_pair (a : Ans) : code a = (collapse a, collapse (neg a)) := by
   cases a <;> rfl
 
-/-- The coarsest {neg}-stable refinement of the collapse is equality. -/
-theorem collapse_neg_orbit_iff (a b : GapCodes.Ans) :
+theorem collapse_neg_orbit_iff (a b : Ans) :
     (∀ n : ℕ, collapse (neg^[n] a) = collapse (neg^[n] b)) ↔ a = b := by
   constructor
   · intro h
@@ -60,25 +52,19 @@ theorem collapse_neg_orbit_iff (a b : GapCodes.Ans) :
     cases a <;> cases b <;> simp_all [collapse, neg]
   · rintro rfl _; rfl
 
-/-! Bridge to the release: a polar question's answer is a gate. -/
-
-/-- Embed the local answers into the release's answers. -/
-def toCascade : GapCodes.Ans → Cascade.Ans
-  | yes => .yes
-  | no => .no
-  | inap => .inapplicable
+/-! The answer of a polar question is a gate. -/
 
 open Classical in
 theorem answer_eq_gate {σ : Cascade.Language.Signature} {E : Type}
     (q : Cascade.Language.Question σ) (I : Cascade.Language.Interp σ E) :
-    q.answer I = toCascade (gate (decide (Cascade.Language.sat I Cascade.Language.Assign.empty q.presup))
-      (decide (Cascade.Language.sat I Cascade.Language.Assign.empty q.body))) := by
+    q.answer I = gate (decide (Cascade.Language.sat I Cascade.Language.Assign.empty q.presup))
+      (decide (Cascade.Language.sat I Cascade.Language.Assign.empty q.body)) := by
   unfold Cascade.Language.Question.answer
   by_cases hp : Cascade.Language.sat I Cascade.Language.Assign.empty q.presup <;>
     by_cases hb : Cascade.Language.sat I Cascade.Language.Assign.empty q.body <;>
-    simp [hp, hb, gate, toCascade]
+    simp [hp, hb, gate]
 
-/-! ## Part B -/
+/-! ## Transfer -/
 
 section
 open Correspondence.Presentations.Transfer
@@ -87,12 +73,6 @@ variable {S₁ S₂ Op₁ Op₂ Q₁ Q₂ A₁ A₂ : Type*}
   (obs₁ : S₁ → Q₁ → A₁) (obs₂ : S₂ → Q₂ → A₂)
   (σ : Q₁ → Q₂) (ρ : A₁ → A₂) (ω : Op₁ → List Op₂) (τ : S₁ → S₂)
 
-/-- The conclusion of `obs_transfer`, for all states, is equivalent to its hypotheses.  `obs₂` may itself record answers
-after further target words.  For any set `L` of words and `Q` of questions, let the questions on both sides be the pairs
-`(u, q)` of `L × Q`, answered in `t` by the answer to `q` after `u`, let `σ` and `ρ` be the identity, and answer in `s`
-as in `τ s`: then `HObs` is trivial, and translation commutes with every source word, up to `L` and `Q`, exactly when it
-commutes with every single operation before every translated word.  `fut_transfer_iff` treats the words over a
-repertoire of target operations. -/
 theorem transfer_iff :
     (∀ (s : S₁) (w : List Op₁) (q : Q₁),
       obs₂ (runOps act₂ (τ s) (w.flatMap ω)) (σ q) = ρ (obs₁ (runOps act₁ s w) q)) ↔
@@ -107,7 +87,6 @@ theorem transfer_iff :
   · rintro ⟨ho, hw⟩ s w q
     exact obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ ho hw w s q
 
-/-- The conclusion of `futFull_transfer` is equivalent to `HWeakFull`: `fut_transfer_iff` for the whole repertoire. -/
 theorem futFull_transfer_iff :
     (∀ (s : S₁) (w : List Op₁),
       Withdrawal.Ledgers.EntryLedger.Fut act₂ obs₂ Set.univ (runOps act₂ (τ s) (w.flatMap ω)) (τ (runOps act₁ s w))) ↔
@@ -115,12 +94,5 @@ theorem futFull_transfer_iff :
   fut_transfer_iff act₁ act₂ obs₂ ω τ fun _ _ _ => trivial
 
 end
-
-#print axioms or_eq_nogood_iff_sOr_defined
-#print axioms compositional_of_injective
-#print axioms collapse_neg_orbit_iff
-#print axioms answer_eq_gate
-#print axioms transfer_iff
-#print axioms futFull_transfer_iff
 
 end Cascade.Language.GapCodes.Exactness

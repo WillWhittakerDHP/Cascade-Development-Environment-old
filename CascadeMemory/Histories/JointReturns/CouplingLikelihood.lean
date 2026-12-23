@@ -1,13 +1,14 @@
 import Mathlib
 
 /-!
-# When repeated records make one common history practically certain
+# The likelihood ratio of a joint law against separate courses
 
-Two parts leave a pair of records in each of many independent rounds with one law.  Under a supplied joint law `p` the two
-records of a round come from one history; under the alternative they come separately from the two marginal laws.
-The likelihood ratio of the first against the second grows without bound, with probability one under `p`, iff `p`
-is not the product of its marginals.  Then any prior odds are overcome in the limit.  If `p` is the product, the
-ratio stays at `1` and the records never tell.
+Two parts leave a pair of records in each of many independent rounds with one law.  Under a joint law `p` the two
+records of a round come from one history; under the alternative they come separately from the two marginal laws
+(`separate`).  The likelihood ratio of the first against the second tends to infinity, with probability one under `p`,
+iff `p` is not the product of its marginals (`tendsto_likelihoodRatio_iff`), and stays 1 if it is
+(`ae_likelihoodRatio_eq_one`).  No record possible under `p` is excluded
+by separate courses (`separate_pos`).
 -/
 
 set_option autoImplicit false
@@ -19,16 +20,13 @@ open MeasureTheory ProbabilityTheory Filter Finset
 variable {α β : Type*} [Fintype α] [Fintype β]
 
 /-- The product of the two marginal laws of `p`: the law of the two records if they come from separate courses,
-independently.  The evidence for one course at a record `z` is the ratio `p z / separate p z`, by which the odds of one
-course are multiplied.  It is evidence only relative to `p` and to this model of separate courses, both supplied.  No
-record possible under `p` is excluded by separate courses (`separate_pos`), so the records alone never rule them out. -/
+independently.  The likelihood ratio of one course against separate courses at a record `z` is `p z / separate p z`. -/
 def separate (p : α × β → ℝ) (z : α × β) : ℝ := (∑ b, p (z.1, b)) * ∑ a, p (a, z.2)
 
 theorem separate_pos {p : α × β → ℝ} (h0 : ∀ z, 0 ≤ p z) {z : α × β} (hz : 0 < p z) : 0 < separate p z :=
   mul_pos (hz.trans_le (single_le_sum (f := fun b => p (z.1, b)) (fun _ _ => h0 _) (mem_univ z.2)))
     (hz.trans_le (single_le_sum (f := fun a => p (a, z.2)) (fun _ _ => h0 _) (mem_univ z.1)))
 
-/-- The mean of the log-likelihood ratio is positive unless `p` is the product of its marginals. -/
 theorem sum_mul_log_pos {p : α × β → ℝ} (h0 : ∀ z, 0 ≤ p z) (h1 : ∑ z, p z = 1) (hne : p ≠ separate p) :
     0 < ∑ z, p z * Real.log (p z / separate p z) := by
   have hs : ∑ z, separate p z = 1 := by
@@ -57,6 +55,23 @@ theorem sum_mul_log_pos {p : α × β → ℝ} (h0 : ∀ z, 0 ≤ p z) (h1 : ∑
 variable [MeasurableSpace α] [MeasurableSpace β] [DiscreteMeasurableSpace (α × β)] {Ω : Type*}
   [MeasurableSpace Ω]
 
+theorem ae_forall_pos {μ : Measure Ω} {p : α × β → ℝ} {X : ℕ → Ω → α × β}
+    (hp : ∀ t z, μ.real (X t ⁻¹' {z}) = p z) [IsProbabilityMeasure μ] : ∀ᵐ ω ∂μ, ∀ t, 0 < p (X t ω) := by
+  refine ae_all_iff.2 fun t => ?_
+  have : ∀ᵐ ω ∂μ, ∀ z, p z = 0 → X t ω ≠ z := ae_all_iff.2 fun z => by
+    by_cases hz : p z = 0
+    · have : μ (X t ⁻¹' {z}) = 0 := (measureReal_eq_zero_iff).1 ((hp t z).trans hz)
+      filter_upwards [measure_eq_zero_iff_ae_notMem.1 this] with ω h _ using h
+    · simp [hz]
+  filter_upwards [this] with ω h using
+    (hp 0 (X t ω) ▸ measureReal_nonneg : 0 ≤ p (X t ω)).lt_of_ne fun e => h _ e.symm rfl
+
+theorem ae_likelihoodRatio_eq_one {μ : Measure Ω} [IsProbabilityMeasure μ] {p : α × β → ℝ} {X : ℕ → Ω → α × β}
+    (hp : ∀ t z, μ.real (X t ⁻¹' {z}) = p z) (e : p = separate p) :
+    ∀ᵐ ω ∂μ, ∀ n, ∏ t ∈ range n, p (X t ω) / separate p (X t ω) = 1 := by
+  filter_upwards [ae_forall_pos hp] with ω hω n
+  exact prod_eq_one fun t _ => by rw [← e, div_self (hω t).ne']
+
 theorem tendsto_likelihoodRatio_iff (μ : Measure Ω) [IsProbabilityMeasure μ] {p : α × β → ℝ}
     {X : ℕ → Ω → α × β} (hX : ∀ t, Measurable (X t)) (hind : Pairwise fun s t => IndepFun (X s) (X t) μ)
     (hp : ∀ t z, μ.real (X t ⁻¹' {z}) = p z) :
@@ -64,20 +79,11 @@ theorem tendsto_likelihoodRatio_iff (μ : Measure Ω) [IsProbabilityMeasure μ] 
       p ≠ separate p := by
   have h0 : ∀ z, 0 ≤ p z := fun z => hp 0 z ▸ measureReal_nonneg
   -- almost surely no record of probability zero appears
-  have hpos : ∀ᵐ ω ∂μ, ∀ t, 0 < p (X t ω) := by
-    refine ae_all_iff.2 fun t => ?_
-    have : ∀ᵐ ω ∂μ, ∀ z, p z = 0 → X t ω ≠ z := ae_all_iff.2 fun z => by
-      by_cases hz : p z = 0
-      · have : μ (X t ⁻¹' {z}) = 0 := (measureReal_eq_zero_iff).1 ((hp t z).trans hz)
-        filter_upwards [measure_eq_zero_iff_ae_notMem.1 this] with ω h _ using h
-      · simp [hz]
-    filter_upwards [this] with ω h using (h0 _).lt_of_ne fun e => h _ e.symm rfl
+  have hpos : ∀ᵐ ω ∂μ, ∀ t, 0 < p (X t ω) := ae_forall_pos hp
   constructor
   · intro h e
-    obtain ⟨ω, h, hω⟩ := (h.and hpos).exists
-    have : (fun n => ∏ t ∈ range n, p (X t ω) / separate p (X t ω)) = fun _ => 1 := funext fun n =>
-      prod_eq_one fun t _ => by rw [← e, div_self (hω t).ne']
-    rw [this] at h
+    obtain ⟨ω, h, hω⟩ := (h.and (ae_likelihoodRatio_eq_one hp e)).exists
+    rw [funext hω] at h
     exact not_tendsto_const_atTop _ _ h
   · intro hne
     let f : α × β → ℝ := fun z => Real.log (p z / separate p z)

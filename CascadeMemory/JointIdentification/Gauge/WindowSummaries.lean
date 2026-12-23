@@ -4,14 +4,12 @@ import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# What averages over a window keep of an offset
+# Averages of sinusoids over a window
 
-The average of a sinusoid of frequency `ν ≠ 0` over a window of width `w` is the sinusoid at the middle of the window,
-times `sin (π ν w) / (π ν w)` (`window_average_sin`).  This is zero when `ν` is a nonzero multiple of `1 / w`
-(`window_average_eq_zero`).  So averages can leave more offsets open than the signal does: `sin 2πt + sin 2π√2t` has no
-period but `0`, while its averages over windows of width `1` are a sinusoid whose periods are the multiples of `1 / √2`
-(`unit_window_aliases`).  By `aligns_iff` its trace fixes an offset, and the averages fix it modulo `1 / √2`, with
-about 22% of the amplitude.
+The average of a sinusoid of frequency `ν ≠ 0` over a window of width `w ≠ 0` is the sinusoid at the middle of the
+window, times `sin (π ν w) / (π ν w)` (`window_average_sin`).  This is zero when `ν` is a nonzero multiple of `1 / w`
+(`window_average_eq_zero`).  The signal `sin 2πt + sin 2π√2t` has no period but `0`, while its averages over windows of
+width `1` are a sinusoid whose periods are the multiples of `1 / √2` (`unit_window_aliases`).
 -/
 
 set_option autoImplicit false

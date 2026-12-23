@@ -6,8 +6,7 @@ import Mathlib.Logic.Embedding.Basic
 
 With immediate membership, each covering whole other than `c` holds at most one member of `c`.  So wholes named in `R`,
 with `c ∉ R`, can cover the contents `S` of `c` under the pair law exactly when there are at least as many names in `R`
-as members in `S`.  Nothing else is asked, whatever parenthood is declared among the names, because parenthood does not
-give containment here; compare `Containment.subsingleton_of_law`, where it does.
+as members in `S`.  No order on the names enters; `Containment.subsingleton_of_law` treats fibres faithful to an order.
 -/
 
 set_option autoImplicit false

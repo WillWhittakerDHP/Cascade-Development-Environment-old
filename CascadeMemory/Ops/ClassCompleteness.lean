@@ -4,8 +4,8 @@ import CascadeMemory.Reference.Evaluator.HeightRounds
 # The class check decides the supported class
 
 `Ops.classB` accepts a request of the recognized shape exactly when some array of heights puts it in `Ops.ClassOK`
-(`classB_iff`).  The only flag that needs an argument is the rank: if any array decreases along the containment pairs
-with values at most `n`, then `n` relaxation rounds reach the least such array, and it passes (`rankOKC_iff`).
+(`classB_iff`).  The rank flag passes exactly when some array decreases along the containment pairs with values at most
+`n` (`rankOKC_iff`).
 -/
 
 set_option autoImplicit false
@@ -20,7 +20,8 @@ theorem rankOKC_iff (n : ℕ) (ps : List (ℕ × ℕ)) (hps : ∀ p ∈ ps, p.1 
   refine ⟨fun h => ⟨_, rankOKC_sound h⟩, fun ⟨h, h1, h2⟩ => ?_⟩
   let H : ℕ → Array ℕ := fun k => (fun g => (rankRoundC n ps g).val)^[k] (Array.replicate n 0)
   have hH k : H (k + 1) = (rankRoundC n ps (H k)).val := Function.iterate_succ_apply' _ _ _
-  have it (k : ℕ) (g : Array ℕ) : (Costed.iterC (rankRoundC n ps) k g).val = (fun g => (rankRoundC n ps g).val)^[k] g := by
+  have it (k : ℕ) (g : Array ℕ) : (Costed.iterC (rankRoundC n ps) k g).val =
+      (fun g => (rankRoundC n ps g).val)^[k] g := by
     induction k generalizing g with
     | zero => rfl
     | succ k ih => exact ih _

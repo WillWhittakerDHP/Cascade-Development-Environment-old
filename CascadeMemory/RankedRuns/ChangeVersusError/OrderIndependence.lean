@@ -3,8 +3,8 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 /-!
 # Which prices make the order of arrival irrelevant
 
-Runs have at least one step. Let the reports, in the order they arrived, charge each run a finite price in any way at
-all: by position, by the delivery a report came in, by what came before. Two orders that give the same prices give the
+Runs have at least one step. The reports, in the order they arrived, charge each run a finite price, which may depend on
+that order in any way. Two orders that give the same prices give the
 same ranking. They give the same best runs under every law, and equally the same present states under every law, exactly
 when their prices differ by the same amount on every run (`order_irrelevant_tfae`). If a false report has a price that
 depends on it and its position, the present is independent of the order under every law exactly when that price does

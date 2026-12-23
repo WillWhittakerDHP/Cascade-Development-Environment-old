@@ -9,7 +9,7 @@ import CascadeMemory.Histories.RunGrouping.GapSets
   gap sets is that of a history (`wit_realizes`).
 * In slots, observations in adjacent slots are never separated (`adjacent_never_separated`), so not every partition of
   the observations into intervals comes from a history, though each has a gap set that encodes it (`exists_gapSet_iff`).
-* With no observations `1 + |gap set|` is 1 while no run is met (`empty_obs_formula`): the count needs an observation.
+* With no observations `1 + |gap set|` is 1 while no run is met (`empty_obs_formula`).
 -/
 
 namespace Cascade.Histories.RunGrouping.SummaryLimits

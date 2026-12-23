@@ -4,28 +4,23 @@ import Mathlib.Tactic
 import CascadeMemory.Support.Relevance.QuestionRelevance
 
 /-!
-# B1-A05 — question relevance: single-flip relevance, least determining sets, per-instance gates
+# Single flips on a full product, and gates on the coordinates
 
-Research Lean (not adopted).  Book I §14.3 defines an **essential** slot instance at a situation by
-single-flip sensitivity over *all* readings of the other instances (`Form.Joint.JInput.Essential`), and
-§14.5 calls an instance **needed** when it is essential somewhere on the stratum.  This file isolates
-the shape of that notion on a full product `ι → β` and proves four things about it.
+`Form.Joint.JInput.Essential` makes a slot instance essential at a situation when changing its reading alone, among all
+readings of the instances, changes the contribution; `Form.Joint.JInput.Needed` asks this at some potential situation.
+On a full product `ι → β` this notion is `Flip Set.univ f i`, and "readings that agree on `E` have the same value" is
+`Determines Set.univ f E`: the case `D = Set.univ` of `Support/Relevance/QuestionRelevance.lean`.
 
-1. `Cascade.Support.Relevance.flip_mem_of_determines`, `flip_least_of_finite` (and the direct proof given here
-   as an example): when some finite set of coordinates determines `f`, the single-flip coordinates
-   are the **least** determining set
-   (the abstract form of `Form.Joint.JInput.sameOut_of_agree_essential` and `essential_mem`).
-2. `Cascade.Support.Relevance.flip_gate_sound`, `gate_contains_flip`: a per-coordinate gate "accept a supplied reading
-   iff it lies in the contract box at every coordinate of `E`" is sound for **every** inhabited contract
-   box iff `E` contains the relevant coordinates.  So the §14.5 standard is the least gate that is sound
-   without consulting contracts.
-3. `Examples.OrBox.no_exact_gate`: for a fixed contract box, **no** per-coordinate gate is exact.
-   With two coordinates both fixed `true` by contract and the contribution `σ 0 ∨ σ 1`, a reading
-   outside the box at one coordinate is harmless and outside at both is not: the alternatives of
-   Book I §9.4 one level up.
-4. `flip_relevant_iff_relevant`: for exclusion over a finite premise catalogue, single-flip sensitivity
-   over all subcatalogues (the §14.3 notion) is exactly §9.4 **relevance** (in some support), not §9.4
-   essentiality (removal from the full catalogue alone).
+* Every determining set contains every flip (`flip_mem_of_determines`), and when some finite set determines `f` the
+  flips are the **least** determining set (`flip_least_of_finite`).
+* A gate that accepts a supplied reading when it lies within its contract at every coordinate of `E` is sound for
+  **every** inhabited box of contracts only if `E` contains the flips (`gate_contains_flip`), and when some finite set
+  determines `f` the flips are enough (`flip_gate_sound`).
+* For a fixed box there may be **no** exact gate of this form (`Examples.OrBox.no_exact_gate`): with two coordinates
+  both fixed `true` by contract and the contribution `σ 0 ∨ σ 1`, a reading outside the box at one coordinate is
+  harmless and outside at both it is not.
+* For the exclusion as a function of the premises present, a single flip is relevance and not essentiality
+  (`flip_cube_iff_relevant`, `alternatives_flip_not_essential`).
 -/
 
 namespace Cascade.Support.Relevance.SingleFlip
@@ -35,20 +30,7 @@ open Relevance (Within GateSound Flip Determines)
 section Product
 variable {ι β γ : Type}
 
-/-! Single-flip relevance of a coordinate `i` on the full product `ι → β` (two readings differing
-only at `i` give different values) is `Flip Set.univ f i`, and "`E` determines `f`" (readings
-agreeing on `E` give the same value) is `Determines Set.univ f E`: the case `D = Set.univ` of the
-family-relative notions of `Support/Relevance/QuestionRelevance.lean`.  The product theorems are
-there:
-
-* every determining set contains every flip coordinate: `flip_mem_of_determines`;
-* **least determining set**, given a finite determining set: `flip_least_of_finite`;
-* **the flip gate is sound for every inhabited box**: `flip_gate_sound`;
-* **a gate sound for every inhabited box contains every flip coordinate** (point contracts expose
-  any coordinate it omits): `gate_contains_flip`. -/
-
-/-- **The flip coordinates determine `f`** whenever some finite set does: the direct proof, flipping
-one irrelevant coordinate at a time (`flip_least_of_finite` derives it from support theory). -/
+/-- The first part of `flip_least_of_finite`, directly: change the coordinates that are not flips one at a time. -/
 example [DecidableEq ι] {f : (ι → β) → γ} (R : Finset ι)
     (hR : Determines Set.univ f ↑R) : Determines Set.univ f {i | Flip Set.univ f i} := by
   intro σ _ σ' _ h
@@ -83,22 +65,20 @@ end Product
 
 namespace Examples.OrBox
 
-/-! Two instances; the contribution is their disjunction `Cascade.Support.Relevance.Examples.Disjunction.ff` (e.g. a constraint
-`T₁ ∨ T₂` deciding admission). -/
+/-! Two instances, whose contribution is their disjunction `Relevance.Examples.Disjunction.ff`.  Both are flips
+(`Relevance.Examples.Disjunction.flip_both`). -/
 
 /-- Both instances fixed `true` by their contracts. -/
 def K : Fin 2 → Bool → Prop := fun _ b => b = true
 
-theorem faithful_iff (σ₀ : Fin 2 → Bool) : (∃ τ, Within K τ ∧ Relevance.Examples.Disjunction.ff τ = Relevance.Examples.Disjunction.ff σ₀) ↔ Relevance.Examples.Disjunction.ff σ₀ = «true» := by
+theorem faithful_iff (σ₀ : Fin 2 → Bool) :
+    (∃ τ, Within K τ ∧ Relevance.Examples.Disjunction.ff τ = Relevance.Examples.Disjunction.ff σ₀) ↔
+      Relevance.Examples.Disjunction.ff σ₀ = «true» := by
   constructor
   · rintro ⟨τ, hτ, he⟩
     rw [← he]; simp [Relevance.Examples.Disjunction.ff, show τ 0 = true from hτ 0]
   · intro h; exact ⟨fun _ => true, fun _ => rfl, by rw [h]; rfl⟩
 
-/-! Both instances are flip coordinates: `Cascade.Support.Relevance.Examples.Disjunction.flip_both`. -/
-
-/-- **No per-coordinate gate is exact** for this box: a reading outside the box at one instance is
-harmless, outside at both it is not. -/
 theorem no_exact_gate : ¬ ∃ E : Set (Fin 2), GateExact Relevance.Examples.Disjunction.ff E K := by
   rintro ⟨E, hE⟩
   have h0 : (0 : Fin 2) ∉ E := by
@@ -117,55 +97,5 @@ theorem no_exact_gate : ¬ ∃ E : Set (Fin 2), GateExact Relevance.Examples.Dis
   simp [Relevance.Examples.Disjunction.ff] at this
 
 end Examples.OrBox
-
-/-! ## §14.3 single-flip sensitivity is §9.4 relevance -/
-
-section Catalogue
-open Cascade.Support
-variable {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A} {X : Set A}
-
-/-- **Single-flip sensitivity over subcatalogues is relevance**: within a finite catalogue `C`,
-some subcatalogue `S ∌ p` fails to exclude while `S ∪ {p}` excludes iff `p` lies in some support. -/
-theorem flip_relevant_iff_relevant [DecidableEq P] (C : Finset P) {p : P} (hp : p ∈ C) :
-    (∃ S : Finset P, S ⊆ C ∧ p ∉ S ∧ Excludes base prem q X ↑(insert p S) ∧
-        ¬ Excludes base prem q X ↑S) ↔
-      Cascade.Support.Relevant base prem q X ↑C p := by
-  constructor
-  · rintro ⟨S, hSC, hpS, hx, hnx⟩
-    have hsub : (↑(insert p S) : Set P) ⊆ ↑C := by
-      intro r hr
-      rcases Finset.mem_insert.1 (Finset.mem_coe.1 hr) with rfl | hr
-      · exact hp
-      · exact hSC hr
-    obtain ⟨T, hT, hsup⟩ := exists_support (C := ↑C) (insert p S) hsub hx
-    refine ⟨↑T, hsup, ?_⟩
-    by_contra hpT
-    apply hnx
-    refine hsup.2.1.mono fun r hr => ?_
-    have hr' := hT (Finset.mem_coe.1 hr)
-    rcases Finset.mem_insert.1 hr' with rfl | h
-    · exact absurd hr hpT
-    · exact h
-  · rintro ⟨T, hsup, hpT⟩
-    classical
-    let S : Finset P := (C.filter (· ∈ T)).erase p
-    have hS : (↑S : Set P) = T \ {p} := by
-      ext r
-      simp only [S, Finset.coe_erase, Finset.coe_filter, Set.mem_sdiff, Set.mem_ofPred_eq,
-        Set.mem_singleton_iff]
-      constructor
-      · rintro ⟨⟨_, hr⟩, hne⟩; exact ⟨hr, hne⟩
-      · rintro ⟨hr, hne⟩; exact ⟨⟨hsup.1 hr, hr⟩, hne⟩
-    have hI : (↑(insert p S) : Set P) = T := by
-      rw [Finset.coe_insert, hS]
-      ext r; by_cases h : r = p
-      · subst h; simp [hpT]
-      · simp [h]
-    refine ⟨S, fun r hr => ?_, by simp [S], ?_, ?_⟩
-    · exact (Finset.mem_filter.1 (Finset.mem_of_mem_erase hr)).1
-    · rw [hI]; exact hsup.2.1
-    · rw [hS]; exact hsup.remove_member hpT
-
-end Catalogue
 
 end Cascade.Support.Relevance.SingleFlip

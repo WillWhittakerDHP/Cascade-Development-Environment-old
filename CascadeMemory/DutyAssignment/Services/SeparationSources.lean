@@ -1,14 +1,25 @@
 import CascadeMemory.DutyAssignment.Services.FiniteSeparations
 
 /-!
-# Where the separations come from
+# Variants of the pump models
 
-For the pump models of `DutyAssignment/Services/FiniteSeparations.lean`, the modelling choice each separation rests on.
+Variants of the models of `DutyAssignment/Services/FiniteSeparations.lean` in which a separation fails.
+
+* `deliver_local_clear`, `deliver_local_meter`: "deliver" is local to the pump's window when the line is held clear by
+  law, and local to a window that holds the delivery reading.
+* `requirementInstalled_open_tol`, `claimMeasured_field`: with a tolerance, the requirement read on installed capacity
+  is open on the evidence, and the claim read on measured capacity is determined false.
+* `admit_amended_keeps_miss`: admitting only histories that meet the amended duty `D ∪ A` leaves the evidence as it was
+  and the miss of `D` determined.
+* `acceptance_without_determined_miss`: with a tolerance and the duty read on installed capacity, the evidence leaves
+  the duty open while the amended duty is determined met.
+* `drill_open_two_occasions`: a passed drill leaves readiness at the storm open when the disposition may differ between
+  the two occasions.
 -/
 
 set_option autoImplicit false
 
-/-! ## Non-locality of "deliver" is a property of the family, not of the duty -/
+/-! ## Families and windows on which "deliver" is local -/
 
 namespace Cascade.DutyAssignment.Services.PumpDuties.Obstructed
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
@@ -17,8 +28,6 @@ open Obstructed
 /-- The line held clear by law. -/
 def lawClear : Set Cfg := {x | x ∈ law ∧ x 1 = false}
 
-/-- **On a family where the line is never obstructed, "deliver" is local to the pump's window.**  So
-`deliver_not_local` rests on obstruction varying freely in the admitted family. -/
 theorem deliver_local_clear : LocalOn lawClear pump deliver := by
   intro x ⟨hx, hx1⟩ y ⟨hy, hy1⟩ h
   have h0 : x 0 = y 0 := h 0 rfl
@@ -27,41 +36,32 @@ theorem deliver_local_clear : LocalOn lawClear pump deliver := by
   show x 2 = y 2
   rw [hx', hy', hx1, hy1, h0]
 
-/-- If the delivery reading is placed in the pump's window (a flow meter on the pump), "deliver" is
-trivially local to it: the bearer conclusion rests on the window `{0}` excluding `d`. -/
 theorem deliver_local_meter : LocalOn law ({0, 2} : Set (Fin 3)) deliver :=
   fun _ _ _ _ h => h 2 (by simp)
 
 end Cascade.DutyAssignment.Services.PumpDuties.Obstructed
 
-/-! ## The requirement/claim gap under tolerance comes from which coordinate each reads -/
+/-! ## Requirement and claim read on the other coordinate -/
 
 namespace Cascade.DutyAssignment.Services.PumpDuties.Readings
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 open PumpDuties.Readings
 
-/-- A requirement read on the equipment's installed capacity (rather than on the test record). -/
+/-- A requirement read on the installed capacity. -/
 def asRequirementInstalled (h : Hist) : Option Readings.Verdict := some (if κ ≤ cap h then .met else .breached)
 
-/-- **Read on installed capacity, the requirement is open under tolerance, exactly like the claim.**
-So `claim_open_tol`'s separation is the separation measured-vs-installed, built into the definitions of
-`asRequirement` and `asClaim`. -/
 theorem requirementInstalled_open_tol :
     Field.Underdetermined (evidence tolLaw) asRequirementInstalled :=
   ⟨actual, actual_tol, (2, 1),
     ⟨by show cap ((2, 1) : Hist) ≤ meas ((2, 1) : Hist) + 1 ∧ meas ((2, 1) : Hist) ≤ cap ((2, 1) : Hist) + 1
         decide, rfl⟩, by decide⟩
 
-/-- And the claim read on the measurement is determined false, like the requirement. -/
 theorem claimMeasured_field (Γ : Set Hist) (hne : (evidence Γ).Nonempty) :
     Field (evidence Γ) (fun h => decide (κ ≤ meas h)) = {false} :=
   Field.determined_iff.1 ⟨hne, fun h ⟨_, hm⟩ => by simp [hm, κ]⟩
 
-/-! ## Acceptance: the amendment/admission contrast varies two things at once -/
+/-! ## Admission of the amended duty, and acceptance with the miss open -/
 
-/-- **Admitting the amended duty `D ∪ A` (instead of `D`) keeps the evidence family intact and keeps the
-miss determined.**  The emptying in `acceptance_as_admission` comes from admitting `D` itself, i.e. from
-refusing the deviation, not from admission as such. -/
 theorem admit_amended_keeps_miss :
     restrict (restrict exactLaw fun h => amendedMet h = true) (fun h => meas h = 1) = evidence exactLaw ∧
       Field.Determined (restrict (restrict exactLaw fun h => amendedMet h = true) (fun h => meas h = 1))
@@ -77,9 +77,6 @@ theorem admit_amended_keeps_miss :
   rw [heq]
   exact acceptance_records_miss.1
 
-/-- **An acceptance of record need not presuppose a determined miss.**  Under measurement tolerance,
-with the duty read on installed capacity (`asClaim`: "capacity ≥ κ"), the evidence leaves "was `D` met?" open while
-the amended duty `D ∪ A` is determined met: the deviation is accepted on the record without the miss being settled. -/
 theorem acceptance_without_determined_miss :
     Field.Underdetermined (evidence tolLaw) asClaim ∧
       Field.Determined (evidence tolLaw) (fun h => asClaim h || acceptedDev h) «true» :=
@@ -90,21 +87,16 @@ theorem acceptance_without_determined_miss :
 
 end Cascade.DutyAssignment.Services.PumpDuties.Readings
 
-/-! ## Standby: the drill settles readiness only because the disposition is one fixed function -/
+/-! ## A drill and a later call -/
 
 namespace Cascade.DutyAssignment.Services.PumpDuties.Standby
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 open Standby
 
-/-- A two-occasion model: the drill and the storm call may meet different dispositions (wear, a
-tripped breaker).  Readiness at the storm is `fStorm true`. -/
+/-- Pairs of the disposition at the drill and the disposition at the storm call, which may differ; the drill showed
+`o`.  Readiness at the storm is `p.2 true`. -/
 def drillThenStorm (o : Bool) : Set (Disp × Disp) := {p | p.1 true = o}
 
-/-- **A passed drill leaves storm readiness open once the disposition may change between occasions.**
-So `drill_settles` rests on the supplied premise that the drill tests the same disposition.  A law of the steps
-admitted after the drill warrants readiness after any number of them iff some set of dispositions, all of them ready,
-contains those that pass the drill and is closed under the steps
-(`Observation.Filtering.fields_subset_iff_invariant`); that a given pump obeys such a law is supplied. -/
 theorem drill_open_two_occasions : Field.Underdetermined (drillThenStorm true) (fun p => p.2 true) :=
   ⟨(id, id), rfl, (id, fun _ => false), rfl, by decide⟩
 

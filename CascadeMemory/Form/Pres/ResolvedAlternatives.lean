@@ -33,7 +33,6 @@ theorem forall_ans_iff_alternatives {P : Pres} (hs : P.struct = true) (S T : Lis
   simp only [LeafClaim.Claim.holds, LeafClaim.holds_reach_names] at this
   simpa using not_congr this
 
-/-- The known connection runs from the closed whole `1`, whose only holder is `2`, to `4`. -/
 theorem unresolved_single_bot :
     let P : Pres := ⟨[1, 2, 4], [(2, 1)], [], [], [], [(1, 4)], [], []⟩
     let P' : Pres := { P with known := [(2, 4)] }

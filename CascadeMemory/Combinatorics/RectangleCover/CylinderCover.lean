@@ -1,10 +1,10 @@
 import CascadeMemory.FutureTests.Calculus.Saturation
 
 /-!
-# Exactly which rectangles the separate local reports decide
+# Which rectangles the cylinders cover
 
-A nonempty rectangle A ×ˢ B is covered by the local cylinders iff it is a cylinder over
-a covered side: B = univ and A covered by S₁, or A = univ and B covered by S₂.
+A nonempty rectangle `A ×ˢ B` is covered by the local cylinders `Cyl S₁ S₂` iff it is a cylinder over
+a covered side: `B = univ` and `A` covered by `S₁`, or `A = univ` and `B` covered by `S₂` (`rect_covered_iff`).
 -/
 
 namespace Cascade.FutureTests.Calculus

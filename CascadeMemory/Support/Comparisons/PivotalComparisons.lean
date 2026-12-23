@@ -5,19 +5,18 @@ import CascadeMemory.Family.UpperSets.UniformMenus
 # The comparisons that a decision turns on
 
 Call `K` pivotal for a decision when some rival `V` and `insert K V` are both in the class and are decided differently.
-Every menu that settles the decision has all pivotal comparisons.  Over the upper sets of a finite order that lie between
-`L` and `H` these are also enough (`settles_interval_iff`), so each decision has a least settling menu there, whatever the
-decision: the minimal members, whether a premise is essential or relevant, the survival of a loss.  Its size is the least
-number of runs for a menu fixed in advance, and a decision can be read from whole-source comparisons, or from deletions of
-bounded size, exactly when its pivotal comparisons are among them.  For the family itself, with
+A menu that settles the decision has all pivotal comparisons, for any class of rivals (`Settles.mem_of_pivotal`).
+Over the upper sets of a finite order that lie between `L` and `H`, a menu settles the decision iff it has all pivotal
+comparisons (`settles_interval_iff`), so each decision has a least settling menu there.  For the family itself, with
 `L ⊆ H` upper sets, the menu is `H \ L` (`Cascade.Family.UpperSets.UniformMenus.forall_determinesIn_interval_iff`).
 Outside such classes there can be several minimal menus (`settles_UaUb_iff`).
 
-Choosing comparisons one at a time can need fewer (`Cascade.Choice.Transversal.Examples.FollowPath`), but only so many:
-if some strategy settles the decision within `n` comparisons, some menu of at most `2 ^ n - 1` settles it
-(`Cascade.Choice.Transversal.exists_sufficient_card_le_of_settleable`), so at most `2 ^ n - 1` comparisons are pivotal.
+Choosing comparisons one at a time can need fewer (`Cascade.Choice.Transversal.Examples.FollowPath`): if some strategy
+settles the decision within `n` comparisons, some menu of at most `2 ^ n - 1` settles it
+(`Cascade.Choice.Transversal.exists_sufficient_card_le_of_settleable`), so at most `2 ^ n - 1` are pivotal
+(`encard_pivotal_le_of_settleable`).
 
-When one comparison cannot be run and the others determine its result, those that change it by one element do
+When the other comparisons determine the result of one, those that change it by one element do
 (`mem_iff_of_neighbours`).
 -/
 
@@ -26,6 +25,11 @@ set_option autoImplicit false
 namespace Cascade.Support.Comparisons
 
 open Family.UpperSets.Boundary
+
+theorem Settles.mem_of_pivotal {X D : Type} {R : Set (Set X)} {M : Set X} {d : Set X → D} (h : Settles R M d)
+    {V : Set X} {K : X} (hV : V ∈ R) (hV' : insert K V ∈ R) (hd : d (insert K V) ≠ d V) : K ∈ M := by
+  by_contra hK
+  exact hd (h _ hV' _ hV fun T hT => or_iff_right fun (e : T = K) => hK (e ▸ hT))
 
 section Order
 
@@ -55,9 +59,7 @@ private theorem eq_of_subset {d : Set X → D} (h : ∀ V K, V ∈ Interval L H 
 theorem settles_interval_iff {d : Set X → D} : Settles (Interval L H) M d ↔
     ∀ V K, V ∈ Interval L H → insert K V ∈ Interval L H → d (insert K V) ≠ d V → K ∈ M := by
   constructor
-  · intro h V K hV hV' hd
-    by_contra hK
-    exact hd (h _ hV' _ hV fun T hT => or_iff_right fun (e : T = K) => hK (e ▸ hT))
+  · exact fun h _ _ hV hV' hd => h.mem_of_pivotal hV hV' hd
   · intro h U hU V hV hA
     have hI : U ∩ V ∈ Interval L H :=
       ⟨hU.1.inter hV.1, Set.subset_inter hU.2.1 hV.2.1, Set.inter_subset_left.trans hU.2.2⟩
@@ -67,7 +69,6 @@ theorem settles_interval_iff {d : Set X → D} : Settles (Interval L H) M d ↔
 
 end Order
 
-/-- There are as many neighbours of `K₀` as elements, so this many comparisons are enough. -/
 theorem mem_iff_of_neighbours {α : Type} {K₀ : Set α} {U : Set (Set α)} (hU : IsUpperSet U)
     (h : ∀ V, IsUpperSet V → Agree {K₀}ᶜ U V → (K₀ ∈ U ↔ K₀ ∈ V)) {V : Set (Set α)} (hV : IsUpperSet V)
     (hA : Agree (Set.range fun i => symmDiff K₀ {i}) U V) : K₀ ∈ U ↔ K₀ ∈ V := by
@@ -77,8 +78,24 @@ theorem mem_iff_of_neighbours {α : Type} {K₀ : Set α} {U : Set (Set α)} (hU
       ((hA _ ⟨i, rfl⟩).1 (hU (fun x hx => by grind [hle hx]) hT)))⟩
     exact ((h _ (isUpperSet_diff_minimal hU hmin) fun T hT => ⟨fun h => ⟨h, hT⟩, And.left⟩).1 hK).2 rfl
   · refine iff_of_false hK fun hKV => ?_
-    have hmax : K₀ ∈ maximalsCompl U := ⟨hK, fun T hT hle i hi => by_contra fun hiK => hT (hU (fun x hx => by grind [@hle x])
+    have hmax : K₀ ∈ maximalsCompl U := ⟨hK, fun T hT hle i hi => by_contra fun hiK =>
+      hT (hU (fun x hx => by grind [@hle x])
       ((hA _ ⟨i, rfl⟩).2 (hV (fun x hx => by grind) hKV)))⟩
     exact hK ((h _ (isUpperSet_insert_maximal hU hmax) fun T hT => (or_iff_right hT).symm).2 (.inl rfl))
+
+open Settling _root_.Inquiry.Resolution in
+theorem encard_pivotal_le_of_settleable {X D : Type} {R : Set (Set X)} {d : Set X → D} {n : ℕ}
+    (h : Settleable (fun (V : Set X) y => d V = y) (fun K V => K ∈ V) Set.univ n R) :
+    {K | ∃ V ∈ R, insert K V ∈ R ∧ d (insert K V) ≠ d V}.encard ≤ (2 ^ n - 1 : ℕ) := by
+  obtain ⟨M, -, hM, hs⟩ := Choice.Transversal.exists_sufficient_card_le_of_settleable (k := 2)
+    (fun K _ => (Set.encard_le_encard (Set.subset_univ _)).trans (by simp [Set.encard_univ])) h
+  have hset : Settles R (M : Set X) d := fun U hU V hV hUV => by
+    obtain ⟨y, hy⟩ := hs U hU
+    exact (hy U ⟨hU, fun _ _ => rfl⟩).trans (hy V ⟨hV, fun K hK => propext (hUV K hK).symm⟩).symm
+  refine (Set.encard_le_encard (t := (M : Set X)) ?_).trans ?_
+  · rintro K ⟨V, hV, hV', hd⟩
+    exact Settles.mem_of_pivotal hset hV hV' hd
+  · rw [Set.encard_coe_eq_coe_finsetCard, Nat.cast_le]
+    exact hM.trans (Nat.geomSum_eq le_rfl n |>.trans (by simp)).le
 
 end Cascade.Support.Comparisons

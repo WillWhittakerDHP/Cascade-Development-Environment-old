@@ -5,12 +5,10 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Change
 
 A case is a physical account with the rule by which it is judged.  Putting the rule `g` in place of whatever rule was
 in force is a restriction of the cases themselves only if each physical account was already admitted under `g`.  On
-cases that carry the earlier and the later rule it is always one, by "the later rule is `g`", and it leaves every
-verdict under the earlier rule as it was (`replaceRule_restriction`).  A verdict read by the rule now in force can
-still be reopened, since the date at which it is read has moved (`replaceRule_reopens`).
-
-Correcting which rule was in force at the date asked about is another act: it does not restrict the dated cases but puts
-others in their place (`Cascade.Inquiry.Revision.DatedRules.asOf_correct_iff` says when the answer for a date changes).
+cases that carry the earlier and the later rule, with the physical account fixed, it is the restriction "the later rule
+is `g`", and it leaves the earlier cases as they were (`replaceRule_restriction`).  A verdict determined under the old
+rule can be underdetermined after the replacement: in `replaceRule_reopens` the old rule is met in both physical
+accounts and the new one only in one of them.
 -/
 
 set_option autoImplicit false
@@ -21,7 +19,6 @@ open Answer
 
 variable {P G : Type}
 
-/-- The dated cases `H` keep the physical account and let the rule change. -/
 theorem replaceRule_restriction (Γ : Set (P × G)) (g : G) :
     let replaced := (fun s : P × G => (s.1, g)) '' Γ
     let H := lawful (fun s s' : P × G => s'.1 = s.1) ∩ before Γ ∩ after {s | s.2 = g}
@@ -32,7 +29,6 @@ theorem replaceRule_restriction (Γ : Set (P × G)) (g : G) :
   · rintro ⟨x, hx, rfl⟩; exact hx.1.2
   · exact fun hs => ⟨(s, (s.1, g)), ⟨⟨rfl, hs⟩, rfl⟩, rfl⟩
 
-/-- The old rule (`false`) is met in both physical accounts, the new one only in one of them. -/
 theorem replaceRule_reopens :
     let Γ : Set (Bool × Bool) := {s | s.2 = false}
     let complies : Bool × Bool → Bool := fun s => s.1 || !s.2

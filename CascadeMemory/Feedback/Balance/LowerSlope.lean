@@ -3,20 +3,16 @@ import CascadeMemory.Feedback.Balance.LoopWellPosedness
 import CascadeMemory.Inquiry.Wanted
 
 /-!
-# Lower slope beyond the scalar line
+# Lower slope in a real inner product space
 
-In a real inner product space the lower slope of a residual becomes strong monotonicity.  With it, the scalar
-certificate `c h < m` carries over to vector-valued pools (`LowerSlopeOn.loop`), and members coupled by any bounded
-operator `H` have the cruder certificate `Λ ‖H‖ < m` (`LowerSlopeOn.coupled`); several members or ports are the
-case of a product space.  On a closed convex domain a Lipschitz residual of positive lower slope has exactly one
-contact balance (`existsUnique_contactBalance`), which is a balance wherever the residual points back into the domain
-(`ContactBalance.eq_zero`).  One inequality bounds how far it moves when the drive, the laws or the coupling change
-(`ContactBalance.rate`), and relaxation along the residual approaches it at the rate of the lower slope
+The lower slope of a residual is strong monotonicity.  The scalar certificate `c h < m` carries over to vector-valued
+pools (`LowerSlopeOn.loop`), and members coupled by any bounded operator `H` have the certificate `Λ ‖H‖ < m`
+(`LowerSlopeOn.coupled`).  On a nonempty complete convex domain a Lipschitz residual of positive lower slope has exactly
+one contact balance (`existsUnique_contactBalance`), which is a balance wherever the residual points back into the
+domain (`ContactBalance.eq_zero`).  A discontinuous residual of positive lower slope can have no zero
+(`lowerSlopeOn_no_zero`).  `ContactBalance.rate` bounds the distance between contact balances of two residuals on the
+same domain, and relaxation along the residual approaches the balance at the rate of the lower slope
 (`ContactBalance.relaxation_rate`).
-
-`E` may be a space of square-integrable histories, with `K` a closed convex set of compatible ones; the balance is then
-a whole history.  `ContactBalance.rate` compares two organizations of the members on the same `K` by the difference of
-their residuals.  It does not cover a change of `K` itself.
 -/
 
 set_option autoImplicit false
@@ -49,6 +45,12 @@ theorem lowerSlopeOn_real {K : Set ℝ} {G : ℝ → ℝ} :
     · nlinarith [H a ha b hb hab, sub_nonneg.2 hab]
     · nlinarith [H b hb a ha hab, sub_nonneg.2 hab]
 
+theorem lowerSlopeOn_no_zero : ∃ G : ℝ → ℝ, LowerSlopeOn univ 1 G ∧ ∀ s, G s ≠ 0 := by
+  refine ⟨fun s => if s ≤ 0 then s - 1 else s + 1, lowerSlopeOn_real.2 fun a _ b _ hab => ?_, fun s => ?_⟩
+  · split_ifs <;> linarith
+  · dsimp only
+    split_ifs <;> intro h <;> linarith
+
 theorem LowerSlopeOn.loop {p t : E → E} {D : Set E} {m c h : ℝ} {u : E} (hp : LowerSlopeOn K m p)
     (ht : LowerSlopeOn D (-c) t) (hh : 0 ≤ h) (hD : ∀ s ∈ K, u - h • s ∈ D) :
     LowerSlopeOn K (m - c * h) fun s => p s - t (u - h • s) := by
@@ -79,10 +81,9 @@ theorem LowerSlopeOn.coupled {p : E → E} {t : F → E} {D : Set F} {m : ℝ} {
   nlinarith
 
 /-- A balance of the residual `G` kept to the domain `K`: at a point of `K` where `G` does not vanish, the residual
-is held by the boundary, as by a stop or a seated valve.  On the whole space these are the zeros of `G`. -/
+is held by the boundary.  On the whole space these are the zeros of `G`. -/
 def ContactBalance (K : Set E) (G : E → E) (s : E) : Prop := s ∈ K ∧ ∀ w ∈ K, 0 ≤ ⟪G s, w - s⟫
 
-/-- At a point whose residual step stays in the domain for some step size, contact is balance. -/
 theorem ContactBalance.eq_zero {s : E} (hs : ContactBalance K G s) {κ : ℝ} (hκ : 0 < κ)
     (hK : s - κ • G s ∈ K) : G s = 0 := by
   have := hs.2 _ hK
@@ -163,8 +164,6 @@ theorem existsUnique_contactBalance {L : NNReal} (hK : IsComplete K) (hc : Conve
   rw [sub_self, norm_zero] at this
   exact sub_eq_zero.1 (norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right this hμ))
 
-/-- The scalar theorem `unified_exists_unique` asks only continuity of the laws.  This is its form for vector-valued
-residuals and restricted domains; on the whole space it says that a continuous strongly monotone residual has a zero. -/
 def exists_contactBalance_of_continuousOn : Cascade.Wanted :=
   ⟨∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] (K : Set E) (G : E → E) (μ : ℝ),
     IsClosed K → Convex ℝ K → K.Nonempty → 0 < μ → LowerSlopeOn K μ G → ContinuousOn G K →

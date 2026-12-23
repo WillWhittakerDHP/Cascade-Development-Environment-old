@@ -5,9 +5,9 @@ import CascadeMemory.Balance.RecordedDifferences.UncappedOmission
 
 In interval `i` of `I` the `k` branches share a known outflow `h i`, each passing between `0` and `c i`. With
 `0 < c i` and `0 ≤ h i ≤ k * c i`, the least number of branches contributing in every interval of `I` is
-`∑ i ∈ I, ⌈h i / c i⌉₊ - (#I - 1) * k`, or `0` if that is negative. This is only the least number: in general the
-outflows fix neither how many branches contribute throughout nor which, unlike where the whole path of every unit is
-known.
+`∑ i ∈ I, ⌈h i / c i⌉₊ - (#I - 1) * k`, or `0` if that is negative (`isLeast_contributors_of_profile`). The outflows
+need not fix which branches contribute or how many: two branches of cap `1` can pass `1` with any nonempty set of
+contributors (`exists_shares_contributors_iff`).
 -/
 
 set_option autoImplicit false
@@ -60,6 +60,19 @@ theorem isLeast_contributors_of_profile {ι F : Type*} [Field F] [LinearOrder F]
   have e' : ((#I * k : ℕ) : ℤ) = #I * k := by push_cast; rfl
   rw [← e'] at hcard
   omega
+
+theorem exists_shares_contributors_iff (S : Finset (Fin 2)) :
+    (∃ x ∈ Shares 2 (1 : ℚ) 1, ({j | 0 < x j} : Finset (Fin 2)) = S) ↔ S.Nonempty := by
+  constructor
+  · rintro ⟨x, hx, rfl⟩
+    by_contra h
+    have := (card_contributors_bounds (a := 0) hx fun _ h => h.le).2
+    rw [not_nonempty_iff_eq_empty.1 h] at this
+    norm_num at this
+  · intro h
+    have h1 : (1 : ℚ) ≤ #S := by exact_mod_cast h.card_pos
+    obtain ⟨x, hx, -, h'⟩ := equal_shares (a := 0) (S := S) zero_le_one (zero_le_one' ℚ) (by simp) (by simpa using h1)
+    exact ⟨x, hx, by ext j; simp [h']⟩
 
 namespace Examples.FourIntervals
 

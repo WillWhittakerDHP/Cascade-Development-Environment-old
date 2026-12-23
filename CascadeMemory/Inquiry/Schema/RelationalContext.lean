@@ -4,28 +4,28 @@ import CascadeMemory.Family.Expansion.SharedInformation
 /-!
 # Completing, needed and contributing for schemas that are not maps
 
-Beside what `s` already tells, a schema `P` is read as the schema `beside s P` of pairs.  Completing is then
-`Rel.AllResolve`, a condition on each cell of `s` (`allResolve_beside_iff_cells`), and `RNeeded` is needed; when `P`
-is total this is to be needed through every selection (`rneeded_iff_selections`).  With `s` constant, and some outcome
-feasible unless there are no situations, needed is resolving and reducing on a nonempty family (`rneeded_iff`).  A total
-schema always meets that condition, and `Rel.withSilence P` is total for every `P`, so the criterion covers schemas with
-silent situations once silence is accepted as a report.
+Beside what `s` already tells, a schema `P` is read as the schema `beside s P` of pairs.  It is completing when
+`Rel.AllResolve` holds of `beside s P`, a condition on each cell of `s` (`allResolve_beside_iff_cells`), and needed
+(`RNeeded`) when moreover `s` alone does not resolve the question.  For maps this is `Needed` (`rneeded_graph_iff`),
+and for total `P`, with some outcome, it is to be needed through every selection (`rneeded_iff_selections`).  With `s`
+constant, and some outcome feasible unless there are no situations, needed is resolving and reducing on a nonempty
+family (`rneeded_iff`).
 
-For maps needed is `Needed` (`rneeded_graph_iff`).
+Contributing has three readings.
 
-Contributing has three readings, which agree for maps. Some outcome is possible in one member of a confused pair and
-not in the other (`RContributes`) exactly when the schema splits the question on some subfamily where `s` is constant
-(`rcontributes_iff_someSplit`). Some confused pair has no outcome in common exactly when the schema is needed on some
-subfamily (`separates_iff_rneeded`). Between them, every selection contributes: this implies the first
-(`rcontributes_of_selections`) and, for a total schema, follows from the second (`selections_of_separates`). Neither
-implication reverses (`contributes_not_needed`, `selections_not_separate`).
+* Some outcome is possible in one member of a confused pair and not in the other (`RContributes`), exactly when the
+  schema splits the question on some subfamily where `s` is constant (`rcontributes_iff_someSplit`).
+* Every selection contributes.  This implies the first when there is some outcome (`rcontributes_of_selections`).
+* Some confused pair has no outcome in common, exactly when the schema is needed on some subfamily
+  (`separates_iff_rneeded`).  For a total schema this implies the second (`selections_of_separates`).
 
-For a weight on finitely many situations, a map contributes exactly when the confused pairs it separates have positive
-mass (`Mass.separatedMass_pos_iff`).  One that does not contribute gives no further information
-(`Mass.condEntropy_pair_eq`), but one that contributes may give none either (`Examples.independent_no_synergy`).
+Neither implication reverses.  Two situations that predict the outcomes `0, 1` and `1, 2` satisfy the first reading
+only (`contributes_not_needed`), and three situations that each predict the two outcomes other than their own satisfy
+the second and not the third (`selections_not_separate`).
 
-A formula `φ` gives such an `s`, whose cells are the inputs conditioned on `φ` and on its negation
-(`beside_formula_iff`).
+With `s` the truth of a formula `φ`, completing asks that the inputs conditioned on `φ` and on its negation both
+resolve, contributing that the schema contributes on one of them, and needed that both resolve and one still has two
+possible answers (`beside_formula_iff`).
 -/
 
 set_option autoImplicit false
@@ -69,7 +69,8 @@ theorem rneeded_iff_selections [Nonempty C] (ht : ∀ m ∈ Γ, ∃ c, P m c) :
   classical
   constructor
   · rintro ⟨h, hr⟩ o ho
-    exact ⟨h, fun x hx y hy he => hr (s y, o y) _ _ ⟨x, hx, rfl, congrArg Prod.fst he, congrArg Prod.snd he ▸ ho x hx (ht x hx)⟩
+    exact ⟨h, fun x hx y hy he => hr (s y, o y) _ _ ⟨x, hx, rfl, congrArg Prod.fst he,
+        congrArg Prod.snd he ▸ ho x hx (ht x hx)⟩
       ⟨y, hy, rfl, rfl, ho y hy (ht y hy)⟩⟩
   · intro h
     choose! o ho using ht
@@ -133,19 +134,16 @@ theorem selections_of_separates (ht : ∀ m ∈ Γ, ∃ c, P m c) (h : ∃ x y, 
   obtain ⟨x, y, hc, hn⟩ := h
   exact ⟨x, y, hc, fun e => hn _ (ho x hc.1 (ht x hc.1)) (e ▸ ho y hc.2.1 (ht y hc.2.1))⟩
 
-/-- Two situations that predict the outcomes `0, 1` and `1, 2`: the first and the last tell them apart, the shared one
-does not, and the selection that always reads the shared one does not contribute. -/
 theorem contributes_not_needed :
     let P : Bool → Fin 3 → Prop := fun m c => c ≠ if m then 0 else 2
     RContributes Set.univ (fun _ => ()) id P ∧ (¬ ∃ Δ ⊆ Set.univ, RNeeded Δ (fun _ => ()) id P) ∧
-      Rel.Selection (· ∈ Set.univ) P (fun _ => 1) ∧ ¬ Contributes Set.univ (fun _ => ()) id (fun _ : Bool => (1 : Fin 3)) := by
+      Rel.Selection (· ∈ Set.univ) P (fun _ => 1) ∧
+        ¬ Contributes Set.univ (fun _ => ()) id (fun _ : Bool => (1 : Fin 3)) := by
   intro P
   rw [← separates_iff_rneeded]
   exact ⟨⟨false, true, by simp [Confused], 0, by decide⟩, fun ⟨x, y, _, h⟩ =>
     h 1 (by cases x <;> decide) (by cases y <;> decide), fun m _ _ => by cases m <;> decide, fun ⟨_, _, _, h⟩ => h rfl⟩
 
-/-- Three situations, each predicting the two outcomes other than its own: every two share an outcome, and no outcome
-is shared by all, so every selection separates some pair. -/
 theorem selections_not_separate :
     let P : Fin 3 → Fin 3 → Prop := fun m c => c ≠ m
     (∀ o, Rel.Selection (· ∈ Set.univ) P o → Contributes Set.univ (fun _ => ()) id o) ∧
@@ -153,12 +151,11 @@ theorem selections_not_separate :
   refine ⟨fun o ho => ?_, by rintro ⟨x, y, -, h⟩; revert x y; decide⟩
   have hs : ∀ m, o m ≠ m := fun m => ho m trivial ⟨m + 1, by revert m; decide⟩
   by_contra h
-  have e : ∀ x y, o x = o y := fun x y => by_contra fun hn => h ⟨x, y, ⟨trivial, trivial, rfl, fun e => hn (congrArg o e)⟩, hn⟩
+  have e : ∀ x y, o x = o y := fun x y => by_contra fun hn =>
+        h ⟨x, y, ⟨trivial, trivial, rfl, fun e => hn (congrArg o e)⟩, hn⟩
   exact hs (o 0) (e _ _)
 
 open Cascade _root_.Inquiry in
-/-- With `s` the truth of `φ`, completing asks both conditioned inputs to resolve, contributing asks one of them, and
-needed asks both to resolve and one to be still open. -/
 theorem beside_formula_iff (I : Input) (φ : Fml) (q : Question) (m : Obs) :
     let Γ := {W | Admissible I W}
     let s := fun W => fsem I W I.laws [] φ

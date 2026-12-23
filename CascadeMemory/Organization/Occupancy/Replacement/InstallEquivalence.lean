@@ -3,9 +3,15 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
 import CascadeMemory.Inquiry.ChangeVersusRevision.Separations
 
 /-!
-# RR-17 critic-3: boundary checks for bz88ehfn, amg233dn, zj8g3srb
+# Hypotheses of the results on repairs, installations and separating views
 
-Nothing here is adopted.  Statements on the B3-A13 modules' own definitions.
+* With a role, future equivalence under installations is equality of conditions and of role state
+  (`installs_future_equiv_iff`), and equality of configurations when the conditions are injective
+  (`install_future_equiv_eq_of_injective`).  Without a role it is total (`install_no_role_trivial`).
+* That future equivalence under repairs and installations is equality (`repairInstall_future_equiv_iff`) is proved
+  for at least two conditions, and this cannot be dropped: with one condition and two constituents, different
+  occupancies are never told apart (`repairInstall_needs_nontrivial`).
+* `bool_separates_card` needs a class of at least three elements (`bool_two_points_one_view`).
 -/
 
 set_option autoImplicit false
@@ -19,18 +25,9 @@ theorem roleState_install [DecidableEq R] (r : R) (k : K) (σ : Config R K V) (r
   simp only [roleState, install, Function.comp_apply, Function.update_apply]
   split_ifs <;> rfl
 
-/-! **The argued Nerode state under {install} alone** (bz88ehfn, "argued, not in Lean"): with at
-least one role, future equivalence under installation words is equality of conditions and of
-role state.  No hypothesis on `V` or `K`.  This is `installs_future_equiv_iff`
-(`Inquiry/ChangeVersusRevision/Boundaries.lean`). -/
-
-/-- Without a role the condition component is invisible: `r₀` does real work. -/
 theorem install_no_role_trivial (σ σ' : Config Empty K V) (w : List (Empty × K)) :
     roleState (runInstalls σ w) = roleState (runInstalls σ' w) := funext (fun r => r.elim)
 
-/-- **The witness's shape is necessary**: when conditions are injective, installation alone
-already makes future equivalence equality (so a witness to bz88ehfn needs a non-injective
-condition assignment, as `InstallOnly.a`, `InstallOnly.b` have). -/
 theorem install_future_equiv_eq_of_injective [DecidableEq R] (r₀ : R) (σ σ' : Config R K V)
     (hinj : Function.Injective σ.cond)
     (h : ∀ w : List (R × K), roleState (runInstalls σ w) = roleState (runInstalls σ' w)) :
@@ -45,8 +42,6 @@ theorem install_future_equiv_eq_of_injective [DecidableEq R] (r₀ : R) (σ σ' 
     rw [this, hc]
   cases σ; cases σ'; simp_all
 
-/-- `Nontrivial V` does real work in `repairInstall_future_equiv_iff`: with `V = Unit`, distinct
-occupancies are never told apart. -/
 theorem repairInstall_needs_nontrivial :
     Examples.InstallOnly.a.occ ≠ Examples.InstallOnly.b.occ ∧
       ∀ (σ σ' : Config Unit (Fin 2) Unit) (w : List (RIOp Unit (Fin 2) Unit)),
@@ -59,20 +54,6 @@ end Cascade.Organization.Occupancy.Replacement
 
 namespace Cascade.Organization.Views
 
-/-- **zj8g3srb as a set equation**: two-window gluing holds iff `S` equals the product of its
-coordinate projections. -/
-theorem coordGlue_iff_eq_product (S : Set (Fin 2 → Bool)) :
-    CoordGlue S ↔ S = {g | g 0 ∈ coord 0 '' S ∧ g 1 ∈ coord 1 '' S} := by
-  rw [coordGlue_iff_rectangle]
-  constructor
-  · intro h
-    ext g
-    exact ⟨fun hg => ⟨⟨g, hg, rfl⟩, ⟨g, hg, rfl⟩⟩, fun ⟨h0, h1⟩ => h g h0 h1⟩
-  · intro h g h0 h1
-    rw [h]; exact ⟨h0, h1⟩
-
-/-- **The `|S| ≥ 3` hypothesis of `bool_separates_card` is needed**: on a two-point class one
-Boolean view separates, so `|S| = 2 > 1 = number of views`. -/
 theorem bool_two_points_one_view :
     Separates (Set.univ : Set Bool) (L := fun _ => Bool) (fun (_ : Unit) (b : Bool) => b) ∧
       (Set.univ : Set Bool).ncard = 2 ∧ Nat.card Unit = 1 := by
@@ -82,9 +63,3 @@ theorem bool_two_points_one_view :
   exact ⟨(), fun w' _ h => h⟩
 
 end Cascade.Organization.Views
-
-#print axioms Cascade.Organization.Occupancy.Replacement.installs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.install_future_equiv_eq_of_injective
-#print axioms Cascade.Organization.Occupancy.Replacement.repairInstall_needs_nontrivial
-#print axioms Cascade.Organization.Views.coordGlue_iff_eq_product
-#print axioms Cascade.Organization.Views.bool_two_points_one_view

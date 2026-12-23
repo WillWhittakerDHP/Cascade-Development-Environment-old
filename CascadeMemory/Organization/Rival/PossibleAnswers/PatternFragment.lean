@@ -1,7 +1,13 @@
 import Organization.Language.RivalTranslation
 import Cascade.Language.Canonical
 
-/-! RR-09. A fragment of Third Assembly's possible-answer problem. -/
+/-!
+# Possible answers to patterns of connections
+
+For existential sentences that ask only for a finite pattern of connections, possible truth agrees over the translated
+situations and over the completions of the translated presentation iff no variable is both the end of one edge and the
+start of another (`possible_agreement_iff`).  `possible_agree_iff_patterns` treats all positive existential sentences.
+-/
 namespace Cascade.Organization.Rival.PossibleAnswers
 open Cascade.Language Cascade.Language.Completions _root_.Form
 open _root_.Organization.Rival Organization.Integrated Organization.Language.RivalTranslation

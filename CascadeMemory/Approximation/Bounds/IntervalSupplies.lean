@@ -8,7 +8,9 @@ import Mathlib.Data.Fintype.Basic
 A family of interpretations is bounded inside and outside by the families of two interval supplies `V` and `W`.  For a
 question in the extremal class of both, three extreme evaluations of each give the two verdicts, and comparing
 their answers by `evalBounds` gives a bounded answer (`evalIntervals`), with the contract of the listed evaluator
-(`evalIntervals_contract`).  Nesting is a comparison of the two tables when there are no constraints
+(`evalIntervals_contract`).  When the first family is inside the second and the outcome is not exact, the two have
+different fields, and every answer set between these is the field of a family between them
+(`Cascade.Approximation.field_attained`).  Nesting is a comparison of the two tables when there are no constraints
 (`family_subset_iff`).
 -/
 
@@ -86,8 +88,6 @@ theorem evalIntervals_isSome_iff :
   unfold evalIntervals IntervalSpec.extremalVerdict
   split_ifs <;> simp_all
 
-/-- When the outcome is not exact, `V.family` and `W.family` are themselves two families between the bounds with
-different fields, and every answer set between theirs is attained (`Cascade.Approximation.field_attained`). -/
 theorem evalIntervals_contract {b : Bounded Ans} (h : evalIntervals V W q = some b) :
     (b = .inconsistent ↔ ¬ V.family ⊆ W.family) ∧ (∀ Γ, Bounds V.family Γ W.family → b.Sound Γ q.answer) ∧
       (V.family ⊆ W.family → ((∃ v, b = .exact v) ↔ q.field V.family = q.field W.family)) := by

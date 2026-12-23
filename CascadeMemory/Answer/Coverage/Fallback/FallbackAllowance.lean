@@ -5,18 +5,16 @@ import CascadeMemory.Inquiry.Wanted
 /-!
 # What the fallback adds under a fixed allowance
 
-The reference fallback changes no answer (`Cascade.Answer.Setting.answers_agree`), but it can change which questions
-are answered: under one state allowance the relevance closure can stop where the reference search answers.  The
-evaluator finds the small question below, at seven states.
+The reference fallback changes no answer (`Cascade.Answer.Setting.answers_agree`).
+`fallback_answers_where_closure_stops` is the open statement that, under one state allowance, the relevance closure can
+stop where the reference search answers.  The `#guard`s evaluate the question `coupledAsk` at seven states, where the
+default policy answers by the reference route and the strict policy refuses.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Answer.Coverage.Fallback
 
-/-- Under some state allowance, some polar question is answered by the reference fallback of the default policy and
-refused by the strict policy, the relevance closure having stopped at that allowance.  `coupledAsk` at seven states is
-a witness by compiled evaluation; the searches use hash tables that the kernel does not evaluate, so it is no proof. -/
 def fallback_answers_where_closure_stops : Wanted := ⟨∃ (a : PolarAsk) (n : ℕ) (v : Verdict)
     (t : List (PolarRoute × Decline)),
   askWith { AskPolicy.default with states := n } (.polar a) = .polar (.answered v .reference) ∧

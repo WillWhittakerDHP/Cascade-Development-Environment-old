@@ -5,7 +5,7 @@ import CascadeMemory.Withdrawal.Records.ExactRecords
 # The least that must be kept of the admitted gap sets and histories
 
 For a class of questions about the gap set, the coarsest summary of a family of gap sets is the tuple of its answer
-fields.  Which families that identifies depends on the class.
+fields.  Two families are identified by it when they agree on the following.
 
 * Which facts "these observations are in one run" can hold together: exactly the minimal gap sets
   (`Withdrawal.Grounds.survives_iff_minimals_eq`, with gap sets for grounds: the facts hold together in a member

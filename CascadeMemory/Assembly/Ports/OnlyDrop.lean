@@ -7,21 +7,18 @@ import CascadeMemory.Withdrawal.Partners.Equivalence
 The questions whether a law and its partner in parallel meet a total `t` at some drop, or at exactly one, quantify over
 the drop that they share.
 
-For "some drop", equivalently "none", and any class of partners, the least summary of the law is its hitting profile on
-the partners taken whole, as sets of pairs of a drop and a flow (`some_drop_agree_iff_profileEq`).
+For any class of partners, two laws get the same verdicts on "some drop" iff they have the same hitting profile on the
+partners taken whole, as sets of pairs of a drop and a flow (`some_drop_agree_iff_profileEq`).
 
-If each partner can also be had restricted to any single drop, both verdicts carry as much about the law as the verdicts
-at every drop (`some_or_only_drop_agree_iff`), so by `parallel_agree_iff_profileEq` the least summary that keeps either
-is the profile on the partners' test sets.  That theorem covers only classes closed under this restriction.  Without it
-neither verdict carries the other: against one partner, "some drop" does not tell one drop from two, and "exactly one"
-does not tell two from none (`some_only_drop_independent`).
+If the class contains the restriction of each partner to any single drop, agreement of two laws on either verdict is
+agreement at every drop (`some_or_only_drop_agree_iff`).  In general neither verdict determines the other: against one
+partner, "some drop" does not tell one drop from two, and "exactly one" does not tell two from none
+(`some_only_drop_independent`).
 
-For "exactly one" and an arbitrary class the least summary is the list of verdicts itself, and two results limit what
-can replace it.  It is not a hitting profile, on any tests, already for one partner (`only_drop_not_profile`).  And
-no simple criterion in place of the union closure says when the verdicts for some partners decide the verdict for
-another: every family `ℋ` of nonempty sets of vertices gives a class of partners, of size linear in that of `ℋ`, whose
-verdicts decide that for one further partner exactly when `ℋ` has no two-colouring without a set of one colour
-(`only_drop_forced_iff`).  For finite `ℋ` the existence of such a colouring is NP-complete.
+Agreement on "exactly one" is not equality of hitting profiles, on any tests, already for one partner
+(`only_drop_not_profile`).  Every family `ℋ` of nonempty sets of natural numbers gives a class of partners whose
+verdicts on "exactly one" decide that for one further partner exactly when `ℋ` has no two-colouring without a set of one
+colour (`only_drop_forced_iff`).
 -/
 
 set_option autoImplicit false
@@ -37,10 +34,10 @@ theorem some_drop_agree_iff_profileEq {K : Type} [CommRing K] (P : Set (K → K 
   have e (M S : K → K → Prop) : (∃ v, parallel M S v t) ↔
       Hits (fun (_ : Unit) (p : K × K) => M p.1 p.2) () {p | S p.1 (t - p.2)} := by
     constructor
-    · rintro ⟨v, i, j, h, a, b⟩; exact ⟨(v, i), by simpa [h] using b, a⟩
-    · rintro ⟨⟨v, i⟩, b, a⟩; exact ⟨v, i, t - i, by ring, a, b⟩
-  simp only [e, ProfileEq, Set.forall_mem_image]
-  exact ⟨fun h _ S hS => h S hS, fun h S hS => h () hS⟩
+    · rintro ⟨v, i, j, h, a, b⟩; exact ⟨(v, i), a, by simpa [h] using b⟩
+    · rintro ⟨⟨v, i⟩, a, b⟩; exact ⟨v, i, t - i, by ring, a, b⟩
+  simp only [e]
+  exact ⟨fun h _ => Set.forall_mem_image.2 h, fun h => Set.forall_mem_image.1 (h ())⟩
 
 theorem some_or_only_drop_agree_iff {K : Type} [CommRing K] {P : Set (K → K → Prop)}
     (hP : ∀ S ∈ P, ∀ v, (fun w j => w = v ∧ S w j) ∈ P) (t : K) (L L' : K → K → Prop) :
@@ -78,8 +75,8 @@ theorem only_drop_not_profile : ¬ ∃ 𝒯 : Set (Set (ℤ × ℤ)), ∀ L L' :
   have none : ¬ ∃! v : ℤ, v ∈ (∅ : Set ℤ) := fun ⟨_, h, _⟩ => h
   have big := (h (L {0, 1}) (L ∅)).1 (by simp only [e]; exact iff_of_false two none)
   have small := (h (L {0}) (L ∅)).2 fun u T hT => by
-    refine iff_of_false (fun ⟨p, hp, hv, hi⟩ => ?_) fun ⟨_, _, hv, _⟩ => hv
-    obtain ⟨_, _, hv, _⟩ := (big u T hT).1 ⟨p, hp, .inl hv, hi⟩
+    refine iff_of_false (fun ⟨p, ⟨hv, hi⟩, hp⟩ => ?_) fun ⟨_, ⟨hv, _⟩, _⟩ => hv
+    obtain ⟨_, ⟨hv, _⟩, _⟩ := (big u T hT).1 ⟨p, ⟨.inl hv, hi⟩, hp⟩
     exact hv
   simp only [e] at small
   exact none (small.1 ⟨0, rfl, fun _ h => h⟩)

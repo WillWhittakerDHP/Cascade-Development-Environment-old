@@ -6,10 +6,13 @@ import CascadeMemory.Standin.HiddenRoutes.ExactCapLimits
 Give weight 1 to the hidden slots that are not forced and 0 to the others.  When a route of length `1..ℓ` exists in the
 upper graph, the least cap is the forced hidden count plus the least weight of such a route, each listed slot weighed
 once per visit and the start of a closed route not weighed twice (`isLeast_routeCost`): a route can be shortened to a
-path or a simple cycle on its own slots (`exists_simple`).  So the least cap is computed by the recursion for walks
-with a bounded number of steps (`leastCap_eq_inf`); tabulated step by step from the edge relation, this takes at most
-`ℓ · n²` additions and comparisons for each target.  The least cap exceeds the forced hidden count by at most `ℓ + 1`,
-two more than the `ℓ - 1` that is enough when both ends are forced, and for every `ℓ ≥ 1` a chain whose ends are hidden and not forced attains this (`HiddenEnds.least_cap`).
+path or a simple cycle on its own slots (`RouteSlots.exists_simple`).  So the least cap is given by the recursion for
+walks with a bounded number of steps (`leastCap_eq_inf`).
+
+The least cap exceeds the forced hidden count by at most `ℓ + 1` (`leastCap_le_add`), and for every `ℓ ≥ 1` a chain
+whose ends are hidden and not forced attains this (`HiddenEnds.least_cap`).  The budget that a baseline completion gives
+can exceed the least cap: in `TwoTargets.baseline_overshoots` a baseline with two hidden slots that are not forced gives
+3, and the least cap is 1.
 -/
 
 set_option autoImplicit false
@@ -59,7 +62,6 @@ theorem VWalk.getLast? (w : VWalk n es a vs z) (h : vs ≠ []) : vs.getLast? = s
     | nil => cases w; rfl
     | cons v vs => rw [List.getLast?_cons_cons]; exact ih (by simp)
 
-/-- Every route can be shortened, on its own slots, to a path or to a simple cycle. -/
 theorem RouteSlots.exists_simple (h : RouteSlots n ℓ S T es V) :
     ∃ V', RouteSlots n ℓ S T es V' ∧ V' ⊆ V ∧ (V'.Nodup ∨ V'.tail.Nodup ∧ V'.head? = V'.getLast?) := by
   obtain ⟨a, ha, z, hz, vs, rfl, h1, h2, w⟩ := h
@@ -114,7 +116,6 @@ theorem isLeast_leastCap (h : ULinkQ n ℓ S T p.hiN) :
       (leastCap p hidden ℓ S T h) :=
   ⟨leastCap_attained p hidden h, by rintro _ ⟨V, hV, rfl⟩; exact leastCap_le p hidden h hV⟩
 
-/-- The least cap is the forced hidden count plus the least weight of a route. -/
 theorem isLeast_routeCost (h : ULinkQ n ℓ S T p.hiN) :
     IsLeast ((fun V => hiddenCount hidden (forced p) + routeCost (weight p hidden) V) ''
       {V | RouteSlots n ℓ S T p.hiN V}) (leastCap p hidden ℓ S T h) := by
@@ -189,7 +190,8 @@ theorem exists_stepCost_eq (w : Fin n → ℕ) (k : ℕ) (a : Fin n) (h : stepCo
     · exact (h rfl).elim
 
 theorem leastCap_eq_inf (h : ULinkQ n ℓ S T p.hiN) :
-    (leastCap p hidden ℓ S T h : WithTop ℕ) = S.toFinset.inf fun a => T.toFinset.inf fun z => (Finset.Icc 1 ℓ).inf fun k =>
+    (leastCap p hidden ℓ S T h : WithTop ℕ) = S.toFinset.inf fun a =>
+      T.toFinset.inf fun z => (Finset.Icc 1 ℓ).inf fun k =>
       hiddenCount hidden (forced p) +
         (stepCost (weight p hidden) p.hiN z k a + if z = a then 0 else (weight p hidden a : WithTop ℕ)) := by
   obtain ⟨⟨V, ⟨a, ha, z, hz, vs, rfl, h1, h2, w⟩, hm⟩, hlb⟩ := isLeast_routeCost p hidden h
@@ -215,7 +217,7 @@ theorem leastCap_eq_inf (h : ULinkQ n ℓ S T p.hiN) :
     gcongr
     exact w.stepCost_le _
 
-/-! ## Ends outside a baseline, and a baseline with a slot too many -/
+/-! ## Hidden ends, and the budget of a baseline -/
 
 theorem leastCap_le_add (h : ULinkQ n ℓ S T p.hiN) :
     leastCap p hidden ℓ S T h ≤ hiddenCount hidden (forced p) + (ℓ + 1) := by
@@ -264,8 +266,6 @@ theorem least_cap (hℓ : 1 ≤ ℓ) (cap : ℕ) :
 
 end HiddenEnds
 
-/-- A baseline with both ends and two hidden slots that are not forced gives the budget `2 + (2 - 1) = 3`; the least
-cap is 1. -/
 theorem TwoTargets.baseline_overshoots (h : ULinkQ 5 2 [0] [3] TwoTargets.p.hiN) :
     (List.finRange 5, []) ∈ TwoTargets.p.Γ ∧ hiddenCount TwoTargets.hidden (List.finRange 5) + (2 - 1) = 3 ∧
       leastCap TwoTargets.p TwoTargets.hidden 2 [0] [3] h = 1 := by

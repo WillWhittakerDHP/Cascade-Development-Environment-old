@@ -12,8 +12,7 @@ renaming (`biso_iff_atoms`), so agreement on these atoms is agreement on the who
 
 An atom that tests the referent of a description by a fixed property of bearers, as `refIs` and the organizational
 atoms under a fixed supplier do, keeps its truth value under every renaming exactly when all bearers or none have the
-property (`test_neutral_iff`).  Agreement on `refIs` already makes the reference equal (`ref_eq_of_refIs`), so only
-renamings that fix every bearer referred to remain.
+property (`test_neutral_iff`).  Agreement on `refIs` makes the reference equal (`ref_eq_of_refIs`).
 -/
 
 set_option autoImplicit false

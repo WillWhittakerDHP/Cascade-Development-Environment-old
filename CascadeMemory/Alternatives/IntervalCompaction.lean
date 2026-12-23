@@ -6,9 +6,7 @@ import CascadeMemory.FinHigraph.Descendants.Cyclic
 
 With one blob inside another, every organization places the bearers of the inner blob in the outer one.  An interval of
 (key, bearer) entries forgets this.  For two organizations with the same nesting, a question determined over the pair
-is open over every interval that contains their two tables for the question (`interval_forgets_nesting`).  The tables
-stand for the organizations because an interval has finitely many entries, while a placed bearer reaches its blob
-within every number of steps.
+is open over every interval that contains their two tables for the question (`interval_forgets_nesting`).
 -/
 
 set_option autoImplicit false

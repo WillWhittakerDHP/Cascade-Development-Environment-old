@@ -3,27 +3,23 @@ import CascadeMemory.Support.Grounds.Limits.Grounds
 open Cascade.Withdrawal (LabelLoss.R rBase rPrem rR)
 open Cascade.Withdrawal.LabelLoss (R Resp)
 
-
 /-!
-# B007 critic-1: independent review probes of B006 grounds (abdb7f2b, 250bc168)
+# Grounds after a withdrawal, and what equal labelled grounds leave open
 
-Research Lean, not adopted. Build 1.0.1+lean4.36.0.
+`D` on a smaller catalogue is `D` on the larger one cut down (`truncate_D`), so whether a demand stays resolved after a
+withdrawal is `Cascade.Withdrawal.resolution_survives_iff`, and its infinite counterexample
+`Cascade.Withdrawal.survives_fails_infinite` applies to `D` in the model of `recovery_fails_infinite`.
 
-* `truncate_D` : `D` on a subcatalogue is the truncation of `D` on the catalogue.
-* `withdraw_resolves_iff_of_minComplete`, `withdraw_resolves_iff_finite` : resolution of the
-  mention-some demand survives withdrawing `Y` iff some minimal resolving ground avoids `Y`
-  (the D-level withdrawal criterion the hypothesis record states; B006 proved only the per-answer one).
-* `withdraw_resolves_fails_infinite` : that criterion fails on an infinite catalogue (Uinf model,
-  `Y = ∅`): resolution kept, no minimal resolving ground exists.
-* `minDset_eq_needs_minComplete` : `up_eq_of_minDset_eq` needs per-answer MinComplete (critic-2's
-  argued point, now proved; one side MinComplete is not enough).
-* `flat_not_relabelling` : `Rflat` is not `LabelLoss.R` up to any injective relabelling of answers.
+Equal grounds for every response give equal warranted responses when every `Dset a` is complete, for both demands
+(`up_eq_of_minDset_eq`).  Completeness for only one of them is not enough: the warranted responses can then differ
+(`minDset_eq_needs_minComplete`).  And two demands with the same `D` need not be relabellings of each other: no
+injective relabelling of responses carries `Rflat` into `LabelLoss.R` (`flat_not_relabelling`).
 -/
 
 namespace Cascade.Support.Grounds.Limits.Withdrawal
 
 open _root_.Organization.Incidence Cascade.Support Inquiry.RestrictionFutures.MeetFutures Grounds Limits
-open Cascade.Withdrawal (Grounds MinComplete minComplete_of_finite infSets not_isGround_infSets grounds_infSets)
+open Cascade.Withdrawal (Grounds MinComplete infSets not_isGround_infSets grounds_infSets)
 
 section Withdraw
 variable {M A P' : Type} {R : M → A → Prop} {base : Set M} {prem : P' → M → Prop}
@@ -33,38 +29,9 @@ theorem truncate_D {C C' : Set P'} (hC : C' ⊆ C) (S : Set P') :
   rw [mem_D_iff_nonempty, mem_D_iff_nonempty]
   exact ⟨fun ⟨h1, h2⟩ => ⟨h1, h1.trans hC, h2⟩, fun ⟨h1, _, h2⟩ => ⟨h1, h2⟩⟩
 
-/-- Resolution survives withdrawal of `Y` iff some minimal resolving ground (within `C`) avoids
-`Y`, under `MinComplete D C`. -/
-theorem withdraw_resolves_iff_of_minComplete {C : Set P'} (Y : Set P')
-    (hc : MinComplete (D R base prem C) C) :
-    C \ Y ∈ D R base prem (C \ Y) ↔ ∃ S ∈ Grounds (D R base prem C) C, Disjoint S Y := by
-  rw [truncate_D Set.sdiff_subset]
-  constructor
-  · rintro ⟨-, h⟩
-    obtain ⟨S, hS, hmin⟩ := hc (C \ Y) Set.sdiff_subset h
-    exact ⟨S, ⟨hS.trans Set.sdiff_subset, hmin⟩,
-      Set.disjoint_left.2 fun x hx hy => (hS hx).2 hy⟩
-  · rintro ⟨S, ⟨hSC, hSD, -⟩, hdis⟩
-    refine ⟨subset_rfl, D_upward (fun x hx => ⟨hSC hx, Set.disjoint_left.1 hdis hx⟩)
-      Set.sdiff_subset hSD⟩
-
-theorem withdraw_resolves_iff_finite {C : Set P'} (hC : C.Finite) (Y : Set P') :
-    C \ Y ∈ D R base prem (C \ Y) ↔ ∃ S ∈ Grounds (D R base prem C) C, Disjoint S Y :=
-  withdraw_resolves_iff_of_minComplete Y (minComplete_of_finite _ hC)
-
 end Withdraw
 
-/-- On the infinite catalogue `ℕ` (Uinf model) the criterion fails: withdrawing nothing keeps
-resolution, but there is no minimal resolving ground at all. -/
-theorem withdraw_resolves_fails_infinite :
-    (Set.univ \ ∅ : Set ℕ) ∈ D rR (rBase Uinf) rPrem (Set.univ \ ∅) ∧
-      ¬ ∃ S ∈ Grounds (D rR (rBase Uinf) rPrem Set.univ) Set.univ, Disjoint S (∅ : Set ℕ) := by
-  obtain ⟨-, hmin, -, hU, -, -⟩ := recovery_fails_infinite
-  refine ⟨by simpa using hU, ?_⟩
-  rintro ⟨S, hS, -⟩
-  rw [hmin] at hS; exact hS
-
-/-! ### `up_eq_of_minDset_eq` needs MinComplete -/
+/-! ### `up_eq_of_minDset_eq` needs both completeness hypotheses -/
 
 /-- Situations are sets of premises; a situation satisfies the premises it contains. -/
 def premN : ℕ → Set ℕ → Prop := fun p x => p ∈ x
@@ -92,9 +59,6 @@ theorem Dset_Rinf (a : Unit) : Dset Rinf Set.univ premN Set.univ a = infSets := 
   cases a
   exact ⟨fun h => (up_Rinf S).1 h.2, fun h => ⟨Set.subset_univ _, (up_Rinf S).2 h⟩⟩
 
-/-- **MinComplete cannot be dropped in `up_eq_of_minDset_eq`.** Same base, same premises, same
-catalogue: equal labelled minimal families (both empty), `Rnil` per-answer MinComplete, yet
-`up` differs at `S = univ`. -/
 theorem minDset_eq_needs_minComplete :
     (∀ a, Grounds (Dset Rinf Set.univ premN Set.univ a) Set.univ =
         Grounds (Dset Rnil Set.univ premN Set.univ a) Set.univ) ∧

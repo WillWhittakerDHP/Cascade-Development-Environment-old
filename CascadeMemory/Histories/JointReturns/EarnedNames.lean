@@ -3,19 +3,17 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 /-!
 # Which names of different records denote one kind
 
-Here every part names kinds in its own way, and that the records come from one history is assumed.  Taken one pair of
-names at a time, the records rule out an identification only by numbers of occurrences: two names of different parts
-can denote one kind exactly when they occur equally often (`exists_naming_eq_iff`), and they never have to
-(`exists_naming_ne`).  So the records leave only one identification exactly when no names of different parts occur
-equally often, and it identifies nothing (`one_identification_iff`).
+Every part names kinds in its own way, and the records come from one history (`Naming`); the parts are finitely many.
+Two names of different parts denote one kind in some naming exactly when they occur equally often
+(`exists_naming_eq_iff`), and in some naming no names of different parts do (`exists_naming_ne`).  So the records leave
+only one identification exactly when no names of different parts occur equally often, and it identifies nothing
+(`one_identification_iff`).
 
 Identifications that are each possible can be impossible together, because the orders disagree: from the records `01`
 and `10`, either name can be identified with its namesake, but not both (`Examples.not_both_namesakes`).
 
-An identification is earned only from a further requirement on the namings.  If two parts are known to name the same
-kinds, a name that occurs denotes the same kind as the one in the same places of the other record
-(`naming_eq_iff_of_same_kinds`).  Any other requirement selects among the namings, and
-`hasCommonHistory_iff` decides each: the records then earn what the selected ones have in common.
+If two parts name the same kinds, a name that occurs denotes the same kind as the one in the same places of the other
+record (`naming_eq_iff_of_same_kinds`).
 -/
 
 set_option autoImplicit false
@@ -58,7 +56,6 @@ theorem Naming.count_eq (h : Naming u f) {i j : ι} {x : N i} {y : N j} (e : f i
   rw [this, this, e]
 
 omit [∀ i, DecidableEq (N i)] in
-/-- Parts outside `S` share no kind with another part. -/
 private theorem naming_of [Finite ι] (hf : ∀ i, Function.Injective (f i)) (S : Set ι)
     (hS : ∀ i, ∀ k ∉ S, i ≠ k → ∀ x y, f i x ≠ f k y)
     (h : open Classical in HasCommonHistory (fun i k => k ∈ Set.range (f i)) (fun i => (u i).map (f i)) S) :

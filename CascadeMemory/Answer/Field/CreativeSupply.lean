@@ -4,10 +4,10 @@ import CascadeMemory.Answer.Field.WithdrawalNotRestriction
 /-!
 # Creative supply can have an antitone field
 
-A supplier that *makes* a meaning available (availability strictly grows with the standing
-suppliers) can still produce an antitone answer field, which is then a restriction field by
-`Cascade.Answer.Field.Realization.field_anti_converse`.  That creating a meaning is not a restriction holds for the
-expansion family (`expansion_not_fam`, by `Cascade.Support.fam_anti`), not for the field.
+A supplier that *makes* a meaning available (availability strictly grows with the standing suppliers, `avail_mono` and
+`avail_creates`) can still produce an antitone answer field (`creativeField_eq`), which is then a restriction field
+(`creativeField_realized`).  The expansion family itself grows and is not `Support.fam` of any fixed base and premises
+(`expansion_not_fam`).
 
 A case with no available meaning reads `uninterpreted`; an interpreted pair reads out its value (here always `no`).
 -/
@@ -25,14 +25,11 @@ theorem avail_mono {S T : Set Unit} (h : S ⊆ T) (x : Bool) : avail S x ⊆ ava
   · intro m hm; exact h hm
   · intro m hm; exact hm
 
-/-- The supplier creates a meaning: none at `false` without it, one with it. -/
 theorem avail_creates : avail ∅ false = ∅ ∧ () ∈ avail {()} «false» := by
   refine ⟨?_, ?_⟩
   · ext m; simp [avail]
   · simp [avail]
 
-/-- The field of this supply is `lastSupplierField`.  The left-hand side collects the readouts of interpreted pairs, and
-`uninterpreted` for each case with no available meaning. -/
 theorem creativeField_eq (S : Set Unit) :
     {o | (∃ x m, m ∈ avail S x ∧ o = Outcome.no) ∨
         (∃ x, avail S x = ∅ ∧ o = Outcome.uninterpreted)} = lastSupplierField S := by
@@ -51,7 +48,6 @@ theorem creativeField_eq (S : Set Unit) :
     · refine Or.inr ⟨false, ?_, rfl⟩
       ext m; exact ⟨fun h => hS h, fun h => h.elim⟩
 
-/-- The creative-supply field is antitone, hence a restriction field over *some* carrier. -/
 theorem creativeField_realized :
     ∃ (M : Type) (base : Set M) (prem : Unit → M → Prop) (q : M → Withdrawal.Outcome),
       ∀ S, Answer.Field (Support.fam base prem S) q =
@@ -63,8 +59,6 @@ theorem creativeField_realized :
 /-- The expansion family itself grows with supply. -/
 def expansion (S : Set Unit) : Set (Bool × Unit) := {p | p.2 ∈ avail S p.1}
 
-/-- So it is not `Support.fam` of any fixed base and premises, although its field is that of some restriction
-(`creativeField_realized`). -/
 theorem expansion_not_fam :
     ¬ ∃ (base : Set (Bool × Unit)) (prem : Unit → Bool × Unit → Prop),
       ∀ S, Support.fam base prem S = expansion S := by

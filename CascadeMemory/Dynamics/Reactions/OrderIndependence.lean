@@ -1,10 +1,10 @@
 import CascadeMemory.Dynamics.Reactions.StepVisibility
 
 /-!
-# When the convention of a compound step does not matter
+# Compound steps whose outcome does not depend on visibility
 
-With well-founded visibility a step has exactly one outcome, so no selection among consistent responses is left
-to make. That outcome is the same for every well-founded visibility exactly when no component's update changes
+With well-founded visibility a step has exactly one outcome (`existsUnique_outcome`). That outcome is the same for
+every well-founded visibility exactly when no component's update changes
 on replacing the old values of any set of other components by their start-of-step results (`outcome_const_iff`).
 -/
 

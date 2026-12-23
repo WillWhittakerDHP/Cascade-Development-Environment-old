@@ -9,11 +9,11 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree (Answers LocallyCer
 /-!
 # Local certificates do not give a terminating inquiry
 
-That the target is locally constant at the true law does not say that an inquiry can finish.
+A target can be locally constant at the true law although no terminating inquiry answers it.
 
 * `eq_locallyCertified` / `eq_no_tree`: with `Θ = D = ℕ` and the equality test, the identity
   is locally certified at every law (one reading suffices at each), yet no terminating inquiry
-  answers it. The converse of `Tree.locallyCertified_of_answers` fails without further
+  answers it. So the converse of `Tree.locallyCertified_of_answers` fails without further
   hypotheses; compactness of the joint record is one that suffices (`Tree.findsCells_of_isCompact`).
 * `gentle_U_certified_at_half`: in the gentle family itself, `U` is locally constant at the
   law `θ = 1/2` (one gentle reading at `1/4` fixes it), although no gentle inquiry answers `U` on `[0,1]`
@@ -46,7 +46,6 @@ theorem run_off {Ans : Type} :
       simp only [run, offAns, hr]
       exact run_off (k false) θ h.2
 
-/-- Every law has a one-reading local certificate for the identity. -/
 theorem eq_locallyCertified :
     LocallyCertified eqTest Set.univ Set.univ (fun θ : ℕ => θ) := by
   intro θ _
@@ -54,7 +53,6 @@ theorem eq_locallyCertified :
   have := h θ (by simp)
   simpa [eqTest] using this
 
-/-- …yet no terminating inquiry answers the identity. -/
 theorem eq_no_tree :
     ¬ ∃ T : Tree ℕ Bool ℕ, UsesOnly Set.univ T ∧ Answers eqTest Set.univ (fun θ => θ) T := by
   rintro ⟨T, -, hT⟩

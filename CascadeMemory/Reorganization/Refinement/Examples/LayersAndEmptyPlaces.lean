@@ -5,10 +5,11 @@ import CascadeMemory.Reorganization.Refinement.Witnesses
 /-!
 # What refinements allow at old atomic places
 
-`Refines` compares placements of old bearers only: any other bearers may be placed anywhere (`refines_of_old_placements`), also at an old
-atomic place that stays atomic.  None of the premises (E1)–(E5) is necessary for keeping the four organizational atoms about old bearers:
-all of them can fail at places that hold no bearer (`premises_not_necessary`).  Refinements by one layer of cells do not compose
-to such a refinement (`oneLayer_not_comp`), though `Refines` does compose (`Refines.comp`).
+`Refines` compares placements of old bearers only: any other bearers may be placed anywhere
+(`refines_of_old_placements`), also at an old atomic place that stays atomic.  None of the five premises of
+`Directional` (`KeepsChildren` even as sets) is necessary for keeping the four organizational atoms about old bearers:
+all of them can fail at places that hold no bearer (`premises_not_necessary`).  Refinements by one layer of cells do not
+compose to such a refinement (`oneLayer_not_comp`), though `Refines` does compose (`Refines.comp`).
 -/
 
 set_option autoImplicit false
@@ -23,7 +24,8 @@ theorem refines_of_old_placements (O : Org) (μ' : Fin O.n → List ℕ)
   out _ h := h
   inj _ _ _ _ h := h
   contain _ _ := .rfl
-  const _ b hb := exists_congr fun _ => exists_congr fun a => and_congr_right fun _ => and_congr_right fun h0 => h a h0 b hb
+  const _ b hb := exists_congr fun _ => exists_congr fun a => and_congr_right fun _ => and_congr_right fun h0 =>
+      h a h0 b hb
   newBeneath Y hY := absurd rfl (hY Y)
 
 theorem refines_of_check {O O' : Org} (hn : O.n ≤ O'.n) (hc : O.H.acyclicCheck = true) (hc' : O'.H.acyclicCheck = true)
@@ -49,7 +51,8 @@ theorem refines_of_check {O O' : Org} (hn : O.n ≤ O'.n) (hc : O.H.acyclicCheck
 def besideEmpty : Org := ⟨3, FinHigraph.mk' 3 [[], [2], []] [] [], fun x => if x.val = 0 then [0] else []⟩
 
 /-- The empty places change: new parts, orthogonality, labels and an edge. -/
-def besideChanged : Org := ⟨5, FinHigraph.mk' 5 [[], [2, 3], [3, 4], [], []] [[], [0, 0, 1, 0], [0, 0, 0, 0, 1]] [(1, 2)],
+def besideChanged : Org := ⟨5, FinHigraph.mk' 5 [[], [2, 3], [3, 4], [], []] [[], [0, 0, 1, 0], [0, 0, 0, 0, 1]]
+  [(1, 2)],
   fun x => if x.val = 0 then [0] else []⟩
 
 theorem premises_not_necessary :
@@ -65,7 +68,8 @@ theorem premises_not_necessary :
   have hc : besideEmpty.H.acyclicCheck = true := by decide
   have hc' : besideChanged.H.acyclicCheck = true := by decide
   have hR : Refines besideEmpty besideChanged (keepBlobs 3 5) :=
-    refines_of_check (O := besideEmpty) (O' := besideChanged) (by decide) hc hc' [0] (by decide) (by decide) (by decide) (by decide)
+    refines_of_check (O := besideEmpty) (O' := besideChanged) (by decide) hc hc' [0]
+      (by decide) (by decide) (by decide) (by decide)
   have hold {b} (hb : OldBearer besideEmpty b) : b = 0 := by simpa using oldBearer_mem hc [0] (by decide) hb
   have h1 : ∀ X, ConstituentOf besideEmpty.H besideEmpty.μ X 0 → X = ⟨0, by decide⟩ := by
     simp only [← besideEmpty.mem_constSet hc]; decide
@@ -82,7 +86,8 @@ theorem premises_not_necessary :
     | nil => exact hx
     | snoc _ he ih => exact absurd (ih hx ▸ he) (h0 _)
   refine ⟨hR, ⟨_, (besideEmpty.mem_constSet hc ⟨0, by decide⟩ 0).1 (by decide)⟩,
-    ⟨hR.const, fun X b hb => ?_, fun X c b hb => ?_, ?_⟩, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩
+    ⟨hR.const, fun X b hb => ?_, fun X c b hb => ?_, ?_⟩, fun h => ?_, fun h => ?_, fun h => ?_,
+      fun h => ?_, fun h => ?_⟩
   · cases hold hb
     constructor
     · rintro ⟨_, h⟩
@@ -94,9 +99,11 @@ theorem premises_not_necessary :
   · cases hold hb
     constructor
     · rintro ⟨_, _, y, hy, h⟩
-      exact absurd (h1' y h ▸ mem_sub_of_mem_component _ hy) (by generalize (⟨_, _⟩ : Fin besideChanged.n) = x; decide +revert)
+      exact absurd (h1' y h ▸ mem_sub_of_mem_component _ hy)
+          (by generalize (⟨_, _⟩ : Fin besideChanged.n) = x; decide +revert)
     · rintro ⟨_, _, y, hy, h⟩
-      exact absurd (h1 y h ▸ mem_sub_of_mem_component _ hy) (by generalize (⟨_, _⟩ : Fin besideEmpty.n) = x; decide +revert)
+      exact absurd (h1 y h ▸ mem_sub_of_mem_component _ hy)
+          (by generalize (⟨_, _⟩ : Fin besideEmpty.n) = x; decide +revert)
   · refine (reachCorrespondence_iff_walks (hr := hr) keepBlobs_out).2 fun Y b hb => ?_
     cases hold hb
     refine ⟨fun k a h hb => ?_, fun k A h hb => ?_⟩
@@ -114,30 +121,28 @@ theorem premises_not_necessary :
 
 /-! ## One layer of cells -/
 
-/-- `O'` refines the atomic places of `O` by one layer of cells: the image of each has only atomic parts, one of which, its cell,
-holds the bearers of the place. -/
+/-- `O'` refines the atomic places of `O` by one layer of cells: the image of each has only atomic parts, one of which,
+its cell, holds the bearers of the place. -/
 def OneLayer (O O' : Org) (g : ℕ → ℕ) (hr : ∀ X, X < O.n → g X < O'.n) : Prop :=
   ∃ cell : Fin O.n → Fin O'.n, ∀ X, O.H.sub X = [] →
     cell X ∈ O'.H.sub (gF g hr X) ∧ O'.μ (cell X) = O.μ X ∧ ∀ y ∈ O'.H.sub (gF g hr X), O'.H.sub y = []
 
-/-- A place with one part, which holds bearer 0. -/
-def placeWithCell : Org := ⟨2, FinHigraph.mk' 2 [[1], []] [] [], fun x => if x.val = 1 then [0] else []⟩
-
-/-- The part has in turn one part, which holds bearer 0. -/
+/-- The part of `O1` has in turn one part, which holds bearer 0. -/
 def placeWithTwoLayers : Org := ⟨3, FinHigraph.mk' 3 [[1], [2], []] [] [], fun x => if x.val = 2 then [0] else []⟩
 
 theorem oneLayer_not_comp :
     let h₁ := keepBlobs_lt (show 1 ≤ 2 by decide)
     let h₂ := keepBlobs_lt (show 2 ≤ 3 by decide)
-    (Refines onePlace placeWithCell (keepBlobs 1 2) ∧ KeepsChildren onePlace placeWithCell (keepBlobs 1 2) h₁ ∧
-      OneLayer onePlace placeWithCell (keepBlobs 1 2) h₁) ∧
-    (Refines placeWithCell placeWithTwoLayers (keepBlobs 2 3) ∧
-      KeepsChildren placeWithCell placeWithTwoLayers (keepBlobs 2 3) h₂ ∧
-      OneLayer placeWithCell placeWithTwoLayers (keepBlobs 2 3) h₂) ∧
+    (Refines onePlace O1 (keepBlobs 1 2) ∧ KeepsChildren onePlace O1 (keepBlobs 1 2) h₁ ∧
+      OneLayer onePlace O1 (keepBlobs 1 2) h₁) ∧
+    (Refines O1 placeWithTwoLayers (keepBlobs 2 3) ∧
+      KeepsChildren O1 placeWithTwoLayers (keepBlobs 2 3) h₂ ∧
+      OneLayer O1 placeWithTwoLayers (keepBlobs 2 3) h₂) ∧
     ¬ OneLayer onePlace placeWithTwoLayers (keepBlobs 2 3 ∘ keepBlobs 1 2) fun X hX => h₂ _ (h₁ X hX) := by
-  refine ⟨⟨refines_of_check (O := onePlace) (O' := placeWithCell) (by decide) (by decide) (by decide) [0] (by decide) (by decide)
+  refine ⟨⟨refines_of_check (O := onePlace) (O' := O1) (by decide) (by decide) (by decide) [0] (by decide) (by decide)
       (by decide) (by decide), by unfold KeepsChildren; decide, fun _ => ⟨1, by decide⟩, by decide⟩,
-    ⟨refines_of_check (O := placeWithCell) (O' := placeWithTwoLayers) (by decide) (by decide) (by decide) [0] (by decide) (by decide)
+    ⟨refines_of_check (O := O1) (O' := placeWithTwoLayers) (by decide) (by decide) (by decide) [0] (by decide)
+      (by decide)
       (by decide) (by decide), by unfold KeepsChildren; decide, fun _ => ⟨2, by decide⟩, by decide⟩, ?_⟩
   rintro ⟨_, h⟩
   exact absurd ((h ⟨0, by decide⟩ (by decide)).2.2 ⟨1, by decide⟩ (by decide)) (by decide)

@@ -4,9 +4,9 @@ import CascadeMemory.Inquiry.Menus.Examples.FaultLog
 /-!
 # Menu preservation when the admitted cases change
 
-What a procedure guarantees depends on which cases are admitted.  A component that preserves every menu of another
-over some cases can lose one when a case is added, as when a report that excluded it is withdrawn, and when a case
-is removed.  So menu preservation has to be decided again after a correction.
+`guaranteedOn Γ` is relative to the admitted cases `Γ`.  A component that preserves every menu of another over the
+admitted cases can lose one when a case is added (`preserves_not_of_enlarged`, in the fault log) and when a case is
+removed (`preserves_not_of_restricted`, with three cases).
 -/
 
 set_option autoImplicit false
@@ -23,7 +23,6 @@ def guaranteedOn (Γ : Set M) (armed : P → Set K) (obs : K → M → O) (ask :
   {q | ∃ k ∈ armed p, Resolves Γ (obs k) (ask q)}
 
 open Examples.FaultLog in
-/-- The fault log, before and after fault `C` is admitted. -/
 theorem preserves_not_of_enlarged :
     let ask : Fault → State → Bool := fun x s => decide (s = some x)
     Preserves Set.univ (guaranteedOn {some .C}ᶜ origS obs ask) (guaranteedOn {some .C}ᶜ replS obs ask) ∧
@@ -44,8 +43,6 @@ theorem preserves_not_of_enlarged :
       clear h hs; revert k r; decide
     simpa [hj.2] using hs _ trivial _ trivial hj.1
 
-/-- Three cases and the question "is it case `1`?".  C's record separates case `0` from the others, D's separates
-nothing; case `2` is then excluded. -/
 theorem preserves_not_of_restricted :
     let C : Unit → Fin 3 → Bool := fun _ c => decide (c = 0)
     let D : Unit → Fin 3 → Bool := fun _ _ => true

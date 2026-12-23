@@ -18,7 +18,8 @@ namespace Cascade.Reorganization.Refinement
 
 open FinHigraph Correspondence.Harel
 
-theorem constituent_of_entry {n : ℕ} {D : Type} (H : FinHigraph n) (μ : Fin n → List D) {x : Fin n} {b : D} {v : Value D}
+theorem constituent_of_entry {n : ℕ} {D : Type} (H : FinHigraph n) (μ : Fin n → List D) {x : Fin n} {b : D}
+    {v : Value D}
     (hv : OrdMeans H μ x v) (hb : b ∈ entries v) : ConstituentOf H μ x b := by
   revert hb
   induction hv using OrdMeans.rec
@@ -59,6 +60,7 @@ theorem member_iff_exists_entry {O O' : Org} {g : ℕ → ℕ} {hr : ∀ X, X < 
     (hu : ∀ y, O.H.SubStar X y → O.H.partitioned y = false)
     (hne : ∀ y, O'.H.SubStar (gF g hr X) y → ∃ v, OrdMeans O'.H O'.μ y v) :
     OrdMeans O.H O.μ X (.atom b) ↔ ∃ v, OrdMeans O'.H O'.μ (gF g hr X) v ∧ b ∈ entries v := by
-  rw [means_atom_iff_constituent_of_unpartitioned _ _ hu, ← cc_fin (hr := hr) hcc X hb, constituent_iff_exists_entry _ _ hne]
+  rw [means_atom_iff_constituent_of_unpartitioned _ _ hu, ← cc_fin (hr := hr) hcc X hb,
+    constituent_iff_exists_entry _ _ hne]
 
 end Cascade.Reorganization.Refinement

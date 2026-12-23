@@ -108,8 +108,6 @@ theorem no_acceptable_response :
   ⟨fun _ h => let ⟨_, _, _, h⟩ := h (some 0) ⟨0, rfl⟩; h (some 0) ⟨0, rfl⟩ rfl,
     fun h => Drawers.search_not_closed_W (closedOn_of_isClosed h _)⟩
 
-/-- The cases are the points of `ι → Bool` true at countably many places, and test `i` reads place `i`.  So every policy
-that settles them eventually, under any demand, has no unended branch over them. -/
 theorem countable_support [Uncountable ι] :
     (∀ p : Closure.Policy ι Y, ClosedOn (fun i (x : ι → Bool) => x i) p {x | {i | x i = true}.Countable}) ∧
       ¬ IsClosed ((fun x i => x i) '' {x : ι → Bool | {i | x i = true}.Countable}) := by

@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.Records.Determination.LinearReadings
 import CascadeMemory.Records.Determination.Reliability
 
 /-!
@@ -13,11 +14,10 @@ The record of `w` on `R : Finset ι` is its marginal on the `R`-coordinates.
    `coeff_unique`: the coefficients are the only such representation.
 2. `recordsDetermine_iff`: the records on `R j` fix `P(Q)` over all nonnegative laws iff every
    `T` with `coeff Q T ≠ 0` lies inside some `R j` (same criterion for signed weights).
-   The witness for (⇒) is the positive/negative part of the parity measure on the cube of `T`.
    Instances: `Q0 = AB ∨ CD` is not determined by `{A,B,C},{B,C,D}` nor by all four 3-subsets;
    `Q1 = AB ∨ CD ∨ BC` is determined by both.
-3. `recordsDetermineOn_of_decomp`: on admissible configurations `G`, a decomposition
-   `1_Q = ∑_j f_j` (on `G`) with `f_j` a function of the `R j`-coordinates suffices.
+3. `recordsDetermineOn_of_decomp`: for laws vanishing off the admissible configurations `G`, a
+   decomposition `1_Q = ∑_j f_j` (on `G`) with `f_j` a function of the `R j`-coordinates suffices.
    Instance `Q0_determinedOn_G4`: excluding "all four work", `Q0` becomes determined.
 4. `law_eq_of_parallel`: total mass plus all `P(some part of S works)` determine the law;
    `parallel_not_enough`: without the total mass they do not.
@@ -56,7 +56,6 @@ def coeff (Q : (ι → Bool) → Bool) (T : Finset ι) : ℚ :=
   ∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * qv Q (ind S)
 
 omit [Fintype ι] in
-/-- Möbius inversion on the subset lattice. -/
 theorem mobius (U : Finset ι) : ∀ f : Finset ι → ℚ,
     ∑ T ∈ U.powerset, ∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * f S = f U := by
   induction U using Finset.induction_on with
@@ -88,7 +87,6 @@ lemma qv_allWork (T : Finset ι) (ω : ι → Bool) :
   congr 1
   simp [subset_iff, supp]
 
-/-- **Target 1 (pointwise expansion).** -/
 theorem expansion (Q : (ι → Bool) → Bool) (ω : ι → Bool) :
     qv Q ω = ∑ T : Finset ι, coeff Q T * qv (allWork T) ω := by
   simp_rw [qv_allWork, mul_ite, mul_one, mul_zero]
@@ -98,7 +96,6 @@ theorem expansion (Q : (ι → Bool) → Bool) (ω : ι → Bool) :
   unfold coeff
   rw [mobius (supp ω) (fun S => qv Q (ind S)), ind_supp]
 
-/-- **Target 1 (probability expansion)**, for every signed weight. -/
 theorem P_expansion (w : (ι → Bool) → ℚ) (Q : (ι → Bool) → Bool) :
     P w Q = ∑ T : Finset ι, coeff Q T * P w (allWork T) := by
   simp_rw [P_eq_sum_mul, expansion Q, mul_sum]
@@ -112,32 +109,28 @@ theorem P_expansion (w : (ι → Bool) → ℚ) (Q : (ι → Bool) → Bool) :
 def res (R : Finset ι) (ω : ι → Bool) : R → Bool := fun i => ω i
 
 /-- The record (marginal) of `w` on `R`: for each `v : R → Bool`, the weight of the
-configurations whose restriction to `R` is `v`.  Separate records are separate marginals: nothing links a demand in
-one with a demand in another, so they are not a joint table with missing columns. -/
-def record (w : (ι → Bool) → ℚ) (R : Finset ι) (v : R → Bool) : ℚ :=
-  ∑ ω, if res R ω = v then w ω else 0
+configurations whose restriction to `R` is `v`.  Records on several sets are separate marginals: nothing links a demand
+in one with a demand in another. -/
+abbrev record (w : (ι → Bool) → ℚ) (R : Finset ι) : (R → Bool) → ℚ := recordLaw (res R) w
+
+lemma record_apply (w : (ι → Bool) → ℚ) (R : Finset ι) (v : R → Bool) :
+    record w R v = ∑ ω, if res R ω = v then w ω else 0 := recordLaw_apply _ _ _
 
 /-- Extend `v : R → Bool` by `false` off `R`. -/
 def ext (R : Finset ι) (v : R → Bool) : ι → Bool := fun i => if h : i ∈ R then v ⟨i, h⟩ else false
 
-/-- `g` depends only on the coordinates in `R`. -/
-def DependsOn (R : Finset ι) (g : (ι → Bool) → ℚ) : Prop :=
-  ∀ ω ω', (∀ i ∈ R, ω i = ω' i) → g ω = g ω'
-
-/-- The expectation of a function of the `R`-coordinates is read off the record on `R`. -/
 lemma sum_of_dependsOn (w : (ι → Bool) → ℚ) (R : Finset ι) (g : (ι → Bool) → ℚ)
-    (hg : DependsOn R g) :
+    (hg : DependsOn g R) :
     ∑ ω, w ω * g ω = ∑ v : R → Bool, g (ext R v) * record w R v := by
   rw [← Finset.sum_fiberwise univ (res R) (fun ω => w ω * g ω)]
   refine sum_congr rfl fun v _ => ?_
-  unfold record
-  rw [← sum_filter, mul_sum]
+  rw [record_apply, ← sum_filter, mul_sum]
   refine sum_congr rfl fun ω hω => ?_
   have hv : res R ω = v := (mem_filter.1 hω).2
-  rw [hg ω (ext R v) (fun i hi => by simp [ext, hi, ← hv, res])]
+  rw [hg (y := ext R v) fun i hi => by simp [ext, Finset.mem_coe.1 hi, ← hv, res]]
   ring
 
-lemma allWork_dependsOn {T R : Finset ι} (h : T ⊆ R) : DependsOn R (qv (allWork T)) := by
+lemma allWork_dependsOn {T R : Finset ι} (h : T ⊆ R) : DependsOn (qv (allWork T)) R := by
   intro ω ω' hω
   unfold qv allWork
   have : (∀ i ∈ T, ω i = true) ↔ (∀ i ∈ T, ω' i = true) :=
@@ -151,18 +144,14 @@ def SameRecords (R : κ → Finset ι) (μ ν : (ι → Bool) → ℚ) : Prop :=
   ∀ j, record μ (R j) = record ν (R j)
 
 /-- The records on the `R j` determine `P(Q)` over **nonnegative** laws vanishing off the
-admissible configurations `G`.  With `G = Set.univ` (every configuration admissible, no
-vanishing condition) this is determination over all nonnegative laws.  Every joint law counts, independent or not.
-The laws are not normalized; with at least one record, equal records force equal total mass, so asking only about
-probability laws comes to the same. -/
+admissible configurations `G`.  Every joint law counts, independent or not, and the laws are not normalized; with at
+least one record, probability laws alone give the same condition (`recordsDetermineOn_iff_normalized`). -/
 def RecordsDetermineOn (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) : Prop :=
   ∀ μ ν : (ι → Bool) → ℚ, (∀ ω, 0 ≤ μ ω) → (∀ ω, 0 ≤ ν ω) →
     (∀ ω, ω ∉ G → μ ω = 0) → (∀ ω, ω ∉ G → ν ω = 0) → SameRecords R μ ν →
     P μ Q = P ν Q
 
-/-- (⇐), signed form: if every `T` with nonzero coefficient lies inside some record (the
-coefficient condition), the records on the `R j` determine `P(Q)` over all signed weights. -/
 theorem P_eq_of_sameRecords_of_covered (R : κ → Finset ι) (Q : (ι → Bool) → Bool)
     (h : ∀ T, coeff Q T ≠ 0 → ∃ j, T ⊆ R j) (μ ν : (ι → Bool) → ℚ) (hr : SameRecords R μ ν) :
     P μ Q = P ν Q := by
@@ -203,7 +192,7 @@ lemma record_parity_insert {T R : Finset ι} {i : ι} (hiT : i ∉ T) (hiR : i �
     (v : R → Bool) : record (parity (insert i T)) R v = 0 := by
   have h1 : record (parity (insert i T)) R v =
       ∑ ω, parity (insert i T) ω * (if res R ω = v then 1 else 0) := by
-    unfold record; refine sum_congr rfl fun ω _ => ?_; split_ifs <;> simp
+    rw [record_apply]; refine sum_congr rfl fun ω _ => ?_; split_ifs <;> simp
   rw [h1, sum_parity_mul, sum_powerset_insert hiT, ← sum_add_distrib]
   refine sum_eq_zero fun S hS => ?_
   have hS' : S ⊆ T := mem_powerset.1 hS
@@ -219,19 +208,14 @@ lemma record_parity_eq_zero {T R : Finset ι} (h : ¬ T ⊆ R) : record (parity 
   rwa [insert_erase hiT] at this
 
 lemma record_sub (μ ν : (ι → Bool) → ℚ) (R : Finset ι) (v : R → Bool) :
-    record (fun ω => μ ω - ν ω) R v = record μ R v - record ν R v := by
-  unfold record; rw [← sum_sub_distrib]
-  refine sum_congr rfl fun ω _ => ?_; split_ifs <;> simp
+    record (fun ω => μ ω - ν ω) R v = record μ R v - record ν R v :=
+  congrFun (map_sub (recordLaw (res R)) μ ν) v
 
 lemma P_sub (μ ν : (ι → Bool) → ℚ) (Q : (ι → Bool) → Bool) :
     P (fun ω => μ ω - ν ω) Q = P μ Q - P ν Q := by
   unfold P; rw [← sum_sub_distrib]
   refine sum_congr rfl fun ω _ => ?_; split_ifs <;> simp
 
-/-- **Target 2: general record-determination theorem.** The records on the `R j` determine
-`P(Q)` over all nonnegative laws iff the coefficient condition holds: every `T` with nonzero
-coefficient lies inside some record. (⇒): nonnegative laws already detect every uncovered
-nonzero coefficient. -/
 theorem recordsDetermine_iff (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn Set.univ R Q ↔ ∀ T, coeff Q T ≠ 0 → ∃ j, T ⊆ R j := by
   refine ⟨fun h => ?_, fun h μ ν _ _ _ _ hr => P_eq_of_sameRecords_of_covered R Q h μ ν hr⟩
@@ -257,8 +241,6 @@ theorem recordsDetermine_iff (R : κ → Finset ι) (Q : (ι → Bool) → Bool)
   apply hc
   rw [← P_parity, hd, P_sub, heq, sub_self]
 
-/-- The signed version has the same criterion: the records determine `P(Q)` over nonnegative
-laws iff they determine it over all signed weights. -/
 theorem recordsDetermine_iff_signed (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn Set.univ R Q ↔
       ∀ μ ν : (ι → Bool) → ℚ, SameRecords R μ ν → P μ Q = P ν Q :=
@@ -268,7 +250,6 @@ theorem recordsDetermine_iff_signed (R : κ → Finset ι) (Q : (ι → Bool) �
 /-! ## Uniqueness of the coefficients -/
 
 omit [Fintype ι] in
-/-- The dual Möbius identity. -/
 theorem mobius_dual (T : Finset ι) : ∀ c : Finset ι → ℚ,
     ∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * ∑ T' ∈ S.powerset, c T' = c T := by
   induction T using Finset.induction_on with
@@ -294,8 +275,6 @@ theorem mobius_dual (T : Finset ι) : ∀ c : Finset ι → ℚ,
       ih (fun T' => c (insert a T'))]
     ring
 
-/-- **Uniqueness**: any representation of `Q` in the basis `[T ⊆ working parts]` has
-the inclusion–exclusion coefficients. -/
 theorem coeff_unique (Q : (ι → Bool) → Bool) (c : Finset ι → ℚ)
     (h : ∀ ω, qv Q ω = ∑ T : Finset ι, c T * qv (allWork T) ω) (T : Finset ι) :
     coeff Q T = c T := by
@@ -312,7 +291,6 @@ theorem coeff_unique (Q : (ι → Bool) → Bool) (c : Finset ι → ℚ)
   simp_rw [this]
   exact mobius_dual T c
 
-/-- Uniqueness for a representation listed over a finite family `L` of subsets. -/
 theorem coeff_of_repr (Q : (ι → Bool) → Bool) (L : Finset (Finset ι)) (a : Finset ι → ℚ)
     (h : ∀ ω, qv Q ω = ∑ T ∈ L, a T * qv (allWork T) ω) (T : Finset ι) :
     coeff Q T = if T ∈ L then a T else 0 := by
@@ -323,7 +301,6 @@ theorem coeff_of_repr (Q : (ι → Bool) → Bool) (L : Finset (Finset ι)) (a :
   rw [h ω, ← Finset.sum_subset (subset_univ L) hz]
   exact sum_congr rfl fun T hT => by simp [hT]
 
-/-- Covering read off a listed representation. -/
 theorem covered_of_repr (Q : (ι → Bool) → Bool) (L : Finset (Finset ι)) (a : Finset ι → ℚ)
     (h : ∀ ω, qv Q ω = ∑ T ∈ L, a T * qv (allWork T) ω) {κ : Type*} (R : κ → Finset ι)
     (hL : ∀ T ∈ L, ∃ j, T ⊆ R j) : ∀ T, coeff Q T ≠ 0 → ∃ j, T ⊆ R j := by
@@ -333,14 +310,11 @@ theorem covered_of_repr (Q : (ι → Bool) → Bool) (L : Finset (Finset ι)) (a
   · exact hL T hT
   · simp [hT] at hc
 
-/-! ## Target 3: admissible configurations -/
+/-! ## Admissible configurations -/
 
-/-- **Target 3 (sufficiency)**: a decomposition of `1_Q` on `G` into functions each depending
-only on one record's coordinates makes the records determine `P(Q)` on `G` (signed laws
-vanishing off `G` too; nonnegativity is not used). -/
 theorem recordsDetermineOn_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → Bool))
     (R : κ → Finset ι) (Q : (ι → Bool) → Bool) (f : κ → (ι → Bool) → ℚ)
-    (hf : ∀ j, DependsOn (R j) (f j)) (hQ : ∀ ω ∈ G, qv Q ω = ∑ j, f j ω) :
+    (hf : ∀ j, DependsOn (f j) (R j)) (hQ : ∀ ω ∈ G, qv Q ω = ∑ j, f j ω) :
     RecordsDetermineOn G R Q := by
   intro μ ν _ _ hμG hνG hr
   have key : ∀ w : (ι → Bool) → ℚ, (∀ ω, ω ∉ G → w ω = 0) →
@@ -358,7 +332,7 @@ theorem recordsDetermineOn_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → 
   rw [key μ hμG, key ν hνG]
   exact sum_congr rfl fun j _ => by rw [hr j]
 
-/-! ## Target 4: parallel groups -/
+/-! ## Parallel groups -/
 
 /-- "Some part of `S` works". -/
 def anyWork (S : Finset ι) (ω : ι → Bool) : Bool := decide (∃ i ∈ S, ω i = true)
@@ -386,7 +360,6 @@ lemma P_not (w : (ι → Bool) → ℚ) (E : (ι → Bool) → Bool) :
 lemma allWork_flip (T : Finset ι) (ω : ι → Bool) : allWork T (Determination.flip ω) = !anyWork T ω := by
   rw [Bool.eq_iff_iff]; simp [allWork, anyWork, Determination.flip]
 
-/-- A law is recovered from its total mass and the parallel-group probabilities. -/
 theorem point_eq (w : (ι → Bool) → ℚ) (ω₀ : ι → Bool) :
     w ω₀ = ∑ T : Finset ι, coeff (fun ω => decide (ω = Determination.flip ω₀)) T *
       (P w (fun _ => true) - P w (anyWork T)) := by
@@ -401,8 +374,6 @@ theorem point_eq (w : (ι → Bool) → ℚ) (ω₀ : ι → Bool) :
   rw [P_flip, show (fun ω => allWork T (Determination.flip ω)) = fun ω => !anyWork T ω from
     funext (allWork_flip T), P_not]
 
-/-- **Target 4 (corrected)**: two laws with the same total mass and the same
-`P(some part of S works)` for every `S` are equal. -/
 theorem law_eq_of_parallel (w w' : (ι → Bool) → ℚ)
     (htot : P w (fun _ => true) = P w' (fun _ => true))
     (h : ∀ S, P w (anyWork S) = P w' (anyWork S)) : w = w' := by
@@ -410,8 +381,6 @@ theorem law_eq_of_parallel (w w' : (ι → Bool) → ℚ)
   rw [point_eq w ω₀, point_eq w' ω₀, htot]
   simp_rw [h]
 
-/-- **Target 4 as stated is false**: the parallel-group probabilities never see the
-all-fail configuration, so they do not fix the total mass. -/
 theorem parallel_not_enough :
     ∃ w w' : (ι → Bool) → ℚ, (∀ ω, 0 ≤ w ω) ∧ (∀ ω, 0 ≤ w' ω) ∧
       (∀ S, P w (anyWork S) = P w' (anyWork S)) ∧ w ≠ w' := by
@@ -432,8 +401,8 @@ section Four
 /-- `Q0 = AB ∨ CD` on parts `A,B,C,D = 0,1,2,3`. -/
 def Q0 (ω : Fin 4 → Bool) : Bool := ω 0 && ω 1 || ω 2 && ω 3
 
-/-- `Q1 = AB ∨ CD ∨ BC`: the routes `A`, `B` and `C`, `D` of `Q0`, with a link added from just after `C` to just
-before `B`, usable in that direction only, so that `C`, `B` is the one new route. -/
+/-- `Q1 = AB ∨ CD ∨ BC`: the routes `A`, `B` and `C`, `D` of `Q0`, and the route `C`, `B` over a one-way link from just
+after `C` to just before `B`. -/
 def Q1 (ω : Fin 4 → Bool) : Bool := ω 0 && ω 1 || ω 2 && ω 3 || ω 1 && ω 2
 
 /-- Records `{A,B,C}` and `{B,C,D}`. -/
@@ -462,7 +431,6 @@ lemma allWork_univ4 (ω : Fin 4 → Bool) : allWork univ ω = (ω 0 && ω 1 && �
   · rintro ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ i
     fin_cases i <;> assumption
 
-/-- `Q0 = AB + CD − ABCD`. -/
 theorem Q0_repr (ω : Fin 4 → Bool) :
     qv Q0 ω = ∑ T ∈ ({{0, 1}, {2, 3}, univ} : Finset (Finset (Fin 4))),
       (if T = univ then -1 else 1) * qv (allWork T) ω := by
@@ -475,7 +443,6 @@ theorem Q0_repr (ω : Fin 4 → Bool) :
   simp only [qv_eq, allWork_pair, allWork_univ4, Q0]
   cases ω 0 <;> cases ω 1 <;> cases ω 2 <;> cases ω 3 <;> norm_num
 
-/-- `Q1 = AB + CD + BC − ABC − BCD`. -/
 theorem Q1_repr (ω : Fin 4 → Bool) :
     qv Q1 ω = ∑ T ∈ ({{0, 1}, {2, 3}, {1, 2}, {0, 1, 2}, {1, 2, 3}} : Finset (Finset (Fin 4))),
       (if T = {0, 1, 2} ∨ T = {1, 2, 3} then -1 else 1) * qv (allWork T) ω := by
@@ -519,8 +486,6 @@ theorem Q1_determined_R4 : RecordsDetermineOn Set.univ R4 Q1 :=
 /-- Admissible configurations: not all four parts work. -/
 def G4 : Set (Fin 4 → Bool) := {ω | ¬ ∀ i, ω i = true}
 
-/-- **Target 3 instance**: once "all four work" is excluded, `Q0` is determined by the records
-`{A,B,C}`, `{B,C,D}`, via `1_{Q0} = [AB] + [CD]` on `G4`. -/
 theorem Q0_determinedOn_G4 : RecordsDetermineOn G4 R2 Q0 := by
   refine recordsDetermineOn_of_decomp G4 R2 Q0 ![qv (allWork {0, 1}), qv (allWork {2, 3})] ?_ ?_
   · intro j

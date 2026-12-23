@@ -7,7 +7,8 @@ A scope report can show that an answer depends on a group of premises, and the e
 fixing which sets of premises suffice.  The two listed relational questions `one` and `two` have the same background,
 question and three hypothetical premises.  Their complete reports agree (`same_scope_report`): route, scope comparison
 and the three ablations.  The sets of premises that determine `yes` differ (`different_support_profiles`): any nonempty
-set for `one`, any set of at least two for `two`.  Other tags tell the two apart (`retagging_separates`).
+set for `one`, any set of at least two for `two`.  So no function of the report decides whether the first premise alone
+suffices (`no_singleton_decoder`).  Other tags tell the two apart (`retagging_separates`).
 -/
 
 set_option maxRecDepth 16000
@@ -36,19 +37,18 @@ def allAdded : List Status := [.hypothetical, .hypothetical, .hypothetical]
 theorem same_scope_report : askRelationalScoped one allAdded = askRelationalScoped two allAdded := by
   decide
 
-/-- Is `yes` determined when the premises in the bit mask `mask` are kept? -/
+/-- Does `askRelationalScoped` answer `determined yes` when the premises in the bit mask `mask` are kept?  A refusal
+counts as no. -/
 def yesOn (a : RelationalAsk) (mask : Nat) : Bool :=
   match (askRelationalScoped (a.keepPremises (fun j => mask.testBit j)) []).reply with
   | .answered (.determined .yes) _ => true
   | _ => false
 
-/-- The masks run through all subsets of the premises, in bit-mask order. -/
 theorem different_support_profiles :
     (List.range 8).map (yesOn one) = [false,true,true,true,true,true,true,true] ∧
     (List.range 8).map (yesOn two) = [false,false,false,true,false,true,true,true] := by
   decide
 
-/-- The fixed report does not determine even whether the first singleton suffices. -/
 theorem no_singleton_decoder :
     ¬ ∃ decode : ScopeReport RelationalRoute Verdict → Bool,
         ∀ a : RelationalAsk, decode (askRelationalScoped a allAdded) = yesOn a 1 := by

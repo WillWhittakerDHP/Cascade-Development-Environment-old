@@ -5,7 +5,9 @@ open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
 /-!
 # Limits of the k-witnessed hierarchy
 
-`kWitnessed_iff` needs finitely many situations, and on finitely many the hierarchy ends at their number.
+`kWitnessed_iff` needs finitely many situations: the finite subsets of `ℕ` have no obstruction, yet are not k-witnessed
+for any `k` (`kWitnessed_iff_needs_finite`). On finitely many situations every issue is witnessed at their number
+(`kWitnessed_card`).
 -/
 
 namespace Cascade.Inquiry.Issues.Limits.ObstructionBreaking
@@ -13,15 +15,12 @@ namespace Cascade.Inquiry.Issues.Limits.ObstructionBreaking
 open _root_.Inquiry.Resolution _root_.Organization.Incidence Issues.MentionSome Family.Expansion.Refinement
   ResidualPairs Issues.ObstructionBreaking
 
-/-- `kWitnessed_iff` needs `Finite W`: the finite subsets of `ℕ` have no obstruction, yet are not k-witnessed for
-any `k`. -/
 theorem kWitnessed_iff_needs_finite (k : ℕ) :
     (∀ S, IsObstruction {s : Set ℕ | s.Finite} S → S.ncard ≤ k) ∧
       ¬ KWitnessed k {s : Set ℕ | s.Finite} := by
   refine ⟨fun S hS => (finiteSets_no_obstruction.2.2 ⟨S, hS⟩).elim, fun h => ?_⟩
   exact Set.infinite_univ (h Set.univ fun T _ hT => Set.finite_of_encard_le_coe hT)
 
-/-- On a fixed finite type every issue is `card`-witnessed: strictness needs growing `W`. -/
 theorem kWitnessed_card {W : Type} [Fintype W] (I : Issue W) : KWitnessed (Fintype.card W) I := by
   rw [kWitnessed_iff]
   intro S _

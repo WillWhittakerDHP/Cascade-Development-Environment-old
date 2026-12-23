@@ -6,21 +6,17 @@ import Cascade.Reference.Evaluator
 /-!
 # Which presentations carry the native answers
 
-A presentation reads each of its cases as a native interpretation, `π : C → World`.  On a given input its admitted cases
-give the same answers as the native interpretations, to all polar questions taken together, exactly when every admitted
-interpretation is matched by a case in reference, existence and the attributes of the bearers referred to
+A presentation reads each of its cases as a native interpretation, `π : C → World`.  On a given input its admitted
+cases give the same answers as the native interpretations, to all polar questions taken together, exactly when every
+admitted interpretation is matched by a case in reference, existence and the attributes of the bearers referred to
 (`answers_eq_iff`).  The evaluator's verdict is then the verdict over the cases (`run_eq_presented`).
 
-Three presentations match every admitted interpretation of every input, so they keep the answers through any change of
-the input, such as withdrawal or correction of a report:
+Three presentations match every admitted interpretation of every input:
 
 * designation of a candidate that need not exist (`designation_covers`);
 * a dependent carrier, in which only existing bearers have attribute coordinates (`dependent_covers`);
 * relations, in which a description can designate any number of candidates and refers to one only if it is the only
   one designated and exists (`relational_covers`).
-
-This is about questions read through `π`.  A question that tells apart two cases with one native interpretation has no
-native counterpart.
 -/
 
 set_option autoImplicit false
@@ -135,6 +131,7 @@ theorem relational_covers (A : Atoms) (I : InputA) : Covers ofRelational A I := 
   · exact ((h.choose_spec.2 _).2 rfl).symm
   · cases hd : W.ref d with
     | none => rfl
-    | some b => exact (h ⟨b, Placement.EffectivePlacement.ref_ex hW.dom hW.exist hd, fun b' => by simp [hd, eq_comm]⟩).elim
+    | some b =>
+      exact (h ⟨b, Placement.EffectivePlacement.ref_ex hW.dom hW.exist hd, fun b' => by simp [hd, eq_comm]⟩).elim
 
 end Cascade.Reference.Designation.PresentationTransfer

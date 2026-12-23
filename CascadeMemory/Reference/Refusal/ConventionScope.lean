@@ -1,7 +1,7 @@
 import CascadeMemory.Reference.Refusal.Guards
 
 /-!
-# How far the conventions for out-of-scope inputs reach
+# Conventions for out-of-scope inputs
 
 The semantics reads an undeclared description as one that can only denote nothing.  Declaring such a description
 changes no admitted interpretation and no verdict when the input has one candidate list for each description, and

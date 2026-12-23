@@ -1,4 +1,5 @@
 import CascadeMemory.Choice.Transversal.BoundaryWitnesses
+import CascadeMemory.Settling.Obstructions.Limits
 
 /-!
 # When infinite access has a finite sufficient sub-choice
@@ -15,7 +16,8 @@ With finite outcome types, compact image ⇔ closed image (`isCompact_iff_isClos
 (`exists_finite_sufficient_iff_locallyCertified`). Local certificates imply sufficiency of all of
 `J` (`LocallyCertified.sufficient`). Neither hypothesis can be dropped: the ℕ example
 (`nat_locallyCertified`, `nat_no_finite`, hence `nat_profile_not_compact`) and the Cantor example
-(`cantor_profile_image_closed`, `cantor_not_certified_at_zero`, `cantor_no_finite`).
+(`cantor_profile_image_closed`, `cantor_no_finite`), where the certificate fails at the all-`false` point only
+(`cantor_not_certified_at_zero`, `cantor_certified_elsewhere`).
 
 **(C)** For `mentionSome R`, local certificates say: each case has a finite `F ⊆ J` and a response
 acceptable throughout its `F`-cell. This is exactly per-case settling with a per-case allowance
@@ -43,8 +45,6 @@ variable {X ι : Type} {O : ι → Type} [∀ i, TopologicalSpace (O i)] [∀ i,
 /-- The profile of `x` on the tests of `J`, a point of the product `Π i : J, O i`. -/
 def profile (t : ∀ i, X → O i) (J : Set ι) (x : X) : ∀ i : J, O i := fun i => t i x
 
-/-- The set of profiles agreeing with `x` on the tests of `F` that lie in `J` is open
-(a finite-coordinate cylinder over discrete factors). -/
 theorem isOpen_agree (t : ∀ i, X → O i) (J : Set ι) (F : Finset ι) (x : X) :
     IsOpen {f : ∀ i : J, O i | ∀ i : J, (i : ι) ∈ F → f i = t i x} := by
   have : {f : ∀ i : J, O i | ∀ i : J, (i : ι) ∈ F → f i = t i x} =
@@ -55,13 +55,6 @@ theorem isOpen_agree (t : ∀ i, X → O i) (J : Set ι) (F : Finset ι) (x : X)
   exact isOpen_set_pi (F.finite_toSet.preimage Subtype.val_injective.injOn)
     (fun _ _ => isOpen_discrete _)
 
-/-- **Compactness theorem (A).** Discrete outcome types, `I` downward closed, the profile image of
-`Γ` compact, and every `x ∈ Γ` with a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies in `I`:
-then one finite `K ⊆ J` has every `K`-cell of a point of `Γ` in `I`. This is the standard fact that a locally
-finitely determined verdict on a compact subspace of a product of discrete spaces depends on finitely many
-coordinates; its constructive counterpart is the fan theorem. Compare decision with certainty over compact data
-spaces (Kelly 1996); Moshkov's infinite information systems (Durdymyradov and Moshkov 2023) treat finite-dimensional
-problems and do not contain it. These references are recalled, not consulted. -/
 theorem exists_finset_of_isCompact {I : Set (Set X)}
     (hI : ∀ s u : Set X, u ⊆ s → s ∈ I → u ∈ I)
     (t : ∀ i, X → O i) (J : Set ι) (Γ : Set X)
@@ -91,8 +84,6 @@ theorem exists_finset_of_isCompact {I : Set (Set X)}
     have h2 : t i x = t i z := hz ⟨i, hFJ z z.2 hi⟩ hi
     exact h1.trans h2
 
-/-- With finite outcome types the product is compact Hausdorff, so a set of profiles is compact
-iff it is closed. -/
 theorem isCompact_iff_isClosed [∀ i, Finite (O i)] {J : Set ι} (S : Set (∀ i : J, O i)) :
     IsCompact S ↔ IsClosed S :=
   ⟨IsCompact.isClosed, IsClosed.isCompact⟩
@@ -106,20 +97,16 @@ section Sufficient
 variable {X ι O : Type}
 
 /-- **Local certificates**: every `x ∈ Γ` has a finite `F ⊆ J` whose joint cell of `x`
-in `Γ` lies in `I`. Without compactness this is the analogue of a finite tell-tale in inductive inference (Mukouchi
-1992, recalled, not consulted): finitely many readings certify each case, but no one finite choice need serve all. -/
+in `Γ` lies in `I`. -/
 def LocallyCertified (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ x ∈ Γ, ∃ F : Finset ι, ↑F ⊆ J ∧ jointCell t (↑F : Set ι) Γ x ∈ I
 
 variable {I : Issue X} {t : ι → X → O} {J : Set ι} {Γ : Set X}
 
-/-- **(B), necessity.** A finite sufficient `K ⊆ J` is a local certificate at every point
-(`F = K`). No compactness, no downward closure. -/
 theorem locallyCertified_of_sufficient {K : Finset ι} (hK : ↑K ⊆ J)
     (h : Sufficient I t (↑K : Set ι) Γ) : LocallyCertified I t J Γ :=
   fun x hx => ⟨K, hK, h x hx⟩
 
-/-- Local certificates make the whole choice `J` sufficient (its cells are smaller). -/
 theorem LocallyCertified.sufficient (hI : DownClosed I) (h : LocallyCertified I t J Γ) :
     Sufficient I t J Γ := by
   intro x hx
@@ -129,16 +116,12 @@ theorem LocallyCertified.sufficient (hI : DownClosed I) (h : LocallyCertified I 
 
 variable [TopologicalSpace O] [DiscreteTopology O]
 
-/-- **(A) + (B), `Sufficient` form.** Under compact profile image: a finite sufficient sub-choice
-exists iff local certificates hold. The direction `←` is (A): compact profile image and local
-certificates give a finite sufficient sub-choice. -/
 theorem exists_finite_sufficient_iff_locallyCertified (hI : DownClosed I)
     (hc : IsCompact ((fun x (i : J) => t i x) '' Γ)) :
     (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ) ↔ LocallyCertified I t J Γ :=
   ⟨fun ⟨_, hK, h⟩ => locallyCertified_of_sufficient hK h,
     exists_finset_of_isCompact (O := fun _ => O) hI t J Γ hc⟩
 
-/-- **(A), finite outcomes.** With `O` finite, a closed profile image suffices. -/
 theorem exists_finite_sufficient_of_isClosed [Finite O] (hI : DownClosed I)
     (hc : IsClosed ((fun x (i : J) => t i x) '' Γ)) (h : LocallyCertified I t J Γ) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ :=
@@ -151,17 +134,15 @@ end Sufficient
 
 section Boundary
 
-/-- ℕ, "is it `i`?": every point is certified by the single test `{x}`. -/
 theorem nat_locallyCertified :
-    LocallyCertified (mentionSome (fun x y : ℕ => x = y)) nT Set.univ Set.univ := by
+    LocallyCertified (mentionSome (fun x y : ℕ => x = y)) Limits.InfiniteFamily.t Set.univ Set.univ := by
   intro x _
   refine ⟨{x}, Set.subset_univ _, x, fun y hy => ?_⟩
   have := hy.2 x (by simp)
-  simpa [nT] using this
+  simpa [Limits.InfiniteFamily.t] using this
 
-/-- ℕ: no finite sub-choice is sufficient (two points outside `K` share every `K`-outcome). -/
 theorem nat_no_finite (K : Finset ℕ) :
-    ¬ Sufficient (mentionSome (fun x y : ℕ => x = y)) nT (↑K : Set ℕ) Set.univ := by
+    ¬ Sufficient (mentionSome (fun x y : ℕ => x = y)) Limits.InfiniteFamily.t (↑K : Set ℕ) Set.univ := by
   intro h
   obtain ⟨m, hm⟩ := Infinite.exists_notMem_finset K
   obtain ⟨m', hm'⟩ := Infinite.exists_notMem_finset (insert m K)
@@ -170,19 +151,16 @@ theorem nat_no_finite (K : Finset ℕ) :
   have b : m' = y := hy m' ⟨trivial, fun i hi => by
     have h1 : m' ≠ i := fun e => hm' (Finset.mem_insert_of_mem (e ▸ hi))
     have h2 : m ≠ i := fun e => hm (e ▸ hi)
-    simp [nT, h1, h2]⟩
+    simp [Limits.InfiniteFamily.t, h1, h2]⟩
   exact hm' (Finset.mem_insert.2 (Or.inl (b.trans a.symm)))
 
-/-- **Compactness is needed.** In the ℕ example local certificates hold but no finite sub-choice is
-sufficient; so, by the compactness theorem, the profile image is not compact. -/
 theorem nat_profile_not_compact :
-    ¬ IsCompact ((fun x (i : (Set.univ : Set ℕ)) => nT i x) '' (Set.univ : Set ℕ)) := by
+    ¬ IsCompact ((fun x (i : (Set.univ : Set ℕ)) => Limits.InfiniteFamily.t i x) '' (Set.univ : Set ℕ)) := by
   intro hc
   obtain ⟨K, -, hK⟩ :=
     (exists_finite_sufficient_iff_locallyCertified (mentionSome_down _) hc).2 nat_locallyCertified
   exact nat_no_finite K hK
 
-/-- Cantor: the profile image (image form) is closed. -/
 theorem cantor_profile_image_closed :
     IsClosed ((fun x (i : (Set.univ : Set ℕ)) => cT i x) '' (Set.univ : Set (ℕ → Bool))) := by
   have : ((fun x (i : (Set.univ : Set ℕ)) => cT i x) '' (Set.univ : Set (ℕ → Bool))) =
@@ -191,7 +169,6 @@ theorem cantor_profile_image_closed :
   rw [this]
   exact isClosed_univ
 
-/-- Cantor: the local certificate fails at the all-`false` point. -/
 theorem cantor_not_certified_at_zero (F : Finset ℕ) :
     jointCell cT (↑F : Set ℕ) Set.univ (fun _ => false) ∉ mentionSome cR := by
   rintro ⟨b, hb⟩
@@ -204,7 +181,6 @@ theorem cantor_not_certified_at_zero (F : Finset ℕ) :
   have := (h1.1 hb') m
   simp at this
 
-/-- Cantor: every other point is certified, by one test where it is `true`. -/
 theorem cantor_certified_elsewhere (x : ℕ → Bool) (hx : ∃ n, x n = true) :
     ∃ F : Finset ℕ, jointCell cT (↑F : Set ℕ) Set.univ x ∈ mentionSome cR := by
   obtain ⟨n, hn⟩ := hx
@@ -217,8 +193,6 @@ theorem cantor_certified_elsewhere (x : ℕ → Bool) (hx : ∃ n, x n = true) :
   · intro h; exact absurd h (by simp)
   · intro h; rw [h n] at this; exact absurd this (by simp)
 
-/-- **Local certificates are needed.** Cantor: closed (so compact) profile image, `J` sufficient,
-yet no finite sub-choice is sufficient; the certificate fails exactly at the all-`false` point. -/
 theorem cantor_boundary :
     IsClosed ((fun x (i : (Set.univ : Set ℕ)) => cT i x) '' (Set.univ : Set (ℕ → Bool))) ∧
     Sufficient (mentionSome cR) cT Set.univ Set.univ ∧
@@ -230,7 +204,6 @@ theorem cantor_boundary :
       exact cantor_not_certified_at_zero F hF,
     cantor_no_finite⟩
 
-/-- Local certificates are strictly stronger than sufficiency of `J` (Cantor). -/
 theorem sufficient_not_locallyCertified :
     ∃ (I : Issue (ℕ → Bool)) (t : ℕ → (ℕ → Bool) → Bool),
       DownClosed I ∧ Sufficient I t Set.univ Set.univ ∧
@@ -245,8 +218,6 @@ section Settling
 
 variable {X Y ι O : Type}
 
-/-- For `mentionSome R`, local certificates unfold to: a finite `F ⊆ J` and a response acceptable
-on every case of `Γ` agreeing with `x` on `F`. -/
 theorem locallyCertified_mentionSome_iff (R : X → Y → Prop) (t : ι → X → O) (J : Set ι)
     (Γ : Set X) :
     LocallyCertified (mentionSome R) t J Γ ↔
@@ -260,9 +231,6 @@ theorem locallyCertified_mentionSome_iff (R : X → Y → Prop) (t : ι → X �
     obtain ⟨F, hFJ, y, hy⟩ := h x hx
     exact ⟨F, hFJ, y, fun x' hx' => hy x' hx'.1 hx'.2⟩
 
-/-- The tests read along the route of `x` certify `x`: success at `x` within `J` and allowance `n`
-yields a finite `F ⊆ J` with at most `n` tests (those on `x`'s branch) and a response acceptable on
-`x`'s `F`-cell. -/
 theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O) (J : Set ι) :
     ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within J n → settlesAt R t σ Γ x →
       ∃ F : Finset ι, ↑F ⊆ J ∧ F.card ≤ n ∧
@@ -270,7 +238,7 @@ theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O
   classical
   intro σ
   induction σ with
-  | stop y => exact fun _ _ _ _ h => ⟨∅, by simp, by simp, y, fun x' hx' _ => h x' hx'⟩
+  | done y => exact fun _ _ _ _ h => ⟨∅, by simp, by simp, y, fun x' hx' _ => h x' hx'⟩
   | ask i k ih =>
     intro n Γ x hw h
     cases n with
@@ -285,9 +253,8 @@ theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O
       exact Set.insert_subset hiJ hFJ
 
 /-- Read the tests of `L` in order whatever the outcomes, then answer `y`. -/
-def readThen : List ι → Y → Strat ι O Y
-  | [], y => .stop y
-  | i :: L, y => .ask i (fun _ => readThen L y)
+abbrev readThen (L : List ι) (y : Y) : Strat ι O Y :=
+  Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList L fun _ => y
 
 theorem readThen_within (J : Set ι) (y : Y) :
     ∀ L : List ι, (∀ i ∈ L, i ∈ J) → (readThen (O := O) L y).Within J L.length
@@ -298,9 +265,9 @@ theorem readThen_within (J : Set ι) (y : Y) :
 theorem settlesAt_readThen (R : X → Y → Prop) (t : ι → X → O) (y : Y) (x : X) :
     ∀ (L : List ι) (Γ : Set X),
       settlesAt R t (readThen L y) Γ x ↔ ∀ x' ∈ Γ, (∀ i ∈ L, t i x' = t i x) → R x' y
-  | [], Γ => by simp [readThen, settlesAt]
+  | [], Γ => by simp [Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList, settlesAt]
   | i :: L, Γ => by
-      simp only [readThen, settlesAt]
+      simp only [Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.ofList, settlesAt]
       rw [settlesAt_readThen R t y x L]
       constructor
       · intro h x' hx' hag
@@ -311,8 +278,6 @@ theorem settlesAt_readThen (R : X → Y → Prop) (t : ι → X → O) (y : Y) (
         · exact hi
         · exact hag j hj
 
-/-- **(C), the per-case reading.** For `mentionSome R`, local certificates are exactly: each case
-of `Γ` admits a successful course within `J` at some allowance that may depend on the case. -/
 theorem locallyCertified_iff_forall_exists_settlesAt (R : X → Y → Prop) (t : ι → X → O)
     (J : Set ι) (Γ : Set X) :
     LocallyCertified (mentionSome R) t J Γ ↔
@@ -337,7 +302,6 @@ theorem locallyCertified_of_pointSettleable (R : X → Y → Prop) (t : ι → X
     let ⟨σ, hw, hs⟩ := h x hx
     ⟨n, σ, hw, hs⟩
 
-/-- Uniform settleability (any `J`, possibly infinite, any allowance) gives local certificates. -/
 theorem locallyCertified_of_settleable (R : X → Y → Prop) (t : ι → X → O) (J : Set ι)
     (n : ℕ) (Γ : Set X) (h : Settleable R t J n Γ) :
     LocallyCertified (mentionSome R) t J Γ :=
@@ -345,9 +309,6 @@ theorem locallyCertified_of_settleable (R : X → Y → Prop) (t : ι → X → 
 
 variable [TopologicalSpace O] [DiscreteTopology O]
 
-/-- **(C), settling.** Compact profile image, local certificates and some response: one finite
-`K ⊆ J` read in full settles `Γ` within `K.card` readings (with access `K`, hence with access `J`).
--/
 theorem exists_settleable_of_isCompact [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
     (J : Set ι) (Γ : Set X) (hc : IsCompact ((fun x (i : J) => t i x) '' Γ))
     (h : LocallyCertified (mentionSome R) t J Γ) :
@@ -364,8 +325,6 @@ theorem exists_settleable_of_isCompact [Nonempty Y] (R : X → Y → Prop) (t : 
   · rw [← Finset.length_toList]
     exact Settling.FreeAccess.settleable_readAll R t J K.toList (fun i hi => hKJ (Finset.mem_toList.1 hi)) Γ hcell
 
-/-- **(C), the equivalence.** Under compact profile image and `[Nonempty Y]`: settleable with
-access `J` at some allowance ⇔ local certificates. -/
 theorem settleable_iff_locallyCertified_of_isCompact [Nonempty Y] (R : X → Y → Prop)
     (t : ι → X → O) (J : Set ι) (Γ : Set X) (hc : IsCompact ((fun x (i : J) => t i x) '' Γ)) :
     (∃ n, Settleable R t J n Γ) ↔ LocallyCertified (mentionSome R) t J Γ :=
@@ -391,7 +350,6 @@ def lT (j : ℕ) (w : List Bool) : Option Bool := w[j]?
 /-- The acceptable response names the string exactly. -/
 def lR (w v : List Bool) : Prop := w = v
 
-/-- Every string `w` is certified by the tests `0, …, |w|`. -/
 theorem list_locallyCertified : LocallyCertified (mentionSome lR) lT Set.univ Set.univ := by
   intro w _
   refine ⟨Finset.range (w.length + 1), Set.subset_univ _, w, fun v hv => ?_⟩
@@ -408,7 +366,6 @@ theorem list_locallyCertified : LocallyCertified (mentionSome lR) lT Set.univ Se
   · exact hag j hj
   · rw [List.getElem?_eq_none_iff.2 (by omega), List.getElem?_eq_none_iff.2 (by omega)]
 
-/-- No set of at most `n` tests certifies the all-`false` string of length `n + 1`. -/
 theorem list_no_small_certificate (n : ℕ) (F : Finset ℕ) (hF : F.card ≤ n) :
     ¬ ∃ y, ∀ v ∈ (Set.univ : Set (List Bool)),
       (∀ i ∈ F, lT i v = lT i (List.replicate (n + 1) false)) → lR v y := by
@@ -429,7 +386,6 @@ theorem list_no_small_certificate (n : ℕ) (F : Finset ℕ) (hF : F.card ≤ n)
   have := congrArg (fun l : List Bool => l[j]?) e
   simp [hj] at this
 
-/-- `PointSettleable` asks for one allowance for all cases, a local certificate for one per case. -/
 theorem list_not_pointSettleable (n : ℕ) :
     ¬ PointSettleable lR lT Set.univ n (Set.univ : Set (List Bool)) := by
   intro h
@@ -438,7 +394,6 @@ theorem list_not_pointSettleable (n : ℕ) :
     certificate_of_settlesAt_card lR lT Set.univ σ n Set.univ _ hw hs
   exact list_no_small_certificate n F hF ⟨y, hy⟩
 
-/-- **Separation.** Local certificates hold, yet no single allowance gives pointwise settling. -/
 theorem locallyCertified_not_pointSettleable :
     LocallyCertified (mentionSome lR) lT Set.univ (Set.univ : Set (List Bool)) ∧
       ∀ n, ¬ PointSettleable lR lT Set.univ n (Set.univ : Set (List Bool)) :=

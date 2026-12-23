@@ -4,14 +4,17 @@ import Cascade.Answer.Readings
 # Which verdict a supplied reading licenses
 
 Several records read under one common reading form one reading space: `cons x σ` asks every record to hold at `x`
-under the same `σ`.  The consuming contract is that of `Form.Joint.JInput.exists_adequate_iff`, for any reading
-space with polar answers: the supplied reading is relative, and every relative reading gives the verdict.
-Three situations then come apart.
+under the same `σ`.  A supplied reading licenses a verdict when it is relative and every relative reading gives the
+verdict, as in `Form.Joint.JInput.exists_adequate_iff`, here for any reading space with polar answers.  This holds
+exactly when the supplied reading is relative, the space is invariant and the reading gives the verdict
+(`licensed_iff`).
 
-* No relative reading: invariance holds vacuously, and nothing is licensed.
-* The records exclude every member under every reading in the contracts: `noAdmissible` is licensed, which is not an
-  answer.  If they do so only under the supplied reading, nothing is licensed.
-* An answer is licensed exactly when the supplied reading is relative, the answer is forced, and no other is possible.
+* If no reading is relative, invariance holds vacuously, and nothing is licensed.
+* `noAdmissible` is licensed exactly when the supplied reading is relative and the records exclude every member under
+  every reading in the contracts (`licensed_noAdmissible_iff`).  If they do so only under the supplied reading, nothing
+  is licensed.
+* An answer is licensed exactly when the supplied reading is relative, the answer is forced, and no other is possible
+  (`licensed_determined_iff`).
 -/
 
 set_option autoImplicit false

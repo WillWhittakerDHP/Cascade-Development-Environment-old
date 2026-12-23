@@ -1,15 +1,18 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.Threshold
 
 /-!
-# What the two-report threshold does not decide, and what it needs when staying is not free
+# Two reports: which change, and the threshold when staying is not free
+
+* `which_change_open`: with two parts, both off at first and at least one on later, a change of either part alone is
+  most plausible.
+* `changed_mostPlausible_staying_dear`: when staying is not free, "changed" can be among the most plausible although the
+  cheapest reconciling change costs more than either error, so `changed_mostPlausible_iff_of_refl` needs `c w w = 0`.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.RankedRuns.TwoReport
 
-/-- Two parts, both off at first and at least one on later: a change of either part alone is most plausible, so that
-the subject changed is settled and which part changed is not. -/
 theorem which_change_open :
     best (law fun a b : Bool × Bool => (if a.1 = b.1 then 0 else 1) + if a.2 = b.2 then 0 else 1)
       (reports {(false, false)} {w | w.1 = true ∨ w.2 = true} 2 2) =
@@ -17,12 +20,10 @@ theorem which_change_open :
   have hφ (w : Bool × Bool) : w ∈ {w : Bool × Bool | w.1 = true ∨ w.2 = true} ↔ w.1 = true ∨ w.2 = true := ⟨id, id⟩
   ext h
   rw [best, Set.mem_ofPred_eq]
-  simp only [rank, stepCost, pen, law, reports, Fintype.sum_bool, Fin.sum_univ_one, Set.mem_singleton_iff, Set.mem_insert_iff, run2, hφ]
+  simp only [rank, stepCost, pen, law, reports, Fintype.sum_bool, Fin.sum_univ_one, Set.mem_singleton_iff,
+    Set.mem_insert_iff, run2, hφ]
   revert h; decide
 
-/-- All costs of a step are `10` but that from `true` to `false`, and both error costs are `1`. The cheapest
-reconciling change costs `10`, more than either error, and is still most plausible, because rejecting one report
-leaves a dear step. It is not once the step that rejects both reports is free. -/
 theorem changed_mostPlausible_staying_dear :
     let c (x : ℕ∞) (a b : Bool) : ℕ∞ := if a = true ∧ b = false then x else 10
     (∃ h, MostPlausible (law (c 10)) (reports {false} {true} 1 1) h ∅) ∧

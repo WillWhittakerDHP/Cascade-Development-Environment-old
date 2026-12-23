@@ -3,18 +3,23 @@ import Mathlib
 /-!
 # Transporting a law along a change of description
 
-`Γ : Set X` is a background family, `f : X → Y` a change of description, `L : Set X` a law.
-`Ω = f '' Γ` is the coarse family, `K = f '' (Γ ∩ L)` the lawful coarse family.
+`Γ : Set X` is a background family, `f : X → Y` a change of description, `L : Set X` a law. `Ω = f '' Γ` is the coarse
+family, `K = f '' (Γ ∩ L)` the lawful coarse family.
 
 * `may` / `must`: existential and universal reading of the law over a coarse case's fibre.
-* `descends`: some coarse predicate decides the law throughout `Γ` (truth descent).
+* `Descends`: some coarse predicate decides the law throughout `Γ` (truth descent).
 * `descends_iff_*`: truth descent ⇔ `Γ ∩ f⁻¹ K ⊆ L` ⇔ `may = must` on `Ω`.
-* `Local`, `hull`: conjunctions of predicates each factoring through one of a family of
-  views `π u : Y → Z u` (windows of coordinates are the special case of restrictions),
-  and the local hull `⋂ u, π u ⁻¹' (π u '' K)`.
-* `localDescends_iff`: a law has a truth-preserving translation into the local language iff
-  it descends and `Ω ∩ hull K = K`.
-* conjunction, negation and restriction-by-evidence results.
+* `Local`, `hull`: conjunctions of predicates each factoring through one of a family of views `π u : Y → Z u` (windows
+  of coordinates are the special case of restrictions), and the local hull `⋂ u, π u ⁻¹' (π u '' K)`.
+* `localDescends_iff`: a law has a truth-preserving translation into the local language iff it descends and
+  `Ω ∩ hull K = K`.
+* Images commute with a conjunction if one conjunct descends (`lawImage_inter_of_descends`), and can fail to otherwise
+  (`collapse_conjunction_failure`).
+* A translation is correct after every restriction of the background iff it decides the law case by case
+  (`forall_restrict_iff`); for one restriction the condition is a common witness in each fibre
+  (`restrict_common_witness_iff`), which a union of whole fibres of `Γ` satisfies (`restrict_saturated`).
+* `invisible_iff`: when a law leaves the coarse family unchanged.
+* Descent and the hull condition are independent (`descent_without_locality`, `locality_without_descent`).
 -/
 
 namespace Cascade.LawTransport
@@ -23,9 +28,7 @@ open Set
 
 variable {X Y : Type*}
 
-/-- The lawful coarse family.  That `f` redescribes the same subject is supplied with `f`: a reindexing or a retained
-tuple (`f` injective) keeps every law (`descends_of_injective`), forgetting distinctions can lose one, and nothing here
-tells either from a physical change of the subject, which a map between cases can also represent. -/
+/-- The lawful coarse family. -/
 def lawImage (Γ : Set X) (f : X → Y) (L : Set X) : Set Y := f '' (Γ ∩ L)
 
 /-- Existential reading over the fibre in `Γ`. -/
@@ -45,7 +48,6 @@ theorem may_iff_mem_lawImage (Γ : Set X) (f : X → Y) (L : Set X) (y : Y) :
   · rintro ⟨x, hx, rfl, hL⟩; exact ⟨x, ⟨hx, hL⟩, rfl⟩
   · rintro ⟨x, ⟨hx, hL⟩, rfl⟩; exact ⟨x, hx, rfl, hL⟩
 
-/-- Negation exchanges the two readings. -/
 theorem may_compl_iff (Γ : Set X) (f : X → Y) (L : Set X) (y : Y) :
     may Γ f Lᶜ y ↔ ¬ must Γ f L y := by
   unfold may must; push Not; rfl
@@ -68,22 +70,18 @@ theorem descends_iff_may_eq_must (Γ : Set X) (f : X → Y) (L : Set X) :
   · rintro h x ⟨hx, hy⟩
     exact h x hx ((may_iff_mem_lawImage _ _ _ _).2 hy) x hx rfl
 
-/-- When the law descends, the lawful coarse family is its canonical translation. -/
 theorem descends_lawImage {Γ : Set X} {f : X → Y} {L : Set X} (h : Descends Γ f L) :
     ∀ x ∈ Γ, x ∈ L ↔ f x ∈ lawImage Γ f L := by
   intro x hx
   exact ⟨fun hL => ⟨x, ⟨hx, hL⟩, rfl⟩,
     fun hy => (descends_iff_preimage Γ f L).1 h ⟨hx, hy⟩⟩
 
-/-- Any truth-preserving translation, restricted to `Ω`, is the lawful coarse family. -/
 theorem lawImage_eq_of_translation {Γ : Set X} {f : X → Y} {L : Set X} {L' : Set Y}
     (h : ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L') : lawImage Γ f L = f '' Γ ∩ L' := by
   ext y; constructor
   · rintro ⟨x, ⟨hx, hL⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, (h x hx).1 hL⟩
   · rintro ⟨⟨x, hx, rfl⟩, hy⟩; exact ⟨x, ⟨hx, (h x hx).2 hy⟩, rfl⟩
 
-/-- The existentially transported restriction is always available with the unrestricted
-target language: `f '' (Γ ∩ L) = f '' Γ ∩ lawImage Γ f L`, whether or not the law descends. -/
 theorem lawImage_eq_inter (Γ : Set X) (f : X → Y) (L : Set X) :
     lawImage Γ f L = f '' Γ ∩ lawImage Γ f L := by
   ext y; constructor
@@ -97,8 +95,6 @@ theorem lawImage_inter_subset (Γ : Set X) (f : X → Y) (L M : Set X) :
   rintro y ⟨x, ⟨hx, hL, hM⟩, rfl⟩
   exact ⟨⟨x, ⟨hx, hL⟩, rfl⟩, ⟨x, ⟨hx, hM⟩, rfl⟩⟩
 
-/-- If one conjunct descends, images commute with the conjunction: its lawful
-representatives are all the representatives of a fibre. -/
 theorem lawImage_inter_of_descends {Γ : Set X} {f : X → Y} {L M : Set X}
     (hL : Descends Γ f L) :
     lawImage Γ f (L ∩ M) = lawImage Γ f L ∩ lawImage Γ f M := by
@@ -106,8 +102,6 @@ theorem lawImage_inter_of_descends {Γ : Set X} {f : X → Y} {L M : Set X}
   rintro y ⟨hyL, x, ⟨hx, hM⟩, rfl⟩
   exact ⟨x, ⟨hx, (descends_lawImage hL x hx).2 hyL, hM⟩, rfl⟩
 
-/-- Two cases collapsed to one coarse case, each satisfying a different law:
-each image contains the coarse case, the image of the conjunction is empty. -/
 theorem collapse_conjunction_failure :
     let Γ : Set Bool := univ
     let f : Bool → Unit := fun _ => ()
@@ -119,8 +113,6 @@ theorem collapse_conjunction_failure :
 
 /-! ## Evidence -/
 
-/-- A fixed translation is correct after every restriction of the background iff it
-decides the law case by case. (The proof uses only singleton restrictions.) -/
 theorem forall_restrict_iff {Γ : Set X} {f : X → Y} {L : Set X} {L' : Set Y} :
     (∀ E ⊆ Γ, f '' (E ∩ L) = f '' E ∩ L') ↔ ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L' := by
   constructor
@@ -137,8 +129,6 @@ theorem forall_restrict_iff {Γ : Set X} {f : X → Y} {L : Set X} {L' : Set Y} 
   · intro h E hE
     exact lawImage_eq_of_translation (fun x hx => h x (hE hx))
 
-/-- For one restriction `E`, the existentially transported law stays exact iff every coarse
-fibre meeting the evidence and the law separately meets them jointly. -/
 theorem restrict_common_witness_iff (Γ : Set X) (f : X → Y) (L E : Set X) (hE : E ⊆ Γ) :
     f '' (E ∩ L) = f '' E ∩ lawImage Γ f L ↔
       ∀ x ∈ E, ∀ x' ∈ Γ ∩ L, f x = f x' → ∃ z ∈ E ∩ L, f z = f x := by
@@ -154,18 +144,12 @@ theorem restrict_common_witness_iff (Γ : Set X) (f : X → Y) (L E : Set X) (hE
       obtain ⟨z, hz, hfz⟩ := h x hx x' hx' hfx.symm
       exact ⟨z, hz, hfz⟩
 
-/-- Evidence visible through the description (a union of whole fibres of `Γ`) keeps the
-existentially transported law exact. -/
 theorem restrict_saturated (Γ : Set X) (f : X → Y) (L : Set X) (B : Set Y) :
     f '' (Γ ∩ f ⁻¹' B ∩ L) = f '' (Γ ∩ f ⁻¹' B) ∩ lawImage Γ f L := by
   rw [restrict_common_witness_iff Γ f L _ inter_subset_left]
   rintro x ⟨hx, hB⟩ x' ⟨hx', hL⟩ hfx
   exact ⟨x', ⟨⟨hx', by rw [Set.mem_preimage, ← hfx]; exact hB⟩, hL⟩, hfx.symm⟩
 
-/-- An invisible contribution: a law can shrink the detailed family while leaving the coarse
-family unchanged. Then the answer field `q '' (Γ ∩ L)` of any question `q = q' ∘ f` equals
-`q '' Γ` (the law does not shrink any such field); answers that are not functions of the coarse
-family, such as counts of detailed cases, can still change. -/
 theorem invisible_iff (Γ : Set X) (f : X → Y) (L : Set X) :
     lawImage Γ f L = f '' Γ ↔ ∀ x ∈ Γ, ∃ x' ∈ Γ ∩ L, f x' = f x := by
   constructor
@@ -203,9 +187,6 @@ theorem hull_least (π : ∀ u, Y → Z u) {K S : Set Y} (hS : Local π S) (hK :
   have := mem_iInter.1 (hK hy') u
   simpa [Set.mem_preimage, e] using this
 
-/-- **Composition.** A law has a translation into the local language deciding it throughout
-the background iff (i) it descends and (ii) the lawful coarse family is cut out of the coarse
-family by its local hull. -/
 theorem localDescends_iff (π : ∀ u, Y → Z u) (Γ : Set X) (f : X → Y) (L : Set X) :
     (∃ L' : Set Y, Local π L' ∧ ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L') ↔
       Descends Γ f L ∧ f '' Γ ∩ hull π (lawImage Γ f L) = lawImage Γ f L := by
@@ -224,8 +205,6 @@ theorem localDescends_iff (π : ∀ u, Y → Z u) (Γ : Set X) (f : X → Y) (L 
     · have : f x ∈ lawImage Γ f L := heq ▸ ⟨⟨x, hx, rfl⟩, hy⟩
       exact (descends_lawImage hd x hx).2 this
 
-/-- Existential transport alone: the lawful coarse family is locally expressible relative to
-`Ω` iff `Ω ∩ hull K = K`. -/
 theorem relLocal_iff (π : ∀ u, Y → Z u) (Ω K : Set Y) (hK : K ⊆ Ω) :
     (∃ L' : Set Y, Local π L' ∧ Ω ∩ L' = K) ↔ Ω ∩ hull π K = K := by
   constructor
@@ -235,9 +214,7 @@ theorem relLocal_iff (π : ∀ u, Y → Z u) (Ω K : Set Y) (hK : K ⊆ Ω) :
     · exact subset_inter hK (subset_hull π K)
   · intro h; exact ⟨_, hull_local π K, h⟩
 
-/-- The two conditions are independent.
-(a) Truth descends along the identity, yet the coupled law `x 0 = x 2` on `Bool³` is not a
-conjunction of predicates on the windows `{0,1}` and `{1,2}` (both projections are full). -/
+/-- The restrictions of `x : Fin 3 → Bool` to the windows `{0, 1}` and `{1, 2}`. -/
 def overlapWindows : Fin 2 → (Fin 3 → Bool) → (Fin 2 → Bool) :=
   fun u x => if u = 0 then ![x 0, x 1] else ![x 1, x 2]
 
@@ -261,8 +238,6 @@ theorem descent_without_locality :
   have hx' : x 0 = x 2 := hx
   rw [h0, h2] at hx'; exact Bool.noConfusion hx'
 
-/-- (b) A constant description makes the lawful image trivially local while the law does
-not descend: one fibre holds lawful and unlawful cases. -/
 theorem locality_without_descent :
     let f : Bool → Unit := fun _ => ()
     let π : Unit → Unit → Unit := fun _ _ => ()

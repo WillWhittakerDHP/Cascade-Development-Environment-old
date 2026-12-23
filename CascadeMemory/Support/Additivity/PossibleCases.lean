@@ -3,17 +3,17 @@ import CascadeMemory.Support.Additivity.ClassesOfGrounds
 /-!
 # The possible cases under a fault bound
 
-Establishment of `C` says that every possible case lies in `C` (`established_iff_subset`).  It also holds when no case is
-possible, and then for every `C`; that is explosion and no warrant.  The verdict that needs a possible case is
-`Field.Determined`, and it is establishment of `C` without establishment of `∅` (`determined_iff`).  So each law of
-`ClassesOfGrounds` stated as an equivalence for all `C` passes to it, applied to `C` and to `∅`; monotony in the grounds
-does not (`added_ground_loses_determined`).
+Establishment of `C` says that every possible case lies in `C` (`established_iff_subset`), so it holds for every `C`
+when no case is possible.  `Field.Determined` needs a possible case: it is establishment of `C` without establishment
+of `∅` (`determined_iff`).  Adding a ground can lose it (`added_ground_loses_determined`).
 
-For a condition that passes to smaller fault sets, a case is graded by the units it falsifies.  The grade is computed
-from contents and producers, composes by union when grounds are added (`leastFaults_union`), and a case is possible iff
-its grade meets the condition and the bound (`mem_possibleCases_iff`).  Raising the bound, withdrawing grounds and
-weakening the condition drop no case (`possibleCases_mono`), so they never settle an open question (`never_settles`);
-what can settle one is a supplied ground, a lower bound or a stronger condition.
+For a condition that passes to smaller fault sets, a case is graded by the units it falsifies.  The grade composes by
+union when grounds are added (`leastFaults_union`), and a case is possible iff its grade meets the condition and the
+bound (`mem_possibleCases_iff`).  Raising the bound, withdrawing grounds and weakening the condition drop no case
+(`possibleCases_mono`), so they never settle an open question (`never_settles`).
+
+If the bound counts only faulty units with present grounds, learning that a unit without present grounds is faulty
+changes nothing (`established_iff_count_present`).
 -/
 
 set_option autoImplicit false
@@ -37,7 +37,6 @@ theorem possibleCases_mono (hk : k ≤ k') (hT : T' ⊆ T) (hc : ∀ m F, cond m
     possibleCases c u k T cond ⊆ possibleCases c u k' T' cond' :=
   fun m ⟨F, h, hF, hm⟩ => ⟨F, hc m F h, hF.trans hk, fun g hg => hm g (hT hg)⟩
 
-/-- Establishment under any faults whatever is sufficient for establishment under a restriction of them. -/
 theorem Established.of_imp (h : Established c u C k T cond) (hc : ∀ m F, cond' m F → cond m F) :
     Established c u C k T cond' :=
   established_iff_subset.2 ((possibleCases_mono le_rfl subset_rfl hc).trans (established_iff_subset.1 h))
@@ -70,8 +69,6 @@ theorem mem_possibleCases_iff (h : ∀ m F F', F ⊆ F' → cond m F' → cond m
     exact ⟨h m _ F this hc, (card_le_card this).trans hF⟩
   · exact fun ⟨hc, hk⟩ => ⟨_, hc, hk, leastFaults_subset_iff.1 subset_rfl⟩
 
-/-- When `k` bounds the faults of present reporters only, learning that a unit with no present ground is faulty changes
-nothing.  In `Established` it spends one unit of the bound (`FaultUnitLimits.absent_unit_fault_rescues`). -/
 theorem established_iff_count_present {v : U} (hv : v ∉ T.image u) :
     Established c u C k T ↔ ∀ m F, v ∈ F → #(F ∩ T.image u) ≤ k → (∀ g ∈ T, u g ∉ F → m ∈ c g) → m ∈ C := by
   constructor
@@ -107,7 +104,6 @@ theorem reserve_of_determined [DecidableEq U] [DecidableEq G] {b : G}
   exact FaultAdditive.reserve c u C ⟨k, h.1, fun h' => hb ⟨h', fun h0 =>
     h.2 (established_of_subset c u ∅ (erase_subset _ _) h0)⟩⟩
 
-/-- Ground `b` says that the value is `b`. -/
 theorem added_ground_loses_determined :
     Field.Determined (possibleCases (fun b : Bool => {b}) id 0 {true}) (· ∈ ({true} : Set Bool)) True ∧
       possibleCases (fun b : Bool => ({b} : Set Bool)) id 0 univ = ∅ := by

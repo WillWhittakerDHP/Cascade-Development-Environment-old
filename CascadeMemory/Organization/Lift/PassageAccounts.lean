@@ -1,13 +1,18 @@
 import CascadeMemory.Organization.Lift.Passage
 
 /-!
-# What an account of a middle whole must keep
+# What determines passage through a middle whole
 
-Whether something gets through a middle whole is fixed by the two facts "linked to X" and "linked to Z" only when the
-passage relates all pairs of members or none (the types of the members outside being nonempty).  Otherwise the arrival
-and departure witnesses count, and, for a class of partners, which of their rectangles the passage meets.  Knowing the
-verdicts for one class of partners fixes those for another, perhaps through a part of the middle, exactly when each
-new rectangle is a union of old ones.
+* Whether something gets through a middle whole is fixed by the two facts "linked to `X`" and "linked to `Z`" exactly
+  when the passage relates all pairs of members or none, the types of the members outside being nonempty
+  (`through_fixed_by_links_iff`).
+* The verdicts for a class `Q` of partners on `Y` fix those for a class `Q'` on `Y'` exactly when each rectangle of `Q'`
+  is a union of rectangles of `Q` (`agree_class_imp_iff`).  With `Q' = {q}` and `Y' = Y` this concerns one further
+  partner, and with `Q' = Q` and `Y' ⊆ Y` a part of the middle.
+* Something can get through although no arrival witness is a departure witness and the passage does not connect the
+  middle (`through_of_unmet_of_disconnected`).
+* The verdict does not fix the witnesses, and verdict and witnesses together do not fix the verdicts for other partners
+  (`verdict_witnesses_profile`).
 -/
 
 set_option autoImplicit false
@@ -40,26 +45,23 @@ theorem through_fixed_by_links_iff [Nonempty A] [Nonempty C] {Y : Set M} {P : M 
         fun ⟨_, _, y, hy, y', hy', _, _, _, hP, _⟩ => h y hy y' hy' hP
       exact iff_of_false (key q) (key q')
 
-/-- With `Q' = {q}` and `Y' = Y` a partner is added; with `Q' = Q` and `Y' ⊆ Y` only a part of the middle is used.
-Passage from a part `Y₁` to a part `Y₂` is the case of partners whose `R` ends in `Y₁` and whose `S` begins in `Y₂`. -/
 theorem agree_class_imp_iff {Q : Set (Partner A M C)} {Y : Set M} {Q' : Set (Partner A' M C')} {Y' : Set M} :
     (∀ P P' : M → M → Prop, (∀ q ∈ Q, Through q.R P q.S q.X Y q.Z ↔ Through q.R P' q.S q.X Y q.Z) →
         ∀ q ∈ Q', Through q.R P q.S q.X Y' q.Z ↔ Through q.R P' q.S q.X Y' q.Z) ↔
       ∀ q ∈ Q', Arr q.R q.X Y' ×ˢ Dep q.S Y' q.Z ∈ UnionClosure ((fun UV => UV.1 ×ˢ UV.2) '' rects Q Y) := by
-  simp_rw [agree_class_iff_profileEq_A008]
+  simp_rw [agree_class_iff_profileEq]
   have : (∀ q ∈ Q', Arr q.R q.X Y' ×ˢ Dep q.S Y' q.Z ∈ UnionClosure ((fun UV => UV.1 ×ˢ UV.2) '' rects Q Y)) ↔
-      Tests (toA008 Y' '' Q') ⊆ UnionClosure (Tests (toA008 Y '' Q)) := by
-    rw [tests_toA008, tests_toA008]
+      Tests (partnerRel Y' '' Q') ⊆ UnionClosure (Tests (partnerRel Y '' Q)) := by
+    rw [tests_partnerRel, tests_partnerRel]
     exact ⟨by rintro h _ ⟨_, ⟨q, hq, rfl⟩, rfl⟩; exact h q hq, fun h q hq => h ⟨_, ⟨q, hq, rfl⟩, rfl⟩⟩
   rw [this, ← profileEq_imp_iff_subset_unionClosure (U := Unit)]
   exact ⟨fun h L L' => h (fun y y' => L () (y, y')) fun y y' => L' () (y, y'), fun h P P' => h _ _⟩
 
-/-- One passage, from 0 to 1, in a middle whose member 2 is joined to nothing. -/
 theorem through_of_unmet_of_disconnected :
     let P : Fin 3 → Fin 3 → Prop := fun y y' => y = 0 ∧ y' = 1
     let R : Unit → Fin 3 → Prop := fun _ y => y = 0
     let S : Fin 3 → Unit → Prop := fun y _ => y = 1
-    Through R (Relation.ReflTransGen (restrict Set.univ P)) S Set.univ Set.univ Set.univ ∧
+    Through R (Relation.ReflTransGen (Cascade.Excursion.Confinement.Within Set.univ P)) S Set.univ Set.univ Set.univ ∧
       Arr R Set.univ Set.univ ∩ Dep S Set.univ Set.univ = ∅ ∧ ¬ Relation.EqvGen P 0 2 := by
   refine ⟨(through_point _ trivial trivial).2 (.single ⟨trivial, trivial, rfl, rfl⟩), ?_, fun h => ?_⟩
   · exact Set.eq_empty_of_forall_notMem fun y ⟨⟨_, _, _, h⟩, _, _, _, h'⟩ => absurd (h.symm.trans h') (by decide)
@@ -71,7 +73,6 @@ theorem through_of_unmet_of_disconnected :
       | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
     exact absurd ((this 0 2 h).2 rfl) (by decide)
 
-/-- The verdict does not fix the witnesses, and verdict and witnesses together do not fix what other partners find. -/
 theorem verdict_witnesses_profile :
     let all : Unit → Bool → Prop := fun _ _ => True
     let one : Unit → Bool → Prop := fun _ y => y = true

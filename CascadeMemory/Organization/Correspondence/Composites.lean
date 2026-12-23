@@ -3,7 +3,19 @@ import Organization.Correspondence
 import Organization.Occurrence
 import Mathlib.Data.Fintype.BigOperators
 
-/-! RR-07 retrospective comparisons on Cascade 1.0.1. All native definitions are imported. -/
+/-!
+# Composites along a correspondence, over occurrences, and under an allowed set of classes
+
+* `right_back_iff_all_left`: for one right factor `S`, the back condition `CBack C S` is necessary and sufficient for
+  every coarse composite `R ; S` to lift, whatever the left factor `R`.  The other inclusion holds under covering
+  (`Organization.Correspondence.transR_comp_le`).
+* `all_composites_iff_of_incident`: a nonempty correspondence transports all composites exactly iff it covers and
+  no coarse element has two fine partners.  An empty one does so trivially (`all_composites_empty`).  Transport can be
+  exact for all composites while transported identity relates two distinct coarse points
+  (`seam_with_exact_composition`).
+* `spanFibreEquiv`, `span_fibre_card`: composites of identified occurrences are counted by a sum over the middle value.
+* `allowed_class_iff`, `class_agreement_iff`: what class atoms report when only some signatures are allowed.
+-/
 
 namespace Cascade.Organization.Correspondence.Composites
 
@@ -16,8 +28,6 @@ def AllComposites : Prop :=
   ∀ (R S : A → A → Prop) x z,
     transR C (comp R S) x z ↔ comp (transR C R) (transR C S) x z
 
-/-- The historical right back condition becomes necessary when every left test is available.
-Only the direction that repairs a coarse composite is quantified. -/
 theorem right_back_iff_all_left (S : A → A → Prop) :
     CBack C S ↔ ∀ (R : A → A → Prop) x z,
       comp (transR C R) (transR C S) x z → transR C (comp R S) x z := by
@@ -34,8 +44,6 @@ theorem right_back_iff_all_left (S : A → A → Prop) :
     change m = b at hm
     exact ⟨c', hm ▸ hmc', hc'z⟩
 
-/-- A nonempty incidence transports every binary composite exactly iff it covers the fine
-carrier and no coarse middle is shared by two distinct fine middles. -/
 theorem all_composites_iff_of_incident (hn : ∃ a x, C a x) :
     AllComposites C ↔ Organization.Grain.Covers C ∧
       ∀ (x : B) (a b : A), C a x → C b x → a = b := by
@@ -68,8 +76,6 @@ theorem all_composites_empty (hn : ¬ ∃ a x, C a x) : AllComposites C := by
   · rintro ⟨a, _, hax, _⟩; exact False.elim (hn ⟨a, x, hax⟩)
   · rintro ⟨_, ⟨a, _, hax, _⟩, _⟩; exact False.elim (hn ⟨a, x, hax⟩)
 
-/-- One fine point incident to both coarse points. Composition is uniformly exact although
-transported fine identity relates the two distinct coarse points. -/
 theorem seam_with_exact_composition :
     let C : Unit → Bool → Prop := fun _ _ => True
     AllComposites C ∧ transR C Eq false true ∧ (false : Bool) ≠ true := by
@@ -84,8 +90,8 @@ section Occurrences
 open _root_.Organization.Occurrence
 variable {A B C U V : Type} (l : U → A × B) (r : V → B × C)
 
-/-- For identified, composable occurrences one can decompose over the actual middle value.
-The equivalence keeps both tokens, including parallel choices with the same three positions. -/
+/-- The composable pairs of occurrences from `a` to `c`, sorted by their middle value.  Both occurrences are kept, so
+parallel pairs with the same three positions stay distinct. -/
 def spanFibreEquiv (a : A) (c : C) :
     fibre (spanEnds l r) (a,c) ≃ (Σ b : B, fibre l (a,b) × fibre r (b,c)) where
   toFun p := ⟨(l p.val.val.1).2,
@@ -116,10 +122,6 @@ open _root_.Organization.Perspectives Cascade.PriorArt.Harel
 variable {P D : Type} {Cl : P → Type} (cls : (p : P) → D → Cl p → Prop)
 variable (allow : Set ((p : P) → Set (Cl p)))
 
-/-- A class atom reports exactly the positive memberships of bearers whose signature is allowed.  So a negative
-readout has two sources: the classification does not put the bearer in the class, or the supplied allowability leaves
-out the bearer's realized signature.  Neither says whether the listing of bearers or of their classes is exhaustive,
-which is a further supply. -/
 theorem allowed_class_iff (p : P) (c : Cl p) (d : D) :
     SetMeans (AllowOrg allow) (allowModel cls allow) (.cls p c) (.atom d) ↔
       sig cls d ∈ allow ∧ cls p d c := by
@@ -137,7 +139,6 @@ theorem allowed_class_iff (p : P) (c : Cl p) (d : D) :
     let s : ASig allow := ⟨sig cls d, ha⟩
     exact ⟨⟨.cell s, rfl⟩, .single ⟨s, hc, rfl⟩, rfl⟩
 
-/-- Agreeing on all class readouts only demands permission for positively classified bearers. -/
 theorem class_agreement_iff :
     (∀ p c d, SetMeans (AllowOrg allow) (allowModel cls allow) (.cls p c) (.atom d)
       ↔ cls p d c) ↔

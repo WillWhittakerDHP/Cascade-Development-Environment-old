@@ -7,11 +7,10 @@ Learnings are restricted to events an observation `O` can decide: preimages `O �
 A cell `a` is *good at t* when every retained history (in `HK`) observed as `a` satisfies
 `C` at `t` (vacuously so if no retained history is observed as `a`).
 
-A report is safe to forget at `t`, over every observable learning consistent with the
-retained record, iff either no retained history lies in a good cell, or every
-withdrawal-compatible history (in `HKr`) lying in a good cell satisfies `C` at `t`.
-The two histories that would make `r` needed may lie in *different* cells: a learning can
-be a union of cells.  With `O = id` this is the pair condition of
+A report is safe to forget at `t`, over every observable learning consistent with the retained record, iff either no
+retained history lies in a good cell, or every withdrawal-compatible history (in `HKr`) lying in a good cell satisfies
+`C` at `t`.  The two histories that would make the report needed may lie in *different* cells, since a learning can be a
+union of cells (`single_cell_form_insufficient`).  With `O = id` this is the pair condition of
 `Forgetting.never_needed_consistent_iff`.
 -/
 
@@ -48,9 +47,6 @@ theorem observable_never_needed_iff (HK HKr : Set Η) (O : Η → α) (C : Η �
     · rintro h' ⟨h'r, h'A⟩
       exact hall h' h'r (fun h hK he => hw h ⟨hK, by rw [Set.mem_preimage, he]; exact h'A⟩)
 
-/-- The single-cell form ("no cell contains both a retained history holding at `t` and a
-withdrawal-only history failing at `t`") is not enough: the two can sit in different cells.
-Histories `0,1`, observation `id`, `HK = {0}`, `HKr = {0,1}`, `C h _ := h = 0`. -/
 theorem single_cell_form_insufficient :
     let HK : Set (Fin 2) := {0}
     let HKr : Set (Fin 2) := Set.univ

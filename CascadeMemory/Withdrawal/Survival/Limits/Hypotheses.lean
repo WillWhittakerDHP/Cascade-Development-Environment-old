@@ -1,17 +1,18 @@
 import CascadeMemory.Withdrawal.Survival.Futures
 
 /-!
-# B005 critic-2 probes on WithdrawalSurvival: which hypotheses are needed
+# Hypotheses of the survival statements
 
-Research Lean (not adopted), commission B005, participant critic-2.
+Over the infinite catalogue `Cascade.Support.Infinite` every premise is irrelevant, so that withdrawing irrelevant
+premises can lose the exclusion there (`irrelevant_withdraw_needs_finite`): on a complete catalogue it cannot
+(`sameFuture_sdiff_of_irrelevant`).  That a single withdrawal keeps the exclusion iff the premise is not essential
+(`single_withdraw_iff_not_essential`) needs the catalogue to exclude: withdrawing `0` from the empty catalogue does not
+keep an exclusion, and `0` is not essential (`single_withdraw_needs_excludes`).
 -/
 
 namespace Cascade.Withdrawal.Survival.Limits
 open Cascade.Support
 
-/-- **P6.** Finiteness is needed for "withdrawing irrelevant premises keeps the verdict": in the
-release's infinite countermodel every premise of `ℕ` is irrelevant, `ℕ` excludes, yet withdrawing
-all of them loses the exclusion. -/
 theorem irrelevant_withdraw_needs_finite :
     (∀ p, ¬ Relevant Set.univ Infinite.prem Infinite.q Set.univ (Set.univ : Set ℕ) p) ∧
       Excludes Set.univ Infinite.prem Infinite.q Set.univ (Set.univ : Set ℕ) ∧
@@ -22,8 +23,6 @@ theorem irrelevant_withdraw_needs_finite :
   obtain ⟨n, hn, -⟩ := (Infinite.excludes_iff ∅).1 h 0
   exact hn
 
-/-- **P7.** "Single withdrawal keeps the exclusion iff `p` is not essential" needs `C` to exclude:
-for the empty catalogue, withdrawing `0` does not keep an exclusion, and `0` is not essential. -/
 theorem single_withdraw_needs_excludes :
     ¬ Excludes Set.univ Infinite.prem Infinite.q Set.univ ((∅ : Set ℕ) \ {0}) ∧
       ¬ Essential Set.univ Infinite.prem Infinite.q Set.univ (∅ : Set ℕ) 0 := by

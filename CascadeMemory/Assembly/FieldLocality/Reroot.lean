@@ -7,8 +7,9 @@ import Cascade.TreeFamily
 * `rerootAsg` relabels the admissible assignments of `T` as those of `T.reroot p`, bijectively (`rerootEquiv`,
   `image_rerootAsg`); its inverse is `Tree.unreroot`.  It carries the labelled subtree at the node to the inside half at
   the new root (`asgAt_rerootAsg`) and the value at the node to the new root value (`valAt_rerootAsg`).
-* `node_cut_image`: the fibre product at a non-root node for the family `{s | T.Fits s}` itself; `amalg_own`,
-  `amalg_own_plain`.
+* `node_cut_image`: at a non-root node, the family `{s | T.Fits s}` itself is the join, over the value at the node, of
+  the family of the node's subtree and that of the rest of the tree seen from the node.  So it amalgamates there
+  (`amalg_own`, and `amalg_own_plain` in terms of assignments of `T`).
 * `sep_fits_peel`: the statement of `Tree.separator_fits`, one subtree at a time, with `iface_of_ins_ident` and
   `ins_image_cut` and without the feasible values that `Tree.separator` computes (`Examples/RerootChecks.lean`).
 * `edge_cut_iff_node_cut`: an edge cut, with the parent's value on both sides, is a node cut.
@@ -165,8 +166,6 @@ theorem asgAt_append (b : α) (kb m : Labels α) (j : ℕ) (q : List ℕ) (hj : 
   simp only [asgAt]
   rw [Labels.nth_append_lt kb m j hj]
 
-/-- The labelled subtree of `s` at `u` is the inside half, at the cut after `u`'s own subtrees, of the relabelled
-assignment. -/
 theorem asgAt_rerootAsg : ∀ (p : List ℕ) (T u : Tree α) (s : α × Labels α), p ≠ [] →
     T.sub p = some u → T.Fits s →
     asgAt s p = some (((T.reroot p).cut u.kids.len).ins (rerootAsg p s))
@@ -195,7 +194,6 @@ theorem asgAt_rerootAsg : ∀ (p : List ℕ) (T u : Tree α) (s : α × Labels �
       rw [asgAt_append b kb _ j q hj]
       simp only [asgAt, hnth]
 
-/-- Here `p` may be empty. -/
 theorem valAt_rerootAsg (p : List ℕ) (T u : Tree α) (s : α × Labels α) (hu : T.sub p = some u)
     (hs : T.Fits s) : valAt s p = some (rerootAsg p s).1 := by
   cases p with
@@ -206,10 +204,6 @@ theorem valAt_rerootAsg (p : List ℕ) (T u : Tree α) (s : α × Labels α) (hu
 
 /-! ## The fibre product at a non-root node, on the tree's own family -/
 
-/-- The image of `T`'s own family under "u's labelled subtree, the rest seen from u" is the
-join, over u's value, of u's subtree family and the family of the rest of `T` with `u` as a leaf
-(that rest is rooted at `u`: `u`'s values, one subtree). The inside coordinate is `T`'s own
-restriction to `u`'s subtree (`asgAt_rerootAsg`). -/
 theorem node_cut_image (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = some u) (hne : p ≠ []) :
     ∃ (c' : α → α → Bool) (t' : Tree α),
       (T.reroot p).kids = u.kids.append (.cons c' t'.vals t'.kids .nil) ∧
@@ -237,9 +231,6 @@ theorem amalg_own (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = som
   obtain ⟨c', t', -, h⟩ := node_cut_image T hp hne
   exact amalg_of_image_eq_join (nodeSurgery T p u.kids.len) _ _ h
 
-/-- Amalgamation at `u`, plainly: two admissible assignments of `T` with the same value at `u` have a
-third admissible assignment with the first one's labelled subtree at `u` (in `T`'s coordinates)
-and the second one's rest. -/
 theorem amalg_own_plain (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p = some u) (hne : p ≠ [])
     (s s' : α × Labels α) (hs : T.Fits s) (hs' : T.Fits s') (he : valAt s p = valAt s' p) :
     ∃ s'', T.Fits s'' ∧ asgAt s'' p = asgAt s p ∧
@@ -254,8 +245,6 @@ theorem amalg_own_plain (T : Tree α) {p : List ℕ} {u : Tree α} (hp : T.sub p
 
 /-! ## The separator, by peeling subtrees through the interface-value form -/
 
-/-- A root value extends through a one-subtree tree iff it
-is a local value and some compatible child value extends through the subtree. -/
 theorem one_edge (vals : List α) (c : α → α → Bool) (tv : List α) (tk : Forest α) (a : α) :
     (∃ x, (⟨vals, .cons c tv tk .nil⟩ : Tree α).Fits x ∧ x.1 = a) ↔
       a ∈ vals ∧ ∃ b, (∃ l, (⟨tv, tk⟩ : Tree α).Fits (b, l)) ∧ c a b = «true» := by
@@ -270,7 +259,6 @@ theorem one_edge (vals : List α) (c : α → α → Bool) (tv : List α) (tk : 
     exact ⟨(a, .cons b kb .nil),
       (Tree.fits_edge_join vals c ⟨tv, tk⟩ .nil a b kb .nil).2 ⟨hb, ⟨ha, trivial⟩, hc⟩, rfl⟩
 
-/-- The root values of a tree at the cut after its first subtree. -/
 theorem peel_step (vals : List α) (c : α → α → Bool) (tv : List α) (tk rest : Forest α) (a : α) :
     (∃ l, (⟨vals, .cons c tv tk rest⟩ : Tree α).Fits (a, l)) ↔
       (∃ x, (⟨vals, .cons c tv tk .nil⟩ : Tree α).Fits x ∧ x.1 = a) ∧
@@ -309,10 +297,6 @@ theorem sep_fits_peel (vals : List α) : ∀ (F : Forest α) (a : α),
 
 /-! ## An edge cut, with the parent's value on both sides, is a node cut -/
 
-/-- The edge-cut pair `((a, ka), (p, ra))`, joined by the edge's compatibility, is in the edge
-join iff the node-cut pair `((p, [a, ka]), (p, ra))` — the parent's value placed on both sides — is in
-the join over equality of the parent's value. The node-cut pair is the cut of the tree after its
-first subtree (`node_pair_is_cut`). -/
 theorem edge_cut_iff_node_cut (vals : List α) (c : α → α → Bool) (t : Tree α) (rest : Forest α)
     (p a : α) (ka ra : Labels α) :
     ((a, ka), (p, ra)) ∈ join {x | t.Fits x} {y | (⟨vals, rest⟩ : Tree α).Fits y}

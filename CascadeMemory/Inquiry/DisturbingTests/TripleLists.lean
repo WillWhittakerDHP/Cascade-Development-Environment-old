@@ -9,7 +9,7 @@ exactly the values of `(a, b)`, and "`a`, then `c`" those of `(a, c)`. Every lis
 two does, and none does as much as both (`maximal_lists`). The strategy that gains
 on all lists reads `a` first, which leaves its question open but singles out the test to perform (`witness_after_A`).
 If `a` becomes readable only after `k ≥ 1` destructive tests, the incompatible maximal lists remain and the gain is
-gone (`Delayed.blocks`): what is lost is reading the selector before a destructive test is spent.
+gone (`Delayed.blocks`).
 
 All effects here are idempotent and any two states are told apart by one test, yet some targets are settled by no
 strategy (`Triple.pairs_not_enough`). So a target need not be settleable because it is constant on the classes of
@@ -82,7 +82,7 @@ theorem Triple.pairs_not_enough :
       exact ht _ _ ⟨trivial, trivial, hn⟩ he
     clear ht
     induction t with
-    | stop => exact ⟨false, false, false, true, by decide, rfl⟩
+    | done => exact ⟨false, false, false, true, by decide, rfl⟩
     | ask e k ih =>
       cases e with
       | A =>
@@ -126,7 +126,7 @@ theorem blocks (k : ℕ) :
       ∀ a b b' c, model.run t ((a, b, c), k + 1) = model.run t ((a, b', c), k + 1) := by
     intro t
     induction t with
-    | stop => exact .inl fun _ _ _ _ => rfl
+    | done => exact .inl fun _ _ _ _ => rfl
     | ask e t ih =>
       cases e with
       | A => simpa [Model.run, model] using ih false

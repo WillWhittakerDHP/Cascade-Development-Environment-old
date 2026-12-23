@@ -3,16 +3,13 @@ import CascadeMemory.MinimalFailure.Fit.Offsets
 import CascadeMemory.MinimalFailure.Fit.Occurrences
 
 /-!
-# Sharp bound for finitely many exact values per round (critic, B047)
+# Sharp bound for finitely many exact values per round
 
-`finC_minFail_card_le` gives `m (k + 1)`. The sharp bound is `max (k + 1) (m k)`:
-a hypothesis with a non-critical round in `S` has at most `k` critical rounds
-(the rescuing parameters of distinct critical rounds are distinct and all lie in
-the non-critical round's `k` values). For `k = 1` this is the exact-offset bound
-`max 2 m`. Attained: `finC_sharp` (`m ≥ 2`, `k ≥ 1`, `m k` rounds); for `m = 1`
-the classical `k + 1` example (`finC_allButOne`). So for `m ≥ 2` and `k ≥ 1` neither `m (k + 1)` nor `m k + 1` is
-attained; the latter is what `finC_helly` gives when the at most `m k` pairs of a hypothesis and a value that a round
-admits are taken as the values of a single hypothesis. Also `offsets_sharp_one`: `max 2 m` is attained at `m = 1`.
+With at most `k` admissible values per round, a minimal failure under `m` hypotheses has at most `max (k + 1) (m k)`
+rounds (`finC_minFail_card_le_max`).  A hypothesis with a non-critical round in `S` has at most `k` critical rounds
+(`finC_crit_card_le_of_noncrit`).  For `k = 1` this is the exact-offset bound `max 2 m`.  The bound is attained:
+`finC_sharp` (`m ≥ 2`, `k ≥ 1`, `m k` rounds); `finC_allButOne` (`m = 1`, `k + 1` rounds).  So for `m ≥ 2` and `k ≥ 1`
+the bound `m (k + 1)` of `finC_minFail_card_le` is not attained.  `offsets_sharp_one`: `max 2 m` is attained at `m = 1`.
 -/
 
 namespace Cascade.MinimalFailure
@@ -28,7 +25,6 @@ theorem finC_crit_card_le_of_noncrit (D : P → ι → Finset X) (p : P) (k : �
   rw [finC, Set.encard_coe_eq_coe_finsetCard] at h
   exact (Nat.cast_le.1 h).trans (hk t)
 
-/-- **Sharp finite-values bound**: `|S| ≤ max (k + 1) (m k)`. -/
 theorem finC_minFail_card_le_max [Fintype P] (D : P → ι → Finset X) (k : ℕ)
     (hk : ∀ p i, (D p i).card ≤ k) {S : Finset ι} (h : MinFail (finC D) S) :
     S.card ≤ max (k + 1) (Fintype.card P * k) := by
@@ -45,7 +41,7 @@ theorem finC_minFail_card_le_max [Fintype P] (D : P → ι → Finset X) (k : �
     simp only [Finset.sum_const, smul_eq_mul, Finset.card_univ] at this
     exact le_max_of_le_right this
 
-/-- Sharpness data: hypothesis `p` owns the block `{p} × Fin k`; round `(p, j)` allows
+/-- Hypothesis `p` has the block `{p} × Fin k`; round `(p, j)` allows
 `{0..k} \ {j}` under `p`; every other round allows `{0..k-1}` under `p`. -/
 def finSharp (m k : ℕ) : Fin m → Fin m × Fin k → Finset ℕ :=
   fun p r => if r.1 = p then (Finset.range (k + 1)).erase r.2 else Finset.range k
@@ -84,7 +80,6 @@ theorem finC_sharp (m k : ℕ) (hm : 2 ≤ m) (hk : 1 ≤ k) :
       exact ⟨fun h => hjj (Fin.ext h.symm), by omega⟩
     · simp [hqp]
 
-/-- `max 2 m` is attained at `m = 1` too (two rounds with different exact values). -/
 theorem offsets_sharp_one :
     MinFail (offC (fun (i : Fin 2) (_ : Unit) => (i : ℝ))) (Finset.univ : Finset (Fin 2)) := by
   refine ⟨?_, ?_⟩

@@ -9,10 +9,10 @@ import CascadeMemory.Withdrawal.SurvivalDepth
 
 The minimal withdrawals that lose an exclusion are the inclusion-minimal violation sets of the unwanted situations, for
 any catalogue (`minimals_losses_eq`).  In a finite catalogue the supports are the minimal transversals of these sets and
-these sets are the minimal transversals of the supports (`mutual_blockers`), so the other violation sets do not affect
-which sets are supports.  When all unwanted situations have the same violation set, its singletons are the supports
-(`isSupport_iff_of_viol_eq`) and it is the only minimal loss (`minimal_loss_iff_of_viol_eq`); one case rejected by
-reports from several sources is such an exclusion (`viol_sources`), where losing the exclusion admits the case.
+these sets are the minimal transversals of the supports (`mutual_blockers`).  When all unwanted situations have the same
+violation set, its singletons are the supports (`isSupport_iff_of_viol_eq`) and it is the only minimal loss
+(`minimal_loss_iff_of_viol_eq`).  When the premise of a source is that all its retained claims hold, the violation set
+of `x` is the set of its blockers (`viol_sources`).
 -/
 
 set_option autoImplicit false
@@ -75,7 +75,6 @@ theorem minimal_loss_iff_of_viol_eq {B D : Set P} (hne : ∃ m ∈ base, q m ∈
   simp only [not_excludes_diff_iff_of_viol_eq hne h]
   exact ⟨fun hD => (hD.eq_of_subset subset_rfl hD.prop).symm, fun e => e ▸ ⟨subset_rfl, fun _ hT _ => hT⟩⟩
 
-/-- The premise of a source is that all its retained claims hold. -/
 theorem viol_sources {S Q Y : Type} (R : Finset (S × Q)) (holds : Q → Y → Prop) (x : Y) :
     viol (fun s y => ∀ c, (s, c) ∈ R → holds c y) Set.univ x = SurvivalDepth.blockers R holds x := by
   ext s

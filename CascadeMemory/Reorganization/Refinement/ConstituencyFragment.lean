@@ -9,8 +9,8 @@ the renaming (`orgOK_false`, `mapOrg_eq_mapConst`).
 For such questions, constraints that read only constituency, and laws that read no organization, all nesting can be
 removed from an organization whose hierarchy is acyclic: make every blob atomic and place at it its constituents
 (`semanticAnswer_flatten`).  The result is well formed exactly when no bearer is a constituent of two blobs
-(`flatten_wellFormed_iff`), which nested blobs with a common constituent violate.  In it every constituent of a blob is a
-member (`flatten_memAtom_iff`), so member atoms can change.
+(`flatten_wellFormed_iff`), which nested blobs with a common constituent violate.  In it every constituent of a blob is
+a member (`flatten_memAtom_iff`), so member atoms can change.
 -/
 
 set_option autoImplicit false

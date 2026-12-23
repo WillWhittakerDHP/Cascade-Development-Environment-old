@@ -4,16 +4,13 @@ import Mathlib.Algebra.Group.End
 /-!
 # Selecting among entries that contradict one another
 
-A rule keeps the entries `K` of a family `Γ` of retained entries and drops the others.  When it keeps at least one, it
-excludes some case that an entry admits unless every entry kept admits all the cases any entry admits
-(`selection_loses_nothing_iff`).  This uses no symmetry and holds of a priority order as well.  Without keeping an
-entry a rule can do otherwise: the union of the entries does not depend on their order, excludes no admitted case and is
-consistent once some entry is.
+A rule keeps the entries `K` of a family `Γ` of entries and drops the others.  Every case that some entry admits is
+admitted by all the entries kept exactly when each entry kept admits all the cases any entry admits; for `K = ∅` both
+sides hold (`selection_loses_nothing_iff`).
 
-Symmetry decides how many entries are kept.  If the entries are alike up to a renaming of the cases, a rule that
-respects both renamings keeps none of them or all (`invariant_selection`), and all together retain the contradiction.  To
-keep only some of them, and so perhaps reach a consistent result, a rule has to break the symmetry, as a priority order
-does; by the first theorem it still excludes an admitted case, if none of the entries kept admits them all.
+Suppose that any two entries are exchanged by a permutation of the entries together with a renaming of the cases that
+leaves the family as it is.  Then a rule that respects all such permutations and renamings keeps none of the entries
+or all of them (`invariant_selection`).
 -/
 
 set_option autoImplicit false
@@ -22,14 +19,11 @@ namespace Cascade.Inquiry.Revision
 
 variable {ι M : Type*}
 
-/-- For `K = ∅` both sides hold. -/
 theorem selection_loses_nothing_iff (Γ : ι → Set M) (K : Set ι) :
     ⋃ i, Γ i ⊆ ⋂ i ∈ K, Γ i ↔ ∀ i ∈ K, Γ i = ⋃ j, Γ j := by
   rw [Set.subset_iInter₂_iff]
   exact forall₂_congr fun i _ => ⟨(Set.subset_iUnion Γ i).antisymm, fun h => h.ge⟩
 
-/-- `sel` is unchanged when the entries are permuted and the cases renamed.  Under permutations of the entries alone it
-could still prefer an entry for its content. -/
 theorem invariant_selection (sel : (ι → Set M) → Set ι)
     (hsel : ∀ Γ (σ : Equiv.Perm ι) (π : Equiv.Perm M), sel (fun i => π '' Γ (σ i)) = σ ⁻¹' sel Γ) (Γ : ι → Set M)
     (hΓ : ∀ i j, ∃ (σ : Equiv.Perm ι) (π : Equiv.Perm M), σ i = j ∧ ∀ k, π '' Γ (σ k) = Γ k) :

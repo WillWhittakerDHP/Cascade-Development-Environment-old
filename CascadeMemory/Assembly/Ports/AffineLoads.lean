@@ -2,14 +2,15 @@ import CascadeMemory.Assembly.Ports.AffineWriterReader
 import CascadeMemory.Assembly.Ports.Junctions
 
 /-!
-# What an affine writer's loads settle
+# Loads of an affine writer
 
 Proportional readers in parallel load an affine writer as one reader of their total conductance (`mem_junction_Rd_iff`).
-What a reader draws belongs to the arrangement (`draw_eq_zero_iff`), and the assembled family shows whether the writer
-is at its unloaded port state but not whether it kept its unloaded value (`wport_eq_unloaded_iff`,
-`value_not_of_family`).  The two port laws and the balance together fix the value when `1 + R g ≠ 0`; for `R ≠ 0` no
-two of them bound it (`value_open_without_each`, `value_eq_of_storage`).  Dividing by it is needed: over the integers a
-source with two loads can have no operating point (`no_integer_operating_point`).
+When `1 + R g ≠ 0` the reader draws nothing iff `E g = 0` (`draw_eq_zero_iff`).  The assembled family determines whether
+the writer is at its unloaded port state (`wport_eq_unloaded_iff`), but not whether it kept its unloaded value
+(`value_not_of_family`).  For `R ≠ 0` every value satisfies any two of the writer's law, the reader's law and the
+balance (`value_open_without_each`).  When `1 + R g ≠ 0` the two laws and the imbalance `i - j`, what a store at the
+connection takes up, fix the value (`value_eq_of_storage`).  Over the integers a source with two loads can have no
+operating point (`no_integer_operating_point`).
 -/
 
 set_option autoImplicit false
@@ -38,14 +39,12 @@ theorem value_not_of_family [LinearOrder K] [IsStrictOrderedRing K] :
   have h1 : ∀ m ∈ Cons (1 : K) 0 1, m.1 = 1 := by simp [ideal_writer_loaded]
   exact ⟨h, h1, fun m hm => by rw [h1 m (h ▸ hm)]; norm_num⟩
 
-/-- The writer's law and the balance, the reader's law and the balance, and the two laws, each without the third. -/
 theorem value_open_without_each (hR : R ≠ 0) (v : K) :
     (∃ i j, (v, i) ∈ W E R ∧ i = j) ∧ (∃ i j, (v, j) ∈ Rd g ∧ i = j) ∧ ∃ i j, (v, i) ∈ W E R ∧ (v, j) ∈ Rd g := by
   have h : (v, (E - v) / R) ∈ W E R := by simp [W, mul_div_cancel₀ _ hR]
   have h' : (v, g * v) ∈ Rd g := rfl
   exact ⟨⟨_, _, h, rfl⟩, ⟨_, _, h', rfl⟩, _, _, h, h'⟩
 
-/-- `i - j` is what a store at the connection takes up; the balance `i = j` says that there is none. -/
 theorem value_eq_of_storage (h : 1 + R * g ≠ 0) (hm : m ∈ Amal E R g) :
     m.1 = (E - R * (m.2.1 - m.2.2)) / (1 + R * g) := by
   obtain ⟨h1, h2⟩ := mem_Amal.1 hm

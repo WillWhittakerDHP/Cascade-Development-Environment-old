@@ -7,13 +7,11 @@ import Cascade.Observation
 # Logs with few admitted dates, observers who see part of the world, and eviction
 
 * For one replacement with distinct occupants, two act times have the same target at every admitted date iff
-  no admitted date separates them; the dated address is literally coarsest iff the admitted dates meet every
-  interval `(t, t']`, `t < t'` (`sameTarget_repl_iff`, `sameTarget_repl_eq_iff`).
+  no admitted date separates them; only equal act times have the same target iff the admitted dates meet every
+  interval `(t, t']`, `t < t'` (`sameTarget_repl_iff`, `sameTarget_repl_eq_iff`), as they do when every date
+  is admitted.
 * A decoder that sees only `o w` recovers the targets iff `o` resolves each target and the record recovers
-  them for a decoder that sees `w` (`exists_dec_observed_iff`, for a nonempty type of constituents).  So the
-  restriction decides whether an exact record exists and leaves the coarsest one, `canon`, as it was.
-  A supplement the observer keeps joins `o w`; there need be no coarsest supplement
-  (`Cascade.Withdrawal.Records.Correction.no_coarsest_retained`).
+  them for a decoder that sees `w` (`exists_dec_observed_iff`, for a nonempty type of constituents).
 * Evicting replacements later than `t` leave the occupancy at `t` alone (`foldl_evictHist_of_later`).
 -/
 

@@ -2,26 +2,23 @@ import CascadeMemory.Organization.Redescription.RelaxedSection
 import Organization.Redescription.WithoutSection
 
 /-!
-# A003 — joint conservativity without a relaxed section: the bipartite split
+# Joint conservativity without a relaxed section: the bipartite split
 
-Coarse: one open, settled holder `2`, the release's one-holder presentation
-`Form.Pres.OneHolder.P`.  Fine `Pf`: `2` becomes a closed whole of two open parts `5`, `6`
-(existence unsettled), with the exclusions `(5,5)` and `(6,6)`: no connection runs inside a part.
-Only cross-part connections are licensed at `2`'s leaves.
+Coarse: one open, settled holder `2`, the presentation `Form.Pres.OneHolder.P`.  Fine `Pf`: `2`
+becomes a closed whole of two open parts `5`, `6` (existence unsettled), with the exclusions `(5,5)`
+and `(6,6)`: no connection runs inside a part, and only connections across the parts are licensed at `2`'s
+leaves (`lic_table`).
 
-* `K` is a certified coarsening.
-* **No relaxed section** (`no_relSection`), hence no section (`no_section`): a section must choose one
-  fine holder for `2` and license `2 — 2` between it and itself, but `Pf.lic (some 5) (some 5)` and
-  `Pf.lic (some 6) (some 6)` are false.
-* **Jointly conservative** (`jointConservative`): every coarse completion `G` lifts to its *bipartite
-  double cover* (`cover`, `up`): leaf `a` becomes `2a` (in `5`) and `2a+1` (in `6`), each connection
-  `(a,c)` becomes `(2a, 2c+1)` and `(2a+1, 2c)`.  The cover answers every route question as `G` does
-  (`ans_cover`, for any presentation): walks project along `b ↦ b / 2` and lift from either copy.
-* **The lift cannot be a re-owning** (`no_reowning`, `not_isoLeaf_image`): the coarse triangle `Gtri`
-  is not the coarsening of any fine completion with the same connections and owners at their ends, not
-  even up to isolated leaves.  So every lift for this coarsening must change the connection structure;
-  no notion whose lift only re-owns old leaves and adds isolated ones (`Section`, `RelSection`) can be
-  necessary for joint conservativity.
+* `K` is a coarsening.
+* It has no relaxed section (`no_relSection`), hence no section (`no_section`): a section chooses one
+  fine holder for `2` and licenses a connection between it and itself.
+* It is jointly conservative (`jointConservative`): every coarse completion `G` lifts to its *bipartite
+  double cover* (`cover`, `up`), in which leaf `a` becomes `2a` (in `5`) and `2a+1` (in `6`), and each connection
+  `(a,c)` becomes `(2a, 2c+1)` and `(2a+1, 2c)`.  The cover answers every route question as `G` does, for any
+  presentation (`ans_cover`).
+* The coarse triangle `Gtri` is not the coarsening of a fine completion with the same connections and owners at their
+  ends (`no_reowning`), nor of any fine completion up to isolated leaves (`not_isoLeaf_image`): an odd cycle has no
+  2-colouring into `5`, `6`.  Its double cover, a hexagon, agrees with it on every route question (`triangle_lifts`).
 -/
 
 namespace Cascade.Organization.Redescription.BipartiteSplit
@@ -29,16 +26,13 @@ open _root_.Form _root_.Form.Pres Organization.Redescription.Gen Organization.Re
 open RelaxedSection Cascade.Agreement
 open _root_.Organization.Redescription (cmap)
 
-/-! The coarse presentation, one open, settled holder `2`, is the release's `OneHolder.P`
-(`Form.Pres.OneHolder.P`), and the redescription on referents, `5, 6 ↦ 2`, is the release's
-`Organization.Redescription.cmap`: neither is declared again here. -/
+/-! The redescription on referents, `5, 6 ↦ 2`, is `Organization.Redescription.cmap`. -/
 
 /-- Fine: `2` is a closed whole of the open parts `5`, `6`; no connection inside a part. -/
 def Pf : Pres := ⟨[2, 5, 6], [(5, 2), (6, 2)], [5, 6], [], [5, 6], [], [], [(5, 5), (6, 6)]⟩
 
 theorem wd : OneHolder.P.wellDeclared = true ∧ Pf.wellDeclared = «true» := by decide
 
-/-- A certified coarsening. -/
 def K : Coarsening Pf OneHolder.P := Coarsening.ofCheck cmap (by decide)
 
 
@@ -50,15 +44,12 @@ theorem Pf_holder {o : Nat} (h : Pf.isHolder o = true) : o = 5 ∨ o = 6 := by
   · exact Or.inl rfl
   · exact Or.inr rfl
 
-/-- The licensing that blocks every section: inside a part nothing is licensed, across parts
-everything is. -/
 theorem lic_table : Pf.lic (some 5) (some 5) = false ∧ Pf.lic (some 6) (some 6) = false ∧
     Pf.lic (some 5) (some 6) = true ∧ Pf.lic (some 6) (some 5) = true ∧
     OneHolder.P.lic (some 2) (some 2) = «true» := by decide
 
 /-! ## No (relaxed) section -/
 
-/-- **No relaxed section exists.** -/
 theorem no_relSection : RelSection K → False := by
   intro R
   obtain ⟨hh, -, -⟩ := R.sec_holder 2 (by decide)
@@ -67,7 +58,6 @@ theorem no_relSection : RelSection K → False := by
   simp only [Option.map_some] at this
   rcases Pf_holder hh with h | h <;> rw [h] at this <;> exact absurd this (by decide)
 
-/-- **No section exists.** -/
 theorem no_section : Section K → False := fun Sc => no_relSection (ofSection Sc)
 
 /-! ## The bipartite double cover -/
@@ -101,7 +91,6 @@ theorem cover_proj {G : Comp} {f : Edge} (hf : f ∈ (cover G).E) : (f.1 / 2, f.
   · show ((2 * e.1 + 1) / 2, 2 * e.2 / 2) ∈ G.E
     rw [show 2 * e.2 / 2 = e.2 by omega, show (2 * e.1 + 1) / 2 = e.1 by omega]; exact he
 
-/-- **Walks lift to the cover from either copy of their start.** -/
 theorem walk_lift {G : Comp} : ∀ {k a c : Nat}, Walk G.E k a c →
     ∀ i, i < 2 → ∃ j, j < 2 ∧ Walk (cover G).E k (2 * a + i) (2 * c + j) := by
   intro k a c w
@@ -117,7 +106,6 @@ theorem walk_lift {G : Comp} : ∀ {k a c : Nat}, Walk G.E k a c →
     · left; simp
     · right; simp
 
-/-- **The double cover answers every route question as the structure does** (any presentation). -/
 theorem ans_cover (P : Pres) (G : Comp) (S T : List Nat) (ℓ : Nat) :
     P.Ans (cover G) S T ℓ ↔ P.Ans G S T ℓ := by
   unfold Pres.Ans
@@ -155,7 +143,6 @@ theorem lic_cross (oa oc : Option Nat) :
       Pf.lic (oa.map fun _ => 6) (oc.map fun _ => 5) = «true» := by
   cases oa <;> cases oc <;> simp only [Option.map_some, Option.map_none] <;> decide
 
-/-- **Every coarse completion lifts to a fine completion.** -/
 theorem up_completes {G : Comp} (hG : OneHolder.P.Completes G) : Pf.Completes (up G) := by
   refine ⟨cover_edges hG.edges, fun b _ o ho => ?_, fun x hx hu => ?_, fun f hf => ?_, fun e he => ?_⟩
   · simp only [up, Option.map_eq_some_iff] at ho
@@ -176,7 +163,6 @@ theorem up_completes {G : Comp} (hG : OneHolder.P.Completes G) : Pf.Completes (u
       rw [up_owner_odd, up_owner_even]; exact (lic_cross _ _).2
   · simp [Pf] at he
 
-/-- Coarsening the lift gives back the owners of the cover. -/
 theorem coarsen_up_owner {G : Comp} (hG : OneHolder.P.Completes G) {b : Nat}
     (hb : b ∈ (cover G).leaves) :
     (K.coarsen (up G)).owner b = (cover G).owner b := by
@@ -189,7 +175,6 @@ theorem coarsen_up_owner {G : Comp} (hG : OneHolder.P.Completes G) {b : Nat}
     simp only [Option.map_some, Option.some.injEq]
     split_ifs <;> rfl
 
-/-- **The bipartite split is jointly conservative.** -/
 theorem jointConservative : JointConservative K :=
   (jointConservative_iff_lift K).2 fun G hG => ⟨up G, up_completes hG, agree_route_iff.2 fun S T ℓ => by
     rw [ans_congr OneHolder.P (G := K.coarsen (up G)) (H := cover G) rfl
@@ -197,7 +182,6 @@ theorem jointConservative : JointConservative K :=
         coarsen_up_owner hG (cover_edges hG.edges e he).2⟩) S T ℓ]
     exact ans_cover OneHolder.P G S T ℓ⟩
 
-/-- **Joint conservativity does not need a relaxed section.** -/
 theorem joint_without_relSection : JointConservative K ∧ (RelSection K → False) :=
   ⟨jointConservative, no_relSection⟩
 
@@ -210,8 +194,6 @@ def Gtri : Comp :=
 theorem Gtri_completes : OneHolder.P.Completes Gtri :=
   (OneHolder.P.completesB_iff Gtri).1 (by decide)
 
-/-- **No fine completion re-owns the triangle**: no fine completion containing its connections has
-coarse owners `2` at their ends (an odd cycle has no 2-colouring into `5`, `6`). -/
 theorem no_reowning {H : Comp} (hH : Pf.Completes H) (hE : ∀ e ∈ Gtri.E, e ∈ H.E)
     (hown : ∀ e ∈ Gtri.E, (K.coarsen H).owner e.1 = Gtri.owner e.1 ∧
       (K.coarsen H).owner e.2 = Gtri.owner e.2) : False := by
@@ -246,14 +228,12 @@ theorem no_reowning {H : Comp} (hH : Pf.Completes H) (hE : ∀ e ∈ Gtri.E, e �
     | exact absurd l23 (by decide)
     | exact absurd l31 (by decide)
 
-/-- **The triangle is not a coarsened fine completion, even up to isolated leaves.** -/
 theorem not_isoLeaf_image :
     ¬ ∃ H, Pf.Completes H ∧ IsoLeafEquiv OneHolder.P (K.coarsen H) Gtri := by
   rintro ⟨H, hH, hE, hown, -⟩
   exact no_reowning hH (fun e he => (hE e).2 he) (fun e he => by
     have := hown e ((hE e).2 he); exact ⟨this.1, this.2⟩)
 
-/-- Yet the triangle has a fine counterpart on every route question (its double cover, a hexagon). -/
 theorem triangle_lifts : Agree (routeObs OneHolder.P) (K.coarsen (up Gtri)) Gtri :=
   agree_route_iff.2 fun S T ℓ => by
     rw [ans_congr OneHolder.P (G := K.coarsen (up Gtri)) (H := cover Gtri) rfl

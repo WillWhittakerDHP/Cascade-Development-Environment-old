@@ -3,18 +3,20 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 /-!
 # What a part adds on the occasions where it is critical
 
-With the law of the other parts held fixed, replacing a part improves a monotone installation exactly when the
-replacement is more reliable on the occasions where the part is critical (`improves_iff_critical`); for a standby
+With the weights of success with the part forced to fail and of its being critical held fixed, the second positive,
+replacing the part improves a monotone installation exactly when the replacement is more reliable on the occasions where
+the part is critical (`improves_iff_critical`); both weights are read from the record on the other parts
+(`forced_and_critical_eq_of_rest`).  For a standby
 these are the demands on which the first part fails (`standby_improves_iff`).  The part's reliability over all
 demands does not fix what it adds, and neither does its reliability on the demands where the first part works
 (`increment_not_of_reliability`, `increment_not_of_conditional`); both figures together with the reliability of the
 first part do (`or_increment_eq`).  When a substitution changes the law of the other parts, not even the part's
 reliability on its critical occasions fixes the result (`reliability_not_of_part`).
 
-Causes that favour both parts make the standby no more reliable where the first part fails: this holds for every
-pair of monotone events under independent causes (`standby_le_of_monotone`), and for one shared supply the standby
-is strictly less reliable there apart from the degenerate cases (`shared_supply_lt_iff`).  Without such a model the
-inequality can fail, as when the standby works exactly when the first part fails.
+Under independent parts, the weight of one monotone event holding while another fails is at most the product of the
+weights (`standby_le_of_monotone`); under other laws it can be more (`standby_le_needs_independence`).  With
+independent parts, if pumps `1` and `2` each run when they and one shared supply `0` work, the second is strictly less
+reliable where the first fails, apart from the degenerate cases (`shared_supply_lt_iff`).
 -/
 
 set_option autoImplicit false
@@ -29,10 +31,9 @@ section General
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 lemma P_eq_of_record_eq {w w' : (ι → Bool) → ℚ} {R : Finset ι} {E : (ι → Bool) → Bool}
-    (hE : DependsOn R (qv E)) (h : record w R = record w' R) : P w E = P w' E := by
+    (hE : DependsOn (qv E) R) (h : record w R = record w' R) : P w E = P w' E := by
   rw [P_eq_sum_mul, P_eq_sum_mul, sum_of_dependsOn w R _ hE, sum_of_dependsOn w' R _ hE, h]
 
-/-- The two events that `improves_iff_critical` holds fixed are read from the record on the other parts. -/
 theorem forced_and_critical_eq_of_rest (Q : (ι → Bool) → Bool) (i : ι) {w w' : (ι → Bool) → ℚ}
     (h : record w (univ.erase i) = record w' (univ.erase i)) :
     P w (fun ω => Q (setPart i false ω)) = P w' (fun ω => Q (setPart i false ω)) ∧
@@ -128,6 +129,10 @@ private def always (ω : Fin 2 → Bool) : ℚ := if ω 1 then 1/2 else 0
 private def even (_ : Fin 2 → Bool) : ℚ := 1/4
 private def raised (ω : Fin 2 → Bool) : ℚ := if ω 0 then 3/8 else 1/8
 
+theorem standby_le_needs_independence : ∃ w ∈ stdSimplex ℚ (Fin 2 → Bool),
+    P w (fun ω => ω 1) * P w (fun ω => !ω 0) < P w fun ω => ω 1 && !ω 0 :=
+  ⟨oppose, ⟨by decide +kernel, by decide +kernel⟩, by decide +kernel⟩
+
 theorem increment_not_of_reliability :
     ¬ ∃ f : ℚ → ℚ → ℚ, ∀ w ∈ stdSimplex ℚ (Fin 2 → Bool),
       P w (fun ω => ω 0 || ω 1) - P w (fun ω => ω 0) = f (P w fun ω => ω 0) (P w fun ω => ω 1) := by
@@ -151,8 +156,6 @@ theorem increment_not_of_conditional :
   have h3 := h1.trans ((congrArg₂ f e1 (congrArg₂ (· / ·) e2 e1)).trans h2.symm)
   exact absurd h3 (by decide +kernel)
 
-/-- Witnessed by a standby that works half the time independently of a first part whose reliability goes from
-`1/2` to `3/4`. -/
 theorem reliability_not_of_part :
     ¬ ∃ f : ((({1} : Finset (Fin 2)) → Bool) → ℚ) → ℚ → ℚ, ∀ w ∈ stdSimplex ℚ (Fin 2 → Bool),
       P w (fun ω => ω 0 || ω 1) =
@@ -166,9 +169,6 @@ theorem reliability_not_of_part :
   have h3 := h1.trans ((congrArg₂ f e1 e2).trans h2.symm)
   exact absurd h3 (by decide +kernel)
 
-/-- Part `0` is the supply, and the pumps `1` and `2` run when they and the supply work.  Part `0` may equally be
-any other remaining common cause, such as a load or condition, with parts `1` and `2` including independent separate
-supplies: separate supplies do not make the two failures independent. -/
 theorem shared_supply_lt_iff {q : Fin 3 → ℚ} (h0 : ∀ i, 0 ≤ q i) (h1 : ∀ i, q i ≤ 1)
     (hlt : q 0 * q 1 < 1) :
     P (independentLaw q) (fun ω => ω 0 && ω 2 && !(ω 0 && ω 1)) /

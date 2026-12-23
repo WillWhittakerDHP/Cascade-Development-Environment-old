@@ -4,14 +4,12 @@ import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 /-!
 # Establishing every acceptable response
 
-The demand for every acceptable response is the partition issue of the map from a situation to its response set. Its
-other reading, that whatever is acceptable somewhere in the state is acceptable throughout it, is the same demand.
-So, as for every partition issue with an answer, its obstructions are pairs (`partIssue_obstruction_iff`) and it is
-pairwise witnessed (`partIssue_pairwiseWitnessed`), whatever the relation; and it is always an issue, downward closed
-in particular (`isIssue_mentionAll`). Once it is resolved on a nonempty state, some response is established exactly when
-the settled response set is nonempty (`Histories.Edits.Examples.MissingA4.mentionSome_of_mentionAll`), and that set is
-the image of the state. A restriction that comes to
-resolve it enlarges what is acceptable throughout or shrinks what is acceptable somewhere, and either can happen alone.
+`mentionAll R` is the partition issue of the map `wholesOf R` from a situation to its set of acceptable responses.  It
+is an issue (`isIssue_mentionAll`), and a state belongs to it iff whatever is acceptable somewhere in the state is
+acceptable throughout it (`mem_mentionAll_iff`).  On a nonempty state in `mentionAll R`, some response is established
+iff some response is acceptable somewhere in the state (`mem_mentionSome_iff_of_mentionAll`).  A restriction that
+comes to resolve `mentionAll R` enlarges what is acceptable throughout or shrinks what is acceptable somewhere
+(`upGrows_or_exShrinks_of_mentionAll`), and either can happen alone (`mentionAll_progress_independent`).
 -/
 
 set_option autoImplicit false
@@ -62,8 +60,6 @@ theorem upGrows_or_exShrinks_of_mentionAll {R : M → A → Prop} {Γ Γ' : Set 
     not_not] at hc
   exact h ((mem_mentionAll_iff R Γ).2 (hc.2.trans (((mem_mentionAll_iff R Γ').1 h').trans hc.1)))
 
-/-- Response `0` is always acceptable, and `1` only in the second situation. Naming some response is settled at once,
-naming every one is not; learning which situation holds settles it, by either change alone. -/
 theorem mentionAll_progress_independent :
     let R : Bool → Bool → Prop := fun m a => a = false ∨ m = true
     Set.univ ∈ mentionSome R ∧ Set.univ ∉ mentionAll R ∧

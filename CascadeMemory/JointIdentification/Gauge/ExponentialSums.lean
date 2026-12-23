@@ -5,15 +5,13 @@ import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
-# Overlaps and window shapes that fix an offset, for finite exponential sums
+# Offsets of finite exponential sums read through a window
 
 Let a signal be a finite sum of exponentials `a ν * exp (2πiνt)` with nonzero coefficients, read through a weight `μ`:
 a finite measure on the displacements in the window, which is `dirac 0` for the raw signal and uniform for an average.
 If the times at which readings are compared accumulate somewhere, as in any interval of positive length, the readings
 fix the offset exactly when `0` is the only common period of the frequencies that `μ` does not annihilate
-(`offset_determined_on_iff`).  So for these signals the length of such an interval does not matter, and the shape of
-the window matters only through the frequencies it annihilates.  For other signals, or times without an accumulation
-point, the condition on an overlap is that of `aligns_on_iff`, and the length can matter.
+(`offset_determined_on_iff`).
 -/
 
 set_option autoImplicit false

@@ -7,16 +7,13 @@ import Mathlib.Order.ConditionallyCompleteLattice.Finset
 
 Let each rival be a monotone map `f` from comparisons to a complete lattice of outcomes, and let the menu `M` report
 `f K` for `K ∈ M`.  The rivals with the same reports are the monotone maps between `below M f` and `above M f`
-(`eqOn_iff_between`), so an outcome is determined where the two coincide (`value_determined_iff`).
+(`eqOn_iff_between`), so an outcome is determined where the two coincide (`value_determined_iff`).  With a finite chain
+of at least two outcomes, an outcome is determined above a comparison with the greatest outcome, below one with the
+least, and between two comparisons with one outcome (`value_determined_iff_exists`).
 
-* With `Set A` for the outcomes a report says which answers survive, and the bounds are taken answer by answer.
-* With a finite chain, such as fails < unestablished < survives, an outcome is determined above a comparison with the
-  greatest outcome, below one with the least, and also between two comparisons with one outcome
-  (`value_determined_iff_exists`).
-
-If instead a refused run is a missing report on an upper set, the results that are reported determine what
-`determined_iff` says, and more can be determined when it depends on the rival which runs are refused
-(`mem_iff_of_sound`, `refusal_determines`).
+When runs can be refused (`some b` is a result, `none` a refused run), the results reported determine at least the
+closures of the positive and negative ones (`mem_iff_of_sound`), and more can be determined when it depends on the rival
+which runs are refused (`refusal_determines`).
 -/
 
 set_option autoImplicit false
@@ -126,7 +123,6 @@ end Chain
 
 section Refusals
 
-/-- `some b` is a result and `none` a refused run.  Which runs are refused may depend on the rival. -/
 theorem mem_iff_of_sound {r : Set X → X → Option Bool} (hr : ∀ U K b, r U K = some b → (b = true ↔ K ∈ U))
     {M U V : Set X} (hU : IsUpperSet U) (hV : IsUpperSet V) (h : ∀ K ∈ M, r V K = r U K) {K₀ : X}
     (hK : K₀ ∈ (upperClosure {K ∈ M | r U K = some true} : Set X) ∪ lowerClosure {K ∈ M | r U K = some false}) :

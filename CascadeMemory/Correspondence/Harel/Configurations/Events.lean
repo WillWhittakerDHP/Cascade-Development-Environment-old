@@ -3,20 +3,13 @@ import CascadeMemory.Correspondence.Harel.Configurations
 /-!
 # When a result question is not a present-configuration question
 
-`stepβ` presumes that event `β` occurs.  Then every result question is a present question `q ∘ step`
-(`Counterexamples.afterB_eq_inG_on_ΓA` is a case).  Here the step reads a **status**: the configuration and whether
-`β` occurs in this step (a fragment of Harel–Naamad's status, which contains more).
+`stepS` reads a status: the configuration and whether `β` occurs in this step (a fragment of Harel–Naamad's status).
 
-* With the configuration **fully determined** as `(C, G)` and the occurrence of `β` open, every question about the
+* With the configuration determined as `(C, G)` and the occurrence of `β` open, every question about the
   configuration is determined while "in `B` after the step?" is not (`config_determined_result_open`).
-* That result question does not factor through the configuration (`result_not_config_question`), and by
-  `Sufficiency.image_update_iff` no update of the configuration image computes the statuses in which `β` fires
-  (`no_update_from_config`).
+* That result question does not factor through the configuration (`result_not_config_question`), and
+  no update of the configuration image computes the statuses in which `β` fires (`no_update_from_config`).
 * Evidence of the event settles it without changing the configuration family (`event_evidence_settles`).
-
-So a result answer can differ from every present-configuration answer, but only through status the configuration does
-not fix.  Nothing here makes the configuration less than the bearer's present condition or defines it by what it
-predicts.
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations
@@ -34,10 +27,9 @@ def firedS (s : Configurations.Status) : Prop := (stepS s).2 = true
 
 instance : DecidablePred firedS := fun s => by unfold firedS; infer_instance
 
-/-- The configuration is fully determined; whether `β` occurs is open. -/
+/-- The configuration is `(C, G)`; whether `β` occurs is open. -/
 def Γev : Set Configurations.Status := {s | s.1 = (.C, .G)}
 
-/-- **Every configuration question is determined; the result question is not.** -/
 theorem config_determined_result_open :
     (∀ {A : Type} (q : Cfg → A), Answer.Field.Determined Γev (fun s => q s.1) (q (.C, .G))) ∧
       Answer.Field Γev afterBS = {true, false} := by
@@ -71,7 +63,6 @@ theorem no_update_from_config :
   have := (h ((.C, .G), true) trivial ((.C, .G), false) trivial rfl).mp (by decide)
   exact absurd this (by decide)
 
-/-- **Event evidence settles the result**; the configuration family is unchanged. -/
 theorem event_evidence_settles :
     Prod.fst '' restrict Γev (fun s => s.2 = true) = Prod.fst '' Γev ∧
       Answer.Field.Determined (restrict Γev (fun s => s.2 = true)) afterBS true ∧

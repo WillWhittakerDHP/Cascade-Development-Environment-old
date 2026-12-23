@@ -16,9 +16,7 @@ kept question's family is the family `fam` of the kept premises (`keep_denote_eq
 **The exclusion.**  The exclusion a reply makes is the exclusion of every answer outside its field:
 `excluded a = (a.q.field a.family.denote)ᶜ`.  The core lemma (`verdict_keep_eq_iff_support`): keeping only
 the premises in `K` leaves the verdict unchanged iff some support of that exclusion lies inside the kept
-premises.  No hypothesis beyond the declarations is needed: the relational setting is functional by
-definition (`RelationalCorrect` is an equation), the catalogue is finite, and the statement holds for
-listed and interval families alike and for every verdict, *no admissible situation* included.
+premises.  This holds for listed and interval families and for every verdict, *no admissible situation* included.
 
 **The report.**
 * `restsOnAdded_no_support`: "rests on added supply" ⇒ no support of the reply's exclusion lies inside the
@@ -29,7 +27,7 @@ listed and interval families alike and for every verdict, *no admissible situati
 * `dependsOnUnclassified_support`: no support inside the warranted premises, some inside the unadded
   ones, and every support inside the unadded premises contains an untagged premise.
 * `excluded_of_determined`: for a determined verdict the exclusion is that of every other answer, the
-  exclusion of `Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support`.
+  exclusion of `Cascade.Withdrawal.determined_sub_iff`.
 -/
 
 namespace Cascade.Answer.RelationalScope.SupportBridge
@@ -58,7 +56,6 @@ abbrev Supp (S : Set ℕ) : Prop := IsSupport (base a) (prem a) a.q.answer (excl
 
 theorem kept_subset (K : ℕ → Bool) : kept a K ⊆ cat a := Finset.filter_subset _ _
 
-/-- **The kept question's family is the family of the kept premises.** -/
 theorem keep_denote_eq_fam (K : ℕ → Bool) :
     (a.family.keepConstraints K).denote = fam (base a) (prem a) ↑(kept a K) := by
   ext J
@@ -89,7 +86,6 @@ theorem ofPoss_injective : Function.Injective Cascade.Verdict.ofPoss := by
   cases y <;> cases n <;> cases i <;> cases y' <;> cases n' <;> cases i' <;>
     simp_all [Cascade.Verdict.ofPoss]
 
-/-- **The verdict records the field exactly.** -/
 theorem verdict_eq_iff_field_eq {σ : Signature} {E : Type} (q : Question σ) (Γ Γ' : Set (Interp σ E)) :
     q.verdict Γ = q.verdict Γ' ↔ q.field Γ = q.field Γ' := by
   refine ⟨fun h => ?_, q.verdict_eq_of_field_eq⟩
@@ -97,8 +93,6 @@ theorem verdict_eq_iff_field_eq {σ : Signature} {E : Type} (q : Question σ) (�
   ext b
   rw [← Question.poss_has_iff, ← Question.poss_has_iff, hp]
 
-/-- **Core lemma.**  Keeping only the premises in `K` leaves the verdict unchanged iff some support of
-the reply's exclusion lies inside the kept premises. -/
 theorem verdict_keep_eq_iff_support (K : ℕ → Bool) :
     a.q.verdict (a.family.keepConstraints K).denote = a.q.verdict a.family.denote ↔
       ∃ S, Supp a S ∧ S ⊆ ↑(kept a K) := by
@@ -114,7 +108,6 @@ theorem fam_cat : fam (base a) (prem a) ↑(cat a) = a.family.denote := by
   rw [denote_eq_keep_all, keep_denote_eq_fam]
   congr 1; ext i; simp [kept]
 
-/-- The full catalogue always makes the reply's exclusion. -/
 theorem full_excludes : Excludes (base a) (prem a) a.q.answer (excluded a) ↑(cat a) := by
   rw [excludes_iff_field, fam_cat]
   exact disjoint_compl_right
@@ -140,8 +133,6 @@ theorem restsOnAdded_no_support (h : Setting.relational.askWith p a = .answered 
   rw [hw, hv']
   exact (verdict_keep_eq_iff_support a _).2 ⟨S, hS, hSK⟩
 
-/-- **Pointwise form**: some answer the reply excludes is admitted without the added premises, and no
-support of its exclusion lies inside the unadded premises. -/
 theorem restsOnAdded_answer (h : Setting.relational.askWith p a = .answered v r)
     (hs : (Setting.askScoped relationalCatalogue p a tags).scope = .restsOnAdded w) :
     ∃ b : Cascade.Ans, Excludes (base a) (prem a) a.q.answer {b} ↑(cat a) ∧
@@ -165,7 +156,6 @@ theorem restsOnAdded_answer (h : Setting.relational.askWith p a = .answered v r)
     rw [excludes_iff_field, ← keep_denote_eq_fam, Set.disjoint_singleton_right] at hx
     exact hx hbK
 
-/-- **Warranted premises suffice ⇒ a support lies inside the warranted premises.** -/
 theorem warranted_support (h : Setting.relational.askWith p a = .answered v r)
     (hs : (Setting.askScoped relationalCatalogue p a tags).scope = .warranted) :
     ∃ S, Supp a S ∧ S ⊆ ↑(kept a (warrantedSet tags)) := by
@@ -174,7 +164,6 @@ theorem warranted_support (h : Setting.relational.askWith p a = .answered v r)
   have hv' : v = a.q.verdict a.family.denote := hv
   exact (verdict_keep_eq_iff_support a _).1 (hw ▸ hv')
 
-/-- **All premises warranted ⇒ a support lies inside the warranted premises** (they are all of them). -/
 theorem onlyWarranted_support (h : Setting.relational.askWith p a = .answered v r)
     (hs : (Setting.askScoped relationalCatalogue p a tags).scope = .onlyWarranted) :
     ∃ S, Supp a S ∧ S ⊆ ↑(kept a (warrantedSet tags)) := by
@@ -183,8 +172,6 @@ theorem onlyWarranted_support (h : Setting.relational.askWith p a = .answered v 
   have hv' : v = a.q.verdict a.family.denote := hv
   exact (verdict_keep_eq_iff_support a _).1 (hw ▸ hv')
 
-/-- **Depends on untagged premises**: no support inside the warranted premises, some support inside the
-unadded ones, and every support inside the unadded premises contains an untagged premise. -/
 theorem dependsOnUnclassified_support (h : Setting.relational.askWith p a = .answered v r)
     (hs : (Setting.askScoped relationalCatalogue p a tags).scope = .dependsOnUnclassified w) :
     (∀ S, Supp a S → ¬ S ⊆ ↑(kept a (warrantedSet tags))) ∧
@@ -214,8 +201,6 @@ theorem dependsOnUnclassified_support (h : Setting.relational.askWith p a = .ans
 
 end Report
 
-/-- **For a determined verdict the reply's exclusion is the exclusion of every other answer**: the
-exclusion of `Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support`. -/
 theorem excluded_of_determined {x : Cascade.Ans} (h : a.q.verdict a.family.denote = .determined x) :
     excluded a = {b | b ≠ x} := by
   unfold excluded

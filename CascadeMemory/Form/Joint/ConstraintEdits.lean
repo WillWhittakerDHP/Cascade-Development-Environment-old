@@ -4,10 +4,7 @@ import Form.JointBridge
 # Edits that commute with the translations into the joint family, and one that does not
 
 `Form.Joint.ofPres` commutes with every edit of the presentation, and `Form.Joint.ofCore` with withdrawing and appending
-reports and changing policies (`ofPres_edit`, `ofCore_edit`). `Form.Joint.form_overlap` and `Form.Joint.core_bridge` are
-stated for every input, so they hold again after an edit that keeps their hypotheses; so do
-`Form.Pres.askPublic_verdict` and `Cascade.Standin.HandoffExec.handoffAsk_exact`, which compare two procedures on one
-input.
+reports and changing policies (`ofPres_edit`, `ofCore_edit`).
 `ofCore` drops constraints: after an unsatisfiable one is added the core has no admissible situation, the joint input
 still gives the old answer, and the two differ if there was an admissible situation before (`core_bridge_lost`).
 -/

@@ -3,9 +3,10 @@ import CascadeMemory.Language.ConsequenceSystems.Exchange
 /-!
 # Consequence systems, closure operators and matroids
 
-Consequence systems are Mathlib's closure operators on sets.  On a finite set of facts, exchange says exactly that
-the consequence is the closure of a matroid.  In any consequence system, exchange fails exactly when two additions
-to one set have consequences lying strictly one inside the other, both strictly above those of the set.
+Consequence systems are Mathlib's closure operators on sets (`isConsequence_iff_closureOperator`).  On a finite set of
+facts, exchange says exactly that the consequence is the closure of a matroid (`exchange_iff_matroid_closure`).  In any
+consequence system, exchange fails exactly when two additions to one set have consequences lying strictly one inside the
+other, both strictly above those of the set (`not_exchange_iff_strict_chain`).
 -/
 
 set_option autoImplicit false

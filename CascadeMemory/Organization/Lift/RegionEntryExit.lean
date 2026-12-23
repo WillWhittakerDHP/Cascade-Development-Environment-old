@@ -3,11 +3,11 @@ import CascadeMemory.Organization.Lift.RegionRoutes
 /-!
 # Lifting a route of overlapping regions from entry to exit
 
-A nonempty route of regions, each step between two different ones, gives a point route between some members of its ends
-if, in every region, each point entered from another region reaches each point from which a step leaves for another
-region.  Regions may overlap, and the
-connecting route may leave the region.  `Connected` implies the condition, and
-`Cascade.Correspondence.Transfer.FamilyTransfer.EntryExit` is the case of the fibres of a map.
+A nonempty route of regions, each step between two different ones, gives a point route between some members of its
+ends if, in every region, each point entered from another region reaches each point from which a step leaves for
+another region (`ex_of_entryExit`).  Regions may overlap, and the connecting route may leave the region.  `Connected`
+implies the condition, and `Cascade.Correspondence.Transfer.FamilyTransfer.EntryExit` is the case of the fibres of a
+map.
 -/
 
 set_option autoImplicit false

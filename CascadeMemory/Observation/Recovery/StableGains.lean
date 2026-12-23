@@ -101,8 +101,7 @@ theorem exists_gain_tendsto_iff [FiniteDimensional K V] [TopologicalSpace Z] (A 
     simpa only [pow_add, Module.End.mul_apply, Exactness.gain_invisible_on_neverSeen A C L _ _ (hL x)]
       using h _ (hL x)
 
-/-- Pole placement for a gain: the polynomials reachable as characteristic polynomial of `A - L C` are the monic
-ones of the right degree that keep the characteristic polynomial of the never-seen dynamics as a factor. -/
+/-- Pole placement for an observer gain. -/
 def charpoly_gain_iff : Cascade.Wanted :=
   ⟨∀ (K V W : Type) [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V] [AddCommGroup W]
     [Module K W] (A : Module.End K V) (C : V →ₗ[K] W) (p : Polynomial K),

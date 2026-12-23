@@ -4,10 +4,10 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 # Common histories under a supplied alignment of occurrences
 
 `hasCommonHistory_iff` compares the `n`-th occurrences of a kind in different records.  An alignment says instead,
-by common names, which entries of different records are one occurrence.  Names can be read as kinds, each
-occurring at most once, so `hasCommonHistory_iff` also decides whether one history respects a given alignment.
-In an alignment with a common history the names on kinds that two observers both watch are the same in both
-records and in the same order (`hasCommonHistory_pair_iff`): observers who miss nothing leave no other matching.
+by common names, which entries of different records are one occurrence: names `a i` for the entries of each record, a
+name carrying its kind and used once in a record.  Records have a common history exactly when some alignment of their
+entries has one (`hasCommonHistory_iff_exists_alignment`), and the conditions on `a` there say when a given alignment
+does.
 -/
 
 set_option autoImplicit false
@@ -16,10 +16,6 @@ namespace Cascade.Histories.JointReturns.CommonHistory
 
 variable {L : Type} {ι : Type*} {A : ι → L → Prop} [∀ i, DecidablePred (A i)] {u : ι → List L}
 
-/-- Records have a common history exactly when some alignment of their entries has one: names `a i` for the entries
-of each record, a name carrying its kind and used once in a record, and a history of names from which every
-observer would have made `a i`.  If only some alignments are admissible, `a` ranges over those, and the clause on
-the right decides each. -/
 theorem hasCommonHistory_iff_exists_alignment [DecidableEq L] : HasCommonHistory A u Set.univ ↔
     ∃ a : ι → List (L × ℕ), (∀ i, (a i).Nodup ∧ (a i).map Prod.fst = u i) ∧
       RecordsWithin (fun i e => A i e.1) a ∧ {e | ∃ i, e ∈ a i}.Finite ∧

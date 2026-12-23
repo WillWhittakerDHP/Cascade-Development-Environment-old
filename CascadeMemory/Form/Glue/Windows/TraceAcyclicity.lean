@@ -25,8 +25,6 @@ open Histories.JointReturns.PossibleRecords (exists_order_iff_cliques exists_rin
 
 variable {P ι : Type} {V : P → Type} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
 
-/-- Assignments that on each window come to agree, place by place, with allowed readings have a limit that is a
-whole, when the local sets are finite. -/
 theorem exists_limit {α : Type} (l : Ultrafilter α) (hfin : ∀ i, (e i).Finite) (g : α → ∀ p, V p)
     (h : ∀ i, ∃ y : α → ∀ p : U i, V p, (∀ᶠ a in l, y a ∈ e i) ∧ ∀ p : U i, ∀ᶠ a in l, y a p = g a p) :
     ∃ w : ∀ p, V p, ∀ i, res (U i) w ∈ e i ∧ ∀ p : U i, ∀ᶠ a in l, g a p = w p := by

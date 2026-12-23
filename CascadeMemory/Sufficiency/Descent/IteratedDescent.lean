@@ -5,11 +5,10 @@ import Mathlib.Data.Set.Lattice.Image
 /-!
 # Iterating a change on readings
 
-`change_descends_iff` gives a map on readings that is determined only at the readings the family shows.  One map gives the
-reading after any number of changes, by iteration, exactly when the change descends on the family of all situations reached
-from the given one (`iterate_descends_iff`); for a family that the change maps into itself this is descent on the family.
-Descent on the given family alone does not suffice.  Closure under the change is not needed for iteration
-(`descent_limits`).
+One map on readings gives the reading after any number of changes, by iteration, exactly when the change descends on the
+family of all situations reached from the given one (`iterate_descends_iff`); for a family that the change maps into
+itself this is descent on the family (`iterate_descends_iff_of_mapsTo`).  In general descent on the given family alone
+does not suffice, and closure under the change is not necessary (`descent_limits`).
 -/
 
 set_option autoImplicit false
@@ -35,8 +34,6 @@ theorem iterate_descends_iff_of_mapsTo (hT : Set.MapsTo T Γ Γ) :
   rw [iterate_descends_iff, (Set.iUnion_subset fun n => (hT.iterate n).image_subset).antisymm
     (Set.subset_iUnion_of_subset 0 (Set.image_id Γ).ge)]
 
-/-- First, a family of one situation, whose reading changes at the second step and not at the first.  Second, a family of
-one situation that the change leaves, with a constant reading. -/
 theorem descent_limits :
     (let T : Fin 3 → Fin 3 := ![1, 2, 2]; let obs : Fin 3 → Bool := ![false, false, true]
       Resolves {0} obs (obs ∘ T) ∧ ¬ ∃ g : Bool → Bool, ∀ n, ∀ m ∈ ({0} : Set (Fin 3)), obs (T^[n] m) = g^[n] (obs m)) ∧

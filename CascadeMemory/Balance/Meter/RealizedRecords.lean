@@ -1,12 +1,14 @@
 import CascadeMemory.Balance.Meter.LinearBudgets
 
 /-!
-# Which records the rate-`1/2` meter leaves, and when they fix the date
+# Records realized by the rate-`1/2` meter
 
-A nonempty field is an interval cut out by the date, the unspent budget and its greatest point. When it has two
-points the least record fixes the date; when it has one point, a history one date longer has the same record.
-The quadruples of date, last reading, unspent budget and greatest constant that histories realize are listed by
-inequalities.
+A nonempty field is an interval cut out by the date, the unspent budget and its greatest point (`field_half_eq_Icc`).
+When it has two points the least record fixes the date (`field_half_continued_eq_iff_of_nontrivial`); when it has one
+point, a history one date longer has the same fields under every continuation
+(`exists_longer_history_of_field_half_singleton`).  The quadruples of date `t`, last reading `σ`, unspent budget `ρ` at
+the constant `0` and greatest constant `M` that histories with a nonempty field realize are listed by inequalities
+(`exists_history_iff`), in which `4 - (ρ + t * M / 2)` is what the inputs have spent if the constant is `M`.
 -/
 
 set_option autoImplicit false
@@ -59,7 +61,6 @@ theorem field_half_eq_Icc {s : ℕ → ℝ} {t : ℕ} {M : ℝ} (hM : IsGreatest
     exact ⟨(le_max_left _ _).trans h1, h2.trans hM'.2.1, fun k hk => h2.trans (hM'.2.2.1 k hk),
       (key q).1 (Or.inl ((le_max_right _ _).trans h1))⟩
 
-/-- With two constants still possible, the dated quantities are the least record. -/
 theorem field_half_continued_eq_iff_of_nontrivial {s₁ s₂ : ℕ → ℝ} {t₁ t₂ : ℕ}
     (hne : (field (1 / 2) s₁ t₁).Nontrivial) :
     (∀ σ n, field (1 / 2) (continued s₁ t₁ σ) (t₁ + n) =
@@ -78,7 +79,6 @@ theorem field_half_continued_eq_iff_of_nontrivial {s₁ s₂ : ℕ → ℝ} {t�
   rw [h4] at h1
   linarith
 
-/-- With one constant left, no continuation shows the date. -/
 theorem exists_longer_history_of_field_half_singleton {s : ℕ → ℝ} {t : ℕ} {p : ℝ}
     (h : field (1 / 2) s t = {p}) :
     ∃ s' : ℕ → ℝ, ∀ σ n, field (1 / 2) (continued s t σ) (t + n) =
@@ -113,9 +113,6 @@ theorem exists_longer_history_of_field_half_singleton {s : ℕ → ℝ} {t : ℕ
     rw [h, Set.mem_singleton_iff] at hq
     rw [hρ, hq]; push_cast; ring
 
-/-- The records that histories of the rate-`1/2` meter with a nonempty field leave: date `t`, last reading `σ`,
-unspent budget `ρ`, greatest constant `M`. The field and the residual on it are then given by
-`field_half_eq_Icc`; `4 - (ρ + t * M / 2)` is what the inputs have spent if the constant is `M`. -/
 theorem exists_history_iff (t : ℕ) (σ ρ M : ℝ) :
     (∃ s, s t = σ ∧ remainingBudget s t = ρ ∧ IsGreatest (field (1 / 2) s t) M) ↔
       0 ≤ M ∧ 0 ≤ ρ + t * M / 2 ∧ ρ + t * M / 2 ≤ 4 ∧

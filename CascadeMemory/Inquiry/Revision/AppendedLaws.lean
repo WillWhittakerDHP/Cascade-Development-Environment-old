@@ -2,12 +2,11 @@ import Inquiry.Revision
 import Organization.Atoms
 
 /-!
-# Appending laws, with and without an organization
+# Appending laws to an input with an organization
 
-`Inquiry.lawsBelow` and `Cascade.Reference.callsBelow` are one function.  So what appending laws leaves unchanged for an
-input with an organization is what it leaves unchanged under any atom supplier, read at `Cascade.Org.atoms`.  The
-admitted interpretations stay the same as soon as the constraints call only laws already present; the input need not be
-well formed otherwise, as `Inquiry.admissible_appendLaws_iff` asks.
+`Inquiry.lawsBelow` and `Cascade.Reference.callsBelow` are one function (`lawsBelow_eq_callsBelow`).  Appending laws
+leaves the admitted interpretations the same when the constraints call only laws already present
+(`admissible_appendLaws_of_lawsBelow`).
 -/
 
 set_option autoImplicit false

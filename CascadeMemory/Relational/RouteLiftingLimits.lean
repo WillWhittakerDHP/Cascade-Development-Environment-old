@@ -19,8 +19,6 @@ namespace Cascade.Relational.Realizations
 
 open Relation
 
-/-- The classes are `{0}`, `{1, 2}`, `{3}` and `{4}`; the route through the second fails, the one through the third is
-forced. -/
 theorem route_not_lifted_ends_entailed :
     let r : Fin 5 → Fin 4 := ![0, 1, 1, 2, 3]
     let T : Fin 4 → Fin 4 → Prop := fun y z => (y, z) ∈ [(0, 1), (1, 3), (0, 2), (2, 3)]
@@ -40,13 +38,13 @@ theorem exchange_of_section {X Y : Type} {f : X → Y} {R : X → X → Prop} (s
     ExchangeInto (coR f (TransGen R)) f (Rco f R) (push f (TransGen R)) :=
   (push_tc_exact_iff f R).1 fun x y t => ⟨s x, s y, hs x, hs y, t.lift s h⟩
 
-/-- The classes are `{0}`, `{1, 2}`, `{3, 4}` and `{5}`.  In `0 → 1 → 3`, `2 → 4 → 5` nothing joins the first to the last;
-adding `3 → 5` or `0 → 2` mends this without a new coarse step, and no class sees both. -/
 theorem exchange_not_classwise :
     let f : Fin 6 → Fin 4 := ![0, 1, 1, 2, 2, 3]
     ¬ ∃ P : (Fin 4 → Fin 4 → Prop) → Fin 4 → (Fin 6 → Fin 6 → Prop) → Prop, ∀ R,
       ExchangeInto (coR f (TransGen R)) f (Rco f R) (push f (TransGen R)) ↔
         ∀ y, P (push f R) y fun a b => R a b ∧ (f a = y ∨ f b = y) := by
+  -- the classes are `{0}`, `{1, 2}`, `{3, 4}` and `{5}`; in `0 → 1 → 3`, `2 → 4 → 5` nothing joins the first to the
+  -- last, and adding `3 → 5` or `0 → 2` joins them without a new coarse step
   rintro f ⟨P, hP⟩
   let R (l : List (Fin 6 × Fin 6)) (a b : Fin 6) : Prop := (a, b) ∈ [(0, 1), (1, 3), (2, 4), (4, 5)] ++ l
   have h1 := (hP (R [(3, 5)])).1 (exchange_of_section ![0, 1, 3, 5] (by decide) (by unfold push; decide))

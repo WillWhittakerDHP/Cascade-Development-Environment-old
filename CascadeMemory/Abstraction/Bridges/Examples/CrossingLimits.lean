@@ -35,15 +35,12 @@ theorem adjUnmediated_of_cut {V : Type*} {R : V → V → Prop} {u v : V} (S : V
     (h : ∀ a b, R a b ∧ S a ∧ ¬ S b ↔ a = u ∧ b = v) : AdjUnmediated R u v :=
   adjUnmediated_iff_leavingArcs.2 ⟨{a | S a}, Set.ext fun ⟨a, b⟩ => (h a b).trans (by simp)⟩
 
-/-- The path and the triangle, with the same strong blocks and the same quotient. -/
 theorem quotient_forgets_crossings : coarseGraph pathG f1 = coarseGraph ⊤ f1 ∧
     (∀ b, BlockStrong pathG.Adj f1 b ∧ BlockStrong (⊤ : SimpleGraph (Fin 3)).Adj f1 b) ∧
     pathG.IsBridge s(0, 1) ∧ ¬ (⊤ : SimpleGraph (Fin 3)).IsBridge s(0, 1) :=
   ⟨by ext b c; revert b c; decide, fun b => ⟨path_merge_not_adj.1 b, C1_blocks b⟩, path_isBridge,
     triangle_not_isBridge 0 1⟩
 
-/-- Arcs 0→1, 1→2, 2→1, 2→0 with blocks `{0}`, `{1,2}`. Two arcs join the blocks, one each way, and 0→1 is unmediated;
-it is mediated in the symmetric closure. -/
 theorem oneWay_crossing :
     let R : Fin 3 → Fin 3 → Prop := fun a b => (a, b) ∈ ({(0, 1), (1, 2), (2, 1), (2, 0)} : Finset _)
     (∀ b, BlockStrong R f1 b) ∧ R 2 0 ∧ UniqueCrossing R f1 0 1 ∧ AdjUnmediated R 0 1 ∧
@@ -52,10 +49,6 @@ theorem oneWay_crossing :
     adjUnmediated_of_cut (· = 0) (by decide),
     not_adjUnmediated_of_steps (c := 2) (by decide) (.inr (by decide)) (.inr (by decide))⟩
 
-/-- Members `0`, `2`, `4` and wholes `1 = {0,2}`, `3 = {2,4}` on the path 0—1—2—3—4, with an edge between the wholes
-when `e` holds; then the wholes are merged. The crossing 0—1 is unique and unmediated on both sides, with or without
-strong blocks. The member `0` belongs to one of the two wholes only, and `0` and `4` share a whole after the merge and
-none before. The step 1—3 lies inside a block. -/
 theorem path_merge_wholes (e : Bool) :
     let R : Fin 5 → Fin 5 → Prop := fun a b =>
       a.val + 1 = b ∨ b.val + 1 = a ∨ e = true ∧ (a = 1 ∧ b = 3 ∨ a = 3 ∧ b = 1)
@@ -75,23 +68,17 @@ theorem path_merge_wholes (e : Bool) :
   · cases e <;> exact ⟨by decide, adjUnmediated_of_cut (· = 0) (by decide), adjUnmediated_of_cut (· = 0) (by decide),
       by decide, by decide, by decide, by decide, by decide, by decide⟩
 
-/-- Arcs 0→1, 0→2, 2→1 with `0` and `2` merged, or read backwards the source of an unmediated step split: the step is
-mediated by one of the parts, and the crossing is not unique. -/
 theorem split_mediates : let R : Fin 3 → Fin 3 → Prop := fun a b => (a, b) ∈ ({(0, 1), (0, 2), (2, 1)} : Finset _)
     AdjUnmediated (Coarse R f3) (f3 0) (f3 1) ∧ ¬ AdjUnmediated R 0 1 ∧ ¬ UniqueCrossing R f3 0 1 :=
   ⟨adjUnmediated_of_no_third (by decide) (by decide) (by decide),
     not_adjUnmediated_of_steps (c := 2) (by decide) (by decide) (by decide), by decide⟩
 
-/-- One member shared by two wholes, split into two members with one whole each. The incidence before is the image of
-the incidence after, and only before do the wholes overlap. -/
 theorem split_member_separates : let I : Unit → Bool → Prop := fun _ _ => True
     Relation.Map (· = · : Bool → Bool → Prop) (fun _ => ()) id = I ∧
       Organization.Incidence.ShareM I false true ∧
       ¬ Organization.Incidence.ShareM (· = · : Bool → Bool → Prop) false true :=
   ⟨by ext _ w; simp [Relation.Map], ⟨(), trivial, trivial⟩, by simp [Organization.Incidence.ShareM]⟩
 
-/-- Edges 0—1, 0—2 with blocks `{0}`, `{1}`, `{2,3}`. The third block is on a coarse route from the block of `0` that
-avoids the step, and is not strong; both steps are bridges. -/
 theorem deadEnd_block : let G := finGraph (n := 4) {(0, 1), (1, 0), (0, 2), (2, 0)} (by decide) (by decide)
     DelArc (coarseGraph G f2).Adj (f2 0) (f2 1) (f2 0) (f2 2) ∧ ¬ BlockStrong G.Adj f2 (f2 2) ∧
       G.IsBridge s(0, 1) ∧ (coarseGraph G f2).IsBridge s(f2 0, f2 1) := by
@@ -101,9 +88,6 @@ theorem deadEnd_block : let G := finGraph (n := 4) {(0, 1), (1, 0), (0, 2), (2, 
     ((adjUnmediated_iff_isBridge _ _ _).1 (adjUnmediated_of_cut (· ≠ 1) (by decide))).2⟩
   decide
 
-/-- Arcs 0→1, 0→2, 2→1, 0→3, 4→1 with `3` and `4` merged. The fine step 0→1 is mediated, so nothing is asked of the
-coarse one; the coarse detour through the merged block can be entered only at `3`, from which `1` is not reached.
-So lifting of every coarse detour is not necessary for the implication from the fine verdict to the coarse one. -/
 theorem detour_without_lift :
     let R : Fin 5 → Fin 5 → Prop := fun a b => (a, b) ∈ ({(0, 1), (0, 2), (2, 1), (0, 3), (4, 1)} : Finset _)
     let f : Fin 5 → Fin 4 := ![0, 1, 2, 3, 3]

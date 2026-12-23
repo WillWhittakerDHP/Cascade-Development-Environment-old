@@ -4,8 +4,9 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.PresetCourses
 /-!
 # Check valves over two commands
 
-No single command separates the three check-valve laws (`CheckValve.not_avoids_union`).  The commands `1`
-and `-1` together do, whether given in two rounds of one run or in two fresh runs.
+No single command separates the three check-valve laws (`CheckValve.not_avoids_union`).  The commands `1` and `-1`
+together do, whether given in two rounds of one run (`two_rounds`) or in two fresh runs (`two_runs`).  Only the pair of
+the two one-way laws has a flat obstruction (`flat_obs_iff`).
 -/
 
 set_option autoImplicit false

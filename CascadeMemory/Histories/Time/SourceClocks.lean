@@ -16,8 +16,7 @@ namespace Cascade.Histories.Time
 
 variable {E S T : Type*} [AddCommGroup T]
 
-/-- The entry times `t` of a log after the clock of each source `s` is corrected by `c s`.  Correcting one source's
-clock by `k` is `c = Pi.single s k`: a single act that moves every entry of `s` and no other. -/
+/-- The entry times `t` of a log after the clock of each source `s` is corrected by `c s`. -/
 def correctClocks (src : E → S) (c : S → T) (t : E → T) : E → T := fun e => t e + c (src e)
 
 theorem correctClocks_delay_iff (src : E → S) (c : S → T) (t : E → T) (e e' : E) :

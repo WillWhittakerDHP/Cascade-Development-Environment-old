@@ -60,7 +60,6 @@ theorem cl_congr_of_atMostOneWhole {I : M → W → Prop} {J : M → W' → Prop
   · rw [i.1 hc, j.1 hc]
   · rw [i.2 hc, j.2 hc]
 
-/-- Two participants, one whole with both and one with a single participant, which differs between the incidences. -/
 theorem smaller_closures_free : ∃ I J : Bool → Bool → Prop, wholeBound I = 2 ∧ wholeBound J = 2 ∧
     (∀ U : Set Bool, 2 ≤ U.encard → cl I U = cl J U) ∧ cl I {false} ≠ cl J {false} := by
   have bound (b : Bool) : wholeBound (fun m w : Bool => w = true ∨ m = b) = 2 := by

@@ -4,10 +4,13 @@ import CascadeMemory.Language.ConsequenceSystems.ClosedSets
 /-!
 # Added arcs are not elementary identifications
 
-With three vertices, the reachability relations cannot be assigned equivalence relations so that every arc between
-vertices not yet connected in its direction merges exactly two blocks. The assignment need not be injective or
-order preserving. Compare `Cascade.Reference.Identity.ElementaryChanges.embeds_elementary_iff`, for assignments
-that embed the order, and `exists_link_identifications` there, for sets of links.
+With three distinct vertices, the reachability relations cannot be assigned elements of an upper modular lattice so
+that every arc between vertices not yet connected in its direction goes up by one cover (`no_elementary_arcs`). The
+lattice of equivalence relations on any type is upper modular
+(`Cascade.Language.ConsequenceSystems.setoid_isUpperModularLattice`), and there a cover merges exactly two blocks. The
+assignment need not be injective or order preserving.
+`Cascade.Reference.Identity.ElementaryChanges.embeds_elementary_iff` treats assignments that embed the order, and
+`exists_link_identifications` there sets of links.
 -/
 
 set_option autoImplicit false
@@ -16,9 +19,6 @@ namespace Cascade.Form.Graph.DirectedReach
 
 open Relation
 
-/-- `L` may be the lattice of equivalence relations on any type
-(`Cascade.Language.ConsequenceSystems.setoid_isUpperModularLattice`). Two arcs and three arcs lead from no arcs to the
-order `a, b, c`, while the finite maximal chains between two elements of `L` all have one length. -/
 theorem no_elementary_arcs {V L : Type*} [Lattice L] [IsUpperModularLattice L] {a b c : V} (hab : a ≠ b)
     (hbc : b ≠ c) (hac : a ≠ c) :
     ¬ ∃ Φ : Graph V → L, ∀ G u v, ¬ reach G u v → Φ (reach G) ⋖ Φ (reach (add G u v)) := by

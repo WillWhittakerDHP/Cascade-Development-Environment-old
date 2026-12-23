@@ -11,9 +11,11 @@ import Mathlib.Tactic
 3. The members of a de Kleer label are the supports (`Cascade.Support.IsSupport`) whose admitted family is inhabited
    (`isLabel_iff`); exclusion of a union of answer sets is the conjunction of the exclusions (`excludes_union_iff`).
 4. Hold and slip sets of series and parallel port relations.  The hold set of a series pair and the slip set of a
-   parallel pair are Minkowski sums, with no hypothesis on the relations.  The hold set of a parallel pair and the slip
-   set of a series pair are intersections if both relations are sign-passive over a linearly ordered commutative ring
-   (`hold_parallel`, `slip_series`), and a circulating flow shows that this can fail otherwise (`circulating_hold`).
+   parallel pair are Minkowski sums, for arbitrary relations (`hold_series`, `slip_parallel`); if the second member of
+   a series pair holds only `0`, the pair holds what the first does (`hold_series_of_zero`).  The hold set of a
+   parallel pair and the slip set of a series pair are intersections if both relations are sign-passive over a linearly
+   ordered commutative ring (`hold_parallel`, `slip_series`), as proportionality, no flow and no drop are
+   (`signPassive_basic`), and a circulating flow shows that this can fail otherwise (`circulating_hold`).
 -/
 
 namespace Cascade.Answer.Coarse
@@ -41,8 +43,6 @@ variable {X Y B A : Type}
 /-- The output readings reachable from `x`. -/
 def outs (R : X → Y → Prop) (q : Y → A) (x : X) : Set A := {a | ∃ y, R x y ∧ q y = a}
 
-/-- Family-relative form: `r` resolves the reachable readings on `Γ` iff every step out of a member
-with the same record is matched by a step out of *this* member with the same output reading. -/
 theorem resolves_outs_iff (Γ : Set X) (R : X → Y → Prop) (r : X → B) (q : Y → A) :
     Cascade.Observation.Resolves Γ r (outs R q) ↔
       ∀ x ∈ Γ, ∀ x' ∈ Γ, r x = r x' → ∀ y', R x' y' → ∃ y, R x y ∧ q y = q y' := by
@@ -111,44 +111,40 @@ theorem excludes_union_iff (X' : Set A) (T : Set P) :
 end Labels
 
 /-! ## 4. Hold and slip sets -/
-section HoldSlip
-variable {K : Type} [CommRing K]
+section Sums
+variable {K : Type}
 
-variable [LinearOrder K] [IsStrictOrderedRing K] in
-/-- `L v i`: the port relation allows drop `v` with flow `i`.  Hold set `{v | L v 0}`, slip set `{i | L 0 i}`.
+def series [Add K] (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ v₁ v₂, v = v₁ + v₂ ∧ L₁ v₁ i ∧ L₂ v₂ i
+def parallel [Add K] (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ i₁ i₂, i = i₁ + i₂ ∧ L₁ v i₁ ∧ L₂ v i₂
 
-Four things are kept apart.  That a flow can pass (`L` admits some nonzero flow) is a property of the law.  That a
-difference drives the state `(v, i)` (`v ≠ 0`), that something passes in it (`i ≠ 0`), and that it sustains a load
-(`v ≠ 0`, `i = 0`, with `v` in the hold set) are properties of the state.  Under `i = v` a flow can pass, though
-nothing drives or passes at `(0, 0)`, and `(1, 1)` is driven and passes flow without sustaining a load.  Under `i = 0`
-the state `(1, 0)` is driven and passes nothing; under `v = 0` the state `(0, 1)` passes flow undriven.  All three laws
-are sign-passive. -/
-def SignPassive (L : K → K → Prop) : Prop := L 0 0 ∧ ∀ v i, L v i → 0 ≤ v * i
-
-def series (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ v₁ v₂, v = v₁ + v₂ ∧ L₁ v₁ i ∧ L₂ v₂ i
-def parallel (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ i₁ i₂, i = i₁ + i₂ ∧ L₁ v i₁ ∧ L₂ v i₂
-
-/-- The hold set of a series pair is the Minkowski sum of the hold sets.  Only an addition and a zero are used (it is
-`Set.mem_add`), so an ordered commutative semiring is more than enough.
-
-If the second member holds only `0`, the first holds the whole drop.  A closed valve in a loop with a passing pipe, a
-drive `D` and a source of strength `P` thus has the drop `D + P` across its seat.  A seat load defined as `D` leaves the
-source out, so which of the two applies depends on where the source is placed, and that must be supplied. -/
-theorem hold_series (L₁ L₂ : K → K → Prop) (v : K) :
+theorem hold_series [Add K] [Zero K] (L₁ L₂ : K → K → Prop) (v : K) :
     series L₁ L₂ v 0 ↔ ∃ v₁ v₂, L₁ v₁ 0 ∧ L₂ v₂ 0 ∧ v = v₁ + v₂ := by
   constructor
   · rintro ⟨v₁, v₂, e, h₁, h₂⟩; exact ⟨v₁, v₂, h₁, h₂, e⟩
   · rintro ⟨v₁, v₂, h₁, h₂, e⟩; exact ⟨v₁, v₂, e, h₁, h₂⟩
 
-/-- The slip set of a parallel pair is the Minkowski sum of the slip sets.  Again only an addition and a zero are
-used. -/
-theorem slip_parallel (L₁ L₂ : K → K → Prop) (i : K) :
+theorem hold_series_of_zero [AddZeroClass K] {L₁ L₂ : K → K → Prop} (h : ∀ v, L₂ v 0 ↔ v = 0) (v : K) :
+    series L₁ L₂ v 0 ↔ L₁ v 0 := by
+  simp [hold_series, h]
+
+theorem slip_parallel [Add K] [Zero K] (L₁ L₂ : K → K → Prop) (i : K) :
     parallel L₁ L₂ 0 i ↔ ∃ i₁ i₂, L₁ 0 i₁ ∧ L₂ 0 i₂ ∧ i = i₁ + i₂ := by
   constructor
   · rintro ⟨i₁, i₂, e, h₁, h₂⟩; exact ⟨i₁, i₂, h₁, h₂, e⟩
   · rintro ⟨i₁, i₂, h₁, h₂, e⟩; exact ⟨i₁, i₂, e, h₁, h₂⟩
 
-variable [LinearOrder K] [IsStrictOrderedRing K]
+end Sums
+
+section HoldSlip
+variable {K : Type} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K]
+
+/-- `L v i`: the port relation allows drop `v` with flow `i`.  Hold set `{v | L v 0}`, slip set `{i | L 0 i}`.
+Sign-passive: the state `(0, 0)` is allowed, and no allowed drop and flow have opposite signs. -/
+def SignPassive (L : K → K → Prop) : Prop := L 0 0 ∧ ∀ v i, L v i → 0 ≤ v * i
+
+theorem signPassive_basic :
+    SignPassive (fun v i : K => i = v) ∧ SignPassive (fun _ i : K => i = 0) ∧ SignPassive fun v _ : K => v = 0 :=
+  ⟨⟨rfl, fun v _ h => h ▸ mul_self_nonneg v⟩, ⟨rfl, fun v _ h => by simp [h]⟩, ⟨rfl, fun _ i h => by simp [h]⟩⟩
 
 private theorem split_zero {a b c : K} (hc : c ≠ 0) (e : 0 = a + b) (pa : 0 ≤ c * a) (pb : 0 ≤ c * b) :
     a = 0 ∧ b = 0 := by
@@ -185,8 +181,6 @@ theorem slip_series {L₁ L₂ : K → K → Prop} (h₁ : SignPassive L₁) (h�
 
 end HoldSlip
 
-/-- Without sign-passivity: `{(1, 1)}` and `{(1, -1)}` in parallel hold drop `1` by a circulating
-flow, and neither holds it alone. -/
 theorem circulating_hold :
     parallel (fun v i : ℤ => v = 1 ∧ i = 1) (fun v i : ℤ => v = 1 ∧ i = -1) 1 0 ∧
       ¬ (fun v i : ℤ => v = 1 ∧ i = 1) 1 0 ∧ ¬ (fun v i : ℤ => v = 1 ∧ i = -1) 1 0 := by

@@ -5,25 +5,21 @@ import Cascade.Answer.Field
 # What a changed answer shows about its cause
 
 An answer can change because evidence is added, because grounds are withdrawn or corrected, because another question
-is asked, or because the same question is asked of a later date, at which the subject may have changed.  Added
-evidence can only narrow the answer and withdrawn grounds can only widen it; every other cause is compatible with any
-two nonempty answers (`changed_answer_fits`).
+is asked, or because the same question is asked of a later date.  `changed_answer_fits` says which pairs of nonempty
+answers `A`, then `B`, each cause allows.  Its cases give the answer to the first question at the first date, the
+answer to it at a later date, and the answer to another question at the first date.  Added evidence allows exactly
+`B ⊆ A`, and withdrawn grounds exactly `A ⊆ B`.  Every pair is allowed by corrected grounds, by another question with
+the first answer the same at both dates, and by the later date; the later date with some admitted history in which the
+answer does not change allows exactly the pairs that meet.  The later answer can also be widened by a withdrawal while
+the earlier value stays settled and a history without change is admitted throughout (`wider_without_change`).
 
-In the last two cases the grounds stay, so the old question about the old date still has the old answer; when the two
-answers differ, this tells these cases from the others.  The old question about the later date tells the two from each
-other: if only the question changed, it still has the old answer.  The grounds show that the subject changed when no
-admitted history has the same value at both dates.  Disjoint answers always show it.  When the answers overlap they do
-not, since the same two answers come from grounds with an admitted history without change; the grounds themselves may.  A
-wider answer about the later date is likewise compatible with a subject that did not change (`wider_without_change`).
+A source reports that the earlier value is in `R`, and the later value is found in `C`, where `R` and `C` are nonempty
+and disjoint.  Then whether the source is reliable and whether the subject changed are both open; if the subject did not
+change the source was unreliable, and if the source is reliable the subject changed (`changed_or_unreliable`).
 
-That a source is unreliable is a further explanation, about neither the subject nor the question.  A report and a later
-finding that excludes what it said show that the subject changed or that the source was wrong, and do not say which;
-if the subject is known not to have changed the source was unreliable, and if the source is relied on the subject
-changed (`changed_or_unreliable`).
-
-A report that the subject was changed can narrow the answer about the earlier date: it leaves that answer alone exactly
-when the change could have been made from some admitted case of each answer (`earlier_answer_unchanged_iff`, for
-grounds that otherwise speak only of the earlier date).
+A reported change `τ` leaves the answer about the earlier date alone exactly when it could have been made from some
+admitted case of each answer (`earlier_answer_unchanged_iff`).  In an example, the report that a leak was repaired
+settles that there was one (`repair_settles_past`).
 -/
 
 set_option autoImplicit false
@@ -34,11 +30,6 @@ open Cascade.Answer ChangeVersusRevision
 
 variable {O W : Type}
 
-/-- A case gives, in order, the answer to the first question at the first date, the answer to the first question at a
-later date, and the answer to another question at the first date.  The answer to the first is `A` under the grounds
-`Γ`; then the grounds are `Γ'`, the question asked is `q`, and the answer is `B`.  The relations are: added evidence;
-withdrawn grounds; corrected grounds; another question, the answer to the first being the same at both dates;
-the first question at the later date; and the same with some admitted history in which its answer does not change. -/
 theorem changed_answer_fits {A B : Set O} (hA : A.Nonempty) (hB : B.Nonempty) :
     let first : O × O × O → O := Prod.fst
     let later : O × O × O → O := fun x => x.2.1
@@ -71,8 +62,6 @@ theorem changed_answer_fits {A B : Set O} (hA : A.Nonempty) (hB : B.Nonempty) :
   · rintro ⟨Γ, _, _, ⟨rfl, rfl, x, hx, e⟩, rfl, rfl⟩
     exact ⟨first x, ⟨x, hx, rfl⟩, x, hx, e.symm⟩
 
-/-- A case is a history, before and after, and whether the source is reliable.  If it is, its report that the earlier
-value is in `R` holds; the later value is found in `C`. -/
 theorem changed_or_unreliable {R C : Set O} (hR : R.Nonempty) (hC : C.Nonempty) (h : Disjoint R C) :
     let Γ : Set ((O × O) × Bool) := {x | (x.2 = true → x.1.1 ∈ R) ∧ x.1.2 ∈ C}
     let same : (O × O) × Bool → Prop := fun x => x.1.1 = x.1.2
@@ -94,15 +83,14 @@ theorem changed_or_unreliable {R C : Set O} (hR : R.Nonempty) (hC : C.Nonempty) 
   · rintro _ ⟨x, ⟨hx, ht⟩, rfl⟩; exact eq_false (key x hx ht)
   · rintro _ rfl; exact ⟨((r, c), true), ⟨⟨fun _ => hr, hc⟩, rfl⟩, eq_false hrc⟩
 
-/-- The earlier value `a` stays settled and the history `(a, a)`, in which nothing changed, is possible before and after
-the later report is withdrawn; so is, afterwards, a change to any value of the wider answer. -/
 theorem wider_without_change {A B : Set O} (h : A ⊆ B) {a : O} (ha : a ∈ A) :
     ∃ Γ Γ' : Set (O × O), Γ ⊆ Γ' ∧ Field Γ Prod.snd = A ∧ Field Γ' Prod.snd = B ∧ Field Γ Prod.fst = {a} ∧
       Field Γ' Prod.fst = {a} ∧ (a, a) ∈ Γ ∧ ∀ b ∈ B, (a, b) ∈ Γ' :=
-  ⟨({a} : Set O) ×ˢ A, ({a} : Set O) ×ˢ B, Set.prod_mono_right h, Set.snd_image_prod ⟨a, rfl⟩ A, Set.snd_image_prod ⟨a, rfl⟩ B,
-    Set.fst_image_prod ({a} : Set O) ⟨a, ha⟩, Set.fst_image_prod ({a} : Set O) ⟨a, h ha⟩, ⟨rfl, ha⟩, fun _ hb => ⟨rfl, hb⟩⟩
+  ⟨({a} : Set O) ×ˢ A, ({a} : Set O) ×ˢ B, Set.prod_mono_right h, Set.snd_image_prod ⟨a, rfl⟩ A,
+        Set.snd_image_prod ⟨a, rfl⟩ B,
+    Set.fst_image_prod ({a} : Set O) ⟨a, ha⟩, Set.fst_image_prod ({a} : Set O) ⟨a, h ha⟩, ⟨rfl, ha⟩,
+        fun _ hb => ⟨rfl, hb⟩⟩
 
-/-- `τ` is the reported change, from the earlier to the later condition. -/
 theorem earlier_answer_unchanged_iff (τ : W → W → Prop) (A : Set W) (q : W → O) :
     Field (lawful τ ∩ before A) (q ∘ Prod.fst) = Field A q ↔ ∀ w ∈ A, ∃ v ∈ A, q v = q w ∧ ∃ v', τ v v' := by
   constructor
@@ -115,7 +103,6 @@ theorem earlier_answer_unchanged_iff (τ : W → W → Prop) (A : Set W) (q : W 
       obtain ⟨v, hv, e, v', hτ⟩ := h w hw
       exact ⟨(v, v'), ⟨hτ, hv⟩, e⟩
 
-/-- A report that a leak (`true`) was repaired settles that there was one. -/
 theorem repair_settles_past :
     Field (lawful (fun w w' : Bool => w = true ∧ w' = false) ∩ before Set.univ) Prod.fst = {true} := by
   ext b; cases b <;> simp [Cascade.Answer.Field, lawful, before]

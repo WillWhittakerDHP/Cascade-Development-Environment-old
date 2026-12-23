@@ -6,7 +6,9 @@ import Mathlib.Data.FinEnum
 
 If a record has finitely many names and the occurrences they can denote are listed, as the positions of a finite log
 are, trying every assignment finds one that serves all the clauses or shows that there is none (`findWitness`).  Times
-and histories need not be listed: a clause has only to be decidable at the history examined.
+and histories need not be listed: a clause has only to be decidable at the history examined.  If every assignment that
+serves the clauses takes its values in the list, failure of the search means that the record is not satisfied
+(`findWitness_none_iff_not_sat`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +36,6 @@ theorem findWitness_some {w : N → O} (hw : findWitness cs h os = some w) :
 theorem findWitness_none_iff : findWitness cs h os = none ↔ ¬ ∃ w, (∀ n, w n ∈ os) ∧ ∀ c ∈ cs, c h w := by
   simp only [findWitness, List.find?_eq_none, mem_assignments, decide_eq_true_eq, not_exists, not_and]
 
-/-- The hypothesis holds if for each name some clause says that it denotes one of the occurrences listed. -/
 theorem findWitness_none_iff_not_sat (hos : ∀ w, (∀ c ∈ cs, c h w) → ∀ n, w n ∈ os) :
     findWitness cs h os = none ↔ ¬ Sat cs h := by
   rw [findWitness_none_iff]

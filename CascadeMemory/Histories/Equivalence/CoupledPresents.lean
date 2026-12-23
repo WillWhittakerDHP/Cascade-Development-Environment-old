@@ -4,10 +4,11 @@ import CascadeMemory.Histories.Equivalence.SamePresent
 # Presents of two coupled parts, and hiding one of them
 
 Two parts step together, each reading its own input and the readout of the other.  A present formed from one shared
-assignment of the two readouts is an admissible edge of the couple (`mem_formedAdm_couple_iff`), so one is formed at an
-input exactly when the joint configuration is admissible and has an admissible successor there (`formedTo`).  Hiding the
-second part loses no route of the first if the first does not read it and, at every compatible joint configuration, it
-can accompany each step of the first (`exists_couple_route`).
+assignment `σ` of the two readouts, in which each part's law fixes its own readout and reads the other's, is an
+admissible edge of the couple (`mem_formedAdm_couple_iff`), so one is formed at an input exactly when the joint
+configuration is admissible and has an admissible successor there (`formedTo`).  Hiding the second part loses no route
+of the first if the first does not read it, every admissible configuration of the first has a compatible partner, and at
+every compatible joint configuration the second can accompany each step of the first (`exists_couple_route`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +28,6 @@ def couple (A : Sys U (X₁ × Y₂)) (B : Sys V (X₂ × Y₁)) (out₁ : U →
 
 variable {A : Sys U (X₁ × Y₂)} {B : Sys V (X₂ × Y₁)} {out₁ : U → Y₁} {out₂ : V → Y₂} {R : U → V → Prop}
 
-/-- `σ` is the shared assignment: each part's law fixes its own readout in it and reads the other's from it. -/
 theorem mem_formedAdm_couple_iff {p q : U × V} {x : X₁ × X₂} :
     (p, x, q) ∈ formedAdm (couple A B out₁ out₂ R) ↔ ∃ σ : Y₁ × Y₂,
       (p.1 ∈ A.adm ∧ σ.1 = out₁ p.1 ∧ A.step p.1 (x.1, σ.2) q.1) ∧
@@ -39,9 +39,6 @@ theorem mem_formedAdm_couple_iff {p q : U × V} {x : X₁ × X₂} :
   · rintro ⟨⟨_, _⟩, ⟨h₁, rfl, h₄⟩, ⟨h₂, rfl, h₅⟩, h₃, h₆⟩
     exact ⟨⟨h₁, h₂, h₃⟩, ⟨h₄, h₅⟩, h₆⟩
 
-/-- `free`: the first part does not read the second.  `acc` is asked at every compatible joint configuration, which is
-more than a partner step found separately at each instant.  `cov`: every admissible configuration of the first part has
-a compatible partner. -/
 theorem exists_couple_route (free : ∀ u x y y' u', A.step u (x, y) u' → A.step u (x, y') u')
     (acc : ∀ p ∈ (couple A B out₁ out₂ R).adm, ∀ x₁, ∀ u' ∈ A.adm, A.step p.1 (x₁, out₂ p.2) u' →
       ∃ x₂, ∃ v' ∈ B.adm, B.step p.2 (x₂, out₁ p.1) v' ∧ R u' v')

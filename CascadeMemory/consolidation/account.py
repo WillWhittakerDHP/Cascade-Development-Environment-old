@@ -157,7 +157,7 @@ def report(before, base, out_dir, base_stats=None):
     b_ok = b_status.get("counts", {}).get("ok")
     if b_ok is not None:      # the files added later that compiled when they were added
         b_ok += sum(len(e.get("with_declarations", [])) for e in later)
-    in_tree = set(tree.files())               # not the compiled directories a tree file imports (Inherited, Pinned, ...)
+    in_tree = set(tree.files())               # not the compiled directories a tree file imports (Inherited, ...)
     state = collections.Counter(row.get("state", "ok" if row.get("ok") else "failed") for rel, row in status.items()
                                 if rel in in_tree)
     removed_files = sorted(f for f in before["files"] if not (tree.ROOT / f).is_file())
@@ -308,10 +308,6 @@ PINNED = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/")
 # Merges made on a foundation candidate branch: Cascade#4 (the first two) and the integration candidate Cascade#5.
 FOUNDATION_LEDGERS = ("foundation", "p2-foundation", "s2-f-walks", "s2-f-syntax", "s2-f-verdict")
 
-
-def tree_pinned(path):
-    """A file of the tree that the `pinned` setting names: material brought in at a pin, kept as it came."""
-    return path.startswith(tree.TREE_PREFIX) and tree.pinned(path[len(tree.TREE_PREFIX):])
 FAMILY_ID = re.compile(r"[A-Z]-[0-9a-f]{16}\b")
 
 
@@ -328,7 +324,7 @@ def residuals(families_path, judgment_path, out_dir):
     rows = []
     for f in fams:
         ms = f["members"]
-        live = [m for m in ms if not m["file"].startswith(PINNED) and not tree_pinned(m["file"])]
+        live = [m for m in ms if not m["file"].startswith(PINNED)]
         tiers = {m["tier"] for m in ms}
         if f["id"] in decisions:
             d = decisions[f["id"]]
@@ -344,8 +340,8 @@ def residuals(families_path, judgment_path, out_dir):
                 status, why = "pinned history", ("the other members are pinned copies of research sources (Inherited/, "
                                                  f"bridges/), kept as history; {d['ledger']} had recorded it as {d['decision']}")
         elif len(live) < 2 and len(ms) >= 2:
-            status, why = "pinned history", ("the other members are pinned: copies of research sources (Inherited/, "
-                                             "bridges/) or pinned material of the tree, kept as history")
+            status, why = "pinned history", ("the other members are pinned copies of research sources (Inherited/, "
+                                             "bridges/), kept as history")
         elif tiers == {"foundation"}:
             evidence = fam_doc.get("input", {})
             kind = evidence.get("foundation_kind") or "unrecorded provenance"

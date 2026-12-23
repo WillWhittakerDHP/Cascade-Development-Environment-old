@@ -4,12 +4,12 @@ import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 # Which installations a disconnection certificate may merge
 
 A partition of the installations is admissible for `(s, t)` when the pooled graph of every block
-leaves `t` unreachable from `s`. These are the partitions along which a certificate can be measurable.
-They are closed under refinement but not under join, so there may be no coarsest one; each lies below a
-maximal one, and an admissible partition is maximal iff no two of its blocks can be merged, so on a finite
-family merging blocks two at a time until no merger is admissible ends at a maximal one. For the
-network `edgeNetwork H` of a graph `H` the admissible partitions are the proper colourings of `H`, so
-finding one with the fewest blocks is at least as hard as graph colouring.
+leaves `t` unreachable from `s`. These are the partitions along which a certificate can be measurable
+(`exists_measurable_cert_iff_admissible`). They are closed under refinement (`Admissible.of_le`) but not under join, so
+there may be no coarsest one (`no_greatest_admissible`); each lies below a maximal one (`Admissible.exists_le_maximal`),
+and an admissible partition is maximal iff no two of its blocks can be merged (`Admissible.maximal_iff`). For the
+network `edgeNetwork H` of a graph `H` the kernel of `c` is admissible iff `c` is a proper colouring of `H`
+(`edgeNetwork_admissible_iff`).
 -/
 
 set_option autoImplicit false
@@ -24,9 +24,7 @@ variable {V Sel : Type*}
 def PoolSeparates (E : Sel → V → V → Prop) (s t : V) (S : Set Sel) : Prop :=
   ¬ ReflTransGen (fun x y => ∃ σ ∈ S, E σ x y) s t
 
-/-- No block of the partition `r` pools to a connection from `s` to `t`. By
-`exists_measurable_cert_iff_admissible` this is all that a translation keeping only the block of each
-installation has to respect in order to certify disconnection still. -/
+/-- No block of the partition `r` pools to a connection from `s` to `t`. -/
 def Admissible (E : Sel → V → V → Prop) (s t : V) (r : Setoid Sel) : Prop :=
   ∀ σ, PoolSeparates E s t {τ | r τ σ}
 
@@ -47,7 +45,6 @@ theorem Admissible.of_le {r r' : Setoid Sel} (h : Admissible E s t r) (hr : r' �
 theorem admissible_bot_iff : Admissible E s t ⊥ ↔ ∀ σ, ¬ ReflTransGen (E σ) s t := by
   simp [Admissible, PoolSeparates]
 
-/-- Neither `Sel` nor `V` need be finite. -/
 theorem Admissible.exists_le_maximal {r : Setoid Sel} (h : Admissible E s t r) :
     ∃ m, r ≤ m ∧ Maximal (Admissible E s t) m := by
   refine zorn_le_nonempty₀ {r | Admissible E s t r} (fun c hc hchain y hy => ?_) r h
@@ -98,7 +95,6 @@ theorem Admissible.maximal_iff {r : Setoid Sel} (h : Admissible E s t r) :
     exact hm σ τ hn ((h' τ).subset (Set.union_subset (fun _ hρ => r'.trans (hr hρ) hστ)
       fun _ hρ => hr hρ))
 
-/-- The certificate of the three-vertex example: all installations at `0`, only `true` at `1`. -/
 theorem E3_cert_explicit : Cert E3 0 2 ![Set.univ, {true}, ∅] := by
   refine ⟨by simp, by simp, ?_⟩
   rintro (_ | _) x y ⟨rfl, rfl⟩ <;> simp
@@ -106,8 +102,6 @@ theorem E3_cert_explicit : Cert E3 0 2 ![Set.univ, {true}, ∅] := by
 /-- `0 → 1 → 2` with its two edges in different installations and a third, `2`, that has neither. -/
 def splitRoute (σ x y : Fin 3) : Prop := σ = 0 ∧ x = 0 ∧ y = 1 ∨ σ = 1 ∧ x = 1 ∧ y = 2
 
-/-- The empty installation may be merged with either of the others but not with both, so a
-coarsest admissible partition need not exist. -/
 theorem no_greatest_admissible :
     Admissible splitRoute 0 2 (Setoid.ker ![true, false, true]) ∧
       Admissible splitRoute 0 2 (Setoid.ker ![true, false, false]) ∧

@@ -4,11 +4,11 @@ import Cascade.Observation
 /-!
 # Records along iterated expansions
 
-A history is formed by expanding each case by its possible successors, again and again.  At one step, `ρ` a record and
-`q` a question, three conditions differ: the record before the step determines the record after it; the record before
-determines the answer after; the record after determines the answer after, on the changed family.  If the first holds at
-every step and the third at the last, then the record at the start determines the answer at the end
-(`resolves_along`).  The second does not give either of the others (`before_after_separate`).
+A history of `n` steps is formed by expanding each case `n` times by its possible successors (`histories`).  At one
+step, `ρ` a record and `q` a question, three conditions differ: the record before the step determines the record after
+it; the record before determines the answer after; the record after determines the answer after, on the changed
+family.  If the first holds at every step and the third at the last, then the record at the start determines the
+answer at the end (`resolves_along`).  The second does not give either of the others (`before_after_separate`).
 -/
 
 set_option autoImplicit false
@@ -19,8 +19,8 @@ open Family Observation
 
 variable {M O A : Type}
 
-/-- The histories of `n` steps: `Γ` expanded `n` times by the possible successors of the last case.  Values after `n` are
-not constrained. -/
+/-- The histories of `n` steps: `Γ` expanded `n` times by the possible successors of the last case.  Values after `n`
+are not constrained. -/
 def histories (Γ : Set M) (next : M → Set M) (n : ℕ) : Set (ℕ → M) :=
   {h | h 0 ∈ Γ ∧ ∀ i < n, (h i, h (i + 1)) ∈ expand Set.univ next}
 
@@ -41,9 +41,6 @@ theorem resolves_along {Γ : Set M} {next : M → Set M} {n : ℕ} {ρ : M → O
       exact track i hi _ (mem hh) _ (mem hh') (ih (by omega))
   exact key n le_rfl
 
-/-- A case is a pair and the record its first component; each case has one successor.  In the first example the answer
-after is the same in all cases.  In the second the step erases the first component, from which the second, asked for, could
-be told before. -/
 theorem before_after_separate :
     (let E := expand (Set.univ : Set (Bool × Bool)) fun m => {(m.2, m.2)};
       Resolves E (fun p => p.1.1) (fun _ => true) ∧ Resolves (Prod.snd '' E) Prod.fst (fun _ => true) ∧

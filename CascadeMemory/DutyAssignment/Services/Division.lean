@@ -4,17 +4,20 @@ import CascadeMemory.DutyAssignment.Services.Location
 /-!
 # Dividing a service into window-local duties
 
-Histories `x : ∀ i, X i`; an admitted family `Γ`; a whole requirement (the service) `W`;
-windows `u : J → Set ι`, one per component.  A duty assignment is `D : J → Set (∀ i, X i)`;
-it is *window-local* when each `D j` reads only `u j` (`Cascade.Form.Splits.LocalHull.ReadsOnly`).
+Histories `x : ∀ i, X i`; an admitted family `Γ`; a whole requirement (the service) `W`; windows `u : J → Set ι`, one
+per component.  A duty assignment is `D : J → Set (∀ i, X i)`; it is *window-local* when each `D j` reads only `u j`
+(`Cascade.Form.Splits.LocalHull.ReadsOnly`).
 
-* `Sound Γ W D`    : `Γ ∩ ⋂ j, D j ⊆ W`       (all comply ⇒ service)
-* `Clears G D`     : `G ⊆ ⋂ j, D j`           (the intended histories meet every duty)
-* `Faithful Γ W D` : `Γ ∩ W ⊆ ⋂ j, D j`       (no duty is breached while the service holds)
+* `Sound Γ W D`: `Γ ∩ ⋂ j, D j ⊆ W` (if all comply, the service holds).
+* `Clears G D`: `G ⊆ ⋂ j, D j` (the intended histories meet every duty).
+* `Faithful Γ W D`: `Γ ∩ W ⊆ ⋂ j, D j` (no duty is breached while the service holds).
 
-`division`: a sound clearing window-local assignment exists iff `Γ ∩ H G ⊆ W`.  `exact_division`: a sound and
-faithful one exists iff `Γ ∩ W` is hull-closed in `Γ`, stated as `Γ ∩ H (Γ ∩ W) ⊆ W`; by `hullClosed_iff` this is the
-condition of `Cascade.Form.Splits.LocalHull.relLocal_iff`, whose local tests `P j x` are read here as `x ∈ D j`.
+`division`: a sound clearing window-local assignment exists iff `Γ ∩ H G ⊆ W`.  The conjunction of every clearing
+window-local assignment contains `H G` (`hull_subset_of_clears`), which is that of the canonical assignment
+(`iInter_canon`).  `exact_division`: a sound and faithful one exists iff `Γ ∩ W` is hull-closed in `Γ`, stated as `Γ ∩
+H (Γ ∩ W) ⊆ W`; by `hullClosed_iff` this is the condition of `Cascade.Form.Splits.LocalHull.relLocal_iff`, whose local
+tests `P j x` are read here as `x ∈ D j`.  Otherwise every sound window-local assignment breaches some duty in an
+admitted history that has the service (`breach_without_loss`).
 -/
 
 set_option autoImplicit false
@@ -28,10 +31,7 @@ section General
 variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 
 /-- Each duty `D j` depends only on the coordinates in its window `u j`.  A window is what the duty's test reads, not
-what its bearer controls; that the bearer can fairly be held to it is supplied, as the choice of windows is.  What a
-part can follow is fixed by its decision window, its outputs and what it has read before acting, so it depends on the
-order of action too: when every setting is admitted, `WindowLocal` on these smaller windows, with `Dischargeable`,
-says that duties can be followed. -/
+what its bearer controls. -/
 def WindowLocal (D : J → Set (∀ i, X i)) : Prop := ∀ j, ReadsOnly (u j) (fun x => x ∈ D j)
 
 /-- Sound on `Γ`: every admitted history in which all components comply has the service. -/
@@ -52,31 +52,20 @@ theorem windowLocal_canon (G : Set (∀ i, X i)) : WindowLocal u (canon u G) := 
   · rintro ⟨d, hd, h⟩; exact ⟨d, hd, fun i hi => (hxy i hi).symm.trans (h i hi)⟩
   · rintro ⟨d, hd, h⟩; exact ⟨d, hd, fun i hi => (hxy i hi).trans (h i hi)⟩
 
-/-- The canonical assignment's conjunction is the hull. -/
 theorem iInter_canon (G : Set (∀ i, X i)) : (⋂ j, canon u G j) = H u G := by
   ext x; simp [canon, H]
 
 theorem clears_canon (G : Set (∀ i, X i)) : Clears G (canon u G) := by
   rw [Clears, iInter_canon]; exact subset_hull u G
 
-/-- The conjunction of a window-local assignment is a window-local conjunction. -/
 theorem localConj_iInter {D : J → Set (∀ i, X i)} (hD : WindowLocal u D) :
     LocalConj u (⋂ j, D j) :=
   ⟨fun j x => x ∈ D j, hD, fun _ => Set.mem_iInter⟩
 
-/-- **Every clearing window-local assignment demands no more than the hull**: its conjunction
-contains `H G`.  So the canonical assignment is the strictest clearing one. -/
 theorem hull_subset_of_clears {G : Set (∀ i, X i)} {D : J → Set (∀ i, X i)}
     (hD : WindowLocal u D) (hG : Clears G D) : H u G ⊆ ⋂ j, D j :=
   hull_least u G _ (localConj_iInter u hD) hG
 
-/-- **Division theorem.**  A window-local assignment that clears `G` and is sound on `Γ`
-exists iff `Γ ∩ H G ⊆ W`.  (No hypothesis `G ⊆ Γ ∩ W` is needed for the equivalence.)
-
-An admitted history in `H G` outside `W` may come from a handoff lost between two windows (`lost_call`) or from a
-hazard no window reads, a gap in coverage (`PumpDuties.Obstructed.no_sound_pump_local`).  Histories are complete
-assignments: time, deadlines and probability are not represented, and partial observation only as a set of histories.
-The windows and the intended histories are premises, so a case can illustrate the equivalence but not refute it. -/
 theorem division (Γ W G : Set (∀ i, X i)) :
     (∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Clears G D ∧ Sound Γ W D) ↔
       Γ ∩ H u G ⊆ W := by
@@ -87,7 +76,6 @@ theorem division (Γ W G : Set (∀ i, X i)) :
     refine ⟨canon u G, windowLocal_canon u G, clears_canon u G, ?_⟩
     rw [Sound, iInter_canon]; exact h
 
-/-- Sound and faithful together say exactly `Γ ∩ ⋂ D = Γ ∩ W`. -/
 theorem sound_and_faithful_iff (Γ W : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) :
     Sound Γ W D ∧ Faithful Γ W D ↔ Γ ∩ ⋂ j, D j = Γ ∩ W := by
   constructor
@@ -98,7 +86,6 @@ theorem sound_and_faithful_iff (Γ W : Set (∀ i, X i)) (D : J → Set (∀ i, 
     · rw [h] at hx; exact hx.2
     · rw [← h] at hx; exact hx.2
 
-/-- **Exact division**: the case `G := Γ ∩ W` of `division`, since to be faithful is to clear `Γ ∩ W`. -/
 theorem exact_division (Γ W : Set (∀ i, X i)) :
     (∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Γ ∩ ⋂ j, D j = Γ ∩ W) ↔
       Γ ∩ H u (Γ ∩ W) ⊆ W := by
@@ -110,7 +97,6 @@ theorem exact_division (Γ W : Set (∀ i, X i)) :
   · rintro ⟨D, hD, hF, hS⟩
     exact ⟨D, hD, (sound_and_faithful_iff Γ W D).1 ⟨hS, hF⟩⟩
 
-/-- Hull-closedness of `Γ ∩ W` in `Γ`, two ways (the other inclusion is `subset_hull`). -/
 theorem hullClosed_iff (Γ W : Set (∀ i, X i)) :
     Γ ∩ H u (W ∩ Γ) = W ∩ Γ ↔ Γ ∩ H u (Γ ∩ W) ⊆ W := by
   rw [Set.inter_comm W Γ]
@@ -120,8 +106,6 @@ theorem hullClosed_iff (Γ W : Set (∀ i, X i)) :
     exact Set.Subset.antisymm (fun x hx => ⟨hx.1, h hx⟩)
       (fun x hx => ⟨hx.1, subset_hull u _ hx⟩)
 
-/-- If `W` is not hull-closed in `Γ`, every sound window-local assignment breaches some duty in
-an admitted history that has the service. -/
 theorem breach_without_loss {Γ W : Set (∀ i, X i)} {x : ∀ i, X i}
     (hxΓ : x ∈ Γ) (hxH : x ∈ H u (Γ ∩ W)) (hxW : x ∉ W)
     (D : J → Set (∀ i, X i)) (hD : WindowLocal u D) (hS : Sound Γ W D) :
@@ -133,9 +117,8 @@ theorem breach_without_loss {Γ W : Set (∀ i, X i)} {x : ∀ i, X i}
 
 /-! ### Location, for duties given as sets of histories -/
 
-/-- Located to `K`: every case of the evidence `J` breaches some duty of a component in `K`.
-This generalizes the coordinatewise `CoordLocatedTo`, whose duties are `D i = {v | v i ∈ P i}`; see
-`locatedTo_coord`. -/
+/-- Located to `K`: every case of the evidence `E` breaches some duty of a component in `K`.  The coordinatewise
+`CoordLocatedTo` is the case `D i = {v | v i ∈ P i}` (`locatedTo_coord`). -/
 def LocatedTo (E : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) (K : Set J) : Prop :=
   ∀ v ∈ E, ∃ j ∈ K, v ∉ D j
 
@@ -144,7 +127,11 @@ theorem locatedTo_coord (E : Set (∀ i, X i)) (P : ∀ i, Set (X i)) (K : Set �
 
 end General
 
-/-! ## The lost call -/
+/-! ## The lost call
+
+The history `h3` (mark reached and sent, neither received nor delivered) agrees with `h1` on the controller window and
+with `h2` on the pump window, so every window-local assignment clearing `{h1, h2}` is met by it, and it lacks the
+service (`lost_call`). -/
 
 /-- Coordinates: mark reached, sent, received, delivered. -/
 inductive Coord | m | s | r | d
@@ -189,7 +176,6 @@ theorem G_sub_W : Division.G ⊆ W := by
 
 theorem h3_not_W : h3 ∉ W := by simp [W, h3]
 
-/-- `h3` agrees with `h1` on the controller window and with `h2` on the pump window. -/
 theorem h3_mem_hull : h3 ∈ H win2 Division.G := by
   intro j
   cases j
@@ -200,26 +186,20 @@ theorem h3_mem_hull : h3 ∈ H win2 Division.G := by
     intro i hi; simp only [win2, Set.mem_insert_iff, Set.mem_singleton_iff] at hi
     rcases hi with rfl | rfl <;> rfl
 
-/-- **Lost call, raw form.** Any controller test on `(m, s)` and pump test on `(r, d)` that both
-pass `h1` and `h2` also pass `h3`. -/
 theorem lost_call_tests (c p : Bool → Bool → Prop)
     (hc1 : c (h1 .m) (h1 .s)) (hp2 : p (h2 .r) (h2 .d)) :
     c (h3 .m) (h3 .s) ∧ p (h3 .r) (h3 .d) := ⟨hc1, hp2⟩
 
-/-- **Lost call, window-local form.** Every window-local assignment clearing `{h1, h2}` is met
-by `h3`, which lacks the service. -/
 theorem lost_call (D : Two → Set Hist) (hD : WindowLocal win2 D) (hG : Clears Division.G D) :
     (∀ j, h3 ∈ D j) ∧ h3 ∉ W :=
   ⟨fun j => Set.mem_iInter.1 (hull_subset_of_clears win2 hD hG h3_mem_hull) j, h3_not_W⟩
 
-/-- No sound clearing window-local assignment on the restricted family `{h1, h2, h3}`. -/
 theorem lost_call_no_division_Γ3 :
     ¬ ∃ D : Two → Set Hist, WindowLocal win2 D ∧ Clears Division.G D ∧ Sound Γ3 W D := by
   rw [division]
   intro h
   exact h3_not_W (h ⟨by simp [Γ3], h3_mem_hull⟩)
 
-/-- No sound clearing window-local assignment on the full cube. -/
 theorem lost_call_no_division_univ :
     ¬ ∃ D : Two → Set Hist, WindowLocal win2 D ∧ Clears Division.G D ∧ Sound Set.univ W D := by
   rw [division]
@@ -324,9 +304,12 @@ theorem remedy_one_event :
     have hp : x .s = true → x .d = «true» := Set.mem_iInter.1 hD .pump
     exact hp (hc hm)
 
-/-! ## No exact chain division -/
+/-! ## No exact chain division
 
-/-- `(1,1,0,0)` lies in the hull of `W` for the chain windows, yet violates `W`. -/
+For the chain windows `(1,1,0,0)` lies in the hull of `W` and not in `W`, and for the one-event windows `(1,1,0)` lies
+in the hull of `WA` and not in `WA`.  The chain duties are breached without loss of service by a spurious command: mark
+not reached, sent and received, not delivered (`spurious_command`; `oneEvent_spurious` for one event). -/
+
 theorem chain_hull_witness : mk true true false false ∈ H win3 (Set.univ ∩ W) := by
   intro j; cases j
   · refine ⟨mk true true true true, ⟨trivial, by simp [W]⟩, ?_⟩
@@ -339,26 +322,20 @@ theorem chain_hull_witness : mk true true false false ∈ H win3 (Set.univ ∩ W
     intro i hi; simp only [win3, Set.mem_insert_iff, Set.mem_singleton_iff] at hi
     rcases hi with rfl | rfl <;> rfl
 
-/-- **`W` is not window-local for the chain windows**: no window-local assignment is exactly `W`. -/
 theorem no_exact_chain :
     ¬ ∃ D : Three → Set Hist, WindowLocal win3 D ∧ Set.univ ∩ ⋂ j, D j = Set.univ ∩ W := by
   rw [exact_division]
   intro h
   exact absurd (h ⟨trivial, chain_hull_witness⟩) (by simp [W])
 
-/-- **Every sound chain-window assignment can be breached without loss of service.** -/
 theorem chain_breach_without_loss (D : Three → Set Hist) (hD : WindowLocal win3 D)
     (hS : Sound Set.univ W D) : ∃ y ∈ (Set.univ : Set Hist) ∩ W, ∃ j, y ∉ D j :=
   breach_without_loss win3 (Set.mem_univ _) chain_hull_witness (by simp [W]) D hD hS
 
-/-- Witness for the natural chain duties: a spurious command (`m = 0, s = 1`), received but not
-delivered: the service holds, the pump's duty `r → d` is breached. -/
 theorem spurious_command :
     mk false true true false ∈ W ∧ mk false true true false ∉ chain .pump := by
   simp [W, chain, imp]
 
-/-- Same for the one-event windows `{m,s}`, `{s,d}` on `m, s, d`: `(1,1,0)` is in the hull of
-`WA` but not in `WA`. -/
 theorem oneEvent_hull_witness : mkA true true false ∈ H winA (Set.univ ∩ WA) := by
   intro j; cases j
   · refine ⟨mkA true true true, ⟨trivial, by simp [WA, mkA]⟩, ?_⟩
@@ -384,7 +361,6 @@ theorem oneEvent_spurious :
 
 /-! ## Violation without location -/
 
-/-- Any evidence inside `{m = 1, d = 0}` breaches some chain duty in each of its cases. -/
 theorem violation_of_failure (E : Set Hist) (hE : E ⊆ {x | x .m = true ∧ x .d = false}) :
     E ∩ (⋂ j, chain j) = ∅ := by
   ext x
@@ -414,8 +390,6 @@ theorem not_located_singleton (j : Three) : ¬ LocatedTo Eunk chain {j} := by
   · obtain ⟨k, hk, hn⟩ := h (mk true true false false) (Or.inr rfl)
     rw [Set.mem_singleton_iff] at hk; subst hk; simp [chain, imp] at hn
 
-/-- Without the channel duty: `(1,1,0,0)` in the evidence meets every assigned duty, yet the
-service failed. -/
 theorem no_channel_unlocated :
     mk true true false false ∈ Eunk ∧ (∀ j, mk true true false false ∈ dutyB j) ∧
       mk true true false false ∉ W := by
@@ -428,28 +402,23 @@ section Verdicts
 
 variable {α : Type}
 
-/-! A verdict rests on three things with separate warrants: that the duty applied (`a`), what discharges it (`c`), and
-the evidence (`E`).  It is relative to all three.  The bearer, the occasion, the operating conditions, and for whom and
-for what purpose the criterion is read are not arguments: they are fixed in choosing `a` and `c`.  On empty evidence
-`NeverArose`, `Breached` and `Met` all hold, which marks inconsistent evidence and is no verdict. -/
+/-! On empty evidence `NeverArose`, `Breached` and `Met` all hold. -/
 
-/-- In no case of the evidence did the duty apply: the question whether it was met fails its presupposition. -/
+/-- In no case of the evidence did the duty apply. -/
 def NeverArose (E : Set α) (a : α → Prop) : Prop := ∀ x ∈ E, ¬ a x
 /-- In every case of the evidence the duty applied and its criterion `c` failed. -/
 def Breached (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x ∧ ¬ c x
 /-- In every case of the evidence in which the duty applied, its criterion `c` was satisfied; so it holds vacuously
 where the duty never arose. -/
 def Met (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x → c x
-/-- The evidence settles none of the three: it retains a breach together with a case where the duty never arose, a
-case where it was met, or both (`undetermined_iff_field`).  This differs from having no admitted case (empty
-evidence), from having no criterion `c` to read (no verdict is then defined), and from declining to answer. -/
+/-- The evidence settles none of the three: it retains a breach together with a case where the duty never arose, a case
+where it was met, or both (`undetermined_iff_field`). -/
 def Undetermined (E : Set α) (a c : α → Prop) : Prop :=
   ¬ NeverArose E a ∧ ¬ Breached E a c ∧ ¬ Met E a c
 
 theorem met_of_neverArose {E : Set α} {a : α → Prop} (c : α → Prop) (h : NeverArose E a) :
     Met E a c := fun x hx ha => absurd ha (h x hx)
 
-/-- On nonempty evidence, breached excludes met. -/
 theorem not_met_of_breached {E : Set α} {a c : α → Prop} (hne : E.Nonempty)
     (h : Breached E a c) : ¬ Met E a c := by
   obtain ⟨x, hx⟩ := hne
@@ -461,16 +430,12 @@ end Verdicts
 def called (x : Hist) : Prop := x .r = true
 def delivered (x : Hist) : Prop := x .d = true
 
-/-- A lost command: if receipt is observed false throughout the evidence, the pump's duty
-never arose, hence is (vacuously) met. -/
 theorem lost_command (E : Set Hist) (hE : ∀ x ∈ E, x .r = false) :
     NeverArose E called ∧ Met E called delivered := by
   have h : NeverArose E called := fun x hx hc => by
     simp only [called, hE x hx] at hc; exact Bool.false_ne_true hc
   exact ⟨h, met_of_neverArose _ h⟩
 
-/-- Withdrawing the evidence of receipt leaves the pump's duty undetermined; each case alone is
-never-arose or breached. -/
 theorem withdrawn_receipt :
     Undetermined Eunk called delivered ∧
       ∀ x ∈ Eunk, NeverArose {x} called ∨ Breached {x} called delivered := by
@@ -486,9 +451,6 @@ theorem withdrawn_receipt :
 disposition `f` (delivery as a function of receipt). -/
 def night (f : Bool → Bool) (a b c : Bool) : Hist := mk a b c (f c)
 
-/-- **Met says nothing about readiness.** Two dispositions that differ when called produce the
-same actual history on a night without a call; on it the duty is met under both; yet on a night
-with a call one of them breaches. -/
 theorem standby (f f' : Bool → Bool) (h0 : f false = false) (h0' : f' false = false)
     (h1 : f true ≠ f' true) (a b : Bool) :
     night f a b false = night f' a b false ∧

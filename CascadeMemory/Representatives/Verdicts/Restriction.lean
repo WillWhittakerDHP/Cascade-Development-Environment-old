@@ -5,10 +5,9 @@ import CascadeMemory.Representatives.Verdicts.Instances.ExcursionPooling
 # Representatives after evidence from the class
 
 A representative that decides a conjunction-closed class and respects its conjunctions keeps deciding after evidence
-from the class that is possible in the family (`Decides.inter`).  The case built anew from the survivors then gives the
-same verdicts.  For a nonempty directed family without denoting constants, the union of the survivors agrees with the
-old union on positive existential sentences (`union_inter`); for excursion relations directed under "contains these
-edges", the pool of the survivors is the old pool (`pool_inter`).
+from the class that is possible in the family (`Decides.inter`).  For a nonempty directed family without denoting
+constants, the union of the survivors agrees with the old union on positive existential sentences (`union_inter`); for
+excursion relations directed under "contains these edges", the pool of the survivors is the old pool (`pool_inter`).
 
 Between pairwise directed families, evidence from the class keeps equal profiles equal, with no closure under
 conjunction (`poss_inter_congr_of_pairDirected`).  Families with a deciding member are pairwise directed

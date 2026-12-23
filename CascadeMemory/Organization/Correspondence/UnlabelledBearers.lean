@@ -4,13 +4,13 @@ import CascadeMemory.Excursion.Confinement.ConfinedRoutes
 /-!
 # Lifted steps when some bearers carry no label
 
-A bearer route may pass through bearers without a label, where no lifted step records it.  The passages to look at are
-the excursions `Exc` from the labelled bearers: a step, then further steps while the bearer reached has no label.  Lifted
-as steps between labels, they account for every nonempty bearer route between labelled bearers.  So the lifted steps of
-`R` alone account for all of them exactly when they account for the passages; with routes of length zero counted, also
-labels sharing a bearer have to be joined.  Neither the lifted steps nor the steps between labelled bearers decide this by
-themselves: both can be empty while a route passes through a bearer without a label, and both are empty when there are no
-steps at all, so a criterion has to look at the bearers without labels.
+A bearer route may pass through bearers without a label, where no lifted step records it.  Such passages are the
+excursions `Exc` from the labelled bearers: a step, then further steps while the bearer reached has no label. Lifted
+as steps between labels, they account for every nonempty bearer route between labelled bearers.  So the lifted steps
+of `R` alone account for all of them exactly when they account for the passages; with routes of length zero counted,
+also labels sharing a bearer have to be joined.  Neither the lifted steps nor the steps between labelled bearers
+decide this by themselves: both can be empty while a route passes through a bearer without a label, and both are empty
+when there are no steps at all (`tc_lift_complete_not_determined`).
 -/
 
 set_option autoImplicit false

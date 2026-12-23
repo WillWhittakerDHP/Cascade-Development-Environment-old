@@ -1,5 +1,5 @@
 import CascadeMemory.Form.LeafClaim.ExistentialAttribution
-import Pinned.BookIIIPreparation.ASIMath.Interval
+import CascadeMemory.Histories.Time.IntervalLaws
 import Mathlib.Tactic.IntervalCases
 
 /-!
@@ -8,18 +8,19 @@ import Mathlib.Tactic.IntervalCases
 A claim about some portion of `x`, read along a history of completions, asks at each instant for a portion of which it
 holds (`someSupports`); the portion may change. Asking for one portion throughout (`OneSupports`) needs an identity of
 portions between instants as well, which the leaf numbers of separate completions do not give. The first is a law on
-intervals, and they differ already at two instants (`someSupports_not_one`). The second passes to subintervals but
-need not glue where two portions support the claim at the shared instant (`oneSupports_not_glue`). It glues where at
-most one identified portion does. Under a law of change by which each identified portion that supports the claim at
-the start goes on supporting it, one such portion at the start is enough (`oneSupports_iff_of_kept`). Under a
-presentation in which the only holder in `x` is a single point, the two questions are one, once a portion is
-identified with that point throughout (`oneSupports_iff_of_point`).
+intervals, and they differ already at two instants (`someSupports_not_one`). The second passes to subintervals
+(`OneSupports.mono`) but need not glue where two portions support the claim at the shared instant
+(`oneSupports_not_glue`). It glues where at most one identified portion does (`OneSupports.glue`). Under a law of change
+by which each identified portion that supports the claim at the start goes on supporting it, one such portion at the
+start is enough (`oneSupports_iff_of_kept`). Under a presentation in which the only holder in `x` is a single point, the
+two questions are one, once a portion is identified with that point throughout (`oneSupports_iff_of_point`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Form.LeafClaim.SupportOverTime
-open _root_.Form _root_.Form.LeafClaim ASIMath
+open _root_.Form _root_.Form.LeafClaim
+open Histories.Time (IntervalLaw)
 
 universe u
 variable {T : Type u} {ι : Type*}
@@ -37,14 +38,14 @@ def Supports (k : ι) (v : Present ι) : Prop :=
   ∃ l, v.leaf k = some l ∧ leafOf P v.comp some x l ∧ Claim.holds P v.comp (Function.update ρ i (some l)) φ
 
 section Order
-variable [LE T] [Std.IsLinearOrder T]
+variable [LinearOrder T]
 
 /-- At every instant of the interval some leaf of `x` supports `φ`, whether or not it is identified. -/
-def someSupports : ILaw T (Present ι) := Throughout fun v => Claim.holds P v.comp ρ (.ex i x φ)
+def someSupports : IntervalLaw T (Present ι) := IntervalLaw.always fun v => Claim.holds P v.comp ρ (.ex i x φ)
 
 /-- One identified portion of `x` supports `φ` at every instant of the interval. -/
 def OneSupports (a b : T) (h : T → Present ι) : Prop :=
-  ∃ k, (Throughout (Supports P ρ i x φ k)).Adm a b h
+  ∃ k, (IntervalLaw.always (Supports P ρ i x φ k)).Adm a b h
 
 variable {P ρ i x φ} {a b c : T} {h : T → Present ι}
 
@@ -53,19 +54,19 @@ theorem OneSupports.some (H : OneSupports P ρ i x φ a b h) : (someSupports P �
 
 theorem OneSupports.mono {a' b' : T} (h₁ : a ≤ a') (h₂ : a' ≤ b') (h₃ : b' ≤ b)
     (H : OneSupports P ρ i x φ a b h) : OneSupports P ρ i x φ a' b' h :=
-  H.imp fun _ => (Throughout _).mono h₁ h₂ h₃
+  H.imp fun _ => (IntervalLaw.always _).mono h₁ h₂ h₃
 
 theorem OneSupports.glue (hab : a ≤ b) (hbc : b ≤ c)
     (one : ∀ k k', Supports P ρ i x φ k (h b) → Supports P ρ i x φ k' (h b) → k = k')
     (H : OneSupports P ρ i x φ a b h) (H' : OneSupports P ρ i x φ b c h) : OneSupports P ρ i x φ a c h := by
   obtain ⟨⟨k, H⟩, k', H'⟩ := H, H'
-  obtain rfl := one k k' (H b hab (tle_refl b)) (H' b (tle_refl b) hbc)
-  exact ⟨k, (Throughout _).glue hab hbc H H'⟩
+  obtain rfl := one k k' (H b hab le_rfl) (H' b le_rfl hbc)
+  exact ⟨k, (IntervalLaw.always _).glue hab hbc H H'⟩
 
 theorem oneSupports_iff_of_kept (hab : a ≤ b)
     (kept : ∀ k t, a ≤ t → t ≤ b → Supports P ρ i x φ k (h a) → Supports P ρ i x φ k (h t)) :
     OneSupports P ρ i x φ a b h ↔ ∃ k, Supports P ρ i x φ k (h a) :=
-  ⟨fun ⟨k, H⟩ => ⟨k, H a (tle_refl a) hab⟩, fun ⟨k, H⟩ => ⟨k, fun t h₁ h₂ => kept k t h₁ h₂ H⟩⟩
+  ⟨fun ⟨k, H⟩ => ⟨k, H a le_rfl hab⟩, fun ⟨k, H⟩ => ⟨k, fun t h₁ h₂ => kept k t h₁ h₂ H⟩⟩
 
 theorem oneSupports_iff_of_point {p : Nat} {k : ι}
     (only : ∀ o, P.isHolder o = true → x ∈ P.ups o → o = p ∧ P.isPoint o = true)

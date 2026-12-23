@@ -8,10 +8,10 @@ charge the same sources at every history, that is, when their ledgers agree (`Or
 The continuations are arbitrary: any source may report again, with any content (`future_pcost_eq_iff`).
 
 If a continuation charges at least the sources `K h` at each history `h`, two files that charge the same sources outside
-`K h` at every `h` have the same costs after it, whatever the costs of the sources: the sources charged anyway can be left
-out of the state (`pcost_append_eq_of_charged`).  If the costs are positive and some file charges exactly the sources
-`K h`, no others can be left out: files that agree after all such continuations charge the same sources outside `K h`
-(`future_pcost_eq_iff_of_charged`).  Positive costs are needed only for this converse.
+`K h` at every `h` have the same costs after it, whatever the costs of the sources: the sources charged anyway can be
+left out of the state (`pcost_append_eq_of_charged`).  If the costs are positive and some file charges exactly the
+sources `K h`, no others can be left out: files that agree after all such continuations charge the same sources outside
+`K h` (`future_pcost_eq_iff_of_charged`).  Positive costs are needed only for this converse.
 -/
 
 set_option autoImplicit false

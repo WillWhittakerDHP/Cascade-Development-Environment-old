@@ -7,7 +7,8 @@ import Mathlib
 A partition of `X` (a `Setoid X`) is *sufficient* iff every block lies inside some `H m`.
 If every selector is handled by some move and `X` is finite, a coarsest sufficient partition
 exists iff any two moves with overlapping handled sets are jointly dominated by a third move
-(`exists_coarsest_iff`).  From left to right finiteness is not needed.
+(`exists_coarsest_iff`).  From left to right finiteness is not needed (`unionClosed_of_exists_coarsest`).
+With three selectors and the three two-element sets as moves there is none (`no_coarsest`).
 -/
 
 namespace Cascade.Inquiry.Menus.SufficientPartitions
@@ -31,8 +32,6 @@ def UnionClosed : Prop :=
 of the nerve of the family `x ↦ {m | x ∈ H m}`, with the empty set if there is a move. -/
 def Handled (A : Set X) : Prop := ∃ m, A ⊆ H m
 
-/-- The move condition is the same as: the down-closed family of handled sets is closed
-under unions of intersecting members. -/
 theorem unionClosed_iff :
     UnionClosed H ↔ ∀ A B, Handled H A → Handled H B → (A ∩ B).Nonempty → Handled H (A ∪ B) := by
   constructor
@@ -85,8 +84,6 @@ def shareSetoid (hsing : ∀ x, ∃ m, x ∈ H m) (hU : UnionClosed H) : Setoid 
       obtain ⟨m'', h''⟩ := hU m m' ⟨y, hy, hy'⟩
       exact ⟨m'', h'' (Or.inl hx), h'' (Or.inr hz)⟩
 
-/-- Under `UnionClosed` and finiteness, among the moves handling `x` there is one whose
-handled set contains all the others'. -/
 theorem exists_greatest_move [Finite X] (hU : UnionClosed H) (x : X) (hx : ∃ m, x ∈ H m) :
     ∃ m, x ∈ H m ∧ ∀ m', x ∈ H m' → H m' ⊆ H m := by
   let T := {A : Set X // ∃ m, x ∈ H m ∧ H m = A}
@@ -102,8 +99,6 @@ theorem exists_greatest_move [Finite X] (hU : UnionClosed H) (x : X) (hx : ∃ m
   rw [heq]
   exact Set.subset_union_right.trans h''
 
-/-- Main theorem: with every selector handled and `X` finite, a coarsest sufficient partition
-exists iff `UnionClosed H`. -/
 theorem exists_coarsest_iff [Finite X] (hsing : ∀ x, ∃ m, x ∈ H m) :
     (∃ s, IsCoarsestSufficient H s) ↔ UnionClosed H := by
   constructor
@@ -126,7 +121,6 @@ theorem exists_coarsest_iff [Finite X] (hsing : ∀ x, ∃ m, x ∈ H m) :
       obtain ⟨m, hm⟩ := ht x
       exact ⟨m, hm (t.refl x), hm hxy⟩
 
-/-- The forward direction needs no finiteness. -/
 theorem unionClosed_of_exists_coarsest (hsing : ∀ x, ∃ m, x ∈ H m)
     (h : ∃ s, IsCoarsestSufficient H s) : UnionClosed H := by
   obtain ⟨s, hs, hmax⟩ := h
@@ -157,12 +151,10 @@ theorem hsing : ∀ x, ∃ m, x ∈ H m := by
   · exact ⟨0, by simp [H]⟩
   · exact ⟨0, by simp [H]⟩
 
-/-- Every pair of selectors shares a move. -/
 theorem pairs_share : ∀ x y : Fin 3, ∃ m, x ∈ H m ∧ y ∈ H m := by
   simp only [H, Set.mem_compl_iff, Set.mem_singleton_iff]
   decide
 
-/-- No move handles all three selectors. -/
 theorem no_move_all : ¬ ∃ m, (Set.univ : Set (Fin 3)) ⊆ H m := by
   rintro ⟨m, hm⟩
   exact hm (Set.mem_univ m) rfl
@@ -215,13 +207,10 @@ theorem not_unionClosed : ¬ UnionClosed H := by
   · exact hm (Or.inl (by simp [H]))
   · exact hm (Or.inl (by simp [H]))
 
-/-- No coarsest sufficient partition exists. -/
 theorem no_coarsest : ¬ ∃ s, IsCoarsestSufficient H s := by
   rw [exists_coarsest_iff H hsing]
   exact not_unionClosed
 
-/-- Direct reason: any sufficient partition above both `AB|C` and `AC|B` puts all three
-selectors in one block, which no move handles. -/
 theorem no_sufficient_above_both (s : Setoid (Fin 3)) (hAB : sAB ≤ s) (hAC : sAC ≤ s) :
     ¬ Sufficient H s := by
   intro hs

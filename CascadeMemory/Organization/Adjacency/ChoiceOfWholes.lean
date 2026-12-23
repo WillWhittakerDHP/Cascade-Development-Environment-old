@@ -3,15 +3,11 @@ import CascadeMemory.Organization.Adjacency.CommonWholes
 /-!
 # Adjacency and connection as co-membership, by the choice of wholes
 
-One link graph supplies wholes in several ways.  With a whole for each link, co-membership of distinct participants is
-adjacency; with a whole for each connected component, it is connection.  With any wholes that contain every link and
-join only connected participants, adjacency implies co-membership, which implies connection, and the closure of
-co-membership is connection.  In that sense the three are readings of one situation, and what converts them is which
-sets count as wholes.
-
-The links have to be supplied.  The chain and the triangle of `not_from_common_wholes_and_connection` both meet the last
-condition with their one common whole, and differ in adjacency.  Which natural class of situations supplies enough to
-recover the links, and by what feature, is not settled here.
+With a whole for each link of a graph, co-membership of distinct participants is adjacency; with a whole for each
+connected component, it is connection (`shareW_links_and_components`).  With any wholes that contain every link and
+join only connected participants, the closure of co-membership is connection (`closure_shareW_iff`).  The chain and the
+triangle of `not_from_common_wholes_and_connection` both meet this condition with their one common whole, and differ in
+adjacency.
 -/
 
 set_option autoImplicit false

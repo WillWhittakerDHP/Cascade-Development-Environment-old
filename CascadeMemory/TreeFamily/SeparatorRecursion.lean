@@ -4,19 +4,16 @@ import CascadeMemory.Assembly.FieldLocality.Reroot
 # The recursion of the messages
 
 The values that satisfy the separator recursion are the root values of the admissible assignments, for every tree
-(`Tree.eq_root_values_of_separator`).  So an algorithm is exact once its results satisfy the recursion, as
-`Tree.separator` shows for the filtering of local values; the rest is the cut fact `Assembly.Reroot.sep_fits_peel` and
-an induction on the tree.
+(`Tree.eq_root_values_of_separator`).
 
 If every value of a node has a compatible value at each child, every root value is feasible
 (`Tree.mem_feasible_of_downward`).  In a tree of relations with running intersection every root tuple then extends to
 the full join (`RelTree.exists_fullJoin_of_downward`).  Tuples below the root need not
 (`downward_not_enough`), and without running intersection the full join can be empty (`Gap.consistent_without_join`).
 
-At an edge whose compatibility is equality of an interface value, the interface values of the message are the least
-that a parent with any values, interface reading and other subtrees can be told if all it asks is whether an assignment
-exists (`Tree.image_feasible_eq_iff`).  One pass computes the messages at all edges (`Forest.msgs_eq_trees`), so these
-least messages are realized together, also when some nodes are first restricted to chosen values (`Tree.fits_update`).
+At an edge whose compatibility is equality of an interface value, two subtrees send the same interface values exactly
+when, under a parent with any values, interface reading and other subtrees, an admissible assignment exists with one iff
+it exists with the other (`Tree.image_feasible_eq_iff`).
 -/
 
 set_option autoImplicit false

@@ -3,12 +3,12 @@ import CascadeMemory.Withdrawal.LayeredPaths.MinimalWithdrawals
 /-!
 # Minimal withdrawals on a path with branches
 
-In a join tree with one blocker set per row, the path between two nodes has branches at its nodes, and once the values on
-the path are given the branches are independent.  So a branch enters only through the withdrawals that open it at each
-value of its node.  Suppose that with nothing withdrawn some whole opens the left end and some whole the right end, but none
-both; that internal nodes have at most `k` values; and that at each of these at most `w` minimal withdrawals open the
-branches.  Then `(k - 2) * w` takes the place of `k - 2` in the bound for paths (`minimal_availWith_encard_le`), and for
-`k ≥ 2` and `w ≥ 1` this is attained (`branched_bound_attained`).
+In a join tree with one blocker set per row, the path between two nodes has branches at its nodes, and once the values
+on the path are given the branches are independent.  So a branch enters only through the withdrawals that open it at
+each value of its node.  Suppose that with nothing withdrawn some whole opens the left end and some whole the right end,
+but none both; that internal nodes have at most `k` values; and that at each of these at most `w` minimal withdrawals
+open the branches.  Then `(k - 2) * w` takes the place of `k - 2` in the bound for paths
+(`minimal_availWith_encard_le`), and for `k ≥ 2` and `w ≥ 1` this is attained (`branched_bound_attained`).
 -/
 
 set_option autoImplicit false
@@ -19,8 +19,8 @@ open Finset
 
 variable {n : ℕ} {ρ : Type}
 
-/-- Some path from `lo` to `ro` is available under `W` with its branches open: `A l x W` says that `W` opens the branches
-at layer `l` when the value there is `x`. -/
+/-- Some path from `lo` to `ro` is available under `W` with its branches open: `A l x W` says that `W` opens the
+branches at layer `l` when the value there is `x`. -/
 def Layered.AvailWith (S : Layered n ρ) (A : ∀ l, S.V l → Finset ρ → Prop) (W : Finset ρ) : Prop :=
   ∃ p : S.Path, S.Avl W p ∧ (∀ l, A l (p l) W) ∧ p 0 = S.lo ∧ p (Fin.last n) = S.ro
 

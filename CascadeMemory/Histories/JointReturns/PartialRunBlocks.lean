@@ -6,8 +6,8 @@ import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 
 `exists_jointReturns_iff_blocks` asks that both parts execute their whole words.  Without that, a possible joint return
 is a pair of ordered, distinct cuts, each with its two sides in one block, at which both presents are defined and
-equal.  If only one part moves between the cuts (`b₁ = b₂`), this is a return of that part within a block, at a
-position of which the idle part still has a present.
+equal (`exists_jointReturns_iff_blocks_of_partial`).  If only one part moves between the cuts (`b₁ = b₂`), this is a
+return of that part within a block, at a position of which the idle part still has a present.
 -/
 
 set_option autoImplicit false

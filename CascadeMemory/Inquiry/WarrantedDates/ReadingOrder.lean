@@ -3,14 +3,20 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 /-!
 # Comparing readings, now or later
 
-A reading settles a question at a history exactly when the question or its negation is warranted on
-the history's observation cell.  The comparison of readings by the histories they settle extends to
-readings taken at different stages, where the compatible family has shrunk and the question may
-have changed.  When one question is asked at both stages, the exact conditions for the later or for the
-earlier reading to be at least as good for every question are proved; when one reading is used at both,
-the exact condition for whatever settles the first question to settle the second.  When both change there is
-a sufficient condition for the later reading (`resolvedBy_inter_subset`).  The order is partial, and it is blind to risk: an unsettled verdict is compatible with
-every failure probability strictly between `0` and `1`.
+A reading settles a question at a history exactly when the question or its negation is warranted on the history's
+observation cell (`mem_resolvedBy_iff_warranted`).  The comparison of readings by the histories they settle extends to
+readings taken at different stages, where the compatible family has shrunk and the question may have changed.
+
+* One question asked at both stages: the exact conditions for the later or for the earlier reading to be at least as
+  good for every question (`later_reading_dominates_iff`, `earlier_reading_dominates_iff`).  The earlier reading must
+  also tell every history that remains from those that have been removed.
+* One reading used at both stages: whatever settles the first question settles the second exactly when, on the later
+  family, the first answer determines the second (`settling_carries_over_iff`).
+* Both change: a sufficient condition for the later reading (`resolvedBy_inter_subset`).
+
+The order is partial (`resolvedBy_incomparable`).  For a finite family, a verdict that is neither warranted nor failing
+in every history is compatible with every failure probability strictly between `0` and `1`
+(`failure_weights_eq_Ioo`).
 -/
 
 set_option autoImplicit false
@@ -46,8 +52,6 @@ theorem later_reading_dominates_iff {H₁ H₂ : Set Η} (hH : H₂ ⊆ H₁) (O
   refine ⟨fun H h hh k hk he => ?_, fun hO Q => resolvedBy_inter_subset hH hO fun _ _ _ _ => id⟩
   exact ((H (O₁ · = O₁ h) ⟨⟨hH hh, fun k _ he => by simp [he]⟩, hh⟩).2 k hk he).2 rfl
 
-/-- The earlier reading must also tell every surviving history from those that the passage of time
-would have excluded. -/
 theorem earlier_reading_dominates_iff {H₁ H₂ : Set Η} (hH : H₂ ⊆ H₁) (O₁ : Η → α) (O₂ : Η → β) :
     (∀ Q : Η → Prop, resolvedBy H₂ O₂ Q ⊆ resolvedBy H₁ O₁ Q) ↔
       ∀ h ∈ H₂, ∀ k ∈ H₁, O₁ k = O₁ h → k ∈ H₂ ∧ O₂ k = O₂ h := by
@@ -58,21 +62,14 @@ theorem earlier_reading_dominates_iff {H₁ H₂ : Set Η} (hH : H₂ ⊆ H₁) 
   · rintro hO Q h ⟨hh, hr⟩
     exact ⟨hH hh, fun k hk he => hr k (hO h hh k hk he).1 (hO h hh k hk he).2⟩
 
-/-- Whatever settles the earlier question settles the later one exactly when, on the later family,
-the earlier answer determines the later answer. -/
 theorem settling_carries_over_iff {H₁ H₂ : Set Η} (hH : H₂ ⊆ H₁) (Q₁ Q₂ : Η → Prop) :
     (∀ O : Η → Prop, resolvedBy H₁ O Q₁ ∩ H₂ ⊆ resolvedBy H₂ O Q₂) ↔
       ∀ h ∈ H₂, ∀ k ∈ H₂, (Q₁ k ↔ Q₁ h) → (Q₂ k ↔ Q₂ h) := by
   refine ⟨fun H h hh k hk he => ?_, fun hQ O => resolvedBy_inter_subset hH (fun _ _ _ _ => id) hQ⟩
   exact (H Q₁ ⟨⟨hH hh, fun k _ he => iff_of_eq he⟩, hh⟩).2 k hk (propext he)
 
-/-! ## What the order leaves open
+/-! ## Incomparable readings and failure probabilities -/
 
-Choosing between incomparable readings, or between now and later when neither dominates, needs costs,
-probabilities or future inspection budgets, which are not modelled here. -/
-
-/-- Two readings of four histories, each settling the question at one history the other leaves
-open. -/
 theorem resolvedBy_incomparable :
     let Q : Fin 4 → Prop := fun h => h < 2
     resolvedBy Set.univ (fun h : Fin 4 => decide (h = 0)) Q = {0} ∧
@@ -81,9 +78,6 @@ theorem resolvedBy_incomparable :
     Set.mem_setOf_eq, Set.mem_singleton_iff] <;> revert h <;> decide
 
 open Classical Finset in
-/-- `H` is finite and the date is neither warranted nor failing in every history.  Weights positive
-on all of `H` leave `warranted`, `needed` and `resolvedBy` where they were, since those see only the
-family, and give the failure at `t` any probability strictly between `0` and `1`. -/
 theorem failure_weights_eq_Ioo (H : Finset Η) (C : Η → T → Prop) {t : T}
     (hno : t ∉ warranted (H : Set Η) C) (hyes : ∃ h ∈ H, C h t) :
     {p : ℝ | ∃ w : Η → ℝ, (∀ h ∈ H, 0 < w h) ∧ ∑ h ∈ H, w h = 1 ∧

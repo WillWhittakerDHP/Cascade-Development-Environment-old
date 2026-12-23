@@ -5,20 +5,12 @@ import CascadeMemory.Sufficiency.PointDetermination.FixedImageLadder
 # Evidence recognized from a view
 
 For a yes/no question the decoder can be written down: answer yes at `v` when some admitted situation with view `v`
-does. It picks no representative of a fibre and needs no default off the range of the view, which a decoder into an
-arbitrary answer type does; so neither choice nor an inhabited answer type enters (`recognizes_iff_exists`).
+does (`recognizes_iff_exists`).  Recognition also says that, given the view, knowing the situation does not narrow the
+possible verdicts, and that the view is lumpable for the partial step that keeps the situations with `e` where they are
+and stops the others (`recognizes_tfae`).  The update by evidence is that step (`post_keep`).
 
-Recognition also says that, given the view, knowing the situation does not narrow the possible verdicts, and that the
-view is lumpable for the partial step that keeps the situations with `e` where they are and stops the others
-(`recognizes_tfae`). The update by evidence is that step (`post_keep`), so `image_update_iff` is a case of
-`post_image_update_iff`.
-
-At one retained image the updated answers can be recoverable when the survivors' image is not, even if the question
-takes two values on the survivors of every family with that image (`two_answers_not_survivors`). This is to evidence
-what `Observation.Recovery.Exactness.fut_not_self_of_refines` is to operations, where a summary gives every later
-answer and not its own successor. Over all families with survivors such a separation needs a question constant on the
-situations with `e` (`Supply.RetainedImage.Limits.fieldUpdatesNE_iff_const_of_not_uniform`), and over all subfamilies
-of `D` there is none (`Supply.RetainedImage.Serving.fieldUpdates_recognizes`).
+At one retained image the updated answers can be determined when the survivors' image is not, even if the question
+takes two values on the survivors of every family with that image (`two_answers_not_survivors`).
 -/
 
 set_option autoImplicit false
@@ -26,6 +18,7 @@ set_option autoImplicit false
 namespace Cascade.Sufficiency
 
 open Cascade.Family Cascade.Answer Cascade.Observation.Filtering Cascade.Sufficiency.PointDetermination.Ladder
+open _root_.Organization.Incidence (exImg)
 
 variable {M V : Type} {D : Set M} {α : M → V} {e : M → Prop}
 
@@ -33,7 +26,7 @@ theorem recognizes_iff_exists : Recognizes D α e ↔ ∀ m ∈ D, (e m ↔ ∃ 
   ⟨fun h m hm => ⟨fun he => ⟨m, hm, rfl, he⟩, fun ⟨n, hn, hα, he⟩ => (h n hn m hm hα).1 he⟩,
     fun h m hm n hn hα => by rw [h m hm, h n hn, hα]⟩
 
-theorem post_keep (e : M → Prop) (Γ : Set M) : post (fun m n => m = n ∧ e m) Γ = restrict Γ e := by
+theorem post_keep (e : M → Prop) (Γ : Set M) : exImg (fun m n => m = n ∧ e m) Γ = restrict Γ e := by
   ext n
   exact ⟨fun ⟨_, hm, h, he⟩ => h ▸ ⟨hm, he⟩, fun ⟨hn, he⟩ => ⟨n, hn, rfl, he⟩⟩
 
@@ -41,7 +34,7 @@ theorem recognizes_tfae (D : Set M) (α : M → V) (e : M → Prop) : List.TFAE 
     Recognizes D α e,
     ∀ m ∈ D, fibreField D α e (α m) = {e m},
     ∀ m ∈ D, ∀ m' ∈ D, α m = α m' →
-      α '' post (fun m n => m = n ∧ e m) {m} = α '' post (fun m n => m = n ∧ e m) {m'}] := by
+      α '' exImg (fun m n => m = n ∧ e m) {m} = α '' exImg (fun m n => m = n ∧ e m) {m'}] := by
   tfae_have 1 ↔ 2 := by
     refine ⟨fun h m hm => (fibreField_eq_singleton_iff ⟨m, hm, rfl⟩ _).2 fun n hn hα => propext (h n hn m hm hα),
       fun h m hm n hn hα => ?_⟩

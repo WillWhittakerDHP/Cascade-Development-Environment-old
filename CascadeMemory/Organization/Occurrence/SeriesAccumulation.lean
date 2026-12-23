@@ -1,17 +1,16 @@
 import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.Tropical.BigOperators
+import Mathlib.Data.Matrix.Mul
 import Mathlib.Tactic.Linarith
 
 /-!
 # Series accumulation and parallel combination
 
-Along a path a matrix product multiplies, and over the middle witnesses it adds.  For a quantity that adds in series, a
-semiring with this product needs addition to distribute over the parallel rule.  If that rule does not depend on the unit
-of measurement, combining a value with itself must then return it (`combine_self_of_distrib`).
+Let `par` be a rule on the positive reals that commutes with scaling and over which addition distributes,
+`a + par b c = par (a + b) (a + c)`.  Then `par a a = a` for every positive `a` (`combine_self_of_distrib`).
 
-The least-total rule `min` satisfies both hypotheses.  Its semiring is `MinTropical (WithTop ℝ)`, whose matrix product
-takes the least total over the middle witnesses; the infinite value is the total when there is none.  Resistance, with
-parallel rule `r * s / (r + s)`, is excluded (`1/2 ≠ 1`), and so are impedances, which include the resistances; so is a
-flow of heat, which adds in parallel (`2 ≠ 1`).  A drop common to the parallel paths is defined only where they agree.
+The rule `min` satisfies both hypotheses.  Addition does not distribute over `r * s / (r + s)`, which gives `1 / 2` at
+`(1, 1)`, nor over addition itself, which gives `2`.
 -/
 
 set_option autoImplicit false
@@ -28,5 +27,12 @@ theorem combine_self_of_distrib (par : ℝ → ℝ → ℝ)
   rw [mul_one] at h2 h3
   rw [h2] at h
   rw [h3, show par 1 1 = 1 by linarith, mul_one]
+
+theorem untrop_mul_eq_inf {ι κ μ : Type*} [Fintype κ] (A : Matrix ι κ (MinTropical (WithTop ℝ)))
+    (B : Matrix κ μ (MinTropical (WithTop ℝ))) (i : ι) (j : μ) :
+    MinTropical.untrop ((A * B) i j) =
+      Finset.univ.inf fun k => MinTropical.untrop (A i k) + MinTropical.untrop (B k j) := by
+  rw [Matrix.mul_apply, MinTropical.Finset.untrop_sum']
+  rfl
 
 end Cascade.Organization.Occurrence.SeriesAccumulation

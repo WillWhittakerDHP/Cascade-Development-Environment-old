@@ -5,22 +5,20 @@ import CascadeMemory.Settling.Remedies.CoarsestReport
 /-!
 # Comparing reports
 
-Remedies for the same cases compare by the class of circumstances (demand, tests, access, allowance) in which they let the
-inquiry finish: one is at least as good as another over a class if it suffices at every circumstance of the class at which
-the other does.  The order depends on the class.  Over a class of circumstances with a response available that includes the
-question "which fibre?" with no readings, it is refinement of reports (`reportSuffices_of_refines`,
-`refines_of_reportSuffices_fibreQuestion`).  Over the
-circumstances of one demand it can be larger: with parity demanded, the report of the parity is strictly better than the
-report of one bit when access and allowance vary, and neither refines the other (`Parity.better_not_refines`).
+One report is at least as good as another over a class of circumstances (demand, tests, access, allowance) if it
+suffices at every circumstance of the class at which the other does.  Over a class with a response available that
+includes the question "which fibre?" with no readings, this is refinement of reports (`reportSuffices_of_refines`,
+`refines_of_reportSuffices_fibreQuestion`).  Over the circumstances of one demand it can be larger: with parity
+demanded, the report of the parity suffices at every access and allowance, the report of one bit does not, and neither
+refines the other (`Parity.better_not_refines`).
 
-Nor does cost pick out a least report.  A sufficient report with fewer outcomes than every sufficient report of another
-partition can be incomparable with a sufficient report (`cheapest_not_coarsest`).  With no readings, the fewest outcomes of
-a sufficient report on all the cases is the least number of responses that between them serve every case
-(`exists_reportSuffices_zero_iff`), which is set cover.  Set cover is known to be NP-complete, and a report with settling
-strategies for its fibres is a certificate of polynomial size (`Obstructions.exists_settles_encard_nodes_le`), so from
-explicit tables the problem of the fewest outcomes is NP-complete.  So, by the same certificate, is the least total price
-of a choice among given priced reports, which with no further readings is a least-price hitting set
-(`Choice.Transversal.sufficient_iff_hits`).  Only the equivalences are proved in Lean, not the complexity.
+For parity with one reading, a set of cases is settleable iff it has at most two members (`Parity.settleable_one_iff`),
+so the maximal settleable sets are the pairs (`Parity.maxSettleable_iff`).
+
+A sufficient report with fewer outcomes than every sufficient report of another partition can be incomparable with a
+sufficient report (`cheapest_not_coarsest`).  With no readings, a report with values in `κ` suffices on all the cases
+for some choice of report iff some family of responses indexed by `κ` serves every case
+(`exists_reportSuffices_zero_iff`).
 -/
 
 set_option autoImplicit false
@@ -36,10 +34,9 @@ theorem Parity.better_not_refines :
     (∀ A n, ReportSuffices R t A n Set.univ parity) ∧ ¬ ReportSuffices R t {false} 1 Set.univ (t false) ∧
       (∃ c c', t false c = t false c' ∧ parity c ≠ parity c') ∧ ∃ c c', parity c = parity c' ∧ t false c ≠ t false c' :=
   ⟨fun _ n b => settleable_mono _ _ subset_rfl n.zero_le subset_rfl
-      ⟨.stop b, trivial, fun _ hx => hx.2.symm⟩,
+      ⟨.done b, trivial, fun _ hx => hx.2.symm⟩,
     Examples.TwoSwitchParity.reportX_fails_without_y 1, by decide, by decide⟩
 
-/- Any two cases can be told apart by one reading, and no three can. -/
 theorem Parity.settleable_one_iff (S : Set (Bool × Bool)) :
     Settleable Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t Set.univ 1 S ↔ S.ncard ≤ 2 := by
   classical

@@ -63,14 +63,16 @@ theorem NameFamily.upset_definable_of_finite_names {Γ : Set (Interp bareSig ℕ
   have key (φ : Formula bareSig) (hφ : φ ∈ insert inh (mem '' N ∪ same '' (N ×ˢ N))) (hp : φ.PosEx)
       (hs : sat I Assign.empty φ) : sat K Assign.empty φ := hK _ ⟨φ, hφ, rfl⟩ (posEx_mono hp _ _ hIJ hs)
   have hc {c e} (h : I.const c = some e) : c ∈ N := by by_contra hn; simp [hN I hI c hn] at h
-  have hs {c c' e} (h : I.const c = some e) (h' : I.const c' = some e) : ∃ k, K.const c = some k ∧ K.const c' = some k :=
+  have hs {c c' e} (h : I.const c = some e) (h' : I.const c' = some e) :
+      ∃ k, K.const c = some k ∧ K.const c' = some k :=
     key (same (c, c')) (.inr (.inr ⟨_, ⟨hc h, hc h'⟩, rfl⟩)) trivial ⟨e, h, h'⟩
   have hf (e : ℕ) : ∃ k, (∀ s, e ∈ I.dom s → k ∈ K.dom s) ∧ ∀ c, I.const c = some e → K.const c = some k := by
     by_cases he : ∃ c, I.const c = some e
     · obtain ⟨c, he⟩ := he
       obtain ⟨k, hk, -⟩ := hs he he
       refine ⟨k, fun s hd => ?_, fun c' h' => ?_⟩
-      · obtain ⟨k', hk', _, h1, h2⟩ := key (mem c) (.inr (.inl ⟨c, hc he, rfl⟩)) trivial ⟨e, hd, e, by simp [Term.eval], he⟩
+      · obtain ⟨k', hk', _, h1, h2⟩ := key (mem c) (.inr (.inl ⟨c, hc he, rfl⟩)) trivial
+          ⟨e, hd, e, by simp [Term.eval], he⟩
         simp only [Term.eval, Function.update_self, Option.some.injEq] at h1 h2
         rw [hk, ← h1, Option.some.injEq] at h2
         exact h2 ▸ hk'

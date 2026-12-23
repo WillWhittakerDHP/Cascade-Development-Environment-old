@@ -5,19 +5,14 @@ import CascadeMemory.FutureTests.Calculus.Basic
 # Relational operations and infinite histories
 
 For total deterministic operations, the readings along every infinite sequence of operations separate the same
-states as the readings after every finite word, so the record of future answers serves both.
+states as the readings after every finite word (`fut_iff_infinite_readings`).
 
 A relational operation acts as a total deterministic one on sets of possible states, by post-image.  So for any
-question about the set of possible states (whether one remains, whether all of them allow an operation, whether an
-infinite run starts from one of them) the future answers are the least record that answers it and updates itself.
-The record depends on the question.  In particular the finite words do not settle whether an infinite run exists when
-a state may have infinitely many successors (`finite_words_miss_infinite_runs`; also the root of
-`Cascade.ChoiceSystem.Viability.Examples.InfiniteBranching`).  For a single starting state they do when every state
-has finitely many (`Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`).
-
-Bisimilarity compares states successor by successor, not through the set of those possible, and has its own account
-(`Cascade.Dynamics.Bisimulation.bisimilar_iff_csr`).  Open: the least record of a state that keeps branching and
-divergence together, and when the record for infinite runs is finite or can be computed.
+question about the set of possible states the future answers are the least record that answers it and updates itself
+(`relational_record`).  Two sets of states can remain nonempty after the same finite words while an infinite run starts
+from one and not from the other (`finite_words_miss_infinite_runs`); the first set there holds a state with infinitely
+many successors.  When every state has finitely many, see
+`Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`.
 -/
 
 set_option autoImplicit false

@@ -100,7 +100,6 @@ def G2bare (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
 def G3 (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ x y, Confused Γ s q x y ∧ o x ≠ o y
 
-/-- At completion (`s` fails, `(s, o)` resolves) all three grades hold. -/
 theorem completion_all {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (hs : ¬ Resolves Γ s q) (hc : Resolves Γ (fun m => (s m, o m)) q) :
     G1' Γ s o q ∧ G2 Γ s o q ∧ G3 Γ s o q := by
@@ -197,8 +196,6 @@ theorem completes : Resolves Set.univ (fun m => (FinerJoint.s m, o m)) q := by
   intro x _ y _ h
   revert h; revert x y; decide
 
-/-- Every strict coarsening of `o` (merging two of its classes; `o` is onto `Fin 3`, so every
-coarsening is `g ∘ o`) fails to complete. -/
 theorem coarsest {C : Type} (g : Fin 3 → C) (i j : Fin 3) (hij : i ≠ j) (hg : g i = g j) :
     ¬ Resolves Set.univ (fun m => (FinerJoint.s m, g (o m))) q := by
   intro h
@@ -213,7 +210,6 @@ theorem coarsest {C : Type} (g : Fin 3 → C) (i j : Fin 3) (hij : i ≠ j) (hg 
   · exact absurd (h 2 trivial 1 trivial (Prod.ext rfl hg)) (by decide)
   · exact hij rfl
 
-/-- ... yet `ker (s, o)` is strictly finer than `ker (s, q)`: points 0 and 1. -/
 theorem strictly_finer : (FinerJoint.s 0, o 0) ≠ (FinerJoint.s 1, o 1) ∧
     (FinerJoint.s 0, q 0) = (FinerJoint.s 1, q 1) := by decide
 end Cascade.Family.Expansion.Examples.FinerJoint
@@ -225,7 +221,6 @@ section Graft
 variable {ι β γ : Type}
 
 
-/-- On a graft-closed family every minimal determining set is the flip set (no finiteness). -/
 theorem graft_minDet_eq_flip [DecidableEq ι] {D : Set (ι → β)} {f : (ι → β) → γ}
     (hD : GraftClosed D) {S : Set ι} (hS : MinDet D f S) : S = {i | Flip D f i} := by
   apply Set.Subset.antisymm
@@ -244,8 +239,7 @@ theorem graft_minDet_eq_flip [DecidableEq ι] {D : Set (ι → β)} {f : (ι →
     obtain ⟨x, hx, y, hy, hag, hne⟩ := hi
     exact hne (hS.1 x hx y hy fun j hj => hag j fun e => hn (e ▸ hj))
 
-/-- "Eventually false" on `ℕ → Bool`: graft-closed (full product), no flip coordinate, and no
-minimal determining set at all. -/
+/-- The sequence is eventually false. -/
 def evZero (x : ℕ → Bool) : Prop := ∃ N, ∀ n ≥ N, x n = false
 
 theorem evZero_no_flip (i : ℕ) : ¬ Flip Set.univ evZero i := by

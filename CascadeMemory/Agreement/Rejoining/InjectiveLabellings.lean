@@ -4,12 +4,9 @@ import CascadeMemory.Form.Glue.Windows.DistinctLabels
 # Injective labellings extend over countably many windows
 
 On all finite windows of a set, with the injective labellings by natural numbers as local sets, each local reading
-extends compatibly over any countable family of windows.  On an uncountable set it nevertheless belongs to no whole,
-and the least family of windows that shows this has size `ℵ₁`, whatever the size of the bounding number
-(`Form.Glue.Windows.DistinctLabels.least_sizes_injective`).  It is consistent with ZFC, for example under Martin's axiom
-without the continuum hypothesis, that the bounding number exceeds `ℵ₁`; so ZFC does not prove that a least exposing
-family is at least as large as the bounding number, as it is in the lamp installation
-(`Form.Glue.Windows.CompatibleWithoutWhole.least_sizes`).
+extends compatibly over any countable family of windows (`extends_over_countable`).  On an uncountable set it
+nevertheless belongs to no whole, and the least family of windows that shows this has size `ℵ₁`
+(`Form.Glue.Windows.DistinctLabels.least_sizes_injective`).
 -/
 
 set_option autoImplicit false

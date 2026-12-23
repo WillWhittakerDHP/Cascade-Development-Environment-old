@@ -11,21 +11,27 @@ import Cascade.Observation
 /-!
 # What a comparison of two attributions warrants
 
-`C` is the relation of permitted pairs (specified value, installed/observed value).  With guidance as the specified
-value, `{x | (g, x) ∈ C}` is what the guidance `g` permits.  `J` is the set of pairs compatible with the evidence
-under grounded readings. A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance* is
-`J` nonempty and inside `C`.
+`C` is the relation of permitted pairs (specified value, installed or observed value).  `J` is the set of pairs
+compatible with the evidence.  A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance*
+is `J` nonempty and inside `C`.
 
-When it is uncertain whether a requirement applies, let `D` be the pairs to which it applies and which breach it, and
-`K` those that a grant relieves.  The permitted pairs are `Dᶜ` without a grant and `Dᶜ ∪ K` with one.  Without a grant
-a violation is warranted iff `J` is nonempty and `J ⊆ D`, the test of
-`Inquiry.Acceptance.owed_everywhere_without_grant_iff`; with one, iff `J` is nonempty and `J ⊆ D \ K`.  With a grant
-conformance is warranted iff `J` is nonempty and `J ∩ D ⊆ K`, the test of `Inquiry.Acceptance.no_owed_iff`.
-
-Results: monotonicity under grounded refinement; conformance-for-admission erases violations;
-the crossed family settles a violation while both coordinates stay open; violation without a culprit (two valves);
-anchoring and coupling; and a pressure-drop model in which the shortfall is located while its apportionment stays open
-until an intermediate reading on the same occasion is supplied.
+* `violation_of_refinement`: a warranted violation persists on every nonempty part of the evidence.
+  When the forbidden pairs are those of `D` outside `K`, a violation is warranted exactly when `J` is a nonempty part of
+  `D \ K`, and conformance when `J` is nonempty and meets `D` only inside `K` (`warranted_of_relieved_iff`).
+  `conformance_admission_erases`: admitting only the permitted pairs leaves no warranted violation.
+* `crossed_violation`, `crossed_drawing_open`, `crossed_installation_open`: evidence that two outlets differ settles a
+  violation while each outlet stays open.  Under the reversed correspondence the same evidence conforms
+  (`crossed_conforms_reversed`).
+* `someOpen_violates`, `someOpen_not_located`: one of two valves is open, and neither is open in every case.  A report
+  that the target is open, a report that the neighbour is open under a law that the two valves agree, or, when one of
+  the two is open, a reading that the neighbour is closed locates the fault at the target (`anchored_target`,
+  `coupled_neighbour_settles`, `located_by_elimination`).  A report that the neighbour is open leaves the target open
+  to either value when nothing else is given (`anchored_neighbour_open`).
+* `singleton_violation_located`: evidence that fixes the case completely locates a violation at one component.
+* `shortfall_settled`, `filter_share_open`, `midpoint_fixes_valve`: supply and inlet pressures settle a shortfall and
+  leave the filter's share of the drop open; a reading between filter and valve fixes the valve's share.
+* `chain_licenses`, `agreement_leaves_physical_open`: licences for configuration, control and calibration compose to one
+  from declaration to indication, while agreement of declaration and indication leaves the physical value open.
 -/
 
 namespace Cascade.DutyAssignment.Services.WarrantedComparison
@@ -36,26 +42,24 @@ section General
 
 variable {S I : Type}
 
-/-- Evidence-admitted pairs are nonempty and none is permitted.  Each side of a pair presupposes a proposed subject, an
-occasion, a kind of attribution, a source and an interpretation; the subject may be uncertain and the two sides may use
-different coordinates.  None of this is represented: which pairs may enter `J`, and the correspondence behind `C`, are
-supplied, and no reliability of a trace or error of observation is modelled (`FallibleReadings` adds a bound with
-exceptions). -/
+/-- Evidence-admitted pairs are nonempty and none is permitted.  Which pairs may enter `J`, and the relation `C`, are
+supplied. -/
 def WarrantedViolation (J C : Set (S × I)) : Prop := J.Nonempty ∧ J ∩ C = ∅
 
 /-- Evidence-admitted pairs are nonempty and all are permitted. -/
 def WarrantedConformance (J C : Set (S × I)) : Prop := J.Nonempty ∧ J ⊆ C
 
-/-- A grounded refinement of the evidence (a nonempty subfamily) never overturns a warranted
-violation. -/
 theorem violation_of_refinement {J J' C : Set (S × I)} (h : WarrantedViolation J C)
     (sub : J' ⊆ J) (ne : J'.Nonempty) : WarrantedViolation J' C :=
   ⟨ne, Set.eq_empty_of_subset_empty (h.2 ▸ Set.inter_subset_inter_left C sub)⟩
 
-/-- Admitting only conforming pairs (`J ∩ C`) makes a warranted violation impossible:
-either the admitted family is empty or it conforms.  On evidence that warrants a violation it is empty, as with
-contradictory evidence; the family before admission tells the two apart.  A population restricted in this way can
-describe what accepted installations do; it cannot serve an inquiry that is meant to include defects. -/
+theorem warranted_of_relieved_iff (J D K : Set (S × I)) :
+    (WarrantedViolation J (D \ K)ᶜ ↔ J.Nonempty ∧ J ⊆ D \ K) ∧
+      (WarrantedConformance J (D \ K)ᶜ ↔ J.Nonempty ∧ J ∩ D ⊆ K) := by
+  refine ⟨and_congr_right fun _ => ?_, and_congr_right fun _ => ?_⟩
+  · rw [← Set.disjoint_iff_inter_eq_empty, Set.disjoint_compl_right_iff_subset]
+  · exact forall_congr' fun p => by simp only [Set.mem_compl_iff, Set.mem_diff, Set.mem_inter_iff]; tauto
+
 theorem conformance_admission_erases (J C : Set (S × I)) :
     ¬ WarrantedViolation (J ∩ C) C := by
   rintro ⟨⟨p, hpJ, hpC⟩, hempty⟩
@@ -67,18 +71,13 @@ end General
 
 section Crossed
 
-/-- Permitted: installed outlet equals specified outlet under the identity port correspondence.  Three things are
-supplied separately here: the correspondence between drawn and installed ports (identity, or reversal in
-`reversedOutlet`), the relation that counts as permitted, and the grounds connecting a trace to the installed outlet,
-which put a pair into `crossed`.  Equal partitions or equal fields of the two route questions supply none of them. -/
+/-- Permitted: installed outlet equals specified outlet under the identity port correspondence. -/
 def sameOutlet : Set (Bool × Bool) := {p | p.1 = p.2}
 
 /-- Permitted under the reversed port correspondence. -/
 def reversedOutlet : Set (Bool × Bool) := {p | p.1 = !p.2}
 
-/-- Evidence: the trace shows the installed route crosses the drawn one, nothing more.  It is stipulated in the
-vocabulary of the identity correspondence, as the complement of `sameOutlet`, so both verdicts below are immediate: they
-show that the verdict depends on the permitted relation, not how a correspondence is warranted. -/
+/-- Evidence: the installed route crosses the drawn one, nothing more. -/
 def crossed : Set (Bool × Bool) := {p | p.1 ≠ p.2}
 
 theorem tf_mem : ((true, false) : Bool × Bool) ∈ crossed := by simp [crossed]
@@ -88,18 +87,12 @@ theorem crossed_violation : WarrantedViolation crossed sameOutlet := by
   refine ⟨⟨(true, false), tf_mem⟩, ?_⟩
   ext p; simp [crossed, sameOutlet]
 
-/-- The violation is settled while the drawn outlet stays open ... -/
 theorem crossed_drawing_open : Field.Underdetermined crossed Prod.fst :=
   ⟨(true, false), tf_mem, (false, true), ft_mem, by decide⟩
 
-/-- ... and the installed outlet stays open. -/
 theorem crossed_installation_open : Field.Underdetermined crossed Prod.snd :=
   ⟨(true, false), tf_mem, (false, true), ft_mem, by decide⟩
 
-/-- The same evidence conforms under the reversed correspondence: the verdict is fixed by
-which correspondence is warranted, not by the evidence alone.  Withdrawing the premise that fixes the correspondence
-admits several.  What holds under all of them held under the one; not conversely: with identity and reversal both
-admitted, the violation holds under the first (`crossed_violation`) and not under the second. -/
 theorem crossed_conforms_reversed : WarrantedConformance crossed reversedOutlet := by
   refine ⟨⟨(true, false), tf_mem⟩, ?_⟩
   rintro ⟨a, b⟩ h
@@ -113,8 +106,7 @@ section TwoValves
 /-- `true` = open. Both valves are required closed. -/
 def allClosed : Set (Fin 2 → Bool) := {v | ∀ i, v i = false}
 
-/-- A reliable "open" report whose subject is one of the two valves, unidentified.  That the report is reliable and its
-subject unidentified is supplied by this definition, not modelled. -/
+/-- A reliable "open" report whose subject is one of the two valves, unidentified. -/
 def someOpen : Set (Fin 2 → Bool) := {v | ∃ i, v i = true}
 
 /-- Located at valve `i`: in every surviving case valve `i` is outside its permission. -/
@@ -126,31 +118,24 @@ theorem someOpen_violates : someOpen.Nonempty ∧ someOpen ∩ allClosed = ∅ :
     Set.mem_empty_iff_false, iff_false, not_and]
   rintro ⟨i, hi⟩ h; simp [h i] at hi
 
-/-- Violation without a culprit: no valve is open in every surviving case. -/
 theorem someOpen_not_located : ∀ i, ¬ LocatedAt someOpen i := by
   intro i h
   fin_cases i
   · exact absurd (h ![false, true] ⟨1, rfl⟩) (by decide)
   · exact absurd (h ![true, false] ⟨0, rfl⟩) (by decide)
 
-/-- Anchoring the report to the target settles the target. -/
 theorem anchored_target : LocatedAt {v | v 0 = true} 0 := fun _ h => h
 
-/-- Anchoring it to the neighbour leaves the target open in the independent family. -/
 theorem anchored_neighbour_open :
     Field.Underdetermined {v : Fin 2 → Bool | v 1 = true} (fun v => v 0) :=
   ⟨![true, true], rfl, ![false, true], rfl, by decide⟩
 
-/-- A coupling law (the valves move together) lets the neighbour's reading settle the target. -/
 theorem coupled_neighbour_settles :
     LocatedAt ({v | v 1 = true} ∩ {v | v 0 = v 1}) 0 := by
   rintro v ⟨h1, h01⟩
   simp only [Set.mem_setOf_eq] at h1 h01
   rw [h01, h1]
 
-/-- Location by elimination: a conforming reading of the other valve, together with the
-violation, locates the fault at the target. (The completeness of the component list is built
-in by the type `Fin 2`; for any list, see `Division.located_by_elimination_iff`.) -/
 theorem located_by_elimination : LocatedAt (someOpen ∩ {v | v 1 = false}) 0 := by
   rintro v ⟨⟨i, hi⟩, h1⟩
   simp only [Set.mem_setOf_eq] at h1
@@ -164,8 +149,6 @@ section Location
 
 variable {ι : Type} {X : ι → Type}
 
-/-- When the evidence fixes the case completely, a violation is located at one component.  In general it says only that
-every surviving case breaks some component (`Limits.locatedTo_iff`, `Limits.locatedTo_univ_iff`). -/
 theorem singleton_violation_located (v : ∀ i, X i) (P : ∀ i, Set (X i))
     (h : {v} ∩ {w | ∀ i, w i ∈ P i} = ∅) : ∃ i, ∀ w ∈ ({v} : Set (∀ i, X i)), w i ∉ P i := by
   by_contra hc
@@ -189,24 +172,19 @@ structure PathState where
 
 def PathState.inlet (x : PathState) : ℚ := x.s - x.line - x.filter - x.valve
 
-/-- Evidence on one occasion: supply 60 at the branch point, inlet 8. (The aligned-occasion
-reading of the supply is itself a premise.) -/
+/-- Evidence on one occasion: supply 60 at the branch point, inlet 8. -/
 def endpoints : Set PathState := {x | x.s = 60 ∧ x.inlet = 8}
 
-/-- The inlet reading alone settles the shortfall against a 40–60 requirement. -/
 theorem shortfall_settled : ∀ x ∈ endpoints, x.inlet ∉ Set.Icc (40 : ℚ) 60 := by
   rintro x ⟨_, h⟩; rw [h]; norm_num
 
 def allFilter : PathState := ⟨60, 0, 52, 0, le_refl _, by norm_num, le_refl _⟩
 def allValve : PathState := ⟨60, 0, 0, 52, le_refl _, le_refl _, by norm_num⟩
 
-/-- The share of the drop attributable to the filter is open on the endpoint evidence. -/
 theorem filter_share_open : Field.Underdetermined endpoints PathState.filter :=
   ⟨allFilter, ⟨rfl, by norm_num [PathState.inlet, allFilter]⟩,
    allValve, ⟨rfl, by norm_num [PathState.inlet, allValve]⟩, by norm_num [allFilter, allValve]⟩
 
-/-- A reading `m` between filter and valve on the same occasion discriminates: it fixes the
-valve's share. -/
 theorem midpoint_fixes_valve (m : ℚ) :
     ∀ x ∈ {x : PathState | x ∈ endpoints ∧ x.s - x.line - x.filter = m}, x.valve = m - 8 := by
   rintro x ⟨⟨_, hin⟩, hm⟩
@@ -218,9 +196,7 @@ end Shortfall
 section FourValues
 
 /-- Four readings of one quantity: what was declared, the setting actually in use, the
-physical value, and the indication.  A ground that fixes one of them also needs a grade (observed, indicated, reported,
-established, stipulated or unknown), which is not represented here: it has to be weighed in choosing the family
-admitted and the passages between readings that count as licensed. -/
+physical value, and the indication. -/
 structure Readings (X : Type) where
   declared : X
   setting : X
@@ -237,8 +213,6 @@ theorem Licenses.trans {Γ : Set (Readings X)} {a b c : Readings X → X}
     (hab : Licenses Γ a b) (hbc : Licenses Γ b c) : Licenses Γ a c :=
   fun w hw => (hbc w hw).trans (hab w hw)
 
-/-- Declaration-to-indication by a chain of grounds: configuration (setting = declared),
-control (physical = setting), calibration (indication = physical). -/
 theorem chain_licenses (Γ : Set (Readings X))
     (config : Licenses Γ Readings.declared Readings.setting)
     (control : Licenses Γ Readings.setting Readings.physical)
@@ -246,8 +220,6 @@ theorem chain_licenses (Γ : Set (Readings X))
     Licenses Γ Readings.declared Readings.indication :=
   (config.trans control).trans calib
 
-/-- Agreement is not a ground: even on a family in which declaration and indication agree in
-*every* case, the physical value is left open. -/
 theorem agreement_leaves_physical_open :
     Licenses {w : Readings Bool | w.indication = w.declared} Readings.declared Readings.indication ∧
     Field.Underdetermined {w : Readings Bool | w.indication = w.declared} Readings.physical :=

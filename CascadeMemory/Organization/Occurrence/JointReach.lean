@@ -1,3 +1,4 @@
+import CascadeMemory.Inquiry.Revision.Justification
 import Mathlib.Data.Set.Image
 import Mathlib.Logic.Relation
 
@@ -6,9 +7,7 @@ import Mathlib.Logic.Relation
 
 An occurrence may proceed only when all its sources are supplied, and then supplies all its targets.  A conjoining
 occurrence has several sources, a distributing one several targets, and a hyperedge may have several of both.  What is
-reached from a set of participants is the least set containing it and closed under the occurrences.  Because this
-closure iterates, the translation of one joint relation in `Cascade.Organization.Occurrence.ReifiedRelations` does not
-cover it.
+reached from a set of participants is the least set containing it and closed under the occurrences.
 
 Distribution reduces to occurrences with one target each (`reach_split`), and with one source each to walks along
 binary routes (`reach_iff_walk`).  Every hyperedge is a conjoining occurrence into a new node followed by binary
@@ -27,12 +26,22 @@ open Relation
 variable {E O : Type} {src tgt : O → Set E} {S : Set E} {e : E}
 
 /-- The participants reached from `S`: an occurrence `o` whose sources `src o` are all reached makes all its targets
-`tgt o` reached.  This is the closure `Cascade.Inquiry.Revision.Justification.In` from the asserted set `S`, when the
-justifications of `t` are the source sets `src o` of the occurrences `o` with `t ∈ tgt o`;
-`Cascade.Organization.Containment.CoverDerives` is the same closure when names also carry an order. -/
+`tgt o` reached.  This is the closure `Cascade.Inquiry.Revision.Justification.Derives`, indexed by occurrences
+(`reach_iff_derives`); `Cascade.Organization.Containment.CoverDerives` is the same closure when names also carry an
+order. -/
 inductive Reach (src tgt : O → Set E) (S : Set E) : E → Prop
   | base {e : E} : e ∈ S → Reach src tgt S e
   | step {e : E} (o : O) : (∀ a ∈ src o, Reach src tgt S a) → e ∈ tgt o → Reach src tgt S e
+
+theorem reach_iff_derives : Reach src tgt S e ↔
+    Cascade.Inquiry.Revision.Justification.Derives (fun t => {A | ∃ o, t ∈ tgt o ∧ A = src o}) S e := by
+  constructor <;> intro h
+  · induction h with
+    | base h => exact .asserted h
+    | step o _ he ih => exact .derived ⟨o, he, rfl⟩ ih
+  · induction h with
+    | asserted h => exact .base h
+    | derived hA _ ih => obtain ⟨o, he, rfl⟩ := hA; exact .step o ih he
 
 theorem Reach.trans {T : Set E} (h : Reach src tgt T e) (hT : ∀ a ∈ T, Reach src tgt S a) : Reach src tgt S e := by
   induction h with

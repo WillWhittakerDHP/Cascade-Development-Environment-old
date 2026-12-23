@@ -3,18 +3,13 @@ import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 import Mathlib.Tactic.IntervalCases
 
 /-!
-# What Horn constraints cannot say, and what possibility under two-premise rules costs
+# Limits of Horn constraints
 
-No set of clauses Horn along `pol` defines a family in which one of two rising tuples holds in every
-member and neither holds in all (`Clause.not_horn_definable`).  This covers "`a` or `b`" and "exactly one of `a`, `b`", and with `b` the
-complement token of `a`, bivalence: complement tokens move the content of a disjunction that is not Horn into
-that premise without removing it.
+No set of clauses Horn along `pol` defines a family in which one of two rising tuples holds in every member and neither
+holds in all (`Clause.not_horn_definable`).
 
 Possibility of a positive formula under two-premise rules with one impossible conclusion expresses
-3-colourability of a graph (`Rule.exists_iff_colorable`).  Rules and formula are of size linear in the graph, so
-deciding such possibility is NP-hard, although every rule is Horn and necessity is decided at one member.  For
-finitely many open tuples and ground rules, and a formula without quantifiers, it is NP-complete: a member of the
-family that satisfies the formula is a certificate checked in polynomial time.
+3-colourability of a graph (`Rule.exists_iff_colorable`).
 -/
 
 set_option autoImplicit false

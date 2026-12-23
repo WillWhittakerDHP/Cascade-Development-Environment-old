@@ -3,9 +3,10 @@ import CascadeMemory.ChoiceSystem.Simulation.FreshState
 /-!
 # Reading an empty response set as staying put
 
-A choice with no response leaves nothing to match.  Reading it as staying at `x`, it is answered by a choice
-all of whose responses are related to `x` itself.  With this clause added to `IsSim`, both the transport
-of horizons and viability and the characterization of `V = L` hold with no hypothesis on `M`.
+`IsSimStay` adds to `IsSim` a clause for a choice of `x` with no response, read as staying at `x`: it is answered
+by a choice all of whose responses are related to `x` itself.  With this clause both the transport of horizons
+and viability (`IsSimStay.le_hle`) and the characterization of `V = L` (`V_eq_L_iff_star_isSimStay`) hold with no
+hypothesis on `M`.
 -/
 
 set_option autoImplicit false

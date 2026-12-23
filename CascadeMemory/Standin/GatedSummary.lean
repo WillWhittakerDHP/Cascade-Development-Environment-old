@@ -3,22 +3,20 @@ import CascadeMemory.Ground.SharedGatedLinks
 import Combined.Summary
 
 /-!
-# A summary of gated parts that does not list worlds
+# Tables for the routes of gated parts
 
-Routes that are possible separately may need different worlds (`Combined.gated_support_not_feasible`), so a summary of a
-gated part cannot record possible routes pair by pair.  The table of a part (`gatedTable`) instead gives each pair of
-slots one bit for each length and constrains the bits, together with the variables that describe the world, so that in
-every world the bit says whether a route of at most that length joins the pair there (`linkQ_iff_gatedBit`).  One table
-serves every bound up to the one it is built for, and its size is polynomial in the slots and the compiled gates
-(`size_gatedTable`).
+The table of a part (`gatedTable`) gives each pair of slots one bit for each length and constrains the bits, together
+with the variables that describe the world, so that in every world the bit says whether a route of at most that length
+joins the pair there (`linkQ_iff_gatedBit`).  One table serves every bound up to the one it is built for, and its size
+is polynomial in the slots and the compiled gates (`size_gatedTable`).
 
 The bits of a part carry its tag, so the tables of differently tagged parts hold together over every world
-(`exists_gatedTables`).  Entries read under one assignment are therefore read in one world, and when an edge of one part
-continues into another part only at a port, a bounded route of the union is a chain of entries between ports whose
-lengths add up to at most the bound (`linkQ_iff_gatedEntries`).  For a stand-in whose admissible worlds `Adm` are the
-same for every completion, this decides which of the answers yes and no are possible, endpoints that may be absent
-included: yes from parts that divide its upper edges, no from parts that divide its known edges
-(`possible_yes_iff_gatedEntries`, `possible_no_iff_gatedEntries`).
+(`exists_gatedTables`).  When an edge of one part continues into another part only at a port, a bounded route of the
+union in one world is a chain of entries between ports, read under one assignment, whose lengths add up to at most the
+bound (`linkQ_iff_gatedEntries`).  For a stand-in whose admissible worlds `Adm` are the same for every completion, this
+decides which of the answers yes and no are possible, endpoints that may be absent included: yes from parts that divide
+its upper edges, no from parts that divide its known edges (`possible_yes_iff_gatedEntries`,
+`possible_no_iff_gatedEntries`).
 -/
 
 set_option autoImplicit false

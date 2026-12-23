@@ -22,7 +22,8 @@ theorem realizable_iff_boolean_product {A B : Type} [DecidableEq A] [DecidableEq
   · rintro ⟨a, b, rfl⟩
     exact ⟨fun x i => x ∈ a i, fun i y => y ∈ b i, fun x y => by simp [realized]⟩
   · rintro ⟨U, V, h⟩
-    refine ⟨fun i => (R.image Prod.fst).filter (U · i), fun i => (R.image Prod.snd).filter (V i ·), ext fun ⟨x, y⟩ => ?_⟩
+    refine ⟨fun i => (R.image Prod.fst).filter (U · i), fun i => (R.image Prod.snd).filter (V i ·),
+      ext fun ⟨x, y⟩ => ?_⟩
     simp only [realized, mem_biUnion, mem_univ, true_and, mem_product, mem_filter]
     constructor
     · rintro ⟨i, ⟨_, hx⟩, _, hy⟩

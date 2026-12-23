@@ -2,15 +2,13 @@ import CascadeMemory.Histories.RunGrouping.Realization
 import CascadeMemory.Inquiry.Wanted
 
 /-!
-# What an unknown offset leaves when the number of runs is known
+# Gap sets left by a pattern with a known number of runs and an unknown offset
 
-Over the integers, a pattern of unrestricted form known except for its offset can leave any family of gap sets whose
-gaps have interior slots (`exists_pattern_offsets`).  A total restricts the families further, though every member may be
-possible with that total.  In a pattern of two runs the same off stretch makes the split at every offset, so if it can
-split gap `i` and gap `k`, it can split any gap between them that is at least as long as the shorter of the two
-(`pattern_split_between`). Observations at 0, 2, 4 and 6 give an example: no pattern of two runs leaves exactly the
-splits at the first and the last gap.  Which families a pattern of `N` runs leaves is open; `pattern_total_bounded`
-states that for each `N` it is settled by a finite search.
+In a pattern of two runs the same off stretch makes the split at every offset, so if it can split gap `i` and gap `k`,
+it can split any gap between them that is at least as long as the shorter of the two (`pattern_split_between`).  With
+observations at 0, 2, 4 and 6, no pattern of at most two runs leaves exactly the splits at the first and the last gap
+(`no_pattern_first_last`), though some pattern of unrestricted form does (`exists_pattern_offsets`).
+`pattern_total_bounded` states that every family left by a pattern of `N` runs is left by one of bounded extent.
 -/
 
 set_option autoImplicit false
@@ -112,8 +110,17 @@ theorem pattern_split_between {t : Fin (n + 1) → ℤ} (ht : StrictMono t) {P :
   · rintro _ rfl
     exact ⟨p + o₁ - o, ⟨by omega, by omega⟩, by simpa using hpP⟩
 
-/-- Every family left by a pattern of `N` runs with unknown offset is left by one that fits in `N * (2 s + 2)` slots,
-where `s` is the time from the first observation to the last: longer runs and off stretches can be cut down. -/
+theorem no_pattern_first_last : ¬∃ P : Set ℤ, (runs P).encard ≤ 2 ∧
+    {G : Set (Fin 3) | ∃ o : ℤ, (∀ h, (![0, 2, 4, 6] : Fin 4 → ℤ) h + o ∈ P) ∧
+      gaps {x | x + o ∈ P} ![0, 2, 4, 6] = G} = {{0}, {2}} := by
+  rintro ⟨P, hP, h⟩
+  have ht : StrictMono (![0, 2, 4, 6] : Fin 4 → ℤ) := by decide
+  have h1 := pattern_split_between ht hP (i := 0) (j := 1) (k := 2) (by decide) (by decide) (by decide)
+    (h.ge (.inl rfl)) (h.ge (.inr rfl))
+  have h1 : ({1} : Set (Fin 3)) ∈ ({{0}, {2}} : Set (Set (Fin 3))) := h.le h1
+  simp at h1
+
+/-- `Q` fits in `N * (2 s + 2)` slots, where `s` is the time from the first observation to the last. -/
 def pattern_total_bounded : Cascade.Wanted :=
   ⟨∀ (n N : ℕ) (t : Fin (n + 1) → ℤ) (P : Set ℤ), StrictMono t → (runs P).encard = N →
     ∃ Q ⊆ Ico 0 (N * (2 * (t (Fin.last n) - t 0) + 2)), (runs Q).encard = N ∧

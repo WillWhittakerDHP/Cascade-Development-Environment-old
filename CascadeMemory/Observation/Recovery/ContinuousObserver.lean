@@ -4,9 +4,9 @@ import Mathlib.Analysis.SpecialFunctions.Exponential
 /-!
 # The error of an observer with feedthrough in continuous time
 
-The closure identity of `Exactness.feedthrough_observer_error` also gives the error along `x' = A x + b` with
-reading `y = C x`: driving `w' = N w + J y + (F - E C) b`, the estimate `w + E y` of `F x` has error
-`exp (t N)` applied to its initial error.
+Under the closure identity of `Exactness.feedthrough_observer_error`, along `x' = A x + b` with reading `y = C x`, the
+estimate `w + E y` of `F x`, where `w' = N w + J y + (F - E C) b`, has error `exp (t N)` applied to its initial error
+(`feedthrough_observer_error_continuous`).
 -/
 
 set_option autoImplicit false

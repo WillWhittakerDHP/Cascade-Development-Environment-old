@@ -2,18 +2,16 @@ import CascadeMemory.Settling.Obstructions.Characterization
 import CascadeMemory.Settling.Remedies.ReportSufficiency
 
 /-!
-# Checking a supplied hypothesis about an instrument
+# Settling a hypothesis about an instrument
 
-A remedy may rest on a hypothesis about a hidden coordinate, such as one polarity shared by both channels of an instrument.
-Such a hypothesis `H` is a set of lifted cases, and "is the case in `H`?" is a question like any other: with finite access it
-can be settled iff every nonempty inseparable set of live lifted cases lies in `H` or outside it
-(`settleable_iff_no_obstruction`).  Tests of the original cases settle it only if the original case already decides it
-(`mem_iff_of_settleable_through`).
+A hypothesis `H` about a hidden coordinate is a set of lifted cases, and "is the case in `H`?" is a question about them.
+If tests of the original cases settle it, two live lifted cases over one original case are both in `H` or both outside
+it (`mem_iff_of_settleable_through`).
 
-For the two-channel instrument the readings settle parity given one polarity, but every reading occurs with one polarity, so
-none refutes it, and the instrument alone never settles whether it holds.  With a separate test of parity it does, in two
-readings; but once the instrument is read, one polarity holds iff the parity is that of the reading, so checking the
-hypothesis takes the answer to the original question (`shared_polarity`).
+For the instrument that reads two bits, each with its own polarity, let `H` say that the polarities agree
+(`Examples.SharedVersusSeparateTests.shared_polarity`).  On `H` one reading settles the parity, and every reading occurs
+on `H`.  No number of readings of the instrument settles whether `H` holds; with a separate test of the parity two
+readings do, since `H` holds iff the parity is that of the reading.
 -/
 
 set_option autoImplicit false
@@ -32,7 +30,6 @@ theorem mem_iff_of_settleable_through (π : X' → X) {t : ι → X → O} {A : 
 
 namespace Examples.SharedVersusSeparateTests
 
-/- On an original case the instrument is a relation, with two possible readings. -/
 theorem range_inst1 (x y : Bool) : Set.range (fun h => inst1 () (x, y, h)) = {(x, y), (!x, !y)} := by
   ext o
   simp [inst1]
@@ -47,8 +44,9 @@ theorem shared_polarity :
   intro H t Q
   have key : ∀ c : Case2, c ∈ H ↔ xor c.1 c.2.1 = xor (inst2 () c).1 (inst2 () c).2 := by
     simp only [H, Set.mem_setOf_eq]; decide
-  refine ⟨⟨.ask false fun o => .stop (xor o.1 o.2), ⟨rfl, fun _ => trivial⟩, ?_⟩, ?_, fun n => ?_,
-    ⟨.ask false fun o => .ask true fun p => .stop (p.1 = xor o.1 o.2), ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩,
+  refine ⟨⟨.ask false fun o => .done (xor o.1 o.2), ⟨rfl, fun _ => trivial⟩, ?_⟩, ?_, fun n => ?_,
+    ⟨.ask false fun o => .ask true fun p => .done (p.1 = xor o.1 o.2),
+      ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩,
     key⟩
   · rintro o c ⟨hc, rfl⟩
     exact ((key c).1 hc).symm

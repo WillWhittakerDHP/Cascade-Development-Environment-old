@@ -5,14 +5,14 @@ import CascadeMemory.Standin.Representatives.WitnessFamilyLimits
 
 For signed up-set questions, the signed join-closure of a finite nonempty carrier answers as its signed bound does
 (`sjoinClosure_decides`), and both answer as the carrier does exactly when the bound is a member (`sbound_mem_tfae`).
-Such a bound survives signed up-set evidence that leaves some member (`sbound_restrict`).
+The bound can be a member of a carrier that is not signed-join-closed (`sbound_mem_not_sjoinClosed`).  A bound that is a
+member survives signed up-set evidence that leaves some member (`sbound_restrict`); one that is not can move
+(`sbound_moves`).
 
 For one carrier and any evidence, the closure answers every up-set question of a preorder exactly when each surviving
 case of the closure lies below a surviving member (`sjoinClosure_exact_iff`); the closure itself is described by the
-members, coordinate by coordinate (`mem_sjoinClosure_iff`).  A question of any shape is answered exactly by the
-closure of every carrier exactly when the cases failing it are signed-join-closed (`forall_sjoinClosure_exact_iff`).
-Open: for one carrier and a class of questions that is not all the up-sets of a preorder, a condition simpler than
-checking each question against the cases of the closure.
+members, coordinate by coordinate (`mem_sjoinClosure_iff`).  A question of any shape is answered exactly by the closure
+of every carrier exactly when the cases failing it are signed-join-closed (`forall_sjoinClosure_exact_iff`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +34,6 @@ theorem subset_sjoinClosure (G : Set (∀ i, α i)) : G ⊆ sjoinClosure σ G :=
 theorem sjoinClosed_sjoinClosure (G : Set (∀ i, α i)) : SJoinClosed σ (sjoinClosure σ G) :=
   fun x hx y hy K hK => hK.2 x (hx K hK) y (hy K hK)
 
-/-- For evidence `e`, apply this to the question "in `e`, and `q`". -/
 theorem forall_sjoinClosure_exact_iff {Q : Type*} {sat : (∀ i, α i) → Q → Prop} {q : Q} :
     (∀ G : Set (∀ i, α i), Poss sat (sjoinClosure σ G) q ↔ Poss sat G q) ↔
       SJoinClosed σ {x | ¬ sat x q} := by
@@ -49,7 +48,6 @@ theorem forall_sjoinClosure_exact_iff {Q : Type*} {sat : (∀ i, α i) → Q →
 
 theorem sle_refl (x : ∀ i, α i) : sle σ x x := fun i => by unfold cle; split_ifs <;> exact le_rfl
 
-/-- `r = sle σ` gives the signed up-sets, and `e = univ` the case without evidence. -/
 theorem sjoinClosure_exact_iff {r : (∀ i, α i) → (∀ i, α i) → Prop} (hr : ∀ x, r x x)
     (ht : ∀ {x y z}, r x y → r y z → r x z) (G e : Set (∀ i, α i)) :
     Same (fun x (U : Set (∀ i, α i)) => x ∈ U) {U | ∀ x y, r x y → x ∈ U → y ∈ U}
@@ -149,7 +147,6 @@ theorem sbound_restrict {G H : Finset (∀ i, α i)} {e : Set (∀ i, α i)} (hG
   exact sle_antisymm (sbound_le h fun y hy => sbound_upper σ G hG y ((hH y).1 hy).1)
     (sbound_upper σ H h _ hbH)
 
-/-- The bound can be a member of a carrier that is not signed-join-closed. -/
 theorem sbound_mem_not_sjoinClosed :
     let G : Finset (Fin 3 → Bool) := {![true, false, false], ![false, true, false], ![true, true, true]}
     sbound (fun _ => true) G (by decide) ∈ G ∧ ¬ SJoinClosed (fun _ => true) (G : Set (Fin 3 → Bool)) := by
@@ -157,8 +154,6 @@ theorem sbound_mem_not_sjoinClosed :
   have := h ![true, false, false] (by decide) ![false, true, false] (by decide)
   revert this; decide
 
-/-- The bound is outside the carrier, and the up-set evidence "coordinate 1 holds" moves it: the old bound answers
-yes to "coordinate 0 holds", and no survivor does. -/
 theorem sbound_moves :
     let G : Finset (Fin 2 → Bool) := {![true, false], ![false, true]}
     let H := G.filter (fun x => x 1 = true)

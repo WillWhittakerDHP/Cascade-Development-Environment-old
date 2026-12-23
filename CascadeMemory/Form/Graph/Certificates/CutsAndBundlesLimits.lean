@@ -24,10 +24,7 @@ theorem reach_le_of_cert {V Sel : Type*} {E : Sel → V → V → Prop} {s t : V
 section Between
 variable {V : Type*}
 
-/-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. This models
-only the edge interval of a presentation whose known connections each have one candidate edge
-(`Cascade.Form.Pres.no_least_connections`), not its leaves, their variation across completions, or ownership;
-bundles in a presentation are `CompletesAvoiding`, with criteria of their own. -/
+/-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. -/
 def Between (K U : Set (V × V)) (Bs : Set (Set (V × V))) : Set (Set (V × V)) :=
   {F | K ⊆ F ∧ F ⊆ U ∧ F ∈ AllowedBy Bs}
 

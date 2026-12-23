@@ -4,9 +4,8 @@ import CascadeMemory.Language.PatternSummaries.Congruences
 # What tests see after deletions, for any family of tests
 
 For any family of tests on patterns, two descriptions answer alike after every word of deletions exactly when they have
-equal multiplicity at each pattern that satisfies some test.  These multiplicities are therefore the least that must be
-kept to answer after later deletions.  Asking for up to `r` instances, `0 < r`, changes nothing.  They are the full
-multiset exactly when each pattern, the empty one included, satisfies some test.
+equal multiplicity at each pattern that satisfies some test (`exists_delWord_iff`).  The same holds if the tests ask for
+up to `r` instances, `0 < r` (`threshold_delWord_iff`).
 -/
 
 set_option autoImplicit false

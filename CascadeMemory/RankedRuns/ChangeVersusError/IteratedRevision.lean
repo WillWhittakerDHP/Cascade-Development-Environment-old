@@ -3,20 +3,19 @@ import CascadeMemory.RankedRuns.ChangeVersusError.OtherUpdates
 /-!
 # Change against error when the latest report is always accepted
 
-Conditionalizing a ranking of runs on one report after another, as in Spohn's theory, makes the last report true in
-every best run, if its content can hold and its firmness is not `0`. If the law alone allows the first of two reports
-to be true and to be false at no cost, and some run of finite rank makes the second true, the best runs are then those
-of the ranked model whose later report is infallible: change competes only with error in the earlier report. Katsuno and
-Mendelzon's update never declares a report false, so it shares no run with the ranked model whenever some report must
-be false there.
+Conditionalizing a ranking on a set (`conditionalize`), as in Spohn's theory, makes that set true in every least
+element, if it is nonempty and the firmness is not `0` (`minimisers_conditionalize`). If the law alone allows the first
+of two reports to be true and to be false at no cost, some run of finite rank makes the second true, and the firmness
+of the second is not `0`, the best runs after both are those of the ranked model whose later report is infallible
+(`minimisers_conditionalize_two`). When no most plausible explanation keeps every report, the runs of `latestChange` are
+not best (`disjoint_latestChange_best`).
 
-Spohn's rule satisfies Darwiche and Pearl's postulates when its firmness is finite, not `0`, and at least the least
-rank outside the report, so that the report is held no less firmly afterwards than before
-(`darwichePearl_conditionalize`); with a smaller firmness it can break them. The postulates alone settle the question in
-two cases. Where change was at least as plausible as error before the first report, it stays so
-(`DarwichePearl.least_of_least`). Where a most plausible run of the first report already makes the second true, that run
-becomes more plausible than every run in which the first report is wrong (`DarwichePearl.least`). Outside these cases
-two such revisions can give opposite answers (`darwichePearl_open`).
+Spohn's rule satisfies Darwiche and Pearl's postulates when the set is nonempty and the firmness is finite, not `0`,
+and at least the least rank outside the set (`darwichePearl_conditionalize`); with a smaller firmness it can break them
+(`not_darwichePearl_conditionalize`). Under the postulates, an element of the first set that is no more implausible than
+any element of the second stays so (`DarwichePearl.least_of_least`), and a least element of the first set becomes least
+(`DarwichePearl.least`). In general two such revisions can give opposite answers about change and error
+(`darwichePearl_open`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +33,6 @@ theorem minimisers_conditionalize {E : Type*} (κ : E → ℕ∞) {A : Set E} (h
   ext x
   exact ⟨fun h => h0.1 (nonpos_iff_eq_zero.1 ((h a).trans ha0.le)), fun h y => (h0.2 h).le.trans zero_le⟩
 
-/-- The best runs after revising by `ρ` with firmness `ρ.e` and then by `ρ'`, with any firmness but `0`. -/
 theorem minimisers_conditionalize_two (c : Law W n) (ρ ρ' : Report W n) {m : ℕ∞} (hm : m ≠ 0)
     (h1 : ∃ h, h ρ.t ∈ ρ.φ ∧ stepCost c h = 0) (h2 : ∃ h, h ρ.t ∉ ρ.φ ∧ stepCost c h = 0)
     (h3 : ∃ h, h ρ'.t ∈ ρ'.φ ∧ rankSeq c [ρ] h < ⊤) :
@@ -89,14 +87,21 @@ theorem darwichePearl_conditionalize {E : Type*} (κ : E → ℕ∞) {A : Set E}
   · rw [conditionalize, conditionalize, if_neg hx, if_neg hy, ENat.add_le_add_iff_left hm']
     exact tsub_le_tsub_iff_right (iInf₂_le y hy)
 
-/-- `x` makes both reports `A` and `B` true. -/
+theorem not_darwichePearl_conditionalize :
+    ¬ DarwichePearl (![0, 1, 2] : Fin 3 → ℕ∞) {0, 1} (conditionalize ![0, 1, 2] {0, 1} 1) := fun H => by
+  have h0 : ⨅ a ∈ ({0, 1} : Set (Fin 3)), (![0, 1, 2] : Fin 3 → ℕ∞) a = 0 :=
+    nonpos_iff_eq_zero.1 (iInf₂_le (0 : Fin 3) (by simp))
+  have h2 : ⨅ a ∈ ({0, 1} : Set (Fin 3))ᶜ, (![0, 1, 2] : Fin 3 → ℕ∞) a = 2 :=
+    le_antisymm (iInf₂_le (2 : Fin 3) (by simp)) (le_iInf₂ fun a ha => by fin_cases a <;> simp at ha ⊢)
+  have h := H.lt 1 (by simp) 2 (by simp) (by simp)
+  rw [conditionalize, conditionalize, if_pos (by simp), if_neg (by simp), h0, h2] at h
+  simp at h
+
 theorem DarwichePearl.least_of_least {E : Type*} {κ κ' : E → ℕ∞} {A B : Set E} (H : DarwichePearl κ A κ') {x : E}
     (hA : x ∈ A) (h : ∀ y ∈ B, κ x ≤ κ y) : ∀ y ∈ B, κ' x ≤ κ' y := fun y hy => by
   by_cases hy' : y ∈ A
   exacts [(H.inside x hA y hy').2 (h y hy), H.le x hA y hy' (h y hy)]
 
-/-- Staying is free and a change costs `1`. After "`false` at first", one revision makes a change the best explanation
-of "`true` at last" and the other makes the first report wrong. -/
 theorem darwichePearl_open :
     let κ : Run Bool 1 → ℕ∞ := fun h => if h 0 = h 1 then 0 else 1
     ∃ κ₁ κ₂, DarwichePearl κ {h | h 0 = false} κ₁ ∧ DarwichePearl κ {h | h 0 = false} κ₂ ∧

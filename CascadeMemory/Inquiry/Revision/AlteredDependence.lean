@@ -4,22 +4,15 @@ import CascadeMemory.Observation.Retention.PartialOperations
 /-!
 # Revisions that also alter dependence or law
 
-Entries may be withdrawn, added and corrected, and which entry rests on which, or the law by which conclusions are
-drawn, may be replaced as well.  Let `j` be the dependence or law in force, and let the conclusion depend on it and on
-the set of entries that stand.  If every edit and every replacement is allowed and the one in force is reported, the
-least record is the one in force with the conclusion on every set of entries under every alternative
-(`fut_edit_relink_iff`).  The present conclusion does not suffice, nor does the conclusion on every set of entries under
-the present dependence.  Here `A S j` is the conclusion when the entries `S` stand and `j` is in force.  For inquiries
-`j` is the relation "rests on", and `A S j` is the family left by those entries of `S` that rest, directly or through
-other entries, on no entry outside `S` (`Inquiry.Depends`).
+Entries may be withdrawn and added, and an index `j` in force, such as the dependence among entries or the law by
+which conclusions are drawn, may be replaced.  `A S j` is the conclusion when the entries `S` stand and `j` is in
+force.  If every edit and every replacement is allowed and the index in force is reported, two states with the same
+entries are future-equivalent exactly when they have the same index in force and the same conclusion on every set of
+entries under every index (`fut_edit_relink_iff`).
 
-Changing the question or its interpretation is an operation of the same kind.  With operations that cannot always be
-performed, two states have the same future exactly when the same question is in force and, for every question, the same
-words can be performed with the same reports (`fut_reinterpret_bind_iff`).  Operations that lead from one kind of state
-to another are included: the states are then the disjoint sum of the kinds, and an operation is undefined on the kinds to
-which it does not apply.
-
-Open: the least record when only some replacements are allowed, and when the dependence in force is not itself reported.
+For operations that cannot always be performed, with the question in force replaceable and reported, two states are
+future-equivalent exactly when the same question is in force and, for every question, the same words can be performed
+with the same reports (`fut_reinterpret_bind_iff`).
 -/
 
 set_option autoImplicit false

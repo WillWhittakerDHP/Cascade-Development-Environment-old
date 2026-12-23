@@ -13,7 +13,7 @@ sets warranting `yes` has at most that many maximal non-members.  With twenty pr
 `yes` by this route, the families `{K | i ∈ K}` all occur, and an interval class that holds them holds the family of all
 sets of at least eleven premises.  That family has `184756` maximal non-members, so it does not occur.
 
-The obstacle is the allowance on open tuples, not what the report says of the premises.  Listed families have no
+Listed families have no
 allowance, and their questions fill an interval class (`Cascade.AskScoped.ScopeReport.ListedFamilies.exists_interval`).
 -/
 

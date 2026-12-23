@@ -1,16 +1,16 @@
 import CascadeMemory.Withdrawal.Records.CorrectionTables
 
 /-!
-# When correcting any past step takes memory linear in the length
+# Growth of the number of correction tables with the length
 
 Over finitely many states, suppose two histories of one length can stand in the same place, each returning to the state
-before it and leaving the composite from there on unchanged, and give different correction tables there.  Then the tables
-grow exponentially in number along the lengths `|x| + k * |u| + |z|`, so a record that answers every correction needs
-memory linear in the length at these (`TwoLoops.two_pow_le_tables`), and the greatest number over the lengths up to `n`
-grows exponentially in `n`.  At other lengths the number may stay bounded: on pairs of bits from `(false, false)`, with
-operations `(m, d) ↦ (!m, d)` and `(m, d) ↦ (!m, !d)` and answer `!m && d`, there is one table at every odd length.  If no
-two such histories exist the number of tables is polynomial at every length, so logarithmic memory suffices
-(`tables_le_pow`).
+before it and leaving the composite from there on unchanged, and give different correction tables there.  Then the
+tables grow exponentially in number along the lengths `|x| + k * |u| + |z|`, so a record that answers every correction
+needs memory linear in the length at these (`TwoLoops.two_pow_le_tables`), and the greatest number over lengths up to
+`n` is exponential in `n` (`TwoLoops.exists_pow_le_tables`).  At other lengths the number may stay bounded: on pairs of
+bits from `(false, false)`, with operations `(m, d) ↦ (!m, d)` and `(m, d) ↦ (!m, !d)` and answer `!m && d`, two such
+histories exist and there is at most one table at every odd length (`twoLoops_tables_odd`).  If no two such histories
+exist the number of tables is polynomial at every length, so logarithmic memory suffices (`tables_le_pow`).
 -/
 
 set_option autoImplicit false
@@ -195,7 +195,8 @@ private theorem within_le [Fintype Q] [DecidableEq Q] (g : Q → A) (X : Finset 
     refine (Finset.sum_le_card_nsmul _ _ ((Fintype.card (Option ((Q → Q) × (Q → Q))) * (n + 1)) ^ k) ?_).trans ?_
     · rintro ⟨_ | ⟨f, σ⟩, j⟩ -
       · simpa [F] using Nat.one_le_pow _ _ (by simp)
-      · refine (Set.ncard_image_le (fin ..)).trans ((ih (X.erase (s, τ)) (fun s' τ' h => hX s' τ' (Finset.mem_of_mem_erase h))
+      · refine (Set.ncard_image_le (fin ..)).trans ((ih (X.erase (s, τ))
+          (fun s' τ' h => hX s' τ' (Finset.mem_of_mem_erase h))
           (f s) σ _ (by rw [Finset.card_erase_of_mem hp, hk]; rfl)).trans ?_)
         gcongr
         simp only; omega
@@ -212,7 +213,8 @@ theorem tables_le_pow [Finite Q] (h : ¬ ∃ x u v z, TwoLoops ops g q x u v z) 
   have hs : correctionTable ops g q '' {h | h.length = n ∧ ∀ f ∈ h, f ∈ ops} ⊆
       ⋃ τ, correctionTable ops g q '' within ops X q τ n := by
     rintro _ ⟨h, ⟨hn, ho⟩, rfl⟩
-    exact Set.mem_iUnion.2 ⟨run h, h, ⟨hn, ho, rfl, fun a b e => by simpa [X] using ⟨a, b, by simpa [e] using ho, rfl, rfl⟩⟩, rfl⟩
+    exact Set.mem_iUnion.2 ⟨run h, h, ⟨hn, ho, rfl, fun a b e =>
+      by simpa [X] using ⟨a, b, by simpa [e] using ho, rfl, rfl⟩⟩, rfl⟩
   have fin τ : (correctionTable ops g q '' within ops X q τ n).Finite :=
     finite_tables fun _ hh => hh.1
   refine (Set.ncard_le_ncard hs (Set.finite_iUnion fin)).trans ((Set.ncard_iUnion_le_of_fintype _).trans ?_)
@@ -240,5 +242,61 @@ theorem tables_le_pow [Finite Q] (h : ¬ ∃ x u v z, TwoLoops ops g q x u v z) 
       _ = (c * (n + 1)) ^ (X.card + 1) := (pow_succ' ..).symm
       _ ≤ ((c + (X.card + 1)) * (n + 1)) ^ (X.card + 1) := by gcongr; omega
       _ ≤ _ := Nat.pow_le_pow_right (by positivity) (by omega)
+
+theorem twoLoops_tables_odd :
+    let ops : Set (Bool × Bool → Bool × Bool) := {fun p => (!p.1, p.2), fun p => (!p.1, !p.2)}
+    let g : Bool × Bool → Bool := fun p => !p.1 && p.2
+    (∃ x u v z, TwoLoops ops g (false, false) x u v z) ∧
+      ∀ n, Odd n → (correctionTable ops g (false, false) '' {h | h.length = n ∧ ∀ f ∈ h, f ∈ ops}).Subsingleton := by
+  intro ops g
+  have fst (l : List (Bool × Bool → Bool × Bool)) (hl : ∀ f ∈ l, f ∈ ops) (p : Bool × Bool) :
+      (run l p).1 = (p.1 ^^ decide (Odd l.length)) := by
+    induction l generalizing p with
+    | nil => simp [run]
+    | cons f l ih =>
+      have hf : (f p).1 = !p.1 := by rcases hl f (by simp) with rfl | rfl <;> rfl
+      have := ih (fun f hf => hl f (by simp [hf])) (f p)
+      rw [show run (f :: l) p = run l (f p) from rfl, this, hf, List.length_cons]
+      by_cases h : Odd l.length <;> cases p.1 <;> simp [h, Nat.odd_add_one, -Nat.not_odd_iff_even]
+  let a : Bool × Bool → Bool × Bool := fun p => (!p.1, p.2)
+  let b : Bool × Bool → Bool × Bool := fun p => (!p.1, !p.2)
+  have ha : a ∈ ops := .inl rfl
+  have hb : b ∈ ops := .inr rfl
+  refine ⟨⟨[], [a, a], [b, b], [], ?_, rfl, rfl, rfl, ?_, ?_, fun e => ?_⟩, fun n hn => ?_⟩
+  · simp [ha, hb]
+  · funext ⟨m, d⟩; simp [run, a]
+  · funext ⟨m, d⟩; simp [run, b]
+  · have := congrFun (List.cons.inj e).1 ⟨a, ha⟩
+    simp [run, a, b, g] at this
+  · have key : ∀ h ∈ {h | h.length = n ∧ ∀ f ∈ h, f ∈ ops},
+        correctionTable ops g (false, false) h = (List.range n).map fun _ _ => false := by
+      rintro h ⟨hl, ho⟩
+      rw [correctionTable, hl]
+      refine List.map_congr_left fun k _ => funext fun r => ?_
+      have := fst (h.set k r) (fun f hf => (List.mem_or_eq_of_mem_set hf).elim (ho f) fun e => e ▸ r.2) (false, false)
+      simp [g, this, hl, hn]
+    rintro _ ⟨h, hh, rfl⟩ _ ⟨h', hh', rfl⟩
+    rw [key h hh, key h' hh']
+
+theorem TwoLoops.exists_pow_le_tables [Finite Q] {x u v z : List (Q → Q)} (h : TwoLoops ops g q x u v z) :
+    ∃ c > (1 : ℝ), ∃ a > (0 : ℝ), ∀ n ≥ x.length + z.length, ∃ m ≤ n,
+      a * c ^ n ≤ (correctionTable ops g q '' {h | h.length = m ∧ ∀ f ∈ h, f ∈ ops}).ncard := by
+  have hu : 0 < u.length := by
+    refine Nat.pos_of_ne_zero fun h0 => h.2.2.2.2.2.2 ?_
+    rw [List.length_eq_zero_iff.1 h0, List.length_eq_zero_iff.1 (h.2.1.symm.trans h0)]
+  set l := u.length
+  set s := x.length + z.length
+  refine ⟨2 ^ (1 / l : ℝ), Real.one_lt_rpow one_lt_two (by positivity), 2 ^ (-(s / l + 1) : ℝ), by positivity,
+    fun n hn => ⟨x.length + (n - s) / l * l + z.length, by have := Nat.div_mul_le_self (n - s) l; omega, ?_⟩⟩
+  refine le_trans ?_ (Nat.cast_le.2 (h.two_pow_le_tables ((n - s) / l)))
+  rw [← Real.rpow_mul_natCast (by norm_num), ← Real.rpow_add two_pos, Nat.cast_pow, Nat.cast_ofNat, ← Real.rpow_natCast]
+  refine Real.rpow_le_rpow_of_exponent_le one_le_two ?_
+  have h1 : ((n - s : ℕ) : ℝ) < ((n - s) / l : ℕ) * l + l := by exact_mod_cast Nat.lt_div_mul_add hu
+  rw [Nat.cast_sub hn] at h1
+  have hl : (0 : ℝ) < l := by exact_mod_cast hu
+  have h2 : ((n : ℝ) - s) / l < ((n - s) / l : ℕ) + 1 := by rw [div_lt_iff₀ hl]; linarith
+  have : 1 / (l : ℝ) * n = n / l := by ring
+  rw [sub_div] at h2
+  linarith
 
 end Cascade.Withdrawal.Revision

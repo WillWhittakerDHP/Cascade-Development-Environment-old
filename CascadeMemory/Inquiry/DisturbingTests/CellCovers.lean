@@ -5,9 +5,12 @@ import CascadeMemory.Inquiry.DisturbingTests.CertificateSearch
 
 Local certificates do not in general give a terminating inquiry (`LocalCertificates.locallyCertified_not_tree`).
 They do for every target when any choice of finitely many readings at each law can be met by an inquiry that ends
-inside one of the chosen cells (`FindsCells`). This holds when the joint record is compact, when it is closed and
-there are countably many readings, and when finitely many laws carry all the loss of information. The gentle family
-is of the last kind, with `0` the one law, for any gentle currents as small as one likes.
+inside one of the chosen cells (`FindsCells`, `FindsCells.exists_answers`). This holds when the joint record is compact
+in the product of discrete spaces (`findsCells_of_isCompact`), when it is closed and there are countably many readings
+(`findsCells_of_recordClosed`), and when, for each choice, one inquiry identifies the laws outside the chosen cells of
+finitely many (`findsCells_of_finite`). The gentle family is of the last kind, with `0` the one law, for any gentle
+currents as small as one likes (`Gentle.findsCells`).
+
 Which inquiries answer a target depends only on the partition it cuts, not on the names of its values
 (`exists_answers_comp_iff`).
 -/
@@ -59,8 +62,6 @@ theorem FindsCells.exists_answers (h : FindsCells r F A) {q : Θ → Ans} (hq : 
   obtain ⟨hc, h⟩ := h θ hθ
   rw [run_bind, run, ha _ hc _ hc fun _ _ => rfl, ha _ hc θ hθ h]
 
-/-- It is enough that, for each choice, one inquiry identifies the admitted laws outside the chosen cells of finitely
-many. -/
 theorem findsCells_of_finite
     (h : ∀ S : Θ → Finset D, (∀ c ∈ F, ↑(S c) ⊆ A) → ∃ P : Finset Θ, ↑P ⊆ F ∧ ∃ T : Tree D Ω Θ, UsesOnly A T ∧
       ∀ θ ∈ F, (∀ p ∈ P, ¬ ∀ d ∈ S p, r θ d = r p d) → run r T θ = θ) : FindsCells r F A := by
@@ -91,7 +92,6 @@ theorem findsCells_of_finite
         refine (h θ).imp (fun h => ⟨by simp [h.1], h.2⟩) fun h => ⟨?_, h.2⟩
         exact (Finset.forall_mem_insert _ _ _).2 ⟨hag, h.1⟩
 
-/-- Compactness is for the product of discrete spaces of readings. -/
 theorem findsCells_of_isCompact [Nonempty Θ] [TopologicalSpace Ω] [DiscreteTopology Ω]
     (hc : IsCompact ((fun θ (d : A) => r θ d) '' F)) : FindsCells r F A := by
   classical
@@ -165,7 +165,6 @@ theorem findsCells (hA : A ⊆ gentle) (h0 : ∀ ε > 0, ∃ i ∈ A, i < ε) : 
   refine decode_high (hA hi).2 (him.trans (lt_of_not_ge fun hle => h 0 (by simp) fun d hd => ?_))
   exact collapse (hA (hS0 hd)).1.le (hA (hS0 hd)).2 (hle.trans (hm d (by simpa using hd)))
 
-/-- `classification` for a smaller choice of gentle currents, for example the rational ones. -/
 theorem classification_of_small (hA : A ⊆ gentle) (h0 : ∀ ε > 0, ∃ i ∈ A, i < ε) {Ans : Type*} (q : ℝ → Ans) :
     (∃ T : Tree ℝ ℝ Ans, UsesOnly A T ∧ Answers V admitted q T) ↔ ∃ δ > 0, ∀ θ ∈ Icc 0 δ, q θ = q 0 := by
   refine ⟨fun ⟨T, hT, h⟩ => const_of_tree (hT.mono hA) h, fun ⟨δ, hδ, hq⟩ => ?_⟩
@@ -190,7 +189,6 @@ theorem recordClosed (hA : A ⊆ gentle) : RecordClosed V admitted A := by
     refine ⟨0, ⟨le_rfl, zero_le_one⟩, fun d hd => ?_⟩
     rw [h d hd, V_of_le_one (hA hd).2, max_eq_right (by linarith [(hA hd).1]), add_zero]
 
-/-- One gentle current tells finitely many admitted laws apart; none does so for all of them (`collapse_interval`). -/
 theorem exists_injOn_of_finite {P : Set ℝ} (hP : P.Finite) (hF : P ⊆ admitted) :
     ∃ i ∈ gentle, Set.InjOn (fun θ => V θ i) P := by
   classical

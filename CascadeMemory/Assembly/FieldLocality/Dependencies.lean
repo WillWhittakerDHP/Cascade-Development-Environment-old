@@ -8,13 +8,13 @@ import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 
 * Every question, a constant one included, forces amalgamation if its field equation holds for all evidences
   (`LocalAmalgamation.fieldEqQ_iff_amalg`).  If the inside evidence may only be a condition on the question's own
-  answer, amalgamation is not necessary (`diag_answer_evidence`).
+  answer, amalgamation is not necessary, as the constant question on the diagonal shows (`diag_answer_evidence`).
 * If the outside or the inside part is a function of the interface value on the family, the family amalgamates
   (`Observation.FibreConstancy.amalg_of_fd`, `amalg_of_fdins`): a functional dependency gives the multivalued one, with
   no closure clause.  The converse fails for the product over a one-point interface, which amalgamates with neither
   dependency (`Observation.FibreConstancy.amalg_without_fd`,
   `Observation.PointDetermination.Correspondences.prod_no_fdins`).  `Cascade.Assembly.Unsaturated.S` has both
-  (`unsaturated_has_fds`).
+  (`unsaturated_has_fds`), so only the closure clause keeps it from being saturated.
 * On `Reentry`, plain field locality through the interface value fails for the inside route question
   (`Reentry.plain_locality_fails`).
 -/
@@ -27,8 +27,6 @@ open Cascade.Assembly Cascade.Answer Cascade.Family
 
 variable {M X Y I A : Type} {Γ : Set M}
 
-/-- The inside evidences are the conditions `p ∘ q` on the question's answer.  For the constant question on the
-non-amalgamating diagonal, the field equation holds under every such inside evidence and every outside evidence. -/
 theorem diag_answer_evidence :
     (∀ (p : Unit → Prop) (o : Bool → Prop),
       FieldEqQ diagS (fun _ : Bool => ()) (p ∘ fun _ => ()) o) ∧ ¬ Amalg diagS := by
@@ -48,8 +46,6 @@ theorem amalg_of_fdins (S : PreSurgery Γ X Y I) (h : Resolves Γ (val S) S.ins)
   exact ⟨m', hm', (h m hm m' hm' hv).symm, rfl⟩
 
 
-/-- `Unsaturated.S` fails to be saturated by the closure clause alone, so it is no example of a multivalued dependency
-that is not a functional one. -/
 theorem unsaturated_has_fds :
     Resolves {true} (val Unsaturated.S) Unsaturated.S.out ∧
       Resolves {true} (val Unsaturated.S) Unsaturated.S.ins :=
@@ -60,8 +56,6 @@ end Cascade.Assembly.FieldLocality.Dependencies
 namespace Cascade.Assembly.FieldLocality.Dependencies.Reentry
 open Form.Pres.Open Form.Pres.Open.Reentry Cascade.Answer Cascade.Family
 
-/-- Plain field locality through the interface value fails for the inside route question
-`Ans · [1] [4] 4` on `Reentry`, under point evidences on the parts of `G2`. -/
 theorem plain_locality_fails :
     Field (restrict (C.fam nm) (fun G => C.ins G = C.ins G2 ∧ C.out G = C.out G2))
         (fun G => R.Ans G [1] [4] 4) ≠

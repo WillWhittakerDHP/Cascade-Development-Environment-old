@@ -4,12 +4,12 @@ import CascadeMemory.Form.Pres.DirectConnections
 /-!
 # Forbidden bundles: one deletion from each, and presentations
 
-With several forbidden bundles there is no greatest installation, but a monotone question can still be tested by
-deleting one optional edge from each bundle. In a presentation the bundles are sets of connections between
-declared referents, and leaves and ownership vary with the completion. For a presentation that has a
-completion, what is possible under the bundles is decided on subsets of the top completion that realize the known
-connections. What is necessary is decided on the
-bottom completion when the presentation is resolved.
+A monotone question about the installations avoiding several forbidden bundles is tested by deleting one optional edge
+from each bundle (`exists_between_iff_deletions`). In a presentation the bundles are sets of connections between
+declared referents, and leaves and ownership vary with the completion. For a presentation that has a completion, what
+is possible under the bundles is decided on subsets of the top completion that realize the known connections
+(`exists_avoiding_ans_iff`). When the presentation is resolved, what is necessary is decided on the bottom completion
+(`forall_avoiding_ans_iff`), and some completion avoids the bundles iff the bottom one does (`exists_avoiding_iff`).
 -/
 
 set_option autoImplicit false
@@ -17,11 +17,6 @@ set_option autoImplicit false
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 open Cascade.Form.Pres (ans_one_iff)
 
-/-- `b` need list only bundles of which every bundle in the pool contains one: a least bundle alone if there is one,
-as in a finite chain. For `n` listed bundles the test asks `q` at most `|U| ^ n` times. This is polynomial for
-fixed `n` when `q` is. With unboundedly many bundles possible reach stays NP-complete even for pairwise disjoint pairs:
-replace each edge by a path with one edge for each pair containing it (argued here, not proved; for pairs in general
-see `exists_avoiding_pairs_iff_splitPool`). -/
 theorem exists_between_iff_deletions {V ι : Type*} {K U : Set (V × V)} (hKU : K ⊆ U)
     {Bs : Set (Set (V × V))} {b : ι → Set (V × V)} (hb : ∀ i, b i ∈ Bs ∧ b i ⊆ U)
     (hBs : ∀ B ∈ Bs, B ⊆ U → ∃ i, b i ⊆ B) {q : Set (V × V) → Prop} (hq : Monotone q) :
@@ -55,8 +50,6 @@ theorem walk_edges {E : List Form.Edge} {k a c : ℕ} (w : Form.Walk E k a c) :
     exact ⟨_ :: p, congrArg (· + 1) hl, List.forall_mem_cons.2 ⟨e, hp⟩,
       .cons List.mem_cons_self (w.mono fun _ => List.mem_cons_of_mem _)⟩
 
-/-- A finite search: `κ` realizes each known connection in the top completion, and `p` is a route there of at most
-`ℓ` connections. The connections of both together must contain no bundle. -/
 theorem exists_avoiding_ans_iff (h1 : P.presOK = true) (h2 : P.knownOK = true) (Bs : Set (List Form.Edge))
     (S T : List ℕ) (ℓ : ℕ) :
     (∃ G, CompletesAvoiding P Bs G ∧ P.Ans G S T ℓ) ↔
@@ -99,12 +92,14 @@ theorem exists_avoiding_ans_iff (h1 : P.presOK = true) (h2 : P.knownOK = true) (
         fun e he => ⟨κ e, List.mem_append_left _ (List.mem_map_of_mem he), (hκ e he).2⟩⟩, hB⟩,
       a, c, k, ha, hc, hk, hkl, w.mono fun e he => List.mem_append_right _ he⟩
 
-/-- The hypotheses are those of `Form.Pres.possNo_iff`. If the bottom completion has a bundle then every completion has
-it, and none avoids `Bs`. -/
+theorem exists_avoiding_iff (hs : P.struct = true) (hr : P.resolved = true) (Bs : Set (List Form.Edge)) :
+    (∃ G, CompletesAvoiding P Bs G) ↔ CompletesAvoiding P Bs P.bot :=
+  ⟨fun ⟨_, hG⟩ => ⟨P.bot_completes hr, fun B hB hb => hG.2 B hB fun e he => P.bot_ans hs hr hG.1 (hb e he)⟩,
+    fun h => ⟨_, h⟩⟩
+
 theorem forall_avoiding_ans_iff (hs : P.struct = true) (hr : P.resolved = true) (Bs : Set (List Form.Edge))
     (S T : List ℕ) (ℓ : ℕ) :
     (∀ G, CompletesAvoiding P Bs G → P.Ans G S T ℓ) ↔ (CompletesAvoiding P Bs P.bot → P.Ans P.bot S T ℓ) :=
-  ⟨fun h => h P.bot, fun h _ hG => P.bot_ans hs hr hG.1
-    (h ⟨P.bot_completes hr, fun B hB hb => hG.2 B hB fun e he => P.bot_ans hs hr hG.1 (hb e he)⟩)⟩
+  ⟨fun h => h P.bot, fun h G hG => P.bot_ans hs hr hG.1 (h ((exists_avoiding_iff P hs hr Bs).1 ⟨G, hG⟩))⟩
 
 end Cascade.Form.Graph.Certificates.CutsAndBundles

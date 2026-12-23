@@ -20,8 +20,8 @@ open Prep Reduce Combined
 
 variable (n : ℕ) (es : List GEdge) (hid : ℕ → Bool) (q : ℕ)
 
-/-- The slots, in order, of a walk of `k` steps from `p` to `q` whose intermediate slots are hidden.  The layers of
-the summary choose each next slot, so no choice is undone. -/
+/-- The slots, in order, of a walk of `k` steps from `p` to `q` whose intermediate slots are hidden.  Each
+next slot is the first hidden successor whose layer at the remaining number of steps contains `q`. -/
 def walkOf : ℕ → ℕ → Option (List ℕ)
   | 0, _ => none
   | 1, p => if q ∈ succs n es [p] then some [p, q] else none

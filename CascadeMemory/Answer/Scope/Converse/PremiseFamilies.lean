@@ -56,7 +56,6 @@ def FamCat.SuppIn (q : S.Q) (K : ℕ → Bool) : Prop :=
   ∃ T, IsSupport (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ
       (↑(Finset.range (C.size q))) T ∧ T ⊆ {i | i < C.size q ∧ K i = true}
 
-/-- The kept field equals the full field iff the kept premises exclude the full field's complement. -/
 theorem field_eq_iff_excludes (q : S.Q) (K : ℕ → Bool) :
     Field (fam (F.base q) (F.prem q) {i | i < C.size q ∧ K i = true}) (F.ask q) = F.fullField q ↔
       Excludes (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ {i | i < C.size q ∧ K i = true} := by
@@ -77,12 +76,10 @@ theorem excludes_iff_suppIn (q : S.Q) (K : ℕ → Bool) :
   rw [coe_keptSet] at h
   exact h
 
-/-- The answer to `q` is the encoding of the full field. -/
 theorem correct_full {q : S.Q} {a : S.A} (h : S.Correct q a) : a = F.enc q (F.fullField q) := by
   have := (F.correct q (fun _ => true) a).1 (by rw [C.keep_all]; exact h)
   exact this
 
-/-- **A comparison run answers the reply's answer iff some support lies inside the kept premises.** -/
 theorem run_eq_iff {q : S.Q} {K : ℕ → Bool} {a c : S.A} (ha : S.Correct q a)
     (hc : S.Correct (C.keep q K) c) : c = a ↔ F.SuppIn q K := by
   rw [← excludes_iff_suppIn, ← field_eq_iff_excludes, (F.correct q K c).1 hc, correct_full F ha]
@@ -90,7 +87,6 @@ theorem run_eq_iff {q : S.Q} {K : ℕ → Bool} {a c : S.A} (ha : S.Correct q a)
   · intro h; exact F.enc_inj q _ _ h
   · intro h; rw [h]
 
-/-- Warranted premises are unadded. -/
 theorem warranted_le_unadded (tags : List Status) (i : ℕ) (h : warrantedSet tags i = true) :
     unaddedSet tags i = true := by
   unfold warrantedSet at h; unfold unaddedSet
@@ -132,7 +128,6 @@ theorem dependsOn_suppIn {b : S.A} (h : S.askWith p q = .answered a r)
 
 /-! ## Location ⇒ label: the converse -/
 
-/-- An answered reply whose comparison runs were not refused has one of the four analysed labels. -/
 theorem scope_cases (h : S.askWith p q = .answered a r)
     (hna : ∀ w, (Setting.askScoped C p q tags).scope ≠ .notAnalysed w) :
     (Setting.askScoped C p q tags).scope = .onlyWarranted ∨
@@ -152,8 +147,6 @@ theorem scope_cases (h : S.askWith p q = .answered a r)
   | notAnalysed w => exact absurd rfl (hna w)
   | noAnswer => exact absurd rfl hno
 
-/-- **The scope label is exactly the location of the supports** of the reply's exclusion, whenever the
-reply is answered and no comparison run was refused. -/
 theorem label_iff (h : S.askWith p q = .answered a r)
     (hna : ∀ w, (Setting.askScoped C p q tags).scope ≠ .notAnalysed w) :
     (((Setting.askScoped C p q tags).scope = .onlyWarranted ∨

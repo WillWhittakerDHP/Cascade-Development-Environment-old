@@ -3,13 +3,13 @@ import CascadeMemory.Form.Glue.Windows.AcyclicWindows
 /-!
 # A candidate that is not empty and does not realize
 
-The canonical candidate realizes a compatible family only if every local condition comes from it.  That it has a
-member is not enough: on the triangle it can be a single assignment that shows none of the other local conditions
-(`starred_triangle`).  On the four triples from four constituents, asking for exactly one `true` in each triple is
-compatible and leaves no candidate (`one_in_each_triple`), while any choice of parities is compatible and leaves
-exactly one candidate, too few for the four conditions on each triple (`parity_of_triples`).  For any finitely many
-windows with no running-intersection order some compatible family over two values is not realized
-(`AcyclicWindows.glue_univ_iff`).
+The canonical candidate realizes a compatible family only if every local condition comes from it.  On the triangle it
+can be a single assignment that shows none of the other local conditions: with values `none`, `some false`,
+`some true`, each window allows the two unequal pairs of bits and `none, none` (`starred_triangle`).  On the four
+triples from four constituents, asking for exactly one `true` in each triple is compatible and leaves no candidate
+(`one_in_each_triple`), while any choice of parities is compatible and leaves exactly one candidate, too few for the
+four conditions on each triple (`parity_of_triples`).  For any finitely many windows with no running-intersection
+order some compatible family over two values is not realized (`AcyclicWindows.glue_univ_iff`).
 -/
 
 set_option autoImplicit false
@@ -50,7 +50,6 @@ theorem not_realized {D : Fin n → (Fin n → A) → Prop} (hD : ∀ i g g', (�
   obtain ⟨p, hp, hne⟩ := h w ((canon_shown hD).subset ⟨trivial, hw⟩)
   exact hne (congrFun hwg ⟨p, hp⟩)
 
-/-- Values `none`, `some false`, `some true`; a window allows the two unequal pairs of bits and `none, none`. -/
 theorem starred_triangle :
     let e := shown fun (i : Fin 3) (g : Fin 3 → Option Bool) => ∀ p q, p ≠ i → q ≠ i → p ≠ q → g p = (g q).map not
     PairwiseCompatible (V := fun _ => Option Bool) U e ∧
@@ -65,7 +64,6 @@ theorem starred_triangle :
     not_realized hD (i := 0) (g := ![none, some false, some true]) (by decide) fun w hw => ⟨1, by decide, ?_⟩⟩
   simp [(only w).1 hw]
 
-/-- Exactly one value in each window is `true`. -/
 theorem one_in_each_triple :
     let e := shown fun (i : Fin 4) (g : Fin 4 → Bool) => ∃ p, p ≠ i ∧ ∀ q, q ≠ i → g q = decide (q = p)
     PairwiseCompatible (V := fun _ => Bool) U e ∧ canon (V := fun _ => Bool) Set.univ U e = ∅ ∧

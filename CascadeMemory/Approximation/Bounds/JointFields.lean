@@ -4,10 +4,12 @@ import CascadeMemory.Organization.Views.Separation
 /-!
 # Joint answer fields of an intermediate family
 
-Which lists of answer fields, one for each question, can belong to a single family between two bounds?  Prescribed
-fields can iff the compatible elements of the upper bound realize each of them (`simultaneous_iff`).  The fields can
-vary independently between the bounds iff each available answer has a witness whose other answers all lie in the lower
-fields (`independent_intervals_iff`).
+A family between two bounds has an answer field for each question.  Prescribed fields belong to one such family iff each
+contains the field of the lower bound and the elements of the upper bound all of whose answers are prescribed realize it
+(`simultaneous_iff`).  The fields can vary independently between the bounds iff each available answer has a witness
+whose other answers all lie in the lower fields (`independent_intervals_iff`).  With an empty lower bound and nonempty
+intermediate families, two questions are independent iff every pair of attained answers is attained jointly
+(`inhabited_binary_iff`).
 -/
 
 namespace Cascade.Approximation.Bounds.JointFields
@@ -16,8 +18,6 @@ open Cascade.Answer Cascade.Approximation
 
 variable {M I : Type} {A : I → Type}
 
-/-- The largest candidate for `G` consists of the elements of `U` all of whose answers are prescribed, so each
-prescribed answer needs a witness in it. -/
 theorem simultaneous_iff {L U : Set M} (hLU : L ⊆ U)
     (q : (i : I) → M → A i) (F : (i : I) → Set (A i)) :
     (∃ G, Bounds L G U ∧ ∀ i, Field G (q i) = F i) ↔
@@ -82,8 +82,6 @@ theorem independent_intervals_iff {L U : Set M} (hLU : L ⊆ U) (q : (i : I) →
       simpa [he] using ha
     · exact (hF j).1 (hrest j h)
 
-/-- With an empty lower bound and the intermediate family required to be nonempty, independence of two questions is that
-every pair of attained answers is attained jointly. -/
 theorem inhabited_binary_iff {B C : Type} (U : Set M) (q : M → B) (r : M → C) :
     (∀ X : Set B, ∀ Y : Set C, X.Nonempty → Y.Nonempty →
        X ⊆ Field U q → Y ⊆ Field U r →

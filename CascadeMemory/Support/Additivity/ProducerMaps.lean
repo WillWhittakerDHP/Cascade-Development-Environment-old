@@ -5,17 +5,13 @@ import CascadeMemory.Support.Additivity.ClassesOfGrounds
 
 * Establishment under a map that counts several producers as one holds also when they are counted apart
   (`established_of_comp`); the converse fails, by `triple_injective_established` and `triple_shared_not_established`.
-  Whatever the error in the map, each present ground assigned to a wrong unit costs at most one unit of the bound
-  (`established_of_misassigned`).
-  These results bound only the cost of a wrong map; the map itself is supplied. Open: which observable structure
-  (shared inputs, method or reference) warrants a producer map, and when several traces from one examiner, several
-  figures from one team or several physical effects of a common cause count as one producer.
+  Each present ground assigned to a wrong unit costs at most one unit of the bound (`established_of_misassigned`).
 * When one fault already defeats the conclusion, a ground raises fault resistance iff it is needed now
-  (`faultAdditive_iff_presentAdditive`): reports that rest on one photograph add none to each other.
+  (`faultAdditive_iff_presentAdditive`).
 * The present grounds of a set of units are jointly inconsistent iff every placement of the faults outside that set is
   refuted (`inconsistent_iff_placements_refuted`); one and two units are `UnitInconsistent` and `PairInconsistent`.
-  When instruments report one yes/no value and exactly the faulty ones report it wrongly, no reports refute a placement
-  without refuting its complement (`mirrored_placement`).
+  When instruments report one yes/no value and exactly the faulty ones report it wrongly, the reports for one value and
+  a placement of faults are those for the other value and the complementary placement (`mirrored_placement`).
 -/
 
 set_option autoImplicit false

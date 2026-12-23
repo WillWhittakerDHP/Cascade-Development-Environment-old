@@ -5,8 +5,9 @@ import Organization.Lift
 /-!
 # Unmediated steps and the elements admitted between them
 
-An unmediated step stays unmediated when fewer elements are admitted.  Admitting one more can make it mediated while
-every question of bounded reachability between the old elements keeps its answer.
+An unmediated step stays unmediated when fewer elements are admitted (`AdjUnmediated.restrict`).  Admitting one more
+can make it mediated while every question of bounded reachability between the old elements keeps its answer
+(`admitted_element_mediates`).
 -/
 
 set_option autoImplicit false
@@ -23,7 +24,6 @@ theorem AdjUnmediated.restrict {S V : Type*} {R : V → V → Prop} {f : S → V
   exact mediated_iff_exists.2 ⟨f c, hf.ne hx, hf.ne hy,
     hc.lift f fun _ _ s => ⟨s.1, hf.ne s.2.1, hf.ne s.2.2⟩, r⟩
 
-/-- Arcs 0→1, 0→2, 2→1; the old elements are 0 and 1. -/
 theorem admitted_element_mediates :
     let R := _root_.Organization.Lift.ConverseRoute.R
     let f : Fin 2 → Fin 3 := ![0, 1]

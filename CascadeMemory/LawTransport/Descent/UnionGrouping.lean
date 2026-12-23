@@ -1,7 +1,7 @@
 import CascadeMemory.LawTransport.Descent.PipesOutlets
 
 /-!
-# Union grouping makes functionality look local
+# The image of functionality under union grouping is local
 
 The unions of outlets that functional configurations give to the groups are cut out by a condition on each group
 separately (`local_groupUnion_image`), although functionality does not descend along this grouping when a group has two

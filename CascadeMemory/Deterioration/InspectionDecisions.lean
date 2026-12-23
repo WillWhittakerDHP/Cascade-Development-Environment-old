@@ -1,15 +1,12 @@
 import CascadeMemory.Deterioration.UnobservedEvents
 
 /-!
-# Which summary of an unseen condition an inspection decision needs
+# Decisions between acts under an unseen condition
 
-A decision is a table of losses, one for each act and each condition (intact or breached).  An act may be a
-plan, such as to look first and then choose: its loss in a condition includes the cost of looking.  The
-breach probability `p`, however obtained, fixes the best acts, and nothing coarser does for all decisions:
-two probabilities have the same best acts in every decision between two acts iff they are equal
-(`best_eq_iff`).  The verdict's entropy is coarser (`entropy_insufficient`), and so are the possible verdicts,
-which are both conditions whenever `0 < p < 1`.  For one stated decision the best acts themselves are all that
-is needed.
+A decision is a table of losses, one for each act and each condition (intact or breached).  Two breach probabilities
+have the same best acts in every decision between two acts iff they are equal (`best_eq_iff`).  The entropy of the
+condition does not determine the best acts: `p` and `1 - p` have the same entropy, and for `p ≠ 1/2` some decision
+between two acts has different best acts at them (`entropy_insufficient`).
 -/
 
 set_option autoImplicit false

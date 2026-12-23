@@ -47,7 +47,8 @@ theorem restates_graph_iff_selections :
       fun w hw w' hw' he => h2 (w, _) (mem obs hs w hw) (w', _) (mem obs hs w' hw') he⟩,
       fun w hw o o' hp hp' => h2 (w, o) ⟨hw, hp⟩ (w, o') ⟨hw, hp'⟩ rfl⟩
   · rintro ⟨h1, h2⟩
-    have key : ∀ p : W × O, ∃ obs, Rel.Selection Adm P obs ∧ ∀ q : W × O, Adm q.1 ∧ P q.1 q.2 → obs q.1 = q.2 := fun p =>
+    have key : ∀ p : W × O, ∃ obs, Rel.Selection Adm P obs ∧
+        ∀ q : W × O, Adm q.1 ∧ P q.1 q.2 → obs q.1 = q.2 := fun p =>
       have : Nonempty O := ⟨p.2⟩
       let ⟨obs, hs⟩ := exists_selection Adm P
       ⟨obs, hs, fun q hq => h2 _ hq.1 _ _ (hs _ hq.1 ⟨_, hq.2⟩) hq.2⟩
@@ -55,7 +56,6 @@ theorem restates_graph_iff_selections :
     · exact (h1 _ hs).1 p.1 ⟨hp.1, _, hp.2⟩ q.1 ⟨hq.1, _, hq.2⟩ ((e p hp).trans (he.trans (e q hq).symm))
     · exact (e p hp).symm.trans (((h1 _ hs).2 p.1 ⟨hp.1, _, hp.2⟩ q.1 ⟨hq.1, _, hq.2⟩ he).trans (e q hq))
 
-/-- One situation that predicts two outcomes. -/
 theorem selections_not_graph :
     let P : Unit → Bool → Prop := fun _ _ => True
     (∀ obs, Rel.Selection (fun _ => True) P obs → Restates (Dom (fun _ => True) P) obs id) ∧

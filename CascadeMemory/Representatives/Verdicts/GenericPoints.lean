@@ -6,18 +6,24 @@ import Mathlib.Topology.Order.Category.FrameAdjunction
 # When some situation decides what is possible in a family
 
 The verdict "possible in `Γ`" reads conjunctions of questions of `Qs` as conjunctions exactly when `Γ` is pairwise
-directed on `Qs` (`pairDirected_iff_poss_and`).  This file asks when it is the reading of a single situation.
+directed on `Qs` (`pairDirected_iff_poss_and`).  The other results say when it is the reading of a single situation, a
+member of `M` that need not lie in `Γ`.
 
 * Let the sets where the questions of `Qs` hold, with the whole space, be a basis of a topology on the situations, as
   they are for the topology they generate when `Qs` is closed under conjunction.  A nonempty `Γ` is pairwise directed
-  iff it is irreducible, and `t` decides iff it is a generic point of the closure of `Γ`.  Every nonempty directed
-  family has a deciding situation iff the space is quasi-sober (`quasiSober_iff_decides_of_pairDirected`); the
-  sobrification always supplies the point (`isIrreducible_iff_exists_isGenericPoint`).
+  iff it is irreducible (`pairDirected_iff_isIrreducible`), and `t` decides iff it is a generic point of the closure of
+  `Γ` (`decides_iff_isGenericPoint`).  Every nonempty directed family has a deciding situation iff the space is
+  quasi-sober (`quasiSober_iff_decides_of_pairDirected`).  In any space, `Γ` is irreducible iff the closure of its image
+  in the sobrification has a generic point that reads the open sets as `Γ` does
+  (`isIrreducible_iff_exists_isGenericPoint`).
 * If the questions are clopen in a compact topology, some situation decides iff every finite set of the questions is
   answered as `Γ` answers it by some situation (`exists_decides_iff_finite`), whether or not `Qs` is closed under
-  conjunction.  If it is, and `Γ` is nonempty, directedness suffices.
+  conjunction.  If it is, and `Γ` is nonempty, some situation decides iff `Γ` is pairwise directed
+  (`exists_decides_iff_of_compactSpace`).
 * If `Γ` is nonempty and compact in a topology in which the questions are closed, and `Qs` is closed under conjunction,
   a member decides iff `Γ` is pairwise directed (`exists_member_decides_iff_of_isCompact`).
+* `Examples.NaturalThresholds.top_decides`: the point at infinity decides the lower bounds `n ≤ ·` over the natural
+  numbers and lies below none of them.
 -/
 
 set_option autoImplicit false
@@ -136,7 +142,6 @@ theorem exists_member_decides_iff_of_isCompact (hΓ : IsCompact Γ) (hQ : ∀ q 
 
 end Compact
 
-/-- The point at infinity decides the lower bounds `n ≤ ·` over the natural numbers and lies below none of them. -/
 theorem Examples.NaturalThresholds.top_decides :
     Decides (fun (x : ℕ∞) (n : ℕ) => (n : ℕ∞) ≤ x) (range Nat.cast) univ (fun n => (n : ℕ∞) ≤ ⊤) ∧
       ∀ m ∈ range (Nat.cast : ℕ → ℕ∞), ¬ ⊤ ≤ m :=

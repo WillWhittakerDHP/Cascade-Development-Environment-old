@@ -24,7 +24,6 @@ open Set
 
 /-! ## A generic factorization lemma -/
 
-/-- A quantity `f` is a function of `g` on `{a | p a}` iff it is constant on the fibres of `g`. -/
 theorem exists_factor_iff {α β γ : Type*} [Nonempty γ] (p : α → Prop) (f : α → γ) (g : α → β) :
     (∃ Φ : β → γ, ∀ a, p a → f a = Φ (g a)) ↔
       ∀ a a', p a → p a' → g a = g a' → f a = f a' := by
@@ -40,7 +39,7 @@ theorem exists_factor_iff {α β γ : Type*} [Nonempty γ] (p : α → Prop) (f 
     rw [dif_pos hb]
     exact h a _ ha hb.choose_spec.1 hb.choose_spec.2.symm
 
-/-! ## Setup A: two times with a reading -/
+/-! ## Two times with a reading -/
 
 section SetupA
 
@@ -60,8 +59,6 @@ def R (v : Z → Y) (H : Set (X × Z)) : Set Y := (fun p => v p.2) '' H
 def P (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (y : Y) : Set X :=
   {x ∈ A₀ | ∃ z, τ x z ∧ v z = y}
 
-/-- **Intersection form.**  Under predecessor-constancy, admitting `ψ` acts on the reading as
-intersection with the fixed set `{y | P y ⊆ ψ}`. -/
 theorem R_adm_eq_inter (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X)
     (hψ : ∀ y, ∀ x₁ ∈ P τ A₀ v y, ∀ x₂ ∈ P τ A₀ v y, (x₁ ∈ ψ ↔ x₂ ∈ ψ))
     (H : Set (X × Z)) (hH : Records.Admissible τ A₀ H) :
@@ -189,8 +186,8 @@ theorem P_id_eq_inter_pred (τ : W → W → Prop) (A₀ : Set W) (y : W) :
   ext x
   simp only [P, pred, id, Set.mem_setOf_eq, Set.mem_inter_iff, exists_eq_right]
 
-/-- `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff`, proved there from its pointwise form,
-also follows from `reading_congr_iff` at `v = id`. -/
+/-- The statement of `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff`, from `reading_congr_iff`
+at `v = id`. -/
 example (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
         present H = present H' →
@@ -224,7 +221,7 @@ theorem present_exact_iff (τ : W → W → Prop) (A₀ : Set W) (ψ : Set W) :
 
 end Present
 
-/-! ## Setup B: histories as an abstract type
+/-! ## Histories as an abstract type
 
 The joint record is downward closed (`D_downward`), updates itself on admission of a ground in `Ψ` (`D_inter`), and is
 the same thing as the survivor function on finite subsets of `Ψ` (`D_eq_iff_surv`).  Admissions commute: what a sequence
@@ -422,9 +419,6 @@ theorem D'_eq_iUnion (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y'
     obtain ⟨z', hσ, hv'⟩ := (hT (fin h) y').mpr hTy
     exact ⟨hF, h, hh, z', hσ, hv', hs⟩
 
-/-- If equal old records give equal new records, and states
-of equal reading have preimage histories of equal `Ψ`-type, then a reading-level `T` exists.  The second
-hypothesis, at `z₁ = z₂`, makes every state the last state of some history. -/
 theorem exists_T_of_D_determines (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y')
     (w : Z → Y) (Ψ : Set (Set Hist))
     (hdet : ∀ H H' : Set Hist, D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H' →
@@ -605,7 +599,9 @@ end Examples.TypeNotMinimal
 /-! ### Composition through an interface
 
 The joint record of a composite of two stages is computed from what each interface value `b` allows on either side
-(`joint_mem_D_iff`), so the first stage can be kept as its record indexed by `b` (`joint_mem_D_iff_stage`). -/
+(`joint_mem_D_iff`), the first stage entering through its record indexed by `b` (`joint_mem_D_iff_stage`).  Records for
+the grounds of each stage alone, indexed by the final reading, do not determine it
+(`Examples.CompositionWitness.forget_interface`). -/
 
 section Composition
 
@@ -690,8 +686,6 @@ abbrev Dcross := D fin3 (liftΨ Ψ₁ Ψ₂) (comp E₁cross E₂)
 
 theorem empty_sub {α : Type*} (S : Set (Set α)) : ↑(∅ : Finset (Set α)) ⊆ S := by simp
 
-/-- The interface cannot be forgotten: indexed by the final reading, the records for the grounds of each stage alone
-agree for the two composites, and the joint records differ. -/
 theorem forget_interface :
     (∀ F₁ : Finset (Set Bool), ↑F₁ ⊆ Ψ₁ → ∀ c,
         (joint F₁ ∅ ∈ Dpar c ↔ joint F₁ ∅ ∈ Dcross c)) ∧
@@ -723,7 +717,7 @@ theorem forget_interface :
 
 end Examples.CompositionWitness
 
-/-! ### The richness hypothesis cannot be dropped -/
+/-! ### The richness hypothesis of `exists_T_of_D_determines` cannot be dropped -/
 
 namespace Examples.RichnessNeeded
 
@@ -747,7 +741,6 @@ theorem mem_iff_D (H : Set Bool) (b : Bool) :
     rw [Finset.mem_singleton.mp hψ]
     exact Set.mem_singleton b
 
-/-- Here `D` determines even `H` (`mem_iff_D`), yet the next reading is not decided by the reading. -/
 theorem converse_needs_richness :
     (∀ H H' : Set Bool, D (w ∘ id) Ψ H = D (w ∘ id) Ψ H' →
         D' id σ id Ψ H = D' id σ id Ψ H') ∧

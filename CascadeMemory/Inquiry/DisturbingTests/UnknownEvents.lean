@@ -6,10 +6,8 @@ import CascadeMemory.Inquiry.DisturbingTests.OutsideEvents
 
 After each test the state changes by an outside event of which only the relation `N` of possible transitions is known,
 every state having at least one. The transcripts that can then occur are those of the model with events, over all
-courses that `N` allows (`possible_iff_exists_course`), whether or not the events react to the tests. So the targets
-that some strategy settles whatever transitions occur are those it settles there (`exists_settles_iff`), and
-`Model.no_adaptive_iff` says which these are. An unperformed reading, where the events would have occurred anyway, is a
-function of the original together with the course, and `DisturbingSteps.original_target_determined_iff` applies to it.
+courses that `N` allows (`possible_iff_exists_course`). So the targets
+that some strategy settles whatever transitions occur are those it settles there (`exists_settles_iff`).
 
 An event says nothing about the originals (`dom_comp_of_total`) and commutes with grounds about them
 (`GroundStep.adm_comp`). It can still destroy what a further test could have settled (`event_loses`).
@@ -28,7 +26,7 @@ variable (M : Model X E Y) (N : SetRel X X)
 
 /-- The strategy can return these readings from the state `x`, if after each test the state moves along `N`. -/
 def Possible : Tree E Y → X → List Y → Prop
-  | .stop, _, ys => ys = []
+  | .done _, _, ys => ys = []
   | .ask e k, x, ys => ∃ x' zs, (M.effect e x, x') ∈ N ∧ Possible (k (M.read e x)) x' zs ∧ ys = M.read e x :: zs
 
 /-- The model with events over all courses allowed by `N`. -/
@@ -43,11 +41,11 @@ theorem possible_iff_exists_course (hN : ∀ x, ∃ x', (x, x') ∈ N) (t : Tree
   have shift (t : Tree E Y) (c c' : {c : ℕ → X → X // ∀ n x, (x, c n x) ∈ N}) (h : ∀ n, c.1 (n + 1) = c'.1 n) :
       ∀ n x, (M.withUnknownEvents N).run t (x, c, n + 1) = (M.withUnknownEvents N).run t (x, c', n) := by
     induction t with
-    | stop => exact fun _ _ => rfl
+    | done => exact fun _ _ => rfl
     | ask e k ih => intro n x; simp only [run, withEvents, h]; exact congrArg _ (ih _ _ _)
   choose s hs using hN
   induction t generalizing x ys with
-  | stop => exact ⟨fun h => ⟨⟨fun _ => s, fun _ => hs⟩, h.symm⟩, fun ⟨_, h⟩ => h.symm⟩
+  | done => exact ⟨fun h => ⟨⟨fun _ => s, fun _ => hs⟩, h.symm⟩, fun ⟨_, h⟩ => h.symm⟩
   | ask e k ih =>
     constructor
     · rintro ⟨x', zs, hx, hz, rfl⟩
@@ -83,7 +81,7 @@ theorem dom_comp_of_total {N : SetRel X X} (hN : ∀ x, ∃ x', (x, x') ∈ N) (
 theorem event_loses :
     (⟨fun _ x => x, fun _ x => x⟩ : Model Bool Unit Bool).adaptive (unsettled DisturbingSteps.diag id) ∧
       ∀ M : Model Bool E Y, ¬ M.adaptive (unsettled (DisturbingSteps.diag ○ (.univ : SetRel Bool Bool)) id) := by
-  refine ⟨⟨.ask () fun _ => .stop, ?_⟩, fun M h => Bool.false_ne_true (Model.eq_of_adaptive_unsettled h (x := true)
+  refine ⟨⟨.ask () fun _ => .done (), ?_⟩, fun M h => Bool.false_ne_true (Model.eq_of_adaptive_unsettled h (x := true)
     ⟨false, rfl, trivial⟩ ⟨true, rfl, trivial⟩)⟩
   rintro x x' ⟨f, f', hx, hx', h⟩ he
   exact h (hx.symm.trans ((List.cons.inj he).1.trans hx'))

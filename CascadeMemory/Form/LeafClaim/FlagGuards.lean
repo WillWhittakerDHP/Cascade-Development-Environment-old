@@ -25,7 +25,6 @@ def atomB (P : Pres) (G : Comp) (f : ℕ → ℕ → Bool) : Atom → Bool
   | .attr a x => f a x
   | a => P.sAtomB G a
 
-/-- A compiled formula is satisfiable if it evaluates to true in some completion and valuation. -/
 theorem sat_of_eval {P : Pres} (hs : P.struct = true) {G : Comp} (hG : P.completesB G = true) {f : ℕ → ℕ → Bool}
     {φ : Lf} (h : φ.eval (atomB P G f) = true) : P.sat φ = true := by
   have hG := (P.completesB_iff G).1 hG

@@ -3,19 +3,13 @@ import CascadeMemory.Withdrawal.FollowUps.CompleteCatalogues
 /-!
 # Interchangeable replies under other edits
 
-For any repertoire of edits `i`, each giving a family and a follow-up `Q i` that may change with the edit, as when a
-corrected reply is read again, two replies have the same verdicts after every edit iff the same edits give Yes and the
-same edits give No.  If withdrawals may follow the edit, they are interchangeable iff their Yes and No grounds agree in
-each edited setting, whatever the edit does to the situations or the other entries' conditions (`interch_iff_grounds`
-with `Q i`); the verdict after the edit alone is the case of the empty catalogue, with the edited family as base.
+Let `𝒮` be a collection of finite sets of premises, closed under withdrawal.  Two replies have the same verdicts at
+every set in `𝒮` exactly when the supports in `𝒮` agree, for the follow-up and for its negation
+(`allowed_interch_iff_supports`).  Corrections of content or of a law take this form when the premises are all versions
+of every entry and `𝒮` allows only some sets of versions, for instance those with at most one version of each entry.
 
-Two repertoires with `Q` fixed have a kernel of their own.  Corrections of content or of a law can be written as
-withdrawals by listing every version of every entry and allowing only some sets of versions, for instance those with at
-most one version of each premise, or those all read under one law, so that a changed law changes several conditions at
-once.  If the allowed sets are finite and closed under withdrawal, replies are interchangeable exactly when the
-supports among them agree, for the follow-up and for its negation.  If the edits add no new situations and can cut the
-family down to any single one of the base, replies are interchangeable exactly when their follow-ups agree at each
-situation of the base.
+If edits give families `Γ i` inside the base, among them each single situation of the base, two follow-ups have the same
+verdicts after every edit exactly when they agree at each situation of the base (`interch_iff_pointwise`).
 -/
 
 set_option autoImplicit false

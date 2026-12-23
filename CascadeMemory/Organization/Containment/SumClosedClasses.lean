@@ -3,14 +3,13 @@ import CascadeMemory.Organization.Containment.SumRealization
 /-!
 # Joint negations in a class of realizations
 
-In a class closed under sums, accepted inclusions with finitely many negated ones are jointly realizable iff
-each negation is realizable with the accepted ones (`joint_negations_iff_of_sum_closed`); the class of all
-faithful realizations gives `joint_negations_iff`. The lawful realizations are not such a class: a sum is lawful iff
-both summands are and no two distinct wholes share a member in each of them (`sumRep_pairLaw_iff`). So two lawful
-faithful realizations that keep the accepted inclusions and fail one inclusion each give a lawful faithful one
-that fails both, when no two distinct wholes share a member in each (`joint_negations_of_disjoint_overlaps`).
-That condition is sufficient. A necessary and sufficient condition on the accepted and the two negated inclusions
-is not given: when such a pair of realizations exists, and which joint realizations are not sums, stay open.
+In a class closed under sums, accepted inclusions with finitely many negated ones are jointly realizable iff each
+negation is realizable with the accepted ones (`joint_negations_iff_of_sum_closed`); the class of all faithful
+realizations is one (`sum_faithful`), and in it `downRep` fails every inclusion that is not forced (`downRep_iff`).
+The lawful realizations are not such a class: a sum is lawful iff both summands are and no two distinct wholes share a
+member in each of them (`sumRep_pairLaw_iff`). So two lawful faithful realizations that keep the accepted inclusions
+and fail one inclusion each give a lawful faithful one that fails both, when no two distinct wholes share a member in
+each (`joint_negations_of_disjoint_overlaps`).
 -/
 
 set_option autoImplicit false

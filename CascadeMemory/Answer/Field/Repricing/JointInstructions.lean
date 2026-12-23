@@ -5,11 +5,11 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 
 Each instruction writes a whole block of reports, by prices each report is allowed to take.  The blocks may overlap.
 Two price lists show the same field after every sequence of instructions exactly when their fields agree now and after
-every single writing, by allowed prices, of a union of finitely many blocks.  With all prices allowed these are
-overlapping joint instructions; with price 0 alone, blocks withdrawn with their source; and with one report to a block
-and price 0, `withdrawals_iff`: the record is the field as a function of the sets that contain what is already
-withdrawn.  With finitely many reports and explanations it takes finitely many values, whatever the prices.  `pullBack`
-carries the comparison of costs back through a revision.
+every single writing, by allowed prices, of a union of finitely many blocks (`joint_seq_iff`).  With one report to a
+block and price 0 alone, the condition is agreement of the fields as functions of the withdrawn sets that contain what
+is already withdrawn (`withdrawals_iff`).  With finitely many reports and explanations this function takes finitely many
+values, whatever the prices (`finite_withdrawal_records`).  `pullBack` carries the comparison of costs back through a
+revision (`K_pullBack`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +57,6 @@ theorem joint_seq_iff (P : Repricing.Field ι E α) (B : Set (Finset ι)) (V : �
     rcases this with rfl | ⟨C, hC, v, hv, hr⟩
     exacts [h0, by rw [hr, hr]; exact h C hC v hv]
 
-/-- Withdrawing one more report restricts the record `T ↦ P.F (overwrite T 0 w)` to the sets that contain it. -/
 theorem withdraw_update (T : Finset ι) (j : ι) (w : ι → ℕ∞) :
     Field.overwrite T 0 (update w j 0) = Field.overwrite (insert j T) 0 w := by
   funext i; by_cases hi : i = j <;> simp [Field.overwrite, hi]
@@ -80,7 +79,7 @@ theorem withdrawals_iff (P : Repricing.Field ι E α) (Z : Finset ι) (w w' : ι
 theorem finite_withdrawal_records [Finite ι] [Finite E] (P : Repricing.Field ι E α) :
     (Set.range fun (w : ι → ℕ∞) (T : Finset ι) => P.F (Field.overwrite T 0 w)).Finite :=
   (Set.Finite.pi' fun _ : Finset ι => (Set.finite_range P.q).finite_subsets).subset <| by
-    rintro _ ⟨w, rfl⟩ T x ⟨e, he, -⟩
+    rintro _ ⟨w, rfl⟩ T x ⟨e, -, he⟩
     exact ⟨e, he⟩
 
 /-- The field after the reports in `S` are written by the prices of `v`, as an account of the prices before: the new
@@ -88,7 +87,6 @@ prices join the fixed costs, and the written reports are no longer charged. -/
 def pullBack (P : Repricing.Field ι E α) (S : Finset ι) (v : ι → ℕ∞) : Repricing.Field ι E α :=
   ⟨fun e => P.c e + ∑ i ∈ P.D e ∩ S, v i, fun e => P.D e \ S, P.q⟩
 
-/-- So `e` has no cheaper competitor after the revision exactly when it has none in `pullBack P S v` before it. -/
 theorem K_pullBack (P : Repricing.Field ι E α) (S : Finset ι) (v w : ι → ℕ∞) :
     (pullBack P S v).K w = P.K (Field.overwrite S v w) := by
   funext e

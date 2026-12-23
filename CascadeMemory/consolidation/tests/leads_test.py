@@ -94,7 +94,7 @@ class Leads(unittest.TestCase):
             self.assertEqual(set(self.build()) & {"family", "names", "awaiting"}, want, status)
 
     def test_history_is_left_out(self):
-        self.families({"a": family(["Cascade.Pan.pot", "A.pot"], None, areas=("Pan", "Pinned/A"))})
+        self.families({"a": family(["Cascade.Pan.pot", "A.pot"], None, areas=("Pan", "Inherited/A"))})
         self.assertNotIn("family", self.build())
 
     def test_the_key_follows_what_it_rests_on(self):

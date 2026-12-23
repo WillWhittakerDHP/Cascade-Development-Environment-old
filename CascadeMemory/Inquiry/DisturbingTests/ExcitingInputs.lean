@@ -5,21 +5,13 @@ import CascadeMemory.Inquiry.DisturbingTests.SmallestForks
 # Which inputs resolve a target
 
 For the bilinear law and the unknown gain, `N` readings resolve the state, respectively the gain, iff some input early
-enough to act on them through it is not `0` (`bout_resolves_iff`, `precord_resolves_iff`). So whatever inputs were
-applied before, one further nonzero input makes the record sufficient: no earlier input spoils a later one.
+enough to act on them through it is not `0` (`bout_resolves_iff`, `precord_resolves_iff`).
 
-In general an input sequence is a list of tests, and some list resolves the target iff the position has no fixed trap
-(`Model.no_fixed_iff`). If finitely many pairs have to be told apart, every beginning can be completed to such a list
-iff after every beginning each pair has been told apart or still can be (`forall_exists_separates_append_iff`). It is
-not enough that each pair can be told apart from the start: in the three-test unit one test tells apart any two states
-with different answers, yet no list settles the question (`destructive_no_fixed_plan`). For infinitely many pairs the
-criterion can fail (`IndexThenTest.adaptive_not_fixed`); a polynomial step in which some input tells apart any two
-states, but no input all of them, is `Observation.Recovery.not_exists_universal_input`. For analytic laws in
-continuous time one input that tells apart whatever some input does is known to exist, and to be generic (Sussmann
-1979; Sontag 1979; cited from memory, not read in full); it is not proved here, and
-`Observation.Recovery.exists_universal_input` states the existence. An experiment that only changes the values read
-leaves the same pairs read alike (`linear_input_independent`), and one that imposes what it reads makes alike the
-states that differ only there (`valves_force_hides_state`).
+An input sequence is a list of tests. If finitely many pairs have to be told apart, every beginning can be completed to
+a list that tells them all apart iff after every beginning each pair has been told apart or still can be
+(`forall_exists_separates_append_iff`). It is not enough that each pair can be told apart from the start: in the
+three-test unit, for any two states with different answers some test tells them apart, yet no list settles the question
+(`destructive_no_fixed_plan`).
 -/
 
 set_option autoImplicit false

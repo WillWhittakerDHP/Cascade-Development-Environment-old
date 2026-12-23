@@ -9,10 +9,10 @@ Let every part's values be linearly ordered.  A box inside an upward-closed crit
 of it lies above that condition, so with finitely many conditions the least number of modes is the number of minimal
 ones (`isLeast_modes`): `n.choose r` for "at least `r` of `n` Boolean parts" (`isLeast_modes_threshold`).
 
-The number belongs to the presentation.  Relabelling the parts, and the values of each part, keeps it
-(`exists_represents_piCongr_iff`).  Grouping parts need not: in one group every criterion is a box
-(`Sections.isBox_regroup_iff_splits`, `Form.Splits.splits_trivial`), also a matched one, which needs a mode for each
-shared value when its two parts are read separately (`matched_modes_injective`).
+Relabelling the parts, and the values of each part, keeps the number of modes (`exists_represents_piCongr_iff`).
+Grouping parts need not: in one group every criterion is a box (`Sections.isBox_regroup_iff_splits`,
+`Form.Splits.splits_trivial`), also a matched one, which needs a mode for each shared value when its two parts are read
+separately (`matched_modes_injective`).
 
 A criterion on admitted subjects read through views has a representation by modes iff it treats alike any two admitted
 subjects that no view distinguishes (`exists_view_modes_iff`).

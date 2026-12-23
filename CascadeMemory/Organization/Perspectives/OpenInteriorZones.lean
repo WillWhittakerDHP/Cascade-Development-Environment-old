@@ -3,10 +3,10 @@ import Organization.Indispensable
 /-!
 # Overlapping zone records with an open interior
 
-`OverlappingZones` lists three portions, the last standing for the anonymous interior.  Here the portions are any type `X`
-with a map `rep` onto these three.  Every question that does not distinguish portions with the same representative has the
-same field over `X` as over the list, for every record.  If the interior is infinite, the landings left by the second record
-alone form no finite list, so no listed route returns them, though the two records
+`OverlappingZones` lists three portions, the last standing for the anonymous interior.  Here the portions are any
+type `X` with a map `rep` onto these three.  Every question that does not distinguish portions with the same
+representative has the same field over `X` as over the list, for every record.  If the interior is infinite, the
+landings left by the second record alone form no finite list, so no listed route returns them, though the two records
 `(0, 1)` together still place the landing at a portion represented by `1`.
 -/
 

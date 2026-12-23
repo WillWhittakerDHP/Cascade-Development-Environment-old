@@ -5,17 +5,9 @@ import CascadeMemory.Organization.Occupancy.DatedResolution
 
 Over all condition histories with at least two values, a record by a name `n` keeps the as-made content of a
 dated report on `A` iff in every world of `A` the name denotes the occupant then (`name_preserves_iff`).  A
-constituent record is the case of a constant `n`.  A correction of identity, "this was a different unit all
-along", is then a change of admitted set like any other.  When the record was right on `A` it stays right on
-`A'` iff it is right in the newly admitted worlds (`name_survives_iff`): excluding worlds never falsifies it, and
-admitting one can (`Examples.admitting_falsifies`).
-
-Withdrawing a ground is extensionally the same kind of change as correcting a date: each replaces the admitted
-set `A` by some `A'`, and the criterion is then read at `A'`.  When `A` is the family of a set of grounds, a
-withdrawal makes `A'` the family of the remaining grounds, which contains `A` (`Cascade.Support.fam_anti`); a
-corrected date may bring some worlds in and leave others out.  In either case `name_survives_iff` says
-which records survive.  The worlds `W` and the history `h` stay fixed, so a correction is expressible only when they already
-contain the corrected history.
+constituent record is the case of a constant `n`.  A record that is right on `A` is right on `A'` iff it is right in
+the newly admitted worlds (`name_survives_iff`): excluding worlds never falsifies it, and admitting one can
+(`Examples.admitting_falsifies`).
 
 Rigidity of the occupancy is neither necessary nor sufficient for a given name (`Examples.name_and_rigidity`).
 -/

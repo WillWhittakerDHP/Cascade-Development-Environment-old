@@ -10,9 +10,8 @@ unary-conjunctive (conjunctive along the singleton blocking `id`) iff it `Splits
 
 * `preserves_iff_signedPerm`: a bijection `e` of `Fin n → Bool` sends every `Splits id` set to a
   `Splits id` set iff it is a signed coordinate permutation, `e x i = xor (x (σ⁻¹ i)) (b i)`.
-  The proof is elementary (no Hamming distance): facets `{x | x i = c}` are exactly the nonempty proper
-  splitting sets that are maximal, a preserving `e` permutes them (its inverse also preserves, by
-  finiteness), and disjoint facet pairs go to disjoint facet pairs.
+  A preserving `e` sends each facet `{x | x i = c}` onto a facet (`image_facet`), and its inverse also preserves
+  (`preserves_symm`).
 * `Examples.Xor.not_preserves`, `Examples.Xor.not_signedPerm`: the recoding `(x₀, x₁) ↦ (x₀ xor x₁, x₁)` sends the
   splitting set `{x₀ = false}` to the non-splitting set `{x₀ = x₁}`; it is therefore not a signed
   coordinate permutation.  `Recoding.XorRecoding.φ` is the same recoding on `Bool × Bool`.
@@ -49,7 +48,6 @@ theorem const_mem_facet (i : Fin n) (c : Bool) : (fun _ => c) ∈ facet i c := r
 theorem const_not_mem_facet (i : Fin n) (c : Bool) : (fun _ => !c) ∉ facet i c := by
   simp [facet]
 
-/-- A nonempty splitting set contained in no facet is the whole cube. -/
 theorem eq_univ_of_not_sub_facet {R : Set (Fin n → Bool)} (hR : SplitsId R)
     (h : ∀ i c, ¬ R ⊆ facet i c) : R = Set.univ := by
   rw [splitsId_iff] at hR
@@ -68,7 +66,6 @@ theorem eq_univ_of_not_sub_facet {R : Set (Fin n → Bool)} (hR : SplitsId R)
   have e : (fun i => y i i) = x := funext hyx
   rwa [e] at this
 
-/-- Hence a splitting set that misses some point lies in a facet. -/
 theorem sub_facet_of_splits {R : Set (Fin n → Bool)} (hR : SplitsId R) {z : Fin n → Bool}
     (hz : z ∉ R) : ∃ i c, R ⊆ facet i c := by
   by_contra h
@@ -103,17 +100,10 @@ theorem facet_disjoint {j j' : Fin n} {d d' : Bool}
   subst hdd
   exact Set.disjoint_iff.1 h ⟨const_mem_facet j d', const_mem_facet j d'⟩
 
-/-- `e` sends every unary-conjunctive criterion to a unary-conjunctive criterion.  This asks nothing about named
-participants, interventions, compatibility, observations or operating laws: a coordinate permutation passes although
-it exchanges participants, and a recoding needs a separate warrant to stand for a physical intervention.  One unchanged
-answer or one unlabelled partition gives none.  Which recodings keep the description of one organization depends on
-what must be kept: its operations, its overlapping windows, or which of its truths can be expressed locally.
-`preserves_iff_signedPerm` answers only the question for all criteria at once; which recodings keep the description of
-one organization is open.  For local expressibility see `LawTransport.LocalConjunction.localDescends_iff_relLocal`. -/
+/-- `e` sends every unary-conjunctive criterion to a unary-conjunctive criterion. -/
 def Preserves (e : (Fin n → Bool) ≃ (Fin n → Bool)) : Prop :=
   ∀ C : Set (Fin n → Bool), SplitsId C → SplitsId (e '' C)
 
-/-- A preserving bijection of the finite cube has a preserving inverse. -/
 theorem preserves_symm {e : (Fin n → Bool) ≃ (Fin n → Bool)} (h : Preserves e) :
     Preserves e.symm := by
   let f : {C : Set (Fin n → Bool) // SplitsId C} → {C : Set (Fin n → Bool) // SplitsId C} :=
@@ -131,7 +121,6 @@ theorem preserves_symm {e : (Fin n → Bool) ≃ (Fin n → Bool)} (h : Preserve
   rw [this]
   exact C.2
 
-/-- A preserving bijection sends each facet onto a facet. -/
 theorem image_facet {e : (Fin n → Bool) ≃ (Fin n → Bool)} (h : Preserves e) (i : Fin n) (c : Bool) :
     ∃ j d, e '' facet i c = facet j d := by
   have hout : e (fun _ => !c) ∉ e '' facet i c := by
@@ -148,10 +137,6 @@ theorem image_facet {e : (Fin n → Bool) ≃ (Fin n → Bool)} (h : Preserves e
   intro y hy
   exact ⟨e.symm y, hic ⟨y, hy, rfl⟩, e.apply_symm_apply y⟩
 
-/-- A bijection of `Fin n → Bool` preserves every unary-conjunctive criterion iff it is a
-signed coordinate permutation (a hypercube automorphism), `e x i = xor (x (σ⁻¹ i)) (b i)`.
-(⇐): signed coordinate permutations preserve unary-conjunctive criteria.
-(⇒): **preserving bijections are signed coordinate permutations.** -/
 theorem preserves_iff_signedPerm (e : (Fin n → Bool) ≃ (Fin n → Bool)) :
     Preserves e ↔
       ∃ σ : Equiv.Perm (Fin n), ∃ b : Fin n → Bool, ∀ x i, e x i = xor (x (σ⁻¹ i)) (b i) := by
@@ -211,7 +196,7 @@ theorem preserves_iff_signedPerm (e : (Fin n → Bool) ≃ (Fin n → Bool)) :
   rw [show J (σ⁻¹ j) false = j from hs] at this
   exact this
 
-/-! ## The XOR witness -/
+/-! ## The XOR recoding -/
 
 namespace Examples.Xor
 
@@ -228,7 +213,6 @@ def e : (Fin 2 → Bool) ≃ (Fin 2 → Bool) where
   left_inv := f_f
   right_inv := f_f
 
-/-- `{x₀ = false}` splits, but its image does not. -/
 theorem not_preserves : ¬ Preserves e := by
   intro h
   have hs := h _ (facet_splits 0 false)
@@ -248,7 +232,6 @@ theorem not_preserves : ¬ Preserves e := by
   rw [h1] at h0
   exact Bool.noConfusion h0
 
-/-- The XOR recoding is not a signed coordinate permutation: an instance of `preserves_iff_signedPerm`. -/
 theorem not_signedPerm :
     ¬ ∃ σ : Equiv.Perm (Fin 2), ∃ b : Fin 2 → Bool, ∀ x i, e x i = xor (x (σ⁻¹ i)) (b i) :=
   fun h => not_preserves ((preserves_iff_signedPerm e).2 h)

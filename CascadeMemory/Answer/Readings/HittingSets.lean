@@ -10,14 +10,12 @@ open Cascade.Answer.Readings.FieldsOfReadings (InertExtension)
 
 * `iInter_hits_eq_forced`: the intersection of all hitting sets of possible answers is exactly the
   forced set, with no extra hypothesis.
-* `iInter_relative_eq_forced`: the same for completion-relative fields, given `Nonempty Sig`;
+* `iInter_relative_eq_forced`: the same for completion-relative fields, given `Nonempty (X → Sig)`;
   `iInter_relative_ne_forced_of_empty` shows that hypothesis is needed.
 * `inert_changes_relative_and_field`: an `InertExtension` can change which readings are relative and
-  the field of a reading relative in the smaller space. Inertness explains why invariance is
-  stratum-insensitive, not the per-reading statement of `Form.Joint.JInput.stratum_insensitive`.
-* `relative_factors_id`, `relative_factors_const_iff_fixed`: as sets of readings, "uniform through
-  π ⊆ relative" is not strict for π = id, and "family-fixed ⊆ uniform" is not strict for a constant
-  π: whether each inclusion is strict depends on the observation.
+  the field of a reading relative in the smaller space, although it preserves invariance (`invariant_iff_of_inert`).
+* `relative_factors_id`, `relative_factors_const_iff_fixed`: every reading is uniform through the identity, and the
+  relative readings uniform through a constant observation are exactly the family-fixed ones.
 -/
 
 namespace Cascade.Answer.Readings.FieldsOfReadings.HittingSets
@@ -33,7 +31,6 @@ theorem exists_bad_of_not_forced {S : Space X Sig A} {a : A} (hf : ¬ S.Forced a
   push Not at hn
   exact hf ⟨x, hb, hn⟩
 
-/-- **The intersection of all hitting sets of possible answers is the forced set.** -/
 theorem iInter_hits_eq_forced (S : Space X Sig A) :
     (⋂ (F : Set A) (_ : F ⊆ {a | S.Possible a} ∧ Sufficiency.PointDetermination.Ladder.ReadHits S F), F) =
       {a | S.Forced a} := by
@@ -52,28 +49,11 @@ theorem iInter_hits_eq_forced (S : Space X Sig A) :
     obtain ⟨hc, he⟩ := hf σ hw
     exact he ▸ hi hc
 
-/-- **The intersection of the completion-relative fields is the forced set** (meanings exist). -/
-theorem iInter_relative_eq_forced [Nonempty Sig] (S : Space X Sig A) :
+theorem iInter_relative_eq_forced [Nonempty (X → Sig)] (S : Space X Sig A) :
     (⋂ (M : X → Sig) (_ : S.Relative M), S.field M) = {a | S.Forced a} := by
-  classical
   ext a
-  simp only [Set.mem_iInter, Set.mem_setOf_eq]
-  constructor
-  · intro h
-    by_contra hf
-    have hbad := exists_bad_of_not_forced hf
-    let M : X → Sig := fun x =>
-      if hb : S.base x then Classical.choose (hbad x hb) else Classical.arbitrary Sig
-    have hM : S.Relative M := by
-      intro x hb
-      simp only [M, dif_pos hb]
-      exact (Classical.choose_spec (hbad x hb)).1
-    obtain ⟨x, hb, hc, he⟩ := S.field_mem_iff.mp (h M hM)
-    have hs := (Classical.choose_spec (hbad x hb)).2
-    simp only [M, dif_pos hb] at hc he
-    exact hs ⟨hc, he⟩
-  · intro hf M hM
-    exact mem_of_forced hM hf
+  simpa only [Set.mem_iInter, Set.mem_setOf_eq] using
+    (Supply.RetainedImage.ForcedFields.forced_iff_mem_all (S := S) a).symm
 
 /-- No meanings, one member off the stratum: no readings at all, so the intersection is everything,
 while nothing is forced. -/
@@ -104,7 +84,6 @@ def exInS : Space Bool Bool Bool where
 
 def exInT : Space Bool Bool Bool := { exInS with base := fun _ => True }
 
-/-- **Inertness preserves invariance but not the relative readings or their fields.** -/
 theorem inert_changes_relative_and_field :
     InertExtension exInS exInT ∧ exInS.Relative (fun _ => true) ∧
       ¬ exInT.Relative (fun _ => true) ∧
@@ -127,11 +106,8 @@ theorem inert_changes_relative_and_field :
     simp only [exInS] at hb he
     rw [hb] at he; cases he
 
-/-- Every reading is uniform through the identity: for π = id the relative uniform readings are
-all the relative readings. -/
 theorem relative_factors_id (M : X → Sig) : Factors id M := ⟨M, fun _ => rfl⟩
 
-/-- Through a constant observation the relative uniform readings are exactly the family-fixed ones. -/
 theorem relative_factors_const_iff_fixed (S : Space X Sig A) (M : X → Sig) :
     (S.Relative M ∧ Factors (fun _ : X => ()) M) ↔ ∃ σ, S.Fixed σ ∧ M = fun _ => σ := by
   constructor

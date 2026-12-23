@@ -3,19 +3,14 @@ import CascadeMemory.Inquiry.Revision.DerivationLimits
 /-!
 # Updating labels and nogoods when a justification is added
 
-A node's label, in de Kleer's sense, is the family of minimal environments that derive it, and a nogood is a minimal
-environment whose family is empty.  Admitting or withdrawing entries needs no recomputation: the label within the
-entries asserted consists of the environments inside them (`Withdrawal.grounds_sdiff`), and on finitely many entries a
-node survives a withdrawal exactly when one of them avoids it (`Withdrawal.survives_iff`).
+In de Kleer's sense, a node's label is the family of minimal environments that derive it, and a nogood is a minimal
+environment whose family is empty.  Here sets of environments that suffice are updated, minimal or not.
 
-Adding a justification needs one step.  The same rule updates the label of every node and the nogoods
-(`covers_addJust`), so from no justifications, where each node has only its own environment, finitely many finite
-justifications give all labels by adding them one at a time.  Environments that are not minimal are dropped, and those
-that contain a nogood where consistent ones are wanted.
-
-Nothing here gives probabilities to entries or justifications.  Under any law on the sets of entries asserted, finitely
-many in all, a node is in with the probability that some environment of its label is wholly asserted; no way of computing
-that probability from those of the entries is given.
+After a justification `A` for `t` is added, the nodes in under `E` are those in before under `E`, with `t` asserted
+too if all of `A` was in (`in_addJust`).  Let `ℓ s` hold environments such that `s` is in exactly under those that
+include one of them, and let `K` do the same for a property `Q` of the set of nodes that are in.  Then one step gives
+such a set for `Q` after the addition (`covers_addJust`).  For the label of `u` take `Q` to be that `u` is in, and for
+the nogoods that no situation meets all the contents of the nodes that are in.
 -/
 
 set_option autoImplicit false
@@ -55,9 +50,6 @@ theorem in_addJust (J : JInquiry M Tok) (t : Tok) (A E : Set Tok) :
       | derived hB _ ih => exact .derived (.inl hB) ih
     · exact up h
 
-/-- `ℓ s` holds environments that suffice for `s`, and `K` environments that suffice for `Q`, a property of the set of
-nodes that are in: that `u` is among them, for the label of `u`, or that no situation meets all their contents, for the
-nogoods. -/
 theorem covers_addJust (J : JInquiry M Tok) (t : Tok) (A : Set Tok) {ℓ : Tok → Set (Set Tok)}
     (hℓ : ∀ s E, In J E s ↔ ∃ L ∈ ℓ s, L ⊆ E) {Q : Set Tok → Prop} {K : Set (Set Tok)}
     (hK : ∀ E, Q {u | In J E u} ↔ ∃ L ∈ K, L ⊆ E) (E : Set Tok) :
@@ -68,7 +60,8 @@ theorem covers_addJust (J : JInquiry M Tok) (t : Tok) (A : Set Tok) {ℓ : Tok �
   · constructor
     · rintro ⟨N, hN, h⟩
       choose! g hg hgE using fun s hs => (hℓ s E).1 (hA s hs)
-      exact ⟨_, .inr ⟨N, hN, g, hg, rfl⟩, Set.union_subset (Set.sdiff_singleton_subset_iff.2 h) (Set.iUnion₂_subset hgE)⟩
+      exact ⟨_, .inr ⟨N, hN, g, hg, rfl⟩, Set.union_subset (Set.sdiff_singleton_subset_iff.2 h)
+        (Set.iUnion₂_subset hgE)⟩
     · rintro ⟨_, hN | ⟨N, hN, g, -, rfl⟩, h⟩
       exacts [⟨_, hN, h.trans (Set.subset_insert _ _)⟩,
         ⟨N, hN, Set.sdiff_singleton_subset_iff.1 (Set.subset_union_left.trans h)⟩]

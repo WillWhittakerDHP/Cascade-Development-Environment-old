@@ -1,7 +1,7 @@
 import Combined.PublicClass
 
 /-!
-# The two cones as edge filters, and the two classes they give
+# The route cone and the combined cone as edge filters
 
 An edge list between the supported edges and all of them has the same bounded gated walks from sources to targets in
 every world (`gwalk_iff_of_supported`).  The route cone and the combined cone are both such lists.  They can retain
@@ -25,7 +25,8 @@ theorem gwalk_iff_of_supported {W : World} {n : ℕ} {es es' : List GEdge} {S T 
 description `2` is declared and may name `7` or `8`. -/
 def input : Input :=
   ⟨3, [[some 0], [some 3], [some 7, some 8]],
-    ⟨4, FinHigraph.mk' 4 [[], [], [], []] [] [(0, 1), (1, 3), (0, 2), (2, 3), (1, 2)], fun x => [x.val]⟩, [], [], [], []⟩
+    ⟨4, FinHigraph.mk' 4 [[], [], [], []] [] [(0, 1), (1, 3), (0, 2), (2, 3), (1, 2)], fun x => [x.val]⟩,
+     [], [], [], []⟩
 
 /-- Two routes of two edges from `0` to `3`, and a cross edge `1 → 2` gated on description `2`. -/
 def edges : List GEdge := [⟨0, 1, .always⟩, ⟨1, 3, .always⟩, ⟨0, 2, .always⟩, ⟨2, 3, .always⟩, ⟨1, 2, .attr 0 2 true⟩]

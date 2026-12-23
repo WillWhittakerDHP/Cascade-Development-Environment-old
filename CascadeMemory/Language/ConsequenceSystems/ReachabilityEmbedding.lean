@@ -4,10 +4,8 @@ import CascadeMemory.Language.ConsequenceSystems.ReachabilityContraction
 # Elementwise embedding into directed reachability
 
 A system that embeds elementwise into directed reachability derives nothing from no fact and only itself from one
-fact.  No bound on the number of facts inspected suffices to recognize these systems: for every `N` a finite system
-has no embedding although all its restrictions to at most `N` facts embed.  So the embeddable systems are not
-characterized by finitely many finite forbidden restrictions.  A characterization, necessarily of another form, is
-not known here.
+fact (`ElemEmbedding.cl_empty_and_singleton`).  For every `N` a finite system has no embedding although all its
+restrictions to at most `N` facts embed (`no_bounded_test_for_reach_embedding`).
 -/
 
 set_option autoImplicit false
@@ -69,7 +67,6 @@ private theorem fst_injOn {W : Type*} {P : Set (W × W)} {e : W × W} (h : e ∈
   · exact use y hy (hzx ▸ hne)
   · exact use x hx hzx
 
-/-- In a set of arcs that is needed as a whole for one path, no two arcs share a tail and no two share a head. -/
 theorem Reach.injOn_of_irredundant {W : Type*} {P : Set (W × W)} {e : W × W} (h : e ∈ cl P)
     (hmin : ∀ p ∈ P, e ∉ cl (P \ {p})) : InjOn Prod.fst P ∧ InjOn Prod.snd P := by
   have rev : ∀ {S : Set (W × W)} {x y : W}, (x, y) ∈ cl (Prod.swap '' S) ↔ (y, x) ∈ cl S := by
@@ -144,7 +141,6 @@ theorem Step.lt {S : Set (CyclicFact n)} {x y : ℤ} (h : TransGen (Step S) x y)
   | single h => rcases h with ⟨-, h⟩ | ⟨-, h⟩ <;> omega
   | tail _ h ih => rcases h with ⟨-, h⟩ | ⟨-, h⟩ <;> omega
 
-/-- A walk passes every point that none of its composites jumps over. -/
 theorem Step.pass {S : Set (CyclicFact n)} {x y c : ℤ} (hc : double ((c - 1 : ℤ) : ZMod n) ∉ S)
     (h : TransGen (Step S) x y) (h1 : x ≤ c) (h2 : c ≤ y) :
     ReflTransGen (Step S) x c ∧ ReflTransGen (Step S) c y := by
@@ -172,7 +168,6 @@ theorem Step.shift {S : Set (CyclicFact n)} {x y : ℤ} (t : ℤ) (h : ReflTrans
     · exact Or.inl ⟨this ▸ h, by ring⟩
     · exact Or.inr ⟨this ▸ h, by ring⟩
 
-/-- A round can start at any point that no composite jumps over. -/
 theorem Step.round {S : Set (CyclicFact n)} (hn : 0 < n) {K x : ℤ} (hK : double ((K - 1 : ℤ) : ZMod n) ∉ S)
     (h : TransGen (Step S) x (x + n)) : TransGen (Step S) K (K + n) := by
   have hn' : (0 : ℤ) < n := by exact_mod_cast hn

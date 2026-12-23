@@ -4,19 +4,19 @@ import CascadeMemory.Inquiry.DisturbingTests.FirstTests
 # Comparing first tests by two-valued targets
 
 `e` dominates `f` iff every target settled after `f` is settled after `e` (`dominates_iff_settledAfter`). Two-valued
-targets do not suffice for this comparison: a first test can leave open every two-valued target and yet not every target
-that another leaves open (`DestructiveSettling.FirstTestOrder.every_boolean_target_after_E`, `not_discrete_after_E`).
+targets do not suffice for this comparison: every two-valued target can be settled after a first test and yet not every
+target that is settled after another (`DestructiveSettling.FirstTestOrder.every_boolean_target_after_E`,
+`not_discrete_after_E`).
 
-They decide the comparison of `e` with every rival, on any instrument, iff `e` leaves open each target of which it
-leaves open every two-valued coarsening (`boolean_decides_iff`). This holds if one strategy beginning with `e` tells
-apart whatever any of them does (`settledAfter_of_finest`, `dominates_of_finest`). Two-valued targets also decide if
-each strategy beginning with the rival tells apart only two parts (`dominates_of_boolean`).
+They decide the comparison of `e` with every rival, on any instrument, iff each target of which every two-valued
+coarsening is settled after `e` is itself settled after `e` (`boolean_decides_iff`). This holds if one
+strategy beginning with `e` tells apart whatever any of them does (`settledAfter_of_finest`, `dominates_of_finest`).
+Two-valued targets also decide if each strategy beginning with the rival tells apart only two parts
+(`dominates_of_boolean`).
 
 For rivals in the same instrument the condition of `boolean_decides_iff` suffices but is not necessary. A harmless first
-test dominates every test of its instrument, so there the two comparisons coincide, though it may leave open every
-two-valued target and not every target (`Harmless.condition_not_necessary`). It is open for which `e` of a given
-instrument, in terms of readings and effects, `M.Dominates F e f` follows for each test `f` of that instrument from the
-comparison of `e` with `f` by two-valued targets.
+test dominates every test of its instrument, so there the two comparisons coincide, though every two-valued target
+may be settled after it and not every target (`Harmless.condition_not_necessary`).
 -/
 
 set_option autoImplicit false
@@ -54,13 +54,13 @@ theorem boolean_decides_iff :
   constructor
   · intro h Z g hb
     refine h Unit Z ⟨fun _ => g, fun _ => id⟩ () (fun g' ⟨k, hk⟩ => ?_) Z g
-      ⟨fun _ => .stop, fun x x' hd he => hd.2.2 (List.cons.inj he).1⟩
+      ⟨fun _ => .done (), fun x x' hd he => hd.2.2 (List.cons.inj he).1⟩
     obtain ⟨k', hk'⟩ := hb fun z => decide (∃ x, F x ∧ g x = z ∧ g' x = true)
     refine ⟨k', fun x x' ⟨hx, hx', hn⟩ => hk' x x' ⟨hx, hx', fun he => hn ?_⟩⟩
     have key : ∀ u v, F u → F v → g u = g v → g' u = g' v := fun u v hu hv huv => by
       have (t : Tree Unit Z) : run ⟨fun _ => g, fun _ => id⟩ t u = run ⟨fun _ => g, fun _ => id⟩ t v := by
         induction t with
-        | stop => rfl
+        | done => rfl
         | ask _ _ ih => simp [run, huv, ih]
       exact by_contra fun hne => hk u v ⟨hu, hv, hne⟩ (this _)
     have : ∀ u, F u → ((∃ x, F x ∧ g x = g u ∧ g' x = true) ↔ g' u = true) := fun u hu =>
@@ -121,7 +121,7 @@ theorem condition_not_necessary : (∀ f, model.Dominates (· ≠ none) none f) 
     have twins : ∀ t, ∃ i j : Fin 3, i ≠ j ∧ model.run t (some i) = model.run t (some j) := by
       intro t
       induction t with
-      | stop => exact ⟨0, 1, by decide, rfl⟩
+      | done => exact ⟨0, 1, by decide, rfl⟩
       | ask e t ih =>
         rcases e with _ | m
         · obtain ⟨i, j, h, he⟩ := ih false

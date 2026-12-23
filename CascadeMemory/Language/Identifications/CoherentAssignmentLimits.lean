@@ -1,16 +1,12 @@
 import CascadeMemory.Language.Identifications.CoherentAssignment
 
 /-!
-# Probes of card vp7t4e68 (B021, critic-2)
+# Forced distinctness, and determinacy when no choice is consistent
 
-* The statement of
-  `CoherentAssignment.Examples.TwistedTriangle.twisted_preserves_constant_counts` does not mention
-  `twisted`; it holds for any pair of descriptions with the same cardinality.
-* `determinate_of_no_consistent` : `Determinate` holds vacuously for every pair when no
-  choice is consistent.
-* `forall_ident_ne_iff` : under the criterion, a and b receive distinct identifiers under every
-  assignment iff their classes are joined by a pushed-forward conflict (forced distinctness),
-  the counterpart of `forall_ident_eq_iff`.
+* `forall_ident_ne_iff`: when identifiers exist, `a` and `b` receive distinct identifiers under every assignment iff
+  their classes are joined by a pushed-forward conflict; the counterpart of `forall_ident_eq_iff`.
+* `determinate_of_no_consistent`: when the twisted triangle is the only choice, none is consistent, and every question
+  of identification is determinate with both answers at once.
 -/
 
 universe u
@@ -29,8 +25,6 @@ theorem no_consistent_S3 (c : Choice) : ¬ Consistent S3 c := by
   subst this
   exact twisted_no_ident hid
 
-/-- Vacuity: with no consistent choice every identification question is "determinate",
-in both directions at once. -/
 theorem determinate_of_no_consistent (a b : Σ d, Parts d) :
     (∀ c, Consistent S3 c → Identified c a b) ∧ (∀ c, Consistent S3 c → ¬ Identified c a b) :=
   ⟨fun c hc => absurd hc (no_consistent_S3 c), fun c hc => absurd hc (no_consistent_S3 c)⟩
@@ -39,8 +33,6 @@ section ForcedDistinct
 
 variable {V : Type u}
 
-/-- Forced distinctness: under the criterion, `a` and `b` get distinct identifiers under every
-assignment iff their classes are joined by a conflict. -/
 theorem forall_ident_ne_iff {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬ EqvGen E a b)
     (a b : V) :
     (∀ (I : Type u) (f : V → I), IsIdent E D f → f a ≠ f b) ↔

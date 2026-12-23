@@ -3,9 +3,8 @@ import CascadeMemory.Balance.Meter.RateAccumulation
 /-!
 # The meter read through a coarser vocabulary
 
-Two histories can have the same field now and after every next coarse reading, and different fields two
-readings on. So agreement on one-step questions, which is enough for exact readings, does not give a sufficient
-record for coarse ones; the least one compares the fields after all continuations.
+At rate `1/2`, reading only whether the meter shows `4`, two histories can have the same field now and after every next
+reading, and different fields two readings on (`coarse_next_fields_insufficient`): one reading of `4`, and two.
 -/
 
 set_option autoImplicit false
@@ -61,8 +60,6 @@ private theorem coarse_leave {y : ℕ → Prop} {m : ℕ} (hm : m ≤ 1) (h : �
         · simp [forcedInput]; linarith
         · simp [Finset.sum_range_succ, forcedInput]; linarith
 
-/-- Reading only whether the meter shows `4`: after one `4` and after two, the fields agree now and after either
-next report, but a second further `4` separates them. -/
 theorem coarse_next_fields_insufficient :
     let F : (ℕ → Prop) → ℕ → Set ℝ := coarseField (fun x : ℝ => x = 4) (1 / 2)
     let h : ℕ → (ℕ → Prop) → ℕ → Prop := fun m z k => k ≤ m ∨ z (k - m - 1)

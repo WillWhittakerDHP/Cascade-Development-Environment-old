@@ -1,12 +1,10 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.Diagnosis
 
 /-!
-# A011 critic-2 · The change-only form is exact
+# When the diagnosis weighting represents the change cost
 
-`changeOnly_iff_stepCost_eq`: the step cost of every run is the `s`-weight of its changed steps iff
-`ChangeOnly c s`.  Converse to `Cascade.RankedRuns.Diagnosis.stepCost_eq`; it upgrades the single
-witness `not_changeOnly_witness` to an exact characterisation of when the diagnosis weighting
-represents the change cost.
+The step cost of every run is the `s`-weight of its changed steps iff the law is change-only, `ChangeOnly c s`
+(`changeOnly_iff_stepCost_eq`).
 -/
 
 set_option autoImplicit false
@@ -87,8 +85,6 @@ theorem stepCost_jump (H : ∀ h : Run W n, stepCost c h = ∑ i ∈ changedStep
       rw [h1, h2]; exact stay_free_of_stepCost_eq H _ _
   · intro hi; exact absurd (Finset.mem_univ i) hi
 
-/-- **Exactness**: the step cost is the weight of the changed steps for every run iff the law is
-change-only with step weights `s`. -/
 theorem changeOnly_iff_stepCost_eq :
     (∀ h : Run W n, stepCost c h = ∑ i ∈ changedSteps h, s i) ↔ ChangeOnly c s := by
   classical

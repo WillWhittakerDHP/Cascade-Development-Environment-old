@@ -5,18 +5,16 @@ import Mathlib.Logic.Equiv.Basic
 # Records of tracking reidentify twins without naming them
 
 The bodies `B` fill the places `P` on two occasions.  Records of tracking between the occasions leave exactly the
-renamings of the bodies open (`tracked_profile_iff`), so with two bodies or more none of them names a body.  For two
-bodies alike in every attribute they settle whether the item now at a place is the one that was there, which records of
-the attributes at each place leave open, and they leave open which body it is (`tracking_reidentifies_twins`).
+renamings of the bodies open (`tracked_profile_iff`).  For two bodies alike in every attribute they settle whether the
+item at a place is the one that was there, which records of the attributes at each place leave open, and they leave open
+which body it is (`tracking_reidentifies_twins`).  When two bodies fill the places, a record tracking one settles the
+other (`tracked_other`).
 
-That a record of tracking is true of one body is the continuity criterion, and is supplied.  Only some records of
-tracking may be at hand, over any number of occasions; `Cascade.Language.Identifications.CoherentAssignment` treats them
-as equalities between observations, with different places on one occasion as distinctness.  When the number of bodies is
-not given, it says which observations are certainly of one body (`forall_ident_eq_iff`) and which certainly of two
-(`forall_ident_ne_iff`).  When finitely many bodies `B` are given and fill the places on every occasion, the possible
-identifications are the colourings by `B` of the conflict graph (`identEquivColoring`), and a pair of observations is
-settled iff all of these agree on whether its two colours are equal.  That can settle more, by elimination: with two
-bodies, a record tracking one of them between two occasions settles the other as well.
+`Cascade.Language.Identifications.CoherentAssignment` treats records of tracking over any number of occasions as
+equalities between observations, and different places on one occasion as distinctness.  It says which observations are
+of one body in every identification (`forall_ident_eq_iff`) and which are of two (`forall_ident_ne_iff`).  When no two
+observations recorded as distinct are forced equal, the identifications with values in a given type are the colourings
+of the conflict graph by it (`identEquivColoring`).
 -/
 
 set_option autoImplicit false
@@ -39,6 +37,15 @@ theorem tracked_profile_iff (s s' : (B ≃ P) × (B ≃ P)) :
     simpa [Tracked] using ((h (s'.1 b, s'.2 b)).2 (by simp [Tracked])).symm
   · rintro ⟨π, rfl⟩ r
     simp [Tracked]
+
+theorem tracked_other {s : (Bool ≃ P) × (Bool ≃ P)} {p p' q q' : P} (h : Tracked s (p, p')) (hq : q ≠ p)
+    (hq' : q' ≠ p') : Tracked s (q, q') := by
+  obtain ⟨b, rfl⟩ := s.1.surjective p
+  obtain ⟨c, rfl⟩ := s.1.surjective q
+  obtain ⟨d, rfl⟩ := s.2.surjective q'
+  simp only [Tracked, Equiv.symm_apply_apply] at h ⊢
+  subst h
+  cases b <;> cases c <;> cases d <;> simp_all
 
 theorem tracking_reidentifies_twins {A : Type} (attr : Bool → A) (twins : attr false = attr true) :
     let same (s : (Bool ≃ Bool) × (Bool ≃ Bool)) : Prop := s.1.symm false = s.2.symm false

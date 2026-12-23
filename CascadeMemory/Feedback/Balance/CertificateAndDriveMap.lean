@@ -4,18 +4,15 @@ import CascadeMemory.Feedback.Balance.CertificateReach
 /-!
 # Between the slope certificate and the drive map
 
-The certificate `c h < m` can be weakened without solving the loop: if `h ≥ 0`, the target is continuous and falls at
-rate at most `c`, and what the pool keeps after that loss, `p s - c h s`, is strictly increasing and takes every value,
-then every drive has exactly one balance (`existsUnique_balance_of_excess`).  This covers `s + s³` with target `-y` and
-`h = 1`, where no choice of constants gives a margin above zero (`ZeroMargin.slopeAgg_iff`, `downSlope_mul_iff`) and
-`p s - s = s³`.
+If `h ≥ 0`, the target is continuous and falls at rate at most `c`, and `p s - c h s` is strictly increasing and takes
+every value, then every drive has exactly one balance (`existsUnique_balance_of_excess`).  This is weaker than the
+certificate `c h < m`: for `p s = s + s³`, target `-y` and `h = 1` no choice of constants gives a margin above zero
+(`ZeroMargin.slopeAgg_iff`, `downSlope_mul_iff`), and `p s - s = s³`.
 
-Bijectivity of the drive map is exact, but it is a restatement and not a test: for `h ≠ 0` every real function is the
-drive map of some target (`U_surjective`).  Nor does it bound how the balance moves.  With a discontinuous target
-the balance can be unique at every drive and jump (`exists_bijective_U_not_continuousAt`), and at the jump no tolerance
-on the drive keeps it in a band.  For continuous `p` and `t` a bijective drive map is a homeomorphism of the line, so
-the balance `p⁻¹ (t (U⁻¹ u))` is continuous and each drive has some tolerance; what can still be missing is a rate
-(`ZeroMargin.not_lipschitz_at_zero`).
+For `h ≠ 0` every real function is the drive map of some target (`U_surjective`).  With a discontinuous target the
+balance can be unique at every drive and jump (`exists_bijective_U_not_continuousAt`).  For continuous `p` and `t` and
+a bijective drive map the balance is a continuous function of the drive (`exists_continuous_balance`); it need not be
+Lipschitz (`ZeroMargin.not_lipschitz_at_zero`).
 -/
 
 set_option autoImplicit false
@@ -85,5 +82,25 @@ theorem exists_bijective_U_not_continuousAt :
     obtain ⟨x, h0, hx⟩ := exists_between (lt_min hδ one_pos)
     have := h (x := x) (by rw [Real.dist_eq, sub_zero, abs_of_pos h0]; exact hx.trans_le (min_le_left _ _))
     simp [σ, Equiv.swap_apply_of_ne_of_ne h0.ne' (hx.trans_le (min_le_right _ _)).ne] at this
+
+theorem exists_continuous_balance {p : ℝ ≃ ℝ} {t : ℝ → ℝ} {h : ℝ} (hp : Continuous p) (ht : Continuous t)
+    (hU : Bijective (U p t h)) : ∃ r : ℝ → ℝ, Continuous r ∧ ∀ u s, Balance p t h u s ↔ s = r u := by
+  have inv (f : ℝ ≃ ℝ) (hf : Continuous f) : Continuous f.symm := by
+    rcases hf.strictMono_of_inj f.injective with m | m
+    · exact (m.orderIsoOfSurjective f f.surjective).toHomeomorph.symm.continuous.congr fun y =>
+        f.injective (((m.orderIsoOfSurjective f f.surjective).apply_symm_apply y).trans (f.apply_symm_apply y).symm)
+    · have m' : StrictMono fun x => f (-x) := fun a b h => m (neg_lt_neg h)
+      have s' : Surjective fun x => f (-x) := fun y => ⟨-f.symm y, by simp⟩
+      exact (m'.orderIsoOfSurjective _ s').toHomeomorph.symm.continuous.neg.congr fun y =>
+        f.injective (((m'.orderIsoOfSurjective _ s').apply_symm_apply y).trans (f.apply_symm_apply y).symm)
+  have hk : Continuous (k p t) := (inv p hp).comp ht
+  have hUc : Continuous (U p t h) := continuous_id.add (continuous_const.mul hk)
+  refine ⟨fun u => k p t ((Equiv.ofBijective _ hU).symm u), hk.comp (inv (Equiv.ofBijective _ hU) hUc),
+    fun u s => ?_⟩
+  obtain ⟨s₀, -, h₀⟩ := (existsUnique_iff_bijective p t h).2 hU u
+  let e := (Equiv.ofBijective _ hU).symm u
+  have he : U p t h e = u := (Equiv.ofBijective _ hU).apply_symm_apply u
+  have hb : Balance p t h u (k p t e) := (fibreEquiv p t h u ⟨e, he⟩).2
+  exact ⟨fun hs => (h₀ s hs).trans (h₀ _ hb).symm, fun hs => hs ▸ hb⟩
 
 end Cascade.Feedback.Balance

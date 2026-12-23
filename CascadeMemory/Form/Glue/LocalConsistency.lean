@@ -5,8 +5,9 @@ import CascadeMemory.Inquiry.Wanted
 # Gluing through join interfaces and realization on pairs
 
 Every attainable join-consistent family is realized iff each one is realized on each pair of readings and
-realization on the pairs implies realization.  The second condition alone is no criterion: for two readings it says
-nothing, while these glue iff their kernels permute.
+realization on the pairs implies realization (`gluesOn_iff_pairs`).  Two readings glue iff their kernels permute
+(`gluesOn_pair_iff_permute`).  `connected_glues_on_pair` concerns three readings on a carrier that chains of equal
+readings connect; on a carrier in several parts its conclusion fails (`Examples.LocalConsistency.glues_but_no_pair`).
 -/
 
 set_option autoImplicit false
@@ -55,10 +56,6 @@ theorem gluesOn_pair_iff_permute {i j : ι} (hij : i ≠ j) :
     · rw [hC]; exact this.1
     · rw [hC]; exact this.2
 
-/-- If three readings glue on a finite carrier that chains of equal readings connect, do some two of them glue?  On a
-carrier in several parts they need not (`Examples.LocalConsistency.glues_but_no_pair`).  A yes would let three readings
-that glue be put together one at a time within each part, gluing at each step; a no would leave no such rule exact, even
-part by part. -/
 def connected_glues_on_pair : Cascade.Wanted :=
   ⟨∀ (S : Type) [Finite S] (L : Fin 3 → Type) (v : ∀ i, S → L i), ⨆ i, ker (v i) = ⊤ → GluesOn v Set.univ →
     ∃ i j, i ≠ j ∧ GluesOn v {i, j}⟩

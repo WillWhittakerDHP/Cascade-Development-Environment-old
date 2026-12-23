@@ -6,12 +6,12 @@ import CascadeMemory.Form.Pres.DirectConnections
 # The guarded flag translation is exact
 
 Let the declared containment of `P` be coherent (`struct`), let the source of each same-site atom of `Φ` be a point,
-and let the open holders below its target have no declared parts.  Then the compiled test, on `P` unchanged, of a
-formula whose atoms and features occur in `Φ` is satisfiable exactly when the formula holds in some completion with a
-leaf valuation (`sat_test_iff`).  Encoding keeps the completion and needs no guard (`encode`).  Decoding keeps every
-old leaf, its owner and the connections among old leaves, and adds leaves with connections to them (`decode`): where a
-compiled witness has no source valuation on its own completion, only leaves were missing.  Each direction serves all
-formulas over the atoms and features of `Φ` at once, so whole joint profiles are preserved too (`profile_iff`).
+and let the open holders below its target have no declared parts (`Guarded`).  Then the compiled test, on `P` unchanged,
+of a formula whose atoms and features occur in `Φ` is satisfiable exactly when the formula holds in some completion with
+a leaf valuation (`sat_test_iff`).  Encoding keeps the completion and needs no guard (`encode`).  Decoding keeps every
+old leaf, its owner and the connections among old leaves, and adds leaves with connections to them (`decode`).  Each
+direction serves all formulas over the atoms and features of `Φ` at once, so whole joint profiles are preserved too
+(`profile_iff`), though not always on the same completion (`no_fixed_graph_decoder`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +39,7 @@ theorem SF.feats_of_co : ∀ Φ : SF, ∀ t ∈ Φ.cos, t.1 ∈ Φ.feats ∧ t.2
 /-- The side conditions of the flags of `Φ`. -/
 def flagLaws (P : Pres) (Φ : SF) : Lf := .and (axioms0 P Φ) (coupleC id P Φ.feats)
 
-/-- The compiled test of `χ`, with codes for the atoms of `Φ`. `compiled` is an instance. -/
+/-- The compiled test of `χ`, with codes for the atoms of `Φ`. -/
 def test (P : Pres) (Φ χ : SF) : Lf := .and (cF0 P Φ χ) (flagLaws P Φ)
 
 /-- `H` adds to `G` only leaves and connections that touch an added leaf. -/
@@ -52,7 +52,6 @@ variable {P : Pres} {G H : Comp} {v : Val} {w : LVal} {Φ : SF}
 
 /-! ## Reading the compiled atoms -/
 
-/-- The leaves of a point: the point, if present. -/
 theorem den_point (hs : P.struct = true) (hG : P.Completes G) {p a : ℕ} (hp : P.isPoint p = true)
     (ha : a ∈ G.leaves) : P.den G p a ↔ a = p ∧ G.owner p = some p := by
   constructor
@@ -103,7 +102,6 @@ theorem coupleC_iff {enc : ℕ → ℕ} {fs : List ℕ} : (coupleC enc P fs).hol
 theorem mem_opensBelow {x h : ℕ} : h ∈ opensBelow P x ↔ P.isHolder h = true ∧ x ∈ P.ups h ∧ h ∈ P.openI := by
   simp [opensBelow, P.mem_holdersBelow, and_assoc]
 
-/-- The laws of the atom flags at an open holder. -/
 theorem axioms0_iff : (axioms0 P Φ).holds P G v ↔ ∀ h, P.isHolder h = true → h ∈ P.openI →
     let S := fun t : List ℕ × ℕ × ℕ => t ∈ Φ.sames ∧ t.1 ≠ [] ∧ t.2.2 ∈ P.ups h
     let C := fun t : ℕ × ℕ × ℕ => t ∈ Φ.cos ∧ t.1 ≠ t.2.1 ∧ t.2.2 ∈ P.ups h
@@ -143,7 +141,6 @@ theorem axioms0_iff : (axioms0 P Φ).holds P G v ↔ ∀ h, P.isHolder h = true 
 def Flagged (P : Pres) (v : Val) (c x : ℕ) : Prop :=
   ∃ h, P.isHolder h = true ∧ x ∈ P.ups h ∧ h ∈ P.openI ∧ v.attr c h = true
 
-/-- The compiled formulas agree with their sources as soon as the compiled atoms do. -/
 theorem cF0_iff (hr : ∀ S T ℓ, P.Ans G S T ℓ ↔ P.Ans H S T ℓ) (he : ∀ x, P.Exists G x ↔ P.Exists H x)
     (hf : ∀ a ∈ Φ.feats, ∀ x, (supC id P a x).holds P G v ↔ SomeSup P H w a x)
     (hs : ∀ t ∈ Φ.sames, t.1 ≠ [] → ((siteLfL id P t.1 t.2.1 t.2.2).holds P G v ∨ Flagged P v (codeS Φ t) t.2.2 ↔
@@ -203,7 +200,6 @@ theorem openI_of_holder {h : ℕ} (hh : P.isHolder h = true) (hp : P.isPoint h =
 
 theorem not_point {h : ℕ} (hh : h ∈ P.openI) : P.isPoint h = false := by simp [isPoint, hh]
 
-/-- Every situation is encoded on its own completion, with no guard. -/
 theorem encode (hs : P.struct = true) (hG : P.Completes G) (w : LVal) (Φ : SF) :
     ∃ v, (flagLaws P Φ).holds P G v ∧ ∀ χ, Φ.Within χ → ((cF0 P Φ χ).holds P G v ↔ χ.holds P G w) := by
   classical
@@ -338,7 +334,6 @@ theorem mem_addLeaves_E {M : ℕ} {N : List New} {e : Edge} : e ∈ (addLeaves G
     e ∈ G.E ∨ ∃ n ∈ N, ∃ s, n.2.2 = some s ∧ e = (s, M + Encodable.encode n) := by
   simp [addLeaves, eq_comm]
 
-/-- New leaves that repeat the presence and the incoming connections of old ones change no route or existence fact. -/
 theorem addLeaves_spec (hs : P.struct = true) (hG : P.Completes G) {M : ℕ} (hM : ∀ a ∈ G.leaves, a < M)
     {N : List New} (hN : ∀ n ∈ N, P.isHolder n.1 = true ∧ P.isPoint n.1 = false ∧
       ∃ c ∈ G.leaves, P.den G n.1 c ∧ ∀ s, n.2.2 = some s → (s, c) ∈ G.E ∧ P.lic (G.owner s) (some n.1) = true) :
@@ -412,8 +407,6 @@ theorem addLeaves_spec (hs : P.struct = true) (hG : P.Completes G) {M : ℕ} (hM
 
 /-! ## Decoding -/
 
-/-- A compiled witness is decoded by adding leaves. The guard on a same-site atom is needed only where its flag is
-set. -/
 theorem decode (hs : P.struct = true) (hG : P.Completes G) (hv : (flagLaws P Φ).holds P G v)
     (hg : ∀ t ∈ Φ.sames, ∀ h ∈ opensBelow P t.2.2, v.attr (codeS Φ t) h = true →
       P.isPoint t.2.1 = true ∧ P.hasChild h = false) :
@@ -569,8 +562,7 @@ theorem decode (hs : P.struct = true) (hG : P.Completes G) (hv : (flagLaws P Φ)
 
 /-! ## Satisfiability -/
 
-/-- The guard on the same-site atoms alone; `frag0` also asks that open holders below co-location scopes have no
-declared parts, which exactness does not need. -/
+/-- The source of each same-site atom is a point, and the open holders below its target have no declared parts. -/
 def Guarded (P : Pres) (Φ : SF) : Prop :=
   ∀ t ∈ Φ.sames, P.isPoint t.2.1 = true ∧ ∀ h ∈ opensBelow P t.2.2, P.hasChild h = false
 
@@ -578,8 +570,6 @@ theorem guarded_of_frag0 (h : frag0 P Φ = true) : Guarded P Φ := by
   simp only [frag0, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true'] at h
   exact h.1
 
-/-- For questions within `Φ` and under the guard, one compiled witness realizes a joint profile of answers exactly when
-one situation does.  The two completions need not be the same (`no_fixed_graph_decoder`). -/
 theorem profile_iff (hs : P.struct = true) (hg : Guarded P Φ) (s : Set SF) (hw : ∀ χ ∈ s, Φ.Within χ) (b : SF → Prop) :
     (∃ G w, P.Completes G ∧ ∀ χ ∈ s, (χ.holds P G w ↔ b χ)) ↔
       ∃ G v, P.Completes G ∧ (flagLaws P Φ).holds P G v ∧ ∀ χ ∈ s, ((cF0 P Φ χ).holds P G v ↔ b χ) := by
@@ -591,8 +581,6 @@ theorem profile_iff (hs : P.struct = true) (hg : Guarded P Φ) (s : Set SF) (hw 
     obtain ⟨H, w, hH, -, e⟩ := decode hs hG hv fun t ht h hh _ => ⟨(hg t ht).1, (hg t ht).2 h hh⟩
     exact ⟨H, w, hH, fun χ hχ => (e χ (hw χ hχ)).symm.trans (h χ hχ)⟩
 
-/-- For a premise `φ` and a question `ψ`, take `Φ = .and φ ψ`: the tests of `.and φ ψ` and `.and φ (.not ψ)` give the
-two possible answers of `ψ` over the situations satisfying `φ`, an empty family included. -/
 theorem sat_test_iff (hs : P.struct = true) (hg : Guarded P Φ) {χ : SF} (hw : Φ.Within χ) :
     P.sat (test P Φ χ) = true ↔ ∃ G w, P.Completes G ∧ χ.holds P G w := by
   have := profile_iff hs hg {χ} (by simpa using hw) fun _ => True

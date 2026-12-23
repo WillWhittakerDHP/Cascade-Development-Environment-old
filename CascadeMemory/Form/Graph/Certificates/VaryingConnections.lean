@@ -4,11 +4,13 @@ import CascadeMemory.Form.Graph.Certificates.PortContraction
 # An internal connection whose length varies over a family
 
 A free step `p → q` stands for an internal connection from `p` to `q`. Over a family of networks it leaves every
-necessary bounded verdict as it was exactly when `p = q` or every network has the step. Possible verdicts can
-survive when some network lacks it. If instead only the least and the greatest internal distance are kept, they decide
-whether a route within `n` steps is possible and whether it is necessary, provided the network outside the
-connection is the same throughout and the least and greatest distance are attained. They do not decide a conjunction
-of bounded verdicts, nor one verdict when the outside varies together with the internal distance.
+necessary bounded verdict as it was exactly when `p = q` or every network has the step
+(`contract_necessary_exact_iff`). Possible verdicts can survive when some network lacks it
+(`contract_possible_exact_iff`, `contract_possible_not_necessary`). If instead only the least and the greatest internal
+distance are kept, they decide whether a route within `n` steps is possible and whether it is necessary, provided the
+network outside the connection is the same throughout and the least and greatest distance are attained
+(`distVia_within_iff`). They do not decide a conjunction of bounded verdicts (`distVia_exactly_not_kept`), nor one
+verdict when the outside varies together with the internal distance (`distVia_coupling_not_kept`).
 -/
 
 set_option autoImplicit false
@@ -66,7 +68,6 @@ theorem contract_possible_exact_iff (F : Set (V → V → Prop)) (p q : V) :
     · obtain ⟨E', hE', l, hl, hr⟩ := h E hE x y m k h1 h2
       exact ⟨E', hE', l, hl.trans hn, hr⟩
 
-/-- The two networks are the single step `p → q` and the empty network. -/
 theorem contract_possible_not_necessary {p q : V} (hpq : p ≠ q) :
     let F : Set (V → V → Prop) := {add (fun _ _ => False) p q, fun _ _ => False}
     (∀ x y n, (∃ E ∈ F, ReachLe (add E p q) x y n) ↔ ∃ E ∈ F, ReachLe E x y n) ∧
@@ -93,15 +94,12 @@ theorem distVia_within_iff {S : Set ℕ∞} {l g : ℕ∞} (hl : IsLeast S l) (h
   exact ⟨⟨fun ⟨D, hD, h⟩ => (mono (hl.2 hD)).trans h, fun h => ⟨l, hl.1, h⟩⟩,
     fun h => h g hg.1, fun h D hD => (mono (hg.2 hD)).trans h⟩
 
-/-- Same outside, same least and greatest internal distance `1` and `3`: a shortest route of exactly `4` steps is
-possible only if the internal distance can be `2`. -/
 theorem distVia_exactly_not_kept :
     (¬ ∃ D ∈ ({1, 3} : Set ℕ∞), distVia ⊤ 1 1 D ≤ 4 ∧ ¬ distVia ⊤ 1 1 D ≤ 3) ∧
       ∃ D ∈ ({1, 2, 3} : Set ℕ∞), distVia ⊤ 1 1 D ≤ 4 ∧ ¬ distVia ⊤ 1 1 D ≤ 3 := by
   simp only [distVia, min_eq_right le_top]
   norm_num
 
-/-- Pairs `(α, D)`: the two families have the same values of `α` and the same values of `D`, coupled differently. -/
 theorem distVia_coupling_not_kept :
     let F : Set (ℕ∞ × ℕ∞) := {(5, 1), (1, 3)}
     let G : Set (ℕ∞ × ℕ∞) := {(1, 1), (5, 3)}

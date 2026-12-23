@@ -6,9 +6,14 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 # How many classes of prices a report has
 
 With finitely many explanations two finite prices of a report are interchangeable exactly when no cut point separates
-them, so the report has infinitely many classes of prices exactly when it has infinitely many cut points.  An
-explanation that rejects nothing, of finite cost `C`, leaves at most `C + 2` classes for each report, and the example of
-`DoubleWithdrawal` attains this at every one of its four reports.
+them (`equiv_iff_no_cut`), so the report has infinitely many classes of prices exactly when it has infinitely many cut
+points (`infinite_classes_iff`).  An explanation that rejects nothing, of finite cost `C`, leaves at most `C + 2`
+classes for each report (`card_classes_le`), hence with `n` reports at most `(C + 2) ^ n` lists of classes, the record
+of `overwrite_all_iff` (`card_record_le`).  The example of `DoubleWithdrawal` attains this at every one of its four
+reports (`DoubleWithdrawal.card_record`).
+
+Two price lists with the same field whose prices are interchangeable at neither of two reports can be told apart by one
+withdrawal (`SharedCost.one_withdrawal`).
 -/
 
 set_option autoImplicit false
@@ -61,7 +66,6 @@ theorem infinite_classes_iff [Finite E] (i : ι) : Infinite (Quotient (P.classes
 variable {P} {f : E} {C : ℕ} (hD : P.D f = ∅) (hC : P.c f = C)
 include hD hC
 
-/-- The class of a price is known from the price capped at `C + 1`. -/
 theorem equiv_cap (i : ι) (p : ℕ∞) : P.Equiv i p (min p (C + 1)) := by
   rcases le_total p (C + 1) with h | h
   · rw [min_eq_left h]; exact P.equiv_refl i p
@@ -83,7 +87,6 @@ theorem card_classes_le (i : ι) : Finite (Quotient (P.classes i)) ∧ Nat.card 
     exact ⟨⟨n, by omega⟩, Quotient.sound (by have := (equiv_cap hD hC i p).symm; push_cast at hn; rwa [← hn] at this)⟩
   exact ⟨.of_surjective _ this, by simpa using Nat.card_le_card_of_surjective _ this⟩
 
-/-- The record of `overwrite_all_iff`, the class of every report's price, takes at most `(C + 2) ^ n` values. -/
 theorem card_record_le [Fintype ι] :
     Nat.card (∀ i, Quotient (P.classes i)) ≤ (C + 2) ^ Fintype.card ι := by
   rw [Nat.card_pi]
@@ -93,7 +96,6 @@ end Field
 
 namespace DoubleWithdrawal
 
-/-- The classes of every report's prices are `{0}`, `{1}`, `{2}` and the prices above 2. -/
 theorem equiv_iff (i : Fin 4) (a b : ℕ∞) : account.Equiv i a b ↔ min a 3 = min b 3 := by
   have cap (p : ℕ∞) : account.Equiv i p (min p 3) :=
     Field.equiv_cap (P := account) (f := 0) (C := 2) rfl rfl i p
@@ -128,8 +130,6 @@ theorem card_record : (∀ i, Nat.card (Quotient (account.classes i)) = 4) ∧
 
 end DoubleWithdrawal
 
-/-- Two price lists with the same field, whose prices are interchangeable at neither report, and which one withdrawal
-tells apart. -/
 theorem SharedCost.one_withdrawal : account.F ![2, 2] = account.F ![3, 1] ∧ ¬ account.Equiv 0 2 3 ∧
     ¬ account.Equiv 1 2 1 ∧ account.F (update ![2, 2] 1 0) ≠ account.F (update ![3, 1] 1 0) := by
   refine ⟨Set.ext fun b => ?_, fun h => ?_, fun h => ?_, fun h => ?_⟩

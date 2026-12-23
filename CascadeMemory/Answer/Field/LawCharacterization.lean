@@ -4,20 +4,22 @@ import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Order.Nat
 
 /-!
-# Which laws characterize the answer field?
+# Laws that characterize the answer field
 
 The answer field `Field Γ q = q '' Γ` is monotone, preserves binary unions, obeys the trace law and depends only on
 the values of `q` on `Γ`.  These laws do not characterize it (`Counterexamples.Φ_not_field`, in
 `LawCharacterizationLimits`).  Among the operators `Φ : Set M → Set A` on families:
 
 * `relational_iff`: `Φ` preserves **arbitrary** unions iff it is the image of a set-valued question
-  `R : M → Set A` (`Φ S = ⋃ m ∈ S, R m`).
+  `R : M → Set A` (`Φ S = ⋃ m ∈ S, R m`), that is, iff `Φ` is the additive extension
+  `Cascade.Sufficiency.PointDetermination.ext R` of some `R` (`ext_eq_biUnion`, in
+  `Observation/PointDetermination/Correspondences.lean`).
 * `field_iff`: `Φ` preserves arbitrary unions and sends each one-member family to a one-answer
   field iff `Φ = Field · q` for some question `q`, which is then unique (`question_unique`).
 * `finite_field_iff`: on a finite carrier, the empty law `Φ ∅ = ∅`, binary unions and the
   singleton law suffice.
 * `InfiniteCounterexample`: on `ℕ`, binary unions, the empty law, monotonicity and the singleton law do **not**
-  suffice: `Φ S = S` for finite `S`, `univ` otherwise.
+  suffice: `Φ S = S` for finite `S`, `univ` otherwise (`InfiniteCounterexample.not_field`).
 -/
 
 namespace Cascade.Answer.Field.LawCharacterization
@@ -25,7 +27,6 @@ open Cascade.Answer
 
 variable {M A : Type}
 
-/-- **Union-preserving operators are relational images.** -/
 theorem relational_iff (Φ : Set M → Set A) :
     (∀ 𝒮 : Set (Set M), Φ (⋃₀ 𝒮) = ⋃ S ∈ 𝒮, Φ S) ↔ ∃ R : M → Set A, ∀ S, Φ S = ⋃ m ∈ S, R m := by
   constructor
@@ -43,7 +44,6 @@ theorem relational_iff (Φ : Set M → Set A) :
     · rintro ⟨m, ⟨S, hS, hm⟩, ha⟩; exact ⟨S, hS, m, hm, ha⟩
     · rintro ⟨S, hS, m, hm, ha⟩; exact ⟨m, ⟨S, hS, hm⟩, ha⟩
 
-/-- **Characterization of the answer field**: arbitrary unions plus the singleton law. -/
 theorem field_iff (Φ : Set M → Set A) :
     ((∀ 𝒮 : Set (Set M), Φ (⋃₀ 𝒮) = ⋃ S ∈ 𝒮, Φ S) ∧ ∀ m, ∃ a, Φ {m} = {a}) ↔
       ∃ q : M → A, ∀ S, Φ S = Field S q := by
@@ -63,14 +63,12 @@ theorem field_iff (Φ : Set M → Set A) :
     · rintro ⟨m, ⟨S, hS, hm⟩, rfl⟩; exact ⟨S, hS, m, hm, rfl⟩
     · rintro ⟨S, hS, m, hm, rfl⟩; exact ⟨m, ⟨S, hS, hm⟩, rfl⟩
 
-/-- The question is recovered from its fields on one-member families. -/
 theorem question_unique {q q' : M → A} (h : ∀ S, Field S q = Field S q') : q = q' := by
   funext m
   have := h {m}
   simp only [Field, Set.image_singleton, Set.singleton_eq_singleton_iff] at this
   exact this
 
-/-- **Finite carriers**: the empty law, binary unions and the singleton law suffice. -/
 theorem finite_field_iff [Finite M] (Φ : Set M → Set A) :
     (Φ ∅ = ∅ ∧ (∀ S T, Φ (S ∪ T) = Φ S ∪ Φ T) ∧ ∀ m, ∃ a, Φ {m} = {a}) ↔
       ∃ q : M → A, ∀ S, Φ S = Field S q := by
@@ -105,7 +103,6 @@ theorem mono_law {S T : Set ℕ} (h : S ⊆ T) : Φ S ⊆ Φ T := by
 
 theorem singleton_law (m : ℕ) : Φ {m} = {m} := by simp [Φ]
 
-/-- **Binary unions do not characterize the field on an infinite carrier.** -/
 theorem not_field : ¬ ∃ q : ℕ → ℕ, ∀ S, Φ S = Field S q := by
   rintro ⟨q, hq⟩
   have hid : ∀ m, q m = m := fun m => by

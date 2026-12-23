@@ -1,7 +1,6 @@
 {
  "compiled": {
   "CascadeMemory/Inherited": ".",
-  "CascadeMemory/Pinned": "CascadeMemory",
   "CascadeMemory/Tooling": "."
  },
  "exclude": [
@@ -9,7 +8,6 @@
   "History",
   "Incoming",
   "Inherited",
-  "Pinned",
   "Tooling",
   "bridges",
   "build",

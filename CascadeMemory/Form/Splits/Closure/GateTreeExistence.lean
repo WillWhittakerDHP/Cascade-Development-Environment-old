@@ -5,15 +5,12 @@ import CascadeMemory.Form.Splits.Closure.MinimalCertificates
 # Existence of the canonical alternating tree
 
 If every coordinate is essential and finitely many coordinates fix each verdict, exactly one reduced
-`GateTree` presents the criterion (`existsUnique_gateTree`).  Finitely many coordinates satisfy the
-second hypothesis for all value types (`finiteExclusion_of_finite`).  Coordinates that are not essential
-can be dropped first (`exists_on_equipped`).  Recursion into the blocks ends
-because an infinite descent would give a configuration that no finite set of coordinates decides: every
-two steps have opposite gates, and coordinates left behind at them can force either verdict.
+`GateTree` presents the criterion (`existsUnique_gateTree`), a form of the Ashenhurst–Curtis or
+read-once decomposition.  Finitely many coordinates satisfy the second hypothesis for all value types
+(`finiteExclusion_of_finite`).  Coordinates that are not essential can be dropped first (`exists_on_equipped`).
 
-Uniqueness (`GateTree.unique`) needs no finiteness hypothesis.  For existence, finite exclusion of both the
-criterion and its complement is sufficient.  With infinitely many coordinates some hypothesis is needed even
-for a finest splitting (`Counterexamples.Infinite.no_finest`); no weaker sufficient one is established here.
+Uniqueness (`GateTree.unique`) needs no finiteness hypothesis.  With infinitely many coordinates some hypothesis is
+needed even for a finest splitting (`Counterexamples.Infinite.no_finest`).
 -/
 
 set_option autoImplicit false
@@ -51,7 +48,6 @@ structure Bad (C : Set (∀ i, X i)) : Prop where
   fail : FiniteExclusion Cᶜ
   no_tree : ¬ ∃ t : GateTree ι X, t.Reduced ∧ t.eval = C
 
-/-- A criterion without a tree has a proper finest splitting with a block without a tree. -/
 theorem Bad.exists_block {C : Set (∀ i, X i)} (h : Bad C) : ∃ g r, r ≠ ⊤ ∧
     SplitsS r (side g C) ∧ (side g C).Nonempty ∧ ∃ k : Quotient r, Bad (side g (onBlock k '' side g C)) ∧
       ∀ s, SplitsS s (onBlock k '' side g C) → s = ⊤ := by
@@ -201,7 +197,6 @@ theorem not_bad (C : Set (∀ i, X i)) : ¬ Bad C := by
   rw [← hS, ← hg] at hp'
   exact hr (hp' r hs)
 
-/-- Under finite exclusion a criterion depends only on its essential coordinates. -/
 theorem mem_of_eq_on_equipped {C : Set (∀ i, X i)} (hfe : FiniteExclusion C) {x y : ∀ i, X i}
     (h : ∀ i, Equipped Set.univ C i → x i = y i) (hx : x ∈ C) : y ∈ C := by
   classical
@@ -221,8 +216,6 @@ theorem mem_of_eq_on_equipped {C : Set (∀ i, X i)} (hfe : FiniteExclusion C) {
       · simp [hi])
     exact ha ⟨_, trivial, ih, _, trivial, fun j hj => by simp [hj], hn⟩
 
-/-- **Dropping inessential coordinates**: the criterion is one on its essential coordinates, all of
-them essential there. -/
 theorem exists_on_equipped {C : Set (∀ i, X i)} (hfe : FiniteExclusion C) :
     ∃ D : Set (∀ i : {i // Equipped Set.univ C i}, X i.1),
       (∀ i, Equipped Set.univ D i) ∧ ∀ x, x ∈ C ↔ (fun i : {i // Equipped Set.univ C i} => x i.1) ∈ D := by
@@ -235,8 +228,6 @@ theorem exists_on_equipped {C : Set (∀ i, X i)} (hfe : FiniteExclusion C) :
   exact ⟨_, trivial, (h x).1 hx, _, trivial, fun j hj => hxy j.1 fun e => hj (Subtype.ext e),
     fun e => hy ((h y).2 e)⟩
 
-/-- **The canonical tree.**  If every coordinate is essential and finitely many coordinates fix each
-verdict, exactly one reduced alternating tree presents the criterion. -/
 theorem existsUnique_gateTree {C : Set (∀ i, X i)} (hC : ∀ i, Equipped Set.univ C i)
     (hpass : FiniteExclusion C) (hfail : FiniteExclusion Cᶜ) :
     ∃! t : GateTree ι X, t.Reduced ∧ t.eval = C := by

@@ -6,7 +6,9 @@ import Cascade.Answer.Field
 
 Reading `r` of a record leaves the situations `ι r`, and `C` is the set of pairs of readings that go together.
 `joint` reads the two records by one pair of `C`; `separate` lets each record use a reading from a different pair.
-A product `C` is `Cascade.Assembly.Rect`.  Which pairs belong to `C` is supplied.
+A product `C` is `Cascade.Assembly.Rect`.  The two agree for all situations and readings exactly when `C` is a product
+(`joint_eq_separate_iff`).  Otherwise `joint` can answer oppositely under two sets `C` that `separate` does not
+distinguish (`answers_differ`), and can be empty where `separate` is not (`separate_hides_inconsistency`).
 -/
 
 namespace Cascade.Answer.Readings.CoherentReadings
@@ -69,7 +71,7 @@ def same : Set (Bool × Bool) := {r | r.1 = r.2}
 /-- Opposite conventions. -/
 def opposite : Set (Bool × Bool) := {r | r.1 = !r.2}
 
-/-- Do the two values agree? -/
+/-- Whether the two values agree. -/
 def agree (m : Bool × Bool) : Bool := m.1 == m.2
 
 theorem answers_differ :

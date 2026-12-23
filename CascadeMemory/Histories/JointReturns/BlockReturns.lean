@@ -4,15 +4,14 @@ import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 # Blocks of shared occurrences and possible joint returns
 
 * `block A B x i`: the number of shared occurrences among the first `i` letters of `x`.
-* `consistentCut_iff_block` (block lemma): for a joinable pair, a cut is consistent iff it is a cut
-  and the two prefixes have the same number of shared occurrences.
-* `joint_return_iff_blocks`: some realizing joint word has a joint return iff one part returns
-  within one block (`ReturnWithinBlock`), or both parts return between the same two blocks
-  (`CrossReturn`).
-* `joint_return_of_one_shared`: with exactly one shared occurrence, part-wise returns always give
-  a possible joint return.
-* `Examples.SharedOccurrences.two_shared_no_joint_return`: with two shared occurrences, each part
-  can return while no realizing word has a joint return.
+* `consistentCut_iff_block`: for a joinable pair, a cut is consistent iff it is a cut and the two prefixes have the
+  same number of shared occurrences.
+* `joint_return_iff_blocks`: for a joinable pair, some realizing joint word has a joint return iff one part returns
+  within one block (`ReturnWithinBlock`), or both parts return between the same two blocks (`CrossReturn`).
+* `joint_return_of_one_shared`: with exactly one shared occurrence, if each part returns along its own word, some
+  realizing joint word has a joint return.
+* `Examples.SharedOccurrences.two_shared_no_joint_return`: with two shared occurrences, each part can return while no
+  realizing word has a joint return.
 -/
 
 set_option autoImplicit false
@@ -25,8 +24,6 @@ open JointReturns (exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos
 
 variable {L : Type}
 
-/-- A discrete intermediate value property: a function starting at `0` that increases by at most
-one per step takes every value below its value at `m`, at some point `≤ m`. -/
 theorem exists_eq_of_step (f : ℕ → ℕ) (h0 : f 0 = 0) (hs : ∀ i, f (i + 1) ≤ f i + 1) :
     ∀ m n, n ≤ f m → ∃ k ≤ m, f k = n := by
   intro m
@@ -68,14 +65,11 @@ theorem block_succ_le (x : List L) (i : ℕ) : block A B x (i + 1) ≤ block A B
     (List.length_filter_le _ _).trans (by cases x[i]? <;> simp)
   omega
 
-/-- Every block index up to the total number of shared occurrences is attained at some position. -/
 theorem exists_block_eq (x : List L) {n : ℕ} (hn : n ≤ (proj (fun a => A a ∧ B a) x).length) :
     ∃ k ≤ x.length, block A B x k = n :=
   exists_eq_of_step (block A B x) (block_zero A B x) (block_succ_le A B x) x.length n
     (by rw [block_length]; exact hn)
 
-/-- **Block lemma.**  For a joinable pair (equal shared projections), a cut is consistent iff its
-two prefixes contain the same number of shared occurrences. -/
 theorem consistentCut_iff_block {u v : List L} (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v)
     (c : ℕ × ℕ) :
     ConsistentCut A B u v c ↔ IsCut u v c ∧ block A B u c.1 = block A B v c.2 := by
@@ -101,10 +95,6 @@ def CrossReturn {X Y : Type} (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : 
     sA a₁ = sA a₂ ∧ sB b₁ = sB b₂ ∧ block A B u a₁ = block A B v b₁ ∧
     block A B u a₂ = block A B v b₂
 
-/-- **Occurrence characterization of a possible joint return.**  For a joinable pair `(u, v)`
-(`u` over `A`, `v` over `B`) with local state sequences `sA`, `sB` (indexed by prefix length),
-some realizing joint word has a joint return iff `A` returns within one block, or `B` returns within
-one block, or both return between the same two blocks. -/
 theorem joint_return_iff_blocks {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a)
     (hv : ∀ b ∈ v, B b) (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
     PossibleReturn A B u v sA sB ↔
@@ -148,8 +138,6 @@ theorem joint_return_iff_blocks {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A
           ⟨⟨by show a₁ ≤ u.length; omega, by show b₁ ≤ v.length; omega⟩, e₁⟩
       · exact (consistentCut_iff_block A B hj _).2 ⟨⟨ha₂, hb₂⟩, e₂⟩
 
-/-- **One shared occurrence suffices.**  If the joinable pair has exactly one shared occurrence and
-each part returns somewhere along its own word, some realizing joint word has a joint return. -/
 theorem joint_return_of_one_shared {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a)
     (hv : ∀ b ∈ v, B b) (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y)
     (h1 : (proj (fun a => A a ∧ B a) u).length = 1)
@@ -174,7 +162,7 @@ theorem joint_return_of_one_shared {X Y : Type} {u v : List L} (hu : ∀ a ∈ u
 
 end
 
-/-! ## Witnesses -/
+/-! ## Examples -/
 
 namespace Examples.SharedOccurrences
 
@@ -189,9 +177,6 @@ def sA : ℕ → ℕ := fun i => if i = 1 then 1 else 0
 first). -/
 def sB : ℕ → ℕ := fun i => if i = 2 then 1 else 0
 
-/-- **Two shared occurrences can block.**  All letters shared (`all`), `u = v = [true, true]`: the
-pair is joinable with two shared occurrences, each part returns along its word, and no realizing
-joint word has a joint return. -/
 theorem two_shared_no_joint_return :
     proj (fun a => all a ∧ all a) [true, true] = proj (fun a => all a ∧ all a) [true, true] ∧
     (proj (fun a => all a ∧ all a) [true, true]).length = 2 ∧
@@ -215,8 +200,6 @@ def sA3 : ℕ → ℕ := fun i => if i = 1 then 1 else 0
 /-- States `0, 1, 0` along `v = [2, 1, 2]`, over the alphabet `B3 = {1, 2}`. -/
 def sB3 : ℕ → ℕ := fun i => if i = 1 then 1 else 0
 
-/-- One shared occurrence, the letter `1`, which both returns straddle.  The first part is
-`joint_return_of_one_shared`; the second exhibits a word with a return, at prefixes `0` and `3`. -/
 theorem one_shared_example :
     PossibleReturn A3 B3 [0, 1, 0] [2, 1, 2] sA3 sB3 ∧
     (Realizes A3 B3 [0, 2, 1, 0, 2] [0, 1, 0] [2, 1, 2] ∧

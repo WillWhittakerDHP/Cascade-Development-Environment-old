@@ -5,11 +5,10 @@ import Mathlib
 
 An exchange in which either side may speak next, one bit at a time, distinguishes at most `2 ^ depth` pairs of inputs no
 two of which can share a rectangle of equal results (`Exchange.card_le_of_fooling`).  When any set of `k ≥ 1` boundary
-values may open on either side of a cut, deciding whether both can be open takes `k + 1` bits (`isLeast_depth_meets`):
-what one side can say in `k` bits, followed by the answer, and no interaction improves on it.
-If a side knows in advance what opens on the other, one bit, the answer, is enough.
+values may open on either side of a cut, deciding whether both can be open takes `k + 1` bits (`isLeast_depth_meets`),
+which one side's set in `k` bits, followed by the answer, attains (`Exchange.exists_send_then_reply`).
 
-If one side is known to open at a single value, it matters who speaks first.  That side can name its value in `c` bits
+If one side is known to open at a single value, that side can name its value in `c` bits
 and have a one-bit reply iff `k ≤ 2 ^ c` (`RequestReply.exists_correct_iff`), whereas a message from the other side
 needs `2 ^ k` values, which is `k` bits (`OneWayCut.exists_message_to_single_iff`).
 -/
@@ -63,7 +62,6 @@ theorem card_le_of_fooling (P : Exchange X Y Z) (s : Finset (X × Y))
       rintro p ⟨hp, ep⟩ q ⟨hq, eq⟩
       simpa [run, ep, eq] using h p hp q hq
 
-/-- One side sends `m x` and the other replies. -/
 theorem exists_send_then_reply {c : ℕ} (m : X → Fin c → Bool) (g : (Fin c → Bool) → Y → Bool) :
     ∃ P : Exchange X Y Bool, P.depth = c + 1 ∧ ∀ x y, P.run x y = g (m x) y := by
   induction c with
@@ -86,7 +84,8 @@ theorem isLeast_depth_meets {k : ℕ} (hk : 1 ≤ k) :
       (insert (Finset.univ, Finset.univ) (Finset.univ.image fun A : Finset (Fin k) => (A, Aᶜ))) (by
         have : (Finset.univ : Finset (Fin k)).Nonempty := ⟨⟨0, hk⟩, Finset.mem_univ _⟩
         have dis (A B : Finset (Fin k)) (h₁ : ¬ (A ∩ Bᶜ).Nonempty) (h₂ : ¬ (B ∩ Aᶜ).Nonempty) : A = B := by
-          simp only [Finset.not_nonempty_iff_eq_empty, ← Finset.sdiff_eq_inter_compl, Finset.sdiff_eq_empty_iff_subset] at h₁ h₂
+          simp only [Finset.not_nonempty_iff_eq_empty, ← Finset.sdiff_eq_inter_compl,
+            Finset.sdiff_eq_empty_iff_subset] at h₁ h₂
           exact h₁.antisymm h₂
         simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and, h]
         rintro _ (rfl | ⟨A, rfl⟩) _ (rfl | ⟨B, rfl⟩) h₁ h₂ h₃

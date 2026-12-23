@@ -10,8 +10,11 @@ Tests: `A` reads `a`, no effect; `B` reads `b`, sets `c := false`; `C` reads `c`
 A knowledge cell is a list of pairs `(original, current)`; performing `e` with reading `y`
 keeps the pairs whose current state reads `y` and applies the effect to the current state.
 
-Settling notions are defined without any depth bound (arbitrary finite trees / plans);
-depth-2 sufficiency is then proved.
+Trees and plans are finite, of any depth. Of the 256 Boolean targets 36 are settled by a tree (`card_adSettle`) and 28
+by a fixed plan (`card_fixSettle`), and depth 2 suffices for each (`adSettle_iff_depth_le_two`,
+`fixSettle_iff_length_le_two`). If `a` is disclosed only after `k ≥ 1` destructive tests, the targets that can be
+settled are those of the fixed plans (`lateSettle_iff_fixSettle`); for `k = 1` they are those for which one destructive
+test leaves both slices settleable (`lateSettle_one_iff_W`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.DestructiveSettling
@@ -96,6 +99,7 @@ theorem diag_mem_H0 (x : X) : (x, x) ∈ H0 := mem_H0_iff.2 rfl
 
 /-! ## Adaptive strategies (decision trees of any depth) -/
 
+/-- `AdaptivePlans.Tree Test Bool` with the continuations after `false` and `true` written out as `t0` and `t1`. -/
 inductive Tree
   | leaf
   | node (e : Test) (t0 t1 : Tree)
@@ -121,11 +125,9 @@ theorem Tree.settles_iff_ok (t : Tree) (H : Cell) (f : X → Bool) : t.Settles H
 
 def AdSettleFrom (H : Cell) (f : X → Bool) : Prop := ∃ t : Tree, t.Settles H f
 
-/-- `f` is adaptively settleable (no depth bound in the definition). -/
+/-- Some tree of any depth settles `f` from the initial cell. -/
 def AdSettle (f : X → Bool) : Prop := AdSettleFrom H0 f
 
-/-- Twins: two pairs with the same current state and different target values on their
-originals can never be separated, so no tree settles the target from a cell containing both. -/
 theorem Tree.not_settles_of_twins {f : X → Bool} {x x' : X} (hf : f x ≠ f x') :
     ∀ (t : Tree) (H : Cell) (z : X), (x, z) ∈ H → (x', z) ∈ H → ¬ t.Settles H f := by
   intro t
@@ -160,9 +162,7 @@ instance (f : X → Bool) (α : Bool) : Decidable (SliceC f α) := by unfold Sli
 * adaptive (`adSettle_iff_slices`): each `a`-slice is unary in `b` or unary in `c`
   (6 functions per slice), `∀ α, SliceB f α ∨ SliceC f α`;
 * fixed plans (`fixSettle_iff_slices`): the same coordinate serves both slices (`f` depends only on
-  `(a,b)` or only on `(a,c)`), `(∀ α, SliceB f α) ∨ (∀ α, SliceC f α)`.
-
-They are stated as theorems about `AdSettle` and `FixSettle`, not as separate notions. -/
+  `(a,b)` or only on `(a,c)`), `(∀ α, SliceB f α) ∨ (∀ α, SliceC f α)`. -/
 
 theorem sliceB_and_sliceC_of_settles {f : X → Bool} {α : Bool} {H : Cell}
     (hH : ∀ b c, ((α, b, c), (α, b, c)) ∈ H) (h : settles H f = true) :
@@ -170,8 +170,6 @@ theorem sliceB_and_sliceC_of_settles {f : X → Bool} {α : Bool} {H : Cell}
   rw [settles_iff] at h
   exact ⟨fun b => h _ (hH b false) _ (hH b true), fun c => h _ (hH false c) _ (hH true c)⟩
 
-/-- Upper bound, any depth: from a cell containing the whole identity `α`-slice,
-a settling tree forces `SliceB f α ∨ SliceC f α`. -/
 theorem slice_of_tree {f : X → Bool} (α : Bool) :
     ∀ (t : Tree) (H : Cell), (∀ b c, ((α, b, c), (α, b, c)) ∈ H) → t.Settles H f →
       SliceB f α ∨ SliceC f α := by
@@ -205,8 +203,7 @@ theorem slice_of_tree {f : X → Bool} (α : Bool) :
       · exact Tree.not_settles_of_twins hne t0 _ _ h1 h2 h.1
       · exact Tree.not_settles_of_twins hne t1 _ _ h1 h2 h.2
 
-
-/-! Encoding targets by their 8 values (used only to run finite checks over all 256 targets). -/
+/-! Targets encoded by their 8 values, for finite checks over all 256 targets. -/
 
 abbrev B8 := Bool × Bool × Bool × Bool × Bool × Bool × Bool × Bool
 
@@ -235,7 +232,6 @@ def b8Equiv : (X → Bool) ≃ B8 where
   left_inv := ofB8_toB8
   right_inv := by rintro ⟨b0, b1, b2, b3, b4, b5, b6, b7⟩; rfl
 
-/-- Transfer a statement checked on all 256 encoded targets to every target. -/
 theorem forall_target {P : (X → Bool) → Prop} (h : ∀ v : B8, P (ofB8 v)) (f : X → Bool) : P f := by
   have := h (toB8 f); rwa [ofB8_toB8] at this
 
@@ -255,12 +251,10 @@ theorem adTree_settles {f : X → Bool} (h : ∀ α, SliceB f α ∨ SliceC f α
   rw [Tree.settles_iff_ok]
   exact forall_target (P := fun f => (∀ α, SliceB f α ∨ SliceC f α) → (adTree f).ok H0 f = true) adTree_ok_all f h
 
-/-- **Characterization (adaptive).** -/
 theorem adSettle_iff_slices (f : X → Bool) : AdSettle f ↔ ∀ α, SliceB f α ∨ SliceC f α :=
   ⟨fun ⟨t, ht⟩ α => slice_of_tree α t H0 (fun b c => diag_mem_H0 _) ht,
    fun h => ⟨_, adTree_settles h⟩⟩
 
-/-- **Depth 2 suffices**. -/
 theorem adSettle_iff_depth_le_two (f : X → Bool) :
     AdSettle f ↔ ∃ t : Tree, t.depth ≤ 2 ∧ t.Settles H0 f :=
   ⟨fun h => ⟨_, adTree_depth f, adTree_settles ((adSettle_iff_slices f).1 h)⟩,
@@ -284,7 +278,7 @@ def runPlan : List Test → Cell → List Cell
 def PlanSettles (p : List Test) (H : Cell) (f : X → Bool) : Prop :=
   ∀ K ∈ runPlan p H, settles K f = true
 
-/-- `f` is settled by some fixed plan (no length bound in the definition). -/
+/-- Some fixed plan of any length settles `f` from the initial cell. -/
 def FixSettle (f : X → Bool) : Prop := ∃ p : List Test, PlanSettles p H0 f
 
 def planOK (p : List Test) (H : Cell) (f : X → Bool) : Bool := (runPlan p H).all fun K => settles K f
@@ -315,9 +309,6 @@ def firstDestr : List Test → Option Test
   | .A :: p => firstDestr p
   | e :: _ => some e
 
-/-- Upper bound for plans of any length: from a cell containing the identity `α`-slice,
-a settling plan forces `SliceB` unless its first destructive test is `C`, and `SliceC`
-unless it is `B`. -/
 theorem slice_of_plan {f : X → Bool} (α : Bool) :
     ∀ (p : List Test) (H : Cell), (∀ b c, ((α, b, c), (α, b, c)) ∈ H) → PlanSettles p H f →
       (firstDestr p ≠ some .C → SliceB f α) ∧ (firstDestr p ≠ some .B → SliceC f α) := by
@@ -398,12 +389,10 @@ theorem fixPlan_settles {f : X → Bool} (h : (∀ α, SliceB f α) ∨ (∀ α,
   exact forall_target (P := fun f => ((∀ α, SliceB f α) ∨ (∀ α, SliceC f α)) → planOK (fixPlan f) H0 f = true)
     fixPlan_ok_all f h
 
-/-- **Characterization (fixed plans).** -/
 theorem fixSettle_iff_slices (f : X → Bool) :
     FixSettle f ↔ (∀ α, SliceB f α) ∨ (∀ α, SliceC f α) :=
   ⟨slices_of_fixSettle, fun h => ⟨_, fixPlan_settles h⟩⟩
 
-/-- **Length 2 suffices** for fixed plans. -/
 theorem fixSettle_iff_length_le_two (f : X → Bool) :
     FixSettle f ↔ ∃ p : List Test, p.length ≤ 2 ∧ PlanSettles p H0 f :=
   ⟨fun h => ⟨_, fixPlan_length f, fixPlan_settles ((fixSettle_iff_slices f).1 h)⟩,
@@ -419,20 +408,17 @@ theorem card_subtype_via_B8 (P : (X → Bool) → Prop) [DecidablePred P] :
   Fintype.card_congr (b8Equiv.subtypeEquiv fun f => by
     show P f ↔ P (ofB8 (toB8 f)); rw [ofB8_toB8])
 
-/-- The `16 + 16 - 4` decomposition of the fixed-plan set. -/
 theorem card_fixSettle_parts :
     Fintype.card {f : X → Bool // ∀ α, SliceB f α} = 16 ∧
     Fintype.card {f : X → Bool // ∀ α, SliceC f α} = 16 ∧
     Fintype.card {f : X → Bool // (∀ α, SliceB f α) ∧ (∀ α, SliceC f α)} = 4 := by
   refine ⟨?_, ?_, ?_⟩ <;> rw [card_subtype_via_B8] <;> decide +kernel
 
-/-- Exactly 36 of the 256 targets are adaptively settleable. -/
 theorem card_adSettle : (Finset.univ.filter AdSettle).card = 36 := by
   rw [Finset.filter_congr (fun f _ => adSettle_iff_slices f), ← Fintype.card_subtype,
     card_subtype_via_B8]
   decide
 
-/-- Exactly 28 of the 256 targets are settleable by a fixed plan. -/
 theorem card_fixSettle : (Finset.univ.filter FixSettle).card = 28 := by
   rw [Finset.filter_congr (fun f _ => fixSettle_iff_slices f), ← Fintype.card_subtype,
     card_subtype_via_B8]
@@ -441,7 +427,11 @@ theorem card_fixSettle : (Finset.univ.filter FixSettle).card = 28 := by
 theorem card_targets : Fintype.card (X → Bool) = 256 := by
   rw [Fintype.card_congr b8Equiv]; decide +kernel
 
-/-! ## The witness `if a then b else c` -/
+/-! ## The witness `if a then b else c`
+
+A tree settles it and no fixed plan does. In terms of transcripts, with tests `0`, `1`, `2` for `A`, `B`, `C`, these are
+`destructive_adaptive_resolves` and `destructive_no_fixed_plan`. For every target the two formulations agree
+(`AdaptivePlans.Triple.adSettle_iff`, `AdaptivePlans.Triple.fixSettle_iff`). -/
 
 def w (x : X) : Bool := if x.1 then x.2.1 else x.2.2
 
@@ -586,16 +576,12 @@ theorem lateSettle_of_slices {f : X → Bool} (h : (∀ α, SliceB f α) ∨ (�
       subst ha hc
       cases b <;> cases b' <;> first | rfl | exact h a c | exact (h a c).symm
 
-/-- For every `k ≥ 1`, a guaranteed late-disclosure strategy exists
-iff `f` is settled by a fixed plan (same set). -/
 theorem lateSettle_iff_fixSettle {k : Nat} (hk : 1 ≤ k) (f : X → Bool) :
     LateSettle k f ↔ FixSettle f := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
   rw [fixSettle_iff_slices]
   exact ⟨slices_of_lateSettle, fun h => lateSettle_of_slices h j⟩
 
-/-- With disclosure right after the first destructive test, a
-guaranteed settling strategy exists iff `W_false(f) ∩ W_true(f)` is nonempty. -/
 theorem lateSettle_one_iff_W (f : X → Bool) :
     LateSettle 1 f ↔ ∃ e, InW false f e ∧ InW true f e := by
   constructor
@@ -629,7 +615,6 @@ theorem lateSettle_one_iff_W (f : X → Bool) :
     exact ⟨.test e he (.disclose fun a => T a false) (.disclose fun a => T a true),
       fun a => hT a false, fun a => hT a true⟩
 
-/-- The W criterion picks out exactly the fixed-plan set. -/
 theorem W_iff_fixSettle (f : X → Bool) :
     (∃ e, InW false f e ∧ InW true f e) ↔ FixSettle f :=
   (lateSettle_one_iff_W f).symm.trans (lateSettle_iff_fixSettle le_rfl f)
@@ -637,23 +622,22 @@ theorem W_iff_fixSettle (f : X → Bool) :
 instance (k : Nat) : DecidablePred (LateSettle (k + 1)) :=
   fun f => decidable_of_iff _ (lateSettle_iff_fixSettle (Nat.le_add_left 1 k) f).symm
 
-/-- For every delay `k + 1 ≥ 1`, exactly 28 targets, and the set equals the
-fixed-plan set. -/
 theorem card_lateSettle (k : Nat) : (Finset.univ.filter (LateSettle (k + 1))).card = 28 ∧
     Finset.univ.filter (LateSettle (k + 1)) = Finset.univ.filter FixSettle := by
   have hset : Finset.univ.filter (LateSettle (k + 1)) = Finset.univ.filter FixSettle :=
     Finset.filter_congr (fun f _ => lateSettle_iff_fixSettle (Nat.le_add_left 1 k) f)
   exact ⟨hset ▸ card_fixSettle, hset⟩
 
-/-! ## What `B` loses, however late `a` is learned -/
+/-! ## What `B` loses, however late `a` is learned
+
+Once `B` is performed, nothing settles the witness on the originals with `a = false`, whether that is known before `B`,
+disclosed after it or read by `A` after it, though `C` would have settled it before. -/
 
 theorem twins_B : Test.read .B (false, false, false) = Test.read .B (false, false, true) ∧
     Test.eff .B (false, false, false) = Test.eff .B (false, false, true) := by decide
 
 theorem witness_differs_on_twins : w (false, false, false) ≠ w (false, false, true) := by decide
 
-/-- After `B` performed on the `a = false` cell, no continuation settles the witness, for either
-reading. -/
 theorem no_continuation_after_B (y : Bool) : ¬ AdSettleFrom (step .B y (restrict false H0)) w := by
   have h1 : ((false, y, false), (false, y, false)) ∈ step .B y (restrict false H0) :=
     mem_step (e := .B) (mem_restrict_iff.2 ⟨diag_mem_H0 _, rfl⟩)
@@ -661,7 +645,6 @@ theorem no_continuation_after_B (y : Bool) : ¬ AdSettleFrom (step .B y (restric
     mem_step (e := .B) (mem_restrict_iff.2 ⟨diag_mem_H0 _, rfl⟩)
   exact not_adSettleFrom_of_twins h1 h2 (by simp [w])
 
-/-- Same when `a = false` is established only after `B` (disclosure / later restriction). -/
 theorem no_continuation_after_B_then_disclosed (y : Bool) :
     ¬ AdSettleFrom (restrict false (step .B y H0)) w := by
   have h1 : ((false, y, false), (false, y, false)) ∈ restrict false (step .B y H0) :=
@@ -670,7 +653,6 @@ theorem no_continuation_after_B_then_disclosed (y : Bool) :
     mem_restrict_iff.2 ⟨mem_step (e := .B) (diag_mem_H0 _), rfl⟩
   exact not_adSettleFrom_of_twins h1 h2 (by simp [w])
 
-/-- Same when `a = false` is established later by performing `A`. -/
 theorem no_continuation_after_B_then_A (y : Bool) :
     ¬ AdSettleFrom (step .A false (step .B y H0)) w := by
   have h1 : ((false, y, false), (false, y, false)) ∈ step .A false (step .B y H0) :=
@@ -679,17 +661,14 @@ theorem no_continuation_after_B_then_A (y : Bool) :
     mem_step (e := .A) (x := (false, y, false)) (mem_step (e := .B) (diag_mem_H0 (false, y, true)))
   exact not_adSettleFrom_of_twins h1 h2 (by simp [w])
 
-/-- Before `B`, the same cell was settleable (by `C`). -/
 theorem settleable_before_B : AdSettleFrom (restrict false H0) w :=
   ⟨.node .C .leaf .leaf, by rw [Tree.settles_iff_ok]; decide⟩
 
-/-- The performed `B` reading does settle the original `b`. -/
 theorem b_settled_by_B (y : Bool) :
     settles (step .B y H0) (fun x => x.2.1) = true ∧
     settles (step .B y (restrict false H0)) (fun x => x.2.1) = true := by
   cases y <;> decide
 
-/-- The W sets of the witness: `W_false = {C}`, `W_true = {B}`, disjoint. -/
 theorem witness_W :
     InW false w .C ∧ ¬ InW false w .B ∧ InW true w .B ∧ ¬ InW true w .C := by
   refine ⟨⟨by decide, fun y => ⟨.leaf, by cases y <;> rfl⟩⟩,

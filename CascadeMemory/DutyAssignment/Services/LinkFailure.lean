@@ -3,18 +3,15 @@ import CascadeMemory.DutyAssignment.Services.DivisionWindowChoice
 import CascadeMemory.DutyAssignment.Services.VerdictClassifier
 
 /-!
-# A failed link between two parts, and what a duty on the link can say
+# A failed link between two parts, and a duty on the link
 
-The lost call `(m, s, r, d) = (1, 1, 0, 0)` under four readings of the step from sending to receipt; the limit of the
-channel's duty `s → r`, which clears the intended nights and faults a success; and a connection that was never
-installed, whose missing duty is on the configuration and not on the channel.  The pump's duty can be
-undetermined in each of the three ways of `undetermined_iff_field`, according to whether the evidence leaves open
-receipt, delivery or both.
-
-Two questions stay open.  What warrants assigning the duty to the connection rather than to an endpoint?  And what
-identifies a connection as the same through subdivision, break, repair or rerouting, where its endpoints do not?  To
-state them, a warrant for a bearer and a criterion of persistence for a connection have to be supplied; the assignments
-here, and the identity of the channel, are given.
+The lost call `(m, s, r, d) = (1, 1, 0, 0)` fails the service.  It breaches no duty when the link is unassigned, is no
+history when sending and receipt are one event, is excluded by the transmission law, and is a breach located to the
+channel when the channel has the duty `s → r` (`lost_call_readings`).  That duty is sound beside `m → s` and `r → d` and
+clears the two intended nights, while no sound rule on `(s, r)` clears every success
+(`channel_duty_clears_only_intended`).  With a coordinate for the presence of a connection, the lost call without one
+breaches only the configuration's duty, and with one only the channel's (`missing_connection_vs_lost_call`).  The pump's
+duty can be undetermined in each of the three ways of `undetermined_iff_field` (`undetermined_kinds_occur`).
 -/
 
 set_option autoImplicit false
@@ -23,9 +20,6 @@ namespace Cascade.DutyAssignment.Services.Division
 
 open WindowChoice LawTransport Correspondence.Transfer.FamilyTransfer
 
-/-- The lost call fails the service.  With the link unassigned it breaches no duty; with sending and receipt one
-event no history realizes it; a transmission law excludes it, so observing it leaves no admitted case; with the link
-a duty it is a breach, located to the channel. -/
 theorem lost_call_readings :
     h3 ∉ W ∧ (∀ j, h3 ∈ dutyB j) ∧ h3 ∉ Set.range embA ∧ {h3} ∩ ΓLaw = ∅ ∧
       ∀ K, LocatedTo {h3} chain K ↔ .channel ∈ K := by
@@ -40,16 +34,12 @@ theorem lost_call_readings :
     · exact hj
     · simp [h3, chain, imp] at hn
 
-/-- Evidence of each undetermined kind for the pump's duty: receipt unknown without delivery, receipt known with
-delivery unknown, and the mixture. -/
 theorem undetermined_kinds_occur [DecidablePred called] [DecidablePred delivered] :
     Answer.Field Eunk (polar called delivered) = {.no, .inapplicable} ∧
       Answer.Field {mk true true true true, mk true true true false} (polar called delivered) = {.no, .yes} ∧
       Answer.Field (insert (mk true true true true) Eunk) (polar called delivered) = {.no, .yes, .inapplicable} := by
   simp [Answer.Field, Eunk, polar, called, delivered, Set.image_insert_eq, Set.insert_comm, Set.pair_comm]
 
-/-- Beside `m → s` and `r → d`, the duty `s → r` is a rule on `(s, r)`, is not idle, is sound and clears the two
-intended nights; no sound rule on `(s, r)` clears every success. -/
 theorem channel_duty_clears_only_intended :
     let L := imp .m .s ∩ imp .r .d
     let p : Hist → Bool × Bool := fun x => (x .s, x .r)
@@ -62,8 +52,7 @@ theorem channel_duty_clears_only_intended :
     exact h3_not_W (hs h3 (by simp [h3, imp]) (hc ⟨mk false true false false, by simp [imp, W], rfl⟩))
 
 /-- The chain duties with one more coordinate, `none`: a connection is in place.  Keeping it in place is the
-configuration's duty (`none`), borne by whoever controls the configuration; the channel owes `s → r` only of a
-connection that is there. -/
+configuration's duty (`none`); the channel owes `s → r` only of a connection that is there. -/
 def connectedChain : Option Three → Set (Option Coord → Bool)
   | none => {x | x none = true}
   | some .channel => {x | x none = true → x ∘ some ∈ chain .channel}
@@ -76,8 +65,6 @@ theorem connectedChain_sound : (⋂ j, connectedChain j) ⊆ {x | x ∘ some ∈
     | .channel => h (some .channel) (h none)
     | .pump => h (some .pump)⟩
 
-/-- The lost call without and with a connection: the first breaches only the configuration's duty, the second only
-the channel's, though the two agree on `m, s, r, d`. -/
 theorem missing_connection_vs_lost_call (c : Bool) (K : Set (Option Three)) :
     LocatedTo {fun i => i.elim c h3} connectedChain K ↔ (if c then some .channel else none) ∈ K := by
   simp only [LocatedTo, Set.mem_singleton_iff, forall_eq]

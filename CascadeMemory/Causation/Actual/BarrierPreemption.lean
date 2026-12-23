@@ -9,10 +9,10 @@ with the production variables of the Halpern–Pearl rock-throwing analysis:
 * order 0-then-1:  `S0 = B0`,           `S1 = ¬S0 ∧ B1`
 * order 1-then-0:  `S1 = B1`,           `S0 = ¬S1 ∧ B0`
 
-Variables open to intervention, indexed 0..3: `B0, B1, S0, S1` (`Stop` itself is the effect; adding it
-to `W` cannot help any AC2 clause because its actual value is `true`).  Context: both barriers closed.
-A vector over the four variables is a 4-tuple of `Bool`; `all4` lists all 16.  The Halpern–Pearl (HP) clauses are
-Bool-valued, so they can be decided by kernel evaluation.  `ProductionVariables.lean` shows that they name the
+Variables open to intervention, indexed 0..3: `B0, B1, S0, S1` (`Stop` itself is the effect; allowing it to be set
+changes no verdict, `modified_sol_iff` and `updated_sol_iff` in `ProductionVariables.lean`).  Context: both barriers
+closed. A vector over the four variables is a 4-tuple of `Bool`; `all4` lists all 16.  The Halpern–Pearl (HP) clauses
+are Bool-valued, so they can be decided by kernel evaluation.  `ProductionVariables.lean` shows that they name the
 barrier that arrested the cart (`cause_iff_arrester`), although the two orders agree on `Stop` under every
 intervention (`stopOf_eq`).
 -/

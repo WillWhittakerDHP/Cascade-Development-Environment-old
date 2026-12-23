@@ -4,20 +4,17 @@ import CascadeMemory.Histories.RunGrouping.Runs
 # Which families of gap sets evidence can leave
 
 A gap can be interrupted only if some time lies strictly inside it; in slots, two observations in adjacent slots leave
-none, and in a dense order every gap has one.  Being on at the observations restricts no further.  Every set of such
-gaps is the gap set of a history (`exists_gaps_eq`), so evidence that is a condition on the gap set admits exactly the
-sets satisfying it, and every family of such sets is left by some evidence (`exists_histories_iff`). A total of exactly
-`N` runs, with times free after the last observation, excludes just the sets with more than `N` met runs
-(`exists_encard_runs_eq_iff`).  Offset evidence restricts no further when the pattern may be any: over the integers,
-every family of such sets is exactly what some one pattern, known except for its offset, leaves
-(`exists_pattern_offsets`).  A given pattern leaves only the gap sets of its own translates, and a known number of runs
-in the pattern does restrict the families (`PatternOffsets`).
+none, and in a dense order every gap has one.  Every set of such gaps is the gap set of a history that is on at the
+observations, off outside the observed span, and has no unmet run (`exists_gaps_eq`), and every family of such sets is
+left by some set of histories (`exists_histories_iff`).  A total of exactly `N` runs, with times free after the last
+observation, excludes just the sets with more than `N` met runs (`exists_encard_runs_eq_iff`).  Over the integers, every
+family of such sets is what the translates of some one pattern that are on at the observations leave
+(`exists_pattern_offsets`); `PatternOffsets` treats patterns with a known number of runs.
 
-Limits on durations do restrict further.  A maximum duration, or any condition on runs that passes to smaller sets,
-leaves `G` possible exactly when it holds of the span from observation `i` to observation `j` whenever `G` has no gap
-between them (`exists_short_runs_iff`); in slots, at most `D` to a run means `t j - t i + 1 ≤ D` for these.
-`SeparatingSlots` treats totals in a bounded window, minimum durations and maximum off-times, and
-`BoundedRuns` a maximum duration combined with them.
+A maximum duration, or any condition on runs that passes to smaller sets, leaves `G` possible exactly when it holds of
+the span from observation `i` to observation `j` whenever `G` has no gap between them (`exists_short_runs_iff`); in
+slots, at most `D` to a run means `t j - t i + 1 ≤ D` for these.  `SeparatingSlots` treats totals in a bounded window,
+minimum durations and maximum off-times, and `BoundedRuns` a maximum duration combined with them.
 -/
 
 set_option autoImplicit false
@@ -28,7 +25,6 @@ open Set
 
 variable {T : Type*} [LinearOrder T] {n : ℕ} {t : Fin (n + 1) → T}
 
-/-- The witness is off outside the observed span, and every run in it is met. -/
 theorem exists_gaps_eq (ht : StrictMono t) {G : Set (Fin n)}
     (hG : ∀ i ∈ G, (Ioo (t i.castSucc) (t i.succ)).Nonempty) :
     ∃ U ⊆ Icc (t 0) (t (Fin.last n)), (∀ i, t i ∈ U) ∧ gaps U t = G ∧ runs U = met U t := by
@@ -175,8 +171,6 @@ theorem exists_encard_runs_eq_iff [NoMaxOrder T] (ht : StrictMono t) (G : Set (F
   obtain ⟨U, -, -, -, hU, hg, hr⟩ := add m
   exact ⟨U, hU, hg, hr.trans hm.symm⟩
 
-/-- `P` is the pattern and `o` the unknown offset: the admitted histories are the translates of `P` that are on at
-every observation. -/
 theorem exists_pattern_offsets {t : Fin (n + 1) → ℤ} (ht : StrictMono t) {𝒢 : Set (Set (Fin n))}
     (h𝒢 : ∀ G ∈ 𝒢, ∀ i ∈ G, (Ioo (t i.castSucc) (t i.succ)).Nonempty) :
     ∃ P : Set ℤ, {G | ∃ o : ℤ, (∀ i, t i + o ∈ P) ∧ gaps {x | x + o ∈ P} t = G} = 𝒢 := by

@@ -6,10 +6,9 @@ import CascadeMemory.Choice.Transversal.JointObservationModels
 A joint observation reports on each finite set of tests as a whole.  Over some space of states it is what reading each
 set in some order reports, each single test being read once and tests in larger sets possibly repeated, exactly when it
 is constant for the empty set and, on every nonempty set, determines what one of its own tests reports alone
-(`exists_readInOrder_iff`).  So `jam` is read in no order over any states.  When the states have to be the situations
-themselves the condition is still necessary but no longer sufficient (`togetherOnly_not_readInOrder`): a larger state
-can record that a first test prepared the second.  Which joint observations are read in some order over the situations
-themselves, that is, satisfy `ReadInOrder id`, is not determined here.
+(`exists_readInOrder_iff`).  When the states have to be the situations themselves, that is, for `ReadInOrder id`, the
+condition is still necessary but no longer sufficient (`togetherOnly_not_readInOrder`).  The joint observation `jam` is
+read in no order over any states (`jam_not_readInOrder`).
 -/
 
 set_option autoImplicit false
@@ -101,5 +100,13 @@ theorem togetherOnly_not_readInOrder :
   have hr (i x y : Bool) : r i x = r i y := by simpa [hs, readSeq] using (h {i} x y).2 (h1 i x y)
   have := (h Finset.univ false true).1 ((readSeq_eq_iff r e _ _ _).2 fun _ _ => hr _ _ _)
   simp [o] at this
+
+theorem jam_not_readInOrder :
+    ¬ ∃ (S : Type) (f : Bool → S), ReadInOrder f fun J : Finset Bool => jam ↑J := by
+  rw [exists_readInOrder_iff]
+  rintro ⟨-, h⟩
+  obtain ⟨i, -, hi⟩ := h {false, true} (by simp)
+  have := hi false true (by simp [jam_both])
+  simp [jam_single] at this
 
 end Cascade.Choice.Transversal.Redescription

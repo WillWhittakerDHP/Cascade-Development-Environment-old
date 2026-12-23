@@ -58,7 +58,6 @@ theorem bot_completes_iff {P : Pres} : P.Completes P.bot ↔
     · obtain ⟨i, hi, rfl⟩ := idx he
       exact ⟨_, edge hi, ⟨_, P.botOwner_src hi, P.self_mem_ups _⟩, _, P.botOwner_dst hi, P.self_mem_ups _⟩
 
-/-- A known connection from the unsettled point `1` to the point `2`. -/
 theorem bot_completes_not_resolved :
     let P : Pres := ⟨[1, 2], [], [], [], [1], [(1, 2)], [], []⟩
     P.Completes P.bot ∧ P.resolved = false :=

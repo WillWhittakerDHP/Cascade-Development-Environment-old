@@ -1,11 +1,10 @@
 import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
-# Which face of a separating element meets which region
+# When a compact face meets the closure of a region
 
-Distances between regions are symmetric and do not tell the two sides of an element apart.  Distances from
-the points of a face to a region do: for a compact face they settle whether it meets the closure of the
-region.
+A compact set `F` in a pseudo-extended-metric space meets the closure of `V` exactly when the infimum over the points
+of `F` of their distance to `V` is zero (`face_meets_iff`).
 -/
 
 set_option autoImplicit false

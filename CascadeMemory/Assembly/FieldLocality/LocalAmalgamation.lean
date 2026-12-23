@@ -10,9 +10,10 @@ outside part, satisfy the inside evidence and give the same answer to `q`.
 * The field equations for the inside evidences in `𝓘` and all outside evidences say `LocalAmalg`
   (`fieldEqQ_class_iff_localAmalg`), and the outside points of members suffice (`fieldEqQ_points_iff_all`).
 * `LocalAmalg` is `Amalg` for the identity question under the trivial inside evidence (`amalg_iff_localAmalg_id`), for a
-  question that separates the occurring inside parts of each interface fibre (`amalg_of_localAmalg_fibreInj`), and for
-  any question if `𝓘` contains the inside point evidences (`localAmalg_iff_amalg_of_points`, `fieldEqQ_iff_amalg`,
-  `amalg_of_point_fieldEqQ`).  `Amalg` always gives `LocalAmalg` (`localAmalg_of_amalg`).
+  question that separates the occurring inside parts of each interface fibre, if every member's inside part satisfies
+  some evidence in `𝓘` (`amalg_of_localAmalg_fibreInj`), and for any question if `𝓘` contains the inside point evidences
+  (`localAmalg_iff_amalg_of_points`, `fieldEqQ_iff_amalg`, `amalg_of_point_fieldEqQ`).  `Amalg` always gives
+  `LocalAmalg` (`localAmalg_of_amalg`).
 * `LocalAmalg` forces `Amalg` in every family of pairs with given interface readouts iff `𝓘` isolates each inside part
   among the parts with its interface value and answer, wherever that fibre has a second inside part and two outside
   parts lie over it (`isolates_iff_forces`).  Without the clause on a second inside part the condition is sufficient
@@ -22,9 +23,10 @@ outside part, satisfy the inside evidence and give the same answer to `q`.
 * For the identity question and a class of outside evidences the condition is `LocalAmalg` of the exchanged pre-surgery
   `swapS S` at a constant question (`fieldEqQ_dual_iff`, `dual_isolates_iff_forces`).
 
-The question can be absorbed into the pre-surgery: `LocalAmalg S q {True}` is `Amalg` of the pre-surgery with inside
-readout `m ↦ (S.ι (S.ins m), q (S.ins m))` and interface `Prod.fst`.  An inside class cannot be absorbed by restricting
-the family to the evidence, because the member `m'` that supplies the outside part is not required to satisfy it.
+Under the trivial inside evidence the question can be absorbed into the pre-surgery: `LocalAmalg` is `Amalg` of the
+pre-surgery `answerS S q` with inside readout `m ↦ (S.ι (S.ins m), q (S.ins m))` (`localAmalg_true_iff_amalg_answerS`).
+`LocalAmalg` for one inside evidence `i` is not `Amalg` of the family restricted to `i`: on the diagonal, for the
+identity question and `i = (· = true)`, the first fails and the second holds (`diag_restrict_amalg_not_local`).
 -/
 
 namespace Cascade.Assembly.LocalAmalgamation
@@ -41,9 +43,6 @@ def FieldEqQ (S : PreSurgery Γ X Y I) (q : X → A) (i : X → Prop) (o : Y →
 theorem fieldEqQ_id (S : PreSurgery Γ X Y I) (i : X → Prop) (o : Y → Prop) :
     FieldEqQ S id i o = FieldEq S i o := rfl
 
-/-- Pointwise form of `FieldEqQ`: the left side is always contained in the right (by `compat`),
-so the equation says that every right-side witness has a left-side witness with the same
-answer. -/
 theorem fieldEqQ_iff (S : PreSurgery Γ X Y I) (q : X → A) (i : X → Prop) (o : Y → Prop) :
     FieldEqQ S q i o ↔
       ∀ m ∈ Γ, ∀ m' ∈ Γ, i (S.ins m) → o (S.out m') → S.ι (S.ins m) = S.κ (S.out m') →
@@ -75,7 +74,6 @@ def LocalAmalg (S : PreSurgery Γ X Y I) (q : X → A) (𝓘 : Set (X → Prop))
   ∀ m ∈ Γ, ∀ m' ∈ Γ, S.ι (S.ins m) = S.κ (S.out m') → ∀ i ∈ 𝓘, i (S.ins m) →
     ∃ m'' ∈ Γ, S.out m'' = S.out m' ∧ i (S.ins m'') ∧ q (S.ins m'') = q (S.ins m)
 
-/-- Outside point evidences already give local amalgamation. -/
 theorem localAmalg_of_points (S : PreSurgery Γ X Y I) (q : X → A) (𝓘 : Set (X → Prop))
     (h : ∀ i ∈ 𝓘, ∀ m' ∈ Γ, FieldEqQ S q i (· = S.out m')) : LocalAmalg S q 𝓘 := by
   intro m hm m' hm' he i hi him
@@ -104,8 +102,6 @@ theorem localAmalg_of_amalg (S : PreSurgery Γ X Y I) (hA : Amalg S) (q : X → 
   obtain ⟨m'', hm'', e1, e2⟩ := hA m hm m' hm' he
   exact ⟨m'', hm'', e2, by rw [e1]; exact him, by rw [e1]⟩
 
-/-- If `q` separates the occurring inside parts of each interface fibre and
-every member's inside part has some evidence in `𝓘`, local amalgamation is amalgamation. -/
 theorem amalg_of_localAmalg_fibreInj (S : PreSurgery Γ X Y I) (q : X → A)
     (𝓘 : Set (X → Prop))
     (hq : ∀ m ∈ Γ, ∀ n ∈ Γ, S.ι (S.ins m) = S.ι (S.ins n) → q (S.ins m) = q (S.ins n) →
@@ -122,7 +118,6 @@ theorem amalg_of_localAmalg_true (S : PreSurgery Γ X Y I) (q : X → A)
     (h : LocalAmalg S q {fun _ => True}) : Amalg S :=
   amalg_of_localAmalg_fibreInj S q _ (fun _ _ _ _ => hq _ _) (fun _ _ => ⟨_, rfl, trivial⟩) h
 
-/-- The identity question needs no inside evidence. -/
 theorem amalg_iff_localAmalg_id (S : PreSurgery Γ X Y I) :
     Amalg S ↔ LocalAmalg S id {fun _ => True} :=
   ⟨fun h => localAmalg_of_amalg S h _ _,
@@ -147,6 +142,20 @@ theorem amalg_of_point_fieldEqQ (S : PreSurgery Γ X Y I) (q : X → A)
   obtain ⟨m'', hm'', hi, ho, -⟩ := (fieldEqQ_iff S q _ _).1 (h m hm m' hm') m hm m' hm' rfl rfl he
   exact ⟨m'', hm'', hi, ho⟩
 
+/-- The pre-surgery whose inside part is the interface value with the answer to `q`. -/
+def answerS (S : PreSurgery Γ X Y I) (q : X → A) : PreSurgery Γ (I × A) Y I :=
+  ⟨fun m => (S.ι (S.ins m), q (S.ins m)), S.out, Prod.fst, S.κ, S.compat⟩
+
+theorem localAmalg_true_iff_amalg_answerS (S : PreSurgery Γ X Y I) (q : X → A) :
+    LocalAmalg S q {fun _ => True} ↔ Amalg (answerS S q) := by
+  constructor
+  · intro h m hm m' hm' e
+    obtain ⟨n, hn, ho, -, hq⟩ := h m hm m' hm' e _ rfl trivial
+    exact ⟨n, hn, Prod.ext ((S.compat n hn).trans ((congrArg S.κ ho).trans e.symm)) hq, ho⟩
+  · rintro h m hm m' hm' e _ rfl -
+    obtain ⟨n, hn, hi, ho⟩ := h m hm m' hm' e
+    exact ⟨n, hn, ho, trivial, congrArg Prod.snd hi⟩
+
 /-! ## Which inside classes force amalgamation -/
 
 /-- The pre-surgery on a family of pairs: `ins = fst`, `out = snd`. -/
@@ -169,7 +178,6 @@ theorem isolates_of_everywhere (ι : X → I) (κ : Y → I) (q : X → A) (𝓘
     (need : X → Prop) (h : Isolates ι κ q 𝓘 (fun _ => True)) : Isolates ι κ q 𝓘 need :=
   fun x hy _ => h x hy trivial
 
-/-- When every inside point has some evidence in `𝓘`, the clause on a second inside point is redundant. -/
 theorem isolates_everywhere_iff_of_cover (ι : X → I) (κ : Y → I) (q : X → A)
     (𝓘 : Set (X → Prop)) (h𝓘 : ∀ x, ∃ i ∈ 𝓘, i x) :
     Isolates ι κ q 𝓘 (fun _ => True) ↔ Isolates ι κ q 𝓘 := by
@@ -181,7 +189,6 @@ theorem isolates_everywhere_iff_of_cover (ι : X → I) (κ : Y → I) (q : X �
     by_contra hne
     exact hx ⟨x', hne, hι⟩
 
-/-- The family may have any carrier `M`. -/
 theorem amalg_of_isolates (S : PreSurgery Γ X Y I) (q : X → A) (𝓘 : Set (X → Prop))
     (hI : Isolates S.ι S.κ q 𝓘) (h : LocalAmalg S q 𝓘) : Amalg S := by
   intro m hm m' hm' he
@@ -203,7 +210,6 @@ except `(x, y)`. -/
 def witnessΓ (ι : X → I) (x : X) (y y₂ : Y) : Set (X × Y) :=
   {p | ι p.1 = ι x ∧ ((p.1 ≠ x ∧ p.2 = y) ∨ p.2 = y₂)}
 
-/-- Families of pairs already test the condition; it suffices for every family (`amalg_of_isolates`). -/
 theorem isolates_iff_forces (ι : X → I) (κ : Y → I) (q : X → A) (𝓘 : Set (X → Prop)) :
     Isolates ι κ q 𝓘 ↔
       ∀ (Γ : Set (X × Y)) (hc : ∀ p ∈ Γ, ι p.1 = κ p.2),
@@ -240,9 +246,6 @@ theorem isolates_iff_forces (ι : X → I) (κ : Y → I) (q : X → A) (𝓘 : 
   · exact h1 e1'
   · exact hne (e2'.symm.trans h2)
 
-/-- One inside part, two outside parts, a one-point interface, and a class with no evidence that holds at the inside
-part (the empty class, or `{fun _ => False}`): every family amalgamates, since its inside fibre has one point, but the
-condition without the clause on a second inside point fails. -/
 theorem isolates_everywhere_not_necessary {𝓘 : Set (Unit → Prop)} (h𝓘 : ∀ i ∈ 𝓘, ¬ i ()) :
     ¬ Isolates (fun _ : Unit => ()) (fun _ : Bool => ()) (id : Unit → Unit) 𝓘 (fun _ => True) ∧
       ∀ (Γ : Set (Unit × Bool)) (hc : ∀ p ∈ Γ, (fun _ : Unit => ()) p.1 = (fun _ : Bool => ()) p.2),
@@ -257,7 +260,6 @@ theorem isolates_everywhere_not_necessary {𝓘 : Set (Unit → Prop)} (h𝓘 : 
 
 /-! ## Constant questions, and the diagonal -/
 
-/-- A constant question is local for every family under the trivial inside class. -/
 theorem localAmalg_const (S : PreSurgery Γ X Y I) (c : A) :
     LocalAmalg S (fun _ => c) {fun _ => True} := by
   intro _ _ m' hm' _ i hi _
@@ -277,14 +279,24 @@ theorem diag_const_local : LocalAmalg diagS (fun _ => ()) {fun _ => True} :=
 theorem diag_id_not_local : ¬ LocalAmalg diagS id {fun _ => True} :=
   fun h => diag_not_amalg ((amalg_iff_localAmalg_id diagS).2 h)
 
-/-- With `amalg_of_isolates` this gives `diag_id_not_local` again. -/
+theorem diag_restrict_amalg_not_local :
+    ¬ LocalAmalg diagS id {(· = true)} ∧
+      Amalg (pairS (restrict diag (fun m => diagS.ins m = true)) diagS.ι diagS.κ
+        (fun m hm => diagS.compat m hm.1)) := by
+  constructor
+  · intro h
+    obtain ⟨n, hn, ho, hi, -⟩ := h (true, true) rfl (false, false) rfl rfl _ rfl rfl
+    have e : n.1 = n.2 := hn
+    have h1 : n.1 = true := hi
+    have h2 : n.2 = false := ho
+    simp [h1, h2] at e
+  · rintro m ⟨hm, hi⟩ m' ⟨hm', hi'⟩ -
+    exact ⟨m', ⟨hm', hi'⟩, Eq.trans hi' (Eq.symm hi), rfl⟩
+
 theorem diag_id_isolates :
     Isolates diagS.ι diagS.κ (id : Bool → Bool) {fun _ => True} :=
   fun _ _ _ => ⟨_, rfl, trivial, fun _ _ e _ => e⟩
 
-/-- Under the trivial inside class a constant question does not isolate, as soon as one interface
-value has two inside points and two outside points over it (so by `isolates_iff_forces` some family is local for it
-without amalgamating: the diagonal of `Bool × Bool` over a one-point interface is one). -/
 theorem const_not_isolates {ι : X → I} {κ : Y → I} (c : A) {x x' : X} {y y₂ : Y}
     (hx : x' ≠ x) (e : ι x' = ι x) (hy : y ≠ y₂) (h₁ : κ y = ι x) (h₂ : κ y₂ = ι x) :
     ¬ Isolates ι κ (fun _ => c) {fun _ => True} := by
@@ -307,10 +319,6 @@ theorem amalg_swapS_iff (S : PreSurgery Γ X Y I) : Amalg (swapS S) ↔ Amalg S 
     obtain ⟨m'', hm'', e1, e2⟩ := h m' hm' m hm he.symm
     exact ⟨m'', hm'', e2, e1⟩
 
-/-- Field locality for the identity question, all inside evidences and the outside evidences of
-a class `𝓞` is local amalgamation of the exchanged pre-surgery for a constant question and the
-class `𝓞`: every matching pair has a member with the inside part of the first and an outside part
-satisfying the evidence the second satisfies. -/
 theorem fieldEqQ_dual_iff (S : PreSurgery Γ X Y I) (𝓞 : Set (Y → Prop)) :
     (∀ i, ∀ o ∈ 𝓞, FieldEqQ S id i o) ↔ LocalAmalg (swapS S) (fun _ => ()) 𝓞 := by
   constructor
@@ -325,9 +333,6 @@ theorem fieldEqQ_dual_iff (S : PreSurgery Γ X Y I) (𝓞 : Set (Y → Prop)) :
     have e' : S.ins m'' = S.ins m := e
     exact ⟨m'', hm'', by rw [e']; exact hi, ho'', e'⟩
 
-/-- If `𝓞` isolates each outside point within its
-interface fibre wherever both fibres have two points, outside-restricted field locality for the
-identity question (all inside evidences) forces amalgamation. -/
 theorem amalg_of_dual_isolates (S : PreSurgery Γ X Y I) (𝓞 : Set (Y → Prop))
     (hI : Isolates S.κ S.ι (fun _ => ()) 𝓞) (h : ∀ i, ∀ o ∈ 𝓞, FieldEqQ S id i o) :
     Amalg S :=

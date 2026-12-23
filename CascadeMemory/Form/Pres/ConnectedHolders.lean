@@ -9,15 +9,15 @@ import CascadeMemory.Form.Pres.SymmetricConnections
 # Holders promised to be connected inside
 
 A presentation can declare a holder a point, through which every route in and every route out compose
-(`ans_trans_of_point`), or open, and then, if there is a completion, some completion gives it leaves with no path
-between them (`exists_unconnected`).  It has no declaration for an open holder all of whose leaves reach one another.
-Here that promise is added as a condition on completions (`Connected`).
+(`ans_trans_of_point`), or open, and then for every completion another answers each route question alike and gives the
+holder two leaves with no path between them (`exists_unconnected`).  The promise that all leaves of a holder reach one
+another is a condition on completions (`Connected`).
 
 Assume sound containment, resolution, and that connections between leaves of a promised holder are licensed.  Then the
 bottom, with the leaves of each promised holder joined in a directed cycle, is an admitted completion
 (`botCycles_admitted`) and has just those paths, of any length, that every admitted completion has
 (`forall_reach_iff`).  With nothing promised this is the bottom itself.  For questions with a bound on the length no
-admitted completion need do this, since the promise says nothing about distances inside (`no_least_for_bounds`).
+admitted completion need do this (`no_least_for_bounds`).
 -/
 
 set_option autoImplicit false
@@ -38,9 +38,6 @@ theorem ans_addLeaves (hG : P.Completes G) {L : List ℕ} {o : Option ℕ} (hL :
     simp [den, addLeaves, this]
   exact RouteP.congr_on hG.edges (fun a ha => by simp only [key _ a ha]) fun a ha => by simp only [key _ a ha]
 
-/-- Answers to route questions never warrant declaring an open holder a point: for every completion another gives the
-same answer to each of them, and gives the holder two leaves with no path between them.  Whether another kind of
-observation, short of seeing the junction, warrants it is not settled here. -/
 theorem exists_unconnected (hG : P.Completes G) {h : ℕ} (hh : P.isHolder h = true) (hp : P.isPoint h = false) :
     ∃ H, P.Completes H ∧ (∀ S T ℓ, P.Ans H S T ℓ ↔ P.Ans G S T ℓ) ∧ ¬ Connected P H [h] := by
   obtain ⟨n, hn⟩ : ∃ n, ∀ a ∈ G.leaves, a < n := ⟨_, fun a ha => Nat.lt_succ_of_le (List.le_sum_of_mem ha)⟩
@@ -90,7 +87,6 @@ theorem mem_cycles {e : Edge} (he : e ∈ C.flatMap fun h => cycle (P.botLeaves.
   obtain ⟨h, hh, he⟩ := List.mem_flatMap.1 he
   exact ⟨h, hh, by simpa [P.denB_iff] using cycle_mem he⟩
 
-/-- For a holder `h` without declared parts the hypothesis `hl` says that `h` may connect to itself. -/
 theorem botCycles_admitted (hr : P.resolved = true)
     (hl : ∀ h ∈ C, ∀ o ∈ P.holders, ∀ o' ∈ P.holders, h ∈ P.ups o → h ∈ P.ups o' → P.lic (some o) (some o') = true) :
     P.Completes (botCycles P C) ∧ Connected P (botCycles P C) C := by
@@ -123,9 +119,6 @@ theorem forall_reach_iff (hs : P.struct = true) (hr : P.resolved = true)
       obtain ⟨j, w'⟩ := hC h hh _ (hd _ h1).1 _ (hd _ h2).1 ((hd _ h1).2 h h1') ((hd _ h2).2 h h2')
       exact ⟨_, w'.append w⟩
 
-/-- The open holder `2`, promised connected, has a known connection from the point `1` and one to the point `3`.  Every
-admitted completion has a route from `1` to `3`, but at each bound some admitted completion has none, so no single one
-answers no at just the bounds where some does. -/
 theorem no_least_for_bounds :
     let P : Pres := ⟨[1, 2, 3], [], [2], [], [], [(1, 2), (2, 3)], [], []⟩
     (∀ G, P.Completes G → Connected P G [2] → ∃ ℓ, P.Ans G [1] [3] ℓ) ∧

@@ -4,18 +4,23 @@ import CascadeMemory.Settling.Parity.ForcedReadings
 /-!
 # Parity and OR when the supply is random
 
-Let `m` be the number of relevant unread switches, and let every relevant switch already read be off when the question is
-OR.  Within `b` readings, parity and OR both need access to all `m` and `m ≤ b` (`settleable_iff`, `or_settleable_iff`).
+Let `m` be the number of relevant unread switches, and let every relevant switch already read be off when the question
+is OR.  Within `b` readings, parity and OR both need access to all `m` and `m ≤ b` (`settleable_iff`,
+`or_settleable_iff`).
 
 If each test is accessible with chance `p`, independently, either is therefore settleable with chance `p ^ m` when
 `m ≤ b`, and never otherwise (`chance_access`).  As `m` grows the chance rises from `ε` to `1` within a distance
-`log (1 / ε) / m` of `p = 1` (`one_sub_le_of_le_pow`), and passes `1 / 2` at `p = 2 ^ (-1 / m)`.
+`log (1 / ε) / m` of `p = 1` (`one_sub_le_of_le_pow`).
 
-If all tests are accessible and each switch is left unread with chance `r`, independently, parity is settleable with the
-chance that at most `b` of the `m` are left unread (`chance_parity_unread`): the threshold is at `r = b / m`, and sharp as
-`m` grows (`parity_unread_threshold`).  For OR it depends on the case.  With `w` of the `m` switches on, one of them is read
-with chance `1 - r ^ w` and settles OR at once, and otherwise again at most `b` may be left unread (`chance_or_unread`); with
-none on, OR has the chance parity has.
+If all tests are accessible and each switch is left unread with chance `r`, independently, parity is settleable with
+the chance that at most `b` of the `m` are left unread (`chance_parity_unread`): at distance `δ` from `r = b / m` it is
+within `r * (1 - r) / (m * δ ^ 2)` of `0` or `1` (`parity_unread_threshold`).  For OR it depends on the case.  With `w`
+of the `m` switches on, one of them is read with chance `1 - r ^ w` and settles OR at once, and otherwise again at most
+`b` may be left unread (`chance_or_unread`); with none on, OR has the chance parity has.
+
+`symmetric_supply_sharp` states the sharp threshold theorem of Friedgut and Kalai (1996) without its rate: for an
+upper set of sets of tests whose symmetries take any test to any other, the interval of `p` on which its chance lies
+between `ε` and `1 - ε` has width at most `δ` once the number of tests exceeds a bound depending only on `ε` and `δ`.
 -/
 
 set_option autoImplicit false
@@ -70,7 +75,6 @@ theorem or_settleable_iff {S U : Finset κ} {v : κ → Bool} (hv : ∀ i ∈ S 
       · simp [hkU] at hk'
       · simp [hkU, hv k (mem_sdiff.2 ⟨hk, hkU⟩)] at hk'
 
-/-- The chance that a random subset of `M` contains `W` and has size in `K`. -/
 theorem chance_contains [Countable κ] {W M : Finset κ} (hW : W ⊆ M) (K : Set ℕ) (r : I) :
     setBer((M : Set κ), r).real {N | ↑W ⊆ N ∧ N.ncard ∈ K} =
       (r : ℝ) ^ W.card * Bin((M \ W).card, r).real {k | W.card + k ∈ K} := by
@@ -85,12 +89,14 @@ theorem chance_contains [Countable κ] {W M : Finset κ} (hW : W ⊆ M) (K : Set
     · rintro ⟨⟨hN, hK⟩, hM⟩
       lift N to Finset κ using M.finite_toSet.subset hM
       have hN := coe_subset.1 hN
-      refine ⟨N \ W, ⟨mem_powerset.2 (sdiff_subset_sdiff (coe_subset.1 hM) subset_rfl), ?_⟩, by rw [union_sdiff_of_subset hN]⟩
+      refine ⟨N \ W, ⟨mem_powerset.2 (sdiff_subset_sdiff (coe_subset.1 hM) subset_rfl), ?_⟩,
+        by rw [union_sdiff_of_subset hN]⟩
       rwa [card_sdiff_of_subset hN, Nat.add_sub_cancel' (card_le_card hN), ← Set.ncard_coe_finset]
     · rintro ⟨T, ⟨hT, hK⟩, rfl⟩
       refine ⟨⟨by simp, by rwa [Set.ncard_coe_finset, card_union_of_disjoint (hd hT)]⟩, ?_⟩
       exact coe_subset.2 (union_subset hW ((mem_powerset.1 hT).trans sdiff_subset))
-  rw [measureReal_def, setBernoulli_apply_eq_apply_subsets, ← measureReal_def, e, measureReal_biUnion_finset ?_ (by simp),
+  rw [measureReal_def, setBernoulli_apply_eq_apply_subsets, ← measureReal_def, e,
+    measureReal_biUnion_finset ?_ (by simp),
     ← integral_indicator_one .of_discrete, integral_binomial, sum_filter, mul_sum]
   · have := sum_powerset_apply_card (x := M \ W) fun k => if W.card + k ∈ K then
       (r : ℝ) ^ (W.card + k) * (1 - r) ^ ((M \ W).card - k) else 0
@@ -98,7 +104,8 @@ theorem chance_contains [Countable κ] {W M : Finset κ} (hW : W ⊆ M) (K : Set
     refine (sum_congr rfl fun T hT => ?_).trans (this.trans (sum_congr rfl fun k _ => ?_))
     · have hs : W ∪ T ⊆ M := union_subset hW ((mem_powerset.1 hT).trans sdiff_subset)
       rw [setBernoulli_real_singleton _ (coe_subset.2 hs) M.finite_toSet, ← coe_sdiff, Set.ncard_coe_finset,
-        Set.ncard_coe_finset, card_union_of_disjoint (hd hT), ← _root_.sdiff_sdiff_left, card_sdiff_of_subset (mem_powerset.1 hT)]
+        Set.ncard_coe_finset, card_union_of_disjoint (hd hT), ← _root_.sdiff_sdiff_left,
+        card_sdiff_of_subset (mem_powerset.1 hT)]
     · by_cases hk : W.card + k ∈ K <;> simp [Set.indicator, hk, pow_add]; ring
   · intro T hT T' hT' hne
     simp only [Function.onFun, Set.disjoint_singleton, ne_eq, coe_inj]
@@ -109,7 +116,8 @@ omit [DecidableEq κ] in
 theorem map_inter_setBernoulli [Countable κ] (u M : Set κ) (r : I) : setBer(u, r).map (· ∩ M) = setBer(u ∩ M, r) := by
   classical
   have h (i : κ) : (Ber(i ∈ u, False, r)).map (fun P => P ∧ i ∈ M) = Ber(i ∈ u ∩ M, False, r) := by
-    rw [bernoulliMeasure_def, Measure.map_add _ _ .of_discrete, Measure.map_smul _ .of_discrete, Measure.map_smul _ .of_discrete,
+    rw [bernoulliMeasure_def, Measure.map_add _ _ .of_discrete,
+      Measure.map_smul _ .of_discrete, Measure.map_smul _ .of_discrete,
       Measure.map_dirac' .of_discrete, Measure.map_dirac' .of_discrete, bernoulliMeasure_def]
     simp
   rw [setBernoulli_eq_map, setBernoulli_eq_map, Measure.map_map (by fun_prop) (by fun_prop)]
@@ -118,7 +126,6 @@ theorem map_inter_setBernoulli [Countable κ] (u M : Set κ) (r : I) : setBer(u,
   rfl
 
 open Classical in
-/-- Each switch of `U` is left unread with chance `r`; the others have the state `v` gives them. -/
 theorem chance_parity_unread [Fintype κ] (S U : Finset κ) (v : κ → Bool) (b : ℕ) (r : I) :
     setBer((U : Set κ), r).real {N | Settleable (R S) sw Set.univ b (live N.toFinset v)} =
       Bin((S ∩ U).card, r).real (Set.Iic b) := by
@@ -131,7 +138,6 @@ theorem chance_parity_unread [Fintype κ] (S U : Finset κ) (v : κ → Bool) (b
   simp [Set.Iic]
 
 open Classical in
-/-- As in `chance_parity_unread`, for OR when the relevant switches outside `U` are off. -/
 theorem chance_or_unread [Fintype κ] (S U : Finset κ) (v : κ → Bool) (hv : ∀ i ∈ S \ U, v i = false) (b : ℕ) (r : I) :
     let W := S.filter fun i => v i = true
     setBer((U : Set κ), r).real {N | Settleable (SomeOn S) sw Set.univ b (live N.toFinset v)} =
@@ -155,7 +161,8 @@ theorem chance_or_unread [Fintype κ] (S U : Finset κ) (v : κ → Bool) (hv : 
       refine iff_of_true (settleable_mono _ _ subset_rfl b.zero_le subset_rfl ((settleable_zero_iff ..).2 ⟨true, ?_⟩))
         fun h' => h (h'.1.trans Set.inter_subset_left)
       exact fun x hx => ⟨fun _ => ⟨i, hiS, (hx i (by simpa using hN)).trans hi⟩, fun _ => rfl⟩
-  rw [e, probReal_compl_eq_one_sub .of_discrete, ← map_measureReal_apply .of_discrete .of_discrete, map_inter_setBernoulli,
+  rw [e, probReal_compl_eq_one_sub .of_discrete, ← map_measureReal_apply .of_discrete .of_discrete,
+    map_inter_setBernoulli,
     ← coe_inter, inter_comm U, chance_contains hW]
   rfl
 
@@ -181,23 +188,13 @@ theorem parity_unread_threshold {m b : ℕ} (hm : m ≠ 0) (r : I) {δ : ℝ} (h
   refine ⟨fun h => (measureReal_mono fun k hk => ?_).trans hd, fun h => ?_⟩
   · have : (k : ℝ) / m ≤ b / m := by gcongr; exact hk
     exact (by linarith : δ ≤ r - (k : ℝ) / m).trans (le_abs_self _)
-  · have := (measureReal_mono (μ := Bin(m, r)) (s₁ := (Set.Iic b)ᶜ) (s₂ := {k | δ ≤ |(r : ℝ) - (k : ℝ) / m|}) fun k hk => ?_).trans hd
+  · have := (measureReal_mono (μ := Bin(m, r)) (s₁ := (Set.Iic b)ᶜ)
+        (s₂ := {k | δ ≤ |(r : ℝ) - (k : ℝ) / m|}) fun k hk => ?_).trans hd
     · rw [probReal_compl_eq_one_sub .of_discrete] at this; linarith
     · have : (b : ℝ) / m ≤ k / m := by gcongr; exact (not_le.1 hk).le
       exact (by linarith : δ ≤ -(r - (k : ℝ) / m)).trans (neg_le_abs _)
 
-/-- Which growing families of questions have a sharp threshold under random supply, and where does it lie?  This states
-sharpness for the families in which no test is distinguished.  `𝒰` is any upper set of sets of tests carried to itself
-by permutations that take any test to any other.  It stands for the sets of accessible tests with which a question is
-settleable within an allowance (`Choice.Transversal.Allowance.isUpperSet_settleable`), or for the sets of tests that
-leave it settleable when they are read first at a given case.  The claim is that the chance of `𝒰` rises from `ε` to
-`1 - ε` within a distance that tends to `0` as the number of tests grows, at a rate that does not depend on the question.
-With a distinguished test it fails: "test `0` is accessible" has chance `p` for every number of tests.
-
-This is the sharp threshold theorem of Friedgut and Kalai (1996), known but not yet proved here.  Two parts of the
-question stay open.  Which families without such symmetry are sharp?  Parity with irrelevant switches is, as the number
-of relevant ones grows (`one_sub_le_of_le_pow`).  And where does the threshold of a given family lie?  The claim bounds
-its width only. -/
+/-- `𝒰` is an upper set of sets of tests, carried to itself by permutations that take any test to any other. -/
 def symmetric_supply_sharp : Cascade.Wanted :=
   ⟨∀ ε δ : ℝ, 0 < ε → 0 < δ → ∃ m : ℕ, ∀ (ι : Type) [Fintype ι], m ≤ Fintype.card ι → ∀ 𝒰 : Set (Set ι), IsUpperSet 𝒰 →
     (∀ i j, ∃ e : Equiv.Perm ι, e i = j ∧ ∀ A, e '' A ∈ 𝒰 ↔ A ∈ 𝒰) →

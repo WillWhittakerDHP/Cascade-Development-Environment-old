@@ -1,11 +1,12 @@
 import Cascade.Answer.Readings
 
 /-!
-# Relativity is a choice within contracts, not a factorization
+# Relative readings that factor through an observation
 
 A relative reading uniform through `π` exists exactly when each fibre of `π` in the stratum has one meaning that is
-within the contract at all its members.  Relativity itself is factorization through some map only when the contract
-excludes nothing on the stratum, since a constant reading factors through every map.
+within the contract at all its members (`exists_relative_factors_iff`).  Relativity itself is factorization through some
+map only when the contract excludes nothing on the stratum (`within_of_relative_iff_factorsThrough`), since a constant
+reading factors through every map.
 -/
 
 set_option autoImplicit false

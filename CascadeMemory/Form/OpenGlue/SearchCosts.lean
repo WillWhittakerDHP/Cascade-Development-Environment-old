@@ -222,7 +222,6 @@ theorem layersC_fst (d : ℕ) : (layersC L T d).1 = bwTab L T d := by
 theorem searchC_fst (ℓ : ℕ) : (searchC L S T ℓ).1 = sRouteB L S T ℓ := by
   simp [searchC, sRouteB, mapCount_fst, layersC_fst, memC_eq, List.any_map]
 
-/-- Entries of length `w` meet at most one layer `j` with `w + j = n`. -/
 private theorem sum_diag_le (a : ℕ → ℕ) (M n m : ℕ) (ha : ∀ j, a j ≤ M) :
     ((List.range m).map fun j => (L.map fun x => if x.2.2 + j = n then a j else 0).sum).sum ≤ L.length * M := by
   induction L with
@@ -238,7 +237,6 @@ private theorem sum_diag_le (a : ℕ → ℕ) (M n m : ℕ) (ha : ∀ j, a j ≤
     simp only [List.map_cons, List.sum_cons, List.sum_map_add, List.length_cons]
     nlinarith
 
-/-- The next layer before repetitions are removed. -/
 private theorem length_next_le (t : List (List ℕ)) (d : ℕ) : ((List.range (d + 1)).flatMap fun j =>
     (L.filter fun x => x.2.2 + j == d + 1 && decide (x.2.1 ∈ t.getD j [])).map (·.1)).length ≤ L.length := by
   rw [List.length_flatMap]

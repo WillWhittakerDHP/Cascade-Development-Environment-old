@@ -5,13 +5,10 @@ import Organization.Occurrence
 /-!
 # Separate duties and local hulls
 
-* `Organization.Occurrence.factors_iff` is a case of `Cascade.LawTransport.descends_iff_fibre` (take the background
-  `univ`, the description `ends : O → P × P` and the law `{o | Φ o}`), which allows any codomain and any background
-  of existing duties.
-* `hull2_eq_H`, `separable_iff_relLocal`: for histories `∀ i, X i` and two windows `u : Bool → Set ι`, the
-  two-component hull `Cascade.DutyAssignment.hull2 Γ C a b` with `a`, `b` the window restrictions is the local hull
-  `Cascade.Form.Splits.LocalHull.H u (C ∩ Γ)`, and `Cascade.DutyAssignment.separable_iff_eq` becomes
-  `Cascade.Form.Splits.LocalHull.relLocal_iff` with `J = Bool`.
+For histories `∀ i, X i` and two windows `u : Bool → Set ι`, the two-component hull `Cascade.DutyAssignment.hull2 Γ C a
+b` with `a`, `b` the window restrictions is the local hull `Cascade.Form.Splits.LocalHull.H u (C ∩ Γ)` (`hull2_eq_H`),
+and a jointly exact pair of duties exists iff `C` is, on `Γ`, a conjunction of window-local tests
+(`separable_iff_relLocal`).
 -/
 
 set_option autoImplicit false
@@ -21,7 +18,7 @@ namespace Cascade.DutyAssignment.Bridges
 open DutyAssignment
 
 
-/-- For comparison with `LawTransport.descends_iff_fibre` at the background `univ`. -/
+/-- `Organization.Occurrence.factors_iff` as the case of `LawTransport.descends_iff_fibre` at the background `univ`. -/
 example {O P : Type} (ends : O → P × P) (Φ : O → Prop) :
     ((∃ φ : P × P → Prop, ∀ o, Φ o ↔ φ (ends o)) ↔ ∀ o o', ends o = ends o' → (Φ o ↔ Φ o')) :=
   Organization.Occurrence.factors_iff ends Φ

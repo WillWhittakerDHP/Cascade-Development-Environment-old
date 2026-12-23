@@ -1,5 +1,14 @@
 import CascadeMemory.Reference.Identity.SameCandidate
 
+/-!
+# Realizing flags by numbered subjects, and questions read through a merge
+
+A coupled flag assignment is the view of a case, whose subjects are natural numbers, iff its identity classes embed in
+`ℕ` (`realizable_iff_class_embedding`).  The family of a merged claim list is the preimage of the original family under
+`precomp` (`merged_family_preimage`).  If every admitted case encodes the renaming, a handle-level question has on the
+original family the field that its composite with `precomp` has on the merged one (`field_of_translated_merge`).
+-/
+
 namespace Cascade.Reference.Identity.TokenBudget
 open Identity
 
@@ -9,7 +18,6 @@ def flagSetoid (F : Flags H K) (hc : Coupled sub F) : Setoid H where
   r x y := F.same x y = true
   iseqv := ⟨hc.refl, fun {x y} => hc.symm x y, fun {x y z} => hc.trans x y z⟩
 
-/-- The Nat token budget applies to identity classes. -/
 theorem realizable_iff_class_embedding (F : Flags H K) (hc : Coupled sub F) :
     (∃ c : Case H K, view sub c = F) ↔ Nonempty (Quotient (flagSetoid F hc) ↪ Nat) := by
   classical
@@ -65,8 +73,6 @@ theorem merged_family_preimage (ρ : H → H) (Q : List (Entry S H K)) (acc : Se
     obtain ⟨e0, he0, rfl⟩ := List.mem_map.1 he
     exact (satD_rename ρ c e0.claim).2 (mem_famD.1 h e0 he0 hs)
 
-
-/-- Translating the old query through precomposition keeps every handle-level answer. -/
 theorem field_of_translated_merge {A : Type} (ρ : H → H) (Q : List (Entry S H K)) (acc : Set S)
     (hid : ∀ c ∈ famD sub Q acc, Encodes sub ρ c) (q : Flags H K → A) :
     Cascade.Answer.Field (famD sub Q acc) (q ∘ view sub) =
@@ -88,58 +94,5 @@ theorem field_of_translated_merge {A : Type} (ρ : H → H) (Q : List (Entry S H
     exact mem_famD.2 (fun e he hs => (satD_precomp h e.claim).2 (mem_famD.1 hc e he hs))
   · rintro _ ⟨c, hc, rfl⟩
     exact ⟨precomp ρ c, precomp_mem_of_merged hc, rfl⟩
-
-/-- The explicit certificates in the historical proof also give a uniform length bound. -/
-theorem bounded_coupling_witness (F : Flags H K) (hF : ¬ Coupled sub F) :
-    ∃ (L : List (Claim H K)) (κ : Claim H K),
-      L.length ≤ 2 ∧ (∃ c : Case H K, ∀ x ∈ L, satD sub c x) ∧ (∀ x ∈ L, satA F x) ∧ satA F κ ∧
-      ∀ c : Case H K, (∀ x ∈ L, satD sub c x) → ¬ satD sub c κ := by
-  let c₀ (f : K → Bool) : Case H K := ⟨fun _ => 0, fun k _ => f k, fun k _ => f k⟩
-  have same₀ : ∀ f h h', satD sub (c₀ f) (.same h h') := fun _ _ _ => rfl
-  by_cases hr : ∀ h, F.same h h = true
-  · by_cases hs : ∀ h h', F.same h h' = true → F.same h' h = true
-    · by_cases ht : ∀ h h' h'', F.same h h' = true → F.same h' h'' = true →
-          F.same h h'' = true
-      · by_cases hc : ∀ k, sub k = true → ∀ h h', F.same h h' = true → F.val k h = F.val k h'
-        · exact absurd ⟨hr, hs, ht, hc⟩ hF
-        · push Not at hc
-          obtain ⟨k, hk, h, h', e, ne⟩ := hc
-          refine ⟨[.same h h', .attr h k (F.val k h)], .attr h' k (F.val k h'),
-            by simp, ⟨c₀ (fun _ => F.val k h), ?_⟩, ?_, rfl, ?_⟩
-          · intro x hx; simp at hx
-            rcases hx with rfl | rfl
-            · exact same₀ _ _ _
-            · simp [satD, Case.at, hk, c₀]
-          · simp [satA, e]
-          · intro c hc h3
-            have e1 := hc (.same h h') (by simp)
-            have e2 := hc (.attr h k (F.val k h)) (by simp)
-            simp only [satD, Case.at, hk, ite_true] at e1 e2 h3
-            rw [e1] at e2; exact ne (e2.symm.trans h3)
-      · push Not at ht
-        obtain ⟨h, h', h'', e1, e2, e3⟩ := ht
-        refine ⟨[.same h h', .same h' h''], .apart h h'', by simp, ⟨c₀ (fun _ => true), ?_⟩, ?_,
-          by simp [satA, e3], ?_⟩
-        · intro x hx; simp at hx; rcases hx with rfl | rfl <;> exact same₀ _ _ _
-        · simp [satA, e1, e2]
-        · intro c hc d
-          have a := hc (.same h h') (by simp)
-          have b := hc (.same h' h'') (by simp)
-          simp only [satD] at a b d
-          exact d (a.trans b)
-    · push Not at hs
-      obtain ⟨h, h', e1, e2⟩ := hs
-      refine ⟨[.same h h'], .apart h' h, by simp, ⟨c₀ (fun _ => true), ?_⟩, by simp [satA, e1],
-        by simp [satA, e2], ?_⟩
-      · intro x hx; simp at hx; subst hx; exact same₀ _ _ _
-      · intro c hc d
-        have a := hc (.same h h') (by simp)
-        simp only [satD] at a d
-        exact d a.symm
-  · push Not at hr
-    obtain ⟨h, e⟩ := hr
-    refine ⟨[], .apart h h, by simp, ⟨c₀ (fun _ => true), by simp⟩, by simp, by simp [satA, e], ?_⟩
-    intro c _ d
-    exact (d rfl).elim
 
 end Cascade.Reference.Identity.TokenBudget

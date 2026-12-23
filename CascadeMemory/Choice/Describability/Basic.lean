@@ -12,11 +12,13 @@ Main theorem (`describable_iff`): for finite `ι` and upper-closed `F`, `F` is d
 maximal non-member `M` of `F` has *some* `S ⊆ Γ` whose breaker set is exactly the complement of `M`;
 equivalently (`describable_iff_cells`) `M = univ` or some joint cell of `Γ` under `M` is broken by
 every test outside `M`. Only the `←` direction uses finiteness and upper closure
-(`witnessed_of_describable` needs neither); finiteness is necessary (`finite_needed`).
+(`witnessed_of_describable` needs neither); finiteness is necessary (`finite_needed`).  For finite `ι` and
+upper-closed `F`, `F` is describable iff its canonical edges describe it (`describable_iff_canon`).  The menus
+sufficient for a downward-closed issue are describable for any `ι` (`describable_sufficient`).
 
 So a maximal non-member `M ≠ univ` with only singleton joint cells rules out a description
 (`not_describable_of_cells_subsingleton`). The converse fails: a family can be undescribable although no maximal
-non-member has only singleton joint cells (`Examples.DoubledFourPoint.conjecture_only_if_fails`).
+non-member has only singleton joint cells (`Examples.DoubledFourPoint.not_describable_without_subsingleton_cells`).
 -/
 
 namespace Cascade.Choice.Describability
@@ -49,9 +51,6 @@ theorem not_breaks_of_subsingleton {i : ι} {S : Set X} (h : S.Subsingleton) : �
   rintro ⟨x, hx, y, hy, hne⟩
   exact hne (by rw [h hx hy])
 
-/-- **Cell form of the witness condition.** A part of `Γ` with breaker set `Mᶜ` exists iff
-`M = univ` (take `∅`) or some joint cell of `Γ` under `M` has breaker set `Mᶜ` (an unbroken part
-lies in one joint cell, and breaking is monotone, so the whole cell is the best candidate). -/
 theorem witnessed_iff_cell (M : Set ι) :
     Witnessed t Γ M ↔
       M = Set.univ ∨ ∃ x ∈ Γ, ∀ i, Breaks t i (jointCell t M Γ x) ↔ i ∉ M := by
@@ -73,8 +72,6 @@ theorem witnessed_iff_cell (M : Set ι) :
     · exact ⟨∅, Set.empty_subset _, fun i => by simp [not_breaks_empty i]⟩
     · exact ⟨_, jointCell_subset x, hx⟩
 
-/-- **(⇒), no finiteness, no upper closure.** In a describable family, every maximal non-member is
-witnessed. -/
 theorem witnessed_of_describable (hD : Describable t Γ F) {M : Set ι}
     (hM : Maximal (· ∉ F) M) : Witnessed t Γ M := by
   obtain ⟨E, hEΓ, hE⟩ := hD
@@ -91,7 +88,6 @@ theorem witnessed_of_describable (hD : Describable t Γ F) {M : Set ι}
   · exact hb
   · exact absurd hb (hS j hj)
 
-/-- Every upper family is contained in the hitting family of its canonical edges. -/
 theorem hits_canonE (hF : IsUpperSet F) {J : Set ι} (hJ : J ∈ F) :
     ∀ S ∈ canonE t Γ F, ∃ i ∈ J, Breaks t i S := by
   rintro S ⟨-, hS⟩
@@ -99,8 +95,6 @@ theorem hits_canonE (hF : IsUpperSet F) {J : Set ι} (hJ : J ∈ F) :
   push_neg at hc
   exact hS (hF (fun i hi => hc i hi) hJ)
 
-/-- **(⇐), finite tests, upper family.** If every maximal non-member is witnessed, `F` is the
-hitting family of its canonical edges. -/
 theorem eq_hits_canonE_of_witnessed [Finite ι] (hF : IsUpperSet F)
     (hW : ∀ M, Maximal (· ∉ F) M → Witnessed t Γ M) (J : Set ι) :
     J ∈ F ↔ ∀ S ∈ canonE t Γ F, ∃ i ∈ J, Breaks t i S := by
@@ -118,27 +112,17 @@ theorem eq_hits_canonE_of_witnessed [Finite ι] (hF : IsUpperSet F)
   obtain ⟨i, hi, hb⟩ := h S hSE
   exact (hS i).1 hb (hJM hi)
 
-/-- **1. Describability theorem.** For finitely many tests and an upper family `F` of menus, `F` is
-the hitting family of the breaker sets of some family of parts of `Γ` iff every maximal menu
-outside `F` is witnessed: some part of `Γ` is broken by exactly the tests outside it.
-This is blocker duality for `F` (`Inquiry.RestrictionFutures.MeetFutures.mem_iff_forall_maxOut`: `F` is
-the hitting family of the complements of its maximal non-members), combined with the fact that a breaker
-set is the complement of an agree set; nothing in it is specific to a bound on the readings. -/
 theorem describable_iff [Finite ι] (hF : IsUpperSet F) :
     Describable t Γ F ↔ ∀ M, Maximal (· ∉ F) M → Witnessed t Γ M :=
   ⟨fun hD _ hM => witnessed_of_describable hD hM,
     fun hW => ⟨canonE t Γ F, fun _ hS => hS.1, eq_hits_canonE_of_witnessed hF hW⟩⟩
 
-/-- **1, cell form.** For finitely many tests and an upper family `F`: `F` is describable iff every
-maximal menu `M ∉ F` is either the full menu or has a joint cell of `Γ` broken by every test
-outside `M` (and, automatically, by none inside). -/
 theorem describable_iff_cells [Finite ι] (hF : IsUpperSet F) :
     Describable t Γ F ↔ ∀ M, Maximal (· ∉ F) M →
       M = Set.univ ∨ ∃ x ∈ Γ, ∀ i, Breaks t i (jointCell t M Γ x) ↔ i ∉ M := by
   rw [describable_iff hF]
   exact forall_congr' fun M => imp_congr_right fun _ => witnessed_iff_cell M
 
-/-- **1, canonical form.** When `F` is describable at all, its canonical edges describe it. -/
 theorem describable_iff_canon [Finite ι] (hF : IsUpperSet F) :
     Describable t Γ F ↔ ∀ J : Set ι, J ∈ F ↔ ∀ S ∈ canonE t Γ F, ∃ i ∈ J, Breaks t i S :=
   ⟨fun hD => eq_hits_canonE_of_witnessed hF fun _ hM => witnessed_of_describable hD hM,
@@ -146,26 +130,21 @@ theorem describable_iff_canon [Finite ι] (hF : IsUpperSet F) :
 
 /-! ## Degenerate cases -/
 
-/-- No menu suffices: describable, by the single edge `∅` (broken by nothing). Any `ι`, any `Γ`. -/
 theorem describable_empty : Describable t Γ (∅ : Set (Set ι)) :=
   ⟨{∅}, fun S hS => by rw [hS]; exact Set.empty_subset Γ, fun J => by
     simp only [Set.mem_empty_iff_false, Set.mem_singleton_iff, forall_eq, false_iff, not_exists,
       not_and]
     exact fun i _ => not_breaks_empty i⟩
 
-/-- Every menu suffices: describable, by no edges. -/
 theorem describable_univ : Describable t Γ (Set.univ : Set (Set ι)) :=
   ⟨∅, fun _ h => h.elim, fun J => by simp⟩
 
-/-- An upper family containing the empty menu contains every menu, so it is describable. -/
 theorem describable_of_empty_mem (hF : IsUpperSet F) (h0 : (∅ : Set ι) ∈ F) :
     Describable t Γ F := by
   have : F = Set.univ := Set.eq_univ_of_forall fun J => hF (Set.empty_subset J) h0
   rw [this]
   exact describable_univ
 
-/-- **Empty live part.** With `Γ = ∅` the only part is `∅`, broken by nothing, so exactly the two
-trivial families are describable (any `ι`, any `F`, no upper closure needed). -/
 theorem describable_emptyΓ_iff :
     Describable t (∅ : Set X) F ↔ F = ∅ ∨ F = Set.univ := by
   constructor
@@ -183,9 +162,6 @@ theorem describable_emptyΓ_iff :
     · exact describable_empty
     · exact describable_univ
 
-/-- **Finiteness of `ι` is needed for (⇐).** Tests indexed by `ℕ` on a one-point type (no test
-breaks anything); `F` = infinite menus is upper closed and has no maximal non-member (so the
-witness condition holds vacuously), yet it is not describable. -/
 theorem finite_needed :
     let F : Set (Set ℕ) := {J | J.Infinite}
     IsUpperSet F ∧ (∀ M, ¬ Maximal (· ∉ F) M) ∧
@@ -204,10 +180,8 @@ theorem finite_needed :
     · obtain ⟨i, -, hb⟩ := (hE Set.univ).1 Set.infinite_univ S hS
       exact nb i S hb
 
-/-! ## A maximal non-member whose joint cells are singletons rules out a description -/
+/-! ## A maximal non-member `M ≠ univ` whose joint cells are singletons rules out a description -/
 
-/-- If some maximal non-member `M ≠ univ` leaves every joint cell unbroken by every test (e.g. all
-its joint cells are singletons), `F` is not describable. Any `ι`. -/
 theorem not_describable_of_cells_unbroken {M : Set ι} (hM : Maximal (· ∉ F) M)
     (hU : M ≠ Set.univ) (hC : ∀ x ∈ Γ, ∀ i, ¬ Breaks t i (jointCell t M Γ x)) :
     ¬ Describable t Γ F := by
@@ -222,27 +196,22 @@ theorem not_describable_of_cells_subsingleton {M : Set ι} (hM : Maximal (· ∉
     ¬ Describable t Γ F :=
   not_describable_of_cells_unbroken hM hU fun x hx _ => not_breaks_of_subsingleton (hC x hx)
 
-/-! ## 2. Free allowance: static sufficiency is always describable -/
+/-! ## Free allowance: static sufficiency is always describable -/
 
 section Sufficient
 
 open _root_.Inquiry.Resolution
 
-/-- Static sufficiency (free allowance) is describable, by the nonempty non-resolving parts of `Γ`
-(`sufficient_iff_hits`). No finiteness. -/
 theorem describable_sufficient {I : Issue X} (hI : DownClosed I) :
     Describable t Γ {J | Sufficient I t J Γ} :=
   ⟨{S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I}, fun _ hS => hS.1, fun J => by
     rw [Set.mem_setOf_eq, sufficient_iff_hits hI]
     exact ⟨fun h S hS => h S hS.1 hS.2.1 hS.2.2, fun h S h1 h2 h3 => h S ⟨h1, h2, h3⟩⟩⟩
 
-/-- Hence every maximal insufficient menu is witnessed (no finiteness). -/
 theorem sufficient_witnessed {I : Issue X} (hI : DownClosed I) {M : Set ι}
     (hM : Maximal (· ∉ {J | Sufficient I t J Γ}) M) : Witnessed t Γ M :=
   witnessed_of_describable (describable_sufficient hI) hM
 
-/-- Directly: every unresolved joint cell of a maximal insufficient menu `M` is broken by every
-test outside `M` (and by none inside). -/
 theorem unresolved_cell_breakers {I : Issue X} (hI : DownClosed I) {M : Set ι}
     (hM : Maximal (· ∉ {J | Sufficient I t J Γ}) M) {x : X} (hx : x ∈ Γ)
     (hC : jointCell t M Γ x ∉ I) (i : ι) :
@@ -260,7 +229,7 @@ theorem unresolved_cell_breakers {I : Issue X} (hI : DownClosed I) {M : Set ι}
 
 end Sufficient
 
-/-! ## 4. One reading on four cases
+/-! ## One reading on four cases
 
 The menus that settle the four cases of `Allowance.Examples.SettleabilityBoundary` in one reading are those containing
 test `2` (`settleable_one_iff` there).  Here the family is taken in that form, `{J | 2 ∈ J}`. -/
@@ -272,7 +241,6 @@ open Allowance.Examples
 theorem sep01 : ∀ a b : Fin 4, SettleabilityBoundary.t 0 a = SettleabilityBoundary.t 0 b →
     SettleabilityBoundary.t 1 a = SettleabilityBoundary.t 1 b → a = b := by decide
 
-/-- `{0,1}` is the unique maximal menu without test `2`. -/
 theorem maximal01 : Maximal (· ∉ {J : Set (Fin 3) | 2 ∈ J}) {0, 1} := by
   refine ⟨by simp, fun M' hM' _ i hi => ?_⟩
   have hi2 : i ≠ 2 := fun e => hM' (e ▸ hi)
@@ -286,8 +254,6 @@ theorem cells01 (x : Fin 4) : (jointCell SettleabilityBoundary.t {0, 1} Set.univ
   exact sep01 y z ((hy.2 0 (by simp)).trans (hz.2 0 (by simp)).symm)
     ((hy.2 1 (by simp)).trans (hz.2 1 (by simp)).symm)
 
-/-- The maximal non-member `{0,1}` has singleton joint cells.  `SettleabilityBoundary.no_obstruction_family` rules out
-a description directly. -/
 theorem not_describable : ¬ Describable SettleabilityBoundary.t Set.univ {J : Set (Fin 3) | 2 ∈ J} :=
   not_describable_of_cells_subsingleton maximal01
     (fun h => by

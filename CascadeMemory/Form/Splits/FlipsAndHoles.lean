@@ -12,7 +12,7 @@ block needs at least three states.
 With a flip at every coordinate some configurations are missing.  If a block of the AND cut and a block of the OR cut
 are disjoint, there is a state of the first that fails and a state of the second that passes, and no admitted
 configuration has both (`holes_of_disjoint`).  When there are no disjoint blocks, all four cells of the crossing
-are occupied, and the missing configurations should include two that are opposed in every cell (`opposedHoles`).
+are occupied; the wanted statement `opposedHoles` is that two missing configurations then differ in every cell.
 -/
 
 set_option autoImplicit false
@@ -243,17 +243,6 @@ theorem flipPatterns [Finite ι] [∀ i, Finite (X i)] [∀ i, Nontrivial (X i)]
     · obtain ⟨m, h1, h2, -⟩ := hm i k i hk
       exact ⟨m, h1, h2, (he m).ne hl.symm⟩
 
-/-- Two holes that differ in every cell, when the two cuts cross in four occupied cells and every coordinate has an
-admitted verdict-changing flip.  A finite search outside Lean confirms it for all value types: the flips use at most
-five states of each cell.  On four bits with one bit in each cell the two holes can be the only ones, as in the pump
-example, and by enumeration every such pair of opposite configurations occurs.
-
-Which sets of configurations can be exactly the unadmitted ones is a further open question.  Removing more keeps both
-roots but can lose flips, so it asks for the least such sets and for what may be removed besides.  One route is slice by
-slice.  Fix the states of two opposite cells.  Each
-state of the other two is then neutral, passing, failing or excluded, and a pair of states is admitted iff neither is
-excluded and either exactly one is neutral or both pass or both fail.  What is not known is how the labels of
-different slices fit together. -/
 def opposedHoles : Cascade.Wanted := ⟨∀ (ι : Type) (X : ι → Type) (Γ C : Set (∀ i, X i)) (r s : Setoid ι),
     (r, true) ∈ spectrum Γ C → (s, false) ∈ spectrum Γ C → (∀ i, Equipped Γ C i) →
     (∀ k l, ∃ i, Quotient.mk r i = k ∧ Quotient.mk s i = l) →

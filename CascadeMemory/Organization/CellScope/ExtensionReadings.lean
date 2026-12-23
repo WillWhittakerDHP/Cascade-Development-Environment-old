@@ -4,10 +4,11 @@ import CascadeMemory.Organization.CellScope.PrefixExtensions
 /-!
 # The listing extensions of a classification as readings of one record
 
-One stratum member, the classification, has its listing extensions as meanings and the verdict over an extension as the
-answer.  The space is invariant exactly when the reply is listing-stable, and the possible answers grade the reply:
-they are one verdict exactly in that case.  Where the relevant keys are below the class-blob bound, finitely many
-canonical extensions attain every possible answer.
+`extensionSpace` has one stratum member, the classification, with its listing extensions as meanings and the verdict
+over an extension as the answer.  The space is invariant exactly when the question is listing-stable
+(`extensionSpace_invariant_iff`), and exactly then there is one possible answer
+(`extensionSpace_possible_eq_singleton_iff`).  Where the relevant keys are below the class-blob bound, finitely many
+canonical extensions attain every possible answer (`extensionSpace_possible_iff_canonical`).
 
 With the extensions as stratum members instead, one meaning each, the space is invariant whatever the verdicts are
 (`Space.pointwise_invariant`).

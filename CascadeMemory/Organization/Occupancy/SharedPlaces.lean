@@ -7,14 +7,14 @@ import CascadeMemory.Organization.Occupancy.Replacement
 An occupancy says which constituent fills a role, a model `μ` which bearers stand at a blob.  A relation between places
 and bearers puts each bearer at one place at most exactly when it is a partial function from bearers to places
 (`exists_place_iff`).  Atomic disjointness says this of the atomic blobs of an organization (`atomicPairs_iff`), and the
-field `inj` of `Replacement.Evicting.ECfg` says it of evicting occupancy, which also allows at most one bearer at a place.
-Total occupancy (`Replacement.Config`) satisfies it only when `occ` is injective: a constituent filling two roles is no
-placement at atomic blobs of a well-formed organization.
+field `inj` of `Replacement.Evicting.ECfg` says it of evicting occupancy, which also allows at most one bearer at a
+place. Total occupancy (`Replacement.Config`) satisfies it only when `occ` is injective: a constituent filling two
+roles is no placement at atomic blobs of a well-formed organization.
 
-The result for evicting occupancy carries over to places that hold several bearers.  With two places or more and finitely
-many bearers placed, two placements that show the same conditions after every sequence of moves are equal
-(`moves_future_equiv_iff`, beside `Replacement.Evicting.installs_future_equiv_iff`).  Under total occupancy installations
-forget all of the occupancy that the role state does not show (`Replacement.installs_future_equiv_iff`).
+The result for evicting occupancy carries over to places that hold several bearers.  With two places or more and
+finitely many bearers placed, two placements that show the same conditions after every sequence of moves are equal
+(`moves_future_equiv_iff`, beside `Replacement.Evicting.installs_future_equiv_iff`).  Under total occupancy
+installations forget all of the occupancy that the role state does not show (`Replacement.installs_future_equiv_iff`).
 -/
 
 set_option autoImplicit false

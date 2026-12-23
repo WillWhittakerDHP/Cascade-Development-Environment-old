@@ -3,15 +3,10 @@ import CascadeMemory.Inquiry.Revision.Bitemporal
 /-!
 # What a bitemporal log identifies
 
-A row of the log names a valid time, not the row it corrects.  Two corrections admitted at the same stage may be
-exchanged without changing the family exactly when they concern different valid times or give the same value; otherwise
-their order in the log, which their stages do not supply, decides (`fam_swap_iff`).  Rows about other valid times,
-and rows admitted after `k`, leave the value in force as of `k` (`current_append_of_ne`).  So the valid time of
-an earlier row cannot itself be corrected by appending rows: that needs an identity for the row.
-
-In the event histories a correction does name its entry (`Histories.Edits.Ev.correct`), but an entry there has no valid
-time of its own; and the valid times here are points, not intervals.  Which interval of validity stays attached to an
-identified entry when it is corrected is therefore not modelled in either.
+An entry of the log names a valid time, not the entry it corrects.  Further entries leave the value in force at a
+valid time as of `k` alone if none of them admitted by `k` is about that time (`current_append_of_ne`).  Two entries
+admitted by `k` and listed last may be exchanged without changing the family as of `k` exactly when they concern
+different valid times or give the same value (`fam_swap_iff`).
 -/
 
 set_option autoImplicit false

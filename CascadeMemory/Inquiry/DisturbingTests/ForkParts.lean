@@ -9,17 +9,13 @@ import Mathlib.Data.Fintype.Powerset
 
 In `Cascade.Inquiry.DisturbingTests.AdaptivePlans.Model`, the union position `part D e S` collects the branches
 of `D` under test `e` for the readings in `S`. A list separates `part D e S`
-exactly when it separates every branch with reading in `S`.
+exactly when it separates every branch with reading in `S` (`separates_part_iff`).
 
-With finitely many readings, a fork at `D` (no fixed list for `D`, but every
-branch after some test `e` has one) yields a minimal set `S` of readings with
-no common list; removing one reading `j` leaves a set `P` with a common list,
-and `{j}` has one too. So the fork's indispensable choice is already a choice
-between two parts `P` and `{j}`, each fixed-solvable, whose union is not.
-
-We prove the version with `P ∪ Q = S` (the minimal set), not with `P ∪ Q`
-covering every reading: readings outside `S` cannot in general be added to `P`
-while keeping `P` solvable (`FourModes.no_cover`).
+With finitely many readings, a fork at `D` (no fixed list for `D`, but every branch after some test `e` has one)
+yields a minimal set of readings with no common list. Removing one reading `j` leaves a set `P` with a common list,
+and `{j}` has one too (`fork_two_parts`). If a strategy settles `D` and no fixed list does, a position reached from `D`
+splits in this way (`last_choice_two_parts`). Readings outside `P ∪ {j}` cannot in general be added to `P` while
+keeping a common list (`FourModes.no_cover`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
@@ -62,17 +58,12 @@ theorem fixed_part_mono (D : Pairs X) (e : E) {S T : Set Y} (hST : S ⊆ T)
   obtain ⟨w, hw⟩ := h
   exact ⟨w, fun u v ⟨y, hy, huv⟩ => hw u v ⟨y, hST hy, huv⟩⟩
 
-/-- If `D` has no fixed list, then for every test `e` the pooled position
-`part D e univ` has none either. -/
 theorem not_fixed_part_univ {D : Pairs X} (hn : ¬ M.fixed D) (e : E) :
     ¬ M.fixed (M.part D e Set.univ) := by
   rintro ⟨w, hw⟩
   rw [part_univ] at hw
   exact hn ⟨e :: w, (M.preset_cons_iff _ _ _).mpr hw⟩
 
-/-- A fork splits into two fixed-solvable parts whose union is not fixed-solvable.
-`Q` is a single reading; `P ∪ Q` is a minimal unsolvable set of readings:
-every proper subset of it has a common fixed list. -/
 theorem fork_two_parts [Finite Y] {D : Pairs X} (h : M.fork D) :
     ∃ e : E, (∀ y, M.fixed (M.branch D e y)) ∧
       ∃ (P : Set Y) (j : Y), j ∉ P ∧
@@ -98,7 +89,6 @@ theorem fork_two_parts [Finite Y] {D : Pairs X} (h : M.fork D) :
   · rw [hSeq]; exact hS
   · rw [hSeq]; exact hmin'
 
-/-- The last indispensable choice splits into two parts. -/
 theorem last_choice_two_parts [Finite Y] {D : Pairs X}
     (ha : M.adaptive D) (hf : ¬ M.fixed D) :
     ∃ C, M.Reached D C ∧ M.fork C ∧
@@ -114,12 +104,13 @@ end Model
 
 /-! ## Infinitely many readings: the two-part split can fail
 
-State: a mode `i : ℕ` and a bit `b`. `M` reads the mode and changes nothing.
+A state is a mode `i : ℕ` and a bit `b`. `M` reads the mode and changes nothing.
 `T j` reads `b` when the mode is below `j` (otherwise it reads `false`) and clears
-`b`. Target: the bit. Every list collapses all modes from some point on, so no
+`b`. The target is the bit. Every list collapses the two bits of every mode from some mode on (`collapse_above`), so no
 fixed list exists; after `M`, mode `i` is settled by `T (i + 1)`. A set of mode
 readings has a common list exactly when it is bounded (`fixed_part_M_iff`), and for every
-test the union of two solvable sets is solvable (`fixed_part_union`): `fork_two_parts` fails without `Finite Y`. -/
+test the union of two solvable sets is solvable (`fixed_part_union`). So the conclusion of `fork_two_parts` fails
+without `Finite Y` (`fork_two_parts_fails`). -/
 
 namespace Thresholds
 
@@ -139,7 +130,6 @@ def Dm : Pairs (ℕ × Bool) := disagreements (fun _ => True) (fun x => x.2)
 
 theorem Dm_pair (i : ℕ) : Dm (i, true) (i, false) := ⟨trivial, trivial, by simp⟩
 
-/-- Every list collapses the two bits of every mode from some point on. -/
 theorem collapse_above (w : List Test) :
     ∃ N, ∀ i, N ≤ i → inst.run (preset w) (i, true) = inst.run (preset w) (i, false) := by
   induction w with
@@ -163,7 +153,6 @@ theorem not_fixed : ¬ inst.fixed Dm := by
   obtain ⟨N, hN⟩ := collapse_above w
   exact hw _ _ (Dm_pair N) (hN N le_rfl)
 
-/-- After reading the mode, each branch has a fixed list. -/
 theorem fork : inst.fork Dm := by
   refine ⟨not_fixed, .M, fun y => ?_⟩
   rcases y with i | b
@@ -215,7 +204,6 @@ theorem fixed_part_union {e : Test} {P Q : Set (ℕ ⊕ Bool)} (hP : inst.fixed 
     rintro u v ⟨y, hy, hb⟩
     exact ((branch_T_reading hb ▸ hy).elim (key hP) (key hQ)).elim
 
-/-- The conclusion of `fork_two_parts` fails here, though `Dm` is a fork. -/
 theorem fork_two_parts_fails :
     inst.fork Dm ∧
     ¬ ∃ e : Test, (∀ y, inst.fixed (inst.branch Dm e y)) ∧

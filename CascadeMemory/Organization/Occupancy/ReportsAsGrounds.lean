@@ -4,16 +4,13 @@ import CascadeMemory.DutyAssignment.Rules.WeakestRule
 # When a reading of a report is a ground on the recorded histories
 
 A set of situations is a ground on what is recorded of them exactly when it does not separate situations with one record
-(`DutyAssignment.isRule_iff`).  So correcting the referent of a report is withdrawing one ground and admitting another
-only if neither the old reading nor the new one does (and then on the condition of
-`Histories.Records.image_update_eq_iff`); otherwise the histories have to record more.
+(`DutyAssignment.isRule_iff`).  Here a situation gives the occupant of a place at each time and the condition of each
+bearer at each time, and its record is `ρ` of the occupancy with what the place reads at each time.
 
-What the place reads at each time is a ground for a report about the place, whoever occupies it.  A report about an
-occupant followed through time needs a criterion `γ` of its identity, such as `occ s = occ t`, and, where the
-readings of the place are recorded, is a ground for every value it can report exactly when what else is recorded of the
-occupancy determines `γ` (`criterion_ground_iff`).  The readings of the place alone do not determine whether its
-occupant is the same at two distinct times, if there are two bearers (`same_occupant_not_ground`).  Correcting a criterion is subject to the same condition; which criterion is right is
-supplied, not settled by the histories.
+For a criterion `γ` on occupancies, such as `occ s = occ t`, consider the report that `γ` holds and the occupant at `t`
+has condition `v`.  If there is a condition, this is a ground for every `v` exactly when `ρ` determines `γ`
+(`criterion_ground_iff`).  From the readings of the place alone, the report that the occupants at `s` and `t` are the
+same and have condition `v` at `t` is not a ground, if `s ≠ t` and there are two bearers (`same_occupant_not_ground`).
 -/
 
 set_option autoImplicit false
@@ -22,8 +19,6 @@ namespace Cascade.Organization.Occupancy
 
 variable {T K V R : Type*}
 
-/-- A situation gives the occupant of the place at each time and the condition of each bearer at each time; its history
-is `ρ` of the occupancy, with what the place reads at each time. -/
 theorem criterion_ground_iff [Nonempty V] (ρ : (T → K) → R) (γ : (T → K) → Prop) (t : T) :
     (∀ v : V, ∃ ψ : Set (R × (T → V)), {w : (T → K) × (K → T → V) | γ w.1 ∧ w.2 (w.1 t) t = v} =
         (fun w => (ρ w.1, fun r => w.2 (w.1 r) r)) ⁻¹' ψ) ↔

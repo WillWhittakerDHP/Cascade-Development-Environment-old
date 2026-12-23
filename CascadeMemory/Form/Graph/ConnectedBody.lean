@@ -10,14 +10,6 @@ then an arrival at some bearer and a departure from some bearer give a route thr
 open whether the arriving bearer is also the departing one, which bearer joins, and whether there is only one
 (`Installation.bearers_open`).  With only one of the two premises the route can be missing
 (`Installation.premises_needed`).
-
-So a claim about one designated bearer, or about a nonempty path inside the body, does not follow from the determined
-existential answer.  It needs a result about the witness: one leaf common to the claims, a determined answer to
-"which one?", or a named walk whose occurrence is itself decided.  An existential answer can fail such a claim in three
-ways.  It gives only some member (`Form.LeafClaimCases.Forced.identity_open`).  It gives a witness for each account and
-not a shared one (`Form.LeafClaimCases.Supply.witnesses_separate`, `Form.JointDemo.not_jointly`), as when each instant
-has one and none serves throughout (`Cascade.Form.LeafClaim.SupportOverTime.someSupports_not_one`).  Or it gives reach
-by reflexivity, of length zero, as between the arriving and the departing bearer when they are one.
 -/
 
 set_option autoImplicit false

@@ -5,11 +5,12 @@ import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 # Substituting a part for another with the same future
 
 In case `c` one deterministic part starts in the state `s c` and another in `s' c`.  A procedure makes some words of
-operations available, and a question is settled by a word if the report after it resolves the question on the admitted
-cases.  If the two states have the same behaviour in every case, up to an injective relabelling of the reports, the
-parts settle the same questions after every procedure (`guaranteedOn_eq_of_beh`), so each preserves every menu of the other.
-Equal behaviour is the case of no relabelling.  It is sufficient for substituting one part for the other and not
-necessary: exchanging two reports changes the behaviour of every state and no menu (`relabelled_not_same_future`).
+operations available, and a question is settled by a word if the report after it resolves the question on the
+admitted cases.  If the two states have the same behaviour in every case, up to an injective relabelling of the
+reports, the parts settle the same questions after every procedure (`guaranteedOn_eq_of_beh`), so each preserves
+every menu of the other.  Equal behaviour is the case of no relabelling.  It is sufficient for substituting one part
+for the other and not necessary: exchanging two reports changes the behaviour of every state and no menu
+(`relabelled_not_same_future`).
 -/
 
 set_option autoImplicit false

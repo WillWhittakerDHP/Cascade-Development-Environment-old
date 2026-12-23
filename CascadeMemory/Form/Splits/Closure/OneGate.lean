@@ -24,7 +24,6 @@ open Cascade.DutyAssignment.Contribution (Equipped)
 
 variable {ι : Type} {X : ι → Type}
 
-/-- **Disjunctions are splittings of the complement**, relative to any admitted family. -/
 theorem relSplits_compl_iff_disj {κ : Type} (blk : ι → κ) (Γ C : Set (∀ i, X i)) :
     RelSplits blk Γ Cᶜ ↔
       ∃ P : κ → (∀ i, X i) → Prop, (∀ k, Local blk k (P k)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∃ k, P k x := by
@@ -37,13 +36,10 @@ theorem equipped_compl {Γ C : Set (∀ i, X i)} {i : ι} (h : Equipped Γ C i) 
   let ⟨x, hΓ, hx, y, hy, hxy, hyC⟩ := h
   ⟨y, hy, hyC, x, hΓ, fun j hj => (hxy j hj).symm, not_not.2 hx⟩
 
-/-- The gluing test: a configuration whose every group agrees with a member is a member. -/
 theorem mem_of_agree {κ : Type} {blk : ι → κ} {C : Set (∀ i, X i)} (h : Splits blk C) {x : ∀ i, X i}
     (hx : ∀ k, ∃ z ∈ C, Agree blk k x z) : x ∈ C :=
   ProductHull.hull_min blk h subset_rfl hx
 
-/-- Flips in two groups of a conjunction give an admitted member that fails after a change at `i`,
-after a change at `j`, and after both. -/
 theorem exists_square {r : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)
     (hA : RelSplits (Quotient.mk r) Γ C) {i j : ι} (hi : Equipped Γ C i) (hj : Equipped Γ C j)
     (hij : ¬ r i j) :
@@ -80,8 +76,6 @@ theorem exists_square {r : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r
   · exact (hyn' l hl).symm
   · exact (hyn l hl).symm
 
-/-- **Two flipped coordinates lie in one group of the conjunction or in one group of the
-disjunction**, when the admitted family splits along the conjunction's partition. -/
 theorem rel_of_and_or {r s : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)
     (hA : RelSplits (Quotient.mk r) Γ C) (hO : RelSplits (Quotient.mk s) Γ Cᶜ) {i j : ι}
     (hi : Equipped Γ C i) (hj : Equipped Γ C j) : r i j ∨ s i j := by
@@ -101,14 +95,11 @@ theorem eq_top_or_eq_top {r s : Setoid ι} (key : ∀ i j, r i j ∨ s i j) : r 
     (s.symm ((key a b).resolve_left hab))) id
   exact h.2 (Setoid.ext fun x y => ⟨fun _ => trivial, fun _ => s.trans (hs x) (s.symm (hs y))⟩)
 
-/-- **One gate.**  With an admitted flip at every coordinate, `C` cannot be both a proper conjunction
-along `r` and a proper disjunction along `s`. -/
 theorem eq_top_of_and_or {r s : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)
     (hA : RelSplits (Quotient.mk r) Γ C) (hO : RelSplits (Quotient.mk s) Γ Cᶜ)
     (hf : ∀ i, Equipped Γ C i) : r = ⊤ ∨ s = ⊤ :=
   eq_top_or_eq_top fun i j => rel_of_and_or hΓ hA hO (hf i) (hf j)
 
-/-- **A conjunction is not an exclusive or of conditions that separate two flipped coordinates.** -/
 theorem rel_of_and_xor {r : Setoid ι} {Γ C : Set (∀ i, X i)} (hΓ : SplitsS r Γ)
     (hA : RelSplits (Quotient.mk r) Γ C) {i j : ι} (hi : Equipped Γ C i) (hj : Equipped Γ C j)
     {P Q : (∀ i, X i) → Prop} (hP : ∀ x y, (∀ l, l ≠ j → x l = y l) → (P x ↔ P y))
@@ -133,7 +124,6 @@ def Γ : Set (Bool × Bool × Bool) := {x | ¬ (x.2.1 = true ∧ x.2.2 = true)}
 
 def T (x : Bool × Bool × Bool) : Bool := !x.2.1 && (!x.1 || x.2.2)
 
-/-- **Both gates survive when the admitted family splits along another cut only.** -/
 theorem both_gates : Assembly.Rect Γ ∧ AndSplit2 Γ T ∧ OrSplit3 Γ T ∧
     Flip1 Γ T ∧ Flip2 Γ T ∧ Flip3 Γ T := by
   refine ⟨fun _ _ _ h => h, ⟨(! ·), (! · || ·), fun _ _ => rfl⟩,

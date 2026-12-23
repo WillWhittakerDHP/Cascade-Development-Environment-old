@@ -3,25 +3,17 @@ import Cascade.Examples.Supplied
 import CascadeMemory.Reference.Tokens.Identification
 
 /-!
-# B1-A01 · Refusal guards against the semantics' own conventions
+# Semantic verdicts and refusals on out-of-scope questions
 
-Book I §1.2: "Does the drain line leak?", asked of an input that declares no description "the
-drain line", is *refused* as out of scope, not answered.  §3.4: a call of an unsupplied law is
-read as false by the semantics, so such a question must be refused, "never answered as if the law
-were false".
+`semanticAnswerA` is total, so it also gives verdicts on questions that are out of scope.  An undeclared description has
+the candidate list `[none]` (`InputA.candOf`), and an absent law reads `False` (`fsemA`, `.law`).  So a question that
+presupposes that an undeclared description denotes is determined *inapplicable*, exactly as for a declared description
+whose only candidate is *nothing* (`semantic_undeclared`, `semantic_declared_nothing`); and the question whether an
+unsupplied law holds is determined *no* (`semantic_absent_law`).
 
-The classical semantics (`semanticAnswerA`) is total.  It gives these out-of-scope questions
-definite verdicts, fixed by representation conventions: an undeclared description has candidate
-list `[none]` (`InputA.candOf`), and an absent law reads `False` (`fsemA`, `.law`).  So:
-
-* the undeclared "drain line" question is *determined inapplicable*, exactly the verdict of a
-  declared description whose only candidate is *nothing*;
-* the absent-law question is *determined no*.
-
-The procedure (`Supplied.run`) refuses both (`checkQ`), and answers the declared twin.  Refusal
-is therefore the only thing that separates "declared, and known to denote nothing" from "never
-declared".  The end-to-end theorem `Supplied.run_eq_semanticAnswerA` holds because it is
-conditioned on `checkQ`.
+The procedure (`Supplied.run`) refuses both (`run_undeclared`, `run_absent_law`) and answers the question about the
+declared description (`run_declared_nothing`).  So the semantics gives the undeclared description and its declared
+counterpart one verdict, and the procedure separates them (`refusal_separates_what_semantics_merges`).
 -/
 
 namespace Cascade.Reference.Refusal
@@ -29,8 +21,8 @@ open Cascade Cascade.Reference
 open Cascade.Examples.Supplied (Ione)
 open Cascade.Reference.Tokens (Wat adm_Wat)
 
-/-- `Ione` (adopted, `Cascade.Examples.Supplied`: one declared description (0), candidates
-`[bearer 0]`), plus a *declared* description 1 whose only candidate is *nothing*. -/
+/-- `Ione` (one declared description 0, with candidate bearer 0) and a declared description 1 whose only candidate is
+*nothing*. -/
 def I1 : InputA := ⟨2, [[some 0], [none]], [], [], [], []⟩
 
 /-- "Does description 1 have attribute 0?", presupposing that it denotes. -/
@@ -39,9 +31,8 @@ def qDrain : Question := ⟨.denotes (.d 1), .attrIs 0 (.d 1) true⟩
 /-- "Does law 0 hold?" (no presupposition). -/
 def qLaw : Question := ⟨.tt, .law 0 []⟩
 
-/- The world used throughout is `Wat 0` of `Reference/Tokens/Identification.lean` (description 0
-denotes bearer 0 and nothing else denotes).  `Ione` is that file's `Iat 0`, so `Wat 0` is admissible
-for `Ione` by `adm_Wat A 0`. -/
+/-! The interpretation used throughout is `Tokens.Wat 0`: description 0 denotes bearer 0 and nothing else denotes.  It
+is admissible for `Ione`, which is `Tokens.Iat 0`, by `Tokens.adm_Wat A 0`. -/
 
 theorem adm_I1 (A : Atoms) : AdmissibleA A I1 (Wat 0) := by
   refine ⟨fun d => ?_, fun d b hd _ => rfl, by simp [I1], by simp [I1]⟩
@@ -50,7 +41,6 @@ theorem adm_I1 (A : Atoms) : AdmissibleA A I1 (Wat 0) := by
   · simp [Wat, I1, InputA.candOf]
   · simp [Wat, I1, InputA.candOf]
 
-/-- In both inputs, description 1 denotes nothing in every admissible interpretation. -/
 theorem ref1_none {A : Atoms} {I : InputA} (hc : I.candOf 1 = [none]) {W : World}
     (h : AdmissibleA A I W) : W.ref 1 = none := by
   have := h.dom 1; rw [hc] at this; simpa using this
@@ -66,7 +56,6 @@ theorem poss_qDrain {A : Atoms} {I : InputA} (hc : I.candOf 1 = [none]) (hW : Ad
   · rintro ⟨W, hW', rfl⟩; exact answer_qDrain hc hW'
   · rintro rfl; exact ⟨Wat 0, hW, answer_qDrain hc hW⟩
 
-/-- **Semantics, undeclared description**: determined *inapplicable*. -/
 theorem semantic_undeclared (A : Atoms) :
     semanticAnswerA A Ione qDrain = .determined .inapplicable := by
   have hc : Ione.candOf 1 = [none] := by simp [Ione, InputA.candOf]
@@ -74,7 +63,6 @@ theorem semantic_undeclared (A : Atoms) :
     rw [poss_qDrain hc (adm_Wat A 0)]; cases a <;> decide)]
   rfl
 
-/-- **Semantics, declared description that can only denote nothing**: the same verdict. -/
 theorem semantic_declared_nothing (A : Atoms) :
     semanticAnswerA A I1 qDrain = .determined .inapplicable := by
   have hc : I1.candOf 1 = [none] := by simp [I1, InputA.candOf]
@@ -90,7 +78,6 @@ theorem poss_qLaw (A : Atoms) (a : Ans) : PossibleAnsA A Ione qLaw a ↔ a = .no
   · rintro ⟨W, _, rfl⟩; exact answer_qLaw A W
   · rintro rfl; exact ⟨Wat 0, adm_Wat A 0, answer_qLaw A (Wat 0)⟩
 
-/-- **Semantics, absent law**: determined *no* — exactly "answered as if the law were false". -/
 theorem semantic_absent_law (A : Atoms) :
     semanticAnswerA A Ione qLaw = .determined .no := by
   rw [Examples.Supplied.verdict_of ⟨false, true, false⟩ (fun a => by
@@ -100,29 +87,19 @@ theorem semantic_absent_law (A : Atoms) :
 /-- A concrete decider (no wholes, every structural test false). -/
 def D0 : Decider := ⟨0, fun _ _ => false⟩
 
-/-- **Procedure, undeclared description**: refused as out of scope. -/
 theorem run_undeclared :
     ∃ s, Supplied.run Ione D0 (.polar qDrain) none = .unsupported (.outOfScope s) :=
   Supplied.run_outOfScope_reason _ _ _ _ (by decide) (by decide)
 
-/-- **Procedure, absent law**: refused as out of scope. -/
 theorem run_absent_law :
     ∃ s, Supplied.run Ione D0 (.polar qLaw) none = .unsupported (.outOfScope s) :=
   Supplied.run_outOfScope_reason _ _ _ _ (by decide) (by decide)
 
-/-- **Procedure, declared twin**: answered, with the semantic verdict. -/
 theorem run_declared_nothing :
     Supplied.run I1 D0 (.polar qDrain) none = .verdict (.determined .inapplicable) := by
   rw [Supplied.run_eq_semanticAnswerA I1 D0 (Decider.decides_toAtoms D0) qDrain (by decide)
     (by decide), semantic_declared_nothing]
 
-/-- **The summary.**  The semantics gives the undeclared question and its declared twin the same
-verdict; only the procedure tells them apart, by refusing one and answering the other.
-
-That a refusal is not an answer rests on three things of different kinds.  Refusals have their own constructors in
-`Listed.Outcome`.  The contract `Listed.Outcome.Sound` asks nothing of them, so `Listed.unsupported_uninformative` holds
-by the definition of `Sound`.  Both of these hold of a procedure that refuses everything.  Only the scope checks, on
-which `Supplied.run_eq_semanticAnswerA` is conditioned, limit what is refused. -/
 theorem refusal_separates_what_semantics_merges :
     (∀ A, semanticAnswerA A Ione qDrain = semanticAnswerA A I1 qDrain) ∧
     (∃ s, Supplied.run Ione D0 (.polar qDrain) none = .unsupported (.outOfScope s)) ∧

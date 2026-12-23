@@ -4,8 +4,9 @@ import CascadeMemory.Answer.Field.Repricing.CheapestExplanations
 # Explanations that never win
 
 With finitely many explanations, one that is never cheapest, at any prices, can be discarded without changing any
-answer field.  It can still be the cheapest explanation of its own answer, so two accounts with the same field at all
-prices need not have least costs that differ by an amount common to all answers.
+answer field (`Field.F_keep`).  It can still be the cheapest explanation of its own answer, so two accounts with the
+same field at all prices need not have least costs that differ by an amount common to all answers
+(`IdleExplanation.same_field`, `IdleExplanation.least_costs`).
 -/
 
 set_option autoImplicit false
@@ -22,12 +23,12 @@ theorem Field.F_keep [Finite E] (P : Repricing.Field ι E α) {s : Set E}
     (h : ∀ w, ∀ e, P.K w e < ⊤ → (∀ f, P.K w e ≤ P.K w f) → e ∈ s) (w : ι → ℕ∞) : (P.keep s).F w = P.F w := by
   ext x
   constructor
-  · rintro ⟨e, rfl, ht, hle⟩
+  · rintro ⟨e, ⟨ht, hle⟩, rfl⟩
     have : Nonempty E := ⟨e⟩
     obtain ⟨g, hg⟩ := Finite.exists_min (P.K w)
-    exact ⟨e, rfl, ht, fun f => (hle ⟨g, h w g ((hg e).trans_lt ht) hg⟩).trans (hg f)⟩
-  · rintro ⟨e, rfl, ht, hle⟩
-    exact ⟨⟨e, h w e ht hle⟩, rfl, ht, fun f => hle f⟩
+    exact ⟨e, ⟨ht, fun f => (hle ⟨g, h w g ((hg e).trans_lt ht) hg⟩).trans (hg f)⟩, rfl⟩
+  · rintro ⟨e, ⟨ht, hle⟩, rfl⟩
+    exact ⟨⟨e, h w e ht hle⟩, ⟨ht, fun f => hle f⟩, rfl⟩
 
 namespace IdleExplanation
 
@@ -42,8 +43,6 @@ theorem same_field (w : Unit → ℕ∞) : (account.keep {2}ᶜ).F w = account.F
   simp [Field.K, account] at this
 
 open Classical in
-/-- The least cost of `true` changes from `t` to `min t 2`, by an amount that depends on the price `t`, and that of
-`false` does not change. -/
 theorem least_costs (t : ℕ∞) :
     (account.keep {2}ᶜ).M (fun _ => t) true = t ∧ account.M (fun _ => t) true = min t 2 ∧
       (account.keep {2}ᶜ).M (fun _ => t) false = 1 ∧ account.M (fun _ => t) false = 1 := by

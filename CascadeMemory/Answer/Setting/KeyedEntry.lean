@@ -5,9 +5,8 @@ import Cascade.Ask
 
 For settings `S k` indexed by any type of keys, a question is a key with a question of its setting, and the entry asks
 that setting.  With one key per setting, and one per slot count for each stand-in family, this is `Cascade.askWith`:
-questions and replies correspond one to one, refusals with their reasons included.  So the settings are listed once,
-in `Key.setting`, and the constructors, the dispatcher and the branch-by-branch theorems need no list of their own.
-The index need not be finite, as it must be for `Cascade.Answer.SettingSum.sum`, which is a setting itself.
+questions and replies correspond one to one, refusals with their reasons included (`askWith_eq_askAt`).  The index need
+not be finite, as it must be for `Cascade.Answer.SettingSum.sum`, which is a setting itself.
 -/
 
 set_option autoImplicit false

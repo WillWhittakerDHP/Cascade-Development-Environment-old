@@ -5,22 +5,18 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 
 On a nonempty running-intersection order of windows the join dependency is one binary dependency for each added
 window: two admissible conditions that agree where the window meets the earlier ones recombine across it
-(`jd_iff_steps`).  For two windows this is one multivalued dependency.  Without the order it fails
-(`jd_without_steps`).  Two cases:
+(`jd_iff_steps`).  Without the order it fails (`jd_without_steps`).  Two cases:
 
-* views taken as separate coordinates have no overlaps left, and gluing says that the carrier is the full product of
-  its images (`glue_singletons_iff`);
+* on singleton windows, one for each coordinate, gluing says that the carrier is the full product of its images
+  (`glue_singletons_iff`);
 * on windows of two consecutive times gluing says that the histories are those of a law on single steps, which may
   depend on the time (`glue_consecutive_iff`).  The observed part of such histories need not glue
-  (`observed_part_not_glue`): the earlier value it forgets matters later.
+  (`observed_part_not_glue`).
 
-Gluing does not relate the steps allowed at one time to those allowed at another.  Suppose also that the steps allowed
-from one time on are allowed a fixed delay later.  Then, when a value returns after that delay, whatever some history
-has after it the first time, some history with the same past has after the return (`exists_continuation_of_return`).
-A given history need not repeat, even if every step allows the same (`return_without_repeat`).  When each step is a
-function, the return does repeat what followed if the functions at matching times agree
-(`Dynamics.FutureEquivalence.return_repeats_iff`), and may fail to if they do not
-(`Dynamics.FutureEquivalence.return_mismatched_law`).
+Suppose also that the steps allowed from one time on are allowed a fixed delay later.  Then, when a value returns
+after that delay, whatever some history has after it the first time, some history with the same past has after the
+return (`exists_continuation_of_return`).  A given history need not repeat, even if every step allows everything
+(`return_without_repeat`).
 -/
 
 set_option autoImplicit false
@@ -102,7 +98,6 @@ theorem jd_iff_steps [NeZero n] {S : Set (∀ p, V p)} {U : Fin n → Set P} (hU
     obtain ⟨s, hs, h⟩ := step n (Nat.pos_of_neZero n) le_rfl
     exact ⟨s, hs, fun p ⟨i, hi⟩ => h i i.isLt p hi⟩
 
-/-- On the triangle, the triples with at most one `true`. -/
 theorem jd_without_steps :
     let U := JoinDependency.Examples.NoRunningIntersection.U
     let S : Set (Fin 3 → Bool) := {s | ∀ p q, s p = true → s q = true → p = q}
@@ -141,7 +136,6 @@ theorem glue_consecutive_iff {X : Fin (n + 2) → Type} (S : Set (∀ t, X t)) :
   · simp [mem_field_iff]
   · refine Fin.cases ⟨0, by simp⟩ (fun t => ⟨t, by simp⟩) p
 
-/-- The second component of a state is hidden; here it keeps the first observed value. -/
 theorem observed_part_not_glue : ∃ T : Set (Fin 3 → Bool × Bool),
     Glue (V := fun _ => Bool × Bool) T (fun t : Fin 2 => {t.castSucc, t.succ}) ∧
       ¬ Glue (V := fun _ => Bool) ((fun s t => (s t).1) '' T) (fun t : Fin 2 => {t.castSucc, t.succ}) := by
@@ -181,7 +175,6 @@ theorem exists_continuation_of_return {X : Type} {S : Set (Fin (n + 2) → X)}
     exact ⟨r, hr, h0.trans (late _ _ (Fin.le_def.2 (by simp; omega)) (by simp; omega)).symm,
       h1.trans (late _ _ (Fin.le_def.2 (by simp; omega)) (by simp; omega)).symm⟩
 
-/-- All histories over four times: every step allows everything. -/
 theorem return_without_repeat :
     Glue (V := fun _ => Bool) Set.univ (fun t : Fin 3 => {t.castSucc, t.succ}) ∧
       ∃ s : Fin 4 → Bool, s 0 = s 2 ∧ s 1 ≠ s 3 :=

@@ -8,14 +8,14 @@ import Mathlib.Tactic.FieldSimp
 /-!
 # Named threshold facts
 
-A measurement `f x` compared with a stipulated threshold gives a named fact `t ≤ f x` (or `t < f x`) about whatever was
-read: one bearer, or a pair of bearers when `f` is the ratio of two readings. Finitely many facts whose extents are nested
-`U i` are realised together exactly in the patterns that obey the chain law and whose cell is inhabited. The cell of
-a pattern lies inside the last extent that holds and outside the first that fails. A band `lo ≤ x ≤ hi` is the case
-of the extents `{x | lo ≤ x}` and `{x | hi < x}`.
+A measurement `f x` compared with a stipulated threshold gives a named fact `t ≤ f x` (or `t < f x`) about `x`. Finitely
+many facts whose extents `U i` are nested are realised together exactly in the patterns that obey the chain law and
+whose cell is inhabited (`nested_realised_iff`). The cell of a pattern lies inside the last extent that holds and
+outside the first that fails. For finitely many strictly increasing thresholds with a value below them all, every
+pattern that obeys the chain law is realised (`thresholds_realised_iff`).
 
 A comparison of two positive readings with a stipulated positive proportion is a new fact about the pair: finitely many
-thresholds on the separate readings determine neither it nor the ratio.
+thresholds on the separate readings determine neither it nor the ratio (`ratio_not_from_thresholds`).
 -/
 
 set_option autoImplicit false

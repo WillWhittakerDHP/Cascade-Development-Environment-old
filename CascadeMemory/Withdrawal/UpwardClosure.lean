@@ -4,7 +4,7 @@ import CascadeMemory.Withdrawal.Core
 # The survival criterion needs upward closure
 
 For a family that is not upward closed, a ground can avoid the withdrawal while membership is lost, even in a
-minimal-ground complete stock.
+minimal-ground complete stock (`survives_needs_upper`).
 -/
 
 set_option autoImplicit false

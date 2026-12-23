@@ -5,17 +5,14 @@ import CascadeMemory.Settling.Strategies.SettlingDepth
 /-!
 # The largest part a strategy leaves unresolved
 
-The least size, over the strategies with tests from `A` and at most `n` readings, to which the final cells without a
-common acceptable response can be kept.  When there is a response it is `0` iff the family is settleable within `n`
-readings (`residue_eq_zero_iff`), so three crossings are its zeros at three allowances: warrant at `0`, settling within
-the allowance at hand at that allowance, and access, for finite `A`, at the number of tests in `A`.  It falls or stays as
-the allowance grows, so they are ordered; the settling depth is the first allowance at which it is `0`.  More access, a
-smaller family and a coarser demand never raise it (`residue_mono`).
+The residue is the least size, over the strategies with tests from `A` and at most `n` readings, to which the final
+cells without a common acceptable response can be kept.  When some response exists it is `0` iff the family is
+settleable within `n` readings (`residue_eq_zero_iff`).  A larger allowance, more access, a smaller family and a coarser
+demand never raise it (`residue_mono`).
 
-At allowance `0` it is the size of an unresolved family, and once all of a finite `A` can be read it is the size of the largest
-unresolved part that `A` does not split (`residue_le_iff_of_card_le`).  It can therefore fall while the depth stays `⊤`
-and the family and demand, hence the possible answers, stay as they are (`parity_residue`).  It need not fall at every
-useful step, since another part as large may remain.
+When the allowance is at least the size of a finite `A`, the residue is the size of the largest part without a common
+response that `A` does not split (`residue_le_iff_of_card_le`).  The residue can fall while the family stays
+unsettleable at every allowance, as for the parity of two bits when access to one of them is gained (`parity_residue`).
 -/
 
 set_option autoImplicit false
@@ -50,14 +47,15 @@ noncomputable def residue (R : X → Y → Prop) (t : ι → X → O) (A : Set �
   sInf {k | Settleable (orAmong R k) t A n Γ}
 
 theorem residue_le_iff : residue R t A n Γ ≤ k ↔ Settleable (orAmong R k) t A n Γ := by
-  have hne : {k | Settleable (orAmong R k) t A n Γ}.Nonempty := ⟨⊤, .stop (.inr Γ), trivial, fun x hx => ⟨hx, le_top⟩⟩
+  have hne : {k | Settleable (orAmong R k) t A n Γ}.Nonempty := ⟨⊤, .done (.inr Γ), trivial, fun x hx => ⟨hx, le_top⟩⟩
   refine ⟨fun h => settleable_of_mentionSome_subset (fun Δ hΔ => ?_) (csInf_mem hne), fun h => sInf_le h⟩
   exact mem_mentionSome_orAmong_iff.2 ((mem_mentionSome_orAmong_iff.1 hΔ).imp_right fun hk => hk.trans h)
 
 theorem residue_mono (hR : mentionSome R ⊆ mentionSome R') (hA : A ⊆ A') (hn : n ≤ n') (hΓ : Γ' ⊆ Γ) :
     residue R' t A' n' Γ' ≤ residue R t A n Γ :=
   residue_le_iff.2 <| settleable_mono _ _ hA hn hΓ <| settleable_of_mentionSome_subset
-    (fun _ h => mem_mentionSome_orAmong_iff.2 ((mem_mentionSome_orAmong_iff.1 h).imp_left (@hR _))) (residue_le_iff.1 le_rfl)
+    (fun _ h => mem_mentionSome_orAmong_iff.2 ((mem_mentionSome_orAmong_iff.1 h).imp_left (@hR _)))
+    (residue_le_iff.1 le_rfl)
 
 theorem residue_eq_zero_iff [Nonempty Y] : residue R t A n Γ = 0 ↔ Settleable R t A n Γ := by
   rw [← nonpos_iff_eq_zero, residue_le_iff]
@@ -87,7 +85,7 @@ section
 
 open Remedies.Examples.TwoSwitchParity
 
-/- Parity of two switches: with no switch or one accessible the depth is `⊤`, and with both it is `2`. -/
+/- The parity of two bits, with neither accessible, with one, and with both. -/
 theorem parity_residue :
     (∀ n, residue R t ∅ n Set.univ = 4) ∧ (∀ n, residue R t {readX} (n + 1) Set.univ = 2) ∧
       residue R t Set.univ 1 Set.univ = 2 ∧ residue R t Set.univ 2 Set.univ = 0 := by
@@ -99,7 +97,7 @@ theorem parity_residue :
     refine (Set.encard_le_encard (t := {(o, false), (o, true)}) ?_).trans (Set.encard_pair (by simp)).le
     rintro ⟨a, b⟩ ⟨-, rfl⟩
     cases b <;> simp [t, readX]
-  refine ⟨fun n => le_antisymm (residue_le_iff.2 ⟨.stop (.inr Set.univ), trivial, fun _ _ => ⟨trivial, ?_⟩⟩) ?_,
+  refine ⟨fun n => le_antisymm (residue_le_iff.2 ⟨.done (.inr Set.univ), trivial, fun _ _ => ⟨trivial, ?_⟩⟩) ?_,
     fun n => le_antisymm ((residue_mono subset_rfl subset_rfl (by omega) subset_rfl).trans h1) ?_,
     le_antisymm ((residue_mono subset_rfl (Set.subset_univ _) le_rfl subset_rfl).trans h1) ?_, ?_⟩
   · simp [Set.encard_univ]
@@ -113,11 +111,13 @@ theorem parity_residue :
     have hno' {Δ : Set Case} {a b : Case} (ha : a ∈ Δ) (hb : b ∈ Δ) (h : xor a.1 a.2 ≠ xor b.1 b.2) :
         Δ ∉ mentionSome (orAmong R 1) := fun hΔ => (mem_mentionSome_orAmong_iff.1 hΔ).elim (hno ha hb h) fun h' =>
       h (Set.encard_le_one_iff.1 h' a b ha hb ▸ rfl)
-    obtain h | ⟨i, -, h⟩ := (settleable_succ_iff ..).1 (residue_le_iff.1 (Order.le_of_lt_add_one (hlt.trans_eq one_add_one_eq_two.symm)))
+    obtain h | ⟨i, -, h⟩ :=
+      (settleable_succ_iff ..).1 (residue_le_iff.1 (Order.le_of_lt_add_one (hlt.trans_eq one_add_one_eq_two.symm)))
     · exact hno' (a := (false, false)) (b := (false, true)) trivial trivial (by decide) h
-    · exact hno' (Δ := cell t Set.univ i false) (a := (false, false)) (b := (i, !i)) ⟨trivial, by cases i <;> rfl⟩ ⟨trivial, by cases i <;> rfl⟩
+    · exact hno' (Δ := cell t Set.univ i false) (a := (false, false)) (b := (i, !i)) ⟨trivial, by cases i <;> rfl⟩
+        ⟨trivial, by cases i <;> rfl⟩
         (by cases i <;> decide) ((settleable_zero_iff ..).1 (h false))
-  · refine residue_eq_zero_iff.2 ⟨.ask readX fun a => .ask readY fun b => .stop (xor a b),
+  · refine residue_eq_zero_iff.2 ⟨.ask readX fun a => .ask readY fun b => .done (xor a b),
       ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩
     rintro a b ⟨x, y⟩ ⟨⟨-, rfl⟩, rfl⟩
     rfl

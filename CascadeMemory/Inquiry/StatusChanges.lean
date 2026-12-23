@@ -5,16 +5,13 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 # What can change the status of a line of inquiry
 
 Of the endings of a line of inquiry (`Cascade.Inquiry.Ending`), being resolved and being bounded depend on the live
-cases: a response is acceptable in all of them, or some of them form an obstruction to the tests held.  An observation
-that narrows the live cases can only resolve or unblock, and a withdrawn ground that widens them can only do the
-reverse (`status_of_subset`).  A change of the subject moves each live case, and can do any of the four
-(`change_alters_status`); elapsed time counts as such a change when the cases move by a law, and otherwise leaves the
-live cases as they are.  Whether an inquiry was handed on or just stopped is a fact about its record, which only the
-inquirers' own acts alter.
+cases: a response is acceptable in all of them, or some of them form an obstruction to the tests held.  Narrowing the
+live cases can only resolve or unblock, and widening them can only do the reverse (`status_of_subset`).  A map that
+moves each live case can do any of the four (`change_alters_status`).
 
-Elapsed time alone also reopens an inquiry that is closed only while a survey covers the date asked about, but not one
-whose coverage continues until something happens; an event after the survey ends that coverage too
-(`continuing_ne_dated`).
+A survey that covers a date until some event happens still covers later dates while no event intervenes
+(`Continuing.of_elapsed`).  A survey that covers only its own date does not, and an event after the survey ends the
+continuing coverage too (`continuing_ne_dated`).
 -/
 
 set_option autoImplicit false
@@ -25,11 +22,7 @@ open _root_.Inquiry.Resolution Issues.MentionSome Settling.Obstructions.AccessWi
 
 variable {X Y ι O : Type}
 
-/-- The live cases contain an obstruction to the tests in `A`, which is what a bounded inquiry reports as its block.
-What it hands on is such an obstruction together with the access `A` tried.  Whoever resumes with finitely many further
-tests, `A` being finite and there being a response, needs them to split every obstruction to `A` in `Γ`, not only the
-one handed on (`Choice.Transversal.Allowance.settleable_union_iff_hits`,
-`Choice.Transversal.breaking_some_obstructions_not_sufficient`). -/
+/-- The live cases contain an obstruction to the tests in `A`. -/
 def Blocked (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : Prop :=
   ∃ Δ ⊆ Γ, IsAObstruction R t A Δ
 
@@ -37,8 +30,6 @@ theorem status_of_subset {R : X → Y → Prop} {t : ι → X → O} {A : Set ι
     (Γ' ∈ mentionSome R → Γ ∈ mentionSome R) ∧ (Blocked R t A Γ → Blocked R t A Γ') :=
   ⟨mentionSome_down R _ _ h, fun ⟨Δ, hΔ, ho⟩ => ⟨Δ, hΔ.trans h, ho⟩⟩
 
-/- Cases `0` and `1` share a response and `2` needs another; no test is held.  The change `f` takes `1` to `2` and
-`g` takes it back. -/
 theorem change_alters_status :
     let R := fun (x : Fin 3) (y : Bool) => y = decide (x = 2)
     let t := fun (_ : Empty) (_ : Fin 3) => ()
@@ -55,8 +46,7 @@ theorem change_alters_status :
     {0, 2}, subset_rfl, ⟨0, by simp⟩, fun _ hi => hi.elim, h'⟩
 
 /-- A survey at one of the dates `C` still covers date `v` if no consequential event, at a date in `E`, came after it
-and by `v`.  The other reading of coverage is `v ∈ C`; which of the two an inquiry has to meet is supplied, not
-derived. -/
+and by `v`. -/
 def Continuing (C E : Set ℕ) (v : ℕ) : Prop := ∃ s ∈ C, s ≤ v ∧ ∀ e ∈ E, e ≤ v → e ≤ s
 
 theorem Continuing.of_elapsed {C E : Set ℕ} {v w : ℕ} (h : Continuing C E v) (hvw : v ≤ w)
@@ -64,8 +54,6 @@ theorem Continuing.of_elapsed {C E : Set ℕ} {v w : ℕ} (h : Continuing C E v)
   let ⟨s, hs, hsv, hev⟩ := h
   ⟨s, hs, hsv.trans hvw, fun e he hew => hev e he (hE e he hew)⟩
 
-/- A survey at date `12`: with no event both readings of coverage hold at `12`, and at `13` only the continuing one; an
-event at `13` ends that one too. -/
 theorem continuing_ne_dated :
     let C : Set ℕ := {12}
     (Continuing C ∅ 12 ∧ 12 ∈ C) ∧ Continuing C ∅ 13 ∧ 13 ∉ C ∧ ¬ Continuing C {13} 13 :=

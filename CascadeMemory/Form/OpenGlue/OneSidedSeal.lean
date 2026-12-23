@@ -3,26 +3,18 @@ import Form.OpenGlue
 /-!
 # Recombination when only the inside's completion keeps to its side
 
-`Form.Pres.Open.Cut.recomb_completes` glues the inside of one completion to the outside of another across a sealed cut
-whose interface referents have no declared parts or wholes.  Neither restriction is needed.  It is enough that sides are
-constant along containment above each holder, that leaf names determine sides, that the two interface values agree, and
-that the completion supplying the inside has no connection between an inside leaf and an outside one
-(`recomb_completes`).  The presentation may license such connections, and the other completion may have them.  The
-premise on the first completion cannot be dropped (`Unsealed.no_recombination`).
+The inside of one completion and the outside of another recombine to a completion when sides are constant along
+containment above each holder, leaf names determine sides, the two interface values agree, and the completion supplying
+the inside has no connection between an inside leaf and an outside one (`recomb_completes`).  The presentation may
+license such connections, and the other completion may have them.  The premise on the first completion cannot be dropped
+(`Unsealed.no_recombination`), nor can constancy along containment, even for a resolved presentation
+(`Form.Pres.Open.Straddle.nested_no_recombination`).
 
-Constancy along containment cannot be dropped either, even for a resolved presentation
-(`Form.Pres.Open.Straddle.nested_no_recombination`), and `recomb_completes_iff` says what it was for: without it the
-recombination is a completion iff every settled referent and every known connection is supplied by the inside of the
-first or by the rest of the second.  So where a whole straddles the split, what replaces amalgamation is a division into
-cases, one for each choice of the settled referents and known connections that the inside supplies.  Every completion
-belongs to such a case (`exists_supplied`), and within a case completions with equal interface values recombine, staying
-in it (`recomb_supplied`).  This holds for every question, not only for routes: the answers a question has over the
-family are those it has over the cases together, and in a case where completions keep to their sides the results that
-need amalgamation apply.  Without the cases they do not: if the interface value alone gave the answers to even a
-constant question under all evidence about the two sides, the family would amalgamate
-(`Cascade.Assembly.LocalAmalgamation.fieldEqQ_iff_amalg`).  A route question needs no cases, since each completion
-answers it from its inside and a summary of the rest (`Form.Pres.Open.Split.route_local`).  How few cases suffice for a
-given question is open.
+Without constancy along containment the recombination is a completion iff every settled referent and every known
+connection is supplied by the inside of the first or by the rest of the second (`recomb_completes_iff`).  Every
+completion belongs to a case, a choice of the settled referents and known connections that the inside supplies
+(`exists_supplied`), and within a case completions with equal interface values recombine, staying in it
+(`recomb_supplied`), when the first keeps to its side.
 -/
 
 set_option autoImplicit false
@@ -31,7 +23,7 @@ namespace Cascade.Form.OpenGlue.OneSidedSeal
 open _root_.Form _root_.Form.Pres _root_.Form.Pres.Open
 
 /-- The parts and recombination of a side assignment that need not be a sealed cut of the presentation at hand: it is
-one of the presentation that declares nothing.  For a sealed cut `C`, those of `sides C.side` are those of `C`. -/
+one of the presentation that declares nothing. -/
 def sides (s : ℕ → Side) : Cut ⟨[], [], [], [], [], [], [], []⟩ where
   side := s
   ups_ins := by simp

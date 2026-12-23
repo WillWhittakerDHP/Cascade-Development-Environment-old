@@ -3,8 +3,11 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 /-!
 # Entry ledgers at bounded depth
 
-Commission B015 (formalizer-1). Agreement of the in-force record after every word of at most `h`
-operations, characterized through a closed form of the status after a word.
+The status of a clause after a word of operations has a closed form in which their order is irrelevant
+(`foldl_stepAt_closed`).  Two ledgers have the same contents in force after every word of at most `h` operations exactly
+when the same contents can be put in force by withdrawing and accepting in at most `h` documents counted together
+(`futUpTo_iff`); at all depths together this is equality of status (`forall_futUpTo_iff`).  Two ledgers can agree at
+depth 1 and differ at depth 2 (`depth_example`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -15,8 +18,6 @@ deriving instance DecidableEq for Op
 
 variable {P D : Type*} [DecidableEq P] [DecidableEq D]
 
-/-- Closed form of one pair's status after a word: withdrawn if `d` is ever withdrawn; otherwise
-accepted if it was present and `(p,d)` is ever accepted; otherwise unchanged. Order is irrelevant. -/
 theorem foldl_stepAt_closed (p : P) (d : D) (w : List (Op P D)) (s : Status) :
     w.foldl (fun s o => stepAt o p d s) s =
       if Op.withdraw d ∈ w then .absent
@@ -91,7 +92,6 @@ theorem length_wdocs_adocs (p : P) (w : List (Op P D)) :
       simp only [wdocs, adocs, List.length_cons]
       split_ifs <;> (try simp only [List.length_cons]) <;> omega
 
-/-- Closed form of the in-force record after a word. -/
 theorem mem_inForce_runOps (S : State P D) (w : List (Op P D)) (p : P) :
     p ∈ inForce (runOps act S w) ↔
       reach S p {d | Op.withdraw d ∈ w} {d | Op.accept p d ∈ w} := by
@@ -110,9 +110,6 @@ theorem mem_inForce_runOps (S : State P D) (w : List (Op P D)) (p : P) :
 def FutUpTo (h : ℕ) (S S' : State P D) : Prop :=
   ∀ w : List (Op P D), w.length ≤ h → inForce (runOps act S w) = inForce (runOps act S' w)
 
-/-- **Bounded depth.** Two ledgers agree after every word of at most `h` operations iff, for every
-content `p` and every choice of `W` documents to withdraw and `A` documents in which to accept `p`
-with `|W| + |A| ≤ h`, the content `p` can be put in force in the one exactly when in the other. -/
 theorem futUpTo_iff (h : ℕ) (S S' : State P D) :
     FutUpTo h S S' ↔
       ∀ p (W A : Finset D), W.card + A.card ≤ h →
@@ -140,7 +137,6 @@ theorem futUpTo_iff (h : ℕ) (S S' : State P D) :
     have := List.toFinset_card_le (adocs p w)
     omega
 
-/-- All depths together recover T1. -/
 theorem forall_futUpTo_iff (S S' : State P D) :
     (∀ h, FutUpTo h S S') ↔ status S = status S' := by
   rw [← fut_iff]
@@ -148,9 +144,9 @@ theorem forall_futUpTo_iff (S S' : State P D) :
   · intro H w _; exact H w.length w le_rfl
   · intro H h w _; exact H w (fun _ _ => trivial)
 
-/-- Depth is a real resource: `p` accepted in documents 0 and 1, versus in 0, 1 and 2. They agree
-after any single operation but are separated by two withdrawals. -/
+/-- One content, accepted in documents 0 and 1. -/
 def depS : State Unit (Fin 3) := [⟨(), 0, true⟩, ⟨(), 1, true⟩]
+/-- One content, accepted in documents 0, 1 and 2. -/
 def depS' : State Unit (Fin 3) := [⟨(), 0, true⟩, ⟨(), 1, true⟩, ⟨(), 2, true⟩]
 
 theorem depth_example : FutUpTo 1 depS depS' ∧ ¬ FutUpTo 2 depS depS' := by
@@ -189,10 +185,5 @@ theorem depth_example : FutUpTo 1 depS depS' ∧ ¬ FutUpTo 2 depS depS' := by
       ⟨2, by decide⟩
     obtain ⟨d, hd⟩ := this.2 h2
     revert hd; fin_cases d <;> decide
-
-#print axioms futUpTo_iff
-#print axioms forall_futUpTo_iff
-#print axioms mem_inForce_runOps
-#print axioms depth_example
 
 end Cascade.Withdrawal.Ledgers.EntryLedger

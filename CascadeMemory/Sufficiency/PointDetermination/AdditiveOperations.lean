@@ -3,22 +3,21 @@ import Cascade.Observation
 import Cascade.Assembly
 
 /-!
-# B1-B91 — point determination of additive family operations
+# Point determination of additive family operations
 
-Research Lean, not adopted.  Built on Cascade 1.0.1.
+An operation on families that is a union of per-situation contributions (`ext R Γ = ⋃ m ∈ Γ, R m`) is invariant under
+equal view images on all subfamilies of `D` iff its contributions are constant on view fibres within `D`
+(`ext_descent_iff`; `ext_mono_iff` is the monotone form and `ext_factor_iff` the form with a factor, for which `descend`
+serves).  For the singleton contributions `{q m}` this is `field_factors_iff`, and for the gated view constancy is
+recognition (`resolves_gate_iff`).
 
-The trunk: an operation on families that is a union of per-situation contributions
-(`ext R Γ = ⋃ m ∈ Γ, R m`) is invariant under equal view images on all subfamilies of `D`
-iff its contributions are constant on view fibres within `D`.  This is RR-06's
-`SupplyRecovery.every_image_iff`; here it is restated with a choice-free factor form, a
-monotone form, and the Book I results that are its specializations derived as corollaries.
+Two additive operations agree on every evidence iff they agree on point evidences (`ext_eq_iff_points`).  Applied to the
+columns of a family, the relative Beck–Chevalley equation holds for every outside evidence iff the family amalgamates
+(`beckChevalley_iff_amalg`).
 
-Second principle: two additive operations agree on every evidence iff they agree on point
-evidences.  Amalgamation's relative Beck–Chevalley / field-locality characterizations are this
-principle applied to the column map of the family.
-
-Third: attainable families computed as hitting families of a fibre system are intervals exactly
-when the forced answers hit the system.
+For a system of nonempty sets of ambient answers, the intersection of the hitting sets is the set of forced answers
+(`sInter_hitting_eq_forced`), and the hitting sets form an interval up to the ambient set iff the forced answers hit the
+system (`hitting_interval_iff`).
 -/
 
 namespace Cascade.Sufficiency.PointDetermination
@@ -27,14 +26,14 @@ open Cascade.Observation Cascade.Answer Cascade.Family Cascade.Sufficiency
 section Trunk
 variable {M V X : Type}
 
-/-- The additive extension of a set-valued contribution to families.  (RR-06's
-`SupplyRecovery.outputs`, which `Supply/RetainedImage/Fields.lean` now takes from here.) -/
+/-- The additive extension of a set-valued contribution to families. -/
 def ext (R : M → Set X) (Γ : Set M) : Set X := {x | ∃ m ∈ Γ, x ∈ R m}
 
 @[simp] theorem ext_singleton (R : M → Set X) (m : M) : PointDetermination.ext R {m} = R m := by
   ext x; simp [PointDetermination.ext]
 
-theorem ext_union (R : M → Set X) (Γ Δ : Set M) : PointDetermination.ext R (Γ ∪ Δ) = PointDetermination.ext R Γ ∪ PointDetermination.ext R Δ := by
+theorem ext_union (R : M → Set X) (Γ Δ : Set M) :
+    PointDetermination.ext R (Γ ∪ Δ) = PointDetermination.ext R Γ ∪ PointDetermination.ext R Δ := by
   ext x; constructor
   · rintro ⟨m, hm | hm, hx⟩
     · exact Or.inl ⟨m, hm, hx⟩
@@ -43,7 +42,6 @@ theorem ext_union (R : M → Set X) (Γ Δ : Set M) : PointDetermination.ext R (
     · exact ⟨m, Or.inl hm, hx⟩
     · exact ⟨m, Or.inr hm, hx⟩
 
-/-- **Monotone point determination.** -/
 theorem ext_mono_iff {D : Set M} {α : M → V} {R : M → Set X} :
     (∀ Γ₁ ⊆ D, ∀ Γ₂ ⊆ D, α '' Γ₁ ⊆ α '' Γ₂ → ext R Γ₁ ⊆ ext R Γ₂) ↔ Resolves D α R := by
   constructor
@@ -58,9 +56,6 @@ theorem ext_mono_iff {D : Set M} {α : M → V} {R : M → Set X} :
     obtain ⟨m', hm', hα⟩ := e' ⟨m, hm, rfl⟩
     exact ⟨m', hm', (h m' (hΓ' hm') m (hΓ hm) hα) ▸ hx⟩
 
-/-- **The trunk (additive descent).**  Equal view images give equal additive outputs on all
-subfamilies of `D` iff the contributions are fibre-constant on `D`.  (RR-06's
-`SupplyRecovery.every_image_iff` was this statement.) -/
 theorem ext_descent_iff {D : Set M} {α : M → V} {R : M → Set X} :
     (∀ Γ₁ ⊆ D, ∀ Γ₂ ⊆ D, α '' Γ₁ = α '' Γ₂ → ext R Γ₁ = ext R Γ₂) ↔ Resolves D α R := by
   constructor
@@ -75,8 +70,6 @@ theorem ext_descent_iff {D : Set M} {α : M → V} {R : M → Set X} :
 def descend (D : Set M) (α : M → V) (R : M → Set X) (S : Set V) : Set X :=
   {x | ∃ m ∈ D, α m ∈ S ∧ x ∈ R m}
 
-/-- Under fibre constancy, the canonical descended operation computes the additive output from the
-view image. -/
 theorem descend_apply {D : Set M} {α : M → V} {R : M → Set X} (h : Resolves D α R)
     {Γ : Set M} (hΓ : Γ ⊆ D) : descend D α R (α '' Γ) = PointDetermination.ext R Γ := by
   ext x; constructor
@@ -85,7 +78,6 @@ theorem descend_apply {D : Set M} {α : M → V} {R : M → Set X} (h : Resolves
   · rintro ⟨m, hm, hx⟩
     exact ⟨m, hΓ hm, ⟨m, hm, rfl⟩, hx⟩
 
-/-- **Factor form of the trunk**, with an explicit choice-free factor (`descend`). -/
 theorem ext_factor_iff {D : Set M} {α : M → V} {R : M → Set X} :
     (∃ Φ : Set V → Set X, ∀ Γ ⊆ D, Φ (α '' Γ) = ext R Γ) ↔ Resolves D α R := by
   constructor
@@ -96,11 +88,10 @@ theorem ext_factor_iff {D : Set M} {α : M → V} {R : M → Set X} :
 
 end Trunk
 
-/-! ## Corollaries: the Book I specializations -/
+/-! ## Fields and survivors -/
 section Corollaries
 variable {M V A : Type}
 
-/-- The field is the additive extension of the singleton answer. -/
 theorem field_eq_ext (Γ : Set M) (q : M → A) : Field Γ q = PointDetermination.ext (fun m => {q m}) Γ := by
   ext a; constructor
   · rintro ⟨m, hm, rfl⟩; exact ⟨m, hm, rfl⟩
@@ -111,21 +102,17 @@ theorem resolves_singleton_iff {D : Set M} {α : M → V} {q : M → A} :
   ⟨fun h m hm m' hm' e => Set.singleton_eq_singleton_iff.1 (h m hm m' hm' e),
    fun h m hm m' hm' e => by simp only [h m hm m' hm' e]⟩
 
-/-- **Corollary (B1-A03 `field_factors_iff`).**  Field factorization through the image map on all
-subfamilies is pointwise resolving. -/
 theorem field_factors_iff {D : Set M} {α : M → V} {q : M → A} :
     (∀ Γ₁ ⊆ D, ∀ Γ₂ ⊆ D, α '' Γ₁ = α '' Γ₂ → Field Γ₁ q = Field Γ₂ q) ↔ Resolves D α q := by
   simp only [field_eq_ext]
   exact ext_descent_iff.trans resolves_singleton_iff
 
-/-- The survivors' image is the additive extension of the gated view. -/
 theorem image_restrict_eq_ext (α : M → V) (e : M → Prop) (Γ : Set M) :
     α '' restrict Γ e = PointDetermination.ext (fun m => {v | v = α m ∧ e m}) Γ := by
   ext v; constructor
   · rintro ⟨m, ⟨hm, he⟩, rfl⟩; exact ⟨m, hm, rfl, he⟩
   · rintro ⟨m, hm, rfl, he⟩; exact ⟨m, ⟨hm, he⟩, rfl⟩
 
-/-- Fibre constancy of the gated view is recognition. -/
 theorem resolves_gate_iff {D : Set M} {α : M → V} {e : M → Prop} :
     Resolves D α (fun m => {v | v = α m ∧ e m}) ↔ Recognizes D α e := by
   constructor
@@ -146,12 +133,11 @@ theorem resolves_gate_iff {D : Set M} {α : M → V} {e : M → Prop} :
 
 end Corollaries
 
-/-! ## Point determination along evidence: amalgamation -/
+/-! ## Amalgamation -/
 section Amalgamation
 variable {M X Y I : Type} {Γ : Set M}
 open Cascade.Assembly
 
-/-- Two additive operations on evidences agree on every evidence iff they agree on points. -/
 theorem ext_eq_iff_points {Y X : Type} (R R' : Y → Set X) :
     (∀ O : Set Y, ext R O = ext R' O) ↔ ∀ y, R y = R' y :=
   ⟨fun h y => by simpa using h {y}, fun h O => by simp only [ext, h]⟩
@@ -164,14 +150,12 @@ occurs. -/
 def predicted (S : PreSurgery Γ X Y I) (y : Y) : Set X :=
   {x | (∃ m ∈ Γ, S.out m = y) ∧ (∃ m ∈ Γ, S.ins m = x) ∧ S.ι x = S.κ y}
 
-/-- Outside-conditioned inside image is additive in the outside evidence. -/
 theorem ins_image_conditioned (S : PreSurgery Γ X Y I) (O : Set Y) :
     S.ins '' {m | m ∈ Γ ∧ S.out m ∈ O} = PointDetermination.ext (col S) O := by
   ext x; constructor
   · rintro ⟨m, ⟨hm, hO⟩, rfl⟩; exact ⟨S.out m, hO, m, hm, rfl, rfl⟩
   · rintro ⟨y, hy, m, hm, rfl, rfl⟩; exact ⟨m, ⟨hm, hy⟩, rfl⟩
 
-/-- Points of the column equation are amalgamation. -/
 theorem col_eq_predicted_iff (S : PreSurgery Γ X Y I) :
     (∀ y, col S y = predicted S y) ↔ Amalg S := by
   constructor
@@ -188,9 +172,6 @@ theorem col_eq_predicted_iff (S : PreSurgery Γ X Y I) :
       obtain ⟨m'', hm'', e1, e2⟩ := hA m hm m' hm' e
       exact ⟨m'', hm'', e1, e2⟩
 
-/-- **Relative Beck–Chevalley is amalgamation, by point determination.**  For every outside
-evidence `O`, the outside-conditioned inside image equals the interface prediction from `O` iff the
-family amalgamates. -/
 theorem beckChevalley_iff_amalg (S : PreSurgery Γ X Y I) :
     (∀ O : Set Y, S.ins '' {m | m ∈ Γ ∧ S.out m ∈ O} = ext (predicted S) O) ↔ Amalg S := by
   simp only [ins_image_conditioned]
@@ -198,7 +179,7 @@ theorem beckChevalley_iff_amalg (S : PreSurgery Γ X Y I) :
 
 end Amalgamation
 
-/-! ## Attainable families as hitting families: when are they intervals? -/
+/-! ## Hitting families -/
 section Hitting
 variable {X : Type}
 
@@ -215,7 +196,6 @@ theorem univ_mem_hitting {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) : U ∈ hitting 𝒜 U :=
   ⟨le_rfl, fun A hA => by obtain ⟨a, ha⟩ := (h𝒜 A hA).2; exact ⟨a, ha, (h𝒜 A hA).1 ha⟩⟩
 
-/-- **The meet of all hitting sets is the forced set** (members nonempty, inside `U`). -/
 theorem sInter_hitting_eq_forced {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) : ⋂₀ hitting 𝒜 U = forced 𝒜 := by
   ext x; constructor
@@ -240,8 +220,6 @@ theorem sInter_hitting_eq_forced {𝒜 : Set (Set X)} {U : Set X}
     obtain ⟨a, ha, haF⟩ := hF {x} hx
     rw [Set.mem_singleton_iff] at ha; subst ha; exact haF
 
-/-- **When a hitting family is an interval.**  The hitting family is an order interval of subsets of
-`U` iff the forced answers themselves hit the system; it is then `[forced, U]`. -/
 theorem hitting_interval_iff {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) :
     (∃ L, hitting 𝒜 U = Set.Icc L U) ↔ Hits 𝒜 (forced 𝒜) := by

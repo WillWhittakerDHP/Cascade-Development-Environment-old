@@ -4,16 +4,10 @@ import CascadeMemory.Reference.Placement.ConservativeClause
 /-!
 # Conditions that have no bearer
 
-An attribute atom needs a referent, so a condition that is real when no bearer has it is not an attribute of what a
-description denotes.  The language needs no new atom for it: `exists_ b` reads one Boolean of the interpretation, and
-for a token `b` that is no candidate and that nothing else tests, that Boolean is free.  Any conditions can be recorded
-there without changing admissibility or the answer of a question that does not test the tokens, whether or not anything
-denotes (`conditions_free`).  A shadow description of a token that carries the condition (`Cascade.reify`) also makes it
-askable, but quantifiers over descriptions see the shadow (`shadow_seen`).
-
-A report speaks of an attribute of a description's referent.  So a condition recorded as an existence flag can be imposed
-by the constraint `exists_ b` or its negation, but not reported under a source's policy.  For that, use the shadow
-description, whose attribute can be reported.
+`exists_ b` reads one Boolean of the interpretation, and for a token `b` that is no candidate and that nothing else
+tests, that Boolean is free.  Any conditions can be recorded there without changing admissibility or the answer of a
+question that does not test the tokens, whether or not anything denotes (`conditions_free`).  A shadow description of a
+token that carries the condition (`Cascade.reify`) is seen by the quantifiers over descriptions (`shadow_seen`).
 -/
 
 set_option autoImplicit false

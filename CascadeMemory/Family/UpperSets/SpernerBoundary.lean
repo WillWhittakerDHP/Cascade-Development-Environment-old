@@ -5,18 +5,14 @@ import CascadeMemory.Family.UpperSets.Boundary
 
 For an upper set `U` of `Finset α` with `|α| = n`:
 
-* `card_minimal_add_card_maximal_le`: `|Min U| + |Max Uᶜ| ≤ choose (n+1) ((n+1)/2)`.
-  Proof: send a minimal member `m` to `m ⊆ Option α` (no `none`), a maximal non-member `K` to
-  `insert none K`; the image is an antichain in `Finset (Option α)` and Mathlib's
-  `IsAntichain.sperner` bounds it.
-* `choose_succ_half`: `choose (n+1) ((n+1)/2) = choose n (n/2) + choose n (n/2+1)` (any parity).
-* `card_minimal_threshold`, `card_maximal_threshold`: for the threshold family
-  `{K | r ≤ |K|}` with `1 ≤ r ≤ n`, `|Min| = choose n r` and `|Max Uᶜ| = choose n (r-1)`;
-  so the sum is `choose (n+1) r`.
+* `card_minimal_add_card_maximal_le`: `|Min U| + |Max Uᶜ| ≤ choose (n+1) ((n+1)/2)`, by Sperner's theorem in
+  `Finset (Option α)`: minimal members `m` are sent to `lift m` and maximal non-members `K` to `cone K`.
+* `choose_succ_half`: `choose (n+1) ((n+1)/2) = choose n (n/2) + choose n (n/2+1)`.
+* `card_minimal_threshold`, `card_maximal_threshold`: for the threshold family `{K | r ≤ |K|}` with `1 ≤ r ≤ n + 1`,
+  `|Min| = choose n r` and `|Max Uᶜ| = choose n (r-1)`; so the sum is `choose (n+1) r` (`threshold_sum`).
 * `middle_threshold_eq`: equality in the bound for `r = n/2 + 1`.
-* `ncard_boundary_le`, `exists_determining_le`, `middle_threshold_teaching`:
-  every upper set is determined among upper sets by at most `choose n (n/2) + choose n (n/2+1)`
-  labelled sets, and the middle threshold needs exactly that many.
+* `exists_determining_le`, `middle_threshold_teaching`: every upper set is determined among upper sets by at most
+  `choose n (n/2) + choose n (n/2+1)` labelled sets, and the middle threshold needs that many.
 -/
 
 namespace Cascade.Family.UpperSets.SpernerBoundary
@@ -80,8 +76,6 @@ theorem cone_injective : Function.Injective (cone (α := α)) :=
 
 /-! ## The bound -/
 
-/-- **Sperner bound for the boundary.** For an upper set `U` of finsets of an `n`-element type,
-the minimal members and the maximal non-members number at most `choose (n+1) ((n+1)/2)`. -/
 theorem card_minimal_add_card_maximal_le (U : Set (Finset α)) (hU : IsUpperSet U) :
     {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤
       (Fintype.card α + 1).choose ((Fintype.card α + 1) / 2) := by
@@ -123,14 +117,11 @@ theorem card_minimal_add_card_maximal_le (U : Set (Finset α)) (hU : IsUpperSet 
   rw [hA, hB, ← hcard]
   exact hsp
 
-/-- Pascal at the middle, either parity: `choose (n+1) ((n+1)/2) = choose n (n/2) +
-choose n (n/2+1)`. -/
 theorem choose_succ_half (n : ℕ) :
     (n + 1).choose ((n + 1) / 2) = n.choose (n / 2) + n.choose (n / 2 + 1) := by
   have h1 : (n + 1) - (n + 1) / 2 = n / 2 + 1 := by omega
   rw [← Nat.choose_symm (Nat.div_le_self (n + 1) 2), h1, Nat.choose_succ_succ]
 
-/-- **The bound in the stated form.** `|Min U| + |Max Uᶜ| ≤ choose n (n/2) + choose n (n/2+1)`. -/
 theorem card_minimal_add_card_maximal_le' (U : Set (Finset α)) (hU : IsUpperSet U) :
     {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤
       (Fintype.card α).choose (Fintype.card α / 2) +
@@ -140,7 +131,6 @@ theorem card_minimal_add_card_maximal_le' (U : Set (Finset α)) (hU : IsUpperSet
 
 /-! ## Threshold families: the bound is attained -/
 
-/-- Minimal members of `{K | r ≤ |K|}` are the `r`-sets. -/
 theorem minimal_threshold_iff (r : ℕ) (K : Finset α) :
     Minimal (· ∈ {L : Finset α | r ≤ L.card}) K ↔ K.card = r := by
   constructor
@@ -155,7 +145,6 @@ theorem minimal_threshold_iff (r : ℕ) (K : Finset α) :
     have hL' : r ≤ L.card := hL
     exact (Finset.eq_of_subset_of_card_le hLK (by omega)).symm.le
 
-/-- Maximal non-members of `{K | r ≤ |K|}` (`1 ≤ r ≤ n + 1`) are the `(r-1)`-sets. -/
 theorem maximal_threshold_iff {r : ℕ} (hr1 : 1 ≤ r) (hrn : r ≤ Fintype.card α + 1)
     (K : Finset α) :
     Maximal (· ∉ {L : Finset α | r ≤ L.card}) K ↔ K.card + 1 = r := by
@@ -181,7 +170,6 @@ theorem ncard_card_eq (r : ℕ) :
     ext K; simp [mem_powersetCard]
   rw [this, Set.ncard_coe_finset, card_powersetCard, card_univ]
 
-/-- For the threshold family `{K | r ≤ |K|}`, `|Min| = choose n r`. -/
 theorem card_minimal_threshold (r : ℕ) :
     {K | Minimal (· ∈ {L : Finset α | r ≤ L.card}) K}.ncard = (Fintype.card α).choose r := by
   rw [← ncard_card_eq r]
@@ -189,7 +177,6 @@ theorem card_minimal_threshold (r : ℕ) :
   ext K
   exact minimal_threshold_iff r K
 
-/-- For the threshold family `{K | r ≤ |K|}` with `1 ≤ r ≤ n+1`, `|Max Uᶜ| = choose n (r-1)`. -/
 theorem card_maximal_threshold {r : ℕ} (hr1 : 1 ≤ r) (hrn : r ≤ Fintype.card α + 1) :
     {K | Maximal (· ∉ {L : Finset α | r ≤ L.card}) K}.ncard =
       (Fintype.card α).choose (r - 1) := by
@@ -199,7 +186,6 @@ theorem card_maximal_threshold {r : ℕ} (hr1 : 1 ≤ r) (hrn : r ≤ Fintype.ca
   rw [Set.mem_setOf_eq, Set.mem_setOf_eq, maximal_threshold_iff hr1 hrn K]
   omega
 
-/-- The threshold family `{K | r ≤ |K|}` (`1 ≤ r ≤ n+1`) has `|Min| + |Max Uᶜ| = choose (n+1) r`. -/
 theorem threshold_sum {r : ℕ} (hr1 : 1 ≤ r) (hrn : r ≤ Fintype.card α + 1) :
     {K | Minimal (· ∈ {L : Finset α | r ≤ L.card}) K}.ncard +
       {K | Maximal (· ∉ {L : Finset α | r ≤ L.card}) K}.ncard =
@@ -209,8 +195,6 @@ theorem threshold_sum {r : ℕ} (hr1 : 1 ≤ r) (hrn : r ≤ Fintype.card α + 1
   rw [Nat.add_sub_cancel, Nat.choose_succ_succ]
   exact Nat.add_comm _ _
 
-/-- **Equality at the middle threshold.** For `U = {K | n/2 + 1 ≤ |K|}`,
-`|Min U| + |Max Uᶜ| = choose n (n/2) + choose n (n/2+1)`. -/
 theorem middle_threshold_eq :
     {K | Minimal (· ∈ {L : Finset α | Fintype.card α / 2 + 1 ≤ L.card}) K}.ncard +
       {K | Maximal (· ∉ {L : Finset α | Fintype.card α / 2 + 1 ≤ L.card}) K}.ncard =
@@ -232,22 +216,16 @@ theorem ncard_boundary (U : Set (Finset α)) :
   intro K hK hK'
   exact hK'.1 hK.1
 
-/-- The boundary of an upper set has at most `choose n (n/2) + choose n (n/2+1)` elements. -/
 theorem ncard_boundary_le (U : Set (Finset α)) (hU : IsUpperSet U) :
     (boundary U).ncard ≤ (Fintype.card α).choose (Fintype.card α / 2) +
       (Fintype.card α).choose (Fintype.card α / 2 + 1) := by
   rw [ncard_boundary]; exact card_minimal_add_card_maximal_le' U hU
 
-/-- Every upper set is determined among upper sets by a labelled set of at most
-`choose n (n/2) + choose n (n/2+1)` points. -/
 theorem exists_determining_le (U : Set (Finset α)) (hU : IsUpperSet U) :
     ∃ D, Determines D U ∧ D.ncard ≤ (Fintype.card α).choose (Fintype.card α / 2) +
       (Fintype.card α).choose (Fintype.card α / 2 + 1) :=
   ⟨boundary U, determines_boundary hU, ncard_boundary_le U hU⟩
 
-/-- The middle threshold needs that many: every determining set has at least
-`choose n (n/2) + choose n (n/2+1)` points. So the bound is the exact maximum, over upper sets
-of `Finset α`, of the least determining-set size. -/
 theorem middle_threshold_teaching (D : Set (Finset α))
     (hD : Determines D {L : Finset α | Fintype.card α / 2 + 1 ≤ L.card}) :
     (Fintype.card α).choose (Fintype.card α / 2) +
@@ -258,13 +236,13 @@ theorem middle_threshold_teaching (D : Set (Finset α))
 
 /-! ## Small cases -/
 
-/-- `n = 3`: the bound is `3 + 3 = 6`, attained by `{K | 2 ≤ |K|}` (three pairs, three singletons). -/
+/-- `n = 3`: the bound `3 + 3 = 6` is attained by `{K | 2 ≤ |K|}`. -/
 example : {K | Minimal (· ∈ {L : Finset (Fin 3) | 2 ≤ L.card}) K}.ncard +
     {K | Maximal (· ∉ {L : Finset (Fin 3) | 2 ≤ L.card}) K}.ncard = 6 := by
   have := middle_threshold_eq (α := Fin 3)
   simpa using this
 
-/-- `n = 0` (boundary case): only `∅`; the bound is `1`. -/
+/-- `n = 0`: the bound is `1`. -/
 example (U : Set (Finset (Fin 0))) (hU : IsUpperSet U) :
     {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤ 1 := by
   simpa using card_minimal_add_card_maximal_le' U hU

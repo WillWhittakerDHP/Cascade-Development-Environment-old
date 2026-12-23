@@ -5,9 +5,7 @@ import CascadeMemory.Family.Fibres.FibreFamily
 /-!
 # Admissions as letters of the test calculus
 
-Agreement of two relations on a family of tests is agreement of their fibres (`profileEq_iff_same`), and a set is a
-union of tests exactly when the tests cover it (`mem_unionClosure_iff_covered`), so the criteria for relations are the
-covering criterion.  When the letters are the admissions of the grounds in `𝒜`, the tests pulled back along all words
+When the letters are the admissions of the grounds in `𝒜`, the tests pulled back along all words
 are the tests intersected with finitely many of these grounds (`tests_admit`, `mem_tests_admit_iff`).  With the fibres
 of a reading as tests, agreement on them is agreement of the joint-satisfiability records (`same_admit_fibres_iff`).  On
 the lawful pairs of a past in `A₀` and a present, admitting a ground about the past pulls every fibre of the present
@@ -19,22 +17,11 @@ set_option autoImplicit false
 
 namespace Cascade.FutureTests.Calculus
 
-open Withdrawal.Partners (ProfileEq UnionClosure Close mem_close_iff meetAll)
+open Withdrawal.Partners (Close mem_close_iff meetAll)
 open Family.Fibres (fibres)
 open Histories.Records (D P)
 
-variable {X Y Z U : Type*}
-
-theorem profileEq_iff_same (S : Set (Set X)) (L L' : U → X → Prop) :
-    ProfileEq S L L' ↔ ∀ u, Same S {x | L u x} {x | L' u x} := by
-  simp only [ProfileEq, Same, Withdrawal.Partners.Hits, Hit, Set.mem_ofPred_eq, and_comm]
-
-theorem mem_unionClosure_iff_covered (S : Set (Set X)) (B : Set X) : B ∈ UnionClosure S ↔ Covered S B := by
-  constructor
-  · rintro ⟨F, hF, rfl⟩ x ⟨T, hT, hx⟩
-    exact ⟨T, hF hT, hx, Set.subset_sUnion_of_mem hT⟩
-  · exact fun h => ⟨{T ∈ S | T ⊆ B}, fun T hT => hT.1, Set.Subset.antisymm
-      (fun x hx => let ⟨T, hT, hxT, hs⟩ := h x hx; ⟨T, ⟨hT, hs⟩, hxT⟩) (Set.sUnion_subset fun T hT => hT.2)⟩
+variable {X Y Z : Type*}
 
 theorem pull_admit (T : Set X) (w : List (Set X)) : pull Admit T w = T ∩ meetAll w := by
   induction w with

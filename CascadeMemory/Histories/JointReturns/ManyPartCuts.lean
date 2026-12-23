@@ -5,15 +5,13 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 
 `u i` is the word of part `i`, and a joint word is a common history of the `u i`.  A cut `c` gives each part a
 position `c i` in its word.  It is consistent when the beginnings it marks agree pairwise.  Given one common
-history of the whole words, pairwise agreement is enough: finitely many cuts are prefixes of a single common
-history exactly when each is consistent and any two are comparable (`exists_history_through_iff`), and a cut is a
-prefix of every common history exactly when it is consistent and comparable with every consistent cut
-(`unavoidable_iff`).  For two parts these are `OrderedCuts.exists_realizing_through_iff` and
-`UnavoidableCuts.unavoidable_iff`.  So a return is possible, or happens at two fixed cuts in every common history,
-exactly when there are suitable consistent cuts (`possibleReturn_iff`, `identifiedReturn_iff`).  The two grades
-between, `UnavoidableCuts.CertainReturn` and `UnavoidableCuts.CertainState`, have no such criterion here, for two
-parts or more.  Without a common history of the whole words pairwise agreement is not
-enough: `CommonHistory.Examples.ThreeRecords.agree_no_common`.
+history of the whole words, finitely many cuts are prefixes of a single common history exactly when each is consistent
+and any two are comparable (`exists_history_through_iff`), and a cut is a prefix of every common history exactly when it
+is consistent and comparable with every consistent cut (`unavoidable_iff`).  For two parts these are
+`OrderedCuts.exists_realizing_through_iff` and `UnavoidableCuts.unavoidable_iff`.  So a return is possible, or happens
+at two fixed cuts in every common history, exactly when there are suitable consistent cuts (`possibleReturn_iff`,
+`identifiedReturn_iff`).  Without a common history of the whole words pairwise agreement is not enough:
+`CommonHistory.Examples.ThreeRecords.agree_no_common`.
 -/
 
 set_option autoImplicit false
@@ -33,7 +31,6 @@ def cutAt (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (w : List L) (k :
 def ConsistentCut (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (u : ι → List L) (c : ι → ℕ) : Prop :=
   (∀ i, c i ≤ (u i).length) ∧ PairwiseAgree A fun i => (u i).take (c i)
 
-/-- Consistent beginnings of the records of a history, and what remains, are the records of two histories. -/
 theorem exists_split (w : List L) (c : ι → ℕ) (h : PairwiseAgree A fun i => (proj (A i) w).take (c i)) :
     ∃ w₁ w₂, ∀ i, proj (A i) w₁ = (proj (A i) w).take (c i) ∧ proj (A i) w₂ = (proj (A i) w).drop (c i) := by
   induction w generalizing c with
@@ -191,9 +188,8 @@ theorem unavoidable_iff (h : HasCommonHistory A u Set.univ) :
     refine hne w.length le_rfl (le_antisymm (hle _ le_rfl) fun i => ?_)
     simpa [cutAt, hw] using hc.1 i
 
-/-- **When some joint word returns.**  `s i n` is the state of part `i` after `n` letters of its word.  Some
-common history has two prefixes with the same states of all parts, between which some part has moved, iff two
-consistent cuts, one before the other, have the same states. -/
+/-! In the next two theorems `s i n` is the state of part `i` after `n` letters of its word. -/
+
 theorem possibleReturn_iff {X : ι → Type*} (h : HasCommonHistory A u Set.univ) (s : ∀ i, ℕ → X i) :
     (∃ w k l, (∀ i, proj (A i) w = u i) ∧ cutAt A w k < cutAt A w l ∧
         ∀ i, s i (cutAt A w k i) = s i (cutAt A w l i)) ↔
@@ -208,7 +204,6 @@ theorem possibleReturn_iff {X : ι → Type*} (h : HasCommonHistory A u Set.univ
     obtain ⟨l, -, rfl⟩ := hC d (by simp)
     exact ⟨w, k, l, hw, hlt, hs⟩
 
-/-- **When every joint word returns at the same two cuts.** -/
 theorem identifiedReturn_iff {X : ι → Type*} (h : HasCommonHistory A u Set.univ) (s : ∀ i, ℕ → X i) :
     (∃ c d, c < d ∧ (∀ i, s i (c i) = s i (d i)) ∧ ∀ w, (∀ i, proj (A i) w = u i) →
         (∃ k ≤ w.length, cutAt A w k = c) ∧ ∃ l ≤ w.length, cutAt A w l = d) ↔

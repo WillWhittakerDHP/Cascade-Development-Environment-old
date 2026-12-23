@@ -5,13 +5,15 @@ import Mathlib.Data.Nat.Choose.Sum
 /-!
 # Blocking sets under at most `h` withdrawals
 
-`SurvivalDepth.sameAtDepth_iff` compares two blocking sets of one case.  Applied at every case of a base, it says when two
-records leave the same family after every withdrawal of at most `h` documents, a document holding any number of sources
-(`family_upTo_iff`; with `doc = id` the sources themselves are withdrawn).  What counts is then the set of blocking
-documents, and `h` bounds documents.
+`SurvivalDepth.sameAtDepth_iff` compares two blocking sets of one case.  Applied at every case of a base, it says when
+two records leave the same family after every withdrawal of at most `h` documents, a document holding any number of
+sources (`family_upTo_iff`; with `doc = id` the sources themselves are withdrawn).  The comparison is then between sets
+of blocking documents.
 
 On a finite set of `n` sources there are `∑ j ≤ h, C(n, j)` classes of blocking sets, and one more when `h < n`
-(`ncard_range_remains`).  Corrections that may also block the case are compared in `corrections_upTo_iff`.
+(`ncard_range_remains`).  `corrections_upTo_iff` compares cases that reopen when a set of at most `h` corrections
+contains the ones the case needs (`A`) and misses the ones that block it (`A'`); with `A'` and `B'` empty this is
+`sameAtDepth_iff`.
 -/
 
 set_option autoImplicit false
@@ -42,8 +44,6 @@ theorem family_upTo_iff {S P X D : Type*} [DecidableEq D] (doc : S → D) (R R' 
       (h < ((blockers R holds x).image doc).card ∧ h < ((blockers R' holds x).image doc).card) := by
   simp only [survives_documents_iff, sep_subset_upTo_iff]
 
-/-- `A` and `B` are the corrections a case needs, `A'` and `B'` those that themselves block it: a set `D` of corrections
-reopens the case when it contains the first and misses the second.  With nothing harmful this is `sameAtDepth_iff`. -/
 theorem corrections_upTo_iff {α : Type*} {A A' B B' : Finset α} (hA : Disjoint A A') (hB : Disjoint B B') (h : ℕ) :
     (∀ D : Finset α, D.card ≤ h → (A ⊆ D ∧ Disjoint D A' ↔ B ⊆ D ∧ Disjoint D B')) ↔
       (A = B ∧ A' = B') ∨ (h < A.card ∧ h < B.card) ∨ (A = B ∧ A.card = h) := by
@@ -69,7 +69,6 @@ theorem corrections_upTo_iff {α : Type*} {A A' B B' : Finset α} (hA : Disjoint
       obtain rfl := Finset.eq_of_subset_of_card_le hs (hD.trans e.ge)
       exact iff_of_true hA hB
 
-/-- `A` is the set of positive reports; the answer after withdrawing `D` is whether one of them remains. -/
 theorem ncard_range_remains (α : Type*) [Fintype α] (h : ℕ) :
     (Set.range fun (A : Finset α) (D : {D : Finset α // D.card ≤ h}) => ∃ i ∈ A, i ∉ D.1).ncard =
       ∑ j ∈ Finset.range (h + 1), (Fintype.card α).choose j + if h < Fintype.card α then 1 else 0 := by

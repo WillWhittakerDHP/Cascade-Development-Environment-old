@@ -3,11 +3,29 @@ import Mathlib
 /-!
 # Inspection reach: what all-clear readings exclude
 
-Self-contained (Mathlib only). Positions `α`; a pattern is a set `P : Set α` of affected
-positions; `Adm : Set (Set α)` is the admitted class of patterns; an inspection has a set
-`L : Set (Set α)` of possible examined sets (one per possible placement of the reference).
-Detection is exact and every reading is clear, so a pattern is compatible with the readings
-iff it is admitted and disjoint from at least one possible examined set.
+Positions `α`; a pattern is a set `P : Set α` of affected positions; `Adm : Set (Set α)` is the admitted class of
+patterns; an inspection has a set `L : Set (Set α)` of possible examined sets (one per possible placement of the
+reference).  Detection is exact and every reading is clear, so a pattern is compatible with the readings iff it is
+admitted and disjoint from at least one possible examined set.
+
+* A property is excluded iff every possible examined set hits every admitted pattern that has it
+  (`excluded_iff_hits`).  If `W` consists of admitted patterns with the property, and every pattern with the property
+  contains a member of `W`, it is enough that every possible examined set meets every member of `W`
+  (`excluded_iff_meets_witnesses`).
+* If the empty pattern is admitted, clear readings rule out no placement (`consistentPlacements_eq_univ`).
+* If the affected positions cannot be examined, clear readings are compatible with every admitted pattern
+  (`depCompat_unreachable`).
+* For any property some restriction of the admitted class excludes it (`trivialRestriction_excludes`).  An exclusion
+  obtained under a restriction holds without it iff the restriction's load is empty (`excluded_iff_load_empty`).
+* With a response threshold, quiet watches exclude a class of events iff some watch detects each of them
+  (`quiet_excludes_iff`).  For a positive threshold every event must then meet the union of the watches
+  (`meets_union_of_quiet_excludes`); at threshold 1 that is sufficient (`quiet_excludes_iff_meets_union_of_one`), and at
+  threshold 2 it is not (`threshold_union_counterexample`).
+* On a floor of 26 joists examined in two passes, clear readings exclude a run of four when the passes share a mark and
+  not when their marks are separate (`shared_vs_sep`).  Under the shared mark every joist can still be affected and the
+  possible totals are `0` to `20` (`shared_joists`, `shared_totals`); with at most 20 affected joists admitted, neither
+  set of possibilities is changed by the readings (`unchanged_marginals_and_totals`).  All six readings positive leave
+  open whether there is a run of four (`positives_do_not_settle`).
 -/
 
 namespace Cascade.Inspection.Reach
@@ -16,29 +34,17 @@ open Set
 
 variable {α : Type*}
 
-/-! ## 1. Compatibility and exclusion -/
+/-! ## Compatibility and exclusion -/
 
-/-- Patterns compatible with all-clear readings: admitted, and disjoint from some possible
-examined set.  A position may be a portion of a thing (a face, a bearing, an occasion), and an examined
-set holds the portions the observer could have distinguished from where they stood, facing as they did,
-for as long as they looked: a joist seen on one face has that face examined, not the joist.  Passing from
-a face to the joist takes an admission law, a restriction of `Adm` like any other.
-A record kept portion by portion (witnessed, excluded or open) holds only the separate statuses of the
-portions, the marginals `Cascade.PartialClassification.Marginals.marg` of the compatible patterns.  What
-can be recovered from it is a question about that projection: the determined negatives of a question can
-always be read from it exactly when the question is
-`Cascade.PartialClassification.Marginals.MarginalAdequate`. -/
+/-- Patterns compatible with all-clear readings: admitted, and disjoint from some possible examined set.  A position may
+be a portion of a thing, such as one face of a joist; examining it does not examine the whole thing. -/
 def clearCompat (L Adm : Set (Set α)) : Set (Set α) :=
   {P | P ∈ Adm ∧ ∃ S ∈ L, Disjoint P S}
 
-/-- `Q` is excluded by all-clear readings when no compatible pattern satisfies `Q`.  Only `L`, `Adm` and
-`Q` enter: a resemblance between examined and unexamined parts, or the number of clear readings, bears on
-an exclusion only by restricting `L` or `Adm`.  A sampling or probability law would be a further
-carrier, outside this definition.  Exact detection is supplied, not observed. -/
+/-- `Q` is excluded by all-clear readings when no compatible pattern satisfies `Q`. -/
 def Excluded (L Adm : Set (Set α)) (Q : Set α → Prop) : Prop :=
   ∀ P ∈ clearCompat L Adm, ¬ Q P
 
-/-- Exclusion holds iff every possible examined set hits every admitted `Q`-pattern. -/
 theorem excluded_iff_hits {L Adm : Set (Set α)} {Q : Set α → Prop} :
     Excluded L Adm Q ↔ ∀ S ∈ L, ∀ P ∈ Adm, Q P → (P ∩ S).Nonempty := by
   constructor
@@ -48,10 +54,6 @@ theorem excluded_iff_hits {L Adm : Set (Set α)} {Q : Set α → Prop} :
   · rintro h P ⟨hP, S, hS, hd⟩ hQ
     exact Set.not_disjoint_iff_nonempty_inter.mpr (h S hS P hP hQ) hd
 
-/-- Witness form. If every member of `W` is an admitted `Q`-pattern and every `Q`-pattern
-contains a member of `W` (e.g. `W` = minimal witnesses, such as windows), then exclusion holds
-iff every possible examined set meets every member of `W`. (With `Adm = univ` this is the
-upward-closed case: the two hypotheses make `Q` upward closed, see `upward_of_witnesses`.) -/
 theorem excluded_iff_meets_witnesses {L Adm W : Set (Set α)} {Q : Set α → Prop}
     (hWAdm : W ⊆ Adm) (hWQ : ∀ w ∈ W, Q w) (hQW : ∀ P, Q P → ∃ w ∈ W, w ⊆ P) :
     Excluded L Adm Q ↔ ∀ S ∈ L, ∀ w ∈ W, (w ∩ S).Nonempty := by
@@ -63,23 +65,8 @@ theorem excluded_iff_meets_witnesses {L Adm W : Set (Set α)} {Q : Set α → Pr
     obtain ⟨w, hw, hwP⟩ := hQW P hQ
     exact (h S hS w hw).mono (Set.inter_subset_inter_left S hwP)
 
-/-- The upward-closed corollary with all patterns admitted. -/
-theorem excluded_univ_iff_meets_witnesses {L W : Set (Set α)} {Q : Set α → Prop}
-    (hWQ : ∀ w ∈ W, Q w) (hQW : ∀ P, Q P → ∃ w ∈ W, w ⊆ P) :
-    Excluded L Set.univ Q ↔ ∀ S ∈ L, ∀ w ∈ W, (w ∩ S).Nonempty :=
-  excluded_iff_meets_witnesses (Set.subset_univ W) hWQ hQW
+/-! ## Monotonicity; shared versus separate reference -/
 
-/-- A property "contains some member of `W`" is upward closed. -/
-theorem upward_of_witnesses {W : Set (Set α)} {P P' : Set α}
-    (hP : ∃ w ∈ W, w ⊆ P) (h : P ⊆ P') : ∃ w ∈ W, w ⊆ P' := by
-  obtain ⟨w, hw, hwP⟩ := hP
-  exact ⟨w, hw, hwP.trans h⟩
-
-/-! ## 2. Monotonicity; shared versus separate reference -/
-
-/-- Fewer possible placements, and a narrower admitted class, can only exclude more: `Excluded` is
-antitone in the placements `L` and in the admitted class `Adm` (each alone with `subset_rfl` for
-the other). -/
 theorem excluded_mono {L L' Adm Adm' : Set (Set α)} {Q : Set α → Prop}
     (hLL : L ⊆ L') (hAdm : Adm ⊆ Adm') (h : Excluded L' Adm' Q) : Excluded L Adm Q :=
   fun P ⟨hP, S, hS, hd⟩ => h P ⟨hAdm hP, S, hLL hS, hd⟩
@@ -90,8 +77,7 @@ variable {M : Type*}
 /-- Two passes sharing one reference placement `m`. -/
 def sharedL (F G : M → Set α) : Set (Set α) := Set.range fun m => F m ∪ G m
 
-/-- Two passes with separately placed references `m`, `m'`: the unions over the product of the two
-passes' separate possibilities (`Set.image2_range`), where `sharedL` takes them over the joint pairs. -/
+/-- Two passes with separately placed references `m`, `m'`. -/
 def sepL (F G : M → Set α) : Set (Set α) := Set.range fun p : M × M => F p.1 ∪ G p.2
 
 theorem sharedL_subset_sepL (F G : M → Set α) : sharedL F G ⊆ sepL F G := by
@@ -104,79 +90,43 @@ theorem excluded_shared_of_sep {F G : M → Set α} {Adm : Set (Set α)} {Q : Se
 
 end Passes
 
-/-! ## 4. Clear readings never locate the reference -/
+/-! ## If the empty pattern is admitted, clear readings do not locate the reference -/
 
 /-- Placements (indexed by `ι`, examined set `e i`) consistent with all-clear readings for
 some admitted pattern. -/
 def consistentPlacements {ι : Type*} (Adm : Set (Set α)) (e : ι → Set α) : Set ι :=
   {i | ∃ P ∈ Adm, Disjoint P (e i)}
 
-/-- If the empty pattern is admitted, all-clear readings rule out no placement.  So as a matter of possibility they never
-show whether two passes shared a reference.  That must be kept from how the passes were made, and it can be the whole of what
-they establish (`shared_vs_sep`). -/
 theorem consistentPlacements_eq_univ {ι : Type*} {Adm : Set (Set α)} (h0 : (∅ : Set α) ∈ Adm)
     (e : ι → Set α) : consistentPlacements Adm e = Set.univ :=
   Set.eq_univ_of_forall fun _ => ⟨∅, h0, Set.empty_disjoint _⟩
 
-/-- Same, phrased on `L`: every possible examined set is cleared by some compatible pattern. -/
-theorem clear_rules_out_no_set {L Adm : Set (Set α)} (h0 : (∅ : Set α) ∈ Adm) :
-    ∀ S ∈ L, ∃ P ∈ clearCompat L Adm, Disjoint P S :=
-  fun S hS => ⟨∅, ⟨h0, S, hS, Set.empty_disjoint S⟩, Set.empty_disjoint S⟩
-
-theorem shared_placements_all_consistent {M : Type*} {Adm : Set (Set α)}
-    (h0 : (∅ : Set α) ∈ Adm) (F G : M → Set α) :
-    consistentPlacements Adm (fun m => F m ∪ G m) = Set.univ :=
-  consistentPlacements_eq_univ h0 _
-
-theorem sep_placements_all_consistent {M : Type*} {Adm : Set (Set α)}
-    (h0 : (∅ : Set α) ∈ Adm) (F G : M → Set α) :
-    consistentPlacements Adm (fun p : M × M => F p.1 ∪ G p.2) = Set.univ :=
-  consistentPlacements_eq_univ h0 _
-
-/-! ## 6. Pattern-dependent access -/
+/-! ## Pattern-dependent access -/
 
 /-- Compatibility when the possible examined sets depend on the pattern. -/
 def depCompat (Adm : Set (Set α)) (S : Set α → Set (Set α)) : Set (Set α) :=
   {P | P ∈ Adm ∧ ∃ s ∈ S P, Disjoint P s}
 
-/-- With pattern-independent access, `depCompat` is `clearCompat`. -/
 theorem depCompat_const (L Adm : Set (Set α)) :
     depCompat Adm (fun _ => L) = clearCompat L Adm :=
   rfl
 
-/-- If for every admitted pattern some possible examination avoids it, every admitted pattern
-is compatible with all-clear. -/
 theorem depCompat_eq_self {Adm : Set (Set α)} {S : Set α → Set (Set α)}
     (h : ∀ P ∈ Adm, ∃ s ∈ S P, Disjoint P s) : depCompat Adm S = Adm := by
   ext P
   exact ⟨fun hP => hP.1, fun hP => ⟨hP, h P hP⟩⟩
 
-/-- Affected places cannot be reached (`S P ∩ P = ∅` for all `P`): all-clear is compatible
-with every admitted pattern. -/
 theorem depCompat_unreachable (Adm : Set (Set α)) (S : Set α → Set α)
     (h : ∀ P, S P ∩ P = ∅) : depCompat Adm (fun P => {S P}) = Adm :=
   depCompat_eq_self fun P _ =>
     ⟨S P, rfl, Set.disjoint_iff_inter_eq_empty.mpr (by rw [Set.inter_comm]; exact h P)⟩
 
-/-- ... so `Q` is excluded only if `Adm` already excludes it. -/
-theorem dep_excluded_iff_unreachable (Adm : Set (Set α)) (S : Set α → Set α)
-    (h : ∀ P, S P ∩ P = ∅) (Q : Set α → Prop) :
-    (∀ P ∈ depCompat Adm (fun P => {S P}), ¬ Q P) ↔ ∀ P ∈ Adm, ¬ Q P := by
-  rw [depCompat_unreachable Adm S h]
+/-! ## The load of a restriction -/
 
-/-! ## 8. The load of a restriction -/
-
-/-- Patterns removed by restricting `Adm₀` to `Adm` that would otherwise be compatible
-`Q`-patterns.  Common construction, a shared exposure or a mechanism, offered as the warrant for a restriction under
-which the readings exclude `Q`, must each remove these same patterns once the readings are in
-(`Limits.loadSet_eq_of_excluded`), and they differ only in what else they exclude and why.  A restriction that does not yield
-the exclusion can remove fewer.  To find whether a success rests on leaving out the possibility it meant to exclude, list the load and ask
-what independently warrants excluding each member. -/
+/-- Patterns removed by restricting `Adm₀` to `Adm` that would otherwise be compatible `Q`-patterns. -/
 def loadSet (L Adm₀ Adm : Set (Set α)) (Q : Set α → Prop) : Set (Set α) :=
   {P | P ∈ Adm₀ \ Adm ∧ ∃ S ∈ L, Disjoint P S ∧ Q P}
 
-/-- If `Q` is excluded under the restriction `Adm`, it is excluded under `Adm₀` iff the load
-is empty. (The inclusion `Adm ⊆ Adm₀` is not needed.) -/
 theorem excluded_iff_load_empty {L Adm₀ Adm : Set (Set α)} {Q : Set α → Prop}
     (h : Excluded L Adm Q) : Excluded L Adm₀ Q ↔ loadSet L Adm₀ Adm Q = ∅ := by
   constructor
@@ -192,11 +142,11 @@ theorem excluded_iff_load_empty {L Adm₀ Adm : Set (Set α)} {Q : Set α → Pr
       rw [hD] at this
       exact this
 
-/-- The restriction that removes exactly the compatible `Q`-patterns. -/
+/-- The restriction that removes exactly the compatible `Q`-patterns: they are its load
+(`Limits.loadSet_eq_of_excluded`). -/
 def trivialRestriction (L Adm₀ : Set (Set α)) (Q : Set α → Prop) : Set (Set α) :=
   Adm₀ \ {P | (∃ S ∈ L, Disjoint P S) ∧ Q P}
 
-/-- Trivial warrant: for any `L`, `Adm₀`, `Q`, some restriction of `Adm₀` excludes `Q`. -/
 theorem trivialRestriction_excludes (L Adm₀ : Set (Set α)) (Q : Set α → Prop) :
     Excluded L (trivialRestriction L Adm₀ Q) Q := by
   intro P hPc hQ
@@ -206,34 +156,20 @@ theorem trivialRestriction_excludes (L Adm₀ : Set (Set α)) (Q : Set α → Pr
 theorem trivialRestriction_subset (L Adm₀ : Set (Set α)) (Q : Set α → Prop) :
     trivialRestriction L Adm₀ Q ⊆ Adm₀ := Set.sdiff_subset
 
-/-- Its load is exactly the set of compatible `Q`-patterns of `Adm₀`. -/
-theorem loadSet_trivialRestriction (L Adm₀ : Set (Set α)) (Q : Set α → Prop) :
-    loadSet L Adm₀ (trivialRestriction L Adm₀ Q) Q = {P | P ∈ clearCompat L Adm₀ ∧ Q P} := by
-  ext P
-  constructor
-  · rintro ⟨⟨hP0, _⟩, S, hS, hd, hQ⟩
-    exact ⟨⟨hP0, S, hS, hd⟩, hQ⟩
-  · rintro ⟨⟨hP0, S, hS, hd⟩, hQ⟩
-    exact ⟨⟨hP0, fun hP => hP.2 ⟨⟨S, hS, hd⟩, hQ⟩⟩, S, hS, hd, hQ⟩
-
-/-! ## 7. Response threshold over finite time -/
+/-! ## Response threshold over finite time -/
 
 section Threshold
 variable {β : Type*} [DecidableEq β]
 
-/-- A watch `W` detects event set `E` at threshold `τ`: at least `τ` instants of contact, added up within
-this one watch.  When `E` and `W` are intervals so is `E ∩ W`, and the contact is unbroken. -/
+/-- A watch `W` detects event set `E` at threshold `τ`: at least `τ` instants of contact, added up within this one
+watch. -/
 def Detects (τ : ℕ) (W E : Finset β) : Prop := τ ≤ (E ∩ W).card
 
-/-- Events of the admitted class `Ev` compatible with every watch in `Ws` staying quiet.  Every watch
-listed is performed, and contact in different watches is never added together.  A record must therefore keep each watch and
-its extent, not only the instants covered: watches with the same union can exclude different events at a threshold of 2 or
-more. -/
+/-- Events of the admitted class `Ev` compatible with every watch in `Ws` staying quiet.  Every watch listed is
+performed, and contact in different watches is never added together. -/
 def quietCompat (τ : ℕ) (Ws : Finset (Finset β)) (Ev : Set (Finset β)) : Set (Finset β) :=
   {E | E ∈ Ev ∧ ∀ W ∈ Ws, ¬ Detects τ W E}
 
-/-- The right criterion: all-quiet excludes `Ev` iff every admitted event is detected by some
-watch. -/
 theorem quiet_excludes_iff (τ : ℕ) (Ws : Finset (Finset β)) (Ev : Set (Finset β)) :
     quietCompat τ Ws Ev = ∅ ↔ ∀ E ∈ Ev, ∃ W ∈ Ws, Detects τ W E := by
   rw [Set.eq_empty_iff_forall_notMem]
@@ -250,7 +186,6 @@ theorem detects_one_iff (W E : Finset β) : Detects 1 W E ↔ (E ∩ W).Nonempty
   unfold Detects
   rw [Nat.one_le_iff_ne_zero, Ne, Finset.card_eq_zero, ← Ne, ← Finset.nonempty_iff_ne_empty]
 
-/-- At threshold 1 the criterion is: every admitted event meets the union of the watches. -/
 theorem quiet_excludes_iff_meets_union_of_one (Ws : Finset (Finset β)) (Ev : Set (Finset β)) :
     quietCompat 1 Ws Ev = ∅ ↔ ∀ E ∈ Ev, (E ∩ Ws.biUnion id).Nonempty := by
   rw [quiet_excludes_iff]
@@ -262,8 +197,6 @@ theorem quiet_excludes_iff_meets_union_of_one (Ws : Finset (Finset β)) (Ev : Se
   · rintro ⟨x, hxE, W, hW, hxW⟩
     exact ⟨W, hW, x, hxE, hxW⟩
 
-/-- For any positive threshold, exclusion implies that every admitted event meets the union
-(the converse fails, `threshold_union_counterexample`). -/
 theorem meets_union_of_quiet_excludes {τ : ℕ} (hτ : 1 ≤ τ) {Ws : Finset (Finset β)}
     {Ev : Set (Finset β)} (h : quietCompat τ Ws Ev = ∅) :
     ∀ E ∈ Ev, (E ∩ Ws.biUnion id).Nonempty := by
@@ -276,16 +209,6 @@ theorem meets_union_of_quiet_excludes {τ : ℕ} (hτ : 1 ≤ τ) {Ws : Finset (
 
 end Threshold
 
-/-- Two watches covering an interval that contains the event, neither of which detects it at
-threshold 2. -/
-theorem threshold_two_watches :
-    (({0, 1} : Finset ℕ) ∪ {2, 3} = Finset.range 4) ∧ ({1, 2} : Finset ℕ) ⊆ Finset.range 4 ∧
-      ¬ Detects 2 ({0, 1} : Finset ℕ) {1, 2} ∧ ¬ Detects 2 ({2, 3} : Finset ℕ) {1, 2} := by
-  unfold Detects
-  decide
-
-/-- Meeting (even being contained in) the union of the watches does not suffice for exclusion
-at threshold 2. -/
 theorem threshold_union_counterexample :
     (∀ E ∈ ({({1, 2} : Finset ℕ)} : Set (Finset ℕ)),
         E ⊆ (({{0, 1}, {2, 3}} : Finset (Finset ℕ)).biUnion id) ∧
@@ -303,7 +226,7 @@ theorem threshold_union_counterexample :
     simp only [Finset.mem_insert, Finset.mem_singleton] at hW
     rcases hW with rfl | rfl <;> revert hd <;> decide
 
-/-! ## 3, 5. The floor: joists 1..26 -/
+/-! ## The floor: joists 1..26 -/
 
 inductive Mark | A | B
   deriving DecidableEq
@@ -350,21 +273,18 @@ theorem mem_sharedL {S : Set ℕ} :
     · exact ⟨A, FG_A⟩
     · exact ⟨B, FG_B⟩
 
-/-- Every window in range meets the shared examined set of placement `A` (by residue). -/
 theorem window_meets_SA {k : ℕ} (h1 : 1 ≤ k) (h2 : k ≤ 23) :
     ∃ x ∈ window k, x ∈ (SAf : Set ℕ) := by
   simp only [window, SAf, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
     Set.mem_singleton_iff, exists_eq_or_imp, exists_eq_left]
   omega
 
-/-- Every window in range meets the shared examined set of placement `B` (by residue). -/
 theorem window_meets_SB {k : ℕ} (h1 : 1 ≤ k) (h2 : k ≤ 23) :
     ∃ x ∈ window k, x ∈ (SBf : Set ℕ) := by
   simp only [window, SBf, Finset.coe_insert, Finset.coe_singleton, Set.mem_insert_iff,
     Set.mem_singleton_iff, exists_eq_or_imp, exists_eq_left]
   omega
 
-/-- (3a) Shared mark: all-clear excludes a run of four. -/
 theorem shared_excludes_Q4 : Excluded (sharedL F Reach.G) floorPatterns Q4 := by
   rw [excluded_iff_hits]
   rintro S hS P - ⟨k, h1, h2, hw⟩
@@ -374,7 +294,6 @@ theorem shared_excludes_Q4 : Excluded (sharedL F Reach.G) floorPatterns Q4 := by
   · obtain ⟨x, hx, hxS⟩ := window_meets_SB h1 h2
     exact ⟨x, hw hx, hxS⟩
 
-/-- (3b) Separate marks: the run `{4,5,6,7}` is compatible (cleared by `F A ∪ G B`). -/
 theorem sep_witness :
     ({4, 5, 6, 7} : Set ℕ) ∈ clearCompat (sepL F Reach.G) floorPatterns ∧ Q4 {4, 5, 6, 7} := by
   refine ⟨⟨?_, F A ∪ Reach.G B, ⟨(A, B), rfl⟩, ?_⟩, ⟨4, by norm_num, by norm_num, ?_⟩⟩
@@ -393,13 +312,10 @@ theorem sep_witness :
 theorem sep_not_excludes_Q4 : ¬ Excluded (sepL F Reach.G) floorPatterns Q4 :=
   fun h => h _ sep_witness.1 sep_witness.2
 
-/-- Shared versus separate reference on the floor: the same two passes, the same readings;
-the shared mark excludes a run of four, separate marks do not. -/
 theorem shared_vs_sep :
     Excluded (sharedL F Reach.G) floorPatterns Q4 ∧ ¬ Excluded (sepL F Reach.G) floorPatterns Q4 :=
   ⟨shared_excludes_Q4, sep_not_excludes_Q4⟩
 
-/-- (3c) Under the shared mark every joist lies in some compatible pattern. -/
 theorem shared_every_joist_possible {j : ℕ} (hj : j ∈ floor) :
     ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, j ∈ P := by
   refine ⟨{j}, ⟨Set.singleton_subset_iff.mpr hj, ?_⟩, rfl⟩
@@ -416,7 +332,6 @@ theorem card_floor_sdiff_SB : (Finset.Icc 1 26 \ SBf).card = 20 := by decide
 theorem floor_eq : floor = ((Finset.Icc 1 26 : Finset ℕ) : Set ℕ) := by
   ext x; simp [floor]
 
-/-- (3c) Every total from 0 to 20 is possible under the shared mark. -/
 theorem shared_every_total_possible {k : ℕ} (hk : k ≤ 20) :
     ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, P.ncard = k := by
   obtain ⟨t, ht, htk⟩ :=
@@ -431,7 +346,6 @@ theorem shared_every_total_possible {k : ℕ} (hk : k ≤ 20) :
     exact Finset.disjoint_of_subset_left ht Finset.sdiff_disjoint
   · rw [Set.ncard_coe_finset, htk]
 
-/-- (3c) No compatible pattern has more than 20 joists (so none of size 21..26). -/
 theorem shared_total_le_twenty {P : Set ℕ}
     (hP : P ∈ clearCompat (sharedL F Reach.G) floorPatterns) : P.ncard ≤ 20 := by
   obtain ⟨hPf, S, hS, hd⟩ := hP
@@ -452,7 +366,6 @@ theorem shared_total_le_twenty {P : Set ℕ}
   · exact key SAf card_floor_sdiff_SA hd
   · exact key SBf card_floor_sdiff_SB hd
 
-/-- (3c) The set of possible totals under the shared mark is exactly `[0,20]`. -/
 theorem shared_totals :
     {n | ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, P.ncard = n} = Set.Iic 20 := by
   ext n
@@ -462,7 +375,6 @@ theorem shared_totals :
   · intro hn
     exact shared_every_total_possible hn
 
-/-- (3c) The set of possible single joists under the shared mark is exactly `[1,26]`. -/
 theorem shared_joists :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, j ∈ P} = floor := by
   ext j
@@ -472,9 +384,9 @@ theorem shared_joists :
   · intro hj
     exact shared_every_joist_possible hj
 
-/-! ### (3d) Unchanged marginals and totals -/
+/-! ### Unchanged single joists and totals -/
 
-/-- Prior: patterns of joists 1..26 with at most 20 affected. -/
+/-- Patterns of joists 1..26 with at most 20 affected. -/
 def P20 : Set (Set ℕ) := {P | P ⊆ floor ∧ P.ncard ≤ 20}
 
 theorem P20_subset : P20 ⊆ floorPatterns := fun _ hP => hP.1
@@ -488,7 +400,6 @@ theorem clearCompat_P20 :
   · intro h
     exact ⟨⟨h.1, shared_total_le_twenty h⟩, h.2⟩
 
-/-- (3d) Possible single joists: the same before and after the shared-mark all-clear. -/
 theorem P20_same_joists :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, j ∈ P} = {j | ∃ P ∈ P20, j ∈ P} := by
   rw [clearCompat_P20, shared_joists]
@@ -500,7 +411,6 @@ theorem P20_same_joists :
   · rintro ⟨P, hP, hj⟩
     exact hP.1 hj
 
-/-- (3d) Possible totals: the same before and after the shared-mark all-clear. -/
 theorem P20_same_totals :
     {n | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, P.ncard = n} = {n | ∃ P ∈ P20, P.ncard = n} := by
   rw [clearCompat_P20, shared_totals]
@@ -512,7 +422,6 @@ theorem P20_same_totals :
   · rintro ⟨P, hP, rfl⟩
     exact hP.2
 
-/-- (3d) Yet the shared-mark all-clear excludes a run of four, which the prior admits. -/
 theorem P20_excluded_but_admitted :
     Excluded (sharedL F Reach.G) P20 Q4 ∧ ∃ P ∈ P20, Q4 P := by
   refine ⟨excluded_mono subset_rfl P20_subset shared_excludes_Q4, ?_⟩
@@ -529,15 +438,13 @@ theorem P20_excluded_but_admitted :
       Set.mem_singleton_iff]
     omega
 
-/-- The full (3d) package.  Single joists and totals are compared as sets of possibilities, not as
-probabilities. -/
 theorem unchanged_marginals_and_totals :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, j ∈ P} = {j | ∃ P ∈ P20, j ∈ P} ∧
     {n | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, P.ncard = n} = {n | ∃ P ∈ P20, P.ncard = n} ∧
     Excluded (sharedL F Reach.G) P20 Q4 ∧ ∃ P ∈ P20, Q4 P :=
   ⟨P20_same_joists, P20_same_totals, P20_excluded_but_admitted⟩
 
-/-! ## 5. Positive readings do not settle a run -/
+/-! ## Positive readings do not settle a run -/
 
 theorem SA_no_run : ¬ Q4 (SAf : Set ℕ) := by
   rintro ⟨k, -, -, hw⟩
@@ -547,9 +454,6 @@ theorem SA_no_run : ¬ Q4 (SAf : Set ℕ) := by
     Set.mem_singleton_iff] at h0 h1
   omega
 
-/-- Under shared placement `A`, "all six positive" (identical readings: `P ∩ SA = SA`) is
-produced by a pattern with a run of four and by one without.  A run that is found shows that a run exists; it supports a cause
-only as far as the admitted causes that produce runs are restricted. -/
 theorem positives_do_not_settle :
     ((SAf : Set ℕ) ∪ {4, 5, 6}) ∈ floorPatterns ∧ (SAf : Set ℕ) ∈ floorPatterns ∧
       ((SAf : Set ℕ) ∪ {4, 5, 6}) ∩ (F A ∪ Reach.G A) = F A ∪ Reach.G A ∧

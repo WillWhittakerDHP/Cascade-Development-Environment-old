@@ -2,13 +2,14 @@ import CascadeMemory.Inquiry.WarrantedDates.ResolutionVersusVerdict
 import Cascade.Observation
 
 /-!
-# Later-entering ambiguity needs a family that the shift leaves
+# Resolution at later dates for shift-closed families
 
 Read a family of trajectories in full.  If the family is closed under the shift, a target resolved at one date is
-resolved at every later date.  Trajectories of a time-invariant system from a free initial state form such a family,
-also when unread inputs may take any value of a fixed set at each step.  Ambiguity can enter at a later date when the
-initial states are restricted to a set the dynamics leaves, or when only some readings are available
-(`WarrantedDates.resolved_by_first_reading_iff_even`).
+resolved at every later date (`resolves_mono`).  The trajectories of a time-invariant system from a free initial state,
+with inputs that may take any value of a fixed set at each step, are such a family (`shift_mem_trajectories`).  Without
+shift closure a later date can be unresolved: for the exchange of two coordinates started on a line, with nothing read,
+the target is resolved at exactly the even dates (`resolves_from_line_iff_even`).  With a free initial state and only
+the first reading available, see `WarrantedDates.resolved_by_first_reading_iff_even`.
 -/
 
 set_option autoImplicit false
@@ -23,6 +24,11 @@ theorem resolves_mono {S R Y : Type} {X : Set (ℕ → S)} (hX : ∀ x ∈ X, (f
   induction t, hmt using Nat.le_induction with
   | base => exact h
   | succ t _ ih => exact fun x hx x' hx' e => ih _ (hX x hx) _ (hX x' hx') (funext fun n => congrFun e (n + 1))
+
+theorem shift_mem_trajectories {S U : Type} (f : U → S → S) (K : Set U) :
+    ∀ x ∈ {x : ℕ → S | ∀ n, ∃ u ∈ K, x (n + 1) = f u (x n)},
+      (fun n => x (n + 1)) ∈ {x : ℕ → S | ∀ n, ∃ u ∈ K, x (n + 1) = f u (x n)} :=
+  fun _ hx n => hx (n + 1)
 
 theorem resolves_from_line_iff_even (t : ℕ) :
     let A : ℚ × ℚ →ₗ[ℚ] ℚ × ℚ := (LinearMap.snd ℚ ℚ ℚ).prod (LinearMap.fst ℚ ℚ ℚ)

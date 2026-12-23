@@ -6,7 +6,7 @@ Cut P = P1 | P2 (AND root, coordinate mask p1), Q = Q1 | Q2 (OR root, mask q1).
 A table is (Y, N): admitted successes and failures. It is a *rival* when
 N ∩ H_P(Y) = ∅, Y ∩ H_Q(N) = ∅ and every coordinate i has x ∈ Y, x xor e_i ∈ N.
 
-Indispensability is computed DIRECTLY: a hole x is indispensable when both
+Indispensability is computed directly: a hole x is indispensable when both
 (Y ∪ {x}, N) and (Y, N ∪ {x}) fail the two-hull test. Separately the forced-verdict
 formulas of `Form/Splits/RivalRoots.lean` (type I, type II) are evaluated and compared with the
 direct computation.
@@ -193,9 +193,7 @@ open Cascade.Form.Splits.CrossedCuts.Census in
 open Cascade.Form.Splits.CrossedCuts.Census in
 #eval squarePairs
 
-/- Every pair of two-block cuts on 4 bits (each cut named by its block containing bit 0).
-All 49 pairs have noIndisp = 0 (every rival has an indispensable hole) and formulaMismatch = 0;
-the rival counts are 0, 1536, 7808, 20352 or 25032, by arrangement of the cuts. -/
+/- Every pair of two-block cuts on 4 bits (each cut named by its block containing bit 0). -/
 open Cascade.Form.Splits.CrossedCuts.Census in
 #eval Id.run do
   let mut out : List (Nat × Nat × Nat × Nat × Nat × Nat × Nat × Nat) := []

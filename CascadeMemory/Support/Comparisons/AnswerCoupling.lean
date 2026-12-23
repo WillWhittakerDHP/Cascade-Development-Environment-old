@@ -9,11 +9,9 @@ premise sets that leave no answer but `a`.  These families are upward closed, an
 inconsistent and warrants all; with at least two answers there is no other coupling (`exists_warranting_iff`).
 
 If all the premises are consistent together, one set found to warrant `b` shows that no set warrants another answer
-(`warranting_eq_empty_of_ne`).  But no menu of comparisons is certain in advance to settle whether `S` warrants `a`, if it
-reports only which sets warrant another answer `b`, or only which sets resolve the question: even the full reports leave
-this open (`not_resolves_other_answer`, `not_resolves_resolution`).  A larger class of rivals, such as all
-tuples of upward-closed families, does no better.  A smaller one may; whether it does is `Cascade.Observation.Resolves`
-on that class.
+(`warranting_eq_empty_of_ne`).  But no menu of comparisons is certain in advance to settle whether `S` warrants `a`, if
+it reports only which sets warrant another answer `b`, or only which sets resolve the question: even the full reports
+leave this open (`not_resolves_other_answer`, `not_resolves_resolution`).
 -/
 
 set_option autoImplicit false
@@ -55,7 +53,6 @@ def ConsistentFamilies (A P : Type) : Set (A → Set (Set P)) :=
   {U | ∃ (M : Type) (base : Set M) (prem : P → M → Prop) (q : M → A),
     (fam base prem Set.univ).Nonempty ∧ Warranting (fun m a => q m = a) base prem = U}
 
-/-- Without premises, over the situations whose answer lies in `B`. -/
 private theorem mem_consistent {B : Set A} (hB : B.Nonempty) :
     (fun a => {_S : Set P | B ⊆ {a}}) ∈ ConsistentFamilies A P := by
   refine ⟨A, B, fun _ _ => True, id, hB.mono fun a ha => ⟨ha, fun _ _ => trivial⟩, funext fun a => Set.ext fun S => ?_⟩

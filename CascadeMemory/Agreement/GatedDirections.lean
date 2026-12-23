@@ -4,20 +4,18 @@ import Cascade.Reversal
 /-!
 # A relation gated in each of its two directions
 
-The forward and backward directions of a relation hold exactly when their gates do (`linkQ_directions`), and the
-answers for each direction separately do not fix which are active together (`directions_not_joint`).
+The forward and backward directions of a relation hold exactly when their gates do (`linkQ_directions`).  The answers
+for each direction separately do not fix which are active together: over a family in which the gate holds at some member
+and fails at another, one gate for both directions and complementary gates give each direction the same answers
+(`directions_not_joint`).
 -/
 set_option autoImplicit false
 
 namespace Cascade.Agreement.GatedDirections
 open Prep Ops
 
-/-- A relation between `0` and `1`, active forward under the gate `g` and backward under `h`.  The dependence between
-the two gates (one gate, complementary gates, a premise coupling them) must be supplied with the relation: the answers
-for each direction separately do not determine it (`directions_not_joint`).  That the relation can be passed in both
-directions is itself supplied, as a second edge with its own gate; neither the first edge
-(`Cascade.Reversal.linkQ_not_symmetric`) nor the converse relation (`Cascade.Reversal.linkQ_rev`), which asks about the
-same edges from the other end, gives it. -/
+/-- A relation between `0` and `1`, active forward under the gate `g` and backward under `h`: each direction is
+an edge with its own gate. -/
 def directions (g h : Gate) : List GEdge := [⟨0, 1, g⟩, ⟨1, 0, h⟩]
 
 def Forward (g h : Gate) (W : World) : Prop := LinkQ W 2 1 [0] [1] (directions g h)
@@ -40,8 +38,6 @@ theorem linkQ_directions (g h : Gate) (W : World) :
   rw [Forward, Backward, one, one]
   simp [directions]
 
-/-- One gate for both directions against complementary gates, over any family that leaves the gate open: each direction
-has the same answers, and exactly one is active never in the first case and always in the second. -/
 theorem directions_not_joint (Γ : Set World) (g : Gate) (yes : ∃ W ∈ Γ, g.Holds W) (no : ∃ W ∈ Γ, ¬ g.Holds W) :
     Answer.Field Γ (Forward g g) = Answer.Field Γ (Forward g g.not) ∧
       Answer.Field Γ (Backward g g) = Answer.Field Γ (Backward g g.not) ∧

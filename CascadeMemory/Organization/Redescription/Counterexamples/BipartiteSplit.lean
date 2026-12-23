@@ -5,56 +5,22 @@ open Cascade.Organization.Redescription.BipartiteSplit (Gtri Gtri_completes K Pf
 
 
 /-!
-# critic-3 (A003): probes of E2 and E3
+# The bipartite split: a lift that is not a cover, and the four extreme profiles
 
-The probes are of the bipartite split of `CascadeMemory.Organization.Redescription.BipartiteSplit`:
-its fine presentation `Pf`, its coarsening `K`, its triangle `Gtri` (an earlier version re-declared
-the same data independently), over the release's one-holder presentation `OneHolder.P` as the coarse
-side.
+`Pf`, `K` and `Gtri` are the fine presentation, the coarsening and the triangle of
+`Organization/Redescription/BipartiteSplit.lean`; the coarse presentation is `Form.Pres.OneHolder.P`.  In `Pf` the whole
+`2` is not declared closed; it is a whole that is not open (`two_not_closed`).  A fine completion that answers every
+route question as the triangle does need not be a cover of it (`H1_profile`, `H1_agrees`).  The four extreme profiles,
+of the greatest and least completions at both grains, do not decide joint conservativity (`same_extremes`,
+`extremes_blind`).
 -/
 
 namespace Cascade.Organization.Redescription.Counterexamples.BipartiteSplit
 open _root_.Form _root_.Form.Pres Organization.Redescription.Gen Organization.Redescription.Joint Cascade.Agreement
 
-/-- Wording check: `2` is not declared closed (`closedB = []`); it is a non-open whole. -/
 theorem two_not_closed : Pf.closedB = [] ∧ Pf.isHolder 2 = false ∧ Pf.isPoint 2 = «false» := by decide
 
 theorem structs : OneHolder.P.struct = true ∧ Pf.struct = «true» := by decide
-
-
-/-- In every fine completion, a leaf whose coarsened owner is `2` is owned by `5` or `6`. -/
-theorem col {H : Comp} (hH : Pf.Completes H) {a : Nat} (ha : a ∈ H.leaves)
-    (h : (K.coarsen H).owner a = some 2) : H.owner a = some 5 ∨ H.owner a = some 6 := by
-  cases ho : H.owner a with
-  | none =>
-    have : (K.coarsen H).owner a = none := by
-      show (H.owner a).map K.cmap = none; rw [ho]; rfl
-    rw [this] at h; cases h
-  | some o =>
-    rcases Pf_holder (hH.own _ ha o ho).1 with rfl | rfl
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-
-/-- **Rename-invariant form of `no_reowning`**: no coarsened fine completion contains a triangle of
-leaves owned by `2`, under *any* names.  (So lifts that rename and re-own, as `RelSection.lift` does,
-are excluded too, not only lifts on the original leaf names.) -/
-theorem no_triangle {H : Comp} (hH : Pf.Completes H) {a b c : Nat}
-    (hab : (a, b) ∈ H.E) (hbc : (b, c) ∈ H.E) (hca : (c, a) ∈ H.E)
-    (oa : (K.coarsen H).owner a = some 2) (ob : (K.coarsen H).owner b = some 2)
-    (oc : (K.coarsen H).owner c = some 2) : False := by
-  have c1 := col hH (hH.edges _ hab).1 oa
-  have c2 := col hH (hH.edges _ hbc).1 ob
-  have c3 := col hH (hH.edges _ hca).1 oc
-  have l12 := hH.lic _ hab
-  have l23 := hH.lic _ hbc
-  have l31 := hH.lic _ hca
-  simp only at l12 l23 l31
-  rcases c1 with h1 | h1 <;> rcases c2 with h2 | h2 <;> rcases c3 with h3 | h3 <;>
-    simp only [h1, h2, h3] at l12 l23 l31 <;>
-    first
-    | exact absurd l12 (by decide)
-    | exact absurd l23 (by decide)
-    | exact absurd l31 (by decide)
 
 
 /-- A two-leaf, one-connection fine completion: not a cover of the triangle. -/
@@ -62,8 +28,6 @@ def H1 : Comp := ⟨[0, 1], fun a => if a = 0 then some 5 else if a = 1 then som
 
 theorem H1_completes : Pf.Completes H1 := (Pf.completesB_iff H1).1 (by decide)
 
-/-- **The needed lift need not be a cover**: `H1` (one connection, two leaves) already has the
-triangle's old-grain distance profile, hence agrees with it on every route question. -/
 theorem H1_profile : ∀ x ∈ OneHolder.P.refs, ∀ y ∈ OneHolder.P.refs,
     Pf.dist H1 x y = OneHolder.P.dist Gtri x y := by
   intro x hx y hy
@@ -76,9 +40,9 @@ theorem H1_agrees : Agree (routeObs OneHolder.P) (K.coarsen H1) Gtri := by
   intro x hx y hy
   rw [dist_coarsen K H1_completes hx hy]; exact H1_profile x hx y hy
 
-/-! ## E3: no test reading only the four extreme profiles decides joint conservativity
+/-! ## The extreme profiles do not decide joint conservativity
 
-`Atomic` (release) is not jointly conservative; the identity coarsening of `Atomic.Pc` is; their four
+`Atomic.K` is not jointly conservative; the identity coarsening of `Atomic.Pc` is; their four
 extreme profiles coincide. -/
 
 def Kid : Coarsening Atomic.Pc Atomic.Pc := Coarsening.ofCheck id (by decide)
@@ -92,7 +56,6 @@ theorem Kid_joint : JointConservative Kid := by
       congr 1; funext a; cases o a <;> rfl
   rw [this]; exact agree_iff_view.2 rfl
 
-/-- Same four extreme profiles (top/bottom, fine/coarse) for `Kid` and for `Atomic.K`. -/
 theorem same_extremes :
     (Atomic.Pc.refs.all fun x => Atomic.Pc.refs.all fun y =>
       Atomic.Pf.distB Atomic.Pf.top x y == Atomic.Pc.distB Atomic.Pc.top x y &&

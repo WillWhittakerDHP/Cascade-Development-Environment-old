@@ -4,10 +4,8 @@ import CascadeMemory.Reference.Placement.EffectivePlacement
 /-!
 # Erasing the placements of bearers that do not exist
 
-Erasing from an interpreted organization the placements of the bearers absent from an interpretation gives the effective
-supplier of that interpretation (`atoms_erase`).  The adopted text makes constituency the same in every interpretation,
-whether or not the bearer exists there; the erased reading differs from it as a relation, and by `adm_eff` and `ans_eff`
-in no admissibility and no answer.
+Erasing from an organization the placements of the bearers absent from an interpretation gives the effective supplier of
+that interpretation (`atoms_erase`), which by `adm_eff` and `ans_eff` has the same admissibility and answers.
 
 Closure of a family under erasing, which suffices for an existence clause to change no possible answer
 (`possibleAnsWhere_iff_of_effA_closed`), and closure under unplacing are independent (`closures_independent`).
@@ -42,7 +40,8 @@ theorem ordMeans_filter {n : ℕ} {H : FinHigraph n} {μ : Fin n → List ℕ} (
 theorem atoms_erase (O : Org) (W : World) :
     (⟨O.n, O.H, fun y => (O.μ y).filter W.ex⟩ : Org).atoms = effA O.atoms W := by
   simp only [Org.atoms, effA, Atoms.mk.injEq]
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> funext <;> simp only [eq_iff_iff, ordMeans_filter, ConstituentOf, List.mem_filter] <;> tauto
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> funext <;>
+    simp only [eq_iff_iff, ordMeans_filter, ConstituentOf, List.mem_filter] <;> tauto
 
 theorem closures_independent :
     (∃ 𝒜 : Set Atoms, (∀ A ∈ 𝒜, ∀ W, effA A W ∈ 𝒜) ∧ ∃ A ∈ 𝒜, ∃ b, unplace A b ∉ 𝒜) ∧

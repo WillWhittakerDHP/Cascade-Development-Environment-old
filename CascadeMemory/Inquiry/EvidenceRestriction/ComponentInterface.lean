@@ -4,15 +4,15 @@ import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
 # The component as an interface
 
 The component of an admitted pair can be read from either side, so it is itself a compatible interface, the
-finest one (`iface_const_on_comp`: it determines every compatible interface value).  For cases with an inside and an
-outside value, `Observation.Views.CommonInformation.K` is the same component, and `common_factors` there factors
-every jointly readable label through it; here the cases are the admitted pairs.
+finest one (`iface_const_on_comp`: it determines every compatible interface value).  `I` retains components iff the
+component factors through `I` on realized inside values (`retainsComp_iff_ifaceDet`).
 
-This file compares the component with an arbitrary compatible interface `I`: at a realized reading, the answers
-it leaves open lie within those `I` leaves open, and are the same if `I` retains components.  It keeps every later
-uniform verdict, for all targets into a type with two values, exactly when each component is Ferrers.
-When some component is not Ferrers, evidence creates a jointly readable distinction (the component of the
-restricted relation) that no compatible interface fixed in advance carries.
+For an arbitrary compatible interface `I`, at a realized reading, the answers
+the component leaves open lie within those `I` leaves open, and are the same if `I` retains components.  The component
+keeps every later uniform verdict, for all targets into a nontrivial type, exactly when each component is Ferrers.
+When some component is not Ferrers, for every compatible interface there is evidence after which the component of the
+restricted relation, which every reading settles and which determines the old one, does not factor through the
+interface (`exists_restriction_comp_lost`).
 -/
 
 set_option autoImplicit false
@@ -20,14 +20,15 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.EvidenceRestriction.StableDescent
 
 open Organization.Correspondence.Wholes (Pres1)
+open Organization.Incidence.TwoSortedRoutes (Step)
 
 variable {X Y V B : Type*} {R : X → Y → Prop} {I : X → V} {J : Y → V}
 
 /-- The component of an inside value. -/
-def insideComp (R : X → Y → Prop) (x : X) : Quot (Adj R) := Quot.mk _ (Sum.inl x)
+def insideComp (R : X → Y → Prop) (x : X) : Quot (Step R) := Quot.mk _ (Sum.inl x)
 
 /-- The component of a reading. -/
-def outsideComp (R : X → Y → Prop) (y : Y) : Quot (Adj R) := Quot.mk _ (Sum.inr y)
+def outsideComp (R : X → Y → Prop) (y : Y) : Quot (Step R) := Quot.mk _ (Sum.inr y)
 
 theorem insideComp_eq_iff {x x' : X} :
     insideComp R x = insideComp R x' ↔ StableDescent.Comp R (Sum.inl x) (Sum.inl x') :=
@@ -36,7 +37,6 @@ theorem insideComp_eq_iff {x x' : X} :
 theorem pres1_comp (R : X → Y → Prop) : Pres1 R (insideComp R) (outsideComp R) :=
   fun _ _ h => Quot.sound h
 
-/-- Retention asks that the component factor through `I` on realized inside values. -/
 theorem retainsComp_iff_ifaceDet : RetainsComp R I ↔ IfaceDet R I (insideComp R) := by
   simp only [RetainsComp, IfaceDet, insideComp_eq_iff]
 
@@ -73,9 +73,6 @@ theorem descent_comp_iff_compFerrers [Nontrivial B] (R : X → Y → Prop) :
   rw [descent_all_targets_iff_retains_and_compFerrers (pres1_comp R), retainsComp_iff_ifaceDet]
   exact and_iff_right fun _ _ _ _ _ _ h => h
 
-/-- If some component is not Ferrers, then for every compatible interface there is evidence after which the
-new component, which every reading settles and which determines the old one, does not factor through the
-interface. -/
 theorem exists_restriction_comp_lost (hc : Pres1 R I J) (hF : ¬ CompFerrers R) :
     ∃ U W, let R' := Restrict R U W
       ExtDet R' (insideComp R') ∧ IfaceDet R' (insideComp R') (insideComp R) ∧

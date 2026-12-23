@@ -3,8 +3,10 @@ import CascadeMemory.Organization.CellScope.ListingStability
 /-!
 # No sound marker that reads only candidates and keys is exact
 
-"In the class or in cell `3`" is listing-stable, since the cell cannot matter.  "In the class and in cell `3`" has the same
-candidates and the same keys and is not.  So a marker computed from these is unsound for the second or marks the first.
+"In the class or in cell `3`" is listing-stable, since the cell cannot matter.  "In the class and in cell `3`" has the
+same candidates and the same keys and is not (`and_unstable`).  So a sound marker computed from the classification, the
+candidates and the keys read, with or without law calls followed, does not say `listed` for the first
+(`syntactic_marker_not_exact`).
 -/
 
 set_option autoImplicit false
@@ -28,8 +30,6 @@ theorem and_unstable : ¬ ListingStable S Ic qAnd := fun h => by
   rw [h₁, h₂] at this
   cases this
 
-/-- `listed` is any condition on the classification, the candidate bearers and the keys read, with or without law calls
-followed. -/
 theorem syntactic_marker_not_exact {listed : Spec → List ℕ → List Key → List Key → Prop}
     (sound : ∀ S I q, listed S I.toA.candBearers (relevantKeys I.toA q) (relevantKeysC I.toA q) → ListingStable S I q) :
     ListingStable S Ic qOr ∧ ¬ listed S Ic.toA.candBearers (relevantKeys Ic.toA qOr) (relevantKeysC Ic.toA qOr) := by

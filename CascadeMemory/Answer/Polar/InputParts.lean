@@ -9,9 +9,9 @@ some that read neither; let every report that is more than recorded lie on one s
 its attribute is in `T`; and let a question read only `S` and `T`.
 Then the question can be put to the part of the input about `S`, provided the part about the other descriptions, an
 input of its own, has an admissible interpretation; if it has none, neither has the whole (`semanticAnswer_part`).  The
-constraints may be any formulas that do not read which bearers exist, and the reports may bind.
-The attributes are divided too, because two descriptions may denote one bearer, whose attributes are then read from both
-sides.
+constraints may be any formulas that do not read which bearers exist, and the reports may bind.  The attributes must be
+divided too: where both sides read one attribute, both parts can be admissible and the whole not
+(`parts_admissible_not_whole`).
 
 A candidate added to a description that has one already therefore changes no answer to a question that reads neither the
 description nor which bearers exist, if no constraint reads these and no report about the description is more than
@@ -132,6 +132,39 @@ theorem semanticAnswer_part (hq : ReadsOnly A I {d | S d} T q.presup ∧ ReadsOn
   split_ifs with h
   · simp only [h, and_true]
   · simp only [h, and_false, decide_false]; rfl
+
+theorem parts_admissible_not_whole (A : Atoms) : ∃ (I : InputA) (S : ℕ → Bool) (keep : Fml → Bool),
+    I.reports = [] ∧
+    (∀ c ∈ I.constraints, keep c = true → ReadsOnly A I {d | S d} .univ c) ∧
+    (∀ c ∈ I.constraints, keep c = false → ReadsOnly A I {d | S d}ᶜ .univ c) ∧
+    (∃ W, AdmissibleA A (part I S keep) W) ∧ (∃ W, AdmissibleA A (part I (!S ·) (!keep ·)) W) ∧
+    ¬ ∃ W, AdmissibleA A I W := by
+  refine ⟨⟨2, [[some 0], [some 0]], [], [], [.attrIs 0 (.d 0) true, .not (.attrIs 0 (.d 1) true)], []⟩,
+    (· == 0), (fun c => match c with | .attrIs .. => true | _ => false), rfl, ?_, ?_, ?_, ?_, ?_⟩
+  · intro c hc hk
+    simp at hc; rcases hc with rfl | rfl
+    · exact readsOnly_of_qf _ _ rfl (by simp [men, tmDesc]) (by simp)
+    · simp at hk
+  · intro c hc hk
+    simp at hc; rcases hc with rfl | rfl
+    · simp at hk
+    · exact readsOnly_of_qf _ _ rfl (by simp [men, tmDesc]) (by simp)
+  · refine ⟨⟨fun d => if d = 0 then some 0 else none, fun _ => true, fun _ _ => true⟩, fun d => ?_, by simp, ?_,
+      by simp [part]⟩
+    · rw [candOf_part]; by_cases h : d = 0 <;> simp [h, InputA.candOf]
+    · simp [part, fsemA, Tm.eval]
+  · refine ⟨⟨fun d => if d = 1 then some 0 else none, fun _ => true, fun _ _ => false⟩, fun d => ?_, by simp, ?_,
+      by simp [part]⟩
+    · rw [candOf_part]; rcases d with _ | _ | d <;> simp [InputA.candOf]
+    · simp [part, fsemA, Tm.eval]
+  · rintro ⟨W, h⟩
+    have h0 := h.dom 0
+    have h1 := h.dom 1
+    have h2 := h.cons _ (List.mem_cons_self)
+    have h3 := h.cons (.not (.attrIs 0 (.d 1) true)) (by simp)
+    simp [InputA.candOf] at h0 h1
+    simp [fsemA, Tm.eval, h0, h1] at h2 h3
+    simp_all
 
 theorem semanticAnswer_addCandidate {d : ℕ} (o : Option ℕ) (hd : I.candOf d ≠ [])
     (hq : ReadsOnly A I {d}ᶜ .univ q.presup ∧ ReadsOnly A I {d}ᶜ .univ q.body)

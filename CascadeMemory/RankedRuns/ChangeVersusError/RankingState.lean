@@ -1,21 +1,12 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 
 /-!
-# What later reports need of the earlier ones
+# Which histories of reports give the same best runs after every further report
 
-If the subject has more than one possible state, two histories of dated reports, under two laws, have the same best runs
+If the subject has more than one possible state, two lists of dated reports, under two laws, have the same best runs
 after every further list of reports iff their rankings of runs differ by one finite constant (`bestSeq_append_iff`).
-The best runs give the present attribution, but the present attribution alone can need less: with one step and free
-change, a report about the earlier time with a finite price never shows in it (`presentSeq_free_cons`).
-
-Open: when do two histories have the same present attribution (`presentSeq`) after every further list of reports?  A
-ranking differing by a finite constant suffices, and at a single time (`n = 0`) `bestSeq_append_iff` shows it is also
-necessary, a run being its last state.  With more times this is a least-record question: the answer is the last state,
-the further questions are the states at the `n + 1` times, and the later reports put a separate penalty on each.  Two
-differences remain: a list of reports gives penalties with finitely many values, and when every run has infinite rank
-every state is attributed, where `PenalizedField.field` is empty.  For two times the corresponding record is
-`PenalizedField.field_separable_iff`, not carried over here; three or more times fall under the case of three or more
-further questions, left open in `PenalizedField/SeparablePenalties.lean`.
+The same present attribution after every further list can need less: with one step and free change, a report about time
+`0` with a finite price never changes it (`presentSeq_free_cons`).
 -/
 
 set_option autoImplicit false
@@ -64,7 +55,8 @@ theorem bestSeq_append_iff [Nontrivial W] (c c' : Law W n) (l l' : List (Report 
       intro u v hN hu hv
       by_cases hw : ∃ w, (∀ t, w t ∈ ({u t, v t} : Set W)) ∧ w ≠ u ∧ w ≠ v ∧ R w < ⊤
       · obtain ⟨w, hw, hwu, hwv, hwf⟩ := hw
-        have lt (a b w : Run W n) (hw : ∀ t, w t = a t ∨ w t = b t) (h : w ≠ b) : hammingDist a w < hammingDist a b := by
+        have lt (a b w : Run W n) (hw : ∀ t, w t = a t ∨ w t = b t) (h : w ≠ b) :
+            hammingDist a w < hammingDist a b := by
           obtain ⟨t, ht⟩ := Function.ne_iff.1 h
           refine Finset.card_lt_card ⟨fun i hi => ?_, fun hs => ?_⟩
           · have := hw i; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
@@ -72,7 +64,8 @@ theorem bestSeq_append_iff [Nontrivial W] (c c' : Law W n) (l l' : List (Report 
           · have := @hs t (by simpa using fun e => ht (by have := hw t; simp_all))
             have := hw t; simp_all
         have h1 := ih _ (hN ▸ lt u v w hw hwv) u w rfl hu hwf
-        have h2 := ih _ (by rw [← hN, hammingDist_comm u v, hammingDist_comm w v]; exact lt v u w (fun t => (hw t).symm) hwu)
+        have h2 := ih _ (by
+          rw [← hN, hammingDist_comm u v, hammingDist_comm w v]; exact lt v u w (fun t => (hw t).symm) hwu)
           w v rfl hwf hv
         have f1 := (hF u).1 hu
         have f2 := (hF v).1 hv
@@ -85,7 +78,8 @@ theorem bestSeq_append_iff [Nontrivial W] (c c' : Law W n) (l l' : List (Report 
         · rw [huv, add_comm]
         obtain ⟨t, ht⟩ := Function.ne_iff.1 huv
         push Not at hw
-        let s (x y : ℕ) : List (Report W n) := (List.ofFn fun t => ⟨t, {u t, v t}, ⊤⟩) ++ [⟨t, {u t}ᶜ, x⟩, ⟨t, {v t}ᶜ, y⟩]
+        let s (x y : ℕ) : List (Report W n) :=
+          (List.ofFn fun t => ⟨t, {u t, v t}, ⊤⟩) ++ [⟨t, {u t}ᶜ, x⟩, ⟨t, {v t}ᶜ, y⟩]
         have su (x y : ℕ) : ((s x y).map (pen · u)).sum = x := by
           rw [List.map_append, List.sum_append, sum_pen_top fun t => {u t, v t}]; simp [pen, ht]
         have sv (x y : ℕ) : ((s x y).map (pen · v)).sum = y := by
@@ -139,7 +133,25 @@ theorem bestSeq_append_iff [Nontrivial W] (c c' : Law W n) (l l' : List (Report 
     · push Not at h0
       refine ⟨0, .inl fun h => ?_⟩
       rw [top_le_iff.1 (h0 h), not_lt_top_iff.1 fun h' => ((hF h).2 h').not_ge (h0 h)]; simp
-  · rintro ⟨k, h | h⟩ s u <;> simp only [h, add_right_comm _ (k : ℕ∞), ENat.add_le_add_iff_right (ENat.natCast_ne_top k)]
+  · rintro ⟨k, h | h⟩ s u <;>
+      simp only [h, add_right_comm _ (k : ℕ∞), ENat.add_le_add_iff_right (ENat.natCast_ne_top k)]
+
+theorem presentSeq_append_of_rankSeq {c c' : Law W n} {l l' : List (Report W n)} {k : ℕ}
+    (hk : ∀ h, rankSeq c l h = rankSeq c' l' h + k) (s : List (Report W n)) :
+    presentSeq c (l ++ s) = presentSeq c' (l' ++ s) := by
+  have key (h : Run W n) : rankSeq c (l ++ s) h = rankSeq c' (l' ++ s) h + k := by
+    have := hk h
+    simp only [rankSeq, List.map_append, List.sum_append, ← add_assoc] at this ⊢
+    rw [this, add_right_comm]
+  simp only [presentSeq, bestSeq, key, ENat.add_le_add_iff_right (ENat.natCast_ne_top k)]
+
+theorem presentSeq_append_iff_of_one_time [Nontrivial W] (c c' : Law W 0) (l l' : List (Report W 0)) :
+    (∀ s, presentSeq c (l ++ s) = presentSeq c' (l' ++ s)) ↔
+      ∃ k : ℕ, (∀ h, rankSeq c l h = rankSeq c' l' h + k) ∨ ∀ h, rankSeq c' l' h = rankSeq c l h + k := by
+  have hi : Function.Injective fun h : Run W 0 => h (Fin.last 0) := fun h h' e => funext fun i => by
+    obtain rfl : i = Fin.last 0 := by omega
+    exact e
+  exact (forall_congr' fun s => hi.image_injective.eq_iff).trans (bestSeq_append_iff c c' l l')
 
 theorem presentSeq_free_cons (φ : Set W) (e : ℕ) (s : List (Report W 1)) :
     presentSeq (0 : Law W 1) (⟨0, φ, e⟩ :: s) = presentSeq 0 s := by
@@ -151,7 +163,8 @@ theorem presentSeq_free_cons (φ : Set W) (e : ℕ) (s : List (Report W 1)) :
       obtain ⟨A, B, h⟩ := ih
       obtain ⟨t, ψ, x⟩ := ρ
       fin_cases t
-      · exact ⟨fun w => (if w ∈ ψ then 0 else x) + A w, B, fun u => by rw [List.map_cons, List.sum_cons, h]; simp [pen, add_assoc]⟩
+      · exact ⟨fun w => (if w ∈ ψ then 0 else x) + A w, B, fun u => by
+          rw [List.map_cons, List.sum_cons, h]; simp [pen, add_assoc]⟩
       · exact ⟨A, fun w => (if w ∈ ψ then 0 else x) + B w, fun u => by
           rw [List.map_cons, List.sum_cons, h]; simp [pen, add_left_comm]⟩
   have key (A : W → ℕ∞) (b : W) : (∃ u : Run W 1, (∀ v : Run W 1, A (u 0) + B (u 1) ≤ A (v 0) + B (v 1)) ∧ u 1 = b) ↔

@@ -1,16 +1,19 @@
+import CascadeMemory.Inquiry.Wanted
 import CascadeMemory.Settling.Obstructions.AccessWitnessBound
+import CascadeMemory.Settling.Obstructions.MonotoneHardness
 import Mathlib.Combinatorics.SimpleGraph.VertexCover
 
 /-!
 # Responses that each fail on a given set
 
-When response `y` fails exactly on the situations in `H y`, the obstructions are the minimal sets that meet every `H y`.
+When response `y` fails exactly on the situations in `H y`, the obstructions are the minimal sets that meet every `H y`
+(`isObstruction_avoid_iff`).
 The family `H` is arbitrary, and every response relation is of this form with `H y` the situations that do not accept
 `y`.  If the responses are the edges of a graph and an edge fails at its two ends, the obstructions are the minimal
-vertex covers, so over finitely many vertices the witness size is the largest size of a minimal vertex cover.  These are
-the complements of the maximal independent sets.  Asking for a minimal vertex cover with at least `k` of `n` vertices is
-therefore asking for a maximal independent set with at most `n - k`, a problem known to be NP-complete; that is not
-proved here.
+vertex covers (`isObstruction_edges_iff`), so over finitely many vertices the witness size is the largest size of a
+minimal vertex cover (`kWitnessed_edges_iff`).  These are
+the complements of the maximal independent sets (`minimal_isVertexCover_iff`).  `large_minimal_cover_hard` states that
+set cover reduces to asking for a minimal vertex cover of at least a given size.
 -/
 
 set_option autoImplicit false
@@ -48,5 +51,20 @@ theorem minimal_isVertexCover_iff (S : Set V) : Minimal G.IsVertexCover S ↔ Ma
   · exact Set.subset_compl_comm.1 (h (SimpleGraph.isVertexCover_compl.2 hT) (Set.compl_subset_comm.1 hS))
   · exact Set.compl_subset_compl.1 (h (SimpleGraph.isIndepSet_compl_iff_isVertexCover.2 hT)
       (Set.compl_subset_compl.2 hS))
+
+/-- A graph on `Fin n`, joining distinct `v` and `w` when `adj v w` or `adj w v`, and a bound `k`. -/
+structure GraphInstance where
+  (n k : ℕ)
+  adj : Fin n → Fin n → Bool
+
+/-- `n` and `k` in unary, then the rows of `adj`. -/
+def GraphInstance.bits (I : GraphInstance) : List Bool :=
+  Settling.Obstructions.unary I.n ++ Settling.Obstructions.unary I.k ++
+    (List.finRange I.n).flatMap fun v => List.ofFn (I.adj v)
+
+/-- Set cover reduces in polynomial time to the question whether some minimal vertex cover has at least `k` vertices,
+that is, whether the witness size of `kWitnessed_edges_iff` is at least `k`. -/
+def large_minimal_cover_hard : Wanted := ⟨Settling.Obstructions.CoverReduces GraphInstance.bits fun I =>
+  ∃ S, Minimal (SimpleGraph.fromRel fun v w => I.adj v w = true).IsVertexCover S ∧ I.k ≤ S.ncard⟩
 
 end Cascade.Inquiry.Issues.AvoidedResponses

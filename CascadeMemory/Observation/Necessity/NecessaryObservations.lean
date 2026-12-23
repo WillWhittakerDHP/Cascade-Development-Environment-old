@@ -2,28 +2,20 @@ import Cascade.Observation
 import Cascade.Agreement
 
 /-!
-# Cascade.Observation.Necessity — which observations a question needs
+# Which observations a question needs
 
-Recovered lead (Gen 9 `FUTURE_PLANNING.md` §2, "Necessary observations"; inherited from the Gen 8 plan):
-*separating witnesses for each retained key, and the difference between inclusion-minimal and
-minimum-cardinality observation sets; the readings `000`, `110`, `101` with answers `0, 1, 1` expose that
-difference.*
-
-Stated over Version N's own notions.  A set `S` of observation indices **resolves** `q` on a family `Γ` when
-the joint outcome of the observations in `S` resolves `q` in the sense of `Cascade.Observation.Resolves`.
+A set `S` of observation indices *resolves* `q` on a family `Γ` when the joint outcome of the observations in `S`
+resolves `q` in the sense of `Cascade.Observation.Resolves`.
 
 * `resolvesBy_iff` — the pointwise form.
 * `ResolvesBy.mono` — more observations still resolve.
-* `not_resolvesBy_diff_iff` — an observation of `S` **cannot be dropped** exactly when a *separating
-  witness* exists: two members of the family that agree on every other observation of `S` and answer
-  differently.
-* `irredundant_iff_minimal` — "no single observation can be dropped" is "no proper subset resolves".
+* `not_resolvesBy_diff_iff` — `S` without `i` does not resolve exactly when `i` has a *separating witness*: two members
+  of the family that agree on every other observation of `S` and answer differently.
+* `irredundant_iff_minimal` — for a resolving set, "no single observation can be dropped" is "no proper subset
+  resolves".
 * `witness_differs` — in a resolving set, the two members of a separating witness for `i` differ at `i`.
-* `Readings.minimal_not_minimum` — the recorded example: `{1, 2}` is irredundant, `{0}` resolves alone;
-  an inclusion-minimal resolving set need not have minimum cardinality.
-
-Nothing here says which observation is worth making: cost and availability are supply
-(`Cascade.Observation`, closing remark).
+* `Readings.minimal_not_minimum` — the readings `000`, `110`, `101` with answers `0, 1, 1`: `{1, 2}` is irredundant,
+  `{0}` resolves alone; an inclusion-minimal resolving set need not have minimum cardinality.
 -/
 
 namespace Cascade.Observation.Necessity
@@ -48,12 +40,10 @@ theorem resolvesBy_iff :
   · intro h m hm m' hm' he
     exact h m hm m' hm' (fun i hi => congrFun he ⟨i, hi⟩)
 
-/-- More observations still resolve. -/
 theorem ResolvesBy.mono (hST : S ⊆ T) (h : ResolvesBy Γ obs S q) : ResolvesBy Γ obs T q := by
   rw [resolvesBy_iff] at h ⊢
   exact fun m hm m' hm' he => h m hm m' hm' (fun i hi => he i (hST hi))
 
-/-- The whole language resolves `q` iff `q` is constant on agreement classes within the family. -/
 theorem resolvesBy_univ_iff :
     ResolvesBy Γ obs Set.univ q ↔ ∀ m ∈ Γ, ∀ m' ∈ Γ, Cascade.Agreement.Agree obs m m' → q m = q m' := by
   rw [resolvesBy_iff]
@@ -65,7 +55,6 @@ other observation of `S` and answer differently. -/
 def SeparatedAt (Γ : Set M) (obs : ι → M → α) (S : Set ι) (q : M → A) (i : ι) : Prop :=
   ∃ m ∈ Γ, ∃ m' ∈ Γ, (∀ j ∈ S, j ≠ i → obs j m = obs j m') ∧ q m ≠ q m'
 
-/-- **An observation cannot be dropped exactly when it has a separating witness.** -/
 theorem not_resolvesBy_diff_iff {i : ι} :
     ¬ ResolvesBy Γ obs (S \ {i}) q ↔ SeparatedAt Γ obs S q i := by
   rw [resolvesBy_iff]
@@ -83,14 +72,11 @@ theorem not_resolvesBy_diff_iff {i : ι} :
 def Irredundant (Γ : Set M) (obs : ι → M → α) (S : Set ι) (q : M → A) : Prop :=
   ResolvesBy Γ obs S q ∧ ∀ i ∈ S, ¬ ResolvesBy Γ obs (S \ {i}) q
 
-/-- **Irredundancy is a separating witness for each retained observation.** -/
 theorem irredundant_iff_witnesses :
     Irredundant Γ obs S q ↔ ResolvesBy Γ obs S q ∧ ∀ i ∈ S, SeparatedAt Γ obs S q i := by
   unfold Irredundant
   exact and_congr_right fun _ => forall₂_congr fun i _ => not_resolvesBy_diff_iff
 
-/-- **Irredundant is inclusion-minimal**: no proper subset resolves.  (Monotonicity makes single deletions
-enough.) -/
 theorem irredundant_iff_minimal :
     Irredundant Γ obs S q ↔ ResolvesBy Γ obs S q ∧ ∀ T ⊆ S, ResolvesBy Γ obs T q → T = S := by
   constructor
@@ -104,8 +90,6 @@ theorem irredundant_iff_minimal :
     have hi' : i ∈ S \ {i} := by rw [hEq]; exact hi
     exact hi'.2 rfl
 
-/-- In a resolving set, the two members of a separating witness for `i` differ at `i`: the observation is
-what tells them apart. -/
 theorem witness_differs {i : ι} (hS : ResolvesBy Γ obs S q) {m m' : M} (hm : m ∈ Γ) (hm' : m' ∈ Γ)
     (he : ∀ j ∈ S, j ≠ i → obs j m = obs j m') (hq : q m ≠ q m') : obs i m ≠ obs i m' := by
   intro hi
@@ -118,11 +102,11 @@ theorem witness_differs {i : ι} (hS : ResolvesBy Γ obs S q) {m m' : M} (hm : m
 
 end General
 
-/-! ## The recorded example: readings `000`, `110`, `101` with answers `0, 1, 1` -/
+/-! ## An example: readings `000`, `110`, `101` with answers `0, 1, 1` -/
 
 namespace Examples.Readings
 
-/-- Three recorded situations, each read by three observations: `000`, `110`, `101`. -/
+/-- Three situations, each read by three observations: `000`, `110`, `101`. -/
 def robs : Fin 3 → Fin 3 → Bool := fun i m =>
   match m, i with
   | 0, _ => false
@@ -160,8 +144,6 @@ theorem last_two_irredundant : Irredundant Set.univ robs {1, 2} rq := by
       · rfl
       · exact absurd rfl hj, by decide⟩
 
-/-- **An inclusion-minimal resolving set need not be a smallest one**: `{1, 2}` is irredundant, and `{0}`
-resolves the same question alone. -/
 theorem minimal_not_minimum :
     Irredundant Set.univ robs {1, 2} rq ∧ ResolvesBy Set.univ robs {0} rq ∧
       ¬ ({1, 2} : Set (Fin 3)) ⊆ {0} ∧ ¬ ({0} : Set (Fin 3)) ⊆ {1, 2} := by

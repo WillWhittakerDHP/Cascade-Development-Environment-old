@@ -6,12 +6,11 @@ import Mathlib.Logic.Equiv.Bool
 /-!
 # Two limits of definability by symmetry
 
-`Endomorphisms`: endomorphisms can carry two pairs to each other, so that no positive existential formula separates
-them, while no automorphism does and a formula with inequality separates them.
+`Endomorphisms.exchanged_not_automorphic`: endomorphisms can carry two pairs to each other, so that no positive
+existential formula separates them, while no automorphism does and a formula with inequality separates them.
 
 `no_sentence_holds_false`: "`R` holds of this unnamed element" is an up-set of the polarity order on an interval of
-interpretations, and no sentence is true at exactly the members in it.  So the sentences of one orientation define
-fewer up-sets than there are, as positive existential sentences do for the homomorphism order.
+interpretations, and no sentence is true at exactly the members in it.
 -/
 
 set_option autoImplicit false
@@ -35,7 +34,8 @@ def hom (f : Fin 4 → Fin 4)
 def leaves : Formula OddCycle.sig := .ex 1 () (.and (.rel () [.var 0, .var 1]) (.not (.eq (.var 1) (.var 0))))
 
 theorem exchanged_not_automorphic :
-    (∃ f : Hom arrows arrows, f.toFun 0 = 0 ∧ f.toFun 2 = 1) ∧ (∃ g : Hom arrows arrows, g.toFun 0 = 0 ∧ g.toFun 1 = 2) ∧
+    (∃ f : Hom arrows arrows, f.toFun 0 = 0 ∧ f.toFun 2 = 1) ∧
+      (∃ g : Hom arrows arrows, g.toFun 0 = 0 ∧ g.toFun 1 = 2) ∧
       sat arrows (update Assign.empty 0 (some 2)) leaves ∧ ¬ sat arrows (update Assign.empty 0 (some 1)) leaves ∧
       ¬ ∃ h : Iso arrows arrows, h.equiv 1 = 2 := by
   have h2 : sat arrows (update Assign.empty 0 (some 2)) leaves :=

@@ -4,11 +4,13 @@ import CascadeMemory.Balance.Meter.Basic
 # Several linear budgets on the inputs at a known rate
 
 The two-branch meter whose inputs obey a family of linear constraints. The field of the constant, the current
-reading and one residual per constraint, affine in the constant, fix the field after every continuation. At a
-nonzero rate and for a nonempty field they are the least such record when each constraint is at some later date
-the only one an input there presses on, and need not be otherwise. The meter with one summed budget is the case of
-one constraint, where at rate `1/2` and for a nonempty field the last reading, the field and the residual on it
-are least, the date not being part of the record (`field_half_continued_eq_iff`).
+reading and one residual per constraint, affine in the constant, fix the field after every continuation
+(`linearField_add_eq`). At a nonzero rate and for a nonempty field they are the least such record when each constraint
+is at some later date the only one with a positive coefficient (`linearField_continued_eq_iff`). They need not be the
+least otherwise: the residual of a constraint that another implies does not show in the field
+(`implied_constraint_residual_unseen`). The meter with one summed budget is the case of one constraint, where at rate
+`1/2` and for a nonempty field the last reading, the field and the residual on it are least
+(`field_half_continued_eq_iff`).
 -/
 
 set_option autoImplicit false
@@ -233,7 +235,6 @@ theorem linearField_continued_eq_iff (ha : a ≠ 0) (hc : ∀ j k, c₁ j (t₁ 
 
 end Records
 
-/-- A constraint that another always implies never shows, so its residual is not in the least record. -/
 theorem implied_constraint_residual_unseen :
     let c : Bool → ℕ → ℝ := fun _ _ => 1
     let B₁ : Bool → ℝ := fun _ => 1

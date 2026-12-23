@@ -4,41 +4,49 @@ import Mathlib.Data.Fintype.Prod
 import CascadeMemory.Inspection.HiddenConditions.DrainFixture
 
 /-!
-# Revised model after critique: a seal and a check valve in series (B3-A05, on N-r2)
+# A seal and a check valve in series
 
-Nothing here is adopted.  Books I–II are unchanged; this file only imports them.
-`Inspection/HiddenConditions/DrainFixture.lean` keeps the first construction; this file answers the
-critic's findings 1, 3, 4 and 5 (see `CRITIC.md` and the README).
+**The model.**  The fixture route holds two members in series: the trap (a retained water seal, a quantity
+`Depth = Fin 4`) and a backwater check valve (`closes` or `stuck`).  Gas reaches the room through the fixture route only
+if both pass it; a loose cleanout plug is a parallel route.  Context: whether the sewer side carries gas on the
+occasion.  In `Inspection/HiddenConditions/DrainFixture.lean`, whose `Depth`, `Plug`, `Vent`, `Sewer` and exterior side
+`Outside` are used here, there is no valve and every route has one part.
 
-**Change of model.**  The fixture route now holds two members in series: the trap (a retained
-water seal, a *quantity* `Depth = Fin 4`) and a backwater check valve (a *directional passage
-constraint*, named modes `closes` / `stuck`).  Gas reaches the room through the fixture route only
-if both pass it; a loose cleanout plug is a parallel route.  The vent is kept for the
-organization comparison.  Context: whether the sewer side carries gas on the occasion.
+* Local passage meanings, in the direction from sewer to room: the trap passes gas iff `depth = 0`; the valve iff
+  `stuck`; the plug iff `loose`; the vent iff `clear`.
+* Organization: `orgOut = [[trap, check], [cleanout]]` (vent terminates outdoors); `orgIn` adds `[vent]`.
+* Whole condition `isolates org x`: every route contains a member that does not pass.  Under `orgOut` it is
+  `(trap sealed ∨ valve closes) ∧ plug seated` (`isolates_orgOut_eq`), which no conjunction of part predicates expresses
+  (`isolates_not_partwise`).
+* Readout `odor`, test act `test`, interface `gasAtFixture`, the two laws and the tolerance as in
+  `Inspection/HiddenConditions/DrainFixture.lean`, with the valve criterion `closes`.
 
-* Local passage meanings (supplied static laws, sewer-to-room direction only): the trap passes
-  gas iff `depth = 0`; the valve passes iff `stuck`; the plug iff `loose`; the vent iff `clear`.
-* Organization (supplied route enumeration): `orgOut = [[trap, check], [cleanout]]` (vent
-  terminates outdoors); `orgIn` adds `[vent]`.
-* Whole condition `isolates org x`: every route contains a member that does not pass.  Under
-  `orgOut` it is `(trap sealed ∨ valve closes) ∧ plug seated`, which no conjunction of separately
-  stated part predicates expresses (`isolates_not_partwise`).
-* Readout `odor`, test act `test`, interface `gasAtFixture`, the two laws and the tolerance
-  criterion as in `Inspection/HiddenConditions/DrainFixture.lean`, with a valve criterion `closes`.
+Every combination of part values is admitted (`every_inside_admitted`).  The laws exclude a failed test charge and a
+missed odor (the latter is admitted in `ΓLimit`), and until section 6 the parts do not change.
 
-**Fault classes.**  Every part fault and combination is admitted (`every_inside_admitted`).
-Excluded by supply, and named as such: a failed test charge (charge law), a missed odor (exact
-detection; weakened in `limit_*`), dynamic seal loss during the test (static passage laws), and,
-until §6, change of the parts between the evidence's occasion and the question's.
+**Results for `orgOut`.**
+
+* Without a test, no odor leaves the seal and the whole open (`untested_quiet_open`).  With one, no odor settles the
+  whole, the plug, and that the trap is sealed or the valve closes, and leaves the seal and the valve open
+  (`tested_quiet`); if the valve is also seen to be stuck, the seal is settled (`valve_observation_resolves`).  Odor
+  settles that the whole fails and leaves the seal, the valve and the plug open (`tested_odor`).
+* With detection that may miss gas, a test with no odor leaves the whole open and one with odor settles its failure
+  (`limit_asymmetry`).
+* The whole can isolate with a dry trap on its route, behind a closing valve (`all_closed_rule_fails`).  Acceptable
+  parts isolate under `orgOut` and need not under `orgIn` (`organization_decides`).
+* A test with no odor settles isolation on its own occasion and not on a later one, when the trap may lose one unit;
+  with the trap tolerance it settles the later one too (`later_needs_tolerance`).
+
+**The act's place.**  With the act on the hidden side the fixture value is an interface that amalgamates the whole
+family (`amalg_actInside`).  With the act on the exterior side no single-valued interface of any type does
+(`RouteCriterion.silent_charge_obstructs`, for every organization under which some charged inside isolates, such as
+`orgOut`): an obstruction relative to that split, not to the question (`whole_family_field`, `tested_quiet`).  Across
+that split the charge law is the relation `Cascade.Assembly.NonDifunctional.K` (`Drain.charge_law_is_K`).
 -/
 
 namespace Cascade.Inspection.HiddenConditions.SealAndCheckValve
 
 open Cascade.Answer Cascade.Family Cascade.Assembly
-
-/- `Depth`, `Plug`, `Vent`, `Sewer`, the exterior side `Outside` and the decidability of
-membership in `restrict` are `Inspection/HiddenConditions/DrainFixture.lean`'s
-(`Cascade.Inspection.HiddenConditions.Drain.*`), used here unchanged. -/
 
 inductive Check | closes | stuck
   deriving DecidableEq, Repr
@@ -88,9 +96,8 @@ def allClosed (x : Inside) : Bool :=
 def lawful (org : SealAndCheckValve.Org) (m : Inside × Drain.Outside) : Bool :=
   (m.2.odor == gasAtFixture org m.1) && (!m.2.test || m.1.sewer == .charged)
 
-/-- The admitted situations: one current inside with an exterior record.  There is no inside before the test and no
-trajectory without it, so nothing here says what the act of charging changes; an operation that overwrites positions can
-erase information about the original ones (`Inquiry.DisturbingTests.valves_force_hides_state`). -/
+/-- The admitted situations: one current inside with an exterior record.  A change of the inside by the charge is not
+represented. -/
 def Γ (org : SealAndCheckValve.Org) : Set (Inside × Drain.Outside) := {m | lawful org m = true}
 
 instance (org : SealAndCheckValve.Org) (m : Inside × Drain.Outside) : Decidable (m ∈ Γ org) :=
@@ -111,26 +118,26 @@ theorem isolates_orgOut_eq (x : Inside) :
     isolates orgOut x = ((trapSealed x || x.check == .closes) && x.plug == .seated) := by
   revert x; decide
 
-/-- **The whole criterion is not a conjunction of part predicates**, whatever predicates are
-chosen for the trap's depth, the valve, the plug, the vent and the context. -/
 theorem isolates_not_partwise :
     ¬ ∃ (a : Drain.Depth → Bool) (b : Check → Bool) (c : Drain.Plug → Bool) (d : Drain.Vent → Bool)
         (e : Drain.Sewer → Bool), ∀ x : Inside,
         isolates orgOut x = (a x.depth && b x.check && c x.plug && d x.vent && e x.sewer) := by
   rintro ⟨a, b, c, d, e, h⟩
   have h1 : (a 0 && b .closes && c .seated && d .clear && e .quiet) = «true» := by
-    exact (h (xs 0 .closes .seated .clear .quiet)).symm.trans (by decide : isolates orgOut (xs 0 .closes .seated .clear .quiet) = true)
+    exact (h (xs 0 .closes .seated .clear .quiet)).symm.trans
+      (by decide : isolates orgOut (xs 0 .closes .seated .clear .quiet) = true)
   have h2 : (a 2 && b .stuck && c .seated && d .clear && e .quiet) = «true» := by
-    exact (h (xs 2 .stuck .seated .clear .quiet)).symm.trans (by decide : isolates orgOut (xs 2 .stuck .seated .clear .quiet) = true)
+    exact (h (xs 2 .stuck .seated .clear .quiet)).symm.trans
+      (by decide : isolates orgOut (xs 2 .stuck .seated .clear .quiet) = true)
   have h3 : (a 0 && b .stuck && c .seated && d .clear && e .quiet) = «false» := by
-    exact (h (xs 0 .stuck .seated .clear .quiet)).symm.trans (by decide : isolates orgOut (xs 0 .stuck .seated .clear .quiet) = false)
+    exact (h (xs 0 .stuck .seated .clear .quiet)).symm.trans
+      (by decide : isolates orgOut (xs 0 .stuck .seated .clear .quiet) = false)
   simp only [Bool.and_eq_true] at h1 h2
   rw [h1.1.1.1.1, h2.1.1.1.2, h1.1.1.2, h1.1.2, h1.2] at h3
   simp at h3
 
-/-! ## 2. The inquiry comparison -/
+/-! ## 2. What a reading settles, with and without a test -/
 
-/-- Untested, no odor: the hidden seal and the whole are open. -/
 theorem untested_quiet_open :
     Field.Underdetermined (restrict (Γ orgOut) (ev false false)) (trapSealed ∘ Prod.fst) ∧
       Field.Underdetermined (restrict (Γ orgOut) (ev false false)) (isolates orgOut ∘ Prod.fst) :=
@@ -139,7 +146,6 @@ theorem untested_quiet_open :
     ⟨(xs 0 .stuck .seated .clear .quiet, ⟨false, false⟩), by decide,
       (xs 2 .closes .seated .clear .quiet, ⟨false, false⟩), by decide, by decide⟩⟩
 
-/-- Same exterior record, different hidden answers: `Abstraction.nonidentifiable`. -/
 theorem seal_not_identified :
     ¬ ∃ f : Drain.Outside → Bool,
       f (⟨false, false⟩ : Drain.Outside) = trapSealed (xs 0 .closes .seated .clear .quiet) ∧
@@ -148,10 +154,6 @@ theorem seal_not_identified :
     (w₁ := (xs 0 .closes .seated .clear .quiet, ⟨false, false⟩))
     (w₂ := (xs 2 .closes .seated .clear .quiet, ⟨false, false⟩)) rfl (by decide)
 
-/-- **Tested, no odor (exact detection, successful charge): the whole is settled; the seal and
-the valve, both participants, stay open; only their disjunction and the plug are settled.**  *Open* describes what the
-evidence leaves, not a further mode of a part: in each admitted situation the valve closes or is stuck and the trap has
-one depth. -/
 theorem tested_quiet :
     Field.Determined (restrict (Γ orgOut) (ev true false)) (isolates orgOut ∘ Prod.fst) true ∧
       Field.Determined (restrict (Γ orgOut) (ev true false))
@@ -168,7 +170,6 @@ theorem tested_quiet :
     ⟨(xs 1 .closes .seated .clear .charged, ⟨true, false⟩), by decide, _, w, by decide⟩⟩ <;>
   · rintro ⟨x, y⟩ hm; revert x y hm; decide
 
-/-- Tested, odor: the whole's failure is settled; every participant's state stays open. -/
 theorem tested_odor :
     Field.Determined (restrict (Γ orgOut) (ev true true)) (isolates orgOut ∘ Prod.fst) false ∧
       Field.Underdetermined (restrict (Γ orgOut) (ev true true)) (trapSealed ∘ Prod.fst) ∧
@@ -182,9 +183,6 @@ theorem tested_odor :
     ⟨(xs 2 .closes .loose .clear .charged, ⟨true, true⟩), by decide, _, w, by decide⟩⟩
   rintro ⟨x, y⟩ hm; revert x y hm; decide
 
-/-- **A further observation resolves the hidden question; the whole needed none.**  Adding an
-inspection of the valve (it closes) to "tested, no odor" leaves the seal open; adding "the valve
-is stuck" settles that the trap is sealed. -/
 theorem valve_observation_resolves :
     Field.Underdetermined
         (restrict (Γ orgOut) (fun m => ev true false m ∧ m.1.check = .closes))
@@ -197,7 +195,7 @@ theorem valve_observation_resolves :
     ⟨⟨(xs 2 .stuck .seated .clear .charged, ⟨true, false⟩), by decide⟩, ?_⟩⟩
   rintro ⟨x, y⟩ hm; revert x y hm; decide
 
-/-! ## 3. A negative reading needs a detectability premise -/
+/-! ## 3. Detection that may miss gas -/
 
 def lawfulLimit (org : SealAndCheckValve.Org) (m : Inside × Drain.Outside) : Bool :=
   (!m.2.odor || gasAtFixture org m.1) && (!m.2.test || m.1.sewer == .charged)
@@ -207,8 +205,6 @@ def ΓLimit (org : SealAndCheckValve.Org) : Set (Inside × Drain.Outside) := {m 
 instance (org : SealAndCheckValve.Org) (m : Inside × Drain.Outside) : Decidable (m ∈ ΓLimit org) :=
   inferInstanceAs (Decidable (lawfulLimit org m = true))
 
-/-- Sound but incomplete detection: the tested negative leaves the whole open; the tested
-positive still settles its failure. -/
 theorem limit_asymmetry :
     Field.Underdetermined (restrict (ΓLimit orgOut) (ev true false)) (isolates orgOut ∘ Prod.fst) ∧
       Field.Determined (restrict (ΓLimit orgOut) (ev true true)) (isolates orgOut ∘ Prod.fst)
@@ -220,14 +216,11 @@ theorem limit_asymmetry :
 
 /-! ## 4. All-parts rules and organization -/
 
-/-- "Isolates iff every part closed" fails on a participant: a dry trap behind a closing valve. -/
 theorem all_closed_rule_fails :
     (∀ x, allClosed x = true → isolates orgOut x = true) ∧
       isolates orgOut (xs 0 .closes .seated .blocked .quiet) = true ∧
       allClosed (xs 0 .closes .seated .blocked .quiet) = «false» := by decide
 
-/-- Locally acceptable parts suffice for isolation under one organization and not under another;
-a locally faulty assembly can isolate. -/
 theorem organization_decides :
     (∀ x, allPartsOK x = true → isolates orgOut x = true) ∧
       allPartsOK (xs 2 .closes .seated .clear .quiet) = true ∧
@@ -235,10 +228,10 @@ theorem organization_decides :
       isolates orgOut (xs 0 .closes .seated .blocked .quiet) = true ∧
       allPartsOK (xs 0 .closes .seated .blocked .quiet) = «false» := by decide
 
-/-! ## 5. The bridge to `field_of_amalg` depends on where the act is placed -/
+/-! ## 5. Amalgamation with the act on the hidden side -/
 
-/-- **Act on the hidden side** (critic's split): inside `(parts and context, test)`, outside the
-odor reading, interface the fixture value. -/
+/-- The split with the act on the hidden side: inside `(parts and context, test)`, outside the odor reading, interface
+the fixture value. -/
 def actInside (org : SealAndCheckValve.Org) : PreSurgery (Γ org) (Inside × Bool) Bool Bool where
   ins m := (m.1, m.2.test)
   out m := m.2.odor
@@ -258,8 +251,6 @@ theorem amalg_actInside (org : SealAndCheckValve.Org) : Amalg (actInside org) :=
   simp only [lawful, Bool.and_eq_true, beq_iff_eq] at hm ⊢
   exact ⟨he.symm, hm.2⟩
 
-/-- **The bridge on the whole family**: the hidden field under "tested" (inside evidence) and an
-odor record (outside evidence) is computed from the fixture values the record permits. -/
 theorem whole_family_field (org : SealAndCheckValve.Org) {A : Type} (q : Inside × Bool → A) (o : Bool → Prop) :
     Field (restrict (Γ org) (fun m => m.2.test = true ∧ o m.2.odor)) (q ∘ (actInside org).ins) =
       ⋃ v ∈ {v | ∃ m ∈ Γ org, o m.2.odor ∧ m.2.odor = v},
@@ -267,44 +258,16 @@ theorem whole_family_field (org : SealAndCheckValve.Org) {A : Type} (q : Inside 
           (q ∘ (actInside org).ins) :=
   field_of_amalg (actInside org) (amalg_actInside org) q (fun p => p.2 = true) o
 
-/-- **Act on the exterior side**: no single-valued interface of any type amalgamates.  This is
-an obstruction relative to that split, not to the question (`whole_family_field`, `tested_quiet`). -/
-theorem no_single_valued_interface_actOutside {I : Type}
-    (S : PreSurgery (Γ orgOut) Inside Drain.Outside I) (hins : S.ins = Prod.fst)
-    (hout : S.out = Prod.snd) : ¬ Amalg S := by
-  intro hA
-  have m1 : (xs 0 .stuck .seated .clear .quiet, (⟨false, false⟩ : Drain.Outside)) ∈ Γ orgOut := by
-    decide
-  have m2 : (xs 2 .closes .seated .clear .charged, (⟨false, false⟩ : Drain.Outside)) ∈ Γ orgOut := by
-    decide
-  have m3 : (xs 2 .closes .seated .clear .charged, (⟨true, false⟩ : Drain.Outside)) ∈ Γ orgOut := by
-    decide
-  have c1 := S.compat _ m1
-  have c2 := S.compat _ m2
-  have c3 := S.compat _ m3
-  rw [hins, hout] at c1 c2 c3
-  have he : S.ι (S.ins (xs 0 .stuck .seated .clear .quiet, (⟨false, false⟩ : Drain.Outside))) =
-      S.κ (S.out (xs 2 .closes .seated .clear .charged, (⟨true, false⟩ : Drain.Outside))) := by
-    rw [hins, hout]; exact c1.trans (c2.symm.trans c3)
-  obtain ⟨m, hm, e1, e2⟩ := hA _ m1 _ m3 he
-  rw [hins] at e1; rw [hout] at e2
-  have : m = (xs 0 .stuck .seated .clear .quiet, ⟨true, false⟩) := Prod.ext e1 e2
-  subst this
-  exact absurd hm (by decide)
-
-/- The charge law across that split is native `NonDifunctional.K`: `Cascade.Inspection.HiddenConditions.Drain.charge_law_is_K`
-(`Inspection/HiddenConditions/DrainFixture.lean`). -/
-
 /-! ## 6. Evidence on one occasion, a question on a later one -/
 
-/-- Situations `((parts and context at a, trap depth at b), exterior record at a)`.  Valve and
-plug persist (supplied).  The supplied loss law: between `a` and `b` the trap loses at most one
-unit and gains none. -/
+/-- Situations `((parts and context at a, trap depth at b), exterior record at a)`.  Valve and plug persist, and between
+`a` and `b` the trap loses at most one unit and gains none. -/
 def lawfulLater (org : SealAndCheckValve.Org) (m : (Inside × Drain.Depth) × Drain.Outside) : Bool :=
   lawful org (m.1.1, m.2) && decide (m.1.2.val ≤ m.1.1.depth.val) &&
     decide (m.1.1.depth.val ≤ m.1.2.val + 1)
 
-def ΓLater (org : SealAndCheckValve.Org) : Set ((Inside × Drain.Depth) × Drain.Outside) := {m | lawfulLater org m = true}
+def ΓLater (org : SealAndCheckValve.Org) : Set ((Inside × Drain.Depth) × Drain.Outside) :=
+  {m | lawfulLater org m = true}
 
 instance (org : SealAndCheckValve.Org) (m : (Inside × Drain.Depth) × Drain.Outside) : Decidable (m ∈ ΓLater org) :=
   inferInstanceAs (Decidable (lawfulLater org m = true))
@@ -317,9 +280,6 @@ def evL (t o : Bool) (m : (Inside × Drain.Depth) × Drain.Outside) : Prop := m.
 
 instance (t o : Bool) : DecidablePred (evL t o) := fun _ => inferInstanceAs (Decidable (_ ∧ _))
 
-/-- **The aligned test settles isolation now and not later; the trap tolerance, observed now,
-settles it later under the loss law.**  The tolerance acquires a consequence through a supplied
-loss law; the settled present whole does not carry it. -/
 theorem later_needs_tolerance :
     Field.Determined (restrict (ΓLater orgOut) (evL true false))
         (fun m => isolates orgOut m.1.1) true ∧

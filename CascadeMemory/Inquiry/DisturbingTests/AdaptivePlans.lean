@@ -1,20 +1,19 @@
-import Std
-import Mathlib.Tactic.TypeStar
+import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 
 /-!
 # Adaptive tests on a single subject
 
-Each test reads the current state and
-then changes it. All tests are total and the readings are exact.
+Each test reads the current state and then changes it; tests are total and readings exact. A position `D` is a relation
+of current-state pairs still to be separated, at the start `disagreements F q`. After a reading, the pairs consistent
+with it remain, with the effect applied on both sides (`Model.branch`). A diagonal pair is a lost distinction. Fixed
+lists may have any finite length, and strategies are inductive trees, so every branch is finite; states, tests and
+readings may be infinite in number.
 
-A position D is a relation of current-state pairs still requiring separation.
-At the start use `disagreements F q`. After a reading we keep only pairs
-consistent with that reading and apply the effect on both sides. A diagonal
-pair must be retained because it represents a lost distinction.
-
-No finiteness is used below. Trees are inductive, so there is no infinite
-branch. Infinitely many readings may give unbounded finite branch lengths.
-The comparison allows fixed lists of any finite length.
+A position settled by a strategy and by no fixed list reaches a fork (`Model.last_choice`), and fixed lists replace
+strategies at all positions reached from `D` iff none of these is a fork (`Model.hereditary_iff`). A position is
+unsettled by fixed lists, or by strategies, iff it lies in a trap: a family of nonempty positions that every test can
+keep in the family, by pooling the branches for fixed lists and by one reading for strategies (`Model.no_fixed_iff`,
+`Model.no_adaptive_iff`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
@@ -42,20 +41,28 @@ theorem separates_iff_resolves (F : X → Prop) (q : X → Z) {V : Type*} (r : X
   · rintro h x x' ⟨hx, hx', hn⟩ hr
     exact hn (h x x' hx hx' hr)
 
-inductive Tree (E Y : Type*) where
-  | stop
-  | ask (e : E) (k : Y → Tree E Y)
+/-- An adaptive plan without answers: its run (`Model.run`) returns the readings. -/
+abbrev Tree (E Y : Type*) := BoundedDisturbance.Tree E Y Unit
 
 def preset : List E → Tree E Y
-  | [] => .stop
+  | [] => .done ()
   | e :: tail => .ask e (fun _ => preset tail)
+
+theorem preset_eq_ofList : ∀ w : List E, (preset w : Tree E Y) = BoundedDisturbance.Tree.ofList w fun _ => ()
+  | [] => rfl
+  | e :: w => congrArg (BoundedDisturbance.Tree.ask e) (funext fun _ => preset_eq_ofList w)
 
 namespace Model
 variable (M : Model X E Y)
 
 def run : Tree E Y → X → List Y
-  | .stop, _ => []
+  | .done _, _ => []
   | .ask e k, x => M.read e x :: run (k (M.read e x)) (M.effect e x)
+
+/-- State after running the list `w`. -/
+def final : List E → X → X
+  | [], x => x
+  | e :: w, x => final w (M.effect e x)
 
 def branch (D : Pairs X) (e : E) (y : Y) : Pairs X :=
   fun u v => ∃ x x', D x x' ∧ M.read e x = y ∧ M.read e x' = y ∧
@@ -90,14 +97,13 @@ theorem preset_cons_iff (D : Pairs X) (e : E) (w : List E) :
   · intro h y u v hy
     exact h u v ⟨y, hy⟩
 
-/-- Reachability along one transcript, including the empty transcript.
-An impossible reading produces the empty relation, which is already settled. -/
+/-- The positions reached from `D` along transcripts, the empty one included. An impossible reading gives the empty
+relation. -/
 inductive Reached (D : Pairs X) : Pairs X → Prop where
   | start : Reached D D
   | step {C} : Reached D C → (e : E) → (y : Y) → Reached D (M.branch C e y)
 
-/-- One use of feedback suffices here, and no fixed list starting here works.
-The failure quantifies over *all* possible first tests. -/
+/-- No fixed list settles `D`, and after some first test a fixed list settles each branch. -/
 def fork (D : Pairs X) : Prop :=
   ¬ M.fixed D ∧ ∃ e, ∀ y, M.fixed (M.branch D e y)
 
@@ -106,8 +112,6 @@ theorem fork_adaptive {D : Pairs X} (h : M.fork D) : M.adaptive D := by
   exact ⟨.ask e (fun y => preset (Classical.choose (hs y))),
     (M.ask_iff _ _ _).mpr (fun y => Classical.choose_spec (hs y))⟩
 
-/-- The last indispensable choice. Descend inside a successful strategy
-whenever some child still has no fixed solution. -/
 theorem last_choice {D : Pairs X} (ha : M.adaptive D) (hf : ¬ M.fixed D) :
     ∃ C, M.Reached D C ∧ M.fork C := by
   obtain ⟨t, ht⟩ := ha
@@ -115,7 +119,7 @@ theorem last_choice {D : Pairs X} (ha : M.adaptive D) (hf : ¬ M.fixed D) :
       ∃ B, M.Reached D B ∧ M.fork B from this D .start ht hf
   clear ht
   induction t with
-  | stop =>
+  | done =>
     intro C _ hs hn
     exact False.elim (hn ⟨[], hs⟩)
   | ask e k ih =>
@@ -125,8 +129,6 @@ theorem last_choice {D : Pairs X} (ha : M.adaptive D) (hf : ¬ M.fixed D) :
     · obtain ⟨y, hy⟩ := Classical.not_forall.mp h
       exact ih y _ (.step hc e y) ((M.ask_iff _ _ _).mp hs y) hy
 
-/-- Replacement throughout a problem and all its residual problems.
-This is stronger than replacement at the initial position alone. -/
 theorem hereditary_iff (D : Pairs X) :
     (∀ C, M.Reached D C → M.adaptive C → M.fixed C) ↔
     (∀ C, M.Reached D C → ¬ M.fork C) := by
@@ -143,14 +145,13 @@ theorem hereditary_iff (D : Pairs X) :
     | start => exact hc
     | step _ e y ih => exact .step ih e y
 
-/-- Certificates of impossibility. A family of nonempty pair relations
-can be kept nonempty against every next test. For a fixed list we pool
-the branches. To defeat an adaptive tree one reading must itself suffice. -/
 def occupied (D : Pairs X) : Prop := ∃ x x', D x x'
 
+/-- Every position in `L` is nonempty, and after any test the pooled branches are again in `L`. -/
 def fixedTrap (L : Pairs X → Prop) : Prop :=
   ∀ D, L D → occupied D ∧ ∀ e, L (M.pooled D e)
 
+/-- Every position in `L` is nonempty, and after any test some branch is again in `L`. -/
 def adaptiveTrap (L : Pairs X → Prop) : Prop :=
   ∀ D, L D → occupied D ∧ ∀ e, ∃ y, L (M.branch D e y)
 
@@ -181,7 +182,7 @@ theorem no_adaptive_iff (D : Pairs X) :
     intro C hc
     constructor
     · exact Classical.byContradiction fun hempty =>
-        hc ⟨.stop, fun x x' hd _ => hempty ⟨x, x', hd⟩⟩
+        hc ⟨.done (), fun x x' hd _ => hempty ⟨x, x', hd⟩⟩
     · intro e
       apply Classical.byContradiction
       intro h
@@ -191,7 +192,7 @@ theorem no_adaptive_iff (D : Pairs X) :
         (M.ask_iff _ _ _).mpr (fun y => Classical.choose_spec (wins y))⟩
   · rintro ⟨L, hL, hD⟩ ⟨t, ht⟩
     induction t generalizing D with
-    | stop =>
+    | done =>
       obtain ⟨x, x', hd⟩ := (hL D hD).1
       exact ht x x' hd rfl
     | ask e k ih =>

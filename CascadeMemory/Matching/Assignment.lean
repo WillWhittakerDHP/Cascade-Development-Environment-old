@@ -2,13 +2,15 @@ import Organization.Lift
 import Mathlib.Data.Fintype.EquivFin
 
 /-!
-# Matching · two readings of "matched", and what Hall's condition decides
+# Matching · assignments, and Hall's condition
 
 `R : A → B → Prop` says which targets are allowed for which sources; `U ⊆ A` and `V ⊆ B` are the selections.
-An **assignment** gives every selected source its own allowed selected target (`Assignment`); the adopted
+An **assignment** gives every selected source its own allowed selected target (`Assignment`);
 `Organization.Lift.Matching` asks in addition that every selected target is used.  On finite selections
-Hall's condition is exactly the existence of an assignment, and the two readings differ exactly by
-`|U| = |V|`.  One source with two allowed targets has an assignment and no matching.
+Hall's condition is exactly the existence of an assignment (`assignment_iff_hall`), and a matching is an assignment
+together with `|U| = |V|` (`matching_iff_assignment_card`).  One source with two allowed targets has an assignment and
+no matching (`assignment_not_matching`).  On infinite selections of equal size an assignment can exist without a
+matching (`assignment_equal_size_not_matching`).
 -/
 
 namespace Cascade.Matching
@@ -26,23 +28,18 @@ def Assignment : Prop := ∃ f : U → V, Function.Injective f ∧ ∀ a, R a.1 
 
 variable {R U V}
 
-/-- A matching is in particular an assignment.  Nothing is assumed finite. -/
 theorem assignment_of_matching (h : Matching R U V) : Assignment R U V :=
   let ⟨f, hf, hR⟩ := h; ⟨f, hf.1, hR⟩
 
-/-- An assignment reaches a target from every selected source. -/
 theorem cov_of_assignment (h : Assignment R U V) : Cov R U V :=
   let ⟨f, _, hR⟩ := h; fun a ha => ⟨(f ⟨a, ha⟩).1, (f ⟨a, ha⟩).2, hR ⟨a, ha⟩⟩
 
-/-- A matching also reaches every selected target. -/
 theorem covR_of_matching (h : Matching R U V) : CovR R U V := by
   obtain ⟨f, hf, hR⟩ := h
   intro b hb
   obtain ⟨a, ha⟩ := hf.2 ⟨b, hb⟩
   exact ⟨a.1, a.2, by simpa [ha] using hR a⟩
 
-/-- An assignment of the whole carriers is an injective choice function, the object of the adopted
-`Organization.Lift.matching_iff_hall`. -/
 theorem assignment_univ_iff :
     Assignment R Set.univ Set.univ ↔ ∃ f : A → B, Function.Injective f ∧ ∀ a, R a (f a) := by
   constructor
@@ -56,17 +53,10 @@ theorem assignment_univ_iff :
 variable (R U V)
 variable [Fintype U] [Fintype V]
 
-/-- recovers: A001.MatchingHall.injMatching_iff_hall @ ws:a001-incidence
-
-**An assignment exists exactly when Hall's condition holds** on the selected sources: every finite
-set of selected sources has at least as many allowed selected targets. -/
 theorem assignment_iff_hall :
     Assignment R U V ↔ ∀ s : Finset U, s.card ≤ (nbhd (restr R U V) s).card :=
   matching_iff_hall (restr R U V)
 
-/-- recovers: A001.MatchingHall.matching_iff_inj_card @ ws:a001-incidence
-
-**On finite selections a matching is an assignment together with equal size.** -/
 theorem matching_iff_assignment_card :
     Matching R U V ↔ Assignment R U V ∧ Fintype.card U = Fintype.card V := by
   constructor
@@ -75,20 +65,11 @@ theorem matching_iff_assignment_card :
   · rintro ⟨⟨f, hf, hR⟩, hc⟩
     exact ⟨f, (Fintype.bijective_iff_injective_and_card f).2 ⟨hf, hc⟩, hR⟩
 
-/-- recovers: A001.MatchingHall.matching_iff_hall_card @ ws:a001-incidence
-
-**On finite selections a matching exists exactly when Hall's condition holds and the selections have
-equal size.**  Hall's condition is about the relation: it fails when some set of selected sources has fewer
-allowed selected targets than members, and that set is the obstruction.  Equal size is about the selections alone.
-Neither implies the other: see `assignment_not_matching`, and two sources allowed only the same one of two targets. -/
 theorem matching_iff_hall_card :
     Matching R U V ↔
       (∀ s : Finset U, s.card ≤ (nbhd (restr R U V) s).card) ∧ Fintype.card U = Fintype.card V := by
   rw [matching_iff_assignment_card, assignment_iff_hall]
 
-/-- recovers: A001.MatchingHall.inj_not_matching @ ws:a001-incidence
-
-**One source, two allowed targets**: an assignment and no matching. -/
 theorem assignment_not_matching :
     Assignment (fun (_ : Unit) (_ : Bool) => True) Set.univ Set.univ ∧
       ¬ Matching (fun (_ : Unit) (_ : Bool) => True) Set.univ Set.univ := by
@@ -99,9 +80,6 @@ theorem assignment_not_matching :
     rw [Fintype.card_congr (Equiv.Set.univ Unit), Fintype.card_congr (Equiv.Set.univ Bool)] at h
     simp at h
 
-/-- **Finiteness is needed for "assignment and equal size".**  On the naturals, with `n` allowed only the
-target `n + 1`, the selections are the same set, an assignment exists, and no matching does: the target
-`0` is never used. -/
 theorem assignment_equal_size_not_matching :
     Assignment (fun n m : ℕ => m = n + 1) Set.univ Set.univ ∧
       Nonempty ((Set.univ : Set ℕ) ≃ (Set.univ : Set ℕ)) ∧
@@ -113,5 +91,10 @@ theorem assignment_equal_size_not_matching :
     have := hR a
     rw [ha] at this
     exact Nat.succ_ne_zero _ this.symm
+
+theorem equal_size_no_assignment :
+    ¬ Assignment (fun (_ : Bool) (b : Bool) => b = true) Set.univ Set.univ := by
+  rw [assignment_univ_iff]
+  exact fun ⟨f, hf, h⟩ => Bool.false_ne_true (hf ((h false).trans (h true).symm))
 
 end Cascade.Matching

@@ -6,40 +6,21 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Basic
 
 /-!
-# Organization as a sourced attribution: when withdrawing a claim about parts reopens a question about state
+# Organization as a sourced attribution
 
-**B3-A07 research module on locked N-r2.**  Nothing here is adopted.
+A candidate may have two parts.  A case records which parts it has and a condition for exactly the parts it has
+(`OLaw`).  An *organizational claim* says that the candidate has part `p`.  A *state claim* says that part `p` is on (or
+off), under one of two policies: `strict` (the part exists and has that condition) or `ifPresent` (if the part exists,
+it has that condition).
 
-Organization is usually fixed context for state questions.  Here it is itself attributed by sources and
-revisable.  A candidate may have two parts.  A case records which parts it has and, for each part it has, a
-condition; it uses the faithful null encoding of `Presentations` (a condition exists exactly for a present
-part — `DomainLaw`), so "no condition" never means "a part with a null condition".
-
-Claims are sourced.  An **organizational claim** says the candidate has part `p`.  A **state claim** says part
-`p` is on (or off), under one of two policies: `strict` (the part exists and has that condition) or
-`ifPresent` (if the part exists, it has that condition).
-
-1. **Kinds interact through presupposition** (`strict_entails_part`).  On every lawful case a strict state claim
-   about a part entails the organizational claim that the part exists.  The law is the domain law, not a
-   stipulated extra coupling.
-2. **Cross-kind support survives withdrawal** (`withdraw_org_strict`).  Withdraw the only organizational
-   source; with a strict state report still accepted, "has the candidate part 0?" remains determined *yes*.
-   Under the conditional policy the same withdrawal reopens organization (`withdraw_org_ifPresent`), and the
-   state question acquires *inapplicable* as a possible answer (`withdraw_org_state_status`).
-3. **A family-only summary cannot compute these withdrawals** (`no_withdraw_on_family`): the two inquiries have
-   the same accepted family before withdrawal and different families after it.  Reusing and revising an
-   attribution of organization needs the sourced claims and their policies, as Book I's support machinery
-   (`Supply.no_withdraw_on_families`) already shows for unary attributes; here the retained information
-   includes which *kind* of claim a source made and how it presupposes another kind.
-
-*Limit, recorded after criticism.*  Organization here is only "has part `p`", and the two policies transpose Book I
-§3.2's `strict` and `ifDenotes` from denotation to part presence.  The witness is an instance of the general failure of
-accepted families to determine withdrawal (`Supply.no_withdraw_on_families`), with a Boolean *has part* attribute and a
-domain law: it exhibits no logical structure peculiar to organization, and no case in it changes its organization; only
-the accepted sources change.
-Connections, interfaces and regroupings are not modelled here; `PresupposedClaims.lean` treats claims that presuppose
-others and reports of links, and `Reference/Identity/OrganizationAlgebra.lean` separates a link layer from a grouping
-layer.
+1. On every lawful case a strict state claim about a part entails that the part exists (`strict_entails_part`).
+2. When the only organizational source is withdrawn, an accepted strict state claim keeps the part determined
+   (`withdraw_org_strict`).  Under the conditional policy the withdrawal reopens whether the candidate has the part
+   (`withdraw_org_ifPresent`), and *inapplicable* becomes a possible answer to the state question
+   (`withdraw_org_state_status`).
+3. The two inquiries admit the same family before the withdrawal (`same_family_before`) and different ones after it, so
+   no function of the accepted family computes the withdrawal (`no_withdraw_on_family`), as in
+   `Supply.no_withdraw_on_families`.
 -/
 
 set_option autoImplicit false
@@ -94,13 +75,12 @@ def stateQ (p : Fin 2) (x : OCase) : Presentations.DependentCarrier.Status Bool 
   | none => .inapplicable
   | some v => .value v
 
-/-- **A strict state claim entails the organizational claim.** -/
 theorem strict_entails_part {x : OCase} (hx : OLaw x) {s : Nat} {p : Fin 2} {v : Bool}
     (h : (OClaim.stateIs s .strict p v).holds x) : x.1 p = «true» :=
   (hx p).1 (by simp [OClaim.holds] at h; simp [h])
 
-/-- The two inquiries: source 0 says the candidate has part 0; source 1 reports part 0 on, strictly or
-conditionally. -/
+/-- Source 0 says that the candidate has part 0; source 1 reports part 0 on, strictly here and conditionally in
+`withIf`. -/
 def withStrict : List OClaim := [.hasPart 0 0, .stateIs 1 .strict 0 true]
 def withIf : List OClaim := [.hasPart 0 0, .stateIs 1 .ifPresent 0 true]
 
@@ -112,7 +92,6 @@ def cNone : OCase := (![false, false], ![none, none])
 theorem cOn_law : OLaw cOn := by unfold OLaw; decide
 theorem cNone_law : OLaw cNone := by unfold OLaw; decide
 
-/-- **Before withdrawal the two inquiries admit the same cases.** -/
 theorem same_family_before : ofam withStrict = ofam withIf := by
   ext x
   simp only [ofam, withStrict, withIf, Set.mem_ofPred_eq, List.mem_cons, List.mem_nil_iff, or_false,
@@ -121,7 +100,6 @@ theorem same_family_before : ofam withStrict = ofam withIf := by
   · rintro ⟨hl, h0, h1⟩; exact ⟨hl, h0, fun _ => h1⟩
   · rintro ⟨hl, h0, h1⟩; exact ⟨hl, h0, h1 h0⟩
 
-/-- **Cross-kind support survives withdrawal of the organizational source.** -/
 theorem withdraw_org_strict : Field.Determined (ofam (owithdraw withStrict 0)) (hasPartQ 0) «true» := by
   refine ⟨⟨cOn, cOn_law, ?_⟩, ?_⟩
   · intro c hc
@@ -131,7 +109,6 @@ theorem withdraw_org_strict : Field.Determined (ofam (owithdraw withStrict 0)) (
     have h := hc (.stateIs 1 .strict 0 true) (by simp [owithdraw, withStrict, OClaim.src])
     exact strict_entails_part hl h
 
-/-- **Under the conditional policy the same withdrawal reopens organization.** -/
 theorem withdraw_org_ifPresent : Field.Underdetermined (ofam (owithdraw withIf 0)) (hasPartQ 0) := by
   have hsub : ∀ c ∈ owithdraw withIf 0, c = .stateIs 1 .ifPresent 0 «true» := by
     intro c hc; simp [owithdraw, withIf, OClaim.src] at hc; exact hc
@@ -139,7 +116,6 @@ theorem withdraw_org_ifPresent : Field.Underdetermined (ofam (owithdraw withIf 0
   · rw [hsub c hc]; intro _; rfl
   · rw [hsub c hc]; intro h; exact absurd h (by decide)
 
-/-- **The state question acquires *inapplicable*.** -/
 theorem withdraw_org_state_status :
     Field (ofam withIf) (stateQ 0) = {.value true} ∧
       Presentations.DependentCarrier.Status.inapplicable ∈ Field (ofam (owithdraw withIf 0)) (stateQ 0) := by
@@ -160,7 +136,6 @@ theorem withdraw_org_state_status :
   · simp [owithdraw, withIf, OClaim.src] at hc; subst hc
     intro h; exact absurd h (by decide)
 
-/-- **No function of the accepted family computes withdrawal.** -/
 theorem no_withdraw_on_family :
     ¬ ∃ W : Set OCase → Set OCase,
         W (ofam withStrict) = ofam (owithdraw withStrict 0) ∧ W (ofam withIf) = ofam (owithdraw withIf 0) := by

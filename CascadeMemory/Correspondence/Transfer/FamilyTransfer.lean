@@ -5,27 +5,29 @@ import Cascade.Relational
 import Mathlib.Tactic.FinCases
 import CascadeMemory.Correspondence.Transfer.PresentationTransport
 import Organization.Lift
+import CascadeMemory.Organization.Lift.RegionEntryExit
 
 /-!
 # Fields along a relation of families, and coarse routes lifted from entry to exit
 
-**Families.**  Two families of accounts related so that each member of either has a partner in the other, with
-related members answering alike, have the same field, for an arbitrary answer type (`field_eq_of_related`).  It is
-`Cascade.Family.field_view` applied to the two legs of the span of related admissible pairs.  With the answer type
-`Cascade.Ans` it covers questions that apply only to some accounts (`polar`, `polar_agree`).  A question on one
-family can be read on the other along the relation if and only if members sharing a partner answer alike
-(`readable_iff_cofiber_constant`).
+**Families.**  Two families related so that each member of either has a partner in the other, with related members
+answering alike, have the same field, for an arbitrary answer type (`field_eq_of_related`), and one answer is
+determined for both or for neither (`determined_iff_of_related`); coverage of the first family alone gives inclusion of
+the fields (`field_sub_of_covers`).  With the answer type `Cascade.Ans` this covers questions that apply only to some
+members (`polar`, `polar_agree`).  A question on one family can be read on the other along the relation if and only if
+members sharing a partner answer alike (`readable_iff_cofiber_constant`).
 
 **Routes.**  If in every fibre each point entered from another fibre reaches each point from which a step leaves to
 another fibre (`EntryExit`), every coarse route through distinct fibres has a fine route between some members of its
-end fibres (`lift_of_entryExit`).  The premise is weaker than connectedness of the fibres, the hypothesis of
+end fibres (`lift_of_entryExit`).  This is `Cascade.Organization.Lift.RegionRoutes.ex_of_entryExit`, where regions may
+overlap, for the fibres of a map.  The premise is weaker than `FibreReach`, the hypothesis of
 `Cascade.Abstraction.zoom_exact`: it holds for a directed chain in which one point of a fibre does not reach another
 (`Chain.entryExit_not_fibreReach`).
 -/
 
 namespace Cascade.Correspondence.Transfer.FamilyTransfer
 open Cascade.Answer PresentationTransport
-open Organization.Lift (Cov CovR)
+open _root_.Organization.Lift (Cov CovR)
 open Cascade.Relational.Separations (f)
 
 /-! ## Correspondence between families -/
@@ -59,14 +61,12 @@ theorem field_eq_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {
   rw [snd_span hb] at h2
   exact h1.symm.trans h2
 
-/-- Forward coverage alone transfers possibility forward. -/
 theorem field_sub_of_covers {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
     (hc : Cov Rel Γ Δ) (ha : Respects Rel Γ Δ q q') : Field Γ q ⊆ Field Δ q' := by
   rintro a ⟨m, hm, rfl⟩
   obtain ⟨n, hn, hr⟩ := hc m hm
   exact ⟨n, hn, (ha m hm n hn hr).symm⟩
 
-/-- `Field.Determined` includes that the family is not empty. -/
 theorem determined_iff_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
     (hc : Cov Rel Γ Δ) (hb : CovR Rel Γ Δ) (ha : Respects Rel Γ Δ q q') (a : A) :
     Field.Determined Γ q a ↔ Field.Determined Δ q' a := by
@@ -101,8 +101,6 @@ theorem readable_iff_cofiber_constant [Nonempty A] {Rel : M → N → Prop} {Γ 
 def polar (app body : M → Prop) [DecidablePred app] [DecidablePred body] (m : M) : Cascade.Ans :=
   if app m then (if body m then .yes else .no) else .inapplicable
 
-/-- Agreement of the applicabilities, and of the bodies where they apply, is agreement of the three-valued answers;
-under coverage both ways `field_eq_of_related` then gives equal fields of `polar app body` and `polar app' body'`. -/
 theorem polar_agree {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N}
     {app body : M → Prop} {app' body' : N → Prop}
     [DecidablePred app] [DecidablePred body] [DecidablePred app'] [DecidablePred body']
@@ -128,8 +126,7 @@ section Lift
 open Cascade.Relational
 variable {α β : Type}
 
-/-- **Entry-to-exit reachability**: in every fibre, each point entered from another fibre reaches each
-point from which a step leaves to another fibre. -/
+/-- In every fibre, each point entered from another fibre reaches each point from which a step leaves to another. -/
 def EntryExit (f : α → β) (R : α → α → Prop) : Prop :=
   ∀ m m', f m = f m' → (∃ a, R a m ∧ f a ≠ f m) → (∃ c, R m' c ∧ f c ≠ f m') →
     Relation.ReflTransGen R m m'
@@ -137,25 +134,15 @@ def EntryExit (f : α → β) (R : α → α → Prop) : Prop :=
 /-- The pushed relation off the diagonal (steps between different fibres). -/
 def pushOff (f : α → β) (R : α → α → Prop) (x y : β) : Prop := x ≠ y ∧ push f R x y
 
-/-- The lifted route joins some members of the end fibres, not every pair of members. -/
 theorem lift_of_entryExit {f : α → β} {R : α → α → Prop} (h : EntryExit f R) {x y : β}
     (hxy : Relation.TransGen (pushOff f R) x y) : push f (Relation.TransGen R) x y := by
-  have key : ∃ a c, f a = x ∧ f c = y ∧ Relation.TransGen R a c ∧ ∃ p, R p c ∧ f p ≠ f c := by
-    induction hxy with
-    | single hs =>
-      obtain ⟨hne, a, c, rfl, rfl, hr⟩ := hs
-      exact ⟨a, c, rfl, rfl, .single hr, a, hr, hne⟩
-    | tail _ hs ih =>
-      obtain ⟨a, c, ha, hc, hac, hentry⟩ := ih
-      obtain ⟨hne, m', c', hm', hc', hr⟩ := hs
-      have hfib : f c = f m' := hc.trans hm'.symm
-      have hexit : ∃ d, R m' d ∧ f d ≠ f m' := ⟨c', hr, by rw [hc', hm']; exact fun e => hne e.symm⟩
-      have hreach := h c m' hfib hentry hexit
-      refine ⟨a, c', ha, hc', Relation.TransGen.tail' (hac.to_reflTransGen.trans hreach) hr,
-        m', hr, ?_⟩
-      rw [hm', hc']; exact hne
-  obtain ⟨a, c, ha, hc, hac, _⟩ := key
-  exact ⟨a, c, ha, hc, hac⟩
+  have hr : Organization.Lift.RegionRoutes.EntryExit (Set.range fun y => f ⁻¹' {y}) R := by
+    rintro _ ⟨_, rfl⟩ m rfl m' hm' ⟨_, ⟨_, rfl⟩, hne, a, rfl, r⟩ ⟨_, ⟨_, rfl⟩, hne', c, rfl, r'⟩
+    exact h m m' hm'.symm ⟨a, r, fun e => hne (by rw [e])⟩ ⟨c, r', fun e => hne' (by rw [e, hm'])⟩
+  obtain ⟨a, ha, c, hc, r⟩ := Organization.Lift.RegionRoutes.ex_of_entryExit hr (U := f ⁻¹' {x}) (W := f ⁻¹' {y}) <|
+    hxy.lift (fun y => f ⁻¹' {y}) fun x y ⟨hne, a, c, ha, hc, r⟩ =>
+      ⟨fun e => hne (ha.symm.trans ((Set.ext_iff.1 e a).1 ha)), ⟨x, rfl⟩, ⟨y, rfl⟩, a, ha, c, hc, r⟩
+  exact ⟨a, c, ha, hc, r⟩
 
 /-- Within every fibre each point reaches each: the hypothesis of `Cascade.Abstraction.zoom_exact`. -/
 def FibreReach (f : α → β) (R : α → α → Prop) : Prop := ∀ u v, f u = f v → Relation.ReflTransGen R u v

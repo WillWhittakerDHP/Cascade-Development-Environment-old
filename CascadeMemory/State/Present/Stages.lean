@@ -1,90 +1,38 @@
 import CascadeMemory.State.Present.FreeBeyondOrganization
-import Pinned.BookIIIPreparation.BookIII.Source.Coordinates
+import CascadeMemory.Excursion.Pooling.PooledReach
 
 /-!
-# BookIII.State.Stages — organizations at stages: splices, persistence, sockets and bodies, replacement
+# Organizations at stages: splices, persistence, sockets and bodies, replacement
 
-The dated-link results of MathTest06/07 and the persistence witnesses of Gen5, re-read with the current
-definitions and extended to general statements.  A **staged organization** is a relation indexed by a stage,
-`R : C → X → X → Prop`.
+A **staged organization** is a relation indexed by a stage, `R : C → X → X → Prop`.  `PooledStep R` forgets the stage
+of each link, and `ReachInOne R` is reachability at one stage (`Excursion/Pooling/PooledReach.lean`).
 
-* **Splice.**  `spliced_route`: links true at their own stages compose, with the stage forgotten, into a route
+* **Splices.**  Links at different stages can compose, with the stage forgotten, into a route (`Splice.spliced_route`)
   that exists at no stage (`Splice.no_stage_has_route`).
-* **Persistence repairs reachability.**  `oneStage_of_persist`: over linearly ordered stages, if links persist
-  forward, every spliced route is a route at one stage.  (MathTest07's `route_of_persist` is the one-link
-  case.)  `reach_persists`: so a route found at a stage holds at every later stage.
-* **Persistence does not repair exclusivity.**  `Splice.exclusive_not_persistent`: under forward persistence a
-  "sole receiver" at one stage need not be sole later; a negative claim needs persistence of absences.
-* **A dated reference keeps its subject.**  `latestOnly_not_sufficient`, `dated_sufficient`: a summary keeping
-  only the latest stage does not answer "what did the earlier record refer to"; the dated pair does.
-* **Socket and body.**  `same_socket_always`, `same_body_iff_no_replacement`, `body_field_open`,
-  `body_field_dated`: two records registered to one socket at two stages concern the same socket; they concern
-  the same body exactly when the occupant was not replaced between — open without dated evidence.
-* **Identity through replacement needs a stated continuity criterion.**  `Planks.stepwise_not_overlap`:
-  replacing one plank at a time, every consecutive pair of stages shares a plank and the first and last share
-  none.  `identity_not_from_position`: in Gen5's seat fixture, two internally consistent criteria agree on all
-  position and description data and disagree on whether the later record is the earlier bearer — so identity
-  over time is not a function of position and description (`Cascade.Sufficiency.SuffOn` fails).
-  `Planks.two_claimants`: the hull rebuilt from the discarded planks and the maintained hull are each selected
-  by one criterion and rejected by the other (the Records of Theseus).
-* **Whose time a reference has.**  `readings_agree_of_no_replacement`, `readings_differ_under_replacement`: "the
-  valve leaks", read at the time of the report or at the time of evaluation, agree without replacement and
-  come apart with one (Gen3 `U9C8`).
-
-**On the adopted foundation.**  This module was written over the Second Assembly (30 November 2026) and is
-archived unchanged as `sources/BookIII-preparation/lean/BookIII/State/Stages.lean`.  It elaborates here
-against the adopted foundation, which is the transfer check B3-A10 first made on a copy of its body
-(`histories/Transfer.lean`, now this file): the statements and proofs from "Splices and persistence" to the
-two readings hold with the foundation's `Cascade.Answer.Field`, `Cascade.Family.restrict` and
-`Cascade.Sufficiency.SuffOn` in place of the Second Assembly's.  The interpretive scope is unchanged by the
-transfer (in the stage-composition record, forward persistence is a premise, not a stage theory).
-`identity_not_from_position` is the one result that still rests on historical material: the seat fixture of
-`CascadePositive.DirectionPersistence`, which the foundation does not contain and which is read from the
-pinned source `Pinned/BookIIIPreparation/BookIII/Source/Coordinates.lean`.  Against the archived text: the
-local `rtg_mono` is Mathlib's `Relation.ReflTransGen.mono`, and the two readings `atReportTime` and
-`atEvalTime` are the one reading `leaksAt` at stages `0` and `1`.
+* **Persistence and exclusivity.**  When links persist forward, a sole receiver at one stage need not be sole later
+  (`Splice.exclusive_not_persistent`).
+* **Dated references.**  The latest stage alone does not determine the receiver at the earlier one
+  (`latestOnly_not_sufficient`); the pair of both does (`dated_sufficient`).
+* **Socket and body.**  Two records of one socket at two stages concern the same body iff the body was not replaced
+  between them (`same_body_iff_no_replacement`), which is open (`body_field_open`) until replacement is excluded
+  (`body_field_dated`).
+* **Continuity criteria.**  Consecutive stages can share a plank while the first and last share none
+  (`Examples.Planks.stepwise_not_overlap`), and two criteria can select different claimants
+  (`Examples.Planks.two_claimants`).  Two consistent criteria can agree on all positions and descriptions and disagree
+  on which bearer a record continues (`seat_criteria`), so continuation is not a function of position and description
+  (`identity_not_from_position`).
+* **Stage of reading.**  "The valve leaks", read at the stage of the report or at the stage of evaluation, has one
+  answer without replacement (`readings_agree_of_no_replacement`) and can have two with one
+  (`readings_differ_under_replacement`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.State.Present.Stages
 
-open Cascade.Answer Cascade.Family Cascade.Sufficiency
+open Cascade.Answer Cascade.Family Cascade.Sufficiency Cascade.Excursion.Pooling
 
 /-! ## Splices and persistence -/
-
-section Staged
-variable {C X : Type}
-
-/-- Reachability with the stage forgotten: each link is taken from some stage. -/
-def SplicedReach (R : C → X → X → Prop) (a b : X) : Prop := Relation.ReflTransGen (fun x y => ∃ c, R c x y) a b
-
-/-- Reachability at one stage. -/
-def StageReach (R : C → X → X → Prop) (a b : X) : Prop := ∃ c, Relation.ReflTransGen (R c) a b
-
-theorem spliced_of_stage {R : C → X → X → Prop} {a b : X} (h : StageReach R a b) : SplicedReach R a b := by
-  obtain ⟨c, hc⟩ := h
-  exact Relation.ReflTransGen.mono (fun _ _ h => ⟨c, h⟩) _ _ hc
-
-/-- **Forward persistence repairs reachability.**  Over linearly ordered stages, if every link persists to
-later stages, a route assembled from links of different stages is a route at one stage (the latest used). -/
-theorem oneStage_of_persist [LinearOrder C] [Nonempty C] {R : C → X → X → Prop}
-    (hp : ∀ s s' a b, s ≤ s' → R s a b → R s' a b) {a b : X} (h : SplicedReach R a b) : StageReach R a b := by
-  induction h with
-  | refl => exact ⟨Classical.arbitrary C, Relation.ReflTransGen.refl⟩
-  | tail _ hstep ih =>
-    obtain ⟨s, hs⟩ := ih
-    obtain ⟨c, hc⟩ := hstep
-    exact ⟨max s c, (Relation.ReflTransGen.mono (fun x y h => hp s (max s c) x y (le_max_left _ _) h) _ _ hs).tail
-      (hp c (max s c) _ _ (le_max_right _ _) hc)⟩
-
-/-- Under forward persistence a route at a stage holds at every later stage. -/
-theorem reach_persists [Preorder C] {R : C → X → X → Prop} (hp : ∀ s s' a b, s ≤ s' → R s a b → R s' a b)
-    {s s' : C} (hss : s ≤ s') {a b : X} (h : Relation.ReflTransGen (R s) a b) :
-    Relation.ReflTransGen (R s') a b :=
-  Relation.ReflTransGen.mono (fun x y h => hp s s' x y hss h) _ _ h
-
-end Staged
 
 namespace Splice
 
@@ -92,12 +40,10 @@ namespace Splice
 link `1 → 2`. -/
 def rerouted : Fin 2 → Fin 3 → Fin 3 → Prop := fun c a b => (c = 0 ∧ a = 0 ∧ b = 1) ∨ (c = 1 ∧ a = 1 ∧ b = 2)
 
-/-- **A spliced route.**  With the stage forgotten, `0` reaches `2`. -/
-theorem spliced_route : SplicedReach rerouted 0 2 :=
+theorem spliced_route : Relation.ReflTransGen (PooledStep rerouted) 0 2 :=
   (Relation.ReflTransGen.single ⟨0, Or.inl ⟨rfl, rfl, rfl⟩⟩).tail ⟨1, Or.inr ⟨rfl, rfl, rfl⟩⟩
 
-/-- **No stage has the route.** -/
-theorem no_stage_has_route : ¬ StageReach rerouted 0 2 := by
+theorem no_stage_has_route : ¬ ReachInOne rerouted 0 2 := by
   rintro ⟨c, h⟩
   have key : ∀ y, Relation.ReflTransGen (rerouted c) 0 y → y = 0 ∨ (c = 0 ∧ y = 1) := by
     intro y hy
@@ -116,9 +62,6 @@ theorem no_stage_has_route : ¬ StageReach rerouted 0 2 := by
 /-- A growing organization: at stage `0` the source `0` feeds `1`; at stage `1` it also feeds `2`. -/
 def grown : Fin 2 → Fin 3 → Fin 3 → Prop := fun c a b => (a = 0 ∧ b = 1) ∨ (c = 1 ∧ a = 0 ∧ b = 2)
 
-/-- **Persistence does not repair exclusivity.**  Links persist forward; at stage `0` the place `1` is the
-sole receiver from `0`, at stage `1` it is not.  A "sole receiver" claim carried from an earlier stage needs
-persistence of the ABSENCE of other links. -/
 theorem exclusive_not_persistent :
     (∀ s s' a b, s ≤ s' → grown s a b → grown s' a b) ∧ (∀ b, grown 0 0 b → b = 1) ∧ ¬ ∀ b, grown 1 0 b → b = 1 := by
   refine ⟨?_, ?_, ?_⟩
@@ -134,16 +77,14 @@ theorem exclusive_not_persistent :
 
 end Splice
 
-/-! ## A dated reference keeps its subject -/
+/-! ## Dated references -/
 
-/-- What a reference question reads of a two-stage history: the receiver at the earlier and at the later
-stage (`true` for socket A). -/
+/-- The receiver at the earlier and at the later of two stages (`true` for socket A). -/
 abbrev TwoReceivers := Bool × Bool
 
 /-- The subject of a record made at the earlier stage: the receiver then. -/
 def earlierSubject (h : TwoReceivers) : Bool := h.1
 
-/-- **A latest-only summary does not answer what the earlier record referred to.** -/
 theorem latestOnly_not_sufficient :
     ¬ ∃ g : Bool → Bool, SuffOn (Set.univ : Set TwoReceivers) earlierSubject Prod.snd g := by
   rintro ⟨g, hg⟩
@@ -152,7 +93,6 @@ theorem latestOnly_not_sufficient :
   simp only [earlierSubject] at h1 h2
   exact Bool.noConfusion (h1.trans h2.symm)
 
-/-- **The dated pair does.** -/
 theorem dated_sufficient : SuffOn (Set.univ : Set TwoReceivers) earlierSubject id Prod.fst := fun _ _ => rfl
 
 /-! ## Socket and body -/
@@ -160,26 +100,22 @@ theorem dated_sufficient : SuffOn (Set.univ : Set TwoReceivers) earlierSubject i
 section Sockets
 variable {S B : Type}
 
-/-- Two records registered to the socket `σ`, at an earlier and a later stage, concern the same socket,
-whatever was installed. -/
 theorem same_socket_always (occ₀ occ₁ : S → B) (σ : S) : (σ, occ₀ σ).1 = (σ, occ₁ σ).1 := rfl
 
 end Sockets
 
-/-- The alternatives for one socket between two stages: the body was replaced, or not. -/
+/-- Whether the body in one socket was replaced between two stages. -/
 abbrev Replaced := Bool
 
 /-- The body installed at the earlier stage (`0`) and at the later (`0` again, or the replacement `1`). -/
 def bodyAt (r : Replaced) : Fin 2 → Fin 2 := fun stage => if stage = 1 ∧ r = true then 1 else 0
 
-/-- Do the earlier and the later record concern the same body? -/
+/-- Whether the earlier and the later record concern the same body. -/
 def sameBody (r : Replaced) : Bool := bodyAt r 0 == bodyAt r 1
 
-/-- **Same body exactly when the occupant was not replaced.** -/
 theorem same_body_iff_no_replacement (r : Replaced) : sameBody r = true ↔ r = «false» := by
   cases r <;> decide
 
-/-- **Without dated evidence the body question is open** although the socket question is settled. -/
 theorem body_field_open : Field (Set.univ : Set Replaced) sameBody = {true, false} := by
   ext b
   constructor
@@ -188,7 +124,6 @@ theorem body_field_open : Field (Set.univ : Set Replaced) sameBody = {true, fals
     · exact ⟨false, trivial, by decide⟩
     · exact ⟨true, trivial, by decide⟩
 
-/-- **Dated no-replacement evidence settles it.** -/
 theorem body_field_dated : Field (restrict (Set.univ : Set Replaced) fun r => r = false) sameBody = {true} :=
   Field.determined_iff.1 ⟨⟨false, trivial, rfl⟩, fun r hr => by rw [show r = false from hr.2]; decide⟩
 
@@ -206,9 +141,6 @@ def occ : Fin 3 → Bool → Fin 4
 /-- Two stages share a plank in place. -/
 def SharePlank (s s' : Fin 3) : Prop := ∃ σ, occ s σ = occ s' σ
 
-/-- **Stepwise continuity is not material overlap.**  Each consecutive pair of stages shares a plank in place;
-the first and the last share none.  "The same assembly" holds along the chain of replacements and fails by
-material overlap: identity through replacement is relative to a stated continuity criterion. -/
 theorem stepwise_not_overlap : SharePlank 0 1 ∧ SharePlank 1 2 ∧ ¬ SharePlank 0 2 := by
   refine ⟨⟨true, rfl⟩, ⟨false, rfl⟩, ?_⟩
   rintro ⟨σ, h⟩
@@ -225,10 +157,6 @@ def ByMaterial (c : Bool → Fin 4) : Prop := ∀ σ, c σ = occ 0 σ
 each sharing a plank in place with the next. -/
 def ByMaintenance (c : Bool → Fin 4) : Prop := c = occ 2 ∧ SharePlank 0 1 ∧ SharePlank 1 2
 
-/-- **Two hulls in the harbour, two criteria, two answers** (the Records of Theseus, "the ship of gathered
-parts").  The gathered hull continues the original by material and not by maintenance; the maintained hull by
-maintenance and not by material.  "Which one is the ship" is a question about the criterion, and the two
-criteria select different claimants. -/
 theorem two_claimants :
     ByMaterial gathered ∧ ¬ ByMaintenance gathered ∧ ByMaintenance (occ 2) ∧ ¬ ByMaterial (occ 2) := by
   refine ⟨fun σ => by cases σ <;> rfl, ?_, ⟨rfl, stepwise_not_overlap.1, stepwise_not_overlap.2.1⟩, ?_⟩
@@ -239,44 +167,66 @@ theorem two_claimants :
 
 end Examples.Planks
 
-/-! ## Reference under replacement: whose time? -/
+/-! ## Reference under replacement -/
 
-/-- A two-stage record of one socket: the occupant at each stage, and whether each body ever leaked. -/
+/-- A two-stage record of one socket: the occupant at each stage, and whether each body leaks. -/
 structure SocketLog where
   /-- The body in the socket at stage `0` and at stage `1`. -/
   occupant : Fin 2 → Fin 2
   /-- Whether a body leaks (a property of the body). -/
   leaks : Fin 2 → Bool
 
-/-- "The valve leaks", read at stage `s`: about the body installed then.  Read at the stage the
-report was made it is `leaksAt h 0`; read at the stage of evaluation, about the body installed now,
-it is `leaksAt h 1`.  (The archived preparation named the two readings `atReportTime` and
-`atEvalTime`; they are this one reading at the two stages.) -/
+/-- "The valve leaks", read at stage `s`: the body installed then leaks. -/
 def leaksAt (h : SocketLog) (s : Fin 2) : Bool := h.leaks (h.occupant s)
 
-/-- **The two readings agree on every log without replacement** … -/
 theorem readings_agree_of_no_replacement (h : SocketLog) (hr : h.occupant 0 = h.occupant 1) :
     leaksAt h 0 = leaksAt h 1 := by
   unfold leaksAt; rw [hr]
 
-/-- **… and come apart on a log with one** (Gen3 `U9C8`, item (ii)): the old valve leaked, it was replaced,
-the new one does not.  A report about "the valve" registered to the socket does not say which reading it has;
-the reading is a datum of the record. -/
 theorem readings_differ_under_replacement :
     ∃ h : SocketLog, leaksAt h 0 = true ∧ leaksAt h 1 = «false» :=
   ⟨⟨fun s => s, fun b => b == 0⟩, by decide, by decide⟩
 
-open CascadePositive.DirectionPersistence in
-/-- **Identity over time is not a function of position and description** (Gen5's N-12, with the current
-definitions): over the two criteria of the seat fixture, "the later record is the earlier bearer `a`" does not
-factor through the position and description data. -/
+/-! ## Continuation by a criterion -/
+
+/-- Earlier bearers `E` and later records `L`, each with a position in `S` and a description in `D`, and a supplied
+criterion: `crit e l` says that the record `l` continues the bearer `e`. -/
+structure Continuation (E L S D : Type) where
+  slot₀ : E → S
+  desc₀ : E → D
+  slot₁ : L → S
+  desc₁ : L → D
+  crit : E → L → Bool
+
+namespace Continuation
+variable {E L S D : Type}
+
+/-- No two records continue one bearer, and no record continues two. -/
+def Consistent (P : Continuation E L S D) : Prop :=
+  (∀ e l l', P.crit e l = true → P.crit e l' = true → l = l') ∧
+    ∀ e e' l, P.crit e l = true → P.crit e' l = true → e = e'
+
+/-- The positions and descriptions, without the criterion. -/
+def data (P : Continuation E L S D) : (E → S) × (E → D) × (L → S) × (L → D) := (P.slot₀, P.desc₀, P.slot₁, P.desc₁)
+
+end Continuation
+
+/-- Two earlier bearers, `false` in the seat and `true` elsewhere, and one later record in the seat with the description
+of `false`.  By custody of the seat the record continues `false`; by material it continues `true`. -/
+def seat (byMaterial : Bool) : Continuation Bool Unit Bool Bool :=
+  ⟨id, id, fun _ => false, fun _ => false, fun e _ => e == byMaterial⟩
+
+theorem seat_criteria : (∀ m, (seat m).Consistent) ∧ (seat false).data = (seat true).data ∧
+    ∀ m e, (seat m).crit e () = true ↔ e = m :=
+  ⟨fun _ => ⟨fun _ _ _ _ _ => rfl, fun _ _ _ h h' => (beq_iff_eq.1 h).trans (beq_iff_eq.1 h').symm⟩, rfl,
+    fun _ _ => beq_iff_eq⟩
+
 theorem identity_not_from_position :
-    ¬ ∃ g : ((Bool → Bool) × (Bool → Bool) × Bool × Bool) → Bool,
-      SuffOn (Set.range seat) (fun P => P.crit false ()) posDesc g := by
+    ¬ ∃ g, SuffOn (Set.range seat) (fun P => P.crit false ()) Continuation.data g := by
   rintro ⟨g, hg⟩
   have h1 := hg (seat false) ⟨false, rfl⟩
   have h2 := hg (seat true) ⟨true, rfl⟩
-  rw [shared_primitive_insufficient.1] at h1
-  exact shared_primitive_insufficient.2 (h1.trans h2.symm)
+  rw [seat_criteria.2.1] at h1
+  exact Bool.noConfusion (h1.trans h2.symm)
 
 end Cascade.State.Present.Stages

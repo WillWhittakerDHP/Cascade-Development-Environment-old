@@ -4,18 +4,18 @@ import Mathlib.Algebra.Group.End
 /-!
 # Rigidity does not decide whether a relation is determined
 
-A supplied description determines a relation on a family when situations of the family with the same description agree on
-it (`Cascade.Observation.resolves_iff_factor`).  Whether the described structure has a nontrivial automorphism is neither
-sufficient nor necessary for this (`rigidity_independent`).
+A supplied description determines a relation on a family when situations of the family with the same description agree
+on it (`Cascade.Observation.resolves_iff_factor`).  Whether the described structure has a nontrivial automorphism is
+neither sufficient nor necessary for this (`rigidity_independent`).  There a situation is a predicate `m.1` and a
+relation `m.2` on two places.  When the predicate marks one place, only the identity preserves it, and the relation is
+open; when it marks none, the exchange preserves it, and on the family where the relation is difference the relation is
+determined.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Observation
 
-/-- Two places, one supplied predicate `m.1` and a relation `m.2`.  When the predicate marks one place, only the identity
-preserves it, and the relation is open; when it marks none, the exchange preserves it, and on the family where the
-relation is difference the relation is determined. -/
 theorem rigidity_independent :
     let ask : (Bool → Bool) × (Bool → Bool → Bool) → Bool := fun m => m.2 false true
     ((∀ σ : Equiv.Perm Bool, id ∘ σ = id → σ = 1) ∧ ¬ Resolves {m | m.1 = id} Prod.fst ask) ∧

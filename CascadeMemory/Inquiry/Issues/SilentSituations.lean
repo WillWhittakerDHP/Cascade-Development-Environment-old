@@ -3,14 +3,12 @@ import CascadeMemory.Inquiry.Issues.MentionSome
 /-!
 # Situations no outcome addresses, for any issue
 
-A schema predicts outcome `c` in the situations `P c`, and completes an issue on `Γ` when every `Γ ∩ P c` resolves.
-Accepting an outcome then leaves out the situations that predict nothing: silence is a failed presupposition of the
-schema, and an obstruction that contains a silent situation lies in no `P c`, so it counts as broken although no
-outcome addresses that situation.  If the silent situations stay possible, they have to resolve as well.  That adds
-them as one more cell (`cells_and_silent_resolve_iff`), a stronger demand which still counts as broken an obstruction
-with silent and predicting members (`silent_limits`).  For the partition issue of an answer this is
-`Inquiry.Schema.Bridge.Rel.allResolve_withSilence_iff`.  Predicting sets may overlap, so one obstruction can lie in
-several.
+`P c` is the set of situations that predict outcome `c`, and a situation in no `P c` is silent.  For a downward-closed
+issue over finitely many situations, every `Γ ∩ P c` and the silent part of `Γ` resolve iff no obstruction inside `Γ`
+lies in one `P c` or among the silent situations (`cells_and_silent_resolve_iff`).  The sets `P c` may overlap.  An
+obstruction with silent and predicting members can be present while every `Γ ∩ P c` and the silent part resolve, and
+every `Γ ∩ P c` can resolve while the silent part does not (`silent_limits`).  For the partition issue of an answer
+see `Inquiry.Schema.Bridge.Rel.allResolve_withSilence_iff`.
 -/
 
 set_option autoImplicit false
@@ -26,9 +24,6 @@ theorem cells_and_silent_resolve_iff {W C : Type} [Finite W] {I : Issue W} (hdow
   have := cells_resolve_iff hdown (fun c : Option C => c.elim (⋃ c, P c)ᶜ P) Γ
   simpa only [Option.forall, Option.exists, Option.elim, and_comm, or_comm] using this
 
-/-- Two situations with different answers form an obstruction.  If neither predicts anything, every outcome resolves and
-the silent situations do not.  If just one predicts the only outcome, the outcome and the silent situation both
-resolve, and the obstruction stands in neither. -/
 theorem silent_limits :
     let I := partIssue (id : Bool → Bool)
     IsObstruction I Set.univ ∧

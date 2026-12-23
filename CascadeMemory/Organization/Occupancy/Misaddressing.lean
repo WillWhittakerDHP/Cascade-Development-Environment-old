@@ -6,10 +6,9 @@ import CascadeMemory.Organization.Occupancy.DatedResolution
 A report is addressed to a role or to a constituent, and to one quantity there.  When there are at least
 two values, reading it at another address imposes the same constraint, under every assignment of values,
 iff both addresses name one bearer and one quantity (`sameConstraint_iff`; this is the case of a single
-allowed value of `sameClaim_iff` in `Organization.Occupancy.ReadingClaims`).  So a misreading can be wrong
-while the organization is fixed: a set-point register read for the compartment is one.  When there are
-also at least two constituents, a misreading that is harmless in the present organization is exposed by
-some other one (`forall_sameConstraint_iff_eq`).
+allowed value of `sameClaim_iff` in `Organization.Occupancy.ReadingClaims`).  When there are also at least
+two constituents, two addresses impose the same constraint under every occupancy iff they are equal
+(`forall_sameConstraint_iff_eq`).
 -/
 
 set_option autoImplicit false
@@ -19,8 +18,7 @@ namespace Cascade.Organization.Occupancy.Misaddressing
 variable {R K Q V : Type}
 
 /-- The value found at an address: quantity `a.2` of the constituent `a.1` names, directly or as the
-occupant of a role under `occ`.  A role may be a position, or a port with the source wired to it as
-occupant; the state of the channel that delivers a report is a further reading, at the channel's address. -/
+occupant of a role under `occ`. -/
 def reading (occ : R → K) (c : K → Q → V) (a : (R ⊕ K) × Q) : V := c (Sum.elim occ id a.1) a.2
 
 theorem sameConstraint_iff [Nontrivial V] (occ : R → K) (a b : (R ⊕ K) × Q) (v : V) :

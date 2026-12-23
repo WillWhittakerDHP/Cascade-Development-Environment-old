@@ -4,12 +4,11 @@ import CascadeMemory.Reference.Locality.Coreference
 # Locality when the language quantifies over bearers
 
 The reference language is enlarged with variables for bearers, tests at them, and quantifiers over a set `D` of bearers.
-Replacing descriptions by co-referring ones still changes no truth value: this is `sem_local` with `W' = W`, where no
-hypothesis on `D` is left.  Locality in the interpretation now needs agreement of the attributes at every bearer of `D`,
-besides the referents of descriptions (`sem_local`); a bearer that no description refers to stays invisible if it is
-outside `D`.  Agreement at the referents alone is not enough: in the interpretation where nothing refers and every
-attribute is false, making attribute `a` true of `b` makes "some bearer has `a`" true exactly when `b` is in `D`
-(`unreferred_visible_iff`).
+Replacing descriptions by co-referring ones changes no truth value: this is `sem_local` with `W' = W`, where no
+hypothesis on `D` is left.  Locality in the interpretation needs agreement of the attributes at every bearer of `D`,
+besides the referents of descriptions (`sem_local`).  Agreement at the referents alone is not enough: in the
+interpretation where nothing refers and every attribute is false, making attribute `a` true of `b` makes "some bearer
+has `a`" true exactly when `b` is in `D` (`unreferred_visible_iff`).
 -/
 
 set_option autoImplicit false

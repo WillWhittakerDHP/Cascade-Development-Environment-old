@@ -3,9 +3,9 @@ import CascadeMemory.Dynamics.Bisimulation.FiniteDepth.Obstruction
 /-!
 # Branching in the counterexample and in the complete graph
 
-The state `s` of `Examples.Counter.CT` has infinitely many successors.  The complete graph shows that infinite branching
-alone is no obstruction, whatever the initial partition: the depth language always has agreement equal to bisimilarity
-there.
+The state `s` of `Examples.Counter.CT` has infinitely many successors (`counter_infinitely_branching`).  On the complete
+graph on `ℕ`, whatever the initial partition, the depth language has agreement equal to bisimilarity
+(`completeGraph_every_p`).
 -/
 
 namespace Cascade.Dynamics.Bisimulation.FiniteDepth.StrictInclusion

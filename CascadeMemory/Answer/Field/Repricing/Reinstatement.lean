@@ -4,11 +4,11 @@ import CascadeMemory.Answer.Field.Repricing.CheapestExplanations
 # Reinstating a withdrawn report at its former price
 
 There are finitely many reports.  A state holds each report's current price and its former one, which a withdrawal
-keeps.  When reports can also be overwritten, the exact record is the class of both prices of every report, so
-withdrawing a report does not shrink it.
+keeps.  When reports can also be overwritten, two states show the same field after every sequence of revisions exactly
+when, for each report, both their current and their former prices are interchangeable (`Field.revisions_iff`).
 When reports are only withdrawn and reinstated, starting from withdrawn sets `Z` and `Z'`, two price lists agree for
 good exactly when their fields agree with `(Z ∪ U) \ V` and `(Z' ∪ U) \ V` withdrawn, for all `U` and `V`: when
-`Z = Z'`, with every set of reports withdrawn.
+`Z = Z'`, with every set of reports withdrawn (`Field.toggles_iff`).
 -/
 
 set_option autoImplicit false
@@ -30,8 +30,6 @@ def Revision.act (s : (ι → ℕ∞) × (ι → ℕ∞)) : Revision ι → (ι 
   | withdraw i => (update s.1 i 0, s.2)
   | reinstate i => (update s.1 i (s.2 i), s.2)
 
-/-- Two states show the same field after every sequence of revisions exactly when, for each report, both their current
-and their former prices are interchangeable. -/
 theorem Field.revisions_iff [Fintype ι] (P : Repricing.Field ι E α) (s s' : (ι → ℕ∞) × (ι → ℕ∞)) :
     (∀ l : List (Revision ι), P.F (l.foldl Revision.act s).1 = P.F (l.foldl Revision.act s').1) ↔
       ∀ i, P.Equiv i (s.1 i) (s'.1 i) ∧ P.Equiv i (s.2 i) (s'.2 i) := by

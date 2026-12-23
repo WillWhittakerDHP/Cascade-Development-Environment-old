@@ -4,16 +4,10 @@ import Cascade.Answer.Field
 /-!
 # The isolation of a drain, computed from an organization graph
 
-Isolation is stated as unreachability, **no gas route from the sewer to the room**, in a directed graph whose parts
-each pass gas between two ports through a hidden interior or do not.  Its criterion is then a theorem (`isolates_iff`):
+Isolation is stated as unreachability, no gas route from the sewer to the room, in a directed graph whose parts each
+pass gas between two ports through a hidden interior or do not.  Its criterion is `isolates_iff`:
 
   isolation ⇔ (trap wet ∨ valve closes) ∧ plug seated ∧ vent outdoors.
-
-It coincides with the cut-set criterion on a hand-written list of the three routes
-(`Excursion.Hiding.Counterexamples.Drain.isolates_iff_cutset`); a model with further coordinates is compared in
-`Excursion/Hiding/DrainModels.lean`.  Computing the routes from the graph means that none of its routes can be silently
-omitted.  Still supplied are the graph, the edge directions, the passage meanings and the choice of reachability, not
-flow, as the target; whether the graph covers the actual drain is not treated here.
 
 ```
           trap(4)        valve(5)
@@ -24,16 +18,11 @@ flow, as the target; whether the graph covers the actual drain is not treated he
     └──── vent(7) ───▶ 3 outdoors ───┘
 ```
 
-The series pair contributes a disjunction and the parallel routes a conjunction.  So the condition is not a
-conjunction of unary conditions on the four parts (`not_partwise`), yet it is entirely computed from the organization
-and the parts' passage behaviour, and no irreducibility follows.  Knowing isolation leaves the trap open
-(`isolation_leaves_trap_open`); seeing a stuck valve then settles it (`stuck_valve_settles_trap`).
-
-Replacing the trap's two-step interior by a direct passage of the same Boolean port behaviour changes no reachability
-answer between endpoints outside the trap (`Excursion.Hiding.Interfaces.reach_sound`), in particular not isolation
-(`trap_substitution`).  Those endpoints include the pipe junction `1`; with only sewer, room and outdoors accessible,
-even the trap's dry or wet condition is concealed behind a closing valve
-(`Excursion.Hiding.Counterexamples.Drain.drain_accessible_conceals_trap`).
+The condition is not a conjunction of unary conditions on the four parts (`not_partwise`).  Knowing isolation leaves the
+trap open (`isolation_leaves_trap_open`); knowing also that the valve does not close settles it
+(`stuck_valve_settles_trap`).  A family in which trap and valve are correlated settles isolation, and the product of its
+marginals does not (`correlated_vs_marginals`).  Replacing the trap's two-step interior by a direct passage of the same
+Boolean port behaviour leaves isolation unchanged (`trap_substitution`).
 -/
 
 set_option autoImplicit false
@@ -42,11 +31,7 @@ namespace Cascade.Form.Graph.RouteIsolation
 
 open Cascade.Excursion Cascade.Answer Excursion.Hiding.Passage Excursion.Hiding.Interfaces
 
-/-- A configuration: trap wet, valve closes, plug seated, vent outdoors. The plug and the vent's end are matters of
-construction, the valve of which passage is allowed, and the water in the trap is a retained condition. Two
-configurations that differ only in the water can differ on isolation (`isolates_iff`) though nothing is commanded or
-moves in either, and what is observed is a further fact again, which may be seen elsewhere than the condition. A
-condition retained in this way may be called passive; no passivity property in the sense of energy is meant. -/
+/-- A configuration: trap wet, valve closes, plug seated, vent outdoors. -/
 abbrev Cfg := Bool × Bool × Bool × Bool
 
 def wet (c : Cfg) : Bool := c.1
@@ -54,8 +39,8 @@ def closes (c : Cfg) : Bool := c.2.1
 def seated (c : Cfg) : Bool := c.2.2.1
 def outdoor (c : Cfg) : Bool := c.2.2.2
 
-/-- Local passage meanings, organized: `0` sewer, `1` junction, `2` room, `3` outdoors; interiors
-`4` trap, `5` valve, `6` cleanout, `7` vent. -/
+/-- The passages: `0` sewer, `1` junction, `2` room, `3` outdoors; interiors `4` trap, `5` valve, `6` cleanout,
+`7` vent. -/
 def E (c : Cfg) (x y : Fin 8) : Prop :=
   (wet c = false ∧ ((x = 0 ∧ y = 4) ∨ (x = 4 ∧ y = 1))) ∨
   (closes c = false ∧ ((x = 1 ∧ y = 5) ∨ (x = 5 ∧ y = 2))) ∨
@@ -65,7 +50,7 @@ def E (c : Cfg) (x y : Fin 8) : Prop :=
 
 instance (c : Cfg) (x y : Fin 8) : Decidable (E c x y) := by unfold E; infer_instance
 
-/-- **The whole condition, stated independently of the parts**: no gas route from sewer to room. -/
+/-- No gas route from sewer to room. -/
 def Isolates (c : Cfg) : Prop := ¬ ∃ k, Steps (E c) k 0 2
 
 /-- Vertices reachable from the sewer when the criterion holds. -/
@@ -96,7 +81,6 @@ theorem route_series {c : Cfg} (hw : wet c = false) (hv : closes c = false) :
   .cons (m := 4) (by simp [E, hw]) (.cons (m := 1) (by simp [E, hw])
     (.cons (m := 5) (by simp [E, hv]) (.cons (by simp [E, hv]) (.nil 2))))
 
-/-- **The whole criterion is a theorem about routes**: the derived criterion of isolation. -/
 theorem isolates_iff (c : Cfg) :
     Isolates c ↔ (wet c = true ∨ closes c = true) ∧ seated c = true ∧ outdoor c = «true» := by
   constructor
@@ -110,11 +94,8 @@ theorem isolates_iff (c : Cfg) :
   · rintro hc ⟨k, w⟩
     exact Q_room c (steps_Q hc w (Or.inl rfl))
 
-/-- Isolation is decidable through the derived criterion. -/
 instance (c : Cfg) : Decidable (Isolates c) := decidable_of_iff _ (isolates_iff c).symm
 
-/-- **Not partwise**: no conjunction of separately chosen conditions on the four parts expresses
-isolation. -/
 theorem not_partwise :
     ¬ ∃ f₁ f₂ f₃ f₄ : Bool → Prop, ∀ c : Cfg,
       Isolates c ↔ f₁ (wet c) ∧ f₂ (closes c) ∧ f₃ (seated c) ∧ f₄ (outdoor c) := by
@@ -125,7 +106,6 @@ theorem not_partwise :
     (h _).2 ⟨h₂.1, h₁.2.1, h₁.2.2.1, h₁.2.2.2⟩
   exact absurd ((isolates_iff _).1 h₃) (by decide)
 
-/-- **Knowing isolation leaves the trap open.** -/
 theorem isolation_leaves_trap_open : Field {c | Isolates c} wet = {true, false} := by
   ext b
   simp only [Cascade.Answer.Field, Set.mem_image, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
@@ -135,7 +115,6 @@ theorem isolation_leaves_trap_open : Field {c | Isolates c} wet = {true, false} 
     · exact ⟨(true, false, true, true), (isolates_iff _).2 (by decide), rfl⟩
     · exact ⟨(false, true, true, true), (isolates_iff _).2 (by decide), rfl⟩
 
-/-- **Seeing a stuck valve then settles the trap.** -/
 theorem stuck_valve_settles_trap :
     Field.Determined {c | Isolates c ∧ closes c = false} wet «true» := by
   refine ⟨⟨(true, false, true, true), (isolates_iff _).2 (by decide), rfl⟩, ?_⟩
@@ -146,21 +125,14 @@ theorem stuck_valve_settles_trap :
 
 /-! ## Separate local possibilities do not supply a joint realization -/
 
-/-- A correlated family: exactly one of trap and valve is a working barrier (say both were installed
-by the same faulty procedure); plug seated, vent outdoors. -/
+/-- Exactly one of trap and valve is a working barrier; plug seated, vent outdoors. -/
 def Correlated : Set Cfg := {(true, false, true, true), (false, true, true, true)}
 
-/-- The product of its marginals on trap and valve: every cross-combination. Pooling the coordinates separately lets
-each value come from a different member, and so admits the dry trap with the valve that does not close, which no
-member has. A joint summary `α '' Γ` takes all its values from one member; if the question factors through `α` on
-`Γ`, its answer field is unchanged (`Cascade.Family.field_view`). So `correlated_vs_marginals` is about products of
-marginals, not about summaries of a whole family. -/
+/-- The product of the marginals of `Correlated`: every combination of its trap and valve values. -/
 def Marginals : Set Cfg :=
   {c | (wet c = true ∨ wet c = false) ∧ (closes c = true ∨ closes c = false) ∧
     seated c = true ∧ outdoor c = true}
 
-/-- **Correlated alternatives are not their marginals.** The correlated family settles isolation; the product of its
-local possibilities leaves it open. -/
 theorem correlated_vs_marginals :
     Cascade.Answer.Field Correlated (fun c => decide (Isolates c)) = {true} ∧
       Cascade.Answer.Field Marginals (fun c => decide (Isolates c)) = {true, false} := by
@@ -183,7 +155,7 @@ theorem correlated_vs_marginals :
       · exact ⟨(true, false, true, true), by decide, by decide⟩
       · exact ⟨(false, false, true, true), by decide, by decide⟩
 
-/-! ## The interface theorems at work: substituting the trap -/
+/-! ## Substituting the trap -/
 
 /-- The trap as a part: interior `{4}`, ports `{0, 1}`. -/
 def trapIn : Fin 8 → Prop := fun x => x = 4
@@ -259,9 +231,6 @@ theorem trap_boolEq (c : Cfg) : BoolEq (Trav (trap c) trapFace) (Trav (direct c)
   · rintro ⟨-, -, h⟩; exact ⟨1, rfl, h⟩
   · rintro ⟨-, -, h⟩; exact ⟨2, rfl, h⟩
 
-/-- **The interface theorem applied**: substituting the trap's interior by a direct passage with the
-same Boolean port behaviour changes no exterior reachability answer; in particular isolation is
-unchanged. -/
 theorem trap_substitution (c : Cfg) :
     Isolates c ↔ ¬ Reach (union (rest c) (direct c)) (· = 0) (· = 2) := by
   have hreach := reach_sound (trap_part c) (direct_part c) (rest_ctx c) (rest_pos c) (trap_pos c)

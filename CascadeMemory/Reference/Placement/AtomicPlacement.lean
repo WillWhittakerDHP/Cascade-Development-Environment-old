@@ -6,42 +6,32 @@ import CascadeMemory.Correspondence.Harel.Configurations.Counterexamples
 open Cascade.Correspondence.Harel.Configurations (Cfg Y19)
 open Cascade.Correspondence.Harel.Configurations.Counterexamples (cond0 occ)
 
+/-!
+# Uniqueness of atomic placement, for a bearer and for its occurrences
 
-/-! Lexicographer probe (informal, not for publication).  `Y19`, the modes with `blob`, `Cfg`,
-`cond0` and `occ` are B3-A04's own, imported from `Correspondence/Harel/Configurations.lean` and
-`Correspondence/Harel/Configurations/Counterexamples.lean` (the probe first carried verbatim copies
-of them).  Purpose: state, in release vocabulary (`Cascade.Org`), what "uniqueness of atomic
-placement" is and what it is about under A04's two models. -/
+`Y19` is a higraph with two orthogonal components, in which one situation of a bearer occupies two atomic blobs at once,
+`B` = 3 and `E` = 5.  Two organizations over it place different things: `OrgOcc` places the occurrences of the bearer,
+and `OrgBearer` the bearer itself.  Uniqueness of atomic placement (`Org.atomic_disjoint`) concerns what `μ` places.  It
+holds of the occurrences (`occ_wellFormed`), though one situation of the bearer has occurrences at two atomic blobs
+(`one_situation_two_atoms`), and fails for the bearer (`bearer_not_wellFormed`).
+-/
 
 namespace Cascade.Reference.Placement.AtomicPlacement
 open Cascade
 
-
-/-- Occurrence `(w, aspect)` coded as a release "candidate bearer" (a `Nat`). -/
+/-- The occurrence `(w, aspect)`, coded as a number so that `μ` can place it. -/
 def code (p : Fin 2 × Bool) : Nat := 2 * p.1.val + (if p.2 then 1 else 0)
 
-/-- Reading (b) in release vocabulary: the occurrences are the `Org`'s μ-elements. -/
+/-- The occurrences are the elements of `μ`. -/
 def OrgOcc : Org := ⟨8, Y19, fun x => (occ x).map code⟩
 
-/-- Reading (a) in release vocabulary: the one bearer (coded 0) put in μ of every atomic blob
-its situation-0 condition `(B, E)` is "in". -/
+/-- The one bearer, coded 0, is put in `μ` of every atomic blob that its situation-0 condition `(B, E)` is in. -/
 def OrgBearer : Org := ⟨8, Y19, fun x => if x = 3 ∨ x = 5 then [0] else []⟩
 
-/-- (b) is a well-formed organization, so `Org.atomic_disjoint` (uniqueness of atomic placement
-of each μ-element) holds of it. -/
 theorem occ_wellFormed : OrgOcc.wellFormed = «true» := by decide
 
-/-- (a) is not well-formed: atomic disjointness fails. -/
 theorem bearer_not_wellFormed : OrgBearer.wellFormed = «false» := by decide
 
-/-- Uniqueness, applied: each occurrence sits at no more than one atomic blob. -/
-theorem occ_unique_placement {x y : Fin 8} (hxy : x ≠ y) (hx : Y19.sub x = [])
-    (hy : Y19.sub y = []) {b : Nat} (hb : b ∈ OrgOcc.μ x) : b ∉ OrgOcc.μ y :=
-  Org.atomic_disjoint OrgOcc occ_wellFormed (x := x) (y := y) hxy hx hy hb
-
-/-- …while the condition occurrences of ONE situation of the bearer are located at two
-distinct atomic blobs (`B` = 3 and `E` = 5).  "The bearer is at several atoms" is true if
-placement means "has an occurrence located at", false if it means "is a μ-element". -/
 theorem one_situation_two_atoms :
     code (0, false) ∈ OrgOcc.μ (3 : Fin 8) ∧ code (0, true) ∈ OrgOcc.μ (5 : Fin 8) ∧ (3 : Fin 8) ≠ 5 := by decide
 

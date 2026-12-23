@@ -8,10 +8,8 @@ import Mathlib.Data.Set.Lattice.Indexed
 
 With one window `s` (`J = Unit`), admitted family `Γ = L`, service `W = G`, intended histories `Γ ∩ W`, and the new
 bearer judged on the window restriction `p = res s`, `Cascade.DutyAssignment.exists_sound_clearing_iff_descends` and
-`Cascade.DutyAssignment.Services.Division.division` state the same thing (`single_window_division_iff`): separation
-by the window restriction is the one-window hull condition (`descends_res_iff_hull`).  The first is more general in
-allowing any `p`, not only a coordinate restriction; `division` is more general in allowing many windows and any
-intended histories.
+`Cascade.DutyAssignment.Services.Division.division` state the same thing (`single_window_division_iff`): separation by
+the window restriction is the one-window hull condition (`descends_res_iff_hull`).
 -/
 
 set_option autoImplicit false

@@ -3,19 +3,13 @@ import Form.Pres
 /-!
 # How many leaves a referent has
 
-Think of the leaves a holder owns as the fibre over it.  When containment is sound, a point has no leaf but itself
-(`Form.Pres.point_leaf`).  To an open referent, or to no referent, any number of leaves may be added
-(`addLeaves_completes`), so a presentation with a completion has completions of every larger size, whether or not a
-referent is open.  No holder can therefore be declared to have a fixed number of leaves above one, but a referent all of
-whose holders are settled points has exactly those leaves when containment is sound (`den_iff_of_points`).
+When containment is sound, a point has no leaf but itself (`Form.Pres.point_leaf`).  To an open referent, or to no
+referent, any number of leaves may be added (`addLeaves_completes`), so a presentation with a completion has completions
+of every larger size.  A referent all of whose holders are settled points has exactly those leaves when containment is
+sound (`den_iff_of_points`).
 
 When the boundary of every referent is closed and no referent contains another, the connections of the greatest
-completion between distinct holders are the possible ones that are not excluded (`mem_topE_iff`).  It has one leaf for
-each holder, at which connections arrive and depart, as in the largest relation with a given image
-(`CascadeMemory.Relational.QuotientRealizations`).  The least completion has separate leaves for each known connection,
-except at points.  Two things differ from relations on a fixed set.  A route has at least one connection, so a referent
-does not reach itself for free.  And that the least completion decides which routes are necessary is proved under
-`struct` and `resolved` (`Form.Pres.possNo_iff`).
+completion between distinct holders are the possible ones that are not excluded (`mem_topE_iff`).
 -/
 
 set_option autoImplicit false
@@ -61,7 +55,6 @@ theorem den_iff_of_points (hs : P.struct = true) (hG : P.Completes G) {x : ℕ}
     obtain rfl := P.point_leaf hs hG hp hb hd
     exact ⟨hb, P.den_up hs hG hb hd h⟩
 
-/-- Loops are always licensed unless excluded, since they cross no boundary. -/
 theorem mem_topE_iff (hp : P.parent = []) (hc : ∀ x ∈ P.refs, x ∈ P.closedB) {x y : ℕ} (hx : P.isHolder x = true)
     (hy : P.isHolder y = true) (hxy : x ≠ y) : (x, y) ∈ P.topE ↔ (x, y) ∈ P.possible ∧ (x, y) ∉ P.excluded := by
   have hu : ∀ a b, a ∈ P.ups b ↔ a = b := fun a b => by

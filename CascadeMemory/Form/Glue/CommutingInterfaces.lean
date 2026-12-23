@@ -5,10 +5,10 @@ import CascadeMemory.Form.Glue.JoinInterface
 # Which interface glues two readings
 
 Let `f` and `g` agree on every case (`f (v i s) = g (v j s)`).  Two readings glue through them iff their co-occurrence
-`K` is difunctional and, on attained values, `f` and `g` identify what the join interface identifies.  So some
-commuting interface glues two readings iff `K` is difunctional, and which one is settled by `K`: to
-supply it is to supply that joint content.  `K` also settles which local sets are join-consistent and whether the
-two kernels permute.
+`K` is difunctional and, on attained values, `f` and `g` identify what the join interface identifies
+(`gluesThrough_iff`).  So some commuting interface glues two readings iff `K` is difunctional
+(`exists_gluesThrough_iff`).  `K` also settles which local sets are join-consistent and whether the two kernels permute
+(`permute_and_jimg_eq_congr`).
 -/
 
 set_option autoImplicit false

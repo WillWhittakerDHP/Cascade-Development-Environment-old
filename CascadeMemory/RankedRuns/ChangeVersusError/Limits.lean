@@ -1,23 +1,18 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.PresentReadings
 
 /-!
-# A011 critic-2 · Ranked runs: boundary witnesses (review of `sk5cgwj8`)
+# Ranked runs: boundary cases of the two-report threshold
 
-Nothing here is adopted.
-
-* `Graded.changed_vs_wrong_present`: on `Fin 3` with a graded law that forbids nothing and has no
-  product structure (`0 → 1` costs 1, every other change 5), the earlier report `{0}` and the
-  later report `{1, 2}` give different present attributions under "changed" (`{1}`) and "wrong"
-  (`{1, 2}`); in the full model at error cost 2 the present is `{1}` (`Graded.presentAttr_two_eq`).
-  So the closing sentence of the card's item 4 ("matters for the present only when the earlier
-  report carried information about something the law keeps fixed") is not a consequence of the
-  model: graded costs also carry the earlier report's information into the present.
-* `AllForbidden.changed_mostPlausible`: if the law forbids every step (staying included), every run
-  has rank `⊤`, and "changed" is among the most plausible even though change is forbidden and the
-  error costs are finite: `forbidden_change_forces_error` needs its hypothesis `c w w = 0`.
-* `Infallible.changed_mostPlausible_all_top`: with free staying, forbidden reconciling change and
-  both reports infallible, "changed" is among the most plausible, at rank `⊤` like every run
-  (the `⊤ ≤ ⊤` tie in `changed_mostPlausible_iff_of_refl`).
+* `Graded.changed_vs_wrong_present`: on `Fin 3` with a graded law that forbids nothing and has no product structure
+  (`0 → 1` costs 1, every other change 5), the earlier report `{0}` and the later report `{1, 2}` give different present
+  attributions under "changed" (`{1}`) and "wrong" (`{1, 2}`); in the full model at error cost 2 the present is `{1}`
+  (`Graded.presentAttr_two_eq`).
+* `AllForbidden.changed_mostPlausible`: if the law forbids every step (staying included), every run has rank `⊤`, and
+  "changed" is among the most plausible even though change is forbidden and the error costs are finite:
+  `forbidden_change_forces_error` needs its hypothesis `c w w = 0`.
+* `Infallible.changed_mostPlausible_all_top`: with free staying, forbidden reconciling change and both reports
+  infallible, "changed" is among the most plausible, at rank `⊤` like every run (the `⊤ ≤ ⊤` tie in
+  `changed_mostPlausible_iff_of_refl`).
 -/
 
 set_option autoImplicit false
@@ -64,7 +59,6 @@ theorem changed_mostPlausible :
   refine ⟨run2 false true, mostPlausible_iff.mpr ⟨?_, fun h' => by rw [rank_top, rank_top]⟩⟩
   exact ((TwoReport.violated_eq_empty_iff _).mpr ⟨rfl, rfl⟩).symm
 
-/-- Every run is most plausible (with its falsified reports). -/
 theorem all_best : best (law top) (reports {false} {true} 1 1) = Set.univ := by
   ext h; simp only [best, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
   intro h'; rw [rank_top, rank_top]

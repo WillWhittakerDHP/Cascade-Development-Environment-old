@@ -9,8 +9,9 @@ inner fixed point the union of its finite stages.  If moreover the finite-witnes
 holds at every admitted state, the outer one is the intersection of its finite iterates exactly when
 each state of that intersection has one bound on the inner stage that serves for every iterate.
 
-As for `V`, an enabled choice with an empty response set counts as success, so the readings here in
-terms of visits and returns to `G` assume that every enabled choice has a response.
+As for `V`, an enabled choice with an empty response set counts as success.  When every enabled choice has a
+response, each state of `recur M G` can reach a state of `G` with an enabled choice whose responses all lie in
+`recur M G` again (`recur_subset_reaches`).
 -/
 
 set_option autoImplicit false
@@ -30,9 +31,7 @@ def visit : Set S →o Set S where
   monotone' _ _ h := OrderHom.lfp.mono fun _ =>
     Set.union_subset_union_left _ (Set.inter_subset_inter_right _ ((P M).mono h))
 
-/-- The kernel of recurrent progress, `νX. μY. (G ∩ P X) ∪ P Y`.  An admitted state with a choice that only
-returns to it lies in the kernel `V` although nothing is achieved there; when every enabled choice has a
-response, `recur` keeps it only if it can reach `G`. -/
+/-- The kernel of recurrent progress, `νX. μY. (G ∩ P X) ∪ P Y`. -/
 def recur : Set S := OrderHom.gfp (visit M G)
 
 /-- The `n`-th inner stage: the visit to `G` comes within `n` states. -/
@@ -70,6 +69,17 @@ theorem visit_eq_iUnion (hfin : ∀ s c, M.en s c → (M.resp s c).Finite) (X : 
   · obtain ⟨n, hn⟩ := (hm.directed_le.exists_mem_subset_of_finset_subset_biUnion
       (s := (hfin s c hc).toFinset) (by simpa using h))
     exact Set.mem_iUnion.2 ⟨n + 1, visitStage_succ M G X n ▸ .inr ⟨ha, c, hc, by simpa using hn⟩⟩
+
+theorem recur_subset_reaches (hne : ∀ s c, M.en s c → (M.resp s c).Nonempty) :
+    recur M G ⊆ {s | ∃ t ∈ G ∩ P M (recur M G),
+      Relation.ReflTransGen (fun a b => ∃ c, M.en a c ∧ b ∈ M.resp a c) s t} := by
+  have h : visit M G (recur M G) = recur M G := (visit M G).map_gfp
+  refine h.ge.trans (OrderHom.lfp_le _ ?_)
+  rintro s (hs | ⟨-, c, hc, hr⟩)
+  · exact ⟨s, hs, .refl⟩
+  · obtain ⟨b, hb⟩ := hne s c hc
+    obtain ⟨t, ht, hbt⟩ := hr hb
+    exact ⟨t, ht, .head ⟨c, hc, hb⟩ hbt⟩
 
 theorem recur_eq_iInter_iff (hfw : ∀ s ∈ M.adm, FW M s)
     (hfin : ∀ s c, M.en s c → (M.resp s c).Finite) :

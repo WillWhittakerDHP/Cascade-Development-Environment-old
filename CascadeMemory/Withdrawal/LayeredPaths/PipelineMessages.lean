@@ -6,12 +6,9 @@ import CascadeMemory.Withdrawal.LayeredPaths.OneWayMessages
 A chain of tables over `k` boundary values stands between two valves.  Pass on the set of boundary values reachable
 from an open left valve, and let each table turn the set it receives into the next.  This decides at every cut whether
 both valves can be open (`bothOpen_through_append`).  It uses `2 ^ k` messages, and at no cut do fewer suffice, even
-when every entry of every table is promised to extend to a whole (`card_message_at_cut_ge`).  So the least messages at
-all cuts are sent together, with the promise and without.
-
-Under the promise the bound uses that all boundaries have the same number of values.  After a boundary with one value,
-one bit suffices at every later cut, because the set reached there is empty or consists of all boundary values that
-occur, and the recipient reads those off its own tables.
+when every entry of every table is promised to extend to a whole (`card_message_at_cut_ge`).  So the least number
+of messages is attained at all cuts together, with the promise and without.  Under the promise, whether the left valve
+can be open is enough at every cut after a boundary that takes one value (`bothOpen_after_single_boundary`).
 -/
 
 set_option autoImplicit false
@@ -77,5 +74,38 @@ theorem card_message_at_cut_ge {k : ℕ} {α : Type*} [Fintype α] (p q : ℕ)
     rw [← key, ← key A']
     exact iff_of_eq (congrArg (fun a => answer a (.replicate q Eq) (partner t)) e)
   simpa using Fintype.card_le_of_injective _ inj
+
+theorem through_append (cs ds : List (T → T → Prop)) :
+    through (cs ++ ds) = Relation.Comp (through cs) (through ds) := by
+  induction cs with
+  | nil => exact Relation.eq_comp.symm
+  | cons C cs ih => exact (congrArg (Relation.Comp C) ih).trans (Relation.comp_assoc).symm
+
+theorem bothOpen_after_single_boundary {L : Bool → T → Prop} {as bs ds : List (T → T → Prop)} {R : T → Bool → Prop}
+    (he : ChainExtends L (as ++ bs ++ ds) R) {t₀ : T} (h₀ : ∀ u s t, L u s → through as s t → t = t₀) :
+    BothOpen L (through (as ++ bs ++ ds)) R ↔ (∃ s, L true s) ∧ ∃ t t', through ds t t' ∧ R t' true := by
+  constructor
+  · rintro ⟨s, s', hs, h, hR⟩
+    rw [through_append] at h
+    obtain ⟨t, -, ht⟩ := h
+    exact ⟨⟨s, hs⟩, t, s', ht, hR⟩
+  rintro ⟨⟨s, hs⟩, t, t', ht, hR⟩
+  -- the recipient's value `t` occurs
+  obtain ⟨u, r, hr, hrt⟩ : ∃ u r, L u r ∧ through (as ++ bs) r t := by
+    cases ds with
+    | nil =>
+      obtain rfl : t = t' := ht
+      simpa using he.2.1 t true hR
+    | cons D ds =>
+      obtain ⟨t₁, hD, -⟩ := ht
+      exact (he.2.2 _ D ds rfl t t₁ hD).1
+  obtain ⟨s', _, h, -⟩ := he.1 true s hs
+  rw [through_append, through_append] at h
+  obtain ⟨_, ⟨a, ha, -⟩, -⟩ := h
+  rw [through_append] at hrt
+  obtain ⟨b, hb, hbt⟩ := hrt
+  obtain rfl := h₀ _ _ _ hs ha
+  obtain rfl := h₀ _ _ _ hr hb
+  exact ⟨s, t', hs, by rw [through_append, through_append]; exact ⟨t, ⟨b, ha, hbt⟩, ht⟩, hR⟩
 
 end Cascade.Withdrawal.LayeredPaths.Messages.OneWayCut

@@ -3,16 +3,15 @@ import CascadeMemory.Histories.JointReturns.PossibleRecords
 /-!
 # Possible records closed under beginnings
 
-If every beginning of a possible record is itself possible, do possible records that agree in pairs combine more
-often than in `PossibleRecords`?  They do not: for finitely many observers the condition is the same
-(`possiblePairsSuffice_iff_prefixClosed`), even for finite nonempty sets of records in which no kind occurs twice; so
-observers of `abc`, `abd`, `acd` and `bcd` fail.  Only the kind of failure changes: if everybody has a possible
-record, the empty history is compatible with all.  But it can be the only one, up to kinds nobody watches, though
-somebody has a nonempty possible record (`exists_prefixClosed_only_nil`).
+For finitely many observers, possible records that agree in pairs always combine exactly when they do under the further
+assumption that every beginning of a possible record is itself possible (`possiblePairsSuffice_iff_prefixClosed`), even
+for finite nonempty sets of records in which no kind occurs twice.  With this assumption, if everybody has a possible
+record, the empty history is compatible with all.  When possible records do not always combine, it can be the only
+one, up to kinds nobody watches, though somebody has a nonempty possible record (`exists_prefixClosed_only_nil`).
 
-Both obstructions to running intersection give a ring of kinds `c k` with an observer `o k` of each (`Ring`).
-Whoever watches of the ring what `o k` watches never sees `c k` first there.  Records with this property agree in
-pairs, while in a history some kind of the ring comes first.
+If no order has running intersection there is a ring of kinds `c k` with an observer `o k` of each (`Ring`,
+`exists_ring`).  In the counterexample, whoever watches of the ring what `o k` watches never sees `c k` first there.
+Records with this property agree in pairs, while in a history some kind of the ring comes first.
 -/
 
 set_option autoImplicit false
@@ -27,9 +26,9 @@ variable {L ι : Type} {A : ι → L → Prop}
 /-- Observer `i` watches every kind of `c` that observer `j` watches. -/
 def Covers {K : Type} (A : ι → L → Prop) (c : K → L) (j i : ι) : Prop := ∀ r, A j (c r) → A i (c r)
 
-/-- Finitely many kinds `c k`, each with an observer `o k` who watches it.  Of these kinds nobody watches more than `o k` does,
-and different `o k` do not watch the same ones.  A set of kinds containing with each `c r` another one that `o r`
-watches never meets those watched by `o s` in `c t` alone. -/
+/-- Finitely many kinds `c k`, each with an observer `o k` who watches it.  Of these kinds nobody watches more than
+`o k` does, and different `o k` do not watch the same ones.  A set of kinds containing with each `c r` another one that
+`o r` watches never meets those watched by `o s` in `c t` alone. -/
 structure Ring {K : Type} (A : ι → L → Prop) (c : K → L) (o : K → ι) (s t : K) : Prop where
   finite : Finite K
   injective : Function.Injective c
@@ -72,7 +71,8 @@ theorem Ring.of_circuit {n : ℕ} (hn : 3 ≤ n) {c : ZMod n → L} (h : Circuit
         · exact absurd (by linear_combination -h : (2 : ZMod n) = 0) h2
       · rfl
     simpa [or_comm] using he t h3
-  refine ⟨o, inferInstance, h.injective, ho', fun {k i} hi t ht => ?_, fun {k l} hkl => ?_, by simp, by simpa using ho 0,
+  refine ⟨o, inferInstance, h.injective, ho', fun {k i} hi t ht => ?_, fun {k l} hkl => ?_, by simp,
+    by simpa using ho 0,
     fun T hT hs => ?_⟩
   · rcases key (hi _ (ho k)) (hi _ (ho' k)) ht with rfl | rfl
     exacts [ho' _, ho _]
@@ -109,7 +109,8 @@ theorem Ring.of_missing_one {W : Finset L} (hc : 3 ≤ W.card) (hW : ∀ i, ∃ 
     rintro h rfl
     obtain ⟨x, hx, hix⟩ := hW (o k)
     exact hix (by_cases (fun h' : x = e (k + 1) => h' ▸ h) (ho k x hx))
-  refine ⟨fun k => e k, o, inferInstance, Subtype.val_injective.comp e.injective, by simp [see], fun {k i} hi r hr => ?_,
+  refine ⟨fun k => e k, o, inferInstance, Subtype.val_injective.comp e.injective, by simp [see],
+    fun {k i} hi r hr => ?_,
     fun {k l} hkl => ?_, h2, (see _ _).2 fun h => by simpa using (by linear_combination h : (1 : ZMod W.card) = 0),
     fun T hT hs => ?_⟩
   · rw [see]

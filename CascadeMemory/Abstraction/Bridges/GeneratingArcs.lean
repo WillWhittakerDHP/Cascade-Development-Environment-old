@@ -8,7 +8,8 @@ The unmediated arcs between distinct vertices are the arcs common to all subrela
 (`adjUnmediated_iff_generating`). With the strong components as blocks every block is strong
 (`blockStrong_of_components`), so `adjUnmediated_iff_coarse` applies to every arc between components. In a digraph with
 cycles the unmediated arcs need not generate the reachability, neither between components (`components_twoCrossings`)
-nor inside one (`cycle_generates_complete`).
+nor inside one: the complete digraph on three vertices has no unmediated arc (`triangle_not_adjUnmediated`), and a
+3-cycle in it already generates its reachability (`cycle_generates_complete`).
 -/
 
 set_option autoImplicit false
@@ -44,8 +45,6 @@ theorem blockStrong_of_components {f : V → β}
     have hap := hqp.head hac
     exact (ih hap).tail ⟨hac, ((hf p a).2 ⟨hpa, hap⟩).symm, ((hf p c).2 ⟨hpa.tail hac, hqp⟩).symm⟩
 
-/-- Arcs 0→1, 1→0, 0→2, 1→2, with components `{0,1}` and `{2}`: the coarse step is unmediated and both arcs over it are
-mediated, though every subrelation with the same reachability keeps one of them. -/
 theorem components_twoCrossings : let R : Fin 3 → Fin 3 → Prop := fun a b => a ≠ b ∧ a ≠ 2
     let f : Fin 3 → Fin 2 := ![0, 0, 1]
     (∀ p q, f p = f q ↔ ReflTransGen R p q ∧ ReflTransGen R q p) ∧ AdjUnmediated (Coarse R f) (f 0) (f 2) ∧
@@ -72,8 +71,6 @@ theorem components_twoCrossings : let R : Fin 3 → Fin 3 → Prop := fun a b =>
       fin_cases a
       exacts [.inl ha, .inr ha, absurd rfl this.1]
 
-/-- A 3-cycle generates the reachability of the complete digraph on three vertices, in which no arc is unmediated
-(`triangle_not_adjUnmediated`). -/
 theorem cycle_generates_complete : ∀ a b : Fin 3, ReflTransGen (fun a b : Fin 3 => b = a + 1) a b := by
   intro a b
   have : b = a ∨ b = a + 1 ∨ b = a + 1 + 1 := by revert a b; decide

@@ -14,10 +14,14 @@ A *partial criterion* on `X1 × X2 × X3` is an admitted set `Γ` and a verdict
   different verdicts.
 
 Results:
-1. `structure_and1_or2`, `splits_of_structure12`, `and1_or2_iff_structure`.
-2. `three_values_of_and1_or1`, `bool_not_flip1_and_flip23`.
-3. `Ternary.*` : the separating example on `Fin 3 × Bool × Bool`.
-4. `Bool3.classification` : the Boolean three-bit classification.
+1. `and1_or2_iff_structure`: an AND split along `{1}` and an OR split along `{2}` exist iff `Structure12` holds for some
+   predicates.
+2. `three_values_of_and1_or1`: AND and OR splits along `{1}`, a flip in coordinate 1 and one in coordinate 2 or 3 force
+   three values of `X1`, so `X1 = Bool` excludes them (`bool_not_flip1_and_flip23`).
+3. `Ternary.separating`: with `X1 = Fin 3` both splits along `{1}` and all three flips coexist.
+4. `Bool3.classification`: on three bits, a proper AND split, a proper OR split and flips in all coordinates exist
+   together iff the criterion has a role form (`Bool3.RoleForm`); its verdict is then the majority of the three
+   oriented bits on `Γ` (`Bool3.RoleForm.majority`).
 -/
 
 namespace Cascade.Form.Splits.RelativeSplit
@@ -95,8 +99,6 @@ def Flip3 (Γ : Set (X1 × X2 × X3)) (Q : X1 × X2 × X3 → Bool) : Prop :=
 
 variable {Γ : Set (X1 × X2 × X3)} {Q : X1 × X2 × X3 → Bool}
 
-/-- The only proper partition of three coordinates other than the three `{i}|rest`
-ones is `{1}|{2}|{3}`, and a split along it coarsens to all three. -/
 theorem AndSplitFine.coarsen (h : AndSplitFine Γ Q) :
     AndSplit1 Γ Q ∧ AndSplit2 Γ Q ∧ AndSplit3 Γ Q := by
   obtain ⟨a, b, c, h⟩ := h
@@ -138,8 +140,6 @@ theorem structure_and1_or2 {L : X1 → Bool} {g : X2 → X3 → Bool} {H : X2 �
   revert r l h gg qq
   decide
 
-/-- Converse: the structure conditions give both splits, with the same singleton
-predicates `L`, `H` and modified residuals `H || g`, `L && q`. -/
 theorem splits_of_structure12 {L : X1 → Bool} {H : X2 → Bool} {g : X2 → X3 → Bool}
     {q : X1 → X3 → Bool} (hS : Structure12 Γ Q L H g q) :
     (∀ x ∈ Γ, Q x = (L x.1 && (H x.2.1 || g x.2.1 x.2.2))) ∧
@@ -197,9 +197,6 @@ theorem split_of_flip1 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
   · exact ⟨a, a', e1, e2, e3, e4⟩
   · exact ⟨a', a, e1, e2, e3, e4⟩
 
-/-- AND and OR splits along the same partition `{1}|{2,3}`
-together with flips in coordinate 1 and in coordinate 2 or 3 force three distinct
-values of `X1`. -/
 theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 : Flip1 Γ Q)
     (h23 : Flip2 Γ Q ∨ Flip3 Γ Q) : ∃ u v w : X1, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
   obtain ⟨L, g, hA⟩ := hA
@@ -209,8 +206,6 @@ theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 
   obtain ⟨v, w, hv1, hv2, hw1, hw2⟩ := split_of_flip1 hA hO h1
   refine ⟨u, v, w, ?_, ?_, ?_⟩ <;> rintro rfl <;> simp_all
 
-/-- With `X1 = Bool`, AND and OR splits along the same partition
-`{1}|{2,3}` exclude having flip witnesses for coordinate 1 and for coordinate 2 or 3. -/
 theorem bool_not_flip1_and_flip23 {Γ : Set (Bool × X2 × X3)} {Q : Bool × X2 × X3 → Bool}
     (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) : ¬ (Flip1 Γ Q ∧ (Flip2 Γ Q ∨ Flip3 Γ Q)) := by
   rintro ⟨h1, h23⟩
@@ -246,8 +241,6 @@ theorem flip2 : Flip2 Γ3 Q3 :=
 theorem flip3 : Flip3 Γ3 Q3 :=
   ⟨0, false, false, true, by unfold Γ3; decide, by unfold Γ3; decide, by decide⟩
 
-/-- All three flip witnesses coexist with AND and OR splits along `{1}|{2,3}` when
-`X1` has three values: the Bool hypothesis of `bool_not_flip1_and_flip23` is needed. -/
 theorem separating : AndSplit1 Γ3 Q3 ∧ OrSplit1 Γ3 Q3 ∧ Flip1 Γ3 Q3 ∧ Flip2 Γ3 Q3 ∧ Flip3 Γ3 Q3 :=
   ⟨and1, or1, flip1, flip2, flip3⟩
 
@@ -471,7 +464,7 @@ theorem excl_at {i m : Fin 3} (hA : AndAt Γ Q i) (hO : OrAt Γ Q i) (fi : FlipA
 
 /-! ### Role form -/
 
-/-- Oriented role bit: coordinate `i` read with polarity `p`. -/
+/-- Coordinate `i` read with polarity `p`. -/
 abbrev ori (p : Bool) (i : Fin 3) (x : B3) : Bool := xor p (crd i x)
 
 /-- Roles `ℓ = i`, `h = j`, `z = k` with polarities `pl ph pz`: on `Γ`, `H → L` and
@@ -505,7 +498,6 @@ theorem bool_and_or_swap : ∀ l h z : Bool, (h = true → l = true) →
 theorem bool_majority : ∀ l h z : Bool, (h = true → l = true) →
     (l && (h || z)) = ((l && h) || (l && z) || (h && z)) := by decide
 
-/-- On `Γ`, a role form's verdict is the majority of the three oriented role bits. -/
 theorem RoleForm.majority {i j k : Fin 3} {pl ph pz : Bool}
     (hR : RoleForm Γ Q i j k pl ph pz) : ∀ x ∈ Γ,
     Q x = ((ori pl i x && ori ph j x) || (ori pl i x && ori pz k x) ||
@@ -514,8 +506,6 @@ theorem RoleForm.majority {i j k : Fin 3} {pl ph pz : Bool}
   obtain ⟨h1, h2⟩ := hR.1 x hx
   rw [h2]; exact bool_majority _ _ _ h1
 
-/-- Forward direction, index-generic: an AND split along `{i}`, an OR split along `{j}`
-(`i ≠ j`) and flips in all three coordinates give a role form. -/
 theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hA : AndAt Γ Q i) (hO : OrAt Γ Q j) (fi : FlipAt Γ Q i) (fj : FlipAt Γ Q j)
     (fk : FlipAt Γ Q k) : ∃ pl ph pz, RoleForm Γ Q i j k pl ph pz := by
@@ -617,7 +607,6 @@ theorem roleForm_of_splits {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     · exact ⟨x0, hx0, hl, hh, h1⟩
   exact ⟨pl, ph, pz, hU, row001, rowsH.1, row101, rowsH.2⟩
 
-/-- Converse direction, index-generic. -/
 theorem splits_of_roleForm {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     {pl ph pz : Bool} (hR : RoleForm Γ Q i j k pl ph pz) :
     AndAt Γ Q i ∧ OrAt Γ Q j ∧ FlipAt Γ Q i ∧ FlipAt Γ Q j ∧ FlipAt Γ Q k := by
@@ -652,11 +641,6 @@ theorem splits_of_roleForm {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk 
     refine ⟨x2, hx2, crd k x3, by rw [e]; exact hx3, ?_⟩
     rw [e, (hU x3 hx3).2, (hU x2 hx2).2, a2, b2, c2, a3, b3, c3]; decide
 
-/-- The Boolean three-bit classification. A partial criterion on
-`Bool × Bool × Bool` has a proper relative AND split, a proper relative OR split and
-flip witnesses in all three coordinates iff there are distinct coordinates `i j k`
-(roles `ℓ, h, z`) and polarities with `H → L` and `Q = L && (H || Z)` on `Γ`, and `Γ`
-containing the rows `(L,H,Z) = 001, 100, 101, 110`. -/
 theorem classification (Γ : Set B3) (Q : B3 → Bool) :
     ((AndSplit1 Γ Q ∨ AndSplit2 Γ Q ∨ AndSplit3 Γ Q) ∧
       (OrSplit1 Γ Q ∨ OrSplit2 Γ Q ∨ OrSplit3 Γ Q) ∧

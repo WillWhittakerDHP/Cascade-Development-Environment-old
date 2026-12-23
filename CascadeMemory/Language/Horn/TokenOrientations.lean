@@ -1,4 +1,6 @@
 import CascadeMemory.Language.Horn.ComplementTokens
+import Mathlib.Data.Fintype.Pi
+import Mathlib.Data.Fintype.Prod
 
 /-!
 # Complement tokens under every orientation
@@ -96,7 +98,8 @@ theorem necessity_decider_iff :
   have hne : encoded.Nonempty := ⟨_, mem_encoded_iff.2 ⟨fun _ => true, rfl, rfl⟩⟩
   refine ⟨fun h => ?_, fun h => ⟨_, fun χ hχ => Clause.horn_forall_iff h hne hχ _⟩⟩
   by_contra hH
-  have : ∃ r s, (∀ v : Bool → Bool, (v false || v true) = true → decide (v r.1 = r.2) = pol r ∨ decide (v s.1 = s.2) = pol s) ∧
+  have : ∃ r s, (∀ v : Bool → Bool, (v false || v true) = true → decide (v r.1 = r.2) = pol r ∨
+        decide (v s.1 = s.2) = pol s) ∧
       (¬ ∀ v : Bool → Bool, (v false || v true) = true → decide (v r.1 = r.2) = pol r) ∧
       ¬ ∀ v : Bool → Bool, (v false || v true) = true → decide (v s.1 = s.2) = pol s := by
     rw [encoding_horn_iff] at hH
@@ -114,7 +117,8 @@ theorem possibility_decider_iff :
   by_contra hH
   have : ∃ r s, (∃ v : Bool → Bool, (v false || v true) = true ∧ decide (v r.1 = r.2) = pol r) ∧
       (∃ v : Bool → Bool, (v false || v true) = true ∧ decide (v s.1 = s.2) = pol s) ∧
-      ¬ ∃ v : Bool → Bool, (v false || v true) = true ∧ decide (v r.1 = r.2) = pol r ∧ decide (v s.1 = s.2) = pol s := by
+      ¬ ∃ v : Bool → Bool, (v false || v true) = true ∧ decide (v r.1 = r.2) = pol r ∧
+        decide (v s.1 = s.2) = pol s := by
     rw [encoding_horn_iff] at hH
     clear h; revert pol; decide
   obtain ⟨r, s, ⟨v, hv, h1⟩, ⟨w, hw, h2⟩, h3⟩ := this

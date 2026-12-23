@@ -7,11 +7,11 @@ If every letter of a part changes its state, one fixed joint state recurs in eve
 at two fixed cuts, which every joint word passes (`certainState_iff_identifiedReturn`); `identifiedReturn_iff` gives
 these as a condition on cuts.  Without the condition on letters this fails: `Examples.ReturnGrades.ex2_not_identified`.
 
-The reason is that some joint word meets the state at unavoidable cuts only (`exists_realizes_unavoidable`).  Between
-two shared letters the consistent cuts form a rectangle, whose corners are unavoidable.  A state of one part does not
-hold at two successive places, so one of the first two columns and one of the last two rows are free of the given
-state, and a path can follow these from corner to corner.  `avoiding_step` is one step of such a path, for counts `a`
-and `b` of the shared letters in the prefixes of two words; `exists_realizes_within` turns the steps into a word.
+Under that condition some joint word meets a given state at unavoidable cuts only (`exists_realizes_unavoidable`).
+Between two shared letters the consistent cuts form a rectangle, whose corners are unavoidable.  A state of one part
+does not hold at two successive places, so one of the first two columns and one of the last two rows are free of the
+given state, and a path can follow these from corner to corner.  `avoiding_step` is one step of such a path, for counts
+`a` and `b` of the shared letters in the prefixes of two words; `exists_realizes_within` turns the steps into a word.
 -/
 
 set_option autoImplicit false

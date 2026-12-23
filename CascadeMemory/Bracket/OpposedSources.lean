@@ -5,12 +5,12 @@ import Mathlib.Tactic
 # Two opposed sources behind gates
 
 The bracket theorem decides a family of gate settings at its ends when the question is monotone in the setting and the
-end settings belong to the family, that is, have an operating point.  Where the end test goes wrong, one of these
-hypotheses fails and not the theorem.  Here a node with a positive load conductance is fed through two gates and equal
-positive resistances by sources `E` and `-E`.  If `E ≠ 0`, "the potential is zero" is monotone in no product order of
-the gates (`potential_zero_not_mono`).  If `0 ≤ E`, the signed potential rises with one gate and falls with the other
-(`potential_ge_mono`), so its thresholds are decided at the ends of that order.  A gate that shorts an ideal source
-`E ≠ 0` has no operating point when closed, so the closed end is not in the family (`shorted_settings`).
+end settings belong to the family, that is, have an operating point.  Here a node with a positive load conductance is
+fed through two gates and equal positive resistances by sources `E` and `-E`.  If `E ≠ 0`, "the potential is zero" is
+monotone in no product order of the gates (`potential_zero_not_mono`).  If `0 ≤ E`, the signed potential rises with one
+gate and falls with the other (`potential_ge_mono`), so its thresholds are decided at the ends of that order.  A gate
+that shorts an ideal source `E ≠ 0` has no operating point when closed, so the closed end is not in the family
+(`shorted_settings`).
 -/
 
 set_option autoImplicit false

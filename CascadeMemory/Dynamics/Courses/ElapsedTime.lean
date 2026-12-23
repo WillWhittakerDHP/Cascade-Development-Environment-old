@@ -3,9 +3,9 @@ import CascadeMemory.Dynamics.Courses.Excursions
 /-!
 # Runs and courses of known length
 
-A run of a labelled system is a course of its unlabelled steps with the elapsed time forgotten.  So a condition
-holds throughout every run from `x` to `z` iff, for every `n`, it holds throughout every course of `n` steps
-from `x` to `z`: the criterion `Runs.between_iff` is `timed_between_iff` for all elapsed times together.
+A run of a labelled system is a course of its unlabelled steps with the elapsed time forgotten
+(`reach_iff_exists_reachIn`).  A condition holds throughout every run from `x` to `z` iff, for every `n`, it holds
+throughout every course of `n` steps from `x` to `z` (`between_iff_forall_timed`).
 -/
 
 set_option autoImplicit false
@@ -13,11 +13,12 @@ set_option autoImplicit false
 namespace Cascade.Dynamics.Courses
 
 open Cascade.Dynamics.Runs
+open Bisimulation (LTS)
 
 variable {X L : Type} (S : LTS X L)
 
 theorem reach_iff_exists_reachIn (x z : X) :
-    Reach S x z ↔ ∃ n, ReachIn (fun x y => ∃ a, S.step x a y) n x z := by
+    Reach S x z ↔ ∃ n, ReachIn (fun x y => ∃ a, S.step a x y) n x z := by
   constructor
   · rintro ⟨w, h⟩
     induction h with
@@ -36,7 +37,7 @@ theorem reach_iff_exists_reachIn (x z : X) :
 
 theorem between_iff_forall_timed (C : X → Prop) (x z : X) :
     (∀ w y, Visits S x w z y → C y) ↔ ∀ n (s : ℕ → X), s 0 = x → s n = z →
-      PathIn (fun x y => ∃ a, S.step x a y) n s → ∀ k ≤ n, C (s k) := by
+      PathIn (fun x y => ∃ a, S.step a x y) n s → ∀ k ≤ n, C (s k) := by
   simp only [between_iff, timed_between_iff, reach_iff_exists_reachIn]
   constructor
   · rintro h n ⟨k, y, -, hy, h₁, h₂⟩

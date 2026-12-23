@@ -1,16 +1,13 @@
 import CascadeMemory.Settling.Strategies.Settleability
 
 /-!
-# A009 — free access: pointwise settling yields uniform settling by reading everything
+# From a strategy for each case to one for all, with finite access
 
-(Copied from workspace `a009-settle-c`, file `A009/FreeAccess.lean`, for commission B011; only the
-import path changed.)
-
-
-With deterministic, non-disturbing tests, if every case has a successful course using tests from a
-finite set `A`, then the single strategy "read every test in `A`, then answer" settles uniformly,
-within `A.card` readings. The point is that the cell of `x` under *all* tests of `A` is contained in
-the cell of `x` along any course using tests of `A`, and warrant is antitone in the family.
+If every case has a successful strategy with tests from a finite set `A`, and some response exists, then reading every
+test of `A` and answering settles the family, within `A.card` readings (`settleable_of_pointSettleable`): the cases that
+agree with `x` on all of `A` lie in the cell of `x` along any strategy with tests from `A` (`settlesAt_full_cell`).  So
+pointwise and uniform settleability coincide once the allowance is at least `A.card`
+(`pointSettleable_iff_settleable_of_card_le`).
 -/
 
 namespace Cascade.Settling.FreeAccess
@@ -19,14 +16,12 @@ open Settling _root_.Inquiry.Resolution
 
 variable {X Y ι O : Type}
 
-/-- **Key lemma.** If `σ` (asking only tests in `A`) succeeds at `x`, then some response is
-acceptable on every case of `Γ` that agrees with `x` on all tests in `A`. -/
 theorem settlesAt_full_cell (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
     ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within A n → settlesAt R t σ Γ x →
       ∃ y, ∀ x' ∈ Γ, (∀ i ∈ A, t i x' = t i x) → R x' y := by
   intro σ
   induction σ with
-  | stop y => intro n Γ x _ h; exact ⟨y, fun x' hx' _ => h x' hx'⟩
+  | done y => intro n Γ x _ h; exact ⟨y, fun x' hx' _ => h x' hx'⟩
   | ask i k ih =>
     intro n Γ x hw h
     cases n with
@@ -36,8 +31,6 @@ theorem settlesAt_full_cell (R : X → Y → Prop) (t : ι → X → O) (A : Set
       obtain ⟨y, hy⟩ := ih (t i x) n _ x (hk _) h
       exact ⟨y, fun x' hx' hag => hy x' ⟨hx', hag i hiA⟩ hag⟩
 
-/-- Reading every test of the list `L` (all in `A`), then answering, settles `Γ` provided each
-case has a response acceptable on its full `L`-agreement class within `Γ`. -/
 theorem settleable_readAll [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (A : Set ι)
     (L : List ι) : (∀ i ∈ L, i ∈ A) → ∀ (Γ : Set X),
       (∀ x ∈ Γ, ∃ y, ∀ x' ∈ Γ, (∀ i ∈ L, t i x' = t i x) → R x' y) →
@@ -64,9 +57,6 @@ theorem settleable_readAll [Nonempty Y] (R : X → Y → Prop) (t : ι → X →
     · rw [hx'.2, hxo]
     · exact hag j hj
 
-/-- **Free access.** For deterministic non-disturbing tests and a finite accessible set `A`,
-pointwise settleability with any allowance `n` gives uniform settleability within `A.card`
-readings (read every test of `A`, then answer). -/
 theorem settleable_of_pointSettleable [Nonempty Y] (R : X → Y → Prop)
     (t : ι → X → O) (A : Finset ι) (n : ℕ) (Γ : Set X) :
     PointSettleable R t (↑A : Set ι) n Γ → Settleable R t (↑A : Set ι) A.card Γ := by
@@ -80,8 +70,6 @@ theorem settleable_of_pointSettleable [Nonempty Y] (R : X → Y → Prop)
   exact ⟨y, fun x' hx' hag => hy x' hx' (fun i hi =>
     hag i (Finset.mem_toList.2 (Finset.mem_coe.1 hi)))⟩
 
-/-- Hence, with finite access, pointwise and uniform settleability coincide once the allowance
-reaches `A.card`. -/
 theorem pointSettleable_iff_settleable_of_card_le [Nonempty Y] (R : X → Y → Prop)
     (t : ι → X → O) (A : Finset ι) (n : ℕ) (Γ : Set X) (hn : A.card ≤ n) :
     PointSettleable R t (↑A : Set ι) n Γ ↔ Settleable R t (↑A : Set ι) n Γ :=
@@ -89,12 +77,12 @@ theorem pointSettleable_iff_settleable_of_card_le [Nonempty Y] (R : X → Y → 
       (settleable_of_pointSettleable R t A n Γ h),
     settleable_pointSettleable R t _ n Γ⟩
 
-/-- The `Gap` example of `Settling/Strategies/Settleability.lean` is consistent with free access:
-pointwise settleable with one reading, hence uniformly settleable with `card univ = 3` readings (in
-fact 2 suffice). -/
-example : Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t (↑(Finset.univ : Finset (Fin 3)) : Set (Fin 3)) 3
+/-- Three cases, each settleable by a strategy with one reading, are settled by one strategy with three readings. -/
+example : Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t
+    (↑(Finset.univ : Finset (Fin 3)) : Set (Fin 3)) 3
     (Set.univ : Set (Fin 3)) := by
-  have h := settleable_of_pointSettleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t Finset.univ 1 Set.univ
+  have h := settleable_of_pointSettleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t
+    Finset.univ 1 Set.univ
     (by rw [Finset.coe_univ]; exact Examples.PointVersusUniform.point)
   simpa using h
 

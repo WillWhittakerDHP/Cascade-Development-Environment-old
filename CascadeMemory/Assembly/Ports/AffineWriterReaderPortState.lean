@@ -6,10 +6,10 @@ open Cascade.Assembly.Ports.AffineWriterReader (Cons Rd St W rport wport)
 /-!
 # Value preservation versus port-state preservation for an affine writer
 
-`AffineWriterReader.preserved_iff` is about the assembled *value* `v`: it equals the unloaded value `E` iff `R g = 0`.
-If the writer's operating point is read as its port state `(v, i)`, the unloaded operating point is `(E, 0)` and the
-assembly preserves it iff `g = 0` (`portState_preserved_iff`).  For an ideal writer `R = 0` with `g = 1` the value is
-preserved and the port state is not (`ideal_writer_value_not_portState`).
+Over an ordered field, let `0 ≤ R`, `0 ≤ g` and `E ≠ 0`.  The assembled value `v` is the unloaded value `E` iff `R g =
+0` (`AffineWriterReader.preserved_iff`).  The assembled port state `(v, i)` of the writer is the unloaded one, `(E, 0)`,
+iff `g = 0` (`portState_preserved_iff`).  For an ideal writer `R = 0` with `g = 1` the value is preserved and the port
+state is not (`ideal_writer_value_not_portState`).
 -/
 
 namespace Cascade.Assembly.Ports.AffineWriterReader

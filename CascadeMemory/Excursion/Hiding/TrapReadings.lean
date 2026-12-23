@@ -5,25 +5,23 @@ import Mathlib.Data.ENat.Basic
 # Which trap depths a list of readings distinguishes
 
 A trap of unknown depth loses water step by step and is read as dry or wet at the dates of `N`.  With unit loss and
-exact readings the horizon `h` leaves `h + 2` classes of depths (`horizon_classes`).  So although the reading has two
-values, no number of steps suffices to distinguish all depths, unlike for a hidden parameter that never changes
-(`Observation.Recovery.ConstantHiddenParameter`).  When each step may lose any amount from `l` to `u`,
-two depths `d ≤ e` never give the same exact readings exactly when at some date of `N` depth `d` is certainly dry and
-depth `e` certainly wet.
+exact readings the horizon `h` leaves `h + 2` classes of depths (`horizon_classes`), so no number of steps suffices to
+distinguish all depths.  When each step may lose any amount from `l` to `u`, two depths `d ≤ e` never give the same
+exact readings exactly when at some date of `N` depth `d` is certainly dry and depth `e` certainly wet
+(`always_distinguished_iff`).
 
-When the loss depends on the depth in any way that keeps a dry trap dry, an exact record is a cut of `N` at the first
-dry date, which may be infinite (`exact_reading_iff`), and the possible first dry dates follow the law step by step
-(`firstDry_zero`, `firstDry_succ`).  So two depths can share a record exactly when they have possible first dry dates
-that no date of `N` separates (`share_reading_iff`).  The criterion by a single date belongs to the uniform range from
-`l` to `u`: in general two depths may share no record although at no date is one certainly dry and the other certainly
-wet (`no_single_date`), as when one is first dry at 1 or 3 and the other at 2.
+When the loss depends on the depth in any way that keeps a dry trap dry, an exact record, with `W` the set of dates
+that read dry, is a cut of `N` at the first dry date, which may be infinite (`exact_reading_iff`), and the possible
+first dry dates follow the law step by step (`firstDry_zero`, `firstDry_succ`).  So two depths can share a record
+exactly when they have possible first dry dates that no date of `N` separates (`share_reading_iff`).  The criterion by
+a single date is for the uniform range from `l` to `u`: in general two depths may share no record although at no date
+is one certainly dry and the other certainly wet (`no_single_date`).
 
-For any law under which a dry trap stays dry, and which lets every depth go on, one-sided
-errors never force a difference: if a wet trap may read dry, two depths have the same possible readings at finitely many
-dates exactly when at each date either both or neither can still be wet, and if a dry trap may read wet, exactly when at
-each date either both or neither can already be dry.  If both errors may occur at any date, every reading is possible.
-
-That a physical trap follows such a law is a premise about it, which nothing here supplies.
+One-sided errors (`same_readings_iff_of_one_sided`): let the law keep a dry trap dry and let every depth go on.  If a
+wet trap may read dry, two depths have the same possible readings at finitely many dates exactly when at each date
+either both or neither can still be wet; there `W` is the set of dates that read wet and `P` is `· ≠ 0`.  If a dry
+trap may read wet, exactly when at each date either both or neither can already be dry; there `W` is the set of dates
+that read dry and `P` is `· = 0`.
 -/
 
 set_option autoImplicit false
@@ -181,7 +179,6 @@ theorem firstDry_succ {R : ℕ → ℕ → Prop} (d : ℕ) (t : ℕ∞) :
       | zero => simpa using hd
       | succ n => exact (h n).trans (hs n).symm
 
-/-- `W` is the set of dates that read dry. -/
 theorem exact_reading_iff {R : ℕ → ℕ → Prop} (h0 : ∀ m, R 0 m → m = 0) (d : ℕ) (N W : Set ℕ) :
     (∃ c, Course R d c ∧ ∀ n ∈ N, n ∈ W ↔ c n = 0) ↔ ∃ t, FirstDry R d t ∧ ∀ n ∈ N, n ∈ W ↔ t ≤ (n : ℕ∞) := by
   constructor
@@ -228,8 +225,6 @@ theorem no_single_date : ∃ R : ℕ → ℕ → Prop, (∀ a b, R a b → b ≤
     have := h.2 _ h4
     grind
 
-/-- `W` is the set of dates that read wet when only a wet trap reads wet (`P` is `· ≠ 0`), and of dates that read dry
-when only a dry trap reads dry (`P` is `· = 0`).  The opposite reading then says nothing. -/
 theorem same_readings_iff_of_one_sided {R : ℕ → ℕ → Prop} (h0 : ∀ m, R 0 m → m = 0) (hR : ∀ d, ∃ c, Course R d c)
     {P : ℕ → Prop} (hP : P = (· ≠ 0) ∨ P = (· = 0)) (d e : ℕ) (N : Finset ℕ) :
     (∀ W : Set ℕ, (∃ c, Course R d c ∧ ∀ n ∈ N, n ∈ W → P (c n)) ↔ ∃ c, Course R e c ∧ ∀ n ∈ N, n ∈ W → P (c n)) ↔

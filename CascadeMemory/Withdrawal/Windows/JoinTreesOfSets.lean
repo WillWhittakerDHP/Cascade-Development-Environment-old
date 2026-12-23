@@ -9,20 +9,13 @@ A finite tree `G` whose nodes carry schemas `S` with running intersection and se
 the schemas only.  `K` and `V` may be infinite.  The semijoin pass towards a node leaves there exactly the tuples that
 agree on its schema with a member of the full join (`survives_iff`).
 
-Let every window read only the schema of one node, and let the relation of a node be all tuples that its enforced windows
-allow.  The pass then leaves at any node the tuples that agree on its schema with a member of `J(D)`
-(`survives_iff_mem_J`).  Withdrawing windows only enlarges relations, up to all tuples at a node with no enforced window:
-the tree, the schemas and running intersection are those with nothing withdrawn, so one tree whose schemas contain all
-window scopes and the coordinates asked about serves every `D`.  For finite `V` and finite lists of tuples this is
-`Cascade.JoinTree.exists_relations`, also with several windows at a node; `Relaxation.exact_at_withdrawn` has one window
-at each node.
+Let every window `i` read only the schema of one node `b i`, and let the relation of a node be all tuples that its
+enforced windows allow.  The pass then leaves at any node the tuples that agree on its schema with a member of `J(D)`,
+for every set `D` of withdrawn windows (`survives_iff_mem_J`).
 
-A node can instead be deleted by joining its other neighbours to one of them, `m` (`rehang`).  This keeps running
-intersection iff `m` has every coordinate that two of the others share (`running_rehang_iff`).  At the centre of
-`Relaxation.Scheme.star` no choice of `m` does.  Other notions of acyclicity are kept when hyperedges are deleted.  A tree
-with running intersection in which some schema contains each hyperedge is also one for fewer hyperedges, so treewidth
-does not grow; and the incidence graph of fewer hyperedges is a subgraph, so it has no cycle if the first had none
-(`SimpleGraph.IsAcyclic.anti`).
+A node can be deleted by joining its other neighbours to one of them, `m` (`rehang`).  This keeps running intersection
+iff `m` has every coordinate that two of the others share (`running_rehang_iff`).  Deleting a node can leave schemas
+that no join tree carries (`Relaxation.Scheme.not_hereditary`).
 -/
 
 set_option autoImplicit false
@@ -108,11 +101,11 @@ theorem survives_iff [Finite N] (hG : G.IsTree) (hS : Running G S) {R : N → Se
     have all : ∀ m a, b ≤ G.dist p a + m → Survives G S R p a u := by
       intro m
       induction m with
-      | zero => exact fun a ha => ⟨fun _ => u, hu a, fun c _ h => absurd (hb ⟨c, rfl⟩) (by omega), fun _ _ _ _ _ _ => rfl⟩
+      | zero =>
+        exact fun a ha => ⟨fun _ => u, hu a, fun c _ h => absurd (hb ⟨c, rfl⟩) (by omega), fun _ _ _ _ _ _ => rfl⟩
       | succ m ih => exact fun a ha => ⟨fun _ => u, hu a, fun c _ h => ih c (by omega), fun _ _ _ _ _ _ => rfl⟩
     exact ⟨fun _ => u, hR p u t hut (hu p), fun c _ _ => all b c (by omega), fun c _ _ k hk _ => hut k hk⟩
 
-/-- `b i` is the node that holds the window `i`. -/
 theorem survives_iff_mem_J [Finite N] (hG : G.IsTree) (hS : Running G S) {ι W : Type} {π : ι → (K → V) → W} {b : ι → N}
     (hπ : ∀ i x y, (∀ k ∈ S (b i), x k = y k) → π i x = π i y) (E : ι → Set W) (D : Set ι) {p : N} {t : K → V} :
     Survives G S (fun n => {x | ∀ i ∉ D, b i = n → π i x ∈ E i}) p p t ↔
@@ -151,7 +144,8 @@ theorem running_rehang_iff (hG : G.IsAcyclic) (hS : Running G S) {n m : N} (hm :
     let H := (rehang G n m).induce {v : {v // v ≠ n} | k ∈ S v}
     have near {a b} (ha : G.Adj n a) (hb : G.Adj n b) (hka : k ∈ S a) (hkb : k ∈ S b) :
         H.Reachable ⟨⟨a, ha.ne'⟩, hka⟩ ⟨⟨b, hb.ne'⟩, hkb⟩ := by
-      have fan {c} (hc : G.Adj n c) (hkc : k ∈ S c) (hkm : k ∈ S m) : H.Reachable ⟨⟨m, hm.ne'⟩, hkm⟩ ⟨⟨c, hc.ne'⟩, hkc⟩ := by
+      have fan {c} (hc : G.Adj n c) (hkc : k ∈ S c) (hkm : k ∈ S m) :
+          H.Reachable ⟨⟨m, hm.ne'⟩, hkm⟩ ⟨⟨c, hc.ne'⟩, hkc⟩ := by
         by_cases e : m = c
         · subst e; rfl
         · exact Adj.reachable (by simp [H, rehang, e, hc])

@@ -6,13 +6,12 @@ import Mathlib.Data.List.Rotate
 # What depends on the order in which cells are numbered
 
 Two specifications that are listing extensions of each other have the same perspectives, classes and listed
-bearers, with the same classification of these; only the order of listing (and repetition) differs.  Their
-realized signatures are permutations of each other, and every permutation arises from reordering the listing alone
-(`exists_listing_sigs`).
-So a theorem proved for every `Spec` holds for every order of numbering; the generated organizations are
-isomorphic, with the blobs below `classBlobBound` fixed (`exists_iso`), and the marker `cellScope` is the same
-(`cellScope_eq`).  What depends on the order is which bearers a cell's number names: when there are at least two
-cells, every cell number loses a bearer under some reordering of the listing (`exists_cell_moves`).
+bearers, with the same classification of these; only the order of listing and repetition in it can differ.  Their
+realized signatures are permutations of each other (`sigs_perm`), and every permutation arises from reordering the
+listing alone (`exists_listing_sigs`).  The generated organizations are isomorphic, with the blobs below
+`classBlobBound` fixed (`exists_iso`), and the marker `cellScope` is the same (`cellScope_eq`).  Which bearers a cell's
+number names depends on the order: when there are at least two cells, every cell number loses a bearer under some
+reordering of the listing (`exists_cell_moves`).
 -/
 
 set_option autoImplicit false
@@ -50,7 +49,8 @@ theorem exists_perm_dedup_map {α β : Type*} [DecidableEq β] (f : α → β) {
         exact (this.2 ⟨a, ha, rfl⟩).resolve_left hn
     refine ⟨m.filter (fun a => decide (f a = s)) ++ m',
       (hp.append_left _).trans (List.filter_append_perm _ m), ?_⟩
-    have hr : (m.filter fun a => decide (f a = s)).map f = List.replicate (m.filter fun a => decide (f a = s)).length s :=
+    have hr : (m.filter fun a => decide (f a = s)).map f =
+        List.replicate (m.filter fun a => decide (f a = s)).length s :=
       List.eq_replicate_iff.2 ⟨by simp, by simp +contextual [eq_comm]⟩
     obtain ⟨a, ha, has⟩ := (h s).1 List.mem_cons_self
     have hf : a ∈ m.filter fun a => decide (f a = s) := by simp [ha, has]

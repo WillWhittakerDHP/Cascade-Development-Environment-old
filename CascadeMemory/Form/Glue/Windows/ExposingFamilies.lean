@@ -5,21 +5,20 @@ import CascadeMemory.Form.Glue.Windows.CompatibleWithoutWhole
 # How many windows show that a reading lies in no whole
 
 For a compatible family of local sets on a directed cover, in the full product, windows that countably many windows
-cover never expose an allowed reading: they can all be passed by an assignment extending it.  So a family that exposes
-an allowed reading has at least the least size of a family that is not countably covered.  For the labels of
-`Cofinality.labels` that size is exact, and for every compatible family a cofinal family of windows exposes every
-reading that lies in no whole.  On a directed cover of an uncountable set by finite windows the least uncovered family
-has size `ℵ₁` and the least cofinal one the number of points.  In the lamp installation the least uncovered family and
-the least exposing one have the size of the bounding number and the least cofinal one that of the dominating number
-(`CompatibleWithoutWhole.least_sizes`, `CompatibleWithoutWhole.least_cofinal_size`): what must come into view is an
-unbounded family, not a cofinal one.
+cover never expose an allowed reading: they can all be passed by an assignment extending it
+(`not_exposes_of_countablyCovered`).  So a family that exposes an allowed reading has at least the least size of a
+family that is not countably covered (`uncovered_le_exposing`).  For the labels of `Cofinality.labels` that size is
+exact (`labels_least_sizes`), and for every compatible family a cofinal family of windows exposes every reading that
+lies in no whole (`exposes_iff_of_cofinal`).  On a directed cover of an uncountable set by finite windows the least
+uncovered family has size `ℵ₁` and the least cofinal one the number of points (`least_sizes_of_finite`).  In the lamp
+installation the least uncovered family and the least exposing one have the size of the bounding number and the least
+cofinal one that of the dominating number (`CompatibleWithoutWhole.least_sizes`,
+`CompatibleWithoutWhole.least_cofinal_size`).
 
-For the same families, compatible and on a directed cover, but with the assignments restricted to a carrier, countably
-many windows can expose an allowed reading.  Every countable family
-is covered by an increasing sequence of windows (`countablyCovered_of_countable`, `Cofinality.exists_chain`), and an
-assignment, of any carrier, that passes the sequence passes the family (`passes_of_covered`).  So over any carrier a
-reading is exposed by some countable family exactly when it is exposed by some increasing sequence, and only a family
-that is not countably covered can expose more.
+For a compatible family, an assignment that passes the windows of `J` passes every window that lies in one of them
+(`passes_of_covered`).  So whatever the carrier of the assignments, a reading is exposed by countably many windows iff
+an increasing sequence of windows exposes it (`exists_countable_exposing_iff`).  Over a carrier other than the full
+product this can happen to an allowed reading of a compatible family (`countable_exposes_over_carrier`).
 -/
 
 set_option autoImplicit false
@@ -32,16 +31,7 @@ variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 
 export Cofinality (CountablyCovered)
 
-/-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`. This is exposure by a
-wider view only: windows are added to a fixed family on fixed constituents. It leaves out intervening or changing the
-conditions, windows that are uninformative, unreachable or closed to the inquirer, the choice among causes that are all
-possible, and reports that leave their decisive values to another source; contradictory local reports expose every
-reading, without showing which report is at fault. On finitely many directed windows that cover the constituents, no
-allowed reading of a compatible family is exposed (`not_exposes_of_countablyCovered`). There an allowed reading is
-exposed only when the local sets are not compatible, and the question is trivial, since the finitely many views are all
-there are: looking through every window settles it, though one further window need not. An inquiry with finitely many
-views therefore never meets the least sizes found below for infinite families of windows, and whether they say anything
-about actual inquiries is untested. -/
+/-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`. -/
 def Exposes (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) (i : ι) (z : ∀ p : U i, V p) (J : Set ι) : Prop :=
   ¬ ∃ g, res (U i) g = z ∧ ∀ j ∈ J, res (U j) g ∈ e j
 
@@ -88,6 +78,38 @@ theorem uncovered_le_exposing (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, 
     {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseCompatible U e) {i : ι} {z : ∀ p : U i, V p} (hz : z ∈ e i) :
     leastSize (¬ CountablyCovered U ·) ≤ leastSize (Exposes U e i z) :=
   leastSize_anti fun _ h hJ => not_exposes_of_countablyCovered hd hv hc hz hJ h
+
+theorem exists_countable_exposing_iff (hd : Directed (· ⊆ ·) U) {e : ∀ i, Set (∀ p : U i, V p)}
+    (hc : PairwiseCompatible U e) (S : Set (∀ p, V p)) {i : ι} {z : ∀ p : U i, V p} :
+    (∃ J : Set ι, J.Countable ∧ ¬ ∃ g ∈ S, res (U i) g = z ∧ ∀ j ∈ J, res (U j) g ∈ e j) ↔
+      ∃ F : ℕ → ι, Monotone (U ∘ F) ∧ ¬ ∃ g ∈ S, res (U i) g = z ∧ ∀ n, res (U (F n)) g ∈ e (F n) := by
+  have : Nonempty ι := ⟨i⟩
+  constructor
+  · rintro ⟨J, hJ, h⟩
+    obtain ⟨F, -, hF, hJF⟩ := Cofinality.exists_chain hd (countablyCovered_of_countable (U := U) hJ) i
+    refine ⟨F, hF, fun ⟨g, hg, hz, h'⟩ => h ⟨g, hg, hz, passes_of_covered hc (J := Set.range F) (fun k hk => ?_) ?_⟩⟩
+    · exact (hJF k hk).elim fun n hn => ⟨F n, ⟨n, rfl⟩, hn⟩
+    · rintro _ ⟨n, rfl⟩
+      exact h' n
+  · rintro ⟨F, -, h⟩
+    exact ⟨Set.range F, Set.countable_range F, fun ⟨g, hg, hz, h'⟩ => h ⟨g, hg, hz, fun n => h' _ ⟨n, rfl⟩⟩⟩
+
+theorem countable_exposes_over_carrier :
+    let U : ℕ → Set ℕ := Set.Iio
+    let S : Set (ℕ → Bool) := {g | ∃ p, g p = false}
+    let e : ∀ i, Set (∀ _ : U i, Bool) := fun _ => {fun _ => true}
+    LocallyAttainable (V := fun _ => Bool) S U e ∧ PairwiseCompatible (V := fun _ => Bool) U e ∧
+      ∀ i, ¬ ∃ g ∈ S, res (V := fun _ => Bool) (U i) g = (fun _ => true) ∧
+        ∀ j, res (V := fun _ => Bool) (U j) g ∈ e j := by
+  intro U S e
+  refine ⟨fun i x hx => ⟨fun p => decide (p < i), ⟨i, by simp⟩, ?_⟩, fun i j => ?_, ?_⟩
+  · obtain rfl : x = fun _ => true := hx
+    exact funext fun p => decide_eq_true p.2
+  · simp only [e, Answer.Field, Set.image_singleton]
+    rfl
+  · rintro i ⟨g, ⟨p, hp⟩, -, h⟩
+    have := congrFun (h (p + 1)) ⟨p, Nat.lt_succ_self p⟩
+    exact absurd (hp.symm.trans this) (by decide)
 
 theorem exposes_iff_of_cofinal {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseCompatible U e) {J : Set ι}
     (hJ : Cofinal U J) {i : ι} {z : ∀ p : U i, V p} :

@@ -15,10 +15,10 @@ designated one (`agree_iff_subsingleton`).
 A quantity reads the states of the participants, such as the sum of their flows.  It need not be determined by which of
 them are in the mode: flows `(1, 0)` and `(2, 0)` have the same participants flowing and different sums, as in
 `State.Present.criteria_differ`.  Some band of a quantity reproduces a reading on the admitted cases exactly when cases
-with equal quantities have equal answers (`exists_band_iff`).  For finitely many participants, bands of the number in the
-mode give *some* and *every*, and give the designated one only if it is alone (`count_bands`).  A separate whole coordinate agrees with a reading of the parts under
-no criterion, once two admitted cases with the same coordinate differ in that reading (`not_agree_whole`); agreement
-needs a law that excludes such cases.
+with equal quantities have equal answers (`exists_band_iff`).  For finitely many participants, bands of the number in
+the mode give *some* and *every*, and give the designated one only if it is alone (`count_bands`).  A separate whole
+coordinate agrees with a reading of the parts under no criterion, once two admitted cases with the same coordinate
+differ in that reading (`not_agree_whole`).
 -/
 
 set_option autoImplicit false
@@ -27,13 +27,10 @@ namespace Cascade.Inspection.HiddenConditions.WholeReadings
 
 variable {I S Q W : Type}
 
-/-- A reading of a whole-level word for one organization with specified participants `I`.  A case gives the
-state of each participant, in `S`, and the value of a whole coordinate.  The arguments of a constructor are what has to
-be supplied beyond the participants, their states and the mode the word names for them, by whoever supplies the word: a
-designation; an aggregation law on the states and a band; a criterion on the whole coordinate.  The organization determines none of
-these.  Each organization can have its own reading, or none, as in
-`Reference.Presentations.DependentCarrier.IQ`; which one is in force is part of the supply.  Whether the criterion is a
-good one is not considered. -/
+/-- A reading of a whole-level word for one organization with specified participants `I`.  A case gives the state of
+each participant, in `S`, and the value of a whole coordinate.  The arguments of a constructor are what has to be
+supplied beyond the participants, their states and the mode the word names for them: a designation; an aggregation law
+on the states and a band; a criterion on the whole coordinate. -/
 inductive Reading (I S Q W : Type)
   | some
   | every

@@ -4,12 +4,13 @@ import CascadeMemory.Records.PoolingCertificates.Limits
 /-!
 # Order 1 in the exactly-one background
 
-In the four-bay exactly-one background, order-1 agreement already forces equality of subfamilies, so every claim, in
-particular naming the survivor by the mark plan, is order-1 locally refutable there.  The menu bound
-`k * m + 1 = 5` is only an upper bound, far from the order needed.
+In the four-bay exactly-one background every claim is order-1 locally refutable (`locallyRefutable_one`); so order-1
+agreement preserves naming the survivor by the mark plan (`mark_wins_order1`), where the menu bound gives order
+`2 * 2 + 1` for all families (`mark_menu_bound`).  Among arbitrary families order-1 agreement does not preserve it
+(`same1`, `F_wins`, `G_not_wins`).
 -/
 
-/-! ## The exactly-one background: order 1 is already complete -/
+/-! ## The exactly-one background -/
 
 namespace Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 open Cascade.Records.PoolingCertificates
@@ -27,14 +28,11 @@ theorem locallyRefutable_one (C : Case (Fin 4) Bool → Prop) :
   subst this
   exact hCy
 
-/-- Naming the survivor by the mark plan: preserved by order-1 agreement among
-exactly-one subfamilies (the menu bound gives only order 5). -/
 theorem mark_wins_order1 {F G : Family (Fin 4) Bool} (hF : F ≤ ExactlyOne)
     (hG : G ≤ ExactlyOne) (h : Same 1 F G) :
     MWins ev plan F ↔ MWins ev plan G :=
   (invariant_certain_iff 1 ExactlyOne _).mpr (locallyRefutable_one _) F G hF hG h
 
-/-- The menu bound for the mark, as cited: order `2 * 2 + 1`. -/
 theorem mark_menu_bound {F G : Family (Fin 4) Bool} (h : Same (2 * 2 + 1) F G) :
     MWins ev plan F ↔ MWins ev plan G :=
   menu_wins_iff (B := fun _ => True) supp_supported supp_card (fun _ _ => trivial)
@@ -42,9 +40,7 @@ theorem mark_menu_bound {F G : Family (Fin 4) Bool} (h : Same (2 * 2 + 1) F G) :
 
 end Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 
-/-! ## Necessity of the background restriction:
-order-1 agreement among arbitrary families does not preserve `MWins plan`
-(the two families leave the exactly-one background). -/
+/-! ## Two families with the same order-1 record, one outside the exactly-one background -/
 
 namespace Cascade.Records.PoolingCertificates.Comparisons.BackgroundFamilies
 open Cascade.Records.PoolingCertificates
@@ -54,7 +50,7 @@ open Mark
 /-- All-false case. -/
 def z : Case (Fin 4) Bool := fun _ => false
 
-/-- F = {e 0, e 1}; G = F ∪ {all-false}. Same order-1 record; G leaves the background. -/
+/-- F = {e 0, e 1}; G = F ∪ {all-false}. -/
 def F : Family (Fin 4) Bool := fun x => x = e 0 ∨ x = e 1
 def G : Family (Fin 4) Bool := fun x => x = e 0 ∨ x = e 1 ∨ x = z
 

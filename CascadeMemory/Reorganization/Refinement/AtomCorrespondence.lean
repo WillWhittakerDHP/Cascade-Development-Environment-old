@@ -3,10 +3,11 @@ import CascadeMemory.Reorganization.Refinement.Directional
 /-!
 # Correspondence for all four organizational atoms
 
-The correspondences for the four organizational atoms bundled, with their composition, and weaker premises than those of `Directional`.
-Orthogonality beneath an old atomic place matters for membership only where an old bearer is placed.  Edges matter only through the walks
-into old blobs from blobs that contain an old bearer.  Component labels may be transported by an injective map at each blob; formulas then
-keep their meaning when their labels are transported too (`fsem_mapLabels`).
+The correspondences for the four organizational atoms bundled, with their composition, and weaker premises than those of
+`Directional`.  Orthogonality beneath an old atomic place matters for membership only where an old bearer is placed.
+Edges matter only through the walks into old blobs from blobs that contain an old bearer.  Component labels may be
+transported by an injective map at each blob; formulas then keep their meaning when their labels are transported too
+(`fsem_mapLabels`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +40,7 @@ theorem memberCorrespondence_iff_atomic (hcc : ConstituencyCorrespondence O O' g
       ∀ X : Fin O.n, O.H.sub X = [] → ∀ b ∈ O.μ X, bs b → OrdMeans O'.H O'.μ (gF g hr X) (.atom b) := by
   refine ⟨fun h X hX b hb hbs => ((h X b hbs).2 ⟨X.2, .atom hX hb⟩).2, fun h1 X b hb => ?_⟩
   by_cases hX : X < O.n
-  · refine ⟨fun ⟨_, h⟩ => ⟨hX, member_back hcc h2 h3 ⟨X, hX⟩ hb h⟩, fun ⟨_, h⟩ => ⟨hr X hX, ?_⟩⟩
+  · refine ⟨fun ⟨_, h⟩ => ⟨hX, member_back hcc (keepsChildrenSet_of h2) h3 ⟨X, hX⟩ hb h⟩, fun ⟨_, h⟩ => ⟨hr X hX, ?_⟩⟩
     suffices key : ∀ X v, OrdMeans O.H O.μ X v → v = .atom b → OrdMeans O'.H O'.μ (gF g hr X) (.atom b) from
       key ⟨X, hX⟩ _ h rfl
     intro X v hv
@@ -64,7 +65,8 @@ theorem memberCorrespondence_of_occupied (hcc : ConstituencyCorrespondence O O' 
 
 /-! ## Components, with labels transported -/
 
-theorem partitioned_relabel {n : ℕ} (H : FinHigraph n) {lam : ℕ → ℕ → ℕ} (hlam : ∀ X, Function.Injective (lam X)) (X : Fin n) :
+theorem partitioned_relabel {n : ℕ} (H : FinHigraph n) {lam : ℕ → ℕ → ℕ} (hlam : ∀ X, Function.Injective (lam X))
+    (X : Fin n) :
     { H with comp := fun x y => lam x (H.comp x y) }.partitioned X = H.partitioned X := by
   have : { H with comp := fun x y => lam x (H.comp x y) }.labels X = (H.labels X).map (lam X) := by
     simp only [labels, ← List.dedup_map_of_injective (hlam X), List.map_map]; rfl
@@ -94,23 +96,29 @@ def _root_.Cascade.Fml.mapLabels (lam : ℕ → ℕ → ℕ) : Fml → Fml
   | .someQ κ p => .someQ (κ.mapLabels lam) (p.mapLabels lam)
   | φ => φ
 
-theorem fsem_mapLabels {I I' : Input} (hn : I'.nDesc = I.nDesc) {hr : ∀ X, X < I.org.n → g X < I'.org.n} {lam : ℕ → ℕ → ℕ}
+theorem fsem_mapLabels {I I' : Input} (hn : I'.nDesc = I.nDesc) {hr : ∀ X, X < I.org.n → g X < I'.org.n}
+    {lam : ℕ → ℕ → ℕ}
     (hlam : ∀ X, Function.Injective (lam X)) (hcc : ConstituencyCorrespondence I.org I'.org g bs)
-    (hout : ∀ X, I.org.n ≤ X → I'.org.n ≤ g X) (h1 : NoNewOrthogonality I.org I'.org g hr) (h2 : KeepsChildren I.org I'.org g hr)
+    (hout : ∀ X, I.org.n ≤ X → I'.org.n ≤ g X) (h1 : NoNewOrthogonality I.org I'.org g hr)
+    (h2 : KeepsChildren I.org I'.org g hr)
     (h4 : ∀ X : Fin I.org.n, ∀ Y ∈ I.org.H.sub X, I'.org.H.comp (gF g hr X) (gF g hr Y) = lam X (I.org.H.comp X Y))
-    {r : Bool} (hrc : r = true → ReachCorrespondence I.org I'.org g bs) {W : World} (hW : ∀ d b, W.ref d = some b → bs b)
+    {r : Bool} (hrc : r = true → ReachCorrespondence I.org I'.org g bs) {W : World}
+    (hW : ∀ d b, W.ref d = some b → bs b)
     {L : List Law} (hL : LawsOrgFree L) (env : List ℕ) {φ : Fml} (hφ : φ.orgOK true true r = true) :
     fsem I' W L env ((φ.mapLabels lam).mapOrg g) ↔ fsem I W L env φ := by
   let R : Org := ⟨I.org.n, { I.org.H with comp := fun x y => lam x (I.org.H.comp x y) }, I.org.μ⟩
   have h3 : KeepsPartitioned I.org I'.org g hr := fun X hX =>
     (keepsPartitioned_of_keeps (O := R) (hr := hr) h2 (fun X _ => h4 X) X hX).trans (partitioned_relabel I.org.H hlam X)
-  have key (φ : Fml) (hφ : φ.orgOK true false r = true) (env : List ℕ) : fsem I' W L env (φ.mapOrg g) ↔ fsem I W L env φ :=
-    fsem_org I I' hn g bs true false r hcc (fun _ => memberCorrespondence_of hcc hout h1 h2 h3) (fun h => by cases h) hrc W hW
+  have key (φ : Fml) (hφ : φ.orgOK true false r = true) (env : List ℕ) :
+      fsem I' W L env (φ.mapOrg g) ↔ fsem I W L env φ :=
+    fsem_org I I' hn g bs true false r hcc (fun _ => memberCorrespondence_of hcc hout h1 (keepsChildrenSet_of h2) h3)
+        (fun h => by cases h) hrc W hW
       L env φ hL hφ
   induction φ generalizing env with
   | inComponent X c t =>
     simp only [Fml.mapLabels, Fml.mapOrg, fsem]
-    exact exists_congr fun b => and_congr_right fun hb => inComponent_iff_of_relabel hlam hcc hout h1 h2 h4 X c b (hW _ b hb)
+    exact exists_congr fun b => and_congr_right fun hb =>
+        inComponent_iff_of_relabel hlam hcc hout h1 h2 h4 X c b (hW _ b hb)
   | not p ih => simp only [Fml.mapLabels, Fml.mapOrg, fsem, ih env hφ]
   | and p q ihp ihq | or p q ihp ihq =>
     simp only [Fml.orgOK, Bool.and_eq_true] at hφ
@@ -146,8 +154,8 @@ theorem reachCorrespondence_iff_walks (hout : ∀ X, O.n ≤ X → O'.n ≤ g X)
     · have := hout Y (by omega)
       exact ⟨fun ⟨h, _⟩ => absurd h (by omega), fun ⟨h, _⟩ => absurd h hY⟩
 
-/-- The edges of `O'` into the image of an old blob are exactly the images of the edges into that blob.  Edges that end at new
-blobs are free: no walk to an old blob uses them. -/
+/-- The edges of `O'` into the image of an old blob are exactly the images of the edges into that blob.  Edges that end
+at new blobs are free: no walk to an old blob uses them. -/
 def KeepsEdgesInto (O O' : Org) (g : ℕ → ℕ) (hr : ∀ X, X < O.n → g X < O'.n) : Prop :=
   ∀ (u : Fin O'.n) (Y : Fin O.n), (u, gF g hr Y) ∈ O'.H.edge ↔ ∃ X, (X, Y) ∈ O.H.edge ∧ u = gF g hr X
 
@@ -172,7 +180,7 @@ theorem atomCorrespondence_of (hcc : ConstituencyCorrespondence O O' g bs) (hout
     (h1 : NoNewOrthogonality O O' g hr) (h2 : KeepsChildren O O' g hr) (h4 : KeepsLabels O O' g hr)
     (h5 : KeepsEdgesInto O O' g hr) : AtomCorrespondence O O' g bs where
   constituent := hcc
-  member := memberCorrespondence_of hcc hout h1 h2 (keepsPartitioned_of_keeps h2 h4)
+  member := memberCorrespondence_of hcc hout h1 (keepsChildrenSet_of h2) (keepsPartitioned_of_keeps h2 h4)
   inComponent := inComponentCorrespondence_of hcc hout h1 h2 h4
   reach := (reachCorrespondence_iff_walks (hr := hr) hout).2 fun _ _ hb =>
     ⟨fun k _ hw hc => by

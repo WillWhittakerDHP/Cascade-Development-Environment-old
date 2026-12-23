@@ -1,16 +1,18 @@
 import Mathlib.SetTheory.Cardinal.Order
 import CascadeMemory.Agreement.Rejoining.MarginalHull
 import CascadeMemory.Agreement.Rejoining.Reconstruction
-import CascadeMemory.Observation.Views.JointImageMarginals
+import Cascade.Agreement
 
 /-!
 # The realizable part of a report
 
-The local images of the reconstruction of a report form the greatest realizable report below it.  For two sides
-joined at an interface, all of the report is realizable iff each supplied entry has a partner on the other side; two
-marginals without a shared coordinate are therefore realized iff both are empty or both nonempty.  Reconstruction
-from the images of a family depends only on its subfamilies with at most as many members as there are descriptions.
-Adding descriptions to a report can leave any given subset of its reconstruction, and nothing else.
+The local images of the reconstruction of a report form the greatest realizable report below it (`isGreatest_E_R`).
+For two sides joined at an interface, all of the report is realizable iff each supplied entry has a partner on the
+other side (`E_R_sides_eq_iff`); two marginals without a shared coordinate are realized iff both are empty or both
+nonempty (`exists_marginals_iff`).  Reconstruction from the images of a family depends only on its subfamilies with at
+most as many members as there are descriptions (`R_E_eq_iUnion`).  Adding descriptions to a report can leave any given
+subset of its reconstruction, and nothing else (`exists_enlargement_iff`).  The agreeing pairs and the disagreeing pairs
+of two bits are each reconstructed to every pair (`R_E_agree_disagree`).
 -/
 
 set_option autoImplicit false
@@ -32,9 +34,6 @@ theorem R_E_eq_iUnion (A : Set X) : R S r (E r A) = ⋃ T ∈ {T | T ⊆ A ∧ #
   exact Set.mem_biUnion (x := Set.range a) ⟨Set.range_subset_iff.2 ha, mk_range_le⟩
     ⟨hx.1, fun i => ⟨a i, ⟨i, rfl⟩, hax i⟩⟩
 
-/-- Enlarging a report by further descriptions has the same effect as restricting its carrier.  So a change of the
-carrier or of the local sets has the effect of an enlargement iff its reconstruction `T` admits no case outside the
-original one. -/
 theorem exists_enlargement_iff (e : ∀ i, Set (L i)) (T : Set X) :
     (∃ (κ : Type) (M : κ → Type) (r' : ∀ k, X → M k) (e' : ∀ k, Set (M k)),
       R S (L := Sum.elim L M) (Sum.rec r r') (Sum.rec e e') = T) ↔ T ⊆ R S r e := by
@@ -74,23 +73,19 @@ theorem E_R_sides_eq_iff (ι : X → I) (κ : Y → I) (Γ₁ : Set X) (Γ₂ : 
     · obtain ⟨x, hx, h⟩ := h₂ y hy
       exact ⟨x, y, ⟨hx, hy, h⟩, rfl⟩
 
-/-- The agreeing pairs and the disagreeing pairs of two bits have the same coordinate fields, from which every pair is
-reconstructed. -/
 theorem R_E_agree_disagree :
     let recover := fun A : Set (Bool × Bool) => R Set.univ proj (E proj A)
-    recover Observation.Views.JointImageMarginals.P = Set.univ ∧
-      recover Observation.Views.JointImageMarginals.Q = Set.univ := by
+    recover Agreement.Separating.diag = Set.univ ∧ recover Agreement.Separating.anti = Set.univ := by
   constructor <;> refine Set.eq_univ_of_forall fun ⟨a, b⟩ => ⟨trivial, ?_⟩ <;> rintro (_ | _)
-  · exact ⟨(a, a), by cases a <;> simp [Observation.Views.JointImageMarginals.P], rfl⟩
-  · exact ⟨(b, b), by cases b <;> simp [Observation.Views.JointImageMarginals.P], rfl⟩
-  · exact ⟨(a, !a), by cases a <;> simp [Observation.Views.JointImageMarginals.Q], rfl⟩
-  · exact ⟨(!b, b), by cases b <;> simp [Observation.Views.JointImageMarginals.Q], rfl⟩
+  · exact ⟨(a, a), by cases a <;> simp [Agreement.Separating.diag], rfl⟩
+  · exact ⟨(b, b), by cases b <;> simp [Agreement.Separating.diag], rfl⟩
+  · exact ⟨(a, !a), by cases a <;> simp [Agreement.Separating.anti], rfl⟩
+  · exact ⟨(!b, b), by cases b <;> simp [Agreement.Separating.anti], rfl⟩
 
 end Cascade.Assembly.Reconstruction
 
 namespace Cascade.Agreement.Rejoining.MarginalHull
 
-/-- For sets, this takes the place of the condition that two measures with a common coupling have equal total mass. -/
 theorem exists_marginals_iff {X Y : Type} (S : Set X) (T : Set Y) :
     (∃ W : Set (X × Y), Prod.fst '' W = S ∧ Prod.snd '' W = T) ↔ (S.Nonempty ↔ T.Nonempty) := by
   constructor

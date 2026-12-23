@@ -1,7 +1,7 @@
 import CascadeMemory.Inquiry.RestrictionFutures.Compression
 
 /-!
-# A singleton future class need not equal its core when the issue is not finitary
+# A family alone in its future class need not equal its core when the issue is not finitary
 
 `I` on `ℕ`: a state resolves iff it contains no pair `{n+1, n+2}` and, if it contains `0`, it is
 finite.  `I` is a genuine downward-closed issue.  The future class of `univ` is the singleton
@@ -47,7 +47,6 @@ theorem evens_erase_mem (s : Set ℕ) (hs : s ⊆ evens) (h0 : 0 ∉ s) : s ∈ 
   simp only [evens, Set.mem_ofPred_eq] at a b
   omega
 
-/-- The future class of `univ` is a singleton. -/
 theorem class_univ_singleton : ∀ Γ', SameFuture Ipin Set.univ Γ' → Γ' = Set.univ := by
   intro Γ' h
   apply Set.eq_univ_of_forall
@@ -73,7 +72,6 @@ theorem class_univ_singleton : ∀ Γ', SameFuture Ipin Set.univ Γ' → Γ' = S
     · omega
     · omega
 
-/-- `0` lies in no obstruction of `Ipin`. -/
 theorem zero_not_mem_obstruction (S : Set ℕ) (hS : IsObstruction Ipin S) : 0 ∉ S := by
   intro h0
   obtain ⟨hSn, hmin⟩ := hS

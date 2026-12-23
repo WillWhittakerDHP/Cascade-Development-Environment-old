@@ -8,16 +8,14 @@ import Cascade.Support
 A menu of observations is a premise catalogue over the pairs of situations left confused: a set of observations excludes
 them all exactly when it completes the reading (`completes_iff_excludes`).
 
-When the whole menu `C` does not settle `q`, no set of observations supports it, but two questions that `C` always settles
-can take its place: which answers `C` leaves (`answersLeft`), and which answer it settles, if any (`answerSettled`).  A
-subset of `C` settles the first exactly when it leaves the same answers everywhere, and the second exactly when it settles
-`q` at the same situations.  In rough-set terms, as here defined, these subsets preserve the generalized decision and the
-positive region, so the minimal ones (the reducts) are the supports, and the core is the essential observations, of the two
-derived questions.  The two can make different observations relevant.  Both have the supports of `q` where the menu settles
-it (`answersLeft_of_resolves`), and neither makes the observation of `Examples.DerivedQuestions.unsettled` relevant: the
-empty set settles the first there, so also the second (`resolves_answerSettled_of_answersLeft`), and is the only support of
-each.  So these requirements do not choose between them.  Whether relevance to either is the right notion of relevance to `q` is
-left open.
+Whatever the menu `C` leaves open about `q`, it settles two derived questions: which answers it leaves
+(`answersLeft`), and which answer it settles, if any (`answerSettled`).  A subset of `C` settles the first exactly when
+it leaves the same answers everywhere (`resolves_answersLeft_iff`), and the second exactly when it settles `q` at the
+same situations (`resolves_answerSettled_iff`).  Settling the first settles the second
+(`resolves_answerSettled_of_answersLeft`), and the two can make different observations relevant
+(`Examples.DerivedQuestions.relevance_differs`).  Where the menu settles `q` both amount to `q`
+(`answersLeft_of_resolves`).  When no set of observations settles `q`, the empty set can settle both
+(`Examples.DerivedQuestions.unsettled`).
 -/
 
 set_option autoImplicit false
@@ -29,9 +27,6 @@ open Cascade.Family.Expansion.Refinement (Confused)
 
 variable {M ι α A B : Type} {Γ : Set M} {obs : ι → M → α} {C J : Set ι} {q : M → A} {x : M}
 
-/-- So `essential_iff_forall_support` gives the observations in every minimal completing subset of a finite menu, one
-completion test each, and the deletion filter `shrink` a minimal completing subset, one test per observation
-(`shrinkC_snd`).  Over a listed family a test compares the readings of each pair of situations once. -/
 theorem completes_iff_excludes {s : M → B} :
     Excludes {p : M × M | Confused Γ s q p.1 p.2} (fun i p => obs i p.1 = obs i p.2) (fun _ => ()) Set.univ J ↔
       Observation.Resolves Γ (fun m => (s m, viewOn obs J m)) q := by
@@ -63,7 +58,6 @@ theorem answersLeft_congr {y : M} (h : ∀ i ∈ C, obs i x = obs i y) :
   congr 2
   exact funext fun z => propext (forall₂_congr fun i hi => by rw [h i hi])
 
-/-- A menu that settles the question leaves just its answer, and settles it. -/
 theorem answersLeft_of_resolves (h : ResolvesBy Γ obs C q) (hx : x ∈ Γ) :
     answersLeft Γ obs C q x = {q x} ∧ answerSettled Γ obs C q x = {q x} := by
   have e : answersLeft Γ obs C q x = {q x} := Set.eq_singleton_iff_unique_mem.2 ⟨mem_answersLeft hx, by
@@ -84,7 +78,8 @@ theorem resolves_answerSettled_iff (hJ : J ⊆ C) : ResolvesBy Γ obs J (answerS
   have key {K : Set ι} {x : M} (hx : x ∈ Γ) {a : A} (h : answersLeft Γ obs K q x = {a}) : a = q x :=
     ((h ▸ mem_answersLeft hx : q x ∈ ({a} : Set A))).symm
   have down {x : M} (hx : x ∈ Γ) {a : A} (h : answersLeft Γ obs J q x = {a}) : answersLeft Γ obs C q x = {a} :=
-    Set.eq_singleton_iff_unique_mem.2 ⟨key hx h ▸ mem_answersLeft hx, fun b hb => by simpa [h] using answersLeft_anti hJ hb⟩
+    Set.eq_singleton_iff_unique_mem.2 ⟨key hx h ▸ mem_answersLeft hx, fun b hb => by
+      simpa [h] using answersLeft_anti hJ hb⟩
   rw [resolvesBy_iff]
   constructor
   · refine fun h x hx => ⟨fun ⟨a, ha⟩ => ⟨a, down hx ha⟩, fun ⟨a, ha⟩ => ⟨a, ?_⟩⟩
@@ -105,8 +100,6 @@ theorem resolves_answerSettled_of_answersLeft (h : ResolvesBy Γ obs J (answersL
 
 namespace Examples.DerivedQuestions
 
-/-- One observation, silent on two situations with different answers: nothing settles the question, and the empty set
-leaves the same answers as the whole menu, both of them at each situation. -/
 theorem unsettled : (∀ J, ¬ ResolvesBy Set.univ (fun (_ : Unit) (_ : Bool) => ()) J id) ∧
     ResolvesBy Set.univ (fun (_ : Unit) (_ : Bool) => ()) ∅
       (answersLeft Set.univ (fun (_ : Unit) (_ : Bool) => ()) Set.univ id) := by
@@ -118,8 +111,6 @@ def half (_ : Unit) (m : Fin 4) : Bool := decide (m < 2)
 
 def answer : Fin 4 → Fin 3 := ![0, 1, 0, 2]
 
-/-- The observation never settles the answer, so it is not needed for the answer settled; it is needed for the answers
-left. -/
 theorem relevance_differs : ResolvesBy Set.univ half ∅ (answerSettled Set.univ half Set.univ answer) ∧
     ¬ ResolvesBy Set.univ half ∅ (answersLeft Set.univ half Set.univ answer) := by
   have h (x a) : a ∈ answersLeft Set.univ half Set.univ answer x ↔ ∃ y, half () y = half () x ∧ answer y = a := by

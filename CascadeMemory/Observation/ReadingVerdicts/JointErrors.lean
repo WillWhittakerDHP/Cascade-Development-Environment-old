@@ -5,20 +5,13 @@ import CascadeMemory.Inquiry.Exclusion.Diagnosis
 # What a comparison uses of the joint error, and what a control shows of it
 
 * Two error sets leave the same values of `f` at every reading iff they have the same hull for the tests
-  `errorTests Γ f` (`values_eq_iff_hull`), so the hull is the coarsest description of the error that serves `f`.  For a
-  rise it amounts to the differences `b₂ - b₁` (`rise_values`).  For a ratio a finite error set is its own hull, and an
-  infinite one need not be.
+  `errorTests Γ f` (`values_eq_iff_hull`).  For a ratio a finite error set is its own hull (`ratio_hull_of_finite`), and
+  an infinite one need not be: the hull of the punctured unit ball contains `0` (`ratio_hull_punctured_ball`).
 * A control whose two temperatures are known equal can be read as `w` iff `w₂ - w₁` is a difference `b₂ - b₁` of
-  admitted errors.  It can refute a bound on these differences, and no run of controls confirms a proper one
-  (`Inquiry.Exclusion.controls_one_sided`).  In general a record confirms a bound iff no admitted history that violates
-  the bound has that record (`Inquiry.Exclusion.Confirmed`).  So some record of a history that meets the bound confirms
-  it iff not every such record is also that of an admitted history that violates it
-  (`Inquiry.Exclusion.never_confirmed_iff`); `Inquiry.Exclusion.equal_images_confirm` has a confirming record.
-* A control reading that some admitted situation gives tells nothing about a sample whose situation, errors included, is
-  admitted independently of the control's (`values_prod`).  What carries a bound from one occasion, subject or regime to another is a premise that relates the two.
-  A reading in one regime fixes a parameter's value in another iff the admitted pairs of situations with that reading in
-  the first agree on the value in the second (`Observation.Resolves`, with the pairs as situations), and such a premise
-  is what restricts the pairs.
+  admitted errors (`control_compat_iff`).  It refutes equal offsets iff the readings differ, and offsets that differ by
+  at most `1` iff the readings differ by more than `1` (`control_refutes_iff`).
+* A control reading that some admitted situation gives leaves the values of a sample as they are, when the sample's
+  situation and readings are admitted independently of the control's (`values_prod`).
 -/
 
 set_option autoImplicit false
@@ -31,8 +24,8 @@ section Hull
 
 variable {G V : Type*} [AddCommGroup G]
 
-/-- The tests on errors that a reading `w` and a value `v` make: could an error `b` have turned a member of `Γ` with
-value `v` into `w`? -/
+/-- The tests on errors that a reading `w` and a value `v` make: the errors `b` that turn a member of `Γ` with value `v`
+into `w`. -/
 def errorTests (Γ : Set G) (f : G → V) : Set (Set G) := {U | ∃ w v, U = {b | w - b ∈ Γ ∧ f (w - b) = v}}
 
 theorem values_eq_iff_hull {Γ : Set G} {f : G → V} {B B' : Set G} :
@@ -62,7 +55,6 @@ theorem ratio_hull_of_finite {B : Set (ℝ × ℝ)} (hB : B.Finite) :
   · rwa [← show b' = b from Prod.ext h1 (by rw [h1] at h; linarith)]
   · exact absurd ⟨b', hb', (div_eq_iff (sub_ne_zero.2 h1)).2 (by linarith)⟩ hr
 
-/-- The line through a reading `w` and the error `0` meets other small errors, so `0` can be left out of a ball. -/
 theorem ratio_hull_punctured_ball :
     (0 : ℝ × ℝ) ∈ hull (errorTests {T | T.1 ≠ 0} fun T => T.2 / T.1) (Metric.ball 0 1 \ {0}) := by
   rintro _ ⟨w, v, rfl⟩ ⟨h0, h⟩

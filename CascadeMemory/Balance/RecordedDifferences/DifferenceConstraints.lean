@@ -6,12 +6,9 @@ import CascadeMemory.Balance.RecordedDifferences.WindowFeasibility
 Finitely many constraints `t (tgt e) ≤ t (src e) + w e` on finitely many unknowns have a solution iff no closed walk
 along them has negative weight (`exists_potential_iff`, by the Bellman–Ford recursion). A balance record is such a
 system on its cuts and one base vertex: `t i = s i - R r 0 i` keeps to the bands shifted by `R r 0 i`, does not
-increase, and drops by at most `cap i`. So with nonnegative caps the window condition says that this graph has no
-negative closed walk (`windowCondition_iff_walk`). A simple cycle through the base enters at one cut, runs along the
-path and leaves at another, which gives the window inequalities, or `L i ≤ U i` when the two are the same; one that
-avoids the base goes one step out and back, at the weight `cap i`.
-
-Records of nested boundaries, with bounds on the storage between them, are again such a system, on both sets of cuts.
+increase, and drops by at most `cap i`. So with nonnegative caps the window condition says that this graph, whose edges
+run from the base `none` to each cut, from each cut to the base, one interval forward and one back, has no negative
+closed walk (`windowCondition_iff_walk`).
 -/
 
 set_option autoImplicit false
@@ -24,9 +21,7 @@ section General
 
 variable {V ι F : Type*} [CommRing F] [LinearOrder F] [IsStrictOrderedRing F] {src tgt : ι → V} {w : ι → F}
 
-/-- `Walk src tgt w u v x`: the edges `e`, from `src e` to `tgt e`, have a walk from `u` to `v` of total weight `x`.
-Recorded time windows are such edges: that occurrence `b` falls between `lo` and `hi` after occurrence `a` is an edge
-from `a` to `b` of weight `hi` and one from `b` to `a` of weight `-lo`. -/
+/-- `Walk src tgt w u v x`: the edges `e`, from `src e` to `tgt e`, have a walk from `u` to `v` of total weight `x`. -/
 inductive Walk (src tgt : ι → V) (w : ι → F) (u : V) : V → F → Prop
   | nil : Walk src tgt w u u 0
   | step {x : F} (e : ι) : Walk src tgt w u (src e) x → Walk src tgt w u (tgt e) (x + w e)
@@ -114,7 +109,6 @@ theorem exists_potential_iff [Finite V] [Finite ι] :
 
 end General
 
-/-- The edges run from the base `none` to each cut, from each cut to the base, one interval forward and one back. -/
 theorem windowCondition_iff_walk {F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F] {m : ℕ}
     {L U r cap : ℕ → F} (hcap : ∀ i, 1 ≤ i → i ≤ m → 0 ≤ cap i) :
     let src : (Fin (m + 1) ⊕ Fin (m + 1)) ⊕ (Fin m ⊕ Fin m) → Option (Fin (m + 1)) :=

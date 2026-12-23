@@ -5,12 +5,9 @@ import Cascade.Supply
 # Accepting some reports of a source, and reading a report both ways
 
 What a report requires under a policy is a formula (`reportFml`), so a report can be accepted by itself, as a
-constraint, whatever its source's policy is.  With a source on `record`, accepting some of its reports admits
-the interpretations in which those hold (`accept_admissible`): fields lie between those of accepting all and of
-accepting none, by `Answer.Field.mono`.  Constraining by the formula and by its negation gives the accepted and the
-rejected family of `Supply.Frame`.  Both are inputs the evaluator answers (`run_both_readings`), so the pair of
-verdicts, which is what a policy of reading the report both ways would reply, is computable, though no source policy
-returns it.
+constraint, whatever its source's policy is.  Accepting some reports in this way admits the interpretations in which
+those hold (`accept_admissible`).  Constraining by the formula and by its negation gives the accepted and the rejected
+family of `Supply.Frame`, and the evaluator returns the semantic verdict for both inputs (`run_both_readings`).
 -/
 
 set_option autoImplicit false

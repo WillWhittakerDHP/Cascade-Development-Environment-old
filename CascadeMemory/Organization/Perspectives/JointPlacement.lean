@@ -1,19 +1,22 @@
 import Organization.Perspectives
 import Cascade.Org
 
-/-! Retrospective comparisons of November 27's joint organization with the
-adopted class-cell semantics. The placement calculations below are self-contained.
-The finite edge example uses the adopted organization reader. -/
+/-!
+# Optional places and class readings
+
+One optional place per bearer and perspective gives the same class readouts as a classification iff the
+classification is single-valued (`optional_places_iff`).  Equal class readouts leave reach along edges open
+(`same_classification_different_reach`).  For bearers that may not exist,
+erasing the places of the absent ones gives the compatible admitted rows iff the
+admitted rows are closed under erasure (`effective_image_iff_erase_closed`), and that each bearer can be absent
+does not make a common absence attainable (`attainable_absence_is_insufficient`).
+-/
+
 namespace Cascade.Organization.Perspectives.JointPlacement
 open Cascade Cascade.PriorArt.Harel _root_.Organization.Perspectives
 
 variable {P B : Type} {C : P → Type}
 
-/-- Exactly the class readouts realizable by one optional place per bearer and perspective.  Reading an optional place
-of the November 27 joint organization as the classes of its bearer in one perspective is a modelling choice argued for, not
-a theorem.  Under it optional places are single-valued class readings; the criterion compares class readouts only, gives
-no equivalence of whole higraphs, and leaves the paths of the source higraph as further data
-(`same_classification_different_reach`). -/
 theorem optional_places_iff
     (cls : (p : P) → B → C p → Prop) :
     (∃ loc : (p : P) → B → Option (C p), ∀ p b c,
@@ -77,7 +80,7 @@ theorem effective_image_iff_erase_closed (A : Set (B → Option L)) (alive : B �
       | false => simp [erase, e, hc b e]
       | true => simp [erase, e]
 
-/-- Every bearer has an attainable absence from placement in some admitted row. -/
+/-- The rows that place exactly one of two bearers. -/
 def exclusiveRows : Set (Bool → Option Unit) :=
   {p | ∃ k : Bool, p = fun b => if b = k then some () else none}
 

@@ -4,13 +4,8 @@ import Mathlib.Order.Setoid.Partition
 # When report labels partition the cases
 
 `K r x` says that the label `r` is compatible with the case `x`.  The realized labels, those compatible with some
-case, partition the cases exactly when each case has one compatible label.  The labels index the parts: two labels with
-the same cases do not partition them, though they give a single part.  That one label excludes another needs only
-that their sets of cases are disjoint (`Set.disjoint_left`), whether or not every case has a label.
-
-Neither condition is automatic. Labels with the cases `{1, 2}` and `{2, 3}` do not exclude each other; labels with
-`{1}` and `{2}` do, and leave a case `3` with no label. When only the sets of cases matter, take the distinct sets as
-the labels: the injectivity condition then holds by itself.
+case, partition the cases exactly when each case has one compatible label (`existsUnique_label_iff`).  The labels index
+the parts: two labels with the same cases do not partition them, though they give a single part.
 -/
 
 set_option autoImplicit false

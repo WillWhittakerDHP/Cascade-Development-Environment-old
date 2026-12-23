@@ -6,13 +6,13 @@ import CascadeMemory.ChoiceSystem.Simulation.Examples.DescendingChains
 
 The descending chains as a relational system in which the input chooses: at the start input `i` leads to
 countdown state `i`, and each enabled input has one response.  The start survives every horizon under
-controller-input, nature-response viability and lies in no post-fixed set, so finitely many responses to
-each input do not make the kernel the limit of the horizons.  The finite-witness condition fails at the start,
-which has infinitely many inputs with singleton response sets; where finitely many inputs serve for all, the
-kernel is the limit (`V_eq_L_of_finiteBasis`).
+controller-input, nature-response viability and lies in no post-fixed set, so with one response to each
+input the kernel need not be the limit of the horizons (`deterministic_V_ne_L`).  The finite-witness
+condition fails at the start, which has infinitely many inputs with singleton response sets; where finitely
+many inputs serve for all, the kernel is the limit (`V_eq_L_of_finiteBasis`).
 
 With one response to each input, the viability reading of the same system, in which the response is chosen too,
-has the same predecessor, so its horizons and kernel are the same and it fails in the same way.
+has the same predecessor (`P_rviabChoice_T`, `P_viabChoice_T`), so its horizons and kernel are the same.
 -/
 
 set_option autoImplicit false

@@ -4,10 +4,11 @@ import Mathlib
 # Gluing readings through declared interfaces
 
 Readings `v i` are compared through interfaces: `a` joins the readings `src a` and `tgt a` by maps `p a` and `q a`
-that agree on the admissible conditions.  Every locally attainable family whose images agree at each interface is
-realized iff two conditions hold.  The carrier condition, in the place of the join dependency, asks that each
-tuple of attainable readings matching at every interface be read off one admissible condition.  The free condition asks
-that each reading allowed by such a family extend to a matching tuple of allowed readings.
+that agree on the admissible conditions.  For a nonempty family of readings, every locally attainable family whose
+images agree at each interface is realized iff two conditions hold (`glue_iff_carrier_and_free`).  The carrier
+condition, in the place of the join dependency, asks that each tuple of attainable readings matching at every interface
+be read off one admissible condition.  The free condition asks that each reading allowed by such a family extend to a
+matching tuple of allowed readings.
 -/
 
 set_option autoImplicit false

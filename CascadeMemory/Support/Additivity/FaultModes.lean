@@ -1,25 +1,23 @@
 import CascadeMemory.Support.Additivity.PossibleCases
 
 /-!
-# Restricted faults: liars, omissions, stuck and correlated units
+# Restricted faults: liars, omissions and correlated units
 
-`Admitted` leaves a faulty unit unconstrained.  A narrower reading of faults is a condition on the state.  It is local
-when it asks `P v m` of each faulty unit `v`:
+`Admitted` leaves a faulty unit unconstrained.  A narrower reading of faults is a condition on the state, such as
+`P v m` for each faulty unit `v`:
 
 * a liar has only false present grounds, `P v m := ∀ g ∈ T, u g = v → m ∉ c g`;
-* a unit that only omits reports has only true ones, `P v m := ∀ g ∈ T, u g = v → m ∈ c g`;
-* a stuck unit reports one value, so `P v m` says that the present reports of `v` agree, whatever `m`.
+* a unit that only omits reports has only true ones, `P v m := ∀ g ∈ T, u g = v → m ∈ c g`.
 
 Correlation between units is a condition on the fault set alone, `F ∈ 𝓕` for a family `𝓕` closed under subsets.
 
-What survives.  Establishment under any faults is sufficient (`Established.of_imp`) and not necessary
-(`liar_copy_establishes`).  In place of the number of units needed to meet every entailing set, count at each case the
-units it falsifies, and only at the cases whose falsified units may fail together
-(`established_iff_lt_leastFaults`).  Learning that `v` is faulty is still withdrawing its grounds and spending one unit
-of the bound, but the condition stays, read at `insert v F` (`establishedGiven_cond_succ_iff`).  For a local reading
-`P v` stays as a constraint on the case, beside `P w` for the other faulty units; for a family `𝓕` the other faulty
-units `F` must satisfy `insert v F ∈ 𝓕`, so units that cannot fail together with `v` are now sound.  An inconsistent
-unit is faulty under every reading (`mem_of_unitInconsistent`).  The copy lemma `established_erase_copy` fails for liars
+Establishment under any faults is sufficient for establishment under restricted ones (`Established.of_imp`) and not
+necessary (`liar_copy_establishes`).  For a condition that passes to smaller fault sets, establishment says that each
+case outside `C` whose falsified units meet the condition falsifies more than `k` units
+(`established_iff_lt_leastFaults`). Learning that `v` is faulty is withdrawing its grounds and spending one unit of
+the bound, with the condition read at `insert v F` (`establishedGiven_cond_succ_iff`).  If faults are only omissions
+the bound does not matter (`established_omission_iff`); if each present ground has its own producer, liars are as bad
+as arbitrary faults (`established_liar_iff_of_injOn`).  The copy lemma `established_erase_copy` fails for liars
 (`liar_copy_establishes`).
 -/
 
@@ -53,14 +51,12 @@ theorem establishedGiven_cond_succ_iff (cond : M → Finset U → Prop) (v : U) 
     exact hm g hg.1 fun hu => hn (mem_erase.2 ⟨hg.2, hu⟩)
 
 omit [DecidableEq U] in
-/-- If faults are only omissions, every present ground is true, and the bound does not matter. -/
 theorem established_omission_iff :
     Established c u C k T (fun m F => ∀ v ∈ F, ∀ g ∈ T, u g = v → m ∈ c g) ↔ Entails c C T := by
   constructor
   · exact fun h m hm => h m ∅ (by simp) ⟨by simp, fun g hg _ => hm g hg⟩
   · exact fun h m F hF hA => h m fun g hg => by_cases (fun hu : u g ∈ F => hF _ hu g hg rfl) (hA.2 g hg)
 
-/-- If each present ground has its own producer, liars are as bad as arbitrary faults. -/
 theorem established_liar_iff_of_injOn (hu : Set.InjOn u T) :
     Established c u C k T (fun m F => ∀ v ∈ F, ∀ g ∈ T, u g = v → m ∉ c g) ↔ Established c u C k T := by
   rw [established_iff_lt_leastFaults fun m F F' h hF v hv => hF v (h hv),
@@ -69,8 +65,6 @@ theorem established_liar_iff_of_injOn (hu : Set.InjOn u T) :
   obtain ⟨g', hg', hm, e'⟩ := mem_leastFaults.1 hv
   rwa [hu hg hg' (e.trans e'.symm)]
 
-/-- One producer reports `m = 0` and `m ≤ 1`.  Under arbitrary faults `m ≠ 1` is not established.  If the producer may
-only lie, it is, and it is not without the second report, which the first implies. -/
 theorem liar_copy_establishes :
     let c : Fin 2 → Set (Fin 3) := ![{0}, {0, 1}]
     let liar (T : Finset (Fin 2)) (m : Fin 3) (F : Finset Unit) := ∀ v ∈ F, ∀ g ∈ T, () = v → m ∉ c g

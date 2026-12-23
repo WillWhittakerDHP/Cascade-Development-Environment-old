@@ -3,10 +3,9 @@ import CascadeMemory.Excursion.Pooling.OneExcursion
 /-!
 # For which route questions the union of a family is exact
 
-Among the classes "at most `m` excursions", union pooling is exact on all nonempty families for `m ≤ 1` alone.
-A single question outside those classes can still be exact on every nonempty family. If some route without
-excursions already answers it, then both sides are true, whatever the budget (`pool_exact_of_inside`); if no point
-is a source, then both sides are false.
+Among the classes "at most `m` excursions", union pooling is exact on all nonempty families for `m ≤ 1` alone
+(`pool_exact_iff_le_one`).  A question that some route without excursions answers is exact on every nonempty family,
+whatever the budget (`pool_exact_of_inside`).
 -/
 
 set_option autoImplicit false

@@ -1,26 +1,24 @@
-import CascadeMemory.Settling.Obstructions.Inseparability
+import CascadeMemory.Settling.Obstructions.Characterization
 
 /-!
 # Settling a question with an instrument of unknown behaviour
 
 A situation is a case together with the behaviour of an instrument, and calibration tests read something about the
-behaviour alone, possibly without determining it.  When every live case can occur with every live behaviour and the cases
-have no common acceptable response, the instrument may be read first: `n + 1` readings settle a question about the case
-iff, whatever the instrument reads, `n` calibration readings settle it on the situations that give that reading.
+behaviour alone, possibly without determining it.  When every live case can occur with every live behaviour and the
+cases have no common acceptable response, the instrument may be read first: `n + 1` readings settle a question about the
+case iff, whatever the instrument reads, `n` calibration readings settle it on the situations that give that reading
+(`settleable_unknown_behaviour_iff`).
 
-That the instrument may go first is special to a single instrument.  With several, calibration may be needed to tell which
-one to read (`calibration_first`): there calibrating first settles in two readings, and no instrument read first does.
-In general, if `k` calibration readings leave only sets of behaviours on each of which `m` readings settle the question,
-then `k + m` readings settle it (`settleable_prod_of_calibration`).  So a test that determines the behaviour costs at most
-one reading more than the worst behaviour does, and that one can be needed: in `Examples.Uncalibrated` one reading
-settles the question for each behaviour, two settle it jointly, and one does not (`one_reading_not_settles`).  In general
-`k + m` is only an upper bound.  A formula for the least
-number of readings with several instruments, in terms of the numbers that suffice once the behaviour is known, is not
-given here.
+This fails for several instruments (`calibration_first`): there calibrating first settles in two readings, and no
+instrument read first does.  If `k` calibration readings leave only sets of behaviours on each of which `m` readings
+settle the question, then `k + m` readings settle it (`settleable_prod_of_calibration`).  With `k = 1` the extra reading
+can be needed: in `Examples.Uncalibrated` one reading settles the question for each behaviour, two settle it jointly,
+and one does not (`one_reading_not_settles`).
 
-With finitely many tests and one answer in each case, a question settled for each behaviour stays unsettled jointly only
-through two situations with the same readings and different answers.  When several responses may be acceptable it can stay
-unsettled although any two situations share an acceptable response (`jointly_blocked`).
+With finitely many tests, some response, and one acceptable response in each case, a question is settleable at some
+allowance iff no two cases with the same readings have different responses (`exists_settleable_iff_of_answer`).  When
+several responses may be acceptable it can stay unsettled although any two situations share an acceptable response, even
+if it is settled for each behaviour (`jointly_blocked`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +37,8 @@ theorem settleable_of_insert_constant {R : X → Y → Prop} {t : ι → X → O
     · exact (settleable_succ_iff ..).2 (.inl h)
     · exact settleable_mono (Γ := cell t Γ i o) R t subset_rfl n.le_succ (fun x hx => ⟨hx, hj x hx⟩)
         (settleable_of_insert_constant (fun x hx => hj x hx.1) (h o))
-    · exact (settleable_succ_iff ..).2 (.inr ⟨i, hi, fun o' => settleable_of_insert_constant (fun x hx => hj x hx.1) (h o')⟩)
+    · exact (settleable_succ_iff ..).2 (.inr ⟨i, hi, fun o' =>
+        settleable_of_insert_constant (fun x hx => hj x hx.1) (h o')⟩)
 
 theorem settleable_unknown_behaviour_iff {R : X → Y → Prop} {t : ι → X × E → O} {K : Set ι} {j : ι} {Γ : Set X}
     (hK : ∀ i ∈ K, ∃ c : E → O, ∀ s, t i s = c s.2) (hΓ : Γ ∉ mentionSome R) {n : ℕ} {B : Set E} :
@@ -83,19 +82,21 @@ theorem settleable_prod_of_calibration {R : X → Y → Prop} {t : ι → X × E
     · exact settleable_mono _ t subset_rfl (by omega) (Set.prod_mono subset_rfl hC) C.2
     · rw [Nat.add_right_comm]
       refine (settleable_succ_iff ..).2 (.inr ⟨i, hKA hi, fun o => ?_⟩)
-      refine settleable_mono (Γ := Γ ×ˢ cell c B i o) _ t subset_rfl le_rfl ?_ (settleable_prod_of_calibration hK hKA (h o))
+      refine settleable_mono (Γ := Γ ×ˢ cell c B i o) _ t subset_rfl le_rfl ?_
+        (settleable_prod_of_calibration hK hKA (h o))
       exact fun s hs => ⟨hs.1.1, hs.1.2, (hK i hi s).symm.trans hs.2⟩
 
 /- Three instruments and a calibration test, `none`, that reads the behaviour `e`.  Instrument `i` reports the case when
 `e = i` and otherwise reads `0`. -/
 theorem calibration_first :
     let R := fun (s : Bool × Fin 3) (y : Bool) => s.1 = y
-    let t : Option (Fin 3) → Bool × Fin 3 → Fin 3 := fun i s => i.elim s.2 fun i => if s.2 = i ∧ s.1 = true then 1 else 0
+    let t : Option (Fin 3) → Bool × Fin 3 → Fin 3 := fun i s =>
+      i.elim s.2 fun i => if s.2 = i ∧ s.1 = true then 1 else 0
     (∀ e, Settleable R t {some e} 1 (Set.univ ×ˢ {e})) ∧ Settleable R t Set.univ 2 Set.univ ∧
       ∀ j : Fin 3, ¬ ∀ o, Settleable R t Set.univ 1 (cell t Set.univ (some j) o) := by
   intro R t
-  refine ⟨fun e => ⟨.ask (some e) fun o => .stop (o = 1), ⟨rfl, fun _ => trivial⟩, ?_⟩,
-    ⟨.ask none fun e => .ask (some e) fun o => .stop (o = 1), ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩,
+  refine ⟨fun e => ⟨.ask (some e) fun o => .done (o = 1), ⟨rfl, fun _ => trivial⟩, ?_⟩,
+    ⟨.ask none fun e => .ask (some e) fun o => .done (o = 1), ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩,
     fun j h => ?_⟩
   · rintro o ⟨x, e'⟩ ⟨⟨-, h⟩, rfl⟩
     obtain rfl : e' = e := h
@@ -111,6 +112,16 @@ theorem calibration_first :
       obtain ⟨y, hy⟩ := (settleable_zero_iff ..).1 (hi (t i (false, e)))
       exact absurd ((hy (true, e) ⟨⟨trivial, a⟩, d⟩).trans (hy (false, e) ⟨⟨trivial, b⟩, rfl⟩).symm) (by simp)
 
+theorem exists_settleable_iff_of_answer [Nonempty Y] {R : X → Y → Prop} {t : ι → X → O} {A : Finset ι} {Γ : Set X}
+    {f : X → Y} (hf : ∀ x ∈ Γ, ∀ y, R x y ↔ y = f x) :
+    (∃ n, Settleable R t ↑A n Γ) ↔ ∀ x ∈ Γ, ∀ x' ∈ Γ, (∀ i ∈ A, t i x = t i x') → f x = f x' := by
+  rw [settleable_iff_no_obstruction]
+  refine ⟨fun h x hx x' hx' he => ?_, fun h Δ hΔ ⟨x, hx⟩ hs => ⟨f x, fun x' hx' => ?_⟩⟩
+  · obtain ⟨y, hy⟩ := h {x, x'} (Set.pair_subset hx hx') ⟨x, .inl rfl⟩ (by
+      rintro i hi _ (rfl | rfl) _ (rfl | rfl) <;> first | rfl | exact he i hi | exact (he i hi).symm)
+    exact ((hf x hx y).1 (hy x (.inl rfl))).symm.trans ((hf x' hx' y).1 (hy x' (.inr rfl)))
+  · exact (hf x' (hΔ hx') _).2 (h x (hΔ hx) x' (hΔ hx') fun i hi => hs i hi x hx x' hx')
+
 /- The situation is `(x, e)`, the reading `x + e`, and every response but `x` is acceptable. -/
 theorem jointly_blocked :
     let R := fun (s : Fin 3 × Fin 3) (y : Fin 3) => y ≠ s.1
@@ -118,7 +129,7 @@ theorem jointly_blocked :
     (∀ e, Settleable R t Set.univ 1 (Set.univ ×ˢ {e})) ∧ (∀ s s', ∃ y, R s y ∧ R s' y) ∧
       ∀ n, ¬ Settleable R t Set.univ n Set.univ := by
   intro R t
-  refine ⟨fun e => ⟨.ask () fun o => .stop (o - e + 1), ⟨trivial, fun _ => trivial⟩, ?_⟩, by decide, fun n =>
+  refine ⟨fun e => ⟨.ask () fun o => .done (o - e + 1), ⟨trivial, fun _ => trivial⟩, ?_⟩, by decide, fun n =>
     not_settleable_of_obstruction R t Set.univ (Δ := {s | s.1 + s.2 = 0}) (Set.subset_univ _) ⟨(0, 0), rfl⟩
       (fun _ _ _ hx _ hx' => hx.trans hx'.symm) (fun ⟨y, hy⟩ => hy (y, -y) (add_neg_cancel y) rfl) n⟩
   rintro o ⟨x, e'⟩ ⟨⟨-, rfl⟩, rfl⟩

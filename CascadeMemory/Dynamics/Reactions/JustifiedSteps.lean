@@ -8,14 +8,15 @@ the enabling map with its negative guards and conflicts read off the step itself
 conflict the emitted events determine the step, and the reaction determines which emission sets are justified
 once positive and negative guards read separate arguments (`justified_iff_of_conflictFree`); with positive
 guards only there is exactly one justified step, the one of the least consistent emission set
-(`justified_iff_of_positive`). With conflict the emissions do not determine the step, with negative guards
-several steps may be justified, and the emission reaction alone does not determine justification.
+(`justified_iff_of_positive`). With conflict the emissions do not determine the step (`conflict_same_emissions`), with
+negative guards several steps may be justified (`negative_two_justified`), and the emission reaction alone does not
+determine whether any step is justified (`reaction_not_determines_justified`).
 
 Propagating established presence and absence from the external events, as in constructive Esterel, is stricter:
 if it settles every signal of a conflict-free system there is exactly one justified step and it has those
 statuses (`justified_iff_of_settled`). Without external events it settles nothing if every signal is emitted by some
 transition and every transition has a guard (`statuses_eq_bot_of_guarded`), as for `f / f`, although there the empty
-step is justified (`Selfish.statuses_empty`), and for the pair `a / b`, `b / a`.
+step is justified (`Selfish.statuses_empty`).
 -/
 
 set_option autoImplicit false
@@ -115,7 +116,6 @@ def statuses (M : Transitions T Ev) (E : Set Ev) : Set Ev × Set Ev →o Set Ev 
 theorem mem_emit {S : Set T} {e : Ev} : e ∈ M.emit S ↔ ∃ t ∈ S, e ∈ M.act t := by
   change e ∈ ⋃ t ∈ S, M.act t ↔ _; simp
 
-/-- Established statuses hold in every consistent step of a conflict-free system. -/
 theorem statuses_sound (hc : ∀ s t, ¬ M.conflict s t) {S : Set T} (hS : M.enabled E S = S) :
     (M.statuses E).lfp ≤ (E ∪ M.emit S, (E ∪ M.emit S)ᶜ) := by
   refine (M.statuses E).lfp_le ⟨Set.union_subset_union_right E (M.emit.mono fun t ht => ?_), ?_⟩

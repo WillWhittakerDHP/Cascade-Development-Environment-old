@@ -3,11 +3,11 @@ import CascadeMemory.Histories.Edits.EvaluationData
 /-!
 # Correcting a dated rule
 
-Rules of evaluation (base, justifications, policy, response relation) can themselves be dated entries: the rule in
-force at a date is the latest one entered for that date or an earlier one.  An answer as of `t` is then what the rule in
-force at `t` gives at `t`.  Correcting the entry for `t₀` replaces the rule in force at the dates from `t₀` up to the next
-entry and at no other date (`inForce_correct`), and changes the answer as of such a date exactly when the old and the
-new rule give different answers there (`asOf_correct_iff`).
+Rules are dated entries, and the rule in force at a date is the latest one entered for that date or an earlier one
+(`InForce`).  Correcting the entry for `t₀` replaces the rule in force at the dates which that entry governs and at no
+other date (`inForce_correct`).  The answer as of `t` is what the rule in force at `t` gives at `t` (`AsOf`); the
+correction changes it exactly when the entry governs `t` and the old and the new rule give different answers there
+(`asOf_correct_iff`).
 -/
 
 set_option autoImplicit false
@@ -46,13 +46,9 @@ theorem inForce_correct (e : T → Option R) {t₀ t : T} {r : R} (r' : R) (h : 
     refine exists_congr fun s => and_congr_left fun hs => ?_
     rw [Function.update_of_ne (by rintro rfl; exact hg hs)]
 
-/-- The answer as of `t`: what the rule in force at `t` gives at `t`.  For a reply in a history `h`, `ans r t` can be
-`Histories.Edits.WarrantedUnder r h t`.  So a rule may generate the admitted family, as justifications and a correction
-policy do, as well as interpret one entry; either way entries for dates after `t` are not read. -/
+/-- `o` is the answer as of `t`: what the rule in force at `t` gives at `t`. -/
 def AsOf (ans : R → T → O) (e : T → Option R) (t : T) (o : O) : Prop := ∃ r, InForce e t r ∧ ans r t = o
 
-/-- When the entry for `t₀` is corrected from `r` to `r'`, the answer as of `t` changes iff that entry governs `t` and
-the two rules answer differently at `t`. -/
 theorem asOf_correct_iff (ans : R → T → O) (e : T → Option R) {t₀ : T} {r : R} (r' : R) (h : e t₀ = some r) (t : T) :
     AsOf ans (Function.update e t₀ (some r')) t ≠ AsOf ans e t ↔ Governs e t₀ t ∧ ans r t ≠ ans r' t := by
   by_cases hg : Governs e t₀ t

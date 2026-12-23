@@ -84,7 +84,6 @@ theorem finite_window (F : Finset X) : (window F).Finite := by
   · exact Or.inl rfl
   · exact Or.inr ⟨x, h x rfl, rfl⟩
 
-/-- A reading with the switch on extends to distinct labels on any set of at most `#L` points. -/
 theorem exists_labels {L : Set A} (hL : L.Infinite) (d : A) {F : Finset X} {z : ∀ o : window F, Value X A o}
     (hz : z ∈ report L d F) (hon : z ⟨none, nofun⟩ = true) {T : Set X} (hT : #T ≤ #L) :
     ∃ g : ∀ o, Value X A o, res (window F) g = z ∧ ∀ G : Finset X, ↑G ⊆ T → res (window G) g ∈ report L d G := by

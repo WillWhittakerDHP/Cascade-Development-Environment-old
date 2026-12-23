@@ -3,9 +3,10 @@ import Mathlib
 /-!
 # Images of a decreasing intersection
 
-When the image of an intersection of horizons is the intersection of their images: compact closed fibres
-suffice, and a map commutes with every decreasing sequence exactly when its fibres are finite. Over compact
-horizons an open claim about the image that holds in the limit already holds at some horizon.
+The image of an intersection of horizons is the intersection of their images if the fibres are compact and closed
+(`image_iInter_eq_of_isCompact_fibres`), and a map commutes with every decreasing sequence exactly when its fibres are
+finite (`finite_fibres_iff_image_iInter_eq`). Over compact closed horizons an open claim about the image under a
+continuous map that holds in the limit already holds at some horizon (`image_iInter_subset_iff_of_isCompact`).
 -/
 
 set_option autoImplicit false

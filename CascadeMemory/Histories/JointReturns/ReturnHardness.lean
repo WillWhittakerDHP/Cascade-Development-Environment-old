@@ -2,18 +2,13 @@ import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 import CascadeMemory.Settling.Obstructions.MonotoneHardness
 
 /-!
-# How hard is it to decide that a joint return is certain?
+# The complexity of certain joint return
 
-For finite words every grade of a joint return is decidable by listing the joint words (`realizes_iff_mem_merges`),
-of which there may be exponentially many.  A joint word without a return is a certificate, of polynomial size, that a
-return is not certain, so that certain return lies in coNP.  Two questions are open: whether it is coNP-hard when
-the words may have any number of shared occurrences (`certainReturn_hard`), and whether it is decidable in polynomial
-time for each bound on that number (`certainReturn_fewShared`).
-
-A joint word is fixed by the order of the private occurrences of the two parts within each block between shared
-occurrences.  So certain return always amounts to a finite disjunction of conjunctions of such order relations, one
-conjunction for each joint word and place of return, that holds of every joint word.  How short such a disjunction
-can be is open too; a short one easy to check for every pair of words would put certain return in NP.
+A `ReturnInstance` is two finite words with their alphabets and states, encoded by `ReturnInstance.bits`.
+`certainReturn_hard` states that deciding whether a joint return is certain is coNP-hard: set cover reduces to its
+negation.  `certainReturn_certificate` states that it lies in coNP: a return is not certain exactly when some word of
+polynomial size passes a check in polynomial time.  `certainReturn_fewShared` states that, for each bound on the
+number of shared occurrences, it is decidable in polynomial time.
 -/
 
 set_option autoImplicit false
@@ -36,11 +31,13 @@ def ReturnInstance.bits (I : ReturnInstance) : List Bool :=
 def ReturnInstance.Certain (I : ReturnInstance) : Prop :=
   CertainReturn (· ∈ I.alphA) (· ∈ I.alphB) I.u I.v (I.statesA.getD · 0) (I.statesB.getD · 0)
 
-/-- Deciding whether a joint return is certain is coNP-hard: set cover reduces to its negation. -/
 def certainReturn_hard : Wanted := ⟨CoverReduces ReturnInstance.bits fun I => ¬ I.Certain⟩
 
-/-- For each `n`, some function computable in polynomial time decides whether a joint return is certain, for words with
-at most `n` shared occurrences. -/
+def certainReturn_certificate : Wanted := ⟨∃ (p : Polynomial ℕ) (f : ReturnInstance × List ℕ → Bool),
+  let wordBits : List ℕ → List Bool := fun w => w.flatMap (fun n => true :: unary n) ++ [false]
+  Nonempty (Turing.TM2ComputableInPolyTime (fun x => x.1.bits ++ wordBits x.2) (fun b => [b]) f) ∧
+    ∀ I, ¬ I.Certain ↔ ∃ w, (wordBits w).length ≤ p.eval I.bits.length ∧ f (I, w) = true⟩
+
 def certainReturn_fewShared : Wanted := ⟨∀ n : ℕ, ∃ f : ReturnInstance → Bool,
   Nonempty (Turing.TM2ComputableInPolyTime ReturnInstance.bits (fun b => [b]) f) ∧
     ∀ I, (proj (fun a => a ∈ I.alphA ∧ a ∈ I.alphB) I.u).length ≤ n → (f I = true ↔ I.Certain)⟩

@@ -15,6 +15,11 @@ Port state of a reader: `(v, j)`, current `j` drawn into the reader.
 
 A "fixed-drop" writer is read as `R = 0` (value independent of current); a "zero-flow" reader as
 `g = 0`.
+
+If `1 + R g ≠ 0` there is one conserving state (`Cons_eq_singleton`), and its value is `E` iff `E * (R * g) = 0`
+(`value_eq_E_iff`); without that condition the equivalence can fail (`value_eq_E_iff_boundary`).  The value can be `E`
+while the reader draws a nonzero current (`ideal_writer_loaded`).  Both the conserving assembly and the amalgam satisfy
+`Amalg` over the value, also when the reader draws current and changes the value (`amalg_not_nonloading`).
 -/
 
 namespace Cascade.Assembly.Ports.AffineWriterReader
@@ -91,8 +96,6 @@ theorem opPoint_mem {E R g : K} (h : 1 + R * g ≠ 0) :
     (E / (1 + R * g), g * (E / (1 + R * g)), g * (E / (1 + R * g))) ∈ Cons E R g :=
   (mem_Cons_iff h _).mpr rfl
 
-/-- `1 + R g ≠ 0` cannot be dropped from `value_eq_E_iff`:
-at `E = 0, R = 1, g = -1` the state `(1, -1, -1)` is conserving, `E * (R * g) = 0`, yet `v ≠ E`. -/
 theorem value_eq_E_iff_boundary :
     ((1 : K), (-1 : K), (-1 : K)) ∈ Cons (0 : K) 1 (-1) ∧ (0 : K) * (1 * -1) = 0 ∧ (1 : K) ≠ 0 := by
   refine ⟨⟨?_, ?_, rfl⟩, by ring, one_ne_zero⟩ <;> simp [wport, rport, W, Rd]
@@ -103,7 +106,6 @@ variable [LinearOrder K] [IsStrictOrderedRing K]
 lemma one_add_mul_pos {R g : K} (hR : 0 ≤ R) (hg : 0 ≤ g) : 0 < 1 + R * g := by
   have := mul_nonneg hR hg; linarith
 
-/-- A conserving state exists (`opPoint_mem`), so the left side is not vacuous. -/
 theorem preserved_iff {E R g : K} (hR : 0 ≤ R) (hg : 0 ≤ g) (hE : E ≠ 0) :
     (∀ m ∈ Cons E R g, m.1 = E) ↔ R * g = 0 := by
   have h := (one_add_mul_pos hR hg).ne'
@@ -111,10 +113,6 @@ theorem preserved_iff {E R g : K} (hR : 0 ≤ R) (hg : 0 ≤ g) (hE : E ≠ 0) :
   · intro hall; exact (value_eq_E_iff_of_ne hE h (opPoint_mem h)).mp (hall _ (opPoint_mem h))
   · intro hRg m hm; exact (value_eq_E_iff_of_ne hE h hm).mpr hRg
 
-/-- Loading without a change of the value: an ideal writer (`R = 0`) with a
-loading reader `g = 1`: the unique conserving state is `(E, E, E)`; the value is `E`, and the
-reader draws `j = E`, nonzero when `E ≠ 0`. Preservation of the value does not imply a
-zero-flow reader. -/
 theorem ideal_writer_loaded (E : K) :
     Cons E 0 1 = {(E, E, E)} := by
   rw [Cons_eq_singleton (by simp)]; simp
@@ -140,23 +138,18 @@ def amalPS (E R g : K) : PreSurgery (Amal E R g) (K × K) (K × K) K where
   κ := Prod.fst
   compat := fun _ _ => rfl
 
-/-- In the conserving assembly the value determines the state (`i = j = g v`). -/
 theorem consPS_amalg (E R g : K) : Amalg (consPS E R g) := by
   refine Observation.FibreConstancy.amalg_of_fd _ ?_
   rintro ⟨v, i, j⟩ ⟨-, h2, -⟩ ⟨v', i', j'⟩ ⟨-, h2', -⟩ (hv : v = v')
   simp only [consPS, rport, Rd, Set.mem_ofPred_eq] at h2 h2' ⊢
   rw [h2, h2', hv]
 
-/-- The unbalanced amalgam also satisfies `Amalg` (it is the fibre product along `v`). -/
 theorem amalPS_amalg (E R g : K) : Amalg (amalPS E R g) := by
   rintro ⟨v, i, j⟩ ⟨h1, h2⟩ ⟨v', i', j'⟩ ⟨h1', h2'⟩ hv
   simp only [amalPS, wport, rport, W, Rd, Set.mem_setOf_eq] at *
   subst hv
   exact ⟨(v, i, j'), ⟨h1, h2'⟩, rfl, rfl⟩
 
-/-- `Amalg` does not imply non-loading: at `E = R = g = 1` the conserving pre-surgery
-satisfies `Amalg`, a conserving state exists, and in every conserving state the reader draws
-nonzero current and the value differs from `E`. -/
 theorem amalg_not_nonloading [LinearOrder K] [IsStrictOrderedRing K] :
     Amalg (consPS (1 : K) 1 1) ∧ (Cons (1 : K) 1 1).Nonempty ∧
       ∀ m ∈ Cons (1 : K) 1 1, m.2.2 ≠ 0 ∧ m.1 ≠ 1 := by
@@ -215,8 +208,6 @@ theorem Cons_ne_Amal [LinearOrder K] [IsStrictOrderedRing K] {E R g : K} (hR : 0
   have := ((Cons_eq_Amal_iff E R g).mp he).1
   nlinarith [mul_nonneg hg hR]
 
-/-- With a zero-flow reader, `(E - R, 1, 0)` is in the amalgam but not in the
-conserving assembly, for every `E, R` (including a fixed-drop writer `R = 0`). -/
 theorem zeroFlow_witness (E R : K) :
     ((E - R, 1, 0) : St K) ∈ Amal E R 0 ∧ ((E - R, 1, 0) : St K) ∉ Cons E R 0 := by
   refine ⟨⟨by simp [wport, W], by simp [rport, Rd]⟩, ?_⟩
@@ -265,7 +256,6 @@ theorem vals_eq_iff (E R g : K) :
       · intro _; exact ⟨-v / R, by rw [hE]; field_simp; ring⟩
       · intro _; rw [hRg, hE]; ring
 
-/-- The reader's conductance plays no role: whether it draws nothing does not matter. -/
 theorem vals_eq_iff_fixedDrop [LinearOrder K] [IsStrictOrderedRing K] {E R g : K}
     (hR : 0 ≤ R) (hg : 0 ≤ g) :
     vals (Cons E R g) = vals (Amal E R g) ↔ R = 0 := by
@@ -283,7 +273,10 @@ theorem vals_Amal_univ {E R : K} (g : K) (hR : R ≠ 0) : vals (Amal E R g) = Se
   ext v; simp only [Set.mem_univ, iff_true]
   exact mem_vals_Amal.mpr ⟨(E - v) / R, by field_simp; ring⟩
 
-/-! ## Two temperatures: a node with source and sink, and a second node with its own sink -/
+/-! ## Two temperatures: a node with source and sink, and a second node with its own sink
+
+`thermal_readout`: the values `(5, 1)` do not solve the balances of the two nodes, and do solve them with the term
+`T1 - T2` omitted from the first. -/
 
 theorem thermal_unique (T1 T2 : ℚ) :
     (15 - T1 = 2 * T1 + (T1 - T2) ∧ T1 - T2 = 4 * T2) ↔ (T1 = 75 / 19 ∧ T2 = 15 / 19) := by
@@ -291,8 +284,6 @@ theorem thermal_unique (T1 T2 : ℚ) :
   · rintro ⟨h1, h2⟩; constructor <;> linarith
   · rintro ⟨rfl, rfl⟩; constructor <;> norm_num
 
-/-- The readout values `(5, 1)` do not solve the assembled system; they solve it with the
-hot-leg term `T1 - T2 = 4` omitted from the first node's balance. -/
 theorem thermal_readout :
     ¬ ((15 : ℚ) - 5 = 2 * 5 + (5 - 1) ∧ (5 : ℚ) - 1 = 4 * 1) ∧
       ((15 : ℚ) - 5 = 2 * 5 ∧ (5 : ℚ) - 1 = 4 * 1 ∧ (5 : ℚ) - 1 = 4) := by

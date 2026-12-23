@@ -6,13 +6,13 @@ import Cascade.Assembly
 
 Two parts keep their own time, and a clock map `φ` says which time of the second is simultaneous with each time of
 the first.  Their joint histories over a segment are the pairs of lawful histories that satisfy the interface
-condition at every time of it (`timedJoint`).  Given both histories nothing else is needed for them to be joined.
+condition at every time of it (`timedJoint`).
 
-Inspecting the ends of a segment is not enough: in `Examples.InteriorDisagreement` the interface condition holds at
-both ends for the only lawful histories, and there is no joint history over the whole segment.
-When each part moves by steps, the ends are enough for all lawful histories exactly when no violating pair of states
-can be reached from a permitted pair, and a permitted pair from it, by both parts in the times the clocks allow
-(`ends_suffice_iff`).  For one part alone this is `timed_between_iff`.
+The interface condition can hold at both ends of a segment for the only lawful histories while there is no joint history
+over the whole segment (`Examples.InteriorDisagreement`).  When each part moves by steps, the ends are enough for all
+lawful histories exactly when no violating pair of states can be reached from a permitted pair, and a permitted pair
+from it, by both parts in the times the clocks allow (`ends_suffice_iff`).  For one part alone this is
+`timed_between_iff`.
 -/
 
 set_option autoImplicit false
@@ -24,9 +24,7 @@ open Dynamics.Courses (PathIn ReachIn)
 variable {S T X Y : Type}
 
 /-- The pairs of a history in `HA` and one in `HB` whose states at simultaneous times satisfy `K` throughout `I`.
-The laws `HA` and `HB` concern whole histories, each in the time of its own part.  The clock map `φ` is supplied.  Without
-one, "at the same time" has no interpretation and there is no joint family to ask about, which is neither the empty family
-nor the family of all pairs.  If `φ` is only unknown, there is one family for each `φ` that is possible. -/
+The laws `HA` and `HB` concern whole histories, each in the time of its own part. -/
 def timedJoint (HA : Set (S → X)) (HB : Set (T → Y)) (φ : S → T) (K : X → Y → Prop) (I : Set S) :
     Set ((S → X) × (T → Y)) :=
   Assembly.join HA HB fun x y => ∀ t ∈ I, K (x t) (y (φ t))

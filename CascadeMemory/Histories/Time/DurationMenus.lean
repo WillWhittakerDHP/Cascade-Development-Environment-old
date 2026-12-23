@@ -7,11 +7,16 @@ import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 The least record that answers every duration question is the occupation profile: on a window of occasions
 (`timeIn_eq_iff_profile_eq`), and for a measurable reading of a measured time with countably many values
-(`durations_eq_iff_profile_eq`); in general it is the image measure (`durations_eq_iff_map_eq`).  For
-histories with finitely many values that may spend any lengths of time at them, in a window of positive length, a
-finite menu of durations settles a further one exactly when the further condition's indicator is an affine combination
-of the menu's (`menu_settles_iff`).  Finitely many levels, with all the time spent above each, leave a
-one-parameter family of strictly increasing continuous profiles undistinguished (`thresholds_leave_parameter_open`).
+(`durations_eq_iff_profile_eq`); in general it is the image measure (`durations_eq_iff_map_eq`).
+
+Let a history spend the time `p v ≥ 0` at each of finitely many values `v`, in a window of positive length `T`, so that
+it spends `f ⬝ᵥ p` in the condition with indicator `f`.  A finite menu of durations settles a further one exactly when
+the further condition's indicator is an affine combination of the menu's (`menu_settles_iff`).  If the values are
+tuples, one coordinate per channel, and the menu is every duration of a single channel, these are the sums of functions
+of single channels (`channel_durations_settle_iff`).
+
+For any finite set of levels there is a one-parameter family of strictly increasing continuous profiles `t + r * b t`,
+not all equal on `[0, 1]`, that spend the same times above each of the levels (`thresholds_leave_parameter_open`).
 -/
 
 set_option autoImplicit false
@@ -29,7 +34,6 @@ theorem timeIn_eq_iff_profile_eq {V : Type} {n : ℕ} [DecidableEq V] {x y : Fin
 section Measured
 variable {T V : Type*} [MeasurableSpace T] [MeasurableSpace V] {μ : Measure T} {x y : T → V}
 
-/-- `μ` is the length of time, or any weighting of it, on the window. -/
 theorem durations_eq_iff_map_eq (hx : Measurable x) (hy : Measurable y) :
     (∀ P, MeasurableSet P → μ (x ⁻¹' P) = μ (y ⁻¹' P)) ↔ μ.map x = μ.map y := by
   rw [Measure.ext_iff]
@@ -43,11 +47,6 @@ theorem durations_eq_iff_profile_eq [Countable V] [MeasurableSingletonClass V] (
 
 end Measured
 
-/-- `p v` is the time spent at the value `v` in a window of length `T`; for the indicator `f` of a condition, `f ⬝ᵥ
-p` is the time spent in it.  With values `v` that are tuples, one coordinate for each channel, and the menu of
-every channel's own durations, a joint duration is settled exactly when its indicator is a sum of functions of
-single channels.  On a window of few whole occasions a menu can settle more: two channels on one occasion settle
-their joint occupancy. -/
 theorem menu_settles_iff {V J : Type*} [Fintype V] [Fintype J] {T : ℝ} (hT : 0 < T) (f : J → V → ℝ) (g : V → ℝ) :
     (∀ p q : V → ℝ, 0 ≤ p → 0 ≤ q → ∑ v, p v = T → ∑ v, q v = T → (∀ j, f j ⬝ᵥ p = f j ⬝ᵥ q) → g ⬝ᵥ p = g ⬝ᵥ q) ↔
       ∃ (a : J → ℝ) (b : ℝ), ∀ v, g v = b + ∑ j, a j * f j v := by
@@ -93,8 +92,18 @@ theorem menu_settles_iff {V J : Type*} [Fintype V] [Fintype J] {T : ℝ} (hT : 0
     rw [e, e, hp, hq]
     simp only [h]
 
-/-- The parameter is `r`.  The profiles `t + r * b t` differ at some date of the window, and spend the same times above
-each level in `C`. -/
+theorem channel_durations_settle_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {V : ι → Type*} [∀ i, Fintype (V i)]
+    [∀ i, DecidableEq (V i)] {T : ℝ} (hT : 0 < T) (g : (∀ i, V i) → ℝ) :
+    (∀ p q : (∀ i, V i) → ℝ, 0 ≤ p → 0 ≤ q → ∑ v, p v = T → ∑ v, q v = T →
+      (∀ i a, ∑ v with v i = a, p v = ∑ v with v i = a, q v) → g ⬝ᵥ p = g ⬝ᵥ q) ↔
+      ∃ (b : ℝ) (f : ∀ i, V i → ℝ), ∀ v, g v = b + ∑ i, f i (v i) := by
+  have h := menu_settles_iff hT (J := Σ i, V i) (fun j v => if v j.1 = j.2 then 1 else 0) g
+  simp only [dotProduct, ite_mul, one_mul, zero_mul, ← Finset.sum_filter, Sigma.forall] at h
+  simp only [dotProduct]
+  rw [h]
+  simp only [mul_ite, mul_one, mul_zero, Fintype.sum_sigma, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  exact ⟨fun ⟨a, b, h⟩ => ⟨b, fun i x => a ⟨i, x⟩, h⟩, fun ⟨b, f, h⟩ => ⟨fun j => f j.1 j.2, b, h⟩⟩
+
 theorem thresholds_leave_parameter_open (C : Finset ℝ) : ∃ b : ℝ → ℝ, (∃ t ∈ Set.Icc (0 : ℝ) 1, b t ≠ 0) ∧
     ∀ r ∈ Set.Ico (0 : ℝ) 1, Continuous (fun t => t + r * b t) ∧ StrictMono (fun t => t + r * b t) ∧
       ∀ c ∈ C, {t | c < t + r * b t} = {t | c < t} := by

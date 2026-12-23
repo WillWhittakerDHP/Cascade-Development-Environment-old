@@ -6,8 +6,8 @@ import CascadeMemory.Feedback.ResponseWarrants.Loops
 Read `x₁` as the presence of `a` and `x₂` as the presence of `b`.  At the empty stimulus the consistent steps of the
 broadcast of `a / b` and `b / a` are the balances of the identity loop on `Bool`, and those of `¬a / b` and `b / a` are
 the balances of the negation loop.  Eliminating one member (`loopEquivFun`) leaves the fixed points of `id` and of `!`,
-which are the consistent steps of the single reactions `f / f` and `¬f / f`: a self-trigger and a paradox, each
-spread over two members.
+which are the consistent steps of the single reactions `f / f` (`selfish_iff_fixedPoint`) and `¬f / f`
+(`paradox_iff_fixedPoint`).
 -/
 
 set_option autoImplicit false

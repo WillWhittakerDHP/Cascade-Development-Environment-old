@@ -5,15 +5,15 @@ import CascadeMemory.Standin.HiddenRoutes.ExactCapExamples
 # Serving several route questions within a cap
 
 `k ≥ 1` completions within a cap on hidden slots answer yes, between them, to every one of a finite list of questions
-exactly when the declared facts are consistent and the questions can be assigned to the completions, with a route
-chosen for each, so that the forced slots and the routes of each completion have hidden count at most the cap
-(`exists_serving_iff`): a covering problem.  Already whether one completion serves all the questions is a set cover:
-`k` of the sets `C j` cover iff one completion with at most `k` hidden slots answers yes to one question per point, of
-length at most 2 and from one source (`exists_cover_iff`).  Set cover is known to be NP-complete and the stand-in is
-written down in polynomial time, so deciding this is NP-hard; only the equivalence is proved here.
+exactly when the declared facts are consistent and the questions can be assigned to the completions, with a route chosen
+for each, so that the forced slots and the routes of each completion have hidden count at most the cap
+(`exists_serving_iff`).  For `k = 0` and the empty list the left side holds whether or not the facts are consistent.
 
-Under a cap on unknown edges, too, answers that are possible one by one need not be possible together, even with the
-cap `ℓ` that leaves each possible answer in place (`EdgeFork.not_shared`).
+`k` of the sets `C j` cover iff one completion with at most `k` hidden slots answers yes to one question per point, of
+length at most 2 and from one source (`exists_cover_iff`).
+
+Under a cap on unknown edges, too, answers that are possible one by one need not be possible together, even with the cap
+`ℓ` that leaves each possible answer in place (`EdgeFork.not_shared`).
 -/
 
 set_option autoImplicit false
@@ -22,7 +22,6 @@ namespace Cascade.Standin.HiddenRoutes.ExactCap
 
 open Cascade.Standin Prep
 
-/-- `k = 0` serves only the empty list of questions, for which the right side would still ask for consistent facts. -/
 theorem exists_serving_iff {n m k : ℕ} [NeZero k] (p : Standin n) (hidden : Finset (Fin n)) (cap : ℕ)
     (Q : Fin m → RouteQ n) :
     (∃ c : Fin k → List (Fin n) × List GEdge, (∀ j, c j ∈ capped p hidden cap) ∧

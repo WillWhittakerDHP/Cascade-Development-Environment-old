@@ -4,16 +4,15 @@ import CascadeMemory.Records.PoolingCertificates.Certificates
 # The order that suffices for every claim, and readings consulted separately
 
 Every claim is locally refutable at order `d` over `B` exactly when each case of `B` is singled out in `B` by its values
-at some `d` bays or fewer (`forall_locallyRefutable_iff`).  A particular claim can need less: order 0 suffices exactly
-when it has one truth value throughout `B` (`locallyRefutable_zero_iff`), as for a plan that always succeeds there.
-When exactly one of four bays is good, order 1 suffices for every claim (`Comparisons.MarkOrder.locallyRefutable_one`)
-and the claim that bay 0 is good needs it (`Mark.not_locallyRefutable_zero_bay`), while the success of the plan that reads the
-mark first needs only order 0, by `Mark.plan_wins`.
+at some `d` bays or fewer (`forall_locallyRefutable_iff`).  Order 0 suffices for a claim exactly when it has one truth
+value throughout `B` (`locallyRefutable_zero_iff`).  When exactly one of four bays is good, order 1 suffices for every
+claim (`Comparisons.MarkOrder.locallyRefutable_one`) and the claim that bay 0 is good needs it
+(`Mark.not_locallyRefutable_zero_bay`), while the success of the plan that reads the mark first needs only order 0, by
+`Mark.plan_wins`.
 
-If each family that may arise is a single reading, order 1 already determines the reading (`same_single_iff`), so every
-certainty is preserved, refutable or not.  An adaptive plan's guarantee is also about single readings: if its
-observations are answered from different ones, it can name a bay that is good in none of them
-(`Mark.plan_across_readings`).
+A family of one reading is determined by its order-1 record among such families (`same_single_iff`).  If the
+observations of an adaptive plan that succeeds on every single reading are answered from different ones, it can name a
+bay that is good in none of them (`Mark.plan_across_readings`).
 -/
 
 set_option autoImplicit false

@@ -5,14 +5,8 @@ import CascadeMemory.Form.Glue.Windows.JoinDependency
 # The solutions of two groups of windows
 
 If two groups of windows cover all positions, the readings that satisfy both are the join of the solutions of the first
-group on its positions `A` and those of the second on `B`, over agreement on `A ∩ B` (`image_eq_join`).  This needs no
-order on the windows.  `RunningIntersection` says that when the second group is the next window, `A ∩ B` lies in one
-earlier window.
-
-`TreeFamily.Tree.cut_image` is the case, up to writing assignments as labelled trees, where the positions are the nodes
-and the windows are the root and the parent-child pairs.  One group has the pairs in the first subtrees of the root,
-with their edges from the root, the other those of the remaining subtrees, and each has the root window; there
-`A ∩ B` is the root.
+group on its positions `A` and those of the second on `B`, over agreement on `A ∩ B` (`image_eq_join`).  No order on
+the windows is assumed.
 -/
 
 set_option autoImplicit false

@@ -1,11 +1,11 @@
 import CascadeMemory.Feedback.ResponseWarrants.Basic
 
 /-!
-# Stability under a supplied evolution law, and what convergence does not give
+# Stability of the admitted family under an evolution law
 
-Some evolution law converges to the admitted family whenever that family is nonempty, so stability says more
-than existence only of a law supplied beyond the balance laws.  Converging answers do not give a balance
-(`x ↦ x + 1`), nor do converging orbits when the law is discontinuous.
+Some evolution law converges to the admitted family exactly when that family is nonempty (`exists_stableUnder_iff`).
+Converging answers do not give a balance (`converging_answers_without_balance`), nor do converging orbits when the law
+is discontinuous (`converging_orbits_without_balance`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +17,7 @@ open Function Filter Topology
 variable {U A : Type*}
 
 /-- The family at `u` is stable under the evolution law `T`: `T` rests exactly on the admitted responses, and
-every orbit converges to one of them.  `T` is supplied; the balance laws do not give it. -/
+every orbit converges to one of them. -/
 def StableUnder [TopologicalSpace A] (T : A → A) (R : U → A → Prop) (u : U) : Prop :=
   fixedPoints T = B R u ∧ ∀ x, ∃ y ∈ B R u, Tendsto (fun n => T^[n] x) atTop (𝓝 y)
 

@@ -3,12 +3,11 @@ import CascadeMemory.FutureTests.Calculus.Basic
 /-!
 # The least record for withdrawal as a record of future tests
 
-Withdrawal is not a relational image of the surviving family.  It is one on pairs of a history and the set of grounds
-now admitted: an operation changes the second component, and the test of a reading asks whether some history with
-that reading satisfies every ground admitted.  The base family with its admitted set is then the family `H ×ˢ {A}`,
-and the tests pulled back along the words of admissions and withdrawals tell apart exactly the states that differ in
-some later answer (`same_tests_iff_opEquiv`).  By `opEquiv_iff_grounds` these tests are the least record, the joint
-record of the base with the admitted grounds up to inert ones.
+On pairs of a history and the set of grounds now admitted, an operation changes the second component, and the test of a
+reading asks whether some history with that reading satisfies every ground admitted.  A base family `H` with its
+admitted set `A` is then the family `H ×ˢ {A}`, and the tests pulled back along the words of admissions and withdrawals
+tell apart exactly the states that differ in some later answer (`same_tests_iff_opEquiv`).  `opEquiv_iff_grounds`
+describes these states by the joint record of the base and the admitted grounds up to inert ones.
 -/
 
 set_option autoImplicit false

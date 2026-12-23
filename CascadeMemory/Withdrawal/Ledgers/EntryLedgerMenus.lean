@@ -4,8 +4,10 @@ import CascadeMemory.Withdrawal.SurvivalDepth
 /-!
 # Entry ledgers: other repertoires at bounded and unbounded depth
 
-Accepting whole documents instead of single clauses changes no bounded-depth equivalence.  With nothing only
-recorded the horizon condition is that of deletions alone.
+Accepting whole documents instead of single clauses changes no bounded-depth equivalence (`futUpTo_pool_iff`).  With
+nothing only recorded the horizon condition is that of deletions alone (`noSep_empty_iff`).  With the same `n` accepted
+documents on both sides, a difference in the recorded ones outside them shows from depth `n + 1` on
+(`noSep_same_accepted_iff`).
 
 Without a bound, and with every entry accepted by some choice, what has to be kept depends on the choices only if
 documents cannot be withdrawn.  If they can, it is the status of every entry (`fut_withdraw_accept_iff`;
@@ -20,8 +22,6 @@ namespace Cascade.Withdrawal.Ledgers.EntryLedger.Horizon
 
 variable {P D : Type*} [DecidableEq P] [DecidableEq D]
 
-/-- Agreement after every word of at most `h` withdrawals and whole-document acceptances is `FutUpTo h`,
-hence is characterized by `futUpTo_iff` and `futUpTo_horizon_iff`. -/
 theorem futUpTo_pool_iff (h : ℕ) (S S' : State P D) :
     (∀ w : List (PoolOp D), w.length ≤ h →
       inForce (runOps actPool S w) = inForce (runOps actPool S' w)) ↔ FutUpTo h S S' := by
@@ -71,9 +71,6 @@ theorem noSep_empty_iff (h : ℕ) (a a' : Finset D) :
     · simp
     · exact ⟨.inr h1, .inr h2⟩
 
-/-- With the same `n` accepted documents on both sides, a difference in the recorded ones outside them shows
-from depth `n + 1` on.  By `futUpTo_horizon_iff`, a document accepted on the other side and not among those `n`
-shows one step earlier, from depth `n` on. -/
 theorem noSep_same_accepted_iff (h : ℕ) (a r r' : Finset D) :
     NoSep h a r a r' ∧ NoSep h a r' a r ↔ r \ a = r' \ a ∨ h ≤ a.card := by
   simp only [NoSep, subset_rfl, true_or, true_and]
@@ -84,8 +81,6 @@ theorem noSep_same_accepted_iff (h : ℕ) (a r r' : Finset D) :
   · rintro ⟨h1, h2⟩ d; have := @h1 d; have := @h2 d; tauto
   · intro H; constructor <;> intro d hd <;> have := H d <;> tauto
 
-/-- **Acceptances only.**  Choice `k` accepts at once every entry `(p, d)` with `c k p d`: a single clause, a whole
-document, or a content wherever it is recorded. -/
 theorem fut_accept_iff {K : Type*} (c : K → P → D → Bool) (S S' : State P D) :
     Fut (fun S k => acceptWhere (c k) S) inForce Set.univ S S' ↔ ∀ p, (p ∈ inForce S ↔ p ∈ inForce S') ∧
       (p ∉ inForce S → ∀ k, (∃ d, status S p d = .recorded ∧ c k p d) ↔ ∃ d, status S' p d = .recorded ∧ c k p d) := by
@@ -119,8 +114,6 @@ theorem fut_accept_iff {K : Type*} (c : K → P → D → Bool) (S S' : State P 
     · simp [hp, (H p).1.1 hp]
     · simp only [hp, mt (H p).1.2 hp, false_or, (H p).2 hp]
 
-/-- **With whole-document withdrawal, how finely entries are chosen does not matter**, provided each entry can be
-accepted by some choice; the choices only bound the states that can be reached (`pooled_ties`). -/
 theorem fut_withdraw_accept_iff {K : Type*} (c : K → P → D → Bool) (hc : ∀ p d, ∃ k, c k p d)
     (S S' : State P D) :
     Fut (fun S o => Sum.elim (withdraw · S) (fun k => acceptWhere (c k) S) o) inForce Set.univ S S' ↔

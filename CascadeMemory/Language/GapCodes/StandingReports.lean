@@ -6,14 +6,15 @@ import CascadeMemory.Language.GapCodes.PairCode
 
 Reports of a token or of its complement stand until they are withdrawn, and an edit withdraws any set of reports and
 accepts any other (`Inquiry.Revision.edit`).  Three ways of keeping exactly one token on differ in the least record
-that determines the later pairs.
+that determines the later pairs.  For any conclusion that depends on the entries in `R` alone, each of which makes a
+difference beside some others, that record is the set of standing entries in `R` (`fut_edit_entries_iff`).
 
 * The pair shows the standing reports, and exactly one token on is a premise checked after each edit.  The outcomes of
   the checks already need the set of standing reports (`forall_bivalent_iff`).
 * The pair is computed from the standing reports by a rule that follows them where they do not conflict.  If the rule
   gives `d` where nothing is reported, the standing reports of `!d` are always needed (`standing_of_fut`).  They are
   enough when a conflict is settled as `!d`; when it is settled as `d` all standing reports are needed
-  (`fut_settle_iff`).  So the least record is had by letting the reports against the default override.
+  (`fut_settle_iff`).
 * Each edit acts on the pair itself, with a refill.  The pair is then all that is kept, but after two reports and the
   withdrawal of one of them it no longer follows the report that stands (`pairEdit_ignores_standing`).
 -/
@@ -25,7 +26,6 @@ namespace Cascade.Language.GapCodes
 open Inquiry.Revision (edit)
 open Withdrawal.Ledgers.EntryLedger (Fut runOps)
 
-/-- Agreement after one edit already gives agreement on the entries that make a difference beside some others. -/
 theorem standing_of_edit {Tok O : Type} {A : Set Tok → O} {R E E' : Set Tok}
     (hA : ∀ x ∈ R, ∃ S, A (insert x S) ≠ A (S \ {x})) (h : ∀ D B, A (E \ D ∪ B) = A (E' \ D ∪ B)) :
     E ∩ R = E' ∩ R := by
@@ -36,9 +36,6 @@ theorem standing_of_edit {Tok O : Type} {A : Set Tok → O} {R E E' : Set Tok}
       convert h {x}ᶜ (S \ {x}) using 2 <;> ext y <;> by_cases e : y = x <;> simp_all, hx.2⟩
   exact (key h).antisymm (key fun D B => (h D B).symm)
 
-/-- `Inquiry.Revision.fut_edit_iff` fixes the entries and varies the conclusion; here the conclusion `A` is fixed and
-the entries vary.  If `A` depends on the entries in `R` alone, and each of these makes a difference beside some others,
-the least record is the set of standing entries in `R`. -/
 theorem fut_edit_entries_iff {Tok O : Type} {A : Set Tok → O} {R : Set Tok} (hR : ∀ S, A (S ∩ R) = A S)
     (hA : ∀ x ∈ R, ∃ S, A (insert x S) ≠ A (S \ {x})) (E E' : Set Tok) :
     Fut edit (fun s => s.1 s.2) Set.univ (A, E) (A, E') ↔ E ∩ R = E' ∩ R := by
@@ -60,7 +57,6 @@ report is a report of `R̄`.  Reports of both may stand together, and the pair t
 noncomputable def tokenPair (E : Set (Src × Bool)) : Bool × Bool :=
   (decide (∃ s, (s, true) ∈ E), decide (∃ s, (s, false) ∈ E))
 
-/-- One edit is enough, so nothing changes if the edits end at the first failed check. -/
 theorem forall_bivalent_iff (E E' : Set (Src × Bool)) :
     (∀ D B, Bivalent (tokenPair (E \ D ∪ B)) ↔ Bivalent (tokenPair (E' \ D ∪ B))) ↔ E = E' := by
   refine ⟨fun h => ?_, by rintro rfl _ _; rfl⟩
@@ -82,9 +78,9 @@ theorem settle_of_unopposed (d c b : Bool) {E : Set (Src × Bool)} (hE : E.Nonem
   cases b' <;> simp only [Bool.not_true, Bool.not_false] at h <;>
     simp [settle, tokenPair, refill, h, show ∃ t, (t, _) ∈ E from ⟨s, hs⟩]
 
-/-- The reports kept are all of them if `c = d`, and those of `!d` if `c = !d`. -/
 theorem fut_settle_iff (d c : Bool) (E E' : Set (Src × Bool)) :
-    Fut edit (fun s => s.1 s.2) Set.univ (fun E => settle d c (tokenPair E), E) (fun E => settle d c (tokenPair E), E') ↔
+    Fut edit (fun s => s.1 s.2) Set.univ (fun E => settle d c (tokenPair E), E)
+        (fun E => settle d c (tokenPair E), E') ↔
       E ∩ {x | x.2 = d → c = d} = E' ∩ {x | x.2 = d → c = d} := by
   refine fut_edit_entries_iff (fun S => ?_) (fun ⟨s, b⟩ hx => ?_) E E'
   · by_cases h1 : ∃ s, (s, true) ∈ S <;> by_cases h2 : ∃ s, (s, false) ∈ S <;> cases d <;> cases c <;>
@@ -95,7 +91,6 @@ theorem fut_settle_iff (d c : Bool) (E E' : Set (Src × Bool)) :
       exact ⟨{(s, !b)}, by cases b <;> simp [tokenPair, settle, refill]⟩
     · exact ⟨∅, by cases b <;> cases d <;> simp_all [tokenPair, settle, refill]⟩
 
-/-- `p` is any rule that follows unopposed reports and gives `d` where there are none, however it settles conflicts. -/
 theorem standing_of_fut {p : Set (Src × Bool) → Bool × Bool} {d : Bool} (hd : p ∅ = (d, !d))
     (hp : ∀ (E : Set (Src × Bool)) b, E.Nonempty → (∀ x ∈ E, x.2 = b) → p E = (b, !b)) {E E' : Set (Src × Bool)}
     (h : Fut edit (fun s => s.1 s.2) Set.univ (p, E) (p, E')) : E ∩ {x | x.2 = !d} = E' ∩ {x | x.2 = !d} := by
@@ -103,8 +98,8 @@ theorem standing_of_fut {p : Set (Src × Bool) → Bool × Bool} {d : Bool} (hd 
   rw [hp _ (!d) (by simp) (by simpa using hx), Set.empty_diff, hd]
   simp
 
-/-- `(true, b)` accepts a report of `b`, and `(false, b)` withdraws one: the token goes off, and an empty pair is refilled
-from `d`. -/
+/-- `(true, b)` accepts a report of `b`, and `(false, b)` withdraws one: the token goes off, and an empty pair is
+refilled from `d`. -/
 def pairEdit (d : Bool) (p : Bool × Bool) : Bool × Bool → Bool × Bool
   | (true, b) => (b, !b)
   | (false, b) => refill d (if b then withdrawR p else withdrawRbar p)
@@ -112,7 +107,6 @@ def pairEdit (d : Bool) (p : Bool × Bool) : Bool × Bool → Bool × Bool
 theorem pairEdit_preserves (d : Bool) (e : Bool × Bool) : PreservesBivalent (pairEdit d · e) := by
   revert d e; unfold PreservesBivalent; decide
 
-/-- Two sources report `!d` and one of them withdraws. -/
 theorem pairEdit_ignores_standing {p : Set (Src × Bool) → Bool × Bool} (d : Bool) (q : Bool × Bool)
     (hp : ∀ (E : Set (Src × Bool)) b, E.Nonempty → (∀ x ∈ E, x.2 = b) → p E = (b, !b)) {s t : Src} (hst : s ≠ t) :
     runOps (pairEdit d) q [(true, !d), (true, !d), (false, !d)] = (d, !d) ∧

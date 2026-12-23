@@ -7,7 +7,7 @@ import Mathlib.Tactic
 
 A visible state in a set of `n` elements evolves by input letters and a hidden parameter that stays fixed.  Any two
 configurations that some input word distinguishes are distinguished by one of length at most `n`, whatever the set of
-parameters, and for `n ≥ 2` no smaller bound holds even with one input.  The proof needs the parameter fixed.
+parameters (`exists_word_length_le_card`), and for `n ≥ 2` no smaller bound holds even with one input (`card_attained`).
 -/
 
 set_option autoImplicit false

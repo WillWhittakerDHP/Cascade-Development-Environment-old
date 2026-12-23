@@ -2,20 +2,20 @@ import CascadeMemory.Withdrawal.Partners.BoundaryEdits
 import CascadeMemory.FutureTests.Calculus.Saturation
 
 /-!
-# What a side must keep for given partners and constraints
+# Interfaces for given partners and constraints
 
 When there is at least one answer, an interface is adequate exactly when the composition, with `none` for the
-inadmissible pairs, can be run from it (`adequate_iff_run`).  Adequacy is amalgamation over the interface and factoring
-of the question through it, and moreover that parts with one interface value have partners together
-(`adequate_iff_amalg`, `amalg_not_adequate`).
+inadmissible pairs, factors through it (`adequate_iff_run`).  Adequacy is amalgamation over the interface, factoring of
+the question through it, and that parts with one interface value have partners together (`adequate_iff_amalg`); the last
+does not follow from the others (`amalg_not_adequate`).
 
-Against given partners less is owed: that parts with one interface value have the same answers against each partner as a
-whole (`field_class_iff`), which does not make them agree against its points (`class_needs_less`).
+Against the partners in a class `P`, the field depends on the evidence only through its image exactly when parts with
+one interface value have the same answers against each partner as a whole (`field_class_iff`).  This does not make them
+agree against its points (`class_needs_less`).
 
-The constraint may change as well, for instance when reports that couple the two sides are accepted or withdrawn, and
-nothing need factor through an interface.  Then the evidence matters only through the tests that the partners cut under
-each constraint (`field_eq_iff_same`).  By `Cascade.FutureTests.Calculus.same_imp_iff`, a saved family of tests suffices
-for all evidence exactly when it covers these.
+When the constraint may vary too, two evidence sets have the same fields exactly when they meet the same tests that the
+partners cut under each constraint (`field_eq_iff_same`).  By `Cascade.FutureTests.Calculus.same_imp_iff`, a saved
+family of tests suffices for all evidence exactly when it covers these.
 -/
 
 set_option autoImplicit false
@@ -39,7 +39,8 @@ theorem adequate_iff_run [Nonempty A] :
     · simp [h, (hC x y).1 h, hg x y h]
     · simp [h, mt (hC x y).2 h]
   · rintro ⟨run, h⟩
-    refine ⟨fun t y => (run t y).isSome, fun t y => (run t y).getD (Classical.arbitrary A), fun x y => ?_, fun x y hΓ => ?_⟩
+    refine ⟨fun t y => (run t y).isSome, fun t y => (run t y).getD (Classical.arbitrary A),
+      fun x y => ?_, fun x y hΓ => ?_⟩
     · by_cases hΓ : Γ x y <;> simp [h, hΓ]
     · simp [h, hΓ]
 
@@ -58,7 +59,8 @@ theorem field_class_iff (P : Set (Set Y)) :
 
 theorem class_needs_less :
     let Γ : Bool → Bool → Prop := fun _ _ => True
-    field Γ xor {false} Set.univ = field Γ xor {true} Set.univ ∧ ∀ y, field Γ xor {false} {y} ≠ field Γ xor {true} {y} := by
+    field Γ xor {false} Set.univ = field Γ xor {true} Set.univ ∧
+      ∀ y, field Γ xor {false} {y} ≠ field Γ xor {true} {y} := by
   simp [field, Set.ext_iff]
 
 /-- The answers against the partners in `P` under each constraint in `𝒢`, as tests on the left parts. -/
@@ -78,7 +80,7 @@ section Amalgamation
 
 variable {X Y A T : Type}
 
-/-- The admissible pairs, cut at the interface: the right part carries the interface value it was met with. -/
+/-- The admissible pairs, cut at the interface: the right part of `(x, y)` is `y` with the interface value of `x`. -/
 def cutAt (Γ : X → Y → Prop) (τ : X → T) : PreSurgery {p : X × Y | Γ p.1 p.2} X (T × Y) T where
   ins := Prod.fst
   out p := (τ p.1, p.2)

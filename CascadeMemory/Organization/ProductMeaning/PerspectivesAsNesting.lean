@@ -88,10 +88,10 @@ theorem noShare_iff (hT : S.WellTagged) : (toN S).NoShare ↔ S.OnePersp := by
     have h1 := (below_persp hT hp b).1 hb
     exact hyz (by rw [h b h1.1 p hp p' hp' h1.2 ((below_persp hT hp' b).1 hb').2])
 
-/-- The meaning of a class node is the listed bearers below it. -/
 theorem persp_node_meaning (hT : S.WellTagged) {p : ℕ} (hp : p < S.np) {y : Fin (toN S).N} (hy : y.val = 1 + p)
     (v : Value ℕ) : OrdMeans (toN S).H (toN S).μF y v ↔ ∃ b, v = .atom b ∧ S.Bearer p b := by
-  rw [NSpec.cls_meaning _ (by rw [hy]; simp only [toN]; omega) (by rw [hy, kind_eq, if_neg (by omega), if_pos (by omega)]), hy]
+  rw [NSpec.cls_meaning _ (by rw [hy]; simp only [toN]; omega)
+    (by rw [hy, kind_eq, if_neg (by omega), if_pos (by omega)]), hy]
   have hl : ∀ {k}, k < S.K → 1 + S.np + k < (toN S).m := fun h => by simp only [toN]; omega
   have hk : ∀ k, (toN S).kind (1 + S.np + k) = .leaf := fun k => by rw [kind_eq, if_neg (by omega), if_neg (by omega)]
   constructor
@@ -115,7 +115,8 @@ theorem root_meaning_iff (hT : S.WellTagged) {x : Fin (toN S).N} (hx : x.val = 0
     have hc : ∀ p ∈ List.range S.np, ∀ w, (∃ y : Fin (toN S).N, y.val = 1 + p ∧ OrdMeans (toN S).H (toN S).μF y w) ↔
         ∃ b, w = .atom b ∧ S.Bearer p b := fun p hp w =>
       have hp := List.mem_range.1 hp
-      ⟨fun ⟨y, hy, h⟩ => (persp_node_meaning hT hp hy w).1 h, fun h => ⟨⟨_, hN hp⟩, rfl, (persp_node_meaning hT hp rfl w).2 h⟩⟩
+      ⟨fun ⟨y, hy, h⟩ => (persp_node_meaning hT hp hy w).1 h,
+        fun h => ⟨⟨_, hN hp⟩, rfl, (persp_node_meaning hT hp rfl w).2 h⟩⟩
     simp only [forall₂_congr_mem hc, forall₂_range_iff]
     constructor
     · rintro ⟨vs, rfl, g, rfl, hg⟩

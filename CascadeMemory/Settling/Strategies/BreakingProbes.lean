@@ -6,8 +6,7 @@ import CascadeMemory.Settling.Strategies.Settleability
 A drop of a probe answers yes or no, and a yes (it broke) uses the probe up.  With `k` probes and `d` drops, any
 strategy for yes-or-no tests tells apart at most `∑ i ≤ k, d.choose i` cases (`encard_le_of_withinBreaks`), and a
 threshold among `m` candidates, the test at `j` breaking when the threshold is at most `j`, can be found iff `m` is at
-most that sum (`exists_withinBreaks_iff`).  With `N` floors there are `N + 1` candidate thresholds.  `Settleable`
-charges every reading to one allowance and never uses a test up, so it does not model this consumption.
+most that sum (`exists_withinBreaks_iff`).
 -/
 
 set_option autoImplicit false
@@ -19,10 +18,10 @@ variable {X ι : Type}
 /-- `σ` makes at most `d` drops along any branch and has `k` probes: the outcome `true` uses one up, and nothing is
 dropped once all are used. -/
 def Strat.WithinBreaks {Y : Type} : Strat ι Bool Y → ℕ → ℕ → Prop
-  | .stop _, _, _ => True
+  | .done _, _, _ => True
   | .ask _ _, 0, _ => False
   | .ask _ _, _ + 1, 0 => False
-  | .ask _ k, e + 1, d + 1 => (k true).WithinBreaks e d ∧ (k false).WithinBreaks (e + 1) d
+  | .ask _ k, e + 1, d + 1 => Strat.WithinBreaks (k true) e d ∧ Strat.WithinBreaks (k false) (e + 1) d
 
 theorem one_le_sum_choose (k d : ℕ) : 1 ≤ ∑ i ∈ Finset.range (k + 1), d.choose i := by
   simpa using Finset.single_le_sum (f := d.choose) (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 k.succ_pos)
@@ -35,7 +34,7 @@ theorem sum_choose_succ (e d : ℕ) : ∑ i ∈ Finset.range (e + 1 + 1), (d + 1
 
 theorem encard_le_of_withinBreaks (t : ι → X → Bool) : ∀ (σ : Strat ι Bool X) (k d : ℕ) (Γ : Set X),
     σ.WithinBreaks k d → settles (· = ·) t σ Γ → Γ.encard ≤ ∑ i ∈ Finset.range (k + 1), d.choose i
-  | .stop y, k, d, Γ, _, hs => (Set.encard_le_encard (t := {y}) fun x hx => hs x hx).trans
+  | .done y, k, d, Γ, _, hs => (Set.encard_le_encard (t := {y}) fun x hx => hs x hx).trans
       (by simpa using (by exact_mod_cast one_le_sum_choose k d : (1 : ℕ∞) ≤ _))
   | .ask _ _, 0, _, _, h, _ | .ask _ _, _ + 1, 0, _, h, _ => h.elim
   | .ask i k, e + 1, d + 1, Γ, ⟨h1, h2⟩, hs => by
@@ -46,14 +45,15 @@ theorem encard_le_of_withinBreaks (t : ι → X → Bool) : ∀ (σ : Strat ι B
       (encard_le_of_withinBreaks t _ (e + 1) d _ h2 (hs false))
 
 theorem exists_withinBreaks (d : ℕ) : ∀ (k a m : ℕ), m ≤ ∑ i ∈ Finset.range (k + 1), d.choose i →
-    ∀ Γ ⊆ Set.Ico a (a + m), ∃ σ : Strat ℕ Bool ℕ, σ.WithinBreaks k d ∧ settles (· = ·) (fun j x => decide (x ≤ j)) σ Γ := by
+    ∀ Γ ⊆ Set.Ico a (a + m), ∃ σ : Strat ℕ Bool ℕ, σ.WithinBreaks k d ∧
+      settles (· = ·) (fun j x => decide (x ≤ j)) σ Γ := by
   induction d with
-  | zero => exact fun k a m h Γ hΓ => ⟨.stop a, trivial, fun x hx => by
+  | zero => exact fun k a m h Γ hΓ => ⟨.done a, trivial, fun x hx => by
       have := hΓ hx; simp [Finset.sum_range_succ', Nat.choose_zero_succ] at h this; omega⟩
   | succ d ih =>
     intro k a m h Γ hΓ
     by_cases hm : m ≤ 1
-    · exact ⟨.stop a, trivial, fun x hx => by have := hΓ hx; simp at this; omega⟩
+    · exact ⟨.done a, trivial, fun x hx => by have := hΓ hx; simp at this; omega⟩
     obtain _ | e := k
     · simp at h; omega
     rw [sum_choose_succ] at h

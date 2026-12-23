@@ -43,7 +43,6 @@ theorem familyMatch_iff_of_functional (hS : ∀ m ∈ Γ, ∀ c c', S m c → S 
     exact ⟨m'', hΓ, hR', fun c' hc' => hS m' hm' c c' hc hc' ▸ hS'⟩
   · exact ⟨m, hm, hR, fun c h => (hc ⟨c, h⟩).elim⟩
 
-/-- Members `0` and `1` are reached and have one output each; `2` is not reached and has both. -/
 theorem familyMatch_not_necessary :
     let R : Unit → Fin 3 → Prop := fun _ m => m ≠ 2
     let S : Fin 3 → Bool → Prop := fun m c => m = 2 ∨ (m = 0 ↔ c = true)

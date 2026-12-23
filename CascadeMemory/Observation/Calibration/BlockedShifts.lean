@@ -6,9 +6,8 @@ import CascadeMemory.Observation.Calibration.Accounts
 By `agree_iff`, with one subject for each occasion and `A' = A`, readings determine a target on `A` iff the target
 ignores every shift from one member of `A` to another, a shift being chosen occasion by occasion.  Blocking the common
 shifts is enough when one value is shared by all occasions (`reading_comp_eq_iff` with a single subject), and not in
-general (`common_shifts_blocked`).  A value supplied for a reference and a bound supplied on the error are two ways of
-blocking shifts, not the only ones: a relation between error and value can do it, with every value and every error
-admitted (`error_equal_to_value`).
+general (`common_shifts_blocked`).  When the error equals the value, in `ℤ`, the readings determine the value, although
+every value and every error is admitted (`error_equal_to_value`).
 -/
 
 set_option autoImplicit false

@@ -5,14 +5,16 @@ import CascadeMemory.Organization.Occupancy.TargetTraces
 # Mixed words of repairs and installations: occupancy upstream of conditions
 
 Under total occupancy a word changes the occupancy without reading the conditions, and what it writes on the conditions
-depends on the occupancy it starts from.  So it acts by a pair: a map `occAfter w` of occupancies and, for each occupancy, the
-last writes `lastWrite w o`.  Pairs compose as in a wreath (cascade) product (`occAfter_append`, `lastWrite_append`), and
-with two conditions words act equally iff their pairs are equal (`run_eq_iff`): the monoid of actions embeds in the
-wreath product.  Without constituent repairs this is the monoid of role repairs and installations.
+depends on the occupancy it starts from.  So it acts by a pair: a map `occAfter w` of occupancies and, for each
+occupancy, the last writes `lastWrite w o`.  Pairs compose as in a wreath (cascade) product (`occAfter_append`,
+`lastWrite_append`), and with two conditions words act equally iff their pairs are equal (`run_eq_iff`): the monoid
+of actions embeds in the wreath product.  Without constituent repairs this is the monoid of role repairs and
+installations.
 
 Translating a word into constituent repairs and installations keeps the target of every letter
 (`targetTrace_translate`).  Role states and targets are different observations: after a known word neither the role
-states of all continuations nor the targets of all continuations determine the other (`roleState_targetTrace_independent`).
+states of all continuations nor the targets of all continuations determine the other
+(`roleState_targetTrace_independent`).
 -/
 
 set_option autoImplicit false
@@ -70,8 +72,6 @@ theorem targetTrace_translate (w : List (Letter R K V)) (σ : Config R K V) :
       congrArg _ (ih (Letter.act (role r v) σ))]
 
 omit [DecidableEq R] [DecidableEq K] in
-/-- The first pair agrees on the targets of every word and differs at role level; the second is one configuration after
-the word, reached through different targets. -/
 theorem Examples.roleState_targetTrace_independent :
     (∃ (w : List (Letter Unit Bool Bool)) (σ σ' : Config Unit Bool Bool),
       (∀ u, targetTrace (w ++ u) σ = targetTrace (w ++ u) σ') ∧ roleState (run w σ) ≠ roleState (run w σ')) ∧

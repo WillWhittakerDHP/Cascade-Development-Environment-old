@@ -2,11 +2,13 @@ import CascadeMemory.DutyAssignment.Services.Division
 import CascadeMemory.Histories.Time.Durations
 
 /-!
-# How the verdict on a timed duty moves with the date
+# The verdict on a timed duty by the date of reading
 
-The duty is to respond within `d` of a call that falls in the operating times `O`.  The next call comes at `s`, and
-no response is seen.  Read at the date `c`, the duty has not arisen until the call, is undetermined until the
-deadline `s + d`, and is breached from then on; a call outside `O` gives rise to none.
+The duty is to respond within `d` of a call that falls in the operating times `O`.  The next call comes at `s`, and no
+response is seen.  The evidence at the date `c` is a complete record of what came before `c`: the call if `s < c`,
+otherwise that none has come; "arisen" means arisen before `c`.  Read at `c`, the duty has not arisen until the call,
+is undetermined until the deadline `s + d`, and is breached from then on; a call outside `O` gives rise to none
+(`dated_call_verdicts`).
 -/
 
 set_option autoImplicit false
@@ -15,9 +17,6 @@ namespace Cascade.DutyAssignment.Services.Division
 
 open Histories.Time.Durations
 
-/-- The evidence `E` at the date `c` is a complete record of what came before `c`: the call if `s < c`, otherwise that
-none has come.  "Arisen" means arisen before `c`, so it changes with the date; read of the whole history, a duty that
-never arose is not breached later. -/
 theorem dated_call_verdicts (O : Set ℕ) (s d c : ℕ) :
     let E : Set (ℕ × Response) := {x | (if s < c then x.1 = s else c ≤ x.1) ∧ x.2 ∈ silentUpTo c}
     let arisen : ℕ × Response → Prop := fun x => x.1 < c ∧ x.1 ∈ O

@@ -18,8 +18,8 @@ variable {ι : Type} [DecidableEq ι]
 
 /-- The lift of `R` to the wholes `U` by a word of quantifiers, `(i, true)` for "every member of `U i`" and `(i, false)`
 for "some member of `U i`".  A whole not named in the word keeps the member that `x` gives it.  For two wholes the words
-give six lifts: `Ex`, `All`, `Cov`, `CovR`, and the two that ask for one member of a whole related to every member of the
-other. -/
+give six lifts: `Ex`, `All`, `Cov`, `CovR`, and the two that ask for one member of a whole related to every member of
+the other. -/
 def lift {A : ι → Type} (U : ∀ i, Set (A i)) : List (ι × Bool) → ((∀ i, A i) → Prop) → (∀ i, A i) → Prop
   | [], R, x => R x
   | (i, true) :: w, R, x => ∀ a ∈ U i, lift U w R (update x i a)
@@ -100,7 +100,6 @@ theorem lift_cons_of_forall {c : ι × Bool} {w : List (ι × Bool)} {R : (ι �
   rcases c with ⟨i, _ | _⟩
   exacts [⟨true, trivial, h _⟩, fun a _ => h a]
 
-/-- A relation indifferent to the wholes in play survives the word. -/
 theorem lift_of_forall {R : (ι → Bool) → Prop} : ∀ {w : List (ι × Bool)} {x : ι → Bool},
     (∀ c ∈ w, ∀ y a, R y → R (update y c.1 a)) → R x → lift two w R x
   | [], _, _, h => h
@@ -137,8 +136,8 @@ theorem lift_iff_iff {w w' : List (ι × Bool)} (hw : (w.map Prod.fst).Nodup) (h
   replace h := h (fun _ => Bool) two
   have hn {v : List (ι × Bool)} (hv : (v.map Prod.fst).Nodup) : ((v.map (Prod.map id not)).map Prod.fst).Nodup := by
     rwa [map_map, show Prod.fst ∘ Prod.map id not = (Prod.fst : ι × Bool → ι) from rfl]
-  have mark {v v' : List (ι × Bool)} {i : ι} (hv : (v.map Prod.fst).Nodup) (hv' : (v'.map Prod.fst).Nodup) (h1 : (i, false) ∈ v)
-      (h2 : (i, true) ∈ v') (h : ∀ R x, lift two v R x ↔ lift two v' R x) : False := by
+  have mark {v v' : List (ι × Bool)} {i : ι} (hv : (v.map Prod.fst).Nodup) (hv' : (v'.map Prod.fst).Nodup)
+      (h1 : (i, false) ∈ v) (h2 : (i, true) ∈ v') (h : ∀ R x, lift two v R x ↔ lift two v' R x) : False := by
     refine not_lift.2 ?_ ((h _ fun _ => true).1 (lift_eq_of_mem (f := fun _ => true) hv h1 fun _ _ _ _ => rfl))
     simpa using lift_eq_of_mem (f := fun _ => false) (hn hv') (mem_map_of_mem (f := Prod.map id not) h2)
       fun _ _ _ _ => rfl

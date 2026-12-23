@@ -36,7 +36,8 @@ theorem rankRoundC_val_eq (n : Nat) (ps : List (Nat × Nat)) (t : Ops.Tab) (h : 
     have (l : List Nat) (hl : ∀ y ∈ l, h.getD y 0 < n) : l.foldr (fun y m => max m (h.getD y 0 + 1)) 0 ≤ n := by
       induction l with
       | nil => simp
-      | cons y l ih => simp only [List.foldr_cons, max_le_iff]; exact ⟨ih fun z hz => hl z (by simp [hz]), hl y (by simp)⟩
+      | cons y l ih =>
+          simp only [List.foldr_cons, max_le_iff]; exact ⟨ih fun z hz => hl z (by simp [hz]), hl y (by simp)⟩
     exact this _ (hh x hxn)
   rw [min_eq_right le] at e
   rwa [Array.getD, Array.getD, dif_pos hx, dif_pos hx2] at e

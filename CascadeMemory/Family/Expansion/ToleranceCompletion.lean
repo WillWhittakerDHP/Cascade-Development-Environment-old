@@ -3,11 +3,11 @@ import CascadeMemory.Family.Expansion.ConsequentialRefinement
 /-!
 # Completion when readings are told apart only up to a tolerance
 
-A tolerance `τ` on readings says which of them cannot be told apart; it need not be transitive.  Completion is
-still the separation of every confused pair (`resolvesUpTo_pair_iff`), and with equality for the tolerances the
-notions and the criterion are those of exact readings.  What changes is what a completion must do: it has to tell
-apart the situations that are confused directly, not all those a chain of indistinguishable readings joins, so
-`s` cannot be replaced by the partition its tolerance generates (`tolerance_not_partition`).
+A tolerance `τ` on readings says which of them cannot be told apart; it need not be transitive.  `(s, o)` resolves `q`
+up to tolerances iff `o` separates every pair confused up to `τ` (`resolvesUpTo_pair_iff`).  A completion need not
+tell apart the situations that only a chain of indistinguishable readings joins: on three situations with readings
+`0`, `1`, `2`, told apart when they differ by more than one, an exact two-valued `o` completes the reading, while
+under a transitive relation that contains the tolerance only an injective `o` does (`tolerance_not_partition`).
 -/
 
 set_option autoImplicit false
@@ -33,9 +33,6 @@ theorem resolvesUpTo_pair_iff {Γ : Set M} {τ : B → B → Prop} {σ : C → C
   ⟨fun h x y ⟨hx, hy, hs, hq⟩ ho => hq (h x hx y hy ⟨hs, ho⟩),
     fun h x hx y hy ⟨hs, ho⟩ => by_contra fun hq => h x y ⟨hx, hy, hs, hq⟩ ho⟩
 
-/-- Three situations with readings `0`, `1`, `2`, told apart when they differ by more than one, and three
-answers.  An exact two-valued `o` completes the reading; under a transitive relation that contains the
-tolerance, only an `o` with three values does. -/
 theorem tolerance_not_partition :
     let near : Fin 3 → Fin 3 → Prop := fun a b => a.val ≤ b.val + 1 ∧ b.val ≤ a.val + 1
     ResolvesUpTo Set.univ (fun a b => near a.1 b.1 ∧ a.2 = b.2) (fun m => (m, decide (m = 1))) id ∧

@@ -6,10 +6,8 @@ import Mathlib.Data.Set.Basic
 A behaviour `B m o` is read over a family `Γ` of accounts and a set `O` of operating conditions.  Permission: some
 account shows it under some condition.  Existence: every account shows it under some condition.  Guaranteed
 performance: one condition brings it about on every account.  Necessity: every account shows it under every
-condition.  For nonempty `Γ` and `O` each follows from the next, and no step reverses.  This is
-one assignment of the four names; others are as defensible: guaranteed performance can equally be read as every
-account under every condition.  The remaining prefix, one account that shows the behaviour under every condition, is
-left out.
+condition.  For nonempty `Γ` and `O` each follows from the next (`strengths_chain`), and no step reverses
+(`strengths_strict`).
 -/
 
 set_option autoImplicit false

@@ -3,13 +3,13 @@ import CascadeMemory.Histories.RunGrouping.Runs
 /-!
 # Gap sets left by a window, a total, a minimum duration and a maximum off-time
 
-Time is slots, and histories are on only within an interval `I` of them.  Suppose every run lasts at least `m` slots,
-every off stretch within `I` at most `M` (`M ≥ 1`, or `⊤` for no limit), and the runs number `N`.  Then `G` is a
-possible gap set exactly when `N - 1` separating slots can be chosen, more than `m` apart, with `m` slots of `I` on each
-side of each, none at an observation, and lying in just the gaps of `G` (`exists_separating_iff`).  Runs can be
-lengthened until only single off slots separate them, so a maximum off-time never excludes a gap set, alone or with the
-rest. That lengthening needs runs of unlimited length: a maximum duration is treated alone in `exists_short_runs_iff`,
-and together with the limits here in `BoundedRuns`. Evidence that is a condition on the gap set is then imposed on `G`.
+Time is slots, and histories are on only within an interval `I` of them.  Suppose every run lasts at least `m ≥ 1`
+slots, every off stretch within `I` at most `M` (`M ≥ 1`, or `⊤` for no limit), and the runs number `N`.  Then `G` is a
+possible gap set exactly when `I` has at least `m` slots and `N - 1` separating slots can be chosen, more than `m`
+apart, with `m` slots of `I` on each side of each, none at an observation, and lying in just the gaps of `G`
+(`exists_separating_iff`).  This does not depend on `M`: runs can be lengthened until only single off slots separate
+them.  A maximum duration is treated alone in `exists_short_runs_iff`, and together with a window, a total and a minimum
+duration in `BoundedRuns`.
 
 Two cases have closed forms.  In a window `A..B` without a minimum duration, the possible totals for `G` run from
 `1 + |G|` up to that plus the most unmet runs that the interrupted gaps and the two ends can hold

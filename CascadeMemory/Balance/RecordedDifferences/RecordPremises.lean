@@ -5,13 +5,11 @@ import Cascade.Answer.Field
 /-!
 # A recorded balance as a family cut out by premises
 
-The bands, the metered balances, the direction of the omitted transfer and the caps are premises that can be
-withdrawn one by one from the pairs of a level and an omitted-outflow sequence. Kept together they leave the
-histories of the record. When a history exists, "at least `x` was omitted" is determined to hold over them exactly
-for `x` up to the window bound, and the exclusion of less than the window bound does not use the caps.
-
-So a positive window bound warrants an omission only given the bands, the balances and the outward direction. The
-record supplies no evidence for those premises themselves.
+The bands, the metered balances, the direction of the omitted transfer and the caps are premises on the pairs of a level
+and an omitted-outflow sequence. Together they leave the histories of the record (`mem_fam_premises_iff`). When a
+history exists, "at least `x` was omitted" is determined to hold over them exactly for `x` up to the window bound
+(`determined_omission_iff`), and the exclusion of less than the window bound does not use the caps
+(`excludes_less_omission_without_caps`).
 -/
 
 set_option autoImplicit false
@@ -23,8 +21,8 @@ open Cascade.Answer.Field (Determined)
 
 variable {F : Type} [Field F] [LinearOrder F] [IsStrictOrderedRing F] {m : ℕ} {L U r cap : ℕ → F}
 
-/-- What a recorded balance rests on: the band at a cut, and in an interval the metered balance, the omitted transfer
-being outward, and its cap. That the store is single and the clock common is built into the account. -/
+/-- The premises of a recorded balance: the band at a cut, and in an interval the metered balance, the omitted transfer
+being outward, and its cap. The store is single and the clock common. -/
 inductive Premise
   | band (i : ℕ)
   | balance (i : ℕ)

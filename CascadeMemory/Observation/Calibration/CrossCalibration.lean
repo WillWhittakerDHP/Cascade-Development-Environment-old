@@ -3,23 +3,13 @@ import CascadeMemory.Observation.Calibration.Accounts
 /-!
 # Same reading from two observers, same condition of the item
 
-`r` is sameness of condition, an equivalence, for instance future equivalence (`Dynamics.FutureEquivalence.FutEq f h`) for the
-observation the comparison is to serve.  Two findings alone fit any pair of conditions, since suitable errors of the
-observers give any readings (`Shift.exists_errors`): agreement does not show an unchanged item, nor a difference of
-readings a changed one.  What evidence about the observers has to supply:
+`r` is sameness of condition, for instance future equivalence (`Dynamics.FutureEquivalence.FutEq f h`).
 
-* For equal readings to warrant sameness, where readings are value plus offset, it must exclude
-  every difference of the two offsets that equals a difference of value between two conditions that are not the same
-  (`equal_readings_warrant_iff`).
-* An item read by both, in one condition, and both observers reading as they did then, relate its two readings.  Findings
-  with these readings then warrant the same condition iff each observer's reading does so by itself
-  (`common_item_warrants_iff`): the common item adds nothing to what each observer resolves, and says nothing of readings
-  it did not have.
-
-With `r = FutEq f h` the warranted conclusion is itself carried along by the law `f` (`Dynamics.FutureEquivalence.futEq_isCongr`), and
-`FutEq f h` contains every congruence refining `h` (`Dynamics.FutureEquivalence.isCongr_le_futEq`).  So the relation between the
-two observers' findings need not itself be stable under the law: it is enough that related findings come only from
-future-equivalent conditions.
+* Where readings are value plus offset and `D` is the set of admitted pairs of offsets, equal readings warrant sameness
+  iff `D` excludes every difference of the two offsets that equals a difference of value between two conditions that are
+  not the same (`equal_readings_warrant_iff`).
+* Let `r` be an equivalence and let both observers read one item, in condition `z`.  Findings with these two readings
+  warrant the same condition iff each observer's reading does so by itself (`common_item_warrants_iff`).
 -/
 
 set_option autoImplicit false

@@ -4,11 +4,10 @@ import Cascade.Support
 # Realizing antitone supplier-indexed fields
 
 `Cascade.Support.field_anti`: the answer field of `fam base prem S` is antitone in `S`.
-Converse: every antitone `F : Set P → Set A` is the field family of some carrier,
-readout and premise predicates (with unrestricted witnesses). Also: any realizing
-witness's satisfied-set `{s | p s e}` lies in the allowed down-set of its readout, so every
-inclusion-maximal allowed `T` is exactly some witness's satisfied-set.  This bounds the number of witnesses from
-below; with finitely many suppliers one witness per maximal set is enough (`realize_max`).
+Conversely, every antitone `F : Set P → Set A` is the field family of a carrier, a readout and premise predicates
+(`realize`).  In any realization an inclusion-maximal `T` with `a ∈ F T` is exactly the set of suppliers satisfied by
+some witness reading out `a` (`maximal_is_witnessed`), so distinct maximal sets need distinct witnesses, as in
+`pump_two_witnesses`; with finitely many suppliers one witness per maximal set is enough (`realize_max`).
 -/
 
 namespace Cascade.Answer.Field.Realization
@@ -17,11 +16,9 @@ open Cascade
 
 variable {A P : Type}
 
-/-- The canonical carrier: pairs `(a, T)` with `a ∈ F T`. -/
+/-- The canonical carrier: pairs `(a, T)` with `a ∈ F T`; supplier `s` holds at `(a, T)` iff `s ∈ T`. -/
 def carrier (F : Set P → Set A) : Set (A × Set P) := {x | x.1 ∈ F x.2}
 
-/-- Realization: an antitone `F` equals the image of `q = Prod.fst` on the subfamily of the
-canonical carrier satisfying every supplier in `S`, where supplier `s` holds at `(a,T)` iff `s ∈ T`. -/
 theorem realize (F : Set P → Set A) (hF : ∀ ⦃S T : Set P⦄, S ⊆ T → F T ⊆ F S) (S : Set P) :
     Prod.fst '' {x ∈ carrier F | ∀ s ∈ S, s ∈ x.2} = F S := by
   ext a
@@ -31,9 +28,6 @@ theorem realize (F : Set P → Set A) (hF : ∀ ⦃S T : Set P⦄, S ⊆ T → F
   · intro ha
     exact ⟨⟨a, S⟩, ⟨ha, fun s hs => hs⟩, rfl⟩
 
-/-- Lower bound: in any realization, an inclusion-maximal `T` with `a ∈ F T` is exactly the set
-of suppliers satisfied by some witness reading out `a`. Distinct maximal `T` therefore need
-distinct witnesses. -/
 theorem maximal_is_witnessed {E : Type} (base : Set E) (q : E → A) (p : P → E → Prop)
     (F : Set P → Set A) (hR : ∀ S, F S = q '' {e ∈ base | ∀ s ∈ S, p s e})
     {a : A} {T : Set P} (haT : a ∈ F T) (hmax : ∀ U, T ⊆ U → a ∈ F U → U = T) :
@@ -45,11 +39,10 @@ theorem maximal_is_witnessed {E : Type} (base : Set E) (q : E → A) (p : P → 
   · intro s hs; exact hT s hs
   · rw [hR]; exact ⟨e, ⟨he, fun s hs => hs⟩, rfl⟩
 
-/-- Three pumps `P`, `Q`, `R`: answers `no`/`yes` to "did the backup pass?",
-suppliers `A` (backup ∈ {P,R}) and `B` (backup ∈ {Q,R}); only R passed.
-`no` is allowed at ∅, {A}, {B} but not {A,B}: two maximal sets, so two witnesses. -/
+/-- Two suppliers about which of three pumps `P`, `Q`, `R` is the backup: `sA` says `P` or `R`, `sB` says `Q` or `R`. -/
 inductive Src | sA | sB deriving DecidableEq
 
+/-- The answers to "did the backup pass?" left by the suppliers in `S`, when only `R` passed. -/
 def pumpField (S : Set Src) : Set Bool :=
   -- `false` = no, `true` = yes
   {b | b = true ∨ ¬ (Src.sA ∈ S ∧ Src.sB ∈ S)}
@@ -70,7 +63,6 @@ theorem no_two_maximal :
     · exact Bool.false_ne_true h
     · exact h ⟨by simp, by simp⟩
 
-/-- Hence any realization has two distinct witnesses reading out `no`. -/
 theorem pump_two_witnesses {E : Type} (base : Set E) (q : E → Bool) (p : Src → E → Prop)
     (hR : ∀ S, pumpField S = q '' {e ∈ base | ∀ s ∈ S, p s e}) :
     ∃ e₁ ∈ base, ∃ e₂ ∈ base, q e₁ = false ∧ q e₂ = false ∧ e₁ ≠ e₂ := by

@@ -3,9 +3,9 @@ import Cascade.Family
 /-!
 # Withdrawing a reading and allowing for a change
 
-A record says that something read `x` then, and the state is supposed to persist until now.  Withdrawing the
-reading, and keeping it but dropping the persistence because the state may have changed, are different acts: they
-leave the same possible states now, but the first leaves every state possible then and the second only `x`.
+A situation is a pair (state then, state now).  A reading says that the first is `x`, and persistence that the two are
+equal.  Dropping the reading and dropping persistence leave the same possible states now, but the first leaves every
+state possible then and the second only `x` (`withdrawal_or_change`).
 -/
 
 set_option autoImplicit false
@@ -13,7 +13,6 @@ set_option autoImplicit false
 namespace Cascade.Family.Restriction
 open Cascade.Answer
 
-/-- A situation is a pair (state then, state now). -/
 theorem withdrawal_or_change {S : Type} (x : S) :
     let reading : S × S → Prop := fun p => p.1 = x
     let persists : S × S → Prop := fun p => p.2 = p.1

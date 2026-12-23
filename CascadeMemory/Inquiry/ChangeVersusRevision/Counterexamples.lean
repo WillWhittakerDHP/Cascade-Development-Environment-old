@@ -16,10 +16,10 @@ open Cascade.Organization.Occupancy.Replacement (Config install)
   under it dated grounds that conflict remain order-dependent (`dated_conflict_order_dependent`).
 * Views.  Two views glue for every compatible pair exactly when every two conditions with matching interface values are
   matched by one (`glue_two_iff`; for a commuting square, a weak pullback).  Through the one-point interface this fails
-  on a three-point carrier (`three_no_glue`) and under the law `g 0 = g 1` (`coupled_no_glue`), for different
-  reasons: the two partitions of three points have a co-occurrence that is not difunctional, so no commuting
-  interface glues them (`partitions_not_difunctional`), whereas the coupled coordinates have a difunctional one and
-  glue through their common value (`coupled_gluesThrough`).
+  on a three-point carrier (`three_no_glue`) and under the law `g 0 = g 1` (`coupled_no_glue`).  The two partitions of
+  three points have a co-occurrence that is not difunctional, and no commuting interface glues them
+  (`partitions_not_difunctional`); the coupled coordinates have a difunctional one and glue through their common value
+  (`coupled_gluesThrough`).
 * Replacement.  `install` can create double occupancy (`install_double_occupancy`).
 -/
 
@@ -31,8 +31,6 @@ namespace Cascade.Inquiry.ChangeVersusRevision.Counterexamples
 section Change
 variable {W : Type}
 
-/-- Update is pointwise (`update_iUnion`), so this separates revision from update in the sense of Katsuno and
-Mendelzon. -/
 theorem reviseFB_not_pointwise :
     reviseFB ({0, 1} : Set (Fin 3)) {1, 2} ≠ reviseFB {0} {1, 2} ∪ reviseFB {1} {1, 2} := by
   have h1 : ({0, 1} ∩ {1, 2} : Set (Fin 3)) = {1} := by ext x; fin_cases x <;> simp
@@ -44,9 +42,6 @@ theorem reviseFB_not_pointwise :
   have : (2 : Fin 3) ∈ ({1} : Set (Fin 3)) := by rw [h]; simp
   simp at this
 
-/-- **Dated grounds that conflict are still order-dependent** under a revision that must accept the
-latest ground.  Both grounds concern the *earlier* time, so dating does not remove the order
-dependence; to correct an earlier ground a policy for resolving the conflict has to be supplied. -/
 theorem dated_conflict_order_dependent :
     reviseFB (reviseFB (Set.univ : Set (Bool × Bool)) (before {true}))
         (before {false}) ≠
@@ -75,14 +70,6 @@ section Views
 open Cascade.Answer
 variable {W : Type}
 
-/-- **Two-view gluing is the weak-pullback condition.**  Every pair of individually realisable
-local attributions with the same image under `f₁` and `f₂` is the profile of some admissible
-attribution iff every pair of admissible conditions `x`, `y` with `f₁ (v₁ x) = f₂ (v₂ y)` is matched
-by one admissible condition.  This holds for any `f₁` and `f₂`; that `f₁ ∘ v₁ = f₂ ∘ v₂` on `S` is not
-assumed, and is needed only to read the interface as an overlap of the two views.  Without it both
-sides can hold for want of compatible pairs, as when `f₁` and `f₂` are different constants.
-`Cascade.Form.Glue.Attachment.glue_two` is the case of restrictions of a free product, and
-`Assembly.Compatibility.BeckChevalley.bc_iff_weakPullback` has the same condition. -/
 theorem glue_two_iff {L₁ L₂ L₀ : Type} (S : Set W) (v₁ : W → L₁) (v₂ : W → L₂) (f₁ : L₁ → L₀)
     (f₂ : L₂ → L₀) :
     (∀ (e₁ : Set L₁) (e₂ : Set L₂), e₁ ⊆ v₁ '' S → e₂ ⊆ v₂ '' S → f₁ '' e₁ = f₂ '' e₂ →
@@ -117,8 +104,6 @@ theorem glue_two_iff {L₁ L₂ L₀ : Type} (S : Set W) (v₁ : W → L₁) (v�
         obtain ⟨z, hz, hzx, hzy⟩ := h x hx y hy hfl
         exact ⟨z, ⟨hz, hzx ▸ hl, hzy ▸ hm⟩, hzy⟩
 
-/-- **Two non-permuting partitions of three conditions do not glue**, although their only common
-coarsening is trivial, so every pair of nonempty local attributions "agrees on the overlap". -/
 theorem three_no_glue :
     ¬ ∀ x ∈ (Set.univ : Set (Fin 3)), ∀ y ∈ (Set.univ : Set (Fin 3)),
       (fun _ : Bool => ()) (decide (x = 2)) = (fun _ : Bool => ()) (decide (y = 0)) →
@@ -138,12 +123,6 @@ theorem partitions_not_difunctional :
     simp only [Difunctional, K]; decide
   exact ⟨h, fun hg => h (exists_gluesThrough_iff.1 hg)⟩
 
-/-- **Under the law `g 0 = g 1` gluing through the one-point interface fails.**  The two single-constituent
-organizations have an empty overlap, so agreement on the overlap holds for
-"constituent 0 is true" and "constituent 1 is false"; no admissible condition matches them.  The law
-that makes `{0}` sufficient (`Organization.Views.Examples.Coupled.separates`) is what the one-point interface
-forgets.  The co-occurrence of the two coordinates is the diagonal, which is difunctional, and through the
-interface that states the law, `f₁ = f₂ = id`, they do glue (`coupled_gluesThrough`). -/
 theorem coupled_no_glue :
     ¬ ∀ x ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)), ∀ y ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)),
       (fun _ : Bool => ()) (x 0) = (fun _ : Bool => ()) (y 1) →
@@ -171,7 +150,6 @@ end Views
 section Replacement
 variable {R K V : Type}
 
-/-- **`install` does not evict**: one pump can come to occupy two roles. -/
 theorem install_double_occupancy :
     let σ : Config Bool (Fin 2) Bool := ⟨fun r => if r then 1 else 0, fun _ => true⟩
     Function.Injective σ.occ ∧ ¬ Function.Injective (install true 0 σ).occ := by

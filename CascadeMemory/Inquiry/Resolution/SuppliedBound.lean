@@ -3,11 +3,11 @@ import CascadeMemory.Inquiry.Resolution.LinearTargets
 /-!
 # What a supplied bound on the initial state adds to a full reading history
 
-Over `ℝ` a history alone leaves a single target value or an unbounded set of them.  With the initial state known to
-lie within `r` of an estimate, the target values the history leaves at date `t` have diameter at most `2 r M`, for
-`M` a bound of the target at `t` on the unseen states.  In finite dimension, if the target tends to `0` along every
-unseen state, it does so uniformly on bounded sets of unseen states, so the supplied bound turns asymptotic accuracy
-into any tolerance from some date on.
+Over `ℝ` a history alone leaves a single target value or an unbounded set of them
+(`consistentValues_singleton_or_unbounded`).  With the initial state known to lie within `r` of an estimate, the
+target values the history leaves at date `t` have diameter at most `2 r M`, for `M` a bound of the target at `t` on
+the unseen states (`ediam_values_le_of_initial_bound`).  In finite dimension, if the target tends to `0` along every
+unseen state, it does so uniformly on bounded sets of unseen states (`eventually_norm_le_of_initial_bound`).
 -/
 
 set_option autoImplicit false

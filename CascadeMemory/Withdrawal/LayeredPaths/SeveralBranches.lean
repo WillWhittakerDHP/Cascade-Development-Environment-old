@@ -3,10 +3,10 @@ import CascadeMemory.Withdrawal.LayeredPaths.AbsorbedBranches
 /-!
 # Several branches at one node
 
-The path `L – M – R` of `AbsorbedBranches`, now with a branch for every `i : ι` hanging off `M`.  The number of minimal
+The path `L – M – R` of `AbsorbedBranches`, with a branch for every `i : ι` hanging off `M`.  The number of minimal
 withdrawals is `card β ^ card ι` (`branch_minimal_encard`), where `β` is the set of values of a branch.  So on trees the
-list grows exponentially with the number of branches although the path between the valves has two links, no node has more
-than `max 3 (card β)` values, and every row has one blocker set.
+list grows exponentially with the number of branches although the path between the valves has two links, no node has
+more than `max 3 (card β)` values, and every row has one blocker set.
 -/
 
 set_option autoImplicit false

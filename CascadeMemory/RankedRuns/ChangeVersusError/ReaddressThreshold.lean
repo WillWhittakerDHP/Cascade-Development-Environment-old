@@ -6,8 +6,9 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Threshold
 
 Each of two dated reports can be kept, rejected, or re-addressed, at a price of its own, to another content about the
 same time. When staying is free and both declared contents can be true, change is of least cost iff the cheapest
-reconciling change is at most both error costs and the cheapest re-addressing, and re-addressing is forced iff it is
-strictly cheaper than the other three.
+reconciling change is at most both error costs and the cheapest re-addressing (`changed_least_iff`), and every
+explanation of least cost re-addresses some report iff re-addressing is strictly cheaper than the other three
+(`readdress_forced_iff`).
 -/
 
 set_option autoImplicit false
@@ -28,10 +29,10 @@ def readAs (A A' : Set W) : Option Bool → Set W
 re-addressed content `ψ'`, and `true` the one about time `1`, with `φ` and `φ'`. -/
 noncomputable def readdressedCost : Run W 1 × (Bool → Option Bool) → ℕ∞ :=
   readingsCost (stepCost (law c)) (modePrice
-    (fun | false, k => {h | h 0 ∈ readAs ψ ψ' k} | true, k => {h | h 1 ∈ readAs φ φ' k}) fun j m => if m then r j else e j)
+    (fun | false, k => {h | h 0 ∈ readAs ψ ψ' k} | true, k => {h | h 1 ∈ readAs φ φ' k})
+    fun j m => if m then r j else e j)
 
-/-- Least cost of an explanation that re-addresses some report and rejects none. It is `0` when staying is free, `ψ'`
-meets `φ` and `r false = 0`, and re-addressing then beats every change and rejection that costs anything. -/
+/-- Least cost of an explanation that re-addresses some report and rejects none. -/
 noncomputable def readdressGap : ℕ∞ :=
   min (r false + gap c ψ' φ) (min (r true + gap c ψ φ') (r false + r true + gap c ψ' φ'))
 
@@ -39,7 +40,8 @@ variable {c ψ ψ' φ φ' e r}
 
 theorem iInf_readdressedCost (σ : Bool → Option Bool) :
     ⨅ h, readdressedCost c ψ ψ' φ φ' e r (h, σ) =
-      (σ false).elim 0 (fun m => if m then r false else e false) + (σ true).elim 0 (fun m => if m then r true else e true) +
+      (σ false).elim 0 (fun m => if m then r false else e false) +
+        (σ true).elim 0 (fun m => if m then r true else e true) +
         gap c (readAs ψ ψ' (σ false)) (readAs φ φ' (σ true)) := by
   have hs (h : Run W 1) : stepCost (law c) h = c (h 0) (h 1) := by simp [stepCost, law]
   apply le_antisymm
@@ -84,8 +86,6 @@ variable (hc : ∀ w, c w w = 0) (hψ : ψ.Nonempty) (hφ : φ.Nonempty)
 
 include hc hψ hφ
 
-/-- **The threshold with a third term.** Keeping both reports as declared, so that the subject changed if `ψ` and `φ`
-are disjoint, is of least cost. -/
 theorem changed_least_iff :
     (∃ h, ∀ y, readdressedCost c ψ ψ' φ φ' e r (h, fun _ => none) ≤ readdressedCost c ψ ψ' φ φ' e r y) ↔
       gap c ψ φ ≤ min (e false) (min (e true) (readdressGap c ψ ψ' φ φ' r)) := by
@@ -107,7 +107,6 @@ theorem changed_least_iff :
     exact le_min h1 (le_min h2 (le_min h3 (le_min h4 h5)))
   · exact fun H τ => (le_min le_rfl H).trans (min_le_iInf_readdressedCost τ)
 
-/-- Every explanation of least cost re-addresses some report. -/
 theorem readdress_forced_iff :
     (∀ x, (∀ y, readdressedCost c ψ ψ' φ φ' e r x ≤ readdressedCost c ψ ψ' φ φ' e r y) → ∃ j, x.2 j = some true) ↔
       readdressGap c ψ ψ' φ φ' r < min (gap c ψ φ) (min (e false) (e true)) := by

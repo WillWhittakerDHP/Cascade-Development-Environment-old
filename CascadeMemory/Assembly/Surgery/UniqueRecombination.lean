@@ -2,10 +2,10 @@ import Cascade.Assembly
 import Mathlib.Data.Set.Function
 
 /-!
-# Recombination need not be unique
+# Unique recombination
 
-`Cascade.Assembly.Amalg` asks that some member recombine an inside and an outside part, and names none.  In a family
-that amalgamates, the recombined member is always unique iff the two parts together tell the members apart.
+In a family that amalgamates, the member that recombines an inside and an outside part is always unique iff the two
+parts together tell the members apart (`recombination_unique_iff`).
 -/
 
 set_option autoImplicit false

@@ -3,67 +3,50 @@ import Mathlib
 /-!
 # Warranted dates
 
-At an inquiry stage the available record leaves a family `H` of compatible histories.
-`C h t` says the condition holds at date `t` in history `h`.  The dates covered by a
-warranted *yes* are `warranted H C = {t | ∀ h ∈ H, C h t}`.
+At an inquiry stage the available record leaves a family `H` of compatible histories, and `C h t` says that the
+condition holds at date `t` in history `h`.  The dates covered by a warranted *yes* are
+`warranted H C = {t | ∀ h ∈ H, C h t}`.
 
-This file proves the elementary structure of that set: antitonicity in the family
-(so a fixed target date, once warranted under an accumulating record, stays warranted),
-order-convexity from a block condition weaker than per-history convexity, the
-initial-segment structure of horizons, the gap between pointwise and uniform
-"time before failure", and a qualitative comparison of observations by the histories
-they resolve.  Nothing here supplies probabilities or costs.
-
-A question is a condition together with a family, and time acts on it through either.  It changes
-the answer by moving the date judged or by shrinking the family compatible with the record; it
-changes what the answer rests on through the family left when a report is withdrawn, which learning
-prunes independently of the retained one.  Learning retires grounds of verdicts already reached and
-does not conscript them (`Limits.needed_after_shrink`), while a verdict first reached by learning can
-rest on a report not needed before (`Examples.MoistureIndex.conscription_d_ge_1`).  And it changes what is worth observing through the
-observation cells of the current family and through the question asked.
+* The set is antitone in the family (`warranted_anti`), so a fixed date, once warranted, stays warranted while the
+  family shrinks (`warranted_persists`).
+* It is order-convex when the family is covered by blocks whose warranted sets are (`ordConnected_of_blocks`), which is
+  weaker than convexity for each history (`block_strictly_weaker`).
+* Horizons form a lower set (`horizons_lower`).  Histories that are each acceptable for a positive time after `0` can
+  have no common positive duration (`no_common_duration`); the trajectories `x / 2 ^ n`, `x ∈ S`, are eventually all
+  within `ε` exactly when `S` is bounded (`common_date_iff_bounded`).
+* A report not needed at a warranted date stays unneeded under learning (`dispensable_persists`).  A date first
+  warranted by learning can need a report that was not needed before (`Examples.MoistureIndex.conscription_d_ge_1`).
+* Every history can fail the condition at some date with no date at which all fail it (`exceeded_without_date`).
+* An observation resolves a question at every compatible history exactly when it separates each pair of compatible
+  histories that disagree on it (`resolvedBy_eq_iff`), as reading the judged quantity itself does
+  (`resolvedBy_of_factor`).
 -/
 
 namespace Cascade.Inquiry.WarrantedDates
 
 variable {Η T : Type*}
 
-/-- Dates on which every history in `H` satisfies `C`.  The reading presupposes a consistent record:
-if the reports and laws leave no history, every date is warranted vacuously.  How unreliable
-instruments or contested models enter the laws that determine `H` is not modelled.
-
-If the family does not change, waiting changes nothing: the verdict about "now" at date `t` is
-membership of `t` in one fixed set.  It can still improve from `t` to a later date, but only by a
-history's own course: a law may carry the states the family has at `t` to the condition at the later
-date. -/
+/-- Dates on which every history in `H` satisfies `C`.  If the record leaves no history, every date is warranted. -/
 def warranted (H : Set Η) (C : Η → T → Prop) : Set T := {t | ∀ h ∈ H, C h t}
 
 theorem warranted_eq_biInter (H : Set Η) (C : Η → T → Prop) :
     warranted H C = ⋂ h ∈ H, {t | C h t} := by
   ext t; simp [warranted]
 
-/-- Removing histories can only add warranted dates.  That a date was reached (the subject persisted,
-the process ran) can itself be evidence: it removes the histories in which it would not have been,
-so it acts through this theorem and is no separate effect of time. -/
 theorem warranted_anti {H H' : Set Η} (hH : H' ⊆ H) (C : Η → T → Prop) :
     warranted H C ⊆ warranted H' C :=
   fun _ ht h hh => ht h (hH hh)
 
-/-- **Fixed target date.** If the family of compatible histories shrinks as inquiry proceeds
-(nothing is forgotten and no law is withdrawn), a date once warranted stays warranted. -/
 theorem warranted_persists {ι : Type*} [Preorder ι] (H : ι → Set Η) (hH : Antitone H)
     (C : Η → T → Prop) {s s' : ι} (hs : s ≤ s') {t : T} (ht : t ∈ warranted (H s) C) :
     t ∈ warranted (H s') C :=
   warranted_anti (hH hs) C ht
 
-/-- If every history's acceptable dates are order-convex, so are the warranted dates. -/
 theorem ordConnected_of_each [Preorder T] (H : Set Η) (C : Η → T → Prop)
     (hC : ∀ h ∈ H, ({t | C h t} : Set T).OrdConnected) :
     (warranted H C).OrdConnected :=
   ⟨fun _ ha _ hb _ ht h hh => (hC h hh).out (ha h hh) (hb h hh) ht⟩
 
-/-- **Block condition.** Cover `H` by blocks (for instance, classes of histories that no
-available observation separates).  If each block's warranted set is order-convex, so is
-the warranted set of `H`.  Individual histories may have gaps. -/
 theorem ordConnected_of_blocks [Preorder T] {ι : Type*} (B : ι → Set Η) (H : Set Η)
     (hsub : ∀ i, B i ⊆ H) (hcov : ∀ h ∈ H, ∃ i, h ∈ B i) (C : Η → T → Prop)
     (hB : ∀ i, (warranted (B i) C).OrdConnected) :
@@ -72,8 +55,6 @@ theorem ordConnected_of_blocks [Preorder T] {ι : Type*} (B : ι → Set Η) (H 
   obtain ⟨i, hi⟩ := hcov h hh
   exact (hB i).out (warranted_anti (hsub i) C ha) (warranted_anti (hsub i) C hb) ht h hi
 
-/-- The block condition is strictly weaker: two histories, one with a gap, whose joint
-warranted set is the single date `0`. -/
 theorem block_strictly_weaker :
     let C : Bool → ℕ → Prop := fun b t => if b then (t = 0 ∨ t = 2) else t ≤ 1
     ¬ ({t | C true t} : Set ℕ).OrdConnected ∧ warranted Set.univ C = {0} := by
@@ -96,19 +77,13 @@ theorem block_strictly_weaker :
 
 /-! ## Horizons -/
 
-/-- Horizons `u` such that the whole stretch `[t₀, u]` is warranted.  Every `u < t₀` belongs
-vacuously, so expiry is to be read on `horizons W t₀ ∩ Set.Ici t₀` with `t₀ ∈ W`. -/
+/-- Horizons `u` such that the whole stretch `[t₀, u]` is warranted.  Every `u` with `¬ t₀ ≤ u` belongs vacuously. -/
 def horizons [Preorder T] (W : Set T) (t₀ : T) : Set T := {u | Set.Icc t₀ u ⊆ W}
 
-/-- Horizons form a lower set.  It can lack a greatest member, and it is empty only if `t₀ ∉ W` and nothing
-lies strictly below `t₀` (in a linear order; `Limits.horizons_of_not_mem`). -/
 theorem horizons_lower [Preorder T] (W : Set T) (t₀ : T) {u u' : T}
     (hu : u ∈ horizons W t₀) (h : u' ≤ u) : u' ∈ horizons W t₀ :=
   fun _ hx => hu ⟨hx.1, hx.2.trans h⟩
 
-/-- **Pointwise time before failure, no common positive duration.**  History `n` is
-acceptable exactly before `1/(n+1)`.  Each history is acceptable on a positive stretch
-after `0`, but the warranted set is `(-∞, 0]`, so the only horizon from `0` is `0`. -/
 theorem no_common_duration :
     let C : ℕ → ℝ → Prop := fun n t => t < 1 / ((n : ℝ) + 1)
     (∀ n, ∃ δ > 0, ∀ t, 0 ≤ t → t < δ → C n t) ∧
@@ -137,9 +112,6 @@ theorem no_common_duration :
   · intro hu x hx
     exact hx.2.trans hu
 
-/-- **Uniform decay needs a uniform initial bound.**  Each trajectory `x / 2ⁿ` tends to
-`0`, but a single date after which every trajectory from `S` stays within `ε` exists
-exactly when `S` is bounded. -/
 theorem common_date_iff_bounded (S : Set ℝ) {ε : ℝ} (hε : 0 < ε) :
     (∃ N : ℕ, ∀ x ∈ S, ∀ n ≥ N, |x / 2 ^ n| ≤ ε) ↔ Bornology.IsBounded S := by
   constructor
@@ -163,14 +135,11 @@ theorem common_date_iff_bounded (S : Set ℝ) {ε : ℝ} (hε : 0 < ε) :
 
 /-! ## What a verdict rests on
 
-`HK` is the family compatible with the retained reports, `HKr ⊇ HK` the family after
-withdrawing one report `r`.  The dates on which `r` is indispensable are
-`warranted HK C \ warranted HKr C`; they depend on `HKr`, which is not a function of `HK`. -/
+`HK` is the family compatible with the retained reports, and `HKr ⊇ HK` the family after withdrawing one report. -/
 
 /-- Dates on which the withdrawn report is indispensable for yes. -/
 def needed (HK HKr : Set Η) (C : Η → T → Prop) : Set T := warranted HK C \ warranted HKr C
 
-/-- Dispensability at a warranted date survives learning. -/
 theorem dispensable_persists (HK HKr L : Set Η) (C : Η → T → Prop) {t : T}
     (h : t ∈ warranted HKr C) : t ∈ warranted (HKr ∩ L) C ∧ t ∉ needed (HK ∩ L) (HKr ∩ L) C :=
   ⟨warranted_anti Set.inter_subset_left C h,
@@ -178,8 +147,6 @@ theorem dispensable_persists (HK HKr L : Set Η) (C : Η → T → Prop) {t : T}
 
 /-! ## Exceeded, without a date -/
 
-/-- Knowing *that* the limit was exceeded need not give a date at which it was: every
-history exceeds somewhere, no date is an exceedance in every history. -/
 theorem exceeded_without_date :
     let C : Bool → ℕ → Prop := fun b t => if b then t ≠ 1 else t ≠ 2
     (∀ b, ∃ t, ¬ C b t) ∧ ¬ ∃ t, ∀ b, ¬ C b t := by
@@ -201,7 +168,6 @@ giving the same observation gives the same answer. -/
 def resolvedBy {α : Type*} (H : Set Η) (O : Η → α) (Q : Η → Prop) : Set Η :=
   {h | h ∈ H ∧ ∀ h' ∈ H, O h' = O h → (Q h' ↔ Q h)}
 
-/-- **A perfect reading of the quantity judged decides the question.** -/
 theorem resolvedBy_of_factor {α : Type*} (H : Set Η) (v : Η → α) (P : α → Prop) :
     resolvedBy H v (fun h => P (v h)) = H := by
   ext h
@@ -209,8 +175,6 @@ theorem resolvedBy_of_factor {α : Type*} (H : Set Η) (v : Η → α) (P : α �
   intro _ h' _ he
   rw [he]
 
-/-- An observation settles the question at every compatible history exactly when it
-separates every pair of compatible histories that disagree on it. -/
 theorem resolvedBy_eq_iff {α : Type*} (H : Set Η) (O : Η → α) (Q : Η → Prop) :
     resolvedBy H O Q = H ↔ ∀ h₁ ∈ H, ∀ h₂ ∈ H, ¬ (Q h₁ ↔ Q h₂) → O h₁ ≠ O h₂ := by
   constructor

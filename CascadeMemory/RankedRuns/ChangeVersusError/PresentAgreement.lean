@@ -4,12 +4,16 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
 /-!
 # When "changed" and "wrong" agree about the present
 
-Two reports: "changed" leaves the end states of the cheapest steps from `ψ` into `φ`, "wrong" those of the cheapest
-steps from outside `ψ`, so the readings agree about the present exactly when these sets are equal. Any number of
-reports: about a quantity that the law does not couple to the reported ones, all readings agree. Last, a law that
-only permits or forbids, followed by a report that is never doubted, is update with the fallback revision `reviseFB`
-when the earlier report can be doubted at a finite price, and plain `update` when it cannot and some permitted step
-fits both reports.
+For two reports, `ψ` and then `φ`, "changed" leaves the end states of the cheapest steps from `ψ` into `φ`
+(`changed_present`) and, if the error cost of `ψ` is finite, "wrong" those of the cheapest steps from outside `ψ`
+(`wrong_present`). For any number of reports about one part of a subject whose parts the law charges separately, every
+reading of finite cost leaves the other part to its own cheapest runs (`image_snd_bestWith`).
+
+A law that only permits or forbids and permits staying in every state, followed by a satisfiable report made
+infallible, is update with the fallback revision `reviseFB` when the earlier report can be doubted at a finite price
+other than `0` (`presentRec_eq_reviseFB`). When the earlier report cannot be doubted and some permitted step fits both
+reports, it is plain `update`, whether or not the law permits staying (`presentRec_eq_update`). With three reports the
+ranking and `reviseFB` can differ (`presentRec_ne_reviseFB`).
 -/
 
 set_option autoImplicit false
@@ -62,16 +66,16 @@ section Uncoupled
 
 variable {A B J : Type*} {n : ℕ}
 
-/-- States are pairs, the law charges the two parts separately and every report is about the first. In each reading
-`F` that some run of finite cost fits, the second part follows its own cheapest runs, whatever `F` is. -/
 theorem image_snd_bestWith (cA : Law A n) (cB : Law B n) (t : J → Fin (n + 1))
-    (S : J → Set A) (e : J → ℕ∞) (F : Finset J) {h₀ : Run (A × B) n} (hF : Consistent (fun j => ⟨t j, Prod.fst ⁻¹' S j, e j⟩) h₀ F)
+    (S : J → Set A) (e : J → ℕ∞) (F : Finset J) {h₀ : Run (A × B) n}
+    (hF : Consistent (fun j => ⟨t j, Prod.fst ⁻¹' S j, e j⟩) h₀ F)
     (hfin : cost (fun i w w' => cA i w.1 w'.1 + cB i w.2 w'.2) (fun j => ⟨t j, Prod.fst ⁻¹' S j, e j⟩) h₀ F < ⊤) :
     (fun h : Run (A × B) n => Prod.snd ∘ h) ''
         bestWith (fun i w w' => cA i w.1 w'.1 + cB i w.2 w'.2) (fun j => ⟨t j, Prod.fst ⁻¹' S j, e j⟩) F =
       {g | ∀ g', stepCost cB g ≤ stepCost cB g'} := by
   set r : J → Report (A × B) n := fun j => ⟨t j, Prod.fst ⁻¹' S j, e j⟩
-  have hcost (a : Run A n) (b : Run B n) : cost (fun i w w' => cA i w.1 w'.1 + cB i w.2 w'.2) r (fun i => (a i, b i)) F =
+  have hcost (a : Run A n) (b : Run B n) :
+      cost (fun i w w' => cA i w.1 w'.1 + cB i w.2 w'.2) r (fun i => (a i, b i)) F =
       stepCost cA a + errCost r F + stepCost cB b := by
     simp only [cost, stepCost, Finset.sum_add_distrib, add_right_comm]
   ext g
@@ -95,13 +99,12 @@ end Uncoupled
 section Recency
 
 open Inquiry.ChangeVersusRevision (reviseFB update)
-open Observation.Filtering (post)
+open _root_.Organization.Incidence (exImg)
 
 open Classical in
-/-- For the law of no change, `post` leaves `A` as it is and this is `reviseFB A φ`. -/
 theorem presentRec_eq_reviseFB {W : Type} {τ : W → W → Prop} (hτ : ∀ w, τ w w) (A : Set W) {φ : Set W}
     (hφ : φ.Nonempty) {e : ℕ∞} (h0 : e ≠ 0) (ht : e ≠ ⊤) (e' : ℕ∞) :
-    presentRec (TwoReport.law fun w w' => if τ w w' then 0 else ⊤) [⟨0, A, e⟩] ⟨1, φ, e'⟩ = reviseFB (post τ A) φ := by
+    presentRec (TwoReport.law fun w w' => if τ w w' then 0 else ⊤) [⟨0, A, e⟩] ⟨1, φ, e'⟩ = reviseFB (exImg τ A) φ := by
   have hr (a b : W) : rankRec (TwoReport.law fun w w' => if τ w w' then 0 else ⊤) [⟨0, A, e⟩] ⟨1, φ, e'⟩
       (TwoReport.run2 a b) = if τ a b ∧ b ∈ φ then (if a ∈ A then 0 else e) else ⊤ := by
     by_cases h1 : τ a b <;> by_cases h2 : b ∈ φ <;> by_cases h3 : a ∈ A <;>
@@ -163,8 +166,6 @@ theorem presentRec_eq_update {W : Type} {τ : W → W → Prop} {A φ : Set W} (
   · rintro ⟨⟨a, ha, hab⟩, hb⟩
     exact ⟨a, fun h' => by rw [hr a b, if_pos ⟨ha, hab, hb⟩]; exact zero_le⟩
 
-/-- From the third report on the policies differ: `reviseFB` has discarded the first report, and the ranking still
-charges for it. -/
 theorem presentRec_ne_reviseFB :
     presentRec (fun i => i.elim0 : Law (Fin 3) 0) [⟨0, {0}, 1⟩, ⟨0, {2}, 1⟩] ⟨0, {0, 1}, 1⟩ = {0} ∧
       reviseFB (reviseFB {0} {2}) {0, 1} = ({0, 1} : Set (Fin 3)) := by

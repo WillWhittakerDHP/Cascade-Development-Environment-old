@@ -15,9 +15,6 @@ It is the same when the second penalty is chosen after seeing the field left by 
 if every pair is feasible in both tables, when all penalties are finite (`field_separable_fin_iff`).  For finite
 penalties in general, tables agree iff they agree on being feasible anywhere and on each block of two rows and two
 columns, the rest closed off, under each penalty that leaves both tables an answer (`field_separable_iff_blocks`).
-
-Two questions remain open: the least record for finite penalties when some pair is infeasible, where only that
-reduction to blocks is proved, and the least record for penalties on three or more further questions.
 -/
 
 set_option autoImplicit false
@@ -63,7 +60,6 @@ theorem exists_separable_iff (ρ : B₁ × B₂ → ℕ∞) :
       exact ⟨fun a => ρ (a, p.2), ρ₂, h₂⟩
     · exact ⟨fun _ => ⊤, 0, funext fun p => by simpa using not_lt.1 fun h => hf ⟨p, h⟩⟩
 
-/-- Costs above the least total cost do not matter. -/
 private lemma field_congr_above {c : Q → B → ℕ∞} {ρ σ : B → ℕ∞} {b₀ : B}
     (h₀ : b₀ ∈ RankedRuns.Field.Best (m c + σ))
     (h : ∀ b, ρ b = σ b ∨ m c b₀ + σ b₀ < ρ b ∧ m c b₀ + σ b₀ < σ b) : field c ρ = field c σ := by
@@ -216,8 +212,10 @@ theorem field_eq_of_sameSeparableRecord {c c' : Q → B₁ × B₂ → ℕ∞} (
     have sh (x) (hx : x = (p.1, r.2) ∨ x = (r.1, p.2)) (hf : Feas c x) :
         (q ∈ S c x → m c x + m c' r = m c' x + m c r) ∧ (q ∉ S c x → m c p + m c' x = m c' p + m c x) := by
       rcases hx with rfl | rfl
-      · exact ⟨fun h => hE q _ _ hf hrF h hrS (.inl (.inr (.inl rfl))), fun h => hE q _ _ hpF hf hpS h (.inl (.inl rfl))⟩
-      · exact ⟨fun h => hE q _ _ hf hrF h hrS (.inl (.inl rfl)), fun h => hE q _ _ hpF hf hpS h (.inl (.inr (.inl rfl)))⟩
+      · exact ⟨fun h => hE q _ _ hf hrF h hrS (.inl (.inr (.inl rfl))),
+          fun h => hE q _ _ hpF hf hpS h (.inl (.inl rfl))⟩
+      · exact ⟨fun h => hE q _ _ hf hrF h hrS (.inl (.inl rfl)),
+          fun h => hE q _ _ hpF hf hpS h (.inl (.inr (.inl rfl)))⟩
     have hu := sh _ (.inl rfl)
     have hv := sh _ (.inr rfl)
     have hpr0 := hE q p r hpF hrF hpS hrS
@@ -484,7 +482,8 @@ theorem field_adaptive_iff (c c' : Q → B₁ × B₂ → ℕ∞) :
 
 theorem sameSeparableRecord_not_sameRecord :
     ∃ c c' : Bool → Bool × Bool → ℕ∞, SameSeparableRecord c c' ∧ ¬ SameRecord c c' := by
-  let c (x : ℕ) (q : Bool) (p : Bool × Bool) : ℕ∞ := if q = (p.1 && p.2) then (if p = (false, false) then x else 0) else ⊤
+  let c (x : ℕ) (q : Bool) (p : Bool × Bool) : ℕ∞ :=
+    if q = (p.1 && p.2) then (if p = (false, false) then x else 0) else ⊤
   have hm (x p) : m (c x) p = if p = (false, false) then (x : ℕ∞) else 0 := by
     obtain ⟨_ | _, _ | _⟩ := p <;> simp [m, c, iInf_bool_eq]
   have hS (x p) : S (c x) p = {p.1 && p.2} := by

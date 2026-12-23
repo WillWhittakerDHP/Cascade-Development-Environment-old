@@ -45,7 +45,6 @@ private def length : {i j : ι} → Walk src tgt i j → ℕ
   | _, _, .fwd _ w => length w + 1
   | _, _, .bwd _ w => length w + 1
 
-/-- A walk avoids `e`, or splits at its first use of `e`. -/
 private lemma split (σ : ∀ e, X (src e) ≃ X (tgt e)) (e : Ed) {i j : ι} (w : Walk src tgt i j) :
     Nonempty (Avoiding src tgt e i j) ∨
     (Nonempty (Avoiding src tgt e i (src e)) ∧ ∃ (u : Walk src tgt i (src e)) (v : Walk src tgt (tgt e) j),

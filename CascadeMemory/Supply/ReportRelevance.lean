@@ -2,22 +2,18 @@ import Cascade.Support
 import Mathlib.Data.Fintype.Pi
 
 /-!
-# What the relation "this report matters to this question" does not say
+# Reports that matter to a question
 
-`Frame.Matters` compares accepting a report with rejecting it.  Deleting a premise compares keeping it with leaving it
-out, so a report that repeats an admitted premise can matter although neither copy is essential
-(`matters_not_essential`).  Nor does the relation between single reports and questions say which reports matter
-together: two reports, neither of which matters, can matter when read as one (`matters_jointly`).  An incidence of
-sets of reports with questions therefore holds more than a relation between reports and questions; an incidence of
-single reports is that relation.
+`Frame.Matters` compares accepting a report with rejecting it.
 
-Nor does the relation say what the answers are.  Two frames can have the same relation and settle a question oppositely
-(`matters_not_answers`), and renaming the answers one to one changes nothing in it, whatever the reports are, single or joint
-(`matters_comp_iff`).  A structure that is to give the answers back has to record them; for one report the fields under
-its two readings are enough (`record_field_cases`).  Mattering compares these fields and not verdicts: a report can matter
-while the recorded question and both readings stay underdetermined (`matters_same_verdict`).  A report whose acceptance
-empties a nonempty family matters to every question, also to one whose answer is settled as recorded
-(`matters_of_accepted_eq_empty`).
+* A report that repeats an admitted premise can matter although neither copy is essential (`matters_not_essential`).
+* Two reports, neither of which matters, can matter when read as one (`matters_jointly`): each says that one of two
+  coordinates is true, and the question is whether the coordinates differ.
+* A report whose acceptance empties a nonempty family matters to every question (`matters_of_accepted_eq_empty`).
+* A report can matter while the recorded question and both readings stay underdetermined (`matters_same_verdict`).
+* Renaming the answers one to one does not change which reports matter (`matters_comp_iff`).
+* Two frames in which one report matters to the same ones of two questions can settle a question oppositely
+  (`matters_not_answers`).
 -/
 
 set_option autoImplicit false
@@ -39,8 +35,6 @@ theorem matters_not_essential :
   · simp [show m = true from hm.2 true trivial]
   · simp [show m = true from hm.2 (!p) ⟨trivial, by simp⟩]
 
-/-- Situations are pairs of truth values, report `i` says that coordinate `i` is true, and the question is whether the
-two coordinates differ. -/
 theorem matters_jointly :
     let F : Frame (Bool → Bool) Bool := ⟨Set.univ, []⟩
     let q : (Bool → Bool) → Bool := fun m => xor (m false) (m true)
@@ -68,14 +62,13 @@ theorem matters_comp_iff {M A B R : Type} (F : Frame M R) (c : R → M → Prop)
     (he : Function.Injective e) : F.Matters c r (e ∘ q) ↔ F.Matters c r q := by
   simp only [report_matters_iff, Field, Set.image_comp, ne_eq, he.image_injective.eq_iff]
 
-/-- The report says that the second coordinate is true.  In the frame of either value `b` of the first coordinate, it
-matters to the second coordinate and not to the first, which is settled as `b`. -/
 theorem matters_not_answers (b : Bool) :
     let F : Frame (Bool × Bool) Unit := ⟨{m | m.1 = b}, []⟩
     let c : Unit → Bool × Bool → Prop := fun _ m => m.2 = true
     ¬ F.Matters c () Prod.fst ∧ F.Matters c () Prod.snd ∧ Field.Determined F.fam Prod.fst b := by
   refine ⟨report_immaterial _ _ _ (a := b) ⟨⟨(b, true), rfl, rfl⟩, fun _ h => h.1⟩
-    ⟨⟨(b, false), rfl, by simp⟩, fun _ h => h.1⟩, (report_matters_iff _ _ _ _).2 fun h => ?_, ⟨(b, true), rfl⟩, fun _ h => h⟩
+    ⟨⟨(b, false), rfl, by simp⟩, fun _ h => h.1⟩, (report_matters_iff _ _ _ _).2 fun h => ?_,
+    ⟨(b, true), rfl⟩, fun _ h => h⟩
   obtain ⟨m, hm, e⟩ := h.subset ⟨(b, true), ⟨rfl, rfl⟩, rfl⟩
   exact hm.2 e
 

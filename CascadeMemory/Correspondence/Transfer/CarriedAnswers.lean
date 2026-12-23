@@ -2,29 +2,21 @@ import Cascade.Answer.Field
 import Organization.Incidence
 
 /-!
-# Carrying a concern across an intervention: continuity of function and continuity of bearer
-
-Keeping a room warm and keeping a particular radiator need different continuity judgments when the radiator is
-replaced; under a split or a merge, conflict and incomparability can be correct outcomes.
+# Carrying a concern across an intervention
 
 A concern is read as a question on situations.  An intervention relates situations before to situations after by a
-correspondence `ρ` (a relation: one before-situation may have several after-situations, as under a split).  The
-concern **after** the intervention is a question on after-situations, possibly without an answer there (`none`: the
-description it reads no longer denotes).
+correspondence `ρ` (a relation: one before-situation may have several after-situations, as under a split).  The concern
+after the intervention is a question on after-situations, possibly without an answer there (`none`: the description it
+reads does not denote).
 
 * `carried`: the answers the concern can take after the intervention, from the before-family.
-* `carried_determined_of_preserved`, **function continuity**: if every before-situation has an after-situation and
-  every related pair gives the concern the same answer, a concern settled before is settled after, with the same
-  answer.
-* `Examples.Radiator.function_carried`, `Examples.Radiator.bearer_inapplicable`: under replacement "the room is
-  heated" is carried, and "that radiator is working" becomes inapplicable, which is not *no*.
-* `Examples.Merge.two_answers`: under a merge that is a relation, the carried concern can have two answers, and then
-  the open outcome is the correct one.
-* `carried_mono`, `carried_comp`: more possible before-situations never remove carried answers; carrying along
-  composed correspondences is carrying in turn.
-
-What a person's concern is, and which correspondence an intervention induces, are supplied.  The before/after pair is
-the only temporal structure.
+* `carried_determined_of_preserved`: if every before-situation has an after-situation and every related pair gives the
+  concern the same answer, a concern settled before is settled after, with the same answer.
+* `Examples.Radiator.function_carried`, `Examples.Radiator.bearer_inapplicable`: under replacement "the room is heated"
+  is carried, and "that radiator is working" is settled as having no answer, which is not *no*.
+* `Examples.Merge.two_answers`: under a merge that is a relation, the carried concern can have two answers.
+* `carried_mono`, `carried_comp`: more possible before-situations never remove carried answers; carrying along composed
+  correspondences is carrying in turn.
 -/
 
 namespace Cascade.Correspondence.Transfer.Carried
@@ -33,9 +25,7 @@ open Cascade.Answer
 variable {S S' S'' A : Type}
 
 
-/-- The answers a concern can take after the intervention.  This follows one concern at a time: whether several concerns
-may be combined by weights the person sets into one scalar, or must stay side by side with conflict and incomparability
-as possible outcomes, is not decided by it. -/
+/-- The answers a concern can take after the intervention. -/
 def carried (ρ : S → S' → Prop) (Γ : Set S) (c' : S' → Option A) : Set (Option A) :=
   Field (Organization.Incidence.exImg ρ Γ) c'
 
@@ -87,7 +77,6 @@ theorem function_carried : Field.Determined (Organization.Incidence.exImg replac
     (fun s _ => ⟨(s.1 + 1, s.2), Nat.succ_ne_self _, rfl⟩)
     ⟨⟨(0, true), rfl⟩, fun s hs => by rw [Set.mem_singleton_iff.1 hs]⟩
 
-/-- Settled as "no answer", not as "no". -/
 theorem bearer_inapplicable : Field.Determined (Organization.Incidence.exImg replace Γ) thatOne none := by
   refine ⟨⟨(1, true), (0, true), rfl, by decide, rfl⟩, ?_⟩
   rintro ⟨n, b⟩ ⟨s, hs, hne, -⟩

@@ -7,16 +7,14 @@ import Mathlib.Data.Fintype.EquivFin
 
 Each record constrains its own names only.  A name `n` of one and a name `m` of the other then denote the same
 occurrence in every history that both allow exactly when, in each such history, each record alone leaves its name one
-possible occurrence, the same for both (`names_forced_iff`).  So counts and coverage force an identification only by
-singling out an occurrence on each side.
+possible occurrence, the same for both (`names_forced_iff`).
 
 * Count: if a kind occurs `k` times and the records name, in order, `i` and `j` of these occurrences, two names are
   forced together exactly when both records name all `k` and the names have the same place (`ordered_names_forced_iff`).
-  Observers who miss nothing are in this case for every kind that both watch
-  (`JointReturns.CommonHistory.hasCommonHistory_pair_iff`).
-* Coverage: a report that every occurrence in `C` has the time of `b` forces a name `a` with `b`, over all histories,
-  exactly when any other occurrence that `a` could be lies in `C` and has another time than `b`
-  (`coverage_forces_iff`).
+* Coverage: let `a` be reported in the window `W` by one source and `b` in the window `V` by the other, whose report
+  also says that every occurrence in `C` has the time of `b`.  This forces `a = b` over all histories exactly when any
+  two different occurrences, one with its time in `W` and one with its time in `V`, have different times, the first in
+  `C` (`coverage_forces_iff`).
 -/
 
 set_option autoImplicit false
@@ -56,10 +54,6 @@ theorem ordered_names_forced_iff {i j k : ℕ} (hi : i ≤ k) (hj : j ≤ k) (p 
       (RelIso.ofSurjective f (Finite.surjective_of_injective f.injective) : Fin _ ≃o Fin _)
       (RelIso.ofSurjective g (Finite.surjective_of_injective g.injective))) p
 
-/-- `a` is reported in the window `W` by one source, and `b` in the window `V` by the other, which covers `C`.  When
-there is at most one occurrence for each time and `W ⊆ C`, the right side holds
-(`Counterexamples.own_coverage_forces_alignment`).  Without `W ⊆ C` an occurrence outside `C` can be `a`; and if
-occurrences can be simultaneous, two of one time can be `a` and `b`. -/
 theorem coverage_forces_iff (time : O → T) (W V C : Set T) :
     (∀ (h : Set O), ∀ a ∈ h, ∀ b ∈ h, time a ∈ W → time b ∈ V → (∀ o ∈ h, time o ∈ C → time o = time b) → a = b) ↔
       ∀ a b, time a ∈ W → time b ∈ V → a ≠ b → time a ∈ C ∧ time a ≠ time b := by

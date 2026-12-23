@@ -3,11 +3,10 @@ import Cascade.Ask
 /-!
 # Joint answers under equivalent constraint lists
 
-The joint branch of `Cascade.ask` answers `v` exactly when the needed supplies are in place and `v` is adequate.
-So equivalent constraint lists get the same answers as soon as they agree on whether the needed supplies are in place.
-Equal well-formedness, and agreement on whether a need from no slot is unmet, imply this
-(`neededSupplied_repackage`); beyond it they serve only the kind of a refusal
-(`Form.Joint.JInput.slotAdequacy_repackage`).
+The joint branch of `Cascade.ask` answers `v` exactly when the needed supplies are in place and `v` is adequate
+(`ask_joint_answered_iff`).  So equivalent constraint lists get the same answers as soon as they agree on whether the
+needed supplies are in place (`ask_joint_answered_repackage`).  Equal well-formedness, and agreement on whether a need
+from no slot is unmet, imply this (`neededSupplied_repackage`).
 -/
 
 set_option autoImplicit false

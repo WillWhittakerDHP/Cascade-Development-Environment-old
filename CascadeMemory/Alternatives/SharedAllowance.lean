@@ -3,11 +3,10 @@ import Cascade.Alternatives
 /-!
 # One work allowance for all listed organizations
 
-`Cascade.Alternatives.runF` gives its state budget to each alternative separately, so nothing bounds the total work but
-the sum over the list.  `runShared` passes one allowance of counted search work along the list.  A verdict it returns
-is the semantic one, and the searches behind it counted no more than the allowance in total (`runShared_verdict`);
-otherwise it refuses or reports exhaustion.  For `runF` itself every verdict is the semantic one, whatever the input
-(`runF_verdict`): the hypotheses of `Cascade.Alternatives.runF_sound` are not needed.
+`Cascade.Alternatives.runF` gives its state budget to each alternative separately.  `runShared` passes one allowance of
+counted search work along the list.  A verdict it returns is the semantic one, and the searches behind it counted no
+more than the allowance in total (`runShared_verdict`).  Every verdict of `runF` is the semantic one, whatever the input
+(`runF_verdict`).
 -/
 
 set_option autoImplicit false

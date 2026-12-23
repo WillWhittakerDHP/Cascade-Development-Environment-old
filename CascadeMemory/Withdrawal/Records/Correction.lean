@@ -2,21 +2,21 @@ import CascadeMemory.Organization.Correspondence.Wholes
 import CascadeMemory.Family.Expansion.ConsequentialRefinement
 
 /-!
-# What an identification must leave behind so that it can be corrected
+# Retained descriptions that support a correction after an identification
 
-An identification replaces a state `σ` by `ι σ` (for example: merged records, a shared handle).
-Later, a correction or withdrawal asks for answers `L σ` that depend on the original state.
-An account that keeps `ι σ` together with a retained description `r σ` supports the correction
-exactly when `(ι, r)` resolves `L` (the release's `Cascade.Observation.Resolves`).
+An identification replaces a state `σ` by `ι σ`.  A correction asks for answers `L σ` that depend on the original state.
+The value `ι σ` together with a retained description `r σ` supports the correction exactly when `(ι, r)` resolves `L`
+(`Cascade.Observation.Resolves`), that is, when `σ` and `σ'` in `Γ` with `ι σ = ι σ'` and `r σ = r σ'` have
+`L σ = L σ'` (`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel`).
 
-* Without an identification (`ι` constant) the later-answer profile `L` itself is the coarsest
-  supporting description.
-* With an identification, `r` need only separate `L`-classes *inside* the fibres of `ι`; then there
-  may be **no coarsest** supporting description: two incomparable supporting descriptions whose
-  common coarsening fails.  So "what must be retained" is not a single canonical datum.
+* If `ι` is constant, every supporting description separates what `L` separates, and `L` itself is the coarsest one
+  (`isGreatest_ker` in `MinimalDescriptionCriterion`).
+* In general there may be no coarsest supporting description: on four states, where `ι` merges `{0,1}` and `{2,3}` and
+  `L` separates `0` from `1` and `2` from `3`, two supporting descriptions have no common coarsening that supports `L`
+  (`no_coarsest_retained`).
 
-Also: under the pair law, adjoining a whole with contents `S` breaks the pair law exactly when some
-old whole contains two distinct members of `S` (weaker than the existence of a retraction).
+If the wholes satisfy the pair law, adjoining a whole with contents `S` breaks it exactly when some old whole contains
+two distinct members of `S` (`adjoin_pairLaw_iff`).
 -/
 
 namespace Cascade.Withdrawal.Records.Correction
@@ -26,25 +26,6 @@ open Family.Expansion.Refinement (resolves_pair_iff_kernel)
 
 section Correction
 
-variable {S T D Y : Type}
-
-/-! Keeping the identified state `ι` and a retained description `r` supports the corrected answers
-`L` when `(ι, r)` resolves `L`: `Resolves Γ (fun σ => (ι σ, r σ)) L`, written out by
-`Cascade.Family.Expansion.Refinement.resolves_pair_iff_kernel` as
-`∀ σ ∈ Γ, ∀ σ' ∈ Γ, ι σ = ι σ' → r σ = r σ' → L σ = L σ'`. -/
-
-
-/-- With no identification to lean on (`ι` constant), a supporting description must refine the
-profile: the profile is the coarsest. -/
-theorem refines_profile_of_const (Γ : Set S) (t : T) (r : S → D) (L : S → Y)
-    (h : Resolves Γ (fun σ => (t, r σ)) L) :
-    ∀ σ ∈ Γ, ∀ σ' ∈ Γ, r σ = r σ' → L σ = L σ' :=
-  fun σ hσ σ' hσ' hr => resolves_pair_iff_kernel.1 h σ hσ σ' hσ' rfl hr
-
-/-- **No coarsest retained description.** Four states; the identification merges `{0,1}` and
-`{2,3}`; the corrected answer separates `0` from `1` and `2` from `3`.  Two retained descriptions,
-with classes `{0,2},{1,3}` and `{0,3},{1,2}`, each support the correction, but no description
-coarser than both does. -/
 theorem no_coarsest_retained :
     let ι : Fin 4 → ℕ := fun i => i.val / 2
     let L : Fin 4 → ℕ := fun i => i.val % 2
@@ -69,10 +50,9 @@ section PairLawAdjoin
 
 variable {M W : Type}
 
-/-- **Exact criterion.** If the old incidence satisfies the pair law, the adjoined structure does
-iff no old whole contains two distinct members of the new contents. -/
 theorem adjoin_pairLaw_iff (I : M → W → Prop) (S : Set M) (hI : Organization.Correspondence.Wholes.PairLaw I) :
-    Organization.Correspondence.Wholes.PairLaw (Organization.Correspondence.Wholes.adjoin I S) ↔ ∀ a b w, a ≠ b → a ∈ S → b ∈ S → I a w → I b w → False := by
+    Organization.Correspondence.Wholes.PairLaw (Organization.Correspondence.Wholes.adjoin I S) ↔
+      ∀ a b w, a ≠ b → a ∈ S → b ∈ S → I a w → I b w → False := by
   constructor
   · intro h a b w hab ha hb hawI hbwI
     exact absurd (h a b none (some w) hab ha hb hawI hbwI) (by simp)

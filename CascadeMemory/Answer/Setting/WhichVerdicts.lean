@@ -6,8 +6,7 @@ import Organization.Atoms
 
 When the constraints of the input call only laws that it has, the correct answer to a `which` question lists, for each
 declared description, the verdict of a yes-or-no question at the organization's supplier (`whichCorrect_iff_supplier`).
-The one lemma this needs beyond the agreement of an organization with its supplier is
-`WhichScope.semanticAnswer_whichQ`: the qualification and the body, added as a law, ask about one description.
+The qualification and the body, added as a law, ask about one description (`WhichScope.semanticAnswer_whichQ`).
 -/
 
 set_option autoImplicit false

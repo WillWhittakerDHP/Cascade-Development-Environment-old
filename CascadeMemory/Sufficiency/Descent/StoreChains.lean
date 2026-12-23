@@ -14,10 +14,7 @@ its drop, and levels can differ at all, then:
 * the levels of one end store at the start and after each of the first `n + 1` steps determine every level at the start,
   however many stores are hidden (`end_history_injective`).
 
-So for given laws and a given number of stores, watching one end for long enough separates any two states, even when
-their ends agree at first.  Chains with different numbers of hidden stores need not be separated by watching: if no drop
-drives no flow, every chain at a common level stays there (`step_const`), and such chains show the same ends for ever.
-Only a start with unequal levels can then tell them apart.
+If a zero drop drives no flow, a chain at a common level stays there, whatever the number of stores (`step_const`).
 -/
 
 set_option autoImplicit false

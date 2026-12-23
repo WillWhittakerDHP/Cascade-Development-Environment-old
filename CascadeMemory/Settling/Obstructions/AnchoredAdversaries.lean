@@ -6,19 +6,19 @@ open Examples.PointVersusUniform (R t)
 
 
 /-!
-# Critic (B050, critic-2): anchored adversary systems
+# Anchored adversary systems
 
-* `reports_fail_iff_one_system`: for a menu of reports, one adversary system (the canonical one)
+* `reports_fail_iff_one_system`: for a menu of reports, one adversary system
   serves every report; only the fibre depends on the report tried.
 * `anchored_adversary`, `not_settleable_of_anchored`: an *anchored* adversary always keeps the
-  cell of one fixed case `x` (certificate-complexity form: every agreement cell of `x` on at most
-  `n` accessible tests is unwarranted).
+  cell of one fixed case `x`, when every agreement cell of `x` on at most
+  `n` accessible tests is unwarranted.
 * `blockCert_adversary`, `not_settleable_of_blockCert'`: a block-sensitivity certificate is an
   adversary system, and an anchored one (every part contains `x`).
-* `Remedies.Examples.AnchoredAdversaryGap.no_anchor_one`: on A009's Gap (Fin 3, identity, tests "is
-  it i?") no case anchors an adversary at `n = 1`, though Gap is unsettleable at 1
-  (`Remedies.Examples.AnchoredAdversaryGap.adversary_one`): its adversary keeps the all-"no" record,
-  which no single case realizes.
+* `Examples.AnchoredAdversaryGap.no_anchor_one`: in `Settling.Examples.PointVersusUniform` (cases `Fin 3`, the case
+  itself as answer, tests "is it `i`?") no case anchors an adversary at `n = 1`, though the family is unsettleable
+  within one reading (`Examples.AnchoredAdversaryGap.adversary_one`): its adversary keeps the all-"no" record, which no
+  case realizes.
 -/
 
 namespace Cascade.Settling.Remedies
@@ -46,7 +46,6 @@ theorem reports_fail_iff_one_system {J : Type} {β : J → Type} (R : X → Y �
 def agree (t : ι → X → O) (Γ : Set X) (x : X) (T : Finset ι) : Set X :=
   {z | z ∈ Γ ∧ ∀ i ∈ T, t i z = t i x}
 
-/-- Anchored adversary: keep the cell of `x`. -/
 theorem anchored_adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (Γ : Set X) (x : X)
     (hx : ∀ T : Finset ι, (↑T ⊆ A) → T.card ≤ n → ¬ ∃ y, ∀ z ∈ agree t Γ x T, R z y) :
@@ -78,7 +77,6 @@ theorem not_settleable_of_anchored {R : X → Y → Prop} {t : ι → X → O} {
   refine not_settleable_of_adversary (anchored_adversary R t A n Γ x hx) ⟨∅, by simp, by simp, ?_⟩
   ext z; simp [agree]
 
-/-- A block-sensitivity certificate as an adversary system (every part contains `x`). -/
 theorem blockCert_adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (x : X) (B : Fin (n + 1) → Set ι) (hB : ∀ a b, a ≠ b → Disjoint (B a) (B b))
     (xs : Fin (n + 1) → X) (hag : ∀ j, ∀ i ∈ A, i ∉ B j → t i (xs j) = t i x)
@@ -122,7 +120,6 @@ theorem not_settleable_of_blockCert' {R : X → Y → Prop} {t : ι → X → O}
 
 namespace Examples.AnchoredAdversaryGap
 
-/-- No case anchors an adversary at one reading: test `x` isolates `x`. -/
 theorem no_anchor_one (x : Fin 3) :
     ¬ ∀ T : Finset (Fin 3), (↑T ⊆ (Set.univ : Set (Fin 3))) → T.card ≤ 1 →
       ¬ ∃ y, ∀ z ∈ agree t Set.univ x T, R z y := by
@@ -131,9 +128,8 @@ theorem no_anchor_one (x : Fin 3) :
   have := hz.2 x (by simp)
   simpa [t, R] using this
 
-/-- An unanchored adversary: one reading always answers "no"; three level-0 parts. With
-`not_settleable_of_adversary adversary_one rfl` it gives a second proof of
-`Cascade.Settling.Examples.PointVersusUniform.not_uniform` (Gap is unsettleable at one reading). -/
+/-- An adversary system at one reading: any test keeps its answer "no", and level 0 holds the sets with at least two
+cases. -/
 def F : ℕ → Set (Set (Fin 3))
   | 0 => {S | ∃ a b, a ≠ b ∧ a ∈ S ∧ b ∈ S}
   | 1 => {Set.univ}

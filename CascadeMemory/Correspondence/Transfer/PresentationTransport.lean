@@ -8,38 +8,30 @@ import Cascade.Relational
 import Organization.Lift
 
 /-!
-# The same question across presentations: correspondences, transport and their failed converses
+# Transport of questions along correspondences between presentations
 
-Two presentations of one proposed subject can have different cases and different internal coordinates.  When is a
-question put to one "the same question" as a question put to the other?  Transport of the labelled fields along a
-relation, on every restriction of the source family, needs, and needs only, that the supplied **correspondence** is
-total on the source family and **respects** the labelled answers.
-
-1. **Transport characterization** (`transport_iff`).  For a relation `ρ` between cases, every restriction of the
-   source family has the same labelled field as its `ρ`-image exactly when `ρ` is total on the source family and
-   related admitted cases give the same answer.
+1. **Transport characterization** (`transport_iff`).  For a relation `ρ` between cases, every restriction of the source
+family has the same labelled field as its `ρ`-image exactly when `ρ` is total on the source family and related admitted
+cases give the same answer.
 2. **Composition** (`respects_comp`, `transport_comp`, with `Organization.Lift.cov_compVia` for totality).
-   Correspondences compose through the admitted middle cases, so question identity across a chain of presentations is
-   the composite of supplied correspondences, not something recovered from the presentations alone.
-3. **Equal partitions, opposite meanings** (`relabel_same_kernel`, `relabel_field`, `relabel_respects_id_iff`).  A
-   permuted labelling has the same kernel partition, and the same field whenever the permutation maps the field onto
-   itself, while the identity correspondence respects it only where the permutation fixes every realized answer.  So
-   equality of partitions and of answer sets does not establish that two questions mean the same thing
-   (`crossed_same_field_opposite`).
-4. **Whole questions across different internal organizations** (`common_coarsening_respects`,
-   `common_coarsening_total`). Two presentations with views to a common coarse presentation support the same whole
-   questions under the fibre-product correspondence, provided coverage holds.  An internal question has a counterpart
-   if and only if it factors through the view on the admitted cases (`internal_counterpart_iff`); otherwise the finer
-   presentation carries a distinction the coarser lacks (`FreeOf`).
-5. **Reorganization with partial correspondence** (`trStatus`, `trStatus_comp`, `field_trStatus`).  When new cases
-   correspond to old cases only partially, transported questions are read as *uninterpreted* outside the
-   correspondence. Transport composes as Kleisli composition, and *uninterpreted* is absorbing.
-6. **Competing correspondences** (`transport_family_iff`, `field_post_family`).  Every member of a family transports
-   the answers exactly when each member covers the source and the union of the family respects the answers; coverage
-   by the union does not give coverage by each member.  The field along the union is the union of the fields along
-   the members, so an answer is excluded under every member exactly when it is excluded along the union.  With
-   inapplicability as one of the answers this includes verdicts of applicability.  Which member is warranted is
-   supplied, not derived.
+Correspondences compose through the admitted middle cases.
+3. **Relabelling** (`relabel_same_kernel`, `relabel_field`, `relabel_respects_id_iff`).  A permuted labelling has the
+same kernel partition, and the same field whenever the permutation maps the field onto itself, while the identity
+correspondence respects it only where the permutation fixes every realized answer.  Negation of a two-valued question
+with both answers realized has the same partition and field and the opposite answer everywhere
+(`crossed_same_field_opposite`).
+4. **Common coarse presentation** (`common_coarsening_respects`, `common_coarsening_total`,
+`whole_question_transport`). Two presentations with views to a common coarse presentation support the same whole
+questions under the fibre-product correspondence, provided every whole value realized by the first is realized by the
+second.  An internal question has a counterpart if and only if it factors through the view on the admitted cases
+(`internal_counterpart_iff`, `FreeOf`).
+5. **Partial correspondence** (`trStatus`, `trStatus_comp`, `field_trStatus`).  Transported questions are read as
+*uninterpreted* outside the correspondence.  Transport composes as Kleisli composition.  The field after transport is
+the old field on the matched old cases, to which *uninterpreted* is added exactly when some admitted new case has no
+counterpart.
+6. **Families of correspondences** (`transport_family_iff`, `field_post_family`).  Every member of a family transports
+the answers exactly when each member covers the source and the union of the family respects the answers.  The field
+along the union is the union of the fields along the members.
 -/
 
 set_option autoImplicit false
@@ -55,9 +47,7 @@ variable {M N L A : Type}
 def post (ρ : M → N → Prop) (Δ : Set N) (S : Set M) : Set N := {y | y ∈ Δ ∧ ∃ x ∈ S, ρ x y}
 
 
-/-- `ρ` respects the labelled answers `p` and `q` on admitted cases.  Neither this nor the equality of fields it gives
-under coverage says that related cases concern the same bearer, occasion or physical quantity; that is supplied with
-`ρ`. -/
+/-- `ρ` respects the labelled answers `p` and `q` on admitted cases. -/
 def Respects (ρ : M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) : Prop :=
   ∀ x ∈ Γ, ∀ y ∈ Δ, ρ x y → p x = q y
 
@@ -101,7 +91,6 @@ theorem field_post_family {ι : Type} (ρ : ι → M → N → Prop) (Δ : Set N
   exact ⟨fun ⟨y, ⟨hy, x, hx, i, r⟩, e⟩ => ⟨i, y, ⟨hy, x, hx, r⟩, e⟩,
     fun ⟨i, y, ⟨hy, x, hx, r⟩, e⟩ => ⟨y, ⟨hy, x, hx, i, r⟩, e⟩⟩
 
-/-- The middle case must itself be admitted. -/
 theorem respects_comp {ρ : M → N → Prop} {σ : N → L → Prop} {Γ : Set M} {Δ : Set N} {Θ : Set L}
     {p : M → A} {q : N → A} {r : L → A} (h₁ : Respects ρ Γ Δ p q) (h₂ : Respects σ Δ Θ q r) :
     Respects (fun x z => ∃ y ∈ Δ, ρ x y ∧ σ y z) Γ Θ p r := by
@@ -129,7 +118,6 @@ theorem relabel_same_kernel (q : M → A) (π : A ≃ A) :
   funext m m'
   simp only [Cascade.Relational.ker, Function.comp_apply, π.apply_eq_iff_eq]
 
-/-- So the field is the same exactly when `π` maps the field onto itself. -/
 theorem relabel_field (Γ : Set M) (q : M → A) (π : A ≃ A) : Field Γ (π ∘ q) = π '' Field Γ q :=
   (Set.image_comp π q Γ)
 
@@ -141,8 +129,6 @@ theorem relabel_respects_id_iff (Γ : Set M) (q : M → A) (π : A ≃ A) :
   · rintro h x hx y _ rfl
     exact (h (q x) ⟨x, hx, rfl⟩).symm
 
-/-- Same partition and same field, opposite answers everywhere: negation on a two-valued question whose field is all of
-`Bool`. -/
 theorem crossed_same_field_opposite (Γ : Set M) (q : M → Bool) (hall : Field Γ q = Set.univ) :
     Cascade.Relational.ker (fun m => !q m) = Cascade.Relational.ker q ∧
       Field Γ (fun m => !q m) = Field Γ q ∧ ∀ m, (!q m) ≠ q m := by
@@ -161,15 +147,12 @@ end Relabel
 section Coarsening
 variable {M M' W A : Type}
 
-/-- The fibre-product correspondence of two views onto a common coarse presentation.  That the values shown by one view
-are shown by the other (coverage) supplies counterparts, and does not say that the two views identify a common
-subject. -/
+/-- The fibre-product correspondence of two views onto a common coarse presentation. -/
 def fibre (v : M → W) (v' : M' → W) : M → M' → Prop := fun x x' => v x = v' x'
 
 theorem common_coarsening_respects (v : M → W) (v' : M' → W) (Γ : Set M) (Γ' : Set M') (qw : W → A) :
     Respects (fibre v v') Γ Γ' (qw ∘ v) (qw ∘ v') := fun _ _ _ _ h => congrArg qw h
 
-/-- Coverage: every whole value realized by `Γ` is realized by `Γ'`. -/
 theorem common_coarsening_total (v : M → W) (v' : M' → W) (Γ : Set M) (Γ' : Set M') (hcov : v '' Γ ⊆ v' '' Γ') :
     Organization.Lift.Cov (fibre v v') Γ Γ' := by
   intro x hx
@@ -193,8 +176,8 @@ end Coarsening
 section Partial
 variable {M N L A : Type}
 
-/-- Transport a status-valued question along a partial correspondence from new to old cases.  Reading an unmatched new
-case as *uninterpreted* is one policy; under another it may be given a meaning `h` of its own, `(τ y).elim (h y) g`. -/
+/-- Transport a status-valued question along a partial correspondence from new to old cases; an unmatched new case is
+read as *uninterpreted*. -/
 def trStatus (τ : N → Option M) (g : M → Reference.Presentations.DependentCarrier.Status A) (y : N) :
     Reference.Presentations.DependentCarrier.Status A :=
   match τ y with
@@ -213,9 +196,6 @@ theorem trStatus_comp (τ₂ : L → Option N) (τ₁ : N → Option M)
   | none => rfl
   | some y => simp only [Option.bind_some]
 
-/-- **The field after reorganization**: the old field on the matched old cases, to which *uninterpreted* is added
-exactly when some admitted new case has no counterpart.  The old field may already contain *uninterpreted*, so finding
-it in the new field does not show that a counterpart is missing. -/
 theorem field_trStatus (τ : N → Option M) (g : M → Reference.Presentations.DependentCarrier.Status A) (Δ : Set N) :
     Field Δ (trStatus τ g) =
       Field {x | ∃ y ∈ Δ, τ y = some x} g ∪ {s | s = .uninterpreted ∧ ∃ y ∈ Δ, τ y = none} := by

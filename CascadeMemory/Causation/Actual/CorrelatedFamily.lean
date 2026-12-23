@@ -6,7 +6,8 @@ import CascadeMemory.Support.Relevance.QuestionRelevance
 
 The unrestricted clauses of updated causation evaluate every sub-edit.  On the family `{00, 11}` the only departure from
 `00` has sub-edits outside the family, and two effects that agree on the family have different updated causes.  So the
-effect on the admitted configurations does not fix the unrestricted verdict.  Reading the clauses over the family alone,
+effect on the admitted configurations does not fix the unrestricted verdict
+(`updatedCause_not_fixed_by_correlated_family`).  Reading the clauses over the family alone,
 as updated causation for `fun y => y ∈ M → f y`, does depend only on the effect there.
 -/
 

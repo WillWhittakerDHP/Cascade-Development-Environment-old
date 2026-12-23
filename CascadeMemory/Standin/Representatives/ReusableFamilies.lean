@@ -3,17 +3,19 @@ import CascadeMemory.Standin.Representatives.WitnessFamilies
 /-!
 # The size of a reusable witness family
 
-A subfamily of a finite carrier serves finitely many histories exactly when it meets the inclusion-minimal answer
-sets (`serves_iff_minimal`).  Along histories that grow with their index it need only meet the answer sets of each
-question where that question first becomes possible, which bounds its size (`reuse_le_sum_entering`).
+A subfamily of a finite carrier serves finitely many histories exactly when it meets the inclusion-minimal answer sets
+(`serves_iff_minimal`).  Along histories that grow with their index it need only meet the answer sets of each question
+where that question first becomes possible (`serves_iff_entering`), which bounds its size (`reuse_le_sum_entering`).
 
-`reuse` equals the largest `fresh` for every question class exactly when all nonempty traces of the histories on
-the carrier coincide (`forall_reuse_eq_sup_fresh_iff`); for up-set questions it does so whenever the histories are
-up-sets and the carrier has a greatest member (`reuse_eq_sup_fresh_of_top`).
+`reuse` equals the largest `fresh` for every question class exactly when all nonempty traces of the histories on the
+carrier coincide (`forall_reuse_eq_sup_fresh_iff`); for up-set questions it does so whenever the histories are up-sets
+and the carrier has a greatest member (`reuse_eq_sup_fresh_of_top`).  With one question that is always true, `fresh` can
+be at most 1 at every history while `reuse` is `p.choose k` (`reuse_subset_histories`).
 
-When up-set premises are mixed with others and the questions are up-sets, only the others cost: a family lying above
-the carrier's survivors of each combination of the others serves every mixture (`serves_of_upper_inter`).  Where the
-questions include "at least `x`", the maximal survivors of a history cannot be spared (`maximal_mem_of_serves`).
+If the questions are up-sets and each history is an up-set intersected with one of the sets `D k`, a subfamily of the
+carrier serves every history if each member of the carrier in `D k` lies below a member of the subfamily that is also in
+`D k` (`serves_of_upper_inter`).  If "at least `x`" is a question and `x` is a maximal survivor of a history, every
+serving family contains `x` (`maximal_mem_of_serves`).
 -/
 
 set_option autoImplicit false
@@ -61,7 +63,8 @@ theorem serves_iff_minimal :
 
 theorem serves_iff_entering [Preorder ι] (hE : MonotoneOn E J) :
     Serves sat Qs E G J W ↔ W ⊆ G ∧ ∀ A ∈ J.biUnion (entering sat Qs E G J), ∃ x ∈ W, x ∈ A := by
-  refine serves_iff_of_coinitial (F := ((J.biUnion (entering sat Qs E G J) : Finset _) : Set (Finset M))) (fun A hA => ?_) ?_
+  refine serves_iff_of_coinitial (F := ((J.biUnion (entering sat Qs E G J) : Finset _) : Set (Finset M)))
+    (fun A hA => ?_) ?_
   · obtain ⟨j, hj, hA⟩ := Finset.mem_biUnion.1 hA
     obtain ⟨-, hne, q, hq, h, -⟩ := Finset.mem_filter.1 hA
     exact ⟨hne, j, hj, q, hq, h⟩
@@ -88,7 +91,8 @@ theorem reuse_le_sum_entering [Preorder ι] (hE : MonotoneOn E J) :
     obtain ⟨hAG, ⟨x, hx⟩, -⟩ := Finset.mem_filter.1 hA
     exact ⟨x, Finset.mem_powerset.1 hAG hx, hx⟩
   choose f hfG hfA using hA
-  refine (reuse_le_card (W := (J.biUnion _).attach.image fun A => f A.1 A.2) ((serves_iff_entering hE).2 ⟨?_, fun A hA =>
+  refine (reuse_le_card (W := (J.biUnion _).attach.image fun A => f A.1 A.2)
+    ((serves_iff_entering hE).2 ⟨?_, fun A hA =>
     ⟨f A hA, Finset.mem_image.2 ⟨⟨A, hA⟩, Finset.mem_attach _ _, rfl⟩, hfA A hA⟩⟩)).trans
     (Finset.card_image_le.trans (Finset.card_attach.trans_le Finset.card_biUnion_le))
   exact Finset.image_subset_iff.2 fun A _ => hfG A.1 A.2
@@ -175,7 +179,7 @@ theorem reuse_eq_sup_fresh_of_top (hup : ∀ q ∈ Qs, IsUpperSet {x | sat x q})
 
 end Upper
 
-/-- Members are the `k`-subsets of `p` premises, premise `i` holds of `A` when `i ∉ A`, the histories assert every
+/- Members are the `k`-subsets of `p` premises, premise `i` holds of `A` when `i ∉ A`, the histories assert every
 set of premises, and the one question is always true. -/
 theorem reuse_subset_histories (p k : ℕ) :
     let sat := fun (_ : Finset (Fin p)) (_ : Unit) => True

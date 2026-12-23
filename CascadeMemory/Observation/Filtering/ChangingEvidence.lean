@@ -26,11 +26,13 @@ theorem cond_le_cond_iff {B E E' : Set Ω} (hB : MeasurableSet B) (hE : Measurab
     μ[B | E] ≤ μ[B | E'] ↔ μ[E' | E] ≤ μ[E' | E ∩ B] := by
   have hE0 : μ E ≠ 0 := fun h => h0 (measure_mono_null hsub h)
   have hi : E ∩ B ∩ E' = E' ∩ B := by ext x; simp only [Set.mem_inter_iff]; grind
-  rw [cond_apply hE, cond_apply hE', cond_apply hE, cond_apply (hE.inter hB), hi, Set.inter_eq_self_of_subset_right hsub,
+  rw [cond_apply hE, cond_apply hE', cond_apply hE, cond_apply (hE.inter hB), hi,
+    Set.inter_eq_self_of_subset_right hsub,
     mul_comm, mul_comm (μ E')⁻¹, mul_comm (μ E)⁻¹, mul_comm (μ (E ∩ B))⁻¹]
   simp only [← div_eq_mul_inv]
   rw [ENNReal.div_le_iff hE0 (measure_ne_top _ _), ENNReal.div_le_iff hE0 (measure_ne_top _ _),
-    ← ENNReal.mul_div_right_comm, ← ENNReal.mul_div_right_comm, ENNReal.le_div_iff_mul_le (.inl h0) (.inl (measure_ne_top _ _)),
+    ← ENNReal.mul_div_right_comm, ← ENNReal.mul_div_right_comm,
+    ENNReal.le_div_iff_mul_le (.inl h0) (.inl (measure_ne_top _ _)),
     ENNReal.le_div_iff_mul_le (.inl hBE) (.inl (measure_ne_top _ _)), mul_comm (μ (E ∩ B))]
 
 theorem monotone_cond {B E : ℕ → Set Ω} (hB : ∀ k, MeasurableSet (B k)) (hE : ∀ k, MeasurableSet (E k))

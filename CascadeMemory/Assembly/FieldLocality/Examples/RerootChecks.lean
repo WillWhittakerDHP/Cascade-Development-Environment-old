@@ -3,8 +3,9 @@ import CascadeMemory.Assembly.FieldLocality.Reroot
 /-!
 # Rerooting a small tree
 
-The relabelling of `Reroot` computed at an inner node, at a leaf below it and at a leaf below the root, and what the
-proofs of `Reroot` rest on.
+The relabelling of `Reroot` is computed at an inner node (`check0`), at a leaf below it (`check00`) and at a leaf below
+the root (`check1`).  On every assignment `Tree.unreroot` undoes it, it lands in the rerooted family, which has the same
+size, and `asgAt` is the inside half.  The last section checks what the proofs of `Reroot` rest on.
 -/
 
 namespace Cascade.Assembly.Reroot.Examples.SmallTree
@@ -25,9 +26,6 @@ theorem sub1 : T.sub [1] = some ⟨[0, 1], .nil⟩ := rfl
 #eval (T.reroot [0]).joint.length
 #eval T.joint.map (rerootAsg [0, 0])
 
-/-- At the inner node A the relabelling round-trips through `Tree.unreroot` on every
-assignment, lands in the rerooted family, the two families have equal size, and `asgAt s [0]` is the
-inside half. -/
 theorem check0 :
     T.joint.all (fun s => T.unreroot [0] (rerootAsg [0] s) == s &&
         (T.reroot [0]).joint.contains (rerootAsg [0] s) &&
@@ -35,7 +33,6 @@ theorem check0 :
       T.joint.length = (T.reroot [0]).joint.length ∧ T.joint.length = 11 := by
   decide
 
-/-- The same at the leaf B of depth 2, cut after no subtree. -/
 theorem check00 :
     T.joint.all (fun s => T.unreroot [0, 0] (rerootAsg [0, 0] s) == s &&
         (T.reroot [0, 0]).joint.contains (rerootAsg [0, 0] s) &&
@@ -43,7 +40,6 @@ theorem check00 :
       T.joint.length = (T.reroot [0, 0]).joint.length := by
   decide
 
-/-- The same at the leaf C of depth 1. -/
 theorem check1 :
     T.joint.all (fun s => T.unreroot [1] (rerootAsg [1] s) == s &&
         (T.reroot [1]).joint.contains (rerootAsg [1] s) &&

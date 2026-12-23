@@ -3,9 +3,6 @@ import Mathlib.Order.Setoid.Basic
 import Mathlib.Data.Set.Finite.Lattice
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
-import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.MetricSpace.Contracting
-import Mathlib.Analysis.Normed.Order.Lattice
 import CascadeMemory.Form.Splits.Closure.Basic
 import CascadeMemory.Form.Splits.Hull.ProductHull
 import CascadeMemory.DutyAssignment.Services.FiniteSeparations
@@ -22,53 +19,44 @@ open Cascade.Form.Splits (Agree Local RelSplits Splits SplitsS glue)
 /-!
 # Limits of splitting, of `CanMatterAt` and of kernels
 
-* **A. Relative splitting has a canonical test and a positive meet theorem.**
-  `ProductHull.relSplits_iff_hull`: `C` splits along `blk` relative to `Γ` iff the *product hull* of `C ∩ Γ` (the
-  product of its block projections) meets `Γ` only inside `C`.  If `Γ` itself splits along `blk`,
-  relative splitting is ordinary splitting of `C ∩ Γ` (`Cascade.Form.Splits.relSplits_iff_of_splits`), and
-  among groupings along which `Γ` splits the meet theorem holds (`Cascade.Form.Splits.Closure.relSplits_meet`).
-  `Correlated.Γ_not_splits_g₁`, `Correlated.Γ_not_splits_g₂`: the two incomparable answers of
-  `Examples.CorrelatedFamily.no_meet` both cut `Γ`'s own correlation, so that theorem does not apply to them.
-* **B. Infinitely many coordinates need a hypothesis for a finest splitting.**  `Infinite.no_finest`: on `ℕ → Bool`,
-  the finitely supported configurations split along every grouping with finitely many blocks yet have no
-  finest splitting grouping.  (Kourousias–Makinson's infinite-language theorem does not transfer to
-  arbitrary configuration sets; it relies on logical closure / compactness.)
-* **C. Conjunctive atoms do not distinguish redundancy from interaction.**  `Atoms.route_atom`,
-  `Atoms.parity_atom`: the series route `¬t ∨ ¬v` and the parity `t ≠ v` are both conjunctively
-  prime; `Atoms.route_compl_splits` vs `Atoms.parity_compl_not_splits`: the route is a *disjunction* of
-  unary conditions, parity is neither.
-* **D. `CanMatterAt` is not updated or modified Halpern–Pearl causation.**
-  `pivotalUnder_reads_only_value`: it depends on the actual configuration only through `x i` (and
-  `x ∈ Γ ∩ C`).  `Cascade.Causation.HalpernPearl.Counterexamples.Redundant`: in `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`,
-  `x₀` is `CanMatterAt`, yet every witnessing contingency violates the updated clause AC2(bᵘ) for the
-  sub-contingency `{x₁}` (`no_hp_contingency`), and `x₀` is not but-for.  The original definition accepts `x₀`: in
-  the flat Boolean model on the full cube it is `CanMatterAt` (`HalpernPearl.origHP_iff_canMatterAt`).
-* **E. Kernels** (`Cascade.ChoiceSystem.Viability.Counterexamples.Kernels`).  `inv_not_aubin`: `Inv` (∀ input
-  ∃ response) is Cardaliaguet's discriminating-kernel pattern, not Aubin's invariance kernel (∀ responses).
-  `root_formed_not_viab`: without finiteness the viability kernel can be strictly smaller than
-  the limit `L (viabChoice T)` of the formed sets (a root formed to every finite depth, not viable).
+* **A. Relative splitting.**  The two groupings of `Examples.CorrelatedFamily.no_meet`, along which a criterion splits
+  relative to `Γ` though not along their common refinement, are not groupings along which `Γ` splits
+  (`Correlated.Γ_not_splits_g₁`, `Correlated.Γ_not_splits_g₂`), as `Cascade.Form.Splits.Closure.relSplits_meet`
+  requires.
+* **B. Infinitely many coordinates.**  On `ℕ → Bool`, the finitely supported configurations split along every grouping
+  with finitely many blocks (`Infinite.splits_of_finite`) and have no finest splitting grouping (`Infinite.no_finest`).
+* **C. Conjunctive atoms.**  The series route `¬t ∨ ¬v` and the parity `t ≠ v` do not split as conjunctions of unary
+  conditions (`Atoms.route_atom`, `Atoms.parity_atom`).  The route is a disjunction of unary conditions
+  (`Atoms.route_compl_splits`), and parity is not (`Atoms.parity_compl_not_splits`).
+* **D. `CanMatterAt` and Halpern–Pearl causation.**  On `Γ ∩ C`, `CanMatterAt` depends on the actual configuration only
+  through `x i` (`pivotalUnder_reads_only_value`).  In `Cascade.Causation.HalpernPearl.Counterexamples.Redundant`, with
+  `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `CanMatterAt` (`under`) and not but-for (`not_butfor`), and taking the value of
+  a witnessing contingency at `x₁` and the actual values elsewhere gives a configuration outside `C`
+  (`no_hp_contingency`).  In the flat Boolean model on the full cube the original definition agrees with `CanMatterAt`
+  (`HalpernPearl.origHP_iff_canMatterAt`) and accepts `x₀` (`Examples.IdleRoots.orig`), and the updated one rejects it
+  (`Examples.IdleRoots.not_upd`).
+* **E. Kernels** (`Cascade.ChoiceSystem.Viability.Counterexamples.Kernels`).  A set can have an admissible response to
+  every input in it, as in Cardaliaguet's discriminating kernel, and not be invariant under every response, as in
+  Aubin's invariance kernel (`inv_not_aubin`).  Without finiteness the viability kernel can be strictly smaller
+  than the limit `L (viabChoice T)` of the formed sets (`root_formed_not_viab`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Form.Splits.Closure.Counterexamples
 
-/-! ## A. The product hull: a canonical test for relative splitting
-
-`hull`, `hull_min` and the test `relSplits_iff_hull` are in `Form/Splits/Hull/ProductHull.lean`. -/
+/-! ## A. Groupings that cut the correlation of the admitted family -/
 
 namespace Correlated
 
 open Examples.CorrelatedFamily (Γ g₁ g₂)
 
-/-- The grouping `{0,2} | {1}` cuts the correlation that defines `Γ`. -/
 theorem Γ_not_splits_g₁ : ¬ Splits g₁ Γ := by
   intro h
   have := h (fun k => if k then ![true, true, true] else ![false, false, false]) (by
     intro k; cases k <;> simp [Γ])
   simp [Γ, glue, g₁] at this
 
-/-- So does `{1,2} | {0}`. -/
 theorem Γ_not_splits_g₂ : ¬ Splits g₂ Γ := by
   intro h
   have := h (fun k => if k then ![true, true, true] else ![false, false, false]) (by
@@ -94,7 +82,6 @@ theorem splits_of_finite {κ : Type} [Finite κ] (blk : ℕ → κ) : Splits blk
   exact Set.mem_iUnion.2 ⟨blk i, hi⟩
 
 open Classical in
-/-- A grouping whose blocks are all singletons-or-smaller cannot split `C`. -/
 theorem not_splits_of_discrete (r : Setoid ℕ) (hr : ∀ {i j}, r i j → i = j) :
     ¬ SplitsS r C := by
   intro h
@@ -108,7 +95,6 @@ theorem not_splits_of_discrete (r : Setoid ℕ) (hr : ∀ {i j}, r i j → i = j
   refine this.subset fun i _ => ?_
   simp [glue]
 
-/-- **No finest splitting on infinitely many coordinates.** -/
 theorem no_finest : ¬ ∃ r : Setoid ℕ, SplitsS r C ∧ ∀ s : Setoid ℕ, SplitsS s C → r ≤ s := by
   rintro ⟨r, hr, hmin⟩
   apply not_splits_of_discrete r _ hr
@@ -123,7 +109,7 @@ theorem no_finest : ¬ ∃ r : Setoid ℕ, SplitsS r C ∧ ∀ s : Setoid ℕ, S
 
 end Infinite
 
-/-! ## C. Conjunctive atoms: redundancy and interaction look alike -/
+/-! ## C. Conjunctive atoms -/
 
 namespace Atoms
 
@@ -131,7 +117,7 @@ open DutyAssignment.Contribution.Examples.OverlappingDisjuncts (Cfg C)
 
 /-! `C` is the series route of two interrupters (`false` = interrupts): "the route is interrupted". -/
 
-/-- A balance-like parity coupling. -/
+/-- Exactly one of the two bits holds. -/
 def parity : Set Cfg := {x | x 0 ≠ x 1}
 
 theorem route_atom : ¬ Splits (id : Fin 2 → Fin 2) C := by
@@ -146,7 +132,6 @@ theorem parity_atom : ¬ Splits (id : Fin 2 → Fin 2) parity := by
     intro k; fin_cases k <;> simp [parity])
   simp [parity, glue] at this
 
-/-- **The route's complement is a product**: the route is a disjunction of unary conditions. -/
 theorem route_compl_splits : Splits (id : Fin 2 → Fin 2) Cᶜ := by
   intro y hy
   have h0 := hy 0
@@ -154,7 +139,6 @@ theorem route_compl_splits : Splits (id : Fin 2 → Fin 2) Cᶜ := by
   simp only [C, Set.mem_compl_iff, Set.mem_ofPred_eq, not_or, Bool.not_eq_false] at h0 h1 ⊢
   exact ⟨h0.1, h1.2⟩
 
-/-- **Parity is neither a conjunction nor a disjunction of unary conditions.** -/
 theorem parity_compl_not_splits : ¬ Splits (id : Fin 2 → Fin 2) parityᶜ := by
   intro h
   have := h (fun k => if k = 0 then ![true, true] else ![false, false]) (by
@@ -163,14 +147,12 @@ theorem parity_compl_not_splits : ¬ Splits (id : Fin 2 → Fin 2) parityᶜ := 
 
 end Atoms
 
-/-! ## D. `CanMatterAt` versus Halpern–Pearl -/
+/-! ## D. `CanMatterAt` and Halpern–Pearl causation -/
 
 section Contribution
 variable {ι : Type} {X : ι → Type}
 
 
-/-- **`Cascade.DutyAssignment.Contribution.CanMatterAt` reads the actual configuration only through the
-value `x i`**, on `Γ ∩ C`. -/
 theorem pivotalUnder_reads_only_value {Γ C : Set (∀ i, X i)} {i : ι} {x x' : ∀ i, X i}
     (hx : x ∈ Γ ∩ C) (hx' : x' ∈ Γ ∩ C) (e : x i = x' i) :
     DutyAssignment.Contribution.CanMatterAt Γ C i x ↔ DutyAssignment.Contribution.CanMatterAt Γ C i x' := by
@@ -187,7 +169,7 @@ abbrev Cfg := Fin 3 → Bool
 def Γ : Set Cfg := Set.univ
 /-- `x₁ ∨ (x₀ ∧ x₂)`. -/
 def C : Set Cfg := {x | x 1 = true ∨ (x 0 = true ∧ x 2 = true)}
-/-- Actual: `x₀ = 1, x₁ = 1, x₂ = 0` — `C` holds because of `x₁`; the `x₀ ∧ x₂` disjunct is idle. -/
+/-- The actual configuration: `x₁` holds and `x₀ ∧ x₂` fails. -/
 def act : Cfg := ![true, true, false]
 
 theorem under : DutyAssignment.Contribution.CanMatterAt Γ C 0 act := by
@@ -203,11 +185,6 @@ theorem not_butfor : ¬ Pivotal Γ C 0 act := by
   rintro ⟨-, -, x', -, hx', hn⟩
   exact hn (Or.inl ((hx' 1 (by decide)).symm))
 
-/-- **Restoring `x₂` breaks every witnessing contingency**: taking the contingency's value at `x₁` and
-the actual values elsewhere gives a configuration outside `C`.  This is a statement about substituting configurations
-and encodes no Halpern–Pearl definition.  In the flat root-copy model it is the failure of the updated clause
-AC2(bᵘ) at the sub-contingency `{x₁}`, so updated HP rejects `x₀ = 1` (`Examples.IdleRoots.not_upd`);
-original HP accepts it (`Examples.IdleRoots.orig`). -/
 theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
     (hflip : Function.update w 0 false ∉ C) :
     (fun j => if j = 1 then w 1 else act j) ∉ C := by
@@ -266,8 +243,6 @@ theorem not_viab_some {D : Set (Option ℕ)} (hD : D ⊆ P (viabChoice T₁) D) 
     | none => exact hs
     | some m => exact not_viab_some hD n (by rw [show n = m from hs.symm]; exact hs')
 
-/-- **Formed to every finite depth, yet not viable**: the kernel `V` is strictly inside the limit
-`L` without finiteness. -/
 theorem root_formed_not_viab :
     (none : Option ℕ) ∈ L (viabChoice T₁) ∧ (none : Option ℕ) ∉ V (viabChoice T₁) := by
   refine ⟨Set.mem_iInter.2 root_formed, ?_⟩

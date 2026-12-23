@@ -7,14 +7,14 @@ import Inquiry.Resolution
 `Rel.AllResolve` asks about the situations left after each outcome, and says nothing of those that predict no outcome.
 Accepting the absence of every outcome as a report of its own adds one outcome, `none` (`withSilence`).  The schema then
 resolves the question exactly when it did before and the silent situations share one answer
-(`allResolve_withSilence_iff`).  For a schema that resolved the question before, the silent situations share one
-answer exactly when reading the outcome, silence included, resolves the question on the whole admissible family
-(`resolves_reading_iff`).  Given that there is an
-answer at all, a schema resolves exactly when the situations left by each outcome settle the partition issue of the
-answer (`allResolve_iff_partIssue`).
+(`allResolve_withSilence_iff`); silence can itself give the answer (`silence_can_resolve`).  For a schema that resolved
+the question before, the silent situations share one answer exactly when reading the outcome, silence included, resolves
+the question on the whole admissible family (`resolves_reading_iff`).  When the type of answers is nonempty, a schema
+resolves exactly when the situations left by each outcome settle the partition issue of the answer
+(`allResolve_iff_partIssue`).
 
-When a situation accepts several answers, covering divides: every acceptable answer survives under some outcome, or each
-situation keeps one of its own (`covers_graph_iff`, `coversEach_not_coversAll`).
+When a situation accepts several answers there are two forms of covering: every acceptable answer survives under some
+outcome, or each situation keeps one of its own (`covers_graph_iff`, `coversEach_not_coversAll`).
 -/
 
 set_option autoImplicit false
@@ -46,7 +46,6 @@ theorem allResolve_withSilence_iff :
   rintro h _ _ ⟨w, hw, rfl, hp⟩ ⟨w', hw', rfl, hp'⟩
   exact h w ⟨hw, hp⟩ w' ⟨hw', hp'⟩ rfl
 
-/-- A selection of `withSilence P` reads a predicted outcome where there is one and `none` elsewhere. -/
 theorem resolves_reading_iff (h : AllResolve Adm P ans) {obs : W → Option O}
     (hobs : Rel.Selection Adm (withSilence P) obs) :
     Resolves {w | Adm w} obs ans ↔ Resolves {w | Adm w ∧ ∀ o, ¬ P w o} (fun _ => ()) ans := by
@@ -70,8 +69,6 @@ theorem allResolve_iff_partIssue [Nonempty A] :
   · rintro ⟨b, hb⟩ _ _ ⟨w, hw, rfl, hp⟩ ⟨w', hw', rfl, hp'⟩
     exact (hb w ⟨hw, hp⟩).trans (hb w' ⟨hw', hp'⟩).symm
 
-/-- Silence can itself give the answer: one of two situations predicts nothing, and each outcome, silence included,
-leaves one answer. -/
 theorem silence_can_resolve :
     let P : Bool → Unit → Prop := fun w _ => w = true
     AllResolve (fun _ => True) (withSilence P) id ∧ ¬ ∀ w, ∃ o, P w o := by

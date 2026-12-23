@@ -5,12 +5,10 @@ import Cascade.Reference.Supplier
 /-!
 # Whether a verdict survives listing more candidates
 
-A description may denote a bearer that its candidate list omits.  A verdict survives every addition of bearers to the
-candidate lists iff it survives one: to every list, the bearers `0, …, m + n - 1`, where `n` is the number of
-descriptions and the structural facts, constraints, laws and question treat all bearers from `m` on alike
-(`survives_growth_iff`).  An interpretation uses at most `n` bearers, and those from `m` on can be renamed.  So for these
-inputs a mark "holds however the candidate lists grow" can be tested exactly by asking the question once more.  The
-growth is by bearers only: the organization is fixed, and no description gains the possibility of denoting nothing.
+A verdict survives every addition of bearers to the candidate lists iff it survives one: to every list, the bearers
+`0, …, m + n - 1`, where `n` is the number of descriptions and the structural facts, constraints, laws and question
+treat all bearers from `m` on alike (`survives_growth_iff`).  The growth is by bearers only: the organization is
+fixed, and no description gains the possibility of denoting nothing.
 -/
 
 set_option autoImplicit false

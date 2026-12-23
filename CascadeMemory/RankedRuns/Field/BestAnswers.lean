@@ -3,8 +3,12 @@ import CascadeMemory.RankedRuns.Field.Basic
 /-!
 # Best explanations and best answers
 
-When the best explanations are simply the minimisers of the ranking, what a settled question leaves open
-about a finer one, and which marginals of a score the best explanations project to: suprema do, sums do not.
+The best explanations are the minimisers of the ranking iff some explanation is feasible or there is none at all
+(`best_eq_minimisers_iff`). A settled question can leave every answer to a finer one open (`settled_coarse_open_fine`).
+The answers of the best explanations are those of greatest `maxMarginal` that some explanation attains
+(`mem_image_maximisers_iff`), and `maxMarginal` can be computed through a further question for any combination that
+distributes over suprema (`maxMarginal_op_comp`). Sums differ: the answer of the most probable explanation need not be
+the most probable answer (`most_probable_explanation_not_answer`).
 -/
 
 set_option autoImplicit false
@@ -26,7 +30,6 @@ theorem best_eq_minimisers_iff {E : Type*} (κ : E → ℕ∞) :
     · exact ext fun e => ⟨And.right, fun h => ⟨(h f).trans_lt hf, h⟩⟩
     · exact Subsingleton.elim _ _
 
-/-- The converse of `Settled.comp` fails: a settled question can leave every answer to a finer one open. -/
 theorem settled_coarse_open_fine :
     Settled (fun _ : Bool => 0) ((fun _ => ()) ∘ id) () ∧ field (fun _ : Bool => 0) id = univ := by
   have h : Best (fun _ : Bool => 0) = univ := by ext; simp [Best, Feasible]
@@ -51,8 +54,6 @@ theorem mem_image_maximisers_iff {κ : E → L} {q : E → α} {a : α} :
   · rintro ⟨⟨e, rfl, he⟩, h⟩
     exact ⟨e, fun e' => ((le e').trans (h _)).trans he.ge, rfl⟩
 
-/-- `projCost_add_comp` for any combination `op` that distributes over suprema: `+` on `ℕ∞ᵒᵈ` (min-sum),
-multiplication on `[0, 1]` (max-product). -/
 theorem maxMarginal_op_comp (op : L → L → L) (hop : ∀ s y, op (sSup s) y = ⨆ x ∈ s, op x y)
     (κ : E → L) (ρ : β → L) (r : E → β) (q : E → α) (a : α) :
     maxMarginal (fun e => op (κ e) (ρ (r e))) q a =
@@ -66,8 +67,6 @@ theorem maxMarginal_op_comp (op : L → L → L) (hop : ∀ s y, op (sSup s) y =
 
 end Marginals
 
-/-- **Sums do not project.** The most probable explanation answers `true`, and `false` is the more probable
-answer. -/
 theorem most_probable_explanation_not_answer :
     let p : Fin 3 → ℚ := ![2/5, 3/10, 3/10]
     let q : Fin 3 → Bool := ![true, false, false]

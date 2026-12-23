@@ -1,13 +1,14 @@
 import CascadeMemory.Withdrawal.Records.Grounds
 
 /-!
-# Correction readiness over grounds, and minimal-set updates (critic check of rjybnh57 §2)
+# Corrections of a named ground, and updates of the minimal grounds
 
-1. Readiness for ONE correction of a named ground does not force keeping every ground:
-   `[∅, ∅, ∅]` and `[∅, ∅, {0}]` differ, yet agree before and after every single correction
-   (any index, any replacement) on every withdrawal set.
-2. The minimal-set record updates without replay: withdrawal of a source filters the minimal
-   sets; admission of a ground removes its supersets and inserts it unless dominated.
+* The answers after one correction of a named ground do not determine the grounds: `[∅, ∅, ∅]` and
+  `[∅, ∅, {0}]` differ, and agree on every withdrawal set before and after any single correction, whatever the index
+  and the replacement (`single_correction_indistinguishable`).
+* The minimal grounds can be updated from themselves alone: withdrawing a source filters them (`minimals_withdraw`);
+  admitting a ground changes nothing if it contains a ground already there (`minimals_insert_dominated`), and
+  otherwise removes its supersets and inserts it (`minimals_insert_undominated`).
 -/
 
 namespace Cascade.Withdrawal.CorrectionReadiness
@@ -35,8 +36,6 @@ lemma empty_mem_L2_set (i : ℕ) (B : Finset (Fin 3)) : ∅ ∈ L2.set i B := by
 
 theorem L1_ne_L2 : L1 ≠ L2 := by decide
 
-/-- One correction (any index, any replacement) never separates `L1` from `L2`, and neither
-does the uncorrected family: a single-correction-ready record need not keep every ground. -/
 theorem single_correction_indistinguishable (i : ℕ) (B S : Finset (Fin 3)) :
     (survivesL (L1.set i B) S ↔ survivesL (L2.set i B) S) ∧ (survivesL L1 S ↔ survivesL L2 S) :=
   ⟨⟨fun _ => survivesL_of_empty_mem _ (empty_mem_L2_set i B) S,
@@ -46,7 +45,6 @@ theorem single_correction_indistinguishable (i : ℕ) (B S : Finset (Fin 3)) :
 
 variable {d : ℕ}
 
-/-- Withdrawal of source `j` acts on the minimal sets by filtering. -/
 theorem minimals_withdraw (G : Finset (Finset (Fin d))) (j : Fin d) :
     minimals (G.filter (fun A => j ∉ A)) = (minimals G).filter (fun A => j ∉ A) := by
   ext A
@@ -57,7 +55,6 @@ theorem minimals_withdraw (G : Finset (Finset (Fin d))) (j : Fin d) :
   · rintro ⟨⟨hA, hmin⟩, hj⟩
     exact ⟨⟨hA, hj⟩, fun B hB hBA => hmin B hB.1 hBA⟩
 
-/-- Admission of a dominated ground leaves the minimal sets unchanged. -/
 theorem minimals_insert_dominated (G : Finset (Finset (Fin d))) {A B : Finset (Fin d)}
     (hB : B ∈ G) (hBA : B ⊆ A) : minimals (insert A G) = minimals G := by
   ext C
@@ -77,7 +74,6 @@ theorem minimals_insert_dominated (G : Finset (Finset (Fin d))) {A B : Finset (F
       exact Subset.antisymm hDC hBA
     · exact hmin D hD hDC
 
-/-- Admission of an undominated ground: remove its supersets, insert it. -/
 theorem minimals_insert_undominated (G : Finset (Finset (Fin d))) {A : Finset (Fin d)}
     (hA : ∀ B ∈ G, ¬ B ⊆ A) :
     minimals (insert A G) = insert A ((minimals G).filter (fun C => ¬ A ⊆ C)) := by

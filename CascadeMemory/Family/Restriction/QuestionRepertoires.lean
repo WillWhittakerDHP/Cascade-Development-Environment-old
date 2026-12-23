@@ -6,8 +6,9 @@ import Mathlib.Data.Fintype.Prod
 
 A guidance act that leaves the fields of a repertoire of physical questions unchanged may still remove a physical
 account.  No such act, on any family, removes one exactly when each account is isolated by some question of the
-repertoire: that question gives its answer there to no other account.  Separating the accounts jointly is not
-enough: the two coordinates of a pair of Booleans separate all four pairs and isolate none.
+repertoire: that question gives its answer there to no other account (`repertoire_detects_iff`).  Separating the
+accounts jointly is not enough: the two coordinates of a pair of Booleans separate all four pairs and isolate none
+(`coordinates_not_isolating`).
 -/
 
 set_option autoImplicit false

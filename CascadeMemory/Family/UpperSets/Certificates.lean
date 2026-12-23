@@ -15,7 +15,7 @@ import CascadeMemory.Family.UpperSets.Boundary
   maximal non-members.  `Boundary.mem_blocker_iff` and `Boundary.maximal_compl_iff_minimal_blocker` are the forms on
   `Set β`.
 
-A certificate of membership is smaller: if every minimal member has at most `k` elements, every member contains a member
+If every minimal member has at most `k` elements, every member contains a member
 with at most `k` elements (`Scope.witness_bound'`, on any carrier).
 
 Every member contains a minimal member and every non-member lies below a maximal non-member by Mathlib's
@@ -29,8 +29,6 @@ set_option linter.unusedSectionVars false
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
-/-- Determining set: an upper set agreeing with `U` on `U`'s minimal members and maximal
-non-members equals `U`. (`U` itself need not be an upper set.) -/
 theorem eq_of_agree_on_boundary {U V : Set (Finset α)} (hV : IsUpperSet V)
     (hmin : ∀ m, Minimal (· ∈ U) m → m ∈ V)
     (hmax : ∀ M, Maximal (· ∉ U) M → M ∉ V) : U = V := by
@@ -44,8 +42,6 @@ theorem eq_of_agree_on_boundary {U V : Set (Finset α)} (hV : IsUpperSet V)
     obtain ⟨M, hsM, hM⟩ := exists_maximal_ge_of_wellFoundedGT (· ∉ U) _ hns
     exact hmax M hM (hV hsM hs)
 
-/-- Blocker duality, pointwise: `T` meets every member of an upper set `U` iff the complement of
-`T` is not a member. -/
 theorem meets_all_iff_compl_not_mem {U : Set (Finset α)} (hU : IsUpperSet U) (T : Finset α) :
     (∀ s ∈ U, (s ∩ T).Nonempty) ↔ Tᶜ ∉ U := by
   constructor
@@ -63,8 +59,6 @@ theorem meets_all_iff_compl_not_mem {U : Set (Finset α)} (hU : IsUpperSet U) (T
     have : x ∈ s ∩ T := Finset.mem_inter.mpr ⟨hx, hxT⟩
     simp [hne] at this
 
-/-- Blocker duality: the minimal transversals of an upper set are exactly the complements of its
-maximal non-members. -/
 theorem minimalTransversal_iff {U : Set (Finset α)} (hU : IsUpperSet U) (T : Finset α) :
     Minimal (fun T => ∀ s ∈ U, (s ∩ T).Nonempty) T ↔ Maximal (· ∉ U) Tᶜ := by
   have key := meets_all_iff_compl_not_mem hU

@@ -59,7 +59,7 @@ structure Res where
 
 def neg (l : List Bool) := l.map (!·)
 
-/-- Full census over all tables (feasible for ≤ 12 points). -/
+/-- Census over all tables. -/
 def census (rad : List Nat) (inP1 inQ1 : List Bool) : Res := Id.run do
   let n := rad.length
   let M := rad.foldl (· * ·) 1
@@ -167,7 +167,7 @@ open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
        census [3,2,2] [true,false,false] [false,true,false],
        census [2,2,3] [true,false,false] [false,true,false])
 
--- sanity: Boolean three bits must reproduce 32 rivals, 64 indispensable (type II)
+-- the same cuts on three bits
 open Cascade.Form.Splits.CrossedCuts.MixedRadixCensus in
 #eval census [2,2,2] [true,false,false] [false,true,false]
 

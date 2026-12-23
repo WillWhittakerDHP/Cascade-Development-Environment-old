@@ -5,32 +5,18 @@ import Mathlib.Data.Fintype.Basic
 import Organization.Incidence
 
 /-!
-# The observational rival: report profiles, joint realizability and what identity needs
+# Record profiles, joint realizability and identity
 
-**B3-A07 research module on locked N-r2.**  Nothing here is adopted.
+The profile of a case is the set of records it satisfies.
 
-The strongest observational rival to a bearer with typed attributions says: a bearer's condition *is* the set
-of records it satisfies; distinctions no record can make are not distinctions of the bearer.  This module
-develops the rival fairly and states what it must be supplied.  The first two results transfer the
-preparation's `profile_eq_iff_agree` and `profile_injective_iff_separates` to N-r2; the rest are new.
-
-1. **Profiles are observational classes** (`profile_eq_iff`), and they recover cases exactly when the record
-   language separates the family (`profile_injOn_iff_separates`).  Separation is supplied by the record
-   language; the construction does not derive it.
-2. **Candidate states need joint realizability** (`triangle_pairwise_not_joint`).  A set of records each pair of
-   which is realized can fail to be realized by any case.  A profile account must therefore be supplied with
-   the joint family; pairwise coherence of records is not that family.
-3. **Identity in the profile account** (`twins_collapse`, `identity_records_separate`).  Two bodies with the same
-   attribute records have one profile.  The profile account separates them exactly when some record does,
-   and a record separating twins with identical attributes is by construction a record about which body it
-   is: identity has been put into the record language.  The rival is therefore not refuted by twins; it
-   *relocates* the identity attribution into the vocabulary.  Whether that relocation is the clearer interface
-   is a separate, interpretive question.  *Revised after criticism:* the twins here are indiscernible in the
-   chosen vocabulary by construction.  Relational or occasion-indexed records (position, continuity of tracking)
-   can separate ordinary twins without naming them.  The robust form of the limit concerns vocabularies
-   invariant under a swap of the twins.
-4. **Profile freedom is ordinary freedom** (`profile_free_iff`): a question is free beyond the profile exactly
-   when two cases no record separates answer it differently, connecting the rival to `Kinds.FreeOf`.
+* Two cases have one profile iff they satisfy the same records (`profile_eq_iff`), and profiles are injective on a
+  family iff the records separate it (`profile_injOn_iff_separates`).
+* A set of records can be realized pair by pair and not jointly (`triangle_pairwise_not_joint`).
+* Two bodies with the same attribute records have one profile (`twins_collapse`).  With the records "this is body `b`"
+  added the two are separated, and only by such records (`identity_records_separate`).  Records of position separate
+  twins and name neither (`position_records` in `PositionRecords.lean`).
+* A question is free of the profile exactly when two cases that no record separates answer it differently
+  (`profile_free_iff`).
 -/
 
 set_option autoImplicit false
@@ -43,12 +29,9 @@ open _root_.Organization.Incidence (wholesOf)
 section Profile
 variable {M R : Type}
 
-/-! The **profile** of a case `m` is the set of records it satisfies, `{r | sat m r}`: the row of
-the satisfaction relation at `m`.  That row is the adopted `Organization.Incidence.wholesOf sat m`
-(the wholes a participant is incident to, read with cases for participants and records for
-wholes), so it is used here under that name and not defined again. -/
+/-! The profile of a case `m` is `Organization.Incidence.wholesOf sat m`, the set `{r | sat m r}` of records it
+satisfies. -/
 
-/-- **Profiles are observational classes.** -/
 theorem profile_eq_iff (sat : M → R → Prop) (m m' : M) :
     wholesOf sat m = wholesOf sat m' ↔ ∀ r, sat m r ↔ sat m' r := by
   constructor
@@ -59,7 +42,6 @@ theorem profile_eq_iff (sat : M → R → Prop) (m m' : M) :
 def Separates (sat : M → R → Prop) (Γ : Set M) : Prop :=
   ∀ m ∈ Γ, ∀ m' ∈ Γ, m ≠ m' → ∃ r, ¬ (sat m r ↔ sat m' r)
 
-/-- **Profiles recover cases exactly when the records separate the family.** -/
 theorem profile_injOn_iff_separates (sat : M → R → Prop) (Γ : Set M) :
     Set.InjOn (wholesOf sat) Γ ↔ Separates sat Γ := by
   constructor
@@ -79,7 +61,6 @@ def JointlyRealized (sat : M → R → Prop) (Γ : Set M) (S : Set R) : Prop := 
 def PairwiseRealized (sat : M → R → Prop) (Γ : Set M) (S : Set R) : Prop :=
   ∀ r ∈ S, ∀ r' ∈ S, ∃ m ∈ Γ, sat m r ∧ sat m r'
 
-/-- **Pairwise is not joint.**  Three cases, three records; case `i` satisfies every record except `i`. -/
 theorem triangle_pairwise_not_joint :
     PairwiseRealized (fun (m r : Fin 3) => r ≠ m) Set.univ Set.univ ∧
       ¬ JointlyRealized (fun (m r : Fin 3) => r ≠ m) Set.univ Set.univ := by
@@ -87,7 +68,6 @@ theorem triangle_pairwise_not_joint :
   revert r r'
   decide
 
-/-- **Profile freedom is ordinary freedom.** -/
 theorem profile_free_iff {A : Type} (sat : M → R → Prop) (Γ : Set M) (q : M → A) :
     Kinds.DegreesOfFreedom.FreeOf Γ q (wholesOf sat) ↔ ∃ m ∈ Γ, ∃ m' ∈ Γ, (∀ r, sat m r ↔ sat m' r) ∧ q m ≠ q m' := by
   constructor
@@ -118,13 +98,9 @@ def satAll (m : Fin 2) : TRec → Prop
   | .attr a v => twinAttr m a = v
   | .isBody b => m = b
 
-/-- **Twins collapse on attribute records.** -/
 theorem twins_collapse : wholesOf satAttr 0 = wholesOf satAttr 1 := by
   ext r; cases r <;> simp [wholesOf, satAttr, twinAttr]
 
-/-- **Identity records separate them**, and every separating record is an identity record.  The second part is due to this
-vocabulary, whose other records are the same for both twins; records of position separate twins and name neither
-(`position_records` in `PositionRecords.lean`). -/
 theorem identity_records_separate :
     Separates satAll Set.univ ∧ ∀ r : TRec, ¬ (satAll 0 r ↔ satAll 1 r) → ∃ b, r = .isBody b := by
   refine ⟨fun m _ m' _ hne => ⟨.isBody m, by simp [satAll, Ne.symm hne]⟩, fun r hr => ?_⟩

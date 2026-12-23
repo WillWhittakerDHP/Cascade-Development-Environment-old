@@ -5,10 +5,10 @@ import Form.LeafClaimJoint
 # Constraints that remove the extreme completions
 
 Over a structurally sound, resolved presentation the greatest and the least completion decide a positive existential
-claim. A constraint of a joint input can remove either. Below, the greatest completion joins two referents and the
-least does not, so the unconstrained verdict is underdetermined; the constraint that they are not joined removes the
-greatest completion and leaves the claim determined no, and the opposite constraint removes the least and leaves it
-determined yes.
+claim. A constraint of a joint input can remove either (`extremes_removed`). Below, the greatest completion joins two
+referents and the least does not, so the unconstrained verdict is underdetermined; the constraint that they are not
+joined removes the greatest completion and leaves the claim determined no, and the opposite constraint removes the least
+and leaves it determined yes (`verdicts`).
 -/
 
 set_option autoImplicit false

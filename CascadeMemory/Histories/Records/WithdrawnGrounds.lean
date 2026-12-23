@@ -5,23 +5,21 @@ import CascadeMemory.Histories.Records.StepDetermination
 # Withdrawing and correcting admitted grounds
 
 A reading survives the withdrawal of `S` from the admitted grounds `A` exactly when some base history with that reading
-violates no ground of `A` outside `S` (`mem_surv_sdiff_iff`).  So, if nothing but withdrawals of at most `n` grounds
-from `A` can follow, the least record holds for each reading the minimal sets, among those of size at most `n`, whose
-withdrawal lets it survive (`surv_sdiff_congr_iff`).  It is determined by the joint record of the base and `A`, and
-does not determine it: with `A` empty no withdrawal separates the two families of `unlisted_ground`, while their joint
-records over the repertoire `{{true}}` differ.
+violates no ground of `A` outside `S` (`mem_surv_sdiff_iff`).  Two base families give the same readings after every
+withdrawal of at most `n` grounds from `A` exactly when, for each reading, the minimal sets of at most `n` grounds whose
+withdrawal lets it survive are the same (`surv_sdiff_congr_iff`).
 
 Correcting a report is withdrawing the ground by which it was interpreted and admitting another.  The joint record
-answers for the grounds in its repertoire, and need not for another (`unlisted_ground`), so the repertoire has to hold
-every interpretation that may later be adopted.  On the admitted set the correction is that withdrawal and
-admission exactly when no other report is interpreted by the ground withdrawn, or nothing is changed
-(`image_update_eq_iff`).  So the record has to keep which report is interpreted by which ground
+answers for the grounds in its repertoire, and need not for another (`unlisted_ground`).  If `i r` is the ground by
+which the report `r` is interpreted and `φ` replaces it, the correction is on the admitted set that withdrawal and
+admission exactly when no other report is interpreted by `i r`, or `φ = i r` (`image_update_eq_iff`).  Two
+interpretations with the same admitted grounds can differ after the same correction
 (`equal_grounds_unequal_corrections`).
 
 The answers after admissions and withdrawals followed by a step are the joint record after that step (`mem_step_iff`),
 so the joint record of the base gives them exactly when it determines the step (`stepDet_iff_runs`).  In a composite of
-two stages every finite set of lifted grounds is a joint combination (`exists_joint_eq`), so that
-`joint_mem_D_iff_stage` computes the whole joint record through the interface.
+two stages every finite set of lifted grounds is a joint combination (`exists_joint_eq`), to which
+`joint_mem_D_iff_stage` applies.
 -/
 
 set_option autoImplicit false
@@ -79,7 +77,6 @@ theorem unlisted_ground :
   simp only [D, mem_ofPred_eq, subset_empty_iff, Finset.coe_eq_empty]
   exact and_congr_right fun h => by simp [h]
 
-/-- `i r` is the ground by which the report `r` is interpreted, and `φ` the one that replaces it. -/
 theorem image_update_eq_iff {ι : Type*} [Fintype ι] (i : ι → Set Hist) (r : ι) (φ : Set Hist) :
     Finset.univ.image (Function.update i r φ) = insert φ ((Finset.univ.image i).erase (i r)) ↔
       φ = i r ∨ ∀ s ≠ r, i s ≠ i r := by
@@ -93,7 +90,6 @@ theorem image_update_eq_iff {ι : Type*} [Fintype ι] (i : ι → Set Hist) (r :
     simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_erase, Function.update_apply]
     grind
 
-/-- Before the correction of the first report the admitted grounds are `{true}` and `univ` in both assignments. -/
 theorem equal_grounds_unequal_corrections :
     let i : Fin 3 → Set Bool := ![{true}, univ, univ]
     let j : Fin 3 → Set Bool := ![{true}, {true}, univ]

@@ -1,16 +1,14 @@
 import CascadeMemory.Support.Resolution.ObstructionCatalogue
 
 /-!
-# B007 critic-1: per-presentation exactness of the hitting form fails
+# For fixed premises, hitting can be exact without completeness
 
-Research Lean, not adopted. Build 1.0.1+lean4.36.0.
-
-`Cascade.Support.Resolution.Limits.ObstructionCatalogue.obsComplete_of_forall_iff` shows `ObsComplete` is necessary for the hitting form of
-mention-some resolution to hold for *every* (one-premise) presentation. For a *fixed* presentation
-it is not necessary: `fixed_presentation_iff_not_complete` gives a base that is not
-obstruction-complete, with a fixed one-premise presentation, on which "Γ_S resolves ↔ S hits every
-obstruction" holds for every `S`. So "exactly when the base is obstruction-complete" is correct only
-read uniformly in the premise presentation.
+Obstruction-completeness of the base is necessary for "resolving is hitting every obstruction" to hold for *every*
+choice of premises (`Cascade.Support.Resolution.Limits.ObstructionCatalogue.obsComplete_of_forall_iff`).  For *fixed*
+premises it is not: here is a base that is not obstruction-complete, with one premise, on which the equivalence holds
+for every `S`.  The premise is true everywhere, so both sides are false for every `S`; in
+`Cascade.Support.Resolution.Limits.PremisePresentations.resolving_presentation_iff_not_complete` the premise resolves
+and the empty set of premises does not.
 -/
 
 namespace Cascade.Support.Resolution.Limits.FixedPresentation
@@ -55,10 +53,6 @@ theorem some_range_not_complete : ¬ ObsComplete (mentionSome Ro) Set.univ := by
     · obtain ⟨k, rfl⟩ := Option.ne_none_iff_exists'.1 (hOT hm)
       exact (show k ≤ b from hb (some k) ⟨hm, hmx⟩).trans (le_max_left _ _)
 
-/-- **Per-presentation exactness fails.** For the fixed presentation `premT`, the hitting form holds
-for every `S`, yet `univ` is not obstruction-complete. The premise is true everywhere, so here both
-sides are false for every `S`; `PremisePresentations.resolving_presentation_iff_not_complete` has a
-presentation under which some `S` resolves. -/
 theorem fixed_presentation_iff_not_complete :
     (∀ S : Set Unit, fam Set.univ premT S ∈ mentionSome Ro ↔
         ∀ O, O ⊆ Set.univ → IsObstruction (mentionSome Ro) O → ∃ m ∈ O, ∃ p ∈ S, ¬ premT p m) ∧

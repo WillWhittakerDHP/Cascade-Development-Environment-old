@@ -5,16 +5,11 @@ import Mathlib.MeasureTheory.Measure.Basic
 /-!
 # Comparisons made through readings that sometimes err
 
-A reading may stay within a bound except in some cases, whose measure `μ` says how unreliable it is.  Along a chain of
-readings the bounds add, as for `LicensesWithin`, and so do the measures of the exceptions, whether or not the errors
-are independent (`exceptions_chain_le`).
+`μ` measures the cases in which a reading is off by more than a bound.  Along a chain of two readings the bounds add,
+and so do the measures of the exceptions, with no assumption of independence (`exceptions_chain_le`).
 
-A reading that every value can give with positive chance excludes no value, so it settles nothing that was open
-(`Observation.Filtering.update_never_settles_iff`).  One can still treat the values within `e` of
-the reading as the compatible ones.  The cases in which that yields a violation although the pair is permitted are then
-among those in which the reading is off by more than `e` (`false_violation_le`).  This bounds how often permitted pairs
-are reported as violations, among all cases; how likely a given report is to be false depends also on how often pairs
-are permitted.  The measure of the exceptions is supplied; what can ground it is treated in `Observation/Calibration`.
+Take the values within `e` of the reading as the compatible ones.  The cases in which a permitted pair is reported as a
+violation have at most the measure of those in which the reading is off by more than `e` (`false_violation_le`).
 -/
 
 set_option autoImplicit false

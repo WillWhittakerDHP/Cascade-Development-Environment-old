@@ -4,46 +4,46 @@ import Mathlib.Data.Fintype.Prod
 import CascadeMemory.Inspection.HiddenConditions.DrainFixture
 import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
-open Cascade.Inspection.HiddenConditions.Drain (Inside Org allClosed ev gasAtFixture isolates lawful lawfulMis orgIn orgOut passes trapSealed xs Γ Γ1 ΓMis)
+open Cascade.Inspection.HiddenConditions.Drain (Inside Org allClosed ev gasAtFixture isolates lawful lawfulMis orgIn
+  orgOut passes trapSealed xs Γ Γ1 ΓMis)
 open Cascade.Inspection.HiddenConditions.Drain (Depth Outside Plug Sewer Vent)
 
 
 /-!
-# B3-A05 critic probes (independent; nothing adopted)
+# What the conclusions about the drain fixture rest on
 
-Self-contained: the definitions of `Inspection/HiddenConditions/DrainFixture.lean` that the probes
-need are copied verbatim (modules are elaborated standalone).  Probes:
+Seven limits of the model in `Inspection/HiddenConditions/DrainFixture.lean`.
 
-* `P1` the obstruction is relative to the chosen inside/outside split: placing the inspector's
-  act with the sewer-side context gives a single-valued interface that amalgamates the **whole**
-  family, and `field_of_amalg` then yields the tested verdict on the whole family;
-* `P2` under the supplied laws, the tested readout is exactly the negated whole condition;
-* `P3` with the supplied organizations, `isolates` is a conjunction of part predicates (`orgOut`:
-  trap and plug; `orgIn`: all three), so the all-parts rule holds for `orgIn`;
-* `P4` a series route gives a whole condition that is not a conjunction of part predicates, and a
-  settled whole with a participating part's closure open;
-* `P5` exact detection does the decisive work: with sound-but-incomplete detection the aligned
-  test no longer settles the whole;
-* `P6` the misaligned model is the untested model with an idle coordinate;
-* `P7` alignment of the evidence occasion with the question occasion is a further premise once
-  parts may change between occasions (persistence is supplied in
-  `Inspection/HiddenConditions/DrainFixture.lean`).
+1. The obstruction to a single-valued interface is relative to the chosen inside/outside split: placing the inspector's
+   act with the sewer-side context gives a single-valued interface that amalgamates the whole family
+   (`amalg_whole_family`), and `field_of_amalg` then yields the tested verdict on the whole family
+   (`whole_family_field`, `tested_quiet_via_interface`).
+2. On the tested occasions the odor reading is exactly the negated whole condition (`tested_odor_is_not_isolates`).
+3. Under `orgOut` and `orgIn`, `isolates` is a conjunction of part predicates (`orgOut`: trap and plug; `orgIn`: all
+   three).  So "isolates iff every part closed" holds for `orgIn`, and fails for `orgOut` only because the vent lies on
+   no route.
+4. A series route gives a whole condition that is not a conjunction of part predicates (`series_not_conjunction`), and a
+   settled whole with the closure of both participating parts open (`series_whole_settled_participant_open`).  In
+   `orgOut` a test with no odor settles the closure of every route participant: the plug's
+   (`orgOut_participants_settled`) and the trap's (`Drain.test_quiet_settles`).
+5. With detection that is sound but may miss gas, a test with no odor does not settle the whole; one with odor settles
+   its failure.
+6. Under `orgOut`, a misaligned test with no odor leaves the same insides as no odor without a test
+   (`misaligned_is_untested`).
+7. If the trap may lose depth between the occasion of the evidence and that of the question, the test does not settle
+   the later seal (`later_seal_open`); `Inspection/HiddenConditions/DrainFixture.lean` has the parts persist.
 -/
 
 namespace Cascade.Inspection.HiddenConditions.Limits
 
 open Cascade.Answer Cascade.Family Cascade.Assembly
 
-/-! ## Copied from `Inspection/HiddenConditions/DrainFixture.lean` -/
+/-! ## 1. The obstruction is relative to the split
 
+The inspector's act is read as a known condition of the hidden side (inside readout `(parts and context, test)`), and
+the exterior readout is the odor alone. -/
 
-/-! ## P1. The obstruction is relative to the split
-
-The smoke is introduced on the sewer side.  Read the inspector's act as a known condition of the
-hidden side (inside readout `(parts and context, test)`), and the exterior readout as the odor
-alone.  The fixture value is then a single-valued interface that amalgamates the whole family. -/
-
-/-- Alternative split of the **whole** family `Γ org`. -/
+/-- The split of the whole family `Γ org` with the test act on the hidden side. -/
 def splitT (org : Drain.Org) : PreSurgery (Γ org) (Inside × Bool) Bool Bool where
   ins m := (m.1, m.2.test)
   out m := m.2.odor
@@ -63,8 +63,6 @@ theorem amalg_whole_family (org : Drain.Org) : Amalg (splitT org) := by
   simp only [lawful, Bool.and_eq_true, beq_iff_eq] at hm ⊢
   exact ⟨he.symm, hm.2⟩
 
-/-- `field_of_amalg` on the whole family: evidence "tested" is inside evidence, "no odor" is
-outside evidence; the field is computed from the hidden side alone. -/
 theorem whole_family_field (org : Drain.Org) {A : Type} (q : Inside × Bool → A) (o : Bool → Prop) :
     Field (restrict (Γ org) (fun m => (m.2.test = true) ∧ o m.2.odor)) (q ∘ (splitT org).ins) =
       ⋃ v ∈ {v | ∃ m ∈ Γ org, o m.2.odor ∧ m.2.odor = v},
@@ -72,8 +70,6 @@ theorem whole_family_field (org : Drain.Org) {A : Type} (q : Inside × Bool → 
           (q ∘ (splitT org).ins) :=
   field_of_amalg (splitT org) (amalg_whole_family org) q (fun p => p.2 = true) o
 
-/-- The investigator's decisive verdict, recovered through the interface route on the whole
-family, by reading the right-hand side of `whole_family_field` (one fixture value: `false`). -/
 theorem tested_quiet_via_interface :
     Field.Determined
       (restrict (Γ orgOut) (fun m => m.2.test = true ∧ gasAtFixture orgOut m.1 = false))
@@ -83,7 +79,7 @@ theorem tested_quiet_via_interface :
   change lawful orgOut (x, y) = true at hm
   revert x y; decide
 
-/-! ## P2. Under the laws, the tested readout restates the whole condition -/
+/-! ## 2. On the tested occasions the readout restates the whole condition -/
 
 theorem tested_odor_is_not_isolates :
     ∀ m : Inside × Outside, m ∈ Γ1 orgOut → m.2.odor = !isolates orgOut m.1 := by
@@ -91,29 +87,21 @@ theorem tested_odor_is_not_isolates :
   change lawful orgOut (x, y) = true at hm
   revert x y; decide
 
-/-! ## P3. The supplied organizations make `isolates` a conjunction of part predicates -/
+/-! ## 3. `isolates` as a conjunction of part predicates -/
 
 theorem isolates_orgOut_conj :
     ∀ x, isolates orgOut x = (!passes .trap x && !passes .cleanout x) := by decide
 
 theorem isolates_orgIn_eq_allClosed : ∀ x, isolates orgIn x = allClosed x := by decide
 
-/-- So "isolates iff every part closed" fails for `orgOut` only because the vent does not
-participate in any route; for `orgIn` it holds. -/
-theorem all_closed_rule_holds_orgIn : ∀ x, isolates orgIn x = true ↔ allClosed x = «true» := by
-  intro x; rw [isolates_orgIn_eq_allClosed]
+/-! ## 4. A series route: a whole condition that is no conjunction of part predicates -/
 
-/-! ## P4. A series route: a whole condition that is no conjunction of part predicates -/
-
-/-- One route from the sewer to the room passes through trap and cleanout in series (two
-barriers on one path, e.g. a redundant seal).  Abstract; physical fit is not asserted. -/
+/-- One route from the sewer to the room, through trap and cleanout in series. -/
 def orgSeries : Drain.Org := [[.trap, .cleanout]]
 
 theorem isolates_series : ∀ x, isolates orgSeries x = (trapSealed x || x.plug == .seated) := by
   decide
 
-/-- No conjunction of separately stated part predicates (of depth, plug, vent and context)
-equals the series whole condition. -/
 theorem series_not_conjunction :
     ¬ ∃ (f : Depth → Bool) (g : Plug → Bool) (h : Vent → Bool) (k : Sewer → Bool),
         ∀ x, isolates orgSeries x = (f x.depth && g x.plug && h x.vent && k x.sewer) := by
@@ -135,10 +123,6 @@ theorem series_not_conjunction :
   simp only [xs, a1.1, a1.2.1, a1.2.2, a2] at this
   exact Bool.noConfusion this
 
-/-- Tested, no odor: the series whole is settled while the participating trap's own closure and
-the plug's own closure are open (stronger than the tolerance/vent residue of
-`Inspection/HiddenConditions/DrainFixture.lean`, where every route participant's closure is
-settled). -/
 theorem series_whole_settled_participant_open :
     Field.Determined (restrict (Γ orgSeries) (ev true false)) (isolates orgSeries ∘ Prod.fst) true ∧
       Field.Underdetermined (restrict (Γ orgSeries) (ev true false)) (trapSealed ∘ Prod.fst) ∧
@@ -152,7 +136,6 @@ theorem series_whole_settled_participant_open :
   change lawful orgSeries (x, y) = true at hm
   revert x y; decide
 
-/-- In `orgOut`, by contrast, tested no-odor settles the closure of every route participant. -/
 theorem orgOut_participants_settled :
     Field.Determined (restrict (Γ orgOut) (ev true false)) (fun m => m.1.plug) .seated := by
   refine ⟨⟨(xs 2 .seated .clear .charged, ⟨true, false⟩), by decide⟩, ?_⟩
@@ -160,14 +143,10 @@ theorem orgOut_participants_settled :
   change lawful orgOut (x, y) = true at hm
   revert x y; decide
 
-/-! ## P5. Exact detection is doing the decisive work -/
+/-! ## 5. Detection that may miss gas -/
 
-
-/-- With the reading law weakened to soundness only (`Cascade.Inspection.HiddenConditions.Drain.lawfulLimit`, supply `Cascade.Inspection.HiddenConditions.Drain.ΓLimit`),
-the tested negative no longer settles isolation while the tested positive still settles its
-failure.  This probe's statement was the same as `Cascade.Inspection.HiddenConditions.Drain.limit_negative_open_positive_settled`
-(in `Inspection/HiddenConditions/DrainFixture.lean`), which is the one statement kept; the probe's
-own witnesses and proof remain here as a second proof of it. -/
+/-- With the reading law weakened to soundness (`Drain.lawfulLimit`), a test with no odor does not settle isolation,
+while a test with odor still settles its failure. -/
 example :
     Field.Underdetermined (restrict (Drain.ΓLimit orgOut) (ev true false))
         (isolates orgOut ∘ Prod.fst) ∧
@@ -180,7 +159,7 @@ example :
   change Drain.lawfulLimit orgOut (x, y) = true at hm
   revert x y; decide
 
-/-! ## P6. The misaligned model is the untested model with an idle coordinate -/
+/-! ## 6. A misaligned test with no odor leaves the same insides as no odor without a test -/
 
 theorem misaligned_is_untested :
     ∀ x : Inside, (∃ s : Sewer, (x, s, (⟨true, false⟩ : Outside)) ∈ ΓMis orgOut) ↔
@@ -197,12 +176,10 @@ theorem misaligned_is_untested :
     change lawfulMis orgOut _ = true
     revert h; revert x; decide
 
-/-! ## P7. Evidence occasion versus question occasion
+/-! ## 7. Evidence occasion versus question occasion
 
-Test and reading are aligned on occasion `a`; the question concerns the trap at a later occasion
-`b`.  If the depth may only fall between occasions (evaporation; supplied), the seal at `b` is not
-settled by the aligned test at `a`.  `Inspection/HiddenConditions/DrainFixture.lean`'s one `Inside`
-for parts supplies persistence. -/
+Test and reading are aligned on occasion `a`; the question concerns the trap at a later occasion `b`, and the depth may
+only fall between them. -/
 
 def lawfulB (m : Inside × Depth × Outside) : Bool :=
   lawful orgOut (m.1, m.2.2) && decide (m.2.1 ≤ m.1.depth)
@@ -220,8 +197,3 @@ theorem later_seal_open :
     (xs 2 .seated .clear .charged, 2, ⟨true, false⟩), by decide, by decide⟩
 
 end Cascade.Inspection.HiddenConditions.Limits
-
--- Consequential definitions, printed.
-#print Cascade.Inspection.HiddenConditions.Drain.isolates
-#print Cascade.Assembly.Amalg
-#check @Cascade.Assembly.field_of_amalg

@@ -5,10 +5,10 @@ import CascadeMemory.Withdrawal.Exclusion
 # Gluable parts and irrelevant premises
 
 In a finite catalogue a part is gluable exactly when no premise outside it is relevant to excluding any set of answers
-(`gluable_iff_not_relevant`).  So the premises relevant to some exclusion form the least gluable part, and separation can
-find a larger one (`separated_part_not_least`).  An essential premise lies in every gluable part, which decides by itself
-which premises are essential (`Gluable.essential_iff`).  Whether the outside part of a separation is satisfiable depends
-on the question as well as on the constraints (`outsideSat_depends_on_question`).
+(`gluable_iff_not_relevant`).  So the premises relevant to some exclusion form the least gluable part, and the part that
+a separation gives can be larger (`separated_part_not_least`).  The essential premises of the catalogue are those of any
+gluable part (`Gluable.essential_iff`).  Whether the outside part of a separation is satisfiable depends on the question
+as well as on the constraints (`outsideSat_depends_on_question`).
 -/
 
 set_option autoImplicit false
@@ -43,7 +43,6 @@ namespace Examples
 
 open _root_.Inquiry UncertifiedRelevance
 
-/-- Both constraints are inside, but the second holds throughout the background and is relevant to no exclusion. -/
 theorem separated_part_not_least :
     let cs : List G := [.inSet .ans [1], .inSet .ans [0, 1]]
     Separated Pans cs ∧ OutsideSat [.ans] dom2 cs Pans ∧ (∀ c ∈ cs, inside Pans c = true) ∧
@@ -57,8 +56,6 @@ theorem separated_part_not_least :
     simpa [prem, G.eval, dom2] using hw.1 .ans (by simp)
   · exact hw.2 c ⟨hc, h⟩
 
-/-- Two contradictory constraints on one variable: a question about it has both inside, a question about another variable
-has both outside, and neither question has an answer. -/
 theorem outsideSat_depends_on_question :
     let cs : List G := [.bit (.aux 0), .not (.bit (.aux 0))]
     let vs : List GV := [.aux 0, .aux 1]
@@ -68,7 +65,8 @@ theorem outsideSat_depends_on_question :
       ¬ OutsideSat vs dom2 cs (part 1) ∧ ∀ u, qv u '' fam (base vs dom2) prem (cat cs) = ∅ := by
   intro cs vs part
   have hn (w : GV → ℕ) : ¬ ∀ c ∈ cs, c.eval w = true := by simp [cs, G.eval]
-  refine ⟨fun i c hc => ?_, by decide, by simp [cs, part, inside, G.vars], ⟨fun _ => 0, fun _ _ => by simp [dom2], by decide⟩, ?_, fun u => ?_⟩
+  refine ⟨fun i c hc => ?_, by decide, by simp [cs, part, inside, G.vars],
+    ⟨fun _ => 0, fun _ _ => by simp [dom2], by decide⟩, ?_, fun u => ?_⟩
   · simp only [cs, List.mem_cons, List.not_mem_nil, or_false] at hc
     rcases hc with rfl | rfl <;> simpa [part, G.vars] using eq_or_ne 0 i
   · rintro ⟨w, -, hw⟩

@@ -4,8 +4,12 @@ import Mathlib.Data.ENat.Lattice
 /-!
 # Settling depth
 
-The least number of readings within which a family can be settled.  It depends on the response relation only through the
-states it lets resolve.
+The least number of readings within which a family can be settled.  It depends on the demand only through the sets of
+cases that have a common acceptable response (`depth_congr`), and settleability passes to a demand for which every such
+set still has one (`settleable_of_mentionSome_subset`).  When `A` is finite and some response exists, the depth is `⊤`
+iff some nonempty part of `Γ` without a common response is not split by `A` (`settleable_iff_no_obstruction`).  Finite
+access is needed: with infinitely many tests the depth can be `⊤` with no such part (`Limits.InfiniteFamily.never`,
+`Limits.InfiniteFamily.no_obstruction`).
 -/
 
 set_option autoImplicit false
@@ -16,15 +20,8 @@ open _root_.Inquiry.Resolution
 
 variable {X Y Y' ι O : Type} {R : X → Y → Prop} {R' : X → Y' → Prop} {t : ι → X → O} {A : Set ι} {Γ Γ' : Set X}
 
-/-- The least allowance within which `Γ` is settleable with tests from `A`, and `⊤` if there is none.  It counts the
-readings along the longest branch.
-
-Relative to `Γ`, `A` and an allowance `b`, a line of inquiry is settled when the depth is `0`, and known how to settle when
-it is at most `b`.  When `A` is finite and there is a response, the depth is `⊤` iff `Γ` contains an A-obstruction, which
-certifies the limit (`settleable_iff_no_obstruction`); the inquiry then needs other access, a smaller family or a coarser
-demand.  With infinite `A` the depth can be `⊤` with no obstruction (`Limits.InfiniteFamily`), and a search that has
-established none of these has ended without a certificate.  The tests here are exact and leave case and access alone; for
-access that readings change see `Remedies.not_settleableFrom_iff`, for noisy tests `exists_error_le_iff`. -/
+/-- The least allowance within which `Γ` is settleable with tests from `A`, and `⊤` if there is none.  Readings
+are counted along the longest branch. -/
 noncomputable def depth (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : ℕ∞ :=
   ⨅ (n : ℕ) (_ : Settleable R t A n Γ), (n : ℕ∞)
 
@@ -46,8 +43,6 @@ theorem depth_lt_depth_iff {A' : Set ι} :
   obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 h.ne_top
   exact ⟨n, hn.ge, hn ▸ h⟩
 
-/-- Settleability is monotone in the demand too.  In particular `h` holds when `R` is coarsened: when `R'` has the
-responses of `R` and accepts each wherever `R` does. -/
 theorem settleable_of_mentionSome_subset (h : mentionSome R ⊆ mentionSome R') {n : ℕ} {Γ : Set X} :
     Settleable R t A n Γ → Settleable R' t A n Γ := by
   induction n generalizing Γ with

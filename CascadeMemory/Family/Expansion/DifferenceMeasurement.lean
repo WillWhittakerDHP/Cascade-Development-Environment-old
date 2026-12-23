@@ -7,14 +7,14 @@ import CascadeMemory.Support.Relevance.QuestionRelevance
 Situations `(b₁, b₂, m)` in an abelian group, as in `Examples.Differential`: the control shows `b₁`, the sample
 shows `b₂ + m`, and the question is `m`.  With `m` free, the control completes the sample iff the sample's background
 is a function of the control's (`completes_iff`); a shared background is one case, a known offset another.  With a
-shared background every pair of readings occurs and the answer is their difference (`shared_readings`), so both
-readings are essential and neither narrows the answer alone (`difference_flip`, `difference_silent`).  With
-independent backgrounds not even the two together determine it.
+shared background every pair of readings occurs and the answer is their difference (`shared_readings`), and
+neither narrows the answer alone (`difference_silent`).  For a nontrivial group both readings are essential
+(`difference_flip`), and with independent backgrounds not even the two together determine the answer
+(`independent_fails`).
 
 The records of the shared family are those of all situations.  Added to them, a reading of `b₂` refutes a
 shared background wherever it fails, though by itself that reading too has the same image on both families
 (`background_refutes`).  So does a sample known to have the value `k` (`known_sample_refutes`), for that sample.
-A supplied model, not a calibration.
 -/
 
 set_option autoImplicit false

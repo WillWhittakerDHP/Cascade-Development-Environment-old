@@ -4,17 +4,17 @@ import CascadeMemory.Histories.Time.QuestionScopes
 /-!
 # A stop and a restart at one instant
 
-Leaving one inner instant out of an interval makes two runs of one (`runs_without_instant`), and no duration shows it.
-An event record holds the stop and the restart whatever the condition is taken to be at their instant; its durations are
-those of a history without them (`instant_restart`).  So the number of runs belongs to the event record or to the values
-at instants, not to the durations.
+Leaving one inner instant out of an interval makes two runs of one (`runs_without_instant`).  A history with a stop and
+a restart at one instant can have the same durations as a history without occurrences, while the times at which its
+condition holds on some side form one run, and those at which it holds on every side omit the instant
+(`instant_restart`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.Time
 
-open ASIMath ASIMath.Inquiry ASIMath.Dynamics ASIMath.Duration Set RunGrouping
+open Set RunGrouping
 
 theorem runs_without_instant {T : Type*} [LinearOrder T] {a t b : T} (h1 : a < t) (h2 : t < b) :
     (runs (Icc a b)).encard = 1 ∧ (runs (Icc a b \ {t})).encard = 2 := by
@@ -41,9 +41,6 @@ theorem runs_without_instant {T : Type*} [LinearOrder T] {a t b : T} (h1 : a < t
         rw [uIcc_of_le hx.2] at hz
         exact ⟨⟨hx.1.trans hz.1, hz.2⟩, (h.trans_le hz.1).ne'⟩
 
-/-- `false` is the stop and `true` the start; the condition is "on".  Read as holding at an instant if it holds on some
-side, it holds on one interval; read as holding on every side, on two.  Every duration is the same on both readings
-(`Hist.timeIn_all_iff`), and the same as without the two occurrences. -/
 theorem instant_restart : ∃ h h' : Hist (steady Bool) (fun (o : Bool) u w => u = !o ∧ w = o) 0 2 true true,
     h.ops = [(1, false), (1, true)] ∧ h'.ops = [] ∧
       Icc 0 2 ∩ h.timesAny (· = true) = Icc 0 2 ∧ Icc 0 2 ∩ h.timesAll (· = true) = Icc 0 2 \ {1} ∧

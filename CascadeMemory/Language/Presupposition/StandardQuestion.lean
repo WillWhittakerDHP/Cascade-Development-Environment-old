@@ -3,10 +3,9 @@ import Cascade.Language.Canonical
 /-!
 # Presupposing that every constant of the body denotes
 
-The standard question of a sentence presupposes that each constant it mentions denotes.  Its possible answers include
-inapplicable exactly when some mentioned constant denotes nothing in some member of the family.  So a
-determined yes or no of the standard question never rests on non-denotation, and a reply to the question without the
-presupposition can be marked with the constants that the criterion finds.
+The standard question `std φ` of a sentence presupposes that each constant it mentions denotes (`sat_std_presup`).  Its
+possible answers include inapplicable exactly when some mentioned constant denotes nothing in some member of the family
+(`inapplicable_mem_std_iff`).  So if it has a determined yes or no, every mentioned constant denotes in every member.
 -/
 
 set_option autoImplicit false
@@ -17,9 +16,7 @@ open Cascade Cascade.Language
 
 variable {σ : Signature} {E : Type}
 
-/-- The question whether `φ`, presupposing that every constant mentioned in `φ` denotes.  With a trivial presupposition
-an atom at a non-denoting constant answers no, and its negation yes, without saying so
-(`NonDenoting.fields_of_partly_denoting`). -/
+/-- The question whether `φ`, presupposing that every constant mentioned in `φ` denotes. -/
 def std (φ : Formula σ) : Question σ :=
   ⟨φ.names.foldr (fun c ψ => .and (.eq (.const c) (.const c)) ψ) .tt, φ⟩
 

@@ -74,8 +74,6 @@ theorem repl_add {G : Type u} [AddGroup G] [LinearOrder G] [AddRightMono G] (a b
     repl a b d (t + s) = repl a b (d - s) t := by
   simp only [repl, lt_sub_iff_add_lt]
 
-/-- Reports at 0, 2 and 4, a replacement at 1, the last report redated to 0: no replacement date gives the
-undisturbed reports these bearers. -/
 theorem redated_list_ne_corrected_date (d : ℕ) :
     [0, 2, 4].map (repl false true d) ≠ [0, 2, 0].map (repl false true 1) := by
   simp only [repl, List.map, ne_eq, List.cons.injEq]

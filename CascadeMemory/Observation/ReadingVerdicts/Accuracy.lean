@@ -4,14 +4,15 @@ import CascadeMemory.Observation.Recovery.DecoderGains
 /-!
 # Accuracy of an estimate and settlement of a criterion
 
-An estimate within `r` of every compatible value settles `x ≤ c` at the readings where it lies more than `r` from `c`.
-The condition is sufficient only, and accuracy at every reading does not settle every reading: accuracy is the size of
-the compatible sets, settlement the separation of conditions with opposite answers
-(`settled_all_iff_no_confusion`).  A guard `R w + κ ε` is the exact supremum of the compatible values exactly when
-some compatible condition `x` has `R (O x - w) = κ ε`, for a linear reading of a finite-dimensional space and a linear
-decoder `R` of gain at most `κ`.  In any real normed space, if the target is bounded above on the compatible conditions
-and some condition reads strictly within `ε` of `w`, there is a decoder of the target whose guard is exact at `w`, with
-its norm for `κ` (`exists_guard_isLUB`); without such a condition there may be none
+An estimate within `r` of every compatible value settles `x ≤ c` at the readings where it lies more than `r` from `c`
+(`settledAt_of_accurate`).  The condition is not necessary (`settled_within_radius`), and accuracy at every reading does
+not settle every reading (`accurate_everywhere_open_at_zero`).
+
+A guard `R w + κ ε` is the exact supremum of the compatible values exactly when some compatible condition `x` has
+`R (O x - w) = κ ε`, for a linear reading of a finite-dimensional space and a linear decoder `R` of gain at most `κ`
+(`guard_exact_iff`).  For a linear reading into a real normed space, if the target is bounded above on the compatible
+conditions and some condition reads strictly within `ε` of `w`, there is a decoder of the target whose guard, with its
+norm for `κ`, is exact at `w` (`exists_guard_isLUB`); without such a condition there may be none
 (`Recovery.not_exists_guard_le_of_boundary`).
 -/
 

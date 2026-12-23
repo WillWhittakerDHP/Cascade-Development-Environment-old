@@ -12,8 +12,13 @@ A case assigns a value to each bay, `Case I V := I → V`.
 * `invariant_possible_iff`: the dual for possibility.
 * `wins_iff_of_le`: plan-winning (adaptive reads) is preserved at order `k + 1` among subfamilies
   of a background, as a corollary; the background of all cases allows any two families.
-* `sUnion_pooling_iff`, `iUnion_pooling_iff`: unrestricted pooling boundary for set predicates.
-* `menu_wins_iff`, `Mark.*`: observation menus with supports, and the four-bay mark example.
+* `sUnion_pooling_iff`: a predicate of sets that can be read from the union of any nonempty family of nonempty sets,
+  as holding of each member, is one that tests the elements one at a time, equivalently inclusion in a fixed set
+  (`pointwise_iff_subset`); `sUnion_pooling_exists_iff` is the dual, for holding of some member.
+* `menu_wins_iff`: for observations supported on at most `m` bays each, winning with `k` of them is preserved at order
+  `k * m + 1`.
+* `Mark`: four bays with exactly one survivor.  An adaptive plan of two observations names it (`plan_wins`), and no two
+  observations fixed in advance do (`no_fixed_pair`).
 -/
 
 namespace Cascade.Records.PoolingCertificates
@@ -32,9 +37,7 @@ def Covers (d : ℕ) (F G : Family I V) : Prop :=
     ∃ y, G y ∧ ∀ i ∈ s, x i = y i
 
 /-- `F` and `G` have equal order-`d` records: for each set `s` of at most `d` bays, the patterns on `s` that occur
-together in some member.  Order 1 is the ordinary pool, which keeps the local facts that some reading supplies but not
-which of them belonged to the same reading.  The set `s = ∅` counts, so at every `d` the record shows whether the family
-is nonempty. -/
+together in some member.  The set `s = ∅` counts, so at every `d` the record shows whether the family is nonempty. -/
 def Same (d : ℕ) (F G : Family I V) : Prop :=
   Covers d F G ∧ Covers d G F
 
@@ -43,12 +46,7 @@ def Certain (F : Family I V) (C : Case I V → Prop) : Prop := ∀ x, F x → C 
 def Possible (F : Family I V) (C : Case I V → Prop) : Prop := ∃ x, F x ∧ C x
 
 /-- Every background case where `C` fails is separated from every background case
-where `C` holds by its own pattern on at most `d` bays.  The least such `d`, if there is one, is the largest over the
-failing cases of the size of the smallest refuting pattern: the number of facts that must be known to come from the same
-reading for the failure to be exhibited, and so the alignment that certainty of `C` demands.  For a plan that
-names a bay
-it is at most the bays read along one run plus the named one (`succeeds_locallyRefutable`), since a later choice uses
-what earlier replies ruled out about that reading. -/
+where `C` holds by its own pattern on at most `d` bays. -/
 def LocallyRefutable (d : ℕ) (B : Family I V) (C : Case I V → Prop) : Prop :=
   ∀ x, B x → ¬ C x → ∃ s : Finset I, s.card ≤ d ∧
     ∀ y, B y → C y → ¬ (∀ i ∈ s, x i = y i)
@@ -73,7 +71,6 @@ theorem certain_of_covers {d : ℕ} {B F G : Family I V} {C : Case I V → Prop}
   obtain ⟨y, hy, ha⟩ := hc x hx s hs
   exact ref y (hF y hy) (cert y hy) ha
 
-/-- **Certificate criterion.** -/
 theorem invariant_certain_iff (d : ℕ) (B : Family I V) (C : Case I V → Prop) :
     Invariant d B (fun F => Certain F C) ↔ LocallyRefutable d B C := by
   constructor
@@ -98,13 +95,6 @@ theorem invariant_certain_iff (d : ℕ) (B : Family I V) (C : Case I V → Prop)
   · intro h F G hF hG hs
     exact ⟨certain_of_covers h hF hG hs.2, certain_of_covers h hG hF hs.1⟩
 
-/-- The criterion in the explicit form of the commission. -/
-theorem certificate_criterion (d : ℕ) (B : Family I V) (C : Case I V → Prop) :
-    (∀ F G : Family I V, F ≤ B → G ≤ B → Same d F G → (Certain F C ↔ Certain G C)) ↔
-    (∀ x, B x → ¬ C x → ∃ s : Finset I, s.card ≤ d ∧
-      ∀ y, B y → C y → ¬ (∀ i ∈ s, x i = y i)) :=
-  invariant_certain_iff d B C
-
 theorem possible_iff_not_certain (F : Family I V) (C : Case I V → Prop) :
     Possible F C ↔ ¬ Certain F (fun x => ¬ C x) := by
   simp [Possible, Certain]
@@ -113,7 +103,6 @@ theorem locallyConfirmable_iff (d : ℕ) (B : Family I V) (C : Case I V → Prop
     LocallyConfirmable d B C ↔ LocallyRefutable d B (fun x => ¬ C x) := by
   simp only [LocallyConfirmable, LocallyRefutable, not_not]
 
-/-- **Dual criterion, for possibility.** -/
 theorem invariant_possible_iff (d : ℕ) (B : Family I V) (C : Case I V → Prop) :
     Invariant d B (fun F => Possible F C) ↔ LocallyConfirmable d B C := by
   rw [locallyConfirmable_iff, ← invariant_certain_iff]
@@ -137,7 +126,6 @@ def run {k : ℕ} (p : Plan I V k) (x : Case I V) : I :=
   | .name i => i
   | .read i next => run (next (x i)) x
 
-/-- The read bays along the path, plus the named bay, fix the named bay. -/
 theorem path_certificate {k : ℕ} (p : Plan I V k) (x : Case I V) :
     ∃ s : Finset I, s.card ≤ k + 1 ∧ run p x ∈ s ∧
       ∀ y : Case I V, (∀ i ∈ s, x i = y i) → run p y = run p x := by
@@ -176,22 +164,18 @@ theorem succeeds_locallyConfirmable {k : ℕ} (good : V → Prop) (p : Plan I V 
 def Wins {k : ℕ} (p : Plan I Bool k) (F : Family I Bool) : Prop :=
   Certain F (Succeeds (· = true) p)
 
-/-- Plan-winning is preserved at order `k + 1` among the subfamilies of an arbitrary background
-`B`, from the certificate criterion.  With `B := fun _ => True` it holds for any two families. -/
 theorem wins_iff_of_le {k : ℕ} {B F G : Family I Bool} (hF : F ≤ B) (hG : G ≤ B)
     (h : Same (k + 1) F G) (p : Plan I Bool k) : Wins p F ↔ Wins p G :=
   (invariant_certain_iff (k + 1) B _).mpr (succeeds_locallyRefutable _ p B) F G hF hG h
 
 end Plans
 
-/-! ## Unrestricted pooling boundary, set version -/
+/-! ## Pooling sets by union -/
 
 section Pooling
 
 variable {α : Type u}
 
-/-- Pooling over families of nonempty sets, indexed by a set of sets
-(no universe issue). -/
 theorem sUnion_pooling_iff (Φ : Set α → Prop) :
     (∀ S : Set (Set α), S.Nonempty → (∀ J ∈ S, J.Nonempty) →
         (Φ (⋃₀ S) ↔ ∀ J ∈ S, Φ J)) ↔
@@ -219,32 +203,6 @@ theorem sUnion_pooling_iff (Φ : Set α → Prop) :
       obtain ⟨J, hJ, heJ⟩ := Set.mem_sUnion.mp he
       exact (h J (hne J hJ)).mp (hall J hJ) e heJ
 
-/-- Indexed version: the index type lives in the universe of `α`. -/
-theorem iUnion_pooling_iff (Φ : Set α → Prop) :
-    (∀ (ι : Type u) (J : ι → Set α), Nonempty ι → (∀ r, (J r).Nonempty) →
-        (Φ (⋃ r, J r) ↔ ∀ r, Φ (J r))) ↔
-    (∀ J : Set α, J.Nonempty → (Φ J ↔ ∀ e ∈ J, Φ {e})) := by
-  constructor
-  · intro h J hJ
-    obtain ⟨e0, he0⟩ := hJ
-    have := h J (fun e => ({(e : α)} : Set α)) ⟨⟨e0, he0⟩⟩ (fun _ => Set.singleton_nonempty _)
-    have hu : (⋃ e : J, ({(e : α)} : Set α)) = J := by ext a; simp
-    rw [hu] at this
-    rw [this]
-    simp
-  · intro h ι J hι hne
-    obtain ⟨r0⟩ := hι
-    obtain ⟨a, ha⟩ := hne r0
-    rw [h _ ⟨a, Set.mem_iUnion.mpr ⟨r0, ha⟩⟩]
-    constructor
-    · intro hall r
-      rw [h (J r) (hne r)]
-      exact fun e he => hall e (Set.mem_iUnion.mpr ⟨r, he⟩)
-    · intro hall e he
-      obtain ⟨r, her⟩ := Set.mem_iUnion.mp he
-      exact (h (J r) (hne r)).mp (hall r) e her
-
-/-- The pointwise form is "inclusion in a fixed set" on nonempty sets. -/
 theorem pointwise_iff_subset (Φ : Set α → Prop) :
     (∀ J : Set α, J.Nonempty → (Φ J ↔ ∀ e ∈ J, Φ {e})) ↔
     (∃ P : Set α, ∀ J : Set α, J.Nonempty → (Φ J ↔ J ⊆ P)) := by
@@ -258,7 +216,6 @@ theorem pointwise_iff_subset (Φ : Set α → Prop) :
     simp only [hs]
     rfl
 
-/-- Existential pooling. -/
 theorem sUnion_pooling_exists_iff (Φ : Set α → Prop) :
     (∀ S : Set (Set α), S.Nonempty → (∀ J ∈ S, J.Nonempty) →
         (Φ (⋃₀ S) ↔ ∃ J ∈ S, Φ J)) ↔
@@ -271,20 +228,6 @@ theorem sUnion_pooling_exists_iff (Φ : Set α → Prop) :
     rw [← not_iff_not, this]; simp
   · intro h S hS hne
     have := key.mpr (fun J hJ => by rw [h J hJ]; simp) S hS hne
-    rw [← not_iff_not, this]; simp
-
-theorem iUnion_pooling_exists_iff (Φ : Set α → Prop) :
-    (∀ (ι : Type u) (J : ι → Set α), Nonempty ι → (∀ r, (J r).Nonempty) →
-        (Φ (⋃ r, J r) ↔ ∃ r, Φ (J r))) ↔
-    (∀ J : Set α, J.Nonempty → (Φ J ↔ ∃ e ∈ J, Φ {e})) := by
-  have key := iUnion_pooling_iff (fun J => ¬ Φ J)
-  constructor
-  · intro h J hJ
-    have := key.mp (fun ι K hι hne => by
-      rw [h ι K hι hne]; simp) J hJ
-    rw [← not_iff_not, this]; simp
-  · intro h ι K hι hne
-    have := key.mpr (fun J hJ => by rw [h J hJ]; simp) ι K hι hne
     rw [← not_iff_not, this]; simp
 
 theorem pointwise_exists_iff_meets (Φ : Set α → Prop) :
@@ -322,7 +265,6 @@ def mrun {k : ℕ} (ev : O → Case I V → W) (p : MPlan I O W k) (x : Case I V
 def Supported {β : Sort*} (B : Family I V) (f : Case I V → β) (s : Finset I) : Prop :=
   ∀ x y, B x → B y → (∀ i ∈ s, x i = y i) → f x = f y
 
-/-- Union of supports along the path plus the named bay. -/
 theorem menu_path_certificate {B : Family I V} {ev : O → Case I V → W}
     {supp : O → Finset I} {m : ℕ} (hsupp : ∀ o, Supported B (ev o) (supp o))
     (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} (p : MPlan I O W k) (x : Case I V)
@@ -358,8 +300,6 @@ theorem menu_locallyRefutable {B : Family I Bool} {ev : O → Case I Bool → W}
   rw [cert y hy ha, ← ha _ hmem] at hwin
   exact hwin
 
-/-- Winning over a menu is preserved by agreement of order-`(k m + 1)` records
-among subfamilies of the background relative to which supports are computed. -/
 theorem menu_wins_iff {B F G : Family I Bool} {ev : O → Case I Bool → W}
     {supp : O → Finset I} {m : ℕ} (hsupp : ∀ o, Supported B (ev o) (supp o))
     (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} (hF : F ≤ B) (hG : G ≤ B)
@@ -402,21 +342,16 @@ def plan : MPlan (Fin 4) Obs Bool 2 :=
     if b then .ask (some 0) fun c => if c then .name 0 else .name 1
     else .ask (some 2) fun c => if c then .name 2 else .name 3
 
-/-- An adaptive two-observation plan names the survivor (proof: case split on the
-survivor, each case closed by `decide`). -/
 theorem plan_wins : MWins ev plan ExactlyOne := by
   unfold MWins Certain
   intro x hx
   obtain ⟨j, rfl⟩ := exactlyOne_eq hx
   fin_cases j <;> decide
 
-/-- Computed by `decide` over the 25 observation pairs and 16 survivor pairs. -/
 theorem pair_confuses : ∀ o₁ o₂ : Obs, ∃ j j' : Fin 4, j ≠ j' ∧
     ev o₁ (e j) = ev o₁ (e j') ∧ ev o₂ (e j) = ev o₂ (e j') := by
   decide
 
-/-- No pair of observations fixed in advance, with any naming rule on their two
-replies, names the survivor in every exactly-one case. -/
 theorem no_fixed_pair :
     ¬ ∃ (o₁ o₂ : Obs) (f : Bool → Bool → Fin 4),
       ∀ x, ExactlyOne x → x (f (ev o₁ x) (ev o₂ x)) = true := by

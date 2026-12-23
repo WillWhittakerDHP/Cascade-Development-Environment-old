@@ -4,9 +4,9 @@ import CascadeMemory.Reference.Placement.BearersAndBlobs
 /-!
 # A well-formed organization has no value with one bearer in three positions
 
-The printed clause compares strict descendants only, so two components may share an atomic blob that is itself an
-immediate part of the whole (`Cascade.FinHigraph.Separations.sigmaPlus_degenerate`).  Three components cannot.  So no
-well-formed organization, however generated, realizes the product intended for three components that all accept one bearer.
+The disjointness clause of well-formedness compares strict descendants only, so two components may share an atomic blob
+that is itself an immediate part of the whole (`Cascade.FinHigraph.Separations.sigmaPlus_degenerate`).  Three components
+cannot share a bearer: no tuple in the meaning of a blob has it as an entry three times (`not_three_entries`).
 -/
 
 set_option autoImplicit false

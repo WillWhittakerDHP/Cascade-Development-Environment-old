@@ -3,15 +3,17 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.FeedbackCriterion
 /-!
 # Obstructions that answer few commands or all
 
-Flatness enters `common_plan` only through a dichotomy: after each past an obstruction answers a small set
-of commands or all of them, and so do its iterated predecessors.  The dichotomy at the last round is not
-inherited by the predecessor, but for convex obstructions "bounded or everything", read off the
-compatible records at every round, is.
+A finite or infinite family of obstructions combines if after each past each of them, and each of its iterated
+predecessors, answers a set of commands in a class `C` or all commands, and no choice of one `C`-set for each covers the
+menu (`common_plan_of_dichotomy`).  For `m` obstructions that answer at most `k` commands or all, more than `m * k`
+settings suffice (`common_plan_of_encard_le`).  The dichotomy at the last round is not inherited by the predecessor
+(`last_round_dichotomy_not_inherited`).
 
-For convex obstructions this condition is sufficient only.  In one round a convex obstruction can be
-joined to every avoidable convex one exactly when it answers bounded sets.  Which convex or semialgebraic
-families combine, and how that changes with the number of rounds, is open; the check valves combine in
-two rounds (`CheckValve.two_rounds`) and not in one.
+For convex obstructions "bounded or everything", read off the compatible records at every round, gives the dichotomy
+(`SegClosed.dichotomy`), and finitely many such obstructions combine (`common_plan_of_segClosed`).  In one round a
+convex obstruction can be joined to every avoidable convex one exactly when it answers bounded sets
+(`joins_every_segClosed_iff`).  The check-valve pairs, two of which answer half-lines, combine in two
+rounds (`CheckValve.two_rounds`) and not in one (`CheckValve.not_avoids_union`).
 -/
 
 set_option autoImplicit false
@@ -26,7 +28,6 @@ def Dichotomy (C : Set ℝ → Prop) : (n : ℕ) → (Hist Y n → Prop) → Pro
   | 0, _ => True
   | n + 1, P => (∀ h, C {u | ∃ y, P (h, u, y)} ∨ back Set.univ P h) ∧ Dichotomy C n (back Set.univ P)
 
-/-- `common_plan` for obstructions with the dichotomy, if no choice of one `C`-set for each covers `S`. -/
 theorem common_plan_of_dichotomy {ι : Type} {C : Set ℝ → Prop} (hne : S.Nonempty)
     (hS : ∀ A : ι → Set ℝ, (∀ i, C (A i)) → ∃ u ∈ S, ∀ i, u ∉ A i) (P : ι → Hist Y n → Prop)
     (hp : ∀ i, Dichotomy C n (P i)) :
@@ -46,7 +47,6 @@ theorem common_plan_of_dichotomy {ι : Type} {C : Set ℝ → Prop} (hne : S.Non
     rw [e]
     exact ih _ fun i => (hp i).2
 
-/-- If each of `m` obstructions answers at most `k` commands or all, more than `m * k` settings suffice. -/
 theorem common_plan_of_encard_le {ι : Type} [Fintype ι] {k : ℕ} (hS : (Fintype.card ι * k : ℕ) < S.encard)
     (P : ι → Hist Y n → Prop) (hp : ∀ i, Dichotomy (fun A => A.encard ≤ k) n (P i)) :
     Avoids S (fun r => ∃ i, P i r) ↔ ∀ i, Avoids Set.univ (P i) := by
@@ -62,7 +62,6 @@ theorem common_plan_of_encard_le {ι : Type} [Fintype ι] {k : ℕ} (hS : (Finty
       exact (Set.encard_union_le _ _).trans (add_le_add (hA i) ih)
   exact hS.not_ge ((Set.encard_le_encard fun u hu => by simpa using h u hu).trans (bound Finset.univ))
 
-/-- Any predicate `Q` is the predecessor of one that answers nothing or everything at the last round. -/
 theorem last_round_dichotomy_not_inherited [Nonempty Y] (Q : Hist Y n → Prop) :
     ∃ P : Hist Y (n + 1) → Prop,
       (∀ h, {u | ∃ y, P (h, u, y)} = ∅ ∨ back Set.univ P h) ∧ back Set.univ P = Q := by
@@ -82,7 +81,6 @@ theorem Flat.dichotomy {P : Hist Y n → Prop} (hp : Flat P) : Dichotomy Set.Sub
     by_contra huv
     exact hn (two_commands hp h huv hu hv)
 
-/-- For convex obstructions the dichotomy "bounded or everything" can be read off the compatible records. -/
 theorem SegClosed.dichotomy {P : Hist Y n → Prop} (hp : SegClosed P)
     (hb : ∀ k r, Bornology.IsBounded (answered P k r) ∨ answered P k r = Set.univ) :
     Dichotomy Bornology.IsBounded n P := by
@@ -120,9 +118,6 @@ theorem SegClosed.dichotomy {P : Hist Y n → Prop} (hp : SegClosed P)
     · have := hR k.castSucc (h, 0, 0)
       rwa [answered_castSucc] at this
 
-/-- Finitely many convex obstructions combine if, at every round and past, the commands of each one's
-compatible records are bounded or arbitrary. The check valves (`CheckValve.not_avoids_union`) answer
-half-lines. -/
 theorem common_plan_of_segClosed {ι : Type} [Finite ι] (P : ι → Hist Y n → Prop)
     (hp : ∀ i, SegClosed (P i))
     (hb : ∀ i k r, Bornology.IsBounded (answered (P i) k r) ∨ answered (P i) k r = Set.univ) :
@@ -133,7 +128,6 @@ theorem common_plan_of_segClosed {ι : Type} [Finite ι] (P : ι → Hist Y n �
   refine NormedSpace.unbounded_univ ℝ ℝ (((Bornology.isBounded_iUnion).2 hA).subset fun u _ => ?_)
   simpa using h u trivial
 
-/-- After any past a convex obstruction answers an interval of commands. -/
 theorem SegClosed.ordConnected {P : Hist Y (n + 1) → Prop} (hp : SegClosed P) (h : Hist Y n) :
     Set.OrdConnected {u | ∃ y, P (h, u, y)} := by
   refine Convex.ordConnected (convex_iff_forall_pos.2 ?_)

@@ -9,13 +9,10 @@ The disciplined completions of a sealed cut (`Cut.amalg`) and the assignments of
 has the pairs of parts of some tree cut exactly when it has finitely many of them (`samePairs_treeCut_iff`); `Cut.pre`
 with `Cut.amalg` is the case of a sealed cut.
 
-The converse fails: some tree cuts have the pairs of parts of no sealed cut (`no_sealed_cut`).  In a tree the values at
-the root are independent, so one can allow more insides and another more outsides.  In a sealed cut the interface values
-are linked, because a completion may gain an unconnected interface leaf, lose one whose owner has no leaf in another
-completion, merge two leaves of one owner, or have its interface leaves renamed.  Hence if the family is covered by the
-completions with one given inside and those with one given outside, and neither class determines the other part, the two
-have the same interface value (`faceOf_eq_of_two_fibres`).  A root with two values, one with one inside and two outsides
-and the other with two insides and one outside, violates this.
+The converse fails: some tree cuts have the pairs of parts of no sealed cut (`no_sealed_cut`).  If the family of a
+sealed cut is covered by the completions with one given inside and those with one given outside, and neither class
+determines the other part, the two have the same interface value (`faceOf_eq_of_two_fibres`).  A root with
+two values, one with one inside and two outsides and the other with two insides and one outside, violates this.
 -/
 
 set_option autoImplicit false

@@ -17,7 +17,6 @@ namespace Cascade.Correspondence.Harel.Configurations.GuardedMenus
 open Configurations
 open Withdrawal.Ledgers.EntryLedger (Fut le_fut)
 
-/-- The report is membership in `B`, which is the present `A`. -/
 theorem menuEquiv_iff_words (available : AMode → DMode → Prop) (c c' : Cfg) :
     menuEquiv available c c' ↔
       Fut (fun S (t : Trans) => (t.fire S).1) (cmem AMode.B.blob)

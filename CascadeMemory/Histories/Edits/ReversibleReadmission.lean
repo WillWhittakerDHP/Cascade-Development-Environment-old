@@ -4,16 +4,11 @@ import CascadeMemory.Histories.Edits.Readmission
 # Readmission that takes back the last withdrawal
 
 Withdrawing and readmitting an entry that stands, even only through its justifications, restores the family
-(`fam_withdraw_readmit`).  It restores the state only when the entry is itself admitted
-(`step_withdraw_readmit_iff`): a derived copy becomes an independent assertion, which a later withdrawal of the
-original does not reach.  No readmission that reads only the present state undoes every withdrawal
-(`no_readmission_from_state`).  One that also reads whether each withdrawal removed an occurrence does
-(`readmitLast_withdrawNoting`), so nothing that follows can tell the pair of acts from no act.  Its withdrawals are
-those of `step`, so an entry asserted twice still survives one of them (`withdraw_one_occurrence`).
-
-Two choices remain outside this: withdrawing an entry that stands only through its justifications does nothing here,
-where another model could suspend it; and an entry has one content, so of two assertions with different contents
-neither can be withdrawn alone.
+(`fam_withdraw_readmit`).  It restores the state only when the entry is itself admitted (`step_withdraw_readmit_iff`): a
+derived copy becomes an independent assertion, which a later withdrawal of the original does not reach.  No readmission
+that reads only the present state undoes every withdrawal (`no_readmission_from_state`).  One that also reads whether
+each withdrawal removed an occurrence does (`readmitLast_withdrawNoting`).  Its withdrawals are those of `step`, so an
+entry asserted twice still survives one of them (`withdraw_one_occurrence`).
 -/
 
 set_option autoImplicit false
@@ -29,7 +24,7 @@ theorem fam_withdraw_readmit (S : Setup M E) (pol : Edits.Policy E C) (s : St M 
     ext t
     by_cases h : t = e <;> simp [env, step, h]
   have hin (t : E) : In S (insert e (env s)) t ↔ In S (env s) t := by
-    refine ⟨fun h => ?_, in_mono (Set.subset_insert _ _)⟩
+    refine ⟨fun h => ?_, fun h => h.mono (Set.subset_insert _ _)⟩
     induction h with
     | asserted h => exact h.elim (fun h => h ▸ he) .asserted
     | derived hB _ ih => exact .derived hB ih

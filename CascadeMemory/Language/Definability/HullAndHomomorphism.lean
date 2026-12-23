@@ -2,13 +2,12 @@ import Cascade.Family.Hull
 import Cascade.Language.Canonical
 
 /-!
-# The hull and extremal decision: two instances of the bracket theorem
+# The hull and extremal decision are independent
 
-The two searches at the hull (`Cascade.Family.twoSearch_exact_iff`) are the bracket theorem for inclusion and every
-question monotone along it.  Extremal decision (`extremal_decision`) is the bracket theorem for the homomorphism
-preorder, asked only about positive existential sentences.  Neither is a case of the other: over `{R(0)}, {R(1)}` one
-member decides every positive existential sentence, though neither the union nor the intersection is a member, and
-"`0` is in the set" is monotone along inclusion but is no positive existential sentence.
+Over the interpretations with extents `{0}` and `{1}` of one unary relation, the first decides every positive
+existential sentence, both "everywhere" and "somewhere", though neither the union nor the intersection of the two
+extents is one of them; and "`0` is in the set" is monotone along inclusion but is no positive existential sentence
+(`hull_extremal_independent`).
 -/
 
 set_option autoImplicit false

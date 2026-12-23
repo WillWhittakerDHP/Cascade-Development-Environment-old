@@ -1,7 +1,7 @@
 import Cascade.Answer.StandinCandidates
 
 /-!
-# One procedure for every reading of the endpoints of a stand-in route question
+# Presuppositions on the endpoints of a stand-in route question
 
 A reading of the endpoint lists is a condition `pre` on the slots present in a completion: the route question is
 `inapplicable` where it fails and answered by the gated route where it holds.  For a condition that more present slots
@@ -13,8 +13,7 @@ side is present" are two such conditions, and give the two routes `standinExec` 
 (`standinExec_eq`, `standinCandidatesExec_eq`).
 
 A witness triple is a set of possible answers with a completion for each (`Witnesses.poss`), and joining triples joins
-the sets.  `Form.Pres.Tally` is joined in the same way and is not such a set: its third component records that some
-alternative is outside the supported class, not that `inapplicable` is possible.
+the sets (`Witnesses.poss_join`).
 -/
 
 set_option autoImplicit false

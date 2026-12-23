@@ -13,12 +13,11 @@ meets, and with infinitely many open tuples they are the family of no set of cla
 premises: none if its conclusion is positive, at most one distinct if it is negative (`Rule.horn_toClause_iff`,
 `Rule.polInf_mem_of_horn`).
 
-Two limits, both for the positive orientation, along which every atom rises.  "Exactly one of two" and "at most one
+For the positive orientation, along which every atom rises, "exactly one of two" and "at most one
 of two" satisfy the same clauses Horn along it, although "one of the two" holds throughout the first only
 (`Boundary.exactlyOne_atMostOne_horn_iff`, `Boundary.either_exactlyOne_not_atMostOne`).  Closed-world premises are
 not in general expressible by clauses Horn along it: with `R(0) → R(2)` and `R(1) → R(2)`, "every tuple that holds is
-derivable from the facts among `R(0)`, `R(1)` that hold" is not (`Boundary.closedWorld_not_horn`).  Neither limit
-extends to the opposite orientation, along which `R(0) ∨ R(1)` and `¬R(2) ∨ R(0) ∨ R(1)` are Horn.
+derivable from the facts among `R(0)`, `R(1)` that hold" is not (`Boundary.closedWorld_not_horn`).
 -/
 
 set_option autoImplicit false
@@ -247,6 +246,12 @@ theorem closedWorld_not_horn : ¬ ∃ base lo up, ∃ Cs : Set (Clause sig ℕ),
   refine h2 (fun _ _ => False) ?_ ?_
   · rintro _ (rfl | rfl) h <;> simp at h
   · rintro r es ⟨⟨rfl, rfl | rfl⟩, h⟩ <;> simp [polInf, mk] at h
+
+theorem either_horn_falling :
+    let either : Clause sig ℕ := [⟨true, (true, [0])⟩, ⟨true, (true, [1])⟩]
+    either.Horn (fun _ => false) ∧ Clause.Horn (fun _ => false) (⟨false, (true, [2])⟩ :: either) ∧
+      ¬ either.Horn fun _ => true := by
+  simp [Clause.Horn, Literal.Rises]
 
 end Boundary
 

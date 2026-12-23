@@ -15,6 +15,7 @@ set_option autoImplicit false
 
 namespace Cascade.Dynamics.Composition
 open Cascade.Dynamics.Runs Cascade.Histories.JointReturns
+open Bisimulation (LTS)
 
 variable {X Y L : Type}
 

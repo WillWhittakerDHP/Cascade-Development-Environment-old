@@ -4,9 +4,7 @@ import CascadeMemory.Records.Determination.AcyclicRecords
 # Three pairwise consistent records without a common law
 
 Of three bits each pair is recorded, and in each record the two values disagree, either way with probability `1 / 2`.
-The records agree on every single bit, and no nonnegative law has all three: three bits cannot disagree pairwise.  This is the
-smallest cycle of `compatible_records_extend_iff`; `Cascade.Assembly.CyclicMarginals.cyclic` is the same
-obstruction without weights.
+The records agree on every single bit, and no nonnegative law has all three (`compatible_no_law`).
 -/
 
 set_option autoImplicit false
@@ -26,10 +24,10 @@ theorem compatible_no_law : CompatibleTables pair table ∧
   have key : ∀ ω, μ ω = 0 := fun ω => by
     obtain ⟨j, hj⟩ : ∃ j, ∀ a b : pair j, ω a = ω b := by revert ω; decide +kernel
     have ht : table j (res (pair j) ω) = 0 := if_neg fun ⟨a, b, hab⟩ => hab (hj a b)
-    have := (congrFun (h j) _).trans ht
+    have := (record_apply _ _ _).symm.trans ((congrFun (h j) _).trans ht)
     simpa using (Finset.sum_eq_zero_iff_of_nonneg fun ω' _ => by split <;> simp [h0]).1 this ω (Finset.mem_univ _)
   have := congrFun (h 0) fun a => decide (a.1 = 1)
   rw [show table 0 (fun a => decide (a.1 = 1)) = 1 / 2 by decide +kernel] at this
-  simp [record, key] at this
+  simp [record_apply, key] at this
 
 end Cascade.Records.Determination.ThreeDisagreeingBits

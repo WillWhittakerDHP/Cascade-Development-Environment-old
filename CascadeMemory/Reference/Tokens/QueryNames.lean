@@ -4,9 +4,8 @@ import CascadeMemory.Reference.Tokens.Identification
 # A question names bearers too
 
 The verdict is invariant when candidates, supplier, constraints, laws and question are renamed by one permutation of
-the bearers (`BearerRenaming.semanticAnswerA_ren`).  A bearer that only the question names, and that is no
-candidate of any description, is among the bearers renamed: carrying the candidate 0 to 5 while the question
-already asks about 5 merges two names and changes the verdict, with no defect in the semantics.
+the bearers (`BearerRenaming.semanticAnswerA_ren`).  Carrying the candidate 0 to 5 while the question already asks about
+bearer 5 merges two names and changes the verdict (`merging_question_name_changes_answer`).
 -/
 
 set_option autoImplicit false

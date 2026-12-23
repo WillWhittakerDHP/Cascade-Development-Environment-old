@@ -1,19 +1,29 @@
 import CascadeMemory.Withdrawal.Partners.Equivalence
 import CascadeMemory.Inquiry.Schema.Residual
+import CascadeMemory.FutureTests.Calculus.Saturation
 
 /-!
-# A008 critic-1: functional and total left sides in `ft486vyz`
+# Functional and total left sides
 
-Research Lean (critic-1, commission A008). For functional left sides (graphs of maps
-`f : U → T`) the necessity half of `profileEq_imp_iff_subset_unionClosure` fails: the exact
-criterion is saturation for the profile partition (`Sat`), strictly weaker than union-closure.
-For total left sides the criterion is union-closure plus `univ`.
+For functional left sides (graphs of maps `f : U → T`) on a nonempty reading type the necessity half of
+`profileEq_imp_iff_subset_unionClosure` fails.  The exact criterion (`profileEq_imp_iff_sat_functional`) is that every
+member of `𝒮'` is a union of cells of the partition of `T` by membership in the members of `𝒮`
+(`Cascade.FutureTests.Calculus.Saturated`), which is weaker than being a union of members of `𝒮`
+(`sat_of_mem_unionClosure`), and strictly so (`functional_needs_less`).  Total left sides always agree on `univ`
+(`total_univ_free`); their criterion is in `Withdrawal/Partners/TotalSides.lean`.
+
+Among functional sides, equivalence for one partner class can survive embedding although the criterion of
+`sufficient_after_embedding_iff` fails (`functional_embedding_survives`).
+
+`Saturated` differs from the saturation of an interface triple (`Cascade.Relational.RightSat`,
+`Cascade.Relational.LeftSat`), which asks that a relation be closed under equality of interface values.
 -/
 
 namespace Cascade.Withdrawal.Partners.Limits
 
 open Set Partners
 open Inquiry.Schema.Bridge.Residual (graph)
+open FutureTests.Calculus (Saturated)
 
 variable {U T V : Type*}
 
@@ -21,43 +31,28 @@ variable {U T V : Type*}
 `fun u t => f u = t`. -/
 
 theorem hits_graph (f : U → T) (u : U) (S : Set T) : Hits (graph f) u S ↔ f u ∈ S :=
-  ⟨fun ⟨t, ht, h⟩ => h ▸ ht, fun h => ⟨f u, h, rfl⟩⟩
+  ⟨fun ⟨_, h, ht⟩ => h ▸ ht, fun h => ⟨f u, rfl, h⟩⟩
 
-/-- `S'` is a union of cells of the partition of `T` by membership in the members of `𝒮`; this is
-`Cascade.FutureTests.Calculus.Saturated`.  It is not the saturation of an interface triple (`Cascade.Relational.RightSat`,
-`Cascade.Relational.LeftSat`), which asks that a relation be closed under equality of interface values. -/
-def Sat (𝒮 : Set (Set T)) (S' : Set T) : Prop :=
-  ∀ t t', (∀ S ∈ 𝒮, t ∈ S ↔ t' ∈ S) → (t ∈ S' ↔ t' ∈ S')
-
-/-- **Functional left sides: refinement is saturation.** -/
 theorem profileEq_imp_iff_sat_functional [Nonempty U] (𝒮 𝒮' : Set (Set T)) :
     (∀ f f' : U → T, ProfileEq 𝒮 (graph f) (graph f') → ProfileEq 𝒮' (graph f) (graph f')) ↔
-      ∀ S' ∈ 𝒮', Sat 𝒮 S' := by
+      ∀ S' ∈ 𝒮', Saturated 𝒮 S' := by
   constructor
-  · intro h S' hS' t t' htt'
+  · intro h S' hS' t t' htt' ht
     obtain ⟨u0⟩ := ‹Nonempty U›
-    have := h (fun _ => t) (fun _ => t') (by
-      intro u S hS
-      rw [hits_graph, hits_graph]
-      exact htt' S hS) u0 S' hS'
-    rwa [hits_graph, hits_graph] at this
+    have := h (fun _ => t) (fun _ => t') (fun u S hS =>
+      (hits_graph (fun _ => t) u S).trans ((htt' S hS).trans (hits_graph (fun _ => t') u S).symm)) u0 S' hS'
+    exact (hits_graph _ u0 S').1 (this.1 ((hits_graph _ u0 S').2 ht))
   · intro h f f' hp u S' hS'
-    rw [hits_graph, hits_graph]
-    exact h S' hS' (f u) (f' u) (fun S hS => by
-      have := hp u S hS
-      rwa [hits_graph, hits_graph] at this)
+    have e : ∀ S ∈ 𝒮, f u ∈ S ↔ f' u ∈ S := fun S hS =>
+      (hits_graph f u S).symm.trans ((hp u S hS).trans (hits_graph f' u S))
+    exact (hits_graph f u S').trans
+      (Iff.trans ⟨h S' hS' _ _ e, h S' hS' _ _ fun S hS => (e S hS).symm⟩ (hits_graph f' u S').symm)
 
 theorem sat_of_mem_unionClosure {𝒮 : Set (Set T)} {S' : Set T} (h : S' ∈ UnionClosure 𝒮) :
-    Sat 𝒮 S' := by
+    Saturated 𝒮 S' := by
   obtain ⟨F, hF, rfl⟩ := h
-  intro t t' htt'
-  simp only [mem_sUnion]
-  exact ⟨fun ⟨A, hA, ht⟩ => ⟨A, hA, (htt' A (hF hA)).1 ht⟩,
-    fun ⟨A, hA, ht⟩ => ⟨A, hA, (htt' A (hF hA)).2 ht⟩⟩
+  exact fun t t' htt' ⟨A, hA, ht⟩ => ⟨A, hA, (htt' A (hF hA)).1 ht⟩
 
-/-- **Witness: union-closure is not necessary for functional sides.** On `Bool`, agreement on
-`{{true}}` forces agreement on `{{false}}` for all functional left sides, although
-`{false} ∉ UnionClosure {{true}}`; for arbitrary relations it does not (fibres `{false}`, `∅`). -/
 theorem functional_needs_less :
     (∀ f f' : Unit → Bool, ProfileEq {{true}} (graph f) (graph f') →
         ProfileEq {{false}} (graph f) (graph f')) ∧
@@ -77,13 +72,10 @@ theorem functional_needs_less :
   · intro h
     have := h (fun _ t => t = false) (fun _ _ => False) (by
       rintro u S rfl
-      simp [Hits]) () {false} rfl
-    simp [Hits] at this
+      simp [FutureTests.Calculus.Hit]) () {false} rfl
+    simp [FutureTests.Calculus.Hit] at this
 
-/-- **Embedding, functional sides: sufficiency survives where the card's criterion fails.**
-Partner class `{Rt}` (tests `{true}` and `∅`), middle relation the identity, downstream partner
-`{R0}` (test `{false}`). Every functional pair equivalent for `{Rt}` stays equivalent after
-embedding, yet `Pre id {false} = {false}` is not in the union-closure of the tests. -/
+/-- The partner isolating `t = true`; its tests are `{true}` and `∅`. -/
 def Rt : Bool → Bool → Prop := fun t v => t = true ∧ v = true
 
 theorem functional_embedding_survives :
@@ -96,8 +88,9 @@ theorem functional_embedding_survives :
   · intro f f' hp
     rw [pequiv_embed_iff, pequiv_iff_profileEq]
     intro u S hS
-    have ht := hp u {t | Rt t true} ⟨Rt, rfl, true, rfl⟩
-    rw [hits_graph, hits_graph] at ht ⊢
+    have ht := (hits_graph f u _).symm.trans
+      ((hp u {t | Rt t true} ⟨Rt, rfl, true, rfl⟩).trans (hits_graph f' u _))
+    refine (hits_graph f u S).trans (Iff.trans ?_ (hits_graph f' u S).symm)
     simp only [Rt, mem_setOf_eq, and_true] at ht
     obtain ⟨_, ⟨R', hR', rfl⟩, v, rfl⟩ := hS
     rw [mem_singleton_iff] at hR'
@@ -115,7 +108,6 @@ theorem functional_embedding_survives :
     subst hR
     simp [Rt] at hfA
 
-/-- Total left sides: union-closure is necessary except for `univ`, which every total side hits. -/
 theorem total_univ_free (𝒮 : Set (Set T)) (L L' : U → T → Prop)
     (hL : ∀ u, ∃ t, L u t) (hL' : ∀ u, ∃ t, L' u t) (hp : ProfileEq 𝒮 L L') :
     ProfileEq (insert univ 𝒮) L L' := by
@@ -123,7 +115,7 @@ theorem total_univ_free (𝒮 : Set (Set T)) (L L' : U → T → Prop)
   rcases hS with rfl | hS
   · obtain ⟨t, ht⟩ := hL u
     obtain ⟨t', ht'⟩ := hL' u
-    exact ⟨fun _ => ⟨t', trivial, ht'⟩, fun _ => ⟨t, trivial, ht⟩⟩
+    exact ⟨fun _ => ⟨t', ht', trivial⟩, fun _ => ⟨t, ht, trivial⟩⟩
   · exact hp u S hS
 
 end Cascade.Withdrawal.Partners.Limits

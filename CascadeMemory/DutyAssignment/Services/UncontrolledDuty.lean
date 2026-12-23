@@ -1,18 +1,17 @@
 import CascadeMemory.DutyAssignment.Services.Control
 
 /-!
-# A sound, clearing rule need not be a duty anyone can discharge
+# A sound, clearing rule need not be dischargeable
 
-A rule on a bearer's facts is a test.  A contract quotient must also be implementable: met through the outputs its
-component controls, whatever the inputs (`Dischargeable`).  Soundness, clearing and location do not mention control.
+On one coordinate, the rule "it is false" is sound and clearing for the service "it is false", whoever sets the
+coordinate; its bearer can discharge it exactly when the bearer sets the coordinate
+(`sound_clearing_dischargeable_iff`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.DutyAssignment.Services.Division
 
-/-- On one coordinate, the rule "it is false" is sound and clearing for the service "it is false", whoever sets the
-coordinate; its bearer can discharge it exactly when the bearer is the one who sets it. -/
 theorem sound_clearing_dischargeable_iff :
     let G : Set (Unit → Bool) := {x | x () = false}
     let D : Unit → Set (Unit → Bool) := fun _ => G

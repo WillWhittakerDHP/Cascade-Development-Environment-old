@@ -14,7 +14,7 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 * `Compact.glue_iff_jd_finite`: with finite value types, on all finite windows of an arbitrary type `Q` (no
   countability), every pairwise compatible family is realized in the full product by its canonical candidate
   (`Cascade.Form.Glue.Windows.FiniteLocalSets.realized_canon_univ_of_finite`, which needs only finite local sets),
-  so gluing is the join dependency.
+  so gluing is the join dependency.  With values in `ℕ` this fails on `ℝ` (`Uncountable.real_univ_not_glue`).
 -/
 
 set_option autoImplicit false
@@ -23,7 +23,6 @@ namespace Cascade.Form.Splits.LocalHull
 
 variable {ι J : Type} {X : ι → Type}
 
-/-- The local hull relative to a carrier is reconstruction after extraction. -/
 theorem inter_hull_eq_R (u : J → Set ι) (Γ D : Set (∀ i, X i)) :
     Γ ∩ H u D = Agreement.Rejoining.Reconstruction.R Γ (fun j => Glue.Windows.JoinDependency.res (V := X) (u j))
       (Agreement.Rejoining.Reconstruction.E (fun j => Glue.Windows.JoinDependency.res (V := X) (u j)) D) := by
@@ -38,7 +37,6 @@ theorem inter_hull_eq_R (u : J → Set ι) (Γ D : Set (∀ i, X i)) :
     obtain ⟨d, hd, e⟩ := h j
     exact ⟨d, hd, (proj_eq_iff _ _ _).1 e.symm⟩
 
-/-- Window-local presentability on `Γ` is recovery `R (E A) = A` of `A = C ∩ Γ` with carrier `Γ`. -/
 theorem relLocal_iff_recovery (u : J → Set ι) (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Agreement.Rejoining.Reconstruction.R Γ (fun j => Glue.Windows.JoinDependency.res (V := X) (u j))
@@ -54,7 +52,6 @@ open Glue.Windows.JoinDependency Agreement.Rejoining.Factorization Agreement.Rej
 
 variable {Q : Type} {V : Q → Type}
 
-/-- **Finite value types: gluing is the join dependency on all finite windows of any type.** -/
 theorem glue_iff_jd_finite [∀ p, Finite (V p)] (S : Set (∀ p, V p)) :
     Glue S (W (Q := Q)) ↔ JD S W := by
   classical
@@ -62,7 +59,6 @@ theorem glue_iff_jd_finite [∀ p, Finite (V p)] (S : Set (∀ p, V p)) :
   exact ⟨fun h => h.1, fun h => ⟨h, Glue.Windows.FiniteLocalSets.free_of_finite_windows_values
     Glue.Windows.FiniteLocalSets.W_directed W_cover S⟩⟩
 
-/-- Instance: Boolean values on the uncountable `ℝ` (contrast `Uncountable.real_univ_not_glue`). -/
 theorem real_bool_univ_glue : Glue (V := fun _ : ℝ => Bool) Set.univ W :=
   (glue_iff_jd_finite Set.univ).2 fun g _ => ⟨g, trivial, fun _ _ => rfl⟩
 

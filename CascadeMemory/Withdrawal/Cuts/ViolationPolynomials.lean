@@ -6,12 +6,12 @@ import Mathlib.Algebra.MvPolynomial.Basic
 
 A side can be annotated by polynomials, with one monomial for the violations of each witness, by its violation sets, or
 by the admitting withdrawals. Addition over witnesses and multiplication across a cut are kept from polynomials to
-violation sets (`violationSets_add`, `violationSets_mul`) and from violation sets to withdrawals
-(`generated_iUnion`, `generated_union_union`), where they are union and intersection. Two families of
-violation sets have the same admitting withdrawals exactly when every member of either contains a member of the other
-(`generated_eq_iff`); this identifies `a + ab` with `a`, which violation sets distinguish. For finite sides and finite
-violation sets, composed admission is read from the matrix product of the two sides' polynomials
-(`composed_iff_mem_generated`).
+violation sets (`violationSets_add`, `violationSets_mul`) and from violation sets to withdrawals (`generated_iUnion`,
+`generated_union_union`), where they are union and intersection. Two families of violation sets have the same admitting
+withdrawals exactly when every member of either contains a member of the other (`generated_eq_iff`); this identifies
+`a + ab` with `a`, which violation sets distinguish, as they identify `2a` with `a`, which polynomials distinguish
+(`polynomial_violationSets_withdrawals_strict`). For finite sides and finite violation sets, composed admission is read
+from the matrix product of the two sides' polynomials (`composed_iff_mem_generated`).
 -/
 
 set_option autoImplicit false
@@ -73,7 +73,7 @@ theorem violationSets_mul (p q : MvPolynomial C ℕ) :
   classical
   ext A
   simp only [violationSets, mem_support_iff, coeff_mul, ne_eq, Finset.sum_eq_zero_iff, not_forall, Nat.mul_eq_zero,
-    not_or, Finset.mem_antidiagonal, mem_image2, mem_ofPred_eq]
+    not_or, Finset.HasAntidiagonal.mem_antidiagonal, mem_image2, mem_ofPred_eq]
   have hs (m n : C →₀ ℕ) : ((m + n).support : Set C) = ↑m.support ∪ ↑n.support := by
     ext c; simp [Finsupp.add_apply, ← not_and_or]
   constructor
@@ -108,7 +108,6 @@ theorem violationSets_entry {S T U : Type*} [Fintype S] [DecidableEq T] [Decidab
     (v : S → Finset C) (t : T) (u : U) : violationSets (entry σ q v t u) = VS σ q (fun x => v x) t u := by
   ext A; simp [entry, violationSets_sum, violationSets_prod_X, VS, eq_comm, and_assoc]
 
-/-- The matrix product of the two sides' polynomials determines the composed admission at every withdrawal. -/
 theorem composed_iff_mem_generated {XL XR T U V : Type*} [Fintype XL] [Fintype XR] [Fintype T] [DecidableEq T]
     [DecidableEq U] [DecidableEq V] (σL : XL → T) (qL : XL → U) (vL : XL → Finset C) (σR : XR → T) (qR : XR → V)
     (vR : XR → Finset C) (u : U) (v : V) (D : Set C) :
@@ -118,12 +117,11 @@ theorem composed_iff_mem_generated {XL XR T U V : Type*} [Fintype XL] [Fintype X
     Composed, admS_iff_VS, Finset.mem_univ, iUnion_true, mem_iUnion]
   rfl
 
-/-- `a + ab` and `a` have different violation sets and the same admitting withdrawals; `2a` and `a` are different
-polynomials with the same violation sets. -/
 theorem polynomial_violationSets_withdrawals_strict :
     let a : MvPolynomial Bool ℕ := X false
     let b : MvPolynomial Bool ℕ := X true
-    (violationSets (a + a * b) ≠ violationSets a ∧ Generated (violationSets (a + a * b)) = Generated (violationSets a)) ∧
+    (violationSets (a + a * b) ≠ violationSets a ∧
+        Generated (violationSets (a + a * b)) = Generated (violationSets a)) ∧
       a + a ≠ a ∧ violationSets (a + a) = violationSets a := by
   intro a b
   refine ⟨?_, fun h => ?_, by rw [violationSets_add, union_self]⟩

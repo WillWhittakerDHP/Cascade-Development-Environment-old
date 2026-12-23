@@ -8,9 +8,11 @@ import CascadeMemory.Inquiry.DisturbingTests.ListReplacement
 Suppose the effects keep together any two states on which all tests read the same. Effects that keep each reading, or
 replace it by a constant, do so. Then a list that performs each test while its reading is still the original one
 refines every strategy (`run_eq_of_recorded_first`). Without that condition on effects it need not: a test may expose
-hidden states to a test already performed (`Expose`). Even when a list is greatest, as "passive, then force" is for two
-valves, another order may not be, and on some states a strategy may need fewer tests than any list that settles the same
-question (`Valves.precedence`).
+hidden states to a test already performed (`Expose`).
+
+For two valves "passive, then force" refines every strategy, and "force, then passive" does not refine the passive
+reading. Whether the valves are in series with flow is settled by a strategy that performs one test if there is no flow
+and two otherwise, and by no list of fewer than two (`Valves.precedence`).
 -/
 
 set_option autoImplicit false
@@ -42,8 +44,7 @@ end Model
 namespace Expose
 
 /-- States are a mode and a hidden bit. `none` reads the mode and changes nothing. `some b` reads nothing, moves the
-hidden bit into the mode if the mode was `b`, and otherwise erases both. So only the reading of `none` is ever altered,
-and `none` can be performed before the tests that alter it. -/
+hidden bit into the mode if the mode was `b`, and otherwise erases both. -/
 def model : Model (Bool × Bool) (Option Bool) Bool where
   read
     | none, x => x.1
@@ -79,9 +80,6 @@ open DisturbingSteps.Examples.Valves
 /-- Two valves in series or in parallel, read passively or forced. -/
 def model : Model VX VExp Bool := ⟨vObs, vEff⟩
 
-/-- "Passive, then force" refines every strategy, and "force, then passive" does not refine the passive reading. Whether
-the valves are in series with flow is settled by a strategy that stops after one test if there is no flow and never
-performs more than two, and by no list of fewer than two. -/
 theorem precedence :
     (∀ t, model.Refines (fun _ => True) (preset [.passive, .force true false]) t) ∧
     ¬ model.Refines (fun _ => True) (preset [.force true false, .passive]) (preset [.passive]) ∧
@@ -101,7 +99,7 @@ theorem precedence :
     · exact h₂
     · exact congrArg (flow · a b) h₁
   · exact absurd (h (true, true, true) (true, false, false) trivial trivial rfl) (by decide)
-  · refine ⟨.ask .passive fun y => if y then preset [.force true false] else .stop,
+  · refine ⟨.ask .passive fun y => if y then preset [.force true false] else .done (),
       (separates_iff_resolves _ _ _).2 fun x x' _ _ => ?_, by decide⟩
     revert x x'
     decide

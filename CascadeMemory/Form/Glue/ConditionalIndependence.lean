@@ -4,9 +4,9 @@ import CascadeMemory.Form.Glue.JoinInterface
 # The ear conditions are one conditional independence
 
 For `j ∈ R`, conditions (a) and (b) of `Cascade.Form.Glue.JoinInterface.ear_step` together are
-equivalent to a single possibilistic conditional-independence statement: whenever `s` and `t`
-lie in the same class of the join interface `ker (v i) ⊔ ker (v j)`, some case `u` carries the
-`i`-reading of `s` and the joint `R`-reading of `t`. (`u` then lies in the same join class.)
+equivalent to a single possibilistic conditional independence, an embedded multivalued dependency
+(`ear_conditions_iff_condIndep`): whenever `s` and `t` lie in the same class of the join interface
+`ker (v i) ⊔ ker (v j)`, some case `u` carries the `i`-reading of `s` and the joint `R`-reading of `t`.
 -/
 
 namespace Cascade.Form.Glue.ConditionalIndependence
@@ -15,9 +15,6 @@ open JoinInterface Setoid
 
 variable {S : Type} {ι : Type*} {L : ι → Type} {v : ∀ i, S → L i}
 
-/-- For `j ∈ R` the two ear conditions are one embedded multivalued dependency: `v i` and the joint reading of `R` are
-independent given the join class of `i` and `j`.  The class is derived from which values occur together on the
-carrier; it need not be one of the readings or a declared overlap. -/
 theorem ear_conditions_iff_condIndep {R : Set ι} {i j : ι} (hj : j ∈ R) :
     (ker (v i) ⊔ kerOn v R = ker (v i) ⊔ ker (v j) ∧ Permute (ker (v i)) (kerOn v R)) ↔
       ∀ s t, joinSetoid v i j s t → ∃ u, v i u = v i s ∧ ∀ k ∈ R, v k u = v k t := by

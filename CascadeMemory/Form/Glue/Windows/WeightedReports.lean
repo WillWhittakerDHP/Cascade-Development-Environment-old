@@ -4,22 +4,15 @@ import Mathlib.Data.Finsupp.Order
 /-!
 # Reports that weigh the local conditions
 
-Give the conditions on each window weights instead of a set of allowed ones, finitely many of them not zero, and ask
-that marginals agree on overlaps.  The weights are nonnegative reals, natural numbers, or elements of any other
-linearly ordered cancellative monoid, not trivial, in which `a ≤ b` iff `b` is `a` plus something.  If a carrier glues
-sets of local conditions over finitely many windows, then it glues weights (`weightsGlue_of_glue`), so every sufficient
-condition for gluing carries over.  Over at least one window gluing weights still needs the join dependency
-(`jd_of_weightsGlue`); on a nonempty running-intersection order the join dependency decides both.  In general gluing
-weights and gluing sets differ: weights that agree on overlaps have supports that agree there, but compatible sets need
-not be the supports of such weights, and a carrier can glue all weights and not all sets (`weightsGlue_without_glue`).
+The conditions on each window carry weights, finitely many of them not zero, and marginals agree on overlaps.  The
+weights are nonnegative reals, natural numbers, or elements of any other linearly ordered cancellative monoid, not
+trivial, in which `a ≤ b` iff `b` is `a` plus something.  If a carrier glues sets of local conditions over finitely
+many windows, then it glues weights (`weightsGlue_of_glue`).  Over at least one window gluing weights still needs the
+join dependency (`jd_of_weightsGlue`); on a nonempty running-intersection order the join dependency decides both.  In
+general a carrier can glue all weights and not all sets (`weightsGlue_without_glue`).
 
-For any nonempty family of windows, finite or not, gluing weights splits as gluing sets does for a cover: into the join
-dependency and the claim that the same weights glue when every combination of values is allowed
-(`weightsGlue_iff_jd_and_free`).
-
-That compatible weights are those with equal marginals is an assumption here, not a result.  It suits weights that add
-up, such as probabilities and counts.  Grades that combine by maximum are not covered, since maximum has no
-cancellation, and neither are reports whose totals differ.
+For any nonempty family of windows, finite or not, weights glue iff the join dependency holds and the same weights glue
+when every combination of values is allowed (`weightsGlue_iff_jd_and_free`).
 -/
 
 set_option autoImplicit false
@@ -170,6 +163,7 @@ theorem weightsGlue_without_glue :
       exact ⟨b, decide_eq_true hy, fun p hi hj => hya p hj hi⟩
     refine ⟨s a, ⟨a, rfl⟩, fun i => ?_⟩
     obtain ⟨b, hb, h⟩ := ha i
+    show res (V := B) (U i) (s a) ∈ e i
     exact (funext fun p => h p p.2 : res (V := B) (U i) (s b) = res (U i) (s a)) ▸ of_decide_eq_true hb
   · -- only on the window `{0, 1}` are the values of the first point left out
     intro h

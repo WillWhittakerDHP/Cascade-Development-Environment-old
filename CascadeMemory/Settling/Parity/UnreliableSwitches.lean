@@ -4,8 +4,8 @@ import CascadeMemory.Settling.Parity.ForcedReadings
 # Parity when a switch reading may be inverted or stuck
 
 The switches are free, and how they are read is one of a set `E` of behaviours, independent of their states.  When each
-behaviour inverts the readings of some switches, the criterion for parity on `S` stays as it was if all behaviours in `E`
-have the same parity of inversions on `S`, and otherwise no allowance is enough (`settleable_inverted_iff`).  If any
+behaviour inverts the readings of some switches, the criterion for parity on `S` stays as it was if all behaviours in
+`E` have the same parity of inversions on `S`, and otherwise no allowance is enough (`settleable_inverted_iff`).  If any
 inversions may occur and further tests read them one by one, parity costs two readings for each switch of `S`
 (`settleable_calibrated_iff`).  If some behaviour in `E` leaves a switch of `S` stuck at one reading, no allowance is
 enough (`not_settleable_of_stuck`).
@@ -72,7 +72,8 @@ theorem settleable_calibrated_iff {A : Set (κ ⊕ κ)} :
       cases k with
       | inl k => simp [Function.update_of_ne (fun e => hk (e ▸ rfl) : k ≠ i)]
       | inr k => rfl
-    · refine ⟨(Function.update _ i _, Function.update (fun _ => false) i true), trivial, fun k hk => ?_, not_common_update_not _ hi⟩
+    · refine ⟨(Function.update _ i _, Function.update (fun _ => false) i true), trivial,
+          fun k hk => ?_, not_common_update_not _ hi⟩
       cases k with
       | inl k => obtain rfl | h := eq_or_ne k i <;> simp [*]
       | inr k => simp [Function.update_of_ne (fun e => hk (e ▸ rfl) : k ≠ i)]

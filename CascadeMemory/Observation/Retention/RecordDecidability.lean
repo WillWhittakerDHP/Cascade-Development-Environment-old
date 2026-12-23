@@ -6,10 +6,11 @@ import Mathlib.Computability.Halting
 # Whether a finite record exists cannot be decided from a program
 
 On a nonempty family closed under the admissible operations, a record that answers the present question and updates
-itself can be finite exactly when the future-answer map takes finitely many values (`exists_record_iff`).  For a finite state space given by tables the classes are computed by
-splitting (`Cascade.Dynamics.Bisimulation.approx_card_eq_csr`).  For infinitely many states no algorithm decides from
-programs for the operation and the report whether a finite record exists: not even when the state is a count of steps,
-the one operation adds one, and only the report varies (`finite_record_undecidable`).
+itself can be finite exactly when the future-answer map takes finitely many values (`exists_record_iff`).  For a
+finite state space given by tables the classes are computed by splitting
+(`Cascade.Dynamics.Bisimulation.approx_card_eq_csr`).  For infinitely many states no algorithm decides from programs
+for the operation and the report whether a finite record exists: not even when the state is a count of steps, the one
+operation adds one, and only the report varies (`finite_record_undecidable`).
 -/
 
 set_option autoImplicit false
@@ -55,6 +56,7 @@ theorem finite_record_undecidable :
       (Set.range_subset_iff.2 fun n => ?_)
     rcases le_total n k with hn | hn
     · exact ⟨n, hn, rfl⟩
-    · refine ⟨k, Set.self_mem_Iic, funext fun w => propext (iff_of_false (stop _ (run _ _)) (stop _ (hn.trans (run _ _))))⟩
+    · refine ⟨k, Set.self_mem_Iic, funext fun w =>
+        propext (iff_of_false (stop _ (run _ _)) (stop _ (hn.trans (run _ _))))⟩
 
 end Cascade.Observation.Retention

@@ -4,9 +4,10 @@ import CascadeMemory.Organization.Redescription.LeafSplit
 # A split that keeps the list of connections can change an answer
 
 `full_split_fields` finds, for each completion of the coarse presentation, a fine one with the same answers, by joining
-every pair of leaves that lie over a connection.  A fine completion whose connections correspond one to one to the coarse
-ones cannot always do this.  With one connection, into the only leaf of the whole that is split, every leaf of that whole
-has an incoming connection; after the split it has two leaves, and one connection does not reach both.
+every pair of leaves that lie over a connection.  A fine completion whose connections correspond one to one to the
+coarse ones cannot always do this (`no_list_exact_fine_partner`).  With one connection, into the only leaf of the whole
+that is split, every leaf of that whole has an incoming connection; after the split it has two leaves, and one
+connection does not reach both.
 -/
 
 set_option autoImplicit false

@@ -14,10 +14,10 @@ open Cascade.Inquiry.ChangeVersusRevision (before lawful present)
   (`present_sufficient_iff`).
 * Finitely many views that separate the attributions within a finite `S` have at least `|S|` local values in all
   (`separates_card`).
-* Under repair and installation, one further step of role observation separates configurations (`one_step_separates`);
-  under repairs alone a constituent in no role is invisible (`shelf_invisible_under_repairs`).
-* Role-addressed repair does not commute with installation (`repairRole_install_not_comm`): commutation is a property
-  of constituent-addressed operations, not of "condition versus organization".
+* With at least one role and nontrivial conditions, configurations that agree in role state now and after every single
+  repair or installation are equal (`one_step_separates`); under repairs alone a constituent in no role is invisible
+  (`shelf_invisible_under_repairs`).
+* Role-addressed repair does not commute with installation (`repairRole_install_not_comm`).
 -/
 
 set_option autoImplicit false
@@ -26,7 +26,6 @@ namespace Cascade.Inquiry.ChangeVersusRevision
 
 variable {W : Type}
 
-/-- For a law that is not reflexive, `change_explains_of_revision_fails_irrefl` shows the failure at the empty law. -/
 theorem change_explains_revision_iff_refl (τ : W → W → Prop) :
     (∀ A B : Set W, (∃ φ, revise A φ = B) → ∃ φ, update τ A φ = B) ↔ ∀ w, τ w w := by
   constructor
@@ -43,12 +42,9 @@ theorem change_explains_revision_iff_refl (τ : W → W → Prop) :
     · intro hw; exact hw.2
     · intro hw; exact ⟨⟨w, hw.1, hr w⟩, hw⟩
 
-/-- `revise` (expansion) is pointwise as well as `update`. -/
 theorem revise_union (A B φ : Set W) : revise (A ∪ B) φ = revise A φ ∪ revise B φ :=
   Set.union_inter_distrib_right A B φ
 
-/-- **The present determines the effect of every later ground about the past exactly when the law
-is backward-deterministic.** -/
 theorem present_sufficient_iff (τ : W → W → Prop) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ → H' ⊆ lawful τ → present H = present H' →
         ∀ ψ : Set W, present (H ∩ before ψ) = present (H' ∩ before ψ)) ↔
@@ -78,8 +74,6 @@ theorem present_sufficient_iff (τ : W → W → Prop) :
     intro H H' hH hH' hp ψ
     exact Set.Subset.antisymm (key H H' hH hH' hp ψ) (key H' H hH' hH hp.symm ψ)
 
-/-- The book-and-magazine law is not backward-deterministic: this is exactly why
-`Examples.BookTable.present_forgets_past` can occur under it. -/
 theorem Table.onlyBook_not_backward :
     ¬ ∀ w v w' : Examples.BookTable.C,
       Examples.BookTable.onlyBook w w' → Examples.BookTable.onlyBook v w' → w = v := by
@@ -93,7 +87,6 @@ namespace Cascade.Organization.Views
 
 variable {W ι : Type} {L : ι → Type}
 
-/-- Isolation injects the admissible conditions into the disjoint union of the vocabularies. -/
 theorem isolating_injects (S : Set W) (v : ∀ i, W → L i) (h : ∀ w ∈ S, Isolates S v w) :
     ∃ f : S → Σ i, L i, Function.Injective f := by
   choose c hc using h
@@ -105,8 +98,7 @@ theorem isolating_injects (S : Set W) (v : ∀ i, W → L i) (h : ∀ w ∈ S, I
     have := hv; revert this; rw [hi]; intro e; exact eq_of_heq e
   exact Subtype.ext (hc y hy x hx e)
 
-/-- **Cost of separation**: a separating family of views has at least `|S|` local values in all. -/
-theorem separates_card [Finite W] [Finite ι] [∀ i, Finite (L i)] (S : Set W)
+theorem separates_card [Finite ι] [∀ i, Finite (L i)] (S : Set W)
     (v : ∀ i, W → L i) (h : Separates S v) : S.ncard ≤ Nat.card (Σ i, L i) := by
   obtain ⟨f, hf⟩ := isolating_injects S v ((separates_iff_isolating S v).mp h)
   rw [← Nat.card_coe_set_eq]
@@ -124,8 +116,6 @@ theorem repairRole_install_not_comm :
   have := congrArg (fun σ : Examples.Pump.Cfg => σ.cond 0) h
   simp [repairRole, repair, install, Examples.Pump.start] at this
 
-/-- **Under {repair, install}, one step of role observation separates configurations**: the full
-configuration (occupancy, conditions) is the coarsest sufficient summary. -/
 theorem one_step_separates [DecidableEq R] [DecidableEq K] [Nontrivial V] (r₀ : R)
     (σ σ' : Config R K V) (h0 : roleState σ = roleState σ')
     (hrep : ∀ k v, roleState (repair k v σ) = roleState (repair k v σ'))
@@ -150,7 +140,6 @@ theorem one_step_separates [DecidableEq R] [DecidableEq K] [Nontrivial V] (r₀ 
 def runRepairs [DecidableEq K] (σ : Config R K V) (w : List (K × V)) : Config R K V :=
   w.foldl (fun s kv => repair kv.1 kv.2 s) σ
 
-/-- Under repairs alone, a constituent on the shelf is invisible at role level. -/
 theorem shelf_invisible_under_repairs [DecidableEq K] (σ σ' : Config R K V)
     (ho : σ.occ = σ'.occ) (hc : ∀ r, σ.cond (σ.occ r) = σ'.cond (σ.occ r))
     (w : List (K × V)) : roleState (runRepairs σ w) = roleState (runRepairs σ' w) := by
@@ -166,9 +155,6 @@ theorem shelf_invisible_under_repairs [DecidableEq K] (σ σ' : Config R K V)
     · rw [h, Function.update_self, Function.update_self]
     · rw [Function.update_of_ne h, Function.update_of_ne h]; exact hc r
 
-/-- The pump's repaired and replaced configurations differ in occupancy, so the shelf lemma does not
-apply to them: a single constituent repair already separates them (`Pump.role_state_insufficient`).
-In the pump, constituent-addressed repairs and installations each separate the two histories. -/
 theorem Pump.repaired_replaced_occ_ne : Examples.Pump.repaired.occ ≠ Examples.Pump.replaced.occ := by
   intro h
   have := congrFun h ()

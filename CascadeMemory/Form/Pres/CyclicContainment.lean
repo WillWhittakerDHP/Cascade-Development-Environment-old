@@ -6,8 +6,8 @@ import Form.Generated
 # Isomorphic completions of a presentation whose containment does not end
 
 Isomorphic completions of a well-declared presentation are identified by renaming and isolated leaves
-(`generated_of_iso`).  When two open referents each contain the other, a leaf of one is a leaf of both, so an
-isomorphism does not see which of them owns it, and the identification does.
+(`generated_of_iso`).  When two open referents each contain the other, a leaf of one is a leaf of both, and completions
+that differ in which of them owns it can be isomorphic and not so identified (`iso_not_generated`).
 -/
 
 set_option autoImplicit false
@@ -15,7 +15,6 @@ set_option autoImplicit false
 namespace Cascade.Form.Pres
 open _root_.Form _root_.Form.Pres Language Language.Completions
 
-/-- Leaf `7` with a loop, owned by `1` or by `2`. -/
 theorem iso_not_generated :
     let P : Pres := ⟨[1, 2], [(1, 2), (2, 1)], [1, 2], [], [], [], [], []⟩
     let G (o : ℕ) : Comp := ⟨[7], fun a => if a = 7 then some o else none, [(7, 7)]⟩

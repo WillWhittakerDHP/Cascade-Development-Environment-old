@@ -3,16 +3,16 @@ import CascadeMemory.Choice.Transversal.Compactness
 import Mathlib.Order.Filter.Ultrafilter.Basic
 
 /-!
-# What certifying every target requires
+# Traps for inquiries that end in a chosen cell
 
 `FindsCells` makes every locally certified target answerable.  If some law is admitted, it fails exactly when, for
 some choice of finitely many readings at each law, a family of sets of admitted laws keeps every inquiry from
-finishing (`findsCells_iff_no_trap`): a condition on laws and readings that mentions no inquiry.  With countably many
-readings allowed, `FindsCells` is also necessary for every locally certified target to be answerable.  With
-uncountably many it is not: when the laws are the countable subsets of an uncountable set and the readings ask for
-membership, each locally certified target depends on finitely many readings (`CountableSets`).  And a closed record
-with countably many readings, though it gives an inquiry for each such target, bounds no number of readings
-(`LengthFirst`).
+finishing (`findsCells_iff_no_trap`).  With countably many readings allowed, `FindsCells` is also necessary for every
+locally certified target to be answerable (`findsCells_iff_forall_answers`).  With uncountably many it is not: when the
+laws are the countable subsets of an uncountable set and the readings ask for membership, each locally certified target
+is answerable (`CountableSets.answers_of_locallyCertified`) and `FindsCells` fails (`CountableSets.not_findsCells`).  A
+closed record with countably many readings, though it gives an inquiry for each such target, bounds no number of
+readings (`LengthFirst`).
 -/
 
 set_option autoImplicit false

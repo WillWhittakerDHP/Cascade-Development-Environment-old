@@ -27,7 +27,7 @@ theorem exists_tree_run_eq_iff (M : Model X E Y) (M' : Model X E Y')
     obtain ⟨t', ht'⟩ := this [] Set.univ fun _ _ _ _ => rfl
     exact ⟨t', fun x x' => ht' x trivial x' trivial⟩
   induction t with
-  | stop => exact fun _ _ _ => ⟨.stop, fun _ _ _ _ => iff_of_true rfl rfl⟩
+  | done => exact fun _ _ _ => ⟨.done (), fun _ _ _ _ => iff_of_true rfl rfl⟩
   | ask e k ih =>
     intro w C hC
     have hr : ∀ x ∈ C, ∀ x' ∈ C, M.read e (M.final w x) = M.read e (M.final w x') ↔
@@ -42,7 +42,7 @@ theorem exists_tree_run_eq_iff (M : Model X E Y) (M' : Model X E Y')
           M'.run t' (M'.effect e (M'.final w x)) = M'.run t' (M'.effect e (M'.final w x'))) := by
       by_cases hy : ∃ z ∈ C, M'.read e (M'.final w z) = y'
       · obtain ⟨z, hz, rfl⟩ := hy
-        have hf (N) (V : Type) (M : Model X N V) (w : List N) (e : N) (x : X) :
+        have hf (N V : Type) (M : Model X N V) (w : List N) (e : N) (x : X) :
             M.final (w ++ [e]) x = M.effect e (M.final w x) := by
           induction w generalizing x with
           | nil => rfl
@@ -54,7 +54,7 @@ theorem exists_tree_run_eq_iff (M : Model X E Y) (M' : Model X E Y')
         refine ⟨t', fun x hx x' hx' hxz hxz' => ?_⟩
         rw [(hr x hx z hz).2 hxz]
         simpa only [hf] using ht' x ⟨hx, hxz⟩ x' ⟨hx', hxz'⟩
-      · exact ⟨.stop, fun x hx _ _ hxy => (hy ⟨x, hx, hxy⟩).elim⟩
+      · exact ⟨.done (), fun x hx _ _ hxy => (hy ⟨x, hx, hxy⟩).elim⟩
     choose k' hk' using hk
     refine ⟨.ask e k', fun x hx x' hx' => ?_⟩
     simp only [run, List.cons.injEq, ← hr x hx x' hx']

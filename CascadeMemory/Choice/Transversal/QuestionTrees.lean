@@ -3,9 +3,10 @@ import CascadeMemory.Choice.Transversal.Allowance
 /-!
 # Bounded allowance as a choice of question tree
 
-A family is settleable within an allowance iff some question tree within the same access and allowance splits every part
-without a common acceptable response on the route that part follows.  Over a finite family the minimal such parts are
-enough, so they determine which question trees succeed.
+When a response is available, a family is settleable within an allowance iff some question tree within the same access
+and allowance splits every nonempty part without a common acceptable response on the route that part follows
+(`settleable_iff_exists_splitOnRoute`).  Over a finite family the minimal such parts are enough
+(`fillable_iff_splitOnRoute_obstructions`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +18,7 @@ open Settling _root_.Inquiry.Resolution Inquiry.Issues.MentionSome
 variable {X Y ι O : Type}
 
 theorem within_shape_iff {A : Set ι} : ∀ (σ : Strat ι O Y) (n : ℕ), (shape σ).Within A n ↔ σ.Within A n
-  | .stop _, _ => Iff.rfl
+  | .done _, _ => Iff.rfl
   | .ask _ _, 0 => Iff.rfl
   | .ask _ k, n + 1 => and_congr_right fun _ => forall_congr' fun o => within_shape_iff (k o) n
 
@@ -30,7 +31,7 @@ theorem settleable_iff_exists_splitOnRoute [Nonempty Y] (R : X → Y → Prop) (
 
 theorem splitOnRoute_mono (t : ι → X → O) {S T : Set X} (h : S ⊆ T) :
     ∀ τ : Strat ι O Unit, splitOnRoute t τ S → splitOnRoute t τ T
-  | .stop _, hs => hs
+  | .done _, hs => hs
   | .ask _ k, hs => hs.imp (Breaks.mono h) fun hs o ho =>
       splitOnRoute_mono t h (k o) (hs o fun x hx => ho x (h hx))
 

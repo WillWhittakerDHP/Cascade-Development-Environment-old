@@ -9,7 +9,8 @@ edits are themselves minimal is sufficient, not necessary (`exactForm_with_nonmi
 every effect lies in one exactly when at most one coordinate can vary or no coordinate has two non-actual values
 (`exactForm_forall_iff`).  Where the effect holds, original causes are the updated causes at configurations that share
 the candidate's value, and, if the values are finite, modified causes are the coordinates with an excluded value in
-every minimal exclusion certificate.
+every minimal exclusion certificate (`originalCause_iff_updatedCause_at`,
+`modifiedCause_iff_forall_minimal_exclusionCertificate`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +35,6 @@ theorem exactForm_iff :
   simp only [mem_minimal_exactCertificate_iff, updatedCause_iff_mem_minimalDefeatingEdit]
   exact ⟨fun h b hb i hi => h i ⟨b, hb, hi⟩, fun h i ⟨b, hb, hi⟩ => h b hb i hi⟩
 
-/-- Two three-valued coordinates, actually `0`, and the effect that their sum is not `2`. -/
 theorem exactForm_with_nonminimal_diff :
     let f : (Fin 2 → Fin 3) → Prop := fun x => (x 0 : ℕ) + x 1 ≠ 2
     let a : Fin 2 → Fin 3 := fun _ => 0
@@ -118,7 +118,6 @@ instance : DecidablePred f :=
   fun z => inferInstanceAs (Decidable (yval z = 0 ∨ (yval z = 1 ∧ xval z = true)))
 
 set_option synthInstance.maxSize 512 in
-/-- The second certificate observes `X = true`, by excluding `false`, together with `Y ≠ 2`. -/
 theorem minimal_edits_and_exclusions :
     (∀ b, MinimalDefeatingEdit f act b ↔ b = mk true 2 ∨ b = mk false 1) ∧
       ∀ P, Minimal (ExclusionCertifies f act) P ↔

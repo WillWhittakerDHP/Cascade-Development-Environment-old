@@ -1,12 +1,11 @@
 import Cascade.Assembly
 
 /-!
-# When a join is a join over one interface value
+# Joins over one interface value
 
-Every family of pairs is the join of its own two sides under some compatibility, membership in the family
-(`eq_join_mem`), so being a join says nothing until the compatibility is restricted or the sides are given
-independently.  Given the sides, a join is one over the values of a single interface iff its compatibility is
-difunctional between them; elsewhere it may fail to be (`join_eq_interface_iff`).
+Every family of pairs is the join of its own two sides under membership in the family (`eq_join_mem`).  Given the sides,
+a join is one over the values of a single interface iff its compatibility is difunctional between them
+(`join_eq_interface_iff`).
 -/
 
 set_option autoImplicit false

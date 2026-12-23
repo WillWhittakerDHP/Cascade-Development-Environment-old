@@ -1,15 +1,16 @@
 import Mathlib
 
-/-! Which linear questions about edge drops are determined by potential readings at a set
-of measured nodes.
+/-!
+# Linear questions about edge drops determined by potential readings
 
-A finite oriented graph: nodes `V`, edges `E`, `head tail : E → V`. Coefficients and potentials
-take values in a commutative ring `R`. A potential `φ : V → R` gives the drop `φ (head e) - φ (tail e)` on
-each edge. A linear question with coefficients `c : E → R` asks for `Σ_e c e * drop e`. Its divergence
-at `v` is `Σ_e c e * ([head e = v] - [tail e = v])`.
+A finite oriented graph has nodes `V`, edges `E` and `head tail : E → V`.  Coefficients and potentials take values in a
+commutative ring `R`.  A potential `φ : V → R` gives the drop `φ (head e) - φ (tail e)` on each edge.  A linear question
+with coefficients `c : E → R` asks for `Σ_e c e * drop e`.
 
-`determined_iff_div`: the question has one value on all potentials agreeing on `S` exactly when its
-divergence vanishes at every node outside `S`. No connectedness, sign or nonemptiness is used. -/
+The question has one value on all potentials agreeing on `S` exactly when its divergence vanishes at every node outside
+`S` (`determined_iff_div`).  On a path the divergence at an inner node is the difference of the coefficients of the two
+segments that meet there (`path_div_inner`).
+-/
 
 namespace Cascade.Observation.Recovery.PotentialReadings
 
@@ -23,7 +24,6 @@ def val (head tail : E → V) (c : E → R) (φ : V → R) : R :=
 def div (head tail : E → V) (c : E → R) (v : V) : R :=
   ∑ e, c e * ((if head e = v then 1 else 0) - (if tail e = v then 1 else 0))
 
-/-- Summation by parts: the question reads the potential through its divergence. -/
 theorem val_eq_sum_div (head tail : E → V) (c : E → R) (φ : V → R) :
     val head tail c φ = ∑ v, div head tail c v * φ v := by
   unfold val div
@@ -38,11 +38,6 @@ theorem val_sub (head tail : E → V) (c : E → R) (φ ψ : V → R) :
   rw [val_eq_sum_div, val_eq_sum_div, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl (fun v _ => by ring)
 
-/-- **Determination by readings at `S`.**  This is about linear questions and unrestricted potentials.  It says
-nothing about the values that an undetermined question can take, about questions that are not linear, or about laws
-that couple several potentials.  Between two readings with positive difference `T` across a block of two segments, one
-drop can be any value; that it lies in `[0, T]` comes from requiring nonnegative drops
-(`Assembly.Ports.SeriesParallel.share_iff`). -/
 theorem determined_iff_div (head tail : E → V) (c : E → R) (S : Set V) :
     (∀ φ ψ : V → R, (∀ v ∈ S, φ v = ψ v) → val head tail c φ = val head tail c ψ) ↔
       ∀ v ∉ S, div head tail c v = 0 := by
@@ -65,11 +60,6 @@ theorem determined_iff_div (head tail : E → V) (c : E → R) (S : Set V) :
     rw [hz] at this
     exact sub_eq_zero.mp this
 
-/-- On a series path of `n + 1` segments (nodes `0..n+1`, segment `e` from node `e` to node
-`e + 1`), the divergence at the inner node `i + 1` is `c i - c (i + 1)`. So it vanishes exactly
-when the two segments meeting there carry the same coefficient: with the path's ends measured, a
-linear question is determined by the readings iff its coefficients are constant on each block
-between consecutive measured nodes. -/
 theorem path_div_inner (n : ℕ) (c : Fin (n + 1) → R) (i : Fin n) :
     div (fun e : Fin (n + 1) => (e.succ : Fin (n + 2))) (fun e => e.castSucc) c i.succ.castSucc
       = c i.castSucc - c i.succ := by

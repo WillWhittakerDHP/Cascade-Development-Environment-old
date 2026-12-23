@@ -4,25 +4,20 @@ import Cascade.Family
 /-!
 # Rejoining views: what the finite views of a family determine
 
-A tuple whose projections to all pairs of coordinates occur in a family need not belong to the family; in two
-coordinates the same happens with the two marginals (`Cascade.Agreement.Separating.marginals_not_joint`,
-`Cascade.Family.pair_field_strict`).  This module states the operator behind such examples for any class of views.  With
-infinitely many coordinates even all finite views need not recover a family, and closedness decides whether they do.
-
-For a family `Γ` of situations `ι → α` and a class `𝒮` of index sets ("the views one may consult"), a situation
+For a family `Γ` of situations `ι → α` and a class `𝒮` of index sets, the views that may be consulted, a situation
 is **realized on `𝒮`** when each of its views in `𝒮` is the view of some member of the family.
 
-* `rejoin` — the situations realized on `𝒮`; `subset_rejoin`, `rejoin_mono`, `rejoin_idem`: a closure operator.
+* `rejoin`: the situations realized on `𝒮`; `subset_rejoin`, `rejoin_mono`, `rejoin_idem`: a closure operator.
   `Γ` is recovered from its `𝒮`-views iff `rejoin 𝒮 Γ = Γ`.
-* `rejoin_anti` — consulting more views recovers more.
-* `rejoin_eq_of_mem_univ` — if the whole index set may be consulted, every family is recovered.
-* `Parity.pairs_full_not_joint` — the parity triple: every view on two coordinates is realized, the family
-  excludes `(0,0,1)`.
-* `EventuallyFalse.finite_views_not_joint` — over `ℕ`, the all-true sequence has every *finite* view realized
-  in the family of eventually-false sequences, and is not a member: finite views recover exactly the
-  families closed under this operator, and not every family is.
-* `rejoin_field_superset`, `EventuallyFalse.field_changes` — answering from the rejoined family is an outer
-  bound (`Cascade.Answer.Field.mono`), and it can add an answer.
+* `rejoin_anti`: consulting more views recovers more.
+* `rejoin_eq_of_mem_univ`: if the whole index set may be consulted, every family is recovered.
+* `Parity.pairs_full_not_joint`: every view of `(0,0,1)` on two coordinates is realized in the parity family, which
+  excludes it.  Every triple has all its pair views realized there (`Parity.rejoin_pairs_univ`).
+* `EventuallyFalse.finite_views_not_joint`: over `ℕ`, the all-true sequence has every *finite* view realized
+  in the family of eventually-false sequences, and is not a member.
+* `rejoin_field_superset`, `EventuallyFalse.field_changes`: the field over the rejoined family contains the field over
+  the family, and can have one more answer.  For a question that reads only the coordinates of one consulted view the
+  two are equal (`rejoin_field_eq_of_reads`).
 -/
 
 namespace Cascade.Agreement.Rejoining
@@ -49,27 +44,21 @@ theorem rejoin_idem (𝒮 : Set (Set ι)) (Γ : Set (ι → α)) : rejoin 𝒮 (
   obtain ⟨r, hr, he'⟩ := hs S hS
   exact ⟨r, hr, fun i hi => (he' i hi).trans (he i hi)⟩
 
-/-- Consulting more views recovers more. -/
 theorem rejoin_anti {𝒮 𝒯 : Set (Set ι)} (h : 𝒮 ⊆ 𝒯) (Γ : Set (ι → α)) : rejoin 𝒯 Γ ⊆ rejoin 𝒮 Γ :=
   fun _ ht S hS => ht S (h hS)
 
-/-- A view realized on a larger index set is realized on a smaller one. -/
 theorem RealizedOn.mono {Γ : Set (ι → α)} {S T : Set ι} {t : ι → α} (hST : S ⊆ T) (h : RealizedOn Γ T t) :
     RealizedOn Γ S t := let ⟨s, hs, he⟩ := h; ⟨s, hs, fun i hi => he i (hST hi)⟩
 
-/-- If the whole index set may be consulted, every family is recovered. -/
 theorem rejoin_eq_of_mem_univ {𝒮 : Set (Set ι)} (h : Set.univ ∈ 𝒮) (Γ : Set (ι → α)) : rejoin 𝒮 Γ = Γ := by
   refine Set.Subset.antisymm (fun t ht => ?_) (subset_rejoin 𝒮 Γ)
   obtain ⟨s, hs, he⟩ := ht _ h
   have : s = t := funext fun i => he i trivial
   exact this ▸ hs
 
-/-- Answering from the rejoined family is an outer bound on the field. -/
 theorem rejoin_field_superset {A : Type} (𝒮 : Set (Set ι)) (Γ : Set (ι → α)) (q : (ι → α) → A) :
     Field Γ q ⊆ Field (rejoin 𝒮 Γ) q := Field.mono (subset_rejoin 𝒮 Γ) q
 
-/-- A question that reads only the coordinates of one consulted view has the same field over the rejoined
-family: rejoining is exact for the questions the views can answer. -/
 theorem rejoin_field_eq_of_reads {A : Type} {𝒮 : Set (Set ι)} {S : Set ι} (hS : S ∈ 𝒮) (Γ : Set (ι → α))
     {q : (ι → α) → A} (hq : ∀ s t : ι → α, (∀ i ∈ S, s i = t i) → q s = q t) :
     Field (rejoin 𝒮 Γ) q = Field Γ q := by
@@ -87,7 +76,7 @@ namespace Parity
 /-- Triples of bits with an even number of `true`. -/
 def Γ : Set (Fin 3 → Bool) := {x | (x 0 ^^ x 1 ^^ x 2) = false}
 
-/-- The index sets with at most two coordinates: all views that leave one coordinate out. -/
+/-- The index sets that leave exactly one coordinate out. -/
 def pairs : Set (Set (Fin 3)) := {S | ∃ k : Fin 3, S = {i | i ≠ k}}
 
 /-- `(0, 0, 1)`. -/
@@ -97,7 +86,6 @@ theorem t_not_mem : t ∉ Γ := by
   show ¬ ((t 0 ^^ t 1 ^^ t 2) = false)
   decide
 
-/-- **Every pair view of `(0,0,1)` is realized in the parity family, and `(0,0,1)` is excluded.** -/
 theorem pairs_full_not_joint : t ∈ rejoin pairs Γ ∧ t ∉ Γ := by
   refine ⟨?_, t_not_mem⟩
   rintro S ⟨k, rfl⟩
@@ -107,7 +95,6 @@ theorem pairs_full_not_joint : t ∈ rejoin pairs Γ ∧ t ∉ Γ := by
         (if (2 : Fin 3) = k then !(t 2) else t 2)) = false
   revert k; decide
 
-/-- Indeed every triple has all its pair views realized: the pair views carry no information here. -/
 theorem rejoin_pairs_univ : rejoin pairs Γ = Set.univ := by
   ext x
   simp only [Set.mem_univ, iff_true]
@@ -126,7 +113,7 @@ theorem rejoin_pairs_univ : rejoin pairs Γ = Set.univ := by
 
 end Parity
 
-/-! ## Eventually-false sequences: the role of closedness -/
+/-! ## Eventually-false sequences -/
 
 namespace EventuallyFalse
 
@@ -143,7 +130,6 @@ theorem top_not_mem : top ∉ Γ := by
   rintro ⟨N, h⟩
   exact Bool.noConfusion (h N le_rfl)
 
-/-- Every sequence has all its finite views realized among the eventually-false ones. -/
 theorem rejoin_fin_univ : rejoin fin Γ = Set.univ := by
   ext t
   simp only [Set.mem_univ, iff_true]
@@ -153,17 +139,12 @@ theorem rejoin_fin_univ : rejoin fin Γ = Set.univ := by
     simp [this]
   · simp [hN i hi]
 
-/-- **Finite views do not recover the family**: the all-true sequence has every finite view realized and is
-not a member.  A family is recovered from its finite views exactly when it is a fixed point of `rejoin fin`
-(closed, in the topology of pointwise convergence); this one is not. -/
 theorem finite_views_not_joint : top ∈ rejoin fin Γ ∧ top ∉ Γ :=
   ⟨by rw [rejoin_fin_univ]; trivial, top_not_mem⟩
 
 /-- "Is the sequence true everywhere?" -/
 noncomputable def allTrue : (ℕ → Bool) → Prop := fun s => ∀ n, s n = true
 
-/-- **The outer bound adds an answer**: over the family the question "true everywhere?" is determined (no),
-and over the family rejoined from its finite views it is not. -/
 theorem field_changes :
     Field.Determined Γ allTrue False ∧ Field.Underdetermined (rejoin fin Γ) allTrue := by
   constructor

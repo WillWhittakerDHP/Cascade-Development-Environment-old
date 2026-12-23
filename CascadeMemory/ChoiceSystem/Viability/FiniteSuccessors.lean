@@ -12,9 +12,7 @@ For the choice system `viabChoice T` of a relational system
 (`ChoiceSystem/Viability/FormedPresents.lean`), the viability kernel `V (viabChoice T)` equals the
 intersection `L (viabChoice T)` of the `n`-step formed sets when each state of that intersection has only
 finitely many admitted successor states, over all inputs (`viab_eq_iInter_of_finiteSucc`).  States and
-inputs may be infinite; on a finite state type the hypothesis always holds.  For a hypothesis
-`hfin : ∀ s ∈ T.adm, (succSet T s).Finite` on all admitted states, use
-`viab_eq_iInter_of_finiteSucc T fun s hs => hfin s (Set.mem_iInter.1 hs 0)`.
+inputs may be infinite.
 -/
 
 set_option autoImplicit false

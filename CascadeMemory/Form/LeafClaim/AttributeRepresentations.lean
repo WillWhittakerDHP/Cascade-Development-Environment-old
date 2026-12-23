@@ -4,19 +4,14 @@ import CascadeMemory.Form.LeafClaim.FlagExactness
 /-!
 # What a representation of the attributes of unnamed leaves preserves
 
-Four demands differ: truth on the supplied completion; the possible answers of each question over the completions; one
-realization of a whole joint profile of answers; and a correspondence between particular leaves of source and target.
-
 * Flags on holders realize every joint profile of existential support facts, but on the greatest completion
   (`support_flags_iff`); on the supplied one they can fail (`no_fixed_graph_decoder`, `fixed_graph_flags_iff`).
 * Matching each question separately, with a new valuation each time, can give each of two questions its right possible
-  answers and still allow a joint profile that no situation has (`answers_not_profiles`).  A Boolean combination of the
-  two that states this profile is then answered wrongly.
+  answers and still allow a joint profile that no situation has (`answers_not_profiles`).
 * The answers to all shared-portion formulas on one known completion do not say which leaf has a feature
-  (`answers_do_not_locate`), so a correspondence of leaves needs more than answers.  A value for each leaf suffices:
-  cells keep the leaves (`AttributeCells.exists_reown`).
-* No claim about the bare completion says that some leaf of an occupied holder has a freely varying feature
-  (`no_claim_for_free_feature`).
+  (`answers_do_not_locate`).
+* At a fixed completion, no claim about the bare completion says that some leaf of an occupied holder has a freely
+  varying feature (`no_claim_for_free_feature`).
 -/
 
 set_option autoImplicit false
@@ -25,8 +20,6 @@ namespace Cascade.Form.LeafClaim.AttributeRepresentations
 open _root_.Form _root_.Form.Pres AttachmentSupport FlagTranslation FlagTranslation.CodedFragment PortionFormulas
   PortionFormulas.OneHolder
 
-/-- For signed support facts and one support question, `Q` is their conjunction.  The laws `coupleC` that a flagged
-holder exists change nothing.  The completions on the two sides need not be the same. -/
 theorem support_flags_iff (P : Pres) {enc : ℕ → ℕ} (hinj : enc.Injective) (Q : (ℕ → ℕ → Prop) → Prop) (fs : List ℕ) :
     ((∃ G w, P.Completes G ∧ Q (SomeSup P G w)) ↔
       ∃ G v, P.Completes G ∧ Q fun a x => (supC enc P a x).holds P G v) ∧
@@ -55,8 +48,6 @@ theorem support_flags_iff (P : Pres) {enc : ℕ → ℕ} (hinj : enc.Injective) 
   exact ⟨⟨fun h => (forth h).imp fun _ ⟨v, h1, _, h2⟩ => ⟨v, h1, h2⟩, back⟩,
     forth, fun ⟨G, v, h1, _, h2⟩ => back ⟨G, v, h1, h2⟩⟩
 
-/-- With the flags but not their laws, "some leaf has `0`" and "some leaf has both `0` and `1`" each get both answers,
-as they should, on the one-leaf completion already, and the second is flagged yes while the first is no. -/
 theorem answers_not_profiles : let Φ : SF := .and (.some 0 2) (.co 0 1 2)
     (∀ χ ∈ [SF.some 0 2, .co 0 1 2], ∀ b : Bool, (∃ w, χ.holds OneHolder.P Gr w ↔ b = true) ∧
       ∃ v, (cF0 OneHolder.P Φ χ).holds OneHolder.P Gr v ↔ b = true) ∧
@@ -99,10 +90,6 @@ theorem answers_do_not_locate : ¬ ∃ pick : (SF → Prop) → ℕ, ∀ w : LVa
   rw [← funext fun χ => propext (key χ)] at h2
   exact absurd ((beq_iff_eq.1 h1).symm.trans (beq_iff_eq.1 h2)) (by decide)
 
-/-- At one completion, one environment and any occupied holder `x`: the valuation varies while the completion stays, so
-no claim says it over all completions either.  When cells that vary from one completion to another carry the attribute
-(`ExistentialAttribution.P`), a claim can say it; the two do not conflict, and neither is a representation theorem for
-all claims and attributes. -/
 theorem no_claim_for_free_feature {P : Pres} {G : Comp} {x : ℕ} (hx : P.Exists G x) (a : ℕ)
     (ρ : _root_.Form.LeafClaim.Env) (p : _root_.Form.LeafClaim.Claim) :
     ¬ ∀ w, _root_.Form.LeafClaim.Claim.holds P G ρ p ↔ (QF.exs x (.feat a)).holds P G w := by

@@ -8,11 +8,8 @@ import CascadeMemory.Form.Splits.Closure.Basic
 Regrouping the participants keeps their varying membership: an organization with conditions is a choice, in each
 group, of an organization of that group with conditions (`regroupMembers`).  An admission remains a condition on each
 group separately exactly when it splits along the grouping (`isBox_regroup_iff_splits`), that is, by
-`Form.Splits.splits_iff_conj`, when it is a conjunction of conditions each reading one group; laws that each stay
-inside a group are of this kind.  A wire that equates coordinates in two groups, with at least two values, is not
-(`wire_not_isBox`): admission and wire are still there, since `regroup` is a bijection, but as a relation between the
-groups.  The values may be `Option (St b)`, so that a law can read who is a member, and a coordinate whose meaning
-depends on the membership of another is a law on both.
+`Form.Splits.splits_iff_conj`, when it is a conjunction of conditions each reading one group.  A wire that equates
+coordinates in two groups, with at least two values, is not of this kind (`wire_not_isBox`).
 -/
 
 set_option autoImplicit false

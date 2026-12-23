@@ -14,8 +14,6 @@ open Cascade.Excursion Passage Interfaces
 
 variable {V : Type}
 
-/-- Replace one part walk by a same-weight walk in the fixed surroundings and
-the replacement part. A diagonal walk of weight zero may use no edges. -/
 private theorem replace_part {In Face : V → Prop} {C₀ C P P' : WRel V}
     (part : PartOf P In Face) (ctx : CtxOf C In)
     (incl : ∀ j x y, C₀ j x y → C j x y)
@@ -30,8 +28,6 @@ private theorem replace_part {In Face : V → Prop} {C₀ C P P' : WRel V}
         (wsteps_union_right (F := C₀) (trav_walk traversal))
     exact w.mono fun n u v h => h.imp (incl n u v) id
 
-/-- Exact contextual equivalence above a fixed background is equality of its
-weighted port walks, including the empty walk. No positivity assumption. -/
 theorem background_exact_iff {In Face : V → Prop} {C₀ P P' : WRel V}
     (separate : Hiding.Interfaces.Disjoint In Face) (base : CtxOf C₀ In)
     (part : PartOf P In Face) (part' : PartOf P' In Face) :
@@ -48,10 +44,8 @@ theorem background_exact_iff {In Face : V → Prop} {C₀ P P' : WRel V}
       replace_part part' ctx incl (fun x y hx hy k => (h x y hx hy k).2) ha hb⟩
 
 open Inquiry.Revision
-open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_mono)
+open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_act fut_mono)
 
-/-- An added operation language costs no distinctions precisely when its
-generators respect the already retained future equivalence. -/
 theorem future_absorption_iff {S Op O : Type} (act : S → Op → S) (obs : S → O)
     (A B : Set Op) :
     (∀ s t, Fut act obs (A ∪ B) s t ↔ Fut act obs A s t) ↔
@@ -66,8 +60,6 @@ theorem future_absorption_iff {S Op O : Type} (act : S → Op → S) (obs : S �
 
 open Examples.EvaporatingTrap Counterexamples.TrapTime
 
-/-- The finite-horizon observation partition for unit evaporation has one
-cell per already observable dry time and one undistinguished tail. -/
 theorem trap_horizon_iff (h d e : Nat) :
     (∀ n ≤ h, passes (runOps evaporate d (List.replicate n ())) =
       passes (runOps evaporate e (List.replicate n ()))) ↔

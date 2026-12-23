@@ -5,10 +5,10 @@ import CascadeMemory.Organization.Occupancy.OperationClasses
 /-!
 # What repairs require a configuration record to keep
 
-With at least two conditions, constituent repairs under evicting occupancy require the occupancy and the conditions of the
-occupied constituents (`Evicting.fut_reps_iff`), as under total occupancy (`repairs_future_equiv_iff`).  Under total
-occupancy, with a role, two constituents and two conditions, repairs addressed to roles and installations require
-together more than the records of each (`exists_fut_roles_inss_not_joint`).
+With at least two conditions, constituent repairs under evicting occupancy require the occupancy and the conditions
+of the occupied constituents (`Evicting.fut_reps_iff`), as under total occupancy (`repairs_future_equiv_iff`).
+Under total occupancy, with a role, two constituents and two conditions, repairs addressed to roles and
+installations require together more than the records of each (`exists_fut_roles_inss_not_joint`).
 -/
 
 set_option autoImplicit false
@@ -21,7 +21,7 @@ namespace Replacement.Evicting
 
 open TargetTraces.Letter
 open Cascade.Inquiry.Revision
-open Withdrawal.Ledgers.EntryLedger (Fut le_fut)
+open Withdrawal.Ledgers.EntryLedger (Fut le_fut fut_act)
 
 theorem fut_reps_iff (σ σ' : ECfg R K V) :
     Fut act roleState reps σ σ' ↔ σ.occ = σ'.occ ∧ ∀ r k, σ.occ r = some k → σ.cond k = σ'.cond k := by
@@ -57,16 +57,19 @@ end Replacement.Evicting
 namespace OperationClasses
 
 open Replacement
+open Withdrawal.Ledgers
 
 theorem exists_fut_roles_inss_not_joint [Nonempty R] [Nontrivial K] :
     ∃ σ σ' : Config R K V, (Fut rrAct σ σ' ∧ Fut insAct σ σ') ∧ ¬ Fut (Sum.elim rrAct insAct) σ σ' := by
   obtain ⟨r⟩ := ‹Nonempty R›
   obtain ⟨k, k', hk⟩ := exists_pair_ne K
   obtain ⟨v, v', hv⟩ := exists_pair_ne V
-  refine ⟨⟨fun _ => k, fun _ => v⟩, ⟨fun _ => k', fun _ => v⟩,
-    ⟨(roleRepairs_future_equiv_iff _ _).2 ⟨rfl, by simp⟩, (installs_future_equiv_iff _ _).2 ⟨rfl, rfl⟩⟩, fun h => ?_⟩
-  have := congrFun (h [.inl (r, v'), .inr (r, k)]) r
-  simp [run, rrAct, insAct, repairRole, repair, install, roleState, hk, hv.symm] at this
+  let σ (k : K) : Config R K V := ⟨fun _ => k, fun _ => v⟩
+  refine ⟨σ k, σ k',
+    ⟨fun w _ => (roleRepairs_future_equiv_iff (σ k) (σ k')).2 ⟨rfl, by simp [σ]⟩ w,
+      fun w _ => (installs_future_equiv_iff (σ k) (σ k')).2 ⟨rfl, rfl⟩ w⟩, fun h => ?_⟩
+  have := congrFun (h [.inl (r, v'), .inr (r, k)] (by simp)) r
+  simp [σ, EntryLedger.runOps, rrAct, insAct, repairRole, repair, install, roleState, hk, hv.symm] at this
 
 end OperationClasses
 

@@ -4,20 +4,19 @@ import CascadeMemory.Language.Identifications.GeneratedEquivalence
 /-!
 # Coherent identification of unnamed constituents across descriptions
 
-Formalization of research card `z8n3g9r2` (commission B021).
+The points of `V` are tokens, the constituents of all the descriptions; pairs in `E` must receive equal identifiers and
+pairs in `D` distinct ones.
 
-* `V` : tokens (constituents across all descriptions).
-* `E` : pairs that must receive equal identifiers.
-* `D` : pairs that must receive distinct identifiers.
-
-Main results:
-* `exists_ident_iff` : identifiers exist iff no `D`-pair lies in one `EqvGen E` class.
-* `identEquiv`, `identEquivColoring` : identifier assignments are exactly proper colourings
-  of the conflict relation pushed forward to `Quot (EqvGen E)`.
-* `Network.exists_ident_iff_holonomy` : for a network of bijective correspondences,
+* `exists_ident_iff`: identifiers exist iff no `D`-pair lies in one `EqvGen E` class.
+* `identEquiv`: identifier assignments are the proper colourings of the conflict relation pushed forward to
+  `Quot (EqvGen E)`; when identifiers exist, these are the colourings of a simple graph (`identEquivColoring`).
+* `Network.exists_ident_iff_holonomy`: for a network of bijective correspondences,
   identifiers exist iff every closed walk has identity holonomy.
-* `Choices.determinate_iff` and the triangle examples.
-* `Grain.injective_of_isIdent` : many-to-one grain maps admit no identifiers.
+* `Network.injective_of_isIdent`: with maps in place of bijections, identifiers that keep the parts of each description
+  distinct exist only if every map is injective.  So many-to-one maps, from fine to coarse parts, admit none.
+* `Network.determinate_iff`: when each correspondence is known only up to a set of bijections, a question of
+  identification is determinate iff all consistent choices agree on it.  In the triangle of
+  `Examples.TwistedTriangle` one set of choices settles it and another leaves it open.
 -/
 
 universe u v w
@@ -39,33 +38,26 @@ theorem quotMk_eq_iff {E : V → V → Prop} {a b : V} :
     (Quot.mk (EqvGen E) a = Quot.mk (EqvGen E) b) ↔ EqvGen E a b :=
   ⟨fun h => (EqvGen.is_equivalence E).eqvGen_iff.mp (Quot.eqvGen_exact h), Quot.sound⟩
 
-/-- Necessity, in any universe of identifiers. -/
 theorem not_eqvGen_of_isIdent {I : Sort v} {E D : V → V → Prop} {f : V → I}
     (hf : IsIdent E D f) : ∀ a b, D a b → ¬ EqvGen E a b :=
   fun a b hD hE => hf.2 a b hD (eq_of_eqvGen hf.1 hE)
 
-/-- The quotient map is an identifier assignment exactly when no forbidden pair is
-collapsed. -/
 theorem isIdent_quotMk_iff (E D : V → V → Prop) :
     IsIdent E D (Quot.mk (EqvGen E)) ↔ ∀ a b, D a b → ¬ EqvGen E a b := by
   refine ⟨not_eqvGen_of_isIdent, fun h => ⟨fun a b hab => Quot.sound (EqvGen.rel a b hab),
     fun a b hab heq => h a b hab (quotMk_eq_iff.mp heq)⟩⟩
 
-/-- **Target 1.** Identifiers exist iff forced equality never collapses a forbidden pair. -/
 theorem exists_ident_iff (E D : V → V → Prop) :
     (∃ (I : Type u) (f : V → I), IsIdent E D f) ↔ ∀ a b, D a b → ¬ EqvGen E a b :=
   ⟨fun ⟨_, _, hf⟩ => not_eqvGen_of_isIdent hf,
     fun h => ⟨_, _, (isIdent_quotMk_iff E D).2 h⟩⟩
 
-/-- Under the criterion, two tokens receive equal identifiers under *every* assignment iff
-they are `EqvGen E`-related. -/
 theorem forall_ident_eq_iff {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬ EqvGen E a b)
     (a b : V) :
     (∀ (I : Type u) (f : V → I), IsIdent E D f → f a = f b) ↔ EqvGen E a b :=
   ⟨fun h => quotMk_eq_iff.mp (h _ _ ((isIdent_quotMk_iff E D).2 hc)),
     fun h _ _ hf => eq_of_eqvGen hf.1 h⟩
 
-/-- **Target 2 (factorization).** A map respects `E` iff it factors through the quotient. -/
 theorem respects_iff_factors {I : Sort v} (E : V → V → Prop) (f : V → I) :
     (∀ a b, E a b → f a = f b) ↔ ∃ g : Quot (EqvGen E) → I, f = g ∘ Quot.mk _ := by
   constructor
@@ -82,7 +74,7 @@ def QConflict (E D : V → V → Prop) (p q : Quot (EqvGen E)) : Prop :=
 def IsProper {E D : V → V → Prop} {I : Sort v} (g : Quot (EqvGen E) → I) : Prop :=
   ∀ p q, QConflict E D p q → g p ≠ g q
 
-/-- **Target 2 (correspondence).** Identifier assignments with values in `I` are exactly
+/-- Identifier assignments with values in `I` are the
 proper colourings of the quotient conflict relation, via `g ↦ g ∘ Quot.mk`. -/
 def identEquiv (E D : V → V → Prop) (I : Type v) :
     {f : V → I // IsIdent E D f} ≃ {g : Quot (EqvGen E) → I // IsProper (D := D) g} where
@@ -101,7 +93,6 @@ def identEquiv (E D : V → V → Prop) (I : Type v) :
 @[simp] theorem identEquiv_symm_apply (E D : V → V → Prop) (I : Type v) (g) (a : V) :
     ((identEquiv E D I).symm g).1 a = g.1 (Quot.mk _ a) := rfl
 
-/-- The pushed-forward conflict relation is loop-free iff the existence criterion holds. -/
 theorem loopFree_iff (E D : V → V → Prop) :
     (∀ p, ¬ QConflict E D p p) ↔ ∀ a b, D a b → ¬ EqvGen E a b := by
   constructor
@@ -114,8 +105,8 @@ theorem loopFree_iff (E D : V → V → Prop) :
 def conflictGraph (E D : V → V → Prop) : SimpleGraph (Quot (EqvGen E)) :=
   SimpleGraph.fromRel (QConflict E D)
 
-/-- When the criterion holds, identifier assignments in `I` are exactly the `I`-colourings
-of the quotient conflict graph. -/
+/-- When no forbidden pair is forced equal, identifier assignments in `I` are the `I`-colourings of the quotient
+conflict graph.  The hypothesis is needed, since the graph discards loops. -/
 def identEquivColoring {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬ EqvGen E a b)
     (I : Type v) : {f : V → I // IsIdent E D f} ≃ (conflictGraph E D).Coloring I :=
   (identEquiv E D I).trans
@@ -131,15 +122,12 @@ def identEquivColoring {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬ EqvG
       left_inv := fun g => rfl
       right_inv := fun C => rfl }
 
-/-- Identifiers with `n` values exist iff the quotient conflict graph is `n`-colourable. -/
 theorem exists_fin_ident_iff_colorable {E D : V → V → Prop}
     (hc : ∀ a b, D a b → ¬ EqvGen E a b) (n : ℕ) :
     (∃ f : V → Fin n, IsIdent E D f) ↔ (conflictGraph E D).Colorable n :=
   ⟨fun ⟨f, hf⟩ => ⟨identEquivColoring hc (Fin n) ⟨f, hf⟩⟩,
     fun ⟨C⟩ => ⟨_, ((identEquivColoring hc (Fin n)).symm C).2⟩⟩
 
-/-- The minimum number of identifiers is the chromatic number of the quotient conflict
-graph. -/
 theorem chromaticNumber_eq {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬ EqvGen E a b) :
     (conflictGraph E D).chromaticNumber =
       ⨅ (n : ℕ) (_ : ∃ f : V → Fin n, IsIdent E D f), (n : ℕ∞) := by
@@ -230,7 +218,6 @@ open Walk
 
 variable {src tgt : Ed → ι} (σ : ∀ e, X (src e) ≃ X (tgt e))
 
-/-- Tokens are forced equal iff some walk transports one to the other. -/
 theorem eqvGen_iff_exists_walk {i j : ι} (x : X i) (y : X j) :
     EqvGen (NetE src tgt σ) ⟨i, x⟩ ⟨j, y⟩ ↔ ∃ w : Walk src tgt i j, transport σ w x = y := by
   constructor
@@ -260,8 +247,6 @@ theorem eqvGen_iff_exists_walk {i j : ι} (x : X i) (y : X j) :
         (ih ((σ e).symm x))
       simp
 
-/-- **Target 3.** For a network of bijective correspondences, identifiers exist iff every
-closed walk has identity holonomy. -/
 theorem exists_ident_iff_holonomy :
     (∃ (I : Type u) (f : (Σ i, X i) → I), IsIdent (NetE src tgt σ) WithinD f) ↔
       ∀ (i : ι) (w : Walk src tgt i i), transport σ w = Equiv.refl (X i) := by
@@ -280,8 +265,6 @@ theorem exists_ident_iff_holonomy :
     rw [h, Equiv.refl_apply] at hw
     exact hne (by rw [hw])
 
-/-- Gauge: if each description is labelled bijectively by `Y` compatibly with every edge,
-the labels form an identifier assignment. -/
 theorem isIdent_of_gauge {Y : Type*} (g : ∀ i, X i ≃ Y)
     (hg : ∀ e x, g (tgt e) (σ e x) = g (src e) x) :
     IsIdent (NetE src tgt σ) WithinD (fun a : Σ i, X i => g a.1 a.2) := by
@@ -293,10 +276,8 @@ theorem isIdent_of_gauge {Y : Type*} (g : ∀ i, X i ≃ Y)
     subst hij
     exact hne (congrArg (Sigma.mk i) ((g i).injective heq))
 
-/-! ### Grain maps (target 5) -/
+/-! ### Maps between grains -/
 
-/-- **Target 5.** If an edge carries a many-to-one map, no identifier assignment keeps the
-fine parts distinct: every identifier assignment forces each edge map to be injective. -/
 theorem injective_of_isIdent (φ : ∀ e, X (src e) → X (tgt e)) {I : Sort v}
     {f : (Σ i, X i) → I} (hf : IsIdent (EdgeE src tgt φ) WithinD f) (e : Ed) :
     Function.Injective (φ e) := by
@@ -305,21 +286,18 @@ theorem injective_of_isIdent (φ : ∀ e, X (src e) → X (tgt e)) {I : Sort v}
   refine hf.2 ⟨src e, x⟩ ⟨src e, y⟩ ⟨rfl, fun h => hne (sigma_mk_injective h)⟩ ?_
   rw [hf.1 _ _ ⟨e, x, rfl, rfl⟩, hf.1 _ _ ⟨e, y, rfl, rfl⟩, hxy]
 
-/-- With surjective edge maps (every coarse part has a fine part), identifiers exist only
-when every edge map is a bijection. -/
 theorem bijective_of_isIdent (φ : ∀ e, X (src e) → X (tgt e)) (hs : ∀ e, Function.Surjective (φ e))
     {I : Sort v} {f : (Σ i, X i) → I} (hf : IsIdent (EdgeE src tgt φ) WithinD f) (e : Ed) :
     Function.Bijective (φ e) :=
   ⟨injective_of_isIdent φ hf e, hs e⟩
 
-/-- A bijection that carries one pattern map to another preserves every pattern count. -/
 theorem card_filter_eq_of_pattern {α β P : Type*} [Fintype α] [Fintype β] [DecidableEq P]
     (τ : α ≃ β) (pα : α → P) (pβ : β → P) (h : ∀ x, pβ (τ x) = pα x) (v : P) :
     (Finset.univ.filter (fun x => pα x = v)).card =
       (Finset.univ.filter (fun y => pβ y = v)).card :=
   Finset.card_equiv τ (by intro x; simp [h])
 
-/-! ### Correspondence as a family of possibilities (target 4) -/
+/-! ### Correspondence as a family of possibilities -/
 
 section Choices
 
@@ -338,7 +316,6 @@ theorem consistent_iff_holonomy (c : ∀ e, X (src e) ≃ X (tgt e)) :
 def Identified (c : ∀ e, X (src e) ≃ X (tgt e)) (a b : Σ i, X i) : Prop :=
   EqvGen (NetE src tgt c) a b
 
-/-- For a consistent choice, "identified" means: equal under every identifier assignment. -/
 theorem identified_iff_forall_ident {c : ∀ e, X (src e) ≃ X (tgt e)} (hc : Consistent S c)
     (a b : Σ i, X i) :
     Identified c a b ↔
@@ -350,7 +327,6 @@ every consistent choice. -/
 def Determinate (a b : Σ i, X i) : Prop :=
   (∀ c, Consistent S c → Identified c a b) ∨ (∀ c, Consistent S c → ¬ Identified c a b)
 
-/-- **Target 4.** Determinate exactly when all consistent choices agree. -/
 theorem determinate_iff (a b : Σ i, X i) :
     Determinate S a b ↔
       ∀ c c', Consistent S c → Consistent S c' → (Identified c a b ↔ Identified c' a b) := by
@@ -387,7 +363,7 @@ def Link.src : Link → Desc
 def Link.tgt : Link → Desc
   | .AB => .B | .BC => .C | .CA => .A
 
-/-- Each description has two qualitatively identical parts. -/
+/-- Each description has two parts. -/
 abbrev Parts (_ : Desc) : Type := Fin 2
 
 abbrev Choice := ∀ e : Link, Parts e.src ≃ Parts e.tgt
@@ -414,17 +390,14 @@ theorem twisted_holonomy : transport twisted cycle = Equiv.swap 0 1 := by
   ext x
   fin_cases x <;> rfl
 
-/-- Every `σ` preserves every count of a constant (qualitatively uniform) pattern. -/
 theorem twisted_preserves_constant_counts {P : Type*} [DecidableEq P] (c v : P) (e : Link) :
     (Finset.univ.filter (fun x : Parts e.src => (fun _ => c) x = v)).card =
       (Finset.univ.filter (fun y : Parts e.tgt => (fun _ => c) y = v)).card :=
   card_filter_eq_of_pattern (twisted e) (fun _ => c) (fun _ => c) (fun _ => rfl) v
 
-/-- A's two parts are forced equal. -/
 theorem twisted_forces_A : EqvGen (TE twisted) ⟨Desc.A, 0⟩ ⟨Desc.A, 1⟩ :=
   (eqvGen_iff_exists_walk twisted _ _).2 ⟨cycle, rfl⟩
 
-/-- **Target 3 example.** No identifier assignment exists for the twisted triangle. -/
 theorem twisted_no_ident :
     ¬ ∃ (I : Type) (f : (Σ d, Parts d) → I), IsIdent (TE twisted) TD f := by
   rw [exists_ident_iff]
@@ -457,7 +430,6 @@ theorem untwisted_consistent : Consistent S2 untwisted :=
 theorem doubleTwist_consistent : Consistent S2 doubleTwist :=
   ⟨fun e => by cases e <;> simp [S2, doubleTwist], _, _, doubleTwist_isIdent⟩
 
-/-- With `S1`, exactly one choice is consistent: the untwisted one. -/
 theorem consistent_S1_iff (c : Choice) : Consistent S1 c ↔ c = untwisted := by
   constructor
   · rintro ⟨hmem, hid⟩
@@ -491,15 +463,11 @@ theorem doubleTwist_separates_A_C :
   have := eq_of_eqvGen doubleTwist_isIdent.1 h
   exact absurd this (by decide)
 
-/-- **Target 4 example (forced).** With `S1` the identification of `⟨A,0⟩` with `⟨C,0⟩`
-is determinate (and positive). -/
 theorem S1_determinate : Determinate S1 (⟨Desc.A, 0⟩ : Σ d, Parts d) ⟨Desc.C, 0⟩ :=
   Or.inl fun c hc => by
     rw [(consistent_S1_iff c).1 hc]
     exact untwisted_identifies_A_C
 
-/-- **Target 4 example (undetermined).** With all three edges `{id, swap}`, whether `⟨A,0⟩`
-is identified with its image `⟨C,0⟩` is undetermined. -/
 theorem S2_not_determinate : ¬ Determinate S2 (⟨Desc.A, 0⟩ : Σ d, Parts d) ⟨Desc.C, 0⟩ := by
   rintro (h | h)
   · exact doubleTwist_separates_A_C (h _ doubleTwist_consistent)
@@ -507,7 +475,7 @@ theorem S2_not_determinate : ¬ Determinate S2 (⟨Desc.A, 0⟩ : Σ d, Parts d)
 
 end Examples.TwistedTriangle
 
-/-! ## Coarse-graining example (target 5) -/
+/-! ## Coarse-graining -/
 
 namespace Coarsening
 
@@ -522,9 +490,6 @@ abbrev Cells : Level → Type
 /-- The single edge collapses both fine cells to the one coarse cell. -/
 def coarsen : ∀ _ : Unit, Cells Level.fine → Cells Level.coarse := fun _ _ => (0 : Fin 1)
 
-/-- No identifier assignment (in any universe) keeps the fine cells distinct while
-identifying each with its coarse image: persistence across this grain change cannot be
-identity of parts. -/
 theorem coarsen_no_ident {I : Sort v} (f : (Σ l, Cells l) → I) :
     ¬ IsIdent (EdgeE (X := Cells) (fun _ : Unit => Level.fine) (fun _ => Level.coarse) coarsen)
       WithinD f := by

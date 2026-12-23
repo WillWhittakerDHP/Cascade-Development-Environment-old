@@ -5,9 +5,11 @@ import CascadeMemory.Organization.CellScope.UnlistedMembership
 /-!
 # Filling undecided entries when a question reads cells
 
-On class blobs only the entries of candidates matter (`entries_stable_iff`).  Off them, filling the entry of a listed bearer
-that is no candidate can renumber the cells and change the verdict (`filling_moves_cell`).  The exact criterion lets the
-undecided entries of every listed bearer vary, and holds for every question (`fillings_stable_iff`).
+On class blobs only the entries of candidates matter (`entries_stable_iff`).  Off them, filling the entry of a listed
+bearer that is no candidate can renumber the cells and change the verdict (`filling_moves_cell`).  The exact criterion
+lets the undecided entries of every listed bearer vary, and holds for every question and for the fillings whose realized
+signatures satisfy any condition `P` (`fillings_stable_iff`); with `P = (S.sigs <+: ·)` these are the fillings that keep
+the cells of `S` in place.
 -/
 
 set_option autoImplicit false
@@ -15,8 +17,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 
-/-- Finitely many fillings decide stability over all fillings that satisfy a condition `P` on the realized signatures.  With
-`P` always true these are all fillings, and with `P = (S.sigs <+: ·)` those that keep the cells of `S` in place. -/
 theorem fillings_stable_iff (D : ℕ → ℕ → Prop) (P : List (List Bool) → Prop) (S : Spec) (I : Input) (q : Question) :
     (∀ S', Completion D S S' → S'.bs = S.bs → P S'.sigs →
       semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q) ↔
@@ -38,8 +38,6 @@ theorem fillings_stable_iff (D : ℕ → ℕ → Prop) (P : List (List Bool) →
     · have he := Finset.mem_filter.1 he
       exact he.2 (hS.cls_eq _ _ (by simpa using (Finset.mem_product.1 he.1).2) hD)
 
-/-- `10` is the only candidate and none of its entries is a gap; the filling puts `11`, which is in no class, in the class of
-`10`. -/
 theorem filling_moves_cell :
     let S := Counterexamples.S2
     let gap k b := S.inPersp (S.ks.getD k 0) b = false

@@ -6,12 +6,13 @@ import CascadeMemory.Family.Expansion.ToleranceCompletion
 
 What a reading leaves open is read at each situation of the family: the answers of the situations whose readings the
 tolerance does not tell from its own.  For reflexive tolerances, symmetric or not, the grades of progress keep their
-order: `o` settles the answer at some situation, then it narrows it there, then it separates a confused pair; and a
-completion does all three wherever `s` confuses a situation with another.  With equality for the tolerances the first
-two are the grades `G1'` and `G2`.
+order: if `o` settles the answer at a situation, it narrows it there (`SettlesAt.narrowsAt`), and if it narrows it
+there, it separates a confused pair (`NarrowsAt.separates`).  A completion settles the answer exactly where `s`
+confuses the situation with another (`settlesAt_of_completes`).  With equality for the tolerances the first two are
+the grades `G1'` and `G2` (`exact_grades`).
 
-Neighbourhoods taken around readings that no situation of the family has do not serve: there `o` can settle what is
-open around such a reading although no pair is confused (`centre_must_occur`).
+Around a reading that no situation of the family has, `o` can settle what is open although no pair is confused
+(`centre_must_occur`).
 -/
 
 set_option autoImplicit false
@@ -78,8 +79,6 @@ theorem exact_grades :
   · rintro ⟨_, _, ⟨_, x, ⟨⟨hx, rfl⟩, rfl⟩, -⟩, h⟩; exact ⟨x, hx, h⟩
   · rintro ⟨x, hx, h⟩; exact ⟨_, _, hne hx, h⟩
 
-/-- Two situations with readings `0` and `2`, told apart when they differ by more than one, and `o` exact.  Around
-the reading `1` there are two answers, and one for each value of `o`, but no pair is confused. -/
 theorem centre_must_occur :
     let near : Fin 3 → Fin 3 → Prop := fun a b => a.val ≤ b.val + 1 ∧ b.val ≤ a.val + 1
     let s : Bool → Fin 3 := fun m => if m then 2 else 0

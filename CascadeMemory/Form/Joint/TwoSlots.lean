@@ -8,8 +8,8 @@ supplied as (`second_slot_essential`). When the constraint is written so that ne
 well-formed supply of `T` gives the same adequate answer (`idle_slots_adequate`).
 
 Putting the potential-admission stratum in place of the listed one does not turn the listed standard into the
-completion-relative one (`stratum_alone_insufficient`): the listed standard also asks for the contract of a slot that
-is read to no effect. On another input the change of stratum alone does remove the refusal.
+completion-relative one: the listed standard also asks for the contract of a slot that is read to no effect. On another
+input the change of stratum alone does remove the refusal (`stratum_alone_insufficient`).
 -/
 
 set_option autoImplicit false

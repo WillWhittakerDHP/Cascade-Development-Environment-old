@@ -7,9 +7,9 @@ import CascadeMemory.Choice.Transversal.Basic
 The examination slots are tests on (pattern, placement) pairs, the placement unobserved: slot `i` reads whether the
 position it falls on under the placement is affected.  The record's possible placements are the live pairs, so a shared
 and a separate mark are two live families with the same tests.  All-clear readings exclude `Q` exactly when their joint
-cell holds no `Q`-pattern.  That is weaker than sufficiency of the tests, which asks every cell to resolve: on the floor
-with a shared mark the clear cell resolves whether some four consecutive joists are affected and the tests are not
-sufficient for it.
+cell holds no `Q`-pattern (`excluded_iff_clear_cell`).  This concerns the clear cell alone, while sufficiency of the
+tests asks every cell to resolve: on the floor with a shared mark the clear cell resolves whether some four consecutive
+joists are affected, and the tests are not sufficient for it (`clear_cell_resolves_not_sufficient`).
 -/
 
 set_option autoImplicit false

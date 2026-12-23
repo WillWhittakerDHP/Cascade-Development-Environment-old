@@ -3,14 +3,13 @@ import CascadeMemory.Reference.Placement.BearersAndBlobs
 /-!
 # Bearers under blobs, or bearers as blobs of a finer organization
 
-Placement can be an attribute of the bearer, read from `μ`, or candidate bearers can be taken as further blobs under the
-blobs that hold them.  For finitely many candidate bearers the second way reproduces every constituency fact of the
-first (`finer_subStar_iff`) with one blob for each bearer and no new cycle (`finer_acyclic`), so without
-well-formedness the finer organization refuses no co-reference that the attribute admits.
+The bearers below `m` are added to an organization as atomic blobs under the atomic blobs that hold them (`finer`).  A
+bearer's blob lies under exactly the blobs of which the bearer is a constituent (`finer_subStar_iff`), and no cycle is
+added (`finer_acyclic`).
 
-Well-formedness separates them (`coref_two_blobs`).  Let two co-referring descriptions be constituents of blobs 0 and 1.
-A well-formed organization in which both blobs are atomic refuses this, since it places a bearer at no more than one
-atomic blob.  The finer organization admits it and is well formed: the bearer's blob lies under both.
+Let two co-referring descriptions be constituents of blobs 0 and 1.  A well-formed organization in which both blobs are
+atomic refuses this, since it places a bearer at no more than one atomic blob.  A finer organization can admit it and be
+well formed, the bearer's blob lying under both (`coref_two_blobs`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +56,8 @@ theorem finer_subStar_iff {X : Fin O.n} {b : Fin m} :
           · simp [SubRel, finer] at hw
         exact ⟨X, .refl, finer_subRel_natAdd.1 huv⟩
   · rintro ⟨a, ha, h⟩
-    exact (Relation.ReflTransGen.lift (Fin.castAdd m) (fun _ _ => finer_subRel_castAdd.2) _ _ ha).tail (finer_subRel_natAdd.2 h)
+    exact (Relation.ReflTransGen.lift (Fin.castAdd m) (fun _ _ => finer_subRel_castAdd.2) _ _ ha).tail
+      (finer_subRel_natAdd.2 h)
 
 theorem finer_acyclic (h : O.H.acyclicCheck = true) : (finer O m).Acyclic := by
   refine acyclic_of_rank _ (r := Fin.addCases (fun x => O.H.rankF O.n x + 1) fun _ => 0) fun u v huv => ?_
@@ -78,7 +78,8 @@ theorem coref_two_blobs :
     let O : Org := ⟨2, ⟨fun _ => [], fun _ _ => 0, []⟩, fun _ => [0]⟩
     let O' : Org := ⟨3, finer O 1, fun x => if x = 2 then [0] else []⟩
     O'.wellFormed = true ∧ ∃ W, Admissible (corefInput O') W := by
-  refine ⟨fun O h0 h1 hw s0 s1 W h => ?_, by decide, ⟨fun d => if d < 2 then some 0 else none, fun _ => true, fun _ _ => true⟩,
+  refine ⟨fun O h0 h1 hw s0 s1 W h => ?_, by decide,
+    ⟨fun d => if d < 2 then some 0 else none, fun _ => true, fun _ _ => true⟩,
     fun d => ?_, by simp, ?_, by simp [corefInput]⟩
   · obtain ⟨⟨b, r0, r1⟩, ⟨b0, e0, _, a0, p0, _, m0⟩, b1, e1, _, a1, p1, _, m1⟩ := by
       simpa [corefInput, fsem, Tm.eval] using h.cons

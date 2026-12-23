@@ -4,16 +4,14 @@ import CascadeMemory.Histories.Edits.LeviIdentity
 /-!
 # Correction as an operation on families
 
-Correcting an active entry restricts the family of the other active entries by the new content (`fam_correct`).  So the
-criterion of `Histories.Edits.ExactConditions.correction_isLevi_iff` applies to inquiries (`correct_isLevi_iff`): over
-the natural numbers, correcting a sole entry `m ≤ 7` to `m ≥ 3` is not a contraction by the negated new content followed
-by expansion, since the two contents are compatible and the new one does not imply the old.
+Correcting an active entry restricts the family of the other active entries by the new content (`fam_correct`).  So
+the criterion of `Histories.Edits.ExactConditions.correction_isLevi_iff` says when a correction is a contraction by
+the negated new content followed by expansion by the new content (`correct_isLevi_iff`).  Over the natural numbers,
+correcting a sole entry `m ≤ 7` to `3 ≤ m` is not (`correct_sole_not_isLevi`).
 
-Nor is correction any other operation on the family.  Even when no entry rests on another, the family, the old content
-and the new content do not determine the corrected family (`correct_not_on_families`); in particular it is not a
-contraction of the family by the old content followed by expansion by the new.  The contraction has to act on the
-entries.  When entries do rest on the corrected one, the result depends also on a policy for them
-(`Histories.Edits.Correct.correction_needs_policy`).
+Even when no entry rests on another, the family, the old content and the new content do not determine the corrected
+family (`correct_not_on_families`): one entry `m = 7` and two independent ones have the same family, and correcting
+one entry to `m = 3` gives `{3}` in the first case and the empty family in the second.
 -/
 
 set_option autoImplicit false
@@ -47,8 +45,16 @@ theorem correct_isLevi_iff (I : Inquiry M Tok) {t : Tok} (ht : t ∈ I.active) (
   rw [h, fam_correct I ht]
   exact correction_isLevi_iff Γ₀ _ c
 
-/-- One entry `m = 7` and two independent ones have the same family.  Correcting one entry to `m = 3` gives `{3}` in the
-first case and the empty family in the second. -/
+theorem correct_sole_not_isLevi :
+    let I : Inquiry ℕ Unit := ⟨.univ, fun _ m => m ≤ 7, fun _ _ => False, .univ⟩
+    ¬ ∃ Δ, IsContraction I.fam (fun m => ¬ 3 ≤ m) Δ ∧ restrict Δ (3 ≤ ·) = (I.correct () (3 ≤ ·)).fam := by
+  intro I h
+  have h8 := ((correct_isLevi_iff I (t := ()) trivial (3 ≤ ·)).1 h).2
+  have fam₀ : ∀ m : ℕ, m ∈ ({ I with active := I.active \ {()} } : Inquiry ℕ Unit).fam := fun m =>
+    ⟨trivial, fun p hp => (hp.2 rfl).elim⟩
+  exact absurd (h8 ⟨3, fam₀ 3, show 3 ≤ 7 by decide, show 3 ≤ 3 from le_rfl⟩ 8 (fam₀ 8) (show 3 ≤ 8 by decide))
+    (show ¬ 8 ≤ 7 by decide)
+
 theorem correct_not_on_families :
     ¬ ∃ F : Set ℕ → (ℕ → Prop) → (ℕ → Prop) → Set ℕ, ∀ (I : Inquiry ℕ (Fin 2)) (c : ℕ → Prop),
       (∀ t s, ¬ I.rests t s) → 0 ∈ I.active → (I.correct 0 c).fam = F I.fam (I.content 0) c := by

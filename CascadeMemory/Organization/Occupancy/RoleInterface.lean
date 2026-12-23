@@ -47,7 +47,8 @@ theorem role_report_not_rect [Nontrivial K] [Nontrivial V] (r : R) (v : V) :
   exact hv (by simpa [hk.symm] using h₃)
 
 theorem role_report_future (W : Set (R → V)) (D E : Set ((K → V) × (R → K)))
-    (h : Same (Rect (P₁ (repairPart (R := R)) (Set.range fun o : R → K => {c | c ∘ o ∈ W})) (P₂ id installPart (fibres id))) D E)
+    (h : Same (Rect (P₁ (repairPart (R := R)) (Set.range fun o : R → K => {c | c ∘ o ∈ W}))
+      (P₂ id installPart (fibres id))) D E)
     (w : List (R × V ⊕ R × K)) :
     Hit (FutureTests.Calculus.run (ILift id repairPart installPart) D w) {p | p.1 ∘ p.2 ∈ W} ↔
       Hit (FutureTests.Calculus.run (ILift id repairPart installPart) E w) {p | p.1 ∘ p.2 ∈ W} := by

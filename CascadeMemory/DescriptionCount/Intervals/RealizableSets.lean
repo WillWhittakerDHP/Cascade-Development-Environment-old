@@ -4,12 +4,15 @@ import CascadeMemory.DescriptionCount.Intervals.Counterexamples
 /-!
 # Which sets of vectors an input realizes
 
-A unary formula is read coordinatewise from the referents, on any organization, so a free family realizes a set
-closed under mixing (`realizable_mixClosed_of_free`); with a formula relating two descriptions it need not.  On a
-free family that passes the guard, over an acyclic organization and for a unary formula, `countLo` and `countHi`
-count the coordinates that every realized vector, or some realized vector, makes `true`, so `MixClosed.image_wt`
-gives the interval theorem by way of flip-connectivity.  Constraints alone can cut out any set of vectors, and even
-for a flip-connected set the endpoints need not then be coordinatewise (`endpoints_not_coordinatewise`).
+On a free family that passes the guard, over an acyclic organization and for a unary formula, `countLo` and `countHi`
+count the coordinates that every realized vector, or some realized vector, makes `true` (`countLo_countHi_eq_card`).
+For a formula relating two descriptions, the realizable set of a free family over an acyclic organization need not be
+flip-connected (`coref_not_flipConnected`).  Constraints alone can cut out any set of vectors
+(`exists_constraints_realizable`).  Even for a flip-connected set the endpoints of the count need not be
+coordinatewise: in `endpoints_not_coordinatewise` each description can be in Gas and can fail to be, and the least
+count is `1`.
+The shape `chain = {00, 01, 11}` is flip-connected but settable at neither value (`chain_not_settable`); imposed both
+ways round it leaves `{00, 11}` (`imposed_chain_diagonal`).
 -/
 
 set_option autoImplicit false
@@ -21,7 +24,6 @@ open _root_.Cascade.DescriptionCount.Examples Examples.ExclusiveOr Counterexampl
 
 /-! ## Free families -/
 
-/-- The hypothesis that fails is unarity: the family is free and the organization acyclic. -/
 theorem coref_not_flipConnected : ∃ (I : Input) (φ : Fml), freeFamily I = true ∧ I.org.H.acyclicCheck = true ∧
     uf φ = false ∧ ¬ FlipConnected (realizable I φ) := by
   let I : Input := ⟨3, [[some 0, some 1], [some 0], [some 1]], heaterOrg, [], [], [], []⟩
@@ -89,6 +91,25 @@ theorem countLo_countHi_eq_card {I : Input} {φ : Fml} (hf : freeFamily I = true
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, List.any_eq_true]
     exact ⟨fun ⟨c, hc, h⟩ => by obtain ⟨v, hv, e⟩ := ex x c hc; exact ⟨v, hv, e.trans h⟩,
       fun ⟨v, hv, h⟩ => by obtain ⟨c, hc, e⟩ := mem x v hv; exact ⟨c, hc, e ▸ h⟩⟩
+
+/-! ## The shape `chain` -/
+
+theorem chain_not_settable (b : Bool) : ¬ Settable b chain := by
+  intro h
+  cases b
+  · have := h ![true, true] (by simp [chain]) ![false, false] (by simp [chain]) 1 rfl
+    revert this; simp only [chain, Set.mem_insert_iff, Set.mem_singleton_iff]; decide
+  · have := h ![false, false] (by simp [chain]) ![true, true] (by simp [chain]) 0 rfl
+    revert this; simp only [chain, Set.mem_insert_iff, Set.mem_singleton_iff]; decide
+
+theorem imposed_chain_diagonal : Imposed {⟨2, chain⟩} ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) := by
+  have e : ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) =
+      {v | v ∘ (id : Fin 2 → Fin 2) ∈ chain} ∩ {v | v ∘ Equiv.swap (0 : Fin 2) 1 ∈ chain} := by
+    ext v
+    simp only [chain, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
+    revert v; decide
+  rw [e]
+  exact .inter (.one (r := ⟨2, chain⟩) rfl id) (.one (r := ⟨2, chain⟩) rfl (Equiv.swap 0 1))
 
 /-! ## Constraints -/
 
@@ -169,8 +190,6 @@ theorem exists_constraints_realizable {n : ℕ} (S : Set (Fin n → Bool)) :
     push Not at h
     exact (by simpa using hu : u ∉ S) ((funext fun x => (h x).symm.trans (hW x) : u = v) ▸ hv)
 
-/-- Each description can be in Gas and can fail to be, as when there are no constraints, but the least count is `1`
-and not `0`. -/
 theorem endpoints_not_coordinatewise : ∃ cs, FlipConnected (realizable (gasOrNone 2 cs) inGas) ∧
     (∀ (i : Fin 2) (c : Bool), ∃ v ∈ realizable (gasOrNone 2 cs) inGas, v i = c) ∧
     ∀ k, PossibleCount (gasOrNone 2 cs) inGas k ↔ 1 ≤ k ∧ k ≤ 2 := by

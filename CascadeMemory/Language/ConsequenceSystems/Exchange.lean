@@ -3,18 +3,23 @@ import Mathlib
 /-!
 # Consequence systems: exchange, anti-exchange, embeddings and word representations
 
-A *consequence system* on a type `E` of elementary facts is a closure operator
-`cl : Set E → Set E` (extensive, monotone, idempotent).  We compare three instances
-(identification of handles, directed reachability of arcs, requirement under a preorder)
-with the free system, by two invariants (exchange, anti-exchange) and two kinds of
-translation (elementwise embedding, word representation).
+A *consequence system* on a type `E` of facts is a closure operator `cl : Set E → Set E` (extensive, monotone,
+idempotent).  The instances are:
+* the free system, `cl S = S`;
+* identification, on ordered pairs `V × V`: `cl S` is the set of pairs related by `EqvGen` of `S`, so every loop
+  `(x, x)` lies in `cl ∅`;
+* directed reachability, on arcs `V × V`: `cl S` is the set of pairs related by `Relation.TransGen` of `S`, without
+  automatic loops;
+* requirement, for `[Preorder E]`: `cl S = lowerClosure S = {a | ∃ s ∈ S, a ≤ s}`.
 
-Choices made here:
-* Identification uses *ordered* pairs `V × V`; `cl S` is the set of pairs related by
-  `EqvGen` of `S` (so every loop `(x,x)` lies in `cl ∅`).
-* Directed reachability uses arcs `V × V`; `cl S` is the set of pairs related by
-  `Relation.TransGen` of `S` (no automatic loops).
-* Requirement: `[Preorder E]`, `cl S = lowerClosure S = {a | ∃ s ∈ S, a ≤ s}`.
+The free system has exchange and anti-exchange.  Identification has exchange, and fails anti-exchange with two distinct
+handles.  Reachability fails both with three distinct vertices.  Requirement has exchange iff the preorder is symmetric,
+and anti-exchange iff it is antisymmetric.  Exchange transfers backward and triangles forward along any map with the
+elementwise law (`exchange_of_iff`, `triangle_map`); identification on three distinct handles has a triangle, and
+reachability has none.  Every consequence system has a word representation in a free system (`wordRep_closed`), so word
+representations reflect neither invariant (`wordRep_reflects_neither`).  Identification has a word representation in
+reachability (`wordRep_ident_reach`), in which a loop goes to the empty word; the words `{p, p.swap}` for all pairs are
+not one (`not_wordRep_ident_reach_naive`).
 -/
 
 namespace Cascade.Language.ConsequenceSystems
@@ -23,10 +28,7 @@ open Set Function Relation
 
 variable {E E' : Type*}
 
-/-- A consequence system: a closure operator on sets of facts.  It models a law on elementary facts of presence,
-identification or directed connection by what follows from what.  What tells these laws apart whatever their
-presentation is read from how consequence acts on single facts (`Exchange`, `AntiExchange`, `Triangle`), relative to
-translations taking each fact to one fact (`ElemEmbedding`); arbitrary translations into words (`WordRep`) keep none of it. -/
+/-- A consequence system: a closure operator on sets of facts. -/
 structure IsConsequence (cl : Set E → Set E) : Prop where
   ext : ∀ S, S ⊆ cl S
   mono : ∀ {S T : Set E}, S ⊆ T → cl S ⊆ cl T
@@ -36,7 +38,7 @@ structure IsConsequence (cl : Set E → Set E) : Prop where
 def Exchange (cl : Set E → Set E) : Prop :=
   ∀ (S : Set E) (e f : E), f ∈ cl (insert e S) → f ∉ cl S → e ∈ cl (insert f S)
 
-/-- Anti-exchange. -/
+/-- Anti-exchange: of two distinct facts outside `cl S`, not each follows from `S` and the other. -/
 def AntiExchange (cl : Set E → Set E) : Prop :=
   ∀ (S : Set E) (e f : E), e ≠ f → e ∉ cl S → f ∉ cl S → f ∈ cl (insert e S) →
     e ∉ cl (insert f S)
@@ -54,14 +56,14 @@ structure ElemEmbedding (cl : Set E → Set E) (cl' : Set E' → Set E') where
 def WordRep (cl : Set E → Set E) (cl' : Set E' → Set E') (ψ : E → Set E') : Prop :=
   ∀ (S : Set E) (e : E), e ∈ cl S ↔ ψ e ⊆ cl' (⋃ s ∈ S, ψ s)
 
-/-! ## 1. Backward transfer along elementwise embeddings -/
+/-! ## Backward transfer along elementwise embeddings -/
 
-theorem exchange_of_embedding {cl : Set E → Set E} {cl' : Set E' → Set E'}
-    (φ : ElemEmbedding cl cl') (h : Exchange cl') : Exchange cl := by
+theorem exchange_of_iff {cl : Set E → Set E} {cl' : Set E' → Set E'}
+    (φ : E → E') (hφ : ∀ (S : Set E) (e : E), e ∈ cl S ↔ φ e ∈ cl' (φ '' S))
+    (h : Exchange cl') : Exchange cl := by
   intro S e f hf hfS
-  rw [φ.iff, image_insert_eq] at hf
-  rw [φ.iff] at hfS
-  rw [φ.iff, image_insert_eq]
+  rw [hφ, image_insert_eq] at hf ⊢
+  rw [hφ] at hfS
   exact h _ _ _ hf hfS
 
 theorem antiExchange_of_embedding {cl : Set E → Set E} {cl' : Set E' → Set E'}
@@ -72,7 +74,7 @@ theorem antiExchange_of_embedding {cl : Set E → Set E} {cl' : Set E' → Set E
   rw [image_insert_eq]
   exact h _ _ _ (φ.inj.ne hne) he hf hfe
 
-/-! ## 3(d). The free system has both invariants -/
+/-! ## The free system has both invariants -/
 
 theorem free_isConsequence : IsConsequence (free E) :=
   ⟨fun _ => subset_rfl, fun h => h, fun _ => rfl⟩
@@ -89,12 +91,11 @@ theorem free_antiExchange : AntiExchange (free E) := by
   · exact absurd rfl hne
   · exact absurd hfe hf
 
-/-! ## 2. Every consequence system has a word representation in a free system -/
+/-! ## Every consequence system has a word representation in a free system -/
 
 /-- The word of `e`: the closed sets missing `e`. -/
 def closedWord (cl : Set E → Set E) (e : E) : Set (Set E) := {C | cl C = C ∧ e ∉ C}
 
-/-- `e ∈ cl S` iff every closed set missing `e` misses some member of `S`. -/
 theorem wordRep_closed {cl : Set E → Set E} (hcl : IsConsequence cl) :
     WordRep cl (free (Set E)) (closedWord cl) := by
   intro S e
@@ -115,8 +116,6 @@ theorem wordRep_closed {cl : Set E → Set E} (hcl : IsConsequence cl) :
     exact hsn (hcl.ext S hs)
 
 universe u in
-/-- Consequence alone, under word translation, carries neither failure: every
-consequence system has a word representation into a system with both invariants. -/
 theorem exists_wordRep_exchange_antiExchange {E : Type u} {cl : Set E → Set E}
     (hcl : IsConsequence cl) :
     ∃ (E'' : Type u) (cl'' : Set E'' → Set E'') (ψ : E → Set E''),
@@ -130,8 +129,6 @@ theorem exists_wordRep_exchange_antiExchange {E : Type u} {cl : Set E → Set E}
 def Triangle (cl : Set E → Set E) (e f g : E) : Prop :=
   e ∈ cl {f, g} ∧ e ∉ cl {f} ∧ e ∉ cl {g} ∧ f ∈ cl {e, g}
 
-/-- Triangles transfer forward along any map preserving and reflecting consequence
-(injectivity is not used). -/
 theorem triangle_map {cl : Set E → Set E} {cl' : Set E' → Set E'} (φ : E → E')
     (hφ : ∀ (S : Set E) (e : E), e ∈ cl S ↔ φ e ∈ cl' (φ '' S)) {e f g : E}
     (h : Triangle cl e f g) : Triangle cl' (φ e) (φ f) (φ g) := by
@@ -145,7 +142,7 @@ theorem triangle_map {cl : Set E → Set E} {cl' : Set E' → Set E'} (φ : E �
 /-- The relation presented by a set of pairs. -/
 def pairRel {V : Type*} (S : Set (V × V)) (x y : V) : Prop := (x, y) ∈ S
 
-/-! ## 3(a). Identification -/
+/-! ## Identification -/
 
 namespace Ident
 
@@ -188,7 +185,6 @@ theorem twoStep_equivalence {R : V → V → Prop} (hR : Equivalence R) (a b : V
     · exact Or.inl (hR.trans h1 h2')
     · exact Or.inr (Or.inr ⟨h1, h2'⟩)
 
-/-- Adding one pair `(a, b)` merges exactly the classes of `a` and `b`. -/
 theorem eqvGen_insert {S : Set (V × V)} {a b x y : V}
     (h : EqvGen (pairRel (insert (a, b) S)) x y) : twoStep (EqvGen (pairRel S)) a b x y := by
   refine (twoStep_equivalence (EqvGen.is_equivalence _) a b).eqvGen_iff.1 (EqvGen.mono ?_ _ _ h)
@@ -198,7 +194,6 @@ theorem eqvGen_insert {S : Set (V × V)} {a b x y : V}
   · exact Or.inr (Or.inl ⟨.refl _, .refl _⟩)
   · exact Or.inl (.rel _ _ hxy)
 
-/-- **3(a)** Identification has exchange, for every type of handles. -/
 theorem exchange : Exchange (cl (V := V)) := by
   rintro S ⟨a, b⟩ ⟨u, v⟩ hf hfS
   have hD := eqvGen_insert hf
@@ -211,7 +206,6 @@ theorem exchange : Exchange (cl (V := V)) := by
   · exact .trans _ _ _ (.symm _ _ (lift h1)) (.trans _ _ _ uv (.symm _ _ (lift h2)))
   · exact .trans _ _ _ (lift h2) (.trans _ _ _ (.symm _ _ uv) (lift h1))
 
-/-- Consequences of a single pair stay inside its block. -/
 theorem block {u v x y : V} (h : EqvGen (pairRel {(u, v)}) x y) :
     x = y ∨ ((x = u ∨ x = v) ∧ (y = u ∨ y = v)) := by
   refine (show Equivalence fun x y => x = y ∨ ((x = u ∨ x = v) ∧ (y = u ∨ y = v)) from
@@ -238,10 +232,6 @@ theorem not_mem_cl_single {u v x y : V} (hxy : x ≠ y) (hx : x ≠ u ∧ x ≠ 
     · rcases h1 with h1 | h1 <;> contradiction
     · rcases h2 with h2 | h2 <;> contradiction
 
-/-- **3(a)** Identification fails anti-exchange as soon as there are two distinct handles: with
-ordered pairs, `S = ∅`, `e = (a, b)`, `f = (b, a)` (a degenerate failure, the two orders of one
-pair).  With three distinct handles there is also a failure between different pairs, kept as the
-example below. -/
 theorem not_antiExchange {a b : V} (hab : a ≠ b) : ¬ AntiExchange (cl (V := V)) := by
   intro h
   have h0 : ∀ {x y : V}, EqvGen (pairRel (∅ : Set (V × V))) x y → x = y := fun hxy =>
@@ -251,8 +241,7 @@ theorem not_antiExchange {a b : V} (hab : a ≠ b) : ¬ AntiExchange (cl (V := V
   · exact .symm _ _ (.rel _ _ (by simp [pairRel]))
   · exact .symm _ _ (.rel _ _ (by simp [pairRel]))
 
-/-- The non-degenerate witness with three distinct handles: `S = {ab}`, `e = bc`, `f = ac`.
-(Another proof of `not_antiExchange`, which needs only `a ≠ b`.) -/
+/-- With three distinct handles anti-exchange fails between different pairs: `S = {ab}`, `e = bc`, `f = ac`. -/
 example {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     ¬ AntiExchange (cl (V := V)) := by
   intro h
@@ -265,7 +254,6 @@ example {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     exact .trans _ _ _ (.symm _ _ (.rel _ _ (by simp [pairRel]) : EqvGen _ a b))
       (.rel _ _ (by simp [pairRel]) : EqvGen _ a c)
 
-/-- In identification on three distinct handles, `ab`, `bc`, `ac` form a triangle. -/
 theorem triangle {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     Triangle (cl (V := V)) (a, c) (a, b) (b, c) := by
   refine ⟨?_, not_mem_cl_single hac (Or.inr ⟨Ne.symm hac, Ne.symm hbc⟩),
@@ -279,7 +267,7 @@ theorem triangle {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
 
 end Ident
 
-/-! ## 3(b). Directed reachability -/
+/-! ## Directed reachability -/
 
 namespace Reach
 
@@ -304,14 +292,12 @@ theorem isConsequence : IsConsequence (cl (V := V)) where
     · intro h
       exact .single h
 
-/-- A path starts at the tail of some arc and ends at the head of some arc. -/
 theorem endpoints {S : Set (V × V)} {x y : V} (h : TransGen (pairRel S) x y) :
     (∃ w, (x, w) ∈ S) ∧ (∃ w, (w, y) ∈ S) := by
   induction h with
   | single h' => exact ⟨⟨_, h'⟩, ⟨_, h'⟩⟩
   | tail _ h' ih => exact ⟨ih.1, ⟨_, h'⟩⟩
 
-/-- **3(b)** Reachability fails exchange: `S = {a→b}`, `e = b→c`, `f = a→c`. -/
 theorem not_exchange {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) :
     ¬ Exchange (cl (V := V)) := by
   intro h
@@ -327,7 +313,6 @@ theorem not_exchange {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) :
   simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hw
   rcases hw with ⟨h1, -⟩ | ⟨h1, -⟩ <;> exact hab h1.symm
 
-/-- **3(b)** Reachability fails anti-exchange: a 2-cycle `x ⇄ u`, `e = x→y`, `f = u→y`. -/
 theorem not_antiExchange {x u y : V} (hxu : x ≠ u) (hyx : y ≠ x) (hyu : y ≠ u) :
     ¬ AntiExchange (cl (V := V)) := by
   intro h
@@ -341,8 +326,6 @@ theorem not_antiExchange {x u y : V} (hxu : x ≠ u) (hyx : y ≠ x) (hyu : y �
   · exact TransGen.tail (.single (by simp [pairRel] : pairRel _ u x)) (by simp [pairRel])
   · exact TransGen.tail (.single (by simp [pairRel] : pairRel _ x u)) (by simp [pairRel])
 
-/-- **4, key lemma** If `e` follows from `{f, g}` but from neither alone, then `f` does not
-follow from `{e, g}`: reachability has no triangles. -/
 theorem no_triangle_aux {e f g : V × V} (h1 : e ∈ cl {f, g}) (h2 : e ∉ cl {f})
     (h3 : e ∉ cl {g}) : f ∉ cl {e, g} := by
   intro h4
@@ -363,15 +346,14 @@ theorem no_triangle (e f g : V × V) : ¬ Triangle (cl (V := V)) e f g :=
 
 end Reach
 
-/-! ## 3(c). Requirement under a preorder -/
+/-! ## Requirement under a preorder -/
 
 namespace Require
 
 variable {E : Type*} [Preorder E]
 
 /-! Requirement: the presence of `a` requires the presence of every `b ≤ a`; the closure of `S`
-is Mathlib's lower closure, `fun S => ↑(lowerClosure S)` (this file first defined it as
-`Require.cl`). -/
+is Mathlib's lower closure, `fun S => ↑(lowerClosure S)`. -/
 
 theorem isConsequence : IsConsequence (fun S => (lowerClosure S : Set E)) where
   ext S s hs := ⟨s, hs, le_rfl⟩
@@ -384,9 +366,6 @@ theorem isConsequence : IsConsequence (fun S => (lowerClosure S : Set E)) where
     · intro ha
       exact ⟨a, ha, le_rfl⟩
 
-/-- **3(c)** Requirement has exchange iff the requirement relation is symmetric.  A requirement system is presence
-under a law on admissible combinations, and `free` is presence under none (`free_exchange`), so here a failure of
-exchange belongs to the law and not to presence.  Laws on presence that no preorder gives are not covered. -/
 theorem exchange_iff : Exchange (fun S => (lowerClosure S : Set E)) ↔ ∀ a b : E, b ≤ a → a ≤ b := by
   constructor
   · intro h a b hba
@@ -399,11 +378,9 @@ theorem exchange_iff : Exchange (fun S => (lowerClosure S : Set E)) ↔ ∀ a b 
     · exact ⟨f, mem_insert _ _, hsym _ _ hfs⟩
     · exact absurd ⟨s, hs, hfs⟩ hfS
 
-/-- **3(c)** Exchange fails as soon as some `a` requires some `b` without the converse. -/
 theorem not_exchange {a b : E} (hba : b ≤ a) (hab : ¬ a ≤ b) : ¬ Exchange (fun S => (lowerClosure S : Set E)) :=
   fun h => hab (exchange_iff.1 h a b hba)
 
-/-- **3(c)** Requirement has anti-exchange iff the preorder is antisymmetric. -/
 theorem antiExchange_iff : AntiExchange (fun S => (lowerClosure S : Set E)) ↔ ∀ a b : E, a ≤ b → b ≤ a → a = b := by
   constructor
   · intro h a b hab hba
@@ -423,20 +400,7 @@ theorem antiExchange_of_partialOrder {P : Type*} [PartialOrder P] :
 
 end Require
 
-/-! ## 4. Separation of identification from reachability -/
-
-/-- **4** No map at all (injective or not) translates identification on a type with three
-distinct handles elementwise into directed reachability on any vertex type. -/
-theorem no_map_ident_reach {V W : Type*} {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (φ : V × V → W × W)
-    (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ Reach.cl (φ '' S)) : False :=
-  Reach.no_triangle _ _ _ (triangle_map φ hφ (Ident.triangle hab hbc hac))
-
-/-- **4** No elementwise embedding of three-handle identification into reachability. -/
-theorem no_embedding_ident_reach (W : Type*) :
-    IsEmpty (ElemEmbedding (Ident.cl (V := Fin 3)) (Reach.cl (V := W))) :=
-  ⟨fun φ => no_map_ident_reach (a := 0) (b := 1) (c := 2) (by decide) (by decide) (by decide)
-    φ.φ φ.iff⟩
+/-! ## The word representation of identification in reachability -/
 
 /-- The word of an identification: both arcs between two distinct handles, nothing for a loop. -/
 def identWord {V : Type*} (p : V × V) : Set (V × V) := {q | p.1 ≠ p.2 ∧ (q = p ∨ q = p.swap)}
@@ -504,8 +468,6 @@ lemma identWord_complete {x y : V} (h : EqvGen (pairRel S) x y) :
 
 end IdentWord
 
-/-- **4** Identification has a word representation in reachability: a pair of distinct
-handles goes to its two arcs, a loop to the empty word. -/
 theorem wordRep_ident_reach {V : Type*} :
     WordRep (Ident.cl (V := V)) (Reach.cl (V := V)) identWord := by
   rintro S ⟨x, y⟩
@@ -523,9 +485,6 @@ theorem wordRep_ident_reach {V : Type*} :
     · intro h
       exact identWord_sound S (h ⟨hxy, Or.inl rfl⟩)
 
-/-- The suggested word `{x→y, y→x}` without the loop exception is *not* a word
-representation when reachability is `TransGen`: a loop follows from nothing in
-identification, but its arc follows from nothing in reachability only if it is given. -/
 theorem not_wordRep_ident_reach_naive {V : Type*} (x : V) :
     ¬ WordRep (Ident.cl (V := V)) (Reach.cl (V := V)) (fun p => {p, p.swap}) := by
   intro h
@@ -534,30 +493,18 @@ theorem not_wordRep_ident_reach_naive {V : Type*} (x : V) :
   obtain ⟨⟨w, hw⟩, -⟩ := Reach.endpoints h2
   simp at hw
 
-/-! ## 5. Further non-embeddings from the transfer theorems -/
+/-! ## Non-embeddings from the transfer theorems -/
 
-/-- **5** No elementwise embedding of reachability on three vertices into identification. -/
 theorem no_embedding_reach_ident (W : Type*) :
     IsEmpty (ElemEmbedding (Reach.cl (V := Fin 3)) (Ident.cl (V := W))) :=
   ⟨fun φ => Reach.not_exchange (a := (0 : Fin 3)) (b := 1) (c := 2) (by decide) (by decide)
-    (exchange_of_embedding φ Ident.exchange)⟩
+    (exchange_of_iff φ.φ φ.iff Ident.exchange)⟩
 
-/-- **5** No elementwise embedding of three-handle identification into a requirement system
-whose requirement relation is a partial order. -/
-theorem no_embedding_ident_require (W : Type*) [PartialOrder W] :
-    IsEmpty (ElemEmbedding (Ident.cl (V := Fin 3)) (fun S => (lowerClosure S : Set W))) :=
-  ⟨fun φ => Ident.not_antiExchange (a := (0 : Fin 3)) (b := 1) (by decide)
-    (antiExchange_of_embedding φ Require.antiExchange_of_partialOrder)⟩
-
-/-- No elementwise embedding of a requirement system with a one-way requirement into
-identification on any handles. -/
 theorem no_embedding_require_ident {P : Type*} [Preorder P] {a b : P} (hba : b ≤ a)
     (hab : ¬ a ≤ b) (W : Type*) :
     IsEmpty (ElemEmbedding (fun S => (lowerClosure S : Set P)) (Ident.cl (V := W))) :=
-  ⟨fun φ => Require.not_exchange hba hab (exchange_of_embedding φ Ident.exchange)⟩
+  ⟨fun φ => Require.not_exchange hba hab (exchange_of_iff φ.φ φ.iff Ident.exchange)⟩
 
-/-- Word representations reflect neither invariant: reachability on three vertices fails
-both, yet has a word representation in a free system, which has both. -/
 theorem wordRep_reflects_neither :
     ¬ Exchange (Reach.cl (V := Fin 3)) ∧ ¬ AntiExchange (Reach.cl (V := Fin 3)) ∧
       WordRep (Reach.cl (V := Fin 3)) (free _) (closedWord (Reach.cl (V := Fin 3))) ∧

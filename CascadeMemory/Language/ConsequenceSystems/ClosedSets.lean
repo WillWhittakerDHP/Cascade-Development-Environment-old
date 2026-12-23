@@ -4,14 +4,16 @@ import CascadeMemory.Language.Identifications.DistributiveEncoding
 /-!
 # The lattice of closed sets of a consequence system
 
-Exchange says that granting one more fact is at most one step up in the lattice of closed sets, so it makes that
-lattice upper semimodular.  An injective join-preserving map therefore cannot send a fact at which exchange fails to
-an elementary step.  In particular, an injective join-preserving map from the lattice of reachability relations to
-the lattice of equivalence relations sends no arc between distinct vertices to the merge of one pair, as soon as
-there is a third vertex.  The lattice of reachability relations is atomistic, and not upper semimodular once there are three
-vertices.  Exchange and distributivity of the lattice are independent.
-For equivalence relations the step is explicit: identifying a pair merges its two classes and nothing else
-(`setoid_sup_pair_iff`), a cover unless they are one class already (`setoid_wcovBy_sup_pair`).
+Exchange says that adding one fact is at most one step up in the lattice of closed sets (`exchange_iff_wcovBy`), so it
+makes that lattice upper semimodular (`isUpperModularLattice`).  An injective join-preserving map sends no fact at
+which exchange fails to a step `Φ ⊥ ⊔ z` with `p ⩿ p ⊔ z` for all `p` (`supHom_ne_of_exchange_failure`).
+
+For equivalence relations, identifying a pair merges its two classes and nothing else (`setoid_sup_pair_iff`), a cover
+unless they are one class already (`setoid_wcovBy_sup_pair`).  The lattice of reachability relations is atomistic
+(`ReachR.isAtomistic`).  With three distinct vertices it is not upper semimodular (`ReachR.not_isUpperModularLattice`),
+and an injective join-preserving map from it to the equivalence relations on a type sends no arc between distinct
+vertices to the identification of one pair (`ReachR.supHom_arc_ne_pair`).  Exchange and distributivity of the lattice
+are independent (`exchange_distrib_independent`).
 -/
 
 set_option autoImplicit false

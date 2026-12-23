@@ -6,7 +6,7 @@ import CascadeMemory.Reference.Identity.ProfileLanguage
 Up to equivalence, the formulas without `refIs` and `coref` are the only ones whose truth value every redirection
 `merge f W` keeps, over all suppliers `A` and all maps `f` that are `ProfilePreserving A W` (`merge_invariant_iff`).
 The number of descriptions, the laws and the assignment of the free variables are fixed; the equivalent formula calls
-no law.  One supplier or one map may well keep more.
+no law.
 -/
 
 set_option autoImplicit false
@@ -41,7 +41,6 @@ theorem exists_below_laws : ∀ L : List Law, ∃ B, ∀ C ≥ B, ∀ lw ∈ L, 
 def Apart (B : ℕ) (W : World) : Prop :=
   (∀ d b, W.ref d = some b → B ≤ b) ∧ ∀ d e, corefA W d e → d = e
 
-/-- Where referents are apart, a formula says no more than some formula of the fragment. -/
 theorem exists_refEqFree (n B : ℕ) : ∀ (L : List Law) (env : List ℕ) (φ : Fml),
     (∀ lw ∈ L, TokenAtoms (Below B) lw.body) → TokenAtoms (Below B) φ →
       ∃ ψ, (RefEqFree ψ ∧ TokenAtoms (Below B) ψ) ∧
@@ -93,7 +92,8 @@ theorem exists_refEqFree (n B : ℕ) : ∀ (L : List Law) (env : List ℕ) (φ :
   | L, env, .someQ κ p, hL, h => by
     choose κ' h1 h2 using fun x => exists_refEqFree n B L (x :: env) κ hL h.1
     choose p' h3 h4 using fun x => exists_refEqFree n B L (x :: env) p hL h.2
-    obtain ⟨ψ, h5, h6⟩ := conj n (fun x => .not (.and (κ' x) (p' x))) fun x => ⟨⟨(h1 x).1, (h3 x).1⟩, (h1 x).2, (h3 x).2⟩
+    obtain ⟨ψ, h5, h6⟩ := conj n (fun x => .not (.and (κ' x) (p' x)))
+      fun x => ⟨⟨(h1 x).1, (h3 x).1⟩, (h1 x).2, (h3 x).2⟩
     refine ⟨.not ψ, h5, fun A W hW => ?_⟩
     rw [fsemA, h6, fsemA]
     simp only [h2 _ A W hW, h4 _ A W hW, fsemA, not_forall, not_not, exists_prop]
@@ -132,8 +132,8 @@ theorem merge_invariant_iff (n : ℕ) (L : List Law) (env : List ℕ) (φ : Fml)
   have hρτ : ∀ d b, W.ref d = some b → ρ (2 * (B + d) + 1) = b := fun d b h => by
     simp only [ρ, show ¬ 2 * (B + d) + 1 < B by omega, show ¬ (2 * (B + d) + 1) % 2 = 0 by omega, if_false,
       show (2 * (B + d) + 1) / 2 - B = d by omega, h, Option.getD_some]
-  let A₁ : Atoms := ⟨fun X t => A.constituent X (ρ t), fun X t => A.member X (ρ t), fun X c t => A.inComponent X c (ρ t),
-    fun t => A.reaches (ρ t)⟩
+  let A₁ : Atoms := ⟨fun X t => A.constituent X (ρ t), fun X t => A.member X (ρ t),
+    fun X c t => A.inComponent X c (ρ t), fun t => A.reaches (ρ t)⟩
   let W₁ : World := ⟨fun d => (W.ref d).map fun _ => 2 * (B + d) + 1, fun t => W.ex (ρ t), fun a t => W.val a (ρ t)⟩
   have hf : ProfilePreserving A₁ W₁ (σ ∘ ρ) := by constructor <;> intros <;> simp [A₁, W₁, hρσ]
   have hsep : Apart B W₁ := by

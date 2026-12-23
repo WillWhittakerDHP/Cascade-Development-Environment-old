@@ -1,10 +1,9 @@
 import CascadeMemory.Organization.Laws.Separable
 
 /-!
-# One coordinate for the whole structure
+# Laws on a single bearer
 
-With a single bearer every law is pointwise.  Any structure can be read this way, as one bearer whose signature is the whole
-of it, so a claim that a law is local has content only relative to stated bearers and signatures.
+With a single bearer every law is pointwise (`pointwise_of_unique`).
 -/
 
 set_option autoImplicit false

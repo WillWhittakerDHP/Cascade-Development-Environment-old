@@ -5,10 +5,9 @@ import CascadeMemory.Answer.Coverage.Fallback.FallbackRoutes
 # The scope label without supports
 
 For a premise-family catalogue, `SuppIn q K` says that the kept question `keep q K` has the reply's answer
-(`suppIn_iff_correct`).  So `label_iff` is a statement about the two comparison runs (`label_iff_runs`), and supports
-describe the same facts in other words.  A premise-family catalogue makes every kept question functional
-(`famCat_functional`), with a correct answer (`famCat_correct_exists`): `label_iff` assumes no functionality beyond what
-`FamCat.correct` contains.  Without premises every `K` contains a support (`suppIn_of_size_zero`).
+(`suppIn_iff_correct`).  So `label_iff` is a statement about the two comparison runs (`label_iff_runs`).  A
+premise-family catalogue makes every kept question functional (`famCat_functional`), with a correct answer
+(`famCat_correct_exists`).  Without premises every `K` contains a support (`suppIn_of_size_zero`).
 
 The evaluations at the end list, class by class, whether the covering route of an account's claim is marked as a
 fallback.  That none is for the polar, `which` and request accounts, on a nonempty class, is proved in
@@ -30,7 +29,6 @@ theorem famCat_correct_exists (F : FamCat S C) (q : S.Q) (K : ℕ → Bool) :
     ∃ a, S.Correct (C.keep q K) a :=
   ⟨_, (F.correct q K _).2 rfl⟩
 
-/-- **Support location in the kept premises is exactly "the kept question has the reply's answer".** -/
 theorem suppIn_iff_correct (F : FamCat S C) {q : S.Q} {K : ℕ → Bool} {a : S.A} (ha : S.Correct q a) :
     F.SuppIn q K ↔ S.Correct (C.keep q K) a := by
   have hc : S.Correct (C.keep q K) (F.enc q (Field (fam (F.base q) (F.prem q)
@@ -40,7 +38,6 @@ theorem suppIn_iff_correct (F : FamCat S C) {q : S.Q} {K : ℕ → Bool} {a : S.
   · intro h; rw [← h]; exact hc
   · intro h; exact famCat_functional F q K _ _ hc h
 
-/-- **The support-free form of `label_iff`.** -/
 theorem label_iff_runs (F : FamCat S C) {p : S.Policy} {q : S.Q} {tags : List Status} {a : S.A}
     {r : S.Id} (h : S.askWith p q = .answered a r)
     (hna : ∀ w, (Setting.askScoped C p q tags).scope ≠ .notAnalysed w) :
@@ -54,7 +51,6 @@ theorem label_iff_runs (F : FamCat S C) {p : S.Policy} {q : S.Q} {tags : List St
   rw [← suppIn_iff_correct F ha, ← suppIn_iff_correct F ha]
   exact label_iff F h hna
 
-/-- Boundary: with no premises, `SuppIn` holds for every `K`. -/
 theorem suppIn_of_size_zero (F : FamCat S C) {q : S.Q} (hz : C.size q = 0) (K : ℕ → Bool) :
     F.SuppIn q K := by
   have : Excludes (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ {i | i < C.size q ∧ K i = true} := by

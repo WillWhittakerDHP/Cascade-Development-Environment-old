@@ -9,8 +9,7 @@ implication for instance, carries a literal of one side to every literal of the 
 these links with `Language.Reach` gives literals that hold in every admissible interpretation (`forced_holds`), so
 `Reduce.gEval3_sound` and `Reduce.gwalk_ctx_iff` apply to them.  With `L` the links, the closure makes at most
 `L.length + 1` passes (`Reach.passes_le`) and adds at most `L.length` literals (`Reach.reach_length_le`).  It settles
-gates that the known literals leave open (`forced_settles_more`).  It uses one premise at a time: two literals that
-only together entail a gate, as in `Reduce.Settlement.kCouple`, still leave it open.
+gates that the known literals leave open (`forced_settles_more`).
 -/
 
 set_option autoImplicit false

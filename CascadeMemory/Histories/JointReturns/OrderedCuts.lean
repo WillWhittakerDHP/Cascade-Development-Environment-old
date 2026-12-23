@@ -11,7 +11,7 @@ both.  The local words are `u` (over `A`) and `v` (over `B`).
 * `Realizes A B w u v`: `w` is a joint word over `A ∪ B` whose projections are `u` and `v`.
 * `IsCut u v c`: `c.1 ≤ u.length ∧ c.2 ≤ v.length`.
 * `ConsistentCut A B u v c`: a cut whose prefixes have equal shared projections (the
-  projection to `A ∩ B`, `proj (fun a => A a ∧ B a)`; there is no separate definition).
+  projection to `A ∩ B`, `proj (fun a => A a ∧ B a)`).
 * `PassesThrough A B w u v c`: some prefix `w.take k` (`k ≤ w.length`) projects to
   `(u.take c.1, v.take c.2)`.
 
@@ -57,8 +57,6 @@ theorem proj_proj_of_imp (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] 
 section
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
-/-- The shared projection of a word is its projection to `A ∩ B`, written
-`proj (fun a => A a ∧ B a)` throughout: projecting to `A` and then to `B` gives it. -/
 theorem proj_proj_eq_shared (w : List L) : proj B (proj A w) = proj (fun a => A a ∧ B a) w := by
   induction w with
   | nil => rfl
@@ -72,12 +70,9 @@ theorem proj_proj_eq_shared (w : List L) : proj B (proj A w) = proj (fun a => A 
     · rw [proj_cons_neg A hA,
         proj_cons_neg (fun c => A c ∧ B c) (show ¬ (A a ∧ B a) from fun h => hA h.1), ih]
 
-/-- For a word over `A`, the shared projection is the projection to `B`
-(the form used by `Cascade.Dynamics.Composition.consistent_cut_iff`). -/
 theorem shared_eq_proj_right {x : List L} (hx : ∀ a ∈ x, A a) : proj (fun a => A a ∧ B a) x = proj B x := by
   rw [← proj_proj_eq_shared, proj_of_all A hx]
 
-/-- For a word over `B`, the shared projection is the projection to `A`. -/
 theorem shared_eq_proj_left {x : List L} (hx : ∀ b ∈ x, B b) : proj (fun a => A a ∧ B a) x = proj A x := by
   have e : proj (fun a => A a ∧ B a) x = proj (fun a => B a ∧ A a) x := proj_congr _ _ (fun _ _ => and_comm)
   rw [e, ← proj_proj_eq_shared B A, proj_of_all B hx]
@@ -104,7 +99,6 @@ def ConsistentCut (u v : List L) (c : ℕ × ℕ) : Prop :=
 def PassesThrough (w u v : List L) (c : ℕ × ℕ) : Prop :=
   ∃ k ≤ w.length, proj A (w.take k) = u.take c.1 ∧ proj B (w.take k) = v.take c.2
 
-/-- A joinable pair is realized by a joint word over `A ∪ B` (merge, then drop foreign letters). -/
 theorem exists_realizes {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (h : proj B u = proj A v) : ∃ w, Realizes A B w u v := by
   obtain ⟨w, h1, h2⟩ := (exists_merge_iff A B u v hu hv).2 h
@@ -116,7 +110,6 @@ theorem exists_realizes {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
 
 end
 
-/-- A nonempty finite family of pairwise comparable cuts has a top element. -/
 theorem exists_top : ∀ (cs : List (ℕ × ℕ)), cs ≠ [] →
     (∀ c ∈ cs, ∀ d ∈ cs, c ≤ d ∨ d ≤ c) → ∃ m ∈ cs, ∀ c ∈ cs, c ≤ m
   | [], h, _ => absurd rfl h
@@ -137,7 +130,6 @@ theorem exists_top : ∀ (cs : List (ℕ × ℕ)), cs ≠ [] →
 section
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
-/-- Core of the realization theorem, in the `proj` form, without cut bounds. -/
 theorem realize_core : ∀ (n : ℕ) (cs : List (ℕ × ℕ)) (u v : List L), cs.length ≤ n →
     (∀ a ∈ u, A a) → (∀ b ∈ v, B b) → proj B u = proj A v →
     (∀ c ∈ cs, proj B (u.take c.1) = proj A (v.take c.2)) →
@@ -195,9 +187,6 @@ theorem realize_core : ∀ (n : ℕ) (cs : List (ℕ × ℕ)) (u v : List L), cs
         · rw [List.take_append_of_le_length hk, h1, List.take_take, min_eq_left hcm'.1]
         · rw [List.take_append_of_le_length hk, h2, List.take_take, min_eq_left hcm'.2]
 
-/-- **Realization of a chain of consistent cuts.**  If `(u, v)` is joinable and the finite family
-`cs` of consistent cuts is pairwise comparable componentwise (in any list order), one joint word
-realizing `(u, v)` passes through every cut of `cs`. -/
 theorem realize_chain {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
     (hc : ∀ c ∈ cs, ConsistentCut A B u v c) (hcomp : ∀ c ∈ cs, ∀ d ∈ cs, c ≤ d ∨ d ≤ c) :
@@ -238,14 +227,12 @@ theorem proj_take_prefix (P : L → Prop) [DecidablePred P] (w : List L) {k l : 
   rw [this]
   exact (List.take_prefix k _).filter _
 
-/-- Every cut a word passes through is consistent (no realization hypothesis needed). -/
 theorem consistent_of_passes {w u v : List L} {c : ℕ × ℕ} (hcut : IsCut u v c)
     (hp : PassesThrough A B w u v c) : ConsistentCut A B u v c := by
   obtain ⟨k, -, h1, h2⟩ := hp
   refine ⟨hcut, ?_⟩
   rw [← h1, ← h2, shared_proj_left, shared_proj_right]
 
-/-- Any two cuts that one word passes through are componentwise comparable. -/
 theorem comparable_of_passes {w u v : List L} {c d : ℕ × ℕ}
     (hc : IsCut u v c) (hd : IsCut u v d)
     (pc : PassesThrough A B w u v c) (pd : PassesThrough A B w u v d) : c ≤ d ∨ d ≤ c := by
@@ -265,8 +252,6 @@ theorem comparable_of_passes {w u v : List L} {c d : ℕ × ℕ}
   · exact Or.inl (key k l c d hc h hk1 hk2 hl1 hl2)
   · exact Or.inr (key l k d c hd h hl1 hl2 hk1 hk2)
 
-/-- **Characterization.**  For a joinable pair and a finite family of cuts, one realizing joint
-word passes through all of them iff each is consistent and they are pairwise comparable. -/
 theorem exists_realizing_through_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
     (hcut : ∀ c ∈ cs, IsCut u v c) :
@@ -279,7 +264,6 @@ theorem exists_realizing_through_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv 
   · rintro ⟨hc, hcomp⟩
     exact realize_chain A B hu hv hj cs hc hcomp
 
-/-- Single cut (compare `Cascade.Dynamics.Composition.consistent_cut_iff`). -/
 theorem realize_cut_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c : ℕ × ℕ} (hcut : IsCut u v c) :
     (∃ w, Realizes A B w u v ∧ PassesThrough A B w u v c) ↔ ConsistentCut A B u v c := by
@@ -295,7 +279,6 @@ theorem realize_cut_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
 def jointState {X Y : Type} (sA : ℕ → X) (sB : ℕ → Y) (w : List L) (k : ℕ) : X × Y :=
   (sA (proj A (w.take k)).length, sB (proj B (w.take k)).length)
 
-/-- Over `A ∪ B`, two distinct prefixes of a joint word have distinct projection lengths. -/
 theorem cut_ne_of_lt {w : List L} (hw : ∀ a ∈ w, A a ∨ B a) {k₁ k₂ : ℕ} (hlt : k₁ < k₂)
     (hk : k₂ ≤ w.length) :
     ((proj A (w.take k₁)).length, (proj B (w.take k₁)).length) ≠
@@ -320,9 +303,6 @@ theorem cut_ne_of_lt {w : List L} (hw : ∀ a ∈ w, A a ∨ B a) {k₁ k₂ : �
   · have : a ∈ proj B ((w.drop k₁).take (k₂ - k₁)) := (mem_proj B).2 ⟨ha, h⟩
     rw [hB] at this; simp at this
 
-/-- **Possible joint return.**  Some joint word realizing the joinable pair `(u, v)` has two
-distinct prefixes with the same pair of local states iff there are two distinct, componentwise
-ordered consistent cuts with equal `A`-state and equal `B`-state. -/
 theorem joint_return_iff {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
     (∃ w, Realizes A B w u v ∧ ∃ k₁ k₂, k₁ < k₂ ∧ k₂ ≤ w.length ∧
@@ -393,9 +373,6 @@ def B : Bool → Prop := fun b => b = false
 instance : DecidablePred A := fun b => inferInstanceAs (Decidable (b = true))
 instance : DecidablePred B := fun b => inferInstanceAs (Decidable (b = false))
 
-/-- **Unordered pair.**  With `u = [true]`, `v = [false]` and no shared letters, the cuts `(1,0)`
-and `(0,1)` are each consistent and each passed through by some realizing word, but they are
-incomparable and no single realizing word passes through both. -/
 theorem incomparable :
     ConsistentCut A B [true] [false] (1, 0) ∧ ConsistentCut A B [true] [false] (0, 1) ∧
     ¬ ((1, 0) : ℕ × ℕ) ≤ (0, 1) ∧ ¬ ((0, 1) : ℕ × ℕ) ≤ (1, 0) ∧
@@ -426,8 +403,6 @@ theorem incomparable :
 
 /-! All letters shared: both alphabets are `all`, which every letter satisfies. -/
 open Dynamics.Composition.Examples.ComponentsReturnWholeNever (all) in
-/-- **Inconsistent cut.**  With every letter shared and `u = v = [true]`, the cut `(1,0)` is not
-consistent, and no word (realizing or not) passes through it. -/
 theorem inconsistent :
     ¬ ConsistentCut all all [true] [true] (1, 0) ∧
     ¬ ∃ w, PassesThrough all all w [true] [true] (1, 0) := by

@@ -3,9 +3,8 @@ import Cascade.Correspondence.Harel
 /-!
 # The multiset of entries of a meaning value
 
-Harel's unordered product does not say how coinciding entries are read.  Counting the entries of a label-ordered value
-keeps multiplicity, which `Cascade.Correspondence.Harel.entries` loses (`mem_entryMultiset`, `entryMultiset_separates`),
-and forgets which component an entry came from (`entryMultiset_swap`).
+Counting the entries of a label-ordered value keeps multiplicity, which `Cascade.Correspondence.Harel.entries` loses
+(`mem_entryMultiset`, `entryMultiset_separates`), and forgets which component an entry came from (`entryMultiset_swap`).
 -/
 
 set_option autoImplicit false

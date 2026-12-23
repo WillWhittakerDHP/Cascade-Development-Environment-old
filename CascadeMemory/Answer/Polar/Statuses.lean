@@ -4,9 +4,9 @@ import Cascade.Observation
 /-!
 # The four statuses of a yes/no question
 
-A family `Γ` and a yes/no question `φ` are *inconsistent*, *entailed*, *excluded* or *mixed*.  The four statuses are
-read off the answer field `Cascade.Answer.Field Γ φ`, so what holds of fields (`Field.mono`, `Field.union`,
-`Field.comp`, `Field.congr`) holds of them:
+A family `Γ` and a yes/no question `φ` are *inconsistent*, *entailed*, *excluded* or *mixed* (`exhaustive`).  The four
+statuses are read off the answer field `Cascade.Answer.Field Γ φ`, so what holds of fields (`Field.mono`,
+`Field.union`, `Field.comp`, `Field.congr`) holds of them:
 
 | status | field |
 |---|---|
@@ -15,7 +15,8 @@ read off the answer field `Cascade.Answer.Field Γ φ`, so what holds of fields 
 | `Excluded Γ φ` | `Field.Determined Γ φ False` (`excluded_iff`) |
 | `Mixed Γ φ` | `Field.Underdetermined Γ φ` (`mixed_iff`) |
 
-Two family–question pairs with the same field have the same four statuses (`statuses_eq_of_field_eq`).
+Two family–question pairs with the same field, possibly over different types of situations, have the same four statuses
+(`statuses_eq_of_field_eq`).
 -/
 
 namespace Cascade.Answer.Polar.Statuses
@@ -50,7 +51,6 @@ theorem mixed_iff : Mixed Γ φ ↔ Field.Underdetermined Γ φ := by
       · exact ⟨⟨m', hm', h'⟩, m, hm, h⟩
       · exact absurd (propext ⟨fun x => absurd x h, fun x => absurd x h'⟩) hne
 
-/-- Exactly the trichotomy of the field, with the determined case split by its answer. -/
 theorem exhaustive (Γ : Set M) (φ : M → Prop) :
     Inconsistent Γ ∨ Entailed Γ φ ∨ Excluded Γ φ ∨ Mixed Γ φ := by
   rcases Field.trichotomy Γ φ with h | ⟨a, h⟩ | h
@@ -60,8 +60,6 @@ theorem exhaustive (Γ : Set M) (φ : M → Prop) :
     · exact Or.inr (Or.inr (Or.inl (excluded_iff.2 (eq_false ha ▸ h))))
   · exact Or.inr (Or.inr (Or.inr (mixed_iff.2 h)))
 
-/-- **The statuses are functions of the field**: equal fields, equal statuses — across different situation
-types. -/
 theorem statuses_eq_of_field_eq {M' : Type} {Γ' : Set M'} {ψ : M' → Prop} (h : Field Γ φ = Field Γ' ψ) :
     (Inconsistent Γ ↔ Inconsistent Γ') ∧ (Entailed Γ φ ↔ Entailed Γ' ψ) ∧
       (Excluded Γ φ ↔ Excluded Γ' ψ) ∧ (Mixed Γ φ ↔ Mixed Γ' ψ) := by

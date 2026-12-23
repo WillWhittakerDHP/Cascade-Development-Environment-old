@@ -1,7 +1,7 @@
 import CascadeMemory.Form.Splits.CrossedCuts
 
 /-!
-# How many cases distinguish two fixed cuts?  The anti-diagonal cells
+# Three cases that distinguish an AND and an OR root: the anti-diagonal cells
 
 `three_cases` for witnessed flips in the cells `b` and `c` instead of `a` and `d`, by exchanging the two columns
 (`a ↔ b`, `c ↔ d`).

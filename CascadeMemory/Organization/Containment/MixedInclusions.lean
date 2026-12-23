@@ -5,9 +5,9 @@ import CascadeMemory.Organization.Containment.Union
 
 A union inclusion is mixed when it holds in some faithful realization and not in all. With a nonempty right
 side this takes three distinct names (`three_names_of_mixed`); where no two names are comparable, any three
-give one (`mixed_of_incomparable`). That is not the only shape: with only `a, b < g`, `{g} ⊆ {a, b}` is mixed too.
-With an empty right side, `{g} ⊆ ∅` is mixed exactly when `g` is least (`mixed_empty_iff`), so there one name is
-enough.
+give one (`mixed_of_incomparable`). When `g` lies below neither `a` nor `b` and below every common upper bound of them,
+`{g} ⊆ {a, b}` is mixed (`mixed_of_le_upperBounds`), as with only `a, b < g`. With an empty right side, `{g} ⊆ ∅` is
+mixed exactly when `g` is least (`mixed_empty_iff`), so there one name is enough.
 -/
 
 set_option autoImplicit false
@@ -38,6 +38,16 @@ theorem mixed_of_incomparable (hG : ∀ x y : G, x ≤ y → x = y) {g r s : G} 
   refine ⟨fun v hv => absurd ((hG r v (hv (by simp))).trans (hG s v (hv (by simp))).symm) hrs, fun h => ?_⟩
   obtain ⟨t, rfl | rfl, ht⟩ := h g rfl
   exacts [hr (hG _ _ ht), hs (hG _ _ ht)]
+
+theorem mixed_of_le_upperBounds {g a b : G} (ha : ¬ g ≤ a) (hb : ¬ g ≤ b) (hg : ∀ v, a ≤ v → b ≤ v → g ≤ v) :
+    (∃ (U : Type u) (F : G → Set U), Faithful F ∧ unionF F {g} ⊆ unionF F {a, b}) ∧
+      ¬ ∀ (U : Type u) (F : G → Set U), Faithful F → unionF F {g} ⊆ unionF F {a, b} := by
+  rw [possible_iff, forced_iff]
+  refine ⟨fun v hv => ?_, fun h => ?_⟩
+  · rintro _ rfl
+    exact hg v (hv (by simp)) (hv (by simp))
+  · obtain ⟨t, rfl | rfl, ht⟩ := h g rfl
+    exacts [ha ht, hb ht]
 
 theorem mixed_empty_iff {g : G} :
     ((∃ (U : Type u) (F : G → Set U), Faithful F ∧ unionF F {g} ⊆ unionF F ∅) ∧

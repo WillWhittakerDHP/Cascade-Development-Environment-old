@@ -52,7 +52,7 @@ theorem run_preset_eq_iff (w : List E) (x x' : X) :
 theorem run_eq_of_read_final (t : Tree E Y) {x x' : X}
     (h : ∀ p e, M.read e (M.final p x) = M.read e (M.final p x')) : M.run t x = M.run t x' := by
   induction t generalizing x x' with
-  | stop => rfl
+  | done => rfl
   | ask e k ih =>
     have h0 : M.read e x = M.read e x' := h [] e
     simp only [run, h0, ih _ fun p e' => h (e :: p) e']
@@ -94,7 +94,7 @@ theorem fixed_of_adaptive_iff_linked (eff : E → X → X) :
     obtain ⟨v, hv⟩ := H (List E × Bool) (List E ⊕ Prop) (fun i => .inl i.1)
       (fun a z => .inr (a = e z.1.1 ∧ G z.1.1 (if z.1.2 then .inr z.2 else .inl z.2)))
       (fun a b => ∃ w, a = ((w, false), x w) ∧ b = ((w, true), x' w))
-      ⟨.ask none (Sum.elim (fun w => preset ((p w ++ [e w]).map some)) fun _ => .stop), by
+      ⟨.ask none (Sum.elim (fun w => preset ((p w ++ [e w]).map some)) fun _ => .done ()), by
         rintro _ _ ⟨w, rfl, rfl⟩ heq
         have := ((Model.run_preset_eq_iff _ _ _ _).1 (List.cons.inj heq).2) ((p w).map some) (some (e w)) (by simp)
         rw [final_withModes, final_withModes, reduceOption_map_some] at this
@@ -164,7 +164,7 @@ theorem fixed_of_adaptive_iff_forced (eff : E → X → X) :
       ⟨fun h => h ▸ EqvGen.refl _, fun h => funext fun _ => propext ⟨(h.symm _ _).trans _ _ _, h.trans _ _ _⟩⟩
     obtain ⟨w, hw⟩ := H (X → Prop) (Forced eff x x') (fun b c => ∃ w, b = x w ∧ c = x' w) (by
       classical
-      refine ⟨.ask a fun y => if h : ∃ u, Forced eff x x' a u = y then preset (v h.choose) else .stop, ?_⟩
+      refine ⟨.ask a fun y => if h : ∃ u, Forced eff x x' a u = y then preset (v h.choose) else .done (), ?_⟩
       refine (Model.ask_iff _ _ _ _).2 ?_
       rintro y _ _ ⟨_, _, ⟨w, rfl, rfl⟩, h1, h2, rfl, rfl⟩ heq
       have h : ∃ u, Forced eff x x' a u = y := ⟨_, h1⟩
@@ -230,7 +230,7 @@ theorem linked_not_necessary :
       refine ⟨[], fun x x' hd _ => ht x x' hd ?_⟩
       have hr : ∀ e, read e x = read e x' := by intro e; cases x <;> cases x' <;> simp [hs]
       cases t with
-      | stop => rfl
+      | done => rfl
       | ask e k => simp only [Model.run, hr e]
   · rintro ⟨w, hw⟩
     obtain ⟨e, he⟩ : ∃ e, w.head? ≠ some e := by
@@ -254,8 +254,8 @@ theorem linked_not_necessary :
 
 A state is (display lit, mode, bit). The display shows the bit while lit, and every other test blanks it. `null`
 does nothing else. `mode` reads the mode, and clears the bit if the display was still lit. `bit j` reads the bit
-unless the mode is `j`, and clears it. The question is the bit. Performing `mode` first neither restricts the family
-of lit states nor refines what can be told apart in it. -/
+unless the mode is `j`, and clears it. The question is the bit. Performing `mode` first takes every lit state to an
+unlit one, and after either reading no strategy settles the question (`mode_leaves_family_and_loses`). -/
 
 namespace Display
 

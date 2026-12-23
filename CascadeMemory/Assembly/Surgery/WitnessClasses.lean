@@ -3,12 +3,9 @@ import Cascade.Assembly
 /-!
 # Shared witnesses drawn from given classes of local sets
 
-`Cascade.Assembly.setRep_always` represents every compatibility by shared witnesses.  Witnesses indexed by one side
-already do (`setRep_inside`), so a bound at the size of one side separates nothing; `k` witnesses represent the unions
-of `k` rectangles (`Cascade.Language.PatternSummaries.realizable_iff_boolean_product`).  What does separate is which
-parts may carry a witness.  If the inside parts carrying each witness must form a set in `𝓐` and the outside parts a set
-in `𝓑`, such as the sets that local readings can tell, a compatibility is represented iff each compatible pair lies in
-a rectangle of such sets whose pairs are all compatible (`setRep_classes_iff`).
+Every compatibility is represented by shared witnesses indexed by the inside parts (`setRep_inside`).  If the inside
+parts carrying each witness must form a set in `𝓐` and the outside parts a set in `𝓑`, a compatibility is represented
+iff each compatible pair lies in a rectangle of such sets whose pairs are all compatible (`setRep_classes_iff`).
 -/
 
 set_option autoImplicit false

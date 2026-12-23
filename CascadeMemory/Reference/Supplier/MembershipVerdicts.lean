@@ -12,8 +12,8 @@ Each of `n` descriptions denotes its own bearer (`named n`), so only the supplie
 * What holds in every member of a family is determined, but a witness in each member is not one witness for all.  Two
   members that put different bearers in whole `3` determine that some bearer is in it, and leave open for each of the
   two whether it is (`some_not_particular`).
-* That conclusion about "the same whole" rests on the number the members share.  When the second member calls its whole
-  by another number, the answer is no longer determined (`shared_number_needed`).
+* When the second member calls its whole by another number, that some bearer is in whole `3` is not determined
+  (`shared_number_needed`).
 -/
 
 set_option autoImplicit false

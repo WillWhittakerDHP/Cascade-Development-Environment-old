@@ -3,8 +3,8 @@ import CascadeMemory.Organization.Correspondence.Wholes
 /-!
 # Uniqueness of the least whole containing given participants
 
-A whole is least among those containing `U` when its participants are the closure of `U`.  Requiring only least wholes to
-be unique, for the sets in a class `𝒰`, is extensionality for the wholes that are least for some set in `𝒰`
+A whole is least among those containing `U` when its participants are the closure of `U`.  Requiring only least wholes
+to be unique, for the sets in a class `𝒰`, is extensionality for the wholes that are least for some set in `𝒰`
 (`least_unique_iff`); for all sets it is extensionality (`least_unique_iff_extensional`).  The pair law does not give
 uniqueness for a single participant (`pairLaw_two_least`).
 
@@ -25,7 +25,6 @@ theorem isLeast_fib_iff (I : M → W → Prop) (U : Set M) (w : W) :
   refine ⟨fun h => h.isGLB.sInf_eq.symm, fun h => ⟨⟨w, ?_, rfl⟩, fun S hS => h ▸ Set.sInter_subset_of_mem hS⟩⟩
   exact fun m hm => h ▸ (cl_eq_sInter I U ▸ cl_extensive I U hm)
 
-/-- With `𝒰` the pairs of distinct participants, this weakens the pair law to least wholes. -/
 theorem least_unique_iff (I : M → W → Prop) (𝒰 : Set (Set M)) :
     (∀ U ∈ 𝒰, {w | IsLeast (fib I '' up I U) (fib I w)}.Subsingleton) ↔
       Set.InjOn (fib I) {w | ∃ U ∈ 𝒰, IsLeast (fib I '' up I U) (fib I w)} :=

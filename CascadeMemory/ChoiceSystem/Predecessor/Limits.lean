@@ -3,7 +3,8 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 /-!
 # Limits of the finite-witness theorem
 
-* `V_eq_L_iff`: for any choice system, `V = L ↔ L ⊆ P L`, the exact condition on the system.
+* `V_eq_L_iff`: for any choice system, `V = L ↔ L ⊆ P L`.
+* `fw_congr_P`: `FW` at an admitted state depends only on the predecessor `P`, not on the encoding by choices.
 * `Examples.Uncountable`: on every uncountable state type, a choice system whose `P` commutes with all
   ℕ-indexed intersections, antitone or not, although `FW` fails at every state.  So
   co-continuity along ℕ-chains does not give `FW` there, and `P` does not commute with all codirected
@@ -26,7 +27,6 @@ theorem V_eq_L_iff : V M = L M ↔ L M ⊆ P M (L M) := by
   · intro h
     exact (V_sub_L M).antisymm ((P M).le_gfp h)
 
-/-- FW at an admitted state depends only on the predecessor `P`, not on the encoding by choices. -/
 theorem fw_congr_P {C' : Type} (M' : ChoiceSys S C') (hP : ∀ D, P M D = P M' D) {s : S}
     (hs : s ∈ M.adm) (hs' : s ∈ M'.adm) : FW M s ↔ FW M' s := by
   rw [fw_iff_codirected M hs, fw_iff_codirected M' hs']

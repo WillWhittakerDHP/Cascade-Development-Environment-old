@@ -11,7 +11,7 @@ Members on both sides are put into classes so that how many partners a member ha
 class.  Then whether the relation contains a matching depends only on the sizes of the classes and on which pairs of
 classes have a related pair: it does iff the sizes can be split over those pairs, in fractions (`matching_iff_split`).
 So two relations with such classes of the same sizes and the same related pairs of classes agree on the matching lift
-(`matching_congr_classes`), in particular two that colour refinement does not tell apart.
+(`matching_congr_classes`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +28,6 @@ def Equitable (R : U → V → Prop) (c : U → I) (d : V → J) : Prop :=
   (∀ u u', c u = c u' → ∀ j, #{v | d v = j ∧ R u v} = #{v | d v = j ∧ R u' v}) ∧
     ∀ v v', d v = d v' → ∀ i, #{u | c u = i ∧ R u v} = #{u | c u = i ∧ R u v'}
 
-/-- A relation that carries weights with row sums 1 and column sums 1 contains a matching. -/
 theorem matching_of_weights {R : U → V → Prop} {w : U → V → ℚ} (h0 : ∀ u v, 0 ≤ w u v)
     (hR : ∀ u v, w u v ≠ 0 → R u v) (hr : ∀ u, ∑ v, w u v = 1) (hc : ∀ v, ∑ u, w u v = 1) :
     ∃ f : U ≃ V, ∀ u, R u (f u) := by

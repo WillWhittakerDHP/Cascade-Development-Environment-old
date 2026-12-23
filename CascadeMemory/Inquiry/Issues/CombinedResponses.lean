@@ -3,18 +3,15 @@ import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 /-!
 # Combining responses
 
-If a combination of responses is acceptable wherever one of its components is, some combination of a given size is
-acceptable throughout a state iff that many resolving parts make up the state. A missing common response can then be
-met without a further observation: in the triangle any two of the three responses together serve every situation.
-This leaves out interactions, where adding a response makes an acceptable one unacceptable.
-The triangle is the all-but-one relation on three situations, relabelled.
+If a combination of responses is acceptable exactly where one of its components is, some combination of a given size is
+acceptable throughout a state iff that many resolving parts make up the state (`mem_mentionSome_combined_iff`).
+In the triangle any two of the three responses together serve every situation (`Tri_two_responses`).
+The triangle is the all-but-one relation on three situations, relabelled (`Tri_iff_allBut`).
 
 If there is a response, every situation accepts one, and the acceptable pairs are the union of `n` rectangles, `n`
-resolving states cover the situations.  Fewer can suffice: a cover by resolving states asks one shared response of
-each, the rectangles have to give the acceptable pairs exactly (`Organization.Guarantees.pumpTable4_chooseNum`,
-`pumpTable4_coverNum`). Every situation has to accept something: one that accepts nothing lies in no resolving state
-(`MentionSome.singleton_mem_mentionSome_iff`, `mentionSome_down`), so no family of resolving states covers the
-situations, although rectangles can still give the acceptable pairs.
+resolving states cover the situations (`exists_resolving_cover_of_rectangles`).  Fewer can suffice
+(`Organization.Guarantees.pumpTable4_chooseNum`, `pumpTable4_coverNum`). Every situation has to accept something: one
+that accepts nothing lies in no resolving state (`MentionSome.singleton_mem_mentionSome_iff`, `mentionSome_down`).
 -/
 
 set_option autoImplicit false

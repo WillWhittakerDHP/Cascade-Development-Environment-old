@@ -10,7 +10,7 @@ changes the date `t`, and with it `r` off the field, and changes no future field
 `r` is `3 + q / 2` for one and `3 + q` for the other, and no continuation separates them
 (`fields_agree_after_continuation`). When the fields are nonempty, two histories have the same future fields iff they
 agree in field, current reading and `r` on the field (`field_half_continued_eq_iff`, in
-`Balance/Meter/RealizedRecords.lean`).  An inconsistent history has the empty field for good, whatever its current
+`Balance/Meter/LinearBudgets.lean`).  An inconsistent history has the empty field for good, whatever its current
 reading (`field_empty_forever`).
 -/
 
@@ -24,8 +24,6 @@ def consZero (s : ℕ → ℝ) : ℕ → ℝ := fun k => if k = 0 then 0 else s 
 theorem consZero_succ (s : ℕ → ℝ) (k : ℕ) : consZero s (k + 1) = s k := by
   simp [consZero]
 
-/-- If a history starts at reading `0`, prepending another `0` reading shifts the date by
-one and leaves every field unchanged, at every rate. -/
 theorem field_consZero (a : ℝ) (s : ℕ → ℝ) (hs : s 0 = 0) (t : ℕ) :
     field a (consZero s) (t + 1) = field a s t := by
   ext q
@@ -66,7 +64,6 @@ def histB (c : ℕ → ℝ) : ℕ → ℝ := consZero (histA c)
 
 theorem histB_two (c : ℕ → ℝ) : histB c 2 = 1 := by simp [histB, consZero, histA]
 
-/-- Both histories have field `{0}` now (`t = 1` for A, `t = 2` for B). -/
 theorem field_histA_one (c : ℕ → ℝ) : field (1 / 2) (histA c) 1 = {0} := by
   ext q
   rw [field_half_eq]
@@ -79,12 +76,9 @@ theorem field_histA_one (c : ℕ → ℝ) : field (1 / 2) (histA c) 1 = {0} := b
 theorem field_histB_two (c : ℕ → ℝ) : field (1 / 2) (histB c) 2 = {0} := by
   rw [histB, field_consZero _ _ (histA_zero c), field_histA_one]
 
-/-- The current readings agree. -/
 theorem current_reading_eq (c : ℕ → ℝ) : histA c 1 = histB c 2 := by
   rw [histA_one, histB_two]
 
-/-- `ρ_1 = 3` for A and `ρ_2 = 3` for B: so `r_A q = 3 + q/2`, `r_B q = 3 + q`,
-equal at the only consistent `q = 0` and different everywhere else. -/
 theorem remainingBudget_A (c : ℕ → ℝ) : remainingBudget (histA c) 1 = 3 := by
   simp [remainingBudget, histA]; norm_num
 
@@ -96,8 +90,6 @@ theorem records_differ_off_field :
       remainingBudget (histB 0) 2 + (2 : ℕ) * (1 : ℝ) / 2 := by
   rw [remainingBudget_A, remainingBudget_B]; norm_num
 
-/-- No finite continuation separates the two histories: after the same `n` further
-readings `c 0, …, c (n-1)` the fields agree, at every rate. -/
 theorem fields_agree_after_continuation (a : ℝ) (c : ℕ → ℝ) (n : ℕ) :
     field a (histA c) (1 + n) = field a (histB c) (2 + n) := by
   rw [histB, show 2 + n = (1 + n) + 1 by omega, field_consZero _ _ (histA_zero c)]

@@ -1,12 +1,13 @@
 import CascadeMemory.Standin.Representatives.WitnessFamilyLimits
 
 /-!
-# Carrying a witness family between readings, and from a profile
+# Witness families under strong and weak negation, and from a profile
 
-A witness family for strong negation serves weak negation exactly when the inapplicable members make no new
-question possible.  The other way the condition differs: a witness family for weak negation serves strong negation
-exactly when all its members are false ones, and can fail to although the inapplicable members make no new question
-possible (`weak_witness_not_strong`).  A possibility profile alone yields no witness family.
+A witness family for strong negation serves weak negation exactly when the inapplicable members make no new question
+possible (`strong_witness_weak_iff`).  A witness family for weak negation serves strong negation exactly when the report
+is false of all its members (`weak_witness_strong_iff`), and can fail to although the inapplicable members make no new
+question possible (`weak_witness_not_strong`).  No function of the possibility profile alone yields a witness family of
+every carrier with that profile (`no_witness_from_profile`).
 -/
 
 set_option autoImplicit false
@@ -36,7 +37,7 @@ theorem weak_witness_strong_iff (hW : Witness sat Qs (weakNeg R G) W) :
 
 end
 
-/-- One question, true of both members; `false` is reported false and `true` inapplicable. -/
+/- One question, true of both members; `false` is reported false and `true` inapplicable. -/
 theorem weak_witness_not_strong :
     let sat := fun (_ : Bool) (_ : Unit) => True
     ∃ R : Report Bool, (∀ q ∈ univ, Poss sat (univ ∩ R.un) q → Poss sat (strongNeg R univ) q) ∧

@@ -3,17 +3,18 @@ import CascadeMemory.Inspection.Reach.Basic
 /-!
 # What all-quiet watches exclude, for any detection rule, uncertain placement and a deadline
 
-A property of events is excluded exactly when every admitted event having it is detected by some watch, in every family of
-watches possible for that event (`excluded_iff_detected`).  The detection rule is arbitrary, so instants may be continuous
-and an instrument may integrate its response over a watch.  A threshold of `τ` instants still has a hitting form, on sets
-of `τ` instants in place of instants.  In continuous time, with a threshold of positive length, an event must meet the union
-of the watches in positive length to be detected, and that is not sufficient at any such threshold.
+A property of events is excluded exactly when every admitted event having it is detected by some watch, in every family
+of watches possible for that event (`excluded_iff_detected`), for an arbitrary detection rule.  A threshold of `τ`
+instants still has a hitting form, on sets of `τ` instants in place of instants (`detected_iff_contacts_meet`), and the
+union of the watches does not determine what they exclude (`exclusion_not_from_union`).  In continuous time, with a
+threshold of positive length, an event must meet the union of the watches in positive length to be detected
+(`meets_union_of_contact`), and that is not sufficient at any such threshold (`continuous_union_insufficient`).
 
-With a positive threshold `τ`, a present time `p` and a deadline `d`, all watches made before `p`, an open answer to "was
-there a response before `d`?" is pending if `p < d`, and elapsed and unobserved if `d ≤ p`.  While an admitted response could still fall wholly
-between `p` and `d`, no watches made so far close the question (`pending_open`).  Watches made by `p` could have excluded
-a response in time exactly when every admitted one already had `τ` instants before `p` (`closable_by_now_iff`); where that
-holds and the deadline has passed, an answer still open is owed to the watches made.
+With a positive threshold `τ`, a present time `p` and a deadline `d`, all watches made before `p`, an open answer to
+"was there a response before `d`?" is pending if `p < d`, and elapsed and unobserved if `d ≤ p`.  While an admitted
+response could still fall wholly between `p` and `d`, no watches made so far close the question (`pending_open`).
+Watches made by `p` could have excluded a response in time exactly when every admitted one already had `τ` instants
+before `p` (`closable_by_now_iff`).
 -/
 
 set_option autoImplicit false
@@ -22,8 +23,6 @@ namespace Cascade.Inspection.Reach
 
 open MeasureTheory Finset
 
-/-- `L E` holds the families of watches possible when the event is `E`: a constant `L` is uncertain placement, and a
-varying one is access that depends on the condition inspected (`depCompat`). -/
 theorem excluded_iff_detected {ω ε : Type*} (D : ω → ε → Prop) (L : ε → Set (Set ω)) (Ev : Set ε) (Q : ε → Prop) :
     (∀ E ∈ Ev, (∃ Ws ∈ L E, ∀ W ∈ Ws, ¬ D W E) → ¬ Q E) ↔ ∀ E ∈ Ev, Q E → ∀ Ws ∈ L E, ∃ W ∈ Ws, D W E := by
   refine forall₂_congr fun E _ => ?_
@@ -59,7 +58,6 @@ theorem meets_union_of_contact {β : Type*} [MeasurableSpace β] (μ : Measure �
     {Ws : Set (Set β)} {W E : Set β} (hW : W ∈ Ws) (h : τ ≤ μ (E ∩ W)) : 0 < μ (E ∩ ⋃₀ Ws) :=
   hτ.trans_le (h.trans (measure_mono (Set.inter_subset_inter_right E (Set.subset_sUnion_of_mem hW))))
 
-/-- The one watch is also the event, a contact of positive length below the threshold. -/
 theorem continuous_union_insufficient {τ : ENNReal} (hτ : 0 < τ) :
     ∃ W : Set ℝ, 0 < volume (W ∩ ⋃₀ {W}) ∧ ¬ τ ≤ volume (W ∩ W) := by
   obtain ⟨r, h0, hr⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hτ

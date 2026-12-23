@@ -10,17 +10,11 @@ representative is the disjoint union `union Γ` (a constructed case: its verdict
 `sentSat (union Γ)`).  Requirements are again formulas, read as "positive existential and true as
 a sentence" (`posSat`).  Certificates come from `split`.
 
-* `unionDecides_iff`: B1A04's `UnionDecides Γ` is `Decides` for this instance.
+* `unionDecides_iff`: `Language.DisjointUnion.UnionDecides Γ` is `Decides` for this instance.
 * `union_certified`: the union's verdict is certified (by `split`).
-* B1A04's substantive direction `exists_of_union`, proved again from `poss_of_cert` and
-  `joint_of_pairDirected` (an `example`: the statement has one name, B1A04's).
-* B1A04's `union_decides_iff`, proved again from (a), (c) and (d) (an `example`, likewise).
-
-Witness transfer.  The certificate is a list of sentences each true in some member; the member
-produced by jointness satisfies `φ` as a sentence, with its own elements as witnesses.  Nothing
-here says that a union witness `(k, a)` (or the tuple of union witnesses, which may lie in several
-components) is a witness in that member: the questions decided are sentences, not
-"this union element witnesses `φ`".
+* `Language.DisjointUnion.exists_of_union` follows from `poss_of_cert` and `joint_of_pairDirected` (an `example`).
+* `Language.DisjointUnion.union_decides_iff` follows from the criterion `decides_of_certified_joint`, its converses
+  `pairDirected_of_decides` and `nonempty_of_decides`, and `joint_of_pairDirected` (an `example`).
 -/
 
 namespace Cascade.Representatives.Instances.DisjointUnion
@@ -53,11 +47,9 @@ theorem posSat_and (I : Interp σ E) (φ ψ : Formula σ) :
 
 variable {Γ : Set (Interp σ E)}
 
-/-- B1A04's `UnionDecides` is `Decides` with the union as representative. -/
 theorem unionDecides_iff :
     UnionDecides Γ ↔ Decides sentSat Γ posEx (sentSat (union Γ)) := Iff.rfl
 
-/-- B1A04's `Directed` is pairwise directedness on positive existential sentences. -/
 theorem directed_iff_pairDirected : DisjointUnion.Directed Γ ↔ PairDirected sentSat Γ posEx := by
   constructor
   · intro h φ hφ ψ hψ h1 h2
@@ -65,15 +57,11 @@ theorem directed_iff_pairDirected : DisjointUnion.Directed Γ ↔ PairDirected s
   · intro h φ ψ hφ hψ h1 h2
     exact h φ hφ ψ hψ h1 h2
 
-/-- Directedness gives pairwise directedness of the requirements. -/
 theorem pairDirected_posSat (h : DisjointUnion.Directed Γ) : PairDirected posSat Γ Set.univ := by
   rintro φ - ψ - ⟨I, hI, hφ, s1⟩ ⟨J, hJ, hψ, s2⟩
   obtain ⟨K, hK, t1, t2⟩ := h φ ψ hφ hψ ⟨I, hI, s1⟩ ⟨J, hJ, s2⟩
   exact ⟨K, hK, ⟨hφ, t1⟩, ⟨hψ, t2⟩⟩
 
-/-- **Certificates from `split`.**  Every positive existential sentence true in the union has a
-certificate: finitely many positive existential sentences, each true in some member, that
-together imply it in every interpretation. -/
 theorem union_certified :
     Certified sentSat Γ posSat posEx (sentSat (union Γ)) := by
   intro φ hφ hs
@@ -85,23 +73,18 @@ theorem union_certified :
   rw [proj_empty] at p2
   exact ⟨q.1.1, q.1.2, p1, p2⟩
 
-/-- Over a nonempty directed family, every finite list of separately possible requirements is
-jointly satisfied (from `joint_of_pairDirected`). -/
 theorem joint_posSat (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ) : Joint Γ posSat :=
   joint_of_pairDirected (fun φ ψ => .and φ ψ) posSat_and hne (pairDirected_posSat hD)
 
-/-- **B1A04's substantive direction, recovered**: over a nonempty directed family, a positive
-existential sentence true in the union is true in some member.  (No hypothesis on constants.) -/
+/-- `exists_of_union` from the criterion: over a nonempty directed family, a positive
+existential sentence true in the union is true in some member. -/
 example (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ) {φ : Formula σ} (hφ : φ.PosEx)
     (hs : sat (union Γ) Assign.empty φ) : ∃ I ∈ Γ, sat I Assign.empty φ := by
   obtain ⟨L, hcert⟩ := union_certified φ hφ hs
   exact poss_of_cert hcert (joint_posSat hne hD L.length L le_rfl hcert.1)
 
-/-- **B1A04's `union_decides_iff`, recovered from the criterion** (same statement, B1A04's own
-`UnionDecides` and `Directed`): `←` is (a) with jointness from (d); `→` is (c) with conjunction
-`.and` and top question `.tt`.  The proof does not use `union_decides_iff`,
-`exists_of_union`, `joint`, `directed_of_decides` or `nonempty_of_decides`; it uses `split`,
-`proj_empty` and `union_of_exists`. -/
+/-- `union_decides_iff` from the criterion: `←` is `decides_of_certified_joint` with jointness
+from directedness; `→` is its converse, with conjunction `.and` and top question `.tt`. -/
 example (hc : ∀ I ∈ Γ, ∀ c, I.const c = none) :
     UnionDecides Γ ↔ Γ.Nonempty ∧ DisjointUnion.Directed Γ := by
   rw [unionDecides_iff]

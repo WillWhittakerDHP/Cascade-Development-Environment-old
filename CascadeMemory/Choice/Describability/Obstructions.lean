@@ -10,8 +10,7 @@ open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)
 # Describability by obstructions and by arbitrary parts of `Γ`
 
 `Describable t Γ F` lets the edge family `E` contain *any* parts of `Γ`, resolving ones
-included. The stricter reading of "sufficiency is a hitting family of obstructions" asks the edges
-to be breaker sets of nonempty non-resolving parts. This file:
+included. `ObsDescribable I t Γ F` asks the edges to be breaker sets of nonempty non-resolving parts.
 
 * `obsDescribable_iff`: for finitely many tests, an upper family `F` and a downward-closed demand,
   `F` is the hitting family of breaker sets of nonempty non-resolving parts of `Γ` iff every maximal
@@ -64,7 +63,6 @@ theorem obsWitnessed_of_obsDescribable (hI : DownClosed I) (hD : ObsDescribable 
     · exact hb.mono hsub
     · exact absurd hb (hS j hj)
 
-/-- **Obstruction form of the describability criterion.** -/
 theorem obsDescribable_iff [Finite ι] (hI : DownClosed I) (hF : IsUpperSet F) :
     ObsDescribable I t Γ F ↔ ∀ M, Maximal (· ∉ F) M → ObsWitnessed I t Γ M := by
   refine ⟨fun hD _ hM => obsWitnessed_of_obsDescribable hI hD hM, fun hW => ?_⟩
@@ -116,7 +114,6 @@ theorem not_mem_of_c {S : Set (Fin 4)} {a b : Fin 4} (ha : a ∈ S) (hb : b ∈ 
     S ∉ mentionSome R := fun ⟨_, hy⟩ => h ((hy a ha).trans (hy b hb).symm)
 
 
-/-- One reading suffices exactly with the reporting test. -/
 theorem settleable_one_iff (J : Set (Fin 3)) : Settleable R t J 1 Set.univ ↔ 2 ∈ J := by
   constructor
   · intro h
@@ -130,7 +127,7 @@ theorem settleable_one_iff (J : Set (Fin 3)) : Settleable R t J 1 Set.univ ↔ 2
           ⟨trivial, by decide⟩ ⟨trivial, by decide⟩ (by decide))
       · exact hi
   · intro h
-    refine ⟨.ask 2 (fun o => .stop (c o)), ⟨h, fun _ => trivial⟩, ?_⟩
+    refine ⟨.ask 2 (fun o => .done (c o)), ⟨h, fun _ => trivial⟩, ?_⟩
     rintro o x ⟨-, hx⟩
     show c x = c o
     rw [← hx]
@@ -145,13 +142,11 @@ theorem breaks_23 (i : Fin 3) : Breaks t i ({2, 3} : Set (Fin 4)) ↔ i = 2 := b
   · rintro rfl
     exact ⟨2, by simp, 3, by simp, by decide⟩
 
-/-- The single edge is `{2,3}`, which resolves. -/
 theorem describable : Describable t Set.univ {J : Set (Fin 3) | Settleable R t J 1 Set.univ} := by
   refine ⟨{{2, 3}}, fun _ _ => Set.subset_univ _, fun J => ?_⟩
   simp only [Set.mem_setOf_eq, settleable_one_iff, Set.mem_singleton_iff, forall_eq, breaks_23]
   exact ⟨fun h => ⟨2, h, rfl⟩, fun ⟨i, hi, e⟩ => e ▸ hi⟩
 
-/-- The edge is not an obstruction: `{2,3}` resolves. -/
 theorem edge_resolves : ({2, 3} : Set (Fin 4)) ∈ mentionSome R :=
   ⟨2, fun x hx => by
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
@@ -159,7 +154,6 @@ theorem edge_resolves : ({2, 3} : Set (Fin 4)) ∈ mentionSome R :=
 
 theorem agree01 : ∀ a b : Fin 4, t 0 a = t 0 b → t 1 a = t 1 b → c a = c b := by decide
 
-/-- Not describable by breaker sets of obstructions (nonempty non-resolving parts). -/
 theorem not_obsDescribable :
     ¬ ObsDescribable (mentionSome R) t Set.univ {J : Set (Fin 3) | Settleable R t J 1 Set.univ} := by
   rintro ⟨E, hE, hJ⟩

@@ -5,7 +5,7 @@ import CascadeMemory.Form.LeafClaim.NativeCounting
 
 "The open holder of `OneHolder.P` has at most one leaf" is a claim without negation
 (`CountingLimits.oneLeaf`).  Its denial, "at least two leaves", agrees on the completions with no negation-free claim,
-even with universal quantifiers: such a claim passes from two unconnected leaves to one.
+even with universal quantifiers (`no_positive_two_leaves`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +28,7 @@ theorem no_positive_two_leaves : oneLeaf.Positive ∧
   have hf : LeafMap OneHolder.P (dupC Gr 100 101) Gr fun _ => 100 := by
     refine ⟨by decide, by decide, fun a ha y hy => ?_⟩
     rw [← denB_iff] at hy ⊢
-    rcases (by simpa [dupC, Gr] using ha : a = 101 ∨ a = 100) with rfl | rfl
+    rcases (by simpa [dupC_leaves, Gr] using ha : a = 101 ∨ a = 100) with rfl | rfl
     · rwa [(d y).2] at hy
     · rwa [(d y).1] at hy
   have ho : OntoLeaves OneHolder.P (dupC Gr 100 101) Gr fun _ => 100 := by

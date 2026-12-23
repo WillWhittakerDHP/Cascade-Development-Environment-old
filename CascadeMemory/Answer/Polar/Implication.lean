@@ -4,11 +4,10 @@ import CascadeMemory.Answer.Polar.Statuses
 # Statuses of two questions of which one implies the other
 
 If `φ` implies `ψ` on the family, an entailed `φ` makes `ψ` entailed, an excluded `ψ` makes `φ` excluded, and a mixed
-`ψ` leaves `φ` mixed or excluded.  The instance in view is sameness at two grains: `s₁ m = s₂ m` implies
+`ψ` leaves `φ` mixed or excluded (`statuses_of_imp`).  Sameness at two grains is an instance: `s₁ m = s₂ m` implies
 `π m (s₁ m) = π m (s₂ m)`, also when the grain map `π` varies with the alternative `m`.  The converses fail already for
 a fixed `π` (`coarse_entailed_fine_not`): coarse sameness can be entailed while fine sameness is excluded or open.
-Coarse sameness is in general no function of fine sameness (`coarse_not_function_of_fine`), so the trace law
-`Cascade.Answer.Field.comp` does not apply to the pair directly.
+Coarse sameness is in general no function of fine sameness (`coarse_not_function_of_fine`).
 -/
 
 set_option autoImplicit false

@@ -4,10 +4,9 @@ import CascadeMemory.FutureTests.Calculus.Basic
 /-!
 # Tests that identify an unknown family
 
-Take the candidate families themselves as situations, and let the observation be which tests a family meets.  Then
-warrant and resolution apply unchanged, one level up.  The tests determine which family of a class it is exactly when
-no two members have the same hull (`resolves_family_iff`).  Separating the points of the ground set is not enough
-(`separates_points_not_families`).
+Take the candidate families as situations, and let the observation be which tests a family meets.  The tests determine
+which family of a class it is exactly when no two members have the same hull (`resolves_family_iff`).  Tests that
+separate the points of the ground set need not separate families (`separates_points_not_families`).
 -/
 
 set_option autoImplicit false

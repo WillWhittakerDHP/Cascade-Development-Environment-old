@@ -4,12 +4,12 @@ import CascadeMemory.Balance.RecordedDifferences.UncappedOmission
 # Totals passed by branches that each pass more than a threshold
 
 A positive number `n` of branches, each passing more than `θ`, can pass `H` together iff `n * θ < H`
-(`exists_shares_above_iff`). So the threshold bounds the number of active branches by the total, and for `0 ≤ θ` a
-total in `(0, θ]`, which a balance may permit, is passed by no set of branches. Admitting an unknown outward quantity
-first and asking afterwards which branches realize it can therefore allow histories that none realize.
+(`exists_shares_above_iff`). For `0 ≤ θ` a total is passed by some number of such branches iff it is `0` or exceeds `θ`
+(`exists_card_shares_above_iff`). Of the totals in `[μ, M]`, with `0 < μ ≤ M` and `0 ≤ θ < M`, those passed by such
+branches have infimum `max μ θ`, which is one of them iff `θ < μ` (`isGLB_shares_above`).
 
-Only branches that passed something are counted. That exactly one branch exists needs a further premise: that every
-existing branch is active above the threshold, or that a survey of the branches is complete.
+Only branches that passed something are counted. In `Examples.FourIntervals.numbers_above_half` each branch counted
+passes more than `1/2` over the four intervals.
 -/
 
 set_option autoImplicit false
@@ -45,9 +45,6 @@ theorem exists_card_shares_above_iff (hθ : 0 ≤ θ) :
     · exact ⟨0, .inl ⟨rfl, h⟩⟩
     · exact ⟨1, .inr ⟨one_ne_zero, by simpa using h⟩⟩
 
-/-- Let `0 ≤ θ < M` and `0 < μ ≤ M`. Of the totals in `[μ, M]` that a record permits, those passed by branches above
-the threshold have infimum
-`max μ θ`, which is one of them iff `θ < μ`. -/
 theorem isGLB_shares_above {μ M : F} (hθ : 0 ≤ θ) (hμ : 0 < μ) (hμM : μ ≤ M) (hθM : θ < M) :
     let S := {H | H ∈ Set.Icc μ M ∧ ∃ (n : ℕ) (x : Fin n → F), (∀ j, θ < x j) ∧ ∑ j, x j = H}
     IsGLB S (max μ θ) ∧ (max μ θ ∈ S ↔ θ < μ) := by
@@ -66,7 +63,6 @@ theorem isGLB_shares_above {μ M : F} (hθ : 0 ≤ θ) (hμ : 0 < μ) (hμM : μ
 
 namespace Examples.FourIntervals
 
-/-- Each branch counted passes more than `1/2` over the four intervals. -/
 theorem numbers_above_half :
     {n : ℕ | ∃ s h : ℕ → ℚ, IsHistory 4 La Ua r h s h ∧ ∃ x : Fin n → ℚ, (∀ j, 1 / 2 < x j) ∧ ∑ j, x j = R h 0 4} =
         {1} ∧

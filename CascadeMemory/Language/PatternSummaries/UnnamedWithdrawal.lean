@@ -6,15 +6,12 @@ import Mathlib
 Constituents may rest on several others, jointly or as alternatives.  A withdrawal that names only a pattern takes away
 some constituent of that pattern, with all that falls with it, so a word of patterns has several possible outcomes.
 
-* Which patterns can remain after each word determines how many constituents have each pattern
-  (`pattern_can_remain_iff`), so the counts per pattern are necessary here too.
+* If the dependence has no cycle, so that whatever falls with a constituent has a greater rank, which patterns can
+  remain after each word determines how many constituents have each pattern (`pattern_can_remain_iff`).
 * The outcomes possible after each word, described by the patterns that remain, do not determine the dependence up to
-  isomorphism (`outcomes_not_dependence`).
+  isomorphism, already for three constituents of one pattern (`outcomes_not_dependence`).
 * Nor do the patterns seen after every single withdrawal, with each withdrawal in one description answered by one in the
-  other for ever (`alike_not_dependence`).
-
-The least congruence for such withdrawals therefore lies between the counts and the dependence up to isomorphism, and
-differs from the latter in both readings, already for joint dependence and one pattern.
+  other for any number of steps (`alike_not_dependence`: two partial orders on eight constituents of one pattern).
 -/
 
 set_option autoImplicit false
@@ -30,8 +27,6 @@ def outcomes (drop : Finset P → P → Finset P) (ℓ : P → A) : List A → F
   | T :: w, S => if ∃ x ∈ S, ℓ x = T then (S.filter (ℓ · = T)).biUnion fun x => outcomes drop ℓ w (drop S x)
       else outcomes drop ℓ w S
 
-/-- `hr` says that dependence has no cycle: what falls with `x` ranks above it, whether it rests on `x` together with
-others or has lost its last alternative. -/
 theorem pattern_can_remain_iff (drop : Finset P → P → Finset P) (ℓ : P → A) (hd : ∀ S x, drop S x ⊆ S.erase x)
     (r : P → ℕ) (hr : ∀ S, ∀ x ∈ S, ∀ y ∈ S.erase x, y ∉ drop S x → r x < r y) (T : A) (k : ℕ) (S : Finset P) :
     (∃ S' ∈ outcomes drop ℓ (.replicate k T) S, ∃ x ∈ S', ℓ x = T) ↔ k < (S.filter (ℓ · = T)).card := by
@@ -71,7 +66,6 @@ def beside : Fin 3 → Fin 3 → Prop := fun x y => x = y ∨ x = 0 ∧ y = 1
 instance : DecidableRel joint := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 instance : DecidableRel beside := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
 
-/-- All three constituents have one pattern, so the patterns that remain are described by their number. -/
 theorem outcomes_not_dependence :
     (∀ w : List Unit, (outcomes (dropAbove joint) (fun _ => ()) w .univ).image Finset.card =
       (outcomes (dropAbove beside) (fun _ => ()) w .univ).image Finset.card) ∧ IsEmpty (joint ≃r beside) := by
@@ -101,6 +95,15 @@ theorem outcomes_not_dependence :
     have := h (e 0) (e 1) (e 2) (e.map_rel_iff.2 (by decide)) (e.map_rel_iff.2 (by decide))
     simp at this
 
+/-- The second of two constituents rests on the first. -/
+def onFirst : Fin 2 → Fin 2 → Prop := fun x y => x = y ∨ x = 0
+instance : DecidableRel onFirst := fun _ _ => inferInstanceAs (Decidable (_ ∨ _))
+
+theorem counts_not_outcomes :
+    (outcomes (dropAbove onFirst) (fun _ => ()) [()] .univ).image Finset.card = {0, 1} ∧
+      (outcomes (dropAbove (P := Fin 2) Eq) (fun _ => ()) [()] .univ).image Finset.card = {1} := by
+  decide
+
 /-- Two finite descriptions with a dependence that is a partial order, constituents falling with any they rest on, look
 alike for `n` steps if their patterns agree with multiplicity and each withdrawal in one is answered in the other by one
 of the same pattern after which they look alike for the remaining steps. -/
@@ -124,8 +127,6 @@ def pairShared : Fin 8 → ℕ :=
 def pairSplit : Fin 8 → ℕ :=
   ![0b11001101, 0b11110010, 0b11000100, 0b01001000, 0b11010000, 0b10100000, 0b01000000, 0b10000000]
 
-/-- The two dependences are partial orders on eight constituents of one pattern.  At every stage of the answering
-withdrawals, as many constituents of one as of the other have a given number of remaining constituents resting on them. -/
 theorem alike_not_dependence : IsPartialOrder _ (RestsBy pairShared) ∧ IsPartialOrder _ (RestsBy pairSplit) ∧
     (∀ n, AlikeFor (RestsBy pairShared) (RestsBy pairSplit) (fun _ => ()) (fun _ => ()) n .univ .univ) ∧
       IsEmpty (RestsBy pairShared ≃r RestsBy pairSplit) := by
@@ -170,7 +171,8 @@ theorem alike_not_dependence : IsPartialOrder _ (RestsBy pairShared) ∧ IsParti
           exact ⟨x, by simpa [set] using hx, rfl, by
             rw [hleft, hleft]; exact ih _ (lt hs) ((low s hs x).1 cs) _ (lt ht) ((low t ht y).2 ct) h⟩
     have full : set 255 = .univ := by decide +kernel
-    exact full ▸ main n 255 (by simp [all]) (by decide +kernel) 255 (by simp [all]) (by decide +kernel) (by decide +kernel)
+    exact full ▸ main n 255 (by simp [all]) (by decide +kernel) 255 (by simp [all]) (by decide +kernel)
+      (by decide +kernel)
   · -- in the first, two constituents that rest on one have two others resting on both
     have h : ∀ x y y', RestsBy pairSplit x y → RestsBy pairSplit x y' → x ≠ y → x ≠ y' → y ≠ y' →
         ∀ z z', RestsBy pairSplit y z → RestsBy pairSplit y' z → RestsBy pairSplit y z' → RestsBy pairSplit y' z' →

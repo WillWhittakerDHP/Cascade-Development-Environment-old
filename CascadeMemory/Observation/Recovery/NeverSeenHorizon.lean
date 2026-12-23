@@ -14,7 +14,7 @@ history recovers the state.
 The zero sets of two consecutive histories can agree about a target without having become constant: for the shift on
 `k + 1` coordinates every history of length at most `k` leaves the last coordinate arbitrary, and the history of length
 `k + 1` resolves it (`shift_target_agrees_then_resolved`; `k = 2` gives lengths 1 and 2, then 3).  So the hypothesis
-of `LinearCriterion.unob_stable` cannot be weakened to agreement on a target.
+of `unobSub_stable` cannot be weakened to agreement on a target.
 -/
 
 set_option autoImplicit false
@@ -64,8 +64,10 @@ theorem shift_neverSeen_eq_bot_not_resolved (K : Type) [Field K] :
 
 open Plateau Plateau.LinearBridge in
 theorem shift_target_agrees_then_resolved (k : ℕ) :
-    (∀ N ≤ k, (unobSub (shiftEnd k) (obsMap k) N).map (LinearMap.proj (Fin.last k) : State k →ₗ[ℚ] ℚ) = ⊤ ∧
-      ¬ Resolves Set.univ (histMap (shiftEnd k) (obsMap k) N) (LinearMap.proj (Fin.last k) : State k →ₗ[ℚ] ℚ)) ∧
+    (∀ N ≤ k, (unobSub (shiftEnd k) (obsMap k) N).map
+        (LinearMap.proj (Fin.last k) : State k →ₗ[ℚ] ℚ) = ⊤ ∧
+      ¬ Resolves Set.univ (histMap (shiftEnd k) (obsMap k) N)
+        (LinearMap.proj (Fin.last k) : State k →ₗ[ℚ] ℚ)) ∧
     (unobSub (shiftEnd k) (obsMap k) (k + 1)).map (LinearMap.proj (Fin.last k) : State k →ₗ[ℚ] ℚ) = ⊥ ∧
       Resolves Set.univ (histMap (shiftEnd k) (obsMap k) (k + 1))
         (LinearMap.proj (Fin.last k) : State k →ₗ[ℚ] ℚ) := by

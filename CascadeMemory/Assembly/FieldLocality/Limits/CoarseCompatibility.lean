@@ -4,7 +4,8 @@ import Cascade.Assembly
 # Assembly order under a compatibility wider than the image
 
 `FieldLocality.order_image_iff_me` makes one-sided assembly order a middle exchange when the coarse compatibility is
-the image of the fine one.  When it only contains that image, the same middle exchange can hold and the orders differ.
+the image of the fine one.  When it only contains that image, the same middle exchange can hold and the orders differ
+(`middleExchange_not_order`).
 -/
 
 set_option autoImplicit false

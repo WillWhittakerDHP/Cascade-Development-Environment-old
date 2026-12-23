@@ -1,11 +1,12 @@
 import CascadeMemory.Form.Glue.ChangedChecks
 
 /-!
-# Limits: checks and stored summaries
+# Checks and stored summaries
 
 Resolution is not read from the four interface summaries: one whole-level observation changes it and leaves them equal.
-It then changes the answer to one question and not to another, so the premises of `Form.Pres.ask_glue_reuse` are not
-necessary. Nor is an unchanged glued base and offset necessary for a stored bottom summary to stay valid.
+It then changes the answer to one question and not to another (`resolution_changes_alone`), so the premises of
+`Form.Pres.ask_glue_reuse` are not necessary. Nor is an unchanged glued base and offset necessary for a stored bottom
+summary to stay valid (`bottom_summary_unchanged`).
 -/
 
 set_option autoImplicit false

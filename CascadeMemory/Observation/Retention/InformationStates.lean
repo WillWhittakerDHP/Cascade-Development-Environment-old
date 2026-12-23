@@ -4,56 +4,38 @@ import Mathlib.Tactic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# What an inquiry retains: information states, summaries and cost-to-arrive (B3-A09, on N-r2)
+# Information states, summaries and cost-to-arrive
 
-Nothing here is adopted.  A06 proved the exact recursion of compatible sets
-(`Cascade.Observation.Filtering.consistent_eq_filt`) and, through its critic, the one-step criterion for filtering a
-*view* of them.  This module organizes those results around Book I's `Resolves`, applied one level up, to
-information states.
+The set of conditions compatible with the readings so far obeys an exact recursion
+(`Cascade.Observation.Filtering.consistent_eq_filt`).  Here `Cascade.Observation.Resolves` is applied to such
+information states and to summaries of them.
 
-**1. Summaries and their successors** (`summary_filter_iff`).  For any admissible collection `𝓕` of
-information states, an update `U` and a summary `σ`, an exact update of the summary exists on `𝓕`
-iff `σ` resolves `σ ∘ U` on `𝓕`.  As the critic observed, this is `resolves_iff_factor` restated
-(their `image_update_as_summary` derives N-r2's `image_update_iff` from it); its value is to make
-the *collection* `𝓕` an explicit premise.  Taking `𝓕` = all subfamilies of `D` and `σ` = image under
-a view recovers the A06 critic's pointwise criterion (`pointwise_of_all_subfamilies`).  Iterating
-needs `𝓕` closed under the updates (`summary_filter_iter`).  On a declared closed collection
-filtering can be exact although two different members share a summary and pointwise lumpability
-fails (`reachable_shared_view_exact`); no single inquiry reaches both of those members
-(`no_start_reaches_both` in `DeclaredCollections.lean`).  The backward question, whether the present
-fixes the effect of a ground about the past, is the same square: the information states are families of
-lawful two-time histories, `σ` is the present and `U` restricts by the ground
-(`Cascade.Observation.Recovery.Exactness.image_update_as_summary`).  *What* must be retained is the
-critic's theorem: the future-answer map is the coarsest exact recursive summary answering a
-question (`Cascade.Observation.Recovery.Exactness.refines_fut`, a Nerode-type minimal-realization statement).
+**1. Summaries and their successors.**  For a collection `𝓕` of information states, an update `U` and a summary `σ`,
+the summary has an exact update on `𝓕` iff `σ` resolves `σ ∘ U` on `𝓕` (`summary_filter_iff`).  With `𝓕` all subfamilies
+of `D` and `σ` the image under a view, this is a condition on pairs of points (`pointwise_of_all_subfamilies`).  On a
+collection closed under the updates the exact update can be iterated (`summary_filter_iter`).  On a closed collection
+the update can be exact although two different members share a summary and the condition on pairs of points fails
+(`reachable_shared_view_exact`).
 
-**2. Summed uncertainty: the cost-to-arrive is the retained object.**  With per-step costs, the
-minimum cost of reaching a condition obeys the dynamic-programming recursion
-(`costToArrive_eq_iInf`).  Its strict sublevel set is exactly the set of conditions reachable
-within a strict budget (`strict_budget_iff`).  These sets for all budgets up to `∞` together determine
-the cost-to-arrive, by `eq_of_forall_gt_iff` at each condition and with no attainment assumed; the set
-for one budget does not.  A non-strict budget needs attainment of the infimum
-(the critic's `nonstrict_budget_fails` and `nonstrict_budget_iff_of_finite`).  The set-membership
-recursion is its `0/∞` shadow (`indicator_strict_sublevel_eq_filt`, reusing A06's
-`consistent_eq_filt` by proof term).  This is an abstract dynamic-programming analogue of
-Bertsekas–Rhodes's reduction to a (backward, linear–quadratic) tracking problem; their own
-non-strict ellipsoid relies on attainment supplied by coercive quadratics.
-A06's summed-budget counterexample shows that the *sublevel set alone* can lose the residual budget;
-the cost-to-arrive keeps it.
+**2. Cost-to-arrive.**  With costs for each step, the least cost of reaching a condition, as an infimum, obeys the
+dynamic-programming recursion (`costToArrive_eq_iInf`).  Its strict sublevel sets are the sets of conditions reachable
+within a strict budget (`strict_budget_iff`).  The set-membership recursion is the case of costs `0` and `∞`
+(`indicator_strict_sublevel_eq_filt`).
 
-**3. When the sublevel set suffices.**  For a positive-definite, 2-homogeneous cost `Q`, the set
-`{ξ | Q(ξ - c) + d ≤ 1}` determines its centre in every real vector space and its offset whenever
-the space is nontrivial (`ellipsoid_determines`) — the A06 critic's one-dimensional
-`sublevel_determines`, generalized.  In a zero-dimensional space the offset is invisible
-(`ellipsoid_offset_invisible`), a degenerate but genuine boundary of the claim.
+**3. Ellipsoids of known shape.**  For a positive-definite, 2-homogeneous cost `Q`, a nonempty set
+`{ξ | Q(ξ - c) + d ≤ 1}` determines its centre in every real vector space, and its offset whenever the space is
+nontrivial (`ellipsoid_determines`).  In a zero-dimensional space the offset is not determined
+(`ellipsoid_offset_invisible`).
 
-**4. Forward sufficiency is not sufficiency for the past** (`filt_future_eq`, `merge_loses_past`,
-`past_eq_preimage_of_injective`).
+**4. Sufficiency for the future and for the past.**  The present set determines every later one (`filt_future_eq`), and
+not in general the compatible initial conditions (`merge_loses_past`).  For injective deterministic dynamics it
+determines them (`past_eq_preimage_of_injective`).
 -/
 
 namespace Cascade.Observation.Retention
 
 open Cascade.Observation Cascade.Family Filtering
+open _root_.Organization.Incidence (exImg)
 
 /-! ## 1. Summaries resolve their successors -/
 
@@ -61,15 +43,11 @@ section Summary
 
 variable {I S : Type}
 
-/-- **Exact summary update ⇔ the summary resolves its successor on the admitted information
-states.** -/
 theorem summary_filter_iff [Nonempty S] (𝓕 : Set I) (U : I → I) (σ : I → S) :
     (∃ Ψ : S → S, ∀ Γ ∈ 𝓕, Ψ (σ Γ) = σ (U Γ)) ↔ Resolves 𝓕 σ (σ ∘ U) := by
   rw [resolves_iff_factor]
   exact ⟨fun ⟨Ψ, h⟩ => ⟨Ψ, fun Γ hΓ => (h Γ hΓ).symm⟩, fun ⟨Ψ, h⟩ => ⟨Ψ, fun Γ hΓ => (h Γ hΓ).symm⟩⟩
 
-/-- **Iteration on a closed collection.**  If each observation's update keeps `𝓕` and has an exact
-summary update, the summary after any record is the iterated summary update. -/
 theorem summary_filter_iter {O : Type} (𝓕 : Set I) (U : O → I → I) (σ : I → S) (Ψ : O → S → S)
     (hclosed : ∀ y, ∀ Γ ∈ 𝓕, U y Γ ∈ 𝓕) (hΨ : ∀ y, ∀ Γ ∈ 𝓕, Ψ y (σ Γ) = σ (U y Γ)) :
     ∀ (ys : List O) (Γ : I), Γ ∈ 𝓕 →
@@ -89,22 +67,21 @@ variable {M O V : Type}
 
 /-- The observation-conditioned update of a compatible set. -/
 def condUpdate (R : M → M → Prop) (Obs : M → O → Prop) (y : O) (Γ : Set M) : Set M :=
-  restrict (post R Γ) (fun m => Obs m y)
+  restrict (exImg R Γ) (fun m => Obs m y)
 
-/-- **The A06 critic's criterion is the all-subfamilies instance.** -/
 theorem pointwise_of_all_subfamilies (D : Set M) (R : M → M → Prop) (Obs : M → O → Prop)
     (α : M → V) (y : O) :
     Resolves {Γ | Γ ⊆ D} (fun Γ => α '' Γ) ((fun Γ => α '' Γ) ∘ condUpdate R Obs y) ↔
       ∀ m ∈ D, ∀ m' ∈ D, α m = α m' →
-        α '' post (fun a b => R a b ∧ Obs b y) {m} = α '' post (fun a b => R a b ∧ Obs b y) {m'} := by
-  have e : ∀ Γ, condUpdate R Obs y Γ = post (fun a b => R a b ∧ Obs b y) Γ := by
+        α '' exImg (fun a b => R a b ∧ Obs b y) {m} = α '' exImg (fun a b => R a b ∧ Obs b y) {m'} := by
+  have e : ∀ Γ, condUpdate R Obs y Γ = exImg (fun a b => R a b ∧ Obs b y) Γ := by
     intro Γ; ext m'
     exact ⟨fun ⟨⟨m, hm, hr⟩, ho⟩ => ⟨m, hm, hr, ho⟩, fun ⟨m, hm, hr, ho⟩ => ⟨⟨m, hm, hr⟩, ho⟩⟩
   rw [← summary_filter_iff]
   simp only [e]
   exact post_image_update_iff D _ α
 
-/-! ### Reachable information states can make filtering exact where lumpability fails
+/-! ### Exact filtering on a closed collection where lumpability fails
 
 States `0, 1, 2`; `0` stays, `1 ↦ 2`; the view merges `0, 1` and separates `2`.  Pointwise
 lumpability fails, but from `Γ₀ = {0}` the only reachable information state is `{0}`. -/
@@ -119,18 +96,18 @@ theorem reachable_closed :
   rw [Set.mem_singleton_iff] at hΓ ⊢
   subst hΓ
   ext m
-  fin_cases m <;> simp [condUpdate, restrict, post, rR, rObs]
+  fin_cases m <;> simp [condUpdate, restrict, exImg, rR, rObs]
 
 theorem reachable_exact_not_pointwise :
     Resolves ({{0}} : Set (Set (Fin 3))) (fun Γ => rα '' Γ)
         ((fun Γ => rα '' Γ) ∘ condUpdate rR rObs ()) ∧
       ¬ ∀ m ∈ (Set.univ : Set (Fin 3)), ∀ m' ∈ (Set.univ : Set (Fin 3)), rα m = rα m' →
-        rα '' post (fun a b => rR a b ∧ rObs b ()) {m} =
-          rα '' post (fun a b => rR a b ∧ rObs b ()) {m'} := by
+        rα '' exImg (fun a b => rR a b ∧ rObs b ()) {m} =
+          rα '' exImg (fun a b => rR a b ∧ rObs b ()) {m'} := by
   refine ⟨fun Γ hΓ Γ' hΓ' _ => ?_, fun h => ?_⟩
   · rw [Set.mem_singleton_iff] at hΓ hΓ'; rw [hΓ, hΓ']
   · have := h 0 trivial 1 trivial rfl
-    have h2 : true ∈ rα '' post (fun a b => rR a b ∧ rObs b ()) {1} :=
+    have h2 : true ∈ rα '' exImg (fun a b => rR a b ∧ rObs b ()) {1} :=
       ⟨2, ⟨1, rfl, Or.inr ⟨rfl, rfl⟩, trivial⟩, rfl⟩
     rw [← this] at h2
     obtain ⟨x, ⟨m, hm, hr, -⟩, hx⟩ := h2
@@ -154,25 +131,25 @@ def sR (m m' : Fin 4) : Prop :=
   (m = 0 ∧ (m' = 2 ∨ m' = 3)) ∨ (m = 1 ∧ m' = 3) ∨ (m = 2 ∧ m' = 2) ∨ (m = 3 ∧ m' = 3)
 def sObs (_ : Fin 4) (_ : Unit) : Prop := True
 
-/-- A declared closed collection of information states, not what one inquiry reaches. -/
+/-- A closed collection of information states that no single start reaches (`no_start_reaches_both`). -/
 def sReach : Set (Set (Fin 4)) := {{0}, {0, 1}, {2, 3}}
 
 theorem s_update_0 : condUpdate sR sObs () {0} = {2, 3} := by
-  ext m; fin_cases m <;> simp [condUpdate, restrict, post, sR, sObs]
+  ext m; fin_cases m <;> simp [condUpdate, restrict, exImg, sR, sObs]
 
 theorem s_update_01 : condUpdate sR sObs () {0, 1} = {2, 3} := by
-  ext m; fin_cases m <;> simp [condUpdate, restrict, post, sR, sObs]
+  ext m; fin_cases m <;> simp [condUpdate, restrict, exImg, sR, sObs]
 
 theorem s_update_23 : condUpdate sR sObs () {2, 3} = {2, 3} := by
-  ext m; fin_cases m <;> simp [condUpdate, restrict, post, sR, sObs]
+  ext m; fin_cases m <;> simp [condUpdate, restrict, exImg, sR, sObs]
 
 theorem reachable_shared_view_exact :
     (∀ y, ∀ Γ ∈ sReach, condUpdate sR sObs y Γ ∈ sReach) ∧
       ({0} : Set (Fin 4)) ≠ {0, 1} ∧ sα '' ({0} : Set (Fin 4)) = sα '' {0, 1} ∧
       Resolves sReach (fun Γ => sα '' Γ) ((fun Γ => sα '' Γ) ∘ condUpdate sR sObs ()) ∧
       ¬ ∀ m ∈ (Set.univ : Set (Fin 4)), ∀ m' ∈ (Set.univ : Set (Fin 4)), sα m = sα m' →
-        sα '' post (fun a b => sR a b ∧ sObs b ()) {m} =
-          sα '' post (fun a b => sR a b ∧ sObs b ()) {m'} := by
+        sα '' exImg (fun a b => sR a b ∧ sObs b ()) {m} =
+          sα '' exImg (fun a b => sR a b ∧ sObs b ()) {m'} := by
   have hU : ∀ Γ ∈ sReach, condUpdate sR sObs () Γ = {2, 3} := by
     intro Γ hΓ
     simp only [sReach, Set.mem_insert_iff, Set.mem_singleton_iff] at hΓ
@@ -188,7 +165,7 @@ theorem reachable_shared_view_exact :
   · ext v; simp [sα]
   · simp only [Function.comp, hU Γ hΓ, hU Γ' hΓ']
   · have := h 0 trivial 1 trivial rfl
-    have h2 : (1 : Fin 3) ∈ sα '' post (fun a b => sR a b ∧ sObs b ()) {0} :=
+    have h2 : (1 : Fin 3) ∈ sα '' exImg (fun a b => sR a b ∧ sObs b ()) {0} :=
       ⟨2, ⟨0, rfl, Or.inl ⟨rfl, Or.inl rfl⟩, trivial⟩, rfl⟩
     rw [this] at h2
     obtain ⟨x, ⟨m, hm, hr, -⟩, hx⟩ := h2
@@ -228,7 +205,6 @@ theorem pathCost_congr {x x' : ℕ → M} {k : ℕ} (h : ∀ i ≤ k, x i = x' i
     simp only [pathCost]
     rw [ih fun i hi => h i (Nat.le_succ_of_le hi), h k (Nat.le_succ k), h (k + 1) le_rfl]
 
-/-- **Dynamic programming is exact.** -/
 theorem costToArrive_eq_iInf (k : ℕ) (m : M) :
     costToArrive J₀ w v y k m = ⨅ (x : ℕ → M) (_ : x k = m), pathCost J₀ w v y x k := by
   induction k generalizing m with
@@ -266,16 +242,20 @@ theorem costToArrive_eq_iInf (k : ℕ) (m : M) :
       show pathCost J₀ w v y x' k + w (x' k) (x' (k + 1)) + v (x' (k + 1)) (y (k + 1)) ≤ _
       rw [pathCost_congr hagree, hagree k le_rfl, hx, hx'k]
 
-/-- **Strict budgets are strict sublevel sets of the cost-to-arrive.** -/
 theorem strict_budget_iff (k : ℕ) (m : M) (b : ℝ≥0∞) :
     costToArrive J₀ w v y k m < b ↔ ∃ x : ℕ → M, x k = m ∧ pathCost J₀ w v y x k < b := by
   rw [costToArrive_eq_iInf]
   simp only [iInf_lt_iff]
   exact ⟨fun ⟨x, hx, h⟩ => ⟨x, hx, h⟩, fun ⟨x, hx, h⟩ => ⟨x, hx, h⟩⟩
 
+theorem costToArrive_eq_iff_sublevels {J₀' : M → ℝ≥0∞} {w' : M → M → ℝ≥0∞} {v' : M → O → ℝ≥0∞} {y' : ℕ → O}
+    {k k' : ℕ} : costToArrive J₀ w v y k = costToArrive J₀' w' v' y' k' ↔
+      ∀ b, {m | costToArrive J₀ w v y k m < b} = {m | costToArrive J₀' w' v' y' k' m < b} :=
+  ⟨fun h b => by rw [h], fun h => funext fun m => eq_of_forall_gt_iff fun b => Set.ext_iff.1 (h b) m⟩
+
 end Cost
 
-/-! ### The set-membership recursion is the `0/∞` shadow -/
+/-! ### The set-membership recursion as costs `0` and `∞` -/
 
 section Shadow
 
@@ -332,8 +312,6 @@ theorem indPath_eq_zero_iff (x : ℕ → M) (k : ℕ) :
       exact ⟨⟨⟨h0, fun i hi => hR i (Nat.lt_succ_of_lt hi), fun i hi => hO i (Nat.le_succ_of_le hi)⟩,
         hR k (Nat.lt_succ_self k)⟩, hO (k + 1) le_rfl⟩
 
-/-- **The set-membership filter is the strict unit-budget sublevel set of the `0/∞`
-cost-to-arrive** (A06's `consistent_eq_filt`, reused). -/
 theorem indicator_strict_sublevel_eq_filt (k : ℕ) :
     {m | costToArrive (fun m => ind (m ∈ Γ₀)) (fun a b => ind (R a b)) (fun m o => ind (Obs m o)) y
         k m < 1} = filt R Obs Γ₀ y k := by
@@ -351,7 +329,7 @@ theorem indicator_strict_sublevel_eq_filt (k : ℕ) :
 
 end Shadow
 
-/-! ## 3. When the sublevel set suffices: ellipsoids with known shape -/
+/-! ## 3. Ellipsoids of known shape -/
 
 section Ellipsoid
 
@@ -368,8 +346,6 @@ theorem Q_zero (hhom : ∀ (t : ℝ) v, Q (t • v) = t ^ 2 * Q v) : Q 0 = 0 := 
 theorem Q_neg (hhom : ∀ (t : ℝ) v, Q (t • v) = t ^ 2 * Q v) (v : E) : Q (-v) = Q v := by
   have := hhom (-1) v; simpa using this
 
-/-- **A known positive-definite shape lets the set determine its centre, and (in a nontrivial
-space) its offset.** -/
 theorem ellipsoid_determines (hpos : ∀ v, v ≠ 0 → 0 < Q v)
     (hhom : ∀ (t : ℝ) v, Q (t • v) = t ^ 2 * Q v) {c c' : E} {d d' : ℝ} (hd : d ≤ 1)
     (hd' : d' ≤ 1) (h : ell Q c d = ell Q c' d') :
@@ -433,7 +409,6 @@ theorem ellipsoid_determines (hpos : ∀ v, v ≠ 0 → 0 < Q v)
     linarith
   exact le_antisymm (bound hd' h.symm) (bound hd h)
 
-/-- **In a zero-dimensional space the offset is invisible.** -/
 theorem ellipsoid_offset_invisible [Subsingleton E] (hhom : ∀ (t : ℝ) v, Q (t • v) = t ^ 2 * Q v)
     (c : E) {d d' : ℝ} (hd : d ≤ 1) (hd' : d' ≤ 1) : ell Q c d = ell Q c d' := by
   ext ξ
@@ -447,9 +422,7 @@ end Ellipsoid
 The compatible current set is sufficient for every *future* filtered set (`filt_future_eq`).  It
 need not determine which *initial* conditions remain compatible: merging dynamics erase the past
 (`merge_loses_past`).  With deterministic dynamics that are injective, the current set together with
-the known model does recover the compatible past (`past_eq_preimage_of_injective`).  What a summary
-must retain therefore depends on whether the inquiry will ask as-of or revision questions — a
-connection to A10. -/
+the known model does recover the compatible past (`past_eq_preimage_of_injective`). -/
 
 section Past
 
@@ -460,15 +433,13 @@ def pastCompat (Γ₀ : Set M) (y : ℕ → O) (k : ℕ) : Set M :=
   {m₀ | ∃ x : ℕ → M, x 0 = m₀ ∧ x 0 ∈ Γ₀ ∧ (∀ i < k, R (x i) (x (i + 1))) ∧
     ∀ i ≤ k, Obs (x i) (y i)}
 
-/-- **The current set is sufficient for the future.** -/
 theorem filt_future_eq {Γ₀ Γ₀' : Set M} {y : ℕ → O} {k : ℕ}
     (h : filt R Obs Γ₀ y k = filt R Obs Γ₀' y k) : ∀ j, filt R Obs Γ₀ y (k + j) = filt R Obs Γ₀' y (k + j) := by
   intro j
   induction j with
   | zero => exact h
-  | succ j ih => rw [← Nat.add_assoc]; show restrict (post R (filt R Obs Γ₀ y (k + j))) _ = _; rw [ih]; rfl
+  | succ j ih => rw [← Nat.add_assoc]; show restrict (exImg R (filt R Obs Γ₀ y (k + j))) _ = _; rw [ih]; rfl
 
-/-- **Merging dynamics: same present and same future, different past.** -/
 theorem merge_loses_past :
     let R : Bool → Bool → Prop := fun _ m' => m' = false
     let Obs : Bool → Unit → Prop := fun _ _ => True
@@ -477,7 +448,7 @@ theorem merge_loses_past :
   intro R Obs
   refine ⟨?_, fun h => ?_⟩
   · ext m
-    simp only [filt, restrict, post, Set.mem_ofPred_eq, Set.mem_univ, Set.mem_singleton_iff, R, Obs,
+    simp only [filt, restrict, exImg, Set.mem_ofPred_eq, Set.mem_univ, Set.mem_singleton_iff, R, Obs,
       and_true, true_and]
     constructor
     · rintro ⟨_, rfl⟩; exact ⟨false, rfl, rfl⟩
@@ -490,7 +461,6 @@ theorem merge_loses_past :
     rw [hx0] at hΓ
     exact absurd hΓ (by simp)
 
-/-- **Deterministic injective dynamics: the present set recovers the compatible past.** -/
 theorem past_eq_preimage_of_injective (f : M → M) (hf : Function.Injective f) (Γ₀ : Set M)
     (y : ℕ → O) (k : ℕ) :
     pastCompat (fun m m' => m' = f m) Obs Γ₀ y k =

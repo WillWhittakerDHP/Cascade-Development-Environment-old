@@ -3,17 +3,16 @@ import CascadeMemory.Withdrawal.Ledgers.GroundedLedgers
 /-!
 # Entry ledgers with rejections, caveats and dependent clauses
 
-Operations that change the status of clauses in further ways, such as a remembered rejection or a caveat by which a
-document discounts one of its own clauses, leave status the least record of the contents in force, as long as what
-they do depends on the statuses alone (`fut_iff_of_status`).  Remembering a rejection is then no more than deleting
-the clause (`fut_actReject_iff`); it would matter if clauses could be entered again.
+Add to the withdrawals and acceptances of a ledger any operations whose effect on the statuses depends on the statuses
+alone, such as a caveat that returns an accepted clause to recorded.  Two states whose statuses are those of some
+ledgers then have the same contents in force after all operations exactly when their statuses agree
+(`fut_iff_of_status`). Remembered rejections are an instance (`fut_actReject_iff`).
 
-When contents rest on grounds, each a set of clauses, the statuses and the grounds can be more than is needed.  A
-ground still matters through its documents and those of its clauses that are only recorded, and one ledger does at
-least as well as another under all later withdrawals and acceptances exactly when each ground of the other is matched
-by one needing no more of either (`grounded_runOps_le_iff`).  A copy or derived report has the clause it rests on in
-its ground.  A quotation falls with either document if its ground holds a clause of each, and only with both if each
-document gives a ground.
+When contents rest on grounds, each a set of clauses, one ledger does at least as well as another under all later
+withdrawals and acceptances exactly when each ground of the other with no absent clause is matched by one that has no
+absent clause either, uses no further document, and has as recorded clauses only recorded clauses of that ground
+(`grounded_runOps_le_iff`).  A copy or derived report has the clause it rests on in its ground.  A quotation falls with
+either document if its ground holds a clause of each, and only with both if each document gives a ground.
 -/
 
 set_option autoImplicit false
@@ -22,9 +21,6 @@ namespace Cascade.Withdrawal.Ledgers.EntryLedger
 
 variable {P D : Type*} [DecidableEq P] [DecidableEq D]
 
-/-- `σ` gives the statuses in a state, and `act'` has the operations of the ledger and others.  Both states are
-assumed to have the statuses of some ledger, hence finitely many clauses present.  With ledgers themselves for states
-and `status` for `σ`, the added operations may return an accepted clause to recorded, or delete one clause. -/
 theorem fut_iff_of_status {X E : Type*} (σ : X → P → D → Status) (act' : X → Op P D ⊕ E → X)
     (hl : ∀ x o, σ (act' x (.inl o)) = fun p d => stepAt o p d (σ x p d))
     (hr : ∀ e x y, σ x = σ y → σ (act' x (.inr e)) = σ (act' y (.inr e))) {x y : X} {S S' : State P D}
@@ -72,12 +68,11 @@ theorem fut_actReject_iff (s s' : State P D × Set (P × D)) :
     have := congrFun₂ h p d
     by_cases hk : (p, d) = k <;> simp_all [statusReject, actReject]
 
-/-- `G` and `G'` are the grounds of one content.  Applied to each content in both directions, this says when two ledgers
-with their grounds have the same contents in force ever after. -/
 theorem grounded_runOps_le_iff (G G' : Set (Set (P × D))) (S S' : State P D) :
     (∀ w, Grounded G (runOps act S w) → Grounded G' (runOps act S' w)) ↔
       ∀ A ∈ G, (∀ ℓ ∈ A, status S ℓ.1 ℓ.2 ≠ .absent) → ∃ B ∈ G', (∀ ℓ ∈ B, status S' ℓ.1 ℓ.2 ≠ .absent) ∧
-        Prod.snd '' B ⊆ Prod.snd '' A ∧ ∀ ℓ ∈ B, status S' ℓ.1 ℓ.2 = .recorded → ℓ ∈ A ∧ status S ℓ.1 ℓ.2 = .recorded := by
+        Prod.snd '' B ⊆ Prod.snd '' A ∧
+          ∀ ℓ ∈ B, status S' ℓ.1 ℓ.2 = .recorded → ℓ ∈ A ∧ status S ℓ.1 ℓ.2 = .recorded := by
   classical
   simp only [grounded_runOps_iff, Set.disjoint_left]
   constructor

@@ -10,8 +10,8 @@ a world can predict several outcomes or none.  The observation of `Cascade.Obser
 `Rel` compares the two for any admissibility predicate, any relation of worlds and outcomes, and any answer function.
 Semantic `allResolve` says that the question resolves on the worlds that predict something, through *every* function
 that selects a predicted outcome (`Rel.allResolve_iff_selections`); one such function is not enough
-(`Examples.SeparatingWitnesses.exists_selection_not_enough`).  It is `Resolves` on the whole admissible family when every
-admissible world predicts exactly one outcome (`Rel.allResolve_iff_resolves_of_exact`), and not in general
+(`Examples.SeparatingWitnesses.exists_selection_not_enough`).  It is `Resolves` on the whole admissible family when
+every admissible world predicts exactly one outcome (`Rel.allResolve_iff_resolves_of_exact`), and not in general
 (`Examples.SeparatingWitnesses.witness_a`, `Limits.resolves_covers_not_answered`).
 
 For an input `I`, a question `q` and a schema `m`, `Inquiry.Field I q m` is by definition `Rel.Fld (Admissible I)
@@ -27,13 +27,13 @@ namespace Rel
 
 variable {W O A : Type} (Adm : W → Prop) (P : W → O → Prop) (ans : W → A)
 
-/-- Abstract answer–outcome field. -/
+/-- The answer–outcome field: some admissible world with answer `a` predicts `o`. -/
 def Fld (a : A) (o : O) : Prop := ∃ w, Adm w ∧ ans w = a ∧ P w o
 
-/-- Semantic `allResolve`. -/
+/-- Semantic `allResolve`: each outcome leaves at most one answer. -/
 def AllResolve : Prop := ∀ o a a', Fld Adm P ans a o → Fld Adm P ans a' o → a = a'
 
-/-- Semantic `covers`. -/
+/-- Semantic `covers`: every answer taken on an admissible world is taken on one that predicts an outcome. -/
 def Covers : Prop := ∀ a, (∃ w, Adm w ∧ ans w = a) → ∃ o, Fld Adm P ans a o
 
 /-- The predicting subfamily: admissible worlds that predict some outcome. -/
@@ -65,7 +65,6 @@ theorem allResolve_iff_selections :
     refine h obs hsel w ⟨hw, o, hp⟩ w' ⟨hw', o, hp'⟩ ?_
     simp [obs]
 
-/-- Resolving depends only on the observation's values on the family. -/
 theorem resolves_congr {Γ : Set W} {obs obs' : W → O} (h : ∀ w ∈ Γ, obs w = obs' w) :
     Resolves Γ obs ans ↔ Resolves Γ obs' ans := by
   constructor
@@ -86,7 +85,6 @@ theorem allResolve_iff_resolves_of_exact (obs : W → O)
     refine (resolves_congr ans fun w hw => ?_).mpr h
     exact huniq w hw.1 _ (hsel' w hw.1 hw.2)
 
-/-- The observation is "the predicted outcome". -/
 theorem allResolve_iff_resolves_of_existsUnique [Inhabited O]
     (h : ∀ w, Adm w → ∃! o, P w o) :
     AllResolve Adm P ans ↔
@@ -102,8 +100,6 @@ theorem allResolve_iff_resolves_of_existsUnique [Inhabited O]
     simp only [hex, dite_true]
     exact (h w hw).unique ho hex.choose_spec
 
-/-- Semantic `covers`: every answer taken on the admissible family is taken on the predicting subfamily.  The reverse
-inclusion always holds, so the images are equal. -/
 theorem covers_iff_image :
     Covers Adm P ans ↔ ans '' {w | Adm w} = ans '' Dom Adm P := by
   constructor
@@ -117,7 +113,6 @@ theorem covers_iff_image :
     obtain ⟨w', ⟨hw', o, hp⟩, he⟩ := this
     exact ⟨o, w', hw', he, hp⟩
 
-/-- A total schema covers. -/
 theorem covers_of_total (ht : ∀ w, Adm w → ∃ o, P w o) : Covers Adm P ans := by
   rintro a ⟨w, hw, rfl⟩
   obtain ⟨o, ho⟩ := ht w hw
@@ -136,8 +131,6 @@ abbrev PredDom (I : Input) (m : Obs) : Set World := Rel.Dom (Admissible I) (m.Pr
 abbrev Selection (I : Input) (m : Obs) (obs : World → Nat) : Prop :=
   Rel.Selection (Admissible I) (m.Predicts I) obs
 
-/-- **The executable flag**, through `Inquiry.analysis_sound`: under its hypotheses the computed
-`allResolve` flag is `true` iff every selection resolves on the predicting subfamily. -/
 theorem allResolve_flag_iff_selections {σ : Solver} (hσ : σ.Sound) {I : Input} {q : Question}
     {m : Obs} (hr : Ready I q m) {b : Option Nat} {base : Poss}
     (hbase : ∀ a, base.has a = true ↔ PossibleAns I q a)

@@ -7,11 +7,7 @@ import CascadeMemory.Reference.Evaluator.BlockedRequest
 
 `Ops.EdgeOp` asks an operation to preserve bounded routes, nothing about the gates it deletes.  The route cone meets the
 contract, yet removes an edge whose gate names a description the input does not declare, while preparation reports that
-description as a problem of the supplied edges (`coneOp_drops_undeclared`).  The operation's output is empty, so no
-check that reads only that output sees the description.  The combined cone behaves in the same way: it removes the cross
-edge of `Combined.diamond99` that the route cone keeps (`Combined.classFixed_view_dependence`), while preparation
-reports the description on that edge (`Combined.desc99_reported`).  That the certified route then answers a request
-which preparation blocks is a separate witness (`Cascade.Reference.BlockedRequest.answered_and_blocked`).
+description as a problem of the supplied edges (`coneOp_drops_undeclared`).
 -/
 
 set_option autoImplicit false

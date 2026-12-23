@@ -3,16 +3,17 @@ import Cascade.Assembly.JoinTree
 import Mathlib.Data.Stream.Defs
 
 /-!
-# A007: the two-node cut theorem for joint fields
+# The two-node cut theorem for joint fields
 
-Research Lean, commission A007 (formalizer-3). Not part of any release.
-
-On a free product `K → V` (carrier `Γ = univ`), with windows local to their scopes and a cut
-`K = KL ⊔ Sep ⊔ KR` given by a three-valued side function, the joint field of two readings, one
-on `KL ∪ Sep` and one on `KR ∪ Sep`, is the matched-pairs field (`Cascade.Withdrawal.Windows.field`) of the
-left-only and right-only solution sets over the separator, hence the relational composition
-(`Cascade.Withdrawal.Windows.comp`) of the two interface relations. The carrier hypothesis is isolated as
-gluing-closure (`GlueClosed`); `constrained_carrier_breaks` shows it cannot be dropped.
+On a free product `K → V` (carrier `Γ = univ`), with windows local to their scopes and a cut `K = KL ⊔ Sep ⊔ KR` given
+by a three-valued side function, take one reading on `KL ∪ Sep` and one on `KR ∪ Sep`.  Their joint field is the
+matched-pairs field (`Cascade.Withdrawal.Windows.field`) of the left-only and right-only solution sets over the
+separator, hence the relational composition (`Cascade.Withdrawal.Windows.comp`) of the two interface relations
+(`two_node_cut`).  All that is used of the carrier is that it is closed under gluing (`GlueClosed`,
+`cut_field_of_glueClosed`), and without it the equality can fail (`constrained_carrier_breaks`).  Along a path the field
+on the two ends is the iterated composition of the windows, a withdrawn window counting as the full relation
+(`path_field`). At the root cut of a tree family the composition follows from `Cascade.TreeFamily.Tree.cut_image`
+(`tree_cut_field`).
 -/
 
 namespace Cascade.Withdrawal.Cuts.TwoNode
@@ -53,7 +54,6 @@ theorem glue_right (side : K → Side) (xL xR : K → V)
     · exact hS k hs
     · exact absurd hs h
 
-/-- **Cut decomposition (general carrier closed under gluing).** -/
 theorem cut_field_of_glueClosed (side : K → Side) (Γ : Set (K → V)) (hΓ : GlueClosed side Γ)
     (π : ι → (K → V) → W) (E : ι → Set W) (left : ι → Prop)
     (hL : ∀ i, left i → ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → π i x = π i y)
@@ -83,22 +83,6 @@ theorem cut_field_of_glueClosed (side : K → Side) (Γ : Set (K → V)) (hΓ : 
       rw [ha _ _ gl, hb _ _ gr]
       exact he
 
-/-- **Cut decomposition on the free product (item 1).** For the free carrier `Γ = univ`, the joint
-field of a left reading `a` and a right reading `b` on `J(D)` equals the matched-pairs field, over
-the separator reading `σ`, of the left-only solutions `J(D ∪ right windows)` and the right-only
-solutions `J(D ∪ left windows)`. -/
-theorem cut_field (side : K → Side)
-    (π : ι → (K → V) → W) (E : ι → Set W) (left : ι → Prop)
-    (hL : ∀ i, left i → ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → π i x = π i y)
-    (hR : ∀ i, ¬ left i → ∀ x y, (∀ k, side k ≠ Side.L → x k = y k) → π i x = π i y)
-    (σ : (K → V) → T) (hσ : ∀ x y, σ x = σ y ↔ ∀ k, side k = Side.S → x k = y k)
-    (a : (K → V) → U) (ha : ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → a x = a y)
-    (b : (K → V) → U') (hb : ∀ x y, (∀ k, side k ≠ Side.L → x k = y k) → b x = b y)
-    (D : Set ι) :
-    (fun x => (a x, b x)) '' J Set.univ π E D =
-      field σ σ a b (J Set.univ π E (D ∪ {i | ¬ left i})) (J Set.univ π E (D ∪ {i | left i})) :=
-  cut_field_of_glueClosed side Set.univ (glueClosed_univ side) π E left hL hR σ hσ a ha b hb D
-
 /-- Restriction to the separator coordinates. -/
 def restrictSep (side : K → Side) (x : K → V) : {k // side k = Side.S} → V :=
   fun k => x k.1
@@ -112,8 +96,6 @@ theorem restrictSep_eq_iff (side : K → Side) (x y : K → V) :
     funext k
     exact h k.1 k.2
 
-/-- **Item 1 with explicit scopes and separator restriction.** Windows are local to their scope
-sets; left windows have scope in `KL ∪ Sep`, the others in `KR ∪ Sep`. -/
 theorem cut_field_scoped (side : K → Side) (scope : ι → Set K)
     (π : ι → (K → V) → W) (E : ι → Set W) (left : ι → Prop)
     (hloc : ∀ i x y, (∀ k ∈ scope i, x k = y k) → π i x = π i y)
@@ -125,13 +107,11 @@ theorem cut_field_scoped (side : K → Side) (scope : ι → Set K)
     (fun x => (a x, b x)) '' J Set.univ π E D =
       field (restrictSep side) (restrictSep side) a b
         (J Set.univ π E (D ∪ {i | ¬ left i})) (J Set.univ π E (D ∪ {i | left i})) :=
-  cut_field side π E left
+  cut_field_of_glueClosed side _ (glueClosed_univ side) π E left
     (fun i hi x y h => hloc i x y (fun k hk => h k (hsL i hi k hk)))
     (fun i hi x y h => hloc i x y (fun k hk => h k (hsR i hi k hk)))
     (restrictSep side) (restrictSep_eq_iff side) a ha b hb D
 
-/-- **Two-node cut (item 2).** The joint field is the relational composition of the left and
-right interface relations. -/
 theorem two_node_cut (side : K → Side)
     (π : ι → (K → V) → W) (E : ι → Set W) (left : ι → Prop)
     (hL : ∀ i, left i → ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → π i x = π i y)
@@ -143,21 +123,7 @@ theorem two_node_cut (side : K → Side)
     (fun x => (a x, b x)) '' J Set.univ π E D =
       comp (rel σ a (J Set.univ π E (D ∪ {i | ¬ left i})))
         (rel σ b (J Set.univ π E (D ∪ {i | left i}))) := by
-  rw [cut_field side π E left hL hR σ hσ a ha b hb D, field_eq_comp]
-
-/-- Item 2 with explicit scopes and the separator restriction. -/
-theorem two_node_cut_scoped (side : K → Side) (scope : ι → Set K)
-    (π : ι → (K → V) → W) (E : ι → Set W) (left : ι → Prop)
-    (hloc : ∀ i x y, (∀ k ∈ scope i, x k = y k) → π i x = π i y)
-    (hsL : ∀ i, left i → ∀ k ∈ scope i, side k ≠ Side.R)
-    (hsR : ∀ i, ¬ left i → ∀ k ∈ scope i, side k ≠ Side.L)
-    (a : (K → V) → U) (ha : ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → a x = a y)
-    (b : (K → V) → U') (hb : ∀ x y, (∀ k, side k ≠ Side.L → x k = y k) → b x = b y)
-    (D : Set ι) :
-    (fun x => (a x, b x)) '' J Set.univ π E D =
-      comp (rel (restrictSep side) a (J Set.univ π E (D ∪ {i | ¬ left i})))
-        (rel (restrictSep side) b (J Set.univ π E (D ∪ {i | left i}))) := by
-  rw [cut_field_scoped side scope π E left hloc hsL hsR a ha b hb D, field_eq_comp]
+  rw [cut_field_of_glueClosed side _ (glueClosed_univ side) π E left hL hR σ hσ a ha b hb D, field_eq_comp]
 
 end Cut
 
@@ -167,10 +133,6 @@ end Cut
 separator. -/
 def bside : Bool → Side := fun k => if k then Side.R else Side.L
 
-/-- **A constrained carrier breaks item 1.** Two coordinates `false` (left) and `true` (right),
-empty separator, no windows, carrier `Γ = {x | x false = x true}` (the diagonal). The joint field
-of `(x false, x true)` is the diagonal, but the matched-pairs field over the (trivial) separator
-is all of `Bool × Bool`; e.g. `(false, true)` is in the second, not the first. -/
 theorem constrained_carrier_breaks :
     let Γ : Set (Bool → Bool) := {x | x false = x true}
     let π : Empty → (Bool → Bool) → Unit := nofun
@@ -191,7 +153,7 @@ theorem constrained_carrier_breaks :
   · refine ⟨(fun _ => false, fun _ => true), ⟨⟨rfl, nofun⟩, ⟨rfl, nofun⟩,
       rfl⟩, rfl⟩
 
-/-! ## Item 3: paths -/
+/-! ## Paths -/
 
 section Path
 
@@ -216,7 +178,6 @@ def chain : ℕ → (ℕ → Set (V × V)) → Set (V × V)
 def relax (E : ℕ → Set (V × V)) (D : Set ℕ) : ℕ → Set (V × V) :=
   fun k => {p | k ∉ D → p ∈ E k}
 
-/-- Withdrawing `D` is the same as relaxing `D` to the full relation (generic). -/
 theorem J_union_eq_relax {X ι W : Type} (Γ : Set X) (π : ι → X → W) (E : ι → Set W)
     (D D' : Set ι) :
     J Γ π E (D ∪ D') = J Γ π (fun i => {w | i ∉ D → w ∈ E i}) D' := by
@@ -277,9 +238,6 @@ theorem rel_right_path (n : ℕ) (R : ℕ → Set (V × V)) :
     · exact absurd (Or.inr rfl) hi
     · exact hy i (by simp only [Set.mem_union, Set.mem_ofPred_eq] at hi ⊢; omega)
 
-/-- **Path field, all windows enforced (item 3, core).** On the free product `ℕ → V` with path
-windows `0, …, n-1` (windows `k ≥ n` withdrawn, i.e. absent), the field on `(x 0, x n)` is the
-iterated composition `R 0 ; … ; R (n-1)`. Proved by induction through `two_node_cut`. -/
 theorem path_field_all (n : ℕ) (R : ℕ → Set (V × V)) :
     (fun x : ℕ → V => (x 0, x n)) '' J Set.univ pathπ R {k | n ≤ k} = chain n R := by
   induction n generalizing R with
@@ -313,8 +271,6 @@ theorem path_field_all (n : ℕ) (R : ℕ → Set (V × V)) :
     ext ⟨u, w⟩
     rfl
 
-/-- **Path field with withdrawal (item 3).** Withdrawing a set `D` of windows gives the iterated
-composition of the relaxed windows (withdrawn windows replaced by the full relation). -/
 theorem path_field (n : ℕ) (E : ℕ → Set (V × V)) (D : Set ℕ) :
     (fun x : ℕ → V => (x 0, x n)) '' J Set.univ pathπ E (D ∪ {k | n ≤ k}) =
       chain n (relax E D) := by
@@ -323,7 +279,7 @@ theorem path_field (n : ℕ) (E : ℕ → Set (V × V)) (D : Set ℕ) :
 
 end Path
 
-/-! ## Item 5: tree families, with the release's `Tree.cut_image` -/
+/-! ## Tree families -/
 
 section Tree
 
@@ -331,9 +287,6 @@ open Cascade.TreeFamily
 
 variable {α U U' : Type}
 
-/-- **Two-node cut for a tree family.** For readings `p` of the inside (`F`) part and `q` of the
-outside (`G`) part of the root cut of `⟨vals, F.append G⟩`, the joint field of `(p, q)` equals the
-relational composition of the two halves' (root value, reading) relations. -/
 theorem tree_cut_field (vals : List α) (F G : Forest α)
     (p : α × Labels α → U) (q : α × Labels α → U') :
     (fun s => (p ((Tree.cut ⟨vals, F.append G⟩ F.len).ins s),

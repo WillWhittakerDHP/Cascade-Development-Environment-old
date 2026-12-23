@@ -5,19 +5,18 @@ import CascadeMemory.Records.PoolingCertificates.Certificates
 # Records that keep chosen patterns, and choices made before the reading
 
 A record may keep joint patterns on any collection `𝒮` of coordinate sets; the order-`d` record keeps those on at most
-`d` coordinates (`same_iff_patterns`).  Then the theorems on hit tests apply.  That some action from any stock, fixed
-before the reading, is acceptable under every reading is preserved among the subfamilies of `B` exactly when for every
-action `a` there is an action `b` whose failures in `B` are each refuted, by a kept pattern, against the cases of `B`
-where `a` is acceptable (`exists_certain_iff`).  For one action and the order-`d` record this is `LocallyRefutable d`.
-For several it suffices that each is locally refutable (`b = a`), but `b` may differ from `a`.
+`d` coordinates (`same_iff_patterns`).  That some action from any stock, fixed before the reading, is acceptable under
+every reading is preserved among the subfamilies of `B` exactly when for every action `a` there is an action `b` whose
+failures in `B` are each refuted, by a kept pattern, against the cases of `B` where `a` is acceptable
+(`exists_certain_iff`); `b` may have to differ from `a` (`exists_certain_needs_other_action`).  For one action and the
+order-`d` record this is `LocallyRefutable d`.
 
-If which bay matters is itself uncertain, the assignment is one more coordinate.  Over all cases, certainty that the
-assigned bay is good needs the assignment joined to each bay it can name, in some kept pattern, and nothing more
-(`header_joined_iff`, where the assignment does not name itself or always the same bay, and some values are good and
-some are not).
+Let one coordinate `h` of the case assign the bay `bay (x h)`.  Over all cases, certainty that the assigned bay is good
+needs the assignment joined to each bay it can name, in some kept pattern, and nothing more (`header_joined_iff`, where
+the assignment does not name itself or always the same bay, and some values are good and some are not).
 
-An answer to a real question that may be off by `δ` is such an action, and one exists exactly when the readings' values
-lie pairwise within `2 * δ` (`exists_within_iff`).
+Some real number is within `δ` of every reading's value exactly when the values lie pairwise within `2 * δ`
+(`exists_within_iff`).
 -/
 
 set_option autoImplicit false
@@ -50,14 +49,6 @@ theorem exists_certain_iff (𝒮 : Set (Finset I)) (B : Family I V) (C : A → C
     exact ⟨s, hs, fun y hy hC e => h y hy hC fun i hi => (hx i hi).trans (e i hi)⟩
   · exact fun ⟨s, hs, h⟩ => ⟨_, ⟨s, hs, x, rfl⟩, fun _ _ => rfl, h⟩
 
-theorem invariant_exists_certain_iff (d : ℕ) (B : Family I V) (C : A → Case I V → Prop) :
-    Invariant d B (fun F => ∃ a, Certain F (C a)) ↔
-      ∀ a, ∃ b, ∀ x, B x → ¬ C b x → ∃ s : Finset I, s.card ≤ d ∧ ∀ y, B y → C a y → ¬ ∀ i ∈ s, x i = y i := by
-  simp only [Invariant, same_iff_patterns]
-  exact exists_certain_iff _ B C
-
-/-- `h` is an uncertain header assignment, one more coordinate of the case, and the bay `bay (x h)` is the one that
-matters. -/
 theorem header_joined_iff (𝒮 : Set (Finset I)) {h : I} {bay : V → I} (hh : ∀ v, bay v ≠ h)
     (hv : ∀ v, ∃ v', bay v' ≠ bay v) {good : V → Prop} {g b : V} (hg : good g) (hb : ¬ good b) :
     (∀ F G : Family I V, FutureTests.Calculus.Same (patterns 𝒮) {x | F x} {x | G x} →
@@ -94,5 +85,12 @@ theorem exists_within_iff {X : Type*} (F : Set X) (q : X → ℝ) (δ : ℝ) :
         rintro _ ⟨y, hy, rfl⟩; linarith [(abs_le.1 (h y hy x hx)).2])
       linarith
     · linarith [le_csSup hb ⟨x, hx, rfl⟩]
+
+theorem exists_certain_needs_other_action (x₀ : Case I V) : ∃ C : Bool → Case I V → Prop,
+    (∀ F G : Family I V, FutureTests.Calculus.Same (patterns ∅) {x | F x} {x | G x} →
+      ((∃ a, Certain F (C a)) ↔ ∃ a, Certain G (C a))) ∧
+      ¬ ∀ a, ∀ x, ¬ C a x → ∃ s ∈ (∅ : Set (Finset I)), ∀ y, C a y → ¬ ∀ i ∈ s, x i = y i :=
+  ⟨fun a _ => a = true, fun _ _ _ => iff_of_true ⟨true, fun _ _ => rfl⟩ ⟨true, fun _ _ => rfl⟩,
+    fun h => (h false x₀ Bool.false_ne_true).elim fun _ h => h.1⟩
 
 end Cascade.Records.PoolingCertificates

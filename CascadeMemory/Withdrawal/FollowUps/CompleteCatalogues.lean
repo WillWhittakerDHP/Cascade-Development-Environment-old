@@ -1,11 +1,11 @@
 import CascadeMemory.Withdrawal.FollowUps.Referent
 
 /-!
-# Interchangeable replies on an infinite catalogue
+# Interchangeable replies on a complete catalogue
 
-`Referent.interch_iff_supports` compares two replies by their supports in a finite catalogue.  Finiteness is
-used only to find a support inside every excluding subset, so the comparison holds on any catalogue that is
-minimal-ground complete for the Yes and the No of both follow-ups.
+Two replies are interchangeable exactly when their follow-ups have the same supports for Yes and the same for No, on any
+catalogue that is minimal-ground complete for the Yes and the No of both follow-ups; a finite one always is
+(`minComplete_of_finite`).
 -/
 
 set_option autoImplicit false

@@ -3,10 +3,10 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.PresetCourses
 /-!
 # When feedback separates
 
-For a flat obstruction with all real commands, a plan exists exactly when no record is compatible or at
-some round the past fixes the command of every compatible record.  Hence if a plan exists and no preset
-course does, the command to avoid at some round depends on the readings before it; for one round this is
-also sufficient.
+For a flat obstruction with all real commands, a plan exists exactly when no record is compatible or at some round the
+past fixes the command of every compatible record (`avoids_iff_answered_subsingleton`).  Hence if a plan exists and no
+preset course does, the command to avoid at some round depends on the readings before it
+(`bad_command_depends_on_readings`); for one round this is also sufficient (`feedback_only_iff`).
 -/
 
 set_option autoImplicit false
@@ -64,7 +64,6 @@ variable [AddCommGroup Y] [Module ℝ Y]
 theorem blend_two_blend_half (h k : Hist Y n) : blend n 2 k (blend n (1 / 2) h k) = h := by
   refine hist_ext ?_ ?_ <;> simp only [commands_blend, readings_blend] <;> module
 
-/-- If a flat obstruction leaves the last command open after one past, it does so after every past. -/
 theorem back_iff_of_two {P : Hist Y (n + 1) → Prop} (hp : Flat P) {h₀ : Hist Y n} {u v : ℝ} {y z : Y}
     (hu : P (h₀, u, y)) (hv : P (h₀, v, z)) (hne : u ≠ v) (h : Hist Y n) :
     back Set.univ P h ↔ ∃ w x, P (h, w, x) := by
@@ -109,9 +108,6 @@ theorem avoids_iff_answered_subsingleton {P : Hist Y n → Prop} (hp : Flat P) :
         rintro a ⟨y, ha⟩ b ⟨z, hb⟩
         exact two h a b y z ha hb
 
-/-- A plan without a preset course: at some round every past leaves at most one command to avoid, and
-two compatible records with the same earlier commands have different such commands because their earlier
-readings differ. -/
 theorem bad_command_depends_on_readings {P : Hist Y n → Prop} (hp : Flat P)
     (plan : Avoids Set.univ P) (noPreset : ¬ AvoidsPreset Set.univ P) :
     ∃ k, (∀ r, (answered P k r).Subsingleton) ∧ ∃ r s, P r ∧ P s ∧

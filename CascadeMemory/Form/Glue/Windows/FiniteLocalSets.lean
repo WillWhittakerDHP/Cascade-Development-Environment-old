@@ -10,15 +10,14 @@ directed family (`Directed (· ⊆ ·) U`) that covers `Q`.  Windows may be infi
 
 * `extend_of_finite`: if `e` is pairwise compatible and every local set `e i` is finite, every
   `z ∈ e K` is the window reading of a full assignment `g` all of whose window readings lie in `e`.
-  (Compactness of `∏ i, e i` with discrete topologies: the inverse limit of the finite system
-  surjects onto each stage.)
 * `realized_canon_univ_of_finite`: such `e` is realized in the full product by `canon univ U e`.
 * `free_of_finite_windows_values`: finite windows and finite value types make every local set
   finite, so `FreeRealization S U` holds for every directed cover by finite windows.  The family `W` of all
   finite windows is such a cover (`W_directed`, `W_cover`).
-* Contrast: `Cascade.Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue` — with
-  infinite local sets (injective `ℕ`-labellings on finite windows of an uncountable type) the
-  conclusion fails.
+* Directedness cannot be dropped: `triangle_boundary`, on the three two-point windows of `Fin 3`.
+* Finiteness of the local sets cannot be dropped:
+  `Cascade.Agreement.Rejoining.Examples.Uncountable.univ_jd_not_glue`, with injective
+  `ℕ`-labellings on finite windows of an uncountable type.
 -/
 
 set_option autoImplicit false
@@ -29,7 +28,6 @@ open Cascade.Answer JoinDependency Agreement.Rejoining.Factorization
 
 variable {Q ι : Type} {V : Q → Type}
 
-/-- Compatibility gives, for any `y ∈ e k`, a member of `e i` agreeing with `y` on `U i ∩ U k`. -/
 lemma exists_agree {U : ι → Set Q} {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseCompatible U e)
     (i k : ι) {y : ∀ p : U k, V p} (hy : y ∈ e k) :
     ∃ w ∈ e i, ∀ p (hi : p ∈ U i) (hk : p ∈ U k), w ⟨p, hi⟩ = y ⟨p, hk⟩ := by
@@ -91,7 +89,6 @@ theorem extend_of_finite {U : ι → Set Q} (hdir : Directed (· ⊆ ·) U)
       exact hx (c p, K) p (hcp p) hp
     rw [this]; exact hx0
 
-/-- Such a family is realized in the full product by its canonical candidate. -/
 theorem realized_canon_univ_of_finite {U : ι → Set Q} (hdir : Directed (· ⊆ ·) U)
     (hcov : ∀ p, ∃ i, p ∈ U i) (e : ∀ i, Set (∀ p : U i, V p)) (hfin : ∀ i, (e i).Finite)
     (hc : PairwiseCompatible U e) : Realized Set.univ U e (canon Set.univ U e) := by
@@ -101,8 +98,6 @@ theorem realized_canon_univ_of_finite {U : ι → Set Q} (hdir : Directed (· �
     obtain ⟨g, hg, hgz⟩ := extend_of_finite hdir hcov hfin hc K z hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
 
-/-- Finite windows and finite value types make every local set finite: full `FreeRealization`
-on any directed cover by finite windows. -/
 theorem free_of_finite_windows_values [∀ p, Finite (V p)] {U : ι → Set Q} [∀ i, Finite (U i)]
     (hdir : Directed (· ⊆ ·) U) (hcov : ∀ p, ∃ i, p ∈ U i) (S : Set (∀ p, V p)) :
     FreeRealization S U :=
@@ -116,9 +111,6 @@ lemma W_directed : Directed (· ⊆ ·) (W (Q := Q)) := by
 
 /-! ## Boundary cases -/
 
-/-- **Directedness cannot be dropped**: the triangle windows `{p | p ≠ i}` on `Fin 3 → Bool` cover
-`Fin 3`, every local set is finite, yet free realization fails
-(`Cascade.Agreement.Rejoining.Examples.Triangle.univ_jd_not_free`); the family is not directed. -/
 theorem triangle_boundary :
     (∀ p, ∃ i, p ∈ JoinDependency.Examples.NoRunningIntersection.U i) ∧
     (∀ (e : ∀ i, Set (∀ p : JoinDependency.Examples.NoRunningIntersection.U i,
@@ -135,8 +127,6 @@ theorem triangle_boundary :
   have c : (2 : Fin 3) ≠ k := h0 (show (2 : Fin 3) ≠ 0 by decide)
   fin_cases k <;> simp_all
 
-/-- Infinite value types with finite local sets: on `ℝ` with `ℕ` values, the family "zero on the
-window" is realized (`realized_canon_univ_of_finite` beyond finite value types). -/
 theorem real_nat_zero_realized :
     Realized (V := fun _ : ℝ => ℕ) Set.univ W
       (fun F => {fun _ => 0}) (canon Set.univ W (fun F => {fun _ => 0})) := by

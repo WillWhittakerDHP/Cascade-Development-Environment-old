@@ -3,11 +3,11 @@ import CascadeMemory.LawTransport.Descent.Basic
 /-!
 # Translation by one predicate applied at every view
 
-If the views have values in one type, a uniform law asks the same predicate of each.  A law has a translation of this form
-exactly when it descends and the lawful coarse family is cut out of the coarse family by the values that any view takes on
-it.  With `f` the identity and `L ⊆ Γ` this says which subsets of `Γ` a uniform law cuts out.  When the views are the
-bearers' signatures and every classification is admitted, the uniform laws are the separable ones invariant under
-permutations of the bearers, and neither condition alone is enough
+If the views have values in one type, a uniform law asks the same predicate of each.  A law has a translation of this
+form exactly when it descends and the lawful coarse family is cut out of the coarse family by the values that any view
+takes on it.  With `f` the identity and `L ⊆ Γ` this says which subsets of `Γ` a uniform law cuts out.  When the views
+are the bearers' signatures and every classification is admitted, the uniform laws are the separable ones invariant
+under permutations of the bearers, and neither condition alone is enough
 (`Organization.SeparableLaws.pointwise_iff_separable_permInvariant`, `coupling_nonuniformity_independent`).
 -/
 

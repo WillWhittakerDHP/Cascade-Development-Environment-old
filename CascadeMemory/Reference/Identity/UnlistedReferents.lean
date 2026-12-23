@@ -10,10 +10,10 @@ A record of which listed candidate a description denotes, if any, is the referen
 not say whether two descriptions with bearers have the same one; and with one listed candidate left, it can remain open
 whether that is the bearer (`listed_view_limits`).
 
-An input of the reference language admits no referent outside the candidate lists.  Without constraints and reports, and
-with no candidate list empty, each listed referent is possible (`ref_field`), so whether `d` denotes is open exactly when
-its list has both a bearer and nothing (`denotes_possible`): a token that stands for an unlisted bearer is told apart
-from nothing.
+An input of the reference language admits no referent outside the candidate lists.  Without constraints and reports,
+and with no candidate list empty, each listed referent is possible (`ref_field`), so whether `d` denotes is open exactly
+when its list has both a bearer and nothing (`denotes_possible`): a token that stands for an unlisted bearer is told
+apart from nothing.
 -/
 
 set_option autoImplicit false

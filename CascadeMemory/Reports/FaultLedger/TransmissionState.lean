@@ -2,9 +2,10 @@ import CascadeMemory.Reports.FaultLedger.OrderEffects
 import CascadeMemory.Reports.FaultLedger.TransmissionAutomaton
 
 /-!
-# What the transmission rule keeps of the delivery
+# Which logs have the same transmission cost after every continuation
 
-* Its cost depends only on which runs there are, not on their order (`transmission_eq_of_runs_perm`).
+* The transmission cost of a log depends only on which runs there are, not on their order
+  (`transmission_eq_of_runs_perm`).
 * If contentless entries are dropped before the runs are formed, withdrawing the content of a report has the same effect
   as deleting the report, in every log (`transSkip_withdrawAt`).
 * Two logs have the same costs after every continuation exactly when they have the same penalty now and, at every
@@ -100,7 +101,6 @@ theorem future_transmission_eq_iff (d : ℕ) (xs xs' : List Examples.WallWetness
     funext h
     simp only [transmission, this.1]
 
-/-- The two numbers per history already differ. -/
 theorem runAuto_not_coarsest : (runAuto [C]).u0 ≠ (runAuto [C, X.withdraw]).u0 ∧
     ∀ d ys, transmission d ([C] ++ ys) = transmission d ([C, X.withdraw] ++ ys) :=
   ⟨fun h => absurd (congrFun h WWW) (by decide), fun d => (future_transmission_eq_iff d _ _).2 (by decide)⟩

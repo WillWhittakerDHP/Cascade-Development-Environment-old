@@ -6,7 +6,9 @@ import CascadeMemory.Organization.Laws.Separable
 
 A pointwise law is a separable law that treats all bearers alike (`pointwise_iff_separable_permInvariant`).  A
 separable law becomes pointwise once each bearer carries, as a further perspective, a mark through which its allowed
-set factors (`exists_pointwise_of_mark`).  Coupling is a separate obstacle (`coupling_nonuniformity_independent`).
+set factors (`exists_pointwise_of_mark`), for instance the bearer itself.  A law can be permutation invariant and not
+separable, or separable and not permutation invariant (`coupling_nonuniformity_independent`).  A law is separable iff
+its model family is its own hull over single bearers (`separable_iff_hull_eq`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +40,6 @@ def withMark {M : Type} (m : β → M) (c : Classif β P C) : Classif β (Option
   | none, b, x => x = .inr (m b)
   | some p, b, x => ∃ y, x = .inl y ∧ c p b y
 
-/-- With `m = id` every separable law qualifies. -/
 theorem exists_pointwise_of_mark {M : Type} (m : β → M) {L : Organization.Laws.Law β P C}
     (h : ∃ A : M → Set (P → Set C), ∀ c, L c ↔ ∀ b, sigC c b ∈ A (m b)) :
     ∃ L' : Organization.Laws.Law β (Option P) (C ⊕ M), Pointwise L' ∧ ∀ c, L c ↔ L' (withMark m c) := by
@@ -48,8 +49,6 @@ theorem exists_pointwise_of_mark {M : Type} (m : β → M) {L : Organization.Law
   simp only [T, sigC, sig, withMark, Set.mem_setOf_eq, Sum.inr.injEq, Sum.inl.injEq, exists_eq_left', forall_eq]
   rfl
 
-/-- The existential and at-most-one laws are uniform but coupling; the law on one named bearer is uncoupled but not
-uniform. -/
 theorem coupling_nonuniformity_independent {b₁ b₂ : β} (hne : b₁ ≠ b₂) (p : P) (x : C) :
     (PermInvariant (ExLaw (β := β) p x) ∧ ¬ Separable (ExLaw (β := β) p x)) ∧
     (PermInvariant (AtMostOneLaw (β := β) p x) ∧ ¬ Separable (AtMostOneLaw (β := β) p x)) ∧
@@ -61,7 +60,6 @@ theorem coupling_nonuniformity_independent {b₁ b₂ : β} (hne : b₁ ≠ b₂
   exact ⟨fun h b b' hb hb' => σ.symm.injective (h _ _ (by simpa using hb) (by simpa using hb')),
     fun h b b' hb hb' => σ.injective (h _ _ hb hb')⟩
 
-/-- Separable iff the model family is its own hull over single bearers. -/
 theorem separable_iff_hull_eq (L : Organization.Laws.Law β P C) :
     Separable L ↔ Form.Splits.LocalHull.H (fun b : β => {b}) (sigC '' {c | L c}) = sigC '' {c | L c} := by
   rw [separable_iff_mixing, Set.Subset.antisymm_iff, and_iff_left (Form.Splits.LocalHull.subset_hull _ _)]

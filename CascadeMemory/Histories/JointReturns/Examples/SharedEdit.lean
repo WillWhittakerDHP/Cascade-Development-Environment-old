@@ -1,7 +1,7 @@
 import CascadeMemory.Histories.JointReturns.SharedOccurrences
 
 /-!
-# An edit of a copied value must be one shared occurrence
+# An edit of a copied value as one shared occurrence or two private ones
 
 Two parts each hold a copy of one value, and an edit sets it.  Composed with the edit as one shared occurrence, the
 copies agree in every reachable joint present; with the edit as two private occurrences, one per copy, a joint present
@@ -12,7 +12,8 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.Examples.SharedEdit
 
-open Dynamics.Runs (LTS Run)
+open Dynamics.Bisimulation (LTS)
+open Dynamics.Runs (Run)
 
 /-- A copy of the value: `false` before the edit, `true` after; every occurrence is the edit. -/
 def Copy (L : Type) : LTS Bool L := ⟨fun _ _ y => y = true⟩

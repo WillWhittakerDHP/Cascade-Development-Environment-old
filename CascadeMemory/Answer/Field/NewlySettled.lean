@@ -1,14 +1,14 @@
 import Cascade.Family
 
 /-!
-# What a reading adds to a family
+# Answers settled by a restriction, and families determined by them
 
-An answer newly settled by accepted evidence is distinguished from one the family had already confined.
+`NewlySettles Γ e q a` says that accepting `e` determines `q`, which `Γ` left without a determined answer; before, `q`
+was then underdetermined (`newlySettles_iff`).
 
 For a class of questions the coarsest sufficient summary of a family is the view of their fields
 (`Cascade.Observation.Retention.view_coarsest`, with the family as state and its field as the answer to a question).
-One fixed question, asked again after every restriction, already determines the whole family: a summary that must
-answer it under all further evidence keeps everything.
+The fields of one fixed question after every restriction already determine the whole family (`eq_iff_forall_restrict`).
 -/
 
 set_option autoImplicit false

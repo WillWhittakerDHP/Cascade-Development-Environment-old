@@ -15,7 +15,7 @@ from array import array
 from . import core as C, edition as ED, facts as F
 
 WEIGHTS = {"name": 3.0, "doc": 2.0, "constants": 1.0, "area": 1.0}
-ASIDE = {"Controls", "History", "Inherited", "Pinned", "Tooling", "bridges"}      # kept, not maintained: ranked behind
+ASIDE = {"Controls", "History", "Inherited", "Tooling", "bridges"}      # kept, not maintained: ranked behind
 HEADER, HEADER_LENGTH = 0.5, 0.15     # a word of the file's opening comment, once; every declaration in the file shares it
 LABEL = re.compile(r"\b[A-Z]{1,2}-?\d{2,3}\b")               # a commission's number in a header says nothing of its mathematics
 K, B = 1.2, 0.5

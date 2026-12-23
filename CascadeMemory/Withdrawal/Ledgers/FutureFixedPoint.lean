@@ -4,8 +4,8 @@ import Mathlib.Order.FixedPoints
 /-!
 # Future equivalence as a greatest fixed point
 
-Future equivalence for a set of operations is the greatest fixed point of one step of refinement: equal
-present observations, and related states after every allowed operation.
+Future equivalence for a set of operations is the greatest fixed point of one step of refinement (`refineStep`):
+equal present observations, and related states after every allowed operation (`fut_eq_gfp`).
 -/
 
 set_option autoImplicit false

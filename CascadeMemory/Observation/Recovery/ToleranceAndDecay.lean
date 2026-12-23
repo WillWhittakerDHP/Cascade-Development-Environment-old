@@ -1,15 +1,15 @@
 import Mathlib
 
 /-!
-# Two analytical examples: nontransitive closeness, and unobserved decay
+# Nontransitive closeness, and unobserved decay
 
 * `Closeness.*`: closeness within `ε ≥ 0` is reflexive and symmetric (`refl_and_symm`).  For `ε > 0`,
   `0` is within `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of `2ε`; closeness within `ε` is not transitive,
   hence not the relation of a partition.
 * `Decay.*`: with `x_n = 2^(-n) x₀` and an identically zero reading, the current possible family at every stage is all
   of `ℝ` when `x₀` is unrestricted, and is `[-2^(-n) R, 2^(-n) R]` when `|x₀| ≤ R` is supplied.
-  Every trajectory tends to `0`, yet without the bound the criterion `|x_n| ≤ τ` stays open at every stage; with the
-  bound it is settled from the first stage with `2^(-n) R ≤ τ` on (`tolerance_settled`).
+  Every trajectory tends to `0`, yet without the bound the criterion `|x_n| ≤ τ`, for `τ > 0`, stays open at every
+  stage; with the bound it is settled from the first stage with `2^(-n) R ≤ τ` on (`tolerance_settled`).
 -/
 
 set_option autoImplicit false
@@ -50,7 +50,6 @@ noncomputable def state (n : ℕ) (x₀ : ℝ) : ℝ := (2 : ℝ)⁻¹ ^ n * x�
 zero, so it excludes nothing). -/
 noncomputable def current (P : Set ℝ) (n : ℕ) : Set ℝ := state n '' P
 
-/-- **Unrestricted initial states: every real is still possible at every stage.** -/
 theorem current_univ (n : ℕ) : current Set.univ n = Set.univ := by
   ext y
   simp only [current, Set.image_univ, Set.mem_range, Set.mem_univ, iff_true]
@@ -58,7 +57,6 @@ theorem current_univ (n : ℕ) : current Set.univ n = Set.univ := by
   simp only [state]
   rw [← mul_assoc, inv_pow, inv_mul_cancel₀ (by positivity), one_mul]
 
-/-- **A supplied bound `|x₀| ≤ R` makes the current family shrink to `[-2^(-n) R, 2^(-n) R]`.** -/
 theorem current_bounded (R : ℝ) (n : ℕ) :
     current {x | |x| ≤ R} n = Set.Icc (-((2 : ℝ)⁻¹ ^ n * R)) ((2 : ℝ)⁻¹ ^ n * R) := by
   have hc : (0 : ℝ) < (2 : ℝ)⁻¹ ^ n := by positivity

@@ -4,13 +4,12 @@ import Inquiry.Locality
 import Organization.Supplier
 
 /-!
-# The local procedure without full validation
+# Soundness of the local procedure
 
-A verdict of the local procedure is the semantic answer for every input, question and part (`localVerdict_sound`);
-`Inquiry.local_eq_semanticAnswer` asks for the whole check `checkWF`, of which its proof uses only that containment is
-acyclic.  That is not needed either: the structural tests are right on cyclic containment too
-(`Cascade.FinHigraph.Descendants.decider_decides`), so the ground constraints state the possible answers
-(`ground2_iff_possibleAns`), and the guard search is sound by `Cascade.FinHigraph.Descendants.runPolar_sound`.
+A verdict of the local procedure is the semantic answer for every input, question and part, cyclic containment
+included (`localVerdict_sound`).  The ground constraints state the possible answers (`ground2_iff_possibleAns`), and a
+completed local run on a separated part finds exactly these when some interpretation is admissible
+(`localRun_poss_iff`).
 -/
 
 set_option autoImplicit false

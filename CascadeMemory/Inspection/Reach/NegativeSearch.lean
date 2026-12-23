@@ -4,8 +4,9 @@ import Mathlib
 # Expected and not found: four readings and what separates them
 
 A thing was looked for at one place and not seen.  It may be there and concealed, be elsewhere, exist nowhere though it
-was called for, or never have been called for.  Three further observations bear on this, and each pair of readings is
-separated by at least one of them; no observation can be left out.
+was called for, or never have been called for.  All four readings are open after the search (`all_readings_open`).
+Three further observations bear on this: each pair of readings is separated by at least one of them, and for each
+observation some pair is separated by it alone (`separates_iff`).
 -/
 
 set_option autoImplicit false
@@ -37,8 +38,8 @@ def reading (s : Situation) : Reading :=
   | none, true => .nonexistent
   | none, false => .mistaken
 
-/-- Open up the place searched, search everywhere else, or check what the expectation rested on.  The first two are taken
-to find the thing whenever it is there. -/
+/-- Open up the place searched, search everywhere else, or check what the expectation rested on.  The first two are
+taken to find the thing whenever it is there. -/
 inductive Observation | openUp | searchElsewhere | checkGround
 
 /-- Whether the observation finds the thing, or finds that it was called for. -/

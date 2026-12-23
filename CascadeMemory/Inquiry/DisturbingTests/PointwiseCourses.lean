@@ -4,7 +4,8 @@ import CascadeMemory.Inquiry.DisturbingTests.ListReplacement
 /-!
 # A strategy for each state
 
-When does a strategy for each state give one fixed list for all states, if tests may alter what later tests read?
+Tests may alter what later tests read.  The following say exactly when a strategy for each state gives one fixed list
+for all states.
 
 * For every question on a family (`fixed_of_pointwise_iff_chains`): exactly when, however a strategy is assigned to
   each state, some list leaves together only states joined by a chain in which each link is a pair that the strategy
@@ -15,18 +16,11 @@ When does a strategy for each state give one fixed list for all states, if tests
 * For every set of pairs to be told apart, with countably many tests (`fixed_of_pointwise_iff_greatest`): exactly when
   one list tells apart all that any list does.
 
-Chains are not enough once acceptable responses overlap.  Take four states and three tests, each of which resets the
-state, reading `0001`, `0011` and `0101` on the states in order.  A finite check over all assignments, not formalized
-here, finds that the condition on chains holds and the condition on cells fails.
+The condition on chains does not imply the condition on cells (`Overlap.chains_not_cells`).
 
 Finitely many tests that alter no reading are a special case (`fixed_of_pointwise_of_read_effect`).  Finitely many
 tests alone are not enough: with three states and tests that reset the state, each state has its strategy and no
-single strategy settles (`Reset`).
-
-These conditions concern all questions, all demands, or all sets of pairs, at once.  For one given question it is open
-whether there is an exact condition on the readings and effects that avoids a search over lists; `no_fixed_iff` only
-restates the failure as a family of positions that no test leaves.  When a single strategy can be replaced by a fixed
-list is `indispensable_iff`.
+single strategy settles (`Reset.pointwise`, `Reset.not_adaptive`).
 -/
 
 set_option autoImplicit false
@@ -92,7 +86,7 @@ theorem fixed_of_pointwise_iff_cells (F : X → Prop) :
   · intro H Z R h
     classical
     choose s z hs using h
-    obtain ⟨w, hw⟩ := H fun x => if hx : F x then s x hx else .stop
+    obtain ⟨w, hw⟩ := H fun x => if hx : F x then s x hx else .done ()
     refine ⟨w, fun x hx => ?_⟩
     obtain ⟨y, hy⟩ := hw x hx
     have hFy := (hy x ⟨hx, hx, rfl⟩).1
@@ -168,7 +162,7 @@ theorem fixed_of_pointwise_iff_greatest [Countable E] :
         rintro _ ⟨m, hnm, rfl⟩
         obtain rfl := hx hnm
         exact hv n
-      · exact ⟨.stop, fun _ ⟨n, hn, _⟩ => (h ⟨n, hn⟩).elim⟩
+      · exact ⟨.done (), fun _ ⟨n, hn, _⟩ => (h ⟨n, hn⟩).elim⟩
     obtain ⟨n, rfl⟩ := hg w
     exact hw _ _ ⟨n, rfl, rfl⟩ (he n)
   · rintro ⟨w, hw⟩ D hD
@@ -187,7 +181,7 @@ def model : Model (Fin 3) (Fin 3) Bool where
 
 theorem pointwise : model.Pointwise (disagreements (fun _ => True) id) := by
   intro x
-  refine ⟨.ask x fun _ => .stop, fun x' ⟨_, _, hne⟩ h => hne ?_⟩
+  refine ⟨.ask x fun _ => .done (), fun x' ⟨_, _, hne⟩ h => hne ?_⟩
   simp only [Model.run, model, decide_true, List.cons.injEq, and_true] at h
   exact (of_decide_eq_true h.symm).symm
 
@@ -200,5 +194,56 @@ theorem not_adaptive : ¬ model.adaptive (disagreements (fun _ => True) id) := b
     · exact ht 0 1 ⟨trivial, trivial, by decide⟩ (by simp [Model.run, model])
 
 end Reset
+
+namespace Overlap
+
+/-- Four states; the three tests read `0001`, `0011` and `0101` on them in order, and each resets the state to `0`. -/
+def model : Model (Fin 4) (Fin 3) Bool where
+  read e x := ![![false, false, false, true], ![false, false, true, true], ![false, true, false, true]] e x
+  effect _ _ := 0
+
+/-- The states `a` and `b` have the same reading under the test `e`, if there is one. -/
+private def same (e : Option (Fin 3)) (a b : Fin 4) : Bool := e.all fun e => model.read e a == model.read e b
+
+private theorem run_eq_iff (t : Tree (Fin 3) Bool) (a b : Fin 4) :
+    model.run t a = model.run t b ↔ same (t.next []) a b = true := by
+  cases t with
+  | done => simp [Model.run, same, Tree.next]
+  | ask e k =>
+    simp only [Model.run, same, Tree.next, Option.all_some, beq_iff_eq, List.cons.injEq]
+    exact ⟨fun h => h.1, fun h => ⟨h, by rw [h]; rfl⟩⟩
+
+theorem chains_not_cells :
+    (∀ s : Fin 4 → Tree (Fin 3) Bool, ∃ w : List (Fin 3), ∀ x x',
+      model.run (preset w) x = model.run (preset w) x' →
+        Relation.EqvGen (model.LeftTogether (fun _ => True) s) x x') ∧
+    ∃ s : Fin 4 → Tree (Fin 3) Bool, ∀ w : List (Fin 3), ∃ x, ∀ y, ∃ x',
+      model.LeftTogether (fun _ => True) (fun _ => preset w) x x' ∧
+        ¬ model.LeftTogether (fun _ => True) s y x' := by
+  constructor
+  · intro s
+    have key : ∀ a b c d : Option (Fin 3), ∃ e : Fin 3, ∀ x x', same (some e) x x' = true → ∃ u v,
+        (same (![a, b, c, d] x) x u || same (![a, b, c, d] u) u x) = true ∧
+        (same (![a, b, c, d] u) u v || same (![a, b, c, d] v) v u) = true ∧
+        (same (![a, b, c, d] v) v x' || same (![a, b, c, d] x') x' v) = true := by decide +kernel
+    obtain ⟨e, he⟩ := key ((s 0).next []) ((s 1).next []) ((s 2).next []) ((s 3).next [])
+    have hs (y : Fin 4) :
+        ![(s 0).next [], (s 1).next [], (s 2).next [], (s 3).next []] y = (s y).next [] := by
+      fin_cases y <;> rfl
+    simp only [hs, Bool.or_eq_true, ← run_eq_iff] at he
+    have link {a b : Fin 4} (h : model.run (s a) a = model.run (s a) b ∨ model.run (s b) b = model.run (s b) a) :
+        Relation.EqvGen (model.LeftTogether (fun _ => True) s) a b :=
+      h.elim (fun h => .rel _ _ ⟨trivial, trivial, h⟩) fun h => .symm _ _ (.rel _ _ ⟨trivial, trivial, h⟩)
+    refine ⟨[e], fun x x' h => ?_⟩
+    obtain ⟨u, v, h₁, h₂, h₃⟩ := he x x' ((run_eq_iff (preset [e]) x x').1 h)
+    exact ((link h₁).trans _ _ _ (link h₂)).trans _ _ _ (link h₃)
+  · refine ⟨fun y => preset [![1, 1, 2, 0] y], fun w => ?_⟩
+    have key : ∀ e : Option (Fin 3), ∃ x, ∀ y, ∃ x', same e x x' = true ∧
+        ¬ same (some (![1, 1, 2, 0] y)) y x' = true := by decide +kernel
+    obtain ⟨x, hx⟩ := key ((preset w).next [])
+    refine ⟨x, fun y => (hx y).imp fun x' h => ⟨⟨trivial, trivial, (run_eq_iff _ _ _).2 h.1⟩, fun hy => h.2 ?_⟩⟩
+    exact (run_eq_iff _ _ _).1 hy.2.2
+
+end Overlap
 
 end Cascade.Inquiry.DisturbingTests.AdaptivePlans

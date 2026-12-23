@@ -5,22 +5,25 @@ import Cascade.DescriptionCount.Examples
 /-!
 # Count sets through realizable satisfaction vectors
 
-* `satVec I φ W`: description `x < nDesc` ↦ whether `φ` holds of `x` in `W` (the same Boolean `countOf` counts).
+* `satVec I φ W`: description `x < nDesc` ↦ whether `φ` holds of `x` in `W`; `countOf` is its weight (`countOf_eq_wt`).
 * `realizable I φ`: the satisfaction vectors of admissible worlds.
-* `possibleCount_iff_mem_image`: for every input and formula, the possible counts are the count image of the
-  realizable set.
+* `possibleCount_iff_mem_image`: for every input and formula, the possible counts are the count image of the realizable
+  set.
 * `possibleCount_ordConnected_of_flipConnected`: a flip-connected realizable set gives a gap-free count set.
 * `realizable_mixClosed_of_free`: on a free family, for a unary formula and any organization, the realizable set is
   closed under mixing, hence flip-connected; `possibleCount_ordConnected_of_free` is the gap-free part of
   `possibleCount_interval`, without the global guard or acyclicity.
-* `Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled` and `inGas` the realizable set is exactly
-  `{00, 11}`; `Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
+* `Examples.CoupledDescriptions.realizable_coupled`: for `Icoupled` and `inGas` the realizable set is exactly `{00,
+  11}`; `Examples.CoupledDescriptions.coupled_not_flipConnected`: it is not flip-connected.
+* `Examples.CoupledDescriptions.interval_overstates_one_description`: under a constraint `intervalCounts`, which reads
+  the candidate lists, can list a count that is not possible, even for a single description.
 -/
 
 namespace Cascade.DescriptionCount.Intervals.Realizable
 
 open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
 open Intervals
+open _root_.Cascade.Support.Relevance (GraftClosed graftClosed_iff_piecewise)
 
 /-- The satisfaction vector of a world: declared description `x` ↦ `φ` holds of it. -/
 noncomputable def satVec (I : Input) (φ : Fml) (W : World) : Fin I.nDesc → Bool :=
@@ -40,7 +43,6 @@ theorem wt_eq_sum {n : ℕ} (v : Fin n → Bool) :
     wt v = ∑ i : Fin n, if v i = true then 1 else 0 := by
   unfold wt; rw [Finset.card_filter]
 
-/-- `countOf` is the weight of the satisfaction vector. -/
 theorem countOf_eq_wt (I : Input) (φ : Fml) (W : World) :
     countOf I φ W = wt (satVec I φ W) := by
   unfold countOf
@@ -65,14 +67,12 @@ theorem possibleCount_ordConnected_of_flipConnected (I : Input) (φ : Fml)
     (h : FlipConnected (realizable I φ)) : {k | PossibleCount I φ k}.OrdConnected := by
   rw [possibleCount_set_eq]; exact count_image_ordConnected_of_flipConnected _ h
 
-/-- The exact criterion, a restatement of `image_ordConnected_iff`. -/
 theorem possibleCount_ordConnected_iff (I : Input) (φ : Fml) :
     {k | PossibleCount I φ k}.OrdConnected ↔
       ∀ a ∈ realizable I φ, ∀ b ∈ realizable I φ,
         Relation.ReflTransGen (StepLE1 wt (realizable I φ)) a b := by
   rw [possibleCount_set_eq]; exact image_ordConnected_iff wt _
 
-/-- On an acyclic organization a unary formula's truth at `x` is `uev` of `x`'s referent. -/
 theorem satVec_eq_uev {I : Input} {φ : Fml} (hc : I.org.H.acyclicCheck = true) (hu : uf φ = true)
     (W : World) (x : Fin I.nDesc) : satVec I φ W x = uev I.org (W.ref x) φ := by
   unfold satVec
@@ -91,7 +91,8 @@ theorem satVec_congr {I : Input} {φ : Fml} (hu : uf φ = true) {W W' : World} {
   rw [fsem_usem I W _ _ _ φ hu, fsem_usem I W' _ _ _ φ hu, h]
 
 theorem realizable_mixClosed_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
-    (hu : uf φ = true) : MixClosed (realizable I φ) := by
+    (hu : uf φ = true) : GraftClosed (realizable I φ) := by
+  rw [graftClosed_iff_piecewise]
   classical
   rintro _ ⟨Wv, hWv, rfl⟩ _ ⟨Ww, hWw, rfl⟩ s
   let W : World := ⟨fun d => if h : d < I.nDesc then (if (⟨d, h⟩ : Fin I.nDesc) ∈ s then Ww.ref d
@@ -104,14 +105,13 @@ theorem realizable_mixClosed_of_free {I : Input} {φ : Fml} (hf : freeFamily I =
     · simp only [W, hd, dite_false]; exact hWv.dom d
   · funext x
     by_cases hs : x ∈ s
-    · simp only [mix, hs, ite_true]; exact satVec_congr hu (by simp [W, hs])
-    · simp only [mix, hs, ite_false]; exact satVec_congr hu (by simp [W, hs])
+    · simp only [Finset.piecewise, hs, ite_true]; exact satVec_congr hu (by simp [W, hs])
+    · simp only [Finset.piecewise, hs, ite_false]; exact satVec_congr hu (by simp [W, hs])
 
 theorem realizable_flipConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
     (hu : uf φ = true) : FlipConnected (realizable I φ) :=
   flipConnected_of_mixClosed _ (realizable_mixClosed_of_free hf hu)
 
-/-- The gap-free part of `possibleCount_interval`, for which neither the global guard nor acyclicity is needed. -/
 theorem possibleCount_ordConnected_of_free {I : Input} {φ : Fml} (hf : freeFamily I = true)
     (hu : uf φ = true) :
     {k | PossibleCount I φ k}.OrdConnected :=
@@ -191,11 +191,6 @@ theorem interval_overstates_one_description :
       simp [fsem, Tm.eval]
   exact ⟨_, hW, hc _ hW⟩
 
-/-- Each description alone can be true or false, so the product of the marginals is all four vectors, and
-`intervalCounts` publishes the counts of that product: the recombined marginals overstate the joint family by `01` and
-`10`.  (`intervalCounts` reads the candidate lists, which
-here give the marginals of the admissible family; under a constraint they can be larger, and then the interval is wrong
-for a single description: `interval_overstates_one_description`.) -/
 theorem realizable_coupled :
     realizable Icoupled inGas = ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) := by
   have hw1 : ∀ v : Fin 2 → Bool, wt v ≠ 1 → v = ![false, false] ∨ v = ![true, true] := by

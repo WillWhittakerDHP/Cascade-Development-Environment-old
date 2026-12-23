@@ -1,16 +1,20 @@
 import Mathlib
 
 /-!
-# B060: minimal withdrawals on layered paths with one blocker set per transition
+# Minimal withdrawals on layered paths with one blocker set per transition
 
 Layers `0..n`, layer `l` has a finite value type `V l`. Each transition
-`(i, x, y)` is possible or not (`poss`), and carries ONE blocker set `B i x y : Finset ρ`.
+`(i, x, y)` is possible or not (`poss`), and carries one blocker set `B i x y : Finset ρ`.
 A withdrawal `W : Finset ρ` makes a transition available iff it is possible and `B ⊆ W`.
 `Avail W` : some path from `lo` (layer 0) to `ro` (layer n) is available under `W`.
+
+H1: with nothing withdrawn some available path starts at `lo`.  H2: with nothing withdrawn some available path ends at
+`ro`.  H3: with nothing withdrawn no available path does both, `¬ Avail ∅`.
 
 Main result `Layered.minimal_encard_le`: under H1–H3 and `card (V l) ≤ k` for internal
 layers, the set of inclusion-minimal `W` with `Avail W` has at most
 `M n k = ∑ r < n, (n - r) * (k - 2) ^ r` elements (`encard`, so finiteness is included).
+For `n ≥ 2` and `k ≤ 1` these hypotheses cannot hold together (`hyps_inconsistent_small_k`).
 -/
 
 namespace Cascade.Withdrawal.LayeredPaths
@@ -47,9 +51,9 @@ def Avl (W : Finset ρ) (p : S.Path) : Prop :=
 def Avail (W : Finset ρ) : Prop :=
   ∃ p : S.Path, S.Avl W p ∧ p 0 = S.lo ∧ p (Fin.last n) = S.ro
 
-/-- (H1) under `∅` some available path starts at `lo`. -/
+/-- Under `∅` some available path starts at `lo`. -/
 def H1 : Prop := ∃ p : S.Path, S.Avl ∅ p ∧ p 0 = S.lo
-/-- (H2) under `∅` some available path ends at `ro`. -/
+/-- Under `∅` some available path ends at `ro`. -/
 def H2 : Prop := ∃ p : S.Path, S.Avl ∅ p ∧ p (Fin.last n) = S.ro
 
 /-- Internal layers `1..n-1` have at most `k` values. -/
@@ -86,7 +90,6 @@ lemma Avl_splice {W : Finset ρ} {p q : S.Path} {l : Fin (n+1)}
       rw [h]; exact hq i
     · simp only [splice, h1, h0, ↓reduceIte]; exact hq i
 
-/-- Two `∅`-available paths, one from `lo` and one to `ro`, share no node (else splice). -/
 lemma disj (H3 : ¬ S.Avail ∅) {P1 P2 : S.Path} (h1 : S.Avl ∅ P1) (hlo : P1 0 = S.lo)
     (h2 : S.Avl ∅ P2) (hro : P2 (Fin.last n) = S.ro) (l : Fin (n+1)) : P1 l ≠ P2 l := by
   intro h
@@ -107,8 +110,6 @@ def cross (P1 P2 : S.Path) : Finset S.Path :=
   (univ.filter (fun ij : Fin (n+1) × Fin (n+1) => ij.1 < ij.2)).biUnion
     (fun ij => Fintype.piFinset (S.T P1 P2 ij.1 ij.2))
 
-/-- Key extraction: a path available under `W` yields a crossing available under `W`
-with the same endpoints. -/
 theorem exists_cross (H3 : ¬ S.Avail ∅) {P1 P2 : S.Path} (h1 : S.Avl ∅ P1) (hlo : P1 0 = S.lo)
     (h2 : S.Avl ∅ P2) (hro : P2 (Fin.last n) = S.ro) {W : Finset ρ} (hW : S.Avail W) :
     ∃ R ∈ S.cross P1 P2, S.Avl W R ∧ R 0 = S.lo ∧ R (Fin.last n) = S.ro := by
@@ -159,7 +160,6 @@ theorem exists_cross (H3 : ¬ S.Avail ∅) {P1 P2 : S.Path} (h1 : S.Avl ∅ P1) 
   · rw [hR_le 0 (Fin.zero_le _), hlo]
   · rw [hR_ge _ (Fin.le_last _), hro]
 
-/-- Every minimal withdrawal is the blocker union of a crossing. -/
 theorem minimal_eq_blk [DecidableEq ρ] (H3 : ¬ S.Avail ∅) {P1 P2 : S.Path} (h1 : S.Avl ∅ P1)
     (hlo : P1 0 = S.lo) (h2 : S.Avl ∅ P2) (hro : P2 (Fin.last n) = S.ro) {W : Finset ρ}
     (hW : Minimal S.Avail W) : ∃ R ∈ S.cross P1 P2, W = S.blk R := by
@@ -265,11 +265,8 @@ namespace Layered
 
 variable {n : ℕ} {ρ : Type*} (S : Layered n ρ)
 
-/-! ## Theorem 1: the upper bound -/
+/-! ## The upper bound -/
 
-/-- **Upper bound.** Under H1–H3 and internal layers of size `≤ k`, the inclusion-minimal
-withdrawals `W` with `Avail W` number at most `M n k` (as an extended cardinal, so the set is
-finite). -/
 theorem minimal_encard_le (k : ℕ) (H1 : S.H1) (H2 : S.H2) (H3 : ¬ S.Avail ∅)
     (hk : S.InternalCardLe k) :
     {W : Finset ρ | Minimal S.Avail W}.encard ≤ M n k := by
@@ -286,18 +283,6 @@ theorem minimal_encard_le (k : ℕ) (H1 : S.H1) (H2 : S.H2) (H3 : ¬ S.Avail ∅
   refine card_image_le.trans ((S.card_cross_le hk hd).trans ?_)
   rw [pairSum_eq_M]
 
-theorem minimal_finite (k : ℕ) (H1 : S.H1) (H2 : S.H2) (H3 : ¬ S.Avail ∅)
-    (hk : S.InternalCardLe k) : {W : Finset ρ | Minimal S.Avail W}.Finite :=
-  Set.finite_of_encard_le_coe (S.minimal_encard_le k H1 H2 H3 hk)
-
-theorem minimal_ncard_le (k : ℕ) (H1 : S.H1) (H2 : S.H2) (H3 : ¬ S.Avail ∅)
-    (hk : S.InternalCardLe k) : {W : Finset ρ | Minimal S.Avail W}.ncard ≤ M n k := by
-  have h := S.minimal_encard_le k H1 H2 H3 hk
-  rw [← (S.minimal_finite k H1 H2 H3 hk).cast_ncard_eq] at h
-  exact_mod_cast h
-
-/-- For `n ≥ 2` and `k ≤ 1` the hypotheses H1–H3 and `InternalCardLe k` cannot hold together:
-the two `∅`-paths must differ at layer 1 (`disj`), so layer 1 has at least two values. -/
 theorem hyps_inconsistent_small_k {k : ℕ} (hn : 2 ≤ n) (hk : k ≤ 1) :
     ¬ (S.H1 ∧ S.H2 ∧ ¬ S.Avail ∅ ∧ S.InternalCardLe k) := by
   rintro ⟨⟨P1, h1, hlo⟩, ⟨P2, h2, hro⟩, H3, hc⟩
@@ -309,7 +294,7 @@ theorem hyps_inconsistent_small_k {k : ℕ} (hn : 2 ≤ n) (hk : k ≤ 1) :
 
 end Layered
 
-/-! ## Theorem 3: closed forms -/
+/-! ## Closed forms -/
 
 lemma geom_two (n : ℕ) : ∑ r ∈ range n, 2 ^ r + 1 = 2 ^ n := by
   induction n with

@@ -1,12 +1,23 @@
 import Mathlib.Combinatorics.Hall.Finite
 
-/-! For one prescribed question, when can a policy-compatible label be selected at
-each case without losing any of the answer values possible under any label? -/
+/-!
+# Selecting one compatible label at each case
+
+`K r x` says that the label `r` is compatible with the case `x`, and `q` is one question.  Let every case have a
+compatible label.
+
+* `selector_iff_representatives`: compatible labels can be selected so that every answer possible with a label is still
+  given at a case assigned that label, exactly when the realized label-answer pairs have distinct representatives among
+  the cases.
+* `selector_iff_hall`: with finitely many realized pairs, each with finitely many cases, this is Hall's condition.
+* `uniform_selector_iff`: a fixed selection of compatible labels preserves the answers after every restriction of the
+  cases exactly when each case has no compatible label but the selected one.
+-/
 namespace Cascade.Answer.Field.LabelSelection
 
 variable {X R A : Type*}
 
-/-- The label-answer pairs actually realized on a given case family (the type X). -/
+/-- The label-answer pairs actually realized on the cases `X`. -/
 def RealizedPair (K : R → X → Prop) (q : X → A) :=
   {p : R × A // ∃ x, K p.1 x ∧ q x = p.2}
 
@@ -14,8 +25,6 @@ def RealizedPair (K : R → X → Prop) (q : X → A) :=
 def PreservesFields (K : R → X → Prop) (q : X → A) (o : X → R) : Prop :=
   ∀ r x, K r x → ∃ y, o y = r ∧ q y = q x
 
-/-- A label may overlap many others. Preserving one question's fields requires one
-distinct representative per realized label-answer pair, besides coverage. -/
 theorem selector_iff_representatives (K : R → X → Prop) (q : X → A)
     (cover : ∀ x, ∃ r, K r x) :
     (∃ o : X → R, (∀ x, K (o x) x) ∧ PreservesFields K q o) ↔
@@ -53,8 +62,6 @@ theorem selector_iff_representatives (K : R → X → Prop) (q : X → A)
       let p : RealizedPair K q := ⟨(r, q x), x, hk, rfl⟩
       exact ⟨s p, assigned p, (hs p).2⟩
 
-/-- A fixed selector preserving even one question's fields after *every* later
-restriction must already implement the whole original report relation on cases. -/
 theorem uniform_selector_iff (K : R → X → Prop) (q : X → A) (o : X → R)
     (legal : ∀ x, K (o x) x) :
     (∀ (G : X → Prop) r x, G x → K r x →
@@ -72,8 +79,6 @@ theorem uniform_selector_iff (K : R → X → Prop) (q : X → A) (o : X → R)
   · intro h G r x hx hk
     exact ⟨x, hx, (h r x).1 hk, rfl⟩
 
-/-- When the possible witnesses are supplied as finite lists without repetition,
-Hall's inequalities decide whether preserving the reported fields is possible. -/
 theorem selector_iff_hall (K : R → X → Prop) (q : X → A)
     (cover : ∀ x, ∃ r, K r x) [Finite (RealizedPair K q)] [DecidableEq X]
     (witnesses : RealizedPair K q → Finset X)

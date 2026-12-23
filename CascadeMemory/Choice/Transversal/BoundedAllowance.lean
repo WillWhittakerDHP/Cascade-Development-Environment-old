@@ -4,13 +4,12 @@ import CascadeMemory.Choice.Transversal.Basic
 # Bounded allowance and adaptive witnesses
 
 * `gap_depth1_breaker`: the menus that settle `Examples.PointVersusUniform` in one reading (there are none) are the
-  transversal family of a breaker set, `br({0}) = ∅`.  So that example does not show that a family settled within an
-  allowance can fail to be one of breaker sets of parts of `Γ`.
+  transversal family of a breaker set, `br({0}) = ∅`.
 * `four_depth2_not_breaker_transversal`: a four-point identity demand whose depth-2 settleable
   menus are the transversal family of no family of breaker sets of parts of `Γ`.
 * `fin3bool_*`: naming the second coordinate of `Fin 3 × Bool`.  A static choice needs all three `g_i`; adaptively two
-  readings settle.  For any set of first coordinates in place of `Fin 3` see `Examples.NamedBit` in
-  `Choice/Transversal/SufficientChoiceSize.lean`.
+  readings settle: `f`, then `g_{f(x)}`.  For any set of first coordinates in place of `Fin 3` see `Examples.NamedBit`
+  in `Choice/Transversal/SufficientChoiceSize.lean`.
 -/
 
 namespace Cascade.Choice.Transversal.BoundaryWitnesses
@@ -38,8 +37,6 @@ theorem gap_not_depth1 (M : Set (Fin 3)) :
       (⟨trivial, hy⟩ : y ∈ cell Examples.PointVersusUniform.t Set.univ i false)
       ((settleable_zero_iff Examples.PointVersusUniform.R Examples.PointVersusUniform.t M _).1 (hc false))
 
-/-- No menu suffices, and the single edge is `br({0}) = ∅`. The edge comes from a part of Γ that is not an
-obstruction. -/
 theorem gap_depth1_breaker (M : Set (Fin 3)) :
     Settleable Examples.PointVersusUniform.R Examples.PointVersusUniform.t M 1 Set.univ ↔
       ∀ S ∈ ({{0}} : Set (Set (Fin 3))), ∃ i ∈ M, Breaks Examples.PointVersusUniform.t i S := by
@@ -71,7 +68,6 @@ theorem t4_two_pts : ∀ i j : Fin 6, 2 ≤ i.val → 2 ≤ j.val →
     ∃ x y : Fin 4, x ≠ y ∧ t4 i x = false ∧ t4 j x = false ∧ t4 i y = false ∧ t4 j y = «false» := by
   decide
 
-/-- The indicators cannot settle four points within two readings. -/
 theorem t4_indicators_depth2 :
     ¬ Settleable (fun x y : Fin 4 => x = y) t4 Ind 2 Set.univ := by
   intro h
@@ -87,16 +83,14 @@ theorem t4_indicators_depth2 :
         (⟨⟨trivial, hiy⟩, hjy⟩ : y ∈ cell t4 (cell t4 Set.univ i false) j false)
         ((settleable_zero_iff _ t4 Ind _).1 (hc' false))
 
-/-- High bit, then the indicator of the lower member of the half: two readings settle. -/
 theorem t4_bit_depth2 :
     Settleable (fun x y : Fin 4 => x = y) t4 {0, 2, 4} 2 Set.univ := by
-  refine ⟨.ask 0 (fun b => if b then .ask 4 (fun c => .stop (if c then 2 else 3))
-      else .ask 2 (fun c => .stop (if c then 0 else 1))), ⟨by simp, fun b => ?_⟩, fun b => ?_⟩
+  refine ⟨.ask 0 (fun b => if b then .ask 4 (fun c => .done (if c then 2 else 3))
+      else .ask 2 (fun c => .done (if c then 0 else 1))), ⟨by simp, fun b => ?_⟩, fun b => ?_⟩
   · cases b <;> exact ⟨by simp, fun _ => trivial⟩
   · cases b <;> intro c <;> cases c <;> rintro x ⟨⟨-, h1⟩, h2⟩ <;> revert h1 h2 <;> revert x <;>
       decide
 
-/-- The indicators alone are statically sufficient. -/
 theorem t4_indicators_sufficient :
     Sufficient (mentionSome (fun x y : Fin 4 => x = y)) t4 Ind Set.univ := by
   intro x _
@@ -105,8 +99,6 @@ theorem t4_indicators_sufficient :
   obtain ⟨i, hi, h⟩ := t4_indicators_separate y x hne
   exact h (hy.2 i hi)
 
-/-- Depth-2 settleability on four points is an upper set of menus that is the transversal family
-of NO family of breaker sets of parts of Γ. -/
 theorem four_depth2_not_breaker_transversal :
     ¬ ∃ E : Set (Set (Fin 4)), ∀ M : Set (Fin 6),
       (Settleable (fun x y : Fin 4 => x = y) t4 M 2 Set.univ ↔
@@ -139,7 +131,6 @@ def RA (x : Fin 3 × Bool) (b : Bool) : Prop := b = x.2
 theorem tA_breaks_pair : ∀ (j : Option (Fin 3)) (i : Fin 3),
     tA j (i, false) ≠ tA j (i, true) → j = some i := by decide
 
-/-- Every statically sufficient choice contains every g_i. -/
 theorem fin3bool_static_needs_all {J : Set (Option (Fin 3))}
     (h : Sufficient (mentionSome RA) tA J Set.univ) (i : Fin 3) : some i ∈ J := by
   rw [sufficient_iff_hits (mentionSome_down RA)] at h
@@ -160,7 +151,6 @@ theorem fin3bool_static_needs_all {J : Set (Option (Fin 3))}
   rw [← tA_breaks_pair j i key]
   exact hj
 
-/-- The three g_i are statically sufficient. -/
 theorem fin3bool_static_sufficient :
     Sufficient (mentionSome RA) tA {some 0, some 1, some 2} Set.univ := by
   intro x _
@@ -176,10 +166,9 @@ theorem fin3bool_static_sufficient :
   revert x1 x2 y1 y2
   decide
 
-/-- Adaptive: read f, then g_{f(x)}: two readings. -/
 theorem fin3bool_adaptive_two :
     Settleable RA tA Set.univ 2 Set.univ := by
-  refine ⟨.ask none (fun o => .ask (some o.1) (fun o' => .stop o'.2)),
+  refine ⟨.ask none (fun o => .ask (some o.1) (fun o' => .done o'.2)),
     ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩
   rintro o o' ⟨x1, x2⟩ ⟨⟨-, h1⟩, h2⟩
   subst h1 h2

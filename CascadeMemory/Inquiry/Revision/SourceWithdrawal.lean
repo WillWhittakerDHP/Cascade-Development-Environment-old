@@ -3,19 +3,14 @@ import CascadeMemory.Inquiry.Revision.Justification
 /-!
 # Withdrawing a source, and restoring consistency
 
-Withdrawing a source is withdrawing all its entries, `src ⁻¹' {s}`.  So whatever holds of withdrawing a set of entries
-holds of it: a node survives exactly when some of the other sources' entries asserted derive it
-(`Justification.in_diff_iff`), and an exclusion when one of its supports survives
-(`Justification.exclusion_survives_iff_labels`, for finitely many nodes in).  Two inquiries that agree after all
-withdrawals of entries agree after all withdrawals of sources (`EntryLedger.fut_mono`), and not conversely: a copy and an
-independent report from one source are told apart only by withdrawing one entry (`source_withdrawal_coarser`).
+Withdrawing a source `s` is withdrawing all its entries, `src ⁻¹' {s}`.  A copy and an independent report from one
+source are future-equivalent for withdrawals of sources and not for withdrawals of entries
+(`source_withdrawal_coarser`).
 
-With the exclusion of every answer in place of `X`, `exclusion_survives_iff_labels` says when accepted descriptions become
-consistent again: when every support of the conflict has lost a node.  In the example three descriptions
-conflict and any two are consistent; a fourth repeats the first.  Withdrawing the first restores consistency if the
-fourth is its copy and not if it was asserted independently; withdrawing their common source does
-(`Justification.Examples.Conflict.restored_iff_copy`).  Admitting an entry that was asserted and
-withdrawn restores the environment (`Set.insert_sdiff_self_of_mem`), and the conflict with it.
+In an example three descriptions conflict, and a fourth repeats the first.  If the fourth is justified by the first,
+withdrawing any one of the three restores consistency.  If it is asserted independently, withdrawing the first does
+not, and withdrawing the source of the first and the fourth does
+(`Justification.Examples.Conflict.restored_iff_copy`).
 -/
 
 set_option autoImplicit false
@@ -24,7 +19,6 @@ namespace Cascade.Inquiry.Revision
 
 open Withdrawal.Ledgers.EntryLedger (Fut le_fut)
 
-/-- One source holds both entries. -/
 theorem source_withdrawal_coarser :
     let src : Fin 2 → Unit := fun _ => ()
     Fut Inquiry.withdraw Inquiry.fam (Set.range fun s => src ⁻¹' {s}) Copy.indep Copy.copied ∧
@@ -59,7 +53,6 @@ theorem in_iff {copy : Prop} {E : Set (Fin 4)} {t : Fin 4} : In (J copy) E t ↔
   · rintro (h | ⟨hc, rfl, h⟩)
     exacts [.asserted h, .derived ⟨hc, rfl, rfl⟩ (by rintro _ rfl; exact .asserted h)]
 
-/-- The copy is not itself asserted; the independent report is.  Entries `0` and `3` have one source. -/
 theorem restored_iff_copy :
     let src : Fin 4 → Fin 3 := ![0, 1, 2, 0]
     fam (J True) {3}ᶜ = ∅ ∧ (∀ t ≠ 3, (fam (J True) ({3}ᶜ \ {t})).Nonempty) ∧

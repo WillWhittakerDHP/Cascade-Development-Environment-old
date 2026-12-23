@@ -4,10 +4,9 @@ import Organization.Incidence
 /-!
 # Asking for an observation
 
-"Name an observation that would settle `q`" is answered relative to what is known: `o i` is acceptable on `Γ` when it
-resolves `q` there.  In a single situation every observation is acceptable, so this is acceptability in each situation
-of `Γ`, for some relation between situations and observations, only when every observation offered already resolves
-`q` outright (`exists_up_eq_resolving_iff`).  By its definition, resolving is a condition on pairs of situations.
+On a nonempty state `Γ`, take observation `o i` to be acceptable when it resolves `q` there.  This is acceptability in
+each situation of `Γ`, for some relation between situations and observations, only when every observation offered
+resolves `q` outright (`exists_up_eq_resolving_iff`).
 -/
 
 set_option autoImplicit false

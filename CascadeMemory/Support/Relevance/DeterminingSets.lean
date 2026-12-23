@@ -69,7 +69,6 @@ theorem unique_minDet_tfae [Finite ι] : List.TFAE [
     exact (flip_iff_forall_minDet i).2 fun U hU => hu U hU ▸ hu T hT ▸ hiT
   tfae_finish
 
-/-- With `β = Prop` and slot instances as coordinates these are the readings that give two instances one truth value. -/
 theorem equal_coordinates [Nontrivial β] {a b : ι} (hab : a ≠ b) :
     (∀ i, ¬ Flip {x : ι → β | x a = x b} (fun x => x a) i) ∧
       MinDet {x : ι → β | x a = x b} (fun x => x a) {a} ∧ MinDet {x : ι → β | x a = x b} (fun x => x a) {b} ∧

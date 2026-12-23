@@ -7,9 +7,8 @@ An intervention replaces the law `R` by `R'`, which agrees with it at presents o
 `r` of `n` steps is *available* under a law when each step is lawful (`PathIn R n r`), *permitted* when each step
 satisfies a separately given permission (`PathIn P n r`), and *active* in a history `s` when `s` runs along it from
 some occasion.  A route that avoids `E` is available after the edit iff it was before (`available_off_edit`).
-Permission mentions no law, so the edit leaves it as it was.  If `R'` is deterministic, a history repeats under it for
-as long as it has avoided `E` (`history_off_edit`); a route that avoids `E` can still cease to be active
-(`available_permitted_active`).
+If `R'` is deterministic, a history repeats under it for as long as it has avoided `E` (`history_off_edit`); a route
+that avoids `E` can still cease to be active (`available_permitted_active`).
 -/
 
 set_option autoImplicit false
@@ -31,9 +30,6 @@ theorem history_off_edit {X : Type} {R R' : X → X → Prop} {E : Set X} (hE : 
     rw [ih (by omega)] at h
     exact hdet _ _ _ h ((available_off_edit hE hn).1 hs k hk)
 
-/-- The law `0 → 1 → 2 → 2` is edited at `0`, which now stays put.  The route `1 → 2` avoids the edit, is available
-under both laws and permitted; the only history from `0` runs along it before the edit and never after.  The step
-`0 → 1` was active though not permitted, and `0 → 2` is permitted though neither law makes it available. -/
 theorem available_permitted_active :
     ∃ R R' P : Fin 3 → Fin 3 → Prop, (∀ x ≠ 0, ∀ y, R x y ↔ R' x y) ∧ (R 1 2 ∧ R' 1 2 ∧ P 1 2) ∧
       (∀ s : ℕ → Fin 3, s 0 = 0 → (∀ k, R (s k) (s (k + 1))) → s 1 = 1 ∧ s 2 = 2) ∧

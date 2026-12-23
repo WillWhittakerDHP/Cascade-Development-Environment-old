@@ -4,9 +4,9 @@ import CascadeMemory.Standin.HiddenRoutes.ExactCap
 # Caps on the number of present unknown edges
 
 A cap of at least `ℓ` on the unknown edges present in a completion changes no possible answer of a route question
-bounded by `ℓ` (`edgeCapped_field`).  Several questions can be answered yes in one capped completion exactly when the
-declared facts are consistent and routes for them can be chosen in the upper graph that together use at most that many
-unknown edges (`shared_edgeCapped_iff`), the analogue for edges of `ExactCap.shared_capped_iff`.
+bounded by `ℓ` (`edgeCapped_field`).  Finitely many questions can be answered yes in one capped completion exactly when
+the declared facts are consistent and routes for them can be chosen in the upper graph that together use at most that
+many unknown edges (`shared_edgeCapped_iff`).
 -/
 
 set_option autoImplicit false

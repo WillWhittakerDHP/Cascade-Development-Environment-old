@@ -6,9 +6,15 @@ import CascadeMemory.Inquiry.Menus.SharedControls
 # The fault log with all targets, two readers, or two follow-ups
 
 With every target as a question, the arming reader loses the menus whose members together need all three
-readings, and every minimal menu lost has three members.  With two readers on one log, a whole can keep a
-menu that a part loses, and what the whole offers depends on whether the readers are armed independently and
-on whether both may read.  With two follow-ups, it matters whether the first reading clears the log.
+readings (`repl_not_offers_iff`), and every minimal menu lost has three members (`encard_eq_three_of_minimal_lost`).
+
+With two readers on one log, a whole can keep every menu though a part does not (`preserves_beside_orig`).  Two arming
+readers offer the three questions when armed independently and not when one pair is broadcast to both
+(`independent_offers_broadcast_not`).  No channel read alone determines the fault, nor does one channel read twice, and
+channels `A` and `B` read together do (`both_reading_not_determined`).
+
+With two follow-ups, the pairs of questions answerable in sequence depend on whether the first reading clears the log
+(`inSequence_depends_on_clearing`).
 -/
 
 set_option autoImplicit false
@@ -41,15 +47,11 @@ theorem encard_eq_three_of_minimal_lost {α : Type*} {M : Set (State → α)}
 
 /-! ### Two readers on one log -/
 
-/-- One of two original readers is replaced by an arming reader: the whole keeps every menu, though the
-replaced part does not (`not_preserves_orig_repl`). -/
 theorem preserves_beside_orig :
     Preserves Set.univ (fun p : Unit × Unit => origS p.1 ∪ origS p.2)
       (fun p : Unit × Fault => origS p.1 ∪ replS p.2) :=
   (preserves_univ_iff _ _).2 fun _ => ⟨((), .A), by simp [origS]⟩
 
-/-- The same two arming readers offer the three questions when armed independently, and not when one pair
-is broadcast to both. -/
 theorem independent_offers_broadcast_not :
     Offers (whole (fun _ : Bool => id) Set.univ fun _ => replS) Set.univ ∧
       ¬ Offers (whole (fun _ : Bool => id) {a | a true = a false} fun _ => replS) Set.univ := by
@@ -63,9 +65,6 @@ theorem independent_offers_broadcast_not :
     · exact hb hp
     · exact hb rfl
 
-/-- Whichever channel a reader is wired to, alone it does not settle which fault it was.  If both readers
-may read, two wired to the same channel do not settle it either, and one wired to `A` with one wired to `B`
-do. -/
 theorem both_reading_not_determined :
     (∀ q, ¬ (id : State → State).FactorsThrough (obs q)) ∧
       (∀ q, ¬ (id : State → State).FactorsThrough fun s => (obs q s, obs q s)) ∧
@@ -81,8 +80,6 @@ def inSequence (again : Fault → State → Bool × Bool) : Set (Fault × Fault)
   {p | ∃ q, (fun s : State => decide (s = some p.1)).FactorsThrough (obs q) ∧
     ∃ q', (fun s : State => decide (s = some p.2)).FactorsThrough fun s => (obs q s, again q' s)}
 
-/-- A log that clears at the first reading, so that a second shows the same in every case, and one that does
-not clear answer the same single follow-ups and different pairs. -/
 theorem inSequence_depends_on_clearing :
     (.A, .B) ∉ inSequence (fun _ _ => (true, false)) ∧ (.A, .B) ∈ inSequence obs := by
   simp only [inSequence, Set.mem_setOf_eq, Function.FactorsThrough]

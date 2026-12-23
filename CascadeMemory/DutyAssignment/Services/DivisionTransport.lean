@@ -4,8 +4,8 @@ import CascadeMemory.DutyAssignment.Services.DivisionWindowChoice
 # Dividing a recoded service
 
 A recoding of histories under which agreement on each window corresponds neither gains nor loses a sound, clearing,
-window-local division.  Making sending and receipt one event, and keeping them two under a law that they agree, are
-related by such a recoding.
+window-local division (`division_recode_iff`).  Making sending and receipt one event, and keeping them two under a law
+that they agree, are related by such a recoding (`oneEvent_iff_law`).
 -/
 
 set_option autoImplicit false

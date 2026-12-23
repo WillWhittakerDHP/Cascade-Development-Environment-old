@@ -8,7 +8,7 @@ A case is a law of the family together with a course of `n` steps it allows from
 that hold under that law.  An excursion is possible iff under some law one such course reaches a present outside the
 condition and another returns from it (`excursion_possible_iff`); persistence is warranted iff some case exists and
 under no law is there such a pair (`persistence_determined_iff`).  A report about the law alone is a `P R k` that is
-everything or empty.  Each report reads one occasion; one that relates several needs a present that remembers them.
+everything or empty.  Each report reads one occasion.
 
 A question that adds up along the course, such as the number of excursions (weight 1 on each step that leaves the
 condition) or the outside presents entered (their multiset), is answered by step-indexed reachability in the law that

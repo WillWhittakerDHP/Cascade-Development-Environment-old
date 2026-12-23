@@ -4,14 +4,11 @@ import Cascade.Reference.Varying
 # Declared wholes are not in the answers
 
 A listed family of suppliers declares how many wholes there are, but its members are read only at their entries.  So two
-listed families with the same entries give every question the same semantic verdict, however many wholes each declares:
-no verdict separates one whole with uncertain members from two wholes described under one number.  A question that ranges
-over the declared wholes, as `Cascade.Answer.Readings.Pooling.Located.AllInhabited` does, has no counterpart here.  The
-evaluator's scope check does read the declared number: `Cascade.Supplied.runFamily` declines a question that names an
-undeclared whole (`Cascade.Supplied.runFamily_outOfScope`).  So the number can decide whether a question is answered,
-not which verdict it gets.  The number that names a whole in an entry does matter: that whole `3` is one whole in all
-members is declared by the shared number, and renumbering it in one member can change a verdict
-(`Cascade.Reference.MembershipVerdicts.shared_number_needed`).
+listed families with the same entries give every question the same semantic verdict, however many wholes each declares
+(`semanticAnswerOver_listed_congr`).  The evaluator's scope check does read the declared number:
+`Cascade.Supplied.runFamily` declines a question that names an undeclared whole
+(`Cascade.Supplied.runFamily_outOfScope`).  The number that names a whole in an entry matters to the verdict:
+renumbering the whole in one member can change it (`Cascade.Reference.MembershipVerdicts.shared_number_needed`).
 -/
 
 set_option autoImplicit false

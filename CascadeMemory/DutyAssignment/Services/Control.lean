@@ -6,9 +6,16 @@ import CascadeMemory.DutyAssignment.Services.DivisionWindowChoice
 Part `j` reads the window `u j` and controls the coordinates `c j`; the rest of its window is its input.  A sound,
 clearing, window-local division into dischargeable duties exists iff each part has an admitted response to every
 admitted history, changing only what it controls, such that the canonical duties of the intended histories enlarged by
-the responses are sound.  When every admitted input already occurs in an intended history whose outputs are open to the
-part there, this is the hull condition of `division`; in general the hull condition is necessary and not sufficient
-(`hull_not_controlled`).
+the responses are sound (`controlled_division`).  When the canonical duties are themselves dischargeable, this is the
+hull condition of `division` (`controlled_division_iff_hull`).  If the outputs a part has in an intended history are
+open to it wherever its inputs are the same, they are dischargeable iff every admitted input occurs in an intended
+history (`dischargeable_canon_iff`).  The hull condition does not suffice in general (`hull_not_controlled`, where one
+part reads a Boolean and controls nothing).
+
+Whether a window-local duty binds, that is, whether some setting of the controlled coordinates would breach it, depends
+only on the part's inputs (`readsOnly_binds`).  When the pump also reads the send, its canonical duty cannot be
+discharged on a lost call; some sound clearing divisions are dischargeable, and every one faults the pump there
+(`lost_call_controlled`).
 -/
 
 set_option autoImplicit false
@@ -21,11 +28,8 @@ section General
 
 variable {ι J : Type} {X : ι → Type} (u c : J → Set ι)
 
-/-- Whatever the coordinates outside `c j` are in an admitted history, some admitted setting of those in `c j` meets the
-duty `D j`.  What a part controls is supplied, as its window is: neither this nor the existence of a division designates
-who has a duty.  When every setting is admitted, a part can follow a duty that is dischargeable and reads only its
-decision window: its outputs and what it has read before acting (`SequencedDuties.lean`).  When `Γ` is smaller, the
-admitted response may depend on coordinates the part has not read. -/
+/-- Whatever the coordinates outside `c j` are in an admitted history, some admitted setting of those in `c j` meets
+the duty `D j`.  The admitted response may depend on coordinates outside the window of `j`. -/
 def Dischargeable (Γ : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) : Prop :=
   ∀ j, ∀ x ∈ Γ, ∃ y ∈ Γ ∩ D j, AgreeOn (c j)ᶜ y x
 
@@ -45,7 +49,6 @@ theorem controlled_division (Γ W G : Set (∀ i, X i)) :
       fun j x hx => ⟨f j x, ⟨(hf j x hx).1, _, .inr ⟨x, hx, rfl⟩, fun _ _ => rfl⟩, (hf j x hx).2⟩,
       fun x hx => Set.mem_iInter.2 fun _ => ⟨x, .inl hx, fun _ _ => rfl⟩, hS⟩
 
-/-- `hΓ` says that the outputs a part has in a history of `G` are open to it wherever its inputs are the same. -/
 theorem dischargeable_canon_iff {Γ G : Set (∀ i, X i)}
     (hΓ : ∀ j, ∀ x ∈ Γ, ∀ g ∈ G, ∀ y, AgreeOn (c j)ᶜ y x → AgreeOn (u j) y g → y ∈ Γ) :
     Dischargeable c Γ (canon u G) ↔ ∀ j, ∀ x ∈ Γ, ∃ g ∈ G, AgreeOn (u j \ c j) x g := by
@@ -66,8 +69,6 @@ theorem controlled_division_iff_hull {Γ G : Set (∀ i, X i)} (h : Dischargeabl
   ⟨fun ⟨D, hD, _, hG, hS⟩ => (division u Γ W G).1 ⟨D, hD, hG, hS⟩, fun hH =>
     ⟨canon u G, windowLocal_canon u G, h, clears_canon u G, by rwa [Sound, iInter_canon]⟩⟩
 
-/-- One part reads a Boolean and controls nothing.  The hull condition of `division` holds, so the service divides, but
-into no dischargeable duties: a duty met whatever the inputs, with nothing to set, is no demand. -/
 theorem hull_not_controlled :
     let G : Set (Unit → Bool) := {fun _ => false}
     Set.univ ∩ H (fun _ : Unit => Set.univ) G ⊆ G ∧
@@ -81,8 +82,6 @@ theorem hull_not_controlled :
       exact (funext fun i => hyx i (by simp)) ▸ hy
     simpa using congrFun (hS ⟨trivial, h⟩) ()
 
-/-- A window-local duty binds when some setting of the controlled coordinates would breach it; whether it does
-depends only on the part's inputs. -/
 theorem readsOnly_binds {D : J → Set (∀ i, X i)} (hD : WindowLocal u D) (j : J) :
     ReadsOnly (u j \ c j) fun x => ∃ y ∉ D j, AgreeOn (c j)ᶜ y x := by
   classical
@@ -103,9 +102,6 @@ def controls : Two → Set Coord
   | .controller => {.s}
   | .pump => {.d}
 
-/-- When the pump also reads the send, its canonical duty cannot be discharged on a lost call.  Asking for
-dischargeable duties does not clear the pump: every sound clearing division faults it there, and some are
-dischargeable. -/
 theorem lost_call_controlled :
     ¬ Dischargeable controls Set.univ (canon winS Division.G) ∧
       (∃ D, WindowLocal winS D ∧ Dischargeable controls Set.univ D ∧ Clears Division.G D ∧ Sound Set.univ W D) ∧

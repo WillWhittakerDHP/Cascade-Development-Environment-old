@@ -9,8 +9,9 @@ Read a yes/no question as the set where it holds.  The questions monotone along 
 Alexandrov topology whose closure is the down-closure (`closure_monotoneTopology`), and the classes of questions that
 arise so are those closed under arbitrary conjunction and disjunction (`monotone_class_tfae`).  In any topology a point
 `t` decides which open questions are possible over `Γ` iff `t` is a generic point of the closure of `Γ`
-(`decides_open_iff`); the converse of the bracket theorem is the case of the topology of monotone questions
-(`tops_iff_isGenericPoint`).
+(`decides_open_iff`); for the topology of monotone questions this is `tops_iff_isGenericPoint`.  For a class not closed
+under conjunction, a point can decide possibility over `Γ` for each question, with every question possible there and no
+member of `Γ` satisfying all of them (`decider_without_joint_possibility`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +35,6 @@ theorem decides_open_iff {Γ : Set X} {t : X} :
   rw [isGenericPoint_def, eq_comm, ← meet_open_iff_closure_eq]
   simp
 
-/-- A quasi-sober space is one whose irreducible closed sets have generic points; it is sober when they are unique. -/
 theorem quasiSober_iff_decides :
     QuasiSober X ↔
       ∀ Γ : Set X, IsIrreducible Γ → ∃ t, ∀ U, IsOpen U → ((Γ ∩ U).Nonempty ↔ t ∈ U) := by
@@ -137,8 +137,6 @@ theorem monotone_class_tfae (Q : Set (M → Prop)) :
     exact (h C (hS C hC)).1
   tfae_finish
 
-/-- The class `{· ≠ 1, · ≠ 0}` is not closed under conjunction: `2` decides possibility over `{0, 1}` for both
-questions, both are possible there, and no member satisfies both. -/
 theorem decider_without_joint_possibility :
     (∀ q ∈ ({(· ≠ 1), (· ≠ 0)} : Set (Fin 3 → Prop)),
         (∃ m ∈ ({0, 1} : Set (Fin 3)), q m) ∧ q 2) ∧

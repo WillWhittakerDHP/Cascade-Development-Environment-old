@@ -1,15 +1,15 @@
 import CascadeMemory.Form.Glue.Windows.ExactRealization
 import Mathlib.Order.FixedPoints
+import Mathlib.SetTheory.Ordinal.FixedPointApproximants
 
 /-!
 # Local sets that do not restrict onto each other
 
-`stable U e` is what is left of a family of local sets when readings without an extension to some
-larger window, or with a restriction to a smaller one that is not a reading, are removed until nothing
-changes.  It has the same wholes as `e`, and on a directed family of windows it is compatible.  On a
-nonempty directed cover it leaves, for every family, only readings of wholes exactly when the cover is
-countably cofinal; otherwise what remains to be excluded is what fails for the compatible family
-`stable U e`.
+`stable U e` is what is left of a family of local sets when readings without an extension to some larger window, or
+with a restriction to a smaller one that is not a reading, are removed until nothing changes; some transfinite iterate
+of the removal reaches it (`exists_gfpApprox_eq_stable`).  It has the same wholes as `e` (`whole_stable_iff`), and on a
+directed family of windows it is compatible (`stable_compatible`).  On a nonempty directed cover it leaves, for every
+family, only readings of wholes exactly when the cover is countably cofinal (`stable_exact_iff_cofinal`).
 -/
 
 set_option autoImplicit false
@@ -28,10 +28,15 @@ def images : (∀ i, Set (∀ p : U i, V p)) →o (∀ i, Set (∀ p : U i, V p)
   monotone' _ _ hf _ _ hz := ⟨hz.1, fun j => ⟨fun h => Set.image_mono (hf j) ((hz.2 j).1 h),
     fun h => hf j ((hz.2 j).2 h)⟩⟩
 
-/-- The greatest fixed point of taking images, which transfinite iteration from `e` reaches. -/
+/-- The greatest fixed point of taking images. -/
 def stable : ∀ i, Set (∀ p : U i, V p) := OrderHom.gfp (images U e)
 
 theorem stable_le : stable U e ≤ e := (images U e).map_gfp.ge.trans fun _ _ hz => hz.1
+
+theorem exists_gfpApprox_eq_stable : ∃ a, OrdinalApprox.gfpApprox (images U e) e a = stable U e :=
+  have hle : images U e e ≤ e := fun _ _ hz => hz.1
+  ⟨_, le_antisymm ((images U e).le_gfp (OrdinalApprox.gfpApprox_ord_mem_fixedPoint _ hle).ge)
+    (OrdinalApprox.le_gfpApprox_of_mem_fixedPoints _ (images U e).map_gfp (stable_le U e) _)⟩
 
 theorem stable_compatible (hd : Directed (· ⊆ ·) U) : PairwiseCompatible U (stable U e) := by
   refine (pairwise_iff_subCompatible hd _).2 fun i j h => Set.Subset.antisymm ?_ fun z hz =>

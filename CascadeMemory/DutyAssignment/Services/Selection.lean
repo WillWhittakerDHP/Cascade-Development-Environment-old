@@ -3,8 +3,6 @@ import CascadeMemory.DutyAssignment.Services.Division
 /-!
 # Selecting a division: which compliant histories a window-local division can keep
 
-Builds on `Cascade.DutyAssignment.Services.Division.division` and the local hull `Cascade.Form.Splits.LocalHull.H`.
-
 A duty assignment `D` is *adequate* for `(Γ, W, circ, Owed)` on windows `u` when it is
 window-local, sound on `Γ` for `W`, and *covering*: every owed circumstance `c ∈ Owed` is met
 by some compliant admitted history (`x ∈ Γ ∩ ⋂ D` with `circ x = c`).
@@ -13,9 +11,11 @@ by some compliant admitted history (`x ∈ Γ ∩ ⋂ D` with `circ x = c`).
   `Γ ∩ H u S ⊆ W`.
 * `compliant_hull_subset`, `hullClosed_compliant`, `HullClosed.inter`: the compliant set of a
   window-local assignment is hull-closed in `Γ`; hull-closed sets are closed under `∩`.
-* Examples: `TwoPumps`, `SharedChoice` (a leader bit shared by law), `Parity` (two switches and a light).  That no sound
-  window-local division of `Exactly` keeps both pumps' deliveries, on the full windows or without the shared bit's law,
-  is in `Services/SelectionRealization.lean`.
+* `Examples.TwoPumps`: two pumps, of which exactly one or at least one must deliver, on three families of windows.
+* `Examples.SharedChoice`: with a leader bit shared by law, an adequate division keeps both alternatives
+  (`law_keeps_both`).
+* `Examples.Parity`: a light that shows the parity of two switches has no adequate division when no window holds both
+  switches (`no_adequate`).
 -/
 
 set_option autoImplicit false
@@ -33,14 +33,13 @@ def Covering (Γ : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed : Set C
     (D : J → Set (∀ i, X i)) : Prop :=
   ∀ c ∈ Owed, ∃ x ∈ Γ ∩ ⋂ j, D j, circ x = c
 
-/-- Adequate: window-local, sound, covering.  The division is static, over complete histories: no time, order of action,
+/-- Adequate: window-local, sound, covering.  The division is over complete histories: no time, order of action,
 probability or choice by the environment is represented, and covering asks only that some compliant history exist for
-each owed circumstance.  For a guarantee see `Division.exists_compliant_of_order`. -/
+each owed circumstance. -/
 def Adequate (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed : Set Cir)
     (D : J → Set (∀ i, X i)) : Prop :=
   WindowLocal u D ∧ Sound Γ W D ∧ Covering Γ circ Owed D
 
-/-- `S` is hull-closed in `Γ`. -/
 def HullClosed (Γ S : Set (∀ i, X i)) : Prop := S ⊆ Γ ∧ Γ ∩ H u S ⊆ S
 
 theorem hull_mono {S T : Set (∀ i, X i)} (h : S ⊆ T) : H u S ⊆ H u T := by
@@ -48,14 +47,12 @@ theorem hull_mono {S T : Set (∀ i, X i)} (h : S ⊆ T) : H u S ⊆ H u T := by
   obtain ⟨d, hd, hxd⟩ := hx j
   exact ⟨d, h hd, hxd⟩
 
-/-- A history that agrees, on each window, with some compliant history is compliant. -/
 theorem mem_iInter_of_agree {D : J → Set (∀ i, X i)} (hD : WindowLocal u D) {x : ∀ i, X i}
     (hx : ∀ j, ∃ c ∈ ⋂ j, D j, AgreeOn (u j) x c) : x ∈ ⋂ j, D j :=
   Set.mem_iInter.2 fun j => by
     obtain ⟨c, hc, h⟩ := hx j
     exact (hD j x c h).2 (Set.mem_iInter.1 hc j)
 
-/-- **The compliant set of a window-local assignment is closed under the hull.** -/
 theorem compliant_hull_subset {Γ : Set (∀ i, X i)} {D : J → Set (∀ i, X i)}
     (hD : WindowLocal u D) : Γ ∩ H u (Γ ∩ ⋂ j, D j) ⊆ ⋂ j, D j :=
   fun _ hx => hull_subset_of_clears (G := Γ ∩ ⋂ j, D j) u hD (fun _ hy => hy.2) hx.2
@@ -64,15 +61,12 @@ theorem hullClosed_compliant {Γ : Set (∀ i, X i)} {D : J → Set (∀ i, X i)
     (hD : WindowLocal u D) : HullClosed u Γ (Γ ∩ ⋂ j, D j) :=
   ⟨Set.inter_subset_left, fun _ hx => ⟨hx.1, compliant_hull_subset u hD hx⟩⟩
 
-/-- **The intersection of two hull-closed subsets of `Γ` is hull-closed.** -/
 theorem HullClosed.inter {Γ S T : Set (∀ i, X i)} (hS : HullClosed u Γ S)
     (hT : HullClosed u Γ T) : HullClosed u Γ (S ∩ T) :=
   ⟨fun _ hx => hS.1 hx.1, fun _ hx =>
     ⟨hS.2 ⟨hx.1, hull_mono u Set.inter_subset_left hx.2⟩,
      hT.2 ⟨hx.1, hull_mono u Set.inter_subset_right hx.2⟩⟩⟩
 
-/-- **Selection theorem.** An adequate assignment exists iff some selection `S ⊆ Γ ∩ W`
-covering `Owed` has `Γ ∩ H u S ⊆ W`. -/
 theorem selection (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed : Set Cir) :
     (∃ D : J → Set (∀ i, X i), Adequate u Γ W circ Owed D) ↔
       ∃ S ⊆ Γ ∩ W, (∀ c ∈ Owed, ∃ s ∈ S, circ s = c) ∧ Γ ∩ H u S ⊆ W := by
@@ -87,7 +81,6 @@ theorem selection (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed 
       obtain ⟨s, hs, rfl⟩ := hcov c hc
       exact ⟨s, ⟨(hSsub hs).1, by rw [iInter_canon]; exact subset_hull u S hs⟩, rfl⟩
 
-/-- The compliant set of an adequate assignment is a selection as in `selection`. -/
 theorem compliant_selection {Γ W : Set (∀ i, X i)} {circ : (∀ i, X i) → Cir} {Owed : Set Cir}
     {D : J → Set (∀ i, X i)} (h : Adequate u Γ W circ Owed D) :
     (Γ ∩ ⋂ j, D j) ⊆ Γ ∩ W ∧ HullClosed u Γ (Γ ∩ ⋂ j, D j) :=
@@ -105,7 +98,6 @@ theorem adequate_mono {u' : J → Set ι} (huu : ∀ j, u j ⊆ u' j) {Γ W W' :
     (h : Adequate u Γ W circ Owed D) : Adequate u' Γ W' circ Owed D :=
   ⟨windowLocal_mono u huu h.1, sound_mono hW h.2.1, h.2.2⟩
 
-/-- Compliance with a pointwise intersection is compliance with both. -/
 theorem compliant_inter (Γ : Set (∀ i, X i)) (D₁ D₂ : J → Set (∀ i, X i)) :
     Γ ∩ ⋂ j, (D₁ j ∩ D₂ j) = (Γ ∩ ⋂ j, D₁ j) ∩ (Γ ∩ ⋂ j, D₂ j) := by
   ext x; simp only [Set.mem_inter_iff, Set.mem_iInter]
@@ -182,7 +174,7 @@ theorem own_subset_full (j : Pump) : own j ⊆ full j := by
 theorem asym_subset_full (j : Pump) : asym j ⊆ full j := by
   cases j <;> intro i hi <;> simp only [asym, full, Set.mem_insert_iff, Set.mem_singleton_iff] at hi ⊢ <;> tauto
 
-/-! ### Pinning lemmas: what `Γ`, the service and the readiness pair force -/
+/-! ### What `Γ`, the service and the readiness pair force -/
 
 theorem pin_ex_10 (x : TwoPumps.Hist) (hΓ : x ∈ Γ) (hW : x ∈ Exactly) (h : circ x = (true, false)) :
     x = TwoPumps.mk true false true «false» := by
@@ -350,7 +342,6 @@ theorem exactly_own_none : ¬ ∃ D : Pump → Set TwoPumps.Hist, Adequate own �
 theorem adequate_primaryA_asym : Adequate asym Γ Exactly circ Owed primaryA :=
   ⟨windowLocal_primaryA, sound_primaryA, covering_primaryA⟩
 
-/-- **A is primary is forced** on the asymmetric windows. -/
 theorem exactly_asym_forced (D : Pump → Set TwoPumps.Hist) (hD : Adequate asym Γ Exactly circ Owed D) :
     (∀ x ∈ Γ ∩ ⋂ j, D j, x .rA = true → x .dA = true) ∧
     (∀ x ∈ Γ ∩ ⋂ j, D j, x .rA = true → x .rB = true → x .dB = false) := by
@@ -388,7 +379,6 @@ theorem primaryA_keeps : TwoPumps.mk true true true false ∈ Γ ∩ ⋂ j, prim
 theorem primaryB_keeps : TwoPumps.mk true true false true ∈ Γ ∩ ⋂ j, primaryB j :=
   ⟨by simp [Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [primaryB]⟩
 
-/-- The pointwise intersection of the two primaries is not covering. -/
 theorem not_covering_primary_inter :
     ¬ Covering Γ circ Owed (fun j => primaryA j ∩ primaryB j) := by
   intro h
@@ -403,7 +393,6 @@ theorem not_covering_primary_inter :
 theorem adequate_each_own : Adequate own Γ AtLeast circ Owed each :=
   ⟨windowLocal_each, sound_each, covering_each⟩
 
-/-- Every adequate division on the own windows excludes the satisfactory `(1,1,1,0)`. -/
 theorem atLeast_own_excludes (D : Pump → Set TwoPumps.Hist) (hD : Adequate own Γ AtLeast circ Owed D) :
     TwoPumps.mk true true true false ∉ ⋂ j, D j := by
   obtain ⟨hL, hS, hC⟩ := hD
@@ -419,7 +408,6 @@ theorem atLeast_own_excludes (D : Pump → Set TwoPumps.Hist) (hD : Adequate own
 
 theorem mk1110_mem : TwoPumps.mk true true true false ∈ Γ ∩ AtLeast := ⟨by simp [Γ], by simp [AtLeast]⟩
 
-/-- No exact division of AtLeast on the own windows. -/
 theorem atLeast_own_no_exact :
     ¬ ∃ D : Pump → Set TwoPumps.Hist, WindowLocal own D ∧ Γ ∩ ⋂ j, D j = Γ ∩ AtLeast := by
   rintro ⟨D, hL, hEq⟩
@@ -432,7 +420,6 @@ theorem atLeast_own_no_exact :
   rw [← hEq] at h
   exact atLeast_own_excludes D ⟨hL, hS, hC⟩ h.2
 
-/-- The same, as a failure of hull-closedness. -/
 theorem atLeast_own_not_hullClosed : ¬ (Γ ∩ H own (Γ ∩ AtLeast) ⊆ AtLeast) := by
   rw [← exact_division]; exact atLeast_own_no_exact
 
@@ -450,7 +437,6 @@ theorem laxA_keeps : TwoPumps.mk true true true false ∈ Γ ∩ ⋂ j, laxA j :
 theorem laxB_keeps : TwoPumps.mk true true false true ∈ Γ ∩ ⋂ j, laxB j :=
   ⟨by simp [Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [laxB]⟩
 
-/-- No adequate division keeps both `(1,1,1,0)` and `(1,1,0,1)` (full windows, AtLeast). -/
 theorem atLeast_full_not_both :
     ¬ ∃ D : Pump → Set TwoPumps.Hist, Adequate full Γ AtLeast circ Owed D ∧
       TwoPumps.mk true true true false ∈ ⋂ j, D j ∧ TwoPumps.mk true true false true ∈ ⋂ j, D j := by
@@ -465,7 +451,6 @@ theorem atLeast_full_not_both :
 theorem adequate_each_full : Adequate full Γ AtLeast circ Owed each :=
   adequate_mono own own_subset_full subset_rfl adequate_each_own
 
-/-- "Both deliver when both ready" is the pointwise intersection of the two lax divisions. -/
 theorem laxA_inter_laxB : (fun j => laxA j ∩ laxB j) = each := by
   funext j; ext x; cases j <;> hist_cases x <;> simp [laxA, laxB, each]
 
@@ -544,7 +529,6 @@ theorem covering_leader : Covering SharedChoice.ΓLaw circ TwoPumps.Owed leader 
   · exact ⟨SharedChoice.mk true true true false true true,
       ⟨by simp [SharedChoice.ΓLaw, Γ0], Set.mem_iInter.2 fun j => by cases j <;> simp [leader]⟩, rfl⟩
 
-/-- **With the law `kA = kB`**, an adequate division keeps both alternatives. -/
 theorem law_keeps_both :
     ∃ D : Pump → Set SharedChoice.Hist, Adequate win SharedChoice.ΓLaw Exactly circ TwoPumps.Owed D ∧
       SharedChoice.mk true true true false true true ∈ SharedChoice.ΓLaw ∩ ⋂ j, D j ∧
@@ -596,7 +580,6 @@ theorem pin (x : Parity.Hist) (a b : Bool) (hW : x ∈ Parity.W) (h : circ x = (
   obtain ⟨a', b', c', rfl⟩ := exists_mk x
   cases a <;> cases b <;> cases a' <;> cases b' <;> cases c' <;> simp [Parity.W, circ]
 
-/-- **No window sees both switches ⇒ no adequate division**, for any family of windows. -/
 theorem no_adequate {J : Type} (u : J → Set Parity.Coord) (hu : ∀ j, ¬ (Coord.s1 ∈ u j ∧ Coord.s2 ∈ u j)) :
     ¬ ∃ D : J → Set Parity.Hist, Adequate u Set.univ Parity.W circ Set.univ D := by
   rintro ⟨D, hL, hS, hC⟩
@@ -622,7 +605,6 @@ theorem no_adequate {J : Type} (u : J → Set Parity.Coord) (hu : ∀ j, ¬ (Coo
 /-- One window `{s1, s2, L}`. -/
 def wholeWin : Unit → Set Parity.Coord := fun _ => {.s1, .s2, .L}
 
-/-- **With a window seeing both switches and the light, an adequate division exists.** -/
 theorem adequate_whole : Adequate wholeWin Set.univ Parity.W circ Set.univ (fun _ => Parity.W) := by
   refine ⟨fun _ x y h => ?_, fun x hx => Set.mem_iInter.1 hx.2 (), ?_⟩
   · simp only [Parity.W, Set.mem_setOf_eq, h .s1 (by simp [wholeWin]), h .s2 (by simp [wholeWin]),

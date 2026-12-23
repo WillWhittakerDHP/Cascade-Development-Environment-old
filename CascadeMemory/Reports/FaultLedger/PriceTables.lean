@@ -4,14 +4,12 @@ import CascadeMemory.Reports.FaultLedger.PredecessorPrices
 /-!
 # Which tables of answers prices set by the earlier reports can reproduce
 
-A table assigns a set of best histories to each order of a nonempty list of distinct reports.  If the sets are nonempty and those
-of different orders are disjoint, some prices that depend only on the set of earlier reports have exactly these best
-sets (`exists_total_best`).  So with enough histories behind each answer they reproduce every table of answers, and such
-a table does not show whether an order effect comes from the delivery or from such prices.
+A table assigns a set of best histories to each order of a nonempty list of distinct reports.  If the sets are nonempty
+and those of different orders are disjoint, some prices that depend only on the set of earlier reports have exactly
+these best sets (`exists_total_best`).
 
-With too few histories they may not.  The costs of four orders, of two beginnings with the same reports and two endings,
-satisfy one equation (`total_add_total`), and if there are only two histories this excludes a table
-(`no_prices_of_two_histories`).
+The costs of four orders, of two beginnings with the same reports and two endings, satisfy one equation
+(`total_add_total`).  If there are only two histories this excludes a table (`no_prices_of_two_histories`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +36,8 @@ theorem total_eq_zero_iff (m : Finset R → R → H → ℕ) (S : Finset R) (l :
     · rintro ⟨h₀, h₁⟩ (_ | i) hi
       · simpa using h₀
       · simpa using h₁ i (by simpa using hi)
-    · exact fun h' => ⟨by simpa using h' 0 (Nat.succ_pos _), fun i hi => by simpa using h' (i + 1) (Nat.succ_lt_succ hi)⟩
+    · exact fun h' => ⟨by simpa using h' 0 (Nat.succ_pos _),
+          fun i hi => by simpa using h' (i + 1) (Nat.succ_lt_succ hi)⟩
 
 theorem exists_total_best {L : List R} (hL : L.Nodup) (h₀ : L ≠ []) (B : List R → Set H)
     (hB : ∀ l, l.Perm L → (B l).Nonempty) (hd : ∀ l l' h, l.Perm L → l'.Perm L → h ∈ B l → h ∈ B l' → l = l') :

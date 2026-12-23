@@ -11,14 +11,16 @@ amounts add up to.  What it says of `T`, another whole that may overlap `X` or a
 
 * "Every" passes to `T` for every property iff `X` covers `T`, and gives "some" in `T` iff the two overlap
   (`every_some_transfer_iff`).
-* "Some" passes to `T` iff `T` covers the members of `X` at which the property is not known to fail.
+* "Some" passes to `T` iff `T` covers the members of `X` at which the property is not known to fail
+  (`every_some_transfer_iff`).
 * A total bounds the total of `T` for all amounts that are nonnegative on `X` iff `X` covers `T`; it fixes the total of
   `T` iff, among the bearers whose amounts are not known, `T` has none or the same as `X` (`total_transfer_iff`).  So
   the total alone fixes the amount of no single member of a whole with two or more.
 
 Totals of overlapping wholes count the overlap twice (`Finset.sum_union_inter`).  A nonempty whole with total at least
 `t` has a member with at least the average (`Finset.exists_le_of_sum_le`).  That some member has a property, that a
-given one has it, and that the members have it jointly need different witnesses (`witnesses_differ`).
+given one has it, and that the members have it jointly need different witnesses (`witnesses_differ`, where the account
+`ω` says that the bearer `ω` alone has the property).
 -/
 
 set_option autoImplicit false
@@ -66,7 +68,6 @@ theorem total_transfer_iff [DecidableEq C] (X T E : Finset C) :
     rw [← sub_eq_zero, ← Finset.sum_sub_distrib, key] at hX ⊢
     rcases h with h | h <;> simp [h, hX]
 
-/-- In the first pair of clauses the account `ω` says that the bearer `ω` alone has the property. -/
 theorem witnesses_differ :
     (Field.Determined Set.univ (fun ω : Bool => ∃ b, b = ω) True ∧
       ∀ b, Field.Underdetermined Set.univ (fun ω : Bool => b = ω)) ∧

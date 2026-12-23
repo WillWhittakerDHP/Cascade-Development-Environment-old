@@ -4,15 +4,16 @@ import Mathlib.Tactic.Common
 /-!
 # Designating the carrier in advance, under information
 
-Histories `H`; `info : H → I` is what is known when the designation is due; routes `R`, each with a duty
-`duty r : Set H` ("route `r` delivers").  A designation `δ : I → R` imposes the duty of the designated route:
-`h ∈ duty (δ (info h))`.
+Histories `H`; `info : H → I` is what is known when the designation is due; routes `R`, each with a duty `duty r : Set
+H` ("route `r` delivers").  A designation `δ : I → R` imposes the duty of the designated route: `h ∈ duty (δ (info
+h))`.
 
 * `designation_sufficient`: if every route's duty is sufficient for `G` within `L`, so is every designation.
 * `exists_clearing_designation_iff`: a designation clearing `G` (every success in `L` has its designated route's duty
   met) exists iff in each fibre of `info` some single route's duty contains every success of `L` in that fibre.
 * `exists_clearing_afterwards_iff`: choosing the carrier afterwards (`δ' : H → R`), with some route existing, a
-  clearing choice exists iff every success in `L` has some carrier; this is the previous theorem with `info := id`.
+  clearing choice exists iff every success in `L` has some carrier.
+* `clears_afterwards_of_advance`: a designation in advance that clears gives a clearing choice afterwards.
 
 `Examples.OrService` has histories `I × Bool × Bool`, routes `A` and `B`, and the service that some route delivers.
 Every designation is sufficient for it (`or_designation_sufficient`), and choosing afterwards always clears it
@@ -27,10 +28,7 @@ namespace Cascade.DutyAssignment.Designation
 
 variable {H I R : Type*}
 
-/-- The designation `δ` clears `G` within `L`: every success in `L` meets its designated duty.
-`δ` is a uniform strategy in the sense of games: it sees only `info`, and it is chosen once, before the outcome.
-Repeated play and synthesis over an infinite horizon are not modelled.  When `H`, `I`, `R` are finite and `L`, `G`,
-`info` and `duty` are decidable, whether a clearing `δ` exists is decidable (`exists_clearing_designation_iff`). -/
+/-- The designation `δ` clears `G` within `L`: every success in `L` meets its designated duty. -/
 def Clears (info : H → I) (duty : R → Set H) (L G : Set H) (δ : I → R) : Prop :=
   ∀ h ∈ L ∩ G, h ∈ duty (δ (info h))
 
@@ -52,7 +50,6 @@ theorem exists_clearing_designation_iff (info : H → I) (duty : R → Set H) (L
     choose δ hδ using hex
     exact ⟨δ, fun h hh => hδ (info h) h hh rfl⟩
 
-/-- Choosing the carrier afterwards.  A route has to exist: with `R` empty and `H` nonempty no `δ'` exists at all. -/
 theorem exists_clearing_afterwards_iff [Nonempty R] (duty : R → Set H) (L G : Set H) :
     (∃ δ' : H → R, Clears id duty L G δ') ↔ ∀ h ∈ L ∩ G, ∃ r, h ∈ duty r := by
   rw [exists_clearing_designation_iff]
@@ -66,7 +63,6 @@ theorem exists_clearing_afterwards_iff [Nonempty R] (duty : R → Set H) (L G : 
       exact ⟨r, fun h _ he => by subst he; exact hr⟩
     · exact ⟨Classical.arbitrary R, fun h hh he => by subst he; exact absurd hh hi⟩
 
-/-- Designating in advance is never better than choosing afterwards. -/
 theorem clears_afterwards_of_advance (info : H → I) (duty : R → Set H) (L G : Set H)
     (δ : I → R) (hδ : Clears info duty L G δ) : Clears id duty L G (δ ∘ info) := hδ
 

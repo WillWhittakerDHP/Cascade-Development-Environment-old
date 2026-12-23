@@ -3,29 +3,19 @@ import CascadeMemory.Records.PoolingCertificates.Certificates
 /-!
 # The order a claim needs, and that the path bounds are attained
 
-By `invariant_certain_iff` the order a claim `C` needs over `B` is the least `d` with `LocallyRefutable d B C`: for
-every case of `B` where `C` fails, at most `d` bays that include, for each case of `B` where `C` holds, one where the
-two differ.  So a failing case from which a change in any single one of `n` bays leads to a case of `B` where `C` holds
-forces order at least `n` (`card_le_of_single_changes`).
+By `invariant_certain_iff` the order a claim `C` needs over `B` is the least `d` with `LocallyRefutable d B C`.  A
+failing case from which a change in any single one of `n` bays leads to a case of `B` where `C` holds forces order at
+least `n` (`card_le_of_single_changes`).  This is sufficient, not necessary: `crossed` reads two bays and needs order 3
+over all cases, though no failing case has more than two bays whose change alone repairs it (`crossed_order`).
 
-That test is sufficient, not necessary: `crossed` reads two bays and needs order 3 over all cases, though no failing case
-has more than two bays whose change alone repairs it (`crossed_order`).  Over all cases the order of a plan that reads
-bays can be computed from its tree (`succeeds_locallyRefutable_iff`): bays `s` refute a failing case `x` exactly when
-every branch that `x` leaves open once only its values on `s` are known ends at a bay known there to be bad
-(`Plan.FailsOn`).  So the bound `k + 1` is attained exactly when some failing case has no such `s` of `k` bays or fewer.
+Over all cases the order of a plan that reads bays can be computed from its tree (`succeeds_locallyRefutable_iff`): bays
+`s` refute a failing case `x` exactly when every branch that `x` leaves open once only its values on `s` are known ends
+at a bay known there to be bad (`Plan.FailsOn`).
 
-Over all cases, "some bay of `s` is good" needs the full record of `s` (`someIn_locallyRefutable_iff`), while "bay `c`
-is good" is refuted by the one bay `c` (`succeeds_locallyRefutable` for the plan that names `c` unread).  This separates
-two orders of the quantifiers: that one bay is good under every reading is decided by the pool, but that under every
-reading some bay is good can need the full joint record.
+Over all cases, "some bay of `s` is good" needs the full record of `s` (`someIn_locallyRefutable_iff`).
 
 The bound `k * m + 1` for `k` observations of `m` bays each is attained by some plan for every `k` and `m`
-(`screen_locallyRefutable_iff`); over a smaller background the order can be far below it.
-
-The criterion on the tree is for plans that read single bays, over all cases.  Three things remain open: a structural
-description of the order of such a plan over a smaller background, one of the exact order of a plan over a menu, and
-which plans over a menu attain `k * m + 1`.  The identifying patterns of a background (`forall_locallyRefutable_iff`)
-give the order that serves every claim at once, so only an upper bound for one plan.
+(`screen_locallyRefutable_iff`).
 -/
 
 set_option autoImplicit false

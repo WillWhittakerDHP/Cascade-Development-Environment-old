@@ -5,8 +5,8 @@ import CascadeMemory.Observation.Retention.DeclaredQuestions
 
 On a nonempty family closed under the admissible operations, a record with values in `T` that answers the present
 question and is updated from its old value and the operation alone exists exactly when the future-answer map takes at
-most as many values as `T` has (`exists_record_iff`).  So a finite record exists exactly when the future-answer map takes
-finitely many values, and their number is the least size.  Nothing is said about computing that record.
+most as many values as `T` has (`exists_record_iff`).  So a finite record exists exactly when the future-answer map
+takes finitely many values, and their number is the least size.
 -/
 
 set_option autoImplicit false

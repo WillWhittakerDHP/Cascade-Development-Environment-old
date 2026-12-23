@@ -2,12 +2,11 @@ import CascadeMemory.Withdrawal.Partners.Equivalence
 import Mathlib.Order.Minimal
 
 /-!
-# Minimal withdrawals do not describe admission that a withdrawal can end
+# Minimal withdrawals do not determine an antitone admission
 
-When withdrawing can only enlarge what is admitted, the withdrawals under which an entry is admitted form an upper set,
-and over finitely many reports the minimal ones determine it.  When withdrawing can also remove entries this fails: two entries
-of the antitone side `W1` have the same minimal admitting withdrawal, the empty one, and part once the report is
-withdrawn.  Admission of the first is not monotone, so no positive Boolean function of the withdrawn reports gives it.
+For the antitone side `W1` the withdrawals under which an entry is admitted need not form an upper set, and the minimal
+ones do not determine it: two entries have the same minimal admitting withdrawal, the empty one, and after the report is
+withdrawn one is admitted and the other is not (`minimal_withdrawals_not_determine`).
 -/
 
 set_option autoImplicit false

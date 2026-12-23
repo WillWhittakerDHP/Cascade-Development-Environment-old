@@ -4,8 +4,8 @@ import CascadeMemory.Organization.ElementField.FieldFormula
 # Records that relate the answer to a reported value
 
 A record may report a value `z` to which the answer is only related, by a relation `K`: a region it falls
-in, where regions may overlap.  With nonempty admissible sets the field is the licensed answers with some admissible value
-and some reported value that `K` allows and the record accepts (`field_relationFamily`), whatever `K` is.
+in, where regions may overlap.  With nonempty admissible sets the field is the licensed answers with some admissible
+value and some reported value that `K` allows and the record accepts (`field_relationFamily`), whatever `K` is.
 Overlap of the reported values matters only for one interface serving all of them: single interface values
 do so, for nonempty admissible sets, iff `K` is difunctional on the licensed reach set
 (`single_valued_iff`).  Set-valued ones always do (`Cascade.Assembly.setRep_always`).

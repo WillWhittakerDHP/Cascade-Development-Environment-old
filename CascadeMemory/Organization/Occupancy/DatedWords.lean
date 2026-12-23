@@ -12,9 +12,8 @@ decides the occupant.
 
 When the word is chronological, each role repair acts on the occupant that the dated history `datedHist` puts in
 its role at its date (`targetTrace_eq_datedHist`).  So a constituent recorded for a logged act is wrong in a
-world iff that history puts another constituent there (`logged_target_wrong_iff`); in particular, after a
-correction the falsified entries are those at whose addresses the two worlds' histories differ.  A role with a
-single install has the single-replacement history `repl` (`datedHist_eq_repl`).
+world iff that history puts another constituent there (`logged_target_wrong_iff`).  A role with a single install
+has the single-replacement history `repl` (`datedHist_eq_repl`).
 -/
 
 set_option autoImplicit false

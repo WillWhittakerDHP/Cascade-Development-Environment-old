@@ -6,14 +6,8 @@ import CascadeMemory.Histories.JointReturns.PrefixClosedRecords
 
 Take the full product of values, with at least two values at every place.  Finitely many windows glue exactly when
 they can be ordered with running intersection (`glue_univ_iff`).  The full product satisfies the join dependency for
-any windows, so without such an order it is a class with the join dependency that does not glue.  Two values at each
-place are enough, whichever they are.  A smaller class can glue without the order
-(`JoinDependency.Examples.NoRunningIntersection.diag_glue`).  Running intersection does not make a class determined by
-its windows: that is the join dependency, a condition on the class.  For the labellings of a tree and the two halves of
-a cut at a node, `TreeFamily.Tree.cut_image` supplies it.
-
-For the converse mark one value at each place of a `Ring`, and forbid each window that sees what `o k` sees of it to
-have its only mark at `c k`.  Such readings agree on overlaps, but one with its only mark at `c t` comes from no whole.
+any windows, so without such an order it is a class with the join dependency that does not glue.  A smaller class can
+glue without the order (`JoinDependency.Examples.NoRunningIntersection.diag_glue`).
 -/
 
 set_option autoImplicit false
@@ -26,6 +20,8 @@ variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 
 theorem not_glue_of_ring [∀ p, Nontrivial (V p)] {K : Type} {c : K → P} {o : K → ι} {s t : K}
     (hr : Ring (fun i p => p ∈ U i) c o s t) : ¬ Glue (V := V) Set.univ U := by
+  -- Mark one value at each place, and forbid each window that sees what `o k` sees to have its only mark at `c k`.
+  -- These readings agree on overlaps, but one with its only mark at `c t` comes from no whole.
   classical
   intro hglue
   choose mark blank hmb using fun p => exists_pair_ne (V p)

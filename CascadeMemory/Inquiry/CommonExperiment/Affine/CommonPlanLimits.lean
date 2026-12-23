@@ -4,19 +4,23 @@ import Mathlib
 /-!
 # Boundaries of `Cascade.Inquiry.CommonExperiment.Affine.common_plan`
 
-1. Finite unions of flats: an obstruction that is a finite union of flat
-   predicates is handled by indexing the flat pieces (a larger menu).
-2. Convexity does not suffice: three check-valve laws, one round, no hidden
-   state; each pair is convex and separately avoidable, but the union is not.
-   Two of the pairs are not flat (`CheckValve.flat_obs_iff`).
-3. Information pattern: two flat obstructions whose complete-record sets
-   correspond under a coordinate reordering (the protocols differ in when the
-   setting `b` is delivered) get opposite `Avoids univ` verdicts.
+1. Unions of flats.  With all real commands a countable family of flat obstructions combines (`common_plan_countable`).
+   Obstructions that are finite unions of flat pieces combine on a menu wide for all pieces together
+   (`common_plan_finite_unions`), as do the pairs of laws with a hidden discrete mode (`common_plan_hidden_modes`).
+2. Convexity does not suffice: three check-valve laws, one round, no hidden state; each pair is convex and separately
+   avoidable, but the union is not (`CheckValve.common_plan_fails_for_segClosed`).  Two of the pairs are not flat
+   (`CheckValve.flat_obs_iff`).
+3. Information pattern: two flat obstructions whose complete-record sets correspond under a coordinate reordering (the
+   protocols differ in when the setting `b` is delivered) get opposite `Avoids univ` verdicts
+   (`HoldsFollows.same_records_opposite_verdicts`).  A rule `f` of the setting avoids the early one on the settings `D`
+   exactly when it has no fixed point in `D` (`HoldsFollows.feedback_avoids_iff`): no continuous self-map of `[0, 1]`
+   does on `[0, 1]` (`HoldsFollows.continuous_feedback_fails_Icc`), and `b + 1` does on `ℝ`
+   (`HoldsFollows.continuous_feedback_succeeds_real`).
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
 
-/-! ## Generic helpers -/
+/-! ## One round, convexity and countable families -/
 
 theorem avoids_one_iff {Y : Type} {S : Set ℝ} (hne : S.Nonempty) (P : Hist Y 1 → Prop) :
     Avoids S P ↔ ¬ ∃ z : Y, ∀ u ∈ S, ∃ y : Y, P (z, u, y) :=
@@ -41,8 +45,6 @@ theorem Flat.and {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ} {P Q : His
     (hp : Flat P) (hq : Flat Q) : Flat fun r => P r ∧ Q r :=
   fun h k hh hk t => ⟨hp h k hh.1 hk.1 t, hq h k hh.2 hk.2 t⟩
 
-/-- Some real avoids countably many (in particular finitely many) given values: a countable
-family is wide in `univ`. -/
 theorem wide_univ_of_countable {κ : Type} [Countable κ] : Wide κ Set.univ := by
   intro f
   have hc : (Set.range f).Countable := Set.countable_range f
@@ -58,21 +60,11 @@ section FiniteUnions
 
 variable {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ}
 
-/-- (a) A finite, or countable, union of flat predicates is avoidable with all real
-commands iff each piece is: one real-command plan avoids all iff each is avoidable. -/
 theorem common_plan_countable {κ : Type} [Countable κ] (Q : κ → Hist Y n → Prop)
     (hq : ∀ k, Flat (Q k)) :
     Avoids Set.univ (fun r => ∃ k, Q k r) ↔ ∀ k, Avoids Set.univ (Q k) :=
   common_plan wide_univ_of_countable Q hq
 
-/-- (b) Obstructions `i`, each a finite union of flat pieces `Q i k`: one plan
-on a menu `S` wide for all pieces together avoids the whole union iff each
-obstruction is separately avoidable with all real commands. More distinct settings than pieces make `S` wide
-(`wide_of_more`). Such unions come from a hidden discrete mode:
-if law `a` allows the flat records `A a k` in mode `k`, the pair `(a, b)` has the pieces `A a k ∧ A b l`, one
-for each pair of modes (`common_plan_hidden_modes`); a mode that may change every
-round is a sequence of modes. A regime selected by an inequality need not be of this kind:
-see `CheckValve.obs_countable_union_iff`. -/
 theorem common_plan_finite_unions {ι : Type} {κ : ι → Type} [∀ i, Finite (κ i)]
     {S : Set ℝ} (hs : Wide (Σ i, κ i) S) (Q : ∀ i, κ i → Hist Y n → Prop)
     (hq : ∀ i k, Flat (Q i k)) :
@@ -124,9 +116,7 @@ def Pair.laws : Pair → CheckValve.Law × CheckValve.Law
   | .bothRev => (.both, .rev)
   | .fwdRev => (.fwd, .rev)
 
-/-- Complete one-round histories `(0, u, y)` compatible with both laws of the pair. The laws model an
-organization that changes with the sign of the load `u`: they agree over a half-line of commands for `bothFwd` and
-`bothRev`, where two affine replies `c u + d` agree at one command, at none or at all. -/
+/-- Complete one-round histories `(0, u, y)` compatible with both laws of the pair. -/
 def obs (p : Pair) : Hist ℝ 1 → Prop := fun r : ℝ × ℝ × ℝ =>
   r.1 = 0 ∧ r.2.2 = p.laws.1.reply r.2.1 ∧ r.2.2 = p.laws.2.reply r.2.1
 
@@ -212,8 +202,6 @@ theorem not_avoids_union : ¬ Avoids Set.univ (fun r => ∃ p : Pair, obs p r) :
   · exact ⟨.bothFwd, (obs_bothFwd 0 u u).2 ⟨rfl, rfl, h⟩⟩
   · exact ⟨.bothRev, (obs_bothRev 0 u u).2 ⟨rfl, rfl, h⟩⟩
 
-/-- Hence `common_plan`'s conclusion fails for these convex obstructions, even
-with menu `univ`. -/
 theorem common_plan_fails_for_segClosed :
     (∀ p, SegClosed (obs p)) ∧
       ¬ (Avoids Set.univ (fun r => ∃ p : Pair, obs p r) ↔
@@ -308,17 +296,12 @@ def recordEquiv : {r : Hist ℝ 1 // E r} ≃ {r : Hist (ℝ × ℝ) 1 // L r} w
     obtain ⟨rfl, -, -⟩ := (L_iff _ _ _ _).1 h
     rfl
 
-/-- Same complete records (up to the reordering), opposite verdicts; both
-obstructions flat. -/
 theorem same_records_opposite_verdicts :
     Flat E ∧ Flat L ∧ (∀ r : {r : Hist ℝ 1 // E r}, (recordEquiv r).1 = toLate r.1) ∧
       Avoids Set.univ E ∧ ¬ Avoids Set.univ L :=
   ⟨E_flat, L_flat, fun _ => rfl, E_avoids, L_not_avoids⟩
 
-/-- The plan whose command is `f` of the initial reading. Its run from the setting `b` can lie in `E` exactly
-when `f b = b` (`feedback_avoids_iff`). So some continuous rule from a set of settings to commands in the same set
-avoids `E` exactly when that set lacks the fixed-point property for continuous self-maps; the same argument holds
-for settings and commands in any topological space. Discontinuous rules, such as `threshold`, are not bound by it. -/
+/-- The plan whose command is `f` of the initial reading. -/
 def feedback (f : ℝ → ℝ) : Plan ℝ Set.univ 1 := ((), fun b : ℝ => ⟨f b, Set.mem_univ _⟩)
 
 theorem feedback_avoids_iff {f : ℝ → ℝ} {D : Set ℝ} :
@@ -328,9 +311,6 @@ theorem feedback_avoids_iff {f : ℝ → ℝ} {D : Set ℝ} :
   · rintro h b hb u y ⟨-, hu⟩ ⟨h1, h2⟩
     exact h b hb (hu.symm.trans (h2.symm.trans h1))
 
-/-- Early protocol: for a rule `u = f b` with `f` continuous on `[0,1]` and
-mapping `[0,1]` into itself, some setting `b ∈ [0,1]` gives a run that follows
-the rule and lies in `E`. -/
 theorem continuous_feedback_fails_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Set.Icc 0 1))
     (hmap : Set.MapsTo f (Set.Icc 0 1) (Set.Icc 0 1)) :
     ∃ b ∈ Set.Icc (0 : ℝ) 1,
@@ -338,7 +318,6 @@ theorem continuous_feedback_fails_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Se
   obtain ⟨b, hb, hfb⟩ := exists_mem_Icc_isFixedPt_of_mapsTo hf zero_le_one hmap
   exact ⟨b, hb, ⟨trivial, rfl⟩, (E_iff _ _ _).2 ⟨rfl, hfb.symm⟩⟩
 
-/-- On `ℝ`, the continuous rule `u = b + 1` avoids `E`. -/
 theorem continuous_feedback_succeeds_real :
     Continuous (fun b : ℝ => b + 1) ∧
       ∀ r, Follows 1 (feedback (fun b => b + 1)) r → ¬ E r := by

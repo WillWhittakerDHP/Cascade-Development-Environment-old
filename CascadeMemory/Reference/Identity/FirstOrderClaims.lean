@@ -4,19 +4,12 @@ import Mathlib.ModelTheory.Types
 # Sourced first-order claims about designated subjects
 
 A case is a model of a theory `T`, the organizations admitted, with the subject each handle designates in it.  A
-source's claim is a first-order formula whose free variables are handles, so that several identifications may be
-uncertain at once, claims may relate and quantify over subjects, and cases may be differently organized.  A handle may
-designate nothing, if the language has a predicate for being a subject: such handles fail it, and quantifiers over
-subjects are relativized to it.  When two such handles designate two subjects is
-`Cascade.Reference.Identity.PartialDesignation.two_referents_iff`.
+source's claim is a first-order formula whose free variables are handles.
 
-* A record rewritten along a renaming of handles and an injective extension of the vocabulary admits exactly the cases
-  whose reduct the old record admits (`fam_translate`).  Its answers to the old questions are the old answers in the
-  cases where handles given one name have one subject (`image_fam_translate`).  So merging handles is, for such questions,
-  accepting their identification, and it holds for every set of accepted sources.
-* Truth values for all formulas, constrained to be a complete type of `T`, are an account without subjects.  Any
-  question about those truth values has the same answers in it, for every record and every set of accepted sources, hence
-  after every withdrawal and correction (`fam_types`).
+* A record rewritten along a renaming of handles and a map of vocabularies admits exactly the cases whose reduct the
+  old record admits (`fam_translate`).  If the map of vocabularies is injective, its answers to the old questions are
+  the old answers in the cases where handles given one name have one subject (`image_fam_translate`).
+* The complete types of `T` realized by the cases of a record are those containing every accepted claim (`fam_types`).
 -/
 
 set_option autoImplicit false
@@ -74,7 +67,6 @@ theorem mem_range_reduct_iff {φ : L →ᴸ L'} (hφ : φ.Injective) (ρ : H →
     change Function.extend ρ σ (fun _ => (default : M)) (ρ x) = σ x
     exact Function.FactorsThrough.extend_apply (f := ρ) (g := σ) (fun a b e => h a b e) _ x
 
-/-- For `φ` the identity this is a merging of handles alone, for `ρ` the identity a change of vocabulary alone. -/
 theorem image_fam_translate {φ : L →ᴸ L'} (hφ : φ.Injective) (ρ : H → H') (Q : Set (S × L.Formula H)) (acc : Set S)
     (q : Case.{u, v, w, x} T H → A) :
     (q ∘ reduct φ ρ) '' fam (φ.onTheory T) (translate φ ρ Q) acc =

@@ -4,10 +4,10 @@ import CascadeMemory.Reorganization.Refinement.Directional
 /-!
 # Coarsenings of presentations and refinements of organizations
 
-An organization represents a completion of a presentation when its blobs name referents and the constituents of a blob are the leaves
-that its referent denotes.  Along a coarsening, an organization of the coarsened completion whose blobs name coarse referents then
-corresponds for constituency, on every bearer, to an organization of the fine completion, by any renaming of blobs that keeps the
-referents named.  It need not give a refinement in that direction: a coarsening may
+An organization represents a completion of a presentation when its blobs name referents and the constituents of a blob
+are the leaves that its referent denotes.  Along a coarsening, an organization of the coarsened completion whose blobs
+name coarse referents then corresponds for constituency, on every bearer, to an organization of the fine completion, by
+any renaming of blobs that keeps the referents named.  It need not give a refinement in that direction: a coarsening may
 drop a referent that contains an old one, and `newBeneath` excludes such a referent.
 -/
 
@@ -17,7 +17,8 @@ namespace Cascade.Reorganization.Refinement
 
 open FinHigraph Form Form.Pres _root_.Organization.Redescription.Gen
 
-/-- `O` represents the completion `G` of `P` when blob `X` names the referent `r X`: its constituents are the leaves of `r X`. -/
+/-- `O` represents the completion `G` of `P` when blob `X` names the referent `r X`: its constituents are the leaves of
+`r X`. -/
 def Represents (P : Pres) (G : Comp) (O : Org) (r : ℕ → ℕ) : Prop :=
   ∀ (X : Fin O.n) (a : ℕ), ConstituentOf O.H O.μ X a ↔ a ∈ Coarsening.leavesOf P G (r X)
 
@@ -43,7 +44,8 @@ theorem coarsening_not_refines : ∃ (P Pc : Pres) (K : Coarsening P Pc) (G : Co
   have hc' : O'.H.acyclicCheck = true := by decide
   have hu : ∀ x ∈ P.refs, x ∈ P.ups 1 := by decide
   refine ⟨P, Pc, .ofCheck id (by decide), ⟨[0], fun _ => some 1, []⟩, O, O', fun _ => 1, fun X => X + 1,
-    ⟨by simp, by simp; decide, fun x hx _ => ⟨0, by simp, 1, rfl, hu x hx⟩, by simp, by simp [P]⟩, ?_, ?_, by simp [Pc], ?_⟩
+    ⟨by simp, by simp; decide, fun x hx _ => ⟨0, by simp, 1, rfl, hu x hx⟩, by simp, by simp [P]⟩, ?_,
+      ?_, by simp [Pc], ?_⟩
   · intro X a
     rw [← O.mem_constSet hc]
     have h : ∀ X, O.constSet X = [0] := by decide

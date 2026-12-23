@@ -2,47 +2,37 @@ import Cascade.Answer.Field
 import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
 
 /-!
-# A dated record, unseen events, and what remains known
+# Unobserved events that may breach irreversibly
 
-A covering is known to be intact at one date, and afterwards events occur that nobody observes, each of which may
-breach it irreversibly.  What the record still tells about the present condition is measured in two layers.
+A covering is intact at one date, and afterwards `n` unobserved events occur, each of which may breach it irreversibly.
 
-**The possibility layer.**  With histories of `n` unobserved events, each of which may or may not breach, the
-question "breached now?" has the field `{false}` at `n = 0` and both answers for every `n ≥ 1`
-(`Possibility.determined_zero`, `Possibility.underdetermined_iff`): the answer field records *that* the old record
-has stopped settling the question, and is blind to everything after the first event.
+**Possibility.**  With histories of `n` events, each of which may or may not breach, the question "breached now?" has
+the field `{false}` at `n = 0` and both answers for every `n ≥ 1` (`Possibility.determined_zero`,
+`Possibility.underdetermined_iff`).
 
-**The probability layer.**  Chances are supplied in addition; answer fields carry none.  For an irreversible breach
-with chance `r` per event while intact, `breach r n = 1 - (1 - r)^n`.
+**Probability.**  For independent events with chance `r` of a breach each while intact, `breach r n = 1 - (1 - r)^n`.
 
-* `breach_succ`: the one-step law; `breach_strictMono`: for `0 < r < 1` the chance of a breach rises with every
-  event.
-* `entropy_rises_below_half`, `entropy_falls_above_half`: for `0 < r < 1`, uncertainty about the condition (binary
-  Shannon entropy) rises while the breach chance is at most one half and falls once it is at least one half:
-  knowledge of the condition is worst where the two conditions are equally likely, not where a breach is most likely.
-* `entropy_pos`: for `0 < r < 1` it is positive after any number `n ≥ 1` of events: an unobserved history alone never
-  settles the condition.
+* `breach_succ`: the one-step law; `breach_strictMono`: for `0 < r < 1` the chance of a breach rises with every event.
+* `entropy_rises_below_half`, `entropy_falls_above_half`: for `0 < r < 1`, the binary Shannon entropy of the condition
+  rises while the breach chance is at most one half and falls once it is at least one half; it is one bit exactly where
+  the chance is one half (`entropy_eq_bit_iff`).
+* `entropy_pos`: for `0 < r < 1` it is positive after any number `n ≥ 1` of events.
 * `half_first`, `half_second`, `half_entropy_first`, `half_entropy_second`, `half_entropy_falls`: at `r = 1/2` the
-  breach chance is one half after the first event and three quarters after the second; the entropy is one bit
-  (`log 2` nats) after the first, strictly less after the second (about 0.81 bits), and falls from then on while the
-  chance of a breach rises.
-
-So physical deterioration (`breach` rising) and deterioration of knowledge (entropy) are different quantities with
-different monotonicity.  Whether independence, the constant rate and irreversibility hold of a given covering is
-supplied.
+  breach chance is one half after the first event and three quarters after the second; the entropy is one bit (`log 2`
+  nats) after the first, strictly less after the second, and falls from then on while the chance of a breach rises.
 -/
 
 namespace Cascade.Deterioration.UnobservedEvents
 open Cascade.Answer Real Set
 
-/-! ## The possibility layer -/
+/-! ## Possibility -/
 
 namespace Possibility
 
 /-- A history of `n` unobserved events: at each, a breach occurred or did not. -/
 abbrev History (n : ℕ) := Fin n → Bool
 
-/-- "Is the covering breached now?" — some event breached it (a breach is not undone). -/
+/-- "Is the covering breached?": some event breached it (a breach is not undone). -/
 def breached {n : ℕ} (h : History n) : Bool := decide (∃ i, h i = true)
 
 theorem determined_zero : Field.Determined (Set.univ : Set (History 0)) breached false :=
@@ -50,8 +40,6 @@ theorem determined_zero : Field.Determined (Set.univ : Set (History 0)) breached
     simp only [breached, decide_eq_false_iff_not]
     rintro ⟨i, -⟩; exact i.elim0⟩
 
-/-- After any unobserved event the record no longer settles it, and the answer field is the same after one event as
-after a thousand. -/
 theorem underdetermined_iff (n : ℕ) :
     Field.Underdetermined (Set.univ : Set (History n)) breached ↔ 1 ≤ n := by
   constructor
@@ -70,17 +58,13 @@ theorem underdetermined_iff (n : ℕ) :
 
 end Possibility
 
-/-! ## The probability layer -/
+/-! ## Probability -/
 
-/-- The chance of a breach after `n` independent events, each breaching an intact covering with chance `r`.
-Independence and the constant rate serve the formula, not monotonicity: on any probability space nested breach
-events differ in probability by exactly the chance of a first breach at the later opportunity, so the chance
-never falls, and rises iff that increment is positive. -/
+/-- The chance of a breach after `n` independent events, each breaching an intact covering with chance `r`. -/
 noncomputable def breach (r : ℝ) (n : ℕ) : ℝ := 1 - (1 - r) ^ n
 
 @[simp] theorem breach_zero (r : ℝ) : breach r 0 = 0 := by simp [breach]
 
-/-- The one-step law: what was breached stays breached; what was intact breaches with chance `r`. -/
 theorem breach_succ (r : ℝ) (n : ℕ) : breach r (n + 1) = breach r n + r * (1 - breach r n) := by
   simp only [breach, pow_succ]; ring
 
@@ -109,7 +93,6 @@ theorem entropy_rises_below_half {r : ℝ} (h0 : 0 < r) (h1 : r < 1) {n m : ℕ}
   exact binEntropy_strictMonoOn ⟨breach_nonneg h0.le h1.le n, by linarith⟩
     ⟨breach_nonneg h0.le h1.le m, hm⟩ hlt
 
-/-- Meanwhile the chance of a breach keeps rising (`breach_strictMono`). -/
 theorem entropy_falls_above_half {r : ℝ} (h0 : 0 < r) (h1 : r < 1) {n m : ℕ} (hnm : n < m)
     (hn : 2⁻¹ ≤ breach r n) : binEntropy (breach r m) < binEntropy (breach r n) := by
   have hlt := breach_strictMono h0 h1 hnm
@@ -119,7 +102,6 @@ theorem entropy_falls_above_half {r : ℝ} (h0 : 0 < r) (h1 : r < 1) {n m : ℕ}
 theorem entropy_pos {r : ℝ} (h0 : 0 < r) (h1 : r < 1) {n : ℕ} (hn : 1 ≤ n) : 0 < binEntropy (breach r n) :=
   binEntropy_pos (breach_pos h0 h1 hn) (breach_lt_one h1 n)
 
-/-- One bit, the most that two conditions allow, is reached only where they are equally likely. -/
 theorem entropy_eq_bit_iff (r : ℝ) (n : ℕ) : binEntropy (breach r n) = log 2 ↔ breach r n = 2⁻¹ :=
   binEntropy_eq_log_two
 

@@ -1,5 +1,6 @@
 import Form.Witness
 import Form.Identity
+import CascadeMemory.Form.Pres.HolderLeaves
 
 /-!
 # Formulas about portions
@@ -17,10 +18,8 @@ end Cascade.Form.LeafClaim.PortionFormulas
 namespace Cascade.Form.LeafClaim.PortionFormulas
 open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
-/-- One-portion formulas.  Portions are the declared referents and the anonymous leaves of an open holder.  A formula
-here is evaluated at one leaf, so it speaks of a declared point or an anonymous leaf; a declared whole enters through
-`under` and `inFrom`.  When `Cascade.Assembly` is read at organizations the portions are the parts, and the
-compatibility relates a portion on one side to a portion or a record on the other. -/
+/-- One-portion formulas, evaluated at one leaf: a declared point or an anonymous leaf of an open holder.  A declared
+whole enters through `under` and `inFrom`. -/
 inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.LF where
   | tt
   | ff
@@ -68,7 +67,7 @@ end Cascade.Form.LeafClaim.PortionFormulas.LF
 namespace Cascade.Form.LeafClaim.PortionFormulas
 open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
-/-- Quantified organizational claims. -/
+/-- Claims that quantify over the portions of a referent. -/
 inductive _root_.Cascade.Form.LeafClaim.PortionFormulas.QF where
   | tt
   | ff
@@ -85,7 +84,7 @@ end Cascade.Form.LeafClaim.PortionFormulas
 namespace Cascade.Form.LeafClaim.PortionFormulas.QF
 open _root_.Form _root_.Form.Pres Cascade.Form.LeafClaim.PortionFormulas
 
-/-- **The independent meaning** of a claim in one situation.  Nothing here is a procedure. -/
+/-- Truth of a claim in the situation `(G, w)`. -/
 def holds (P : Pres) (G : Comp) (w : LVal) : QF → Prop
   | tt => True
   | ff => False
@@ -130,8 +129,6 @@ end Cascade.Form.LeafClaim.PortionFormulas.QF
 namespace Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 open _root_.Form _root_.Form.Pres PortionFormulas
 
--- The one-holder presentation (`2` an open, settled run) is `Form.Pres.OneHolder.P`.
-
 def Gr : Comp := ⟨[100], fun a => if a = 100 then some 2 else none, []⟩
 /-- `100` leaks and is a landing. -/
 def wr1 : LVal := fun a ℓ => (a == 30 || a == 31) && ℓ == 100
@@ -142,20 +139,22 @@ theorem Gr_completes : OneHolder.P.Completes Gr := (OneHolder.P.completesB_iff _
 
 theorem oneHolder_ups (h : Nat) : OneHolder.P.ups h = [h] := rfl
 
-/-- Add `ℓ'` as a copy of the portion `ℓ`: same owner, same features, no connections. -/
+/-- Add `ℓ'` with the owner of the portion `ℓ` and no connections; `dupW` gives it the features of `ℓ`. -/
 def dupC (G : Comp) (ℓ ℓ' : Nat) : Comp :=
-  ⟨ℓ' :: G.leaves, fun b => if b = ℓ' then G.owner ℓ else G.owner b, G.E⟩
+  Cascade.Form.Pres.addLeaves G [ℓ'] (G.owner ℓ)
 
 def dupW (w : LVal) (ℓ ℓ' : Nat) : LVal := fun a b => if b = ℓ' then w a ℓ else w a b
 
 section Dup
 variable {P : Pres} {G : Comp} {w : LVal} {ℓ ℓ' : Nat}
 
+theorem dupC_leaves : (dupC G ℓ ℓ').leaves = ℓ' :: G.leaves := rfl
+
 theorem dup_den_old {x b : Nat} (hb : b ≠ ℓ') : P.den (dupC G ℓ ℓ') x b ↔ P.den G x b := by
-  simp [den, dupC, hb]
+  simp [den, dupC, Cascade.Form.Pres.addLeaves, hb]
 
 theorem dup_den_new {x : Nat} : P.den (dupC G ℓ ℓ') x ℓ' ↔ P.den G x ℓ := by
-  simp [den, dupC]
+  simp [den, dupC, Cascade.Form.Pres.addLeaves]
 
 theorem dup_lf_old {b : Nat} (hb : b ≠ ℓ') :
     ∀ ψ : LF, ψ.edgeFree = true → (ψ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') b ↔ ψ.holds P G w b)
@@ -187,8 +186,6 @@ theorem dup_lf_new :
     simp only [LF.edgeFree, Bool.and_eq_true] at he
     simp only [LF.holds]; rw [dup_lf_new p he.1, dup_lf_new q he.2]
 
-/-- **Duplication invariance**: no incidence- and route-free claim distinguishes a situation from
-the one with an extra copy of one of its portions. -/
 theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
     ∀ χ : QF, χ.edgeFree = true → χ.routeFree = true →
       (χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w)
@@ -196,7 +193,7 @@ theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
   | .ff, _, _ => Iff.rfl
   | .route .., _, hr => by simp [QF.routeFree] at hr
   | .ex x, _, _ => by
-    simp only [QF.holds, Pres.Exists, dupC, List.mem_cons]
+    simp only [QF.holds, Pres.Exists, dupC_leaves, List.mem_cons]
     constructor
     · rintro ⟨b, rfl | hb, hd⟩
       · exact ⟨ℓ, hℓ, dup_den_new.1 hd⟩
@@ -207,7 +204,7 @@ theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
       exact ⟨b, Or.inr hb, (dup_den_old hne).2 hd⟩
   | .exs x ψ, he, _ => by
     simp only [QF.edgeFree] at he
-    simp only [QF.holds, dupC, List.mem_cons]
+    simp only [QF.holds, dupC_leaves, List.mem_cons]
     constructor
     · rintro ⟨b, rfl | hb, hd, H⟩
       · exact ⟨ℓ, hℓ, dup_den_new.1 hd, (dup_lf_new ψ he).1 H⟩
@@ -218,7 +215,7 @@ theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
       exact ⟨b, Or.inr hb, (dup_den_old hne).2 hd, (dup_lf_old hne ψ he).2 H⟩
   | .alls x ψ, he, _ => by
     simp only [QF.edgeFree] at he
-    simp only [QF.holds, dupC, List.mem_cons]
+    simp only [QF.holds, dupC_leaves, List.mem_cons]
     constructor
     · intro H b hb hd
       have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
@@ -241,7 +238,7 @@ theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
 
 end Dup
 
-/-- "At most one actual portion of `x` carries `a`." -/
+/-- At most one portion of `x` carries `a`. -/
 def AtMostOne (P : Pres) (G : Comp) (w : LVal) (x a : Nat) : Prop :=
   ∀ ℓ ∈ G.leaves, ∀ ℓ'' ∈ G.leaves, P.den G x ℓ → P.den G x ℓ'' → w a ℓ = true → w a ℓ'' = true → ℓ = ℓ''
 
@@ -254,7 +251,6 @@ open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.Counterexamples
 
-/-- **Duplication invariance for every incidence-free claim, routes included.** -/
 theorem dup_invariant_routes {P : Pres} {G : Comp} {w : LVal} {ℓ ℓ' : Nat}
     (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves)
     (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') :
@@ -262,7 +258,7 @@ theorem dup_invariant_routes {P : Pres} {G : Comp} {w : LVal} {ℓ ℓ' : Nat}
   | .tt, _ => Iff.rfl
   | .ff, _ => Iff.rfl
   | .route S T k, _ => P.ans_congr (G := dupC G ℓ ℓ') (H := G) rfl (fun e he => by
-      simp [dupC, (hE e he).1, (hE e he).2]) S T k
+      simp [dupC, Cascade.Form.Pres.addLeaves, (hE e he).1, (hE e he).2]) S T k
   | .ex x, he => dup_invariant hℓ hℓ' (.ex x) he rfl
   | .exs x ψ, he => dup_invariant hℓ hℓ' (.exs x ψ) he rfl
   | .alls x ψ, he => dup_invariant hℓ hℓ' (.alls x ψ) he rfl

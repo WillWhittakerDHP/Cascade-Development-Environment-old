@@ -9,11 +9,11 @@ infinite" is not (`infC_ne_contact`).
 
 The contacts invariant under every permutation of the cells are, on any cell set, "overlap, or the
 cardinalities stand in `S`", for a symmetric relation `S` on cardinals, false at zero and additive
-(`isContact_invariant_iff`).  Additivity makes `S` grow with its arguments and treat all nonzero finite
-cardinals alike, so on a finite cell set only overlap and both-nonempty remain.
+(`isContact_invariant_iff`).  On a finite cell set these are only overlap and both-nonempty (`IsContact.eq_contact`,
+`contact_eq_overlap_or_bothNonempty`).
 
 The permutations of the cells are the automorphisms of the regions ordered by inclusion (`toOrderIsoSet_bijective`), so
-these are also the contacts invariant under every automorphism of parthood, as any contact definable from parthood is.
+these are also the contacts invariant under every automorphism of parthood.
 -/
 
 set_option autoImplicit false

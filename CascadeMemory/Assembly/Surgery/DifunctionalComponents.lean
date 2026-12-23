@@ -53,8 +53,9 @@ theorem exists_amalg_iff_difunctional (ins : M → X) (out : M → Y) :
 theorem val_eq_iff_component {I : Type} (S : PreSurgery Γ X Y I) (hA : Amalg S) (m m' : Γ) :
     val S m = val S m' ↔
       K (fun c : Γ => S.ins c) (fun c : Γ => S.out c) m = K (fun c : Γ => S.ins c) (fun c : Γ => S.out c) m' :=
-  ⟨Observation.Views.CommonInformation.zigzag_iff_determines_K S |>.1
-      (Observation.Filtering.Counterexamples.amalg_zigzag S hA) m m',
-    Observation.Views.CommonInformation.common_determined _ _ S.ι S.κ (fun c : Γ => S.compat c c.2) m m'⟩
+  ⟨fun e => (Observation.Views.CommonInformation.zigzag_iff_determines_K S).1
+      (Observation.Filtering.Counterexamples.amalg_zigzag S hA) e,
+    fun e => Observation.Views.CommonInformation.interface_determined_by_K _ _ (fun c : Γ => S.ι (S.ins c))
+      ⟨S.ι, S.κ, fun c => ⟨rfl, S.compat c c.2⟩⟩ e⟩
 
 end Cascade.Assembly.Surgery.DifunctionalComponents

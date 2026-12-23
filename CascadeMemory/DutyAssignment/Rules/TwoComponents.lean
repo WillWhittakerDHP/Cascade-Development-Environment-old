@@ -6,7 +6,7 @@ import CascadeMemory.DutyAssignment.Rules.WeakestRule
 Histories `H` with two components' own facts `a : H → X` and `b : H → Y`.  A *separate local assignment* is a pair
 `SA : Set X`, `SB : Set Y`: component A is judged on `a h ∈ SA` only, component B on `b h ∈ SB` only.
 
-Three notions, kept apart:
+Three notions:
 
 * `JointlyExact L G a b SA SB`: within `L`, the service succeeds iff both duties are met.
 * `JointlySufficient L G a b SA SB`: within `L`, meeting both duties guarantees the service.
@@ -23,7 +23,9 @@ Results:
   `b` alone separates.  That is sufficient for separability (`separable_of_conjAccepted`) and not necessary
   (`Examples.TwoComponents.rect_not_conjAccepted`, for `{(true, true)}`).
 * `jointlySufficient_of_indivA`, `conjAccepted_sufficient`: individual sufficiency of one component's duty gives
-  joint sufficiency.
+  joint sufficiency.  The converse fails: for `Examples.TwoComponents.Gtt` the pair `({true}, {true})` is jointly
+  sufficient (it is exact, `Gtt_separable`, `JointlyExact.sufficient`), while neither duty alone guarantees the
+  service (for A, `accepted_fst_empty`; B's case is symmetric).
 * `product_separable_iff_rect`, `product_separable_iff_mixing`: for `L = univ` on `X × Y`, separability is "`G` is a
   rectangle `s ×ˢ t`" (the empty set is `∅ ×ˢ ∅`), equivalently `(g₁.1, g₂.2) ∈ G` for all `g₁ g₂ ∈ G`.
 -/
@@ -64,7 +66,6 @@ theorem canonical_least {L G : Set H} {a : H → X} {b : H → Y} {SA : Set X} {
   · rintro _ ⟨g, ⟨hgL, hgG⟩, rfl⟩; exact ((hE g hgL).1 hgG).1
   · rintro _ ⟨g, ⟨hgL, hgG⟩, rfl⟩; exact ((hE g hgL).1 hgG).2
 
-/-- No history of `L` fails while matching one success on `a` and one, possibly another, on `b`. -/
 theorem separable_iff (L G : Set H) (a : H → X) (b : H → Y) :
     (∃ SA SB, JointlyExact L G a b SA SB) ↔ L ∩ hull2 L G a b ⊆ G := by
   constructor
@@ -176,7 +177,6 @@ def Gtt : Set (Bool × Bool) := {h | h.1 = true ∧ h.2 = true}
 theorem Gtt_separable : ∃ SA SB, JointlyExact Set.univ Gtt Prod.fst Prod.snd SA SB :=
   ⟨{true}, {true}, fun _ _ => Iff.rfl⟩
 
-/-- No value of A's own bit is accepted on its own: `(true, false)` and `(false, ·)` fail. -/
 theorem accepted_fst_empty : accepted Set.univ Gtt Prod.fst = ∅ := by
   ext v
   simp only [Set.mem_empty_iff_false, iff_false]
@@ -184,9 +184,6 @@ theorem accepted_fst_empty : accepted Set.univ Gtt Prod.fst = ∅ := by
   have := hv (v, false) trivial rfl
   simp [Gtt] at this
 
-/-- The conjunction of the weakest individually sufficient rules is not exact for the rectangle
-`{(true, true)}`: the "individually weakest" criterion is sufficient for separability, not
-necessary. -/
 theorem rect_not_conjAccepted : conjAccepted Set.univ Gtt Prod.fst Prod.snd ≠ Set.univ ∩ Gtt := by
   intro he
   have : ((true, true) : Bool × Bool) ∈ conjAccepted Set.univ Gtt Prod.fst Prod.snd :=

@@ -1,24 +1,18 @@
 import Cascade.Reference.VaryingEvaluator
 
 /-!
-# Research.PlacedExists — does "placed ⇒ exists" change the existence verdict? (release 1.0.0)
+# The clause "placed implies existing" and verdicts about existence
 
-In 1.0.0 the only place where a bearer's organizational position can be *uncertain* is the
-varying-supplier semantics `Cascade.Reference.semanticAnswerOver` (a family of atom suppliers,
-declared as a `SupplierFamily`, evaluated by `Cascade.Supplied.runFamily`).  The fixed-organization
-semantics (`Cascade.semanticAnswer`) fixes `I.org.μ` for all worlds, so placement is never uncertain
-there.
+* `Placed A b`: the supplier `A` counts `b` as a member or a constituent of some whole.
+* `Rule b` keeps a situation `(A, W)` only if `Placed A b → W.ex b = true`.  Admissibility itself does not require it.
+* `PossibleAnsWhere R` and `semanticAnswerWhere R` are `PossibleAnsOver` and `semanticAnswerOver` with only the
+  situations satisfying `R A W` kept.
 
-* **Placement** (`Placed A b`): the supplier `A` counts `b` as a member or a constituent of some
-  whole.  This is the closest existing notion; the release has no separate "placed" predicate.
-* **The added rule**: a situation `(A, W)` is kept only if `Placed A b → W.ex b = true`
-  (`Rule b`).  It is an extra admissibility clause, not a release constraint.
-* **Possible answers under an extra admissibility clause** (`PossibleAnsWhere R`,
-  `semanticAnswerWhere R`): the release's `PossibleAnsOver` and `semanticAnswerOver` with only the
-  situations satisfying `R A W` kept.  The clause is an argument, so the rule for one bearer
-  studied here (`Rule b`) and the critic's rule for every member placement
-  (`Cascade.Reference.Placement.EffectivePlacement.PlacedExists`) are two settings of one definition; the release's own notions
-  are the setting with no clause, and stay the release's.
+If every listed supplier places bearer 0, the rule turns an underdetermined existence question into a determined yes
+(`release_Fsome`, `rule_Fsome`).  It changes no possible answer when, for every supplier of the family with an
+admissible interpretation, unplacing `b` stays in the family (`rule_conservative`); an interval with no known placement
+of `b` is closed under unplacing `b` (`interval_closed`, `rule_Fopen`).  A supplier in the family that places `b`
+nowhere is not enough: it may admit no interpretation (`naive_converse_false`).
 -/
 
 namespace Cascade.Reference.Placement.ExistenceRule
@@ -38,8 +32,6 @@ def PossibleAnsWhere (R : Atoms → World → Prop) (𝒜 : Set Atoms) (I : Inpu
     (a : Ans) : Prop :=
   ∃ A ∈ 𝒜, ∃ W, AdmissibleA A I W ∧ R A W ∧ answerOfA A I q W = a
 
-/-- An extra clause only removes situations: every answer possible under it is possible in the
-release. -/
 theorem possibleAnsWhere_sub {R : Atoms → World → Prop} {𝒜 : Set Atoms} {I : InputA}
     {q : Question} {a : Ans} (h : PossibleAnsWhere R 𝒜 I q a) : PossibleAnsOver 𝒜 I q a := by
   obtain ⟨A, hA, W, hW, -, he⟩ := h
@@ -74,7 +66,6 @@ theorem answer_q0_ne_inap (A : Atoms) (I : InputA) (W : World) :
     answerOfA A I q0 W ≠ .inapplicable := by
   rw [answer_q0]; split <;> simp
 
-/-- Three possibilities fix an underdetermined verdict over a family. -/
 theorem over_yes_no {𝒜 : Set Atoms} {I : InputA} {q : Question}
     (hy : PossibleAnsOver 𝒜 I q .yes) (hn : PossibleAnsOver 𝒜 I q .no)
     (hi : ¬ PossibleAnsOver 𝒜 I q .inapplicable) :
@@ -97,7 +88,6 @@ def Fsome : SupplierFamily := .listed 2 [T_in0, T_in1]
 /-- The same two placements as an interval: the empty placement is also admitted. -/
 def Fopen : SupplierFamily := .interval ⟨2, [], [(.member 0, 0), (.member 1, 0)]⟩
 
--- The release's own evaluator (computed):
 #eval runFamily ExistenceRule.I0 Fsome (.polar q0) none 10
 #eval runFamily ExistenceRule.I0 Fopen (.polar q0) none 10
 
@@ -112,7 +102,6 @@ theorem adm_Wnone (A : Atoms) (e : Bool) : AdmissibleA A ExistenceRule.I0 (Wnone
 
 theorem in0_mem : T_in0.toAtoms ∈ Fsome.denote := ⟨T_in0, by simp [Fsome], rfl⟩
 
-/-- **(1) The release's answer, proved**: "does bearer 0 exist?" is underdetermined (yes or no). -/
 theorem release_Fsome :
     semanticAnswerOver Fsome.denote ExistenceRule.I0 q0 = .underdetermined ⟨true, true, false⟩ := by
   refine over_yes_no ⟨_, in0_mem, Wnone true, adm_Wnone _ _, by rw [answer_q0]; rfl⟩
@@ -126,7 +115,6 @@ theorem placed_Fsome : ∀ A ∈ Fsome.denote, Placed A 0 := by
   · exact ⟨0, Or.inl (by simp [T_in0, AtomTable.toAtoms, Atoms.ofHolds])⟩
   · exact ⟨1, Or.inl (by simp [T_in1, AtomTable.toAtoms, Atoms.ofHolds])⟩
 
-/-- **(2) The answer under the added rule, proved**: determined yes. -/
 theorem rule_Fsome : semanticAnswerWhere (Rule 0) Fsome.denote ExistenceRule.I0 q0 = .determined .yes := by
   have hy : PossibleAnsWhere (Rule 0) Fsome.denote ExistenceRule.I0 q0 .yes :=
     ⟨_, in0_mem, Wnone true, adm_Wnone _ _, fun _ => rfl, by rw [answer_q0]; rfl⟩
@@ -139,12 +127,12 @@ theorem rule_Fsome : semanticAnswerWhere (Rule 0) Fsome.denote ExistenceRule.I0 
   simp only [hy, hn, hi, decide_true, decide_false]
   rfl
 
-/-- **The rule changes the release's answer** on `Fsome`. -/
 theorem rule_changes_Fsome :
-    semanticAnswerWhere (Rule 0) Fsome.denote ExistenceRule.I0 q0 ≠ semanticAnswerOver Fsome.denote ExistenceRule.I0 q0 := by
+    semanticAnswerWhere (Rule 0) Fsome.denote ExistenceRule.I0 q0 ≠
+      semanticAnswerOver Fsome.denote ExistenceRule.I0 q0 := by
   rw [rule_Fsome, release_Fsome]; simp
 
-/-! ## The converse safety direction -/
+/-! ## When the rule changes nothing -/
 
 /-- Remove `b`'s placements (member and constituent) from a supplier; nothing else changes. -/
 def unplace (A : Atoms) (b : Nat) : Atoms where
@@ -168,10 +156,8 @@ theorem unplace_holds_imp (A : Atoms) (b : Nat) (k : Key) (c : Nat) :
   · exact id
   · exact id
 
-/-- **Conservativity, proved**: if the family is closed under unplacing `b` (every situation's
-"no place for `b`" variant is also admitted), the rule changes no possible answer of any question. -/
-theorem rule_conservative {𝒜 : Set Atoms} {b : Nat} (hcl : ∀ A ∈ 𝒜, unplace A b ∈ 𝒜)
-    (I : InputA) (q : Question) (a : Ans) :
+theorem rule_conservative {𝒜 : Set Atoms} {b : Nat} {I : InputA}
+    (hcl : ∀ A ∈ 𝒜, (∃ W, AdmissibleA A I W) → unplace A b ∈ 𝒜) (q : Question) (a : Ans) :
     PossibleAnsWhere (Rule b) 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a := by
   refine ⟨possibleAnsWhere_sub, ?_⟩
   · rintro ⟨A, hA, W, hW, ha⟩
@@ -189,16 +175,15 @@ theorem rule_conservative {𝒜 : Set Atoms} {b : Nat} (hcl : ∀ A ∈ 𝒜, un
         exact (unplace_holds_of_ne A hcb k).symm
       have e : ∀ φ, fsemA A I.nDesc W I.laws [] φ ↔ fsemA (unplace A b) I.nDesc W I.laws [] φ :=
         fun φ => fsemA_congr I.laws [] φ (hag _)
-      refine ⟨unplace A b, hcl A hA, W,
+      refine ⟨unplace A b, hcl A hA ⟨W, hW⟩, W,
         ⟨hW.dom, hW.exist, fun c hc => (e c).1 (hW.cons c hc), hW.rep⟩,
         fun h => absurd h (unplace_not_placed A b), ?_⟩
       rw [← ha]; unfold answerOfA; rw [propext (e q.presup), propext (e q.body)]
 
 theorem semanticAnswerWhere_rule_eq {𝒜 : Set Atoms} {b : Nat} (hcl : ∀ A ∈ 𝒜, unplace A b ∈ 𝒜)
     (I : InputA) (q : Question) : semanticAnswerWhere (Rule b) 𝒜 I q = semanticAnswerOver 𝒜 I q :=
-  ofPoss_eq_of_has fun a => by rw [possWhere_has, possSemOver_has, rule_conservative hcl]
+  ofPoss_eq_of_has fun a => by rw [possWhere_has, possSemOver_has, rule_conservative fun A hA _ => hcl A hA]
 
-/-- An interval with no *known* placement of `b` is closed under unplacing `b`. -/
 theorem interval_closed (V : AtomInterval) (b : Nat)
     (hk : ∀ e ∈ V.known, e.2 = b → ∀ X, e.1 ≠ .member X ∧ e.1 ≠ .constituent X) :
     ∀ A ∈ V.family, unplace A b ∈ V.family := by
@@ -217,10 +202,9 @@ theorem interval_closed (V : AtomInterval) (b : Nat)
     | reaches Y l => exact h0
   · exact (unplace_holds_of_ne A hc e.1).2 (hlo e he)
 
-/-- **Converse on the interval example, proved**: where "no place" is open, the rule leaves the
-existence answer as the release gives it (underdetermined). -/
 theorem rule_Fopen :
-    semanticAnswerWhere (Rule 0) Fopen.denote ExistenceRule.I0 q0 = semanticAnswerOver Fopen.denote ExistenceRule.I0 q0 ∧
+    semanticAnswerWhere (Rule 0) Fopen.denote ExistenceRule.I0 q0 =
+        semanticAnswerOver Fopen.denote ExistenceRule.I0 q0 ∧
       semanticAnswerOver Fopen.denote ExistenceRule.I0 q0 = .underdetermined ⟨true, true, false⟩ := by
   refine ⟨semanticAnswerWhere_rule_eq (interval_closed _ 0 (by simp)) ExistenceRule.I0 q0, ?_⟩
   have hmem : (⟨2, []⟩ : AtomTable).toAtoms ∈ Fopen.denote :=
@@ -230,10 +214,9 @@ theorem rule_Fopen :
     ⟨_, hmem, Wnone false, adm_Wnone _ _, by rw [answer_q0]; rfl⟩ ?_
   rintro ⟨A, -, W, -, h⟩; exact answer_q0_ne_inap A ExistenceRule.I0 W h
 
-/-! ## Example 2: the naive converse is false
+/-! ## Example 2: one supplier that places `b` nowhere is not enough
 
-"The family admits a supplier placing `b` nowhere" is not enough: that supplier may admit no
-interpretation at all (here a constraint kills it), so only placed suppliers contribute. -/
+The supplier `T_nowhere` places bearer 0 nowhere and admits no interpretation, because of a constraint. -/
 
 /-- Description 0 may refer to bearer 0 or nothing; description 1 refers to bearer 1; constraint:
 description 1's bearer is a member of whole 0. -/
@@ -245,7 +228,6 @@ def F1 : SupplierFamily := .listed 2 [T_nowhere, T_both]
 
 #eval runFamily I1 F1 (.polar q0) none 10
 
-/-- F1 does allow "no place" for bearer 0. -/
 theorem F1_allows_nowhere : ∃ A ∈ F1.denote, ¬ Placed A 0 :=
   ⟨T_nowhere.toAtoms, ⟨T_nowhere, by simp [F1], rfl⟩, by
     rintro ⟨X, h | h⟩ <;> simp [T_nowhere, AtomTable.toAtoms, Atoms.ofHolds] at h⟩
@@ -301,8 +283,6 @@ theorem rule_F1 : semanticAnswerWhere (Rule 0) F1.denote I1 q0 = .determined .ye
   simp only [hy, hn, hi, decide_true, decide_false]
   rfl
 
-/-- **The naive converse fails, proved**: F1 allows "no place" for bearer 0, yet the rule changes
-the existence answer. -/
 theorem naive_converse_false :
     (∃ A ∈ F1.denote, ¬ Placed A 0) ∧
       semanticAnswerWhere (Rule 0) F1.denote I1 q0 ≠ semanticAnswerOver F1.denote I1 q0 :=

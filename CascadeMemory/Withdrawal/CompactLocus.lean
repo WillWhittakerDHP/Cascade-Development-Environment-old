@@ -5,10 +5,9 @@ import Mathlib.Logic.Function.DependsOn
 # Exclusions of a compact set of situations
 
 If the situations answering in `X` form a compact set and every premise holds on a closed set, each exclusion of `X`
-already follows from finitely many of its premises.  So it does when a situation is an assignment of values from finite
-types, those answering in `X` form a closed set of the product of discrete spaces, and each premise depends on finitely
-many coordinates.  The first is the case of `exists_finite_support_of_compactSpace` (`PremiseTopology`) with the
-topology on all situations and every premise closed.
+already follows from finitely many of its premises (`compact_excluding_of_isCompact`).  So it does when a situation is
+an assignment of values from finite types, those answering in `X` form a closed set of the product of discrete spaces,
+and each premise depends on finitely many coordinates (`compact_excluding_of_dependsOn`).
 -/
 
 set_option autoImplicit false

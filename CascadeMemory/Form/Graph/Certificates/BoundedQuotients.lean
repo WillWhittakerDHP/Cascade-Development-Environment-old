@@ -6,8 +6,9 @@ import Cascade.Relational
 
 Identifying vertices along `f` keeps walks and their lengths (`Cascade.Abstraction.nreach_zoom`), so it can only add
 bounded verdicts. It adds none between classes exactly when every walk followed by an edge from the class it ends in
-can be replaced, class to class, by a walk no longer than the two together. This is
-`Cascade.Relational.push_tc_exact_iff` with lengths.
+can be replaced, class to class, by a walk no longer than the two together (`push_reachLe_exact_iff`). This is
+`Cascade.Relational.push_tc_exact_iff` with lengths. Between classes means that some members realize the route; for
+every pair of members see `Cascade.Abstraction.zoom_reachLe_exact_iff`.
 -/
 
 set_option autoImplicit false
@@ -24,8 +25,6 @@ theorem nreach_succ_iff {V : Type*} {E : V → V → Prop} {n : ℕ} {x z : V} :
 
 variable {V W : Type} (f : V → W) (E : V → V → Prop)
 
-/-- Exactness is between classes: some members realize the route. For every pair of members it holds
-exactly when `f` is injective (`Cascade.Abstraction.zoom_reachLe_exact_iff`). -/
 theorem push_reachLe_exact_iff :
     (∀ x y n, ReachLe (Relational.push f E) (f x) (f y) n →
         ∃ x' y', f x' = f x ∧ f y' = f y ∧ ReachLe E x' y' n) ↔

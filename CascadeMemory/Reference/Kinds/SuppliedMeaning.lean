@@ -3,12 +3,26 @@ import Cascade.Org
 import Cascade.Reference.Consequences
 import Organization.Atoms
 
+/-!
+# Equal fields and opposite answers
+
+Two questions can have the same field and the same partition of the cases and give opposite answers in every case
+(`same_field`, `same_partition`, `opposite_answers`).  Two questions have equal fields on every restriction of the
+family iff they have equal answers on it (`same_fields_on_all_restrictions_iff`), and on every restriction to outcomes
+of one observation iff they have equal fields within each outcome (`same_fields_on_observable_restrictions_iff`).  A
+plan that specifies an outlet leaves the installed one open when nothing couples them
+(`drawing_alone_leaves_installation_open`).
+
+In the reference language, existence, reference and organization can each vary while the others are fixed
+(`Candidacy.existence_varies`, `Candidacy.coreference_varies`, `Candidacy.organization_varies`).  Where existence alone
+varies, every report holds in both interpretations or in neither, under every policy, and the formula `exists_ 1`
+differs (`Candidacy.reports_agree_existence_formula_differs`).
+-/
+
 namespace Cascade.Reference.Kinds.SuppliedMeaning
 
 open Cascade Cascade.Answer Cascade.Observation
 
-/-- On a common carrier with an agreed answer vocabulary, keeping the same labelled field
-under every restriction is equivalent to pointwise agreement on the original family. -/
 theorem same_fields_on_all_restrictions_iff {M A : Type} (Γ : Set M) (p q : M → A) :
     (∀ Δ ⊆ Γ, Field Δ p = Field Δ q) ↔ (∀ w ∈ Γ, p w = q w) := by
   constructor
@@ -18,8 +32,6 @@ theorem same_fields_on_all_restrictions_iff {M A : Type} (Γ : Set M) (p q : M �
   · intro agree Δ sub
     exact Field.congr (fun w hw => agree w (sub hw))
 
-/-- If updates can only select sensor outcomes, agreement of the labelled fields within each
-outcome is necessary and sufficient for agreement after every such update. -/
 theorem same_fields_on_observable_restrictions_iff {M O A : Type}
     (Γ : Set M) (h : M → O) (p q : M → A) :
     (∀ U : Set O, Field {w | w ∈ Γ ∧ h w ∈ U} p = Field {w | w ∈ Γ ∧ h w ∈ U} q) ↔
@@ -37,8 +49,8 @@ theorem same_fields_on_observable_restrictions_iff {M O A : Type}
     exact Set.Subset.antisymm (transfer p q fun y => (cells y).le)
       (transfer q p fun y => (cells y).ge)
 
-/-- Four atomic port blobs: inlet, junction, left and right. Placements and all hierarchical
-data are the same. The last supplied edge selects an outlet. -/
+/-- Four atomic port blobs: inlet, junction, left and right.  Only the last edge depends on `left`: it leads from the
+junction to the left or to the right outlet. -/
 def layout (left : Bool) : Org where
   n := 4
   H := { sub := fun _ => [], comp := fun _ _ => 0,
@@ -48,16 +60,13 @@ def layout (left : Bool) : Org where
 theorem layouts_acyclic (left : Bool) : (layout left).H.acyclicCheck = true := by
   cases left <;> decide
 
-/-- Native Book II supplier query: can bearer 0 at the inlet reach blob 2 within two edges? -/
+/-- Can bearer 0, placed at the inlet, reach blob 2 within two edges? -/
 def reachesLeft (left : Bool) : Bool := decide (0 ∈ (layout left).reachSet (2 : Fin 4) 2)
 
 theorem reachesLeft_value (left : Bool) : reachesLeft left = left := by
   cases left <;> decide
 
-/-- Keep precisely the worlds in which the two attributed layouts have opposite outlet edges: the
-drawn layout of a world answers `reachesLeft world`, the built one answers for the opposite layout.
-The pairs `(reachesLeft world, built world)` are exactly `DutyAssignment.Services.WarrantedComparison.crossed`; so
-`crossed_violation` there is `opposite_answers` on pairs, and `reversedOutlet` is agreement after negating one answer. -/
+/-- The answer of `reachesLeft` for the layout with the opposite outlet edge. -/
 def built (world : Bool) := reachesLeft (!world)
 
 theorem same_partition : Restates Set.univ reachesLeft built := by
@@ -76,8 +85,6 @@ theorem same_field : Field Set.univ reachesLeft = Field Set.univ built := by
 theorem opposite_answers (world : Bool) : reachesLeft world ≠ built world := by
   cases world <;> decide
 
-/-- Without a coupling premise, a plan that specifies the left outlet leaves both installed
-answers inhabited. This compares plans and installations on one family of pairs. -/
 theorem drawing_alone_leaves_installation_open :
     Field.Underdetermined {w : Bool × Bool | reachesLeft w.1 = true}
       (fun w => reachesLeft w.2) := by
@@ -89,7 +96,7 @@ namespace Cascade.Reference.Kinds.SuppliedMeaning.Candidacy
 
 open Cascade Cascade.Reference
 
-/-- The first description is anchored to A. The second may denote A, B, or nothing. -/
+/-- The only candidate of the first description is bearer 0.  The second may denote bearer 0, bearer 1, or nothing. -/
 def input : InputA := ⟨2, [[some 0], [some 0, some 1, none]], [], [], [], []⟩
 
 def situation (second : Option Nat) (bExists : Bool) : World where
@@ -125,16 +132,12 @@ theorem admitted (A : Atoms) (s : Option Nat) (e : Bool)
   · simp [input]
   · simp [input]
 
-/-- Fix all reference and attribute values and the entire supplier. B is listed in both
-cases; an unselected candidate may exist or fail to exist. -/
 theorem existence_varies (A : Atoms) :
     AdmissibleA A input (situation none false) ∧ AdmissibleA A input (situation none true) ∧
     (situation none false).ref = (situation none true).ref ∧
     (situation none false).ex 1 ≠ (situation none true).ex 1 :=
   ⟨admitted A _ _ (by decide) (by simp), admitted A _ _ (by decide) (by simp), rfl, by decide⟩
 
-/-- The reference layer's report language cannot detect this difference for any report or
-source policy. Its explicit existence formula can. -/
 theorem reports_agree_existence_formula_differs (A : Atoms) :
     (∀ (r : Report) (p : Policy),
       reportHolds (situation none false) r p ↔ reportHolds (situation none true) r p) ∧
@@ -146,8 +149,6 @@ theorem reports_agree_existence_formula_differs (A : Atoms) :
   · simp [fsemA, situation]
   · simp [fsemA, situation]
 
-/-- Fix the complete existence assignment and structural supplier. Vary which existing
-bearer the second description denotes. The co-reference answer changes. -/
 theorem coreference_varies (A : Atoms) :
     AdmissibleA A input (situation (some 0) true) ∧ AdmissibleA A input (situation (some 1) true) ∧
     (situation (some 0) true).ex = (situation (some 1) true).ex ∧
@@ -155,15 +156,12 @@ theorem coreference_varies (A : Atoms) :
   ⟨admitted A _ _ (by decide) (by simp), admitted A _ _ (by decide) (by simp), rfl,
    ⟨0, rfl, rfl⟩, by simp [corefA, situation]⟩
 
-/-- A proposed crossed case is inadmissible: the description selects an absent B. -/
 theorem cannot_denote_absent (A : Atoms) : ¬ AdmissibleA A input (situation (some 1) false) := by
   intro h
   have impossible := h.exist 1 1 (by decide) rfl
   exact Bool.noConfusion impossible
 
 open SuppliedMeaning in
-/-- Both organizational suppliers admit the very same world. Their bounded route answers
-for its anchored inlet bearer differ while all port placements stay fixed. -/
 theorem organization_varies :
     AdmissibleA (layout true).atoms input (situation (some 0) true) ∧
     AdmissibleA (layout false).atoms input (situation (some 0) true) ∧

@@ -4,8 +4,8 @@ import CascadeMemory.Records.Determination.FixedRecordValues
 # Two routes seen by two overlapping records: exclusions and improvements
 
 `Q0 = AB ∨ CD` is fixed by the records on `ABC` and `BCD` exactly when, with `B` and `C` both working, one of
-the four states of `(A, D)` is excluded: the remaining pairs then form a forest.  The exclusion may be forced by
-the numbers in the records (`Q0_determined_at_disjoint_overlap`).
+the four states of `(A, D)` is excluded (`Q0_determinedOn_iff`).  Records in which `B` and `C` never work together also
+fix it (`Q0_determined_at_disjoint_overlap`).
 
 When the improved installation is determined, the gain is determined iff the original is
 (`improvement_determined_iff`).  The gain from `Q0` to `Q1` has coefficient 1 on all four parts, so no records on
@@ -27,9 +27,9 @@ theorem Q0_determinedOn_iff (G : Set (Fin 4 → Bool)) :
     push Not at hn
     obtain ⟨f, hf, hQ⟩ := (recordsDetermineOn_iff G R2 Q0).1 h
     have h0 : ∀ a d d', f 0 ![a, true, true, d] = f 0 ![a, true, true, d'] := fun a d d' =>
-      hf 0 _ _ (by intro i hi; fin_cases i <;> first | rfl | exact absurd hi (by decide))
+      hf 0 (by intro i hi; fin_cases i <;> first | rfl | exact absurd hi (by decide))
     have h1 : ∀ a a' d, f 1 ![a, true, true, d] = f 1 ![a', true, true, d] := fun a a' d =>
-      hf 1 _ _ (by intro i hi; fin_cases i <;> first | rfl | exact absurd hi (by decide))
+      hf 1 (by intro i hi; fin_cases i <;> first | rfl | exact absurd hi (by decide))
     have e := fun a d => hQ _ (hn a d)
     simp only [Fin.sum_univ_two, qv, Q0] at e
     have a1 := e false false

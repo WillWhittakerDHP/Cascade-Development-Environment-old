@@ -3,14 +3,12 @@ import CascadeMemory.Language.Identifications.DistributiveEncoding
 /-!
 # Faithful encodings of identifications
 
-`no_distributive_encoding` excludes injective maps into a distributive lattice that carry merge and common
-refinement together.  On a well-ordered carrier, labelling every handle by the least member of its class is
-injective (`leastLabel_injective`); arbitrary labels are not, since renaming the classes keeps the identification
-(`Reference.Kinds.DegreesOfFreedom.labels_not_faithful`).  Merge alone is not obstructed: every join-semilattice has an injective map
-into a power set carrying joins to unions (`exists_merge_encoding`), and for identifications the cuts of the carrier are
-enough, since each identification is the meet of the two-block ones above it (`crosses_injective`, `crosses_sup`).
-So the obstruction bears on an inquiry only if common refinement must be carried as a lattice operation beside merge.
-Which question, operation or change of an inquiry about identity demands that is open.
+On a well-ordered carrier, labelling every handle by the least member of its class is injective on identifications
+(`leastLabel_injective`).  Every join-semilattice has an injective map into a power set carrying joins to unions
+(`exists_merge_encoding`).  For identifications the cuts of the carrier are enough: each identification is the meet of
+the two-block ones above it (`eq_iInf_cuts`), and sending it to the cuts that it crosses is injective and carries merge
+to union (`crosses_injective`, `crosses_sup`).  On three handles, three Booleans with pointwise "or" carry merge
+(`exists_merge_encoding_fin_three`).
 -/
 
 set_option autoImplicit false
@@ -61,7 +59,6 @@ theorem eq_iInf_cuts (r : Setoid α) : r = ⨅ C ∈ (crosses r)ᶜ, Setoid.ker 
 theorem crosses_injective : Function.Injective (crosses (α := α)) := fun r s h => by
   rw [eq_iInf_cuts r, h, ← eq_iInf_cuts s]
 
-/-- On three handles the three cuts suffice: three Booleans with pointwise "or" carry merge. -/
 theorem exists_merge_encoding_fin_three : ∃ φ : Setoid (Fin 3) → Fin 3 → Bool,
     Function.Injective φ ∧ ∀ r s, φ (r ⊔ s) = φ r ⊔ φ s := by
   classical

@@ -5,10 +5,10 @@ import CascadeMemory.Feedback.Balance.LowerSlope
 # Relaxation along a strictly increasing residual has a solution from every start
 
 For `G` continuous and strictly increasing with a zero `r`, the law `ds/dτ = -G s` has a solution on `[0, ∞)` with any
-initial value (`exists_relaxation`).  No Lipschitz bound is needed.  The solution is the inverse of the time
-`∫ dy / G y` taken to come down to `y`; where that time is bounded, as for `G y = √y` near `0`, the balance is reached
-in finite time and kept.  Under the certificate `c h < m` with a continuous target, the relaxation of the loop
-therefore exists from every start and approaches the balance at rate `m - c h` (`exists_loop_relaxation`).
+initial value (`exists_relaxation`).  From a start `s₀` above `r` it reaches `r` in finite time and stays there
+exactly when `1 / G` is integrable between `r` and `s₀` (`relaxation_eventually_eq_iff`).  Under the certificate
+`c h < m` with a continuous target, the relaxation of the loop exists from every start and approaches the balance at
+rate `m - c h` (`exists_loop_relaxation`).
 -/
 
 set_option autoImplicit false
@@ -100,6 +100,72 @@ theorem exists_relaxation (hc : Continuous G) (hm : StrictMono G) (hr : G r = 0)
   · obtain ⟨s, h0, hs⟩ := exists_relaxation_of_lt (G := fun y => -G (-y)) (hc.comp continuous_neg).neg
       (fun a b hab => neg_lt_neg (hm (neg_lt_neg hab))) (by simpa using hr) (neg_lt_neg h)
     exact ⟨fun τ => -s τ, by simp [h0], fun τ hτ => by simpa using! (hs τ hτ).fun_neg⟩
+
+theorem relaxation_eventually_eq_iff (hc : Continuous G) (hm : StrictMono G) (hr : G r = 0) (h₀ : r < s₀)
+    {s : ℝ → ℝ} (hs₀ : s 0 = s₀) (hs : ∀ τ, 0 ≤ τ → HasDerivAt s (-G (s τ)) τ) :
+    (∃ T, 0 ≤ T ∧ ∀ τ, T ≤ τ → s τ = r) ↔ IntervalIntegrable (fun y => (G y)⁻¹) MeasureTheory.volume r s₀ := by
+  have hsc : ContinuousOn s (Ici 0) := fun τ hτ => (hs τ hτ).continuousAt.continuousWithinAt
+  have hpos {y} (hy : r < y) : 0 < G y := hr ▸ hm hy
+  have hGi : ContinuousOn (fun y => (G y)⁻¹) (Ioi r) := hc.continuousOn.inv₀ fun y hy => (hpos hy).ne'
+  have hint {y} (hy : r < y) : IntervalIntegrable (fun y => (G y)⁻¹) MeasureTheory.volume y s₀ :=
+    (hGi.mono (ordConnected_Ioi.uIcc_subset hy h₀)).intervalIntegrable
+  -- the distance to `r` does not increase, so a solution that reaches `r` stays there
+  have hanti : AntitoneOn (fun τ => (s τ - r) ^ 2) (Ici 0) := by
+    refine antitoneOn_of_deriv_nonpos (convex_Ici 0) ((hsc.sub continuousOn_const).pow 2)
+      (fun τ hτ => (((hs τ (interior_subset hτ)).sub_const r).pow 2).differentiableAt.differentiableWithinAt)
+      fun τ hτ => ?_
+    have hd := ((hs τ (interior_subset hτ)).sub_const r).fun_pow 2
+    rw [hd.deriv]
+    have : 0 ≤ (s τ - r) * G (s τ) := by
+      rcases le_total r (s τ) with h | h
+      · exact mul_nonneg (sub_nonneg.2 h) (hr ▸ hm.monotone h)
+      · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 h) (hr ▸ hm.monotone h)
+    norm_num
+    linarith
+  have hstay {a b} (ha : 0 ≤ a) (hab : a ≤ b) (h : s a = r) : s b = r := by
+    have := hanti ha (ha.trans hab) hab
+    simp only [h, sub_self] at this
+    exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by simpa using this) (sq_nonneg _)))
+  have hhit {x τ} (hx : 0 ≤ x) (hxτ : x ≤ τ) (h : s x ≤ r) : s τ = r := by
+    obtain ⟨a, ha, e⟩ := intermediate_value_Icc' hx (hsc.mono Icc_subset_Ici_self) ⟨h, hs₀ ▸ h₀.le⟩
+    exact hstay ha.1 (ha.2.trans hxτ) e
+  -- until then the time taken to come down to `s τ` is the integral of `1 / G`
+  have htime {τ} (hτ : 0 ≤ τ) (h : r < s τ) : ∫ y in s τ..s₀, (G y)⁻¹ = τ := by
+    have hgt {x} (hx : x ∈ uIcc 0 τ) : r < s x := by
+      rw [uIcc_of_le hτ] at hx
+      by_contra! hle
+      exact h.ne' (hhit hx.1 hx.2 hle)
+    have hsub : uIcc 0 τ ⊆ Ici 0 := by rw [uIcc_of_le hτ]; exact Icc_subset_Ici_self
+    have := intervalIntegral.integral_comp_mul_deriv' (g := fun y => (G y)⁻¹) (fun x hx => hs x (hsub hx))
+      (hc.comp_continuousOn (hsc.mono hsub)).neg (hGi.mono (image_subset_iff.2 fun x hx => hgt hx))
+    rw [intervalIntegral.integral_congr (g := fun _ => (-1 : ℝ)) fun x hx => by
+      simp [(hpos (hgt hx)).ne'], hs₀] at this
+    rw [intervalIntegral.integral_symm, ← this]
+    simp
+  constructor
+  · rintro ⟨T, hT, h⟩
+    obtain ⟨u, -, hu, hlim⟩ := exists_seq_strictAnti_tendsto' h₀
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le h₀.le]
+    refine MeasureTheory.integrableOn_Ioc_of_intervalIntegral_norm_bounded_left (I := T)
+      (fun n => (intervalIntegrable_iff_integrableOn_Ioc_of_le (hu n).2.le).1 (hint (hu n).1)) hlim
+      (.of_forall fun n => ?_)
+    obtain ⟨τ, hτ, e⟩ := intermediate_value_Icc' hT (hsc.mono Icc_subset_Ici_self)
+      ⟨(h T le_rfl).trans_le (hu n).1.le, hs₀ ▸ (hu n).2.le⟩
+    have ht := htime hτ.1 (e ▸ (hu n).1)
+    rw [e, intervalIntegral.integral_of_le (hu n).2.le] at ht
+    rw [MeasureTheory.setIntegral_congr_fun measurableSet_Ioc fun y hy =>
+      Real.norm_of_nonneg (inv_pos.2 (hpos ((hu n).1.trans hy.1))).le, ht]
+    exact hτ.2
+  · intro hi
+    have hnn {y} (hy : r ≤ y) : 0 ≤ (G y)⁻¹ := inv_nonneg.2 (hr ▸ hm.monotone hy)
+    have h0 : 0 ≤ ∫ y in r..s₀, (G y)⁻¹ := intervalIntegral.integral_nonneg h₀.le fun y hy => hnn hy.1
+    refine ⟨(∫ y in r..s₀, (G y)⁻¹) + 1, by linarith, fun τ hτ => ?_⟩
+    have hτ0 : 0 ≤ τ := by linarith
+    rcases le_or_gt (s τ) r with h | h
+    · exact hhit hτ0 le_rfl h
+    have hadd := intervalIntegral.integral_add_adjacent_intervals (hi.trans (hint h).symm) (hint h)
+    have hn := intervalIntegral.integral_nonneg (μ := MeasureTheory.volume) h.le fun y hy => hnn hy.1
+    linarith [htime hτ0 h]
 
 theorem exists_loop_relaxation {pool tgt : ℝ → ℝ} {m c h : ℝ} (hS : SlopeAgg pool m) (hc : Continuous tgt)
     (hd : DownSlope tgt c) (hh : 0 ≤ h) (hgain : c * h < m) (u s₀ : ℝ) :

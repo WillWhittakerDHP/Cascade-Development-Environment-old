@@ -6,18 +6,18 @@ import CascadeMemory.Inquiry.Horizons.FiniteSurvival
 
 Let `Q e i` say that program `e` has halted within `i` steps.  Add countdowns to two systems: one that runs on as long
 as `e` has not halted, and one whose start picks once a stage `i`, which can hold exactly if `e` has halted by then.
-By `FiniteSurvival.stages` and `FiniteSurvival.atLimit` their horizons and the limit of these do not depend on `e`, and
-a countdown is in a given horizon by a comparison of two numbers.  Yet the start of the first is viable exactly when `e`
-never halts, and that of the second exactly when `e` halts.
+By `FiniteSurvival.stages` and `FiniteSurvival.atLimit` their horizons and the limit of these do not depend on `e`.
+Yet the start of the first is viable exactly when `e` never halts (`start_mem_V_running`), and that of the second
+exactly when `e` halts (`start_mem_V_holding`).
 
-That a program never halts is not recursively enumerable.  So over any indexed class containing both systems for every
+That a program never halts is not recursively enumerable, and halting within a given number of steps is computable
+(`halting_computable_not_rePred`, for programs coded by `ℕ` and run on input `0`).  For every `Q` such that
+`¬ ∃ i, Q e i` is not recursively enumerable in `e`, over any indexed class containing both systems for every
 `e`, with their indices computable from `e`, a recursively enumerable set of true verdicts on viability omits a true
-positive and a true negative one (`exists_uncertified_start`).  Such sets are what certificate schemes certify:
-`certified_iff_rePred` says so for systems with states and choices in `ℕ`, and applies here once `ℕ ⊕ ℕ` is coded by
-`ℕ`. The two systems are computably presented before the countdowns are added (`computablyPresented`), and the
-countdowns add only decidable comparisons of numbers.  The same holds for verdicts on the answers of viable states to
-the question whether a state is the start (`exists_uncertified` with `image_eq_start`), though both answers are
-present at every horizon.
+positive and a true negative one (`exists_uncertified_start`).
+The two systems are computably presented before the countdowns are added (`computablyPresented`).  Both answers to
+the question whether a state is the start are present at every horizon, and the positive one is given by a viable state
+iff the start is viable (`image_eq_start`).
 -/
 
 set_option autoImplicit false
@@ -74,6 +74,20 @@ theorem computablyPresented {Q : ℕ → ℕ → Prop} (hQ : ComputablePred fun 
   · exact (Primrec.or.to_comp.comp (heq.comp hs (.const 0)) (Primrec.and.to_comp.comp
       (heq.comp hs (Computable.succ.comp .snd)) hq)).of_eq fun _ => by
       rw [Bool.eq_iff_iff, decide_eq_true_iff]; simp [holding]
+
+theorem halting_computable_not_rePred :
+    let Q : ℕ → ℕ → Prop := fun e i => (Nat.Partrec.Code.evaln i (Denumerable.ofNat Nat.Partrec.Code e) 0).isSome
+    (ComputablePred fun x : ℕ × ℕ => Q x.1 x.2) ∧ ¬ REPred fun e => ¬ ∃ i, Q e i := by
+  refine ⟨Computable.computablePred ?_, fun h => ComputablePred.halting_problem_not_re 0 ?_⟩
+  · simpa using (Primrec.option_isSome.comp (Nat.Partrec.Code.primrec_evaln.comp
+      ((Primrec.snd.pair ((Primrec.ofNat _).comp .fst)).pair (.const 0)))).to_comp
+  · have hc : REPred fun c : Nat.Partrec.Code => ¬ ∃ i,
+        (Nat.Partrec.Code.evaln i (Denumerable.ofNat Nat.Partrec.Code (Encodable.encode c)) 0).isSome :=
+      Partrec.comp h Computable.encode
+    refine hc.of_eq fun c => not_congr ?_
+    simp only [Denumerable.ofNat_encode, Part.dom_iff_mem, Nat.Partrec.Code.evaln_complete,
+      Option.isSome_iff_exists]
+    exact exists_comm
 
 theorem exists_uncertified {α β : Type} [Primcodable α] [Primcodable β] {p : α → Prop}
     (hp : ¬ REPred fun e => ¬ p e) {W : β → Prop} {a b : α → β} (ha : Computable a) (hb : Computable b)

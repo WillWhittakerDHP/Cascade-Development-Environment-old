@@ -1,12 +1,12 @@
 import CascadeMemory.Answer.Field.Realization
 
 /-!
-# The last supplier: withdrawal that removes `no` is not restriction
+# Withdrawing the last supplier is not a restriction
 
 Outcomes of a diagnostic question, with `uninterpreted` as a value. If withdrawing the last
 supplier `A` turned the field `{no}` into `{uninterpreted}`, no carrier, readout and premises
 present the two fields by restriction (`Support.fam`): restriction can only add outcomes on
-withdrawal (`Support.field_anti`). Whatever withdrawal took away was not a case of the family.
+withdrawal (`Support.field_anti`).
 -/
 
 namespace Cascade.Answer.Field.Realization.Withdrawal
@@ -24,8 +24,8 @@ theorem withdrawal_not_restriction {M P : Type} (base : Set M) (prem : P → M �
   have := h (Set.mem_singleton Outcome.no)
   simp at this
 
-/-- What *is* compatible with restriction: the outcome `uninterpreted` joins `no` on withdrawal.
-The fields `{no}` at `{a}` and `{no, uninterpreted}` at `∅` are realized (by `realize`). -/
+/-- The outcome `uninterpreted` joins `no` when the one supplier is withdrawn: the field is `{no}` with it and
+`{no, uninterpreted}` without. -/
 def lastSupplierField (S : Set Unit) : Set Withdrawal.Outcome :=
   {o | o = Outcome.no ∨ (() ∉ S ∧ o = Outcome.uninterpreted)}
 

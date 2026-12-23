@@ -1,50 +1,26 @@
 import CascadeMemory.Reports.FaultLedger.Ledger
 
 /-!
-# Where the order of arrival enters an inquiry
+# Effects of the order of arrival in an inquiry
 
 Reports arrive one at a time.  What has arrived may decide
 
 * which act is performed next (`next`), and the act may disturb what later acts read (`eff`);
 * under which law a reading is filed (`law`);
-* how a report is filed (`rep`): with which source it is labelled, as when messages delivered together could fail
-  together, and whether it still counts, as when an earlier report on the same day prevails.
+* how a report is filed (`rep`): with which source it is labelled, and by which histories it is violated.
 
-`entries` runs the inquiry and `file` gives the labelled reports and readings for the fault ledger.  The laws and the way
-of filing are arguments of `file`, so a finished inquiry can be filed again with others, say after a report or a law is
-withdrawn.  The acts cannot be chosen again.  When reports and readings are filed in a way that ignores the order, two
-arrival orders of the same reports give the same ledger if the same acts were performed with the same results
-(`ledger_eq_of_performed_perm`), and so the same best explanations and answers, now and after any further reports
-(`future_of_ledger_eq`).  So an order effect that remains under such a filing shows that other acts were performed or gave
-other results; and if the same acts gave the same results, an order effect comes from the filing.  This separates only
-the acts and their results from the filing as a whole.  An effect that disappears on refiling may still be due to the
-acts, since the new laws may not charge the readings that differ.
+`entries` runs the inquiry and `file` gives the labelled reports and readings for the fault ledger.
 
-`exists_cause_of_charge` separates the causes, also when several act together, one charge at a time.  If a source is
-charged at a history under one order and not under the other, then
-
-* a report that charged it is given another source (its label), or is not counted as violated there (it gives way to
-  another report), under the other order; or
-* a reading that charged it is missing under the other order (another act, or another result), or is filed there under a
-  law that agrees with it.
-
-Ledgers are equal exactly when the charges are (`OrderEffects.ledger_eq_iff_violSrc_eq`), so every order effect in the
-ledger comes with such a charge, under one order or the other.  A charge may be lost for several of these reasons at once,
-and a changed charge need not change the answer.
-
-## What the answers show
-
-The answers show less than the file.  Even when each report has a fixed price, whatever its label, labels that depend on
-the order cannot be told from a rule that keeps the labels fixed and lets some reports give way: for each rule of the
-first kind there is one of the second with the same costs, and so the same answers, after every list of distinct reports,
-so in every order and as further reports arrive (`exists_conflict_rule_of_labels`, for inquiries without acts).
-Updates that respect adding a constant to all costs exclude some readers that forget
-(`Cascade.Answer.Field.Persistence.exists_shift_reader_iff`), which is another matter.
-
-Open: which restrictions on `next`, `law` and `rep` let the four causes (the choice of acts, a late law, reports giving
-way, labels) be separated by the answers across arrival orders and continuations when several operate together.  Prices
-fixed by the costs of the sources do not separate the last two when the price of a report does not depend on its label;
-whether they help otherwise, and what must be required of the rule by which reports give way, is not settled here.
+* When reports and readings are filed in a way that ignores the order, two arrival orders of the same reports give the
+  same ledger if the same acts were performed with the same results (`ledger_eq_of_performed_perm`), and so the same
+  best explanations and answers after any further reports (`future_of_ledger_eq`).
+* If a source is charged at a history under one order and not under the other (`exists_cause_of_charge`), then a report
+  that charged it is given another source, or is not violated there, under the other order; or a reading that charged it
+  is missing under the other order, or is filed there under a law that agrees with it.  Ledgers are equal exactly when
+  the charges are (`OrderEffects.ledger_eq_iff_violSrc_eq`).
+* In an inquiry without acts, suppose that each report has a fixed price whatever its label.  For each rule of labelling
+  that depends on the order there is one that keeps the labels fixed and lets some reports not count as violated, with
+  the same costs after every list of distinct reports (`exists_conflict_rule_of_labels`).
 -/
 
 set_option autoImplicit false

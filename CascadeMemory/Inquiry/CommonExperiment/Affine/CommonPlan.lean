@@ -6,23 +6,24 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Choose
 
 /-!
-# A common feedback experiment for a finite family of affine obstructions
+# A common feedback experiment for a family of affine obstructions
 
-A history begins with a reading. Each subsequent round adds one real command
-and a reading in a real vector space. A predicate on complete histories lists
-the transcripts still compatible with one objection to identification, for
-example two different arrangements, each with its own unknown initial state.
+A history begins with a reading, and each round adds a real command and a reading in a real vector space.  A predicate
+on complete histories, an obstruction, holds of the records to be avoided.  It is flat if it is closed under affine
+combinations of histories (`Flat`).
 
-We use the ambient affine relation, before restricting commands to S. An
-experimenter can issue any command in the same sufficiently large S at every round.
-There is no continuity, measurability or computational restriction on choices.
+If `S` still has a command after each obstruction excludes one value (`Wide`; more distinct settings than obstructions
+suffice, `wide_of_more`), one plan with commands in `S` avoids a family of flat obstructions exactly when each is
+avoided by some plan with real commands (`common_plan`).  Plans are arbitrary functions of the past, with no condition
+of continuity, measurability or computability.
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
 
 variable {Y : Type} [AddCommGroup Y] [Module ℝ Y]
 
-/-- The first reading can be constant if there is no preliminary observation. -/
+/-- Histories of `n` rounds: a first reading, then a command and a reading at each round.  The first reading can be
+constant if there is no preliminary observation. -/
 def Hist (Y : Type) : ℕ → Type
   | 0 => Y
   | n + 1 => Hist Y n × ℝ × Y
@@ -54,10 +55,7 @@ theorem blend_self (h : Hist Y n) (t : ℝ) : blend n t h h = h := by
     change (blend n t h h, (1 - t) * u + t * u, (1 - t) • y + t • y) = (h, u, y)
     rw [ih, ← add_mul, ← add_smul, sub_add_cancel, one_mul, one_smul]
 
-/-- The last command cannot prevent some return reading from keeping P live.
-This is the predecessor of the discriminating kernel (for every input some reply, as in
-`Cascade.ChoiceSystem.Viability.FormedPresents.Inv`), taken on histories; `trapped` iterates it over a
-finite horizon and adds an existential first reading. -/
+/-- After `h`, every command in `S` has some reply with which `P` holds. -/
 def back (S : Set ℝ) (P : Hist Y (n + 1) → Prop) (h : Hist Y n) : Prop :=
   ∀ u ∈ S, ∃ y : Y, P (h, u, y)
 
@@ -71,8 +69,6 @@ theorem flat_back {S : Set ℝ} {P : Hist Y (n + 1) → Prop}
   change P (blend n t h k, (1 - t) * u + t * u, (1 - t) • y + t • z) at hz'
   rwa [← add_mul, sub_add_cancel, one_mul] at hz'
 
-/-- At a fixed prefix, two distinct commands with possible replies suffice
-to supply a reply at every real command. -/
 theorem two_commands {S : Set ℝ} {P : Hist Y (n + 1) → Prop}
     (hp : Flat P) (h : Hist Y n) {u v : ℝ} (hne : u ≠ v)
     (hu : ∃ y : Y, P (h, u, y)) (hv : ∃ z : Y, P (h, v, z)) :
@@ -93,8 +89,7 @@ theorem two_commands {S : Set ℝ} {P : Hist Y (n + 1) → Prop}
 
 variable {ι : Type} {S : Set ℝ}
 
-/-- Whatever single value each obstruction excludes, an available command
-remains. With m obstructions any m+1 distinct settings suffice. -/
+/-- Whatever single value each obstruction excludes, a command in `S` remains. -/
 def Wide (ι : Type) (S : Set ℝ) : Prop :=
   ∀ f : ι → ℝ, ∃ u ∈ S, ∀ i, u ≠ f i
 
@@ -114,8 +109,6 @@ theorem wide_of_more [Fintype ι] {J : Type} [Fintype J]
     exact inj ((hg a).trans ((congrArg f hab).trans (hg b).symm))
   exact Nat.not_le.mpr more (Fintype.card_le_of_injective g gi)
 
-/-- A union that can answer every command from S at this prefix has a
-single member that can answer every real command at this prefix. -/
 theorem back_union (hs : Wide ι S) (P : ι → Hist Y (n + 1) → Prop)
     (hp : ∀ i, Flat (P i)) (h : Hist Y n) :
     back S (fun r => ∃ i, P i r) h ↔ ∃ i, back Set.univ (P i) h := by
@@ -145,8 +138,6 @@ def trapped (S : Set ℝ) : (n : ℕ) → (Hist Y n → Prop) → Prop
   | 0, P => ∃ y : Y, P y
   | n + 1, P => trapped S n (back S P)
 
-/-- If every feedback experiment restricted to S can end in some obstruction,
-one fixed obstruction can defeat every feedback experiment even with all real commands. -/
 theorem trapped_union (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     (hp : ∀ i, Flat (P i)) :
     trapped S n (fun r => ∃ i, P i r) ↔ ∃ i, trapped Set.univ n (P i) := by
@@ -218,8 +209,6 @@ theorem avoids_iff (hne : S.Nonempty) (P : Hist Y n → Prop) :
       subst u
       exact hf h hh y
 
-/-- A single plan using the menu S works exactly when each objection
-can be met by its own plan with arbitrary real commands. -/
 theorem common_plan (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     (hp : ∀ i, Flat (P i)) :
     Avoids S (fun r => ∃ i, P i r) ↔ ∀ i, Avoids Set.univ (P i) := by

@@ -5,15 +5,12 @@ import Mathlib.Order.Compare
 import Mathlib.Tactic.Linarith
 
 /-!
-# Which uses of a ratio are carried by named comparison facts
+# Queries about a ratio that named comparison facts answer
 
 The named facts compare two readings, `x` and a positive `y`, with finitely many stipulated proportions: `x` is below,
-at or above `c * y`. A query about the ratio is carried by them exactly when it answers alike for ratios that compare
-alike with every stipulated proportion. The value of the ratio is not such a query. Whether the uses of ratios met in
-practice all fall in this class is not decided here.
-
-This concerns one pair of readings. Facts about several pairs are not independent: `x = c * y` and `y = d * z` force
-`x = c * d * z`. Which laws suffice for the facts about several pairs is not settled here.
+at or above `c * y`. They answer a query about the ratio exactly when the query answers alike for ratios that compare
+alike with every stipulated proportion (`ratio_query_named_iff`). They do not give the value of the ratio
+(`ratio_value_not_named`).
 -/
 
 set_option autoImplicit false

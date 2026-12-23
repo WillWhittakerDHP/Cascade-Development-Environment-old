@@ -1,14 +1,13 @@
 import CascadeMemory.Form.Splits.ProfileTrees
 
 /-!
-# Combining least messages: order and restricted partners
+# Response profiles at a node: order and restricted partners
 
 Order response profiles pointwise by any order on the outcomes.  Raising the profiles of a node's
 finitely many children raises the profile of the node (`node_profile_mono`), so the combining maps of
-`node_profile_factors` are monotone, and allowing monotone combiners only excludes none of the least
-profile messages.  `node_profile_congr` is the case of equality.
+`node_profile_factors` are monotone.  `node_profile_congr` is the case of equality.
 
-Now let only the pairs in `Γ` of a node state and an exterior be admitted, and compare two states of a
+Let only the pairs in `Γ` of a node state and an exterior be admitted, and compare two states of a
 child only where both are admitted.  The comparison still passes to the node at an exterior with which
 every mixture of the two node states is admitted (`node_outcome_rel`).  So messages of the children that
 are adequate one at a time are adequate together when admitted states with the same messages have only

@@ -30,7 +30,7 @@ variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 def AgreeOn (s : Set ι) (x y : ∀ i, X i) : Prop := ∀ i ∈ s, x i = y i
 
 
-/-- The hull. -/
+/-- The local hull: every window of `x` agrees with some member of `D`. -/
 def H (D : Set (∀ i, X i)) : Set (∀ i, X i) := {x | ∀ j, ∃ d ∈ D, AgreeOn (u j) x d}
 
 /-- A predicate reads only the window `s`. -/
@@ -48,7 +48,6 @@ theorem proj_eq_iff (s : Set ι) (x y : ∀ i, X i) :
 
 theorem subset_hull (D : Set (∀ i, X i)) : D ⊆ H u D := fun x hx _ => ⟨x, hx, fun _ _ => rfl⟩
 
-/-- **Same window projections.** -/
 theorem proj_hull (D : Set (∀ i, X i)) (j : J) :
     Glue.Windows.JoinDependency.res (u j) '' H u D = Glue.Windows.JoinDependency.res (u j) '' D := by
   apply Set.Subset.antisymm
@@ -57,7 +56,6 @@ theorem proj_hull (D : Set (∀ i, X i)) (j : J) :
     exact ⟨d, hd, ((proj_eq_iff _ _ _).2 hxd).symm⟩
   · exact Set.image_mono (subset_hull u D)
 
-/-- **Greatest**: any family with window projections inside those of `D` lies in `H D`. -/
 theorem hull_greatest (D E : Set (∀ i, X i))
     (hE : ∀ j, Glue.Windows.JoinDependency.res (u j) '' E ⊆ Glue.Windows.JoinDependency.res (u j) '' D) :
     E ⊆ H u D := by
@@ -72,7 +70,6 @@ theorem hull_localConj (D : Set (∀ i, X i)) : LocalConj u (H u D) := by
   · rintro ⟨d, hd, h⟩; exact ⟨d, hd, fun i hi => (hxy i hi).symm.trans (h i hi)⟩
   · rintro ⟨d, hd, h⟩; exact ⟨d, hd, fun i hi => (hxy i hi).trans (h i hi)⟩
 
-/-- **Least**: every window-local conjunction containing `D` contains `H D`. -/
 theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E) : H u D ⊆ E := by
   obtain ⟨P, hP, hEq⟩ := hE
   intro x hx
@@ -80,10 +77,6 @@ theorem hull_least (D E : Set (∀ i, X i)) (hE : LocalConj u E) (hDE : D ⊆ E)
   obtain ⟨d, hd, hxd⟩ := hx j
   exact (hP j x d hxd).2 ((hEq d).1 (hDE hd) j)
 
-/-- **Relative presentation test.**  Read `Γ` as the behaviour of a plant and `C ∩ Γ` as a desired behaviour: the
-latter is obtained by adding laws that each read one window iff the hull adds nothing to it within `Γ`.  This is a
-static model of decentralized control by interconnection; a correspondence with canonical controllers of behavioural
-systems theory is an unverified analogy.  Latent variables and a restricted stock of laws are in `LatentVariables`. -/
 theorem relLocal_iff (Γ C : Set (∀ i, X i)) :
     (∃ P : J → (∀ i, X i) → Prop, (∀ j, ReadsOnly (u j) (P j)) ∧ ∀ x ∈ Γ, x ∈ C ↔ ∀ j, P j x) ↔
       Γ ∩ H u (C ∩ Γ) = C ∩ Γ := by
@@ -113,7 +106,6 @@ def win : Bool → Set (Fin 3)
   | false => {0, 1}
   | true => {1, 2}
 
-/-- **The hull is the whole cube**, though `D` is not. -/
 theorem hull_univ : H win D = Set.univ := by
   ext x
   simp only [Set.mem_univ, iff_true]
@@ -133,8 +125,6 @@ theorem D_ne_univ : D ≠ Set.univ := by
   have : (![true, false, false] : Cfg) ∈ D := h ▸ Set.mem_univ _
   simp [D] at this
 
-/-- The window projections of `D` and of the whole cube coincide: the local data have a joint
-realization (`D`) but do not determine it. -/
 theorem same_projections (j : Bool) : Glue.Windows.JoinDependency.res (win j) '' D =
     Glue.Windows.JoinDependency.res (win j) '' (Set.univ : Set Cfg) := by
   rw [← hull_univ, proj_hull]

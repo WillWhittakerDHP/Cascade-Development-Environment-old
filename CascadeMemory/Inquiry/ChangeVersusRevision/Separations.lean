@@ -12,8 +12,7 @@ import Mathlib.Data.Set.Card
 * Under a fixed law the present determines the past exactly when the law is backward-deterministic
   (`present_injective_iff`).
 * Both history attributions of `Examples.BookTable.present_forgets_past` are lawful under `onlyBook`, since the identity
-  law is contained in it.  So that example is already an instance of the failure in `present_sufficient_iff` for one
-  fixed law (`Examples.BookTable.present_forgets_past_fixed_law`).
+  law is contained in it (`Examples.BookTable.present_forgets_past_fixed_law`).
 -/
 
 set_option autoImplicit false
@@ -31,7 +30,6 @@ theorem intended_not_injective {W : Type} [DecidableEq W] (a b c : W) (hab : a �
       exact hac (hk (by simp [hab, Ne.symm hbc]))
     · exact hab (hk (by simp [ha, hb]))
 
-/-- A Boolean view isolates at most one point of a set with at least three points. -/
 theorem bool_isolates_unique {W ι : Type} (S : Set W) (v : ι → W → Bool) (h3 : 2 < S.ncard)
     (i : ι) (x y : W) (hx : x ∈ S) (hy : y ∈ S)
     (hix : ∀ w' ∈ S, v i w' = v i x → w' = x) (hiy : ∀ w' ∈ S, v i w' = v i y → w' = y) :
@@ -76,8 +74,6 @@ end Cascade.Organization.Views
 
 namespace Cascade.Inquiry.ChangeVersusRevision
 
-/-- With `present_sufficient_iff`: under a fixed law, the present determines the effect of every ground about the past
-iff it determines the past. -/
 theorem present_injective_iff {W : Type} (τ : W → W → Prop) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ → H' ⊆ lawful τ → present H = present H' → H = H') ↔
       (∀ w v w', τ w w' → τ v w' → w = v) := by

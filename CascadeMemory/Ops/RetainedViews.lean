@@ -1,15 +1,18 @@
 import CascadeMemory.Ops.ConeViews
 
 /-!
-# One bridge from a request to any retained view
+# The answers of a request on a retained view
 
 A list of retained edges with the same bounded gated walks between the two candidate regions as the edges left by
-context settlement gives the link meaning of a request in every admissible world where the compiled gates agree
-(`linkSem_iff_routeG_of_walks`).  If also every description on a retained gate has a fixed bearer and the free literals
-are isolated from them, the possible answers are those of the view, over the masks of any list of the retained gates'
-variables (`possible_iff_of_view`).  The order of that list gives the mask its meaning and is otherwise free.
-`Ops.possible_iff` is the instance at the route cone and `Combined.Public.possible_iffT` the one at the combined cone,
-whose evaluator caps the rounds of reach.
+context settlement (`SameWalks`) gives the link meaning of a request in every admissible world where the compiled gates
+agree (`linkSem_iff_routeG_of_walks`).  Both cones have these walks (`Reduce.gwalk_cone_iff`,
+`Combined.gwalk_tcone_iff`), and so does every list between the supported edges and all of them
+(`ConeViews.gwalk_iff_of_supported`).
+
+If also every description on a retained gate has a fixed bearer and the free literals are isolated from them, the
+possible answers are those of the view, over the masks of any list of the retained gates' variables, in any order
+(`possible_iff_of_view`).  `Ops.possible_iff` is the instance at the route cone and `Combined.Public.possible_iffT` the
+one at the combined cone, whose evaluator caps the rounds of reach.
 
 The combined cone has no more variables than the route cone (`length_UT_le`).
 -/
@@ -41,8 +44,7 @@ theorem length_UT_le (I : Input) (sh : Shape) : (UT I sh).length ≤ (Uof I sh).
 variable {I : Input} {sh : Shape} {h : Array ℕ} {es : List GEdge}
 
 /-- The retained edges `es` have, in the world `W`, the same gated walks of at most `sh.ℓ` steps between the two
-candidate regions as the settled edges.  Both cones do (`Reduce.gwalk_cone_iff`, `Combined.gwalk_tcone_iff`), and so
-does every list between the supported edges and all of them (`ConeViews.gwalk_iff_of_supported`). -/
+candidate regions as the settled edges. -/
 def SameWalks (I : Input) (sh : Shape) (es : List GEdge) (W : World) : Prop :=
   ∀ a ∈ regList I sh sh.x, ∀ z ∈ regList I sh sh.y, ∀ k ≤ sh.ℓ,
     GWalk W I.org.n es k a z ↔ GWalk W I.org.n (es1 I sh) k a z

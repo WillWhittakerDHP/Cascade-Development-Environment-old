@@ -5,11 +5,11 @@ import CascadeMemory.Withdrawal.Cuts.Composition
 /-!
 # Supports by source
 
-Let every premise have one source, and let withdrawing sources withdraw all their premises.  When each member of an upper
-family `U` contains a minimal one, as on a finite catalogue, the sets of sources whose premises suffice are those that
-contain the sources of some minimal member (`lift_wholeSource_eq_generated`).  So the supports by source are the minimal
-sets among the images of the supports, and a withdrawal of sources is destructive iff it meets all these images
-(`dies_wholeSource_iff`).
+Let every premise have one source, and let withdrawing sources withdraw all their premises.  When each member of an
+upper family `U` contains a minimal one, as on a finite catalogue, the sets of sources whose premises suffice are
+those that contain the sources of some minimal member (`lift_wholeSource_eq_generated`).  So the supports by source are
+the minimal sets among the images of the supports, and a withdrawal of sources is destructive iff it meets all these
+images (`dies_wholeSource_iff`).
 -/
 
 set_option autoImplicit false
@@ -23,7 +23,8 @@ variable {C S : Type} {src : C → S} {U : Set (Set C)}
 theorem lift_wholeSource_eq_generated (hU : IsUpperSet U) (hc : MinComplete U Set.univ) :
     lift (wholeSource src) U = Generated ((src '' ·) '' minimals U) := by
   ext T
-  simp only [lift, wholeSource, Generated, Set.mem_preimage, Set.exists_mem_image, Set.mem_setOf_eq, Set.image_subset_iff]
+  simp only [lift, wholeSource, Generated, Set.mem_preimage, Set.exists_mem_image, Set.mem_setOf_eq,
+    Set.image_subset_iff]
   refine ⟨fun h => ?_, fun ⟨P, hP, h⟩ => hU h hP.1⟩
   obtain ⟨P, h, hP⟩ := hc _ (Set.subset_univ _) h
   exact ⟨P, (Inquiry.RestrictionFutures.MeetFutures.isGround_iff_minimal _ _).1 hP, h⟩

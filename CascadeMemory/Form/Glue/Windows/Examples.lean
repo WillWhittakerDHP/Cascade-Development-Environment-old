@@ -32,10 +32,9 @@ variable {ι : Type*} {P V : Type} (U : ι → Set P)
 def wr {S : Type} (pt : S → P → V) : ∀ i, S → (U i → V) := fun i s =>
   JoinDependency.res (V := fun _ => V) (U i) (pt s)
 
-/-- Overlap agreement of a family of window-local sets.  For attainable families on a carrier it is a weaker
-demand than join-consistency (`OverlapAgreement.overlapAgree_of_joinConsistent`): the declared overlap can forget a
-correlation that the carrier has between coordinates private to the two windows, as in `eHex_overlapAgree`,
-`eHex_not_realized` and `hex_join_glues`. -/
+/-- Every reading in `e i` agrees on `U i ∩ U j` with some reading in `e j`.  For attainable families on a carrier
+join-consistency implies this (`OverlapAgreement.overlapAgree_of_joinConsistent`), and not conversely
+(`eHex_overlapAgree`, `eHex_not_realized`, `hex_join_glues`). -/
 def OverlapAgree (e : ∀ i, Set (U i → V)) : Prop :=
   ∀ i j, ∀ a ∈ e i, ∃ b ∈ e j, ∀ p (hi : p ∈ U i) (hj : p ∈ U j), a ⟨p, hi⟩ = b ⟨p, hj⟩
 
@@ -45,7 +44,6 @@ theorem wr_eq_iff {S : Type} (pt : S → P → V) (k : ι) (s t : S) :
     wr U pt k s = wr U pt k t ↔ ∀ p, p ∈ U k → pt s p = pt t p :=
   ⟨fun h p hp => congrFun h ⟨p, hp⟩, fun h => funext fun p => h p p.2⟩
 
-/-- Overlap agreement for families given as images of sets of points. -/
 theorem overlapAgree_image_iff {S : Type} (pt : S → P → V) (G : ι → Set S) :
     OverlapAgree U (fun i => wr U pt i '' G i) ↔
       ∀ i j, ∀ s ∈ G i, ∃ t ∈ G j, ∀ p, p ∈ U i → p ∈ U j → pt s p = pt t p := by
@@ -63,7 +61,6 @@ theorem mem_image_wr_iff {S : Type} (pt : S → P → V) (G : Set S) (k : ι) (s
   · rintro ⟨u, hu, h⟩; exact ⟨u, hu, (wr_eq_iff ..).mp h⟩
   · rintro ⟨u, hu, h⟩; exact ⟨u, hu, (wr_eq_iff ..).mpr h⟩
 
-/-- Membership in `C(e)` for families given as images of sets of points. -/
 theorem mem_CR_image_iff {S : Type} (pt : S → P → V) (G : ι → Set S) (s : S) :
     s ∈ CR (wr U pt) Set.univ (fun i => wr U pt i '' G i) ↔
       ∀ k, ∃ t ∈ G k, ∀ p, p ∈ U k → pt t p = pt s p := by
@@ -75,8 +72,6 @@ theorem mem_CR_image_iff {S : Type} (pt : S → P → V) (G : ι → Set S) (s :
     obtain ⟨t, ht, hts⟩ := h k
     exact ⟨t, ht, (wr_eq_iff ..).mpr hts⟩
 
-/-- If agreement of two points on any overlap `U k ∩ U l` forces equality, every attainable
-overlap-agreeing family is realized. -/
 theorem realized_of_overlap_determines {S : Type} (pt : S → P → V)
     (hdet : ∀ k l (s t : S), (∀ p, p ∈ U k → p ∈ U l → pt s p = pt t p) → s = t)
     (e : ∀ i, Set (U i → V)) (hA : Attainable (wr U pt) Set.univ e) (hO : OverlapAgree U e) :
@@ -117,8 +112,6 @@ def eTriStated (i : Fin 3) : Set (Utri i → Fin 2) := wr Utri ptFull i '' GtriS
 theorem eTriStated_attainable : Attainable (wr Utri ptFull) Set.univ eTriStated := by
   rintro k - _ ⟨s, -, rfl⟩; exact ⟨s, rfl⟩
 
-/-- Realized on the full product: `010` and `101` realize every value, since `x ≠ y` and `y ≠ z`
-force `x = z` in `Fin 2`. -/
 theorem eTriStated_realized : RealizedOn (wr Utri ptFull) Set.univ eTriStated := by
   rw [realizedOn_iff eTriStated_attainable]
   rintro k - s hs
@@ -164,8 +157,6 @@ theorem eTri_not_realized : ¬ RealizedOn (wr Utri ptFull) Set.univ eTri := by
 /-- Shared coordinate of two distinct triangle windows. -/
 def sharedTri : Fin 3 → Fin 3 → Fin 3 := ![![0, 1, 0], ![1, 0, 2], ![0, 2, 0]]
 
-/-- On the full product the join interface of two triangle windows is the kernel of their
-shared coordinate. -/
 theorem tri_join_iff (k l : Fin 3) (hkl : k ≠ l) (s t : Fin 8) :
     joinSetoid (wr Utri ptFull) k l s t ↔ ptFull s (sharedTri k l) = ptFull t (sharedTri k l) := by
   apply joinSetoid_iff_of_class (fun s => ptFull s (sharedTri k l))
@@ -182,8 +173,6 @@ theorem tri_aux : ∀ k l : Fin 3, k ≠ l → ∀ s : Fin 8,
   unfold Gtri Utri
   decide
 
-/-- With `eTri_not_realized`, on the full product
-join-consistency does not imply realization (the triangle is a cycle). -/
 theorem eTri_joinConsistent : JoinConsistent (wr Utri ptFull) Set.univ eTri := by
   rintro k - l - hkl
   rw [jimg_eq_iff]
@@ -215,7 +204,6 @@ theorem diag_injective : ∀ k, Function.Injective (wr Utri ptDiag k) := by
   unfold Utri ptDiag
   decide
 
-/-- The diagonal is eliminable down to one reading (`xy`, then `yz`, then `xz`). -/
 theorem diag_eliminable : Eliminable (wr Utri ptDiag) (Set.univ : Set (Fin 3)) := by
   have hU : (Set.univ : Set (Fin 3)) = insert 0 (insert 1 {2}) := by
     ext x; fin_cases x <;> simp
@@ -281,7 +269,6 @@ theorem hex_injective : ∀ k, Function.Injective (wr Uhex ptHex k) := by
   unfold Uhex
   decide
 
-/-- The readings are injective on `S`, so the join interfaces are discrete. -/
 theorem hex_join_glues (e : ∀ i, Set (Uhex i → Fin 2))
     (hA : Attainable (wr Uhex ptHex) Set.univ e)
     (hJ : JoinConsistent (wr Uhex ptHex) Set.univ e) :

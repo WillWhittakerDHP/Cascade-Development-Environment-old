@@ -7,15 +7,10 @@ import Mathlib.Data.Set.Prod
 # Reports and questions about different occasions
 
 One interpretation for each occasion is one interpretation in which every description and every bearer carries its
-occasion (`joinOccasions`).  Reports and questions of one occasion are translated into the same language
-(`Report.at`, `Question.at`).  A report keeps its meaning (`reportHolds_at`), so opposite claims about one description
-and one attribute conflict only if they are of one occasion.  The extension is conservative: when each occasion has an
-admitted interpretation and no law links the occasions, every question about one of them, of existence included, keeps
-its possible answers (`field_at`).
-
-Bearers of different occasions are different here.  That two of them are one thing is a further relation, and a law
-linking occasions: with existence common to all, a condition that a bearer exists on one occasion would answer the
-question whether it exists on another.
+occasion (`joinOccasions`); bearers of different occasions are different there.  Reports and questions of one occasion
+are translated into the same language (`Report.at`, `Question.at`).  A report keeps its meaning (`reportHolds_at`),
+and so does a question (`answerOfA_at`).  Over the product of nonempty families, one for each occasion, a question
+about one occasion has the same possible answers as over the family of that occasion (`field_at`).
 -/
 
 set_option autoImplicit false

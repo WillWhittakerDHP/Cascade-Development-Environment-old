@@ -5,9 +5,8 @@ import Mathlib.Tactic
 /-!
 # Representatives of completions along a cut, and the map to pairs of parts
 
-For answering route questions the disciplined completions of one naming suffice: together they have the same route
-functions as all completions (`normalized_profile_image`), and one disciplined completion preserves the whole route
-function of a given one.
+The disciplined completions of one naming have together the same route functions as all completions
+(`normalized_profile_image`).
 
 The map from a disciplined family to compatible pairs of parts is onto (`Form.Pres.Open.Cut.fibre_product`), but it is
 not injective when a completion of the family has a connection: listing a connection twice gives a different completion

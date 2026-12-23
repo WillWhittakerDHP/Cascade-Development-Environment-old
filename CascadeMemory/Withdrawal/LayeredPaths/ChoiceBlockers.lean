@@ -12,8 +12,8 @@ for each blocked transition (`choice_bound_attained`).  Alternatives at the valu
 `((k - 2) * w) ^ r` in place of `(k - 2) ^ r * w ^ (r + 1)` (`minimal_availWith_encard_le`).
 
 With one value at each layer the path is a chain of links, each with `w` parallel transitions, and a withdrawal opens it
-when it contains a blocker set of every link (`availAmong_iff_of_subsingleton`).  If the blocker sets are single reports,
-the minimal withdrawals are therefore the minimal sets that meet the set of reports of every link.
+when it contains a blocker set of every link (`availAmong_iff_of_subsingleton`).  If the blocker sets are single
+reports, the minimal withdrawals are therefore the minimal sets that meet the set of reports of every link.
 -/
 
 set_option autoImplicit false
@@ -35,8 +35,8 @@ def Layered.choose (S : Layered n ρ) (C : ∀ i : Fin n, S.V i.castSucc → S.V
   ro := S.ro
 
 /-- Some path from `lo` to `ro` has each of its transitions possible and opened by one of its blocker sets in `W`. -/
-def Layered.AvailAmong (S : Layered n ρ) (C : ∀ i : Fin n, S.V i.castSucc → S.V i.succ → Fin w → Finset ρ') (W : Finset ρ') :
-    Prop :=
+def Layered.AvailAmong (S : Layered n ρ) (C : ∀ i : Fin n, S.V i.castSucc → S.V i.succ → Fin w → Finset ρ')
+    (W : Finset ρ') : Prop :=
   ∃ c, (S.choose C c).Avail W
 
 theorem Layered.availAmong_iff_of_subsingleton (S : Layered n ρ) [∀ l, Subsingleton (S.V l)] (p : S.Path)
@@ -209,7 +209,8 @@ lemma image_fst_blk (R : (sharp n k).Path) (g : Fin n → Fin w) :
     exact ⟨(e, g m), ⟨m, h, rfl⟩, rfl⟩
 
 lemma pair_eq {x y : Fin (n + 1) × Fin (n + 1)} (hx : x.1 < x.2) (hy : y.1 < y.2) {R : (sharp n k).Path}
-    (h1 : R ∈ Fintype.piFinset ((sharp n k).T va vb x.1 x.2)) (h2 : R ∈ Fintype.piFinset ((sharp n k).T va vb y.1 y.2)) :
+    (h1 : R ∈ Fintype.piFinset ((sharp n k).T va vb x.1 x.2))
+    (h2 : R ∈ Fintype.piFinset ((sharp n k).T va vb y.1 y.2)) :
     x = y := by
   obtain ⟨a1, b1⟩ := shape hx h1
   obtain ⟨a2, b2⟩ := shape hy h2

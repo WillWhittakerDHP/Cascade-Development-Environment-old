@@ -4,10 +4,11 @@ import CascadeMemory.Reorganization.Refinement.AnswerPreservation
 /-!
 # Restricting an organization to a closed set of blobs
 
-If a set of blobs contains the immediate parts of its blobs and the sources of the edges into them, the organization restricted to it
-is well formed when the whole is, and keeps every organizational atom about the blobs that remain, for every bearer.  When no law reads
-the organization, a question therefore has the same answer on the restriction, provided that it and the constraints name only blobs that
-remain (`semanticAnswer_restrict`): the closure, under parts and edge sources, of the blobs that they name is enough.
+If a set of blobs contains the immediate parts of its blobs and the sources of the edges into them, the organization
+restricted to it is well formed when the whole is, and keeps every organizational atom about the blobs that remain, for
+every bearer.  When no law reads the organization, a question therefore has the same answer on the restriction, provided
+that it and the constraints name only blobs that remain (`semanticAnswer_restrict`): the closure, under parts and edge
+sources, of the blobs that they name is enough.
 -/
 
 set_option autoImplicit false
@@ -27,7 +28,11 @@ theorem wellFormed_iff (O : Org) : O.wellFormed = true ↔ O.H.Acyclic ∧
   · simp only [Org.atomicPairs, List.all_eq_true, List.mem_finRange, true_implies, Bool.or_eq_true, beq_iff_eq,
       Bool.not_eq_true', ← Bool.not_eq_true, List.isEmpty_iff, List.contains_iff_mem]
     exact forall₂_congr fun x y => ⟨fun h b hx hy hb hb' => by have := h; tauto,
-      fun h => by by_contra hn; push Not at hn; obtain ⟨⟨⟨hxy, hx⟩, hy⟩, b, hb, hb'⟩ := hn; exact hxy (h b hx hy hb hb')⟩
+      fun h => by
+        by_contra hn
+        push Not at hn
+        obtain ⟨⟨⟨hxy, hx⟩, hy⟩, b, hb, hb'⟩ := hn
+        exact hxy (h b hx hy hb hb')⟩
 
 variable {O : Org} {m : ℕ} {e : Fin m → Fin O.n}
 
@@ -46,7 +51,8 @@ abbrev restrict (O : Org) (e : Fin m → Fin O.n) : Org := ⟨m, restrictH O.H e
 /-- The renaming of the restriction's blobs, with other indices kept out of range. -/
 def restrictMap (e : Fin m → Fin O.n) (X : ℕ) : ℕ := if h : X < m then e ⟨X, h⟩ else O.n + X
 
-theorem restrictIndex_eq_some (he : Function.Injective e) {x : Fin m} {y : Fin O.n} : restrictIndex e y = some x ↔ e x = y := by
+theorem restrictIndex_eq_some (he : Function.Injective e) {x : Fin m} {y : Fin O.n} :
+    restrictIndex e y = some x ↔ e x = y := by
   constructor
   · intro h; simpa using List.find?_some h
   · rintro rfl
@@ -54,10 +60,12 @@ theorem restrictIndex_eq_some (he : Function.Injective e) {x : Fin m} {y : Fin O
     | none => simpa using List.find?_eq_none.1 h x (List.mem_finRange x)
     | some z => exact congrArg some (he (by simpa using List.find?_some h))
 
-theorem mem_restrict_sub (he : Function.Injective e) {x y : Fin m} : y ∈ (restrictH O.H e).sub x ↔ e y ∈ O.H.sub (e x) := by
+theorem mem_restrict_sub (he : Function.Injective e) {x y : Fin m} :
+    y ∈ (restrictH O.H e).sub x ↔ e y ∈ O.H.sub (e x) := by
   simp [restrictH, restrictIndex_eq_some he]
 
-theorem restrict_subPlus (he : Function.Injective e) {x y : Fin m} (h : (restrictH O.H e).SubPlus x y) : O.H.SubPlus (e x) (e y) :=
+theorem restrict_subPlus (he : Function.Injective e) {x y : Fin m} (h : (restrictH O.H e).SubPlus x y) :
+    O.H.SubPlus (e x) (e y) :=
   Relation.TransGen.lift (p := O.H.SubRel) e (fun _ _ h => (mem_restrict_sub he).1 h) _ _ h
 
 variable (he : Function.Injective e) (hsub : ∀ x, ∀ y ∈ O.H.sub (e x), y ∈ Set.range e)
@@ -80,14 +88,17 @@ theorem restrict_sub_eq_nil {x : Fin m} : (restrictH O.H e).sub x = [] ↔ O.H.s
 theorem restrict_wellFormed (hw : O.wellFormed = true) : (restrict O e).wellFormed = true := by
   rw [wellFormed_iff] at hw ⊢
   exact ⟨fun x h => hw.1 _ (restrict_subPlus he h),
-    fun x y hy z hz hne a hya hza => hw.2.1 (e x) (e y) ((mem_restrict_sub he).1 hy) (e z) ((mem_restrict_sub he).1 hz) hne (e a)
+    fun x y hy z hz hne a hya hza => hw.2.1 (e x) (e y) ((mem_restrict_sub he).1 hy) (e z) ((mem_restrict_sub he).1 hz)
+        hne (e a)
       (restrict_subPlus he hya) (restrict_subPlus he hza),
-    fun x y b hx hy hb hb' => he (hw.2.2 _ _ b ((restrict_sub_eq_nil he hsub).1 hx) ((restrict_sub_eq_nil he hsub).1 hy) hb hb')⟩
+    fun x y b hx hy hb hb' => he (hw.2.2 _ _ b ((restrict_sub_eq_nil he hsub).1 hx)
+        ((restrict_sub_eq_nil he hsub).1 hy) hb hb')⟩
 
 theorem restrict_atomCorrespondence (hedge : ∀ u x, (u, e x) ∈ O.H.edge → u ∈ Set.range e) :
     AtomCorrespondence (restrict O e) O (restrictMap e) fun _ => True := by
   have hr : ∀ X, X < (restrict O e).n → restrictMap e X < O.n := fun X hX => by simp [restrictMap, show X < m from hX]
-  have hg : ∀ x : Fin m, gF (O := restrict O e) (restrictMap e) hr x = e x := fun x => Fin.ext (by simp [gF, restrictMap])
+  have hg : ∀ x : Fin m, gF (O := restrict O e) (restrictMap e) hr x = e x :=
+      fun x => Fin.ext (by simp [gF, restrictMap])
   have hg' : gF (O := restrict O e) (restrictMap e) hr = e := funext hg
   have hout : ∀ X, (restrict O e).n ≤ X → O.n ≤ restrictMap e X := fun X hX => by
     simp [restrictMap, show ¬ X < m from not_lt.2 hX]
@@ -134,12 +145,14 @@ theorem restrict_atomCorrespondence (hedge : ∀ u x, (u, e x) ∈ O.H.edge → 
 omit he hsub in
 theorem semanticAnswer_restrict (I : Input) {e : Fin m → Fin I.org.n} (he : Function.Injective e)
     (hsub : ∀ x, ∀ y ∈ I.org.H.sub (e x), y ∈ Set.range e) (hedge : ∀ u x, (u, e x) ∈ I.org.H.edge → u ∈ Set.range e)
-    (hL : LawsOrgFree I.laws) {cs : List Fml} (hcs : I.constraints = cs.map (Fml.mapOrg (restrictMap e))) (q : Question) :
+    (hL : LawsOrgFree I.laws) {cs : List Fml} (hcs : I.constraints = cs.map (Fml.mapOrg (restrictMap e)))
+    (q : Question) :
     semanticAnswer { I with org := restrict I.org e, constraints := cs } q =
       semanticAnswer I ⟨q.presup.mapOrg (restrictMap e), q.body.mapOrg (restrictMap e)⟩ := by
   have hOK (φ : Fml) : φ.orgOK true true true = true := by induction φ <;> simp_all [Fml.orgOK]
   have h := restrict_atomCorrespondence he hsub hedge
-  have := semanticAnswer_org (I := { I with org := restrict I.org e, constraints := cs }) (O' := I.org) (g := restrictMap e)
+  have := semanticAnswer_org (I := { I with org := restrict I.org e, constraints := cs }) (O' := I.org)
+    (g := restrictMap e)
     (bs := fun _ => True) (m := true) (ic := true) (r := true) (fun _ _ => trivial) h.constituent (fun _ => h.member)
     (fun _ => h.inComponent) (fun _ => h.reach) (fun _ _ => hOK _) hL (q := q) ⟨hOK _, hOK _⟩
   rw [← this, ← hcs]

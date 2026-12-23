@@ -1,24 +1,22 @@
 import Mathlib.Logic.Relation
 
 /-!
-# How much can one question about a directed network reveal?
+# Reachability of a directed network, tested by adding and deleting arcs
 
-The network is a binary relation on a fixed set of labels. Reachability
-allows paths of length zero. Adding a link already present has no effect.
+A network is a binary relation on a type of labels; reachability allows paths of length zero.
 
-* `returnLink` and `togetherFutures` use finite words of individual additions.
-  The observation is the partition into strongly connected components.
-* `oneBit` and `oneBitFutures` use a single yes/no question about the whole.
-  Any relation may be overlaid. On finite carriers all such changes can be
-  implemented by finitely many individual insertions.
-* `redundant_iff_reach` identifies which additional arcs can never change
-  that answer under further additions.
-* `mixedTest` permits a deletion mask followed by an overlay. A single
-  Boolean report can then test every non-loop arc.
+* Adding an arc `y → x` puts `x` and `y` in one strongly connected component exactly when `y` was reachable from `x`
+  (`returnLink`). Two networks have the same strongly connected components after every finite word of single additions
+  exactly when they have the same reachability (`togetherFutures`).
+* Overlaying `probe x y` makes the whole network strongly connected exactly when `y` was reachable from `x` (`oneBit`).
+  Two networks agree on strong connectedness under every overlay exactly when they have the same reachability
+  (`oneBitFutures`).
+* An additional arc changes that answer under no overlay exactly when it joins two points already joined by a path
+  (`redundant_iff_reach`).
+* Deleting all arcs but one pair of distinct points and then overlaying `probe` tests whether that pair is an arc
+  (`mixedTest`).
 
-The proofs work for arbitrary carriers with the operations as stated.
-On infinite carriers an arbitrary overlay or mask can change infinitely
-many links. A loop never affects reflexive reachability.
+The carrier is arbitrary, and on an infinite one an overlay or a mask can change infinitely many arcs.
 -/
 
 open Relation
@@ -28,8 +26,7 @@ namespace Cascade.Form.Graph.DirectedReach
 variable {V : Type*}
 
 abbrev Graph (V : Type*) := V → V → Prop
-/-- `G` with the arc `u → v` added.  For a free internal step between two ports this is port
-contraction (`Form/Graph/Certificates/TranslatedObservation.lean`). -/
+/-- `G` with the arc `u → v` added. -/
 def add (G : Graph V) (u v : V) : Graph V := fun i j => G i j ∨ i = u ∧ j = v
 abbrev reach (G : Graph V) := ReflTransGen G
 def together (G : Graph V) (x y : V) := reach G x y ∧ reach G y x
@@ -43,7 +40,6 @@ theorem noNewFromTarget (G : Graph V) (y x z : V) (h : reach (add G y x) x z) :
     · exact ih.tail e
     · exact .refl
 
-/-- An arc back from y to x closes a circuit exactly when x could already reach y. -/
 theorem returnLink (G : Graph V) (x y : V) :
     together (add G y x) x y ↔ reach G x y := by
   constructor
@@ -109,7 +105,6 @@ theorem probeBound (G : Graph V) (x y z : V) (h : reach (overlay G (probe x y)) 
       · exact Or.inr hi
     · exact Or.inr hi
 
-/-- The whole network can now communicate precisely if the original route existed. -/
 theorem oneBit (G : Graph V) (x y : V) :
     allConnected (overlay G (probe x y)) ↔ reach G x y := by
   constructor
@@ -143,7 +138,6 @@ theorem oneBitFutures (G H : Graph V) :
     exact ⟨fun g i j => overlay_reach_mono G H K (by rw [h]; exact fun _ _ e => e) i j (g i j),
            fun g i j => overlay_reach_mono H G K (by rw [h]; exact fun _ _ e => e) i j (g i j)⟩
 
-/-- An extra arc is invisible in all addition contexts exactly when it is implied. -/
 theorem redundant_iff_reach (G : Graph V) (x y : V) :
     (∀ K, allConnected (overlay (add G x y) K) ↔ allConnected (overlay G K)) ↔
     reach G x y := by
@@ -173,8 +167,6 @@ theorem onlyBound (G : Graph V) (x y z : V) (h : reach (keep G (only x y)) x z) 
     rcases e with ⟨e, rfl, rfl⟩
     exact .inr e
 
-/-- Delete all arcs except the tested pair, then overlay `probe x y`. A loop cannot be tested in this way
-(`loops_invisible`). -/
 theorem mixedTest (G : Graph V) (x y : V) (ne : x ≠ y) :
     allConnected (overlay (keep G (only x y)) (probe x y)) ↔ G x y := by
   rw [oneBit]

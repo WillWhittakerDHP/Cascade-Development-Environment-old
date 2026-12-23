@@ -5,11 +5,10 @@ import Organization.Redescription
 /-!
 # Mediation within a bound
 
-A quotient with strongly connected blocks makes no mediated step out of an unmediated one
-(`coarse_adjUnmediated_of_adjUnmediated`), but it shortens the mediating routes, so with a bound on their length it
-can. For reachability the shortening shows already at one step (`chain_merge_not_adj`). Nor does a coarse step determine
-which of the identified vertices it reaches: two completions with one coarsening can differ on a single step
-(`Organization.Redescription.new_grain_not_coarse`).
+`MediatedLe R l x y` bounds the length of the mediating route by `l`; `x → y` is mediated iff it is mediated within some
+bound (`mediated_iff_mediatedLe`).  A quotient with strongly connected blocks makes no mediated step out of an
+unmediated one (`coarse_adjUnmediated_of_adjUnmediated`), but it can shorten a mediating route: a step mediated within
+`3` and not within `2` can be mediated within `2` in the quotient (`mediatedLe_not_reflected`).
 -/
 
 set_option autoImplicit false
@@ -42,8 +41,6 @@ theorem mediated_iff_mediatedLe : Mediated R x y ↔ ∃ l, MediatedLe R l x y :
   exact ⟨fun ⟨c, h1, h2, ⟨n, hn⟩, h⟩ => ⟨n + 1, c, ⟨h1, h2⟩, n, n.lt_succ_self, hn, h⟩,
     fun ⟨_, c, h, n, _, hn, h'⟩ => ⟨c, h.1, h.2, ⟨n, hn⟩, h'⟩⟩
 
-/-- Arcs 0→3, 0→1, 1→2, 2→1, 2→3 with `1` and `2` merged. The step 0→3 is mediated in both graphs, within `3` in the
-original and within `2` only in the quotient. -/
 theorem mediatedLe_not_reflected :
     let R : Fin 4 → Fin 4 → Prop := fun a b => (a, b) ∈ ({(0, 3), (0, 1), (1, 2), (2, 1), (2, 3)} : Finset _)
     let f : Fin 4 → Fin 3 := ![0, 1, 1, 2]

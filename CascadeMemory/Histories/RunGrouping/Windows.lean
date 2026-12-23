@@ -4,10 +4,12 @@ import CascadeMemory.Histories.RunGrouping.Runs
 # Runs of a history recorded only within a window
 
 Within an interval `I` of times the record shows the traces `r ∩ I` of the runs that meet `I` (`runs_inter`), one for
-each such run, so each recorded duration is a lower bound on the run's.  Three counts differ (`three_counts`).  The runs
-met by observations inside `I` are unchanged by the cut (`gaps_inter`, with `encard_met`).  The runs that meet a window
-`[a, b]` are those that begin after `a` and, if the history is on at `a`, one more, already under way
-(`encard_runs_window`).  In slots the runs are counted by their onsets (`encard_runs_eq_onsets`).
+each such run (`encard_runs_inter`).  The runs met by observations inside `I` are unchanged by the cut (`gaps_inter`,
+with `encard_met`).  The runs that meet a window `[a, b]` are those that begin after `a` and, if the history is on at
+`a`, one more, already under way (`encard_runs_window`).  A history on at slots 0, 2 and 4 of a window of five and
+observed at slot 2 has one run met, three that meet the window and two that begin after its first slot (`three_counts`).
+In slots there are as many runs as onsets, the slots where the history is on and was not on just before, the first slot
+counting if it is on (`encard_runs_eq_onsets`).
 -/
 
 set_option autoImplicit false
@@ -72,7 +74,6 @@ theorem encard_runs_window {a b : T} (hab : a ≤ b) [Decidable (a ∈ U)] :
     obtain ⟨x, -, rfl⟩ := hr
     exact ordConnectedComponent_subset har
 
-/-- The onsets are the slots where the history is on and was not on just before; the first slot counts if it is on. -/
 theorem encard_runs_eq_onsets [WellFoundedLT T] [LocallyFiniteOrder T] (U : Set T) :
     (runs U).encard = {x ∈ U | ∀ y, y ⋖ x → y ∉ U}.encard := by
   rw [← InjOn.encard_image (f := U.ordConnectedComponent)]
@@ -94,8 +95,6 @@ theorem encard_runs_eq_onsets [WellFoundedLT T] [LocallyFiniteOrder T] (U : Set 
     exacts [absurd (e ▸ self_mem_ordConnectedComponent.2 hy.1) (this x y h hy.2), h,
       absurd (e ▸ self_mem_ordConnectedComponent.2 hx.1) (this y x h hx.2)]
 
-/-- On at slots 0, 2 and 4 of a window of five, observed at slot 2: one run is met, three meet the window, and two begin
-after its first slot. -/
 theorem three_counts : (met ({0, 2, 4} : Set (Fin 5)) ![2]).encard = 1 ∧ (runs ({0, 2, 4} : Set (Fin 5))).encard = 3 ∧
     {r ∈ runs ({0, 2, 4} : Set (Fin 5)) | r ⊆ Ioi 0}.encard = 2 := by
   have h3 : (runs ({0, 2, 4} : Set (Fin 5))).encard = 3 := by

@@ -18,21 +18,21 @@ variable {X E Y : Type}
 
 /-- What the strategy does after the readings `ys`: the next test, or `none` if it has stopped. -/
 def Tree.next : Tree E Y → List Y → Option E
-  | .stop, _ => none
+  | .done _, _ => none
   | .ask e _, [] => some e
-  | .ask _ k, y :: ys => (k y).next ys
+  | .ask _ k, y :: ys => Tree.next (k y) ys
 
 namespace Model
 variable (M : Model X E Y)
 
 /-- The tests performed by the strategy on `x`, in order. -/
 def asks : Tree E Y → X → List E
-  | .stop, _ => []
+  | .done _, _ => []
   | .ask e k, x => e :: asks (k (M.read e x)) (M.effect e x)
 
 theorem run_preset_asks (t : Tree E Y) (x : X) : M.run (preset (M.asks t x)) x = M.run t x := by
   induction t generalizing x with
-  | stop => rfl
+  | done => rfl
   | ask e k ih => simp [asks, run, preset, ih]
 
 theorem exists_asks_ne {F : X → Prop} {t : Tree E Y}
@@ -48,7 +48,7 @@ theorem exists_asks_ne {F : X → Prop} {t : Tree E Y}
 
 theorem asks_getElem? (t : Tree E Y) (x : X) (i : ℕ) : (M.asks t x)[i]? = t.next ((M.run t x).take i) := by
   induction t generalizing x i with
-  | stop => simp [asks, Tree.next]
+  | done => simp [asks, Tree.next]
   | ask e k ih => cases i <;> simp [asks, run, Tree.next, ih]
 
 theorem take_asks_eq_iff (s s' : Tree E Y) (x : X) (n : ℕ) :
@@ -58,12 +58,12 @@ theorem take_asks_eq_iff (s s' : Tree E Y) (x : X) (n : ℕ) :
   | zero => simp
   | succ n ih =>
     cases s with
-    | stop =>
+    | done =>
       cases s' <;> simp [asks, run, Tree.next]
-      exact ⟨0, n.succ_pos⟩
+      exact ⟨0, n.zero_le⟩
     | ask e k =>
       cases s' with
-      | stop => simp [asks, run, Tree.next, Nat.exists_lt_succ_left]
+      | done => simpa [asks, run, Tree.next] using ⟨0, n.zero_le, by simp [Tree.next]⟩
       | ask e' k' =>
         rw [Nat.forall_lt_succ_left]
         by_cases he : e' = e

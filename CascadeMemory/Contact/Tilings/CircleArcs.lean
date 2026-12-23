@@ -5,8 +5,8 @@ import CascadeMemory.Contact.Tilings.Circle
 
 On a circle of length `L > 0` the `n` closed unit arcs from `0, 1, …, n - 1` have the arc from `0` to `n` as their union
 if `n ≥ 1` (`iUnion_arc`), and it is not the whole circle exactly when `n < L` (`iUnion_arc_ne_univ_iff`).  For `n ≥ 3`
-contact is adjacency in the chain exactly then (`path_contact_iff`).  Three arcs are needed: the two arcs of
-`n = 2` always meet, so their contact is adjacency even when they cover the circle, as at `L = 3 / 2`.
+contact is adjacency in the chain exactly then (`path_contact_iff`).  The hypothesis `3 ≤ n` is needed: for
+`n = 2` and `L = 3 / 2` contact is adjacency although `n < L` fails (`path_contact_two`).
 -/
 
 set_option autoImplicit false
@@ -104,5 +104,11 @@ theorem path_contact_iff (hL : 0 < L) (hn : 3 ≤ n) :
       have h1' : (i : ℝ) ≤ j + 1 := by exact_mod_cast h1
       have h2' : (j : ℝ) ≤ i + 1 := by exact_mod_cast h2
       exact ⟨0, by push_cast; linarith, by push_cast; linarith⟩
+
+theorem path_contact_two :
+    (∀ i < 2, ∀ j < 2, (arc (3 / 2) i ∩ arc (3 / 2) j).Nonempty ↔ i ≤ j + 1 ∧ j ≤ i + 1) ∧
+      ¬ ((2 : ℕ) : ℝ) < 3 / 2 := by
+  refine ⟨fun i hi j hj => ⟨fun _ => ⟨by omega, by omega⟩, fun _ => (arc_meet_iff i j).2 ⟨0, ?_⟩⟩, by norm_num⟩
+  interval_cases i <;> interval_cases j <;> norm_num
 
 end Cascade.Contact.Tilings.Circle

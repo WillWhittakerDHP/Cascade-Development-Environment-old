@@ -19,8 +19,7 @@ For `m` questions, separate runs repeat the preparation and the summaries `m` ti
 (`sum_run`).  Reusing the top's outside summary of one presentation for another, when the premise
 `Split.outsideAgreeB` holds, leaves the outcome of each question and the comparisons its searches make unchanged
 (`ask_reuse`).  Checking the licences of the premise again evaluates at least as many as building the piece afresh
-(`rebuild_le_recheck`).  So such reuse saves the comparisons of one summary, at most `SearchCosts.summC_snd_le`, however
-many questions follow.
+(`rebuild_le_recheck`).
 
 Not counted here are the tests that read the declarations.  `CheckCosts` counts `lic`, `wellDeclared`, `presOK`,
 `knownOK` and `resolved` in primitive operations.  The sets of leaves below the endpoints, the class test on the

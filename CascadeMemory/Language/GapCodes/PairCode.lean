@@ -1,54 +1,48 @@
-import Mathlib
+import Mathlib.Data.Set.Image
+import Cascade.Verdict
 
 /-!
-# Three answers, the pair code, Kleene compositionality, complement tokens (B015, Part A)
+# Three answers, the pair code, Kleene compositionality, complement tokens
 
-`Ans` = yes | no | inap with gap-fixing negation `neg`. The pair code
-`code a = (a = yes, a = no)` records the two tests "yes now" and "yes after negation".
-`collapse a = (a = yes)` keeps only the first.
+`Cascade.Ans` = yes | no | inapplicable, with gap-fixing negation `neg`.  The pair code `code a = (a = yes, a = no)`
+records the two tests "yes now" and "yes after negation"; `collapse a = (a = yes)` keeps only the first.
 
-* A1: `code` is injective with image `Bool × Bool \ {(true,true)}`, and turns `neg` into `Prod.swap`;
+* `code` is injective with image `Bool × Bool \ {(true,true)}`, and turns `neg` into `Prod.swap`;
   `collapse` does not commute with `neg`.
-* A2: strong and weak Kleene `∧`, `∨` are computed on codes by Boolean formulas; hence the code of
+* Strong and weak Kleene `∧`, `∨` are computed on codes by Boolean formulas; hence the code of
   any formula's value is computed from the codes of its atoms (`code_eval`), while the collapse is not
-  (`collapse_not_compositional`). Boundary: on negation-free formulas, strong Kleene IS collapse-
-  compositional (`collapse_eval_strong_negFree`); weak Kleene is not even there.
-* A3: gated classical formulas; weak Kleene is exactly "one gate for the whole formula"
-  (`eval_weak_eq_gate`).
-* A4: complement tokens; on codes, the Horn nogood `¬(R̄ ∧ S̄)` says "strong Kleene disjunction is not
-  false". It coincides with `R ∨ S` on bivalent pairs, and on codes exactly where that disjunction is
-  defined (`Exactness.or_eq_nogood_iff_sOr_defined`), so also for `inap` with `yes`. An edit preserves that coincidence for all
-  bivalent inputs iff it maps bivalent pairs to bivalent pairs (`edit_preserves_convention_iff`).
+  (`collapse_not_compositional`).  On negation-free formulas the collapse is compositional for strong Kleene
+  (`collapse_eval_strong_negFree`); for weak Kleene it is not (`collapse_not_compositional_weak_negFree`).
+* A classical verdict may be gated by a presupposition (`gate`).  Weak Kleene is one gate for the whole formula
+  (`eval_weak_eq_gate`); strong Kleene is not (`strong_not_one_gate`).
+* With complement tokens, the Horn nogood `¬(R̄ ∧ S̄)` says on codes that the strong Kleene disjunction is not
+  false.  It coincides with `R ∨ S` on bivalent pairs, and on codes exactly where that disjunction is
+  defined (`Exactness.or_eq_nogood_iff_sOr_defined`), so also for `inapplicable` with `yes`.  An edit preserves that
+  coincidence for all bivalent inputs iff it maps bivalent pairs to bivalent pairs (`edit_preserves_convention_iff`).
 -/
 
 namespace Cascade.Language.GapCodes
 
-inductive Ans
-  | yes
-  | no
-  | inap
-  deriving DecidableEq, Repr
-
-open GapCodes.Ans
+open Cascade.Ans (yes no inapplicable)
 
 /-- Gap-fixing (choice) negation. -/
-def neg : GapCodes.Ans → GapCodes.Ans
+def neg : Ans → Ans
   | yes => no
   | no => yes
-  | inap => inap
+  | inapplicable => inapplicable
 
 /-- The pair code: ("yes now", "yes after negation"). -/
-def code (a : GapCodes.Ans) : Bool × Bool := (decide (a = yes), decide (a = no))
+def code (a : Ans) : Bool × Bool := (decide (a = yes), decide (a = no))
 
 /-- The one-test collapse. -/
-def collapse (a : GapCodes.Ans) : Bool := decide (a = yes)
+def collapse (a : Ans) : Bool := decide (a = yes)
 
-/-! ## A1 -/
+/-! ## The code and the collapse -/
 
 theorem code_injective : Function.Injective code := by
   intro a b h; cases a <;> cases b <;> simp_all [code]
 
-theorem code_ne_tt (a : GapCodes.Ans) : code a ≠ (true, true) := by cases a <;> simp [code]
+theorem code_ne_tt (a : Ans) : code a ≠ (true, true) := by cases a <;> simp [code]
 
 theorem range_code : Set.range code = {p : Bool × Bool | p ≠ (true, true)} := by
   ext p
@@ -58,70 +52,67 @@ theorem range_code : Set.range code = {p : Bool × Bool | p ≠ (true, true)} :=
   · intro h
     obtain ⟨x, y⟩ := p
     cases x <;> cases y
-    · exact ⟨inap, rfl⟩
+    · exact ⟨inapplicable, rfl⟩
     · exact ⟨no, rfl⟩
     · exact ⟨yes, rfl⟩
     · exact absurd rfl h
 
-theorem code_neg (a : GapCodes.Ans) : code (neg a) = (code a).swap := by cases a <;> rfl
+theorem code_neg (a : Ans) : code (neg a) = (code a).swap := by cases a <;> rfl
 
-theorem neg_neg (a : GapCodes.Ans) : neg (neg a) = a := by cases a <;> rfl
+theorem neg_neg (a : Ans) : neg (neg a) = a := by cases a <;> rfl
 
-/-- `collapse` does not commute with `neg`: no Boolean operation on collapses computes the
-collapse of the negation (`no` and `inap` collapse alike, their negations do not). -/
 theorem collapse_not_commute_neg :
     ¬ ∃ g : Bool → Bool, ∀ a, collapse (neg a) = g (collapse a) := by
   rintro ⟨g, hg⟩
   have h1 := hg no
-  have h2 := hg inap
+  have h2 := hg inapplicable
   simp [collapse, neg] at h1 h2
   rw [h1] at h2
   exact Bool.noConfusion h2
 
-/-! ## A2: Kleene connectives -/
+/-! ## Kleene connectives -/
 
-def sAnd : GapCodes.Ans → GapCodes.Ans → GapCodes.Ans
+def sAnd : Ans → Ans → Ans
   | no, _ => no
   | _, no => no
   | yes, yes => yes
-  | _, _ => inap
+  | _, _ => inapplicable
 
-def sOr : GapCodes.Ans → GapCodes.Ans → GapCodes.Ans
+def sOr : Ans → Ans → Ans
   | yes, _ => yes
   | _, yes => yes
   | no, no => no
-  | _, _ => inap
+  | _, _ => inapplicable
 
-def wAnd : GapCodes.Ans → GapCodes.Ans → GapCodes.Ans
-  | inap, _ => inap
-  | _, inap => inap
+def wAnd : Ans → Ans → Ans
+  | inapplicable, _ => inapplicable
+  | _, inapplicable => inapplicable
   | yes, yes => yes
   | _, _ => no
 
-def wOr : GapCodes.Ans → GapCodes.Ans → GapCodes.Ans
-  | inap, _ => inap
-  | _, inap => inap
+def wOr : Ans → Ans → Ans
+  | inapplicable, _ => inapplicable
+  | _, inapplicable => inapplicable
   | no, no => no
   | _, _ => yes
 
 /-- "defined" bit of a code: at least one token. -/
 def dfd (p : Bool × Bool) : Bool := p.1 || p.2
 
-theorem code_sAnd (a b : GapCodes.Ans) :
+theorem code_sAnd (a b : Ans) :
     code (sAnd a b) = ((code a).1 && (code b).1, (code a).2 || (code b).2) := by
   cases a <;> cases b <;> rfl
 
-theorem code_sOr (a b : GapCodes.Ans) :
+theorem code_sOr (a b : Ans) :
     code (sOr a b) = ((code a).1 || (code b).1, (code a).2 && (code b).2) := by
   cases a <;> cases b <;> rfl
 
-/-- Weak Kleene: the strong formula, gated by both codes being defined. -/
-theorem code_wAnd (a b : GapCodes.Ans) :
+theorem code_wAnd (a b : Ans) :
     code (wAnd a b) = ((code a).1 && (code b).1,
       ((code a).2 || (code b).2) && dfd (code a) && dfd (code b)) := by
   cases a <;> cases b <;> rfl
 
-theorem code_wOr (a b : GapCodes.Ans) :
+theorem code_wOr (a b : Ans) :
     code (wOr a b) = (((code a).1 || (code b).1) && dfd (code a) && dfd (code b),
       (code a).2 && (code b).2) := by
   cases a <;> cases b <;> rfl
@@ -138,17 +129,17 @@ inductive Scheme
   | weak
   deriving DecidableEq
 
-def Scheme.and : Scheme → GapCodes.Ans → GapCodes.Ans → GapCodes.Ans
+def Scheme.and : Scheme → Ans → Ans → Ans
   | .strong => sAnd
   | .weak => wAnd
 
-def Scheme.or : Scheme → GapCodes.Ans → GapCodes.Ans → GapCodes.Ans
+def Scheme.or : Scheme → Ans → Ans → Ans
   | .strong => sOr
   | .weak => wOr
 
 variable {ι : Type*}
 
-def eval (k : Scheme) (v : ι → GapCodes.Ans) : GapCodes.Fml ι → GapCodes.Ans
+def eval (k : Scheme) (v : ι → Ans) : GapCodes.Fml ι → Ans
   | .atom i => v i
   | .neg φ => neg (eval k v φ)
   | .and φ ψ => k.and (eval k v φ) (eval k v ψ)
@@ -170,9 +161,7 @@ def codeEval (k : Scheme) (c : ι → Bool × Bool) : GapCodes.Fml ι → Bool �
   | .and φ ψ => codeAnd k (codeEval k c φ) (codeEval k c ψ)
   | .or φ ψ => codeOr k (codeEval k c φ) (codeEval k c ψ)
 
-/-- Compositionality of the code: the code of a formula's value is the Boolean code-evaluation
-on the codes of its atoms. -/
-theorem code_eval (k : Scheme) (v : ι → GapCodes.Ans) (φ : GapCodes.Fml ι) :
+theorem code_eval (k : Scheme) (v : ι → Ans) (φ : GapCodes.Fml ι) :
     code (eval k v φ) = codeEval k (code ∘ v) φ := by
   induction φ with
   | atom i => rfl
@@ -186,17 +175,10 @@ theorem code_eval (k : Scheme) (v : ι → GapCodes.Ans) (φ : GapCodes.Fml ι) 
     · simp [eval, codeEval, Scheme.or, codeOr, code_sOr, ih1, ih2]
     · simp [eval, codeEval, Scheme.or, codeOr, code_wOr, ih1, ih2]
 
-/-- Hence equal atom codes give equal formula codes. -/
-theorem code_eval_congr (k : Scheme) (v v' : ι → GapCodes.Ans) (h : code ∘ v = code ∘ v') (φ : GapCodes.Fml ι) :
-    code (eval k v φ) = code (eval k v' φ) := by
-  rw [code_eval, code_eval, h]
-
-/-- The collapse is not compositional, under either scheme: two valuations with the same atom
-collapses (`no` vs `inap`) give `¬p` different collapses. -/
 theorem collapse_not_compositional (k : Scheme) :
-    ∃ (φ : GapCodes.Fml Unit) (v v' : Unit → GapCodes.Ans), collapse ∘ v = collapse ∘ v' ∧
+    ∃ (φ : GapCodes.Fml Unit) (v v' : Unit → Ans), collapse ∘ v = collapse ∘ v' ∧
       collapse (eval k v φ) ≠ collapse (eval k v' φ) :=
-  ⟨.neg (.atom ()), fun _ => no, fun _ => inap, by funext; rfl, by cases k <;> decide⟩
+  ⟨.neg (.atom ()), fun _ => no, fun _ => inapplicable, by funext; rfl, by cases k <;> decide⟩
 
 /-! Boundary: negation-free formulas. -/
 
@@ -213,10 +195,7 @@ def bEval (c : ι → Bool) : GapCodes.Fml ι → Bool
   | .and φ ψ => bEval c φ && bEval c ψ
   | .or φ ψ => bEval c φ || bEval c ψ
 
-/-- On negation-free formulas, strong Kleene IS collapse-compositional: the collapse of the value
-is the classical evaluation of the atom collapses. So the failure for strong Kleene is caused by
-negation exactly. -/
-theorem collapse_eval_strong_negFree (v : ι → GapCodes.Ans) (φ : GapCodes.Fml ι) (hφ : NegFree φ) :
+theorem collapse_eval_strong_negFree (v : ι → Ans) (φ : GapCodes.Fml ι) (hφ : NegFree φ) :
     collapse (eval .strong v φ) = bEval (collapse ∘ v) φ := by
   induction φ with
   | atom i => rfl
@@ -230,18 +209,17 @@ theorem collapse_eval_strong_negFree (v : ι → GapCodes.Ans) (φ : GapCodes.Fm
     generalize eval .strong v φ = a; generalize eval .strong v ψ = b
     cases a <;> cases b <;> rfl
 
-/-- Weak Kleene fails collapse-compositionality even without negation: `yes ∨ no` vs `yes ∨ inap`. -/
 theorem collapse_not_compositional_weak_negFree :
-    ∃ (φ : GapCodes.Fml Bool) (v v' : Bool → GapCodes.Ans), NegFree φ ∧ collapse ∘ v = collapse ∘ v' ∧
+    ∃ (φ : GapCodes.Fml Bool) (v v' : Bool → Ans), NegFree φ ∧ collapse ∘ v = collapse ∘ v' ∧
       collapse (eval .weak v φ) ≠ collapse (eval .weak v' φ) := by
   refine ⟨.or (.atom true) (.atom false), fun b => if b then yes else no,
-    fun b => if b then yes else inap, ⟨trivial, trivial⟩, ?_, by decide⟩
+    fun b => if b then yes else inapplicable, ⟨trivial, trivial⟩, ?_, by decide⟩
   funext b; cases b <;> rfl
 
-/-! ## A3: gated native formulas -/
+/-! ## Gated formulas -/
 
 /-- A classical verdict `φ` under a separately supplied presupposition `π`. -/
-def gate (π φ : Bool) : GapCodes.Ans := if π then (if φ then yes else no) else inap
+def gate (π φ : Bool) : Ans := if π then (if φ then yes else no) else inapplicable
 
 theorem code_gate (π φ : Bool) : code (gate π φ) = (π && φ, π && !φ) := by
   cases π <;> cases φ <;> rfl
@@ -257,28 +235,20 @@ theorem gate_or (π₁ φ₁ π₂ φ₂ : Bool) :
     gate (π₁ && π₂) (φ₁ || φ₂) = wOr (gate π₁ φ₁) (gate π₂ φ₂) := by
   cases π₁ <;> cases φ₁ <;> cases π₂ <;> cases φ₂ <;> rfl
 
-/-- Pointwise version over worlds. -/
-theorem gate_and_worlds {W : Type*} (π₁ φ₁ π₂ φ₂ : W → Bool) (w : W) :
-    gate (π₁ w && π₂ w) (φ₁ w && φ₂ w) = wAnd (gate (π₁ w) (φ₁ w)) (gate (π₂ w) (φ₂ w)) :=
-  gate_and _ _ _ _
-
-/-- Every answer is a gated verdict. -/
-theorem gate_surjective (a : GapCodes.Ans) : ∃ π φ, gate π φ = a := by
+theorem gate_surjective (a : Ans) : ∃ π φ, gate π φ = a := by
   cases a
   · exact ⟨true, true, rfl⟩
   · exact ⟨true, false, rfl⟩
   · exact ⟨false, false, rfl⟩
 
 /-- All atoms of the formula are defined under `v`. -/
-def allDefined (v : ι → GapCodes.Ans) : GapCodes.Fml ι → Bool
-  | .atom i => decide (v i ≠ inap)
+def allDefined (v : ι → Ans) : GapCodes.Fml ι → Bool
+  | .atom i => decide (v i ≠ inapplicable)
   | .neg φ => allDefined v φ
   | .and φ ψ => allDefined v φ && allDefined v ψ
   | .or φ ψ => allDefined v φ && allDefined v ψ
 
-/-- Weak Kleene is exactly one gate for the whole formula: its value is the classical evaluation
-of the atoms' yes-tests, gated by "every atom is defined". -/
-theorem eval_weak_eq_gate (v : ι → GapCodes.Ans) (φ : GapCodes.Fml ι) :
+theorem eval_weak_eq_gate (v : ι → Ans) (φ : GapCodes.Fml ι) :
     eval .weak v φ = gate (allDefined v φ) (bEval (collapse ∘ v) φ) := by
   induction φ with
   | atom i => cases h : v i <;> simp [eval, allDefined, bEval, collapse, gate, h]
@@ -286,63 +256,47 @@ theorem eval_weak_eq_gate (v : ι → GapCodes.Ans) (φ : GapCodes.Fml ι) :
   | and φ ψ ih1 ih2 => rw [eval, ih1, ih2, allDefined, bEval, gate_and]; rfl
   | or φ ψ ih1 ih2 => rw [eval, ih1, ih2, allDefined, bEval, gate_or]; rfl
 
-/-- Strong Kleene is not one gate: `yes ∨ inap = yes`, while the whole-formula gate is closed. -/
 theorem strong_not_one_gate :
-    eval .strong (fun b : Bool => if b then yes else inap) (.or (.atom true) (.atom false)) ≠
-      gate (allDefined (fun b : Bool => if b then yes else inap) (.or (.atom true) (.atom false)))
-        (bEval (collapse ∘ fun b : Bool => if b then yes else inap)
+    eval .strong (fun b : Bool => if b then yes else inapplicable) (.or (.atom true) (.atom false)) ≠
+      gate (allDefined (fun b : Bool => if b then yes else inapplicable) (.or (.atom true) (.atom false)))
+        (bEval (collapse ∘ fun b : Bool => if b then yes else inapplicable)
           (.or (.atom true) (.atom false))) := by
   decide
 
-/-! ## A4: complement tokens -/
+/-! ## Complement tokens -/
 
 /-- A token pair `(R, R̄)` is bivalent when exactly one token is on. -/
 def Bivalent (p : Bool × Bool) : Prop := p.1 = !p.2
 
 instance (p : Bool × Bool) : Decidable (Bivalent p) := by unfold Bivalent; infer_instance
 
-theorem bivalent_code_iff (a : GapCodes.Ans) : Bivalent (code a) ↔ a ≠ inap := by
+theorem bivalent_code_iff (a : Ans) : Bivalent (code a) ↔ a ≠ inapplicable := by
   cases a <;> simp [Bivalent, code]
 
-/-- (i) On bivalent pairs, `R ∨ S ↔ ¬(R̄ ∧ S̄)`. -/
 theorem or_iff_nogood_of_bivalent (p q : Bool × Bool) (hp : Bivalent p) (hq : Bivalent q) :
     (p.1 || q.1) = !(p.2 && q.2) := by
   obtain ⟨x, y⟩ := p; obtain ⟨x', y'⟩ := q
   simp only [Bivalent] at hp hq; subst hp hq
   cases y <;> cases y' <;> rfl
 
-/-- (ii) On codes (pairs without `(true,true)`), the Horn nogood `¬(R̄ ∧ S̄)` says exactly that the
-strong Kleene disjunction is not false. -/
-theorem nogood_iff_sOr_ne_no (a b : GapCodes.Ans) :
+theorem nogood_iff_sOr_ne_no (a b : Ans) :
     (!((code a).2 && (code b).2)) = true ↔ sOr a b ≠ no := by
   cases a <;> cases b <;> decide
 
-/-- (ii') same, stated on raw token pairs in the image of `code`. -/
-theorem nogood_iff_sOr_ne_no' (p q : Bool × Bool) (hp : p ≠ (true, true)) (hq : q ≠ (true, true)) :
-    ∃ a b, code a = p ∧ code b = q ∧ ((!(p.2 && q.2)) = true ↔ sOr a b ≠ no) := by
-  have hp' : p ∈ Set.range code := by rw [range_code]; exact hp
-  have hq' : q ∈ Set.range code := by rw [range_code]; exact hq
-  obtain ⟨a, rfl⟩ := hp'; obtain ⟨b, rfl⟩ := hq'
-  exact ⟨a, b, rfl, rfl, nogood_iff_sOr_ne_no a b⟩
-
-/-- Withdrawing the source of the `R` token sets it false; likewise for `R̄`.  These, `withdrawBoth` and `refill`
-are operations on pairs of Booleans that model a convention; by themselves they say nothing of a clause
-`Cascade.Language.Clause.Horn` or of a withdrawn report.  `Cascade.Language.ComplementTokens.tokens_withdraw` gives
-the case in which withdrawing a source of a reported atom is `withdrawR`. -/
+/-- Withdrawing the source of the `R` token sets it false.  An operation on pairs of Booleans;
+`Cascade.Language.ComplementTokens.tokens_withdraw` gives a case in which withdrawing a source of a reported atom acts
+by it. -/
 def withdrawR (p : Bool × Bool) : Bool × Bool := (false, p.2)
 def withdrawRbar (p : Bool × Bool) : Bool × Bool := (p.1, false)
 
-theorem withdrawR_code_yes : withdrawR (code yes) = code inap := rfl
+theorem withdrawR_code_yes : withdrawR (code yes) = code inapplicable := rfl
 
-/-- Withdrawal keeps codes inside the image of `code` (never creates `(true,true)`). -/
-theorem withdrawR_code (a : GapCodes.Ans) : withdrawR (code a) = code (if a = yes then inap else a) := by
+theorem withdrawR_code (a : Ans) : withdrawR (code a) = code (if a = yes then inapplicable else a) := by
   cases a <;> rfl
 
-theorem withdrawRbar_code (a : GapCodes.Ans) : withdrawRbar (code a) = code (if a = no then inap else a) := by
+theorem withdrawRbar_code (a : Ans) : withdrawRbar (code a) = code (if a = no then inapplicable else a) := by
   cases a <;> rfl
 
-/-- (iii) Witness: after withdrawing `R`'s source from a `yes`, paired with `no`, the nogood holds
-but `R ∨ S` fails. -/
 theorem withdraw_breaks_convention :
     let p := withdrawR (code yes); let q := code no
     (!(p.2 && q.2)) = true ∧ (p.1 || q.1) = false := by
@@ -354,8 +308,6 @@ theorem withdrawR_not_preserves_bivalent : Bivalent (code yes) ∧ ¬ Bivalent (
 /-- An edit maps bivalent pairs to bivalent pairs. -/
 def PreservesBivalent (e : Bool × Bool → Bool × Bool) : Prop := ∀ p, Bivalent p → Bivalent (e p)
 
-/-- An edit preserves the convention `R ∨ S ↔ ¬(R̄ ∧ S̄)` on all bivalent inputs iff it maps
-bivalent pairs to bivalent pairs. -/
 theorem edit_preserves_convention_iff (e : Bool × Bool → Bool × Bool) :
     (∀ p q, Bivalent p → Bivalent q → ((e p).1 || (e q).1) = !((e p).2 && (e q).2)) ↔
       PreservesBivalent e := by
@@ -366,7 +318,6 @@ theorem edit_preserves_convention_iff (e : Bool × Bool → Bool × Bool) :
   · intro h p q hp hq
     exact or_iff_nogood_of_bivalent _ _ (h p hp) (h q hq)
 
-/-- Withdrawing `R`'s source does not preserve the convention. -/
 theorem withdrawR_not_preservesConvention :
     ¬ ∀ p q, Bivalent p → Bivalent q →
       ((withdrawR p).1 || (withdrawR q).1) = !((withdrawR p).2 && (withdrawR q).2) := by
@@ -380,8 +331,8 @@ def withdrawBoth (_ : Bool × Bool) : Bool × Bool := (false, false)
 def refill (d : Bool) (p : Bool × Bool) : Bool × Bool :=
   if p = (false, false) then (d, !d) else p
 
-theorem refill_code (d : Bool) (a : GapCodes.Ans) :
-    refill d (code a) = code (if a = inap then (if d then yes else no) else a) := by
+theorem refill_code (d : Bool) (a : Ans) :
+    refill d (code a) = code (if a = inapplicable then (if d then yes else no) else a) := by
   cases a <;> cases d <;> rfl
 
 theorem withdrawBoth_not_preservesBivalent : ¬ PreservesBivalent withdrawBoth := by
@@ -400,33 +351,13 @@ theorem refill_withdrawRbar_preserves (d : Bool) : PreservesBivalent (refill d �
   simp only [Bivalent] at hp; subst hp
   cases y <;> cases d <;> decide
 
-/-- Withdrawal acting on the pair as a unit: replace the answer by a supplied bivalent one. -/
-theorem unit_replace_preserves (a : GapCodes.Ans) (ha : a ≠ inap) :
+theorem unit_replace_preserves (a : Ans) (ha : a ≠ inapplicable) :
     PreservesBivalent (fun _ => code a) := fun _ _ => (bivalent_code_iff a).2 ha
 
-/-- Any answer-level edit that sends defined answers to defined answers preserves bivalence. -/
-theorem answer_edit_preserves (f : GapCodes.Ans → GapCodes.Ans) (hf : ∀ a, a ≠ inap → f a ≠ inap) :
+theorem answer_edit_preserves (f : Ans → Ans) (hf : ∀ a, a ≠ inapplicable → f a ≠ inapplicable) :
     ∀ a, Bivalent (code a) → Bivalent (code (f a)) := by
   intro a ha
   rw [bivalent_code_iff] at ha ⊢
   exact hf a ha
-
-#print axioms code_injective
-#print axioms range_code
-#print axioms code_neg
-#print axioms collapse_not_commute_neg
-#print axioms code_eval
-#print axioms collapse_not_compositional
-#print axioms collapse_eval_strong_negFree
-#print axioms collapse_not_compositional_weak_negFree
-#print axioms code_gate
-#print axioms gate_and
-#print axioms eval_weak_eq_gate
-#print axioms strong_not_one_gate
-#print axioms or_iff_nogood_of_bivalent
-#print axioms nogood_iff_sOr_ne_no
-#print axioms withdraw_breaks_convention
-#print axioms edit_preserves_convention_iff
-#print axioms refill_withdrawR_preserves
 
 end Cascade.Language.GapCodes

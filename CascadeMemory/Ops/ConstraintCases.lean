@@ -3,15 +3,13 @@ import Ops.Class
 /-!
 # Constraints that are not conjunctions of literals
 
-The direct route admits constraints that are conjunctions of attribute literals. An implication between literals about
-two different descriptions is equivalent to no list of literals over all interpretations (`implication_ne_lits`). Over
-the interpretations that respect the candidate referents and the reports it can be: a report that settles the premise
-turns the implication into its conclusion. The equivalence is therefore asked only there. If the constraints are
-equivalent there to a finite disjunction of constraint lists, an interpretation is admissible exactly when it is
-admissible under one of the lists (`admissible_iff_cases`). With a single list of literals, derived from the
-constraints and the reports together, this is exact admission by the derived literals. With several it is a case
-split: if the slots do not read the constraints, the possible answers of a request are the union of those under each
-case (`rPossible_iff_cases`), and each case may lie in the supported class.
+An implication between attribute literals about two different descriptions is equivalent to no list of literals over all
+interpretations (`implication_ne_lits`).
+
+Suppose that, over the interpretations that respect the candidate referents and the reports, the constraints are
+equivalent to a finite disjunction of constraint lists.  Then an interpretation is admissible exactly when it is
+admissible under one of the lists (`admissible_iff_cases`).  If the slots do not read the constraints, the possible
+answers of a request are the union of those under each list (`rPossible_iff_cases`).
 -/
 
 set_option autoImplicit false

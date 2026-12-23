@@ -5,23 +5,20 @@ import Mathlib.Data.Set.Prod
 /-!
 # Recombining marginals and ignoring a coupling both enlarge; the marginal hull as a Galois closure
 
-* **Two errors that enlarge.**  Recombining the marginals of a joint family, and evaluating one factor of a coupled join
-  alone, both evaluate a superset of the exact family on the coordinates the question reads: recombined marginals
-  contain the joint family (`subset_hull`), and a factor contains the projection of any coupled join onto it
-  (`fst_join_subset`).  By monotonicity both only enlarge the field, and a determined answer over the superset is right
-  whenever the exact family is nonempty (`over_determined_sound`); over an empty exact family a superset may be
-  determined.  The errors differ in the verdict.  The marginal error only makes `{b} → several`, since the hull of the
-  empty family is empty.  Ignoring a coupling can make `∅ → {b}`, `∅ → several` and also `{b} → several`
-  (`coupling_false_underdetermined` and `coupling_empty_to_several` in
-  `Cascade.Answer.Field.LawCharacterization.Counterexamples`).  Under-approximation makes the reverse steps
-  (`under_steps`).
+* **Two enlargements.**  Recombined marginals contain the joint family (`subset_hull`), and a factor contains the
+  projection of any coupled join onto it (`fst_join_subset`).  Evaluating over a superset only enlarges the field
+  (`over_steps`), and a determined answer over the superset is right whenever the exact family is nonempty
+  (`over_determined_sound`); over an empty exact family a superset may be determined.  The hull of the empty family is
+  empty, so recombining marginals can only turn a determined answer into several.  Ignoring a coupling can also turn an
+  empty field into a determined one or into several answers (`coupling_false_underdetermined` and
+  `coupling_empty_to_several` in `Cascade.Answer.Field.LawCharacterization.Counterexamples`).  Passing to a subfamily
+  makes the reverse steps (`under_steps`).
 * **The marginal hull is a Galois closure.**  Taking both projections is left adjoint to forming
   products (`hull_gc`); the marginal product `hull Γ` is the closure: extensive, monotone,
-  idempotent, the least product containing `Γ` (`hull_least`).
-* **The marginal product's field is the least field sound for every family with those
-  marginals** (`field_hull_eq_iUnion`): it is the union of the fields of all families with the
-  same marginals.  For nonempty `Γ` the hull is therefore determined `b` iff every family with the marginals of `Γ`
-  is (`hull_determined_iff`, in the same namespace as the two examples above).
+  idempotent, the least product containing `Γ` (`hull_least`), with the marginals of `Γ` (`hull_marginals`).
+* **The field of the marginal product is the union of the fields of all families with the same marginals**
+  (`field_hull_eq_iUnion`).  For nonempty `Γ` the hull is therefore determined `b` iff every family with the marginals
+  of `Γ` is (`hull_determined_iff`, in the same namespace as the two examples above).
 -/
 
 namespace Cascade.Agreement.Rejoining.MarginalHull
@@ -31,14 +28,11 @@ variable {X Y A : Type}
 
 /-! ## The readout under enlargement -/
 
-/-- Over a nonempty exact field, a determined answer over a superset is right. -/
 theorem over_determined_sound {F F' : Set A} (h : F ⊆ F') (hne : F.Nonempty) {b : A}
     (h' : F' = {b}) : F = {b} := by
   subst h'
   exact (Set.Nonempty.subset_singleton_iff hne).1 h
 
-/-- Field enlargement never moves between two different determined answers, never from a
-determined answer to the empty field, and never from several answers to fewer than two. -/
 theorem over_steps {F F' : Set A} (h : F ⊆ F') :
     (∀ b c, F = {b} → F' = {c} → b = c) ∧
     (∀ b, F = {b} → F'.Nonempty) ∧
@@ -47,8 +41,6 @@ theorem over_steps {F F' : Set A} (h : F ⊆ F') :
   have : b ∈ F' := h (hb ▸ rfl)
   rw [hc] at this; exact this
 
-/-- Under-approximation (`F' ⊆ F`) makes the reverse steps: from several answers to one, and from
-one answer to none, both possible. -/
 theorem under_steps :
     (({true} : Set Bool) ⊆ {true, false} ∧ ({true, false} : Set Bool) ≠ {true}) ∧
     ((∅ : Set Bool) ⊆ {true}) := by
@@ -58,8 +50,6 @@ theorem under_steps :
 
 /-! ## Both errors are enlargements -/
 
-/-- The projection of a coupled join onto a factor lies in that factor: evaluating the factor
-alone is an over-approximation, whatever the coupling. -/
 theorem fst_join_subset (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) :
     Prod.fst '' Cascade.Assembly.join Γ₁ Γ₂ K ⊆ Γ₁ := by
   rintro _ ⟨p, hp, rfl⟩; exact hp.1
@@ -73,9 +63,6 @@ theorem subset_hull {X Y : Type*} (Γ : Set (X × Y)) : Γ ⊆ hull Γ := fun p 
 
 /-! ## The Galois connection -/
 
-/-- **Projections ⊣ products.**  Here a family is given and the least product containing it is sought.  Whether given
-marginals `S` and `T` belong to some family is the opposite question, answered by `exists_marginals_iff`; when they do,
-`S ×ˢ T` is the largest such family. -/
 theorem hull_gc {X Y : Type*} (Γ : Set (X × Y)) (S : Set X) (T : Set Y) :
     Γ ⊆ S ×ˢ T ↔ Prod.fst '' Γ ⊆ S ∧ Prod.snd '' Γ ⊆ T := by
   constructor
@@ -86,7 +73,6 @@ theorem hull_gc {X Y : Type*} (Γ : Set (X × Y)) (S : Set X) (T : Set Y) :
 theorem hull_mono {X Y : Type*} {Γ Δ : Set (X × Y)} (h : Γ ⊆ Δ) : hull Γ ⊆ hull Δ :=
   Set.prod_mono (Set.image_mono h) (Set.image_mono h)
 
-/-- The hull is the least product containing the family. -/
 theorem hull_least {X Y : Type*} (Γ : Set (X × Y)) (S : Set X) (T : Set Y) :
     Γ ⊆ S ×ˢ T ↔ hull Γ ⊆ S ×ˢ T := by
   rw [hull_gc, hull]
@@ -100,7 +86,6 @@ theorem hull_least {X Y : Type*} (Γ : Set (X × Y)) (S : Set X) (T : Set Y) :
       exact (Set.prod_subset_prod_iff.1 h).elim id (fun h' => h'.elim
         (fun e => absurd e hx.ne_empty) (fun e => absurd e hy.ne_empty))
 
-/-- The marginals of the hull are the marginals of the family. -/
 theorem hull_marginals {X Y : Type*} (Γ : Set (X × Y)) :
     Prod.fst '' hull Γ = Prod.fst '' Γ ∧ Prod.snd '' hull Γ = Prod.snd '' Γ := by
   rcases Γ.eq_empty_or_nonempty with rfl | ⟨p, hp⟩
@@ -112,8 +97,6 @@ theorem hull_marginals {X Y : Type*} (Γ : Set (X × Y)) :
 theorem hull_idem {X Y : Type*} (Γ : Set (X × Y)) : hull (hull Γ) = hull Γ := by
   rw [hull, (hull_marginals Γ).1, (hull_marginals Γ).2]; rfl
 
-/-- **The marginal product's field is the union of the fields of all families with the same
-marginals**: the least field that contains the true field for every family those marginals allow. -/
 theorem field_hull_eq_iUnion (Γ : Set (X × Y)) (q : X × Y → A) :
     Field (hull Γ) q =
       ⋃ Δ ∈ {Δ : Set (X × Y) | Prod.fst '' Δ = Prod.fst '' Γ ∧ Prod.snd '' Δ = Prod.snd '' Γ},

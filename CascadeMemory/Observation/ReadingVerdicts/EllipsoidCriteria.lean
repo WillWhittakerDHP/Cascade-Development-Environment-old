@@ -6,11 +6,12 @@ import CascadeMemory.Observation.ReadingVerdicts.MinimalEllipsoids
 
 Replacing each bounded nonempty set of possible values by an ellipsoid of least volume around it, inside its affine
 span, keeps acceptance of a criterion exactly when the criterion is an affine subspace (possibly empty), or is closed,
-convex and contained in a line.  Necessity needs only a triangle test, and holds for every rule that gives closed convex
-enclosures and, around a triangle, one containing the reflections of the vertices in the centroid, such as an ellipsoid
-or zonotope centred there.  Such a rule keeps exactly these criteria if its enclosures also stay in the affine span and,
-for a set contained in a line, in the closed convex hull.  Rules giving minimal ellipsoids are the case
-`keeps_ellipsoid_iff`; in finite dimension there is one (`exists_isMinEllipsoid`).
+convex and contained in a line (`keeps_ellipsoid_iff`).
+
+Necessity holds for every rule whose enclosures contain the closure of the set, for a pair the segment, and for a
+triangle the reflections of the vertices in the centroid (`affine_or_collinear_of_keeps`).  Sufficiency holds for every
+rule whose enclosures stay in the affine span and, for a set contained in a line, in the closed convex hull
+(`keeps_of_affine_or_collinear`).
 -/
 
 set_option autoImplicit false
@@ -86,6 +87,13 @@ theorem keeps_of_affine_or_collinear {K : Set (Set V)} (ha : ∀ S ∈ K, E S �
   obtain ⟨A, rfl⟩ | ⟨hcl, hcv, hcol⟩ := h
   · exact (ha S hS).trans (affineSpan_le.2 hSC)
   · exact (hl S hS (hcol.subset hSC)).trans (closure_minimal (convexHull_min hSC hcv) hcl)
+
+omit [NormedAddCommGroup V] [NormedSpace ℝ V] in
+theorem centroid_reflection_mem [AddCommGroup V] [Module ℝ V] {a b c : V}
+    (hs : ∀ v ∈ T, (2 : ℝ) • ((1 / 3 : ℝ) • (a + b + c)) - v ∈ T) (hc : c ∈ T) :
+    (2 / 3 : ℝ) • (a + b) - (1 / 3 : ℝ) • c ∈ T := by
+  convert hs c hc using 1
+  module
 
 theorem subset_of_collinear (hcl : IsClosed C) (hcv : Convex ℝ C) (hcol : Collinear ℝ C) (hSC : S ⊆ C)
     (hne : S.Nonempty) (h : IsMinEllipsoid S T) : T ⊆ C := by

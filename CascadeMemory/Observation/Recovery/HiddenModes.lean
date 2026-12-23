@@ -3,10 +3,9 @@ import CascadeMemory.Observation.Recovery.NeverSeenHorizon
 /-!
 # Hidden modes over extension fields
 
-An unread eigenvector may exist only after extending the field, as for a hidden real rotation.  In finite dimension
-the eigenvalues with an unread eigenvector over an extension `L` are the roots in `L` of the characteristic
-polynomial of the never-seen dynamics.  So over an algebraically closed extension the eigenvector test decides
-whether the state is recovered.
+In finite dimension the eigenvalues with an unread eigenvector over an extension `L` are the roots in `L` of the
+characteristic polynomial of the never-seen dynamics (`exists_unread_eigenvector_iff_root`).  So over an algebraically
+closed extension the eigenvector test decides whether the state is recovered (`neverSeen_eq_bot_iff_eigenvectors`).
 -/
 
 set_option autoImplicit false

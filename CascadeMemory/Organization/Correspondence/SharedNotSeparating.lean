@@ -17,7 +17,7 @@ theorem seam_separation_undetermined : Seam.C 1 false ∧ Seam.C 1 true ∧ Seam
       ¬ ReflTransGen (fun a b => R a b ∧ a ≠ 1 ∧ b ≠ 1) 0 2 ∧
       ReflTransGen (fun a b => R' a b ∧ a ≠ 1 ∧ b ≠ 1) 0 2 := by
   refine ⟨.inr (.inl rfl), .inr (.inl rfl), .inl ⟨rfl, rfl⟩, .inr (.inr ⟨rfl, rfl⟩),
-    fun a b => b.val = a.val + 1, fun _ _ => True, 
+    fun a b => b.val = a.val + 1, fun _ _ => True,
     ReflTransGen.head (b := 1) (by decide) (.single (by decide)), .single trivial,
     fun h => ?_, .single ⟨trivial, by decide, by decide⟩⟩
   obtain h | ⟨c, ⟨h, -, h1⟩, -⟩ := h.cases_head

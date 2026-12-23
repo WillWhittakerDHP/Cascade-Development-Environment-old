@@ -5,10 +5,10 @@ import Mathlib.Logic.Function.Basic
 # Pruned enumeration of legal assignments
 
 Features are assigned one at a time in a given order, and a branch is abandoned once a constraint whose features are
-all assigned is false.  The assignments returned are the legal ones among those of the unpruned enumeration
-(`search_eq_filter`), each once (`search_nodup`), so as a set they do not depend on the order (`mem_search`).  The
-number of nodes visited does depend on it (`visits_order`), and is not bounded by the number of
-assignments returned (`visits_unbounded`).
+all assigned is false.  If the constraints read only the listed features and those already assigned, the assignments
+returned are the legal ones among those of the unpruned enumeration (`search_eq_filter`), each once (`search_nodup`),
+so as a set they do not depend on the order (`mem_search`).  The number of nodes visited does depend on it
+(`visits_order`), and is not bounded by the number of assignments returned (`visits_unbounded`).
 -/
 
 set_option autoImplicit false
@@ -63,7 +63,6 @@ theorem search_nodup (cs : List (Constraint ι)) {l done : List ι} (hn : l.Nodu
     refine List.nodup_append.2 ⟨ih hi.2 _, ih hi.2 _, ?_⟩
     rintro a ha b hb rfl
     simpa using (mem_search_nil.1 ha i hi.1).symm.trans (mem_search_nil.1 hb i hi.1)
-/-- **Pruning is exact**, if the constraints read only the listed features and those already assigned. -/
 theorem search_eq_filter {cs : List (Constraint ι)}
     (hr : ∀ c ∈ cs, ∀ x y : ι → Bool, (∀ i ∈ c.1, x i = y i) → c.2 x = c.2 y) {l done : List ι}
     (hl : ∀ c ∈ cs, ∀ i ∈ c.1, i ∈ done ∨ i ∈ l) (hd : ∀ i ∈ l, i ∉ done) (hn : l.Nodup) (x : ι → Bool) :
@@ -97,7 +96,6 @@ theorem search_eq_filter {cs : List (Constraint ι)}
       rw [search, if_pos h, step, step, search, if_pos (by simp [open?]), List.filter_append]
     · rw [cut hd h]; simp [search, h]
 
-/-- **The order does not matter to the result**: membership mentions the list only through its members. -/
 theorem mem_search {cs : List (Constraint ι)}
     (hr : ∀ c ∈ cs, ∀ x y : ι → Bool, (∀ i ∈ c.1, x i = y i) → c.2 x = c.2 y) {l : List ι}
     (hl : ∀ c ∈ cs, ∀ i ∈ c.1, i ∈ l) (hn : l.Nodup) {x y : ι → Bool} :
@@ -105,15 +103,12 @@ theorem mem_search {cs : List (Constraint ι)}
   rw [search_eq_filter hr (fun c hc i hi => .inr (hl c hc i hi)) (by simp) hn, List.mem_filter, mem_search_nil,
     List.all_eq_true]
 
-/-- Two features and the law that the first is false: branching on it first visits five nodes, second seven, with the
-same number of legal assignments. -/
 theorem visits_order :
     let cs : List (Constraint (Fin 2)) := [([0], fun x => !x 0)]
     visits cs [] [0, 1] (fun _ => false) = 5 ∧ visits cs [] [1, 0] (fun _ => false) = 7 ∧
       (search cs [] [0, 1] fun _ => false).length = 2 ∧ (search cs [] [1, 0] fun _ => false).length = 2 := by
   decide
 
-/-- Even with nothing returned, the number of nodes visited has no bound. -/
 theorem visits_unbounded (n : ℕ) : ∃ (cs : List (Constraint ℕ)) (l : List ℕ) (x : ℕ → Bool),
     search cs [] l x = [] ∧ n ≤ visits cs [] l x := by
   have key (l done : List ℕ) (x : ℕ → Bool) (hd : n ∉ done) (hl : n ∉ l) :

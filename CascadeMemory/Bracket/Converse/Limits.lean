@@ -18,7 +18,8 @@ import Cascade.Language.Explain
   sentence be right on all interpretations.
 * Each set of constraints that `Cascade.Language.Listed.explain` returns is a support, in the sense of
   `Cascade.Support.IsSupport`, of the exclusion it explains (`explain_isSupport`).  The background is the list of tables
-  and the catalogue is the set of constraint indices.
+  and the catalogue is the set of constraint indices.  With exclusion by the whole set, minimality one deletion at a
+  time, as in `Listed.Explanation.Sound`, is enough for a support (`isSupport_of_listed`).
 -/
 
 namespace Cascade.Bracket.Converse.Limits
@@ -105,8 +106,6 @@ open Cascade.Language Cascade.Support
 
 variable {σ : Signature}
 
-/-- `Listed.Explanation.Sound` states minimality one deletion at a time.  With exclusion of `X` by the whole set, that
-is enough for a support. -/
 theorem isSupport_of_listed (L : Listed σ) (q : Language.Question σ) (X : Cascade.Ans → Bool) (S : List ℕ)
     (hsub : ∀ i ∈ S, i < L.constraints.length)
     (hex : ∀ T ∈ L.tables, L.admitsAt S T = true → X (T.answer q) = false)

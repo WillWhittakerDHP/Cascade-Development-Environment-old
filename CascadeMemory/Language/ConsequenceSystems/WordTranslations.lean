@@ -3,14 +3,16 @@ import CascadeMemory.Language.ConsequenceSystems.ConvexGeometry
 /-!
 # Word translations between arbitrary words and single facts
 
-Pairwise disjoint words carry anti-exchange back when the target has finitely many facts, but not from an infinite
-target, and they do not carry back the absence of triangles.  Words of at most one fact are exactly those under
-which every deletion of facts from a translated set is the translation of a deletion.  This still allows empty words,
-so words are single facts exactly when, besides, none is empty.  A word representation gives an empty word only to a
-fact that follows from nothing.  Where there are such facts nonemptiness needs its own warrant: identification of a
-single handle with itself is represented in reachability by the empty word, deletions lift, and no translation of
-facts to single facts exists.  The cuts separating two
-handles are words that represent identification in a free system.
+Pairwise disjoint words carry anti-exchange back when the target has finitely many facts
+(`WordRep.antiExchange_of_disjoint`), but not always from an infinite target
+(`disjoint_words_not_reflect_antiExchange_infinite`), and they do not always carry back the absence of triangles
+(`disjoint_words_not_reflect_triangle_free`).  Words of at most one fact are exactly those under which every deletion
+of facts from a translated set is the translation of a deletion (`words_subsingleton_iff_deletions_lift`).  Words are
+single facts exactly when, besides, none is empty (`words_singleton_iff_nonempty_and_deletions_lift`).  A word
+representation gives an empty word only to a fact that follows from nothing (`WordRep.nonempty`): identification of a
+single handle with itself is represented in reachability by the empty word, deletions lift, and no translation of facts
+to single facts exists (`deletions_lift_not_elementwise`).  The cuts separating two handles are words that represent
+identification in a free system (`wordRep_ident_cuts`).
 -/
 
 set_option autoImplicit false

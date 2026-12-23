@@ -1,16 +1,16 @@
 import CascadeMemory.Withdrawal.LayeredPaths.LayeredProfiles
 
 /-!
-# How long the list of minimal withdrawals gets
+# The number of minimal withdrawals, and transitions with their own reports
 
 The bound `M n k` is at least `2 ^ (n - 1)` once `n ≥ 1` and `k ≥ 4` (`two_pow_le_M`), and `sharp n k` attains it
-(`SharpBound.minimal_encard`), so the list is exponential in `n` on paths; at `k = 3` it is `n * (n + 1) / 2`
+(`SharpBound.minimal_encard`), so their number is exponential in `n`; at `k = 3` it is `n * (n + 1) / 2`
 (`M_three`).
 
 Without the separate opening of the two ends the bound fails. If every transition is blocked by its own report and
 `n ≥ 1`, nothing is available under `∅` (`ownReports_not_avl`), and the minimal withdrawals are the report sets of the
-`k ^ (n - 1)` paths between the ends (`ownReports_minimal_encard`), the minimal path sets of network reliability; at
-`n = k = 3` that is `9 > M 3 3 = 6`.
+`k ^ (n - 1)` paths between the ends (`ownReports_minimal_encard`); at `n = k = 3` that is `9 > M 3 3 = 6`
+(`M_three_lt_ownReports`).
 -/
 
 set_option autoImplicit false

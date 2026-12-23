@@ -5,8 +5,11 @@ import CascadeMemory.Agreement.Rejoining.AnswerPreservation
 # Which classes of cases reconstruction must recover
 
 A view is preserved for every family inside the carrier exactly when each set of cases cut out by the view is
-recovered from its descriptions.  For a yes/no view these are the two verdict classes, and one of them alone is not
-enough.  With a single description, preservation for every family is resolution of the view by that description.
+recovered from its descriptions (`preserves_all_iff_saturated`).  For a yes/no view these are the two verdict classes
+(`preserves_all_iff_bool`), and one of them alone is not enough (`Examples.Rectangle.one_class_recovered`).  With a
+single description, preservation for every family is resolution of the view by that description
+(`preserves_all_iff_resolves`).  The same windows can settle one view and not another
+(`Examples.Diagonal.view_relative`).
 -/
 
 set_option autoImplicit false
@@ -45,7 +48,6 @@ namespace Cascade.Agreement.Rejoining.Examples
 open Reconstruction (E R)
 open AnswerPreservation (LocallySettled)
 
-/-- Each coordinate read separately: the class of `x₀ ∧ x₁` is recovered, its complement is not. -/
 theorem Rectangle.one_class_recovered :
     let v : (Fin 2 → Bool) → Bool := fun x => x 0 && x 1
     R Set.univ r (E r (v ⁻¹' {true})) = v ⁻¹' {true} ∧ ¬ R Set.univ r (E r (v ⁻¹' {false})) ⊆ v ⁻¹' {false} := by
@@ -53,7 +55,6 @@ theorem Rectangle.one_class_recovered :
     Set.mem_singleton_iff, Set.mem_univ, true_and]
   decide
 
-/-- The windows `{0, 1}` and `{1, 2}` settle `x₀` and do not settle whether `x₀ = x₂`. -/
 theorem Diagonal.view_relative :
     LocallySettled (L := fun _ => Bool × Bool) Set.univ r (fun x => x 0) ∧
       ¬ LocallySettled (L := fun _ => Bool × Bool) Set.univ r v :=

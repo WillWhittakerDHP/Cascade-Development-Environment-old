@@ -4,11 +4,9 @@ import Mathlib.Order.UpperLower.Closure
 /-!
 # Atomistic lattices of closed sets that are not distributive
 
-With three distinct vertices the lattice of reachability relations is not meet-distributive: its coatoms
-meet in equality, so meet-distributivity would make the whole lattice distributive
-(`ReachR.not_meetDistributive`).  Being atomistic does not decide this, since an atomistic meet-distributive lattice
-need not be distributive, hence need not be Boolean: the order-convex subsets of a chain of three elements form one
-(`convex_atomistic_not_distributive`).
+With three distinct vertices the lattice of reachability relations is not meet-distributive
+(`ReachR.not_meetDistributive`).  An atomistic meet-distributive lattice need not be distributive: the order-convex
+subsets of a chain of three elements form one (`convex_atomistic_not_distributive`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +55,6 @@ theorem ReachR.not_meetDistributive {V : Type*} {a b c : V} (hab : a ≠ b) (hbc
   rintro _ rfl
   exact (ReflTransGen.single (by simp [pairRel])).tail (by simp [pairRel] : pairRel _ c b)
 
-/-- The closure adds everything that lies between two given elements. -/
 theorem convex_atomistic_not_distributive :
     ∃ h : IsConsequence fun S : Set (Fin 3) => (upperClosure S ∩ lowerClosure S : Set (Fin 3)),
       IsAtomistic h.toClosureOperator.Closeds ∧ MeetDistributive h.toClosureOperator.Closeds ∧

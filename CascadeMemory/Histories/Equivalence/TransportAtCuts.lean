@@ -5,14 +5,13 @@ import CascadeMemory.Histories.Equivalence.SamePresent
 
 Cuts lie wherever a run visits the set `P`, so they need not come at fixed places, and between cuts nothing is asked of
 the key.  Every segment between cuts can then be restarted at a cut present with the same key exactly when a relation
-between a present and a set of presents, checked one step at a time, holds from equal keys on
-(`transport_at_cuts_iff`).  If every present is a cut this is key simulation (`transport_iff_keySim`).  A segment
-restarted at an equal key keeps its word and its ending key and not its presents (`transport_other_presents`).
+between a present and a set of presents, checked one step at a time, holds from equal keys on (`transport_at_cuts_iff`;
+in `T y A` the run to be matched is at `y`, and `A` holds the presents that matching runs can have reached by the same
+word).  If every present is a cut this is key simulation (`transport_iff_keySim`).  A segment restarted at an equal key
+keeps its word and its ending key and not its presents (`transport_other_presents`).
 
-The restarted run is some run with the same word; that the recorded segment itself fits what comes before it is another
-matter.  When two segments that each fit under hidden witnesses fit together, and which components of the witness they
-must share for this, is treated in `JoiningAtCut.lean` and `WitnessesAtCut.lean` (`middleExchange_forall_iff`,
-`leftSat_restrict_iff`).
+When two segments that each fit under hidden witnesses fit together, and which components of the witness they must share
+for this, is in `JoiningAtCut.lean` and `WitnessesAtCut.lean` (`middleExchange_forall_iff`, `leftSat_restrict_iff`).
 -/
 
 set_option autoImplicit false
@@ -20,15 +19,14 @@ set_option autoImplicit false
 namespace Cascade.Histories.Equivalence
 
 open Dynamics.Runs
+open Dynamics.Bisimulation (LTS)
 
 variable {X L K : Type}
 
-/-- `T y A`: the run to be matched is at `y`, and `A` holds the presents that the matching runs can have reached by the
-same word. -/
 theorem transport_at_cuts_iff (S : LTS X L) (κ : X → K) (P : Set X) :
     (∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ w, ∀ z ∈ P, Run S x w z → ∃ z' ∈ P, Run S x' w z' ∧ κ z = κ z') ↔
       ∃ T : X → Set X → Prop, (∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → T x {x'}) ∧
-        (∀ y A a y', T y A → S.step y a y' → T y' (post S A [a])) ∧
+        (∀ y A a y', T y A → S.step a y y' → T y' (post S A [a])) ∧
         ∀ z A, T z A → z ∈ P → ∃ z' ∈ A, z' ∈ P ∧ κ z = κ z' := by
   constructor
   · intro h
@@ -50,9 +48,8 @@ theorem transport_at_cuts_iff (S : LTS X L) (κ : X → K) (P : Set X) :
     obtain ⟨z', ⟨_, rfl, hr'⟩, hz', e⟩ := h₂ _ _ (key hr _ (h₀ x hx x' hx' hk)) hz
     exact ⟨z', hz', hr', e⟩
 
-/-- Two presents with one key, each with a step to itself: the runs from `false` never visit `true`. -/
 theorem transport_other_presents :
-    let S : LTS Bool Unit := ⟨fun x _ y => y = x⟩
+    let S : LTS Bool Unit := ⟨fun _ x y => y = x⟩
     KeySim S (fun _ => ()) ∧ Run S true [()] true ∧ ∀ w z, Run S false w z → z = false := by
   refine ⟨fun x x' _ y _ _ => ⟨x', rfl, rfl⟩, .single rfl, fun w => ?_⟩
   induction w with

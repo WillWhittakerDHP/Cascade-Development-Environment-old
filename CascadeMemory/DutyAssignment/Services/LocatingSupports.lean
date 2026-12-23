@@ -6,10 +6,11 @@ import CascadeMemory.Withdrawal.Exclusion
 # Locating sets as supports
 
 With the duties as premises and the evidence as background, a set of components locates the evidence exactly when it
-excludes every case of it, and the minimal locating sets are the supports of that exclusion.  So with finitely many
-components, clearing some of them leaves the evidence located to the others exactly when some minimal locating set
-avoids the cleared ones.  Empty evidence has the empty set as its only minimal locating set, and evidence with a case
-that breaches no duty has none.
+excludes every case of it (`locatedTo_iff_excludes`), and the minimal locating sets are the supports of that exclusion
+(`minimal_locatedTo_iff_isSupport`).  With finitely many components, the evidence is located to the components outside
+`Y` exactly when some minimal locating set avoids `Y` (`not_locatedTo_compl_iff`).  Empty evidence has the empty set as
+its only minimal locating set (`minimal_locatedTo_empty`), and evidence with a case that breaches no duty has no
+locating set (`not_locatedTo_of_compliant`).
 -/
 
 set_option autoImplicit false

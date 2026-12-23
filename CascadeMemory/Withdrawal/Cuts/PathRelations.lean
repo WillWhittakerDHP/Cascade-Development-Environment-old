@@ -8,20 +8,13 @@ import Mathlib.SetTheory.Cardinal.SchroederBernstein
 # The relations that a path of binary windows realizes
 
 On a path `x 0, …, x n` with `n ≥ 1`, free windows on consecutive pairs realize between the two ends exactly the
-relations that factor through the values of every interior coordinate (`path_realizable_iff`), that is, those that are
-a union of rectangles, one for each value of the coordinate.  A single window realizes every relation; an interior
-coordinate with one value leaves only rectangles.  If the values of one end embed in those of each interior coordinate,
-every relation is realized (`path_realizes_all`), and then, for finitely many end values, a message from the path that
-serves every partner needs a bit for each pair of them (`Cascade.Withdrawal.Windows.exists_message_iff_of_full`).
-Conditions on single coordinates, such as those that branches off the path impose, can be made part of the windows and
-realize nothing more; `Cascade.TreeFamily.Tree.mem_pairs_reroot` computes the relation between two nodes of a tree.
+relations that factor through the values of every interior coordinate (`path_realizable_iff`), that is, those that are a
+union of rectangles, one for each value of the coordinate.  If, for each interior coordinate, the values of one end
+embed in its values, every relation is realized (`path_realizes_all`).
 
-For windows on more than two coordinates the values may be tuples, one coordinate `x k` for each successive separator,
-provided that the separators are disjoint from each other and from the ends.  If they overlap, the criterion fails: with
-windows on `x, y` and on `x, z`, all of two values, the relation `z = y` between `(x, y)` and `z` factors through two
-values and is not realized (`overlapping_windows_not_realized`).  For overlapping and cyclic families
-`Cascade.Withdrawal.Windows.exists_windows_iff` tests a given relation by a choice of one configuration for each of its
-pairs; a description of the realizable relations by the shape of the family, as here for paths, is open.
+When an end and an interior coordinate overlap the criterion can fail: with windows on `x, y` and on `x, z`, all of two
+values, the relation `z = y` between `(x, y)` and `z` factors through two values and is not realized
+(`overlapping_windows_not_realized`).
 -/
 
 set_option autoImplicit false
@@ -106,5 +99,15 @@ theorem overlapping_windows_not_realized :
     ¬ ∃ R R' : Bool → Bool → Prop, ∀ x y z, z = y ↔ R x y ∧ R' x z := by
   rintro ⟨R, R', h⟩
   exact Bool.false_ne_true ((h true true false).2 ⟨((h _ _ _).1 rfl).1, ((h _ _ _).1 rfl).2⟩)
+
+theorem exists_windows_with_conditions (hn : 1 ≤ n) (R : ∀ i : Fin n, Val i.castSucc → Val i.succ → Prop)
+    (P : ∀ k, Val k → Prop) :
+    ∃ R' : ∀ i : Fin n, Val i.castSucc → Val i.succ → Prop, ∀ x : ∀ k, Val k,
+      (∀ i, R' i (x i.castSucc) (x i.succ)) ↔ (∀ i, R i (x i.castSucc) (x i.succ)) ∧ ∀ k, P k (x k) := by
+  refine ⟨fun i a b => R i a b ∧ P _ a ∧ P _ b, fun x => ⟨fun h => ⟨fun i => (h i).1, fun k => ?_⟩,
+    fun h i => ⟨h.1 i, h.2 _, h.2 _⟩⟩⟩
+  obtain rfl | ⟨i, rfl⟩ := k.eq_zero_or_eq_succ
+  · exact (h ⟨0, hn⟩).2.1
+  · exact (h i).2.2
 
 end Cascade.Withdrawal.Cuts.TwoNode

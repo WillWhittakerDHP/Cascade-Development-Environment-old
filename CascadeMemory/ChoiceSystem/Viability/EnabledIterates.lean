@@ -6,8 +6,8 @@ import CascadeMemory.ChoiceSystem.Viability.FormationComparison
 `D ↦ ⋃ x, formedTo T D x` keeps the admitted states with some response in `D`.  Iterated from the set of
 all states, its first stage asks only for an enabled response, admitted or not; its stages interleave with
 the formed sets `iter (viabChoice T) n`, so images of the two sequences have the same intersection, and its
-largest post-fixed set is the viability kernel.  Without the iteration the enabled response is weaker: it
-can keep a state that no second look keeps.
+largest post-fixed set is the viability kernel.  Its first stage can be nonempty when no state is formed in
+one step (`enabled_nonempty_formed_empty`).
 -/
 
 set_option autoImplicit false

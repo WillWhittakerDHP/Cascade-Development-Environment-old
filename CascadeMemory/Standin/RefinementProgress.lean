@@ -3,15 +3,10 @@ import Cascade.Standin.Refine
 /-!
 # When refinement by observations determines the answer
 
-Each observation that `investigate` requests removes the edge asked about from the relevant unknown edges, and adds
-none.  So, if every relevant unknown edge can be asked about, the question is one that `ask` supports, and the
-observations are those of a completion of the stand-in, then the loop determines the answer once its fuel is at least
-the number of relevant unknown edges.  Without the first condition it can stop underdetermined, with only edges to anonymous slots
-left.
-
-Observations that arrive, and are not chosen, are treated in `Inquiry.DisturbingTests.CertificateSearch`: for exact
-observations arriving in a fixed order, the answer is determined at a finite stage exactly when finitely many of them
-certify it (`BoundedDisturbance.Tree.search_eq_some_iff`).
+Each observation that `investigate` requests removes the edge asked about from the relevant unknown edges, and adds none
+(`relevant_observe_sub`).  So, if every relevant unknown edge can be asked about, the question is one that `ask`
+supports, and the observations are those of a completion of the stand-in, then the loop determines the answer once its
+fuel is at least the number of relevant unknown edges (`investigate_determined`).
 -/
 
 set_option autoImplicit false

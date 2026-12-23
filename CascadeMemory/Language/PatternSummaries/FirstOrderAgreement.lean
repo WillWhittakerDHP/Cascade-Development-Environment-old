@@ -5,8 +5,9 @@ import CascadeMemory.Language.PatternSummaries.Retention
 # First-order agreement of descriptions
 
 A finite description `t : X → Finset F` is a first-order structure with one unary predicate for each property.  Two
-descriptions satisfy the same sentences of quantifier rank at most `r` iff their multiplicities clipped at `r` agree,
-and the same equality-free sentences iff their supports agree.  Unlike the usual convention, `X` may be empty.
+descriptions satisfy the same sentences of quantifier rank at most `r` iff their multiplicities clipped at `r` agree
+(`rank_agree_iff`), and the same equality-free sentences iff their supports agree (`eqFree_agree_iff`).  `X` may be
+empty.
 -/
 
 set_option autoImplicit false
@@ -46,7 +47,6 @@ abbrev struct (t : X → Finset F) : (unary F).Structure X where
 /-- The sentence `φ` is true of the description `t`. -/
 def Sat (t : X → Finset F) (φ : (unary F).Sentence) : Prop := @Sentence.Realize _ X (struct t) φ
 
-/-- Back and forth: `E k` relates tuples that `k` further quantifiers cannot tell apart. -/
 theorem realize_iff_of_backForth (t : X → Finset F) (u : Y → Finset F) {e : Prop}
     (E : ℕ → ∀ n, (Fin n → X) → (Fin n → Y) → Prop)
     (atoms : ∀ {k n xs ys}, E k n xs ys → ∀ i, t (xs i) = u (ys i))

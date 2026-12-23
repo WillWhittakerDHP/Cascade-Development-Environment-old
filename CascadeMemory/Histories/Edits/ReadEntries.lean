@@ -3,15 +3,18 @@ import CascadeMemory.Histories.Edits.Limits.CorrectionReach
 /-!
 # Corrections on cyclic justifications and with rules that read other entries
 
-What makes contents determined and bounds the reach of a correction is which entries the rules of computed entries
-actually read, `reads d u`, and not the justification graph.  If no infinite chain of computed entries reads on
-from entry to entry, there is exactly one consistent assignment (`existsUnique_consistent`), and changing what is stored
-at `e` changes only entries that lead back to `e` by such reading (`unchanged_of_not_reads`).  So a rule may read an
-entry it does not rest on, and with finitely many entries a cycle is harmless when it contains a stored entry.
+`reads d u` says that the rule of the computed entry `d` may read `u`, whether or not `d` rests on `u`.  If no infinite
+chain of computed entries reads on from entry to entry, there is exactly one consistent assignment
+(`existsUnique_consistent`), and changing what is stored at `e` changes only entries that lead back to `e` by such
+reading (`unchanged_of_not_reads`).  With finitely many entries the hypothesis allows cycles that contain a stored
+entry.
 
 The condition cannot be weakened if the rules are not known (`existsUnique_consistent_iff`): without it, if there are
-contents at all, some rules that read only what `reads` allows leave the contents undetermined.  On such a cycle the
-particular rules decide.
+contents at all, some rules that read only what `reads` allows leave the contents undetermined.
+
+In `Limits.Examples.Hidden`, where no entry rests on another and a correction still changes an entry that it does not
+reach (`Limits.Examples.Hidden.bound_fails`), the contents are unique
+(`Limits.Examples.Hidden.existsUnique_consistent`).
 -/
 
 set_option autoImplicit false
@@ -96,8 +99,6 @@ end Cascade.Histories.Edits.CorrectionReach
 namespace Cascade.Histories.Edits.Limits.Examples.Hidden
 open CorrectionReach
 
-/-- `bound_fails` is not due to a cycle or to undetermined contents: no entry rests on another, and the contents are
-unique whatever is stored.  Entry `1` changes with entry `0` because it reads it. -/
 theorem existsUnique_consistent (σ : Fin 2 → Option ℕ) :
     WellFounded (flip S.Dep) ∧ ∃! κ, Consistent kind rule σ κ := by
   refine ⟨⟨fun a => ⟨a, fun y h => absurd h (not_dep _ _)⟩⟩, CorrectionReach.existsUnique_consistent

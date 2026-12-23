@@ -4,16 +4,20 @@ import Mathlib.Order.Monotone.Basic
 /-!
 # When a condition held, was observed and was admitted
 
-A report has three dates: when what it says held, when that was observed, and when the report was admitted.  What an
-inquiry could say at a cut depends on which of the last two the cut is applied to (`warranted_at_cuts`), and the dates
-of holding and admission do not determine what had been observed (`observation_not_determined`).  Correcting the date
-of an observation moves its constraint along the history, so that what a law of persistence gave from the old date
-must be derived again; a report of an intervention leaves the old constraint and adds a change
-(`redated_or_intervention`).
+A report has three dates: when what it says held, when that was observed, and when the report was admitted.  `account`
+applies a cut to one of them.  For a report observed after the condition held, and a cut between observation and
+admission, `warranted_at_cuts` gives the answers about the date of holding by either date, and after admission those
+about the date of holding and, with and without a law of persistence, about the date of observation.  Two reports that
+differ only in the date of observation have the same accounts by admission and can differ in what had been observed
+(`observation_not_determined`).
 
-One record covers a whole class of questions and cuts by one answer: under a law of persistence without interventions,
-the answer about a date at a cut depends only on how the cut stands to the dates it is applied to and how the date asked
-about stands to the dates of holding (`field_congr_dates`).
+`true` was read at `s`, and `t` is not earlier.  Under persistence the answer about `t` is settled; it is open once
+the reading is redated to a date after `t`, with an admitted history in which nothing changes; and it is settled if
+the reading stands and an intervention after `t` set `false` (`redated_or_intervention`).
+
+Under a law kept by every monotone change of dates, such as `persists ∅`, the answer about a date at a cut depends
+only on how the cut stands to the dates it is applied to and how the date asked about stands to the dates of holding
+(`field_congr_dates`).  A bound on the rate of change is not such a law (`rate_bound_not_kept`).
 -/
 
 set_option autoImplicit false
@@ -24,8 +28,7 @@ open Cascade.Answer
 
 variable {T V : Type} [LinearOrder T]
 
-/-- The condition had the value `val` at `held`; this was observed at `observed` and admitted at `admitted`.  The time
-of recording, or of an attempt to answer, may differ from all three. -/
+/-- The condition had the value `val` at `held`; this was observed at `observed` and admitted at `admitted`. -/
 structure DatedReport (T V : Type) where
   held : T
   observed : T
@@ -33,15 +36,11 @@ structure DatedReport (T V : Type) where
   val : V
 
 /-- The histories of `B` that agree with the reports of `L` whose date `time` is at most `c`.  With `time := admitted`
-these are the reports the inquiry had by `c`, with `time := observed` those of what had been observed by then; which of
-the two "warranted at `c`" means is supplied.  A question about the date `t` may be put at one time and answered by an
-attempt at another: neither need be `t` or the cut `c`, and only `t` and `c` enter the answer.  An attempt has only what
-was admitted by its own time, so with `time := admitted` the cut it reads is no later than the attempt; it may be
-earlier. -/
+these are the reports the inquiry had by `c`, with `time := observed` those of what had been observed by then. -/
 def account (B : Set (T → V)) (time : DatedReport T V → T) (L : Set (DatedReport T V)) (c : T) : Set (T → V) :=
   Support.fam B (fun e h => h e.held = e.val) {e | e ∈ L ∧ time e ≤ c}
 
-/-- Correct the date of a reading that was taken when the condition held.  The report is admitted when it was. -/
+/-- Correct the date of a reading that was taken when the condition held.  The date of admission is unchanged. -/
 def DatedReport.redate (e : DatedReport T V) (t : T) : DatedReport T V := { e with held := t, observed := t }
 
 /-- The law that `true` persists except through a date in `I`. -/
@@ -52,8 +51,6 @@ theorem mem_account_singleton {B : Set (T → V)} {time : DatedReport T V → T}
     {h : T → V} : h ∈ account B time {e} c ↔ h ∈ B ∧ (time e ≤ c → h e.held = e.val) := by
   simp [account, Support.fam]
 
-/-- Between observation and admission, and after admission, about the date the condition held; then about the date it
-was observed, without a law and with one. -/
 theorem warranted_at_cuts (e : DatedReport T Bool) (h₁ : e.held < e.observed) {c c' : T} (hc : e.observed ≤ c)
     (hc' : c < e.admitted) (h : e.admitted ≤ c') :
     Field (account Set.univ (·.admitted) {e} c) (· e.held) = Set.univ ∧
@@ -81,9 +78,6 @@ theorem observation_not_determined {t c a : T} (ht : t ≤ c) (hc : c < a) :
   · exact ⟨fun ⟨_, h, e⟩ => e ▸ h ht, fun hb => ⟨fun _ => b, fun _ => hb, rfl⟩⟩
   · exact ⟨fun _ => b, fun h => absurd h hc.not_ge, rfl⟩
 
-/-- `true` was read at `s`.  First the answer about a later `t`; then the answer once the reading is redated to `s'`,
-after `t`, with an admitted history in which nothing changes; then the answer when the reading stands and an intervention at
-`s'` is reported, which set `false`. -/
 theorem redated_or_intervention {s t s' a c : T} (hs : s ≤ t) (ht : t < s') (hc : a ≤ c) :
     let e : DatedReport T Bool := ⟨s, s, a, true⟩
     let redated := account (persists ∅) (·.admitted) {e.redate s'} c
@@ -114,8 +108,6 @@ theorem redated_or_intervention {s t s' a c : T} (hs : s ≤ t) (ht : t < s') (h
   · obtain ⟨hp, h'⟩ := mem_account_singleton.1 hh
     exact ⟨h' hc, hp.2⟩
 
-/-- `B` may be any law kept by every monotone change of dates, skipping included, such as `persists ∅`; a bound on the
-rate of change is not such a law. -/
 theorem field_congr_dates {B : Set (T → V)} (hB : ∀ h ∈ B, ∀ r : T → T, Monotone r → h ∘ r ∈ B)
     (time : DatedReport T V → T) (L : Set (DatedReport T V)) {c c' t t' : T}
     (hc : ∀ e ∈ L, time e ≤ c ↔ time e ≤ c')
@@ -135,5 +127,10 @@ theorem field_congr_dates {B : Set (T → V)} (hB : ∀ h ∈ B, ∀ r : T → T
         split_ifs <;> grind
       simpa [hr] using hh e ⟨he.1, (hc e he.1).2 he.2⟩
   exact (key hc ht).antisymm (key (fun e he => (hc e he).symm) fun e he => ⟨(ht e he).1.symm, (ht e he).2.symm⟩)
+
+theorem rate_bound_not_kept :
+    ¬ ∀ h ∈ {h : ℤ → ℤ | ∀ a b, a ≤ b → h b - h a ≤ b - a}, ∀ r : ℤ → ℤ, Monotone r →
+      h ∘ r ∈ {h : ℤ → ℤ | ∀ a b, a ≤ b → h b - h a ≤ b - a} := fun H =>
+  absurd (H id (fun _ _ _ => le_rfl) (2 * ·) (fun _ _ h => by dsimp only; omega) 0 1 (by decide)) (by decide)
 
 end Cascade.Inquiry.Revision.ReportDates

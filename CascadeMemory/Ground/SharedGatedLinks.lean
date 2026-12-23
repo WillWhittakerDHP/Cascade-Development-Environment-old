@@ -9,9 +9,7 @@ One bit for each step and pair of blobs says whether the first is linked to the 
 Together the constraints defining these bits are polynomial in the blobs, the edges with their gates and the smaller of
 the step bound and the number of blobs, however many parallel gated edges there are (`exists_linked_constraints`).
 With containment as the edges, all with the true gate, and `n` steps, the links are the strict descendants
-(`linked_containment`), so the same bits state these too, without unfolding shared containment as a tree.  In the direct
-computation, for an organization in index order, bitmaps filled in one counted pass do this (`Combined.Public.pass_ok`).
-Nothing is said about the frontier of a search over them; that is `gatedLinks_narrow`.
+(`linked_containment`).
 `Cascade.Ops.LinkQ`, which the formula `Cascade.Standin.routeFml` states, is the same relation (`linkQ_iff_linked`).
 -/
 
@@ -157,8 +155,6 @@ theorem size_linkConstraints (m : ℕ) : ((linkConstraints es m).map size).sum �
         omega
     _ = _ := by simp only [List.length_range, List.length_finRange]; ring
 
-/-- Constraints over auxiliary bits that every assignment of the other variables extends to satisfy, and under which
-the bit `r a z` says whether `a` is linked to `z`.  So adding them and reading these bits changes no answer. -/
 theorem exists_linked_constraints (es : List (Fin n × Fin n × G)) (ℓ : ℕ)
     (haux : ∀ e ∈ es, ∀ u ∈ e.2.2.vars, ∀ j, u ≠ .aux j) :
     ∃ (cs : List G) (r : Fin n → Fin n → ℕ),

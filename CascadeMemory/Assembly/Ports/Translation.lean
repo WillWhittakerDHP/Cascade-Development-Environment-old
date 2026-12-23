@@ -4,7 +4,7 @@ import CascadeMemory.Assembly.Ports.SeriesParallel
 open Cascade.Assembly.Ports.SeriesParallel (Law passive passive_parallel_hold)
 
 /-!
-# Pressure reports on a series path, and what an allocation projection can translate
+# Pressure reports on a series path and their allocation projection
 
 A latent point of a path of three segments (line, filter, valve) is an inlet pressure and three drops.  Reports read
 node pressures, and `alloc` keeps the drops.
@@ -18,6 +18,8 @@ node pressures, and `alloc` keeps the drops.
 * A negated report need not leave a product of block simplices (`alloc_negOccasion_not_blockSet`).
 * Two passive laws can agree against every passive partner that admits `(0, 0)` and differ against an active one
   (`L1_L2_passive_partners`, `L2_Sneg_iff`).
+* Two pairs of sets of contributions can have the same sums (`minkowski_sums_equal`) and different first contributions
+  at a given total (`firsts_differ`).
 -/
 
 namespace Cascade.Assembly.Ports
@@ -137,7 +139,6 @@ theorem occasion_filter_possible (t : ℝ) :
   · rintro ⟨h0, h1⟩
     exact ⟨_, ⟨t, h0, h1, rfl⟩, by simp⟩
 
-/-- Each of the two drops can be 30 on the occasion (`occasion_line_possible`, `occasion_filter_possible`). -/
 theorem occasion_joint_impossible :
     ¬ ∃ x ∈ occasion, x.2 0 = 30 ∧ x.2 1 = 30 := by
   rintro ⟨x, hx, h0, h1⟩
@@ -147,7 +148,6 @@ theorem occasion_joint_impossible :
 
 /-! ## Questions that descend -/
 
-/-- No second coordinate is needed: with one coordinate or none both sides hold. -/
 theorem linear_constant_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     (T : ℝ) (hT : 0 < T) (c : ι → ℝ) :
     (∀ d ∈ blockSimplex ι T, ∀ e ∈ blockSimplex ι T,
@@ -216,7 +216,6 @@ lemma alloc_base_accept_node3 : alloc (accept base ⟨3, 8⟩) = orthant := by
     refine ⟨(8 + d 0 + d 1 + d 2, d), ⟨hd, ?_⟩, rfl⟩
     simp; ring
 
-/-- The inlet report does not show in the allocations as long as no other node is read (`node0_not_inert_later`). -/
 theorem node0_inert_now : alloc (accept base ⟨0, 60⟩) = alloc base := by
   rw [alloc_accept_node0, alloc_base]
 
@@ -263,7 +262,6 @@ theorem applySteps_eq_inter (F : Set Latent) (ss : List (Ports.Report ⊕ Ports.
     | inr r =>
       ext x; simp [step, acceptNot, and_assoc]
 
-/-- Equal latent families give equal allocations after every sequence of steps. -/
 theorem alloc_after_steps_factors :
     ∃ Ψ : Set Latent → List (Ports.Report ⊕ Ports.Report) → Set (Fin 3 → ℝ),
       ∀ F ss, alloc (applySteps F ss) = Ψ F ss :=
@@ -386,7 +384,6 @@ lemma withdraw_R' : withdraw R' .b = {ra, rc, re} := by
     · exact Or.inr (Or.inr h)
   · rintro (h | h | h) <;> subst h <;> simp [ra, rc, re]
 
-/-- The report `re` of the valve drop follows from `rb` and `rc`. -/
 theorem Fam_R_eq : Fam R = Fam R' := by
   ext x
   simp only [Fam, R, R', Finset.mem_insert, Finset.mem_singleton, forall_eq_or_imp,
@@ -423,7 +420,6 @@ theorem alloc_Fam_withdraw_R' :
       pressure_three]
     exact ⟨hn, trivial, by linarith, hv⟩
 
-/-- The allocation projections are the simplex of total 52 and its slice with valve drop 12. -/
 theorem Fam_withdraw_ne : Fam (withdraw R .b) ≠ Fam (withdraw R' .b) := by
   intro h
   have h1 := alloc_Fam_withdraw_R
@@ -491,7 +487,6 @@ theorem L1_L2_section_voltage : {i | L1 0 i} = {i | L2 0 i} := by
 /-! ## Series at known flow -/
 
 open Pointwise in
-/-- Conditioned on a total, the two first contributions still differ (`firsts_differ`). -/
 theorem minkowski_sums_equal :
     ({0, 1} : Set ℝ) + {0, 2} = {0, 1, 2, 3} ∧
       ({0, 2} : Set ℝ) + {0, 1} = {0, 1, 2, 3} := by
@@ -543,8 +538,6 @@ theorem nonzero_of_not_zero (Tot : Set ℝ) (hne : Tot.Nonempty) (h0 : (0 : ℝ)
   obtain ⟨t, ht⟩ := hne
   exact ⟨t, ht, fun h => h0 (h ▸ ht)⟩
 
-/-- The converse of `nonzero_of_not_zero` fails; it holds if `Tot` has at most one element
-(`not_zero_of_nonzero_subsingleton`). -/
 theorem polarity_counterexample :
     ¬ ((0 : ℝ) ∉ ({0, 1} : Set ℝ)) ∧ ∃ t ∈ ({0, 1} : Set ℝ), t ≠ 0 :=
   ⟨fun h => h (Or.inl rfl), ⟨1, Or.inr rfl, one_ne_zero⟩⟩

@@ -5,8 +5,8 @@ import CascadeMemory.Form.Graph.Certificates.TranslatedObservation
 
 * Adding the free step `p → q` preserves every bounded reachability verdict iff `p = q` or `E p q`
   (`contract_reachLe_exact_iff`). In the second case it does not change the network at all (`contract_eq_of_edge`).
-* A missing designation makes only the designated reading fail: installation `H2` designates no exit, yet its only exit
-  is `a`, so the ∃- and the ∀-reading hold (`designation_fails_not_all_false`).
+* A missing designation makes the designated reading fail, but need not make the others fail: installation `H2`
+  designates no exit, yet its only exit is `a`, so the ∃- and the ∀-reading hold (`designation_fails_not_all_false`).
 * Under a consistent designation an empty observation makes all three readings false (`empty_all_false`);
   `empty_all_negations` is an example.
 -/

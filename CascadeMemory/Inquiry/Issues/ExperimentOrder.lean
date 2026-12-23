@@ -38,11 +38,7 @@ variable {M O₁ O₂ : Type}
 /-- `u` resolves the issue `I` on `Γ`: every outcome cell, realized or not, is in `I`. -/
 def ResolvesIssue (Γ : Set M) (u : M → O₁) (I : Issue M) : Prop := ∀ o, Schema.OutcomeCells.cell Γ u o ∈ I
 
-/-- The issue "what is `v`?": the states on which `v` is pairwise constant. It is the canonical issue for `v`: `v`
-resolves it, and an observation resolves every downward-closed issue containing `∅` that `v` resolves iff it resolves
-this one (`issue_order_iff`). Comparing observations by everything they resolve so reduces to one issue, as minimal
-grounds reduce to the obstruction catalogue `Support.Resolution.ObstructionCatalogue.obsBase`; that reduction needs an
-obstruction-complete base, and this one no such hypothesis. -/
+/-- The issue "what is `v`?": the states on which `v` is pairwise constant. -/
 def constIssue (v : M → O₂) : Issue M := {s | ∀ m ∈ s, ∀ n ∈ s, v m = v n}
 
 /-- Downward closed and containing `∅` (`IsIssue` without `cover`). -/
@@ -61,7 +57,6 @@ theorem constIssue_isIssue (v : M → O₂) : IsIssue (constIssue v) :=
 theorem constIssue_downIssue (v : M → O₂) : DownIssue (constIssue v) :=
   .of_isIssue (constIssue_isIssue v)
 
-/-- Every observation resolves the issue of its own value. -/
 theorem resolvesIssue_self (Γ : Set M) (v : M → O₂) : ResolvesIssue Γ v (constIssue v) :=
   fun _ _ hm _ hn => hm.2.trans hn.2.symm
 
@@ -77,8 +72,6 @@ theorem resolvesIssue_constIssue_iff_resolves (Γ : Set M) (u : M → O₁) (v :
 
 /-! ## Monotonicity -/
 
-/-- If `u` refines `v` on `Γ`, then `u` resolves every downward-closed `I` containing `∅`
-that `v` resolves. -/
 theorem mono (Γ : Set M) {u : M → O₁} {v : M → O₂} (huv : Resolves Γ u v)
     {I : Issue M} (hI : DownIssue I) (hv : ResolvesIssue Γ v I) : ResolvesIssue Γ u I := by
   intro o
@@ -90,8 +83,6 @@ theorem mono (Γ : Set M) {u : M → O₁} {v : M → O₂} (huv : Resolves Γ u
   · rw [Set.not_nonempty_iff_eq_empty.mp hne]
     exact hI.empty_mem
 
-/-- With `O₂` nonempty, `∅ ∈ I` is not needed: it follows from downward closure and any cell of
-`v` being in `I`. -/
 theorem mono_of_down [Nonempty O₂] (Γ : Set M) {u : M → O₁} {v : M → O₂}
     (huv : Resolves Γ u v) {I : Issue M} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     (hv : ResolvesIssue Γ v I) : ResolvesIssue Γ u I :=
@@ -99,7 +90,6 @@ theorem mono_of_down [Nonempty O₂] (Γ : Set M) {u : M → O₁} {v : M → O�
 
 /-! ## The issue order is resolution of `constIssue v` -/
 
-/-- The outcome types are arbitrary, possibly empty. -/
 theorem issue_order_iff (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
       ResolvesIssue Γ u (constIssue v) := by
@@ -109,18 +99,11 @@ theorem issue_order_iff (Γ : Set M) (u : M → O₁) (v : M → O₂) :
   · intro h I hI hv
     exact mono Γ ((resolvesIssue_constIssue_iff_resolves Γ u v).mp h) hI hv
 
-/-- The issue order is kernel refinement on `Γ`. So when neither of `u`, `v` refines the other,
-each resolves an issue the other does not, the issue of its own value (`constIssue`), and naming the issue to be
-resolved selects between them when exactly one resolves it. When both or neither do, it does not: neither coordinate of
-`Bool × Bool` resolves whether the two are equal. Two such observations may still settle a question at different members
-of `Γ` (`Inquiry.WarrantedDates.resolvedBy_incomparable`), and choosing between them stays open here. -/
 theorem issue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
       Resolves Γ u v :=
   (issue_order_iff Γ u v).trans (resolvesIssue_constIssue_iff_resolves Γ u v)
 
-/-- The same order quantifying over `IsIssue` (which adds `cover`): `cover` is
-irrelevant, since `constIssue v` has it. -/
 theorem isIssue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, IsIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
       Resolves Γ u v := by
@@ -131,7 +114,6 @@ theorem isIssue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂
   · intro h I hI hv
     exact mono Γ h (.of_isIssue hI) hv
 
-/-- With `O₂` nonempty the order over merely downward-closed issues is the same. -/
 theorem down_order_iff_resolves [Nonempty O₂] (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →
         ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v := by
@@ -144,8 +126,6 @@ theorem down_order_iff_resolves [Nonempty O₂] (Γ : Set M) (u : M → O₁) (v
 
 /-! ## Witnesses: which hypotheses are needed -/
 
-/-- **Downward closure cannot be dropped.**  `M = Bool`, `u = id` refines `v = const ()`, `I = {univ, ∅}`
-contains `∅`, `v` resolves `I`, but `u` does not (the cell `{true}` is missing). -/
 theorem down_needed :
     let I : Issue Bool := {Set.univ, ∅}
     (∅ : Set Bool) ∈ I ∧ Resolves Set.univ (id : Bool → Bool) (fun _ => ()) ∧
@@ -160,9 +140,6 @@ theorem down_needed :
     · have : true ∈ Schema.OutcomeCells.cell (Set.univ : Set Bool) id «true» := by simp [Schema.OutcomeCells.cell]
       rw [h1] at this; exact this
 
-/-- **`∅ ∈ I` is needed when `O₂` is empty and `O₁` is not.**  `M = O₂ = Empty`, `O₁ = Unit`:
-`I = ∅` (no states at all) is downward closed, `v` resolves it vacuously, `u` refines `v`
-vacuously, but `u`'s unrealized outcome `()` has cell `∅ ∉ I`. -/
 theorem empty_mem_needed :
     let I : Issue Empty := ∅
     (∀ s t, t ⊆ s → s ∈ I → t ∈ I) ∧
@@ -172,7 +149,6 @@ theorem empty_mem_needed :
   intro I
   exact ⟨fun _ _ _ h => h, fun m => m.elim, fun o => o.elim, fun h => h ()⟩
 
-/-- Hence `issue_order_iff` with the class "downward closed" only (no `∅ ∈ I`) is false in general. -/
 theorem issue_order_iff_down_only_fails :
     ¬ ((∀ I : Issue Empty, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →
           ResolvesIssue Set.univ (id : Empty → Empty) I →
@@ -203,9 +179,7 @@ theorem partIssue_eq_constIssue_iff (v : M → O₂) :
       · rw [Set.not_nonempty_iff_eq_empty.mp hne]
         exact ⟨a, fun _ h => absurd h (Set.notMem_empty _)⟩
 
-/-- With `partIssue` instead of `constIssue`, `resolvesIssue_constIssue_iff_resolves` fails at empty outcome types:
-`u` refines `v` but does not resolve `partIssue v` (`M = O₂ = Empty`, `O₁ = Unit`). -/
-theorem partIssue_item2_fails :
+theorem resolves_and_not_resolvesIssue_partIssue :
     Resolves Set.univ (fun _ : Empty => ()) (id : Empty → Empty) ∧
       ¬ ResolvesIssue Set.univ (fun _ : Empty => ()) (partIssue (id : Empty → Empty)) := by
   refine ⟨fun m => m.elim, fun h => ?_⟩
@@ -214,7 +188,6 @@ theorem partIssue_item2_fails :
 
 /-! ## The question order -/
 
-/-- The question order and the issue order coincide (both are `Resolves Γ u v`). -/
 theorem question_order_iff_issue_order (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ (B : Type) (q : M → B), Resolves Γ v q → Resolves Γ u q) ↔
       (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) :=
@@ -232,8 +205,7 @@ example : ¬ ResolvesIssue Set.univ (fun m : Bool × Bool => m.1) (constIssue id
   have := h true (true, true) ⟨trivial, rfl⟩ (true, false) ⟨trivial, rfl⟩
   simp at this
 
-/-- A non-question issue (mention-some style, not of the form `constIssue q`) is transported too:
-`I = {s | s ⊆ {m | m.1} ∨ s ⊆ {m | m.2}}` is resolved by the identity, hence by anything finer. -/
+/-- The identity resolves an issue that is not of the form `constIssue q`. -/
 example : ResolvesIssue Set.univ (id : Bool × Bool → Bool × Bool)
     {s | s ⊆ {m | m.1 = true} ∨ s ⊆ {m | m.2 = true} ∨ s ⊆ {m | m.1 = false ∧ m.2 = false}} := by
   rintro ⟨a, b⟩

@@ -1,14 +1,13 @@
 import Mathlib
 
 /-!
-# Intervention-equivalent accounts that disagree about which barrier did the work
+# Intervention-equivalent accounts with different arresters
 
-Two barriers on a route, each closed (`true`) or released (`false`). A cart enters and stops at
-the first closed barrier it reaches. The two accounts differ only in the order of the barriers.
-If all we observe in each fresh trial is whether the cart stops, the two accounts agree under
-every choice of settings (every intervention on the barriers). With both barriers closed they
-assign the arrest to different barriers. Hence no attribution computed from the stop profile
-alone can track which barrier arrested the cart.
+Two barriers on a route, each closed (`true`) or released (`false`).  A cart stops at the first closed barrier it
+reaches, and the two accounts differ only in the order of the barriers.  Whether the cart stops is the same in both
+under every setting (`stops_eq`), while with both barriers closed they name different arresters (`arrester_differs`).
+So no function of the stop profile and the settings gives the arrester in both accounts (`no_profile_attribution`).
+With at most one barrier closed the accounts agree (`arrester_agree_unless_both`).
 -/
 
 namespace Cascade.Inquiry.Attribution.InterventionEquivalence
@@ -25,16 +24,11 @@ def stops : Order → Settings → Bool
   | .firstThenSecond, s => s 0 || s 1
   | .secondThenFirst, s => s 1 || s 0
 
-/-- Which barrier arrests the cart: the first closed barrier in route order.  This stopping law is a premise beside the
-order: the law "stops at the last closed barrier" has the same stop profile, and in one order it names the arrester
-that this law names in the other.  So with the order known, stop observations still leave the arrest open when both are
-closed. -/
+/-- Which barrier arrests the cart: the first closed barrier in route order. -/
 def arrester : Order → Settings → Option (Fin 2)
   | .firstThenSecond, s => if s 0 then some 0 else if s 1 then some 1 else none
   | .secondThenFirst, s => if s 1 then some 1 else if s 0 then some 0 else none
 
-/-- The stop profile of an account is `stops o`, its observable answer under every intervention;
-the two accounts have the same stop profile. -/
 theorem stops_eq : stops .firstThenSecond = stops .secondThenFirst := by
   funext s; simp [stops, Bool.or_comm]
 
@@ -45,8 +39,6 @@ theorem arrester_differs :
     arrester .secondThenFirst bothClosed = some 1 := by
   decide
 
-/-- No attribution read off the stop profile (whatever further function of the settings it uses)
-agrees with the arresting barrier in both accounts. -/
 theorem no_profile_attribution
     (crit : (Settings → Bool) → Settings → Option (Fin 2)) :
     ¬ (∀ o s, crit (stops o) s = arrester o s) := by
@@ -59,8 +51,6 @@ theorem no_profile_attribution
   rw [this.1, this.2] at h2
   exact absurd h2 (by decide)
 
-/-- The disagreement is confined to occasions with both barriers closed: whenever at most one
-barrier is closed, the two accounts name the same arrester. -/
 theorem arrester_agree_unless_both (s : Settings) (h : ¬ (s 0 = true ∧ s 1 = true)) :
     arrester .firstThenSecond s = arrester .secondThenFirst s := by
   unfold arrester

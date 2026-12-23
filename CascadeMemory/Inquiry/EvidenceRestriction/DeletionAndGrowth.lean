@@ -3,15 +3,15 @@ import CascadeMemory.Inquiry.EvidenceRestriction.Counterexamples
 /-!
 # Descent under no evidence, arbitrary deletion, and growth
 
-For all targets into a type with two values, and `I` an interface on the inside values:
+For all targets into a nontrivial type, and `I` an interface on the inside values:
 with no evidence, descent holds exactly when `I` retains components; when any set of admitted pairs may be
 deleted, exactly when the admitted pairs of each fibre form a star, which is stronger than Ferrers fibres; and
 if `(I, J)` is compatible and any further pairs compatible with it may be admitted, exactly when the pairs still
-missing between equal interface values form a star in each fibre.
+missing between equal interface values form a star in each fibre.  A set of pairs is a star when all have one inside
+value or all have one reading (`fiberStar_iff`).
 
-A compatible `(I, J)` stays compatible under growth exactly when each new pair `(x, y)` has `I x = J y`; for the
-component interface this says that each new pair joins points already in one component.  Growth can break
-descent and can restore it.
+Growth can break descent and can restore it: with a constant interface it holds for one pair, fails for the diagonal and
+holds for the full square (`descent_not_monotone_in_growth`).
 -/
 
 set_option autoImplicit false
@@ -45,7 +45,6 @@ theorem descent_unrestricted_iff_retainsComp [Nontrivial B] (R : X → Y → Pro
 def FiberStar (R : X → Y → Prop) (I : X → V) : Prop :=
   ∀ x x' y y', R x y → R x' y' → I x = I x' → x = x' ∨ y = y'
 
-/-- The pairs of a fibre all have one inside value, or all have one reading. -/
 theorem fiberStar_iff : FiberStar R I ↔ ∀ v,
     (∀ x x' y y', R x y → R x' y' → I x = v → I x' = v → x = x') ∨
       ∀ x x' y y', R x y → R x' y' → I x = v → I x' = v → y = y' := by
@@ -105,7 +104,6 @@ theorem descent_all_growths_iff_fiberStar [Nontrivial B] (hc : Pres1 R I J) :
       ⟨hI.symm.trans (hc' _ _ hxy), fun h => hn.2 (hR _ _ h)⟩ hI
     grind
 
-/-- Three growing relations: one pair, the diagonal, the full square. -/
 theorem descent_not_monotone_in_growth [Nontrivial B] :
     (∀ q : Fin 2 → B, DescentStable (fun x y : Fin 2 => x = 0 ∧ y = 0) (fun _ => ()) q) ∧
       (¬ ∀ q : Fin 2 → B, DescentStable E1 (fun _ => ()) q) ∧

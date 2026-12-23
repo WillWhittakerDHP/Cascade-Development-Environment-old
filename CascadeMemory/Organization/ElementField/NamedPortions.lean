@@ -3,13 +3,13 @@ import CascadeMemory.Organization.ElementField.FieldFormula
 /-!
 # The landing field under a choice of named portions and of laws
 
-In the integrated example, `field_admissible` gives the landing field for any set `N` of named portions and any set `O` of
-portions known to lie outside `S`, with the licence `x ≠ 3`, the outside record, the interior premise and the typed relation
-each kept or withdrawn.  With the record, the portions excluded beside the licence are those of `O` and, if interior premise and
-typed relation are both kept, the unnamed ones.  So which portions are named is itself a premise: with all premises kept and
-`O = {0}`, naming one more than `0`, `1` and `3` leaves the landing undetermined.  Without the typed relation the interior
-premise, though it constrains every unnamed portion, is idle: deleting it readmits values there but no landing.  In general
-deleting premises changes the field at most at bearers whose admissible set changes (`field_local`).
+In the integrated example, `field_admissible` gives the landing field for any set `N` of named portions and any set
+`O` of portions known to lie outside `S`, with the licence `x ≠ 3`, the outside record, the interior premise and the
+typed relation each kept or withdrawn.  With the record, the portions excluded beside the licence are those of `O`
+and, if interior premise and typed relation are both kept, the unnamed ones.  With all premises kept and `O = {0}`,
+naming one more than `0`, `1` and `3` leaves the landing undetermined.  Without the typed relation the interior
+premise, though it constrains every unnamed portion, is idle: deleting it readmits values there but no landing.  In
+general deleting premises changes the field at most at bearers whose admissible set changes (`field_local`).
 -/
 
 set_option autoImplicit false
@@ -37,7 +37,8 @@ theorem mem_reachSet_admissible (N O : Set ℕ) (record interior cross : Prop) (
   · intro h
     by_cases k : record
     · by_cases j : cross
-      · exact ⟨(true, .body), ⟨fun _ => trivial, fun i hn => absurd ((h k).2 i j) hn, fun e => absurd e (h k).1⟩, fun _ => rfl⟩
+      · exact ⟨(true, .body), ⟨fun _ => trivial, fun i hn => absurd ((h k).2 i j) hn,
+          fun e => absurd e (h k).1⟩, fun _ => rfl⟩
       · exact ⟨(true, .liner), ⟨fun j' => absurd j' j, fun _ _ => rfl, fun e => absurd e (h k).1⟩, fun _ => rfl⟩
     · exact ⟨(false, .liner), by simp [admissible, Cross], fun k' => absurd k' k⟩
 

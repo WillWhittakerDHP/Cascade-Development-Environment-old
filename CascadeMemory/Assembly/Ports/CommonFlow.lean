@@ -4,11 +4,9 @@ import Mathlib
 # Component laws on a common flow
 
 One flow `i` passes every segment `k` of a series path, and the law `L k` relates it to the drops it permits.  If the
-laws of a block of segments are strictly increasing functions of the flow, the block's total fixes the flow, and with
-it every drop on the path that a law fixes at that flow (`drops_eq_of_block_total`), where the total alone leaves the
-drops of several segments open (`SeriesParallel.share_iff`).  At a known flow a law enters through the drops it
-permits there; at an unknown flow the drops it permits at some flow or other are not enough
-(`relation_in_flow_needed`).
+laws of a nonempty block of segments are strictly increasing functions of the flow, the block's total fixes the flow,
+and with it every drop on the path that a law fixes at that flow (`drops_eq_of_block_total`).  Two pairs of laws can
+permit each segment the same drops when the flow is not given, and reach different totals (`relation_in_flow_needed`).
 -/
 
 set_option autoImplicit false
@@ -25,9 +23,6 @@ theorem drops_eq_of_block_total {σ I G : Type*} [LinearOrder I] [AddCommMonoid 
     (fun _ _ hab => Finset.sum_lt_sum_of_nonempty hs fun k hk => hf k hk hab) h
   exact ⟨rfl, fun k hk => hk (hd k) (he k)⟩
 
-/-- Two pairs of laws permit each segment the same drops when the flow is not given, and reach different totals.  At a
-known flow the drops that realize a total are the choices from the permitted sets with that sum.  At an unknown flow the
-choices must share a flow, so the relation between the drops has to be kept jointly in it before the flow is dropped. -/
 theorem relation_in_flow_needed :
     let L : Fin 2 → Fin 2 → ℕ → Prop := fun _ i d => d = i
     let L' : Fin 2 → Fin 2 → ℕ → Prop := fun k i d => d = if k = 0 then i else 1 - i

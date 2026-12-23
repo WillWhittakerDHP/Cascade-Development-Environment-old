@@ -4,12 +4,13 @@ import Cascade.Reference.Consequences
 /-!
 # Joint families of referents and certain co-reference
 
-Two descriptions can certainly concern one bearer while the bearer is open (`CorefOpen.coref_certain_bearer_open`).
-A nonempty family closed under recombination cannot do this: if its coordinates always agree it is a single common
-value. For a reference input the family is that of the pairs of referents in the admitted interpretations. For two
-different descriptions in an input without constraints and reports it is closed under recombination. Accepting the
-identity of two descriptions as a constraint keeps the pairs with one bearer, correcting identity to distinctness keeps
-the others, and withdrawing either restores the family.
+A nonempty family of pairs closed under recombination whose coordinates always agree is a single common value
+(`rect_agree`).  If the pairs of referents of two descriptions in the admitted interpretations are closed under
+recombination and some interpretation is admitted, the two certainly co-refer exactly when these pairs are one, a
+common bearer (`coref_certain_iff`).  For two different descriptions in an input without constraints and reports the
+family is closed under recombination (`refPairs_rect`); without that it need not be a single value
+(`CorefOpen.coref_certain_bearer_open`).  Accepting the co-reference of two descriptions as a constraint keeps the
+pairs with one bearer, and accepting its negation keeps the others (`refPairs_identity`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +58,6 @@ theorem refPairs_rect (hde : d ≠ e) (hc : I.constraints = []) (hr : I.reports 
   · subst hk; simpa using hV.dom k
   · simpa [hk] using hW.dom k
 
-/-- Accepting that `d` and `e` have one bearer, and accepting that they have not. -/
 theorem refPairs_identity (A : Atoms) (I : InputA) (d e : ℕ) :
     refPairs A { I with constraints := .coref (.d d) (.d e) :: I.constraints } d e =
       {p ∈ refPairs A I d e | ∃ b, p = (some b, some b)} ∧

@@ -9,8 +9,9 @@ two histories when each has at most `k + l` covered occurrences the other lacks,
 up to `k` covered occurrences possible in any region, besides all the uncovered ones (`silence_card_le_iff`); so for
 `k > 0` it settles of no nonempty region that nothing occurred there (`silence_with_errors_settles_iff`).
 
-Counts derived from two reports taken as true say nothing about whether the sources are reliable
-(`cases_sub_fallible`), and without that premise the reports do not bound the count (`count_field_fallible`).
+In the example `Corroboration` of two reports, every case in which both are true remains possible whichever sources are
+faulty (`cases_sub_fallible`), and if either source may be faulty the number of occurrences during `[0, 3]` can be any
+number up to 4 (`count_field_fallible`).
 -/
 
 set_option autoImplicit false

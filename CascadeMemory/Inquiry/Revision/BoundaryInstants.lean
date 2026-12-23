@@ -6,14 +6,11 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # How many answers a query about dates can have
 
-A record mentions the finitely many dates `B`.  A query about a date `t` that depends only on how `t` stands to them
-(before, at or after each) has at most `2 |B| + 1` answers, one for each date of `B` and one for each cell between
-(`encard_range_le`).  In a dense order without ends this is the least bound for all such queries: the query that
-reports the place of `t` attains it (`encard_range_place`).  If the query sees only which dates of `B` have been
-reached, as when every condition recorded holds from one date of `B` until just before another, the bound is `|B| + 1`,
-and it is attained if the order has no least element (`encard_range_le_of_reached`, `encard_range_reached`).
-
-`ReportDates.field_congr_dates` gives such a query: the answer about `t` at a fixed cut, with `B` the dates of holding.
+Let `B` be a finite set of dates in a linear order.  A query about a date `t` that depends only on how `t` stands to
+the dates of `B` (before, at or after each) has at most `2 |B| + 1` answers (`encard_range_le`).  In a nonempty dense
+order without ends the query that reports the place of `t` attains this bound (`encard_range_place`).  If the query
+depends only on which dates of `B` have been reached, the bound is `|B| + 1` (`encard_range_le_of_reached`), and it is
+attained if the order is nonempty and has no least element (`encard_range_reached`).
 -/
 
 set_option autoImplicit false

@@ -3,12 +3,13 @@ import CascadeMemory.Abstraction.QuotientWalks
 /-!
 # Merging two ports into one vertex
 
-Let `g` identify `p` and `q` and nothing else.  A route of the merged graph needs the merged vertex at most once, so
-between any `a` and `b` it is a route of `E`, or one into `p` or `q` followed by one out of the other
-(`reachLe_merge_iff`).  The merge therefore adds no bounded verdict between `a` and `b` exactly when no such pair of
-routes is shorter than every route from `a` to `b` (`merge_reachLe_exact_iff`).  Adding a free step `p → q` is another
-operation: it goes one way and counts as a step (`reachLe_add_iff`).  For unbounded reachability between all vertices
-the condition is that `p` and `q` reach each other (`Cascade.Relational.zoom_exact_iff`).
+Let `g` identify `p` and `q` and nothing else.  In the merged graph `b` is within `n` steps
+of `a` iff it is so in `E`, or some route into `p` or `q` and some route out of the other have at most `n` steps
+together (`reachLe_merge_iff`).  The merge therefore adds no bounded verdict
+between `a` and `b` exactly when no such pair of routes is shorter than every route from `a` to `b`
+(`merge_reachLe_exact_iff`).  Adding a free step `p → q` is another operation: it goes one way and counts as a step
+(`reachLe_add_iff`).  For unbounded reachability between all vertices the condition is that `p` and `q` reach each other
+(`Cascade.Relational.zoom_exact_iff`).
 -/
 
 set_option autoImplicit false
@@ -55,8 +56,6 @@ theorem reachLe_merge_iff (hg : ∀ x y, g x = g y ↔ x = y ∨ x = p ∧ y = q
     · exact ⟨m + k, hn, trans (nreach_zoom h1) (hpq ▸ nreach_zoom h2)⟩
     · exact ⟨m + k, hn, trans (nreach_zoom h1) (hpq ▸ nreach_zoom h2)⟩
 
-/-- With `d` the directed distance, `⊤` when there is no route, the condition says `d a b ≤ d a p + d q b` and
-`d a b ≤ d a q + d p b`. -/
 theorem merge_reachLe_exact_iff (hg : ∀ x y, g x = g y ↔ x = y ∨ x = p ∧ y = q ∨ x = q ∧ y = p) (a b : V) :
     (∀ n, ReachLe (zoomRel E g) (g a) (g b) n ↔ ReachLe E a b n) ↔
       ∀ m k, NReach E m a p ∧ NReach E k q b ∨ NReach E m a q ∧ NReach E k p b → ReachLe E a b (m + k) := by

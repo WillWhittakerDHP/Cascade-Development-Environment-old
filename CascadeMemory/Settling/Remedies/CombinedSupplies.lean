@@ -3,29 +3,26 @@ import CascadeMemory.Settling.Obstructions.Limits
 import CascadeMemory.Settling.Remedies.ReportComparison
 
 /-!
-# What supplies of different kinds are worth
+# Combining further tests, reports, confinements and coarser demands
 
-With finite access, some response at all and no bound on the number of readings, further tests, an advance report, a
-confinement of the cases and a coarser demand are interchangeable: together they let the inquiry finish iff each
-obstruction left by the tests held is broken by a further test, split by the report, not inside the confinement, or
-given a common response by the coarser demand (`exists_reportSuffices_iff`).  So, for a chosen demand, finding the
-cheapest supply from priced tests, reports and confinements is one least-price hitting set problem: each item removes
-a set of obstructions, several reports count as one joint report, and several confinements as their intersection.  Two
-items trade against each other through the obstructions they remove and through nothing else.  Several coarsenings at
-once are one further demand, not the union of what each removes.  A lift of the cases removes nothing unless it brings
-a test, a report or a demand that does not factor through it (`settleable_lift_iff`).
+Let the access be finite, some response exist, and the demand `R'` accept whatever `R` accepts.  Further tests, an
+advance report, a confinement of the cases and the demand `R'` together make some number of readings suffice iff each
+nonempty set of cases that the tests held leave together, and that has no common response for `R`, is broken by a
+further test, split by the report, not inside the confinement, or given a common response by `R'`
+(`exists_reportSuffices_iff`).
 
-Within a bounded number of readings the exchange is one-sided: a report whose value `k` readings can determine is
-worth at most `k` readings (`settleable_add_of_reportSuffices`).  A report that they cannot determine can be worth
-more than any number: with the first bit alone accessible, the report of the second settles parity in one reading
-(`Examples.TwoSwitchParity.reportY_suffices`) and no number of readings does without it.
+A report whose value `k` readings can determine is worth at most `k` readings (`settleable_add_of_reportSuffices`).  One
+that they cannot determine can be worth more than any number: with the first bit alone accessible, the report of the
+second settles parity in one reading (`Examples.TwoSwitchParity.reportY_suffices`), and no number of readings does
+without it, even given the report of the first (`Examples.TwoSwitchParity.reportX_fails_without_y`).
 
-When a free reading of a test `j` lets `n` readings finish although `n + 1` would not without it, no reading in hand
-determines its outcome.  When there is some response, the exact condition is that some question tree beginning with
-`j`, and going on with at most `n` tests in hand, splits every set of live cases without a common response on that
-set's own route, while no tree of at most `n + 1` tests in hand does (`reading_crosses_iff`).  This is the split
-criterion for question trees (`settleable_iff_exists_splitOnRoute`) applied to both sides; it does not compare
-directly the obstructions left before the reading of `j` with those left after it, and no such condition is given.
+When some response exists, a free reading of `j` lets `n` readings finish although `n + 1` would not without it exactly
+when some question tree beginning with `j`, and going on with at most `n` accessible tests, splits every nonempty set of
+live cases without a common response on that set's own route, while no tree of at most `n + 1` accessible tests does
+(`reading_crosses_iff`).
+
+For parity with one reading, a report suffices iff it determines one of the bits or the parity
+(`Parity.reportSuffices_iff`), and none of these three determines another (`Parity.bitReports_incomparable`).
 -/
 
 set_option autoImplicit false
@@ -37,7 +34,8 @@ open _root_.Inquiry.Resolution Choice.Transversal Choice.Transversal.Allowance
 variable {X Y ι O β : Type} {R R' : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ : Set X}
 
 theorem reportSuffices_of_refines_of_nonempty {γ : Type} {f : X → β} {g : X → γ} (hΓ : Γ.Nonempty)
-    (hfg : ∀ x ∈ Γ, ∀ x' ∈ Γ, g x = g x' → f x = f x') (h : ReportSuffices R t A n Γ f) : ReportSuffices R t A n Γ g := by
+    (hfg : ∀ x ∈ Γ, ∀ x' ∈ Γ, g x = g x' → f x = f x') (h : ReportSuffices R t A n Γ f) :
+    ReportSuffices R t A n Γ g := by
   obtain ⟨x, hx⟩ := hΓ
   obtain ⟨σ, hw, hs⟩ := h (f x)
   obtain ⟨y, -⟩ := FreeAccess.settlesAt_full_cell R t A σ n _ x hw ((settles_iff_forall_settlesAt ..).1 hs x ⟨hx, rfl⟩)
@@ -101,7 +99,7 @@ theorem reading_crosses_iff [Nonempty Y] {j : ι} :
     · exact (h ((hS hx).2.trans (hS hx').2.symm)).elim
     · exact h o fun x hx => (hS hx).2
 
-/-! ## The least reports for parity -/
+/-! ## The sufficient reports for parity -/
 
 /-- The reports of either bit and of the parity. -/
 def Parity.bitReports : List (Bool × Bool → Bool) := [Prod.fst, Prod.snd, fun c => xor c.1 c.2]
@@ -114,7 +112,8 @@ theorem Parity.reportSuffices_iff (g : Bool × Bool → β) :
     have key (a b c : Bool × Bool) (h : g a = g c) (h' : g b = g c) : a = b ∨ a = c ∨ b = c := by
       by_contra! hne
       have h2 := (settleable_one_iff _).1 (hs (g c))
-      have h3 : ({a, b, c} : Set (Bool × Bool)).ncard = 3 := Set.ncard_eq_three.2 ⟨a, b, c, hne.1, hne.2.1, hne.2.2, rfl⟩
+      have h3 : ({a, b, c} : Set (Bool × Bool)).ncard = 3 :=
+        Set.ncard_eq_three.2 ⟨a, b, c, hne.1, hne.2.1, hne.2.2, rfl⟩
       have := Set.ncard_le_ncard (s := {a, b, c}) (t := fibre g Set.univ (g c))
         (by rintro _ (rfl | rfl | rfl) <;> simp [fibre, h, h'])
       omega

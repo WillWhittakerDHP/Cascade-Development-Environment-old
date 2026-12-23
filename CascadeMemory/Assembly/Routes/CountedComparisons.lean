@@ -5,15 +5,12 @@ import Mathlib
 /-!
 # Counted versions of the listed assembly routes
 
-`Cascade.Assembly.shareCost` and `ifaceCost` are formulas.  Here the shared-witness route returns its survivors with
-the number of steps it performs: tests of outside evidence, and comparisons of two witnesses in removing repetitions
-from the message and in searching it.  As in the formulas, tests of inside evidence are not counted.  The survivors are
-those of the route and the count is at most `shareCost` (`shareCount_spec`).  For single interface values the survivors
-have the same members as those of `route` (`Cascade.Assembly.route_eq_shareRoute`) and the bound is `ifaceCost`
-(`shareCost_singleton`).  When every outside part is allowed, there is one, and their interface values are distinct, the
-formula exceeds the number of pairs in the joint list (`ifaceCost_eq`), and the count itself can lie on either side of
-that number (`count_either_side`).  So a saving over the joint list depends on how few distinct witnesses the message
-has.
+The shared-witness route returns its survivors with the number of steps it performs: tests of outside evidence, and
+comparisons of two witnesses in removing repetitions from the message and in searching it.  Tests of inside evidence are
+not counted.  The survivors are those of the route and the count is at most `shareCost` (`shareCount_spec`).  For single
+interface values the bound is `ifaceCost` (`shareCost_singleton`).  When every outside part is allowed and their
+interface values are distinct, `ifaceCost` is the number of pairs in the joint list plus `n + n * n` for `n` outside
+parts (`ifaceCost_eq`).  The count itself can lie on either side of the number of pairs (`count_either_side`).
 -/
 
 set_option autoImplicit false

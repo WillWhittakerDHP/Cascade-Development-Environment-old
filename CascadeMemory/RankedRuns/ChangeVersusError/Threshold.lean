@@ -1,7 +1,7 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 
 /-!
-# A011 · Ranked runs: the two-report threshold between "changed" and "wrong"
+# Ranked runs: the two-report threshold between "changed" and "wrong"
 
 Two times `0, 1`, a step-independent law `c : W → W → ℕ∞`, an earlier report `ψ` about time `0`
 (error cost `eψ`) and a later report `φ` about time `1` (error cost `eφ`).  The explanation
@@ -31,9 +31,7 @@ open RankedRuns
 variable {W : Type*}
 
 /-- The two reports: `false` is the earlier report `ψ` about time `0`, `true` the later report `φ`
-about time `1`. Comparing the explanations chooses between change and error. It does not choose among several changes
-(`which_change_open`) or date a change found later (`Diagnosis.change_date_open`). Re-scoping a report to another part
-of the subject or another condition of exposure is not among the explanations; `readdressedCost` prices one form of it. -/
+about time `1`. -/
 def reports (ψ φ : Set W) (eψ eφ : ℕ∞) : Bool → RankedRuns.Report W 1
   | false => ⟨0, ψ, eψ⟩
   | true => ⟨1, φ, eφ⟩
@@ -94,7 +92,6 @@ theorem violated_eq_empty_iff (h : Run W 1) :
   rw [Cascade.RankedRuns.violated_eq_empty_iff, Bool.forall_bool]
   simp only [reports]
 
-/-- Lower bounds on the rank of any run, by which reports it falsifies. -/
 theorem le_rank_of_both (h : Run W 1) (p : h 0 ∈ ψ) (q : h 1 ∈ φ) :
     gap c ψ φ ≤ rank (law c) (reports ψ φ eψ eφ) h := by
   rw [rank_eq]; simp only [p, q, if_true, add_zero]; exact gap_le p q
@@ -109,10 +106,6 @@ theorem le_rank_of_not_mem_right (h : Run W 1) (q : h 1 ∉ φ) :
   rw [rank_eq]; simp only [q, if_false]
   exact le_add_self
 
-/-- **The exact threshold.** "The subject changed" (no report declared false) is among the most
-plausible explanations iff both reports are satisfiable and the cheapest reconciling change is no
-dearer than each error explanation: rejecting `ψ` (cost `eψ` plus the cheapest run from outside
-`ψ` into `φ`), rejecting `φ`, or rejecting both. -/
 theorem changed_mostPlausible_iff :
     (∃ h, MostPlausible (law c) (reports ψ φ eψ eφ) h ∅) ↔
       (∃ a ∈ ψ, ∃ b ∈ φ, True) ∧ gap c ψ φ ≤ eψ + gap c ψᶜ φ ∧
@@ -156,9 +149,6 @@ theorem changed_mostPlausible_iff :
     · refine h3.trans ?_
       rw [add_comm (eψ + eφ), add_assoc]; gcongr; exact gap_le (A := ψᶜ) (B := φᶜ) p q
 
-/-- **The threshold when staying is free and the reports conflict.** If `c w w = 0`, `ψ` and `φ`
-are disjoint and both inhabited, "changed" is among the most plausible iff
-`d ≤ min eψ eφ`. -/
 theorem changed_mostPlausible_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
     (hψ : ψ.Nonempty) (hφ : φ.Nonempty) :
     (∃ h, MostPlausible (law c) (reports ψ φ eψ eφ) h ∅) ↔ gap c ψ φ ≤ min eψ eφ := by
@@ -174,8 +164,6 @@ theorem changed_mostPlausible_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoi
   · rintro ⟨h1, h2⟩
     exact ⟨⟨a, ha, b, hb, trivial⟩, h1, h2, h1.trans (le_self_add.trans le_self_add)⟩
 
-/-- **"Changed" strictly better.** Under the same hypotheses, every most plausible explanation is
-"changed" iff `d < min eψ eφ`. -/
 theorem changed_unique_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
     (hψ : ψ.Nonempty) (hφ : φ.Nonempty) :
     (∀ h F, MostPlausible (law c) (reports ψ φ eψ eφ) h F → F = ∅) ↔
@@ -235,8 +223,6 @@ theorem changed_unique_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ �
       exact absurd ((le_rank_of_not_mem_right h q).trans hle) (not_le.mpr (hlt.trans_le
         (min_le_right _ _)))
 
-/-- **Forbidden change forces error.** If no step from `ψ` into `φ` is allowed and some report is
-fallible, "changed" is not among the most plausible. -/
 theorem forbidden_change_forces_error (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
     (hψ : ψ.Nonempty) (hφ : φ.Nonempty) (hforb : ∀ a ∈ ψ, ∀ b ∈ φ, c a b = ⊤)
     (hfin : min eψ eφ < ⊤) :
@@ -244,8 +230,6 @@ theorem forbidden_change_forces_error (hc : ∀ w, c w w = 0) (hdis : Disjoint �
   rw [changed_mostPlausible_iff_of_refl hc hdis hψ hφ, gap_eq_top hforb]
   exact not_le.mpr hfin
 
-/-- **Infallible reports force change.** If both reports are infallible and some reconciling change
-is allowed, every most plausible explanation is "changed". -/
 theorem infallible_forces_change (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
     (hψ : ψ.Nonempty) (hφ : φ.Nonempty) (hψe : eψ = ⊤) (hφe : eφ = ⊤) (hd : gap c ψ φ < ⊤) :
     ∀ h F, MostPlausible (law c) (reports ψ φ eψ eφ) h F → F = ∅ := by

@@ -29,8 +29,6 @@ theorem obsComplete_iff_freeParts_eq_empty : ObsComplete I Γ ↔ freeParts I Γ
   simp only [ObsComplete, freeParts, Obs, Set.eq_empty_iff_forall_notMem, Set.mem_ofPred_eq, not_and, not_forall,
     not_not, exists_prop]
 
-/-- For a downward-closed issue and two families with the same obstructions, this is the exact condition for the
-same future. -/
 theorem rfut_iff_freeParts_survive (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) (h : Obs I Γ = Obs I Γ') :
     SameFuture I Γ Γ' ↔ (∀ T ∈ freeParts I Γ, T ∩ Γ' ∉ I) ∧ ∀ T ∈ freeParts I Γ', T ∩ Γ ∉ I := by
   have fwd {Γ Γ' : Set W} (hf : SameFuture I Γ Γ') : ∀ T ∈ freeParts I Γ, T ∩ Γ' ∉ I := fun T hT hI =>

@@ -24,9 +24,6 @@ open Set Relation
 section D1
 variable {Inst L L' : Type*}
 
-/-- Example: two installations (indexed by `Bool`) with `X true = {true}`, `X false = {false}`,
-merged to `Unit`. The merged outlet `()` lies in every translated set, no label lies in every
-original set, and the inclusion of `Set.image_iInter₂_subset` is strict. -/
 theorem translate_biInter_strict_example :
     let X : Bool → Set Bool := fun G => {G}
     let f : Bool → Unit := fun _ => ()
@@ -57,15 +54,12 @@ end D1
 section D2
 variable {Inst L L' O : Type*}
 
-/-- Translated profile of a family. `X G` is what installation `G` shows of its routes, for instance the labels of the
-first exits of the qualifying routes from a designated start (`firstExits`, and `exitOwners` for a presentation, in
-`Form/Graph/Certificates/FirstExits.lean`); `o G` is what else is observed; `f` records several exits as one outlet.
-The theorems about it hold for any `X` and `o`. -/
+/-- Translated profile of a family. `X G` is what installation `G` shows of its routes, for instance the labels of its
+first exits; `o G` is what else is observed; `f` records several exits as one outlet. -/
 def TP (f : L → L') (X : Inst → Set L) (o : Inst → O) (𝓖 : Set Inst) : Set (Set L' × O) :=
   (fun G => (f '' X G, o G)) '' 𝓖
 
-/-- `φ` is f-expressible: it depends only on `(f '' X G, o G)`. Equivalently some predicate of that pair decides `φ`
-(`Cascade.LawTransport.descends_iff_fibre`, with every installation in the background). -/
+/-- `φ` is f-expressible: it depends only on `(f '' X G, o G)`. -/
 def Expressible (f : L → L') (X : Inst → Set L) (o : Inst → O) (φ : Inst → Prop) : Prop :=
   ∀ G G', f '' X G = f '' X G' → o G = o G' → (φ G ↔ φ G')
 
@@ -81,7 +75,6 @@ theorem TP_inter_of_expressible {f : L → L'} {X : Inst → Set L} {o : Inst �
   simp only [Prod.mk.injEq] at hk
   exact ⟨G, ⟨hG, (hφ G' G hk.1 hk.2).mp hG'⟩, rfl⟩
 
-/-- With `Expressible.not` the same holds for accepting the negation of an expressible claim. -/
 theorem TP_accept_eq {f : L → L'} {X : Inst → Set L} {o : Inst → O} {φ : Inst → Prop}
     (hφ : Expressible f X o φ) {𝓖 𝓖' : Set Inst} (h : TP f X o 𝓖 = TP f X o 𝓖') :
     TP f X o (𝓖 ∩ {G | φ G}) = TP f X o (𝓖' ∩ {G | φ G}) := by
@@ -91,7 +84,6 @@ theorem TP_accept_eq {f : L → L'} {X : Inst → Set L} {o : Inst → O} {φ : 
 def acceptAll (𝓖 : Set Inst) (φs : List (Inst → Prop)) : Set Inst :=
   φs.foldl (fun 𝓗 φ => 𝓗 ∩ {G | φ G}) 𝓖
 
-/-- Each claim may itself be a negation, by `Expressible.not`. -/
 theorem TP_acceptAll_eq {f : L → L'} {X : Inst → Set L} {o : Inst → O}
     (φs : List (Inst → Prop)) (hφs : ∀ φ ∈ φs, Expressible f X o φ)
     {𝓖 𝓖' : Set Inst} (h : TP f X o 𝓖 = TP f X o 𝓖') :
@@ -120,7 +112,6 @@ theorem expressible_of_singleton_preserves {f : L → L'} {X : Inst → Set L} {
     exact hG'' ▸ hφ
   exact fun G G' h1 h2 => ⟨one G G' h1 h2, one G' G h1.symm h2.symm⟩
 
-/-- The saturation criterion. Singleton families suffice on the right (`expressible_of_singleton_preserves`). -/
 theorem expressible_iff_preserves (f : L → L') (X : Inst → Set L) (o : Inst → O)
     (φ : Inst → Prop) :
     Expressible f X o φ ↔ ∀ 𝓖 𝓖' : Set Inst, TP f X o 𝓖 = TP f X o 𝓖' →
@@ -130,7 +121,6 @@ theorem expressible_iff_preserves (f : L → L') (X : Inst → Set L) (o : Inst 
 
 /-! ### An inexpressible claim that separates equal profiles -/
 
-/-- Four installations. -/
 inductive Inst4 | G1 | G2 | G3 | G4
   deriving DecidableEq
 
@@ -140,17 +130,17 @@ open Inst4
 def X4 : Inst4 → Set Bool
   | G1 => {true} | G2 => {false} | G3 => {true} | G4 => {false}
 
-/-- "t reachable". -/
+/-- Whether the target `t` is reachable. -/
 def o4 : Inst4 → Bool
   | G1 => true | G2 => false | G3 => false | G4 => true
 
 /-- The translation merging both labels. -/
 def merge : Bool → Unit := fun _ => ()
 
-/-- The claim "a ∈ X G". -/
+/-- The claim `a ∈ X G`. -/
 def claimA (G : Inst4) : Prop := true ∈ X4 G
 
-/-- Necessary-o: every installation of the family has `o = true`. -/
+/-- Reachability of `t` is necessary: every installation of the family has `o4 = true`. -/
 def NecO (𝓗 : Set Inst4) : Prop := ∀ G ∈ 𝓗, o4 G = true
 
 theorem merge_X4 (G : Inst4) : merge '' X4 G = {()} := by
@@ -180,7 +170,6 @@ theorem separation4 :
       Prod.mk.injEq, true_and]
     decide
 
-/-- Consequently "a ∈ X G" is not merge-expressible (witnessed by `G1`, `G4`). -/
 theorem claimA_not_expressible : ¬ Expressible merge X4 o4 claimA := by
   intro h
   have := (h G1 G4 (by rw [merge_X4, merge_X4]) rfl).mp (by simp [claimA, X4])
@@ -216,7 +205,6 @@ theorem allR_imp_exR {X : Inst → Set L} {a : L} {G : Inst} (h : AllR X a G) : 
 theorem desR_imp_exR {X : Inst → Set L} {d : Inst → Option L} (hd : DesConsistent X d)
     {a : L} {G : Inst} (h : DesR d a G) : ExR X a G := hd G a h
 
-/-- Under consistency, the ∀-reading with a designation present forces the designated one. -/
 theorem allR_imp_desR_of_isSome {X : Inst → Set L} {d : Inst → Option L}
     (hd : DesConsistent X d) {a : L} {G : Inst} (h : AllR X a G) {x : L} (hx : d G = some x) :
     DesR d a G := by
@@ -227,7 +215,6 @@ theorem not_coarse_imp_not_exR {f : L → L'} {X : Inst → Set L} {a : L} {D : 
     (had : f a = D) {G : Inst} : ¬ CoarseR f X D G → ¬ ExR X a G :=
   fun h ha => h ⟨a, ha, had⟩
 
-/-- The converse fails: `X = {false}`, `a = true`, both merged to `()`. -/
 theorem not_exR_not_imp_not_coarse :
     ¬ ExR (fun _ : Unit => ({false} : Set Bool)) true () ∧
     CoarseR (fun _ : Bool => ()) (fun _ : Unit => ({false} : Set Bool)) () () := by
@@ -269,14 +256,12 @@ theorem negAll_not_iff_negDes : ¬ ∀ G, (¬ AllR XH true G ↔ ¬ DesR dH true
   intro h
   exact ((h H2).mpr (by simp [DesR, dH])) ⟨⟨true, by simp [XH]⟩, by simp [XH]⟩
 
-/-- The other direction of the ∀/designated separation (`H3`): designated without ∀. -/
 theorem desR_not_imp_allR : DesR dH true H3 ∧ ¬ AllR XH true H3 := by
   refine ⟨rfl, ?_⟩
   rintro ⟨_, hs⟩
   have : (false : Bool) ∈ ({true} : Set Bool) := hs (by simp [XH])
   simp at this
 
-/-- Empty observation (`H4`): all three readings fail, all negations hold. -/
 theorem empty_all_negations :
     ¬ ExR XH true H4 ∧ ¬ AllR XH true H4 ∧ ¬ DesR dH true H4 := by
   refine ⟨by simp [ExR, XH], ?_, by simp [DesR, dH]⟩
@@ -289,15 +274,12 @@ end D3
 section D4
 variable {V : Type*}
 
-/-! Port contraction is `Form.Graph.DirectedReach.add E p q`: the edges of `E` plus a free internal
-step `p → q`. The step models a merged outlet and discards how many steps the internal connection takes, which
-matters under a length bound (`contract_reachLe_counterexample`; for a family in which that number varies see
-`Form/Graph/Certificates/VaryingConnections.lean`). It also discards an earlier exit made by an internal connection
-that leaves the region (`firstExits_not_kept_by_contraction`). -/
+/-! Port contraction is `Form.Graph.DirectedReach.add E p q`: the edges of `E` plus a free internal step `p → q`,
+which discards how many steps the internal connection takes and the first exit of an internal connection that leaves the
+region (`firstExits_not_kept_by_contraction`). -/
 
 open Form.Graph.DirectedReach (add)
 
-/-- Unbounded reachability is unchanged by contraction when `q` is reachable from `p`. -/
 theorem contract_reflTransGen_iff {E : V → V → Prop} {p q : V} (hpq : ReflTransGen E p q)
     (x y : V) : ReflTransGen (add E p q) x y ↔ ReflTransGen E x y := by
   constructor
@@ -326,7 +308,6 @@ theorem NReach.mono {E E' : V → V → Prop} (hE : ∀ a b, E a b → E' a b) :
   | 0, _, _, h => h
   | _ + 1, _, _, ⟨z, hz, h⟩ => ⟨z, hE _ _ hz, NReach.mono hE h⟩
 
-/-- Contraction never increases bounded distances. -/
 theorem reachLe_contract_of_reachLe {E : V → V → Prop} {p q x y : V} {n : ℕ}
     (h : ReachLe E x y n) : ReachLe (add E p q) x y n := by
   obtain ⟨m, hm, hr⟩ := h
@@ -341,7 +322,6 @@ theorem contract_eq_of_edge {E : V → V → Prop} {p q : V} (h : E p q) : add E
     · exact h
   · exact Or.inl
 
-/-- Bounded reachability is exact under contraction when the internal connection is one edge. -/
 theorem contract_reachLe_iff_of_edge {E : V → V → Prop} {p q : V} (h : E p q) (x y : V)
     (n : ℕ) : ReachLe (add E p q) x y n ↔ ReachLe E x y n := by
   rw [contract_eq_of_edge h]

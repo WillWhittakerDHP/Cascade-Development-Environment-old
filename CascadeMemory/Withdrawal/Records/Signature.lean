@@ -1,13 +1,17 @@
 import Mathlib
 
 /-!
-# One withdrawal by name over `n` bits (B051, Setting C)
+# One withdrawal by name over `n` bits
 
-Formulation: a *partial input* is `Fin n → Option Bool`, where `none` means the
-coordinate is absent (withdrawn). A full input `x : Fin n → Bool` is `some ∘ x`.
-Withdrawing coordinate `i` sets it to `none`. The functions `f` are defined on partial
-inputs; absent coordinates simply do not count. The signature of `x` under `f` is
-`(f x, i ↦ f (x with i withdrawn))`.
+A *partial input* is `Fin n → Option Bool`, where `none` means that the coordinate is absent (withdrawn).  A full input
+`x : Fin n → Bool` is `some ∘ x`, and withdrawing coordinate `i` sets it to `none`.  The functions `f` are defined on
+partial inputs.  The signature of `x` under `f` is `f x` together with the values of
+`f` after each single withdrawal.
+
+The signatures of the count and of the parity of the `true` coordinates determine the input (`sig_countT_injective`,
+`sig_parity_injective`), so there are `2 ^ n`.  Under "some coordinate is `true`" two inputs have the same signature iff
+they are equal or both have at least two `true` coordinates (`sig_any_eq_iff`), which leaves `n + 2` signatures for
+`n ≥ 2` (`card_classes_anyT`).  For `n = 1` no input has two, and there are 2 (`card_classes_anyT_one`).
 -/
 
 namespace Cascade.Withdrawal.Signature
@@ -62,7 +66,6 @@ lemma countT_remove (x : Fin n → Bool) (i : Fin n) :
     simp only [↓reduceIte]
     omega
 
-/-- C: the count signature is injective. -/
 theorem sig_countT_injective : Function.Injective (sig (countT (n := n))) := by
   intro x y h
   simp only [sig, Prod.mk.injEq] at h
@@ -94,7 +97,6 @@ lemma parity_remove (x : Fin n → Bool) (i : Fin n) :
     · have : b % 2 = 1 := by omega
       simp [ha, this]
 
-/-- C: the parity signature is injective. -/
 theorem sig_parity_injective : Function.Injective (sig (parity (n := n))) := by
   intro x y h
   simp only [sig, Prod.mk.injEq] at h
@@ -157,7 +159,6 @@ lemma sig_any_two {x : Fin n → Bool} (h : TwoTrue x) : sig anyT x = enc none :
   · subst hki; exact ⟨j, Ne.symm hij, hj⟩
   · exact ⟨i, Ne.symm hki, hi⟩
 
-/-- Every input is in exactly one of the three kinds (combinatorial trichotomy). -/
 lemma trichotomy (x : Fin n → Bool) :
     (∀ k, x k = false) ∨ (∃ i, ∀ k, x k = true ↔ k = i) ∨ TwoTrue x := by
   by_cases h0 : ∃ i, x i = true
@@ -183,8 +184,6 @@ lemma enc_injective : Function.Injective (enc (n := n)) := by
   simp at h1
   rw [h1]
 
-/-- C (any), explicit characterization of signature equivalence: same signature iff
-equal inputs or both have at least two trues. -/
 theorem sig_any_eq_iff (x y : Fin n → Bool) :
     sig anyT x = sig anyT y ↔ x = y ∨ (TwoTrue x ∧ TwoTrue y) := by
   constructor
@@ -211,7 +210,6 @@ theorem sig_any_eq_iff (x y : Fin n → Bool) :
     · rfl
     · rw [sig_any_two hx, sig_any_two hy]
 
-/-- C (any): for `n ≥ 2` there are exactly `n + 2` signature classes. -/
 theorem card_classes_anyT (hn : 2 ≤ n) :
     (univ.image (sig (anyT (n := n)))).card = n + 2 := by
   have himg : univ.image (sig (anyT (n := n))) = univ.image enc := by
@@ -232,8 +230,6 @@ theorem card_classes_anyT (hn : 2 ≤ n) :
   rw [himg, Finset.card_image_of_injective _ enc_injective]
   simp
 
-/-- Boundary: for `n = 1` the "at least two trues" class is empty, so `anyT` has 2 classes,
-not `n + 2 = 3`; the hypothesis `2 ≤ n` of `card_classes_anyT` is needed. -/
 theorem card_classes_anyT_one : (univ.image (sig (anyT (n := 1)))).card = 2 := by
   have himg : univ.image (sig (anyT (n := 1))) = {enc (some none), enc (some (some 0))} := by
     ext s

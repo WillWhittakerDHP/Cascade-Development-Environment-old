@@ -8,12 +8,11 @@ import Mathlib.Combinatorics.SimpleGraph.VertexCover
 If a report may block several transitions, the withdrawals that open a layered path can be the sets that meet each of
 `m ≥ 1` given sets of reports (`staged_avail_iff`), even when both ends open separately, a transition has at most one
 blocker and an internal layer has two values more than the sets have members (`staged_separate`).  For the edges of a
-graph these are its vertex covers (`exists_layered_vertexCover`).  For `q` edges the path has `2 * q + 1` links, two
-for each edge and one more, and `staged` writes down its table entry by entry, so finding the fewest reports to
-withdraw is as hard as finding a least vertex cover already with internal layers of four values.  When both ends open
-separately and internal layers have at most three values, `minimal_encard_le` and `M_three` leave at most
-`n * (n + 1) / 2` minimal withdrawals to compare, all of them blocker sets of crossings (`minimal_eq_blk`).  If no report blocks
-transitions of two links, `blk` is a disjoint union, and the fewest reports are a shortest path.
+graph with at least one edge these are its vertex covers (`exists_layered_vertexCover`): for `q` edges the path has
+`2 * q + 1` links, two for each edge and one more, and internal layers of at most four values.
+
+If no report blocks transitions of two links, the least size of a withdrawal that opens the path is the least total
+number of blockers along a possible path (`Layered.isLeast_card_avail_iff`).
 -/
 
 set_option autoImplicit false
@@ -24,8 +23,8 @@ open Finset
 
 variable {m : ℕ} {ρ β : Type} [Fintype β] [DecidableEq β]
 
-/-- Value `inr y` at layer `i + 1` chooses the member `e i y` of the `i`-th set, and is blocked by it.  `inl false` waits
-before the first choice and `inl true` is reached after the last. -/
+/-- Value `inr y` at layer `i + 1` chooses the member `e i y` of the `i`-th set, and is blocked by it.  `inl false`
+waits before the first choice and `inl true` is reached after the last. -/
 def staged (e : Fin m → β → ρ) (i : Fin (m + 1)) : Bool ⊕ β → Bool ⊕ β → Option (Finset ρ)
   | .inl a, .inl b => if a = b then some ∅ else none
   | .inl a, .inr y => if h : (i : ℕ) < m then if (i : ℕ) = 0 ∧ a = false then some {e ⟨i, h⟩ y} else none else none
@@ -99,5 +98,31 @@ theorem exists_layered_vertexCover {V : Type} [Fintype V] [DecidableEq V] (G : S
   refine ⟨_, h1, h2, h3, h4, h5, fun W => (staged_avail_iff hm e W).trans ?_⟩
   simp only [d.forall_congr_left, Bool.exists_bool, e, cond_true, cond_false, Equiv.apply_symm_apply]
   exact ⟨fun h v w hvw => (h ⟨(v, w), hvw⟩).symm, fun h x => (h x.adj).symm⟩
+
+theorem Layered.isLeast_card_avail_iff {n : ℕ} {ρ : Type*} [DecidableEq ρ] (S : Layered n ρ)
+    (hd : ∀ i j, i ≠ j → ∀ x y x' y', Disjoint (S.B i x y) (S.B j x' y')) (m : ℕ) :
+    IsLeast {c | ∃ W, S.Avail W ∧ W.card = c} m ↔
+      IsLeast {c | ∃ p : S.Path, (∀ i, S.poss i (p i.castSucc) (p i.succ)) ∧ p 0 = S.lo ∧ p (Fin.last n) = S.ro ∧
+        ∑ i, (S.B i (p i.castSucc) (p i.succ)).card = c} m := by
+  have hb (p : S.Path) : (S.blk p).card = ∑ i, (S.B i (p i.castSucc) (p i.succ)).card :=
+    card_biUnion fun i _ j _ h => hd i j h _ _ _ _
+  have h1 {c} (h : ∃ p : S.Path, (∀ i, S.poss i (p i.castSucc) (p i.succ)) ∧ p 0 = S.lo ∧ p (Fin.last n) = S.ro ∧
+      ∑ i, (S.B i (p i.castSucc) (p i.succ)).card = c) : ∃ W, S.Avail W ∧ W.card = c := by
+    obtain ⟨p, hp, h0, hn, rfl⟩ := h
+    exact ⟨S.blk p, ⟨p, S.avl_iff.2 ⟨hp, subset_rfl⟩, h0, hn⟩, hb p⟩
+  have h2 {W} (h : S.Avail W) : ∃ c ≤ W.card, ∃ p : S.Path, (∀ i, S.poss i (p i.castSucc) (p i.succ)) ∧
+      p 0 = S.lo ∧ p (Fin.last n) = S.ro ∧ ∑ i, (S.B i (p i.castSucc) (p i.succ)).card = c := by
+    obtain ⟨p, hp, h0, hn⟩ := h
+    rw [S.avl_iff] at hp
+    exact ⟨_, hb p ▸ card_le_card hp.2, p, hp.1, h0, hn, rfl⟩
+  constructor
+  · rintro ⟨⟨W, hW, rfl⟩, hm⟩
+    obtain ⟨c, hc, hp⟩ := h2 hW
+    exact ⟨hc.antisymm (hm (h1 hp)) ▸ hp, fun c hc => hm (h1 hc)⟩
+  · rintro ⟨hp, hm⟩
+    refine ⟨h1 hp, ?_⟩
+    rintro _ ⟨W, hW, rfl⟩
+    obtain ⟨c, hc, hp⟩ := h2 hW
+    exact (hm hp).trans hc
 
 end Cascade.Withdrawal.LayeredPaths

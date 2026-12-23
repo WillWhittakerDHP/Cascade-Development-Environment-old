@@ -12,11 +12,10 @@ that may hold only if another does.
 An interval together with a decidable condition on suppliers presents such a family without listing it.  That family
 is also a declared listed one, of the tables of the interval that satisfy the condition
 (`AtomInterval.listedWhere_denote`), admitted when every entry names a declared whole
-(`AtomInterval.listedWhere_admitted`).  The declared interval is refused when a known entry is excluded; the listed
-family is then empty and admitted, and no answer is possible over it.  So the evaluator of listed families is exact for
-it (`Cascade.Supplied.runFamily_eq_semanticAnswerOver`), at the cost of trying every choice of open entries.  When the
-constraints and the condition of an answer are oriented and the conditions on suppliers are clauses, the extreme members
-decide that answer (`AtomInterval.possibleAnsOver_iff_maximal`).
+(`AtomInterval.listedWhere_admitted`).  The evaluator of listed families is exact for it
+(`Cascade.Supplied.runFamily_eq_semanticAnswerOver`).  When the constraints and the condition of an answer are oriented
+and the conditions on suppliers are clauses, the extreme members decide that answer
+(`AtomInterval.possibleAnsOver_iff_maximal`).
 -/
 
 set_option autoImplicit false

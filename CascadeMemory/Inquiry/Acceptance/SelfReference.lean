@@ -11,8 +11,6 @@ set_option autoImplicit false
 
 namespace Cascade.Inquiry.Acceptance
 
-/-- **Validity is determined exactly when its condition does not depend on it.**  Negative dependence, as in
-`no_fixed_point`, leaves no consistent value; positive dependence, as in `truth_teller`, leaves both. -/
 theorem validity_iff (f : Prop → Prop) :
     ((∃! v, v ↔ f v) ↔ (f True ↔ f False)) ∧
     ((∀ v, ¬ (v ↔ f v)) ↔ ¬ f True ∧ f False) ∧

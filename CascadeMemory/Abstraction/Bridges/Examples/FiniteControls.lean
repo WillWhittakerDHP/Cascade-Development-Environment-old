@@ -32,7 +32,6 @@ instance {V β : Type*} [Fintype V] [DecidableEq V] [DecidableEq β] (R : V → 
     [DecidableRel R] (f : V → β) (u v : V) : Decidable (UniqueCrossing R f u v) := by
   unfold UniqueCrossing; infer_instance
 
-/-- Unreachability from a set closed under the steps. -/
 theorem not_rtg_of_closed {V : Type*} {r : V → V → Prop} {x y : V} (P : V → Prop)
     (hx : P x) (hy : ¬ P y) (hcl : ∀ a b, P a → r a b → P b) : ¬ ReflTransGen r x y := by
   intro h
@@ -68,14 +67,12 @@ def pathG : SimpleGraph (Fin 3) :=
 
 instance : DecidableRel pathG.Adj := fun a b => by unfold pathG; infer_instance
 
-/-- On the path, `0 — 1` is unmediated (endpoint-avoiding reading). -/
 theorem path_adjUnmediated : AdjUnmediated pathG.Adj 0 1 := by
   rw [adjUnmediated_iff_not_rtg_delArc]
   refine ⟨by decide, by decide, not_rtg_of_closed (fun z => z = 0) rfl (by decide) ?_⟩
   have : ∀ a b : Fin 3, a = 0 → DelArc pathG.Adj 0 1 a b → b = 0 := by decide
   exact this
 
-/-- The non-avoiding reading calls the same step mediated, through `2`, although `0 — 1` is a bridge of the path. -/
 theorem path_not_adjUnmediatedOld : ¬ AdjUnmediatedOld pathG.Adj 0 1 := by
   rintro ⟨_, _, h⟩
   apply h
@@ -86,12 +83,9 @@ theorem path_not_adjUnmediatedOld : ¬ AdjUnmediatedOld pathG.Adj 0 1 := by
 theorem path_isBridge : pathG.IsBridge s(0, 1) :=
   ((adjUnmediated_iff_isBridge pathG 0 1).1 path_adjUnmediated).2
 
-/-- The literal reading ("every vertex after `a` in `S`") makes even the triangle's edges
-unmediated; this is the degenerate reading `RouteVia` avoids. -/
 theorem triangle_adjUnmediatedLit : AdjUnmediatedLit (⊤ : SimpleGraph (Fin 3)).Adj 0 1 :=
   (adjUnmediatedLit_iff _ _ _).2 ⟨by decide, by decide⟩
 
-/-- On the triangle every edge is mediated. -/
 theorem triangle_not_adjUnmediated (x y : Fin 3) :
     ¬ AdjUnmediated (⊤ : SimpleGraph (Fin 3)).Adj x y := by
   rintro ⟨_, _, hm⟩
@@ -265,7 +259,6 @@ Block {2,3} is weakly connected (3→2) but not strongly (2 cannot reach 3). -/
 def D1 : Fin 4 → Fin 4 → Prop := fun a b => (a, b) ∈ ({(0, 1), (0, 2), (3, 2), (3, 1)} : Finset _)
 instance : DecidableRel D1 := fun a b => by unfold D1; infer_instance
 
-
 theorem D1_adjUnmediated : AdjUnmediated D1 0 1 := by
   rw [adjUnmediated_iff_not_rtg_delArc]
   refine ⟨by decide, by decide,
@@ -306,7 +299,6 @@ Block {0,2} is weakly connected (2→0) but not strongly (0 cannot reach 2). -/
 
 def D2 : Fin 3 → Fin 3 → Prop := fun a b => (a, b) ∈ ({(0, 1), (2, 1), (2, 0)} : Finset _)
 instance : DecidableRel D2 := fun a b => by unfold D2; infer_instance
-
 
 theorem D2_adjUnmediated : AdjUnmediated D2 0 1 := by
   rw [adjUnmediated_iff_not_rtg_delArc]

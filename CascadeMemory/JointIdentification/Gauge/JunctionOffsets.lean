@@ -1,21 +1,11 @@
 import CascadeMemory.JointIdentification.Gauge.TraceOffsets
 
 /-!
-# How far a junction law aligns two records
+# Aligning two records by a junction law
 
-Two members meet at a junction: they have one potential there and their signed flows sum to zero
-(`Assembly.Ports.Junction` with a closed supply).  Their records, kept by separate clocks, are aligned by the offsets at
-which the law holds throughout.  These are the offsets of the pair-valued trace of potential and flow: from one of
-them, the others differ by the periods that potential and flow have in common (`junction_aligns_iff`).  So the law
-aligns the records only as far as that pair has no period, and `offset_determined_iff` says when one offset is left.  On
-a proper overlap see `aligns_on_iff`.
-
-Here `v` and `i` are the values as read, so the periods that count are those of the readings at their resolution.  A
-potential and flow without a common period can still leave several offsets when their coarser readings repeat.
-
-This is all the common time that the interaction supplies, and the law is itself a premise, as is that both records are
-of one meeting at one junction.  A law that gives probabilities and excludes no pair of records excludes no offset; it
-only makes some likelier than others.
+Two members meet at a junction: they have one potential `v` there and their signed flows `i` sum to zero
+(`Assembly.Ports.Junction` with a closed supply).  Their records are kept by separate clocks.  From one offset at which
+the law holds at all times, the others differ by the common periods of potential and flow (`junction_aligns_iff`).
 -/
 
 set_option autoImplicit false

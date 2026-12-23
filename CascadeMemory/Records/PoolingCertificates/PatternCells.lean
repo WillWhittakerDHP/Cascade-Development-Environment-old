@@ -2,14 +2,14 @@ import CascadeMemory.FutureTests.Calculus.Saturation
 import CascadeMemory.Records.PoolingCertificates.Certificates
 
 /-!
-# Bridge: the certificate criterion is B032's `all_iff_covered` on pattern cells
+# The certificate criterion as `all_iff_covered` on pattern cells
 
 Carrier: the background cases `Bg B = {x // B x}`. Retained tests: the pattern cells
 `cell B x s = {y ∈ B | y agrees with x on s}`, `s.card ≤ d`.
 
-* `same_iff_cells`: for subfamilies of `B`, `Same d F G` is B032's `Same` on the
+* `same_iff_cells`: for subfamilies of `B`, `Same d F G` is `FutureTests.Calculus.Same` on the
   pattern cells (F and G hit the same cells).
-* `covered_iff_locallyRefutable`: B032's `Covered (cells d B) {y | ¬ C y}` is
+* `covered_iff_locallyRefutable`: `FutureTests.Calculus.Covered (cells d B) {y | ¬ C y}` is
   `LocallyRefutable d B C`.
 * The certificate criterion `Cascade.Records.PoolingCertificates.invariant_certain_iff` is, through
   these, a case of `Cascade.FutureTests.Calculus.all_iff_covered` (universal tests: "every member

@@ -8,56 +8,35 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Tactic
 
 /-!
-# Linear recovery as a theory of capabilities (B3-A09, on locked N-r2)
+# Linear recovery
 
-Nothing here is adopted.  A06 proved `Resolves univ O F ↔ ker O ≤ ker F` and that a linear
-recovery then exists.  This module develops what that criterion leaves open.
+For linear `O : V → W` and `F : V → Z` over a field, `O` resolves `F` on the whole space iff `ker O ≤ ker F`, and
+then some linear map recovers `F` from `O`.
 
-**1. Model restrictions that are themselves linear.**  On a linear subspace `P` of admitted
-conditions (a known conservation law, a fixed parameter), recovery is exact iff
-`P ⊓ ker O ≤ ker F`, and a *linear* recovery then exists on `P` (`resolves_submodule_iff`,
-`exists_linear_recovery_on_iff`).  A06's restricted-family example needed a finite, non-linear
-family to escape the kernel test; a linear model restriction never does.
+**1. Linear model restrictions.**  On a linear subspace `P` recovery is exact iff `P ⊓ ker O ≤ ker F`, and a linear
+recovery then exists on `P` (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`).  Either a linear recovery map
+or an unobserved direction that moves the target exists, never both (`recovery_dichotomy`).
 
-Either a recovery map or a single unobserved, target-moving direction exists, never both
-(`recovery_dichotomy`): both certificate *shapes* exist and are exactly checkable.  The recovery map
-here comes from classical extension; an algorithm returning certificates (exact elimination, as in
-`check.py`) is not verified in Lean.
+**2. Finite horizon.**  In dimension `n` the unobservable subspaces are constant from length `n` on
+(`unobSub_eq_of_ge`), so some finite history resolves a linear target iff the history of length `n` does
+(`resolves_some_iff_finrank`).
 
-**2. A finite horizon suffices.**  In dimension `n` the unobservable sets stabilize by length `n`
-(`unob_stable_at_finrank`), so recovery from *some* finite history is recovery from the history of
-length `n` (`resolves_some_iff_finrank`).  This is the content of the Cayley–Hamilton remark that
-A06 left unproved; the proof here is the descending-chain argument.
+**3. The PBH test.**  The eigenvector form of the generalized PBH condition is necessary for functional observability
+(`pbh_necessary`), and sufficient when the dynamics are diagonalizable over `K` (`pbh_sufficient_of_diagonalizable`;
+Montanari, Duan and Motter 2025, Corollary 1).  Diagonalizability cannot be dropped
+(`LinearCriterion.jordan_not_recoverable`).  The eigenvalues range over `K`: over `ℝ` the test holds vacuously for a
+hidden rotation (`Exactness.rot_pbh_vacuous_not_fo`).
 
-**3. The PBH test: necessity, and Corollary 1's diagonalizable case.**  The eigenvector (kernel)
-form of the generalized PBH condition is *necessary* for functional observability (`pbh_necessary`).
-It is *sufficient* when the dynamics are diagonalizable over `K` — the eigenspaces span everything
-(`pbh_sufficient_of_diagonalizable`, using Mathlib's `Submodule.inf_iSup_genEigenspace` for the
-invariant never-seen subspace).  This is Corollary 1 of Montanari–Duan–Motter (2025); their Theorem 1
-under the weaker lead-column condition is not formalized.  The eigenvalue quantifier ranges over `K`:
-the source quantifies over `ℂ`, so for real matrices take `K` with all eigenvalues present (the
-critic's `rot_pbh_vacuous_not_fo` shows a real test passing vacuously for a hidden rotation).  The
-critic's `pbh_exact_for_all_targets_iff` gives the exact target-uniform criterion.  A06's Jordan
-example shows the hypothesis cannot be dropped.
+**4. Static readings.**  The reading `c₁x₁ + c₂x₂` with `c ≠ 0` resolves `f₁x₁ + f₂x₂` iff `f₁c₂ = f₂c₁`
+(`static_pair_resolves_iff`), so of two realizations with all coefficients nonzero one can recover the target and the
+other not (`structural_split`).
 
-**4. Realization-dependence: why "structural" needs a quantifier.**  For a static reading
-`c₁x₁ + c₂x₂` and target `f₁x₁ + f₂x₂`, recovery holds exactly on the proper algebraic set
-`f₁c₂ = f₂c₁` (`static_pair_resolves_iff`): some realizations of the all-nonzero pattern recover the
-target and almost all do not (`structural_split`).  This is the mechanism by which "a good
-realization exists" and "almost all realizations are good" come apart.  It is **not** an instance
-of the PNAS definition, whose structured class requires single-entry rows of `C` and `F`; the
-critic's `zfd_realization_*` formalize Zhang–Fernando–Darouach's own Example 1 (multi-entry rows).
-The two papers' definitions therefore differ over different structure classes as well as in their
-quantifiers.
-
-**5. Recoverable is not the same as reliably estimable.**  In finite dimension, exact linear
-recovery is equivalent to a Lipschitz bound `‖F x‖ ≤ κ‖O x‖` (`exists_stability_iff`), which turns
-bounded reading error into bounded target error (`target_error_bound`) and supports a guarded
-tolerance decision (`guarded_decision`).  The constant can be arbitrarily bad within exactly
-recoverable families (`conditioning_unbounded`), and outside the linear class exact recovery can
-hold with no Lipschitz constant (`cube_resolves_not_stable`) — though `x³` is still Hölder-stable,
-and the critic's `exp_resolves_no_modulus` gives exact recovery with no modulus of continuity at
-all.  A modulus is meaningful only together with an error model stated in the same units.
+**5. Conditioning.**  When the reading space is finite-dimensional, exact linear recovery is equivalent to a bound
+`‖F x‖ ≤ κ‖O x‖` (`exists_stability_iff`).  Such a bound turns bounded reading error into bounded target error
+(`target_error_bound`), and an estimate at least `κ ε` inside a tolerance puts every state whose reading is within `ε`
+inside it (`guarded_decision`).  No one constant serves the recoverable family `(x, t y)`, `t ≠ 0`
+(`conditioning_unbounded`, `conditioning_resolves`).  A nonlinear reading can resolve the state with no Lipschitz
+constant (`cube_resolves_not_stable`).
 -/
 
 namespace Cascade.Observation.Recovery
@@ -71,7 +50,6 @@ section Restricted
 variable {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   [AddCommGroup Z] [Module K Z]
 
-/-- **Kernel criterion on a linear model restriction.** -/
 theorem resolves_submodule_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     Resolves (P : Set V) O F ↔ P ⊓ LinearMap.ker O ≤ LinearMap.ker F := by
   constructor
@@ -87,7 +65,6 @@ theorem resolves_submodule_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V �
     rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at this
     exact this
 
-/-- **On a linear restriction, exact recovery can always be chosen linear.** -/
 theorem exists_linear_recovery_on_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ R : W →ₗ[K] Z, ∀ x ∈ P, R (O x) = F x) ↔ P ⊓ LinearMap.ker O ≤ LinearMap.ker F := by
   constructor
@@ -117,9 +94,6 @@ theorem exists_linear_recovery_on_iff (P : Submodule K V) (O : V →ₗ[K] W) (F
       Submodule.liftQ_apply]
     rfl
 
-/-- **Certificates.**  Either a linear recovery map exists or a single unobserved direction moves
-the target — never both.  Each side is an exactly checkable certificate (a matrix identity, or one
-vector), which is what a finite algorithm should output. -/
 theorem recovery_dichotomy (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     ((∃ R : W →ₗ[K] Z, R.comp O = F) ∨ (∃ v, O v = 0 ∧ F v ≠ 0)) ∧
       ¬ ((∃ R : W →ₗ[K] Z, R.comp O = F) ∧ (∃ v, O v = 0 ∧ F v ≠ 0)) := by
@@ -179,7 +153,6 @@ theorem unobSub_succ_iff (A : Module.End K V) (C : V →ₗ[K] W) (N : ℕ) (x :
       rw [pow_succ, Module.End.mul_apply]
       exact h k (Nat.lt_of_succ_lt_succ hk)
 
-/-- Once two consecutive unobservable subspaces agree they agree forever. -/
 theorem unobSub_stable (A : Module.End K V) (C : V →ₗ[K] W) (N : ℕ)
     (hst : unobSub A C N ≤ unobSub A C (N + 1)) : ∀ M, unobSub A C N ≤ unobSub A C (N + M) := by
   intro M
@@ -191,7 +164,6 @@ theorem unobSub_stable (A : Module.End K V) (C : V →ₗ[K] W) (N : ℕ)
     rw [← Nat.add_assoc, unobSub_succ_iff]
     exact ⟨h1.1, ih h1.2⟩
 
-/-- Strict descent costs dimension. -/
 theorem finrank_unobSub_add [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W) :
     ∀ N, (∀ j < N, unobSub A C (j + 1) ≠ unobSub A C j) →
       Module.finrank K (unobSub A C N) + N ≤ Module.finrank K V := by
@@ -206,7 +178,6 @@ theorem finrank_unobSub_add [FiniteDimensional K V] (A : Module.End K V) (C : V 
     have := Submodule.finrank_lt_finrank_of_lt hlt
     omega
 
-/-- **Stabilization by the dimension** (the Cayley–Hamilton bound, by a chain argument). -/
 theorem unob_stable_at_finrank [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W) :
     unobSub A C (Module.finrank K V) ≤ unobSub A C (Module.finrank K V + 1) := by
   set n := Module.finrank K V
@@ -222,7 +193,6 @@ theorem unob_stable_at_finrank [FiniteDimensional K V] (A : Module.End K V) (C :
   have := finrank_unobSub_add A C (n + 1) hall
   omega
 
-/-- From the stabilization point on, the unobservable subspace never shrinks. -/
 theorem unobSub_eq_of_ge [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W) {N : ℕ}
     (hN : Module.finrank K V ≤ N) : unobSub A C N = unobSub A C (Module.finrank K V) := by
   apply le_antisymm (unobSub_anti A C hN)
@@ -245,8 +215,6 @@ theorem ker_histMap (A : Module.End K V) (C : V →ₗ[K] W) (N : ℕ) :
     funext k
     simpa using h k k.2
 
-/-- **A finite horizon suffices.**  Some finite history resolves a linear target iff the history
-of length `dim V` does.  (Discrete time; the continuous-time interval bridge is not proved.) -/
 theorem resolves_some_iff_finrank [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W)
     (F : V →ₗ[K] Z) :
     (∃ N, Resolves Set.univ (histMap A C N) F) ↔
@@ -264,8 +232,6 @@ theorem resolves_some_iff_finrank [FiniteDimensional K V] (A : Module.End K V) (
     · rwa [← unobSub_eq_of_ge A C h]
   · exact fun h => ⟨_, h⟩
 
-/-- The full observable history is closed under the dynamics: the unobservable subspace of the
-stabilized history is invariant.  (Used for the functional-observer closure in `Observers`.) -/
 theorem unobSub_finrank_invariant [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W)
     (x : V) (hx : x ∈ unobSub A C (Module.finrank K V)) :
     A x ∈ unobSub A C (Module.finrank K V) :=
@@ -273,7 +239,7 @@ theorem unobSub_finrank_invariant [FiniteDimensional K V] (A : Module.End K V) (
 
 end Horizon
 
-/-! ## 3. The PBH test at its hypotheses -/
+/-! ## 3. The PBH test -/
 
 section PBH
 
@@ -288,8 +254,6 @@ theorem mem_neverSeen {A : Module.End K V} {C : V →ₗ[K] W} {x : V} :
   simp only [neverSeen, Submodule.mem_iInf, mem_unobSub]
   exact ⟨fun h k => h (k + 1) k (Nat.lt_succ_self k), fun h _ k _ => h k⟩
 
-/-- **PBH (eigenvector form) is necessary.**  If the target vanishes on every never-seen
-condition, it vanishes on every eigenvector that the reading misses. -/
 theorem pbh_necessary (A : Module.End K V) (C : V →ₗ[K] W) (F : V →ₗ[K] Z)
     (hF : neverSeen A C ≤ LinearMap.ker F) (μ : K) (v : V) (hv : A v = μ • v) (hC : C v = 0) :
     F v = 0 := by
@@ -307,7 +271,6 @@ theorem neverSeen_invariant (A : Module.End K V) (C : V →ₗ[K] W) (x : V)
   have := hx (k + 1)
   rwa [pow_succ, Module.End.mul_apply] at this
 
-/-- **PBH (eigenvector form) is sufficient for diagonalizable dynamics.** -/
 theorem pbh_sufficient_of_diagonalizable [FiniteDimensional K V] (A : Module.End K V)
     (C : V →ₗ[K] W) (F : V →ₗ[K] Z) (hdiag : ⨆ μ, A.eigenspace μ = ⊤)
     (hpbh : ∀ (μ : K) (v : V), A v = μ • v → C v = 0 → F v = 0) : neverSeen A C ≤ LinearMap.ker F := by
@@ -324,11 +287,10 @@ theorem pbh_sufficient_of_diagonalizable [FiniteDimensional K V] (A : Module.End
 
 end PBH
 
-/-! ## 4. Structural definitions disagree on the same pattern -/
+/-! ## 4. Static readings of two coordinates -/
 
 section Structural
 
-/-- **A static reading recovers a static target exactly on a proper algebraic set.** -/
 theorem static_pair_resolves_iff (c₁ c₂ f₁ f₂ : ℚ) (hc : c₁ ≠ 0 ∨ c₂ ≠ 0) :
     Resolves Set.univ (fun x : ℚ × ℚ => c₁ * x.1 + c₂ * x.2) (fun x => f₁ * x.1 + f₂ * x.2) ↔
       f₁ * c₂ = f₂ * c₁ := by
@@ -354,8 +316,6 @@ theorem static_pair_resolves_iff (c₁ c₂ f₁ f₂ : ℚ) (hc : c₁ ≠ 0 �
         field_simp
       rw [this, h', hxx]
 
-/-- **The all-nonzero pattern has a recovering realization and a non-recovering one.**  The
-recovering realizations satisfy one nontrivial polynomial equation. -/
 theorem structural_split :
     Resolves Set.univ (fun x : ℚ × ℚ => 1 * x.1 + 1 * x.2) (fun x => 1 * x.1 + 1 * x.2) ∧
       ¬ Resolves Set.univ (fun x : ℚ × ℚ => 1 * x.1 + 1 * x.2) (fun x => 1 * x.1 + 2 * x.2) := by
@@ -365,7 +325,7 @@ theorem structural_split :
 
 end Structural
 
-/-! ## 5. Conditioning: recoverable is not reliably estimable -/
+/-! ## 5. Conditioning -/
 
 section Conditioning
 
@@ -373,7 +333,6 @@ section
 variable {V W Z : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-/-- **In finite dimension, exact linear recovery is a Lipschitz bound.** -/
 theorem exists_stability_iff [FiniteDimensional ℝ W] (O : V →ₗ[ℝ] W) (F : V →ₗ[ℝ] Z) :
     (∃ κ : ℝ, ∀ x, ‖F x‖ ≤ κ * ‖O x‖) ↔ LinearMap.ker O ≤ LinearMap.ker F := by
   constructor
@@ -384,7 +343,6 @@ theorem exists_stability_iff [FiniteDimensional ℝ W] (O : V →ₗ[ℝ] W) (F 
     exact norm_le_zero_iff.1 this
   · intro h
     obtain ⟨R, hR⟩ : ∃ R : W →ₗ[ℝ] Z, R.comp O = F := by
-      -- the abstract recovery map (A06's construction, repeated on `⊤`)
       obtain ⟨R, hR⟩ := (exists_linear_recovery_on_iff ⊤ O F).2 (by simpa using h)
       exact ⟨R, LinearMap.ext fun x => hR x trivial⟩
     let Rc := LinearMap.toContinuousLinearMap R
@@ -398,7 +356,6 @@ end
 variable {V W Z : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
   [NormedSpace ℝ W] [NormedAddCommGroup Z] [NormedSpace ℝ Z]
 
-/-- **Bounded reading error gives bounded target error.** -/
 theorem target_error_bound {O : V →ₗ[ℝ] W} {F : V →ₗ[ℝ] Z} {κ : ℝ}
     (hκ : ∀ x, ‖F x‖ ≤ κ * ‖O x‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x x' : V}
     (hx : ‖O x - w‖ ≤ ε) (hx' : ‖O x' - w‖ ≤ ε) : ‖F x - F x'‖ ≤ 2 * κ * ε := by
@@ -412,10 +369,6 @@ theorem target_error_bound {O : V →ₗ[ℝ] W} {F : V →ₗ[ℝ] Z} {κ : ℝ
     _ ≤ κ * (2 * ε) := mul_le_mul_of_nonneg_left h1 hκ0
     _ = 2 * κ * ε := by ring
 
-/-- **A guarded tolerance decision.**  If a recovery map with gain `κ` puts the estimate at least
-`κ ε` inside the tolerance, every condition whose reading lies within `ε` of the observed value
-meets the tolerance.  The actual condition is among them only if the supplied model and error
-bound are right. -/
 theorem guarded_decision {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] ℝ} {R : W →ₗ[ℝ] ℝ} (hR : R.comp O = f)
     {κ : ℝ} (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε c : ℝ}
     (hmargin : R w + κ * ε ≤ c) {x : V} (hx : ‖O x - w‖ ≤ ε) : f x ≤ c := by
@@ -426,8 +379,6 @@ theorem guarded_decision {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] ℝ} {R : W �
   have := (abs_le.1 h1).2
   linarith
 
-/-- **Exactly recoverable, arbitrarily badly conditioned.**  The reading `(x, t y)` recovers `y`
-for every `t ≠ 0`, but any stability constant must be at least `1/|t|`. -/
 theorem conditioning_unbounded (t : ℝ) (κ : ℝ)
     (hκ : ∀ v : ℝ × ℝ, ‖v.2‖ ≤ κ * ‖((v.1, t * v.2) : ℝ × ℝ)‖) : 1 ≤ κ * |t| := by
   have := hκ (0, 1)
@@ -440,9 +391,6 @@ theorem conditioning_resolves (t : ℝ) (ht : t ≠ 0) :
   simp only at this
   exact mul_left_cancel₀ ht this
 
-/-- **Exact recovery with no Lipschitz constant.**  The reading `x³` resolves `x` on the whole
-line, but no `κ` bounds `|x - x'|` by `κ |x³ - x'³|`.  (It is Hölder-stable: the critic's
-`cube_holder` gives `|x - x'|³ ≤ 4 |x³ - x'³|`.) -/
 theorem cube_resolves_not_stable :
     Resolves Set.univ (fun x : ℝ => x ^ 3) id ∧
       ¬ ∃ κ : ℝ, ∀ x x' : ℝ, |x - x'| ≤ κ * |x ^ 3 - x' ^ 3| := by

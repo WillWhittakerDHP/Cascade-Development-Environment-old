@@ -5,9 +5,8 @@ import Mathlib.Data.Fintype.Card
 # A value read from the referents containing a leaf needs a holder for each value
 
 Which referents contain a leaf depends only on its owner.  So if a value in `A` is read off the referents containing
-the leaf, and the leaves of `r` can take every value, then at least as many holders lie in `r` as `A` has elements:
-`2 ^ k` for `k` yes/no attributes.  Values read from connections do not need them
-(`Cascade.Form.LeafClaim.AttributeCells.markers_carry`).
+the leaf, and the leaves of `r` can take every value, then at least as many holders lie in `r` as `A` has elements
+(`card_le_holders`): `2 ^ k` for `k` yes/no attributes.
 -/
 
 set_option autoImplicit false

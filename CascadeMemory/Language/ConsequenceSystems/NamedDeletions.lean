@@ -4,12 +4,13 @@ import CascadeMemory.Language.ConsequenceSystems.WordTranslations
 /-!
 # Word translations that commute with named deletions
 
-A word translation commutes with some naming of all deletions of facts exactly when its words are pairwise disjoint.
-Such translations reflect neither exchange (`deletion_words_not_reflect_exchange`) nor the absence of triangles
-(`disjoint_words_not_reflect_triangle_free`, on three pairs).  The translation of identification into reachability on
-all ordered pairs, whose words are not disjoint but commute with the deletion of any set of handles, also carries a
-triangle to a system without one.  Both are reflected as soon as
-the words commute with deletions that separate the target facts, because such words have at most one letter.
+Every deletion of facts is turned by a word translation into some deletion of facts exactly when its words are pairwise
+disjoint (`pairwise_disjoint_iff_commutes`).  Such translations reflect neither exchange
+(`deletion_words_not_reflect_exchange`) nor the absence of triangles (`disjoint_words_not_reflect_triangle_free`, on
+three pairs).  The translation of identification into reachability on all ordered pairs commutes with the deletion of
+any set of handles (`identWord_commutes_with_handle_deletion`).  If the words commute with deletions that separate the
+target facts, they have at most one letter (`subsingleton_of_separating_deletions`), and then exchange and the absence
+of triangles are reflected (`WordRep.exchange_of_subsingleton`, `WordRep.triangle_of_subsingleton`).
 -/
 
 set_option autoImplicit false
@@ -101,7 +102,8 @@ theorem deletion_words_not_reflect_exchange :
     fin_cases i <;> fin_cases j <;> simp_all [ψ, onFun]
   refine ⟨fun S e => ?_, pairwise_disjoint_iff_commutes.1 hd, uniform_isConsequence, uniform_exchange,
     not_exchange_require_fin2⟩
-  have hpair : ¬ ({1, 2} : Set (Fin 3)).Subsingleton := fun h => by simpa using h (by simp : (1 : Fin 3) ∈ _) (by simp : (2 : Fin 3) ∈ _)
+  have hpair : ¬ ({1, 2} : Set (Fin 3)).Subsingleton := fun h => by
+    simpa using h (by simp : (1 : Fin 3) ∈ _) (by simp : (2 : Fin 3) ∈ _)
   by_cases h1 : (1 : Fin 2) ∈ S
   · have hu : uniform (⋃ s ∈ S, ψ s) = univ :=
       if_neg fun h => hpair (h.anti (subset_biUnion_of_mem (u := ψ) h1))

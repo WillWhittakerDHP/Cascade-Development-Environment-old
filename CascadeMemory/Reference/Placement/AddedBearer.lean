@@ -1,16 +1,13 @@
 import CascadeMemory.Organization.CellScope.ReachedDescriptions
 
 /-!
-# Admitting a bearer that the account left out
+# Adding a bearer to an organization or to a candidate list
 
-A new bearer can be placed in the organization, listed as a candidate, or both.  Placing it changes no structural atom
-about any other bearer (`place_holds_iff`), so an old question can change its answer only in an interpretation where
-something refers to the newcomer (`answer_eq_of_unreferred`), and no verdict changes while it is no candidate
-(`semanticAnswer_place`).  Listing it, with the organization kept or changed at the newcomer only, keeps every possible
-answer and adds those of the interpretations where the description refers to it (`possible_addCandidate_iff`); so a
-determined answer survives exactly when these agree with it.  That test is where the two ways of admitting the newcomer
-differ: left outside the organization it is judged by the old atoms, under which no question changes meaning, and placed
-in it by the new.
+Placing a new bearer in the organization changes no structural atom about any other bearer (`place_holds_iff`), so a
+question can change its answer only in an interpretation where something refers to the new bearer
+(`answer_eq_of_unreferred`), and no verdict changes while it is no candidate (`semanticAnswer_place`).  Listing it as a
+candidate, with the organization kept or changed at the new bearer only, keeps every possible answer and adds those of
+the interpretations where the description refers to it (`possible_addCandidate_iff`).
 -/
 
 set_option autoImplicit false
@@ -43,7 +40,8 @@ theorem place_holds_iff {c : ℕ} (hc : c ≠ b) (k : Key) : (place O x b).atoms
   | member X => exact exists_congr fun _ =>
       ⟨fun hm => ordMeans_atom_mono (fun y => (h y).1) hm rfl, fun hm => ordMeans_atom_mono (fun y => (h y).2) hm rfl⟩
   | constituent X => exact exists_congr fun X => hC _
-  | inComponent X i => exact exists_congr fun _ => and_congr_right fun _ => exists_congr fun y => and_congr_right fun _ => hC y
+  | inComponent X i =>
+    exact exists_congr fun _ => and_congr_right fun _ => exists_congr fun y => and_congr_right fun _ => hC y
   | reaches Y l => exact exists_congr fun _ => exists_congr fun y => exists_congr fun _ => and_congr_right fun _ =>
       and_congr_left fun _ => h y
 
@@ -54,11 +52,12 @@ theorem place_constituent_iff (hx : O.H.sub x = []) (X : Fin O.n) :
 
 theorem place_wellFormed (hO : O.wellFormed = true) (hb : ∀ y ≠ x, O.H.sub y = [] → b ∉ O.μ y) :
     (place O x b).wellFormed = true := by
-  simp only [Org.wellFormed_eq_pairs, Org.atomicPairs, Bool.and_eq_true, List.all_eq_true, List.mem_finRange, true_implies,
-    Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true', List.isEmpty_eq_false_iff, List.contains_eq_mem, decide_eq_false_iff_not]
-    at hO ⊢
+  simp only [Org.wellFormed_eq_pairs, Org.atomicPairs, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
+    true_implies, Bool.or_eq_true, beq_iff_eq, Bool.not_eq_true', List.isEmpty_eq_false_iff, List.contains_eq_mem,
+    decide_eq_false_iff_not] at hO ⊢
   refine ⟨hO.1, fun (y z : Fin O.n) => ?_⟩
-  suffices ((y = z ∨ O.H.sub y ≠ []) ∨ O.H.sub z ≠ []) ∨ ∀ c, c ∈ O.μ y ∨ y = x ∧ c = b → ¬ (c ∈ O.μ z ∨ z = x ∧ c = b) from
+  suffices ((y = z ∨ O.H.sub y ≠ []) ∨ O.H.sub z ≠ []) ∨
+      ∀ c, c ∈ O.μ y ∨ y = x ∧ c = b → ¬ (c ∈ O.μ z ∨ z = x ∧ c = b) from
     this.imp_right fun h c hc hc' => h c (mem_place_iff.1 hc) (mem_place_iff.1 hc')
   have := hO.2 y z
   grind

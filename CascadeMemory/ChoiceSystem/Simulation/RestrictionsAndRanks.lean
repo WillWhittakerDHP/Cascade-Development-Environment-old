@@ -8,7 +8,7 @@ import CascadeMemory.ChoiceSystem.Simulation.Certificates
    `Examples.EmptyChoice` and `Examples.ExitingAdmitted` have `V = L`, so `hle (star M)` is a simulation
    in the sense of `IsSim`, but it is not one in the sense of `IsSimFull`.
    Conversely, under `IsSimFull` the inclusion in `hle` needs no `NoEmptyResp`
-   (`simFull_le_hle`): the hypothesis of `sim_le_hle` is the price of the nonempty restriction.
+   (`simFull_le_hle`).
 2. A state is lost at a finite horizon iff some ordinal ranking certifies it with a finite rank
    (`not_mem_L_iff_finite_rank`), so `s ∈ L ∖ V` iff `s ∉ V` and every ranking certifying it gives it
    rank at least `ω` (`mem_L_diff_V_iff`).
@@ -45,7 +45,6 @@ theorem simFull_le_hle {R : S → S → Prop} (hR : IsSimFull M R)
     obtain ⟨x', hx', hR'⟩ := hsim y' hy'
     exact ih x' y' hR' (hr hx')
 
-/-- A finite ordinal rank `≤ n` in any ranking certificate forces loss by horizon `n + 1`. -/
 theorem not_mem_iter_of_rank_le {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRanking M W ρ) :
     ∀ n : ℕ, ∀ w ∈ W, ρ w ≤ n → w ∉ iter M (n + 1) := by
   intro n
@@ -81,7 +80,6 @@ theorem finRank_spec {s : S} (hs : s ∉ L M) : s ∉ iter M (finRank M s) := by
 
 theorem finRank_le {s : S} {n : ℕ} (hn : s ∉ iter M n) : finRank M s ≤ n := Nat.sInf_le hn
 
-/-- The complement of `L` is certified by the ℕ-valued rank `finRank`. -/
 theorem natRanking_compl_L :
     IsCert M (L M)ᶜ (fun a b => finRank M a < finRank M b) := by
   intro w hw ha c hc
@@ -138,8 +136,6 @@ theorem V_eq_L : V M = L M := by
     (P M).le_gfp (fun _ _ => ⟨trivial, (), trivial, Set.empty_subset _⟩)
   exact fun x _ => hU (Set.mem_univ x)
 
-/-- `V = L`, so the restricted `IsSim` holds for `hle (star M)`, but the unrestricted one fails:
-`some ()` (empty-response choice) sits below `⋆`, whose only choice has a response. -/
 theorem restricted_but_not_full :
     V M = L M ∧ IsSim (star M) (hle (star M)) ∧ ¬ IsSimFull (star M) (hle (star M)) := by
   refine ⟨V_eq_L, (V_eq_L_iff_star_isSim M).1 V_eq_L, ?_⟩
@@ -193,8 +189,6 @@ theorem hle02 : hle (star M) (some 0) (some 2) := by
     rw [iter_one] at h
     exact absurd h (Set.notMem_empty _)
 
-/-- `V = L`, so the restricted `IsSim` holds for `hle (star M)`, but the unrestricted one fails:
-`0`'s choice leaves `adm`, and `2` (above `0` in the horizon order) has no choice to answer it. -/
 theorem restricted_but_not_full :
     V M = L M ∧ IsSim (star M) (hle (star M)) ∧ ¬ IsSimFull (star M) (hle (star M)) := by
   refine ⟨V_eq_L, (V_eq_L_iff_star_isSim M).1 V_eq_L, ?_⟩

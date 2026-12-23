@@ -3,10 +3,10 @@ import CascadeMemory.Answer.Field.FormabilityDomains
 /-!
 # Realizing a field by witnesses of a given kind
 
-`field_anti_converse` realizes every antitone field by artificial witnesses.  Here the witnesses have to come from a
-class `L` with a fixed reading and fixed premises: for instance the actual subjects, meanings and histories, or those
-that keep the physical subject and the earlier findings.  Whether a field can be realized then depends on `L`, and
-not on the field alone.
+`field_anti_converse` realizes every antitone field by some type of witnesses.  When the witnesses have to come from a
+class `L` with a fixed reading and fixed premises, a field `F` is realized iff it is antitone and each answer in `F S`
+is read at a member of `L` that satisfies `S` and whose answer stays in `F` at all the premises the member satisfies
+(`exists_base_subset_iff`).
 -/
 
 set_option autoImplicit false

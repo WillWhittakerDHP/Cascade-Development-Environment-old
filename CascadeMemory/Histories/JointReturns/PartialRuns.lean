@@ -105,7 +105,10 @@ theorem jointReturns_of_one_shared (A B : L → Bool) (S : DLTS σ L) (T : DLTS 
     (cc _ _ (by omega) (by omega) (by omega)) (cc _ _ ha₂ hb₂ (by omega))
     (Prod.le_def.2 ⟨ha.le, hb.le⟩) (by simp; omega) sa sb ea eb
 
-/-! ## The per-word bridge does need the full-run hypothesis -/
+/-! ## `jointReturns_iff` fails for a run that stops
+
+`S` can do nothing, `u = [true, true]` and `v = []`.  Along the joint word `[true, true]` the `jointState` is the same,
+undefined, at prefixes 1 and 2. -/
 
 namespace Examples.DeadComponent
 
@@ -118,9 +121,6 @@ def Dead : DLTS Unit Bool where
 def Aa : Bool → Bool := fun b => b
 def Bb : Bool → Bool := fun b => !b
 
-/-- With `S` dead on `u = [true, true]` and `v = []`, the joint word `[true, true]` has a
-`jointState` return (undefined = undefined at prefixes 1 and 2) but no `JointReturns`:
-`jointReturns_iff` fails without `(S.exec S.init u).isSome`. -/
 theorem jointReturns_iff_needs_full_run :
     JointWord Aa Bb [true, true] [] [true, true] ∧
     (jointState (P Aa) (P Bb) (present Dead [true, true]) (present Dead ([] : List Bool))

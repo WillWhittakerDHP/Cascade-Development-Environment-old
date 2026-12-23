@@ -5,12 +5,12 @@ import CascadeMemory.Histories.Records.Alignments
 # What supplying sameness of occurrences adds to a record
 
 An alignment supplies equalities.  It already forces those of its least difunctional extension, and adding them changes
-nothing (`satAligned_closure`); so a sparse list of positive equalities is not inconsistent for want of a
-forced pair, while an explicit disequality on one is.  This concerns equalities only: it is not a law for a relation
-of possible counterparts, whose related names may denote different occurrences (`counterparts_not_equal`).
+nothing (`satAligned_closure`).  Where there are two occurrences it forces no others (`forced_iff_closure`).  This
+concerns equalities only: if related names are merely possible counterparts, each name having some related one with its
+value, a related pair can still differ (`counterparts_not_equal`).
 
-Replacing two names by one adds exactly that they denote one occurrence (`sat_rename_iff`).  One token for "something
-not on the list", used in two entries, therefore settles that it was the same thing both times.
+Replacing two names by one adds exactly that they denote one occurrence (`sat_rename_iff`).  In
+`shared_outsider_separates` a history satisfies two entries with a name each, and not the two with one name for both.
 -/
 
 set_option autoImplicit false
@@ -26,12 +26,25 @@ theorem forall_closure_iff {ρ : N₁ → N₂ → Prop} {w₁ : N₁ → O} {w�
   ⟨fun h n m hρ => h n m (.base hρ),
     fun h _ _ => closure_least (D := fun n m => w₁ n = w₂ m) (fun _ _ _ _ a b c => a.trans (b.symm.trans c)) h⟩
 
+theorem forced_iff_closure [Nontrivial O] {ρ : N₁ → N₂ → Prop} {n : N₁} {m : N₂} :
+    (∀ (w₁ : N₁ → O) (w₂ : N₂ → O), (∀ a b, ρ a b → w₁ a = w₂ b) → w₁ n = w₂ m) ↔ Closure ρ n m := by
+  classical
+  refine ⟨fun h => ?_, fun h w₁ w₂ hw => forall_closure_iff.2 hw n m h⟩
+  obtain ⟨o, o', ho⟩ := exists_pair_ne O
+  by_contra hn
+  have := h (fun a => if Closure ρ a m then o' else o)
+    (fun b => if b = m ∨ ∃ a, Closure ρ a m ∧ Closure ρ a b then o' else o) fun a b hab => ?_
+  · exact ho (by simpa [hn] using this)
+  · by_cases ha : Closure ρ a m
+    · exact (if_pos ha).trans (if_pos (.inr ⟨a, ha, .base hab⟩)).symm
+    · refine (if_neg ha).trans (if_neg ?_).symm
+      rintro (rfl | ⟨a', h₁, h₂⟩)
+      exacts [ha (.base hab), ha (.step (.base hab) h₂ h₁)]
+
 theorem satAligned_closure (ρ : N₁ → N₂ → Prop) (R₁ : List (Clause H N₁ O)) (R₂ : List (Clause H N₂ O)) (h : H) :
     SatAligned (Closure ρ) R₁ R₂ h ↔ SatAligned ρ R₁ R₂ h := by
   simp only [SatAligned, forall_closure_iff]
 
-/-- Three edges of a square.  Read as equalities they force the fourth; if each name only has some related counterpart
-with its value, a related pair can still differ. -/
 theorem counterparts_not_equal :
     let ρ : Bool → Bool → Prop := fun n m => n = true → m = true
     ¬ ρ true false ∧ (∀ w₁ w₂ : Bool → O, (∀ n m, ρ n m → w₁ n = w₂ m) → w₁ true = w₂ false) ∧
@@ -50,9 +63,6 @@ theorem sat_rename_iff [Nonempty O] (f : N → N') (cs : List (Clause H N O)) (h
     exact ⟨Function.extend f w fun _ => Classical.arbitrary O, by
       rwa [show Function.extend f w _ ∘ f = w from funext fun n => Function.FactorsThrough.extend_apply hf _ n]⟩
 
-/-- Three branches, none on the list, pass at most one unit each in an interval; one unit was passed in the first
-interval and two in the second.  "Something not listed passed some", said of each interval, holds of the history in
-which no branch passed any in both, and fails of it once both entries use one name. -/
 theorem shared_outsider_separates :
     let R : List (Clause (Fin 2 → Fin 3 → ℕ) (Fin 2) (Fin 3)) := [fun h w => 0 < h 0 (w 0), fun h w => 0 < h 1 (w 1)]
     let h := ![![1, 0, 0], ![0, 1, 1]]

@@ -8,9 +8,10 @@ import Mathlib.SetTheory.Cardinal.Finite
 
 Two finite interpretations that receive equally many homomorphisms from every finite interpretation are isomorphic
 (`iso_iff_card_hom_eq`, after Lovász).  The tests may be restricted to any class that contains both and is closed under
-images of maps, such as the visible interpretations.  Whether a homomorphism exists, in place of their number, determines
-an interpretation only up to homomorphic equivalence (`Hom.id` and `Hom.comp`; `isolated_addition_counted` separates the
-two relations).
+images of maps, such as the visible interpretations.  Whether a homomorphism exists, in place of their number,
+determines an interpretation only up to homomorphic equivalence (`Hom.id` and `Hom.comp`; `isolated_addition_counted`
+separates the two relations).  Injective homomorphisms both ways between finite interpretations are isomorphisms
+(`iso_of_injective_homs`); with `f = g` this says that an injective endomorphism is an automorphism.
 -/
 
 set_option autoImplicit false
@@ -84,7 +85,8 @@ theorem card_injective_hom_eq {E₁ E₂ : Type} [Finite E₁] [Finite E₂] {I 
   simpa only [Setoid.ker_eq_bot_iff] using Nat.add_right_cancel this
 
 theorem iso_of_injective_homs [Finite E] [Finite E'] {I : Interp σ E} {J : Interp σ E'} (f : Hom I J) (g : Hom J I)
-    (hf : Function.Injective f.toFun) (hg : Function.Injective g.toFun) : Nonempty (Iso I J) := by
+    (hf : Function.Injective f.toFun) (hg : Function.Injective g.toFun) :
+    ∃ h : Iso I J, ∀ e, h.equiv e = f.toFun e := by
   have hb : Function.Bijective f.toFun := (Nat.bijective_iff_injective_and_card _).2
     ⟨hf, (Nat.card_le_card_of_injective _ hf).antisymm (Nat.card_le_card_of_injective _ hg)⟩
   obtain ⟨r, hr⟩ : ∃ r : Hom J I, ∀ e, r.toFun (f.toFun e) = e := by
@@ -101,7 +103,7 @@ theorem iso_of_injective_homs [Finite E] [Finite E'] {I : Interp σ E} {J : Inte
       exact (congrFun (Equiv.Perm.iterate_eq_pow p k) e).trans (by rw [hp]; rfl)
     rwa [Function.iterate_succ_apply, ← hq] at this
   refine ⟨⟨Equiv.ofBijective _ hb, fun s e => ⟨fun h => hr e ▸ r.dom s _ h, f.dom s e⟩, fun c => ?_, fun r' es =>
-    ⟨fun h => ?_, f.holds r' es⟩⟩⟩
+    ⟨fun h => ?_, f.holds r' es⟩⟩, fun _ => rfl⟩
   · cases hI : I.const c with
     | some e => exact f.const c e hI
     | none =>
@@ -137,6 +139,6 @@ theorem iso_iff_card_hom_eq [Finite E] [Finite E'] {I : Interp σ E} {J : Interp
       key E' J hJ ▸ Nat.card_pos_iff.2 ⟨⟨Hom.id J, Function.injective_id⟩, inferInstance⟩
     obtain ⟨⟨f, hf⟩⟩ := (Nat.card_pos_iff.1 h₁).1
     obtain ⟨⟨g, hg⟩⟩ := (Nat.card_pos_iff.1 h₂).1
-    exact iso_of_injective_homs f g hf hg
+    exact (iso_of_injective_homs f g hf hg).nonempty
 
 end Cascade.Language

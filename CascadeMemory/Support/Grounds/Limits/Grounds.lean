@@ -3,17 +3,17 @@ import CascadeMemory.Support.Grounds.Grounds
 open Cascade.Withdrawal (LabelLoss.R rBase rPrem rR)
 open Cascade.Withdrawal.LabelLoss (Prem Prem.q R Resp prem)
 
-
 /-!
-# B006 critic-2 probes on `B006.Grounds` (abdb7f2b)
+# When the minimal members of the labelled families are the grounds of `D`
 
-* `withdraw_bridge`, `withdraw_bridge_finite`: passing to the catalogue `C \ Y` and asking
-  `C \ Y ∈ Dset (C \ Y) a` is exactly the release's withdrawal `Excludes (C \ Y)`, and (finite `C`)
-  is the withdrawal criterion `Cascade.Withdrawal.exclusion_survives_iff_finite` read through `mem_min_Dset_iff_isSupport`.
-* `Hstar`: a common weakening of both hypotheses of T2(d); `Min_D_eq_of_Hstar`.
-* `Uinf_neither_but_eq`: equality of minimal families holds in a model where neither stated hypothesis
-  holds (so "fails without both" can only mean "can fail").
-* `Uh_*`: `Hstar` holds where neither stated hypothesis holds.
+`Hstar` says that every resolving subset of the catalogue contains a ground of some response.  It is the same as
+recovery of `D` from the labelled grounds (`Hstar_iff_labelled_recovery`), and it makes the grounds of `D` the minimal
+members among the grounds of all responses (`Min_D_eq_of_Hstar`).  It follows from completeness of `D`
+(`Hstar_of_minComplete`) and from completeness of every `Dset a` (`Hstar_of_each`), and it can hold where both fail
+(`Uh_Hstar_neither`).  It is not necessary for the equality of the two families, which can hold where `Hstar` fails too
+(`Uinf_neither_but_eq`).
+
+`flat_keeps_both` gives a second demand with the same `D` as `LabelLoss.R` that keeps a response `R` loses.
 -/
 
 namespace Cascade.Support.Grounds.Limits
@@ -21,27 +21,11 @@ namespace Cascade.Support.Grounds.Limits
 open _root_.Organization.Incidence Cascade.Support Inquiry.RestrictionFutures.MeetFutures Grounds
 open Cascade.Withdrawal (IsGround Grounds MinComplete not_isGround_infSets)
 
-section Bridge
-variable {M A P' : Type} (R : M → A → Prop) (base : Set M) (prem : P' → M → Prop)
-
-theorem withdraw_bridge (C Y : Set P') (a : A) :
-    C \ Y ∈ Dset R base prem (C \ Y) a ↔ Excludes base prem (fun m => R m a) {False} (C \ Y) :=
-  ⟨fun h => (mem_up_fam_iff_excludes R base prem _ a).1 h.2,
-   fun h => ⟨subset_rfl, (mem_up_fam_iff_excludes R base prem _ a).2 h⟩⟩
-
-theorem withdraw_bridge_finite [DecidableEq P'] (C : Finset P') (Y : Set P') (a : A) :
-    (↑C \ Y) ∈ Dset R base prem (↑C \ Y) a ↔
-      ∃ S ∈ Grounds (Dset R base prem ↑C a) ↑C, Disjoint S Y := by
-  rw [withdraw_bridge, Cascade.Withdrawal.exclusion_survives_iff_finite C.finite_toSet]
-  simp only [mem_min_Dset_iff_isSupport]
-
-end Bridge
-
 section Hstar
 variable {M A P' : Type} {R : M → A → Prop} {base : Set M} {prem : P' → M → Prop} {C : Set P'}
 
 variable (R base prem C) in
-/-- Every warranting `T ⊆ C` contains some per-response minimal ground. -/
+/-- Every resolving `T ⊆ C` contains a ground of some response. -/
 def Hstar : Prop :=
   ∀ T ⊆ C, T ∈ D R base prem C → ∃ N ∈ ⋃ a, Grounds (Dset R base prem C a) C, N ⊆ T
 
@@ -65,7 +49,6 @@ theorem Min_D_eq_of_Hstar (h : Hstar R base prem C) :
   obtain ⟨N, hNU, hNT⟩ := h T (hT.subset.trans hSC) hTD
   exact hmin N (hNT.trans_ssubset hT) hNU
 
-/-- `Hstar` is exactly labelled recovery of `D` from the per-response minimal grounds. -/
 theorem Hstar_iff_labelled_recovery :
     Hstar R base prem C ↔ ∀ S ⊆ C,
       (S ∈ D R base prem C ↔ ∃ a, ∃ N ∈ Grounds (Dset R base prem C a) C, N ⊆ S) := by
@@ -81,8 +64,6 @@ theorem Hstar_iff_labelled_recovery :
 
 end Hstar
 
-/-- In the `Uinf` model of `recovery_fails_infinite`: neither hypothesis of T2(d) holds, yet the two
-minimal families are equal (both empty); `Hstar` fails too. -/
 theorem Uinf_neither_but_eq :
     ¬ MinComplete (D rR (rBase Uinf) rPrem Set.univ) Set.univ ∧
       ¬ (∀ a, MinComplete (Dset rR (rBase Uinf) rPrem Set.univ a) Set.univ) ∧
@@ -135,7 +116,6 @@ theorem Uh_D (S : Set ℕ) : S ∈ D rR (rBase Uh) rPrem Set.univ ↔ ∃ n, Set
     | some n => exact ⟨n, ha⟩
   · intro h; exact ⟨none, by rw [Uh_Dset]; exact h⟩
 
-/-- **`Hstar` is strictly weaker than the disjunction of the two stated hypotheses.** -/
 theorem Uh_Hstar_neither :
     Hstar rR (rBase Uh) rPrem Set.univ ∧
       ¬ MinComplete (D rR (rBase Uh) rPrem Set.univ) Set.univ ∧
@@ -152,7 +132,7 @@ theorem Uh_Hstar_neither :
     rw [Uh_Dset] at hS
     exact Uh_none_noMin S hS
 
-/-! ### A non-relabelling witness for T3 -/
+/-! ### Same `D`, and no exchange of labels -/
 
 open LabelLoss in
 /-- Both responses acceptable exactly where `p` holds. -/
@@ -173,9 +153,6 @@ theorem flat_sameIssue :
     exact ⟨.a, fun m hm => hx m hm⟩
 
 open LabelLoss in
-/-- Same `D` on every catalogue; after withdrawing `q`, `Rflat` keeps **both** responses while `R`
-loses `b`. The two relations are not label permutations of each other (under `Rflat` the two
-responses have equal `Dset`s; under `R` they do not). -/
 theorem flat_keeps_both :
     (∀ C : Set Prem, D LabelLoss.R Set.univ prem C = D Rflat Set.univ prem C) ∧
       Set.univ \ {Prem.q} ∈ Dset Rflat Set.univ prem (Set.univ \ {Prem.q}) .b ∧

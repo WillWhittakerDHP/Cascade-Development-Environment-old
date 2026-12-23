@@ -7,10 +7,9 @@ import CascadeMemory.Inquiry.Wanted
 Time is slots.  In a history whose runs last at least `m ≤ D` slots, each run can be shortened to at most `D` around its
 observations, if those span no more than `D`.  This changes neither the gap set nor the number of runs, and the history
 stays in its window.  So a maximum duration adds to a window, a total and a minimum duration only the condition it
-imposes alone (`exists_bounded_runs_iff`), and with `exists_separating_iff` for the rest the gap sets left are
-determined.  Shortening lengthens the off stretches, so a maximum off-time is a further restriction: with observations
-at 0 and 3, single-slot runs and single off slots, the gap cannot be filled.  What is left then is open;
-`totals_interval` states that the totals possible for one gap set have no holes.
+imposes alone (`exists_bounded_runs_iff`).  A maximum off-time can restrict further: with observations at 0 and 3, runs
+and off stretches cannot both be at most one slot long (`no_single_slots`).  `totals_interval` states that with a
+maximum off-time the totals possible for one gap set have no holes.
 -/
 
 set_option autoImplicit false
@@ -144,8 +143,21 @@ theorem exists_bounded_runs_iff (ht : StrictMono t) {I : Set ℤ} {m D : ℕ} (h
     simp only [encard_Icc_int, Nat.cast_le]
     omega
 
-/-- With run lengths from `m` to `D`, off stretches of at most `M` and a bounded window, the totals possible for one gap
-set are all those between the least and the greatest. -/
+theorem no_single_slots : ¬∃ U : Set ℤ, 0 ∈ U ∧ 3 ∈ U ∧ (∀ r ∈ runs U, r.encard ≤ 1) ∧
+    ∀ a b, Icc a b ⊆ Uᶜ → (Icc a b).encard ≤ 1 := by
+  rintro ⟨U, h0, h3, hr, ho⟩
+  have key : ∀ x : ℤ, x ∈ U → x + 1 ∉ U := fun x hx hx' => by
+    have h := encard_le_one_iff.1 (hr _ ⟨x, hx, rfl⟩) x (x + 1) (self_mem_ordConnectedComponent.2 hx)
+      (mem_ordConnectedComponent.2 fun y hy => by
+        rw [uIcc_of_le (by omega)] at hy
+        obtain rfl | rfl : y = x ∨ y = x + 1 := by have := hy.1; have := hy.2; omega
+        exacts [hx, hx'])
+    omega
+  have h := encard_le_one_iff.1 (ho 1 2 fun y hy hyU => by
+    obtain rfl | rfl : y = 1 ∨ y = 2 := by have := hy.1; have := hy.2; omega
+    exacts [key 0 h0 hyU, key 2 hyU h3]) 1 2 (by simp) (by simp)
+  omega
+
 def totals_interval : Cascade.Wanted :=
   ⟨∀ (n : ℕ) (t : Fin (n + 1) → ℤ) (A B : ℤ) (m D M : ℕ) (G : Set (Fin n)), StrictMono t → 1 ≤ m → m ≤ D → 1 ≤ M →
     {N : ℕ | ∃ U ⊆ Icc A B, (∀ i, t i ∈ U) ∧ gaps U t = G ∧ (runs U).encard = N ∧

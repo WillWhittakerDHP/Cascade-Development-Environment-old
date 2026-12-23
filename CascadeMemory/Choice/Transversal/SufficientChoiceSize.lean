@@ -4,20 +4,17 @@ import CascadeMemory.Settling.Obstructions.DecisionComplexity
 /-!
 # How many tests a fixed choice needs
 
-A cover of the family by certificate cells bounds the size of a finite sufficient choice, and so does a strategy: if
-the family is settleable within `n` readings and each test has at most `k` outcomes on it, some sufficient choice has
-at most `1 + k + ⋯ + k ^ (n - 1)` tests. This is attained for every `n` and every `k ≥ 2` (`FollowPath`). With more
-outcomes there is no bound: two readings can settle what no fixed choice settles without one test for each outcome of
-the first (`NamedBit`, of which `BoundaryWitnesses.fin3bool_adaptive_two` and its companions are the case of three up
-to the coding of outcomes), hence no finite choice if these are infinitely many. The profile image of that family is
-then not compact, by `Compactness.locallyCertified_of_settleable` and
-`Compactness.exists_finite_sufficient_iff_locallyCertified`. On average the saving is unbounded even for two outcomes,
-when a fixed choice needs as many tests as the worst case has readings (`SomeTrue`). In the other direction, given
-some response, a finite sufficient choice read in order settles within its size (`FreeAccess.settleable_readAll`).
+For a downward-closed issue, a finite cover of the family by certificate cells bounds the size of some sufficient choice
+(`exists_sufficient_card_le_of_cover`), and so does a strategy: if the family is settleable within `n` readings and each
+test has at most `k` outcomes on it, some sufficient choice has at most `1 + k + ⋯ + k ^ (n - 1)` tests
+(`exists_sufficient_card_le_of_settleable`).  This is attained for every `n` and every `k ≥ 2` (`FollowPath`).  With
+more outcomes there is no bound: in `NamedBit` two readings settle what no fixed choice settles without one test for
+each outcome of the first, hence no finite choice if these are infinitely many.  A further case that accepts every
+response and reads like an existing one changes neither which choices are sufficient nor how many readings settle the
+family (`sufficient_insert_iff`, `settleable_insert_iff`).
 
-The examples have one right answer for each case, but the comparison does not depend on it: a further case that
-accepts every response and reads like an existing one makes answers overlap, and changes neither the least number of
-readings nor the least size of a sufficient choice, nor the average if the two cases share the weight of the one.
+In `SomeTrue` a strategy needs as many readings in the worst case as there are tests (`card_le_of_settleable`), and
+reading until the first `true` takes fewer than two readings on average over all cases (`exists_settles_sum_lt`).
 -/
 
 set_option autoImplicit false
@@ -64,6 +61,45 @@ theorem exists_sufficient_card_le_of_settleable {R : X → Y → Prop} {t : ι �
       refine ⟨⟨hy.1, hy.2 i (by simp)⟩, fun j hj => hy.2 j ?_⟩
       exact Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨t i x, by simpa using ⟨x, hx, rfl⟩, hj⟩)
 
+theorem mentionSome_insert_iff {R : X → Y → Prop} {z : X} (hz : ∀ y, R z y) {S : Set X} :
+    insert z S ∈ mentionSome R ↔ S ∈ mentionSome R :=
+  exists_congr fun y => ⟨fun h x hx => h x (.inr hx), by rintro h x (rfl | hx); exacts [hz y, h x hx]⟩
+
+theorem sufficient_insert_iff {R : X → Y → Prop} {t : ι → X → O} {J : Set ι} {Γ : Set X} {x z : X}
+    (hz : ∀ y, R z y) (hx : x ∈ Γ) (hzx : ∀ i ∈ J, t i z = t i x) :
+    Sufficient (mentionSome R) t J (insert z Γ) ↔ Sufficient (mentionSome R) t J Γ := by
+  have key (w : X) : jointCell t J (insert z Γ) w ∈ mentionSome R ↔ jointCell t J Γ w ∈ mentionSome R := by
+    have h1 : jointCell t J Γ w ⊆ jointCell t J (insert z Γ) w := fun y hy => ⟨.inr hy.1, hy.2⟩
+    have h2 : jointCell t J (insert z Γ) w ⊆ insert z (jointCell t J Γ w) := by
+      rintro y ⟨rfl | hy, e⟩
+      exacts [.inl rfl, .inr ⟨hy, e⟩]
+    exact ⟨mentionSome_down R _ _ h1, fun h => mentionSome_down R _ _ h2 ((mentionSome_insert_iff hz).2 h)⟩
+  refine ⟨fun h w hw => (key w).1 (h w (.inr hw)), ?_⟩
+  rintro h w (rfl | hw)
+  · have h1 : jointCell t J Γ w ⊆ jointCell t J Γ x := fun y hy =>
+      ⟨hy.1, fun i hi => (hy.2 i hi).trans (hzx i hi)⟩
+    exact (key _).2 (mentionSome_down R _ _ h1 (h x hx))
+  · exact (key w).2 (h w hw)
+
+theorem settleable_insert_iff {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ : Set X} {x z : X}
+    (hz : ∀ y, R z y) (hx : x ∈ Γ) (hzx : ∀ i ∈ A, t i z = t i x) :
+    Settleable R t A n (insert z Γ) ↔ Settleable R t A n Γ := by
+  refine ⟨settleable_mono _ _ subset_rfl le_rfl (Set.subset_insert ..), fun h => ?_⟩
+  induction n generalizing Γ with
+  | zero => exact (settleable_zero_iff ..).2 ((mentionSome_insert_iff hz).2 ((settleable_zero_iff ..).1 h))
+  | succ n ih =>
+    refine (settleable_succ_iff ..).2 (((settleable_succ_iff ..).1 h).imp (mentionSome_insert_iff hz).2 ?_)
+    rintro ⟨i, hi, h⟩
+    refine ⟨i, hi, fun o => ?_⟩
+    by_cases e : t i z = o
+    · refine settleable_mono _ _ subset_rfl le_rfl ?_ 
+        (ih (show x ∈ cell t Γ i o from ⟨hx, (hzx i hi).symm.trans e⟩) (h o))
+      rintro y ⟨rfl | hy, e⟩
+      exacts [.inl rfl, .inr ⟨hy, e⟩]
+    · refine settleable_mono _ _ subset_rfl le_rfl ?_ (h o)
+      rintro y ⟨rfl | hy, e'⟩
+      exacts [(e e').elim, ⟨hy, e'⟩]
+
 namespace Examples
 
 namespace NamedBit
@@ -76,7 +112,7 @@ def t : Option α → α × Bool → α ⊕ Bool
   | some i, x => .inr (x.1 = i ∧ x.2)
 
 theorem settleable_two : Settleable (fun x b => x.2 = b) (t (α := α)) Set.univ 2 Set.univ := by
-  refine ⟨.ask none fun o => .ask (o.elim some fun _ => none) fun b => .stop (b.elim (fun _ => true) id),
+  refine ⟨.ask none fun o => .ask (o.elim some fun _ => none) fun b => .done (b.elim (fun _ => true) id),
     ⟨trivial, fun _ => ⟨trivial, fun _ => trivial⟩⟩, ?_⟩
   rintro _ _ ⟨a, b⟩ ⟨⟨-, rfl⟩, rfl⟩
   simp [t]
@@ -179,13 +215,11 @@ theorem card_le_of_settleable {m : ℕ}
   · simp at h1
   · simpa using fun e : j = i => hi (e ▸ hj)
 
-/-- The sum of the readings over all cases is less than twice their number, so reading until the first `true` takes
-fewer than two readings on average. -/
 theorem exists_settles_sum_lt [DecidableEq ι] : ∃ σ : Strat ι Bool Bool,
     settles (fun (x : ι → Bool) b => b = true ↔ ∃ i, x i) (fun i x => x i) σ Set.univ ∧
       ∑ x : ι → Bool, (Obstructions.trace (fun i x => x i) σ x).length < 2 * Fintype.card (ι → Bool) := by
   let σ : List ι → Strat ι Bool Bool :=
-    List.foldr (fun i s => .ask i fun b => if b then .stop true else s) (.stop false)
+    List.foldr (fun i s => .ask i fun b => if b then .done true else s) (.done false)
   let len (L : List ι) (x : ι → Bool) : ℕ := (Obstructions.trace (fun i (x : ι → Bool) => x i) (σ L) x).length
   have hlen (i : ι) (L : List ι) (x : ι → Bool) : len (i :: L) x = 1 + if x i then 0 else len L x := by
     simp only [len, σ, List.foldr_cons, Obstructions.trace, List.length_cons]

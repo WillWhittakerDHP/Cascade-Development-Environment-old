@@ -124,7 +124,8 @@ theorem connected_cback_independent : ∃ 𝒱 : Set (Set (Fin 3)), Organization
     exact ⟨c, ⟨fun h => h1 ((share _ _ hs).1 h), h2⟩, hz⟩
   · exact ⟨by simp, by simp, 0, by simp, 2, by simp, by decide, rfl⟩
   · intro U W h a ha c hc
-    refine (zoom_corr_tc_iff (C := mem {{0, 1}, {2}})).2 ?_ a c U W ⟨ha, src_mem h⟩ ⟨hc, tgt_mem h⟩ (by rwa [transR_mem])
+    refine (zoom_corr_tc_iff (C := mem {{0, 1}, {2}})).2 ?_ a c U W ⟨ha, src_mem h⟩ ⟨hc, tgt_mem h⟩
+      (by rwa [transR_mem])
     rintro u v ⟨q, ⟨p, h1, h2, h3⟩, h4⟩
     exact .single ⟨fun h => h2 ((share _ _ h1).1 h), (share _ _ h4).1 h3⟩
   · rcases (h {0, 1} (by simp) 0 (by simp) 1 (by simp)).cases_tail with h | ⟨_, -, -, h⟩ <;>

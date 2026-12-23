@@ -1,11 +1,10 @@
 import CascadeMemory.FinHigraph.Descendants.Cyclic
 
 /-!
-# Refusing an out-of-scope question is a policy
+# Solving a question that fails its scope check
 
-The reference evaluator refuses a question that fails its scope check, yet its solving stage would return the semantic
-verdict on it, whatever the input (`outOfScope_solved`).  The refusal protects the reading of an undeclared or unsupplied
-name; soundness does not need it.
+The reference evaluator refuses a question that fails its scope check, and its solving stage, run on that question,
+returns the semantic verdict, whatever the input (`outOfScope_solved`).
 -/
 
 set_option autoImplicit false

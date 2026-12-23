@@ -5,30 +5,27 @@ import Mathlib
 
 Histories `Ω`, record `T : Ω → τ`, target `q : Ω → α`. An inquiry admits `H ⊆ G`.
 `DeterminedAt F t`: all histories of `F` with record `t` agree on `q`.
+
+If `H` and `G` have the same records, no record refutes the exclusion of `G \ H` (`never_refuted`).  If at an admitted
+record `q` is determined on `H` and not on `G`, some excluded history has that record and another value
+(`reopening_overturns`).  Adding to `H` one history with an admitted record and another value keeps the records and
+undoes the determination (`dependence_not_visible_from_H`).
 -/
 
 namespace Cascade.Inquiry.Exclusion
 
 variable {Ω τ α : Type*} (T : Ω → τ) (q : Ω → α)
 
-/-- All histories of `F` with record `t` agree on `q`.  In use a history combines a situation with a measurement law
-(how the instrument behaves, whether control and sample share a background, the joint law of the errors across dates).
-`G` holds the combinations not excluded on other grounds and `H ⊆ G` those the law in force admits.  When
-`T '' H = T '' G` and `q` is determined on `H` only, reopening `G \ H` changes the answer without changing a reading:
-the answer depends on the exclusion, which does not show that the exclusion failed. -/
+/-- All histories of `F` with record `t` agree on `q`. -/
 def DeterminedAt (F : Set Ω) (t : τ) : Prop :=
   ∀ ω ∈ F, ∀ ω' ∈ F, T ω = t → T ω' = t → q ω = q ω'
 
-/-- If the admitted family and the wider one have the same records, no record refutes the exclusion:
-every history of `G` shares its record with an admitted one. -/
 theorem never_refuted {H G : Set Ω} (himg : T '' H = T '' G) (ω : Ω) (hω : ω ∈ G) :
     ∃ η ∈ H, T η = T ω := by
   have : T ω ∈ T '' H := himg ▸ ⟨ω, hω, rfl⟩
   obtain ⟨η, hη, e⟩ := this
   exact ⟨η, hη, e⟩
 
-/-- Reopening: at an admitted record `t`, if `q` is determined on `H` but not on `G`, some excluded
-history has record `t` and a value of `q` different from the admitted answer. -/
 theorem reopening_overturns {H G : Set Ω} (t : τ) (ht : ∃ η ∈ H, T η = t)
     (hH : DeterminedAt T q H t) (hG : ¬ DeterminedAt T q G t) :
     ∃ η ∈ H, ∃ g ∈ G, g ∉ H ∧ T η = t ∧ T g = t ∧ q η ≠ q g := by
@@ -43,10 +40,6 @@ theorem reopening_overturns {H G : Set Ω} (t : τ) (ht : ∃ η ∈ H, T η = t
     refine ⟨η, hη, ω', hω', fun h2 => hne' (hH η hη ω' h2 eη e'), eη, e', hne'⟩
   · exact ⟨η, hη, ω, hω, fun h1 => hq (hH η hη ω h1 eη e), eη, e, hq⟩
 
-/-- A diagnosis that keeps only `H` and the record cannot tell whether the answer depends on the
-exclusion: the same `H` and `t` sit inside a wider family where `q` stays determined (`G = H`) and,
-whenever some unadmitted history `g` has record `t` and a different value, inside one where it does
-not — with the same records in both. -/
 theorem dependence_not_visible_from_H {H : Set Ω} (t : τ) (η g : Ω) (hη : η ∈ H) (eη : T η = t)
     (eg : T g = t) (hq : q η ≠ q g) :
     DeterminedAt T q H t → (T '' H = T '' (insert g H) ∧ ¬ DeterminedAt T q (insert g H) t) := by
@@ -61,8 +54,6 @@ theorem dependence_not_visible_from_H {H : Set Ω} (t : τ) (η g : Ω) (hη : �
   · intro hD
     exact hq (hD η (Set.mem_insert_of_mem _ hη) g (Set.mem_insert _ _) eη eg)
 
-/-- The answer survives the doubt exactly when `q` is determined at `t` on the wider family:
-a check that needs `G`, not only `H`. -/
 theorem survives_iff {H G : Set Ω} (hHG : H ⊆ G) (t : τ) (η : Ω) (hη : η ∈ H) (eη : T η = t) :
     DeterminedAt T q G t ↔ ∀ g ∈ G, T g = t → q g = q η := by
   constructor

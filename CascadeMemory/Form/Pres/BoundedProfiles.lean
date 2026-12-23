@@ -10,8 +10,7 @@ import Organization.Redescription
 
 The distances between finitely many referents in a completion are the same in a part of it with boundedly many leaves
 (`exists_small_profile`): one shortest walk for each pair joined by a route, a leaf for each settled referent and a
-connection for each known one.  Closed boundaries and exclusions force nothing more, since each connection is licensed
-by its two owners alone.  After renaming its leaves such a part is one of finitely many structures
+connection for each known one.  After renaming its leaves such a part is one of finitely many structures
 (`realizes_iff`).
 -/
 
@@ -161,7 +160,6 @@ theorem exists_finComp (hG : P.Completes G) {N : ℕ} (hN : P.refs.sum + 1 + G.l
 def profileBound (P : Pres) (n M : ℕ) : ℕ :=
   P.refs.sum + 1 + (n ^ 2 * (M + 1) + P.refs.length + 2 * P.known.length)
 
-/-- The right side is a finite search with computed tests. -/
 theorem realizes_iff (A : List ℕ) (D : ℕ → ℕ → Option ℕ) (M : ℕ) (hM : ∀ x ∈ A, ∀ y ∈ A, ∀ d, D x y = some d → d ≤ M) :
     (∃ G, P.Completes G ∧ ∀ x ∈ A, ∀ y ∈ A, P.dist G x y = D x y) ↔
       ∃ o e, P.completesB (finComp (profileBound P A.length M) o e) = true ∧

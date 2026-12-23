@@ -3,10 +3,9 @@ import CascadeMemory.PartialClassification.Marginals.WarrantCollapse
 /-!
 # Warrants as laws across situations
 
-At one fixed negative a warrant is only the exclusion it delivers (`WarrantCollapse.warrant_iff_excludes`).  Its content is
-a law over the situations the presentation could be in, which can be known without knowing which one holds.  Such a law
-turns every determined negative into an exclusion, but it asks for more than that: what is necessary is the warrant in
-the situations where the negative arises (`negatives_exclude_iff`, `not_uniformWarrant_of_negatives_exclude`).
+A uniform warrant is a warrant in every situation of a set `S`.  Every determined negative that arises in `S` excludes
+the target positives of its situation iff the warrant holds in the situations of `S` where a determined negative arises
+(`negatives_exclude_iff`).  That does not require a warrant in all of `S` (`not_uniformWarrant_of_negatives_exclude`).
 -/
 
 set_option autoImplicit false
@@ -15,9 +14,7 @@ namespace Cascade.PartialClassification.NegativeWarrant
 
 variable {σ τ X : Type*}
 
-/-- The warrant holds in every situation of `S`: in `s`, a presentation, source or observation procedure yields the family
-`Γ s` for the targets `T s`.  An exhaustive listing or a detection law is such a law, and so is an accounting of the new
-positives by old ones in every situation (`detNeg_transfer`). -/
+/-- The warrant holds in every situation `s` of `S`, where the targets are `T s` and the represented family is `Γ s`. -/
 def UniformWarrant (S : Set σ) (T : σ → Set τ) (p : σ → τ → Prop) (R : σ → τ → X → Prop) (Γ : σ → Set X)
     (q : X → Prop) : Prop :=
   ∀ s ∈ S, Warrant (T s) (p s) (R s) (Γ s) q
@@ -32,8 +29,6 @@ theorem negatives_exclude_iff (S : Set σ) (T : σ → Set τ) (p : σ → τ �
   ⟨fun h s hs => (Marginals.WarrantCollapse.warrant_iff_excludes _ hs.2.2).2 (h s hs.1 hs.2),
     fun h s hs hn => excludes (h s ⟨hs, hn⟩) hn.2⟩
 
-/-- The second situation has a positive target whose represented positive does not correspond to it, and yields no
-negative. -/
 theorem not_uniformWarrant_of_negatives_exclude :
     let T : Bool → Set Unit := fun _ => Set.univ
     let p : Bool → Unit → Prop := fun s _ => s = true

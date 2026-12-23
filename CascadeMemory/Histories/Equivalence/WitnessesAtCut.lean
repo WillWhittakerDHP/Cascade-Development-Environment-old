@@ -11,7 +11,7 @@ witness exactly under `Relational.MiddleExchange` at the restriction to `K`: thi
 earlier and later segments.  If the later segments can be anything, finitely many components have a least such `K`:
 those of which a change, all others kept, spoils the fit of some earlier segment (`leftSat_restrict_iff`, with
 `middleExchange_forall_iff`).  For a given class of later segments there may be no least `K`
-(`middleExchange_copies_iff`).
+(`middleExchange_copies_iff`: of two components that are always equal, either may be dropped, not both).
 -/
 
 set_option autoImplicit false
@@ -39,7 +39,6 @@ theorem leftSat_restrict_iff {α ι : Type} {V : ι → Type} [Finite ι] {R : �
         refine hn (by convert ih using 2 with j; by_cases hj : j = i <;> simp_all [funext_iff])
     simpa using key Finset.univ
 
-/-- Two components that are always equal: either may be dropped at the cut, not both. -/
 theorem middleExchange_copies_iff (K : Set Bool) :
     MiddleExchange (fun (a : Bool) (w : Bool → Bool) => ∀ i, w i = a) K.domRestrict (fun w c => ∀ i, w i = c) ↔
       K.Nonempty := by

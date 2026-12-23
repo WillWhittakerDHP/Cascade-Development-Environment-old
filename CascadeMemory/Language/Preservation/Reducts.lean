@@ -4,9 +4,8 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # Reducts and renamed symbols
 
-Renaming the sorts and relation symbols of a formula is dual to taking reducts of interpretations (`sat_map`), and
-every formula is a renamed formula over the signature of finitely many of its own symbols (`Formula.exists_map_eq`).
-So a question about one formula over any signature is a question over a finite signature.
+Renaming the sorts and relation symbols of a formula is dual to taking reducts of interpretations (`sat_map`), and every
+formula is a renamed formula over the signature of finitely many of its own symbols (`Formula.exists_map_eq`).
 -/
 
 set_option autoImplicit false
@@ -55,8 +54,10 @@ theorem sat_map {J : Interp σ E} : ∀ {φ : Formula τ} {ρ : Assign E}, sat J
 
 theorem Formula.exists_map_eq (ψ : Formula σ) : ∃ (S : Set σ.sort) (R : Set σ.rel), S.Finite ∧ R.Finite ∧
     ∀ S' R', S ⊆ S' → R ⊆ R' → ∃ φ : Formula ⟨S', R', fun _ => []⟩, φ.map Subtype.val Subtype.val = ψ := by
-  have two {φ ψ : Formula σ} {S S₂ : Set σ.sort} {R R₂ : Set σ.rel} (op : ∀ {τ : Signature}, Formula τ → Formula τ → Formula τ)
-      (hop : ∀ {τ : Signature} (s : τ.sort → σ.sort) (r : τ.rel → σ.rel) a b, (op a b).map s r = op (a.map s r) (b.map s r))
+  have two {φ ψ : Formula σ} {S S₂ : Set σ.sort} {R R₂ : Set σ.rel}
+      (op : ∀ {τ : Signature}, Formula τ → Formula τ → Formula τ)
+      (hop : ∀ {τ : Signature} (s : τ.sort → σ.sort) (r : τ.rel → σ.rel) a b,
+        (op a b).map s r = op (a.map s r) (b.map s r))
       (hS : S.Finite) (hR : R.Finite) (h : ∀ S' R', S ⊆ S' → R ⊆ R' →
         ∃ x : Formula ⟨S', R', fun _ => []⟩, x.map Subtype.val Subtype.val = φ)
       (hS₂ : S₂.Finite) (hR₂ : R₂.Finite) (h₂ : ∀ S' R', S₂ ⊆ S' → R₂ ⊆ R' →

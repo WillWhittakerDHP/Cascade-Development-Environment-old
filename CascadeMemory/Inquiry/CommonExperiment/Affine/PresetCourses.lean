@@ -5,23 +5,15 @@ import Mathlib
 # Preset courses
 
 A preset course is a word of commands fixed in advance.  Flat obstructions each avoided by some real
-preset course are avoided together by one course on any menu wide for the family: any `m + 1` distinct
-settings for `m` obstructions, all real commands for countably many.  When every compatible record shows
-the same readings before the last one, plans achieve no more than preset courses; nor do they if the
-commands answered after a past depend only on the commands before.
+preset course are avoided together by one course on any menu wide for the family (`common_course`).  When all records
+of the obstruction show the same readings before the last one, plans achieve no more than preset courses
+(`avoids_iff_avoidsPreset_of_late`); nor do they if the commands answered after a past depend only on the commands
+before (`AnswersByCommands.avoids_iff_avoidsPreset`).
 
-Passive operation, with inputs independent of the hidden law and state, is a preset course chosen by
-nature.  At each horizon let `R` be the records the laws allow and `P ⊆ R` those that leave the objection
-standing, compatible when cut short.  A plan is assured to separate when it avoids `P`.  For admissible
-passive courses (`passive_courses`) there are three cases.  No record of a passive course separates, and
-a plan avoiding `P` makes a new distinction.  Or some record of a passive course separates while some
-course is never assured to, and such a plan gives a guarantee: under the constant input 1, Holds and
-Follows are told apart from the setting 0 but not from the setting 1.  Or every course is assured to
-separate from some date on, by which a plan is too, and control can only gain time before that date.
-
-Assured means by one date for all hidden states.  A course whose every record separates eventually, but at
-dates with no common bound, is never assured to, so it falls outside the third case; there a plan avoiding
-`P` gains a bound on the date.
+`passive_courses` takes at each horizon the records `R` that occur and the records `P` to be avoided, `P` being closed
+under cutting short, and a set of courses.  One of three cases holds: every record of `R` on a course is in `P`; some
+record of `R` on a course is not in `P` while some course is never assured to separate; or every course is assured to
+separate exactly from some date on, at which a plan avoids `P` too.
 -/
 
 set_option autoImplicit false
@@ -84,7 +76,6 @@ theorem Follows.commands_mem {p : Plan Y S n} {r : Hist Y n} (h : Follows n p r)
     · rw [commands_last, h.2]; exact (f g).2
     · rw [commands_castSucc]; exact ih h.1 j
 
-/-- Every plan can be run against any prescribed sequence of readings. -/
 theorem exists_follows (p : Plan Y S n) (c : Fin (n + 1) → Y) :
     ∃ r, Follows n p r ∧ readings r = c := by
   induction n with
@@ -111,8 +102,6 @@ theorem AvoidsPreset.avoids {P : Hist Y n → Prop} (h : AvoidsPreset S P) : Avo
     rintro ⟨h, u, y⟩ ⟨hh, hu⟩
     simp only [commands, hp h hh, hu, Fin.snoc_init_self]
 
-/-- If all records in `P` agree in every reading before the last, a plan does no better than a preset
-course: the plan learns nothing before its last command. -/
 theorem avoids_iff_avoidsPreset_of_late [Nonempty Y] {P : Hist Y n → Prop}
     (late : ∀ r s, P r → P s → ∀ j, j ≠ Fin.last n → readings r j = readings s j) :
     Avoids S P ↔ AvoidsPreset S P := by

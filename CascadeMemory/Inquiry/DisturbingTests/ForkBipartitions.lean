@@ -1,15 +1,13 @@
 import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
 
 /-!
-# A fork's branches can always be grouped into two incompatible parts
+# A fork's branches grouped into two incompatible parts
 
-The conflict on instrument 1 (`Modes.inst n false`) is
-n-ary among the *individual* branches of the mode reading (`Modes.pair_solved`,
-`Modes.no_common_solution`). But grouping the branches into two parts (unions of
-reading classes) gives two parts, separated by the same reading, whose fixed
-solution sets are disjoint, while each part separately has a fixed solution.
-So if a selecting reading's parts may be arbitrary subsets of a cell, two of them suffice for the conflict on this
-example; `Model.fork_two_parts` gives this for every fork over finitely many readings.
+If no list separates every branch of a reading, then for any split of the readings into two parts no list separates both
+parts (`split_disjoint`). On instrument 1 with three modes (`Modes.inst 3 false`), for every two branches of the mode
+reading some list separates both (`Modes.pair_solved`). The parts `{0, 1}` and `{2}` have a list each (`P_solved`,
+`Q_solved`) and none in common (`P_Q_incompatible`). `Model.fork_two_parts` gives two such parts for every fork over
+finitely many readings.
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
@@ -19,8 +17,6 @@ open Modes
 
 variable {X E Y : Type}
 
-/-- General: if no list separates every branch, then for any split of the readings
-into `S` and its complement, no list separates both groups. -/
 theorem split_disjoint (M : Model X E Y) (B : Y → Pairs X)
     (h : ¬ ∃ w : List E, ∀ y, separates (B y) (M.run (preset w))) (S : Y → Prop) :
     ¬ ∃ w : List E, (∀ y, S y → separates (B y) (M.run (preset w))) ∧

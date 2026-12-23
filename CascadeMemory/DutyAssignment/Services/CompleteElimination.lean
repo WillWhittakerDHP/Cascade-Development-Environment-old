@@ -6,7 +6,7 @@ import Mathlib.Logic.Function.Basic
 # Location by elimination needs a complete list of components
 
 Some component, not said which, is reported open, and those in `L` are found closed.  That locates the fault to `K` iff
-`K` and `L` together are all the components.  With two valves, finding one closed convicts the other; with a third, not.
+`K` and `L` together are all the components (`located_by_elimination_iff`).
 -/
 
 set_option autoImplicit false

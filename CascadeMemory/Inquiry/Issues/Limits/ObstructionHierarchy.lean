@@ -10,7 +10,7 @@ open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
   exact condition).  With no answers, outcomes or values of `s` it holds because the obstruction `∅` lies in no
   `s`-cell.
 * `kWitnessed_strict_on_nat`: on the single infinite type `ℕ` the k-witnessed hierarchy is strict at
-  every level `k ≥ 1` (no growing situation set needed).
+  every level `k ≥ 1`.
 -/
 
 namespace Cascade.Inquiry.Issues.Limits.ObstructionBreaking
@@ -23,8 +23,6 @@ example {W : Type} [Finite W] (I : Issue W) :
     PairwiseWitnessed I ↔ (∅ : Set W) ∈ I ∧ ∀ S, IsObstruction I S → S.ncard ≤ 2 := by
   rw [pairwiseWitnessed_iff_kWitnessed_two, kWitnessed_iff, and_comm]
 
-/-- With no answers (hence no situations), the correspondence of `breaksSomeIn_partIssue_iff` holds
-exactly when there is an outcome or there is no available distinction value. -/
 theorem breaksSomeIn_partIssue_iff_exact_of_isEmpty {M A B O : Type} [IsEmpty A]
     (Γ : Set M) (s : M → B) (q : M → A) (o : M → O) :
     (BreaksSomeIn (partIssue q) Γ s o ↔ ∃ x y, Confused Γ s q x y ∧ o x ≠ o y) ↔

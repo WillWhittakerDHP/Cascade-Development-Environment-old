@@ -7,22 +7,17 @@ import CascadeMemory.Choice.Describability.AgreeSets
 A joint observation reports on each set of tests as a whole.  It can be replaced by ordinary tests on the situations
 paired with a state of the instrument, one for each original test, so that every set of tests stays sufficient for the
 same downward-closed issues on the family, exactly when on the family it is constant for the empty set and gets finer as
-the set grows
-(`exists_tests_of_refines`, `refines_of_tests`).  One state of the instrument for each set of tests is then enough.
-This is an upper bound and not the least number: for `onlyTogether`, on two tests, two states are enough and one is not
-(`onlyTogether_two_states`).  The least number in general is not determined here.
-The interfering tests `jam` have no such model; for them the choice has to be redescribed, as one compound test for each
-set (`sufficient_compound_iff_compound_hits`).
+the set grows (`exists_tests_of_refines`, `refines_of_tests`).  One state of the instrument for each set of tests is
+then enough.  For `onlyTogether`, on two tests, two states are enough and one is not (`onlyTogether_two_states`).
+For `jam` no instrument has such tests (`jam_no_tests`).
 
 Given an order of reading for each set of tests, a joint observation is what reading in that order reports, over some
 larger space of states, exactly when it is constant wherever the order is empty and gets finer along prefixes
-(`exists_readSeq_iff`).  This covers orders that read each test once.
+(`exists_readSeq_iff`).
 
 One order suffices whenever another does, for every downward-closed issue, exactly when its record determines the
-other's (`forall_seqSufficient_imp_iff`).  If a finite set of tests suffices in some order, for a downward-closed
-issue, so does every finite set containing it, with the added tests read last (`seqSufficient_mono_prefix`).  The sets
-of tests that suffice in some order need not be the transversals of any family of sets of breaking tests, since a test
-may be needed only to prepare a later one (`some_order_not_describable`).
+other's (`forall_seqSufficient_imp_iff`).  The sets of tests that suffice in some order need not be the transversals of
+any family of sets of breaking tests (`some_order_not_describable`).
 -/
 
 set_option autoImplicit false
@@ -54,13 +49,20 @@ theorem refines_of_tests {E : Type} {tJ : Set ι → X → P} {Γ : Set X} {t : 
     exact hne (hc J s hs _ ⟨a, ⟨ha.1, fun i hi => ha.2 i (hJK hi)⟩, rfl⟩ _
       ⟨b, ⟨hb.1, fun i hi => hb.2 i (hJK hi)⟩, rfl⟩)
 
-/-- The state of the instrument is the set of tests on which it is set to act jointly: a test in that set reports the
-set and its joint observation, and any other test reports the situation. -/
+theorem jam_no_tests :
+    ¬ ∃ (E O : Type) (t : Bool → Bool × E → O), ∀ (J : Set Bool) (I : Issue Bool), DownClosed I →
+      (Sufficient I jam {J} Set.univ ↔ Sufficient {S | Prod.fst '' S ∈ I} t J (Set.univ ×ˢ Set.univ)) := by
+  rintro ⟨E, O, t, h⟩
+  have := (refines_of_tests h).2 {false} {false, true} (by simp) false trivial true trivial (by simp [jam_both])
+  simp [jam_single] at this
+
 theorem exists_tests_of_refines {tJ : Set ι → X → P} {Γ : Set X} (h0 : ∀ x ∈ Γ, ∀ y ∈ Γ, tJ ∅ x = tJ ∅ y)
     (h : ∀ J K, J ⊆ K → ∀ x ∈ Γ, ∀ y ∈ Γ, tJ K x = tJ K y → tJ J x = tJ J y) :
     ∃ t : ι → X × Set ι → Set ι × (P ⊕ X), ∀ (J : Set ι) (I : Issue X), DownClosed I →
       (Sufficient I tJ {J} Γ ↔ Sufficient {S | Prod.fst '' S ∈ I} t J (Γ ×ˢ Set.univ)) := by
   classical
+  -- the state of the instrument is the set of tests on which it is set to act jointly: a test in that set reports
+  -- the set and its joint observation, and any other test reports the situation
   refine ⟨fun i s => (s.2, if i ∈ s.2 then .inl (tJ s.2 s.1) else .inr s.1), fun J I hI => ⟨?_, ?_⟩⟩
   · rintro hs ⟨x, K⟩ ⟨hx, -⟩
     refine hI _ _ ?_ (hs x hx)
@@ -80,7 +82,6 @@ theorem exists_tests_of_refines {tJ : Set ι → X → P} {Γ : Set X} (h0 : ∀
     rintro y ⟨hy, hyx⟩
     exact ⟨(y, J), ⟨⟨hy, trivial⟩, fun i hi => by simp [hi, hyx J rfl]⟩, rfl⟩
 
-/-- Test `false` reports the state of the instrument, and `true` reports whether the situation differs from it. -/
 theorem onlyTogether_two_states :
     (∀ (J : Set Bool) (I : Issue Bool), Sufficient I onlyTogether {J} Set.univ ↔
       Sufficient {S | Prod.fst '' S ∈ I} (fun i (s : Bool × Bool) => if i then xor s.1 s.2 else s.2) J
@@ -158,7 +159,6 @@ theorem forall_seqSufficient_imp_iff (r : ι → X → O) (e : ι → X → X) (
       (fun z _ a ha b hb => ha.2.trans hb.2.symm) x hx x ⟨hx, rfl⟩ y ⟨hy, hxy.symm⟩
   · exact fun h I hI hs x hx => hI (seqCell r e σ Γ x) _ (fun y hy => ⟨hy.1, h y hy.1 x hx hy.2⟩) (hs x hx)
 
-/-- Test `false` reports nothing and switches the instrument on, and `true` reports the first bit if it is on. -/
 theorem some_order_not_describable :
     let r (i : Bool) (s : Bool × Bool) := i && s.1 && s.2
     let e (i : Bool) (s : Bool × Bool) := (s.1, s.2 || !i)

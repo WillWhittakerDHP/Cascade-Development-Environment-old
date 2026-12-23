@@ -1,27 +1,25 @@
 import Cascade.Reference
 import CascadeMemory.Reference.Identity.AnchorFlags
 
-open Cascade.Reference.Identity.AnchorFlags (eA flag sA)
-
+open Cascade.Reference.Identity.AnchorFlags (eA flag iff imp sA)
 
 /-!
-# Critic probe for B3-A02: an anchor-bearer native rival
+# Existence, intention and designation as flags of one anchor bearer
 
-Independent critic's counter-encoding.  Nothing here is adopted; it only imports locked N-r2.
+Claims of existence, intention and designation are carried as attribute flags of one existing anchor bearer, the only
+candidate of description 0:
 
-The candidate's result-4 rival carries an existence claim on a *per-candidate description*, so a
-report about an absent candidate must ride on a description that fails to denote, and the
-`ifDenotes`/`strict` polarity asymmetry follows.  This probe carries every existence, intention and
-designation claim instead on **one existing anchor bearer** (the site, or the inquiry), as
-attribute flags, coupled to native existence by one standing biconditional per candidate:
-
-* `eA k`  — flag "candidate k exists", constraint `eA k ↔ exists_ k`;
-* `sA k`  — flag "the plan calls for k" (no coupling: the candidate's `spec` coordinate);
-* `cA k`  — flag "the report concerns k" (the candidate's `desig` coordinate);
-* `dAbs`  — flag "the item the report concerns is absent", constraint
+* `eA k`: candidate `k` exists, with the constraint `eA k ↔ exists_ k`;
+* `sA k`: the plan calls for `k`, without a constraint (the coordinate `Case.spec`);
+* `cA k`: the report concerns `k` (the coordinate `Case.desig`);
+* `dAbs`: the item the report concerns is absent, with the constraint
   `dAbs ↔ (cA 1 ∧ ¬ exists_ 1) ∨ (cA 2 ∧ ¬ exists_ 2)`.
 
-All claims are ordinary N-r2 reports on description 0, each with its own source and policy.
+An existence report of either value has its intended effect under `strict` and under `ifDenotes`
+(`one_policy_both_polarities`).  Which of two absent candidates a report concerns is an open question of the language
+on one input (`designation_native`).  Fixing the designation to `k` makes `k` absent (`correction_native`), and fixing
+it to 2 leaves candidate 1 open to exist (`correction_reopens`).  A plan and an observation that disagree about
+candidate 1 are jointly admissible (`discrepancy_native`).
 -/
 
 namespace Cascade.Reference.Designation.AnchorBearer
@@ -31,12 +29,10 @@ open Cascade Cascade.Reference
 def cA (k : Nat) : Nat := 300 + k
 def dAbs : Nat := 400
 
-def iff (p q : Fml) : Fml := .and (.or (.not p) q) (.or (.not q) p)
-
-/-- Standing per-candidate couplings (not per claim). -/
+/-- For each candidate, its existence flag is equivalent to its existence. -/
 def couplings : List Fml := [iff (flag (eA 1)) (.exists_ 1), iff (flag (eA 2)) (.exists_ 2)]
 
-/-- Designation among absent-or-present candidates, as flags on the anchor. -/
+/-- The report concerns exactly one of the candidates 1 and 2, and `dAbs` says that this one is absent. -/
 def desigCons : List Fml :=
   [.or (flag (cA 1)) (flag (cA 2)), .not (.and (flag (cA 1)) (flag (cA 2))),
    iff (flag dAbs) (.or (.and (flag (cA 1)) (.not (.exists_ 1)))
@@ -59,12 +55,9 @@ theorem anchor_coupled {A rs ps extra W} (h : AdmissibleA A (anchorIn rs ps extr
   have hc := h.cons (iff (flag (eA k)) (.exists_ k)) (by
     rcases hk with rfl | rfl <;> simp [anchorIn, couplings])
   have hr := anchor_ref h
-  simp only [anchorIn, iff, flag, fsemA, Tm.eval, hr] at hc
+  simp only [anchorIn, iff, imp, flag, fsemA, Tm.eval, hr] at hc
   cases h1 : W.val (eA k) 0 <;> cases h2 : W.ex k <;> simp_all
 
-/-- **Mixed polarity under one policy.**  On every admitted world of the anchor encoding, an
-existence report of either value has exactly its intended effect under `strict` (and equally
-under `ifDenotes`).  No source splitting and no polarity translation are needed. -/
 theorem one_policy_both_polarities {A rs ps extra W} (h : AdmissibleA A (anchorIn rs ps extra) W)
     (s k : Nat) (hk : k = 1 ∨ k = 2) (v : Bool) :
     (reportHolds W ⟨s, 0, eA k, v⟩ .strict ↔ W.ex k = v) ∧
@@ -73,7 +66,7 @@ theorem one_policy_both_polarities {A rs ps extra W} (h : AdmissibleA A (anchorI
   have hc := anchor_coupled h k hk
   simp [reportHolds, hr, hc]
 
-/-! ### The site example, natively: uncertain designation among absent candidates -/
+/-! ### A report that concerns one of two absent candidates -/
 
 /-- Source 5 (strict): "the item this report concerns is absent". -/
 def siteIn : InputA := anchorIn [⟨5, 0, dAbs, true⟩] [(5, .strict)] desigCons
@@ -94,16 +87,12 @@ theorem siteW_adm (A : Atoms) (k : Nat) (hk : k = 1 ∨ k = 2) : AdmissibleA A s
       List.mem_cons, List.not_mem_nil, or_false] at hc
     rcases hk with rfl | rfl <;>
     rcases hc with rfl | rfl | rfl | rfl | rfl <;>
-      simp [iff, flag, fsemA, Tm.eval, siteW, eA, cA, dAbs]
+      simp [iff, imp, flag, fsemA, Tm.eval, siteW, eA, cA, dAbs]
   · intro r hr
     simp [siteIn, anchorIn] at hr; subst hr
     rcases hk with rfl | rfl <;>
       simp [InputA.policyOf, reportHolds, siteW, dAbs, siteIn, anchorIn]
 
-/-- **Designation is natively answerable.**  On one N-r2 input, two admitted worlds have both
-candidates absent and give opposite *native* answers to "does the report concern candidate 1?".
-This is the content of the candidate's `designation_separates`, but inside N-r2's own
-admissibility and `answerOfA`, not as a coordinate the native projection forgets. -/
 theorem designation_native (A : Atoms) :
     let q : Question := ⟨.tt, flag (cA 1)⟩
     AdmissibleA A siteIn (siteW 1) ∧ AdmissibleA A siteIn (siteW 2) ∧
@@ -113,10 +102,7 @@ theorem designation_native (A : Atoms) :
   refine ⟨siteW_adm A 1 (.inl rfl), siteW_adm A 2 (.inr rfl), rfl, rfl, rfl, rfl, ?_, ?_⟩ <;>
     simp [answerOfA, fsemA, flag, Tm.eval, siteW, cA, dAbs, siteIn, anchorIn]
 
-/-- **Reference correction is one constraint edit.**  Fix designation to `k` by one constraint;
-the strict absence report then forces candidate `k` absent on every admitted world.  Correcting
-from 1 to 2 replaces only the designation constraint `flag (cA 1)` by `flag (cA 2)`; reports,
-sources, policies and the per-candidate couplings are untouched, so nothing is stale. -/
+/-- `siteIn` with the designation fixed to candidate `k` by one more constraint. -/
 def fixedIn (k : Nat) : InputA :=
   anchorIn [⟨5, 0, dAbs, true⟩] [(5, .strict)] (desigCons ++ [flag (cA k)])
 
@@ -131,10 +117,9 @@ theorem correction_native (A : Atoms) (k : Nat) (hk : k = 1 ∨ k = 2) (W : Worl
   have hd := h.cons (iff (flag dAbs) (.or (.and (flag (cA 1)) (.not (.exists_ 1)))
                         (.and (flag (cA 2)) (.not (.exists_ 2)))))
     (by simp [fixedIn, anchorIn, desigCons])
-  simp only [iff, flag, fsemA, Tm.eval, hr, fixedIn, anchorIn] at hfix hx hd
+  simp only [iff, imp, flag, fsemA, Tm.eval, hr, fixedIn, anchorIn] at hfix hx hd
   rcases hk with rfl | rfl <;> simp_all [cA, dAbs]
 
-/-- The other candidate stays open after correction (witness for k = 2: candidate 1 present). -/
 theorem correction_reopens (A : Atoms) :
     ∃ W, AdmissibleA A (fixedIn 2) W ∧ W.ex 1 = «true» := by
   refine ⟨⟨fun d => if d = 0 then some 0 else none, fun b => b == 0 || b == 1,
@@ -147,20 +132,17 @@ theorem correction_reopens (A : Atoms) :
     simp only [fixedIn, anchorIn, couplings, desigCons, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false] at hc
     rcases hc with rfl | rfl | rfl | rfl | rfl | rfl <;>
-      simp [iff, flag, fsemA, Tm.eval, eA, cA, dAbs]
+      simp [iff, imp, flag, fsemA, Tm.eval, eA, cA, dAbs]
   · intro r hr
     simp [fixedIn, anchorIn] at hr; subst hr
     simp [InputA.policyOf, reportHolds, dAbs, fixedIn, anchorIn]
 
-/-! ### The coherent discrepancy, natively and nonempty -/
+/-! ### A plan and an observation that disagree -/
 
 /-- Plan source 1 and observer source 2, both `strict`. -/
 def discIn : InputA :=
   anchorIn [⟨1, 0, sA 1, true⟩, ⟨2, 0, eA 1, false⟩] [(1, .strict), (2, .strict)] []
 
-/-- **Intended content about an absent candidate is native and answerable.**  Every admitted
-world makes candidate 1 absent and "called for", and some world is admitted.  The plan's source
-need not be demoted to `record`. -/
 theorem discrepancy_native (A : Atoms) :
     (∀ W, AdmissibleA A discIn W → W.ex 1 = false ∧ W.val (sA 1) 0 = true) ∧
     ∃ W, AdmissibleA A discIn W := by
@@ -180,7 +162,7 @@ theorem discrepancy_native (A : Atoms) :
     · intro c hc
       simp only [discIn, anchorIn, couplings, List.append_nil, List.mem_cons,
         List.not_mem_nil, or_false] at hc
-      rcases hc with rfl | rfl <;> simp [iff, flag, fsemA, Tm.eval, eA, sA]
+      rcases hc with rfl | rfl <;> simp [iff, imp, flag, fsemA, Tm.eval, eA, sA]
     · intro r hr
       simp [discIn, anchorIn] at hr
       rcases hr with rfl | rfl <;>

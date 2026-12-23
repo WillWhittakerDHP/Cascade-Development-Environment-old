@@ -6,8 +6,7 @@ import CascadeMemory.Organization.CellScope.ListingStability
 A conjunctive normal form with variables below `K` becomes a question about one description with a single,
 unlisted candidate, over one perspective of `K + 1` classes, with no constraint, report, law or
 quantifier; the question is listing-stable exactly when the form is unsatisfiable
-(`listingStable_iff_unsat`).  The question reads only class blobs (`question_classBlobs`), and its size is polynomial in `K` and
-the form's, so deciding listing stability is coNP-hard already there.
+(`listingStable_iff_unsat`).  The question reads only class blobs (`question_classBlobs`).
 -/
 
 set_option autoImplicit false

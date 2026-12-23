@@ -4,14 +4,19 @@ import Mathlib
 # Bounded disturbance: adaptive terminating inquiries and the gentle family
 
 * `BoundedDisturbance.Tree`: adaptive terminating inquiries as decision trees over arbitrary types. An inquiry that
-  answers a target gives a finite certificate at each admitted law, and a uniform certificate gives a non-adaptive
-  inquiry.
+  answers a target gives a finite certificate at each admitted law (`Tree.finite_certificate`), and a uniform
+  certificate gives a non-adaptive inquiry (`Tree.answers_of_uniform_certificate`).
 * `BoundedDisturbance.Gentle`: the gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊` over `θ ∈ [0,1]`. One strong
-  reading gives the unloaded value. Gentle readings separate any two laws and bracket the unloaded value within any
-  error, but no gentle inquiry answers it, though they identify it in the limit. A question is answered by a gentle
-  inquiry iff it is constant near `0`. In the untied family readings at strong currents do not determine the unloaded
-  value.
-* `BoundedDisturbance.Affine`: the affine source `V I = E - R I`.
+  reading gives the unloaded value (`strong_answers`). Gentle readings separate any two laws (`separated`) and bracket
+  the unloaded value within any error (`approx`), but no gentle inquiry answers it (`U_not_answerable`), though they
+  identify it in the limit (`U_identify_in_limit`). A question is answered by a gentle inquiry iff it is constant near
+  `0` (`classification`), iff one gentle reading answers it (`tree_iff_one_reading`), iff it is locally certified
+  (`locallyCertified_iff`), although the profiles are not compact in the product of discrete spaces
+  (`profile_not_compact`). In the untied family readings at strong currents do not determine the unloaded value
+  (`untied_not_determined`).
+* `BoundedDisturbance.Affine`: the affine source `V I = E - R I`. Two readings at distinct currents determine it
+  (`two_readings_determine`), and one reading at a nonzero current does not determine `E`
+  (`one_reading_not_determine`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance
@@ -19,12 +24,14 @@ namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance
 universe u v w x
 
 /-- An adaptive terminating inquiry: either answer, or apply disturbance `d` and continue
-according to the reading. Every run terminates by construction. -/
+according to the reading. Every run terminates by construction. `Cascade.Settling.Strat` is this type for tests,
+outcomes and responses in `Type`. -/
 inductive Tree (D : Type u) (Ω : Type v) (Ans : Type w) : Type (max u v w) where
   | done : Ans → Tree D Ω Ans
   | ask : D → (Ω → Tree D Ω Ans) → Tree D Ω Ans
 
 end Cascade.Inquiry.DisturbingTests.BoundedDisturbance
+
 namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree
 universe u v w x
 
@@ -46,8 +53,7 @@ def UsesOnly (A : Set D) : Tree D Ω Ans → Prop
   | done _ => True
   | ask d k => d ∈ A ∧ ∀ o, UsesOnly A (k o)
 
-/-- The inquiry answers `q` on the admitted set `F`. What can be answered is relative to `F` and to the allowed set
-`A` of `UsesOnly`, both given beforehand. -/
+/-- The inquiry answers `q` on the admitted set `F`. -/
 def Answers (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (T : Tree D Ω Ans) : Prop :=
   ∀ θ ∈ F, run r T θ = q θ
 
@@ -60,8 +66,6 @@ theorem path_subset {r : Θ → D → Ω} {A : Set D} :
       · exact h.1
       · exact path_subset (h.2 _) θ d hd
 
-/-- If `θ'` gives the same readings as `θ` at every disturbance on `θ`'s run, then the run on
-`θ'` follows the same path and returns the same answer. -/
 theorem run_eq_of_agree (r : Θ → D → Ω) :
     ∀ (T : Tree D Ω Ans) {θ θ' : Θ}, (∀ d ∈ path r T θ, r θ' d = r θ d) →
       run r T θ' = run r T θ ∧ path r T θ' = path r T θ
@@ -96,7 +100,6 @@ theorem finite_certificate {r : Θ → D → Ω} {F : Set Θ} {q : Θ → Ans} {
 def LocallyCertified (r : Θ → D → Ω) (F : Set Θ) (A : Set D) (q : Θ → Ans) : Prop :=
   ∀ θ ∈ F, ∃ S : Finset D, ↑S ⊆ A ∧ ∃ a, ∀ θ' ∈ F, (∀ d ∈ S, r θ' d = r θ d) → q θ' = a
 
-/-- The disturbances on each run are the certificate. -/
 theorem locallyCertified_of_answers {r : Θ → D → Ω} {F : Set Θ} {q : Θ → Ans} {A : Set D}
     {T : Tree D Ω Ans} (hA : UsesOnly A T) (hT : Answers r F q T) : LocallyCertified r F A q := by
   classical
@@ -123,8 +126,6 @@ theorem usesOnly_ofList {A : Set D} :
       simp only [ofList, UsesOnly]
       exact ⟨h d (by simp), fun o => usesOnly_ofList S _ (fun e he => h e (by simp [he]))⟩
 
-/-- If one fixed finite list `S ⊆ A` makes `q` constant on every
-admitted cell, the non-adaptive inquiry asking `S` answers `q`. -/
 theorem answers_of_uniform_certificate [Nonempty Ans] {r : Θ → D → Ω} {F : Set Θ}
     {q : Θ → Ans} {A : Set D} (S : List D) (hSA : ∀ d ∈ S, d ∈ A)
     (hS : ∀ θ ∈ F, ∀ θ' ∈ F, (∀ d ∈ S, r θ' d = r θ d) → q θ' = q θ) :
@@ -152,8 +153,7 @@ universe u v w x
 
 open Set Tree
 
-/-- The gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊`: a constructed example in normalized units, not a
-physical law. -/
+/-- The gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊`, in normalized units. -/
 noncomputable def V (θ i : ℝ) : ℝ := 6 - i + max (θ - i) 0 - θ * max (i - 1) 0
 
 /-- The unloaded value. -/
@@ -220,8 +220,6 @@ theorem approx (ε : ℝ) (hε : 0 < ε) :
   rw [abs_le]
   constructor <;> linarith [hb.1, hb.2]
 
-/-- Collapse: below a gentle current, the reading does not see `θ`. So laws `θ < θ'` agree at exactly the gentle
-currents in the segment `[θ', 1]` (`V_eq_iff`). -/
 theorem collapse {θ i : ℝ} (hi0 : 0 ≤ i) (hi1 : i ≤ 1) (h : θ ≤ i) : V θ i = V 0 i := by
   rw [V_of_le_one hi1, V_of_le_one hi1, max_eq_right (by linarith), max_eq_right (by linarith)]
 
@@ -233,8 +231,6 @@ theorem V_eq_iff {θ θ' i : ℝ} (h : θ < θ') (hi : i ≤ 1) : V θ i = V θ'
   rw [max_eq_left (by linarith : 0 ≤ θ' - i)] at e
   rcases max_choice (θ - i) 0 with h' | h' <;> linarith
 
-/-- A gentle inquiry run on any `θ` below every current on the run at `θ = 0` follows the
-same path and returns the same answer as at `0`. -/
 theorem run_collapse {Ans : Type*} {T : Tree ℝ ℝ Ans} (hT : UsesOnly gentle T) {θ : ℝ}
     (hθ : ∀ d ∈ path V T 0, θ ≤ d) : run V T θ = run V T 0 ∧ path V T θ = path V T 0 :=
   run_eq_of_agree V T fun d hd =>
@@ -252,8 +248,6 @@ theorem exists_pos_lower_bound :
       · exact min_le_left _ _
       · exact (min_le_right _ _).trans (hml d hd)
 
-/-- Every gentle inquiry is blind on some interval `[0, m]`, `0 < m ≤ 1`: it runs there as
-at `θ = 0`. -/
 theorem collapse_interval {Ans : Type*} {T : Tree ℝ ℝ Ans} (hT : UsesOnly gentle T) :
     ∃ m, 0 < m ∧ m ≤ 1 ∧ ∀ θ, θ ≤ m → run V T θ = run V T 0 ∧ path V T θ = path V T 0 := by
   obtain ⟨m, hm0, hm1, hml⟩ :=
@@ -312,8 +306,6 @@ theorem tree_iff_one_reading {Ans : Type*} (q : ℝ → Ans) :
   · rintro ⟨i, hi, f, hf⟩
     exact ⟨Tree.ask i (fun o => done (f o)), ⟨hi, fun _ => trivial⟩, fun θ hθ => hf θ hθ⟩
 
-/-- With `classification` and `tree_iff_one_reading`: in the gentle family tree-answerable, locally certified
-and single-reading-answerable coincide. -/
 theorem locallyCertified_iff {Ans : Type*} (q : ℝ → Ans) :
     LocallyCertified V admitted gentle q ↔ ∃ δ > 0, ∀ θ ∈ Icc 0 δ, q θ = q 0 := by
   constructor
@@ -330,10 +322,6 @@ theorem locallyCertified_iff {Ans : Type*} (q : ℝ → Ans) :
     obtain ⟨T, hT, hA⟩ := (classification q).mpr h
     exact locallyCertified_of_answers hT hA
 
-/-- The compactness hypothesis of `Cascade.Choice.Transversal.Compactness.exists_finset_of_isCompact` fails for the
-gentle family: with discrete outcome topology on `ℝ`, the profile image of `[0,1]` in `A → ℝ` is not compact for any
-set `A` of currents with a member `i` in `[0,1)`, such as `gentle` or its rational members (its coordinate at `i` is
-infinite). The equivalence `locallyCertified_iff` / `tree_iff_one_reading` holds here without that hypothesis. -/
 theorem profile_not_compact {A : Set ℝ} {i : ℝ} (hi : i ∈ A) (h0 : 0 ≤ i) (h1 : i < 1) :
     ¬ @IsCompact (A → ℝ) (@Pi.topologicalSpace A (fun _ => ℝ) (fun _ => ⊥))
       ((fun θ (i : A) => V θ i) '' admitted) := by
@@ -351,14 +339,13 @@ theorem U_not_answerable : ¬ ∃ T : Tree ℝ ℝ ℝ, UsesOnly gentle T ∧ An
   rw [U_eq (lt_min hδ one_pos).le, U_eq le_rfl] at h
   linarith [lt_min hδ one_pos]
 
-/-- Hand example: at `θ = 1/2`, the reading at `i = 1/4` is `6` and decodes to `1/2`;
+/-- At `θ = 1/2`, the reading at `i = 1/4` is `6` and decodes to `1/2`;
 the reading at `i = 3/4` is the collapsed value `6 - 3/4` and decodes to `0`. -/
 example : V (1/2) (1/4) = 6 ∧ Gentle.decode (1/4) (V (1/2) (1/4)) = 1/2 ∧
     Gentle.decode (3/4) (V (1/2) (3/4)) = 0 := by
   refine ⟨?_, decode_high (by norm_num) (by norm_num), decode_low (by norm_num) (by norm_num)⟩
   rw [V_of_le_one (by norm_num), max_eq_left (by norm_num)]; norm_num
 
-/-- Example: "is `θ ≤ 1/2`?" is gentle-answerable (constant near `0`). -/
 theorem le_half_answerable :
     ∃ T : Tree ℝ ℝ Prop, UsesOnly gentle T ∧ Answers V admitted (fun θ => θ ≤ 1/2) T := by
   rw [classification]
@@ -374,8 +361,6 @@ theorem isZero_not_answerable :
   simp only [eq_iff_iff, iff_true] at h
   linarith
 
-/-- Pairwise separation by allowed readings does not imply that every
-question is answerable by an inquiry using only allowed disturbances. -/
 theorem separation_not_sufficient_abstract :
     ¬ ∀ (r : ℝ → ℝ → ℝ) (F : Set ℝ) (A : Set ℝ) (q : ℝ → ℝ),
         (∀ θ ∈ F, ∀ θ' ∈ F, θ ≠ θ' → ∃ d ∈ A, r θ d ≠ r θ' d) →
@@ -406,7 +391,6 @@ theorem W_strong {p : ℝ × ℝ} (hp : p.1 ≤ 1) {i : ℝ} (hi : 1 ≤ i) :
   rw [max_eq_right (by linarith), max_eq_left (by linarith)]
   ring
 
-/-- `S` may be infinite. -/
 theorem untied_not_determined (S : Set ℝ) (hS : S ⊆ Ici 1) :
     ¬ ∃ g : (S → ℝ) → ℝ, ∀ p ∈ admitted2, g (fun i => W p i) = U2 p := by
   rintro ⟨g, hg⟩
@@ -438,8 +422,6 @@ theorem inv_succ_mem (n : ℕ) : 0 < 1 / ((n : ℝ) + 1) ∧ 1 / ((n : ℝ) + 1)
   have : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   linarith
 
-/-- The guess from the gentle reading at `1/(n+1)` eventually equals `θ`, for every
-admitted `θ` (for `θ = 0` it is `0` from the start). -/
 theorem identify_in_limit {θ : ℝ} (hθ : θ ∈ admitted) :
     ∃ N : ℕ, ∀ n ≥ N, Gentle.decode (1 / ((n : ℝ) + 1)) (V θ (1 / ((n : ℝ) + 1))) = θ := by
   rcases hθ.1.eq_or_lt with h | h
@@ -492,7 +474,6 @@ theorem one_reading_not_determine {I : K} (hI : I ≠ 0) :
     ∃ E R E' R' : K, Vaff E R I = Vaff E' R' I ∧ E ≠ E' :=
   ⟨0, 0, I, 1, by simp [Vaff], fun h => hI h.symm⟩
 
-/-- Boundary: the reading at `I = 0` is `E` itself. -/
 theorem reading_at_zero (E R : K) : Vaff E R 0 = E := by simp [Vaff]
 
 end Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Affine

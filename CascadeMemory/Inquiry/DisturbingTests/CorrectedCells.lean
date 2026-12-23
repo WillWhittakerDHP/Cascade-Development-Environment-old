@@ -5,15 +5,13 @@ import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
 # What can still be settled about the originals
 
 After some tests a relation `H` of originals and current states is left, and `unsettled H g` holds the pairs of current
-states that a further strategy must tell apart to settle a target `g` of the original. Originals need not be states of
-the subject. `H` may come from any history of tests and grounds, a corrected one included, and `g` may be any function
-of the original, such as the reading that an unperformed test would have given. Which targets some strategy can settle
-is thereby a condition on readings and effects (`Model.no_adaptive_iff` for the position `unsettled H g`).
+states that a further strategy must tell apart to settle a target `g` of the original (`Model.adaptive_unsettled_iff`).
+Originals need not be states of the subject, and `g` may be any function of the original.
 
-Two originals with different values and the same current state exclude `g`. That is the only obstacle if some strategy
-tells the current states apart (`Model.adaptive_unsettled_iff_no_twins`), but not in general: see
-`Triple.pairs_not_enough`, and `DestructiveSettling.FirstTestOrder.not_discrete_after_E` for a target lost by one step
-that keeps all states distinct.
+Two originals with different values and the same current state exclude `g` (`Model.eq_of_adaptive_unsettled`). That is
+the only obstacle if some strategy tells the current states apart (`Model.adaptive_unsettled_iff_no_twins`), but not in
+general: see `Triple.pairs_not_enough`, and `DestructiveSettling.FirstTestOrder.not_discrete_after_E` for a target lost
+by one step that keeps all states distinct.
 -/
 
 set_option autoImplicit false
@@ -22,10 +20,7 @@ namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
 
 variable {F X E Y Z : Type}
 
-/-- The pairs of current states that belong to originals with different values of `g`. If a report was mistaken and has
-only served to choose the tests, `H` is the relation left by the tests performed and the standing grounds, with the
-corrected ground admitted (`GroundStep.adm_replay`); if the report was itself admitted as a ground, it is first
-withdrawn (`GroundStep.replay_insert`). The target is recoverable iff this position is settled by some strategy. -/
+/-- The pairs of current states that belong to originals with different values of `g`. -/
 def unsettled (H : Set (F × X)) (g : F → Z) : Pairs X :=
   fun x x' => ∃ f f', (f, x) ∈ H ∧ (f', x') ∈ H ∧ g f ≠ g f'
 

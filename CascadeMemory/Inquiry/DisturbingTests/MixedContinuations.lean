@@ -5,10 +5,9 @@ import Mathlib.Analysis.LocallyConvex.Separation
 # Comparing first tests with noisy readings by loss
 
 A first test, followed by any strategy that also uses a disclosed attribute of the original, gives a chance of each
-decision for each original. One first test is at least as good as another for every weighting of the originals and
-every loss iff each such table of chances after the other is a mixture of those after it, or a limit of mixtures
-(`forall_loss_iff`). This is the counterpart, for tests that also disturb, of the comparison of experiments by garbling
-(`Observation.Calibration.garbles_iff_forall_loss`).
+decision for each original. One first test is at least as good as another, up to any `ε > 0`, for every weighting of
+the originals and every loss iff each such table of chances after the other is a mixture of those after it, or a limit
+of mixtures (`forall_loss_iff`, where `l f d` is the loss of deciding `d` at the original `f`, times the weight of `f`).
 -/
 
 set_option autoImplicit false
@@ -32,7 +31,6 @@ def attainable (K : E → X → Y → X → ℝ≥0) (σ : F → X) (α : F → 
     Set (F → D → ℝ) :=
   {κ | ∃ next : A → Y → Tree E Y D, κ = fun f d => ((Tree.ask e (next (α f))).chance K (σ f) d : ℝ)}
 
-/-- `l f d` is the loss of deciding `d` at the original `f`, times the weight of `f`. -/
 theorem forall_loss_iff [Fintype F] [Fintype D] (K : E → X → Y → X → ℝ≥0) (σ : F → X) (α : F → A) (e e' : E) :
     (∀ l : F → D → ℝ, ∀ κ' ∈ attainable K σ α D e', ∀ ε > 0, ∃ κ ∈ attainable K σ α D e,
       ∑ f, ∑ d, κ f d * l f d ≤ ∑ f, ∑ d, κ' f d * l f d + ε) ↔

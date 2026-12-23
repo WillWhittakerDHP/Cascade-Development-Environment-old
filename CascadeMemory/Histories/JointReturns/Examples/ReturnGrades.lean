@@ -1,4 +1,3 @@
-import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 import CascadeMemory.Histories.JointReturns.Examples.TwoPartRun
 
 /-!
@@ -23,7 +22,7 @@ open JointReturns (proj)
 /-! The letters, the two alphabets and the admitted words of Example 1 are those of
 `Histories/JointReturns/Examples/TwoPartRun.lean` (`Ev`, `inA`, `inB`, `admittedWords`). -/
 
-open TwoPartRun (Ev inA inB admittedWords admittedWords_eq)
+open TwoPartRun (Ev inA inB admittedWords)
 open TwoPartRun.Ev
 
 def A : Ev → Prop := fun x => inA x = true
@@ -31,7 +30,6 @@ def B : Ev → Prop := fun x => inB x = true
 instance : DecidablePred A := fun x => inferInstanceAs (Decidable (inA x = true))
 instance : DecidablePred B := fun x => inferInstanceAs (Decidable (inB x = true))
 
-/-- Realizing words equal a given finite list, from two `decide`-checkable inclusions. -/
 theorem realizes_iff_of {u v : List Ev} (W : List (List Ev))
     (h1 : ∀ x ∈ merges A B (u.length + v.length) u v, x ∈ W)
     (h2 : ∀ x ∈ W, x ∈ merges A B (u.length + v.length) u v) (w : List Ev) :
@@ -48,7 +46,6 @@ theorem passes_iff_bounded {w u v : List Ev} {c : ℕ × ℕ} :
   · rintro ⟨k, hk, h⟩; exact ⟨k, List.mem_range.2 (by omega), h⟩
   · rintro ⟨k, hk, h⟩; exact ⟨k, by have := List.mem_range.1 hk; omega, h⟩
 
-/-- Unavoidable cuts of a pair with known realizing words `W`, from a `decide`-checkable table. -/
 theorem unavoidable_iff_of {u v : List Ev} (W : List (List Ev))
     (hW : ∀ w, Realizes A B w u v ↔ w ∈ W) (U : List (ℕ × ℕ))
     (htab : ∀ i < u.length + 1, ∀ j < v.length + 1,
@@ -74,21 +71,18 @@ def v1 : List Ev := [b, c, s]
 def sA1 : ℕ → ℕ := fun i => [0, 1, 0, 1].getD i 0
 def sB1 : ℕ → ℕ := fun j => [0, 1, 2, 1].getD j 0
 
-/-- The realizing words are `admittedWords`
-(`= [[a, b, c, s, d], [b, a, c, s, d], [b, c, a, s, d]]`, `admittedWords_eq`). -/
 theorem ex1_realizes_iff (w : List Ev) : Realizes A B w u1 v1 ↔ w ∈ admittedWords :=
   realizes_iff_of admittedWords (by decide) (by decide) w
 
 theorem ex1_certainReturn : CertainReturn A B u1 v1 sA1 sB1 := by
   intro w hw
-  rw [ex1_realizes_iff, admittedWords_eq] at hw
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
+  rw [ex1_realizes_iff] at hw
+  simp only [admittedWords, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨2, 5, by decide, by decide, by decide⟩
   · exact ⟨1, 4, by decide, by decide, by decide⟩
   · exact ⟨1, 4, by decide, by decide, by decide⟩
 
-/-- In `abcsd` every joint return is at state `(1,1)`; in `bcasd` every one is at `(0,1)`. -/
 theorem ex1_returns :
     (∀ k₂ < 6, ∀ k₁ < k₂, jointState A B sA1 sB1 [a, b, c, s, d] k₁ =
         jointState A B sA1 sB1 [a, b, c, s, d] k₂ →
@@ -111,14 +105,12 @@ theorem ex1_not_certainState : ¬ CertainState A B u1 v1 sA1 sB1 := by
 theorem ex1_not_identified : ¬ IdentifiedReturn A B u1 v1 sA1 sB1 :=
   fun h => ex1_not_certainState (certainState_of_identified A B h)
 
-/-- The unavoidable cuts: `∅`, `{a,b,c}`, `{a,b,c,s}` and everything. -/
 theorem ex1_unavoidable_iff (c : ℕ × ℕ) :
     Unavoidable A B u1 v1 c ↔ c ∈ [(0, 0), (1, 2), (2, 3), (3, 3)] :=
   unavoidable_iff_of admittedWords ex1_realizes_iff [(0, 0), (1, 2), (2, 3), (3, 3)] (by decide)
     (by intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
         rcases hc with rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩) c
 
-/-- Their state pairs are `00, 12, 01, 11`: pairwise distinct. -/
 theorem ex1_unavoidable_states :
     [(0, 0), (1, 2), (2, 3), (3, 3)].map (fun c : ℕ × ℕ => (sA1 c.1, sB1 c.2)) =
       [(0, 0), (1, 2), (0, 1), (1, 1)] := by decide
@@ -128,9 +120,7 @@ theorem ex1_unavoidable_states :
 No shared letters.  `u = a` with `A`-states `0,0` (the letter `a` leaves `A`'s state unchanged),
 `v = b c` with `B`-states `0,0,1`.  Every realizing word revisits `(0,0)` at prefixes `0` and `1`,
 but the cut reached after one letter is `(1,0)` in `abc` and `(0,1)` in `bac`, `bca`; the only
-unavoidable cuts are `(0,0)` and `(1,2)`, with distinct states `(0,0)` and `(0,1)`.  Each part has a letter that
-leaves its state unchanged (`a`, and the first letter `b`); if every letter changed the state, (iii) would give (iv)
-(`certainState_iff_identifiedReturn`). -/
+unavoidable cuts are `(0,0)` and `(1,2)`, with distinct states `(0,0)` and `(0,1)`. -/
 
 def u2 : List Ev := [a]
 def v2 : List Ev := [b, c]

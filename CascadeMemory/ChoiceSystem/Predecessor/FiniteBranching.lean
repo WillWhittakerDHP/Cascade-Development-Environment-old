@@ -6,8 +6,8 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 
 With a computable finite basis of enabled choices and listed finite response sets, every horizon is
 decidable, uniformly in the system, the start and the horizon, and non-viability is recursively
-enumerable: the horizon at which a start is lost certifies it.  Viability is no easier than that:
-every recursively enumerable set reduces to non-viability in such a family.
+enumerable: the horizon at which a start is lost certifies it.  Every recursively enumerable set reduces
+to non-viability in such a family (`exists_computableBasis_not_mem_V`).
 -/
 
 set_option autoImplicit false
@@ -199,7 +199,6 @@ theorem ComputableBasis.computablePred_mem_iter (B : ComputableBasis M) :
     rePred_iff_exists_computablePred.2 ⟨fun a => Q (a.1.1, (a.1.2, a.2), false),
     hQ' false, fun a => by simp [← key]⟩⟩
 
-/-- A start that is not viable has a certificate, the horizon at which it is lost. -/
 theorem ComputableBasis.rePred_not_mem_V (B : ComputableBasis M) :
     REPred fun a : ℕ × ℕ => a.2 ∉ V (M a.1) :=
   rePred_iff_exists_computablePred.2 ⟨fun a n => a.2 ∉ iter (M a.1) n,

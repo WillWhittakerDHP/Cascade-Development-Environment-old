@@ -5,13 +5,19 @@ import CascadeMemory.Histories.Edits.MissingInformation
 
 Counterexamples and exact conditions for `Histories/Edits/MissingInformation.lean`.
 
-* The two equivalences about a silent detector hold for the family of all histories.  Under a prior each direction that
-  uses it fails: silence can settle "nothing in `S`" without `S ⊆ Cov` (`settles_without_cover`), and `S ∩ Cov = ∅` is
-  neither sufficient (`disjoint_not_untested`) nor necessary (`untested_without_disjoint`) for `S` to be left as if
-  untested.
+* The equivalences `Examples.MissingA2.silence_settles_iff` and `Examples.MissingA2.silent_eq_unperformed_on_iff` about
+  a silent detector hold for the family of all histories.  Under a prior each direction that uses it fails: silence can
+  settle "nothing in `S`" without `S ⊆ Cov` (`settles_without_cover`), and `S ∩ Cov = ∅` is neither sufficient
+  (`disjoint_not_untested`) nor necessary (`untested_without_disjoint`) for `S` to be left as if untested.
 * Correcting a supplied law need not reopen (`law_correction_conservative`), and correcting a reply that supplies the
-  law need not reach the result (`interpretive_correction_inert`): that the law depends on the reply is necessary for
-  this, and not sufficient.
+  law need not change the family (`interpretive_correction_inert`;
+  `ExactConditions.interp_correction_unchanged_iff_of_content` gives the exact condition).  When the reply's content is
+  the same on `Γ` before and after, a correction changes the family only if the law depends on the reply, and that is
+  not sufficient.
+* On the joint carrier of laws and situations a correction of the law moves from one slice to another, which on a
+  nonempty `Γ` reopens (`correction_is_slice_change`); the slice at a law carries the fields under that law
+  (`field_slice`).
+* Re-admission gives the same status whether or not the outcome had been withdrawn (`readmit_forgets`).
 -/
 
 set_option autoImplicit false
@@ -22,8 +28,6 @@ open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
 /-! ## Re-admission forgets the withdrawal -/
 
-/-- So "was it ever withdrawn?" is not a function of the status after re-admission.  The equality
-`Examples.MissingA1.readmit_withdrawn` of the re-admitted family with one never withdrawn rests on this forgetting. -/
 theorem readmit_forgets {O : Type} (o : O) :
     Examples.MissingA1.Status.readmit (Examples.MissingA1.Status.withdrawn o) =
         Examples.MissingA1.Status.readmit (Examples.MissingA1.Status.standing o) ∧
@@ -47,8 +51,6 @@ theorem corr_silent : corrPrior ∩ Examples.MissingA2.silentExact ({true} : Set
       rw [h2] at this; exact this
   · rintro rfl; exact ⟨Or.inl rfl, Set.empty_inter _⟩
 
-/-- **Under a prior, silence can settle "nothing in `S`" without `S ⊆ Cov`**: necessity in
-`Examples.MissingA2.silence_settles_iff` uses that every history is admitted. -/
 theorem settles_without_cover :
     (∀ h ∈ corrPrior ∩ Examples.MissingA2.silentExact ({true} : Set Bool),
         ∀ t ∈ ({false} : Set Bool), t ∉ h) ∧
@@ -58,8 +60,6 @@ theorem settles_without_cover :
   rintro h rfl t - ht
   exact ht
 
-/-- **Under a prior, `S ∩ Cov = ∅` need not leave `S` as if untested**: sufficiency in
-`Examples.MissingA2.silent_eq_unperformed_on_iff` uses that every history is admitted. -/
 theorem disjoint_not_untested :
     ({false} : Set Bool) ∩ {true} = ∅ ∧
       (· ∩ ({false} : Set Bool)) '' (corrPrior ∩ Examples.MissingA2.silentExact ({true} : Set Bool)) ≠
@@ -77,7 +77,6 @@ theorem disjoint_not_untested :
   have : false ∈ (∅ : Set Bool) ∩ {false} := by rw [hke']; rfl
   exact this.1
 
-/-- The prior here never has an event in `Cov`. -/
 theorem untested_without_disjoint :
     ({true} : Set Bool) ∩ {true} ≠ ∅ ∧
       (· ∩ ({true} : Set Bool)) '' ({∅} ∩ Examples.MissingA2.silentExact ({true} : Set Bool)) =
@@ -90,15 +89,13 @@ theorem untested_without_disjoint :
   · exact fun h' => h'.1
   · rintro rfl; exact ⟨rfl, Set.empty_inter _⟩
 
-/-! ## Correcting a law: it need not reopen, and what it does on the joint carrier -/
+/-! ## Correcting a law -/
 
 /-- Two different reading laws with the same preimage of the recorded result. -/
 def lawOpt : Bool → Bool → Option Bool
   | false, m => some m
   | true, m => if m then some true else none
 
-/-- **Correcting a supplied law can be conservative**, so `Examples.MissingA3.law_correction_reopens` is an example and
-not a general law. -/
 theorem law_correction_conservative :
     lawOpt false ≠ lawOpt true ∧
       Conservative (Examples.MissingA3.supplied (Set.univ : Set Bool) lawOpt (some true) false)
@@ -113,8 +110,6 @@ theorem law_correction_conservative :
 def slice {Λ M : Type} (Γ : Set M) (σ : Λ) : Set (Λ × M) :=
   restrict ((Set.univ : Set Λ) ×ˢ Γ) (fun p => p.1 = σ)
 
-/-- The field `Field Γ (read σ)` of one meaning, over a fixed carrier, is the joint field on the slice at `σ`, so the
-two representations carry the same fields. -/
 theorem field_slice {Λ M A : Type} (Γ : Set M) (read : Λ → M → A) (σ : Λ) :
     Field (slice Γ σ) (fun p => read p.1 p.2) = Field Γ (read σ) := by
   ext a
@@ -124,9 +119,6 @@ theorem field_slice {Λ M A : Type} (Γ : Set M) (read : Λ → M → A) (σ : �
   · rintro ⟨⟨l, m⟩, ⟨hm, rfl⟩, rfl⟩; exact ⟨m, hm, rfl⟩
   · rintro ⟨m, hm, rfl⟩; exact ⟨(σ, m), ⟨hm, rfl⟩, rfl⟩
 
-/-- **A correction moves from one slice of the joint carrier to another.**  Both slices restrict the pooled family, and
-the second reopens relative to the first.  `Cascade.Supply.meaning_change_not_restriction` says this at the level of
-fields, through `field_slice`. -/
 theorem correction_is_slice_change {Λ M : Type} (Γ : Set M) (hΓ : Γ.Nonempty) (σ σ' : Λ)
     (hne : σ ≠ σ') :
     Restricting ((Set.univ : Set Λ) ×ˢ Γ) (slice Γ σ) id ∧
@@ -140,10 +132,8 @@ theorem correction_is_slice_change {Λ M : Type} (Γ : Set M) (hΓ : Γ.Nonempty
     have := h ⟨(σ', m), ⟨⟨trivial, hm⟩, rfl⟩, rfl⟩
     exact hne this.2.symm
 
-/-! ## A reply that supplies the law, and a correction that does not reach the result -/
+/-! ## Correcting a reply that supplies the law -/
 
-/-- The outcome has the same preimage under the two laws.  `ExactConditions.interp_correction_unchanged_iff_of_content`
-gives the exact condition. -/
 theorem interpretive_correction_inert :
     (fun (a : Bool) (_ : Unit) (m : Bool) => lawOpt a m) false ≠
         (fun (a : Bool) (_ : Unit) (m : Bool) => lawOpt a m) true ∧

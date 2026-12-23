@@ -4,9 +4,14 @@ import CascadeMemory.Answer.Field.Realization2
 # How many witnesses a field needs
 
 A witness that reads out an answer satisfies some set of suppliers, and the largest supplier sets allowing the answer
-each need a witness of their own.  For finitely many suppliers this lower bound is attained.  An answer read by only
-finitely many witnesses is allowed at a maximal supplier set, so a field with no maximal set, such as the one that
-answers at the finite sets of suppliers, needs infinitely many witnesses.
+each need a witness of their own (`encard_maximal_le`).  For finitely many suppliers this lower bound is attained: the
+least number of witnesses reading out `a`, over all realizations, is the number of maximal supplier sets allowing `a`
+(`isLeast_witnesses`).  An answer read by only finitely many witnesses is allowed at a maximal supplier set
+(`exists_maximal_of_finite`), so a field with no maximal set, such as the one that answers at the finite sets of
+suppliers, needs infinitely many witnesses (`finField_witnesses_infinite`).
+
+`pumpField_eq_field` realizes `pumpField` with three candidates for the backup pump: `0` is allowed by the first
+supplier only, `1` by the second only, and `2`, the one that passed, by both.
 -/
 
 set_option autoImplicit false
@@ -24,7 +29,6 @@ theorem encard_maximal_le {E : Type} {F : Set P → Set A} {base : Set E} {q : E
     (hT.2 (y := U) ha h).antisymm h
   exact ⟨e, ⟨he, hq⟩, hT⟩
 
-/-- The least number of witnesses reading out `a`, over all realizations of `F`. -/
 theorem isLeast_witnesses [Finite P] {F : Set P → Set A} (hF : ∀ ⦃S T : Set P⦄, S ⊆ T → F T ⊆ F S) (a : A) :
     IsLeast {n | ∃ (E : Type) (base : Set E) (q : E → A) (p : P → E → Prop),
         (∀ S, F S = q '' {e ∈ base | ∀ s ∈ S, p s e}) ∧ {e ∈ base | q e = a}.encard = n}
@@ -61,8 +65,6 @@ theorem finField_witnesses_infinite {E : Type} {base : Set E} {q : E → Unit} {
     (show () ∈ finField ∅ from Set.finite_empty)
   finField_no_maximal T hT
 
-/-- Three candidates for the backup pump: `0` is allowed by the first supplier only, `1` by the second only, and `2`,
-the one that passed, by both. -/
 theorem pumpField_eq_field (S : Set Src) :
     Answer.Field (Support.fam Set.univ (fun s (m : Fin 3) => m = 2 ∨ m = Src.casesOn s 0 1) S) (· = 2 : Fin 3 → Bool)
       = pumpField S := by

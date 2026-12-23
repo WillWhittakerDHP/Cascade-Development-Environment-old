@@ -6,41 +6,40 @@ import Mathlib.Data.Set.Lattice.Indexed
 import Mathlib.Data.Set.Lattice.Order
 
 /-!
-# What can be established without assuming a signal's own status?
+# Statuses established without assuming the signal itself
 
-A response is a set of signals, with external inputs already fixed.  This is one particular notion of justification.
-Each rule can use its whole Boolean function on all completions of established inputs.
-Execution of individual guards can require finer information.
+A response is a set of signals, with external inputs already fixed, and a reaction `F` gives the outputs for each
+response.  A status is `Grounded` at a response iff it is `Derivable` by an inductive proof whose steps are forced by
+statuses already proved (`grounded_iff_derivable`).  Grounded statuses agree across all consistent responses
+(`grounded_determined`), and for a monotone reaction the converse holds at a consistent response
+(`grounded_iff_determined`).  Without monotonicity it fails: `Downstream.reaction` has exactly one consistent response
+with or without the pulse (`Downstream.same_solutions`), and without the pulse no status is grounded
+(`Downstream.ungrounded`).  When two reactions agree on a part that each computes from itself, a status of the part
+grounded for one is grounded for the other, at responses that agree on the part (`transfer`).
 -/
 
 namespace Cascade.Ground.Signals
 
 variable {ι : Type*}
 
-/-- The reported status of q agrees across all consistent responses.
-We use this with a fixed point X to ensure existence. -/
+/-- The status of `q` in `X` is its status in every consistent response.  Vacuous if there is none. -/
 def Determined (F : Set ι → Set ι) (X : Set ι) (q : ι) : Prop :=
   ∀ Y : Set ι, F Y = Y → (q ∈ Y ↔ q ∈ X)
 
-/-- Keep X's statuses outside U and allow completely arbitrary inputs
-inside U.  The output i has the reported value in every such evaluation.
-No completion is required to be a fixed point. -/
+/-- The output `i` has its status in `X` at every input that agrees with `X` outside `U`.  The inputs need not be
+consistent. -/
 def Forced (F : Set ι → Set ι) (X U : Set ι) (i : ι) : Prop :=
   ∀ Y : Set ι, (∀ j, j ∉ U → (j ∈ Y ↔ j ∈ X)) → (i ∈ F Y ↔ i ∈ X)
 
-/-- Every withheld group containing q allows recovery of at least one
-of its members.  On a finite set this permits successive recovery up to q. -/
+/-- In every set `U` of withheld statuses containing `q`, some member is forced by the statuses outside `U`. -/
 def Grounded (F : Set ι → Set ι) (X : Set ι) (q : ι) : Prop :=
   ∀ U : Set ι, q ∈ U → ∃ i ∈ U, Forced F X U i
 
-/-- A status can be proved from a collection of already proved statuses.
-The premises can be infinite. In the finite case a step needs finitely many. -/
+/-- Derivability from statuses already derived; a step may have infinitely many premises. -/
 inductive Derivable (F : Set ι → Set ι) (X : Set ι) : ι → Prop where
   | step (i : ι) (U : Set ι) (force : Forced F X U i)
       (premises : ∀ j, j ∉ U → Derivable F X j) : Derivable F X i
 
-/-- The test by withholding groups exactly captures inductive derivability.
-The order of proof here carries no clock. -/
 theorem grounded_iff_derivable {F : Set ι → Set ι} {X : Set ι} {q : ι} :
     Grounded F X q ↔ Derivable F X q := by
   classical
@@ -72,8 +71,6 @@ theorem grounded_determined {F : Set ι → Set ι} {X : Set ι} {q : ι}
   rw [← hY] -- rewrite the output, keeping Y as the input
   exact hf Y fun j hj => Classical.byContradiction hj
 
-/-- A necessary presence allows a positive step from the least completion.
-A necessary absence allows an exclusion from the greatest completion. -/
 theorem grounded_iff_determined (F : Set ι →o Set ι) {X : Set ι}
     (hX : F X = X) (q : ι) : Grounded F X q ↔ Determined F X q := by
   classical
@@ -115,9 +112,6 @@ theorem grounded_iff_determined (F : Set ι →o Set ι) {X : Set ι}
       · exact Or.inl ((hY j hjU).mp hj)
     exact ⟨fun hv => (ho (F.monotone hsub hv)).elim, fun hv => (hiX hv).elim⟩
 
-/-- Consider two systems with the same autonomous part S. Whenever their input
-assignments agree on S, their outputs agree on S. Their reports need agree
-only on S. A proof of a status in S survives any such change downstream. -/
 theorem transfer {F G : Set ι → Set ι} {X Z S : Set ι} {q : ι}
     (hFG : ∀ V W : Set ι, (∀ j ∈ S, j ∈ V ↔ j ∈ W) →
       ∀ i ∈ S, i ∈ F V ↔ i ∈ G W)
@@ -140,8 +134,6 @@ theorem transfer {F G : Set ι → Set ι} {X Z S : Set ι} {q : ι}
     · simp [V, hjs]
   exact (hFG V W hVW i his).symm.trans ((hf V hVX).trans (hXZ i his))
 
-/-- By contrast, a consistency test can narrow the upstream possibilities
-precisely by ruling out the inputs with no downstream continuation. -/
 theorem projection {α β : Type*} (up : α → Prop) (down : α → β → Prop) :
     Prod.fst '' {p : α × β | up p.1 ∧ down p.1 p.2} =
       {x | up x ∧ ∃ y, down x y} := by
@@ -158,7 +150,7 @@ inductive Port where
   | a | b | c | d
 open Port
 
-/-- The pair c,d can read a. Neither a nor b reads c or d. -/
+/-- `c` and `d` read `a`; neither `a` nor `b` reads `c` or `d`. -/
 def reaction (pulse : Prop) (Y : Set Port) : Set Port :=
   {p | match p with
        | a => pulse ∨ b ∈ Y
@@ -171,7 +163,6 @@ def report : Set Port :=
        | a | b => True
        | c | d => False}
 
-/-- With or without the pulse there is exactly one consistent assignment. -/
 theorem same_solutions (pulse : Prop) (Y : Set Port) :
     reaction pulse Y = Y ↔ Y = report := by
   classical
@@ -202,9 +193,6 @@ theorem same_solutions (pulse : Prop) (Y : Set Port) :
       simp
     · exact Iff.rfl
 
-/-- At the empty input there is no first status to settle. Indeed,
-the all-off trial causes every output to disagree with the report
-except d, which changes under an all-on trial. -/
 theorem no_first (i : Port) : ¬ Forced (reaction False) report Set.univ i := by
   intro h
   have off := h ∅ (by simp)
@@ -222,7 +210,6 @@ theorem ungrounded (i : Port) : ¬ Grounded (reaction False) report i := by
   obtain ⟨j, _, hj⟩ := h Set.univ (Set.mem_univ i)
   exact no_first j hj
 
-/-- With the pulse, the order a,b,c,d suffices to justify every status. -/
 theorem grounded (i : Port) : Grounded (reaction True) report i := by
   classical
   intro U hi

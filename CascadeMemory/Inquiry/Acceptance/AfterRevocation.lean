@@ -15,8 +15,6 @@ namespace Cascade.Inquiry.Acceptance
 
 open Set Revocation
 
-/-- When no pair disappears, `P1 ⊆ P0`, and revocation has the effect of a widening of the open cases
-(`revocation_as_growth_iff`). -/
 theorem incomparable_iff_disappears {α ρ : Type*} (r : α → ρ) (J D K : Set α) (h : J ∩ D ⊆ K) :
     ¬ P1 r J D K ⊆ P0 r J D ∧ ¬ P0 r J D ⊆ P1 r J D K ↔ Disappears (P1 r J D K) (P0 r J D) := by
   rw [← disappears_iff_not_subset, and_iff_left_iff_imp, disappears_iff r J D K h, P1_eq r J D K h]
@@ -44,9 +42,6 @@ def ClosedInReliance : List GrantEvent → Prop
   | closeUp :: h => Standing h ∨ ClosedInReliance h
   | _ :: h => ClosedInReliance h
 
-/-- **The events do not fix whether revocation reaches work closed up in reliance.**  Under a rule that reads only
-whether the grant now stands, every breach is owed again; under one that also protects reliance, only those not closed
-up while the grant stood. -/
 theorem owed_after_revocation {α : Type*} (D : Set α) (h : α → List GrantEvent) (c : α) :
     (owed D {c | Standing (revoke :: h c)} c ↔ c ∈ D) ∧
     (owed D {c | Standing (revoke :: h c) ∨ ClosedInReliance (revoke :: h c)} c ↔

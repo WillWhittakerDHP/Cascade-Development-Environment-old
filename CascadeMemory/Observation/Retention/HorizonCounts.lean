@@ -5,11 +5,10 @@ import Mathlib.SetTheory.Cardinal.Finite
 # How many states a horizon tells apart
 
 Take the states that words of exactly `n` operations reach from one state, and call two of them alike when every word of
-at most `h` further operations gives them the same answer.  With `k` operations and `m` answers there are at most
-`k ^ n` classes, one for each word, and at most `m ^ q` with `q` the number of words of length at most `h`.  For each `n` and
-`h` the smaller of the two bounds is attained in the system whose states are tables of future answers, from a starting
-state chosen for that `n` and `h` (`classes_le`, `exists_classes_eq`).  The count for a given system depends on its law;
-for the evaporating trap, over all its states, it is `h + 2` (`Excursion.Hiding.TrapReadings.horizon_classes`).
+at most `h` further operations gives them the same answer.  With `k` operations and `m` answers, both finite, there are
+at most `k ^ n` classes and at most `m ^ q`, with `q` the number of words of length at most `h` (`classes_le`).  For
+each `n` and `h` the smaller of the two bounds is attained in the system whose states are tables of future answers, from
+a starting state chosen for that `n` and `h` (`exists_classes_eq`).
 -/
 
 set_option autoImplicit false
@@ -55,7 +54,6 @@ theorem classes_le (act : S → Op → S) (obs : S → O) (s : S) (n h : ℕ) :
   · rw [← Nat.card_fun]
     exact Finite.card_subtype_le _
 
-/-- A state here is its own table of future answers. -/
 theorem exists_classes_eq [Nonempty O] (n h : ℕ) :
     ∃ s, classes (S := List Op → O) (fun s o w => s (o :: w)) (fun s => s []) s n h =
       min (Nat.card Op ^ n) (Nat.card O ^ Nat.card {w : List Op // w.length ≤ h}) := by

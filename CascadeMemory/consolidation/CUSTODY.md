@@ -162,12 +162,10 @@ files: 19 ok, 1 failed. Verified by reading their `STATUS.json` files.
   (Cascade#5). They stay pinned unchanged. Their candidate failure is an item for the candidate edition (#481,
   adoption).
 
-## 5. Historical and pinned files
+## 5. Historical files
 
 - **History and controls.** `negative_controls.json` holds 4 controls and 2 history entries: Gen 9 `Cascade.lean`
   and `B007Bridge.lean`.
-- **Pinned sources.** `Pinned/BookIIIPreparation/` holds 10 pinned Book III sources (`PIN.json`, beside them since CE-38). These
-  are the imports of 7 files that reached outside the population. The tools leave `Pinned/` alone.
 - **Inherited sources.** `Inherited/` holds the inherited sources of the maintained subjects (§4 for A001).
 - **Removed transfer copy.** `COMMISSIONS/B3-A10/histories/Transfer.lean` and `TransferAccounts.lean` were
   removed. The original check stands at its pinned commit (#472 §4).

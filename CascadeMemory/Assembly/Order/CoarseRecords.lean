@@ -11,7 +11,7 @@ the record cannot be made up without a fine part that supports the pair (`certai
 one coarse value, as for a map or a partial map, and each recorded value has a fine part over it, the latter says that
 the coarse outside value is recorded and every fine part over it supports the pair (`certain_iff_of_functional`).  Such
 a record then settles the assembled family iff each pair with a recorded value that one part over the value supports is
-supported by all of them.
+supported by all of them (`settled_iff_of_functional`).
 -/
 
 set_option autoImplicit false
@@ -58,7 +58,7 @@ theorem certain_iff :
     exact h (Set.Subset.antisymm (fun z ⟨y, hy, hz⟩ => hy.1 z hz)
       fun z ⟨y, hy, hz⟩ => ⟨y, ⟨fun w hw => ⟨y, hy, hw⟩, hn y hy⟩, hz⟩)
 
-theorem certain_iff_of_functional (hf : Functional C₂) (hΓ : ∀ z ∈ Γ₂', ∃ y, C₂ y z) :
+theorem certain_iff_of_functional (hf : Relator.RightUnique C₂) (hΓ : ∀ z ∈ Γ₂', ∃ y, C₂ y z) :
     (∀ Γ₂, exImg C₂ Γ₂ = Γ₂' → (x', y') ∈ assembleThenC C₁ C₂ Γ₁ Γ₂ K) ↔
       y' ∈ Γ₂' ∧ ∀ y, C₂ y y' → Supports C₁ C₂ Γ₁ K x' y' y := by
   rw [certain_iff, ← not_iff_not, not_not]
@@ -72,8 +72,26 @@ theorem certain_iff_of_functional (hf : Functional C₂) (hΓ : ∀ z ∈ Γ₂'
     · subst e
       obtain ⟨y, hy, hn⟩ : ∃ y, C₂ y z ∧ ¬ Supports C₁ C₂ Γ₁ K x' z y := by
         by_contra! hn; exact h ⟨hz, hn⟩
-      exact ⟨y, ⟨fun w hw => hf y z w hy hw ▸ hz, hn⟩, hy⟩
+      exact ⟨y, ⟨fun w hw => hf hy hw ▸ hz, hn⟩, hy⟩
     · obtain ⟨y, hy⟩ := hΓ z hz
-      exact ⟨y, ⟨fun w hw => hf y z w hy hw ▸ hz, fun hs => e (hf y z y' hy hs.1)⟩, hy⟩
+      exact ⟨y, ⟨fun w hw => hf hy hw ▸ hz, fun hs => e (hf hy hs.1)⟩, hy⟩
+
+theorem settled_iff_of_functional (hf : Relator.RightUnique C₂) (hΓ : ∀ z ∈ Γ₂', ∃ y, C₂ y z) :
+    (∀ U V, exImg C₂ U = Γ₂' → exImg C₂ V = Γ₂' → assembleThenC C₁ C₂ Γ₁ U K = assembleThenC C₁ C₂ Γ₁ V K) ↔
+      ∀ x', ∀ y' ∈ Γ₂', ∀ y, Supports C₁ C₂ Γ₁ K x' y' y → ∀ y₁, C₂ y₁ y' → Supports C₁ C₂ Γ₁ K x' y' y₁ := by
+  constructor
+  · intro h x' y' hy' y hs
+    have hle : exImg C₂ (allPre C₂ Γ₂') = Γ₂' := Set.Subset.antisymm (fun z ⟨y, hy, hz⟩ => hy z hz) fun z hz =>
+      (hΓ z hz).imp fun y hy => ⟨fun w hw => hf hy hw ▸ hz, hy⟩
+    exact ((certain_iff_of_functional hf hΓ).1 fun U hU => h _ _ hle hU ▸
+      mem_assembleThenC_iff.2 ⟨y, fun w hw => hf hs.1 hw ▸ hy', hs⟩).2
+  · intro h
+    have key : ∀ U V, exImg C₂ U = Γ₂' → exImg C₂ V = Γ₂' →
+        assembleThenC C₁ C₂ Γ₁ U K ⊆ assembleThenC C₁ C₂ Γ₁ V K := by
+      rintro U V hU hV ⟨x', y'⟩ hp
+      obtain ⟨y, hy, hs⟩ := mem_assembleThenC_iff.1 hp
+      have hy' : y' ∈ Γ₂' := hU ▸ ⟨y, hy, hs.1⟩
+      exact (certain_iff_of_functional hf hΓ).2 ⟨hy', h x' y' hy' y hs⟩ V hV
+    exact fun U V hU hV => Set.Subset.antisymm (key U V hU hV) (key V U hV hU)
 
 end Cascade.Assembly.Order

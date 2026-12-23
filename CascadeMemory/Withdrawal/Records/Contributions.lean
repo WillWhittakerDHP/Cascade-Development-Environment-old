@@ -3,12 +3,13 @@ import CascadeMemory.Withdrawal.Records.Signature
 /-!
 # What an aggregate and its values with one contribution left out determine
 
-If the aggregate can be cancelled they determine every contribution (`eq_of_sum_erase`), so a record that serves one
-withdrawal by name keeps all of them.  For a join, leaving out `i` changes nothing exactly when the others already
-supply `x i` (`sup_erase_eq_iff`).  With appends only, the present answer is record enough (`countT_full_snoc`); a
-count takes `n + 1` values after `n` reports (`range_countT_full`), parity and "any" two once there is a report.  The
-record for "any" that serves one withdrawal also carries on through a new report (`sig_anyT_snoc`), which from the third
-report on adds one class, itself as sole witness (`sig_any_single`).
+A sum in a cancellative commutative monoid and its values with one contribution left out determine every contribution
+(`eq_of_sum_erase`).  For a join, leaving out `i` changes nothing exactly when the others already supply `x i`
+(`sup_erase_eq_iff`).  Appending a report changes the count of `true` reports by a function of the count and the report
+(`countT_full_snoc`), and the count takes the `n + 1` values up to `n` after `n` reports (`range_countT_full`), while
+"an odd number" and "some" take two once there is a report (`range_parity_full`, `range_anyT_full`).  The
+signature for "some report is `true`", with one withdrawal, before a new report determines, with the report, the one
+after it (`sig_anyT_snoc`).
 -/
 
 set_option autoImplicit false
@@ -52,5 +53,15 @@ theorem sig_anyT_snoc {x y : Fin n → Bool} (h : sig anyT x = sig anyT y) (b : 
     fun ⟨i, j, hij, hi, hj⟩ => ⟨i.castSucc, j.castSucc, by simpa using hij, by simpa using hi, by simpa using hj⟩
   obtain rfl | ⟨hx, hy⟩ := (sig_any_eq_iff x y).1 h
   exacts [rfl, (sig_any_eq_iff _ _).2 (.inr ⟨two hx, two hy⟩)]
+
+theorem range_parity_full (hn : 1 ≤ n) : Set.range (fun x : Fin n → Bool => parity (full x)) = Set.univ := by
+  have h (m : ℕ) (hm : m ≤ n) : decide (m % 2 = 1) ∈ Set.range fun x : Fin n → Bool => parity (full x) := by
+    obtain ⟨x, hx⟩ : m ∈ Set.range fun x : Fin n → Bool => countT (full x) := by rw [range_countT_full]; exact hm
+    exact ⟨x, by simp only at hx; simp only [parity]; rw [hx]⟩
+  exact Set.eq_univ_of_forall (Bool.forall_bool.2 ⟨h 0 (by omega), h 1 hn⟩)
+
+theorem range_anyT_full (hn : 1 ≤ n) : Set.range (fun x : Fin n → Bool => anyT (full x)) = Set.univ :=
+  Set.eq_univ_of_forall (Bool.forall_bool.2 ⟨⟨fun _ => false, by simp [anyT, full]⟩,
+    ⟨fun _ => true, decide_eq_true ⟨⟨0, hn⟩, rfl⟩⟩⟩)
 
 end Cascade.Withdrawal.Signature

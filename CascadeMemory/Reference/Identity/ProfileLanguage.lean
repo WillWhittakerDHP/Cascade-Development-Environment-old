@@ -6,9 +6,9 @@ import CascadeMemory.Reference.Identity.BearerAccounts
 
 `merge f W` redirects every referent through a map `f` that keeps existence, attribute values and structural facts of
 every bearer.  Formulas without `refIs` and `coref` keep their truth values, also when they call laws whose bodies are
-such formulas (`merge_iff`).  Admissibility is kept if moreover the redirected referents are among the candidates
-and the constraints lie in the fragment (`merge_admissible`); a referent sent outside its candidate list is not
-admitted (`merge_not_admissible`).
+such formulas (`merge_iff`).  Admissibility is kept if moreover the redirected referents are among the candidates and
+the constraints lie in the fragment (`merge_admissible`); a referent sent outside its candidate list is not admitted
+(`merge_not_admissible`).  Such a redirection need not be a renaming of bearers (`merge_not_biso`).
 -/
 
 set_option autoImplicit false
@@ -38,8 +38,6 @@ section Congr
 
 variable {A A' : Atoms} {W W' : World} {n : ℕ} {P : Fml → Prop}
 
-/-- Interpretations whose descriptions have referents of the same profiles agree on every formula whose tests of
-bearers themselves they agree on. -/
 theorem fsemA_congr (hprof : ∀ d, (W'.ref d).map (profile A' W') = (W.ref d).map (profile A W))
     (hex : ∀ b, P (.exists_ b) → W'.ex b = W.ex b)
     (href : ∀ t b, P (.refIs t b) → ∀ d, W'.ref d = some b ↔ W.ref d = some b)
@@ -104,7 +102,6 @@ theorem profile_merge (hf : ProfilePreserving A W f) (d : ℕ) :
     simp [profile, merge, hf.val, hf.constituent, hf.member, hf.inComponent, hf.reaches]
   rw [merge, Option.map_map]; exact congrArg (Option.map · _) this
 
-/-- `merge_invariant` with law calls. -/
 theorem merge_iff (hf : ProfilePreserving A W f) (n : ℕ) {L : List Law} (hL : ∀ lw ∈ L, TokenAtoms NoRefEq lw.body)
     (env : List ℕ) {φ : Fml} (hφ : TokenAtoms NoRefEq φ) :
     fsemA A n (merge f W) L env φ ↔ fsemA A n W L env φ :=
@@ -124,7 +121,6 @@ theorem merge_admissible {I : InputA} (hf : ProfilePreserving A W f) (hdom : ∀
     have := h.rep r hr
     cases hp : I.policyOf r.source <;> rw [hp] at this <;> simp_all [reportHolds, merge, hf.val]
 
-/-- Bearers 0 and 1 have one profile, only bearer 1 is a candidate, and 1 is redirected to 0. -/
 theorem merge_not_admissible :
     let I : InputA := ⟨1, [[some 1]], [], [], [], []⟩
     let W : World := ⟨fun d => if d = 0 then some 1 else none, fun _ => true, fun _ _ => false⟩
@@ -135,8 +131,6 @@ theorem merge_not_admissible :
   · have := h.dom 0
     simp [InputA.candOf, merge, toFirst] at this
 
-/-- Agreement on the fragment does not give a bearer renaming: `merge_iff` applies to this redirection
-(`twin_profiles`). -/
 theorem merge_not_biso : ¬ BIso (twin 1) (merge toFirst (twin 1)) := by
   rintro ⟨σ, hσ, href, -⟩
   have h0 := href 0

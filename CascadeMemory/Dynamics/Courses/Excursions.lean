@@ -1,29 +1,30 @@
 import Mathlib.Tactic
 import CascadeMemory.Dynamics.Runs.Returns
 
-open Cascade.Dynamics.Runs (LTS Run Run.cons Run.nil)
+open Cascade.Dynamics.Bisimulation (LTS)
+open Cascade.Dynamics.Runs (Run Run.cons Run.nil)
 
 /-!
-# Courses between observed endpoints: elapsed time, repeatability, and revised evidence
+# Courses between observed endpoints: elapsed time, repeatability and evidence
 
 1. **Known elapsed time.**  Every lawful course of exactly `n` steps from `x` to `z` stays in `C`
    iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
-   The untimed criterion (`Runs.between_iff`) is its union over `n`.  Elapsed time can warrant
-   persistence that the untimed law leaves open (`Examples.Valve.one_tick_persists`,
-   `Examples.Valve.two_ticks_open`) and can force an excursion (`Examples.AlternatingLaw.two_ticks_forced`).
+   For a valve free to open or close at each tick, being closed at two inspections one tick apart gives
+   persistence, and two ticks apart does not (`Examples.Valve.one_tick_persists`, `Examples.Valve.two_ticks_open`).
+   For a mechanism that changes at every tick, the first is impossible and the second forces an excursion
+   (`Examples.AlternatingLaw.one_tick_impossible`, `Examples.AlternatingLaw.two_ticks_forced`).
 2. **A witnessed excursion and its repetition.**  A word *permits* a passage out of `C` and back
    when some course along it makes the passage, and *forces* it when it can be applied and every
-   course along it (not every endpoint) leaves `C` and ends in `C`.  Under a deterministic law a
+   course along it leaves `C` and ends in `C`.  Under a deterministic law a
    permitted passage is forced (`det_permits_forces`); under a relation it may only be permitted
    (`Examples.Stiction.permits_not_forces`).  A passage permitted at `x` is permitted at any `z` simulating
-   `x` respecting `C` (`permits_of_sim`), in particular after a full return; a return of the class
-   `C` alone does not suffice (`Examples.ClassReturn.class_return_blocks`).
-3. **Evidence, designation and an independent ground.**  An answer is possible when some admissible
-   history meeting the evidence has it, warranted when such histories exist and all have it.
-   Re-attributing one reading to another bearer acts, for the first bearer, as removing that report
-   (`Evidence.redesignate_removes_warrant`); a law-backed report preserves the return
-   (`Evidence.independent_ground`).  Every history the inquiry considers is a completed course; only the
-   family changes.
+   `x` respecting `C` (`permits_of_sim`).  A return of the class `C` alone does not suffice
+   (`Examples.ClassReturn.class_return_blocks`).
+3. **Evidence.**  An answer is possible when some admissible history meeting the evidence has it, warranted when such
+   histories exist and all have it.  For the valve of `Evidence`, two closed readings warrant the return and not the
+   course between (`Evidence.readings_warrant_return`), and one reading alone leaves the return possible and
+   unwarranted (`Evidence.redesignate_removes_warrant`).  The report that no command was given warrants the return, and
+   with one closed reading the course (`Evidence.independent_ground`, `Evidence.command_report_warrants_course`).
 -/
 
 set_option autoImplicit false
@@ -41,7 +42,6 @@ def PathIn (n : ℕ) (s : ℕ → X) : Prop := ∀ k < n, R (s k) (s (k + 1))
 /-- `y` is reachable from `x` in exactly `n` steps. -/
 def ReachIn (n : ℕ) (x y : X) : Prop := ∃ s : ℕ → X, s 0 = x ∧ s n = y ∧ PathIn R n s
 
-/-- **The excursion test with known elapsed time.** -/
 theorem timed_between_iff (C : X → Prop) (n : ℕ) (x z : X) :
     (∀ s : ℕ → X, s 0 = x → s n = z → PathIn R n s → ∀ k ≤ n, C (s k)) ↔
       ¬ ∃ k y, k ≤ n ∧ ¬ C y ∧ ReachIn R k x y ∧ ReachIn R (n - k) y z := by
@@ -91,13 +91,11 @@ namespace Examples.Valve
 
 def R : Bool → Bool → Prop := fun _ _ => True
 
-/-- Closed at two inspections one tick apart: it was closed throughout. -/
 theorem one_tick_persists :
     ∀ s : ℕ → Bool, s 0 = false → s 1 = false → PathIn R 1 s → ∀ k ≤ 1, s k = «false» := by
   intro s h0 h1 _ k hk
   interval_cases k <;> assumption
 
-/-- Two ticks apart: it may have opened and closed again (and may have stayed closed). -/
 theorem two_ticks_open :
     (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s ∧ s 1 = true) ∧
     (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s ∧ s 1 = false) :=
@@ -111,12 +109,10 @@ namespace Examples.AlternatingLaw
 
 def R : Bool → Bool → Prop := fun x y => y = !x
 
-/-- Closed at both inspections one tick apart is impossible (the endpoint field is empty). -/
 theorem one_tick_impossible : ¬ ∃ s : ℕ → Bool, s 0 = false ∧ s 1 = false ∧ PathIn R 1 s := by
   rintro ⟨s, h0, h1, hp⟩
   have := hp 0 (by omega); rw [h0, h1] at this; exact absurd this (by simp [R])
 
-/-- Two ticks apart, a course exists and every course opened in between. -/
 theorem two_ticks_forced :
     (∃ s : ℕ → Bool, s 0 = false ∧ s 2 = false ∧ PathIn R 2 s) ∧
     ∀ s : ℕ → Bool, s 0 = false → s 2 = false → PathIn R 2 s → s 1 = «true» := by
@@ -139,17 +135,16 @@ def Permits (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
 /-- A run along `w` every present of which lies in `C`. -/
 inductive RunIn (S : LTS X L) (C : X → Prop) : X → List L → X → Prop
   | nil {x : X} : C x → RunIn S C x [] x
-  | cons {x y z : X} {a : L} {w : List L} : C x → S.step x a y → RunIn S C y w z →
+  | cons {x y z : X} {a : L} {w : List L} : C x → S.step a x y → RunIn S C y w z →
       RunIn S C x (a :: w) z
 
 /-- The word **forces** the passage: it can be applied, and every course along it (not merely every
 endpoint) leaves `C`, and every course ends in `C`.  Only courses that spend the whole word count: one that blocks
-earlier is ignored (`ForcesMax` in `ConditionTraces.lean` counts it).  Under a total law none blocks and the two
-agree. -/
+earlier is ignored (`ForcesMax` in `ConditionTraces.lean` counts it). -/
 def Forces (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
   (∃ z, Run S x w z) ∧ (∀ z, Run S x w z → C z) ∧ ¬ ∃ z, RunIn S C x w z
 
-def Deterministic (S : LTS X L) : Prop := ∀ x a y y', S.step x a y → S.step x a y' → y = y'
+def Deterministic (S : LTS X L) : Prop := ∀ x a y y', S.step a x y → S.step a x y' → y = y'
 
 theorem run_unique {S : LTS X L} (hS : Deterministic S) {x z z' : X} {w : List L}
     (h : Run S x w z) (h' : Run S x w z') : z = z' := by
@@ -178,7 +173,6 @@ theorem RunIn.prefix {S : LTS X L} {C : X → Prop} {x z : X} {u v : List L}
       obtain ⟨y, hy, hc⟩ := ih hr
       exact ⟨y, Run.cons hs hy, hc⟩
 
-/-- **Under a deterministic law a permitted passage is forced.** -/
 theorem det_permits_forces {S : LTS X L} (hS : Deterministic S) {C : X → Prop} {x : X}
     {w : List L} (h : Permits S C x w) : Forces S C x w := by
   obtain ⟨u, v, y, z, rfl, hu, hy, hv, hz⟩ := h
@@ -189,7 +183,7 @@ theorem det_permits_forces {S : LTS X L} (hS : Deterministic S) {C : X → Prop}
 
 /-- A simulation that respects `C`. -/
 def IsSim (S : LTS X L) (C : X → Prop) (r : X → X → Prop) : Prop :=
-  (∀ x z, r x z → (C x ↔ C z)) ∧ ∀ x z a x', r x z → S.step x a x' → ∃ z', S.step z a z' ∧ r x' z'
+  (∀ x z, r x z → (C x ↔ C z)) ∧ ∀ x z a x', r x z → S.step a x x' → ∃ z', S.step a z z' ∧ r x' z'
 
 theorem sim_run {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSim S C r) {x z x' : X}
     {w : List L} (hxz : r x z) (h : Run S x w x') : ∃ z', Run S z w z' ∧ r x' z' := by
@@ -200,8 +194,6 @@ theorem sim_run {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSi
     obtain ⟨z', hrun, hr'⟩ := ih hr₁
     exact ⟨z', Run.cons hs' hrun, hr'⟩
 
-/-- **A passage permitted at `x` is permitted at any `z` that simulates `x` respecting `C`.**
-Equality is such a simulation, so a full return re-permits every witnessed passage. -/
 theorem permits_of_sim {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSim S C r)
     {x z : X} {w : List L} (hxz : r x z) (h : Permits S C x w) : Permits S C z w := by
   obtain ⟨u, v, y, e, rfl, hu, hy, hv, he⟩ := h
@@ -214,7 +206,7 @@ end Repeat
 /-! A sticking valve (`false` closed): a pulse may open a closed valve or leave it closed. -/
 namespace Examples.Stiction
 
-def S : LTS Bool Unit := ⟨fun x _ y => x = true → y = false⟩
+def S : LTS Bool Unit := ⟨fun _ x y => x = true → y = false⟩
 
 theorem permits_not_forces :
     Permits S (fun b => b = false) false [(), ()] ∧
@@ -230,7 +222,7 @@ end Examples.Stiction
 /-! A valve that seizes: new and closed (0), open (1), closed and seized (2). -/
 namespace Examples.ClassReturn
 
-def S : LTS (Fin 3) Unit := ⟨fun x _ y => (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 2)⟩
+def S : LTS (Fin 3) Unit := ⟨fun _ x y => (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 2)⟩
 def C : Fin 3 → Prop := fun x => x ≠ 1
 
 instance : DecidablePred C := fun x => by unfold C; infer_instance
@@ -240,8 +232,6 @@ theorem from_two {u : List Unit} {y : Fin 3} (h : Run S 2 u y) : y = 2 := by
   | nil => rfl
   | cons hs _ => rcases hs with ⟨h, -⟩ | ⟨h, -⟩ <;> exact absurd h (by decide)
 
-/-- **The passage was witnessed and the class `closed` returned, yet the passage is not permitted
-again by any word.**  The full present did not return (0 ≠ 2). -/
 theorem class_return_blocks :
     Permits S C 0 [(), ()] ∧ C 0 ∧ C 2 ∧ (0 : Fin 3) ≠ 2 ∧ ∀ w, ¬ Permits S C 2 w := by
   refine ⟨⟨[()], [()], 1, 2, rfl, Run.cons (Or.inl ⟨rfl, rfl⟩) (Run.nil _), fun h => h rfl,
@@ -251,9 +241,9 @@ theorem class_return_blocks :
 
 end Examples.ClassReturn
 
-/-! ## 3. Evidence, designation and an independent ground -/
+/-! ## 3. Evidence -/
 
-/-! The valve's log.  A history is the valve's position at occasions 0, 1, 2 (`false` closed) and
+/-! A history is the valve's position at occasions 0, 1, 2 (`false` closed) and
 whether it was commanded in the interval; the law: uncommanded, it holds its position. -/
 namespace Evidence
 
@@ -274,9 +264,9 @@ def Fam (ev : List Rep) (h : H) : Prop := Adm h ∧ ∀ r ∈ ev, Sat h r
 def Possible (ev : List Rep) (Q : H → Prop) : Prop := ∃ h, Fam ev h ∧ Q h
 def Warranted (ev : List Rep) (Q : H → Prop) : Prop := (∃ h, Fam ev h) ∧ ∀ h, Fam ev h → Q h
 
-/-- Same condition at the two inspections (an endpoint question). -/
+/-- The same position at occasions 0 and 2. -/
 def Ret (h : H) : Prop := h.1 0 = h.1 2
-/-- Closed throughout (a question about the course). -/
+/-- Closed at all three occasions. -/
 def Stayed (h : H) : Prop := h.1 0 = false ∧ h.1 1 = false ∧ h.1 2 = false
 
 instance (h : H) : Decidable (Adm h) := by unfold Adm; infer_instance
@@ -285,28 +275,20 @@ instance (ev : List Rep) (h : H) : Decidable (Fam ev h) := by unfold Fam; infer_
 instance (h : H) : Decidable (Ret h) := by unfold Ret; infer_instance
 instance (h : H) : Decidable (Stayed h) := by unfold Stayed; infer_instance
 
-/-- Both readings attributed to this valve warrant the return, but not the course between. -/
 theorem readings_warrant_return :
     Warranted [.closed0, .closed2] Ret ∧ ¬ Warranted [.closed0, .closed2] Stayed ∧
       Possible [.closed0, .closed2] Stayed := by
   unfold Warranted Possible; decide
 
-/-- **Re-attributing the second reading to another valve removes the warrant for this valve's
-return** while leaving it possible.  The reading still stands, as evidence about the other valve. -/
 theorem redesignate_removes_warrant :
     ¬ Warranted [.closed0] Ret ∧ Possible [.closed0] Ret := by
   unfold Warranted Possible; decide
 
-/-- **An independent, law-backed ground preserves the conclusion** through the same
-re-attribution, and even warrants the course; with no reading at all it still warrants sameness
-of condition, though not which condition. -/
 theorem independent_ground :
     Warranted [.closed0, .noCommand] Ret ∧ Warranted [.closed0, .noCommand] Stayed ∧
       Warranted [.noCommand] Ret ∧ ¬ Warranted [.noCommand] Stayed := by
   unfold Warranted; decide
 
-/-- The command report is what warrants the course; without it the readings warrant only the
-return. -/
 theorem command_report_warrants_course :
     Warranted [.closed0, .closed2, .noCommand] Stayed ∧ ¬ Warranted [.closed0, .closed2] Stayed := by
   unfold Warranted; decide

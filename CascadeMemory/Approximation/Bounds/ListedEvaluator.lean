@@ -2,13 +2,14 @@ import Cascade.Approximation
 
 /-!
 # The listed evaluator reports more than the verdict class
+
+Between the lists `[0, 1]` and `[0, 1, 2]` every intermediate family is underdetermined, and `evalBounds` returns the
+two lists, which differ in whether the third answer is possible (`class_fixed_field_open`).
 -/
 namespace Cascade.Approximation.Bounds.ListedEvaluator
 
 open Cascade.Approximation Cascade.Answer
 
-/-- Every intermediate family is underdetermined, yet `evalBounds` returns two different answer lists: whether the third
-answer is possible is unsettled. -/
 theorem class_fixed_field_open :
     evalBounds ([0, 1] : List (Fin 3)) [0, 1, 2] id = .between [0, 1] [0, 1, 2] ∧
       ∀ G, Bounds (setOf ([0, 1] : List (Fin 3))) G (setOf [0, 1, 2]) →

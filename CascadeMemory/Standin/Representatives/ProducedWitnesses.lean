@@ -3,17 +3,15 @@ import CascadeMemory.Representatives.Verdicts.Instances.DisjointUnion
 import CascadeMemory.Standin.Representatives.WitnessFamilies
 
 /-!
-# Using a produced witness
+# Singleton witness families and members of every witness family
 
 A single member is a witness family iff it decides the class (`witness_singleton_iff`).  For the interpretations
 satisfying a set of clauses that are Horn along the opposite of an orientation, the greatest member along the
 orientation is a witness family for the oriented formulas, and stays one after any oriented evidence that is possible
 (`dualHorn_witness_inter`).
 
-A follow-up may use the witness itself.  Every witness family for `Qs` contains a member satisfying `p` iff some question
-of `Qs` is possible in the family and implies `p` there (`forall_witness_iff`).  With `p` the conjunction of a question,
-a new constraint and a follow-up question, this is when the follow-up can be answered yes from whichever witnesses were
-produced.
+Every witness family for `Qs` contains a member satisfying `p` iff some question of `Qs` is possible in the family and
+implies `p` there (`forall_witness_iff`).
 -/
 
 set_option autoImplicit false

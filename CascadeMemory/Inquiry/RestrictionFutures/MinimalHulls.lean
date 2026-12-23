@@ -4,10 +4,11 @@ import Mathlib.Order.SupClosed
 /-!
 # Minimal evidence hulls of obstructions
 
-For an evidence class closed under intersection, containing the whole carrier and with no infinite strictly
-descending chain (a finite class, for instance), the minimal hulls of the obstructions inside a family
-determine its restriction futures, for a downward-closed issue and obstruction-complete families
-(`rfutRep_iff_minHulls_eq`).  Closure under intersection alone does not suffice (`minHulls_not_complete`).
+For an evidence class closed under intersection, containing the whole carrier and with no infinite strictly descending
+chain (a finite class, for instance), the minimal hulls of the obstructions inside a family determine its restriction
+futures, for a downward-closed issue and obstruction-complete families (`rfutRep_iff_minHulls_eq`).  Closure under all
+intersections alone does not suffice, even for a partition issue with some answer: the hulls can descend without a
+minimal one (`minHulls_not_complete`).
 -/
 
 set_option autoImplicit false
@@ -78,8 +79,6 @@ theorem rfutRep_iff_minHulls_eq {C : Set (Set W)} [WellFoundedLT C] (hC : InfClo
 /-- The empty set and the tails `{(m, b) | n ≤ m}` of `ℕ × Bool`. -/
 def tails : Set (Set (ℕ × Bool)) := insert ∅ (Set.range fun n => {w | n ≤ w.1})
 
-/-- `tails` is closed under all intersections and `partIssue Prod.snd` is finitary, but the hulls of the
-obstructions in `univ` descend without a minimal one, as if there were no obstruction. -/
 theorem minHulls_not_complete :
     (∀ D ⊆ tails, ⋂₀ D ∈ tails) ∧
       minHulls tails (partIssue Prod.snd) Set.univ = minHulls tails (partIssue Prod.snd) ∅ ∧

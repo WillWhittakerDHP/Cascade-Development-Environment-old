@@ -4,12 +4,15 @@ import Mathlib.Data.Fin.VecNotation
 /-!
 # Nestings with shared nodes, over signature cells
 
-A nested classification whose nodes may have several parents, presented with one atomic cell for each signature realized by
-a listed bearer.  Every node keeps the meaning it has in a tree (`leaf_meaning`, `union_meaning`, `asp_meaning`,
-`asp_nonempty_iff`).  The organization is well formed iff no two children of an aspect node have a common bearer or a common
-strict descendant (`wellFormed_iff`); repetitions in the listing do not matter.  A tree
-(`NestedClassification.NSpec`) with its cells replaced this way keeps every node's meaning and constituents, and is well
-formed iff `NoShare`, without `Nodup` (`NSpec.signed_wellFormed_iff`).
+A nested classification whose nodes may have several parents, presented with one atomic cell for each signature realized
+by a listed bearer.  `leaf_meaning`, `union_meaning`, `asp_meaning` and `asp_nonempty_iff` give the meaning of every
+node.  The organization is well formed iff no two children of an aspect node have a common bearer or a common strict
+descendant (`wellFormed_iff`), whatever the repetitions in the listing.  A class shared by two aspect nodes is
+admissible below a class node, and not when the two are components of one product (`sharedClass_wellFormed`).
+
+A tree (`NestedClassification.NSpec`) with its bearer cells replaced by signature cells keeps every node's meaning
+(`NSpec.signed_meaning_iff`) and constituents (`NSpec.signed_constituent_iff`), and is well formed iff `NoShare`,
+without `Nodup` (`NSpec.signed_wellFormed_iff`).
 -/
 
 set_option autoImplicit false
@@ -38,8 +41,8 @@ def sig (b : ℕ) : List (Fin m) := (List.finRange m).filter fun l => S.kind l =
 /-- The signatures of the listed bearers, without repetition. -/
 def sigs : List (List (Fin m)) := (S.bs.map S.sig).dedup
 
-/-- The presentation: the nodes, then one cell per realized signature, below exactly the leaves in it.  The children of an
-aspect node are its components. -/
+/-- The presentation: the nodes, then one cell per realized signature, below exactly the leaves in it.  The children
+of an aspect node are its components. -/
 def H : FinHigraph (m + S.sigs.length) where
   sub := Fin.addCases
     (fun i => if S.kind i = .leaf then
@@ -193,7 +196,8 @@ theorem wellFormed_iff : S.org.wellFormed = true ↔ S.Separated := by
     have hs : ∀ {w}, w ∈ S.ch i → S.node w ∈ S.H.sub (S.node i) := fun hw =>
       S.mem_sub_node.2 (.inl ⟨_, ⟨by simp [hi], hw⟩, rfl⟩)
     have := h _ _ (hs hy) _ (hs hz) (by simpa [S.comp_node, hi, Fin.ext_iff] using hyz)
-    refine ⟨fun b hb hb' => ?_, fun a ha ha' => this (S.node a) (hd.2 (S.subPlus_node.2 ha)) (hd.2 (S.subPlus_node.2 ha'))⟩
+    refine ⟨fun b hb hb' => ?_,
+      fun a ha ha' => this (S.node a) (hd.2 (S.subPlus_node.2 ha)) (hd.2 (S.subPlus_node.2 ha'))⟩
     obtain ⟨k, hk⟩ := S.exists_cell hb.1
     exact this (S.cell k) (hd.2 ((S.subPlus_cell hb.1 hk.symm).2 hb)) (hd.2 ((S.subPlus_cell hb.1 hk.symm).2 hb'))
   · intro h x y hy z hz hc a ha ha'
@@ -245,7 +249,6 @@ theorem leaf_meaning {i : Fin m} (hi : S.kind i = .leaf) (v : Value ℕ) :
     have hs : S.cell k ∈ S.H.sub (S.node i) := S.mem_sub_node.2 (.inr ⟨k, hi, hk ▸ S.mem_sig.2 ⟨hi, ht⟩, rfl⟩)
     exact .union (List.ne_nil_of_mem hs) hp hs (.atom (S.sub_cell k) (S.mem_μ_cell.2 ⟨hb, hk.symm⟩))
 
-/-- A class node, and an aspect node with fewer than two children, means the union of its children's meanings. -/
 theorem union_meaning {i : Fin m} (hl : S.kind i ≠ .leaf) (hi : S.kind i = .asp → (S.ch i).length ≤ 1) (v : Value ℕ) :
     OrdMeans S.H S.μ (S.node i) v ↔ ∃ j ∈ S.ch i, OrdMeans S.H S.μ (S.node j) v := by
   have hp : S.H.partitioned (S.node i) = false := by
@@ -278,7 +281,6 @@ theorem asp_meaning {i : Fin m} (hi : S.kind i = .asp) (h2 : 2 ≤ (S.ch i).leng
     exact ⟨fun h => Fin.ext h.2, by rintro rfl; exact ⟨⟨j, hj, rfl⟩, rfl⟩⟩
   simp [this]
 
-/-- Annihilation with its converse: a product of at least two components is inhabited iff every component is. -/
 theorem asp_nonempty_iff {i : Fin m} (hi : S.kind i = .asp) (h2 : 2 ≤ (S.ch i).length) :
     (∃ v, OrdMeans S.H S.μ (S.node i) v) ↔ ∀ j ∈ S.ch i, ∃ v, OrdMeans S.H S.μ (S.node j) v := by
   have := OptionalComponents.hprod_nonempty_iff ((S.ch i).map fun j => OrdMeans S.H S.μ (S.node j))
@@ -287,8 +289,8 @@ theorem asp_nonempty_iff {i : Fin m} (hi : S.kind i = .asp) (h2 : 2 ≤ (S.ch i)
   simp only [S.asp_meaning hi h2]
   exact ⟨fun ⟨_, vs, _, h⟩ => ⟨vs, h⟩, fun ⟨vs, h⟩ => ⟨_, vs, rfl, h⟩⟩
 
-/-- Two aspect nodes, `1` and `2`, share the class node `3`, which holds `10`; the leaves `4` and `5` hold `20` and `30`.
-The root is of the given kind. -/
+/-- Two aspect nodes, `1` and `2`, share the class node `3`, which holds `10`; the leaves `4` and `5` hold `20` and
+`30`.  The root is of the given kind. -/
 def sharedClass (k : Kind) : Nesting 7 where
   kind := ![k, .asp, .asp, .cls, .leaf, .leaf, .leaf]
   ch := ![[1, 2], [3, 4], [3, 5], [6], [], [], []]
@@ -297,7 +299,6 @@ def sharedClass (k : Kind) : Nesting 7 where
   test l b := (l == 4 && b == 20) || (l == 5 && b == 30) || (l == 6 && b == 10)
   bs := [10, 20, 30]
 
-/-- A class under two aspect nodes is admissible below a class node, and not when the two are components of one product. -/
 theorem sharedClass_wellFormed :
     (sharedClass .cls).org.wellFormed = true ∧ (sharedClass .asp).org.wellFormed = false := by decide +kernel
 
@@ -344,7 +345,6 @@ theorem signed_below {i : Fin S.m} {b : ℕ} : S.signed.Below i b ↔ S.Below i 
   · rintro ⟨l, h, h1, h2⟩; exact ⟨l, S.signed_star.1 h, l.2, h1, h2⟩
   · rintro ⟨l, h, hl, h1, h2⟩; exact ⟨⟨l, hl⟩, S.signed_star.2 h, h1, h2⟩
 
-/-- With signature cells `Nodup` drops out of the criterion. -/
 theorem signed_wellFormed_iff : S.signed.org.wellFormed = true ↔ S.NoShare := by
   rw [Nesting.wellFormed_iff]
   constructor
@@ -361,7 +361,8 @@ theorem signed_wellFormed_iff : S.signed.org.wellFormed = true ↔ S.NoShare := 
     have hN : ∀ w : Fin S.m, w.val < S.N := fun w => by unfold N; omega
     have hk : S.kind i ≠ .leaf := by rw [show S.kind i = .asp from hi]; decide
     refine S.no_shared_tree (x := ⟨i, hN i⟩) (y := ⟨y, hN y⟩) (z := ⟨z, hN z⟩) (a := ⟨a, hN a⟩) ?_ ?_
-      (fun e => hyz (Fin.ext (congrArg (fun w : Fin S.N => w.val) e))) a.2 ((S.subStar_iff_tstar a.2).2 (S.signed_star.1 ha.to_reflTransGen))
+      (fun e => hyz (Fin.ext (congrArg (fun w : Fin S.N => w.val) e))) a.2
+      ((S.subStar_iff_tstar a.2).2 (S.signed_star.1 ha.to_reflTransGen))
       ((S.subStar_iff_tstar a.2).2 (S.signed_star.1 ha'.to_reflTransGen))
     all_goals rwa [S.mem_sub, S.subN_nonleaf i.2 hk]
 

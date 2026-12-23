@@ -10,21 +10,23 @@ open Cascade.Examples.Supplied (Ione)
 
 
 /-!
-# critic-1 · B1-A01 adverse witnesses
+# Description-level witnesses about policies, declaration and scope
 
-* `C1b`: when `ifDenotes` and `strict` differ, questions about *another* description, and about a
-  bearer named by token, gain the answer `no` under `ifDenotes`.
-* `C3`: an undeclared description and a declared twin whose only candidate is *nothing* are told
-  apart by the semantics itself (and answered by the procedure), through quantification over
-  declared descriptions; and the semantics reads an unbound variable as description 0, which the
-  procedure refuses.
-* `C4`: the token-renaming countermodel's inputs and question are well formed and in scope.
+* A question about another description than the one reported on, and one about a bearer named by token, can have the
+  answer `no` under `ifDenotes` and not under `strict` (`C1b_other_description`, `C1b_bearer_token`).
+* An undeclared description and a declared one whose only candidate is nothing are told apart by the semantics and by
+  the procedure, through quantification over declared descriptions (`undeclared_vs_declared_nothing_distinguished`).
+  The semantics reads an unbound variable as description 0 (`semantic_unbound_var`), and the procedure refuses it
+  (`run_unbound_var_refused`).
+* The inputs `Iat 0` and `Iat 1` of `Reference/Tokens/Identification.lean`, which differ only in the bearer token and
+  get different verdicts under one supplier (`Tokens.partial_renaming_changes_answer`), are well formed and their
+  question is in scope (`renaming_inputs_in_scope`).
 -/
 
 namespace Cascade.Reference.Evaluator.DescriptionWitnesses
 open Cascade Cascade.Reference
 
-/-! ## C1b -/
+/-! ## Another description, and a bearer token -/
 
 /-- d0 : candidates [bearer 0, nothing]; d1 : candidates [bearer 0]; one report by source 0 on d0. -/
 def K (p : Policy) : InputA := ⟨2, [[some 0, none], [some 0]], [⟨0, 0, 0, true⟩], [(0, p)], [], []⟩
@@ -74,14 +76,9 @@ theorem C1b_bearer_token (A : Atoms) :
     have he := hW.exist 0 0 (by simp [K1]) hb
     simp [answerOfA, qEx0, fsemA, he] at hA
 
-/-! ## C3 -/
+/-! ## Undeclared, and declared with nothing as only candidate -/
 
-/- The inputs `Ione` (adopted) and `I1`, the decider `D0` and `adm_I1` are those of
-`Reference/Refusal/Guards.lean`, the file under review; the world is `Wat 0` of
-`Reference/Tokens/Identification.lean`, admissible for `Ione` (which is `Iat 0`) by `adm_Wat A 0`.
--/
-
-/-- "Does some declared description fail to denote?" — mentions no description literal. -/
+/-- Whether some declared description fails to denote; no description is named. -/
 def qAll : Question := ⟨.tt, .someQ .tt (.not (.denotes (.v 0)))⟩
 
 theorem ans0 {A : Atoms} {W : World} (h : AdmissibleA A Ione W) : answerOfA A Ione qAll W = .no := by
@@ -113,8 +110,6 @@ theorem sem1 (A : Atoms) : semanticAnswerA A I1 qAll = .determined .yes := by
     · rintro ⟨W, hW, rfl⟩; rw [ans1 hW]; rfl)]
   rfl
 
-/-- **The semantics, and the procedure without refusing, distinguish "never declared" from
-"declared, candidates [nothing]"**: the twin changes `nDesc`, hence every quantifier's range. -/
 theorem undeclared_vs_declared_nothing_distinguished :
     (∀ A, semanticAnswerA A Ione qAll = .determined .no) ∧
     (∀ A, semanticAnswerA A I1 qAll = .determined .yes) ∧
@@ -126,12 +121,9 @@ theorem undeclared_vs_declared_nothing_distinguished :
   · rw [Supplied.run_eq_semanticAnswerA I1 D0 (Decider.decides_toAtoms D0) qAll (by decide)
       (by decide), sem1]
 
-/-- A free variable; the literal it defaults to is the adopted `Cascade.qDen`
-(`⟨.tt, .denotes (.d 0)⟩`). -/
+/-- A free variable. -/
 def qV : Question := ⟨.tt, .denotes (.v 0)⟩
 
-/-- **Third convention**: for every input and supplier, the semantics reads an unbound variable
-as description 0 — the same verdict as the literal question. -/
 theorem semantic_unbound_var (A : Atoms) (I : InputA) :
     semanticAnswerA A I qV = semanticAnswerA A I qDen := by
   have e : answerOfA A I qV = answerOfA A I qDen := funext fun W => by
@@ -147,9 +139,8 @@ theorem run_literal_answered :
     ∃ v, Supplied.run Ione D0 (.polar qDen) none = .verdict v :=
   Supplied.run_complete _ _ _ (by decide) (by decide)
 
-/-! ## C4 -/
+/-! ## The renamed inputs are in scope -/
 
-/-- Both renamed inputs are well formed and the question is in scope (one declared whole). -/
 theorem renaming_inputs_in_scope :
     Supplied.checkWF (Iat 0) 1 = true ∧ Supplied.checkWF (Iat 1) 1 = true ∧
     Supplied.checkQ (Iat 0) 1 qC = true ∧ Supplied.checkQ (Iat 1) 1 qC = «true» := by

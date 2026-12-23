@@ -4,13 +4,10 @@ import CascadeMemory.DutyAssignment.Services.LinkFailure
 /-!
 # What the service rests on: law, duties, or the choice of histories
 
-A law, the duties and the admission of intended histories, entered as premises of one catalogue, so that the supports
-of a verdict show which of them it needs.
-
-A law enters here only as the set of histories it admits.  What a physical law contributes is open: which histories it
-permits for a given participant and quantity, how it confines the quantity in time, space and direction, when a cause
-is relevant to a phenomenon, and what warrants applying the law to that bearer.  To state this, definitions of a law,
-of its application to a bearer, of relevance and of warrant have to be supplied.
+A law, the duties and the admission of intended histories, entered as premises of one catalogue.  Loss of the service is
+excluded by the intended histories alone, or by the two end duties with either the law or the channel's duty between
+them, and by no set of premises that contains none of these three (`service_rests_on`).  A law enters only as the set of
+histories it admits.
 -/
 
 set_option autoImplicit false
@@ -29,8 +26,6 @@ def ServicePremise.holds : ServicePremise → Set Hist
   | .duty j => chain j
 
 open ServicePremise in
-/-- Loss of the service is excluded by the intended histories alone, or by the two end duties with either the law or
-the channel's duty between them; withdrawing premises keeps the verdict iff one of these three survives. -/
 theorem service_rests_on (S : Set ServicePremise) :
     Support.Excludes Set.univ (fun p x => x ∈ p.holds) (· ∈ W) {False} S ↔
       intended ∈ S ∨ duty .controller ∈ S ∧ duty .pump ∈ S ∧ (transmission ∈ S ∨ duty .channel ∈ S) := by

@@ -3,11 +3,11 @@ import Mathlib
 /-!
 # Testing every eigenvalue at once by dynamic evaluation
 
-A computation that branches on zero tests of polynomials can be run at every root of a square-free `g` at once:
-at each test the modulus `h` splits as `gcd p h` and `h / gcd p h`, whose roots are those where `p` vanishes and
-those where it does not.  Applied to elimination of `[X - A; C]` with `g` the radical of the characteristic
-polynomial of `A`, the product of the moduli of the rank-deficient branches has as roots, in any extension field,
-the eigenvalues with an unread eigenvector.
+A computation that branches on zero tests of polynomials can be run at every root of a square-free `g` at once: at
+each test the modulus `h` splits as `gcd p h` and `h / gcd p h`, whose roots are those where `p` vanishes and those
+where it does not (`exists_branch_iff`).  Applied to elimination of `[X - A; C]` with `g` the radical of the
+characteristic polynomial of `A`, the product of the moduli of the rank-deficient branches has as roots, in any
+extension field, the eigenvalues with an unread eigenvector (`deficient_factor_root_iff`).
 -/
 
 set_option autoImplicit false

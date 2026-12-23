@@ -6,27 +6,14 @@ import CascadeMemory.Representatives.Verdicts.Limits
 The profile of a family on `Qs` says which questions of `Qs` are possible in it.  Over all families it determines
 possibility of `p` iff `p` is a union of questions of `Qs` (`Limits.determined_iff`).
 
-* Over a class of families closed under adding a situation all of whose questions are already possible, it does iff `p` is
-  possible in every family of the class to which a `p`-situation can be so added (`determined_on_iff`).  Finite
+* Over a class of families closed under adding a situation all of whose questions are already possible, it does iff `p`
+  is possible in every family of the class to which a `p`-situation can be so added (`determined_on_iff`).  Finite
   families (`determined_on_finite_iff`), families with a deciding member (`determined_on_member_decided_iff`) and
-  pairwise directed families (`PairDirected.insert`) form such classes.  For `p` the conjunction of `e` with a question
-  of `Qs`, this is when the profile can be carried through the evidence `e`.  The condition suffices for every class of
-  families; closure is used only for necessity.  Over a class that is not closed it need not be necessary: over a class
-  with one family the profile determines everything.
-* Over all families, the left side of `Limits.serves_restriction_iff` is `Supply.RetainedImage.Serving.Serves` with
-  families as the situations, all of them as the domain, the map from a family to its profile as the description, the
-  profile of `Γ ∩ e` as the demand, and no evidence predicates.  So its condition, that `e ∧ q` is a union of questions
-  of `Qs` for each `q` in `Qs`, is the kernel condition of `Supply.RetainedImage.Serving.serves_iff_ker_joint` for the
-  profile map under restriction (stated there for types in the lowest universe).
-* The profile can be carried through every sequence of observations from `E` iff it can through each one
-  (`serves_words_iff`).
+  pairwise directed families (`PairDirected.insert`) form such classes.
+* The profile of the family restricted by a sequence of questions from `E` is a function of the profile, for every
+  sequence, iff it is for each question of `E` alone (`serves_words_iff`, `Limits.serves_restriction_iff`).
 * The dual profile, which questions of `Qs` hold throughout the family, determines whether `p` does iff `p` is an
-  intersection of questions of `Qs` (`necessity_determined_iff`).  So possibility on `Qs` settles possibility of unions
-  of questions of `Qs`, and necessity on `Qs` does not in general settle necessity of them.  Hence the classes of a basis
-  that contain a family can intersect in a larger set than the open sets that contain it, so this intersection depends on
-  the basis and not only on the topology it generates.  For the odd cycles the positive existential classes containing
-  the family intersect in the up-set of the edge (`Language.OddCycle.hull_iff`), while the up-set of the family is open
-  and omits the edge (`Language.OddCycle.no_hom`).
+  intersection of questions of `Qs` (`necessity_determined_iff`).
 -/
 
 set_option autoImplicit false

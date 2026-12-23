@@ -3,11 +3,11 @@ import CascadeMemory.Language.PatternSummaries.DescriptionOperations
 /-!
 # Which tests force which invariants
 
-The tests need only contain `(· = T)` for each pattern `T` that they are to see: any such family, in particular any
-syntactic language that defines every pattern, forces the same support and clipped multiplicities as all predicates
-(`A = Set.univ`).  When constituents with the empty pattern are to be invisible, so that no test holds of `∅`, take
-`A = {T | T.Nonempty}`: the empty pattern leaves the support and the counts.  With `n` properties, an invariant that
-determines the multiplicities clipped at `r` has a codomain of at least `(r + 1) ^ 2 ^ n` elements.
+A family of tests that contains `(· = T)` for each pattern `T` in `A`, and whose tests hold only of patterns in `A`, is
+decided exactly by the support in `A` (`exists_iff_supp_on`) and, for counting up to `r`, by the multiplicities on `A`
+clipped at `r` (`count_iff_clipped_on`).  All predicates are the case `A = Set.univ`; with `A = {T | T.Nonempty}`
+constituents with the empty pattern are left out.  With `n` properties, an invariant that determines the multiplicities
+clipped at `r` and has a finite codomain has one of at least `(r + 1) ^ 2 ^ n` elements (`clipped_invariant_card`).
 -/
 
 set_option autoImplicit false

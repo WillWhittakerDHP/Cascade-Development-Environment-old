@@ -11,12 +11,12 @@ addition is `xor`, and shifting the errors on a subject by `true` complements th
 * Two histories read alike iff values and errors are shifted oppositely, one shift for each subject
   (`reading_comp_eq_iff`).  So two accounts agree on a target at all common readings iff the target ignores
   every shift from one into the other; with `A' = A` this says when an account settles a target (`agree_iff`).
-* No history of `A` refutes `A'` iff each has a shift in `A'` (`readings_subset_iff`).  Accounts that differ by such
-  shifts, chosen subject by subject, cannot be tested against each other.  If the readings of `A` are among those of
-  `A'` but not conversely, only `A` can be refuted by a history of the other: so with an exception fixed in place
-  inside an exception that may move.
-* Readings alone exclude no errors and no values (`exists_values`, `exists_errors`); in particular they neither
-  establish nor refute that an error stayed the same.
+* Every reading of `A` is a reading of `A'` iff each history of `A` has a shift in `A'` (`readings_subset_iff`).
+* Any readings are compatible with any errors and with any values (`exists_values`, `exists_errors`).
+* If, for each subject, no two admitted error vectors differ by a nonzero constant, and the vectors of different
+  subjects are admitted independently, the readings determine all the subjects together (`subjects_determined`).
+* For one yes/no value read by three instruments of which at most one changed, the majority is the value
+  (`atMostOneChange_majority`).
 * For one yes/no value read by `n + 1` instruments, an account admits no two complementary error vectors and is maximal
   with that property iff every tuple of readings has exactly one decoding under it (`maximal_iff_existsUnique`); there
   are `2 ^ 2 ^ n` such accounts (`card_maximal_accounts`).
@@ -62,8 +62,6 @@ theorem readings_subset_iff {A A' : Set ((J → G) × (ι → G))} :
   obtain ⟨c, rfl, rfl⟩ := reading_comp_eq_iff.1 e.symm
   exact ⟨c, hp'⟩
 
-/-- If, for each subject, no two admitted error vectors differ by a nonzero constant, and the vectors of different
-subjects are admitted independently, the readings determine all the subjects together, hence every target. -/
 theorem subjects_determined {D : J → Set (κ → G)} (hD : ∀ j, ∀ d ∈ D j, ∀ c, (fun k => d k - c) ∈ D j → c = 0)
     {x x' : J → G} {d d' : J → κ → G} (hd : ∀ j, d j ∈ D j) (hd' : ∀ j, d' j ∈ D j)
     (h : ∀ j, reading (fun _ => x j) (d j) = reading (fun _ => x' j) (d' j)) : x = x' := by

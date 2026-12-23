@@ -16,7 +16,8 @@ open Prep
 
 /-- Four atomic blobs, each holding the bearer of its number; description `0` names bearer `0` and `1` names `3`. -/
 def input : Input :=
-  ⟨2, [[some 0], [some 3]], ⟨4, FinHigraph.mk' 4 [[], [], [], []] [] [(0, 3), (1, 2)], fun x => [x.val]⟩, [], [], [], []⟩
+  ⟨2, [[some 0], [some 3]], ⟨4, FinHigraph.mk' 4 [[], [], [], []] [] [(0, 3), (1, 2)], fun x => [x.val]⟩,
+    [], [], [], []⟩
 
 /-- A link of at most two edges; the gate of the edge `1 → 2` mentions the undeclared description `99`. -/
 def supply : Catalogue := [(0, .link [⟨0, 3, .always⟩, ⟨1, 2, .attr 0 99 true⟩] 2 .all)]

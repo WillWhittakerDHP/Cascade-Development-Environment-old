@@ -1,24 +1,17 @@
 import CascadeMemory.Histories.JointReturns.CertainState
+import CascadeMemory.Inquiry.Wanted
 
 /-!
-# When a course of joint states is certain to recur
+# Recurring courses of joint states
 
-An episode that recurs as an ordered course is a repeated factor of the word of joint states.  Whether some joint
-word passes through given cuts, those of two such courses for instance, is `exists_realizing_through_iff`.
-"Certainly" has several readings: every joint word repeats some course; one fixed course is repeated in all of them;
-the course begins at two fixed cuts.  The third is a condition on consistent cuts, by `forall_courseAt_iff` for each of
-the two.
+A course is a sequence of joint states at successive prefixes of a joint word (`CourseAt`).  Every joint word has a
+given course from a given cut exactly when a condition on the consistent cuts holds (`forall_courseAt_iff`).
 
-The first reading does not give the second, already for single states (`Examples.ReturnGrades.ex1_not_certainState`).
-The second gives the third for a single state, if every letter of a part changes its state
-(`certainState_iff_identifiedReturn`), but not for every longer course: in `Examples.MovingRecurrence` a course of four
-states occurs twice in both joint words, and only one of its beginnings is at a cut common to them.  Each single
-state of such a course does occur at two fixed cuts, by the theorem for one state.
-
-Open: a condition on the consistent cuts equivalent to the first reading, for single states or longer courses, and
-one equivalent to the second for courses of two or more states; whether, if every letter changes the state of its
-parts, the second gives the third for courses of two or three states.  For given finite words both readings can be
-decided by listing the joint words (`realizes_iff_mem_merges`).
+If one fixed course is repeated in all joint words, it need not begin at two fixed cuts, even if every letter changes
+the state of its parts: in `Examples.MovingRecurrence` a course of four states occurs twice in both joint words
+(`course_recurs`), and not at two cuts common to them (`no_two_fixed_beginnings`).  For a single state it does if
+every letter changes the state of its parts (`certainState_iff_identifiedReturn`); `shortCourse_fixed_beginnings`
+states the same, under that hypothesis, for courses of two or three states.
 -/
 
 set_option autoImplicit false
@@ -94,6 +87,14 @@ theorem forall_courseAt_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b �
 
 end
 
+def shortCourse_fixed_beginnings : Cascade.Wanted := ⟨∀ {X Y L : Type} (A B : L → Prop) [DecidablePred A]
+    [DecidablePred B] {u v : List L} (sA : ℕ → X) (sB : ℕ → Y) (m : ℕ) (z : ℕ → X × Y), 1 ≤ m → m ≤ 2 →
+    (∀ a ∈ u, A a) → (∀ b ∈ v, B b) → proj B u = proj A v →
+    (∀ i < u.length, sA i ≠ sA (i + 1)) → (∀ j < v.length, sB j ≠ sB (j + 1)) →
+    (∀ w, Realizes A B w u v → ∃ k₁ k₂, k₁ < k₂ ∧ CourseAt A B sA sB w m z k₁ ∧ CourseAt A B sA sB w m z k₂) →
+    ∃ c₁ c₂ : ℕ × ℕ, c₁ ≠ c₂ ∧ ∀ w, Realizes A B w u v → ∃ k₁ k₂, cutAt A B w k₁ = c₁ ∧ cutAt A B w k₂ = c₂ ∧
+      CourseAt A B sA sB w m z k₁ ∧ CourseAt A B sA sB w m z k₂⟩
+
 /-! Letter `0` is shared, `1` belongs to the first part and `2` to the second.  Each letter flips the state of its
 parts.  The two joint words differ in the order of the last `1` and the `2`. -/
 
@@ -144,9 +145,11 @@ theorem no_two_fixed_beginnings : ¬ ∃ c₁ c₂ : ℕ × ℕ, c₁ ≠ c₂ �
       CourseAt A B flips flips w 3 z k₂ := by
   rintro ⟨c₁, c₂, hne, h⟩
   have h1 : ∀ k < 8, CourseAt A B flips flips [1, 0, 1, 0, 1, 0, 1, 2, 0, 1] 3 z k →
-    cutAt A B [1, 0, 1, 0, 1, 0, 1, 2, 0, 1] k = (0, 0) ∨ cutAt A B [1, 0, 1, 0, 1, 0, 1, 2, 0, 1] k = (4, 2) := by decide +kernel
+    cutAt A B [1, 0, 1, 0, 1, 0, 1, 2, 0, 1] k = (0, 0) ∨
+      cutAt A B [1, 0, 1, 0, 1, 0, 1, 2, 0, 1] k = (4, 2) := by decide +kernel
   have h2 : ∀ k < 8, CourseAt A B flips flips [1, 0, 1, 0, 1, 0, 2, 1, 0, 1] 3 z k →
-    cutAt A B [1, 0, 1, 0, 1, 0, 2, 1, 0, 1] k = (0, 0) ∨ cutAt A B [1, 0, 1, 0, 1, 0, 2, 1, 0, 1] k = (6, 4) := by decide +kernel
+    cutAt A B [1, 0, 1, 0, 1, 0, 2, 1, 0, 1] k = (0, 0) ∨
+      cutAt A B [1, 0, 1, 0, 1, 0, 2, 1, 0, 1] k = (6, 4) := by decide +kernel
   have only : ∀ c : ℕ × ℕ, c = (0, 0) ∨ c = (4, 2) → c = (0, 0) ∨ c = (6, 4) → c = (0, 0) := by
     rintro _ (rfl | rfl) <;> simp
   obtain ⟨a, b, ea, eb, ca, cb⟩ := h _ ((realizes_iff _).2 (Or.inl rfl))

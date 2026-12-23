@@ -6,8 +6,8 @@ import CascadeMemory.Inquiry.RestrictionFutures.Compression
 For a question `q` with some possible answer and restrictions from `Rep`, the image of a subfamily of `D` under `a`
 determines whether `q` is resolved after every word exactly when, after every word, replacing the two members of
 an unresolved pair by members of `D` with the same images leaves an unresolved pair.  The restrictions need not be
-constant on the fibres of `a`: none matters where `q` is constant.  When the whole answer field is to be recovered they must be
-(`Supply.RetainedImage.Serving.serves_iff_words`).
+constant on the fibres of `a`: none matters where `q` is constant.  When the whole answer field is to be recovered they
+must be (`Supply.RetainedImage.Serving.serves_iff_words`).
 -/
 
 set_option autoImplicit false

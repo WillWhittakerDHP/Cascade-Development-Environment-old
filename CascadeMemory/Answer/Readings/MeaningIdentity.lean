@@ -3,18 +3,16 @@ import Cascade.Family
 import Mathlib.Logic.Equiv.Bool
 
 /-!
-# Meanings available at some members only, and their identity across members
+# Meanings available at some members only, and renamings member by member
 
 A rule that selects one meaning at every member exists exactly when each member has one, that is, when expanding the
 members by their meanings loses none (`exists_relative_iff_expand`).  Where some member has no meaning there are two
 encodings: the expansion drops that member (`Cascade.Family.fst_image_expand`), and an interpreted question keeps it
-with the answer *uninterpreted* (`Cascade.Reference.Presentations.DependentCarrier.uninterpreted_mem_iff`).  Dropping
-the member treats the use of the name as evidence that it has a meaning; whether to accept that evidence is an input.
+with the answer *uninterpreted* (`Cascade.Reference.Presentations.DependentCarrier.uninterpreted_mem_iff`).
 
-Renaming the meanings separately at each member keeps the possible and the forced answers, hence completion-relative
-invariance.  It can change family-fixed invariance.  So a reading space whose members may be read differently gives
-no ground for calling a meaning at one member the same as a meaning at another; that identification is an input,
-and family-fixed readings are where it matters.
+Renaming the meanings separately at each member keeps the possible and the forced answers (`possible_renameAt`,
+`forced_renameAt`), hence completion-relative invariance (`invariant_renameAt`).  It can change family-fixed invariance
+(`fixedInvariant_not_renameAt`).
 -/
 
 set_option autoImplicit false

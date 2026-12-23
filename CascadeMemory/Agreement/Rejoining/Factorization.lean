@@ -9,22 +9,20 @@ The windows and `Glue` are those of `Form.Glue.Windows.JoinDependency`; extracti
 `Agreement.Rejoining.Reconstruction`.
 
 1. `canon` is the reconstruction `Reconstruction.R` for the descriptions `res (U i)`, and
-   `Field · (res (U i))` is the extraction `Reconstruction.E`.  Hence `exists_realized_iff_canon`:
-   some `G` realizes `e` in `S` iff `canon S U e` does; and the Galois connection
-   `field_subset_iff_subset_canon`.
-2. `hullX S U := canon univ U (fun i => Field S (res (U i)))`.  For a cover, `JD S U ↔ hullX S U ⊆ S`
-   (`jd_iff_hull_subset`).  Transfer (`realized_canon_of_realized_univ`, no cover needed): if `e` is
-   locally attainable from `S` and `hullX S U ⊆ S`, realization in `univ` gives realization of `e` in
-   `S` by `canon S U e`.  Factorization (`glue_iff_jd_and_free`): for a cover with `Nonempty ι`,
-   `Glue S U ↔ JD S U ∧ FreeRealization S U`.  No running intersection.  Corollaries: running
-   intersection (a second proof of `glue_of_jd` for covers), the triangle (`Examples.Triangle.univ_jd_not_free`,
-   `Examples.Triangle.diag_jd_and_free`).
+   `Field · (res (U i))` is the extraction `Reconstruction.E`.  Hence some `G` realizes `e` in `S` iff `canon S U e`
+   does (`exists_realized_iff_canon`), and `field_subset_iff_subset_canon` is a Galois connection.
+2. For a cover, `JD S U ↔ hullX S U ⊆ S` (`jd_iff_hull_subset`).  If `e` is locally attainable from `S` and
+   `hullX S U ⊆ S`, realization in `univ` gives realization of `e` in `S` by `canon S U e`
+   (`realized_canon_of_realized_univ`, for any windows).  For a cover by a nonempty family of windows,
+   `Glue S U ↔ JD S U ∧ FreeRealization S U` (`glue_iff_jd_and_free`).  A running-intersection ordering gives free
+   realization (`free_of_running`).  On the triangle the full product satisfies the join dependency without free
+   realization, and the diagonal has both (`Examples.Triangle.univ_jd_not_free`, `Examples.Triangle.diag_jd_and_free`).
 3. `Examples.Uncountable`: on an uncountable `Q` with windows all finite subsets and values `ℕ`, the family
    "injective on the window" is locally attainable and pairwise compatible but has no realization in
    the full product, so the full product (which satisfies JD) does not glue.
 4. `Examples.CountableChain`: on a countable `Q` with windows all finite subsets, every pairwise compatible
-   family (local attainability not even needed) is realized in the full product by its canonical
-   candidate; hence `Glue S W ↔ JD S W` for every `S`.
+   family, locally attainable or not, is realized in the full product by its canonical candidate; hence
+   `Glue S W ↔ JD S W` for every `S`.
 -/
 
 set_option autoImplicit false
@@ -43,25 +41,11 @@ theorem field_eq_E (U : ι → Set P) (G : Set (∀ p, V p)) :
 theorem canon_eq_R (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) :
     canon S U e = Reconstruction.R S (fun i => res (U i)) e := rfl
 
-theorem realized_iff_E {S : Set (∀ p, V p)} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
-    {G : Set (∀ p, V p)} :
-    Realized S U e G ↔ G ⊆ S ∧ Reconstruction.E (fun i => res (U i)) G = e := by
-  constructor
-  · rintro ⟨h1, h2⟩; exact ⟨h1, funext h2⟩
-  · rintro ⟨h1, h2⟩; exact ⟨h1, fun i => congrFun h2 i⟩
-
-/-- **The canonical candidate decides realization.** -/
 theorem exists_realized_iff_canon (S : Set (∀ p, V p)) (U : ι → Set P)
     (e : ∀ i, Set (∀ p : U i, V p)) :
-    (∃ G, Realized S U e G) ↔ Realized S U e (canon S U e) := by
-  constructor
-  · rintro ⟨G, hG⟩
-    rw [realized_iff_E] at hG ⊢
-    exact ⟨fun _ h => h.1,
-      (Reconstruction.realize_iff (S := S) (r := fun i => res (U i)) e).mp ⟨G, hG.1, hG.2⟩⟩
-  · intro h; exact ⟨_, h⟩
+    (∃ G, Realized S U e G) ↔ Realized S U e (canon S U e) :=
+  Reconstruction.realize_iff e
 
-/-- **The Galois connection** between window fields and the canonical candidate. -/
 theorem field_subset_iff_subset_canon {S G : Set (∀ p, V p)} (hG : G ⊆ S) (U : ι → Set P)
     (e : ∀ i, Set (∀ p : U i, V p)) :
     (∀ i, Field G (res (U i)) ⊆ e i) ↔ G ⊆ canon S U e :=
@@ -92,27 +76,21 @@ theorem jd_iff_hull_subset (hcov : ∀ p, ∃ i, p ∈ U i) : JD S U ↔ hullX S
 lemma locallyAttainable_univ (hA : LocallyAttainable S U e) : LocallyAttainable Set.univ U e :=
   fun i _ hx => let ⟨s, _, h⟩ := hA i hx; ⟨s, trivial, h⟩
 
-/-- Under local attainability and `hullX S U ⊆ S`, the free canonical candidate is the canonical
-candidate in `S`. -/
 theorem canon_univ_eq (hA : LocallyAttainable S U e) (hH : hullX S U ⊆ S) :
     canon Set.univ U e = canon S U e :=
   Set.ext fun _ => ⟨fun hg => ⟨hH ⟨trivial, fun i => hA i (hg.2 i)⟩, hg.2⟩,
     fun hg => ⟨trivial, hg.2⟩⟩
 
-/-- **Transfer.**  No cover is needed. -/
 theorem realized_canon_of_realized_univ (hA : LocallyAttainable S U e) (hH : hullX S U ⊆ S)
     {G : Set (∀ p, V p)} (h : Realized Set.univ U e G) : Realized S U e (canon S U e) := by
   have h' := (exists_realized_iff_canon _ _ _).mp ⟨G, h⟩
   rw [canon_univ_eq hA hH] at h'
   exact ⟨fun _ hs => hs.1, h'.2⟩
 
-/-- **Converse transfer.** -/
 theorem realized_univ_of_realized {G : Set (∀ p, V p)} (h : Realized S U e G) :
     Realized Set.univ U e G :=
   ⟨Set.subset_univ _, h.2⟩
 
-/-- **Factorization.** For a cover by a nonempty family of windows, gluing is the join
-dependency together with free realization.  No running-intersection hypothesis. -/
 theorem glue_iff_jd_and_free [Nonempty ι] (hcov : ∀ p, ∃ i, p ∈ U i) :
     Glue S U ↔ JD S U ∧ FreeRealization S U := by
   constructor
@@ -123,13 +101,11 @@ theorem glue_iff_jd_and_free [Nonempty ι] (hcov : ∀ p, ∃ i, p ∈ U i) :
     obtain ⟨G, hG⟩ := hF e hA hc
     exact ⟨_, realized_canon_of_realized_univ hA ((jd_iff_hull_subset hcov).mp hJ) hG⟩
 
-/-- Free realization holds on any running-intersection ordering (from `realized_canon_univ`). -/
 theorem free_of_running {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
     (hRI : RunningIntersection U) : FreeRealization S U :=
   fun e hA hc => ⟨_, realized_canon_univ hRI e (locallyAttainable_univ hA) hc⟩
 
-/-- **Second proof of `Cascade.Form.Glue.Windows.JoinDependency.glue_of_jd` for covers**, via the factorization and the
-free-product case (the theorem itself needs neither the cover nor `NeZero n`). -/
+/-- `Cascade.Form.Glue.Windows.JoinDependency.glue_of_jd` for covers, from the factorization and `free_of_running`. -/
 example {n : ℕ} [NeZero n] {S : Set (∀ p, V p)} {U : Fin n → Set P}
     (hcov : ∀ p, ∃ i, p ∈ U i) (hRI : RunningIntersection U) (hJ : JD S U) : Glue S U :=
   (glue_iff_jd_and_free hcov).mpr ⟨hJ, free_of_running hRI⟩
@@ -149,7 +125,6 @@ lemma cover : ∀ p : Fin 3, ∃ i, p ∈ Form.Glue.Windows.JoinDependency.Examp
   · exact ⟨0, by simp [Form.Glue.Windows.JoinDependency.Examples.NoRunningIntersection.U]⟩
   · exact ⟨0, by simp [Form.Glue.Windows.JoinDependency.Examples.NoRunningIntersection.U]⟩
 
-/-- On the triangle the full product satisfies the join dependency, and free realization fails. -/
 theorem univ_jd_not_free :
     JD (V := B) Set.univ Form.Glue.Windows.JoinDependency.Examples.NoRunningIntersection.U ∧
       ¬ Factorization.FreeRealization (V := B) Set.univ
@@ -157,7 +132,6 @@ theorem univ_jd_not_free :
   obtain ⟨hJ, hG⟩ := full_jd_not_glue
   exact ⟨hJ, fun hF => hG ((Factorization.glue_iff_jd_and_free cover).mpr ⟨hJ, hF⟩)⟩
 
-/-- The diagonal `{000,111}` has both halves. -/
 theorem diag_jd_and_free :
     JD (V := B) diag Form.Glue.Windows.JoinDependency.Examples.NoRunningIntersection.U ∧
       Factorization.FreeRealization (V := B) diag Form.Glue.Windows.JoinDependency.Examples.NoRunningIntersection.U :=
@@ -190,8 +164,6 @@ variable {Q : Type}
 /-- On each window: injective `ℕ`-labellings. -/
 def inj (F : Finset Q) : Set (Factorization.W F → ℕ) := {x | Function.Injective x}
 
-/-- An injective labelling of a finite subwindow extends to an injective labelling of a countable
-window. -/
 lemma exists_inj_ext {A B : Set Q} (h : A ⊆ B) [Finite A] [Countable B] (z : A → ℕ)
     (hz : Function.Injective z) :
     ∃ x : B → ℕ, Function.Injective x ∧ resSub (V := fun _ => ℕ) h x = z := by
@@ -239,8 +211,6 @@ theorem compatible : PairwiseCompatible (V := fun _ : Q => ℕ) Factorization.W 
   intro F G
   exact (field_inj_resSub (B := Factorization.W F) _).trans (field_inj_resSub (B := Factorization.W G) _).symm
 
-/-- **No realization in the full product** when `Q` is uncountable: a member of a realizing `G`
-would be an injection `Q → ℕ`. -/
 theorem not_realized (hQ : ¬ Countable Q) :
     ¬ ∃ G, Realized (V := fun _ : Q => ℕ) Set.univ Factorization.W inj G := by
   classical
@@ -258,8 +228,6 @@ theorem not_realized (hQ : ¬ Countable Q) :
     exact congrArg Subtype.val this
   exact hQ hinj.countable
 
-/-- **Free realization fails without any cycle**: on an uncountable type with all finite windows
-(a directed family), the full product satisfies the join dependency but does not glue. -/
 theorem univ_jd_not_glue (hQ : ¬ Countable Q) :
     JD (V := fun _ : Q => ℕ) Set.univ Factorization.W ∧ ¬ Glue (V := fun _ : Q => ℕ) Set.univ Factorization.W ∧
       ¬ Factorization.FreeRealization (V := fun _ : Q => ℕ) Set.univ Factorization.W :=
@@ -267,7 +235,6 @@ theorem univ_jd_not_glue (hQ : ¬ Countable Q) :
     fun h => not_realized hQ (h inj attainable compatible),
     fun h => not_realized hQ (h inj attainable compatible)⟩
 
-/-- The instance `Q = ℝ`. -/
 theorem real_univ_not_glue : ¬ Glue (V := fun _ : ℝ => ℕ) Set.univ Factorization.W :=
   (univ_jd_not_glue (Q := ℝ) (not_countable)).2.1
 
@@ -298,8 +265,6 @@ lemma ext_mem {e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p)} (hc :
   obtain ⟨y, hy, hyx⟩ := hm
   exact ⟨y, hy, fun p hp => congrFun hyx ⟨p, hp, hFF' hp⟩⟩
 
-/-- Every point of a local attribution extends, along a cofinal chain of finite windows, to a
-global condition all of whose finite-window readings are allowed. -/
 theorem extend [Countable Q] {e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p)}
     (hc : PairwiseCompatible Factorization.W e) (H : Finset Q) (z : ∀ p : Factorization.W H, V p) (hz : z ∈ e H) :
     ∃ g : ∀ p, V p, (∀ K, res (Factorization.W K) g ∈ e K) ∧ res (Factorization.W H) g = z := by
@@ -353,8 +318,6 @@ theorem extend [Countable Q] {e : ∀ F : Finset Q, Set (∀ p : Factorization.W
   · funext ⟨p, hp⟩
     exact (hgx 0 p (Finset.subset_union_left hp)).trans (hx0z p hp)
 
-/-- **Countable types: every pairwise compatible family on all finite windows is realized in the
-full product** by its canonical candidate (local attainability is not needed). -/
 theorem realized_canon_univ_countable [Countable Q] (e : ∀ F : Finset Q, Set (∀ p : Factorization.W F, V p))
     (hc : PairwiseCompatible Factorization.W e) :
     Realized Set.univ Factorization.W e (canon Set.univ Factorization.W e) := by
@@ -367,7 +330,6 @@ theorem realized_canon_univ_countable [Countable Q] (e : ∀ F : Finset Q, Set (
 theorem free [Countable Q] (S : Set (∀ p, V p)) : Factorization.FreeRealization S (Factorization.W (Q := Q)) :=
   fun e _ hc => ⟨_, realized_canon_univ_countable e hc⟩
 
-/-- **On a countable type with all finite windows, gluing is the join dependency.** -/
 theorem glue_iff_jd [Countable Q] (S : Set (∀ p, V p)) : Glue S (Factorization.W (Q := Q)) ↔ JD S Factorization.W := by
   classical
   rw [Factorization.glue_iff_jd_and_free Factorization.W_cover]

@@ -3,10 +3,10 @@ import CascadeMemory.RankedRuns.ChangeVersusError.ShortestPath
 /-!
 # Change against error for any number of reports, without listing the reports rejected
 
-For any law and any finite family of dated reports, two shortest-path computations decide whether a most plausible
-explanation rejects no report, one with the given error costs and one with every report infallible, once some
-run makes every report true. The first of them and the cheapest constant run decide whether every most plausible
-run changes.
+For any law and any finite family of dated reports, if some run makes every report true, two shortest-path computations
+decide whether a most plausible explanation rejects no report: one with the given error costs and one with every report
+infallible (`exists_mostPlausible_empty_iff`). The first of them and the cheapest constant run decide whether every most
+plausible run changes (`forall_best_changes_iff`).
 -/
 
 set_option autoImplicit false
@@ -44,7 +44,6 @@ theorem exists_mostPlausible_empty_iff :
       refine le_top.trans_eq (Eq.symm ?_)
       rw [rank, ENat.sum_eq_top.2 ⟨j, Finset.mem_univ j, if_neg hj⟩, add_top]
 
-/-- If staying is free, the rank of a constant run is the total price of the reports false in its state. -/
 theorem forall_best_changes_iff [Nonempty W] :
     (∀ h ∈ best c r, ∃ i : Fin n, h i.castSucc ≠ h i.succ) ↔ leastRank c r < ⨅ w, rank c r fun _ => w := by
   rw [leastRank_eq]

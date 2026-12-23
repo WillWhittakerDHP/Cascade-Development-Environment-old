@@ -8,9 +8,9 @@ import CascadeMemory.Organization.Correspondence.SpuriousTuples
 The old nodes come from sources with no containment between them, and new childless cells are put below old nodes, each
 below at most one node of every source.  The grafted scheme passes Harel's printed disjointness check iff the old one
 does and no node that receives a cell is, or lies below, two differently labelled children of one parent
-(`graft_disjoint_iff`).  Nothing is asked about which cells are occupied.
-Reflexive disjointness of the sources is sufficient (`graft_disjoint_of_reflexive`) but not necessary
-(`Hgap_graft_disjoint_iff`).
+(`graft_disjoint_iff`).  The labels on the cells are arbitrary.
+Reflexive disjointness of the sources is sufficient (`graft_disjoint_of_reflexive`) but not necessary:
+`Hgap` fails it, and grafted passes the printed check iff no cell is put below its blob 1 (`Hgap_graft_disjoint_iff`).
 -/
 
 set_option autoImplicit false
@@ -25,8 +25,6 @@ def PrintedDisjoint {N L : Type*} (child : N → N → Prop) (label : N → N �
 variable {N K S L : Type*} {child : N → N → Prop} {att : K → N → Prop} {src : N → S} {label : N → N → L}
   {label' : N ⊕ K → N ⊕ K → L}
 
-/-- The nodes may come from several sources `src`; `label'` labels the grafted scheme, and its labels on the cells are
-arbitrary, since a cell has no descendant. -/
 theorem graft_disjoint_iff (hs : ∀ a b, child a b → src a = src b)
     (hatt : ∀ k a b, att k a → att k b → src a = src b → a = b)
     (hl : ∀ a b, label' (.inl a) (.inl b) = label a b) :
@@ -57,8 +55,6 @@ theorem graft_disjoint_of_reflexive (hs : ∀ a b, child a b → src a = src b)
     ⟨fun x y z hy hz hn a ha => h x y z hy hz hn a ⟨ha.1.to_reflTransGen, ha.2.to_reflTransGen⟩,
       fun x y z hy hz hn _ a _ => h x y z hy hz hn a⟩
 
-/-- `Hgap` fails the reflexive check, its blob 1 being a child of blob 0 and also below the differently labelled child 2.
-Grafted, it passes the printed check iff no cell is put below that blob. -/
 theorem Hgap_graft_disjoint_iff {att : K → Fin 3 → Prop} {label' : Fin 3 ⊕ K → Fin 3 ⊕ K → ℕ}
     (hatt : ∀ k a b, att k a → att k b → a = b) (hl : ∀ a b, label' (.inl a) (.inl b) = Hgap.comp a b) :
     Hgap.disjointStar = false ∧ (PrintedDisjoint (graft Hgap.SubRel att) label' ↔ ∀ k, ¬ att k 1) := by

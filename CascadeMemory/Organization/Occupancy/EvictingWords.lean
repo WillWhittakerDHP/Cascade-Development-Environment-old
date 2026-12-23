@@ -7,18 +7,18 @@ import CascadeMemory.Organization.Occupancy.TargetTraces
 
 Under evicting occupancy (`Replacement.Evicting.ECfg`) an installation empties the other role its constituent filled.
 
-* A role holds `k` after a word of installations iff the last of them at that role is of `k` and `k` goes elsewhere in no
-  later one, or it held `k` at the start and no installation is at the role or of `k` (`runInstalls_occ_iff`).  So
+* A role holds `k` after a word of installations iff the last of them at that role is of `k` and `k` goes elsewhere
+  in no later one, or it held `k` at the start and no installation is at the role or of `k` (`runInstalls_occ_iff`).  So
   the last installation at a role does not say what the role holds, as it does under total occupancy
   (`Replacement.runRI_occ`).
 * Role repairs at distinct roles commute (`repairRole_comm`), which fails under total occupancy for two values and a
   shared constituent.  An installation at one role and a role repair at another need not (`install_repairRole_ne`).
 * The targets of a known word depend on the occupancies of the roles it repairs before installing them, less the
   occupants it has by then installed elsewhere (`targetTrace_eq_iff`).
-* Role-level records for constituent repairs and for installations compose (`fut_reps_inss_iff`).  Those for role repairs
-  and for installations compose iff there are two roles, when there are a role, two constituents and two conditions
-  (`fut_roles_inss_iff`).  With a role and two conditions, installations with either kind of repair demand the whole
-  configuration (`fut_eq_iff`).
+* Role-level records for constituent repairs and for installations compose (`fut_reps_inss_iff`).  Those for role
+  repairs and for installations compose iff there are two roles, when there are a role, two constituents and two
+  conditions (`fut_roles_inss_iff`).  With a role and two conditions, installations with either kind of repair
+  demand the whole configuration (`fut_eq_iff`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +28,7 @@ namespace Cascade.Organization.Occupancy.Replacement.Evicting
 open TargetTraces (Letter S)
 open TargetTraces.Letter
 open Cascade.Inquiry.Revision
-open Withdrawal.Ledgers.EntryLedger (Fut le_fut fut_mono)
+open Withdrawal.Ledgers.EntryLedger (Fut le_fut fut_act fut_equivalence fut_mono)
 
 variable {R K V : Type} [DecidableEq R] [DecidableEq K]
 
@@ -58,11 +58,6 @@ theorem runInstalls_occ_iff (σ : ECfg R K V) (w : List (R × K)) (r : R) (k : K
     rw [h1, h2, List.forall_mem_cons]
     clear ih h1 h2
     grind
-
-theorem runInstalls_cond (σ : ECfg R K V) (w : List (R × K)) : (runInstalls σ w).cond = σ.cond := by
-  induction w generalizing σ with
-  | nil => rfl
-  | cons a w ih => exact ih _
 
 omit [DecidableEq R] in
 theorem repairRole_comm {r r' : R} (h : r ≠ r') (v v' : V) (σ : ECfg R K V) :

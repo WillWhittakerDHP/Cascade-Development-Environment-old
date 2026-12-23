@@ -13,16 +13,14 @@ namespace Cascade.Organization.Incidence.TwoSortedRoutes
 
 open Relation _root_.Organization.Incidence
 
-variable {M W : Type} (I : M → W → Prop)
-
 /-- One step between a participant and a whole, in either direction.  Two participants, or two wholes, are
 never one step apart. -/
-def Step : M ⊕ W → M ⊕ W → Prop
+def Step {M W : Type*} (I : M → W → Prop) : M ⊕ W → M ⊕ W → Prop
   | .inl m, .inr w => I m w
   | .inr w, .inl m => I m w
   | _, _ => False
 
-variable {I}
+variable {M W : Type} {I : M → W → Prop}
 
 theorem walk_of_shareW {m m' : M} (h : ShareW I m m') : TransGen (Step I) (.inl m) (.inl m') :=
   let ⟨w, h1, h2⟩ := h

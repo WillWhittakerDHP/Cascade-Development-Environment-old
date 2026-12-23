@@ -3,7 +3,7 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 /-!
 # Determination over probability laws
 
-A signed weight of total mass `0` is a positive multiple of a difference of two probability laws
+A nonzero signed weight of total mass `0` is a positive multiple of a difference of two probability laws
 (`exists_laws_of_sum_eq_zero`).  Hence, given at least one record, asking for agreement on probability laws only is
 no weaker than asking for it on all nonnegative weights (`recordsDetermineOn_iff_normalized`).
 
@@ -59,8 +59,7 @@ lemma P_smul_sub (c : ℚ) (μ ν : (ι → Bool) → ℚ) (Q : (ι → Bool) �
 
 lemma record_smul_sub (c : ℚ) (μ ν : (ι → Bool) → ℚ) (R : Finset ι) (v : R → Bool) :
     record (fun ω => c * (μ ω - ν ω)) R v = c * (record μ R v - record ν R v) := by
-  rw [← record_sub, record, record, mul_sum]
-  exact sum_congr rfl fun ω _ => by split_ifs <;> simp
+  rw [← record_sub]; exact congrFun (map_smul (recordLaw (res R)) c fun ω => μ ω - ν ω) v
 
 theorem recordsDetermineOn_iff_normalized [Nonempty κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) :
@@ -143,8 +142,9 @@ lemma sum_prod_res [Fintype κ] (R : κ → Finset ι) (hR : ∀ i, ∃! j, i �
 lemma recordProduct_mem [Fintype κ] (R : κ → Finset ι) (hR : ∀ i, ∃! j, i ∈ R j)
     {w : (ι → Bool) → ℚ} (hw : w ∈ stdSimplex ℚ (ι → Bool)) :
     recordProduct R w ∈ stdSimplex ℚ (ι → Bool) := by
-  refine ⟨fun ω => prod_nonneg fun j _ => sum_nonneg fun ω' _ => ?_, ?_⟩
-  · split_ifs; exacts [hw.1 _, le_rfl]
+  refine ⟨fun ω => prod_nonneg fun j _ => ?_, ?_⟩
+  · rw [record_apply]
+    exact sum_nonneg fun ω' _ => by split_ifs; exacts [hw.1 _, le_rfl]
   · unfold recordProduct
     rw [sum_prod_res R hR fun j => record w (R j)]
     exact prod_eq_one fun j _ => (sum_record w _).trans hw.2
@@ -157,6 +157,7 @@ lemma record_recordProduct [Fintype κ] (R : κ → Finset ι) (hR : ∀ i, ∃!
   let g : ∀ k, (R k → Bool) → ℚ := fun k u =>
     record w (R k) u * if h : j = k then (if u = h ▸ v then 1 else 0) else 1
   have h1 : record (recordProduct R w) (R j) v = ∑ ω, ∏ k, g k (res (R k) ω) := by
+    rw [record_apply]
     refine sum_congr rfl fun ω _ => ?_
     simp only [g, prod_mul_distrib, recordProduct, prod_dite_eq, mem_univ, if_true]
     split_ifs <;> simp

@@ -4,10 +4,11 @@ import CascadeMemory.Inquiry.EvidenceRestriction.Counterexamples
 # Ferrers dimension and interface values
 
 The Ferrers dimension of a relation is the least number of Ferrers relations whose intersection it is.  If an
-interface has Ferrers fibres, so that every target descends stably, it takes at least that many values, and the
-dimension is at most two if the interface is also compatible.  It does not measure the number of values or of
-coordinates needed: on the diagonal of any set, where every interface is compatible with itself, only injective
-interfaces have Ferrers fibres.
+interface has Ferrers fibres, so that every target descends stably, it takes at least that many values
+(`FiberFerrers.ferrersInter`), and the dimension is at most two if the interface is also compatible
+(`FiberFerrers.ferrersInter_two`).  On the diagonal of any set only injective interfaces have Ferrers fibres
+(`fiberFerrers_eq_iff_injective`).  Whatever values a coordinate may take, the least number of coordinates that gives
+the diagonal of some finite set Ferrers fibres is not its Ferrers dimension (`coordinates_ne_ferrersDimension`).
 -/
 
 set_option autoImplicit false
@@ -23,8 +24,6 @@ a `K`. -/
 def FerrersInter (R : X → Y → Prop) (K : Type*) : Prop :=
   ∃ F : K → X → Y → Prop, (∀ k, Ferrers (F k)) ∧ ∀ x y, R x y ↔ ∀ k, F k x y
 
-/-- One Ferrers relation for each interface value.  For a single fibre of a coarser interface, take `X` to be
-that fibre. -/
 theorem FiberFerrers.ferrersInter (h : FiberFerrers R I) : FerrersInter R V := by
   refine ⟨fun v x y => I x = v → R x y, fun v x x' y y' hxy hx'y' => ?_, fun x y => by simp⟩
   by_cases hx : I x = v
@@ -60,8 +59,6 @@ theorem fiberFerrers_eq_iff_injective {I : X → V} :
     FiberFerrers (fun x y : X => x = y) I ↔ Function.Injective I :=
   ⟨fun h x x' hI => (h x x' x x' rfl rfl hI).elim id Eq.symm, Counterexamples.fiberFerrers_of_injective _ I⟩
 
-/-- Whatever values `A` a coordinate may take, the least number of coordinates that gives the diagonal of some
-finite set Ferrers fibres is not its Ferrers dimension. -/
 theorem coordinates_ne_ferrersDimension (A : Type*) : ∃ n c : ℕ,
     ¬ ((∃ I : Fin n → Fin c → A, FiberFerrers (fun x y : Fin n => x = y) I) ↔
       FerrersInter (fun x y : Fin n => x = y) (Fin c)) := by

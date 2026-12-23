@@ -1,3 +1,4 @@
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 import Mathlib
 
 /-!
@@ -5,13 +6,14 @@ import Mathlib
 
 Simple graphs on a fixed labelled vertex type `V`; the observation is
 the reachability relation (equivalently the connected-component partition); an operation deletes one
-candidate edge (absent edges allowed); a word is a finite list of deletions applied in order.
+candidate edge (absent edges allowed); a word is a finite list of deletions applied in order.  Future equivalence is
+`Withdrawal.Ledgers.EntryLedger.Fut` for these operations.
 
 * `run_adj`: the graph after a word is `G` with the word's edges removed.
-* `future_eq_iff`: with finitely many vertices, two graphs give identical observations after every deletion word iff
-  they are equal.  The word for a pair `{u,v}` deletes every other possible edge (`isolating_word`).
-* `reachable_sup_iff`, `additions_preserve`: under additions, present reachability is sufficient
-  (reachability of `G ⊔ K` depends only on reachability of `G` and on `K`).
+* `future_eq_iff`: with finitely many vertices, two graphs are future equivalent under deletions iff they are equal.
+  With additions allowed as well, this is `NamedEdits.fut_edges_finite_iff`.
+* `reachable_sup_iff`, `additions_future_eq`: reachability of `G ⊔ K` depends only on reachability of `G` and on `K`,
+  so graphs with equal reachability stay so under additions.
 * `Examples.ChainTriangle`: the three-vertex chain and triangle have equal present reachability, and deleting
   `{0,1}` separates them.
 -/
@@ -23,27 +25,22 @@ set_option linter.unusedSimpArgs false
 namespace Cascade.Dynamics.FutureEquivalence.EdgeDeletion
 
 open SimpleGraph
+open Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons Fut)
 
 variable {V : Type}
 
 /-- Apply a word of single-edge deletions, in order. -/
-def run (G : SimpleGraph V) : List (Sym2 V) → SimpleGraph V
-  | [] => G
-  | e :: w => run (G.deleteEdges {e}) w
+abbrev run (G : SimpleGraph V) (w : List (Sym2 V)) : SimpleGraph V := runOps (fun G e => G.deleteEdges {e}) G w
 
 theorem run_adj (G : SimpleGraph V) (w : List (Sym2 V)) (x y : V) :
     (run G w).Adj x y ↔ G.Adj x y ∧ s(x, y) ∉ w := by
   induction w generalizing G with
-  | nil => simp [run]
+  | nil => simp [runOps_nil]
   | cons e w ih =>
-    rw [run, ih, deleteEdges_adj]
+    rw [run, runOps_cons, ih, deleteEdges_adj]
     simp only [Set.mem_singleton_iff, List.mem_cons, not_or]
     tauto
 
-/-- The observation after a word: reachability. -/
-def obsAfter (G : SimpleGraph V) (w : List (Sym2 V)) : V → V → Prop := (run G w).Reachable
-
-/-- In a graph whose only possible edge is `{u,v}` (`u ≠ v`), `u` reaches `v` iff that edge is present. -/
 theorem reachable_single_edge (H : SimpleGraph V) {u v : V} (huv : u ≠ v)
     (honly : ∀ x y, H.Adj x y → s(x, y) = s(u, v)) : H.Reachable u v ↔ H.Adj u v := by
   constructor
@@ -71,33 +68,30 @@ theorem run_isolating_adj (G : SimpleGraph V) (u v x y : V) :
     ne_eq, not_not]
 
 theorem reachable_isolating (G : SimpleGraph V) {u v : V} (huv : u ≠ v) :
-    obsAfter G (isolating_word u v) u v ↔ G.Adj u v := by
-  unfold obsAfter
+    (run G (isolating_word u v)).Reachable u v ↔ G.Adj u v := by
   rw [reachable_single_edge _ huv (fun x y h => ((run_isolating_adj G u v x y).1 h).2),
     run_isolating_adj]
   simp
 
-/-- **Future connectivity under deletion is injective on edge sets.** -/
 theorem future_eq_iff (G H : SimpleGraph V) :
-    (∀ w : List (Sym2 V), obsAfter G w = obsAfter H w) ↔ G = H := by
+    Fut (fun G e => G.deleteEdges {e}) SimpleGraph.Reachable Set.univ G H ↔ G = H := by
   constructor
   · intro h
     ext x y
     by_cases hxy : x = y
     · subst hxy; simp
-    · rw [← reachable_isolating G hxy, ← reachable_isolating H hxy, h]
-  · rintro rfl _; rfl
+    · rw [← reachable_isolating G hxy, ← reachable_isolating H hxy, run, h _ (by simp)]
+  · rintro rfl _ _; rfl
 
 end Cascade.Dynamics.FutureEquivalence.EdgeDeletion
 
 namespace Cascade.Dynamics.FutureEquivalence.EdgeDeletion
 
 open SimpleGraph
+open Withdrawal.Ledgers.EntryLedger (Fut le_fut)
 
 variable {V : Type}
 
-/-- **Under additions present reachability suffices**: reachability in `G ⊔ K` is the reflexive-transitive
-closure of `G`-reachability together with `K`-adjacency. -/
 theorem reachable_sup_iff (G K : SimpleGraph V) (x y : V) :
     (G ⊔ K).Reachable x y ↔ Relation.ReflTransGen (fun a b => G.Reachable a b ∨ K.Adj a b) x y := by
   constructor
@@ -124,17 +118,9 @@ theorem additions_preserve (G H K : SimpleGraph V) (h : G.Reachable = H.Reachabl
   ext x y
   rw [reachable_sup_iff, reachable_sup_iff, h]
 
-/-- Sequential single-edge additions. -/
-def runAdd (G : SimpleGraph V) : List (Sym2 V) → SimpleGraph V
-  | [] => G
-  | e :: w => runAdd (G ⊔ fromEdgeSet {e}) w
-
-/-- **Equal present reachability stays equal after every word of additions.** -/
-theorem additions_future_eq (G H : SimpleGraph V) (h : G.Reachable = H.Reachable)
-    (w : List (Sym2 V)) : (runAdd G w).Reachable = (runAdd H w).Reachable := by
-  induction w generalizing G H with
-  | nil => exact h
-  | cons e w ih => exact ih _ _ (additions_preserve G H _ h)
+theorem additions_future_eq {G H : SimpleGraph V} (h : G.Reachable = H.Reachable) :
+    Fut (fun G e => G ⊔ fromEdgeSet {e}) SimpleGraph.Reachable Set.univ G H :=
+  le_fut (fun G H => G.Reachable = H.Reachable) (fun _ _ => id) (fun _ _ _ _ => additions_preserve _ _ _) h
 
 /-! ## The chain and the triangle -/
 
@@ -161,13 +147,11 @@ theorem triangle_connected (x y : Fin 3) : triangle.Reachable x y := by
     | exact h01 | exact h12 | exact h01.symm | exact h12.symm
     | exact h01.trans h12 | exact (h01.trans h12).symm
 
-/-- Same present observation. -/
 theorem same_present : chain.Reachable = triangle.Reachable := by
   ext x y; exact ⟨fun _ => triangle_connected x y, fun _ => chain_connected x y⟩
 
-/-- Deleting `{0,1}` disconnects `0` from `1` in the chain only. -/
 theorem deletion_separates :
-    ¬ obsAfter chain [s(0, 1)] 0 1 ∧ obsAfter triangle [s(0, 1)] 0 1 := by
+    ¬ (run chain [s(0, 1)]).Reachable 0 1 ∧ (run triangle [s(0, 1)]).Reachable 0 1 := by
   constructor
   · have hno : ∀ y : Fin 3, ¬ (run chain [s(0, 1)]).Adj 0 y := by
       intro y
@@ -176,8 +160,7 @@ theorem deletion_separates :
     rintro ⟨p⟩
     cases p with
     | cons h _ => exact hno _ h
-  · unfold obsAfter
-    have h02 : (run triangle [s(0, 1)]).Adj 0 2 := by
+  · have h02 : (run triangle [s(0, 1)]).Adj 0 2 := by
       rw [run_adj]; simp [triangle]
     have h21 : (run triangle [s(0, 1)]).Adj 2 1 := by
       rw [run_adj]; simp [triangle]

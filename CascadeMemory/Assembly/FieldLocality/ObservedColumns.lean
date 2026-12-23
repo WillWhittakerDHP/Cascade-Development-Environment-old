@@ -8,11 +8,11 @@ import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 Over an outside part, a family has the column `col` of inside parts that occur with it, and the interface predicts every
 occurring inside part with its interface value (`predicted`).  Amalgamation says that the two columns are equal
 (`Sufficiency.PointDetermination.col_eq_predicted_iff`), local amalgamation that the tests `i ∩ q⁻¹(a)` cannot tell
-them apart (`localAmalg_iff_hull`).  Isolation says that the tests notice when a point is missing from its interface
-fibre, wherever that fibre has another point and two outside parts lie over it (`isolates_iff_not_mem_hull`).
+them apart (`localAmalg_iff_hull`).  Isolation says that no point is in the hull of the rest of its interface fibre,
+wherever that fibre has another point and two outside parts lie over it (`isolates_iff_not_mem_hull`).
 Separating the points of a fibre from one another is not enough to force amalgamation
-(`separating_tests_do_not_force`).  In relational terms local amalgamation is a join dependency with a selection on one
-operand and the projection `q` of the inside part (`localAmalg_iff_join`).
+(`separating_tests_do_not_force`).  In relational terms local amalgamation is a join dependency with a selection on the
+inside operand and the projection `q` of the inside part (`localAmalg_iff_join`).
 -/
 
 set_option autoImplicit false
@@ -64,8 +64,6 @@ theorem isolates_iff_not_mem_hull {ι : X → I} {κ : Y → I} {q : X → A} {�
     by_contra hn
     exact hno ⟨i, hi, hix, fun x' e hq hi' => by_contra fun hne => hn ⟨x', ⟨e, hne⟩, hi', hq⟩⟩
 
-/-- With a constant question and the evidences `x ≠ 0`, `x ≠ 1`, `x ≠ 2` on three inside points over one interface
-value, every point has a test that holds there and fails at any given other point. -/
 theorem separating_tests_do_not_force :
     let 𝓘 : Set (Fin 3 → Prop) := Set.range fun k x => x ≠ k
     (∀ x x', x ≠ x' → ∃ T ∈ tests (fun _ => ()) 𝓘, x ∈ T ∧ x' ∉ T) ∧
@@ -76,7 +74,6 @@ theorem separating_tests_do_not_force :
   obtain ⟨x, hx, hx0⟩ := key k h0
   exact hx0 (hk x true rfl hx ho rfl).1
 
-/-- Only the inside operand is selected by `i`: the member that supplies the outside part need not satisfy it. -/
 theorem localAmalg_iff_join (S : PreSurgery Γ X Y I) (q : X → A) (𝓘 : Set (X → Prop)) :
     LocalAmalg S q 𝓘 ↔ ∀ i ∈ 𝓘, (fun m => (q (S.ins m), S.out m)) '' {m ∈ Γ | i (S.ins m)} =
       assembleThen q id (S.ins '' {m ∈ Γ | i (S.ins m)}) (S.out '' Γ) (fun x y => S.ι x = S.κ y) := by

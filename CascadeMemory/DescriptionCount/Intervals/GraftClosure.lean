@@ -1,39 +1,18 @@
 import CascadeMemory.DescriptionCount.Intervals.RealizableVectors
 
 /-!
-# Graft-closed is mix-closed, and gap-free counts without flip-connectedness
-
-Graft-closure in the sense of `Cascade.Support.Relevance.GraftClosed`,
-
-    ∀ x ∈ D, ∀ y ∈ D, ∀ i, Function.update x i (y i) ∈ D
-
-coincides with `MixClosed` on Boolean vectors (`mixClosed_iff_graft`; no finiteness of the index type is needed,
-since `MixClosed` mixes along finsets).  `MixClosed` is the one definition here; "graft-closed" in names is
-`MixClosed` read through that characterization.
+# Gap-free counts without flip-connectedness
 
 A flip-connected set of vectors of one weight has at most one member (`subsingleton_of_flipConnected_of_wt_const`).
 `Realizable.Examples.ExclusiveOr.Ixor` has two descriptions with candidates `[some 0, none]` each (as `Icoupled`) and
-the constraint "exactly one denotes", which couples them, so the family is not free (`xor_not_free`).  For `inGas`
-the possible counts are exactly `{1}`, gap-free, and the realizable set is not flip-connected (`xor_converse_fails`).
+the constraint "exactly one denotes"; the family is not free (`xor_not_free`).  For `inGas` the only possible count is
+`1` (`possibleCount_xor`), so the counts are gap-free, and the realizable set is not flip-connected
+(`xor_converse_fails`): the converse of `possibleCount_ordConnected_of_flipConnected` fails.
 -/
 
 namespace Cascade.DescriptionCount.Intervals
 
 variable {α : Type*} [DecidableEq α]
-
-theorem mixClosed_iff_graft (D : Set (α → Bool)) :
-    MixClosed D ↔ ∀ x ∈ D, ∀ y ∈ D, ∀ i, Function.update x i (y i) ∈ D := by
-  constructor
-  · intro hD x hx y hy i
-    rw [← Finset.piecewise_singleton]; exact hD x hx y hy {i}
-  · intro hD v hv w hw s
-    induction s using Finset.induction_on with
-    | empty =>
-      have : mix v w ∅ = v := by funext j; simp [mix]
-      rw [this]; exact hv
-    | @insert a s _ ih =>
-      rw [show mix v w (insert a s) = _ from Finset.piecewise_insert s w v a]; exact hD _ ih w hw a
-
 variable [Fintype α]
 
 theorem wt_split (v : α → Bool) (i : α) :
@@ -42,7 +21,6 @@ theorem wt_split (v : α → Bool) (i : α) :
   rw [Finset.card_filter]
   exact (Finset.add_sum_erase _ (fun j => if v j = true then 1 else 0) (Finset.mem_univ i)).symm
 
-/-- Two vectors of equal weight that agree off one coordinate are equal. -/
 theorem eq_of_agree_off_of_wt_eq {v w : α → Bool} (i : α) (h : ∀ j, j ≠ i → v j = w j)
     (hw : wt v = wt w) : v = w := by
   have hrest : ∑ j ∈ Finset.univ.erase i, (if v j = true then 1 else 0) =
@@ -74,6 +52,7 @@ namespace Cascade.DescriptionCount.Intervals.Realizable.Examples.ExclusiveOr
 open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
 open _root_.Cascade.DescriptionCount.Examples
 open Intervals Realizable
+open _root_.Cascade.Support.Relevance (GraftClosed)
 
 /-- Two descriptions, each the Gas bearer or nothing; exactly one of them denotes. -/
 def Ixor : Input :=
@@ -101,7 +80,6 @@ theorem countOf_xor (W : World) :
   show cntR (fun x => uev heaterOrg (W.ref x) inGas) 2 = _
   rw [cntR_succ, cntR_succ, cntR_zero, Nat.zero_add]
 
-/-- Every admissible world of `Ixor` has exactly one description in Gas. -/
 theorem countOf_xor_admissible (W : World) (hW : Admissible Ixor W) : countOf Ixor inGas W = 1 := by
   rw [countOf_xor]
   have h0 := hW.dom 0
@@ -160,14 +138,12 @@ theorem possibleCount_xor_ordConnected : {k | PossibleCount Ixor inGas k}.OrdCon
 
 theorem acyclic_xor : Ixor.org.H.acyclicCheck = «true» := by decide
 
-/-- The two realized vectors differ (at description 0). -/
 theorem satVec_W1_ne_W2 : satVec Ixor inGas W1 ≠ satVec Ixor inGas W2 := by
   intro h
   have := congrFun h ⟨0, by decide⟩
   rw [satVec_eq_uev acyclic_xor uf_inGas, satVec_eq_uev acyclic_xor uf_inGas] at this
   revert this; decide
 
-/-- So the converse of `possibleCount_ordConnected_of_flipConnected` fails. -/
 theorem xor_converse_fails :
     ¬ FlipConnected (realizable Ixor inGas) ∧ {k | PossibleCount Ixor inGas k}.OrdConnected := by
   refine ⟨fun hS => ?_, possibleCount_xor_ordConnected⟩
@@ -176,10 +152,10 @@ theorem xor_converse_fails :
   exact satVec_W1_ne_W2 (subsingleton_of_flipConnected_of_wt_const _ 1 hk hS _
     ⟨W1, adm_W1, rfl⟩ _ ⟨W2, adm_W2, rfl⟩)
 
-theorem coupled_not_graftClosed : ¬ MixClosed (realizable Icoupled inGas) := fun h =>
+theorem coupled_not_graftClosed : ¬ GraftClosed (realizable Icoupled inGas) := fun h =>
   CoupledDescriptions.coupled_not_flipConnected (flipConnected_of_mixClosed _ h)
 
-theorem xor_not_graftClosed : ¬ MixClosed (realizable Ixor inGas) := fun h =>
+theorem xor_not_graftClosed : ¬ GraftClosed (realizable Ixor inGas) := fun h =>
   xor_converse_fails.1 (flipConnected_of_mixClosed _ h)
 
 theorem xor_not_free : freeFamily Ixor = «false» := by decide

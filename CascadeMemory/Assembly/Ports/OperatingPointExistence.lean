@@ -2,19 +2,11 @@ import CascadeMemory.Assembly.Ports.AffineLoads
 import CascadeMemory.Assembly.Ports.MonotoneJunctions
 
 /-!
-# What the existence of an operating point needs
+# A rational junction without an operating point
 
-A closed junction of continuous nondecreasing real laws, one strictly increasing, each with a zero, has one state
-(`existsUnique_junction`).  This uses completeness: over the rationals the members `i = v ^ 3` and `i = v - 1` meet
-these conditions and their junction has no state (`cubic_junction_rat_empty`).  Other results ask less.  The laws of
-hold and slip sets need a linearly ordered commutative ring at most (`Answer.Coarse.hold_parallel`,
-`Answer.Coarse.slip_series`).  An affine source and a proportional reader have one state over any field when their
-determinant is nonzero (`AffineWriterReader.Cons_eq_singleton`); over the integers a source with two loads may have
-none (`AffineWriterReader.no_integer_operating_point`).  There it is division that fails, not density: the potential
-would be `72 / 11`, which the densely ordered ring `ℤ[1/2]` lacks too.  None of the general results named here uses
-discreteness of the integers.  The general identities of `Junctions`, such as `port_image_junction`, use only an
-additive commutative monoid of flows, with no order, division or completeness.  So in a statement about a family of
-assemblies, that each has an operating point is a premise of its own.
+A closed junction of nondecreasing real laws, one strictly increasing, with continuous sum and each with a zero, has one
+state (`existsUnique_junction`).  Over the rationals the members `i = v ^ 3` and `i = v - 1` are strictly increasing and
+continuous, each has a zero, and their junction has no state (`cubic_junction_rat_empty`).
 -/
 
 set_option autoImplicit false

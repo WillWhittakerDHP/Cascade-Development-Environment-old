@@ -2,12 +2,14 @@ import Organization.Occurrence
 import Mathlib.Data.Fintype.Option
 
 /-!
-# What the endpoints leave open about an occurrence
+# What the endpoints determine about an occurrence
 
-The image relation fixes a finite occurrence structure among all finite ones only if there are no occurrences; among
-those without parallels it always does (`Organization.Occurrence.simple_iso_of_img`).  Which occurrence is which before
-and after a change that keeps the endpoints, and whether a duty on one occurrence is a duty on its endpoint pair, are
-both settled by the endpoints exactly in the absence of parallels.
+* The image relation fixes a finite occurrence structure among all finite ones only if there are no occurrences
+  (`img_fixes_iff`); among those without parallels it always does (`Organization.Occurrence.simple_iso_of_img`).
+* A matching of the occurrences of two structures that keeps endpoints is the only such matching exactly when no two
+  occurrences are parallel (`matching_unique_iff`).
+* That `o` has a property, and that some occurrence with the endpoints of `o` has it, agree for every property exactly
+  when `o` has no parallel (`duty_on_endpoints_iff`).
 -/
 
 set_option autoImplicit false
@@ -27,13 +29,6 @@ theorem img_fixes_iff [Fintype O] [DecidableEq A] [DecidableEq B] (ends : O → 
   · have : IsEmpty O' := ⟨fun o => ((h _ _).2 ⟨o, rfl⟩).elim fun o _ => isEmptyElim o⟩
     exact ⟨Equiv.equivOfIsEmpty _ _, isEmptyElim⟩
 
-/-- Let `e` match the occurrences before a change with those after it, each keeping its endpoints.  The endpoints alone
-fix that matching exactly when no two occurrences are parallel.  If one of finitely many occurrences breaks, no such
-matching of them all remains.  A break followed by a repair at the same endpoints does keep endpoints, so the theorem
-applies to before and after: without parallels the endpoints match the repaired connection with the broken one, and with
-a parallel anywhere they leave several matchings.  A change that moves endpoints, as rerouting does, leaves
-them nothing to match by.  With parallels, or across such a change, "the same connection" is what a supplied matching of
-the carriers says it is. -/
 theorem matching_unique_iff {ends : O → A × B} {ends' : O' → A × B} (e : O ≃ O') (he : ∀ o, ends' (e o) = ends o) :
     (∀ e' : O ≃ O', (∀ o, ends' (e' o) = ends o) → e' = e) ↔ Function.Injective ends := by
   classical
@@ -45,10 +40,9 @@ theorem matching_unique_iff {ends : O → A × B} {ends' : O' → A × B} (e : O
     rw [e.apply_symm_apply, he'] at this
     exact (e.symm_apply_eq.1 (h this).symm)
 
-/-- That `o` itself carries, and that some occurrence with its endpoints carries, agree whatever carries exactly when `o`
-has no parallel.  The first always implies the second. -/
 theorem duty_on_endpoints_iff (ends : O → A × B) (o : O) :
     (∀ carries : O → Prop, carries o ↔ ∃ o', ends o' = ends o ∧ carries o') ↔ ∀ o', ends o' = ends o → o' = o :=
-  ⟨fun h o' ho => (h (· = o')).2 ⟨o', ho, rfl⟩ |>.symm, fun h _ => ⟨fun hc => ⟨o, rfl, hc⟩, fun ⟨o', ho, hc⟩ => h o' ho ▸ hc⟩⟩
+  ⟨fun h o' ho => (h (· = o')).2 ⟨o', ho, rfl⟩ |>.symm,
+    fun h _ => ⟨fun hc => ⟨o, rfl, hc⟩, fun ⟨o', ho, hc⟩ => h o' ho ▸ hc⟩⟩
 
 end Cascade.Organization.Occurrence.Identification

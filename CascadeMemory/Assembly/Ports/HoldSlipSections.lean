@@ -1,14 +1,13 @@
 import CascadeMemory.Answer.Coarse.CoarseRecordFields
 
 /-!
-# Hold and slip sets of the usual port laws, and what they leave open
+# Hold and slip sets of port laws
 
-`affine_sections` covers the laws `a v + b i = c`: a conductor, an open or shorted branch, an ideal source of drop or of
-flow, and a source with a resistance.  `oneWay_sections` and `friction_sections` are the one-way element and dry
-friction.  The two sets do not say which directions of flow a sign-passive law admits, and neither does sign-passivity
-(`flow_direction_iff`): under `i = v` the direction is that of the drop at the operating point, and under `i = v`
-with `0 ≤ v` the law itself fixes it.  If the one-sided law is in force only at some times, or in some region, that
-set is a datum of its own.  For an installed part one needs its full law and the operating conditions.
+The hold set of a law is its set of drops at zero flow, and the slip set its set of flows at zero drop.
+`affine_sections` gives both for the laws `a v + b i = c`: a conductor, an open or shorted branch, an ideal source of
+drop or of flow, and a source with a resistance.  `oneWay_sections` and `friction_sections` are the one-way element and
+dry friction.  The two sets and sign-passivity do not determine which directions of flow a law admits
+(`flow_direction_iff`): `i = v`, and `i = v` with `0 ≤ v` at the times in `T`, have the same two sets.
 -/
 
 set_option autoImplicit false

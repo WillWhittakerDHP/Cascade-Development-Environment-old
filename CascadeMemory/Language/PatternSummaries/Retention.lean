@@ -2,24 +2,20 @@ import Mathlib
 import Organization.Occurrence
 
 /-!
-# What a description of unnamed constituents must retain, for a ladder of question languages
+# Which invariant of a description decides each language of questions
 
-Finite unary setting. `F` is a finite property inventory. A *description* is a finite type `X`
-of unnamed constituents with `t : X → Finset F`, the complete property pattern of each
-constituent. For each question language we prove that two descriptions answer every question of
-the language alike iff a named invariant agrees (necessity and sufficiency in one `iff`).
+`F` is a finite set of properties.  A description is a finite type `X` of constituents with `t : X → Finset F`, the
+pattern of each constituent; `X` may be empty.  Two descriptions answer every question of a language alike iff an
+invariant agrees:
 
-* A  marginals                        ↔ union of patterns
-* B  positive conjunctive existentials ↔ down-closure of the support (≡ maximal patterns)
-* C  arbitrary Boolean existentials    ↔ support
-* D  threshold counting up to `r`      ↔ multiplicities clipped at `r`
-* E  full multiplicity                 ↔ isomorphism over patterns
-       (a specialization of `Organization.Occurrence.iso_iff_mult`)
-* H  every support is realized, so an invariant that settles language C needs at least `2 ^ 2 ^ card F` values
-       (a counting bound, not minimality in a refinement order)
+* marginals: the union of the patterns (`marginals_iff`);
+* positive conjunctive existentials: the down-closure of the support (`conj_iff_down`), equivalently the maximal
+  patterns (`conj_iff_maxPat`);
+* arbitrary Boolean existentials: the support (`bool_iff_supp`);
+* threshold counting up to `r`: the multiplicities clipped at `r` (`count_iff_clipped`).
 
-Constituents with the empty pattern count in C, D and E (`TestFamilies` leaves them out), and `X` may be empty.
-Relations among constituents, incidence and structure outside `F` are not retained, and nothing here bounds them.
+Two descriptions are isomorphic over patterns iff all multiplicities agree (`iso_iff_mult`, a case of
+`Organization.Occurrence.iso_iff_mult`).  Every family of patterns is a support (`supp_surjective`).
 -/
 
 namespace Cascade.Language.PatternSummaries
@@ -36,9 +32,8 @@ def supp (t : X → Finset F) : Finset (Finset F) := univ.image t
 def mult (t : X → Finset F) (T : Finset F) : ℕ := (univ.filter fun x => t x = T).card
 
 /-- The down-closure (lower closure under `⊆`) of a family of patterns.  The nonempty members of `down (supp t)` are
-the simplices of the Dowker complex, on the properties, of the incidence `f ∈ t x`: the nonempty sets of properties
-that some constituent has together.  `maxPat (supp t)` lists its facets if some pattern is nonempty, and
-`∅ ∈ down (supp t)` says that there is a constituent. -/
+the simplices of the Dowker complex, on the properties, of the incidence `f ∈ t x`; `∅ ∈ down (supp t)` says that there
+is a constituent. -/
 def down (S : Finset (Finset F)) : Finset (Finset F) := univ.filter fun T => ∃ U ∈ S, T ⊆ U
 
 /-- The `⊆`-maximal members of a family of patterns. -/
@@ -48,10 +43,8 @@ def maxPat (S : Finset (Finset F)) : Finset (Finset F) :=
 lemma mem_supp {t : X → Finset F} {T : Finset F} : T ∈ supp t ↔ ∃ x, t x = T := by
   simp [supp]
 
-/-! ## A. Marginals -/
+/-! ## Marginals -/
 
-/-- **A.** Two descriptions agree on every marginal question "does some constituent have `f`?"
-iff the unions of their patterns agree. -/
 theorem marginals_iff (t : X → Finset F) (u : Y → Finset F) :
     (∀ f, (∃ x, f ∈ t x) ↔ (∃ y, f ∈ u y)) ↔ univ.biUnion t = univ.biUnion u := by
   constructor
@@ -60,13 +53,11 @@ theorem marginals_iff (t : X → Finset F) (u : Y → Finset F) :
     have := congrArg (f ∈ ·) h
     simpa using this
 
-/-! ## B. Positive conjunctive co-occurrence -/
+/-! ## Positive conjunctive co-occurrence -/
 
 lemma mem_down_supp {t : X → Finset F} {S : Finset F} : S ∈ down (supp t) ↔ ∃ x, S ⊆ t x := by
   simp [down, supp]
 
-/-- **B.** Two descriptions agree on every positive conjunctive existential
-"is there a constituent having all of `S`?" iff the down-closures of their supports agree. -/
 theorem conj_iff_down (t : X → Finset F) (u : Y → Finset F) :
     (∀ S : Finset F, (∃ x, S ⊆ t x) ↔ (∃ y, S ⊆ u y)) ↔ down (supp t) = down (supp u) := by
   constructor
@@ -104,22 +95,18 @@ lemma maxPat_down (S : Finset (Finset F)) : maxPat (down S) = maxPat S := by
     subst hWT
     exact le_antisymm hVW hTV
 
-/-- Down-closures agree iff the sets of maximal members agree. -/
 theorem down_eq_iff_maxPat_eq (S S' : Finset (Finset F)) :
     down S = down S' ↔ maxPat S = maxPat S' := by
   constructor
   · intro h; rw [← maxPat_down S, ← maxPat_down S', h]
   · intro h; rw [← down_maxPat S, ← down_maxPat S', h]
 
-/-- **B′.** Same as `conj_iff_down`, phrased with the `⊆`-maximal realized patterns. -/
 theorem conj_iff_maxPat (t : X → Finset F) (u : Y → Finset F) :
     (∀ S : Finset F, (∃ x, S ⊆ t x) ↔ (∃ y, S ⊆ u y)) ↔ maxPat (supp t) = maxPat (supp u) := by
   rw [conj_iff_down, down_eq_iff_maxPat_eq]
 
-/-! ## C. Arbitrary Boolean existential tests -/
+/-! ## Arbitrary Boolean existential tests -/
 
-/-- **C.** Two descriptions agree on every existential test `∃ x, φ (t x)` with `φ` an arbitrary
-predicate on patterns iff their supports agree. -/
 theorem bool_iff_supp (t : X → Finset F) (u : Y → Finset F) :
     (∀ φ : Finset F → Prop, (∃ x, φ (t x)) ↔ (∃ y, φ (u y))) ↔ supp t = supp u := by
   constructor
@@ -133,7 +120,7 @@ theorem bool_iff_supp (t : X → Finset F) (u : Y → Finset F) :
       obtain ⟨x, hx⟩ := mem_supp.1 (h.symm ▸ mem_supp.2 ⟨y, rfl⟩ : u y ∈ supp t)
       exact ⟨x, hx ▸ hy⟩
 
-/-! ## D. Threshold counting up to `r` -/
+/-! ## Threshold counting up to `r` -/
 
 lemma clip_iff (a b r : ℕ) : (∀ j ≤ r, (j ≤ a ↔ j ≤ b)) ↔ min a r = min b r := by
   constructor
@@ -173,9 +160,6 @@ lemma card_filter_eq_sum_mult (t : X → Finset F) (φ : Finset F → Prop) [Dec
     · intro h; exact ⟨h ▸ hT, h⟩
   · intro x hx; simpa using hx
 
-/-- **D.** Two descriptions agree on every threshold counting question
-"do at least `j` constituents satisfy `φ`?" for `j ≤ r` iff their multiplicities clipped at `r`
-agree on every pattern. (`r = 2`, `φ = (P ∈ ·)` is "two distinct constituents have `P`".) -/
 theorem count_iff_clipped (r : ℕ) (t : X → Finset F) (u : Y → Finset F) :
     (∀ (φ : Finset F → Prop) [DecidablePred φ], ∀ j ≤ r,
         (j ≤ (univ.filter fun x => φ (t x)).card ↔ j ≤ (univ.filter fun y => φ (u y)).card)) ↔
@@ -190,7 +174,7 @@ theorem count_iff_clipped (r : ℕ) (t : X → Finset F) (u : Y → Finset F) :
       min_sum_clip (a := mult u)]
     simp_rw [h]
 
-/-! ## E. Full multiplicity, as a specialization of `iso_iff_mult` -/
+/-! ## Full multiplicity -/
 
 /-- A description as an occurrence structure with the pattern as one endpoint and a singleton
 (`Unit`) as the other. -/
@@ -204,10 +188,6 @@ lemma card_fibre_asOcc (t : X → Finset F) (T : Finset F) :
   congr 1
   ext x; simp
 
-/-- **E.** Two descriptions are isomorphic over patterns (a bijection of constituents preserving
-patterns) iff every pattern has the same multiplicity. Derived from the release theorem
-`Organization.Occurrence.iso_iff_mult` with endpoints `Finset F × Unit`.  The bijection need not respect a relation
-among the constituents: with equal `t` on two constituents, a relation may be empty on one side and not on the other. -/
 theorem iso_iff_mult (t : X → Finset F) (u : Y → Finset F) :
     (∃ e : X ≃ Y, ∀ x, u (e x) = t x) ↔ ∀ T, mult t T = mult u T := by
   have key := Organization.Occurrence.iso_iff_mult (asOcc t) (asOcc u)
@@ -224,31 +204,14 @@ theorem iso_iff_mult (t : X → Finset F) (u : Y → Finset F) :
     rw [card_fibre_asOcc, card_fibre_asOcc]
     exact h T
 
-/-! ## H. Every support is realized, and a counting bound for language C -/
+/-! ## Every support is realized -/
 
-/-- Every family of patterns is the support of some description (constituents = the family). -/
 theorem supp_surjective (S : Finset (Finset F)) :
     ∃ (X : Type) (_ : Fintype X) (t : X → Finset F), supp t = S :=
   ⟨S, inferInstance, Subtype.val, by simp [supp]⟩
 
-/-- Language-C equivalence of two descriptions. -/
+/-- The two descriptions agree on every Boolean existential test. -/
 def CEquiv (t : X → Finset F) (u : Y → Finset F) : Prop :=
   ∀ φ : Finset F → Prop, (∃ x, φ (t x)) ↔ (∃ y, φ (u y))
-
-/-- **H.** Any invariant `ι` of descriptions (valued in a finite type `β`) that separates
-language-C-inequivalent descriptions has a codomain of at least `2 ^ 2 ^ n` elements (`n = card F`).  This is a
-counting bound, not minimality in a refinement order; `RungInclusions.complete_C_invariant_range` bounds the values
-taken, and `clipped_invariant_card` is the bound for language D. -/
-theorem complete_C_invariant_card {β : Type} [Fintype β]
-    (ι : ∀ (X : Type) [Fintype X], (X → Finset F) → β)
-    (hι : ∀ (X Y : Type) [Fintype X] [Fintype Y] (t : X → Finset F) (u : Y → Finset F),
-      ι X t = ι Y u → CEquiv t u) :
-    2 ^ 2 ^ Fintype.card F ≤ Fintype.card β := by
-  have hinj : Function.Injective (fun S : Finset (Finset F) => ι S (Subtype.val)) := by
-    intro S S' h
-    have := (bool_iff_supp _ _).1 (hι _ _ _ _ h)
-    simpa [supp] using this
-  have := Fintype.card_le_of_injective _ hinj
-  simpa [Fintype.card_finset] using this
 
 end Cascade.Language.PatternSummaries

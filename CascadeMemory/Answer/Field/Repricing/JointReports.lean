@@ -4,8 +4,8 @@ import CascadeMemory.Answer.Field.Repricing.CheapestExplanations
 # Price lists that one report at a time does not tell apart
 
 `DoubleWithdrawal`: three price lists with the same field, now and after any one report is repriced, whose fields differ
-once two reports are withdrawn.  `SharedCost`: what a price list shows under every withdrawal is not a matter of what
-each report's price shows separately.
+once two reports are withdrawn.  `SharedCost`: agreement of two price lists under every withdrawal is not a conjunction
+of conditions on the prices of each report (`SharedCost.not_by_report`).
 -/
 
 set_option autoImplicit false
@@ -15,7 +15,7 @@ open Finset Function
 
 theorem Field.q_mem_F_iff {ι E α : Type*} {P : Repricing.Field ι E α} (hq : Injective P.q) (w : ι → ℕ∞) (e : E) :
     P.q e ∈ P.F w ↔ P.K w e < ⊤ ∧ ∀ f, P.K w e ≤ P.K w f :=
-  ⟨fun ⟨_, he, h⟩ => hq he ▸ h, fun h => ⟨e, rfl, h⟩⟩
+  ⟨fun ⟨_, h, he⟩ => hq he ▸ h, fun h => ⟨e, h, rfl⟩⟩
 
 /-- `A` costs 2 and rejects nothing; `B` and `C` cost nothing and reject reports `0, 1, 2` and `0, 1, 3`. -/
 def DoubleWithdrawal.account : Repricing.Field (Fin 4) (Fin 3) (Fin 3) := ⟨![2, 0, 0], ![∅, {0, 1, 2}, {0, 1, 3}], id⟩

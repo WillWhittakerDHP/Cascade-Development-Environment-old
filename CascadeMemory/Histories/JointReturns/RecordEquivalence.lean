@@ -4,10 +4,9 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 # Which histories have the same records
 
 When every kind is watched by somebody, two histories have the same records exactly when exchanging
-neighbouring occurrences that nobody watches together turns one into the other (`sameRecords_iff`).  So the
-records fix a history up to these exchanges, that is, as a partial order of occurrences.  They fix the word itself
-exactly when every kind is watched and any two neighbours in it are watched together (`unique_iff`).  A supplied dependence of kinds is the case of one observer
-for each two dependent kinds (`sameOrder_iff_of_dependence`).
+neighbouring occurrences that nobody watches together turns one into the other (`sameRecords_iff`).  The records fix
+the word itself exactly when every kind is watched and any two neighbours in it are watched together (`unique_iff`).
+A dependence relation of kinds is the case of one observer for each two dependent kinds (`sameOrder_iff_of_dependence`).
 -/
 
 set_option autoImplicit false
@@ -88,7 +87,6 @@ theorem sameOrder_iff_of_dependence [DecidableEq L] {D : L → L → Prop} (hr :
   simp only [hD] at this
   exact Iff.trans ⟨fun h p => h _ _ p.2, fun h x y hxy => h ⟨(x, y), hxy⟩⟩ this
 
-/-- **When the common history is unique.** -/
 theorem unique_iff [∀ i, DecidablePred (A i)] {w : List L} :
     (∀ w', (∀ i, proj (A i) w' = proj (A i) w) → w' = w) ↔
       (∀ x, ∃ i, A i x) ∧ w.IsChain fun x y => ∃ i, A i x ∧ A i y := by

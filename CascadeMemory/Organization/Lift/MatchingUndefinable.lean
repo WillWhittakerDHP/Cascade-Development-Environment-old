@@ -1,5 +1,6 @@
 import Cascade.Language.Basic
 import CascadeMemory.Organization.Lift.Visibility
+import Organization.Language.Incidence
 import Mathlib.Data.Fintype.Sigma
 
 /-!
@@ -7,7 +8,8 @@ import Mathlib.Data.Fintype.Sigma
 
 Where the member relation relates every member of the first whole to every member of the second, the matching lift says
 that the two wholes have equally many members.  No first-order formula with equality over membership and the member
-relation says this on all finite structures, so no inclusion between terms of the relational calculus does.
+relation says this on all finite structures (`matchLift_not_definable`), so no inclusion between terms of the relational
+calculus does (`matchLift_not_inclusion`).
 -/
 
 set_option autoImplicit false
@@ -15,6 +17,7 @@ set_option autoImplicit false
 namespace Cascade.Organization.Lift.MatchingUndefinable
 
 open Cascade.Language Visibility Function
+open _root_.Organization.Language (wholes)
 
 inductive Srt | part | whole
 
@@ -31,12 +34,8 @@ def interp {P W : Type} (S : IncRel P W) : Interp sig (P ⊕ W) where
     | .rel, [.inl p, .inl q] => S.R p q
     | _, _ => False
 
-/-- The two wholes as the values of variables 0 and 1. -/
-def ends {P : Type} : Assign (P ⊕ Bool) := fun x => if x = 0 then some (.inr false) else
-  if x = 1 then some (.inr true) else none
-
-/-- Two disjoint wholes `false` and `true` with `t false` and `t true` members, every member of the first related to every
-member of the second. -/
+/-- Two disjoint wholes `false` and `true` with `t false` and `t true` members, every member of the first related to
+every member of the second. -/
 def block (t : Bool → ℕ) : IncRel (Σ s, Fin (t s)) Bool := ⟨fun p w => p.1 = w, fun p q => p.1 = false ∧ q.1 = true⟩
 
 theorem matchLift_block (t : Bool → ℕ) : (block t).matchLift false true ↔ t false = t true := by
@@ -103,7 +102,6 @@ theorem Sim.extend (h : Sim ρ ρ') {s : Finset ℕ} (hs : ∀ x, x ∉ s → ρ
     · simp [hy, h.1 y]
   · by_cases hy : y = x <;> by_cases hz : z = x <;> simp [hy, hz, h.2 y z, he, eq_comm (a := some _)]
 
-/-- Whether an atom holds depends only on the kinds of its arguments. -/
 theorem sat_rel (r : Sym) (ts : List Term) : sat (interp (block t)) ρ (.rel r ts) ↔
     ∃ ks, (Term.evalList (interp (block t)) ρ ts).map (·.map kind) = some ks ∧
       (interp ⟨fun s w => s = w, fun s s' => s = false ∧ s' = true⟩ : Interp sig (Bool ⊕ Bool)).holds r ks := by
@@ -142,7 +140,8 @@ theorem Blind.extend {φ : Formula sig} {m N : ℕ} (hN : Blind φ (m + 1) N) (h
   intro e he
   simp only [max_le_iff, forall_and] at ht ht'
   obtain ⟨e', hk, h'⟩ := h.extend hs (fun b => by have := ht'.2 b; omega) x e
-  refine ⟨e', (dom_iff hk).1 he, hN t t' ht.1 ht'.1 _ _ h' (insert x s) ((Finset.card_insert_le _ _).trans (by omega)) ?_⟩
+  refine ⟨e', (dom_iff hk).1 he, hN t t' ht.1 ht'.1 _ _ h' (insert x s)
+    ((Finset.card_insert_le _ _).trans (by omega)) ?_⟩
   intro y hy
   rw [Finset.mem_insert, not_or] at hy
   rw [update_of_ne hy.1, hs y hy.2]
@@ -162,7 +161,7 @@ theorem exists_blind (φ : Formula sig) (m : ℕ) : ∃ N, Blind φ m N := by
     refine ⟨max N N', fun t t' ht ht' ρ ρ' h s hm hs => ?_⟩
     simp only [max_le_iff, forall_and] at ht ht'
     simp only [sat, hN t t' ht.1 ht'.1 ρ ρ' h s hm hs, hN' t t' ht.2 ht'.2 ρ ρ' h s hm hs]
-  | rel r ts => exact ⟨0, fun t t' _ _ ρ ρ' h _ _ _ => 
+  | rel r ts => exact ⟨0, fun t t' _ _ ρ ρ' h _ _ _ =>
     (sat_rel r ts).trans (h.evalList ts ▸ (sat_rel r ts).symm)⟩
   | eq a b =>
     refine ⟨0, fun t t' _ _ ρ ρ' h _ _ _ => ?_⟩
@@ -194,13 +193,15 @@ theorem exists_blind (φ : Formula sig) (m : ℕ) : ∃ N, Blind φ m N := by
 end Game
 
 theorem matchLift_not_definable (φ : Formula sig) : ¬ ∀ (P : Type) [Finite P] (S : IncRel P Bool),
-    (∀ p q, S.R p q ↔ S.inc p false ∧ S.inc q true) → (sat (interp S) ends φ ↔ S.matchLift false true) := by
+    (∀ p q, S.R p q ↔ S.inc p false ∧ S.inc q true) →
+      (sat (interp S) (wholes false true) φ ↔ S.matchLift false true) := by
   intro h
   obtain ⟨N, hN⟩ := exists_blind φ 2
   let t' : Bool → ℕ := fun b => if b then N + 1 else N
-  have key := hN (fun _ => N) t' (fun _ => le_rfl) (fun b => by cases b <;> simp [t']) ends ends
-    ⟨fun x => by unfold ends; split_ifs <;> rfl, fun x y => by unfold ends; split_ifs <;> simp⟩ {0, 1} (by decide)
-    (fun x hx => by simp_all [ends])
+  have key := hN (fun _ => N) t' (fun _ => le_rfl) (fun b => by cases b <;> simp [t'])
+    (wholes false true) (wholes false true)
+    ⟨fun x => by unfold wholes; split_ifs <;> rfl, fun x y => by unfold wholes; split_ifs <;> simp⟩ {0, 1} (by decide)
+    (fun x hx => by simp_all [wholes])
   rw [h _ _ fun _ _ => Iff.rfl, h _ _ fun _ _ => Iff.rfl, matchLift_block, matchLift_block] at key
   simp [t'] at key
 
@@ -260,9 +261,10 @@ theorem matchLift_not_inclusion (a b : RelTerm) : ¬ ∀ (P : Type) [Finite P] (
   refine matchLift_not_definable (.all 2 .part (.all 3 .part (.or (.not (a.toFormula 2 3)) (b.toFormula 2 3)))) ?_
   intro P _ S hS
   rw [← h P S hS]
-  have key (c : RelTerm) (p q : P) := c.sat_toFormula S (update (update ends 2 (some (.inl p))) 3 (some (.inl q))) 2 3
-    p q le_rfl (by decide) rfl rfl rfl rfl
+  have key (c : RelTerm) (p q : P) := c.sat_toFormula S
+    (update (update (wholes false true) 2 (some (.inl p))) 3 (some (.inl q))) 2 3 p q le_rfl (by decide) rfl rfl rfl rfl
   exact ⟨fun h p q ha => (h _ ⟨p, rfl⟩ _ ⟨q, rfl⟩).elim (fun hn => absurd ((key a p q).2 ha) hn) (key b p q).1,
-    by rintro h _ ⟨p, rfl⟩ _ ⟨q, rfl⟩; exact or_iff_not_imp_left.2 fun ha => (key b p q).2 (h p q ((key a p q).1 (not_not.1 ha)))⟩
+    by rintro h _ ⟨p, rfl⟩ _ ⟨q, rfl⟩; exact or_iff_not_imp_left.2 fun ha =>
+      (key b p q).2 (h p q ((key a p q).1 (not_not.1 ha)))⟩
 
 end Cascade.Organization.Lift.MatchingUndefinable

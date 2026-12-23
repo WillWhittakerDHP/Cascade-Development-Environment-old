@@ -27,7 +27,6 @@ noncomputable def possOf (X : Set Ans) : Poss :=
 theorem possOf_has (X : Set Ans) (b : Ans) : (Converse.possOf X).has b = true ↔ b ∈ X := by
   cases b <;> simp [Converse.possOf, Poss.has]
 
-/-- A verdict determines its set of possible answers. -/
 theorem ofPoss_possOf_inj (X Y : Set Ans)
     (h : Verdict.ofPoss (Converse.possOf X) = Verdict.ofPoss (Converse.possOf Y)) :
     X = Y := by

@@ -2,23 +2,19 @@ import CascadeMemory.Balance.RecordedDifferences.WindowFeasibility
 import CascadeMemory.Balance.WindowFeasibility.RepeatedContributors
 
 /-!
-# How many branches a recorded balance forces to contribute throughout
+# The number of branches that a recorded balance forces to contribute throughout
 
 The omitted outflow is passed by `k` branches, a contributing one passing between `a i` and `c i` in interval `i`.
 When `0 < a i ≤ c i`, a history with exactly `n i` contributors in interval `i` exists iff the
 numbers `n i` meet window inequalities (`exists_card_eq_iff`). For `0 ≤ a i ≤ c i`, the least number of
 branches contributing in every interval of `I` is `Q - (|I| - 1) k`, or `0` if that is negative, where `Q` is the
 least sum over `I` of numbers meeting them (`isLeast_contributors`). With `a = 0` these are covering constraints.
-With positive least shares they also bound the numbers from above, and with different `c i` their real relaxation can
-have a smaller optimum; no closed form for `Q` is known here in that last case.
+With positive least shares they also bound the numbers from above (`least_shares_not_covering`), and with different
+`c i` their real relaxation can have a smaller optimum (`relaxation_not_integral`).
 
-If each branch keeps one rate throughout `I`, the inequalities no longer give the least number, even where such
-histories exist (`constant_rates_not_covering`). The omission is then a constant `η` on `I`, and at least `⌈η / c⌉`
-branches contribute, `c` the least cap on `I`. Equal shares attain this if there are that many branches and
-`⌈η / c⌉ * a i ≤ η` on `I`; the second condition is void for `a = 0`, and holds whenever some constant rates pass `η`.
-If every place can be refilled at every reading, the inequalities count places as before, and over two or more
-intervals no branch need contribute twice. Rates kept over only some intervals, or replacement of only some branches,
-are open.
+If each branch keeps one rate throughout `I`, the inequalities do not give the least number, even where such
+histories exist (`constant_rates_not_covering`). For such rates with total `η`, and `c` the least cap on `I`, it is
+`⌈η / c⌉`, if there are that many branches and `⌈η / c⌉ * a i ≤ η` on `I` (`isLeast_constant_contributors`).
 -/
 
 set_option autoImplicit false
@@ -148,6 +144,26 @@ theorem exists_card_eq_iff (hac : ∀ i ∈ Ioc 0 m, 0 < a i ∧ a i ≤ c i) {n
   simp only [mem_filter, mem_univ, true_and, hx i hi, and_iff_left_iff_imp]
   exact fun hj => (mul_pos (by exact_mod_cast card_pos.2 ⟨j, hj⟩) (hac i hi).1).trans_le (hle i hi)
 
+theorem isLeast_constant_contributors [FloorRing F] {ι : Type*} {I : Finset ι} (hI : I.Nonempty) {a c : ι → F} {η : F}
+    (hc : ∀ i ∈ I, 0 < c i) (hη : 0 ≤ η) (hk : ⌈η / I.inf' hI c⌉₊ ≤ k) (ha : ∀ i ∈ I, ⌈η / I.inf' hI c⌉₊ * a i ≤ η) :
+    IsLeast {t | ∃ x : Fin k → F, (∀ i ∈ I, x ∈ Shares k (c i) η ∧ ∀ j, 0 < x j → a i ≤ x j) ∧ #{j | 0 < x j} = t}
+      ⌈η / I.inf' hI c⌉₊ := by
+  obtain ⟨i₀, hi₀, e⟩ := I.exists_mem_eq_inf' hI c
+  have h0 : 0 < I.inf' hI c := e ▸ hc i₀ hi₀
+  have lower : ∀ x : Fin k → F, (∀ i ∈ I, x ∈ Shares k (c i) η ∧ ∀ j, 0 < x j → a i ≤ x j) →
+      ⌈η / I.inf' hI c⌉₊ ≤ #{j | 0 < x j} := fun x hx => by
+    rw [Nat.ceil_le, div_le_iff₀ h0, e]
+    exact (card_contributors_bounds (hx i₀ hi₀).1 (hx i₀ hi₀).2).2
+  obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset (Fin k))) (n := ⌈η / I.inf' hI c⌉₊)
+    (by simpa using hk)
+  obtain ⟨j₀, hj₀, e'⟩ := I.exists_mem_eq_sup' hI a
+  obtain ⟨x, hx, hxa, hxS⟩ := equal_shares (a := I.sup' hI a) (S := S) h0.le hη (by rw [hS, e']; exact ha j₀ hj₀)
+    (by rw [hS, ← div_le_iff₀ h0]; exact Nat.le_ceil _)
+  have hx' : ∀ i ∈ I, x ∈ Shares k (c i) η ∧ ∀ j, 0 < x j → a i ≤ x j := fun i hi =>
+    ⟨⟨fun j => ⟨(hx.1 j).1, (hx.1 j).2.trans (I.inf'_le c hi)⟩, hx.2⟩, fun j hj => (I.le_sup' a hi).trans (hxa j hj)⟩
+  refine ⟨⟨x, hx', le_antisymm ?_ (lower x hx')⟩, fun t ⟨y, hy, e⟩ => e ▸ lower y hy⟩
+  exact hS ▸ card_le_card fun j hj => ((hxS j).1 (mem_filter.1 hj).2).1
+
 theorem isLeast_contributors (hac : ∀ i ∈ Ioc 0 m, 0 ≤ a i ∧ a i ≤ c i) {I : Finset ℕ}
     (hI : I ⊆ Ioc 0 m) {Q : ℕ}
     (hQ : IsLeast {N | ∃ n, CountsFit m k L U r a c n ∧ ∑ i ∈ I, n i = N} Q) :
@@ -191,7 +207,7 @@ theorem isLeast_contributors (hac : ∀ i ∈ Ioc 0 m, 0 ≤ a i ∧ a i ≤ c i
 
 end General
 
-/-! ### Limits, and the tank record -/
+/-! ### Counterexamples, and the tank record -/
 
 theorem least_shares_not_covering :
     CountsFit 1 2 (fun _ => 0) (fun _ => 0) (fun _ => (1 : ℚ)) (fun _ => 1) (fun _ => 1) (fun _ => 1) ∧

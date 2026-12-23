@@ -4,9 +4,8 @@ import Organization.Perspectives
 # The open organization of possibilities drops bearers that are not single-valued
 
 `Supply.openAllow` admits only single-valued signatures, so a bearer with no class (or two
-classes) in some perspective is a constituent of no class of the open organization — even when
-the supply is consistent with the bearers.  A second silent source of "in no class", beside the
-inconsistent supply of `Supply.inconsistent_drops`.
+classes) in some perspective is a constituent of no class of the open organization
+(`open_drops_nonSingleValued`), whether or not the supply is consistent with the bearers.
 -/
 
 namespace Cascade.Organization.Perspectives.OpenOrganization

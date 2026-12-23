@@ -12,50 +12,26 @@ import Mathlib.Tactic.Push
 /-!
 # Kinds of attribution: derivability, free combination and laws that couple
 
-**B3-A07 research module on locked N-r2.**  Nothing here is adopted.
+Three relations between two attributions on the cases of a family:
 
-Will's hypothesis: existence, identity and organization are attributed to a common proposed bearer as
-*irreducible degrees of freedom with different logical structures that cannot be derived from one another*.
-This module separates three claims that the hypothesis is easily confused with, and proves how they relate.
+* `FreeOf`: two cases of the family agree on one attribution and differ on the other, that is, the one does not
+  resolve the other (`freeOf_iff_not_resolves`).
+* `FreelyCombinable`: every pair of separately possible values is jointly admitted.
+* `SchematicallyFree`: no single function reads one off the other on every family of a class.
 
-* **Non-derivability on a family** (`FreeOf`).  No function reads one attribution off another on the admitted
-  cases.  This is the preparation's `FreeBeyond`, re-proved here on N-r2 (`freeOf_iff_not_resolves`).
-* **Free combination** (`FreelyCombinable`).  Every pair of separately possible values is jointly admitted:
-  the joint image is the product of the marginal fields.
-* **Schematic non-derivability** (`SchematicallyFree`).  No *single* derivation works across a whole class of
-  families — the class fixed by the kinds' own laws rather than by the evidence of one inquiry.
-
-Results.
-
-1. Free combination with nontrivial marginals gives mutual non-derivability (`free_of_combinable`,
-   `mutually_free_of_combinable`).  The converse fails: denotation-implies-existence couples a designation and
-   an existence attribution that are nonetheless mutually non-derivable (`designation_existence_coupled`).  So
-   different types do not prove independent selectability, and a coupling law does not refute
-   non-derivability.  The law is recovered exactly as the joint image (`joint_eq_law`).
-2. Non-derivability on a family is **not intrinsic**: accepted evidence can make one kind derivable from
-   another (`resolves_antitone`, `evidence_creates_derivability`).  Read as a claim about the bearer, Will's
-   "cannot be derived" must be schematic.  Schematic freedom over a class is exactly non-derivability on the
-   union of the class (`schematicallyFree_iff_freeOf_sUnion`); it survives every restriction of the evidence
-   inside the class because it never depended on one inquiry.  *Revised after criticism:* over the class of
-   evidence restrictions it is freedom on the law family itself
-   (`Presentations.Counterexamples.schematic_restrictions_iff`), and it does not register logical
-   structure (`Presentations.Counterexamples.same_structure_schematically_free`).  It reads only the
-   "cannot be derived" half of Will's hypothesis;
-   `Presentations.Counterexamples.no_distributive_encoding` reads the "different logical structure"
-   half.
-3. **Encoding is cheap; operations are not.**  Every pair of kinds is represented by product coordinates with a
-   law (`joint_represents`), so field information alone never decides irreducibility.  What can decide it,
-   relative to a stated class of encodings, is whether the kind's own operations act as the encoding's
-   operations.  For identity among three handles: per-handle labels are not faithful to identity
-   (`labels_not_faithful`); the faithful pair-flag encoding is not closed under single-flag updates for
-   *merge* (`merge_not_single_flag`).  *Revised after criticism:* merge is the lattice join with a one-pair
-   identification (`Presentations.Counterexamples.merge_eq_join_pair`), so this non-locality is the
-   transitivity law.  The stronger, class-relative statement is the critic's: no faithful encoding
-   into a distributive lattice carries merge and common refinement.
-
-State is proposed as a further kind beside these three.  `Cascade.State.Present.FreeBeyond` is non-derivability of a
-question from the organization on a family of presents, with a witness in `valve_freeBeyond`; whether state is
-irreducible in the class-relative sense of 3 is not settled there.
+1. Free combination of two underdetermined attributions makes each free of the other (`free_of_combinable`,
+   `mutually_free_of_combinable`).  The converse fails: under the law that denotation implies existence the two are each
+   free of the other and not freely combinable (`designation_existence_coupled`), and existence is derivable where the
+   description denotes (`existence_derivable_where_denotes`).
+2. Restricting a family keeps derivability and can create it (`resolves_antitone`, `evidence_creates_derivability`).
+   For a nonempty type of values, schematic freedom over a class is freedom on its union
+   (`schematicallyFree_iff_freeOf_sUnion`).  It can hold although a member of the class makes the attribution derivable
+   (`coupled_schematically_free`).
+3. The joint image of two attributions on the pairs that satisfy a law is the law (`joint_eq_law`), and every question
+   that reads only the two attributions has the same field on the family as on their joint image (`joint_represents`).
+   The joint image does not determine direct adjacency (`jointImage_direct_eq_mediated` in `DerivationLimits.lean`).
+4. For identity among three handles, two label vectors can give the same identification (`labels_not_faithful`), and a
+   merge of classes need not be an update of one pair flag (`merge_not_single_flag`).
 -/
 
 set_option autoImplicit false
@@ -68,16 +44,12 @@ open Cascade.Observation (Resolves resolves_iff_factor)
 section Derivability
 variable {M K L : Type}
 
-/-! `k` is **derivable** from `l` on `Γ`: one function reads `k` off `l` on every admitted case,
-`∃ f : L → K, SuffOn Γ k l f`.  For an inhabited `K` this is the release's `Resolves Γ l k`
-(`Cascade.Observation.resolves_iff_factor`), and `Resolves Γ l k` is the definition used here; the two
-differ only when `K` is empty, where there is no admitted case at all and `Resolves` holds. -/
+/-! `k` is *derivable* from `l` on `Γ` when `Resolves Γ l k`.  For an inhabited `K` this says that one function reads
+`k` off `l` on every admitted case (`Cascade.Observation.resolves_iff_factor`). -/
 
 /-- `k` is **free of** `l` on `Γ`: two admitted cases agree on `l` and differ on `k`. -/
 def FreeOf (Γ : Set M) (k : M → K) (l : M → L) : Prop := ∃ m ∈ Γ, ∃ m' ∈ Γ, l m = l m' ∧ k m ≠ k m'
 
-/-- **Transfer to N-r2 of the preparation's `freeBeyond_iff_not_suffOn`.**  Freedom is exactly
-non-derivability. -/
 theorem freeOf_iff_not_resolves {Γ : Set M} {k : M → K} {l : M → L} :
     FreeOf Γ k l ↔ ¬ Resolves Γ l k := by
   constructor
@@ -87,11 +59,9 @@ theorem freeOf_iff_not_resolves {Γ : Set M} {k : M → K} {l : M → L} :
     by_contra hn
     exact h fun m hm m' hm' e => by_contra fun hne => hn ⟨m, hm, m', hm', e, hne⟩
 
-/-- Derivability is antitone in the family: **accepted evidence can only create derivations.** -/
 theorem resolves_antitone {Γ Γ' : Set M} (h : Γ' ⊆ Γ) {k : M → K} {l : M → L} :
     Resolves Γ l k → Resolves Γ' l k := fun hr m hm m' hm' e => hr m (h hm) m' (h hm') e
 
-/-- Freedom is monotone: a wider family keeps every witness of freedom. -/
 theorem freeOf_mono {Γ Γ' : Set M} (h : Γ ⊆ Γ') {k : M → K} {l : M → L} :
     FreeOf Γ k l → FreeOf Γ' k l := fun ⟨m, hm, m', hm', e, hne⟩ => ⟨m, h hm, m', h hm', e, hne⟩
 
@@ -107,19 +77,16 @@ variable {M K L : Type}
 
 open JointIdentification.Trials (jointImage jointImage_subset_prod)
 
-/-! The jointly admitted pairs of values are the joint image `jointImage Γ k l`
-(`Cascade.JointIdentification.Trials.jointImage`).  Every joint value is a pair of marginal values:
-`jointImage_subset_prod Γ k l : jointImage Γ k l ⊆ Field Γ k ×ˢ Field Γ l`. -/
+/-! The jointly admitted pairs of values are `jointImage Γ k l`; each is a pair of marginal values
+(`jointImage_subset_prod`). -/
 
-/-- **Freely combinable**: every pair of separately possible values is jointly admitted. -/
+/-- Every pair of separately possible values is jointly admitted. -/
 def FreelyCombinable (Γ : Set M) (k : M → K) (l : M → L) : Prop := Field Γ k ×ˢ Field Γ l ⊆ jointImage Γ k l
 
 theorem freelyCombinable_iff (Γ : Set M) (k : M → K) (l : M → L) :
     FreelyCombinable Γ k l ↔ jointImage Γ k l = Field Γ k ×ˢ Field Γ l :=
   ⟨fun h => Set.Subset.antisymm (jointImage_subset_prod Γ k l) h, fun h => by unfold FreelyCombinable; rw [h]⟩
 
-/-- **Free combination gives freedom.**  If `k` is underdetermined and the pairs combine freely, `k` is free
-of `l`. -/
 theorem free_of_combinable {Γ : Set M} {k : M → K} {l : M → L} (h : FreelyCombinable Γ k l)
     (hk : Field.Underdetermined Γ k) : FreeOf Γ k l := by
   obtain ⟨m₁, h₁, m₂, h₂, hne⟩ := hk
@@ -134,14 +101,10 @@ theorem freelyCombinable_symm {Γ : Set M} {k : M → K} {l : M → L} (h : Free
   simp only [Prod.mk.injEq] at e
   exact ⟨m, hm, by show (l m, k m) = (b, a); rw [e.1, e.2]⟩
 
-/-- Mutual freedom of two underdetermined, freely combinable attributions. -/
 theorem mutually_free_of_combinable {Γ : Set M} {k : M → K} {l : M → L} (h : FreelyCombinable Γ k l)
     (hk : Field.Underdetermined Γ k) (hl : Field.Underdetermined Γ l) : FreeOf Γ k l ∧ FreeOf Γ l k :=
   ⟨free_of_combinable h hk, free_of_combinable (freelyCombinable_symm h) hl⟩
 
-/-- **The law is recovered as the joint image.**  On the family of all value pairs satisfying a law, the
-jointly admitted pairs are exactly the lawful pairs: a law connecting kinds is substantive structure, not a
-failure of their types to differ. -/
 theorem joint_eq_law (law : K → L → Prop) :
     jointImage {p : K × L | law p.1 p.2} Prod.fst Prod.snd = {p | law p.1 p.2} := by
   ext ⟨a, b⟩
@@ -151,31 +114,25 @@ theorem joint_eq_law (law : K → L → Prop) :
     rw [← e.1, ← e.2]; exact hm
   · intro h; exact ⟨(a, b), h, rfl⟩
 
-/-- **Encoding is cheap.**  Any two attributions are represented faithfully, on every question that reads only
-them, by two coordinates of a product restricted by their joint law.  The two views are supplied.  How the
-participants they view are to be found, and how direct adjacency between them is represented or determined, are
-open: the joint image does not determine adjacency (`jointImage_direct_eq_mediated`). -/
 theorem joint_represents (Γ : Set M) (k : M → K) (l : M → L) {A : Type} (q : K × L → A) :
     Field Γ (fun m => q (k m, l m)) = Field (jointImage Γ k l) q :=
   Field.comp Γ (fun m => (k m, l m)) q
 
 end Combination
 
-/-! ## Designation and existence: different, mutually free and coupled
+/-! ## Designation and existence
 
-One candidate bearer.  A case records whether a description designates it (`ref`) and whether it exists
-(`ex`).  The law is N-r2's *denotation implies existence*. -/
+A case records whether a candidate bearer exists and whether a description denotes it.  The law is that of the
+reference language: denotation implies existence. -/
 
 section Coupled
 
 /-- A case: existence of the candidate, and whether the description denotes it. -/
 abbrev DE := Bool × Bool
 
-/-- N-r2's admissibility law for this fragment. -/
+/-- The cases in which denotation implies existence, as in the reference language. -/
 def denotesImpliesExists : Set DE := {p | p.2 = true → p.1 = true}
 
-/-- **Different, mutually non-derivable and coupled.**  On the law-admitted family existence is not derivable
-from denotation, denotation is not derivable from existence, and the pair is not freely combinable. -/
 theorem designation_existence_coupled :
     FreeOf denotesImpliesExists Prod.fst Prod.snd ∧ FreeOf denotesImpliesExists Prod.snd Prod.fst ∧
       ¬ FreelyCombinable denotesImpliesExists Prod.fst Prod.snd := by
@@ -191,33 +148,27 @@ theorem designation_existence_coupled :
   have h2 : m.2 = «true» := congrArg Prod.snd e
   exact absurd (hm h2) (by rw [h1]; decide)
 
-/-- **One-way derivability where the description denotes.**  On the denoting cases existence is read off
-denotation (it is constantly true): a coupling law is a partial derivation. -/
 theorem existence_derivable_where_denotes :
     DerivableWhere denotesImpliesExists (fun p => p.2 = true) Prod.fst Prod.snd :=
   fun _ hm _ hm' _ => (hm.1 hm.2).trans (hm'.1 hm'.2).symm
 
 end Coupled
 
-/-! ## Freedom is relative to evidence; schematic freedom is not -/
+/-! ## Freedom on restrictions and over a class of families -/
 
 section Schematic
 variable {M K L : Type}
 
-/-- **Accepted evidence creates a derivation.**  On the coupled family, accepting "the candidate exists" (or
-any evidence fixing existence) makes existence derivable from denotation, without changing what the two
-kinds mean. -/
 theorem evidence_creates_derivability :
     ¬ Resolves denotesImpliesExists Prod.snd Prod.fst ∧
       Resolves (restrict denotesImpliesExists fun p => p.1 = true) Prod.snd Prod.fst := by
   refine ⟨(freeOf_iff_not_resolves).1 designation_existence_coupled.1,
     fun m hm m' hm' _ => hm.2.trans hm'.2.symm⟩
 
-/-- **Schematically free** over a class of families: no single derivation works on every family of the class. -/
+/-- No single function reads `k` off `l` on every family of the class. -/
 def SchematicallyFree (𝒞 : Set (Set M)) (k : M → K) (l : M → L) : Prop :=
   ∀ f : L → K, ∃ Γ ∈ 𝒞, ¬ SuffOn Γ k l f
 
-/-- **Schematic freedom is freedom on the union of the class.** -/
 theorem schematicallyFree_iff_freeOf_sUnion [Nonempty K] (𝒞 : Set (Set M)) (k : M → K) (l : M → L) :
     SchematicallyFree 𝒞 k l ↔ FreeOf (⋃₀ 𝒞) k l := by
   rw [freeOf_iff_not_resolves, resolves_iff_factor]
@@ -230,14 +181,10 @@ theorem schematicallyFree_iff_freeOf_sUnion [Nonempty K] (𝒞 : Set (Set M)) (k
     have hall : ∀ Γ ∈ 𝒞, SuffOn Γ k l f := fun Γ hΓ => by_contra fun hs => hn ⟨Γ, hΓ, hs⟩
     exact h ⟨f, fun m ⟨Γ, hΓ, hm⟩ => hall Γ hΓ m hm⟩
 
-/-- Schematic freedom is unaffected by restricting one member of the class: it survives the evidence of a
-particular inquiry as long as the class keeps a witnessing family. -/
 theorem schematicallyFree_of_member [Nonempty K] {𝒞 : Set (Set M)} {Γ : Set M} (hΓ : Γ ∈ 𝒞) {k : M → K}
     {l : M → L} (h : FreeOf Γ k l) : SchematicallyFree 𝒞 k l :=
   (schematicallyFree_iff_freeOf_sUnion 𝒞 k l).2 (freeOf_mono (Set.subset_sUnion_of_mem hΓ) h)
 
-/-- The coupled designation–existence pair is schematically free over the class of all evidence
-restrictions of its law-family, although particular members make existence derivable. -/
 theorem coupled_schematically_free :
     SchematicallyFree {Γ | ∃ e : DE → Prop, Γ = restrict denotesImpliesExists e} Prod.fst Prod.snd ∧
       ∃ Γ ∈ {Γ | ∃ e : DE → Prop, Γ = restrict denotesImpliesExists e}, Resolves Γ Prod.snd Prod.fst := by
@@ -251,9 +198,9 @@ end Schematic
 
 /-! ## Encodings and operations: identity among three handles
 
-An identity attribution among handles `0, 1, 2` is an equivalence relation.  Two encodings are compared.
-*Labels* send each handle to a token; *pair flags* record, for each ordered pair, whether the two handles
-are identified.  The kind's characteristic operation is **merge**: identify the classes of two handles. -/
+An identity attribution among handles `0, 1, 2` is an equivalence relation.  *Labels* send each handle to a token;
+*pair flags* record, for each ordered pair, whether the two handles are identified.  *Merge* identifies the classes of
+two handles. -/
 
 section Identity
 
@@ -263,8 +210,6 @@ abbrev Flags := Fin 3 → Fin 3 → Bool
 /-- The identity reading of a label vector. -/
 def ofLabels (ℓ : Fin 3 → Fin 3) : Flags := fun i j => decide (ℓ i = ℓ j)
 
-/-- **Labels are not faithful to identity.**  Two label vectors give the same identification of handles:
-labels carry which token, a surplus that identity does not supply. -/
 theorem labels_not_faithful : ∃ ℓ ℓ' : Fin 3 → Fin 3, ℓ ≠ ℓ' ∧ ofLabels ℓ = ofLabels ℓ' :=
   ⟨![0, 0, 1], ![1, 1, 0], by decide, by decide⟩
 
@@ -279,12 +224,9 @@ def setFlag (R : Flags) (a b : Fin 3) (v : Bool) : Flags :=
 /-- `0 ~ 1`, `2` alone. -/
 def R01 : Flags := ofLabels ![0, 0, 1]
 
-/-- **Merge is not a single-flag update** on the faithful pair-flag encoding: merging `0` with `2` in
-`{0,1}{2}` changes the flags of two unordered pairs, so no update of one unordered pair realizes it. -/
 theorem merge_not_single_flag : ∀ a b : Fin 3, ∀ v : Bool, setFlag R01 a b v ≠ merge R01 0 2 := by
   decide
 
-/-- The merge does produce the full identification. -/
 theorem merge_R01 : merge R01 0 2 = ofLabels ![0, 0, 0] := by decide
 
 end Identity

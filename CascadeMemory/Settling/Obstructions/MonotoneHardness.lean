@@ -3,23 +3,20 @@ import CascadeMemory.Choice.Transversal.SufficientChoiceSize
 import CascadeMemory.Settling.Strategies.SettlingDepth
 
 /-!
-# Is settling hard when the rivals are monotone?
+# Set cover and settling with monotone rivals
 
-From explicit tables, settling within `n` readings is NP-complete (`DecisionComplexity`, by a reduction from set cover).
-Two structured forms are asked for here, as polynomial-time reductions from set cover, which is known to be NP-complete.
+`CoverReduces` says that set cover reduces to a problem in polynomial time.  Two problems of settling within `n`
+readings are treated.
 
-* Rivals that are upper sets listed explicitly, with every comparison accessible (`upperSets_hard`).  The reduction is
-  `CoverInstance.toUpper`, and `CoverInstance.covers_iff_toUpper_settles` proves it correct.  It writes at most
-  `(u + 1)(s + 1)` sets of `s` bits, so it is polynomial; what is not formalized is only that a Turing machine computes
-  it in polynomial time.  The problem lies in NP: a settling strategy pruned to the nodes some rival enters is a
-  certificate of polynomial size (`exists_settles_encard_nodes_le`).
-* A monotone Boolean function given by its minimal supports, read variable by variable (`monotoneDNF_hard`).  This is
-  open.  It is argued, not proved here, that the problem is decidable in polynomial space and in polynomial time for
-  each fixed number of readings; for general circuits it is reported PSPACE-hard and for truth tables NC¹-hard.
+* Rivals that are upper sets listed explicitly, with every comparison accessible.  `CoverInstance.toUpper` places the
+  sets of the cover at the comparisons just below the top, and a cover within the budget exists iff the resulting
+  instance can be settled (`CoverInstance.covers_iff_toUpper_settles`).  `upperSets_hard` states the reduction in
+  polynomial time.
+* A monotone Boolean function given by its terms, read variable by variable.  `monotoneDNF_hard` states a reduction of
+  set cover to its decision-tree depth.
 
-The reduction to upper sets places the sets of the cover at the comparisons just below the top.  The same
-embedding at a middle layer fails, since the comparisons above it report disjunctions of its readings; above the layer
-just below the top there is only the top comparison, which holds of every rival.
+`supply_log_approximation_sharp` states that no algorithm of polynomial time finds supplies within a factor below the
+natural logarithm of the number of situations, unless it decides set cover (Dinur and Steurer).
 -/
 
 set_option autoImplicit false
@@ -71,8 +68,8 @@ section
 open Finset
 
 /-- The upper sets of a set-cover instance, on its `s` sets: rival `0` lists only the top; rival `x + 1` lists the
-top and `univ \ {i}` for each set `i` containing the point `x`.  Rival `0` accepts response `0` and the others response `1`, and
-the readings are the budget.  The comparison `univ \ {i}` reads whether the point is in set `i`. -/
+top and `univ \ {i}` for each set `i` containing the point `x`.  Rival `0` accepts response `0` and the others response
+`1`, and the readings are the budget.  The comparison `univ \ {i}` reads whether the point is in set `i`. -/
 def CoverInstance.toUpper (I : CoverInstance) : UpperInstance where
   c := I.s
   m := I.u + 1
@@ -183,9 +180,6 @@ theorem CoverInstance.covers_iff_toUpper_settles (I : CoverInstance) : I.Covers 
 
 end
 
-/-- Settling explicitly listed upper sets with all comparisons accessible is NP-hard.  `CoverInstance.toUpper` is a
-correct reduction (`CoverInstance.covers_iff_toUpper_settles`); that a Turing machine computes it in polynomial time is what
-remains to be formalized. -/
 def upperSets_hard : Wanted := ⟨CoverReduces UpperInstance.bits UpperInstance.Settles⟩
 
 /-- A monotone Boolean function of `n` variables given by its terms, and a number `d` of readings. -/
@@ -202,11 +196,15 @@ def MonotoneDNF.DepthWithin (φ : MonotoneDNF) : Prop :=
   Settleable (fun (x : Fin φ.n → Bool) (b : Bool) => (b = true ↔ ∃ T ∈ φ.terms, ∀ i ∈ T, x i = true))
     (fun i x => x i) Set.univ φ.d Set.univ
 
-/-- Deciding whether a monotone DNF has decision-tree depth at most `d`, with `d` in unary, is NP-hard.  What the
-complexity of this problem is remains open, and so it does when the monotone function is given by a monotone circuit:
-the statement asks for hardness without conjecturing it, and no hardness result for either form is known here.  A
-polynomial-time algorithm would be an answer too.  A monotone DNF is a monotone circuit of about the same
-size, so hardness for DNF input gives hardness for circuits, not conversely. -/
 def monotoneDNF_hard : Wanted := ⟨CoverReduces MonotoneDNF.bits MonotoneDNF.DepthWithin⟩
+
+/-- If, for some `ε > 0`, supplies within `(1 - ε) ln n` times the least one can be computed in polynomial time from
+all tables with sufficiently many situations `n`, then set cover can be decided in polynomial time. -/
+def supply_log_approximation_sharp : Wanted := ⟨∀ ε > (0 : ℝ), ∀ (f : Choice.Transversal.Tables → List Bool) (N : ℕ),
+    Nonempty (Turing.TM2ComputableInPolyTime (fun T => Choice.Transversal.Tables.bits ⟨T, []⟩) id f) →
+      (∀ T : Choice.Transversal.Tables, N ≤ T.n → (∃ B, T.Supplies B) → ∃ B, f T = word B ∧ T.Supplies B ∧
+        ∀ B', T.Supplies B' → (B.card : ℝ) ≤ (1 - ε) * Real.log T.n * B'.card) →
+      ∃ g : CoverInstance → Bool, Nonempty (Turing.TM2ComputableInPolyTime CoverInstance.bits (fun b => [b]) g) ∧
+        ∀ I, g I = true ↔ I.Covers⟩
 
 end Cascade.Settling.Obstructions

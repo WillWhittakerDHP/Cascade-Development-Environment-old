@@ -4,8 +4,8 @@ import Organization.Language.Occurrence
 # Sentences do not name endpoints
 
 The occurrence signature has no constant for an endpoint, so its sentences hold alike in two occurrence structures that
-differ by permutations of the sources and of the targets (`sat_iff_of_permuted`).  One occurrence at `(a₁, b)` and one at
-`(a₂, b)` satisfy the same sentences, but are not isomorphic over the endpoints if `a₁ ≠ a₂`
+differ by permutations of the sources and of the targets (`sat_iff_of_permuted`).  One occurrence at `(a₁, b)` and
+one at `(a₂, b)` satisfy the same sentences, but are not isomorphic over the endpoints if `a₁ ≠ a₂`
 (`sat_iff_and_not_isoOver`).  So no set of these sentences expresses equality of multiplicities at each endpoint pair,
 which characterizes that isomorphism for finite structures (`Organization.Occurrence.iso_iff_mult`).
 -/

@@ -34,7 +34,8 @@ def memberWindow (i : ι) : Set (⋃ i, m i) := {p | p.1 ∈ m i}
 /-- Some admitted configurations with all the members have exactly the local conditions `e`. -/
 def RealizedByConfigurations (e : ∀ i, Set (∀ p : memberWindow m i, St p.1)) : Prop :=
   ∃ G ⊆ C, (∀ x ∈ G, ⋃ i, m i ⊆ x.1) ∧
-    ∀ i, {a : ∀ p : memberWindow m i, St p.1 | ∃ x ∈ G, ∃ h : ⋃ i, m i ⊆ x.1, a = fun p : memberWindow m i => x.2 p.1 (h p.1.2)} = e i
+    ∀ i, {a : ∀ p : memberWindow m i, St p.1 |
+      ∃ x ∈ G, ∃ h : ⋃ i, m i ⊆ x.1, a = fun p : memberWindow m i => x.2 p.1 (h p.1.2)} = e i
 
 theorem exists_realized_iff (e : ∀ i, Set (∀ p : memberWindow m i, St p.1)) :
     RealizedByConfigurations C m e ↔ ∃ G, Realized (onMembers C (⋃ i, m i)) (memberWindow m) e G := by

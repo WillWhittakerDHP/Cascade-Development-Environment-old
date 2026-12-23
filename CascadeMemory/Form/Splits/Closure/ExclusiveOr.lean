@@ -58,7 +58,6 @@ theorem XorPresents.patch_mem {f} (hf : XorPresents r C f) (k : Quotient r) (c :
       funext fun i => patch_of_ne _ _ (by rw [i.2]; exact Finset.ne_of_mem_erase hl)], Nat.odd_add]
   cases f k e <;> simp [← Nat.not_odd_iff_even]
 
-/-- The conditions of an exclusive or are unique up to complement. -/
 theorem XorPresents.unique {f f'} (hf : XorPresents r C f) (hf' : XorPresents r C f') (c : ∀ i, X i)
     (k : Quotient r) : f k = f' k ∨ f k = fun e => !f' k e := by
   obtain ⟨b, hb⟩ := hf.patch_mem k c
@@ -69,7 +68,6 @@ theorem XorPresents.unique {f f'} (hf : XorPresents r C f) (hf' : XorPresents r 
     | exact .inl (funext fun e => by simpa using h e)
     | exact .inr (funext fun e => by simpa using h e)
 
-/-- Essential coordinates stay essential in the parts. -/
 theorem XorPresents.equipped {f} (hf : XorPresents r C f) {k : Quotient r}
     (i : {i // Quotient.mk r i = k}) (hi : Equipped Set.univ C i.1) :
     Equipped Set.univ {e | f k e = true} i := by
@@ -150,7 +148,6 @@ theorem uniformChange_inf (hr : UniformChange r C) (hs : UniformChange s C) :
   refine (hr i x x' (fun j => if r i j then x j else z j) (fun j => if r i j then x' j else z' j)
     ?_ ?_).trans (hs i _ _ z z' ?_ ?_) <;> intro j hj <;> by_cases hj' : r i j <;> grind
 
-/-- **Finest exclusive-or splitting**, for finitely many coordinates, at least one. -/
 theorem exists_finest_xor [Nonempty ι] (C : Set (∀ i, X i)) :
     ∃ r, XorSplits r C ∧ ∀ s, XorSplits s C → r ≤ s := by
   simp only [xorSplits_iff]
@@ -159,8 +156,6 @@ theorem exists_finest_xor [Nonempty ι] (C : Set (∀ i, X i)) :
   obtain ⟨r, -, hr⟩ := exists_minimal_le_of_wellFoundedLT (fun r : Setoid ι => UniformChange r C) ⊤ top
   exact ⟨r, hr.prop, fun s hs => hr.eq_of_le (uniformChange_inf hr.prop hs) inf_le_left ▸ inf_le_right⟩
 
-/-- **One gate.**  With every coordinate essential, a proper conjunction or disjunction is not a proper
-exclusive or. -/
 theorem eq_top_of_side_xor (hC : ∀ i, Equipped Set.univ C i) {g : Bool} (hr : SplitsS r (side g C))
     (hs : XorSplits s C) : r = ⊤ ∨ s = ⊤ := by
   refine eq_top_or_eq_top fun i j => ?_
@@ -185,7 +180,6 @@ variable {A B : Type} [Fintype A] [Fintype B]
 /-- An odd number of the bits hold. -/
 def parity (x : A → Bool) : Bool := decide (Odd (∑ i, (x i).toNat))
 
-/-- Across a cut into two groups parity is the exclusive or of the two parities. -/
 theorem parity_sum (u : A → Bool) (v : B → Bool) : parity (Sum.elim u v) = xor (parity u) (parity v) := by
   simp only [parity, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Nat.odd_add,
     ← Nat.not_odd_iff_even]
@@ -197,7 +191,6 @@ theorem parity_update [DecidableEq A] (x : A → Bool) (i : A) :
   rw [Finset.sum_congr rfl fun j hj => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]]
   cases x i <;> simp [add_comm 1, Nat.odd_add_one, -Nat.not_odd_iff_even]
 
-/-- **Parity does not split along any proper grouping as a conjunction or a disjunction.** -/
 theorem parity_prime : Prime {x : A → Bool | parity x = true} := by
   classical
   intro g r hr

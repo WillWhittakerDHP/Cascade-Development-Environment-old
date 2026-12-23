@@ -1,26 +1,20 @@
 import Cascade.Language.Canonical
 
 /-!
-# B1-A04 — the disjoint union of a family and positive existential possibility
+# The disjoint union of a family and positive existential possibility
 
-From Cascade-Development-Environment commit 10fb8a57aaf258befdc4f660e74a36208bfe92d8,
-`Research/B1A04/DisjointUnion.lean`, up to the end of section `Union`, followed by the boundary-case
-section (`empty_counterexample`, `const_counterexample`, `pair_example`) of the
-`lab/formal-b1a04-union` version.
-
-For a family `Γ` of interpretations over a common carrier `E`, `union Γ` is the disjoint union:
-carrier `↥Γ × E` (the non-dependent `Σ (I : Γ), E`), domains and extents componentwise, and no
-constant denotes.
+For a family `Γ` of interpretations over a common carrier `E`, `union Γ` is the disjoint union: carrier `↥Γ × E`,
+domains and extents componentwise, and no constant denotes.
 
 * `split`: a positive existential formula true in `union Γ` under `ρ` is implied, in every
-  interpretation and under every assignment, by finitely many positive existential formulas, each
+  interpretation over `E` and under every assignment, by finitely many positive existential formulas, each
   true in one component under the projection of `ρ` to that component and with free variables
   only among those `ρ` sends into that component.
 * `union_decides_iff`: if no constant denotes in any member, then the union decides "somewhere"
   for every positive existential sentence iff `Γ` is nonempty and positive existentially directed.
-* `empty_counterexample`: for `Γ = ∅` directedness holds vacuously while the union satisfies `tt`;
-  so the commission's claim fails as stated exactly at the empty family.
-* `const_counterexample`: with a denoting constant the claim fails even for a one-member family.
+* Neither the nonemptiness of `Γ` nor the hypothesis on constants can be dropped.  For `Γ = ∅` directedness holds
+  vacuously, while the union satisfies `tt` (`empty_counterexample`); with a denoting constant the equivalence
+  fails even for a one-member family (`const_counterexample`).
 * `pair_example`: two members with different relations are not directed, while the union satisfies
   the conjunction of what each satisfies.
 -/
@@ -61,7 +55,6 @@ theorem evalList_congr_free {I : Interp σ E} {ρ ρ' : Assign E} :
     rw [term_eval_congr t (fun x hx => h x ⟨t, List.mem_cons_self .., hx⟩),
       evalList_congr_free ts (fun x ⟨t', ht', hx⟩ => h x ⟨t', List.mem_cons_of_mem _ ht', hx⟩)]
 
-/-- **Satisfaction depends only on the free variables.** -/
 theorem sat_congr_free {I : Interp σ E} :
     ∀ (φ : Formula σ) (ρ ρ' : Assign E), (∀ x, free x φ → ρ x = ρ' x) → (sat I ρ φ ↔ sat I ρ' φ)
   | .tt, _, _, _ | .ff, _, _, _ => Iff.rfl
@@ -102,10 +95,7 @@ theorem free_conj {x : ℕ} : ∀ l : List (Formula σ), free x (Formula.conj l)
 
 /-- **The disjoint union** of a family over a common carrier: carrier `↥Γ × E`, domains and extents
 componentwise, no denoting constants.  Tuples on elements outside every domain (ghosts) are carried
-over unchanged.  The union is not over the members' carrier `E`, so it is no candidate for
-`Bracket.Tops HomLE Γ` and `tops_iff_posEx` does not apply to it: in `union_decides_iff` directedness of the
-family takes the place of "the representative maps into some member".  Names are dropped because a name would
-have to identify elements of different members. -/
+over unchanged. -/
 def union (Γ : Set (Interp σ E)) : Interp σ (↥Γ × E) where
   dom s := {p | p.2 ∈ p.1.1.dom s}
   const _ := none
@@ -179,10 +169,6 @@ theorem list_proj {ρ : Assign (↥Γ × E)} (k : ↥Γ) :
 def Good (ρ : Assign (↥Γ × E)) (q : ↥Γ × Formula σ) : Prop :=
   q.2.PosEx ∧ sat q.1.1 (proj q.1 ρ) q.2 ∧ ∀ x, free x q.2 → ∃ a, ρ x = some (q.1, a)
 
-/-- **Splitting.**  A positive existential formula true in the union under `ρ` is implied, in
-every interpretation over `E` and under every assignment, by finitely many positive existential
-formulas, each true in one component under the projection of `ρ`, whose free variables `ρ` sends
-into that component. -/
 theorem split : ∀ (φ : Formula σ), φ.PosEx → ∀ ρ : Assign (↥Γ × E), sat (union Γ) ρ φ →
     ∃ L : List (↥Γ × Formula σ), (∀ q ∈ L, Good ρ q) ∧
       ∀ (J : Interp σ E) (τ : Assign E), (∀ q ∈ L, sat J τ q.2) → sat J τ φ
@@ -300,8 +286,6 @@ theorem joint (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ) :
     · exact s1
     · exact (sat_conj _).1 s2 q'.2 (List.mem_map.2 ⟨q', hq', rfl⟩)
 
-/-- **The substantive direction**, with no hypothesis on constants: over a nonempty directed
-family, a positive existential sentence true in the union is true in some member. -/
 theorem exists_of_union (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ) {φ : Formula σ} (hφ : φ.PosEx)
     (hs : sat (union Γ) Assign.empty φ) : ∃ I ∈ Γ, sat I Assign.empty φ := by
   obtain ⟨L, g, i⟩ := split φ hφ Assign.empty hs
@@ -311,13 +295,11 @@ theorem exists_of_union (hne : Γ.Nonempty) (hD : DisjointUnion.Directed Γ) {φ
     exact ⟨p1, p2⟩
   exact ⟨I, hI, i I Assign.empty hL⟩
 
-/-- Members without denoting constants: what holds in a member holds in the union. -/
 theorem union_of_exists (hc : ∀ I ∈ Γ, ∀ c, I.const c = none) {φ : Formula σ} (hφ : φ.PosEx)
     (h : ∃ I ∈ Γ, sat I Assign.empty φ) : sat (union Γ) Assign.empty φ := by
   obtain ⟨I, hI, hs⟩ := h
   exact (incl ⟨I, hI⟩ (hc I hI)).sentence_of_posEx hφ hs
 
-/-- The forward direction, unconditionally. -/
 theorem directed_of_decides (h : UnionDecides Γ) : DisjointUnion.Directed Γ := by
   intro φ ψ hφ hψ h1 h2
   exact (h (.and φ ψ) ⟨hφ, hψ⟩).2 ⟨(h φ hφ).1 h1, (h ψ hψ).1 h2⟩
@@ -326,25 +308,15 @@ theorem nonempty_of_decides (h : UnionDecides Γ) : Γ.Nonempty := by
   obtain ⟨I, hI, -⟩ := (h .tt trivial).2 trivial
   exact ⟨I, hI⟩
 
-/-- **Main theorem.**  When no constant denotes in any member, the disjoint union decides
-"somewhere" for every positive existential sentence iff the family is nonempty and positive
-existentially directed. -/
 theorem union_decides_iff (hc : ∀ I ∈ Γ, ∀ c, I.const c = none) :
     UnionDecides Γ ↔ Γ.Nonempty ∧ DisjointUnion.Directed Γ :=
   ⟨fun h => ⟨nonempty_of_decides h, directed_of_decides h⟩,
     fun ⟨hne, hD⟩ φ hφ => ⟨union_of_exists hc hφ, exists_of_union hne hD hφ⟩⟩
 
-/-- **The commission's claim, repaired**: for a nonempty family without denoting constants. -/
-theorem claim_of_nonempty (hc : ∀ I ∈ Γ, ∀ c, I.const c = none) (hne : Γ.Nonempty) :
-    UnionDecides Γ ↔ DisjointUnion.Directed Γ :=
-  (union_decides_iff hc).trans ⟨fun h => h.2, fun h => ⟨hne, h⟩⟩
-
 end Union
 
 /-! ## Boundary cases -/
 
-/-- **The claim fails as stated at the empty family** (any signature, any carrier): directedness
-holds vacuously, but the union satisfies `tt` while no member does. -/
 theorem empty_counterexample :
     DisjointUnion.Directed (∅ : Set (Interp σ E)) ∧ ¬ UnionDecides (∅ : Set (Interp σ E)) := by
   refine ⟨fun _ _ _ _ ⟨_, h, _⟩ => absurd h (Set.notMem_empty _), fun h => ?_⟩
@@ -358,10 +330,6 @@ def sig1 : Signature := ⟨Unit, Unit, fun _ => [()]⟩
 def named : Interp sig1 Unit := ⟨fun _ => Set.univ, fun c => if c = 0 then some () else none,
   fun _ _ => False⟩
 
-/-- **Constants matter**: for a one-member family whose member names an element, the family is
-directed but the union (which has no denoting constants) misses `0 = 0`.
-Reading each name in the only copy repairs this case (`sat_union_singleton_iff` in `DisjointUnion.Components`); the
-obstruction that no reading of the names repairs is `no_reading_of_names` there. -/
 theorem const_counterexample :
     DisjointUnion.Directed ({named} : Set (Interp sig1 Unit)) ∧ ¬ UnionDecides ({named} : Set (Interp sig1 Unit)) := by
   refine ⟨?_, fun h => ?_⟩
@@ -372,7 +340,7 @@ theorem const_counterexample :
     obtain ⟨_, h1, -⟩ := this
     cases h1
 
-/-! ## A hand-built example: two members with different relations -/
+/-! ## Two members with different relations -/
 
 /-- One sort, two unary symbols. -/
 def sig2 : Signature := ⟨Unit, Bool, fun _ => [()]⟩
@@ -389,8 +357,6 @@ theorem sat_someR (I : Interp sig2 Unit) (r : Bool) :
     sat I Assign.empty (someR r) ↔ ∃ e ∈ I.dom (), I.holds r [e] := by
   simp [someR, sat, Term.evalList, Term.eval]
 
-/-- The pair is not directed: each of `∃x T x`, `∃x F x` holds somewhere, never together, while the
-union satisfies their conjunction. -/
 theorem pair_example :
     ¬ DisjointUnion.Directed ({onlyT, onlyF} : Set (Interp sig2 Unit)) ∧
       sat (union ({onlyT, onlyF} : Set (Interp sig2 Unit))) Assign.empty

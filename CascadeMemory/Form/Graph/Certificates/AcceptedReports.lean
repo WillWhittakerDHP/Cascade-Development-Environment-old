@@ -3,13 +3,15 @@ import CascadeMemory.Form.Graph.Certificates.CutsAndBundlesLimits
 /-!
 # What has to be kept while reports are accepted and sources withdrawn
 
-`o` is any observation of an installation: its reachability relation, or its bounded one. After any sequence
-of acceptances and withdrawals, of sources and of reports, the installations left are those the sources in
-force allow and the reports in force accept. So the state is the set `A` of sources, the list `l` of
-reports, and a family `M A`; when reports can be withdrawn it is enough to keep `l` as well. `image_exact_iff`, at every
-`A`, then says what of the families has to be kept for a class `Ψ` of questions: for all questions it is
-exactly `A ↦ o '' M A`. For certified disconnection it is the profile, up to the relations that join no pair
-asked about.
+`o` is any observation of an installation, such as its reachability relation or its bounded one. Two families of
+installations agree on what is possible, for the questions in a class `Ψ` and after any sequence of accepted reports,
+iff they have the same observations among those that satisfy some question in `Ψ` (`image_exact_iff`). For certified
+disconnection these are the profiles, up to the relations that join no pair asked about (`cert_exact_iff_profile`): the
+whole profiles when all pairs are asked about, and the profiles without the relation of equality when the pairs of
+distinct ends are (`cert_exact_univ_iff`, `cert_exact_distinct_iff`). A certificate exists iff no relation of the
+profile leads from `s` to `t` (`exists_cert_iff_profile`), and one cut for all installations iff their union does not
+(`fixed_cut_iff_profile`). Withdrawing a source can keep every installation disconnected and leave no common cut
+(`withdrawal_loses_fixed_cut`).
 -/
 
 set_option autoImplicit false
@@ -18,7 +20,6 @@ namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
 
-/-- Necessary answers are the case of negated questions. -/
 theorem image_exact_iff {I R : Type*} (o : I → R) (Ψ : Set (R → Prop)) (M M' : Set I) :
     (∀ l : List (R → Prop), ∀ ψ ∈ Ψ, (∃ G ∈ M, (∀ φ ∈ l, φ (o G)) ∧ ψ (o G)) ↔
       ∃ G ∈ M', (∀ φ ∈ l, φ (o G)) ∧ ψ (o G)) ↔
@@ -56,9 +57,6 @@ theorem fixed_cut_iff_profile (Gs : Set (Set (V × V))) (s t : V) :
     rintro x y ⟨_, ⟨F, hF, rfl⟩, e⟩
     exact ReflTransGen.mono (fun _ _ e => ⟨⟨F, hF⟩, e⟩) _ _ e
 
-/-- `Q` are the pairs asked about. With all pairs, and `V` nonempty, the condition is
-`Profile Gs = Profile Gs'`; with the pairs of distinct ends it leaves open whether some installation joins no two
-vertices. -/
 theorem cert_exact_iff_profile (Q : Set (V × V)) (Gs Gs' : Set (Set (V × V))) :
     (∀ l, ∀ q ∈ Q, (∃ I, Cert (fun (F : acceptAll l Gs) x y => (x, y) ∈ F.1) q.1 q.2 I) ↔
       ∃ I, Cert (fun (F : acceptAll l Gs') x y => (x, y) ∈ F.1) q.1 q.2 I) ↔
@@ -70,10 +68,45 @@ theorem cert_exact_iff_profile (Q : Set (V × V)) (Gs Gs' : Set (Set (V × V))) 
   refine Iff.trans ?_ not_iff_not
   simp [Profile]
 
+theorem cert_exact_univ_iff [Nonempty V] (Gs Gs' : Set (Set (V × V))) :
+    (∀ l, ∀ q ∈ (Set.univ : Set (V × V)), (∃ I, Cert (fun (F : acceptAll l Gs) x y => (x, y) ∈ F.1) q.1 q.2 I) ↔
+      ∃ I, Cert (fun (F : acceptAll l Gs') x y => (x, y) ∈ F.1) q.1 q.2 I) ↔ Profile Gs = Profile Gs' := by
+  rw [cert_exact_iff_profile, Set.ext_iff]
+  refine forall_congr' fun ρ => ⟨fun h => ?_, fun h _ => h⟩
+  obtain ⟨v⟩ := ‹Nonempty V›
+  have key {Hs : Set (Set (V × V))} (hρ : ρ ∈ Profile Hs) : ∃ q ∈ (Set.univ : Set (V × V)), ρ q.1 q.2 := by
+    obtain ⟨F, -, rfl⟩ := hρ
+    exact ⟨(v, v), trivial, .refl⟩
+  exact ⟨fun hρ => (h (key hρ)).1 hρ, fun hρ => (h (key hρ)).2 hρ⟩
+
+theorem cert_exact_distinct_iff (Gs Gs' : Set (Set (V × V))) :
+    (∀ l, ∀ q ∈ {q : V × V | q.1 ≠ q.2}, (∃ I, Cert (fun (F : acceptAll l Gs) x y => (x, y) ∈ F.1) q.1 q.2 I) ↔
+      ∃ I, Cert (fun (F : acceptAll l Gs') x y => (x, y) ∈ F.1) q.1 q.2 I) ↔
+      Profile Gs \ {Eq} = Profile Gs' \ {Eq} := by
+  rw [cert_exact_iff_profile, Set.ext_iff]
+  refine forall_congr' fun ρ => ?_
+  have key {Hs : Set (Set (V × V))} (hρ : ρ ∈ Profile Hs) :
+      (∃ q ∈ {q : V × V | q.1 ≠ q.2}, ρ q.1 q.2) ↔ ρ ≠ Eq := by
+    obtain ⟨F, -, rfl⟩ := hρ
+    refine ⟨?_, fun h => ?_⟩
+    · rintro ⟨q, hq, h⟩ e
+      exact hq (e ▸ h)
+    · by_contra! hn
+      refine h (funext₂ fun x y => propext ⟨fun hxy => ?_, ?_⟩)
+      · by_contra hne
+        exact hn (x, y) hne hxy
+      · rintro rfl
+        exact .refl
+  simp only [Set.mem_diff, Set.mem_singleton_iff]
+  by_cases h1 : ρ ∈ Profile Gs
+  · simp only [key h1, h1, true_and, true_iff]; tauto
+  · by_cases h2 : ρ ∈ Profile Gs'
+    · simp only [key h2, h1, h2]; tauto
+    · simp [h1, h2]
+
 /-- `0 → 1 → 2`, where source `0` forbids the edge `1 → 2` and source `1` forbids the two edges together. -/
 def edgeOrPair : Set (Set (Fin 3 × Fin 3) × Set (Fin 2)) := {({(1, 2)}, {0}), (B3, {1})}
 
-/-- Withdrawing source `0` keeps `0` cut off from `2` in every installation but leaves no common cut. -/
 theorem withdrawal_loses_fixed_cut :
     (∃ S : Set (Fin 3), 0 ∈ S ∧ 2 ∉ S ∧
         ∀ F ∈ Models B3 edgeOrPair Set.univ, ∀ x y, (x, y) ∈ F → x ∈ S → y ∈ S) ∧

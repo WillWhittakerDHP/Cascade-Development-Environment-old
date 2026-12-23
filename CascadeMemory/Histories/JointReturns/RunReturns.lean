@@ -14,6 +14,7 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.OrderedCuts
 open Cascade.Dynamics.Runs
+open Dynamics.Bisimulation (LTS)
 
 variable {X Y L : Type}
 

@@ -7,11 +7,11 @@ import Mathlib.Logic.Relation
 # Cycles of influence and the number of consistent steps
 
 For finitely many events, a reaction with no negative cycle of influence at a stimulus has at least one
-consistent step there, and one with no positive cycle has at most one; with no cycle there is exactly one. In a
-broadcast composite every influence comes from a member. A monotone reaction has no negative cycle, and a
-coupling delayed to the next step contributes no influence within the step. Neither hypothesis can be dropped:
-`Paradox.no_consistent` has a negative cycle and no consistent step, `Selfish.two_consistent` a positive cycle
-and two.
+consistent step there (`exists_consistent_of_no_negative_cycle`), and one with no positive cycle has at most one
+(`consistent_unique_of_no_positive_cycle`).  Every influence in a broadcast composite is an influence of the same sign
+in a member (`Influence.of_union`).  Influences in a monotone reaction keep the sign, so it has no negative cycle
+(`sign_eq_of_monotone`).  Neither hypothesis can be dropped: `Paradox.no_consistent` has a negative cycle and no
+consistent step, `Selfish.two_consistent` a positive cycle and two.
 -/
 
 set_option autoImplicit false
@@ -32,7 +32,13 @@ variable {Ev : Type} {F : Set Ev → Set Ev} {E : Set Ev}
 theorem Influence.flip {p q : Ev × Bool} (h : Influence F p q) : Influence F (p.1, !p.2) (q.1, !q.2) := by
   simpa [Influence] using h
 
-/-- An influence within a broadcast composite is an influence, of the same sign, within one of its members. -/
+theorem sign_eq_of_monotone (hF : Monotone F) {p q : Ev × Bool} (h : TransGen (Influence F) p q) : p.2 = q.2 := by
+  have key {p q : Ev × Bool} : Influence F p q → p.2 = q.2 := fun ⟨X, _, hn, hs⟩ =>
+    hs.2 (by_contra fun hc => hn (iff_of_false (fun hX => hc (hF (Set.subset_insert p.1 X) hX)) hc))
+  induction h with
+  | single h => exact key h
+  | tail _ h ih => exact ih.trans (key h)
+
 theorem Influence.of_union {G : Set Ev → Set Ev} {p q : Ev × Bool} (h : Influence (fun X => F X ∪ G X) p q) :
     Influence F p q ∨ Influence G p q := by
   obtain ⟨X, hp, hX, hs⟩ := h
@@ -47,8 +53,6 @@ theorem Influence.of_union {G : Set Ev → Set Ev} {p q : Ev × Bool} (h : Influ
         exacts [.inr ⟨X, hp, hG, by tauto⟩, .inl ⟨X, hp, hF, by tauto⟩]]
 
 open scoped Classical in
-/-- If the emission of `i` differs at `X` and `Y`, some event on which they differ influences it, with the sign of
-the two differences. -/
 theorem exists_influence [Finite Ev] {X Y : Set Ev} {i : Ev} (h : ¬ (i ∈ F X ↔ i ∈ F Y)) :
     ∃ j, ¬ (j ∈ X ↔ j ∈ Y) ∧ Influence F (j, decide (j ∈ Y)) (i, decide (i ∈ F Y)) := by
   induction hn : {j | ¬ (j ∈ X ↔ j ∈ Y)}.ncard using Nat.strong_induction_on generalizing X with
@@ -73,7 +77,6 @@ theorem exists_influence [Finite Ev] {X Y : Set Ev} {i : Ev} (h : ¬ (i ∈ F X 
           (t := {k | ¬ (k ∈ X ↔ k ∈ Y)}) hs).2 ⟨j, hj, by simp [X']⟩)) hX rfl
       exact ⟨k, hs k hk, hi⟩
 
-/-- **No positive cycle: at most one consistent step.** -/
 theorem consistent_unique_of_no_positive_cycle [Finite Ev]
     (h : ∀ (s : Ev → Bool) i, ¬ TransGen (fun j i => Influence (stepMap F E) (j, s j) (i, s i)) i i)
     {G H : Set Ev} (hG : Consistent F E G) (hH : Consistent F E H) : G = H := by
@@ -90,7 +93,6 @@ theorem consistent_unique_of_no_positive_cycle [Finite Ev]
       (by rwa [e, show stepMap F E G = G from hG.symm])
     exact hj (ih j (.single (by rw [e] at hi; exact hi)))
 
-/-- **No negative cycle: at least one consistent step.** -/
 theorem exists_consistent_of_no_negative_cycle [Finite Ev]
     (h : ∀ i, ¬ TransGen (Influence (stepMap F E)) (i, true) (i, false)) : ∃ G, Consistent F E G := by
   classical

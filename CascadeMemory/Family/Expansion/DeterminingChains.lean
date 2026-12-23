@@ -4,10 +4,8 @@ import CascadeMemory.Family.Expansion.Limits
 # Determination can be lost along descending chains
 
 Each tail of the coordinates determines whether a sequence is eventually false; what the tails have in common, which
-is nothing, does not.  So descending need not reach a minimal determining set when there are infinitely many
-coordinates, and here there is none (`evZero_no_minDet`).
-Completions are coarsened instead along ascending chains of kernels, which keep completing
-(`Cascade.Family.Expansion.Refinement.exists_coarsest_completion`).
+is nothing, does not (`evZero_tails`).  So descending need not reach a minimal determining set when there are infinitely
+many coordinates, and here there is none (`evZero_no_minDet`).
 -/
 
 set_option autoImplicit false

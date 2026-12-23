@@ -9,10 +9,8 @@ stands, with a record that reads one index.  If the admissible sets at different
 nonempty, those at the other indices are idle (`field_unlinked`).  If values persist, a reading at any index
 counts at all of them, and the sets intersect (`field_persistent`).
 
-The formula does not see where an admissible set comes from.  With nonempty sets, `excludes_iff` says which
-premises exclude a licensed answer `x`: only the one about `x` can, unless the record accepts no value.  So
-a set stipulated for another purpose is harmless to every other answer, and an exclusion it makes is
-conditional on it.
+With nonempty sets, `excludes_iff` says which premises exclude a licensed answer `x`: only the one about `x` can,
+unless the record accepts no value.
 -/
 
 set_option autoImplicit false

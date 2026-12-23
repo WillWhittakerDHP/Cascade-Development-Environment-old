@@ -6,11 +6,7 @@ import CascadeMemory.Form.Splits.ProfileTrees
 For a node with at least one and finitely many children, the verdict is a conjunction of one condition
 per child iff every child has at most two response profiles, one of them constantly false
 (`and_node_iff`); a disjunction iff one of them is constantly true (`or_node_iff`); an exclusive or iff
-the two are complementary (`xor_node_iff`).  So the relation among the children's profiles decides
-whether the node has one of these gates or none.  A node with none has no general shorter form: if the profiles
-of each child separate its states, the combining map of `node_profile_factors` is the criterion itself, up to
-renaming.  In the alternating tree of a criterion the theorems apply to the predicate of each block
-(`Closure.existsUnique_xorTree`).  `GateProfiles` has the case of a single cut.
+the two are complementary (`xor_node_iff`).  `GateProfiles` has the case of a single cut.
 -/
 
 set_option autoImplicit false

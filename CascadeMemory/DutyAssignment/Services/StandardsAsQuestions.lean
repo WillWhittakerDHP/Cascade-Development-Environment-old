@@ -6,21 +6,17 @@ import CascadeMemory.Inquiry.Acceptance.Authority
 # A standard read as a question about the cases left open
 
 Let each admitted history give a pair to compare.  That a standard is met is possible iff some history meets it, and
-warranted iff there is a history and all meet it; so also when the pair is two observers' findings and the standard that
-they report the same condition, or a physical account beside the guidance that applies to it (`warranted_image_iff`).
+warranted iff there is a history and all meet it (`warranted_image_iff`).
 
-On one coordinate and one figure a requirement and a claim are settled by the same evidence
-(`requirementInstalled_settled_iff`).  Force shows in what else can change the answer: a grant relieves a requirement
-and makes no claim true, and the two answer alike on all evidence iff no breach is excused
-(`owed_reads_as_breach_iff`). One clearance short of the same figure in a code, in a manufacturer's limit and in a
-physical criterion is then one measurement under three questions.  A grant changes the answer to the first.  The
-limit, with no grant, and the physical criterion differ in force but agree at every clearance; they would part only if
-a grant relieved the limit (`one_clearance_three_standards`).  A deviation accepted toward one requirement, purpose or
-consumer is still owed toward every other that it breaches without a grant (`Inquiry.Acceptance.owedAny`).
+On installed capacity and one figure a requirement and a claim are settled by the same evidence
+(`requirementInstalled_settled_iff`).  Let `D` be the histories that miss the figure and `K` those that a grant
+relieves. What is owed and the claim that the figure is missed have the same answers on all evidence iff `D` and `K`
+are disjoint (`owed_reads_as_breach_iff`).  A clearance of 4 short of a figure of 5 is not owed under a grant for 4
+and is owed under none; with no grant, what is owed is exactly that the figure is missed
+(`one_clearance_three_standards`).
 
-Standards are supplied beside the evidence and can conflict.  No pair meets them all iff every nonempty evidence
-warrants a breach of their conjunction (`conflicting_standards_iff`): such a verdict shows the conflict and no defect
-in the work. Which standard gives way is supplied too.
+No pair meets all of a family of standards iff every nonempty evidence warrants a breach of their conjunction
+(`conflicting_standards_iff`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +53,6 @@ theorem PumpDuties.Readings.requirementInstalled_settled_iff (Γ : Set Hist) :
   exact ⟨by simp [Field.Determined, asRequirementInstalled, asClaim],
     by simp [Field.Determined, asRequirementInstalled, asClaim], by simp only [Field.Underdetermined, ne_eq, h]⟩
 
-/-- `x ∈ D` is the claim that the figure is missed, `owed D K x` what the requirement asks under the grant `K`. -/
 theorem owed_reads_as_breach_iff {M : Type} (D K : Set M) :
     (∀ J : Set M, Field J (owed D K) = Field J (· ∈ D)) ↔ Disjoint D K := by
   rw [Set.disjoint_left]
@@ -65,7 +60,6 @@ theorem owed_reads_as_breach_iff {M : Type} (D K : Set M) :
   have := h {x}
   simp [Answer.Field, owed, hD, hK] at this
 
-/-- The measured clearance is 4 and each figure is 5.  The code's authority has accepted 4; the manufacturer has not. -/
 theorem one_clearance_three_standards :
     let short : Set ℚ := Set.Iio 5
     ¬ owed short {4} 4 ∧ owed short ∅ 4 ∧ ∀ x, owed short ∅ x ↔ ¬ 5 ≤ x := by

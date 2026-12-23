@@ -6,24 +6,22 @@ import CascadeMemory.Family.UpperSets.SymmetricChains
 # The worst case of identifying an upper set
 
 On the subsets of an `n`-set, `choose n (n/2) + choose n (n/2+1)` comparisons identify an unknown upper set, and fewer
-do not (`settleable_upperSets_iff`): the worst case costs as much as the largest set of comparisons that a single upper
-set needs (`SpernerBoundary.ncard_boundary_le`, `SpernerBoundary.middle_threshold_teaching`).
+do not (`settleable_upperSets_iff`; Korobkov 1965 for the lower bound, Hansel 1966 for the upper).  This is the largest
+number of comparisons that a single upper set needs (`SpernerBoundary.exists_determining_le`,
+`SpernerBoundary.middle_threshold_teaching`).
 
-* Fewer do not, with any access: at the middle threshold every member of the boundary can be flipped alone
-  (`isUpperSet_diff_minimal`, `isUpperSet_insert_maximal`), so all of it has to be asked.
-  This lower bound is attributed to Korobkov (1965), known here from secondary accounts only.
-* The upper bound asks along symmetric chains, shortest first.  Of three sets on a chain the results on shorter chains
+* Lower bound: at the middle threshold every member of the boundary can be flipped alone (`isUpperSet_diff_minimal`,
+  `isUpperSet_insert_maximal`), so all of it has to be asked.
+* Upper bound: ask along symmetric chains, shortest first.  Of three sets on a chain the results on shorter chains
   already settle the largest or the smallest, through the relative complement of the middle one, so at most two on each
-  chain are asked.  This is the procedure reported from G. Hansel's note of 1966.
+  chain are asked.
 
-Counting rivals by the middle layer gives less.  There are at least `2 ^ choose n (n/2)` upper sets, one for each family
-of `n/2`-sets (`two_pow_choose_le_ncard`).  This estimate of their number gives only the bound `choose n (n/2)`, which
-for `n ≥ 1` falls short of the cost by `choose n (n/2+1)`.  The exact number can give the whole cost: there are 3 upper
-sets for `n = 1` and 6 for `n = 2`, which force 2 and 3 comparisons.  An upper bound of `3 ^ choose n (n/2)` on the
-number of upper sets is reported from Hansel's note; it is not proved here.
+There are at least `2 ^ choose n (n/2)` upper sets, one for each family of `n/2`-sets (`two_pow_choose_le_ncard`).  The
+upper bound `3 ^ choose n (n/2)` on their number (Hansel 1966) is stated without proof (`ncard_upperSets_le`).
 
-On a single `U` the cost can exceed what `U` needs.  Already on the subsets of one point, every strategy spends at
-least two comparisons on some upper set that one comparison determines (`exists_boundary_lt_cost`).
+On a single `U` the cost can exceed the size of its boundary: in a finite bounded order with at least two elements,
+every strategy spends at least two comparisons on some upper set whose boundary has one member
+(`exists_boundary_lt_cost`).
 -/
 
 set_option autoImplicit false
@@ -31,8 +29,8 @@ set_option autoImplicit false
 namespace Cascade.Family.UpperSets
 
 open Boundary Settling Settling.BlockSensitivity Finset
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
-/-- To settle `Γ` it is enough to ask the comparisons in `D` and to settle each part of `Γ` where they are constant. -/
 theorem settleable_add_card {X Y : Type} {R : Set X → Y → Prop} {m : ℕ} (D : Finset X) : ∀ {Γ : Set (Set X)},
     (∀ Γ' ⊆ Γ, (∀ K ∈ D, ∀ U ∈ Γ', K ∈ U → ∀ V ∈ Γ', K ∈ V) → Settleable R (fun K U => K ∈ U) Set.univ m Γ') →
       Settleable R (fun K U => K ∈ U) Set.univ (m + #D) Γ := by
@@ -154,6 +152,9 @@ theorem two_pow_choose_le_ncard (r : ℕ) :
     rcases (card_le_card hKL).lt_or_eq with h | h
     exacts [.inl (hr ▸ h), .inr (eq_of_subset_of_card_le hKL h.ge ▸ hK)]
 
+def ncard_upperSets_le : Cascade.Wanted :=
+  ⟨∀ n : ℕ, {U : Set (Finset (Fin n)) | IsUpperSet U}.ncard ≤ 3 ^ n.choose (n / 2)⟩
+
 theorem exists_boundary_lt_cost {X : Type} [PartialOrder X] [BoundedOrder X] [Nontrivial X] [Finite X]
     {σ : Strat X Prop (Set X)} (hσ : settles (fun U y => U = y) (fun K U => K ∈ U) σ {U | IsUpperSet U}) :
     ∃ U, IsUpperSet U ∧ (boundary U).ncard = 1 ∧ 2 ≤ (branch (fun K U => K ∈ U) σ U).length := by
@@ -167,10 +168,10 @@ theorem exists_boundary_lt_cost {X : Type} [PartialOrder X] [BoundedOrder X] [No
   have l0 := hc _ isUpperSet_empty (by simp [h0])
   have l1 := hc _ isUpperSet_univ (by simp [h1])
   cases σ with
-  | stop y => simp [asked, branch] at a0
+  | done y => simp [asked, branch, Tree.path] at a0
   | ask i k =>
     have hnil {l : List X} (h : (i :: l).length < 2) : l = [] := List.length_eq_zero_iff.1 (by simpa using h)
-    simp only [asked, branch] at a0 a1 l0 l1
+    simp only [asked, branch, Tree.path] at a0 a1 l0 l1
     rw [hnil l0] at a0
     rw [hnil l1] at a1
     exact top_ne_bot ((List.mem_singleton.1 a0).trans (List.mem_singleton.1 a1).symm)

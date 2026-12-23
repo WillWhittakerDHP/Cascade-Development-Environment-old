@@ -2,15 +2,12 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 import CascadeMemory.Inquiry.Issues.MentionSome
 
 /-!
-# The cycle of three records is an obstruction of a mention-some issue
+# Three cyclic records as an obstruction of a mention-some issue
 
-Take the three observers of `CommonHistory.Examples.ThreeRecords` for situations and words for responses, a word
+The three observers of `CommonHistory.Examples.ThreeRecords` are taken for situations and words for responses, a word
 being acceptable to an observer who would have made their record from it.  Every group of the records but the
-whole has a common history, so the issue is that of the triangle `Tri`.  The order of the words matters only to
-which words are acceptable; the issue forgets it.
-
-The cycle fails in order alone: one word has the content of all three records (`content_agrees`).  In the triangle of
-cases, `Reference.Identity.ProfileRival.triangle_pairwise_not_joint`, there is no order to forget.
+whole has a common history (`isObstruction_univ`), and the issue is that of the triangle `Tri` (`mentionSome_eq_Tri`).
+One word has the content of all three records, up to order (`content_agrees`).
 -/
 
 set_option autoImplicit false

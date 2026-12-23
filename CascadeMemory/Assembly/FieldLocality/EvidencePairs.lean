@@ -90,8 +90,6 @@ theorem forces_outside_iff {ι : X → I} {κ : Y → I} {q : X → A} {𝓞 : S
     rintro _ y' e' rfl ho' -
     exact ⟨rfl, his y' (e'.symm.trans e) rfl ho'⟩
 
-/-- Unless a side has at most one part, each `(x, y)` needs a pair of `C` whose outside evidence is the point `y`
-and whose inside evidence isolates `x` among the parts with its answer. -/
 theorem forcesAll_iff {q : X → A} {C : Set ((X → Prop) × (Y → Prop))} :
     ForcesAll q C ↔ Subsingleton X ∨ Subsingleton Y ∨
       ∀ x y, ∃ p ∈ C, p.1 x ∧ p.2 = (· = y) ∧ ∀ x', p.1 x' → q x' = q x → x' = x := by

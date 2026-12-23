@@ -1,11 +1,18 @@
 import CascadeMemory.Withdrawal.Windows.JointField
 
 /-!
-# A007: the starred triangle (computed by `decide`, tied to the generic `J`)
+# The starred triangle
 
-Coordinates take values in `Val = {z, o, s}` (`0`, `1`, `★`); `Γ` = all triples; windows
-`e12, e23, e13`. The finite evaluator `JF` is proved equal to the generic `Cascade.Withdrawal.Windows.J`
-(`JF_coe`), and every statement below is about `J` (sets), discharged through `JF` and `decide`.
+Three coordinates take values in `Val = {z, o, s}`, for `0`, `1` and `★`; the carrier is all triples, and the windows
+`e12`, `e23`, `e13` read pairs.  `JF` computes `Cascade.Withdrawal.Windows.J` (`JF_coe`).
+
+* If every window allows `01`, `10` and `★★`, only `★★★` is left (`J_empty`), and withdrawing `e13` gives back two more
+  triples (`J_e13`).  Allowing `00` at `e13` as well adds `0 1 0` with nothing withdrawn (`add_mem_J_empty`).
+* If instead `e23` allows `00`, `11` and `★★`, the fields of the single coordinates after withdrawing `e13` are the
+  same, and so is that of `e12`, but not that of the withdrawn pair (`twist_coord_fields_eq`, `twist_field_e12_eq`,
+  `twist_field_e13_ne`).
+* Reduced to what their joint set shows there, the windows of the first case allow only `★★`, and withdrawing `e13`
+  then gives nothing back (`reduced_win`, `reduced_J_e13`, `reduced_withdraw_ssub`).
 -/
 
 namespace Cascade.Withdrawal.Windows.Examples.StarredTriangle
@@ -27,7 +34,6 @@ instance : Fintype Edge := ⟨{e12, e23, e13}, by intro x; cases x <;> decide⟩
 abbrev Pair := Val × Val
 abbrev Triple := Val × Val × Val
 
-/-- Window projections: `e12 ↦ (x1,x2)`, `e23 ↦ (x2,x3)`, `e13 ↦ (x1,x3)`. -/
 def proj : Edge → Triple → Pair
   | e12, (a, b, _) => (a, b)
   | e23, (_, b, c) => (b, c)
@@ -68,7 +74,6 @@ theorem add_eq :
 def JF (E : Edge → Finset Pair) (D : Finset Edge) : Finset Triple :=
   Finset.univ.filter (fun x => ∀ i, i ∉ D → proj i x ∈ E i)
 
-/-- The evaluator computes `J` exactly. -/
 theorem JF_coe (E : Edge → Finset Pair) (D : Finset Edge) :
     ((JF E D : Finset Triple) : Set Triple) =
       J Set.univ proj (fun i => (E i : Set Pair)) (D : Set Edge) := by
@@ -137,7 +142,6 @@ theorem twist_field_e13_ne :
     rw [← h]; simp
   simp at this
 
-/-- All three per-coordinate fields coincide between twisted and untwisted. -/
 theorem twist_coord_fields_eq :
     Prod.fst '' J Set.univ proj twist {e13} = Prod.fst '' J Set.univ proj win {e13} ∧
     (fun x : Triple => x.2.1) '' J Set.univ proj twist {e13} =
@@ -148,13 +152,10 @@ theorem twist_coord_fields_eq :
   refine ⟨?_, ?_, ?_⟩ <;> simp only [Set.image_insert_eq, Set.image_singleton]
   · exact Set.insert_comm _ _ _
 
-/-- Surviving window `e12`: fields coincide. -/
 theorem twist_field_e12_eq :
     proj e12 '' J Set.univ proj twist {e13} = proj e12 '' J Set.univ proj win {e13} := by
   rw [twist_J_e13, J_e13]; simp [Set.image_insert_eq, proj]
 
-/-- Surviving window `e23`: in each variant the field is the full window (no pruning), and the
-two fields differ because the windows differ. -/
 theorem twist_field_e23 :
     proj e23 '' J Set.univ proj twist {e13} = twist e23 ∧
     proj e23 '' J Set.univ proj win {e13} = win e23 ∧
@@ -174,7 +175,7 @@ theorem add_mem_J_empty : ((z, o, z) : Triple) ∈ J Set.univ proj add ∅ := by
   rw [show add = fun i => (addF i : Set Pair) from rfl, J_empty_coe, Finset.mem_coe]
   decide
 
-/-! ### Item 3 on the triangle: reduced windows -/
+/-! ### Reduced windows -/
 
 theorem reduced_win : reduced Set.univ proj win = fun _ => {(s, s)} := by
   funext i
@@ -190,10 +191,6 @@ theorem reduced_J_e13 :
     J_single_coe, ← Finset.coe_singleton]
   exact congrArg _ (by decide)
 
-theorem reduced_J_empty_eq :
-    J Set.univ proj (reduced Set.univ proj win) ∅ = J Set.univ proj win ∅ :=
-  reduced_empty _ _ _
-
 theorem reduced_field_e13 :
     proj e13 '' J Set.univ proj (reduced Set.univ proj win) {e13} = {(s, s)} := by
   rw [reduced_J_e13, Set.image_singleton]; rfl
@@ -206,7 +203,6 @@ theorem reduced_J_e13_ne :
   have : ((z, z) : Pair) ∈ ({(s, s)} : Set Pair) := by rw [h2]; simp
   simp at this
 
-/-- Strictness of `reduced_withdraw_sub` on the triangle. -/
 theorem reduced_withdraw_ssub :
     J Set.univ proj (reduced Set.univ proj win) {e13} ⊂ J Set.univ proj win {e13} :=
   lt_of_le_of_ne (reduced_withdraw_sub _ _ _ _) reduced_J_e13_ne

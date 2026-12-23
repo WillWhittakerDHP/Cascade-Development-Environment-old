@@ -4,19 +4,15 @@ import Mathlib.Order.Hom.Lattice
 /-!
 # Changes that are elementary identifications
 
-A set of facts grows one fact at a time, and a consequence system `cl` says what else each set brings with it.
-`embeds_elementary_iff` says when finitely many facts can be read as identifications of the points of a nonempty
-carrier, faithfully in the order of closed sets and so that granting one fact merges at most two blocks: exactly when
-each fact is itself the identification of a pair and consequence is what those identifications generate over some
-initial identification.
+A consequence system `cl` says what else each set of facts brings with it.  `embeds_elementary_iff` says when finitely
+many facts can be read as identifications of the points of a nonempty carrier, faithfully in the order of closed sets
+and so that granting one fact merges at most two blocks: exactly when each fact is itself the identification of a pair
+and consequence is what those identifications generate over some initial identification.
 
 Undirected links qualify, both as a set of links, whether links are added or deleted (`exists_link_identifications`),
-and as the grouping they generate (`eqvGen_setoid_add`), so this criterion does not separate identity from that
-fragment of organization.  Directed arcs among three or more vertices do not qualify when the state is what reaches
-what: such a reading would give exchange (`IsConsequence.exchange_iff_wcovBy`), which fails there.  Arc sets still map
-onto these states and carry union to join (`IsConsequence.closed_sup`), but the lattice reached is that of neither an
-identity nor an existence layer (`reachability_not_iso`).  Whether ports, placements, hierarchy or varying membership
-give a further algebra is open and has no statement here, since the operations on them have first to be fixed.
+and as the grouping they generate (`eqvGen_setoid_add`).  Among three or more vertices the lattice of what reaches
+what along directed arcs is isomorphic to no upper modular lattice (`reachability_not_iso`), and so neither to the
+lattice of identifications of a type (`setoid_isUpperModularLattice`) nor to a distributive lattice.
 -/
 
 set_option autoImplicit false
@@ -61,7 +57,8 @@ theorem embeds_elementary_iff [Finite E] [Nonempty M] {cl : Set E → Set E} (h 
         have : h.closed {e} ≤ h.closed S := Φ.le_iff_le.1 (sup_eq_right.1 heq)
         rw [heq, ← Set.singleton_union, ← h.closed_sup, sup_eq_right.2 this]
     refine ⟨Φ (h.closed ∅), u, v, fun S e => ?_⟩
-    rw [← gen, ← pairSetoid_le_iff, ← sup_le_iff.trans (and_iff_right (Φ.monotone (h.closed_le.2 (Set.empty_subset _)))),
+    rw [← gen, ← pairSetoid_le_iff,
+      ← sup_le_iff.trans (and_iff_right (Φ.monotone (h.closed_le.2 (Set.empty_subset _)))),
       ← huv, Φ.le_iff_le, h.closed_le, Set.singleton_subset_iff]
     rfl
   · rintro ⟨p, u, v, H⟩
@@ -98,21 +95,18 @@ theorem exists_link_identifications (L : Type*) : ∃ p : Set L → Setoid (Opti
   rw [show (E \ {l})ᶜ = insert l Eᶜ by ext x; simp [or_comm, imp_iff_not_or]]
   exact cov _ l (by simpa using hl)
 
-/-- One more link merges the groups of its ends, which leaves the grouping as it is or is one step up; read
-backwards, deleting a link splits at most one group, into two. -/
 theorem eqvGen_setoid_add (R : V → V → Prop) (u v : V) :
     Relation.EqvGen.setoid (fun x y => R x y ∨ x = u ∧ y = v) = Relation.EqvGen.setoid R ⊔ pairSetoid u v ∧
       Relation.EqvGen.setoid R ⩿ Relation.EqvGen.setoid (fun x y => R x y ∨ x = u ∧ y = v) := by
   have h : Relation.EqvGen.setoid (fun x y => R x y ∨ x = u ∧ y = v) = Relation.EqvGen.setoid R ⊔ pairSetoid u v :=
     eq_of_forall_ge_iff fun s => by
       rw [sup_le_iff, pairSetoid_le_iff]
-      refine (Setoid.gi.gc _ _).trans ⟨fun h => ⟨(Setoid.gi.gc _ _).2 fun x y hxy => h x y (.inl hxy), h u v (.inr ⟨rfl, rfl⟩)⟩, ?_⟩
+      refine (Setoid.gi.gc _ _).trans
+        ⟨fun h => ⟨(Setoid.gi.gc _ _).2 fun x y hxy => h x y (.inl hxy), h u v (.inr ⟨rfl, rfl⟩)⟩, ?_⟩
       rintro ⟨h1, h2⟩ x y (hxy | ⟨rfl, rfl⟩)
       exacts [(Setoid.gi.gc _ _).1 h1 x y hxy, h2]
   exact ⟨h, h ▸ setoid_wcovBy_sup_pair _ _ _⟩
 
-/-- `L` may be the lattice of identifications of any type (`setoid_isUpperModularLattice`) or any distributive
-lattice, such as sets of links under union and intersection. -/
 theorem reachability_not_iso {L : Type*} [Lattice L] [IsUpperModularLattice L] {a b c : V} (hab : a ≠ b) (hbc : b ≠ c)
     (hac : a ≠ c) : IsEmpty ((ReachR.isConsequence (V := V)).toClosureOperator.Closeds ≃o L) :=
   ⟨fun e => ReachR.not_isUpperModularLattice hab hbc hac

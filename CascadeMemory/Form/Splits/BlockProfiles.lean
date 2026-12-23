@@ -62,8 +62,6 @@ theorem blockProf_congr {K : Set (Set J)} (hd : K.PairwiseDisjoint id) {y y' : �
   exact (congrArg Q (e y (.inl rfl))).trans
     ((key _ hf (Set.sep_subset _ _) _).trans (congrArg Q (e y' (.inr rfl))).symm)
 
-/-- One child at a time: states that differ in finitely many children, each pair with equal profiles, have the same
-outcome, whatever the number of children. -/
 theorem eq_of_finite_ne [DecidableEq J] {y y' : ∀ j, Y j} (hf : {j | y j ≠ y' j}.Finite)
     (h : ∀ j z, Q (Function.update z j (y j)) = Q (Function.update z j (y' j))) : Q y = Q y' := by
   have hu (w z : ∀ j, Y j) (j) : blockProf Q {j} w z = Q (Function.update z j (w j)) := by

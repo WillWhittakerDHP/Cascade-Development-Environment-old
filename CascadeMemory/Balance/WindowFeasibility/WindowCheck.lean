@@ -4,7 +4,7 @@
 Brute force over integer histories, for records of two intervals and, over fewer values, of three: a history exists iff
 the window conditions hold, and then the least omitted volume is given by a formula in which the caps do not enter.
 Dropping the condition `L i ≤ U i` at single cuts breaks the first (the last count is positive).  Integer histories are
-enough, since systems of difference constraints with integer data that have a solution have an integer one.
+enough (`Balance.RecordedDifferences.exists_int_history_omitted`).
 `Balance.RecordedDifferences.window_feasibility` and `isLeast_omitted` prove both statements for all records with
 nonnegative caps.
 -/

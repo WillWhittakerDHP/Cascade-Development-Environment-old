@@ -8,7 +8,7 @@ combinations of exact searches and decided restrictions occur.  Neither the hull
 its maximal members determine the same summary once a single situation is removed (`hull_does_not_update`,
 `maxima_do_not_update`), nor does the hull determine whether some response then remains acceptable throughout.  For
 the supports of a finite catalogue the hull does determine every single withdrawal
-(`Cascade.Withdrawal.Survival.single_withdraw_iff`).
+(`Cascade.Withdrawal.single_dies_iff`).
 -/
 
 set_option autoImplicit false

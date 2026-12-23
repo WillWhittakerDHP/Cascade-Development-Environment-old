@@ -6,11 +6,13 @@ import Mathlib.Algebra.Ring.BooleanRing
 
 Occurrences carrying weights in a semiring compose by the matrix product, as counts do.  A map from the semiring to
 truth values that takes sums to disjunctions and products to conjunctions carries composition to relational
-composition, and the weighted forms of `Ex` and `Matching` to those lifts.  If the map is monotone, the inequalities
-corresponding to `Cov` and `All` imply those lifts; they are not implied.  Being nonzero is such a map exactly when
+composition, and the weighted forms of `Ex` and, for a finite selection and one of the same size, `Matching` to those
+lifts.  If the map is monotone, the inequalities corresponding to `Cov` and `All` imply those lifts; they are not
+implied (`lifts_without_inequalities`).  Being nonzero is such a map exactly when
 the semiring is nontrivial, sums vanish only when both terms do, and there are no zero divisors
 (`booleanReading_ne_zero_iff`).  The integers fail the second condition, and a sum over two middles can cancel
-(`int_support_not_comp`); `ZMod 4` fails the third, since `2 * 2 = 0`.
+(`int_support_not_comp`); `ZMod 4` fails the third, since `2 * 2 = 0`.  No ring has a map to truth values that takes
+sums to disjunctions and products to conjunctions, `0` to false and `1` to true (`not_booleanReading_of_ring`).
 -/
 
 set_option autoImplicit false
@@ -36,8 +38,8 @@ theorem weight_spanComp (e₁ : O₁ → A × B) (e₂ : O₂ → B × C) (w₁ 
 
 end Weight
 
-/-- A semiring homomorphism to the truth values with "or" as addition and "and" as multiplication.  It is written as a
-predicate because addition in Mathlib's ring `Bool` is exclusive or (`no_ringHom_support`). -/
+/-- A semiring homomorphism to the truth values with "or" as addition and "and" as multiplication.  Addition in
+Mathlib's ring `Bool` is exclusive or (`no_ringHom_support`). -/
 structure BooleanReading [Semiring K] (φ : K → Prop) : Prop where
   zero : ¬ φ 0
   one : φ 1
@@ -48,13 +50,17 @@ theorem booleanReading_pos : BooleanReading fun n : ℕ => 0 < n := ⟨by simp, 
 
 theorem booleanReading_ne_zero_iff [Semiring K] : BooleanReading (fun x : K => x ≠ 0) ↔
     (1 : K) ≠ 0 ∧ (∀ x y : K, x + y = 0 → x = 0 ∧ y = 0) ∧ ∀ x y : K, x * y = 0 → x = 0 ∨ y = 0 := by
-  refine ⟨fun h => ⟨h.one, fun x y e => ?_, fun x y e => ?_⟩, fun ⟨h₁, ha, hm⟩ => ⟨by simp, h₁, fun x y => ?_, fun x y => ?_⟩⟩
+  refine ⟨fun h => ⟨h.one, fun x y e => ?_, fun x y e => ?_⟩,
+    fun ⟨h₁, ha, hm⟩ => ⟨by simp, h₁, fun x y => ?_, fun x y => ?_⟩⟩
   · by_contra H; exact (h.add x y).2 (by tauto) e
   · by_contra H; exact (h.mul x y).2 (by tauto) e
   · refine ⟨fun h => ?_, fun h e => ?_⟩
     · by_contra H; push Not at H; simp [H] at h
     · have := ha x y e; tauto
   · exact ⟨fun h => ⟨fun e => h (by simp [e]), fun e => h (by simp [e])⟩, fun h e => by have := hm x y e; tauto⟩
+
+theorem not_booleanReading_of_ring [Ring K] {φ : K → Prop} : ¬ BooleanReading φ :=
+  fun h => h.zero (by simpa using (h.add 1 (-1)).2 (.inl h.one))
 
 theorem int_support_not_comp : let M : Matrix Unit (Fin 2) ℤ := fun _ => ![1, 1]
     let N : Matrix (Fin 2) Unit ℤ := fun m _ => ![1, -1] m
@@ -109,7 +115,6 @@ theorem prod_iff [CommSemiring K] {φ : K → Prop} (hφ : BooleanReading φ) {�
   | empty => simp [hφ.one]
   | insert i s hi ih => simp [Finset.prod_insert hi, hφ.mul, ih]
 
-/-- For a finite selection `U` and a selection `V` of the same size.  Without a bijection `e` there is no matching. -/
 theorem permanent_iff_matching [CommSemiring K] {φ : K → Prop} (hφ : BooleanReading φ) (R : A → B → K) {U : Set A}
     {V : Set B} [Fintype U] [DecidableEq U] (e : U ≃ V) :
     φ (Matrix.of fun a a' : U => R a (e a')).permanent ↔ Matching (fun a b => φ (R a b)) U V := by
@@ -121,7 +126,6 @@ theorem permanent_iff_matching [CommSemiring K] {φ : K → Prop} (hφ : Boolean
 
 end BooleanReading
 
-/-- With one point on each side, `u = 2` and `R = v = 1`, every support is full and both inequalities fail. -/
 theorem lifts_without_inequalities : let R : Unit → Unit → ℕ := fun _ _ => 1
     let S : Unit → Unit → Prop := fun a b => 0 < R a b
     Cov S {_a | 0 < 2} {_b | 0 < 1} ∧ All S {_a | 0 < 2} {_b | 0 < 1} ∧

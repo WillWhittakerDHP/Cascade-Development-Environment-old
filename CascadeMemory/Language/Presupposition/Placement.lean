@@ -1,12 +1,12 @@
 import Cascade.Language.Polarity
 
 /-!
-# Where a condition sits: presupposition or body
+# A condition in the presupposition or in the body
 
-A condition `c` of a question can be asked with the body (`inBody`) or presupposed (`inPresup`).  Where
-the presupposition holds and `c` fails, the first form answers no and the second inapplicable;
-everywhere else they agree.  The theorems compute what each form's answers establish and do not say
-which form an inquiry should ask.
+A condition `c` of a question can be asked with the body (`inBody`) or presupposed (`inPresup`).  The two forms answer
+yes in the same interpretations (`placement_yes`).  A no of the second is a no of the first (`placement_no_of_presup`);
+where the first answers no, the second answers no if `c` holds and inapplicable if `c` fails (`placement_no_split`). A
+no of the second throughout a family establishes `c` there (`presup_no_establishes`).
 -/
 
 namespace Cascade.Language.Presupposition.Placement
@@ -14,14 +14,11 @@ open Cascade Cascade.Language
 
 variable {σ : Signature} {E : Type}
 
-/-- The question that asks `c` together with the body.  Whether to ask `c` or to presuppose it is the
-inquiry's choice of question: where the presupposition holds and `c` fails, a no is available here
-and not in `inPresup q c`, though the situation is the same. -/
+/-- The question that asks `c` together with the body. -/
 def inBody (q : Question σ) (c : Formula σ) : Question σ :=
   { q with body := .and c q.body }
 
-/-- The question that presupposes `c`.  Its yes is the yes of `inBody q c`, so reading inapplicable as
-no makes the two forms equal; the three answers, or a second test for no, keep them apart. -/
+/-- The question that presupposes `c` together with the presupposition of `q`. -/
 def inPresup (q : Question σ) (c : Formula σ) : Question σ :=
   { q with presup := .and q.presup c }
 

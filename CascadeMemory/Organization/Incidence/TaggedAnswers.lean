@@ -4,12 +4,12 @@ import Organization.Incidence
 /-!
 # Prescribed answer fields as an incidence image
 
-Let a situation in `U` be incident to each of its answers, tagged by the question.  A tuple of fields `F` is then one set
-of tagged answers, and the situations of `U` compatible with it are those of `U` in its universal preimage.  Situations
-outside `U` are incident to nothing, so they lie in the preimage vacuously and contribute nothing to its image.  The
-condition that every prescribed answer has a compatible witness says that `F` is fixed by preimage followed by image.
-This is the criterion of `ExistentialSignatures.attainable_iff_fixed`; the lower bound `L` adds only that its own answers
-lie in `F`.
+Let a situation in `U` be incident to each of its answers, tagged by the question.  A tuple of fields `F` is then one
+set of tagged answers, and the situations of `U` compatible with it are those of `U` in its universal preimage.
+Situations outside `U` are incident to nothing, so they lie in the preimage vacuously and contribute nothing to its
+image.  The condition that every prescribed answer has a compatible witness says that `F` is fixed by preimage followed
+by image. This is the criterion of `ExistentialSignatures.attainable_iff_fixed`; the lower bound `L` adds only that its
+own answers lie in `F`.
 -/
 
 set_option autoImplicit false

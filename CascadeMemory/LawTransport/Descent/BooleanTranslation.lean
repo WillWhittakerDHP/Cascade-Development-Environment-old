@@ -7,11 +7,12 @@ import Mathlib.Order.BooleanSubalgebra
 
 A law has a translation in a supplied language of coarse sets iff it descends and a member of the language cuts the
 lawful coarse family out of the coarse family (`exists_translation_iff`).  For conjunctions of view-wise predicates the
-second condition is the hull condition of `relLocal_iff`.  For Boolean combinations it is constancy on fibres: of
-finite colourings of finitely many views when the combinations are finite (`exists_boolean_iff`), of the joint view
-when arbitrary unions and intersections are allowed (`exists_completeBoolean_iff`).  A disjunction of part checks need
-not be a conjunction of them (`disjunction_not_local`), and equality of two coordinates in `ℕ` is no finite Boolean
-combination of them (`diagonal_not_boolean`).
+second condition is the hull condition of `relLocal_iff`.  For Boolean combinations it is constancy on fibres: of finite
+colourings of finitely many views when the combinations are finite (`exists_boolean_iff`), of the joint view when
+arbitrary unions and intersections are allowed (`exists_completeBoolean_iff`; complements add nothing, since the
+complement of a view-wise predicate is one).  A disjunction of part checks need not be a conjunction of them
+(`disjunction_not_local`), and equality of two coordinates in `ℕ` is no finite Boolean combination of them
+(`diagonal_not_boolean`).
 -/
 
 set_option autoImplicit false
@@ -71,8 +72,6 @@ theorem exists_boolean_iff (π : ∀ u, Y → Z u) (Ω K : Set Y) :
     · exact fun y hy hK y' hy' e => ((descends_iff_fibre ..).1 h y hy y' hy'
         (funext fun u => (e _ ⟨(u, c u (π u y)), rfl⟩ rfl).symm)).1 hK
 
-/-- The sets `S` on the left are those obtained from view-wise predicates by arbitrary unions and intersections;
-complements add nothing, since the complement of a view-wise predicate is one. -/
 theorem exists_completeBoolean_iff (π : ∀ u, Y → Z u) (Ω K : Set Y) :
     (∃ S, (∀ 𝓛 : Set (Set Y), viewChecks π ⊆ 𝓛 → (∀ s ⊆ 𝓛, ⋃₀ s ∈ 𝓛) → (∀ s ⊆ 𝓛, ⋂₀ s ∈ 𝓛) → S ∈ 𝓛) ∧
       ∀ y ∈ Ω, y ∈ K ↔ y ∈ S) ↔ Descends Ω (fun y u => π u y) K := by

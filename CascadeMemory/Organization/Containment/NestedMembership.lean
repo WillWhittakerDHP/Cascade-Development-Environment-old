@@ -35,7 +35,6 @@ theorem pairLaw_nestClosed : ∃ I : Fin 2 → Bool → Prop, Wholes.PairLaw I �
     by rintro _ _ ⟨rfl, rfl⟩ m _; exact Or.inl rfl, by simp [fib], by simp [fib]⟩
 
 open Examples.FourNames in
-/-- `C` is declared below `P` but not contained in it. -/
 theorem Examples.FourNames.structural_cover : ∃ I : Fin 3 → FourNames → Prop, Wholes.PairLaw I ∧
     ¬ NestClosed I (fun w v => w = P ∧ v = C) ∧ fib I C = {0, 1} ∧ fib I A = {0} ∧ fib I B = {1} ∧
       fib I C ⊆ fib I A ∪ fib I B := by

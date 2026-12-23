@@ -5,9 +5,9 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 An operation that may be undefined is `act : S → Op → Option S`.  If being undefined is itself reported, it is a total
 operation on `Option S`, and future equivalence is agreement on which words can be performed and on the report after
-each (`fut_bind_iff`); the results about total operations then supply the least self-updating record.  If only the words
-that both states can perform are compared, agreement need not be transitive (`agreeWhereDefined_not_trans`), so there
-need be no summary whose kernel it is.
+each (`fut_bind_iff`).  If only the words that both states can perform are compared, agreement need not be transitive
+(`agreeWhereDefined_not_trans`: one operation takes `0` to `3` and `2` to `4` and is undefined elsewhere, and the report
+is true at `3` alone).
 -/
 
 set_option autoImplicit false
@@ -33,7 +33,6 @@ theorem fut_bind_iff {act : S → Op → Option S} {obs : S → O} {Ω : Set Op}
 def AgreeWhereDefined (act : S → Op → Option S) (obs : S → O) (Ω : Set Op) (s s' : S) : Prop :=
   ∀ w : List Op, (∀ o ∈ w, o ∈ Ω) → ∀ t ∈ w.foldlM act s, ∀ t' ∈ w.foldlM act s', obs t = obs t'
 
-/-- The operation takes `0` to `3` and `2` to `4` and cannot be performed elsewhere; the report is true at `3` alone. -/
 theorem agreeWhereDefined_not_trans :
     let R := AgreeWhereDefined (fun (s : Fin 5) (_ : Unit) => ![some 3, none, some 4, none, none] s)
       (fun s => decide (s = 3)) Set.univ

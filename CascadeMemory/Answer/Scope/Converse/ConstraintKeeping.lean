@@ -7,8 +7,9 @@ If a relational question is answered under a policy, then so is, under the same 
 its constraints kept (`relational_keep_answered`).  So the scope of a relational report is never `notAnalysed`
 (`relational_scope_ne_notAnalysed`), and no ablation is `notRun` (`relational_ablation_ne_notRun`).
 
-The reason is that validation and the implication class (`implicationApplies`) are closed under keeping a subset of the
-constraints, and that the open tuples, hence the allowance test of the enumeration, do not depend on the constraints.
+Validation and the implication class are closed under keeping a subset of the constraints (`validate_keep`,
+`implicationApplies_keep`), and the open tuples, hence the allowance test of the enumeration, do not depend on the
+constraints.
 -/
 
 namespace Cascade.Answer.Scope.Converse.Relational
@@ -21,7 +22,6 @@ theorem keepFrom_all_of_all {α : Type} (P : α → Bool) (K : ℕ → Bool) (n 
   rw [List.all_eq_true] at h ⊢
   intro x hx; exact h x (keepFrom_sublist n l hx)
 
-/-- Reading the kept constraints as implications keeps the corresponding implications. -/
 theorem asImplications_keepFrom {σ : Signature} (T : Table σ) (K : ℕ → Bool) :
     ∀ (n : ℕ) (cs : List (Formula σ)) (Ks : List (Implication σ ℕ)), asImplications T cs = some Ks →
       asImplications T (keepFrom K n cs) = some (keepFrom K n Ks)
@@ -38,14 +38,12 @@ theorem asImplications_keepFrom {σ : Signature} (T : Table σ) (K : ℕ → Boo
       · simp only [keepFrom, hK, Bool.false_eq_true, ite_false, ih]
     · cases h
 
-/-- Reachability is monotone in the links. -/
 theorem reach_mono {α : Type} [DecidableEq α] {L L' : List (α × α)} (hL : ∀ x ∈ L', x ∈ L)
     (S : List α) {x : α} (h : x ∈ Reach.reach L' S) : x ∈ Reach.reach L S := by
   rw [Reach.mem_reach_iff] at h ⊢
   intro X hX hS
   exact h X (fun p hp => hX p (hL p hp)) hS
 
-/-- The class test of one condition is closed under removing implications. -/
 theorem fits_mono {σ : Signature} [DecidableEq σ.rel] {Ks Ks' : List (Implication σ ℕ)}
     (hsub : ∀ i ∈ Ks', i ∈ Ks) (φ : Formula σ) (h : IntervalSpec.fits Ks φ = true) :
     IntervalSpec.fits Ks' φ = true := by
@@ -61,7 +59,6 @@ theorem fits_mono {σ : Signature} [DecidableEq σ.rel] {Ks Ks' : List (Implicat
 def keepSpec {σ : Signature} (K : ℕ → Bool) (V : IntervalSpec σ) : IntervalSpec σ :=
   ⟨V.known, V.openTuples, keepFrom K 0 V.constraints⟩
 
-/-- **The implication class is closed under keeping a subset of the constraints.** -/
 theorem implicationApplies_keep {σ : Signature} [DecidableEq σ.rel] (V : IntervalSpec σ) (K : ℕ → Bool)
     (q : Question σ) (h : V.implicationApplies q = true) : (keepSpec K V).implicationApplies q = true := by
   unfold IntervalSpec.implicationApplies at h ⊢
@@ -77,7 +74,6 @@ theorem implicationApplies_keep {σ : Signature} [DecidableEq σ.rel] (V : Inter
 
 /-! ## The relational question -/
 
-/-- **Validation is closed under keeping constraints.** -/
 theorem validate_keep (a : RelationalAsk) (K : ℕ → Bool) (h : validateRelational a = none) :
     validateRelational (relationalCatalogue.keep a K) = none := by
   unfold validateRelational at h ⊢
@@ -100,7 +96,6 @@ theorem validate_of_answered {p : RelationalPolicy} {a : RelationalAsk} {v : Ver
     have := Setting.askWith_invalid (S := Setting.relational) (p := p) (q := a) hv
     rw [h] at this; cases this
 
-/-- An answered interval question outside the implication class is within the enumeration allowance. -/
 theorem openCount_le_of_answered {p : RelationalPolicy} {a : RelationalAsk} {v : Verdict}
     {r : RelationalRoute} (h : Setting.relational.askWith p a = .answered v r)
     (hni : relationalImplicationCls a = false) : a.openCount ≤ p.openTuples := by
@@ -129,7 +124,6 @@ theorem openCount_le_of_answered {p : RelationalPolicy} {a : RelationalAsk} {v :
         exact (V.enumVerdict_isSome_iff p.openTuples a.q).1 (by rw [hw]; rfl)
       · cases he
 
-/-- A question the implication route accepts is answered. -/
 theorem answered_of_implicationCls (p : RelationalPolicy) (a : RelationalAsk)
     (hv : validateRelational a = none) (hc : relationalImplicationCls a = true) :
     ∃ v r, Setting.relational.askWith p a = .answered v r := by
@@ -141,7 +135,6 @@ theorem answered_of_implicationCls (p : RelationalPolicy) (a : RelationalAsk)
     rw [hv'] at hd; cases hd
   exact hA.reply
 
-/-- A question the enumeration route accepts, within the allowance, is answered. -/
 theorem answered_of_enumerated (p : RelationalPolicy) (a : RelationalAsk)
     (hv : validateRelational a = none) (hc : relationalEnumeratedCls a = true)
     (hle : a.openCount ≤ p.openTuples) :
@@ -154,7 +147,6 @@ theorem answered_of_enumerated (p : RelationalPolicy) (a : RelationalAsk)
     rw [hv'] at hd; cases hd
   exact hA.reply
 
-/-- A listed question that passes validation is answered. -/
 theorem answered_of_listed (p : RelationalPolicy) (a : RelationalAsk)
     (hv : validateRelational a = none) (hc : relationalListedCls a = true) :
     ∃ v r, Setting.relational.askWith p a = .answered v r := by
@@ -181,7 +173,6 @@ theorem relational_keep_answered {p : RelationalPolicy} {a : RelationalAsk} {v :
 
 /-! ## Consequences for the scope report -/
 
-/-- **The scope of a relational report is never `notAnalysed`.** -/
 theorem relational_scope_ne_notAnalysed (p : RelationalPolicy) (a : RelationalAsk) (tags : List Status)
     (why : Refusal RelationalRoute) :
     (Setting.askScoped relationalCatalogue p a tags).scope ≠ .notAnalysed why := by
@@ -199,7 +190,6 @@ theorem relational_scope_ne_notAnalysed (p : RelationalPolicy) (a : RelationalAs
     · obtain ⟨v', r', h'⟩ := relational_keep_answered ho (unaddedSet tags)
       rw [h'] at h1; cases h1
 
-/-- **No ablation of a relational report is `notRun`.** -/
 theorem relational_ablation_ne_notRun (p : RelationalPolicy) (a : RelationalAsk) (tags : List Status)
     (i : ℕ) (why : Refusal RelationalRoute) :
     (i, Ablation.notRun why) ∉ (Setting.askScoped relationalCatalogue p a tags).ablations := by

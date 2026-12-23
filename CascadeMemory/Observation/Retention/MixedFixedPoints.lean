@@ -5,9 +5,9 @@ import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 # When two repertoires can be judged separately
 
 The greatest fixed point of the meet of two monotone operators is the meet of their greatest fixed points exactly when
-that meet is a post-fixed point of both (`gfp_inf_eq_iff`).  Future equivalence for a union of repertoires is the greatest
-fixed point of such a meet (`fut_eq_gfp`, `refineStep_union`), which gives `Cascade.Observation.Retention.fut_union_iff`.
-So is bisimilarity for relational operations (`bisimilar_sum_iff`).
+that meet is a post-fixed point of both (`gfp_inf_eq_iff`).  Future equivalence for a union of repertoires is the
+greatest fixed point of such a meet (`fut_eq_gfp`, `refineStep_union`), which gives
+`Cascade.Observation.Retention.fut_union_iff`. So is bisimilarity for relational operations (`bisimilar_sum_iff`).
 -/
 
 set_option autoImplicit false

@@ -22,7 +22,7 @@ placed bearer (`rule_iff`), `PlacedExists` the clause for every member (`placedE
   (`placedExists_conservative_of_unplace`), as closure under erasing does (`possibleAnsWhere_iff_of_effA_closed`).
   Closure under unplacing `b` is not necessary for `Rule b`, even for a finite family
   (`unplace_closure_not_necessary`), and for one input it suffices to have it at the suppliers with an admissible
-  interpretation (`rule_conservative_of_admitted`).
+  interpretation (`ExistenceRule.rule_conservative`).
 -/
 
 set_option autoImplicit false
@@ -88,15 +88,6 @@ theorem possibleAnsWhere_iff_of_match (hR : ∀ A W, R A W ↔ ∀ b, P A b → 
   by_cases ht : b ∈ tested I q
   · simpa using .inl (by simpa using mt (hn b ht) (not_not.2 hb))
   · simp [ht]
-
-theorem rule_conservative_of_admitted {b : ℕ} {I : InputA} (hc : ∀ A ∈ 𝒜, (∃ W, AdmissibleA A I W) → unplace A b ∈ 𝒜)
-    (q : Question) (a : Ans) : PossibleAnsWhere (Rule b) 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a := by
-  refine possibleAnsWhere_iff_of_match (rule_iff b) (fun A hA W hW => ?_) a
-  by_cases hb : W.ex b = true
-  · exact ⟨A, hA, by rintro c - hn ⟨rfl, -⟩; simp [hb] at hn, fun _ _ _ _ => .rfl⟩
-  · refine ⟨_, hc A hA ⟨W, hW⟩, ?_, fun p _ c h => (unplace_holds_of_ne A ?_ p.1).symm⟩
-    · rintro c - - ⟨rfl, hp⟩; exact unplace_not_placed A c hp
-    · rintro rfl; exact hb (ref_ex hW.dom hW.exist h)
 
 /-- Description `c` denotes bearer `c` if `S` has an entry at `c`, and nothing otherwise; the constraints say that no
 bearer of `E` exists and which entries of `S` hold under `A`. -/
@@ -166,7 +157,8 @@ theorem rule_conservative_iff {b : ℕ} :
       exact ⟨A', hA', by rintro c - ⟨rfl, hp⟩; exact hn hp, hat⟩
     · exact ⟨A, hA, by rintro c hc ⟨rfl, hp⟩; exact hb ⟨hc, hp⟩, fun _ _ => .rfl⟩
 
-theorem placedExists_conservative_of_unplace (hc : ∀ A ∈ 𝒜, ∀ b, unplace A b ∈ 𝒜) (I : InputA) (q : Question) (a : Ans) :
+theorem placedExists_conservative_of_unplace (hc : ∀ A ∈ 𝒜, ∀ b, unplace A b ∈ 𝒜) (I : InputA) (q : Question)
+    (a : Ans) :
     PossibleAnsWhere PlacedExists 𝒜 I q a ↔ PossibleAnsOver 𝒜 I q a := by
   refine (conservative_iff placedExists_iff).2 (fun A hA E S hS => ?_) I q a
   suffices ∃ A' ∈ 𝒜, (∀ b ∈ E, ¬ ∃ X, A'.member X b) ∧ ∀ k, ∀ b ∉ E, (A.holds k b ↔ A'.holds k b) from
@@ -196,12 +188,9 @@ theorem unplace_closure_not_necessary : ∃ (𝒜 : Set Atoms) (b : ℕ), 𝒜.F
 ## Limits
 
 * If the clause makes `b` exist under every supplier of the family, the question whether `b` exists has no possible
-  answer *no* (`not_possible_no_of_forces_exists`): so for `Rule b` when every supplier places `b`, and for
-  `PlacedExists` when `b` is a member under every supplier.  No answer at all may be left (`pe_none_I1`).
-* A clause changes nothing over a family under which `P` picks out no bearer.  So `{A0}` with no description, where
-  `PlacedExists` loses the answer *no* (`pot_no`, `pe_not_no`), is a least example in suppliers, descriptions and
-  placements.  `Fsome` with its one description is not least: one of its two suppliers, with no description, already
-  loses *no* under `Rule 0` (`Fsome_not_least`).
+  answer *no* (`not_possible_no_of_forces_exists`).  No answer at all may be left (`pe_none_I1`).
+* Over `{A0}`, with no description, `PlacedExists` loses the answer *no* (`pot_no`, `pe_not_no`).  One of the two
+  suppliers of `Fsome`, with no description, already loses *no* under `Rule 0` (`Fsome_not_least`).
 * `PlacedExists` can leave no answer though neither the question nor a constraint contains `exists_`, when a constraint
   invokes a law whose body does (`law_test_changes`).
 -/

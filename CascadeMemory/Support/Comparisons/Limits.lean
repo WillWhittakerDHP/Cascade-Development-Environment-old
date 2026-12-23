@@ -1,11 +1,12 @@
 import CascadeMemory.Support.Comparisons.Menus
 
 /-!
-# B010 critic-1: edge cases for `Cascade.Support.Comparisons`
+# Limits of the results on comparison menus
 
-Claim under test (written before checking): `settles_upper_mem_iff` ("only K₀ itself settles
-`K₀ ∈ U`") depends on (a) antisymmetry and (b) the rival class being *all* upper sets; with the
-natural boundary conditions (`⊤ ∈ U`, `⊥ ∉ U`) the extremes are settled by the empty menu.
+That only `K₀` itself settles `K₀ ∈ U` (`settles_upper_mem_iff`) needs antisymmetry (`preorder_witness`) and the class
+of all upper sets: under the boundary conditions `⊤ ∈ U`, `⊥ ∉ U` the extremes are settled by the empty menu
+(`settles_proper_mem_iff`).  The finite whole-source comparisons `retEx` are those of `wholeSource srcEx`
+(`coe_retEx`).
 -/
 
 namespace Cascade.Support.Comparisons.Limits
@@ -14,7 +15,6 @@ open Comparisons
 
 /-! ## 1. Antisymmetry is needed in `settles_upper_mem_iff` -/
 
-/-- In a preorder, any comparison equivalent to `K₀` settles `K₀ ∈ U` over all upper sets. -/
 theorem settles_upper_mem_of_equiv {X : Type} [Preorder X] {K₀ K₁ : X}
     (h₁ : K₀ ≤ K₁) (h₂ : K₁ ≤ K₀) :
     Settles {U : Set X | IsUpperSet U} {K₁} (fun U => K₀ ∈ U) := by
@@ -35,7 +35,7 @@ theorem preorder_witness :
     intro h; exact Bool.noConfusion (Set.mem_singleton_iff.1 h),
     settles_upper_mem_of_equiv (X := Chaotic) (le_refl ()) (le_refl ())⟩
 
-/-! ## 2. The corollary is scope-sensitive: natural boundary conditions change it -/
+/-! ## 2. Boundary conditions change which menus settle -/
 
 /-- Rivals that warrant at the full comparison and fail at the empty one. -/
 def Proper (X : Type) [PartialOrder X] [BoundedOrder X] : Set (Set X) :=
@@ -67,33 +67,24 @@ theorem settles_proper_mem_iff {X : Type} [PartialOrder X] [BoundedOrder X]
     · intro U hU V hV _
       exact propext (iff_of_false hU.2.2 hV.2.2)
 
-/-- Concretely: with the boundary conditions, the empty menu settles `univ ∈ U` on `Set C`. -/
 theorem empty_menu_settles_top (C : Type) :
     Settles (Proper (Set C)) ∅ (fun U => (Set.univ : Set C) ∈ U) :=
   (settles_proper_mem_iff ∅ _).2 (Or.inr (Or.inl rfl))
 
 /-! ## 3. Bridges for the finite examples -/
 
-/-- `retEx` is the Finset form of `wholeSource srcEx`. -/
 theorem coe_retEx (T : Finset (Fin 2)) :
     ((retEx T : F3) : Set (Fin 3)) = wholeSource srcEx (T : Set (Fin 2)) := by
   ext c; simp [retEx, wholeSource]
 
-/-- Transfer of agreement along an arbitrary map of comparisons. -/
 theorem agree_image_iff {X Y : Type} (f : X → Y) {M : Set X} {U V : Set Y} :
     Agree (f '' M) U V ↔ Agree M (f ⁻¹' U) (f ⁻¹' V) := by
   constructor
   · intro h K hK; exact h (f K) ⟨K, hK, rfl⟩
   · rintro h _ ⟨K, hK, rfl⟩; exact h K hK
 
--- The T5 example adds nothing beyond T6 at `h = 2`: the whole-source deletion of `B` is the pair
--- deletion `{1,2}`, which the `≤ 2`-deletion menu already contains
--- (`Cascade.Support.Comparisons.not_agree_delMenu_two_U₁U₂`).
-
-
 /-! ## 4. `Destructive` does not presuppose warrant at the full set -/
 
-/-- For the empty family every deletion, including deleting nothing, is "destructive". -/
 theorem destructive_empty_family {C : Type} [Fintype C] [DecidableEq C] (Y : Finset C) :
     Destructive (∅ : Set (Finset C)) Y := Set.notMem_empty _
 

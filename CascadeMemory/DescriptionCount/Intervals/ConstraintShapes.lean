@@ -3,20 +3,14 @@ import CascadeMemory.DescriptionCount.Intervals.GraftClosure
 /-!
 # Constraint shapes that keep a set of vectors flip-connected
 
-A constraint shape is a Boolean relation; imposing it repeatedly on tuples of descriptions, repetitions allowed,
-cuts out sets of vectors.  All of these are flip-connected if and only if, for one value `b`, every shape is
-`Settable b` (`flipConnected_iff_settable`).  Sets closed under mixing, such as a free family realizes for a unary
-formula, are those settable at both values.  A lone implication `{00, 01, 11}` is flip-connected but settable at
-neither: imposed both ways round it leaves `{00, 11}`.
-
-The shapes are relations between the truth values of the counted formula at the descriptions.  That covers inputs whose
-descriptions are each the Gas bearer or nothing, where constraints realize every set of vectors
-(`exists_constraints_realizable` in `RealizableSets.lean`).  With several candidate referents a constraint can depend
-on which one is chosen and need not be a relation on the vector; such constraints are not characterized here.
+A constraint shape is a Boolean relation; imposing it repeatedly on tuples of descriptions, repetitions allowed, cuts
+out sets of vectors.  All of these are flip-connected if and only if, for one value `b`, every shape is `Settable b`
+(`flipConnected_iff_settable`).  Graft-closed sets are those settable at both values (`mixClosed_iff_settable`).
 
 Settability also places one endpoint of the count of a nonempty set: at `true` the greatest count is the number of
-coordinates that can be `true`, at `false` the least is the number that must be.  The other endpoint need not be
-determined by the values each coordinate can take (`endpoints_not_coordinatewise` in `RealizableSets.lean`).
+coordinates that can be `true` (`Settable.isGreatest`), at `false` the least is the number that must be
+(`Settable.isLeast`).  The other endpoint need not be determined by the values each coordinate can take
+(`endpoints_not_coordinatewise` in `RealizableSets.lean`).
 -/
 
 set_option autoImplicit false
@@ -24,6 +18,7 @@ set_option autoImplicit false
 namespace Cascade.DescriptionCount.Intervals
 
 open Relation Function
+open _root_.Cascade.Support.Relevance (GraftClosed)
 
 variable {ι κ : Type} [DecidableEq ι]
 
@@ -97,12 +92,11 @@ theorem Settable.isLeast (hS : Settable false S) (hne : S.Nonempty) :
 
 end Endpoints
 
-theorem mixClosed_iff_settable (S : Set (ι → Bool)) : MixClosed S ↔ ∀ b, Settable b S := by
-  rw [mixClosed_iff_graft]
-  exact ⟨fun h b v hv u hu i e => e ▸ h v hv u hu i, fun h v hv u hu i => h _ v hv u hu i rfl⟩
+theorem mixClosed_iff_settable (S : Set (ι → Bool)) : GraftClosed S ↔ ∀ b, Settable b S :=
+  ⟨fun h _ v hv u hu i e => e ▸ h v hv u hu i, fun h v hv u hu i => h _ v hv u hu i rfl⟩
 
 open Classical in
-theorem MixClosed.image_wt [Fintype ι] {S : Set (ι → Bool)} (hS : MixClosed S) (hne : S.Nonempty) :
+theorem image_wt_of_mixClosed [Fintype ι] {S : Set (ι → Bool)} (hS : GraftClosed S) (hne : S.Nonempty) :
     wt '' S = Set.Icc (Finset.univ.filter fun i => ∀ v ∈ S, v i = true).card
       (Finset.univ.filter fun i => ∃ v ∈ S, v i = true).card := by
   have h := (mixClosed_iff_settable S).1 hS
@@ -132,8 +126,6 @@ private theorem Settable.of_shapes {Γ : Set (Σ m, Set (Fin m → Bool))} {b : 
       · convert ih using 2 with k
         by_cases hk : k = a <;> simp [hk, ha]
 
-/-- The step of the converse: a set not settable at `b` yields, by identifying coordinates, one in which two
-coordinates can each be `b` but never both. -/
 private theorem exists_exclusive {Γ : Set (Σ m, Set (Fin m → Bool))} (b : Bool)
     (hΓ : ∀ (ι : Type) [Finite ι] (S : Set (ι → Bool)), Imposed Γ S → FlipConnected S) :
     ∀ n, ∀ (ι : Type) [Fintype ι] [DecidableEq ι] (S : Set (ι → Bool)), Fintype.card ι = n → Imposed Γ S →
@@ -216,6 +208,7 @@ private theorem exists_exclusive {Γ : Set (Σ m, Set (Fin m → Bool))} (b : Bo
         simp only [comp, Equiv.swap_apply_left, Equiv.swap_apply_right,
           Equiv.swap_apply_of_ne_of_ne hzi hzk] at s2
         have e1 := hl i; have e2 := hl k; have e3 := hl z
+        clear IH hm merge star hsw hΓ hI
         by_cases l1 : l = i
         · subst l1; have := e2 hik.symm; have := e3 hzi
           revert s1 s2; cases b <;> cases hh : w l <;> simp_all

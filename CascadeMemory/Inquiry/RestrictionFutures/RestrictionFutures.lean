@@ -10,11 +10,15 @@ have the same resolution report under every evidence restriction.  Theorem names
 * `restrictWord l Γ` : apply the restrictions of the word `l` in order;
 * `Delta q Γ` : the ordered residual pairs of `q` in `Γ` (`Δ_q`), which determine the future of a partition issue
   (`rfut_partIssue_iff`);
-* `Obs I Γ` : the obstructions of `I` lying inside `Γ`;
+* `Obs I Γ` : the obstructions of `I` lying inside `Γ`, which the future determines (`Obs_eq_of_rfut`);
 * `ObsComplete I Γ`, `Finitary I`, `Issues.ObstructionBreaking.KWitnessed k I` : hypotheses under which, for a
   downward-closed issue, the obstructions determine the future (`rfut_iff_Obs_eq`, `rfut_iff_smallObs_eq`);
+  `ObsComplete` cannot be dropped, even when one family is finite (`finIssue_Obs_eq_not_rfut`);
 * `RFutRep Rep I` : futures under words from a restricted repertoire `Rep`;
-* `cells o`, `cellField q o Γ c` : outcome cells of `o`, and the answers left in a cell.
+* `cells o`, `cellField q o Γ c` : outcome cells of `o`, and the answers left in a cell.  For the cells of `o`, the
+  joint image of `(q, o)` is sufficient for the future of `partIssue q` and not necessary (`rfutRep_cells_of_joint`,
+  `joint_not_coarsest`), the two marginal images are not sufficient (`brief_example`), and neither are the reports in
+  the cells without that of the whole family (`whole_report_needed`).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures
@@ -72,13 +76,11 @@ theorem Delta_inter (q : W → B) (Γ E : Set W) : Delta q (Γ ∩ E) = Delta q 
   simp only [Delta, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_prod]
   tauto
 
-/-- Resolution of a partition issue depends only on the answer image (no hypothesis). -/
 theorem mem_partIssue_iff_image (q : W → B) (Γ : Set W) :
     Γ ∈ partIssue q ↔ ∃ b, q '' Γ ⊆ {b} :=
   ⟨fun ⟨b, hb⟩ => ⟨b, by rintro _ ⟨w, hw, rfl⟩; exact hb w hw⟩,
    fun ⟨b, hb⟩ => ⟨b, fun w hw => hb ⟨w, hw, rfl⟩⟩⟩
 
-/-- The first condition is needed for the empty state only, which resolves iff `B` is inhabited. -/
 theorem mem_partIssue_iff_Delta_general (q : W → B) (Γ : Set W) :
     Γ ∈ partIssue q ↔ (Γ.Nonempty ∨ Nonempty B) ∧ Delta q Γ = ∅ := by
   constructor
@@ -101,13 +103,10 @@ theorem mem_partIssue_iff_Delta [Nonempty B] (q : W → B) (Γ : Set W) :
   rw [mem_partIssue_iff_Delta_general]
   exact ⟨fun h => h.2, fun h => ⟨Or.inr inferInstance, h⟩⟩
 
-/-- Boundary case: with no situations and no answers, `Δ` of the empty state is empty, yet the empty
-state does not resolve. -/
 theorem Delta_empty_boundary :
     Delta (fun e : Empty => e) ∅ = ∅ ∧ (∅ : Set Empty) ∉ partIssue (fun e : Empty => e) :=
   ⟨Set.eq_empty_iff_forall_notMem.2 fun p _ => p.1.elim, partIssue_empty_obstruction.1⟩
 
-/-- One inclusion of `rfut_partIssue_iff`, from one direction of future equivalence. -/
 theorem Delta_subset_of_rfut (q : W → B) {Γ Γ' : Set W} (h : SameFuture (partIssue q) Γ Γ') :
     Delta q Γ ⊆ Delta q Γ' := by
   rintro ⟨x, y⟩ ⟨hx, hy, hne⟩
@@ -129,7 +128,6 @@ theorem Delta_subset_of_rfut (q : W → B) {Γ Γ' : Set W} (h : SameFuture (par
     · rfl
     · exact absurd hw.1 hy'
 
-/-- No finiteness and no hypothesis on `B` are needed. -/
 theorem rfut_partIssue_iff (q : W → B) (Γ Γ' : Set W) :
     SameFuture (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' := by
   by_cases hB : Nonempty B
@@ -160,15 +158,9 @@ def Obs (I : Issue W) (Γ : Set W) : Set (Set W) := {S | S ⊆ Γ ∧ IsObstruct
 def ObsComplete (I : Issue W) (Γ : Set W) : Prop :=
   ∀ T ⊆ Γ, T ∉ I → ∃ S ⊆ T, IsObstruction I S
 
-/-- A downward-closed issue has an upward-closed complement. -/
 theorem isUpperSet_compl {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) :
     IsUpperSet (Iᶜ : Set (Set W)) :=
   fun _ _ hab ha hb => ha (hdown _ _ hab hb)
-
-/-- No hypothesis on `I` is needed. -/
-theorem isObstruction_iff_isGround (I : Issue W) (S : Set W) :
-    IsObstruction I S ↔ IsGround Iᶜ S := by
-  simp only [IsObstruction, IsGround, Set.mem_compl_iff, not_not]
 
 theorem Obs_eq_grounds (I : Issue W) (Γ : Set W) : Obs I Γ = Grounds Iᶜ Γ := by
   ext S; simp only [Obs, Grounds, Set.mem_ofPred_eq, isObstruction_iff_isGround]
@@ -179,7 +171,6 @@ theorem Obs_inter (I : Issue W) (Γ E : Set W) : Obs I (Γ ∩ E) = Obs I Γ ∩
 theorem obsComplete_iff (I : Issue W) (Γ : Set W) : ObsComplete I Γ ↔ MinComplete Iᶜ Γ := by
   simp only [ObsComplete, MinComplete, isObstruction_iff_isGround, Set.mem_compl_iff]
 
-/-- No hypothesis on `I` is needed, not even downward closure. -/
 theorem Obs_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : Obs I Γ = Obs I Γ' := by
   rw [Obs_eq_grounds, Obs_eq_grounds]
   exact (Cascade.Withdrawal.sameFuture_compl.2 h).grounds_eq
@@ -191,7 +182,6 @@ theorem rfut_iff_Obs_eq {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → 
   exact Cascade.Withdrawal.sameFuture_iff_grounds_eq (isUpperSet_compl hdown) ((obsComplete_iff I Γ).1 hc)
     ((obsComplete_iff I Γ').1 hc')
 
-/-- A finite family is obstruction-complete, for any issue. -/
 theorem obsComplete_of_finite (I : Issue W) {Γ : Set W} (hΓ : Γ.Finite) : ObsComplete I Γ :=
   (obsComplete_iff I Γ).2 (Cascade.Withdrawal.minComplete_of_finite _ hΓ)
 
@@ -210,15 +200,13 @@ theorem obsComplete_of_finitary {I : Issue W} (hI : Finitary I) (Γ : Set W) : O
 /-! `rfut_iff_Obs_eq` applies to every pair of families of a finitary issue through `obsComplete_of_finitary`, with no
 finiteness of `W` or of the families. -/
 
-/-! ### Finiteness is needed -/
+/-! ### Obstruction completeness is needed
 
-/-! The finite subsets of `ℕ` are `Cascade.Inquiry.Issues.MentionSome.finIssue`. -/
+The finite subsets of `ℕ` are `Cascade.Inquiry.Issues.MentionSome.finIssue`. -/
 
 theorem Obs_finIssue (Γ : Set ℕ) : Obs finIssue Γ = ∅ :=
   Set.eq_empty_iff_forall_notMem.2 fun S hS => finiteSets_no_obstruction.2.2 ⟨S, hS.2⟩
 
-/-- Obstruction completeness cannot be dropped in `rfut_iff_Obs_eq`: `univ` and `∅` have no obstruction, and one of
-them does not resolve.  It does not suffice that one of the families, here `∅`, is finite. -/
 theorem finIssue_Obs_eq_not_rfut :
     IsIssue finIssue ∧ Obs finIssue Set.univ = Obs finIssue ∅ ∧ (∅ : Set ℕ).Finite ∧
       ¬ SameFuture finIssue Set.univ ∅ := by
@@ -228,7 +216,6 @@ theorem finIssue_Obs_eq_not_rfut :
 
 /-! ### k-witnessed issues: small obstructions suffice -/
 
-/-- In a `k`-witnessed issue every obstruction has at most `k` elements (no finiteness). -/
 theorem KWitnessed.obstruction_encard_le {I : Issue W} {k : ℕ} (hK : KWitnessed k I)
     {S : Set W} (hS : IsObstruction I S) : S.encard ≤ k := by
   by_contra hlt
@@ -242,7 +229,6 @@ theorem KWitnessed.finitary {I : Issue W} {k : ℕ} (hK : KWitnessed k I) : Fini
   push Not at h
   exact hΓ (hK Γ fun T hT hTk => h T hT (Set.finite_of_encard_le_coe hTk))
 
-/-- The families may be infinite. -/
 theorem rfut_iff_smallObs_eq {I : Issue W} {k : ℕ} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
     (hK : KWitnessed k I) (Γ Γ' : Set W) :
     (Obs I Γ ⊆ {S | S.encard ≤ k}) ∧
@@ -275,7 +261,6 @@ theorem Obs_partIssue_eq_image {B : Type} [Nonempty B] (q : W → B) (Γ : Set W
   · rintro ⟨⟨x, y⟩, ⟨hx, hy, hne⟩, rfl⟩
     exact ⟨Set.insert_subset hx (Set.singleton_subset_iff.2 hy), partIssue_pair_obstruction q hne⟩
 
-/-- Equal pair catalogues iff equal obstruction catalogues, for partition issues. -/
 theorem Delta_eq_iff_Obs_eq {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set W) :
     Delta q Γ = Delta q Γ' ↔ Obs (partIssue q) Γ = Obs (partIssue q) Γ' := by
   constructor
@@ -289,8 +274,6 @@ theorem Delta_eq_iff_Obs_eq {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set 
       exact ⟨hm.1 (by simp), hm.1 (by simp), hne⟩
     exact Set.Subset.antisymm (key _ _ h.subset) (key _ _ h.symm.subset)
 
-/-- `rfut_partIssue_iff` derived from the obstruction catalogue; this way needs `Nonempty B`, which the direct proof
-does not. -/
 theorem rfut_partIssue_iff_via_Obs {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set W) :
     SameFuture (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' :=
   (rfut_iff_Obs_eq (partIssue_down q) (obsComplete_of_finitary (partIssue_finitary q) Γ)
@@ -309,7 +292,6 @@ variable {W B O : Type}
 def RFutRep (Rep : Set (Set W)) (I : Issue W) (Γ Γ' : Set W) : Prop :=
   ∀ l : List (Set W), (∀ E ∈ l, E ∈ Rep) → (restrictWord l Γ ∈ I ↔ restrictWord l Γ' ∈ I)
 
-/-- With the full repertoire, `RFutRep` is `SameFuture`. -/
 theorem rfutRep_univ (I : Issue W) (Γ Γ' : Set W) : RFutRep Set.univ I Γ Γ' ↔ SameFuture I Γ Γ' := by
   rw [rfut_iff_words]
   exact ⟨fun h l => h l fun _ _ => trivial, fun h l _ => h l⟩
@@ -317,7 +299,6 @@ theorem rfutRep_univ (I : Issue W) (Γ Γ' : Set W) : RFutRep Set.univ I Γ Γ' 
 /-- The outcome cells of `o`. -/
 def cells (o : W → O) : Set (Set W) := Set.range fun c => o ⁻¹' {c}
 
-/-- A word of cells intersects to everything, one cell, or nothing. -/
 theorem biInter_cells (o : W → O) (l : List (Set W)) (hl : ∀ E ∈ l, E ∈ cells o) :
     (⋂ E ∈ l, E) = Set.univ ∨ (∃ c, (⋂ E ∈ l, E) = o ⁻¹' {c}) ∨ (⋂ E ∈ l, E) = ∅ := by
   induction l with
@@ -360,7 +341,6 @@ theorem mem_joint_iff (q : W → B) (o : W → O) (Γ : Set W) (b : B) (c : O) :
   · rintro ⟨w, ⟨hw, hc⟩, rfl⟩
     exact ⟨w, hw, show (q w, o w) = (q w, c) by rw [show o w = c from hc]⟩
 
-/-- The joint image is the same datum as the family of cell answer-fields. -/
 theorem cellField_eq_iff_joint (q : W → B) (o : W → O) (Γ Γ' : Set W) :
     cellField q o Γ = cellField q o Γ' ↔
       (fun w => (q w, o w)) '' Γ = (fun w => (q w, o w)) '' Γ' := by
@@ -372,14 +352,12 @@ theorem image_eq_fst_joint (q : W → B) (o : W → O) (Γ : Set W) :
     q '' Γ = Prod.fst '' ((fun w => (q w, o w)) '' Γ) := by
   rw [Set.image_image]
 
-/-- The whole answer field is at most a singleton for both or neither, and likewise in every cell. -/
 theorem rfutRep_cells_partIssue_iff (q : W → B) (o : W → O) (Γ Γ' : Set W) :
     RFutRep (cells o) (partIssue q) Γ Γ' ↔
       ((∃ b, q '' Γ ⊆ {b}) ↔ (∃ b, q '' Γ' ⊆ {b})) ∧
         ∀ c, ((∃ b, cellField q o Γ c ⊆ {b}) ↔ (∃ b, cellField q o Γ' c ⊆ {b})) := by
   simp only [rfutRep_cells_iff, mem_partIssue_iff_image, cellField]
 
-/-- The joint image is sufficient and not necessary (`joint_not_coarsest`). -/
 theorem rfutRep_cells_of_joint (q : W → B) (o : W → O) {Γ Γ' : Set W}
     (h : (fun w => (q w, o w)) '' Γ = (fun w => (q w, o w)) '' Γ') :
     RFutRep (cells o) (partIssue q) Γ Γ' := by
@@ -392,8 +370,6 @@ theorem rfutRep_cells_of_joint (q : W → B) (o : W → O) {Γ Γ' : Set W}
 /-- `W = Bool × Bool`: first coordinate the answer, second the observation. -/
 def Γ₁ : Set (Bool × Bool) := {(false, false), (true, true)}
 
-/-- `Γ₁` and `univ` have the same answer image and the same observation image, but every cell of `Γ₁` resolves the
-answer and no cell of `univ` does. -/
 theorem brief_example :
     Prod.fst '' Γ₁ = Prod.fst '' (Set.univ : Set (Bool × Bool)) ∧
     Prod.snd '' Γ₁ = Prod.snd '' (Set.univ : Set (Bool × Bool)) ∧
@@ -436,8 +412,6 @@ theorem brief_example :
   · intro h
     exact hucell false (((rfutRep_cells_iff _ _ _ _).1 h).2 false |>.1 (hcell false))
 
-/-- The whole-family report is not redundant: `Γ₁` and `Γ₃` agree in every cell but `Γ₁` does not
-resolve while `Γ₃` does (the empty word separates them). -/
 def Γ₃ : Set (Bool × Bool) := {(false, false), (false, true)}
 
 theorem whole_report_needed :
@@ -457,8 +431,6 @@ theorem whole_report_needed :
   have e2 : true = a := ha (true, true) (Or.inr rfl)
   exact absurd (e1.trans e2.symm) (by decide)
 
-/-- Different joint images do not imply different cell-futures: in a one-situation family every word leaves at most one
-answer. -/
 theorem joint_not_coarsest :
     (fun w : Bool × Bool => (w.1, w.2)) '' {(false, false)} ≠
       (fun w : Bool × Bool => (w.1, w.2)) '' {(true, false)} ∧

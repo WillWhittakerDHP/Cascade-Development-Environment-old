@@ -5,12 +5,11 @@ import Cascade.Answer.View
 
 An atom of the reference language at a description without a referent is false, so under a trivial presupposition its
 negation answers yes there.  The standard question of a formula presupposes that each description it names has a
-referent.  Inapplicable is then a possible answer exactly when some named description lacks a referent in some admissible
-interpretation, and the criterion finds the descriptions with which a reply to the question without the
-presupposition can be marked.
+referent (`fsem_std_presup`).  Inapplicable is then a possible answer exactly when some named description lacks a
+referent in some admissible interpretation (`possibleAns_std_inapplicable_iff`).
 
-The descriptions named are the literal ones, in the formula and in the bodies of the laws it applies.  A
-quantifier also ranges over descriptions that it does not name; `std` does not presuppose that those denote.
+The descriptions named are the literal ones, in the formula and in the bodies of the laws it applies.  A quantifier also
+ranges over descriptions that it does not name; `std` does not presuppose that those denote.
 -/
 
 set_option autoImplicit false

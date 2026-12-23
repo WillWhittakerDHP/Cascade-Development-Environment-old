@@ -5,21 +5,17 @@ import Form.Witness
 # Which checks an edit leaves standing
 
 The realizability check `knownOK` and the resolution check `resolved` ask something of each known connection and, for
-`resolved`, of each settled referent.  Whether a known connection is realizable and whether a settled referent has a
-settled holder read only the holders below the referents named, and the licences between them; whether a known
-connection is attached reads only its two ends.  So when two presentations
-agree on some holders (`AgreeOn`), a demand all of whose holders are among these has the same outcome in both
-(`realizable_congr`, `settledBelow_congr`), and so does an attachment both of whose ends are (`attached_congr`).
+`resolved`, of each settled referent (`knownOK_iff`, `resolved_iff`).  Whether a known connection is realizable and
+whether a settled referent has a settled holder read only the holders below the referents named, and the licences
+between them; whether a known connection is attached reads only its two ends. So when two presentations agree on some
+holders (`AgreeOn`), a demand all of whose holders are among these has the same outcome in both (`realizable_congr`,
+`settledBelow_congr`), and so does an attachment both of whose ends are (`attached_congr`).
 
-After an edit it is therefore enough to check again the new demands and those with an edited holder below a referent
-they name, reading only the holders below these referents.  When sides are constant along containment above each holder,
-the holders below an interface or outside referent are never inside ones, so an edit of the inside leaves the demands on
-such referents standing, and one that names an inside referent reads the other sides only through another referent it
-names (`within_of_constant`).  A whole with holders on both sides is where an edit of one side changes an answer read
-on the other: a known connection at it may no longer be realizable (`Straddling.rerun`), and it may no longer have a
-settled holder (`Straddling.rerun_settled`).  Whether a known connection is attached changes only with its ends, not
-with other holders below them.  The third check, `presOK`, holds of every well-declared presentation
-(`Cascade.Form.Glue.CheckLocality.presOK_of_wellDeclared`).
+When sides are constant along containment above each holder, the holders below a referent that is not on side `i` are
+not on side `i` either (`within_of_constant`), so an edit of the inside leaves the demands on interface and outside
+referents standing.  With a whole that has holders on both sides, an edit of one side can make a known connection at the
+whole unrealizable (`Straddling.rerun`) or leave the settled whole without a settled holder
+(`Straddling.rerun_settled`).
 -/
 
 set_option autoImplicit false

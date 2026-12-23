@@ -2,37 +2,29 @@ import Cascade.Agreement
 import CascadeMemory.Dynamics.Bisimulation.CoarsestStableRefinement
 
 /-!
-# What finite-depth questions cannot reach
+# Question languages of finite depth, and bisimilarity as agreement
 
-An obstruction to expressing bisimilarity as agreement (`Cascade.Agreement`), for this class and this property:
+For a labelled transition system `T` with initial partition `p`, consider question languages `obs : ι → M → α` with
+`ι α : Type`.
 
-* **(S)** — translations of a labelled transition system with initial partition `p` into a
-  question language: families `obs : ι → M → α` (any `ι α : Type`) whose agreement **contains the
-  ω-intersection of the splitting iterates** (`OmegaCoarse`): languages that cannot separate what
-  every finite stage of refinement leaves together.  Its motivating subclass is `FiniteDepth`: every
-  observation is constant on the blocks of some finite stage `approx T p k` — the languages the
-  splitting procedure produces stage by stage, and their unions (`finiteDepth_omegaCoarse`).
-* **(P)** — agreement on the language coincides with bisimilarity relative to `p`.
+* **(S)** `OmegaCoarse`: agreement on `obs` contains the ω-intersection of the splitting iterates.  Its subclass
+  `FiniteDepth`: every observation is constant on the blocks of some finite stage `approx T p k`
+  (`finiteDepth_omegaCoarse`).
+* **(P)** `AgreeIsBisimilarity`: agreement on `obs` coincides with bisimilarity relative to `p`.
 
-`no_omegaCoarse_language` proves that **no** language in (S) has (P) for the counterexample system
-`Examples.Counter.CT` (not image-finite).  The obstruction is sharp in two directions:
+Results:
 
-* `depthLanguage` is in (S), and for **image-finite** systems it has (P) (`depth_agree_iff_bisimilar`).
-* (P) alone is always attainable by a language outside (S): one observation returning a state's
-  bisimilarity class (`bisimilar_is_agreement`).  So the obstruction is not that agreement
-  cannot express bisimilarity — every equivalence is agreement on some language — but that on
-  **some** infinitely branching systems (`Examples.Counter.CT`) bisimilarity cannot be **generated** by
-  finitely deep questions.  Infinite branching alone is not enough: what defeats every language in
-  (S) is a pair of states that every finite stage keeps together but that are not bisimilar.
-
-**Exactness**.  `exists_omegaCoarse_P_iff_no_pair`: for every
-system `T` and partition `p`, some language in (S) has (P) **iff** every pair kept together by all
-finite stages is bisimilar; the same holds for the finite-depth subclass
-(`exists_finiteDepth_P_iff_no_pair`), and `depthLanguage` is a witness whenever one exists
-(`depthLanguage_witness`).  `completeGraph_witness`: the complete graph on `ℕ` with loops is not
-image-finite, yet a finite-depth language on it has (P).
-`finiteDepth_strict_on_counter`: on `Examples.Counter.CT` the class `FiniteDepth` is strictly smaller than
-`OmegaCoarse` (the one-question language "is this state `inf`?").
+* `no_omegaCoarse_language`: no language in (S) has (P) for the system `Examples.Counter.CT`, which is not image-finite.
+* `depth_agree_iff_bisimilar`: for image-finite systems `depthLanguage`, which is in (S), has (P).
+* `bisimilar_is_agreement`: for every system, the one observation returning a state's bisimilarity class has (P).
+* `exists_omegaCoarse_P_iff_no_pair`: for every `T` and `p`, some language in (S) has (P) iff every pair kept together
+  by all finite stages is bisimilar; the same holds for the finite-depth subclass
+  (`exists_finiteDepth_P_iff_no_pair`), and `depthLanguage` is a witness whenever one exists
+  (`depthLanguage_witness`).
+* `completeGraph_witness`: the complete graph on `ℕ` with loops is not image-finite, yet a finite-depth language on it
+  has (P).
+* `finiteDepth_strict_on_counter`: on `Examples.Counter.CT` the class `FiniteDepth` is strictly smaller than
+  `OmegaCoarse`.
 -/
 
 namespace Cascade.Dynamics.Bisimulation.FiniteDepth
@@ -51,7 +43,6 @@ def FiniteDepth (T : LTS M L) (p : Setoid M) {ι α : Type} (obs : ι → M → 
 def OmegaCoarse (T : LTS M L) (p : Setoid M) {ι α : Type} (obs : ι → M → α) : Prop :=
   ∀ m m', omegaApprox T p m m' → Agree obs m m'
 
-/-- Finite-depth languages are ω-coarse. -/
 theorem finiteDepth_omegaCoarse (T : LTS M L) (p : Setoid M) {ι α : Type} (obs : ι → M → α)
     (h : FiniteDepth T p obs) : OmegaCoarse T p obs := by
   intro m m' hm i
@@ -62,8 +53,6 @@ theorem finiteDepth_omegaCoarse (T : LTS M L) (p : Setoid M) {ι α : Type} (obs
 def AgreeIsBisimilarity (T : LTS M L) (p : Setoid M) {ι α : Type} (obs : ι → M → α) : Prop :=
   ∀ m m', Agree obs m m' ↔ Bisimilar T p m m'
 
-/-- **The obstruction**: on the counterexample system, no ω-coarse question language has agreement
-equal to bisimilarity.  This covers the finite-depth languages (`finiteDepth_omegaCoarse`). -/
 theorem no_omegaCoarse_language {ι α : Type} (obs : ι → Examples.Counter.St → α)
     (hS : OmegaCoarse Examples.Counter.CT ⊤ obs) : ¬ AgreeIsBisimilarity Examples.Counter.CT ⊤ obs := by
   intro hP
@@ -71,7 +60,6 @@ theorem no_omegaCoarse_language {ι α : Type} (obs : ι → Examples.Counter.St
   rw [← hP]
   exact hS _ _ ((omegaApprox_iff _ _ _ _).2 Examples.Counter.s_t_every_stage)
 
-/-- In particular no finite-depth question language has agreement equal to bisimilarity. -/
 theorem no_finiteDepth_language {ι α : Type} (obs : ι → Examples.Counter.St → α)
     (hS : FiniteDepth Examples.Counter.CT ⊤ obs) : ¬ AgreeIsBisimilarity Examples.Counter.CT ⊤ obs :=
   no_omegaCoarse_language obs (finiteDepth_omegaCoarse _ _ obs hS)
@@ -99,13 +87,11 @@ theorem agree_depth_iff (T : LTS M L) (p : Setoid M) (m m' : M) :
     exact ⟨fun hz => (approx T p k).trans' ((approx T p k).symm' (h k)) hz,
       fun hz => (approx T p k).trans' (h k) hz⟩
 
-/-- **Sharpness (image-finite)**: the depth language is in (S) and has (P). -/
 theorem depth_agree_iff_bisimilar (T : LTS M L) (hT : ImageFinite T) (p : Setoid M) :
     AgreeIsBisimilarity T p (depthLanguage T p) := by
   intro m m'
   rw [agree_depth_iff, bisimilar_iff_csr, ← omegaApprox_eq_csr T hT, omegaApprox_iff]
 
-/-- **(P) without (S)**: bisimilarity is always agreement on a one-question language. -/
 theorem bisimilar_is_agreement (T : LTS M L) (p : Setoid M) :
     AgreeIsBisimilarity T p (fun (_ : Unit) (m : M) => {m' | Bisimilar T p m m'}) := by
   intro m m'
@@ -125,13 +111,10 @@ theorem bisimilar_is_agreement (T : LTS M L) (p : Setoid M) :
 
 /-! ### Exactness: when a language in (S) can have (P) -/
 
-/-- Bisimilarity is always below the ω-intersection. -/
 theorem bisimilar_omegaApprox (T : LTS M L) (p : Setoid M) {m m' : M} (h : Bisimilar T p m m') :
     omegaApprox T p m m' :=
   csr_le_omegaApprox T p ((bisimilar_iff_csr T p m m').1 h)
 
-/-- The depth language has (P) as soon as no pair is kept together by every finite stage without
-being bisimilar. -/
 theorem depth_P_of_no_pair (T : LTS M L) (p : Setoid M)
     (h : ∀ m m', omegaApprox T p m m' → Bisimilar T p m m') :
     AgreeIsBisimilarity T p (depthLanguage T p) := by
@@ -139,8 +122,6 @@ theorem depth_P_of_no_pair (T : LTS M L) (p : Setoid M)
   rw [agree_depth_iff, ← omegaApprox_iff]
   exact ⟨h m m', bisimilar_omegaApprox T p⟩
 
-/-- **Exact characterization**: a language in (S) with (P) exists iff no pair is kept together by
-every finite stage without being bisimilar. -/
 theorem exists_omegaCoarse_P_iff_no_pair (T : LTS M L) (p : Setoid M) :
     (∃ (ι α : Type) (obs : ι → M → α), OmegaCoarse T p obs ∧ AgreeIsBisimilarity T p obs) ↔
       ∀ m m', omegaApprox T p m m' → Bisimilar T p m m' := by
@@ -151,14 +132,11 @@ theorem exists_omegaCoarse_P_iff_no_pair (T : LTS M L) (p : Setoid M) :
     exact ⟨ℕ, Set M, depthLanguage T p,
       finiteDepth_omegaCoarse T p _ (depthLanguage_finiteDepth T p), depth_P_of_no_pair T p h⟩
 
-/-- **The depth language is a witness whenever one exists**: if some language in (S) has (P), the
-depth language (which is finite-depth) has (P). -/
 theorem depthLanguage_witness (T : LTS M L) (p : Setoid M)
     (h : ∃ (ι α : Type) (obs : ι → M → α), OmegaCoarse T p obs ∧ AgreeIsBisimilarity T p obs) :
     AgreeIsBisimilarity T p (depthLanguage T p) :=
   depth_P_of_no_pair T p ((exists_omegaCoarse_P_iff_no_pair T p).1 h)
 
-/-- The same characterization for the finite-depth subclass: it attains (P) exactly when (S) does. -/
 theorem exists_finiteDepth_P_iff_no_pair (T : LTS M L) (p : Setoid M) :
     (∃ (ι α : Type) (obs : ι → M → α), FiniteDepth T p obs ∧ AgreeIsBisimilarity T p obs) ↔
       ∀ m m', omegaApprox T p m m' → Bisimilar T p m m' := by
@@ -169,7 +147,6 @@ theorem exists_finiteDepth_P_iff_no_pair (T : LTS M L) (p : Setoid M) :
   · intro h
     exact ⟨ℕ, Set M, depthLanguage T p, depthLanguage_finiteDepth T p, depth_P_of_no_pair T p h⟩
 
-/-- `Examples.Counter.CT` has such a pair, as `no_omegaCoarse_language` requires. -/
 theorem counter_has_pair :
     ¬ ∀ m m', omegaApprox Examples.Counter.CT ⊤ m m' → Bisimilar Examples.Counter.CT ⊤ m m' :=
   fun h => Examples.Counter.s_t_not_bisimilar
@@ -187,8 +164,6 @@ theorem completeGraph_bisimilar (m m' : ℕ) : Bisimilar completeGraph ⊤ m m' 
   ⟨fun _ _ => True, ⟨fun _ _ _ _ => ⟨fun x' _ => ⟨x', trivial, trivial⟩,
     fun y' _ => ⟨y', trivial, trivial⟩⟩, fun _ _ _ => trivial⟩, trivial⟩
 
-/-- **Infinite branching is not enough**: an infinitely branching system on which a finite-depth
-(hence ω-coarse) language has agreement equal to bisimilarity. -/
 theorem completeGraph_witness :
     ¬ ImageFinite completeGraph ∧ FiniteDepth completeGraph ⊤ (depthLanguage completeGraph ⊤) ∧
       AgreeIsBisimilarity completeGraph ⊤ (depthLanguage completeGraph ⊤) :=
@@ -201,7 +176,6 @@ namespace Examples.StrictInclusion
 
 open Examples.Counter
 
-/-- `node n` is separated from `inf` at stage `n + 1`. -/
 theorem node_sep : ∀ n, ¬ approx Examples.Counter.CT ⊤ (n + 1) (Examples.Counter.St.node n) Examples.Counter.St.inf
   | 0 => by
     intro h
@@ -229,7 +203,6 @@ theorem t_sep : ¬ approx Examples.Counter.CT ⊤ 2 Examples.Counter.St.t Exampl
   cases hy
   exact node_sep 0 hr
 
-/-- Every state other than `inf` is separated from `inf` at some finite stage. -/
 theorem sep_inf : ∀ x, x ≠ Examples.Counter.St.inf → ∃ k, ¬ approx Examples.Counter.CT ⊤ k x Examples.Counter.St.inf
   | .s, _ => ⟨2, s_sep⟩
   | .t, _ => ⟨2, t_sep⟩
@@ -251,7 +224,6 @@ end Examples.StrictInclusion
 section
 open Examples.Counter Examples.StrictInclusion
 
-/-- **Strictness on `Examples.Counter.CT`**: an ω-coarse language that is not finite-depth. -/
 theorem finiteDepth_strict_on_counter :
     OmegaCoarse Examples.Counter.CT ⊤ Examples.StrictInclusion.isInfQuestion ∧
       ¬ FiniteDepth Examples.Counter.CT ⊤ Examples.StrictInclusion.isInfQuestion := by

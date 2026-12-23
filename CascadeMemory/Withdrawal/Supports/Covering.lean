@@ -1,28 +1,22 @@
 import CascadeMemory.Withdrawal.Supports.Nogoods
 
 /-!
-# Covering hypotheses for labels, and exclusions the frozen laws make alone
+# Label covering is not necessary, and exclusions by the frozen laws alone
 
-If every excluder of a reading contains a support, then every consistent one contains a label member
-(`SupportCovers.labelCovers`).  That hypothesis, `SupportCovers`, is completeness of the whole catalogue for the exclusion
-of the reading: it is `Withdrawal.MinComplete` of `Withdrawal.Excluding` at `Set.univ`, unfolded.  So on a complete
-catalogue the supports are the minimal labels and nogoods (`supports_eq_minimal`).  The covering
-by label members is sufficient for that equation and not necessary, even when the equation holds at every reading
-(`sharp_without_labelCovers`).  A reading that the laws frozen into the carrier exclude by themselves has the empty set
-as its only support, and no other reading does.
+That every consistent excluder contains a label member (`LabelCovers`) is sufficient for the supports to be the label
+members and the nogoods above none (`supports_eq`), and not necessary, even when that equation holds at every reading
+(`sharp_without_labelCovers`, on all sets of numbers, with the reading whether the set is finite).  A reading that the
+laws frozen into the carrier exclude by themselves has the empty set as its only support, and no other reading does
+(`frozen_supports_eq_empty_iff`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Withdrawal.Supports
 
-open Cascade.Support (fam fam_anti Excludes IsSupport)
+open Cascade.Support (fam Excludes IsSupport)
 
 variable {X Y ι : Type} {Γ : Set X} {prem : ι → X → Prop} {ρ : X → Y} {r : Y}
-
-theorem SupportCovers.labelCovers (h : SupportCovers Γ prem ρ r) : LabelCovers Γ prem ρ r := fun T hT hne =>
-  let ⟨S, hS, hST⟩ := h T hT
-  ⟨S, ⟨⟨hS.2.1, hne.mono (fam_anti hST)⟩, fun _ hU hUS => (isSupport_univ_iff_minimal.1 hS).2 hU.1 hUS⟩, hST⟩
 
 theorem frozen_supports_eq_empty_iff {K : Set ι} :
     {S | IsSupport (fam Γ prem K) (frozenPrem prem K) ρ {r} Set.univ S} = {∅} ↔ Excludes Γ prem ρ {r} K := by
@@ -30,10 +24,9 @@ theorem frozen_supports_eq_empty_iff {K : Set ι} :
   rw [Set.image_empty, Set.empty_union] at e
   rw [← e, setOf_isSupport_univ]
   exact ⟨fun h => (h.symm ▸ rfl : ∅ ∈ {S | Minimal _ S}).1, fun h => Set.ext fun S =>
-    ⟨fun hS => Set.subset_empty_iff.1 (hS.2 h (Set.empty_subset S)), fun hS => hS ▸ ⟨h, fun _ _ _ => Set.empty_subset _⟩⟩⟩
+    ⟨fun hS => Set.subset_empty_iff.1 (hS.2 h (Set.empty_subset S)), fun hS =>
+      hS ▸ ⟨h, fun _ _ _ => Set.empty_subset _⟩⟩⟩
 
-/-- The situations are all sets of numbers, requirement `i` holds of those containing `i`, and the reading is whether
-the set is finite. -/
 theorem sharp_without_labelCovers :
     let prem : ℕ → Set ℕ → Prop := fun i A => i ∈ A
     (∀ r, {S | IsSupport Set.univ prem Set.Finite {r} Set.univ S} = Label Set.univ prem Set.Finite r ∪

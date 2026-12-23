@@ -5,15 +5,9 @@ import CascadeMemory.Inquiry.Horizons.AnswerFields
 
 Among the laws with one input on given admitted conditions whose viability kernel is the limit of the
 finite horizons, an answer lost from the viable field is always lost at some finite horizon exactly when
-finitely many admitted conditions give it. Finiteness alone does not suffice once the kernel can be
-smaller than the limit, and for a single law it is not necessary, since a viable condition keeps its
-answer however many others give it.
-
-The equivalence `finite_fiber_iff` is uniform over these laws. For one law, whether or not its kernel is
-the limit, that an answer met at every horizon is carried by a viable condition says only that the fibre
-over the answer meets the kernel or misses some horizon. A sharper exact condition on the fibre of a
-given law is not known here. Finitely many admitted successors at every state do not suffice, even with
-the kernel equal to the limit (`Chains.finiteSucc`, `Chains.loss_without_finite_witness`).
+finitely many admitted conditions give it (`finite_fiber_iff`). Finiteness alone does not suffice once the kernel can
+be smaller than the limit (`Fan.finite_fiber_without_finite_witness`). Finitely many admitted successors at every state
+do not suffice, even with the kernel equal to the limit (`Chains.finiteSucc`, `Chains.loss_without_finite_witness`).
 -/
 
 set_option autoImplicit false

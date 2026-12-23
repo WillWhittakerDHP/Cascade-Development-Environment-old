@@ -9,8 +9,12 @@ import CascadeMemory.Form.LeafClaim.ExistentialAttribution
 Under an open holder `r` of a well-declared presentation, declare one open part of unsettled existence for each value
 of a finite attribute type `A` (for `k` yes/no attributes `A = Finset (Fin k)`, giving `2 ^ k` cells), with new and
 distinct names (`ExposeOK`), and close the rest of `r`.
-A completion together with a value for each leaf owned by `r` becomes one completion of the cells, and "the leaf has
-a value satisfying `q`" becomes a disjunction of `within` atoms.
+A completion together with a value for each leaf owned by `r` becomes one completion of the cells (`reown_completes`),
+and "the leaf has a value satisfying `q`" becomes a disjunction of `within` atoms (`holds_has`).  When `A` is nonempty
+and `r` had no declared part before, the leaves of `r` are exactly those owned by the cells (`den_iff_owner`); leaves of
+parts declared before are in no cell and carry no value.
+In a run beside settled points any values on any nonempty list of leaves other than the points, with any connections
+among them and the points, are realized (`every_profile`).
 -/
 
 set_option autoImplicit false
@@ -49,7 +53,6 @@ theorem cells_lic (oa oc : Option Nat) :
     funext o; cases o <;> simp [upsO, cells_ups]
   simp only [lic, excl, sameSide, auth, sepD, this, cells_ups]; rfl
 
-/-- In a completion of the cells, the leaves of a cell are those it owns. -/
 theorem den_cell (h : ExposeOK P r (names name)) (hG : (cells P r name).Completes G) {a : Nat} (ha : a ∈ G.leaves)
     (p : A) : (cells P r name).den G (name p) a ↔ G.owner a = some (name p) := by
   refine ⟨?_, fun e => ⟨_, e, self_mem_ups _ _⟩⟩
@@ -65,8 +68,6 @@ theorem den_cell (h : ExposeOK P r (names name)) (hG : (cells P r name).Complete
     · exact ho
     · exact absurd (P.struct_up h.st h.w_ref hx).1 hp
 
-/-- When `A` is nonempty, `r` owns no leaf itself in a completion of the cells.  Leaves of parts of `r` declared before
-the cells are leaves of `r` in no cell, so they carry no value. -/
 theorem owner_ne [Nonempty A] (h : ExposeOK P r (names name)) (hG : (cells P r name).Completes G) {a : Nat}
     (ha : a ∈ G.leaves) : G.owner a ≠ some r := by
   intro ho
@@ -75,8 +76,6 @@ theorem owner_ne [Nonempty A] (h : ExposeOK P r (names name)) (hG : (cells P r n
   simp [isHolder, hasChild, cells, hr] at this
   exact this.2.2 _ (name_mem (Classical.arbitrary A))
 
-/-- When `A` is nonempty and no part of `r` was declared before the cells, the leaves of `r` in any completion are
-exactly those owned by the cells, so each has a value. -/
 theorem den_iff_owner [Nonempty A] (h : ExposeOK P r (names name)) (hr : ∀ o ∈ P.refs, r ∈ P.ups o → o = r)
     (hG : (cells P r name).Completes G) {a : Nat} (ha : a ∈ G.leaves) :
     (cells P r name).den G r a ↔ ∃ p, G.owner a = some (name p) := by
@@ -93,7 +92,6 @@ theorem den_iff_owner [Nonempty A] (h : ExposeOK P r (names name)) (hr : ∀ o �
     rw [cells_ups, ups_expose_part h (name_mem p)]
     exact List.mem_cons_of_mem _ (self_mem_ups _ _)
 
-/-- Holders declared before keep their leaves. -/
 theorem den_reown (h : ExposeOK P r (names name)) (hG : P.Completes G) {x a : Nat} (hx : x ∈ P.refs)
     (ha : a ∈ G.leaves) : (cells P r name).den (reown r name G w) x a ↔ P.den G x a := by
   simp only [den, cells_ups]
@@ -178,8 +176,6 @@ theorem run_exposeOK {pts : List Nat} (hinj : Function.Injective name) (fresh : 
   · simp [Pres.struct, run_ups]
   · simp [Pres.term, run, termB, parentOf]
 
-/-- In a run beside settled points, with new and distinct cell names: any values on any nonempty list of leaves other
-than the points, with any connections among them and the points, are realized. -/
 theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Injective name)
     (fresh : ∀ p, name p ∉ r :: pts) (hr : r ∉ pts) (hL : L ≠ []) (disj : ∀ a ∈ L, a ∉ pts)
     (hE : ∀ e ∈ E, e.1 ∈ L ++ pts ∧ e.2 ∈ L ++ pts) :
@@ -233,8 +229,6 @@ theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Inject
       exact hinj ho ▸ hp
     · exact fun hq => ⟨a, mem a ha, hi, _, hq, own a ha⟩
 
-/-- The completion whose run has one leaf, in the cell with neither attribute, also answers the shared-witness and the
-cross-cell question no. -/
 theorem Gdry_refutes : ¬ Claim.holds ExistentialAttribution.P ExistentialAttribution.Gdry Env.empty
       ExistentialAttribution.leakToFurnace ∧
     ¬ Claim.holds ExistentialAttribution.P ExistentialAttribution.Gdry Env.empty ExistentialAttribution.crossCut := by

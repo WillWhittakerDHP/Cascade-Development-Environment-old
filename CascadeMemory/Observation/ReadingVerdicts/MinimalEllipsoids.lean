@@ -4,8 +4,9 @@ import Mathlib
 # The ellipsoid of least volume around a set
 
 The ellipsoid is taken inside the affine span of the set, so it is degenerate when the span is.  A bounded nonempty set
-in a finite-dimensional space has one.  The one around a triangle contains the reflections of the vertices in the
-centroid.  The operation is not monotone, so it is not the union of its values on small subsets.
+in a finite-dimensional space has one (`exists_isMinEllipsoid`).  The one around a triangle contains the reflections of
+the vertices in the centroid (`reflect_mem_of_triangle`).  The operation is not monotone: that of the square `(±1, ±1)`
+does not contain that of three of its vertices (`minEllipsoid_not_monotone`).
 -/
 
 set_option autoImplicit false
@@ -20,8 +21,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {S T : Set V}
 def unitBall (k : ℕ) : Set (Fin k → ℝ) := {x | ∑ i, x i ^ 2 ≤ 1}
 
 /-- `T` is an ellipsoid of least volume containing `S`, inside the affine span of `S`: the image of the unit ball under
-an affine parametrization `g` of that span.  Every other ellipsoid of the span is the image under some `g ∘ h`, and
-`|det h|` is the ratio of the volumes. -/
+an affine parametrization `g` of that span.  The other ellipsoids of the span are images under `g ∘ h`, and `|det h|` is
+the ratio of the volumes. -/
 def IsMinEllipsoid (S T : Set V) : Prop :=
   ∃ (k : ℕ) (g : (Fin k → ℝ) →ᵃ[ℝ] V), finrank ℝ (vectorSpan ℝ S) = k ∧
     range g = affineSpan ℝ S ∧ S ⊆ g '' unitBall k ∧ T = g '' unitBall k ∧
@@ -150,10 +151,11 @@ theorem exists_isMinEllipsoid [FiniteDimensional ℝ V] (hne : S.Nonempty) (hb :
     rw [← abs_mul, LinearEquiv.det_mul_det_symm, abs_one]
   change 1 ≤ |LinearMap.det (m : (Fin k → ℝ) →ₗ[ℝ] _)|
   nlinarith [abs_nonneg (LinearMap.det (m : (Fin k → ℝ) →ₗ[ℝ] (Fin k → ℝ)))]
-/-! ## In the plane -/
+/-! ## In the plane
 
-/-- In the plane, an ellipse with centre `c` and conjugate half-axes `u`, `w` (in the coordinates of the minimal one)
-that contains `S` has at least the area of the minimal one. -/
+In `one_le_area`, `c` is the centre and `u`, `w` are conjugate half-axes of an ellipse that contains `S`, in the
+coordinates of the minimal one. -/
+
 theorem one_le_area {S : Set V} {g : (Fin 2 → ℝ) →ᵃ[ℝ] V}
     (hmin : ∀ h : (Fin 2 → ℝ) →ᵃ[ℝ] (Fin 2 → ℝ), S ⊆ g '' (h '' unitBall 2) → 1 ≤ |LinearMap.det h.linear|)
     (c u w : Fin 2 → ℝ) (hS : ∀ v ∈ S, ∃ x y : ℝ, x ^ 2 + y ^ 2 ≤ 1 ∧ v = g (c + x • u + y • w)) :
@@ -220,8 +222,6 @@ theorem eq_of_area {a b u₀ u₁ w₀ w₁ : ℝ} (h : a ^ 2 + b ^ 2 + (u₀ ^ 
   exact ⟨pow_eq_zero_iff two_ne_zero |>.1 (by linarith), pow_eq_zero_iff two_ne_zero |>.1 (by linarith),
     by linarith, by linarith, by rw [e₀, e₁]; linear_combination -(w₀ * w₁) * hσ⟩
 
-/-- The square `(±1, ±1)` and three of its vertices: enlarging a smaller set can give more.  Both have a
-minimal ellipsoid (`exists_isMinEllipsoid`). -/
 theorem minEllipsoid_not_monotone : ∃ S T : Set (ℝ × ℝ), T ⊆ S ∧ S.Finite ∧
     ∀ A B, IsMinEllipsoid S A → IsMinEllipsoid T B → ¬ B ⊆ A := by
   have hn : ¬ Collinear ℝ {((-1 : ℝ), (1 : ℝ)), (1, 1), (1, -1)} := by

@@ -5,16 +5,17 @@ import CascadeMemory.Assembly.Ports.BlockProducts
 
 The nodes read cut a path into blocks of segments with nonnegative drops.  Exact readings confine the drops to the
 product over blocks of the allocations of the block totals (`path_family_eq_pi`); it is nonempty iff the readings do
-not increase.  On it the drop of one segment in a block of two or more takes every value from `0` to the block's total
-(`segment_drop_values`), though the drops do not vary independently within a block of positive total
-(`allocations_ssubset_box`).  Only addition and order are used.  A segment before the first or after the last node read
-is not confined at all (`linear_constant_path_iff`).
+not increase (`path_family_nonempty_iff`).  On it the drop of one segment in a block of two or more takes every value
+from `0` to the block's total (`segment_drop_values`), though the drops do not vary independently within a block of
+positive total (`allocations_ssubset_box`).  A linear question that also involves the segments `o` before the first or
+after the last node read has one value iff its coefficients vanish on `o` and are equal within each block of positive
+total (`linear_constant_path_iff`).
 
 If the value at each node is known only to lie between `lo` and `hi`, `block_totals_iff` gives the joint set of the
-block totals of drops of either sign, whose neighbours share a reading.  For nonnegative drops the joint set is given by
-the same inequalities together with `0 ≤ T k` for every block.  `segment_drop_interval_iff` gives the range of one
-nonnegative drop in a block of two or more segments.  In a block of one segment the drop is the block's total, so it is
-also at least `lo k.castSucc - hi k.succ`.
+block totals of drops of either sign, whose neighbours share a reading; for nonnegative drops the totals must also be
+nonnegative, and nothing more (`nonneg_block_totals_iff`).  `segment_drop_interval_iff` gives the range of
+one nonnegative drop in a block of two or more segments, when `lo j ≤ hi i` for all `i ≤ j`, that is, when some
+nonincreasing values lie between `lo` and `hi` (`exists_antitone_readings_iff`).
 -/
 
 set_option autoImplicit false
@@ -73,8 +74,6 @@ theorem segment_drop_values {κ : Type*} {ι : κ → Type*} [∀ k, Fintype (ι
     have h2 : 0 ≤ (Pi.single a t : ι k → G) := Pi.single_nonneg.2 h0
     exact add_nonneg h2 (Pi.single_nonneg.2 (sub_nonneg.2 h1) : 0 ≤ (Pi.single b (T k - t) : ι k → G))
 
-/-- The box is the product of the ranges of the single drops (`segment_drop_values`).  It contains the allocations, on
-which the total is `T`; so a question about several drops is asked of the allocations and not of the ranges. -/
 theorem allocations_ssubset_box {ι : Type*} [Fintype ι] [Nontrivial ι] {T : G} (hT : 0 < T) :
     {d : ι → G | (∀ i, 0 ≤ d i) ∧ ∑ i, d i = T} ⊂ Set.univ.pi fun _ => Set.Icc 0 T := by
   classical
@@ -102,7 +101,30 @@ theorem block_totals_iff {T : Fin n → G} :
     · exact le_sub_iff_add_le.2 (Finset.le_sup' (fun i => lo i + Fin.partialSum T i) (Finset.mem_univ k))
     · exact sub_le_iff_le_add.2 (Finset.sup'_le _ _ fun i _ => h i k)
 
-/-- The readings can be met by nonincreasing values iff `lo j ≤ hi i` for all `i ≤ j`. -/
+theorem nonneg_block_totals_iff {ι : Fin n → Type*} [∀ k, Fintype (ι k)] [∀ k, Nonempty (ι k)] {T : Fin n → G} :
+    (∃ q : Fin (n + 1) → G, (∀ k, q k ∈ Set.Icc (lo k) (hi k)) ∧ ∃ d : ∀ k, ι k → G, (∀ k i, 0 ≤ d k i) ∧
+        (∀ k, q 0 - Fin.partialSum (fun k => ∑ i, d k i) k = q k) ∧ ∀ k, ∑ i, d k i = T k) ↔
+      (∀ i j, lo i + Fin.partialSum T i ≤ hi j + Fin.partialSum T j) ∧ ∀ k, 0 ≤ T k := by
+  rw [← block_totals_iff]
+  constructor
+  · rintro ⟨q, hq, d, h0, hd, e⟩
+    obtain rfl : (fun k => ∑ i, d k i) = T := funext e
+    exact ⟨⟨q, hq, (nodes_iff_block_totals q _).1 hd⟩, fun k => Finset.sum_nonneg fun i _ => h0 k i⟩
+  · rintro ⟨⟨q, hq, hT⟩, h0⟩
+    choose d hd using fun k => allocations_nonempty_iff (ι := ι k).2 (h0 k)
+    refine ⟨q, hq, d, fun k => (hd k).1, ?_, fun k => (hd k).2⟩
+    simp only [(hd _).2]
+    exact (nodes_iff_block_totals q T).2 hT
+
+omit [AddCommGroup G] [IsOrderedAddMonoid G] in
+theorem exists_antitone_readings_iff :
+    (∃ q : Fin (n + 1) → G, Antitone q ∧ ∀ k, q k ∈ Set.Icc (lo k) (hi k)) ↔ ∀ i j, i ≤ j → lo j ≤ hi i := by
+  refine ⟨fun ⟨q, ha, hq⟩ i j hij => (hq j).1.trans ((ha hij).trans (hq i).2), fun h => ?_⟩
+  refine ⟨fun k => (Finset.Iic k).inf' Finset.nonempty_Iic hi,
+    fun i j hij => Finset.inf'_mono _ (Finset.Iic_subset_Iic.2 hij) _, fun k => ⟨?_, ?_⟩⟩
+  · exact Finset.le_inf' _ _ fun i hi => h i k (Finset.mem_Iic.1 hi)
+  · exact Finset.inf'_le _ (Finset.mem_Iic.2 le_rfl)
+
 theorem segment_drop_interval_iff {ι : Fin n → Type*} [∀ k, Fintype (ι k)] [∀ k, Nonempty (ι k)]
     (h : ∀ i j, i ≤ j → lo j ≤ hi i) (k : Fin n) [Nontrivial (ι k)] (a : ι k) (t : G) :
     (∃ q : Fin (n + 1) → G, (∀ k, q k ∈ Set.Icc (lo k) (hi k)) ∧ ∃ d : ∀ k, ι k → G, (∀ k i, 0 ≤ d k i) ∧
@@ -151,7 +173,6 @@ theorem segment_drop_interval_iff {ι : Fin n → Type*} [∀ k, Fintype (ι k)]
 
 end Error
 
-/-- The segments in `o` lie before the first or after the last node read. -/
 theorem linear_constant_path_iff {κ o : Type*} [Fintype κ] [Fintype o] {ι : κ → Type*} [∀ k, Fintype (ι k)]
     [∀ k, Nonempty (ι k)] {T : κ → ℝ} (hT : ∀ k, 0 ≤ T k) (c : ∀ k, ι k → ℝ) (c₀ : o → ℝ) :
     let D := (Set.univ.pi fun k => blockSimplex (ι k) (T k)) ×ˢ {d : o → ℝ | ∀ i, 0 ≤ d i}

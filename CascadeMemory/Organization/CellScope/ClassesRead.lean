@@ -6,10 +6,11 @@ import CascadeMemory.Organization.CellScope.ExactMarker
 
 When every call-closed key names a class blob, a verdict over a classification depends only on which
 candidates are listed and on their entries in the classes those keys read (`semanticAnswer_congr_read`).
-So listing stability is decided by the assignments of "unlisted", or a vector over the classes read, to the
-unlisted candidates (`stable_iff_read`); and stability under changing the entries of any set `O`, for
-instance the entries a record leaves open, by the changes within `O` at candidates and classes read
-(`entries_stable_iff`).
+So listing stability is decided by the `(1 + 2 ^ |R|) ^ |U|` assignments of "unlisted", or a vector over the classes
+read `R`, to the unlisted candidates `U` (`stable_iff_read`); `length_assigns` counts those of `stable_iff_finite`.
+A classification with the same classes and listing gives the verdict obtained by keeping only its changes at candidates
+and classes read (`semanticAnswer_changeEntries`), so stability under changing the entries of any set `O` is decided by
+the changes within `O` at candidates and classes read (`entries_stable_iff`).
 -/
 
 set_option autoImplicit false
@@ -48,8 +49,6 @@ theorem semanticAnswer_congr_read {S S' : Spec} {I : Input} {q : Question} (hnp 
 def assignOn {U R : Finset ℕ} (α : U → Option (R → Bool)) : Assign := fun b =>
   if h : b ∈ U then (α ⟨b, h⟩).map fun v j => if h : j ∈ R then v ⟨j, h⟩ else false else none
 
-/-- On the class-blob fragment, the `(1 + 2 ^ |R|) ^ |U|` assignments over the unlisted candidates `U` and
-the classes read `R` decide listing stability. -/
 theorem stable_iff_read (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     ListingStable S I q ↔ ∀ α : (unlistedCands S I).toFinset → Option (readClasses S I q → Bool),
@@ -71,20 +70,15 @@ theorem length_vecs : ∀ K, (vecs K).length = 2 ^ K
   | 0 => rfl
   | K + 1 => by simp [vecs, length_vecs K, pow_succ, List.length_flatMap]
 
-/-- The number of canonical extensions compared by `stable_iff_finite`. -/
 theorem length_assigns (K : ℕ) : ∀ U, (assigns U K).length = (1 + 2 ^ K) ^ U.length
   | [] => rfl
   | b :: U => by
     simp [assigns, opts, length_assigns K U, length_vecs, pow_succ, List.length_flatMap, Nat.add_comm]
 
-/-- `S` with the entries (class, bearer) in `T` changed.  Where `S` writes the open entries of a record as
-non-membership, changing some of them is deciding those memberships positively. -/
+/-- `S` with the entries (class, bearer) in `T` changed. -/
 def changeEntries (S : Spec) (T : Finset (ℕ × ℕ)) : Spec :=
   { S with cls := fun j b => S.cls j b ^^ decide ((j, b) ∈ T) }
 
-/-- Any classification with the same classes and listing gives the verdict obtained by keeping only its changes
-at candidates and classes read.  So a family of permitted completions, whatever couples them, attains the
-verdicts its members' finite restrictions attain. -/
 theorem semanticAnswer_changeEntries {S S' : Spec} {I : Input} {q : Question} (hnp : S'.np = S.np)
     (hks : S'.ks = S.ks) (hbs : S'.bs = S.bs)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
@@ -95,8 +89,6 @@ theorem semanticAnswer_changeEntries {S S' : Spec} {I : Input} {q : Question} (h
   have hj' : j ∈ readClasses S I q := hj
   cases h : S'.cls j b <;> cases h' : S.cls j b <;> simp [changeEntries, hj', hb, h, h']
 
-/-- The verdict survives every change of entries in `O` iff it survives the finitely many that touch only
-candidates and classes read. -/
 theorem entries_stable_iff (S : Spec) (I : Input) (q : Question) (O : Set (ℕ × ℕ))
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     (∀ S' : Spec, S'.np = S.np → S'.ks = S.ks → S'.bs = S.bs →

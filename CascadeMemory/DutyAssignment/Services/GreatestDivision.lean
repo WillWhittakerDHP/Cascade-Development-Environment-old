@@ -3,12 +3,12 @@ import CascadeMemory.DutyAssignment.Services.SelectionRealization
 /-!
 # The compliant sets of the adequate divisions, and when one contains the others
 
-They are the hull-closed selections that cover the owed circumstances within the requirement.  Given an adequate
-division, one has a compliant set containing all the others' iff the hull of all of them together keeps the requirement;
-with finitely many parts it is enough that the hull of any two does.  Two that have no common extension
-(`Examples.Pumps.exactly_full_not_both_sound`) fail as two sufficient calibrations without a common coarsening do
-(`Observation.Calibration.no_common_coarsening`).  Splittings of a criterion over finitely many coordinates are closed
-under the operation that a finest one needs (`Form.Splits.Closure.exists_finest`).
+The compliant sets are the hull-closed selections that cover the owed circumstances within the requirement
+(`mem_compliantSets_iff`).  No history complies with one adequate division and not with another iff there is at most one
+such selection (`no_discriminating_history_iff`).  Given an adequate division, one has a compliant set containing all
+the others' iff the admitted histories in the hull of all of them together keep the requirement
+(`exists_greatest_compliant_iff`); with finitely many parts, iff those in the hull of any two together do
+(`exists_greatest_compliant_iff_pairwise`).
 -/
 
 set_option autoImplicit false
@@ -32,9 +32,6 @@ theorem mem_compliantSets_iff {S : Set (∀ i, X i)} :
     exact ⟨(compliant_selection u hD).2, hD.2.1, hD.2.2⟩
   · exact fun ⟨hS, hW, hC⟩ => ⟨_, realize u hS hW hC⟩
 
-/-- A compliant history discriminates between adequate divisions when it complies with one and not with another.  None
-does iff only one hull-closed selection within the requirement covers what is owed.  Which duties were assigned is then
-shown only by something other than compliant performance, such as the assignment record. -/
 theorem no_discriminating_history_iff :
     ⋃₀ compliantSets u Γ W circ Owed ⊆ ⋂₀ compliantSets u Γ W circ Owed ↔
       {S | HullClosed u Γ S ∧ S ⊆ W ∧ Owed ⊆ circ '' S}.Subsingleton := by

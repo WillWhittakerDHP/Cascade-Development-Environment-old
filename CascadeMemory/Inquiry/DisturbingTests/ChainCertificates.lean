@@ -7,9 +7,7 @@ import Mathlib.Data.Set.Card
 
 That `n` decisions do not settle a position is certified by ranked positions: a list at rank `0` leaves something
 together, and a list at rank `n + 1` leaves, for some readings, all of a position of rank `n`
-(`Model.not_within_iff_certificate`). The certificate does not mention `within`, unlike that of
-`Model.not_within_succ_iff_trap`, where the position itself always serves. Whether pointer chains have small ones is
-open.
+(`Model.not_within_iff_certificate`).
 -/
 
 set_option autoImplicit false
@@ -35,8 +33,6 @@ theorem Model.not_within_iff_certificate (M : Model X E Y) (n : ℕ) (D : Pairs 
       obtain ⟨s, C, hC, hs⟩ := h₁ n D hD w
       exact ih C hC (M.within_mono hs n (hw s))
 
-/-- For both laws, the number of positions needed to certify that a chain of length `k + 1` is not settled with `k`
-decisions is bounded by a polynomial in `k`. By `Chain.within_iff` such certificates exist. -/
 def Chain.small_certificates : Cascade.Wanted :=
   ⟨∀ both : Bool, ∃ c : ℕ, ∀ k : ℕ, ∃ L, (model Bool both).Certificate L ∧
     disagreements (fun _ => True) (target (fun _ => k + 1) id) ∈ L k ∧ (⋃ n, L n).encard ≤ (k + 2) ^ c⟩

@@ -1,9 +1,10 @@
 import Cascade.Answer.Field
 
 /-!
-# An episode of success is not a capacity
+# Success under the tested conditions
 
-Success under the tested conditions leaves success under every condition open as soon as one condition is untested.
+Success under the tested conditions leaves success under every condition open iff some condition is untested
+(`success_everywhere_open_iff`).
 -/
 
 set_option autoImplicit false

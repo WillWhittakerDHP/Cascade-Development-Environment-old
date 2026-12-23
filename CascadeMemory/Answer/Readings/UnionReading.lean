@@ -4,15 +4,14 @@ import Cascade.Answer.Readings
 # The union reading inside a reading space
 
 The "union reading" pools every meaning within the contract at every stratum member; its field is,
-by definition, the set of possible answers. Then:
+by definition, the set of possible answers.
 
 * `possible_eq_iUnion`: when every stratum member has some meaning within its contract, the possible
   answers are exactly the union of the fields of the completion-relative readings (each possible answer
   is realized by a reading that uses its witness meaning at its witness member).
 * `relative_eq_union_iff`: every completion-relative reading has the union reading's field iff the
-  space is invariant. So the union reading misrepresents some relative reading, as in
-  `Cascade.Supply.missing_not_union`, exactly when the criterion `Space.invariant_iff` fails, and under invariance it
-  is harmless.
+  space is invariant.  `Cascade.Supply.missing_not_union` has readings that each determine an answer while their union
+  does not.
 -/
 
 namespace Cascade.Answer.Readings.FieldsOfReadings

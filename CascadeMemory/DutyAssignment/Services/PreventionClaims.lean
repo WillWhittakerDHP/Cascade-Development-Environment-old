@@ -2,16 +2,13 @@ import CascadeMemory.DutyAssignment.Services.FiniteSeparations
 import CascadeMemory.Form.Splits.Hull.LocalHull
 
 /-!
-# What settles that a pump prevented flooding
+# But-for contribution and the evidence for it
 
-But-for contribution varies one coordinate, so it is blind to a law on the coordinates it holds fixed and to changes
-at a coordinate the criterion does not read.  A claim of contribution can answer to the evidence instead, through the
-field of the but-for question (`Services.PumpDuties.UnderCapacity.record_leaves_pivotal_open`).  `CanMatterAt` says
-that a yes is still possible when the evidence is the participant's own value.
-
-Nor does but-for say who acted when either of two preventers would have sufficed: neither is but-for
-(`Contribution.Examples.OverlappingDisjuncts.neither_pivotal`), and which one acted needs the order of events, not only
-the stop profile (`Inquiry.Attribution.InterventionEquivalence.no_profile_attribution`).
+At an admitted `x` that meets the criterion, `i` can matter at its value iff the evidence of that value alone leaves
+it possible that `i` is but-for (`canMatterAt_iff_possible`).  In the under-capacity model the running pump is but-for
+for a dry basement exactly at the admitted dry nights with demand (`running_pivotal_iff`).  A law that fixes the
+demand low leaves the but-for verdict on the specified rate as it is at a night of low demand, and makes `CanMatterAt`
+false there (`demand_law_seen_by_canMatterAt`).
 -/
 
 set_option autoImplicit false
@@ -22,8 +19,6 @@ open Form.Splits.LocalHull Answer
 
 variable {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {i : ι}
 
-/-- At an admitted `x` meeting the criterion, `i` can matter at its value iff the evidence of that value alone leaves it
-possible that `i` is but-for. -/
 theorem canMatterAt_iff_possible (x : ∀ i, X i) :
     CanMatterAt Γ C i x ↔ x ∈ Γ ∧ x ∈ C ∧ True ∈ Field {w ∈ Γ | w i = x i} (Pivotal Γ C i) := by
   simp only [CanMatterAt, Field.mem_iff, eq_iff_iff, iff_true, Set.mem_setOf_eq]
@@ -36,8 +31,6 @@ namespace Cascade.DutyAssignment.Services.PumpDuties.UnderCapacity
 
 open DutyAssignment.Contribution
 
-/-- The pump is but-for for a dry basement exactly on the admitted dry nights with demand, so evidence settles that it
-prevented flooding, in this sense, iff it settles that. -/
 theorem running_pivotal_iff {x : Cfg} (hx : x ∈ Γ) : Pivotal Γ dry 2 x ↔ x ∈ dry ∧ x 0 ≠ 0 := by
   constructor
   · rintro ⟨-, hd, x', -, ho, hn⟩
@@ -46,8 +39,6 @@ theorem running_pivotal_iff {x : Cfg} (hx : x ∈ Γ) : Pivotal Γ dry 2 x ↔ x
     refine ⟨hx, hd, Function.update x 2 0, ⟨hx.1, Or.inl rfl⟩, fun j hj => (Function.update_of_ne hj _ _).symm, ?_⟩
     simpa [dry, demand, pumped, Fin.pos_iff_ne_zero] using h
 
-/-- **A law fixing the demand low is invisible to but-for at a night of low demand and seen by `CanMatterAt`**: the
-specified rate can matter only where high demand is admitted. -/
 theorem demand_law_seen_by_canMatterAt :
     let x : Cfg := ![1, 2, 1]
     (Pivotal Γ dry 1 x ↔ Pivotal ΓLow dry 1 x) ∧ CanMatterAt Γ dry 1 x ∧ ¬ CanMatterAt ΓLow dry 1 x := by

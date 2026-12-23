@@ -15,7 +15,7 @@ open Cascade.Choice.Transversal.ExactConverses (PairCriterion)
   criterion fails for the empty issue and holds once `∅ ∈ I`.
 * `cantor_sufficient`, `cantor_no_finite`: finite outcomes and a closed profile image
   (`Compactness.cantor_profile_image_closed`) do *not* make a sufficient access have a finite sufficient sub-choice.
-* `nT`: the tests "is it `i`?" on `ℕ`.  All of them together are sufficient for naming the number
+* The tests "is it `i`?" on `ℕ` (`Settling.Limits.InfiniteFamily.t`) are together sufficient for naming the number
   (`Compactness.nat_locallyCertified`), yet no allowance settles it (`Settling.Limits.InfiniteFamily.never`).
 -/
 
@@ -29,8 +29,6 @@ section Access
 
 variable {X Y ι O : Type}
 
-/-- With finite access and some response, settleable at some allowance iff the access is
-sufficient for `mentionSome R`. -/
 theorem exists_settleable_iff_sufficient [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
     (A : Finset ι) (Γ : Set X) :
     (∃ n, Settleable R t (↑A : Set ι) n Γ) ↔ Sufficient (mentionSome R) t (↑A : Set ι) Γ := by
@@ -43,11 +41,9 @@ theorem exists_settleable_iff_sufficient [Nonempty Y] (R : X → Y → Prop) (t 
     exact h Δ ⟨hΔ, hne, hc, hins⟩
 
 theorem strat_empty : Strat Unit Unit Empty → False
-  | .stop e => e.elim
+  | .done e => e.elim
   | .ask _ k => strat_empty (k ())
 
-/-- `[Nonempty Y]` is needed in the composition: with no responses and `Γ = ∅`, the empty access is
-(vacuously) sufficient but no strategy exists. -/
 theorem nonempty_response_needed :
     Sufficient (mentionSome (fun (_ : Unit) (_ : Empty) => True)) (fun (_ : Unit) (_ : Unit) => ())
         (↑(∅ : Finset Unit) : Set Unit) (∅ : Set Unit) ∧
@@ -64,9 +60,6 @@ section Pairs
 variable {X ι O : Type}
 
 
-/-- For the empty issue the pair criterion is exact for all tests, choices and states, yet the issue
-is downward closed and not pairwise witnessed. So "valid for every Γ and J only if pairwise
-witnessed" needs `∅ ∈ I` (or obstructions taken nonempty). -/
 theorem pairCriterion_empty_issue :
     DownClosed (∅ : Issue X) ∧ ¬ PairwiseWitnessed (∅ : Issue X) ∧
     ∀ (t : ι → X → O) (J : Set ι) (Γ : Set X),
@@ -79,8 +72,6 @@ theorem pairCriterion_empty_issue :
     obtain ⟨i, -, hne⟩ := h x hx x hx (Set.notMem_empty _)
     exact absurd rfl hne
 
-/-- With `∅ ∈ I`, the converse holds: if the pair criterion is exact for every state (already with
-the empty choice), the issue is pairwise witnessed. -/
 theorem pairwiseWitnessed_of_pairCriterion {I : Issue X} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I)
     (t : ι → X → O)
     (h : ∀ Γ : Set X, Sufficient I t ∅ Γ ↔ PairCriterion I t ∅ Γ) : PairwiseWitnessed I := by
@@ -101,7 +92,6 @@ def cT (i : ℕ) (x : ℕ → Bool) : Bool := x i
 /-- Two responses: `true` exactly at the all-`false` sequence. -/
 def cR (x : ℕ → Bool) (b : Bool) : Prop := (b = true ↔ ∀ n, x n = false)
 
-/-- The whole access is sufficient. -/
 theorem cantor_sufficient : Sufficient (mentionSome cR) cT Set.univ Set.univ := by
   intro x _
   by_cases hx : ∀ n, x n = false
@@ -114,7 +104,6 @@ theorem cantor_sufficient : Sufficient (mentionSome cR) cT Set.univ Set.univ := 
     subst this
     simpa [cR] using hx
 
-/-- No finite sub-choice is sufficient. -/
 theorem cantor_no_finite (B : Finset ℕ) : ¬ Sufficient (mentionSome cR) cT (↑B : Set ℕ) Set.univ := by
   intro h
   obtain ⟨m, hm⟩ := Infinite.exists_notMem_finset B
@@ -128,13 +117,5 @@ theorem cantor_no_finite (B : Finset ℕ) : ¬ Sufficient (mentionSome cR) cT (�
   simp at this
 
 end Cantor
-
-/-! ## ℕ with "is it i?" -/
-
-section NatAccess
-
-def nT (i x : ℕ) : Bool := decide (x = i)
-
-end NatAccess
 
 end Cascade.Choice.Transversal.BoundaryWitnesses

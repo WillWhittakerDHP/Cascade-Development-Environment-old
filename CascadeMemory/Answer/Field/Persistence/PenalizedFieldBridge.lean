@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.RankedRuns.Field.Basic
 import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
 import CascadeMemory.Answer.Field.Persistence.Levels
 
@@ -8,16 +9,13 @@ import CascadeMemory.Answer.Field.Persistence.Levels
 Take answers `Q = α`, values `B = H` and the fibre table
 `fibreTable π f q h = f h` if `π h = q`, else `⊤`. Then
 
+* `ans_eq_field`: `ans π f` is the answer field `RankedRuns.Field.field` of `π` for the ranking `f`, read in `ℕ∞`;
 * `field_fibreTable`: `field (fibreTable π f) (↑g) = ans π (f + g)` for every finite penalty `g`;
 * `m_fibreTable`, `S_fibreTable`: the least cost at `h` is `f h` and its argmin set is `{π h}`;
-* `sameRecord_fibreTable_iff`: under `Sep π`, `SameRecord` of the two fibre tables is exactly
-  "`f - f'` is constant".
-
-So the sufficiency half of `ans_persist_iff` also follows from `field_eq_iff_sameRecord`, read through the bridge.  The
-necessity half does not: `field_eq_iff_sameRecord` uses penalties with value `⊤` (point and pair penalties), and
-`ans_persist_iff` only finite ones, so on fibre tables it says more.  `finite_iff_enat` shows
-that agreement under all finite penalties and under all `ℕ∞` penalties coincide here (no finiteness
-of `H` is used: the tie penalty replaces `⊤` by a large finite value).
+* `sameRecord_fibreTable_iff`: for nonempty `H` and under `Sep π`, `SameRecord` of the two fibre tables is exactly
+  "`f - f'` is constant";
+* `finite_iff_enat`: for nonempty `H` and under `Sep π`, agreement of the fields under all finite penalties, agreement
+  under all `ℕ∞` penalties and a constant difference of the costs are equivalent.
 -/
 
 namespace Cascade.Answer.Field.Persistence.PenalizedFieldBridge
@@ -25,6 +23,10 @@ namespace Cascade.Answer.Field.Persistence.PenalizedFieldBridge
 open Set RankedRuns.PenalizedField Persistence
 
 variable {H : Type*} {α : Type*}
+
+theorem ans_eq_field (π : H → α) (f : H → ℕ) :
+    ans π f = RankedRuns.Field.field (fun h => (f h : ℕ∞)) π := by
+  simp [ans, best, RankedRuns.Field.field, RankedRuns.Field.Best, RankedRuns.Field.Feasible]
 
 open Classical in
 /-- The fibre table of a cost and a projection. -/
@@ -38,8 +40,6 @@ lemma fibreTable_ne (π : H → α) (f : H → ℕ) {h : H} {q : α} (hq : π h 
     fibreTable π f q h = ⊤ := by
   simp [fibreTable, hq]
 
-/-- **Bridge.** The penalized field of the fibre table under a finite penalty is the present
-answer set of `f + g`. -/
 theorem field_fibreTable (π : H → α) (f g : H → ℕ) :
     field (fibreTable π f) (fun h => (g h : ℕ∞)) = ans π (f + g) := by
   ext q
@@ -108,10 +108,6 @@ theorem sameRecord_fibreTable_iff [Nonempty H] (π : H → α) (hs : Sep π) (f 
       fun b _ => by rw [S_fibreTable, S_fibreTable], fun _ => ⟨k, fun b _ => ?_⟩⟩
     simpa [m_fibreTable] using hk b
 
-/-- **Finite penalties suffice.** For fibre tables (under `Sep π`), agreement of fields under all
-finite penalties, agreement under all `ℕ∞` penalties, and a constant shift are equivalent. The
-first ↔ third is `ans_persist_iff` (tie penalties, finite); the second ↔ third is
-`field_eq_iff_sameRecord`. -/
 theorem finite_iff_enat [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H → ℕ) :
     ((∀ g : H → ℕ, ans π (f + g) = ans π (f' + g)) ↔
         ∀ ρ : H → ℕ∞, field (fibreTable π f) ρ = field (fibreTable π f') ρ) ∧

@@ -3,11 +3,11 @@ import CascadeMemory.Organization.ProductMeaning.OptionalComponents
 /-!
 # Optional components at every level
 
-`OptOrd` takes the optional product `Opt` at every partitioned blob of a presentation, where `OptMeans` takes it at one and
-fills the entries with Harel meanings.  A blob has an optional configuration iff it has a constituent
-(`optOrd_nonempty_iff`), and exactly its constituents occur in its configurations (`exists_occurs_iff`): no empty component
-at any depth removes the others.  Harel's meaning is contained in it, with every entry present (`ordMeans_optOrd`), and it is
-`OptMeans` at a partitioned blob with nothing partitioned inside (`optOrd_iff_optMeans`).
+`OptOrd` takes the optional product `Opt` at every partitioned blob of a presentation, where `OptMeans` takes it at one
+and fills the entries with Harel meanings.  A blob has an optional configuration iff it has a constituent
+(`optOrd_nonempty_iff`), and exactly its constituents occur in its configurations (`exists_occurs_iff`).  Harel's
+meaning is contained in it, with every entry present (`ordMeans_optOrd`), and it is `OptMeans` at a partitioned blob
+with nothing partitioned inside (`optOrd_iff_optMeans`).
 -/
 
 set_option autoImplicit false
@@ -62,7 +62,6 @@ theorem optOrdTup_iff {x : Fin n} (cs : List ℕ) (os : List (Option (OVal D))) 
         | none => exact .absent ((ih _).2 h2)
         | some w => obtain ⟨y, hy, hm⟩ := h1 w rfl; exact .present hy hm ((ih _).2 h2)
 
-/-- At a partitioned blob the configurations are the optional product of the components' configurations. -/
 theorem optOrd_partitioned_iff {x : Fin n} (hp : H.partitioned x = true) (v : OVal D) :
     OptOrd H μ x v ↔
       ∃ os, v = .tup os ∧ Opt ((H.labels x).map fun c w => ∃ y ∈ H.component x c, OptOrd H μ y w) os := by
@@ -82,7 +81,8 @@ theorem occurs_constituent {x : Fin n} {v : OVal D} (h : OptOrd H μ x v) :
   | union _ _ hy _ ih => exact ⟨ih.1, fun b hb => let ⟨a, ha, h⟩ := ih.2 b hb; ⟨a, .head hy ha, h⟩⟩
   | prod _ _ hw ih =>
     obtain ⟨w, hw⟩ := hw
-    exact ⟨let ⟨b, hb⟩ := (ih w hw).1; ⟨b, .tup hw hb⟩, fun b hb => by cases hb with | tup h hb => exact (ih _ h).2 b hb⟩
+    exact ⟨let ⟨b, hb⟩ := (ih w hw).1; ⟨b, .tup hw hb⟩,
+      fun b hb => by cases hb with | tup h hb => exact (ih _ h).2 b hb⟩
   | nil _ h => simp at h
   | absent _ ih _ h => exact ih _ (by simpa using h)
   | present hy _ _ ih ih' _ hw =>
@@ -103,7 +103,8 @@ theorem exists_occurs_iff (x : Fin n) (b : D) : (∃ v, OptOrd H μ x v ∧ v.Oc
       cases hp : H.partitioned x
       · exact ⟨v, .union (List.ne_nil_of_mem hy) hp hy hv, ho⟩
       · obtain ⟨os, h, hw⟩ := opt0_single (M := fun w => ∃ z ∈ H.component x (H.comp x y), OptOrd H μ z w)
-          ⟨y, (H.mem_component_iff _ _ _).2 ⟨hy, rfl⟩, hv⟩ ((H.labels x).map fun c w => ∃ z ∈ H.component x c, OptOrd H μ z w)
+          ⟨y, (H.mem_component_iff _ _ _).2 ⟨hy, rfl⟩, hv⟩
+          ((H.labels x).map fun c w => ∃ z ∈ H.component x c, OptOrd H μ z w)
           (List.mem_map.2 ⟨_, List.mem_dedup.2 (List.mem_map_of_mem hy), rfl⟩)
         exact ⟨_, (optOrd_partitioned_iff H μ hp _).2 ⟨os, rfl, h, v, hw⟩, .tup hw ho⟩
 
@@ -121,11 +122,6 @@ def embedList {D : Type} : List (Value D) → List (Option (OVal D))
   | [] => []
   | v :: vs => some (embed v) :: embedList vs
 end
-
-theorem embedList_eq (vs : List (Value D)) : embedList vs = vs.map fun v => some (embed v) := by
-  induction vs with
-  | nil => rfl
-  | cons v vs ih => rw [embedList, ih, List.map_cons]
 
 variable {H μ} in
 theorem ordMeans_optOrd {x : Fin n} {v : Value D} (h : OrdMeans H μ x v) : OptOrd H μ x (embed v) := by

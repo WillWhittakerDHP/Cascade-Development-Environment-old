@@ -5,9 +5,9 @@ import CascadeMemory.Histories.Records.Alignments
 
 A record whose clauses all speak about times before `τ` is satisfied by a history exactly when it is satisfied by any
 history that agrees with it before `τ`, in particular by any continuation from `τ` on (`sat_congr_of_before`,
-`SameBefore.append`).  A clause ordering two occurrences needs the later one dated before `τ` in the same record.  All
-that is used of the clauses is that each is `Local` (`sat_congr_of_local`).  If no entry is admitted before the time it
-reports, the dated entries admitted before `τ` form such a record (`before_of_admitted`).
+`SameBefore.append`).  The same holds of any record whose clauses are `Local` (`sat_congr_of_local`).  An entry is a
+name, the dated occurrence it reports and the time it was admitted; if no entry is admitted before the time it reports,
+the entries admitted before `τ` form a record of this kind (`before_of_admitted`).
 -/
 
 set_option autoImplicit false
@@ -29,7 +29,6 @@ def SameBefore (τ : T) (h h' : Timed T Op V) : Prop :=
 /-- Continue `p` by `r`. -/
 def Timed.append (p r : Timed T Op V) : Timed T Op V := ⟨p.log ++ r.log, fun t => p.present t ∪ r.present t⟩
 
-/-- `r` may have a state at `τ` itself. -/
 theorem SameBefore.append {τ : T} (p : Timed T Op V) {r : Timed T Op V} (hl : ∀ e ∈ r.log, τ ≤ e.1)
     (hr : ∀ t < τ, r.present t = ∅) : SameBefore τ p (p.append r) := by
   refine ⟨fun i e he => ?_, fun t ht => by simp [Timed.append, hr t ht]⟩
@@ -42,7 +41,8 @@ theorem SameBefore.append {τ : T} (p : Timed T Op V) {r : Timed T Op V} (hl : �
 /-- The occurrence called `n` is one of those in `E`. -/
 def occurs (n : N) (E : Set (T × Op)) : Clause (Timed T Op V) N ℕ := fun h w => ∃ e ∈ E, h.log[w n]? = some e
 
-/-- The clauses that speak about times before `τ` in the record `R`: a dated occurrence; one occurrence before another;
+/-- The clauses that speak about times before `τ` in the record `R`: a dated occurrence; one occurrence before another,
+the later one being dated before `τ` in `R`;
 two names of different occurrences; the names `L` cover the occurrences during `S`; a state satisfying `P` at some time
 of `S` (at one time, for `S = {t}`); only such states during `S`. -/
 inductive Before (R : List (Clause (Timed T Op V) N ℕ)) (τ : T) : Clause (Timed T Op V) N ℕ → Prop
@@ -94,7 +94,6 @@ theorem sat_congr_of_before (hR : ∀ c ∈ R, Before R τ c) {h h' : Timed T Op
     Sat R h ↔ Sat R h' :=
   sat_congr_of_local (fun c hc => .of_before (hR c hc) hc) hh
 
-/-- An entry is a name, the dated occurrence it reports and the time it was admitted. -/
 theorem before_of_admitted (X : List (N × (T × Op) × T)) (hX : ∀ x ∈ X, x.2.1.1 ≤ x.2.2) {σ τ : T} (hσ : σ < τ)
     (R : List (Clause (Timed T Op V) N ℕ)) :
     ∀ c ∈ (X.filter (·.2.2 ≤ σ)).map fun x => occurs x.1 {x.2.1}, Before R τ c := by

@@ -6,14 +6,13 @@ import Organization.ProductMeaning
 A legal configuration (Harel–Naamad) of a finite hierarchy is a set of nodes; a tag meaning is a value of the root when
 each atomic blob means its own name.  `Faithful` says that taking atomic members makes the two correspond one to one;
 flattening is then injective on the values (`Faithful.injOn_toSVal`).  In a `Regular` presentation this holds exactly
-when no two subnodes of an unpartitioned node below the root have values with the same entries (`Regular.faithful_iff`),
-and the correspondence with flattened values has the same criterion (`Regular.flattened_iff`), so there neither holds
-without the other.  There every legal configuration has a value and every value a configuration (`Regular.exists_value`,
-`Regular.exists_config`), so when the correspondence fails, some value has two configurations
-(`Regular.separated_of_unique`).
-Acyclic hierarchies without sharing and with one subnode per orthogonal component satisfy it at any nesting depth
-(`faithful_of_unshared`).  `Limits` shows how the correspondence fails when one condition is dropped; outside `Regular`
-it may still hold, and no exact condition is given there.  Transitions between levels are not treated.
+when no two subnodes of an unpartitioned node below the root have values with the same entries
+(`Regular.faithful_iff`), and the correspondence with flattened values has the same criterion
+(`Regular.flattened_iff`).  There every legal configuration has a value and every value a configuration
+(`Regular.exists_value`, `Regular.exists_config`), and if every value has only one configuration the criterion holds
+(`Regular.separated_of_unique`).  Acyclic hierarchies without sharing and with one subnode per orthogonal component are
+`Faithful` (`faithful_of_unshared`).  A presentation can be `Faithful` without being `Regular`
+(`faithful_not_regular`).
 -/
 
 set_option autoImplicit false
@@ -368,7 +367,6 @@ theorem config_ext (x : Fin n) (hs : Separated H x) : ∀ S T, LegalAt H x S →
         refine absurd (Set.ext fun a => ?_) (hs x .refl hp y hy z hz hyz v w hv hw)
         rw [m a, m' a]; exact and_congr_left (e a)
 
-/-- Two configurations below `x` with the same atomic members extend to two below any node above `x`. -/
 theorem collision_up {r x : Fin n} (h : H.SubStar r x)
     (hx : ∃ S T, LegalAt H x S ∧ LegalAt H x T ∧ S ≠ T ∧ ∀ a, H.sub a = [] → (a ∈ S ↔ a ∈ T)) :
     ∃ S T, LegalAt H r S ∧ LegalAt H r T ∧ S ≠ T ∧ ∀ a, H.sub a = [] → (a ∈ S ↔ a ∈ T) := by
@@ -475,33 +473,53 @@ theorem faithful_of_unshared (hA : H.Acyclic) (tree : ∀ x x' y, y ∈ H.sub x 
   obtain ⟨a, ha⟩ := entries_nonempty hv
   exact hyz (apart x y hy z hz a (R.star_of_entry hv ha) (R.star_of_entry hw (e ▸ ha)))
 
+theorem faithful_not_regular :
+    let H := FinHigraph.mk' 3 [[1, 2], [2]] [] []
+    Faithful H 0 ∧ ¬ Regular H := by
+  intro H
+  have hv : ∀ v, OrdMeans H (fun x => [x]) 0 v ↔ v = .atom 2 := fun v => by
+    rw [← mem_ordMeaning H _ (by decide +kernel), show ordMeaning H (fun x => [x]) 0 = [.atom 2, .atom 2] by
+      decide +kernel]
+    simp
+  have hS : ∀ S, LegalAt H 0 S ↔ S = {0, 2} := by decide +kernel
+  have hm : Matches H {0, 2} (.atom 2) := by
+    have : ∀ a : Fin 3, a = 2 ↔ a ∈ ({0, 2} : Finset (Fin 3)) ∧ H.sub a = [] := by decide +kernel
+    exact this
+  refine ⟨⟨fun S h => ?_, fun v h => ?_⟩, fun R => ?_⟩
+  · obtain rfl := (hS S).1 h
+    exact ⟨_, ⟨(hv _).2 rfl, hm⟩, fun w h => (hv w).1 h.1⟩
+  · obtain rfl := (hv v).1 h
+    exact ⟨_, ⟨(hS _).2 rfl, hm⟩, fun T h => (hS T).1 h.1⟩
+  · exact absurd (R.immediate 0 1 (by decide +kernel) 2 (by decide +kernel) (.single (by
+      show (2 : Fin 3) ∈ H.sub 1; decide +kernel))) (by decide)
+
 /-! ## Limits
 
-Each presentation breaks one condition only; the tag values and the legal configurations are listed in full. -/
+Presentations in which the correspondence fails, with the tag values and the legal configurations listed in full.
+
+* `shared_alternatives`: two alternatives share a subnode, and two configurations have one value.
+* `shared_components`: two orthogonal nodes share a subnode, and two of the four values have no configuration.
+* `crowded_component`: one orthogonal component has two subnodes; the configuration holds both, and no value does.
+* `alternative_below`: one alternative lies below another, partitioned one, and a value has no configuration. -/
 
 namespace Limits
 
-/-- `0` is an alternative of `1` and `2`, which share the subnode `3`: two configurations have one value. -/
 theorem shared_alternatives :
     let H := FinHigraph.mk' 4 [[1, 2], [3], [3]] [] []
     ordMeaning H (fun x => [x]) 0 = [.atom 3, .atom 3] ∧
       Finset.univ.filter (LegalAt H 0) = {{0, 1, 3}, {0, 2, 3}} := by decide +kernel
 
-/-- Orthogonal `1` and `2` share the subnode `3`: two of the four values have no configuration. -/
 theorem shared_components :
     let H := FinHigraph.mk' 6 [[1, 2], [3, 4], [3, 5]] [[0, 0, 1]] []
     ordMeaning H (fun x => [x]) 0 = [.tup [.atom 3, .atom 3], .tup [.atom 4, .atom 3], .tup [.atom 3, .atom 5],
         .tup [.atom 4, .atom 5]] ∧
       Finset.univ.filter (LegalAt H 0) = {{0, 1, 2, 3}, {0, 1, 2, 4, 5}} := by decide +kernel
 
-/-- One orthogonal component has the two subnodes `1` and `2`: the configuration holds both, and no value does. -/
 theorem crowded_component :
     let H := FinHigraph.mk' 4 [[1, 2, 3]] [[0, 0, 0, 1]] []
     ordMeaning H (fun x => [x]) 0 = [.tup [.atom 1, .atom 3], .tup [.atom 2, .atom 3]] ∧
       Finset.univ.filter (LegalAt H 0) = {{0, 1, 2, 3}} := by decide +kernel
 
-/-- The alternative `2` of `0` lies below the other alternative `1`, which is partitioned: a value has no
-configuration. -/
 theorem alternative_below :
     let H := FinHigraph.mk' 4 [[1, 2], [2, 3]] [[], [0, 0, 0, 1]] []
     ordMeaning H (fun x => [x]) 0 = [.tup [.atom 2, .atom 3], .atom 2] ∧

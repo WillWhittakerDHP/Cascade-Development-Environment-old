@@ -49,7 +49,6 @@ theorem exists_lawImage_eq_not_descends {X Y : Type*} {Γ : Set X} {f : X → Y}
     · rintro ⟨_, ⟨-, rfl⟩, rfl⟩; exact ⟨_, ⟨hx, rfl⟩, rfl⟩
   · exact hne ((h x' hx').2 (hf ▸ (h x hx).1 rfl)).symm
 
-/-- A law invisible in the coarse family changes the number of detailed cases and is noticed by detailed evidence. -/
 theorem invisible_law_detected : let f : Bool → Unit := fun _ => ()
     lawImage univ f {true} = f '' univ ∧ (univ ∩ {true} : Set Bool).ncard ≠ (univ : Set Bool).ncard ∧
       f '' ({false} ∩ {true}) ≠ f '' {false} := by

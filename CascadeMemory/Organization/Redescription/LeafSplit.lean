@@ -5,20 +5,22 @@ import CascadeMemory.Form.LeafClaim.PortionFormulas
 open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 
 
-/-! RR-05, current-foundation comparison. Historical source: November 28 OrgLaws
-return SHA-256 ac1bcd7612b20d1799ab120836e575b0f1958f6adba0ce54f9d4849016cb86dc,
-its language, compilation, grain and split modules. The field, presentations,
-relabelling proofs and parts of the leaf split below are reproduced from them; the
-LF/QF datatypes, satisfaction and names are imported. Fresh-number
-bound from the Integrated return's BookIIInt/RivalBasic. Proofs under the new construction
-heading and the native comparison are the retrospective contribution.
-This file uses the adopted Form structures on 1.0.1, not the original build. -/
+/-!
+# A portion split into open parts keeps every answer field of the portion language
+
+The coarse presentation `P0` has an open portion `3`; the fine one `P1` gives it the open parts `4` and `5`.
+Relabelling the owners of a fine completion by `k10` preserves every claim whose names are old (`relabel_holds`), and
+every coarse completion has a fine one with the same answers, obtained by adding two copies of a leaf of `3` with all
+their connections (`clone_holds`).  So the answer fields of old questions under old premises agree
+(`full_split_fields`).  The fields are sets of answers over the whole families; two completions related by the split can
+answer differently (`related_pair_not_invariant`).  For a settled point split into a closed whole of two points a route
+field changes (`PointSplit.Model.route_fields_split`).  The language of bound leaves `Form.LeafClaim.Claim`, which has
+equality, separates the two presentations: that `3` has at least two leaves is true in every completion of `P1` and
+undetermined on `P0` (`native_separates_full_split`).
+-/
 
 namespace Cascade.Organization.Redescription.LeafSplit
 open _root_.Form _root_.Form.Pres Form.LeafClaim.PortionFormulas
-
--- The LF/QF datatypes, their satisfaction and `names` are those of
--- `Form/LeafClaim/PortionFormulas.lean`, excerpted from the same historical modules.
 
 def qField (P : Pres) (φ ψ : Form.LeafClaim.PortionFormulas.QF) : Set Bool :=
   {b | ∃ G w, P.Completes G ∧ φ.holds P G w ∧ (ψ.holds P G w ↔ b = true)}
@@ -37,11 +39,12 @@ structure RelabelOK (Pf Pc : Pres) (κ : Nat → Nat) (V : List Nat) : Prop wher
   closedB : Pc.closedB = []
   excluded : Pc.excluded = []
 
-/-- Book-keeping: the boolean check of `RelabelOK` on the holders and referents. -/
+/-- The boolean check of `RelabelOK` on the holders and referents. -/
 def relabelB (Pf Pc : Pres) (κ : Nat → Nat) (V : List Nat) : Bool :=
   Pf.holders.all (fun o => Pc.isHolder (κ o) && (!Pc.isPoint (κ o) || (κ o == o && Pf.isPoint o)) &&
     V.all (fun x => decide (x ∈ Pc.ups (κ o)) == decide (x ∈ Pf.ups o))) &&
-  Pc.refs.all (fun x => decide (x ∈ Pc.unsettled) || (decide (x ∈ V) && decide (x ∈ Pf.refs) && !decide (x ∈ Pf.unsettled))) &&
+  Pc.refs.all (fun x => decide (x ∈ Pc.unsettled) ||
+    (decide (x ∈ V) && decide (x ∈ Pf.refs) && !decide (x ∈ Pf.unsettled))) &&
   Pc.known.all (fun e => decide (e ∈ Pf.known) && decide (e.1 ∈ V) && decide (e.2 ∈ V)) &&
   Pc.closedB.isEmpty && Pc.excluded.isEmpty
 
@@ -115,7 +118,9 @@ theorem relabel_lf (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) {ℓ : Nat}
     show (∃ f ∈ G.E, _) ↔ ∃ f ∈ G.E, _
     exact exists_congr fun f => and_congr_right fun hf => and_congr_left fun _ =>
       relabel_den ok hG (hn s (by simp [Form.LeafClaim.PortionFormulas.LF.names])) (hG.edges f hf).1
-  | .not p, hn => by simp only [Form.LeafClaim.PortionFormulas.LF.holds]; rw [relabel_lf ok hG hℓ p (by simpa [Form.LeafClaim.PortionFormulas.LF.names] using hn)]
+  | .not p, hn => by
+    simp only [Form.LeafClaim.PortionFormulas.LF.holds]
+    rw [relabel_lf ok hG hℓ p (by simpa [Form.LeafClaim.PortionFormulas.LF.names] using hn)]
   | .and p q, hn => by
     simp only [Form.LeafClaim.PortionFormulas.LF.holds]
     rw [relabel_lf ok hG hℓ p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx])),
@@ -125,8 +130,6 @@ theorem relabel_lf (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) {ℓ : Nat}
     rw [relabel_lf ok hG hℓ p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx])),
       relabel_lf ok hG hℓ q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx]))]
 
-/-- **Re-description preserves every claim in the shared vocabulary** — existential, universal,
-route and incidence alike. -/
 theorem relabel_holds (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) :
     ∀ φ : Form.LeafClaim.PortionFormulas.QF, (∀ x ∈ φ.names, x ∈ V) → (φ.holds Pc (relabel κ G) w ↔ φ.holds Pf G w)
   | .tt, _ => Iff.rfl
@@ -153,7 +156,9 @@ theorem relabel_holds (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) :
     exact forall_congr' fun a => forall_congr' fun ha => imp_congr
       (relabel_den ok hG (hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])) ha)
       (relabel_lf ok hG ha ψ (fun y hy => hn y (by simp [Form.LeafClaim.PortionFormulas.QF.names, hy])))
-  | .not p, hn => by simp only [Form.LeafClaim.PortionFormulas.QF.holds]; rw [relabel_holds ok hG p (by simpa [Form.LeafClaim.PortionFormulas.QF.names] using hn)]
+  | .not p, hn => by
+    simp only [Form.LeafClaim.PortionFormulas.QF.holds]
+    rw [relabel_holds ok hG p (by simpa [Form.LeafClaim.PortionFormulas.QF.names] using hn)]
   | .and p q, hn => by
     simp only [Form.LeafClaim.PortionFormulas.QF.holds]
     rw [relabel_holds ok hG p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx])),
@@ -177,7 +182,7 @@ theorem lt_base_leaf {P : Pres} {G : Comp} {a : Nat} (h : a ∈ G.leaves) : a < 
 section SplitConstruction
 variable {Gc : Comp} {wc : LVal} {L0 : Nat} {hom : List Nat}
 
-/-- The two fine portions split off the coarse portion `L0` of `C`. -/
+/-- The two leaves added by `splitC`, owned by `4` and `5`. -/
 def n1 (Gc : Comp) : Nat := LeafSplit.base P0 Gc
 def n2 (Gc : Comp) : Nat := LeafSplit.base P0 Gc + 1
 
@@ -275,16 +280,12 @@ theorem exists_L0 (hG : P0.Completes Gc) : ∃ L0 ∈ Gc.leaves, Gc.owner L0 = s
 
 end SplitConstruction
 
-/-! ## New construction. Every edge of the old graph is pulled back along the
-surjective projection of actual leaves. Parallel list entries have no effect
-on this predicate. This is family coverage, not a claim that every Refine has
-this edge structure. -/
+/-! ## Pullback of the connections along the projection of leaves -/
 
 section Pullback
 variable {G : Comp} {L : Nat}
 
-/-- Keep the owners of the historical split, allow all edges whose projected endpoints
-are joined by an old edge. The three copies of L consequently have equal input profiles. -/
+/-- The leaves and owners of `splitC G`, with every connection whose projected ends are connected in `G`. -/
 def clone (G : Comp) (L : Nat) : Comp :=
   let H := splitC G
   let p := splitρ G L
@@ -421,17 +422,8 @@ theorem clone_holds (hG : P0.Completes G) (hL : L ∈ G.leaves) (ho : G.owner L 
 
 end Pullback
 
-/-- Every old-vocabulary premise and question, including local incoming incidence and
-bounded positive-length routes, has the same answer field on these two presentations.  The fields are sets of answers
-over the whole families: a coarse completion and a fine one related to it by the split can answer differently
-(`related_pair_not_invariant`).  The proof keeps the old portion beside its copies, still owned by `3`, which is open at
-both grains; for a settled point split into a closed whole of two points no such portion remains, and a route field
-changes (`PointSplit.Model.route_fields_split`).  Nor do equal fields say how features of a coarse portion come from its fine
-ones.  If two features both aggregate existentially, a coarse portion with both leaves open whether some fine portion has
-both (`Organization.Grain.co_not_lift`); if one is constant across each fibre, some fine portion has both
-(`Organization.Grain.co_lift_of_inh`).  Which law applies physically, and any quantitative transport, needs its own
-warrant. -/
-theorem full_split_fields (p q : Form.LeafClaim.PortionFormulas.QF) (hp : ∀ x ∈ p.names, x ∈ V0) (hq : ∀ x ∈ q.names, x ∈ V0) :
+theorem full_split_fields (p q : Form.LeafClaim.PortionFormulas.QF) (hp : ∀ x ∈ p.names, x ∈ V0)
+    (hq : ∀ x ∈ q.names, x ∈ V0) :
     qField P1 p q = qField P0 p q := by
   ext b
   constructor
@@ -445,8 +437,9 @@ theorem full_split_fields (p q : Form.LeafClaim.PortionFormulas.QF) (hp : ∀ x 
       (clone_holds hG hL ho w q hq).trans hq'⟩
 
 
-/-! ## The same pair in the native bound-leaf language. Its equality atom can
-distinguish two anonymous portions of 3 without naming either new child. -/
+/-! ## The same pair in the language of bound leaves
+
+The equality atom of `Form.LeafClaim.Claim` distinguishes two leaves of `3` without naming `4` or `5`. -/
 
 open LeafClaim
 
@@ -488,8 +481,6 @@ theorem fine_needs_two {G : Comp} (hG : P1.Completes G) : Claim.holds P1 G Env.e
   subst b
   simp_all
 
-/-- The native old-name count is determined true on P1 and undetermined on P0,
-although all old-name QF inquiry fields agree. -/
 theorem native_separates_full_split :
     (∃ G, P1.Completes G) ∧ (∀ G, P1.Completes G → Claim.holds P1 G Env.empty atLeastTwo) ∧
     (∃ G, P0.Completes G ∧ Claim.holds P0 G Env.empty atLeastTwo) ∧

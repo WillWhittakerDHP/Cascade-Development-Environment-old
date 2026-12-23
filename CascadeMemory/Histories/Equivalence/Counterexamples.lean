@@ -12,17 +12,24 @@ open Cascade.Histories.Edits.Correct (rule)
 # Counterexamples about histories, records, revision and formed presents
 
 * `Histories.Equivalence.Counterexamples.Deadlock`: blocking equivalence in every context does not imply trace
-  equivalence (`a.0` against `a.0 + a.b`).
+  equivalence (`a.0` against `a.0 + a.b`; `blockEq_not_traceEq`).
 * `Histories.Time.Clocks.Counterexamples`: a question invariant under the admissible re-gradings is settled by the
-  reading whether or not these contain the identity or are closed under composition.  Without the identity the converse
-  can fail.
+  reading whether or not these contain the identity or are closed under composition
+  (`Histories.Time.Clocks.invariant_imp_settled`).  Without the identity the converse can fail (`date_settled_ahead`,
+  `date_not_invariant_ahead`).
 * `Histories.Records.Counterexamples`: the count of occurrences that two reports support depends on how coverage is
-  attributed; with fallible sources a copy and an independent report already differ in the present answer.
+  attributed.  In `cases2`, where source 2's coverage is stated in its own names only, source 1's window lies in the
+  covered interval and different leaks have different times, one count is left (`own_coverage_forces_alignment`);
+  `coverage_forces_iff` gives the exact condition for coverage to force two reported occurrences to be the same.  With
+  fallible sources a copy and an independent report already differ in the present answer.
 * `Inquiry.Revision.Counterexamples`: a withdrawal that removes everything resting on the withdrawn tokens takes unions
-  to intersections, so no `rests` relation expresses alternative support.  An upheld objection leaves its target's copy
-  in force.  Withdrawal followed by re-admission does not reinstate dependents, and admission and withdrawal do not
-  commute on a token admitted twice.  A correction by `rebase` forgets unrelated evidence, while a correction of one
-  entry keeps it.  A revision of the law separates two inquiries that no withdrawal separates.
+  to intersections, so no `rests` relation expresses alternative support, which alternative justifications do
+  (`Justification.Examples.Alternatives.alternative_support`).  An upheld objection leaves its target's copy in force.
+  Withdrawal followed by re-admission does not reinstate dependents, and admission and withdrawal do not commute on a
+  token admitted twice.  A correction by `rebase` forgets unrelated evidence, while a correction of one entry keeps it.
+  In the example `Correct`, where the reading 7 is corrected to 3, re-deriving the inference by
+  `Histories.Edits.Correct.rule` gives the same family as withdrawing the premise and admitting the new one
+  (`rederive_eq_withdraw_admit`).  A revision of the law separates two inquiries that no withdrawal separates.
 * `ChoiceSystem.Viability.FormedPresents.Counterexamples`: the formed presents of a system
   (`ChoiceSystem.Viability.FormedPresents.Sys`) include edges into inadmissible targets, and reading all of them
   together hides a deadlock at one input.
@@ -34,13 +41,14 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.Equivalence.Counterexamples.Deadlock
 open Dynamics.Runs Histories.Equivalence Equivalence.Examples JointReturns JointReturns.Examples
+open Dynamics.Bisimulation (LTS)
 
 /-- `0 = a.0`, `1 = a.0 + a.b`, `2` dead, `3 = b.0`.  Labels `0 = a`, `1 = b`. -/
-def S : LTS (Fin 4) (Fin 2) := ⟨fun x a y =>
+def S : LTS (Fin 4) (Fin 2) := ⟨fun a x y =>
   (x = 0 ∧ a = 0 ∧ y = 2) ∨ (x = 1 ∧ a = 0 ∧ y = 2) ∨ (x = 1 ∧ a = 0 ∧ y = 3) ∨
     (x = 3 ∧ a = 1 ∧ y = 2)⟩
 
-theorem step2 {a : Fin 2} {y : Fin 4} : ¬ S.step 2 a y := by
+theorem step2 {a : Fin 2} {y : Fin 4} : ¬ S.step a 2 y := by
   rintro (⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨h, -⟩) <;> exact absurd h (by decide)
 
 theorem run2 {w : List (Fin 2)} {z : Fin 4} (h : Run S 2 w z) : w = [] ∧ z = 2 := by
@@ -88,7 +96,7 @@ theorem sync_run {Y : Type} (E : LTS Y (Fin 2)) {x z : Fin 4} {e f : Y} {w : Lis
   rw [run_sync_iff, proj_of_all (full : Fin 2 → Prop) (w := w) (fun _ _ => trivial)]
 
 theorem blocked_iff {Y : Type} (E : LTS Y (Fin 2)) (x : Fin 4) (f : Y) :
-    Blocked S E (x, f) ↔ (∃ a g, E.step f a g) ∧ ∀ a y g, S.step x a y → ¬ E.step f a g := by
+    Blocked S E (x, f) ↔ (∃ a g, E.step a f g) ∧ ∀ a y g, S.step a x y → ¬ E.step a f g := by
   unfold Blocked
   constructor
   · rintro ⟨h1, h2⟩
@@ -112,7 +120,6 @@ theorem blocked01 {Y : Type} (E : LTS Y (Fin 2)) (e : Y) : Blocked S E (0, e) �
     · exact h2 0 2 g (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)) he
     all_goals exact absurd h (by decide)
 
-/-- **`a.0` and `a.0 + a.b` can become blocked in exactly the same contexts.** -/
 theorem blockEq01 : BlockEq S 0 1 := by
   intro Y E e
   constructor
@@ -138,8 +145,6 @@ theorem blockEq01 : BlockEq S 0 1 := by
       rw [blocked_iff]
       exact ⟨⟨1, f2, he2⟩, fun a y g hs => absurd hs step2⟩
 
-/-- **…and they do not have the same words.**  So `BlockEq` does not imply `TraceEq`; by
-`Examples.Branching.trace_eq_not_block_eq` the converse fails too, and the two are incomparable. -/
 theorem blockEq_not_traceEq : BlockEq S 0 1 ∧ ¬ TraceEq S 0 1 := by
   refine ⟨blockEq01, fun h => ?_⟩
   have : [0, 1] ∈ Traces S 1 := ⟨2, Run.cons (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))
@@ -150,34 +155,19 @@ theorem blockEq_not_traceEq : BlockEq S 0 1 ∧ ¬ TraceEq S 0 1 := by
 
 end Cascade.Histories.Equivalence.Counterexamples.Deadlock
 
-/-! ## The clock principle: what its hypotheses do -/
+/-! ## Clocks: re-gradings without the identity -/
 
 namespace Cascade.Histories.Time.Clocks.Counterexamples
 open Clocks Cascade.Sufficiency
 
-/-- **Invariance gives settlement with no hypothesis on `G`** (neither identity nor closure). -/
-theorem invariant_imp_settled {E T A : Type} (G : Set (T ≃ T)) (Q : (E → T) → A) [Nonempty A]
-    (hinv : Invariant G Q) : ∃ Q' : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading Q' := by
-  classical
-  refine ⟨fun c => if h : ∃ p ∈ cases G, reading p = c then Q (Classical.choose h).1
-      else Classical.arbitrary A, fun p hp => ?_⟩
-  have h : ∃ p' ∈ cases G, reading p' = reading p := ⟨p, hp, rfl⟩
-  simp only [dif_pos h]
-  obtain ⟨hp', he⟩ := Classical.choose_spec h
-  have e1 : Q p.1 = Q (reading p) := (hinv p.1 p.2 hp).symm
-  have e2 : Q (Classical.choose h).1 = Q (reading (Classical.choose h)) := (hinv _ _ hp').symm
-  rw [e1, e2, he]
-
 /-- A clock known to run exactly one unit ahead. -/
 def ahead : Set (ℝ ≃ ℝ) := {shift 1}
 
-/-- **Without the identity, settlement does not imply invariance**: the date is settled… -/
 theorem date_settled_ahead : ∃ Q', SuffOn (cases (E := E3) ahead) (fun p => date p.1) reading Q' := by
   refine ⟨fun c => c 0 - 1, fun p hp => ?_⟩
   have h2 : p.2 = shift 1 := hp
   simp [reading, date, h2, shift]
 
-/-- …but not invariant under the admissible re-grading. -/
 theorem date_not_invariant_ahead : ¬ Invariant (E := E3) ahead date := by
   intro h
   have := h (fun _ => 0) (shift 1) rfl
@@ -185,7 +175,7 @@ theorem date_not_invariant_ahead : ¬ Invariant (E := E3) ahead date := by
 
 end Cascade.Histories.Time.Clocks.Counterexamples
 
-/-! ## Records: coverage attribution and fallible corroboration -/
+/-! ## Records: attribution of coverage, and fallible sources -/
 
 namespace Cascade.Histories.Records.Counterexamples
 open Histories.Records Cascade.Answer
@@ -195,9 +185,6 @@ open Histories.Records Cascade.Answer
 def cases2 (rel : ℕ → ℕ → Prop) : Set Examples.Corroboration.Hist :=
   {h | ∃ a b, a ∈ h ∧ a ≤ 2 ∧ b ∈ h ∧ 1 ≤ b ∧ b ≤ 3 ∧ rel a b ∧ ∀ t ∈ h, t ≤ 3 → t = b}
 
-/-- **With source-local coverage the alignment is forced by content**: unsupplied alignment already
-gives one leak, and "different occurrences" is inconsistent.  Coverage does not force alignment in general: this uses
-that source 1's window lies in the covered interval and that no two leaks are simultaneous (`coverage_forces_iff`). -/
 theorem own_coverage_forces_alignment :
     Field (cases2 (fun _ _ => True)) Examples.Corroboration.count = {1} ∧ cases2 (· ≠ ·) = ∅ := by
   constructor
@@ -224,7 +211,7 @@ abbrev FW := Bool × Bool × Bool
 /-- A report "it leaks", sound unless its process is faulty. -/
 def soundIf (fault : FW → Bool) (w : FW) : Prop := fault w = false → w.1 = true
 
-/-- Policy: at most one observation process is faulty. -/
+/-- At most one observation process is faulty. -/
 def oneFault (w : FW) : Prop := ¬ (w.2.1 = true ∧ w.2.2 = true)
 
 /-- Two reports from independent processes. -/
@@ -233,9 +220,6 @@ def indepFam : Set FW := {w | oneFault w ∧ soundIf (fun w => w.2.1) w ∧ soun
 /-- A report and its copy: both tokens inherit process 0's fault. -/
 def copyFam : Set FW := {w | oneFault w ∧ soundIf (fun w => w.2.1) w ∧ soundIf (fun w => w.2.1) w}
 
-/-- **With fallible sources, corroboration and copying differ in the present answer, before any
-withdrawal.**  The model `Inquiry.Revision.Copy` takes contents as hard constraints, so there the second report
-adds nothing until something is withdrawn. -/
 theorem corroboration_changes_present_answer :
     Field indepFam Prod.fst = {true} ∧ Field copyFam Prod.fst = {true, false} := by
   constructor
@@ -277,9 +261,6 @@ theorem withdraw_union_active {M Tok : Type} (I : Inquiry M Tok) (W W' : Set Tok
 def mk3 {M : Type} (base : Set M) (content : Fin 3 → M → Prop) (rests : Fin 3 → Fin 3 → Prop) :
     Inquiry M (Fin 3) := ⟨base, content, rests, Set.univ⟩
 
-/-- **No resting relation expresses alternative support.**  A conclusion `2` justified by `0` *or* by
-`1` should survive withdrawing either alone and fall when both go; no `rests` does that.  Computing standing from
-alternative justifications does (`Justification.Examples.Alternatives.alternative_support`). -/
 theorem no_rests_for_alternative_support {M : Type} (base : Set M) (content : Fin 3 → M → Prop) :
     ¬ ∃ rests : Fin 3 → Fin 3 → Prop,
       2 ∈ ((mk3 base content rests).withdraw {0}).active ∧
@@ -291,8 +272,6 @@ theorem no_rests_for_alternative_support {M : Type} (base : Set M) (content : Fi
   rw [e, withdraw_union_active]
   exact ⟨h0, h1⟩
 
-/-- **An upheld objection against the original leaves its copy in force**, whereas withdrawing the
-original removes the copy: an objection does not use the dependence that a withdrawal uses. -/
 theorem upheld_objection_spares_copy :
     famObj Copy.copied (Function.update (fun _ => Status.none) 0 Status.upheld) true = {true} ∧
       (Copy.copied.withdraw {0}).fam = Set.univ := by
@@ -307,8 +286,6 @@ theorem upheld_objection_spares_copy :
   · rintro (rfl : m = true)
     exact ⟨trivial, fun _ _ => rfl⟩
 
-/-- **Withdrawal then re-admission does not reinstate dependents.**  After withdrawing the original and
-admitting it again with the same content, its copy stays out. -/
 theorem readmit_does_not_restore_copy :
     1 ∈ Copy.copied.active ∧
       1 ∉ ((Copy.copied.withdraw {0}).admit 0 (fun m => m = true)).active := by
@@ -321,8 +298,6 @@ theorem readmit_does_not_restore_copy :
 def chain : Inquiry Unit (Fin 3) :=
   ⟨Set.univ, fun _ _ => True, fun t s => (t = 2 ∧ s = 1) ∨ (t = 1 ∧ s = 0), Set.univ⟩
 
-/-- **Admission and withdrawal do not commute** (re-admitting token `1`, withdrawing `{0}`, `1 ∉ {0}`):
-admitting first cuts the chain through `1` and `2` survives; withdrawing first removes `2` for good. -/
 theorem admit_withdraw_not_commute :
     2 ∈ ((chain.admit 1 (fun _ => True)).withdraw {0}).active ∧
       2 ∉ ((chain.withdraw {0}).admit 1 (fun _ => True)).active := by
@@ -359,8 +334,6 @@ theorem rederived_original : (rederived (· = 7)).fam = {7} := by
     · simp [rederived]
     · simp [rederived, rule]
 
-/-- **A re-deriving correction coincides with withdraw-then-admit** in the example `Correct`.  The gap
-in `Correct.correction_not_withdraw_admit` is produced by keeping a stale inference. -/
 theorem rederive_eq_withdraw_admit : (rederived (· = 3)).fam = Correct.withdrawnReadmitted := by
   rw [Correct.correction_not_withdraw_admit.2]
   ext m
@@ -377,13 +350,10 @@ theorem rederive_eq_withdraw_admit : (rederived (· = 3)).fam = Correct.withdraw
 section AsOfProbe
 open AsOf
 
-/-- Evidence about time `1`, then about time `0`, then a "correction" of the time-`0` report by
-`rebase`. -/
+/-- Evidence about time `1`, then about time `0`, then a correction of the time-`0` report by `rebase`. -/
 def log3 : List AsOf.Act :=
   [.admit (fun h => h.2 = false), .admit (fun h => h.1 = true), .rebase (fun h => h.1 = false)]
 
-/-- **`rebase` correction forgets unrelated evidence**: the time-`1` answer, settled before the
-correction, is reopened by a correction that concerned time `0` only. -/
 theorem rebase_forgets_unrelated :
     asOf AsOf.act AsOf.leak1 (fun _ => True) log3 2 = {false} ∧
       asOf AsOf.act AsOf.leak1 (fun _ => True) log3 3 = Set.univ := by
@@ -400,7 +370,6 @@ def famL (cs : List (AsOf.H → Prop)) : Set AsOf.H := AsOf.fam (fun h => ∀ c 
 
 def entries : List (AsOf.H → Prop) := [fun h => h.2 = false, fun h => h.1 = true]
 
-/-- **Token-wise correction keeps the unrelated answer** and corrects the related one. -/
 theorem tokenwise_correction_keeps :
     Field (famL (entries.set 1 (fun h => h.1 = false))) Prod.snd = {false} ∧
       Field (famL (entries.set 1 (fun h => h.1 = false))) Prod.fst = {false} := by
@@ -415,8 +384,6 @@ end AsOfProbe
 /-- Revise the law: widen the base. -/
 def reviseBase (K : Inquiry ℕ Unit) : Inquiry ℕ Unit := { K with base := Set.univ }
 
-/-- **A law revision separates the pair of `Redundant`**, which no sequence of withdrawals separates.  So one of its
-inquiries can stand for the other as long as only withdrawals follow. -/
 theorem law_revision_separates :
     Fut (fun K W => Inquiry.withdraw K W) Inquiry.fam Set.univ Redundant.I Redundant.J ∧
       (reviseBase Redundant.I).fam ≠ (reviseBase Redundant.J).fam := by
@@ -436,13 +403,9 @@ open Histories.JointReturns Histories.JointReturns.Examples
 /-- Admissible: only `false`.  One edge, at input `true`, from `false` to the inadmissible `true`. -/
 def F : Viability.FormedPresents.Sys Bool Bool := ⟨{false}, fun x i y => x = false ∧ i = true ∧ y = true⟩
 
-/-- **An edge into an inadmissible configuration is "formed"**; `formedAdm` requires the successor to be admissible too.
--/
 theorem formed_into_inadmissible : (false, true, true) ∈ formed F ∧ true ∉ F.adm :=
   ⟨⟨rfl, rfl, rfl, rfl⟩, fun h => Bool.noConfusion (h : true = false)⟩
 
-/-- **Per-input deadlock is invisible to `formed_conservative_iff`**: reading on all formed presents is
-conservative, reading on the formed presents at input `false` loses the only configuration. -/
 theorem per_input_deadlock :
     Cascade.Supply.Conservative F.adm (formed F) (fun e => e.1) ∧
       ¬ Cascade.Supply.Conservative F.adm {e | e ∈ formed F ∧ e.2.1 = false} (fun e => e.1) := by

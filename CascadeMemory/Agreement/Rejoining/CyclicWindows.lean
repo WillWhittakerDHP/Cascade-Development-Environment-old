@@ -6,16 +6,14 @@ import CascadeMemory.Language.Identifications.CoherentAssignment
 # Realization around a cycle
 
 When the windows are the edges of a connected network without loops and each local set is the graph of a bijection,
-every local reading extends to a whole iff the bijections compose to the identity along each closed walk; on a cycle
-the single turn from any one constituent decides.  With arbitrary local relations on a cycle, `ExactlyRealized` says
-that each allowed pair closes up around the cycle through allowed pairs.
+every local reading extends to a whole iff the bijections compose to the identity along each closed walk
+(`exactlyRealized_iff_holonomy`); on a cycle the single turn from any one constituent decides
+(`exactlyRealized_iff_turn`).
 On a cycle of at least three constituents, free realization holds for a carrier iff in every two-way infinite walk
-through its window readings each step closes up around the cycle through steps of the same walk.  This is stated for
-values in one type; values in a type that varies with the constituent embed in the sum of these types, which changes
-neither the window readings of the carrier nor free realization.
+through its window readings each step closes up around the cycle through steps of the same walk
+(`free_iff_walks_close`, and `free_iff_walks_close_sigma` for values in a type that varies with the constituent).
 On the Boolean triangle a compatible family that some whole satisfies can still have a reading that belongs to no
-whole.  On a cycle of any length a family can be realized on every proper subfamily of the windows and not on all
-(`Form.Glue.Windows.CyclicConsistency.cycle_realized_on_proper_only`).
+whole (`triangle_reading_in_no_whole`).
 -/
 
 set_option autoImplicit false
@@ -128,7 +126,6 @@ theorem exactlyRealized_iff_turn (hn : 2 ≤ n) {X : ZMod n → Type} (σ : ∀ 
     · exact h0
     · exact (step _).trans ((congrArg _ h0).trans (Eq.symm hz))
 
-/-- A relation total in both directions has a two-way infinite chain through each point. -/
 lemma exists_int_chain {T : Type} {ρ : T → T → Prop} (hf : ∀ t, ∃ u, ρ t u) (hg : ∀ t, ∃ u, ρ u t) (t : T) :
     ∃ w : ℤ → T, w 0 = t ∧ ∀ j, ρ (w j) (w (j + 1)) := by
   choose f hf using hf
@@ -242,6 +239,74 @@ theorem free_iff_walks_close (hn : 3 ≤ n) (S : Set (ZMod n → V)) :
       rintro ⟨p, rfl | rfl⟩
       · exact hg0.trans (by simp [hc0])
       · exact hg1.trans (by rw [show i + 1 - i = 0 + 1 by ring, ← h1, hc0])
+
+theorem freeRealization_sigma_iff {P ι : Type} {X : P → Type} (U : ι → Set P) (S : Set (∀ p, X p)) :
+    FreeRealization (V := fun _ => Σ p, X p) ((fun s p => ⟨p, s p⟩) '' S) U ↔ FreeRealization S U := by
+  constructor <;> intro h e hA hc <;> refine realized_univ_iff_exactlyRealized.2 fun i z hz => ?_
+  · obtain ⟨g, hg, hgz⟩ := realized_univ_iff_exactlyRealized.1
+      (h (fun i => (fun x p => ⟨p.1, x p⟩) '' e i)
+        (by
+          rintro i _ ⟨x, hx, rfl⟩
+          obtain ⟨s, hs, rfl⟩ := hA i hx
+          exact ⟨_, ⟨s, hs, rfl⟩, rfl⟩)
+        (pairwiseCompatible_of_agree (by
+          rintro i j _ ⟨x, hx, rfl⟩
+          obtain ⟨y, hy, hxy⟩ := FiniteLocalSets.exists_agree hc j i hx
+          exact ⟨_, ⟨y, hy, rfl⟩, fun p hi hj => congrArg (Sigma.mk p) (hxy p hj hi)⟩))) i _ ⟨z, hz, rfl⟩
+    -- a point in no window takes its value from `s`
+    have hU : ∀ p, (∃ j, p ∈ U j) → (g p).1 = p := by
+      rintro p ⟨j, hj⟩
+      obtain ⟨x, -, hx⟩ := hg j
+      exact congrArg Sigma.fst (congrFun hx ⟨p, hj⟩).symm
+    obtain ⟨s, -, -⟩ := hA i hz
+    classical
+    let g' : ∀ p, X p := fun p => if hp : ∃ j, p ∈ U j then hU p hp ▸ (g p).2 else s p
+    have hg' : ∀ p, (∃ j, p ∈ U j) → (⟨p, g' p⟩ : Σ p, X p) = g p := fun p hp => by
+      simp only [g', dif_pos hp]
+      have := hU p hp
+      generalize hU p hp = q at *
+      generalize g p = t at *
+      obtain ⟨a, b⟩ := t
+      cases q; rfl
+    refine ⟨g', fun j => ?_, funext fun p => ?_⟩
+    · obtain ⟨x, hx, hxg⟩ := hg j
+      suffices res (U j) g' = x from this ▸ hx
+      exact funext fun p => eq_of_heq (Sigma.mk.inj ((hg' p ⟨j, p.2⟩).trans (congrFun hxg p).symm)).2
+    · exact eq_of_heq (Sigma.mk.inj ((hg' p ⟨i, p.2⟩).trans (congrFun hgz p))).2
+  · have tagged : ∀ j, ∀ y ∈ e j, ∃ x : ∀ p : U j, X p, (fun p => ⟨p.1, x p⟩) = y := fun j y hy => by
+      obtain ⟨_, ⟨s, -, rfl⟩, rfl⟩ := hA j hy
+      exact ⟨fun p => s p, rfl⟩
+    obtain ⟨x, rfl⟩ := tagged i z hz
+    obtain ⟨g, hg, rfl⟩ := realized_univ_iff_exactlyRealized.1
+      (h (fun i => {x | (fun p => ⟨p.1, x p⟩) ∈ e i})
+        (by
+          rintro i x hx
+          obtain ⟨_, ⟨s, hs, rfl⟩, hsx⟩ := hA i hx
+          exact ⟨s, hs, funext fun p => eq_of_heq (Sigma.mk.inj (congrFun hsx p)).2⟩)
+        (pairwiseCompatible_of_agree (by
+          rintro i j x hx
+          obtain ⟨y, hy, hxy⟩ := FiniteLocalSets.exists_agree hc j i hx
+          obtain ⟨y, rfl⟩ := tagged j y hy
+          exact ⟨y, hy, fun p hi hj => eq_of_heq (Sigma.mk.inj (hxy p hj hi)).2⟩))) i x hz
+    exact ⟨fun p => ⟨p, g p⟩, hg, rfl⟩
+
+theorem free_iff_walks_close_sigma (hn : 3 ≤ n) {X : ZMod n → Type} (S : Set (∀ k, X k)) :
+    FreeRealization S (window (n := n)) ↔
+      ∀ w : ℤ → Σ k, X k, (∀ j : ℤ, ∃ s ∈ S, ⟨_, s j⟩ = w j ∧ ⟨_, s (j + 1)⟩ = w (j + 1)) →
+        ∀ i : ℤ, ∃ g : ∀ k, X k, ⟨_, g i⟩ = w i ∧ ⟨_, g (i + 1)⟩ = w (i + 1) ∧
+          ∀ k, ∃ j : ℤ, (j : ZMod n) = k ∧ ⟨_, g k⟩ = w j ∧ ⟨_, g (k + 1)⟩ = w (j + 1) := by
+  rw [← freeRealization_sigma_iff, free_iff_walks_close hn]
+  refine forall_congr' fun w => ?_
+  simp only [Set.exists_mem_image]
+  refine forall_congr' fun hw => forall_congr' fun i => ⟨?_, fun ⟨g, h⟩ => ⟨fun k => ⟨k, g k⟩, h⟩⟩
+  rintro ⟨g, h0, h1, hg⟩
+  have : ∀ k, ∃ x : X k, ⟨k, x⟩ = g k := fun k => by
+    obtain ⟨j, rfl, h, -⟩ := hg k
+    obtain ⟨s, -, hs, -⟩ := hw j
+    exact ⟨s j, hs.trans h.symm⟩
+  choose g' hg' using this
+  obtain rfl : (fun k => ⟨k, g' k⟩) = g := funext hg'
+  exact ⟨g', h0, h1, hg⟩
 
 /-- The two values agree on each edge of the triangle, except that `false`, `true` is also allowed on the last. -/
 def oneWay (k : ZMod 3) : Set (window k → Bool) :=

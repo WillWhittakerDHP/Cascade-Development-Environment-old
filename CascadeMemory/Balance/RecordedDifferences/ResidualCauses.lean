@@ -7,10 +7,10 @@ import Mathlib.Tactic
 
 The residual of an account is recorded inflow less recorded outflow less recorded change in storage.  When everything
 the account commits to holds it is zero, so a nonzero residual shows that some commitment fails
-(`exists_failure_of_residual_ne_zero`).  A zero residual does not show that all hold, since failures can cancel.  A
-nonzero one does not show which fails: each could be the only one (`residual_sole_cause`).  If only closure fails, the
-residual gives the total unlisted outflow and not the number of unlisted branches (`residual_branch_count`), and nothing
-here places them.
+(`exists_failure_of_residual_ne_zero`).  A zero residual does not show that all hold, since failures can cancel
+(`residual_eq_zero_of_opposite_failures`).  A nonzero one does not show which fails: each could be the only one
+(`residual_sole_cause`).  If only closure fails, the residual gives the total unlisted outflow and not the number of
+unlisted branches (`residual_branch_count`).
 -/
 
 set_option autoImplicit false
@@ -41,6 +41,10 @@ theorem exists_failure_of_residual_ne_zero {I O : G} {e : Commitment → G} (h :
 
 theorem residual_sole_cause (I O d : G) (k : Commitment) : ∃ e, residual I O e = d ∧ ∀ j ≠ k, e j = 0 :=
   ⟨Pi.single k d, by cases k <;> simp [residual], fun _ hj => Pi.single_eq_of_ne hj _⟩
+
+theorem residual_eq_zero_of_opposite_failures (I O d : G) :
+    ∃ e, residual I O e = 0 ∧ e .inflow = d ∧ e .storage = -d :=
+  ⟨Pi.single .inflow d + Pi.single .storage (-d), by simp [residual]; abel, by simp, by simp⟩
 
 theorem residual_branch_count (I O : ℚ) {d : ℚ} (hd : 0 < d) {n : ℕ} (hn : n ≠ 0) :
     ∃ x : Fin n → ℚ, (∀ i, 0 < x i) ∧ residual I O (Pi.single .closure (∑ i, x i)) = d :=

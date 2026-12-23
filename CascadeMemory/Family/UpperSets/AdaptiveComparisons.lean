@@ -7,7 +7,7 @@ import CascadeMemory.Settling.Obstructions.BlockSensitivity
 Comparing a rival `U` with `K` is a test that reports whether `K ∈ U`, so choosing each comparison after seeing the
 earlier results is a strategy.  A strategy that settles a decision on a class of rivals ends, over the class, with a
 menu that settles it too (`settles_asked`): choosing adaptively does not change what can be settled, only what it costs.
- A run that identifies `U` within a class has asked comparisons that determine `U` in the class; when the class is all
+A run that identifies `U` within a class has asked comparisons that determine `U` in the class; when the class is all
 upper sets of a finite order, it has asked about every minimal member and every maximal non-member of `U`
 (`boundary_subset_asked`).
 
@@ -37,7 +37,7 @@ theorem eq_of_agree_asked {C : Set (Set X)} {d : Set X → D} {σ : Strat X Prop
     (hσ : settles (fun U y => d U = y) (fun K U => K ∈ U) σ C) {U V : Set X} (hU : U ∈ C) (hV : V ∈ C)
     (h : Agree (asked σ U) U V) : d U = d V := by
   have hl := (leaf_eq_of_agree _ σ U V fun K hK => propext (h K hK).symm).2
-  exact (settles_leaf _ _ σ C hσ U hU).trans (hl.symm.trans (settles_leaf _ _ σ C hσ V hV).symm)
+  exact ((settles_iff_run _ _ σ C).1 hσ U hU).trans (hl.symm.trans ((settles_iff_run _ _ σ C).1 hσ V hV).symm)
 
 theorem settles_asked {C : Set (Set X)} {d : Set X → D} {σ : Strat X Prop D}
     (hσ : settles (fun U y => d U = y) (fun K U => K ∈ U) σ C) : Support.Comparisons.Settles C (⋃ U ∈ C, asked σ U) d :=

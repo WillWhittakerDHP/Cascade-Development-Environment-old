@@ -70,9 +70,9 @@ theorem holeV_sub_holeU (n : ℕ) (j : Fin (n + 2)) : holeV n j - holeU n j - 2 
 
 theorem twoC_unbounded_of_nonempty (P : Type*) [Nonempty P] (N : ℕ) :
     ∃ (k : ℕ) (u v : Fin k → ℝ), N ≤ k ∧ MinFail (fun _ : P => twoC u v ()) (univ : Finset (Fin k)) := by
-  obtain ⟨k, u, v, hN, h⟩ := twoC_unbounded N
-  have hf (S) : Fits (fun _ : P => twoC u v ()) S ↔ Fits (twoC u v) S :=
+  have hf {k} (u v : Fin k → ℝ) (S) : Fits (fun _ : P => twoC u v ()) S ↔ Fits (twoC u v) S :=
     ⟨fun ⟨_, h⟩ => ⟨(), h⟩, fun ⟨_, h⟩ => ⟨Classical.arbitrary P, h⟩⟩
-  exact ⟨k, u, v, hN, by simpa only [MinFail, hf] using h⟩
+  exact ⟨N + 1 + 2, holeU (N + 1), holeV (N + 1), by omega,
+    by simpa only [MinFail, hf] using twoC_minFail (N + 1) (by omega)⟩
 
 end Cascade.MinimalFailure

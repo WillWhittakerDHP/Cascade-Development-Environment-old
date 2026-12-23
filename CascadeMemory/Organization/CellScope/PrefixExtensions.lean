@@ -1,23 +1,24 @@
 import CascadeMemory.Organization.CellScope.ExactMarker
 
 /-!
-# A002 follow-up — prefix extensions, cell-preserving extensions, and the exact criterion on all of S's blobs
+# Prefix extensions, cell-preserving extensions, and the finite criterion on all of `S`'s blobs
 
-`Spec.sigs` is `(S.bs.map S.sigOf).dedup`, and Mathlib's `List.dedup` keeps the **last** occurrence of
-each element.  So appending bearers (a prefix extension) can still renumber the cells: appending a
+`Spec.sigs` is `(S.bs.map S.sigOf).dedup`, and Mathlib's `List.dedup` keeps the last occurrence of
+each element.  So appending bearers (a prefix extension) can renumber the cells: appending a
 bearer whose signature equals that of an earlier, non-final listed bearer moves that signature to the
-end (`Cascade.Organization.CellScope.Listing.Counterexamples.PrefixExtension.prefix_moves_cell`).  Target 1 as posed is false.
+end (`Counterexamples.PrefixExtension.prefix_moves_cell`), and a question reading a cell blob about a listed candidate
+need not be prefix-stable (`prefix_unstable`).
 
-What does preserve the numbering is the condition on signatures itself:
-`CellPreserving S S'` — a listing extension with `S.sigs <+: S'.sigs`.  Appending only bearers with
+`CellPreserving S S'` is a listing extension with `S.sigs <+: S'.sigs`.  Appending only bearers with
 signatures not realized in `S` gives one (`prefix_fresh_cellPreserving`).  Under it, every atom at a
 key whose whole is a blob of `S` (`< S.n`) depends only on listing and the class vector below `K`
-(`holds_congr_cp`); hence the marker `cpListed` is sound (`cpListed_sound`) and the exact criterion
-extends to all of `S`'s blobs (`cpStable_iff_canonical`, `cpStable_iff_finite`), with the canonical
-extension `extendCP` ordering the new bearers so that `S`'s cells keep their numbers.
+(`holds_congr_cp`); hence the finite criterion extends to all of `S`'s blobs (`cpStable_iff_canonical`,
+`cpStable_iff_finite`), with the canonical extension `extendCP` ordering the new bearers so that `S`'s cells keep
+their numbers.  With every candidate listed no condition on the keys is needed (`cpStable_of_listed`,
+`CellPreservation.lean`).
 
-Also (wording of C4): `constant_iff_eq_S` — on the class-blob fragment, the verdict is constant over
-all assignments iff it equals the verdict over `S`.
+On the class-blob fragment, the verdict is constant over all assignments iff it equals the verdict over `S`
+(`constant_iff_eq_S`).
 -/
 
 namespace Cascade.Organization.CellScope.Listing
@@ -31,7 +32,7 @@ def PrefixStable (S : Spec) (I : Input) (q : Question) : Prop :=
   ∀ S', PrefixExtension S S' →
     semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q
 
-/-! ## Target 1 refuted: appending can renumber cells -/
+/-! ## Appending can renumber cells -/
 
 namespace Counterexamples.PrefixExtension
 
@@ -52,25 +53,22 @@ theorem cell3_T' : ¬ T'.org.atoms.constituent 3 10 := by
   have hn : 10 ∉ T'.org.constSet ⟨3, by decide⟩ := by decide
   exact hn ((Cascade.Org.mem_constSet T'.org T'.acyclic _ 10).2 hc)
 
-/-- **Appending renumbers a cell**: a prefix extension, a listed bearer `10`, a blob `3 < T.n` of `T`;
-the atom holds in `T` and fails in `T'`. -/
 theorem prefix_moves_cell :
     PrefixExtension T T' ∧ 10 ∈ T.bs ∧ 3 < T.n ∧
       T.org.atoms.holds (.constituent 3) 10 ∧ ¬ T'.org.atoms.holds (.constituent 3) 10 :=
   ⟨T'_prefix, by decide, by decide, cell3_T, cell3_T'⟩
 
-/-- So a question reading a cell blob of `T` about a listed candidate is not prefix-stable. -/
 theorem prefix_unstable : ¬ PrefixStable T Counterexamples.Ic Counterexamples.qCell := by
   intro h
-  have := h T' T'_prefix
-  rw [Counterexamples.cell_verdict_no T' cell3_T', Counterexamples.cell_verdict T cell3_T] at this
-  cases this
+  have no := (semanticAnswer_single T').trans (congrArg _ (if_neg cell3_T'))
+  have yes := (semanticAnswer_single T).trans (congrArg _ (if_pos cell3_T))
+  cases no.symm.trans ((h T' T'_prefix).trans yes)
 
 end Counterexamples.PrefixExtension
 
 /-! ## Cell-preserving extensions -/
 
-/-- **Cell-preserving**: a listing extension in which `S`'s realized signatures keep their positions. -/
+/-- A listing extension in which `S`'s realized signatures keep their positions. -/
 def CellPreserving (S S' : Spec) : Prop := Spec.ListingExtension S S' ∧ S.sigs <+: S'.sigs
 
 theorem CellPreserving.refl (S : Spec) : CellPreserving S S := ⟨Spec.ListingExtension.refl S, List.prefix_refl _⟩
@@ -80,7 +78,6 @@ theorem prefix_getD {α : Type} {l₁ l₂ : List α} (h : l₁ <+: l₂) {j : N
   obtain ⟨t, rfl⟩ := h
   rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_append_left hj]
 
-/-- Constituency of a cell blob: listed, with the cell's signature. -/
 theorem constituent_cell_iff (T : Spec) {j : Nat} (hj : j < T.nS) (b : Nat) :
     T.org.atoms.constituent (T.classBlobBound + j) b ↔ b ∈ T.bs ∧ T.sigOf b = T.sigs.getD j [] := by
   have hX : T.classBlobBound + j = T.cellB j := by unfold Spec.classBlobBound Spec.cellB; omega
@@ -109,7 +106,6 @@ def keyShape (k : Key) (P : Prop) : Prop :=
 theorem keyShape_congr (k : Key) {P Q : Prop} (h : P ↔ Q) : keyShape k P ↔ keyShape k Q := by
   cases k <;> simp only [keyShape] <;> first | exact h | exact Iff.rfl
 
-/-- **What a structural atom says at a cell blob.** -/
 theorem holds_cell_iff (T : Spec) {k : Key} (hlo : T.classBlobBound ≤ k.whole) (hhi : k.whole < T.n)
     (b : Nat) : T.org.atoms.holds k b ↔
       keyShape k (b ∈ T.bs ∧ T.sigOf b = T.sigs.getD (k.whole - T.classBlobBound) []) := by
@@ -139,8 +135,6 @@ theorem sigOf_congr {T1 T2 : Spec} (hK : T2.K = T1.K) {b : Nat} (hc : ∀ j < T1
   unfold Spec.sigOf; rw [hK]
   exact List.map_congr_left (fun j hj => hc j (List.mem_range.1 hj))
 
-/-- **On a cell-preserving extension, an atom at any blob of `S` depends only on listing and the class
-vector below `K`.** -/
 theorem holds_congr_cp {S T1 T2 : Spec} (h1 : CellPreserving S T1) (h2 : CellPreserving S T2) {k : Key}
     (hk : k.whole < S.n) {b : Nat} (hmem : b ∈ T2.bs ↔ b ∈ T1.bs)
     (hc : b ∈ T1.bs → ∀ j < S.K, T2.cls j b = T1.cls j b) :
@@ -173,49 +167,13 @@ theorem holds_congr_cp {S T1 T2 : Spec} (h1 : CellPreserving S T1) (h2 : CellPre
         exact ⟨hmem.2 hb, by rw [sigOf_congr (hK2.trans hK1.symm) (fun j hj => hc hb j (hK1 ▸ hj)), hs]⟩
     exact keyShape_congr k key
 
-/-! ## The marker for cell-preserving extensions -/
-
 /-- Stability over cell-preserving extensions. -/
 def CPStable (S : Spec) (I : Input) (q : Question) : Prop :=
   ∀ S', CellPreserving S S' →
     semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q
 
-/-- **A marker**: every candidate listed, and every call-closed key names a blob of `S` (cells
-included).  The refusal of other numbers is conservative: a new cell may occupy them, but it holds no bearer that
-`S` lists, so with every candidate listed the verdict is stable at every key (`cpStable_of_listed`, `CellPreservation.lean`). -/
-def cpListed (S : Spec) (I : Input) (q : Question) : Bool :=
-  I.toA.candBearers.all (fun b => S.bs.contains b) &&
-    (relevantKeysC I.toA q).all (fun k => decide (k.whole < S.n))
+/-! ## `dedup` of a concatenation -/
 
-theorem cpListed_sound {S : Spec} {I : Input} {q : Question} (h : cpListed S I q = true) :
-    CPStable S I q := by
-  intro S' hS'
-  simp only [cpListed, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq,
-    List.contains_iff_mem] at h
-  obtain ⟨hb, hk⟩ := h
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  refine semanticAnswerA_congrC fun k hk' b hb' => ?_
-  have hbS : b ∈ S.bs := by simpa using hb b hb'
-  exact holds_congr_cp (CellPreserving.refl S) hS' (hk k hk')
-    ⟨fun _ => hbS, fun _ => hS'.1.listed b hbS⟩ (fun _ j _ => hS'.1.cls_eq j b hbS)
-
-/-- The cell question of the control, unstable over listing extensions
-(`Listing.Counterexamples.cell_unstable`), is stable over cell-preserving ones and so marked. -/
-theorem cell_cpListed : cpListed Counterexamples.S Counterexamples.Ic Counterexamples.qCell = «true» := by
-  have : relevantKeysC Counterexamples.Ic.toA Counterexamples.qCell = [.constituent 3] := by
-    simp [relevantKeysC, ckeys, Counterexamples.qCell, Counterexamples.Ic, Input.toA]
-  unfold cpListed; rw [this]; decide
-
-theorem cell_cpStable : CPStable Counterexamples.S Counterexamples.Ic Counterexamples.qCell ∧ ¬ ListingStable Counterexamples.S Counterexamples.Ic Counterexamples.qCell :=
-  ⟨cpListed_sound cell_cpListed, Counterexamples.cell_unstable⟩
-
-/-! ## Dedup bookkeeping (Mathlib's `dedup` keeps last occurrences)
-
-The two facts about `∪` used here are Mathlib's `List.Disjoint.union_eq` and
-`List.Subset.union_eq_right`. -/
-
-/-- Bearers listed before `S`'s with old signatures, then `S`'s, then fresh signatures:
-`S`'s realized signatures come first, in order. -/
 theorem dedup_three {α : Type} [DecidableEq α] (l₁ l₂ l₃ : List α) (h₁ : ∀ x ∈ l₁, x ∈ l₂)
     (h₃ : ∀ x ∈ l₃, x ∉ l₂) : (l₁ ++ l₂ ++ l₃).dedup = l₂.dedup ++ l₃.dedup := by
   rw [List.append_assoc, List.dedup_append, List.dedup_append,
@@ -226,7 +184,6 @@ theorem sigOf_of_ext {S S' : Spec} (h : Spec.ListingExtension S S') {b : Nat} (h
     S'.sigOf b = S.sigOf b :=
   sigOf_congr (by simp [Spec.K, h.ks_eq]) (fun j _ => h.cls_eq j b hb)
 
-/-- **Appending only fresh signatures preserves the cells.** -/
 theorem prefix_fresh_cellPreserving {S S' : Spec} (h : Spec.ListingExtension S S') {new : List Nat}
     (hbs : S'.bs = S.bs ++ new) (hfresh : ∀ b ∈ new, S'.sigOf b ∉ S.sigs) : CellPreserving S S' := by
   refine ⟨h, ?_⟩
@@ -255,7 +212,7 @@ def isOld (S : Spec) (α : Assign) (b : Nat) : Bool :=
 def assigned (S : Spec) (U : List Nat) (α : Assign) : List Nat :=
   U.filter (fun b => !S.bs.contains b && (α b).isSome)
 
-/-- **The canonical cell-preserving extension**: assigned bearers with old signatures first, then `S`'s
+/-- The canonical cell-preserving extension: assigned bearers with old signatures first, then `S`'s
 bearers, then those with fresh signatures. -/
 def extendCP (S : Spec) (U : List Nat) (α : Assign) : Spec where
   np := S.np
@@ -312,8 +269,6 @@ theorem extendCP_cp (S : Spec) (U : List Nat) (α : Assign) : CellPreserving S (
       exact this (List.mem_dedup.2 hx2)
   rw [e]; exact List.prefix_append _ _
 
-/-- A cell-preserving extension agrees with its canonical cell-preserving extension at every blob of
-`S`, at every candidate bearer. -/
 theorem cp_agree_canonical {S S' : Spec} (h : CellPreserving S S') (I : Input) {k : Key}
     (hk : k.whole < S.n) {b : Nat} (hb : b ∈ I.toA.candBearers) :
     (extendCP S (unlistedCands S I) (assignOf S')).org.atoms.holds k b ↔ S'.org.atoms.holds k b := by
@@ -329,7 +284,6 @@ theorem cp_agree_canonical {S S' : Spec} (h : CellPreserving S S') (I : Input) {
     · simp [extendCP, hbS, h.1.cls_eq j b hbS]
     · simp [extendCP, hbS, assignOf, hb']
 
-/-- **Exactness over cell-preserving extensions, on all of `S`'s blobs.** -/
 theorem cpStable_iff_canonical (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.n) :
     CPStable S I q ↔ ∀ α : Assign,
@@ -370,9 +324,6 @@ theorem verdict_agree_cp (S : Spec) (I : Input) (q : Question)
       have := (hab b hU).2 v w hv hw j hj
       simp [extendCP, hbS, hv, hw, this]
 
-/-- **Exactness over cell-preserving extensions, finitely**: on keys naming blobs of `S`, stability over
-cell-preserving extensions is the equality of `S`'s verdict with the verdict over each of the finitely
-many canonical extensions `extendCP S U β`, `β ∈ assigns U K`. -/
 theorem cpStable_iff_finite (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.n) :
     CPStable S I q ↔ ∀ β ∈ assigns (unlistedCands S I) S.K,
@@ -385,9 +336,8 @@ theorem cpStable_iff_finite (S : Spec) (I : Input) (q : Question)
     obtain ⟨β, hβ, hab⟩ := cover_assigns S.K α (unlistedCands S I)
     rw [verdict_agree_cp S I q hk hab]; exact h β hβ
 
-/-! ## C4 wording: constant over assignments ⟺ equal to the verdict over `S` -/
+/-! ## Constant over assignments ⟺ equal to the verdict over `S` -/
 
-/-- The all-unlisted assignment gives `S`'s verdict (class-blob fragment). -/
 theorem verdict_none (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     semanticAnswer { I with org := (extend S (unlistedCands S I) (fun _ => none)).org } q =
@@ -398,7 +348,6 @@ theorem verdict_none (S : Spec) (I : Input) (q : Question)
     (by simp [extend])
     (fun hb j _ => by simp [extend, hb])
 
-/-- **C4, as "constant over assignments"**: equivalent to "equal to the verdict over `S`". -/
 theorem constant_iff_eq_S (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     (∀ α β : Assign,
@@ -411,7 +360,6 @@ theorem constant_iff_eq_S (S : Spec) (I : Input) (q : Question)
   · intro h α; rw [h α (fun _ => none), verdict_none S I q hk]
   · intro h α β; rw [h α, h β]
 
-/-- **C4 restated**: listing-stable ⟺ constant over all assignments (class-blob fragment). -/
 theorem stable_iff_constant (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     ListingStable S I q ↔ ∀ α β : Assign,

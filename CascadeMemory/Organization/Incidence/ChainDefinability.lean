@@ -67,7 +67,7 @@ theorem chain_not_posEx_finite : ¬ ∃ φ : Formula incSig, φ.PosEx ∧ ∀ (M
 theorem chain_not_definable : ¬ ∃ φ : Formula incSig, ∀ (M W : Type) (I : M → W → Prop) (w w' : W),
     sat (incInterp I) (wholes w w') φ ↔ TransGen (ShareM I) w w' := by
   rintro ⟨φ, hφ⟩
-  -- participant `n` belongs to the wholes `n` and `n + 1`; in an ultrapower no chain joins the whole `0` to the diagonal
+  -- participant `n` belongs to the wholes `n` and `n + 1`; in an ultrapower no chain joins whole `0` to the diagonal
   let I : ℕ → ℕ → Prop := fun m w => w = m ∨ w = m + 1
   let U : Ultrafilter ℕ := .of atTop
   let K := Interp.reducedProduct (U : Filter ℕ) fun _ => incInterp I

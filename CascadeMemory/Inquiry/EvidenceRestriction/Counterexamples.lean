@@ -5,9 +5,10 @@ import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
 
 1. `P4`: a single non-Ferrers component under a constant interface.  `RetainsComp` holds and `CompFerrers` fails (a
    restriction splits the component, `compFerrers_iff_noSplit`), so stable descent of all targets fails for splitting
-   alone.  `E3` also fails `RetainsComp`, through its isolated inside value `2`.
+   alone, although without a restriction every target descends (`P4_unrestricted`).
 2. An injective interface always has Ferrers fibres, whether or not it is compatible.  So without compatibility a
-   restriction can split a component although every target descends stably (`P4_id_stable_but_splits`).
+   restriction can split a component although every target descends stably (`P4_id_stable_but_splits`), and
+   `descent_all_targets_iff_retains_and_compFerrers` needs its hypothesis of compatibility.
 3. One-sided evidence (only readings restricted): every target descends stably iff any two readings realized in a fibre
    share an inside neighbour, and a triangle separates this condition from `FiberFerrers`.
 -/
@@ -19,7 +20,7 @@ open Organization.Correspondence.Wholes (Pres1)
 
 /-! ## 1. Splitting alone breaks stable descent -/
 
-/-- `P4`: A0, A1, B1, B2 (A = 0, B = 1). One component, not Ferrers. -/
+/-- The pairs `A0, A1, B1, B2` with `A, B = 0, 1`. -/
 def P4 : Fin 2 → Fin 3 → Prop := fun x y =>
   (x = 0 ∧ y = 0) ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 1) ∨ (x = 1 ∧ y = 2)
 
@@ -47,14 +48,12 @@ theorem P4_not_all_targets : ¬ ∀ q : Fin 2 → Bool, DescentStable P4 (fun _ 
   rw [descent_all_targets_iff_retains_and_compFerrers P4_pres1]
   exact fun h => P4_not_noSplit h.2
 
-/-- Unrestricted descent (U = W = univ) holds on P4 for every target: the failure is
-caused by evidence only. -/
 theorem P4_unrestricted (q : Fin 2 → Bool) : ExtDet P4 q → IfaceDet P4 (fun _ => ()) q := by
   intro h x x' y y' _ _ _
   have e : q 0 = q 1 := h 0 1 1 (by decide) (by decide)
   fin_cases x <;> fin_cases x' <;> simp [e]
 
-/-! ## 2. Without compatibility, a fine interface always works -/
+/-! ## 2. Injective interfaces without compatibility -/
 
 theorem fiberFerrers_of_injective {X Y V : Type*} (R : X → Y → Prop) (I : X → V)
     (hI : Function.Injective I) : FiberFerrers R I := by
@@ -62,9 +61,6 @@ theorem fiberFerrers_of_injective {X Y V : Type*} (R : X → Y → Prop) (I : X 
   cases hI hxx
   exact Or.inl h'
 
-/-- `descent_all_targets_iff_retains_and_compFerrers` needs compatibility: with the identity interface on P4
-(not compatible with any `J`, since reading 1 sees both inside values) every target is
-stably descending, yet a restriction splits P4's component. -/
 theorem P4_id_stable_but_splits :
     (∀ q : Fin 2 → Bool, DescentStable P4 id q) ∧ ¬ CompFerrers P4 := by
   refine ⟨(descent_all_targets_iff_fiberFerrers P4 id).2
@@ -116,7 +112,7 @@ theorem descentStableW_all_iff {X Y V : Type*} (R : X → Y → Prop) (I : X →
     (∀ q : X → Prop, DescentStableW R I q) ↔ FiberCommonValue R I :=
   ⟨commonValue_of_descentStableW, fun h q => descentStableW_of_commonValue h q⟩
 
-/-- Triangle: N(a) = {1,2}, N(b) = {2,3}, N(c) = {1,3} (readings 0,1,2 here). -/
+/-- The triangle: each inside value reads two of the three readings, `{0, 1}`, `{1, 2}` and `{0, 2}`. -/
 def Tri' : Fin 3 → Fin 3 → Prop := fun x y =>
   (x = 0 ∧ y = 0) ∨ (x = 0 ∧ y = 1) ∨ (x = 1 ∧ y = 1) ∨ (x = 1 ∧ y = 2) ∨
   (x = 2 ∧ y = 0) ∨ (x = 2 ∧ y = 2)

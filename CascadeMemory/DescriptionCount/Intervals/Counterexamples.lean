@@ -16,6 +16,7 @@ namespace Cascade.DescriptionCount.Intervals.Counterexamples
 open _root_.Cascade _root_.Cascade.Answer _root_.Cascade.DescriptionCount
 open _root_.Cascade.DescriptionCount.Examples
 open Intervals Realizable
+open _root_.Cascade.Support.Relevance (GraftClosed)
 
 theorem possibleCount_empty_of_not_globalGuard (I : Input) (φ : Fml) (hg : globalGuard I = false) :
     {k | PossibleCount I φ k} = ∅ := by
@@ -46,9 +47,9 @@ theorem chain_flipConnected : FlipConnected chain := by
     | exact Relation.ReflTransGen.refl
     | exact p01 | exact p12 | exact p02 | exact r p01 | exact r p12 | exact r p02
 
-theorem chain_not_graftClosed : ¬ MixClosed chain := by
+theorem chain_not_graftClosed : ¬ GraftClosed chain := by
   intro h
-  have := (mixClosed_iff_graft _).1 h ![false, false] (by simp [chain]) ![true, true] (by simp [chain]) 0
+  have := h ![false, false] (by simp [chain]) ![true, true] (by simp [chain]) 0
   have e : Function.update ![false, false] (0 : Fin 2) ((![true, true] : Fin 2 → Bool) 0) =
       ![true, false] := by
     funext j; fin_cases j <;> rfl
@@ -58,7 +59,7 @@ theorem chain_not_graftClosed : ¬ MixClosed chain := by
   all_goals (have := congrFun h 1; simp at this)
 
 theorem flipConnected_not_imp_graftClosed :
-    ∃ S : Set (Fin 2 → Bool), FlipConnected S ∧ ¬ MixClosed S :=
+    ∃ S : Set (Fin 2 → Bool), FlipConnected S ∧ ¬ GraftClosed S :=
   ⟨chain, chain_flipConnected, chain_not_graftClosed⟩
 
 /-! ### An input whose realizable set is `chain` -/
@@ -134,7 +135,7 @@ theorem realizable_imp : realizable Iimp inGas = chain := by
     · exact ⟨mkW true true, adm_mkW _ _ (by simp), satVec_mkW _ _⟩
 
 theorem imp_flipConnected_not_graftClosed :
-    FlipConnected (realizable Iimp inGas) ∧ ¬ MixClosed (realizable Iimp inGas) ∧
+    FlipConnected (realizable Iimp inGas) ∧ ¬ GraftClosed (realizable Iimp inGas) ∧
       {k | PossibleCount Iimp inGas k}.OrdConnected := by
   rw [realizable_imp]
   refine ⟨chain_flipConnected, chain_not_graftClosed, ?_⟩

@@ -1,12 +1,14 @@
 import CascadeMemory.RankedRuns.Field.Basic
 
 /-!
-# Which explanations some positive report weights make best, when the law itself is graded
+# Which explanations some positive report weights make best under a graded law
 
 Each explanation `h` has a fixed law cost `l h` and violates the reports `V h`; only the report weights vary.
-Under positive natural weights inclusion-minimality trades off against law cost at one unit a report. Under
-positive rational weights the explanations best for some weights are the Pareto-minimal ones of finite law
-cost.
+An explanation of finite law cost is best for some positive natural weights iff every explanation that violates a subset
+of its reports costs the law at least one more for each report saved (`exists_mem_best_gradedRank_iff`). It is best for
+some positive rational weights iff it is Pareto-minimal in violated reports and law cost
+(`exists_mem_best_rational_iff`, where the weights are written `w j / N` and the law cost is multiplied by `N` instead).
+Pareto-minimality is not enough for natural weights (`pareto_not_best_natural`).
 -/
 
 set_option autoImplicit false
@@ -17,7 +19,7 @@ open Set
 
 variable {H J : Type*} [DecidableEq J]
 
-/-- Law cost plus the weights of the violated reports. `addRank` is the case of a law cost `0` or `⊤`. -/
+/-- Law cost plus the weights of the violated reports. -/
 def gradedRank (l : H → ℕ∞) (V : H → Finset J) (w : J → ℕ) (h : H) : ℕ∞ :=
   l h + (∑ j ∈ V h, w j : ℕ)
 
@@ -51,8 +53,6 @@ theorem exists_mem_best_gradedRank_iff (l : H → ℕ∞) (V : H → Finset J) (
       simp only [if_neg hj] at this
       exact le_add_left (by exact_mod_cast (by omega : n + (V h).card ≤ _))
 
-/-- Positive rational weights `w j / N` select what the natural weights `w j` select once the law costs are
-multiplied by the common denominator `N`. -/
 theorem exists_mem_best_rational_iff (l : H → ℕ∞) (V : H → Finset J) (h : H) :
     (∃ (N : ℕ) (w : J → ℕ), 0 < N ∧ (∀ j, 0 < w j) ∧ h ∈ Best (gradedRank (fun h => N * l h) V w)) ↔
       l h < ⊤ ∧ ∀ h', V h' ⊆ V h → l h' ≤ l h → V h' = V h ∧ l h' = l h := by
@@ -82,8 +82,6 @@ theorem exists_mem_best_rational_iff (l : H → ℕ∞) (V : H → Finset J) (h 
         _ = ((V h).card + 1 : ℕ) * (l h + 1) := by rw [mul_add, mul_one]
         _ ≤ _ := by gcongr; exact Order.add_one_le_of_lt hlt
 
-/-- Pareto-minimality is not enough for natural weights: saving one unit of law cost cannot pay for two
-violated reports. -/
 theorem pareto_not_best_natural :
     let l : Bool → ℕ∞ := fun b => if b then 0 else 1
     let V : Bool → Finset (Fin 2) := fun b => if b then Finset.univ else ∅

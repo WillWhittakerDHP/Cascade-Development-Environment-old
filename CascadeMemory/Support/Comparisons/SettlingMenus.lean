@@ -3,17 +3,14 @@ import CascadeMemory.Support.Comparisons.Menus
 /-!
 # Menus compared, and the search for a least one
 
-Over all upper sets of an order one menu separates every pair that another does only by containing it
-(`subset_iff_agree_imp`).  So deletions of exactly one premise, deletions of exactly two and whole-source comparisons
-each separate a pair that another misses (`exact_menus_incomparable`), while deletions of at most two premises separate
-all that deletions of at most one do.
+Over all upper sets of a partial order one menu separates every pair that another does iff it contains it
+(`subset_iff_agree_imp`).  On three premises, deletions of exactly one premise, deletions of exactly two and
+whole-source comparisons are pairwise incomparable (`exact_menus_incomparable`).
 
 A menu settles a decision exactly when it meets, for each pair of rivals decided differently, the set of comparisons
 that separate them (`settles_iff_separates`), so its minimal settling menus are the minimal transversals of those sets
-and there may be several (`settles_UaUb_iff`).  Dropping comparisons one at a time while the rest still settles finds a
-minimal one.  A least one is a least hitting set, and any hypergraph occurs with rivals that are upper sets
-(`settles_nontrivialOr_iff`).  Hitting set is known to be NP-complete, so deciding whether some menu of at most `k`
-comparisons settles is so too when the rivals are listed by their singletons; this is cited, only the reduction is proved.
+and there may be several (`settles_UaUb_iff`).  Every family of nonempty sets occurs, with rivals that are upper sets: a
+menu settles the decision iff its singletons meet each member of the family (`settles_nontrivialOr_iff`).
 -/
 
 set_option autoImplicit false

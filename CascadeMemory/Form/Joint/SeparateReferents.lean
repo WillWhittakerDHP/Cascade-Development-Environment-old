@@ -57,8 +57,8 @@ def ClaimOn (I : Set ℕ) (st : Prop) (c : Claim) : Prop :=
 /-- The candidate referents of the descriptions in `D`. -/
 def cand (J : JInput) (D : Set ℕ) : Set ℕ := {x | ∃ d ∈ D, some x ∈ J.candOf d}
 
-/-- **The input separates `D` from the rest.**  Every clause is about the supplied lists, but for `exist`, which is
-about the completions of the presentation. -/
+/-- The input separates `D` from the rest.  Every clause is about the supplied lists, but for `exist`, which is about
+the completions of the presentation. -/
 structure Separates (J : JInput) (D : Set ℕ) : Prop where
   ref : ∀ d ∉ D, ∀ x, some x ∈ J.candOf d → x ∉ cand J D
   exist : ∀ G, J.pres.Completes G → ∀ x ∈ cand J D, J.pres.Exists G x
@@ -208,7 +208,6 @@ theorem jAdm_mix (h : Separates J D) (hs : J.JAdm s) (hs' : J.JAdm s') : J.JAdm 
     · rw [← hb, H, H]; simpa only [hb] using hs'.typ.2.2.2 e he e' he' hb hg
     · rw [← hb, H, H]; simpa only [hb] using hs.typ.2.2.2 e he e' he' hb hg
 
-/-- **No report on one side bears on the other.** -/
 theorem verdict_unchanged (h : Separates J D) {r : JReport} {q : JQ}
     (hrq : (ClaimOn D False r.claim ∧ JOn J Dᶜ (cand J D)ᶜ True q.pre ∧ JOn J Dᶜ (cand J D)ᶜ True q.body) ∨
       (ClaimOn Dᶜ True r.claim ∧ JOn J D (cand J D) False q.pre ∧ JOn J D (cand J D) False q.body))

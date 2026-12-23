@@ -5,9 +5,10 @@ import CascadeMemory.Support.Relevance.QuestionRelevance
 # Two coordinates that change together
 
 On the family `{00, 11}` no admitted change is a change of one coordinate, so for no criterion is either coordinate
-but-for, though the two jointly can be.  The family does not say what setting one coordinate would do: structural
-equations with the same solutions answer differently.  So an admitted configuration that defeats the criterion is the
-outcome of an intervention only given which changes are interventions.
+but-for (`not_pivotal_correlated`), though the two jointly can be (`minimalCause_correlated`).  Structural equations
+with the same solutions can differ under an intervention: when coordinate `1` copies coordinate `0`, setting coordinate
+`0` carries coordinate `1` along, and when coordinate `0` copies coordinate `1` it leaves it free
+(`correlated_leaves_intervention_open`).
 -/
 
 set_option autoImplicit false
@@ -23,7 +24,6 @@ theorem eq_of_mem_correlated {x y : Fin 2 → Bool} (hx : x ∈ DD) (hy : y ∈ 
   funext j
   fin_cases i <;> fin_cases j <;> simp_all
 
-/-- Hence neither coordinate is `Equipped`, and neither satisfies `CanMatterAt`, on this family. -/
 theorem not_pivotal_correlated (C : Set (Fin 2 → Bool)) (i : Fin 2) (x : Fin 2 → Bool) : ¬ Pivotal DD C i x := by
   rintro ⟨hx, hC, y, hy, h, hn⟩
   exact hn (eq_of_mem_correlated hx hy (h (1 - i) (by omega)) ▸ hC)
@@ -35,9 +35,6 @@ theorem minimalCause_correlated {x : Fin 2 → Bool} (hx : x ∈ DD) : MinimalCa
     obtain ⟨i, -, hi⟩ := Set.exists_of_ssubset hS
     exact hn (eq_of_mem_correlated hx hy (h i hi)).symm
 
-/-- In `F` coordinate `1` copies coordinate `0`, in `G` the reverse; the solutions are the same.  Setting coordinate `0`
-to `true` keeps the other equation: it carries coordinate `1` along in `F` and leaves it free in `G`, as it would if a
-common mechanism drove both. -/
 theorem correlated_leaves_intervention_open :
     let F : (Fin 2 → Bool) → Fin 2 → Bool := fun x _ => x 0
     let G : (Fin 2 → Bool) → Fin 2 → Bool := fun x _ => x 1

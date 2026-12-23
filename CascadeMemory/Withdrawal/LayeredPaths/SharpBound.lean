@@ -1,11 +1,15 @@
 import CascadeMemory.Withdrawal.LayeredPaths.MinimalWithdrawals
 
 /-!
-# B060, item 2: the bound `M n k` is attained, for every `n` and `k`
+# The bound `M n k` is attained for every `n` and every `k ≥ 2`
 
 Each layer has values `a = inl false`, `b = inl true`; internal layers have `k - 2` extra
 values `inr e`. `lo = a`, `ro = b`. All transitions are possible; `x → y` has blocker `∅`
 iff `x = b` or `y = a`, and otherwise the single report `⟨i, x, y⟩` (reports = transitions).
+
+The number of minimal withdrawals is `M n k` for all `n` and `k` (`minimal_encard`).  The hypotheses of the bound
+include that internal layers have at most `k` values.  There are internal layers only for `n ≥ 2`, and as they have at
+least the two values `a` and `b` this then needs `2 ≤ k`; `bound_attained` assumes `2 ≤ k` for every `n`.
 -/
 
 namespace Cascade.Withdrawal.LayeredPaths.SharpBound
@@ -76,7 +80,6 @@ theorem internalCard (hk : 2 ≤ k) : (sharp n k).InternalCardLe k := by
   have : e n k l = k - 2 := by unfold e; rw [if_neg (by omega)]
   omega
 
-/-- Every transition available under `∅` lies on a whole (a path available under `∅`). -/
 theorem local_extends (i : Fin n) (x : Val n k i.castSucc) (y : Val n k i.succ)
     (h : (sharp n k).poss i x y ∧ (sharp n k).B i x y ⊆ ∅) :
     ∃ p : (sharp n k).Path, (sharp n k).Avl ∅ p ∧ p i.castSucc = x ∧ p i.succ = y := by
@@ -180,7 +183,6 @@ lemma agree {R R' : (sharp n k).Path} (h : (sharp n k).blk R' ⊆ (sharp n k).bl
   rw [heq_iff_eq, Prod.mk.injEq] at he
   exact ⟨hm₂, he⟩
 
-/-- Distinct crossings have incomparable blocker sets: inclusion forces equality. -/
 theorem eq_of_blk_subset {R R' : (sharp n k).Path} (hR : R ∈ (sharp n k).cross va vb)
     (hR' : R' ∈ (sharp n k).cross va vb) (h : (sharp n k).blk R' ⊆ (sharp n k).blk R) :
     R' = R := by
@@ -254,12 +256,6 @@ theorem minimal_iff {W : Finset (Rep n k)} :
     have := eq_of_blk_subset hR hR' (hav.2.trans hsub)
     rw [← this]; exact hav.2
 
-/-- Distinct crossings give incomparable minimal withdrawals. -/
-theorem blk_incomparable {R R' : (sharp n k).Path} (hR : R ∈ (sharp n k).cross va vb)
-    (hR' : R' ∈ (sharp n k).cross va vb) (hne : R ≠ R') :
-    ¬ (sharp n k).blk R ⊆ (sharp n k).blk R' :=
-  fun h => hne (eq_of_blk_subset hR' hR h)
-
 lemma card_T (i j l : Fin (n+1)) :
     ((sharp n k).T va vb i j l).card = if l ∈ Ioo i j then k - 2 else 1 := by
   unfold Layered.T
@@ -303,8 +299,6 @@ theorem card_cross : ((sharp n k).cross va vb).card = M n k := by
       ((b2 x.2).1 ((b1 x.2).2 le_rfl))
     exact Prod.ext e1 e2
 
-/-- The minimal withdrawals of the sharp structure are exactly the blocker sets of its
-crossings (the count is `minimal_encard`). -/
 theorem minimal_set_eq :
     {W : Finset (Rep n k) | Minimal (sharp n k).Avail W} =
       ↑(((sharp n k).cross va vb).image (sharp n k).blk) := by
@@ -314,18 +308,11 @@ theorem minimal_set_eq :
   · rintro ⟨R, hR, rfl⟩; exact ⟨R, hR, rfl⟩
   · rintro ⟨R, hR, rfl⟩; exact ⟨R, hR, rfl⟩
 
-/-- **Sharpness.** The sharp structure has exactly `M n k` minimal withdrawals (all `n`, `k`). -/
 theorem minimal_encard : {W : Finset (Rep n k) | Minimal (sharp n k).Avail W}.encard = M n k := by
   rw [minimal_set_eq, Set.encard_coe_eq_coe_finsetCard, card_image_of_injOn, card_cross]
   intro R hR R' hR' h
   exact eq_of_blk_subset hR' hR (le_of_eq h)
 
-theorem minimal_ncard : {W : Finset (Rep n k) | Minimal (sharp n k).Avail W}.ncard = M n k := by
-  rw [minimal_set_eq, Set.ncard_coe_finset, card_image_of_injOn, card_cross]
-  intro R hR R' hR' h
-  exact eq_of_blk_subset hR' hR (le_of_eq h)
-
-/-- The general upper bound applied to the sharp structure is attained. -/
 theorem bound_attained (hk : 2 ≤ k) :
     (sharp n k).InternalCardLe k ∧ (sharp n k).H1 ∧ (sharp n k).H2 ∧ ¬ (sharp n k).Avail ∅ ∧
       {W : Finset (Rep n k) | Minimal (sharp n k).Avail W}.encard = M n k :=

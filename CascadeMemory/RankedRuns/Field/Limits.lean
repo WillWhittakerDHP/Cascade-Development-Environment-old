@@ -2,17 +2,13 @@ import CascadeMemory.RankedRuns.Field.SharedFaults
 import CascadeMemory.RankedRuns.Field.Basic
 
 /-!
-# Critique of zpz4dg2q (B028 critic-1)
+# Copied reports about the past, and joint fibre minima
 
-1. Copies that report the *past* can reverse the *present*. Against the card's §5 sentence
-   "Copying reverses the diagnosis, and reverses the present only when the copies report the
-   present": layout E (two copies of 'open at 0', one 'shut at 1'), but with change dear (5)
-   and the later report cheap to reject (3). Independent sources settle the present 'open'
-   (later report wrong); a shared source settles it 'shut' (shared fault).
-
-2. The joint `(q, r)` min-marginal is sufficient for revisions inspecting `r`
-   (`field_add_eq_of_joint`) but not necessary: two rankings with different joint marginals
-   whose revised `q`-fields agree for every penalty `ρ`.
+* `past_copies_reverse_present`: two reports say "open at 0" and one says "shut at 1"; a change costs `5` and the later
+  report `3` to reject. If the earlier reports are independent, each costing `2`, the present is settled as open; if
+  they share one source, whose fault costs `2`, it is settled as shut.
+* `joint_not_necessary`: two rankings with different joint `(q, r)` fibre minima can have revised `q`-fields that agree
+  for every penalty `ρ` on `r`. Equal joint fibre minima suffice for that (`field_add_eq_of_joint`).
 -/
 
 namespace Cascade.RankedRuns.Field
@@ -29,7 +25,6 @@ def indepE' : Finset (Fin 3) → ℕ∞ := additive ![2, 2, 3]
 /-- Copy: the two earlier reports share one source (fault 2); the later report costs 3. -/
 def copyE' : Finset (Fin 3) → ℕ∞ := copyCost (![0, 0, 1] : Fin 3 → Fin 2) ![2, 3]
 
-/-- **Past-reporting copies reverse the present.** -/
 theorem past_copies_reverse_present :
     Settled (dropCost vlaw5 indepE' honE) Prod.fst (true, true) ∧
     Settled (dropCost vlaw5 copyE' honE) Prod.fst (false, false) ∧
@@ -83,6 +78,3 @@ theorem joint_not_necessary :
 end Limits
 
 end Cascade.RankedRuns.Field
-
-#print axioms Cascade.RankedRuns.Field.Limits.past_copies_reverse_present
-#print axioms Cascade.RankedRuns.Field.Limits.joint_not_necessary

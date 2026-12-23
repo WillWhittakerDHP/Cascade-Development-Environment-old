@@ -3,15 +3,15 @@ import CascadeMemory.Sufficiency.PointDetermination.FixedImageLadder
 /-!
 # What an observation leaves of a question
 
-Each outcome of an observation leaves a set of answers, `fibreField Γ obs q`.  A coarser reading `r` of the outcomes loses
-nothing about the question exactly when it keeps apart the realized outcomes that leave different sets
-(`field_kept_iff`), so the partition of the realized outcomes by the answers they leave is the coarsest that loses nothing.
-It is the possibilistic analogue of a minimal sufficient statistic, and no more than an analogue: the statistical notion
-needs a parametric family of measures and conditional distributions, which are absent here.
+Each outcome of an observation leaves a set of answers, `fibreField Γ obs q`.  A coarser reading `r` of the outcomes
+loses nothing about the question exactly when it keeps apart the realized outcomes that leave different sets
+(`field_kept_iff`), so the partition of the realized outcomes by the answers they leave is the coarsest that loses
+nothing.
 
-Resolving and restating ask for more.  The partition restates the question exactly when the observation resolves it, that
-is, when every realized outcome leaves one answer (`resolves_iff_restates_field`); otherwise an observation can be its own
-coarsest lossless reading and not resolve the question (`lossless_not_resolves`).
+That partition restates the question exactly when the observation resolves it (`resolves_iff_restates_field`).  The
+observation itself restates the question exactly when it resolves it and distinct realized outcomes leave distinct sets
+(`restates_iff_injOn_field`).  An observation can be its own coarsest lossless reading and not resolve the question
+(`lossless_not_resolves`).
 -/
 
 set_option autoImplicit false

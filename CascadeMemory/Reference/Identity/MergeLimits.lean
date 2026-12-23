@@ -3,13 +3,12 @@ import CascadeMemory.Reference.Identity.UndoingMerges
 /-!
 # Two limits of rewriting a record
 
-If the cases are restricted beforehand to a base `Γ`, the family of the rewritten record is the preimage of the old one
-for every record exactly when its own base is the preimage of `Γ` (`merged_base_iff`).  So `Γ` itself serves after the
-rewriting only if a case is in it exactly when its reading through `ρ` is.
+If the cases are restricted beforehand to a base `Γ`, the family of the rewritten record is the preimage of the old
+one for every record exactly when its own base is the preimage of `Γ` (`merged_base_iff`).
 
-A merge can credit a source with more than it said (`merge_misattributes`), and it can make a later split impossible.
-The first happens to a single record, whose split is no problem as long as no other record has the same rewriting.  The
-second can happen while everything about what excludes α's presence stays as it was (`no_split_with_same_support`).
+Two records that differ in whether the plan's claim is about α or about β can have one rewriting and different
+families, while in both and in the rewriting the accepted sets that exclude α's presence are those containing source
+`1` (`no_split_with_same_support`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +26,6 @@ theorem merged_base_iff (ρ : H → H) (Γ Γ' : Set (Case H K)) :
   refine ⟨fun h => ?_, fun h Q acc => by rw [h, Set.preimage_inter]⟩
   simpa [famD, Support.fam] using h [] ∅
 
-/-- The two records differ in whether the plan's claim was made about α or about β. -/
 theorem no_split_with_same_support :
     ∃ Q Q' : List E, mergeQ βtoα Q = mergeQ βtoα Q' ∧ famD deRe Q noId ≠ famD deRe Q' noId ∧
       ∀ R ∈ [Q, Q', mergeQ βtoα Q], ∀ T, Support.Excludes Set.univ (premD deRe R) presentα {true} T ↔ 1 ∈ T := by

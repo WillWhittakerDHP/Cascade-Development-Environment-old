@@ -4,8 +4,8 @@ import Form.JointPotential
 /-!
 # Possible, forced and determined as existential and universal extensions
 
-For `e : O → E` and `P : O → Prop`, `extE x := ∃ o, e o = x ∧ P o` and `extA x := ∀ o, e o = x → P o`.  Several notions
-about readings and fields are these two extensions along a view map.
+For `e : O → E` and `P : O → Prop`, `extE x := ∃ o, e o = x ∧ P o` and `extA x := ∀ o, e o = x → P o`.  The
+following notions about readings and fields are these two extensions along a view map.
 
 * Meanings: the view map is the projection of the **contract graph** `{(x, σ) // within x σ}` to the
   member; unrealized values are members with an empty contract; `Possible a` and `Forced a` are the
@@ -18,10 +18,11 @@ about readings and fields are these two extensions along a view map.
   (`extends_iff_between`, in `ExtensionBounds`).
 * `Pointwise` is fibre constancy and gives `extE → extA` on the stratum (`pointwise_extE_extA`), so an answer possible
   at a member is forced at that very member.
-* Admissibility: the joint potential-admission stratum is `extE` of `AdmUnder`
+* Admissibility: the joint potential-admission stratum is `extE` of `AdmUnder` along the map that forgets the reading
   (`potential_iff_extE`).
 * Absence and determination: `Field.Determined` is `extA` **plus realization** (`determined_iff`),
-  and differs from bare `extA` exactly on the unrealized (empty) fibre (`determined_ne_extA`).
+  and differs from bare `extA` exactly on the unrealized (empty) fibre: over the empty family `extA` holds and nothing
+  is determined (`determined_ne_extA`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +40,7 @@ variable {X Sig A : Type}
 def Gr (S : Space X Sig A) := {p : X × Sig // S.within p.1 p.2}
 /-- Its view map: forget the reading. -/
 def eG (S : Space X Sig A) : Gr S → X := fun p => p.1.1
-/-- "Under this reading the constraints hold and the answer is `a`". -/
+/-- Under this reading the constraints hold and the answer is `a`. -/
 def Pa (S : Space X Sig A) (a : A) : Gr S → Prop := fun p => S.cons p.1.1 p.1.2 ∧ S.ans p.1.1 p.1.2 = a
 
 theorem extE_iff (S : Space X Sig A) (a : A) (x : X) :
@@ -58,20 +59,16 @@ theorem extA_iff (S : Space X Sig A) (a : A) (x : X) :
   · rintro h ⟨⟨y, σ⟩, hw⟩ rfl
     exact h σ hw
 
-/-- **Possible is the stratum-existential of `extE`.** -/
 theorem possible_iff_extE (S : Space X Sig A) (a : A) :
     S.Possible a ↔ ∃ x, S.base x ∧ extE (eG S) (Pa S a) x := by
   simp only [extE_iff]
   rfl
 
-/-- **Forced is the stratum-existential of `extA`.** -/
 theorem forced_iff_extA (S : Space X Sig A) (a : A) :
     S.Forced a ↔ ∃ x, S.base x ∧ extA (eG S) (Pa S a) x := by
   simp only [extA_iff]
   rfl
 
-/-- **A relative reading lies between `extA` and `extE` on every stratum member** (sections of the
-view map). -/
 theorem section_between (S : Space X Sig A) {M : X → Sig} (hM : S.Relative M) {x : X}
     (hb : S.base x) (a : A) :
     (extA (eG S) (Pa S a) x → S.cons x (M x) ∧ S.ans x (M x) = a) ∧
@@ -92,8 +89,6 @@ end Readings
 section Admission
 open Form.Joint
 
-/-- **The joint potential-admission stratum is `extE` of admission under a reading** (view map:
-forget the reading; every fibre is realized because readings are unrestricted). -/
 theorem potential_iff_extE (J : JInput) (s : JSit) :
     J.Potential s ↔ extE (Prod.fst : JSit × (String → List Nat → Prop) → JSit)
       (fun p => J.AdmUnder p.1 p.2) s := by
@@ -111,7 +106,6 @@ section Determination
 open Cascade.Answer
 variable {M A : Type}
 
-/-- **Determination is `extA` plus realization**, with the view map `Γ → Unit`. -/
 theorem determined_iff (Γ : Set M) (q : M → A) (a : A) :
     Field.Determined Γ q a ↔
       (∃ o : Γ, (fun _ => ()) o = ()) ∧ extA (fun _ : Γ => ()) (fun o => q o.1 = a) () := by
@@ -121,8 +115,6 @@ theorem determined_iff (Γ : Set M) (q : M → A) (a : A) :
   · rintro ⟨⟨⟨m, hm⟩, -⟩, h⟩
     exact ⟨⟨m, hm⟩, fun m hm => h ⟨m, hm⟩ rfl⟩
 
-/-- **On the unrealized fibre Cascade departs from `extA`**: over the empty family `extA` holds
-while nothing is determined ("no vacuous certainty"). -/
 theorem determined_ne_extA :
     extA (fun _ : (∅ : Set Unit) => ()) (fun o => (fun _ : Unit => ()) o.1 = ()) () ∧
       ¬ Field.Determined (∅ : Set Unit) (fun _ => ()) () := by

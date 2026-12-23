@@ -1,14 +1,18 @@
 import CascadeMemory.Standin.HiddenRoutes.ExactCap
 
-/-! # Examples for the exact hidden-member cap
+/-!
+# Examples for the exact hidden-slot cap
 
-* `Chain3` — sharpness: ports 0 and 3, hidden internal slots 1, 2, chain 0→1→2→3, ℓ = 3.
-  The least cap for the route question `[0] → [3]` is exactly 2 = ℓ - 1 above
-  `hiddenCount (forced p) = 0`.
-* `KnownForced` — a known edge 0→4 forces hidden slot 4 into every completion, so the least
-  cap is 3, one more than the two internal route slots.
-* `TwoTargets` — two questions each possible under cap 1 that no single cap-1 completion serves
-  together; cap 2 serves both (the installation pattern {a}, {b}, {a, b}).
+* `Chain3`: on the chain `0 → 1 → 2 → 3` with hidden slots 1 and 2 the least cap for a route from 0 to 3 within 3 steps
+  is 2, and no hidden slot is forced (`Chain3.least_cap`, `Chain3.hiddenCount_forced`).
+* `KnownForced`: with a known edge `0 → 4` to a further hidden slot, which is then in every completion, the least cap is
+  3 (`KnownForced.least_cap`), one more than the hidden count of the route's internal slots
+  (`KnownForced.internal_count`).
+* `TwoTargets`: two questions each possible under cap 1 (`TwoTargets.each_cap1`), which no completion within cap 1
+  serves together (`TwoTargets.not_shared_cap1`) and one within cap 2 does (`TwoTargets.shared_cap2`).
+* `ChainGeneral`: for every `ℓ ≥ 1`, on the chain `0 → 1 → … → ℓ` with hidden internal slots, the least cap for a route
+  from 0 to `ℓ` within `ℓ` steps is `ℓ - 1`, and no hidden slot is forced (`ChainGeneral.least_cap`,
+  `ChainGeneral.hiddenCount_forced`).
 -/
 
 namespace Cascade.Standin.HiddenRoutes.ExactCap.Examples
@@ -34,7 +38,6 @@ theorem route : RouteSlots 4 3 [0] [3] p.hiN [0, 1, 2, 3] :=
     VWalk.cons (ge 0 1) (by decide) rfl rfl (VWalk.cons (ge 1 2) (by decide) rfl rfl
       (VWalk.cons (ge 2 3) (by decide) rfl rfl (VWalk.nil 3)))⟩
 
-/-- **Sharpness at ℓ = 3.** Yes is possible under the cap exactly when the cap is at least 2. -/
 theorem least_cap (cap : Nat) :
     (∃ c ∈ capped p hidden cap, ULinkQ 4 3 [0] [3] c.2) ↔ 2 ≤ cap := by
   constructor
@@ -63,7 +66,6 @@ theorem least_cap (cap : Nat) :
     have : hiddenCount hidden (forced p ++ [0, 1, 2, 3]) = 2 := by decide
     omega
 
-/-- The least cap equals `hiddenCount hidden (forced p) + (ℓ - 1) = 0 + 2`. -/
 theorem leastCap_eq (h : ULinkQ 4 3 [0] [3] p.hiN) : leastCap p hidden 3 [0] [3] h = 2 := by
   have e := fun cap =>
     (capped_yes_iff_leastCap p hidden (by decide) h cap).symm.trans (least_cap cap)
@@ -83,7 +85,6 @@ theorem forced_eq : forced p = [0, 3, 0, 4] := by decide
 
 theorem hiddenCount_forced : hiddenCount hidden (forced p) = 1 := by decide
 
-/-- The hidden slot 4, an endpoint of a known edge, is present in every completion. -/
 theorem four_in_every (c : List (Fin 5) × List GEdge) (hc : c ∈ p.Γ) : (4 : Fin 5) ∈ c.1 :=
   forced_mem p hc 4 (by decide)
 
@@ -92,10 +93,8 @@ theorem route : RouteSlots 5 3 [0] [3] p.hiN [0, 1, 2, 3] :=
     VWalk.cons (ge 0 1) (by decide) rfl rfl (VWalk.cons (ge 1 2) (by decide) rfl rfl
       (VWalk.cons (ge 2 3) (by decide) rfl rfl (VWalk.nil 3)))⟩
 
-/-- The route's own internal slots carry hidden count 2 ... -/
 theorem internal_count : hiddenCount hidden ([1, 2] : List (Fin 5)) = 2 := by decide
 
-/-- ... but the least cap is 3: the forced hidden slot 4 counts too. -/
 theorem least_cap (cap : Nat) :
     (∃ c ∈ capped p hidden cap, ULinkQ 5 3 [0] [3] c.2) ↔ 3 ≤ cap := by
   constructor
@@ -125,7 +124,6 @@ theorem least_cap (cap : Nat) :
     have : hiddenCount hidden (forced p ++ [0, 1, 2, 3]) = 3 := by decide
     omega
 
-/-- In particular the internal-slot count 2 is not a sufficient cap. -/
 theorem internal_count_insufficient : ¬ ∃ c ∈ capped p hidden 2, ULinkQ 5 3 [0] [3] c.2 :=
   fun h => absurd ((least_cap 2).mp h) (by decide)
 
@@ -149,14 +147,12 @@ theorem route2 : RouteSlots 5 2 [0] [4] p.hiN [0, 2, 4] :=
     VWalk.cons (ge 0 2) (by decide) rfl rfl (VWalk.cons (ge 2 4) (by decide) rfl rfl
       (VWalk.nil 4))⟩
 
-/-- Each question alone is possibly yes under cap 1. -/
 theorem each_cap1 :
     (∃ c ∈ capped p hidden 1, ULinkQ 5 2 [0] [3] c.2) ∧
       (∃ c ∈ capped p hidden 1, ULinkQ 5 2 [0] [4] c.2) :=
   ⟨(capped_yes_iff p hidden 1 2 [0] [3]).mpr ⟨by decide, _, route1, by decide⟩,
     (capped_yes_iff p hidden 1 2 [0] [4]).mpr ⟨by decide, _, route2, by decide⟩⟩
 
-/-- No single cap-1 completion answers yes to both. -/
 theorem not_shared_cap1 :
     ¬ ∃ c ∈ capped p hidden 1, ULinkQ 5 2 [0] [3] c.2 ∧ ULinkQ 5 2 [0] [4] c.2 := by
   rintro ⟨c, ⟨hc, hcap⟩, hq1, hq2⟩
@@ -181,7 +177,6 @@ theorem not_shared_cap1 :
   have h12 : hiddenCount hidden ([1, 2] : List (Fin 5)) = 2 := by decide
   omega
 
-/-- Cap 2 serves both, by the union completion of the two walks. -/
 theorem shared_cap2 :
     ∃ c ∈ capped p hidden 2, ULinkQ 5 2 [0] [3] c.2 ∧ ULinkQ 5 2 [0] [4] c.2 := by
   refine ⟨slotCompletion p ([0, 1, 3] ++ [0, 2, 4]),
@@ -191,8 +186,6 @@ theorem shared_cap2 :
 
 end TwoTargets
 
-/-- In a graph whose every edge steps from `i` to `i + 1`, a walk from `a` entering `vs` ends at
-`a + |vs|` and visits `a + j` for every `1 ≤ j ≤ |vs|`. -/
 theorem chain_walk {n : Nat} {es : List GEdge} (hs : ∀ e ∈ es, e.dst = e.src + 1)
     {a z : Fin n} {vs : List (Fin n)} (w : VWalk n es a vs z) :
     z.val = a.val + vs.length ∧ ∀ j, 1 ≤ j → j ≤ vs.length → ∃ u ∈ vs, u.val = a.val + j := by
@@ -211,7 +204,7 @@ theorem chain_walk {n : Nat} {es : List GEdge} (hs : ∀ e ∈ es, e.dst = e.src
     · obtain ⟨u, hu, hu'⟩ := hin (j - 1) (by omega) (by omega)
       exact ⟨u, List.mem_cons_of_mem _ hu, by omega⟩
 
-/-! ## Sharpness for every ℓ ≥ 1 -/
+/-! ## Chains of every length ℓ ≥ 1 -/
 
 namespace ChainGeneral
 
@@ -293,8 +286,6 @@ theorem hiddenCount_forced (ℓ : Nat) : hiddenCount (hidden ℓ) (forced (p ℓ
   · simp at hh
   · simp at hh
 
-/-- **Sharpness for every ℓ ≥ 1.** The least cap for the route question `[0] → [ℓ]` within `ℓ`
-steps is exactly `ℓ - 1`, i.e. `hiddenCount (forced p) + (ℓ - 1)` with the forced count 0. -/
 theorem least_cap {ℓ : Nat} (hℓ : 1 ≤ ℓ) (cap : Nat) :
     (∃ c ∈ capped (p ℓ) (hidden ℓ) cap, ULinkQ (ℓ + 1) ℓ [0] [Fin.last ℓ] c.2) ↔
       ℓ - 1 ≤ cap := by

@@ -1,16 +1,14 @@
 import CascadeMemory.Observation.Calibration.Shift
 
 /-!
-# Misread all along, or changed at a date
+# A constant error, and an error that changes at a date
 
-An instrument now has error `b`.  Either it always had, or its error was another, `a`, before `τ` and `b` from `τ` on
-(`changedAt τ a b`).  The accounts re-read the record made at `t` differently exactly when `t < τ`
-(`reread_eq_iff`), so the first revises every earlier record and the second only those from `τ` on.
+The error is `b` throughout, or it is `a` before `τ` and `b` from `τ` on (`changedAt τ a b`).  Throughout, `a ≠ b`.
+The two laws correct the reading made at `t` differently exactly when `t < τ` (`reread_eq_iff`).
 
-Controls of known value, read at the dates in `C`, separate these two accounts iff one of them is before `τ`
-(`fits_present_law_iff`): a control from `τ` on serves only to establish the present error.  When neither error is given,
-showing a change at `τ` takes a control on each side of it (`fits_constant_law_iff`).  What a control shows holds at
-other dates only by the premise that the error was constant between them and it, which `changedAt` has built in.
+Readings of known values at the dates in `C` fit both laws iff no date in `C` is before `τ` (`fits_present_law_iff`).
+They fit the changed law and some constant error iff the dates in `C` all lie before `τ` or all from `τ` on
+(`fits_constant_law_iff`).
 -/
 
 set_option autoImplicit false

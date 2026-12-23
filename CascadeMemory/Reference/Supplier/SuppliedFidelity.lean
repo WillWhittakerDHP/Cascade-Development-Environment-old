@@ -11,7 +11,7 @@ when changing the supplier there alone can change what the situation contributes
 determining the contribution, and each has a relevant key and a bearer that the situation refers to
 (`isLeast_essentialAt`, `essentialAt_mem`).  Given lower and upper bounds on the relations, a supplier within them at
 the essential pairs has the verdict of every such choice of suppliers, situation by situation, exactly when each
-possible answer is forced (`adequate_iff_forced`).  What justifies the bounds is not addressed.
+possible answer is forced (`adequate_iff_forced`).
 -/
 
 set_option autoImplicit false

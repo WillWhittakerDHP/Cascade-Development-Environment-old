@@ -4,30 +4,18 @@ import CascadeMemory.Observation.Filtering.BayesSupport
 /-!
 # When filtered weights are a posterior, and what a support leaves out
 
-With normalized weights the factorized joint law of states and readings is a law (`sum_pathLaw`), and the filter
-computes its marginal for the readings obtained (`bayes_eq_sum_paths`), so nonzero filtered weights, divided by their
-total, are the conditional law of the present state.  Unnormalized likelihoods need not belong to any law
-(`unnormalized_likelihood_no_law`).  The factorization is an assumption about dependence.  A copied report and an
-independent one leave the same support and require different posteriors (`copy_vs_independent_posterior`), and equal
-posteriors can part when one source is withdrawn or corrected (`source_revision_not_from_posterior`).
+With normalized weights the factorized joint law of states and readings is a law (`sum_pathLaw`), and the filtered
+weight of a state is the joint weight of the readings with the paths that end there (`bayes_eq_sum_paths`).  The weights
+that an unnormalized likelihood gives need not be the posteriors of any joint law with the same prior
+(`unnormalized_likelihood_no_law`).
 
-## What separates estimates from verdicts
+Under a fair prior, a copied report and an independent one with the same law leave the same support, and two positive
+reports give the posteriors `9/10` and `81/82` (`copy_vs_independent_posterior`).  The posterior does not determine the
+posterior after one source is withdrawn or corrected (`source_revision_not_from_posterior`).
 
-Verdicts are read on the support and estimates on the weights, so the separations sort as follows.
-
-* **Change of weight, support fixed.**  An independent report in place of a copy moves the posterior and no verdict
-  (`copy_vs_independent_posterior`).  An update by a positive likelihood changes no verdict, whether or not it moves the
-  posterior (`positive_likelihood_support`).
-* **Change of support.**  A changed verdict needs one.  An update can settle an open question iff its likelihood
-  vanishes at a possible case (`update_never_settles_iff`).  Putting an outer bound in place of the support can lose a
-  verdict (`outer_inconclusive`).
-* **Restriction of the estimator class.**  The conditional mean and the best affine estimate differ under one law, with
-  weights and support fixed (`kalman_correction`).
-* **None of these.**  An average of possible states need not be a possible state (`estimate_outside_family`): the
-  estimate ranges over all values, the verdict over the possible ones.  Withdrawing or correcting a source
-  separates records whose weights and support agree (`source_revision_not_from_posterior`).
-
-This sorts the separations named here; it is not a proof that every separation falls under one of these headings.
+Passing from a family with at least two cases to a nonempty one turns no underdetermined question into a determined
+one iff no case is dropped (`never_settles_iff_subset`).  For an update of weights that is the condition that the
+likelihood vanishes at no possible case (`update_never_settles_iff`).
 -/
 
 set_option autoImplicit false
@@ -59,7 +47,6 @@ theorem pathLaw_snoc (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ :
   simp only [pathLaw, Fin.prod_univ_castSucc (n := k), Fin.succ_last, Fin.snoc_last, ← Fin.castSucc_succ, h0,
     Fin.snoc_castSucc, mul_assoc]
 
-/-- The filtered weight of `m` is the joint weight of the readings with the paths now at `m`. -/
 theorem bayes_eq_sum_paths [DecidableEq M] (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ : M → ℝ≥0) (y : ℕ → O) (k : ℕ)
     (m : M) :
     bayes T L p₀ y k m =
@@ -99,8 +86,6 @@ theorem sum_pathLaw [Fintype O] (T : M → M → ℝ≥0) (L : M → O → ℝ�
 /-- The likelihood `1` at `true` and `1/2` at `false`, whatever is read. -/
 noncomputable def lopsided (m _ : Bool) : ℝ≥0 := if m then 1 else 1 / 2
 
-/-- Updating the fair prior by `lopsided` gives weights that no joint law with that prior has as its posteriors:
-their average over the readings is not the prior. -/
 theorem unnormalized_likelihood_no_law :
     ¬ ∃ J : Bool → Bool → ℝ≥0, (∀ m, ∑ o, J m o = 1 / 2) ∧
       ∀ m o, J m o = normalized (update lopsided o fun _ => 1 / 2) m * ∑ m', J m' o := by
@@ -123,9 +108,6 @@ noncomputable def report (m r : Bool) : ℝ≥0 := if r = m then 9 / 10 else 1 /
 noncomputable def twoReports (copy : Bool) (m r r' : Bool) : ℝ≥0 :=
   1 / 2 * report m r * if copy then (if r' = r then 1 else 0) else report m r'
 
-/-- The second report alone has the same law in both cases, and two positive reports leave both hypotheses possible.  The
-copy leaves the posterior of one report, `9/10`; the independent report raises it to `81/82`, which is what updating
-twice gives. -/
 theorem copy_vs_independent_posterior :
     (∀ c m r', ∑ r, twoReports c m r r' = 1 / 2 * report m r') ∧
     (∀ c, supp (fun m => twoReports c m true true) = Set.univ) ∧
@@ -145,7 +127,6 @@ theorem copy_vs_independent_posterior :
 /-- Weights from two independent sources under a fair prior, where `none` is a source that is silent or withdrawn. -/
 noncomputable def fromSources (s : Bool → Option Bool) (m : Bool) : ℝ≥0 := ∏ i, (s i).elim 1 (report m)
 
-/-- Withdrawing the first source's report (`r = none`), or correcting it to `r`, is not a function of the posterior. -/
 theorem source_revision_not_from_posterior (r : Option Bool) :
     ¬ ∃ F : (Bool → ℝ≥0) → Bool → ℝ≥0, ∀ s,
       normalized (fromSources (Function.update s true r)) = F (normalized (fromSources s)) := by
@@ -163,8 +144,6 @@ theorem source_revision_not_from_posterior (r : Option Bool) :
 /-! ## Grades and underdetermination -/
 
 omit [Fintype M] in
-/-- Let `Γ` have two cases and `Γ'` one.  Passing from `Γ` to `Γ'` turns no underdetermined question into a determined
-one iff no case is dropped. -/
 theorem never_settles_iff_subset {Γ Γ' : Set M} (h : Γ.Nontrivial) (h' : Γ'.Nonempty) :
     (∀ (q : M → Prop) (a : Prop), Field.Underdetermined Γ q → ¬ Field.Determined Γ' q a) ↔ Γ ⊆ Γ' := by
   constructor
@@ -177,8 +156,6 @@ theorem never_settles_iff_subset {Γ Γ' : Set M} (h : Γ.Nontrivial) (h' : Γ'.
     exact hne ((hd m (H hm)).trans (hd m' (H hm')).symm)
 
 omit [Fintype M] in
-/-- Read verdicts on the support, and let two cases be possible before the update and one after it.  The update settles
-nothing that was open iff its likelihood excludes no possible case. -/
 theorem update_never_settles_iff (L : M → O → ℝ≥0) (y : O) {p : M → ℝ≥0} (h : (supp p).Nontrivial)
     (h' : (supp (update L y p)).Nonempty) :
     (∀ (q : M → Prop) (a : Prop), Field.Underdetermined (supp p) q →

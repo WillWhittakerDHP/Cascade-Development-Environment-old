@@ -2,18 +2,11 @@ import CascadeMemory.DutyAssignment.Services.WarrantedComparisonLimits
 import Mathlib.Logic.Relation
 
 /-!
-# What can fix a correspondence before the comparison it serves
+# Correspondences fixed by anchors and operations
 
-A correspondence chosen to make answers agree tests only the partitions
-(`Limits.restates_iff_injective_correspondence`).  Grounds that mention no answers can fix one: known images of some
-anchors, and operations with which the correspondence has to commute.  Whatever the operations on the other side, at
-most one correspondence meets both iff every element is reached from an anchor by the operations
-(`anchored_unique_iff`).  Whether that one preserves the answers is then a question of fact.  Other supplied laws can
-exclude correspondences as well; no list of admissible grounds is claimed.
-
-In the crossed family each coordinate settles the other, and each is open only because the pair is fixed up to the swap
-(`crossed_restates`).  With no coupling the plan leaves the installation open even when it is known
-(`Reference.Kinds.SuppliedMeaning.drawing_alone_leaves_installation_open`).
+A correspondence that has known images on a set `S` of anchors and commutes with given operations is unique, whatever
+the operations on the other side, iff every element is reached from an anchor by the operations
+(`anchored_unique_iff`).  In the crossed family each coordinate restates the other (`crossed_restates`).
 -/
 
 set_option autoImplicit false

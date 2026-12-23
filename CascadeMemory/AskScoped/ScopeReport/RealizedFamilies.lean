@@ -11,7 +11,6 @@ sentence as each premise (`relational_verdict`, `supplied_verdict`).  For suppli
 variables, so the state budget of the default policy always suffices (`supplied_reply`).  A scope report is a
 function of finitely many replies (`askScoped_congr`), so in both settings these questions have the same report
 whenever their families agree on the premise sets the report runs (`relational_report`, `supplied_report`).
-Neither setting restricts the upward-closed families that share one report.
 -/
 
 set_option autoImplicit false

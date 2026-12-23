@@ -5,8 +5,9 @@ import CascadeMemory.Form.Glue.Windows.Examples
 # Join gluing on the Boolean triangle
 
 For each set `S` of Boolean triples with the readings `xy`, `yz`, `xz`, every attainable join-consistent family is
-realized iff the readings can be eliminated one by one, iff one of them is injective on `S`; this holds for 131 of
-the 256 sets.  On ternary values the first can hold without the others (`Examples.NoEar`).
+realized iff the readings can be eliminated one by one, iff one of them is injective on `S` (`glues_iff_eliminable`);
+this holds for 131 of the 256 sets (`ncard_eliminable`).  On ternary values the first can hold without the second
+(`Examples.NoEar`).
 -/
 
 set_option autoImplicit false

@@ -1,33 +1,29 @@
 import CascadeMemory.Form.Graph.Certificates.CutsAndBundlesLimits
+import CascadeMemory.Settling.Obstructions.MonotoneHardness
 
 /-!
 # Forbidden bundles: maximal installations, simple paths, forbidden pairs
 
 The maximal installations between known edges and a pool containing them are the pool minus a minimal set
-of optional edges that meets every bundle lying in the pool. A single bundle in the pool with two optional
-edges therefore leaves no greatest installation, and the installations are not an interval.
-The walk criteria hold with simple paths, and with a cap on the number of optional edges. A walk avoiding forbidden
-pairs of vertices is an installation avoiding forbidden pairs of edges in the network with every vertex split, and
-splitting keeps a network acyclic, so possible reach under two-edge bundles is NP-complete given the cited hardness of
-the vertex problem. The profile at every set of available sources is exactly what endpoint answers need through
-acceptances and changes of source. A constraint containing another that rests on at least the same sources is
-redundant.
+of optional edges that meets every bundle lying in the pool (`maximal_between_iff`). A single bundle in the pool with
+two optional edges therefore leaves no greatest installation (`not_isGreatest_between`), and the installations are not
+an interval (`between_ne_Icc`). For finitely many pairwise disjoint finite bundles of optional edges in the pool, the
+number of maximal installations is the product of the sizes of the bundles, so `2 ^ n` for `n` pairs
+(`ncard_maximal_between_of_disjoint`). A list of installations answers every monotone question about a finite family iff
+each listed one lies in a member and every maximal member is listed (`monotone_test_exact_iff`).
 
-Possible reach is polynomial in these cases, also with known edges `K`.
-* No bundles, with a cap on the optional edges: a shortest path in the pool with weight 0 on `K` and 1 elsewhere.
-* A fixed number of finite bundles: delete from the pool one edge outside `K` of each bundle lying in it, in every
-  way; with a cap, a shortest path after each deletion.
-* A finite chain of bundles: its least member decides alone (`models_insert_of_subset`).
-* Pairs that do not cross along an order of an acyclic pool, nested pairs among them: a table over pairs of ends
-  (`SafeRoute`).
+The walk criteria hold with simple paths, and with a cap on the number of optional edges
+(`exists_capped_reach_iff_simple`). A walk avoiding forbidden pairs of vertices is an installation avoiding forbidden
+pairs of edges in the network with every vertex split (`exists_avoiding_pairs_iff_splitPool`); pairs without a common
+vertex give disjoint pairs of edges (`disjoint_through_iff`), and splitting keeps a network acyclic
+(`splitPool_acyclic`). When steps go up in a linear order and no two forbidden pairs cross, a safe route
+is characterized by safe routes between other ends (`safeRoute_iff_of_no_partner`, `safeRoute_iff_of_partner`).
+`safeRoute_hard` states that finding one is NP-hard in general, even if no forbidden pair lies inside another (Kováč)
+and no two of them share a vertex.
 
-Without a cap, a fixed number of bundles and a chain have a deletion test as exact as that of one bundle, with
-polynomially many deletions. With a cap of `k` the maximal installations are too many to list when `k` grows, though
-the shortest path still decides reach. Pairs that do not cross have no short test for all monotone questions: `n`
-disjoint pairs of optional edges have `2 ^ n` minimal hitting sets, and the test must list them all
-(`monotone_test_exact_iff`). For endpoint questions a short exact list always exists, one route for each pair of ends
-that can be joined, so what separates the classes is finding it. Which further classes of bundles make possible reach
-polynomial is open here, as is which of them have a polynomial deletion test for all monotone questions.
+The profile at every set of available sources is exactly what endpoint answers need through acceptances and changes of
+source (`verdicts_exact_iff_profile_models`). A constraint containing another that rests on at least the same sources
+is redundant (`models_insert_of_subset`).
 -/
 
 set_option autoImplicit false
@@ -79,6 +75,44 @@ theorem maximal_between_iff {K U : Set (V × V)} (hKU : K ⊆ U) (Bs : Set (Set 
   · rintro ⟨H, hH, rfl⟩
     refine ⟨bwd hH.prop, fun G hG hle e he => ⟨hG.2.1 he, fun heH => ?_⟩⟩
     exact (hH.le_of_le (fwd hG) (fun x hx => by_contra fun h => hx.2 (hle ⟨hx.1, h⟩)) heH).2 he
+
+theorem ncard_maximal_between_of_disjoint {J : Type*} [Fintype J] {K U : Set (V × V)} (hKU : K ⊆ U)
+    {B : J → Set (V × V)} (hB : ∀ i, B i ⊆ U \ K) (hd : Pairwise fun i j => Disjoint (B i) (B j)) :
+    {F | Maximal (· ∈ Between K U (Set.range B)) F}.ncard = ∏ i, (B i).ncard := by
+  have key : ∀ (c : ∀ i, B i) {i j}, (c j).1 ∈ B i → j = i := fun c i j h => by_contra fun hij =>
+    Set.disjoint_left.1 (hd hij) (c j).2 h
+  have hU : ∀ c : ∀ i, B i, Set.range (fun i => (c i).1) ⊆ U := by
+    rintro c _ ⟨i, rfl⟩
+    exact (hB i (c i).2).1
+  have inj : Function.Injective fun c : ∀ i, B i => U \ Set.range fun i => (c i).1 := fun c d h => by
+    have h' : Set.range (fun i => (c i).1) = Set.range fun i => (d i).1 := by
+      rw [← Set.sdiff_sdiff_cancel_left (hU c), ← Set.sdiff_sdiff_cancel_left (hU d)]
+      exact congrArg (U \ ·) h
+    funext i
+    obtain ⟨j, hj⟩ : (c i).1 ∈ Set.range fun i => (d i).1 := h' ▸ ⟨i, rfl⟩
+    obtain rfl := key d (i := i) (hj ▸ (c i).2)
+    exact Subtype.ext hj.symm
+  have hr : {F | Maximal (· ∈ Between K U (Set.range B)) F} =
+      Set.range fun c : ∀ i, B i => U \ Set.range fun i => (c i).1 := by
+    ext F
+    refine (maximal_between_iff hKU _ F).trans ⟨?_, ?_⟩
+    · rintro ⟨H, hH, rfl⟩
+      choose c hc hcH using fun i => hH.prop.2 (B i) ⟨i, rfl⟩ fun x hx => (hB i hx).1
+      have hle : Set.range c ⊆ H := Set.range_subset_iff.2 hcH
+      refine ⟨fun i => ⟨c i, hc i⟩, congrArg (U \ ·) (hle.antisymm (hH.le_of_le ⟨hle.trans hH.prop.1, ?_⟩ hle))⟩
+      rintro _ ⟨i, rfl⟩ _
+      exact ⟨c i, hc i, i, rfl⟩
+    · rintro ⟨c, rfl⟩
+      refine ⟨_, ⟨⟨Set.range_subset_iff.2 fun i => hB i (c i).2, ?_⟩, ?_⟩, rfl⟩
+      · rintro _ ⟨i, rfl⟩ _
+        exact ⟨c i, (c i).2, i, rfl⟩
+      · rintro H ⟨_, hH⟩ hle _ ⟨i, rfl⟩
+        obtain ⟨x, hx, hxH⟩ := hH (B i) ⟨i, rfl⟩ fun x hx => (hB i hx).1
+        obtain ⟨j, rfl⟩ := hle hxH
+        obtain rfl := key c hx
+        exact hxH
+  rw [hr, ← Nat.card_coe_set_eq, Nat.card_range_of_injective inj, Nat.card_pi]
+  simp only [Nat.card_coe_set_eq]
 
 theorem maximal_between_sdiff_singleton {K U B : Set (V × V)} (hKU : K ⊆ U) (hBU : B ⊆ U)
     {e : V × V} (he : e ∈ B \ K) : Maximal (· ∈ Between K U {B}) (U \ {e}) := by
@@ -138,7 +172,6 @@ theorem Walk.exists_nodup {x y : V} (p : Walk x y) :
       exact ⟨r, hr, (hrs.trans hs).trans (Set.subset_insert _ _)⟩
     · exact ⟨.cons a q, List.nodup_cons.2 ⟨ha, hq⟩, Set.insert_subset_insert hs⟩
 
-/-- `A` need be closed only under the removal of edges outside `K`. -/
 theorem exists_reach_iff_simple_of_known {A : Set (Set (V × V))} {K : Set (V × V)}
     (hA : ∀ F G, K ⊆ G → G ⊆ F → F ∈ A → G ∈ A) (s t : V) :
     (∃ F ∈ A, K ⊆ F ∧ Reach F s t) ↔ ∃ p : Walk s t, p.support.Nodup ∧ K ∪ p.edges ∈ A := by
@@ -154,7 +187,6 @@ theorem exists_reach_iff_exists_simple {A : Set (Set (V × V))} (hA : DownClosed
     (∃ F ∈ A, Reach F s t) ↔ ∃ p : Walk s t, p.support.Nodup ∧ p.edges ∈ A := by
   simpa using exists_reach_iff_simple_of_known (K := ∅) (fun F G _ => hA F G) s t
 
-/-- At most `k` optional edges; take `k = ⊤` for no cap. -/
 theorem exists_capped_reach_iff_simple (K U : Set (V × V)) (Bs : Set (Set (V × V))) (k : ℕ∞) (s t : V) :
     (∃ F ∈ Between K U Bs, (F \ K).encard ≤ k ∧ Reach F s t) ↔
       ∃ p : Walk s t, p.support.Nodup ∧ K ∪ p.edges ∈ Between K U Bs ∧ (p.edges \ K).encard ≤ k := by
@@ -172,12 +204,6 @@ theorem exists_between_reach_iff_simple (K U : Set (V × V)) (Bs : Set (Set (V �
 
 /-! ## Which tests are exact -/
 
-/-- `A` is a family of installations and `T` a list of installations to test. Testing `T` answers every
-monotone question about `A` iff each member of `T` lies in a member of `A` and `T` has every maximal member of
-`A`. For `A = Between K U Bs` these are the pool less a minimal set of optional edges meeting every bundle in
-the pool (`maximal_between_iff`), so a deletion test for all monotone questions is at least as long as the list of those
-sets; for one bundle in the pool they are its single edges outside `K`. A question about one pair of ends may
-need fewer. -/
 theorem monotone_test_exact_iff {α : Type*} [PartialOrder α] {A : Set α} (hA : A.Finite) (T : Set α) :
     (∀ q : α → Prop, Monotone q → ((∃ F ∈ A, q F) ↔ ∃ G ∈ T, q G)) ↔
       (∀ G ∈ T, ∃ F ∈ A, G ≤ F) ∧ ∀ F, Maximal (· ∈ A) F → F ∈ T := by
@@ -203,15 +229,12 @@ def through (v : V) : (V × Bool) × (V × Bool) := ((v, false), (v, true))
 def splitPool (R : Set (V × V)) : Set ((V × Bool) × (V × Bool)) :=
   Set.range through ∪ (fun e => ((e.1, true), (e.2, false))) '' R
 
-/-- Forbidden pairs of vertices reduce to bundles of two edges. The left side asks for a set `W` of
-vertices with no forbidden pair inside it that contains a route from `s` to `t`. So deciding possible
-reach under two-edge bundles is at least as hard as finding a path that avoids forbidden pairs of vertices,
-also on acyclic networks (`splitPool_acyclic`). That problem is NP-complete even on acyclic networks (Gabow,
-Maheshwari and Osterweil 1976; Garey and Johnson, problem GT54; cited, not proved here). For a finite pool
-and a finite list of bundles a simple path is a short witness (`exists_between_reach_iff_simple`), so possible
-reach under two-edge bundles is NP-complete too, already on acyclic pools. Unless P = NP it has no decision
-by one search, unlike a presentation without bundles, where evaluating the top completion decides it
-(`Form.Pres.possYes_iff`). -/
+theorem disjoint_through_iff {a b c d : V} :
+    Disjoint ({through a, through b} : Set ((V × Bool) × (V × Bool))) {through c, through d} ↔
+      a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d := by
+  simp only [Set.disjoint_insert_left, Set.disjoint_singleton_left, Set.mem_insert_iff, Set.mem_singleton_iff, through,
+    Prod.mk.injEq, and_true, and_self, not_or, and_assoc, ne_eq]
+
 theorem exists_avoiding_pairs_iff_splitPool (R Q : Set (V × V)) (s t : V) :
     (∃ W : Set V, (∀ q ∈ Q, ¬ (q.1 ∈ W ∧ q.2 ∈ W)) ∧ s ∈ W ∧ Reach (R ∩ W ×ˢ W) s t) ↔
       ∃ F ⊆ splitPool R, F ∈ AllowedBy ((fun q => {through q.1, through q.2}) '' Q) ∧
@@ -265,21 +288,7 @@ theorem splitPool_acyclic {R : Set (V × V)} (h : ∀ v, ¬ TransGen (fun a b =>
 
 /-! ## Forbidden pairs that do not cross -/
 
-/-- There is a route of `R` from `s` to `t` that never passes through both vertices of a pair in `Q`.
-
-Let the steps of `R` go up in a linear order, let the pairs be written in increasing order, and let no two of
-them cross (`a < c < b < d` for pairs `(a, b)` and `(c, d)`); nested pairs, disjoint pairs and pairs with a
-common end are allowed. Then the safe routes are found in polynomial time, by filling a table over pairs of ends.
-There is none from `s` to `t` when `(s, t)` is forbidden. Otherwise, if `s` has a forbidden partner below `t`,
-take the greatest, `x`: a safe route is a step over `x` between two safe routes (`safeRoute_iff_of_partner`).
-If it has none, `safeRoute_iff_of_no_partner` takes the first step.
-
-For forbidden pairs of edges of an acyclic pool, take the edges as the vertices, the consecutive edges as `R`, and
-a linear order of the edges in which each comes before those that can follow it on a route. Known edges `K` reduce to
-this first: a pair inside `K` leaves no installation, a pair with one edge in `K` deletes the other edge from the
-pool, and only pairs of optional edges remain. Crossing cannot be allowed in general: the problem stays NP-complete
-when no two pairs are nested (Kováč 2013, *Complexity of the path avoiding forbidden pairs problem revisited*; cited,
-not proved here). -/
+/-- There is a route of `R` from `s` to `t` that never passes through both vertices of a pair in `Q`. -/
 def SafeRoute (R Q : Set (V × V)) (s t : V) : Prop :=
   ∃ p : Walk s t, p.edges ⊆ R ∧ ∀ q ∈ Q, ¬ (q.1 ∈ p.support ∧ q.2 ∈ p.support)
 
@@ -387,5 +396,24 @@ theorem safeRoute_iff_of_partner (hR : ∀ e ∈ R, e.1 < e.2) (hQ : ∀ q ∈ Q
     · exact hq2 _ h ⟨hc, hd⟩
 
 end NonCrossing
+
+/-- The steps of a finite network on numbers, the forbidden pairs, and two ends. -/
+structure RouteInstance where
+  (steps pairs : List (ℕ × ℕ))
+  (s t : ℕ)
+
+/-- All numbers in unary, each pair marked and each list closed. -/
+def RouteInstance.bits (I : RouteInstance) : List Bool :=
+  ([I.steps, I.pairs].flatMap fun l =>
+    l.flatMap (fun e => true :: (Settling.Obstructions.unary e.1 ++ Settling.Obstructions.unary e.2)) ++ [false]) ++
+    Settling.Obstructions.unary I.s ++ Settling.Obstructions.unary I.t
+
+/-- Set cover reduces to finding a safe route when the steps go up, the pairs are written in increasing order, no pair
+lies strictly inside another and different pairs share no vertex. -/
+def safeRoute_hard : Wanted := ⟨Settling.Obstructions.CoverReduces RouteInstance.bits fun I =>
+  (∀ e ∈ I.steps, e.1 < e.2) ∧ (∀ q ∈ I.pairs, q.1 < q.2) ∧
+    (∀ q ∈ I.pairs, ∀ q' ∈ I.pairs, ¬ (q.1 < q'.1 ∧ q'.2 < q.2)) ∧
+      (∀ q ∈ I.pairs, ∀ q' ∈ I.pairs, q ≠ q' → q.1 ≠ q'.1 ∧ q.1 ≠ q'.2 ∧ q.2 ≠ q'.1 ∧ q.2 ≠ q'.2) ∧
+      SafeRoute {e | e ∈ I.steps} {q | q ∈ I.pairs} I.s I.t⟩
 
 end Cascade.Form.Graph.Certificates.CutsAndBundles

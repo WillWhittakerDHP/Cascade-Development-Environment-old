@@ -7,7 +7,7 @@ Finitely many real-valued members each read the outputs of the others, member `i
 per unit change of output `j` (`0` where there is no interface); a whole response is a joint fixed point.
 For a nonnegative gain matrix `G`, every such network has a response exactly when some positive `v` satisfies
 `G v < v` in each coordinate, and then the response is unique and updating all members together converges to
-it from every start.  The members need be neither scalar loops nor monotone.
+it from every start (`forall_gainBounded_exists_iff`, `GainBounded.exists_tendsto`).
 -/
 
 set_option autoImplicit false

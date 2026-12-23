@@ -4,8 +4,9 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 /-!
 # Cuts and edge-connectivity of a quotient that keeps its crossings
 
-A step is unmediated iff it is the whole of some cut.  When every block is strongly connected, the cuts that split
-no block are the cuts of the labelled quotient.  Contraction never lowers local edge-connectivity;
+A step is unmediated iff it is the whole of some cut (`adjUnmediated_iff_leavingArcs`).  When every block is strongly
+connected, the cuts that split no block are those pulled back from the quotient (`leavingArcs_cross_iff`).
+Contraction never lowers local edge-connectivity (`labEdgeReachable_of_isEdgeReachable`);
 `Examples.HypothesisLimits` shows that it can raise it, even with connected blocks.
 -/
 
@@ -44,7 +45,6 @@ theorem leavingArcs_preimage_cross (R : V → V → Prop) (f : V → β) (T : Se
     ∀ e ∈ leavingArcs R (f ⁻¹' T), f e.1 ≠ f e.2 :=
   fun _ h he => h.2.2 (show _ ∈ T from he ▸ h.2.1)
 
-/-- With strongly connected blocks, a cut splits no block iff it is pulled back from the quotient. -/
 theorem leavingArcs_cross_iff {R : V → V → Prop} {f : V → β} (hall : ∀ b, BlockStrong R f b) (S : Set V) :
     (∀ e ∈ leavingArcs R S, f e.1 ≠ f e.2) ↔ ∃ T, f ⁻¹' T = S := by
   constructor
@@ -76,12 +76,10 @@ theorem labEdgeReachable_of_isEdgeReachable {G : SimpleGraph V} (f : V → β) {
     (h : G.IsEdgeReachable k u v) : LabEdgeReachable G f k (f u) (f v) :=
   fun _ hs => rtg_map_of_reachable f (h hs)
 
-/-- The direction of `isBridge_iff_labelled` that needs nothing of the blocks or the endpoints. -/
 theorem isBridge_of_labelled {G : SimpleGraph V} {f : V → β} {u v : V}
     (h : ¬ ReflTransGen (LabStep G f s(u, v)) (f u) (f v)) : G.IsBridge s(u, v) :=
   SimpleGraph.isBridge_iff.2 fun hr => h (labStep_eq_map G f _ ▸ rtg_map_of_reachable f hr)
 
-/-- Parallel crossings: `k` fine edges between two blocks make them `k`-edge-reachable in the labelled quotient. -/
 theorem labEdgeReachable_of_crossings {G : SimpleGraph V} {f : V → β} {k : ℕ∞} {b c : β} (F : Set (Sym2 V))
     (hF : ∀ e ∈ F, ∃ p q, e = s(p, q) ∧ G.Adj p q ∧ f p = b ∧ f q = c) (hk : k ≤ F.encard) :
     LabEdgeReachable G f k b c := by

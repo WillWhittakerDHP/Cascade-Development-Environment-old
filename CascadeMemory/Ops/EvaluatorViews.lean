@@ -6,8 +6,8 @@ import CascadeMemory.Ops.RetainedViews
 `evalView` reads the possible answers off an evaluator of the route, either over every mask or at the two extreme masks.
 For each plan it unfolds to `Ops.evalPoss` at the route cone and to `Combined.Public.evalPossT` at the combined cone.
 Where the possible answers are those of the view, as `RetainedViews.possible_iff_of_view` gives, its verdict is the
-semantic answer (`evalView_correct`).  The extreme masks also need unate occurrences below `g` and a route monotone in the
-masks; the route of any list of retained edges is monotone for the occurrences of its own gates (`routeG_mono`).
+semantic answer (`evalView_correct`).  The extreme masks also need unate occurrences below `g` and a route monotone in
+the masks; the route of any list of retained edges is monotone for the occurrences of its own gates (`routeG_mono`).
 -/
 
 set_option autoImplicit false

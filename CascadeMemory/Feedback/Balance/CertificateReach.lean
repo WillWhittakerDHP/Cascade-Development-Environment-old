@@ -2,13 +2,13 @@ import Mathlib
 import CascadeMemory.Feedback.Balance.Scalar
 
 /-!
-# What the slope and small-gain certificates give, and where they stop
+# Balances within a tolerance, linear targets and loops of zero margin
 
 Under the hypotheses of `unified_tolerance` every drive within the tolerance has exactly one balance, and it lies in
 the band (`existsUnique_balance_mem_Icc`).  A linear target `k y` satisfies the small-gain bound only with constants
-`Λ ≥ |k|` (`linear_lipschitz_iff`): with pool `s` and `h = 1`, the loop `2 y` is outside the small-gain route for
-every constant, and the loop `-y/2` is inside it with `Λ = 1/2`.  A loop with pool `m s`, target `k - c y` and
-`m = c h ≠ 0` fails both ways: one drive is balanced by every value and every other drive by none
+`Λ ≥ |k|` (`linear_lipschitz_iff`): with pool `s` and `h = 1`, the loop `2 y` meets the small-gain
+condition for no constant, and the loop `-y/2` meets it with `Λ = 1/2`.  A loop with pool `m s`, target `k - c y` and
+`m = c h ≠ 0` has neither existence nor uniqueness: one drive is balanced by every value and every other drive by none
 (`zero_margin_balance_iff`), since its drive map is constant (`zero_margin_U`).
 -/
 

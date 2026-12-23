@@ -2,20 +2,22 @@ import CascadeMemory.Support.Separation.Gluing
 
 open Inquiry (separated_of_sepCheck)
 
-
 /-!
-# critic-3 (A005): probes of `Cascade.Support.Separation`
+# The hypotheses of the polarity-certificate step
 
-1. The coverage hypothesis `hcov` of `gluable_fix` / `fix_not_relevant` cannot be dropped.
-2. In `Examples.uncertified_relevant` every other hypothesis of `fix_not_relevant` does hold.
-3. The closure's accepted certificate supplies (3)'s hypotheses on the certificate side
-   (`Separated` on `reduceG` gives it on `map fixG`; `monoOK` on all gives it on inside-reduced).
+* The hypothesis `hcov` of `gluable_fix` and `fix_not_relevant`, that every variable of a constraint is listed, cannot
+  be dropped (`uncovered_relevant`): the background does not keep an unlisted fixed variable Boolean.
+* The example `Examples.UncertifiedRelevance.uncertified_relevant` meets every hypothesis of `fix_not_relevant` but the
+  certificate (`covE`, `outE`, `σE_ans`, with `hboolE` and `sepE`).
+* The checks of `Inquiry`'s closure give the hypotheses on the certificate side: separation of the reduced constraints
+  without the trivial ones gives it for all of them (`sep_map_of_reduceG`), and a certificate for every constraint gives
+  one for those whose reduced form is inside (`hm_of_all`).
 -/
 
 namespace Cascade.Support.Separation.Counterexamples
 open Cascade Cascade.Support _root_.Inquiry Separation Examples.UncertifiedRelevance
 
-/-! ## 1. Coverage is needed -/
+/-! ## Coverage is needed -/
 
 /-- `ex 0` is fixed but not listed in `vs`, so the background does not keep it Boolean. -/
 def vsH : List GV := [.ans, .aux 0]
@@ -41,14 +43,11 @@ theorem hboolE : ∀ u k, σE u = some k → dom2 u = [0, 1] ∧ k ≤ 1 := by
 theorem houtH : ReducedOutsideSat vsH dom2 [cA, cB] Pans σE :=
   ⟨fun _ => 1, fun u _ _ _ => by simp [dom2], by decide⟩
 
-/-- Coverage fails: `ex 0` occurs in `cA` but is not in `vsH`. -/
 theorem not_cov : ¬ ∀ c ∈ [cA, cB], ∀ u ∈ c.vars, u ∈ vsH := by
   intro h
   have := h cA (by simp) (.ex 0) (by simp [cA, G.vars])
   simp [vsH] at this
 
-/-- **Without coverage, (3b) fails**: every hypothesis of `fix_not_relevant` except `hcov` holds,
-`cB`'s reduced form is outside, and `cB` is relevant to excluding answer 0. -/
 theorem uncovered_relevant :
     Relevant (base vsH dom2) prem (qv .ans) {0} (cat [cA, cB]) cB := by
   classical
@@ -82,14 +81,14 @@ theorem uncovered_relevant :
       · simp [prem, cA, G.eval]
       · exact absurd rfl h
 
-/-! ## 2. The uncertified example meets every other hypothesis -/
+/-! ## The uncertified example meets every other hypothesis -/
 
 theorem covE : ∀ c ∈ [c1, c2], ∀ u ∈ c.vars, u ∈ vsE := by decide
 theorem outE : ReducedOutsideSat vsE dom2 [c1, c2] Pans σE :=
   ⟨fun _ => 1, fun u _ _ _ => by simp [dom2], by decide⟩
 theorem σE_ans : σE .ans = none := rfl
 
-/-! ## 3. The closure's certificate side gives (3)'s certificate hypotheses -/
+/-! ## The closure's checks give the hypotheses on the certificate side -/
 
 theorem sep_map_of_reduceG {P : GV → Bool} {σ : Fixing} {cs : List G}
     (h : Separated P (reduceG σ cs)) : Separated P (cs.map (fixG σ)) := by

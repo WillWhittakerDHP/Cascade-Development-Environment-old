@@ -3,18 +3,12 @@ import Mathlib.Logic.Relation
 /-!
 # A map that respects a relation is constant on its generated equivalence classes
 
-One statement, used wherever an assignment that agrees across links is read on the connected
-components of the links (identifier assignments in
-`Language/Identifications/CoherentAssignment.lean`, compatible answer assignments in
-`Agreement/CommonQuestion/ComponentFeasibility.lean`).  The adopted `Form.Pres.eqvGen_invariant` is
-the same statement with both types in `Type`; this one allows any universe for the points and any
-sort for the values (it is used with `Quot.lift` into a `Sort`). When the adopted statement is
-generalised, this module is deleted in its favour.
+`eq_of_eqvGen`: if `E a b` implies `f a = f b`, then `f` is constant on the classes of `EqvGen E`.  The points may lie
+in any universe and the values in any sort.
 -/
 
 universe u v
 
-/-- Respecting `E` propagates along chains: `f` is constant on `EqvGen E`-classes. -/
 theorem Cascade.Language.Identifications.eq_of_eqvGen {V : Type u} {I : Sort v} {E : V → V → Prop} {f : V → I}
     (h : ∀ a b, E a b → f a = f b) {a b : V} (hab : Relation.EqvGen E a b) : f a = f b := by
   induction hab with

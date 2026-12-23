@@ -3,12 +3,8 @@ import CascadeMemory.Choice.Transversal.Redescription
 /-!
 # A non-monotone joint observation that no reading order realizes
 
-The failure of monotonicity in `ExactConverses.disturbing_not_monotone` (the example `tEx`) is a loss of order:
-`tEx` has the cells of the order `[b, a]` (`tEx_cells_eq_ba`). This does not extend to every non-monotone joint
-observation. In an ordered observation the first
-reading is always taken on the undisturbed state, so the cells of `ord J` refine the cells of the
-first test of `ord J`. A joint observation that forgets what each of its single tests reports is
-therefore not of the history form, whatever the readings, effects and orders:
+The joint observation `ExactConverses.tEx` has the cells of the order `[b, a]` (`tEx_cells_eq_ba`).  Not every
+non-monotone joint observation is an ordered one:
 
 * `jam`: two tests on `Bool`, each alone reads the state, together they report a constant.
 * `jam_not_monotone`: `{a}` suffices for the identity partition, `{a, b}` does not.
@@ -21,9 +17,7 @@ namespace Cascade.Choice.Transversal.Redescription
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses
 
 open Classical in
-/-- Each test alone reads the state; both together report a constant ("jamming").  This models simultaneous measurements
-that interfere with each other, not a test that disturbs those made after it: no reading order realizes it
-(`jam_not_ordered`). -/
+/-- Each test alone reads the state; both together report a constant. -/
 noncomputable def jam (J : Set Bool) (s : Bool) : Bool :=
   if true ∈ J ∧ false ∈ J then false else s
 
@@ -33,7 +27,6 @@ theorem jam_single (i s : Bool) : jam {i} s = s := by
 theorem jam_both (s : Bool) : jam {false, true} s = «false» := by
   simp [jam]
 
-/-- Non-monotone: `{a}` suffices, `{a, b}` does not. -/
 theorem jam_not_monotone :
     Sufficient (partIssue (id : Bool → Bool)) jam {{false}} Set.univ ∧
     ¬ Sufficient (partIssue (id : Bool → Bool)) jam {{false, true}} Set.univ := by
@@ -47,7 +40,6 @@ theorem jam_not_monotone :
     have h2 : id false = a := ha false ⟨trivial, fun _ _ => rfl⟩
     exact absurd (h1.trans h2.symm) (by decide)
 
-/-- **No reading order realizes `jam`.** -/
 theorem jam_not_ordered :
     ¬ ∃ (O : Type) (r : Bool → Bool → O) (e : Bool → Bool → Bool) (ord : Set Bool → List Bool),
       (∀ i, ord {i} = [i]) ∧ (∀ J i, i ∈ ord J ↔ i ∈ J) ∧

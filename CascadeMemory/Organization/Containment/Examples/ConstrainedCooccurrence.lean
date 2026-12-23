@@ -98,7 +98,8 @@ theorem fibre_bound_fails :
     have hab : a ≠ b := by rintro rfl; simpa using (ha' B (by simp)).symm.trans (hb' B (by simp))
     have had : a ≠ d := by rintro rfl; simpa using (ha' D (by simp)).symm.trans (hd' D (by simp))
     have hbd : b ≠ d := by rintro rfl; simpa using (hb' D (by simp)).symm.trans (hd' D (by simp))
-    have := (Set.encard_le_encard (s := {a, b, d}) (t := F T) (by rintro _ (rfl | rfl | rfl) <;> assumption)).trans (hc T)
+    have := (Set.encard_le_encard (s := {a, b, d}) (t := F T)
+      (by rintro _ (rfl | rfl | rfl) <;> assumption)).trans (hc T)
     rw [Set.encard_eq_three.2 ⟨a, b, d, hab, had, hbd, rfl⟩] at this
     exact absurd this (by decide)
 

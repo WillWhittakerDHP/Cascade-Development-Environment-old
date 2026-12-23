@@ -6,7 +6,8 @@ import Mathlib.Order.WellQuasiOrder
 # The remaining horizon
 
 `horizon M s` is the last horizon that `s` survives: `⊥` when `s` is not admitted, `⊤` when it survives
-them all.  The horizon preorder compares these values, so it is a well-quasi-order.
+them all.  The horizon preorder compares these values (`hle_iff_horizon_le`), so it is a well-quasi-order
+(`wellQuasiOrdered_hle`).
 -/
 
 set_option autoImplicit false

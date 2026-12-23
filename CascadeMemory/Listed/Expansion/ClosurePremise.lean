@@ -9,20 +9,11 @@ import CascadeMemory.Supply.MissingEvidence
 * If the smaller listing shows no successor of `x` anywhere on `Γ`, the two answer fields are equal iff no situation of
   `Γ` has an unlisted successor of `x` (`field_eq_iff_noUnlisted`).  If it shows none in some situations only, the
   fields can be equal although the premise fails (`noUnlisted_not_necessary`).
-* The smaller listing cannot supply the premise: whatever it is, one more bearer can turn a settled "none" into an open
-  question, or into a settled "some" when `Γ` has one situation (`exists_extension_loses`).  So a mark on a "none" that
-  is to hold for every larger listing has to come from a premise on the unlisted, not from the register.
-* The premise needs no source that claims its list is complete.  Records that some member set satisfies establish that
-  every member is in `L` iff each thing outside `L` is excluded by some admitted record, which may be a different one
-  for each (`closure_settled_iff`).
-  So the scope of the premise is one collection, adding compatible records keeps it, and withdrawing a source keeps it
-  iff the remaining records still exclude everything outside `L`.
-* A register covers a family iff every situation has a bearer and no bearer is unlisted (`registerCovers_iff`): coverage
-  by the register gives coverage by some bearer without a premise, and only the converse needs one.  For the bearer of a
-  description, that none is unlisted is an exclusion (`Support.Excludes`), so what the records warrant of it is what
-  supports that exclusion.  A report taken strictly gives that the description has a bearer with the reported value
-  (`reportHolds`; `Reference.strictA_forces_denotation` for the bearer).  That excludes a bearer whose value is known to
-  differ, listed or not, but by itself it does not say that the bearer is listed.
+* If the smaller listing shows no successor of `x` anywhere on `Γ`, and `Γ` is nonempty, one more bearer can turn the
+  settled "none" into an open question, or into a settled "some" when `Γ` has one situation (`exists_extension_loses`).
+* Records that some member set satisfies establish that every member is in `L` iff each thing outside `L` is excluded by
+  some admitted record, which may be a different one for each (`closure_settled_iff`).
+* A register covers a family iff every situation has a bearer and no bearer is unlisted (`registerCovers_iff`).
 -/
 
 set_option autoImplicit false

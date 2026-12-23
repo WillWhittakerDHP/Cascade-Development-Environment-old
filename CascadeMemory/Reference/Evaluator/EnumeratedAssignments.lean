@@ -6,10 +6,10 @@ import Cascade.Pipeline
 
 A polar question reads finitely many ground variables, each with a finite domain.  Over an acyclic organization the
 finitely many assignments that vanish elsewhere and satisfy the ground constraints decode to an answer-exact list of
-worlds (`answerExact_solutions`), and reading their answer codes gives the semantic answer (`enumerate_eq_semanticAnswer`),
-free family or not.  `enumerate` reduces in the kernel, so on small closed inputs the answer is proved by
-`decide +kernel` (`semanticAnswer_constrained`); such a proof says nothing about the adequacy of the encoding.  Its cost
-is exponential in the number of variables.  That some answer-exact list exists is trivial (`exists_answerExact`).
+worlds (`answerExact_solutions`), and reading their answer codes gives the semantic answer
+(`enumerate_eq_semanticAnswer`).  `enumerate` reduces in the kernel; `semanticAnswer_constrained` is an instance with
+a constraint, proved by `decide +kernel`.  Every input and question have an answer-exact list of at most three worlds
+(`exists_answerExact`).
 -/
 
 set_option autoImplicit false
@@ -181,9 +181,9 @@ theorem answerExact_solutions (hc : I.org.H.acyclicCheck = true) : AnswerExact I
     obtain ⟨w, hw, ha⟩ := (possibleAns_iff_solutions hc _).1 ⟨W, hW, rfl⟩
     exact ⟨_, List.mem_map_of_mem hw, Ans.code_injective ((decode_solution hc hw).2.trans ha)⟩
 
-/-- One description with one candidate, the only bearer of the only blob, under a constraint: the family is not free. -/
 theorem semanticAnswer_constrained :
-    let I : Input := ⟨1, [[some 0]], ⟨1, ⟨fun _ => [], fun _ _ => 0, []⟩, fun _ => [0]⟩, [], [], [.attrIs 0 (.d 0) true], []⟩
+    let I : Input := ⟨1, [[some 0]], ⟨1, ⟨fun _ => [], fun _ _ => 0, []⟩, fun _ => [0]⟩, [], [],
+      [.attrIs 0 (.d 0) true], []⟩
     semanticAnswer I ⟨.denotes (.d 0), .attrIs 0 (.d 0) true⟩ = .determined .yes := by
   intro I
   rw [← enumerate_eq_semanticAnswer (by decide)]

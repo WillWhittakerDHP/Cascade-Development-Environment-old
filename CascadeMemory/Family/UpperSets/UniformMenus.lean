@@ -2,27 +2,24 @@ import CascadeMemory.Family.UpperSets.Boundary
 import Cascade.Support
 
 /-!
-# Uniform menus of interval classes, and the class realized by independent atomic premises
+# Uniform menus of interval classes and of the families that meet a fixed set
 
 A menu identifies every member of an interval class with bounds `L ⊆ H`, both upward closed, exactly when it
-contains `H \ L`, everything the bounds leave open (`forall_determinesIn_interval_iff`).
+contains `H \ L` (`forall_determinesIn_interval_iff`).
 
-When every valuation of the atoms is possible and each premise and the question is an atom, a set of
-premises suffices exactly when one of its members is the question (`excludes_atom_iff`).  So the sufficient sets are
-those that meet a fixed set `A`, and a family that needs two premises together is not realized.  With three or more
-premises this is a restriction under one fixed report: among the upward-closed families that give the same replies with
-no premises, with all of them and with all but one, those that meet a fixed set are a proper subclass
-(`meeting_ssubset`), since "at least two premises" and "at least one" give the same replies there.
+When every valuation of the atoms is possible and each premise and the question is an atom, a set of premises suffices
+exactly when one of its members is the question (`excludes_atom_iff`).  So the sufficient sets are those that meet a
+fixed set `A`.  With at least two premises, "at least two premises" is not such a family (`meeting_ne_nontrivial`).
+With three or more, among the upward-closed families with fixed replies to no premises, to all of them and to all but
+one, those that meet a fixed set are a proper subclass (`meeting_ssubset`).
 
-`determinesIn_meeting_iff` gives the certificates among all families that meet a fixed set `A`, whatever they reply
-to the report's sets; the least size is the number of points of `A`, plus one if `A` is not everything
-(`isLeast_meeting`).  Under the report there are fewer rivals (`ReportedMeeting`): `D` is a certificate exactly when
-`D` together with the report's sets is one among all these families (`determinesIn_reported_iff`).  Only a set `A`
-of two points gains: its points then need no comparison beyond the report, and nothing changes for larger `A`
-(`determinesIn_reported_iff_points`, `isLeast_reported`).  So a report can make a single certificate smaller, but
-not the uniform menu: the menus that identify every member are those with every singleton, among all these families
-(`forall_determinesIn_meeting_iff`) and, with three or more premises, among those with the report
-(`forall_determinesIn_reported_iff`).
+`determinesIn_meeting_iff` gives the certificates among all families that meet a fixed set `A`; the least size is the
+number of points of `A`, plus one if `A` is not everything (`isLeast_meeting`).  Among the rivals with the fixed replies
+(`ReportedMeeting`), `D` is a certificate exactly when `D` together with the sets replied to is one among all families
+that meet a fixed set (`determinesIn_reported_iff`).  This changes the certificates only for a set `A` of two points,
+whose points then need no comparison of their own (`determinesIn_reported_iff_points`, `isLeast_reported`).  The menus
+that identify every member are those with every singleton, among all these families (`forall_determinesIn_meeting_iff`)
+and, with three or more premises, among those with the fixed replies (`forall_determinesIn_reported_iff`).
 -/
 
 set_option autoImplicit false

@@ -1,11 +1,11 @@
 import Cascade.Supply
 
 /-!
-# Conservativity does not supply an interpretation
+# Conservativity does not determine an interpretation
 
 Every nonempty set `S` of interpretations of a new word, admitted at every situation of a nonempty family,
-gives a conservative expansion, and the word's own field is then `S`.  So two such sets agree on every old question
-and can settle the new one differently: what fixes the interpretation is a further premise.
+gives a conservative expansion, and the word's own field is then `S` (`conservative_and_field_snd`).  So two such sets
+agree on every old question and can settle the new one differently.
 -/
 
 set_option autoImplicit false

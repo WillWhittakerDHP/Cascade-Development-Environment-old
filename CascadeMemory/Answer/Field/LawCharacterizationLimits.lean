@@ -14,9 +14,8 @@ open Cascade.Agreement.Rejoining.MarginalHull (hull)
 * The monotone, union, trace and locality laws, together with the empty and singleton laws, do not characterize the
   field, even as laws of a functional `Φ Γ q` over all questions, where trace and locality can be stated
   (`Φ_not_field`).
-* The empty law is not idle in `finite_field_iff` (`empty_law_needed`).
-* Ignoring a coupling over a nonempty join can turn one answer into several (`coupling_false_underdetermined`), so
-  the error is not confined to a field that is empty with the coupling and has one answer without it.
+* The empty law is needed in `finite_field_iff` (`empty_law_needed`).
+* Ignoring a coupling over a nonempty join can turn one answer into several (`coupling_false_underdetermined`).
 * Over an empty join it can also turn no answer into several (`coupling_empty_to_several`).
 * For a nonempty family, the hull determines an answer iff every family with the same marginals determines it
   (`hull_determined_iff`).
@@ -62,7 +61,7 @@ theorem Φ_not_field : ¬ ∀ (Γ : Set ℕ) (q : ℕ → ℕ), Φ Γ q = Field 
   obtain ⟨n, hn, rfl⟩ := h0
   exact absurd hn (by simp)
 
-/-! ## The empty law is not idle on a finite carrier -/
+/-! ## The empty law on a finite carrier -/
 
 def Φu (_ : Set Unit) : Set Unit := Set.univ
 
@@ -77,7 +76,6 @@ theorem empty_law_needed :
 /-! ## Ignoring a coupling -/
 
 open Cascade.Assembly in
-/-- Nonempty coupled join, determined; the factor alone is underdetermined. -/
 theorem coupling_false_underdetermined :
     Field (join (Set.univ : Set Bool) ({true} : Set Bool) (· = ·)) Prod.fst = {true} ∧
     Field (Set.univ : Set Bool) id = Set.univ := by
@@ -86,7 +84,6 @@ theorem coupling_false_underdetermined :
   · simp [Field]
 
 open Cascade.Assembly in
-/-- Empty coupled join; the factor alone is underdetermined (`∅ → several`). -/
 theorem coupling_empty_to_several :
     Field (join (Set.univ : Set Bool) (Set.univ : Set Bool) (fun _ _ => False)) Prod.fst = ∅ ∧
     Field (Set.univ : Set Bool) id = Set.univ := by

@@ -5,23 +5,18 @@ import Mathlib.Data.Fintype.Option
 /-!
 # Withdrawing what a claim presupposes
 
-Let `L` hold only where `p` does, as "these two parts are connected" holds only where each part is present.  After
-the source of `p` is withdrawn, the strict claim `L` stands and keeps `p`.  The conditional claim, that `L` holds if
-`p` does, reopens to the cases without `p`, where `L` is inapplicable, and keeps the old cases, so it does not
-collapse to inapplicable.  Beforehand the two have one admitted family, so where some case lacks `p` no function of the
-family gives both results (`withdraw_presupposed`).  An expansion of a family by supplied meanings depends only on
-which meanings were supplied, not on who supplied them, how often or in what order.  Where the family is nonempty, the
-expansion is the same whether one supplier or two gave a meaning, and so does not determine what the withdrawal of one
-leaves (`no_withdraw_on_expansion`).
+Let `L` hold only where `p` does.  After the source of `p` is withdrawn, the strict claim `L` stands and keeps `p`.  The
+conditional claim, that `L` holds if `p` does, keeps the old cases and reopens to those without `p`.  Beforehand the two
+have one admitted family, so where some case lacks `p` no function of the family gives both results
+(`withdraw_presupposed`).  The expansion of a nonempty family by supplied meanings is the same whether one supplier or
+two gave a meaning, and so does not determine what the withdrawal of one leaves (`no_withdraw_on_expansion`).
 
-Reports of relations among parts add nothing to reports of presence as regards which withdrawals leave an answer
-settled.  Whatever the sources claim and whatever law the cases obey, provided some case meets every claim, let each
-source report instead that one part is present, and ask whether the sources of the parts present suffice for the
-answer: the same withdrawals leave this settled (`presence_reproduces`).  So it is with three reported links, of which
-any two make one whole of three parts and one does not (`one_whole_reports`).  The question asked about parts is then a
-compound one.  If claims about the presence and state of single parts leave the state of one part determined after the
-withdrawal of any one of three sources, they leave it determined after the withdrawal of some two
-(`state_two_withdrawals`).
+Suppose that some case meets the claims of every source.  Let each source report instead that one part is present, and
+ask whether the claims of the sources whose parts are present suffice for the answer: the same withdrawals leave this
+settled as leave the answer settled (`presence_reproduces`).  With three reported links among three parts, any two make
+one whole and one does not (`one_whole_reports`).  If claims about the presence and state of single parts leave the
+state of one part determined after the withdrawal of any one of three sources, they leave it determined after the
+withdrawal of some two (`state_two_withdrawals`).
 -/
 
 set_option autoImplicit false
@@ -68,7 +63,6 @@ theorem presence_reproduces {S A : Type} {Γ : Set M} {C : S → Set M} (q : M �
     fun h => ⟨⟨Set.univ, fun _ _ => trivial⟩, fun P hP =>
       eq_true fun x hx hPx => h.2 x ⟨hx, fun s hs => hPx s (hP s hs)⟩⟩⟩
 
-/-- Source `e` reports the link `e`; the sources in `D` are withdrawn.  Are the three parts one whole? -/
 theorem one_whole_reports :
     let fam (D : Set (Fin 3)) : Set Identity.OrganizationAlgebra.Links := {E | ∀ e ∉ D, E e = true}
     let whole := fun E => Identity.OrganizationAlgebra.comp E 0 1 && Identity.OrganizationAlgebra.comp E 0 2

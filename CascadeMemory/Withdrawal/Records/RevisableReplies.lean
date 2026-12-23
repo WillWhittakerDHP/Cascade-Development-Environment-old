@@ -3,8 +3,8 @@ import CascadeMemory.Withdrawal.Records.RequestReply
 /-!
 # Replies when both sides hold evidence, or revise it
 
-The asker need send nothing when its own evidence `G` already says yes, and the requirement of
-`exists_correct_iff` is unchanged (`exists_or_iff`).  If the answerer's evidence may be edited between calls, a
+When the verdict is the disjunction with evidence `G` that the asker holds, the requirement is that of
+`exists_correct_iff` (`exists_or_iff`).  If the answerer's evidence may be edited between calls, a
 state from which it replies correctly determines the verdict on every question after every edit, however many requests
 and reply bits there are (`eq_of_state_replies`).  With `card Q ≤ card R * c` every state that determines these verdicts
 serves (`exists_state_replies_iff`).
@@ -35,7 +35,6 @@ theorem exists_or_iff :
     cases G q <;> simp [hP F q]
 
 omit [Fintype Q] [Fintype R] in
-/-- `f x e q` is the verdict on `q` of evidence `x` after the edit `e`, and `st x` the state held. -/
 theorem eq_of_state_replies {X E σ : Type*} {f : X → E → Q → Bool} {st : X → σ} {req : Q → R}
     {rep : σ → E → R → Fin c → Bool} {dec : Q → (Fin c → Bool) → Bool}
     (h : ∀ x e q, dec q (rep (st x) e (req q)) = f x e q) {x x' : X} (e : st x = st x') : f x = f x' := by

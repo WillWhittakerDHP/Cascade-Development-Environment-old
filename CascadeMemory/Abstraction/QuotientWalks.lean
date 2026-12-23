@@ -4,15 +4,16 @@ import CascadeMemory.Form.Graph.Certificates.TranslatedObservation
 /-!
 # Walks in a quotient graph
 
-A quotient keeps every walk with its length, so it can only add reachability verdicts, bounded ones included. Between
-original vertices it adds no bounded verdict exactly when it identifies nothing; for unbounded reachability the
-condition is that identified vertices reach each other (`Cascade.Relational.zoom_exact_iff`). Two routes a quotient
-adds: one through a merged port that an added edge does not give, and one of a controlled member whose controller is
-forgotten.
+A quotient keeps every walk with its length (`nreach_zoom`), so it can only add reachability verdicts, bounded ones
+included.  Between original vertices it adds no bounded verdict exactly when it identifies nothing
+(`zoom_reachLe_exact_iff`); for unbounded reachability the condition is that identified vertices reach each other
+(`Cascade.Relational.zoom_exact_iff`).
 
-Reach is not contact. In `EroomAir` the sink `1` and the ceiling `2` each touch the air `4`, so they reach each other,
-but they do not touch: a description that omits the air and reads reach as contact invents one
-(`reach_through_air_not_contact`).
+In `Eroom` identifying `2` with `1` adds a route from `0` to `3` that adding the edge `2 → 1` does not
+(`merge_adds_route_edge_does_not`).  In `EroomAir` the vertices `1` and `2` reach each other through `4` and are not
+adjacent (`reach_through_air_not_contact`).  Forgetting the switch of `LimitSwitch` adds a route from `0` to `3`: each
+of its steps is allowed by some reading of the switch, and no run of `LimitSwitch` from `(0, false)` reaches `3`
+(`limitSwitch_forgotten`).
 -/
 
 set_option autoImplicit false
@@ -46,8 +47,6 @@ theorem zoom_reachLe_exact_iff :
   obtain rfl := Nat.le_zero.1 hm
   exact h
 
-/-- In `Eroom` (`0 → 1`, `2 → 3`) identifying `2` with `1` joins the predecessor of one to the successor of the other;
-adding the edge `2 → 1` does not. -/
 theorem merge_adds_route_edge_does_not :
     ReflTransGen (zoomRel Eroom fRoom) (fRoom 0) (fRoom 3) ∧ ¬ ReflTransGen (add Eroom 2 1) 0 3 := by
   refine ⟨zoom_spurious_path.1, fun h => ?_⟩
@@ -66,7 +65,6 @@ least `1`; a step keeps the position or, if the switch was off, advances it by o
 def LimitSwitch (s t : Fin 4 × Bool) : Prop :=
   t.2 = decide (1 ≤ s.1) ∧ (t.1 = s.1 ∨ s.2 = false ∧ t.1.val = s.1.val + 1)
 
-/-- Each step of the abstract route has some switch reading that allows it; no continuing one allows them all. -/
 theorem limitSwitch_forgotten : ReflTransGen (zoomRel LimitSwitch Prod.fst) 0 3 ∧
     ∀ s, ReflTransGen LimitSwitch (0, false) s → s.1 ≠ 3 := by
   constructor

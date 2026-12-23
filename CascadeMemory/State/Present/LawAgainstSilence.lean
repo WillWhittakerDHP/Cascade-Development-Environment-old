@@ -6,7 +6,7 @@ import Cascade.Support
 
 The record "connected at stages `0` and `2`" excludes "not connected at stage `1`" together with the law that the
 socket is unchanged, and not without it.  So the law is an essential premise (`law_essential`): every support of the
-determination contains it (`Cascade.Withdrawal.Survival.essential_iff_mem_sInter`), and withdrawing it reopens the
+determination contains it (`Cascade.Support.Essential.mem_support`), and withdrawing it reopens the
 question (`unobserved_between_open`).
 -/
 

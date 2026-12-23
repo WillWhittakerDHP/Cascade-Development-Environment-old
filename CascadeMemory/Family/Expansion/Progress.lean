@@ -26,8 +26,6 @@ section ProgressGeneral
 variable {M B C A : Type}
 
 
-/-- **Settling a block narrows its cell.**  If the `s`-cell has at least two answers, any nonempty
-sub-block with at most one has a strictly smaller field. -/
 theorem positive_progress_field_progress {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (b : B) (c : C)
     (hparent : ¬ (Cascade.Answer.Field (restrict Γ fun m => s m = b) q).Subsingleton)
@@ -39,8 +37,6 @@ theorem positive_progress_field_progress {Γ : Set M} {s : M → B} {o : M → C
   rw [← h]
   exact hsub
 
-/-- **Three forms of completion.** `(s, o)` resolves `q` iff every confused pair is
-separated iff every sub-block `{s = b} ∩ {o = c}` has a subsingleton field. -/
 theorem completion_three_coincide {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     (Resolves Γ (fun m => (s m, o m)) q ↔ ∀ x y, Confused Γ s q x y → o x ≠ o y) ∧
     (Resolves Γ (fun m => (s m, o m)) q ↔ ∀ b c,
@@ -77,7 +73,6 @@ theorem parent_univ :
     Cascade.Answer.Field (restrict Set.univ fun m => s m = ()) q = Set.univ :=
   Set.eq_univ_of_forall fun a => ⟨a, ⟨trivial, rfl⟩, rfl⟩
 
-/-- Every sub-block's field shrinks strictly, yet no sub-block's field is a subsingleton. -/
 theorem converse_fails :
     (∀ c : Bool,
       Cascade.Answer.Field (restrict (restrict Set.univ fun m => s m = ()) fun m => o m = c) q ⊂
@@ -101,12 +96,11 @@ theorem converse_fails :
 
 end Cascade.Family.Expansion.Examples.FourAnswers
 
-/-! ## What the two readings of the difference model cannot test -/
+/-! ## The two readings of the difference model -/
 
 namespace Cascade.Family.Expansion.Examples.Differential
 open Cascade.Observation Cascade.Family
 
-/-- Every value of `(s, o)` taken on `Γindep` is taken on `Γshared`. -/
 theorem values_indep_in_shared :
     ∀ p ∈ Γindep, ∃ p' ∈ Γshared,
       (Differential.s p', Differential.o p') = (Differential.s p, Differential.o p) := by
@@ -115,7 +109,6 @@ theorem values_indep_in_shared :
   simp only [Differential.s, Differential.o, Prod.mk.injEq, and_true]
   ring
 
-/-- The two families have the same `(s, o)`-image. -/
 theorem image_eq :
     (fun p => (Differential.s p, Differential.o p)) '' Γshared =
       (fun p => (Differential.s p, Differential.o p)) '' Γindep := by
@@ -125,8 +118,6 @@ theorem image_eq :
     obtain ⟨p', hp', he⟩ := values_indep_in_shared p hp
     exact ⟨p', hp', he⟩
 
-/-- Any test that is a preimage of a set `U` of `(s, o)`-outcomes and meets
-`Γindep` also meets `Γshared`: no test built from `(s, o)` alone separates the families. -/
 theorem test_meets_shared (U : Set (ℤ × ℤ))
     (h : ((fun p => (Differential.s p, Differential.o p)) ⁻¹' U ∩ Γindep).Nonempty) :
     ((fun p => (Differential.s p, Differential.o p)) ⁻¹' U ∩ Γshared).Nonempty := by

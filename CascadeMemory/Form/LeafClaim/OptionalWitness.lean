@@ -5,11 +5,10 @@ import CascadeMemory.Organization.Redescription.LeafSplit
 
 Point `1` is settled and has no parts; the open run `2` may be empty.  The premise "`1` reaches `2`" reads no feature
 and is compatible with either feature premise below, yet with it the field shrinks.  "Every leaf of `2` has the
-feature" and "`1` reaches `2`" each leave open whether some leaf of `2` has it; together they force yes.  "Every leaf of
-`1` has the feature" quantifies only over `1`, whose presence the route cannot change; the question whether all leaves
-of `2` have the feature and all lack it, which is whether `2` is empty, still loses its yes.  So joint satisfiability
-does not preserve a field, nor does an unchanged presence of the holders the premise quantifies over: the
-holders the question quantifies over matter too.
+feature" and "`1` reaches `2`" each leave open whether some leaf of `2` has it; together they force yes
+(`some_leaf_fields`).  "Every leaf of `1` has the feature" quantifies only over `1`, whose presence the route cannot
+change; the question whether all leaves of `2` have the feature and all lack it, which is whether `2` is empty, still
+loses its yes (`empty_run_fields`).
 -/
 
 set_option autoImplicit false

@@ -6,12 +6,18 @@ import Combined.Public
 import Combined.Op
 import Ops
 
-/-! CE-17 lexicographer-1: bridges between restated declarations (release 1.0.1). -/
+/-!
+# Implications as rules with one premise, and statements that coincide
+
+The closure of a relation under implications, and the family they define, are those of the corresponding rules with one
+premise (`closure_eq`, `family_eq`).  The examples show which statements about completions and routes in
+`Cascade.Language.Completions` are those of `Form.Pres`, or follow from them, and which examples share their data.
+-/
 
 namespace Cascade.Language.Implication.RuleEmbedding
 open Cascade.Language Cascade.Language.Completions _root_.Form _root_.Form.Pres
 
-/-! ## Sandwich / Routes against Form.Pres -/
+/-! ## Statements of `Cascade.Language.Completions` and of `Form.Pres` -/
 
 /-- `ans_of_ans_bot` and `Form.Pres.bot_ans` have one statement. -/
 example : type_of% @ans_of_ans_bot = type_of% @Form.Pres.bot_ans := rfl
@@ -40,7 +46,7 @@ example (P : Pres) (h1 : P.presOK = true) (h2 : P.knownOK = true) (S T : List �
   rw [← ans_iff_sat (P.top_completes h1 h2), P.possYes_iff]
   exact ⟨fun h => h.2.2, fun h => ⟨h1, h2, h⟩⟩
 
-/-! ## Implication closure is Rule closure on one-premise rules -/
+/-! ## Closure under implications is closure under rules with one premise -/
 
 variable {σ : Signature} {E : Type}
 
@@ -64,7 +70,7 @@ theorem family_eq (base : Interp σ E) (lo up : σ.rel → List E → Prop) (K :
   ext J
   simp only [Implication.family, Rule.family, Set.mem_setOf_eq, closed_iff]
 
-/-! ## Example-local identities -/
+/-! ## Examples with the same data -/
 
 example : Cascade.Language.Examples.Implication.OneSided.V =
     Cascade.Language.Examples.Implication.Crossing.V := rfl

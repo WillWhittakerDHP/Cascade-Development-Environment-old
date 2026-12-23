@@ -6,14 +6,9 @@ import CascadeMemory.Inquiry.Wanted
 # Counted work of the closure procedure
 
 A verdict of `Inquiry.closureRunW` is reached with at most `closureBound I q` counted operations
-(`closureRunW_ops_le`), the counterpart of `Cascade.Reference.runPolar_ops_le`.  Like `Cascade.Reference.boundPolar`, the
-bound is computed from the input and the question alone, but depends on the variable orders used and is not asymptotic.
-Neither procedure counts its grounding, nor the closure its fixing of variables, so the bound is about the searches only.
-
-Two further bounds are open and stated in `CascadeMemory/Inquiry/Closure/SearchCost.lean`:
-`Cascade.Inquiry.Closure.component_bound`, on the searches, by the number of variables in a component and the size of the
-domains, and `Cascade.Inquiry.Closure.whole_procedure_polytime`, on the whole closure of ground constraints, fixing
-included.  Neither covers grounding.
+(`closureRunW_ops_le`), the counterpart of `Cascade.Reference.runPolar_ops_le`.  The bound is computed from the input
+and the question alone and depends on the variable orders used.  Neither procedure counts its grounding, nor the
+closure its fixing of variables, so the bound is about the searches only.
 -/
 
 set_option autoImplicit false
@@ -95,16 +90,6 @@ theorem closureRunW_ops_le {I : Input} {q : Question} {b w : Option ℕ} {v : Ve
         have h2 := solveBlock_ops_le hR (solveBlockW_done eR)
         split <;> exact Nat.add_le_add h1 h2
 
-/-- On inputs with an admissible world, the counted work of the closure is not polynomially bounded in that of the
-reference evaluator.  The reference orders constraints by their description numbers, whereas the three orders the closure
-chooses from all depend on how the constraints are listed.
-
-The evidence is computed, not proved.  Take two chains `s 0, …, s (k - 1)` with a leaf `l i` at each `s i`, numbered
-`s 0, l 0, s 1, l 1, …`, every description having candidates `[none, some 0]`, and one constraint "`x` or `y` denotes" for
-each edge.  List the chain edges before the leaf edges in the first copy and after them in the second, and ask `tt`.
-The listed and depth-first orders then hold the whole chain of the first copy before any of its leaves, and the
-component layout does so in the second.  For `k = 12, 14, 16` the closure counts 36636, 103460 and 294549 operations,
-and the reference 3363, 3923 and 4483. -/
 def closure_not_polynomial_in_reference : Cascade.Wanted :=
   ⟨¬ ∃ c : ℕ, ∀ (I : Input) (q : Question), I.checkWF = true → I.checkQ q = true → (∃ W, Admissible I W) →
     (closureRunW I q none none).2 ≤ ((runPolar I q none).2.ops + 2) ^ c⟩

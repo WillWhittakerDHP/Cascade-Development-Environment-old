@@ -4,15 +4,15 @@ import Form.JointPotentialDemo
 /-!
 # Needed and idle typing entries
 
-Over one input whose type `T` has attribute 0 of one role as sufficient content and of another as necessary content, a
-question that asks for membership in `T` needs an entry, and one without role bindings needs completing: the completion
-decides the answer.  An idle mention of the membership among the constraints needs none, although the constraints as
-written name one, and supplying it would leave no admissible situation.  That effect is no reason to need the entry,
-which has it over the equivalent list without the mention too, where nothing is missing.
+Over one input whose type `T` has attribute 0 of one role as sufficient content and of another as necessary content
+(`twoRoles`), a question that asks for membership in `T` needs an entry (`membership_question_needs_entry`), and one
+without role bindings needs completing: the completion decides the answer (`membership_question_needs_completion`).
+With an idle mention of the membership among the constraints (`idleMention`), a question that does not ask for it needs
+none, although the constraints as written name one, and supplying it would leave no admissible situation
+(`unneeded_entry_changes_verdict`).
 
 A constraint that conditions on a role of the missing entry is equivalent to a plain falsehood as long as the entry is
-missing, yet it needs the entry and the falsehood needs nothing: equivalence under the present entries does not
-preserve needs.
+missing, yet it needs the entry and the falsehood needs nothing (`consEquiv_not_supplyNeeded`).
 -/
 
 set_option autoImplicit false

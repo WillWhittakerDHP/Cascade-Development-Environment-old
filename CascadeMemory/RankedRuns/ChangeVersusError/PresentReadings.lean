@@ -2,26 +2,22 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Threshold
 import CascadeMemory.Inquiry.ChangeVersusRevision.Change
 
 /-!
-# A011 · Ranked runs: what "changed" and "wrong" say about the present (book and magazine)
+# What "changed" and "wrong" say about the present, for two reports
 
-Within the two-report setting of `Threshold`, each reading has its own best runs:
-`bestWith c r F` = the runs consistent with declaring exactly `F` false, of minimal cost among
-those.  "Changed" is `F = ∅`; "wrong" (the earlier report rejected) is `F = {false}`.
+Each reading has its own best runs: `bestWith c r F` is the set of runs consistent with declaring exactly `F` false, of
+minimal cost among those.  In the two-report setting of `Threshold`, "changed" is `F = ∅` and "wrong" (the earlier
+report rejected) is `F = {false}`.
 
-States `Bool × Bool` = (book on the table, magazine on the table).  The law `onlyBook` (after
-`Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.onlyBook`): staying costs `0`, a step that keeps the magazine where it was costs
-`1`, moving the magazine is forbidden (`⊤`).  The later report (time 1) is always "the book is on
-the table".
+In the examples the states `Bool × Bool` say whether a book and whether a magazine is on a table.  Under the law
+`onlyBook` staying costs `0`, moving the book alone `1`, and moving the magazine is forbidden (`⊤`).  The later report
+is "the book is on the table".
 
-* Witness A (`earlier = book off`): `sameA_present`: both readings give the present attribution
-  "book on, magazine either way"; `sameA_past`: they disagree about the past ("book was off" vs
-  "book was on").  They differ only about the past.
-* Witness B (`earlier = book off, magazine on`): `diffB_present`: "changed" gives
-  {(on, on)}, "wrong" gives "book on, magazine either way".  The earlier report carried information
-  about the magazine that only the "changed" reading keeps.
-* The threshold decides between them in the full model: `diffB_presentAttr_two` (error cost 2,
-  "changed" strictly better: present {(on, on)}) and `diffB_presentAttr_one` (error cost 1, a
-  three-way tie with rejecting either report: present "book on" or (off, on)).
+* Earlier report "book off": both readings give the present attribution "book on" (`sameA_present`) and they disagree
+  about the past (`sameA_past`).
+* Earlier report "book off, magazine on": "changed" gives {(on, on)} and "wrong" gives "book on" (`diffB_present`).
+  With error costs `2` every most plausible explanation is "changed" (`diffB_changed_unique`), and the present
+  attribution is {(on, on)} (`diffB_presentAttr_two`).  With error costs `1` it is "book on" or (off, on)
+  (`diffB_presentAttr_one`).
 -/
 
 set_option autoImplicit false
@@ -77,7 +73,6 @@ theorem errCost_empty : errCost (reports ψ φ eψ eφ) ∅ = 0 := by simp [errC
 
 theorem errCost_false : errCost (reports ψ φ eψ eφ) {false} = eψ := by simp [errCost, reports]
 
-/-- The present attribution of the whole model, reduced to pairs. -/
 theorem presentAttr_two [DecidablePred (· ∈ ψ)] [DecidablePred (· ∈ φ)] :
     presentAttr (law c) (reports ψ φ eψ eφ) =
       {b | ∃ a, ∀ a' b', c a b + (if a ∈ ψ then 0 else eψ) + (if b ∈ φ then 0 else eφ) ≤
@@ -97,80 +92,68 @@ end TwoReport
 namespace TwoReport.Examples.BookMagazine
 
 open TwoReport
-/- The states `C = (book on table, magazine on table)` and the set `bookOn` are B3-A13's own. -/
 open Inquiry.ChangeVersusRevision.Examples.BookTable (C bookOn)
 
 /-- Only the book may move; moving costs `1`, staying `0`. -/
-def onlyBook (w w' : Inquiry.ChangeVersusRevision.Examples.BookTable.C) : ℕ∞ := if w = w' then 0 else if w'.2 = w.2 then 1 else ⊤
+def onlyBook (w w' : C) : ℕ∞ := if w = w' then 0 else if w'.2 = w.2 then 1 else ⊤
 
-abbrev bookOff : Set Inquiry.ChangeVersusRevision.Examples.BookTable.C := {w | w.1 = false}
+abbrev bookOff : Set C := {w | w.1 = false}
 /-- Book off and magazine on. -/
-abbrev offOn : Set Inquiry.ChangeVersusRevision.Examples.BookTable.C := {w | w = (false, true)}
+abbrev offOn : Set C := {w | w = (false, true)}
 
-theorem onlyBook_refl (w : Inquiry.ChangeVersusRevision.Examples.BookTable.C) : onlyBook w w = 0 := by simp [onlyBook]
+theorem onlyBook_refl (w : C) : onlyBook w w = 0 := by simp [onlyBook]
 
-/-- **Witness A, present**: "changed" and "wrong" give the same present attribution. -/
 theorem sameA_present :
-    (fun h : Run Inquiry.ChangeVersusRevision.Examples.BookTable.C 1 => h 1) '' bestWith (law onlyBook) (reports bookOff Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) ∅ = Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn ∧
-      (fun h : Run Inquiry.ChangeVersusRevision.Examples.BookTable.C 1 => h 1) '' bestWith (law onlyBook) (reports bookOff Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) {false} =
-        Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn := by
+    (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports bookOff bookOn 1 1) ∅ = bookOn ∧
+      (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports bookOff bookOn 1 1) {false} =
+        bookOn := by
   rw [image_one, image_one]
   constructor <;> ext w <;>
     simp only [Set.mem_ofPred_eq, mem_bestWith, consistent_two, run2_zero, run2_one,
       errCost_empty, errCost_false, onlyBook] <;> revert w <;> decide
 
-/-- **Witness A, past**: they disagree about the earlier condition. -/
 theorem sameA_past :
-    (fun h : Run Inquiry.ChangeVersusRevision.Examples.BookTable.C 1 => h 0) '' bestWith (law onlyBook) (reports bookOff Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) ∅ = bookOff ∧
-      (fun h : Run Inquiry.ChangeVersusRevision.Examples.BookTable.C 1 => h 0) '' bestWith (law onlyBook) (reports bookOff Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) {false} =
-        Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn := by
+    (fun h : Run C 1 => h 0) '' bestWith (law onlyBook) (reports bookOff bookOn 1 1) ∅ = bookOff ∧
+      (fun h : Run C 1 => h 0) '' bestWith (law onlyBook) (reports bookOff bookOn 1 1) {false} =
+        bookOn := by
   rw [image_zero, image_zero]
   constructor <;> ext w <;>
     simp only [Set.mem_ofPred_eq, mem_bestWith, consistent_two, run2_zero, run2_one,
       errCost_empty, errCost_false, onlyBook] <;> revert w <;> decide
 
-/-- **Witness B, present**: the earlier report "book off, magazine on" informs the present only on
-the "changed" reading. -/
 theorem diffB_present :
-    (fun h : Run Inquiry.ChangeVersusRevision.Examples.BookTable.C 1 => h 1) '' bestWith (law onlyBook) (reports offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) ∅ =
+    (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports offOn bookOn 1 1) ∅ =
         {(true, true)} ∧
-      (fun h : Run Inquiry.ChangeVersusRevision.Examples.BookTable.C 1 => h 1) '' bestWith (law onlyBook) (reports offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) {false} =
-        Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn := by
+      (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports offOn bookOn 1 1) {false} =
+        bookOn := by
   rw [image_one, image_one]
   constructor <;> ext w <;>
     simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, mem_bestWith, consistent_two,
       run2_zero, run2_one, errCost_empty, errCost_false, onlyBook] <;> revert w <;> decide
 
-/-- **Witness B in the full model, error cost 2**: "changed" is strictly better and the present
-attribution is {(on, on)}. -/
 theorem diffB_presentAttr_two :
-    presentAttr (law onlyBook) (reports offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 2 2) = {(true, true)} := by
+    presentAttr (law onlyBook) (reports offOn bookOn 2 2) = {(true, true)} := by
   rw [presentAttr_two]
   ext w
   simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, onlyBook]
   revert w; decide
 
-/-- **Witness B in the full model, error cost 1**: a three-way tie (changed, earlier report wrong,
-later report wrong, each of cost 1); the present attribution is "book on" together with
-(off, on), the present of the run that rejects the later report. -/
 theorem diffB_presentAttr_one :
-    presentAttr (law onlyBook) (reports offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 1 1) =
+    presentAttr (law onlyBook) (reports offOn bookOn 1 1) =
       {w | w.1 = true ∨ w = (false, true)} := by
   rw [presentAttr_two]
   ext w
   simp only [Set.mem_ofPred_eq, onlyBook]
   revert w; decide
 
-/-- The threshold theorem agrees: with error cost 2 every most plausible explanation is
-"changed" (`d = 1 < 2`). -/
 theorem diffB_changed_unique :
-    ∀ h F, MostPlausible (law onlyBook) (reports offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn 2 2) h F → F = ∅ := by
-  have hdis : Disjoint offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn := by
+    ∀ h F, MostPlausible (law onlyBook) (reports offOn bookOn 2 2) h F → F = ∅ := by
+  have hdis : Disjoint offOn bookOn := by
     rw [Set.disjoint_left]; rintro ⟨b, m⟩ h1 h2; simp_all
   rw [changed_unique_iff_of_refl onlyBook_refl hdis ⟨(false, true), rfl⟩ ⟨(true, true), rfl⟩]
-  have : gap onlyBook offOn Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn ≤ 1 :=
-    (gap_le (show ((false, true) : Inquiry.ChangeVersusRevision.Examples.BookTable.C) ∈ offOn from rfl)
-      (show ((true, true) : Inquiry.ChangeVersusRevision.Examples.BookTable.C) ∈ Inquiry.ChangeVersusRevision.Examples.BookTable.bookOn from rfl)).trans (by simp [onlyBook])
+  have : gap onlyBook offOn bookOn ≤ 1 :=
+    (gap_le (show ((false, true) : C) ∈ offOn from rfl)
+      (show ((true, true) : C) ∈ bookOn from rfl)).trans (by simp [onlyBook])
   refine this.trans_lt ?_
   simp only [min_self]; decide
 

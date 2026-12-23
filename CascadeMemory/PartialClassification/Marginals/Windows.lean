@@ -6,7 +6,8 @@ import CascadeMemory.PartialClassification.Marginals.NegativeWarrant
 
 Windows are sets of coordinates, possibly overlapping.  With at least one window, whether an admitted
 family determines the negative of `q` depends only on its window projections iff the negatives of `q`
-are closed under gluing members that fit window by window, that is, iff they are their own local hull.
+are closed under gluing members that fit window by window, that is, iff they are their own local hull
+(`windowAdequate_iff`).
 `marginalAdequate_iff_mixClosed` treats the separate coordinates.
 -/
 

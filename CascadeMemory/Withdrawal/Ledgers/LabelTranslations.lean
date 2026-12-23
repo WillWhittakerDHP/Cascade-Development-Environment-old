@@ -1,11 +1,11 @@
 import CascadeMemory.Correspondence.Presentations.Transfer
 
 /-!
-# Document withdrawal as deletion of labels, whatever the state
+# Document withdrawal as deletion of labels, uniformly in the state
 
-Giving each entry the label `(content, document)` loses nothing.  Withdrawing a document can then be translated by one
-list of label deletions that serves every state exactly when there are finitely many contents (or no documents at
-all); otherwise the list has to be chosen for the labels present, as in `τ_runOps`.
+Giving each entry the label `(content, document)` is injective (`τ_injective`).  Each operation has a translation into a
+list of operations on labels that serves every state exactly when there are finitely many contents or no documents
+(`exists_hstrong_τ_iff`).  `τ_runOps` is the translation relative to the labels present.
 -/
 
 set_option autoImplicit false

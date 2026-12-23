@@ -4,7 +4,8 @@ import Cascade.Abstraction
 # A revised family can defeat the factor and keep the view
 
 The revision from `[1, 3]` to `[2, 3]` in `one_shot_not_update_stable` defeats the old factor of the question through
-the view `α6`, but another factor serves. The view itself fails exactly on the families that contain both `1` and `2`.
+the view `α6`, but another factor serves (`revision_defeats_factor`).  The view itself fails exactly on the families
+that contain both `1` and `2` (`α6_sufficient_iff`).
 -/
 
 set_option autoImplicit false

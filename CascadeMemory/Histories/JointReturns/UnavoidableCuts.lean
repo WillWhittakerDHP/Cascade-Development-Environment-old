@@ -5,7 +5,7 @@ import CascadeMemory.Histories.JointReturns.OrderedCuts
 
 A cut is unavoidable when every joint word realizing the two local words passes through it (`Unavoidable`).  For a
 joinable pair, a cut is unavoidable iff it is consistent and comparable with every consistent cut (`unavoidable_iff`).
-That this suffices rests on `no_jump`: between consecutive prefix cuts of a realizing word there is no consistent cut.
+By `no_jump`, between consecutive prefix cuts of a realizing word there is no consistent cut.
 
 That a joint return occurs can be warranted to four degrees, each implying the next for a joinable pair
 (`grades_chain`):
@@ -65,9 +65,6 @@ theorem cutAt_length {w u v : List L} (hw : Realizes A B w u v) :
     cutAt A B w w.length = (u.length, v.length) := by
   simp [cutAt, List.take_length, hw.2.1, hw.2.2]
 
-/-- **No jump.**  Consecutive prefix cuts of a realizing word leave no consistent cut strictly
-between them: a step by a private letter moves one coordinate by one, and a step by a shared letter
-moves both, and the two cuts strictly between are inconsistent. -/
 theorem no_jump {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k < w.length)
     {c : ℕ × ℕ} (h1 : cutAt A B w k ≤ c) (h2 : c ≤ cutAt A B w (k + 1))
     (n1 : c ≠ cutAt A B w k) (n2 : c ≠ cutAt A B w (k + 1))
@@ -186,7 +183,6 @@ theorem jointState_of_passes (sA : ℕ → X) (sB : ℕ → Y) {w u v : List L} 
     jointState A B sA sB w k = (sA c.1, sB c.2) := by
   simp only [jointState, ha, hb, List.length_take_of_le hc.1, List.length_take_of_le hc.2]
 
-/-- (iv) ⇒ (iii). -/
 theorem certainState_of_identified {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
     (h : IdentifiedReturn A B u v sA sB) : CertainState A B u v sA sB := by
   obtain ⟨c₁, c₂, hlt, hc₁, hc₂, eA, eB, hall⟩ := h
@@ -206,7 +202,6 @@ theorem certainState_of_identified {u v : List L} {sA : ℕ → X} {sB : ℕ →
   · exact ⟨k₁, k₂, ⟨hk, hk₂, by rw [s1, s2, eA, eB]⟩, s1⟩
   · exact ⟨k₂, k₁, ⟨hk, hk₁, by rw [s1, s2, eA, eB]⟩, by rw [s2, ← eA, ← eB]⟩
 
-/-- (iii) ⇒ (ii). -/
 theorem certainReturn_of_certainState {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
     (h : CertainState A B u v sA sB) : CertainReturn A B u v sA sB := by
   obtain ⟨p, hp⟩ := h
@@ -214,14 +209,12 @@ theorem certainReturn_of_certainState {u v : List L} {sA : ℕ → X} {sB : ℕ 
   obtain ⟨k₁, k₂, hr, -⟩ := hp w hw
   exact ⟨k₁, k₂, hr⟩
 
-/-- (ii) ⇒ (i), given at least one realizing word. -/
 theorem possibleReturn_of_certainReturn {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
     (hex : ∃ w, Realizes A B w u v) (h : CertainReturn A B u v sA sB) :
     PossibleReturn A B u v sA sB := by
   obtain ⟨w, hw⟩ := hex
   exact ⟨w, hw, h w hw⟩
 
-/-- The chain (iv) ⇒ (iii) ⇒ (ii) ⇒ (i) for a joinable pair (which has a realizing word). -/
 theorem grades_chain {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
     (IdentifiedReturn A B u v sA sB → CertainState A B u v sA sB) ∧
@@ -375,7 +368,6 @@ theorem length_le_of_mem_merges : ∀ (n : ℕ) (u v w : List L), w ∈ merges A
         simp only [List.length_cons]; omega
       · rw [ite_eq_right hc] at hy; simp at hy
 
-/-- The realizing words are exactly the members of `merges A B (|u| + |v|) u v`. -/
 theorem realizes_iff_mem_merges {w u v : List L} :
     Realizes A B w u v ↔ w ∈ merges A B (u.length + v.length) u v := by
   constructor

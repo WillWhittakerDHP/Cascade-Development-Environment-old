@@ -3,18 +3,23 @@ import CascadeMemory.Feedback.ResponseWarrants.Loops
 /-!
 # Bracketing balances on an invariant interval
 
-A map that is monotone on an interval `[a, b]` and sends it into itself has a least and a greatest fixed
-point there, though the line itself is not a complete lattice; nothing is said of fixed points outside
-`[a, b]`.  If the map is also continuous on `[a, b]`, its iterates from `a` and `b` tend to the two extremes.
-For an antitone map the extremes of its square bracket its fixed points.
+A map that is monotone on an interval `[a, b]` and sends it into itself has a least and a greatest fixed point there
+(`exists_extreme_fixedPoints_Icc`).  If the map is also continuous on `[a, b]`, its iterates from `a` and `b` tend to
+the two extremes (`tendsto_iterate_least`, `tendsto_iterate_greatest`).  For an antitone map the extremes of its square
+bracket its fixed points (`antitone_square_extremes`).
 
 For the scalar loop `s ↦ p⁻¹ (t (u - h s))`, with `p` an increasing bijection of `ℝ` and `h > 0`, the map is
-monotone exactly when `t` is antitone, and antitone exactly when `t` is monotone.
-Comparing the extremes and the net-slope certificate `c h < m` are different tests.  For antitone `t` the
-certificate gives one balance (`unified_exists_unique`), so the extremes agree, but their agreement does not
-give the certificate (`bracketed_not_certified`).  For monotone `t` the certificate always holds with `c = 0`,
-yet the extremes of the square can differ (`certified_square_extremes_differ`).  Without the certificate the
-residual signs need not decide a band, even for a monotone loop map (`residual_signs_not_band`).
+monotone exactly when `t` is antitone, and antitone exactly when `t` is monotone.  Three examples with `p = id`,
+`h = 1`, `u = 0`:
+
+* `bracketed_not_certified`: the map is monotone, keeps `[0, 1]` and has one balance, although no slope bounds `m` of
+  `p` and `c` of `t` satisfy the net-slope certificate `c h < m`.
+* `certified_square_extremes_differ`: for the monotone `t y = 1 + y` the certificate holds with `c = 0`, and the
+  extremes of the square on `[0, 1]` are `0` and `1`.
+* `residual_signs_not_band`: for `t y = min 1 (max (-1) (-3 y))` the map is monotone and keeps `[-1, 1]`, and the
+  residual vanishes at `0`, yet the balances `-1`, `0`, `1` do not all lie in `[0, 0]`.
+
+On `EReal` the map `s ↦ s + 1` has the fixed points `⊥` and `⊤` only (`fixedPoints_add_one_ereal`).
 -/
 
 set_option autoImplicit false
@@ -69,7 +74,6 @@ theorem tendsto_iterate_greatest [ConditionallyCompleteLinearOrder α] [Topologi
   exact tendsto_iterate_least (α := αᵒᵈ) (Φ := Φ) (a := b) (b := a) (lo := hi)
     (e ▸ fun x hx y hy h => hΦ hy hx h) (e ▸ hm) (e ▸ hc) (e ▸ hhi)
 
-/-- With `S = univ` on a complete lattice, `lo` and `hi` are the `lfp` and `gfp` of `Φ ∘ Φ`. -/
 theorem antitone_square_extremes [PartialOrder α] {S : Set α} (hΦ : AntitoneOn Φ S) (hm : MapsTo Φ S S)
     (hlo : IsLeast (S ∩ fixedPoints (Φ ∘ Φ)) lo) (hhi : IsGreatest (S ∩ fixedPoints (Φ ∘ Φ)) hi) :
     S ∩ fixedPoints Φ ⊆ Icc lo hi ∧ Φ lo = hi ∧ Φ hi = lo := by
@@ -99,8 +103,6 @@ theorem antitone_loopMap_iff (p : ℝ ≃o ℝ) (hh : 0 < h) (u : ℝ) :
   have := H (show (u - y) / h ≤ (u - x) / h by gcongr)
   simpa [mul_div_cancel₀ _ hh.ne'] using this
 
-/-- The loop with `p = id`, `t y = 1 + y`, `h = 1`, `u = 0`: `t` is monotone, so the net-slope certificate
-holds with `c = 0` and there is one balance, yet the extremes of the square on `[0, 1]` are `0` and `1`. -/
 theorem certified_square_extremes_differ :
     let Φ : ℝ → ℝ := fun s => 1 + (0 - 1 * s)
     DownSlope (fun y => 1 + y) 0 ∧ (∃! s, s = Φ s) ∧ ¬ Monotone Φ ∧
@@ -112,8 +114,6 @@ theorem certified_square_extremes_differ :
   · simp only [Φ] at hs; linarith
   · have := H (zero_le_one (α := ℝ)); norm_num [Φ] at this
 
-/-- A loop with `p = id`, `h = 1`, `u = 0` whose map is monotone, keeps `[0, 1]` and has one balance, so that
-its extremes agree, although no slope bounds `m` of `p` and `c` of `t` satisfy `c h < m`. -/
 theorem bracketed_not_certified :
     ∃ t : ℝ → ℝ, Continuous t ∧ Monotone (fun s => t (0 - 1 * s)) ∧
       MapsTo (fun s => t (0 - 1 * s)) (Icc 0 1) (Icc 0 1) ∧ (∃! s, s = t (0 - 1 * s)) ∧
@@ -130,9 +130,6 @@ theorem bracketed_not_certified :
     norm_num at h1 h2
     linarith
 
-/-- The loop with `p = id`, `h = 1`, `u = 0` and `t y = min 1 (max (-1) (-3 y))`: its map is monotone, keeps
-`[-1, 1]` and has the balances `-1`, `0`, `1`.  The residual vanishes at `0`, so both sign conditions hold at
-`a = b = 0`, yet the balances do not all lie in `[0, 0]`. -/
 theorem residual_signs_not_band :
     let t : ℝ → ℝ := fun y => min 1 (max (-1) (-3 * y))
     let Φ : ℝ → ℝ := fun s => t (0 - 1 * s)
@@ -156,7 +153,6 @@ theorem residual_signs_not_band :
 
 end Loop
 
-/-- Extending a real map to `EReal` can supply extremes that are not real balances. -/
 theorem fixedPoints_add_one_ereal : fixedPoints (fun s : EReal => s + 1) = {⊥, ⊤} := by
   ext s
   induction s with

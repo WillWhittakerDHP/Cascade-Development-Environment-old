@@ -271,7 +271,7 @@ def units(project, maintained_rows, status):
         if u["state"] == "ok" and not pathlib.Path(u["olean"]).is_file():
             u["state"] = "not built"
         out.append(u)
-    # compiled material the tree imports from outside its population (pinned sources, tooling) that the maintained
+    # compiled material the tree imports from outside its population (Inherited copies, tooling) that the maintained
     # build does not compile: read from the tree's build, under the module name its directory gives it
     maintained = set(maintained_files())
     for rel in sorted(status):

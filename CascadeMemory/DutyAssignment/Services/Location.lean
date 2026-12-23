@@ -13,8 +13,7 @@ namespace Cascade.DutyAssignment.Services.Division
 variable {ι : Type} {X : ι → Type}
 
 /-- Coordinatewise location: every case of `E` breaks the requirement `P i` of some component
-`i ∈ K`.  Empty evidence is located to every `K`, the empty set included, and warrants nothing: only for nonempty `E` is
-location to `K` a warranted violation of the requirements on `K`. -/
+`i ∈ K`.  Empty evidence is located to every `K`, the empty set included. -/
 def CoordLocatedTo (E : Set (∀ i, X i)) (P : ∀ i, Set (X i)) (K : Set ι) : Prop :=
   ∀ v ∈ E, ∃ i ∈ K, v i ∉ P i
 

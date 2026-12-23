@@ -4,12 +4,12 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.FeedbackCriterion
 # Linear laws with hidden initial states
 
 A law allows the readings `a + D u + V`: a base record, the causal forced response to the commands `u`,
-and the subspace swept by a hidden initial state.  Two such laws have a flat obstruction, and the
-quotient by `V + V'` decides separation: once for a preset course, and for feedback at each round modulo
-what the common readings have not yet fixed.  Being flat (`both_flat`), the pairs of a finite family all have
-one separating preset course as soon as each has one, when every real command is available
-(`common_course`).  A course drawn from a density separates almost surely against each hidden state that the
-rival does not imitate under every command word.
+and the subspace swept by a hidden initial state.  Two such laws have a flat obstruction (`both_flat`), and the
+quotient by `V + V'` decides separation: once for a preset course (`avoidsPreset_iff`), and for feedback at each round
+modulo what the common readings have not yet fixed (`avoids_iff`).  A course drawn from a density separates almost
+surely against each hidden state that the rival does not imitate under every command word
+(`random_course_separates`).  The obstruction need not be flat when a gain is hidden (`hidden_gain_not_flat`), and
+with two command components a flat one can answer two commands and not all (`vector_commands_no_dichotomy`).
 -/
 
 set_option autoImplicit false
@@ -21,9 +21,7 @@ namespace Cascade.Inquiry.CommonExperiment.Affine
 variable {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ}
 
 /-- A linear law over `n` rounds with one real command each.  `hidden` is the subspace of readings swept
-by the initial state, and `causal` says that a reading does not respond to later commands.  An unknown
-gain, or a command with several components, is not of this form: see `hidden_gain_not_flat` and
-`vector_commands_no_dichotomy`. -/
+by the initial state, and `causal` says that a reading does not respond to later commands. -/
 structure LinearLaw (Y : Type) [AddCommGroup Y] [Module ℝ Y] (n : ℕ) where
   base : Fin (n + 1) → Y
   forced : (Fin n → ℝ) →ₗ[ℝ] (Fin (n + 1) → Y)
@@ -70,8 +68,6 @@ theorem exists_both_iff (u : Fin n → ℝ) : (∃ r, L.Both L' r ∧ commands r
       rw [e]; abel
     · simpa using hv'
 
-/-- Some preset course separates exactly when the hidden states cannot make up the difference of the
-forced responses at some command word. -/
 theorem avoidsPreset_iff : AvoidsPreset Set.univ (L.Both L') ↔
     ∃ u, L.base - L'.base + (L.forced - L'.forced) u ∉ L.hidden ⊔ L'.hidden := by
   refine exists_congr fun u => ?_
@@ -121,9 +117,6 @@ theorem answered_subsingleton_iff (k : Fin n) (ne : ∃ r, L.Both L' r) :
       rw [← sub_eq_zero.1 a, ← sub_eq_zero.1 b]; abel
     · simp only [LinearMap.sub_apply, map_sub]; abel
 
-/-- **The filtered criterion.** Some plan separates exactly when no record is allowed by both laws, or at
-some round `k` commands that begin at `k` have a difference of forced responses outside the hidden
-readings not yet fixed by the common ones. -/
 theorem avoids_iff : Avoids Set.univ (L.Both L') ↔
     (∀ u, L.base - L'.base + (L.forced - L'.forced) u ∉ L.hidden ⊔ L'.hidden) ∨
     ∃ k : Fin n, ∀ u : Fin n → ℝ, (∀ j < k, u j = 0) →
@@ -137,8 +130,6 @@ theorem avoids_iff : Avoids Set.univ (L.Both L') ↔
   · simp only [L.answered_subsingleton_iff L' _ ne]
   · exact iff_of_true (.inl (not_exists.1 ne)) (.inl (not_exists.1 ne))
 
-/-- Some hidden state of `L` is imitated by `L'` under every command word, so that no plan, randomized or
-not, separates against it. -/
 theorem exists_always_imitated_iff :
     (∃ v ∈ L.hidden, ∀ u, L'.Allows u (L.base + L.forced u + v)) ↔
       L.base - L'.base ∈ L.hidden ⊔ L'.hidden ∧ ∀ u, (L.forced - L'.forced) u ∈ L'.hidden := by
@@ -155,9 +146,6 @@ theorem exists_always_imitated_iff :
     rw [← eq_sub_iff_add_eq'] at e
     rw [e, LinearMap.sub_apply]; abel
 
-/-- **Randomized courses.** Fix the law `L` and its hidden state before the commands are drawn. Unless
-`L'` imitates that state under every command word, a course drawn from any distribution with a density
-separates with probability one. -/
 theorem random_course_separates (μ : MeasureTheory.Measure (Fin n → ℝ))
     (hμ : μ ≪ MeasureTheory.volume) (v : Fin (n + 1) → Y)
     (h : ∃ u, ¬ L'.Allows u (L.base + L.forced u + v)) :
@@ -178,7 +166,6 @@ theorem random_course_separates (μ : MeasureTheory.Measure (Fin n → ℝ))
 
 end LinearLaw
 
-/-- A hidden gain `θ` in `y = θ u`, against the law `y = 1`: the obstruction holds at `u = ±1`, not at `0`. -/
 theorem hidden_gain_not_flat :
     ¬ Flat (Y := ℝ) (n := 1) fun r : ℝ × ℝ × ℝ => (∃ θ, r.2.2 = θ * r.2.1) ∧ r.2.2 = 1 := by
   intro h
@@ -187,7 +174,6 @@ theorem hidden_gain_not_flat :
   rw [blend_one] at hθ h1
   norm_num at hθ
 
-/-- With two command components, a subspace of records `(z, u, y)` can answer two commands and not all. -/
 theorem vector_commands_no_dichotomy : ∃ P : Submodule ℝ (ℝ × (ℝ × ℝ) × ℝ),
     (∃ y, (0, (0, 0), y) ∈ P) ∧ (∃ y, (0, (0, 1), y) ∈ P) ∧ ¬ ∃ y, (0, (1, 0), y) ∈ P :=
   ⟨LinearMap.ker (.fst ℝ ℝ ℝ ∘ₗ .fst ℝ (ℝ × ℝ) ℝ ∘ₗ .snd ℝ ℝ _), ⟨0, by simp⟩, ⟨0, by simp⟩, by simp⟩

@@ -4,12 +4,10 @@ import CascadeMemory.Inquiry.Issues.AvoidedResponses
 # Witness size as certificate complexity
 
 A set `C` of situations certifies that `Γ` does not resolve when every state agreeing with `Γ` on `C` fails to resolve.
-For a downward-closed issue the witness size is the worst-case size of the least such certificate: the 1-certificate
-complexity of the indicator of not resolving.  For a graph, write a state by the vertices outside it: an independent set
-`X` is then a false point of the disjunction over the edges `jk` of `x_j ∧ x_k`, and over finitely many vertices the
-0-certificate complexity of this formula is the largest size of a minimal vertex cover.  Deciding whether that is at
-least `k` is known to be NP-complete.  A true point has a 1-certificate of two vertices, the ends of an edge, so for `k`
-at least 3 the same holds for the larger of the 0- and 1-certificate complexities.  Neither hardness is proved here.
+A downward-closed issue is `k`-witnessed iff every unresolved state has such a certificate of at most `k` situations
+(`kWitnessed_iff_certificates`).  For a graph on finitely many vertices, every independent set has a certificate of
+independence with at most `k` vertices iff every minimal vertex cover has at most `k` vertices
+(`certificates_isIndepSet_iff`).
 -/
 
 set_option autoImplicit false

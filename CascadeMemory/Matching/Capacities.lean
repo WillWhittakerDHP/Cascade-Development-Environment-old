@@ -118,8 +118,7 @@ theorem realized_iff_cover (p : X → A) (q : Y → C) (T : A → C → Prop) :
 
 open Cascade.Assembly Cascade.Assembly.Surgery.DifunctionalReplacement in
 theorem replaceable_iff_cover {A C X Y : Type} (p : X → A) (q : Y → C) (K : X → Y → Prop) :
-    (∃ D, Difunctional D ∧ ∀ a c, Seen (fun a x => p x = a) D (fun y c => q y = c) a c ↔
-        Seen (fun a x => p x = a) K (fun y c => q y = c) a c) ↔
+    Replaceable (fun a x => p x = a) K (fun y c => q y = c) ↔
       ∃ (I : Type) (L : I → Set A) (M : I → Set C),
         (∀ a c, Seen (fun a x => p x = a) K (fun y c => q y = c) a c ↔ ∃ i, a ∈ L i ∧ c ∈ M i) ∧
         (∀ a, Nonempty ({i // a ∈ L i} ↪ {x // p x = a})) ∧
@@ -150,7 +149,6 @@ theorem not_one_part : ¬ ∃ (U : Type) (l r : Bool → U), ∀ a c, T a c ↔ 
   have h3 := (h true false).1 (.inl rfl)
   simpa [T] using (h false false).2 (h1.trans (h2.symm.trans h3))
 
-/-- Part `none` belongs to the end `false`, the parts `some _` to `true`. -/
 theorem two_parts : ∃ (l r : Option Bool → Fin 3),
     ∀ a c, T a c ↔ ∃ x y : Option Bool, x.isSome = a ∧ y.isSome = c ∧ l x = r y := by
   refine ⟨fun | none => 0 | some false => 1 | some true => 2,

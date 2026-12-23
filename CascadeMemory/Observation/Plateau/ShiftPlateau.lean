@@ -3,9 +3,10 @@ import Mathlib
 /-!
 # A plateau of the compatible initial set can end after any number of readings
 
-Card dfq72kq3 (B3-A06).  On rational `(k+1)`-tuples take the left shift with zero fill, read the first
+On rational `(k+1)`-tuples take the left shift with zero fill, read the first
 coordinate, and admit two initial states: `0` and the last basis vector.  Along the all-zero record
-both are compatible for the first `k` readings; reading `k` (the `(k+1)`st) separates them.
+both are compatible for the first `k` readings; reading `k` (the `(k+1)`st) separates them (`plateau_then_split`,
+`compatible_plateau`).
 -/
 
 set_option autoImplicit false
@@ -49,8 +50,6 @@ theorem reading_eq (k n : ℕ) (x : State k) :
     reading k n x = if h : n < k + 1 then x ⟨n, h⟩ else 0 := by
   simp [reading, obs, iterate_shift_apply]
 
-/-- **The plateau and its end.**  The zero state and the last basis vector give the same first `k`
-readings (times `0, …, k-1`), and the reading at time `k` distinguishes them. -/
 theorem plateau_then_split (k : ℕ) :
     (∀ n < k, reading k n 0 = reading k n (lastBasis k)) ∧
       reading k k 0 ≠ reading k k (lastBasis k) := by
@@ -70,8 +69,6 @@ def compatible (k : ℕ) (P : Set (State k)) (r : ℕ → ℚ) (m : ℕ) : Set (
 /-- The admitted pair. -/
 def pair (k : ℕ) : Set (State k) := {0, lastBasis k}
 
-/-- **Compatible-set form.**  Along the all-zero record, the compatible set of initial states is the
-whole admitted pair after each of the first `k` readings, and shrinks to `{0}` at reading `k+1`. -/
 theorem compatible_plateau (k : ℕ) :
     (∀ m ≤ k, compatible k (pair k) (fun _ => 0) m = pair k) ∧
       compatible k (pair k) (fun _ => 0) (k + 1) = {0} := by
@@ -99,7 +96,6 @@ theorem compatible_plateau (k : ℕ) :
     · rintro rfl
       exact ⟨Or.inl rfl, fun n _ => hz n⟩
 
-/-- The two admitted states are distinct, so the plateau is a genuine two-element set. -/
 theorem pair_distinct (k : ℕ) : (0 : State k) ≠ lastBasis k := by
   intro h
   have := congrFun h (Fin.last k)

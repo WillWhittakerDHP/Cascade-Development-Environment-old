@@ -13,16 +13,15 @@ order `α` (ℝ is an instance).
 
 Results.
 * In a tiling consecutive endpoints coincide (`IsTiling.b_eq_a_succ`), and intervals `i`, `j` meet iff
-  `|i - j| ≤ 1` (`IsTiling.meets_iff_adj`).
+  `|i - j| ≤ 1` (`IsTiling.meets_iff_adj`).  In a sorted family intervals that meet have `|i - j| ≤ 1`
+  (`Sorted.adj_of_meets`).
 * The contact relation is therefore constant on the tilings (`contact_eq_adj_on_tile`), so every
-  observation resolves it there, the left-endpoint order and a constant observation included
-  (`resolves_tile`; `contact_factor_tile` is the factoring form).
+  observation resolves it there (`resolves_tile`; `contact_factor_tile` is the factoring form).
 * If gaps are allowed, the left-endpoint order does not resolve contact, already for two intervals of ℝ
-  (`not_resolves_sorted_leftOrder`); a constant observation, which says less, does not either.
-* Relative to `Sorted`, covering, coinciding consecutive endpoints, contact of consecutive intervals and
+  (`not_resolves_sorted_leftOrder`).
+* For a sorted family, covering, coinciding consecutive endpoints, contact of consecutive intervals and
   "contact is adjacency" are equivalent (`Sorted.covers_iff_localNoGap`,
-  `Sorted.localNoGap_iff_consecutive_meet`, `Sorted.covers_iff_contact_eq_adj`): the covering premise is
-  equivalent to the conclusion about contact that it is used to derive.
+  `Sorted.localNoGap_iff_consecutive_meet`, `Sorted.covers_iff_contact_eq_adj`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -49,7 +48,7 @@ def Covers (a b : Fin (n + 1) → α) : Prop :=
 def LocalNoGap (a b : Fin (n + 1) → α) : Prop :=
   ∀ i j : Fin (n + 1), i.val + 1 = j.val → b i = a j
 
-/-- The tiling premises. -/
+/-- Sorted intervals that cover `[a 0, b last]`. -/
 structure IsTiling (a b : Fin (n + 1) → α) : Prop extends Sorted a b where
   cover : Covers a b
 
@@ -68,7 +67,6 @@ namespace Sorted
 
 variable {a b : Fin (n + 1) → α}
 
-/-- Disjoint interiors plus sorted left endpoints: an earlier interval ends before a later starts. -/
 theorem b_le_a (h : Sorted a b) {i j : Fin (n + 1)} (hij : i < j) : b i ≤ a j := by
   by_contra hc
   push_neg at hc
@@ -85,7 +83,6 @@ theorem b_mono (h : Sorted a b) : Monotone b := by
   · exact (h.b_le_a hlt).trans (h.nondeg j).le
   · rw [heq]
 
-/-- Non-adjacent intervals are separated (sortedness and disjoint interiors alone). -/
 theorem not_meets_of_gap (h : Sorted a b) {i j : Fin (n + 1)} (hij : i.val + 2 ≤ j.val) :
     ¬ Meets a b i j := by
   rintro ⟨x, ⟨-, hx1⟩, ⟨hx2, -⟩⟩
@@ -96,7 +93,6 @@ theorem not_meets_of_gap (h : Sorted a b) {i j : Fin (n + 1)} (hij : i.val + 2 �
     lt_of_le_of_lt (h.b_le_a him) (lt_of_lt_of_le (h.nondeg m) (h.b_le_a hmj))
   exact absurd (hx2.trans hx1) (not_le.mpr this)
 
-/-- Meets implies adjacency, without the covering premise. -/
 theorem adj_of_meets (h : Sorted a b) {i j : Fin (n + 1)} (hm : Meets a b i j) : Adj i j := by
   by_contra hc
   simp only [Adj, not_or] at hc
@@ -106,7 +102,6 @@ theorem adj_of_meets (h : Sorted a b) {i j : Fin (n + 1)} (hm : Meets a b i j) :
   · exact h.not_meets_of_gap (by omega) hm
   · exact h.not_meets_of_gap (by omega) (meets_symm hm)
 
-/-- For consecutive intervals, meeting is exactly the local no-gap equation. -/
 theorem consecutive_meets_iff (h : Sorted a b) {i j : Fin (n + 1)} (hij : i.val + 1 = j.val) :
     Meets a b i j ↔ b i = a j := by
   have hlt : i < j := Fin.lt_def.mpr (by omega)
@@ -200,11 +195,11 @@ theorem Sorted.covers_iff_contact_eq_adj {a b : Fin (n + 1) → α} (h : Sorted 
 /-- Configurations: left and right endpoint functions. -/
 abbrev Config (α : Type) (n : ℕ) := (Fin (n + 1) → α) × (Fin (n + 1) → α)
 
-/-- `Γ_tile`: the tilings of length `n + 1`. -/
+/-- The tilings by `n + 1` intervals. -/
 def GammaTile (α : Type) [LinearOrder α] (n : ℕ) : Set (Config α n) :=
   {c | IsTiling c.1 c.2}
 
-/-- The larger family: sorted, nondegenerate, disjoint interiors, gaps allowed. -/
+/-- The sorted families of `n + 1` intervals, gaps allowed. -/
 def GammaSorted (α : Type) [LinearOrder α] (n : ℕ) : Set (Config α n) :=
   {c | Sorted c.1 c.2}
 
@@ -215,7 +210,6 @@ def leftOrder (c : Config α n) : Fin (n + 1) → Fin (n + 1) → Prop := fun i 
 
 theorem tile_subset_sorted : GammaTile α n ⊆ GammaSorted α n := fun _ h => h.toSorted
 
-/-- On `Γ_tile` the contact relation is the same for every member: index adjacency. -/
 theorem contact_eq_adj_on_tile : ∀ c ∈ GammaTile α n, Meets c.1 c.2 = Adj := by
   intro c hc
   funext i j
@@ -231,8 +225,6 @@ theorem contact_factor_tile {O : Type} (obs : Config α n → O) :
       ∀ c ∈ GammaTile α n, Meets c.1 c.2 = g (obs c) :=
   resolves_iff_factor.mp (resolves_tile obs)
 
-/-- On the larger family, contact is still contained in adjacency (the non-adjacent separation
-does not use the covering premise). -/
 theorem contact_le_adj_on_sorted : ∀ c ∈ GammaSorted α n, ∀ i j, Meets c.1 c.2 i j → Adj i j :=
   fun _ hc _ _ hm => Sorted.adj_of_meets hc hm
 

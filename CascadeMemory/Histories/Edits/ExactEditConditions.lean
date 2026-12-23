@@ -12,14 +12,15 @@ conditions agree on `Γ₀` (`edit_unchanged_iff`, `edit_unchanged_iff'`).  In t
 conditions on `Γ₀` decide whether the edit is conservative, properly restricting or reopening (`edit_trichotomy`).
 
 * **Correcting a supplied law.**  `Examples.MissingA3.supplied Γ law r l` is by definition `Γ` restricted to the
-  preimage of the recorded mark `r` under `law l`, so the theorems above apply with `Γ₀ = Γ` and the two preimages of
-  `r`. A correction of the law can therefore be conservative (`Limits.MissingInformation.law_correction_conservative`),
+  preimage of the recorded mark `r` under `law l`, so `edit_trichotomy` applies with `Γ₀ = Γ` and the two preimages of
+  `r`.  A correction of the law can therefore be conservative (`Limits.MissingInformation.law_correction_conservative`),
   properly restricting, or reopening (`Examples.MissingA3.law_correction_reopens`).
 * **Correcting the reply that supplies the reading law** (`interp_correction_*`).  With the reply's content unchanged on
   `Γ`, the correction changes `famOccI` iff the outcome's preimages under the old and new laws differ on the part of `Γ`
-  that the content admits; in general, iff the joint conditions "content ∧ outcome preimage" differ on `Γ`.  So a
-  correction can reach the result (`Examples.MissingB1.interpretive_correction_reaches`) and need not, though the laws
-  differ (`Limits.MissingInformation.interpretive_correction_inert`).
+  that the content admits, and `edit_trichotomy` classifies it (`interp_correction_decomposition`); in general, iff the
+  joint conditions "content ∧ outcome preimage" differ on `Γ`.  So a correction can reach the result
+  (`Examples.MissingB1.interpretive_correction_reaches`) and need not, though the laws differ
+  (`Limits.MissingInformation.interpretive_correction_inert`).
 * **Correcting a reply that supplies no law** changes `famOcc` iff the old and new contents differ on the cell of the
   outcome (`plain_correction_unchanged_iff`).
 -/
@@ -146,8 +147,6 @@ theorem interp_correction_unchanged_iff_of_content (Γ : Set M) (c : Rep → M �
   rw [h1]
   exact edit_unchanged_iff' _ _ _
 
-/-- With the content unchanged on `Γ`, the family before and after the correction is the content-admitted family
-restricted by the old and by the new outcome preimage, so `edit_trichotomy` classifies the correction. -/
 theorem interp_correction_decomposition (Γ : Set M) (c : Rep → M → Prop)
     (obsI : Rep → Test → M → O) (E : Occasion Rep Test O) (a' : Rep)
     (hc : ∀ m ∈ Γ, c a' m ↔ c E.reply m) :

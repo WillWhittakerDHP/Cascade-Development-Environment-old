@@ -6,8 +6,7 @@ import CascadeMemory.Inquiry.Issues.ObstructionBreaking
 Each situation has one true answer, and a response is a set of at most `k` answers, acceptable where it contains the
 true one.  A state then resolves iff it leaves at most `k` answers, and the obstructions are the sets of `k + 1`
 situations with pairwise different answers: pairs for single answers, triples once `A or B` is admitted.  If a response
-acceptable everywhere (`undetermined`) is admitted as well, every state resolves.  So the witness size of an inquiry
-depends on which hedges count as responses.
+acceptable everywhere (`undetermined`) is admitted as well, every state resolves.
 -/
 
 set_option autoImplicit false

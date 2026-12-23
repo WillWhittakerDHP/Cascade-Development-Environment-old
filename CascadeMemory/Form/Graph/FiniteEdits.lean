@@ -9,8 +9,8 @@ import Mathlib.Order.Preorder.Finite
 # Finite words of edits, and what deletions reveal
 
 On a finite carrier every overlay is a finite word of single additions and every mask a finite word of single
-deletions. There, two networks give the same answer to "is the whole strongly connected?" after every deletion
-exactly when they have the same minimal strongly connected spanning subnetworks.
+deletions (`exists_words`). There, two networks give the same answer to "is the whole strongly connected?" after every
+deletion exactly when they have the same minimal strongly connected spanning subnetworks (`deletion_answers_iff`).
 -/
 
 set_option autoImplicit false

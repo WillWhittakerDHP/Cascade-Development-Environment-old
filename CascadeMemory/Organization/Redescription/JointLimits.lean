@@ -5,12 +5,11 @@ import Organization.Correspondence
 /-!
 # Limits of joint conservativity
 
-Joint conservativity compares distances between old referents, and small presentations separate it from its neighbours.
-The profile criterion needs sound coarse containment (`profile_without_struct`).  A jointly conservative coarsening can
-have a coarse completion whose connections no owner-respecting correspondence transports from a fine one
-(`no_correspondence`), or one in which a connection is mediated although it is direct in every fine completion
-(`directness_not_controlled`).  Fine partners for each licensed connection between some of the chosen holders do not
-suffice for it (`some_partner_not_sufficient`).
+The profile criterion for joint conservativity, which compares distances between old referents, needs sound coarse
+containment (`profile_without_struct`).  A jointly conservative coarsening can have a coarse completion whose
+connections no owner-respecting correspondence transports from a fine one (`no_correspondence`), or one in which a
+connection is mediated although it is direct in every fine completion (`directness_not_controlled`).  Fine partners for
+each licensed connection between some of the chosen holders do not suffice for it (`some_partner_not_sufficient`).
 -/
 
 set_option autoImplicit false
@@ -112,16 +111,8 @@ def K₁ : Coarsening (Pf [(1, 3)]) (Pc [(1, 3)]) := Coarsening.ofCheck cmap (by
 
 theorem owners {P : Pres} {G : Comp} (hG : P.Completes G) {e : Edge} (he : e ∈ G.E) :
     G.owner e.1 ∈ none :: P.holders.map some ∧ G.owner e.2 ∈ none :: P.holders.map some ∧
-      P.lic (G.owner e.1) (G.owner e.2) = true := by
-  have h {a : ℕ} (ha : a ∈ G.leaves) : G.owner a ∈ none :: P.holders.map some := by
-    cases h : G.owner a with
-    | none => simp
-    | some o => simpa using P.mem_holders.2 (hG.own a ha o h).1
-  exact ⟨h (hG.edges e he).1, h (hG.edges e he).2, hG.lic e he⟩
-
-theorem mem_upsO {P : Pres} {G : Comp} {x a : ℕ} : P.den G x a → x ∈ P.upsO (G.owner a) := by
-  rintro ⟨o, ho, h⟩
-  rwa [ho]
+      P.lic (G.owner e.1) (G.owner e.2) = true :=
+  ⟨MultiSection.owner_mem hG (hG.edges e he).1, MultiSection.owner_mem hG (hG.edges e he).2, hG.lic e he⟩
 
 theorem some_partner_not_sufficient :
     (∀ o ∈ (Pc []).holders, fib o ≠ [] ∧ ∀ h ∈ fib o, (Pf []).isHolder h = true ∧ K.cmap h = o) ∧
@@ -140,10 +131,10 @@ theorem some_partner_not_sufficient :
         1 ∈ (Pf []).upsO oa → 3 ∉ (Pf []).upsO oc := by decide
   have e := owners hH e
   have e' := owners hH e'
-  exact key _ e.1 _ e.2.1 _ e'.2.1 e.2.2 e'.2.2 (mem_upsO h1) (mem_upsO h3)
+  exact key _ e.1 _ e.2.1 _ e'.2.1 e.2.2 e'.2.2 ((den_iff_upsO ..).1 h1) ((den_iff_upsO ..).1 h3)
 
-/-- With the known connection, the route answers between referents are given by the connections. -/
-theorem pairRoute_iff {G : Comp} (hG : (Pc [(1, 3)]).Completes G) {x y ℓ : ℕ} (hx : x ∈ [1, 2, 3]) (hy : y ∈ [1, 2, 3]) :
+theorem pairRoute_iff {G : Comp} (hG : (Pc [(1, 3)]).Completes G) {x y ℓ : ℕ} (hx : x ∈ [1, 2, 3])
+    (hy : y ∈ [1, 2, 3]) :
     (Pc [(1, 3)]).PairRoute G x y ℓ ↔
       1 ≤ ℓ ∧ ∃ e ∈ G.E, (Pc [(1, 3)]).den G x e.1 ∧ (Pc [(1, 3)]).den G y e.2 := by
   constructor
@@ -160,9 +151,9 @@ theorem pairRoute_iff {G : Comp} (hG : (Pc [(1, 3)]).Completes G) {x y ℓ : ℕ
     have last : ∀ oc ∈ none :: (Pc [(1, 3)]).holders.map some, (Pc [(1, 3)]).lic (some 3) oc = false := by decide
     have p := owners hG e
     have p' := owners hG e'
-    obtain ⟨rfl, h3⟩ := key x hx _ p.1 _ p.2.1 _ p'.2.1 p.2.2 p'.2.2 (mem_upsO ha)
+    obtain ⟨rfl, h3⟩ := key x hx _ p.1 _ p.2.1 _ p'.2.1 p.2.2 p'.2.2 ((den_iff_upsO ..).1 ha)
     obtain _ | ⟨e'', w⟩ := w
-    · replace hc := mem_upsO hc
+    · replace hc := (den_iff_upsO ..).1 hc
       obtain rfl : y = 3 := by rw [show G.owner c = some 3 from h3] at hc; revert hc; revert y; decide
       exact hG.kn (1, 3) (by simp [Pc])
     · have := owners hG e''
@@ -188,7 +179,8 @@ theorem jointConservative : JointConservative K₁ := by
     pairRoute_iff hG hx hy]
   refine and_congr_right fun _ => ?_
   have fine : ∀ p q : Bool, ∀ x ∈ [1, 2, 3], ∀ y ∈ [1, 2, 3], (∃ e ∈ (lift p q).E,
-      (Pc [(1, 3)]).denB (K₁.coarsen (lift p q)) x e.1 = true ∧ (Pc [(1, 3)]).denB (K₁.coarsen (lift p q)) y e.2 = true) ↔
+      (Pc [(1, 3)]).denB (K₁.coarsen (lift p q)) x e.1 = true ∧
+        (Pc [(1, 3)]).denB (K₁.coarsen (lift p q)) y e.2 = true) ↔
       x = 1 ∧ y = 2 ∧ p = true ∨ x = 2 ∧ y = 3 ∧ q = true ∨ x = 1 ∧ y = 3 := by decide
   have table : ∀ x ∈ [1, 2, 3], ∀ y ∈ [1, 2, 3], ∀ oa ∈ none :: (Pc [(1, 3)]).holders.map some,
       ∀ oc ∈ none :: (Pc [(1, 3)]).holders.map some, (Pc [(1, 3)]).lic oa oc = true → x ∈ (Pc [(1, 3)]).upsO oa →
@@ -196,7 +188,7 @@ theorem jointConservative : JointConservative K₁ := by
   have coarse : R x y → x = 1 ∧ y = 2 ∨ x = 2 ∧ y = 3 ∨ x = 1 ∧ y = 3 := by
     rintro ⟨e, he, h1, h2⟩
     have := owners hG he
-    exact table x hx y hy _ this.1 _ this.2.1 this.2.2 (mem_upsO h1) (mem_upsO h2)
+    exact table x hx y hy _ this.1 _ this.2.1 this.2.2 ((den_iff_upsO ..).1 h1) ((den_iff_upsO ..).1 h2)
   have known : R 1 3 := hG.kn (1, 3) (by simp [Pc])
   have := fine (decide (R 1 2)) (decide (R 2 3)) x hx y hy
   simp only [denB_iff, decide_eq_true_eq] at this
@@ -204,7 +196,8 @@ theorem jointConservative : JointConservative K₁ := by
   · rintro (⟨rfl, rfl, h⟩ | ⟨rfl, rfl, h⟩ | ⟨rfl, rfl⟩) <;> assumption
   · rcases coarse h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [h]
 
-theorem directness_not_controlled : JointConservative K₁ ∧ (∃ G, (Pc [(1, 3)]).Completes G ∧ ¬ Direct (Pc [(1, 3)]) G 1 3) ∧
+theorem directness_not_controlled : JointConservative K₁ ∧
+    (∃ G, (Pc [(1, 3)]).Completes G ∧ ¬ Direct (Pc [(1, 3)]) G 1 3) ∧
     ∀ H, (Pf [(1, 3)]).Completes H → Direct (Pc [(1, 3)]) (K₁.coarsen H) 1 3 := by
   refine ⟨jointConservative, ⟨⟨[1, 3, 7], fun a => if a = 7 then some 2 else some a, [(1, 3), (1, 7), (7, 3)]⟩,
     (completesB_iff _ _).1 (by decide), fun h => h.2 ?_⟩, fun H hH => ?_⟩

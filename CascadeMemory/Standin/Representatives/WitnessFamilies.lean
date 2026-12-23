@@ -4,21 +4,29 @@ import CascadeMemory.Representatives.Verdicts.Basic
 open Cascade.Representatives (Poss)
 
 
-/-! # Witness families: extremes, signed join-closure, reuse, withdrawal, negation
+/-!
+# Witness families: greatest members, signed join-closure, reuse, withdrawal and negation
 
-Vocabulary as in `RestrictionDiscussion` (workspace `representatives-after-evidence`):
-`Poss sat A q` (some member of `A` answers yes) and `Same sat Qs A B` (same positive
-profile on the question class `Qs`). A witness family of a carrier `G` is a subfamily
-`W ⊆ G` with `Same sat Qs W G`.
+`Same sat Qs A B` says that `A` and `B` have the same possible questions in the class `Qs`.  A witness family of `G` is
+a subfamily with the same possible questions as `G` (`Witness`).
 
-* A. Greatest elements and up-set evidence; a down-set cap that destroys the singleton.
-* B. Signed join-closure: the explicit signed bound is a member and the greatest one;
-  when it is not a member of the carrier it is sound only for "no".  Closure is sufficient for membership
-  and not necessary (`sbound_mem_tfae` and `sbound_mem_not_sjoinClosed` in `SignedBoundExactness`).
-* C. Fresh versus reusable witness families: `max fresh ≤ reuse ≤ Σ fresh`, with an
-  example where every fresh value is ≤ 1 and reuse is 6.
-* D. Withdrawal from a base family; source-supported premises.
-* E. Strong and weak negation of a three-valued report.
+* A greatest element of the carrier witnesses every up-set question (`greatest_witness`), and still does after up-set
+  evidence that leaves some member (`upset_evidence_carries_witness`).  After the down-set evidence of
+  `Examples.CapExample` every witness family has two members (`Examples.CapExample.cap_witness_two_le`).
+* The signed bound of a finite nonempty signed-join-closed carrier is its greatest member and witnesses every signed
+  up-set question (`sbound_greatest`, `sbound_witness`).  For any finite nonempty carrier and a signed up-set
+  question, a no at the bound is a no at every member (`sbound_no_sound`); a yes at a bound outside the
+  carrier need not be a yes at any member (`Examples.SupplierExample.C_bound_yes_but_no_member`).
+* The least size of a family serving every history lies between the largest and the sum of the least sizes for the
+  single histories (`sup_fresh_le_reuse`, `reuse_le_sum_fresh`).  In `Examples.GapExample.gap` each history needs at
+  most 1 member and all of them together 6.
+* If `W` serves a set of histories, filtering it by the premises of any one of them gives a witness family there
+  (`withdraw_from_base`).  A witness family for a history need not be one once a premise is dropped
+  (`Examples.WithdrawalExample.fresh_fails_after_withdrawal`).  Removing one of two sources of a premise leaves the
+  evidence unchanged (`evidence_erase_of_two_sources`).
+* Strong and weak negation of a three-valued report keep the same members of a carrier iff the report is undetermined of
+  none of them (`strong_eq_weak_iff`).  A witness family for one need not be one for the other
+  (`Examples.NegationExample.not_weak_witness`).
 -/
 
 namespace Cascade.Standin.Representatives.WitnessFamilies
@@ -40,7 +48,6 @@ variable {sat Qs}
 theorem Poss.mono {A B : Set M} (h : A ⊆ B) {q : Q} : Representatives.Poss sat A q → Representatives.Poss sat B q :=
   fun ⟨x, hx, hq⟩ => ⟨x, h hx, hq⟩
 
-/-- A subfamily is a witness family iff it meets every nonempty answer set of the carrier. -/
 theorem witness_iff {G W : Set M} (hW : W ⊆ G) :
     Witness sat Qs G W ↔ ∀ q ∈ Qs, Representatives.Poss sat G q → Representatives.Poss sat W q := by
   constructor
@@ -49,28 +56,23 @@ theorem witness_iff {G W : Set M} (hW : W ⊆ G) :
   · intro h
     exact ⟨hW, fun q hq => ⟨Poss.mono hW, h q hq⟩⟩
 
-/-- Anything between a witness family and the carrier is a witness family. -/
 theorem witness_of_between {G V W : Set M} (hV : Witness sat Qs G V) (hVW : V ⊆ W)
     (hWG : W ⊆ G) : Witness sat Qs G W :=
   (witness_iff hWG).2 fun q hq hp => Poss.mono hVW ((hV.2 q hq).2 hp)
 
 end Vocabulary
 
-/-! ## A. Extremes and the shape of evidence -/
+/-! ## A. Greatest elements and up-set evidence -/
 
 section Extremes
 variable {M Q : Type*} {sat : M → Q → Prop} {Qs : Set Q}
 
-/-- Relation-generic form: if every question is an up-set for `r` and `t ∈ G` lies
-`r`-above every member of `G`, then `{t}` is a witness family for `G`. -/
 theorem top_witness (r : M → M → Prop) (hup : ∀ q ∈ Qs, ∀ x y, r x y → sat x q → sat y q)
     {G : Set M} {t : M} (ht : t ∈ G) (hbound : ∀ x ∈ G, r x t) : Witness sat Qs G {t} := by
   refine (witness_iff (by simpa using ht)).2 ?_
   rintro q hq ⟨x, hx, hxq⟩
   exact ⟨t, rfl, hup q hq x t (hbound x hx) hxq⟩
 
-/-- One-sided soundness of a bound that need not be a member: if `t` lies `r`-above every
-member of `G`, `q` is an `r`-up-set and `t` answers no, then no member answers yes. -/
 theorem outside_bound_no (r : M → M → Prop) {q : Q}
     (hup : ∀ x y, r x y → sat x q → sat y q)
     {G : Set M} {t : M} (hbound : ∀ x ∈ G, r x t) (hno : ¬ sat t q) : ¬ Representatives.Poss sat G q := by
@@ -79,18 +81,15 @@ theorem outside_bound_no (r : M → M → Prop) {q : Q}
 
 variable [Preorder M]
 
-/-- A greatest element of the carrier witnesses every up-set question. -/
 theorem greatest_witness (hup : ∀ q ∈ Qs, IsUpperSet {x | sat x q}) {G : Set M} {t : M}
     (ht : IsGreatest G t) : Witness sat Qs G {t} :=
   top_witness (· ≤ ·) (fun q hq _ _ hxy hx => hup q hq hxy hx) ht.1 (fun _ hx => ht.2 hx)
 
-/-- (i) Up-set evidence that leaves something keeps the greatest element. -/
 theorem upset_evidence_keeps_top {G e : Set M} {t : M} (ht : IsGreatest G t)
     (he : IsUpperSet e) (hne : (G ∩ e).Nonempty) : t ∈ e := by
   obtain ⟨x, hxG, hxe⟩ := hne
   exact he (ht.2 hxG) hxe
 
-/-- (i) Hence `{t}` remains a witness family for `G ∩ e`. -/
 theorem upset_evidence_carries_witness (hup : ∀ q ∈ Qs, IsUpperSet {x | sat x q})
     {G e : Set M} {t : M} (ht : IsGreatest G t) (he : IsUpperSet e) (hne : (G ∩ e).Nonempty) :
     Witness sat Qs (G ∩ e) {t} :=
@@ -98,18 +97,18 @@ theorem upset_evidence_carries_witness (hup : ∀ q ∈ Qs, IsUpperSet {x | sat 
 
 end Extremes
 
-/-! (ii), (iii): installations `{a}`, `{b}`, `{a,b}` with `a = 0`, `b = 1`. -/
+/-! The nonempty subsets of `{0, 1}`, with the questions "contains `i`". -/
 namespace Examples.CapExample
 
-/-- Question `i`: "the installation contains `i`". -/
+/-- Question `i`: "the set contains `i`". -/
 def sat (x : Finset (Fin 2)) (i : Fin 2) : Prop := i ∈ x
 
 def G : Set (Finset (Fin 2)) := {{0}, {1}, {0, 1}}
 
-/-- The cap: at most one item (a down-set). -/
+/-- The cap: at most one element. -/
 def cap : Set (Finset (Fin 2)) := {x | x.card ≤ 1}
 
-/-- Boolean negation of the cap: at least two items (an up-set). -/
+/-- The complement of the cap: at least two elements. -/
 def capNeg : Set (Finset (Fin 2)) := {x | 2 ≤ x.card}
 
 theorem questions_upper : ∀ q ∈ (univ : Set (Fin 2)), IsUpperSet {x | sat x q} :=
@@ -121,7 +120,6 @@ theorem top_greatest : IsGreatest CapExample.G {0, 1} := by
   simp only [CapExample.G, mem_insert_iff, mem_singleton_iff] at hx
   rcases hx with rfl | rfl | rfl <;> decide
 
-/-- `G` has a witness family of size one. -/
 theorem G_top_witness : Witness sat univ CapExample.G {{0, 1}} :=
   greatest_witness questions_upper top_greatest
 
@@ -142,7 +140,6 @@ theorem cap_same_profile : Same sat univ (CapExample.G ∩ cap) CapExample.G := 
 theorem top_not_in_cap : ({0, 1} : Finset (Fin 2)) ∉ cap := by
   simp only [cap, mem_setOf_eq]; decide
 
-/-- Every witness family of `G ∩ cap` has two distinct members. -/
 theorem cap_witness_nontrivial (W : Set (Finset (Fin 2))) (hW : Witness sat univ (CapExample.G ∩ cap) W) :
     W.Nontrivial := by
   have key : ∀ i : Fin 2, ({i} : Finset (Fin 2)) ∈ W := by
@@ -163,7 +160,6 @@ theorem cap_witness_two_le (W : Set (Finset (Fin 2))) (hW : Witness sat univ (Ca
   have := (Set.one_lt_encard_iff_nontrivial).2 (cap_witness_nontrivial W hW)
   exact Order.add_one_le_of_lt this
 
-/-- (iii) The negated cap is an up-set. -/
 theorem capNeg_upper : IsUpperSet capNeg := fun _ _ hab ha =>
   le_trans ha (Finset.card_le_card hab)
 
@@ -173,7 +169,6 @@ theorem G_inter_capNeg : CapExample.G ∩ capNeg = {{0, 1}} := by
   revert x
   decide
 
-/-- (iii) The negated cap carries the singleton witness forward. -/
 theorem capNeg_witness : Witness sat univ (CapExample.G ∩ capNeg) {{0, 1}} :=
   upset_evidence_carries_witness questions_upper top_greatest capNeg_upper
     ⟨{0, 1}, by rw [G_inter_capNeg]; rfl⟩
@@ -240,7 +235,6 @@ theorem exists_upper_of_finset (σ : ι → Bool) {G : Set (∀ i, α i)} (hG : 
     · exact sle_sjoin_left
     · exact sle_trans (hb x hx) sle_sjoin_right
 
-/-- Every member lies below the explicit signed bound (no closure needed). -/
 theorem sbound_upper (σ : ι → Bool) (G : Finset (∀ i, α i)) (h : G.Nonempty) :
     ∀ x ∈ G, sle σ x (sbound σ G h) := by
   intro x hx i
@@ -249,7 +243,6 @@ theorem sbound_upper (σ : ι → Bool) (G : Finset (∀ i, α i)) (h : G.Nonemp
   · exact Finset.le_sup' (fun x => x i) hx
   · exact Finset.inf'_le (fun x => x i) hx
 
-/-- Under signed join-closure the explicit signed bound is a member. -/
 theorem sbound_mem (σ : ι → Bool) {G : Finset (∀ i, α i)} (h : G.Nonempty)
     (hG : SJoinClosed σ (↑G : Set (∀ i, α i))) : sbound σ G h ∈ G := by
   obtain ⟨g₀, hg₀⟩ := id h
@@ -266,27 +259,22 @@ theorem sbound_mem (σ : ι → Bool) {G : Finset (∀ i, α i)} (h : G.Nonempty
       exact le_antisymm (Finset.inf'_le _ hg) (Finset.le_inf' _ _ hbi)
   rw [this]; exact hg
 
-/-- The explicit signed bound is the greatest member in the signed order. -/
 theorem sbound_greatest (σ : ι → Bool) {G : Finset (∀ i, α i)} (h : G.Nonempty)
     (hG : SJoinClosed σ (↑G : Set (∀ i, α i))) :
     sbound σ G h ∈ G ∧ ∀ x ∈ G, sle σ x (sbound σ G h) :=
   ⟨sbound_mem σ h hG, sbound_upper σ G h⟩
 
-/-- Hence it witnesses every signed up-set question. -/
 theorem sbound_witness (σ : ι → Bool) {Q : Type*} {sat : (∀ i, α i) → Q → Prop} {Qs : Set Q}
     (hup : ∀ q ∈ Qs, SignedUp σ sat q) {G : Finset (∀ i, α i)} (h : G.Nonempty)
     (hG : SJoinClosed σ (↑G : Set (∀ i, α i))) :
     Witness sat Qs (↑G : Set (∀ i, α i)) {sbound σ G h} :=
   top_witness (sle σ) hup (sbound_mem σ h hG) (sbound_upper σ G h)
 
-/-- One-sided soundness: for any carrier lying below `t`, a "no" at `t` is a "no" for all. -/
 theorem signed_outside_no (σ : ι → Bool) {Q : Type*} {sat : (∀ i, α i) → Q → Prop} {q : Q}
     (hup : SignedUp σ sat q) {G : Set (∀ i, α i)} {t : ∀ i, α i}
     (hbound : ∀ x ∈ G, sle σ x t) (hno : ¬ sat t q) : ¬ Representatives.Poss sat G q :=
   outside_bound_no (sle σ) hup hbound hno
 
-/-- In particular the explicit signed bound of any finite nonempty carrier (closed or not)
-is sound for "no". -/
 theorem sbound_no_sound (σ : ι → Bool) {Q : Type*} {sat : (∀ i, α i) → Q → Prop} {q : Q}
     (hup : SignedUp σ sat q) (G : Finset (∀ i, α i)) (h : G.Nonempty)
     (hno : ¬ sat (sbound σ G h) q) : ¬ Representatives.Poss sat (↑G : Set (∀ i, α i)) q :=
@@ -294,7 +282,7 @@ theorem sbound_no_sound (σ : ι → Bool) {Q : Type*} {sat : (∀ i, α i) → 
 
 end Signed
 
-/-! Supplier instance: two Boolean coordinates `x, y`, question `x ∧ ¬y`, sign `(+,-)`. -/
+/-! Two Boolean coordinates `x, y`, question `x ∧ ¬y`, sign `(+,-)`. -/
 namespace Examples.SupplierExample
 
 abbrev Pt := Fin 2 → Bool
@@ -329,12 +317,11 @@ theorem P_closed : SJoinClosed σ (↑P : Set Pt) := fun _ _ _ _ => Finset.mem_u
 
 theorem P_bound : sbound σ P Finset.univ_nonempty = pt true «false» := by decide
 
-/-- The corner is admitted and is the witness the closure theorem returns. -/
 theorem P_corner_witness : Witness sat univ (↑P : Set Pt) {pt true false} := by
   rw [← P_bound]
   exact sbound_witness σ (fun _ _ => question_signed_up) _ P_closed
 
-/-- Correlated evidence `x ≤ y`. -/
+/-- The carrier given by `x ≤ y`. -/
 def C : Finset Pt := {pt false false, pt false true, pt true true}
 
 theorem C_nonempty : C.Nonempty := ⟨pt false false, by decide⟩
@@ -348,7 +335,6 @@ theorem C_not_closed : ¬ SJoinClosed σ (↑C : Set Pt) := by
   have := h (pt false false) (by decide) (pt true true) (by decide)
   revert this; decide
 
-/-- The outside bound answers yes while no member does. -/
 theorem C_bound_yes_but_no_member : sat (sbound σ C C_nonempty) () ∧ ¬ Representatives.Poss sat (↑C : Set Pt) () := by
   refine ⟨by rw [C_bound]; exact corner_yes, ?_⟩
   rintro ⟨x, hx, hq⟩
@@ -358,7 +344,7 @@ theorem C_bound_yes_but_no_member : sat (sbound σ C C_nonempty) () ∧ ¬ Repre
 
 end Examples.SupplierExample
 
-/-! ## C. Reusable versus fresh witness families -/
+/-! ## C. Reusable and fresh witness families -/
 
 section Reuse
 open scoped Classical
@@ -382,12 +368,10 @@ theorem coe_filter_mem (W : Finset M) (S : Set M) :
     (↑(W.filter (· ∈ S)) : Set M) = ↑W ∩ S := by
   ext x; simp
 
-/-- A serving family restricts to a witness family of each history. -/
 theorem serves_witness {G W : Finset M} {J : Finset ι} (hW : Serves sat Qs E G J W)
     {j : ι} (hj : j ∈ J) : Witness sat Qs ((↑G : Set M) ∩ E j) ((↑W : Set M) ∩ E j) :=
   ⟨inter_subset_inter_left _ (by exact_mod_cast hW.1), hW.2 j hj⟩
 
-/-- `W` serves all histories iff it meets every nonempty `G ∩ E j ∩ q`. -/
 theorem serves_iff {G W : Finset M} {J : Finset ι} (hW : W ⊆ G) :
     Serves sat Qs E G J W ↔
       ∀ j ∈ J, ∀ q ∈ Qs, (∃ x ∈ G, x ∈ E j ∧ sat x q) → ∃ x ∈ W, x ∈ E j ∧ sat x q := by
@@ -411,7 +395,6 @@ theorem reuse_nonempty (G : Finset M) (J : Finset ι) :
     {n | ∃ W : Finset M, Serves sat Qs E G J W ∧ W.card = n}.Nonempty :=
   ⟨_, G, ⟨subset_rfl, fun _ _ _ _ => Iff.rfl⟩, rfl⟩
 
-/-- `fresh(E) ≤ reuse` for every history in the family. -/
 theorem fresh_le_reuse (G : Finset M) {J : Finset ι} {j : ι} (hj : j ∈ J) :
     fresh sat Qs E G j ≤ reuse sat Qs E G J := by
   obtain ⟨W, hW, hc⟩ := Nat.sInf_mem (reuse_nonempty (sat := sat) (Qs := Qs) (E := E) G J)
@@ -420,12 +403,10 @@ theorem fresh_le_reuse (G : Finset M) {J : Finset ι} {j : ι} (hj : j ∈ J) :
     _ ≤ W.card := Finset.card_filter_le _ _
     _ = reuse sat Qs E G J := hc
 
-/-- `max_E fresh(E) ≤ reuse`. -/
 theorem sup_fresh_le_reuse (G : Finset M) (J : Finset ι) :
     J.sup (fresh sat Qs E G) ≤ reuse sat Qs E G J :=
   Finset.sup_le fun _ hj => fresh_le_reuse G hj
 
-/-- `reuse ≤ Σ_E fresh(E)`: the union of fresh witness families serves every history. -/
 theorem reuse_le_sum_fresh (G : Finset M) (J : Finset ι) :
     reuse sat Qs E G J ≤ ∑ j ∈ J, fresh sat Qs E G j := by
   have hV : ∀ j, ∃ V : Finset M, Witness sat Qs ((↑G : Set M) ∩ E j) ↑V ∧
@@ -442,7 +423,6 @@ theorem reuse_le_sum_fresh (G : Finset M) (J : Finset ι) :
     _ ≤ ∑ j ∈ J, (V j).card := Finset.card_biUnion_le
     _ = ∑ j ∈ J, fresh sat Qs E G j := Finset.sum_congr rfl fun j _ => hc j
 
-/-- With only always-true questions every history has a fresh witness family of size ≤ 1. -/
 theorem fresh_le_one_of_trivial (htriv : ∀ x q, sat x q) (G : Finset M) (j : ι) :
     fresh sat Qs E G j ≤ 1 := by
   by_cases hne : ((↑G : Set M) ∩ E j).Nonempty
@@ -479,7 +459,6 @@ theorem G_card : GapExample.G.card = 6 := by decide
 theorem fresh_le_one (S : Finset (Fin 4)) : fresh sat univ E GapExample.G S ≤ 1 :=
   fresh_le_one_of_trivial (fun _ _ => trivial) GapExample.G S
 
-/-- For `|S| = 2` the history `E S` leaves exactly the complement of `S`. -/
 theorem singleton_history {A : M} (hA : A ∈ GapExample.G) :
     (↑GapExample.G : Set M) ∩ E (Finset.univ \ A) = {A} := by
   have hAc : A.card = 2 := (Finset.mem_powersetCard.1 hA).2
@@ -526,9 +505,6 @@ variable {M Q P : Type*} {sat : M → Q → Prop} {Qs : Set Q}
 /-- The history asserting every premise in `S`. -/
 def hist (prem : M → P → Prop) (S : Finset P) : Set M := {x | ∀ p ∈ S, prem x p}
 
-/-- Withdrawal from a base family: if `W` serves every history in `𝓢`, then whatever history
-is currently in force, retreating to `S' ∈ 𝓢` yields the witness family obtained by filtering
-`W` by the members' premise valuations on `S'` alone. -/
 theorem withdraw_from_base (prem : M → P → Prop) {G W : Finset M} {𝓢 : Finset (Finset P)}
     (hW : Serves sat Qs (hist prem) G 𝓢 W) (_current : Finset P) {S' : Finset P} (hS' : S' ∈ 𝓢) :
     Witness sat Qs ((↑G : Set M) ∩ hist prem S')
@@ -540,13 +516,12 @@ theorem withdraw_from_base (prem : M → P → Prop) {G W : Finset M} {𝓢 : Fi
 
 end Withdrawal
 
-/-! A fresh witness family for the current history does not determine the withdrawn one. -/
+/-! A witness family after the cap that is not one after the cap is withdrawn. -/
 namespace Examples.WithdrawalExample
 
-/-- Question `q`: the installation contains all of `q`. -/
+/-- Question `q`: the set contains all of `q`. -/
 def sat (x q : Finset (Fin 2)) : Prop := q ⊆ x
 
--- The installations `G` and the cap are those of `CapExample`.
 open CapExample (G cap)
 
 theorem fresh_after_cap : Witness sat univ (CapExample.G ∩ cap) {{0}, {1}} := by
@@ -556,9 +531,9 @@ theorem fresh_after_cap : Witness sat univ (CapExample.G ∩ cap) {{0}, {1}} := 
     revert x; decide
   rw [h]; exact ⟨subset_rfl, fun _ _ => Iff.rfl⟩
 
-/-- After withdrawing the cap, that fresh family answers "contains both" wrongly. -/
 theorem fresh_fails_after_withdrawal :
-    ¬ Representatives.Poss sat ({{0}, {1}} : Set (Finset (Fin 2))) {0, 1} ∧ Representatives.Poss sat CapExample.G {0, 1} := by
+    ¬ Representatives.Poss sat ({{0}, {1}} : Set (Finset (Fin 2))) {0, 1} ∧
+      Representatives.Poss sat CapExample.G {0, 1} := by
   refine ⟨?_, ⟨{0, 1}, by simp [CapExample.G], subset_rfl⟩⟩
   rintro ⟨x, hx, hq⟩
   simp only [mem_insert_iff, mem_singleton_iff] at hx
@@ -566,7 +541,7 @@ theorem fresh_fails_after_withdrawal :
 
 end Examples.WithdrawalExample
 
-/-! ### Source-supported premises -/
+/-! ### Premises with sources -/
 
 section Sources
 variable {M P Src : Type*} [DecidableEq P] [DecidableEq Src]
@@ -589,7 +564,6 @@ theorem effective_erase_of_two_sources {L : List (P × Src)} {p : P} {s₁ s₂ 
       exact ⟨s₂, (List.mem_erase_of_ne (by simpa using hne.symm)).2 h₂⟩
     · exact ⟨s, (List.mem_erase_of_ne h).2 hs⟩
 
-/-- Removing one source of a doubly-sourced proposition leaves the evidence unchanged. -/
 theorem evidence_erase_of_two_sources (prem : M → P → Prop) {L : List (P × Src)} {p : P}
     {s₁ s₂ : Src} (h₂ : (p, s₂) ∈ L) (hne : s₁ ≠ s₂) :
     evidence prem (L.erase (p, s₁)) = evidence prem L := by
@@ -644,7 +618,6 @@ theorem weakNeg_eq_compl_tr (R : WitnessFamilies.Report M) (G : Set M) : weakNeg
   simp only [weakNeg, mem_inter_iff, mem_union, mem_compl_iff] at hc ⊢
   tauto
 
-/-- The two readings filter the carrier alike iff no member is undetermined. -/
 theorem strong_eq_weak_iff (R : WitnessFamilies.Report M) (G : Set M) :
     strongNeg R G = weakNeg R G ↔ G ∩ R.un = ∅ := by
   constructor
@@ -667,7 +640,7 @@ theorem strong_eq_weak_iff (R : WitnessFamilies.Report M) (G : Set M) :
 
 end Negation
 
-/-! The cap "at most one item" is inapplicable on the empty installation. -/
+/-! The report of "at most one element", undetermined of the empty set. -/
 namespace Examples.NegationExample
 
 def R : WitnessFamilies.Report (Finset (Fin 2)) where
@@ -688,7 +661,7 @@ def R : WitnessFamilies.Report (Finset (Fin 2)) where
       · exact Or.inl (Or.inl ⟨h, hc⟩)
       · exact Or.inl (Or.inr (by omega))
 
-/-- `none`: "nothing is installed"; `some i`: "contains `i`". -/
+/-- `none`: "the set is empty"; `some i`: "the set contains `i`". -/
 def sat (x : Finset (Fin 2)) : Option (Fin 2) → Prop
   | none => x = ∅
   | some i => i ∈ x
@@ -700,13 +673,12 @@ theorem strong_carrier : strongNeg R NegationExample.G = {{0, 1}} := by
   simp only [strongNeg, R, NegationExample.G, mem_inter_iff, mem_univ, true_and, mem_setOf_eq, mem_singleton_iff]
   revert x; decide
 
-/-- `{{a,b}}` is an exact witness family under strong negation. -/
 theorem strong_witness : Witness sat univ (strongNeg R NegationExample.G) {{0, 1}} := by
   rw [strong_carrier]; exact ⟨subset_rfl, fun _ _ => Iff.rfl⟩
 
-/-- Under weak negation the same family gives the wrong verdict on "nothing installed". -/
 theorem weak_wrong_verdict :
-    ¬ Representatives.Poss sat ({{0, 1}} : Set (Finset (Fin 2))) none ∧ Representatives.Poss sat (weakNeg R NegationExample.G) none := by
+    ¬ Representatives.Poss sat ({{0, 1}} : Set (Finset (Fin 2))) none ∧
+      Representatives.Poss sat (weakNeg R NegationExample.G) none := by
   refine ⟨?_, ⟨∅, ⟨mem_univ _, Or.inr rfl⟩, rfl⟩⟩
   rintro ⟨x, hx, hq⟩
   rw [mem_singleton_iff] at hx; subst hx

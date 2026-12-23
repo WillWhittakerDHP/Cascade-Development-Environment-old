@@ -1,9 +1,11 @@
 import CascadeMemory.Supply.RetainedImage.Serving
 
 /-!
-# B005 critic-2 probe on ImageRetention: the nonempty-survivor field-update separation is degenerate
+# Updating fields over families with survivors only
 
-Research Lean (not adopted), commission B005, participant critic-2.
+Let two members of `D` have one view and `e` hold of only one of them.  Over the subfamilies of `D` with nonempty
+survivors, the updated field of `ρ` is a function of the view image iff `ρ` is constant on the members of `D` with `e`
+(`fieldUpdatesNE_iff_const_of_not_uniform`).
 -/
 
 namespace Cascade.Supply.RetainedImage.Limits
@@ -11,11 +13,6 @@ open Cascade.Family Cascade.Sufficiency Serving
 
 variable {M V W : Type}
 
-/-- **P5.** Whenever `e` is *not* fibre-uniform for `α` on `D` (so no exact image update exists),
-the nonempty-survivor field update holds iff `ρ` is constant on the `e`-part of `D`.  So every
-separation (field update over the subfamilies with nonempty survivors, and `¬ Recognizes`) has a
-demand that is constant on all survivors: the
-"recovered" updated field is always the same singleton. -/
 theorem fieldUpdatesNE_iff_const_of_not_uniform {D : Set M} {α : M → W} {ρ : M → V}
     {e : M → Prop} {m m' : M} (hm : m ∈ D) (hm' : m' ∈ D) (hα : α m = α m') (he : e m)
     (he' : ¬ e m') :

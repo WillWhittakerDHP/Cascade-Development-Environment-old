@@ -5,14 +5,10 @@ import CascadeMemory.Records.Determination.Routes
 /-!
 # Two overlapping records
 
-For binary parts `X ⊕ S ⊕ Y` the slice condition on a question is determination by the two records `X ∪ S` and
-`S ∪ Y` (`split_iff_sideRecords_determine`), and for a monotone question it can be read slice by slice from the
-minimal routes (`split_iff_routes`).
-
-Take `X` for the inside of a part, `S` for the causes its description names and `Y` for the surroundings.  Even the
-full joint law of the part with its named causes composes with the surroundings' record for exactly the questions
-that satisfy the slice condition (`split_iff_exists_composition`).  It composes for every question once the part and
-the surroundings are independent given the named causes (`OverlapCycles.eq_of_condIndep`).
+For binary parts `X ⊕ S ⊕ Y` the slice condition on a question is determination by the two records `X ∪ S` and `S ∪ Y`
+(`split_iff_sideRecords_determine`), and for a question monotone in each slice it can be read slice by slice from the
+minimal routes (`split_iff_routes`).  On any finite `X × S × Y` it holds exactly when some function of the two marginals
+gives the weight of the question under every nonnegative law (`split_iff_exists_composition`).
 -/
 
 set_option autoImplicit false
@@ -75,10 +71,10 @@ theorem split_iff_sideRecords_determine (Q : (X ⊕ S ⊕ Y → Bool) → Bool) 
       (fun (x : X → Bool) (s : S → Bool) (y : Y → Bool) => Q (Sum.elim x (Sum.elim s y))) s hx hy
     apply hne
     have h0 : ∀ x y y', f 0 (Sum.elim x (Sum.elim s y)) = f 0 (Sum.elim x (Sum.elim s y')) :=
-      fun x y y' => hf 0 _ _ fun i hi => by
+      fun x y y' => hf 0 fun i hi => by
         rcases i with i | i | i <;> simp [sideRecords] at hi ⊢
     have h1 : ∀ x x' y, f 1 (Sum.elim x (Sum.elim s y)) = f 1 (Sum.elim x' (Sum.elim s y)) :=
-      fun x x' y => hf 1 _ _ fun i hi => by
+      fun x x' y => hf 1 fun i hi => by
         rcases i with i | i | i <;> simp [sideRecords] at hi ⊢
     have key := fun x y => hQ (Sum.elim x (Sum.elim s y))
     simp only [Fin.sum_univ_two, qv_eq] at key
@@ -88,7 +84,6 @@ theorem split_iff_sideRecords_determine (Q : (X ⊕ S ⊕ Y → Bool) → Bool) 
     exact_mod_cast this
 
 omit [Fintype S] [DecidableEq S] in
-/-- `hQ` says that each slice is monotone; the routes on the right are the minimal true sets of the slice. -/
 theorem split_iff_routes (Q : (X → Bool) → (S → Bool) → (Y → Bool) → Bool)
     (hQ : ∀ s, Monotone fun ω : X ⊕ Y → Bool => Q (ω ∘ .inl) s (ω ∘ .inr)) :
     SplitCondition Q ↔ ∀ s,
@@ -108,7 +103,7 @@ theorem split_iff_routes (Q : (X → Bool) → (S → Bool) → (Y → Bool) →
       have : ω ∘ Sum.inr = ω' ∘ (Sum.inr : Y → X ⊕ Y) := funext fun i => hω _ (by simp)
       simp only [this]; exact h _ _ _
     · intro h x x' y
-      have := (hq _ _ _).1 (h (Sum.elim x y) (Sum.elim x' y) fun i hi => by
+      have := (hq _ _ _).1 (h (x := Sum.elim x y) (y := Sum.elim x' y) fun i hi => by
         rcases i with i | i <;> simp at hi ⊢)
       simpa using this
   · have h := dependsOn_iff_routes _ (hQ s) (univ.filter fun i => i.isLeft)
@@ -120,7 +115,7 @@ theorem split_iff_routes (Q : (X → Bool) → (S → Bool) → (Y → Bool) →
       have : ω ∘ Sum.inl = ω' ∘ (Sum.inl : X → X ⊕ Y) := funext fun i => hω _ (by simp)
       simp only [this]; exact h _ _ _
     · intro h x y y'
-      have := (hq _ _ _).1 (h (Sum.elim x y) (Sum.elim x y') fun i hi => by
+      have := (hq _ _ _).1 (h (x := Sum.elim x y) (y := Sum.elim x y') fun i hi => by
         rcases i with i | i <;> simp at hi ⊢)
       simpa using this
 

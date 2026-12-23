@@ -4,22 +4,21 @@ import CascadeMemory.Histories.JointReturns.OrderedCuts
 /-!
 # A common history for several records
 
-Finitely many observers `i`, each recording in order every occurrence of the kinds in `A i` and nothing
-else.  `exists_merge_iff` settles two records.  For any number, `hasCommonHistory_iff`: a common history
-exists exactly when each record contains only kinds its observer watches, observers of a kind recorded it
-equally often, finitely many kinds occur, and the orders of the records, taken together, have no cycle.
-For finitely many observers this is close to a known fact about traces (Duboc 1986, as restated in
-arXiv:2607.08841, Proposition 15).
+Observers `i` each record, in order, every occurrence of the kinds in `A i` and nothing else.  A common history
+exists exactly when each record contains only kinds its observer watches, observers of a kind recorded it equally
+often, finitely many kinds occur, and the orders of the records, taken together, have no cycle
+(`hasCommonHistory_iff`); there may be infinitely many observers.  For finitely many observers this is close to
+Duboc 1986, as restated in arXiv:2607.08841, Proposition 15.  Two records are the case of `exists_merge_iff`.
+`Examples.ThreeRecords` agree in pairs and have no common history.
 
-**When is agreement in small groups enough?**  Join two kinds when some observer watches both
-(`Together`).  Agreement in pairs always gives a common history exactly when this graph has no induced cycle
-of length at least 4 and every triangle is watched by one observer (`pairwise_suffices_iff`).  For groups of
-`k ≥ 3` it is exactly that no induced cycle is longer than `k` (`locally_common_suffices_iff`).  The proofs
-treat triangles and longer cycles together, as `Circuit`s.
-
-`Examples.ThreeRecords` agree in pairs and have no common history.  The history need not be unique:
-`unique_iff` says when it is.
-`PossibleRecords` takes up sets of possible records.
+**Agreement in small groups**, for finitely many observers.  Join two kinds when some observer watches both
+(`Together`).  Records that agree in pairs always have a common history exactly when this graph has no induced cycle
+of length at least 4 and every triangle is watched by one observer (`pairwise_suffices_iff`).  For groups of `k ≥ 3`
+the condition is that no induced cycle is longer than `k` (`locally_common_suffices_iff`).
+`locally_common_suffices_iff_circuit` states both, for `k ≥ 2`, by `Circuit`s: a circuit of length 3 is a triangle
+that no observer watches whole (`circuit_three_iff`), and one of length at least 4 is an induced cycle
+(`circuit_iff_induced_cycle`).  It fails for `k = 1` (`Examples.SameKind.two_le_needed`) and for infinitely many
+observers (`finite_needed`).
 -/
 
 set_option autoImplicit false
@@ -30,11 +29,11 @@ open OrderedCuts (mem_proj proj_congr proj_proj_of_imp)
 
 variable {L : Type} {ι : Type*}
 
-/-- Each record contains only kinds its observer watches.  With `HasCommonHistory`, the convention is that an
-observer misses no occurrence of a kind it watches: what is absent from `u i` did not happen. -/
+/-- Each record contains only kinds its observer watches. -/
 def RecordsWithin (A : ι → L → Prop) (u : ι → List L) : Prop := ∀ i, ∀ x ∈ u i, A i x
 
-/-- One history from which every observer in `S` would have made its record. -/
+/-- One history from which every observer in `S` would have made its record.  An observer misses no occurrence of a
+kind it watches: what is absent from `u i` did not happen. -/
 def HasCommonHistory (A : ι → L → Prop) [∀ i, DecidablePred (A i)] (u : ι → List L) (S : Set ι) :
     Prop :=
   ∃ w : List L, ∀ i ∈ S, proj (A i) w = u i
@@ -137,8 +136,6 @@ theorem Before.cons (x : L) (h : Before w p q) :
   obtain ⟨s, hs, h1, h2, h3⟩ := h
   refine ⟨x :: s, (List.prefix_cons_inj x).2 hs, ?_, ?_, ?_⟩ <;> simp only [List.count_cons] <;> omega
 
-/-- Two words with the same occurrences, no two of them in opposite orders, are equal after a common
-beginning. -/
 theorem eq_of_count_of_before : ∀ {l m : List L} (s : List L),
     (∀ x, (s ++ l).count x = (s ++ m).count x) →
     (∀ p q, Before (s ++ l) p q → ¬ Before (s ++ m) q p) → l = m
@@ -189,7 +186,6 @@ theorem HasCommonHistory.not_transGen (hu : RecordsWithin A u) {S : Set ι} (h :
   have hq := hu i _ (mem_of_lt_count h.right)
   rwa [← hw i hi, before_proj hp hq] at h
 
-/-- An occurrence every observer of its kind has first. -/
 private theorem exists_next [Finite ι] (ha : PairwiseAgree A u)
     (hc : ∀ p, ¬ Relation.TransGen (Precedes u) p p) (hne : ∃ i, u i ≠ []) :
     ∃ x, (∃ i t, u i = x :: t) ∧ ∀ j, A j x → ∃ t, u j = x :: t := by
@@ -221,7 +217,6 @@ private theorem exists_next [Finite ι] (ha : PairwiseAgree A u)
     · simp [hzx]
     · exact List.count_pos_iff.2 hmem
 
-/-- The criterion for finitely many observers whose records agree in pairs. -/
 private theorem exists_of_finite [Finite ι] (hu : RecordsWithin A u) (ha : PairwiseAgree A u)
     (hc : ∀ p, ¬ Relation.TransGen (Precedes u) p p) : HasCommonHistory A u Set.univ := by
   have := Fintype.ofFinite ι
@@ -288,9 +283,6 @@ private theorem agree_of_count (hu : RecordsWithin A u)
     rw [before_proj (hu i _ m2.1) (hu i _ m1.1)] at h2
     exact hc p ((Relation.TransGen.single ⟨i, h1⟩).tail ⟨j, h2⟩)
 
-/-- **When records have a common history.**  Exactly when each contains only kinds its observer watches,
-finitely many kinds occur, observers of a kind recorded it equally often, and the orders of the records,
-taken together, have no cycle.  There may be infinitely many observers. -/
 theorem hasCommonHistory_iff : HasCommonHistory A u Set.univ ↔
     RecordsWithin A u ∧ {x | ∃ i, x ∈ u i}.Finite ∧
     (∀ i j x, A i x → A j x → (u i).count x = (u j).count x) ∧
@@ -380,7 +372,6 @@ private theorem transGen_of_cycle {n : ℕ} (hn : 0 < n) {f : ZMod n → O}
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   simpa only [ZMod.natCast_self] using this m
 
-/-- A shortest cycle has no shortcut. -/
 private theorem exists_shortest_cycle {p : O} (h : Relation.TransGen r p p) :
     ∃ n > 0, ∃ f : ZMod n → O, (∀ t, r (f t) (f (t + 1))) ∧
       ∀ (s : ZMod n) (j : ℕ), 2 ≤ j → j + 2 ≤ n →
@@ -447,7 +438,6 @@ private theorem Circuit.at_end {n : ℕ} (hn : 3 ≤ n) {t e : ZMod n}
       exact absurd (Nat.le_of_dvd two_pos h2) (by omega)
     · simp at h'
 
-/-- Records on a circuit, each putting its pair in the order of the circle. -/
 private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n → L} (h : Circuit A n c)
     (hn : 3 ≤ n) (hk : k < n) : ∃ u : ι → List L, RecordsWithin A u ∧
       (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) ∧ ¬ HasCommonHistory A u Set.univ := by
@@ -522,9 +512,6 @@ private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n �
     have hui : u i = [c (e i), c (e i + 1)] := by simp [u, proj, h1, h2]
     exact ⟨i, trivial, [c (e i)], by simp [hui], by simp, by simp [hne], by simp [hui]⟩
 
-/-- The criterion in terms of circuits; it includes groups of two.  It fails for `k = 1`
-(`Examples.SameKind.two_le_needed`): for `k ≤ 1` the criterion is that no kind has two observers
-(`suffices_le_one_iff`).  For infinitely many observers see `locally_common_suffices_tfae`. -/
 theorem locally_common_suffices_iff_circuit [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
     (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
       HasCommonHistory A u Set.univ) ↔
@@ -619,7 +606,6 @@ theorem pairwise_suffices_iff_circuit [Finite ι] :
 
 /-! ### The graph of kinds watched together -/
 
-/-- From length 4 on, a circuit is an induced cycle of the graph of kinds watched together. -/
 theorem circuit_iff_induced_cycle (A : ι → L → Prop) {n : ℕ} (hn : 4 ≤ n) :
     (∃ c, Circuit A n c) ↔ Nonempty (SimpleGraph.cycleGraph n ↪g Together A) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 + 2 := ⟨n - 4, by omega⟩
@@ -689,7 +675,6 @@ theorem circuit_iff_induced_cycle (A : ι → L → Prop) {n : ℕ} (hn : 4 ≤ 
         · exact absurd (h ▸ h0) (hs t ht)
       · exact ⟨0, fun t ht => absurd ⟨t, ht⟩ h⟩
 
-/-- A circuit of length 3 is a triangle that no observer watches whole. -/
 theorem circuit_three_iff (A : ι → L → Prop) :
     (∃ c, Circuit A 3 c) ↔ ∃ x y z, (Together A).Adj x y ∧ (Together A).Adj y z ∧ (Together A).Adj z x ∧
       ∀ i, ¬ (A i x ∧ A i y ∧ A i z) := by
@@ -740,9 +725,6 @@ theorem circuit_three_iff (A : ι → L → Prop) :
         · decide
         · decide
 
-/-- **When agreement in groups of `k ≥ 3` is enough.**  A common history for every `k` of the records
-always gives one for all of them exactly when the graph of kinds watched together has no induced cycle longer
-than `k`. -/
 theorem locally_common_suffices_iff [Finite ι] {A : ι → L → Prop} [∀ i, DecidablePred (A i)]
     {k : ℕ} (hk : 3 ≤ k) :
     (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
@@ -752,9 +734,6 @@ theorem locally_common_suffices_iff [Finite ι] {A : ι → L → Prop} [∀ i, 
   refine forall_congr' fun n => forall_congr' fun hn => ?_
   rw [circuit_iff_induced_cycle A (by omega), not_nonempty_iff]
 
-/-- **When agreement in pairs is enough.**  Records that agree in pairs always have a common history exactly
-when the graph of kinds watched together has no induced cycle of length at least 4 and every triangle in it is
-watched by one observer. -/
 theorem pairwise_suffices_iff [Finite ι] {A : ι → L → Prop} [∀ i, DecidablePred (A i)] :
     (∀ u, RecordsWithin A u → PairwiseAgree A u → HasCommonHistory A u Set.univ) ↔
       (∀ n ≥ 4, IsEmpty (SimpleGraph.cycleGraph n ↪g Together A)) ∧
@@ -805,8 +784,6 @@ abbrev Watches (_ : Fin 2) (_ : Unit) : Prop := True
 /-- One recorded it once, the other never. -/
 def record : Fin 2 → List Unit := ![[()], []]
 
-/-- No circuit is longer than 1 and each single record has a history, but the two have none in common:
-`2 ≤ k` is needed in `locally_common_suffices_iff_circuit`. -/
 theorem two_le_needed : (∀ n > 1, ¬ ∃ c, Circuit Watches n c) ∧ RecordsWithin Watches record ∧
     (∀ S : Finset (Fin 2), S.card ≤ 1 → HasCommonHistory Watches record S) ∧
     ¬ HasCommonHistory Watches record Set.univ := by
@@ -824,9 +801,6 @@ end Examples.SameKind
 
 namespace Examples.InfinitelyMany
 
-/-- Observer `n` watches only `n` and recorded it once.  Any finitely many of these records have a common
-history and no two kinds are watched together, but all of them have none: `Finite ι` is needed in
-`locally_common_suffices_iff`. -/
 theorem finite_needed :
     (∀ S : Finset ℕ, HasCommonHistory (fun i x => x = i) (fun i : ℕ => [i]) S) ∧
     Together (fun i x : ℕ => x = i) = ⊥ ∧

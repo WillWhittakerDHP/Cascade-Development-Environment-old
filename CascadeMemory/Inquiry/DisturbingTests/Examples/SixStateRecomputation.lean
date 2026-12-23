@@ -4,7 +4,7 @@
 An exhaustive computation, evaluated and not proved. It finds the partitions given by fixed lists of every length
 (breadth-first search on the finite configuration graph: current states and transcript partition), and the adaptive
 settleability of each Boolean target as a least fixpoint over reachable cells. Fixed lists give 12 partitions, and
-none refines that of the adaptive strategy `treePart`. Yet the same 34 of the 64 Boolean targets are settled by
+none refines that of the adaptive strategy `treePart`. The same 34 of the 64 Boolean targets are settled by
 strategies and by fixed lists.
 -/
 

@@ -1,17 +1,14 @@
 import CascadeMemory.Inquiry.Revision.Acts
 
 /-!
-# One record for several demands at once
+# Future equivalence under edits, changes of reading and recorded answers
 
-A conclusion depends on how the question is read and on which entries stand; it may be a set of possible histories, and
-so answer about the physical past.  The entries may be withdrawn, admitted again, corrected or objected to, the question
-may be read differently, and answers are given and later asked about.  The least record that serves all of this keeps
-the standing entries, the present reading of the question, the answers given, each with its reading and its entries, and
-the conclusion for every reading and every set of entries that can come to stand (`fut_demands_iff`).  The standing
-entries are needed because an answer given now will show its grounds.
+A conclusion depends on how the question is read and on which entries stand.  Entries may be withdrawn and added, the
+question may be read differently, and answers are given and stay on record with their reading and their entries.  Two
+states are future-equivalent, for additions from `B`, exactly when they agree on the standing entries `E`, the present
+reading, the answers given, and the conclusion for every reading and every subset of `E ∪ B` (`fut_demands_iff`).
 
-So the demands need more together than the records for each: edits alone need the conclusions for the present reading,
-and changes of reading alone those for the present entries, but together they need the whole table
+Two states can be future-equivalent for withdrawals alone and for changes of reading alone, and not for both together
 (`edits_and_readings_not_joint`).
 -/
 
@@ -23,8 +20,7 @@ open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut)
 
 variable {Tok J O : Type}
 
-/-- `table j E` is the conclusion from the entries `E` when the question is read as `j`.  What rests on an entry is
-kept in `table`, as in `Inquiry.Revision.edit`. -/
+/-- `table j E` is the conclusion from the entries `E` when the question is read as `j`. -/
 structure State (Tok J O : Type) where
   table : J → Set Tok → O
   entries : Set Tok
@@ -71,12 +67,11 @@ theorem fut_demands_iff (B : Set Tok) {s s' : State Tok J O} :
     · rintro ⟨f, E, j, g⟩ ⟨f', _, _, _⟩ ⟨rfl, rfl, rfl, hs, h⟩
       exact congrArg (fun o => (j, o, g)) (h j E hs)
     · rintro ⟨f, E, j, g⟩ ⟨f', _, _, _⟩ (⟨W, C⟩ | i | _) ha ⟨rfl, rfl, rfl, hs, h⟩
-      · exact ⟨rfl, rfl, rfl, Set.union_subset (Set.diff_subset.trans hs) ((ha W C rfl).trans Set.subset_union_right), h⟩
+      · exact ⟨rfl, rfl, rfl, Set.union_subset (Set.diff_subset.trans hs)
+        ((ha W C rfl).trans Set.subset_union_right), h⟩
       · exact ⟨rfl, rfl, rfl, hs, h⟩
       · exact ⟨rfl, rfl, congrArg (fun o => (j, E, o) :: g) (h j E hs), hs, h⟩
 
-/-- One entry stands and the question is read as `false`.  The two states differ only in the conclusion for the other
-reading once the entry is withdrawn. -/
 theorem edits_and_readings_not_joint :
     let s (p : Prop) : State Unit Bool Prop := ⟨fun j S => j = true ∧ S = ∅ ∧ p, .univ, false, []⟩
     Fut act report {a | ∃ W, a = .edit W ∅} (s True) (s False) ∧

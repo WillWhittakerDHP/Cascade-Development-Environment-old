@@ -11,7 +11,7 @@ outside the class.  Asked with the presupposition that the referents of a list `
 answered from local summaries (`qVerdict_presupposed`), when settling the existence of `U` gives a presentation that is
 resolved and puts the question in the class.  Yes and no are read from the pieces of the presentation with `U` settled,
 whose top summary is the old one (`topSumm_settle`); *inapplicable* is a check like `knownOK`, on the holders not below
-the absent referent (`absent_iff`), with no route search; and there is no admissible situation when all three fail.
+the absent referent (`absent_iff`).
 
 In a list of endpoints one absent member does not make the route atom false, since another can carry the route
 (`OneAbsent.verdicts`); all of one end absent does (`Cascade.Form.Pres.qAns_route_of_absent`).

@@ -3,9 +3,10 @@ import CascadeMemory.Organization.ProductMeaning.OptionalComponents
 /-!
 # Entrywise encodings of the optional product
 
-With two nonempty components, no entrywise encoding that distinguishes absence from every present value makes the optional
-product `Opt` a product (`not_product_of_distinguishes`): a product is closed under recombination, so it also contains the
-encoding of the all-absent tuple.
+With two nonempty components, no entrywise encoding that distinguishes absence from every present value makes the
+optional product `Opt` a product (`not_product_of_distinguishes`): a product is closed under recombination, so it also
+contains the encoding of the all-absent tuple.  When there is at least one component and every component is empty,
+`OptR` and Harel's product are both empty, whatever the flags (`optR_iff_hprod_of_empty`).
 -/
 
 set_option autoImplicit false
@@ -38,7 +39,6 @@ theorem not_product_of_distinguishes {n : ℕ} {β : Fin n → Type} {Ms : Fin n
   obtain ⟨k, hk⟩ := List.mem_ofFn.1 hw
   exact he k w ((opt0_ofFn_iff _ _).1 h0 k w hk) (by simpa [hk] using (congrFun e' k).symm)
 
-/-- When every component is empty, no flag matters: both products are empty. -/
 theorem optR_iff_hprod_of_empty {Cs : List ((α → Prop) × Bool)} (hne : Cs ≠ []) (h : ∀ C ∈ Cs, ∀ w, ¬ C.1 w)
     (os : List (Option α)) : OptR Cs os ↔ ∃ vs, os = vs.map some ∧ HProd (Cs.map Prod.fst) vs := by
   constructor

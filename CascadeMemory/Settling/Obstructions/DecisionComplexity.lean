@@ -5,14 +5,11 @@ import CascadeMemory.Settling.Strategies.FreeAccess
 # Settling within an allowance from explicit tables
 
 With a response available, a strategy settling a family within `n` readings needs only the nodes some case of the
-family enters: there are at most `|Γ| · n` of them (`exists_settles_encard_nodes_le`).  An allowance above the number of
-accessible tests settles nothing more (`FreeAccess.settleable_of_pointSettleable`), so `n` may be taken at most that
-number, however it is written; then a settling strategy is a certificate of polynomial size that is checked in polynomial
-time.  Set cover reduces to settling: with the elements and one extra point as cases, "is it the extra point?" as demand
-and membership in the sets as tests, the family is settleable within `n` readings iff `n` of the sets cover
-(`settleable_isNone_iff_cover`).  Set cover is known to be NP-complete; so deciding settleability from explicit tables is
-NP-complete, its failure coNP-complete, and a sound and complete class of certificates of failure of polynomial size and
-checked in polynomial time exists only if NP = coNP.  Only the size bound and the reduction are proved here.
+family enters: there are at most `|Γ| · n` of them (`exists_settles_encard_nodes_le`).
+
+Set cover is a case of settling: with the elements and one extra point as cases, "is it the extra point?" as demand and
+membership in the sets as tests, the family is settleable within `n` readings iff at most `n` of the accessible sets
+cover (`settleable_isNone_iff_cover`).
 -/
 
 set_option autoImplicit false
@@ -25,19 +22,19 @@ variable {X Y ι O : Type}
 
 /-- The internal nodes of a strategy, named by the outcomes that lead to them. -/
 def nodes : Strat ι O Y → Set (List O)
-  | .stop _ => ∅
+  | .done _ => ∅
   | .ask _ k => insert [] (⋃ o, (o :: ·) '' nodes (k o))
 
 /-- The outcomes read along the branch `x` follows. -/
 def trace (t : ι → X → O) : Strat ι O Y → X → List O
-  | .stop _, _ => []
+  | .done _, _ => []
   | .ask i k, x => t i x :: trace t (k (t i x)) x
 
 open Classical in
 /-- Replace by a stop every subtree that no case of `Γ` enters. -/
 noncomputable def prune [Nonempty Y] (t : ι → X → O) : Strat ι O Y → Set X → Strat ι O Y
-  | .stop y, _ => .stop y
-  | .ask i k, Γ => if Γ.Nonempty then .ask i fun o => prune t (k o) (cell t Γ i o) else .stop (Classical.arbitrary Y)
+  | .done y, _ => .done y
+  | .ask i k, Γ => if Γ.Nonempty then .ask i fun o => prune t (k o) (cell t Γ i o) else .done (Classical.arbitrary Y)
 
 section
 
@@ -47,7 +44,7 @@ theorem prune_spec : ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X), σ.Within A
     (prune t σ Γ).Within A n ∧ settles R t (prune t σ Γ) Γ ∧
       ∀ p ∈ nodes (prune t σ Γ), ∃ x ∈ Γ, p.length < (trace t (prune t σ Γ) x).length ∧
         (trace t (prune t σ Γ) x).take p.length = p
-  | .stop y, _, _, hw, hs => ⟨hw, hs, fun _ h => h.elim⟩
+  | .done y, _, _, hw, hs => ⟨hw, hs, fun _ h => h.elim⟩
   | .ask i k, 0, _, hw, _ => hw.elim
   | .ask i k, n + 1, Γ, hw, hs => by
     by_cases hΓ : Γ.Nonempty
@@ -63,7 +60,7 @@ theorem prune_spec : ∀ (σ : Strat ι O Y) (n : ℕ) (Γ : Set X), σ.Within A
 
 omit [Nonempty Y] in
 theorem length_trace_le (x : X) : ∀ (σ : Strat ι O Y) (n : ℕ), σ.Within A n → (trace t σ x).length ≤ n
-  | .stop _, _, _ => Nat.zero_le _
+  | .done _, _, _ => Nat.zero_le _
   | .ask _ _, 0, hw => hw.elim
   | .ask i k, n + 1, hw => by simpa [trace] using length_trace_le x (k (t i x)) n (hw.2 _)
 
@@ -96,11 +93,11 @@ theorem settleable_isNone_iff_cover {U : Type} (S : ι → Set U) (A : Set ι) (
     induction n with
     | zero =>
       intro Γ hΓ h
-      obtain ⟨b, hb⟩ := (Remedies.settleable_zero_iff ..).1 h
+      obtain ⟨b, hb⟩ := (Settling.settleable_zero_iff ..).1 h
       exact ⟨∅, by simp, by simp, fun u hu => absurd ((hb _ hu).trans (hb _ hΓ).symm) (by simp)⟩
     | succ n ih =>
       intro Γ hΓ h
-      rcases (Remedies.settleable_succ_iff ..).1 h with ⟨b, hb⟩ | ⟨j, hj, h⟩
+      rcases (Settling.settleable_succ_iff ..).1 h with ⟨b, hb⟩ | ⟨j, hj, h⟩
       · exact ⟨∅, by simp, by simp, fun u hu => absurd ((hb _ hu).trans (hb _ hΓ).symm) (by simp)⟩
       obtain ⟨B, hBA, hBn, hB⟩ := ih _ (show none ∈ cell t Γ j (t j none) from ⟨hΓ, rfl⟩) (h (t j none))
       refine ⟨insert j B, by simpa [Set.insert_subset_iff] using ⟨hj, hBA⟩, (Finset.card_insert_le _ _).trans

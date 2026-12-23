@@ -5,8 +5,7 @@ import CascadeMemory.DutyAssignment.Services.MinimalLocation
 # A failure located to one part while the case stays open
 
 Some refinement of the evidence locates the failure to part `j` alone and leaves the case undetermined iff two different
-cases of the evidence are in breach of `j`.  The refinement by the finding that `j` is in breach is then one.
-Any refinement keeps the locating sets of the evidence and may add some.
+cases of the evidence are in breach of `j` (`exists_located_open_iff`).
 -/
 
 set_option autoImplicit false

@@ -4,10 +4,10 @@ import CascadeMemory.Form.Splits.Closure.ExclusiveOr
 /-!
 # A light that every switch reverses
 
-If operating any one of finitely many switches reverses the light, the light shows their parity or its complement.  A
-window that omits a switch leaves open whether the light should be on.  So, when every history is admitted and every
-setting of the switches is owed, parts whose windows each omit a switch have no adequate division; `LawsAndBearers.lean`
-gives two ways out, a part that reads everything and a law on the connection.
+Operating any one of finitely many switches reverses the light iff the light shows their parity or its complement
+(`reverses_iff_parity`).  A window that omits a switch leaves open whether the light should be on
+(`required_light_open`; `none` is the light, `some k` a switch).  So, when every history is admitted and every setting
+of the switches is owed, parts whose windows each omit a switch have no adequate division (`no_adequate`).
 -/
 
 set_option autoImplicit false
@@ -45,8 +45,6 @@ theorem reverses_iff_parity [Fintype K] (f : (K → Bool) → Bool) :
 variable {f : (K → Bool) → Bool} (hf : ∀ s k, f (Function.update s k (!s k)) = !f s)
 
 include hf in
-/-- `none` is the light, `some k` a switch.  All that is read outside one switch agrees with either answer to whether
-the light should be on. -/
 theorem required_light_open (k : K) (x : Option K → Bool) (b : Bool) :
     ∃ y : Option K → Bool, (∀ i ≠ some k, y i = x i) ∧ f (fun j => y (some j)) = b := by
   by_cases h : f (fun j => x (some j)) = b

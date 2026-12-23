@@ -5,15 +5,12 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Threshold
 /-!
 # Earlier and later reports priced by source, and how the ranked models agree
 
-A source is charged once, by whichever of its reports is dropped first. For any number of reports of one earlier and
-one later state, the present answer is that of two reports carrying the prices of the two sides, whatever sources the
-sides share. For any number of times, and sources spanning them, `projCost_add_comp` at the set of falsified reports
-gives the least cost of a present answer as the minimum, over sets `S` of reports, of the cheapest run with that
-answer that falsifies exactly `S`, plus the price of `S`. Only the prices depend on the sources, so by `settled_iff`
-changing the sources changes a settled answer exactly when it changes which answer alone attains the least, finite,
-minimum. The rank of dated runs is the run rank of the drop-cost model with a price per report, and the two-report
-cost is a rank. Pricing by source in general is in `SourcePricing`; the two conventions for a ranking that is `⊤`
-everywhere are compared in `BestAnswers`.
+A source is charged once, by whichever of its reports is dropped first (`copyCost_insert`), so pricing by source is at
+most pricing by report (`copyCost_le_additive`).  For any number of reports, those with `late j` saying 'shut' of the
+later state and the others 'open' of the earlier one, the present answer is that of two reports carrying the prices of
+the two sides, whatever sources the sides share (`field_present_eq_twoReport`).  The rank of dated runs is the run rank
+of the drop-cost model with a price per report (`rank_eq_runRank`), and the two-report cost is a rank
+(`twoReport_cost_eq_rank`).
 -/
 
 set_option autoImplicit false
@@ -43,10 +40,6 @@ theorem copyCost_le_additive (S : Finset J) : copyCost src w S ≤ additive (w �
 
 end Sources
 
-/-- Reports with `late j` say 'shut' of the later state, the others 'open' of the earlier one. With
-`TwoReport.settled_shut_iff` and `TwoReport.settled_open_iff`: treating reports as copies only lowers the prices of the
-two sides (`copyCost_le_additive`), and it reverses a settled present exactly when it reverses which is the smaller, the
-later side's price or the minimum of `d` and the earlier side's. -/
 theorem field_present_eq_twoReport [Fintype J] (d : ℕ∞) {Φ : Finset J → ℕ∞} (hΦ : Monotone Φ) (h0 : Φ ∅ = 0)
     (late : J → Bool) :
     field (dropCost (fun h : Bool × Bool => if h.1 = h.2 then 0 else d) Φ

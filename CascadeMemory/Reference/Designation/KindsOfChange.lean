@@ -5,27 +5,26 @@ import Mathlib.Tactic
 /-!
 # Kinds of change told apart by what they preserve
 
-Learning, reorganization and replacement as relations between two accounts of a subject, each stated by what it
-preserves.  Learning narrows the admitted cases and keeps every observation's subject; reorganization keeps the cases
-and relates the referents and subjects by a declared correspondence; replacement retires one referent and introduces
-another with its origin.  No change is both a learning and a reorganization, or both a learning and a replacement.  A
-replacement is no reorganization along a correspondence that relates the old referent at most to itself; along one that
-relates the old referent also to the new it can be both.  A change that gives an observation another subject is neither
-a learning nor a replacement (`kinds_separate`), and some reorganizations are such changes
-(`reorganization_changes_subject`).
+Learning, reorganization and replacement are relations between two accounts of a subject.  Learning narrows the
+admitted cases and keeps every observation's subject; reorganization keeps the cases and relates the referents and
+subjects by a declared correspondence; replacement retires one referent and introduces another with its origin.  No
+change is both a learning and a reorganization, or both a learning and a replacement.  A replacement is no
+reorganization along a correspondence that relates the old referent at most to itself (`kinds_separate`); without that
+hypothesis it can be both (`replacement_and_reorganization`).  A change that gives an observation another subject is
+neither a learning nor a replacement (`kinds_separate`), and some reorganizations along a one-to-one correspondence
+are such changes (`reorganization_changes_subject`).
 
-What was said earlier can also change its standing in eight ways, which are eight coordinates of a communication.  From
-one communication that stands, a change of any one of them but what is known ends this; when a ground is gone, knowing
-more can let it stand again; and any two of the eight changes come apart after one coordinate is taken back in both
-(`each_coordinate_matters`).
+A `Communication` has eight coordinates.  From one that stands, a change of any one of them but what is known can end
+this; when a ground is gone, knowing more can let it stand again; and any two of the eight changes come apart after
+one coordinate is taken back in both (`each_coordinate_matters`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Reference.Designation.KindsOfChange
 
-/-- An account of a subject: the cases still admitted, the referents in being, the subject of each observation made so
-far, and which referent took the place of which. -/
+/-- An account of a subject: the cases admitted, the referents in being, the subject of each observation, and which
+referent took the place of which. -/
 structure Account (X K H : Type) where
   cases : Set X
   live : Set K
@@ -63,7 +62,6 @@ theorem kinds_separate [DecidableEq K] {a b : K} {A B : Account X K H} :
   rw [hr.2.2.1] at hk
   exact hk.elim (fun e => hr.2.1 (e ▸ hr.1)) fun h => h.2 rfl
 
-/-- Passing to the counterparts under a one-to-one correspondence gives an observation another subject. -/
 theorem reorganization_changes_subject :
     ∃ (R : Bool → Bool → Prop) (A B : Account Unit Bool Unit), Relator.BiUnique R ∧ Reorganization R A B ∧
       ∃ h, B.subject h ≠ A.subject h :=
@@ -72,11 +70,15 @@ theorem reorganization_changes_subject :
     ⟨by unfold Relator.LeftUnique; decide, by unfold Relator.RightUnique; decide⟩,
     by simp [Reorganization], (), by simp⟩
 
-/-- An earlier communication, as it is held now.  Reinterpretation changes `meaning`; correction changes `subject`, what
-the communication is taken to be about; an invalidated ground leaves `grounds`; physical change changes
-`condition`; refinement changes `parts`, the finer conditions told apart within one; an expression error is mended in
-`expression`; external knowledge narrows `known`; and `context` is the recipient's.  Whether these eight cover every way
-in which a communication can change its standing is not claimed. -/
+theorem replacement_and_reorganization :
+    ∃ (R : Bool → Bool → Prop) (A B : Account Unit Bool Unit), Replacement false true A B ∧ Reorganization R A B :=
+  ⟨fun _ _ => True, ⟨Set.univ, {false}, fun _ => false, fun _ => none⟩,
+    ⟨Set.univ, {true}, fun _ => false, Function.update (fun _ => none) true (some false)⟩,
+    by simp [Replacement], by simp [Reorganization]⟩
+
+/-- A communication about `subject`, made in `expression` and read in the recipient's `context` by `meaning`.
+`condition` is the physical condition of each candidate subject in each case, `parts` the finer conditions told apart
+within one, and `known` the cases not excluded. -/
 structure Communication (W K V G E C : Type) where
   meaning : C → E → V → Prop
   subject : K
@@ -111,8 +113,6 @@ def Communication.take {W K V G E C : Type} (m m' : Communication W K V G E C) :
   | .known => { m with known := m'.known }
   | .context => { m with context := m'.context }
 
-/-- `m` stands, and each change but that of what is known ends this; when a ground is gone, knowing more lets the
-communication stand again.  Of two different changes, taking one coordinate back mends one and not the other. -/
 theorem each_coordinate_matters :
     ∃ m m' : Communication Bool Bool Bool Unit Bool Bool,
       m'.grounds ⊆ m.grounds ∧ m'.known ⊆ m.known ∧ m'.known.Nonempty ∧ (∀ v, v ∈ m'.parts v) ∧

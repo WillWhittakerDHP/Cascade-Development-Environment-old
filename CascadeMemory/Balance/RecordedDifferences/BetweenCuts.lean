@@ -1,18 +1,16 @@
 import Mathlib
 
 /-!
-# What happens to a store between two cuts
+# A store between two cuts
 
 Time runs from `0` to `1` between two consecutive cuts, `G t` is the recorded net inflow up to `t`, continuous with
 `G 0 = 0`, and `r = G 1`. The store has capacity `C`. Levels `a` and `b` at the cuts with `b ≤ a + r` are consistent
 there, the omitted outflow being `a + r - b`. They are joined by a continuous history within capacity, the omitted
 outflow being timed freely, iff `G` never falls by more than `C`, `0 ≤ a + G t`, and `b - r + G t ≤ C`
-(`exists_outflow_iff`). So 4 in and then 4 out of a store of capacity 3 overflows for all levels at the cuts, though
-the net inflow is 0.
+(`exists_outflow_iff`).
 
 If some levels are consistent at the cuts, all that are can be joined exactly when `G` stays between `0` and `r` and
-never falls by more than `C` (`forall_exists_outflow_iff`). This does not need `G` to be monotone. Joined intervals
-share their levels at the cuts, so when this holds in every interval each history consistent at the cuts is realized.
+never falls by more than `C` (`forall_exists_outflow_iff`).
 -/
 
 set_option autoImplicit false

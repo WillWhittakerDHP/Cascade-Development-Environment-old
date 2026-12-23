@@ -4,12 +4,9 @@ import CascadeMemory.Form.Splits.Hull.Boxes
 # Presentations with the same answers as a listed family
 
 For the questions that each read one window, two families have the same answers iff they have the same local
-hull (`hull_eq_iff_same_answers`), so the hull, or any family between `K` and its hull, may replace `K`.
-With one window per entry the hull is a box (`hull_singletons`). For all questions the presentation must be
-`K` itself. A box with implications between conditions on single entries presents `K` iff `K` is its own
-hull over pairs of entries (`hull_pairs_eq_iff`); otherwise a residual constraint must remove the rest of
-the hull. What a presentation saves over listing depends on a cost of evaluation, which is not represented
-here.
+hull (`hull_eq_iff_same_answers`).  With one window per entry the hull is a box (`hull_singletons`).  A family `K` is
+given by implications between conditions on single entries iff it is its own hull over pairs of entries
+(`hull_pairs_eq_iff`).
 -/
 
 set_option autoImplicit false

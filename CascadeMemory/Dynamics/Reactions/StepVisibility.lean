@@ -2,15 +2,15 @@ import Mathlib.Order.WellFounded
 import Mathlib.Data.Set.Basic
 
 /-!
-# When do the evaluations of a compound step agree?
+# Agreement between evaluations of a compound step
 
 Each component updates its own coordinate (a mode, and the signals it emits) from a sensed state; a shared input is a
 coordinate that keeps its value.  Start-of-step, sequential and same-step evaluation differ only in which components see
 which new coordinates.  If this visibility is well founded, then on any set of components that sees nothing new outside
 itself, an outcome has the start-of-step values exactly when putting the visible start-of-step results in place of the
-old values changes no update there (`agrees_start_iff`).  So the views that read only such a set survive even when the
-outcomes differ.  Under cyclic visibility an outcome may be missing or not unique (`Paradox.no_consistent`,
-`Selfish.two_consistent`), and `outcome_iff_start` gives a sufficient condition.
+old values changes no update there (`agrees_start_iff`).  Under cyclic visibility an outcome may be missing or not
+unique (`Paradox.no_consistent`, `Selfish.two_consistent`).  Whatever the visibility, if no update depends on the new
+values it sees, the only outcome is the start-of-step one (`outcome_iff_start`).
 -/
 
 set_option autoImplicit false

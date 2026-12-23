@@ -4,12 +4,11 @@ import Mathlib.Data.Set.Basic
 /-!
 # Completions of a partial verdict agree on realized pairs of messages
 
-A partial verdict `T` on `U × V` has the value `none` at inadmissible pairs, so the marked profiles of `u`
-and `v` are the row `T u` and the column `fun x => T x v`. If `(u, v)` is admitted and `u'`, `v'` have the
-marked profiles of `u` and `v`, then `(u', v')` is itself admitted, with the same verdict. So total verdicts
-that agree with `T` where it is defined can differ only at pairs whose two marked profiles never occur
-together at an admitted pair, whether coupling, design or law keeps them apart. The admitted verdicts may
-still leave open rival roots on different cuts, an AND on one and an OR on another
+A partial verdict `T` on `U × V` has the value `none` at inadmissible pairs, so the marked profiles of `u` and `v` are
+the row `T u` and the column `fun x => T x v`. If `(u, v)` is admitted and `u'`, `v'` have the marked profiles of `u`
+and `v`, then `(u', v')` is itself admitted, with the same verdict. So total verdicts that agree with `T` where it is
+defined can differ only at pairs whose two marked profiles never occur together at an admitted pair. The admitted
+verdicts may still leave open rival roots on different cuts, an AND on one and an OR on another
 (`RivalRoots.Examples.Pump.andRoot`, `RivalRoots.Examples.Pump.orRoot`). Two states whose profiles occur only
 separately are not covered (`RivalRoots.Examples.Pump.hole_1001_decides`).
 -/

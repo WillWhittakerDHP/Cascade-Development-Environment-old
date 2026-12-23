@@ -3,8 +3,9 @@ import Cascade.Supply
 /-!
 # What one fixed question needs from an act
 
-What an act does to every question is settled by coverage (`Cascade.Supply.conservative_iff`,
-`Cascade.Family.expand_all_questions_iff`).  For one fixed question coverage is not necessary
+An act with trace `π` keeps the field of every question iff `π '' Γ' = Γ`, that is, iff it adds no situation outside
+`Γ` and covers `Γ` (`Cascade.Supply.conservative_iff`).  An expansion adds none, so for it coverage alone decides
+(`Cascade.Family.expand_all_questions_iff`).  For one fixed question coverage is not necessary
 (`Cascade.Family.expand_fixed_not_necessary`).  Here are the exact conditions for one question.
 
 * `trace_fixed_iff`: an act with trace `π` keeps the field of one question `q` iff (no new answer)
@@ -21,7 +22,6 @@ open Cascade.Answer Cascade.Family Cascade.Supply
 
 variable {M M' A : Type}
 
-/-- **One question, any act**: exact condition for keeping the field of `q`. -/
 theorem trace_fixed_iff (Γ : Set M) (Γ' : Set M') (π : M' → M) (q : M → A) :
     Field Γ' (q ∘ π) = Field Γ q ↔
       (∀ m' ∈ Γ', q (π m') ∈ Field Γ q) ∧ ∀ m ∈ Γ, ∃ m' ∈ Γ', q (π m') = q m := by
@@ -38,8 +38,6 @@ theorem trace_fixed_iff (Γ : Set M) (Γ' : Set M') (π : M' → M) (q : M → A
       obtain ⟨m', hm', he⟩ := h2 m hm
       exact ⟨m', hm', he⟩
 
-/-- **One question, expansion**: the field of `q` survives iff every member shares its answer with a
-member that has an expansion. -/
 theorem expand_fixed_iff {X : Type} (Γ : Set M) (I : M → Set X) (q : M → A) :
     Field (expand Γ I) (q ∘ Prod.fst) = Field Γ q ↔
       ∀ m ∈ Γ, ∃ m' ∈ Γ, q m' = q m ∧ (I m').Nonempty := by

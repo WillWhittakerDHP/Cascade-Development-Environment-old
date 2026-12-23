@@ -4,17 +4,15 @@ import CascadeMemory.Settling.Obstructions.Limits
 /-!
 # How large an adversary system must be
 
-The parts of the live family suffice for an adversary system (`Adversary.inter_powerset`), so for finite `Γ` each level
-has at most `2 ^ |Γ|` parts.  With finitely many accessible tests a family unsettleable within `n` has a system with at
-most `|A| ^ (n - k)` parts at level `k` (`exists_small_adversary`), polynomially many for fixed `n`.  No class of
-demands or tests with short systems when `n` varies is identified here.
+An adversary system for `Γ` can be cut down to parts of `Γ` (`Adversary.inter_powerset`).  With finitely many accessible
+tests a family unsettleable within `n` has a system with at most `|A| ^ (n - k)` parts at level `k`
+(`exists_small_adversary`).
 
 Without an allowance a strategy is a well-founded tree, which with infinitely many outcomes may have branches of
 unbounded length.  No strategy asking only tests in `A` settles `Γ` iff `Γ` belongs to one family that is an adversary
-system with the same parts at every level (`forall_not_settles_iff`), whether or not some finite choice of tests breaks
-every obstruction; for the tests "is it `i`?" on `ℕ` the infinite sets are such a family (`adversary_infinite`).  With
-finitely many outcomes the same families certify that `Γ` is unsettleable at every allowance
-(`forall_not_settleable_iff`); only this form assumes finitely many outcomes.
+system with the same parts at every level (`forall_not_settles_iff`); for the tests "is it `i`?" on `ℕ` the infinite
+sets are such a family (`adversary_infinite`).  With finitely many outcomes the same families certify that `Γ` is
+unsettleable at every allowance (`forall_not_settleable_iff`).
 -/
 
 set_option autoImplicit false
@@ -22,6 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Settling.Obstructions
 
 open Settling Remedies
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type} {R : X → Y → Prop} {t : ι → X → O}
 
@@ -87,22 +86,17 @@ theorem exists_small_adversary {A : Finset ι} {n : ℕ} {Γ : Set X} (h : ¬ Se
     · exact hcard _
     · simp
 
-/-- `σ` asks only tests in `A`, with no bound on how many. -/
-def AsksIn (A : Set ι) : Strat ι O Y → Prop
-  | .stop _ => True
-  | .ask i k => i ∈ A ∧ ∀ o, AsksIn A (k o)
-
 theorem forall_not_settles_iff {A : Set ι} {Γ : Set X} :
-    (∀ σ : Strat ι O Y, AsksIn A σ → ¬ settles R t σ Γ) ↔
+    (∀ σ : Strat ι O Y, Tree.UsesOnly A σ → ¬ settles R t σ Γ) ↔
       ∃ C : Set (Set X), Γ ∈ C ∧ Adversary R t A fun _ => C := by
-  refine ⟨fun h => ⟨{S | ∀ σ : Strat ι O Y, AsksIn A σ → ¬ settles R t σ S}, h,
-    fun _ S hS ⟨y, hy⟩ => hS (.stop y) trivial hy, fun _ S hS i hi => ?_⟩, fun ⟨C, hΓ, hC⟩ σ => ?_⟩
+  refine ⟨fun h => ⟨{S | ∀ σ : Strat ι O Y, Tree.UsesOnly A σ → ¬ settles R t σ S}, h,
+    fun _ S hS ⟨y, hy⟩ => hS (.done y) trivial hy, fun _ S hS i hi => ?_⟩, fun ⟨C, hΓ, hC⟩ σ => ?_⟩
   · by_contra e
     simp only [Set.mem_setOf_eq, not_exists, not_forall, not_not] at e
     choose k hk hs using e
     exact hS (.ask i k) ⟨hi, hk⟩ hs
   · induction σ generalizing Γ with
-    | stop y => exact fun _ hs => hC.1 0 Γ hΓ ⟨y, hs⟩
+    | done y => exact fun _ hs => hC.1 0 Γ hΓ ⟨y, hs⟩
     | ask i k ih =>
       intro hw hs
       obtain ⟨o, ho⟩ := hC.2 0 Γ hΓ i hw.1
@@ -117,13 +111,14 @@ theorem adversary_infinite :
 
 theorem forall_not_settleable_iff [Finite O] {A : Set ι} {Γ : Set X} :
     (∀ n, ¬ Settleable R t A n Γ) ↔ ∃ C : Set (Set X), Γ ∈ C ∧ Adversary R t A fun _ => C := by
-  refine ⟨fun h => ⟨{S | ∀ n, ¬ Settleable R t A n S}, h, fun _ S hS hw => hS 0 ((Remedies.settleable_zero_iff ..).2 hw),
+  refine ⟨fun h => ⟨{S | ∀ n, ¬ Settleable R t A n S}, h, fun _ S hS hw =>
+      hS 0 ((Settling.settleable_zero_iff ..).2 hw),
     fun _ S hS i hi => ?_⟩, fun ⟨C, hΓ, hC⟩ n => not_settleable_of_adversary hC hΓ⟩
   by_contra e
   simp only [Set.mem_setOf_eq, not_exists, not_forall, not_not] at e
   choose N hN using e
   have := Fintype.ofFinite O
-  refine hS (Finset.univ.sup N + 1) ((Remedies.settleable_succ_iff ..).2 (.inr ⟨i, hi, fun o => ?_⟩))
+  refine hS (Finset.univ.sup N + 1) ((Settling.settleable_succ_iff ..).2 (.inr ⟨i, hi, fun o => ?_⟩))
   exact settleable_mono R t subset_rfl (Finset.le_sup (Finset.mem_univ o)) subset_rfl (hN o)
 
 end Cascade.Settling.Obstructions

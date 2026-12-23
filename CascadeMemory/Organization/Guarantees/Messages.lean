@@ -22,8 +22,7 @@ variable {m n : ℕ}
 
 /-! ### Lower bounds, attained -/
 
-/-! In `chooseNum_le_card_message`, `msg r` is what reaches the chooser when the row is `r`: a one-way
-message, or the transcript of any deterministic exchange with a chooser who has no private input. The
+/-! In `chooseNum_le_card_message`, `msg r` is what reaches the chooser when the row is `r`. The
 count is necessary, not sufficient: a given `msg` can take `chooseNum M` values and leave no securing
 rule (`exists_message_card_eq_chooseNum_no_rule`). A rule exists exactly when each message value has
 one column passing in all its rows
@@ -37,7 +36,7 @@ theorem chooseNum_le_card_message {α : Type*} [DecidableEq α] {M : Fin m → F
     ⟨_, Finset.mem_image_of_mem _ (Finset.mem_image_of_mem _ (Finset.mem_univ r)), h r⟩).trans
     Finset.card_image_le
 
-/-! The bound is attained by a sender who simply names the column. -/
+/-! The bound is attained by a sender who names the column. -/
 
 theorem exists_message_card_eq_chooseNum (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true) :
     ∃ f : Fin m → Fin n, (∀ r, M r (f r) = true) ∧ (Finset.univ.image f).card = chooseNum M := by
@@ -96,7 +95,7 @@ theorem nums_of_injective {M : Fin m → Fin n → Bool} {f : Fin m → Fin n} (
   have h2 : rowsNum M ≤ m := Finset.card_image_le.trans (by simp)
   omega
 
-/-! On the admissible rates `eqSuccess` is success over five minutes. -/
+/-! On the admissible rates `eqSuccess` is success over `[0, 5]`. -/
 
 theorem mem_eqSuccess_iff {a b : ℕ} (ha : a ∈ rates) (hb : b ∈ rates) :
     (a, b) ∈ eqSuccess ↔ SafeOn a b 5 := by
@@ -135,20 +134,15 @@ theorem pump_eroded :
   obtain ⟨c, hc, -⟩ := h 0
   exact hC ▸ Finset.card_pos.2 ⟨c, hc⟩
 
-/-! ### Why a run failed
+/-! ### Three cases of failure
 
-In `failure_cases` the row was `r` and the chooser, told `msg r`, chose the failing column `c`.
+In `failure_cases` the row is `r` and the chooser, told `msg r`, chooses the failing column `c`.
 
-* Impossible match: no column passes in row `r`. This is a fact about the admissible settings and the
-  demand.
-* No arrangement in time: some column passes in row `r`, but none passes in every row that `msg r`
-  leaves open, so no rule on `msg` secures every row. Once the information structure is part of the
-  plan this is a failure of the design in the sense of `not_guarantee_iff`: whatever rule is the duty,
-  some admissible run follows it and fails. If every row has a passing column and `msg` takes fewer
-  than `chooseNum M` values, some row is of this kind (`chooseNum_le_card_message`).
-* Available arrangement unused: the message left a column that passes in every row it allows, and
-  another was chosen. This is a fact about the actual history, and a breach if choosing was the
-  chooser's duty. -/
+* No column passes in row `r`.
+* Some column passes in row `r`, but none passes in every row that `msg r` leaves open, so no rule on
+  `msg` secures every row. If every row has a passing column and `msg` takes fewer than `chooseNum M`
+  values, some row is of this kind (`chooseNum_le_card_message`).
+* Another column passes in every row that `msg r` leaves open. -/
 
 theorem failure_cases {R C α : Type*} {M : R → C → Bool} (msg : R → α) {r : R} {c : C}
     (h : M r c = false) :

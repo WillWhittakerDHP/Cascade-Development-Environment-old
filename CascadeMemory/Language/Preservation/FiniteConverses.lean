@@ -1,18 +1,18 @@
 import CascadeMemory.Language.DisjointUnion.PositiveExistential
-import Mathlib.GroupTheory.OrderOfElement
+import CascadeMemory.Language.Preservation.HomomorphismCounts
 import Mathlib.Data.Fintype.Lattice
 
 /-!
 # Which maps are recovered from agreement on a class of formulas
 
-Let `C` be a class of formulas closed under conjunction and existential quantification that contains the relation
-atoms and the equalities.  Between finite interpretations, the first with every element reachable, a finite tuple all of
-whose `C`-formulas hold of a second tuple is carried to it by a homomorphism, injective if `C` also contains the negated
+Let `C` be a class of formulas closed under conjunction and existential quantification that contains the relation atoms
+and the equalities.  Between finite interpretations, the first with every element reachable, a finite tuple all of whose
+`C`-formulas hold of a second tuple is carried to it by a homomorphism, injective if `C` also contains the negated
 equalities (`Carries.exists_hom`).  For both classes used here it is enough that the formulas whose free variables have
-values pass over (`Carries.exists_hom_of_free`).  So on such an interpretation homomorphisms both ways are what positive
-existential formulas see (`exists_hom_of_posEx` in each direction, with `Hom.sat_of_posEx`), and as soon as inequality is
-added it is the automorphisms again (`exists_iso_of_posExNe`, with `Iso.sat_iff`): the orbit of a tuple is defined by one
-such formula (`exists_orbit_formula`).
+values pass over (`Carries.exists_hom_of_free`).  So on such an interpretation two tuples satisfy the same positive
+existential formulas iff homomorphisms carry each to the other (`exists_hom_of_posEx` in each direction, with
+`Hom.sat_of_posEx`), and the same such formulas with inequality iff an automorphism does (`exists_iso_of_posExNe`, with
+`Iso.sat_iff`); the orbit of a tuple is defined by one formula with inequality (`exists_orbit_formula`).
 -/
 
 set_option autoImplicit false
@@ -37,7 +37,6 @@ def Carries (C : Set (Formula σ)) (I : Interp σ E) (ρ : Assign E) (J : Interp
 theorem Carries.symm (hC : ∀ φ ∈ C, .not φ ∈ C) (h : Carries C I ρ J ρ') : Carries C J ρ' I ρ :=
   fun φ hφ hs => by_contra fun hn => h _ (hC φ hφ) hn hs
 
-/-- One formula separates `ρ` from finitely many assignments, if each is separated by some formula. -/
 theorem exists_separating (htt : .tt ∈ C) (hand : ∀ φ ∈ C, ∀ ψ ∈ C, .and φ ψ ∈ C) {A : Set (Assign E')}
     (hA : A.Finite) (h : ∀ ρ' ∈ A, ¬ Carries C I ρ J ρ') : ∃ φ ∈ C, sat I ρ φ ∧ ∀ ρ' ∈ A, ¬ sat J ρ' φ := by
   induction A, hA using Set.Finite.induction_on with
@@ -54,7 +53,6 @@ theorem exists_separating (htt : .tt ∈ C) (hand : ∀ φ ∈ C, ∀ ψ ∈ C, 
 /-- Variables from `N` on have no value. -/
 def Unbound (ρ : Assign E) (N : ℕ) : Prop := ∀ x ≥ N, ρ x = none
 
-/-- **Forth**: finitely many further elements receive variables and partners. -/
 theorem Carries.extend [Finite E'] (hC : ExClosed C) (L : List (σ.sort × E)) (hL : ∀ p ∈ L, p.2 ∈ I.dom p.1) :
     ∀ {ρ ρ'} {N : ℕ}, Carries C I ρ J ρ' → Unbound ρ N → Unbound ρ' N → ∃ ρ₁ ρ₁' M, Carries C I ρ₁ J ρ₁' ∧
       Unbound ρ₁ M ∧ Unbound ρ₁' M ∧ (∀ x < N, ρ₁ x = ρ x ∧ ρ₁' x = ρ' x) ∧ N ≤ M ∧
@@ -128,26 +126,8 @@ theorem Carries.exists_hom [Finite E] [Finite E'] (hC : ExClosed C) (hrel : ∀ 
     rintro ⟨e, h, h'⟩
     rw [ht] at h h'; cases h; cases h'; exact hn rfl
 
-/-- An injective endomorphism of a finite interpretation is an automorphism. -/
-theorem Hom.exists_iso_of_injective [Finite E] (f : Hom I I) (hf : Injective f.toFun) :
-    ∃ h : Iso I I, ∀ e, h.equiv e = f.toFun e := by
-  let g : Equiv.Perm E := .ofBijective _ (Finite.injective_iff_bijective.1 hf)
-  have pow (n : ℕ) : ∃ k : Hom I I, k.toFun = (g ^ n : Equiv.Perm E) := by
-    induction n with
-    | zero => exact ⟨.id I, rfl⟩
-    | succ n ih => obtain ⟨k, hk⟩ := ih; exact ⟨k.comp f, by rw [pow_succ, Equiv.Perm.coe_mul, ← hk]; rfl⟩
-  obtain ⟨k, hk⟩ := pow (orderOf g - 1)
-  have hkf : k.toFun ∘ g = _root_.id := by
-    rw [hk, ← Equiv.Perm.coe_mul, pow_sub_one_mul (orderOf_pos g).ne', pow_orderOf_eq_one]; rfl
-  refine ⟨⟨g, fun s e => ⟨fun h => ?_, f.dom s e⟩, fun c => ?_, fun r es => ⟨fun h => ?_, f.holds r es⟩⟩, fun _ => rfl⟩
-  · have := k.dom s _ h; rwa [show k.toFun (g e) = e from congrFun hkf e] at this
-  · cases hc : I.const c with
-    | none => rfl
-    | some e => exact hc.symm.trans (f.const c e hc)
-  · simpa [hkf] using k.holds r _ h
-
-/-- Positive existential formulas with inequality, the counting questions: atoms, equalities and negated equalities under
-`and`, `or` and `ex`. -/
+/-- Positive existential formulas with inequality: atoms, equalities and negated equalities
+under `and`, `or` and `ex`. -/
 def Formula.PosExNe : Formula σ → Prop
   | .tt | .ff | .rel _ _ | .eq _ _ | .not (.eq _ _) => True
   | .and φ ψ | .or φ ψ => PosExNe φ ∧ PosExNe ψ
@@ -159,7 +139,8 @@ theorem Formula.PosEx.posExNe : ∀ {φ : Formula σ}, φ.PosEx → φ.PosExNe
   | .and _ _, h | .or _ _, h => ⟨posExNe h.1, posExNe h.2⟩
   | .ex _ _ φ, h => posExNe (φ := φ) h
 
-theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀ B : Set ℕ, ∃ ψ : Formula σ, ψ.PosExNe ∧ (φ.PosEx → ψ.PosEx) ∧
+theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀ B : Set ℕ,
+    ∃ ψ : Formula σ, ψ.PosExNe ∧ (φ.PosEx → ψ.PosEx) ∧
     (∀ x, free x ψ → x ∈ B) ∧ ∀ {E : Type} (I : Interp σ E) (ρ : Assign E), (∀ x, ρ x = none ↔ x ∉ B) →
       (sat I ρ φ ↔ sat I ρ ψ) := by
   classical
@@ -179,13 +160,15 @@ theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀
     · rintro ⟨e, h1, h2⟩
       exact hx.elim (fun hx => eval hx h h1) fun hx => eval hx h h2
   have lit {φ : Formula σ} (hφ : (∃ r ts, φ = .rel r ts) ∨ ∃ t u, φ = .eq t u) (hp : φ.PosExNe) (B : Set ℕ) :
-      ∃ ψ : Formula σ, ψ.PosExNe ∧ (φ.PosEx → ψ.PosEx) ∧ (∀ x, free x ψ → x ∈ B) ∧ ∀ {E : Type} (I : Interp σ E) (ρ : Assign E),
+      ∃ ψ : Formula σ, ψ.PosExNe ∧ (φ.PosEx → ψ.PosEx) ∧ (∀ x, free x ψ → x ∈ B) ∧
+        ∀ {E : Type} (I : Interp σ E) (ρ : Assign E),
         (∀ x, ρ x = none ↔ x ∉ B) → (sat I ρ φ ↔ sat I ρ ψ) := by
     by_cases hB : ∀ x, free x φ → x ∈ B
     · exact ⟨φ, hp, id, hB, fun _ _ _ => Iff.rfl⟩
     · push Not at hB
       obtain ⟨x, hx, hn⟩ := hB
-      exact ⟨.ff, trivial, fun _ => trivial, fun _ h => h.elim, fun I ρ hρ => iff_of_false (atom hφ I ρ hx ((hρ x).2 hn)) id⟩
+      exact ⟨.ff, trivial, fun _ => trivial, fun _ h => h.elim,
+        fun I ρ hρ => iff_of_false (atom hφ I ρ hx ((hρ x).2 hn)) id⟩
   intro φ
   induction φ with
   | tt => exact fun _ _ => ⟨.tt, trivial, fun _ => trivial, fun _ h => h.elim, fun _ _ _ => Iff.rfl⟩
@@ -208,12 +191,14 @@ theorem Formula.PosExNe.exists_bound : ∀ {φ : Formula σ}, φ.PosExNe → ∀
     intro h B
     obtain ⟨ψ, h1, hp, h2, h3⟩ := ih h.1 B
     obtain ⟨ψ', h1', hp', h2', h3'⟩ := ih' h.2 B
-    exact ⟨.and ψ ψ', ⟨h1, h1'⟩, fun h => ⟨hp h.1, hp' h.2⟩, fun x hx => hx.elim (h2 x) (h2' x), fun I ρ hρ => and_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
+    exact ⟨.and ψ ψ', ⟨h1, h1'⟩, fun h => ⟨hp h.1, hp' h.2⟩, fun x hx => hx.elim (h2 x) (h2' x),
+      fun I ρ hρ => and_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
   | or φ φ' ih ih' =>
     intro h B
     obtain ⟨ψ, h1, hp, h2, h3⟩ := ih h.1 B
     obtain ⟨ψ', h1', hp', h2', h3'⟩ := ih' h.2 B
-    exact ⟨.or ψ ψ', ⟨h1, h1'⟩, fun h => ⟨hp h.1, hp' h.2⟩, fun x hx => hx.elim (h2 x) (h2' x), fun I ρ hρ => or_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
+    exact ⟨.or ψ ψ', ⟨h1, h1'⟩, fun h => ⟨hp h.1, hp' h.2⟩, fun x hx => hx.elim (h2 x) (h2' x),
+      fun I ρ hρ => or_congr (h3 I ρ hρ) (h3' I ρ hρ)⟩
   | ex y s φ ih =>
     intro h B
     obtain ⟨ψ, h1, hp, h2, h3⟩ := ih h (insert y B)
@@ -258,16 +243,19 @@ theorem exists_iso_of_posExNe [Finite E] (hI : ∀ e, I.Reachable e) {ρ ρ' : A
   obtain ⟨f, hf, hi⟩ := Carries.exists_hom_of_free (C := {φ : Formula σ | φ.PosExNe})
     ⟨trivial, fun _ h _ h' => ⟨h, h'⟩, fun _ _ _ h => h⟩ (fun _ _ => trivial) (fun _ _ => trivial)
     (fun _ h => ⟨h, fun _ h _ => h⟩) hI hN h
-  obtain ⟨g, hg⟩ := f.exists_iso_of_injective (hi fun _ _ => trivial)
+  have hi := hi fun _ _ => trivial
+  obtain ⟨g, hg⟩ := iso_of_injective_homs f f hi hi
   exact ⟨g, fun x e hx => by rw [hg, hf x e hx]⟩
 
 theorem exists_orbit_formula [Finite E] (hI : ∀ e, I.Reachable e) {N : ℕ} (hN : Unbound ρ N) :
     ∃ φ : Formula σ, φ.PosExNe ∧ (∀ x, free x φ → ρ x ≠ none) ∧ ∀ ρ' : Assign E,
       sat I ρ' φ ↔ ∃ g : Iso I I, ∀ x e, ρ x = some e → ρ' x = some (g.equiv e) := by
   classical
-  let A : Set (Assign E) := {τ | (∀ x, ρ x = none → τ x = none) ∧ ¬ ∃ g : Iso I I, ∀ x e, ρ x = some e → τ x = some (g.equiv e)}
+  let A : Set (Assign E) := {τ | (∀ x, ρ x = none → τ x = none) ∧
+    ¬ ∃ g : Iso I I, ∀ x e, ρ x = some e → τ x = some (g.equiv e)}
   have hA : A.Finite := by
-    refine .of_injOn (f := fun τ (i : Fin N) => τ i) (t := Set.univ) (fun _ _ => trivial) (fun τ h τ' h' he => ?_) Set.finite_univ
+    refine .of_injOn (f := fun τ (i : Fin N) => τ i) (t := Set.univ) (fun _ _ => trivial) (fun τ h τ' h' he => ?_)
+      Set.finite_univ
     funext x
     by_cases hx : x < N
     · exact congrFun he ⟨x, hx⟩
@@ -278,7 +266,8 @@ theorem exists_orbit_formula [Finite E] (hI : ∀ e, I.Reachable e) {N : ℕ} (h
     fun τ hτ hc => hτ.2 (exists_iso_of_posExNe hI hN fun φ h h' => hc φ ⟨h, h'⟩)
   refine ⟨φ, hφ.1, hφ.2, fun ρ' => ⟨fun hs => ?_, fun ⟨g, hg⟩ => ?_⟩⟩
   · by_contra hn
-    refine h2 (fun x => if ρ x = none then none else ρ' x) ⟨fun x hx => if_pos hx, fun ⟨g, hg⟩ => hn ⟨g, fun x e hx => ?_⟩⟩
+    refine h2 (fun x => if ρ x = none then none else ρ' x) ⟨fun x hx => if_pos hx,
+      fun ⟨g, hg⟩ => hn ⟨g, fun x e hx => ?_⟩⟩
       ((sat_congr_free φ _ ρ' fun x hx => if_neg (hφ.2 x hx)).2 hs)
     simpa [hx] using hg x e hx
   · refine (sat_congr_free φ _ _ fun x hx => ?_).1 ((g.sat_iff φ ρ).2 h1)

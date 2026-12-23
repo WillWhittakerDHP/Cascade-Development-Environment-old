@@ -13,8 +13,7 @@ namespace Cascade.Inquiry
 
 /-- The end of a line of inquiry whose question has answers in `A`; `N` holds notes.  Only `resolved` says something
 about the subject.  A `bounded` inquiry records what blocks it, why, which expectations run into the block and what
-would resolve them.  A `stopped` one records none of that: its question is open, even when its report reads the same as
-the report of a bounded inquiry, so the ending has to be recorded and is not read off the report. -/
+would resolve them; a `stopped` one records none of that, and its question is open. -/
 inductive Ending (A N : Type*)
   | resolved (answer : A)
   | handedOn (successor : N)
@@ -34,8 +33,8 @@ structure Thread (M T V A N : Type) where
   outcome : T → M → V
   ending : Ending A N
 
-/-- Someone else can take up a thread that ended bounded or stopped: it still names a live explanation, and the tests on
-record would discriminate between any two live explanations that answer the question differently. -/
+/-- The thread still names a live explanation, and the tests on record would together discriminate between any two live
+explanations that answer the question differently. -/
 def Thread.Resumable {M T V A N : Type} (t : Thread M T V A N) : Prop :=
   t.live.Nonempty ∧ Observation.Resolves t.live (fun m (i : t.tests) => t.outcome i m) t.question
 

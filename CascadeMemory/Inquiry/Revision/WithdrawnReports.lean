@@ -7,15 +7,16 @@ import Organization.Atoms
 /-!
 # What withdrawing sources deletes
 
-Putting sources on `record` leaves the same family as deleting exactly their reports (`admissibleA_withdraw_iff`,
-`admissible_retract_iff`).  Constraints carry no source, so they stay: an input whose constraints and candidates alone
-leave no interpretation has the verdict `noAdmissible` whatever is accepted besides and whichever sources are withdrawn
+Putting sources on `record` leaves the same admissible interpretations as deleting exactly their reports
+(`admissibleA_withdraw_iff`, `admissible_retract_iff`).  An input whose constraints and candidates alone leave no
+interpretation has the verdict `noAdmissible` whatever is accepted besides and whichever sources are withdrawn
 (`noAdmissible_of_constraints`).
 
-On an input whose containment is acyclic, withdrawing sources that report nothing inside a separated block, so that the
-outside becomes satisfiable, gives the answers of the block (`possible_retract_iff`; see `Inquiry.Locality.blockValues`).
-It cannot when the conflict lies in the constraints, and it takes a source's local reports along with its
-remote ones (`Examples.remote_conflict`).
+On an input whose containment is acyclic, withdrawing sources that report nothing inside a separated block, so that
+the outside becomes satisfiable, gives the answers of the block (`possible_retract_iff`).  In an example, withdrawing
+a source with contradictory reports about another description settles the question if the report on the description
+asked about has another source, and no withdrawal of sources gives that answer if it has the same one
+(`Examples.remote_conflict`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +28,8 @@ open _root_.Inquiry Reference Reference.Policies Support.Separation Answer.Polar
 theorem admissibleA_withdraw_iff (A : Atoms) (I : InputA) (S : List ℕ) (W : World) :
     AdmissibleA A (S.foldr (fun s J => setPol J s .record) I) W ↔
       AdmissibleA A { I with reports := I.reports.filter (·.source ∉ S) } W := by
-  have pol (t : ℕ) : (S.foldr (fun s J => setPol J s .record) I).policyOf t = if t ∈ S then .record else I.policyOf t := by
+  have pol (t : ℕ) : (S.foldr (fun s J => setPol J s .record) I).policyOf t =
+        if t ∈ S then .record else I.policyOf t := by
     induction S with
     | nil => simp
     | cons s S ih => rw [List.foldr_cons, policyOf_setPol, ih]; by_cases h : t = s <;> simp [h]
@@ -95,7 +97,8 @@ theorem possible_retract_iff {I : Input} {q : Question} {P : GV → Bool} {S : L
   obtain ⟨hsep, hans⟩ := separated_of_sepOK I hs
   have hv : ∀ u ∈ J.allVars2 q, u ∈ I.allVars2 q := fun _ =>
     mem_allVars2 I I.constraints _ (fun _ h => h) fun _ h => (List.mem_filter.1 h).1
-  rw [← Locality.values_eq_blockValues (fun c hc => hsep c (mem.1 hc)) (fun c hP => ⟨mem.1, fun h => mem.2 h hP⟩) hans hout]
+  rw [← Locality.values_eq_blockValues (fun c hc => hsep c (mem.1 hc)) (fun c hP => ⟨mem.1, fun h => mem.2 h hP⟩)
+        hans hout]
   simp only [PossibleAns, admissible_retract_iff, answerOf_retract]
   refine Iff.trans ?_ (J.ground2_iff_semantic q _ hv hc a).symm |>.trans ?_
   · exact exists_congr fun W => and_congr_right fun _ => by
@@ -122,7 +125,8 @@ theorem remote_conflict :
       semanticAnswer (retractSource (conflict 1) 0) q = .determined .yes ∧
       ∀ S : List ℕ, semanticAnswer (S.foldr (fun s J => retractSource J s) (conflict 0)) q ≠ .determined .yes := by
   intro q
-  let w (v : Bool) : World := ⟨fun d => if d = 0 then some 0 else if d = 1 then some 1 else none, fun _ => true, fun _ _ => v⟩
+  let w (v : Bool) : World := ⟨fun d => if d = 0 then some 0 else if d = 1 then some 1 else none,
+        fun _ => true, fun _ _ => v⟩
   have dom (v : Bool) (d : ℕ) : (w v).ref d ∈ (conflict 0).candOf d := by
     rcases d with _ | _ | d <;> simp [w, conflict, Input.candOf]
   have bad (s : ℕ) (W : World) : ¬ Admissible (conflict s) W := fun h => by
@@ -130,7 +134,8 @@ theorem remote_conflict :
     obtain ⟨b', hb', h2⟩ := h.rep ⟨0, 1, 0, false⟩ (by simp [conflict])
     rw [hb] at hb'; cases hb'; rw [h1] at h2; cases h2
   refine ⟨fun s => (semanticAnswer_noAdmissible_iff _ q).2 fun ⟨W, h⟩ => bad s W h, ?_, fun S h => ?_⟩
-  · refine (semanticAnswer_determined_iff _ q _).2 ⟨⟨w true, dom true, fun _ _ _ _ => rfl, by simp [conflict, retractSource],
+  · refine (semanticAnswer_determined_iff _ q _).2 ⟨⟨w true, dom true, fun _ _ _ _ => rfl,
+        by simp [conflict, retractSource],
       fun r hr => ?_⟩, fun W h => ?_⟩
     · simp only [conflict, retractSource, List.mem_cons, List.not_mem_nil, or_false] at hr
       rcases hr with rfl | rfl | rfl <;> simp [Input.policyOf, retractSource, conflict, reportHolds, w]

@@ -1,8 +1,8 @@
 import Mathlib
-import CascadeMemory.Inquiry.Revision.Acts
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
-open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons runOps_append Fut fut_univ_runOps)
-open Cascade.Inquiry.Revision (fut_equivalence)
+open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_nil runOps_cons runOps_append Fut fut_equivalence
+  fut_univ_runOps)
 
 /-!
 # Preservation of answers across two presentations
@@ -18,11 +18,12 @@ correspondence `σ : Q₁ → Q₂`, `ρ : A₁ → A₂`, `ω : Op₁ → List 
 * `HStrong`: `τ (act₁ s o) = runOps act₂ (τ s) (ω o)`.
 * `HWeak`: the two sides are `FutR`-equivalent; `HWeakFull`: they are `Fut`-equivalent.
 
-`HStrong` gives `HWeak` (`hweak_of_hstrong`).  Under `HObs` and `HWeak` all translated answers agree after every
-source word (`obs_transfer`), and with `ρ` injective `τ` preserves and reflects future equivalence, on the target
-side restricted to translated questions and words (`fut_iff_futR`).  `Examples.WeakNotStrong` separates `HWeak` from
-`HStrong`: there a native question, or a native operation, detects the difference.  Under `HWeakFull` the translated
-run is future-equivalent to the translation of the source run for the whole native repertoire (`futFull_transfer`).
+`HStrong` gives `HWeak` (`hweak_of_hstrong`).  Under `HObs` and `HWeak` all translated answers agree after every source
+word (`obs_transfer`), and `τ` preserves future equivalence, on the target side restricted to translated questions and
+words (`futR_of_fut`); with `ρ` injective it also reflects it (`fut_iff_futR`).  `Examples.WeakNotStrong` separates
+`HWeak` from `HStrong`: there a native question, or a native operation followed by a translated question, detects the
+difference (`native_question_distinguishes`, `native_op_distinguishes`).  Under `HWeakFull` the translated run is
+future-equivalent to the translation of the source run for the whole native repertoire (`futFull_transfer`).
 -/
 
 namespace Cascade.Correspondence.Presentations.Transfer
@@ -71,7 +72,6 @@ theorem obs_transfer (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act
     rw [List.flatMap_cons, runOps_append, ← hw s o w q, ih (act₁ s o)]
     rfl
 
-/-- Preservation needs no injectivity of `ρ`; reflection does (`fut_iff_futR`). -/
 theorem futR_of_fut (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act₂ obs₂ σ ω τ)
     {s s' : S₁} (h : Fut act₁ obs₁ Set.univ s s') : FutR act₂ obs₂ σ ω (τ s) (τ s') := by
   intro w q
@@ -86,8 +86,6 @@ theorem fut_iff_futR (hobs : HObs obs₁ obs₂ σ ρ τ) (hw : HWeak act₁ act
     ← obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ hobs hw]
   exact h w q
 
-/-- With `HWeakFull`, after any source word the translated run is fully future-equivalent
-(every native word, every native question) to the translation of the source run. -/
 theorem futFull_transfer (hw : HWeakFull act₁ act₂ obs₂ ω τ) (w : List Op₁) (s : S₁) :
     Fut act₂ obs₂ Set.univ (runOps act₂ (τ s) (w.flatMap ω)) (τ (runOps act₁ s w)) := by
   induction w generalizing s with
@@ -131,7 +129,6 @@ theorem hobs : HObs obs₁ obs₂ σ ρ τ := fun _ _ => rfl
 
 theorem hrho : Function.Injective ρ := fun _ _ h => h
 
-/-- Under `ω*` words only `raise` occurs, so a raised visible bit stays raised. -/
 theorem vis_true (w : List Unit) : ∀ p : Bool × Bool, p.1 = true →
     (runOps act₂ p (w.flatMap ω)).1 = «true» := by
   induction w with
@@ -148,17 +145,13 @@ theorem hweak : HWeak act₁ act₂ obs₂ σ ω τ := by
 
 theorem not_hstrong : ¬ HStrong act₁ act₂ ω τ := fun h => absurd (h false ()) (by decide)
 
-/-- The native operation `swap` is not in the image of `ω`; the native question `hidden` is not in
-the image of `σ`. -/
 theorem swap_not_translated : ∀ o, Op₂.swap ∉ ω o := by decide
 
 theorem hidden_not_translated : ∀ q, σ q ≠ Q₂.hidden := by decide
 
-/-- A native question distinguishes the translated-after state from the run of the translation. -/
 theorem native_question_distinguishes :
     obs₂ (τ (act₁ false ())) .hidden ≠ obs₂ (runOps act₂ (τ false) (ω ())) .hidden := by decide
 
-/-- A native operation followed by a translated question distinguishes them too. -/
 theorem native_op_distinguishes :
     obs₂ (runOps act₂ (τ (act₁ false ())) [.swap]) (σ ()) ≠
       obs₂ (runOps act₂ (runOps act₂ (τ false) (ω ())) [.swap]) (σ ()) := by decide

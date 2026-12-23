@@ -4,11 +4,11 @@ import CascadeMemory.Language.ConsequenceSystems.PairFacts
 # Consequence among comparisons of magnitudes
 
 A fact about magnitudes `x : ι → α` follows from others when every assignment of magnitudes satisfying them satisfies
-it: this is Mathlib's `extentClosure` of satisfaction.  Comparisons of two magnitudes are reflexive reachability, so
-with at least three magnitudes and two values they have neither exchange nor anti-exchange (`ReachR.not_exchange`,
-`ReachR.not_antiExchange`).  Thresholds `c ≤ x i` have anti-exchange and, with at least three values, not exchange,
-like requirement; thresholds in both directions, with at least three values, have neither.  So exchange, failing in
-all three at these sizes, does not tell them apart.
+it: this is Mathlib's `extentClosure` of satisfaction.  With at least two values, comparisons of two magnitudes are
+reflexive reachability (`extentClosure_le`), so with at least three magnitudes they have neither exchange nor
+anti-exchange (`ReachR.not_exchange`, `ReachR.not_antiExchange`).  Thresholds `c ≤ x i` have anti-exchange
+(`antiExchange_atLeast`) and, with a magnitude and at least three values, not exchange (`not_exchange_atLeast`);
+thresholds in both directions then have neither (`not_exchange_not_antiExchange_bound`).
 -/
 
 set_option autoImplicit false
@@ -94,14 +94,16 @@ theorem not_exchange_atLeast (i : ι) {a b c : α} (hab : a < b) (hbc : b < c) :
   exact absurd (this (b := fun _ => b) (by simp [upperPolar, atLeast])) hbc.not_ge
 
 theorem not_exchange_not_antiExchange_bound (i : ι) {a b c : α} (hab : a < b) (hbc : b < c) :
-    ¬ Exchange (extentClosure (bound (ι := ι) (α := α))) ∧ ¬ AntiExchange (extentClosure (bound (ι := ι) (α := α))) := by
+    ¬ Exchange (extentClosure (bound (ι := ι) (α := α))) ∧
+      ¬ AntiExchange (extentClosure (bound (ι := ι) (α := α))) := by
   constructor
   · intro h
     have := h ∅ (.inl (i, c)) (.inl (i, b)) (fun x hx => hbc.le.trans (hx (mem_insert _ _)))
       (fun h' => absurd (h' (b := fun _ => a) (by simp [upperPolar])) hab.not_ge)
     exact absurd (this (b := fun _ => b) (by simp [upperPolar, bound])) hbc.not_ge
   · intro h
-    have clash : ∀ {d}, d < c → ∀ q, q ∈ extentClosure (bound (ι := ι) (α := α)) (insert (.inr (i, d)) {.inl (i, c)}) := by
+    have clash : ∀ {d}, d < c → ∀ q, q ∈ extentClosure (bound (ι := ι) (α := α)) (insert (.inr (i, d))
+        {.inl (i, c)}) := by
       intro d hd q x hx
       have h1 : x i ≤ d := hx (mem_insert _ _)
       have h2 : c ≤ x i := hx (mem_insert_of_mem _ rfl)

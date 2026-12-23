@@ -6,14 +6,12 @@ import Organization.Atoms
 /-!
 # Asking whether a bearer occurs in some configuration of a whole
 
-When one component of a product is emptied the product loses all its configurations.  A bearer of a component that
-keeps its bearers is a constituent of the product before and after, and an element of it neither time, so the two
-questions about that bearer do not separate the models (`Examples.Inference.annihilation_run`); constituency of a removed
-bearer does change.  Occurrence of the remaining bearer in some value of the whole's meaning separates them.  It needs
-no new atom of the formula language: a supplier may give each whole `X` of an organization with `n` blobs a second whole
-`n + X` whose constituents are the bearers occurring in the configurations of `X`.  Questions about the original wholes
-keep their verdicts (`semanticAnswerA_configAtoms`), and the question about the second whole separates the two models
-(`configuration_separates`).
+When one component of a product is emptied the product loses all its configurations, while a bearer of a component that
+keeps its bearers is a constituent of the product before and after, and an element of it neither time
+(`Examples.Inference.annihilation_run`).  A supplier can give each whole `X` of an organization with `n` blobs a second
+whole `n + X` whose constituents are the bearers occurring in the configurations of `X` (`configAtoms`).  Questions
+about the original wholes keep their verdicts (`semanticAnswerA_configAtoms`), and the question about the second whole
+separates the two models (`configuration_separates`).
 -/
 
 set_option autoImplicit false

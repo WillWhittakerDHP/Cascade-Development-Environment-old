@@ -3,9 +3,10 @@ import CascadeMemory.Inquiry.Menus.Preservation
 /-!
 # Menus of bounded size
 
-Preservation of one-question menus compares the unions of the guaranteed sets, question by question;
-preservation of menus with at most as many questions as the replacement has procedures is already
-preservation of all menus.  Between the two, larger bounds ask for more (`Preserves.mono`).
+Preservation of one-question menus is inclusion of the unions of the guaranteed sets (`preserves_encard_one_iff`).
+Preservation of menus with at most as many questions as the replacement has procedures is preservation of all menus
+(`preserves_univ_iff_encard_le`).  If each question of `SC` is missed by at most one procedure of `SD`, a minimal menu
+lost has as many questions as `SD` has procedures (`encard_eq_of_minimal_lost`).
 -/
 
 set_option autoImplicit false
@@ -14,10 +15,6 @@ namespace Cascade.Inquiry.Menus.Preservation
 
 variable {P R Q : Type*} {SC : P → Set Q} {SD : R → Set Q}
 
-/-- Allowing a different procedure for each question announced in advance.  Menus of size at most one
-add only the empty menu, which asks that D have a procedure if C has one.  When the procedures are first tests
-and the questions are all targets, with any codomain, this compares two families of tests by the targets that
-some test of each settles; for one test on each side see `Inquiry.DisturbingTests.more_informative_iff`. -/
 theorem preserves_encard_one_iff :
     Preserves {M | M.encard = 1} SC SD ↔ ⋃ p, SC p ⊆ ⋃ r, SD r := by
   simp only [Preserves, Offers, Set.mem_setOf_eq, Set.encard_eq_one, Set.iUnion_subset_iff]

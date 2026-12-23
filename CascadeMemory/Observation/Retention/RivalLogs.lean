@@ -6,11 +6,12 @@ import Mathlib.Tactic
 # Logs of operations against logs of reports
 
 A log of a run may keep the word of operations with the last report (`w` and `(w.foldlM act q).map high`), or the report
-at every date without the operations (`reports q w`).  The log that keeps both determines these two.  In one system of
-six states neither of the two does the work of the other: there is a run of length one whose reports alone settle the
-present state while its word with the last report does not, and a run of length two for which it is the other way round
-(`logs_incomparable`).  In the same system the key that merges exactly the states with the same enabled operations and
-the same reports after at most one operation merges states that differ on a word of length two (`key_fails_at_two`).
+at every date without the operations (`reports q w`).  In one system of six states neither determines what the other
+does (`logs_incomparable`): among runs that start at the states `q < 4`, the reports of the run `[2]` from `2` settle
+that it ends in `1` while its word with the last report does not, and the word `[0, 0]` from `0` with its last report
+settles that it ends in `3` while its reports do not.  In the same system the key that merges exactly the states with
+the same enabled operations and the same reports after at most one operation merges states that differ on a word of
+length two (`key_fails_at_two`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +29,6 @@ def high : Fin 6 → Bool := ![false, false, true, false, true, true]
 /-- The reports after each initial part of `w`, the empty one and `w` included. -/
 def reports (q : Fin 6) (w : List (Fin 3)) : List (Option Bool) := w.inits.map fun v => (v.foldlM act q).map high
 
-/-- Runs start at the states `q < 4`.  The run `[2]` from `2` ends in `1`, the run `[0, 0]` from `0` in `3`. -/
 theorem logs_incomparable :
     ((∀ q < 4, ∀ w, reports q w = reports 2 [2] → w.foldlM act q = some 1) ∧
       ∃ q < 4, ([2].foldlM act q).map high = ([2].foldlM act 2).map high ∧ [2].foldlM act q = some 0) ∧

@@ -7,9 +7,7 @@ import CascadeMemory.Withdrawal.Records.Revision
 A test with its reading is an operation on relations between originals and present states.  Revising the law of the test
 at step `k`, there alone, gives the relation before that step followed by one partial map: read by the new law, apply
 the new effect, then the later tests with their readings (`run_set_step`).  So the relation before the step, its reading
-and the composite of the later partial maps suffice, and the later steps need not be kept one by one.  If any step may
-be named, these three for every `k` suffice.  They need not be the least record: when every operation on states is
-constant, the last one alone fixes all the corrections (`ncard_tables_const`).
+and the composite of the later partial maps determine the result of every revision there.
 -/
 
 set_option autoImplicit false

@@ -2,10 +2,14 @@ import Cascade.Reference.Locality
 import Cascade.Invariance
 import Organization.Atoms
 
-/-! RR-11. Adapt the proof of L's fsem_local (retained in Cascade.Invariance)
-to N's supplier-parametric semantics. Its three term/environment lemmas remain
-applicable without change. The specialization at Org.atoms recovers L's two
-environments, which N's same-environment fsemA_local does not quantify over. -/
+/-!
+# Locality with co-referring environments
+
+The truth value of a formula of the reference language depends on an interpretation only through the referents of the
+descriptions, existence, and the attributes of the bearers referred to; and it does not change when the variables are
+assigned other descriptions with the same referents (`locality_with_coreference`).  `Cascade.Reference.fsemA_local` is
+the case of one environment.
+-/
 
 namespace Cascade.Reference.Locality.Coreference
 open Cascade Cascade.Reference
@@ -58,6 +62,5 @@ decreasing_by
     | (apply Prod.Lex.left; simp only [List.length_take]; omega)
     | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
         Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
-
 
 end Cascade.Reference.Locality.Coreference

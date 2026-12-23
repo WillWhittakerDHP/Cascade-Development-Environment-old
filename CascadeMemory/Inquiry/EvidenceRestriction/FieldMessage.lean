@@ -4,11 +4,14 @@ import CascadeMemory.Inquiry.EvidenceRestriction.InterfaceLimits
 /-!
 # The open answers as a message
 
-The set of answers a reading leaves open, `FieldAt R q`, is itself a description of the reading.  It can be read
-from the inside value of every admitted pair exactly when it is constant on components, and this survives all
+The set of answers a reading leaves open, `FieldAt R q`, can be read
+from the inside value of every admitted pair exactly when it is constant on components
+(`exists_pres1_iff_const_on_comp`), and this survives all
 evidence exactly when the component interface absorbs `q`: inside values that differ on `q` and share a reading
-have the same readings.  For a compatible interface `I`, absorption for `I` is this condition together with
-stable descent; neither of the two implies the other.
+have the same readings (`fieldMessage_all_restrictions_iff`, `absorbing_comp_iff`).  For a compatible interface `I`,
+absorption for `I` is this condition together with
+stable descent; neither of the two implies the other (`absorbing_comp_descentStable_incomparable`).
+For `E2` and the identity no compatible interface is absorbing (`E2_not_absorbing_of_pres1`).
 -/
 
 set_option autoImplicit false
@@ -85,9 +88,6 @@ theorem absorbing_iff_comp_and_descentStable (hc : Pres1 R I J) (q : X → B) :
   refine ((descent_all_restrictions_iff R I q).1 hd x x' y y' hy hy' hI hq).elim (fun hx => ?_) id
   exact h x x' y y' hy hy' (insideComp_eq_iff.2 (comp_of_common_reading hx hy')) hq
 
-/-- By `fieldStable_iff` and `verdictStable_iff`, no compatible interface keeps the fields, or the verdicts, of
-`E2` under all evidence; by `E2_field_gap_of_pres1` the fields already differ at reading `1` with no
-restriction. -/
 theorem E2_not_absorbing_of_pres1 {I J : Fin 2 → V} (hc : Pres1 E2 I J) :
     ¬ Absorbing E2 I (id : Fin 2 → Fin 2) := fun h =>
   absurd (h 1 0 1 0 (Nat.le_refl 1) (Nat.le_refl 0) ((hc 1 0 (Nat.zero_le 1)).trans (hc 0 0 (Nat.le_refl 0)).symm)

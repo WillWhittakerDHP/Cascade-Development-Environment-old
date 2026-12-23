@@ -4,9 +4,10 @@ import CascadeMemory.Reorganization.Refinement.BlobQuantifiers
 /-!
 # Empty atomic places
 
-Places that hold no bearer separate the premises on a renaming of blobs from what they are used for.  Two empty atomic parts of one place
-can be merged while (E1)–(E5) hold and all four organizational atoms are kept (`merge_empty_places`), so these do not exclude merging.
-`Refines` does, by its injectivity and, for acyclic organizations, already by the backward half of `contain` (`eq_of_contain`).  An empty atomic place can receive a partitioned interior: (E1) then fails, the other premises hold, and
+Two empty atomic parts of one place can be merged while the five premises of `Directional` hold and all four
+organizational atoms are kept (`merge_empty_places`), so these do not exclude merging.  `Refines` does, by its
+injectivity and, for acyclic organizations, already by the backward half of `contain` (`eq_of_contain`).  An empty
+atomic place can receive a partitioned interior: `NoNewOrthogonality` then fails, the other premises hold, and
 membership is kept by `memberCorrespondence_of_occupied` (`orthogonality_at_empty_place`).
 -/
 
@@ -46,8 +47,9 @@ theorem merge_empty_places :
   have h4 : KeepsLabels threeParts mergedParts mergeParts mergeParts_lt := by unfold KeepsLabels; decide
   exact ⟨by decide, by decide, rfl, hout, h1, h2, keepsPartitioned_of_keeps h2 h4, h4,
     fun _ _ => ⟨fun h => (List.not_mem_nil h).elim, fun ⟨_, _, h, _⟩ => (List.not_mem_nil h).elim⟩,
-    atomCorrespondence_of (cc_of_check (hr := mergeParts_lt) hc hc' hout [0] (fun _ hb => oldBearer_mem hc [0] (by decide) hb)
-      (by decide)) hout h1 h2 h4 fun _ _ => ⟨fun h => (List.not_mem_nil h).elim, fun ⟨_, h, _⟩ => (List.not_mem_nil h).elim⟩⟩
+    atomCorrespondence_of (cc_of_check (hr := mergeParts_lt) hc hc' hout [0]
+      (fun _ hb => oldBearer_mem hc [0] (by decide) hb) (by decide)) hout h1 h2 h4 fun _ _ =>
+        ⟨fun h => (List.not_mem_nil h).elim, fun ⟨_, h, _⟩ => (List.not_mem_nil h).elim⟩⟩
 
 /-- `twoPlaces` with two orthogonal parts in its empty place. -/
 def partitionedEmptyPlace : Org :=
@@ -66,8 +68,10 @@ theorem orthogonality_at_empty_place :
   intro hr
   have hc : twoPlaces.H.acyclicCheck = true := by decide
   have hcc : ConstituencyCorrespondence twoPlaces partitionedEmptyPlace (keepBlobs 2 4) (OldBearer twoPlaces) :=
-    cc_of_check (hr := hr) hc (by decide) keepBlobs_out [0] (fun _ hb => oldBearer_mem hc [0] (by decide) hb) (by decide)
-  have hp : KeepsChildren twoPlaces partitionedEmptyPlace (keepBlobs 2 4) hr ∧ _ := premises_of_atomic (by decide) rfl rfl
+    cc_of_check (hr := hr) hc (by decide) keepBlobs_out [0] (fun _ hb => oldBearer_mem hc [0] (by decide) hb)
+        (by decide)
+  have hp : KeepsChildren twoPlaces partitionedEmptyPlace (keepBlobs 2 4) hr ∧ _ :=
+      premises_of_atomic (by decide) rfl rfl
   refine ⟨by decide, hcc, fun h => absurd (h ⟨1, by decide⟩ (by decide) _ .refl) (by decide), hp,
     memberCorrespondence_of_occupied hcc keepBlobs_out ?_ hp.1 hp.2.1⟩
   rintro X - ⟨b, hb, -⟩ y hy

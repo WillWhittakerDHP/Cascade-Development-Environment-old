@@ -9,10 +9,10 @@ If no test alters a reading, a list tells two states apart iff one of its tests 
 apart all that the strategy does (`run_eq_of_asks_subset`). A strategy that performs infinitely many different tests
 on the family need not have such a list (`IndexThenTest.adaptive_not_fixed`).
 
-If every test is followed at once by an operation that shows nothing and undoes its effect, what is told apart is the
-same as if the tests had no effect (`run_restoring_eq_iff`), so again order does not matter. Only the tests performed
-need such an operation; the operations themselves need none. That an effect can be
-undone is not enough: a test left in place can alter the reading of the next (`Swap.order_matters`).
+If every test performed is followed at once by an operation that shows nothing and undoes its effect, what is told
+apart is the same as if the tests had no effect (`run_restoring_eq_iff`). That each effect can be undone is not enough:
+with two tests whose effects undo themselves, one order tells all states apart and the other does not
+(`Swap.order_matters`).
 -/
 
 set_option autoImplicit false
@@ -23,8 +23,8 @@ variable {X E Y : Type}
 
 /-- Follow each test `e` of the strategy by `u e`, whose reading is ignored. -/
 def Tree.restoring (u : E → E) : Tree E Y → Tree E Y
-  | .stop => .stop
-  | .ask e k => .ask e fun y => .ask (u e) fun _ => (k y).restoring u
+  | .done _ => .done ()
+  | .ask e k => .ask e fun y => .ask (u e) fun _ => Tree.restoring u (k y)
 
 namespace Model
 variable {M : Model X E Y}
@@ -42,7 +42,7 @@ theorem run_eq_of_asks_subset (h : ∀ e e' x, M.read e' (M.effect e x) = M.read
   rw [run_preset_eq_iff_of_read_effect h] at hw
   have hw' : ∀ e ∈ w, M.read e x = M.read e x' := hw
   induction t generalizing x x' with
-  | stop => rfl
+  | done => rfl
   | ask e k ih =>
     rw [asks, List.cons_subset] at ht
     have he := hw e ht.1
@@ -55,7 +55,7 @@ theorem run_restoring_eq_iff {u : E → E} {t : Tree E Y} {x : X}
     M.run (t.restoring u) x = M.run (t.restoring u) x' ↔
       (Model.mk M.read fun _ x => x).run t x = (Model.mk M.read fun _ x => x).run t x' := by
   induction t with
-  | stop => rfl
+  | done => rfl
   | ask e k ih =>
     simp only [asks, List.forall_mem_cons] at hu hr
     simp only [Tree.restoring, run, hu.1, List.cons.injEq, hr.1 (M.effect e x) (M.effect e x'), true_and]
@@ -101,7 +101,6 @@ def model : Model (Bool × Bool) Bool Bool where
   read _ x := x.1
   effect e x := if e then x.swap else x
 
-/-- Each effect undoes itself, yet one order tells all states apart and the other does not. -/
 theorem order_matters : (∀ e, Function.Involutive (model.effect e)) ∧
     Function.Injective (model.run (preset [true, false])) ∧
     ¬ Function.Injective (model.run (preset [false, true])) := by

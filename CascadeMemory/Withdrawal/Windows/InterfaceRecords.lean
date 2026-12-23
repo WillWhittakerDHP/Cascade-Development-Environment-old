@@ -3,13 +3,12 @@ import Mathlib.Data.Set.Image
 import Mathlib.Tactic
 
 /-!
-# An interface summary that can be revised
+# Interface records that can be revised
 
-Keep, for each case of a part, its value at the interface and the standing premises it violates.  This record of the
-part can be revised without the part itself, by any sequence of withdrawals of premises and corrections of a premise to
-a content the interface can read, and then says exactly which interface values are left (`revise_then_decode`).  So
-every question about the interface value, and every assembly with another part through it, gets the answer the revised
-part gives.  The interface values alone are not enough even for withdrawals
+The record of a part keeps, for each case, its value at the interface and the standing premises it violates.  It can be
+revised without the part itself, by withdrawals of premises and corrections of a premise to a content the interface can
+read (`record_revise`).  After any finite sequence of these it says exactly which interface values are left
+(`revise_then_decode`).  The interface values alone are not enough even for withdrawals
 (`Cascade.Withdrawal.Reopening.Examples.SameFamily.withdrawal_differs`).
 -/
 

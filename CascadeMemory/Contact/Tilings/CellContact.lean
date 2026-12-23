@@ -1,23 +1,23 @@
 import CascadeMemory.Contact.Tilings.NontrivialWarrants
 
 /-!
-# What fixes contact in the plane and above
+# Contact of cells and of convex tiles
 
-Tiles are closed sets; they are in contact when they have a common point, along an edge when they have more than one
-(for convex tiles in the plane).
+Tiles are closed sets; they are in contact when they have a common point.
 
-* The incidences of a cell decomposition fix contact: closed cells meet when they have a common face
-  (`closedCells_meet_iff`).
-* Parthood and the shared-edge graph do not, even for convex tiles filling a square
+* If nonempty sets `cell g` cover the space and every `K e` contains each `cell g` that it meets, then `K e` and `K f`
+  meet exactly when some `cell g` lies in both (`closedCells_meet_iff`).  The open cells `cell` and the closed cells `K`
+  of a regular cell complex are of this kind, and `cell g ⊆ K e` is then the face order.
+* Parthood and the shared-edge graph do not determine contact, even for convex tiles filling a square: exchanging the
+  inner and the outer tiles of `tile` keeps both, while opposite inner tiles meet and opposite outer tiles do not
   (`edges_do_not_determine_contact`).
-* Two convex bodies with disjoint interiors share a facet at any common point which they surround alone or with one more
-  (`facet_of_three`).  So in a locally finite convex tiling with at most three tiles to a point, tiles that meet share a
-  facet, in every dimension (`IsConvexTiling.sharesFacet`).  Local finiteness is needed: the cones `|x| ≤ y` and
-  `|x| ≤ -y` meet only at the origin, and the two wedges between them can be cut into trapezoids
-  `2 ^ k ≤ |x| ≤ 2 ^ (k + 1)`, `k ∈ ℤ`, at most three to a point.
-* In the plane that law says no more than what it fixes: tiles that meet share an edge exactly when at most
-  three meet at a point (`IsConvexTiling.atMostThree_iff`).  From dimension three on it is stronger
-  (`atMostThree_warrantsNontrivially`), since `n + 1` cones round a point of `ℝⁿ` share facets in pairs (`fan`).
+* Two closed convex sets with interior points and disjoint interiors share a facet at any common point which they
+  surround alone or with one more convex set, the interiors being disjoint (`facet_of_three`).  So in a locally finite
+  convex tiling with at most three tiles to a point, tiles that meet share a facet, in every dimension
+  (`IsConvexTiling.sharesFacet`).  Local finiteness is needed (`exists_not_contactIsFacet`).
+* In a locally finite convex tiling of the plane, tiles that meet share an edge exactly when at most three meet at a
+  point (`IsConvexTiling.atMostThree_iff`).  From dimension three on the bound is strictly stronger
+  (`atMostThree_warrantsNontrivially`): `n + 1` cones round a point of `ℝⁿ` share facets in pairs (`fan`).
 -/
 
 set_option autoImplicit false
@@ -26,8 +26,6 @@ namespace Cascade.Contact.Tilings.CellContact
 
 open Set Filter Topology
 
-/-- `cell` are the open cells and `K` the closed ones.  The hypotheses hold in a regular cell complex, where the open
-cells partition the space and every closed cell is a union of them; `cell g ⊆ K e` is then the face order. -/
 theorem closedCells_meet_iff {X ι : Type*} {cell K : ι → Set X} (hne : ∀ g, (cell g).Nonempty)
     (hcov : ⋃ g, cell g = univ) (hface : ∀ g e, (cell g ∩ K e).Nonempty → cell g ⊆ K e) (e f : ι) :
     (K e ∩ K f).Nonempty ↔ ∃ g, cell g ⊆ K e ∧ cell g ⊆ K f := by
@@ -41,8 +39,7 @@ theorem closedCells_meet_iff {X ι : Type*} {cell K : ι → Set X} (hne : ∀ g
 def sgn (s : Bool) : ℝ := cond s 1 (-1)
 
 /-- The square `[-2, 2]²` cut by the axes and by `|x| + |y| = 1`.  The first index says inside (`false`) or outside
-(`true`), the others the quadrant.  The four inner tiles stand like a `2 × 2` grid, all meeting at the origin; the four
-outer tiles go round an annulus. -/
+(`true`), the others the quadrant. -/
 def tile (i : Bool × Bool × Bool) : Set (ℝ × ℝ) :=
   {p | (|p.1| ≤ 2 ∧ |p.2| ≤ 2) ∧ 0 ≤ sgn i.2.1 * p.1 ∧ 0 ≤ sgn i.2.2 * p.2 ∧
     0 ≤ sgn i.1 * (sgn i.2.1 * p.1 + sgn i.2.2 * p.2 - 1)}
@@ -143,8 +140,6 @@ theorem tile_edge_iff (i j : Bool × Bool × Bool) : (tile i ∩ tile j).Nontriv
         ⟨hy r s _ h0.1 h0.2.1 hr, hy r s' _ h0.1 h0.2.1 hr⟩,
           fun h => h0.2.2 (mul_right_cancel₀ ne.2 (congrArg Prod.snd h))⟩
 
-/-- Exchanging inside and outside keeps the inclusions between unions of tiles and the shared edges, and changes which
-tiles touch: opposite inner tiles meet and opposite outer tiles do not. -/
 theorem edges_do_not_determine_contact :
     (∀ S T : Set (Bool × Bool × Bool), (⋃ i ∈ S, tile i) ⊆ (⋃ i ∈ T, tile i) ↔ S ⊆ T) ∧
     (∀ r r' x y, (tile (r, x) ∩ tile (r', y)).Nontrivial ↔
@@ -178,9 +173,6 @@ theorem exists_separating {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (isClosed_le f.continuous continuous_const) (cl hA nA hx), fun x hx => closure_minimal (fun y hy => (fC y hy).le)
     (isClosed_le continuous_const f.continuous) (cl hC nC hx)⟩
 
-/-- If two closed convex tiles with interior points meet at `v`, and surround `v` with at most one further convex tile,
-the interiors being disjoint, they share a facet through `v`: near `v`, every point of a hyperplane through `v` or its
-reflection in `v` lies in both.  In the plane this is a shared edge.  Take `B = ∅` when no further tile is needed. -/
 theorem facet_of_three {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {A B C : Set E}
     (hA : Convex ℝ A) (hB : Convex ℝ B) (hC : Convex ℝ C) (cA : IsClosed A) (cC : IsClosed C)
     (nA : (interior A).Nonempty) (nC : (interior C).Nonempty) (dAB : Disjoint (interior A) (interior B))
@@ -306,7 +298,7 @@ theorem IsConvexTiling.sharesFacet {E : Type*} [NormedAddCommGroup E] [NormedSpa
     filter_upwards [lim.eventually hu, lim.eventually hn'] with y h1 h2 h
     simpa using (h1 (by simp [h, fu])).resolve_right h2
 
-/-! ### In the plane the law repeats what it fixes -/
+/-! ### In the plane the two conditions are equivalent -/
 
 /-- The determinant of two vectors. -/
 def det (x y : Fin 2 → ℝ) : ℝ := x 0 * y 1 - x 1 * y 0
@@ -356,8 +348,6 @@ theorem exists_smul_of_det {x y : Fin 2 → ℝ} (hx : x ≠ 0) (h : det x y = 0
     field_simp
     linarith
 
-/-- In the plane, a convex set through `v` has more than one point in common with at most two of three others through
-`v`, the interiors being disjoint. -/
 theorem not_three_edges {A : Set (Fin 2 → ℝ)} {B : Fin 3 → Set (Fin 2 → ℝ)} (hA : Convex ℝ A)
     (hB : ∀ i, Convex ℝ (B i)) (nA : (interior A).Nonempty) (nB : ∀ i, (interior (B i)).Nonempty)
     (dA : ∀ i, Disjoint (interior A) (interior (B i)))
@@ -436,7 +426,6 @@ theorem SharesFacet.nontrivial {A C : Set (Fin 2 → ℝ)} (h : SharesFacet A C)
   obtain ⟨ε, h, hε⟩ := ((lim.eventually hx).and self_mem_nhdsWithin).exists
   exact ⟨x, hx.self_of_nhds rfl, _, h (by simp [fw]), by simpa [hw] using (show 0 < ε from hε).ne'⟩
 
-/-- In the plane, at most three tiles to a point is the same condition as contact along edges only. -/
 theorem IsConvexTiling.atMostThree_iff {S : Set (Set (Fin 2 → ℝ))} (hS : IsConvexTiling S) :
     AtMostThree S ↔ ContactIsFacet S := by
   refine ⟨hS.sharesFacet, fun h v => ?_⟩
@@ -456,7 +445,194 @@ theorem IsConvexTiling.atMostThree_iff {S : Set (Set (Fin 2 → ℝ))} (hS : IsC
     (fun i j hij => hS.disjoint (hT i).1 (hT j).1 (hinj hij)) hA.2 fun i => (hT i).2
   exact hi (h hA.1 (hT i).1 (hne i) ⟨v, hA.2, (hT i).2⟩).nontrivial
 
-/-! ### From dimension three on it does not -/
+/-! ### Without local finiteness -/
+
+/-- The cone above the diagonals, the lower half-plane, and the wedges between them cut at the powers of two. -/
+def cutWedges : Set (Set (Fin 2 → ℝ)) :=
+  {{x | x 1 ≤ 0}, {x | |x 0| ≤ x 1}} ∪ range fun p : Bool × ℤ =>
+    {x | 2 ^ p.2 ≤ sgn p.1 * x 0 ∧ sgn p.1 * x 0 ≤ 2 ^ (p.2 + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn p.1 * x 0}
+
+theorem disjoint_interior_of_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {A C : Set E} (f : E →L[ℝ] ℝ)
+    (s : ℝ) (w : E) (hw : 0 < f w) (hA : ∀ x ∈ A, f x ≤ s) (hC : ∀ x ∈ C, s ≤ f x) :
+    Disjoint (interior A) (interior C) := by
+  refine disjoint_left.mpr fun x hx hx' => ?_
+  have lim : Tendsto (fun ε : ℝ => x + ε • w) (𝓝[>] 0) (𝓝 x) :=
+    (Continuous.tendsto' (by fun_prop) 0 x (by simp)).mono_left nhdsWithin_le_nhds
+  have hmem : ∀ᶠ ε in 𝓝[>] (0 : ℝ), x + ε • w ∈ A := lim (mem_interior_iff_mem_nhds.mp hx)
+  obtain ⟨ε, h, hε⟩ := (hmem.and self_mem_nhdsWithin).exists
+  have h1 := hA _ h
+  have h2 := hC x (interior_subset hx')
+  simp only [map_add, map_smul, smul_eq_mul] at h1
+  have := mul_pos (show (0 : ℝ) < ε from hε) hw
+  linarith
+
+theorem exists_not_contactIsFacet : ∃ S : Set (Set (Fin 2 → ℝ)),
+    (∀ A ∈ S, Convex ℝ A ∧ IsClosed A ∧ (interior A).Nonempty) ∧
+      S.Pairwise (fun A C => Disjoint (interior A) (interior C)) ∧ ⋃₀ S = univ ∧ AtMostThree S ∧
+      ¬ ContactIsFacet S := by
+  have pow (k : ℤ) : (0 : ℝ) < 2 ^ k := by positivity
+  have dbl (k : ℤ) : (2 : ℝ) ^ (k + 1) = 2 * 2 ^ k := by rw [zpow_add_one₀ two_ne_zero, mul_comm]
+  have sq (s : Bool) : sgn s * sgn s = 1 := by cases s <;> simp [sgn]
+  have le_abs (s : Bool) (x : ℝ) : sgn s * x ≤ |x| := by
+    cases s <;> simp only [sgn, cond]
+    · linarith [neg_abs_le x]
+    · linarith [le_abs_self x]
+  let π (i : Fin 2) : (Fin 2 → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj i
+  refine ⟨cutWedges, ?_, ?_, ?_, ?_, ?_⟩
+  · rintro _ ((rfl | rfl) | ⟨⟨s, k⟩, rfl⟩)
+    · refine ⟨fun x hx y hy a b ha hb _ => ?_, isClosed_le (by fun_prop) (by fun_prop), ![0, -1],
+        interior_maximal (s := {x | x 1 ≤ 0}) (t := {x : Fin 2 → ℝ | x 1 < 0}) (fun x (hx : x 1 < 0) => hx.le)
+          (isOpen_lt (by fun_prop) (by fun_prop)) (by simp)⟩
+      simp only [mem_setOf_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at *
+      nlinarith
+    · refine ⟨fun x hx y hy a b ha hb _ => ?_, isClosed_le (by fun_prop) (by fun_prop), ![0, 1],
+        interior_maximal (s := {x | |x 0| ≤ x 1}) (t := {x : Fin 2 → ℝ | |x 0| < x 1})
+          (fun x (hx : |x 0| < x 1) => hx.le) (isOpen_lt (by fun_prop) (by fun_prop)) (by simp)⟩
+      simp only [mem_setOf_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul, abs_le] at *
+      constructor <;> nlinarith
+    · refine ⟨fun x hx y hy a b ha hb hab => ?_, ?_, ![sgn s * (3 / 2 * 2 ^ k), 2 ^ k],
+        interior_maximal
+          (s := {x | 2 ^ k ≤ sgn s * x 0 ∧ sgn s * x 0 ≤ 2 ^ (k + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn s * x 0})
+          (t := {x : Fin 2 → ℝ | 2 ^ k < sgn s * x 0 ∧ sgn s * x 0 < 2 ^ (k + 1) ∧ 0 < x 1 ∧ x 1 < sgn s * x 0})
+          (fun x hx => ⟨hx.1.le, hx.2.1.le, hx.2.2.1.le, hx.2.2.2.le⟩) ?_ ?_⟩
+      · obtain rfl : b = 1 - a := by linarith
+        simp only [mem_setOf_eq, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at *
+        obtain ⟨h1, h2, h3, h4⟩ := hx
+        obtain ⟨k1, k2, k3, k4⟩ := hy
+        refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith
+      · simp only [setOf_and]
+        exact (isClosed_le (by fun_prop) (by fun_prop)).inter ((isClosed_le (by fun_prop) (by fun_prop)).inter
+          ((isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop))))
+      · simp only [setOf_and]
+        exact (isOpen_lt (by fun_prop) (by fun_prop)).inter ((isOpen_lt (by fun_prop) (by fun_prop)).inter
+          ((isOpen_lt (by fun_prop) (by fun_prop)).inter (isOpen_lt (by fun_prop) (by fun_prop))))
+      · have := pow k
+        simp only [mem_setOf_eq, Matrix.cons_val_zero, Matrix.cons_val_one, ← mul_assoc, sq, dbl]
+        refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
+  · have hsym : ∀ A C : Set (Fin 2 → ℝ), Disjoint (interior A) (interior C) → Disjoint (interior C) (interior A) :=
+      fun _ _ h => h.symm
+    have hLU : Disjoint (interior {x : Fin 2 → ℝ | x 1 ≤ 0}) (interior {x | |x 0| ≤ x 1}) :=
+      disjoint_interior_of_le (π 1) 0 ![0, 1] (by simp [π]) (fun x hx => hx) fun x hx => (abs_nonneg _).trans hx
+    have hL (s : Bool) (k : ℤ) := disjoint_interior_of_le (A := {x : Fin 2 → ℝ | x 1 ≤ 0})
+      (C := {x | 2 ^ k ≤ sgn s * x 0 ∧ sgn s * x 0 ≤ 2 ^ (k + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn s * x 0})
+      (π 1) 0 ![0, 1] (by simp [π]) (fun x hx => hx) fun x hx => hx.2.2.1
+    have hU (s : Bool) (k : ℤ) := disjoint_interior_of_le (C := {x : Fin 2 → ℝ | |x 0| ≤ x 1})
+      (A := {x | 2 ^ k ≤ sgn s * x 0 ∧ sgn s * x 0 ≤ 2 ^ (k + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn s * x 0})
+      (π 1 - sgn s • π 0) 0 ![0, 1] (by simp [π]) (fun x hx => by simpa [π] using hx.2.2.2)
+      fun x hx => by simpa [π] using (le_abs s (x 0)).trans hx
+    have hT (s : Bool) (k l : ℤ) (h : k < l) := disjoint_interior_of_le
+      (A := {x : Fin 2 → ℝ | 2 ^ k ≤ sgn s * x 0 ∧ sgn s * x 0 ≤ 2 ^ (k + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn s * x 0})
+      (C := {x | 2 ^ l ≤ sgn s * x 0 ∧ sgn s * x 0 ≤ 2 ^ (l + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn s * x 0})
+      (sgn s • π 0) (2 ^ l) ![sgn s, 0] (by simp [π, sq])
+      (fun x hx => hx.2.1.trans (zpow_le_zpow_right₀ one_le_two h)) fun x hx => hx.1
+    have hS (k l : ℤ) := disjoint_interior_of_le
+      (A := {x : Fin 2 → ℝ | 2 ^ k ≤ sgn false * x 0 ∧ sgn false * x 0 ≤ 2 ^ (k + 1) ∧ 0 ≤ x 1 ∧
+        x 1 ≤ sgn false * x 0})
+      (C := {x | 2 ^ l ≤ sgn true * x 0 ∧ sgn true * x 0 ≤ 2 ^ (l + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn true * x 0})
+      (π 0) 0 ![1, 0] (by simp [π])
+      (fun x hx => by
+        have := (pow k).trans_le hx.1
+        simp only [sgn, cond] at this
+        change x 0 ≤ 0
+        linarith)
+      fun x hx => by
+        have := (pow l).trans_le hx.1
+        simp only [sgn, cond] at this
+        change 0 ≤ x 0
+        linarith
+    rintro _ ((rfl | rfl) | ⟨⟨s, k⟩, rfl⟩) _ ((rfl | rfl) | ⟨⟨t, l⟩, rfl⟩) h
+    · exact absurd rfl h
+    · exact hLU
+    · exact hL t l
+    · exact hLU.symm
+    · exact absurd rfl h
+    · exact (hU t l).symm
+    · exact (hL s k).symm
+    · exact hU s k
+    · obtain rfl | hst := eq_or_ne s t
+      · rcases lt_trichotomy k l with hkl | rfl | hkl
+        · exact hT s k l hkl
+        · exact absurd rfl h
+        · exact (hT s l k hkl).symm
+      · cases s <;> cases t
+        · exact absurd rfl hst
+        · exact hS k l
+        · exact (hS l k).symm
+        · exact absurd rfl hst
+  · refine eq_univ_of_forall fun v => ?_
+    by_cases h1 : v 1 ≤ 0
+    · exact ⟨_, .inl (.inl rfl), h1⟩
+    by_cases h2 : |v 0| ≤ v 1
+    · exact ⟨_, .inl (.inr rfl), h2⟩
+    push Not at h1 h2
+    obtain ⟨n, hn, hn'⟩ := exists_mem_Ico_zpow (h1.trans h2) one_lt_two
+    have : ∃ s, sgn s * v 0 = |v 0| := by
+      rcases abs_choice (v 0) with h | h
+      · exact ⟨true, by simp [sgn, h]⟩
+      · exact ⟨false, by simp [sgn, h]⟩
+    obtain ⟨s, hs⟩ := this
+    exact ⟨_, .inr ⟨(s, n), rfl⟩, by simpa only [mem_setOf_eq, hs] using ⟨hn, hn'.le, h1.le, h2.le⟩⟩
+  · intro v
+    have three (A B C : Set (Fin 2 → ℝ)) : ({A, B, C} : Set (Set (Fin 2 → ℝ))).encard ≤ 3 := by
+      have h1 := encard_insert_le ({B, C} : Set (Set (Fin 2 → ℝ))) A
+      have h2 := encard_insert_le ({C} : Set (Set (Fin 2 → ℝ))) B
+      rw [encard_singleton] at h2
+      exact h1.trans ((add_le_add h2 le_rfl).trans (by norm_num))
+    by_cases h0 : v 0 = 0
+    · refine (encard_le_encard ?_).trans (three {x | x 1 ≤ 0} {x | |x 0| ≤ x 1} ∅)
+      rintro _ ⟨(rfl | rfl) | ⟨⟨s, k⟩, rfl⟩, hv⟩
+      · simp
+      · simp
+      · have := (pow k).trans_le hv.1
+        simp [h0] at this
+    obtain ⟨n, hn, hn'⟩ := exists_mem_Ico_zpow (abs_pos.mpr h0) (one_lt_two (α := ℝ))
+    have : ∃ s, sgn s * v 0 = |v 0| := by
+      rcases abs_choice (v 0) with h | h
+      · exact ⟨true, by simp [sgn, h]⟩
+      · exact ⟨false, by simp [sgn, h]⟩
+    obtain ⟨s, hs⟩ := this
+    have key (t : Bool) (k : ℤ) (h1 : 2 ^ k ≤ sgn t * v 0) (h2 : sgn t * v 0 ≤ 2 ^ (k + 1)) :
+        t = s ∧ (k = n ∨ k = n - 1) := by
+      obtain rfl : t = s := by
+        by_contra hts
+        exact h0 (eq_zero hts ((pow k).le.trans h1) (hs ▸ abs_nonneg _))
+      rw [hs] at h1 h2
+      have := (zpow_lt_zpow_iff_right₀ (one_lt_two (α := ℝ))).mp (h1.trans_lt hn')
+      have := (zpow_le_zpow_iff_right₀ (one_lt_two (α := ℝ))).mp (hn.trans h2)
+      exact ⟨rfl, by omega⟩
+    let T (k : ℤ) : Set (Fin 2 → ℝ) :=
+      {x | 2 ^ k ≤ sgn s * x 0 ∧ sgn s * x 0 ≤ 2 ^ (k + 1) ∧ 0 ≤ x 1 ∧ x 1 ≤ sgn s * x 0}
+    by_cases h1 : v 1 ≤ 0
+    · refine (encard_le_encard ?_).trans (three {x | x 1 ≤ 0} (T n) (T (n - 1)))
+      rintro _ ⟨(rfl | rfl) | ⟨⟨t, k⟩, rfl⟩, hv⟩
+      · exact .inl rfl
+      · exact absurd ((abs_pos.mpr h0).trans_le hv) h1.not_gt
+      · obtain ⟨rfl, rfl | rfl⟩ := key t k hv.1 hv.2.1
+        · exact .inr (.inl rfl)
+        · exact .inr (.inr rfl)
+    · refine (encard_le_encard ?_).trans (three {x | |x 0| ≤ x 1} (T n) (T (n - 1)))
+      rintro _ ⟨(rfl | rfl) | ⟨⟨t, k⟩, rfl⟩, hv⟩
+      · exact absurd hv h1
+      · exact .inl rfl
+      · obtain ⟨rfl, rfl | rfl⟩ := key t k hv.1 hv.2.1
+        · exact .inr (.inl rfl)
+        · exact .inr (.inr rfl)
+  · intro h
+    have hne : ({x | x 1 ≤ 0} : Set (Fin 2 → ℝ)) ≠ {x | |x 0| ≤ x 1} := fun e => by
+      have : (![0, -1] : Fin 2 → ℝ) ∈ {x : Fin 2 → ℝ | |x 0| ≤ x 1} := e ▸ (by simp)
+      norm_num at this
+    obtain ⟨x, ⟨hx, hx'⟩, y, ⟨hy, hy'⟩, hxy⟩ :=
+      (h (.inl (.inl rfl)) (.inl (.inr rfl)) hne ⟨0, by simp, by simp⟩).nontrivial
+    have zero (z : Fin 2 → ℝ) (h1 : z 1 ≤ 0) (h2 : |z 0| ≤ z 1) : z = 0 := by
+      have h3 := abs_nonneg (z 0)
+      have h4 : z 0 = 0 := abs_eq_zero.mp (by linarith)
+      ext i
+      fin_cases i
+      · exact h4
+      · exact le_antisymm h1 (h3.trans h2)
+    exact hxy ((zero x hx hx').trans (zero y hy hy').symm)
+
+/-! ### From dimension three on the bound is strictly stronger -/
 
 /-- The coordinates of `ℝⁿ`, preceded by zero. -/
 def coord {n : ℕ} (k : Fin (n + 1)) : (Fin n → ℝ) →L[ℝ] ℝ :=

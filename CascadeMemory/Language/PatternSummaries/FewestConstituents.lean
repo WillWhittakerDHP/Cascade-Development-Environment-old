@@ -1,15 +1,18 @@
 import CascadeMemory.Language.PatternSummaries.Separations
 
 /-!
-# The fewest constituents behind given co-occurrences
+# The fewest constituents with given co-occurrences
 
-The least number of constituents with the co-occurrences of a description is the number of its maximal patterns: the
-facets of its co-occurrence complex, if some pattern is nonempty.  A least description has each maximal pattern exactly
-once, so it is unique up to renaming its constituents (`least_conj_unique`).  If only the pairs are given,
-over one inventory, each constituent realizes a square `T ×ˢ T` that includes the diagonal, so what counts is a cover by squares, which exists exactly for a
-symmetric relation with a loop at each member of a pair.  Rectangles, as for two inventories (`realizable_iff_rectCover`),
-cover more relations, and where both covers exist fewer rectangles than squares can suffice: five against six for the
-complete bipartite graph on three and two vertices, with a loop at each (`Separations.fewer_rectangles_than_squares`).
+The least number of constituents with the co-occurrences of a description is the number of its maximal patterns
+(`isLeast_card_of_conj`).  A least description has each maximal pattern exactly once, so it is unique up to renaming its
+constituents (`least_conj_unique`).
+
+A relation on one inventory is realized by `k` constituents iff it is a union of at most `k` squares `T ×ˢ T`
+(`realizable_iff_squareCover`), and by some number of them iff it is symmetric with a loop at each member of a pair
+(`exists_realized_self_iff`).  Rectangles, as for two inventories (`realizable_iff_rectCover`), cover more relations
+(`Separations.rectangles_not_squares`), and where both covers exist fewer rectangles than squares can suffice: five
+against six for the complete bipartite graph on three and two vertices, with a loop at each
+(`Separations.fewer_rectangles_than_squares`).
 -/
 
 set_option autoImplicit false
@@ -78,8 +81,6 @@ theorem exists_realized_self_iff (R : Finset (F × F)) :
       rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> first | assumption | exact (h _ _ hqp).2
     · exact fun hxy => ⟨_, ⟨x, y, hxy, rfl⟩, by simp, by simp⟩
 
-/-- With one inventory the constituents `{P}` and `{Q}` need two rectangles, for the diagonal; between the inventories
-`{P}` and `{Q}` they realize nothing. -/
 theorem Separations.diagonal_needs_two : realized sitA sitA = {(0, 0), (1, 1)} ∧
     (∀ a b : Fin 1 → Finset (Fin 2), realized a b ≠ {(0, 0), (1, 1)}) ∧
     realized (fun i => sitA i ∩ {0}) (fun i => sitA i ∩ {1}) = ∅ := by decide

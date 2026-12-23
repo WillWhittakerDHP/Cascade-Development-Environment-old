@@ -5,16 +5,13 @@ import Organization.ProductMeaning
 /-!
 # The organization with a blob for each bearer is well formed
 
-Atomic disjointness forbids an atomic blob for each description, since two descriptions may name one bearer.  It does
-not forbid an atomic blob for each bearer: if `O` is well formed and its orthogonal components have disjoint
-reflexive descendants, then so is `finerOrg O m` (`finerOrg_wellFormed`), and any two descriptions, co-referring or
-not, may name its bearers, since the construction does not read reference.  Well-formedness of `O` alone is not
-enough: it lets an atomic blob lie in one component and below another, and the added blob is then strictly below both
-(`finerOrg_not_wellFormed`).
+If `O` is well formed and its orthogonal components have disjoint reflexive descendants, then `finerOrg O m` is well
+formed (`finerOrg_wellFormed`).  Well-formedness of `O` alone is not enough: it lets an atomic blob lie in one component
+and below another, and the added blob is then strictly below both (`finerOrg_not_wellFormed`).
 
 When every bearer placed at an atomic blob is below `m`, the blobs of `O` have the same constituents
 (`finerOrg_constituentOf_iff`) and the same ordered meanings (`finerOrg_ordMeans_iff`) in `finerOrg O m` as in `O`,
-whether or not `O` is well formed.
+whether or not `O` is well formed.  The bound is needed (`finerOrg_constituentOf_lost`).
 -/
 
 set_option autoImplicit false
@@ -22,10 +19,7 @@ set_option autoImplicit false
 namespace Cascade.Reference.Placement
 open Cascade.FinHigraph
 
-/-- `finer O m` with each added blob holding its one bearer.  The blobs of `O` keep their constituents and ordered
-meanings when `m` exceeds every bearer placed at an atomic blob (`finerOrg_constituentOf_iff`, `finerOrg_ordMeans_iff`).
-Otherwise an atomic blob that gains a child loses its bearers from `m` upward: one holding `0` and `5` keeps only `0`
-when `m = 1`. -/
+/-- `finer O m` with each added blob holding its one bearer. -/
 def finerOrg (O : Org) (m : ℕ) : Org := ⟨O.n + m, finer O m, Fin.addCases O.μ fun b => [b.val]⟩
 
 variable {O : Org} {m : ℕ}
@@ -132,6 +126,14 @@ theorem finerOrg_constituentOf_iff (hm : ∀ x, O.H.sub x = [] → ∀ b ∈ O.�
     exact ⟨Fin.natAdd O.n ⟨b, hm a hs b hb⟩, finer_subStar_iff.2 ⟨a, ha, hs, hb⟩,
       (finerOrg_natAdd _).1, by rw [(finerOrg_natAdd _).2]; exact List.mem_singleton.2 rfl⟩
 
+theorem finerOrg_constituentOf_lost :
+    let O : Org := ⟨1, ⟨fun _ => [], fun _ _ => 0, []⟩, fun _ => [0, 5]⟩
+    ConstituentOf O.H O.μ 0 5 ∧ ¬ ConstituentOf (finerOrg O 1).H (finerOrg O 1).μ (Fin.castAdd 1 0) 5 := by
+  refine ⟨⟨0, .refl, rfl, by simp⟩, ?_⟩
+  rintro ⟨a, -, ha, hb⟩
+  revert a
+  decide
+
 theorem finer_labels {x : Fin O.n} (h : O.H.sub x ≠ []) : (finer O m).labels (x.castAdd m) = O.H.labels x := by
   simp [labels, finer, h, Function.comp_def]
 
@@ -202,6 +204,7 @@ theorem finerOrg_ordMeans_iff (hm : ∀ x, O.H.sub x = [] → ∀ b ∈ O.μ x, 
     | nil => exact .nil
     | cons hy _ _ ih iht =>
       obtain ⟨hy, hc⟩ := (mem_component_iff _ _ _ _).1 hy
-      exact .cons ((mem_component_iff _ _ _ _).2 ⟨finer_subRel_castAdd.2 hy, by simpa [finerOrg, finer] using hc⟩) ih iht
+      exact .cons ((mem_component_iff _ _ _ _).2 ⟨finer_subRel_castAdd.2 hy, by simpa [finerOrg, finer] using hc⟩)
+        ih iht
 
 end Cascade.Reference.Placement

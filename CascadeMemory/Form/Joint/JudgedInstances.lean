@@ -7,7 +7,7 @@ import Form.JointPotential
 instances `R s`.  Completion-relative adequacy is adequacy in this space for every `B` from the potential-admission
 stratum to the members meeting the other conditions, and every `R` that contains the essential instances at potentially
 admitted members, provided some reading respects the contracts judged there (`crAdequate_iff_spaceOn`).  Without such a
-reading every verdict passes in `spaceOn`, although an inconsistent contract may sit at an inessential instance.
+reading every verdict is vacuously adequate in `spaceOn`.
 -/
 
 set_option autoImplicit false

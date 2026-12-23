@@ -7,8 +7,10 @@ import CascadeMemory.Inquiry.Horizons.IntersectionImages
 Readings `s k = q + b k`, with an unknown constant `q ≥ 0` and a branch
 `b (k+1) = a * b k + u k`, `b 0 ≥ 0`, inputs `u k ≥ 0` of total at most `4`.
 
-* At the known rate `1/2`: the budget identity, the exact field of `q` (`field_half_eq`) and two histories that
-  leave the same present and different futures.
+* `q` is consistent with the readings at the rate `a` iff the inputs it forces are admissible (`consistent_iff`), and
+  with an infinite record iff with each finite part of it (`consistentForever_iff`).
+* At the known rate `1/2`: the unspent budget is `ρ_t + t q / 2` (`remainingBudget_eq`), the exact field of `q`
+  (`field_half_eq`), and two histories that leave the same present and different futures.
 * With the rate unknown: at each finite horizon a constant reading `c` leaves every `q ∈ [0, c]` consistent with
   some rate in `[0, 1)` (`exists_rate_consistent_const`), though for `c ≥ 0` the infinite record fixes `q = c` at each
   rate below `1` (`consistentForever_const_eq`). When the admitted rates are compact, whatever the readings, the
@@ -42,7 +44,6 @@ def field (a : ℝ) (s : ℕ → ℝ) (t : ℕ) : Set ℝ := {q | Consistent a s
 /-- The input forced at step `k` once `q` is fixed: `b k = s k - q`. -/
 def forcedInput (a q : ℝ) (s : ℕ → ℝ) (k : ℕ) : ℝ := (s (k + 1) - q) - a * (s k - q)
 
-/-- Consistency reduces to conditions on the forced inputs (any rate `a`). -/
 theorem consistent_iff (a : ℝ) (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
     Consistent a s t q ↔ 0 ≤ q ∧ q ≤ s 0 ∧ (∀ k < t, 0 ≤ forcedInput a q s k) ∧
       ∑ k ∈ range t, forcedInput a q s k ≤ 4 := by
@@ -59,7 +60,6 @@ theorem consistent_iff (a : ℝ) (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
     refine ⟨hq, fun k => s k - q, forcedInput a q s, by simpa using hq0, hu, hsum,
       fun k _ => by ring, fun k _ => by unfold forcedInput; ring⟩
 
-/-- Consistency for one more step implies consistency for fewer steps. -/
 theorem Consistent.mono {a : ℝ} {s : ℕ → ℝ} {t t' : ℕ} {q : ℝ} (h : t ≤ t')
     (hc : Consistent a s t' q) : Consistent a s t q := by
   rw [consistent_iff] at hc ⊢
@@ -68,7 +68,6 @@ theorem Consistent.mono {a : ℝ} {s : ℕ → ℝ} {t t' : ℕ} {q : ℝ} (h : 
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h)
     fun k hk _ => hu k (Finset.mem_range.mp hk)
 
-/-- The infinite history is consistent iff every finite horizon is. -/
 theorem consistentForever_iff (a : ℝ) (s : ℕ → ℝ) (q : ℝ) :
     ConsistentForever a s q ↔ ∀ t, Consistent a s t q := by
   constructor
@@ -97,7 +96,6 @@ theorem sum_inputs_eq {q : ℝ} {s b u : ℕ → ℝ} {t : ℕ} (h : Produces (1
     nsmul_eq_mul]
   ring
 
-/-- The unspent budget is `ρ_t + t q / 2`. -/
 theorem remainingBudget_eq {q : ℝ} {s b u : ℕ → ℝ} {t : ℕ} (h : Produces (1 / 2) q s b u t) :
     4 - ∑ k ∈ range t, u k = remainingBudget s t + t * q / 2 := by
   rw [sum_inputs_eq h, remainingBudget]; ring
@@ -322,8 +320,6 @@ theorem isClosed_setOf_consistent (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
       isClosed_le continuous_const (by unfold forcedInput; fun_prop)
   · exact isClosed_le (by unfold forcedInput; fun_prop) continuous_const
 
-/-- For a compact set of admitted rates, the intersection over horizons of the
-projected fields equals the projection of the infinite-horizon set (any readings). -/
 theorem iInter_fields_eq_forever_of_isCompact {A : Set ℝ} (hA : IsCompact A) (s : ℕ → ℝ) :
     ⋂ t, Prod.fst '' finiteSet A s t = Prod.fst '' foreverSet A s := by
   have h : ∀ t q, IsCompact (finiteSet A s t ∩ Prod.fst ⁻¹' {q}) := fun t q => by

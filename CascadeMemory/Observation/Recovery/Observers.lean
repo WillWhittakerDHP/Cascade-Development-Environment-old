@@ -1,66 +1,34 @@
+import CascadeMemory.Inquiry.DisturbingTests.ExperimentPlans
 import CascadeMemory.Observation.Recovery.LinearRecovery
 
 /-!
-# Observers: reconstruction as a dynamical process (B3-A09, on locked N-r2)
+# Observers
 
-Nothing here is adopted.  Åström–Murray motivate observers by the fragility of reconstruction
-through output derivatives: an observable system *can* be reconstructed, but a practical
-reconstruction runs a copy of the model corrected by the reading.  The observer answers a
-different question from `Resolves`: not "is the target a function of the record?" but "does a
-recursive estimate converge to it, and how fast?"
+**1. The error of a Luenberger observer.**  It obeys `e_{k+1} = (A - LC) e_k` whatever the input and the state
+(`observer_error`).  If `(A - LC) ^ n = 0` the estimate is exact from step `n` on (`deadbeat_exact`; `deadbeat_scalar`
+is an instance with `n = 1`).  If the error map contracts by `ρ`, the error after `n` steps is at most `ρ ^ n` times the
+initial one (`contraction_bound`).  An estimate can converge although no record resolves the current state
+(`asymptotic_without_resolution`).
 
-**1. The error forgets the input and the state** (`observer_error`): with a known input, the
-estimation error obeys `e_{k+1} = (A - LC) e_k` whatever the input and the true trajectory.
-This is why observer design separates from control design.
+**2. Hidden modes.**  If `A v = μ v`, `C v = 0` and `|μ| ≥ 1`, then for every gain the error that starts at `v` never
+drops below `‖v‖` (`no_gain_defeats_unstable_hidden_mode`).
 
-**2. Three things the error dynamics can earn.**  A nilpotent error map gives *exact* recovery of
-the current state after finitely many steps (`deadbeat_exact`).  A contraction gives geometric
-convergence (`contraction_bound`).  Convergence alone earns a bound *relative to the unknown initial
-error*, not a settled answer: a decaying unobserved system is "estimated" by ignoring the reading
-while its current state is never resolved by the record (`asymptotic_without_resolution`).
-
-**3. Detectability is necessary.**  A real unobserved mode that does not decay defeats every
-observer gain (`no_gain_defeats_unstable_hidden_mode`).  The critic's `gain_invisible_on_neverSeen`
-generalizes this to every mode, over any field: on the never-seen subspace `(A − LC)ⁿ = Aⁿ` for
-every gain.
-
-**4. Functional observers are resolution one step up.**  A target observer `z_{k+1} = N z_k +
-J y_k + H u_k` with error `z_k - F x_k = N^k (z_0 - F x_0)` exists in *algebraic* form exactly when
-`F A = N F + J C` (`functional_observer_error`), and such `N, J` exist iff
-`ker F ⊓ ker C ≤ ker (F A)` (`functional_closure_iff`) — i.e. iff `(F x, C x)` *resolves* `F (A x)`.
-Darouach's existence condition (PNAS 2022, Eq. 4, in kernel form; the row-rank/kernel duality is
-not formalized), which also uses the next reading, is the same statement with `(F x, C x, C A x)`
-(`darouach_closure_iff`); the critic's `darouach_iff_feedthrough` and
-`feedthrough_observer_error` connect it to PNAS's observer with output feedthrough `ẑ = w + E y`.
-There is an *analogy* with the A06 critic's observation-conditioned lumpability, but not an
-identity: a point observer presupposes a consistent record, whereas the set filter tracks
-consistency (the critic's `darouach_not_view_lumpable`).  Functional observability of `F` does not
-imply the closure for `F` itself (`closure_needs_augmentation`); the full observable history always
-closes (`history_closure`).  Stability is a separate requirement not decided by these kernel conditions.
-The parametrization `N = N₁ − Z N₂` of PNAS is `feedthrough_closure_iff_gain`, with `N₁` any closing map and `N₂`
-a quotient map; `exists_gain_tendsto_iff`, applied to that pair, says for a finite-dimensional
-target space when some closing `N` is stable.  The closure
-equation is the same in continuous time, where `exists_gain_exp_tendsto_iff`, applied to the same pair over `ℝ` with
-a finite-dimensional target space, says when some closing `N` has `exp (t N) → 0`.  This
-decides stability for a given augmentation of the target; the least order of a stable one, and an observer built for
-an interface view of a composed organization, are not given.  Which
-characteristic polynomials a gain can give is stated as wanted (`charpoly_gain_iff`).  Eq. 5 of PNAS is not
-formalized.
+**3. Functional observers.**  If `F A = N F + J C` and `H = F B`, the observer `z_{k+1} = N z_k + J y_k + H u_k` has
+error `z_k - F x_k = N^k (z_0 - F x_0)` (`functional_observer_error`).  Such `N, J` exist iff
+`ker F ⊓ ker C ≤ ker (F A)` (`functional_closure_iff`), that is, iff `(F x, C x)` resolves `F (A x)`.  With the next
+reading `C A x` as well this is the kernel form of Darouach's existence condition (PNAS 2022, Eq. 4;
+`darouach_closure_iff`).  The history of length `dim V` satisfies the closure condition (`history_closure`); a target
+that two readings recover need not (`shift_target_recoverable`, `closure_needs_augmentation`).
 -/
 
 namespace Cascade.Observation.Recovery.Observers
 
-open Cascade.Observation Recovery
+open Cascade.Observation Recovery Inquiry.DisturbingTests
 
 section Algebra
 
 variable {K V W U Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   [AddCommGroup U] [Module K U] [AddCommGroup Z] [Module K Z]
-
-/-- True trajectory `x_{k+1} = A x_k + B u_k`. -/
-def traj (A : Module.End K V) (B : U →ₗ[K] V) (u : ℕ → U) (x₀ : V) : ℕ → V
-  | 0 => x₀
-  | n + 1 => A (traj A B u x₀ n) + B (u n)
 
 /-- Luenberger observer `xh_{k+1} = A xh_k + B u_k + L (y_k - C xh_k)` driven by the true readings. -/
 def est (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W) (L : W →ₗ[K] V) (u : ℕ → U)
@@ -69,7 +37,6 @@ def est (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W) (L : W →�
   | n + 1 => A (est A B C L u x₀ xh₀ n) + B (u n) +
       L (C (traj A B u x₀ n) - C (est A B C L u x₀ xh₀ n))
 
-/-- **The error forgets the input and the trajectory.** -/
 theorem observer_error (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W) (L : W →ₗ[K] V)
     (u : ℕ → U) (x₀ xh₀ : V) (n : ℕ) :
     traj A B u x₀ n - est A B C L u x₀ xh₀ n = ((A - L.comp C) ^ n) (x₀ - xh₀) := by
@@ -80,7 +47,6 @@ theorem observer_error (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K]
     simp only [traj, est, LinearMap.sub_apply, LinearMap.comp_apply, map_sub]
     abel
 
-/-- **Deadbeat observer: exact recovery of the current state in finitely many steps.** -/
 theorem deadbeat_exact (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W) (L : W →ₗ[K] V)
     {n : ℕ} (hnil : (A - L.comp C) ^ n = 0) (u : ℕ → U) (x₀ xh₀ : V) {k : ℕ} (hk : n ≤ k) :
     est A B C L u x₀ xh₀ k = traj A B u x₀ k := by
@@ -89,13 +55,11 @@ theorem deadbeat_exact (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K]
   rw [show k = n + (k - n) by omega]
   exact (sub_eq_zero.1 h).symm
 
-/-- A one-dimensional deadbeat example: `x_{k+1} = x_k`, reading `y = x`, gain `L = 1`. -/
 theorem deadbeat_scalar :
     ((LinearMap.id : ℚ →ₗ[ℚ] ℚ) - (LinearMap.id : ℚ →ₗ[ℚ] ℚ).comp LinearMap.id) ^ 1 = 0 := by
   ext; simp
 
-/-- **Functional (target) observer error.**  Under the closure `F A = N F + J C` and `H = F B`,
-the observer `z_{k+1} = N z_k + J y_k + H u_k` tracks `F x_k` with error `N^k (z₀ - F x₀)`. -/
+/-- The target observer `z_{k+1} = N z_k + J y_k + H u_k` driven by the true readings. -/
 def zObs (N : Module.End K Z) (J : W →ₗ[K] Z) (H : U →ₗ[K] Z) (A : Module.End K V)
     (B : U →ₗ[K] V) (C : V →ₗ[K] W) (u : ℕ → U) (x₀ : V) (z₀ : Z) : ℕ → Z
   | 0 => z₀
@@ -114,8 +78,6 @@ theorem functional_observer_error (A : Module.End K V) (B : U →ₗ[K] V) (C : 
     simp only [zObs, traj, map_add, map_sub, hc, hH, LinearMap.comp_apply]
     abel
 
-/-- **The closure condition is a resolution condition.**  `N, J` with `F A = N F + J C` exist
-iff `(F x, C x)` resolves `F (A x)`: iff `ker F ⊓ ker C ≤ ker (F A)`. -/
 theorem functional_closure_iff (A : Module.End K V) (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ (N : Module.End K Z) (J : W →ₗ[K] Z), F.comp A = N.comp F + J.comp C) ↔
       LinearMap.ker F ⊓ LinearMap.ker C ≤ LinearMap.ker (F.comp A) := by
@@ -136,8 +98,6 @@ theorem functional_closure_iff (A : Module.End K V) (C : V →ₗ[K] W) (F : V �
       LinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
     rfl
 
-/-- **Darouach's condition (PNAS 2022 Eq. 4, kernel form) is resolution of the next target value
-by the current target value and two consecutive readings.** -/
 theorem darouach_closure_iff (A : Module.End K V) (C : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ (N : Module.End K Z) (J₁ J₂ : W →ₗ[K] Z),
         F.comp A = N.comp F + J₁.comp C + J₂.comp (C.comp A)) ↔
@@ -164,8 +124,6 @@ theorem darouach_closure_iff (A : Module.End K V) (C : V →ₗ[K] W) (F : V →
       LinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
     rfl
 
-/-- **The full observable history always closes**: with `F` the history of length `dim V`, the
-closure condition holds (whatever `C` contributes). -/
 theorem history_closure [FiniteDimensional K V] (A : Module.End K V) (C : V →ₗ[K] W) :
     LinearMap.ker (histMap A C (Module.finrank K V)) ⊓ LinearMap.ker C ≤
       LinearMap.ker ((histMap A C (Module.finrank K V)).comp A) := by
@@ -179,8 +137,7 @@ end Algebra
 /-! ### Functional observability does not give closure for the target itself
 
 `A(x₁,x₂,x₃) = (x₂,x₃,0)`, `C x = x₁`: fully observable, so `F x = x₂` is recoverable, but
-`(F, C)` does not determine `F A`.  Augmenting to `F₀ = (x₂, x₃)` restores closure — the
-augmentation step of PNAS 2022 Algorithm 2. -/
+`(F, C)` does not determine `F A`.  The target `F₀ = (x₂, x₃)` satisfies the closure condition. -/
 
 section Augment
 
@@ -216,15 +173,12 @@ theorem closure_needs_augmentation :
 
 end Augment
 
-/-! ## Convergence, detectability and its limits (real normed spaces) -/
+/-! ## Convergence and hidden modes in real normed spaces -/
 
 section Normed
 
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- **Power bound of the error**, geometric convergence when `ρ < 1`; for `ρ = 1` it gives none (`T = id`).  The
-bound is relative to the initial error: a date from which the error is within a tolerance in every admitted case
-needs a supplied bound on the initial errors (`ToleranceAndDecay.Decay.current_univ` has no such date). -/
 theorem contraction_bound (T : V →ₗ[ℝ] V) {ρ : ℝ} (hρ : 0 ≤ ρ) (hT : ∀ v, ‖T v‖ ≤ ρ * ‖v‖)
     (e₀ : V) (n : ℕ) : ‖(T ^ n) e₀‖ ≤ ρ ^ n * ‖e₀‖ := by
   induction n with
@@ -237,8 +191,6 @@ theorem contraction_bound (T : V →ₗ[ℝ] V) {ρ : ℝ} (hρ : 0 ≤ ρ) (hT 
 
 variable {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W]
 
-/-- **Detectability is necessary (real modes).**  A hidden mode (`A v = μ v`, `C v = 0`) with `|μ| ≥ 1`
-survives every gain: from initial error `v` the error never drops below `‖v‖`. -/
 theorem no_gain_defeats_unstable_hidden_mode (A : V →ₗ[ℝ] V) (C : V →ₗ[ℝ] W) {μ : ℝ} {v : V}
     (hv : A v = μ • v) (hC : C v = 0) (hμ : 1 ≤ |μ|) (L : W →ₗ[ℝ] V) (n : ℕ) :
     ((A - L.comp C) ^ n) v = μ ^ n • v ∧ ‖v‖ ≤ ‖((A - L.comp C) ^ n) v‖ := by
@@ -255,9 +207,6 @@ theorem no_gain_defeats_unstable_hidden_mode (A : V →ₗ[ℝ] V) (C : V →ₗ
 
 end Normed
 
-/-- **Convergence without resolution.**  For `x_{k+1} = x_k / 2` read through `C = 0`, the trivial
-estimate `0` has error `|x₀| / 2^n → 0`, yet at no time does the record resolve the current
-state. -/
 theorem asymptotic_without_resolution (n : ℕ) :
     (∀ x₀ : ℝ, |(1 / 2 : ℝ) ^ n * x₀ - 0| = (1 / 2 : ℝ) ^ n * |x₀|) ∧
       ¬ Resolves Set.univ (fun (_ : ℝ) (_ : Fin n) => (0 : ℝ)) (fun x₀ => (1 / 2 : ℝ) ^ n * x₀) := by

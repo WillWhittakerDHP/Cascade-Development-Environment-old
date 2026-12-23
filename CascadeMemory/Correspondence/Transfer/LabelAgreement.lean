@@ -2,13 +2,14 @@ import CascadeMemory.Assembly.Compatibility.BeckChevalley
 import CascadeMemory.Correspondence.Transfer.FamilyTransfer
 
 /-!
-# What agreement of answers does and does not say about a correspondence
+# Agreement of answers and correspondences
 
-Two families with the same realized answers always have a correspondence that transports every restriction in both
-directions, so agreement cannot be the ground for admitting one.  The largest relation between admitted cases that
-respects the answers relates those with equal answers, and it alone satisfies the Beck–Chevalley condition for the
-square of the two questions.  Transport asks for less: cover and agreement of related pairs, not an exchange of images
-and preimages.
+Two families have the same realized answers iff some correspondence transports every restriction in both directions
+(`exists_transport_iff`).  A relation between admitted cases satisfies the Beck–Chevalley condition for the square of
+the two questions iff it relates exactly those with equal answers (`beckChevalley_iff`).  Correspondences that
+transport the answers need not compose to one that respects them when the middle case is not admitted
+(`respects_comp_unadmitted_middle`).  Two questions that factor through views of two presentations are respected by the
+fibre product of the views iff they agree at the values both views realize (`fibre_respects_iff`).
 -/
 
 set_option autoImplicit false
@@ -45,7 +46,6 @@ theorem beckChevalley_iff (ρ : M → N → Prop) (Γ : Set M) (Δ : Set N) (p :
   · exact fun h => ⟨fun e => (h _ e.2.1 _ e.2.2.1).1 e.2.2.2,
       fun x y e => ⟨⟨(x, y), x.2, y.2, (h x x.2 y y.2).2 e⟩, rfl, rfl⟩⟩
 
-/-- Through a middle case that is not admitted, transporting correspondences can relate cases with different answers. -/
 theorem respects_comp_unadmitted_middle : ∃ (ρ σ : Bool → Bool → Prop) (Δ : Set Bool),
     (Organization.Lift.Cov ρ {true} Δ ∧ Respects ρ {true} Δ id id) ∧
       (Organization.Lift.Cov σ Δ Set.univ ∧ Respects σ Δ Set.univ id id) ∧
@@ -53,7 +53,6 @@ theorem respects_comp_unadmitted_middle : ∃ (ρ σ : Bool → Bool → Prop) (
   refine ⟨fun x _ => x = true, Eq, {true}, ?_⟩
   simp [Organization.Lift.Cov, Respects, Relational.comp]
 
-/-- Whole meanings supplied separately for two presentations are compared only at the whole values both realize. -/
 theorem fibre_respects_iff {M' W : Type} (v : M → W) (v' : M' → W) (Γ : Set M) (Γ' : Set M') (qw qw' : W → A) :
     Respects (fibre v v') Γ Γ' (qw ∘ v) (qw' ∘ v') ↔ Set.EqOn qw qw' (v '' Γ ∩ v' '' Γ') := by
   constructor

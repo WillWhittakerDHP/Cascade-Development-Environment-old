@@ -3,12 +3,14 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 /-!
 # Change and error under a probability over runs
 
-A ranking takes the cheapest run; a probability adds over runs. When every lawful change is equally likely, the
-total weight of a set of runs is fixed by how many of them make each number of changes. Take two states,
-equally likely at first, that change with chance `ε` at each step, `0 < ε < 1 / 2`, a report "open at first" that is
-wrong with chance `p`, and a certain report "shut at last". The one most probable run declares the first report false
-iff `ε < p`, for any number of steps but none, while the total probability of "open at first" grows with that number.
-The two answers disagree iff `ε < p` and `(1 - 2 * ε) ^ n < 1 - 2 * p`.
+When every change has the same weight `ε` and every staying step the same weight `σ`, the total weight of a set of runs
+is fixed by how many of them make each number of changes (`sum_chainWeight_eq_card`), and if `0 < ε < σ`, the heaviest
+runs are those with the fewest changes (`chainWeight_lt_iff`).
+
+Take two states, equally likely at first, that change with chance `ε` at each step, a report "open at first" that is
+wrong with chance `p`, and a certain report "shut at last". If `0 < ε < 1 / 2`, `p ≤ 1` and there is at least one step,
+"shut throughout" is the one most probable run iff `ε < p` (`shut_mostProbable_iff`). "Open at first" is the more
+probable answer iff `(1 - 2 * ε) ^ n < 1 - 2 * p` (`open_moreProbable_iff`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +30,6 @@ theorem chainWeight_eq {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : ℝ) (h : 
   rw [card_univ, Fintype.card_fin] at h1
   rw [chainWeight, prod_ite, prod_const, prod_const, ← Nat.eq_sub_of_add_eq h1]
 
-/-- If a change is less likely than staying, the most probable of a set of runs are those with the fewest changes. -/
 theorem chainWeight_lt_iff {W : Type*} [DecidableEq W] {n : ℕ} {σ ε : ℝ} (h0 : 0 < ε) (h1 : ε < σ) (h h' : Run W n) :
     chainWeight σ ε h < chainWeight σ ε h' ↔
       #{i : Fin n | h' i.castSucc ≠ h' i.succ} < #{i : Fin n | h i.castSucc ≠ h i.succ} := by
@@ -48,9 +49,6 @@ theorem chainWeight_lt_iff {W : Type*} [DecidableEq W] {n : ℕ} {σ ε : ℝ} (
   · rw [e] at H; exact H.false
   · exact (key e (hle h')).not_gt H
 
-/-- For `S` the lawful runs that give one answer about the past, only the number of them with each number `k` of
-changes matters. When `0 < ε < σ` the most probable run looks only at the least such `k` (`chainWeight_lt_iff`), so the
-two disagree about `S` and `S'` iff the least `k` favours one of them and this sum the other. -/
 theorem sum_chainWeight_eq_card {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : ℝ) (S : Finset (Run W n)) :
     ∑ h ∈ S, chainWeight σ ε h = ∑ k ∈ range (n + 1),
       #{h ∈ S | #{i : Fin n | h i.castSucc ≠ h i.succ} = k} * (σ ^ (n - k) * ε ^ k) := by
@@ -63,7 +61,6 @@ theorem sum_chainWeight_eq_card {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : �
 
 variable {n : ℕ} {ε p : ℝ}
 
-/-- The chance that a two-state subject starting at `a` is shut after `n` steps. -/
 theorem sum_chainWeight_ends (ε : ℝ) (n : ℕ) (a : Bool) :
     ∑ h : Run Bool n with h 0 = a ∧ h (Fin.last n) = false, chainWeight (1 - ε) ε h =
       (1 + (if a then -1 else 1) * (1 - 2 * ε) ^ n) / 2 := by
@@ -84,7 +81,6 @@ theorem sum_chainWeight_ends (ε : ℝ) (n : ℕ) (a : Bool) :
     rw [key, Fintype.sum_bool, ih, ih]
     cases a <;> simp <;> ring
 
-/-- A change possible at `n` steps has probability `n * ε` to first order. -/
 theorem hasDerivAt_sum_chainWeight_change (n : ℕ) :
     HasDerivAt (fun ε => ∑ h : Run Bool n with h 0 = true ∧ h (Fin.last n) = false, chainWeight (1 - ε) ε h) n 0 := by
   simp only [sum_chainWeight_ends, if_true]
@@ -96,7 +92,6 @@ theorem hasDerivAt_sum_chainWeight_change (n : ℕ) :
 The common factor `1 / 2` is left out. -/
 def reportedWeight (ε p : ℝ) (h : Run Bool n) : ℝ := (if h 0 then 1 - p else p) * chainWeight (1 - ε) ε h
 
-/-- Among the runs that end shut, "shut throughout" is the one most probable run iff `ε < p`. -/
 theorem shut_mostProbable_iff (h0 : 0 < ε) (h1 : ε < 1 / 2) (hp : p ≤ 1) :
     (∀ h : Run Bool (n + 1), h (Fin.last _) = false → h ≠ (fun _ => false) →
       reportedWeight ε p h < reportedWeight (n := n + 1) ε p fun _ => false) ↔ ε < p := by
@@ -107,7 +102,8 @@ theorem shut_mostProbable_iff (h0 : 0 < ε) (h1 : ε < 1 / 2) (hp : p ≤ 1) :
   rw [hc]
   constructor
   · intro H
-    have := H (Fin.cons true fun _ => false) (by rw [← Fin.succ_last, Fin.cons_succ]) fun h => by simpa using congrFun h 0
+    have := H (Fin.cons true fun _ => false) (by rw [← Fin.succ_last, Fin.cons_succ]) fun h => by
+      simpa using congrFun h 0
     simp only [reportedWeight, chainWeight, Fin.prod_univ_succ, ← Fin.succ_castSucc, Fin.castSucc_zero, Fin.cons_zero,
       Fin.cons_succ, if_true, Bool.true_eq_false, if_false, prod_const, card_univ, Fintype.card_fin] at this
     nlinarith
@@ -126,9 +122,6 @@ theorem shut_mostProbable_iff (h0 : 0 < ε) (h1 : ε < 1 / 2) (hp : p ≤ 1) :
           mul_le_mul_of_nonneg_left hw (by split_ifs <;> linarith)
       _ < _ := by nlinarith
 
-/-- "Open at first" is the more probable answer iff `(1 - 2 * ε) ^ n < 1 - 2 * p`. With `shut_mostProbable_iff`: the
-most probable run says shut and the more probable answer is open iff `ε < p` and this holds, which needs at least two
-steps. At `ε = 1/10`, `p = 1/5` three steps suffice. -/
 theorem open_moreProbable_iff :
     ∑ h : Run Bool n with h 0 = false ∧ h (Fin.last n) = false, reportedWeight ε p h <
       ∑ h : Run Bool n with h 0 = true ∧ h (Fin.last n) = false, reportedWeight ε p h ↔
@@ -140,5 +133,17 @@ theorem open_moreProbable_iff :
   rw [key, key]
   simp only [Bool.false_eq_true, if_false, if_true]
   constructor <;> intro <;> nlinarith
+
+theorem two_le_of_answers_disagree (h0 : 0 < ε) (hp : ε < p) (h : (1 - 2 * ε) ^ n < 1 - 2 * p) : 2 ≤ n := by
+  by_contra! hn
+  interval_cases n <;> norm_num at h <;> linarith
+
+theorem answers_disagree_three_steps :
+    (∀ h : Run Bool 3, h (Fin.last _) = false → h ≠ (fun _ => false) →
+      reportedWeight (1 / 10) (1 / 5) h < reportedWeight (n := 3) (1 / 10) (1 / 5) fun _ => false) ∧
+    ∑ h : Run Bool 3 with h 0 = false ∧ h (Fin.last 3) = false, reportedWeight (1 / 10) (1 / 5) h <
+      ∑ h : Run Bool 3 with h 0 = true ∧ h (Fin.last 3) = false, reportedWeight (1 / 10) (1 / 5) h :=
+  ⟨(shut_mostProbable_iff (n := 2) (by norm_num) (by norm_num) (by norm_num)).2 (by norm_num),
+    open_moreProbable_iff.2 (by norm_num)⟩
 
 end Cascade.RankedRuns

@@ -9,10 +9,13 @@ import CascadeMemory.Inquiry.Wanted
 `Claim.ask` answers positive existential claims and one universal quantifier over such a matrix.  Negating the body
 of a question exchanges yes and no (`verdict_not`).  A Boolean combination of claims that are each purely existential
 or purely universal, as in counting leaves, keeps its truth value in some completion whose number of leaves is linear
-in the claim and the presentation (`exists_small_completion`); direct connections between bound leaves may be negated
-in such claims.  Stated and not proved: that some computable bound exists for unary negation; that none exists once
-distinctness is allowed inside its quantifiers, or once longer walks between bound leaves may be negated in one-sided
-claims; and that none exists for arbitrary alternation.  These classes do not exhaust the claims.
+in the claim and the presentation (`exists_small_completion`, `bounded_boolOneSided`); direct connections between bound
+leaves may be negated in such claims.
+
+Stated as `Wanted`, without proof: a computable bound on the leaves needed exists for unary negation
+(`unaryNegation_bounded`); none exists for unary negation with distinctness (`unaryNegation_distinct_unbounded`), for
+Boolean combinations of one-sided claims in which walks of any length between bound leaves may be negated
+(`boolOneSided_walks_unbounded`), or for all claims (`alternation_unbounded`).
 -/
 
 set_option autoImplicit false
@@ -50,8 +53,7 @@ theorem verdict_not (P : Pres) (xs : List ℕ) (φ : Claim) :
 
 /-- Purely existential (`true`) and purely universal (`false`) claims.  `within` and `same` are both.  A walk atom is
 existential, since it asks for the leaves along the walk; between two leaf variables it counts as both when its bound
-is at most `m`.  For `m = 1` this is exact, a direct connection asking for no further leaf; for larger `m` a universal
-claim can hide an existential quantifier. -/
+is at most `m`, although for `m > 1` a universal claim can then hide an existential quantifier. -/
 def OneSided (m : ℕ) : Bool → Claim → Prop
   | _, .tt | _, .ff | _, .within _ _ | _, .same _ _ => True
   | b, .reach (.var _) (.var _) ℓ => b = true ∨ ℓ ≤ m
@@ -101,8 +103,6 @@ private theorem oneSided_reach {m ℓ : ℕ} {s t : End} (h : OneSided m false (
     ∃ i j, s = .var i ∧ t = .var j ∧ ℓ ≤ m := by
   cases s <;> cases t <;> simp_all [OneSided]
 
-/-- A one-sided claim that has its witnessed value (true if existential, false if universal) keeps it on every part
-containing few leaves. -/
 private theorem witness (hG : P.Completes G) (φ : Claim) : ∀ (b : Bool) (ρ : Env), OneSided 1 b φ →
     (Claim.holds P G ρ φ ↔ b = true) → ∃ S ⊆ G.leaves, S.length ≤ size φ ∧
       ∀ S' ⊆ G.leaves, S ⊆ S' → (Claim.holds P (restrict G S') ρ φ ↔ b = true) := by
@@ -168,7 +168,6 @@ private theorem witness (hG : P.Completes G) (φ : Claim) : ∀ (b : Bool) (ρ :
       cases b <;> simp_all [PF.holds]
     · cases b <;> simp_all [PF.holds]
 
-/-- A one-sided claim has its witnessed value on the whole if it has it on a part containing the bound leaves. -/
 private theorem extend {S : List ℕ} (hS : S ⊆ G.leaves) (φ : Claim) : ∀ (b : Bool) (ρ : Env),
     (∀ i a, ρ i = some a → a ∈ S) → OneSided 1 b φ →
     (Claim.holds P (restrict G S) ρ φ ↔ b = true) → (Claim.holds P G ρ φ ↔ b = true) := by
@@ -276,13 +275,7 @@ theorem exists_small_completion (hG : P.Completes G) {φ : Claim} (hφ : BoolOne
 /-! ## Computable bounds -/
 
 /-- Some computable bound, in the sizes of the presentation and the claim, on the number of leaves needed: whenever a
-closed claim of `K` holds in some completion of a presentation of `D`, it holds in one within the bound.
-
-Up to renaming and repetition there are finitely many situations within a bound, and they are the extremes to
-examine; conversely a procedure deciding whether a claim holds in some completion gives a bound, by searching for a
-completion whenever it answers yes.  So, for `D` and `K` that do not depend on the choice of names, `Bounded D K`
-says that the possible yes of the claims of `K` is decidable, uniformly over `D`.  The possible no of a claim is the
-possible yes of its negation. -/
+closed claim of `K` holds in some completion of a presentation of `D`, it holds in one within the bound. -/
 def Bounded (D : Set Pres) (K : Set Claim) : Prop :=
   ∃ b : ℕ → ℕ, Computable b ∧ ∀ P ∈ D, ∀ φ ∈ K, φ.free = [] → (∃ G, P.Completes G ∧ Claim.holds P G Env.empty φ) →
     ∃ G, P.Completes G ∧ G.leaves.length ≤ b (P.refs.length + P.known.length + size φ) ∧ Claim.holds P G Env.empty φ
@@ -292,10 +285,6 @@ theorem bounded_boolOneSided : Bounded Set.univ {φ | BoolOneSided 1 φ} := by
   obtain ⟨G', hG', hl, hh⟩ := exists_small_completion hG hφ
   exact ⟨G', hG', hl.trans (by dsimp only; omega), hh.2 h⟩
 
-/-- **Negated walks between bound leaves.**  Whether the bound fails once walks of every length between two leaf
-variables may stand in universal claims, negated in existential ones.  "Any two leaves are joined by a walk of length at
-most two" asks for a leaf between them, so such claims alternate quantifiers; whether that suffices to code a tiling is
-not settled here. -/
 def boolOneSided_walks_unbounded : Wanted :=
   ⟨¬ Bounded {P | P.wellDeclared = true} {φ | ∃ m, BoolOneSided m φ}⟩
 
@@ -308,21 +297,14 @@ def UnaryNegation (N : Claim → Prop) : Claim → Prop
   | .not φ => N φ ∨ UnaryNegation N φ ∧ ∀ i ∈ φ.free, ∀ j ∈ φ.free, i = j
   | .and φ ψ | .or φ ψ => UnaryNegation N φ ∧ UnaryNegation N ψ
 
-/-- With the clauses for closed bodies, the class contains the Boolean combinations of closed positive existential
-claims and closed universal claims over positive existential matrices. -/
 theorem unaryNegation_of_posEx (N : Claim → Prop) : ∀ φ : Claim, φ.PosEx → UnaryNegation N φ
   | .tt, _ | .ff, _ | .within _ _, _ | .same _ _, _ | .reach _ _ _, _ => trivial
   | .ex _ _ φ, h => unaryNegation_of_posEx N φ h
   | .and φ ψ, h | .or φ ψ, h => ⟨unaryNegation_of_posEx N φ h.1, unaryNegation_of_posEx N ψ h.2⟩
 
-/-- **Unary negation.**  Expected to hold: a completion can be coded as a finite structure with a unary predicate for
-each owner, and the unary negation fragment of first-order logic has the finite model property and is decidable. -/
 def unaryNegation_bounded : Wanted :=
   ⟨Bounded {P | P.wellDeclared = true} {φ | UnaryNegation (fun _ => False) φ}⟩
 
-/-- **Unary negation with distinctness.**  Whether the bound fails once "these are different leaves" may also be said
-inside the quantifiers of the previous class.  Such claims can require connections to be functions that commute, as
-the grid of a tiling does. -/
 def unaryNegation_distinct_unbounded : Wanted :=
   ⟨¬ Bounded {P | P.wellDeclared = true} {φ | UnaryNegation (fun ψ => ∃ i j, ψ = .same i j) φ}⟩
 
@@ -334,11 +316,6 @@ theorem openHolder_completes {V : List ℕ} (hV : V ≠ []) {E : List Edge} (hE 
   · obtain rfl : x = 2 := by simpa [OneHolder.P] using hx
     decide
 
-/-- **Arbitrary alternation.**  Over the presentation of one settled open holder and nothing else, no computable bound
-serves all claims, so no algorithm returns their verdicts, and none returns for each claim a finite list of
-completions, or another finite summary, from which its verdict can be computed.  Expected from Trakhtenbrot's theorem,
-that satisfiability of first-order sentences in finite directed graphs is undecidable: every finite nonempty directed
-graph is a completion (`openHolder_completes`), a walk of length one is a connection, and `same` is equality. -/
 def alternation_unbounded : Wanted := ⟨¬ Bounded {OneHolder.P} Set.univ⟩
 
 end Cascade.Form.LeafClaim.SmallCompletions

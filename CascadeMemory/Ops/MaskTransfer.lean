@@ -7,7 +7,7 @@ A mask over the variables of one retained view is matched by a mask over the var
 gated walks, so that the routes between candidate bearers are the same (`exists_mask`).  Hence the route cone and the
 combined cone give the same finite choices for every input and shape (`exists_ansAt_iff`): where only the class of the
 combined cone holds, the formula of the route cone also gives the possible answers of the request, by
-`Combined.Public.possible_iffT`.  The classes of the two runs still differ (`ConeViews.classT_not_classOK`).
+`Combined.Public.possible_iffT`.  The classes of the two runs differ (`ConeViews.classT_not_classOK`).
 -/
 
 set_option autoImplicit false

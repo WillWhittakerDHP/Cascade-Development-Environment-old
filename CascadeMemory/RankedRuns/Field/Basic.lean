@@ -1,13 +1,21 @@
 import Mathlib
 
 /-!
-# Answer fields of a supplied ranking of explanations (B028 §A)
+# Answer fields of a supplied ranking of explanations
 
-Explanations `E`, a supplied ranking `κ : E → ℕ∞` (`⊤` = infeasible) and a declared question
-`q : E → α`. The *field* of `q` is the set of answers given by the minimal-cost feasible
-explanations. Everything here is about a ranking that is given; nothing is learned.
+Explanations `E`, a supplied ranking `κ : E → ℕ∞` (`⊤` = infeasible) and a declared question `q : E → α`. The *field* of
+`q` is the set of answers given by the minimal-cost feasible explanations.
 
-Self-contained over Mathlib.
+The field of `q` is read from the least cost of each answer, its fibre minimum (`mem_field_iff`), so rankings with the
+same fibre minima have the same field, whatever their explanations (`field_eq_of_projCost_eq`). A revision that adds a
+penalty on a further question `r` needs more: the joint fibre minima of `(q, r)` suffice (`projCost_add_comp`,
+`field_add_eq_of_joint`), those of `q` do not (`Examples.ThreeValveRuns.projection_not_sufficient`), unless the penalty
+is a function of the answer to `q` (`projCost_add_comp_self`).
+
+Over all rankings with a given feasible set, the fields of `q` together give the answers of the feasible explanations
+(`iUnion_field_eq_image`), and a property holds of every best explanation iff it holds of every feasible one
+(`forall_best_iff`). Two rankings can each settle a question while their pooled field leaves it open
+(`robust_not_settled`).
 -/
 
 namespace Cascade.RankedRuns.Field
@@ -21,10 +29,9 @@ variable {E E' α β γ : Type*}
 /-- Explanations of finite cost. -/
 def Feasible (κ : E → ℕ∞) : Set E := {e | κ e < ⊤}
 
-/-- Feasible explanations of minimal cost. Only finite-rank minimisers count: when every
-explanation has rank `⊤`, `Best` is empty. `RankedRuns.best` keeps every minimiser, so there every run
-then ties. The two agree when something is feasible (`best_eq_minimisers_iff`, in `BestAnswers`); whether an
-account of revision that has emptied should report no answer or every answer is a choice this leaves open. -/
+/-- Feasible explanations of minimal cost. When every explanation has rank `⊤`, `Best` is empty, where
+`RankedRuns.best` keeps every run. The two agree when something is feasible (`best_eq_minimisers_iff`, in
+`BestAnswers`). -/
 def Best (κ : E → ℕ∞) : Set E := {e | e ∈ Feasible κ ∧ ∀ e', κ e ≤ κ e'}
 
 /-- The answers to `q` given by the best explanations. -/
@@ -33,9 +40,8 @@ def field (κ : E → ℕ∞) (q : E → α) : Set α := q '' Best κ
 /-- The question `q` is settled with answer `a`. -/
 def Settled (κ : E → ℕ∞) (q : E → α) (a : α) : Prop := field κ q = {a}
 
-/-- Cheapest explanation giving answer `a` (`⊤` if none): the min-marginal of the supplied ranking, not a
-marginal probability. Its results do not carry over to summed probabilities
-(`most_probable_explanation_not_answer`, in `BestAnswers`). -/
+/-- Cheapest explanation giving answer `a` (`⊤` if none): the min-marginal of the ranking, not a marginal probability.
+-/
 noncomputable def projCost (κ : E → ℕ∞) (q : E → α) (a : α) : ℕ∞ := ⨅ (e) (_ : q e = a), κ e
 
 lemma best_subset_feasible (κ : E → ℕ∞) : Best κ ⊆ Feasible κ := fun _ h => h.1
@@ -55,7 +61,6 @@ lemma projCost_le {κ : E → ℕ∞} {q : E → α} (e : E) : projCost κ q (q 
 lemma le_projCost {κ : E → ℕ∞} {q : E → α} {a : α} {c : ℕ∞} (h : ∀ e, q e = a → c ≤ κ e) :
     c ≤ projCost κ q a := le_iInf₂ h
 
-/-- Well-ordering of `ℕ∞`: a finite fibre minimum is attained. -/
 lemma exists_eq_projCost {κ : E → ℕ∞} {q : E → α} {a : α} (h : projCost κ q a < ⊤) :
     ∃ e, q e = a ∧ κ e = projCost κ q a := by
   by_cases hex : ∃ e, q e = a
@@ -67,14 +72,11 @@ lemma exists_eq_projCost {κ : E → ℕ∞} {q : E → α} {a : α} (h : projCo
   · simp only [not_exists] at hex
     exact absurd (top_le_iff.1 (le_projCost fun e he => (hex e he).elim)) h.ne
 
-/-- Computing a fibre minimum from an attaining explanation and a lower bound. -/
 lemma projCost_eq_of {κ : E → ℕ∞} {q : E → α} {a : α} {c : ℕ∞}
     (h₁ : ∃ e, q e = a ∧ κ e = c) (h₂ : ∀ e, q e = a → c ≤ κ e) : projCost κ q a = c := by
   obtain ⟨e, he, hk⟩ := h₁
   exact le_antisymm (hk ▸ projCost_le_of he) (le_projCost h₂)
 
-/-- **A1 (projection).** An answer is in the field iff its fibre minimum is finite and minimal
-among all answers' fibre minima. -/
 theorem mem_field_iff {κ : E → ℕ∞} {q : E → α} {a : α} :
     a ∈ field κ q ↔ projCost κ q a < ⊤ ∧ ∀ b, projCost κ q a ≤ projCost κ q b := by
   constructor
@@ -87,7 +89,6 @@ theorem mem_field_iff {κ : E → ℕ∞} {q : E → α} {a : α} :
     rw [hk]
     exact (hle (q e')).trans (projCost_le e')
 
-/-- **A1 (attainment).** Some explanation is best iff some explanation is feasible. -/
 theorem best_nonempty_iff (κ : E → ℕ∞) : (Best κ).Nonempty ↔ (Feasible κ).Nonempty := by
   refine ⟨fun h => h.mono (best_subset_feasible κ), fun ⟨f, hf⟩ => ?_⟩
   have hmem : () ∈ field κ (fun _ => ()) :=
@@ -95,7 +96,6 @@ theorem best_nonempty_iff (κ : E → ℕ∞) : (Best κ).Nonempty ↔ (Feasible
   obtain ⟨e, he, -⟩ := hmem
   exact ⟨e, he⟩
 
-/-- Settledness through fibre minima: `a` is finite and strictly cheapest. -/
 theorem settled_iff {κ : E → ℕ∞} {q : E → α} {a : α} :
     Settled κ q a ↔ projCost κ q a < ⊤ ∧ ∀ b, b ≠ a → projCost κ q a < projCost κ q b := by
   unfold Settled
@@ -120,23 +120,18 @@ theorem settled_iff {κ : E → ℕ∞} {q : E → α} {a : α} :
       · rw [hc]
       · exact (hlt c hc).le
 
-/-- **A2 (discardability).** Two systems with the same fibre minima for a question have the
-same field for it, whatever their explanation types. -/
 theorem field_eq_of_projCost_eq {κ : E → ℕ∞} {q : E → α} {κ' : E' → ℕ∞} {q' : E' → α}
     (h : projCost κ q = projCost κ' q') : field κ q = field κ' q' := by
   ext a; rw [mem_field_iff, mem_field_iff, h]
 
-/-- A coarser question's field is the image of the finer field. -/
 theorem field_comp (κ : E → ℕ∞) (q : E → α) (g : α → β) :
     field κ (g ∘ q) = g '' field κ q := by
   unfold field; rw [image_comp]
 
-/-- A settled finer question settles every coarsening of it. -/
 theorem Settled.comp {κ : E → ℕ∞} {q : E → α} {a : α} (h : Settled κ q a) (g : α → β) :
     Settled κ (g ∘ q) (g a) := by
   unfold Settled at *; rw [field_comp, h, image_singleton]
 
-/-- Fibre minima compose: projecting in two steps is projecting once. -/
 theorem projCost_comp (κ : E → ℕ∞) (p : E → α) (g : α → β) :
     projCost κ (g ∘ p) = projCost (projCost κ p) g := by
   funext b
@@ -146,14 +141,10 @@ theorem projCost_comp (κ : E → ℕ∞) (p : E → α) (g : α → β) :
   · exact le_projCost fun e he =>
       (projCost_le_of (κ := projCost κ p) (q := g) (e := p e) he).trans (projCost_le e)
 
-/-- Fields of any coarsening of `p` depend only on `projCost κ p`. -/
 theorem field_comp_eq_of_projCost_eq {κ : E → ℕ∞} {p : E → α} {κ' : E' → ℕ∞} {p' : E' → α}
     (h : projCost κ p = projCost κ' p') (g : α → β) : field κ (g ∘ p) = field κ' (g ∘ p') :=
   field_eq_of_projCost_eq (by rw [projCost_comp, projCost_comp, h])
 
-/-- **A3 (revision inspects a further question).** Adding a penalty `ρ ∘ r` to the ranking:
-the new fibre minimum of `q` at `a` is the minimum over `b` of the joint fibre minimum of
-`(q, r)` at `(a, b)` plus `ρ b`. -/
 theorem projCost_add_comp (κ : E → ℕ∞) (ρ : β → ℕ∞) (r : E → β) (q : E → α) (a : α) :
     projCost (κ + ρ ∘ r) q a = ⨅ b, projCost κ (fun e => (q e, r e)) (a, b) + ρ b := by
   apply le_antisymm
@@ -169,8 +160,6 @@ theorem projCost_add_comp (κ : E → ℕ∞) (ρ : β → ℕ∞) (r : E → β
       projCost_le_of (κ := κ) (q := fun e => (q e, r e)) (e := e) (by rw [he])
     exact add_le_add h1 le_rfl
 
-/-- **A3, corollary.** A penalty that is a function of the question's own answer shifts the
-fibre minima by that function. -/
 theorem projCost_add_comp_self (κ : E → ℕ∞) (ρ : α → ℕ∞) (q : E → α) :
     projCost (κ + ρ ∘ q) q = projCost κ q + ρ := by
   funext a
@@ -185,18 +174,11 @@ theorem projCost_add_comp_self (κ : E → ℕ∞) (ρ : α → ℕ∞) (q : E �
       exact show projCost κ q (q e) + ρ (q e) ≤ κ e + ρ (q e) from
         add_le_add (projCost_le e) le_rfl
 
-/-- **A3, corollary (penalty factoring through `q`).** -/
-theorem projCost_add_comp_of_factor (κ : E → ℕ∞) (ρ : β → ℕ∞) (g : α → β) (q : E → α) :
-    projCost (κ + ρ ∘ (g ∘ q)) q = projCost κ q + ρ ∘ g :=
-  projCost_add_comp_self κ (ρ ∘ g) q
-
-/-- When the penalty factors through `q`, the `q`-fibre minima determine the revised field. -/
 theorem field_add_eq_of_factor {κ₁ κ₂ : E → ℕ∞} {q : E → α}
     (h : projCost κ₁ q = projCost κ₂ q) (ρ : α → ℕ∞) :
     field (κ₁ + ρ ∘ q) q = field (κ₂ + ρ ∘ q) q :=
   field_eq_of_projCost_eq (by rw [projCost_add_comp_self, projCost_add_comp_self, h])
 
-/-- What is sufficient for revision by `ρ ∘ r`: the joint `(q, r)` fibre minima. -/
 theorem field_add_eq_of_joint {κ₁ κ₂ : E → ℕ∞} {q : E → α} {r : E → β}
     (h : projCost κ₁ (fun e => (q e, r e)) = projCost κ₂ (fun e => (q e, r e)))
     (ρ : β → ℕ∞) : field (κ₁ + ρ ∘ r) q = field (κ₂ + ρ ∘ r) q := by
@@ -205,7 +187,7 @@ theorem field_add_eq_of_joint {κ₁ κ₂ : E → ℕ∞} {q : E → α} {r : E
 
 end Fields
 
-/-! ## A4: the `q`-projection is not sufficient for revision (valve witness) -/
+/-! ## The fibre minima of a question are not sufficient for revision -/
 
 namespace Examples.ThreeValveRuns
 
@@ -224,10 +206,6 @@ def π : Bool × Bool × Bool → ℕ∞ := fun h => if h.2.1 = true then 0 else
 /-- The present (t1) state. -/
 def present (h : Bool × Bool × Bool) : Bool := h.2.2
 
-/-- **A4 witness.** `κ₁` and `κ₂` have the same present fibre minima (shut ↦ 1, open ↦ 2), so
-the same field, both settled 'shut'; their best explanations differ ('changed' versus
-'earlier report wrong'); after adding the same third report `π`, `κ₁ + π` is settled 'shut'
-and `κ₂ + π` is settled 'open'. -/
 theorem projection_not_sufficient :
     projCost κ₁ present = projCost κ₂ present ∧
     Settled κ₁ present false ∧ Settled κ₂ present false ∧
@@ -251,7 +229,7 @@ theorem projection_not_sufficient :
 
 end Examples.ThreeValveRuns
 
-/-! ## A5: forced versus selected -/
+/-! ## All rankings with a given feasible set -/
 
 section Forced
 
@@ -271,8 +249,6 @@ lemma feasible_pick {F : Set E} {e : E} (he : e ∈ F) : Feasible (pick F e) = F
 lemma mem_best_pick (F : Set E) (e : E) : e ∈ Best (pick F e) :=
   ⟨by simp [Feasible, pick], fun _ => by simp [pick]⟩
 
-/-- **A5 (union).** Over all rankings with feasible set `F`, the fields of `q` together are
-exactly `q '' F`. -/
 theorem iUnion_field_eq_image (F : Set E) (q : E → α) :
     (⋃ θ ∈ {θ : E → ℕ∞ | Feasible θ = F}, field θ q) = q '' F := by
   ext a
@@ -281,18 +257,14 @@ theorem iUnion_field_eq_image (F : Set E) (q : E → α) :
   · rintro ⟨θ, rfl, e, he, rfl⟩; exact ⟨e, he.1, rfl⟩
   · rintro ⟨e, he, rfl⟩; exact ⟨pick F e, feasible_pick he, e, mem_best_pick F e, rfl⟩
 
-/-- **A5 (forced).** A property holds of every best explanation under every ranking with
-feasible set `F` iff it holds of every explanation in `F`. So 'forced' here means forced by what is encoded
-as hard (cost `⊤`): evidence taken as infallible, law as inviolable. When every report is soft, `F` is all the
-law allows and little is forced; `Parsimony.forall_best_additive_iff` is then the informative notion. -/
 theorem forall_best_iff (F : Set E) (P : E → Prop) :
     (∀ θ : E → ℕ∞, Feasible θ = F → ∀ e ∈ Best θ, P e) ↔ ∀ e ∈ F, P e := by
   constructor
   · intro h e he; exact h (pick F e) (feasible_pick he) e (mem_best_pick F e)
   · rintro h θ rfl e he; exact h e he.1
 
-/-- The Θ-robust field: answers given by some ranking in `Θ`, that is, the pool
-(`Answer.Readings.Pooling.pool`) of the fields of the rankings in `Θ`. -/
+/-- Answers given by some ranking in `Θ`: the pool (`Answer.Readings.Pooling.pool`) of the fields of the rankings in
+`Θ`. -/
 def robustField (Θ : Set (E → ℕ∞)) (q : E → α) : Set α := ⋃ θ ∈ Θ, field θ q
 
 theorem robustField_mono {Θ Θ' : Set (E → ℕ∞)} (h : Θ ⊆ Θ') (q : E → α) :
@@ -303,7 +275,6 @@ theorem robustField_mono {Θ Θ' : Set (E → ℕ∞)} (h : Θ ⊆ Θ') (q : E �
 def θT : Bool → ℕ∞ := fun b => if b then 0 else 1
 def θF : Bool → ℕ∞ := fun b => if b then 1 else 0
 
-/-- **A5 witness.** Each of `θT`, `θF` settles `id`, but their robust field is all of `Bool`. -/
 theorem robust_not_settled :
     Settled θT id true ∧ Settled θF id false ∧ robustField {θT, θF} id = univ := by
   have h1 : Settled θT id true := by

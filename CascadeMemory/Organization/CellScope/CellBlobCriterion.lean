@@ -8,7 +8,8 @@ change a verdict by the signatures of bearers that are no candidate.  An atom at
 whether it is listed, its classes, and the list of realized signatures (`holds_congr_sigs`), so
 `listingStable_iff_tails` decides listing stability with no hypothesis on the keys read, by finitely many
 extensions: an assignment to the unlisted candidates, followed by new bearers realizing a repetition-free
-list of signatures.
+list of signatures.  The assignments alone do not suffice once a cell is read (`cell_criterion_fails`); on class blobs
+they do (`stable_iff_finite`).
 -/
 
 set_option autoImplicit false
@@ -40,8 +41,6 @@ def extendTail (S : Spec) (U : List ℕ) (α : Assign) (m : ℕ) (T : List (List
   extend S (U ++ List.range' m T.length) fun b =>
     if m ≤ b then some fun j => (T.getD (b - m) []).getD j false else α b
 
-/-- The signatures of a tail that contains every earlier signature are the realized signatures, in
-order. -/
 theorem sigs_extendTail {S : Spec} {U : List ℕ} {α : Assign} {m : ℕ} {T : List (List Bool)}
     (hS : ∀ b ∈ S.bs, b < m) (hU : ∀ b ∈ U, b < m) (hT : T.Nodup) (hK : ∀ t ∈ T, t.length = S.K)
     (hsub : ∀ b < m, b ∈ (extendTail S U α m T).bs → (extendTail S U α m T).sigOf b ∈ T) :
@@ -64,10 +63,6 @@ theorem sigs_extendTail {S : Spec} {U : List ℕ} {α : Assign} {m : ℕ} {T : L
   refine hsub b ?_ (hbs ▸ List.mem_append_left _ hb)
   exact (List.mem_append.1 hb).elim (hS b) fun h => hU b (List.mem_filter.1 h).1
 
-/-- An exact finite criterion for listing stability, whatever keys the question reads: `m` is any number
-above the listed bearers and the candidates, and `T` runs over the repetition-free lists of vectors of
-length `S.K`, which have at most `2 ^ S.K` entries.  The assignments `β` alone do not suffice once a cell is read
-(`cell_criterion_fails`); on class blobs they do (`stable_iff_finite`). -/
 theorem listingStable_iff_tails (S : Spec) (I : Input) (q : Question) {m : ℕ} (hS : ∀ b ∈ S.bs, b < m)
     (hI : ∀ b ∈ I.toA.candBearers, b < m) :
     ListingStable S I q ↔ ∀ β ∈ assigns (unlistedCands S I) S.K, ∀ T : List (List Bool), T.Nodup →

@@ -3,9 +3,10 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgerDepth
 /-!
 # Laws resting on sets of clauses
 
-A law with a family of grounds, each a set of clauses `(content, document)`, is in force when all the clauses
-of some ground are accepted.  Withdrawing documents removes the grounds that use them, and translating reports
-into one label per clause changes nothing, whatever grounds share.
+A law with a family of grounds, each a set of clauses `(content, document)`, is in force when all the clauses of some
+ground are accepted (`Grounded`).  After a word of operations it is in force exactly when some ground uses no withdrawn
+document and each of its clauses was accepted already or is recorded and accepted in the word (`grounded_runOps_iff`).
+The translation into one label per clause preserves this (`grounded_translation`).  Grounds may share clauses.
 -/
 
 set_option autoImplicit false

@@ -6,8 +6,7 @@ import Mathlib.Tactic
 
 Every strategy that settles a position performs `s` before `t` whenever it performs `t` with the question still open,
 iff at no open position reached without `s`, by tests that each leave every branch settleable, does `t` leave every
-branch settleable (`precedes_iff`). Which positions are settleable is a condition on readings and effects
-(`Model.no_adaptive_iff`), so no strategies need be listed.
+branch settleable (`precedes_iff`).
 -/
 
 set_option autoImplicit false
@@ -19,7 +18,7 @@ variable {X E Y : Type} (M : Model X E Y) (s t : E)
 /-- Started at the position, the strategy can come to perform `t` with some pair still to be told apart and `s` not yet
 performed. -/
 def Early : Tree E Y → Pairs X → Prop
-  | .stop, _ => False
+  | .done _, _ => False
   | .ask e k, D => (e = t ∧ occupied D) ∨ (e ≠ s ∧ ∃ y, Early (k y) (M.branch D e y))
 
 /-- The positions reached from `D` without `s`, by tests each of which leaves every branch settleable. -/
@@ -55,7 +54,7 @@ theorem precedes_iff {D : Pairs X} : (∀ T, separates D (M.run T) → ¬ M.Earl
       · simpa [hz] using hk z
   · intro h T hT hE
     induction T generalizing D with
-    | stop => exact hE
+    | done => exact hE
     | ask e k ih =>
       have hk := (M.ask_iff ..).1 hT
       obtain ⟨rfl, ho⟩ | ⟨he, y, hy⟩ := hE

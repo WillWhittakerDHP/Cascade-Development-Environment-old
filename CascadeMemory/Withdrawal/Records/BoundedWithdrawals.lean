@@ -2,14 +2,14 @@ import CascadeMemory.Support.Comparisons.Menus
 import CascadeMemory.Withdrawal.Records.ExactRecords
 
 /-!
-# What at most `h` withdrawals require
+# Withdrawals of at most `h` sources
 
 A family that survives exactly one set among those of its size, and that set nonempty, contains the complement of that
 set (`compl_mem_of_unique`), so realizing every answer table on `h`-sets, `1 ≤ h`, takes grounds of size `d - h`.
 Surviving every loss of fewer than `h` sources takes `h` grounds, unless one is empty (`le_card_of_resilientBelow`).
-Without that promise, the least record for withdrawals of at most `h` sources is the family of minimal sets, among
-those of size at most `h`, that meet every ground (`survives_upTo_iff_minimal`), and for `1 ≤ h ≤ d` it takes more
-values than the answers on `h`-sets alone (`two_pow_lt_tables`).
+Two families give the same answers to all withdrawals of at most `h` sources exactly when the same sets are minimal
+among those of size at most `h` that meet every ground (`survives_upTo_iff_minimal`), and for `1 ≤ h ≤ d` these answers
+take more values than the answers on `h`-sets alone (`two_pow_lt_tables`).
 -/
 
 set_option autoImplicit false

@@ -1,12 +1,11 @@
 import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
 
 /-!
-# The least record when an emptied account reports every answer
+# The least record when an emptied field counts as every answer
 
-`field` gives no answer when the penalty leaves nothing of finite cost.  If every answer is reported then, a point
-penalty no longer separates an infeasible value from a feasible value with every answer.  The least record is
-`SameRecord` as before, except that tables in which every value has every answer are not distinguished at all, not even
-by which values are feasible (`fieldAll_eq_iff`).
+`field` gives no answer when the penalty leaves nothing of finite cost; `fieldAll` gives every answer then, if there is
+a value at all.  Its least record is `SameRecord`, except that tables in which every value has every answer are not
+distinguished at all, not even by which values are feasible (`fieldAll_eq_iff`).
 -/
 
 set_option autoImplicit false

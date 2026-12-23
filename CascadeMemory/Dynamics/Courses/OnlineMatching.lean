@@ -5,9 +5,8 @@ import CascadeMemory.Histories.Equivalence.SamePresent
 # Matching a run step by step, and matching it afterwards
 
 A causal strategy answers each step of a run from `x` by a step of its own from `x'`, knowing only the steps so far.
-One exists exactly when some simulation relates `x` to `x'` (`exists_strategy_iff`), which is what a purpose needs
-that commits to the replacement before an adaptive client acts.  Inclusion of continuation words gives a matching run
-only once the whole word is known, enough for a retrospective audit.  The two agree when the matching side is
+One exists exactly when some simulation relates `x` to `x'` (`exists_strategy_iff`).  Inclusion of continuation words
+gives a matching run only once the whole word is known.  The two agree when the matching side is
 deterministic on what it can reach (`traces_subset_iff_sim`).  Determinism of the matched side is not enough: in
 `Examples.BranchingLaw` every present reachable from `0` is deterministic, `0` and `1` have the same traces, and no
 simulation relates `0` to `1` (`condTrace_eq` and `no_plain_sim` in `Examples/TraceLimits.lean`).
@@ -17,17 +16,18 @@ set_option autoImplicit false
 
 namespace Cascade.Dynamics.Courses
 open Runs Histories.Equivalence
+open Bisimulation (LTS)
 
 variable {X L : Type} {S : LTS X L}
 
 /-- `h`, latest step first, is the record of a run from `x` that has reached the second argument. -/
 inductive RunRecord (S : LTS X L) (x : X) : List (L × X) → X → Prop
   | nil : RunRecord S x [] x
-  | cons {h : List (L × X)} {y y' : X} {a : L} : RunRecord S x h y → S.step y a y' → RunRecord S x ((a, y') :: h) y'
+  | cons {h : List (L × X)} {y y' : X} {a : L} : RunRecord S x h y → S.step a y y' → RunRecord S x ((a, y') :: h) y'
 
 theorem exists_strategy_iff (C : X → Prop) (x x' : X) :
     (∃ σ : List (L × X) → X, σ [] = x' ∧ ∀ h y, RunRecord S x h y → (C y ↔ C (σ h)) ∧
-        ∀ a y', S.step y a y' → S.step (σ h) a (σ ((a, y') :: h))) ↔
+        ∀ a y', S.step a y y' → S.step a (σ h) (σ ((a, y') :: h))) ↔
       ∃ r, IsSim S C r ∧ r x x' := by
   classical
   constructor
@@ -36,9 +36,9 @@ theorem exists_strategy_iff (C : X → Prop) (x x' : X) :
     · rintro y _ ⟨h, hh, rfl⟩; exact (hσ h y hh).1
     · rintro y _ a y' ⟨h, hh, rfl⟩ hs; exact ⟨_, (hσ h y hh).2 a y' hs, _, .cons hh hs, rfl⟩
   · rintro ⟨r, hr, hx⟩
-    let next (z : X) (e : L × X) : X := if h : ∃ z', S.step z e.1 z' ∧ r e.2 z' then h.choose else z
+    let next (z : X) (e : L × X) : X := if h : ∃ z', S.step e.1 z z' ∧ r e.2 z' then h.choose else z
     let σ : List (L × X) → X := List.foldr (fun e z => next z e) x'
-    have key {y z y' a} (h : r y z) (hs : S.step y a y') : S.step z a (next z (a, y')) ∧ r y' (next z (a, y')) := by
+    have key {y z y' a} (h : r y z) (hs : S.step a y y') : S.step a z (next z (a, y')) ∧ r y' (next z (a, y')) := by
       have he := hr.2 y z a y' h hs
       simpa only [next, dif_pos he] using he.choose_spec
     have inv {h y} (hh : RunRecord S x h y) : r y (σ h) := by
@@ -48,7 +48,7 @@ theorem exists_strategy_iff (C : X → Prop) (x x' : X) :
     exact ⟨σ, rfl, fun h y hh => ⟨hr.1 _ _ (inv hh), fun a y' hs => (key (inv hh) hs).1⟩⟩
 
 theorem traces_subset_iff_sim {x x' : X}
-    (hD : ∀ y, Reach S x' y → ∀ a z z', S.step y a z → S.step y a z' → z = z') :
+    (hD : ∀ y, Reach S x' y → ∀ a z z', S.step a y z → S.step a y z' → z = z') :
     Traces S x ⊆ Traces S x' ↔ ∃ r, IsSim S (fun _ => True) r ∧ r x x' := by
   refine ⟨fun h => ⟨fun y y' => Reach S x' y' ∧ Traces S y ⊆ Traces S y', ⟨fun _ _ _ => Iff.rfl, ?_⟩, .refl S x', h⟩,
     fun ⟨r, hr, h⟩ w ⟨z, hz⟩ => (sim_run hr h hz).imp fun _ h => h.1⟩

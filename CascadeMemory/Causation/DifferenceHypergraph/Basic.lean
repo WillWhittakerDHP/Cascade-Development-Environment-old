@@ -38,7 +38,6 @@ theorem jointButFor_iff {Γ C : Set (∀ i, X i)} {x : ∀ i, X i} (hx : x ∈ �
   · rintro ⟨-, -, y, hy, hS, hyC⟩; exact ⟨y, hy, hyC, (onlyOn_iff _ _ _).1 hS⟩
   · rintro ⟨y, hy, hyC, hS⟩; exact ⟨hx.1, hx.2, y, hy, (onlyOn_iff _ _ _).2 hS, hyC⟩
 
-/-- **Minimal joint but-for sets are the inclusion-minimal difference sets.** -/
 theorem minimalCause_iff {Γ C : Set (∀ i, X i)} {x : ∀ i, X i} (hx : x ∈ Γ ∩ C) (S : Set ι) :
     MinimalCause Γ C S x ↔
       (∃ y ∈ Γ, y ∉ C ∧ Δ x y = S) ∧ ∀ y ∈ Γ, y ∉ C → ¬ Δ x y ⊂ S := by
@@ -58,7 +57,6 @@ theorem minimalCause_iff {Γ C : Set (∀ i, X i)} {x : ∀ i, X i} (hx : x ∈ 
 def Certifies (Γ C : Set (∀ i, X i)) (T : Set ι) (x : ∀ i, X i) : Prop :=
   ∀ y ∈ Γ, (∀ i ∈ T, y i = x i) → y ∈ C
 
-/-- **Positive certificates are transversals of the difference sets.** -/
 theorem certifies_iff (Γ C : Set (∀ i, X i)) (T : Set ι) (x : ∀ i, X i) :
     Certifies Γ C T x ↔ ∀ y ∈ Γ, y ∉ C → (Δ x y ∩ T).Nonempty := by
   constructor

@@ -3,11 +3,10 @@ import CascadeMemory.Observation.Coverage.DetectionLimit
 /-!
 # A null reading applied to a named bearer
 
-What a null reading excludes is fixed by its field of regard, the points it covers: where the observer stood, which way
-they faced and how long they looked.  To exclude it of a named bearer one must know which point that
-bearer occupies, and for a face or side of it also how it is turned relative to a supplied frame.  With
-a positive detection limit and at least one possible placement, the null settles that the bearer is below the limit exactly
-when every possible placement is covered.
+A situation is a history together with a placement `p` of the bearer, which fixes the point `at_ p` observed: `p` is its
+place, or a place with an orientation when the question concerns a side.  With a positive detection limit and at least
+one possible placement, the null reading settles that the quantity at the bearer is below the limit exactly when every
+possible placement is covered (`placed_determined_iff`).
 -/
 
 set_option autoImplicit false
@@ -15,8 +14,6 @@ set_option autoImplicit false
 namespace Cascade.Observation.Coverage
 open Cascade.Answer
 
-/-- The situations are pairs of a history and a placement `p`, which with the frame fixes the point `at_ p` observed: `p`
-is the bearer's place, or a place with an orientation when the question concerns a side. -/
 theorem placed_determined_iff {X V P : Type} [LinearOrder V] [Zero V] {C : Set X} {θ : V} (h0 : 0 < θ) (at_ : P → X)
     {S : Set P} (hS : S.Nonempty) :
     Field.Determined {s : (X → V) × P | s.1 ∈ NotDetected C θ ∧ s.2 ∈ S} (fun s => s.1 (at_ s.2) < θ) True ↔

@@ -4,8 +4,9 @@ import CascadeMemory.ChoiceSystem.Predecessor.Limits
 # Commutation with descending sequences
 
 If at every state of `L` the predecessor commutes with the intersection of every antitone sequence of
-sets, then `V = L`.  On `ℕ`, with every state a self-loop and `0` also stepping everywhere, `V = L`
-although this condition and the finite-witness condition both fail at `0`.
+sets, then `V = L` (`V_eq_L_of_chain`).  On `ℕ`, with every state a self-loop and `0` also stepping
+everywhere, `V = L` although this condition and the finite-witness condition both fail at `0`
+(`chain_not_necessary`, `not_fw`).
 -/
 
 set_option autoImplicit false

@@ -4,11 +4,11 @@ import CascadeMemory.Inquiry.WarrantedDates.ObservableForgetting
 /-!
 # Forgetting under finer and coarser observations
 
-If a report is never needed after any consistent learning about `O`, it is never needed after
-one about an observation that `O` determines.  For an observation separating all the histories in
-play, the criterion is the pair condition over arbitrary learnings.  The converse of the first
-fails, even for two observations that both settle the judged condition at every history: what is
-safe to forget is not determined by which histories are resolved.
+If a report is never needed after any consistent learning about `O`, it is never needed after one about an observation
+that `O` determines (`never_needed_of_coarser`).  For an observation separating all the histories in play, the criterion
+is the pair condition over arbitrary learnings (`never_needed_iff_of_injOn`).  The converse of the first fails, even for
+two observations that both settle the judged condition at every history: what is safe to forget is not determined by
+which histories are resolved (`same_resolution_different_forgetting`).
 -/
 
 set_option autoImplicit false
@@ -45,9 +45,6 @@ theorem never_needed_iff_of_injOn {HK HKr : Set Η} {O : Η → α} (hO : Set.In
   refine ⟨fun hs L => ?_, fun hs A => hs _⟩
   exact never_needed_of_coarser (O' := id) (fun _ h₁ _ h₂ he => hO h₁ h₂ he) hs L
 
-/-- Retained histories `0, 1`, history `2` admitted by withdrawal, condition `h = 1`.  Reading the
-history exactly and reading only whether the condition holds both settle the condition everywhere;
-the report is safe to forget under the second reading and not under the first. -/
 theorem same_resolution_different_forgetting :
     let HK : Set (Fin 3) := {0, 1}
     let HKr : Set (Fin 3) := Set.univ

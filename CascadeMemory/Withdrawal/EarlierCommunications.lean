@@ -4,18 +4,12 @@ import CascadeMemory.Withdrawal.Exclusion
 /-!
 # Earlier communications that a withdrawal undoes
 
-A communication is a view of the account at a moment: it makes several claims, each a set of situations said to
-contain the actual one, on the grounds that then stood. Withdrawing grounds undoes those of its claims that were
-warranted then and are not warranted without them; they are the claims each of whose least warrants meets the
-withdrawal (`mem_undone_iff`). A ground may be a premise or a report. In both cases withdrawing `g` undoes a claim
-exactly when `g` lies in every support then held (`mem_undone_premise_iff`, `mem_undone_report_iff`), but the tests
-differ: a report that carries two premises can lie in every support when neither premise does (`report_undoes_more`).
-
-The test is on the stock of that moment. Whether a claim is warranted now, by grounds admitted since, is the same
-question about the present stock. For replies in an edit history, a reply was only apparently warranted when taking out
-the assertions now held invalid undoes its claim (`Histories.Edits.OnlyApparentlyWarranted`). Which other questions
-lose their one answer because an excluded answer is possible again is `Reopening.raisedBy_iff`. What standing a
-communication keeps beyond having been warranted, or only apparently warranted, when it was made stays open.
+A communication makes several claims at a moment, each a set of situations said to contain the actual one, on the
+grounds in the stock of that moment. Withdrawing grounds undoes those of its claims that were warranted then and are not
+warranted without them; they are the claims each of whose least warrants meets the withdrawal (`mem_undone_iff`). A
+ground may be a premise or a report. In both cases withdrawing `g` undoes a claim exactly when `g` lies in every support
+then held (`mem_undone_premise_iff`, `mem_undone_report_iff`), but the tests differ: a report that carries two premises
+can lie in every support when neither premise does (`report_undoes_more`).
 -/
 
 set_option autoImplicit false
@@ -69,12 +63,10 @@ theorem mem_undone_report_iff {J : JInquiry M G} (hs : (stock v.moment).Finite) 
       c ∈ v.claims ∧ Inquiry.Revision.Justification.fam J (stock v.moment) ⊆ c ∧
         ∀ S ⊆ stock v.moment, Inquiry.Revision.Justification.fam J S ⊆ c →
           (∀ R ⊂ S, ¬ Inquiry.Revision.Justification.fam J R ⊆ c) → g ∈ S := by
-  rw [mem_undone_iff (fun _ _ h _ => in_mono h) (minComplete_of_finite _ hs)]
+  rw [mem_undone_iff (fun _ _ h _ ht => Inquiry.Revision.Justification.Derives.mono ht h) (minComplete_of_finite _ hs)]
   simp only [Set.inter_singleton_nonempty, Grounds, IsGround, Set.mem_ofPred_eq, and_imp]
   rfl
 
-/-- A report `0` justifies two premises, `1` and `2`, either of which warrants the claim: withdrawing the report
-undoes it, and withdrawing either premise from those in force does not. -/
 theorem report_undoes_more : ∃ (J : JInquiry Bool (Fin 3)) (v : Communication Unit Bool) (c : Set Bool),
     c ∈ undone J.base J.content (fun D => {t | In J D t}) (fun _ => {0}) v {0} ∧
       ∀ g, c ∉ undone J.base J.content id (fun _ => {t | In J {0} t}) v {g} := by

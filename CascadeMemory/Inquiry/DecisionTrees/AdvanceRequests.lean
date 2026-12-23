@@ -1,17 +1,17 @@
 import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 
 /-!
-A family of requests is known in advance. The input consists of freely variable
-Boolean readings. Each request asks whether every reading in its checklist passes.
+# Probing before a request is named
 
-A first decision tree sees the readings through individual probes. At a leaf it
-returns a continuation for each possible request. After the request is named,
-that continuation may make more probes of the same unchanged readings. Both
-stages can adapt to what they have seen. We count probes with multiplicity,
-allow unrestricted memory, and charge nothing for choosing or storing a tree. The
-trees are those of `BoundedDisturbance.Tree`, asked of an input that is its own reading.
+A family of requests is known in advance. The input consists of freely variable Boolean readings, and each request asks
+whether every reading in its checklist passes. A first decision tree probes the readings and returns at each leaf a
+continuation for each possible request, which may make more probes of the same unchanged readings once the request is
+named. Both stages are adaptive, and probes are counted with multiplicity. The trees are those of
+`BoundedDisturbance.Tree`, asked of an input that is its own reading.
 
-The theorem `feasible_iff` characterizes the feasible pairs of budgets.
+The budgets `p` before and `b` after the request are feasible iff some set of at most `p` readings leaves at most `b`
+entries of each checklist unread (`feasible_iff`); reading that set and then the missing entries suffices
+(`sufficient`).
 -/
 
 namespace Cascade.Inquiry.DecisionTrees.AdvanceRequests
@@ -23,6 +23,8 @@ variable {V A Q : Type}
 
 abbrev Plan (V Q : Type) := Tree V Bool (Q → Tree V Bool Bool)
 
+/-- On every input the plan makes at most `p` probes before the request and at most `b` after it,
+and answers rightly. -/
 def Works (S : Q → Finset V) (p b : ℕ) (t : Plan V Q) : Prop :=
   ∀ x : V → Bool, (t.path id x).length ≤ p ∧
     ∀ q : Q, ((t.run id x q).path id x).length ≤ b ∧
@@ -30,8 +32,6 @@ def Works (S : Q → Finset V) (p b : ℕ) (t : Plan V Q) : Prop :=
 
 variable [DecidableEq V]
 
-/-- Missing even one required reading on the all-pass run allows an
-indistinguishable input with a different answer. -/
 theorem necessary {S : Q → Finset V} {p b : ℕ} {t : Plan V Q} (h : Works S p b t) :
     ∃ P : Finset V, P.card ≤ p ∧ ∀ q, (S q \ P).card ≤ b := by
   let x : V → Bool := fun _ => true
@@ -58,8 +58,7 @@ theorem necessary {S : Q → Finset V} {p b : ℕ} {t : Plan V Q} (h : Works S p
   exact (Finset.card_le_card sub).trans
     ((List.toFinset_card_le _).trans ((h x).2 q).1)
 
-/-- A fixed list of probes, followed by a function of the observed values.
-Unobserved positions are filled with false. -/
+/-- A fixed list of probes, followed by a function of the observed values, with `false` at unobserved positions. -/
 def scan : List V → ((V → Bool) → A) → Tree V Bool A
   | [], k => .done (k (fun _ => false))
   | i :: rest, k =>
@@ -81,13 +80,12 @@ theorem scan_run (l : List V) (k : (V → Bool) → A) (x : V → Bool) :
     funext j
     by_cases e : j = i <;> simp [e]
 
-/-- Read P in advance. After q arrives, read exactly the missing entries. -/
+/-- Read `P` in advance and, once `q` is named, exactly the missing entries of `S q`. -/
 def prepare (enumerate : Finset V → List V) (S : Q → Finset V) (P : Finset V) : Plan V Q :=
   scan (enumerate P) fun y q =>
     scan (enumerate (S q \ P)) fun z =>
       decide (∀ v ∈ S q, (if v ∈ P then y v else z v) = true)
 
-/-- Any enumeration that lists precisely the members once suffices. -/
 theorem sufficient (enumerate : Finset V → List V)
     (size : ∀ F, (enumerate F).length = F.card)
     (mem : ∀ F v, v ∈ enumerate F ↔ v ∈ F)
@@ -107,8 +105,6 @@ theorem sufficient (enumerate : Finset V → List V)
   intro hv
   by_cases e : v ∈ P <;> simp [hv, e]
 
-/-- Adaptive deterministic strategies and fixed advance sets have the
-same feasible worst-case budgets for this entire class of requests. -/
 theorem feasible_iff (S : Q → Finset V) (p b : ℕ) :
     (∃ t : Plan V Q, Works S p b t) ↔
       ∃ P : Finset V, P.card ≤ p ∧ ∀ q, (S q \ P).card ≤ b := by
@@ -116,7 +112,7 @@ theorem feasible_iff (S : Q → Finset V) (p b : ℕ) :
   · rintro ⟨t, ht⟩
     exact necessary ht
   · rintro ⟨P, hp, hb⟩
-    -- Existence needs no preferred ordering. Execution can use any supplied one.
+    -- any enumeration of the finite sets serves
     exact ⟨prepare Finset.toList S P, sufficient Finset.toList
       (by intro F; simp) (by intro F v; simp) hp hb⟩
 

@@ -11,9 +11,11 @@ kind has two observers (`suffices_le_one_iff`).
 
 The criterion concerns the whole family of observers and is not inherited by sub-families: a further observer who
 watches all three kinds removes the circuit of `Examples.ThreeRecords`
-(`PossibleRecords.Examples.possiblePairsSuffice_triangle_with_witness`), and the first three keep it.  For
-`k ≥ 2`, every failing group of records contains a failing one of at most `k` exactly when no finite sub-family has a circuit longer than
-`k` (`hellyWitness_iff`).
+(`PossibleRecords.Examples.possiblePairsSuffice_triangle_with_witness`).  For `k ≥ 2`, every failing group of records
+contains a failing one of at most `k` exactly when no finite sub-family has a circuit longer than `k`
+(`hellyWitness_iff`).
+
+`RecordsWithin` is needed in `pairwise_suffices_iff_circuit` (`Examples.within_needed`).
 -/
 
 set_option autoImplicit false
@@ -30,8 +32,6 @@ private theorem proj_eq_of_sublist {P : L → Prop} [DecidablePred P] {l w : Lis
     have := (mem_proj P).1 hx
     exact (mem_proj P).2 ⟨hP x this.1 this.2, this.2⟩).length_le).symm
 
-/-- On a circuit longer than `k` short records without repetition agree in groups of `k` and have no common
-history. -/
 private theorem Circuit.short_records {n k : ℕ} {c : ZMod n → L} (h : Circuit A n c) (hk : 2 ≤ k)
     (hn : k < n) : ∃ u : ι → List L, {x | ∃ i, x ∈ u i}.Finite ∧ (∀ i, (u i).Nodup ∧ (u i).length ≤ 2) ∧
       (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) ∧ ¬ HasCommonHistory A u Set.univ := by
@@ -112,9 +112,6 @@ private theorem Circuit.short_records {n k : ℕ} {c : ZMod n → L} (h : Circui
     rw [hw i trivial]
     refine ⟨[c (e i)], ?_, ?_, ?_, ?_⟩ <;> simp [proj, h1, h2, hne]
 
-/-- For `k ≥ 2` the following are equivalent: agreement in groups of `k` always gives a common history when
-finitely many kinds occur; it does for records of at most two occurrences, without repetition; no circuit is
-longer than `k`. -/
 theorem locally_common_suffices_tfae {k : ℕ} (hk : 2 ≤ k) : List.TFAE [
     ∀ u : ι → List L, {x | ∃ i, x ∈ u i}.Finite → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
       HasCommonHistory A u Set.univ,
@@ -164,8 +161,6 @@ theorem locally_common_suffices_tfae {k : ℕ} (hk : 2 ≤ k) : List.TFAE [
       _ = u i := proj_of_all _ fun x hx => (hs x ⟨_, hx⟩).1 (hu _ x hx)
   tfae_finish
 
-/-- Records of watched kinds always have a common history, if finitely many kinds occur, exactly when no kind has
-two observers; agreement in groups of `k ≤ 1` adds nothing. -/
 theorem suffices_le_one_iff {k : ℕ} (hk : k ≤ 1) :
     (∀ u, RecordsWithin A u → {x | ∃ i, x ∈ u i}.Finite →
       (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) → HasCommonHistory A u Set.univ) ↔
@@ -233,8 +228,6 @@ theorem hellyWitness_iff {k : ℕ} (hk : 2 ≤ k) :
         Set.mem_iUnion.2 ⟨i, hx⟩
     · exact (res u S T).2 (hcon _ (Finset.map_subtype_subset T) (by simpa using hT))
 
-/-- `RecordsWithin` is needed in `pairwise_suffices_iff_circuit`: one observer watches nothing and has a record all
-the same, which agrees with itself on what they watch. -/
 theorem Examples.within_needed : (∀ n ≥ 3, ¬ ∃ c, Circuit (fun _ _ : Unit => False) n c) ∧
     PairwiseAgree (fun _ _ : Unit => False) (fun _ => [()]) ∧
     ¬ HasCommonHistory (fun _ _ : Unit => False) (fun _ => [()]) Set.univ :=

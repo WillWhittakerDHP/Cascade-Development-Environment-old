@@ -7,7 +7,8 @@ import CascadeMemory.Quantities.ThresholdFacts
 The facts `t i ≤ x` are supplied by an interval: those in `K` are known, those in `O` are open, and the others are known
 not to hold.  The implications from each higher threshold to the lower ones are the constraints.  If the thresholds
 strictly increase, are finitely many and leave some value below them, the family is that of the values compatible with
-the supply (`thresholdSupply_eq`).  So every question about the facts has the same answers over both (`Answer.Field.comp`).
+the supply (`thresholdSupply_eq`).  So every question about the facts has the same answers over both
+(`Answer.Field.comp`).
 Without the constraints the family can contain patterns that no value has (`band_independent_spurious`).
 -/
 
@@ -68,7 +69,8 @@ theorem thresholdSupply_nonempty_iff : (thresholdSupply base K O).Nonempty ↔ �
   · rintro ⟨J, hJ⟩ j hj i hij
     obtain ⟨b, hb, hK, hO, -⟩ := mem_thresholdSupply_iff.1 hJ
     exact hO i (hb hij (hK j hj))
-  · exact fun h => ⟨_, mem_thresholdSupply_iff.2 ⟨fun i => ∃ j ∈ K, i ≤ j, fun i i' h ⟨j, hj, h'⟩ => ⟨j, hj, h.trans h'⟩,
-      fun i hi => ⟨i, hi, le_rfl⟩, fun i ⟨j, hj, hij⟩ => h j hj i hij, rfl⟩⟩
+  · exact fun h => ⟨_, mem_thresholdSupply_iff.2 ⟨fun i => ∃ j ∈ K, i ≤ j,
+      fun i i' h ⟨j, hj, h'⟩ => ⟨j, hj, h.trans h'⟩, fun i hi => ⟨i, hi, le_rfl⟩,
+      fun i ⟨j, hj, hij⟩ => h j hj i hij, rfl⟩⟩
 
 end Cascade.Quantities

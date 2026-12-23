@@ -6,35 +6,21 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Pi
 
 /-!
-# Investigator's response to the critic: the algebra of organization, and a native bridge for designation
+# The algebra of links and groupings, and a native bridge for designation
 
-**B3-A07 research module on locked N-r2.**  Nothing here is adopted.
+For undirected links among three parts:
 
-The critic's strongest contribution is a class-relative irreducibility theorem: identity among three handles,
-with merge and common refinement, is not distributive, so no injective encoding into a distributive lattice
-(for instance, Boolean existence coordinates with pointwise operations) carries those operations
-(`Presentations.Counterexamples.no_distributive_encoding`).  The critic asked what the operations of
-the **organization** kind are, and whether its algebra differs from both identity's and existence's.
-This module answers for one fragment.
+* sets of links with union and intersection are Boolean coordinates with pointwise operations (`links_boolean`);
+* the grouping of parts into connected wholes (`comp`) is an identification of parts (`comp_eqv`), and every
+  identification is the grouping of some links (`comp_surjective`);
+* grouping carries union to the merge of identifications (`comp_join`) and does not carry intersection to their common
+  refinement (`comp_not_meet`).  Merge and common refinement have no injective encoding into a distributive lattice
+  (`Presentations.Counterexamples.no_distributive_encoding`).
 
-1. **Organization splits into two layers with different algebras.**  A *link layer* (which potential links
-   between three parts exist) with union and intersection is a Boolean algebra: it is existence-shaped, an
-   existence attribution on potential links, and encodes into Boolean coordinates with its operations
-   (`links_boolean`).  A *grouping layer* (which parts belong to one connected whole) is an identification of
-   parts and inherits identity's non-distributivity
-   (`Presentations.Counterexamples.identity_not_existence_shaped`).
-2. **Connectivity couples the layers by a join-homomorphism that is not a meet-homomorphism.**  The grouping of a
-   union of links is the merge-closure of the groupings (`comp_join`); the grouping of a common sub-arrangement is
-   not the common refinement of the groupings (`comp_not_meet`); every grouping is realized by some links
-   (`comp_surjective`).  On this fragment the distinctive structure of organization is not a third primitive
-   algebra but an **operation-preserving map from an existence-shaped kind onto an identity-shaped kind** that
-   preserves adding and loses refining.
-3. **A native bridge for designation** (`toWorld_admissible`, `toWorld_forgets_absent_designation`,
-   `native_ref_is_inner`).  For one description with candidates `0`, `1` and *nothing*, every dual-domain case
-   maps to an admissible N-r2 world whose reference is the inner restriction of designation; designating an
-   absent candidate and designating nothing give the same native world; and every admissible native world's
-   reference is the inner restriction of some designation.  This replaces the earlier analogy with a theorem for
-   this input; it is not a general translation of N-r2 inputs.
+For the input `I1`, with one description and the candidates `0`, `1` and nothing, every dual-domain case gives an
+admissible native world whose reference is the inner restriction of designation (`toWorld_admissible`).  Designating
+an absent candidate `0` and designating nothing give the same native world (`toWorld_forgets_absent_designation`), and
+the reference of every admissible native world is the inner restriction of some designation (`native_ref_is_inner`).
 -/
 
 set_option autoImplicit false
@@ -42,7 +28,8 @@ set_option autoImplicit false
 namespace Cascade.Reference.Identity.OrganizationAlgebra
 
 open Cascade Cascade.Answer Cascade.Family
-open Designation.Change Kinds.DegreesOfFreedom Kinds.Existence Presentations.DependentCarrier Presentations.Counterexamples
+open Designation.Change Kinds.DegreesOfFreedom Kinds.Existence
+open Presentations.DependentCarrier Presentations.Counterexamples
 
 /-! ## Links and groupings of three parts -/
 
@@ -61,12 +48,7 @@ def adj (E : Links) (i j : Fin 3) : Bool :=
   | none => false
   | some e => E e
 
-/-- The grouping into connected wholes.  Read as an account of organization, it takes an existence layer (which links
-there are) onto an identity layer (which parts are one whole), keeping union as merge and losing common refinement, and
-the later operations decide which layer must be kept: the grouping if links are only added
-(`Dynamics.FutureEquivalence.EdgeDeletion.additions_future_eq`), all the links if named ones may be deleted
-(`Dynamics.FutureEquivalence.EdgeDeletion.future_eq_iff`).  This is a way of describing undirected links among fixed
-labelled parts under these operations, not a theorem about organization. -/
+/-- The grouping into connected wholes: whether two parts are joined by a path of links. -/
 def comp (E : Links) : Kinds.DegreesOfFreedom.Flags := fun i j =>
   decide (i = j) || adj E i j || (adj E i 0 && adj E 0 j) || (adj E i 1 && adj E 1 j) || (adj E i 2 && adj E 2 j)
 
@@ -74,25 +56,18 @@ def comp (E : Links) : Kinds.DegreesOfFreedom.Flags := fun i j =>
 def lor (E F : Links) : Links := fun e => E e || F e
 def land (E F : Links) : Links := fun e => E e && F e
 
-/-- **The link layer is existence-shaped**: link sets with union and intersection are Boolean coordinates with
-pointwise operations (the identity encoding is injective and carries both operations). -/
 theorem links_boolean :
     Function.Injective (fun E : Links => E) ∧ (∀ E F : Links, lor E F = E ⊔ F) ∧ ∀ E F : Links, land E F = E ⊓ F :=
   ⟨fun _ _ h => h, fun _ _ => rfl, fun _ _ => rfl⟩
 
-/-- Every grouping is an identification. -/
 theorem comp_eqv : ∀ E : Links, isEqv (comp E) := by decide
 
-/-- **Connectivity carries union to merge-closure.** -/
 theorem comp_join : ∀ E F : Links, comp (lor E F) = joinF (comp E) (comp F) := by decide
 
-/-- **Connectivity does not carry intersection to common refinement.**  Links `{01, 12}` and `{02}` each group all
-three parts or `0` with `2`; their common links are none, which groups nothing. -/
 theorem comp_not_meet : ∃ E F : Links, comp (land E F) ≠ meetF (comp E) (comp F) :=
   ⟨![true, false, true], ![false, true, false], by decide⟩
 
 set_option maxRecDepth 100000 in
-/-- **Every grouping is realized by some links.** -/
 theorem comp_surjective : ∀ R : Kinds.DegreesOfFreedom.Flags, isEqv R → ∃ E : Links, comp E = R := by
   intro R hR
   refine ⟨![R 0 1, R 0 2, R 1 2], ?_⟩
@@ -118,7 +93,6 @@ def toWorld (w : DualCase (Fin 2)) : World where
 theorem innerRef_ex (w : DualCase (Fin 2)) {c : Fin 2} (h : innerRef w = some c) : w.ex c = «true» :=
   toRefCase_lawful w c h
 
-/-- **Every dual-domain case gives an admissible native world.** -/
 theorem toWorld_admissible (A : Reference.Atoms) (w : DualCase (Fin 2)) : Reference.AdmissibleA A I1 (toWorld w) := by
   refine ⟨fun d => ?_, fun d b hd hr => ?_, fun c hc => by simp [I1] at hc, fun r hr => by simp [I1] at hr⟩
   · by_cases h0 : d = 0
@@ -139,12 +113,10 @@ theorem toWorld_admissible (A : Reference.Atoms) (w : DualCase (Fin 2)) : Refere
       subst hr
       simp [toWorld, c.isLt, innerRef_ex w h]
 
-/-- **Designating an absent candidate and designating nothing give the same native world.** -/
 theorem toWorld_forgets_absent_designation (w : DualCase (Fin 2)) (h0 : w.ex 0 = false) :
     toWorld { w with desig := some 0 } = toWorld { w with desig := none } := by
-  simp [toWorld, innerRef, h0]
+  simp [toWorld, innerRef, Option.filter, h0]
 
-/-- **Every admissible native world's reference is the inner restriction of some designation.** -/
 theorem native_ref_is_inner (A : Reference.Atoms) (W : World) (hW : Reference.AdmissibleA A I1 W) :
     ∃ w : DualCase (Fin 2), (toWorld w).ref 0 = W.ref 0 ∧ ∀ b < 2, (toWorld w).ex b = W.ex b := by
   have hdom := hW.dom 0

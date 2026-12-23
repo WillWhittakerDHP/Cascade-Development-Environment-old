@@ -1,29 +1,18 @@
 import Cascade.Answer.Field
 
 /-!
-# Cascade.Listed.Expansion — when listing more bearers leaves a "none" answer alone
+# When listing more bearers leaves a "none" answer alone
 
-Recovered from the Governor's dependency crosswalk for Gen 9 Book II (row "register growth") and the Gen 9
-declarations `CascadeGen9.BookII.Relations.Extends`, `Examples.register_expansion_control`,
-`CascadeGen9.BookI.Revision.expansion_preserves_of_closed`.  Gen 9 had two expansions and no theorem relating
-them: enlarging the family of accounts (Book I), and enlarging the list of bearers while the accounts stay
-fixed (Book II).  The crosswalk asked that register growth be reconciled with the Book II verdicts; the
-reconciliation was closed by a remark.  Gen 9 proved only the adverse control: a "has no successor" answer goes
-from settled to open when one unlisted successor is added.
+"`x` has no successor" is read on the listed bearers, over a family of situations that stays fixed while the listing
+grows.
 
-The missing positive statement, for a relation read on listed bearers:
-
-* `no_successor_iff` — if the larger listing extends the smaller one along `e`, and in every situation of the
-  family every successor of `e x` in the larger listing is the image of a listed bearer (**no unlisted
-  successor**), then "x has no successor" has the same truth value in both listings, situation by situation.
-* `field_eq` — hence the same answer field over the family (Version N's `Field.congr`).
-* `Examples.UnlistedSuccessor.reopens` — without the premise the answer can go from determined to
-  underdetermined (the Gen 9 control, over N's field).
-* `closed_necessary` — and the premise is exactly what is needed: if the two readings agree in a situation
-  where the small listing shows no successor, there is no unlisted successor there.
-
-The premise is a closed-register premise about one bearer and one relation, not about the whole listing.
-`TwoGrowths.lean` relates this expansion to the enlargement of the family.
+* `no_successor_iff`: if the larger listing extends the smaller one along `e`, and in a situation every successor of
+  `e x` in the larger listing is the image of a listed bearer (no unlisted successor), then the sentence has the same
+  truth value in both listings there.  If this holds in every situation of the family, the answer field is the same
+  (`field_eq`).
+* `Examples.UnlistedSuccessor.reopens`: without the premise the answer can go from determined to underdetermined.
+* `closed_necessary`: where the smaller listing shows no successor and the two readings agree, there is no unlisted
+  successor.
 -/
 
 namespace Cascade.Listed.Expansion
@@ -31,7 +20,7 @@ open Cascade.Answer
 
 variable {S B B' : Type}
 
-/-- The larger listing agrees with the smaller on listed bearers (Gen 9 `Extends`, relation part). -/
+/-- The larger listing agrees with the smaller on listed bearers. -/
 def Extends (r : S → B → B → Prop) (r' : S → B' → B' → Prop) (e : B → B') : Prop :=
   ∀ s x y, r' s (e x) (e y) ↔ r s x y
 
@@ -47,18 +36,16 @@ theorem no_successor_iff {r : S → B → B → Prop} {r' : S → B' → B' → 
     obtain ⟨y, rfl⟩ := hc y' hy'
     exact h y ((he s x y).1 hy')
 
-/-- **With no unlisted successor on the family, the "none" answer has the same field in both listings.** -/
 theorem field_eq {r : S → B → B → Prop} {r' : S → B' → B' → Prop} {e : B → B'} (he : Extends r r' e) {x : B}
     {Γ : Set S} (hc : ∀ s ∈ Γ, NoUnlisted r' e x s) :
     Field Γ (fun s => ∀ y', ¬ r' s (e x) y') = Field Γ (fun s => ∀ y, ¬ r s x y) :=
   Field.congr fun s hs => propext (no_successor_iff he (hc s hs))
 
-/-- The premise is necessary where the small listing shows none. -/
 theorem closed_necessary {r : S → B → B → Prop} {r' : S → B' → B' → Prop} {e : B → B'} {x : B} {s : S}
     (hsmall : ∀ y, ¬ r s x y) (hagree : (∀ y', ¬ r' s (e x) y') ↔ ∀ y, ¬ r s x y) : NoUnlisted r' e x s :=
   fun y' hy' => absurd hy' (hagree.2 hsmall y')
 
-/-! ## The adverse control -/
+/-! ## An unlisted successor reopens the question -/
 
 namespace Examples.UnlistedSuccessor
 
@@ -71,7 +58,6 @@ def e : Unit → Bool := fun _ => false
 theorem extends_ : Extends r r' e := fun s _ _ =>
   ⟨fun h => Bool.noConfusion h.2.2, fun h => h.elim⟩
 
-/-- **Settled before, open after.** -/
 theorem reopens :
     Field.Determined (Set.univ : Set Bool) (fun s => ∀ y, ¬ r s () y) True ∧
       Field.Underdetermined (Set.univ : Set Bool) (fun s => ∀ y', ¬ r' s (e ()) y') := by

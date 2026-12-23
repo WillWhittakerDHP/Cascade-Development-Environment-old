@@ -5,11 +5,9 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 
 As in Hunter and Delgrande's account of actions and observations, the actions fix every change and only reports can
 be wrong. Reports are taken from the most reliable down, and each is kept if some run that follows the actions makes
-it true along with those already kept. No cost of change is compared with a cost of error: a change that is not the
-effect of an action is never an explanation, and every report is kept iff one run following the actions makes them all
-true. These are the best runs of the ranked model whose law forbids every step but the action's and where each report
-costs more than all less reliable ones together. A ranking of initial states, which would choose among these runs, is
-left out.
+it true along with those already kept. The runs so selected are the best runs of the ranked model whose law forbids
+every step but the action's (`actionLaw`) and where report `j` costs `2 ^ j`, more than all less reliable ones together
+(`mem_best_actionLaw_iff`).
 -/
 
 set_option autoImplicit false
@@ -32,7 +30,6 @@ theorem stepCost_actionLaw (f : Fin n → W → W) (h : Run W n) :
     obtain ⟨i, hi⟩ := H
     exact ENat.sum_eq_top.2 ⟨i, mem_univ i, if_neg hi⟩
 
-/-- Report `j` is the more reliable the larger `j`; the right side mentions no cost. -/
 theorem mem_best_actionLaw_iff [Nonempty W] (f : Fin n → W → W) (t : Fin m → Fin (n + 1)) (φ : Fin m → Set W)
     (h : Run W n) :
     h ∈ best (actionLaw f) (fun j => ⟨t j, φ j, ((2 ^ (j : ℕ) : ℕ) : ℕ∞)⟩) ↔
@@ -88,5 +85,16 @@ theorem mem_best_actionLaw_iff [Nonempty W] (f : Fin n → W → W) (t : Fin m �
       obtain ⟨j, h1, h2, h3⟩ := (hlt h h').1 (not_le.1 hn)
       exact h2 ((hg j).2 ⟨h', H', h3, h1⟩)
     · rw [hT h' H']; exact le_top
+
+theorem every_report_kept_iff [Nonempty W] (f : Fin n → W → W) (t : Fin m → Fin (n + 1)) (φ : Fin m → Set W) :
+    (∀ h ∈ best (actionLaw f) (fun j => ⟨t j, φ j, ((2 ^ (j : ℕ) : ℕ) : ℕ∞)⟩), ∀ j, h (t j) ∈ φ j) ↔
+      ∃ h : Run W n, (∀ i, h i.succ = f i (h i.castSucc)) ∧ ∀ j, h (t j) ∈ φ j := by
+  constructor
+  · intro H
+    obtain ⟨h, hh⟩ := ciInf_mem (rank (actionLaw f) fun j => ⟨t j, φ j, ((2 ^ (j : ℕ) : ℕ) : ℕ∞)⟩)
+    have hb : h ∈ best (actionLaw f) (fun j => ⟨t j, φ j, ((2 ^ (j : ℕ) : ℕ) : ℕ∞)⟩) := fun h' => hh ▸ iInf_le _ h'
+    exact ⟨h, ((mem_best_actionLaw_iff f t φ h).1 hb).1, H h hb⟩
+  · rintro ⟨h', H', hj⟩ h hb j
+    exact (((mem_best_actionLaw_iff f t φ h).1 hb).2 j).2 ⟨h', H', fun k _ _ => hj k, hj j⟩
 
 end Cascade.RankedRuns

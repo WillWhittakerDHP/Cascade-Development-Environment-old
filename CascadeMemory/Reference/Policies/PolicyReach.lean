@@ -9,16 +9,8 @@ A policy is a way of accepting an answer (`accepted`): `record` accepts any, `if
 (`reportHolds_iff_accepted`).  With another presupposition `κ` in place of denotation the same three acceptances give a
 statement with a scope `κ` of application, and each is a constraint of the language (`require_scoped`).
 
-The force of guidance is no fourth way.  That something is required, recommended or permitted does not say that it was
-done, so guidance is recorded, and whether it was followed is the question `⟨κ, φ⟩`, *inapplicable* outside the scope.
-Forces differ in what they make of the answer *no*, a breach only for a requirement, as in
-`Cascade.DutyAssignment.Services.PumpDuties.Readings`; the admitted family is the same for all three.
-
-Policies suffice to record a hypothetical premise (`record`), to grade the sources, and to withdraw one by returning it
-to `record`.  They attribute to a whole when a description denotes it.  Grading two reports of one source takes two
-source labels (`no_policy_splits_source`).  What no list of policies gives is a report that overrides another: under
-fixed policies further reports restrict the family (`added_reports`), so an answer once determined is never replaced by
-another (`no_override`).  For that an order among the reports has to change which of them are accepted.
+Under fixed policies further reports restrict the family (`added_reports`), so an answer once determined is never
+replaced by another (`no_override`).
 -/
 
 set_option autoImplicit false

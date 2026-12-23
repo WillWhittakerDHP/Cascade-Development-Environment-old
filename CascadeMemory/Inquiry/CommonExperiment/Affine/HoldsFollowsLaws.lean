@@ -4,10 +4,11 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.LinearLaws
 /-!
 # Holds and Follows as linear laws
 
-Both laws are linear with a hidden setting, and their hidden subspaces together fill the space of readings,
-so no preset course separates them.  Delivering the setting late only reorders the coordinates of the records
-of any law.  Late delivery defeats every single plan, but not two runs with the same setting, nor a
-command drawn from an atomless distribution when the setting is fixed beforehand.
+Both laws are linear with a hidden setting, and their hidden subspaces together fill the space of readings
+(`hidden_sup`).  Delivering the setting late only reorders the coordinates of the records of any law
+(`toLate_bijOn`).  Late delivery defeats every single plan (`L_not_avoids`), but not two runs with the same setting
+(`late_two_runs`), nor a command drawn from an atomless distribution when the setting is fixed beforehand
+(`late_random_command`).
 -/
 
 set_option autoImplicit false
@@ -48,8 +49,6 @@ theorem hidden_sup : holds.hidden ⊔ follows.hidden = ⊤ := by
   ext j
   fin_cases j <;> simp
 
-/-- `toLate` carries any set `A` of early records, such as those of one law, one-to-one onto the late
-records with the same setting, command and reply. -/
 theorem toLate_bijOn (A : Set (Hist ℝ 1)) :
     Set.BijOn toLate A {s | s.1 = ((0, 0) : ℝ × ℝ) ∧ toEarly s ∈ A} := by
   refine ⟨fun r hr => ⟨rfl, hr⟩, fun r _ s _ h => congrArg toEarly h, ?_⟩
@@ -58,8 +57,6 @@ theorem toLate_bijOn (A : Set (Hist ℝ 1)) :
   subst hz
   exact ⟨_, hA, rfl⟩
 
-/-- Although `L_not_avoids`, the commands `0` and `1` separate the late pair in two runs that start from the
-same setting `b`: Holds then replies twice alike. -/
 theorem late_two_runs : AvoidsInRuns (Fin 2) {0, 1} fun (b : ℝ) r => L r ∧ r.2.2.1 = b := by
   refine ⟨![((), fun _ => ⟨0, by simp⟩), ((), fun _ => ⟨1, by simp⟩)], fun b => ?_⟩
   by_cases hb : b = 0
@@ -72,9 +69,6 @@ theorem late_two_runs : AvoidsInRuns (Fin 2) {0, 1} fun (b : ℝ) r => L r ∧ r
     change u = 0 at hu
     simp_all
 
-/-- Although `L_not_avoids`, a command drawn from `μ` against a setting `b` fixed beforehand fails only with
-probability `μ {b}`: zero if `μ` has no atoms, and at most half the time for a fair coin on
-`{0, 1}`. A setting chosen after the command defeats every command. -/
 theorem late_random_command (μ : MeasureTheory.Measure ℝ) :
     (∀ b, μ {u | ∃ y, L ((0, 0), u, (b, y))} = μ {b}) ∧ ∀ u, ∃ b y, L ((0, 0), u, (b, y)) := by
   refine ⟨fun b => congrArg μ (Set.ext fun u => ⟨?_, ?_⟩), fun u => ⟨u, u, rfl, rfl, rfl⟩⟩

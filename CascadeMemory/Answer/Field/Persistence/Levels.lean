@@ -1,25 +1,18 @@
 import Mathlib
 
 /-!
-# Persistence collapses the three levels of agreement
+# Agreement of costs, minimisers and answers under added costs
 
 A type `H` of histories, a cost `f : H → ℕ`, the minimisers `best f` and the present answer
-`ans π f = π '' best f`. A continuation is a further cost `g : H → ℕ` added to `f`.
+`ans π f = π '' best f`. A continuation is a further cost `g : H → ℕ` added to `f`; it is a function of the history
+alone.
 
-The continuations `g` model independent later reports whose added penalty does not depend on
-what came before (the penalty of the later file is a function of the history alone).  Where a later report from a
-source already charged costs nothing more, the added penalty depends on the earlier reports, and equal costs no longer
-give equal answers later; the ledger of `Reports/FaultLedger/Ledger.lean` keeps what is then needed.
-
-Results:
-* `best_persist_iff`: agreement of minimiser sets under every continuation iff the costs differ by
-  an integer constant.
+* `best_persist_iff`: for nonempty `H`, the minimiser sets agree under every continuation iff the costs differ by an
+  integer constant.
 * `ans_persist_iff`: the same for answer sets, provided every history has a history with a
   different answer (`Sep π`); `sep_needed` shows that this cannot be dropped.
-* `oneShot_best_not_const`, `oneShot_ans_not_best`: the one-shot comparisons are strictly weaker.
-
-No finiteness of `H` is needed for the two characterisations; only `Nonempty H` is used to name
-the constant.
+* `oneShot_best_not_const`, `oneShot_ans_not_best`: equal minimisers without a constant difference of the costs, and
+  equal answers with different minimisers.
 -/
 
 namespace Cascade.Answer.Field.Persistence
@@ -31,7 +24,8 @@ variable {H : Type*} {α : Type*}
 /-- Minimisers of a cost. -/
 def best (f : H → ℕ) : Set H := {h | ∀ k, f h ≤ f k}
 
-/-- Present answers: the projection of the minimisers. -/
+/-- Present answers: the projection of the minimisers.  This is the answer field `RankedRuns.Field.field` of `π` for the
+ranking `f` (`PenalizedFieldBridge.ans_eq_field`). -/
 def ans (π : H → α) (f : H → ℕ) : Set α := π '' best f
 
 /-- Every history has a history with a different answer. -/
@@ -76,7 +70,6 @@ lemma tie_best_k : k ∈ best (f + tie f f' h k) := by
   · rw [tie_o f f' hj hj']; omega
 
 omit hne in
-/-- Under `f' + tie`, only `h` or `k` can be best. -/
 lemma tie_best'_mem {j : H} (hj : j ∈ best (f' + tie f f' h k)) : j = h ∨ j = k := by
   by_contra hc
   push Not at hc
@@ -85,7 +78,6 @@ lemma tie_best'_mem {j : H} (hj : j ∈ best (f' + tie f f' h k)) : j = h ∨ j 
   omega
 
 omit hne in
-/-- Under `f + tie`, only `h` or `k` can be best. -/
 lemma tie_best_mem {j : H} (hj : j ∈ best (f + tie f f' h k)) : j = h ∨ j = k := by
   by_contra hc
   push Not at hc
@@ -93,7 +85,6 @@ lemma tie_best_mem {j : H} (hj : j ∈ best (f + tie f f' h k)) : j = h ∨ j = 
   simp only [Pi.add_apply, tie_h f f' (h := h) (k := k), tie_o f f' hc.1 hc.2] at this
   omega
 
-/-- If both `h` and `k` are best for `f' + tie`, the cost differences agree. -/
 lemma diff_of_both {hh : h ∈ best (f' + tie f f' h k)} {hk : k ∈ best (f' + tie f f' h k)} :
     (f h : ℤ) - f' h = f k - f' k := by
   have a := hh k
@@ -103,7 +94,6 @@ lemma diff_of_both {hh : h ∈ best (f' + tie f f' h k)} {hk : k ∈ best (f' + 
 
 end tie
 
-/-- A constant shift preserves the order of `f + g` against `f' + g`. -/
 lemma best_eq_of_shift {f f' : H → ℕ} (hc : ShiftEq f f') (g : H → ℕ) :
     best (f + g) = best (f' + g) := by
   obtain ⟨c, hc⟩ := hc
@@ -113,13 +103,11 @@ lemma best_eq_of_shift {f f' : H → ℕ} (hc : ShiftEq f f') (g : H → ℕ) :
   have := hc h; have := hc k
   omega
 
-/-- Constancy of the difference from pairwise equality of differences. -/
 lemma shiftEq_of_pairwise [Nonempty H] {f f' : H → ℕ}
     (hp : ∀ h k, (f h : ℤ) - f' h = f k - f' k) : ShiftEq f f' := by
   obtain ⟨h0⟩ := ‹Nonempty H›
   exact ⟨(f h0 : ℤ) - f' h0, fun h => by have := hp h h0; omega⟩
 
-/-- Minimiser sets agree under every continuation iff the costs differ by a constant. -/
 theorem best_persist_iff [Nonempty H] (f f' : H → ℕ) :
     (∀ g : H → ℕ, best (f + g) = best (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
   refine ⟨fun hg => shiftEq_of_pairwise fun h k => ?_, fun hc g => best_eq_of_shift hc g⟩
@@ -130,8 +118,6 @@ theorem best_persist_iff [Nonempty H] (f f' : H → ℕ) :
   have hk := e ▸ tie_best_k f f' hne
   exact diff_of_both f f' hne (hh := hh) (hk := hk)
 
-/-- Answer sets agree under every continuation iff the costs differ by a constant,
-provided every history has a history with a different answer. -/
 theorem ans_persist_iff [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H → ℕ) :
     (∀ g : H → ℕ, ans π (f + g) = ans π (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
   constructor
@@ -164,18 +150,14 @@ theorem ans_persist_iff [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H →
   · intro hc g
     rw [ans, ans, best_eq_of_shift hc g]
 
-/-- Minimisers exist on a finite nonempty type. -/
 lemma best_nonempty [Fintype H] [Nonempty H] (f : H → ℕ) : (best f).Nonempty := by
   obtain ⟨h, -, hh⟩ := Finset.exists_min_image Finset.univ f Finset.univ_nonempty
   exact ⟨h, fun k => hh k (Finset.mem_univ k)⟩
 
-/-- With a constant projection, answer sets always agree (finite nonempty `H`). -/
 theorem ans_persist_of_const_proj [Fintype H] [Nonempty H] (a : α) (f f' : H → ℕ) (g : H → ℕ) :
     ans (fun _ : H => a) (f + g) = ans (fun _ : H => a) (f' + g) := by
   rw [ans, ans, (best_nonempty _).image_const, (best_nonempty _).image_const]
 
-/-- **`Sep` is needed in `ans_persist_iff`.** On `Fin 2` with a constant answer, answer sets agree under
-every continuation, yet the costs `![0,1]` and `![0,2]` do not differ by a constant. -/
 theorem sep_needed :
     (∀ g : Fin 2 → ℕ, ans (fun _ : Fin 2 => ()) (![0, 1] + g) = ans (fun _ => ()) (![0, 2] + g)) ∧
       ¬ ∃ c : ℤ, ∀ h : Fin 2, ((![0, 1] : Fin 2 → ℕ) h : ℤ) = (![0, 2] : Fin 2 → ℕ) h + c := by
@@ -198,7 +180,6 @@ lemma ans_eq_image [Fintype H] [DecidableEq H] [DecidableEq α] (π : H → α) 
     ans π f = ↑((bestF f).image π) := by
   rw [ans, best_eq_bestF, Finset.coe_image]
 
-/-- Same minimisers, no constant shift: `![0,1,1]` and `![0,1,2]` on `Fin 3`. -/
 theorem oneShot_best_not_const :
     best (![0, 1, 1] : Fin 3 → ℕ) = best ![0, 1, 2] ∧
       ¬ ∃ c : ℤ, ∀ h : Fin 3, ((![0, 1, 1] : Fin 3 → ℕ) h : ℤ) = (![0, 1, 2] : Fin 3 → ℕ) h + c := by
@@ -208,8 +189,6 @@ theorem oneShot_best_not_const :
   simp at a b
   omega
 
-/-- Same answers, different minimisers: `![0,1,1]` and `![1,0,1]` on `Fin 3` with
-`π = ![true, true, false]`. -/
 theorem oneShot_ans_not_best :
     ans (![true, true, false] : Fin 3 → Bool) ![0, 1, 1] =
         ans (![true, true, false] : Fin 3 → Bool) ![1, 0, 1] ∧

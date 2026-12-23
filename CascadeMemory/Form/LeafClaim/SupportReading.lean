@@ -5,10 +5,11 @@ import CascadeMemory.Form.LeafClaim.PortionFormulas
 # What the existential support reading settles
 
 The reading "some leaf of `x` has `a`", over all features and scopes, does not determine co-occurrence on one leaf,
-laws on each leaf, counts or connections.  In a presentation with a completion, a named part without a feature
-settles that the whole lacks it exactly when every holder below the whole lies below that part.  Of the laws on single
-portions, an implication lets one permitted portion stand for any finite list as to which features occur, and an
-exclusion of two separately possible features does not.
+laws on each leaf, counts or connections (`support_not_determines`).  In a presentation with a completion, a named part
+without a feature settles that the whole lacks it exactly when every holder below the whole lies below that part
+(`named_part_settles_iff`).  Of the laws on single portions, an implication lets one permitted portion stand for any
+finite list as to which features occur (`implication_one_profile`), and an exclusion of two separately possible features
+does not (`exclusion_not_one_profile`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +40,6 @@ private theorem not_determined {R : Comp → (Fin 2 → Nat → Prop) → Prop} 
     funext fun a => funext fun x => propext (and_congr_right fun _ => h a), ← key G w o]
   exact (hQ G w hG).1 hR
 
-/-- Not determined: two features on one leaf, an implication on every leaf, two leaves with a feature, a connection. -/
 theorem support_not_determines :
     ¬ Determined OneHolder.P (fun G w => ∃ l ∈ G.leaves, OneHolder.P.den G 2 l ∧ w 0 l ∧ w 1 l) ∧
     ¬ Determined OneHolder.P (fun G w => ∀ l ∈ G.leaves, OneHolder.P.den G 2 l → w 0 l → w 1 l) ∧
@@ -68,9 +68,6 @@ theorem support_not_determines :
     exact hne ((List.mem_singleton.1 hl).trans (List.mem_singleton.1 hm).symm)
   · exact fun h => absurd ((OneHolder.P.ansB_iff Gr_completes _ _ _).2 h) (by decide)
 
-/-- In a presentation with a completion: where `c` lacks `a`, the whole `x` can always lack it too, and it must exactly
-when each holder below `x` lies below `c`.  Closing `x` so that every remaining holder below it lies below `c` settles
-both readings.  Otherwise "some leaf of `x` has `a`" and its denial "every leaf of `x` lacks `a`" are both open. -/
 theorem named_part_settles_iff {F : Type*} {P : Pres} (hP : ∃ G, P.Completes G) (a : F) (x c : Nat) :
     (∃ G w, P.Completes G ∧ ¬ Support P G w a c ∧ ¬ Support P G w a x) ∧
     ((∀ G w, P.Completes G → ¬ Support P G w a c → ¬ Support P G w a x) ↔

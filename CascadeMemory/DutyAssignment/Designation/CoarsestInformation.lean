@@ -4,10 +4,11 @@ import CascadeMemory.Inquiry.Menus.SufficientPartitions
 /-!
 # The least information for designating a carrier in advance
 
-A refinement of the information is judged on the successes alone: histories outside `L ∩ G` impose no
-condition, and could join any block.  For finitely many successes, each carried by some route, there is a
-coarsest refinement that permits a clearing designation iff any two routes that carry a common success have,
-in its fibre of `info`, a route carrying all that either carries.  In general there is none.
+A refinement of the information is judged on the successes alone, the histories in `L ∩ G`.  For finitely many
+successes, each carried by some route, there is a coarsest refinement that permits a clearing designation iff any two
+routes that carry a common success have, in its fibre of `info`, a route carrying all that either carries
+(`exists_coarsest_clearingRefinement_iff`).  With three successes, one route carrying the first two and one the last
+two, there is none (`no_coarsest_clearingRefinement`).
 -/
 
 set_option autoImplicit false
@@ -57,7 +58,6 @@ theorem exists_coarsest_clearingRefinement_iff {info : H → I} {duty : R → Se
     have hi : info y = info x := hy.elim (·.1) (·.1)
     exact ⟨hi, h'' y y.2 hi (hy.imp (·.2) (·.2))⟩
 
-/-- Three successes, one route carrying the first two and one the last two. -/
 theorem no_coarsest_clearingRefinement :
     ¬ ∃ s, IsGreatest {s | ClearingRefinement (fun _ : Fin 3 => ())
       (fun r : Bool => if r then {0, 1} else {1, 2}) Set.univ Set.univ s} s := by

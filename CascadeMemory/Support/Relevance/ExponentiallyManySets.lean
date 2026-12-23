@@ -8,7 +8,7 @@ import Mathlib.Data.Set.Card
 Whether one of finitely many coordinates is relevant over a listed family is found by at most one determination test
 for each pair of members (`pRelevant_iff_pairFlip`). The minimal determining sets, which are the minimal transversals
 of the violation sets of the pair catalogue (`pSupport_iff`, `Transversals.isSupport_iff_minimal_transversal`), can be
-too many to list: `n + 1` members can have `2 ^ n`.
+exponentially many: `n + 1` members can have `2 ^ n` (`ncard`).
 -/
 
 set_option autoImplicit false

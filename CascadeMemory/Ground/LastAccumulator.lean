@@ -3,9 +3,9 @@ import Cascade.Reference.Search
 /-!
 # Reading the last accumulator of a chain
 
-`Cascade.Chain.chain_sound` and `Cascade.chain_equiv` name the last accumulator by the index `i + gs.length - 1`, which
-is wrong for the empty list, and both fail there (`chain_sound_nil`, `chain_equiv_nil`).  Read off the chain itself, as
-`lastAcc`, it is right for every list, and both hold without `gs ≠ []` (`eval_lastAcc`, `lastAcc_equiv`).
+`Cascade.Chain.chain_sound` and `Cascade.chain_equiv` name the last accumulator by the index `i + gs.length - 1`, and
+assume `gs ≠ []`; for the empty list both fail (`chain_sound_nil`, `chain_equiv_nil`).  With `lastAcc` in place of the
+index both hold for every list (`eval_lastAcc`, `lastAcc_equiv`).
 -/
 
 set_option autoImplicit false
@@ -55,8 +55,6 @@ theorem chain_sound_nil : ¬ ∀ (o : Bool) (w : GV → ℕ) (gs : List G) (i : 
       (w (.aux (i + gs.length - 1)) != 0) = accB o (prev.eval w) (gs.map (·.eval w)) :=
   fun h => absurd (h true (fun _ => 0) [] 0 .tt (by simp [chain])) (by decide)
 
-/-- The instance has `o = false`, true presupposition and body, and no parts: directly the answer code is `0`, while the
-chain form reads the unconstrained bit `aux 0` and also allows `1`. -/
 theorem chain_equiv_nil :
     let dom : GV → List ℕ := fun u => if u = .ans then [0, 1, 2] else [0, 1]
     (∀ w, G.tt.eval w = accB false (unitB false) (([] : List G).map (·.eval w))) ∧

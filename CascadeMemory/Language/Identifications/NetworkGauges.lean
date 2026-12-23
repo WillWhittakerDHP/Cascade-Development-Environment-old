@@ -5,16 +5,14 @@ import CascadeMemory.Language.Identifications.PatternPreservingChoices
 # Common labellings of a network of descriptions
 
 * In a network of bijections whose descriptions are all reached from one of them, it is enough to check holonomy on
-  one closed walk for each edge off a spanning tree (`holonomy_iff_fundamental`).
+  one closed walk for each edge off a spanning tree (`holonomy_iff_fundamental`, for any choice of walks from that one).
 * On a connected network every identifier assignment is a common labelling of the descriptions, the converse of
   `Network.isIdent_of_gauge` (`exists_gauge_of_isIdent`).
 * Transport is a functor from walks to bijections (`Walk.transport_append`, `Walk.transport_reverse`), and
   coherence is its having no holonomy.  If the bijections keep patterns, and pattern-preserving labellings
-  `h i : X i ≃ M` of the descriptions by one model are fixed, as they can be in each connected component, the
-  bijections become permutations of `M` that keep its patterns `q`, and coherence says that this cocycle is a
-  coboundary, so that its class in nonabelian `H¹` is trivial (`exists_ident_iff_coboundary`).  The coefficient group
-  is the product over the patterns of the permutations of their constituents (Mathlib's
-  `DomMulAct.stabilizerMulEquiv`).
+  `h i : X i ≃ M` of the descriptions by one model are fixed, the bijections become permutations of `M`, and coherence
+  says that this cocycle is a coboundary of permutations that keep the patterns `q` of `M`
+  (`exists_ident_iff_coboundary`).
 * For links that are arbitrary relations, identifiers exist iff every composite correspondence, between two descriptions
   or within one, is a partial bijection (`exists_ident_iff_biUnique`).
 * When every pair across two sources is specified as equal or unequal, identifiers are the global names that represent
@@ -55,8 +53,6 @@ section Bijections
 
 variable (σ : ∀ e, X (src e) ≃ X (tgt e))
 
-/-- `w` chooses a walk from `r` to every description.  When these are the paths of a spanning tree, the edges exempted
-by the two inequalities are those of the tree, and the closed walks tested are the fundamental cycles of the others. -/
 theorem holonomy_iff_fundamental {r : ι} (w : ∀ i, Walk src tgt r i) :
     (∀ i (c : Walk src tgt i i), c.transport σ = Equiv.refl (X i)) ↔
       ∀ e, w (tgt e) ≠ (w (src e)).append (.fwd e (.nil _)) → w (src e) ≠ (w (tgt e)).append (.bwd e (.nil _)) →
@@ -88,6 +84,16 @@ theorem exists_gauge_of_isIdent (hc : ∀ i j, Nonempty (Walk src tgt i j)) {I :
   · rintro ⟨_, ⟨j, y⟩, rfl⟩
     obtain ⟨c⟩ := hc j i
     exact ⟨c.transport σ y, Subtype.ext (eq_of_eqvGen hf.1 ((eqvGen_iff_exists_walk σ y _).2 ⟨c, rfl⟩)).symm⟩
+
+theorem exists_pattern_labelling {P : Type*} {p : ∀ i, X i → P} (hσ : ∀ e x, p (tgt e) (σ e x) = p (src e) x) (r : ι)
+    (hc : ∀ i, Nonempty (Walk src tgt i r)) : ∃ h : ∀ i, X i ≃ X r, ∀ i x, p r (h i x) = p i x := by
+  have key : ∀ {i j} (w : Walk src tgt i j) (x : X i), p j (w.transport σ x) = p i x := by
+    intro i j w
+    induction w with
+    | nil => exact fun _ => rfl
+    | fwd e w ih => exact fun x => (ih _).trans (hσ e x)
+    | bwd e w ih => exact fun x => (ih _).trans (by simpa using (hσ e ((σ e).symm x)).symm)
+  exact ⟨fun i => (hc i).some.transport σ, fun i => key _⟩
 
 theorem exists_ident_iff_coboundary {P M : Type*} {p : ∀ i, X i → P} {q : M → P}
     (hσ : ∀ e x, p (tgt e) (σ e x) = p (src e) x) (h : ∀ i, X i ≃ M) (hh : ∀ i x, q (h i x) = p i x) :
@@ -151,8 +157,6 @@ theorem colorable_without_ident : ∃ E D : Unit → Unit → Prop,
     ⟨.mk (fun _ => 0) fun {a b} h => (h.ne (Subsingleton.elim (α := Quot _) a b)).elim⟩,
     fun _ _ h => h.2 () () trivial rfl⟩
 
-/-- Two unlinked descriptions of one constituent each: every choice of correspondences, there being only the empty one,
-leaves the two unidentified, and the assignments of that choice disagree about them. -/
 theorem determinate_unsettled {src tgt : Empty → Bool} (S : Empty → Set (Unit ≃ Unit)) (c : Empty → Unit ≃ Unit) :
     let Id {I : Type} := IsIdent (I := I) (NetE (X := fun _ => Unit) src tgt c) WithinD
     Consistent (X := fun _ => Unit) (src := src) (tgt := tgt) S c ∧

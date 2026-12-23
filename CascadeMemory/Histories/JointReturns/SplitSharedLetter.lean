@@ -8,12 +8,11 @@ The shared letter `t` is split in two: in `u` it becomes `some t`, a letter of `
 `none`, a letter of `B` alone; every other letter `a` becomes `some a`, in the alphabets it was in (`splitA`,
 `splitB`, `rename`).  Positions, and so the state sequences, are unchanged.  A cut is consistent afterwards exactly
 when its two prefixes agree on the shared letters other than `t` (`consistentCut_split_iff`), so every consistent cut
-stays consistent.  So a course of cuts before is one afterwards, an occurrence of `t` becoming a step at which both
-parts move (`JointCourse.split`).  Hence, for words that agree on their shared letters, a possible return stays
-possible (`possibleReturn_split`); and a state certain to recur afterwards, or a return at fixed cuts, was one before
-(`certainState_of_split`, `identifiedReturn_of_split`).  Certain return is monotone in neither direction, possible
-return can be created, and certain state and return at fixed cuts can be lost (`Examples.SplitLetter.return_created`,
-`Examples.SplitLetter.returns_lost`).
+stays consistent, and a course of cuts before is one afterwards (`JointCourse.split`).  Hence, for words that agree on
+their shared letters, a possible return stays possible (`possibleReturn_split`); and a state certain to recur
+afterwards, or a return at fixed cuts, was one before (`certainState_of_split`, `identifiedReturn_of_split`).  Certain
+return is monotone in neither direction, possible return can be created, and certain state and return at fixed cuts can
+be lost (`Examples.SplitLetter.return_created`, `Examples.SplitLetter.returns_lost`).
 -/
 
 set_option autoImplicit false
@@ -127,12 +126,12 @@ instance : DecidablePred B := fun _ => inferInstanceAs (Decidable True)
 theorem merges_split_one : merges (splitA A) (splitB B true) 2 [some true] [none] =
     [[some true, none], [none, some true]] := by decide
 
-/-- `u = v = [t]`, states `0, 0` and `0, 1`: no return before; after the split both joint words return. -/
 theorem return_created :
     ¬ PossibleReturn A B [true] [true] (fun _ => 0) id ∧
       CertainReturn (splitA A) (splitB B true) ([true].map some) ([true].map (rename true)) (fun _ => 0) id := by
   refine ⟨fun h => ?_, fun w hw => ?_⟩
-  · obtain ⟨k₁, k₂, h12, -, -, e⟩ := ((grades_tfae_of_all_shared A B (u := [true]) (v := [true]) (by decide) (by decide) rfl
+  · obtain ⟨k₁, k₂, h12, -, -, e⟩ := ((grades_tfae_of_all_shared A B (u := [true]) (v := [true])
+      (by decide) (by decide) rfl
       (fun _ => 0) id).out 1 5).1 h
     exact h12.ne e
   · have hw : w ∈ [[some true, none], [none, some true]] := by
@@ -144,8 +143,6 @@ theorem return_created :
 
 theorem merges_lost : ∀ w ∈ merges A B 4 [true] [false, false, true], w = [false, false, true] := by decide
 
-/-- `u = [t]`, `v = [b, b, t]`, states `0, 1` and `0, 1, 0, 2`: before, the one joint word returns at the fixed cuts
-`(0, 0)` and `(0, 2)`; after the split, `b, t, b, t'` does not return. -/
 theorem returns_lost :
     IdentifiedReturn A B [true] [false, false, true] id (fun j => [0, 1, 0, 2].getD j 0) ∧
       ¬ CertainReturn (splitA A) (splitB B true) ([true].map some) ([false, false, true].map (rename true)) id

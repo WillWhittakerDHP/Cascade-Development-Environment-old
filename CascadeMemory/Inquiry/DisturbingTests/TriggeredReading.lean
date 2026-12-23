@@ -7,7 +7,7 @@ import CascadeMemory.Inquiry.DisturbingTests.ClearingReads
 The state joins a ledger of reports, the state of the pumps, and the one reading, pending until the first report
 arrives.  That report `x` causes the read of pump `c x`, which clears both flags; every report also updates the ledger.
 Any two reports exchange at every state, up to future equivalence, exactly if they do so in the ledger and all reports
-choose the same pump.  So if the ledger ignores order, all the order dependence comes from the choice of the act.
+choose the same pump (`exchangeOn_jointStep_iff`).
 -/
 
 set_option autoImplicit false

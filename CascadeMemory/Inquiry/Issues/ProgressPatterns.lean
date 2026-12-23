@@ -8,17 +8,12 @@ import CascadeMemory.Settling.Strategies.SettlingDepth
 Restricting `Γ` to `Γ'`, with the tests and the access unchanged, may (a) reach a resolving state, (b) enlarge the
 responses acceptable throughout, (c) shrink those acceptable somewhere, (d) lower the settling depth, (e) make the depth
 finite.  The implications are (a) ⇒ (b), (a) ⇒ (d), (e) ⇒ (d), and (b) without (a) excludes (d); each of the twelve
-patterns they leave occurs.  So a drop in depth forces neither (b) nor (c).  Of the five, (a), (d) and (e) depend only
-on the issue (`acq_congr`, `Settling.depth_congr`), and (b) and (c) do not.
+patterns they leave occurs (`occurs_iff`).  Of the five, (a), (d) and (e) depend only on the issue (`acq_congr`,
+`Settling.depth_congr`), and (b) and (c) do not.
 
-More access can also lower the depth, with the situations and the relation unchanged.  For parity with one
-relevant switch unread the depth is infinite while that switch is inaccessible and one once it is accessible
-(`Settling.Parity.settleable_iff`).  None of (a), (b), (c) mentions the tests or the access, so none registers this.
-
-Progress might also be asked to keep the capacity to settle further questions.  Restriction alone always does: with the
-tests, the access and the allowance unchanged, whatever question was settleable stays so (`Settling.settleable_mono`).
-The demand has content when a step also takes tests away, and then neither (a) nor (c) secures it: a step can settle
-one question and narrow its possible responses, and still put another out of reach (`acq_and_capacity_lost`).
+Restriction alone keeps every settleable question settleable (`Settling.settleable_mono`).  A step that also uses up a
+test can achieve (a) and (c) for one question and leave another, settleable before by one reading, settleable by no
+number of readings (`acq_and_capacity_lost`).
 -/
 
 set_option autoImplicit false
@@ -46,7 +41,6 @@ def Occurs (a b c d e : Prop) : Prop :=
     IsIssue (mentionSome R) ∧ Γ'.Nonempty ∧ Γ' ⊂ Γ ∧ (Acq R Γ Γ' ↔ a) ∧ (UpGrows R Γ Γ' ↔ b) ∧ (ExShrinks R Γ Γ' ↔ c) ∧
       (depth R t A Γ' < depth R t A Γ ↔ d) ∧ (depth R t A Γ = ⊤ ∧ depth R t A Γ' < ⊤ ↔ e)
 
-/-- With no accessible test, and with a test that reads the situation. -/
 private theorem occurs_of {a b c : Prop} {X Y : Type} {R : X → Y → Prop} {Γ Γ' : Set X} (hR : IsIssue (mentionSome R))
     (hne : Γ'.Nonempty) (hs : Γ' ⊂ Γ) (ha : Acq R Γ Γ' ↔ a) (hb : UpGrows R Γ Γ' ↔ b) (hc : ExShrinks R Γ Γ' ↔ c) :
     Occurs a b c a a ∧ Occurs a b c a False := by
@@ -67,8 +61,6 @@ private theorem occurs_of {a b c : Prop} {X Y : Type} {R : X → Y → Prop} {Γ
     | succ n => exact (h' (h₁ n Γ)).elim
   · exact iff_false_intro fun h => depth_eq_top_iff.1 h.1 1 (h₁ 0 Γ)
 
-/-- Three situations, tests "is it `i`?", and the restriction to the first two, which one test tells apart.  The answer
-is either the situation or whether it is the second. -/
 private theorem occurs_unresolved {Y : Type} (q : Fin 3 → Y) [DecidableEq Y] [Fintype Y] (h₀ : q 0 ≠ q 1)
     (h₂ : q 1 ≠ q 2) {c : Prop} (hc : (∃ y, (∃ m, q m = y) ∧ ¬ ∃ m, m ≠ 2 ∧ q m = y) ↔ c) :
     Occurs False False c True True ∧ Occurs False False c True False := by
@@ -107,7 +99,7 @@ private theorem occurs_unresolved {Y : Type} (q : Fin 3 → Y) [DecidableEq Y] [
     · rintro _ rfl; decide
     · exact fun ⟨_, h⟩ => h₂ ((h 1 (by simp)).trans (h 2 (by simp)).symm)
   · refine key {0, 2} (by simp) (by simp) (iff_false_intro fun h => depth_eq_top_iff.1 h 2 ?_)
-    refine ⟨.ask 0 fun b => if b then .stop (q 0) else .ask 2 fun b => if b then .stop (q 2) else .stop (q 1), ?_, ?_⟩
+    refine ⟨.ask 0 fun b => if b then .done (q 0) else .ask 2 fun b => if b then .done (q 2) else .done (q 1), ?_, ?_⟩
     · refine ⟨.inl rfl, fun b => ?_⟩
       cases b
       exacts [⟨.inr rfl, fun b => by cases b <;> trivial⟩, trivial]
@@ -146,8 +138,6 @@ theorem occurs_iff (a b c d e : Prop) :
       obtain rfl | rfl := Classical.propComplete e <;>
       first | (simp at h; done) | tauto
 
-/-- A situation is a pair of bits.  Reading the first settles which value it has and rules the other out, but uses up
-the only test of the second, which one reading would have settled and now none does. -/
 theorem acq_and_capacity_lost :
     let t : Bool → Bool × Bool → Bool := fun i x => if i then x.2 else x.1
     let Γ' := cell t Set.univ false true
@@ -157,7 +147,7 @@ theorem acq_and_capacity_lost :
   refine ⟨⟨fun ⟨y, h⟩ => ?_, true, fun _ h => h.2⟩,
     (exShrinks_iff _ (Set.subset_univ _)).2 ⟨false, ⟨(false, true), trivial, rfl⟩,
       fun ⟨_, h, h'⟩ => Bool.noConfusion (h.2.symm.trans h')⟩,
-    ⟨.ask true .stop, ⟨trivial, fun _ => trivial⟩, fun _ _ h => h.2⟩,
+    ⟨.ask true .done, ⟨trivial, fun _ => trivial⟩, fun _ _ h => h.2⟩,
     not_settleable_of_obstruction _ _ _ subset_rfl ⟨(true, true), trivial, rfl⟩ ?_ fun ⟨y, h⟩ => ?_⟩
   · exact Bool.noConfusion ((h (true, true) trivial).trans (h (false, true) trivial).symm)
   · rintro _ rfl x hx x' hx'; exact hx.2.trans hx'.2.symm

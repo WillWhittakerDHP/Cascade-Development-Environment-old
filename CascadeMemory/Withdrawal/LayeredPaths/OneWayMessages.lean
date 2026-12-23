@@ -9,8 +9,8 @@ A message that lets its recipient answer `f x y` for every `y` can take `N` valu
 At a cut with `k` boundary values, promising that every table entry extends to a whole saves nothing on whether both
 valves can be open: the least number of values is still `2 ^ k` (`exists_message_under_promise_iff`), or by
 `OneWayCut.card_ge` at least `2 ^ k - 1` if the left valve can also be promised to open.  This holds although under the
-promise "no permitted continuation separates them" is no longer an equivalence (`not_transitive_unseparated`).  A message
-that need only serve partners open at a single value also takes `2 ^ k` values (`exists_message_to_single_iff`).
+promise "no permitted continuation separates them" is not an equivalence (`not_transitive_unseparated`).  A
+message that need only serve partners open at a single value also takes `2 ^ k` values (`exists_message_to_single_iff`).
 -/
 
 set_option autoImplicit false
@@ -76,7 +76,8 @@ theorem exists_message_under_promise_iff {α : Type*} [Fintype α] :
     simpa using Fintype.card_le_of_injective _ inj
   · intro h
     obtain ⟨g⟩ : Nonempty (Finset (Fin k) ↪ α) := Function.Embedding.nonempty_of_card_le (by simpa using h)
-    refine ⟨fun L => g {t | L true t}, fun a C R => ∃ A, g A = a ∧ ∃ s s', s ∈ A ∧ C s s' ∧ R s' true, fun L C R _ => ?_⟩
+    refine ⟨fun L => g {t | L true t}, fun a C R => ∃ A, g A = a ∧ ∃ s s', s ∈ A ∧ C s s' ∧ R s' true,
+      fun L C R _ => ?_⟩
     simp [BothOpen, g.injective.eq_iff]
 
 theorem not_transitive_unseparated : ¬ ∀ L₁ L₂ L₃ : Bool → Fin 2 → Prop,

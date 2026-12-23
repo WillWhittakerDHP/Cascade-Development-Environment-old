@@ -1,11 +1,12 @@
 import CascadeMemory.MinimalFailure.Fit.Compactness
 
 /-!
-# Compactness without separation
+# Finite non-fitting parts of a record with compact constraints
 
-A record that fits no hypothesis has a finite part that fits none, when there are finitely many hypotheses and the
-constraints on the record are closed and compact.  A Hausdorff space makes compact constraints closed, which is all it
-is used for in `finite_failure_of_compact`.
+When the constraints on a record of any size are closed and compact, a hypothesis that does not fit the record already
+fails to fit some finite part of it; and if there are finitely many hypotheses and none fits the record, some finite
+part fits none.  In a Hausdorff space compact constraints are closed; in `ℝ` the constraints meant are the closed and
+bounded ones.
 -/
 
 set_option autoImplicit false

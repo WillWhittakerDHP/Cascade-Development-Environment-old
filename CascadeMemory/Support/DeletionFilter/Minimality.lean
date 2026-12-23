@@ -1,7 +1,7 @@
 import Cascade.Support
 
 /-!
-# RR-14 critic-3: for a monotone test, the deletion filter's minimality needs no hypothesis
+# For a monotone test, the deletion filter's minimality needs no hypothesis
 
 `Cascade.Support.shrink_minimal` assumes `test C = true`.  For a monotone test that hypothesis is not
 needed: if the test fails on `C`, it fails on every sublist, the filter keeps everything, and every
@@ -37,7 +37,6 @@ theorem shrink_all_false {test : List P → Bool} :
     simp only [shrink, hf, Bool.false_eq_true, ite_false, ih]
     simp
 
-/-- **Minimality holds for every monotone test, with no hypothesis on the catalogue.** -/
 theorem shrink_minimal_unconditional {test : List P → Bool} (hm : Mono test) (C : List P) :
     ∀ x ∈ shrink test [] C, test ((shrink test [] C).filter (· ≠ x)) = false := by
   cases hC : test C

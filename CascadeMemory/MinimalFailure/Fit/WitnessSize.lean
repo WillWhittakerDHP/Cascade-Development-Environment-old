@@ -36,7 +36,8 @@ theorem minFail_card_le_iff (N : ℕ) :
     obtain ⟨T, hTS, hT, hf⟩ := h S hS.1
     obtain rfl | hss := hTS.eq_or_ssubset
     · exact hT
-    · exact (hf ((fits_iff_mem_mentionSome C T).2 (((minFail_iff_isObstruction S).1 hS).2 _ (Finset.coe_ssubset.2 hss)))).elim
+    · exact (hf ((fits_iff_mem_mentionSome C T).2
+        (((minFail_iff_isObstruction S).1 hS).2 _ (Finset.coe_ssubset.2 hss)))).elim
 
 theorem kWitnessed_fitR_iff [Finite ι] (N : ℕ) :
     KWitnessed N (mentionSome (fitR C)) ↔ ∀ S, MinFail C S → S.card ≤ N := by

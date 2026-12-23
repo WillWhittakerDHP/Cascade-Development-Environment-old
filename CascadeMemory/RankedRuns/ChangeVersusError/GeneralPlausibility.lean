@@ -3,13 +3,15 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 /-!
 # Change against error under other plausibilities over runs
 
-Friedman and Halpern give plausibility to sets of runs. Change is then the preferred explanation when the runs that
-make every report true are together more plausible than those that make some report false. For finitely many runs and
-totally ordered plausibilities, if a union is as plausible as the more plausible of its parts, as for a ranking or a
-possibility measure, this compares single runs, and only their order matters (`plausibility_lt_iff`). For infinitely
-many runs, or for plausibilities that are only partially ordered, single runs need not decide the comparison. For a
-probability they do not (`shut_mostProbable_iff`, `open_moreProbable_iff`). Even when they do, the answer can differ
-from that of the additive ranking with the same prices.
+A plausibility, in the sense of Friedman and Halpern, is given to sets of runs. For finitely many runs and totally
+ordered plausibilities, if a union is as plausible as the more plausible of its parts, as for a ranking or a possibility
+measure, one nonempty set is more plausible than another iff one of its runs is more plausible than every run of the
+other (`plausibility_lt_iff`). For a probability this fails (`shut_mostProbable_iff`, `open_moreProbable_iff`).
+
+For any implausibility of single runs with well-ordered values, some least implausible run makes every report true iff
+some run does and each run that falsifies a report is at least as implausible as some run that falsifies none
+(`exists_least_violated_empty_iff`). The answer depends on how the prices are combined: the sum and the greatest of the
+same prices can give opposite ones (`greatest_price_ne_sum`).
 -/
 
 set_option autoImplicit false
@@ -36,7 +38,18 @@ theorem plausibility_lt_iff {E L : Type*} [Finite E] [LinearOrder L] {Pl : Set E
   exact ⟨fun h => ⟨a, ha, fun x hx => ((le hx).trans_lt h).trans_eq ea⟩,
     fun ⟨x, hx, H⟩ => (eb.trans_lt (H b hb)).trans_le (le hx)⟩
 
-/-- For any implausibility `κ` of runs with well-ordered values. -/
+theorem plausibility_infinite_not_by_runs : ∃ Pl : Set ℕ → Prop, (∀ A B, Pl (A ∪ B) = max (Pl A) (Pl B)) ∧
+    Pl {0} < Pl Set.univ ∧ ¬ ∃ a ∈ Set.univ, ∀ b ∈ ({0} : Set ℕ), Pl {b} < Pl {a} :=
+  ⟨Set.Infinite, fun _ _ => propext Set.infinite_union, by simp [lt_iff_le_not_ge, Set.infinite_univ], by simp⟩
+
+theorem plausibility_partial_not_by_runs : ∃ Pl : Set Bool → Set Bool, (∀ A B, Pl (A ∪ B) = Pl A ⊔ Pl B) ∧
+    Pl {false} < Pl Set.univ ∧ ¬ ∃ a ∈ Set.univ, ∀ b ∈ ({false} : Set Bool), Pl {b} < Pl {a} := by
+  refine ⟨id, fun _ _ => rfl, (Set.ssubset_univ_iff).2 fun h => ?_, fun ⟨a, _, h⟩ => ?_⟩
+  · simpa using h.symm.subset (Set.mem_univ true)
+  · have := h false rfl
+    obtain rfl : false = a := this.subset rfl
+    exact lt_irrefl _ this
+
 theorem exists_least_violated_empty_iff {W J L : Type*} {n : ℕ} [Fintype J] [LinearOrder L] [WellFoundedLT L]
     (κ : Run W n → L) (r : J → Report W n) :
     (∃ h, violated r h = ∅ ∧ ∀ h', κ h ≤ κ h') ↔
@@ -51,9 +64,6 @@ theorem exists_least_violated_empty_iff {W J L : Type*} {n : ℕ} [Fintype J] [L
     · obtain ⟨x, hx, hx'⟩ := H h' e
       exact (not_lt.1 (hm x hx)).trans hx'
 
-/-- Two steps at which only a move to the next of three states is allowed, each at price `2`, and two reports at price
-`3`: "`0` at first" and "`2` at last". Added prices make every best run reject a report; with the dearest single
-price in place of the sum, the one best run changes twice and rejects none. -/
 theorem greatest_price_ne_sum :
     let c : Law (Fin 3) 2 := fun _ a b => if a = b then 0 else if (b : ℕ) = a + 1 then 2 else ⊤
     let r : Bool → Report (Fin 3) 2 := fun b => if b then ⟨2, {2}, 3⟩ else ⟨0, {0}, 3⟩

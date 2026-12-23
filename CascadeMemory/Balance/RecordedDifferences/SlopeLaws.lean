@@ -1,5 +1,5 @@
 import CascadeMemory.Feedback.Balance.LoopWellPosedness
-import Pinned.BookIIIPreparation.ASIMath.Interval
+import CascadeMemory.Histories.Time.IntervalLaws
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.MetricSpace.Lipschitz
 
@@ -10,30 +10,26 @@ Bounds on the net inflow over each interval bound the change of the content over
 which reads the history on the interval alone, passes to subintervals and glues at a shared instant. With constant
 bounds it is a corridor of slopes, which is Lipschitz regularity after the mean slope is subtracted
 (`corridor_iff_lipschitzOnWith`); opposite bounds `-ρ` and `ρ` bound the rate of change. A corridor extends from any
-set of times (`corridor_extends`), as one number read from the store, which need not be the reading of any joint
-behaviour. With a continuous inflow the law holds exactly when the inflow is the derivative of the content
-(`slopeLaw_iff_hasDerivWithinAt`); the inflow may be the flow `s` of a loop at its one balance, less a flow `out`
-leaving the store, where `out` and the drive `u` of the loop are read from the present, as from the current levels
-(`slopeLaw_loop_iff`). A bound on the oscillation restricts and does not glue
-(`oscillation_not_interval_law`).
+set of times (`corridor_extends`). With a continuous inflow the law holds exactly when the inflow is the derivative of
+the content (`slopeLaw_iff_hasDerivWithinAt`); the inflow may be the flow `s` of a loop at its one balance, less a flow
+`out` leaving the store, where `out` and the drive `u` of the loop are functions of the present (`slopeLaw_loop_iff`). A
+bound on the oscillation restricts and does not glue (`oscillation_not_interval_law`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Balance.RecordedDifferences
 
-open Set ASIMath
+open Set
+open Histories.Time (IntervalLaw)
 
 section Field
 variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- `c` is the content of the store in a present, area times level, and `lo` and `hi` bound the net inflow in that
+/-- `c` is the content of the store in a present, and `lo` and `hi` bound the net inflow in that
 present.  Between any two instants of the interval the content grows at least as fast as every constant that `lo`
-stays above between them, and at most as fast as every constant that `hi` stays below.  An inflow given as a function
-of time is a coordinate of the present; one fixed by the current levels, such as the operating point of an assembled
-loop, is a function of them.  Such a loop gives an inflow only at levels where it has an operating point, and a single
-one only where all its operating points there have the same net inflow, so the assembly comes before the evolution. -/
-def slopeLaw (c lo hi : V → K) : ILaw K V where
+stays above between them, and at most as fast as every constant that `hi` stays below. -/
+def slopeLaw (c lo hi : V → K) : IntervalLaw K V where
   Adm a b p := ∀ s t, a ≤ s → s ≤ t → t ≤ b →
     (∀ m, (∀ r ∈ Icc s t, m ≤ lo (p r)) → m * (t - s) ≤ c (p t) - c (p s)) ∧
     ∀ M, (∀ r ∈ Icc s t, hi (p r) ≤ M) → c (p t) - c (p s) ≤ M * (t - s)
@@ -175,7 +171,7 @@ theorem corridor_extends {m M : ℝ} (hmM : m ≤ M) {f : ℝ → ℝ} {S : Set 
   exact ⟨_, fun t ht => by linarith [e ht], fun s t => h s trivial t trivial⟩
 
 theorem oscillation_not_interval_law :
-    ¬ ∃ L : ILaw ℝ ℝ, ∀ a b p, L.Adm a b p ↔ ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, |p t - p s| ≤ 1 := by
+    ¬ ∃ L : IntervalLaw ℝ ℝ, ∀ a b p, L.Adm a b p ↔ ∀ s ∈ Icc a b, ∀ t ∈ Icc a b, |p t - p s| ≤ 1 := by
   rintro ⟨L, h⟩
   have h₁ : L.Adm 0 1 id := (h _ _ _).2 fun s hs t ht => by
     rw [abs_le]; constructor <;> simp only [id] <;> linarith [hs.1, hs.2, ht.1, ht.2]

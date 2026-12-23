@@ -76,7 +76,8 @@ theorem card_fullSides [Finite T] [Nonempty T] : (fullSides T).ncard = 3 ^ Nat.c
     exact Nat.card_fun.trans (by rw [this])
   · rintro _ (rfl | rfl) t - <;> simp [one, funext_iff]
 
-theorem exists_summary_iff {U T V M O : Type} (Γ : Set M) (obs : M → O) (L : M → U → T → Prop) (P : Set (T → V → Prop)) :
+theorem exists_summary_iff {U T V M O : Type} (Γ : Set M) (obs : M → O) (L : M → U → T → Prop)
+    (P : Set (T → V → Prop)) :
     (∃ g : O → U → T → Prop, ∀ m ∈ Γ, PEquiv P (L m) (g (obs m))) ↔
       Observation.Resolves Γ obs fun m => profile (Tests P) (L m) := by
   constructor

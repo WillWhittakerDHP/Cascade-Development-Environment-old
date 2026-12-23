@@ -9,11 +9,11 @@ exclusion certificates hold on every such menu, without closure.  Closure under 
 agree, for every effect, with asking for a minimal defeating edit all of whose sub-edits are available
 (`closed_iff_updatedCause_strict`).
 The menu `{00, 11}` of two coordinates that change together is not closed
-(`updatedCause_not_fixed_by_correlated_family`).  `M` is taken as given: which interventions such a family admits is not
-decided here.
+(`updatedCause_not_fixed_by_correlated_family`).
 
 When only some exclusions can be observed, the minimal certificates among them are the minimal certificates that use no
-others (`minimal_available_iff`), so they still name updated causes, but need not name all of them.
+others (`minimal_available_iff`), so they still name updated causes (`updatedCause_of_minimal_available`), but need not
+name all of them (`available_certificate_misses_updatedCause`).
 -/
 
 set_option autoImplicit false
@@ -52,7 +52,6 @@ theorem updatedCause_of_minimal_available [∀ i, Fintype (α i)] {f : (∀ i, �
   (updatedCause_iff_mem_minimal_exclusionCertificate f a i).2
     ⟨P, (minimal_available_iff.1 hP).2, v, hv⟩
 
-/-- Of two causes either of which would do, only the first can be observed. -/
 theorem available_certificate_misses_updatedCause :
     let f : (Fin 2 → Bool) → Prop := fun y => ∃ i, y i = true
     let a : Fin 2 → Bool := fun _ => true

@@ -4,10 +4,9 @@ import CascadeMemory.Organization.CellScope.MarkerValues
 /-!
 # Asking whether an unlisted bearer is in a class
 
-The question is never listing-stable (`unlisted_class_unstable`).  "Is it in the class?" and "is it not in the class?" have
-the same possible verdicts over the listing extensions, *yes* and *no* (`possible_class_eq`), and opposite verdicts over
-each one (`semanticAnswer_class`).  So the possible verdicts say that the listing matters and not how: a reply of the form
-"yes if it is listed there, otherwise no" needs the verdict as a function of the extension.
+The question is never listing-stable (`unlisted_class_unstable`).  "Is it in the class?" and "is it not in the class?"
+have the same possible verdicts over the listing extensions, *yes* and *no* (`possible_class_eq`), and opposite
+verdicts over each one (`semanticAnswer_class`).
 -/
 
 set_option autoImplicit false
@@ -15,9 +14,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.CellScope.Listing
 open Cascade Cascade.Reference _root_.Organization.CellGen
 open Cascade.Examples.Supplied (world world_admissible)
-
-/-- One description, with the single candidate `b`. -/
-def single (S : Spec) (b : ℕ) : Input := ⟨1, [[some b]], S.org, [], [], [], []⟩
 
 /-- "Is description `0` in class `k`?", or its negation when `pos` is `false`. -/
 def classQuestion (S : Spec) (k : ℕ) (pos : Bool) : Question :=
@@ -53,7 +49,8 @@ theorem possible_class_eq (hb : b ∉ S.bs) (hk : k < S.K) (pos : Bool) :
   · rintro ⟨_, _, S', hS, _, rfl⟩
     simp only [extensionSpace, semanticAnswer_class hS hk pos]
     split_ifs <;> simp
-  · have m₀ : (extensionSpace S (single S b) (classQuestion S k pos)).Possible _ := ⟨(), trivial, S, .refl S, trivial, a₀⟩
+  · have m₀ : (extensionSpace S (single S b) (classQuestion S k pos)).Possible _ :=
+      ⟨(), trivial, S, .refl S, trivial, a₀⟩
     have m₁ : (extensionSpace S (single S b) (classQuestion S k pos)).Possible _ := ⟨(), trivial, S₁, h₁, trivial, a₁⟩
     cases pos <;> simp [hb, S₁] at m₀ m₁ <;> rintro (rfl | rfl) <;> assumption
 

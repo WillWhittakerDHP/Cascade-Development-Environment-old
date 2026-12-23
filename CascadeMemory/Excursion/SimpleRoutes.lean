@@ -5,8 +5,9 @@ import Mathlib.Data.List.Chain
 /-!
 # The routes of a finite graph, listed
 
-A walk exists exactly when a route without repeated vertices does.  So on a finite graph the routes that a
-cut-set criterion must block can be listed from the graph alone, once for all the relations inside it.
+A walk exists exactly when a route without repeated vertices does (`exists_steps_iff_nodup`).  So for a relation `E`
+inside a finite graph `G`, there is no walk of `E` from `a` to `b` iff every route of `G` without repeated vertices from
+`a` to `b` has a step outside `E` (`no_steps_iff_routes_blocked`).
 -/
 
 set_option autoImplicit false
@@ -46,8 +47,6 @@ def simpleRoutes [Fintype V] [DecidableEq V] (G : V → V → Prop) [DecidableRe
     Finset {l : List V // l.Nodup} :=
   {l | l.1.IsChain G ∧ l.1.head? = some a ∧ l.1.getLast? = some b}
 
-/-- `E` holds the steps of `G` that are open in one configuration; a route that is not a chain of `E` has a
-closed step. -/
 theorem no_steps_iff_routes_blocked [Fintype V] [DecidableEq V] {G : V → V → Prop} [DecidableRel G]
     (h : ∀ x y, E x y → G x y) :
     (¬ ∃ k, Steps E k a b) ↔ ∀ l ∈ simpleRoutes G a b, ¬ l.1.IsChain E := by

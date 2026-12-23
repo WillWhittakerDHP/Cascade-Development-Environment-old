@@ -7,7 +7,7 @@ Three readings of withdrawing a member from an incidence: delete one membership 
 pass to a sub-account. All three keep the pair law (`pairLaw_withdrawn`). Deleting a member, or passing to a
 sub-account that keeps the covering wholes, keeps every cover (`cover_withdrawn`); deleting one membership
 fact can destroy a cover (`Examples.FourNames.cover_lost`). A cover that the pair law excludes for a faithful
-realization can hold after each of the three (`Examples.FourNames.cover_reopened`).
+realization can hold after each of the three (`Examples.FourNames.cover_reopened`, from `lawFib`).
 -/
 
 set_option autoImplicit false
@@ -58,7 +58,6 @@ theorem cover_lost : ∃ I : Fin 3 → FourNames → Prop, Wholes.PairLaw I ∧ 
   · have : (0 : Fin 3) ∈ fib I B := h1.1
     simp [hB] at this
 
-/-- `lawFib` is faithful and lawful, so `C` is not covered by `A` and `B` in it (`cover_excluded_by_law`). -/
 theorem cover_reopened :
     let I : Fin 4 → FourNames → Prop := fun m g => m ∈ lawFib g
     fib (deleteIncidence I 2 C) C ⊆ fib (deleteIncidence I 2 C) A ∪ fib (deleteIncidence I 2 C) B ∧

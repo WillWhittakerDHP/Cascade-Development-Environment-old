@@ -2,12 +2,22 @@ import Cascade.Observation
 import Mathlib.Tactic
 
 /-!
-# The consequences of adding a new distinction
+# Adding an observation to resolve a question
 
-Fix an available observation `s : M → B`, a question `q : M → A` and a candidate new observation
-`o : M → C`, over a family `Γ : Set M`.  Everything is stated with
-`Cascade.Observation.Resolves`, `Cascade.Answer.Field` and `Cascade.Family.restrict`, and with one further
-notion, `Confused Γ s q x y`: the pairs of situations that `s` leaves together although their answers differ.
+Fix an available observation `s : M → B`, a question `q : M → A` and a further observation `o : M → C`, over a family
+`Γ : Set M`.  `Confused Γ s q x y` holds of the pairs of situations that `s` leaves together although their answers
+differ.
+
+* `(s, o)` resolves `q` iff `o` separates every confused pair (`resolves_pair_iff`), iff the kernel of `(s, o)` on `Γ`
+  lies in that of `(s, q)` (`resolves_pair_iff_kernel_le`), which is the coarsest refinement of the kernel of `s` that
+  resolves `q` (`joint_kernel_coarsest`).
+* An `o` that factors through `s` on `Γ` separates no confused pair (`presentation_separates_nothing`).
+* If an outcome of `o` that occurs in a cell of `s` leaves strictly fewer answers than the cell, then `o` separates a
+  confused pair (`warrant_progress_separates`); the converse fails (`Examples.FourPoint.converse_fails`).
+* Neither of two completing observations need be a function of the other (`Examples.XorAxis.not_unique`).
+* Under restriction of the family, `(s, o)` can turn from not resolving `q` into resolving it while `s` alone does not
+  (`Examples.Differential.restriction_makes_needed`), and `o` from needed into unneeded
+  (`Examples.Differential.restriction_makes_unneeded`).
 -/
 
 namespace Cascade.Family.Expansion.Refinement
@@ -18,14 +28,13 @@ section General
 
 variable {M B C A : Type}
 
-/-! ## 1. The residual pair catalogue -/
+/-! ## 1. Confused pairs -/
 
 /-- `x, y` are **confused** by `s` for `q` on `Γ`: both in the family, same `s`-outcome,
 different answers. -/
 def Confused (Γ : Set M) (s : M → B) (q : M → A) (x y : M) : Prop :=
   x ∈ Γ ∧ y ∈ Γ ∧ s x = s y ∧ q x ≠ q y
 
-/-- `s` resolves `q` iff it leaves no confused pair. -/
 theorem resolves_iff_no_confused {Γ : Set M} {s : M → B} {q : M → A} :
     Resolves Γ s q ↔ ∀ x y, ¬ Confused Γ s q x y := by
   constructor
@@ -37,7 +46,6 @@ theorem resolves_iff_no_confused {Γ : Set M} {s : M → B} {q : M → A} :
 
 /-! ## 2. Completion -/
 
-/-- **Completion theorem.** Adding `o` to `s` resolves `q` iff `o` separates every confused pair. -/
 theorem resolves_pair_iff {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     Resolves Γ (fun m => (s m, o m)) q ↔ ∀ x y, Confused Γ s q x y → o x ≠ o y := by
   constructor
@@ -47,16 +55,14 @@ theorem resolves_pair_iff {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     by_contra hq
     exact h x y ⟨hx, hy, congrArg Prod.fst he, hq⟩ (congrArg Prod.snd he)
 
-/-- Completion by outcomes: every joint outcome `(b, c)` leaves at most one answer. -/
 theorem resolves_pair_iff_outcomes {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     (∀ x y, Confused Γ s q x y → o x ≠ o y) ↔
       ∀ bc : B × C,
         (Cascade.Answer.Field (restrict Γ fun m => (s m, o m) = bc) q).Subsingleton :=
   resolves_pair_iff.symm.trans resolves_iff_outcomes
 
-/-! ## 3. The least refinement is canonical -/
+/-! ## 3. The least refinement -/
 
-/-- Kernel form of completion. -/
 theorem resolves_pair_iff_kernel {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     Resolves Γ (fun m => (s m, o m)) q ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, s x = s y → o x = o y → q x = q y := by
@@ -66,14 +72,10 @@ theorem resolves_pair_iff_kernel {Γ : Set M} {s : M → B} {o : M → C} {q : M
   · intro h x hx y hy he
     exact h x hx y hy (congrArg Prod.fst he) (congrArg Prod.snd he)
 
-/-- `(s, q)` itself resolves `q`. -/
 theorem resolves_self_pair (Γ : Set M) (s : M → B) (q : M → A) :
     Resolves Γ (fun m => (s m, q m)) q :=
   fun _ _ _ _ he => congrArg Prod.snd he
 
-/-- **Canonical refinement.** `(s, o)` resolves `q` on `Γ` iff the kernel of `(s, o)` on `Γ` is
-contained in the kernel of `(s, q)` on `Γ`.  With `resolves_self_pair`, `ker (s, q)` restricted to `Γ`
-is the coarsest refinement of `ker s` that determines `q`. -/
 theorem resolves_pair_iff_kernel_le {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     Resolves Γ (fun m => (s m, o m)) q ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, (s x, o x) = (s y, o y) → (s x, q x) = (s y, q y) := by
@@ -84,8 +86,6 @@ theorem resolves_pair_iff_kernel_le {Γ : Set M} {s : M → B} {o : M → C} {q 
   · intro h x hx y hy he
     exact congrArg Prod.snd (h x hx y hy he)
 
-/-- Coarsest: any refinement `r` of `ker s` (on `Γ`) that resolves `q` refines `ker (s, q)` on `Γ`;
-and `(s, q)` is itself such a refinement. -/
 theorem joint_kernel_coarsest {Γ : Set M} {s : M → B} {q : M → A} :
     (∀ x ∈ Γ, ∀ y ∈ Γ, (s x, q x) = (s y, q y) → s x = s y) ∧
     Resolves Γ (fun m => (s m, q m)) q ∧
@@ -94,16 +94,14 @@ theorem joint_kernel_coarsest {Γ : Set M} {s : M → B} {q : M → A} :
   ⟨fun _ _ _ _ he => congrArg Prod.fst he, resolves_self_pair Γ s q,
    fun _ hr hq x hx y hy he => Prod.ext (hr x hx y hy he) (hq x hx y hy he)⟩
 
-/-! ## 4. Refinement of presentation adds nothing -/
+/-! ## 4. Observations that factor through `s` -/
 
-/-- If `o` factors through `s` on `Γ`, it separates no confused pair. -/
 theorem presentation_separates_nothing {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (f : B → C) (hf : ∀ m ∈ Γ, o m = f (s m)) :
     ∀ x y, Confused Γ s q x y → o x = o y := by
   rintro x y ⟨hx, hy, hs, -⟩
   rw [hf x hx, hf y hy, hs]
 
-/-- If `o` factors through `s` on `Γ`, adding it changes nothing. -/
 theorem presentation_resolves_iff {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (f : B → C) (hf : ∀ m ∈ Γ, o m = f (s m)) :
     Resolves Γ (fun m => (s m, o m)) q ↔ Resolves Γ s q := by
@@ -114,10 +112,8 @@ theorem presentation_resolves_iff {Γ : Set M} {s : M → B} {o : M → C} {q : 
   · intro h x y hc
     exact absurd hc (h x y)
 
-/-! ## 5. Warrant progress implies pair progress -/
+/-! ## 5. Narrowing a cell separates a confused pair -/
 
-/-- **Warrant progress ⇒ pair progress.** If some sub-outcome `{o = c}` of an `s`-cell `{s = b}` has a
-nonempty answer field strictly smaller than the cell's, then `o` separates some confused pair. -/
 theorem warrant_progress_separates {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} (b : B) (c : C)
     (hne : (Cascade.Answer.Field (restrict (restrict Γ fun m => s m = b) fun m => o m = c) q).Nonempty)
     (hlt : Cascade.Answer.Field (restrict (restrict Γ fun m => s m = b) fun m => o m = c) q ⊂
@@ -129,8 +125,6 @@ theorem warrant_progress_separates {Γ : Set M} {s : M → B} {o : M → C} {q :
   refine ⟨x, y, ⟨hx, hy, hxs.trans hys.symm, fun h => hya ?_⟩, fun h => hyo (h ▸ hxo)⟩
   exact ⟨x, ⟨⟨hx, hxs⟩, hxo⟩, h⟩
 
-/-- A sufficient condition for a sub-outcome not to shrink a cell's field: every answer of the cell
-is met inside the sub-outcome. -/
 theorem field_sub_eq_of_cover {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} (b : B) (c : C)
     (h : ∀ y ∈ Γ, s y = b → ∃ x ∈ Γ, s x = b ∧ o x = c ∧ q x = q y) :
     Cascade.Answer.Field (restrict (restrict Γ fun m => s m = b) fun m => o m = c) q =
@@ -157,7 +151,6 @@ def o : Fin 4 → Bool := fun m => decide (2 ≤ m.val)
 
 theorem cover : ∀ c : Bool, ∀ y : Fin 4, ∃ x : Fin 4, o x = c ∧ q x = q y := by decide
 
-/-- `o` separates a confused pair of `s`, yet no sub-outcome strictly shrinks any nonempty field. -/
 theorem converse_fails :
     (∃ x y, Refinement.Confused Set.univ s q x y ∧ o x ≠ o y) ∧
     ¬ ∃ (b : Unit) (c : Bool),
@@ -173,7 +166,7 @@ theorem converse_fails :
 
 end Cascade.Family.Expansion.Examples.FourPoint
 
-/-! ## 6. The completing new axis is not unique -/
+/-! ## 6. The completing observation is not unique -/
 
 namespace Cascade.Family.Expansion.Examples.XorAxis
 open Cascade.Observation Cascade.Family
@@ -191,7 +184,6 @@ theorem completes₁ : Resolves Set.univ (fun m => (s m, o₁ m)) q := by
   obtain ⟨rfl, rfl⟩ := h
   rfl
 
-/-- `q` does not factor through `o₁`. -/
 theorem q_not_through_o₁ : ¬ ∃ f : Bool → Bool, ∀ m, q m = f (o₁ m) := by
   rintro ⟨f, hf⟩
   have h1 := hf (false, false)
@@ -200,7 +192,6 @@ theorem q_not_through_o₁ : ¬ ∃ f : Bool → Bool, ∀ m, q m = f (o₁ m) :
   rw [← h1] at h2
   exact absurd h2 (by decide)
 
-/-- `o₁` does not factor through `q`. -/
 theorem o₁_not_through_q : ¬ ∃ f : Bool → Bool, ∀ m, o₁ m = f (q m) := by
   rintro ⟨f, hf⟩
   have h1 := hf (false, false)
@@ -209,14 +200,11 @@ theorem o₁_not_through_q : ¬ ∃ f : Bool → Bool, ∀ m, o₁ m = f (q m) :
   rw [show xor true true = xor false false from rfl, ← h1] at h2
   exact absurd h2 (by decide)
 
-/-- No constant observation (of any type) completes `s`. -/
 theorem not_constant {C : Type} (c : C) : ¬ Resolves Set.univ (fun m => (s m, c)) q := by
   intro h
   have := h (false, false) trivial (false, true) trivial rfl
   exact absurd this (by decide)
 
-/-- What is unique is the joint refinement: both completions have exactly the kernel of `(s, q)`
-(for the completion by `q` itself this is the identity). -/
 theorem joint_kernels_equal (x y : Bool × Bool) :
     ((s x, o₁ x) = (s y, o₁ y) ↔ (s x, q x) = (s y, q y)) := by
   obtain ⟨a, b⟩ := x
@@ -232,7 +220,7 @@ theorem not_unique :
 
 end Cascade.Family.Expansion.Examples.XorAxis
 
-/-! ## 7. Family dependence (an illustrative model, not physics)
+/-! ## 7. Dependence on the family
 
 Situations `(b₁, b₂, m) : ℤ × ℤ × ℤ`; sample reading `s = b₂ + m`; control reading `o = b₁`;
 question `q = m`. -/
@@ -268,7 +256,6 @@ theorem indep_fails : ¬ Resolves Γindep (fun p => (s p, o p)) q := by
   have := h (0, 0, 0) trivial (0, 1, -1) trivial (by decide)
   exact absurd this (by decide)
 
-/-- On the shared family the control alone does not settle `m`; it does not even narrow it (`control_silent`). -/
 theorem control_alone_fails : ¬ Resolves Γshared o q := by
   intro h
   have := h (0, 0, 0) rfl (0, 0, 1) rfl rfl
@@ -298,7 +285,6 @@ end Cascade.Family.Expansion.Refinement
 namespace Cascade.Family.Expansion.Examples.Differential
 open Cascade.Observation Cascade.Family
 
-/-- Need is not monotone (1): restriction turns `o` from useless into completing. -/
 theorem restriction_makes_needed :
     Γshared ⊆ Γindep ∧ ¬ Resolves Γindep (fun p => (s p, o p)) q ∧
     Resolves Γshared (fun p => (s p, o p)) q ∧ ¬ Resolves Γshared s q :=
@@ -307,8 +293,6 @@ theorem restriction_makes_needed :
 /-- A further restriction: shared background fixed at `0`. -/
 def Γzero : Set Sit := {p | p.1 = p.2.1 ∧ p.2.1 = 0}
 
-/-- Need is not monotone (2): on `Γshared`, `o` is needed (`s` alone fails, `(s, o)` completes); on
-the subfamily `Γzero`, `s` alone resolves, so `o` is unnecessary. -/
 theorem restriction_makes_unneeded :
     Γzero ⊆ Γshared ∧ ¬ Resolves Γshared s q ∧ Resolves Γshared (fun p => (s p, o p)) q ∧
     Resolves Γzero s q := by

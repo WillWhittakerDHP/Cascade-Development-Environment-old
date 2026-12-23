@@ -2,11 +2,14 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgerDepth
 import CascadeMemory.Withdrawal.SurvivalDepth
 
 /-!
-# Entry ledgers: the least record for the admitted family and for one question
+# Entry ledgers: future equivalence for the admitted family and for one question
 
-A case has the documents in which an accepted content excludes it, and the clauses `(content, document)` that
-are only recorded and would exclude it.  Under withdrawals and acceptances these two sets decide the whole
-admitted family, at every bounded depth and without a bound, and decide the field of any one question.
+For a case `x`, `blockDocs` is the set of documents in which a content that excludes `x` is accepted, and `blockClauses`
+the set of clauses `(content, document)` that exclude `x` and are only recorded.  Under withdrawals and acceptances
+these two sets decide the admitted family after every word of at most `h` operations (`fam_upTo_iff`) and after every
+word (`fut_fam_iff`), and they decide the field of any one question (`fut_field_iff`).  An accepted entry `(q, d)` makes
+no difference to the family exactly when the contents already accepted in the same document `d` jointly entail `q`
+(`fut_fam_cons_iff`).
 -/
 
 set_option autoImplicit false
@@ -16,16 +19,13 @@ namespace Cascade.Withdrawal.Ledgers.EntryLedger
 variable {P D X V : Type*} [DecidableEq P] [DecidableEq D] (ext : P → Set X)
 
 open Classical in
-/-- The documents in which a content that excludes `x` is accepted: the blocking sources of `x`, as for
-deletions alone, with the accepted entries as the retained claims. -/
+/-- The documents in which a content that excludes `x` is accepted. -/
 noncomputable def blockDocs (S : State P D) (x : X) : Finset D :=
   SurvivalDepth.blockers (((S.map label).toFinset.filter fun k => status S k.1 k.2 = .accepted).image Prod.swap)
     (fun p x => x ∈ ext p) x
 
 open Classical in
-/-- The clauses that exclude `x` and are only recorded.  They are clauses, not documents, because an
-acceptance names a content: two contents excluding the same cases, each only recorded in `d`, are told apart by
-accepting one of them. -/
+/-- The clauses `(content, document)` that exclude `x` and are only recorded. -/
 noncomputable def blockClauses (S : State P D) (x : X) : Finset (P × D) :=
   (S.map label).toFinset.filter fun k => status S k.1 k.2 = .recorded ∧ x ∉ ext k.1
 
@@ -65,7 +65,6 @@ theorem mem_fam_runOps {S : State P D} {w : List (Op P D)} {x : X} :
     · exact hd (h2 (p, d) ⟨hp, hx⟩ ha)
 
 omit [DecidableEq P] [DecidableEq D] in
-/-- A word that withdraws exactly `W` and accepts exactly the clauses of `A`. -/
 theorem exists_word (W : Finset D) (A : Finset (P × D)) : ∃ w : List (Op P D),
     w.length = W.card + A.card ∧ (∀ d, Op.withdraw d ∈ w ↔ d ∈ W) ∧
       ∀ k : P × D, Op.accept k.1 k.2 ∈ w ↔ k ∈ A :=
@@ -86,7 +85,6 @@ theorem card_add_card_le_length {w : List (Op P D)} {W : Finset D} {A : Finset (
     exacts [hW d hd, hA k hk]
   simpa using (hn.subperm hs).length_le
 
-/-- **One case, one direction, at depth `h`.** -/
 theorem fam_upTo_side_iff (h : ℕ) (S S' : State P D) (x : X) :
     (∀ w, w.length ≤ h → x ∈ fam ext (runOps act S w) → x ∈ fam ext (runOps act S' w)) ↔
       (blockDocs ext S' x ⊆ blockDocs ext S x ∨ h < (blockDocs ext S x).card) ∧
@@ -119,9 +117,6 @@ theorem fam_upTo_side_iff (h : ℕ) (S S' : State P D) (x : X) :
       · have := card_add_card_le_length hB (A := {k}) (by simpa using ha)
         simp at this; omega
 
-/-- **The admitted family at depth `h`.**  Two ledgers have the same family after every word of at most `h`
-operations exactly when neither side separates any case; the cheapest separating word withdraws the case's
-blocking documents and accepts at most one clause. -/
 theorem fam_upTo_iff (h : ℕ) (S S' : State P D) :
     (∀ w, w.length ≤ h → fam ext (runOps act S w) = fam ext (runOps act S' w)) ↔ ∀ x,
       ((blockDocs ext S' x ⊆ blockDocs ext S x ∨ h < (blockDocs ext S x).card) ∧
@@ -134,8 +129,6 @@ theorem fam_upTo_iff (h : ℕ) (S S' : State P D) :
   exact ⟨fun H x => ⟨fun w hw => (H w hw x).1, fun w hw => (H w hw x).2⟩,
     fun H w hw x => ⟨(H x).1 w hw, (H x).2 w hw⟩⟩
 
-/-- **The field of one question `q`.**  The least record keeps, for each value, the blocking pairs of its
-cases up to domination: a case can be dropped when another of the same value is excluded only when it is. -/
 theorem fut_field_iff (q : X → V) (S S' : State P D) :
     Fut act (fun T => q '' fam ext T) Set.univ S S' ↔ ∀ x,
       (∃ y, q y = q x ∧ blockDocs ext S' y ⊆ blockDocs ext S x ∧
@@ -166,7 +159,6 @@ theorem fut_field_iff (q : X → V) (S S' : State P D) :
   exact ⟨fun H => ⟨fun w => (H w fun _ _ => trivial).le, fun w => (H w fun _ _ => trivial).ge⟩,
     fun H w _ => (H.1 w).antisymm (H.2 w)⟩
 
-/-- **The whole admitted family.** -/
 theorem fut_fam_iff (S S' : State P D) :
     Fut act (fam ext) Set.univ S S' ↔ ∀ x, blockDocs ext S x = blockDocs ext S' x ∧
       ∀ k : P × D, k.2 ∉ blockDocs ext S x →
@@ -184,9 +176,6 @@ theorem fut_fam_iff (S S' : State P D) :
     refine ⟨⟨subset_rfl, fun k hk => ?_⟩, subset_rfl, fun k hk => ?_⟩ <;>
       by_cases hd : k.2 ∈ blockDocs ext S x <;> simp_all
 
-/-- **What the family forgets of an accepted entry.**  It does not notice the entry `(q, d)` exactly when the
-contents already accepted in the same document `d` jointly entail `q`; entailment by contents accepted in
-other documents does not suffice, since `d` can outlast them. -/
 theorem fut_fam_cons_iff (S : State P D) (q : P) (d : D) :
     Fut act (fam ext) Set.univ (⟨q, d, true⟩ :: S) S ↔
       ∀ x, (∀ p, status S p d = .accepted → x ∈ ext p) → x ∈ ext q := by

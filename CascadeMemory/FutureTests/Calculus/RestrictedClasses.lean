@@ -8,13 +8,11 @@ import CascadeMemory.FutureTests.Calculus.Basic
 * Among the subfamilies of `B`, "some `U a` contains the family", with `a` chosen before the member, is a function of
   the hit tests exactly when for every `a` some `b` works: every point of `B` outside `U b` lies in a test that
   `B ∩ U a` misses (`exists_subset_iff`).
-* When the families that may arise are the subfamilies of the sets `L i` (one law, unknown but common to the family;
-  every class closed under subfamilies has this form), one round of tests no longer suffices.  A point is excluded by a
-  test all of whose points on the other side are already excluded, and "every member lies in `U`" is a function of the
-  tests exactly when every point of an `L i` outside `U` is excluded from `L i` against every `L j ∩ U`
-  (`subset_iff_excluded`).  For a class not closed under subfamilies, such as only the families one process of
-  gathering evidence can deliver, the condition still suffices when every member lies in some `L i`, but it need not be
-  necessary: the subfamilies that would witness its failure may not arise.
+* When the families that may arise are the subfamilies of the sets `L i` (every class closed under subfamilies has this
+  form), exclusion is iterated.  A point is excluded by a test all of whose points on the other side are already
+  excluded, and "every member lies in `U`" is a function of the tests exactly when every point of an `L i` outside `U`
+  is excluded from `L i` against every `L j ∩ U` (`subset_iff_excluded`).  In a class that is not closed under
+  subfamilies the tests can decide it though a point is not excluded (`decided_without_exclusion`).
 -/
 
 set_option autoImplicit false
@@ -79,5 +77,10 @@ theorem subset_iff_excluded (S : Set (Set X)) (L : ι → Set X) (U : Set X) :
     have key : ∀ i j, ∀ D ⊆ L i, ∀ E ⊆ L j, Same S D E → E ⊆ U → D ⊆ U := fun i j D hD E hE hs hU x hx =>
       by_contra fun hxU => (excluded_iff (hD hx)).1 (h i j x (hD hx) hxU) D hD E (Set.subset_inter hE hU) hs hx
     exact fun i j D hD E hE hs => ⟨key j i E hE D hD fun T hT => (hs T hT).symm, key i j D hD E hE hs⟩
+
+theorem decided_without_exclusion :
+    (∀ D ∈ ({Set.univ} : Set (Set Bool)), ∀ E ∈ ({Set.univ} : Set (Set Bool)), Same ∅ D E →
+      (D ⊆ {true} ↔ E ⊆ {true})) ∧ ¬ Excluded (∅ : Set (Set Bool)) Set.univ (Set.univ ∩ {true}) false :=
+  ⟨by rintro _ rfl _ rfl _; rfl, fun h => by cases h with | mk T hT => exact hT⟩
 
 end Cascade.FutureTests.Calculus

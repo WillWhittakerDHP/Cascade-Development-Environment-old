@@ -1,22 +1,18 @@
 import CascadeMemory.Withdrawal.Records.MinimalDescriptions
 
 /-!
-# What the minimal retained descriptions are
+# The minimal retained descriptions
 
 An identification `ι` is kept together with a retained description, here a setoid: larger setoids retain less.  Those
 from which the answer `L` can still be corrected and that retain least are the partitions no class of which contains a
 conflict, and every two classes of which do (`maximal_supports_iff`), where two states conflict when `ι` merges them and
 `L` separates them.  With two crossed conflicts on four states, or one conflict and a third state, there are exactly two
-(`maximal_supports_two_conflicts`, `maximal_supports_one_conflict`).  Retaining nothing suffices exactly when `ι` already
-resolves `L` (`isGreatest_top_iff`); if `ι` merges everything the answers themselves are the least description
-(`isGreatest_ker`).  For records whose handles have been merged, the claims about identity kept with their sources do
-not support the answers after a withdrawal (`Cascade.Reference.Identity.link_not_enough`).
+(`maximal_supports_two_conflicts`, `maximal_supports_one_conflict`).  Retaining nothing suffices exactly when `ι`
+already resolves `L` (`isGreatest_top_iff`); if `ι` merges everything the answers themselves are the least description
+(`isGreatest_ker`).
 
-For a family `Γ` of states, take `S` to be `Γ`.  An assumption that cuts `Γ` down to a `Γ'` on which `ι` resolves `L`
-also makes retained data unnecessary, but the records that remain can test it only where it was not needed
-(`eq_of_testable_assumption`).  If the assumption may fail, a real-valued answer can be given within `δ` from what `ι`
-keeps exactly when, on each fibre of `ι` in `Γ`, its values lie pairwise within `2 * δ`
-(`Cascade.Records.PoolingCertificates.exists_within_iff`).  Which assumption is warranted is an input.
+If `ι` resolves `L` on a part `Γ'` of a family `Γ` and also resolves on `Γ` whether a state lies in `Γ'`, then `L` is
+constant on each fibre of `ι` in `Γ` that meets `Γ'` (`eq_of_testable_assumption`).
 -/
 
 set_option autoImplicit false

@@ -3,14 +3,10 @@ import CascadeMemory.DutyAssignment.Services.Division
 /-!
 # Location for a joint requirement that comes with no division into duties
 
-A joint requirement `W`, such as a bound on a sum, can be divided among the parts in many ways, and different
-divisions may locate one failure in different parts. Something does not depend on the division. Let every
-history be admitted, let the parts have separate windows that together cover all that `W` depends on, and consider
-the divisions into duties, one for each part on its own window, that can be met together and that suffice for `W`.
-Under all of them some part in `K` is in breach iff no history that meets `W` looks to the parts in `K` as the failed
-one does. The parts may be occasions, so this is one sense in which the failure of a requirement over time, or of a
-sum, is located in occasion. `division` says which divisions there are; which of them is in force `W` does not
-determine.
+Let every history be admitted, and let the parts have disjoint windows that together cover all that the joint
+requirement `W` depends on.  Consider the divisions into duties, one for each part on its own window, that can be met
+together and that suffice for `W`.  Under all of them some part in `K` is in breach in every case of the evidence iff no
+history that meets `W` looks to the parts in `K` as a case of the evidence does (`locatedTo_every_division_iff`).
 -/
 
 set_option autoImplicit false

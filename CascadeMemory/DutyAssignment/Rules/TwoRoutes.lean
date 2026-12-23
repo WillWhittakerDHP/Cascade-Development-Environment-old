@@ -63,11 +63,9 @@ theorem suff_iff (SA SB : Set Bool) : Suff SA SB ↔ ¬ (false ∈ SA ∧ false 
     · exact Or.inl rfl
     · exact Or.inl rfl
 
-/-- A must deliver, B is free. -/
 theorem suff_A : Suff {true} Set.univ := by
   rw [suff_iff]; rintro ⟨h, _⟩; simp at h
 
-/-- B must deliver, A is free. -/
 theorem suff_B : Suff Set.univ {true} := by
   rw [suff_iff]; rintro ⟨_, h⟩; simp at h
 
@@ -115,7 +113,6 @@ theorem A_B_incomparable :
     have := h (Set.mem_univ false); simp at this
   exact ⟨fun hh => h hh.2, fun hh => h hh.1⟩
 
-/-- So sufficiency leaves the designation open. -/
 theorem no_greatest_suff :
     ¬ ∃ SA SB, Suff SA SB ∧ ∀ SA' SB', Suff SA' SB' → SA' ⊆ SA ∧ SB' ⊆ SB := by
   rintro ⟨SA, SB, hs, hgr⟩
@@ -123,7 +120,6 @@ theorem no_greatest_suff :
   have h2 := (hgr _ _ suff_B).1
   exact (suff_iff SA SB).1 hs ⟨h2 trivial, h1 trivial⟩
 
-/-- Each maximal sufficient assignment rejects a success: `({true}, univ)` rejects `01`. -/
 theorem A_rejects : ((false, true) : Hist) ∈ TwoRoutes.G ∧ ¬ (false ∈ ({true} : Set Bool)) :=
   ⟨Or.inr rfl, by simp⟩
 
@@ -163,7 +159,6 @@ theorem not_snd_rule : ¬ ∃ s : Set Bool, TwoRoutes.G = {h | h.2 ∈ s} := by
   have h2 : ((false, false) : Hist) ∈ TwoRoutes.G := by rw [hs]; exact h1
   simp [TwoRoutes.G] at h2
 
-/-- The conditional duty of A, to deliver if B did not, is judged on the pair; B is unconstrained. -/
 theorem G_eq_condA : TwoRoutes.G = {h : Hist | h.2 = false → h.1 = true} := by
   ext ⟨x, y⟩
   cases x <;> cases y <;> simp [TwoRoutes.G]
@@ -172,7 +167,6 @@ theorem condA_not_fst_rule :
     ¬ ∃ s : Set Bool, {h : Hist | h.2 = false → h.1 = true} = {h | h.1 ∈ s} := by
   rw [← G_eq_condA]; exact not_fst_rule
 
-/-- The pair duty is judged on the whole history. -/
 theorem pair_accepted : accepted Set.univ TwoRoutes.G id = TwoRoutes.G := by
   ext h
   exact ⟨fun hh => hh h trivial rfl, fun hG h' _ hh => by subst hh; exact hG⟩

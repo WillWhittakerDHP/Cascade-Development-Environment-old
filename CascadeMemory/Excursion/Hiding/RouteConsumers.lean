@@ -3,17 +3,12 @@ import Mathlib.Data.Finset.Image
 /-!
 # What path, isolation, delivery and continuing supply need from a family
 
-A family of configurations of two parallel passages is a finite set of pairs of capacities.  Four records settle four
-uses: the capacities possible for each passage alone say whether some path is possible (`SameAlone.path_iff`); whether
-`0` is a possible total says whether isolation is (`zero_mem_totals`); the possible totals are the amounts that can be
-delivered (`totals`); and the possible capacities of the second passage, `F.image Prod.snd`, are what is still supplied
-when the first is lost.  A record that settles one use need not settle the next (`accounts_differ`): the capacities of
-each passage alone do not say whether isolation is possible; the possibility of a path and of isolation does not say how
-much can be delivered; and the total delivered does not say what is still supplied when one passage is lost.  A warrant
-needs also what the family rests on, since equal families can withdraw differently
-(`Inquiry.Revision.Copy.copy_vs_independent`); the exact record for withdrawals is the family left after each of them
-(`Inquiry.Revision.fut_withdraw_iff_profile`).  In the other direction nothing is lost: a record that settles a larger
-class of questions settles each smaller one (`Observation.Retention.resolves_view_comap`).
+A family of configurations of two parallel passages is a finite set of pairs of capacities.  The capacities possible
+for each passage alone determine whether some path is possible (`SameAlone.path_iff`); isolation is possible iff `0`
+is a possible total (`zero_mem_totals`).  The capacities of each passage alone do not determine whether isolation is
+possible; the capacities of each alone and the possibility of isolation do not determine the possible totals
+(`totals`); and the possible totals do not determine the possible capacities of the second passage,
+`F.image Prod.snd`, which are what is supplied when the first is lost (`accounts_differ`).
 -/
 
 set_option autoImplicit false

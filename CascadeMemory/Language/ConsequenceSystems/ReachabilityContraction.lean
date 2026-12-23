@@ -3,9 +3,11 @@ import CascadeMemory.Language.ConsequenceSystems.ClosedSets
 /-!
 # Reachability relative to granted arcs
 
-Undirected reachability is identification.  Directed reachability, with any set of arcs granted beforehand and with or
-without paths of length zero, contains no three facts of which each follows from the other two and none from another
-one alone, so three-handle identification has no elementwise translation into it.  Two of the three facts can follow.
+Undirected reachability is identification (`ident_cl_eq_reachR_symm`).  Directed reachability, with any set of arcs
+granted beforehand and with or without paths of length zero, contains no three facts of which each follows from the
+other two and none from another one alone (`Reach.not_isLine_contraction`, `ReachR.not_isLine_contraction`), so
+identification on three distinct handles has no elementwise translation into it (`no_map_ident_contraction`).  Two of
+the three facts can follow, with four granted arcs (`two_of_three_after_contraction`).
 -/
 
 set_option autoImplicit false
@@ -116,7 +118,8 @@ theorem ReachR.not_isLine_contraction (C : Set (W × W)) (e f g : W × W) :
     ¬ IsLine (fun S => cl (S ∪ C)) e f g := by
   rintro ⟨⟨h1, h2, h3⟩, ⟨h12, h13⟩, ⟨h21, h23⟩, h31, h32⟩
   have low : ∀ {x : W × W} {S T}, x ∉ cl S → x ∈ cl T → x ∈ Reach.cl T := fun {x S T} hS hT =>
-    (mem_iff (x := x.1) (y := x.2) fun h => hS (by obtain ⟨u, v⟩ := x; obtain rfl : u = v := h; exact loop_mem _ _)).1 hT
+    (mem_iff (x := x.1) (y := x.2) fun h =>
+      hS (by obtain ⟨u, v⟩ := x; obtain rfl : u = v := h; exact loop_mem _ _)).1 hT
   have up : ∀ {x : W × W} {S}, x ∉ cl S → x ∉ Reach.cl S := fun h h' => h (TransGen.to_reflTransGen h')
   exact Reach.not_isLine_contraction C e f g
     ⟨⟨low h12 h1, low h21 h2, low h31 h3⟩, ⟨up h12, up h13⟩, ⟨up h21, up h23⟩, up h31, up h32⟩
@@ -138,7 +141,6 @@ theorem contr_triangle_not_isLine :
   · exact (TransGen.single (show pairRel _ (0 : Fin 3) 2 by simp [pairRel])).tail
       (show pairRel _ (2 : Fin 3) 1 by simp [pairRel])
 
-/-- With four granted arcs, two of three pairwise independent facts follow from the other two. -/
 theorem two_of_three_after_contraction :
     ∃ (C : Set (Fin 5 × Fin 5)) (e f g : Fin 5 × Fin 5),
       e ∈ Reach.cl ({f, g} ∪ C) ∧ f ∈ Reach.cl ({e, g} ∪ C) ∧

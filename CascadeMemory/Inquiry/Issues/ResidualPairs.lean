@@ -4,8 +4,10 @@ import CascadeMemory.Inquiry.Issues.MentionSome
 /-!
 # Confused pairs are the in-cell obstructions of the partition issue
 
-`Family.Expansion.Refinement.Confused Γ s q x y`: the situations `x, y` of `Γ` have the same value of `s` and different
-answers to `q`.
+`Family.Expansion.Refinement.Confused Γ s q x y`: the situations `x, y` of `Γ` have the same value of `s` and
+different answers to `q`.  When there is an answer, the obstructions of `partIssue q` inside one cell of `s` on `Γ`
+are the confused pairs (`obstruction_in_cell_iff_confused`); with no situations and no answers, `∅` is an obstruction
+(`partIssue_empty_obstruction`).
 -/
 
 namespace Cascade.Inquiry.Issues.ResidualPairs
@@ -14,7 +16,6 @@ open _root_.Inquiry.Resolution MentionSome Family.Expansion.Refinement
 
 variable {M A B : Type}
 
-/-- A pair is an obstruction of the partition issue iff its two answers differ (no hypothesis). -/
 theorem pair_obstruction_iff (q : M → A) (x y : M) :
     IsObstruction (partIssue q) {x, y} ↔ q x ≠ q y := by
   constructor
@@ -28,8 +29,6 @@ theorem confused_iff_obstruction (Γ : Set M) (s : M → B) (q : M → A) (x y :
       x ∈ Γ ∧ y ∈ Γ ∧ s x = s y ∧ IsObstruction (partIssue q) {x, y} := by
   rw [pair_obstruction_iff]; rfl
 
-/-- `Nonempty A` excludes the degenerate `M = A = ∅`, where `∅` is an obstruction
-(`partIssue_empty_obstruction`). -/
 theorem obstruction_in_cell_iff_confused [Nonempty A] (Γ : Set M) (s : M → B) (q : M → A)
     (S : Set M) :
     (S ⊆ Γ ∧ IsObstruction (partIssue q) S ∧ ∃ b, ∀ w ∈ S, s w = b) ↔
@@ -46,14 +45,12 @@ theorem obstruction_in_cell_iff_confused [Nonempty A] (Γ : Set M) (s : M → B)
     · rfl
     · exact hs.symm
 
-/-- The case without available distinctions (`s` constant). -/
 theorem obstruction_in_family_iff_confused [Nonempty A] (Γ : Set M) (q : M → A) (S : Set M) :
     (S ⊆ Γ ∧ IsObstruction (partIssue q) S) ↔
       ∃ x y, Confused Γ (fun _ => ()) q x y ∧ S = {x, y} := by
   rw [← obstruction_in_cell_iff_confused]
   exact ⟨fun ⟨h1, h2⟩ => ⟨h1, h2, (), fun _ _ => rfl⟩, fun ⟨h1, h2, _⟩ => ⟨h1, h2⟩⟩
 
-/-- Both sides say that `s` resolves `q` on `Γ` (`resolves_iff_no_confused`, `resolves_iff_cells_partIssue`). -/
 theorem no_confused_iff_cells [Nonempty A] (Γ : Set M) (s : M → B) (q : M → A) :
     (∀ x y, ¬ Confused Γ s q x y) ↔ ∀ b, Γ ∩ s ⁻¹' {b} ∈ partIssue q :=
   resolves_iff_no_confused.symm.trans (resolves_iff_cells_partIssue q s Γ)

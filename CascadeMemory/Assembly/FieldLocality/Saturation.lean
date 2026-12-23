@@ -6,14 +6,12 @@ import CascadeMemory.Assembly.FieldLocality.LocalAmalgamation
 * Saturation of the triple (inside readout, interface value, outside readout) is a *functional dependency*: right
   saturation holds iff the family is closed under sharing an interface value with a member and, on the family, the
   outside part is a function of the interface value (`rightSat_iff_fd`); dually for left saturation (`leftSat_iff_fd`).
-  Amalgamation is the corresponding *multivalued* dependency.  In team semantics, on the team of triples (inside part,
-  interface value, outside part) of the members, "a question reads only the inside part" is a dependence atom and
-  amalgamation is the conditional independence atom: inside and outside part are independent given the interface value.
+  Amalgamation is the corresponding *multivalued* dependency.
 * The field equations for all evidences are equivalent to those for the point evidences of members
   (`fieldEq_all_iff_points`; for any one question see `LocalAmalgamation.amalg_of_point_fieldEqQ`).
-* If only the inside is redescribed, exactness of the assembly order is middle exchange of the redescription map
-  (`order_image_iff_me`).  Redescribing both parts gives a middle exchange of pairs instead
-  (`Order.order_image_iff_middleExchange`).
+* If only the inside is redescribed, with the image of the fine compatibility as the coarse one, exactness of the
+  assembly order is middle exchange of the redescription map (`order_image_iff_me`).  Redescribing both parts gives a
+  middle exchange of pairs instead (`Order.order_image_iff_middleExchange`).
 -/
 
 namespace Cascade.Assembly.FieldLocality
@@ -45,7 +43,6 @@ theorem leftSat_iff_fd (S : PreSurgery Γ X Y I) :
     have hm' := hc m m' he hm
     exact ⟨hm', (hf m hm m' hm' he).symm⟩
 
-/-- On the whole carrier the closure clause of `rightSat_iff_fd` is vacuous. -/
 theorem rightSat_univ_iff (S : PreSurgery (Set.univ : Set M) X Y I) :
     RightSat (val S) (outRel S) ↔ ∀ m m', val S m = val S m' → S.out m = S.out m' := by
   rw [rightSat_iff_fd]
@@ -57,11 +54,6 @@ theorem fieldEq_all_iff_points (S : PreSurgery Γ X Y I) :
       ∀ m ∈ Γ, ∀ m' ∈ Γ, FieldEq S (fun x => x = S.ins m) (fun y => y = S.out m') :=
   ⟨fun h _ _ _ _ => h _ _, fun h => (fieldEq_iff_amalg S).2 (LocalAmalgamation.amalg_of_point_fieldEqQ S id h)⟩
 
-/-- Redescribe only the inside by `f`
-(the outside by `id`), with the coarse compatibility the image of the fine one.  Then
-"redescribe, then assemble" is contained in "assemble, then redescribe" iff `f` has middle
-exchange for the pair (realized fine inside parts over a coarse part, fine compatibility into a
-realized outside part). -/
 theorem order_image_iff_me {X' : Type} (f : X → X') (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) :
     thenAssemble f id Γ₁ Γ₂ (fun x' y => ∃ x₀ y₀, f x₀ = x' ∧ id y₀ = y ∧ K x₀ y₀) ⊆
         assembleThen f id Γ₁ Γ₂ K ↔

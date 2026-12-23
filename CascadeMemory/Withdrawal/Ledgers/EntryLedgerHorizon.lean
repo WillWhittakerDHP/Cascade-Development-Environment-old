@@ -1,16 +1,18 @@
 import CascadeMemory.Withdrawal.Ledgers.EntryLedgerDepth
 
 /-!
-# Entry ledgers: the bounded-depth horizon in least-record form, and two modelling probes
-
-Commission B015 (critic-1), reviewing card rc59knam.
+# Entry ledgers: the horizon at bounded depth, acceptance that creates entries, and the admitted family
 
 1. `futUpTo_horizon_iff`: depth-`h` agreement of the in-force record, under all operations, is
    decided per content `p` by the accepted-document set `a` and the recorded-document set `r` alone:
    no separation from the `S` side iff `(a' ⊆ a ∨ h < |a|) ∧ (r' ⊆ r ∪ a ∨ h ≤ |a|)`.
-   With `r = r' = ∅` (withdrawal-only menus) this is the deletion-horizon shape of n8eh86zs §3.
+   With `r = r' = ∅` (withdrawal-only menus) the two sides together say that the
+   accepted sets are equal or both have more than `h` members (`noSep_empty_iff`), the horizon of deletions alone
+   (`SurvivalDepth.sameAtDepth_iff`).
 2. `actC`: if `accept p d` on an absent pair *creates* an accepted entry, the recorded/absent
-   distinction disappears: future equivalence under all operations is equality of `acceptIndex`.
+   distinction disappears: future equivalence under all operations is equality of `acceptIndex` (`futC_iff`).
+   A lone recorded clause is then equivalent to the empty ledger (`futC_recorded_invisible`); under `act` it is not
+   (`recorded_separates`).
 3. `fam_forgets_injective`: the admitted family forgets status even for an injective `ext`.
 -/
 
@@ -103,8 +105,6 @@ theorem reach_iff_R (S : State P D) (p : P) (W A : Finset D) :
   unfold reach R
   simp only [Finset.mem_coe, mem_aF, mem_rF]
 
-/-- **Horizon form.** Depth-`h` agreement under all operations is decided, content by content,
-by the accepted and recorded document sets, in the shape of the deletion horizon. -/
 theorem futUpTo_horizon_iff (h : ℕ) (S S' : State P D) :
     FutUpTo h S S' ↔ ∀ p,
       NoSep h (aF S p) (rF S p) (aF S' p) (rF S' p) ∧
@@ -118,7 +118,7 @@ theorem futUpTo_horizon_iff (h : ℕ) (S S' : State P D) :
   · intro H p W A hc
     exact ⟨(one_side_iff h _ _ _ _).2 (H p).2 W A hc, (one_side_iff h _ _ _ _).2 (H p).1 W A hc⟩
 
-/-! ## 2. If acceptance could create entries, `recorded` would be invisible -/
+/-! ## 2. Acceptance that creates entries -/
 
 /-- Accept `(p,d)`, creating an accepted entry if there is none. -/
 def acceptC (p : P) (d : D) (S : State P D) : State P D :=
@@ -160,9 +160,6 @@ theorem runOps_actC_withdrawals (S : State P D) (w : List (Op P D))
     rw [runOps_cons, runOps_cons]
     exact ih _ hw
 
-/-- **Probe.** With creating acceptance, future equivalence under all operations is equality of
-the accept index: the recorded/absent distinction of `fut_iff` is due to acceptance being of
-recorded entries only. -/
 theorem futC_iff (S S' : State P D) :
     Fut actC inForce Set.univ S S' ↔ acceptIndex S = acceptIndex S' := by
   constructor
@@ -184,7 +181,6 @@ theorem futC_iff (S S' : State P D) :
       | withdraw d0 => simp only [actC, mem_withdraw, ne_eq, hT]
       | accept p0 d0 => simp only [actC, mem_true_acceptC, hT]
 
-/-- ... whereas under `act` a lone recorded clause is visible (`recorded_separates`). -/
 theorem futC_recorded_invisible (p : P) (d : D) :
     Fut actC inForce Set.univ ([⟨p, d, false⟩] : State P D) [] := by
   rw [futC_iff]; funext p'; ext d'; simp [acceptIndex, status_eq_accepted_iff]
@@ -240,9 +236,5 @@ theorem fam_forgets_injective :
   · intro h
     have := congrFun (congrFun h false) ()
     revert this; decide
-
-#print axioms futUpTo_horizon_iff
-#print axioms futC_iff
-#print axioms fam_forgets_injective
 
 end Cascade.Withdrawal.Ledgers.EntryLedger.Horizon

@@ -4,9 +4,10 @@ import CascadeMemory.Answer.Scope.Converse.ConstraintKeeping
 # The implications that fire support the whole verdict
 
 The implication route searches forward from the known tuples and backward from the impossible ones.  The implications
-used, those with a forced premise or an excluded conclusion, already give both searches the same results.  So on the
-route's class every set of constraints containing them has the verdict of all the constraints, and they are read off the
-two lists the route computes, with no further search.
+used, those with a forced premise or an excluded conclusion, already give both searches the same results
+(`closure_eq_of_fired`, `interior_eq_of_fired`).  So on the route's class every set of constraints containing them has
+the verdict of all the constraints (`verdict_eq_of_fired`), and they are read off the two lists the route computes
+(`IntervalSpec.verdict_keepSpec_of_fired`).
 -/
 
 set_option autoImplicit false

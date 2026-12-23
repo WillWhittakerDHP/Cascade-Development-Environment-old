@@ -5,46 +5,37 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
 
 open Cascade.Organization.Occupancy.Replacement (Config install repair repairRole roleState)
 
-
 /-!
-# Replacement: installation futures, evicting occupancy, and the operation monoids (A011)
+# Installation futures, evicting occupancy, and the operation monoids
 
-Nothing here is adopted.  Provisional research on B3-A13's Replacement setting.
-
-**Provenance of the definitions.**  The statements below are about the objects of three
-published files, in their namespace `Cascade.Organization.Occupancy.Replacement`, which this module
-imports:
-
-* `Config`, `roleState`, `repair`, `install`, `repairRole` —
-  `Organization/Occupancy/Replacement/RepairVersusReplacement.lean`;
-* `runInstalls`, `RIOp`, `RIOp.act`, `runRI` —
-  `Organization/Occupancy/Replacement/InstallBoundaries.lean`.
-
-(This module first reproduced them byte-identically, because the commission modules then imported
-each other by bare module names; in this tree they are imported.)
+The configurations and operations `Config`, `roleState`, `repair`, `install`, `repairRole` are those of
+`Organization/Occupancy/Replacement/RepairVersusReplacement.lean`; `runInstalls`, `RIOp`, `RIOp.act` and
+`runRI` are in `Organization/Occupancy/Replacement/InstallBoundaries.lean`.
 
 **Future equivalence** for an alphabet: agreement of `roleState` after every word.
 
 **Word convention.**  A word `[a₁, …, aₙ]` acts left to right (`List.foldl`): first `a₁`, last
 `aₙ`.  As functions, the sequence "`f` then `g`" is `g ∘ f`.
 
-## Results
-
-1. Total occupancy, `{install}` alone: `installs_future_equiv_iff`
-   (`Inquiry/ChangeVersusRevision/Boundaries.lean`), with its step `install_preserves`.
-2. Evicting partial occupancy (a proposal, `Evicting.ECfg`; not Book II's μ verbatim):
-   (a) two roles: `Evicting.installs_future_equiv_iff` (equality);
-   (b) one role: `Evicting.one_role_installs_future_equiv_iff`, witness
-       `Evicting.OneRole.not_equal_but_equiv`;
-   (c) role-addressed repairs: `Evicting.roleRepairs_future_equiv_iff` (equality of role state,
-       no hypothesis on `V`).
+1. Total occupancy, installations alone, with a role: two configurations are future-equivalent iff they
+   have the same conditions and the same role state, so occupancy beyond what the role state shows is
+   forgotten (`installs_future_equiv_iff` in `Inquiry/ChangeVersusRevision/Boundaries.lean`; one step is
+   `install_preserves`).
+2. Evicting partial occupancy (`Evicting.ECfg`):
+   (a) with two roles, future equivalence under installations is equality (`Evicting.installs_future_equiv_iff`),
+       also when a constituent may start at several roles (`Evicting.evictOcc_future_equiv_iff`);
+   (b) with one role it is equality of conditions and of role state
+       (`Evicting.one_role_installs_future_equiv_iff`), which is not equality
+       (`OneRole.not_equal_but_equiv`);
+   (c) under role-addressed repairs it is equality of role state, with no hypothesis on `V`
+       (`Evicting.roleRepairs_future_equiv_iff`).
 3. Monoid identities (total occupancy): `repairRole_absorb`, `repairRole_last_write`,
    `repairRole_comm_same_value`; non-commutation `repairRole_not_comm_of_shared`,
    `repairRole_comp_ne`; normal form `runRI_eq_lastWrite`, `runRI_action_eq_iff`,
    homomorphism laws `lastRep_append`, `lastIns_append`.
-4. Boundary and contrast: `installs_no_roles` (`Nonempty R` is needed in 1);
-   `Contrast.total_forgets_evicting_reveals` (same two-role occupancies: installation forgets
-   them under total occupancy, separates them under eviction).
+4. Contrast: when two constituents have the same condition, installations forget which of them is in
+   which of two roles under total occupancy, and separate the two orders under eviction
+   (`Contrast.total_forgets_evicting_reveals`, with both conditions `false`).
 -/
 
 set_option autoImplicit false
@@ -53,15 +44,12 @@ namespace Cascade.Organization.Occupancy.Replacement
 
 variable {R K V : Type}
 
-/-! ## Helpers -/
-
 theorem Config.ext' {σ σ' : Config R K V} (ho : σ.occ = σ'.occ) (hc : σ.cond = σ'.cond) :
     σ = σ' := by
   cases σ; cases σ'; simp only at ho hc; subst ho; subst hc; rfl
 
-/-! ## 1. Total occupancy, installation alone -/
+/-! ## Total occupancy, installation alone -/
 
-/-- One installation preserves "same conditions and same role state". -/
 theorem install_preserves [DecidableEq R] (σ σ' : Config R K V) (hc : σ.cond = σ'.cond)
     (hs : roleState σ = roleState σ') (r : R) (k : K) :
     (install r k σ).cond = (install r k σ').cond ∧
@@ -73,19 +61,10 @@ theorem install_preserves [DecidableEq R] (σ σ' : Config R K V) (hc : σ.cond 
   · rw [hc]
   · simpa [roleState] using congrFun hs r'
 
-/-! **Target 1.**  With total occupancy and at least one role, two configurations are
-future-equivalent under installation words iff they have the same constituent conditions and the
-same role state.  (Occupancy beyond what the role state shows is forgotten.)  This is
-`installs_future_equiv_iff` of `Inquiry/ChangeVersusRevision/Boundaries.lean`, proved
-there first; `install_preserves` above is its inductive step. -/
-
-/-! ## 3. Monoid identities under total occupancy
+/-! ## Monoid identities under total occupancy
 
 As functions `Config → Config`; "`f` then `g`" is `g ∘ f`. -/
 
-/-- **Role-repair law (3a)**: the sequence `repairRole r' v'`, `repairRole r v`, `repairRole r' v'`
-equals the sequence `repairRole r v`, `repairRole r' v'`.  No hypothesis `r ≠ r'` is needed (for
-`r = r'` it is an instance of last-write). -/
 theorem repairRole_absorb [DecidableEq K] (r r' : R) (v v' : V) :
     (repairRole r' v' ∘ repairRole r v ∘ repairRole r' v' : Config R K V → Config R K V) =
       repairRole r' v' ∘ repairRole r v := by
@@ -94,7 +73,6 @@ theorem repairRole_absorb [DecidableEq K] (r r' : R) (v v' : V) :
   simp only [Function.comp_apply, repairRole, repair, Function.update_apply]
   split_ifs <;> simp_all
 
-/-- **Last write within a role (3a)**: `repairRole r v` then `repairRole r v'` is `repairRole r v'`. -/
 theorem repairRole_last_write [DecidableEq K] (r : R) (v v' : V) :
     (repairRole r v' ∘ repairRole r v : Config R K V → Config R K V) = repairRole r v' := by
   funext σ
@@ -102,7 +80,6 @@ theorem repairRole_last_write [DecidableEq K] (r : R) (v v' : V) :
   simp only [Function.comp_apply, repairRole, repair, Function.update_apply]
   split_ifs <;> simp_all
 
-/-- **Same-value commutation (3a)**: role repairs to the same value commute. -/
 theorem repairRole_comm_same_value [DecidableEq K] (r r' : R) (v : V) :
     (repairRole r v ∘ repairRole r' v : Config R K V → Config R K V) =
       repairRole r' v ∘ repairRole r v := by
@@ -111,8 +88,6 @@ theorem repairRole_comm_same_value [DecidableEq K] (r r' : R) (v : V) :
   simp only [Function.comp_apply, repairRole, repair, Function.update_apply]
   split_ifs <;> simp_all
 
-/-- **Non-commutation (3b), pointwise**: at a configuration where `r` and `r'` share an occupant,
-role repairs to different values do not commute. -/
 theorem repairRole_not_comm_of_shared [DecidableEq K] (σ : Config R K V) (r r' : R) (v v' : V)
     (hs : σ.occ r = σ.occ r') (hv : v ≠ v') :
     repairRole r v (repairRole r' v' σ) ≠ repairRole r' v' (repairRole r v σ) := by
@@ -121,8 +96,6 @@ theorem repairRole_not_comm_of_shared [DecidableEq K] (σ : Config R K V) (r r' 
   simp [repairRole, repair, hs] at this
   exact hv this
 
-/-- **Non-commutation (3b), as functions**: for any roles `r, r'` (equal or not) and any
-`v ≠ v'`, given at least one constituent. -/
 theorem repairRole_comp_ne [DecidableEq K] [Nonempty K] (r r' : R) (v v' : V) (hv : v ≠ v') :
     (repairRole r v ∘ repairRole r' v' : Config R K V → Config R K V) ≠
       repairRole r' v' ∘ repairRole r v := by
@@ -131,7 +104,7 @@ theorem repairRole_comp_ne [DecidableEq K] [Nonempty K] (r r' : R) (v v' : V) (h
   exact repairRole_not_comm_of_shared ⟨fun _ => k₀, fun _ => v⟩ r r' v v' rfl hv
     (congrFun h _)
 
-/-! ### Normal form for the constituent-addressed monoid {repair, install} (3c) -/
+/-! ### Normal form for the constituent-addressed monoid {repair, install} -/
 
 /-- The condition written at `k` by one letter, if any. -/
 def headRep [DecidableEq K] (k : K) : RIOp R K V → Option V
@@ -188,8 +161,6 @@ theorem runRI_occ [DecidableEq R] [DecidableEq K] (σ : Config R K V) (w : List 
         simp only [Option.none_or, RIOp.act, install, headIns, Function.update_apply]
         split_ifs <;> rfl
 
-/-- **Normal form (3c)**: a word acts by writing, at each role, its last installation there (if
-any) and, at each constituent, its last repair there (if any). -/
 theorem runRI_eq_lastWrite [DecidableEq R] [DecidableEq K] (σ : Config R K V)
     (w : List (RIOp R K V)) :
     runRI σ w = ⟨fun r => (lastIns r w).getD (σ.occ r), fun k => (lastRep k w).getD (σ.cond k)⟩ :=
@@ -211,9 +182,6 @@ theorem option_eq_of_getD_eq {α : Type} [Nontrivial α] {o o' : Option α}
       exact absurd (h x) (by simpa using hx.symm)
     | some b => simpa using h a
 
-/-- **Target 3c.**  Two {repair, install} words act equally on all configurations iff they have
-the same last repair at every constituent and the same last installation at every role.
-(`⇐` needs no hypothesis; `⇒` uses `Nontrivial K` and `Nontrivial V`.) -/
 theorem runRI_action_eq_iff [DecidableEq R] [DecidableEq K] [Nontrivial K] [Nontrivial V]
     (w w' : List (RIOp R K V)) :
     ((fun σ : Config R K V => runRI σ w) = fun σ => runRI σ w') ↔
@@ -234,8 +202,6 @@ theorem runRI_action_eq_iff [DecidableEq R] [DecidableEq K] [Nontrivial K] [Nont
     rw [runRI_eq_lastWrite, runRI_eq_lastWrite]
     simp only [hk, hr]
 
-/-- `lastRep` is a monoid homomorphism into the last-write monoid (`Option` under "later wins"):
-the last repair of `w ++ w'` is that of `w'` if any, else that of `w`. -/
 theorem lastRep_append [DecidableEq K] (k : K) (w w' : List (RIOp R K V)) :
     lastRep k (w ++ w') = (lastRep k w').or (lastRep k w) := by
   induction w with
@@ -248,12 +214,12 @@ theorem lastIns_append [DecidableEq R] (r : R) (w w' : List (RIOp R K V)) :
   | nil => simp [lastIns]
   | cons o w ih => simp only [List.cons_append, lastIns, ih, Option.or_assoc]
 
-/-! ## 2. Evicting partial occupancy (a proposal)
+/-! ## Evicting partial occupancy
 
-A model of our own, offered as a proposal and **not** Book II's μ verbatim: a role may be empty
-(`occ r = none`); a constituent fills at most one role (`inj`); installing `k` at `r` sets
-`occ r := some k` and empties every other role that held `k`.  The role state of an empty role is
-`none`.  Role-addressed repair of an empty role does nothing. -/
+A role may be empty (`occ r = none`); a constituent fills at most one role (`inj`); installing `k` at `r`
+sets `occ r := some k` and empties every other role that held `k`.  The role state of an empty role is
+`none`.  Role-addressed repair of an empty role does nothing.
+`SharedPlaces.Placement` allows several constituents at one place. -/
 
 namespace Evicting
 
@@ -310,39 +276,46 @@ def runRoleRepairs [DecidableEq K] (σ : ECfg R K V) (w : List (R × V)) : ECfg 
 theorem ext' {σ σ' : ECfg R K V} (ho : σ.occ = σ'.occ) (hc : σ.cond = σ'.cond) : σ = σ' := by
   cases σ; cases σ'; simp only at ho hc; subst ho; subst hc; rfl
 
-/-- **Target 2a.**  Under evicting occupancy with two distinct roles, future equivalence under
-installation words is equality of configurations (occupancy and all conditions).  No hypothesis
-on `V` or `K`. -/
+theorem runInstalls_cond [DecidableEq R] [DecidableEq K] (σ : ECfg R K V) (w : List (R × K)) :
+    (runInstalls σ w).cond = σ.cond := by
+  induction w generalizing σ with
+  | nil => rfl
+  | cons a w ih => exact ih _
+
+theorem runInstalls_occ [DecidableEq R] [DecidableEq K] (σ : ECfg R K V) (w : List (R × K)) :
+    (runInstalls σ w).occ = w.foldl (fun o x => evictOcc o x.1 x.2) σ.occ := by
+  induction w generalizing σ with
+  | nil => rfl
+  | cons a w ih => exact ih (install a.1 a.2 σ)
+
+theorem evictOcc_future_equiv_iff [DecidableEq R] [DecidableEq K] [Nontrivial R] (occ occ' : R → Option K)
+    (cond cond' : K → V) :
+    (∀ (w : List (R × K)) (r : R), (w.foldl (fun o x => evictOcc o x.1 x.2) occ r).map cond =
+      (w.foldl (fun o x => evictOcc o x.1 x.2) occ' r).map cond') ↔ occ = occ' ∧ cond = cond' := by
+  refine ⟨fun h => ⟨funext fun r => ?_, funext fun k => ?_⟩, by rintro ⟨rfl, rfl⟩ _ _; rfl⟩
+  · obtain ⟨s, hs⟩ := exists_ne r
+    have h0 := h [] r
+    have h1 (k) := h [(s, k)] r
+    simp only [List.foldl, evictOcc, hs.symm, if_false] at h0 h1
+    rcases e : occ r with _ | k <;> rcases e' : occ' r with _ | k' <;> simp only [e, e'] at h0 h1
+    · rfl
+    · cases h0
+    · cases h0
+    · by_contra hk
+      simpa [show k' ≠ k from fun h => hk (h ▸ rfl)] using h1 k
+  · obtain ⟨r⟩ := (inferInstance : Nonempty R)
+    simpa [evictOcc] using h [(r, k)] r
+
 theorem installs_future_equiv_iff [DecidableEq R] [DecidableEq K] [Nontrivial R]
     (σ σ' : ECfg R K V) :
-    (∀ w : List (R × K), Evicting.roleState (Evicting.runInstalls σ w) = Evicting.roleState (Evicting.runInstalls σ' w)) ↔
+    (∀ w : List (R × K), Evicting.roleState (Evicting.runInstalls σ w) =
+        Evicting.roleState (Evicting.runInstalls σ' w)) ↔
       σ = σ' := by
-  constructor
-  · intro h
-    have hc : σ.cond = σ'.cond := by
-      funext k
-      obtain ⟨r₀⟩ := (inferInstance : Nonempty R)
-      have := congrFun (h [(r₀, k)]) r₀
-      simpa [Evicting.runInstalls, Evicting.roleState, Evicting.install, evictOcc] using this
-    refine ext' (funext fun r => ?_) hc
-    have h0 := congrFun (h []) r
-    simp only [Evicting.runInstalls, List.foldl, Evicting.roleState] at h0
-    cases ho : σ.occ r with
-    | none =>
-      rw [ho, Option.map_none] at h0
-      exact (Option.map_eq_none_iff.mp h0.symm).symm
-    | some k =>
-      cases ho' : σ'.occ r with
-      | none => rw [ho, ho'] at h0; simp at h0
-      | some k' =>
-        by_contra hne
-        have hkk : k ≠ k' := fun e => hne (by rw [e])
-        obtain ⟨r', hr'⟩ := exists_ne r
-        have := congrFun (h [(r', k)]) r
-        simp [Evicting.runInstalls, Evicting.roleState, Evicting.install, evictOcc, Ne.symm hr', ho, ho', Ne.symm hkk] at this
-  · rintro rfl w; rfl
+  refine ⟨fun h => ?_, by rintro rfl w; rfl⟩
+  have := (evictOcc_future_equiv_iff σ.occ σ'.occ σ.cond σ'.cond).1 fun w r => by
+    simpa only [Evicting.roleState, runInstalls_occ, runInstalls_cond] using congrFun (h w) r
+  exact ext' this.1 this.2
 
-/-- With a single role, installation always fills it, so the occupant is overwritten. -/
 theorem one_role_install_preserves [DecidableEq R] [DecidableEq K] [Subsingleton R]
     (σ σ' : ECfg R K V) (hc : σ.cond = σ'.cond) (r : R) (k : K) :
     Evicting.roleState (Evicting.install r k σ) = Evicting.roleState (Evicting.install r k σ') := by
@@ -350,11 +323,10 @@ theorem one_role_install_preserves [DecidableEq R] [DecidableEq K] [Subsingleton
   obtain rfl := Subsingleton.elim r' r
   simp [Evicting.roleState, Evicting.install, evictOcc, hc]
 
-/-- **Target 2b, exact form.**  With exactly one role, future equivalence under installations is
-"same conditions and same role state", not equality. -/
 theorem one_role_installs_future_equiv_iff [DecidableEq R] [DecidableEq K] [Subsingleton R]
     [Nonempty R] (σ σ' : ECfg R K V) :
-    (∀ w : List (R × K), Evicting.roleState (Evicting.runInstalls σ w) = Evicting.roleState (Evicting.runInstalls σ' w)) ↔
+    (∀ w : List (R × K), Evicting.roleState (Evicting.runInstalls σ w) =
+        Evicting.roleState (Evicting.runInstalls σ' w)) ↔
       σ.cond = σ'.cond ∧ Evicting.roleState σ = Evicting.roleState σ' := by
   constructor
   · intro h
@@ -381,10 +353,9 @@ def a : Cfg := ⟨fun _ => some 0, fun _ => false, fun r r' _ _ _ => Subsingleto
 /-- Pump 1 installed; both pumps failed. -/
 def b : Cfg := ⟨fun _ => some 1, fun _ => false, fun r r' _ _ _ => Subsingleton.elim r r'⟩
 
-/-- **Target 2b, witness.**  With one role, eviction cannot reveal occupancy: `a ≠ b`, yet no
-installation word separates them. -/
 theorem not_equal_but_equiv :
-    a ≠ b ∧ ∀ w : List (Unit × Fin 2), Evicting.roleState (Evicting.runInstalls a w) = Evicting.roleState (Evicting.runInstalls b w) := by
+    a ≠ b ∧ ∀ w : List (Unit × Fin 2), Evicting.roleState (Evicting.runInstalls a w) =
+      Evicting.roleState (Evicting.runInstalls b w) := by
   refine ⟨fun h => ?_, (Evicting.one_role_installs_future_equiv_iff a b).mpr ⟨rfl, ?_⟩⟩
   · have := congrArg (fun σ : Cfg => σ.occ ()) h
     simp [a, b] at this
@@ -395,8 +366,6 @@ namespace Cascade.Organization.Occupancy.Replacement
 variable {R K V : Type}
 namespace Evicting
 
-/-- Role state after a role-addressed repair is a function of the role state (by injectivity of
-occupancy). -/
 theorem roleState_repairRole [DecidableEq R] [DecidableEq K] (r : R) (v : V) (σ : ECfg R K V) :
     Evicting.roleState (Evicting.repairRole r v σ) =
       match Evicting.roleState σ r with
@@ -419,10 +388,9 @@ theorem roleState_repairRole [DecidableEq R] [DecidableEq K] (r : R) (v : V) (σ
         have hk : k' ≠ k := fun hk => e (σ.inj r' r k (hk ▸ ho') ho)
         simp [Evicting.roleState, ho', Function.update_of_ne hk]
 
-/-- **Target 2c.**  Under evicting occupancy, future equivalence under role-addressed repairs is
-equality of role state.  No hypothesis on `V`, `R` or `K`: co-occupancy cannot occur. -/
 theorem roleRepairs_future_equiv_iff [DecidableEq R] [DecidableEq K] (σ σ' : ECfg R K V) :
-    (∀ w : List (R × V), Evicting.roleState (Evicting.runRoleRepairs σ w) = Evicting.roleState (Evicting.runRoleRepairs σ' w)) ↔
+    (∀ w : List (R × V), Evicting.roleState (Evicting.runRoleRepairs σ w) =
+        Evicting.roleState (Evicting.runRoleRepairs σ' w)) ↔
       Evicting.roleState σ = Evicting.roleState σ' := by
   constructor
   · intro h; exact h []
@@ -435,13 +403,7 @@ theorem roleRepairs_future_equiv_iff [DecidableEq R] [DecidableEq K] (σ σ' : E
 
 end Evicting
 
-/-! ## Boundary and contrast -/
-
-/-- Boundary for target 1: without roles, every pair is future-equivalent under installations,
-whatever the conditions; so `Nonempty R` cannot be dropped from `installs_future_equiv_iff`. -/
-theorem installs_no_roles (σ σ' : Config Empty (Fin 2) Bool) (w : List (Empty × Fin 2)) :
-    roleState (runInstalls σ w) = roleState (runInstalls σ' w) :=
-  funext fun r => r.elim
+/-! ## Contrast of total and evicting occupancy -/
 
 namespace Contrast
 
@@ -455,9 +417,6 @@ def eb : Evicting.ECfg Bool (Fin 2) Bool :=
   ⟨fun r => some (swapped.occ r), fun _ => false, by
     intro r r' k h h'; rw [← h'] at h; cases r <;> cases r' <;> simp [swapped] at h ⊢⟩
 
-/-- **Contrast.**  The two orders of occupants differ.  Under total occupancy, installation words
-never separate them (they forget occupancy); under eviction, the one-letter word "install
- constituent 1 at role `false`" separates them (it empties role `true` in `ea` only). -/
 theorem total_forgets_evicting_reveals :
     separate ≠ swapped ∧
       (∀ w : List (Bool × Fin 2), roleState (runInstalls separate w) = roleState (runInstalls swapped w)) ∧
@@ -474,17 +433,3 @@ theorem total_forgets_evicting_reveals :
 end Contrast
 
 end Cascade.Organization.Occupancy.Replacement
-
-#print axioms Cascade.Organization.Occupancy.Replacement.installs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.repairRole_absorb
-#print axioms Cascade.Organization.Occupancy.Replacement.repairRole_last_write
-#print axioms Cascade.Organization.Occupancy.Replacement.repairRole_comm_same_value
-#print axioms Cascade.Organization.Occupancy.Replacement.repairRole_comp_ne
-#print axioms Cascade.Organization.Occupancy.Replacement.runRI_action_eq_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.lastRep_append
-#print axioms Cascade.Organization.Occupancy.Replacement.Evicting.installs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.Evicting.one_role_installs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.OneRole.not_equal_but_equiv
-#print axioms Cascade.Organization.Occupancy.Replacement.Evicting.roleRepairs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.Contrast.total_forgets_evicting_reveals
-#print axioms Cascade.Organization.Occupancy.Replacement.installs_no_roles

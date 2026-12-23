@@ -4,11 +4,10 @@ import CascadeMemory.Choice.Transversal.Compactness
 /-!
 # When some policy settles eventually
 
-With countably many two-valued tests and a response available, some policy settles every case of the family eventually
-exactly when every case has a finite local certificate (`exists_settlesEventually_iff`).  So no policy does exactly
-when, for some one case, no finite set of the tests certifies a response on the cases agreeing with it: this case alone
-anchors an adversary at every allowance, and no policy need be mentioned.  Countability is needed only for finding a
-policy: on an uncountable set the tests "is it `i`?" certify every case, and no policy settles
+With countably many accessible two-valued tests and a nonempty response type, some policy settles every case of the
+family eventually exactly when every case has a finite local certificate (`exists_settlesEventually_iff`): finitely many
+of the tests whose outcomes at the case leave a set of cases with a common acceptable response.  Countability is needed:
+on an uncountable set the tests "is it `i`?" certify every case, and no policy settles them all eventually
 (`not_settlesEventually_of_uncountable`).
 -/
 

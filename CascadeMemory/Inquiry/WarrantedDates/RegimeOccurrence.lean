@@ -3,10 +3,10 @@ import CascadeMemory.Inquiry.WarrantedDates.Limits
 /-!
 # Convexity over the dates at which a regime occurs
 
-A claim scoped to a regime `R` is the condition `R h t → C h t`, and the block equivalence
-`Limits.blocks_iff_unions` holds for it.  Measuring gaps only over the dates at which the regime
-occurs in the family loses the equivalence, because that set of dates grows with the family; it
-is kept when every block has the same regime dates.
+A claim scoped to a regime `R` is the condition `R h t → C h t`, and the block equivalence `Limits.blocks_iff_unions`
+holds for it.  Measuring gaps only over the dates at which the regime occurs in the family loses the equivalence,
+because that set of dates grows with the family (`regimeGapFree_not_union`); it is kept when every block has the same
+regime dates (`regimeGapFree_blocks_iff_unions`).
 -/
 
 set_option autoImplicit false
@@ -25,7 +25,6 @@ def RegimeGapFree [Preorder T] (G : Set Η) (R C : Η → T → Prop) : Prop :=
     a ∈ warranted G (fun h t => R h t → C h t) → b ∈ warranted G (fun h t => R h t → C h t) →
       t ∈ warranted G (fun h t => R h t → C h t)
 
-/-- Blocks with common regime dates: the block equivalence survives the restriction. -/
 theorem regimeGapFree_blocks_iff_unions [Preorder T] {ι : Type*} (B : ι → Set Η)
     (R C : Η → T → Prop) (D : Set T) (hD : ∀ i, regimeDates (B i) R = D) :
     (∀ i, RegimeGapFree (B i) R C) ↔ ∀ J : Set ι, RegimeGapFree (⋃ i ∈ J, B i) R C := by
@@ -44,8 +43,6 @@ theorem regimeGapFree_blocks_iff_unions [Preorder T] {ι : Type*} (B : ι → Se
   · intro H i
     simpa using H {i}
 
-/-- History `true` has the regime at dates `0, 2` and meets the condition there; history `false`
-has it at date `1` and fails there. -/
 theorem regimeGapFree_not_union :
     let R : Bool → Fin 3 → Prop := fun h t => (t = 1) ↔ h = false
     let C : Bool → Fin 3 → Prop := fun h _ => h = true

@@ -4,10 +4,9 @@ import CascadeMemory.Choice.Transversal.MinimalObstructions
 # Which families of sufficient choices occur
 
 Every family `E` of sets of tests is the family of breaking sets of the minimal obstructions of some data, and the
-sufficient choices are then its transversals.  An upper family `F` is the family of transversals of its blocker
-(`blocker_blocker`), so with `E = blocker F` every upper family of choices is the family of sufficient choices of some
-data.  That sufficient choices are the transversals of some family therefore says nothing about the data; what does is
-that the sets to be met are the breaking sets of its obstructions, which are read off test by test.
+sufficient choices are then its transversals (`exists_breakers_eq`).  An upper family `F` is the family of transversals
+of its blocker (`blocker_blocker`), so with `E = blocker F` every upper family of choices is the family of sufficient
+choices of some data.
 -/
 
 set_option autoImplicit false
@@ -16,11 +15,11 @@ namespace Cascade.Choice.Transversal
 
 open Family.UpperSets.Boundary _root_.Inquiry.Resolution
 
-/-- The data have two cases for each `e ∈ E`, told apart by the tests in `e` alone, and a set of cases resolves the
-issue when it contains no such pair. -/
 theorem exists_breakers_eq {ι : Type} (E : Set (Set ι)) :
     ∃ (X : Type) (t : ι → X → Prop) (I : Issue X), DownClosed I ∧
       breakers t '' {S | Minimal (Obstruction I t ∅ Set.univ) S} = E ∧ {J | Sufficient I t J Set.univ} = blocker E := by
+  -- two cases for each `e ∈ E`, told apart by the tests in `e` alone; a set of cases resolves the issue when it
+  -- contains no such pair
   let t (i : ι) (x : E × Bool) : Prop := i ∈ x.1.1 ∧ x.2
   let p (e : E) : Set (E × Bool) := {(e, false), (e, true)}
   let I : Issue (E × Bool) := {S | ∀ e, ¬ p e ⊆ S}

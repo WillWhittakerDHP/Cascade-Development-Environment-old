@@ -4,9 +4,10 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 /-!
 # Withdrawing a document as deleting its items
 
-A document constrains the points as all its items together do.  Withdrawing it, translated as deleting its items one
-after another, commutes with passing from documents to items when no two documents share an item.  A shared item is
-deleted although another document still lists it.
+A document constrains the points as all its items together do (`hobs_itemsOf`).  Withdrawing it, translated as deleting
+its items one after another, commutes with passing from documents to items when no two documents share an item
+(`hstrong_itemsOf`).  When two documents list the same item it need not, even weakly (`not_hweak_shared_item`): the
+item is deleted although the other document still lists it.
 -/
 
 set_option autoImplicit false
@@ -39,7 +40,6 @@ theorem hstrong_itemsOf (hd : Pairwise fun d d' => (items d).Disjoint (items d')
   exact ⟨fun ⟨d', ⟨hA, hne⟩, ht⟩ => ⟨⟨d', hA, ht⟩, hd hne ht⟩,
     fun ⟨⟨d', hA, ht⟩, hn⟩ => ⟨d', ⟨hA, fun h => hn (h ▸ ht)⟩, ht⟩⟩
 
-/-- Two documents list the same item, which excludes everything. -/
 theorem not_hweak_shared_item :
     ¬ HWeak (fun (A : Set Bool) d => A \ {d}) (fun (E : Set Unit) t => E \ {t})
       (fun E (m : Unit) => m ∈ Support.fam Set.univ (fun _ _ => False) E) id (fun _ => [()])

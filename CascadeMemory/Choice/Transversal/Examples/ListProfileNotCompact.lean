@@ -3,8 +3,8 @@ import CascadeMemory.Choice.Transversal.Compactness
 /-!
 # The profile image of the finite bit strings is not compact
 
-The example of `list_locallyCertified` and `list_not_pointSettleable`, with the discrete topology on `Option Bool`.  It
-shows that compactness is needed in `pointSettleable_iff_locallyCertified_of_isCompact`.
+The example of `list_locallyCertified` and `list_not_pointSettleable`, with the discrete topology on `Option Bool`:
+compactness is needed in `pointSettleable_iff_locallyCertified_of_isCompact`.
 -/
 
 namespace Cascade.Choice.Transversal.Compactness

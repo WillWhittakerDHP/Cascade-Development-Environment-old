@@ -3,10 +3,12 @@ import CascadeMemory.Excursion.Hiding.PortTesting
 /-!
 # Two limits of testing a part from its ports
 
-A bounded route question does not notice passages heavier than its bound, so no finite list of such questions, in
-whatever contexts, identifies an unknown cost; the questions at all bounds together do.  And a passage of weight zero
-from a port to itself changes no walk question in any context although it changes the port traversals, so parts that
-may have weight zero can agree on every exact question and differ in their traversals.
+A bounded route question does not notice passages heavier than its bound (`route_union_iff_of_heavy`), so no finite
+list of questions `(C, S, T, ℓ)`, asking for a route from `S` to `T` within `ℓ` through the context `C` and the part,
+identifies an unknown weight (`finite_menu_blind`); the questions at all bounds together do (`route_edge_iff`).  A
+passage of weight zero from a port to itself changes no walk question in any context although it changes the port
+traversals (`zero_loop_unseen`), so parts that may have weight zero can agree on every exact question and differ in
+their traversals.
 -/
 
 set_option autoImplicit false
@@ -31,7 +33,6 @@ theorem route_union_iff_of_heavy {C P : WRel V} {S T : V → Prop} {ℓ : ℕ} (
   exact ⟨fun ⟨a, c, k, ha, hc, h1, hk, w⟩ => ⟨a, c, k, ha, hc, h1, hk, key w hk⟩,
     fun ⟨a, c, k, ha, hc, h1, hk, w⟩ => ⟨a, c, k, ha, hc, h1, hk, wsteps_union_left w⟩⟩
 
-/-- The questions are `(C, S, T, ℓ)`: is there a route from `S` to `T` within `ℓ` through `C` and the edge? -/
 theorem finite_menu_blind (x y : V) (E : List (WRel V × (V → Prop) × (V → Prop) × ℕ)) :
     ∃ N, ∀ n ≥ N, ∀ e ∈ E, (RouteW (union e.1 (edge n x y)) e.2.1 e.2.2.1 e.2.2.2 ↔
       RouteW e.1 e.2.1 e.2.2.1 e.2.2.2) := by

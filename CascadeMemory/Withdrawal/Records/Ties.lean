@@ -1,12 +1,16 @@
 import Mathlib
 
 /-!
-# Two diagnoses, ties (B051, Setting E)
+# Two diagnoses, ties
 
-`Δ : ℤ` is the cost of diagnosis 1 minus that of diagnosis 2. Each future report adds
-`+1` (`true`) or `-1` (`false`). The answer at `Δ` is `(Δ ≤ 0, Δ ≥ 0)`: whether diagnosis 1,
-resp. 2, is (weakly) preferred. Futures of length `≤ r` include all prefixes of each
-other, so comparing final answers over all such futures is comparing answers at every step.
+`Δ : ℤ` is the cost of diagnosis 1 minus that of diagnosis 2.  Each future report adds `+1` (`true`) or `-1` (`false`).
+The answer at `Δ` is `(Δ ≤ 0, Δ ≥ 0)`: whether diagnosis 1, or 2, is weakly preferred.  Futures of length at most `r`
+include all prefixes of each other, so comparing final answers over all such futures is comparing answers at every step.
+
+With at most `r` reports to come, two gaps give the same answers iff they are equal, or both at least `r + 1`, or both
+at most `-(r + 1)` (`sameAnswers_iff`).  So the gap clamped to `[-(r + 1), r + 1]` is the record
+(`sameAnswers_iff_clamp`), and it takes `2 * r + 3` values (`range_clamp`, `card_classes`).  With no bound on the number
+of reports, different gaps always differ after some future (`distinguishable_of_ne`).
 -/
 
 namespace Cascade.Withdrawal.Ties
@@ -35,7 +39,6 @@ lemma total_replicate (k : ℕ) (b : Bool) : total (List.replicate k b) = k * st
 lemma total_append (a b : List Bool) : total (a ++ b) = total a + total b := by
   simp [total]
 
-/-- A future of length `|Δ|` that brings `Δ` exactly to the tie. -/
 lemma distinguish {r : ℕ} {Δ Δ' : ℤ} (hΔ : |Δ| ≤ r) (hne : Δ ≠ Δ') :
     ∃ fut : List Bool, fut.length ≤ r ∧ answer (Δ + total fut) ≠ answer (Δ' + total fut) := by
   refine ⟨List.replicate (-Δ).toNat true ++ List.replicate Δ.toNat false, ?_, ?_⟩
@@ -47,8 +50,6 @@ lemma distinguish {r : ℕ} {Δ Δ' : ℤ} (hΔ : |Δ| ≤ r) (hne : Δ ≠ Δ')
     simp
     omega
 
-/-- E: same answers on all futures of length `≤ r` iff equal, or both `≥ r+1`, or both
-`≤ -(r+1)`. -/
 theorem sameAnswers_iff (r : ℕ) (Δ Δ' : ℤ) :
     SameAnswers r Δ Δ' ↔
       Δ = Δ' ∨ ((r : ℤ) + 1 ≤ Δ ∧ (r : ℤ) + 1 ≤ Δ') ∨ (Δ ≤ -((r : ℤ) + 1) ∧ Δ' ≤ -((r : ℤ) + 1)) := by
@@ -79,12 +80,9 @@ theorem sameAnswers_iff (r : ℕ) (Δ Δ' : ℤ) :
       simp only [answer, Prod.mk.injEq, decide_eq_decide]
       constructor <;> constructor <;> intro <;> omega
 
-/-- The canonical representative of a class: clamp to `[-(r+1), r+1]`.  Later reports can expose the gap only up to the
-number `r` still to come, a residual budget in its smallest form: compare the unspent budget of the two-branch meter,
-`Cascade.Balance.Meter.remainingBudget`. -/
+/-- The gap clamped to `[-(r + 1), r + 1]`. -/
 def clamp (r : ℕ) (Δ : ℤ) : ℤ := max (-((r : ℤ) + 1)) (min Δ ((r : ℤ) + 1))
 
-/-- E: the equivalence is exactly the kernel of `clamp r`. -/
 theorem sameAnswers_iff_clamp (r : ℕ) (Δ Δ' : ℤ) :
     SameAnswers r Δ Δ' ↔ clamp r Δ = clamp r Δ' := by
   rw [sameAnswers_iff, clamp, clamp]
@@ -97,7 +95,6 @@ theorem clamp_of_mem (r : ℕ) {m : ℤ} (hm : m ∈ Finset.Icc (-((r : ℤ) + 1
     clamp r m = m := by
   simp only [clamp, Finset.mem_Icc] at hm ⊢; omega
 
-/-- E: exactly `2r + 3` classes (the range of `clamp r` is this interval). -/
 theorem card_classes (r : ℕ) : (Finset.Icc (-((r : ℤ) + 1)) ((r : ℤ) + 1)).card = 2 * r + 3 := by
   rw [Int.card_Icc]; omega
 
@@ -108,20 +105,19 @@ theorem range_clamp (r : ℕ) :
   · rintro ⟨Δ, rfl⟩; exact clamp_mem r Δ
   · intro hm; exact ⟨m, clamp_of_mem r hm⟩
 
-/-- E, unbounded future: distinct values are distinguishable by some finite future. -/
 theorem distinguishable_of_ne {Δ Δ' : ℤ} (hne : Δ ≠ Δ') :
     ∃ fut : List Bool, answer (Δ + total fut) ≠ answer (Δ' + total fut) := by
   obtain ⟨fut, -, hd⟩ := distinguish (r := Δ.natAbs) (by simp) hne
   exact ⟨fut, hd⟩
 
-/-- Example: with one future report, 2 and 3 are indistinguishable (both `≥ 2`). -/
+/-- With at most one report to come, the gaps 2 and 3 give the same answers. -/
 example : SameAnswers 1 2 3 := (sameAnswers_iff 1 2 3).2 (Or.inr (Or.inl ⟨by norm_num, by norm_num⟩))
 
-/-- Example: with one future report, 1 and 2 are distinguishable (report `-1` ties 1). -/
+/-- With at most one report to come, the gaps 1 and 2 are told apart, by the report `-1`. -/
 example : ¬ SameAnswers 1 1 2 := by
   rw [sameAnswers_iff]; norm_num
 
-/-- Boundary: with no future report (`r = 0`) there are exactly 3 classes `<0, =0, >0`. -/
+/-- With no report to come there are three classes of gaps: negative, zero and positive. -/
 example : (Finset.Icc (-((0 : ℕ) : ℤ) - 1) ((0 : ℕ) + 1)).card = 3 := by decide
 
 end Cascade.Withdrawal.Ties

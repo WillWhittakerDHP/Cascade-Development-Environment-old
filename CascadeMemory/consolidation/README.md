@@ -466,28 +466,21 @@ The tree root, the scratch directory and the index directory are settings, read 
 | `tree_root` | `CascadeMemory` | `CASCADE_CONSOLIDATION_TREE` |
 | `data` | `.work/consolidation` (git-ignored); a workspace that already holds `.work/ce36` keeps using it | `CASCADE_CONSOLIDATION_DATA` |
 | `index` | `CascadeMemory/consolidation/index` | `CASCADE_CONSOLIDATION_INDEX` |
-| `pinned` | `["Pinned/"]`: paths under the tree root (a directory ends with `/`) | `CASCADE_CONSOLIDATION_PINNED` (comma-separated) |
 | `module_root` | `.`, the repository: `CascadeMemory/A/B.lean` is module `CascadeMemory.A.B` | `CASCADE_CONSOLIDATION_MODULE_ROOT` |
 | `exclude` | the directories under the tree root that are not part of it, listed below | `CASCADE_CONSOLIDATION_EXCLUDE` (comma-separated) |
-| `compiled` | `{"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": ".", "CascadeMemory/Pinned": "CascadeMemory"}`: repository directories outside the population whose files are compiled where a tree file imports them, named from the given directory | `CASCADE_CONSOLIDATION_COMPILED` (`dir=base,…`) |
+| `compiled` | `{"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": "."}`: repository directories outside the population whose files are compiled where a tree file imports them, named from the given directory | `CASCADE_CONSOLIDATION_COMPILED` (`dir=base,…`) |
 
 The layout (CE-38). With `"tree_root": "CascadeMemory", "module_root": "."` the file `CascadeMemory/Support/X.lean`
 is module `CascadeMemory.Support.X`, an import resolves as plain Lean resolves it (the name as a path from the
 module root), nothing is "outside" the tree, and `exclude` keeps directories out of the population
-(`Controls`, `History`, `Inherited`, `Pinned`, `Tooling`, `bridges`, `consolidation`, `recovery`, `subjects`,
-`tools`). A `compiled` directory (Inherited copies, pinned sources, tooling) is outside the population but
-compiled where a population file imports it, with its own module names (pinned sources keep `Pinned.…`): it is
+(`Controls`, `History`, `Inherited`, `Tooling`, `bridges`, `consolidation`, `recovery`, `subjects`,
+`tools`). A `compiled` directory (Inherited copies, tooling) is outside the population but
+compiled where a population file imports it, with its own module names: it is
 read with the tree and never edited, moved or renamed, and a batch that renames a module such a file imports is
 refused. Bridges are checked at their own pin (`memory.py bridge`), not here. The build passes `-i` to Lean, so every
 compiled row leaves an `.ilean` (Lean's reference data) beside its `.olean`; a row missing either is compiled
 again, and the artifacts, the layout and the file's module name are in its key and in `BUILD.json`. A row keeps
 every diagnostic (`messages`: errors and warnings with kind and position, up to 200, with the total when cut).
-
-`pinned` names material brought into the tree at a verified pin and kept as it came. The engine and the routine
-never delete a declaration from a pinned file, never rewrite one and never move a caller onto one: a pinned
-declaration takes no part in a merge, as copy or as survivor. A family whose other members are all pinned stands
-as `pinned history`, which is settled, not actionable and not blocked. A merge whose caller is in a pinned file
-is left to judgment, and `migrate.py run` stops before writing anything if a pinned file would change.
 
 A Lab job starts with an empty environment, so in a workspace the settings are changed by a `settings.json`
 beside the tools (`{"tree_root": "CascadeMemory"}`); the environment variables serve portable runs. When
@@ -574,8 +567,8 @@ When a batch changes modules, namespaces or sources a subject names, `subjects/*
 `namespaces`, `display_strip`) is rewritten in the same batch, and `memory.py facts SUBJECT --portable` and
 `memory.py check all` must pass or the batch rolls back. Frozen subjects (`subjects/FROZEN.json`) are left as they are. `negative_controls.json` follows file moves.
 
-**Set-aside.** History, scratch, negative controls, pinned sources and tooling leave the population verbatim, each
-with its reason (`history`, `scratch`, `negative control`, `pinned`, `tooling`) and destination: an excluded
+**Set-aside.** History, scratch, negative controls and tooling leave the population verbatim, each
+with its reason (`history`, `scratch`, `negative control`, `tooling`) and destination: an excluded
 directory, or a compiled one for a file the population imports (its importers' import lines follow when its module
 name changes). Its check: the remaining population's facts are M0 under the identity, every file is
 byte-identical at its destination, and nothing left in the build imports a file set aside out of it. The ledger
@@ -754,8 +747,8 @@ losing a declaration and every file that imports one of them), runs `migrate.py 
 `migrate.py verify` on the dump before and after, and then checks, in this order: every file that compiled still
 compiles; every maintained file outside the tree that compiled and was read still is (a bridge or a corpus file can
 name what the round deleted); every file the finder read before the round, and every file the round could
-rewrite, is read after it (the comparison speaks only for what was read); every negative control still fails as recorded; no pinned file
-changed, and no file beyond the round's reach changed while it ran; every deleted name is gone from its file and
+rewrite, is read after it (the comparison speaks only for what was read); every negative control still fails as
+recorded; no file beyond the round's reach changed while it ran; every deleted name is gone from its file and
 from every file that could see it. Only then is the round kept and recorded. A `migrate.py verify` that does not
 finish is a tool failure, not a changed declaration, and an error of the routine itself inside a round is caught
 and reported as `stopped`, with its traceback in the logs.
@@ -870,12 +863,12 @@ a tree of nine files, a foundation of one module compiled on the spot, a git rep
 there, one process per call: plan, apply, reuse and what ends it, a failing file, a negative control (failing,
 compiling, absent), a file the finder could not read, a blocked family, an interrupted round, each check of a
 round failing in turn (through the real engine with one planted fault), an engine that outlives the routine, a
-hand edit before a resume, two labels, a git that cannot answer, declared history, pinned material, a checkout
+hand edit before a resume, two labels, a git that cannot answer, declared history, a checkout
 without git, stale account files, a plan after a round that was taken back, a copy in a file that is not built
 (found through the stored index, and what is said without one), a maintained file outside the tree that fails,
 is declared, or is broken by a round, and `status` while a run is at work. It needs only `lean` on the PATH (or a
 Lab foundation) and git, takes about twenty minutes, and skips that part elsewhere; its checks of where results
-go, of the rollback, of the pinned guard, of the maintained files' coverage, of running against interrupted, of
+go, of the rollback, of the maintained files' coverage, of running against interrupted, of
 the report's length and of what is said without a tree or without Lean run anywhere, CI included.
 
 **Where the tree is.** The routine reads the tree named by the `tree_root` setting, a directory of the checkout

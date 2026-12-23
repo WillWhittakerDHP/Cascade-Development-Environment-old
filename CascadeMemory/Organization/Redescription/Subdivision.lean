@@ -5,13 +5,10 @@ import CascadeMemory.Organization.Redescription.PointSplit
 # Subdividing referents, points included
 
 A `Coarsening` fixes the points, so it does not cover the subdivision of a point.  Finitely many conditions on the
-declarations, with closed boundaries, exclusions and known connections, relate every completion of a presentation to one
-of its subdivision and conversely, by a projection of leaves that keeps referents and has the coarse connections as its
-image (`Subdivides.exists_projects`).  For the point split of `PointSplit.Model` one numbering of the leaves serves all
-completions (`PointSplit.Model.exists_projects`).
-
-The correspondence is between single completions.  A presentation has no instances that persist from one completion to
-another and no graded evidence, and no correspondence for those is established here.
+declarations (`Subdivides`), with closed boundaries, exclusions and known connections, relate every completion of a
+presentation to one of its subdivision and conversely, by a projection of leaves that keeps referents and has the coarse
+connections as its image (`Subdivides.exists_projects`).  For the point split of `PointSplit.Model` one numbering of the
+leaves serves all completions (`PointSplit.Model.exists_projects`).
 -/
 
 set_option autoImplicit false
@@ -21,16 +18,15 @@ open _root_.Form _root_.Form.Pres
 open PointSplit.Model (endpointImage)
 
 /-- `p` projects the leaves of `H` onto those of `G` and the connections onto the connections, and the leaves of a
-coarse referent `x` are those over which the leaves of `ν x` lie.  A feature of leaves then goes down to its image, held
-where some leaf above has it, and up by composition with `p`.  Connections need not lift to a given leaf: which part of a
-subdivided referent a connection enters is not determined. -/
+coarse referent `x` are those over which the leaves of `ν x` lie.  A connection need not lift to a given leaf above its
+end. -/
 structure Projects (P Pc : Pres) (ν : Nat → Nat) (H G : Comp) (p : Nat → Nat) : Prop where
   leaves : ∀ a, a ∈ G.leaves ↔ ∃ b ∈ H.leaves, p b = a
   edges : ∀ e, e ∈ G.E ↔ ∃ f ∈ H.E, endpointImage p f = e
   den : ∀ x ∈ Pc.refs, ∀ b ∈ H.leaves, P.den H (ν x) b ↔ Pc.den G x (p b)
 
-/-- `ν` names the coarse referents at the fine grain, `κ` sends each fine holder to a coarse one, possibly a whole run to
-a point, and `fib o` lists fine holders chosen over `o`.  The first four conditions send fine completions down;
+/-- `ν` names the coarse referents at the fine grain, `κ` sends each fine holder to a coarse one, possibly several to
+one point, and `fib o` lists fine holders chosen over `o`.  The first four conditions send fine completions down;
 `holder` with the last four sends coarse completions up. -/
 structure Subdivides (P Pc : Pres) (ν κ : Nat → Nat) (fib : Nat → List Nat) : Prop where
   holder : ∀ h ∈ P.holders, Pc.isHolder (κ h) = true ∧ ∀ x ∈ Pc.refs, x ∈ Pc.ups (κ h) ↔ ν x ∈ P.ups h
@@ -209,8 +205,9 @@ set_option synthInstance.maxHeartbeats 200000 in
 theorem subdivides : Subdivides fine coarse refine project fun o => if o = 1 then [1, 2] else [o] := by
   constructor <;> decide
 
-theorem owner_eq {P : Pres} (hs : P.struct = true) (hp : ∀ h ∈ P.holders, P.isPoint h = true ∧ h ∉ P.unsettled) {G : Comp}
-    (hG : P.Completes G) {b : Nat} (hb : b ∈ G.leaves) : G.owner b = if b ∈ P.holders then some b else none := by
+theorem owner_eq {P : Pres} (hs : P.struct = true) (hp : ∀ h ∈ P.holders, P.isPoint h = true ∧ h ∉ P.unsettled)
+    {G : Comp} (hG : P.Completes G) {b : Nat} (hb : b ∈ G.leaves) :
+    G.owner b = if b ∈ P.holders then some b else none := by
   have eq {o : Nat} (ho : G.owner b = some o) : o ∈ P.holders ∧ b = o :=
     have h := P.mem_holders.2 (hG.own b hb o ho).1
     ⟨h, (hG.own b hb o ho).2 (hp o h).1⟩
@@ -238,8 +235,8 @@ theorem exists_projects :
     · rw [own hb] at ho
       grind
   · intro G hG
-    refine subdivides.exists_lift hG (copy := fun a h => h.getD (a + 1)) (own := fun b => if b < 3 then some b else none)
-      fun a ha h hh => ?_
+    refine subdivides.exists_lift hG (copy := fun a h => h.getD (a + 1))
+      (own := fun b => if b < 3 then some b else none) fun a ha h hh => ?_
     rw [owner_eq (by decide) (by decide) hG ha, show coarse.holders = [0, 1] by decide] at hh
     rcases a with _ | _ | a <;> simp [over] at hh <;> rcases hh with rfl | rfl <;> simp [project]
 

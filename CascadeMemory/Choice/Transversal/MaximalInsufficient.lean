@@ -4,12 +4,15 @@ import CascadeMemory.Choice.Transversal.SupplyEnumeration
 /-!
 # Maximal insufficient supplies
 
-Beside held tests `A`, a supply from `B` is insufficient when it has no breaking test of some obstruction, so the
-maximal insufficient supplies are the complements in `B` of the minimal sets of breaking tests
-(`maximal_insufficient_iff`), while the minimal sufficient ones are the minimal transversals of those sets
-(`setOf_sufficient_eq_blocker`).  A procedure that names the minimal sufficient supplies by asking which
-supplies suffice must also ask about every maximal insufficient one (`maximal_mem_branch`).  The open statement here is
-that both kinds can be listed together in quasi-polynomial time (`next_boundary_supply_quasipolynomial`).
+For a downward-closed issue, a supply from `B` beside held tests `A` is insufficient when it has no breaking test of
+some obstruction, so the maximal insufficient supplies are the complements in `B` of the minimal sets of breaking tests
+(`maximal_insufficient_iff`).
+
+`next_boundary_supply_quasipolynomial` (`Wanted`) states that the minimal sufficient and the maximal insufficient
+supplies can be listed together in incremental quasi-polynomial time from explicit tables.  It is an instance of the
+joint generation of the minimal true and the maximal false points of a monotone function (M. L. Fredman and
+L. Khachiyan, *On the complexity of dualization of monotone disjunctive normal forms*, J. Algorithms 21 (1996),
+618-628).
 -/
 
 set_option autoImplicit false
@@ -44,11 +47,7 @@ theorem maximal_insufficient_iff {X ι O : Type} {I : Issue X} {t : ι → X →
       Set.disjoint_left.1 hdis (hle ⟨hx.1, hn⟩) hx.2) hb).2
 
 /-- From the tables and any list of sets of tests, a minimal sufficient or a maximal insufficient supply not yet
-listed, or the answer that there is none, can be computed in quasi-polynomial time in the length of both.  Whether one
-given supply suffices is decided in polynomial time from the tables, so this is an instance of the joint generation of
-the minimal true and the maximal false points of a monotone function, for which such a bound is reported after M. L.
-Fredman and L. Khachiyan, *On the complexity of dualization of monotone disjunctive normal forms*, J. Algorithms 21
-(1996), 618-628; it is not proved here.  Listing the minimal supplies alone is `next_supply_quasipolynomial`. -/
+listed, or the answer that there is none, can be computed in quasi-polynomial time in the length of both. -/
 def next_boundary_supply_quasipolynomial : Wanted := ⟨∃
     (f : (Σ T : Tables, List (Finset (Fin T.m))) → List Bool) (c : ℕ)
     (M : Turing.TM2ComputableInTime Tables.bits id f), (∀ k, M.time k ≤ 2 ^ (Nat.log 2 k + 1) ^ c) ∧ ∀ T L,

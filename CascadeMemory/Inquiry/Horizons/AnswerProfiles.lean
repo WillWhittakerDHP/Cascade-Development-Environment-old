@@ -3,10 +3,10 @@ import CascadeMemory.Agreement.ProfileTests.ClosedFamilies
 /-!
 # When an answer passes to the limit of the horizons
 
-Record of each state which horizons of a decreasing sequence it lies in; this is its profile.  The family of profiles of
+The profile of a state records which horizons of a decreasing sequence it lies in.  The family of profiles of
 a set of states is closed, that is, contains every profile finitely matched in it, exactly when the set, if it meets
-every horizon, contains a state in all of them (`isClosed_profiles_iff`).  Read on the states giving one answer, this is
-the exact condition for that answer to pass from the horizons to their limit; no topology on the states is needed.
+every horizon, contains a state in all of them (`isClosed_profiles_iff`).  So the image of the limit is the
+intersection of the images of the horizons exactly when the profiles of each fibre are closed (`image_iInter_eq_iff`).
 -/
 
 set_option autoImplicit false

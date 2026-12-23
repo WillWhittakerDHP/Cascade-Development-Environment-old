@@ -5,11 +5,13 @@ import Mathlib.Topology.LocallyConstant.Basic
 # Finishing at the true law
 
 The allowed readings generate a topology on the admitted laws. A target is locally certified exactly when it is
-locally constant for it, and allowing fewer disturbances makes it coarser. An inquiry whose answers are right on
-the family, and which may also give up, can answer only at laws near which the target is constant. If the allowed
-disturbances are enumerated, one search answers at all of these. In the gentle family, with gentle currents as small
-as one likes, it answers for the unloaded value at every law except `0`, though that value is identified in the
-limit there too. Such a family cannot be analytic in the parameter.
+locally constant for it (`locallyCertified_iff_isLocallyConstant`), and allowing fewer disturbances makes it coarser
+(`observational_anti`). An inquiry whose answers are right on the family, and which may also give up, can answer only at
+laws near which the target is constant (`Sound.eventually_eq`). If the allowed disturbances are enumerated, one search
+answers at all of these (`search_eq_some_iff`). In the gentle family, with gentle currents as small as one likes, these
+are, for the unloaded value, all laws except `0` (`Gentle.eventually_U_eq_iff`). If the response at each gentle current
+is analytic in the parameter, and does not depend on the parameter while that is at most the current, then it depends on
+it at no gentle current, nor at `0` if the responses are continuous there (`Gentle.const_of_analytic_of_collapse`).
 -/
 
 set_option autoImplicit false
@@ -146,9 +148,6 @@ theorem eventually_U_eq_iff {A : Set ℝ} (hA : A ⊆ gentle) (h0 : ∀ ε > 0, 
     · rw [decode_low (hA hi).2 h'] at h; linarith
     · rw [decode_high (hA hi).2 h'] at h; rw [h]
 
-/-- If the response at each gentle current is analytic in the parameter and, as with `V` (`collapse`), does not carry
-the parameter while it is at most the current, then it carries it at no gentle current, nor at `0` if the responses
-are continuous there. -/
 theorem const_of_analytic_of_collapse {W : ℝ → ℝ → ℝ}
     (ha : ∀ i ∈ gentle, AnalyticOnNhd ℝ (fun θ => W θ i) (Set.Icc 0 1))
     (hc : ∀ θ ∈ admitted, ContinuousWithinAt (W θ) (Set.Ioi 0) 0)

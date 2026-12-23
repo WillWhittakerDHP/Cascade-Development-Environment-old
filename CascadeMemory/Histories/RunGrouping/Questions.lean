@@ -4,11 +4,13 @@ import CascadeMemory.Histories.RunGrouping.Runs
 # What gap sets encode, and how they change with a new observation
 
 The groupings a gap set encodes are the reflexive relations `R` on the observations for which `R i j`, `i ≤ j`, holds
-exactly when `R i m` and `R m j` do, for every `m` between (`exists_gapSet_iff`); assignments of observations to calls
-need not be of this kind.  The two co-membership tables of a family give the answer to every pairwise question
-(`pair_field_eq`).  A new observation splits an interrupted gap into halves of which at least one is interrupted
-(`interrupted_split`), so the runs met never become fewer (`encard_gaps_mono`), but which half is not determined by the
-old gap sets (`refined_gapSet_not_determined`).
+exactly when `R i m` and `R m j` do, for every `m` between (`exists_gapSet_iff`).  Assignments of observations to calls
+need not be of this kind: no gap set encodes the partition `{0, 2}, {1}` or the overlapping `{0, 1}, {1, 2}`
+(`calls_not_encoded`).  The two co-membership tables of a family give the answer to every pairwise question
+(`pair_field_eq`).  `inspectorFamily` holds exactly the gap sets left by the observations at 4, 7 and 10 and the
+statement that the first and last are in different runs (`inspectorFamily_exact`).  A new observation splits an
+interrupted gap into halves of which at least one is interrupted (`interrupted_split`), so the runs met never become
+fewer (`encard_gaps_mono`), but which half is not determined by the old gap sets (`refined_gapSet_not_determined`).
 -/
 
 set_option autoImplicit false
@@ -46,8 +48,6 @@ theorem exists_gapSet_iff (k : ℕ) (R : ℕ → ℕ → Prop) :
       obtain h | rfl : g < j ∨ g = j := by omega
       exacts [H.1 g h1 h hg, H.2]
 
-/-- `calls c` holds the observations that answer call `c`.  First, observations 0 and 2 answer one call and 1
-another, a partition that is not one into intervals.  Second, two overlapping episodes share observation 1. -/
 theorem calls_not_encoded :
     ∀ calls ∈ ([![{0, 2}, {1}], ![{0, 1}, {1, 2}]] : List (Fin 2 → Finset ℕ)),
       ¬∃ G : Finset ℕ, ∀ i j, i ≤ j → j < 3 → (sameRun G i j = true ↔ ∃ c, i ∈ calls c ∧ j ∈ calls c) := by
@@ -67,8 +67,6 @@ theorem pair_field_eq {𝒜 ℬ : Finset (Finset ℕ)} {i j : ℕ} (hp : possibl
   ext b
   cases b <;> simpa [Answer.Field.mem_iff] using by assumption
 
-/-- The gap sets left by the observations at 4, 7 and 10 and the statement that the first and last are in
-different runs. -/
 theorem inspectorFamily_exact (G : Finset ℕ) :
     G ∈ inspectorFamily ↔ ∃ h : History, consistent h = true ∧
       10 ∉ {x | h x = true}.ordConnectedComponent 4 ∧ gapSet h obs = G := by
@@ -112,8 +110,6 @@ theorem encard_gaps_mono {m n : ℕ} {t : Fin (n + 1) → T} {s : Fin (m + 1) �
   rw [encard_met ht hU', encard_met hs hU] at h
   exact (ENat.add_le_add_iff_left (by simp)).1 h
 
-/-- Two histories with the same interrupted gap between observations at 1 and 5; an observation at 3 puts the
-interruption before it in one and after it in the other. -/
 theorem refined_gapSet_not_determined : ∃ h₁ h₂ : History,
     [1, 3, 5].all h₁ = true ∧ [1, 3, 5].all h₂ = true ∧ gapSet h₁ [1, 5] = {0} ∧ gapSet h₂ [1, 5] = {0} ∧
       gapSet h₁ [1, 3, 5] = {0} ∧ gapSet h₂ [1, 3, 5] = {1} :=

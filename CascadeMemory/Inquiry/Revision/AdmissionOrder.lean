@@ -3,10 +3,10 @@ import CascadeMemory.Inquiry.Revision.SameStageCorrections
 /-!
 # Admission order and coupled dates in a bitemporal log
 
-The value in force about a date is the last one listed.  It is the latest admitted when the log is in admission
-order (`stage_le_getLast`), the later listed among those of one stage, and may not be otherwise
-(`current_unsorted`).  A correction about one date leaves a settled answer about another alone when no law couples
-them (`current_append_of_ne`, `field_of_current`); under a law it can reverse that answer (`coupled_correction`).
+The value in force about a date is the last one listed.  When the log is in admission order, no entry held about the
+date was admitted later than the last one (`stage_le_getLast`); otherwise the value in force can be the one admitted
+earlier (`current_unsorted`).  Under the law that nothing changes between the two dates, a correction about one date
+can reverse the settled answer about the other (`coupled_correction`).
 -/
 
 set_option autoImplicit false
@@ -24,10 +24,8 @@ theorem stage_le_getLast {k : ℕ} {log : List Entry} {v : Fin 2} (h : log.Pairw
   · exact (List.pairwise_append.1 hp).2.2 e he x (by simp)
   · rw [List.mem_singleton.1 he]
 
-/-- The entry admitted at stage `2` says `true`. -/
 theorem current_unsorted : current 2 [⟨0, true, 2⟩, ⟨0, false, 1⟩] 0 = some false := by decide
 
-/-- By the law nothing changes between the two dates. -/
 theorem coupled_correction :
     let law : Set H := {h | h 0 = h 1}
     Field (fam 1 [⟨0, true, 1⟩, ⟨0, false, 2⟩] ∩ law) (fun h => h 1) = {true} ∧

@@ -3,24 +3,16 @@ import CascadeMemory.Reference.Identity.JointReference
 /-!
 # A placeholder for a bearer that no list names
 
-`I.addCandidate d (some t)`, with `t` in no candidate list, lets `d` denote an existing bearer that no list names.  A
-third kind of entry, "other", beside a listed bearer and nothing, says the same once it is read as a reference to such a
-token; either way it differs from `none`, by which `d` denotes nothing.
+`I.addCandidate d (some t)`, with `t` in no candidate list, lets `d` denote an existing bearer that no list names.
 
-* The addition is not conservative for the questions that do not mention `d`: a constraint, a report on a bearer that
-  two descriptions share, or the existence that reference carries can each reopen such a question
-  (`placeholder_reopens`).
-* Without constraints and reports, and if no description lacks candidates, two descriptions take all pairs of their
-  candidates (`refPairs_eq_prod`).  So two descriptions whose only candidate is one common token certainly
-  co-refer, two with one token each, not the same, certainly do not, and with two tokens offered to both sameness is
-  open.  For more descriptions see `SharedPool.every_pattern_iff`.
-* With no constraint and no other report, a strict report about `d` settles that the bearer of `d` has the condition.
-  Which listed bearer that is stays open, the placeholder included, but `d` can no longer denote nothing, even if
-  `none` is on its list.  The same report about the place, a bearer that is not a candidate of `d`, leaves every
-  candidate of `d` possible, `none` included, and each bearer among them with or without the condition
-  (`strict_report_on_bearer_or_place`).  So the place has the condition whether an unlisted bearer is possible, the
-  bearer is one of several listed, or there is none (`c = [none]`); read of `d`, the report leaves the bearer open in
-  the first two cases and is inconsistent in the third.
+* The addition can reopen a question that does not mention `d`, through a constraint, a report on a bearer that two
+  descriptions share, or the existence that reference carries (`placeholder_reopens`).
+* Without constraints and reports, and if no description lacks candidates, two different descriptions take all pairs
+  of their candidates (`refPairs_eq_prod`).
+* A strict report about `d`, with no constraint and no other report, leaves every listed bearer possible for `d` and
+  gives it the attribute, and `d` cannot denote nothing.  The same report about a bearer that is not a candidate of
+  `d` leaves every candidate of `d` possible, `none` included, and each bearer among them with or without the
+  attribute (`strict_report_on_bearer_or_place`).
 -/
 
 set_option autoImplicit false

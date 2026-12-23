@@ -8,8 +8,8 @@ are symmetric, one lacks a route exactly when the bottom with every connection a
 (`symmetric_possNo_iff`), and one has it exactly when some completion has it, that is when the presentation is
 consistent and the unchanged top has it (`symmetric_possYes_iff`).
 
-Transitive connections are also a Horn condition, but the top need not satisfy it, and then it no longer decides which
-routes are possible (`transitive_loses_top`).
+The top need not have transitive connections, and then it does not decide which routes are possible among the
+completions that have them (`transitive_loses_top`).
 -/
 
 set_option autoImplicit false
@@ -70,8 +70,6 @@ theorem symmetric_possYes_iff (hl : ∀ oa oc, P.lic oa oc = true → P.lic oc o
   obtain ⟨ha, hc, h⟩ := P.mem_topE.1 he
   exact P.mem_topE.2 ⟨hc, ha, hl _ _ h⟩
 
-/-- Points `1` and `3` with an open referent `2`, no closed boundary, and a connection from `1` to `3` excluded.  The
-top has the route through `2`.  With transitive connections that route would be a connection. -/
 theorem transitive_loses_top :
     let P : Pres := ⟨[1, 2, 3], [], [2], [], [], [], [], [(1, 3)]⟩
     let Trans (G : Comp) := ∀ a b c, (a, b) ∈ G.E → (b, c) ∈ G.E → (a, c) ∈ G.E

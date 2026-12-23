@@ -2,11 +2,17 @@ import Mathlib
 import CascadeMemory.RankedRuns.Field.Basic
 
 /-!
-# Penalized fields and the exactness of the least record (B049)
+# Penalized fields and the exactness of the least record
 
 Answers `Q` to a question, values `B` of a further question, a cost table `c : Q → B → ℕ∞`
 (`⊤` = infeasible) and a penalty `ρ : B → ℕ∞`. The penalized field is the set of answers that
 occur in some finite-cost minimiser of `c + ρ`.
+
+Two tables have the same field under every penalty iff they have the same least record (`field_eq_iff_sameRecord`); for
+rankings of explanations this is said of their joint min-marginals (`rankedField_add_eq_iff_sameRecord`). When every
+feasible argmin set is the same, the least costs are not part of the record (`const_S_example`). A bound on the
+penalties can be too small: `cK n` and `cK K` with `K < n` agree under penalties at most `K` or `⊤`, and not under those
+at most `K + 1` or `⊤`, however large `n` is (`bound_must_reach_spread`).
 
 No finiteness of `Q` or `B` is needed: `ℕ∞` is well-founded, so minima are attained.
 -/
@@ -67,8 +73,6 @@ lemma le_m_add {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {x : ℕ∞} {b : B}
   · rw [feas_iff, not_lt, top_le_iff] at hb
     rw [hb, top_add]; exact le_top
 
-/-- **Reduction.** An answer is in the penalized field iff it attains the least cost at some
-`b` which is a finite minimiser of `m c + ρ`. -/
 theorem mem_field_iff {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {q : Q} :
     q ∈ field c ρ ↔ ∃ b ∈ RankedRuns.Field.Best (m c + ρ), q ∈ S c b := by
   constructor
@@ -91,10 +95,7 @@ theorem mem_field_iff {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {q : Q} :
     · rw [hq']
       exact (hmin b').trans (add_le_add (m_le c q' b') le_rfl)
 
-/-- **Relation to B028.** The penalized field is the B028 field of the question `Prod.fst` for
-the ranking `(q, b) ↦ c q b + ρ b`, i.e. the B028 ranking `κ + ρ ∘ Prod.snd` with
-`κ (q, b) = c q b`. -/
-theorem field_eq_B028 (c : Q → B → ℕ∞) (ρ : B → ℕ∞) :
+theorem field_eq_rankedField (c : Q → B → ℕ∞) (ρ : B → ℕ∞) :
     field c ρ = RankedRuns.Field.field
       ((fun e : Q × B => c e.1 e.2) + ρ ∘ Prod.snd) Prod.fst := by
   ext q
@@ -107,7 +108,6 @@ theorem field_eq_B028 (c : Q → B → ℕ∞) (ρ : B → ℕ∞) :
 
 /-! ## Sufficiency -/
 
-/-- Shifting finite values by a constant does not move the minimisers of `μ + ρ`. -/
 lemma best_subset_of_shift {μ μ' : B → ℕ∞} (hfin : ∀ b, μ b < ⊤ ↔ μ' b < ⊤) (k : ℤ)
     (hk : ∀ b, μ b < ⊤ → ((μ b).toNat : ℤ) = ((μ' b).toNat : ℤ) + k) (ρ : B → ℕ∞) :
     RankedRuns.Field.Best (μ + ρ) ⊆ RankedRuns.Field.Best (μ' + ρ) := by
@@ -155,7 +155,6 @@ lemma field_subset_of_const {c c' : Q → B → ℕ∞} (hF : ∀ b, Feas c b �
   rw [← hS b' hfb', hconst b' b hfb' hfb]
   exact hqS
 
-/-- **Sufficiency.** The same least record gives the same field under every penalty. -/
 theorem field_eq_of_sameRecord {c c' : Q → B → ℕ∞} (h : SameRecord c c') (ρ : B → ℕ∞) :
     field c ρ = field c' ρ := by
   obtain ⟨hF, hS, hshift⟩ := h
@@ -266,13 +265,11 @@ lemma mem_field_pr {c : Q → B → ℕ∞} {b₁ b₂ : B} (hne : b₁ ≠ b₂
           · rw [hb2]
           · rw [p3 b' hb1 hb2]; simp
 
-/-- **Necessity, core.** Agreement of fields on a class `Adm` of penalties containing the
-point penalties and the pair penalties whose finite values are least costs of `c` or of `c'`
-already forces the same least record. -/
 theorem sameRecord_of_adm {c c' : Q → B → ℕ∞} (Adm : (B → ℕ∞) → Prop)
     (hpt : ∀ b, Adm (pt b))
-    (hpr : ∀ b₁ b₂ a a', Adm (pr b₁ b₂ (m c a).toNat (m c a').toNat) ∧
-      Adm (pr b₁ b₂ (m c' a).toNat (m c' a').toNat))
+    (hpr : ∀ a₁ a₂, Feas c a₁ → Feas c a₂ → Feas c' a₁ → Feas c' a₂ →
+      Adm (pr a₁ a₂ (m c a₂).toNat (m c a₁).toNat) ∧
+      Adm (pr a₁ a₂ (m c' a₂).toNat (m c' a₁).toNat))
     (hfield : ∀ ρ, Adm ρ → field c ρ = field c' ρ) : SameRecord c c' := by
   have hF : ∀ b, Feas c b ↔ Feas c' b := by
     intro b
@@ -296,6 +293,7 @@ theorem sameRecord_of_adm {c c' : Q → B → ℕ∞} (Adm : (B → ℕ∞) → 
       ((m c a₁).toNat : ℤ) - (m c' a₁).toNat = ((m c a₂).toNat : ℤ) - (m c' a₂).toNat := by
     intro a₁ a₂ f₁ f₂ hSne
     have hne : a₁ ≠ a₂ := fun h => hSne (h ▸ rfl)
+    have HP := hpr a₁ a₂ f₁ f₂ ((hF a₁).1 f₁) ((hF a₂).1 f₂)
     have e₁ : m c a₁ = ((m c a₁).toNat : ℕ∞) := (ENat.natCast_toNat (feas_iff.1 f₁).ne).symm
     have e₂ : m c a₂ = ((m c a₂).toNat : ℕ∞) := (ENat.natCast_toNat (feas_iff.1 f₂).ne).symm
     have e₁' : m c' a₁ = ((m c' a₁).toNat : ℕ∞) :=
@@ -311,13 +309,13 @@ theorem sameRecord_of_adm {c c' : Q → B → ℕ∞} (Adm : (B → ℕ∞) → 
     have A : ∀ q, ((q ∈ S c a₁ ∧ n₁ + n₂ ≤ n₂ + n₁) ∨ (q ∈ S c a₂ ∧ n₂ + n₁ ≤ n₁ + n₂)) ↔
         ((q ∈ S c a₁ ∧ n₁' + n₂ ≤ n₂' + n₁) ∨ (q ∈ S c a₂ ∧ n₂' + n₁ ≤ n₁' + n₂)) := by
       intro q
-      have := Set.ext_iff.1 (hfield _ (hpr a₁ a₂ a₂ a₁).1) q
+      have := Set.ext_iff.1 (hfield _ HP.1) q
       rw [mem_field_pr hne e₁ e₂, mem_field_pr hne e₁' e₂', ← hS₁, ← hS₂] at this
       exact this
     have A' : ∀ q, ((q ∈ S c a₁ ∧ n₁ + n₂' ≤ n₂ + n₁') ∨ (q ∈ S c a₂ ∧ n₂ + n₁' ≤ n₁ + n₂')) ↔
         ((q ∈ S c a₁ ∧ n₁' + n₂' ≤ n₂' + n₁') ∨ (q ∈ S c a₂ ∧ n₂' + n₁' ≤ n₁' + n₂')) := by
       intro q
-      have := Set.ext_iff.1 (hfield _ (hpr a₁ a₂ a₂ a₁).2) q
+      have := Set.ext_iff.1 (hfield _ HP.2) q
       rw [mem_field_pr hne e₁ e₂, mem_field_pr hne e₁' e₂', ← hS₁, ← hS₂] at this
       exact this
     by_contra hcon
@@ -356,22 +354,11 @@ theorem sameRecord_of_adm {c c' : Q → B → ℕ∞} (Adm : (B → ℕ∞) → 
 
 /-! ## The theorem -/
 
-/-- **Exactness of the least record.** Two cost tables give the same penalized field under
-every penalty iff they have the same feasible set, the same argmin sets at feasible values,
-and (once two feasible argmin sets differ) least costs equal up to an integer shift. -/
 theorem field_eq_iff_sameRecord (c c' : Q → B → ℕ∞) :
     (∀ ρ : B → ℕ∞, field c ρ = field c' ρ) ↔ SameRecord c c' :=
   ⟨fun h => sameRecord_of_adm (fun _ => True) (fun _ => trivial)
-      (fun _ _ _ _ => ⟨trivial, trivial⟩) (fun ρ _ => h ρ),
+      (fun _ _ _ _ _ _ => ⟨trivial, trivial⟩) (fun ρ _ => h ρ),
     fun h ρ => field_eq_of_sameRecord h ρ⟩
-
-/-- The same theorem with the record written out. -/
-theorem field_eq_iff (c c' : Q → B → ℕ∞) :
-    (∀ ρ : B → ℕ∞, field c ρ = field c' ρ) ↔
-      ((∀ b, Feas c b ↔ Feas c' b) ∧ (∀ b, Feas c b → S c b = S c' b) ∧
-        ((∃ b₁ b₂, Feas c b₁ ∧ Feas c b₂ ∧ S c b₁ ≠ S c b₂) →
-          ∃ k : ℤ, ∀ b, Feas c b → ((m c b).toNat : ℤ) = ((m c' b).toNat : ℤ) + k)) :=
-  field_eq_iff_sameRecord c c'
 
 /-! ## Bounded penalties -/
 
@@ -398,36 +385,19 @@ lemma bounded_pr {K : ℕ} (b₁ b₂ : B) {x y : ℕ} (hx : x ≤ K) (hy : y �
     · subst h2; right; simpa [pr, h1] using hy
     · left; simp [pr, h1, h2]
 
-/-- **Bounded corollary.** If every finite cost of both tables lies in `{0, …, K}`, penalties
-with values in `{0, …, K, ⊤}` already give the exact equivalence. -/
-theorem field_eq_bounded_iff_sameRecord {c c' : Q → B → ℕ∞} (K : ℕ)
-    (hc : ∀ q b, c q b < ⊤ → c q b ≤ K) (hc' : ∀ q b, c' q b < ⊤ → c' q b ≤ K) :
-    (∀ ρ : B → ℕ∞, Bounded K ρ → field c ρ = field c' ρ) ↔ SameRecord c c' :=
-  ⟨fun h => sameRecord_of_adm (Bounded K) (bounded_pt K)
-      (fun b₁ b₂ a a' => ⟨bounded_pr b₁ b₂ (m_le_of_bound hc a) (m_le_of_bound hc a'),
-        bounded_pr b₁ b₂ (m_le_of_bound hc' a) (m_le_of_bound hc' a')⟩) h,
-    fun h ρ _ => field_eq_of_sameRecord h ρ⟩
-
-/-! ## Rankings on arbitrary explanation types (the B028 setting) -/
+/-! ## Rankings on arbitrary explanation types -/
 
 section General
 
 variable {E E' α β : Type*}
 
-/-- The joint `(q, r)` min-marginal of a B028 ranking, as a cost table. Follow-ups that change the system are covered
-by enlarging the explanations: take triples (state before, response, state after), ranked by the rank of the state
-before plus that of the response and state after given it; `r` is the response, and `q` asks about the state before or
-the state after, which gives two tables. There is one least record for each intervention and each of the two questions.
-For a sequence of interventions the explanations carry every response and `r` is the sequence of responses; separate
-penalties on two of them are those of `SameSeparableRecord`. -/
+/-- The joint `(q, r)` min-marginal of a ranking, as a cost table. -/
 noncomputable def joint (κ : E → ℕ∞) (q : E → α) (r : E → β) : α → β → ℕ∞ :=
   fun a b => RankedRuns.Field.projCost κ (fun e => (q e, r e)) (a, b)
 
-/-- **Bridge.** The B028 revised field `field (κ + ρ ∘ r) q` is the penalized field of the
-joint min-marginal table. -/
-theorem B028_field_add_eq (κ : E → ℕ∞) (q : E → α) (r : E → β) (ρ : β → ℕ∞) :
+theorem rankedField_add_eq (κ : E → ℕ∞) (q : E → α) (r : E → β) (ρ : β → ℕ∞) :
     RankedRuns.Field.field (κ + ρ ∘ r) q = field (joint κ q r) ρ := by
-  rw [field_eq_B028]
+  rw [field_eq_rankedField]
   apply RankedRuns.Field.field_eq_of_projCost_eq
   funext a
   rw [RankedRuns.Field.projCost_add_comp, RankedRuns.Field.projCost_add_comp]
@@ -442,20 +412,17 @@ theorem B028_field_add_eq (κ : E → ℕ∞) (q : E → α) (r : E → β) (ρ 
     obtain ⟨rfl, rfl⟩ := h
     exact le_rfl
 
-/-- **Exactness for B028 rankings.** Two rankings, on any explanation types, give the same
-revised `q`-field under every penalty on `r` iff their joint min-marginal tables have the same
-least record. -/
-theorem B028_field_add_eq_iff (κ : E → ℕ∞) (q : E → α) (r : E → β)
+theorem rankedField_add_eq_iff_sameRecord (κ : E → ℕ∞) (q : E → α) (r : E → β)
     (κ' : E' → ℕ∞) (q' : E' → α) (r' : E' → β) :
     (∀ ρ : β → ℕ∞, RankedRuns.Field.field (κ + ρ ∘ r) q =
         RankedRuns.Field.field (κ' + ρ ∘ r') q') ↔
       SameRecord (joint κ q r) (joint κ' q' r') := by
-  simp only [B028_field_add_eq]
+  simp only [rankedField_add_eq]
   exact field_eq_iff_sameRecord _ _
 
 end General
 
-/-! ## Separating example: the penalty bound must reach the cost spread -/
+/-! ## Separating example: a penalty bound that is too small -/
 
 /-- At `r = true` both answers cost `0`; at `r = false` only the answer `true` is feasible, at
 cost `n`. So `S false = {true} ⊂ S true = univ` and `m false - m true = n`. -/
@@ -464,7 +431,6 @@ def cK (n : ℕ) : Bool → Bool → ℕ∞ := fun q b => if b then 0 else if q 
 lemma cK_ge (n : ℕ) (q : Bool) : (n : ℕ∞) ≤ cK n q «false» := by
   cases q <;> simp [cK]
 
-/-- Under penalties bounded by `K ≤ n` the field of `cK n` does not depend on `n`. -/
 lemma field_cK {n K : ℕ} (hn : K ≤ n) {ρ : Bool → ℕ∞} (hρ : Bounded K ρ) :
     field (cK n) ρ = {q | ρ true ≠ ⊤ ∨ (ρ false ≠ ⊤ ∧ q = true)} := by
   ext q
@@ -509,19 +475,16 @@ lemma not_mem_S_cK_false (n : ℕ) : false ∉ S (cK n) «false» := by
 lemma mem_S_cK_true (n : ℕ) (q : Bool) : q ∈ S (cK n) «true» := by
   simp [S, m_cK_true, cK]
 
-/-- **Separating example.** `cK (K+1)` and `cK K` have nested argmin sets and least-cost
-differences `K+1` and `K`; every finite cost of both is at most `K+1`. Penalties with finite
-values up to `K` give them the same field, penalties up to `K+1` do not. -/
-theorem bound_must_reach_spread (K : ℕ) :
-    (∀ ρ : Bool → ℕ∞, Bounded K ρ → field (cK (K + 1)) ρ = field (cK K) ρ) ∧
-    ¬ (∀ ρ : Bool → ℕ∞, Bounded (K + 1) ρ → field (cK (K + 1)) ρ = field (cK K) ρ) := by
-  refine ⟨fun ρ hρ => by rw [field_cK (Nat.le_succ K) hρ, field_cK le_rfl hρ], fun h => ?_⟩
+theorem bound_must_reach_spread {K n : ℕ} (hn : K < n) :
+    (∀ ρ : Bool → ℕ∞, Bounded K ρ → field (cK n) ρ = field (cK K) ρ) ∧
+    ¬ (∀ ρ : Bool → ℕ∞, Bounded (K + 1) ρ → field (cK n) ρ = field (cK K) ρ) := by
+  refine ⟨fun ρ hρ => by rw [field_cK hn.le hρ, field_cK le_rfl hρ], fun h => ?_⟩
   have hne : (false : Bool) ≠ «true» := by decide
   have he := Set.ext_iff.1 (h (pr false true 0 (K + 1))
     (bounded_pr false true (Nat.zero_le _) le_rfl)) false
-  rw [mem_field_pr hne (m_cK_false (K + 1)) (m_cK_true (K + 1)),
+  rw [mem_field_pr hne (m_cK_false n) (m_cK_true n),
     mem_field_pr hne (m_cK_false K) (m_cK_true K)] at he
-  have h1 := mem_S_cK_true (K + 1) false
+  have h1 := mem_S_cK_true n false
   have h2 := not_mem_S_cK_false K
   have : ¬ (0 + (K + 1) ≤ K + 0) := by omega
   simp only [h1, h2, this, false_and, and_false, or_false, true_and] at he
@@ -534,9 +497,6 @@ def c₁ : Bool → Bool → ℕ∞ := fun q _ => if q then 0 else 5
 /-- Least costs `0` at `true` and `3` at `false` (not a shift of `c₁`'s `0, 0`). -/
 def c₂ : Bool → Bool → ℕ∞ := fun q b => if q then (if b then 0 else 3) else 7
 
-/-- When every feasible argmin set is the same, the least costs are not part of the record:
-`c₁` and `c₂` give the same field under every penalty although their least costs `(0, 0)`
-and `(0, 3)` differ by no constant. -/
 theorem const_S_example : ∀ ρ, field c₁ ρ = field c₂ ρ := by
   have f₁ : ∀ b, Feas c₁ b := fun b => ⟨true, by simp [c₁]⟩
   have f₂ : ∀ b, Feas c₂ b := fun b => ⟨true, by

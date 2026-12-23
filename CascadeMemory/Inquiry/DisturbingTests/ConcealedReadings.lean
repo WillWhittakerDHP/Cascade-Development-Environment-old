@@ -3,13 +3,11 @@ import Mathlib.Basic.NNReal.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.List
 
 /-!
-# Concealment, unlike destruction, can be undone at a price
+# Concealed conditions
 
-Once a condition is covered, looking shows nothing until it is opened up.  A strategy settles a covered condition only
+Looking at a covered condition shows nothing until it is opened up.  A strategy settles a covered condition only
 if it opens and then looks (`sublist_asks`), so within a budget it can be settled iff the budget pays for both, and an
-uncovered one iff it pays for looking (`exists_settles_iff`).  Kinds of concealment are graded by the price of opening.
-Destroying the condition merges the states themselves, and then no strategy settles it at any price
-(`Histories.Edits.Examples.MissingB2.no_repair_after_selected` is a case).
+uncovered one iff it pays for looking (`exists_settles_iff`).
 -/
 
 set_option autoImplicit false
@@ -39,7 +37,7 @@ theorem sublist_asks {t : Tree Act (Option Bool)} {covered : Bool}
     (h : model.run t (true, covered) ≠ model.run t (false, covered)) (x : Bool) :
     (needed covered).Sublist (model.asks t (x, covered)) := by
   induction t generalizing covered with
-  | stop => exact absurd rfl h
+  | done => exact absurd rfl h
   | ask e k ih =>
     cases e <;> cases covered
     · simp [needed, Model.asks]

@@ -5,10 +5,10 @@ import Mathlib.Computability.TuringMachine.Computable
 /-!
 # Listing the minimal supplies from explicit tables
 
-Asking only which supplies suffice cannot list the minimal ones quickly (`pairs_two_pow_le_queries`).  The open
-statement here is whether they can be listed in incremental quasi-polynomial time from the tables of the tests and of
-the acceptable responses, for relations with any number of acceptable responses (`next_supply_quasipolynomial`), and
-how closely a least supply can be approached in polynomial time (`supply_log_approximation`).
+`next_supply_quasipolynomial` (`Wanted`) states that the minimal supplies can be listed in incremental quasi-polynomial
+time from the tables of the tests and of the acceptable responses, for relations with any number of acceptable
+responses.  `supply_log_approximation` (`Wanted`) states that a supply within a logarithmic factor of the least one can
+be computed from the tables in polynomial time.
 -/
 
 set_option autoImplicit false
@@ -45,22 +45,13 @@ def Tables.MinimalSupply (T : Tables) (B : Finset (Fin T.m)) : Prop :=
   Minimal T.Supplies B
 
 /-- From the tables and any list of supplies, a minimal supply not yet listed, or the answer that there is none, can be
-computed in quasi-polynomial time in the length of both.  When every situation accepts one response the obstructions are
-pairs and can be listed; with many responses there may be exponentially many. -/
+computed in quasi-polynomial time in the length of both. -/
 def next_supply_quasipolynomial : Wanted := ⟨∃ (f : (Σ T : Tables, List (Finset (Fin T.m))) → List Bool) (c : ℕ)
     (M : Turing.TM2ComputableInTime Tables.bits id f), (∀ k, M.time k ≤ 2 ^ (Nat.log 2 k + 1) ^ c) ∧ ∀ T L,
       (f ⟨T, L⟩ = [] ∧ ∀ B, T.MinimalSupply B → B ∈ L) ∨ ∃ B ∉ L, T.MinimalSupply B ∧ f ⟨T, L⟩ = true :: word B⟩
 
 /-- From the tables alone, a supply within a logarithmic factor of the least one can be computed in polynomial time,
-whenever there is a supply.  With one acceptable response per situation the greedy choice, which separates at each step
-the most pairs still to be separated, does this.  With at most `d` responses per situation, `d` fixed, the obstructions
-have at most `d + 1` members (`Settling.Obstructions.AccessWitness.encard_obstruction_le`), so they can be listed in
-polynomial time and the greedy choice over them does it too.  With unboundedly many responses the obstructions to
-break may be exponentially many, and the greedy choice over them guarantees only the logarithm of their number.  No
-smaller factor than
-`(1 - ε) ln` of the number of situations is possible unless P = NP, because covering problems are already of this kind
-with sizes kept (`sufficient_isNone_iff_cover`) and set cover has that bound (I. Dinur and D. Steurer, *Analytical
-approach to parallel repetition*, STOC 2014); this is cited, not proved. -/
+whenever there is a supply. -/
 def supply_log_approximation : Wanted := ⟨∃ (f : Tables → List Bool) (c : ℕ),
     Nonempty (Turing.TM2ComputableInPolyTime (fun T => Tables.bits ⟨T, []⟩) id f) ∧ ∀ T : Tables, (∃ B, T.Supplies B) →
       ∃ B, f T = word B ∧ T.Supplies B ∧

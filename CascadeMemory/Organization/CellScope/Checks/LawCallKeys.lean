@@ -2,9 +2,7 @@ import Organization.CellScope
 import Cascade.AskScoped
 import CascadeMemory.Organization.CellScope.CallLocality
 
-/-! Critic probe (A002, critic-1): `ckeys` of Organization/CellScope/CallLocality.lean
-(formal-a002-listing), tested on nested / quantified / self / out-of-range law calls.  The probe
-first copied `ckeys` and its two law-call equations verbatim; it now imports them. -/
+/-! `ckeys` on nested, quantified, self and out-of-range law calls. -/
 
 namespace Cascade.Organization.CellScope.Checks
 open Cascade Cascade.Reference _root_.Organization.CellGen
@@ -34,7 +32,7 @@ example : ckeys L (.law 9 []) = [] := ckeys_law_none (by simp [L])
 
 #eval (ckeys L (.law 3 [])).length  -- expect 2
 
-/-- The release's key set for the same law list contains every law's keys. -/
+/-- `lawKeys` collects the keys of every law, called or not. -/
 example : lawKeys L ≠ [] := by decide
 
 end Cascade.Organization.CellScope.Checks

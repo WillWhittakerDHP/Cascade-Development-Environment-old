@@ -4,8 +4,9 @@ import CascadeMemory.Form.Pres.TopTransfer.EdgeConditions
 /-!
 # The top transfer as a homomorphism on the endpoints of connections
 
-* Routes transfer along any map that sends connections to connections and preserves `den` at the endpoints of
-  connections (`ans_of_edgeHom`).  No condition on leaves is needed.
+* Routes from `S` to `T` transfer, also between two presentations, along any map that sends connections to connections
+  and preserves `den` of the names in `S` and `T` at the endpoints of connections (`ans_of_edgeHom`).  No condition on
+  leaves is needed.
 * `EdgeOK`, the hypothesis of `EdgeConditions.ans_top_of_edgeOK`, says that owners of endpoints are holders and
   connections are licensed.  It holds iff `toTop` is such a map into the top (`edgeOK_iff`), so that theorem is the
   `toTop` instance of `ans_of_edgeHom`.
@@ -22,22 +23,22 @@ owners (`Witnesses.Unlicensed.edgeOK_own`).  `NonHolderOwner` fails it while kee
 namespace Cascade.Form.Pres.TopTransfer.EdgeHomomorphism
 open _root_.Form
 
-theorem ans_of_edgeHom (P : Pres) {G H : Comp} (f : Nat → Nat)
-    (hE : ∀ e ∈ G.E, (f e.1, f e.2) ∈ H.E)
-    (hd : ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], ∀ x, P.den G x a → P.den H x (f a))
-    {S T : List Nat} {ℓ : Nat} (h : P.Ans G S T ℓ) : P.Ans H S T ℓ := by
+theorem ans_of_edgeHom {P P' : Pres} {G H : Comp} (f : Nat → Nat)
+    (hE : ∀ e ∈ G.E, (f e.1, f e.2) ∈ H.E) {S T : List Nat} {ℓ : Nat}
+    (hd : ∀ x ∈ S ++ T, ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], P.den G x a → P'.den H x (f a))
+    (h : P.Ans G S T ℓ) : P'.Ans H S T ℓ := by
   let L := G.E.flatMap (fun e => [e.1, e.2])
   have hL : ∀ e ∈ G.E, e.1 ∈ L ∧ e.2 ∈ L := fun e he =>
     ⟨List.mem_flatMap.2 ⟨e, he, by simp⟩, List.mem_flatMap.2 ⟨e, he, by simp⟩⟩
-  have hd' : ∀ a ∈ L, ∀ x, P.den G x a → P.den H x (f a) := by
-    intro a ha x hx
+  have hd' : ∀ x ∈ S ++ T, ∀ a ∈ L, P.den G x a → P'.den H x (f a) := by
+    intro x hx a ha hxa
     obtain ⟨e, he, hae⟩ := List.mem_flatMap.1 ha
-    exact hd e he a hae x hx
+    exact hd x hx e he a hae hxa
   unfold Pres.Ans at h ⊢
   rw [RouteP.restrict hL] at h
   refine RouteP.map f hE ?_ ?_ h
-  · rintro a ⟨⟨x, hx, hdx⟩, ha⟩; exact ⟨x, hx, hd' a ha x hdx⟩
-  · rintro c ⟨⟨y, hy, hdy⟩, hc⟩; exact ⟨y, hy, hd' c hc y hdy⟩
+  · rintro a ⟨⟨x, hx, hdx⟩, ha⟩; exact ⟨x, hx, hd' x (List.mem_append_left _ hx) a ha hdx⟩
+  · rintro c ⟨⟨y, hy, hdy⟩, hc⟩; exact ⟨y, hy, hd' y (List.mem_append_right _ hy) c hc hdy⟩
 
 /-- Endpoints of connections are unowned or owned by holders. -/
 def EdgeOwn (P : Pres) (G : Comp) : Prop :=
@@ -69,7 +70,6 @@ theorem holder_of_den_top (P : Pres) {G : Comp} {a o : Nat} (ho : G.owner a = so
   rw [h1, P.den_top] at hd
   exact (P.mem_holders).1 hd.1
 
-/-- `EdgeOK` holds iff `toTop` sends connections to connections of the top and preserves `den` at their ends. -/
 theorem edgeOK_iff (P : Pres) (G : Comp) :
     EdgeOK P G ↔
       (∀ e ∈ G.E, (P.toTop G e.1, P.toTop G e.2) ∈ P.topE) ∧
@@ -99,7 +99,7 @@ example (P : Pres) {G : Comp}
     (hlic : ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true)
     {S T : List Nat} {ℓ : Nat} (h : P.Ans G S T ℓ) : P.Ans P.top S T ℓ := by
   obtain ⟨hE, hd⟩ := (edgeOK_iff P G).1 ⟨hown, hlic⟩
-  exact ans_of_edgeHom P (P.toTop G) hE hd h
+  exact ans_of_edgeHom (P.toTop G) hE (fun x _ e he a ha => hd e he a ha x) h
 
 theorem edgeOK_of_completes (P : Pres) {G : Comp} (hG : P.Completes G) : EdgeOK P G :=
   ⟨fun e he a ha o ho => by
@@ -124,12 +124,10 @@ end Witnesses.Unlicensed
 namespace Witnesses.NonHolderOwner
 open EdgeConditions.Witnesses.NonHolderOwner (P G)
 theorem wd : P.wellDeclared = true ∧ P.presOK = true ∧ P.knownOK = «true» := by decide
-/-- The point clause of `own` holds. -/
 theorem own_point : ∀ a ∈ EdgeConditions.Witnesses.NonHolderOwner.G.leaves, ∀ o,
     EdgeConditions.Witnesses.NonHolderOwner.G.owner a = some o → P.isPoint o = true → a = o := by
   intro a _ o ho _
   simpa [EdgeConditions.Witnesses.NonHolderOwner.G] using ho
-/-- The holder clause of `own` fails (leaf 1, owned by the closed whole 1). -/
 theorem not_own_holder : ¬ ∀ a ∈ EdgeConditions.Witnesses.NonHolderOwner.G.leaves, ∀ o,
     EdgeConditions.Witnesses.NonHolderOwner.G.owner a = some o → P.isHolder o = «true» :=
   fun h => absurd (h 1 (by simp [EdgeConditions.Witnesses.NonHolderOwner.G]) 1 rfl) (by decide)
@@ -140,8 +138,6 @@ end Witnesses.NonHolderOwner
 namespace Witnesses.OffLeafEdge
 open EdgeConditions.Witnesses.NonHolderOwner (P)
 open EdgeConditions.Witnesses.OffLeafEdge (G)
-/-- The endpoint 1 is owned by 1, which is not a holder.  So this structure separates the condition that connections run
-between leaves from the other fields of a completion, not from `EdgeOK`. -/
 theorem not_edgeOK_own : ¬ EdgeOwn P EdgeConditions.Witnesses.OffLeafEdge.G :=
   fun h => absurd (h (1, 1) (by simp [EdgeConditions.Witnesses.OffLeafEdge.G]) 1 (by simp) 1 rfl) (by decide)
 end Witnesses.OffLeafEdge
@@ -162,9 +158,9 @@ theorem not_edgeOK : ¬ EdgeOK P EdgeConditions.Witnesses.NonHolderOwner.G :=
   fun h => absurd (h.1 (1, 1) (by simp [EdgeConditions.Witnesses.NonHolderOwner.G]) 1 (by simp) 1 rfl) (by decide)
 theorem transfer (S T : List Nat) (ℓ : Nat) (h : P.Ans EdgeConditions.Witnesses.NonHolderOwner.G S T ℓ) :
     P.Ans P.top S T ℓ := by
-  refine ans_of_edgeHom P (fun _ => 2) ?_ ?_ h
+  refine ans_of_edgeHom (fun _ => 2) ?_ ?_ h
   · intro e he; simp only [EdgeConditions.Witnesses.NonHolderOwner.G, List.mem_singleton] at he; subst he; decide
-  · intro e he a ha x hx
+  · intro x _ e he a ha hx
     simp only [EdgeConditions.Witnesses.NonHolderOwner.G, List.mem_singleton] at he; subst he
     simp only [List.mem_cons, List.not_mem_nil, or_false, or_self] at ha; subst ha
     obtain ⟨o, ho, hxo⟩ := hx

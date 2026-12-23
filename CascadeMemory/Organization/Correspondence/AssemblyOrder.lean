@@ -2,30 +2,35 @@ import Organization.Correspondence
 import Cascade.Assembly
 import Organization.Incidence
 import CascadeMemory.Inquiry.Issues.MentionSome
+import CascadeMemory.Organization.Correspondence.CoParticipation
 
 /-!
-# A003 (B) — Assembly order as transport exactness
+# Assembly order as transport exactness
 
 * `tH C₁ C₂ K` — heterogeneous transport `C₁ᵒᵖ ; K ; C₂` (`transR C = tH C C` by `rfl`);
   `push2 f g K` is its graph case (by `rfl`); `Δ Γ` is the diagonal of a family.
-* **B1** `assembleThen_iff`, `thenAssemble_iff`, `diag_image`, `thenAssemble_image_iff`:
+* `assembleThen_iff`, `thenAssemble_iff`, `diag_image`, `thenAssemble_image_iff`:
   `assembleThen = push2 f g (Δ Γ₁ ; K ; Δ Γ₂)` and
   `thenAssemble (image K) = push2 f f (Δ Γ₁) ; push2 f g K ; push2 g g (Δ Γ₂)`.
-* **B2** `exact3_iff_order`: release order exactness is three-factor transport exactness.
-  `Examples.BinaryCounter.bin_not_exact3`: both binary exactnesses hold, three-factor fails.
-  `EmptyCounter.exact3_not_binX`: three-factor holds, binary at `X'` fails.  So the two are
-  incomparable.  `exact3_of_binX_chainY`: the *chained* pair implies it;
-  `exact3_iff_binX_of_univ`: with `Γ₂ = univ` it is the binary exactness at `X'`.
-* **B3** `tH_comp_exact_iff` (binary, generalizes `transR_exact_iff_via`), `tH_comp3_exact_iff`
-  (three factors, two middle identifications), `orderC_exact_iff_via`,
-  `orderC_exact_iff_explicit`, graph case `orderC_graph_iff_image` (recovers
-  `order_exact_iff_image`).  Join-based variant: `joinExact_iff`, `joinExact_of_compExact`,
-  `joinExact_iff_compExact_of_difunctional` (functional correspondences are a special case),
-  `joinExact_iff_compExact_of_functional`, `SeamCounter.join_not_comp` (strict for a seam).
+* `exact3_iff_order`: the order of assembly and redescription is exact, for the image compatibility, iff three-factor
+  transport is exact.  This is incomparable with exactness at the two junctions: both binary exactnesses can hold while
+  the three-factor one fails (`Examples.BinaryCounter.bin_not_exact3`), and the three-factor one can hold
+  while exactness at `X'` fails (`Examples.EmptyCounter.exact3_not_binX`).  `exact3_of_binX_chainY`: the *chained* pair
+  implies it; `exact3_iff_binX_of_univ`: with `Γ₂ = univ` it is the binary exactness at `X'`.
+* `tH_comp_exact_iff` (binary, generalizes `transR_exact_iff_via`) and `tH_comp3_exact_iff` (three factors): exactness
+  of a transported composite is `ExchangeVia` with co-participation as the identification at each middle.  For assembly
+  along correspondences this gives `orderC_exact_iff_via` and, spelled out, `orderC_exact_iff_explicit`; for maps it is
+  the two-sided exchange of `order_exact_iff_image` (`orderC_graph_iff_image`).
+* The variant with families transported as sets and then joined: `joinExact_iff`, which for maps is
+  `order_exact_iff_image` (`joinExact_graph_iff`), and `joinExact_of_compExact`.
+  `joinExact_iff_compExact_of_difunctional`: the two agree for difunctional correspondences, so for functional ones
+  (partial maps, `difunctional_of_rightUnique`).  For a seam the join-based one is strictly weaker
+  (`Examples.SeamCounter.join_not_comp`).
 -/
 
 namespace Cascade.Organization.Correspondence.AssemblyOrder
 open Cascade.Relational _root_.Organization.Incidence _root_.Organization.Correspondence Cascade.Assembly
+open CoParticipation (LeftF RightF)
 
 /-! ## Definitions -/
 
@@ -48,25 +53,15 @@ theorem transR_eq_tH {A B : Type} (C : A → B → Prop) (R : A → A → Prop) 
 theorem push2_eq_tH {X X' Y Y' : Type} (f : X → X') (g : Y → Y') (K : X → Y → Prop) :
     push2 f g K = tH (fun x x' => f x = x') (fun y y' => g y = y') K := rfl
 
-/-- Left factor `C₁ᵒᵖ ; P`. -/
-def LeftH {U U' V : Type} (C : U → U' → Prop) (P : U → V → Prop) (u' : U') (b : V) : Prop :=
-  ∃ a, C a u' ∧ P a b
-/-- Right factor `S ; C`. -/
-def RightH {W Z Z' : Type} (C : Z → Z' → Prop) (S : W → Z → Prop) (c : W) (z' : Z') : Prop :=
-  ∃ d, S c d ∧ C d z'
-
-/-! ## B3 general: transport exactness of composites along correspondences -/
+/-! ## Transport exactness of composites along correspondences -/
 
 section General
 variable {U V W Z U' V' W' Z' : Type}
 
-/-- **Binary heterogeneous transport exactness** is `ExchangeVia` with co-participation in the
-middle correspondence as the middle identification.  Generalizes
-`Organization.Correspondence.transR_exact_iff_via` (all three correspondences equal). -/
 theorem tH_comp_exact_iff (Cu : U → U' → Prop) (Cv : V → V' → Prop) (Cw : W → W' → Prop)
     (P : U → V → Prop) (Q : V → W → Prop) :
     (∀ u' w', comp (tH Cu Cv P) (tH Cv Cw Q) u' w' → tH Cu Cw (comp P Q) u' w') ↔
-      ExchangeVia (LeftH Cu P) (ShareW Cv) (RightH Cw Q) (tH Cu Cw (comp P Q)) := by
+      ExchangeVia (LeftF Cu P) (ShareW Cv) (RightF Cw Q) (tH Cu Cw (comp P Q)) := by
   constructor
   · rintro H u' w' ⟨b', ⟨b, ⟨a, ha, hp⟩, ⟨v', hb, hb'⟩⟩, ⟨c, hq, hc⟩⟩
     exact H u' w' ⟨v', ⟨a, b, ha, hb, hp⟩, ⟨b', c, hb', hc, hq⟩⟩
@@ -74,13 +69,11 @@ theorem tH_comp_exact_iff (Cu : U → U' → Prop) (Cv : V → V' → Prop) (Cw 
     exact H u' w' ⟨b', ⟨b, ⟨a, ha, hp⟩, ⟨v', hb, hb'⟩⟩, ⟨c, hq, hc⟩⟩
 
 
-/-- **Three-factor transport exactness** is `ExchangeVia` with two middle identifications,
-co-participation in `Cv` and in `Cw`. -/
 theorem tH_comp3_exact_iff (Cu : U → U' → Prop) (Cv : V → V' → Prop) (Cw : W → W' → Prop)
     (Cz : Z → Z' → Prop) (P : U → V → Prop) (Q : V → W → Prop) (S : W → Z → Prop) :
     (∀ u' z', comp (comp (tH Cu Cv P) (tH Cv Cw Q)) (tH Cw Cz S) u' z' →
         tH Cu Cz (comp (comp P Q) S) u' z') ↔
-      ExchangeVia (comp (comp (LeftH Cu P) (ShareW Cv)) Q) (ShareW Cw) (RightH Cz S)
+      ExchangeVia (comp (comp (LeftF Cu P) (ShareW Cv)) Q) (ShareW Cw) (RightF Cz S)
         (tH Cu Cz (comp (comp P Q) S)) := by
   constructor
   · rintro H u' z' ⟨c', ⟨c, ⟨b', ⟨b, ⟨a, ha, hp⟩, ⟨v', hb, hb'⟩⟩, hq⟩, ⟨w', hc, hc'⟩⟩, ⟨d, hs, hd⟩⟩
@@ -90,12 +83,11 @@ theorem tH_comp3_exact_iff (Cu : U → U' → Prop) (Cv : V → V' → Prop) (Cw
 
 end General
 
-/-! ## B1: assembly order as transports -/
+/-! ## Assembly order as transports -/
 
 section Maps
 variable {X Y X' Y' : Type} {f : X → X'} {g : Y → Y'}
 
-/-- **B1 (assemble then redescribe)** is the transport of the three-factor composite. -/
 theorem assembleThen_iff (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) (p : X' × Y') :
     p ∈ assembleThen f g Γ₁ Γ₂ K ↔ push2 f g (comp (comp (Δ Γ₁) K) (Δ Γ₂)) p.1 p.2 := by
   obtain ⟨x', y'⟩ := p
@@ -108,7 +100,6 @@ theorem assembleThen_iff (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) 
     show K x y
     rw [e1, ← e2]; exact hk
 
-/-- **B1 (redescribe then assemble)**, for any coarse compatibility `K'`. -/
 theorem thenAssemble_iff (Γ₁ : Set X) (Γ₂ : Set Y) (K' : X' → Y' → Prop) (p : X' × Y') :
     p ∈ thenAssemble f g Γ₁ Γ₂ K' ↔ comp (comp (Δ (f '' Γ₁)) K') (Δ (g '' Γ₂)) p.1 p.2 := by
   obtain ⟨x', y'⟩ := p
@@ -116,21 +107,18 @@ theorem thenAssemble_iff (Γ₁ : Set X) (Γ₂ : Set Y) (K' : X' → Y' → Pro
   · rintro ⟨hx, hy, hk⟩; exact ⟨y', ⟨x', ⟨hx, rfl⟩, hk⟩, ⟨hy, rfl⟩⟩
   · rintro ⟨_, ⟨_, ⟨hx, rfl⟩, hk⟩, ⟨hy, rfl⟩⟩; exact ⟨hx, hy, hk⟩
 
-/-- The diagonal of an image is the image of the diagonal. -/
 theorem diag_image (f : X → X') (Γ : Set X) : Δ (f '' Γ) = push2 f f (Δ Γ) := by
   funext a b; apply propext
   constructor
   · rintro ⟨⟨x, hx, rfl⟩, rfl⟩; exact ⟨x, x, rfl, rfl, hx, rfl⟩
   · rintro ⟨x, _, rfl, rfl, hx, rfl⟩; exact ⟨⟨x, hx, rfl⟩, rfl⟩
 
-/-- **B1 (image compatibility)**: redescribing then assembling under the image of `K` is the
-composite of the three transports. -/
 theorem thenAssemble_image_iff (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) (p : X' × Y') :
     p ∈ thenAssemble f g Γ₁ Γ₂ (push2 f g K) ↔
       comp (comp (push2 f f (Δ Γ₁)) (push2 f g K)) (push2 g g (Δ Γ₂)) p.1 p.2 := by
   rw [thenAssemble_iff, diag_image, diag_image]
 
-/-! ## B2 -/
+/-! ## Three-factor exactness -/
 
 /-- Three-factor transport exactness. -/
 def Exact3 (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop) : Prop :=
@@ -150,8 +138,6 @@ def ChainY (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂ : Set Y) (K : X 
   ∀ x' y', comp (push2 f g (comp (Δ Γ₁) K)) (push2 g g (Δ Γ₂)) x' y' →
     push2 f g (comp (comp (Δ Γ₁) K) (Δ Γ₂)) x' y'
 
-/-- **B2.** The release's order exactness (with image compatibility) is three-factor transport
-exactness. -/
 theorem exact3_iff_order {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
     Exact3 f g Γ₁ Γ₂ K ↔ thenAssemble f g Γ₁ Γ₂ (push2 f g K) ⊆ assembleThen f g Γ₁ Γ₂ K := by
   constructor
@@ -160,19 +146,16 @@ theorem exact3_iff_order {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} 
   · intro h x' y' hc
     exact (assembleThen_iff Γ₁ Γ₂ K (x', y')).1 (h ((thenAssemble_image_iff Γ₁ Γ₂ K (x', y')).2 hc))
 
-/-- Hence (with the release) the two-sided exchange of `order_exact_iff_image`. -/
 theorem exact3_iff_exchange {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
     Exact3 f g Γ₁ Γ₂ K ↔ ∀ x ∈ Γ₁, ∀ y ∈ Γ₂, ∀ x₀ y₀, f x₀ = f x → g y₀ = g y → K x₀ y₀ →
         ∃ x' ∈ Γ₁, ∃ y' ∈ Γ₂, f x' = f x ∧ g y' = g y ∧ K x' y' := by
   rw [exact3_iff_order]; exact order_exact_iff_image
 
-/-- The chained pair suffices. -/
 theorem exact3_of_binX_chainY {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop}
     (h1 : BinX f g Γ₁ K) (h2 : ChainY f g Γ₁ Γ₂ K) : Exact3 f g Γ₁ Γ₂ K := by
   rintro x' y' ⟨m, hm, h3⟩
   exact h2 x' y' ⟨m, h1 x' m hm, h3⟩
 
-/-- With the outside family unrestricted, three-factor exactness is binary exactness at `X'`. -/
 theorem exact3_iff_binX_of_univ {Γ₁ : Set X} {K : X → Y → Prop} :
     Exact3 f g Γ₁ Set.univ K ↔ BinX f g Γ₁ K := by
   constructor
@@ -190,7 +173,7 @@ theorem exact3_iff_binX_of_univ {Γ₁ : Set X} {K : X → Y → Prop} :
 
 end Maps
 
-/-! **B2, counterexample 1**: both binary exactnesses hold, three-factor exactness fails.
+/-! **Both binary exactnesses hold, three-factor exactness fails**:
 `f, g` constant on `Bool`, `Γ₁ = {false}`, `Γ₂ = {true}`, `K = (=)`. -/
 namespace Examples.BinaryCounter
 def f : Bool → Unit := fun _ => ()
@@ -211,8 +194,8 @@ theorem bin_not_exact3 : BinX f f Γ₁ K ∧ BinY f f Γ₂ K ∧ ¬ Exact3 f f
   exact absurd (ha.symm.trans (e1.trans (hk'.trans hn))) (by decide)
 end Examples.BinaryCounter
 
-/-! **B2, counterexample 2**: three-factor exactness holds (vacuously, `Γ₂ = ∅`), binary exactness
-at `X'` fails. -/
+/-! **Three-factor exactness holds, binary exactness at `X'` fails**: here vacuously, with `Γ₂ = ∅`.  Neither family
+need be empty (`exact3_not_binX_not_binY`). -/
 namespace Examples.EmptyCounter
 def f : Bool → Unit := fun _ => ()
 def Γ₁ : Set Bool := {false}
@@ -231,32 +214,25 @@ theorem exact3_not_binX : Exact3 f f Γ₁ ∅ K ∧ ¬ BinX f f Γ₁ K := by
     exact absurd (ha.symm.trans (e1.trans hm)) (by decide)
 end Examples.EmptyCounter
 
-/-! ## B3: assembly order along correspondences -/
+/-! ## Assembly order along correspondences -/
 
 section Corr
 variable {X Y X' Y' : Type}
 
-/-- Composite-of-transports exactness for assembly along correspondences.  Transporting each family and then joining
-(`thenAssembleC`) is another reading of assembly order along correspondences.  Both extend the case of maps.  This one
-implies the other (`joinExact_of_compExact`), and they agree when both correspondences are difunctional.  Which of them
-assembly order along a correspondence should mean is a choice that is not made here. -/
+/-- Composite-of-transports exactness for assembly along correspondences.  The join-based exactness is the inclusion of
+`thenAssembleC` in `assembleThenC`; both extend the case of maps. -/
 def CompExactC (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ : Set X) (Γ₂ : Set Y)
     (K : X → Y → Prop) : Prop :=
   ∀ x' y', comp (comp (tH C₁ C₁ (Δ Γ₁)) (tH C₁ C₂ K)) (tH C₂ C₂ (Δ Γ₂)) x' y' →
     tH C₁ C₂ (comp (comp (Δ Γ₁) K) (Δ Γ₂)) x' y'
 
-/-- **B3.** Order exactness along correspondences is `ExchangeVia` with `ShareW C₁` and
-`ShareW C₂` as the middle identifications. -/
 theorem orderC_exact_iff_via (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ : Set X)
     (Γ₂ : Set Y) (K : X → Y → Prop) :
     CompExactC C₁ C₂ Γ₁ Γ₂ K ↔
-      ExchangeVia (comp (comp (LeftH C₁ (Δ Γ₁)) (ShareW C₁)) K) (ShareW C₂) (RightH C₂ (Δ Γ₂))
+      ExchangeVia (comp (comp (LeftF C₁ (Δ Γ₁)) (ShareW C₁)) K) (ShareW C₂) (RightF C₂ (Δ Γ₂))
         (tH C₁ C₂ (comp (comp (Δ Γ₁) K) (Δ Γ₂))) :=
   tH_comp3_exact_iff C₁ C₁ C₂ C₂ (Δ Γ₁) K (Δ Γ₂)
 
-/-- **B3, explicit form**: a realized `x` in `x''`, co-participating with `x₀`, `K x₀ y₀`, `y₀`
-co-participating with a realized `y` in `y''`, can be exchanged for a realized compatible pair in
-`(x'', y'')`. -/
 theorem orderC_exact_iff_explicit (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ : Set X)
     (Γ₂ : Set Y) (K : X → Y → Prop) :
     CompExactC C₁ C₂ Γ₁ Γ₂ K ↔
@@ -279,18 +255,15 @@ end Corr
 section GraphCase
 variable {X Y X' Y' : Type} {f : X → X'} {g : Y → Y'}
 
-/-- For graphs, composite-of-transports exactness is the release's order exactness. -/
 theorem compExact_graph_iff {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
     CompExactC (fun x x' => f x = x') (fun y y' => g y = y') Γ₁ Γ₂ K ↔
       thenAssemble f g Γ₁ Γ₂ (fun x' y' => ∃ x₀ y₀, f x₀ = x' ∧ g y₀ = y' ∧ K x₀ y₀) ⊆
         assembleThen f g Γ₁ Γ₂ K :=
   exact3_iff_order (f := f) (g := g)
 
-/-- **B3, map case recovers `order_exact_iff_image`**: for graphs, the `ExchangeVia` with
-`ShareW (graph f)`, `ShareW (graph g)` is exactly the two-sided exchange of the release. -/
 theorem orderC_graph_iff_image {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
-    ExchangeVia (comp (comp (LeftH (fun x x' => f x = x') (Δ Γ₁)) (ShareW (fun x x' => f x = x'))) K)
-        (ShareW (fun y y' => g y = y')) (RightH (fun y y' => g y = y') (Δ Γ₂))
+    ExchangeVia (comp (comp (LeftF (fun x x' => f x = x') (Δ Γ₁)) (ShareW (fun x x' => f x = x'))) K)
+        (ShareW (fun y y' => g y = y')) (RightF (fun y y' => g y = y') (Δ Γ₂))
         (tH (fun x x' => f x = x') (fun y y' => g y = y') (comp (comp (Δ Γ₁) K) (Δ Γ₂))) ↔
       ∀ x ∈ Γ₁, ∀ y ∈ Γ₂, ∀ x₀ y₀, f x₀ = f x → g y₀ = g y → K x₀ y₀ →
         ∃ x' ∈ Γ₁, ∃ y' ∈ Γ₂, f x' = f x ∧ g y' = g y ∧ K x' y' := by
@@ -326,7 +299,6 @@ theorem assembleThenC_graph (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂
       assembleThen f g Γ₁ Γ₂ K := by
   ext p; exact (assembleThen_iff Γ₁ Γ₂ K p).symm
 
-/-- Join-based order exactness is a fibrewise exchange over each coarse pair. -/
 theorem joinExact_iff (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ : Set X) (Γ₂ : Set Y)
     (K : X → Y → Prop) :
     thenAssembleC C₁ C₂ Γ₁ Γ₂ (tH C₁ C₂ K) ⊆ assembleThenC C₁ C₂ Γ₁ Γ₂ K ↔
@@ -343,7 +315,6 @@ theorem joinExact_iff (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ�
     obtain ⟨x₁, hx₁, y₁, hy₁, c1, c2, hk₁⟩ := H x' y' x hx hxc y hy hyc x₀ y₀ h1 h2 hk
     exact ⟨x₁, y₁, c1, c2, y₁, ⟨x₁, ⟨hx₁, rfl⟩, hk₁⟩, ⟨hy₁, rfl⟩⟩
 
-/-- The map case of `joinExact_iff` is `order_exact_iff_image` (both sides literally agree). -/
 theorem joinExact_graph_iff (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂ : Set Y)
     (K : X → Y → Prop) :
     thenAssembleC (fun x x' => f x = x') (fun y y' => g y = y') Γ₁ Γ₂
@@ -353,7 +324,6 @@ theorem joinExact_graph_iff (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂
       assembleThen f g Γ₁ Γ₂ K := by
   rw [thenAssembleC_graph, assembleThenC_graph]; rfl
 
-/-- Composite-of-transports exactness implies join-based exactness. -/
 theorem joinExact_of_compExact {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop} {Γ₁ : Set X}
     {Γ₂ : Set Y} {K : X → Y → Prop} (h : CompExactC C₁ C₂ Γ₁ Γ₂ K) :
     thenAssembleC C₁ C₂ Γ₁ Γ₂ (tH C₁ C₂ K) ⊆ assembleThenC C₁ C₂ Γ₁ Γ₂ K := by
@@ -362,11 +332,8 @@ theorem joinExact_of_compExact {C₁ : X → X' → Prop} {C₂ : Y → Y' → P
   exact (orderC_exact_iff_explicit C₁ C₂ Γ₁ Γ₂ K).1 h x' y' x x₀ y₀ y hx hxc ⟨x', hxc, h1⟩ hk
     ⟨y', h2, hyc⟩ hy hyc
 
-/-- A correspondence is functional if each fine element lies in at most one coarse element. -/
-def Functional (C : X → X' → Prop) : Prop := ∀ x a b, C x a → C x b → a = b
-
-theorem Functional.difunctional {C : X → X' → Prop} (h : Functional C) : Difunctional C :=
-  fun _ x' _ _ h1 h2 h3 => h x' _ _ h2 h3 ▸ h1
+theorem difunctional_of_rightUnique {C : X → X' → Prop} (h : Relator.RightUnique C) : Difunctional C :=
+  fun _ _ _ _ h1 h2 h3 => h h2 h3 ▸ h1
 
 theorem joinExact_iff_compExact_of_difunctional {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop}
     (h₁ : Difunctional C₁) (h₂ : Difunctional C₂) {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
@@ -376,13 +343,6 @@ theorem joinExact_iff_compExact_of_difunctional {C₁ : X → X' → Prop} {C₂
   rw [orderC_exact_iff_explicit]
   rintro x'' y'' x x₀ y₀ y hx hxc ⟨x', h1, h2⟩ hk ⟨y', h3, h4⟩ hy hyc
   exact H x'' y'' x hx hxc y hy hyc x₀ y₀ (h₁ _ _ _ _ h2 h1 hxc) (h₂ _ _ _ _ h3 h4 hyc) hk
-
-/-- **For functional correspondences (partial maps) the two notions coincide.** -/
-theorem joinExact_iff_compExact_of_functional {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop}
-    (hf₁ : Functional C₁) (hf₂ : Functional C₂) {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
-    thenAssembleC C₁ C₂ Γ₁ Γ₂ (tH C₁ C₂ K) ⊆ assembleThenC C₁ C₂ Γ₁ Γ₂ K ↔
-      CompExactC C₁ C₂ Γ₁ Γ₂ K :=
-  joinExact_iff_compExact_of_difunctional hf₁.difunctional hf₂.difunctional
 
 end Join
 

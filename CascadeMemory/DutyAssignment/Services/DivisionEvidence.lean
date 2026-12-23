@@ -1,20 +1,18 @@
 import CascadeMemory.DutyAssignment.Services.SelectionRealization
 
 /-!
-# What compliant histories show about which division was assigned
+# Compliant histories of adequate divisions of the two pumps' service
 
-A compliant history tells the assigned division from its rivals only if it lies outside their compliant sets, and then
-only as far as that set: divisions with the same compliant histories are not told apart.  Among the adequate divisions
-of the two pumps' service, the two histories in which the only ready pump delivers lie in every compliant set.  On the
-full windows, where exactly one pump must deliver, a compliant history with both ready fixes the set; where at least
-one must, no history but those two lies in every set.
+The two histories in which the only ready pump delivers comply with every adequate division (`solo_compliant`, stated
+for `AtLeast`; by `adequate_mono` it covers `Exactly`).  On the full windows, where exactly one pump must deliver, the
+compliant histories are these two and one with both ready (`exactly_full_compliant`).  Where at least one must, no
+history but those two complies with every adequate division (`atLeast_full_shared`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps
 
-/-- A division adequate for `Exactly` is adequate for `AtLeast` (`adequate_mono`), so the statement covers both. -/
 theorem solo_compliant {u : Pump → Set Coord} {D : Pump → Set Hist} (hD : Adequate u Γ AtLeast circ Owed D) :
     {mk true false true false, mk false true false true} ⊆ Γ ∩ ⋂ j, D j := by
   rintro _ (rfl | rfl)
@@ -26,8 +24,6 @@ theorem solo_compliant {u : Pump → Set Coord} {D : Pump → Set Hist} (hD : Ad
   · obtain ⟨x, hx, hc⟩ := hD.2.2 (false, true) (by simp [Owed])
     exact pin_al_01 x hx.1 (hD.2.1 hx) hc ▸ hx
 
-/-- With exactly one to deliver, the compliant histories are the solo ones and one with both ready, whose deliverer
-has the priority. -/
 theorem exactly_full_compliant {D : Pump → Set Hist} (hD : Adequate full Γ Exactly circ Owed D) :
     Γ ∩ ⋂ j, D j = {mk true false true false, mk false true false true, mk true true true false} ∨
       Γ ∩ ⋂ j, D j = {mk true false true false, mk false true false true, mk true true false true} := by
@@ -54,8 +50,6 @@ theorem exactly_full_compliant {D : Pump → Set Hist} (hD : Adequate full Γ Ex
       exacts [Or.inl h, Or.inr (Or.inl h), (hAB ⟨hy, hx⟩).elim, Or.inr (Or.inr h)]
     · rintro _ (rfl | rfl | rfl) <;> assumption
 
-/-- With at least one to deliver, only the solo histories comply with every adequate division.  So complying with all
-of them covers no night with both ready, although complying with both `laxA` and `laxB` does (`laxA_inter_laxB`). -/
 theorem atLeast_full_shared (x : Hist) :
     (∀ D, Adequate full Γ AtLeast circ Owed D → x ∈ Γ ∩ ⋂ j, D j) ↔
       x = mk true false true false ∨ x = mk false true false true := by

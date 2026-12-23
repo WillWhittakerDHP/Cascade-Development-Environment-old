@@ -4,9 +4,10 @@ import CascadeMemory.Observation.ReadingVerdicts.EnlargementTests
 # Restricted values and restricted questions
 
 When the possible values are known to lie in `D`, a set `S ⊆ D` is enlarged to the part of its hull in `D`; the
-criteria whose answer fields survive are those whose two classes in `D` are each the part in `D` of their hull.  When
-instead the questions are restricted to a class, two points answer them for a whole set exactly when they generate the
-same closures as the set does; for the monotone questions these are the up- and down-closures.
+criteria whose answer fields survive are those whose two classes in `D` are each the part in `D` of their hull
+(`restricted_preserves_iff`).  When instead the questions are restricted to a class, two points answer them for a whole
+set exactly when they generate the same closures as the set does (`twoSearch_iff_closure`); for the monotone questions
+this is `Cascade.Bracket.twoSearch_iff`.
 -/
 
 set_option autoImplicit false
@@ -17,7 +18,6 @@ open Set EnlargementTests
 
 variable {V : Type*} {E : Set V → Set V} {C D F : Set V}
 
-/-- With `E` the convex hull, the condition is that `C` and `D \ C` are convex relative to `D`. -/
 theorem restricted_preserves_iff (hE : Monotone E) (hext : ∀ S, S ⊆ E S) (h0 : E ∅ = ∅) (hCD : C ⊆ D) :
     (∀ S ⊆ D, S.Nonempty → answerField (E S ∩ D) C = answerField S C) ↔
       E C ∩ D ⊆ C ∧ E (D \ C) ∩ D ⊆ D \ C := by
@@ -33,9 +33,6 @@ theorem restricted_preserves_iff (hE : Monotone E) (hext : ∀ S, S ⊆ E S) (h0
     · simp [he, h0]
     · exact fun x hx => ⟨hx.2, ((key _ diff_subset hne).1 (h _ diff_subset hne)).2 (fun _ h => h.2) hx⟩
 
-/-- `Cascade.Bracket.twoSearch_iff` is the case of the monotone questions.  The step is the one behind
-`tests_suffice_iff`: every member of a class of criteria that accepts `S` accepts `T` iff `T` lies in the
-intersection of the members that contain `S`. -/
 theorem twoSearch_iff_closure {𝒬 : Set (Set V)} {b t : V} :
     (∀ Q ∈ 𝒬, ((∃ x ∈ F, x ∈ Q) ↔ t ∈ Q) ∧ ((∃ x ∈ F, x ∉ Q) ↔ b ∉ Q)) ↔
       ⋂₀ {C ∈ compl '' 𝒬 | F ⊆ C} = ⋂₀ {C ∈ compl '' 𝒬 | t ∈ C} ∧

@@ -10,12 +10,8 @@ from the two lists (`linkSem_iff_viewSem`).
 
 Such a list can be computed from the qualification: drop the descriptions at which the known literals make it false
 (`confine`, `mem_confine`).  The link formula built on the narrower view then has the meaning of the supplied link under
-either quantifier (`quantified_link`), and its size is at most `Reduce.planBound` of that view, computed before the
-formula is built (`Reduce.planFml_size_le`).
-
-What is certified here is the size of the formula.  A counted route in the manner of `Ops.runC` for quantified
-arguments, which charges the computation of the list, the regions and the cone and answers within a certificate for the whole
-run, is open.  `confine` reads only attribute atoms, so a qualification by other atoms confines nothing.
+either quantifier (`quantified_link`), and its size is at most `Reduce.planBound` of that view
+(`Reduce.planFml_size_le`).
 -/
 
 set_option autoImplicit false
@@ -55,7 +51,8 @@ theorem linkSem_iff_viewSem {I : Input} {W : World} (hW : Admissible I W) (hc : 
     exact ⟨b, c, hb, hc', a, z, allows ha, allows hz, hcb, hcc, k, hk1, hk2,
       (gwalk_ctx_iff (known_sound hW)).1 ((gwalk_cone_iff ha hz hk2).1 hw)⟩
 
-/-- The value the literals `K` settle for a formula at an assignment, reading attribute atoms and connectives only. -/
+/-- The value the literals `K` settle for a formula at an assignment, reading attribute atoms and connectives only;
+other atoms are left unsettled. -/
 def value (K : List Lit) (env : List ℕ) : Fml → Option Bool
   | .tt => some true
   | .ff => some false

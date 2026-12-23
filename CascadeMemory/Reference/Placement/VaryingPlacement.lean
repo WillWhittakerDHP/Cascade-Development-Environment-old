@@ -1,23 +1,29 @@
 import Cascade.Reference.Varying
 import CascadeMemory.Reference.Supplier.NoAtoms
+import CascadeMemory.Reference.Tokens.Identification
+
+/-!
+# An interval that leaves a placement open
+
+The interval `Vopen` admits a supplier that places bearer 0 under whole 0 and one that does not
+(`placement_open_in_interval`).
+-/
+
 open Cascade Cascade.Reference
 open Supplier (noAtoms)
+open Tokens (Aat)
 
 namespace Cascade.Reference.Placement
 
-/-- An interval in which bearer 0's placement under whole 0 is open: one admitted supplier places
-it, another does not.  Placement (as flat bearer–whole atoms, not `Org.μ`) varies among the
-admissible situations of `Cascade.Reference.Varying`. -/
+/-- The interval in which nothing is known and "bearer 0 is a constituent of whole 0" is possible.  Placement here is an
+atom between bearer and whole, not `Org.μ`. -/
 def Vopen : AtomInterval := ⟨1, [], [(.constituent 0, 0)]⟩
 
-def Ain : Atoms := ⟨fun X b => X = 0 ∧ b = 0, fun _ _ => False, fun _ _ _ => False, fun _ _ _ => False⟩
-/-! The supplier that does not place it is `Cascade.Reference.Supplier.noAtoms`. -/
-
 theorem placement_open_in_interval :
-    Ain ∈ Vopen.family ∧ noAtoms ∈ Vopen.family ∧ Ain.constituent 0 0 ∧ ¬ noAtoms.constituent 0 0 := by
+    Aat 0 ∈ Vopen.family ∧ noAtoms ∈ Vopen.family ∧ (Aat 0).constituent 0 0 ∧ ¬ noAtoms.constituent 0 0 := by
   refine ⟨⟨by simp [Vopen], ?_⟩, ⟨by simp [Vopen], ?_⟩, ⟨rfl, rfl⟩, id⟩
   · intro k b h
-    cases k <;> simp_all [Atoms.holds, Ain, Vopen]
+    cases k <;> simp_all [Atoms.holds, Aat, Vopen]
   · intro k b h
     cases k <;> simp_all [Atoms.holds, noAtoms]
 

@@ -5,10 +5,9 @@ import CascadeMemory.Standin.SummaryRounds
 # A hidden detour changes the table and not the port record
 
 Beside `0 → 1 → 2`, a detour `0 → 3 → 2` through the hidden vertex `3` changes no bounded port record on the visible
-vertices, since a port record admits visible vertices in between.  The table of passages with hidden intermediates
-gains an entry from `0` to `2` for every bound of at least two (`detour`).  So equal port records do not give equal
-tables; the records are equal exactly when the closures of the tables under walks answer alike
-(`PortTable.portBound_iff_closed_table`).
+vertices, and the table of passages with hidden intermediates gains an entry from `0` to `2` for every bound of at least
+two (`detour`).  So equal port records do not give equal tables; the records are equal exactly when the closures of the
+tables under walks answer alike (`PortTable.portBound_iff_closed_table`).
 -/
 
 set_option autoImplicit false

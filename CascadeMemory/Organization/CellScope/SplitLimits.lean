@@ -1,37 +1,32 @@
-/-
-Probe r7_two_records — B3-A01 repair, commissioner's review of N-r1, C1.
-
-Detached regression, not native.  It shows what the general split guarantees and what it does not:
-  (1) Two records over one perspective {A, B} for one bearer — A decided no / B open, and A open / B decided no — both
-      satisfy the split condition, encode to the SAME specification, and so get the same marker
-      (`unclassifiedAlong`) on a question reading A.  The general split protects a `listed` answer; it does not
-      preserve which entry the record left open.
-  (2) The signed per-class encoding (one perspective per class, with a "not" class) distinguishes them: reading A gives
-      a `listed` no for the first record and `unclassifiedAlong` for the second.
-  (3) An exhaustive recount over all 729 three-valued records on two bearers and three classes, with perspectives {A, B}
-      and {C}: 441 satisfy the split condition; in every one, a perspective covering both candidates has no open
-      candidate membership; some record without the split violates this; and under the signed per-class encoding each
-      class's perspective covers both candidates exactly when the record decides that class for both.  (An independent
-      recomputation of the commissioner's finite check, here from N's own `Spec.inPersp`.)
-
-Run: lake env lean <absolute path to this file>   (in the built project)
--/
 import Cascade.AskScoped
 import CascadeMemory.Organization.CellScope.Examples.MoveOpenClasses
 import CascadeMemory.Organization.CellScope.SplitCondition
 
-open Cascade.Organization.CellScope.Examples.MoveOpenClasses (inBlob no vs)
+/-!
+# What the split condition guarantees and what it does not
 
+* (1) Two records over one perspective {A, B} for one bearer, A decided no and B open, and A open and B decided no, both
+  satisfy the split condition and are encoded by the same specification, so they get the same marker,
+  `unclassifiedAlong`, on a question reading A.  The condition does not preserve which entry the record leaves
+  open.
+* (2) The signed encoding with one perspective for each class distinguishes them: reading A gives a `listed` no for the
+  first record and `unclassifiedAlong` for the second.
+* (3) Of the 729 records with entries yes, no and open on two bearers and three classes, with perspectives {A, B} and
+  {C}, 441 satisfy the split condition.  In each of these, a perspective covering both candidates has no open candidate
+  membership; some record without the condition violates this.  Under the signed encoding each class's perspective
+  covers both candidates exactly when the record decides that class for both, for all 729.
+-/
+
+open Cascade.Organization.CellScope.Examples.MoveOpenClasses (inBlob no vs)
+open Cascade.Organization.CellScope.Listing (single)
 
 open Cascade Cascade.Answer Organization.CellGen
 
 namespace Cascade.Organization.CellScope.SplitLimits
 
-/- Records, and the signed per-class encoding (`perClass`: class 2j is "in C j", class 2j+1 is "not in C j",
-one perspective per class), are those of Organization/CellScope/SplitCondition.lean. -/
-open SplitCondition (Record perClass)
+open SignedCoverage (Record signed)
 
-/-- the encoding of N's guidance: a class contains a bearer exactly when the record decides that it is in -/
+/-- a class contains a bearer exactly when the record decides that it is in -/
 def encode (np : Nat) (ks bs : List Nat) (r : Record) : Spec := ⟨np, ks, bs, fun k b => r k b == some true⟩
 
 /-- the split condition, decidable over the listed bearers -/
@@ -39,8 +34,6 @@ def splitOK (S : Spec) (r : Record) : Bool :=
   (List.range S.np).all fun p => S.bs.all fun b =>
     let ks := (List.range S.K).filter (fun k => S.ks.getD k 0 == p)
     ks.all (fun k => r k b != none) || ks.all (fun k => r k b != some true)
-
-def Iw (b : ℕ) (S : Spec) : Input := ⟨1, [[some b]], S.org, [], [], [], []⟩
 
 /-! ## (1) the two records -/
 
@@ -57,17 +50,17 @@ def S2 : Spec := SplitLimits.encode 1 [0, 0] [7] second
 -- the same specification: every class membership of the listed bearer agrees (both are empty)
 #guard (List.range 2).all fun k => [7, 8].all fun b => S1.cls k b == S2.cls k b
 -- hence the same reply and marker to the question reading A
-#guard vs (askCellScoped S1 (Iw 7 S1) (inBlob 2)) == some (no, .unclassifiedAlong [(0, [7])])
-#guard vs (askCellScoped S2 (Iw 7 S2) (inBlob 2)) == some (no, .unclassifiedAlong [(0, [7])])
+#guard vs (askCellScoped S1 (single S1 7) (inBlob 2)) == some (no, .unclassifiedAlong [(0, [7])])
+#guard vs (askCellScoped S2 (single S2 7) (inBlob 2)) == some (no, .unclassifiedAlong [(0, [7])])
 
 /-! ## (2) the signed per-class encoding distinguishes them: A is class 0 (blob 3), "not A" class 1 (blob 4) -/
 
-def T1 : Spec := perClass 2 [7] first
-def T2 : Spec := perClass 2 [7] second
-#guard vs (askCellScoped T1 (Iw 7 T1) (inBlob 3)) == some (no, .listed)
-#guard vs (askCellScoped T2 (Iw 7 T2) (inBlob 3)) == some (no, .unclassifiedAlong [(0, [7])])
+def T1 : Spec := signed 2 2 id [7] first
+def T2 : Spec := signed 2 2 id [7] second
+#guard vs (askCellScoped T1 (single T1 7) (inBlob 3)) == some (no, .listed)
+#guard vs (askCellScoped T2 (single T2 7) (inBlob 3)) == some (no, .unclassifiedAlong [(0, [7])])
 
-/-! ## (3) exhaustive recount: bearers 20, 21; classes A 0, B 1 in perspective 0, C 2 in perspective 1 -/
+/-! ## (3) all records: bearers 20, 21; classes A 0, B 1 in perspective 0, C 2 in perspective 1 -/
 
 def vals : List (Option Bool) := [none, some false, some true]
 
@@ -90,14 +83,14 @@ def splitting : List Record := records.filter fun r => splitOK (SplitLimits.enco
     !(bs.all fun b => S.inPersp p b) ||
       (bs.all fun b => (List.range 3).all fun k => S.ks.getD k 0 != p || r k b != none)
 
--- without the split the guarantee fails for some record (the r5 defect, in this small space)
+-- without the split the guarantee fails for some record
 #guard records.any fun r =>
   let S := SplitLimits.encode 2 [0, 0, 1] bs r
   (bs.all fun b => S.inPersp 0 b) && bs.any fun b => r 0 b == none || r 1 b == none
 
 -- signed per-class: class j's perspective covers both candidates exactly when the record decides class j for both
 #guard records.all fun r =>
-  let T := perClass 3 bs r
+  let T := signed 3 3 id bs r
   (List.range 3).all fun j => (bs.all fun b => T.inPersp j b) == (bs.all fun b => r j b != none)
 
 end Cascade.Organization.CellScope.SplitLimits

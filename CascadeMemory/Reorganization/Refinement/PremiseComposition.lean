@@ -3,8 +3,9 @@ import CascadeMemory.Reorganization.Refinement.Directional
 /-!
 # The premises on children, orthogonality, labels and edges compose
 
-Composition of the premises (E1)–(E5) of `Directional` along `g : O → O'` and `g' : O' → O''`.  Orthogonality (E1)
-composes when the second step also keeps children and orthogonality status, (E3) and (E4) when the first keeps children.  With
+Composition of the premises of `Directional` along `g : O → O'` and `g' : O' → O''`.  `NoNewOrthogonality` composes when
+the second step also keeps children and orthogonality status, `KeepsPartitioned` and `KeepsLabels` when the first keeps
+children, and `KeepsChildren` and `NoNewEdges` without a further premise.  With
 `Refines.comp`, the refinements that satisfy them compose when `O` is acyclic.
 -/
 

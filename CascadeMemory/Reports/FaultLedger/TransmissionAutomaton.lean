@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Reports.FaultLedger.TransmissionRule
 
 /-!
-# B067 — the transmission rule as a two-number step automaton (future-exact)
+# The transmission rule as a step automaton with two numbers per history
 
 State: the source of the last delivered report (`opn`, the identity of the open run's source) and,
 per history `h`, two numbers in `WithTop ℕ`:
@@ -66,7 +66,8 @@ lemma runs_snoc_new {xs : List Examples.WallWetness.Report} {r : Examples.WallWe
   rw [List.splitBy_append_cons [] hc]
   rfl
 
-lemma runs_snoc_cont {xs : List Examples.WallWetness.Report} {R : List (List Examples.WallWetness.Report)} {L : List Examples.WallWetness.Report} {r : Examples.WallWetness.Report}
+lemma runs_snoc_cont {xs : List Examples.WallWetness.Report} {R : List (List Examples.WallWetness.Report)}
+    {L : List Examples.WallWetness.Report} {r : Examples.WallWetness.Report}
     (hx : runs xs = R ++ [L]) (hL : L ≠ []) (hc : sameRun (L.getLast hL) r = true) :
     runs (xs ++ [r]) = R ++ [L ++ [r]] := by
   unfold runs at *
@@ -97,7 +98,8 @@ lemma runs_snoc_cont {xs : List Examples.WallWetness.Report} {R : List (List Exa
     refine ⟨ha, by simp, ?_⟩
     rwa [List.head_append_of_ne_nil hL]
 
-lemma getLast?_of_runs {xs : List Examples.WallWetness.Report} {R : List (List Examples.WallWetness.Report)} {L : List Examples.WallWetness.Report}
+lemma getLast?_of_runs {xs : List Examples.WallWetness.Report} {R : List (List Examples.WallWetness.Report)}
+    {L : List Examples.WallWetness.Report}
     (hx : runs xs = R ++ [L]) (hL : L ≠ []) : xs.getLast? = L.getLast? := by
   have : xs = R.flatten ++ L := by
     have := List.flatten_splitBy sameRun xs
@@ -128,7 +130,6 @@ def Inv (xs : List Examples.WallWetness.Report) (st : St) : Prop :=
     st.u0 h = (if L.any (·.viol h) then ⊤ else (penRuns R h : WithTop ℕ)) ∧
     st.u1 h = (penRuns R h : WithTop ℕ) + (runCost L : WithTop ℕ)
 
-/-- The minimum of the two numbers is the transmission penalty of the log read so far. -/
 lemma min_eq_penRuns {xs : List Examples.WallWetness.Report} {st : St} (hi : Inv xs st) (h : H) :
     min (st.u0 h) (st.u1 h) = (penRuns (runs xs) h : WithTop ℕ) := by
   obtain ⟨-, h0, h1⟩ := hi
@@ -207,20 +208,16 @@ lemma runAuto_snoc (xs : List Examples.WallWetness.Report) (r : Examples.WallWet
     runAuto (xs ++ [r]) = step (runAuto xs) r := by
   simp [runAuto, List.foldl_append]
 
-/-- **Invariant** after any log. -/
 theorem inv_runAuto (xs : List Examples.WallWetness.Report) : Inv xs (runAuto xs) := by
   induction xs using List.reverseRecOn with
   | nil => exact inv_nil
   | append_singleton xs r ih => rw [runAuto_snoc]; exact inv_step ih r
 
-/-- **The automaton computes the transmission cost** after every log, for every `d`. -/
 theorem transmission_eq_readout (d : ℕ) (xs : List Examples.WallWetness.Report) (h : H) :
     ((transmission d xs h : ℕ) : WithTop ℕ) = readout d (runAuto xs) h := by
   rw [readout, min_eq_penRuns (inv_runAuto xs) h, transmission, transPen_eq_penRuns]
   push_cast; rfl
 
-/-- **Future exactness.** Logs that reach the same state have the same transmission cost after
-every continuation. -/
 theorem future_exact (d : ℕ) {xs xs' : List Examples.WallWetness.Report} (he : runAuto xs = runAuto xs')
     (ys : List Examples.WallWetness.Report) : transmission d (xs ++ ys) = transmission d (xs' ++ ys) := by
   have hst : runAuto (xs ++ ys) = runAuto (xs' ++ ys) := by
@@ -230,15 +227,5 @@ theorem future_exact (d : ℕ) {xs xs' : List Examples.WallWetness.Report} (he :
   have b := transmission_eq_readout d (xs' ++ ys) h
   rw [hst, ← b] at a
   exact_mod_cast a
-
-/-- The same, from agreement of the three components. -/
-theorem future_exact_of_components (d : ℕ) {xs xs' : List Examples.WallWetness.Report}
-    (ho : (runAuto xs).opn = (runAuto xs').opn) (h0 : (runAuto xs).u0 = (runAuto xs').u0)
-    (h1 : (runAuto xs).u1 = (runAuto xs').u1) (ys : List Examples.WallWetness.Report) :
-    transmission d (xs ++ ys) = transmission d (xs' ++ ys) := by
-  apply future_exact d _ ys
-  cases e : runAuto xs; cases e' : runAuto xs'
-  rw [e, e'] at ho h0 h1
-  simp_all
 
 end Cascade.Reports.FaultLedger.TransmissionAutomaton

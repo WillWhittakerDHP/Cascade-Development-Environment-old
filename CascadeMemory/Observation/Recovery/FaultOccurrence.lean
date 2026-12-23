@@ -4,9 +4,10 @@ import Mathlib.Data.Fintype.Pigeonhole
 /-!
 # When a reading record settles that a fault has occurred
 
-The target is an event, a faulty transition, not a value of the present state. In a system with finitely many states
-that is read at every step, the readings show within a fixed number of steps after a fault that one has occurred
-iff no two endless runs have the same readings throughout, one with a fault and the other without.
+The target is an event, a transition of which `F` holds, not a value of the present state.  In a system with finitely
+many states that is read by `o` at every step, the readings show within a fixed number of steps after a fault that one
+has occurred iff no two endless runs have the same readings throughout, one with a fault and the other without
+(`exists_delay_iff`).
 -/
 
 set_option autoImplicit false
@@ -18,8 +19,6 @@ variable {X Y : Type*}
 /-- An endless run from a state in `I` by transitions in `R`. -/
 def Run (I : Set X) (R : X → X → Prop) (x : ℕ → X) : Prop := x 0 ∈ I ∧ ∀ k, R (x k) (x (k + 1))
 
-/-- `F` holds of the faulty transitions and `o` is the reading. On the left, once a run `x` has had a fault at step
-`t`, every run whose readings agree with those of `x` for `n` further steps has had one too. -/
 theorem exists_delay_iff [Finite X] (I : Set X) (R F : X → X → Prop) (o : X → Y) :
     (∃ n, ∀ x y, Run I R x → Run I R y → ∀ t, F (x t) (x (t + 1)) → (∀ k ≤ t + 1 + n, o (x k) = o (y k)) →
         ∃ s ≤ t + n, F (y s) (y (s + 1))) ↔

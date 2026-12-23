@@ -10,9 +10,16 @@ import Mathlib.Tactic.Ring
 # Where a difference can have spread, for laws with one successor and with several
 
 A state gives every coordinate a value; `D x y` says that the next value at `y` may read the present value at `x`.
-`Coherent D R` and `MatchUpTo D R k` are two ways for a law `R` with several successors to respect `D`: one successor
-for all unaffected coordinates, or a successor for each set of at most `k` of them.  The examples `Parity`,
-`SomewhereTrue` and `UnboundedValues` concern the hypotheses of `coherent_of_finite`.
+Under laws with one successor that read along `D`, two courses differ after `n` stages only inside the spread of their
+initial difference (`differ_subset_spread`).  `Coherent D R` and `MatchUpTo D R k` are two ways for a law `R` with
+several successors to respect `D`: one successor for all unaffected coordinates, or a successor for each set of at most
+`k` of them.  Under coherent laws every course has a companion from any other initial state that differs from it only
+inside the spread (`coherent_runs`).
+
+`coherent_of_finite`: if there are finitely many values and every state all of whose finite parts are those of
+successors is a successor, then `MatchUpTo D R k` for every `k` gives `Coherent D R`.  One `k` is not enough
+(`Examples.Parity`), nor is every `k` without the condition on successors (`Examples.SomewhereTrue`) or with
+infinitely many values (`Examples.UnboundedValues`).
 -/
 
 namespace Cascade.Dynamics.Courses.AffectedRegion
@@ -87,7 +94,6 @@ theorem coherent_runs (D : ℕ → S → S → Prop) (R : ℕ → (S → V) → 
   | succ n ih =>
     exact fun y hy => mem_spread_of_not_unaffected ih fun hu => hy (hgy n (r' n) y hu).symm
 
-/-- `hcl`: a state all of whose finite parts are those of successors is a successor. -/
 theorem coherent_of_finite [Finite V]
     (hcl : ∀ c e, (∀ L : Finset S, ∃ d, R c d ∧ ∀ y ∈ L, d y = e y) → R c e)
     (h : ∀ k, MatchUpTo D R k) : Coherent D R := by

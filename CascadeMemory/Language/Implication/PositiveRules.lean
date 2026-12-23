@@ -3,12 +3,10 @@ import CascadeMemory.Language.Implication.RuleEmbedding
 /-!
 # The meet-closure hypotheses of implications and of rules
 
-`Rule.polInf_mem` assumes every symbol of every rule positive along `pol` (`Rule.Positive`);
-`Implication.polInf_mem` assumes only that no implication leads from `pol = false` to `pol = true`
-(`Implication.Upward (!pol)`).  On one-premise rules the first implies the second
-(`upward_of_positive`) and not conversely: with every symbol negative, any nonempty set of
-implications satisfies the second and not the first (`positive_fails_upward_holds`).  So the
-implication theorem is not an instance of the rule theorem.
+`Rule.polInf_mem` assumes every symbol of every rule positive along `pol` (`Rule.Positive`); `Implication.polInf_mem`
+assumes only that no implication leads from `pol = false` to `pol = true` (`Implication.Upward (!pol)`).  On one-premise
+rules the first implies the second (`upward_of_positive`) and not conversely: with every symbol negative, any nonempty
+set of implications satisfies the second and not the first (`positive_fails_upward_holds`).
 -/
 
 set_option autoImplicit false

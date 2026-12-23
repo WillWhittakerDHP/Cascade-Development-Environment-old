@@ -5,13 +5,13 @@ import Form.Pres
 /-!
 # The conditions a disconnection certificate needs
 
-A certificate may start from a set of sources and avoid a set of targets, both varying with the installation.
-It then covers the completions of a presentation, the installations of a pool with forbidden bundles, and
-vertices paired with a state. On finitely many vertices its conditions can be taken from any lattice of sets of
-installations that has the set of all of them and the guards `{σ | E σ x y}` of the edges, whatever constraints
-the installations obey: a constraint only makes some intersections of guards empty. Smaller families can do:
-a certificate built from the blocks of a partition exists iff the partition is admissible
-(`exists_measurable_cert_iff`). There need not be a least family.
+A certificate may start from a set of sources and avoid a set of targets, both varying with the installation
+(`exists_measurable_cert_between_sets_iff`). It then covers the completions of a presentation
+(`exists_completion_cert_iff`). The installations that lead from `s` to `v` are a union, over simple walks, of
+intersections of the guards `{σ | E σ x y}` of the edges (`reach_eq_iUnion_walks`), so on finitely many vertices the
+conditions of a certificate can be taken from any lattice of sets of installations that has the set of all of them and
+the guards (`exists_cert_in_lattice`). There need not be a least family of conditions that suffices: for the
+installations `splitRoute`, either of two Boolean algebras does and their intersection does not (`no_least_conditions`).
 -/
 
 set_option autoImplicit false
@@ -22,9 +22,6 @@ open Relation
 
 variable {V Sel : Type*}
 
-/-- `S σ` are the sources and `T σ` the targets of installation `σ`. For a certificate free to
-distinguish all installations take `π = id`; for a target in any state take vertices `V × State` and `T σ = {t} ×ˢ
-univ`. -/
 theorem exists_measurable_cert_between_sets_iff {B : Type*} (E : Sel → V → V → Prop) (S T : Sel → Set V)
     (π : Sel → B) :
     (∃ I : V → Set Sel, (∀ σ, ∀ x ∈ S σ, σ ∈ I x) ∧ (∀ σ, ∀ y ∈ T σ, σ ∉ I y) ∧
@@ -74,7 +71,6 @@ theorem exists_completion_cert_iff (P : Form.Pres) (S T : List ℕ) :
     exact ⟨I, fun G e he hx => h1 G _ ⟨e.1, he, hx⟩, fun G a ha => h2 G a ha,
       fun G e he => h3 G e.1 e.2 he⟩
 
-/-- By `reach_le_of_cert` the left side is the least certificate. -/
 theorem reach_eq_iUnion_walks (E : Sel → V → V → Prop) (s v : V) :
     {σ | ReflTransGen (E σ) s v} =
       ⋃ p : {p : Walk s v // p.support.Nodup}, ⋂ e ∈ p.1.edges, {σ | E σ e.1 e.2} := by
@@ -105,9 +101,6 @@ theorem exists_cert_in_lattice [Finite V] {E : Sel → V → V → Prop} {s t : 
     ((Set.finite_range guard).subset (Set.range_subset_iff.2 fun p => ⟨p.1.edges, rfl⟩))
     ⟨_, ⟨p, hp⟩, rfl⟩ (Set.range_subset_iff.2 fun p => hg p.1.edges)
 
-/-- The installations of `splitRoute` are those of the pool `0 → 1 → 2` with its two edges a forbidden bundle.
-Either of two Boolean algebras of conditions suffices to certify `0` cut off from `2` and their intersection
-does not, so there is no least sufficient set, lattice or Boolean algebra of conditions. -/
 theorem no_least_conditions : ∃ L L' : BooleanSubalgebra (Set (Fin 3)),
     (∃ I, Cert splitRoute 0 2 I ∧ ∀ v, I v ∈ L) ∧ (∃ I, Cert splitRoute 0 2 I ∧ ∀ v, I v ∈ L') ∧
       ¬ ∃ I, Cert splitRoute 0 2 I ∧ ∀ v, I v ∈ L ∧ I v ∈ L' := by

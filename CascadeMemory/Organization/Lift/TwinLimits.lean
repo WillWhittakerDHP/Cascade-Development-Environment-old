@@ -25,7 +25,6 @@ theorem covR_not_hom_invariant : ∃ S T : IncRel (Fin 3) (Fin 2),
     ⟨⟨fold, id, WeakWholes.toSmall.inc, fun p q => WeakWholes.toSmall.rel q p⟩, rfl⟩,
     WeakWholes.small_cov, WeakWholes.big_not_cov⟩
 
-/-- One participant, related to itself, and a twin of it. -/
 theorem func_not_twin_invariant :
     let g : Bool → Unit := fun _ => ()
     let R : Unit → Unit → Prop := fun _ _ => True

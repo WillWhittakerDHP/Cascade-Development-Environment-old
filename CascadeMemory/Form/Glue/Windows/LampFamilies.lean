@@ -136,7 +136,7 @@ noncomputable def bounding : WithTop Cardinal :=
   leastSize fun B : Set (ℕ → ℕ) => ¬ ∃ p : ℕ → ℕ, ∀ f ∈ B, f ≤ᶠ[atTop] p
 
 /-- The dominating number `𝔡`: the least size of a set of functions `ℕ → ℕ` in which every function has an eventual
-bound.  ZFC does not decide whether `bounding < dominating`. -/
+bound. -/
 noncomputable def dominating : WithTop Cardinal :=
   leastSize fun D : Set (ℕ → ℕ) => ∀ f : ℕ → ℕ, ∃ p ∈ D, f ≤ᶠ[atTop] p
 

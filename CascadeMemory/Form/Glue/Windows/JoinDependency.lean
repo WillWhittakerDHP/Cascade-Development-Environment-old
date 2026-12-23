@@ -1,5 +1,6 @@
 import Mathlib
 import Cascade.Answer.Field
+import CascadeMemory.Agreement.Rejoining.Reconstruction
 
 /-!
 # Gluing on overlapping coordinate windows: join dependency and running intersection
@@ -32,8 +33,7 @@ open Cascade.Answer
 
 variable {P ι : Type} {V : P → Type}
 
-/-- Restriction of a complete condition to a window, an organization of the constituents: Mathlib's
-`Set.domRestrict U g`. -/
+/-- Restriction of a complete condition to a window: Mathlib's `Set.domRestrict U g`. -/
 def res (U : Set P) (g : ∀ p, V p) : ∀ p : U, V p := fun p => g p.1
 
 /-- Restriction of a local condition on `B` to a smaller window `A ⊆ B`: Mathlib's `Set.domRestrict₂ h x`. -/
@@ -54,26 +54,19 @@ def PairwiseCompatible (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) : 
   ∀ i j, Field (e i) (resSub (Set.inter_subset_left : U i ∩ U j ⊆ U i)) =
     Field (e j) (resSub (Set.inter_subset_right : U i ∩ U j ⊆ U j))
 
-/-- `G` is admissible and its field at every window is the given local attribution.  Every supplied local condition
-then occurs in some member of `G`.  This does not say that what is described exists.  The empty `G` realizes exactly
-the family whose local sets are all empty, and a family with a nonempty local set needs a nonempty `G`: gluing gives
-no nonemptiness beyond that of the supplied local sets. -/
+/-- `G` is admissible and its field at every window is the given local attribution, so every supplied local condition
+occurs in some member of `G`.  The empty `G` realizes exactly the family whose local sets are all empty. -/
 def Realized (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p))
     (G : Set (∀ p, V p)) : Prop :=
-  G ⊆ S ∧ ∀ i, Field G (res (U i)) = e i
+  Agreement.Rejoining.Reconstruction.Realized S (fun i => res (U i)) e G
 
-/-- Every locally attainable, pairwise compatible family is realized by an admissible attribution.  This is the gluing
-condition for sets of conditions, one level above `JD`.  Over a nonempty index it implies `JD` (`jd_of_glue`), and it
-follows from `JD` on a running-intersection order (`glue_of_jd`).  Separation, that some window isolates each condition,
-is independent of it: all four combinations occur for two coordinates (`Organization.Views.coord_boundaries`), and
-passing from the full product to the law `g 0 = g 1` gains separation and loses gluing. -/
+/-- Every locally attainable, pairwise compatible family is realized by an admissible attribution. -/
 def Glue (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ e : ∀ i, Set (∀ p : U i, V p), LocallyAttainable S U e → PairwiseCompatible U e →
     ∃ G, Realized S U e G
 
 /-- Join dependency (recombination closure): a condition whose every window reading is admissible
-agrees with an admissible condition on the union of the windows.  For covering windows this is the gluing (sheaf)
-condition on single conditions, for the restrictions of `S` to the windows. -/
+agrees with an admissible condition on the union of the windows. -/
 def JD (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ g : ∀ p, V p, (∀ i, res (U i) g ∈ Field S (res (U i))) →
     ∃ s ∈ S, ∀ p, (∃ i, p ∈ U i) → s p = g p
@@ -87,16 +80,11 @@ theorem jd_of_glue [Nonempty ι] {S : Set (∀ p, V p)} {U : ι → Set P} (h : 
     (fun i x hx => by rw [Set.mem_singleton_iff.mp hx]; exact hg i)
     (fun i j => by simp only [Cascade.Answer.Field, Set.image_singleton, resSub_res])
   obtain ⟨i⟩ := ‹Nonempty ι›
-  have hm : res (U i) g ∈ Field G (res (U i)) := by rw [hG i]; rfl
-  obtain ⟨s, hs, -⟩ := hm
+  obtain ⟨s, hs, -⟩ := (hG i).superset (Set.mem_singleton _)
   refine ⟨s, hGS hs, ?_⟩
   rintro p ⟨j, hj⟩
-  have hmj : res (U j) s ∈ Field G (res (U j)) := ⟨s, hs, rfl⟩
-  rw [hG j] at hmj
-  exact congrFun (Set.mem_singleton_iff.mp hmj) ⟨p, hj⟩
+  exact congrFun (Set.mem_singleton_iff.mp ((hG j).subset ⟨s, hs, rfl⟩)) ⟨p, hj⟩
 
-/-- With no windows, gluing holds vacuously while the join dependency demands `S ≠ ∅`: the
-nonemptiness hypothesis of `jd_of_glue` cannot be dropped. -/
 theorem glue_not_jd_empty :
     Glue (V := fun _ : Unit => Bool) (∅ : Set (Unit → Bool)) (fun i : Empty => i.elim) ∧
     ¬ JD (V := fun _ : Unit => Bool) (∅ : Set (Unit → Bool)) (fun i : Empty => i.elim) := by
@@ -112,8 +100,6 @@ def RunningIntersection {n : ℕ} (U : Fin n → Set P) : Prop :=
   ∀ k : Fin n, 0 < k.val → ∃ m : Fin n, m.val < k.val ∧
     ∀ p ∈ U k, (∃ j : Fin n, j.val < k.val ∧ p ∈ U j) → p ∈ U m
 
-/-- One extension step: overwrite `g` on window `k` by `y`, which agrees with `g` on `U m ∩ U k`;
-windows before `k` are unchanged. -/
 lemma extend_step {n : ℕ} {U : Fin n → Set P} (k m : Fin n)
     (hm : ∀ p ∈ U k, (∃ j : Fin n, j.val < k.val ∧ p ∈ U j) → p ∈ U m) (_hmk : m.val < k.val)
     (g : ∀ p, V p) (y : ∀ p : U k, V p)
@@ -132,8 +118,6 @@ lemma extend_step {n : ℕ} {U : Fin n → Set P} (k m : Fin n)
   · funext ⟨p, hp⟩
     simp [res, hp]
 
-/-- Every element of every local attribution extends to a point of the join of the first `k`
-local attributions. -/
 lemma extends_to_join {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
     {e : ∀ i, Set (∀ p : U i, V p)} (hRI : RunningIntersection U) (hA : LocallyAttainable S U e)
     (hc : PairwiseCompatible U e) :
@@ -190,15 +174,13 @@ lemma extends_to_join {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
         obtain ⟨g', hg', -, h2⟩ := finish m hmk hm g hg x hx hyg
         exact ⟨g', hg', h2⟩
 
-/-- The canonical candidate: admissible conditions all of whose window readings are allowed.  A member is one complete
-condition that fits every window; that every local condition occurs in such a member is `Realized`, and it does
-not follow (`CandidateNotRealized.starred_triangle`). -/
+/-- The canonical candidate: admissible conditions all of whose window readings are allowed, the reconstruction
+`Reconstruction.R` for the descriptions `res (U i)`.  Local conditions need not all occur in its members
+(`CandidateNotRealized.starred_triangle`). -/
 def canon (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) :
     Set (∀ p, V p) :=
-  {s | s ∈ S ∧ ∀ i, res (U i) s ∈ e i}
+  Agreement.Rejoining.Reconstruction.R S (fun i => res (U i)) e
 
-/-- On a running-intersection ordering, the join dependency implies gluing;
-the canonical candidate realizes every locally attainable, pairwise compatible family. -/
 theorem realized_canon_of_jd {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
     (hRI : RunningIntersection U) (hJD : JD S U) (e : ∀ i, Set (∀ p : U i, V p))
     (hA : LocallyAttainable S U e) (hc : PairwiseCompatible U e) :
@@ -209,21 +191,16 @@ theorem realized_canon_of_jd {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set
     obtain ⟨g, hg, hgx⟩ := extends_to_join hRI hA hc n le_rfl i i.isLt x hx
     obtain ⟨s, hs, hsg⟩ := hJD g (fun j => hA j (hg j j.isLt))
     have hres : ∀ j, res (U j) s = res (U j) g := fun j => funext fun p => hsg p.1 ⟨j, p.2⟩
-    exact ⟨s, ⟨hs, fun j => (hres j).symm ▸ hg j j.isLt⟩, (hres i).trans hgx⟩
+    exact ⟨s, ⟨hs, fun j => show res (U j) s ∈ e j from (hres j).symm ▸ hg j j.isLt⟩, (hres i).trans hgx⟩
 
 theorem glue_of_jd {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
     (hRI : RunningIntersection U) (hJD : JD S U) : Glue S U :=
   fun e hA hc => ⟨_, realized_canon_of_jd hRI hJD e hA hc⟩
 
-/-- **Gluing is the join dependency** on any nonempty running-intersection ordering. -/
 theorem glue_iff_jd {n : ℕ} [NeZero n] {S : Set (∀ p, V p)} {U : Fin n → Set P}
     (hRI : RunningIntersection U) : Glue S U ↔ JD S U :=
   ⟨jd_of_glue, glue_of_jd hRI⟩
 
-/-- **The free-product case**: the full product satisfies
-every join dependency, so on a running-intersection ordering every locally attainable, pairwise
-compatible family is realized by the canonical candidate.  No nonemptiness of value types is
-needed here, because local attainability supplies witnesses. -/
 theorem realized_canon_univ {n : ℕ} {U : Fin n → Set P} (hRI : RunningIntersection U)
     (e : ∀ i, Set (∀ p : U i, V p)) (hA : LocallyAttainable Set.univ U e)
     (hc : PairwiseCompatible U e) : Realized Set.univ U e (canon Set.univ U e) :=
@@ -231,7 +208,6 @@ theorem realized_canon_univ {n : ℕ} {U : Fin n → Set P} (hRI : RunningInters
 
 /-! ## Two windows and the rectangle -/
 
-/-- Two windows always have running intersection. -/
 theorem running_two (U : Fin 2 → Set P) : RunningIntersection U := by
   intro k hk
   refine ⟨0, hk, fun p _ ⟨j, hj, hpj⟩ => ?_⟩
@@ -241,7 +217,6 @@ theorem running_two (U : Fin 2 → Set P) : RunningIntersection U := by
 theorem glue_iff_jd_two {S : Set (∀ p, V p)} (U : Fin 2 → Set P) : Glue S U ↔ JD S U :=
   glue_iff_jd (running_two U)
 
-/-- For a cover, the join dependency is the rectangle (recombination) condition. -/
 theorem jd_iff_rectangle {S : Set (∀ p, V p)} {U : ι → Set P} (hcov : ∀ p, ∃ i, p ∈ U i) :
     JD S U ↔ ∀ g : ∀ p, V p, (∀ i, res (U i) g ∈ Field S (res (U i))) → g ∈ S := by
   constructor
@@ -252,9 +227,6 @@ theorem jd_iff_rectangle {S : Set (∀ p, V p)} {U : ι → Set P} (hcov : ∀ p
   · intro h g hg
     exact ⟨g, h g hg, fun _ _ => rfl⟩
 
-/-- For the singleton windows `{0}`,`{1}`
-on `Fin 2 → Bool`, gluing holds iff `S` is the product of its coordinate projections (the
-right-hand side of `Cascade.Organization.Views.coordGlue_iff_rectangle`). -/
 theorem coord_glue_iff_rectangle (S : Set (Fin 2 → Bool)) :
     Glue (V := fun _ => Bool) S (fun i : Fin 2 => ({i} : Set (Fin 2))) ↔
       ∀ g : Fin 2 → Bool, g 0 ∈ (fun h : Fin 2 → Bool => h 0) '' S →
@@ -279,12 +251,11 @@ theorem coord_glue_iff_rectangle (S : Set (Fin 2 → Bool)) :
 
 /-! ## Overlap-rigid classes glue on any cover -/
 
-/-- Admissible conditions agreeing on any pairwise overlap are equal.  This is a strong demand: with `i = j` each single
-window determines the condition, and if two windows are disjoint then `S` has at most one member. -/
+/-- Admissible conditions agreeing on any pairwise overlap are equal.  With `i = j` this says that each single window
+determines the condition. -/
 def OverlapRigid (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ i j, ∀ s ∈ S, ∀ s' ∈ S, res (U i ∩ U j) s = res (U i ∩ U j) s' → s = s'
 
-/-- **Overlap-rigid classes glue on any windows**, cyclic or not. -/
 theorem glue_of_overlapRigid {S : Set (∀ p, V p)} {U : ι → Set P} (h : OverlapRigid S U) :
     Glue S U := by
   intro e hA hc
@@ -308,7 +279,7 @@ theorem glue_of_univ {S : Set (∀ p, V p)} {U : ι → Set P} {i : ι} (h : U i
   · rintro _ ⟨s, hs, rfl⟩
     obtain ⟨y, hy, hys⟩ := (hc i j).subset ⟨_, hs.2, rfl⟩
     have : y = res (U j) s := funext fun p => congrFun hys ⟨p, hp p, p.2⟩
-    exact this ▸ hy
+    exact Set.mem_of_eq_of_mem this.symm hy
   · intro x hx
     obtain ⟨y, hy, hys⟩ := (hc i j).superset ⟨_, hx, rfl⟩
     obtain ⟨s, hs, rfl⟩ := hA i hy
@@ -323,7 +294,6 @@ def U (i : Fin 3) : Set (Fin 3) := {p | p ≠ i}
 
 abbrev B : Fin 3 → Type := fun _ => Bool
 
-/-- No ordering of the triangle has running intersection. -/
 theorem not_running (σ : Fin 3 ≃ Fin 3) : ¬ RunningIntersection (fun k => U (σ k)) := by
   intro h
   obtain ⟨m, hm, hmem⟩ := h 2 (by decide)
@@ -353,8 +323,6 @@ lemma field_univ_full (i : Fin 3) :
   refine Set.eq_univ_of_forall fun x => ⟨fun p => if h : p ∈ U i then x ⟨p, h⟩ else false,
     trivial, funext fun ⟨p, hp⟩ => by simp [res, hp]⟩
 
-/-- On a window `U i`, restricting the "values differ" set to the one-point overlap with another
-window `U j` gives every value. -/
 lemma differ_overlap_univ (i j : Fin 3) (hij : i ≠ j) (A : Set (Fin 3)) (hAi : A ⊆ U i)
     (hA : ∀ p, p ∈ A ↔ p ≠ i ∧ p ≠ j) :
     Field (differ i) (resSub (V := B) hAi) = Set.univ := by
@@ -385,7 +353,6 @@ lemma differ_overlap_univ (i j : Fin 3) (hij : i ≠ j) (A : Set (Fin 3)) (hAi :
     have := (hA p).1 hp
     simp [resSub, this.2]
 
-/-- The triangle's "values differ" family is pairwise compatible. -/
 lemma differ_compatible : PairwiseCompatible (V := B) U differ := by
   intro i j
   by_cases hij : i = j
@@ -395,8 +362,6 @@ lemma differ_compatible : PairwiseCompatible (V := B) U differ := by
       differ_overlap_univ j i (Ne.symm hij) (U i ∩ U j) Set.inter_subset_right
         (fun p => ⟨fun h => ⟨h.2, h.1⟩, fun h => ⟨h.2, h.1⟩⟩)]
 
-/-- The locally attainable, pairwise compatible family "the two values differ" on every edge has no
-realization in the full product, since no Boolean triple has three pairwise distinct values. -/
 theorem full_jd_not_glue :
     JD (V := B) Set.univ U ∧ ¬ Glue (V := B) Set.univ U := by
   refine ⟨fun g _ => ⟨g, trivial, fun _ _ => rfl⟩, fun h => ?_⟩

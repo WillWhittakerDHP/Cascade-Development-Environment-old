@@ -3,8 +3,6 @@ import Mathlib
 /-!
 # Realized secants and their span: arbitrary versus affine recovery
 
-Card rz9hk8xw (B3-A06); also the affine-slice paragraph of cz649xk3 (B3-A09).
-
 For `Γ ⊆ V` and linear `O : V → W`, `F : V → Z` over a field:
 
 * `arbitrary_decoder_iff`: some function `D : W → Z` with `D (O x) = F x` on `Γ` exists iff every
@@ -14,7 +12,7 @@ For `Γ ⊆ V` and linear `O : V → W`, `F : V → Z` over a field:
   to `F`.
 * `secants_affine`, `decoders_coincide_affine`: on an affine family `a + P` the secants are `P` and the two
   criteria coincide.
-* `Triangle.*`: on `Γ = {(0,0),(1,0),(0,1)}` with `O(x,y) = x + 2y`, `F(x,y) = y` an arbitrary decoder
+* `Examples.TriangleSecants`: on `Γ = {(0,0),(1,0),(0,1)}` with `O(x,y) = x + 2y`, `F(x,y) = y` an arbitrary decoder
   exists but no affine one: `(-2,1)` lies in the span, is invisible to `O`, and `F(-2,1) = 1`.
 -/
 
@@ -31,7 +29,6 @@ variable {K V W Z : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup
 /-- Realized secants of `Γ`. -/
 def secants (Γ : Set V) : Set V := {d | ∃ x ∈ Γ, ∃ x' ∈ Γ, d = x - x'}
 
-/-- **Arbitrary recovery** is the secant kernel condition. -/
 theorem arbitrary_decoder_iff (Γ : Set V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ D : W → Z, ∀ x ∈ Γ, D (O x) = F x) ↔ ∀ d ∈ secants Γ, O d = 0 → F d = 0 := by
   classical
@@ -48,7 +45,6 @@ theorem arbitrary_decoder_iff (Γ : Set V) (O : V →ₗ[K] W) (F : V →ₗ[K] 
     have := h _ ⟨_, hy, x, hx, rfl⟩ (by rw [map_sub, hyx, sub_self])
     rwa [map_sub, sub_eq_zero] at this
 
-/-- The linear part of an affine decoder agrees with `F` after `O` on the span of the secants. -/
 theorem linear_part_on_span (Γ : Set V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) (D : W →ᵃ[K] Z)
     (hD : ∀ x ∈ Γ, D (O x) = F x) :
     ∀ v ∈ Submodule.span K (secants Γ), D.linear (O v) = F v := by
@@ -63,8 +59,6 @@ theorem linear_part_on_span (Γ : Set V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z)
   | add u w _ _ hu hw => simp only [map_add, hu, hw]
   | smul a u _ hu => simp only [map_smul, hu]
 
-/-- **Affine recovery** is the kernel condition on the span of the secants; the decoder is defined on
-all of `W`. -/
 theorem affine_decoder_iff (Γ : Set V) (hΓ : Γ.Nonempty) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ D : W →ᵃ[K] Z, ∀ x ∈ Γ, D (O x) = F x) ↔
       ∀ v ∈ Submodule.span K (secants Γ), O v = 0 → F v = 0 := by
@@ -103,7 +97,6 @@ theorem affine_decoder_iff (Γ : Set V) (hΓ : Γ.Nonempty) (O : V →ₗ[K] W) 
       simp only [map_sub] at this
       rw [map_sub, this, sub_add_cancel]
 
-/-- The secants of an affine family `a + P` are exactly `P`. -/
 theorem secants_affine (a : V) (P : Submodule K V) :
     secants ((fun p => a + p) '' (P : Set V)) = P := by
   ext d
@@ -114,7 +107,6 @@ theorem secants_affine (a : V) (P : Submodule K V) :
   · intro hd
     exact ⟨a + d, ⟨d, hd, rfl⟩, a + 0, ⟨0, P.zero_mem, rfl⟩, by simp⟩
 
-/-- **On an affine family the two criteria coincide.** -/
 theorem decoders_coincide_affine (a : V) (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ D : W → Z, ∀ x ∈ (fun p => a + p) '' (P : Set V), D (O x) = F x) ↔
       ∃ D : W →ᵃ[K] Z, ∀ x ∈ (fun p => a + p) '' (P : Set V), D (O x) = F x := by
@@ -141,14 +133,12 @@ def F : (Fin 2 → ℚ) →ₗ[ℚ] ℚ where
   map_add' u v := by simp
   map_smul' c v := by simp
 
-/-- An arbitrary decoder exists: the three readings `0, 1, 2` are distinct. -/
 theorem arbitrary_exists : ∃ D : ℚ → ℚ, ∀ x ∈ Γ, D (O x) = F x := by
   refine ⟨fun r => if r = 2 then 1 else 0, ?_⟩
   intro x hx
   simp only [Γ, Set.mem_insert_iff, Set.mem_singleton_iff] at hx
   rcases hx with rfl | rfl | rfl <;> norm_num [O, F]
 
-/-- The invisible span vector `(-2,1)` has target value `1`. -/
 theorem witness : ![-2, 1] ∈ Submodule.span ℚ (secants Γ) ∧ O ![-2, 1] = 0 ∧ F ![-2, 1] = 1 := by
   refine ⟨?_, by norm_num [O], by norm_num [F]⟩
   have h1 : ![1, 0] ∈ secants Γ := ⟨![1, 0], by simp [Γ], ![0, 0], by simp [Γ], by
@@ -161,7 +151,6 @@ theorem witness : ![-2, 1] ∈ Submodule.span ℚ (secants Γ) ∧ O ![-2, 1] = 
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span h1))
     (Submodule.subset_span h2)
 
-/-- **No affine decoder exists.** -/
 theorem no_affine : ¬ ∃ D : ℚ →ᵃ[ℚ] ℚ, ∀ x ∈ Γ, D (O x) = F x := by
   rw [affine_decoder_iff Γ ⟨![0, 0], by simp [Γ]⟩]
   intro h

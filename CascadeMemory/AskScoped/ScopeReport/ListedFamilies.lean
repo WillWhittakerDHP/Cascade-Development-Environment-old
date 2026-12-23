@@ -14,8 +14,7 @@ same report (`report_eq`), since every run on listed tables is answered.  And th
 through the premises that hold and the answer, so finitely many tables copy them (`question`).
 
 The enumeration route fails the second step, because its allowance bounds the number of situations
-(`Cascade.AskScoped.ScopeReport.EnumeratedFamilies.not_forall_exists_interval`).  Supplied questions are not treated
-here.
+(`Cascade.AskScoped.ScopeReport.EnumeratedFamilies.not_forall_exists_interval`).
 -/
 
 set_option autoImplicit false
@@ -71,8 +70,6 @@ theorem answersAt_anti (a : RelationalAsk) {K K' : ℕ → Bool} (h : ∀ i, K i
   rw [answersAt_eq a rfl, answersAt_eq a rfl]
   exact Set.image_mono (Support.fam_anti fun i hi => h i hi)
 
-theorem verdictOf_inj {X Y : Set Ans} (h : verdictOf X = verdictOf Y) : X = Y := ofPoss_possOf_inj X Y h
-
 theorem report_eq {n : ℕ} {a b : RelationalAsk} (ha : a.family.constraints.length = n)
     (hb : b.family.constraints.length = n)
     (la : relationalListedCls a = true) (lb : relationalListedCls b = true)
@@ -117,7 +114,7 @@ theorem report_eq {n : ℕ} {a b : RelationalAsk} (ha : a.family.constraints.len
     have key : answersAt b (warrantedSet tags) = answersAt a (fun _ => true) →
         answersAt b (unaddedSet tags) = answersAt a fun _ => true := fun e =>
       (m1.trans e.subset).antisymm (top ▸ m2)
-    have inj {X Y : Set Ans} : verdictOf X = verdictOf Y ↔ X = Y := ⟨verdictOf_inj, fun h => h ▸ rfl⟩
+    have inj {X Y : Set Ans} : verdictOf X = verdictOf Y ↔ X = Y := ⟨ofPoss_possOf_inj X Y, fun h => h ▸ rfl⟩
     simp only [Setting.scopeOf, hsa, hsb, ka', kb', inj] at hW1 hU1 ⊢
     by_cases h1 : (List.range n).all (warrantedSet tags) = true
     · simp only [h1, if_true]
@@ -276,7 +273,7 @@ theorem families_eq_reported {n : ℕ} {a : RelationalAsk} {tags : List Status} 
     obtain ⟨c, hc⟩ := exists_correct_of_answeredRuns (C := relationalCatalogue) (p := .default) (q₀ := a) hK
     have e1 : c = verdictOf (answersAt b K) := hc b hrb
     have e2 : c = verdictOf (answersAt a K) := hc a rfl
-    have := verdictOf_inj (e1.symm.trans e2)
+    have := ofPoss_possOf_inj _ _ (e1.symm.trans e2)
     rwa [answersAt_eq b hb, answersAt_eq a hn] at this
   · rintro ⟨M, base, prem, q, hρ, rfl⟩
     let Z : Set (Finset ℕ × Ans) := {z | ∃ m ∈ base,

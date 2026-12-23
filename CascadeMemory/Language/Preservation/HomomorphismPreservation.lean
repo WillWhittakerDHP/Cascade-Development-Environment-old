@@ -7,9 +7,9 @@ import CascadeMemory.Language.Preservation.Reducts
 # Homomorphism preservation
 
 A sentence preserved by homomorphisms between interpretations on `ℕ` is equivalent, on those interpretations, to a
-positive existential sentence (`exists_posEx_of_preserved`).  So in `bottoms_iff_posEx_of_upset` a defining sentence of
-any form suffices.  This is the preservation theorem over all structures, relativised to partial
-names and to quantifiers over domains; its version for finite tables is stated, not proved.
+positive existential sentence (`exists_posEx_of_preserved`).  Its version for finite tables (after Rossman's theorem
+for finite structures, 2008), with preservation assumed between visible supported tables only, is stated and not proved
+(`finite_homomorphism_preservation`).
 -/
 
 set_option autoImplicit false
@@ -24,7 +24,8 @@ theorem exists_model_of_finite [Countable σ.sort] [Countable σ.rel] {κ : Type
     (h : ∀ L : Finset κ, ∃ I : Interp σ ℕ, sat I Assign.empty ψ ∧ ∀ k ∈ L, sat I Assign.empty (θ k)) :
     ∃ J : Interp σ ℕ, sat J Assign.empty ψ ∧ ∀ k, sat J Assign.empty (θ k) := by
   obtain ⟨ι, U, I, h1, h2⟩ := exists_ultraproduct_of_finite h
-  have : Infinite ((U : Filter ι).Germ ℕ) := .of_injective (fun n : ℕ => (n : (U : Filter ι).Germ ℕ)) fun _ _ => Germ.const_inj.1
+  have : Infinite ((U : Filter ι).Germ ℕ) :=
+    .of_injective (fun n : ℕ => (n : (U : Filter ι).Germ ℕ)) fun _ _ => Germ.const_inj.1
   obtain ⟨J, -, hJ⟩ := exists_nat_model (Interp.reducedProduct U I) (K := ⟨fun _ => ∅, fun _ => none, fun _ _ => False⟩)
     ⟨fun n => n, fun _ _ => False.elim, nofun, fun _ _ => False.elim⟩
   exact ⟨J, (hJ _).2 h1, fun k => (hJ _).2 (h2 k)⟩
@@ -67,7 +68,8 @@ theorem exists_posEx_of_preserved {ψ : Formula σ}
       obtain ⟨⟨S⟩, hV, ⟨g⟩⟩ := hT i
       refine (Table.sat_canon_iff S hV M).1 (by_contra fun hn => hNM ⟨_, Table.canon_posEx S, hn⟩ ?_)
       exact (N.sentence_visiblePart_iff _).1 ((Table.sat_canon_iff S hV _).2 ⟨g⟩)
-    have : Infinite ((U : Filter ι).Germ ℕ) := .of_injective (fun n : ℕ => (n : (U : Filter ι).Germ ℕ)) fun _ _ => Germ.const_inj.1
+    have : Infinite ((U : Filter ι).Germ ℕ) :=
+      .of_injective (fun n : ℕ => (n : (U : Filter ι).Germ ℕ)) fun _ _ => Germ.const_inj.1
     obtain ⟨J, hNJ, hJ⟩ := exists_nat_model _ f
     simpa using (sat_ultraproduct_iff ..).1 ((hJ ψ).1 (hψ _ _ hNJ ((N.sentence_visiblePart_iff ψ).2 hN)))
   by_contra! hn
@@ -81,18 +83,6 @@ theorem exists_posEx_of_preserved {ψ : Formula σ}
     · exact ⟨J, h, fun φ hφ => h' _ ⟨φ, hφ, rfl⟩⟩
   exact h1 (step M fun φ hφ h => h2 ⟨φ, hφ, h⟩)
 
-/-- **Homomorphism preservation for finite tables**: is every sentence preserved by homomorphisms between visible
-supported tables equivalent, on those tables, to "one of these finitely many tables maps here"?  By `upset_defined` that
-is a positive existential sentence.  Preservation is assumed between tables only, so `exists_posEx_of_preserved` does not
-apply.
-
-It rests on Rossman's theorem for finite structures (2008), not proved here, by an argument on paper.  Tables are finite
-classical structures in which a name holds of at most one element (`exists_oneSorted_eq_iff`).  In any finite structure
-over the symbols of `ψ`, identify elements joined by a chain of names of `ψ` that hold of both neighbours, and take the
-visible part.  With finitely many names this is definable in first-order logic, it sends homomorphisms to homomorphisms,
-and it changes no visible table.  So "`ψ` holds in the result" is a first-order sentence preserved by homomorphisms of
-all finite structures, and by Rossman's theorem it says that one of finitely many finite structures maps in; the results
-of the construction on these are the tables wanted. -/
 def finite_homomorphism_preservation : Cascade.Wanted :=
   ⟨∀ (σ : Signature) (ψ : Formula σ),
     (∀ U V : Table σ, U.Supported → U.toInterp.Visible → V.Supported → V.toInterp.Visible →

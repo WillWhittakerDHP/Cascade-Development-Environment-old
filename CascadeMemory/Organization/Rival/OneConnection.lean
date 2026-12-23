@@ -4,9 +4,9 @@ import CascadeMemory.Organization.Rival.FunctionalCompletions
 /-!
 # When a completion is a translated situation
 
-Two conditions on a completion of the translated presentation say what presentations lack on the unattributed signature:
-it has exactly one connection, and no leaf of the open interior is unconnected.  Every translated situation meets both,
-and every completion meeting both is homomorphically equivalent to a translated situation of the same premise selection
+Two conditions on a completion of the translated presentation: it has exactly one connection, and no leaf of the open
+interior is unconnected (`InteriorConnected`).  Every translated situation meets both (`J_conditions`), and every
+completion meeting both is homomorphically equivalent to a translated situation of the same premise selection
 (`exists_homEquiv`).  Neither can be dropped for any premise selection, and "at most one connection out of each leaf"
 is too weak for the first (`two_connections`, `unconnected_interior`).
 -/

@@ -19,8 +19,7 @@ import Mathlib.Order.Filter.Ultrafilter.Basic
 * If the class is closed under disjunction, an interpretation on any carrier decides necessity only when an
   ultraproduct does, and pairs of sentences suffice for the test (`exists_necessity_decider_iff`).
 
-Necessity of `sat` is possibility of its complement (`Representatives.decides_not_iff`), so the criteria for
-a representative that decides possibility apply to necessity unchanged.
+Necessity of `sat` is possibility of its complement (`Representatives.decides_not_iff`).
 -/
 
 set_option autoImplicit false
@@ -120,7 +119,8 @@ theorem Term.exists_evalList {ts : List Term}
     simp only [evalList_eq_some_iff, List.forall₂_cons_left_iff] at h ih ⊢
     obtain ⟨gs, hgs⟩ := ih (h.mono fun i ⟨_, _, es, _, h2, _⟩ => ⟨es, h2⟩)
     obtain ⟨g, hg⟩ := (germ_exists_iff (F := F)
-      (p := fun i e => t.eval (I i) (mapAssign (·.out i) ρ) = some e)).2 (h.mono fun i ⟨_, h⟩ => ⟨h.choose, h.choose_spec.choose_spec.1⟩)
+      (p := fun i e => t.eval (I i) (mapAssign (·.out i) ρ) = some e)).2
+        (h.mono fun i ⟨_, h⟩ => ⟨h.choose, h.choose_spec.choose_spec.1⟩)
     exact ⟨_, g, gs, Term.eval_reducedProduct.2 hg, hgs, rfl⟩
 
 theorem sat_reducedProduct_iff (φ : Formula σ) (ρ : Assign (F.Germ E))
@@ -156,7 +156,8 @@ theorem sat_reducedProduct_iff (φ : Formula σ) (ρ : Assign (F.Germ E))
     simp only [sat, ih _ h, mapAssign_update, ← germ_exists_iff, eventually_and]; rfl
   | all x s φ ih =>
     simp only [sat, ih _ (h.imp_left And.right), mapAssign_update]
-    refine ⟨fun hall => ?_, fun hall g hg => (hall.and (show ∀ᶠ i in F, g.out i ∈ (I i).dom s from hg)).mono fun i hi => hi.1 _ hi.2⟩
+    refine ⟨fun hall => ?_, fun hall g hg =>
+      (hall.and (show ∀ᶠ i in F, g.out i ∈ (I i).dom s from hg)).mono fun i hi => hi.1 _ hi.2⟩
     have hd : (∀ᶠ i in F, ((I i).dom s).Nonempty) ∨ ∀ᶠ i in F, ¬ ((I i).dom s).Nonempty :=
       h.elim (fun h => .inl h.1) fun h => h _
     rcases hd with hd | hd

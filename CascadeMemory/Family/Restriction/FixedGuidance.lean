@@ -4,7 +4,7 @@ import CascadeMemory.Family.Restriction.CoordinateRestriction
 # Fixing the guidance of one known physical account
 
 When the physical account is known, fixing any guidance still open leaves it unchanged and settles every question
-about the pair, at the answer that guidance gives.  So one limit can settle compliance as met and another as missed.
+about the pair, at the answer that guidance gives (`fixed_guidance_settles`).
 -/
 
 set_option autoImplicit false

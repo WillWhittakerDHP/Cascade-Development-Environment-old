@@ -6,7 +6,8 @@ import CascadeMemory.Organization.Rival.OneConnection
 
 A contract constrains the leaves, owners and attributes of an attributed completion together.  If it says nothing of
 the connections, the landing is certainly in `S` over the completions it admits exactly when attribute 0 holds, in all
-of them, on every leaf of `p₁`, `p₂` or the open interior to whose owner `q` may connect. 
+of them, on every leaf of `p₁`, `p₂` or the open interior to whose owner `q` may connect
+(`certain_iff_licensed`).
 `AttributeSupply.certain_iff_owners` is the case of owner-indexed lower bounds.  A contract that some completion meets
 with no attribute anywhere never makes the landing certain (`AttributeSupply.lands_iff`).
 -/

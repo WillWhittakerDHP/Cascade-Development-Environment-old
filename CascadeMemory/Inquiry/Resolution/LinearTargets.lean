@@ -11,11 +11,15 @@ linear target `F : V →ₗ Y`. The full reading history of an initial state `x`
 * The *unseen subspace* `Cascade.Observation.Recovery.neverSeen A C` holds the states that every
   reading `C Aᵏ` sends to zero.  It is `A`-invariant (`neverSeen_invariant`).
 * `DatedResolved A C F t` : any two initial states with the same full history have the same
-  target value at date `t`.
+  target value at date `t`.  It holds iff `F Aᵗ` vanishes on the unseen subspace (`datedResolved_iff`), and then at
+  every later date (`DatedResolved.mono`).
+* The target is resolved from some date on iff `F Aᵐ` vanishes on the unseen subspace for some `m`
+  (`eventually_datedResolved_iff`); for `F = id`, iff `A` is nilpotent there.
+* The values consistent with a history at date `t` are a translate of the image of the unseen subspace under `F Aᵗ`
+  (`consistentValues_eq`).
 
 On the unseen subspace the error dynamics `A - L C` of any observer gain `L` agrees with `A` at every
-date (`Cascade.Observation.Recovery.Exactness.gain_invisible_on_neverSeen`).  So the gain, and with it
-the readings, acts only on the error modulo the unseen subspace.
+date (`Cascade.Observation.Recovery.Exactness.gain_invisible_on_neverSeen`).
 -/
 
 namespace Cascade.Inquiry.Resolution.LinearTargets
@@ -28,7 +32,7 @@ section General
 variable {K V W Y : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   [AddCommGroup Y] [Module K Y]
 
-/-- The target at date `t` is resolved by the full history. -/
+/-- The target at date `t` is resolved by the full history; `t = 0` is recovery of the original target. -/
 def DatedResolved (A : V →ₗ[K] V) (C : V →ₗ[K] W) (F : V →ₗ[K] Y) (t : ℕ) : Prop :=
   ∀ x x' : V, (∀ k : ℕ, C ((A ^ k) x) = C ((A ^ k) x')) → F ((A ^ t) x) = F ((A ^ t) x')
 
@@ -40,7 +44,6 @@ theorem pow_mem_unseen {A : V →ₗ[K] V} {C : V →ₗ[K] W} {u : V} (hu : u �
     rw [pow_succ', Module.End.mul_apply]
     exact neverSeen_invariant A C _ ih
 
-/-- `t = 0` is recovery of the original target. -/
 theorem datedResolved_iff (A : V →ₗ[K] V) (C : V →ₗ[K] W) (F : V →ₗ[K] Y) (t : ℕ) :
     DatedResolved A C F t ↔ ∀ u ∈ neverSeen A C, F ((A ^ t) u) = 0 := by
   constructor
@@ -63,9 +66,6 @@ theorem DatedResolved.mono {A : V →ₗ[K] V} {C : V →ₗ[K] W} {F : V →ₗ
   rw [pow_add, Module.End.mul_apply]
   exact h _ (pow_mem_unseen hu d)
 
-/-- Eventual tracking. The readings settle a target resolved from some date on because the dynamics
-carry the unseen differences into `ker F`; if `F` itself vanishes there, the readings suffice alone.
-For `F = id` this is reconstructibility: `A` is nilpotent on the unseen subspace. -/
 theorem eventually_datedResolved_iff (A : V →ₗ[K] V) (C : V →ₗ[K] W) (F : V →ₗ[K] Y) :
     (∃ m, ∀ t ≥ m, DatedResolved A C F t) ↔
       ∃ m, ∀ u ∈ neverSeen A C, F ((A ^ m) u) = 0 := by

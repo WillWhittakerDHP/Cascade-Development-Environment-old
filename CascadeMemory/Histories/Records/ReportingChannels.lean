@@ -5,19 +5,19 @@ import CascadeMemory.Histories.Records.Alignments
 
 An absent report excludes histories only through the condition of the channel it would have come by.  With the channel's
 condition a coordinate of the cases, silence leaves that condition open and settles that nothing occurred in `S` exactly
-when `S` is covered under every condition admitted (`silentThrough_iff`), and admitting a report is a restriction like
-any other.  That coordinate can be dropped, each report being read as a restriction on histories alone, if each report
-comes by a channel of its own and nothing relates the conditions of different channels (`own_channels`, where the
-conditions `c` are otherwise unconstrained).  It cannot in general if reports share a channel (`shared_channel`), nor if
-the conditions of separate channels are tied, as by one power supply.  So conditions that are shared or related cannot
-be kept separately with each report: they belong with the history, as the condition of one more thing.  In
-`own_channels` the set `G i` is whatever report `i` allows jointly of its channel's condition and the history, given its
-date, its grade, the quantity or role it is about and its content; none of these changes the result.
+when `S` is covered under every condition admitted (`silentThrough_iff`).
 
-`Premises.states_at` keeps four sources of restriction apart by what each settles about one date.  A truthful reply can
-leave any part of the admitted cases in which its content holds, according to the rule by which it was chosen, if every
-case has another truthful reply (`exists_truthful_rule_iff`); so what it leaves does not say how much each premise
-contributed.
+Let `G i` hold the pairs of a condition of its channel and a history that report `i` allows.  If each report comes by a
+channel of its own and the conditions of different channels are unrelated, the reports together are a family of
+restrictions on histories alone (`own_channels`).  This fails if reports share a channel: in `shared_channel` nothing
+came at the first of two dates and a report came at the second; each fact alone allows an occurrence at both dates, and
+together they exclude one at the first.
+
+The report that `P` holds of everything in a nonempty `A` is the union of the reports about its members exactly when
+they allow the same histories (`ofEach_eq_iUnion_iff`).  If the premises are consistent, `Premises.states_at` gives the
+states possible at one date under a law, a definition, reports and silence.  If every case has a truthful reply other
+than `r`, the sets of cases that `r` can leave under a truthful rule for replying are the subsets of the admitted cases
+in which the content `K r` holds (`exists_truthful_rule_iff`).
 -/
 
 set_option autoImplicit false
@@ -43,17 +43,10 @@ theorem silentThrough_iff (C₀ : Set C) (Cov : C → Set T) (S : Set T) :
   · simp only [← silence_settles_iff]
     exact ⟨fun h c hc x hx => h (c, x) ⟨hc, hx⟩, fun h p hp => h p.1 hp.1 p.2 hp.2⟩
 
-/-- `G i` holds the pairs of a condition of its channel and a history that report `i` allows.  Its date, its grade
-(observed, indicated, reported, established or stipulated), the declared quantity or role it is about and its content
-are fixed in choosing `G i`: a display taken as the set-point and taken as the measured value are two choices.  Grounds
-that come each by its own channel, the conditions of different channels being unrelated, remain one
-component, a family of restrictions on histories. -/
 theorem own_channels {ι : Type} (G : ι → Set (C × H)) :
     {h | ∃ c : ι → C, ∀ i, (c i, h) ∈ G i} = ⋂ i, Prod.snd '' G i := by
   ext h; simp [Classical.skolem]
 
-/-- A channel, working or not, covers two dates.  Nothing came at the first and a report at the second.  Each fact alone
-allows an occurrence at both dates; as the same channel worked, together they exclude one at the first. -/
 theorem shared_channel :
     let silent := silentThrough Set.univ fun works : Bool => if works then {false} else (∅ : Set Bool)
     let received : Set (Bool × Set Bool) := {p | p.1 = true ∧ true ∈ p.2}
@@ -81,8 +74,6 @@ theorem ofEach_eq_iUnion_iff (P : M → H → Prop) (A : Set M) :
   · rintro ⟨a, ha, hp⟩ b hb
     exact H h a ha b hb hp
 
-/-- An address that is the empty set restricts nothing.  One that is not supplied, but is not empty, excludes the
-histories in which `P` holds of nothing. -/
 theorem ofEach_unsupplied (P : M → H → Prop) :
     ofEach P ∅ = Set.univ ∧ ⋃ A ∈ {A : Set M | A.Nonempty}, ofEach P A = {h | ∃ a, P a h} := by
   refine ⟨by simp [ofEach], Set.ext fun h => ?_⟩
@@ -108,8 +99,6 @@ variable {V B : Type}
 def courses (P : Premises T V B) : Set (T → V) :=
   {h | ∀ t, h t ∈ P.law ∧ P.defn (h t) ∈ P.reported t ∧ (t ∈ P.Cov → h t ∉ P.kind)}
 
-/-- If the premises are consistent, the law restricts the state at every date, a report at its own date and only through
-the definition, and silence at the covered dates. -/
 theorem states_at (P : Premises T V B) (hP : P.courses.Nonempty) (t : T) :
     (· t) '' P.courses = {v ∈ P.law | P.defn v ∈ P.reported t ∧ (t ∈ P.Cov → v ∉ P.kind)} := by
   classical
@@ -123,8 +112,6 @@ theorem states_at (P : Premises T V B) (hP : P.courses.Nonempty) (t : T) :
 
 end Premises
 
-/-- `K r` is the content of the reply `r`, and a rule is truthful if it gives replies whose content holds.  Silence may
-be a reply, with trivial content: what it excludes is then due to the rule alone. -/
 theorem exists_truthful_rule_iff {K : R → M → Prop} {Γ Δ : Set M} {r : R}
     (hr : ∀ m, ∃ r', r' ≠ r ∧ K r' m) :
     (∃ rule : M → R, (∀ m, K (rule m) m) ∧ restrict Γ (fun m => rule m = r) = Δ) ↔ Δ ⊆ restrict Γ (K r) := by

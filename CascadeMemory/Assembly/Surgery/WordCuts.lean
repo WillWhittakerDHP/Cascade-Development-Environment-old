@@ -5,8 +5,8 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 # Amalgamation at every cut into two alphabets
 
 All words over `L`, read as their projections to two alphabets, amalgamate over the projection to the shared letters,
-whatever the two alphabets.  Amalgamation is a property of one family at one cut into two parts and does not glue three
-records that agree in pairs: `Histories.JointReturns.CommonHistory.Examples.ThreeRecords.agree_no_common`.
+whatever the two alphabets (`amalg_wordCut`).  Three records that agree in pairs need not have a common word:
+`Histories.JointReturns.CommonHistory.Examples.ThreeRecords.agree_no_common`.
 -/
 
 set_option autoImplicit false

@@ -2,12 +2,15 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 import CascadeMemory.Reference.Designation.AttributionPreservation
 
 /-!
-# Splitting sources: inquiries whose clauses are accepted one by one
+# Splitting sources: clauses accepted one by one
 
-A native policy attaches to a source, so a document whose clauses are accepted separately, or need different
-policies, enters as several source labels.  With one label per clause of each document, the translation of an
-entry ledger into native inputs agrees with withdrawing documents and accepting clauses: a withdrawal is the
-deletion of all the document's labels.  The labels alone do not say which of them a document holds.
+A native policy attaches to a source, so a document whose clauses are accepted separately enters as several source
+labels.  An input with listed reports and policies admits the worlds where each report holds under its own policy, if
+reports of one source carry one policy (`withReports_admissible`).  With one label per clause of each document, the
+translation `ledgerInput` of an entry ledger agrees with withdrawing documents and accepting clauses
+(`ledgerInput_translation`): a withdrawal deletes all the document's labels.  Existence claims of both polarities are
+an instance (`existence_translation`).  The input does not determine which labels a document holds
+(`no_withdraw_document_on_input`).
 -/
 
 set_option autoImplicit false
@@ -22,10 +25,6 @@ open Cascade.Correspondence.Presentations.Transfer (HObs HStrong)
 def withReports (J : InputA) (cs : List (Report × Policy)) : InputA :=
   { J with reports := cs.map Prod.fst, policy := cs.map fun c => (c.1.source, c.2) }
 
-/-- Labels may be shared: it is enough that reports of one source carry one policy.  So policies given claim by claim
-are source policies when they are uniform on each source, and any others become so when every report gets a label of its
-own.  A document is then withdrawn by deleting the labels that a map from labels to documents gives it
-(`deleteSources_withReports`). -/
 theorem withReports_admissible {A : Atoms} {J : InputA} {cs : List (Report × Policy)} {W : World}
     (h : ∀ c ∈ cs, ∀ c' ∈ cs, c.1.source = c'.1.source → c.2 = c'.2) :
     AdmissibleA A (withReports J cs) W ↔
@@ -92,8 +91,6 @@ noncomputable def splitEdits [Fintype P] : Op P D → List SourceEdit
 
 variable {J form pol lab}
 
-/-- **Splitting is faithful, before and after every operation**, when each clause has its own label and the
-report of a clause, under its policy, says what the clause says on the worlds `J` admits without reports. -/
 theorem ledgerInput_translation [Fintype P] {A : Atoms} {ext : P → Set World}
     (hlab : Function.Injective2 lab)
     (hext : ∀ W, AdmissibleA A (withReports J []) W → ∀ p, reportHolds W (form p) (pol p) ↔ W ∈ ext p) :
@@ -150,8 +147,6 @@ theorem ledgerInput_translation [Fintype P] {A : Atoms} {ext : P → Set World}
         · have : lab e.content e.doc ≠ lab p d := fun h' => h (hlab h')
           simp [h, this]
 
-/-- **Existence claims of both polarities.**  The clause `(k, v)` says that candidate `k + 1` exists (`v`
-true) or does not; accepted, it is a `strict` or an `ifDenotes` report on the candidate's description. -/
 theorem existence_translation (A : Atoms) {lab : Fin 2 × Bool → D → ℕ} (hlab : Function.Injective2 lab) :
     let form : Fin 2 × Bool → Report := fun c => ⟨0, c.1, pres, c.2⟩
     let pol : Fin 2 × Bool → Policy := fun c => τ .accept c.2
@@ -167,8 +162,6 @@ theorem existence_translation (A : Atoms) {lab : Fin 2 × Bool → D → ℕ} (h
 
 end Ledger
 
-/-- **The input does not say which labels a document holds.**  Label 1 claims `p`, 2 claims `q` and 3 claims
-`p`; withdrawing document 0 reopens `q` if it holds labels 1 and 2, and not if it holds label 1 only. -/
 theorem no_withdraw_document_on_input (A : Atoms) :
     ¬ ∃ F : InputA → ℕ → Set World, ∀ (I : InputA) (doc : ℕ → ℕ) (d : ℕ),
       F I d = {W | AdmissibleA A (deleteSources (doc · = d) I) W} := by

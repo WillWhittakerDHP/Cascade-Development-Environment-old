@@ -5,7 +5,7 @@ import CascadeMemory.Inquiry.Issues.PartitionDecomposition
 
 * `partition_iff_pairwise_transitive_of_down_cover`: in
   `Issues.PartitionDecomposition.partition_iff_pairwise_transitive`, `IsIssue` can be weakened to downward closure +
-  covering (`∅ ∈ I` follows from `PairwiseWitnessed`).
+  covering (`∅ ∈ I` follows from `PairwiseWitnessed`, `empty_mem_of_pairwiseWitnessed`).
 * `cover_needed`, `down_needed`: neither of those two can be dropped.
 * `gilmore_needs_nonempty`: `Nonempty A` is needed in `pairwiseWitnessed_mentionSome_iff_gilmore`.
 -/
@@ -16,7 +16,6 @@ open _root_.Inquiry.Resolution _root_.Organization.Incidence Issues.MentionSome 
 
 variable {W : Type}
 
-/-- `∅ ∈ I` is implied by pairwise witnessing. -/
 theorem empty_mem_of_pairwiseWitnessed {I : Issue W} (h : PairwiseWitnessed I) : (∅ : Set W) ∈ I :=
   h ∅ fun _ hx => hx.elim
 
@@ -29,8 +28,6 @@ theorem partition_iff_pairwise_transitive_of_down_cover (I : Issue W)
   · intro h
     exact (partition_iff_pairwise_transitive I ⟨empty_mem_of_pairwiseWitnessed h.1, hdown, hcover⟩).2 h
 
-/-- Covering is needed: `{∅}` on `Unit` is downward closed, pairwise witnessed, with transitive pair
-relation, but is no partition issue. -/
 theorem cover_needed :
     let I : Issue Unit := {s | s = ∅}
     (∀ s t, t ⊆ s → s ∈ I → t ∈ I) ∧ PairwiseWitnessed I ∧ PairTransitive I ∧
@@ -65,8 +62,6 @@ theorem cover_needed :
 /-- The non-downward-closed issue on `Fin 3`: subsingletons, and the whole set. -/
 def SubPlusUniv : Issue (Fin 3) := {s | s.Subsingleton ∨ s = Set.univ}
 
-/-- Downward closure is needed: `SubPlusUniv` contains `∅` and all singletons, is pairwise witnessed
-with transitive pair relation, but is not downward closed and no partition issue. -/
 theorem down_needed :
     (∅ : Set (Fin 3)) ∈ SubPlusUniv ∧ (∀ w, ({w} : Set (Fin 3)) ∈ SubPlusUniv) ∧
       PairwiseWitnessed SubPlusUniv ∧ PairTransitive SubPlusUniv ∧
@@ -108,8 +103,6 @@ theorem down_needed :
     rw [← hf] at h01
     exact pair_not 0 1 (by decide) h01
 
-/-- `Nonempty A` is needed in `pairwiseWitnessed_mentionSome_iff_gilmore`: with no responses the
-Gilmore condition is vacuous while `∅` does not resolve. -/
 theorem gilmore_needs_nonempty :
     Gilmore (fun (_ : Unit) (_ : Empty) => True) ∧
       ¬ PairwiseWitnessed (mentionSome (fun (_ : Unit) (_ : Empty) => True)) := by

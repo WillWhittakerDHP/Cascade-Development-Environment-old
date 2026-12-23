@@ -5,13 +5,11 @@ import Mathlib.Data.List.Sublists
 /-!
 # Counting with the relevance closure
 
-"Exactly `k` descriptions satisfy `φ`" is a polar question about the input with one appended law, so the relevance
-closure answers it, with its certified fixing, its separation and its separate check of the rest.  On an input whose
-containment is acyclic and whose constraints call only laws that it has, a verdict allows *yes* exactly when `k` is a
-possible count (`closure_count_sound`), and with no allowance there always is a verdict (`Inquiry.closureRun_complete`).
-Verdicts for every `k` up to the number of descriptions together give the exact answer: the increasing list of the possible
-counts, or *no admissible interpretation* (`closure_counts_exact`).  The question lists the sets of
-`k` descriptions; no claim about cost is made.
+"Exactly `k` descriptions satisfy `φ`" is a polar question about the input with one appended law (`exactlyQ`), so the
+relevance closure answers it.  On an input whose containment is acyclic and whose constraints call only laws that it
+has, a verdict allows *yes* exactly when `k` is a possible count (`closure_count_sound`).  Verdicts for every `k` up to
+the number of descriptions together give the exact answer: the increasing list of the possible counts, or *no
+admissible interpretation* (`closure_counts_exact`).
 -/
 
 set_option autoImplicit false

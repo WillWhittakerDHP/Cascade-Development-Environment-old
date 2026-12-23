@@ -6,12 +6,12 @@ import CascadeMemory.Inquiry.DisturbingTests.FirstTests
 
 A question is asked of states of which a feature `σ` is unknown, narrowed by a report to the values in `S`, and
 disclosed only after a first move, which has to be taken from a class `C` of strategies. The question can then be
-settled for certain iff one move in `C` leaves it settleable for each value in `S` (`exists_continuation_iff`). That is
-more than a move in `C` for each value only if `C` commits the inquirer to something: to perform no test leaves
-settleable whatever any move does (`stop_mem_winning`), so with waiting allowed the two agree. If no test alters a
+settled for certain iff one move in `C` leaves it settleable for each value in `S` (`exists_continuation_iff`).
+To perform no test leaves settleable whatever any move does (`stop_mem_winning`), so if `C` contains it, this holds iff
+there is a move in `C` for each value. If no test alters a
 reading, any move serves each value that some strategy serves (`mem_winning_of_read_effect`), and the two agree for
 every nonempty `C`. Tests that destroy can keep them apart (`Triple.mem_winning_iff`). A test that itself reads the
-selector closes the gap iff what it spends leaves an option for each value (`Spending`).
+selector settles the bit iff what it spends leaves an option for each value (`Spending.adaptive_iff`).
 -/
 
 set_option autoImplicit false
@@ -33,16 +33,10 @@ def leaves (t : Tree E Y) (x : X) : X := M.final (M.asks t x) x
 def afterMove (D : Pairs X) (m : Tree E Y) (s : List Y) : Pairs X := fun u v =>
   ∃ x x', D x x' ∧ M.run m x = s ∧ M.run m x' = s ∧ M.leaves m x = u ∧ M.leaves m x' = v
 
-/-- `W_a`: the moves after which, whatever they read, some strategy settles `D` among the states with selector value
-`a`. Which moves are open before the disclosure, one test or strategies of `k` tests say, is a class `C` fixed by the
-protocol, with which `W_a` is to be intersected; over all strategies the empty one is in every nonempty `W_a`
-(`stop_mem_winning`). -/
+/-- The moves after which, whatever they read, some strategy settles `D` among the states with selector value `a`. -/
 def winning (D : Pairs X) (σ : X → A) (a : A) : Set (Tree E Y) :=
   {m | ∀ s, M.adaptive (M.afterMove (cell D σ a) m s)}
 
-/-- Perform a move `m` of the class `C`, learn the selector, and continue as `k` says for its value and the readings of
-`m`. So a guarantee exists iff `S` resolves the mention-some question which move of `C` lies in `W_a`
-(`Inquiry.Resolution.mentionSome` with the moves as witnesses). For one given move take `C = {m}`. -/
 theorem exists_continuation_iff {D : Pairs X} {σ : X → A} {S : Set A} {C : Set (Tree E Y)} :
     (∃ m ∈ C, ∃ k : A → List Y → Tree E Y, separates (fun x x' => D x x' ∧ σ x ∈ S ∧ σ x' ∈ S)
       fun x => (σ x, M.run m x, M.run (k (σ x) (M.run m x)) (M.leaves m x))) ↔
@@ -56,7 +50,7 @@ theorem exists_continuation_iff {D : Pairs X} {σ : X → A} {S : Set A} {C : Se
     rintro _ _ ⟨x, x', ⟨hd, rfl, hσ⟩, rfl, hs, rfl, rfl⟩ he
     exact hk x x' ⟨hd, ha, hσ ▸ ha⟩ (by simp only [hσ, hs, he])
   · intro h
-    have : Nonempty (Tree E Y) := ⟨.stop⟩
+    have : Nonempty (Tree E Y) := ⟨.done ()⟩
     choose! k hk using h
     refine ⟨k, fun x x' ⟨hd, ha, _⟩ he => ?_⟩
     simp only [Prod.mk.injEq] at he
@@ -67,7 +61,7 @@ theorem exists_continuation_iff {D : Pairs X} {σ : X → A} {S : Set A} {C : Se
 theorem adaptive_of_afterMove {D : Pairs X} {m : Tree E Y} (h : ∀ s, M.adaptive (M.afterMove D m s)) :
     M.adaptive D := by
   induction m generalizing D with
-  | stop =>
+  | done =>
     obtain ⟨t, ht⟩ := h []
     exact ⟨t, fun x x' hd => ht x x' ⟨x, x', hd, rfl, rfl, rfl, rfl⟩⟩
   | ask e k ih =>
@@ -81,7 +75,7 @@ theorem adaptive_of_afterMove {D : Pairs X} {m : Tree E Y} (h : ∀ s, M.adaptiv
     exact ⟨.ask e t, (M.ask_iff _ _ _).2 ht⟩
 
 theorem stop_mem_winning {D : Pairs X} {σ : X → A} {a : A} {m : Tree E Y} (h : m ∈ M.winning D σ a) :
-    .stop ∈ M.winning D σ a := by
+    .done () ∈ M.winning D σ a := by
   obtain ⟨t, ht⟩ := M.adaptive_of_afterMove h
   refine fun s => ⟨t, ?_⟩
   rintro _ _ ⟨x, x', hd, -, -, rfl, rfl⟩
@@ -92,7 +86,7 @@ theorem mem_winning_of_read_effect (h : ∀ e e' x, M.read e' (M.effect e x) = M
   have h₁ : ∀ (t : Tree E Y) e x, M.run t (M.effect e x) = M.run t x := by
     intro t
     induction t with
-    | stop => exact fun _ _ => rfl
+    | done => exact fun _ _ => rfl
     | ask e' k ih => intro e x; simp only [run, h, ih]
   have h₂ : ∀ (t : Tree E Y) p x, M.run t (M.final p x) = M.run t x := by
     intro t p
@@ -134,7 +128,7 @@ theorem Triple.mem_winning_iff {e : DestructiveSettling.Test} (he : e ≠ .A)
     · exact key (false, false, false) (false, false, true) rfl rfl (by decide) rfl rfl
     · exact key (true, false, false) (true, true, false) rfl rfl (by decide) rfl rfl
   · rintro rfl s
-    refine ⟨.stop, ?_⟩
+    refine ⟨.done (), ?_⟩
     rintro _ _ ⟨⟨a₁, b, c⟩, ⟨a₂, b', c'⟩, ⟨⟨-, -, hw⟩, h₁, h₂⟩, h₃, h₄, -, -⟩ -
     obtain rfl : a₁ = a := h₁
     obtain rfl : a₂ = a₁ := h₂
@@ -144,12 +138,12 @@ theorem Triple.mem_winning_iff {e : DestructiveSettling.Test} (he : e ≠ .A)
 /-! ## Selecting readings that spend some options
 
 A state is (mode, bit, whole). `none` reads the mode, after which only the assays in `S` still work. The assay
-`some j` reads the bit unless the mode is `j`, and clears it. -/
+`some j` reads the bit unless the mode is `j`, and clears it. The bit can be settled iff for each mode `S` contains the
+assay of another mode. -/
 
 namespace Spending
 
-/-- Between a selecting reading that spends nothing (`S` everything) and one that spends every later option (`S`
-empty, as in `Modes.inst2_not_adaptive`) the cost is the set of options outside `S`. -/
+/-- The reading `none` spends the assays outside `S`. -/
 def model {I : Type} [DecidableEq I] (S : Set I) [DecidablePred (· ∈ S)] :
     Model (I × Bool × Bool) (Option I) (I ⊕ Bool) where
   read
@@ -159,8 +153,6 @@ def model {I : Type} [DecidableEq I] (S : Set I) [DecidablePred (· ∈ S)] :
     | none, x => (x.1, x.2.1, false)
     | some _, x => (x.1, false, x.2.2)
 
-/-- For each mode the assays of the other modes win. The bit can be settled iff the selecting reading spares one of
-them for each mode. -/
 theorem adaptive_iff {I : Type} [DecidableEq I] (S : Set I) [DecidablePred (· ∈ S)] :
     (model S).adaptive (disagreements (·.2.2 = true) (·.2.1)) ↔ ∀ i, ∃ j ∈ S, j ≠ i := by
   constructor
@@ -184,7 +176,7 @@ theorem adaptive_iff {I : Type} [DecidableEq I] (S : Set I) [DecidablePred (· �
     · exact ⟨⟨x, x, hx⟩, fun e => ⟨_, .inr (.inr ⟨_, x, x, hx, rfl, rfl, rfl, rfl⟩)⟩⟩
   · intro h
     choose j hj using h
-    refine ⟨.ask none (Sum.elim (fun i => preset [some (j i)]) fun _ => .stop), ?_⟩
+    refine ⟨.ask none (Sum.elim (fun i => preset [some (j i)]) fun _ => .done ()), ?_⟩
     rintro ⟨i, b, w⟩ ⟨i', b', w'⟩ ⟨rfl, rfl, hb⟩ he
     obtain ⟨h₁, h₂⟩ := List.cons.inj he
     obtain rfl : i = i' := Sum.inl_injective h₁

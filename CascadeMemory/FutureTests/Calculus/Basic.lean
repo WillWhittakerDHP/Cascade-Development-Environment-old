@@ -8,17 +8,31 @@ open Cascade.Histories.Records (StepDet typeOf)
 
 /-!
 # Family reports and future tests
+
+A family `D` meets a test `T` when some member lies in `T` (`Hit`).  Whether families meet `B` is a function of which
+tests of `S` they meet iff `B` is a union of tests of `S` (`hit_iff_covered`).  Meeting `T` after a word of relational
+letters is meeting `T` pulled back along the word (`hit_run`), so the record on `S` determines the record on `Q` after
+every word iff every pulled-back test of `Q` is covered by `S` (`future_iff_covered`).  `hull S D` is the greatest
+family with the record of `D` (`hull_same`, `hull_greatest`).
+
+The next reading of a history is a function of the retained description, over all families, exactly when every next
+reading of every history has a finite certificate among the sets of `Ψ` that contain it
+(`stepDet_iff_finiteCertificate`). In the overwrite example words of one letter do not separate two states that a
+mixed word separates (`Examples.Overwrite.pure_agree`, `Examples.Overwrite.mixed_separates`).
 -/
 
 namespace Cascade.FutureTests.Calculus
 
 variable {X O : Type*}
 
+/-- `D` meets `T`. -/
 def Hit (D T : Set X) : Prop := ∃ x ∈ D, x ∈ T
 
+/-- `D` and `E` meet the same tests. -/
 def Same (S : Set (Set X)) (D E : Set X) : Prop :=
   ∀ T ∈ S, Hit D T ↔ Hit E T
 
+/-- `B` is a union of tests. -/
 def Covered (S : Set (Set X)) (B : Set X) : Prop :=
   ∀ x ∈ B, ∃ T ∈ S, x ∈ T ∧ T ⊆ B
 
@@ -214,10 +228,6 @@ variable (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y') (w : Z →
 
 def Next (h : Hist) (y' : Y') : Prop := ∃ z', σ (fin h) z' ∧ v' z' = y'
 
-/-- **Finite certificates.**  The next reading is a function of the retained description over all
-families (`StepDet Set.univ`) exactly when every next reading `y'` of a history `h` has a finite certificate: a finite
-part `G` of `h`'s type that forces `y'` on every history of the same reading whose type contains
-`G`. -/
 theorem stepDet_iff_finiteCertificate :
     StepDet Set.univ fin σ v' w Ψ ↔
       ∀ h y', Next fin σ v' h y' →

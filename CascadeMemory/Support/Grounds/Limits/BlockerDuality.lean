@@ -1,11 +1,12 @@
 import CascadeMemory.Inquiry.RestrictionFutures.MeetFutures
 
 /-!
-# B005 critic-3: the G5 duality needs a finite carrier (maximal non-members side)
+# Reading a family from its maximal non-members needs a finite carrier
 
-`infSets` (infinite subsets of `ℕ`) is upward closed and has no maximal non-member, so the
-blocker form `mem_iff_forall_maxOut` fails at `∅` without `[Finite α]`.  (The minimal-member side
-fails too, by `grounds_infSets`.)
+The infinite sets of naturals form an upward-closed family with no maximal non-member, so the criterion
+`mem_iff_forall_maxOut`, by which a set is a member when it meets the complement of every maximal non-member, fails at
+`∅` once `[Finite α]` is dropped.  The criterion by minimal members fails for this family too
+(`Cascade.Withdrawal.grounds_infSets`).
 -/
 
 namespace Cascade.Support.Grounds.Limits
@@ -18,8 +19,7 @@ theorem no_maxOut_infSets (M : Set ℕ) : ¬ IsMaxOut infSets M := by
   have hfin : M.Finite := by
     by_contra h; exact hM h
   obtain ⟨x, hx⟩ := hfin.infinite_compl.nonempty
-  have := hmax (insert x M) (Set.ssubset_insert hx)
-  exact this (hfin.insert x)
+  exact hx (hmax (fun h => h (hfin.insert x)) (Set.subset_insert x M) (Set.mem_insert x M))
 
 theorem maxOut_form_needs_finite :
     IsUpperSet infSets ∧ (∅ : Set ℕ) ∉ infSets ∧

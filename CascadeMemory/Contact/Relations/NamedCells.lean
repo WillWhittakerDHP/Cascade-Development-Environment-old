@@ -3,23 +3,16 @@ import CascadeMemory.Contact.Tilings.CellContact
 import CascadeMemory.Observation.Constancy.SymmetryAndLocality
 
 /-!
-# Which contacts can be settled without telling some cells apart
+# Which contacts an invariant observation resolves
 
-The configurations are the reflexive symmetric adjacencies on a cell set, and a fragment of questions about them is
-bounded by the relabellings that leave all its answers alone: all permutations of the cells if it names none, those
-fixing the named cells if it names some.  `invariant_resolves_contact_iff` says for which pairs of regions some
-observation invariant under a group of permutations resolves contact.
+The configurations are the reflexive symmetric adjacencies on a cell set.  `invariant_resolves_contact_iff` says for
+which pairs of regions some observation invariant under a given group of permutations of the cells resolves contact.
 
-* Naming no cell, with three cells or more, contact is resolved only where every configuration agrees on
-  it: one region is empty or the two overlap (`permInvariant_resolves_contact_iff`).  This holds of the full
-  first-order theory of the adjacency as of parthood alone.  The isomorphism type does more only with at
-  most two cells (`orbit_resolves_contact_iff`).
-* Naming some cells, contact of two distinct cells is resolvable just when both are named or no third cell is unnamed
-  (`named_resolves_touch_iff`).  An observation that resolves it determines it, so a fragment can leave out the question
-  itself only if its other answers together settle it (`Observation.resolves_iff_factor`).
-
-For what the geometry of tiles settles, their shared edges or the faces of a cell complex, see
-`Tilings.CellContact`.
+* All permutations, with three cells or more: contact of `U` and `V` is resolved only where every configuration agrees
+  on it, that is, where one region is empty or the two overlap (`permInvariant_resolves_contact_iff`).  The isomorphism
+  type resolves more only with at most two cells (`orbit_resolves_contact_iff`).
+* The permutations that fix the cells of a set `N`: contact of two distinct cells is resolvable exactly when both are
+  in `N` or no third cell is outside `N` (`named_resolves_touch_iff`).
 -/
 
 set_option autoImplicit false
@@ -83,8 +76,8 @@ theorem permInvariant_resolves_contact_iff {O : Type} {obs : (W → W → Prop) 
     have := hn hu; have := @hn v; have := @hn w; tauto
   · rintro h R hR R' hR' -
     rcases h with rfl | rfl | h
-    · simp [contact]
-    · simp [contact]
+    · simp [contact, _root_.Organization.Lift.Ex]
+    · simp [contact, _root_.Organization.Lift.Ex]
     · exact propext (iff_of_true (contact_of_inter hR.1 h) (contact_of_inter hR'.1 h))
 
 theorem orbit_resolves_contact_iff (U V : Set W) :

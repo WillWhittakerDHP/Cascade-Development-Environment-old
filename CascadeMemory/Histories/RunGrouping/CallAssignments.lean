@@ -1,17 +1,16 @@
 import Cascade.Answer.Field
 
 /-!
-# Which call a run answers is not in the times
+# Assignments of runs to the calls they answer
 
-Dates of calls and runs require only that a run answers no call that did not come before it.
+An assignment sends each run to the call it answers, or to none.  If all that is required is that a run answers no call
+that did not come before it, a run may answer any call before it, or none (`answered_call_field`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Histories.RunGrouping
 
-/-- An assignment sends each run to the call it answers, or to none.  Every call before the run is open, and so is no
-call at all; that the run answers a certain call needs a causal premise or a protocol that excludes the rest. -/
 theorem answered_call_field {C R T : Type} [LT T] (call : C → T) (run : R → T) (r : R) :
     Answer.Field {a : R → Option C | ∀ r c, a r = some c → call c < run r} (· r) =
       insert none (some '' {c | call c < run r}) := by

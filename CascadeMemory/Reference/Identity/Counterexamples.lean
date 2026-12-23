@@ -3,27 +3,16 @@ import CascadeMemory.Reference.Identity.SameCandidate
 import CascadeMemory.Reference.Identity.AnchorFlags
 
 /-!
-# B3-A03 critic probe
+# Limits of the designation account and of the native anchor
 
-Independent counter-constructions against the draft at `b7ced9f`.  The definitions are those of
-`Reference/Identity/SameCandidate.lean` and `Reference/Identity/AnchorFlags.lean` themselves (the
-verbatim copies this probe first carried were merged into them); nothing here is adopted.  The
-draft's designation case had subject-level kinds only: in the present `Identity.Case` that is the
-reading `sub k = true` (for the worked kinds, `deRe`), and the critic's selectively coupled anchor
-is `Coupled planLevel`.
-
-1. **Designation forces congruence on every kind** (`designation_congruent`), so a handle-relative
-   (de dicto) attribute cannot be stated; an anchor that exempts one kind from congruence admits an
-   inquiry the designation account declares inconsistent (`selective_anchor_separates`).  So
-   `uncoupled_detected` measures distance from *this* designation account, in which every kind is
-   subject-level, not the supply any identity account needs.
-2. **The hybrid's per-pair couplings do not scale to three handles.**  With the same coupling pattern
-   for every pair of three handles, N-r2 admits an intransitive identification among absent subjects
-   (`intransitive_absent_admitted`); native co-reference supplies transitivity only for present
-   subjects.  An explicit triangle coupling is extra supply, cubic in handles.
-3. **The hybrid links only existence and identity to native reference.**  In an admitted world with
-   α present and called for on the anchor, the native attribute of α's referent says otherwise
-   (`hybrid_attribute_disconnect`).
+1. In a designation case identified handles agree on every subject-level kind (`designation_congruent`).  With
+   congruence required of `present` only (`Coupled planLevel`), flags satisfy a list of claims that no designation
+   case with both kinds read de re satisfies (`selective_anchor_separates`).
+2. With the couplings of `AnchorFlags` for every pair of three handles, the reference language admits an intransitive
+   identification of absent subjects (`intransitive_absent_admitted`); for present subjects identity is transitive
+   (`transitive_when_present`).
+3. In an admitted world α is present and called for on the anchor, while the attribute of α's referent with the same
+   address is false (`hybrid_attribute_disconnect`).
 -/
 
 namespace Cascade.Reference.Identity.Counterexamples
@@ -34,17 +23,12 @@ open AnchorFlags (eA sA idF flag imp iff couplings cands hybIn)
 
 /-! ## 1. Congruence on every subject-level kind -/
 
-/-- In every designation case, identified handles agree on **every** subject-level kind.  In the
-draft every kind was subject-level, so no kind could be handle-relative (e.g. "called for *as listed
-under the plan's label*"). -/
 theorem designation_congruent {H K : Type} (sub : K → Bool) (c : Case H K) (α β : H) (k : K)
     (b : Bool) (hk : sub k = true) (h : satD sub c (.same α β)) :
     satD sub c (.attr α k b) ↔ satD sub c (.attr β k b) := by
   simp only [satD, Case.at, hk, ↓reduceIte] at *; rw [h]
 
-/-- "The plan lists α", "the plan does not list β", "α is β": consistent for a selectively coupled
-anchor (equivalence on identity flags, congruence only for `present`: `Coupled planLevel`),
-inconsistent in the designation account with both kinds read de re. -/
+/-- The plan lists α, the plan does not list β, and α is β. -/
 def dedicto : List (Claim Nat Kind) := [.attr 0 .called true, .attr 1 .called false, .same 0 1]
 
 theorem selective_anchor_separates :
@@ -65,12 +49,13 @@ theorem selective_anchor_separates :
     have e := hc (.same 0 1) (by simp [dedicto])
     simp only [satD, Case.at, deRe, ↓reduceIte] at a b e; rw [e] at a; simp [a] at b
 
-/-! ## 2. Three handles in native N-r2: per-pair couplings admit intransitive identity -/
+/-! ## 2. Three handles: per-pair couplings admit intransitive identity -/
 
-/-- The identity flag of one pair of handles (the hybrid's single `pairIdF`, indexed by the pair). -/
+/-- The identity flag of one pair of handles (`AnchorFlags.idF`, indexed by the pair). -/
 def pairIdF (h h' : Nat) : Nat := 300 + 10 * h + h'
 
-/-- The draft hybrid's couplings 1–5, written for one pair of handles. -/
+/-- The couplings of `AnchorFlags.couplings` that link existence and identity, written for one pair of handles, without
+those equating a flag `eA` with denotation (they are in `couplings3`). -/
 def pairCouplings (h h' : Nat) : List Fml :=
   [ imp (.coref (.d h) (.d h')) (flag (pairIdF h h')),
     imp (.and (flag (pairIdF h h')) (flag (eA h))) (.coref (.d h) (.d h')),
@@ -86,7 +71,7 @@ def cand3 : List (Option Nat) := [some 1, some 2, some 3, none]
 def in3 (rs : List Report) (ps : List (Nat × Policy)) : InputA :=
   ⟨4, [[some 0], cand3, cand3, cand3], rs, ps, couplings3, []⟩
 
-/-- Accepted identifier reports: 1 is 2, 2 is 3, and (a second identifier) 1 is not 3. -/
+/-- Reports that 1 is 2 and 2 is 3, and, from another source, that 1 is not 3. -/
 def ids : List Report := [⟨2, 0, pairIdF 1 2, true⟩, ⟨2, 0, pairIdF 2 3, true⟩, ⟨4, 0, pairIdF 1 3, false⟩]
 
 /-- All three handles absent; 1~2 and 2~3 flagged, 1~3 not. -/
@@ -94,8 +79,6 @@ def intransW : World :=
   ⟨fun d => if d = 0 then some 0 else none, fun b => b == 0,
    fun a b => b == 0 && (a == pairIdF 1 2 || a == pairIdF 2 3)⟩
 
-/-- **Per-pair couplings admit an intransitive identification of absent subjects in N-r2.**  The
-designation account (and the draft's abstract `Coupled`) rejects this report set. -/
 theorem intransitive_absent_admitted (A : Atoms) :
     AdmissibleA A (in3 ids [(2, .strict), (4, .strict)]) intransW := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -114,8 +97,6 @@ theorem intransitive_absent_admitted (A : Atoms) :
     rcases hr with rfl | rfl | rfl <;>
       simp [InputA.policyOf, reportHolds, intransW, in3, pairIdF]
 
-/-- For **present** subjects the same couplings do force transitivity: native co-reference is
-transitive.  So the gap in `intransitive_absent_admitted` is exactly the absent case. -/
 theorem transitive_when_present {A : Atoms} {rs ps} {W : World}
     (h : AdmissibleA A (in3 rs ps) W) (h0 : W.ref 0 = some 0)
     (e1 : W.val (eA 1) 0 = true) (i12 : W.val (pairIdF 1 2) 0 = true)
@@ -149,14 +130,8 @@ theorem transitive_when_present {A : Atoms} {rs ps} {W : World}
   · exact absurd ⟨x, hx1, hy3⟩ hd
   · simpa using hd
 
-/-! ## 3. The draft hybrid: native attributes of the referent are not linked to anchor flags -/
+/-! ## 3. Native attributes of the referent are not linked to anchor flags -/
 
-/-! The input is `Reference/Identity/AnchorFlags.lean`'s own `hybIn`, with its `couplings`, `cands`,
-`eA`, `sA`, `idF`. -/
-
-/-- **Attribute disconnect.**  With the plan's report accepted, an admitted world has α present and
-called for on the anchor, while α's native referent is not called for: native `attrIs` on the
-description and the anchor's flag answer the same question differently. -/
 theorem hybrid_attribute_disconnect (A : Atoms) :
     ∃ W, AdmissibleA A (hybIn [⟨0, 0, sA 1, true⟩] [(0, .strict)]) W ∧
       W.val (sA 1) 0 = true ∧ W.val (eA 1) 0 = true ∧

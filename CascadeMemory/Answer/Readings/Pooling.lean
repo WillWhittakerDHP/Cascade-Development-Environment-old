@@ -1,22 +1,28 @@
+import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 import Mathlib.Data.Set.Insert
 
 /-!
-# Pooling admitted readings: what the form of a conclusion decides
+# Pooling admitted readings
 
-Evidence under an open reading (correspondence, anchoring, interpretation) is a family of slices
-`J r`, one per admitted reading `r ∈ A`.  A per-case conclusion holds of the pooled evidence iff it
-holds of every slice; a pairwise conclusion holds of the pool iff it holds across every *pair* of
-slices (so pooling loses the correlation that pairs cases within one reading); a nonemptiness
-conclusion does not pass from the pool to the slices.  Violation of a fixed permitted set combines a
-per-case part with a nonemptiness part.
+Evidence under an open reading is a family of slices `J r`, one per admitted reading `r ∈ A`, and `pool A J` is their
+union.
+
+* A per-case conclusion holds of the pooled evidence iff it holds of every slice (`unary_pool_iff`).
+* A pairwise conclusion holds of the pool iff it holds across every *pair* of slices (`pairwise_pool_iff`).
+* Every admitted reading violates a fixed permitted set iff every admitted slice is nonempty and the pool avoids the
+  set (`robust_violation_iff`).  A violation by the pool passes to the nonempty slices (`slice_violates_of_pool`), and
+  not to an empty one (`empty_slice_blocks`).
+* If the permitted set varies with the reading, the same evidence can violate it under one reading and not under another
+  (`varying_permitted_not_pooled`).
 -/
 
 namespace Cascade.Answer.Readings.Pooling
 
 variable {R S : Type}
 
-/-- The pooled evidence. -/
-def pool (A : Set R) (J : R → Set S) : Set S := {x | ∃ r ∈ A, x ∈ J r}
+/-- The pooled evidence: the additive extension `Sufficiency.PointDetermination.ext` of the slices, evaluated at the
+admitted readings.  `ext_union` and the descent laws for `ext` therefore apply to pools. -/
+abbrev pool (A : Set R) (J : R → Set S) : Set S := Sufficiency.PointDetermination.ext J A
 
 theorem unary_pool_iff (A : Set R) (J : R → Set S) (φ : S → Prop) :
     (∀ x ∈ pool A J, φ x) ↔ ∀ r ∈ A, ∀ x ∈ J r, φ x := by
@@ -34,8 +40,6 @@ theorem pairwise_pool_iff (A : Set R) (J : R → Set S) (ψ : S → S → Prop) 
 /-- A violation of the permitted set `C`: nonempty evidence, none of it permitted. -/
 def Violates (J C : Set S) : Prop := J.Nonempty ∧ ∀ x ∈ J, x ∉ C
 
-/-- **Robust violation for a fixed permitted set.** Every admitted reading yields a violation iff
-every admitted slice is nonempty and the pooled evidence avoids `C`. -/
 theorem robust_violation_iff (A : Set R) (J : R → Set S) (C : Set S) :
     (∀ r ∈ A, Violates (J r) C) ↔ (∀ r ∈ A, (J r).Nonempty) ∧ ∀ x ∈ pool A J, x ∉ C := by
   rw [unary_pool_iff]
@@ -49,14 +53,11 @@ theorem pool_violates_of_robust {A : Set R} {J : R → Set S} {C : Set S} (hA : 
   obtain ⟨x, hx⟩ := (h r hr).1
   exact ⟨⟨x, r, hr, hx⟩, ((robust_violation_iff A J C).1 h).2⟩
 
-/-- The pool's violation passes to every nonempty admitted slice. -/
 theorem slice_violates_of_pool {A : Set R} {J : R → Set S} {C : Set S}
     (h : Violates (pool A J) C) {r : R} (hr : r ∈ A) (hne : (J r).Nonempty) :
     Violates (J r) C :=
   ⟨hne, fun x hx => h.2 x ⟨r, hr, hx⟩⟩
 
-/-- An admitted reading under which the evidence is empty blocks robustness although the pool
-violates. -/
 theorem empty_slice_blocks :
     let J : Bool → Set Bool := fun r => if r then {true} else ∅
     Violates (pool Set.univ J) {false} ∧ ¬ ∀ r ∈ (Set.univ : Set Bool), Violates (J r) {false} := by
@@ -69,8 +70,6 @@ theorem empty_slice_blocks :
   · obtain ⟨x, hx⟩ := (h false trivial).1
     exact absurd hx (Set.notMem_empty x)
 
-/-- When the permitted set varies with the reading, robustness is not a property of the pool:
-the same evidence violates under one reading and conforms under another. -/
 theorem varying_permitted_not_pooled :
     let J : Bool → Set Bool := fun _ => {true}
     let C : Bool → Set Bool := fun r => if r then {false} else {true}

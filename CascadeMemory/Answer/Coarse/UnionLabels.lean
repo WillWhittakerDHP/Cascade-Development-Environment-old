@@ -5,7 +5,7 @@ import CascadeMemory.Answer.Coarse.CoarseRecordFields
 
 To exclude `X ∪ X'` is to exclude `X` and to exclude `X'`.  In a finite catalogue the label members for `X ∪ X'` are the
 minimal ones among the unions of a member for `X` and a member for `X'` that some situation satisfies
-(`isLabel_union_iff`).  The last condition matters: two exclusions can each have a label member while their
+(`isLabel_union_iff`).  Two exclusions can each have a label member while their
 conjunction has a support, which no situation satisfies, and no label member (`union_support_not_label`).
 -/
 

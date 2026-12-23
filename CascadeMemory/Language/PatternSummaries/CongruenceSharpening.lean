@@ -1,20 +1,20 @@
 import Mathlib
 import CascadeMemory.Language.PatternSummaries.Congruences
+import CascadeMemory.Language.PatternSummaries.DeletionQuotients
 
 /-!
-# Sharpenings of the pattern-summary congruence table
+# Which selections, deletions and coarsenings positive co-occurrence survives
 
-Critic probe (B021, critic-3) on `Cascade.Language.PatternSummaries.Congruence`.
-
-1. Positive co-occurrence `coDown` is a congruence for selection by `φ` **iff** `φ` is upward
-   closed (so: every positive condition, including disjunctions such as "has P or has Q", not
-   only conjunctions "has all of A").
-2. The open question "least deletion-congruence refining positive co-occurrence / threshold
-   agreement" is settled for the summaries as defined: agreement of `coDown`, or of `clip r`
-   with `r ≥ 1`, after every deletion word holds iff `M = N` (full multiplicity, the empty
-   pattern included), because `∅ ∈ coDown X ↔ X ≠ 0` and `clip r` sees the support.
-   Restricting co-occurrence to nonempty conjunctions gives exactly equal counts of nonempty
-   patterns.
+* Positive co-occurrence `coDown` is a congruence for selection by `φ` iff `φ` is upward closed
+  (`coDown_congr_sel_iff_upClosed`).
+* Agreement of `coDown`, or of `clip r` with `r ≥ 1`, after every deletion word holds iff `M = N`, the count of the
+  empty pattern included (`coDown_delWord_iff`, `clip_delWord_iff`), because `∅ ∈ coDown X ↔ X ≠ 0` and `clip r` sees
+  the support.  At `r = 0`, `clip r` is a congruence for deletion (`clip_zero_congr_del`).  Restricted to nonempty
+  conjunctions, co-occurrence after deletions fixes the counts of the nonempty patterns and no more
+  (`coDownPos_delWord_iff`).
+* If every property of a nonempty conjunction but one is constant on each portion, the conjunction has a witness after
+  coarsening iff it has one before (`coarse_conj_iff_of_homogeneous_but_one`).  For the empty conjunction this fails at
+  an empty portion (`coarse_empty_portion`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -25,7 +25,6 @@ open PatternSummaries Congruence
 
 variable {F : Type} [Fintype F] [DecidableEq F]
 
-/-- Selection-congruence of positive co-occurrence is exactly upward closure of the condition. -/
 theorem coDown_congr_sel_iff_upClosed (φ : Finset F → Prop) [DecidablePred φ] :
     Congr coDown (sel φ) ↔ ∀ U V : Finset F, U ⊆ V → φ U → φ V := by
   constructor
@@ -63,7 +62,6 @@ theorem coDown_congr_sel_iff_upClosed (φ : Finset F → Prop) [DecidablePred φ
     ext S
     rw [key, key, h]
 
-/-- The empty conjunction is in the co-occurrence summary iff the description is nonempty. -/
 lemma empty_mem_coDown_iff (X : Multiset (Finset F)) : (∅ : Finset F) ∈ coDown X ↔ X ≠ 0 := by
   rw [mem_coDown]
   constructor
@@ -72,7 +70,6 @@ lemma empty_mem_coDown_iff (X : Multiset (Finset F)) : (∅ : Finset F) ∈ coDo
     obtain ⟨U, hU⟩ := Multiset.exists_mem_of_ne_zero h
     exact ⟨U, hU, Finset.empty_subset _⟩
 
-/-- Nonemptiness after every deletion word already forces equality of multisets. -/
 theorem nonempty_delWord_iff (M N : Multiset (Finset F)) :
     (∀ w : List (Finset F), (delWord w M = 0 ↔ delWord w N = 0)) ↔ M = N := by
   constructor
@@ -87,7 +84,6 @@ theorem nonempty_delWord_iff (M N : Multiset (Finset F)) :
     exact le_antisymm (le_of N M fun w => (h w).symm) (le_of M N h)
   · rintro rfl w; rfl
 
-/-- **Least deletion-congruence for positive co-occurrence (as `coDown`) is full multiplicity.** -/
 theorem coDown_delWord_iff (M N : Multiset (Finset F)) :
     (∀ w : List (Finset F), coDown (delWord w M) = coDown (delWord w N)) ↔ M = N := by
   constructor
@@ -98,7 +94,6 @@ theorem coDown_delWord_iff (M N : Multiset (Finset F)) :
     exact not_iff_not.1 (Iff.of_eq this)
   · rintro rfl w; rfl
 
-/-- **Least deletion-congruence for clipped multiplicity (`r ≥ 1`) is full multiplicity.** -/
 theorem clip_delWord_iff (r : ℕ) (hr : 0 < r) (M N : Multiset (Finset F)) :
     (∀ w : List (Finset F), clip r (delWord w M) = clip r (delWord w N)) ↔ M = N := by
   constructor
@@ -111,39 +106,19 @@ theorem clip_delWord_iff (r : ℕ) (hr : 0 < r) (M N : Multiset (Finset F)) :
     omega
   · rintro rfl w; rfl
 
-/-- Restricted to nonempty conjunctions, positive co-occurrence after every deletion word fixes
-exactly the counts of nonempty patterns (the conjecture of ebm524zz, at this restricted reading). -/
 theorem coDownPos_delWord_iff (M N : Multiset (Finset F)) :
     (∀ (w : List (Finset F)) (S : Finset F), S.Nonempty →
         (S ∈ coDown (delWord w M) ↔ S ∈ coDown (delWord w N))) ↔
       ∀ T : Finset F, T.Nonempty → M.count T = N.count T := by
-  rw [← marg_delWord_iff]
-  constructor
-  · intro h w f
-    have := h w {f} (Finset.singleton_nonempty f)
-    simp only [mem_coDown, Finset.singleton_subset_iff] at this
-    exact this
-  · intro h w S hS
-    have hc := (marg_delWord_iff M N).1 h
-    rw [mem_coDown, mem_coDown, delWord_eq_sub, delWord_eq_sub]
-    constructor
-    · rintro ⟨U, hU, hSU⟩
-      refine ⟨U, ?_, hSU⟩
-      rw [← Multiset.count_pos, Multiset.count_sub] at hU ⊢
-      rw [← hc U (hS.mono hSU)]; exact hU
-    · rintro ⟨U, hU, hSU⟩
-      refine ⟨U, ?_, hSU⟩
-      rw [← Multiset.count_pos, Multiset.count_sub] at hU ⊢
-      rw [hc U (hS.mono hSU)]; exact hU
+  have h := exists_delWord_iff ((fun S U : Finset F => S ⊆ U) '' {S | S.Nonempty}) M N
+  simp only [Set.forall_mem_image, Set.exists_mem_image, Set.mem_setOf_eq] at h
+  simp only [mem_coDown]
+  exact h.trans (forall_congr' fun T => imp_congr_left
+    ⟨fun ⟨_, hS, hST⟩ => hS.mono hST, fun hT => ⟨T, hT, subset_rfl⟩⟩)
 
-/-- `clip 0` is constant, hence trivially a congruence for deletion: "every clipped summary
-fails deletion" needs `r ≥ 1`. -/
 theorem clip_zero_congr_del (S : Finset F) : Congr (clip 0) (del S) := by
   intro M N _; funext U; simp [clip]
 
-/-- **Longer conjunctions under coarsening (the Open conjecture of ebm524zz).** If every
-property of `S` other than `a` is constant on each portion, the conjunction `S` has a coarse
-witness iff it has a fine one, provided `S` is nonempty. -/
 theorem coarse_conj_iff_of_homogeneous_but_one (P : Multiset (Multiset (Finset F)))
     (S : Finset F) (a : F) (hS : S.Nonempty)
     (hq : ∀ p ∈ P, ∀ U ∈ p, ∀ V ∈ p, ∀ s ∈ S, s ≠ a → (s ∈ U ↔ s ∈ V)) :
@@ -167,8 +142,6 @@ theorem coarse_conj_iff_of_homogeneous_but_one (P : Multiset (Multiset (Finset F
     obtain ⟨p, hp, hUp⟩ := Multiset.mem_join.1 hU
     exact ⟨p.sup, Multiset.mem_map_of_mem _ hp, hSU.trans (Multiset.le_sup hUp)⟩
 
-/-- The nonemptiness hypothesis is needed: an empty portion has a coarse constituent with the
-empty pattern but no fine constituent. -/
 theorem coarse_empty_portion :
     (∃ C ∈ coarse ({0} : Multiset (Multiset (Finset (Fin 1)))), (∅ : Finset (Fin 1)) ⊆ C) ∧
       ¬ (∃ U ∈ fine ({0} : Multiset (Multiset (Finset (Fin 1)))), (∅ : Finset (Fin 1)) ⊆ U) := by

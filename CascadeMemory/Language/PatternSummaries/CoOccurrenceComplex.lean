@@ -3,13 +3,13 @@ import CascadeMemory.Language.PatternSummaries.Separations
 /-!
 # The complex of co-occurring properties
 
-The sets of properties found together in one constituent, `down (supp t)`, form a down-closed family, determined by
-its maximal members; two descriptions map into each other, with patterns only growing, iff these agree.  For visible supported
-tables in general, maps both ways are agreement on positive existential sentences
-(`Cascade.Language.Table.homEquiv_iff_posEx`).  A down-closed family
-is a flag family iff it is the greatest down-closed family with its members of size at most two.  So pairwise
-co-occurrence determines joint co-occurrence among flag families, but not for one flag family among all
-(`Separations.pairs_agree`, `Separations.triple_differs`).
+The sets of properties found together in one constituent, `down (supp t)`, form a down-closed family, determined by its
+maximal members; two descriptions map into each other, with patterns only growing, iff these agree.  For visible
+supported tables in general, maps both ways are agreement on positive existential sentences
+(`Cascade.Language.Table.homEquiv_iff_posEx`).  A down-closed family is a flag family iff it is the greatest down-closed
+family with its members of size at most two (`flag_iff_greatest`).  With at most three properties, the only down-closed
+family that is not flag is the hollow triangle, on exactly three (`not_flag_iff`), as for `Separations.pairs`
+(`down_supp_pairs`).
 -/
 
 set_option autoImplicit false
@@ -34,7 +34,8 @@ theorem hom_iff_maxPat {X Y : Type} [Fintype X] [Fintype Y] (t : X → Finset F)
 def IsFlag (K : Finset (Finset F)) : Prop := ∀ S, (∀ U ⊆ S, U.card ≤ 2 → U ∈ K) → S ∈ K
 
 theorem flag_iff_greatest {K : Finset (Finset F)} (hK : IsLowerSet (K : Set (Finset F))) :
-    IsFlag K ↔ ∀ L : Finset (Finset F), IsLowerSet (L : Set (Finset F)) → (∀ U, U.card ≤ 2 → (U ∈ L ↔ U ∈ K)) → L ⊆ K := by
+    IsFlag K ↔ ∀ L : Finset (Finset F), IsLowerSet (L : Set (Finset F)) →
+      (∀ U, U.card ≤ 2 → (U ∈ L ↔ U ∈ K)) → L ⊆ K := by
   constructor
   · exact fun h L hL hLK S hS => h S fun U hU h2 => (hLK U h2).1 (hL hU hS)
   · intro h S hS
@@ -45,7 +46,6 @@ theorem flag_iff_greatest {K : Finset (Finset F)} (hK : IsLowerSet (K : Set (Fin
     · simp only [mem_filter, mem_univ, true_and]
       exact ⟨fun h => h U subset_rfl h2, fun h V hV _ => hK hV h⟩
 
-/-- With at most three properties, a down-closed family that is not flag is the hollow triangle, on exactly three. -/
 theorem not_flag_iff (hF : Fintype.card F ≤ 3) {K : Finset (Finset F)} (hK : IsLowerSet (K : Set (Finset F))) :
     ¬IsFlag K ↔ Fintype.card F = 3 ∧ K = univ.erase univ := by
   constructor

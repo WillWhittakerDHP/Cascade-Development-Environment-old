@@ -1,22 +1,22 @@
 import Mathlib.Tactic
 
 /-!
-# Recurrence: which notion of state a return is a return of
+# Recurrence relative to a notion of state
 
 1. **Observational state.**  For an autonomous deterministic law `f` with an observable `h`, the
    future-equivalence `FutEq f h` (same observation now and after every number of steps) is the
-   coarsest equivalence that refines `h` and is carried along by `f`.  A return in *any* such
-   congruence forces the observed future to repeat (`observed_repeat_of_return`); a return in
+   coarsest equivalence that refines `h` and is carried along by `f` (`futEq_isCongr`, `isCongr_le_futEq`).  A return
+   in *any* such congruence forces the observed future to repeat (`observed_repeat_of_return`); a return in
    `FutEq` is *equivalent* to the observed future repeating (`futEq_return_iff`); a return of the
    bare observation forces nothing (`Examples.Lamp.obs_return_no_repeat`).
 2. **The lamp.**  A toggle, a four-stage controller showing parity and a counter showing parity give
    the same lamp history (`Examples.Lamp.same_history`); full states return after 2, after 4 (not 2), never;
-   all three return after 2 in `FutEq` (`Examples.Lamp.futEq_returns_two`).
-3. **Inputs, protocol phase, changing organization.**  `x (n+1) = F n (x n)`: a return repeats for as
+   all three return after 2 in `FutEq` (`Examples.Lamp.futEq_returns_two`).  Under a finer observable the controller
+   returns in `FutEq` after 4 and not after 2 (`Examples.Lamp.finer_observation_separates`).
+3. **Laws that change with the occasion.**  `x (n+1) = F n (x n)`: a return repeats for as
    many steps as the laws in force agree, at the corresponding occasions, at the present visited
-   (`return_repeats_iff`).  A protocol generated autonomously makes the pair autonomous (`pair_autonomous`, in
-   `Dynamics/FutureEquivalence/ReturnWarrants.lean`); a
-   hidden phase of known period `q` is matched when `q ∣ j - i` (`repeat_of_hidden_phase`).
+   (`return_repeats_iff`).  If the law depends on a hidden phase of period `q`, a return after a multiple of `q` steps
+   repeats (`repeat_of_hidden_phase`).
    A full return under a mismatched law need not repeat (`return_mismatched_law`).
 -/
 
@@ -29,10 +29,12 @@ namespace Cascade.Dynamics.FutureEquivalence
 section Observational
 variable {X O : Type} (f : X → X) (h : X → O)
 
-/-- Future-equivalence: the same observation now and after every number of steps. -/
+/-- Future-equivalence: the same observation now and after every number of steps.  It is
+`Withdrawal.Ledgers.EntryLedger.Fut` with `f` as the only operation (`futEq_iff_fut`, in
+`Dynamics/FutureEquivalence/BoundedTests.lean`). -/
 def FutEq (x y : X) : Prop := ∀ k, h (f^[k] x) = h (f^[k] y)
 
-/-- An equivalence-like relation that refines the observation and is carried along by the law. -/
+/-- A relation that refines the observation and is carried along by the law. -/
 def IsCongr (r : X → X → Prop) : Prop :=
   (∀ x y, r x y → h x = h y) ∧ (∀ x y, r x y → r (f x) (f y))
 
@@ -41,7 +43,6 @@ theorem futEq_isCongr : IsCongr f h (FutEq f h) := by
   have := hxy (k + 1)
   simpa [Function.iterate_succ_apply] using this
 
-/-- Every congruence refining `h` is contained in future-equivalence: `FutEq` is the coarsest. -/
 theorem isCongr_le_futEq {r : X → X → Prop} (hr : IsCongr f h r) {x y : X} (hxy : r x y) :
     FutEq f h x y := by
   intro k
@@ -50,7 +51,6 @@ theorem isCongr_le_futEq {r : X → X → Prop} (hr : IsCongr f h r) {x y : X} (
   | succ k ih =>
     simpa [Function.iterate_succ_apply] using ih (hr.2 x y hxy)
 
-/-- **A return in any congruence refining the observation forces the observed future to repeat.** -/
 theorem observed_repeat_of_return {r : X → X → Prop} (hr : IsCongr f h r) (x₀ : X) {i j : ℕ}
     (hret : r (f^[i] x₀) (f^[j] x₀)) : ∀ k, h (f^[i + k] x₀) = h (f^[j + k] x₀) := by
   intro k
@@ -58,7 +58,6 @@ theorem observed_repeat_of_return {r : X → X → Prop} (hr : IsCongr f h r) (x
   rwa [← Function.iterate_add_apply, ← Function.iterate_add_apply, Nat.add_comm k i,
     Nat.add_comm k j] at this
 
-/-- **A return in future-equivalence is exactly the observed future repeating.** -/
 theorem futEq_return_iff (x₀ : X) (i j : ℕ) :
     FutEq f h (f^[i] x₀) (f^[j] x₀) ↔ ∀ k, h (f^[i + k] x₀) = h (f^[j + k] x₀) := by
   unfold FutEq
@@ -105,7 +104,6 @@ theorem counter_iter (n : ℕ) : counter^[n] 0 = n := by
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih]; rfl
 
-/-- **The three lamps give the same history, at every occasion.** -/
 theorem same_history (n : ℕ) :
     tObs (toggle^[n] false) = cObs (ctrl^[n] 0) ∧ cObs (ctrl^[n] 0) = nObs (counter^[n] 0) := by
   refine ⟨?_, ?_⟩
@@ -114,22 +112,18 @@ theorem same_history (n : ℕ) :
   · simp only [cObs, ctrl_iter, nObs, counter_iter]
     congr 1; apply propext; omega
 
-/-- Full returns: the toggle after two steps. -/
 theorem toggle_full_return (n : ℕ) : toggle^[n + 2] false = toggle^[n] false := by
   rw [toggle_iter, toggle_iter]; congr 1; apply propext; omega
 
-/-- The controller returns after four steps and not after two. -/
 theorem ctrl_full_return (n : ℕ) : ctrl^[n + 4] 0 = ctrl^[n] 0 ∧ ctrl^[n + 2] 0 ≠ ctrl^[n] 0 := by
   refine ⟨Fin.ext ?_, fun h => ?_⟩
   · rw [ctrl_iter, ctrl_iter]; omega
   · have := congrArg Fin.val h
     rw [ctrl_iter, ctrl_iter] at this; omega
 
-/-- The counter never returns. -/
 theorem counter_no_return {i j : ℕ} (hij : i < j) : counter^[i] 0 ≠ counter^[j] 0 := by
   rw [counter_iter, counter_iter]; omega
 
-/-- **All three return after two steps in future-equivalence relative to the lamp.** -/
 theorem futEq_returns_two (n : ℕ) :
     FutEq toggle tObs (toggle^[n] false) (toggle^[n + 2] false) ∧
     FutEq ctrl cObs (ctrl^[n] 0) (ctrl^[n + 2] 0) ∧
@@ -147,8 +141,7 @@ theorem futEq_returns_two (n : ℕ) :
     have : (k + (n + 2)) % 2 = (k + n) % 2 := by omega
     simp only [nObs, this]
 
-/-- A finer observable (the controller's high stage) refines the state: then the controller's
-future-equivalence return after two steps fails, and after four holds. -/
+/-- The parity of the stage, and whether the stage is at least 2. -/
 def cObs2 : Fin 4 → Bool × Bool := fun s => (decide (s.val % 2 = 1), decide (2 ≤ s.val))
 
 theorem finer_observation_separates (n : ℕ) :
@@ -168,8 +161,6 @@ theorem finer_observation_separates (n : ℕ) :
     have : (k + (n + 4)) % 4 = (k + n) % 4 := by omega
     rw [this]
 
-/-- A return of the bare observation forces nothing: a three-cycle observed through "at stage 0"
-shows `false` at occasions 1 and 2 but differs at 2 and 3. -/
 theorem obs_return_no_repeat :
     ∃ (f : Fin 3 → Fin 3) (h : Fin 3 → Bool),
       h (f^[1] 0) = h (f^[2] 0) ∧ h (f^[2] 0) ≠ h (f^[3] 0) := by
@@ -177,7 +168,7 @@ theorem obs_return_no_repeat :
 
 end Examples.Lamp
 
-/-! ## 3. Inputs, protocol phase and changing organization -/
+/-! ## 3. Laws that change with the occasion -/
 
 section NonAutonomous
 variable {X : Type}
@@ -194,8 +185,6 @@ theorem return_repeats_iff {F : ℕ → X → X} {x : ℕ → X} (hx : ∀ n, x 
     | zero => exact hret
     | succ k ih => rw [← Nat.add_assoc, ← Nat.add_assoc, hx, hx, h k hk, ih (by omega)]
 
-/-- **A full return under a mismatched law need not repeat.**  The present is `false` at occasions 0
-and 2, the law at 0 holds still and the law at 2 toggles. -/
 theorem return_mismatched_law :
     ∃ (F : ℕ → Bool → Bool) (x : ℕ → Bool), (∀ n, x (n + 1) = F n (x n)) ∧ x 0 = x 2 ∧
       x 1 ≠ x 3 := by
@@ -205,9 +194,6 @@ theorem return_mismatched_law :
   · simp only [h, ite_false]
     congr 1; apply propext; omega
 
-/-- **A hidden protocol phase of known period is matched by elapsed time.**  If the law in force is
-`G (p n)` for a phase `p` periodic with period `q`, a return of the visible present after a multiple
-of `q` repeats, though the phase is never observed. -/
 theorem repeat_of_hidden_phase {P : Type} (G : P → X → X) (p : ℕ → P) (q : ℕ)
     (hp : ∀ n, p (n + q) = p n) (x : ℕ → X) (hx : ∀ n, x (n + 1) = G (p n) (x n)) {i j : ℕ}
     (hij : i ≤ j) (hq : q ∣ j - i) (hret : x i = x j) : ∀ k, x (i + k) = x (j + k) := by

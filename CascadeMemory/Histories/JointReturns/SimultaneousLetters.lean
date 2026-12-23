@@ -8,14 +8,14 @@ A joint word puts all occurrences in one order.  If private occurrences of the t
 joint history is a course of consistent cuts in which one step may advance both parts (`JointCourse`); the cuts of a
 joint word are such a course (`jointCourse_of_realizes`).
 
-Of the grades of a joint return only one changes.  A possible return is the same (`possibleReturn_iff_courses`), and
-so are a state certain to recur (`certainState_iff_courses`) and a return at fixed cuts
-(`identifiedReturn_iff_courses`).  A certain return can be lost, when the state that recurs depends on the order
-(`Examples.Simultaneous.certainReturn_lost`).  The reason is `exists_word_refining`: a simultaneous step can be taken
-in either order, and for a given joint state one of the orders does not pass through it, unless the state already
-holds both before and after the step.
+A possible return is the same for courses as for words (`possibleReturn_iff_courses`), and so are a state certain to
+recur (`certainState_iff_courses`) and a return at fixed cuts (`identifiedReturn_iff_courses`).  A return certain for
+courses is certain for words (`certainReturn_of_courses`), but not conversely
+(`Examples.Simultaneous.certainReturn_lost`).  By `exists_word_refining` a simultaneous step can be taken in either
+order, and for a given joint state one of the orders does not pass through it, unless the state already holds both
+before and after the step.
 
-Each part still makes its own occurrences one at a time; when several occurrences of one part share an instant, see
+Each part makes its own occurrences one at a time; for several occurrences of one part at one instant see
 `Histories/Time/SharedInstants.lean`.
 -/
 
@@ -110,8 +110,6 @@ theorem insert_state {Z : Type} {p m s : Z} {l l' : List Z} (h1 : p ∈ l → p 
   simp only [List.mem_cons, List.duplicate_cons_iff]
   tauto
 
-/-- From a course of cuts, a joint word that visits the state `p`, or visits it twice, only if the course does.  If
-every step of the course is made by one letter, its cuts are those of the word. -/
 theorem exists_word_refining {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b) (sA : ℕ → X) (sB : ℕ → Y)
     (p : X × Y) : ∀ (l : List (ℕ × ℕ)) (c : ℕ × ℕ), (c :: l).getLast? = some (u.length, v.length) →
       (c :: l).IsChain CutStep → (∀ d ∈ c :: l, ConsistentCut A B u v d) →
@@ -271,8 +269,6 @@ namespace Cascade.Histories.JointReturns.UnavoidableCuts.Examples.Simultaneous
 
 open OrderedCuts
 
-/-- One private letter each, states `0, 0` and `0, 1`.  Whichever letter comes first, a joint state recurs; with both at
-one instant the states are `(0, 0)` and `(0, 1)`. -/
 theorem certainReturn_lost :
     CertainReturn (fun b : Bool => b = true) (fun b => b = false) [true] [false] (fun _ => 0) id ∧
       ∃ l, JointCourse (fun b : Bool => b = true) (fun b => b = false) [true] [false] l ∧

@@ -3,9 +3,8 @@ import Cascade.Relational
 /-!
 # When the relation between classes determines reach between classes
 
-The image of a step relation along a map determines, for all step relations at once, which classes are joined by a path of
-members exactly when the map is injective or takes at most two values.  With two classes a path from one to the other
-has a step that crosses.
+The image of a step relation along a map determines, for all step relations at once, which classes are joined by a path
+of members exactly when the map is injective or takes at most two values (`push_determines_reach_iff`).
 -/
 
 set_option autoImplicit false

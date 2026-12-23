@@ -5,17 +5,12 @@ import Cascade.Observation
 # The restating flag, and a schema whose one outcome is a tautology
 
 `restatesFlag` reads, from the computed slices of a schema, the pairs of an outcome and an answer the outcome leaves
-possible (`fieldPairs`), and checks with `Cascade.Observation.restatesB` whether outcome and answer determine each other
-on them.  When every slice was computed by a sound solver on a `Ready` input, the flag holds exactly when the schema
-restates the question on the pairs of an admissible situation and an outcome it predicts (`restates_flag_iff`); situations
-that predict no outcome are not counted.  The ranking of `Cascade.inquire` cannot see restating
-(`Cascade.Inquiry.Schema.Ranking.ranking_optimal`, `Cascade.Observation.Example.same_score`); this flag can.
+possible (`fieldPairs`), and checks with `Cascade.Observation.restatesB` whether outcome and answer determine each
+other on them.  When every slice was computed by a sound solver on a `Ready` input, the flag holds exactly when the
+schema restates the question on the pairs of an admissible situation and an outcome it predicts (`restates_flag_iff`);
+situations that predict no outcome are not counted.
 
-A schema whose only outcome holds in every admissible situation leaves every possible answer under it, so it never
-splits the question (`taut_no_split`).
-
-`Cascade.inquire` does not call `restatesFlag`.  Reporting it there takes a further field in `Inquiry.SchemaReport`, filled
-by `Inquiry.inspect`; what the field would mean is fixed by `restates_flag_iff`.
+A schema whose only outcome holds in every admissible situation never splits the question (`taut_no_split`).
 -/
 
 set_option autoImplicit false

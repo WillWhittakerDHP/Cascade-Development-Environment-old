@@ -1,17 +1,12 @@
 import Mathlib
 
 /-!
-# When labels say which reports can fail together
+# When label prices are the least cost of faults that account for the failed reports
 
-The fault ledger charges failed reports once for each label among them.  Whether the labels may be taken from the
-delivery, say from the run in which a report came, is a question about the faults: each fault has a cost and a set of
-reports, among finitely many, that it can spoil.  The charge is the least cost of faults that account for the failed reports, whichever
-reports failed, exactly when all reports with one label can be spoiled together for at most the price of the label, and
-no fault costs less than the labels it reaches together (`label_price_iff`).
-
-So a delivery fact is evidence when it bounds what faults can reach together.  Labels by source alone are wrong if
-spoiling all the reports of a source takes faults that cost more than its price, as when each fault reaches only one
-run; then the runs must be told apart.  The answers do not enter.
+The fault ledger charges failed reports once for each label among them.  Each fault has a cost and a set of reports,
+among finitely many, that it can spoil.  The charge is the least cost of faults that account for the failed reports,
+whichever reports failed, exactly when all reports with one label can be spoiled together for at most the price of the
+label, and no fault costs less than the sum of the prices of the labels it reaches (`label_price_iff`).
 -/
 
 set_option autoImplicit false

@@ -4,25 +4,13 @@ import CascadeMemory.Observation.Retention.PartialOperations
 /-!
 # The least record under a summed budget
 
-Steps and readings have costs that add up; a cost `0` or `∞` is a constraint at one step.  What is known is the least
-cost of arriving at each state.  Whether later readings from `Ω` can still come within the budget depends on it only
-through one test for each word: whether some state has its cost of arrival and the cost of the word from there within
-the budget (`fut_budget_iff`; the bound is strict, so no least cost need be attained).  These tests are the least record
-that answers all such questions (`futMap_eq_iff`, `refines_futMap`).  Fewer readings give fewer words and so fewer
-tests, and residuals that no cost of a word separates need not be kept apart.
+Steps and readings have costs that add up, and a function `J` gives the least cost of arriving at each state.  Whether
+later readings from `Ω` can still come within the budget depends on `J` only through one test for each word: whether
+some state has its cost of arrival and the cost of the word from there within the budget (`fut_budget_iff`; the bound
+is strict, so no least cost need be attained).
 
-On a declared collection the possible states carry this record exactly when members with the same possible states pass
-the same tests.  For a positive-definite quadratic cost of known shape a nonempty possible set gives the centre and, in a
-nontrivial space, the offset, and so the residual at every point (`ellipsoid_determines`).  For an unchanging value read at
-a cost the set updates exactly iff it determines the residual at each of its points, and for squared errors it does so
-at each known date (`Filtering.exists_update_iff_residual_determined`, `Filtering.possible_update_of_length`, and
-`Filtering.date_needed` for the need of the date).  For the unit budget on positions the least record is
-`Filtering.fut_iff_reserve_post`.
-
-Answers may be required only on the words that can still come.  If the report is the set of readings that can come next,
-nothing is saved, since equal reports then allow the same readings (`agreeWhereDefined_iff`).  The bare question of
-`fut_budget_iff`, whether the budget can still be met, is not such a report: on words that keep within the budget its
-answer is always yes, so all states within the budget agree and it asks for nothing more to be kept.
+For partial operations, if equal reports allow the same operations from `Ω`, then agreement on the words that both
+states can perform is future equivalence with failure reported (`agreeWhereDefined_iff`).
 -/
 
 set_option autoImplicit false

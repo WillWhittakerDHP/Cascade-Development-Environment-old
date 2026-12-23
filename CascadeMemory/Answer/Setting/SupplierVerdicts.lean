@@ -4,10 +4,9 @@ import Organization.Supplier
 /-!
 # Entry answers as verdicts over suppliers
 
-Whatever the policy, an answered polar question has the verdict of the unbudgeted reference evaluator.  With
-`Cascade.askWith_sound_orgs` and `Organization.Supplier.alternatives_eq_over`, an answer over listed organizations is
-the verdict over the family of their suppliers.  Nothing about a particular route is used, only the soundness of the
-entry and, for polar questions, its validation.
+Whatever the policy, an answered polar question has the verdict of the unbudgeted reference evaluator
+(`run_eq_of_askWith_polar`).  With `Cascade.askWith_sound_orgs` and `Organization.Supplier.alternatives_eq_over`, an
+answer over listed organizations is the verdict over the family of their suppliers.
 -/
 
 set_option autoImplicit false

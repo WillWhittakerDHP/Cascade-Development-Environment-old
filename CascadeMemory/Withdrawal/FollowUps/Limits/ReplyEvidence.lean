@@ -1,13 +1,14 @@
 import CascadeMemory.Withdrawal.FollowUps.ReplyEvidence
 
 /-!
-# What changes when the reply is evidence
+# Withdrawal when the reply is evidence
 
-In the two-valve model no selection rule leaves both replies possible on the full catalogue, so the separation of a
-reply's warrant from its follow-up there does not carry over.  Under a legal rule a reply never loses its
-warrant on its own cell, so the half of the separation with a lost reply cannot occur in any model; the other half
-can: both replies stay warranted while one follow-up goes from Yes to open.  Interchangeability with and without
-the selection evidence are independent.
+In the two-valve model no selection rule leaves both replies possible on the full catalogue (`valve_selection_empties`);
+the follow-up of a reply that is never given there is Yes and No at once.  Under a legal rule a reply never loses its
+warrant on its own cell, but both replies can stay warranted while one follow-up goes from Yes to open: in
+`kept_reply_opened_followup` the rule gives the first coordinate as reply, and the one premise states the second.
+Interchangeability with and without the selection evidence are independent (`interch_not_evidenceInterch`,
+`evidenceInterch_not_interch`).
 -/
 
 set_option autoImplicit false
@@ -16,8 +17,6 @@ namespace Cascade.Withdrawal.FollowUps.Limits.ReplyEvidence
 
 open _root_.Organization.Incidence Cascade.Support FollowUps.Referent
 
-/-- The full catalogue leaves one situation, so one of the replies is never given there; its follow-up is Yes and
-No at once. -/
 theorem valve_selection_empties (o : Examples.Valve.St → Examples.Valve.Side) :
     ∃ a, fam {m | o m = a} Examples.Valve.prem Set.univ = ∅ := by
   refine ⟨Examples.Valve.other (o .both), Set.eq_empty_iff_forall_notMem.2 fun m hm => ?_⟩
@@ -29,8 +28,6 @@ theorem valve_selection_empties (o : Examples.Valve.St → Examples.Valve.Side) 
   · simp [Examples.Valve.prem, Examples.Valve.R] at hL
   · revert ho; cases o .both <;> simp [Examples.Valve.other]
 
-/-- The rule gives the first coordinate as reply, which is acceptable where it is true.  The follow-up of `true`
-always holds; that of `false` asks for the second coordinate, which is the one premise. -/
 theorem kept_reply_opened_followup :
     let R : Bool × Bool → Bool → Prop := fun m a => m.1 = a
     let Q : Bool → Bool × Bool → Prop := fun a m => a = true ∨ m.2 = true

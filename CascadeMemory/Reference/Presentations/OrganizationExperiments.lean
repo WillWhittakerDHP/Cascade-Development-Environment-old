@@ -6,8 +6,8 @@ import CascadeMemory.Reference.Presentations.DependentCarrier
 
 Each organization has its own experiments, readings and effects on its own configurations.  With a set of admitted
 cases and an interpreted question (`IQ`) as target, the adaptive plans of `AdaptivePlans` apply to the dependent
-carrier.  Having the organization as a component of the case does not make it identifiable: if one organization's
-experiments are matched by another's, no plan tells them apart (`not_adaptive_organization`).
+carrier.  If a map of configurations matches one organization's experiments with another's, and a case of the first and
+its image are both admitted, no adaptive plan identifies the organization (`not_adaptive_organization`).
 -/
 
 set_option autoImplicit false
@@ -18,12 +18,10 @@ open Cascade.Inquiry.DisturbingTests.AdaptivePlans
 variable {P : Pres} {E Y : Type}
 
 /-- For each organization, the experiments available on it (`none` where there is no such experiment), each with
-its reading of a configuration and the configuration it leaves.  All of this is supplied; naming the organizations
-determines none of it. -/
+its reading of a configuration and the configuration it leaves. -/
 abbrev Experiments (P : Pres) (E Y : Type) := (o : P.O) → E → Option (P.Cfg o → Y × P.Cfg o)
 
-/-- An unavailable experiment reads `none` and changes nothing, so here a failed attempt is evidence about the
-organization.  No experiment changes the organization. -/
+/-- An unavailable experiment reads `none` and changes nothing.  No experiment changes the organization. -/
 def Experiments.model (S : Experiments P E Y) : Model P.Case E (Option Y) where
   read e x := (S x.1 e).map fun g => (g x.2).1
   effect e x := ⟨x.1, (S x.1 e).elim x.2 fun g => (g x.2).2⟩
@@ -32,7 +30,7 @@ theorem Experiments.run_eq (S : Experiments P E Y) {o o' : P.O} (φ : P.Cfg o �
     (h : ∀ e, (S o e).map (fun g f => (g f).map id φ) = (S o' e).map fun g f => g (φ f))
     (t : Tree E (Option Y)) (f : P.Cfg o) : S.model.run t ⟨o, f⟩ = S.model.run t ⟨o', φ f⟩ := by
   induction t generalizing f with
-  | stop => rfl
+  | done => rfl
   | ask e k ih =>
     have he := h e
     simp only [Model.run, Experiments.model] at ih ⊢

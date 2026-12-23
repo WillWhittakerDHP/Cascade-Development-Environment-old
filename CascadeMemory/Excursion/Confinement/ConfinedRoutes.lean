@@ -6,10 +6,16 @@ import Mathlib.Tactic.Tauto
 # Routes confined to a region
 
 `R : X → X → Prop` is a step relation and `U` a region.  `Within U R` keeps the steps with both ends in `U`;
-`Exc U R` is one excursion.  The last section moves a bearer and a context together and fixes the context.
+`Exc U R` is one excursion.
 
-`Cascade.Excursion.steps_iff_summary` computes lengths with excursions given as a relation between entrances and
-exits.  Here the question is when excursions may be ignored.
+* Between points of `U`, reachability is reachability within `U` exactly if every excursion between points of `U` can be
+  replaced by a route within `U` (`ExcClosed`, `reach_iff_confined_iff`).  From points of `U` to all points, it is so exactly if no
+  step leaves `U` (`reach_iff_confined_all_iff`).  The points reachable from `U` form the least region that contains `U`
+  and that no step leaves (`noExit_image_least`).
+* For a bearer that moves together with a context, the changes of bearer reachable from context `c` are those made with
+  the context fixed at `c` exactly if this holds for each excursion from context `c` (`fixed_context_iff`).
+* No criterion that reads only the steps from contexts below `n`, or only those from what is reached in fewer than `n`
+  steps, decides this (`Examples.LateExit.no_label_bound_criterion`, `Examples.LateExit.no_radius_criterion`).
 -/
 
 namespace Cascade.Excursion.Confinement
@@ -28,6 +34,15 @@ def NoExit (U : Set X) (R : X → X → Prop) : Prop := ∀ a b, a ∈ U → R a
 outside.  A single step that stays in `U` counts. -/
 def Exc (U : Set X) (R : X → X → Prop) (a b : X) : Prop :=
   ∃ z, R a z ∧ ReflTransGen (fun x y => x ∉ U ∧ R x y) z b
+
+/-- Every excursion between points of `U` is matched by a route inside `U`. -/
+def ExcClosed (U : Set X) (R : X → X → Prop) : Prop :=
+  ∀ a ∈ U, ∀ b ∈ U, Exc U R a b → ReflTransGen (Within U R) a b
+
+theorem NoExit.mem (hU : NoExit U R) {a b : X} (ha : a ∈ U) (h : ReflTransGen R a b) : b ∈ U := by
+  induction h with
+  | refl => exact ha
+  | tail _ hs ih => exact hU _ _ ih hs
 
 theorem Exc.reach {a b : X} (h : Exc U R a b) : ReflTransGen R a b :=
   let ⟨_, h1, h2⟩ := h; .head h1 (ReflTransGen.mono (fun _ _ h => h.2) _ _ h2)
@@ -66,7 +81,7 @@ theorem reach_decompose {a q : X} (ha : a ∈ U) (h : ReflTransGen R a q) :
 
 theorem reach_iff_confined_iff :
     (∀ a ∈ U, ∀ b ∈ U, (ReflTransGen R a b ↔ ReflTransGen (Within U R) a b)) ↔
-      ∀ a ∈ U, ∀ b ∈ U, Exc U R a b → ReflTransGen (Within U R) a b := by
+      ExcClosed U R := by
   refine ⟨fun h a ha b hb e => (h a ha b hb).1 e.reach, fun h a ha b hb => ⟨fun r => ?_, confined_reach⟩⟩
   obtain ⟨w, hw, haw, hq⟩ := reach_decompose ha r
   have key : ReflTransGen (Within U R) a w := by
@@ -91,9 +106,7 @@ theorem noExit_image_least :
       ∀ W : Set X, U ⊆ W → NoExit W R → {b | ∃ a ∈ U, ReflTransGen R a b} ⊆ W := by
   refine ⟨fun a ha => ⟨a, ha, .refl⟩, fun a b ⟨c, hc, h⟩ hab => ⟨c, hc, h.tail hab⟩, ?_⟩
   rintro W hUW hW b ⟨a, ha, h⟩
-  induction h with
-  | refl => exact hUW ha
-  | tail _ hs ih => exact hW _ _ ih hs
+  exact hW.mem (hUW ha) h
 
 /-! ## A fixed context -/
 
@@ -147,14 +160,8 @@ theorem inContext_false {n : ℕ} {e : Prop} (x y : Bool) : ¬ InContext (S n e)
 
 theorem fixed (n : ℕ) : ∀ x y, Reachable (S n False) 0 x y ↔ ReflTransGen (InContext (S n False) 0) x y := by
   refine fun x y => ⟨fun ⟨c', h⟩ => ?_, fun r => ⟨0, r.lift (fun x => (x, 0)) fun _ _ h => h⟩⟩
-  have : ∀ q : Bool × ℕ, ReflTransGen (S n False) (x, 0) q → q.1 = x := by
-    intro q h
-    induction h with
-    | refl => rfl
-    | tail _ h ih => rcases h.2 with h | h
-                     · exact h.trans ih
-                     · exact h.1.elim
-  obtain rfl : y = x := this _ h
+  obtain rfl : y = x := NoExit.mem (U := {q : Bool × ℕ | q.1 = x})
+    (fun _ _ ha h => (h.2.resolve_right fun h => h.1.elim).trans ha) rfl h
   exact .refl
 
 theorem not_fixed (n : ℕ) :

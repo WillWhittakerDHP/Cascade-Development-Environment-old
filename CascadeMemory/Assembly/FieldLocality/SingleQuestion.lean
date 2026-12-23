@@ -15,9 +15,6 @@ open Cascade.Assembly Cascade.Answer Cascade.Family
 
 variable {M X Y I A : Type} {Γ : Set M}
 
-/-- With a fixed pair of evidences, amalgamation is not necessary: on the diagonal of
-`Bool × Bool` (which does not amalgamate over a one-point interface) the field equation holds
-for the identity question under the trivial evidences. -/
 theorem diag_fixed_evidence :
     FieldEqQ diagS id (fun _ => True) (fun _ => True) ∧ ¬ Amalg diagS := by
   refine ⟨?_, fun h => diag_not_fieldEq ((fieldEq_iff_amalg diagS).2 h _ _)⟩

@@ -8,8 +8,8 @@ When both ends open separately, dropping all that link `i` requires makes the wh
 (`Messages.avail_single`).
 
 Every monotone `f` of finitely many reports that fails at `∅` is the availability of a binary layered path with one link
-for each minimal set (`exists_layered_of_monotone`).  So lengthening is always possible with internal layers of two
-values, and as `M m 2 = m` the bound `minimal_encard_le` is then attained.
+for each minimal set (`exists_layered_of_monotone`), with internal layers of two values; as `M m 2 = m`, the bound
+`minimal_encard_le` is attained there.
 -/
 
 set_option autoImplicit false

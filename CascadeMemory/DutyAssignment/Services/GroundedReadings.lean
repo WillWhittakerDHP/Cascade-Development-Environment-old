@@ -2,17 +2,14 @@ import CascadeMemory.DutyAssignment.Services.WarrantedComparison
 import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!
-# What a ground about one of the four readings settles
+# What fixing one of the four readings settles
 
-Let the four readings vary freely over at least two values.  A ground that fixes one of them settles that one and leaves
-every other open, so its value and date do not say what it settles: it must say which reading it is about
-(`ground_settles_iff`).  Agreement of two readings in a case
-is not a law on the family (`agreement_not_licence`), and a discrepancy between declaration and indication can come from
-any one link of the chain alone (`discrepancy_any_link`).  With error bounds in place of equality, the bounds of two
-licences add, and no smaller bound holds in general (`licensesWithin_chain_iff`).
-
-What grounds the last link, calibration, and when a control read on one occasion speaks for another, are treated in
-`Observation/Calibration`.
+Let the four readings vary freely over at least two values.  Fixing the value of one of them settles that one and leaves
+every other open (`ground_settles_iff`).  Two different readings can agree in a case of a family that does not license
+the passage between them (`agreement_not_licence`), and a discrepancy between declaration and indication can come from
+any one link of the chain alone (`discrepancy_any_link`; the links are configuration, control and calibration).  With
+error bounds in place of equality, the bounds of two licences add, and no smaller bound holds in general
+(`licensesWithin_chain_iff`).
 -/
 
 set_option autoImplicit false
@@ -21,11 +18,8 @@ namespace Cascade.DutyAssignment.Services.WarrantedComparison
 
 open Cascade.Answer
 
-/-- The reading a ground is about.  What an instrument, a set-point display or a fault code shows is about `indication`.
-It is placed at `physical`, as a measurement, only where the passage from the indication to the value is already
-licensed (calibration); a display of set points is placed at `setting` under the same proviso.  So the placement says
-both which quantity is reported and whether the ground is an indication or a measurement of it, with no separate
-field. -/
+/-- The reading a ground is about.  What an instrument, a set-point display or a fault code shows is at `indication`;
+it is placed at `physical` or `setting` only where the passage from the indication to that value is licensed. -/
 inductive Which | declared | setting | physical | indication
   deriving DecidableEq
 
@@ -55,7 +49,6 @@ theorem agreement_not_licence [Nontrivial X] {k l : Which} (h : k ≠ l) (x : X)
   ⟨{w | w.value k = x}, ⟨⟨x, x, x, x⟩, by cases k <;> rfl, by cases k <;> cases l <;> rfl⟩, fun hl =>
     h ((ground_settles_iff k l x).1.1 ⟨⟨⟨x, x, x, x⟩, by cases k <;> rfl⟩, fun w hw => (hl w hw).trans hw⟩)⟩
 
-/-- Link `j` leads from reading `j` to reading `j + 1`: configuration, control, calibration. -/
 theorem discrepancy_any_link [Nontrivial X] (i : Fin 3) :
     ∃ w : Readings X, w.indication ≠ w.declared ∧
       ∀ j : Fin 3, (![w.setting, w.physical, w.indication] j ≠ ![w.declared, w.setting, w.physical] j ↔ j = i) := by

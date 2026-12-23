@@ -4,10 +4,11 @@ import CascadeMemory.Answer.Field.Realization2
 # Fields where the question can be formed
 
 Suppose a question can be formed only when the standing suppliers lie in some class `D`.  A field defined on `D` is
-that of a restriction of one family exactly when it is antitone on `D`; `D` need not be closed under anything.
+that of a restriction of one family exactly when it is antitone on `D`, for any `D` (`exists_fam_on_iff`).
 If withdrawing a supplier also withdraws what depends on it, the field becomes a function of the suppliers that keep
-their grounds, on the class where those lie in `D`, and it is again a restriction there.  To read a withdrawal out
-of `D` as leaving the question unformed, and not as a new answer, is a choice of the model.
+their grounds, on the class where those lie in `D`, and it is again a restriction there (`exists_fam_standing`).
+If the question is formed when some member of `U` stands, it is still formed after `a` is withdrawn exactly when some
+standing member of `U` does not rest on `a` (`formed_after_withdrawal_iff`).
 -/
 
 set_option autoImplicit false
@@ -41,8 +42,6 @@ theorem exists_fam_standing (dep : P → P → Prop) {D : Set (Set P)} {F : Set 
   (exists_fam_on_iff (standing dep ⁻¹' D) (F ∘ standing dep)).2
     fun _ hS _ hT h => hF hS hT (standing_mono dep h)
 
-/-- Let the question be formed when some member of `U` stands.  After `a` is withdrawn it is still formed exactly when
-some standing member of `U` does not rest on `a`: another supplier that rests on `a` does not help. -/
 theorem formed_after_withdrawal_iff (dep : P → P → Prop) (U S : Set P) (a : P) :
     (∃ s ∈ U, s ∈ standing dep (S \ {a})) ↔ ∃ s ∈ U, s ∈ standing dep S ∧ ¬ Relation.ReflTransGen dep s a := by
   refine exists_congr fun s => and_congr_right fun _ =>

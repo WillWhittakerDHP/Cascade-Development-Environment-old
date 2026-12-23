@@ -1,19 +1,17 @@
 import CascadeMemory.Records.PoolingCertificates.Certificates
 
 /-!
-# Naming a continuing component from partial matchings
+# Naming a good bay from partial patterns
 
-A case assigns one bit to each bay. Its bit records which of the two
-complete local bijections occurred. A plan reads at most k individual
-bits, choosing each bay from earlier replies, then names one bay.
-The name succeeds if the old duty pump there is still on duty.
+A case assigns one bit to each bay. A plan reads at most `k` bits, choosing each bay from earlier replies, then names
+one bay, and succeeds if the bit there is `true`. The record at order `d` holds, for every set of at most `d` bays, the
+patterns that occur on it. Cases, records and plans are those of `Cascade.Records.PoolingCertificates` with Boolean
+values.
 
-The record at order d retains the possible simultaneous assignments on
-every set of at most d bays. It contains no frequencies. The order is
-a bound on the size of one pattern, not on the size of the record.
-
-Cases, records and plans are those of `Cascade.Records.PoolingCertificates` with Boolean values. There
-`wins_iff_of_le` shows that records of order k + 1 preserve every winning plan, adaptive ones included.
+Records of order `k + 1` determine whether a plan exists (`canName_iff`) and, if there are at least `k + 2` bays,
+records of order `k` do not (`sharp`). A plan exists for a nonempty family iff at most `k + 1` fixed bays include a
+`true` one in every case (`canName_iff_hits`). With more than `k` bays, even whether every case has a `true` bay is not
+determined by the records of order `k` (`existence_gap`).
 -/
 
 namespace Cascade.Inquiry.DecisionTrees.PartialMatchings
@@ -22,6 +20,7 @@ open Records.PoolingCertificates
 
 variable {I : Type}
 
+/-- Some plan with at most `k` reads names a `true` bay in every case of `F`. -/
 def CanName (k : ℕ) (F : Family I Bool) : Prop := ∃ p : Plan I Bool k, Wins p F
 
 theorem canName_iff {k : ℕ} {F G : Family I Bool} (h : Same (k + 1) F G) :
@@ -37,8 +36,6 @@ theorem someIn_has (s : Finset I) (x : Case I Bool) (hx : SomeIn s x) :
   obtain ⟨i, _, hi⟩ := hx
   exact ⟨i, hi⟩
 
-/-- Every partial pattern with fewer than |s| entries extends to a case
-    with a survivor in s. -/
 theorem cover_someIn {k : ℕ} (F : Family I Bool) {s : Finset I} (hs : k < s.card) :
     Covers k F (SomeIn s) := by
   classical
@@ -51,7 +48,6 @@ theorem cover_someIn {k : ℕ} (F : Family I Bool) {s : Finset I} (hs : k < s.ca
     exact hit (he ▸ hj)
   simp [hji]
 
-/-- With a known survivor among at most k + 1 candidates, k reads suffice. -/
 theorem canName_someIn (k : ℕ) (s : Finset I) (hne : s.Nonempty) (hs : s.card ≤ k + 1) :
     CanName k (SomeIn s) := by
   classical
@@ -85,9 +81,6 @@ theorem canName_someIn (k : ℕ) (s : Finset I) (hne : s.Nonempty) (hs : s.card 
         simp [he] at htrue
       exact hp x ⟨j, Finset.mem_erase.mpr ⟨hne, hj⟩, htrue⟩
 
-/-- Direct inspections give a transversal criterion. A successful strategy
-    exists exactly when at most k + 1 fixed bays hit every survivor set.
-    Its all-negative branch gives the list, even if that branch never occurs. -/
 theorem canName_iff_hits {k : ℕ} {F : Family I Bool} (hF : ∃ x, F x) :
     CanName k F ↔ ∃ s : Finset I, s.card ≤ k + 1 ∧ ∀ x, F x → SomeIn s x := by
   classical
@@ -109,8 +102,6 @@ theorem canName_iff_hits {k : ℕ} {F : Family I Bool} (hF : ∃ x, F x) :
     obtain ⟨p, hp⟩ := canName_someIn k s ⟨i, hi⟩ hs
     exact ⟨p, fun y hy => hp y (hit y hy)⟩
 
-/-- Against all nonempty survivor sets, the all-negative path leaves
-    a possible survivor outside both the inspections and the final guess. -/
 theorem cannotName_all {k : ℕ} (t : Finset I) (ht : k + 1 < t.card) :
     ¬ CanName k (HasSurvivor (I := I)) := by
   classical
@@ -127,8 +118,6 @@ theorem cannotName_all {k : ℕ} (t : Finset I) (ht : k + 1 < t.card) :
     simp [y, hji]
   exact Bool.false_ne_true ((ha _ hmem).trans (cert y ha ▸ hp y hy))
 
-/-- Sharp even for the existence of a plan and with a survivor promised
-    in every case of both families. Take s of size k + 1 and t of size k + 2. -/
 theorem sharp {k : ℕ} (s t : Finset I) (hs : s.card = k + 1) (ht : k + 1 < t.card) :
     Same k (SomeIn s) HasSurvivor ∧
     CanName k (SomeIn s) ∧ ¬ CanName k (HasSurvivor (I := I)) := by
@@ -136,8 +125,6 @@ theorem sharp {k : ℕ} (s t : Finset I) (hs : s.card = k + 1) (ht : k + 1 < t.c
     cannotName_all t ht⟩
   exact fun x hx _ _ => ⟨x, someIn_has s x hx, fun _ _ => rfl⟩
 
-/-- Even certain existence alone can require the full joint record.
-    Both families have every partial pattern of size less than |s|. -/
 theorem existence_gap {k : ℕ} (s : Finset I) (hs : k < s.card) :
     Same k (SomeIn s) (fun _ => True) ∧
     (∀ x, SomeIn s x → HasSurvivor x) ∧

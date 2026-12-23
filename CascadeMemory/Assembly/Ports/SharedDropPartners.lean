@@ -7,11 +7,8 @@ import CascadeMemory.Withdrawal.Partners.Equivalence
 
 The partners in `P` meet a law in parallel, and one asks at each drop which of the totals in `T` the pair admits.  Two
 laws get the same answers from every partner exactly when their profiles on the partners' test sets agree
-(`parallel_agree_iff_profileEq`).  The partner reads the shared drop, so that drop is part of what the interface
-carries.  For zero total take `T = {0}`: at the drop `v` the test sets are the flow sets of the partners there,
-negated.  When the laws and the partners are passive and `(0, 0)` lies in each, zero total reads only the hold set of a
-law (`passive_partners_agree_iff`); a passive partner without `(0, 0)` can read more (`passive_partner_separates`).
-Series composites are the same statement with drop and flow exchanged, since `series L S v i` is
+(`parallel_agree_iff_profileEq`).  For `T = {0}` the test sets at the drop `v` are the flow sets of the partners there,
+negated.  Series composites are the same statement with drop and flow exchanged, since `series L S v i` is
 `parallel (flip L) (flip S) i v`.
 -/
 

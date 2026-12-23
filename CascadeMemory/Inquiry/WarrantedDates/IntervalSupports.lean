@@ -3,9 +3,9 @@ import CascadeMemory.Inquiry.WarrantedDates.Forgetting
 /-!
 # Supports and withdrawals for an interval verdict
 
-The minimal withdrawals that defeat a verdict on every date of `I` are the minimal ones among the
-per-date minimal withdrawals.  The minimal supports of the interval verdict do not determine the
-per-date families: an alternative support at one date can be absent from all of them.
+The minimal withdrawals that defeat a verdict on every date of `I` are the minimal ones among the per-date minimal
+withdrawals.  The minimal supports of the interval verdict do not determine the per-date families: an alternative
+support at one date can be absent from all of them (`interval_supports_forget_alternatives`).
 -/
 
 set_option autoImplicit false
@@ -27,7 +27,6 @@ theorem minimal_withdrawal_interval_iff (warr : T → Finset ρ → Prop) (I : S
     obtain ⟨X, hXZ, hX⟩ := exists_minimal_le_of_wellFoundedLT (fun Z => ¬ warr u (K \ Z)) Z hZ
     exact (hmin ⟨u, hu, hX⟩ (hXZ.trans hZY)).trans hXZ
 
-/-- Report `true` is needed at date `false`; at date `true` either report suffices. -/
 theorem interval_supports_forget_alternatives :
     let warr : Bool → Finset Bool → Prop := fun t S => true ∈ S ∨ (t = true ∧ false ∈ S)
     (∀ S, Minimal (fun S => ∀ t ∈ (Finset.univ : Finset Bool), warr t S) S ↔ S = {true}) ∧

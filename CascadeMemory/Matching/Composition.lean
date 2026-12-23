@@ -1,12 +1,11 @@
 import CascadeMemory.Matching.Assignment
 
 /-!
-# Matching · composition through a middle region, in both readings
+# Matching · composition through a middle region
 
-The adopted module proves that matchings compose through a declared middle region and that a composite can
-be a matching when its first factor is not.  Here: assignments compose the same way; in the adopted
-example the second factor has no matching either; and the same failure occurs for assignments, with its own
-witness.
+Assignments compose through a middle region (`assignment_compVia`).  A composite can be a matching when neither factor
+is one (`composite_matching_neither_factor`), and an assignment when neither factor is one
+(`composite_assignment_neither_factor`).
 -/
 
 namespace Cascade.Matching
@@ -14,15 +13,12 @@ open _root_.Organization.Lift
 
 variable {A B C : Type} {R : A → B → Prop} {S : B → C → Prop} {U : Set A} {V : Set B} {W : Set C}
 
-/-- **Assignments compose through the middle region.** -/
 theorem assignment_compVia (h₁ : Assignment R U V) (h₂ : Assignment S V W) :
     Assignment (compVia R S V) U W := by
   obtain ⟨f, hf, hR⟩ := h₁
   obtain ⟨g, hg, hS⟩ := h₂
   exact ⟨g ∘ f, hg.comp hf, fun a => ⟨(f a).1, (f a).2, hR a, hS (f a)⟩⟩
 
-/-- **A composite matching, neither factor a matching.**  One point to one point through a two-point
-middle region: no matching of one point onto two, and none of two points onto one. -/
 theorem composite_matching_neither_factor :
     Matching (compVia (fun (_ : Unit) (_ : Bool) => True) (fun (_ : Bool) (_ : Unit) => True)
         Set.univ) (Set.univ : Set Unit) (Set.univ : Set Unit) ∧
@@ -35,10 +31,6 @@ theorem composite_matching_neither_factor :
   have h2 := congrArg Subtype.val (hf.1 h)
   exact absurd h2 (by decide)
 
-/-- **A composite assignment, neither factor an assignment.**  Two sources both allowed only the middle
-point `0`; the middle point `0` allowed both targets and the middle point `1` allowed none.  Through the
-middle region the composite allows every pair, so the identity is an assignment; the first factor cannot
-separate its two sources and the second has nothing for the middle point `1`. -/
 theorem composite_assignment_neither_factor :
     let R : Fin 2 → Fin 2 → Prop := fun _ b => b = 0
     let S : Fin 2 → Fin 2 → Prop := fun b _ => b = 0

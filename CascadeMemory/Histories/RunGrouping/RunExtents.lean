@@ -2,12 +2,12 @@ import CascadeMemory.Histories.RunGrouping.Runs
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
-# What total on-time says about the runs not met
+# Total on-time and the number of further runs
 
-`A` is a set of runs whose joint extent is known, such as the runs met; with `A` empty the results are about all
-runs.  If each of finitely many further runs lasts at least `m`, together they last at least `m` times their number, and
-this fits in the on-time outside `A` (`card_mul_add_extent_le`).  In slots with finite on-time, some run is not in `A`
-exactly when the on-time exceeds the extent of `A`, whatever the lengths (`exists_other_run_iff`).
+`A` is a set of runs, such as the runs met, and `μ` a measure on the times, such as length or, in slots, counting.  If
+each of finitely many further runs measures at least `m`, then `m` times their number, added to the measure of the runs
+in `A`, is at most the on-time (`card_mul_add_extent_le`).  In slots with finite on-time, some run is not in `A` exactly
+when the on-time exceeds the extent of `A` (`exists_other_run_iff`).
 -/
 
 set_option autoImplicit false
@@ -24,7 +24,6 @@ theorem pairwiseDisjoint_runs {T : Type*} [LinearOrder T] (U : Set T) : (runs U)
   rintro _ ⟨x, -, rfl⟩ _ ⟨y, -, rfl⟩ h
   exact disjoint_left.2 fun z hx hy => h ((ordConnectedComponent_eq hx).trans (ordConnectedComponent_eq hy).symm)
 
-/-- `μ` is the length of time, or in slots the counting measure. -/
 theorem card_mul_add_extent_le {T : Type*} [LinearOrder T] [TopologicalSpace T] [OrderTopology T]
     [SecondCountableTopology T] [MeasurableSpace T] [BorelSpace T] (μ : Measure T) {U : Set T} {A : Set (Set T)}
     (hA : A ⊆ runs U) {F : Finset (Set T)} (hF : ↑F ⊆ runs U \ A) {m : ENNReal} (hm : ∀ r ∈ F, m ≤ μ r) :

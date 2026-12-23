@@ -2,11 +2,11 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.CommandDichotomies
 import CascadeMemory.Inquiry.CommonExperiment.Affine.CheckValves
 
 /-!
-# Hidden modes against regimes selected by an inequality
+# Hidden modes and regimes selected by an inequality
 
-A countable union of flat pieces, as a hidden discrete mode produces, still answers countably many commands or
-all of them.  A regime selected by the sign of the command answers a half-line, so its obstruction is no such
-union.
+A countable union of flat pieces answers, after each past, countably many commands or all of them, and so do its
+iterated predecessors (`Dichotomy.of_countable_union`).  Of the check-valve pairs only the pair of the two one-way laws
+has such a union as its obstruction (`CheckValve.obs_countable_union_iff`); the others answer a half-line.
 -/
 
 set_option autoImplicit false

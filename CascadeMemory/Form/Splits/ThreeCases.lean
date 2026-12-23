@@ -1,28 +1,28 @@
 import CascadeMemory.Form.Splits.RelativeSplitNonVacuity
 import CascadeMemory.Form.Splits.RivalRoots
 import CascadeMemory.Form.Splits.Closure.OneGate
+import CascadeMemory.Inquiry.Wanted
 
 /-!
 # Which new cases decide between rival roots
 
-With an admitted verdict-changing flip at every coordinate, three configurations always decide between a proper
-AND root and a proper OR root (`three_cases_decide`), for any two partitions, value types and number of coordinates.
-So when both roots fit, a separating configuration is among those the admitted family omits.  Two cases can be too
-few even when the second is chosen after the first answer (`Examples.AdaptiveReads.two_reads_insufficient`).
+With an admitted verdict-changing flip at every coordinate, three configurations always decide between a proper AND
+root and a proper OR root (`three_cases_decide`), for any two partitions, value types and number of coordinates. Two
+cases can be too few even when the second is chosen after the first answer
+(`Examples.AdaptiveReads.two_reads_insufficient`).
 
 A set of cases decides iff every AND completion differs from every OR completion somewhere on it (`decides_iff`), so
 enlarging the admitted family inside a set where one AND and one OR completion agree keeps every decision
-(`Decides.mono`), and it is enough to look at such sets (`relSplits_and_compl_iff`).  When neither of two cases decides
-alone, the pair decides iff one root forces both answers and the other root cannot give those two together
-(`decides_pair_iff`).  Both kinds of rival without a single deciding case occur: one on six bits has a deciding pair
-(`Examples.SixBits.no_single_decides`, `Examples.SixBits.pair_decides`), and one on three-valued cells has none
-(`Examples.Sharpness.no_pair_decides`).  Such rivals pass to finer cells: roots pull back along maps of the cells, and a
-set that decides the finer family has an image that decides the coarser one (`rows_pull_back`).  So replacing one of the
-six bits by a disjunction of bits gives a rival without a single deciding case on every larger number of bits
-(`Examples.SixBits.more_bits`), and coding each of the three values by two bits gives one on eight bits that no pair
-decides (`Examples.Sharpness.eight_bits`).  On at most four bits every rival on two cuts with two nonempty blocks each
-has a single deciding case, by the enumeration in `Examples/RivalCensus.lean`, which is a computation and not a Lean
-proof; whether a rival without one exists on five bits is open.
+(`Decides.mono`); the families with both roots are the subfamilies of such sets (`relSplits_and_compl_iff`). When
+neither of two cases decides alone, the pair decides iff one root forces both answers and the other root cannot give
+those two together (`decides_pair_iff`).  Both kinds of rival without a single deciding case occur: one on six bits
+has a deciding pair (`Examples.SixBits.no_single_decides`, `Examples.SixBits.pair_decides`), and one on three-valued
+cells has none (`Examples.Sharpness.no_pair_decides`).  Such rivals pass to finer cells: roots pull back along maps of
+the cells, and a set that decides the finer family has an image that decides the coarser one (`rows_pull_back`).  So
+replacing one of the six bits by a disjunction of bits gives a rival without a single deciding case on every larger
+number of bits (`Examples.SixBits.more_bits`), and coding each of the three values by two bits gives one on eight bits
+that no pair decides (`Examples.Sharpness.eight_bits`).  The wanted statement `single_case_le_five_bits` is that on at
+most five bits every rival on two cuts with two nonempty blocks each has a single deciding case.
 
 On three bits with the second implying the first, `x₁ ∧ (x₂ ∨ x₃)` has an AND root along `1 | 23` and an OR root along
 `2 | 13` (`Examples.Threshold.rival`), with an admitted flip at every coordinate
@@ -43,17 +43,19 @@ variable {ι κ κ' : Type} {X : ι → Type} {P : ι → κ} {Q : ι → κ'} {
 
 /-- The criterion `C` on the admitted `Γ` is a conjunction along `P` and a disjunction along `Q`, with an admitted
 verdict-changing flip at every coordinate.  By `ProductHull.relSplits_iff_hull` the two splittings are the two hull
-tests.  The cuts may coincide, and blocks of `P` and `Q` need not meet.  A cut may also have a single block, along which
-every family splits; results that need two blocks assume them. -/
+tests.  The cuts may coincide or have a single block, along
+which every family splits. -/
 def Rival (P : ι → κ) (Q : ι → κ') (Γ C : Set (∀ i, X i)) : Prop :=
   RelSplits P Γ C ∧ RelSplits Q Γ Cᶜ ∧ ∀ i, Equipped Γ C i
+
+def single_case_le_five_bits : Cascade.Wanted := ⟨∀ n ≤ 5, ∀ (P Q : Fin n → Bool) (Γ C : Set (Fin n → Bool)),
+    P.Surjective → Q.Surjective → Rival P Q Γ C →
+    ∃ x, ∀ C', C' ∩ Γ = C ∩ Γ → ¬ (RelSplits P (Γ ∪ {x}) C' ∧ RelSplits Q (Γ ∪ {x}) C'ᶜ)⟩
 
 theorem equipped_mono (h : Γ ⊆ Γ') (e : C' ∩ Γ = C ∩ Γ) {i : ι} : Equipped Γ C i → Equipped Γ' C' i := by
   rintro ⟨y, hy, hyC, n, hn, hyn, hnC⟩
   exact ⟨y, h hy, (e.symm ▸ ⟨hyC, hy⟩ : y ∈ C' ∩ Γ).1, n, h hn, hyn, fun h' => hnC (e ▸ ⟨h', hn⟩ : n ∈ C ∩ Γ).1⟩
 
-/-- The families with both roots are the subfamilies of the sets where a conjunction `F` along `P` agrees with a
-disjunction `G` along `Q`. -/
 theorem relSplits_and_compl_iff : RelSplits P Γ C ∧ RelSplits Q Γ Cᶜ ↔
     ∃ F G, Splits P F ∧ Splits Q Gᶜ ∧ Γ ⊆ {x | x ∈ F ↔ x ∈ G} ∧ C ∩ Γ = F ∩ Γ := by
   constructor

@@ -3,15 +3,15 @@ import CascadeMemory.Correspondence.Presentations.Transfer
 /-!
 # Transfer for a chosen target repertoire, and native operations between translated ones
 
-After a translated word the target may go on with any operations from a set `Ω` containing the translations.
-Agreement with the translated source run is then a condition on single source operations, for every such `Ω` and
-every observation of the target.  Allowing single letters of the translations already asks more than allowing
-only whole translations.  For the whole repertoire the condition is `HWeakFull`.
+After a translated word the target may go on with any operations from a set `Ω` containing the letters of the
+translations.  Agreement with the translated source run is then a condition on single source operations, for every such
+`Ω` and every observation of the target (`fut_transfer_iff`).  For the whole repertoire the condition is `HWeakFull`.
+Allowing single letters of the translations asks more than allowing only whole translations: in
+`single_letters_ask_more` the source operation is two turns through four positions, `HObs` and `HWeak` hold, and
+`HWeakFull` fails.
 
 Native operations between source operations need, besides, a source state for each native result
-(`exists_interleaved_transfer_iff`).  Such a state can be missing: in `Examples.WeakNotStrong` exchanging the bits of
-the image of `true` hides the visible bit, and every translated state has its hidden bit off.  `HWeakFull` fails in
-that example too.
+(`exists_interleaved_transfer_iff`).  Such a state can be missing (`Examples.WeakNotStrong.swap_no_counterpart`).
 -/
 
 set_option autoImplicit false
@@ -36,8 +36,6 @@ theorem fut_transfer_iff {Ω : Set Op₂} (hΩ : ∀ o, ∀ a ∈ ω o, a ∈ Ω
     rw [runOps_cons, ← ih (act₁ s o) u hu, List.flatMap_cons, runOps_append, ← runOps_append,
       ← h s o _ hwu, runOps_append]
 
-/-- Native operations `ν n` may stand between source operations when the source can be given an operation for
-each of them, up to future equivalence over `Ω`. -/
 theorem exists_interleaved_transfer_iff {N : Type*} (ν : N → Op₂) {Ω : Set Op₂}
     (hΩ : ∀ o, ∀ a ∈ ω o, a ∈ Ω) (hν : ∀ n, ν n ∈ Ω) :
     (∃ g : S₁ → N → S₁, ∀ s (w : List (Op₁ ⊕ N)),
@@ -63,9 +61,6 @@ theorem Examples.WeakNotStrong.swap_no_counterpart :
   revert this
   cases s' <;> decide
 
-/-- The target turns through four positions, one at a time, and the source operation is two turns.  Every target
-operation is a letter of a translation and every target question is translated, yet `HObs` and `HWeak` do not
-give agreement after a further single turn. -/
 theorem single_letters_ask_more :
     let turn : Fin 4 → Unit → Fin 4 := fun t _ => t + 1
     let atOne : Fin 4 → Unit → Bool := fun t _ => decide (t = 1)

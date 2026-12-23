@@ -3,10 +3,11 @@ import CascadeMemory.Inquiry.EvidenceRestriction.StableDescent
 /-!
 # What a common value cannot carry
 
-On `E2` every compatible interface, however fine, leaves both answers open at a reading that settles the
-answer.  No condition on the realized inside values and readings alone decides whether an interface keeps later
-verdicts: only the admitted pairs can.  On `E3` the constant interface already fails with no evidence, so `E3` does not
-isolate the splitting of a component.
+On `E2` every compatible interface leaves both answers open at a reading that settles the
+answer (`E2_field_gap_of_pres1`).  No condition on the realized inside values and readings alone decides whether the
+constant interface keeps later verdicts: the diagonal and the full square realize the same ones
+(`no_range_criterion_for_stableDescent`).  On `E3` the constant interface already fails with no evidence
+(`E3_fails_unrestricted`).
 -/
 
 set_option autoImplicit false
@@ -28,7 +29,6 @@ theorem E2_field_gap_of_pres1 {V : Type*} {I J : Fin 2 → V} (hc : Pres1 E2 I J
     · exact ⟨0, 0, h00, (hc _ _ h00).trans ((hc _ _ h10).symm.trans (hc _ _ h11)), rfl⟩
     · exact ⟨1, 1, h11, hc _ _ h11, rfl⟩
 
-/-- The diagonal and the full square realize the same inside values and readings. -/
 theorem no_range_criterion_for_stableDescent :
     ¬ ∃ C : Set (Fin 2) → Set (Fin 2) → Prop, ∀ R : Fin 2 → Fin 2 → Prop,
       (∀ q : Fin 2 → Fin 2, DescentStable R (fun _ => ()) q) ↔ C {x | ∃ y, R x y} {y | ∃ x, R x y} := by

@@ -6,15 +6,11 @@ import CascadeMemory.Answer.Field.Repricing.JointReports
 # Accounts with equal fields
 
 `HiddenCost`: a parameter that no finite price reveals and an infinite one does, although every explanation wins
-somewhere.  `OwnCost`: a cost that depends on a report's price and is not common to all answers can remove a tie.
-`UnsharedDifference`: two accounts with the same field at all prices, infinite ones included, in which every explanation
-wins somewhere and whose least costs do not differ by an amount common to the answers; so discarding explanations that
-never win (`Field.F_keep`) and cancelling what all answers share (`Field.F_eq_of_common_shift`) does not bring accounts
-with equal fields to one form.
-
-A normal form for accounts with equal fields, which must do more than these two reductions, is not known here.  It has
-to state whether prices are finite or may be infinite, since `HiddenCost` shows that the two domains give different
-equivalences.
+somewhere.  `OwnCost`: adding a report's price to the cost of one answer alone removes the tie at price 1 and leaves
+none (`OwnCost.tie_removed`).  `UnsharedDifference`: two accounts with the same field at all prices, infinite ones
+included, in which every explanation wins somewhere and whose least costs do not differ by an amount common to the
+answers; so neither discarding explanations that never win (`Field.F_keep`) nor an amount common to all answers
+(`Field.F_eq_of_common_shift`) relates them.
 -/
 
 set_option autoImplicit false
@@ -40,7 +36,7 @@ theorem each_wins (k : ℕ) (e : Fin 4) :
 
 theorem mem_F (k : ℕ∞) (w : Fin 2 → ℕ∞) (b : Bool) :
     b ∈ (account k).F w ↔ min k (w 1) ≠ ⊤ ∧ if b then 3 ≤ w 0 else w 0 ≤ 3 := by
-  change (∃ e, (account k).q e = b ∧ (account k).K w e < ⊤ ∧ ∀ f, (account k).K w e ≤ (account k).K w f) ↔ _
+  refine RankedRuns.Field.mem_field_iff_exists.trans ?_
   have h3 : (3 : ℕ∞) < ⊤ := ENat.natCast_lt_top 3
   rw [K_eq]
   generalize w 0 = x, w 1 = y
@@ -61,7 +57,6 @@ end HiddenCost
 def OwnCost.account (D : Finset Unit) : Repricing.Field Unit Bool Bool :=
   ⟨fun e => if e then 1 else 0, fun e => if e then D else {()}, id⟩
 
-/-- Adding the report's price to the cost of `true` alone removes the tie at price 1, and there is none elsewhere. -/
 theorem OwnCost.tie_removed : (∀ w, (account {()}).K w true = (account ∅).K w true + w ()) ∧
     (account ∅).F (fun _ => 1) = Set.univ ∧ ∀ w, (account {()}).F w ≠ Set.univ := by
   refine ⟨fun w => by simp [Field.K, account], Set.eq_univ_of_forall fun b => ?_, fun w h => ?_⟩
@@ -81,8 +76,7 @@ namespace UnsharedDifference
 
 theorem same_field (w : Fin 2 → ℕ∞) : (account {1}).F w = (account {0, 1}).F w := by
   ext b
-  change (∃ e, (account {1}).q e = b ∧ (account {1}).K w e < ⊤ ∧ ∀ f, (account {1}).K w e ≤ (account {1}).K w f) ↔
-    ∃ e, (account {0, 1}).q e = b ∧ (account {0, 1}).K w e < ⊤ ∧ ∀ f, (account {0, 1}).K w e ≤ (account {0, 1}).K w f
+  refine RankedRuns.Field.mem_field_iff_exists.trans (Iff.trans ?_ RankedRuns.Field.mem_field_iff_exists.symm)
   cases b <;> simp [Fin.exists_fin_succ, Fin.forall_fin_succ, account, Field.K] <;>
     generalize w 0 = x, w 1 = y <;> cases x <;> cases y <;> simp <;> norm_cast <;> omega
 

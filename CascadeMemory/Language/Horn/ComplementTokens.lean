@@ -5,10 +5,11 @@ import CascadeMemory.Language.GapCodes.PairCode
 /-!
 # Complement tokens in Horn clauses
 
-A disjunction `a ∨ b` of distinct atoms is not Horn along the positive orientation, but the clause `¬a' ∨ ¬b'` on complement atoms
-is (`horn_nogood`, `horn_either_iff`).  Where no atom holds together with its complement the disjunction gives the clause, and where
-exactly one of each pair holds they are equivalent (`nogood_of_either`, `either_iff_nogood`).  Without that the clause
-does not give the disjunction: they part in a case where none of the four atoms holds (`exists_nogood_not_either`).
+A disjunction `a ∨ b` of distinct atoms is not Horn along the positive orientation, but the clause `¬a' ∨ ¬b'` on
+complement atoms is (`horn_nogood`, `horn_either_iff`).  Where no atom holds together with its complement the
+disjunction gives the clause, and where exactly one of each pair holds they are equivalent (`nogood_of_either`,
+`either_iff_nogood`).  Without that the clause does not give the disjunction: they part in a case where none of the four
+atoms holds (`exists_nogood_not_either`).
 
 Sources report atoms, over an interval family with negative clauses, among them the exclusions `¬a ∨ ¬a'`.  If the
 family is nonempty, exactly the reported atoms hold throughout it (`forall_holds_iff`), and a disjunction holds
@@ -75,7 +76,8 @@ theorem least_mem (hCs : ∀ c ∈ Cs, ∀ l ∈ c, l.sign = false) (hne : (repo
   obtain ⟨J, ⟨⟨-, -, -, hup⟩, hc⟩, hS⟩ := hne
   have le : ∀ r es, (∃ s ∈ S, atom s = (r, es)) → J.holds r es := by
     rintro r es ⟨s, hs, e⟩; simpa [e] using hS s hs
-  refine ⟨⟨⟨rfl, rfl, fun _ _ h => h.elim, fun r es h => hup r es (le r es h)⟩, fun c h => ?_⟩, fun s hs => ⟨s, hs, rfl⟩⟩
+  refine ⟨⟨⟨rfl, rfl, fun _ _ h => h.elim, fun r es h => hup r es (le r es h)⟩, fun c h => ?_⟩,
+    fun s hs => ⟨s, hs, rfl⟩⟩
   obtain ⟨l, hl, hJ⟩ := hc c h
   refine ⟨l, hl, ?_⟩
   simp only [Literal.Holds, hCs c h l hl] at hJ ⊢

@@ -6,17 +6,16 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 Vacuous horizons, unions of blocks, shrinking families, and resolution without refinement.
 
 1. `horizons_of_not_mem`: in a linear order, when `t₀ ∉ W` the horizon set consists of the vacuous horizons `u < t₀`:
-   it is `Iio t₀`, which is nonempty in ℝ.  So a nonempty horizon set does not show that any date is warranted.
-2. `blocks_iff_unions`: the block condition is exactly convexity of `W` on every union of blocks,
-   so it suffices for convexity at every stage of an inquiry whose observations cannot split blocks.
-   It need not be necessary when a block is never reachable alone: in `block_strictly_weaker` the family
-   of both histories has convex `W` and the single block `{true}` does not.  With the trivial cover
-   `{H}` the hypothesis of `ordConnected_of_blocks` *is* its conclusion.
+   it is `Iio t₀`.  In ℝ it is nonempty and has no greatest element (`horizons_empty_W_real`), so a nonempty horizon
+   set does not show that any date is warranted.
+2. `blocks_iff_unions`: the block condition is exactly convexity of `W` on every union of blocks.  Convexity on the
+   whole family is weaker: in `block_strictly_weaker` the family of both histories has convex `W` and the single block
+   `{true}` does not.
 3. `needed_after_shrink`: if a date was already warranted and a report is needed for it later, the report was needed
    before.  This needs only that the family without the report shrinks, as it does when a fact is learned (both families
    are intersected with it); the retained family afterwards is arbitrary.
-4. `resolved_not_refinement`: an observation can resolve every history another resolves (indeed
-   all of them) without refining it, even relative to `Q`: resolution order ≠ refinement order.
+4. `resolved_not_refinement`: an observation can resolve every history another resolves (indeed all of them) while the
+   other does not factor through it, even together with `Q`.
 -/
 
 namespace Cascade.Inquiry.WarrantedDates.Limits
@@ -37,7 +36,6 @@ theorem horizons_of_not_mem [LinearOrder T] (W : Set T) (t₀ : T) (h : t₀ ∉
   · intro hu x hx
     exact absurd (hx.1.trans hx.2) (not_le.mpr hu)
 
-/-- In ℝ, for `W = ∅` and `t₀ = 0`, the horizon set is nonempty and has no greatest element. -/
 theorem horizons_empty_W_real :
     (horizons (∅ : Set ℝ) 0).Nonempty ∧ ¬ ∃ u ∈ horizons (∅ : Set ℝ) 0,
       ∀ v ∈ horizons (∅ : Set ℝ) 0, v ≤ u := by
@@ -68,7 +66,6 @@ theorem needed_after_shrink (HK HKr HK' HKr' : Set Η) (C : Η → T → Prop) {
     (hafter : t ∈ needed HK' HKr' C) : t ∈ needed HK HKr C :=
   ⟨hbefore, fun h => hafter.2 (warranted_anti hshrink C h)⟩
 
-/-- Resolution order is not refinement order, even relative to `Q`. -/
 theorem resolved_not_refinement :
     let Q : Fin 4 → Prop := fun h => h.val < 2
     let O : Fin 4 → ℕ := fun h => h.val / 2

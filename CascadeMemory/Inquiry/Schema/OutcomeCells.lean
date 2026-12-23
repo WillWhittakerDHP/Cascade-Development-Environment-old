@@ -3,16 +3,14 @@ import Mathlib.Data.Set.Defs
 /-!
 # The cell of an observation at an outcome
 
-`cell Γ u o` is the set of cases of `Γ` at which `u` reads `o`; it is empty when `o` is not realized on
-`Γ`.  `Inquiry/Issues/ExperimentOrder.lean` states its issue order of experiments through these
-cells and `Inquiry/Schema/Residual.lean` its relative completion.
+`cell Γ u o` is the set of cases of `Γ` at which `u` reads `o`.
 -/
 
 namespace Cascade.Inquiry.Schema.OutcomeCells
 
 variable {M O₁ : Type}
 
-/-- The cell of `u` at outcome `o` on `Γ` (possibly empty, when `o` is unrealized on `Γ`). -/
+/-- The cell of `u` at outcome `o` on `Γ`, empty when `o` is not realized on `Γ`. -/
 def cell (Γ : Set M) (u : M → O₁) (o : O₁) : Set M := {m | m ∈ Γ ∧ u m = o}
 
 end Cascade.Inquiry.Schema.OutcomeCells

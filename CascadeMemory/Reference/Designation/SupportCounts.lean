@@ -3,9 +3,8 @@ import CascadeMemory.Reference.Designation.AttributionPreservation
 /-!
 # The number of supports does not decide a named withdrawal
 
-One claim of absence, accepted from source `0` alone or from source `1` alone: one supporting source each, and the same
-cases admitted.  Withdrawing source `0` reopens the first and leaves the second.  A summary must keep which sources support
-the claim.
+One claim of absence is accepted from source `0` alone or from source `1` alone: one supporting source each, and the
+same cases admitted.  Withdrawing source `0` reopens the first and leaves the second.
 -/
 
 set_option autoImplicit false

@@ -5,16 +5,21 @@ import CascadeMemory.Organization.CellScope.Completion
 /-!
 # What the listing marker's values say, and the kinds of negative
 
-The exact conditions for `listed`; the value `unclassifiedAlong` is returned only for listing-stable questions, so it is
-always conservative for listing stability, and at the root it over-marks, since `listed` there asks for a class of every
-existing perspective, and one class of any of them already fixes the root atom (`root_placed_of_listed`,
-`constituent_completion_iff`); an unlisted candidate can turn *no* into *yes*.
-In one classification a negative at a class has one of four kinds (`negative_kinds`), and a bearer put in two exclusive
-classes gives no negative at all.  The kinds are not an account of the negatives of a record.  `EntryRecord.spec`, in
-`DecidedEntries.lean`, reads a record under one observation condition and makes every entry other than *yes* a
-non-membership, so an open or conflicting entry falls under the four kinds like a *no*, and so does a *no* that holds under
-that condition only.  The record keeps them apart: `EntryRecord.entriesRead` and `EntryRecord.listed_iff` name the open and
-the conflicting entries, and each entry is indexed by its condition.
+* `cellScope_listed_iff`: the exact conditions for `listed`.
+* `listingStable_of_unclassifiedAlong`: `unclassifiedAlong` is returned only for listing-stable questions.
+* At the root `listed` asks for a class of every existing perspective (`root_placed_of_listed` states one), and one
+  class of any of them already fixes the root atom (`constituent_completion_iff`), so a stable question can be marked
+  (`root_overmarks`).
+* `listing_turns_no_into_yes`: listing an unlisted candidate can turn *no* into *yes*.
+* `negative_kinds`: a negative at a class has exactly one of four kinds, the bearer being unlisted, or listed in no
+  class, or in some class but none of this perspective, or in another class of this perspective.
+* `conflicting_classes`: a listed bearer in two classes gets *yes* at each, and under a constraint making the classes
+  exclusive no interpretation is admissible.
+* `holds_agree_iff_classPred`: when two specifications with the same perspectives and classes agree on an atom at a
+  class blob and a bearer both list.
+
+`EntryRecord.spec`, in `DecidedEntries.lean`, makes every entry other than *yes* a non-membership, so an open or
+conflicting entry falls under the four kinds like a *no*; `EntryRecord.entriesRead` names these entries.
 -/
 
 set_option autoImplicit false
@@ -63,8 +68,6 @@ theorem listingStable_of_unclassifiedAlong {g : List (Nat × List Nat)}
 /-- Two perspectives of one class each, and a listed bearer in the first class only. -/
 def rootSpec : Spec := ⟨2, [0, 1], [10], fun k b => k == 0 && b == 10⟩
 
-/-- Whether `10` is a constituent of the root is *yes* over every listing extension, and both markers, which read every
-perspective at the root, name the second one. -/
 theorem root_overmarks :
     let I : Input := ⟨1, [[some 10]], rootSpec.org, [], [], [], []⟩
     let q : Question := ⟨.denotes (.d 0), .constituent 0 (.d 0)⟩
@@ -82,22 +85,11 @@ theorem root_overmarks :
   · have : relevantKeysC I.toA q = [.constituent 0] := by simp [relevantKeysC, ckeys, q, I, Input.toA]
     unfold cellScopeC gapsC readPerspsC; rw [this]; decide
 
-theorem semanticAnswer_single {b X : Nat} : semanticAnswer ⟨1, [[some b]], S.org, [], [], [], []⟩
-    ⟨.denotes (.d 0), .constituent X (.d 0)⟩ = .determined (open Classical in if S.org.atoms.constituent X b then .yes else .no) := by
-  rw [Organization.Atoms.semanticAnswer_eq]
-  have hex : ∃ W, AdmissibleA S.org.atoms ⟨1, [[some b]], [], [], [], []⟩ W :=
-    ⟨world [some b], world_admissible rfl rfl _ rfl (by simp)⟩
-  split_ifs with h
-  · exact verdict_yes hex fun W hA => by simp [fsemA, Tm.eval, ref0 hA (Nat.one_pos) rfl, h]
-  · exact verdict_no hex fun W hA => by simp [fsemA, Tm.eval, ref0 hA (Nat.one_pos) rfl, h]
-
 theorem constituent_class_iff {k : Nat} (hk : k < S.K) (b : Nat) :
     S.org.atoms.constituent (1 + S.np + k) b ↔ b ∈ S.bs ∧ S.cls k b = true := by
   rw [S.constituent_classBlob_iff (by unfold Spec.classBlobBound; omega), Spec.ClassPred, if_neg (by omega),
     if_neg (by omega), show 1 + S.np + k - 1 - S.np = k by omega]
 
-/-- `listing_invariant` needs its hypothesis that the candidates are listed: over a specification that classifies `13`
-without listing it the verdict is *no*, and over the extension that lists it, *yes*. -/
 theorem listing_turns_no_into_yes : ∃ S S' : Spec, Spec.ListingExtension S S' ∧
     let I : Input := ⟨1, [[some 13]], S.org, [], [], [], []⟩
     (∀ k ∈ relevantKeys I.toA Counterexamples.qGas, k.whole < S.classBlobBound) ∧
@@ -110,8 +102,6 @@ theorem listing_turns_no_into_yes : ∃ S S' : Spec, Spec.ListingExtension S S' 
   · exact (semanticAnswer_single _).trans (congrArg _ (if_pos
       ((constituent_class_iff ⟨1, [0], [10, 13], c⟩ (k := 0) (by decide) 13).2 (by decide))))
 
-/-- A listed bearer in classes `k₁` and `k₂`: each membership question is answered *yes*, and under a constraint making the
-classes exclusive no interpretation is admissible.  A conflicting entry is not a negative. -/
 theorem conflicting_classes {b k₁ k₂ : Nat} (hb : b ∈ S.bs) (h₁ : k₁ < S.K) (h₂ : k₂ < S.K)
     (c₁ : S.cls k₁ b = true) (c₂ : S.cls k₂ b = true) :
     (∀ k ∈ [k₁, k₂], semanticAnswer ⟨1, [[some b]], S.org, [], [], [], []⟩
@@ -122,15 +112,13 @@ theorem conflicting_classes {b k₁ k₂ : Nat} (hb : b ∈ S.bs) (h₁ : k₁ <
   have a₂ := (constituent_class_iff S h₂ b).2 ⟨hb, c₂⟩
   refine ⟨by simp [semanticAnswer_single, a₁, a₂], fun q => ?_⟩
   rw [Organization.Atoms.semanticAnswer_eq]
-  have h (a : Ans) : ¬ PossibleAnsA S.org.atoms ⟨1, [[some b]], [], [], [.not (.and (.constituent (1 + S.np + k₁) (.d 0))
-      (.constituent (1 + S.np + k₂) (.d 0)))], []⟩ q a := by
+  have h (a : Ans) : ¬ PossibleAnsA S.org.atoms ⟨1, [[some b]], [], [],
+      [.not (.and (.constituent (1 + S.np + k₁) (.d 0)) (.constituent (1 + S.np + k₂) (.d 0)))], []⟩ q a := by
     rintro ⟨W, hA, -⟩
     have := hA.cons _ (List.mem_singleton_self _)
     simp [fsemA, Tm.eval, ref0 hA Nat.one_pos rfl, a₁, a₂] at this
   simp [semanticAnswerA, possSemA, Input.toA, h, Verdict.ofPoss]
 
-/-- In the one classification `S`, a negative at class `k` has exactly one of four kinds: the bearer is
-unlisted; listed in no class; in some class but none of `k`'s perspective; in another class of that perspective. -/
 theorem negative_kinds {k : Nat} (hk : k < S.K) (b : Nat) :
     ¬ S.org.atoms.constituent (1 + S.np + k) b ↔ ∃! i : Fin 4,
       ![b ∉ S.bs,
@@ -149,8 +137,6 @@ theorem negative_kinds {k : Nat} (hk : k < S.K) (b : Nat) :
     cases h₃ : S.inPersp (S.ks.getD k 0) b <;> cases h₄ : S.cls k b <;>
     simp_all [ExistsUnique, Fin.exists_fin_succ, Fin.forall_fin_succ]
 
-/-- Over the same perspectives and classes, two specifications agree on an atom at a class blob, at a bearer both list, exactly
-when it is a component atom, which never holds, or they agree on the classification predicate. -/
 theorem holds_agree_iff_classPred {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = S.ks) {k : Key}
     (hk : k.whole < S.classBlobBound) {b : Nat} (hb : b ∈ S.bs) (hb' : b ∈ S'.bs) :
     (S.org.atoms.holds k b ↔ S'.org.atoms.holds k b) ↔

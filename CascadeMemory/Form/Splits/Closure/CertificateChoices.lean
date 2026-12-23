@@ -11,8 +11,7 @@ each chosen set, and coarsening (`relSplits_iff_choice`).
 Such a choice passes to the children of a tree as an assignment of cases: a child of a conjunction must accept
 every success and reject the failures assigned to it, and dually for a disjunction.  Whether a tree of a given shape
 decides `C` on `Γ` is therefore a condition on the sets of coordinates in which a success and a failure differ
-(`GateShape.decides_iff`).  This table of difference sets is fixed by `Γ` and `C`, and determines all relative
-decompositions into conjunctions and disjunctions, including where none of them is canonical.
+(`GateShape.decides_iff`).
 -/
 
 set_option autoImplicit false

@@ -6,18 +6,18 @@ import CascadeMemory.Observation.Recovery.StableGains
 
 For `x' = A x + B u` read through `C` with `u` unknown, the whole output record recovers a linear target of the
 initial state iff the target vanishes on the weakly unobservable subspace (`resolves_unknown_input_iff`).  In finite
-dimension, over a state space with a Hausdorff topology in which addition is continuous, a linear recursive observer driven by the readings alone, the
-current one included, can estimate the current state with error tending to `0` iff zero readings throughout force the
-state to tend to `0` and no input moves the state without moving the next reading (`estimates_necessary`,
-`exists_unknown_input_observer`).  The first condition does not imply the second: a state that is `0` whenever all
-readings are can still have no such observer (`exists_zero_readings_force_zero_no_observer`).
+dimension, over a state space with a Hausdorff topology in which addition is continuous, a linear recursive observer
+driven by the readings alone, the current one included, can estimate the current state with error tending to `0` iff
+zero readings throughout force the state to tend to `0` and no input moves the state without moving the next reading
+(`estimates_necessary`, `exists_unknown_input_observer`).  The first condition does not imply the second: a state that
+is `0` whenever all readings are can still have no such observer (`exists_zero_readings_force_zero_no_observer`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Observation.Recovery.UnknownInputs
 
-open Filter Topology Observers
+open Filter Topology Observers Inquiry.DisturbingTests
 
 variable {K V W U S Y : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   [AddCommGroup U] [Module K U] [AddCommGroup S] [Module K S] [AddCommGroup Y] [Module K Y]
@@ -44,7 +44,8 @@ theorem mem_weaklyUnobservable {A : Module.End K V} {B : U →ₗ[K] V} {C : V �
 theorem resolves_unknown_input_iff (A : Module.End K V) (B : U →ₗ[K] V) (C : V →ₗ[K] W) (F : V →ₗ[K] Y) :
     Resolves Set.univ (fun (p : V × (ℕ → U)) n => C (traj A B p.2 p.1 n)) (fun p => F p.1) ↔
       weaklyUnobservable A B C ≤ LinearMap.ker F := by
-  rw [weaklyUnobservable, Submodule.map_le_iff_le_comap, ← LinearMap.ker_comp, ← LinearCriterion.resolves_univ_iff_ker_le]
+  rw [weaklyUnobservable, Submodule.map_le_iff_le_comap, ← LinearMap.ker_comp,
+    ← LinearCriterion.resolves_univ_iff_ker_le]
   simp only [← trajMap_apply]
   rfl
 
@@ -100,7 +101,8 @@ theorem exists_unknown_input_observer [FiniteDimensional K V] [TopologicalSpace 
     (hB : LinearMap.ker (C ∘ₗ B) ≤ LinearMap.ker B) :
     ∃ (N : Module.End K V) (J E : W →ₗ[K] V), Estimates A B C LinearMap.id N J LinearMap.id E := by
   -- `E` recovers the effect of the input from the next reading
-  obtain ⟨R, hR⟩ := (LinearCriterion.exists_linear_recovery_iff (C ∘ₗ B) B.rangeRestrict).2 (by rwa [LinearMap.ker_rangeRestrict])
+  obtain ⟨R, hR⟩ := (LinearCriterion.exists_linear_recovery_iff (C ∘ₗ B) B.rangeRestrict).2
+    (by rwa [LinearMap.ker_rangeRestrict])
   let E : W →ₗ[K] V := B.range.subtype ∘ₗ R
   have hE : (LinearMap.id - E ∘ₗ C) ∘ₗ B = 0 := LinearMap.ext fun v => by
     have := congrArg Subtype.val (LinearMap.congr_fun hR v)
@@ -132,10 +134,6 @@ theorem exists_zero_readings_force_zero_no_observer :
   · have := (estimates_necessary h).2 (show (1 : ℝ) ∈ _ by simp)
     simp at this
 
-/-- Which targets an observer can estimate without knowing the input: those that vanish on every state reached
-from `0` with zero readings throughout, and tend to `0` along every trajectory with zero readings.
-`estimates_necessary` proves the second condition necessary, and the first for one step;
-`exists_unknown_input_observer` proves sufficiency for the full state. -/
 def functional_unknown_input_observer_iff : Cascade.Wanted :=
   ⟨∀ (n m p q : ℕ) (A : Module.End ℝ (Fin n → ℝ)) (B : (Fin m → ℝ) →ₗ[ℝ] Fin n → ℝ)
     (C : (Fin n → ℝ) →ₗ[ℝ] Fin p → ℝ) (F : (Fin n → ℝ) →ₗ[ℝ] Fin q → ℝ),

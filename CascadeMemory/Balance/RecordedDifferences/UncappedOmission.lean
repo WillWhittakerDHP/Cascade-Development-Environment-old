@@ -6,11 +6,12 @@ import CascadeMemory.Balance.RecordedDifferences.ContributorCounts
 `IsHistory m L U r h s h` puts no cap on the omitted outflow. Such a history exists iff the bands are nonempty and
 `L b - U a ≤ R r a b` for `a < b ≤ m` (`exists_uncapped_iff`); with at least one interval the total omissions then
 fill the interval from the window bound to `U 0 - L m + R r 0 m` (`omitted_uncapped`). A record that fits without
-caps can fail under them, and with caps `k * c i` the surplus of a window over the sum of its `c i`, if that is
-positive, bounds `k` from below. Histories of integer
-data round down to integer histories, one of which has the least omission. Over finitely many admissible records,
-each with a history, the least omission is the least of theirs, and an omission is forced iff each record has a window
-of positive surplus (`isLeast_omitted_family`); one window need not serve for all (`no_common_window`).
+caps can fail under them (`cap_below_forced_omission`), and with caps `k * c i` the surplus of a window over the sum of
+its `c i`, if that sum is positive, bounds `k` from below (`IsHistory.surplus_div_le`). Histories of integer data round
+down to integer histories, one of which has the least omission (`exists_int_history_omitted`). Over finitely many
+admissible records, each with a history, the least omission is the least of theirs, and an omission is forced iff each
+record has a window of positive surplus (`isLeast_omitted_family`); one window need not serve for all
+(`no_common_window`).
 -/
 
 set_option autoImplicit false
@@ -142,10 +143,6 @@ theorem exists_int_history_omitted [FloorRing F] {L U r cap : ℕ → ℤ} (hfea
   rw [cR]
   exact_mod_cast Int.lt_add_one_iff.1 (by exact_mod_cast lt)
 
-/-- A finite nonempty family of admissible records, such as the alignments or calibrations of one account, with `K j`
-the caps allowed to the `j`-th (`{cap}` for given caps, `Set.univ` for unrestricted outflow). If each has a history,
-the least total omission over the family is the least of the window bounds, and a total of 0 is excluded iff every
-record has a window of positive surplus, which may differ from record to record. -/
 theorem isLeast_omitted_family {ι : Type*} {J : Finset ι} (hJ : J.Nonempty) {m : ι → ℕ} {L U r : ι → ℕ → F}
     {K : ι → Set (ℕ → F)} (H : ∀ j ∈ J, ∃ cap ∈ K j, ∃ s h, IsHistory (m j) (L j) (U j) (r j) cap s h) :
     let S := {x | ∃ j ∈ J, ∃ cap ∈ K j, ∃ s h, IsHistory (m j) (L j) (U j) (r j) cap s h ∧ x = R h 0 (m j)}
@@ -178,9 +175,6 @@ theorem cap_below_forced_omission :
     fun ⟨s, h, H⟩ => ?_⟩
   linarith [key _ s h H, (H.step 1 le_rfl le_rfl).2.1]
 
-/-- Two admissible alignments of one record of a tank of capacity 3: the window from 0 to 2 has
-surplus 1 under the first and the window from 1 to 3 under the second, each forces an omission of exactly 1, and no
-window has a positive surplus under both. -/
 theorem no_common_window :
     let r₁ : ℕ → ℚ := fun i => if i = 3 then -3 else 2
     let r₂ : ℕ → ℚ := fun i => if i = 1 then -3 else 2
@@ -242,8 +236,6 @@ theorem fixed_start_located {cap s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap
   norm_num [La, Ua, r] at b0 b1 b3 b4 t1 t2 t3 t4
   refine ⟨?_, ?_, ?_⟩ <;> linarith
 
-/-- With capacity 4, or with 1 less recorded in interval 2, the record fits with nothing omitted: possible repairs.
-With last entry `-4` no outflow makes it fit, whatever the initial level in `[0,3]`. -/
 theorem repairs_and_failure :
     (∃ s : ℕ → ℚ, IsHistory 4 La (fun i => if i = 0 then 1 else 4) r (fun _ => 0) s fun _ => 0) ∧
       (∃ s : ℕ → ℚ, IsHistory 4 La Ua (Function.update r 2 1) (fun _ => 0) s fun _ => 0) ∧

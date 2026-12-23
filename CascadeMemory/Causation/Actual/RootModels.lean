@@ -5,17 +5,9 @@ import CascadeMemory.Causation.Actual.MinimalEdits
 
 The clauses are stated for a structural model given by its solutions under interventions.  In a model with
 finitely many independent roots and one effect variable, a single root is a cause, minimality among sets of variables
-included, exactly when it is an original, updated or modified cause of the effect at the actual values.  So nothing is
-lost there by leaving out the restoring of actual values, contingencies at actual values, contingencies on the effect
-variable, and minimality.  Minimality is automatic for a single variable in every model where setting variables to
+included (AC3), exactly when it is an original, updated or modified cause of the effect at the actual values
+(`flat_singleton_iff`).  Minimality is automatic for a single variable in every model where setting variables to
 their actual values changes nothing (`minimal_singleton_iff`).
-
-Two questions are open.  For which models whose variables have responding descendants do the correspondences of causes
-with minimal edits and with minimal exclusion certificates survive?  They hold with roots only and fail in the barrier
-model (`BarrierPreemption.cause_iff_arrester`, `BarrierPreemption.updatedCause_roots`); a statement needs a condition
-on such models.  And for each departure from this setting (a correlated family, responding descendants, restricted
-interventions, restricted observations), does it only refine the account or change the claim of contribution?  A
-statement needs a notion of contribution against which the two can be told apart.
 -/
 
 set_option autoImplicit false
@@ -92,7 +84,6 @@ def roots (y : ∀ v, Val α v) : ∀ i, α i := fun i => y (some i)
 def Holds (y : ∀ v, Val α v) : Prop := y none
 
 omit [Fintype ι] [∀ i, DecidableEq (α i)] in
-/-- What setting the root `i` to `x` and `W` to `w`, and restoring `Z`, does to the effect variable. -/
 theorem holds_flat (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) (W Z : Finset (Option ι)) (x w : ∀ v, Val α v) :
     let y := flat f a (setTo {some i} x (setTo W w (setTo Z (actual (flat f a)) fun _ => none)))
     (none ∈ W → (Holds y ↔ Holds w)) ∧ (none ∉ W → none ∈ Z → (Holds y ↔ f a)) ∧ (none ∉ W → none ∉ Z →
@@ -119,7 +110,6 @@ theorem flat_setTo_actual (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (W : Fi
     simp only [flat, e]
     unfold setTo; split_ifs <;> rfl
 
-/-- Being minimal among the sets that satisfy the clauses is AC3. -/
 theorem flat_singleton_iff (f : (∀ i, α i) → Prop) (a : ∀ i, α i) (i : ι) :
     (Minimal (Original (flat f a) Holds) {some i} ↔ OriginalCause f a i) ∧
       (Minimal (Updated (flat f a) Holds) {some i} ↔ UpdatedCause f a i) ∧

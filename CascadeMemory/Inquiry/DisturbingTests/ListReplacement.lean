@@ -19,11 +19,10 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans.Model
 variable {X E Y : Type*} (M : Model X E Y) (F : X → Prop)
 
-/-- Two states with the same transcript under every list have the same transcript under every strategy. -/
 theorem run_eq_of_run_preset_eq (t : Tree E Y) {x x' : X} (h : ∀ w, M.run (preset w) x = M.run (preset w) x') :
     M.run t x = M.run t x' := by
   induction t generalizing x x' with
-  | stop => rfl
+  | done => rfl
   | ask e k ih =>
     have he : M.read e x = M.read e x' := by simpa [run, preset] using h [e]
     simp only [run, he]
@@ -34,9 +33,6 @@ def Refines (t t' : Tree E Y) : Prop := ∀ x x', F x → F x' → M.run t x = M
 
 variable {M F}
 
-/-- Tests here are deterministic with known laws and exact readings, and only the tests change the condition: outside
-events are covered only as steps of the list or, dated, as part of the state (`Model.withEvents`). The theorem is about
-what can be settled, not what settling it costs (`Valves.precedence`). -/
 theorem refines_of_greatest {w : List E} (h : ∀ w', M.Refines F (preset w) (preset w')) (t : Tree E Y) :
     M.Refines F (preset w) t :=
   fun x x' hx hx' he => M.run_eq_of_run_preset_eq t fun w' => h w' x x' hx hx' he

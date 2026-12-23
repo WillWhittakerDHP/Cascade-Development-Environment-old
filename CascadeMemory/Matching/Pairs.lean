@@ -1,21 +1,24 @@
 import CascadeMemory.Matching.Assignment
+import CascadeMemory.Organization.Containment.WithdrawnMembership
 
 /-!
-# Matching · what can be said about one pair
+# Matching · possible and necessary pairs
 
-A whole matching of `U` onto `V` is an equivalence `U ≃ V`; those inside `R` are `Allowed R U V`.  An
-investigation may admit fewer than all of them (a further law on whole matchings): `Γ` is any admitted family.
-Relative to `Γ`, a pair `a ↦ b` is **possible** when some admitted matching uses it and **necessary** when
-there is an admitted matching and every one uses it.
+A whole matching of `U` onto `V` is an equivalence `U ≃ V`; those inside `R` are `Allowed R U V`.  `Γ` is any family of
+whole matchings, the admitted ones.  Relative to `Γ`, a pair `a ↦ b` is **possible** when some admitted matching uses it
+and **necessary** when there is an admitted matching and every one uses it.
 
-For the family of all allowed matchings both grades have deletion tests.  Possible: the pair is allowed and
-the selections with `a` and `b` removed can still be matched.  Necessary: a matching exists, and none exists
-once the one edge `a ↦ b` is no longer allowed.  A further law keeps one direction of the first test and
-breaks the other (`remainder_test_fails_under_a_law`).
+For the family of all allowed matchings, a pair is possible exactly when it is allowed and the selections with `a`
+and `b` removed can still be matched (`possible_iff_remainder`), and necessary exactly when a matching exists and none
+exists once the pair `a ↦ b` is no longer allowed (`necessary_iff_deletion`).  For a smaller family of allowed matchings
+a possible pair still passes the remainder test (`Possible.remainder`), and a pair that passes it need not be possible
+(`remainder_test_fails_under_a_law`).  An allowed pair need not be possible (`allowed_not_possible`), nor a possible one
+necessary (`possible_not_necessary`).
 -/
 
 namespace Cascade.Matching
 open _root_.Organization.Lift
+open Organization.Containment (deleteIncidence)
 open Classical
 
 variable {A B : Type} {R : A → B → Prop} {U : Set A} {V : Set B}
@@ -24,7 +27,6 @@ variable (R U V) in
 /-- The whole matchings of `U` onto `V` that use only allowed pairs. -/
 def Allowed : Set (U ≃ V) := {e | ∀ a, R a.1 (e a).1}
 
-/-- **A matching exists exactly when the family of allowed matchings is inhabited.** -/
 theorem matching_iff_allowed_nonempty : Matching R U V ↔ (Allowed R U V).Nonempty :=
   ⟨fun ⟨f, hf, hR⟩ => ⟨Equiv.ofBijective f hf, hR⟩, fun ⟨e, he⟩ => ⟨e, e.bijective, he⟩⟩
 
@@ -32,42 +34,35 @@ theorem matching_iff_allowed_nonempty : Matching R U V ↔ (Allowed R U V).Nonem
 def Possible (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := ∃ e ∈ Γ, e a = b
 
 /-- The pair `a ↦ b` is **necessary** in the admitted family: there is an admitted matching, and every
-admitted matching uses the pair. -/
+admitted matching uses the pair.  In the empty family no pair is necessary. -/
 def Necessary (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := Γ.Nonempty ∧ ∀ e ∈ Γ, e a = b
 
 theorem Necessary.possible {Γ : Set (U ≃ V)} {a : U} {b : V} (h : Necessary Γ a b) : Possible Γ a b :=
   let ⟨⟨e, he⟩, hall⟩ := h; ⟨e, he, hall e he⟩
 
-/-- **The empty family.**  Nothing is possible and nothing is necessary; without the existence clause
-every pair would count as necessary. -/
 theorem empty_family (a : U) (b : V) :
     ¬ Possible (∅ : Set (U ≃ V)) a b ∧ ¬ Necessary (∅ : Set (U ≃ V)) a b ∧
       ∀ e ∈ (∅ : Set (U ≃ V)), e a = b :=
   ⟨fun ⟨_, h, _⟩ => h, fun ⟨⟨_, h⟩, _⟩ => h, fun _ h => absurd h (Set.notMem_empty _)⟩
 
-/-- A possible pair of allowed matchings is an allowed pair. -/
 theorem Possible.allowed {Γ : Set (U ≃ V)} (hΓ : Γ ⊆ Allowed R U V) {a : U} {b : V}
     (h : Possible Γ a b) : R a.1 b.1 :=
   let ⟨e, he, hab⟩ := h; hab ▸ hΓ he a
 
-/-- At most one target is necessary for a source. -/
 theorem Necessary.unique {Γ : Set (U ≃ V)} {a : U} {b b' : V} (h : Necessary Γ a b)
     (h' : Necessary Γ a b') : b = b' :=
   let ⟨⟨e, he⟩, hall⟩ := h; (hall e he).symm.trans (h'.2 e he)
 
-/-- A larger admitted family keeps every possible pair. -/
 theorem Possible.mono {Γ Γ' : Set (U ≃ V)} (h : Γ ⊆ Γ') {a : U} {b : V} (hp : Possible Γ a b) :
     Possible Γ' a b :=
   let ⟨e, he, hab⟩ := hp; ⟨e, h he, hab⟩
 
-/-- A smaller inhabited admitted family keeps every necessary pair. -/
 theorem Necessary.anti {Γ Γ' : Set (U ≃ V)} (h : Γ ⊆ Γ') (hne : Γ.Nonempty) {a : U} {b : V}
     (hn : Necessary Γ' a b) : Necessary Γ a b :=
   ⟨hne, fun e he => hn.2 e (h he)⟩
 
 /-! ## The remainder test for a possible pair -/
 
-/-- Removing a used pair from a matching leaves a matching of the remainders. -/
 theorem matching_remainder_of_mem {e : U ≃ V} (he : e ∈ Allowed R U V) {a : U} {b : V} (hab : e a = b) :
     Matching R (U \ {a.1}) (V \ {b.1}) := by
   have key : ∀ x : U, x.1 ≠ a.1 → (e x).1 ≠ b.1 := fun x hx h =>
@@ -93,7 +88,6 @@ theorem matching_remainder_of_mem {e : U ≃ V} (he : e ∈ Allowed R U V) {a : 
     apply Subtype.ext
     simp
 
-/-- An allowed pair and a matching of the remainders make a matching that uses the pair. -/
 theorem exists_allowed_of_remainder {a : U} {b : V} (hab : R a.1 b.1)
     (h : Matching R (U \ {a.1}) (V \ {b.1})) : ∃ e ∈ Allowed R U V, e a = b := by
   obtain ⟨g, hg, hR⟩ := h
@@ -143,35 +137,25 @@ theorem exists_allowed_of_remainder {a : U} {b : V} (hab : R a.1 b.1)
     rw [hxa, fa]; exact hab
   · rw [fne x hx]; exact hR ⟨x.1, x.2, hx⟩
 
-/-- **The remainder test.**  Among all allowed matchings, the pair `a ↦ b` is possible exactly when it is
-allowed and the selections with `a` and `b` removed can be matched. -/
 theorem possible_iff_remainder (a : U) (b : V) :
     Possible (Allowed R U V) a b ↔ R a.1 b.1 ∧ Matching R (U \ {a.1}) (V \ {b.1}) :=
   ⟨fun ⟨e, he, hab⟩ => ⟨hab ▸ he a, matching_remainder_of_mem he hab⟩,
     fun ⟨hab, h⟩ => exists_allowed_of_remainder hab h⟩
 
-/-- The remainder test on finite selections, in Hall's terms: the pair is allowed, Hall's condition holds
-on the remaining sources, and the remainders have equal size. -/
 theorem possible_iff_hall_remainder (a : U) (b : V) [Fintype ↥(U \ {a.1})] [Fintype ↥(V \ {b.1})] :
     Possible (Allowed R U V) a b ↔ R a.1 b.1 ∧
       (∀ s : Finset ↥(U \ {a.1}), s.card ≤ (nbhd (restr R (U \ {a.1}) (V \ {b.1})) s).card) ∧
       Fintype.card ↥(U \ {a.1}) = Fintype.card ↥(V \ {b.1}) := by
   rw [possible_iff_remainder, matching_iff_hall_card]
 
-/-- **Under any further law the test still refutes.**  If the admitted matchings are all allowed, a pair
-that fails the remainder test is not possible. -/
 theorem Possible.remainder {Γ : Set (U ≃ V)} (hΓ : Γ ⊆ Allowed R U V) {a : U} {b : V}
     (h : Possible Γ a b) : R a.1 b.1 ∧ Matching R (U \ {a.1}) (V \ {b.1}) :=
   (possible_iff_remainder a b).1 (h.mono hΓ)
 
 /-! ## The deletion test for a necessary pair -/
 
-/-- The relation with the one pair `a ↦ b` no longer allowed. -/
-def without (R : A → B → Prop) (a : A) (b : B) : A → B → Prop := fun x y => R x y ∧ ¬ (x = a ∧ y = b)
-
-/-- The matchings allowed without the pair are the allowed matchings that do not use it. -/
 theorem allowed_without (a : U) (b : V) :
-    Allowed (without R a.1 b.1) U V = {e | e ∈ Allowed R U V ∧ e a ≠ b} := by
+    Allowed (deleteIncidence R a.1 b.1) U V = {e | e ∈ Allowed R U V ∧ e a ≠ b} := by
   ext e
   constructor
   · intro h
@@ -181,10 +165,8 @@ theorem allowed_without (a : U) (b : V) :
     have hxa : x = a := Subtype.ext hx
     exact Subtype.ext (hxa ▸ hy)
 
-/-- **The deletion test.**  Among all allowed matchings, the pair `a ↦ b` is necessary exactly when a
-matching exists and none exists once that pair is no longer allowed. -/
 theorem necessary_iff_deletion (a : U) (b : V) :
-    Necessary (Allowed R U V) a b ↔ Matching R U V ∧ ¬ Matching (without R a.1 b.1) U V := by
+    Necessary (Allowed R U V) a b ↔ Matching R U V ∧ ¬ Matching (deleteIncidence R a.1 b.1) U V := by
   rw [matching_iff_allowed_nonempty, matching_iff_allowed_nonempty, allowed_without]
   constructor
   · rintro ⟨hne, hall⟩
@@ -194,11 +176,6 @@ theorem necessary_iff_deletion (a : U) (b : V) :
 
 /-! ## A further law on whole matchings -/
 
-/-- **A further law breaks the remainder test.**  Two sources, two targets, every pair allowed, and the
-one admitted matching is the identity (read on two points as the even permutations; no statement here
-mentions sign).  The pair `true ↦ false`
-passes the remainder test and is not possible; the pair `true ↦ true` is necessary under the law and is not
-necessary among all allowed matchings. -/
 theorem remainder_test_fails_under_a_law :
     let R : Bool → Bool → Prop := fun _ _ => True
     let Γ : Set ((Set.univ : Set Bool) ≃ (Set.univ : Set Bool)) := {Equiv.refl _}
@@ -222,18 +199,12 @@ theorem remainder_test_fails_under_a_law :
     have := (hall e he).symm.trans hab
     exact absurd (congrArg Subtype.val this) (by decide)
 
-/-- **A possible pair need not be necessary.**  Two sources, two targets, every pair allowed: the identity
-uses `true ↦ true` and the exchange does not. -/
 theorem possible_not_necessary :
     let R : Bool → Bool → Prop := fun _ _ => True
     Possible (Allowed R Set.univ Set.univ) ⟨true, trivial⟩ ⟨true, trivial⟩ ∧
       ¬ Necessary (Allowed R Set.univ Set.univ) ⟨true, trivial⟩ ⟨true, trivial⟩ :=
   ⟨⟨Equiv.refl _, fun _ => trivial, rfl⟩, remainder_test_fails_under_a_law.2.2.2.2⟩
 
-/-- **An allowed pair need not be possible.**  Two sources and
-two targets, every pair allowed except `true ↦ true`.  The pair `false ↦ false` is allowed, and a whole
-matching that used it would have to send `true` to `true`; so it is not possible, and the pair
-`false ↦ true` is necessary. -/
 theorem allowed_not_possible :
     let R : Bool → Bool → Prop := fun a b => ¬ (a = true ∧ b = true)
     R false false ∧ ¬ Possible (Allowed R Set.univ Set.univ) ⟨false, trivial⟩ ⟨false, trivial⟩ ∧

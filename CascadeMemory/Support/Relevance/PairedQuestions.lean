@@ -48,7 +48,6 @@ namespace Examples.PairLosesRelevance
 /-- The three readings `(0,0)`, `(0,1)`, `(1,2)`: the second coordinate determines the first. -/
 def readings : Set (Fin 2 → Fin 3) := {![0, 0], ![0, 1], ![1, 2]}
 
-/-- Coordinate `0` is relevant to its own value, and not to the pair of both values. -/
 theorem relevant_not_pair :
     PRelevant readings (fun x => x 0) 0 ∧ ¬ PRelevant readings (fun x => (x 0, x 1)) 0 := by
   have h1 : Determines readings (fun x => (x 0, x 1)) {1} := by simp [Determines, readings]

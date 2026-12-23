@@ -3,12 +3,11 @@ import Mathlib.Data.Option.Basic
 /-!
 # Identity flags linked pair by pair to a partial reference
 
-Handles `h` have a referent `ρ h` or none, and `s h h'` is a flag saying that two handles are one.  The links ask,
-for each pair separately, that sameness of an existing referent raise the flag, that a flag on a referring handle give
+Handles `h` have a referent `ρ h` or none, and `s h h'` is a flag saying that two handles are one.  The links ask, for
+each pair separately, that sameness of an existing referent raise the flag, that a flag on a referring handle give
 sameness of referent, and that flagged handles refer or fail to refer together.  They hold exactly when the flag is
-sameness of referent among the handles that refer, any relation at all among those that do not, and never raised between
-the two.  So transitivity is inherited where there is a referent, and nothing is required where there is none, for
-example when the subject is absent and the description therefore denotes nothing.
+sameness of referent among the handles that refer, any relation at all among those that do not, and never raised
+between the two (`links_iff`).
 -/
 
 set_option autoImplicit false

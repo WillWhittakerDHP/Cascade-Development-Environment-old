@@ -6,19 +6,13 @@ import Mathlib.Computability.NFA
 
 On any collection of families a view updates exactly under a reading exactly when, for any two members with one view,
 each successor compatible with the reading of a state of the first shows the same as some such successor of a state of
-the second (`exists_view_update_iff`).  That state need not have the view of the first, unless the collection contains
-the single states.  For a collection given as a list of families this is checked by comparing the listed pairs.
+the second (`exists_view_update_iff`).
 
-The families reached from one start under words of readings can be exponentially many, and checking them is as hard as
-deciding whether a nondeterministic automaton accepts every word: for an automaton that accepts the empty word and has
-a successor for every state and letter, the view of `endStep` updates exactly on what is reached exactly when all words
-are accepted (`view_update_reached_iff`).  That problem is PSPACE-complete, also for automata of this kind, and space
-polynomial in the number of states suffices here too, since a failure is two words, guessed one reading at a time while
-only the families they reach are kept.  So, unless P = PSPACE, no polynomial test decides exactness on the reached
-families.  The condition on the single states of a closed domain in `Filtering.exists_run_filter_iff` has one, and is
-sufficient.  (The complexity is argued here, not proved.)
+For a nondeterministic automaton that accepts the empty word and has a successor for every state and letter, over a
+nonempty alphabet, the view of `endStep` updates exactly on the families reached from the start exactly when all words
+are accepted (`view_update_reached_iff`).
 
-A closed collection need not be reached from one start: `no_start_reaches_both`.
+A closed collection need not be reached from one start (`no_start_reaches_both`).
 -/
 
 set_option autoImplicit false
@@ -26,6 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Observation.Retention
 
 open Cascade.Family Filtering
+open _root_.Organization.Incidence (exImg)
 
 theorem exists_view_update_iff {M O V : Type} (R : M → M → Prop) (Obs : M → O → Prop) (α : M → V) (y : O)
     (𝓕 : Set (Set M)) :
@@ -50,7 +45,7 @@ theorem no_start_reaches_both : ¬ ∃ (Γ : Set (Fin 4)) (ys ys' : List Unit),
   have key (ys : List Unit) (Γ : Set (Fin 4)) (h : 0 ∈ ys.foldl (fun Γ y => condUpdate sR sObs y Γ) Γ) : ys = [] := by
     rcases List.eq_nil_or_concat ys with rfl | ⟨l, y, rfl⟩
     · rfl
-    · simp [condUpdate, restrict, post, sR] at h
+    · simp [condUpdate, restrict, exImg, sR] at h
   rintro ⟨Γ, ys, ys', h, h'⟩
   obtain rfl := key ys Γ (by simp [h])
   obtain rfl := key ys' Γ (by simp [h'])
@@ -97,7 +92,8 @@ theorem view_update_reached_iff [Nonempty A] (h0 : [] ∈ N.accepts) (hN : ∀ q
     · rintro ⟨p, hp, hr⟩
       obtain ⟨c, hc⟩ := (h.2 p).2 hp
       exact ⟨a, ⟨_, hc, hr⟩, rfl⟩
-  have last {Γ T} (h : P Γ T) : false ∈ Option.isSome '' condUpdate (endStep N) endObs none Γ ↔ ∃ q ∈ T, q ∈ N.accept := by
+  have last {Γ T} (h : P Γ T) : false ∈ Option.isSome '' condUpdate (endStep N) endObs none Γ ↔
+      ∃ q ∈ T, q ∈ N.accept := by
     constructor
     · rintro ⟨_ | _, ⟨⟨_ | ⟨p, c⟩, hm, hr⟩, ho⟩, e⟩
       exacts [hr.elim, ⟨p, (h.2 p).1 ⟨c, hm⟩, hr⟩, by simp at e, by simp at e]
