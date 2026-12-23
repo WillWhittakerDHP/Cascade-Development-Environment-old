@@ -6,6 +6,9 @@ No instrument changes what it computes, but for one: which families a draw leave
 
 - **`bank add`: `developed_for`** may be a list of declarations or claim records. A draw naming any of them leaves the
   case's family out, as it does for `claim_record`. A text recorded there before still matches nothing.
+- **Everyday bank commands** (`bank/everyday.py`) send what the server takes: `--use` for `note`, a named problem for `flag`,
+  `--question` and `--answer` for `amend`, `--commission` throughout, `--developed-for` for `add`, no `--purpose`. A local
+  working directory takes the same, so neither keeps remarks, and a word that belongs to no option is refused.
 - **Removed:** commission returns, critiques and investigation packets kept beside the instruments.
 - **The conjectural example trace** (`T-CL03-INV-HIST-SUFF`) is synthetic: it shows the form and claims nothing.
 - **The manuals and the index** describe the instruments as they are, without the investigations they came from.

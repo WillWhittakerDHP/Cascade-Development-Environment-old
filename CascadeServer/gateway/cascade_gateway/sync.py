@@ -171,7 +171,7 @@ async def apply(principal, ws, plan, b):
             raise
         (PLANS / f"{ws}.json").unlink(missing_ok=True)
         await asyncio.to_thread(C.git, ws, "update-ref", "refs/remotes/origin/main", p["target"])
-        await asyncio.to_thread(C.trim, ws)
+        await asyncio.to_thread(_trim, ws)
         return {**done, "job": rec["job"], "was": head, "commit": (await asyncio.to_thread(C.git, ws, "rev-parse", "HEAD")).strip(),
                 "next": "The merge is in the workspace alone; workspace_publish sends it."}
     finally:
@@ -184,6 +184,18 @@ def _merge(ws, who, head, pin, target, message):
     tree = C.git(ws, "merge-tree", "--write-tree", "--no-messages", f"--merge-base={pin}", head, target).split()[0]
     made = C.git(ws, *who, "commit-tree", tree, "-p", head, "-p", target, "-F", "-", input=message + "\n").strip()
     C.git(ws, "reset", "-q", "--hard", made)
+
+
+def _trim(ws):
+    """The merge is made and checked; a store that cannot be cut now is cut at the next chance, and is no failure of it."""
+    try:
+        C.trim(ws)
+    except Exception as e:  # noqa: BLE001
+        print(f"{ws}: its store is not cut after a merge ({type(e).__name__})", flush=True)
+        try:
+            C._mark(ws, cut_owed=True)
+        except Exception as again:  # noqa: BLE001 — a full disk, say: the next merge or step 76 cuts it
+            print(f"{ws}: nor is that recorded ({type(again).__name__})", flush=True)
 
 
 def _put_back(ws, head):

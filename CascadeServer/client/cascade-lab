@@ -7,7 +7,7 @@ issued participant: --commission B3-A14 --participant critic-2, or CASCADE_COMMI
 (participant default: lead).
 
   cascade-lab status
-  cascade-lab ws create NAME [--base main] [--branch B] [--release 1.0.0] [--build B] [--purpose TEXT]
+  cascade-lab ws create NAME [--base main] [--branch B] [--release 1.0.0] [--build B]
   cascade-lab ws list | ws retire NAME
   cascade-lab ls NAME [DIR] | cat NAME PATH | put NAME PATH [LOCAL_FILE|-]
   cascade-lab check NAME FILE... [--connected]          fresh elaboration + admission audit
@@ -16,8 +16,8 @@ issued participant: --commission B3-A14 --participant critic-2, or CASCADE_COMMI
   cascade-lab decl QUERY [--build B] [--limit N]
   cascade-lab lab NAME ARGS...                           CascadeLab instrument, e.g. lab NAME capabilities
   cascade-lab py NAME SCRIPT.py [ARGS...] | lake NAME build|env|query ...
-  cascade-lab publish NAME -m MESSAGE [--no-push] | sync NAME | cancel JOB
-  cascade-lab bank draw --families 5 --commission C --participant P --purpose TEXT [--request-id ID]
+  cascade-lab publish NAME [--no-push] | sync NAME | cancel JOB
+  cascade-lab bank draw --families 5 --commission C --participant P [--request-id ID]
                         [--role R] [--kind evaluation|discovery] [--claim TEXT] [--question Q ...] [--out FILE]
                         [--casebook ID]
   cascade-lab bank catalogue | bank status | bank close BATCH OUTCOME [PARTICIPANT]
@@ -69,7 +69,7 @@ def main(a):
     elif c == "ws" and r[:1] == ["create"]:
         rest = r[1:]
         res = call("ws_create", base=opt(rest, "--base", "main"), branch=opt(rest, "--branch"),
-                   release=opt(rest, "--release"), build=opt(rest, "--build"), purpose=opt(rest, "--purpose", ""),
+                   release=opt(rest, "--release"), build=opt(rest, "--build"),
                    workspace=rest[0], **bind)
     elif c == "ws" and r[:1] == ["list"]: res = call("ws_list")
     elif c == "ws" and r[:1] == ["retire"]: res = call("ws_retire", workspace=r[1], **bind)
@@ -93,7 +93,7 @@ def main(a):
     elif c == "py": res = call("python", workspace=r[0], script=r[1], args=r[2:])
     elif c == "lake": res = call("lake", workspace=r[0], args=r[1:])
     elif c == "publish":
-        np = flag(r, "--no-push"); m = opt(r, "-m"); res = call("publish", workspace=r[0], message=m, push=not np, **bind)
+        np = flag(r, "--no-push"); res = call("publish", workspace=r[0], push=not np, **bind)
     elif c == "sync": res = call("sync", workspace=r[0], **bind)
     elif c == "cancel": res = call("job_cancel", job=r[0])
     elif c == "bank" and r[:1] == ["draw"]:
@@ -103,7 +103,7 @@ def main(a):
         print(json.dumps({"request_id": rid, "note": "re-run with --request-id to retry safely"}), file=sys.stderr)
         res = call("bank_draw", request_id=rid, families=int(opt(rest, "--families", "5")),
                    **bind,
-                   purpose=opt(rest, "--purpose"), role=opt(rest, "--role", "investigator"),
+                   role=opt(rest, "--role", "investigator"),
                    kind=opt(rest, "--kind", "evaluation"), claim=opt(rest, "--claim"),
                    questions=opt(rest, "--question", many=True) or None, casebook=opt(rest, "--casebook"))
         if out and res.get("ok"):

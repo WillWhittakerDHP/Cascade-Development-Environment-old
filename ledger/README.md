@@ -7,22 +7,25 @@ The original Gen 9 sampler is available in [CascadeLab](../CascadeLab/INPUTS/ban
 The case bank is a living collection on the research server. It keeps each case's ID, family, original wording, corrections and exposure. `cascadelab bank` lists everything a session needs:
 
 ```sh
-cascadelab bank draw families 5            # independent family draw: reader packet + provenance
-cascadelab bank open ID --reason "…"       # a known case, for a regression, rereading or comparison
+cascadelab bank draw families 5 --commission C   # independent family draw: reader packet + provenance
+cascadelab bank open ID --commission C --reason rereading   # a known case, for a regression, rereading or comparison
 cascadelab bank add                        # the authoring brief; `bank add case.json` saves a case
-cascadelab bank note ID --commission C --purpose "…"   # a use that happened elsewhere
-cascadelab bank flag ID "…"  ·  bank retire ID --reason "…"  ·  bank exposure [ID …]  ·  bank status
+cascadelab bank note ID --commission C --use teaching   # a use that happened elsewhere
+cascadelab bank flag ID wording  ·  bank retire ID --reason duplicate  ·  bank exposure [ID …]  ·  bank status
 ```
 
 The reference shelf and sealed claims:
 
 ```sh
-cascadelab bank find "topic words" --commission C --purpose "…"   # cases to think with (IDs + one-line descriptions)
-cascadelab bank open ID --commission C --reason "…"                # a commission is required
+cascadelab bank find "topic words" --commission C   # cases to think with (IDs + one-line descriptions)
+cascadelab bank open ID --commission C --reason comparison         # a commission is required
 cascadelab bank seal --commission C --claim "…"                    # the bank keeps the claim; prints a seal_id
 cascadelab bank draw families 5 --commission C --seal SEAL_ID      # a draw tied to the seal (no --claim)
-cascadelab bank answers REQUEST_ID answers.json  ·  bank unseal SEAL_ID REQUEST_ID  ·  bank amend REQUEST_ID "…"
+cascadelab bank answers REQUEST_ID answers.json --commission C  ·  bank unseal SEAL_ID REQUEST_ID --commission C
+cascadelab bank amend REQUEST_ID --question Q --answer A --commission C      # a corrected answer beside the registered one
 ```
+
+On the server each of these but `exposure`, `status` and the brief names its commission (`--commission`, or `CASCADE_COMMISSION`) and a participant issued in it (`--participant`, or `CASCADE_PARTICIPANT`). Reasons, uses and problems are words from fixed lists, and a reference is one identifier. A local working directory takes the same words.
 
 Looking at a family for reference, by opening it or seeing it in a `find` result, excludes it from evaluation draws only for the participant who looked, and only within that commission. In any other commission it can again be drawn for anyone, including that participant. The ledger keeps the opening permanently. Drawing a family marks it as used rather than spending it: it is excluded from later draws in the same line of work (the commission, those it continues and those that continue it), from later draws for the same claim record, and from every draw while its own draw is open. Other lines of work can draw it again once that draw is closed, and their provenance lists it as drawn earlier. Outside uses, readings with no commission and authoring exclude nothing by themselves (see the authoring exclusions below). `find` searches only families in no open draw and not recorded as reserved. A sealed claim is released only after the blind answers for every draw tied to it are registered, and the ledger shows that order.
 

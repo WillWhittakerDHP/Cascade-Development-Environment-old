@@ -454,18 +454,8 @@ def add(body):
 
 
 def brief():
-    """The Lab's authoring brief, for the fields a case has here."""
-    b = LV.brief()["brief"]
-    for a, c in BRIEF_EDITS:
-        i, j = b.find(a), b.find(c)
-        if i < 0 or j <= i:
-            raise Bad("the authoring brief of this CascadeLab is not the one this service knows")
-        b = b[:i] + b[j:]
-    return {"brief": b.replace('(optional)\n   "notes"', '(optional)')}
-
-
-# passages left out: each from the first text up to the second
-BRIEF_EDITS = (('   "notes": "...", or any other', "\nDomain vocabulary."), (' or {"<casebook>"', "\n  developed_for"))
+    """The Lab's authoring brief."""
+    return LV.brief()
 
 
 def open_(body):

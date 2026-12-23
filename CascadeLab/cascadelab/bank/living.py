@@ -55,8 +55,7 @@ Save it by giving the same command a JSON case (file or stdin):
                   retrieved; for a constructed case, 'none (constructed)' and any background consulted>",
    "shares_with": "<short label>",      the same label on every case that rests on one source or one physical
                                         subject (e.g. "ul-test-house-2012"): a draw that takes several such
-                                        families says to weigh them as one                  (optional)
-   "notes": "...", or any other field you need — fields are optional and need not exist on other cases}
+                                        families says to weigh them as one                  (optional)}
 
 Domain vocabulary. House trades: structure, plumbing, finished-surfaces, appliances, HVAC, drainage,
 ventilation, thermal-envelope, combustion, roofing, fire, electrical, condensation, exteriors, landscaping,
@@ -70,7 +69,7 @@ observers). Another value is accepted but reported back, since draws spread by d
 trades. Give "setting" only where that would be wrong (a house trade outside a house, say).
 
 Alongside the case (not inside it) you may give:
-  casebooks      the casebooks it belongs to: ["measurement-and-inquiry"] or {"<casebook>": "<why it belongs>"}
+  casebooks      the casebooks it belongs to: ["measurement-and-inquiry"]
   developed_for  if the case was written while developing a claim, the declarations the claim is about, by name (or
                  the claim's record id): ["Cascade.Some.name"]. Kept in the ledger, not shown to readers: a family
                  with such a case is never drawn as independent evidence for that claim, nor by you in this commission.

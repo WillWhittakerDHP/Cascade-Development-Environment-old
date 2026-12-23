@@ -2,6 +2,7 @@
 live workspace keeps its own commits and changed files.
     python3 CascadeServer/tests/present_stores_test.py
 """
+import asyncio
 import json
 import os
 import subprocess
@@ -136,8 +137,27 @@ C.ADMISSION.running.clear()
 for p in (STATE / "git/busy.git/objects").rglob("*"):
     if p.is_file():
         os.utime(p, (old, old))
-C.cut_if_owed("busy")
-ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next chance it is cut")
+# the gateway starts: a job of the one before it may still run, and what is owed is tried once, in the background
+put(C.ADMISSION.FILE, {"jobs": [{"job": "j2", "workspace": "busy", "state": "running"}]})
+active.write_text("#!/bin/sh\n[ \"$1\" = cascade-job-j2.service ]\n")
+C.ADMISSION.start_publishing()
+C.cut_all_owed()
+ok(at("cat-file", "-e", first) and json.loads(C.ADMISSION.FILE.read_text())["jobs"] == [], "a gateway that has just started knows of a job left by the last one, and leaves its workspace whole")
+active.write_text("#!/bin/sh\nexit 1\n")
+from cascade_gateway import app as A  # noqa: E402
+
+
+async def start():
+    put(C.ADMISSION.FILE, {"jobs": []})
+    async with A._lifespan(None):
+        for _ in range(100):
+            if "cut_owed" not in C.get_ws("busy"):
+                return
+            await asyncio.sleep(0.1)
+
+
+asyncio.run(start())
+ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next start, that job ended, it is cut")
 subprocess.run(["git", f"--git-dir={STATE / 'git/broken.git'}", "hash-object", "-w", str(src / "A.lean")], check=True, capture_output=True)
 code, r = run("workspaces", "--apply")
 ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(), "one that was mended is cut, and served again", r)
@@ -156,5 +176,27 @@ was = bridge.read_bytes()
 code, r = run("library", "--root", str(lib), "--apply")
 ok(code == 0 and MARK not in everything(lib) and bridge.read_bytes() == was, "sources and cards lose their remarks; a bridge, which a verdict is pinned to, is untouched", r)
 ok(json.loads((lib / "records/source/SRC-0001.json").read_text()) == {"id": "SRC-0001", "type": "source", "title": "T"}, "the source is described as before")
+# RECOVERY.md's way to mend a store that lacks a commit its `shallow` file names
+gd = STATE / "git/one.git"
+base_ = (gd / "shallow").read_text().split()[0]
+packs = [(gd / "objects/pack" / p.name, p.read_bytes()) for p in (gd / "objects/pack").glob("*.pack")]
+for p in list((gd / "objects/pack").iterdir()):
+    p.unlink()
+for _, b in packs:
+    subprocess.run(["git", f"--git-dir={gd}", "unpack-objects", "-q"], input=b, check=True)
+(gd / "objects" / base_[:2] / base_[2:]).unlink()
+code, r = run("workspaces", "--apply")
+ok(r["Git stores that cannot be read"] == ["one (GatewayError)"], "a store without the commit it starts from is not readable", r)
+G = lambda *a: subprocess.run(["git", *a], cwd=gd, capture_output=True, text=True)  # noqa: E731
+mirror = str(T / "shared/mirror/repo.git")
+ok("unshallow" in G("fetch", "--unshallow", mirror, "main").stderr, "git stops at `unshallow` there")
+(gd / "shallow").rename(gd / "shallow.aside")
+f = G("fetch", "--refetch", mirror, "main")
+ok(f.returncode == 0 and G("rev-list", "--objects", "--quiet", "--all", "HEAD").returncode == 0, "with `shallow` aside, --refetch makes it whole", f.stderr)
+(gd / "shallow.aside").unlink()
+code, r = run("workspaces", "--apply")
+ok(code == 0 and not r["Git stores that cannot be read"] and (gd / "shallow").exists() and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own,
+   "and it is cut and served again, its own commit in place", r)
+
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(bool(failed))

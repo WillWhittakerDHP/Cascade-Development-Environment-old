@@ -139,7 +139,7 @@ that anything was tested (freshness comes from receipts).
 - bound: N open-tuple allowance (default 16); Python cap 2^20 members
 - lean_boundary: --kernel: theorem `q.verdict family.denote = v` proved by decide +kernel on the reply and Cascade.askWith_sound_relational; axioms printed; sorryAx = failure; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface
 - limits: polar questions of the relational setting only; entries: askWith (policy with the spec allowance), ask (Cascade.ask, default policy, allowance must be 16), setting; `lean.relational.kernel_snippet` gives the kernel pattern for hand-written files
-- source: `CascadeLab/cascadelab/lean/relational.py` · digest `225607588b093c0f` (20 files)
+- source: `CascadeLab/cascadelab/lean/relational.py` · digest `b5b60fa6ac96b4da` (20 files)
 - trust: Lean certifies each result, not the instrument: with `--kernel` every verdict is a kernel-checked theorem `q.verdict family.denote = v` (via `decide +kernel` and `Cascade.askWith_sound_relational`, axioms listed, `sorryAx` a failure); the enumeration beside it is an independent algorithm on the same representation, so an encoding error is shared, and whether the spec encodes the intended record is the user's claim.
 - cites: `LEAN/Cascade/Answer/RelationalQuestion.lean`, `LEAN/Cascade/Ask.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Language/Basic.lean`, `LEAN/Cascade/Language/Table.lean`; declarations `Cascade.askWith`, `Cascade.askWith_sound_relational`, `Cascade.Answer.RelationalAsk`, `Cascade.Language.Question.verdict`, `Cascade.Language.Listed.family`
 
@@ -156,7 +156,7 @@ that anything was tested (freshness comes from receipts).
 - bound: small specs: ≤3 relations of arity ≤2, ≤3 elements per sort, ≤6 open tuples; one Lean file per run
 - lean_boundary: N's compiled `Cascade.askWith` evaluated by `#eval` (no kernel check: use `relational --kernel` on a spec of interest); on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`
 - limits: sampled bounded specs only; shared encoding; does not compare witnesses, routes or refusal reasons beyond `invalid`; a refusal other than `invalid` is counted by kind, not compared, on a typed spec, and is a validation disagreement on an ill-typed one; the generator never reaches the implication route or an outright decline, so agreement says nothing about those paths (research note 2026-12-06), and `--plant` is guaranteed only on a seed N answers or refuses `invalid`
-- source: `CascadeLab/cascadelab/relational_fuzz.py` · digest `b6b41fdbb4beb410` (22 files)
+- source: `CascadeLab/cascadelab/relational_fuzz.py` · digest `3c1bb6bcc06cd8c4` (22 files)
 - trust: A seeded generator feeding a comparison of N's compiled `Cascade.askWith` relational reply with `relational-enum` (an independent algorithm on the same representation): agreement is evidence on the sampled bounded specs only, shares the spec encoding, and compares outcome and possible-set (and N's `invalid` refusal against `well_typed`), not witnesses or routes. The adverse control (`--plant`) shows a wrong expectation is reported.
 - cites: `LEAN/Cascade/Ask.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Answer/Relational.lean`, `LEAN/Cascade/Answer/RelationalQuestion.lean`, `LEAN/Cascade/Language/Basic.lean`, `LEAN/Cascade/Language/Table.lean`; declarations `Cascade.askWith`, `Cascade.Answer.RelationalAsk`, `Cascade.Answer.validateRelational`, `Cascade.Answer.RelationalFamily.denote`, `Cascade.Language.Question.verdict`, `Cascade.Language.Listed.family`
 
@@ -258,7 +258,7 @@ that anything was tested (freshness comes from receipts).
 - bound: 2^(possible rows) situations; use --budget to stop early (reported as stopped, never as an obstruction)
 - lean_boundary: none
 - limits: sets of rows only (no bags); custom reads run in-process and are not confined; keep refuses protected case-bank material by its markers only
-- source: `CascadeLab/cascadelab/toybox.py` · digest `5767c2ffd8f1306e` (26 files)
+- source: `CascadeLab/cascadelab/toybox.py` · digest `6cc4f182e35f7c09` (26 files)
 - trust: Exhaustive enumeration of every subset of a small declared set of rows (or a stated budget, reported as stopped); determinations and alternatives hold only within that declared domain and for the evidence and targets as written, which are the investigator's claims. Keeping copies inputs and results verbatim under a digest; it interprets nothing.
 - cites: none (relies on no Cascade module)
 
@@ -275,7 +275,7 @@ that anything was tested (freshness comes from receipts).
 - bound: one process per alternative per workload; wall-clock timeout per run (default 60 s, reported as stopped)
 - lean_boundary: grounds are checked with `cascadelab lean` (kernel-checked, axioms verified) and recorded against the build; they prove facts about Lean models, not the executable alternatives
 - limits: alternatives are not confined beyond the process boundary and the server's job sandbox; search budgets are honoured by the alternatives themselves; costs are observations, not bounds; workloads are recorded inputs, never case-bank draws
-- source: `CascadeLab/cascadelab/trial.py` · digest `e7b7d5cbb309a80c` (30 files)
+- source: `CascadeLab/cascadelab/trial.py` · digest `3cef2b1eee199cdb` (30 files)
 - trust: Judges each alternative against an explicit finite reference (an independent method on a different representation) or a caller-supplied check, on the recorded workloads only; a verdict is reported as current only while the digests of the demand, alternative, reference, workload and check it was made with match the current files. Lean grounds are about models of an alternative and do not verify its code.
 - cites: none (relies on no Cascade module)
 
@@ -292,7 +292,7 @@ that anything was tested (freshness comes from receipts).
 - bound: timeout
 - lean_boundary: elaboration/kernel of the given file
 - limits: -
-- source: `CascadeLab/cascadelab/lean/client.py` · digest `bcce86a66b1fd509` (20 files)
+- source: `CascadeLab/cascadelab/lean/client.py` · digest `ac3f4ac677761431` (20 files)
 - trust: Runs a given Lean file against the foundation; trust is that of Lean's elaboration and kernel for that file, with axioms read by a separate Lab-controlled check (axioms the file prints are ignored).
 - cites: none (relies on no Cascade module)
 
@@ -357,14 +357,14 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: the original sampler does every selection and opening; labels never say fresh/unseen; added cases travel with protected artifacts in snapshots; branches that add cases are not reconciled
-- source: `CascadeLab/cascadelab/bank/living.py` · digest `c1093b0547e4daa9` (14 files)
+- source: `CascadeLab/cascadelab/bank/living.py` · digest `e5607ef2682e0642` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
 
 ## [case bank] Reference shelf: find cases to think with; scoped reference exposure
 - id: `bank-shelf`
-- entry: `cascadelab bank find "TOPIC" --commission C --purpose TEXT · bank open ID --commission C --reason TEXT`
-- example: `(unset CASCADE_LAB_URL CASCADE_LAB_TOKEN; D=$(mktemp -d) && cascadelab bank init-synthetic $D/wd >/dev/null && CASCADELAB_BANK_WD=$D/wd cascadelab bank find synthetic situation --commission DEMO --purpose demo --limit 2)`  → output contains `"excluded_from"`
+- entry: `cascadelab bank find "TOPIC" --commission C · bank open ID --commission C --reason REASON`
+- example: `(unset CASCADE_LAB_URL CASCADE_LAB_TOKEN; D=$(mktemp -d) && cascadelab bank init-synthetic $D/wd >/dev/null && CASCADELAB_BANK_WD=$D/wd cascadelab bank find synthetic situation --commission DEMO --limit 2)`  → output contains `"excluded_from"`
 - needs: python
 - inputs: a bank working directory or the research server
 - outputs: case IDs + one-line descriptions (recorded); openings excluded only for the participant in the commission
@@ -373,13 +373,13 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: searches only families in no unclosed draw and not recorded as reserved; results count as looked at (excluded for that participant in that commission); 1.1.0 openings are scoped the same way (1.2.1); authoring and outside uses are noted and exclude nothing
-- source: `CascadeLab/cascadelab/bank/shelf.py` · digest `c1093b0547e4daa9` (14 files)
+- source: `CascadeLab/cascadelab/bank/shelf.py` · digest `e5607ef2682e0642` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
 
 ## [case bank] Sealed claims: blind answers before the claim
 - id: `bank-sealed`
-- entry: `cascadelab bank seal --commission C --claim TEXT · draw … --seal SEAL_ID · answers RID FILE · unseal SEAL_ID RID · amend RID NOTE`
+- entry: `cascadelab bank seal --commission C --claim TEXT · draw … --seal SEAL_ID · answers RID FILE · unseal SEAL_ID RID · amend RID --question Q --answer A`
 - example: `(unset CASCADE_LAB_URL CASCADE_LAB_TOKEN; D=$(mktemp -d) && cascadelab bank init-synthetic $D/wd >/dev/null && CASCADELAB_BANK_WD=$D/wd cascadelab bank seal --commission DEMO --claim 'a frozen claim')`  → output contains `"seal_id"`
 - needs: python
 - inputs: a bank working directory or the research server
@@ -389,7 +389,7 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: participant IDs are declarations, not authentication; a claim sealed in an isolated branch is unsealed in that branch (reconciliation does not carry protected claim files)
-- source: `CascadeLab/cascadelab/bank/sealed.py` · digest `c1093b0547e4daa9` (14 files)
+- source: `CascadeLab/cascadelab/bank/sealed.py` · digest `e5607ef2682e0642` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
 
@@ -454,7 +454,7 @@ that anything was tested (freshness comes from receipts).
 - bound: build ≈ 2 min; lookups < 2 s
 - lean_boundary: references read from compiled terms (direct, not transitive; not an axiom audit)
 - limits: a string hit is a lead, an import is not inheritance, a miss is not absence; stale indexes refused; same-name declarations of different assemblies reported as CONFLICT, never merged
-- source: `CascadeLab/cascadelab/directory/build.py` · digest `e7f5f75dee40918f` (14 files)
+- source: `CascadeLab/cascadelab/directory/build.py` · digest `bc53201f9fa7eeae` (14 files)
 - trust: Declarations come from the foundation's own `DeclMap` script run on verified bytes; the Lab's reference tracing is an independent implementation of the same extraction, cross-checked against `DeclMap` with no disagreements, and references are direct, not transitive (not an axiom audit).
 - cites: `LEAN/scripts/DeclMap.lean`, `LEAN/META/modules.toml`
 
@@ -488,7 +488,7 @@ that anything was tested (freshness comes from receipts).
 - bound: whole 1.0.1 library ≈ 1 min (6,639 candidate pairs); named pairs only ≈ 5 s
 - lean_boundary: the compiled terms of the build (`Expr` equality after renaming; `Meta.isDefEq` at default transparency)
 - limits: candidates are same-kind declarations with equal compiled-type hashes, plus named pairs: statements equal only up to unfolding or binder order are found only when named; groups over --max-group are listed, not paired; a statement match says nothing about which proof is better or whether two names mean one concept
-- source: `CascadeLab/cascadelab/directory/duplicates.py` · digest `a12c680fd77029d8` (15 files)
+- source: `CascadeLab/cascadelab/directory/duplicates.py` · digest `d53dccf396b751ca` (15 files)
 - trust: Each pair is decided in Lean against the compiled build, never by hash: exact = alpha-equal after renaming every constant under each declaration's own name (its auxiliaries and namespace members), each checked recursively; verified = `isDefEq` within a heartbeat budget; heuristic = exact only under a renaming the investigator named, reported apart. Tiers are never merged, `undecided` is not `different`, and the Audit controls are reported apart. A duplicate is a lead for mathematical judgment, not a recommendation.
 - cites: none (relies on no Cascade module)
 
@@ -505,7 +505,7 @@ that anything was tested (freshness comes from receipts).
 - bound: one Lean run per call (≈15 s on 1.0.1, the library imported once; several comparisons share it)
 - lean_boundary: compiled terms of the build and the candidate; `Meta.isDefEq` at default transparency within a budget; `collectAxioms`; Cascade's `Audit.reach`
 - limits: Mode A only: the candidate sits beside the original, so imports, circularity and downstream effects of a replacement are predicted, not verified; the comparison run imports every library module and Audit and pastes the candidate's body after them, so it can elaborate differently from the standalone check, and a top-level `open` or `set_option` in the file carries into the Lab's helpers; isDefEq is incomplete (equal recursive definitions with different auxiliaries need a proved equality); `#eval` agreement is not checked; cost lemmas are found by name, among the listed downstream users only; 'may lose' an axiom cannot be predicted; downstream axioms are checked up to --downstream-limit (the total is always given); references outside the foundation's index (Mathlib, core, the candidate file) are listed as not located
-- source: `CascadeLab/cascadelab/directory/compare.py` · digest `fbf0ebcb5e704a25` (18 files)
+- source: `CascadeLab/cascadelab/directory/compare.py` · digest `431748504c0ee254` (18 files)
 - trust: Mechanical comparisons in Lean against the compiled build, each labelled by how it is known. ESTABLISHED: elaboration and `sorry`; the statement (theorem) or constant (definition) relationship in four classes never merged (identical, defeq, proved by a named theorem, unestablished); axioms (`collectAxioms`); direct references through generated auxiliaries. LOCATED by `dir position`. PREDICTED, never verified: route independence under Cascade's own `Audit.reach` and agreement-theorem lists, and downstream axiom effects. Mode A substitutes nothing: only Mode B (a real substitution and rebuild) verifies a replacement, and a proved equivalence is evidence, not a licence to replace.
 - cites: `LEAN/Audit.lean`, `LEAN/scripts/check_imports.py`, `LEAN/scripts/book_partition.py`, `LEAN/META/modules.toml`; declarations `Audit.reach`, `Audit.agreementTheorems`, `Audit.genericTheorems`, `Audit.isLibraryModule`
 

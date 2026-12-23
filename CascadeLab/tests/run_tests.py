@@ -356,7 +356,7 @@ class BankTarget(unittest.TestCase):
         case.write_text('{"original": "A made-up situation. A question? Observed: x."}')
         for wd in (str(self.wd), ""):                           # empty: `CASCADELAB_BANK_WD=$UNSET cascadelab …`
             for args in (["add", str(case)], ["seal", "--commission", "DEMO", "--claim", "c"],
-                         ["find", "synthetic", "--commission", "DEMO", "--purpose", "p"], ["draw", "families", "1"],
+                         ["find", "synthetic", "--commission", "DEMO"], ["draw", "families", "1"],
                          ["exposure"], ["status"]):
                 with self.subTest(wd=bool(wd), command=args[0]):
                     p = self.cli(*args, CASCADELAB_BANK_WD=wd)
@@ -370,6 +370,36 @@ class BankTarget(unittest.TestCase):
             self.e.pop(k)
         p = self.cli("status", CASCADELAB_BANK_WD=str(self.wd))
         self.assertEqual((p.returncode, self.requests), (0, []), p.stderr)
+
+    def test_the_local_bank_keeps_no_remarks(self):
+        """Reasons, uses and problems are words of fixed lists, a case has the fields the service takes, and a leftover word
+        is refused, so that what somebody thought of a case has nowhere to go; the ledger is unmoved by a refusal."""
+        for k in SERVER_VARS:
+            self.e.pop(k)
+        self.e["CASCADELAB_BANK_WD"] = str(self.wd)
+        i = json.loads((self.wd / "working" / "collection.json").read_text())["cases"][0]["id"]
+        said, com = "REMARK what I think of it", ("--commission", "DEMO")
+        case = self.td / "case.json"
+        case.write_text(json.dumps({"original": "A situation. A question? Observed: x.", "notes": said}))
+        before = (self.wd / "LEDGER.json").read_bytes()
+        for args in (["open", i, *com, "--reason", said], ["note", i, *com, "--use", said], ["note", i, *com, "--use", "teaching", "--reference", said],
+                     ["flag", i, said], ["flag", i, "wording", said], ["retire", i, "--reason", said], ["draw", "families", "1", "--purpose", said],
+                     ["find", "synthetic", *com, "--purpose", said], ["add", str(case)], ["amend", "draw-1", said]):
+            with self.subTest(args[0]):
+                p = self.cli(*args)
+                self.assertEqual((p.returncode, p.stdout), (3, ""), p.stderr)
+        self.assertEqual((self.wd / "LEDGER.json").read_bytes(), before)
+        case.write_text('{"original": "A situation. A question? Observed: x."}')
+        answers = self.td / "answers.json"
+        answers.write_text('{"q1": "Five."}')
+        for args in (["open", i, *com, "--reason", "comparison"], ["note", i, *com, "--use", "teaching", "--reference", "abc123"],
+                     ["flag", i, "wording", "--field", "original"], ["find", "synthetic", *com], ["add", str(case), "--developed-for", "Cascade.A"],
+                     ["draw", "families", "1", *com, "--request-id", "draw-0001"], ["answers", "draw-0001", str(answers)],
+                     ["amend", "draw-0001", "--question", "q1", "--answer", "Six."], ["retire", i, "--reason", "duplicate"]):
+            with self.subTest(args[0]):
+                p = self.cli(*args)
+                self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("REMARK", "".join(p.read_text(errors="ignore") for p in self.wd.rglob("*") if p.is_file()))
 
     def test_documented_examples_stay_local_with_the_server_configured(self):
         """The index's bank examples, verbatim, as someone would paste them where the server variables are set."""

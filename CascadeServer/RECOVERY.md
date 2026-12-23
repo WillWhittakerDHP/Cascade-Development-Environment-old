@@ -87,15 +87,29 @@ sudo -u cascade-gw env CASCADE_ROOT=/srv/cascade CASCADE_REPO_SNAPSHOT=/opt/casc
 
 `<checkout>` is a tree of the release holding this step, readable by `cascade-gw`. Exit 1 means that a Git store cannot be read.
 `Git stores that cannot be read` lists them. Step 76 leaves each whole and marks it, and the gateway serves nothing from it.
-Mend it (fetch what is missing into `/srv/cascade/state/gateway/git/<name>.git` from the mirror, its branch, or the
-backup's workspace archive) and run the same command with `--apply`, which cuts it and lifts the mark; or retire it. A
-workspace listed `at work` is cut by the gateway when its job ends.
+Mend it, or retire it. To mend it, with the gateway stopped and as `cascade-gw`, fetch everything again; without `--refetch` git
+asks only for what its branches do not already claim to have, and reports success with the objects still missing:
+
+```sh
+cd /srv/cascade/state/gateway/git/<name>.git
+git fetch --refetch /srv/cascade/shared/mirror/repo.git main <its branch, if it was published>
+git rev-list --objects --quiet --all HEAD && echo whole
+```
+
+If git stops at a line with `unshallow <commit>`, the store lacks a commit its `shallow` file names: `mv shallow shallow.aside`
+and run the same fetch again (never `--unshallow`). Once it is whole, delete `shallow.aside`; if it is still not whole, move
+it back. Commits only the workspace had are in the backup's workspace archive. Then run the command above with
+`workspaces --apply`, which cuts the store, writes a new `shallow` and lifts the mark.
+
+A workspace listed `at work` is cut by the gateway at its next chance: when a job of it ends, when it is taken up again, or
+when the gateway starts. A job that was running when the gateway stopped is waited for in the same way.
 
 To go back: stop
 `cascade-gateway` and `cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over
 `/srv/cascade-library` from the archive (records made since would be lost: copy single files instead), delete
 `/var/lib/cascade-backup/present-stores.done`, start both. What was cut from a workspace is in two places. Commits of `main`
-and of branches in the server's mirror come back with `git fetch --unshallow`. Commits that only a reflog or an older
+and of branches in the server's mirror come back with `git fetch --unshallow` (if that stops at a line with `unshallow <commit>`, with `shallow` moved aside and
+`--refetch`, as above). Commits that only a reflog or an older
 stash named were on neither: they are in `/srv/cascade/state/gateway/held-commits/<name>/*.bundle`, inside `before-present`
 and every daily `lab` archive since. In a full clone, `git fetch <bundle> 'refs/held/*:refs/held/*'` gives them, each
 under its own id. The gateway cuts a store again whenever a workspace is synchronized, and bundles there first in the same way. The bank

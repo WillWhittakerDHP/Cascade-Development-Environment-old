@@ -8,7 +8,7 @@ gateway execute it.
 """
 from __future__ import annotations
 
-import asyncio, contextvars, datetime, errno, hashlib, hmac, json, os, re, secrets, shutil, stat, subprocess, tempfile, time, uuid
+import asyncio, contextvars, datetime, errno, hashlib, hmac, json, os, re, secrets, shutil, stat, subprocess, tempfile, threading, time, uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -453,13 +453,9 @@ def at_work(ws):
     """Whether a job of this workspace runs or waits, as this process or the last gateway to serve knows it."""
     if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
         return True
-    if ADMISSION.publishing:
-        return False
-    try:                                   # another process (deploy step 76): a job outlives the gateway that started it
-        jobs = [j for j in json.loads(ADMISSION.FILE.read_text()).get("jobs") or () if j.get("workspace") == ws]
-    except (OSError, ValueError):
-        jobs = []
-    return any(subprocess.run([*UNIT_ACTIVE, f"cascade-job-{j['job']}.service"], capture_output=True).returncode == 0 for j in jobs)
+    jobs = ADMISSION.before if ADMISSION.publishing else ADMISSION.published()          # another process: deploy step 76
+    return any(subprocess.run([*UNIT_ACTIVE, f"cascade-job-{j['job']}.service"], capture_output=True).returncode == 0
+               for j in jobs if j.get("workspace") == ws)
 
 
 UNIT_ACTIVE = os.environ.get("CASCADE_UNIT_ACTIVE", "systemctl is-active --quiet").split()
@@ -532,12 +528,28 @@ def cut(ws):
 
 
 def cut_if_owed(ws):
-    """The next chance of a workspace that was at work when its store was to be cut. It never fails the caller."""
+    """The next chance of a workspace whose store was to be cut and could not be: after a job, when it is taken up again, and
+    when the gateway starts. It never fails the caller."""
     try:
-        if json.loads(ws_meta_path(ws).read_text()).get("cut_owed"):
-            cut(ws)
+        with _CUTTING.setdefault(ws, threading.Lock()):
+            if json.loads(ws_meta_path(ws).read_text()).get("cut_owed"):
+                cut(ws)
     except Exception as e:  # noqa: BLE001 — still owed
         print(f"{ws}: its store is not cut yet ({type(e).__name__})", flush=True)
+
+
+_CUTTING = {}
+
+
+def cut_all_owed():
+    """At the gateway's start, once: every cut still owed."""
+    for f in sorted((STATE / "workspaces").glob("*.json")):
+        try:
+            m = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        if m.get("cut_owed") and not m.get("retired_at"):
+            cut_if_owed(f.stem)
 
 
 def _mark(ws, **fields):
@@ -1004,6 +1016,7 @@ class Admission:
         self.seq = 0
         self.counts = {"admitted": 0, "queued": 0, "released": 0}
         self.publishing = False
+        self.before = []                    # the jobs of the gateway before this one: a job outlives the process that started it
         self._seen = None                   # (id, valid) of the hold the last published decision enforced
         self._pid_start = H.proc_start(os.getpid())
 
@@ -1041,8 +1054,16 @@ class Admission:
         """Called once by the serving gateway at startup (app lifespan): from then on this process's queue is the
         record, replacing whatever a previous process left. Other importers of core (cascade-admin, tests) never
         write it."""
+        self.before = self.published()
         self.publishing = True
         self._publish()
+
+    def published(self):
+        """The jobs the published snapshot lists."""
+        try:
+            return [j for j in json.loads(self.FILE.read_text()).get("jobs") or () if j.get("job")]
+        except (OSError, ValueError, AttributeError):
+            return []
 
     def _rank(self, t: Ticket, now_):
         aged = int((now_ - t.queued_at) // self.AGE) if self.AGE > 0 else 0
