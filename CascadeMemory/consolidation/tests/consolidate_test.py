@@ -218,6 +218,10 @@ class Checkout:
         # when that default follows the real tree. Every other setting keeps its default, as before.
         (self.tools / "settings.json").write_text(json.dumps(
             {"tree_root": "CascadeMemory/Successor", "compiled": {"CascadeMemory/bridges": "CascadeMemory/bridges"}}) + "\n")
+        finder = self.tools / "finder.py"                 # and which folder outside it is read with it
+        text = finder.read_text(encoding="utf-8")
+        line = next(row for row in text.splitlines() if row.startswith("MAINTAINED_DIRS = "))
+        finder.write_text(text.replace(line, 'MAINTAINED_DIRS = ["CascadeMemory/bridges"]'), encoding="utf-8")
         (self.repo / ".gitignore").write_text(".work/\n__pycache__/\n")
         for rel, text in (files or FILES).items():
             self.write(rel, text)
