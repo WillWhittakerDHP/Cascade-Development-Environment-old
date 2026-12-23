@@ -10,11 +10,11 @@ import Mathlib.Tactic.Ring
 # Where a difference can have spread, for laws with one successor and with several
 
 A state gives every coordinate a value; `D x y` says that the next value at `y` may read the present value at `x`.
-Under laws with one successor that read along `D`, two courses differ after `n` stages only inside the spread of their
-initial difference (`differ_subset_spread`).  `Coherent D R` and `MatchUpTo D R k` are two ways for a law `R` with
-several successors to respect `D`: one successor for all unaffected coordinates, or a successor for each set of at most
-`k` of them.  Under coherent laws every course has a companion from any other initial state that differs from it only
-inside the spread (`coherent_runs`).
+Under laws with one successor that read along `D` (`IsLocal`), two courses differ after `n` stages only inside the
+spread of their initial difference (`differ_subset_spread`).  `Coherent D R` and `MatchUpTo D R k` are two ways for a
+law `R` with several successors to respect `D`: one successor for all unaffected coordinates, or a successor for each
+set of at most `k` of them.  Under coherent laws every course has a companion from any other initial state that differs
+from it only inside the spread (`coherent_runs`).
 
 `coherent_of_finite`: if there are finitely many values and every state all of whose finite parts are those of
 successors is a successor, then `MatchUpTo D R k` for every `k` gives `Coherent D R`.  One `k` is not enough
@@ -31,6 +31,10 @@ variable {S V : Type*}
 unaffected, also where the states themselves differ at it. -/
 def Unaffected (D : S → S → Prop) (c c' : S → V) : Set S := {y | ∀ x, D x y → c x = c' x}
 
+/-- The value of `F c` at `y` depends only on what `y` reads. -/
+def IsLocal (D : S → S → Prop) (F : (S → V) → S → V) : Prop :=
+  ∀ c c', ∀ y ∈ Unaffected D c c', F c y = F c' y
+
 /-- What a set of coordinates can affect after exactly `n` stages, stage `k` reading along `D k`.  The set itself is
 not kept. -/
 def spread (D : ℕ → S → S → Prop) (A : Set S) : ℕ → Set S
@@ -44,7 +48,7 @@ theorem mem_spread_of_not_unaffected {D : ℕ → S → S → Prop} {A : Set S} 
   exact ⟨x, h hne, hx⟩
 
 theorem differ_subset_spread (D : ℕ → S → S → Prop) (F : ℕ → (S → V) → S → V)
-    (hF : ∀ n c c', ∀ y ∈ Unaffected (D n) c c', F n c y = F n c' y) (r r' : ℕ → S → V)
+    (hF : ∀ n, IsLocal (D n) (F n)) (r r' : ℕ → S → V)
     (hr : ∀ n, r (n + 1) = F n (r n)) (hr' : ∀ n, r' (n + 1) = F n (r' n)) (n : ℕ) :
     {y | r n y ≠ r' n y} ⊆ spread D {y | r 0 y ≠ r' 0 y} n := by
   induction n with

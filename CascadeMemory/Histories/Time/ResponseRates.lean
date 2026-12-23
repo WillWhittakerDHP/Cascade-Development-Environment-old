@@ -15,11 +15,11 @@ possible with one constitution is possible with every other one of its class tha
 
 Let `C` depend on the constitution through `k` alone.
 
-* Let the loads change at most at the rate `Λ`, and let the level be allowed to change at most at the rate `ρ ≥ 0`.  It
-  is sufficient that every constitution `b` has the property that `Λ * |f b t - f b s| ≤ ρ * (t - s)` for `s ≤ t` whenever
-  `C` allows all loads from `s` to `t` with `b` (`segLifts_responding_of_rate`).  If the law of the loads is that their
-  slopes lie between `lo ≤ hi`, with `Λ = max |lo| |hi|`, and each class has a member with the property, it is also
-  necessary (`segLifts_rate_iff`).
+* Let the loads change at most at the rate `Λ`, and let the level be allowed to change at most at the rate `ρ ≥ 0`.
+  It is sufficient that every constitution `b` has the property that `Λ * |f b t - f b s| ≤ ρ * (t - s)` for `s ≤ t`
+  whenever `C` allows all loads from `s` to `t` with `b` (`segLifts_responding_of_rate`).  If the law of the loads is
+  that their slopes lie between `lo ≤ hi`, with `Λ = max |lo| |hi|`, and each class has a member with the property, it
+  is also necessary (`segLifts_rate_iff`).
 * An operation relates constitutions by `R` and keeps the load (`editKeepingLoad`).  Its steps lift exactly when, if it
   takes `b` to `b₁` at some load, it takes every constitution of the class of `b` to one of the class of `b₁`
   (`stepLifts_editKeepingLoad_iff`).

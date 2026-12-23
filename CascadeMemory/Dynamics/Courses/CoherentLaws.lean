@@ -31,10 +31,6 @@ namespace Cascade.Dynamics.Courses.AffectedRegion
 section General
 variable {S V : Type*} {D : S → S → Prop} {R : (S → V) → (S → V) → Prop}
 
-/-- The value of `F c` at `y` depends only on what `y` reads. -/
-def IsLocal (D : S → S → Prop) (F : (S → V) → S → V) : Prop :=
-  ∀ c c', ∀ y ∈ Unaffected D c c', F c y = F c' y
-
 theorem unaffected_comm (D : S → S → Prop) (c c' : S → V) : Unaffected D c c' = Unaffected D c' c :=
   Set.ext fun _ => forall₂_congr fun _ _ => eq_comm
 

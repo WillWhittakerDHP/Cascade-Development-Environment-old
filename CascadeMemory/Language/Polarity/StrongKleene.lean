@@ -13,13 +13,14 @@ fails, so the strict reading ("true") and the tolerant one ("not false") exchang
   (`splitSat_tolerant`), what is true holds in every member of the interval and what is false in none
   (`sat_of_splitSat`, `splitSat_of_sat`), and a formula in whose symbols no tuple is open is true or false
   (`splitSat_of_total`).
-* Truth is truth in every member of the interval if the formula is polarity-consistent (`splitSat_iff_forall_interval`);
-  `R(a) ∨ ¬ R(a)` holds in every member and is not true (`excluded_middle_not_splitSat`).
+* If `lo ≤ up` and the formula is polarity-consistent, truth is truth in every member of the interval
+  (`splitSat_iff_forall_interval`); `R(a) ∨ ¬ R(a)` holds in every member and is not true
+  (`excluded_middle_not_splitSat`).
 * With two symbols for each one, `(r, true)` for `P` and `(r, false)` for `N`, the reading is classical satisfaction of
   a formula in which the first occur only positively and the second only negatively (`sat_signed`), and these are all
   such formulas (`range_signed`).  So a class of formulas passes from one pair of extents to another iff the class of
-  translations is carried (`splitSat_carries_iff`).  The strong Kleene value of a sentence is the answer of a classical
-  question (`kleene_answer`).
+  translations is carried (`splitSat_carries_iff`).  If `lo ≤ up`, the strong Kleene value of a sentence is the answer
+  of a classical question (`kleene_answer`).
 * For finite domains, every formula passes from one pair of extents to another iff a back-and-forth system carries
   positive atoms forward in the first extents and backward in the second (`splitSat_transfer_iff`).  With `(lo, up)` or
   `(up, lo)` on either side this characterizes the transfers between strict and tolerant readings.

@@ -46,11 +46,6 @@ def renameTerm (f : ℕ → Option ℕ) : Term → Option Term
   | .var x => (f x).map .var
   | .const c => some (.const c)
 
-/-- The list of terms with its variables replaced along `f`, if `f` is defined at all of them. -/
-def renameList (f : ℕ → Option ℕ) : List Term → Option (List Term)
-  | [] => some []
-  | t :: ts => (renameTerm f t).bind fun t' => (renameList f ts).map (t' :: ·)
-
 /-- The formula with each quantified variable replaced by `N + d`, where `d` is the depth of the formula under the
 quantifier, and with its free variables replaced along `f`.  Atoms with a free variable at which `f` is undefined become
 false. -/
@@ -60,7 +55,7 @@ def number (N : ℕ) : (ℕ → Option ℕ) → Formula σ → Formula σ
   | f, .not φ => .not (number N f φ)
   | f, .and φ ψ => .and (number N f φ) (number N f ψ)
   | f, .or φ ψ => .or (number N f φ) (number N f ψ)
-  | f, .rel r ts => (renameList f ts).elim .ff (.rel r)
+  | f, .rel r ts => (ts.mapM (renameTerm f)).elim .ff (.rel r)
   | f, .eq t u => (renameTerm f t).elim .ff fun t' => (renameTerm f u).elim .ff (.eq t')
   | f, .ex x s φ => .ex (N + φ.depth) s (number N (update f x (some (N + φ.depth))) φ)
   | f, .all x s φ => .all (N + φ.depth) s (number N (update f x (some (N + φ.depth))) φ)
@@ -71,22 +66,22 @@ theorem eval_renameTerm (I : Interp σ E) (f : ℕ → Option ℕ) (ρ : Assign 
   | var x => cases h : f x <;> simp [renameTerm, Term.eval, h]
   | const c => rfl
 
-theorem evalList_renameList (I : Interp σ E) (f : ℕ → Option ℕ) (ρ : Assign E) (ts : List Term) :
-    (renameList f ts).bind (Term.evalList I ρ) = Term.evalList I (fun x => (f x).bind ρ) ts := by
+theorem evalList_mapM_renameTerm (I : Interp σ E) (f : ℕ → Option ℕ) (ρ : Assign E) (ts : List Term) :
+    (ts.mapM (renameTerm f)).bind (Term.evalList I ρ) = Term.evalList I (fun x => (f x).bind ρ) ts := by
   induction ts with
   | nil => rfl
   | cons t ts ih =>
     rw [Term.evalList, ← ih, ← eval_renameTerm]
     cases h : renameTerm f t with
-    | none => simp [renameList, h]
+    | none => simp [List.mapM_cons, h]
     | some t' =>
-      cases h' : renameList f ts with
-      | none => cases h'' : t'.eval I ρ <;> simp [renameList, h, h', h'']
-      | some ts' => simp [renameList, h, h', Term.evalList]
+      cases h' : ts.mapM (renameTerm f) with
+      | none => cases h'' : t'.eval I ρ <;> simp [List.mapM_cons, h, h', h'']
+      | some ts' => simp [List.mapM_cons, h, h', Term.evalList]
 
 theorem depth_number (N : ℕ) (f : ℕ → Option ℕ) (φ : Formula σ) : (number N f φ).depth = φ.depth := by
   induction φ generalizing f with
-  | rel r ts => cases h : renameList f ts <;> simp [number, h, Formula.depth]
+  | rel r ts => cases h : ts.mapM (renameTerm f) <;> simp [number, h, Formula.depth]
   | eq t u => cases h : renameTerm f t <;> cases h' : renameTerm f u <;> simp [number, h, h', Formula.depth]
   | _ => simp_all [number, Formula.depth]
 
@@ -121,8 +116,8 @@ theorem sat_number (I : Interp σ E) {N : ℕ} {f : ℕ → Option ℕ} {φ : Fo
     simp only [Formula.depth] at hf
     exact or_congr (ih (fun x y h => by have := hf x y h; omega) ρ) (ih' (fun x y h => by have := hf x y h; omega) ρ)
   | rel r ts =>
-    simp only [number, sat, ← evalList_renameList]
-    cases h : renameList f ts <;> simp [sat]
+    simp only [number, sat, ← evalList_mapM_renameTerm]
+    cases h : ts.mapM (renameTerm f) <;> simp [sat]
   | eq t u =>
     simp only [number, sat, ← eval_renameTerm]
     cases h : renameTerm f t <;> cases h' : renameTerm f u <;> simp [sat]
@@ -165,16 +160,16 @@ theorem renameTerm_mem {f : ℕ → Option ℕ} (hf : ∀ x y, f x = some y → 
     cases h
     exact .inr (by simpa using ht)
 
-theorem renameList_mem {f : ℕ → Option ℕ} (hf : ∀ x y, f x = some y → y ∈ Y) {ts ts' : List Term}
-    (ht : ∀ t ∈ ts, t ∈ Term.var '' Set.univ ∪ Term.const '' c) (h : renameList f ts = some ts') :
+theorem mapM_renameTerm_mem {f : ℕ → Option ℕ} (hf : ∀ x y, f x = some y → y ∈ Y) {ts ts' : List Term}
+    (ht : ∀ t ∈ ts, t ∈ Term.var '' Set.univ ∪ Term.const '' c) (h : ts.mapM (renameTerm f) = some ts') :
     ts'.length = ts.length ∧ ∀ t ∈ ts', t ∈ Term.var '' Y ∪ Term.const '' c := by
-  induction ts generalizing ts' with
-  | nil => cases h; simp
-  | cons t ts ih =>
-    obtain ⟨t', h1, h⟩ := Option.bind_eq_some_iff.1 h
-    obtain ⟨us, h2, rfl⟩ := Option.map_eq_some_iff.1 h
-    have := ih (fun u hu => ht u (.tail _ hu)) h2
-    exact ⟨congrArg (· + 1) this.1, List.forall_mem_cons.2 ⟨renameTerm_mem hf (ht t (.head _)) h1, this.2⟩⟩
+  rw [List.mapM_eq_some_iff_forall₂] at h
+  refine ⟨h.length_eq.symm, ?_⟩
+  induction h with
+  | nil => simp
+  | cons h _ ih =>
+    rw [List.forall_mem_cons] at ht ⊢
+    exact ⟨renameTerm_mem hf ht.1 h, ih ht.2⟩
 
 theorem over_number {N : ℕ} {f : ℕ → Option ℕ} {φ : Formula σ} (hf : ∀ x y, f x = some y → y ∈ Y)
     (hY : ∀ d < φ.depth, N + d ∈ Y) (h : Over (vocab P Q c l Set.univ) (Set.univ ×ˢ S) φ) :
@@ -189,12 +184,12 @@ theorem over_number {N : ℕ} {f : ℕ → Option ℕ} {φ : Formula σ} (hf : �
       simp only [Formula.depth, lt_max_iff] at hY
       cases b <;> exact ⟨ih hf (fun d hd => hY d (.inl hd)) _ h.1, ih' hf (fun d hd => hY d (.inr hd)) _ h.2⟩
     | rel r ts =>
-      cases e : renameList f ts with
+      cases e : ts.mapM (renameTerm f) with
       | none => simp only [number, e]; cases b <;> trivial
       | some ts' =>
         simp only [number, e]
         have h : ((.inl (r, ts), b) : Lit σ) ∈ vocab P Q c l Set.univ := by cases b <;> exact h
-        have := renameList_mem hf h.2.2 e
+        have := mapM_renameTerm_mem hf h.2.2 e
         have : ((.inl (r, ts'), b) : Lit σ) ∈ vocab P Q c l Y :=
           ⟨by cases b <;> exact h.1, this.1.trans_le h.2.1, this.2⟩
         cases b <;> exact this
@@ -235,18 +230,16 @@ theorem free_number {N : ℕ} {f : ℕ → Option ℕ} {φ : Formula σ} {y : �
   | not φ ih => exact ih h
   | and φ ψ ih ih' | or φ ψ ih ih' => exact h.elim ih ih'
   | rel r ts =>
-    cases e : renameList f ts with
+    cases e : ts.mapM (renameTerm f) with
     | none => simp [number, e, free] at h
     | some ts' =>
       simp only [number, e] at h
       obtain ⟨t', ht', hy⟩ := h
-      induction ts generalizing ts' with
-      | nil => cases e; simp at ht'
-      | cons t ts ih =>
-        obtain ⟨u, h1, e⟩ := Option.bind_eq_some_iff.1 e
-        obtain ⟨us, h2, rfl⟩ := Option.map_eq_some_iff.1 e
+      induction List.mapM_eq_some_iff_forall₂.1 e with
+      | nil => simp at ht'
+      | cons h1 h2 ih =>
         rcases List.mem_cons.1 ht' with rfl | ht'
-        exacts [free_renameTerm h1 hy, ih us h2 ht']
+        exacts [free_renameTerm h1 hy, ih (List.mapM_eq_some_iff_forall₂.2 h2) ht']
   | eq t u =>
     cases e : renameTerm f t with
     | none => simp [number, e, free] at h

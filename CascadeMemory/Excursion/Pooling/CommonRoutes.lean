@@ -6,8 +6,8 @@ import Mathlib.Data.Set.Lattice.Disjoint
 # Routes common to every member of a family, and routes under a change
 
 A route, given by its list of stops, is common to all members of a family of step relations iff it is a route of their
-intersection (`isChain_forall_iff`); so one exists iff the intersection reaches (`common_iff`).  Members that each connect two ends need have
-no common route: `Cascade.Excursion.Disjunctive.inter_not_exact`.
+intersection (`isChain_forall_iff`); so one exists iff the intersection reaches (`common_iff`).  Members that each
+connect two ends need have no common route: `Cascade.Excursion.Disjunctive.inter_not_exact`.
 
 When a step relation `r` is changed to `r'` keeping every step that does not touch the place `m` (`KeepsAway`), a
 route between ends other than `m` whose intermediate stops avoid `m` survives (`survives_of_avoiding`), and of two

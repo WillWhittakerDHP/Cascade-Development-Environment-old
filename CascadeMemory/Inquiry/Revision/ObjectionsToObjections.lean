@@ -1,4 +1,5 @@
 import CascadeMemory.Histories.Edits.PremiseRecords
+import CascadeMemory.Support.Conflicts.StandingEntries
 
 /-!
 # Objections that are themselves open to objection
@@ -8,6 +9,11 @@ falls (`Judged`, `status`).  No entry does both (`Judged.unique`).  An entry wit
 objector falls, and falls exactly when it stands (`judged_sole_iff`).  Two entries whose only objectors are each other
 neither stand nor fall (`not_judged_mutual`).  The skeptical policy keeps the entries that stand, and the credulous
 one those that do not fall (`keeps_status_iff`).
+
+A set `K` with `Stands Set.univ A K` contains every entry that stands and none that falls (`Judged.mem_iff`).  If
+objection is well-founded, the entries that stand are the only such set (`stands_iff_judged`).  On cycles, where entries
+can be left open, there may be several such sets or none (`Support.Conflicts.exists_stands_cycle_iff`,
+`Support.Conflicts.Stands.compl_of_cycle`).
 
 On the states of `Histories.Edits`, `standing` lets only asserted entries object, and `famObjected` is the family of
 the entries derived from those that stand.
@@ -76,6 +82,31 @@ theorem not_judged_mutual {s u : Tok} (hs : ∀ v, A v s ↔ v = u) (hu : ∀ v,
   induction h with
   | @stands t _ ih => exact ⟨fun e => (ih u (e ▸ (hs u).2 rfl)).2 rfl, fun e => (ih s (e ▸ (hu s).2 rfl)).1 rfl⟩
   | @falls v t hv _ ih => exact ⟨fun e => ih.2 ((hs v).1 (e ▸ hv)), fun e => ih.1 ((hu v).1 (e ▸ hv))⟩
+
+theorem Judged.mem_iff {K : Set Tok} (hK : Support.Conflicts.Stands Set.univ A K) {b : Bool} {t : Tok}
+    (h : Judged A b t) : t ∈ K ↔ b = true := by
+  induction h with
+  | stands _ ih => exact iff_of_true ((hK _).2 ⟨trivial, fun s hs => by simp [ih s hs]⟩) rfl
+  | falls hs _ ih => exact iff_of_false (fun h => ((hK _).1 h).2 _ hs (ih.2 rfl)) Bool.false_ne_true
+
+theorem judged_of_wellFounded (h : WellFounded A) (t : Tok) : Judged A true t ∨ Judged A false t := by
+  induction t using h.induction with
+  | _ t ih =>
+    by_cases hs : ∃ s, A s t ∧ Judged A true s
+    · obtain ⟨s, hs, h⟩ := hs
+      exact .inr (.falls hs h)
+    · exact .inl (.stands fun s h => (ih s h).resolve_left fun h' => hs ⟨s, h, h'⟩)
+
+theorem stands_iff_judged (h : WellFounded A) {K : Set Tok} :
+    Support.Conflicts.Stands Set.univ A K ↔ K = {t | Judged A true t} := by
+  have key {K : Set Tok} (hK : Support.Conflicts.Stands Set.univ A K) : K = {t | Judged A true t} := by
+    ext t
+    exact ⟨fun ht => (judged_of_wellFounded h t).resolve_right fun h => by simp [h.mem_iff hK] at ht,
+      fun h => (h.mem_iff hK).2 rfl⟩
+  refine ⟨key, ?_⟩
+  rintro rfl
+  obtain ⟨K, hK, -⟩ := Support.Conflicts.existsUnique_stands h Set.univ
+  exact key hK ▸ hK
 
 /-! ## Objections on a state of the event model -/
 

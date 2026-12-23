@@ -50,7 +50,7 @@ structure Correspondence (A B : Set σ.rel) (q : Prop) (I : Interp σ E) (J : In
   eq : q → ∀ a a' b b', R a a' → R b b' → (a = b ↔ a' = b')
 
 theorem polarizedEq_swap (h : Carries (PolarizedEq A B q) I ρ J ρ') : Carries (PolarizedEq B A q) J ρ' I ρ :=
-  fun φ hφ hs => by_contra fun hn => h (.not φ) ⟨not_mem_polarized.2 hφ.1, hφ.2⟩ hn hs
+  Carries.symm (C := PolarizedEq A B q) (fun _ hφ => ⟨not_mem_polarized.2 hφ.1, hφ.2⟩) h
 
 theorem exClosed_polarizedEq : ExClosed (PolarizedEq A B q) :=
   ⟨⟨⟨by simp [Formula.occ], by simp [Formula.occ]⟩, .inr trivial⟩,

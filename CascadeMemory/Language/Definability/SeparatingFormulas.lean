@@ -32,37 +32,12 @@ open Function Definability
 
 variable {σ : Signature}
 
-/-- The values of `f` along the list, if it has one at every entry. -/
-def collect {α β : Type} (f : α → Option β) : List α → Option (List β)
-  | [] => some []
-  | a :: l => match f a, collect f l with
-    | some b, some bs => some (b :: bs)
-    | _, _ => none
-
-theorem collect_eq_some {α β : Type} {f : α → Option β} : ∀ {l : List α} {bs : List β}, collect f l = some bs →
-    (∀ a ∈ l, ∃ b ∈ bs, f a = some b) ∧ ∀ b ∈ bs, ∃ a ∈ l, f a = some b
-  | [], _, h => by cases h; simp
-  | a :: l, bs, h => by
-    simp only [collect] at h
-    split at h
-    · next b bs' hb hbs =>
-      cases h
-      obtain ⟨h1, h2⟩ := collect_eq_some hbs
-      refine ⟨fun c hc => ?_, fun c hc => ?_⟩
-      · rcases List.mem_cons.1 hc with rfl | hc
-        · exact ⟨b, List.mem_cons_self .., hb⟩
-        · exact (h1 c hc).imp fun _ h => ⟨List.mem_cons_of_mem _ h.1, h.2⟩
-      · rcases List.mem_cons.1 hc with rfl | hc
-        · exact ⟨a, List.mem_cons_self .., hb⟩
-        · exact (h2 c hc).imp fun _ h => ⟨List.mem_cons_of_mem _ h.1, h.2⟩
-    · cases h
-
-theorem collect_eq_none {α β : Type} {f : α → Option β} : ∀ {l : List α}, collect f l = none ↔ ∃ a ∈ l, f a = none
-  | [] => by simp [collect]
-  | a :: l => by
-    have ih := collect_eq_none (f := f) (l := l)
-    simp only [collect, List.mem_cons, exists_eq_or_imp, ← ih]
-    cases f a <;> cases collect f l <;> simp
+theorem exists_of_mapM_eq_some {α β : Type} {f : α → Option β} {l : List α} {bs : List β} (h : l.mapM f = some bs) :
+    (∀ a ∈ l, ∃ b ∈ bs, f a = some b) ∧ ∀ b ∈ bs, ∃ a ∈ l, f a = some b := by
+  rw [List.mapM_eq_some_iff_forall₂] at h
+  induction h with
+  | nil => simp
+  | cons h _ ih => simp [h]; grind
 
 /-- The lists of `n` terms from a list of terms. -/
 def termLists (l : List Term) : ℕ → List (List Term)
@@ -104,10 +79,10 @@ def separate : ℕ → Assign ℕ → Assign ℕ → Option (Formula σ)
   | 0, ρ, ρ' => separateLiteral S S' a b xs ρ ρ'
   | n + 1, ρ, ρ' => (separateLiteral S S' a b xs ρ ρ').or <|
       xs.findSome? fun x => ((S.sorts ++ S'.sorts).filter (w x)).findSome? fun s =>
-        ((T.dom s).findSome? fun e => (collect (fun e' => separate n (update ρ x (some e)) (update ρ' x (some e')))
-          (U.dom s)).map fun l => .ex x s (.conj l)).or <|
-        (U.dom s).findSome? fun e' => (collect (fun e => separate n (update ρ x (some e)) (update ρ' x (some e')))
-          (T.dom s)).map fun l => .all x s (.disj l)
+        ((T.dom s).findSome? fun e => ((U.dom s).mapM fun e' =>
+          separate n (update ρ x (some e)) (update ρ' x (some e'))).map fun l => .ex x s (.conj l)).or <|
+        (U.dom s).findSome? fun e' => ((T.dom s).mapM fun e =>
+          separate n (update ρ x (some e)) (update ρ' x (some e'))).map fun l => .all x s (.disj l)
 
 variable {S S' a b w xs} {ρ ρ' : Assign ℕ}
 
@@ -220,7 +195,7 @@ theorem separate_eq_some : ∀ {n : ℕ} {ρ ρ' : Assign ℕ} {φ : Formula σ}
     replace hw : w x s = true := (List.mem_filter.1 hw).2
     rw [Option.or_eq_some_iff] at h
     rcases h with h | ⟨-, h⟩ <;> obtain ⟨e, he, h⟩ := List.exists_of_findSome?_eq_some h <;>
-      obtain ⟨l, hl, rfl⟩ := Option.map_eq_some_iff.1 h <;> obtain ⟨h1, h2⟩ := collect_eq_some hl
+      obtain ⟨l, hl, rfl⟩ := Option.map_eq_some_iff.1 h <;> obtain ⟨h1, h2⟩ := exists_of_mapM_eq_some hl
     · have hC : Formula.conj l ∈ Bounded {x | x ∈ xs} {p | w p.1 p.2 = true} n {r | a r = true} {r | b r = true} :=
         conj_mem latticeClosed_bounded l fun ψ hψ =>
           let ⟨_, _, h⟩ := h2 ψ hψ
@@ -247,7 +222,7 @@ theorem survives_of_separate_eq_none : ∀ {n : ℕ} {ρ ρ' : Assign ℕ}, sepa
   | 0, _, _, h => survives_zero.2 (atomsPass_of_none h)
   | n + 1, ρ, ρ', h => by
     simp only [separate, Option.or_eq_none_iff, List.findSome?_eq_none_iff, Option.map_eq_none_iff,
-      collect_eq_none, List.mem_filter, List.mem_append, and_imp] at h
+      List.mapM_eq_none_iff, List.mem_filter, List.mem_append, and_imp] at h
     refine survives_succ.2 ⟨atomsPass_of_none h.1, fun x hx s hw e he => ?_, fun x hx s hw e he => ?_⟩
     · obtain ⟨e', he', h⟩ := (h.2 x hx s (.inl (S.sorts_cover s e he)) hw).1 e he
       exact ⟨e', he', survives_of_separate_eq_none h⟩
@@ -339,7 +314,7 @@ theorem separationWithin_eq_none_iff : separationWithin S S' a b w xs = none ↔
 
 /-- The disjunction over `P` of the conjunctions over `N` of the formulas `sep p q`, if there are all of these. -/
 def between {α : Type} (sep : α → α → Option (Formula σ)) (P N : List α) : Option (Formula σ) :=
-  (collect (fun p => (collect (sep p) N).map .conj) P).map .disj
+  (P.mapM fun p => (N.mapM (sep p)).map .conj).map .disj
 
 section Between
 
@@ -350,12 +325,12 @@ theorem between_eq_some (hC : LatticeClosed C)
     (h : between sep P N = some φ) :
     φ ∈ C ∧ (∀ p ∈ P, sat (M p) Assign.empty φ) ∧ ∀ q ∈ N, ¬ sat (M q) Assign.empty φ := by
   obtain ⟨l, hl, rfl⟩ := Option.map_eq_some_iff.1 h
-  obtain ⟨h1, h2⟩ := collect_eq_some hl
-  have key : ∀ p ψ, (collect (sep p) N).map .conj = some ψ →
+  obtain ⟨h1, h2⟩ := exists_of_mapM_eq_some hl
+  have key : ∀ p ψ, (N.mapM (sep p)).map .conj = some ψ →
       ψ ∈ C ∧ sat (M p) Assign.empty ψ ∧ ∀ q ∈ N, ¬ sat (M q) Assign.empty ψ := by
     intro p ψ h
     obtain ⟨m, hm, rfl⟩ := Option.map_eq_some_iff.1 h
-    obtain ⟨h3, h4⟩ := collect_eq_some hm
+    obtain ⟨h3, h4⟩ := exists_of_mapM_eq_some hm
     refine ⟨conj_mem hC m fun χ hχ => ?_, (sat_conj m).2 fun χ hχ => ?_, fun q hq hs' => ?_⟩
     · obtain ⟨_, _, h⟩ := h4 χ hχ
       exact (hs _ _ _ h).1
@@ -379,7 +354,7 @@ theorem between_eq_none_iff (hC : LatticeClosed C)
       ¬ ∃ φ ∈ C, (∀ p ∈ P, sat (M p) Assign.empty φ) ∧ ∀ q ∈ N, ¬ sat (M q) Assign.empty φ := by
   constructor
   · rintro h ⟨φ, hφ, h1, h2⟩
-    simp only [between, Option.map_eq_none_iff, collect_eq_none] at h
+    simp only [between, Option.map_eq_none_iff, List.mapM_eq_none_iff] at h
     obtain ⟨p, hp, q, hq, h⟩ := h
     exact h2 q hq (hn p q h φ hφ (h1 p hp))
   · intro h

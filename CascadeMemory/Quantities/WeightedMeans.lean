@@ -1,3 +1,4 @@
+import CascadeMemory.Observation.Recovery.OneEquation
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -23,26 +24,21 @@ set_option autoImplicit false
 
 namespace Cascade.Quantities
 
-open Finset
+open Finset Observation.Recovery.OneEquation
 
 variable {ι K : Type*} [Fintype ι] [Field K] {w w' x : ι → K}
 
 theorem sum_settles_sum_iff :
     (∀ x y : ι → K, ∑ i, w i * x i = ∑ i, w i * y i → ∑ i, w' i * x i = ∑ i, w' i * y i) ↔
       ∃ k, ∀ i, w' i = k * w i := by
-  classical
   constructor
   · intro H
-    by_cases h : ∃ j, w j ≠ 0
-    · obtain ⟨j, hj⟩ := h
-      refine ⟨w' j / w j, fun i => ?_⟩
-      have := H (Pi.single i (w j)) (Pi.single j (w i)) (by simp [Pi.single_apply, mul_comm])
-      simp only [Pi.single_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, if_true] at this
-      field_simp
-      exact this
-    · push Not at h
-      refine ⟨0, fun i => ?_⟩
-      simpa [h, Pi.single_apply] using H (Pi.single i 1) 0 (by simp [h])
+    obtain ⟨h0, h⟩ := forall_ker_self_iff.1 fun x hx => by simpa using H x 0 (by simpa using hx)
+    by_cases hw : ∀ i, w i = 0
+    · exact ⟨0, fun i => by simp [h0 hw]⟩
+    · push Not at hw
+      obtain ⟨j, hj⟩ := hw
+      exact ⟨w' j / w j, fun i => by field_simp; exact h i j⟩
   · rintro ⟨k, hk⟩ x y h
     simp only [hk, mul_assoc, ← mul_sum, h]
 

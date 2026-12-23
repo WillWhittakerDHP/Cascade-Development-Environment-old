@@ -27,7 +27,7 @@ realized, that is, when it lifts words and every label has a bearer (`walkExact_
   A step relation is exact for every incidence that gives each label a bearer iff `w → a` and `v → b` imply `a → b` or
   `w → v`; three labels are enough to test this (`redirect_tfae`).
 * Along two incidences in turn, exactness composes, and the composite gives it to the second incidence
-  (`walkExact_comp`, `walkExact_snd_of_comp`), not to the first (`comp_exact_first_not`).
+  (`walkExact_comp`, `walkExact_snd_of_comp`), not to the first (`Limits.composite_not_determines`).
 * Some list of length at least two from one label to another is realized exactly when the transport of the closure of
   `Rc I R` relates the first label to the second (`exists_realized_iff`).  So `WalkExact` implies closure
   exactness (`tc_exact_of_walkExact`), and is stronger (`tc_exact_not_walkExact`).
@@ -144,6 +144,10 @@ theorem forget_labelled (I : X → G → Prop) :
   ext x g
   exact ⟨fun ⟨p, h1, h2⟩ => h1 ▸ h2 ▸ p.2, fun h => ⟨⟨(x, g), h⟩, rfl, rfl⟩⟩
 
+theorem transR_eq_push (I : X → G → Prop) (R : X → X → Prop) :
+    transR I R = push (fun p : Labelled I => p.1.2) (pull (fun p : Labelled I => p.1.1) R) := by
+  rw [← transR_graph_eq, transR_pull, forget_labelled]
+
 theorem realized_iff_labelled {gs : List G} : Realized I R gs ↔
     ∃ m : List (Labelled I), m.map (fun p => p.1.2) = gs ∧ m.IsChain (pull (fun p => p.1.1) R) := by
   rw [← realized_graph, realized_pull_iff, forget_labelled]
@@ -224,33 +228,14 @@ theorem redirect_tfae (R : X → X → Prop) :
 /-! ## Two incidences in turn -/
 
 theorem walkExact_comp {J : G → H → Prop} (h1 : WalkExact I R) (h2 : WalkExact J (transR I R)) :
-    WalkExact (Relation.Comp I J) R := fun ks hc =>
-  let ⟨gs, h, hgs⟩ := h2 ks (transR_comp (N := I) (R := R) ▸ hc)
-  realized_comp_iff.2 ⟨gs, h, h1 gs hgs⟩
+    WalkExact (Relation.Comp I J) R := by
+  rw [walkExact_iff_liftsWords] at h1 h2 ⊢
+  exact ⟨fun k => let ⟨g, hg⟩ := h2.1 k; let ⟨x, hx⟩ := h1.1 g; ⟨x, g, hx, hg⟩, liftsWords_comp h1.2 h2.2⟩
 
 theorem walkExact_snd_of_comp {J : G → H → Prop} (h : WalkExact (Relation.Comp I J) R) :
-    WalkExact J (transR I R) := fun ks hc =>
-  let ⟨gs, hg, hr⟩ := realized_comp_iff.1 (h ks (transR_comp (N := I) (R := R) ▸ hc))
-  ⟨gs, hg, hr.isChain⟩
-
-/-- Steps `0 → 1`, `2 → 3` and `4 → 4`, labels `{0}`, `{1, 2}`, `{3, 4}`, all under one further label. -/
-theorem comp_exact_first_not :
-    let I : Fin 5 → Fin 3 → Prop := fun x g => (![0, 1, 1, 2, 2] : Fin 5 → Fin 3) x = g
-    let R : Fin 5 → Fin 5 → Prop := fun x y => (x, y) ∈ [(0, 1), (2, 3), (4, 4)]
-    WalkExact (Relation.Comp I fun _ (_ : Unit) => True) R ∧ ¬ WalkExact I R := by
-  intro I R
-  constructor
-  · intro gs _
-    have key : ∀ gs : List Unit, Continues (Relation.Comp I fun _ (_ : Unit) => True) R 4 gs := fun gs => by
-      induction gs with
-      | nil => exact continues_nil _
-      | cons _ _ ih => exact continues_cons.2 ⟨4, by decide, ⟨2, by decide, trivial⟩, ih⟩
-    cases gs with
-    | nil => exact realized_nil
-    | cons _ t => exact realized_cons.2 ⟨4, ⟨2, by decide, trivial⟩, key t⟩
-  · intro h
-    exact absurd (realized_triple.1 (h [0, 1, 2] (.cons_cons ⟨0, 1, by decide, by decide, by decide⟩
-      (.cons_cons ⟨2, 3, by decide, by decide, by decide⟩ (.singleton _))))) (by decide)
+    WalkExact J (transR I R) := by
+  rw [walkExact_iff_liftsWords] at h ⊢
+  exact ⟨fun k => let ⟨_, g, _, hg⟩ := h.1 k; ⟨g, hg⟩, h.2.second⟩
 
 /-! ## The ends of realized lists -/
 

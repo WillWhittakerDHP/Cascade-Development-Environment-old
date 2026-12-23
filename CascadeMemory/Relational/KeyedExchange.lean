@@ -1,6 +1,5 @@
 import CascadeMemory.Histories.Equivalence.JoiningAtCut
 import CascadeMemory.Organization.Correspondence.JoinTranslation
-import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.TFAE
 
 /-!
@@ -11,8 +10,8 @@ asks of `S`, read from outputs to middles as `flip S`, that a chain through two 
 single middle with that same value; `MiddleExchange R h S` allows a carrier with another value.
 
 * `Exchange` is middle exchange with the inputs refined by the value of the middle that they reach
-  (`exchange_iff_inputs`), and implies middle exchange (`middleExchange_of_exchange`), not conversely
-  (`middleExchange_not_exchange`).
+  (`exchange_iff_inputs`), and implies middle exchange (`middleExchange_of_exchange`).  The converse fails, already for
+  graphs of maps (`Assembly.Compatibility.KeyedImages.Examples.Parity.mixes_not_mixingClosed`).
 * Required of every relation on the left, or of every one on the right, the two conditions agree: they are `RightSat`
   (`rightSat_tfae`) and `LeftSat` (`leftSat_tfae`).
 * If a further attribute `o` of the middle is reported beside the outputs, right saturation says in addition that
@@ -42,19 +41,6 @@ theorem middleExchange_of_exchange {R : α → μ → Prop} {h : μ → ν} {S :
   rintro a c ⟨_, ⟨m, hR, rfl⟩, m', he, hS⟩
   obtain ⟨n, -, hn, hc⟩ := H a c m m' hR hS he.symm
   exact ⟨n, hn, hc⟩
-
-/-- The middles `1` and `2` share a value, and the chain through them is carried by `0`, which has another. -/
-theorem middleExchange_not_exchange :
-    let R : Unit → Fin 3 → Prop := fun _ m => m ≠ 2
-    let h : Fin 3 → Bool := fun m => m = 0
-    let S : Fin 3 → Unit → Prop := fun m _ => m ≠ 1
-    MiddleExchange R h S ∧ ¬ Exchange h R (flip S) := by
-  intro R h S
-  refine ⟨fun _ _ _ => ⟨0, by decide, by decide⟩, fun H => ?_⟩
-  obtain ⟨n, e, hn, hc⟩ := H () () 1 2 (by decide) (show (2 : Fin 3) ≠ 1 by decide) (by decide)
-  change n ≠ 1 at hc
-  revert n
-  decide
 
 theorem rightSat_tfae {h : μ → ν} {S : μ → γ → Prop} :
     List.TFAE [RightSat h S,

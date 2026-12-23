@@ -14,7 +14,8 @@ are directed (`pooled_exact_of_closure_directed`), though directedness is not ne
 member (`chain_in_one_of_directed`).  Adding a member can destroy the agreement and adding another can restore it
 (`Examples.Splice.exactness_not_monotone`).
 
-In the disjoint sum of the members a step stays in its member (`Keep`), and so does a route (`isChain_keep`).
+In the disjoint sum of the members a step stays in its member (`Keep`), and so does a route
+(`isChain_keep`, `rtc_keep_iff`).
 
 For excursions with lengths, `Cascade.Excursion.union_exact_of_top` is the case of a greatest member and
 `Cascade.Representatives.Instances.ExcursionPooling.pool_exact_of_directed` the directed case, at every budget.
@@ -86,6 +87,19 @@ theorem isChain_keep {Y : C → Type*} {R : ∀ c, Y c → Y c → Prop} {c : C}
     obtain ⟨l, rfl, hl⟩ := ih h
     exact ⟨_ :: l, rfl, List.isChain_cons_cons.2 ⟨hs, hl⟩⟩
 
+theorem rtc_keep_iff {Y : C → Type*} {R : ∀ c, Y c → Y c → Prop} {c : C} {x : Y c} {q : Σ c, Y c} :
+    ReflTransGen (Keep R) ⟨c, x⟩ q ↔ ∃ y, q = ⟨c, y⟩ ∧ ReflTransGen (R c) x y := by
+  constructor
+  · intro h
+    induction h with
+    | refl => exact ⟨x, rfl, .refl⟩
+    | tail _ hs ih =>
+      obtain ⟨y, rfl, hy⟩ := ih
+      obtain ⟨hs⟩ := hs
+      exact ⟨_, rfl, hy.tail hs⟩
+  · rintro ⟨y, rfl, h⟩
+    exact ReflTransGen.lift (Sigma.mk c) (fun _ _ h => ⟨h⟩) _ _ h
+
 end General
 
 namespace Examples
@@ -115,7 +129,7 @@ def two : Bool → Fin 3 → Fin 3 → Prop
   | false => step 0 1
   | true => step 1 2
 
-/-- The first member alone, then both, then both with a member that has the two steps. -/
+/-- The two members of `two`, and a third that has the steps of both. -/
 def three : Option Bool → Fin 3 → Fin 3 → Prop
   | some b => two b
   | none => PooledStep two

@@ -1,4 +1,4 @@
-import CascadeMemory.Assembly.Ports.Junctions
+import CascadeMemory.Assembly.Ports.MonotoneRelations
 import CascadeMemory.Feedback.ResponseWarrants.Loops
 
 /-!
@@ -36,9 +36,12 @@ theorem existsUnique_junction (hg : ∀ k, Monotone (g k)) (h₀ : StrictMono (g
 
 theorem junction_value_le (hg : ∀ k, Monotone (g k)) (h₀ : StrictMono (g k₀)) {f : ℝ → ℝ} (hf : Monotone f) {v v' : ℝ}
     (hv : ∑ k, g k v = 0) (hfv : 0 ≤ f v) (hv' : f v' + ∑ k, g k v' = 0) : v' ≤ v := by
-  by_contra! h
-  have := Finset.sum_lt_sum (fun k _ => hg k h.le) ⟨k₀, Finset.mem_univ _, h₀ h⟩
-  linarith [hf h.le]
+  refine value_le_of_draw_more (m := (v, fun k => g k v)) (m' := (v', fun k => g k v')) (W' := {p | p.2 = -f p.1})
+    (S' := fun k => {p | p.2 = g k p.1}) ⟨eq_neg_of_add_eq_zero_right hv', fun _ => rfl⟩ ?_ ?_ (.inr ⟨k₀, ?_⟩)
+  · exact fun q hq h => (show q.2 = -f q.1 from hq).trans_le
+      ((neg_nonpos.2 (hfv.trans (hf h.le))).trans_eq hv.symm)
+  · exact fun k q hq h => (hg k h.le).trans_eq hq.symm
+  · exact fun q hq h e => (h₀ h).ne (e.symm.trans hq)
 
 theorem junction_value_raised :
     let g : Unit → ℝ → ℝ := fun _ v => v

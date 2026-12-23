@@ -10,7 +10,8 @@ Of the entries in `A`, one stands exactly when no standing entry objects to it (
 entries; `K` is a kernel of the relation of objection on `A`).  An entry withdrawn outright is one left out of `A`.
 
 * If objection is well-founded, so that no entry starts an endless chain of objections to objections, there is exactly
-  one such `K` (`existsUnique_stands`).
+  one such `K` (`existsUnique_stands`).  With `A` everything, it consists of the entries that are `Judged` to stand
+  (`Inquiry.Revision.Justification.stands_iff_judged`).
 * If the entries form a cycle of length `n`, each objected to by the next, a `K` exists exactly when `n` is even
   (`exists_stands_cycle_iff`), and its complement then serves as well (`Stands.compl_of_cycle`).  Here `n = 0` is the
   chain of all integers.

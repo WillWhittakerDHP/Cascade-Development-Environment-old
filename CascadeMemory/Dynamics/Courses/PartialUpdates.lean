@@ -25,10 +25,10 @@ variable {S V : Type*}
 /-- What a coordinate reads when only the coordinates in `U` are updated: a coordinate outside `U` reads itself. -/
 def ReadsWithin (D : S → S → Prop) (U : Set S) (x y : S) : Prop := (y ∈ U ∧ D x y) ∨ (y ∉ U ∧ x = y)
 
-theorem piecewise_eq_of_unaffected {D : S → S → Prop} {F : (S → V) → S → V}
-    (hF : ∀ c c', ∀ y ∈ Unaffected D c c', F c y = F c' y) (U : Set S) [DecidablePred (· ∈ U)] (c c' : S → V) :
-    ∀ y ∈ Unaffected (ReadsWithin D U) c c', U.piecewise (F c) c y = U.piecewise (F c') c' y := by
-  intro y hy
+theorem IsLocal.piecewise {D : S → S → Prop} {F : (S → V) → S → V} (hF : IsLocal D F) (U : Set S)
+    [DecidablePred (· ∈ U)] : IsLocal (ReadsWithin D U) fun c => U.piecewise (F c) c := by
+  intro c c' y hy
+  dsimp only
   by_cases h : y ∈ U
   · rw [Set.piecewise_eq_of_mem _ _ _ h, Set.piecewise_eq_of_mem _ _ _ h]
     exact hF c c' y fun x hx => hy x (.inl ⟨h, hx⟩)
@@ -71,7 +71,7 @@ theorem iUnion_spread_const (D : S → S → Prop) (A : Set S) :
 
 section Courses
 
-variable {D : S → S → Prop} {F : (S → V) → S → V} (hF : ∀ c c', ∀ y ∈ Unaffected D c c', F c y = F c' y)
+variable {D : S → S → Prop} {F : (S → V) → S → V} (hF : IsLocal D F)
   (U : ℕ → Set S) [∀ n, DecidablePred (· ∈ U n)] (r r' : ℕ → S → V)
   (hr : ∀ n, r (n + 1) = (U n).piecewise (F (r n)) (r n))
   (hr' : ∀ n, r' (n + 1) = (U n).piecewise (F (r' n)) (r' n)) (n : ℕ)
@@ -79,7 +79,7 @@ include hF hr hr'
 
 theorem differ_subset_spread_readsWithin :
     {y | r n y ≠ r' n y} ⊆ spread (fun k => ReadsWithin D (U k)) {y | r 0 y ≠ r' 0 y} n :=
-  differ_subset_spread _ (fun k c => (U k).piecewise (F c) c) (fun k => piecewise_eq_of_unaffected hF (U k)) r r' hr hr'
+  differ_subset_spread _ (fun k c => (U k).piecewise (F c) c) (fun k => hF.piecewise (U k)) r r' hr hr'
     n
 
 theorem differ_subset_iUnion :
@@ -98,7 +98,7 @@ namespace Examples.Kept
 
 /-- A coordinate that reads nothing and is not updated keeps the initial difference. -/
 theorem not_exact :
-    ∃ F : (Unit → Bool) → Unit → Bool, (∀ c c', ∀ y ∈ Unaffected (fun _ _ => False) c c', F c y = F c' y) ∧
+    ∃ F : (Unit → Bool) → Unit → Bool, IsLocal (fun _ _ => False) F ∧
       ∃ r r' : ℕ → Unit → Bool, (∀ n, r (n + 1) = (∅ : Set Unit).piecewise (F (r n)) (r n)) ∧
         (∀ n, r' (n + 1) = (∅ : Set Unit).piecewise (F (r' n)) (r' n)) ∧
         ¬ {y | r 1 y ≠ r' 1 y} ⊆ spread (fun _ _ _ => False) {y | r 0 y ≠ r' 0 y} 1 := by
@@ -111,7 +111,7 @@ end Examples.Kept
 namespace Examples.DifferentSets
 
 theorem differ_from_one_state :
-    ∃ F : (Unit → Bool) → Unit → Bool, (∀ D c c', ∀ y ∈ Unaffected D c c', F c y = F c' y) ∧
+    ∃ F : (Unit → Bool) → Unit → Bool, (∀ D, IsLocal D F) ∧
       ∃ c, (Set.univ : Set Unit).piecewise (F c) c ≠ (∅ : Set Unit).piecewise (F c) c := by
   refine ⟨fun _ _ => true, fun _ _ _ _ _ => rfl, fun _ => false, fun h => ?_⟩
   simpa using congrFun h ()

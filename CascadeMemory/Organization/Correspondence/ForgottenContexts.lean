@@ -10,14 +10,14 @@ steps between labels computed from these include the transported steps (`transR_
 
 A test by some relation `T` on labels that contains `transR J S` accepts only lists realized by the positions iff `T`
 adds no step and `J` is walk exact for `S` (`test_sound_iff`); for the steps computed after forgetting this is
-`forget_sound_iff`.  If the steps between positions depend only on the images, it is that the labels left are walk
-exact (`forget_sound_pull_iff`).  Neither condition implies the other: forgetting can join the target of one step to a label that
-it has only in another context (`forgotten_step_added`), and it can realize a walk whose steps lie in different
-contexts (`forgotten_walk_added`).
+`forget_sound_iff`.  Neither condition implies the other: forgetting can join the target of one step to a label that it
+has only in another context (`forgotten_step_added`), and it can realize a walk whose steps lie in different contexts
+(`forgotten_walk_added`).  If the steps between positions depend only on the images, the test after forgetting accepts
+only realized lists iff the labels left are walk exact (`forget_sound_pull_iff`).
 
-If the labels do not depend on the context, there are no added steps (`transR_of_labels_factor`).  When the context may change freely, realization
-is that by the pooled steps (`realized_freeStep_iff`); when a step keeps the context, it is realization within one
-context (`RealizedWords.realized_sum_iff`).
+If the labels do not depend on the context, there are no added steps (`transR_of_labels_factor`).  When the context may
+change freely, realization is that by the pooled steps (`realized_freeStep_iff`); when a step keeps the context, it is
+realization within one context (`RealizedWords.realized_sum_iff`).
 -/
 
 set_option autoImplicit false

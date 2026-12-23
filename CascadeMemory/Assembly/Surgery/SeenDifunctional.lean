@@ -98,7 +98,8 @@ theorem seen_saturation (R : A → X → Prop) (K : X → Y → Prop) (S : Y →
   ⟨fun ⟨_, _, h1, h, h2⟩ => h a b h1 h2, fun ⟨x, y, h1, h, h2⟩ => ⟨x, y, h1, fun _ _ h3 h4 => ⟨x, y, h3, h, h4⟩, h2⟩⟩
 
 theorem replaceable_iff :
-    Replaceable R K S ↔ ∃ E, (∀ a b, Seen R K S a b → Seen R E S a b) ∧ ∀ x y, Closure E x y → saturation R K S x y := by
+    Replaceable R K S ↔
+      ∃ E, (∀ a b, Seen R K S a b → Seen R E S a b) ∧ ∀ x y, Closure E x y → saturation R K S x y := by
   constructor
   · rintro ⟨D, hD, h⟩
     exact ⟨D, fun a b => (h a b).2, fun x y hc =>

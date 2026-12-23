@@ -9,11 +9,11 @@ bearers.  A word of labels each of whose steps is lifted is realized when one ro
 (`Realized`); `LiftsWords N R` says that every such word of at least two entries is.
 
 For a family of systems `(N c, R c)` with labels in common, `AnyLabel N` and `Excursion.Pooling.Keep R` are the labels
-and the steps of their disjoint sum, where a step stays in its member.  A word is realized in the sum iff it is in one member
-(`realized_sum_iff`).  If every member lifts its words, the sum does iff every word lifted step by step in the family is
-lifted step by step in one member (`liftsWords_sum_iff`).  This holds when the lifted steps of the members are
-directed (`liftsWords_sum_of_directed`).  When no two members share a label, the sum lifts its words iff every member
-does (`liftsWords_sum_iff_of_separated`); the lifted steps need not be directed then (`directed_not_necessary`).
+and the steps of their disjoint sum, where a step stays in its member.  A word is realized in the sum iff it is in one
+member (`realized_sum_iff`).  If every member lifts its words, the sum does iff every word lifted step by step in the
+family is lifted step by step in one member (`liftsWords_sum_iff`).  This holds when the lifted steps of the members
+are directed (`liftsWords_sum_of_directed`).  When no two members share a label, the sum lifts its words iff every
+member does (`liftsWords_sum_iff_of_separated`); the lifted steps need not be directed then (`directed_not_necessary`).
 Directedness of the steps between bearers is not enough (`directed_steps_not_sufficient`).  If steps lead from one
 member to another, separate labels are not enough either (`separated_not_sufficient`).
 

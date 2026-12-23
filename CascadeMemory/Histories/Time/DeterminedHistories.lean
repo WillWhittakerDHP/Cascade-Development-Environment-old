@@ -116,7 +116,7 @@ theorem exists_hist_of_follow (h : Hist (D.follow out Φ' β ref) (fun o => foll
     ∃ h' : Hist D Ev a c x.1 y.1, h'.ops = h.ops ∧
       ∀ n t v, h'.VisitsAfter n t v ↔ ∃ z, h.VisitsAfter n t (v, z) := by
   have hs : SegAnswers (D.follow out Φ' β ref).L.Adm (fun _ => True) D.L.Adm fun (w : V) v => id w = v.1 :=
-    fun _ _ p _ hp _ _ e => ⟨fun t => (p t).1, hp.1, e.symm, fun _ _ _ => rfl⟩
+    fun _ _ p _ hp _ _ e => ⟨fun t => (p t).1, hp.1.1, e.symm, fun _ _ _ => rfl⟩
   have hE (o : O) : StepAnswers (followStep (Ev o) out Φ' β ref) (fun _ => True) (Ev o)
       fun (w : V) v => id w = v.1 := by
     rintro _ y ho _ - rfl
@@ -134,14 +134,14 @@ theorem follow_visits (h : Hist (D.follow out Φ' β ref) (fun o => followStep (
   | seg p hab hp hx _ ih =>
     subst hx
     rcases hv with ⟨h1, h2, rfl⟩ | hv
-    · exact ⟨(hp.2.1 t h1 h2).1, (hp.2.1 t h1 h2).2, hp.2.2 t h1 h2⟩
+    · exact ⟨hp.1.2.1 t h1 h2, hp.2 t h1 h2, hp.1.2.2 t h1 h2⟩
     · obtain ⟨h1, h2, h3⟩ := ih hv
-      exact ⟨h1, h2, h3.trans (hp.2.2 _ hab le_rfl)⟩
+      exact ⟨h1, h2, h3.trans (hp.1.2.2 _ hab le_rfl)⟩
   | evt o ho _ ih =>
     rcases hv with ⟨-, rfl⟩ | hv
-    · exact ⟨ho.2.1.1, ho.2.1.2, rfl⟩
+    · exact ⟨ho.2.2.1.1, ho.2.2.1.2, rfl⟩
     · obtain ⟨h1, h2, h3⟩ := ih hv
-      exact ⟨h1, h2, h3.trans ho.2.2.2⟩
+      exact ⟨h1, h2, h3.trans ho.2.1⟩
 
 theorem follower_determined (hdet : ∀ z z', Φ' z → Φ' z' → β z = β z' → ref z = ref z' → z = z') {y' : V × Z}
     (hD : ∀ o x y, Ev o x y → D.Φ x)
@@ -149,15 +149,15 @@ theorem follower_determined (hdet : ∀ z z', Φ' z → Φ' z' → β z = β z' 
     (h' : Hist (D.follow out Φ' β ref) (fun o => followStep (Ev o) out Φ' β ref) a c x y') (hl : h.ops = h'.ops)
     (H : ∀ n t v, (∃ z, h.VisitsAfter n t (v, z)) ↔ ∃ z, h'.VisitsAfter n t (v, z)) (n : ℕ) (t : T) (v : V × Z) :
     h.VisitsAfter n t v ↔ h'.VisitsAfter n t v := by
-  refine h.visitsAfter_eq_of_readout (f := Prod.fst) (fun o x y ho => And.intro (hD o _ _ ho.1) ho.2.1) ?_ ?_ h' hl
+  refine h.visitsAfter_eq_of_readout (f := Prod.fst) (fun o x y ho => And.intro (hD o _ _ ho.1) ho.2.2.1) ?_ ?_ h' hl
     (fun n t k => ?_) n t v
   · intro a c p q hac hp hq h0 hf t h1 h2
-    refine Prod.ext (hf t h1 h2) (hdet _ _ (hp.2.1 t h1 h2).1 (hq.2.1 t h1 h2).1 ?_ ?_)
-    · exact (hp.2.2 t h1 h2).trans ((congrArg (fun x : V × Z => β x.2) h0).trans (hq.2.2 t h1 h2).symm)
-    · exact (hp.2.1 t h1 h2).2.trans ((congrArg out (hf t h1 h2)).trans (hq.2.1 t h1 h2).2.symm)
+    refine Prod.ext (hf t h1 h2) (hdet _ _ (hp.1.2.1 t h1 h2) (hq.1.2.1 t h1 h2) ?_ ?_)
+    · exact (hp.1.2.2 t h1 h2).trans ((congrArg (fun x : V × Z => β x.2) h0).trans (hq.1.2.2 t h1 h2).symm)
+    · exact (hp.2 t h1 h2).trans ((congrArg out (hf t h1 h2)).trans (hq.2 t h1 h2).symm)
   · intro o x y z hy hz hf
-    exact Prod.ext hf (hdet _ _ hy.2.2.1.1 hz.2.2.1.1 (hy.2.2.2.trans hz.2.2.2.symm)
-      (hy.2.2.1.2.trans ((congrArg out hf).trans hz.2.2.1.2.symm)))
+    exact Prod.ext hf (hdet _ _ hy.2.2.2.1 hz.2.2.2.1 (hy.2.1.trans hz.2.1.symm)
+      (hy.2.2.2.2.trans ((congrArg out hf).trans hz.2.2.2.2.symm)))
   · simpa only [Prod.exists, exists_and_right, exists_eq_right] using H n t k
 
 end Followers

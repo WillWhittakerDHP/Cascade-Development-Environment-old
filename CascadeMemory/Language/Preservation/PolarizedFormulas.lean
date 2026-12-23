@@ -24,7 +24,7 @@ variable {σ : Signature} {E E' : Type} {I : Interp σ E} {J : Interp σ E'} {A 
   {ρ : Assign E} {ρ' : Assign E'}
 
 theorem carries_polarized_swap (h : Carries (Polarized A B) I ρ J ρ') : Carries (Polarized B A) J ρ' I ρ :=
-  fun φ hφ hs => by_contra fun hn => h (.not φ) (not_mem_polarized.2 hφ) hn hs
+  h.symm fun _ => not_mem_polarized.2
 
 theorem carries_polarized_iff (hI : ∀ s, (I.dom s).Finite) (hJ : ∀ s, (J.dom s).Finite) :
     Carries (Polarized A B) I ρ J ρ' ↔ ∃ Z, BackForth Set.univ Set.univ A B I J Z ∧ Z ρ ρ' := by

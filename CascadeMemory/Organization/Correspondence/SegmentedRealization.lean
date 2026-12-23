@@ -10,11 +10,8 @@ list is segmented (`segmented_of_realized`), and nothing else is when no step jo
 (`segmented_iff_realized`); `Excursion.WalkLifting.one_place_not_enough` has a list that is only segmented.
 
 If any two bearers of a label are joined by steps among its bearers, and each label has a bearer, every walk of
-transported steps is segmented (`segmented_of_joined`).  Steps in one of the two directions between any two bearers of a label do not suffice
-(`Limits.one_way_not_segmented`).
-
-The step from one segment to the next is a step of `R`.  For `Relation.ReflGen R` in place of `R` it may also stay at
-a bearer that has both labels.
+transported steps is segmented (`segmented_of_joined`).  Steps in one of the two directions between any two bearers of
+a label do not suffice (`Limits.one_way_not_segmented`).
 -/
 
 set_option autoImplicit false

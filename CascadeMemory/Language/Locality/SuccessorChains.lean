@@ -7,9 +7,9 @@ import Mathlib.Data.Int.Interval
 
 `chains K` is the disjoint union of copies of the integers indexed by `K`, with the relation from each element to its
 successor.  For nonempty `K` and `K'` the interpretations `chains K` and `chains K'` satisfy the same sentences
-(`agree`): `n` rounds can be played from two assignments of finitely many variables when any two variables that are at
-most `2 ^ n` apart on one side are at the same distance on the other (`survives`).  So no sentence says that there is
-one copy only (`one_chain_not_definable`).
+(`agree`): `n` rounds can be played from two assignments with values at the same finitely many variables, when any two
+of these that are at most `2 ^ n` apart on one side are at the same distance on the other (`survives`).  So no sentence
+says that there is one copy only (`one_chain_not_definable`).
 
 One copy and several are related by no back-and-forth system (`no_backForth`): elements of two copies are never joined
 by a walk along the relation, elements of one copy are.  So infinite domains can agree on all sentences, with every

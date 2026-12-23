@@ -58,14 +58,14 @@ theorem edit_supply_eq (hG : ∀ b r r', Completes Φ β ρ b r → G b r → G 
 
 theorem receiver_eq_of_level_eq {x y : U × V} (hinj : {v | Φ v}.InjOn fun v => (β v, ρ v))
     (h : supply Ψ Φ β ρ sup Op x y) (e : sup y.1 = sup x.1) : y.2 = x.2 :=
-  hinj h.2.1.2.1 h.1.2.1 (Prod.ext h.2.2.2 (h.2.1.2.2.trans (e.trans h.1.2.2.symm)))
+  hinj h.2.2.2.2.1 h.2.2.1.2.1 (Prod.ext h.2.1 (h.2.2.2.2.2.trans (e.trans h.2.2.1.2.2.symm)))
 
 theorem guard_fixes_order :
     let e := edit (U := Bool) (V := Bool × Bool) (fun _ => True) (fun _ => True) Prod.fst Prod.snd id
       (fun _ r => r = false) fun _ => true
     let s := supply (U := Bool) (V := Bool × Bool) (fun _ => True) (fun _ => True) Prod.fst Prod.snd id
       fun u u' => u = false ∧ u' = true
-    (∀ b r, Completes (V := Bool × Bool) (fun _ => True) Prod.fst Prod.snd b r) ∧
+    (∀ b r, Completes (Z := Bool × Bool) (fun _ => True) Prod.fst Prod.snd b r) ∧
       Comp e s (false, false, false) (true, true, true) ∧ ¬ Comp s e (false, false, false) (true, true, true) := by
   dsimp only
   rw [edit_supply_iff, supply_edit_iff]

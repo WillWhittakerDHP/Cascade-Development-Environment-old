@@ -4,19 +4,21 @@ import CascadeMemory.Excursion.WalkLifting.CoarseWalks
 /-!
 # Pooled reach, pooled walks and one member
 
-Pooled reach is reach within one member exactly when a single step of any member can always be added after, or before,
-reach within one member (`pooled_exact_iff_append`, `pooled_exact_iff_prepend`).  It is not enough that two successive
-steps can be replaced (`two_steps_not_sufficient`).  With at most two places pooled reach is always exact
-(`pooled_exact_of_two_places`), and with more it is not, once there are two members (`forall_pooled_exact_iff`).
+For a nonempty family, pooled reach is reach within one member exactly when a single step of any member can always be
+added after, or before, reach within one member (`pooled_exact_iff_append`, `pooled_exact_iff_prepend`).  It is not
+enough that two successive steps can be replaced (`two_steps_not_sufficient`).  With at most two places pooled reach of
+a nonempty family is always exact (`pooled_exact_of_two_places`); for two or more members and more than two places it
+can fail (`forall_pooled_exact_iff`).
 
 A stronger condition is that every pooled walk is a walk of one member.  It makes pooled reach exact
 (`pooled_exact_of_chains_in_one`), but exact pooled reach does not give it (`reach_exact_not_chains_in_one`), and it
 does not make the family directed (`chains_in_one_not_directed`).
 
 Forgetting the member in the disjoint sum of the family is a quotient whose steps are the pooled steps (`push_keep`).
-Reach in one member is the image of reach (`push_rtc_keep`), and every pooled walk is a walk of one member iff
-`WalkLifting.WalksLift` holds for this quotient (`chains_in_one_iff_walksLift`).  For the images of walks along a map, the walks of a
-directed family lift to one member exactly when they lift to the pooled steps (`walksLiftInOne_iff_of_directed`).
+Reach in one member is the image of reach (`push_rtc_keep`), and every pooled walk of a nonempty family is a walk of
+one member iff `WalkLifting.WalksLift` holds for this quotient (`chains_in_one_iff_walksLift`).  For the images of
+walks along a map, the walks of a nonempty directed family lift to one member exactly when they lift to the pooled
+steps (`walksLiftInOne_iff_of_directed`).
 
 The members need not be directed for their reach relations to be (`closure_directed_not_directed`), and the pooled
 steps do not determine reach within one member (`pooledStep_not_determines`).
@@ -126,15 +128,10 @@ theorem push_rtc_keep : push Sigma.snd (ReflTransGen (Keep R)) = ReachInOne R :=
   ext x y
   constructor
   · rintro ⟨⟨c, x⟩, _, rfl, rfl, h⟩
-    refine ⟨c, ?_⟩
-    obtain ⟨m, hm, e⟩ := List.exists_isChain_cons_of_relationReflTransGen h
-    obtain ⟨l, rfl, hl⟩ := isChain_keep hm
-    refine List.relationReflTransGen_of_exists_isChain_cons l hl ?_
-    subst e
-    exact (congrArg (fun p : Σ _ : C, X => p.2)
-      (List.getLast_map (f := fun y => (⟨c, y⟩ : Σ _ : C, X)) (l := x :: l) (by simp))).symm
+    obtain ⟨y, rfl, h'⟩ := rtc_keep_iff.1 h
+    exact ⟨c, h'⟩
   · rintro ⟨c, h⟩
-    exact ⟨⟨c, x⟩, ⟨c, y⟩, rfl, rfl, ReflTransGen.lift (Sigma.mk c) (fun _ _ h => ⟨h⟩) _ _ h⟩
+    exact ⟨⟨c, x⟩, ⟨c, y⟩, rfl, rfl, rtc_keep_iff.2 ⟨y, rfl, h⟩⟩
 
 theorem chains_in_one_iff_walksLift [Nonempty C] :
     (∀ l : List X, l.IsChain (PooledStep R) → ∃ c, l.IsChain (R c)) ↔ WalksLift Sigma.snd (Keep R) := by

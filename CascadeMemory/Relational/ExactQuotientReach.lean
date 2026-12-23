@@ -1,5 +1,7 @@
 import CascadeMemory.Correspondence.Transfer.FamilyTransfer
 import CascadeMemory.Excursion.WalkLifting.CoarseWalks
+import CascadeMemory.Organization.Correspondence.CompositeReach
+import CascadeMemory.Organization.Correspondence.ReflexiveClosure
 
 /-!
 # When reach in a quotient is the image of reach
@@ -17,6 +19,9 @@ does not give the third (`reachExact_not_walksLift`).
 
 For a composite `g ∘ f`, exact reach at both stages gives exact reach, which gives it at the second stage
 (`ReachExact.comp`, `ReachExact.of_comp`) and not at the first (`reachExact_comp_not_first`).
+
+`reachExact_iff_trans` and `ReachExact.comp` are the cases of a map of `ClosureLaw.rtc_lift_exact_iff` and
+`CompositeReach.lifted_le_comp`.
 -/
 
 set_option autoImplicit false
@@ -25,6 +30,7 @@ set_option synthInstance.maxSize 1000
 namespace Cascade.Relational
 
 open Relation Correspondence.Transfer.FamilyTransfer Excursion.WalkLifting
+open _root_.Organization.Correspondence _root_.Cascade.Organization.Correspondence ClosureLaw
 
 variable {X Y Z : Type} {f : X → Y} {g : Y → Z} {R : X → X → Prop}
 
@@ -34,18 +40,16 @@ def ReachExact (f : X → Y) (R : X → X → Prop) : Prop :=
 
 theorem push_rtc_le {x y : Y} : push f (ReflTransGen R) x y → ReflTransGen (push f R) x y := by
   rintro ⟨a, b, rfl, rfl, h⟩
-  exact ReflTransGen.lift f (fun a b h => ⟨a, b, rfl, rfl, h⟩) _ _ h
+  exact Abstraction.zoom_path R f h
 
 theorem ReachExact.surjective (h : ReachExact f R) : Function.Surjective f :=
   fun y => let ⟨a, _, ha, _⟩ := h y y .refl; ⟨a, ha⟩
 
 theorem reachExact_iff_trans : ReachExact f R ↔ Function.Surjective f ∧
     ∀ x y z, push f (ReflTransGen R) x y → push f (ReflTransGen R) y z → push f (ReflTransGen R) x z := by
-  refine ⟨fun h => ⟨h.surjective, fun x y z h1 h2 => h x z ((push_rtc_le h1).trans (push_rtc_le h2))⟩, ?_⟩
-  rintro ⟨hf, ht⟩ x y h
-  induction h with
-  | refl => obtain ⟨a, rfl⟩ := hf x; exact ⟨a, a, rfl, rfl, .refl⟩
-  | tail _ hs ih => obtain ⟨a, b, ha, hb, hs⟩ := hs; exact ht _ _ _ ih ⟨a, b, ha, hb, .single hs⟩
+  have h := rtc_lift_exact_iff (I := fun a b => f a = b) (R := R)
+  simp only [transR_graph_eq] at h
+  exact ⟨fun H => (h.1 fun x y => ⟨H x y, push_rtc_le⟩).2, fun H x y => (h.2 ⟨fun _ _ => push_rtc_le, H⟩ x y).1⟩
 
 theorem reachExact_iff_offDiagonal : ReachExact f R ↔ Function.Surjective f ∧
     ∀ x y, x ≠ y → TransGen (push f R) x y → push f (TransGen R) x y := by
@@ -80,17 +84,15 @@ theorem reachExact_of_walksLift (h : WalksLift f R) : ReachExact f R := by
     rw [← hy, ← List.getLast_map (f := f) (by simp)]
     simp
 
+theorem comp_graph : Relation.Comp (fun a b => f a = b) (fun b c => g b = c) = fun a c => (g ∘ f) a = c := by
+  ext; simp [Relation.Comp]
+
 theorem push_push : push g (push f R) = push (g ∘ f) R := by
-  ext x z
-  constructor
-  · rintro ⟨_, _, hx, hz, a, b, rfl, rfl, h⟩; exact ⟨a, b, hx, hz, h⟩
-  · rintro ⟨a, b, hx, hz, h⟩; exact ⟨f a, f b, hx, hz, a, b, rfl, rfl, h⟩
+  simp only [← transR_graph_eq, ← RealizedWords.transR_comp, comp_graph]
 
 theorem ReachExact.comp (hg : ReachExact g (push f R)) (hf : ReachExact f R) : ReachExact (g ∘ f) R := by
-  intro x z t
-  rw [← push_push] at t ⊢
-  obtain ⟨a, b, ha, hb, h⟩ := hg x z t
-  exact ⟨a, b, ha, hb, hf a b h⟩
+  simp only [ReachExact, ← transR_graph_eq, ← comp_graph] at hg hf ⊢
+  exact CompositeReach.lifted_le_comp hf hg
 
 theorem ReachExact.of_comp (h : ReachExact (g ∘ f) R) : ReachExact g (push f R) := by
   intro x z t

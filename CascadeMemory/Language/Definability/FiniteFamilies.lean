@@ -92,7 +92,7 @@ theorem definable_iff_agree [Finite K] (S : Set K) :
   simp only [Set.mem_univ, true_and] at key
   rw [key]
   refine forall₂_congr fun k _ => forall_congr' fun l => imp_congr_left ⟨fun h φ => ?_, fun h φ _ => (h φ).1⟩
-  exact ⟨h φ trivial, h.symm (fun _ _ => trivial) φ trivial⟩
+  exact ⟨h φ trivial, h.symm (C' := Set.univ) (fun _ _ => trivial) φ trivial⟩
 
 theorem latticeClosed_withinVars {X : Set ℕ} {W : Set (ℕ × σ.sort)} {A B : Set σ.rel} :
     LatticeClosed (WithinVars X W A B) where

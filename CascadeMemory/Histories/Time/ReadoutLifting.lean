@@ -19,10 +19,10 @@ of steps lifts if each of its steps can be answered in the same way (`StepLifts`
   exactly when the changes of formed values that keep the bearer do (`segLifts_const_iff`).
 * A law admits a behaviour on an interval exactly when it does on each cell of a subdivision (`adm_iff_cells`), so
   subdivisions of one interval are interchangeable, and a history without steps is one segment
-  (`exists_segment_of_no_step`).  A readout profile is another matter.  If the segments lift, a profile that is
-  the readout of a behaviour on each cell is that of one on the whole interval (`exists_reading_iff_cells`).  If they do
-  not, it need not be: the behaviours on two cells may agree in readout at the cut and differ in a value that no segment
-  changes (`Examples.HiddenConstant.cells_without_whole`).
+  (`exists_segment_of_no_step`).
+* If the segments lift, a profile that is the readout of a behaviour on each cell is that of one on the whole interval
+  (`exists_reading_iff_cells`).  If they do not, it need not be: the behaviours on two cells may agree in readout at the
+  cut and differ in a value that no segment changes (`Examples.HiddenConstant.cells_without_whole`).
 -/
 
 set_option autoImplicit false

@@ -1,4 +1,5 @@
 import CascadeMemory.Assembly.Compatibility.CompatibleAssembly
+import CascadeMemory.Relational.KeyedExchange
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Order.Setoid.Basic
@@ -11,10 +12,14 @@ An index type carries a key and two attributes `f`, `g`.  The images of `(key, f
 pairs `(p, q)` that occur with a common key value.  The rejoin always contains the joint image of `f` and `g`
 (`joint_le_rejoin`).
 
-* It is the joint image iff indices with one key can be mixed (`rejoin_eq_joint_iff`): the kernel of the key is
+For the relations `f o = p` and `g o = q`, the joint image is `Relational.comp` and the rejoin is `Relational.viaValue`
+at the key.  `Mixes` is `Relational.MiddleExchange` (`mixes_iff_middleExchange`) and `MixingClosed` is
+`JoinTranslation.Exchange` (`mixingClosed_iff_exchange`).
+
+* The rejoin is the joint image iff indices with one key can be mixed (`rejoin_eq_joint_iff`): the kernel of the key is
   contained in the composite of the kernels of `f` and `g` (`mixes_iff_ker`).
 * With the key kept, the triples rejoin to exactly the occurring ones iff `MixingClosed` holds
-  (`keyed_rejoin_iff_mixingClosed`), which is `Mixes` for the attributes `(key, f)` and `g` (`mixingClosed_iff_mixes`).
+  (`keyed_rejoin_iff_mixingClosed`), which is `Mixes` for the attributes `(f, key)` and `g` (`mixingClosed_iff_mixes`).
   It implies `Mixes`, and is equivalent to it when the key is a function of `f`.
 * `Mixes` passes to finer keys (`Mixes.of_finer`), `MixingClosed` does not
   (`Examples.Parity.mixingClosed_not_of_finer`), and two keys that mix need not have a common coarsening that does
@@ -27,44 +32,71 @@ set_option autoImplicit false
 
 namespace Cascade.Assembly.Compatibility.KeyedImages
 
+open Cascade.Relational
+open Cascade.Organization.Correspondence.JoinTranslation (Exchange)
+
 universe u v w x y
 
-variable {O : Type u} {K : Type v} {K' : Type w} {X : Type x} {Y : Type y}
+section Images
+variable {O K X Y : Type}
 
 /-- The pairs of values taken by one index. -/
-def Joint (f : O → X) (g : O → Y) (p : X) (q : Y) : Prop := ∃ o, f o = p ∧ g o = q
+def Joint (f : O → X) (g : O → Y) : X → Y → Prop := comp (fun p o => f o = p) fun o q => g o = q
 
 /-- The pairs of values that occur, possibly at different indices, with a common key value. -/
-def Rejoin (key : O → K) (f : O → X) (g : O → Y) (p : X) (q : Y) : Prop :=
-  ∃ k, Joint key f k p ∧ Joint key g k q
+def Rejoin (key : O → K) (f : O → X) (g : O → Y) : X → Y → Prop :=
+  viaValue (fun p o => f o = p) key fun o q => g o = q
+
+theorem rejoin_iff (key : O → K) (f : O → X) (g : O → Y) (p : X) (q : Y) :
+    Rejoin key f g p q ↔ ∃ o o', key o = key o' ∧ f o = p ∧ g o' = q :=
+  ⟨fun ⟨_, ⟨o, hf, h⟩, o', h', hg⟩ => ⟨o, o', h.trans h'.symm, hf, hg⟩,
+    fun ⟨o, o', h, hf, hg⟩ => ⟨key o, ⟨o, hf, rfl⟩, o', h.symm, hg⟩⟩
+
+theorem joint_le_rejoin (key : O → K) (f : O → X) (g : O → Y) : Joint f g ≤ Rejoin key f g :=
+  fun _ _ => comp_le_viaValue
+
+end Images
+
+variable {O : Type u} {K : Type v} {K' : Type w} {X : Type x} {Y : Type y}
 
 /-- For any two indices with one key, some index has the first attribute of the one and the second attribute of the
 other.  Its key is free, unlike in `MixingClosed`. -/
 def Mixes (key : O → K) (f : O → X) (g : O → Y) : Prop :=
   ∀ o o', key o = key o' → ∃ o'', f o'' = f o ∧ g o'' = g o'
 
-theorem rejoin_iff (key : O → K) (f : O → X) (g : O → Y) (p : X) (q : Y) :
-    Rejoin key f g p q ↔ ∃ o o', key o = key o' ∧ f o = p ∧ g o' = q :=
-  ⟨fun ⟨_, ⟨o, h, hf⟩, o', h', hg⟩ => ⟨o, o', h.trans h'.symm, hf, hg⟩,
-    fun ⟨o, o', h, hf, hg⟩ => ⟨key o, ⟨o, rfl, hf⟩, o', h.symm, hg⟩⟩
-
-theorem joint_le_rejoin (key : O → K) (f : O → X) (g : O → Y) : Joint f g ≤ Rejoin key f g :=
-  fun _ _ ⟨o, hf, hg⟩ => ⟨key o, ⟨o, rfl, hf⟩, o, rfl, hg⟩
-
-theorem rejoin_eq_joint_iff (key : O → K) (f : O → X) (g : O → Y) :
-    Rejoin key f g = Joint f g ↔ Mixes key f g := by
-  refine ⟨fun h o o' hk => ?_, fun h => le_antisymm (fun p q hr => ?_) (joint_le_rejoin key f g)⟩
-  · exact h.le _ _ ((rejoin_iff key f g _ _).2 ⟨o, o', hk, rfl, rfl⟩)
-  · obtain ⟨o, o', hk, rfl, rfl⟩ := (rejoin_iff key f g p q).1 hr
-    exact h o o' hk
+theorem mixingClosed_iff_exchange (key : O → K) (f : O → X) (g : O → Y) :
+    MixingClosed key f g ↔ Exchange key (fun p o => f o = p) fun q o => g o = q :=
+  ⟨fun h _ _ o o' hf hg hk => hf ▸ hg ▸ h o o' hk, fun h o o' hk => h _ _ o o' rfl rfl hk⟩
 
 theorem mixes_iff_ker (key : O → K) (f : O → X) (g : O → Y) :
     Mixes key f g ↔ ∀ o o', Setoid.ker key o o' → Relation.Comp (Setoid.ker f) (Setoid.ker g) o o' :=
   forall₃_congr fun _ _ _ => exists_congr fun _ => and_congr_left fun _ => eq_comm
 
+section Images
+variable {O K X Y : Type}
+
+theorem mixes_iff_middleExchange (key : O → K) (f : O → X) (g : O → Y) :
+    Mixes key f g ↔ MiddleExchange (fun p o => f o = p) key fun o q => g o = q := by
+  constructor
+  · rintro h _ _ ⟨_, ⟨o, rfl, rfl⟩, o', hk, rfl⟩
+    exact h o o' hk.symm
+  · exact fun h o o' hk => h _ _ ⟨_, ⟨o, rfl, rfl⟩, o', hk.symm, rfl⟩
+
+theorem rejoin_eq_joint_iff (key : O → K) (f : O → X) (g : O → Y) :
+    Rejoin key f g = Joint f g ↔ Mixes key f g :=
+  .trans ⟨fun h _ _ => (congrFun₂ h _ _).mp, viaValue_eq_comp⟩ (mixes_iff_middleExchange key f g).symm
+
 theorem mixingClosed_iff_mixes (key : O → K) (f : O → X) (g : O → Y) :
-    MixingClosed key f g ↔ Mixes key (fun o => (key o, f o)) g :=
-  forall₃_congr fun _ _ _ => exists_congr fun _ => by rw [Prod.mk.injEq, and_assoc]
+    MixingClosed key f g ↔ Mixes key (fun o => (f o, key o)) g := by
+  simp only [mixingClosed_iff_exchange, mixes_iff_middleExchange, Prod.ext_iff]
+  exact exchange_iff_inputs
+
+theorem mixes_of_mixingClosed {key : O → K} {f : O → X} {g : O → Y} (h : MixingClosed key f g) : Mixes key f g :=
+  (mixes_iff_middleExchange key f g).2 (middleExchange_of_exchange ((mixingClosed_iff_exchange key f g).1 h))
+
+theorem mixingClosed_iff_mixes_of_factorsThrough {key : O → K} {f : O → X} (g : O → Y)
+    (hf : Function.FactorsThrough key f) : MixingClosed key f g ↔ Mixes key f g :=
+  ⟨mixes_of_mixingClosed, fun h o o' hk => (h o o' hk).imp fun _ e => ⟨hf e.1, e⟩⟩
 
 theorem keyed_rejoin_iff_mixingClosed (key : O → K) (f : O → X) (g : O → Y) :
     (∀ k p q, Joint key f k p ∧ Joint key g k q ↔ ∃ o, key o = k ∧ f o = p ∧ g o = q) ↔
@@ -76,12 +108,7 @@ theorem keyed_rejoin_iff_mixingClosed (key : O → K) (f : O → X) (g : O → Y
     rintro ⟨⟨o, rfl, rfl⟩, o', hk, rfl⟩
     exact h o o' hk.symm
 
-theorem mixes_of_mixingClosed {key : O → K} {f : O → X} {g : O → Y} (h : MixingClosed key f g) : Mixes key f g :=
-  fun o o' hk => (h o o' hk).imp fun _ => And.right
-
-theorem mixingClosed_iff_mixes_of_factorsThrough {key : O → K} {f : O → X} (g : O → Y)
-    (hf : Function.FactorsThrough key f) : MixingClosed key f g ↔ Mixes key f g :=
-  ⟨mixes_of_mixingClosed, fun h o o' hk => (h o o' hk).imp fun _ e => ⟨hf e.1, e⟩⟩
+end Images
 
 /-! ## Changing the key and the index type -/
 

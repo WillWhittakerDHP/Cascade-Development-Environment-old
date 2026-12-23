@@ -34,7 +34,8 @@ structure ExClosed (C : Set (Formula σ)) : Prop where
 def Carries (C : Set (Formula σ)) (I : Interp σ E) (ρ : Assign E) (J : Interp σ E') (ρ' : Assign E') : Prop :=
   ∀ φ ∈ C, sat I ρ φ → sat J ρ' φ
 
-theorem Carries.symm (hC : ∀ φ ∈ C, .not φ ∈ C) (h : Carries C I ρ J ρ') : Carries C J ρ' I ρ :=
+theorem Carries.symm {C' : Set (Formula σ)} (hC : ∀ φ ∈ C', .not φ ∈ C) (h : Carries C I ρ J ρ') :
+    Carries C' J ρ' I ρ :=
   fun φ hφ hs => by_contra fun hn => h _ (hC φ hφ) hn hs
 
 theorem exists_separating (htt : .tt ∈ C) (hand : ∀ φ ∈ C, ∀ ψ ∈ C, .and φ ψ ∈ C) {A : Set (Assign E')}

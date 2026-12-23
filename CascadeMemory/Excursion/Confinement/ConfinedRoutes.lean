@@ -9,9 +9,9 @@ import Mathlib.Tactic.Tauto
 `Exc U R` is one excursion.
 
 * Between points of `U`, reachability is reachability within `U` exactly if every excursion between points of `U` can be
-  replaced by a route within `U` (`ExcClosed`, `reach_iff_confined_iff`).  From points of `U` to all points, it is so exactly if no
-  step leaves `U` (`reach_iff_confined_all_iff`).  The points reachable from `U` form the least region that contains `U`
-  and that no step leaves (`noExit_image_least`).
+  replaced by a route within `U` (`ExcClosed`, `reach_iff_confined_iff`).  From points of `U` to all points, it is so
+  exactly if no step leaves `U` (`reach_iff_confined_all_iff`).  The points reachable from `U` form the least region
+  that contains `U` and that no step leaves (`noExit_image_least`).
 * For a bearer that moves together with a context, the changes of bearer reachable from context `c` are those made with
   the context fixed at `c` exactly if this holds for each excursion from context `c` (`fixed_context_iff`).
 * No criterion that reads only the steps from contexts below `n`, or only those from what is reached in fewer than `n`

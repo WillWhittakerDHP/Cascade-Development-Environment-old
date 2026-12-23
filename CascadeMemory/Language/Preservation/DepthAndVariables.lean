@@ -286,7 +286,7 @@ theorem Survives.carries {n : ℕ} (h : Survives X W A B I J n ρ ρ') : Carries
 
 theorem carries_bounded_swap {n : ℕ} (h : Carries (Bounded X W n A B) I ρ J ρ') :
     Carries (Bounded X W n B A) J ρ' I ρ :=
-  fun φ hφ hs => by_contra fun hn => h (.not φ) (not_mem_bounded.2 hφ) hn hs
+  h.symm fun _ => not_mem_bounded.2
 
 theorem atomsPass_of_carries {n : ℕ} (h : Carries (Bounded X W n A B) I ρ J ρ') : AtomsPass X A B I J ρ ρ' where
   pos r hr ts ht := h _ ⟨⟨⟨by simpa [Formula.occ] using hr, by simp [Formula.occ]⟩, ht⟩, Nat.zero_le _⟩
