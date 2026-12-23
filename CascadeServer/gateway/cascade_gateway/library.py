@@ -75,6 +75,19 @@ def _evidence(x, lean, f, code):
     return ST.path(file) and (ST.declaration(name, f) or ST.declared(name, ST.code({"path": file})))
 
 
+_NAMES: dict = {}                                        # (build, name) -> whether that build has it
+
+
+def in_mathlib(names):
+    """Those of these names that the active build's Mathlib, or a package under it, declares."""
+    from . import inspect as I
+    build = I.resolve_build()[1]["build_id"]
+    new = {n for n in names if isinstance(n, str) and (build, n) not in _NAMES}
+    rows = I.index_rows(new, build)
+    _NAMES.update({(build, n): n in rows and not str(rows[n].get("package")).startswith("cascade") for n in new})
+    return {n for n in names if isinstance(n, str) and _NAMES[build, n]}
+
+
 def _held(rec, f):
     """A record as the service gives it, without what names nothing now; that is counted."""
     rec, held = dict(rec), 0
@@ -93,7 +106,13 @@ def _held(rec, f):
         rec["lean"] = dict(lean, main_theorems=only(lean.get("main_theorems"), lambda x: ST.declared(x, code)),
                            namespace=next(iter(only([lean["namespace"]] if lean.get("namespace") else [], lambda x: ST.namespace(x, code))), None))
     if "declarations" in rec:
-        rec["declarations"] = only(rec["declarations"], lambda x: ST.declaration(str(x).split("@")[0], f))
+        rec["declarations"] = only(rec["declarations"], lambda x: ST.citation(x, f))
+    if rec.get("mathlib"):
+        try:
+            there = in_mathlib(rec["mathlib"])
+        except (C.GatewayError, OSError):
+            there = ()
+        rec["mathlib"] = only(rec["mathlib"], lambda x: x in there)
     if rec.get("fidelity"):
         rec["fidelity"] = dict(rec["fidelity"], deviations=only(rec["fidelity"].get("deviations"), said))
     if rec.get("reviews"):
@@ -166,6 +185,9 @@ async def op_register(p, record_type: str, record: dict, commission: str | None 
             if judged is None:
                 raise C.NotFound(f"{about}: there is no such record")
         await asyncio.to_thread(_check, record_type, record, judged, F.served())
+    if isinstance(record, dict) and record_type == "card" and isinstance(there := record.get("mathlib"), list) and there:
+        if len(await asyncio.to_thread(in_mathlib, there)) != len(there):
+            raise C.GatewayError("mathlib: each is a declaration of the pinned Mathlib by its full name, once (find_related_mathlib_results finds them)")
     return await call(p, "/register", {"record_type": record_type, "record": record,
                                        "participant_id": b["participant_id"], "commission": b["commission"],
                                        "_binding": b, "id": id, "request_id": request_id})
@@ -434,7 +456,7 @@ GUIDE = {
              "nothing here checks: compare them with the source.",
     "records": {
         "source": {"required": ["kind", "title", "authors", "access.provenance", "access.license",
-                                "identifiers {doi | arxiv | isbn | url | a catalogue's name: the identifier}"],
+                                "identifiers {doi | arxiv | isbn | url | a catalogue's name: the number, handle or address there}"],
                    "optional": ["year", "venue", "traditions",
                                 "access.license_source", "access.verified_on"],
                    "enums": {"kind": ["paper", "book", "chapter", "thesis", "report", "notes", "encyclopedia-entry"]},
@@ -445,7 +467,7 @@ GUIDE = {
                              "holding/file_ref are set when the owner ingests a text; delivery only by the owner",
                              "new sources default to delivery passages=owner, snippets=none"]},
         "card": {"required": ["source", "locator", "item", "name", "statement"],
-                 "optional": ["hypotheses", "authors_framing", "mathlib",
+                 "optional": ["hypotheses", "authors_framing", "mathlib [declarations of the pinned Mathlib, by full name]",
                               "quotations [{text, locator, justification}]"],
                  "enums": {"item": ["definition", "theorem", "construction", "example", "counterexample",
                                     "assumption", "remark"],

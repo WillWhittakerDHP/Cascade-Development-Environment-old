@@ -459,6 +459,9 @@ def decl_review(b):
         raise Bad("grounds: up to 10 of {kind, name}")
     if verdict != "stands" and not grounds:
         raise Bad(f"grounds: a {verdict} verdict names what it rests on")
+    checked = b.get("checked")                              # the gateway's mark that it looked grounds and scope up
+    if checked is not None and not (isinstance(checked, str) and re.fullmatch(r"[0-9a-f]{64}", checked)):
+        raise Bad("checked: a digest")
     app = b.get("application")
     if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
         raise Bad("application: the id of an application in the case bank (app-…)")
@@ -492,7 +495,7 @@ def decl_review(b):
         name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
         readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
-        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "commission": bound["commission"],
+        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "checked": checked, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
                 "claim_source": _text(b, "claim_source", 300, required=False), "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),

@@ -281,10 +281,10 @@ serve_table(); check(der(f2)["valid_reviews"] == 0 and der(f2)["void_reviews"] =
 os.remove(table); check(der(pid)["assessment"] == "current" and c == 200, "without a table nothing is claimed to have changed")
 # a source is outside literature: an identifier it has there, or a text held here; without either it is nothing to say a card of
 own = {"kind": "notes", "title": "Working notes PLANTED-OWN-NOTES", "authors": ["an investigator"], "access": {"provenance": "own notes", "license": "none"}}
-notes = {"doi": "the gauge route is dead", "url": "https://github.com/WillWhittakerDHP/Cascade/blob/main/notes.md", "site": "https://example.org"}
+notes = {"doi": "the gauge route is dead", "url": "https://github.com/WillWhittakerDHP/Cascade/blob/main/notes.md", "arxiv": "the-gauge-route-is-dead/1234567", "isbn": "978-0-521-80311-4", "mr": "the gauge route 1234567", "handle": "the/gauge"}
 for ids_ in ({}, *({k: v} for k, v in notes.items()), {"arxiv": "1706.03762", "note": "PLANTED-OWN-NOTES"}):
     c, r = reg("source", dict(own, identifiers=ids_)); check(c == 400 and "identifiers" in r["error"], f"a source known nowhere outside is refused: {ids_}", r)
-for ids_ in ({"arxiv": "1706.03762"}, {"arxiv": "math/0205241v2"}, {"doi": "https://doi.org/10.1007/BF01"}, {"isbn": "978-0-521-80311-1"}, {"mr": "MR1234567"},
+for ids_ in ({"arxiv": "1706.03762"}, {"arxiv": "math/0205241v2"}, {"doi": "https://doi.org/10.1007/BF01"}, {"isbn": "978-0-521-80311-3"}, {"isbn": "ISBN 0-19-853453-1"}, {"mr": "MR1234567"}, {"pmid": "PMID: 12345678"}, {"hdl": "hdl:2027/mdp.39015"}, {"hal": "hal-01234567v2"}, {"semanticscholar": "https://www.semanticscholar.org/paper/1"}, {"site": "https://example.org"},
              {"catalogue": "https://catalogue.example.org/record/123"}):
     c, r = reg("source", dict(own, title="Lecture notes", identifiers=ids_)); check(c == 200, f"lecture notes that are: {ids_}", r)
 c, r = reg("source", own, part="owner", who=OWNER); bare_ = r.get("id"); check(c == 200, "the Owner may register one whose text is to be given", r)

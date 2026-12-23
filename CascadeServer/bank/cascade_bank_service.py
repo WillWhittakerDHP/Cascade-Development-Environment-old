@@ -300,7 +300,8 @@ def _application(a):
     decls = [dict(d, premises=[{**{k: p[k] for k in ("premise", "status") if k in p},
                                 **({"evidence" if is_quoted(p["evidence"], original) else "supplied_by": p["evidence"]} if p.get("evidence") else {})}
                                for p in d["premises"]]) for d in a["declarations"]]
-    return {**{k: v for k, v in a.items() if k not in ("conclusion", "scope")}, "declarations": decls, "concludes": bool(a.get("conclusion"))}
+    then = json.loads((WD / "applications" / f"{a['application_id']}.json").read_text())["digests"].get(decls[0]["declaration"]) or {}
+    return {**{k: v for k, v in a.items() if k not in ("conclusion", "scope")}, "declarations": decls, "checked": then.get("checked"), "concludes": bool(a.get("conclusion"))}
 
 
 def idempotent(op, rid, params, fn, private=()):
@@ -519,6 +520,8 @@ def apply_(body):
             got = r.resolve(c["name"], digests=c["digests"]) if r else {}
             if got.get("status") == "identity" and got["now"]["statement"] == "same":
                 digests[d["declaration"]] = got["now"]["digests"]
+        if digests.get(refs[0]["declaration"]) and body.get("checked"):     # the gateway's mark that every premise is a hypothesis
+            digests[refs[0]["declaration"]] = dict(digests[refs[0]["declaration"]], checked=body["checked"])
         return AP.record(WD, cid, refs, part, com, digests=digests, request_id=body.get("request_id"),
                          **{k: params[k] for k in ("relation", "outstanding", "conclusion", "scope", "evidence", "replaces") if k in params})
     return idempotent("application", body.get("request_id", ""), params, run)
@@ -543,12 +546,13 @@ def application(body):
 
 
 def cites():
-    """The names applications cite, for the integration check. A sealed claim's declaration is not among them: that
-    one is cited is part of what the seal keeps."""
+    """The names applications cite, for the integration check, and the applications' ids, for a review that names one. A
+    sealed claim's declaration is not among them: that one is cited is part of what the seal keeps."""
     if AP is None:
-        return {"names": []}
+        return {"names": [], "applications": []}
     with W._session(WD) as (_, led):
-        return {"names": sorted({CL.parse(r)["name"] for _, e in W.state(led)["applications"] for r in e["declarations"]})}
+        rows = [e for _, e in W.state(led)["applications"]]
+    return {"names": sorted({CL.parse(r)["name"] for e in rows for r in e["declarations"]}), "applications": [e["application_id"] for e in rows]}
 
 
 def draw_id(body, k="request_id"):

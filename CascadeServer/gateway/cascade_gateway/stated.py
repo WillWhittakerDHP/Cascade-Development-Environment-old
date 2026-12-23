@@ -7,12 +7,14 @@ and somebody else reads (reviews, first readings, the case bank, the Library).
                   other whole piece of the statement as Lean prints it, or of the definitions it is stated with
 
 Each is looked up in the mathematics, never judged by its wording. The rule is asked when a text is written and again
-when it is read, so a stored text that names nothing now is withheld. What a card says of its source, a case of its
+when it is read, so a stored text that names nothing now is withheld; a hypothesis is of the statement judged, so one
+that was looked up when it was filed keeps the `mark` of that. What a card says of its source, a case of its
 situation or a claim of its meaning is not of these kinds: whether such a text is faithful is a reader's judgment.
 """
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 import re
 
@@ -20,7 +22,11 @@ from . import core as C, edition as ED, research as R
 
 COMMIT, REVISION = re.compile(r"[0-9a-f]{40}"), re.compile(r"[0-9a-f]{7,40}")
 WORD = r"[\w.'!?✝]"                                       # what a Lean name is made of
-KEYWORDS = "theorem|lemma|def|abbrev|structure|class|inductive|instance|opaque|axiom"
+PART = r"[\w'!?✝]+"
+NAME = rf"{PART}(?:\.{PART})*"
+STEP = re.compile(rf"(?<!{WORD})(?:(?P<open>namespace|section)(?:[ \t]+(?P<scope>{NAME}))?|(?P<mutual>mutual)|(?P<end>end)(?:[ \t]+(?P<closed>{NAME}))?"
+                  rf"|(?<!deriving )(?:class\s+(?:inductive|abbrev)|theorem|lemma|def|abbrev|structure|class|inductive|instance(?:\s*\(priority[^)]*\))?|opaque|axiom)"
+                  rf"\s+(?P<name>{NAME}))(?!{PART})")
 NOT_CODE = re.compile(r'"(?:\\.|[^"\\])*"|--[^\n]*|/-|-/', re.S)
 _OLD: dict = {}
 
@@ -42,8 +48,23 @@ def declaration(v, f):
         return False
 
 
+def citation(v, f):
+    """A declaration, or Name@statement digest."""
+    name, at, digest = v.partition("@") if isinstance(v, str) else ("", "", "")
+    return declaration(name, f) and (not at or bool(re.fullmatch(r"[0-9a-f]{32}", digest)))
+
+
+def mark(*filed):
+    """Kept with texts that were looked up in the statements judged: they are what they were then, whatever has been
+    renamed or restated since."""
+    return hashlib.sha256(json.dumps(filed, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
 def _mirror(*args):
-    return C.git("mirror", "-c", f"safe.directory={C.MIRROR}", *args, bare_dir=C.MIRROR, check=False) if C.MIRROR.is_dir() else ""
+    try:
+        return C.git("mirror", "-c", f"safe.directory={C.MIRROR}", *args, bare_dir=C.MIRROR, check=False) if C.MIRROR.is_dir() else ""
+    except (ValueError, OSError):                          # what no command can be given names nothing
+        return ""
 
 
 def path(v):
@@ -107,12 +128,32 @@ def code(lean):
         return None
 
 
+@functools.lru_cache(maxsize=256)
+def _names(text):
+    """The full names this Lean text declares, and the namespaces it opens."""
+    scopes, names, spaces = [], set(), set()
+    for m in STEP.finditer(text):
+        if m["name"]:
+            here = [] if m["name"].startswith("_root_.") else [x for x in scopes if x]
+            names.add(".".join([*here, m["name"].removeprefix("_root_.")]))
+        elif m["end"]:
+            del scopes[max(0, len(scopes) - len((m["closed"] or "-").split("."))):]
+        else:
+            for part in (m["scope"] or "-").split("."):
+                scopes.append(part if m["open"] == "namespace" and m["scope"] else None)
+                spaces.add(".".join(x for x in scopes if x))
+    return names, spaces
+
+
+def _among(name, full):
+    return isinstance(name, str) and name != "" and any(n == name or n.endswith("." + name) for n in full)
+
+
 def declared(name, text):
-    """Does this Lean text declare the name (its last component, whatever namespace is open)?"""
-    return isinstance(name, str) and bool(text) and bool(
-        re.search(rf"\b(?:{KEYWORDS})\s+(?:{WORD}+\.)?{re.escape(name.rsplit('.', 1)[-1])}(?!{WORD})", text))
+    """Does this Lean text declare the name, given whole or from one of its components on?"""
+    return bool(text) and _among(name, _names(text)[0])
 
 
 def namespace(name, text):
     """Does this Lean text open the namespace?"""
-    return isinstance(name, str) and bool(re.search(rf"\bnamespace\s+{re.escape(name)}(?!{WORD})", text))
+    return bool(text) and _among(name, _names(text)[1])

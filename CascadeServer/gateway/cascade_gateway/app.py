@@ -527,7 +527,7 @@ async def op_bank_apply(case_id: str, declarations: list, commission: str, parti
     b = await bank_bound(commission, participant_id, "bank_apply")
     r = rid(request_id, "apply")
     body = {"request_id": r, "case_id": case_id, "declarations": declarations, "commission": b["commission"],
-            "participant_id": b["participant_id"], "relation": relation, "named": RV.check_application(declarations, outstanding)}
+            "participant_id": b["participant_id"], "relation": relation, **RV.check_application(declarations, outstanding)}
     body.update({k: v for k, v in (("outstanding", outstanding), ("concludes", concludes), ("replaces", replaces),
                                    ("evidence", evidence)) if v})
     res = dict(await bank_call("/apply", body), request_id_to_retry_with=r)
@@ -1447,7 +1447,8 @@ async def review_declaration(declarations: list[dict], verdict: str, commission:
     application's id) or intended_claim (where the claim is from). `claim_source`: where the version of the intended
     claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
-    changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read. Never
+    changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read; once the
+    edition you read is no longer kept, its hypotheses cannot be looked up and only declarations can be named. Never
     edited afterwards; shown with the declaration, as outrun once it changes.
     `application`: the id of an application in the case bank (app-…) that you have read with bank_applications under
     this commission. The review then judges that application, and what is concluded from it, not the mathematics: give

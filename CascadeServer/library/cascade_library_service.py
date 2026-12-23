@@ -129,20 +129,35 @@ def all_records(typ=None):
                 yield json.loads(p.read_text())
 
 
-# What a work is known by outside this repository.
-EXTERNAL = re.compile(r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?10\.\d{4,9}/\S{1,200}"                       # DOI
-                      r"|(?:arXiv:)?(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})(?:v\d+)?(?: \[[A-Za-z.-]{2,20}\])?"   # arXiv
-                      r"|https?://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d+)?/\S{1,400}"                     # an address
-                      r"|[A-Za-z]{0,8}[-: ]?\d[\dXx ./:-]{3,40}")                                          # ISBN, a catalogue's number
-OWN = re.compile(r"willwhittakerdhp|cascade-development-environment|cascadelab\.dev|claude\.ai/", re.I)
+# What a work is known by outside this repository: each key has its own form, and any other key takes a catalogue's.
+DOI = r"(?:https?://(?:dx\.)?doi\.org/|doi:\s*)?10\.\d{4,9}/\S{1,200}"
+ARCHIVE = ("acc-phys|adap-org|alg-geom|ao-sci|astro-ph|atom-ph|bayes-an|chao-dyn|chem-ph|cmp-lg|comp-gas|cond-mat|cs|dg-ga|econ|eess|funct-an|gr-qc|"
+           "hep-ex|hep-lat|hep-ph|hep-th|math|math-ph|mtrl-th|nlin|nucl-ex|nucl-th|patt-sol|physics|plasm-ph|q-alg|q-bio|q-fin|quant-ph|solv-int|stat|supr-con")
+ARXIV = (rf"(?:arXiv:\s*|https?://arxiv\.org/(?:abs|pdf)/)?(?:\d{{4}}\.\d{{4,5}}|(?:{ARCHIVE})(?:\.[A-Z]{{2}})?/\d{{7}})(?:v\d+)?"
+         rf"(?: \[(?:{ARCHIVE})(?:\.(?:[A-Z]{{2}}|[a-z]{{2,5}}-[a-z]{{2,4}}))?\])?")
+ADDRESS = r"https?://[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?::\d+)?(?:/\S{0,400})?"
+HANDLE = r"hdl:\s*\d{1,9}(?:\.\d+)*/\S{1,200}"
+NUMBER = r"(?:[A-Za-z]{1,12}(?:[-/]|:? ?))?\d[\dXx ./:-]{3,40}(?:v\d+)?|[0-9a-f]{40}"
+FORMS = {"doi": re.compile(DOI, re.I), "arxiv": re.compile(ARXIV), "url": re.compile(ADDRESS)}
+CATALOGUE = re.compile("|".join((DOI, ARXIV, ADDRESS, HANDLE, NUMBER)))
+OWN = re.compile(r"willwhittakerdhp|cascade-development-environment|cascadelab\.dev|claude\.ai(?:/|$)", re.I)
 
 
-def is_external(v):
-    return isinstance(v, str) and bool(EXTERNAL.fullmatch(v)) and not OWN.search(v)
+def is_isbn(v):
+    d = re.sub(r"^ISBN(?:-1[03])?:?\s*|[ -]", "", v, flags=re.I).upper()
+    if re.fullmatch(r"\d{9}[\dX]", d):
+        return sum((10 - i) * (10 if x == "X" else int(x)) for i, x in enumerate(d)) % 11 == 0
+    return bool(re.fullmatch(r"97[89]\d{10}", d)) and sum((3 if i % 2 else 1) * int(x) for i, x in enumerate(d)) % 10 == 0
+
+
+def is_external(k, v):
+    if not isinstance(v, str) or not KEY.fullmatch(k) or OWN.search(v):
+        return False
+    return is_isbn(v) if k.lower() == "isbn" else bool(FORMS.get(k.lower(), CATALOGUE).fullmatch(v))
 
 
 def established(src):
-    return (src.get("access") or {}).get("holding") == "stored" or any(is_external(v) for v in (src.get("identifiers") or {}).values())
+    return (src.get("access") or {}).get("holding") == "stored" or any(is_external(k, v) for k, v in (src.get("identifiers") or {}).items())
 
 
 def served(typ=None):
@@ -272,7 +287,7 @@ def fields(r, *known):
         raise Bad(f"no field {', '.join(extra)}; the record has {', '.join(known)}")
 
 
-KEY = re.compile(r"[A-Za-z]{2,12}")
+KEY = re.compile(r"[A-Za-z]{2,16}")
 REVISION = re.compile(r"(?:d-)?[0-9a-f]{6,64}|v?\d+(?:\.\d+){1,3}")        # a commit, cited declarations, or a release
 VERSION = r"\d+(?:\.\d+){1,3}(?:-?rc\d+)?"
 BUILD = {"release": re.compile(VERSION), "build_id": re.compile(rf"{VERSION}(?:\+lean{VERSION})?"), "mathlib_commit": re.compile(r"[0-9a-f]{40}")}
@@ -309,8 +324,8 @@ def v_source(r, c, old):
            "traditions": strs(r, "traditions", 20, 80)}
     if out["year"] is not None and not (isinstance(out["year"], int) and 1000 <= out["year"] <= 2100):
         raise Bad("year must be an integer or null")
-    if not isinstance(out["identifiers"], dict) or not all(KEY.fullmatch(k) and is_external(v) for k, v in out["identifiers"].items()):
-        raise Bad("identifiers: {doi, arxiv, isbn, url or a catalogue's name: the identifier}, each one that the work has outside "
+    if not isinstance(out["identifiers"], dict) or not all(is_external(k, v) for k, v in out["identifiers"].items()):
+        raise Bad("identifiers: {doi, arxiv, isbn, url or a catalogue's name: the number, handle or address there}, each one that the work has outside "
                   "this repository")
     a = r.get("access") or {}
     if not isinstance(a, dict):
@@ -440,7 +455,8 @@ def outrun(rec):
 
 def form_revision(f):
     """What a fidelity review was of: the Lean file's commit, or the cited declarations at their digests."""
-    return (f.get("lean") or {}).get("revision") or \
+    at = (f.get("lean") or {}).get("revision")
+    return revision(at) if at else \
         "d-" + hashlib.sha256(canon(sorted(f.get("declarations") or [])).encode()).hexdigest()[:12]
 
 
@@ -817,7 +833,7 @@ def bridge_state(br):
 def review_state(f):
     cur, moved = form_revision(f), outrun(f)
     valid = [] if moved else [r for r in f.get("reviews", []) if r["revision"] == cur]
-    covered = sorted({x for r in valid for x in r["scope"]})
+    covered = [x for x in f["renders"] if any(x in r["scope"] for r in valid)]
     return {"current_revision": cur, "valid_reviews": len(valid),
             **({"declarations_changed": moved} if moved else {}),
             "void_reviews": len(f.get("reviews", [])) - len(valid),
@@ -850,16 +866,17 @@ def view(r):
     if "build" in out:
         out["build"] = build_of(out["build"] or {}, r.get("lean"))
     if isinstance(r.get("lean"), dict):
-        out["lean"] = {k: r["lean"].get(k) for k in ("path", "revision", "namespace", "main_theorems")}
+        out["lean"] = dict({k: r["lean"].get(k) for k in ("path", "namespace", "main_theorems")}, revision=revision(r["lean"].get("revision")))
     if r["type"] == "source":
-        out["identifiers"] = {k: v for k, v in (r.get("identifiers") or {}).items() if KEY.fullmatch(k) and is_external(v)}
+        out["identifiers"] = {k: v for k, v in (r.get("identifiers") or {}).items() if is_external(k, v)}
     if r["type"] == "source" and isinstance(out.get("access"), dict):
         d = out["access"].get("delivery")
         if isinstance(d, dict):
             out["access"] = dict(out["access"], delivery={k: v for k, v in d.items() if k != "basis"})
     if r["type"] == "formalization":
-        out["fidelity"] = {k: v for k, v in (r.get("fidelity") or {}).items() if k in FIDELITY and isinstance(v, list)}
-        out["reviews"] = [{k: x[k] for k in REVIEW if k in x} for x in r.get("reviews") or []]
+        cards = lambda v: [x for x in v or [] if isinstance(x, str) and ID_RE.match(x)]  # noqa: E731
+        out["fidelity"] = {k: v if k == "deviations" else cards(v) for k, v in (r.get("fidelity") or {}).items() if k in FIDELITY and isinstance(v, list)}
+        out["reviews"] = [dict({k: x[k] for k in REVIEW if k in x}, revision=revision(x.get("revision")), scope=cards(x.get("scope"))) for x in r.get("reviews") or []]
         out["build_events"] = [{k: e[k] for k in EVENT if k in e} for e in r.get("build_events") or []]
     if r["type"] == "bridge":
         out["events"] = [{k: e[k] for k in EVENT if k in e and (k != "scope_change" or isinstance(e[k], list))}
@@ -1028,7 +1045,7 @@ def brief(r):
     elif t == "formalization":
         d = r.get("derived") or {}
         e.update(renders=r.get("renders"), declarations=r.get("declarations") or [],
-                 revision=form_revision(r), status=r.get("status"),
+                 revision=d.get("current_revision"), status=r.get("status"),
                  reviewed_cards=d.get("cards_reviewed_at_current_revision"), unreviewed_cards=d.get("cards_not_reviewed"))
     elif t == "bridge":
         d = r.get("derived") or {}
