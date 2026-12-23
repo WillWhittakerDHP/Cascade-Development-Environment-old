@@ -84,9 +84,9 @@ def source_info(commit=None):
     return {"repository": repo, "branch": BRANCH, "page": PAGE, "readme": README, "commit": commit,
             "view_source": f"{repo}/blob/{BRANCH}/{PAGE}",
             "edit": ("Claude Code: git checkout atlas, edit Atlas/app/index.html, push to atlas (the served page "
-                     "follows within a minute). Any Lab client (ChatGPT included): workspace_create(ws, "
-                     "base=\"atlas\"), file_read/file_write Atlas/app/index.html, open the preview link, then "
-                     "atlas_accept(ws)."),
+                     "follows within a minute). Any Lab client (ChatGPT included): workspace_create(\"atlas-<name>\", "
+                     "base=\"atlas\"), file_read/file_write Atlas/app/index.html in the `ws` it returns, open the preview "
+                     "link of atlas-<name>, then atlas_accept(ws)."),
             "preview": public_url("preview/<workspace>/"),
             "data": "The page holds no data: it fetches it from /atlas/lean/data/, so data refreshes never touch "
                     "an edit. Keep it that way: read the config element and fetch."}
@@ -164,7 +164,7 @@ async def page_preview(r: Request):
         raise C.GatewayError(f"{ws} was not made from the atlas branch (workspace_create base=\"atlas\")")
     page = await asyncio.to_thread(C.read_file, ws, PAGE)
     return _page(page, {"mode": "preview", "workspace": ws, "edition": None,
-                        "accept": f"atlas_accept(workspace=\"{ws}\")"}, None)
+                        "accept": f"atlas_accept(workspace=\"{ws}" + ("" if m.get("commission") else ":<key>") + "\")"}, None)
 
 
 # ------------------------------------------------------------------------------------------- the Lean corpus
@@ -369,8 +369,8 @@ def register(mcp, me, RO):
     @mcp.tool(annotations=RO)
     async def atlas_info() -> dict:
         """The Atlas: the Lean corpus on one map, open to anyone: its URL, where its page source lives, and how to edit
-        and preview it. To change how it looks: workspace_create(ws, base="atlas"), edit Atlas/app/index.html with
-        file_read/file_write, open the preview link (preview/<ws>/), then atlas_accept. Link to a module with
+        and preview it. To change how it looks: workspace_create("atlas-<name>", base="atlas"), edit Atlas/app/index.html
+        with file_read/file_write in the `ws` it returns, open the preview link (preview/atlas-<name>/), then atlas_accept(ws). Link to a module with
         …/atlas/lean/#card=<module>."""
         return await info()
 

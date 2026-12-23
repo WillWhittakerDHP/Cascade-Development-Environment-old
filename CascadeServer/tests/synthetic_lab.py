@@ -99,6 +99,9 @@ def origin():
     g("init", "-qb", "main")
     for d in ("CascadeMemory", "ci"):
         (src / d).mkdir()
+    (src / "CascadeMemory/Old.lean").write_text(f"-- {MARK}\ntheorem old : True := trivial\n")
+    g("add", "-A"); g("commit", "-qm", "an earlier tree, which does not say that it is served"); g("rm", "-q", "CascadeMemory/Old.lean")
+    (src / "CascadeMemory").mkdir(exist_ok=True)
     (src / "CascadeMemory/A.lean").write_text("theorem a : True := trivial\n")
     (src / "ci/tree.json").write_text('{"served": true}\n')
     g("add", "-A"); g("commit", "-qm", "one")

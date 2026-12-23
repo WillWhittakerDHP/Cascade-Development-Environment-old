@@ -139,11 +139,12 @@ def _read(dirpath, since, until):
     return out, first
 
 
-def last_calls(hours=24, commission=None):
-    """When each last made a call, over the last `hours`: {commission: at}, or one commission's {participant: at}."""
-    since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
+def last_calls(hours=24, commission=None, since=None, until=None):
+    """When each last made a call, over the last `hours` or between two times: {commission: at}, or one commission's
+    {participant: at}."""
+    since = since or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
     out = {}
-    for r in _read(USAGE, since, time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))[0]:
+    for r in _read(USAGE, since, (until or time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime())).rstrip("Z"))[0]:
         who = r.get("commission") if commission is None else r.get("commission") == commission and r.get("participant")
         if who:
             out[who] = max(out.get(who, ""), r.get("at") or "")

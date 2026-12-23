@@ -1155,10 +1155,15 @@ def allowed_experimental_file(rel):
             (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] == "SOURCE_BOUND_VERIFICATION.json"))
 
 
+def stands_on(commit, git, main):
+    """The latest commit of main in the history of a commit of a branch, or None."""
+    return next((c for c in git("rev-list", commit).decode().split() if c in main), None)
+
+
 def own_files(commit, git, main=None):
     """What a commit of a commission's branch changed since the commit of main it stands on; nothing for one of main."""
     main = C.on_main() if main is None else main
-    base = next((c for c in git("rev-list", commit).decode().split() if c in main), None) if commit not in main else None
+    base = stands_on(commit, git, main) if commit not in main else None
     if base is None:
         return frozenset()
     return frozenset(p.decode(errors="replace") for p in git("diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, commit).split(b"\0"))
@@ -1174,13 +1179,13 @@ def readable(commit, git):
 
 
 def on_branch(commit, head, main):
-    """Whether a commit (its start, at least 7 characters) is one of those a published branch adds to main."""
+    """Whether a commit (its start, at least 7 characters) is one of those a published branch adds to a served commit of main."""
     try:
         full, _, git = pinned_git("exp:" + head, "")
         hits = [c for c in git("rev-list", full).decode().split() if c.startswith(commit)]
+        return len(hits) == 1 and hits[0] not in main and C.served(stands_on(hits[0], git, main))
     except C.GatewayError:
         return False
-    return len(hits) == 1 and hits[0] not in main
 
 
 def experimental_path(path):

@@ -3,20 +3,23 @@
 `gate` runs before every tool on both transports (app.py) and looks at the arguments, not the tool, so a tool added
 later is held to the same rule. An investigator's call reaches
 
-    workspaces    of the commission it names (or, naming none, those that belong to none)
+    workspaces    of the commission it names; and one made without a commission, by the name with its key that
+                  workspace_create gave its maker (`<workspace>:<key>`), which the tools then see without the key
     draws         of the commission it names; of another open one, that and how a draw was made (the bank decides)
-    revisions     the current one; and one its commission is bound to: a commit of main that its brief names or that it
-                  was opened on, of which the corpus is read; or a commit of its own branches, of which the corpus and
-                  what those branches changed are read
+    revisions     the current one; and one its commission is bound to: a commit of main in its `revisions`, given when it
+                  was opened or amended, or that it was opened on, of which the corpus is read; or a commit of its own
+                  branches, of which the corpus and what those branches changed are read. Whatever is named, that commit,
+                  or the commit of main the branch stands on, is one whose own tree says it is served (core.served)
     foundations   the adopted release and its ordinary build
 
 For a commission's workspaces, draws and revisions the call also gives a `participant_id` issued in that commission,
-which is open. When it is stopped its lead reads no more of it, and the specialists already issued finish; when it is
-closed nobody does. How a draw was made stays readable to another line, whatever became of its commission. A connection with `ops` or `release` also reads every registered release and stopped work, and
+which is open. When it is stopped its lead reads no more of it, and the specialists who were at work have a day to
+finish; when it is closed nobody does. How a draw was made stays readable to another line, whatever became of its commission. A connection with `ops` or `release` also reads every registered release and stopped work, and
 may rerun a declaration at the commit its receipt names (inspect_experimental: Lean's answer, not the old files).
 
 This is not authentication. The commission and participant a call names are its own statement: every session of one
-connection shares that connection's permissions, and `lead` is an id in every commission.
+connection shares that connection's permissions, and `lead` is an id in every commission. A commission's unfinished Lean
+is read by whoever next leads it, its comments included: they cannot be told from the work.
 """
 from __future__ import annotations
 
@@ -53,38 +56,39 @@ def published_heads(cid):
 
 
 async def own_revision(principal, cid, commit, participant):
-    """Whether a commit is one this commission is bound to: a commit of main that its brief names or that it was opened
-    on, or a commit of its own branches. Refuses a call that may not read the commission's work."""
+    """Whether a commit is one this commission is bound to: a served commit of main that it was given to read or was opened
+    on, or a commit its own branches add to one. Refuses a call that may not read the commission's work."""
     from . import inspect as I, research as R, trials as TR
     if not cid or not SHORT.fullmatch(commit):
         return False
     mine = await R.member(principal, cid, participant)
     main = await asyncio.to_thread(C.on_main)
     bound = [*(mine.get("revisions") or ()), TR.store_of(R._registry().get(cid)) or "-"]
-    if any(commit.startswith(x) or x.startswith(commit) for x in bound) and len([x for x in main if x.startswith(commit)]) == 1:
-        return True
+    if any(x.startswith(commit) for x in bound) and len(hits := [x for x in main if x.startswith(commit)]) == 1:
+        return await asyncio.to_thread(C.served, hits[0])
     heads = published_heads(cid)
-    return any(h.startswith(commit) for h in heads) or await asyncio.to_thread(
-        lambda: any(I.on_branch(commit, h, main) for h in heads))
+    return await asyncio.to_thread(lambda: any(I.on_branch(commit, h, main) for h in heads))
 
 
-def _workspace(ws, cid, principal, retiring=False):
-    """Refuse a workspace of another commission; True for one of the commission named."""
-    from .atlas import BRANCH
+def _workspace(ws, key, cid, principal, retiring=False):
+    """Refuse a workspace of another commission, and one of none without its key; True for one of the commission named."""
     try:
         m = json.loads(C.ws_meta_path(ws).read_text()) if C.WS_RE.fullmatch(ws) else None
     except (OSError, ValueError):
         m = None
-    if m is None or m.get("system") or m.get("base") == BRANCH and not m.get("commission"):
-        return False                                    # not there (the tool says so), or a draft of the public page
+    if m is None or m.get("system"):
+        return False                                    # not there: the tool says so
     if ws in C.TEST_SLOTS and principal.name == "e2e-test":
         return False
-    if (m.get("commission") or None) != cid:
+    if not m.get("commission"):
+        if not C.key_fits(m, key):
+            raise NotHere(f"{ws} belongs to no commission: only the name workspace_create gave with it, {ws}:<key>, opens it")
+    elif m["commission"] != cid:
         raise NotHere(f"{ws} is not a workspace of " + (cid or "a call that names no commission") +
                       (": pass the commission it belongs to" if not cid else "; workspace_list(commission=…) shows yours"))
     if m.get("unreadable") and not retiring:
         raise NotHere(f"{ws}: {C.UNREADABLE}")
-    return bool(cid)
+    return bool(m.get("commission"))
 
 
 async def _source(value, cid, principal, participant):
@@ -103,7 +107,8 @@ async def _source(value, cid, principal, participant):
 
 
 async def gate(name, args, principal):
-    """Refuse a call that would read outside what the module's docstring says. Sets core.ENGINEERING for this call."""
+    """Refuse a call that would read outside what the module's docstring says. Sets core.ENGINEERING for this call, and
+    takes the key off the name of a workspace in `args`."""
     wide = C.engineering(principal)
     C.ENGINEERING.set(wide)
     a = args if isinstance(args, dict) else {}
@@ -122,10 +127,16 @@ async def gate(name, args, principal):
     cid = R.canonical(cid) if cid and R.is_commission_number(cid) else None
     own = bool(cid) and name in OF_A_COMMISSION
     if s.get("workspace") and name not in ("workspace_create", "ws_create", "release_workspace_create"):
-        own |= _workspace(s["workspace"], cid, principal, name in ("workspace_retire", "ws_retire"))
-    kind, what = NP.parse(s.get("population"))
+        ws, _, key = s["workspace"].partition(":")
+        own |= _workspace(ws, key, cid, principal, name in ("workspace_retire", "ws_retire"))
+        a["workspace"] = ws
+    population, key = s.get("population"), None
+    if population and population.startswith("workspace:") and population.count(":") == 2:
+        population, key = population.rsplit(":", 1)
+        a["population"] = population
+    kind, what = NP.parse(population)
     if kind == "workspace":
-        own |= _workspace(what, cid, principal)
+        own |= _workspace(what, key, cid, principal)
     elif kind == "revision":
         if not await own_revision(principal, cid, what, s.get("participant_id")):
             raise NotHere("population: the current corpus, the adopted build, or a workspace or revision of your own commission")
@@ -138,6 +149,6 @@ async def gate(name, args, principal):
             raise NotHere(f"the ordinary build is {C.ordinary_build_name()}; leave `build` out")
     base = (s.get("base") or "").removeprefix("exp:")
     if name in ("workspace_create", "ws_create") and HEX.fullmatch(base) and not await own_revision(principal, cid, base, s.get("participant_id")):
-        raise NotHere("base: main, a commit of main that your commission's brief names, or one its own workspaces published")
+        raise NotHere("base: main, a commit of main your commission was given to read (`revisions`), or one its own workspaces published")
     if own:
         await R.member(principal, cid, s.get("participant_id"))

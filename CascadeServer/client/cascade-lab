@@ -71,7 +71,7 @@ def main(a):
         res = call("ws_create", base=opt(rest, "--base", "main"), branch=opt(rest, "--branch"),
                    release=opt(rest, "--release"), build=opt(rest, "--build"),
                    workspace=rest[0], **bind)
-    elif c == "ws" and r[:1] == ["list"]: res = call("ws_list")
+    elif c == "ws" and r[:1] == ["list"]: res = call("ws_list", **bind)
     elif c == "ws" and r[:1] == ["retire"]: res = call("ws_retire", workspace=r[1], **bind)
     elif c == "ls": res = call("file_list", workspace=r[0], path=r[1] if len(r) > 1 else "")
     elif c == "cat":

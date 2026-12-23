@@ -28,7 +28,7 @@ class CheckTreeTest(unittest.TestCase):
     def ask(self, entries, named=None, **files):
         tree = {**FILES, "run.py": FILES["run.py"] + " lib notes", **{k: v for k, v in files.items()}}
         named = [p for p in tree if not p.endswith(C.CODE)] if named is None else named
-        return C.problems({"schema": C.SCHEMA, "named": named, "entries": entries}, sorted(tree), tree.__getitem__)
+        return C.problems({"schema": C.SCHEMA, "served": True, "named": named, "entries": entries}, sorted(tree), tree.__getitem__)
 
     def replaced(self, path, **change):
         return [dict(e, **change) if e["path"] == path else e for e in BASE]
@@ -89,11 +89,16 @@ class CheckTreeTest(unittest.TestCase):
             self.assertIn("must be", " ".join(self.ask(BASE + [entry(path)])))
         self.assertEqual(len(C.problems({"entries": []}, [], str)), 1)
 
+    def test_a_register_that_does_not_say_served(self):
+        tree = dict(FILES)
+        got = C.problems({"schema": C.SCHEMA, "named": [], "entries": []}, sorted(tree), tree.__getitem__)
+        self.assertIn("does not say `served`", got[0])
+
     def test_the_command_reads_what_git_tracks(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp)
             (repo / "ci").mkdir()
-            (repo / "ci/tree.json").write_text(json.dumps({"schema": C.SCHEMA, "named": ["README.md"], "entries": [
+            (repo / "ci/tree.json").write_text(json.dumps({"schema": C.SCHEMA, "served": True, "named": ["README.md"], "entries": [
                 entry("."), entry("ci/", readers=["README.md"])]}))
             (repo / "README.md").write_text("ci/")
             (repo / "stray").mkdir()

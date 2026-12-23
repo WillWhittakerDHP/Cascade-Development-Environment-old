@@ -8,6 +8,8 @@
     {"path": "ci/lean-smoke/", "class": "engineering", "readers": [".github/workflows/lean-smoke.yml"], "holds": "…"}
 
 A `path` ending in `/` covers what is under it, any other path that one file, and `"."` the files at the root.
+`"served": true` at the top says that investigators are served this tree: the gateway reads it from a commit before it
+gives that commit to one, as a revision or as a workspace's base (core.served).
 Two optional keys narrow an entry: `"files_only": true` covers only the files directly in the directory, and `"suffixes": [".lean"]` only
 files with those endings.  A tracked path belongs to the entry with the longest `path` above it, and to no other: if
 that entry's keys leave it out, it is not covered.
@@ -19,7 +21,7 @@ checked by check_guidance.py) or in the register's `named` (every other such fil
 A reader is a tracked file that uses the directory: code, a workflow, a deploy step, a module that imports it, or a
 document that sends its reader there.  It must stand outside the directory and name it.
 
-Refused (exit 1): a tracked path that no entry covers; one that is neither code nor data and is not named; a name in
+Refused (exit 1): a register without `served`; a tracked path that no entry covers; one that is neither code nor data and is not named; a name in
 `named` that is not tracked; an entry without a reader, or whose reader is not tracked,
 stands inside the directory or does not name it; a class that is not allowed in the live tree; an entry that covers
 nothing."""
@@ -70,6 +72,8 @@ def problems(register, paths, read):
     if register.get("schema") != SCHEMA or not isinstance(register.get("entries"), list):
         return [f"the register is not a {SCHEMA} document with `entries`"]
     bad, entries, known = [], [], set(paths)
+    if register.get("served") is not True:
+        bad.append("the register does not say `served`: no investigator could be given this commit")
     for e in register["entries"]:
         where = e.get("path") if isinstance(e, dict) else None
         if not isinstance(where, str) or not where or where.startswith("/"):

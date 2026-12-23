@@ -1,5 +1,6 @@
 {
  "schema": "CASCADE-TREE-1",
+ "served": true,
  "about": "The directories of this repository, what each is for and what reads it; checked by scripts/check_tree.py.",
  "named": [
   ".gitignore",

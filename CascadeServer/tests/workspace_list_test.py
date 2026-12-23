@@ -118,9 +118,8 @@ check(len(fn()) == 123, "REST ws_list (CLI) still lists everything in full")
 C.ENGINEERING.set(False)
 r = call("workspace_list", commission="B1-A07", limit=500)
 check(r["total"] == 60 and {w["commission"] for w in r["workspaces"]} == {"B1-A07"}, "an investigator lists its commission's workspaces", r["total"])
-r = call("workspace_list", limit=500)
-check(r["total"] == 62 and {w["commission"] for w in r["workspaces"]} == {None}, "and, naming none, only those of no commission", r["total"])
-check(len(fn()) == 62 and len(fn(commission="B1-A09")) == 1, "REST ws_list the same")
+check(call("workspace_list", limit=500)["total"] == 0, "and, naming none, none: one of no commission opens by its key alone")
+check(len(fn()) == 0 and len(fn(commission="B1-A09")) == 1, "REST ws_list the same")
 C.ENGINEERING.set(True)
 
 published_tools = {t.name: t for t in asyncio.run(A.mcp.list_tools())}

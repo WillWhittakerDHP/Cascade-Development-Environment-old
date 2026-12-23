@@ -327,9 +327,7 @@ def list_ws_page(commission=None, name_prefix=None, current_build=None, limit=WS
         raise GatewayError("offset: 0 or more")
     if current_build is not None and not isinstance(current_build, bool):
         raise GatewayError("current_build: true, false, or omit it")
-    rows = list_ws() if ENGINEERING.get() else [r for r in list_ws() if (r.get("commission") or None) == (commission or None)]
-    if commission:
-        rows = [r for r in rows if r.get("commission") == commission]
+    rows = [r for r in list_ws() if r.get("commission") == commission] if commission else list_ws() if ENGINEERING.get() else []
     if name_prefix:
         rows = [r for r in rows if r["ws"].startswith(name_prefix)]
     if current_build is not None:
@@ -370,10 +368,12 @@ def job_cmd(*args):
     return [*JOB_CMD, *args]
 
 
-def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False):
+def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False, as_is=False):
     """Resolve the checkout in a temporary bare repository before allocating host resources. A research workspace,
     or one made with fixed_base (a Mode B probe), may start at an exact commit; fixed_base also allows a tag as
-    `tag:<name>` (e.g. tag:v1.0.1, an adopted release)."""
+    `tag:<name>` (e.g. tag:v1.0.1, an adopted release). An existing branch is resumed. Unless `as_is`, one that stands on
+    a commit of main investigators are not served comes forward instead: `bring_forward`, on <branch>-current.
+    Returns the start, whether the branch exists at the origin, the branch, and what `bring_forward` left behind."""
     def run(*args):
         return git(ws, *args, bare_dir=gd)
 
@@ -406,20 +406,36 @@ def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False)
     start = base if pinned else f"refs/tags/{tag}^{{commit}}" if tag else f"refs/remotes/origin/{base}"
     if pinned and run("rev-parse", "--verify", "FETCH_HEAD^{commit}").strip() != base:
         raise GatewayError("the fetched object is not the requested commit")
+    def resume(name):
+        result = subprocess.run(["git", "ls-remote", "--exit-code", "--heads", repo_url, f"refs/heads/{name}"],
+                                capture_output=True, timeout=60)
+        if result.returncode not in (0, 2):
+            raise GatewayError("could not check the workspace branch at its origin; retry creation")
+        if result.returncode or name == base:
+            return result.returncode == 0, None
+        run("fetch", "-q", *(["--no-tags"] if one else []), "--depth=50", "origin", f"+refs/heads/{name}:refs/remotes/origin/{name}")
+        return True, run("rev-parse", "--verify", f"refs/remotes/origin/{name}^{{commit}}").strip()
+
     # An existing branch can be resumed, but cannot override a requested historical pin.
-    result = subprocess.run(["git", "ls-remote", "--exit-code", "--heads", repo_url, f"refs/heads/{branch}"],
-                            capture_output=True, timeout=60)
-    if result.returncode not in (0, 2):
-        raise GatewayError("could not check the workspace branch at its origin; retry creation")
-    exists = result.returncode == 0
-    if exists and branch != base:
-        run("fetch", "-q", *(["--no-tags"] if one else []), "--depth=50", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
-        start = f"refs/remotes/origin/{branch}"
-        if pinned and run("rev-parse", "--verify", start + "^{commit}").strip() != base:
-            raise GatewayError("the existing branch differs from the pinned base; choose a new workspace branch")
+    (exists, tip), left = resume(branch), None
+    if tip and pinned and tip != base:
+        raise GatewayError("the existing branch differs from the pinned base; choose a new workspace branch")
+    if tip and one and not as_is and not served(stood := main_base(ws, tip, bare_dir=gd)):
+        old, branch = branch, branch + "-current"
+        exists, forward = resume(branch)
+        if forward and not served(main_base(ws, forward, bare_dir=gd)) or not forward and (stood is None or base != "main"):
+            raise GatewayError(f"{old} does not stand on a commit of main that is served; give `branch` another name of your commission's")
+        tip, left = (forward, None) if forward else bring_forward(ws, tip, stood, run("rev-parse", start).strip(), old, bare_dir=gd)
+        run("update-ref", "-d", f"refs/remotes/origin/{old}")
+        run("update-ref", f"refs/heads/{branch}", tip)
+        (gd / "FETCH_HEAD").unlink(missing_ok=True)
+        run("repack", "-adq")
+        run("prune", "--expire=now")
+    if tip:
+        start = tip
         if one:
             trim(ws, bare_dir=gd)
-    return start, exists
+    return start, exists, branch, left
 
 
 # Prose of past work that the current tree still holds. A research workspace's checkout leaves it out; what is Lean,
@@ -429,11 +445,11 @@ PAST = ("COMMISSIONS", "RECOVERIES", "RESEARCH", "sources", "CascadeLab/INVESTIG
 PROSE = (".md", ".txt", ".log", ".out", ".zip", ".tex", ".html", ".pdf")
 
 
-def leave_out_prose(ws, earlier=False):
-    """`earlier`: the checkout is an earlier tree of main, so what those places held is left out altogether."""
+def leave_out_prose(ws, lessons=False):
+    """`lessons`: the workspace is a teacher's, whose checkout has Lessons/."""
     f = ws_gitdir(ws) / "info" / "sparse-checkout"
     f.parent.mkdir(exist_ok=True)
-    f.write_text("/*\n" + "".join(f"!/{d}/\n" for d in PAST if earlier) + "".join(f"!/{d}/**/*{x}\n" for d in PAST for x in PROSE))
+    f.write_text("/*\n" + ("" if lessons else "!/Lessons/\n") + "".join(f"!/{d}/**/*{x}\n" for d in PAST for x in PROSE))
     git(ws, "config", "core.sparseCheckout", "true")
     git(ws, "config", "core.sparseCheckoutCone", "false")
 
@@ -444,6 +460,71 @@ def on_main():
         return set()
     out = git("mirror", "-c", f"safe.directory={MIRROR}", "rev-list", "refs/heads/main", bare_dir=MIRROR, check=False)
     return set(out.split())
+
+
+def served(commit):
+    """Whether investigators are given this commit of main: its own register of directories says so (ci/tree.json)."""
+    if commit and commit not in _SERVED:
+        try:
+            if json.loads(git("mirror", "-c", f"safe.directory={MIRROR}", "show", f"{commit}:ci/tree.json", bare_dir=MIRROR, check=False)).get("served") is True:
+                _SERVED.add(commit)
+        except ValueError:
+            pass
+    return commit in _SERVED
+
+
+_SERVED = set()
+# What a branch that stands on another tree brings to the current one: Lean, instruments and data, wherever they lie;
+# of the places of past work, the Lean and the programs alone.
+CARRIED = re.compile(r"(?!Lessons/)(?:.*\.(?:lean|py|sql)|(?!(?:" + "|".join(map(re.escape, PAST)) + r")/).*\.(?:json|jsonl|json\.gz|toml|csv|tsv))")
+
+
+def bring_forward(ws, tip, stood, main, branch, bare_dir=None):
+    """A commit on `main` with the CARRIED files that work standing on the commit `stood` of main wrote or changed. A file
+    that main itself has changed or removed since stays as main has it. Returns the commit and those files."""
+    def run(*args, **kw):
+        return git(ws, *args, bare_dir=bare_dir, **kw)
+
+    def tree(c):
+        return {p: e.split() for e, p in (x.split("\t", 1) for x in run("ls-tree", "-rz", c).split("\0") if x)}
+
+    was, own, now_ = tree(stood), tree(tip), tree(main)
+    mine = {p: e for p, e in own.items() if e != was.get(p) and e != now_.get(p) and e[1] == "blob" and e[0] != "120000" and CARRIED.fullmatch(p)}
+    left = sorted(p for p in mine if was.get(p) != now_.get(p))
+    index = {"GIT_INDEX_FILE": str(Path(bare_dir or ws_gitdir(ws)) / "forward.index")}
+    try:
+        run("read-tree", main, env_extra=index)
+        run("update-index", "-z", "--add", "--index-info", env_extra=index,
+            input="".join(f"{e[0]} {e[2]}\t{p}\0" for p, e in mine.items() if p not in left))
+        made = run("write-tree", env_extra=index).strip()
+    finally:
+        Path(index["GIT_INDEX_FILE"]).unlink(missing_ok=True)
+    if len(mine) == len(left):
+        return main, left
+    return run("-c", "user.name=Cascade Lab", "-c", "user.email=cascade-lab@users.noreply.github.com", "commit-tree", made, "-p", main,
+               "-m", f"Bring {branch} to the current corpus").strip(), left
+
+
+def renew(ws, m):
+    """A live workspace that stands on a commit of main investigators are not served, put on the current one in place, with
+    what is not committed too. The tree it had is bundled first (`hold_commits`)."""
+    stood = main_base(ws, "HEAD")
+    if served(stood):
+        return
+    git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", "--depth=1", "--no-tags", MIRROR.as_uri(), "+refs/heads/main:refs/remotes/origin/main")
+    main = git(ws, "rev-parse", "refs/remotes/origin/main").strip()
+    if not served(main):
+        raise GatewayError("the server's mirror does not have a main that investigators are served")
+    git(ws, "add", "-A", "--sparse")
+    was = git(ws, "-c", "user.name=Cascade Lab", "-c", "user.email=cascade-lab@users.noreply.github.com", "commit-tree",
+              git(ws, "write-tree").strip(), "-p", "HEAD", "-m", "The workspace before it was renewed").strip()
+    tip, _ = bring_forward(ws, was, stood, main, m["branch"]) if stood else (main, [])
+    branch = m["branch"] + "-current"
+    git(ws, "checkout", "-q", "-f", "-B", branch, tip)
+    git(ws, "update-ref", "-d", "refs/heads/" + m["branch"])
+    git(ws, "reflog", "expire", "--expire=now", "--all", check=False)
+    hold_commits(ws)
+    _mark(ws, branch=branch, base="main", head_at_creation=main)
 
 
 HELD = STATE / "held-commits"             # bundles: what a cut would have destroyed, with nothing serving it
@@ -513,7 +594,10 @@ def cut(ws):
     if at_work(ws):
         _mark(ws, cut_owed=True)
         return False
-    leave_out_prose(ws)
+    m = get_ws(ws)
+    leave_out_prose(ws, lessons=_teacher(m))
+    if not (m.get("commission") or "").startswith("CE-"):
+        renew(ws, m)
     git(ws, "sparse-checkout", "reapply")
     own = {get_ws(ws).get("branch"), "main"}
     for line in git(ws, "for-each-ref", "--format=%(refname) %(objectname)", "refs/remotes/origin").splitlines():
@@ -610,10 +694,11 @@ def trim(ws, bare_dir=None):
 RECENT = "3.hours.ago"          # a loose object younger than this may belong to a commit being made
 
 
-def main_base(ws, head):
+def main_base(ws, head, bare_dir=None):
     """The commit of main a workspace's work stands on: the latest it started from or merged; None when there is none."""
-    main, seen, found, todo = on_main(), set(), [], [head]
-    parents = {c: ps for c, *ps in (x.split() for x in git(ws, "rev-list", "--parents", head).splitlines())}
+    main, seen, found = on_main(), set(), []
+    todo = [git(ws, "rev-parse", head, bare_dir=bare_dir).strip()]
+    parents = {c: ps for c, *ps in (x.split() for x in git(ws, "rev-list", "--parents", head, bare_dir=bare_dir).splitlines())}
     while todo:
         c = todo.pop()
         if c in seen:
@@ -639,7 +724,7 @@ def own_branch(branch, commission):
 
 
 @contextmanager
-def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
+def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False, as_is=False, lessons=False):
     # Both kinds of workspace reserve the same private Git directory. A failed
     # attempt may clean up only the reservation and host checkout that it made.
     gd = ws_gitdir(ws)
@@ -651,7 +736,7 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
     with tempfile.TemporaryDirectory(dir=gd.parent, prefix="checkout-") as tmp:
         staged = Path(tmp) / "repo.git"
         staged.mkdir()
-        start, existed = prepare_checkout(ws, staged, repo_url, branch, base, host_args[0] == "ws-create", fixed_base)
+        start, existed, branch, left = prepare_checkout(ws, staged, repo_url, branch, base, host_args[0] == "ws-create", fixed_base, as_is)
         try:
             # rename is atomic and cannot replace a populated repository.
             staged.rename(gd)
@@ -667,9 +752,9 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
             allocated = True
             git(ws, "config", "core.bare", "false")
             if host_args[0] == "ws-create" and base != "atlas":
-                leave_out_prose(ws, earlier=not ENGINEERING.get() and base != "main" and start in on_main())
+                leave_out_prose(ws, lessons)
             git(ws, "checkout", "-q", "-B", branch, start)
-            yield git(ws, "rev-parse", "HEAD").strip(), existed
+            yield git(ws, "rev-parse", "HEAD").strip(), existed, branch, left
         except Exception:
             if allocated:
                 rollback = subprocess.run(job_cmd("ws-retire", ws), capture_output=True, text=True, timeout=120)
@@ -682,9 +767,9 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
 # The installed service selects one persistent checkout. Existing labels remain
 # addressable for recovery. Never redirect a write to another workspace.
 RESEARCH_SLOT = os.environ.get("CASCADE_RESEARCH_WORKSPACE") or "cascade-research"
-# A checkout serves one commission at a time. It is handed on as a fresh checkout, once what is in it is published;
-# commissions at work together each have one of these.
-RESEARCH_SLOTS = int(os.environ.get("CASCADE_RESEARCH_WORKSPACES") or 4)
+# A checkout serves one commission at a time. It is handed on as a fresh checkout, once what is in it is published or its
+# commission has ended; the commissions at work together, and the specialists who write, each have one of these.
+RESEARCH_SLOTS = int(os.environ.get("CASCADE_RESEARCH_WORKSPACES") or 12)
 
 
 def research_slots():
@@ -696,7 +781,7 @@ TEST_SLOTS = {"e2e-pool-a": "research", "e2e-pool-b": "research", "e2e-pool-deps
 PROBE_SLOT = "cascade-probe"
 
 
-def check_slot(principal, ws, kind, probe=False):
+def check_slot(principal, ws, kind, probe=False, base=None):
     if ws in TEST_SLOTS:
         if principal.name != "e2e-test" or TEST_SLOTS[ws] != kind:
             raise Forbidden("reserved end-to-end test slot")
@@ -708,17 +793,29 @@ def check_slot(principal, ws, kind, probe=False):
             raise GatewayError("invalid research slot configuration")
         if probe != (ws == PROBE_SLOT):
             raise GatewayError(f"use {PROBE_SLOT} for a probe; inspect existing work before retiring it")
-        if (ws in research_slots()) != (kind == "research"):
-            raise GatewayError(f"use a research workspace, {' or '.join(research_slots())}; "
-                               "workspace_list shows the ones your commission already has")
+        page = base == "atlas" and ws.startswith("atlas-")
+        if (ws in research_slots() or page) != (kind == "research") or base == "atlas" and not page:
+            raise GatewayError(f"use a research workspace, {RESEARCH_SLOT} or {RESEARCH_SLOT}-2 to {RESEARCH_SLOT}-{RESEARCH_SLOTS} "
+                               "(workspace_list shows the ones your commission already has), or atlas-<name> with base=\"atlas\" for the page")
+
+
+def _teacher(m):
+    return (m.get("created_by_participant") or "").startswith("teacher-")
+
+
+def key_fits(m, key):
+    return hmac.compare_digest(m.get("key_sha256") or "", hashlib.sha256(key.encode()).hexdigest()) if key else False
 
 
 def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | None = None,
-              release: str | None = None, build: str | None = None, bound: dict | None = None):
+              release: str | None = None, build: str | None = None, bound: dict | None = None, ended: bool = False):
+    """`ended`: the commission that has this workspace is stopped or closed. One made without a commission is its maker's:
+    its name goes back with a key, `<name>:<key>`, and nobody without the key reads it or takes it up."""
     if not (has(principal, "lean") or has(principal, "experiment")):
         raise Forbidden("creating a workspace needs the 'lean' or 'experiment' scope")
+    ws, _, key = ws.partition(":")
     check_ws_id(ws)
-    check_slot(principal, ws, "research")
+    check_slot(principal, ws, "research", base=base)
     cid, slot = (bound or {}).get("commission"), ws in research_slots()
     asked = branch
     branch = branch or (f"lab/{cid.lower()}" if slot and cid else f"lab/{ws}")
@@ -737,8 +834,8 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
         if asked and not own_branch(asked, cid) and (slot or asked != f"lab/{ws}"):
             raise GatewayError(f"branch: one of your own commission's ({f'lab/{cid.lower()}' if cid else 'name your commission'}); "
                                "leave it out for the usual one")
-        if base not in ("main", "atlas") and not re.fullmatch(r"[0-9a-f]{40}", base) and not own_branch(base, cid):
-            raise GatewayError('base: "main" (the current tree), a branch of your own commission, or "atlas" for the page')
+        if base not in ("main", "atlas") and not re.fullmatch(r"[0-9a-f]{40}", base):
+            raise GatewayError('base: "main" (the current tree; your commission\'s own branch is resumed on it), "exp:<commit>", or "atlas" for the page')
     fname = build or ordinary_build_name(release)
     ident = foundation_identity(fname)
     if ident["status"] != "verified-build":
@@ -747,43 +844,73 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
         current = get_ws(ws)
         if current.get("unreadable"):
             raise GatewayError(f"{ws}: {UNREADABLE}; take another of {', '.join(research_slots())}")
-        if (current.get("commission") or None) == cid:
+        if (current.get("commission") or None) == cid and (cid or key_fits(current, key)):
             if (current.get("system") or current.get("kind", "research") != "research"
-                    or current.get("base") != base or (asked and current.get("branch") != asked)
+                    or current.get("base") != base or (asked and current.get("branch") not in (asked, asked + "-current"))
                     or current.get("build_id") != ident["build_id"]):
                 raise GatewayError(f"{ws} has a different checkout or build; inspect workspace_status before resuming")
             cut_if_owed(ws)
-            return {**get_ws(ws), "reused": True}
-        hand_on(ws, current)
+            dropped = 0 if ENGINEERING.get() else drop_prose(ws)
+            return {**{k: v for k, v in get_ws(ws).items() if k != "key_sha256"}, "reused": True, **({"ws": f"{ws}:{key}"} if key and not cid else {}),
+                    **({"unpublishable_files_dropped": dropped} if dropped else {})}
+        hand_on(ws, current, ended or not current.get("commission"))
     if slot and not cid and not asked:
         branch = f"lab/{ws}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}"
-    with new_checkout(ws, REPO_URL, branch, base, "ws-create", ws, ident["build_id"]) as (start, _):
+    key = secrets.token_urlsafe(9) if not cid and not ENGINEERING.get() and ws not in TEST_SLOTS else None
+    as_is = ENGINEERING.get() or (cid or "").startswith("CE-")
+    with new_checkout(ws, REPO_URL, branch, base, "ws-create", ws, ident["build_id"], as_is=as_is,
+                      lessons=_teacher({"created_by_participant": (bound or {}).get("participant_id")})) as (start, _, branch, left):
+        if left is not None:
+            start = git(ws, "rev-parse", "refs/remotes/origin/main").strip()          # what was brought is still to be published
         m = {"ws": ws, "branch": branch, "base": base, "release": ident.get("release"), "foundation": fname,
              "build_id": ident["build_id"],
              "toolchain": ident["toolchain"]["elan"], "created_by": principal.name, "created_at": now(),
              "last_used_at": now(), "pinned": "explicit" if (build or release) else "ordinary",
              "commission": (bound or {}).get("commission"), "created_by_participant": (bound or {}).get("participant_id"),
-             "head_at_creation": start}
+             "head_at_creation": start, **({"key_sha256": hashlib.sha256(key.encode()).hexdigest()} if key else {})}
         (STATE / "workspaces").mkdir(exist_ok=True)
         atomic_json(ws_meta_path(ws), m)
-    return m
+    return {**{k: v for k, v in m.items() if k != "key_sha256"},
+            **({"ws": f"{ws}:{key}", "note": "pass `ws` as it stands here to every tool: it is the only way back to this workspace"} if key else {}),
+            **({"brought_forward": "your branch stood on an earlier tree of main: its Lean, instruments and data are on the current one",
+                **({"changed_on_main_since": left} if left else {})} if left is not None else {})}
+
+
+def drop_prose(ws):
+    """Files of a kind no workspace publishes, that a job left behind and Git does not have, are not handed to whoever takes
+    the workspace up. Returns how many went; none while it is at work."""
+    if at_work(ws):
+        return 0
+    found = [x for x in git(ws, "ls-files", "-o", "-z", "--exclude=.lake/").split("\0") if x.lower().endswith(PROSE)
+             and not (x.startswith("Lessons/") and _teacher(get_ws(ws)))]
+    for rel in found:
+        *dirs, name = rel.split("/")
+        fd = _open_dir_nofollow(WS_ROOT / ws / "repo", dirs)
+        try:
+            os.unlink(name, dir_fd=fd)
+        finally:
+            os.close(fd)
+    return len(found)
 
 
 HAND_ON_IDLE_SECS = int(os.environ.get("CASCADE_HAND_ON_IDLE_SECS") or 6 * 3600)
 
 
-def hand_on(ws, m):
+def hand_on(ws, m, ended=False):
     """Free a research workspace another commission has finished with: its checkout is archived whole and the next one
-    starts from the current tree. Refused while it is in use or holds anything unpublished."""
+    starts from the current tree. Refused while it is in use and, unless its commission has `ended` or it has none, while it
+    holds anything it could publish and has not."""
     if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
         raise GatewayError(f"{ws} is in use; take another of {', '.join(research_slots())}")
     idle = time.time() - datetime.datetime.fromisoformat(str(m.get("last_used_at") or m["created_at"]).replace("Z", "+00:00")).timestamp()
     if idle < HAND_ON_IDLE_SECS:
         raise GatewayError(f"{ws} was used by other work in the last {HAND_ON_IDLE_SECS // 3600} h; take another of {', '.join(research_slots())}")
-    head = git(ws, "rev-parse", "HEAD").strip()
-    kept = {m.get("head_at_creation"), last_known_upstream(ws, m["branch"])}
-    if git(ws, "status", "--porcelain").strip() or head not in kept:
-        raise GatewayError(f"{ws} holds other work that is not published; take another of {', '.join(research_slots())}")
+    if not ended:
+        kept = {m.get("head_at_creation"), last_known_upstream(ws, m["branch"])}
+        changed = [x for x in git(ws, "status", "--porcelain", "-z", "--untracked-files=all", "--no-renames").split("\0")
+                   if x and not (x.startswith("?? ") and not PUBLISHED.fullmatch(x[3:]))]
+        if changed or git(ws, "rev-parse", "HEAD").strip() not in kept:
+            raise GatewayError(f"{ws} holds other work that is not published; take another of {', '.join(research_slots())}")
     BEAM.stop(ws)
     r = subprocess.run(job_cmd("ws-retire", ws), capture_output=True, text=True, timeout=120)
     if r.returncode:
@@ -806,7 +933,7 @@ def retire_ws(principal, ws, bound: dict | None = None, *, reason=None):
     require(principal, "lean")
     m = get_ws(ws)
     if ws in research_slots() and not ENGINEERING.get():
-        raise GatewayError("a research workspace is not retired: it is handed on once its work is published")
+        raise GatewayError("a research workspace is not retired: it is handed on once its work is published or its commission ends")
     if ws in TEST_SLOTS and (principal.name != "e2e-test" or m.get("created_by") != "e2e-test"):
         raise Forbidden("reserved end-to-end test slot")
     if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
@@ -898,6 +1025,15 @@ def lean_tree_stamp(ws) -> str:
                     continue
                 h.update(f"{os.path.relpath(dirpath, root)}/{fn}\0{st.st_size}\0{st.st_mtime_ns}\n".encode())
     return h.hexdigest()
+
+
+def may_write(ws, path, role=None):
+    """A research workspace takes no prose file: it publishes none, and a note left in it would reach whoever takes the
+    workspace up. Lessons are the Teacher's to write."""
+    rel = "/".join(_rel_parts(path))
+    if ws in research_slots() and not ENGINEERING.get() and rel.lower().endswith(PROSE) and not (role == "teacher" and LESSON.fullmatch(rel)):
+        raise GatewayError(f"{rel}: a research workspace holds Lean, instruments and data. Mathematics worth keeping goes in the Lean and its "
+                           "docstrings; what a person should hear goes in your answer")
 
 
 def write_file(ws, path, content: str):
@@ -1284,8 +1420,10 @@ def workspace_status(principal, ws):
     return result
 
 
-# What a research workspace publishes: Lean, and the evidence and scripts that go with it. Lessons are the Teacher's.
-PUBLISHED = re.compile(r"(?:.*\.(?:lean|json|jsonl|json\.gz|sql|py|toml|csv|tsv)|(?:.*/)?lean-toolchain|Lessons/.*|(?:.*/)?\.gitignore)")
+# What a research workspace publishes: Lean, and the evidence and scripts that go with it. A teacher also publishes the
+# files the lessons are built from.
+PUBLISHED = re.compile(r"(?!Lessons/)(?:.*\.(?:lean|json|jsonl|json\.gz|sql|py|toml|csv|tsv)|(?:.*/)?lean-toolchain|(?:.*/)?\.gitignore)")
+LESSON = re.compile(r"Lessons/(?:README\.md|.*\.(?:lean|json|py|css|js|html))")
 DECLARATION = re.compile(r"^([-+])\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|unsafe|partial|nonrec)\s+)*"
                          r"(?:theorem|lemma|def|abbrev|instance|opaque|axiom|structure|inductive|class)\s+([^\s:({\[]+)", re.M)
 
@@ -1316,9 +1454,9 @@ def publish(principal, ws, push: bool = True, bound: dict | None = None):
     branch = m["branch"]
     if branch in PROTECTED_BRANCHES:
         raise Forbidden("refusing to publish to a protected branch")
-    git(ws, "add", "-A")
+    git(ws, "add", "-A", "--sparse")               # also what lies where the checkout leaves prose out: `left` decides
     left = [] if ENGINEERING.get() else [x for x in git(ws, "diff", "--cached", "--name-only", "--diff-filter=d", "-z").split("\0")
-                                         if x and not PUBLISHED.fullmatch(x)]
+                                         if x and not PUBLISHED.fullmatch(x) and not ((bound or {}).get("role") == "teacher" and LESSON.fullmatch(x))]
     for i in range(0, len(left), 200):
         git(ws, "reset", "-q", "--", *(":(literal)" + x for x in left[i:i + 200]))
     staged = [x for x in git(ws, "diff", "--cached", "--name-only", "-z").split("\0") if x]

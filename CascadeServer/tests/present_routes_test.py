@@ -382,6 +382,60 @@ async def main():
             ok(done and got["families"] == fams and [x.split("@")[0] for x in got["authored_in_bank"][0]["developed_for"]] == ["T.main", "T.other"],
                "a draw that names no claim may hold it, and says what it was developed for", r)
     await work_in_a_workspace(names, tools, d1)
+    await work_without_a_commission(names, tools)
+
+
+async def work_without_a_commission(names, tools):
+    """A workspace made without a commission is its maker's, on both transports; it and an ended commission's are handed on."""
+    said = "PLANTED we wrote this for nobody"
+    first = lambda r: json.JSONDecoder().raw_decode(r[r.index("{"):])[0]  # noqa: E731
+    done, r = await call("workspace_create", {"workspace": "cascade-research-9"})
+    ok(done, "a session without a commission makes a workspace", r)
+    mine, bare = first(r)["ws"], "cascade-research-9"
+    for rest in (False, True):
+        for tool, args in (("file_write", {"path": "Own.lean", "content": f"-- {said}\n"}), ("file_read", {"path": "Own.lean"})):
+            done, r = await call(tool, {**args, "workspace": mine}, rest)
+            ok(done and (tool != "file_read" or said in r), f"{tool}: by the name and key it was given", r)
+    fill = {"path": "Own.lean", "content": "x", "files": ["Own.lean"], "query": "Own", "base": "main", "name": "x", "a": "x", "b": "x", "code": "x", "population": "workspace:" + bare}
+    bad = []
+    for tool in sorted({*IN_A_WORKSPACE, *READS} & names - {"job_cancel"}):
+        params = list(tools[tool].input_schema.get("properties", {})) if tool in tools else ["workspace", "path", "population"]
+        for who in ({}, {"commission": "B9-A02", "participant_id": "lead"}):
+            for ws in (bare, bare + ":", bare + ":guess"):
+                done, r = await call(tool, {**{k: v for k, v in fill.items() if k in params}, **({"workspace": ws} if "workspace" in params else {}), **who}, tool in A.REST)
+                if said in r or done and "workspace" in params and tool not in ("workspace_list", "ws_list"):
+                    bad.append((tool, ws, who, r[:200]))
+    ok(not bad, "no tool opens it to a session that has the name alone", bad[:3])
+    ok(mine.partition(":")[2] not in "".join(p.read_text() for p in (root / "srv/state").rglob("*.jsonl")), "and the record of calls has no key")
+    done, r = await call("file_write", {"workspace": mine, "path": "NOTES.md", "content": said})
+    ok(not done and "holds Lean" in r, "it takes no prose file", r)
+    C.HAND_ON_IDLE_SECS, kept = 0, C.HAND_ON_IDLE_SECS
+    two = {"commission": "B9-A02", "participant_id": "lead"}
+    done, r = await call("workspace_create", {"workspace": bare, **two})
+    ok(done and said not in C.git(bare, "log", "--all", "-p") and not (C.WS_ROOT / bare / "repo/Own.lean").exists(), "idle, it is handed on empty, unpublished work and all", r)
+    done, r = await call("commission_open", {"commission": "B9-A77", "text": "# Q"}, rest=True)
+    ended = {"commission": "B9-A77", "participant_id": "lead"}
+    await call("workspace_create", {"workspace": "cascade-research-8", **ended})
+    await call("file_write", {"workspace": "cascade-research-8", "path": "Own.lean", "content": f"-- {said}\n", **ended})
+    done, r = await call("workspace_create", {"workspace": "cascade-research-8", **two})
+    ok(not done and "not published" in r, "an open commission's unpublished Lean keeps its workspace", r)
+    await call("commission_stop", {"commission": "B9-A77"})
+    done, r = await call("workspace_create", {"workspace": "cascade-research-8", **two})
+    ok(done and not (C.WS_ROOT / "cascade-research-8/repo/Own.lean").exists(), "and gives it up once the commission has stopped", r)
+    C.HAND_ON_IDLE_SECS = kept
+
+    # an earlier tree of main is served to nobody, whoever names it
+    now_, early = sorted(C.on_main(), key=C.served, reverse=True)
+    done, r = await call("commission_open", {"commission": "B9-A78", "text": f"# Read {early}", "revisions": [early, now_]})
+    ok(done, "a commission is opened with revisions", r)
+    for commit, want in ((early, False), (now_, True)):
+        for rest in (False, True):
+            done, r = await call("source_read", {"path": "CascadeMemory/Old.lean" if not want else "CascadeMemory/A.lean", "source": "exp:" + commit, "commission": "B9-A78", "participant_id": "lead"}, rest)
+            ok(done is want and MARK not in r, f"source_read: {'the present' if want else 'an earlier'} tree of main is {'' if want else 'not '}served", r)
+        done, r = await call("workspace_create", {"workspace": "cascade-research-7", "base": "exp:" + commit, "commission": "B9-A78", "participant_id": "lead"})
+        ok(done is want, f"workspace_create: nor {'refused' if want else 'started from'}", r)
+    done, r = await call("commission_open", {"commission": "C978", "text": "# Q", "store": "corpus:" + early})
+    ok(not done and "earlier tree" in r, "nor does Phase C open on one", r)
 
 
 run(main)

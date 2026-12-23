@@ -2,8 +2,7 @@
 
 The first two are read from the edition's generated `views/` (CascadeMemory/consolidation/views.py) and the third is
 composed from its facts; nothing is described here, and every answer says which edition it is from and whether that is
-current.  The compact landscape is also handed to a commission's lead once: `delivery` remembers, per commission and
-participant, the digest of each development it sent, and afterwards gives only those that changed, or nothing.
+current.
 """
 from __future__ import annotations
 
@@ -12,7 +11,6 @@ import re
 
 from . import core as C, edition as ED, facts as F
 
-DELIVERED = C.STATE / "orientation"
 SHOWN = 12                      # names listed on one line of a declaration view; the rest are counted
 NAME_RE = re.compile(r"^[A-Za-z0-9_]+$")
 
@@ -51,29 +49,6 @@ def development(name, detail="budgeted", group=None):
     else:
         text = (d / "developments" / (f"{hit}.full.md" if detail == "full" else f"{hit}.md")).read_text(encoding="utf-8")
     return {"development": hit, "view": text, "from": ED.stamp()}
-
-
-def delivery(commission, participant):
-    """What this participant has not been given of the compact landscape, or None. The first time it is all of it."""
-    try:
-        entries = ED._read(_views() / "landscape.json") or {}
-    except C.GatewayError:
-        return None
-    f = DELIVERED / f"{commission}--{participant}.json"
-    try:
-        had = json.loads(f.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        had = None
-    now = {a: e["digest"] for a, e in entries.items()}
-    if had == now or not now:
-        return None
-    DELIVERED.mkdir(parents=True, exist_ok=True)
-    C.atomic_json(f, now)
-    if had is None:
-        return {**landscape(), "delivered": "once; a later session gets only what changed (landscape() gives all of it)"}
-    changed = [a for a in sorted(now) if had.get(a) != now[a]]
-    return {"changed_since_last_delivery": "\n".join(f"- {entries[a]['text']}" for a in changed),
-            **({"gone": sorted(set(had) - set(now))} if set(had) - set(now) else {}), "from": ED.stamp()}
 
 
 def _some(names):

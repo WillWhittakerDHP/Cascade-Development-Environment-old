@@ -186,8 +186,13 @@ async def bound(commission, participant_id, op):
 async def op_ws_create(workspace: str, commission: str | None = None, participant_id: str | None = None, base: str = "main",
                        branch: str | None = None, release: str | None = None, build: str | None = None):
     b = await bound(commission, participant_id, "workspace_create")
-    return C.stamp_currency(workspace, C.create_ws(me(), workspace, base=base, branch=branch, release=release,
-                                                   build=build, bound=b))
+    ws = workspace.partition(":")[0]
+    held = next((m.get("commission") for m in C.list_ws() if m["ws"] == ws), None)
+    ended = False
+    if held and held != b["commission"]:
+        code, r = await R._request("POST", "/commission/status", {"commission": held})
+        ended = code == 404 or code == 200 and r["commission"]["state"] != "open"
+    return C.stamp_currency(ws, C.create_ws(me(), workspace, base=base, branch=branch, release=release, build=build, bound=b, ended=ended))
 
 
 async def op_ws_retire(workspace: str, commission: str | None = None, participant_id: str | None = None):
@@ -197,14 +202,14 @@ async def op_ws_retire(workspace: str, commission: str | None = None, participan
 
 async def op_file_write(workspace: str, path: str, content: str, commission: str | None = None, participant_id: str | None = None):
     C.require(me(), "lean")
-    await bound(commission, participant_id, "file_write")
+    C.may_write(workspace, path, (await bound(commission, participant_id, "file_write"))["role"])
     return C.stamp_currency(workspace, C.write_file(workspace, path, content))
 
 
 async def op_file_edit(workspace: str, path: str, edits: list[dict], commission: str | None = None,
                        participant_id: str | None = None):
     C.require(me(), "lean")
-    await bound(commission, participant_id, "file_edit")
+    C.may_write(workspace, path, (await bound(commission, participant_id, "file_edit"))["role"])
     if not isinstance(edits, list) or not 1 <= len(edits) <= 64:
         raise C.GatewayError("edits: 1-64 {old_text, new_text} replacements")
     text = C.read_file(workspace, path)
@@ -780,19 +785,22 @@ def lab_usage(days: int = 7, since: str | None = None, until: str | None = None,
 async def workspace_create(workspace: str, commission: str | None = None, participant_id: str | None = None, base: str = "main",
                            branch: str | None = None, release: str | None = None, build: str | None = None) -> dict:
     """A research workspace for your commission: cascade-research, or cascade-research-2 and on while others are at
-    work. Your commission's own one is resumed with its working tree (see workspace_status before editing); one whose
-    work is published and idle is made fresh for you. It is the current tree of main on your commission's branch
-    (`branch`, default lab/<commission>), on the adopted release's ordinary build. `base`: main; or, where the
-    commission's brief names a revision, exp:<full commit>; "atlas" for a draft of the Atlas page. Ready immediately:
-    Lean, Mathlib and the compiled foundation are shared, nothing is downloaded or recompiled."""
+    work. Your commission's own one is resumed with its working tree (see workspace_status before editing), without
+    files of the kinds a workspace does not publish; one whose work is published, or whose commission has ended, is made
+    fresh for you once idle. It is the current tree of main on your commission's branch (`branch`, default
+    lab/<commission>), on the adopted release's ordinary build; a branch that stands on an earlier tree comes forward, its
+    Lean, instruments and data on the current one (`brought_forward`). `base`: main; exp:<full commit> for one your
+    commission was given to read (`revisions` in commission_status) or its own workspaces published; "atlas", with
+    workspace atlas-<name>, for a draft of the Atlas page. Without a commission the workspace is yours alone: pass the
+    `ws` this returns, key and all, wherever a workspace is asked for. Ready immediately: Lean, Mathlib and the compiled
+    foundation are shared, nothing is downloaded or recompiled."""
     return await op_ws_create(workspace, commission, participant_id, base, branch, release, build)
 
 
 @mcp.tool(annotations=RO)
 def workspace_list(commission: str | None = None, participant_id: str | None = None, name_prefix: str | None = None, current_build: bool | None = None,
                    limit: int = C.WS_LIST_LIMIT, offset: int = 0, full: bool = False) -> dict:
-    """Your commission's workspaces (`commission`; without it, those that belong to none), compact and a page at a
-    time: name (`ws`), kind, branch, build (`foundation`), `current_build` and last use; live ones first, most
+    """Your commission's workspaces (`commission`), compact and a page at a time: name (`ws`), kind, branch, build (`foundation`), `current_build` and last use; live ones first, most
     recently used first. `name_prefix` and `current_build` narrow the list; `next_offset` gives the next page.
     `full=true` gives every field (created_by, release, build_id, toolchain, and the `build_currency` notice). `current_build` is false for a workspace pinned to a build that
     ordinary work no longer uses. For the current Git state of a selected workspace, call workspace_status."""
@@ -810,7 +818,8 @@ def workspace_status(workspace: str, commission: str | None = None, participant_
 
 @mcp.tool()
 async def workspace_retire(workspace: str, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Stop a workspace's services and move its files aside (nothing is deleted)."""
+    """Stop a workspace's services and move its files aside (nothing is deleted). For a page draft or a probe: a research
+    workspace is handed on by itself, once its work is published or its commission ends."""
     return await op_ws_retire(workspace, commission, participant_id)
 
 
@@ -822,7 +831,8 @@ def file_read(workspace: str, path: str, commission: str | None = None, particip
 
 @mcp.tool()
 async def file_write(workspace: str, path: str, content: str, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Create or replace a text file in the workspace checkout (atomic)."""
+    """Create or replace a text file in the workspace checkout (atomic). A research workspace takes Lean, instruments and
+    data; prose files (.md, .txt, .tex, .html and the like) are refused."""
     return await op_file_write(workspace, path, content, commission, participant_id)
 
 
@@ -1699,7 +1709,7 @@ async def verified_evidence(request_ids) -> list:
 
 @mcp.tool()
 async def commission_open(commission: str, text: str, title: str | None = None, continues: str | None = None,
-                          request_id: str | None = None, store: str | None = None) -> dict:
+                          request_id: str | None = None, store: str | None = None, revisions: list[str] | None = None) -> dict:
     """Register a commission in the lab when its work begins. commission: its number, A001, B001 or C001 (a phase
     letter and an index; historical B3-A14 and the like still work); the letter is the phase and decides the lead's
     skill (A: phase-a-investigator, B: phase-b-synthesizer, C: phase-c-consolidator), returned as phase_skill. CT-01
@@ -1707,25 +1717,28 @@ async def commission_open(commission: str, text: str, title: str | None = None, 
     development phase. Phase C opens on one revision of the Lean corpus, store="corpus:<full commit>", and every later
     call naming it reads that revision. text: the commission as written (up to 60000 characters). continues: the number
     of the commission this one continues: the two are one line of work, so neither is independent of the other and a
-    case drawn in one is not drawn again in the other. The lead is participant `lead`."""
+    case drawn in one is not drawn again in the other. revisions: full commits of main the commission may read beside the
+    corpus; a commit written in the text is not one. The lead is participant `lead`."""
     res = await R.call(me(), "/commission/open", {"commission": commission, "text": text, "title": title,
-                                                   "continues": continues, "request_id": request_id, "store": store},
+                                                   "continues": continues, "request_id": request_id, "store": store, "revisions": revisions},
                        write=True)
     if not store and isinstance(res, dict) and (leads := CA.for_text(text, limit=8)):
         res["structural_leads"] = {"leads": leads, "next": "sweep_candidates(query=…) for the full candidates; "
                                    "leads are syntactic matches to read, never findings"}
-    if not store and isinstance(res, dict) and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
-        res["orientation"] = o
     return res
 
 
 @mcp.tool()
-async def commission_amend(commission: str, text: str, participant_id: str, request_id: str | None = None) -> dict:
-    """Replace the brief of an open commission, when what it asks has been restated or narrowed. text: the whole brief
-    as it now stands (up to 60000 characters); commission_status then gives this one. participant_id: `lead` (or
-    `owner` on the Owner's own connection). Refused once the commission is stopped or closed."""
+async def commission_amend(commission: str, text: str, participant_id: str | None = None, request_id: str | None = None,
+                           revisions: list[str] | None = None) -> dict:
+    """Replace the brief of an open commission, as whoever commissioned it now puts it. text: the whole brief as it now
+    stands (up to 60000 characters); commission_status then gives this one. revisions: the full commits of main it may
+    read beside the corpus; left out, those it has stay. participant_id: `owner`, or nothing over a commissioning
+    connection. The lead and the specialists do not amend what they were asked (an engineering commission's lead does).
+    `owner` is a statement and not a proof: the server cannot tell the sessions of one connection apart. Refused once the
+    commission is stopped or closed."""
     return await R.call(me(), "/commission/amend", {"commission": commission, "text": text, "participant_id": participant_id,
-                                                    "request_id": request_id}, write=True)
+                                                    "revisions": revisions, "request_id": request_id}, write=True)
 
 
 @mcp.tool(annotations=RO)
@@ -1733,8 +1746,7 @@ async def commission_status(commission: str, participant_id: str | None = None) 
     """Start here when taking up a commission: an open one's record (phase, phase_skill, revision), its brief (the
     questions asked) and, given a participant_id of it, its participants, each with when it last called the Laboratory
     and any first reading it still has open. A stopped or closed commission is its number and state. commission="list" gives the open commissions and
-    the next free number of each series. participant_id="lead" adds `orientation`: the compact landscape the first
-    time, later only the developments that changed since, or nothing."""
+    the next free number of each series. participant_id="lead" adds `orientation`: the compact landscape of the corpus."""
     if commission.strip().lower() == "list":
         return await R.call(me(), "/commission/list", {})
     res = await R.call(me(), "/commission/status", {"commission": commission})
@@ -1747,8 +1759,11 @@ async def commission_status(commission: str, participant_id: str | None = None) 
             p["last_call"] = calls.get(p["id"])
     else:
         del res["participants"]
-    if participant_id == "lead" and (o := await asyncio.to_thread(OR.delivery, com, "lead")):
-        res["orientation"] = o
+    if participant_id == "lead":
+        try:
+            res["orientation"] = await asyncio.to_thread(OR.landscape)
+        except C.GatewayError:                                       # no edition serves views: `landscape` says why
+            pass
     if participant_id in (None, "lead") and (q := await Q.beside(com)):
         res["questions"] = q
     return res
@@ -1842,13 +1857,15 @@ async def commission_stop(commission: str, request_id: str | None = None) -> dic
 
 
 @mcp.tool()
-async def commission_close(commission: str, reopen: bool = False, text: str | None = None, request_id: str | None = None) -> dict:
+async def commission_close(commission: str, reopen: bool = False, text: str | None = None, request_id: str | None = None,
+                           participant_id: str | None = None) -> dict:
     """Close a commission: afterwards nothing more can be written under it. Exceptional; the ordinary end is
-    commission_stop. reopen=true reopens a closed (or stopped) one and answers with its `brief`; a commission the Owner's
-    own connection closed is reopened only by the Owner. text: a brief, needed only to reopen one whose brief the server
-    does not hold (the refusal says so)."""
+    commission_stop. reopen=true reopens a closed (or stopped) one and answers with its `brief`; it takes participant_id
+    `owner`, or a commissioning connection, as commission_amend does, and one the Owner's own connection closed is
+    reopened only over that. text: a brief, needed only to reopen one whose brief the server does not hold (the refusal
+    says so)."""
     return await R.call(me(), "/commission/state", {"commission": commission, "state": "open" if reopen else "closed",
-                                                    "text": text,
+                                                    "text": text, "participant_id": participant_id,
                                                     "request_id": request_id}, write=True)
 
 
@@ -1910,8 +1927,8 @@ COMMISSION_REQUIRED = {"workspace_publish", "bank_draw", "bank_seal", "bank_answ
                        "library_export"}
 COMMISSION_RULES = {
     "optional": ("Commission: optional. Informal work (a conversation, exploration) leaves `commission` and "
-                 "`participant_id` out and is recorded under your connection; inside a commission give both (`lead` or "
-                 "the id the lead issued you)."),
+                 "`participant_id` out and is recorded under your connection; a workspace made that way opens only by the name "
+                 "and key workspace_create returned. Inside a commission give both (`lead` or the id the lead issued you)."),
     "required": ("Commission: required. `commission` (e.g. B001, CE-01) and `participant_id` (`lead` or the id the "
                  "lead issued you); a stopped commission refuses its lead.")}
 
@@ -1987,9 +2004,9 @@ async def rest(request: Request):
         args = await request.json() if request.method == "POST" else {}
         if not isinstance(args, dict):
             raise C.GatewayError("body must be a JSON object")
-        call = dict(args)
         _set_call(name, args)
         await PR.gate(name, args, PRINCIPAL.get())
+        call = dict(args)
         await TR.gate(name, args)
         await RV.gate(name, args)
         try:                                   # attribution fields are recorded; an operation that has no use for them

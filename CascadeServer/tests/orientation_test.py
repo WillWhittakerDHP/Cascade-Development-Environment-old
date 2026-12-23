@@ -165,17 +165,12 @@ async def main():
     ok("not in the index" in (await call("existing", name="--help"))["note"], "a name is never read as an option")
     ok("REFUSED" in str(await call("existing", name="x", coverage=True)), "one question at a time")
 
-    # delivery: once to the lead, afterwards only what changed
-    r = await call("commission_open", commission="B1-A93", text="# Pots")
-    ok("**Stove**" in r["orientation"]["landscape"], "opening a commission gives its lead the landscape", r)
-    ok("orientation" not in await call("commission_status", commission="B1-A93", participant_id="lead"), "not twice")
-    serve("counts", base(roles=["limit"]))
-    ok("orientation" not in await call("commission_status", commission="B1-A93", participant_id="lead"), "nor when only what a part holds changed")
-    serve("two", base(roles=["limit"]) + [row("Cascade.Stove.rings", module="CascadeMemory.Stove.Rings", closure="6")])
-    ok("orientation" not in await call("commission_status", commission="B1-A93"), "a call that is not the lead's gets none")
-    r = await call("commission_status", commission="B1-A93", participant_id="lead")
-    r = r["orientation"]
-    ok("**Stove**" in r["changed_since_last_delivery"] and "**Pan**" not in r["changed_since_last_delivery"], "later only what changed", r)
+    # the lead starts with the landscape, whoever opened the commission and however many led it before
+    ok("orientation" not in await call("commission_open", commission="B1-A93", text="# Pots"), "whoever opens a commission is not given it")
+    ok("orientation" not in await call("commission_status", commission="B1-A93"), "nor a call that is not the lead's")
+    want = await call("landscape")
+    r = [await call("commission_status", commission="B1-A93", participant_id="lead") for _ in range(2)]
+    ok("**Stove**" in want["landscape"] and [x["orientation"] for x in r] == [want, want], "the lead is, each time", r)
 
     # a declaration outside the adopted build
     v = (await call("inspect_definition", name="Cascade.Pan.full"))["corpus"]
