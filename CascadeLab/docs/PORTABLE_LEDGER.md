@@ -89,7 +89,7 @@ claim-relative independence must be established for the specific claim.
    --note "what was compared"`.
 
 D1/D2/D3 records arrive the same way if they come as a maintained collection. Exact selection files of another
-shape need a small converter (docket X-14). Never invent them.
+shape need a small converter. Never invent them.
 
 **Older CL-02 working directories:** `bank migrate WD` once. The v1 events, imports and exclusions are kept verbatim.
 
