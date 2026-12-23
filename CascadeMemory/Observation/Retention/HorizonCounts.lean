@@ -5,11 +5,11 @@ import Mathlib.SetTheory.Cardinal.Finite
 # How many states a horizon tells apart
 
 Take the states that words of exactly `n` operations reach from one state, and call two of them alike when every word of
-at most `h` further operations gives them the same answer.  With `k` operations and `m` answers there are at most `k ^ n`
-classes, one for each word, and at most `m ^ q` with `q` the number of words of length at most `h`.  The smaller of the
-two bounds is attained by some system, for all `n` and `h` (`classes_le`, `exists_classes_eq`).  The count for a given
-system depends on its law; for the evaporating trap, over all its states, it is `h + 2`
-(`Excursion.Hiding.TrapReadings.horizon_classes`).
+at most `h` further operations gives them the same answer.  With `k` operations and `m` answers there are at most
+`k ^ n` classes, one for each word, and at most `m ^ q` with `q` the number of words of length at most `h`.  For each `n` and
+`h` the smaller of the two bounds is attained in the system whose states are tables of future answers, from a starting
+state chosen for that `n` and `h` (`classes_le`, `exists_classes_eq`).  The count for a given system depends on its law;
+for the evaporating trap, over all its states, it is `h + 2` (`Excursion.Hiding.TrapReadings.horizon_classes`).
 -/
 
 set_option autoImplicit false

@@ -11,7 +11,8 @@ word of restrictions and additions has the effect of one restriction followed by
 (`fut_restrictOrAdd_iff_two_step`), and the criterion holds for them too (`two_step_iff`).  Agreement
 after every restriction and agreement after every addition do not together give this
 (`separate_futures_not_mixed`); for a family as above they do exactly when they force agreement on the union of its
-grounds.
+grounds.  At the sets of situations that leave a demand unresolved, the restrictions are evidence and the additions
+admit situations not listed before; the grounds are then the obstructions.
 -/
 
 set_option autoImplicit false

@@ -7,7 +7,8 @@ import CascadeMemory.Inquiry.RestrictionFutures.MeetFutures
 The sets meeting every minimal member of a family meet every member exactly when each member contains a minimal one
 (`blocker_minimals_eq_iff`).  Hence, for an upward-closed family, on a complete stock the withdrawals that lose
 membership are the transversals of the grounds, and on a finite stock the grounds are in turn the minimal transversals of
-the minimal losses.  At `Excluding` the grounds are the supports of an exclusion.
+the minimal losses.  At `Excluding` the grounds are the supports of an exclusion, so on a complete
+catalogue the minimal withdrawals that lose it are the minimal transversals of its supports.
 -/
 
 set_option autoImplicit false

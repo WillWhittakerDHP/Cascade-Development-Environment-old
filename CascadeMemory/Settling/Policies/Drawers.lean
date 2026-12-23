@@ -32,7 +32,10 @@ def ans : Case → Bool
 
 def R (c : Case) (b : Bool) : Prop := b = ans c
 
-/-- The warrant: a token exists. -/
+/-- The warrant: a token exists.  What one inspector hands to the next decides which promise can be kept.  For a deadline
+the finite record suffices; to complete every admitted case the successor also needs the warrant, which no finite record
+shows (`run_none_eq_run_some`), or equivalently which unended courses, here the one that never finds a token, no admitted
+case sustains. -/
 def W : Set Case := Set.range some
 
 /-! ## Well-founded strategies cannot settle, even with the warrant -/

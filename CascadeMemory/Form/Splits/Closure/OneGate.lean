@@ -9,7 +9,9 @@ import CascadeMemory.DutyAssignment.Contribution.ButFor
 A relative splitting of `Cᶜ` is a presentation of `C` as a disjunction of group-local conditions
 (`relSplits_compl_iff_disj`).  Suppose every coordinate has an admitted verdict-changing flip
 (`Equipped`).  If `C` is a conjunction along `r` and a disjunction along `s`, and the admitted family
-splits along `r`, then one of the two partitions is the one-group partition (`eq_top_of_and_or`); an
+splits along `r`, then one of the two partitions is the one-group partition (`eq_top_of_and_or`).  The full
+family splits along every partition, so a total criterion with every coordinate essential never has both a proper
+conjunction and a proper disjunction at the root, for any number of coordinates and any value types.  An
 exclusive-or presentation is excluded in the same way (`rel_of_and_xor`).  A product structure of the
 admitted family along another cut does not suffice (`OtherCut.both_gates`).
 -/

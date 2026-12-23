@@ -10,7 +10,8 @@ import Organization.Redescription
 
 The distances between finitely many referents in a completion are the same in a part of it with boundedly many leaves
 (`exists_small_profile`): one shortest walk for each pair joined by a route, a leaf for each settled referent and a
-connection for each known one.  After renaming its leaves such a part is one of finitely many structures
+connection for each known one.  Closed boundaries and exclusions force nothing more, since each connection is licensed by
+its two owners alone.  After renaming its leaves such a part is one of finitely many structures
 (`realizes_iff`).
 -/
 

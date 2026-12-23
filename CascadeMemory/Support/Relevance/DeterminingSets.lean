@@ -13,7 +13,8 @@ many coordinates this is keeping the minimal determining sets.
 Over finitely many coordinates every relevant coordinate is a single flip exactly when the flips determine `f`, and
 exactly when there is one minimal determining set, which is then the set of flips.  Graft-closure (`graft_least`) is
 sufficient for this and not necessary (`Limits.not_graftClosed`, `Limits.flip_least`): the condition concerns the family
-and the question together.  It fails when two coordinates always carry the same value, whatever the other coordinates.
+and the question together.  It fails for the question `x a` on the family of all readings with `x a = x b`, whatever the
+other coordinates (`equal_coordinates`).
 -/
 
 set_option autoImplicit false

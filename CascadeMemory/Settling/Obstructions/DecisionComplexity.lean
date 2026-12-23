@@ -5,10 +5,11 @@ import CascadeMemory.Settling.Strategies.FreeAccess
 # Settling within an allowance from explicit tables
 
 With a response available, a strategy settling a family within `n` readings needs only the nodes some case of the
-family enters: there are at most `|Γ| · n` of them
-(`exists_settles_encard_nodes_le`), so a settling strategy is a certificate of polynomial size that is checked in
-polynomial time.  Set cover reduces to settling: with the elements and one extra point as cases, "is it the extra point?"
-as demand and membership in the sets as tests, the family is settleable within `n` readings iff `n` of the sets cover
+family enters: there are at most `|Γ| · n` of them (`exists_settles_encard_nodes_le`).  An allowance above the number of
+accessible tests settles nothing more (`FreeAccess.settleable_of_pointSettleable`), so `n` may be taken at most that
+number, however it is written; then a settling strategy is a certificate of polynomial size that is checked in polynomial
+time.  Set cover reduces to settling: with the elements and one extra point as cases, "is it the extra point?" as demand
+and membership in the sets as tests, the family is settleable within `n` readings iff `n` of the sets cover
 (`settleable_isNone_iff_cover`).  Set cover is known to be NP-complete; so deciding settleability from explicit tables is
 NP-complete, its failure coNP-complete, and a sound and complete class of certificates of failure of polynomial size and
 checked in polynomial time exists only if NP = coNP.  Only the size bound and the reduction are proved here.

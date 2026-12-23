@@ -20,7 +20,9 @@ noncomputable def penaltyAt [Fintype J] (r : J → Report W n) (t : Fin (n + 1))
   ∑ j, if (r j).t = t ∧ w ∉ (r j).φ then (r j).e else 0
 
 /-- Least cost of arriving at each state at the last time, starting at the prices `V` and paying the steps of `c`,
-computed step by step. -/
+computed step by step. `Cascade.Observation.Retention.costToArrive`, with `costToArrive_eq_iInf`, is the same
+recursion for costs in `ℝ≥0∞`, one step cost for all times and a separate reading cost at each state; here costs lie
+in `ℕ∞`, the step cost may vary with time, and any cost of a state is part of the step into it. -/
 noncomputable def leastArrival (V : W → ℕ∞) : {n : ℕ} → Law W n → W → ℕ∞
   | 0, _ => V
   | _ + 1, c => fun w' => ⨅ w, leastArrival V (fun i => c i.castSucc) w + c (Fin.last _) w w'

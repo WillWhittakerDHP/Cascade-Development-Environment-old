@@ -14,9 +14,11 @@ have a smaller optimum; no closed form for `Q` is known here in that last case.
 
 If each branch keeps one rate throughout `I`, the inequalities no longer give the least number, even where such
 histories exist (`constant_rates_not_covering`). The omission is then a constant `η` on `I`, and at least `⌈η / c⌉`
-branches contribute, `c` the least cap on `I`; equal shares attain this if there are that many branches. If every place
-can be refilled at every reading, the inequalities count places as before, and over two or more intervals no branch
-need contribute twice. Rates kept over only some intervals, or replacement of only some branches, are open.
+branches contribute, `c` the least cap on `I`. Equal shares attain this if there are that many branches and
+`⌈η / c⌉ * a i ≤ η` on `I`; the second condition is void for `a = 0`, and holds whenever some constant rates pass `η`.
+If every place can be refilled at every reading, the inequalities count places as before, and over two or more
+intervals no branch need contribute twice. Rates kept over only some intervals, or replacement of only some branches,
+are open.
 -/
 
 set_option autoImplicit false

@@ -8,7 +8,8 @@ A test with its reading is an operation on relations between originals and prese
 at step `k`, there alone, gives the relation before that step followed by one partial map: read by the new law, apply
 the new effect, then the later tests with their readings (`run_set_step`).  So the relation before the step, its reading
 and the composite of the later partial maps suffice, and the later steps need not be kept one by one.  If any step may
-be named, this is needed of every `k`.
+be named, these three for every `k` suffice.  They need not be the least record: when every operation on states is
+constant, the last one alone fixes all the corrections (`ncard_tables_const`).
 -/
 
 set_option autoImplicit false

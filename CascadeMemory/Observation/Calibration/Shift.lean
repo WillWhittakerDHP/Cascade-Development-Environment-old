@@ -49,8 +49,8 @@ theorem anchored (v e : ι → G) (i₀ j : ι) (z : G) (hz : v i₀ = z) (he : 
 carry-over premise, agree on the subject.  Both premises are supplied, the value by the reference's own certification.  A
 common shift keeps the carry-over premise (`carryover_shift_closed`) and moves `v i₀`, so by `shift_preserves` the readings
 do not test `z`, which chooses among the shifted accounts.  They do not establish carry-over either, since suitable errors
-give any readings (`Shift.exists_errors`).  With them the reference shows the subject's error, `reading i₀ - z`; this is what entitles a
-real reference sample to stand for a reading of the instrument's behaviour. -/
+give any readings (`Shift.exists_errors`).  With both premises the reference shows the subject's error,
+`reading i₀ - z`; this is what entitles a real reference sample to stand for a reading of the instrument's behaviour. -/
 theorem anchored_determined (v e v' e' : ι → G) (i₀ j : ι) (z : G)
     (hz : v i₀ = z) (hz' : v' i₀ = z) (he : e i₀ = e j) (he' : e' i₀ = e' j)
     (h : Shift.reading v e = Shift.reading v' e') : v j = v' j := by

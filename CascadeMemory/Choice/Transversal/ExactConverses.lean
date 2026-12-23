@@ -326,14 +326,17 @@ theorem tEx_not_sufficient_ab :
   have h2 : id false = a := ha false ⟨trivial, fun _ _ => rfl⟩
   exact absurd (h1.trans h2.symm) (by decide)
 
-/-- The meet condition fails at `{a, b}`, as 3(b) requires (otherwise monotonicity would hold). -/
+/-- The meet condition fails at `{a, b}`, as 3(b) requires (otherwise monotonicity would hold).  It holds at every
+proper subset, so it does not pass from the proper subsets of a choice to the choice. -/
 theorem tEx_not_meetAt : ¬ MeetAt tEx {false, true} Set.univ := by
   intro h
   have := (h true trivial false trivial).1 (by rw [tEx_both, tEx_both]) false (Or.inl rfl)
   rw [tEx_false, tEx_false] at this
   exact absurd this (by decide)
 
-/-- **3(a), packaged.** -/
+/-- **3(a), packaged.**  Here `{a}` is minimal sufficient, since the empty choice reports a constant, but `{a, b}` is not
+sufficient.  So under disturbance the minimal sufficient choices do not determine the sufficient ones, and the whole
+family of these has to be reported. -/
 theorem disturbing_not_monotone :
     ({false} : Set Bool) ⊆ {false, true} ∧
     Sufficient (partIssue (id : Bool → Bool)) tEx {{false}} Set.univ ∧

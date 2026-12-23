@@ -66,7 +66,9 @@ theorem isOpen_agree (t : ∀ i, X → O i) (J : Set ι) (F : Finset ι) (x : X)
 `Γ` compact, and every `x ∈ Γ` with a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies in `I`:
 then one finite `K ⊆ J` has every `K`-cell of a point of `Γ` in `I`. This is the standard fact that a locally
 finitely determined verdict on a compact subspace of a product of discrete spaces depends on finitely many
-coordinates; its constructive counterpart is the fan theorem. -/
+coordinates; its constructive counterpart is the fan theorem. Compare decision with certainty over compact data
+spaces (Kelly 1996); Moshkov's infinite information systems (Durdymyradov and Moshkov 2023) treat finite-dimensional
+problems and do not contain it. These references are recalled, not consulted. -/
 theorem exists_finset_of_isCompact {I : Set (Set X)}
     (hI : ∀ s u : Set X, u ⊆ s → s ∈ I → u ∈ I)
     (t : ∀ i, X → O i) (J : Set ι) (Γ : Set X)
@@ -111,8 +113,8 @@ section Sufficient
 variable {X ι O : Type}
 
 /-- **Local certificates**: every `x ∈ Γ` has a finite `F ⊆ J` whose joint cell of `x`
-in `Γ` lies in `I`. Without compactness this is the analogue of a finite tell-tale in inductive inference: finitely
-many readings certify each case, but no one finite choice need serve all. -/
+in `Γ` lies in `I`. Without compactness this is the analogue of a finite tell-tale in inductive inference (Mukouchi
+1992, recalled, not consulted): finitely many readings certify each case, but no one finite choice need serve all. -/
 def LocallyCertified (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ x ∈ Γ, ∃ F : Finset ι, ↑F ⊆ J ∧ jointCell t (↑F : Set ι) Γ x ∈ I
 

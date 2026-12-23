@@ -1,15 +1,15 @@
 import Cascade.Observation
 import CascadeMemory.Histories.Time.Durations
-import Mathlib.Data.Fin.Tuple.Sort
 
 /-!
 # What more than durations, or a law on the histories, settles
 
 `Γ` is the family of admitted windows and `S` a record kept beside the occupation profile.  Together they settle a
 question exactly when it is unchanged by the rearrangements that stay in `Γ` and keep `S` (`resolves_with_profile_iff`).
-If the admitted windows are monotone, the profile alone gives back the window (`profile_injOn_monotone`).  From the
-durations of two conditions, `a` and `b` of `n` occasions, their joint duration can be any `j ≤ a, b` with
-`a + b ≤ n + j` (`joint_duration_iff`).
+If the admitted windows are monotone, the profile alone gives back the window (`eq_of_profile_eq_of_monotone`).  From
+the durations of two conditions, `a` and `b` of `n` occasions, their joint duration can be any `j ≤ a, b` with
+`a + b ≤ n + j` (`joint_duration_iff`), so they settle it exactly when one of the conditions holds never or always
+(`joint_duration_settled_iff`).
 -/
 
 set_option autoImplicit false
@@ -25,11 +25,6 @@ theorem resolves_with_profile_iff [DecidableEq V] {Γ : Set (Fin n → V)} {S : 
   obtain ⟨e, e'⟩ : profile x = profile y ∧ S x = S y := Prod.ext_iff.1 e
   obtain ⟨σ, rfl⟩ := exists_perm_of_profile_eq e
   exact h y hy σ hx e'
-
-theorem profile_injOn_monotone [LinearOrder V] : Set.InjOn (profile (V := V) (n := n)) {x | Monotone x} := by
-  intro x hx y hy e
-  obtain ⟨σ, rfl⟩ := exists_perm_of_profile_eq e
-  exact Tuple.unique_monotone (σ := σ) (τ := 1) hx hy
 
 theorem joint_duration_iff {a b j : ℕ} :
     (∃ x : Fin n → Bool × Bool, timeIn x (·.1 = true) = a ∧ timeIn x (·.2 = true) = b ∧
@@ -51,5 +46,17 @@ theorem joint_duration_iff {a b j : ℕ} :
       rw [Finset.card_union_of_disjoint (hd.mono_left hJX)]; omega
     · simp only [decide_eq_true_eq, Finset.filter_and, Finset.filter_univ_mem, Finset.inter_union_distrib_left,
         Finset.inter_eq_right.2 hJX, Finset.disjoint_iff_inter_eq_empty.1 hd, Finset.union_empty, hJ]
+
+theorem joint_duration_settled_iff {a b : ℕ} (ha : a ≤ n) (hb : b ≤ n) :
+    (∃! j, ∃ x : Fin n → Bool × Bool, timeIn x (·.1 = true) = a ∧ timeIn x (·.2 = true) = b ∧
+      timeIn x (fun p => p.1 = true ∧ p.2 = true) = j) ↔ (a = 0 ∨ a = n) ∨ b = 0 ∨ b = n := by
+  simp only [joint_duration_iff]
+  constructor
+  · rintro ⟨j, -, h⟩
+    have h1 := h (min a b) (by omega)
+    have h2 := h (a + b - n) (by omega)
+    omega
+  · intro h
+    exact ⟨min a b, by dsimp only; omega, fun j hj => by omega⟩
 
 end Cascade.Histories.Time.Durations

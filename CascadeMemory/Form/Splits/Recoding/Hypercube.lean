@@ -106,7 +106,13 @@ theorem facet_disjoint {j j' : Fin n} {d d' : Bool}
   subst hdd
   exact Set.disjoint_iff.1 h ⟨const_mem_facet j d', const_mem_facet j d'⟩
 
-/-- `e` sends every unary-conjunctive criterion to a unary-conjunctive criterion. -/
+/-- `e` sends every unary-conjunctive criterion to a unary-conjunctive criterion.  This asks nothing about named
+participants, interventions, compatibility, observations or operating laws: a coordinate permutation passes although
+it exchanges participants, and a recoding needs a separate warrant to stand for a physical intervention.  One unchanged
+answer or one unlabelled partition gives none.  Which recodings keep the description of one organization depends on
+what must be kept: its operations, its overlapping windows, or which of its truths can be expressed locally.
+`preserves_iff_signedPerm` answers only the question for all criteria at once; which recodings keep the description of
+one organization is open.  For local expressibility see `LawTransport.LocalConjunction.localDescends_iff_relLocal`. -/
 def Preserves (e : (Fin n → Bool) ≃ (Fin n → Bool)) : Prop :=
   ∀ C : Set (Fin n → Bool), SplitsId C → SplitsId (e '' C)
 

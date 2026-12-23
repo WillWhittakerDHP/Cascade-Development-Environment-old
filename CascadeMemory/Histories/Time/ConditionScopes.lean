@@ -38,7 +38,10 @@ theorem holdsWhile_of_readings_iff {S : Set T} {H : Set (T → V)} {c P : T → 
     fun K h hH hS t ht => K t ⟨⟨h, hH, hS, rfl⟩, ht⟩⟩
 
 /-- `L` is the law and `r` a lawful history, read only at the occasions in `S`.  An occasion outside `S` counts even
-when `c` fails there in `r`: another history with the same readings may satisfy `c` at it. -/
+when `c` fails there in `r`: another history with the same readings may satisfy `c` at it.  A capacity claim, that `P`
+succeeds whenever `c` holds, has this form: it ranges over every possible history and every occasion at which `c`
+holds, so successes at the occasions read warrant it only if the law gives success wherever it admits `c` at all the
+others. -/
 theorem holdsWhile_warranted_iff {S : Set T} {L c P : T → Set V} {r : T → V} (hr : ∀ t, r t ∈ L t) :
     (∀ h : T → V, (∀ t, h t ∈ L t) → Set.EqOn h r S → HoldsWhile c P h) ↔
       (∀ t ∈ S, r t ∈ c t → r t ∈ P t) ∧ ∀ t ∉ S, L t ∩ c t ⊆ P t := by

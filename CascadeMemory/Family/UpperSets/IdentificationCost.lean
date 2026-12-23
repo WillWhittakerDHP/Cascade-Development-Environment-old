@@ -76,7 +76,7 @@ theorem not_identifiesWithin_const (c : ℕ) : ¬ IdentifiesWithin fun _ => c :=
   absurd (le_two_pow_of_identifiesWithin h (2 ^ (2 * c) + 1)) (by simp)
 
 /-- Whether a factor of order `log n` is enough.  Moving from a comparison to a member of the boundary one element at a
-time costs a factor of order `n` (not formalized here).  Order `log n` is needed (`le_two_pow_of_identifiesWithin`), so a
+time gives the factor `n + 1` (`identifiesWithin_succ`).  Order `log n` is needed (`le_two_pow_of_identifiesWithin`), so a
 proof gives the order of the best factor, and a refutation shows that more than that has to stay. -/
 def identifiesWithin_log : Wanted := ⟨∃ c, IdentifiesWithin fun n => c * (Nat.log 2 n + 1)⟩
 

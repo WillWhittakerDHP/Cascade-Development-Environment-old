@@ -5,13 +5,19 @@ import CascadeMemory.Settling.Obstructions.DecisionComplexity
 # How many tests a fixed choice needs
 
 A cover of the family by certificate cells bounds the size of a finite sufficient choice, and so does a strategy: if
-the family is settleable within `n` readings and each test has at most `k` outcomes on it, some sufficient choice has at
-most `1 + k + ⋯ + k ^ (n - 1)` tests.  This is attained for every `n` and every `k ≥ 2` (`FollowPath`).  With more
+the family is settleable within `n` readings and each test has at most `k` outcomes on it, some sufficient choice has
+at most `1 + k + ⋯ + k ^ (n - 1)` tests. This is attained for every `n` and every `k ≥ 2` (`FollowPath`). With more
 outcomes there is no bound: two readings can settle what no fixed choice settles without one test for each outcome of
-the first (`NamedBit`), hence no finite choice if these are infinitely many.  On average the saving is unbounded even
-for two outcomes, when a fixed choice needs as many tests as the worst case has readings (`SomeTrue`).  In the other
-direction, given some response, a finite sufficient choice read in order settles within its size
-(`FreeAccess.settleable_readAll`).
+the first (`NamedBit`, of which `BoundaryWitnesses.fin3bool_adaptive_two` and its companions are the case of three up
+to the coding of outcomes), hence no finite choice if these are infinitely many. The profile image of that family is
+then not compact, by `Compactness.locallyCertified_of_settleable` and
+`Compactness.exists_finite_sufficient_iff_locallyCertified`. On average the saving is unbounded even for two outcomes,
+when a fixed choice needs as many tests as the worst case has readings (`SomeTrue`). In the other direction, given
+some response, a finite sufficient choice read in order settles within its size (`FreeAccess.settleable_readAll`).
+
+The examples have one right answer for each case, but the comparison does not depend on it: a further case that
+accepts every response and reads like an existing one makes answers overlap, and changes neither the least number of
+readings nor the least size of a sufficient choice, nor the average if the two cases share the weight of the one.
 -/
 
 set_option autoImplicit false

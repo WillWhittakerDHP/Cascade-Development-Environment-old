@@ -102,7 +102,10 @@ theorem free_conj {x : ℕ} : ∀ l : List (Formula σ), free x (Formula.conj l)
 
 /-- **The disjoint union** of a family over a common carrier: carrier `↥Γ × E`, domains and extents
 componentwise, no denoting constants.  Tuples on elements outside every domain (ghosts) are carried
-over unchanged. -/
+over unchanged.  The union is not over the members' carrier `E`, so it is no candidate for
+`Bracket.Tops HomLE Γ` and `tops_iff_posEx` does not apply to it: in `union_decides_iff` directedness of the
+family takes the place of "the representative maps into some member".  Names are dropped because a name would
+have to identify elements of different members. -/
 def union (Γ : Set (Interp σ E)) : Interp σ (↥Γ × E) where
   dom s := {p | p.2 ∈ p.1.1.dom s}
   const _ := none

@@ -7,6 +7,11 @@ When the reports of a set share one price, the prices that give a fixed field ne
 (`Overwrites.Diag_not_interval`).  At given prices of the other reports, the finite common prices are still cut into
 intervals on which the field is constant, by at most as many cuts as there are ordered pairs of explanations; a field can
 return after a cut.
+
+The cuts depend on the other prices.  The classes of common prices that give equal fields whatever the other prices, which
+for one report are the classes of `Field.Equiv`, are not described here.  Common prices that no cut separates at any
+prices of the other reports are in one class, but a class need not be an interval (`Overwrites.Diag_one_eq_four`, with
+every report in the set).
 -/
 
 set_option autoImplicit false

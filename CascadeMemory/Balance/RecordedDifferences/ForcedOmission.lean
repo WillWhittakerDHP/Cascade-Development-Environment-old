@@ -39,11 +39,13 @@ theorem exists_history_omitting_nothing_iff {F : Type*} [Field F] [LinearOrder F
 namespace Examples.FourIntervals
 
 /-- With two branches of cap `1/3` some branch contributes in both middle intervals, but only `1/6` in each is
-certain, not `1/3`. -/
+certain, not `1/3`. Both branches may even contribute in both intervals with neither reaching `1/3` in either. -/
 theorem isGreatest_repeated_share :
     IsGreatest {y : ℚ | ∀ s h x, BranchHistory 4 2 La Ua r (fun _ => 0) (fun _ => 1 / 3) s h x →
-      ∃ j, y ≤ x 2 j ∧ y ≤ x 3 j} (1 / 6) := by
-  constructor
+      ∃ j, y ≤ x 2 j ∧ y ≤ x 3 j} (1 / 6) ∧
+    ∃ s h x, BranchHistory 4 2 La Ua r (fun _ => 0) (fun _ => 1 / 3) s h x ∧
+      ∀ j, x 2 j = 1 / 4 ∧ x 3 j = 1 / 4 := by
+  refine ⟨⟨?_, ?_⟩, ?_⟩
   · intro s h x H
     have e := (fixed_start_located H.1).2.1
     obtain ⟨⟨b2, s2⟩, -⟩ := H.2 2 (by decide)
@@ -65,6 +67,12 @@ theorem isGreatest_repeated_share :
     fin_cases j
     · simpa using h3
     · simpa using h2
+  · refine ⟨fun i => if i = 0 then 1 else if i = 2 then 3 / 2 else if i = 3 then 3 else 0,
+      fun i => if i = 2 ∨ i = 3 then 1 / 2 else 0, fun i _ => if i = 2 ∨ i = 3 then 1 / 4 else 0,
+      ⟨⟨fun i hi => by interval_cases i <;> norm_num [La, Ua],
+        fun i h1 hi => by interval_cases i <;> norm_num [r]⟩, fun i hi => ?_⟩, fun j => by norm_num⟩
+    obtain ⟨h1, hi⟩ := mem_Ioc.1 hi
+    interval_cases i <;> refine ⟨⟨fun j => ?_, ?_⟩, fun j h => h.le⟩ <;> norm_num
 
 end Examples.FourIntervals
 

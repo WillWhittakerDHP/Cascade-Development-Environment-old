@@ -7,11 +7,12 @@ import Mathlib.Data.List.Rotate
 
 Two specifications that are listing extensions of each other have the same perspectives, classes and listed
 bearers, with the same classification of these; only the order of listing (and repetition) differs.  Their
-realized signatures are permutations of each other, and every permutation arises so (`exists_listing_sigs`).
+realized signatures are permutations of each other, and every permutation arises from reordering the listing alone
+(`exists_listing_sigs`).
 So a theorem proved for every `Spec` holds for every order of numbering; the generated organizations are
 isomorphic, with the blobs below `classBlobBound` fixed (`exists_iso`), and the marker `cellScope` is the same
 (`cellScope_eq`).  What depends on the order is which bearers a cell's number names: when there are at least two
-cells, every cell number changes its bearers under some order (`exists_cell_moves`).
+cells, every cell number loses a bearer under some reordering of the listing (`exists_cell_moves`).
 -/
 
 set_option autoImplicit false
@@ -28,21 +29,46 @@ theorem sigs_perm (h : Spec.ListingExtension S S') (h' : Spec.ListingExtension S
   exact ⟨fun ⟨b, hb, e⟩ => ⟨b, h.listed b hb, (sigOf_of_ext h hb).trans e⟩,
     fun ⟨b, hb, e⟩ => ⟨b, h'.listed b hb, (sigOf_of_ext h' hb).trans e⟩⟩
 
+theorem exists_perm_dedup_map {α β : Type*} [DecidableEq β] (f : α → β) {l : List β} (hl : l.Nodup) :
+    ∀ m : List α, (∀ s, s ∈ l ↔ ∃ a ∈ m, f a = s) → ∃ m' : List α, m'.Perm m ∧ (m'.map f).dedup = l := by
+  induction l with
+  | nil =>
+    intro m h
+    obtain rfl : m = [] := List.eq_nil_iff_forall_not_mem.2 fun a ha => by simpa using (h (f a)).2 ⟨a, ha, rfl⟩
+    exact ⟨[], .refl _, rfl⟩
+  | cons s l ih =>
+    intro m h
+    obtain ⟨hs, hl⟩ := List.nodup_cons.1 hl
+    obtain ⟨m', hp, e⟩ := ih hl (m.filter fun a => !decide (f a = s)) fun t => by
+      have := h t
+      simp only [List.mem_cons, List.mem_filter, Bool.not_eq_true', decide_eq_false_iff_not] at this ⊢
+      constructor
+      · intro ht
+        obtain ⟨a, ha, rfl⟩ := this.1 (.inr ht)
+        exact ⟨a, ⟨ha, fun he => hs (he ▸ ht)⟩, rfl⟩
+      · rintro ⟨a, ⟨ha, hn⟩, rfl⟩
+        exact (this.2 ⟨a, ha, rfl⟩).resolve_left hn
+    refine ⟨m.filter (fun a => decide (f a = s)) ++ m',
+      (hp.append_left _).trans (List.filter_append_perm _ m), ?_⟩
+    have hr : (m.filter fun a => decide (f a = s)).map f = List.replicate (m.filter fun a => decide (f a = s)).length s :=
+      List.eq_replicate_iff.2 ⟨by simp, by simp +contextual [eq_comm]⟩
+    obtain ⟨a, ha, has⟩ := (h s).1 List.mem_cons_self
+    have hf : a ∈ m.filter fun a => decide (f a = s) := by simp [ha, has]
+    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (List.length_pos_of_mem hf).ne'
+    have hm : s ∉ m'.map f := fun hm => hs (e ▸ List.mem_dedup.2 hm)
+    rw [List.map_append, hr, hk]
+    clear hk hr
+    induction k with
+    | zero => simp [List.dedup_cons_of_notMem hm, e]
+    | succ k ihk =>
+      rw [List.replicate_succ, List.cons_append, List.dedup_cons_of_mem (by simp [List.replicate_succ]), ihk]
+
 theorem exists_listing_sigs (S : Spec) {l : List (List Bool)} (hl : l.Perm S.sigs) :
-    ∃ S', Spec.ListingExtension S S' ∧ Spec.ListingExtension S' S ∧ S'.sigs = l := by
-  choose f hf using fun s : {s // s ∈ l} => S.mem_sigs_iff.1 (hl.subset s.2)
-  have hbs : ∀ b ∈ S.bs ++ l.attach.map f, b ∈ S.bs := fun b hb => by
-    rcases List.mem_append.1 hb with hb | hb
-    · exact hb
-    · obtain ⟨s, -, rfl⟩ := List.mem_map.1 hb; exact (hf s).1
-  refine ⟨{ S with bs := S.bs ++ l.attach.map f }, ⟨rfl, rfl, fun b hb => List.mem_append_left _ hb, fun _ _ _ => rfl⟩,
-    ⟨rfl, rfl, hbs, fun _ _ _ => rfl⟩, ?_⟩
-  have e : (l.attach.map f).map S.sigOf = l := by
-    rw [List.map_map]
-    exact (List.map_congr_left fun s _ => (hf s).2).trans (List.attach_map_subtype_val l)
-  change ((S.bs ++ l.attach.map f).map S.sigOf).dedup = l
-  rw [List.map_append, e, List.dedup_append, List.Subset.union_eq_right, (hl.nodup_iff.2 S.sigs_nodup).dedup]
-  exact fun s hs => List.mem_dedup.2 (hl.symm.subset (List.mem_dedup.2 hs))
+    ∃ S', Spec.ListingExtension S S' ∧ Spec.ListingExtension S' S ∧ S'.bs.Perm S.bs ∧ S'.sigs = l := by
+  obtain ⟨bs, hp, e⟩ := exists_perm_dedup_map S.sigOf (hl.nodup_iff.2 S.sigs_nodup) S.bs
+    fun s => hl.mem_iff.trans S.mem_sigs_iff
+  exact ⟨{ S with bs := bs }, ⟨rfl, rfl, fun _ h => hp.mem_iff.2 h, fun _ _ _ => rfl⟩,
+    ⟨rfl, rfl, fun _ h => hp.mem_iff.1 h, fun _ _ _ => rfl⟩, hp, e⟩
 
 theorem mem_subN {x y : Nat} : y ∈ S.subN x ↔
     (x = 0 ∧ 0 < y ∧ y ≤ S.np) ∨
@@ -177,13 +203,13 @@ theorem cellScope_eq (h : Spec.ListingExtension S S') (h' : Spec.ListingExtensio
     simp_all
 
 theorem exists_cell_moves (S : Spec) (h2 : 2 ≤ S.nS) {j : Nat} (hj : j < S.nS) :
-    ∃ S', Spec.ListingExtension S S' ∧ Spec.ListingExtension S' S ∧ ∃ b ∈ S.bs,
+    ∃ S', Spec.ListingExtension S S' ∧ Spec.ListingExtension S' S ∧ S'.bs.Perm S.bs ∧ ∃ b ∈ S.bs,
       S.org.atoms.constituent (S.classBlobBound + j) b ∧ ¬ S'.org.atoms.constituent (S.classBlobBound + j) b := by
-  obtain ⟨S', h, h', e⟩ := exists_listing_sigs S (List.rotate_perm S.sigs 1)
+  obtain ⟨S', h, h', hp, e⟩ := exists_listing_sigs S (List.rotate_perm S.sigs 1)
   obtain ⟨b, hb, hs⟩ := S.mem_sigs_iff.1 (S.getD_mem_sigs hj)
   have hB : S'.classBlobBound = S.classBlobBound := by simp [Spec.classBlobBound, Spec.K, h.ks_eq, h.np_eq]
   have hj' : j < S'.nS := by unfold Spec.nS; rw [e, List.length_rotate]; exact hj
-  refine ⟨S', h, h', b, hb, (constituent_cell_iff S hj b).2 ⟨hb, hs⟩, fun hc => ?_⟩
+  refine ⟨S', h, h', hp, b, hb, (constituent_cell_iff S hj b).2 ⟨hb, hs⟩, fun hc => ?_⟩
   have h1 := ((constituent_cell_iff S' hj' b).1 (hB ▸ hc)).2
   rw [sigOf_of_ext h hb, hs, getD_eq' hj, getD_eq' hj'] at h1
   simp only [e, List.getElem_rotate] at h1

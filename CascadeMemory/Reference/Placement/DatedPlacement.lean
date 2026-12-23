@@ -19,7 +19,8 @@ variable {n : ℕ} {T R : Type*}
 /-- The organization at time `t` when the blob `x` carries the role `role x` and `occ t r` fills the role `r` at `t`.
 Only the placement depends on `t`.  A question at `t` is asked of `I.withOrg (datedOrg H role occ t)`, which has the same
 candidate bearers at every `t`.  When an occupant is replaced the blob and its role stay and another bearer is placed
-there; the whole that keeps its name through the replacement is a blob, not one bearer. -/
+there; the whole that keeps its name through the replacement is a blob, not one bearer.  That it is the same
+whole before and after is declared by the fixed blobs, not derived from its members. -/
 def datedOrg (H : FinHigraph n) (role : Fin n → Option R) (occ : T → R → Nat) (t : T) : Org :=
   ⟨n, H, fun x => ((role x).map (occ t)).toList⟩
 

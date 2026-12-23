@@ -22,7 +22,10 @@ open Cascade.Correspondence.Presentations.Transfer (HObs HStrong)
 def withReports (J : InputA) (cs : List (Report × Policy)) : InputA :=
   { J with reports := cs.map Prod.fst, policy := cs.map fun c => (c.1.source, c.2) }
 
-/-- Labels may be shared: it is enough that reports of one source carry one policy. -/
+/-- Labels may be shared: it is enough that reports of one source carry one policy.  So policies given claim by claim
+are source policies when they are uniform on each source, and any others become so when every report gets a label of its
+own.  A document is then withdrawn by deleting the labels that a map from labels to documents gives it
+(`deleteSources_withReports`). -/
 theorem withReports_admissible {A : Atoms} {J : InputA} {cs : List (Report × Policy)} {W : World}
     (h : ∀ c ∈ cs, ∀ c' ∈ cs, c.1.source = c'.1.source → c.2 = c'.2) :
     AdmissibleA A (withReports J cs) W ↔

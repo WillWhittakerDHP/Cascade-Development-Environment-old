@@ -7,7 +7,9 @@ import CascadeMemory.Histories.Records.StepDetermination
 A reading survives the withdrawal of `S` from the admitted grounds `A` exactly when some base history with that reading
 violates no ground of `A` outside `S` (`mem_surv_sdiff_iff`).  So, if nothing but withdrawals of at most `n` grounds
 from `A` can follow, the least record holds for each reading the minimal sets, among those of size at most `n`, whose
-withdrawal lets it survive (`surv_sdiff_congr_iff`); it is determined by the joint record of the base and `A`.
+withdrawal lets it survive (`surv_sdiff_congr_iff`).  It is determined by the joint record of the base and `A`, and
+does not determine it: with `A` empty no withdrawal separates the two families of `unlisted_ground`, while their joint
+records over the repertoire `{{true}}` differ.
 
 Correcting a report is withdrawing the ground by which it was interpreted and admitting another.  The joint record
 answers for the grounds in its repertoire, and need not for another (`unlisted_ground`), so the repertoire has to hold

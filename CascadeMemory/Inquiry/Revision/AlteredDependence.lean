@@ -9,7 +9,9 @@ drawn, may be replaced as well.  Let `j` be the dependence or law in force, and 
 the set of entries that stand.  If every edit and every replacement is allowed and the one in force is reported, the
 least record is the one in force with the conclusion on every set of entries under every alternative
 (`fut_edit_relink_iff`).  The present conclusion does not suffice, nor does the conclusion on every set of entries under
-the present dependence.
+the present dependence.  Here `A S j` is the conclusion when the entries `S` stand and `j` is in force.  For inquiries
+`j` is the relation "rests on", and `A S j` is the family left by those entries of `S` that rest, directly or through
+other entries, on no entry outside `S` (`Inquiry.Depends`).
 
 Changing the question or its interpretation is an operation of the same kind.  With operations that cannot always be
 performed, two states have the same future exactly when the same question is in force and, for every question, the same
@@ -26,8 +28,6 @@ namespace Cascade.Inquiry.Revision
 
 open Withdrawal.Ledgers.EntryLedger (Fut)
 
-/-- `A S j` is the conclusion when the entries `S` stand and `j` is in force.  For inquiries `j` is the relation
-"rests on", and `A S j` is the family left by those entries of `S` that rest on no entry outside `S`. -/
 theorem fut_edit_relink_iff {Tok J O : Type} (A A' : Set Tok → J → O) (E : Set Tok) (j j' : J) :
     Fut (reinterpret edit) (fun x : ((Set Tok → J → O) × Set Tok) × J => (x.2, x.1.1 x.1.2 x.2)) Set.univ
       ((A, E), j) ((A', E), j') ↔ j = j' ∧ A = A' := by

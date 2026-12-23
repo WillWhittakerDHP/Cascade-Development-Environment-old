@@ -13,8 +13,10 @@ can take its place: which answers `C` leaves (`answersLeft`), and which answer i
 subset of `C` settles the first exactly when it leaves the same answers everywhere, and the second exactly when it settles
 `q` at the same situations.  In rough-set terms, as here defined, these subsets preserve the generalized decision and the
 positive region, so the minimal ones (the reducts) are the supports, and the core is the essential observations, of the two
-derived questions.  The two can make different observations relevant.  Whether relevance to either is the right notion of
-relevance to `q` is left open.
+derived questions.  The two can make different observations relevant.  Both have the supports of `q` where the menu settles
+it (`answersLeft_of_resolves`), and neither makes the observation of `Examples.DerivedQuestions.unsettled` relevant, so
+these requirements do not choose between them.  Whether relevance to either is the right notion of relevance to `q` is
+left open.
 -/
 
 set_option autoImplicit false

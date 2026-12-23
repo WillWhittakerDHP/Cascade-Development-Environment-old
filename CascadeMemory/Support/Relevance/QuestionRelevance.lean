@@ -53,8 +53,9 @@ def pairPrem (i : ι) (xy : (ι → β) × (ι → β)) : Prop := xy.1 i = xy.2 
 /-- `J` determines `f` on `D` (functional dependence `J → f`, dependence atom `=(J, f)`).  A claim that a coordinate
 matters should say which of three relations it means: `f` *reads* `J` when `J` determines `f` on every reading
 (`D = Set.univ`), `J` *determines* `f` on the family `D`, and one outcome of `J` *warrants* an answer when the part of `D`
-with that outcome has just that answer (`Answer.Field.Determined`).  Reading gives determining on every `D`, determining
-gives a warrant at every realized outcome, and neither converse holds.  That a report matters
+with that outcome has just that answer (`Answer.Field.Determined`).  Reading is determining on every `D`, and determining
+is having a warrant at every realized outcome.  One family is not enough for reading (`Examples.CorrelatedFamily`: on
+`{00, 11}` the second bit determines the first), nor one warranted outcome for determining.  That a report matters
 (`Supply.report_matters_iff`) is none of these, since it compares the fields of the report and of its negation; and
 agreement on every route question (`Form.Pres.agree_route_iff_dist`) concerns what a whole question language reads.
 Which of the three, if any, is the relevance of an inquiry is left open.  They do come apart: a coordinate can be
@@ -429,6 +430,17 @@ theorem det_single (i : Fin 2) : Determines DD ff {i} := by
   · exact hxi
   · rw [hx, hy]; exact hxi
 
+theorem warrant_single (i : Fin 2) (a : Bool) :
+    Answer.Field (Family.restrict DD fun x => x i = a) ff = {a} := by
+  refine Set.Subset.antisymm ?_ ?_
+  · rintro _ ⟨x, ⟨hx, hi⟩, rfl⟩
+    change x 0 = x 1 at hx
+    change x 0 = a
+    fin_cases i
+    · exact hi
+    · exact hx.trans hi
+  · exact Set.singleton_subset_iff.2 ⟨fun _ => a, ⟨rfl, rfl⟩, rfl⟩
+
 theorem not_det_empty : ¬ Determines DD ff ∅ := by
   intro h
   have := h (fun _ => true) rfl (fun _ => false) rfl (fun _ h => absurd h (Set.notMem_empty _))
@@ -480,7 +492,13 @@ section Cube
 variable {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A} {X : Set A}
 
 variable (base prem q X) in
-/-- The exclusion as a function of which premises of the catalogue `C` are switched on. -/
+/-- The exclusion as a function of which premises of the catalogue `C` are switched on.  Switching a premise off deletes
+it, it does not assert its negation, and the function is monotone.  In causal terms, for a finite `C` that excludes, the
+situations are held fixed, an essential premise is a but-for cause, whose deletion from the whole catalogue loses the
+exclusion, and a relevant one a necessary element of a sufficient set (NESS): it is needed once some others are deleted
+(`relevant_iff_setFlip_cat`), or, as in why-provenance, it belongs to a minimal witness.  `Support.Alternatives` is then
+overdetermination and `Support.Synergy` joint sufficiency.  Halpern–Pearl causes, found by setting variables to other
+values, are a different notion, and so is comparing a report accepted with the same report rejected. -/
 def cubeExcl (C : Finset P) (b : P → Bool) : Prop := Excludes base prem q X {p | p ∈ C ∧ b p = true}
 
 /-- **§9.4 relevance is a set flip in the catalogue** (finite catalogue). (`Cascade.Support.Relevance.SingleFlip.flip_relevant_iff_relevant`

@@ -250,16 +250,19 @@ def AuditPrecedence (rec : Order → Option Pump → Option Pump → Option Pump
 reconciled assignment is B; with the audit first the evidence settles `b`; with the roster first
 the evidence settles `a` and leaves `b` open. Which flag is read depends on which report came first even though the
 reconciled reports agree, so the record of the actual inquiry can leave open what today's rules, applied to the
-material then available, would have found. -/
+material then available, would have found. Withdrawing the roster afterwards leaves the audit's answer B in either
+order, but does not undo the reading it triggered: with the roster first, that reading was performed and still leaves
+`b` open. -/
 theorem order_changes_evidence_not_reconciliation
     (rec : Order → Option Pump → Option Pump → Option Pump) (hrec : AuditPrecedence rec) :
     rec .rosterFirst (some rosterSays) (some auditSays) = some .B ∧
     rec .auditFirst (some rosterSays) (some auditSays) = some .B ∧
+    (∀ o, rec o none (some auditSays) = some .B) ∧
     (∀ s t, evidence .auditFirst s = evidence .auditFirst t → s.2 = t.2) ∧
     (∀ s t, evidence .rosterFirst s = evidence .rosterFirst t → s.1 = t.1) ∧
     (evidence .rosterFirst (true, false) = evidence .rosterFirst (true, true) ∧
       (true, false).2 ≠ (true, true).2) := by
-  refine ⟨hrec _ _ _, hrec _ _ _, by decide, by decide, by decide⟩
+  refine ⟨hrec _ _ _, hrec _ _ _, fun _ => hrec _ _ _, by decide, by decide, by decide⟩
 
 /-! ### Item 4: lost roster and the circle -/
 

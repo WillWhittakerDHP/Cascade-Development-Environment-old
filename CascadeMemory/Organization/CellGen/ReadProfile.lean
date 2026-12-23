@@ -82,7 +82,8 @@ and `b` a candidate satisfies:
 * the blob `1 + ks[k]` of `k`'s perspective is not read, or `b` is (in both) in some class of the same
   perspective (necessarily a class other than `k`, since entry `k` changed).
 Then the answers agree.  The last clause keeps the case of a decided perspective membership with
-per-class openness inside it. -/
+per-class openness inside it.  The last two clauses are needed only when `ks[k]` names an existing perspective:
+`CellScope.Listing.completion_invariant`, with an entry decided when `S` and `S'` agree on it, gives that form. -/
 theorem fill_invariant {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = S.ks) (hbs : S'.bs = S.bs)
     (I : Input) (q : Question)
     (hb : ∀ b ∈ I.toA.candBearers, b ∈ S.bs)

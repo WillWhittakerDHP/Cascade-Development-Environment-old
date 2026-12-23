@@ -18,7 +18,8 @@ namespace Cascade.Form.Splits.ProductHull
 section Hull
 variable {ι : Type} {X : ι → Type} {κ : Type}
 
-/-- The product hull of `D` along `blk`: configurations whose every block agrees with some member. -/
+/-- The product hull of `D` along `blk`: configurations whose every block agrees with some member.
+By definition it is the local hull `LocalHull.H` with the fibres of `blk` as windows. -/
 def hull (blk : ι → κ) (D : Set (∀ i, X i)) : Set (∀ i, X i) :=
   {x | ∀ k, ∃ z ∈ D, Agree blk k x z}
 

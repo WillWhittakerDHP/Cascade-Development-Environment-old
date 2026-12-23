@@ -6,7 +6,8 @@ import CascadeMemory.Language.Identifications.DistributiveEncoding
 Three places in an inquiry about identity where common refinement of identifications could be required as an operation
 beside merge.  None of them by itself requires it.
 
-* Withdrawing an identifying ground is no operation on the merged identification (`no_withdrawal_on_merge`).
+* Withdrawing an identifying ground is no operation on the merged identification, even for one known ground, a single
+  pair: the merge does not say whether the rest identifies that pair as well (`no_withdrawal_on_merge`).
 * The pairs identified in every admitted case are the common refinement `sInf G` of the cases, and pooling two families
   refines (`sInf_union`).  Restricting the cases by evidence is no operation on that refinement
   (`no_restriction_on_refinement`).
@@ -20,11 +21,11 @@ namespace Cascade.Language.Identifications.DistributiveEncoding
 
 variable {α : Type*}
 
-theorem no_withdrawal_on_merge [Nontrivial α] : ¬ ∃ W : Setoid α → Setoid α, ∀ g g', W (g ⊔ g') = g' := by
+theorem no_withdrawal_on_merge {a b : α} (hab : a ≠ b) :
+    ¬ ∃ W : Setoid α → Setoid α, ∀ g, W (pairSetoid a b ⊔ g) = g := by
   rintro ⟨W, hW⟩
-  obtain ⟨a, b, hab⟩ := exists_pair_ne α
-  have h : (⊥ : Setoid α) = ⊤ := (hW ⊤ ⊥).symm.trans (by simpa using hW ⊤ ⊤)
-  exact hab (h ▸ trivial : (⊥ : Setoid α) a b)
+  have h : (⊥ : Setoid α) = pairSetoid a b := (hW ⊥).symm.trans (by simpa using hW (pairSetoid a b))
+  exact hab (h ▸ pair_rel a b : (⊥ : Setoid α) a b)
 
 theorem no_restriction_on_refinement {a b c : α} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c) :
     ¬ ∃ W : Setoid α → Setoid α, ∀ G : Set (Setoid α), W (sInf G) = sInf {r ∈ G | r a b} := by

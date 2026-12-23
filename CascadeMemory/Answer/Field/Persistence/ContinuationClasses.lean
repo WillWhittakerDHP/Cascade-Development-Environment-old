@@ -1,4 +1,3 @@
-import CascadeMemory.Inquiry.Wanted
 import CascadeMemory.Reports.FaultLedger.Examples.WallWetnessLedger
 
 /-!
@@ -15,8 +14,9 @@ The converse depends on how far the class can raise the other histories while it
   than with all of them charged.  Files agree after all such reports iff every two histories pass a finite test
   (`ans_reports_iff`).  Here a report may be violated by any set of histories.  If the reports are limited further, the
   test stays sufficient but need not be necessary: under reports that no history violates, the files need only agree
-  now.  Whether it is necessary for reports of the state on one day, in the wall example, is open
-  (`one_day_reports_suffice`).
+  now.  It is not necessary for reports of the state on one day either: in the wall example two files give the same
+  answers about the middle day after all such reports, and different ones after a report that two histories satisfy
+  (`one_day_reports_insufficient`).
 * The laws `v + d * c`, for a price `d` in a set `D`, move all histories at once and in general isolate no two of three.
   The comparisons are then sufficient and not necessary (`laws_agree_comparisons_differ`).  If `v` and `v'` are at most
   `M`, all prices above `M` give the same answers, so agreement on `D` is agreement at its prices up to `M` and at any
@@ -155,17 +155,50 @@ theorem ans_reports_iff (S : Finset σ) (xs xs' : List (LReport H σ)) :
     rw [funext (app xs ys), funext (app xs' ys)]
     exact key.2 (fun F h k hne => e h k hne _ (F.2 h) _ (F.2 k)) ⟨_, sub hy⟩
 
-/-- In the wall example, with a question about the state on one day: files that give the same answers after all further
-reports of the state on a day give the same answers after further reports of any content from the same sources. -/
-def one_day_reports_suffice : Cascade.Wanted :=
-  ⟨∀ (d : ℕ) (i : Fin 3) (xs xs' : List Examples.WallWetness.Report),
-    (∀ ys, ans (· i) (Examples.WallWetness.perSource d (xs ++ ys)) =
-      ans (· i) (Examples.WallWetness.perSource d (xs' ++ ys))) →
-    ∀ ys : List (LReport Examples.WallWetness.H Examples.WallWetness.Src),
-      ans (· i) (pcost (fun h => d * Examples.WallWetness.changes h) Examples.WallWetness.Src.cost
-        (xs.map Examples.WallWetnessLedger.toL ++ ys)) =
-      ans (· i) (pcost (fun h => d * Examples.WallWetness.changes h) Examples.WallWetness.Src.cost
-        (xs'.map Examples.WallWetnessLedger.toL ++ ys))⟩
+open Examples.WallWetness Examples.WallWetnessLedger in
+theorem one_day_reports_insufficient : ∃ (d : ℕ) (i : Fin 3) (xs xs' : List Examples.WallWetness.Report),
+    (∀ ys, ans (· i) (perSource d (xs ++ ys)) = ans (· i) (perSource d (xs' ++ ys))) ∧
+    ∃ ys : List (LReport Examples.WallWetness.H Src),
+      ans (· i) (pcost (fun h => d * changes h) Src.cost (xs.map toL ++ ys)) ≠
+        ans (· i) (pcost (fun h => d * changes h) Src.cost (xs'.map toL ++ ys)) := by
+  let zs : List Examples.WallWetness.Report :=
+    [⟨.L2, some (0, false)⟩, ⟨.L2, some (0, true)⟩, ⟨.I, some (0, true)⟩, ⟨.I2, some (0, false)⟩, ⟨.I2, some (0, true)⟩]
+  let xs : List Examples.WallWetness.Report :=
+    [⟨.L1, some (0, true)⟩, ⟨.L1, some (1, false)⟩, ⟨.L1, some (2, true)⟩] ++ zs
+  let xs' : List Examples.WallWetness.Report := [⟨.L1, some (0, false)⟩, ⟨.L1, some (0, true)⟩] ++ zs
+  -- the sources charged, when `L1` is charged at `![true, false, true]` iff `a`, and `I` where `V` holds
+  let c : Bool → (Examples.WallWetness.H → Bool) → Examples.WallWetness.H → Finset Src := fun a V h =>
+    {.L2, .I2} ∪ (if a || h != ![true, false, true] then {.L1} else ∅) ∪ if V h then {.I} else ∅
+  -- the sets where further reports of the state on a day can make `I` charged
+  let T : List (Examples.WallWetness.H → Bool) := [fun h => !h 0, fun h => !h 0 || !h 1, fun h => !h 0 || h 1,
+    fun h => !h 0 || !h 2, fun h => !h 0 || h 2, fun h => !h 0 || !h 1 || !h 2, fun h => !h 0 || !h 1 || h 2,
+    fun h => !h 0 || h 1 || !h 2, fun h => !h 0 || h 1 || h 2, fun _ => true]
+  have app : ∀ (us vs : List Examples.WallWetness.Report) h,
+      violSrc ((us ++ vs).map toL) h = violSrc (us.map toL) h ∪ violSrc (vs.map toL) h := fun us vs h => by
+    simp [violSrc]
+  have step : ∀ V ∈ T, ∀ a, ∀ s ∈ [Src.L1, .L2, .I, .I2], ∀ o : Option (Fin 3 × Bool), ∃ V' ∈ T, ∃ a', ∀ h,
+      c a V h ∪ violSrc ([⟨s, o⟩].map toL) h = c a' V' h ∧
+        c true V h ∪ violSrc ([⟨s, o⟩].map toL) h = c true V' h := by decide +kernel
+  have reach : ∀ ys : List Examples.WallWetness.Report, ∃ V ∈ T, ∃ a, ∀ h,
+      violSrc ((xs ++ ys).map toL) h = c a V h ∧ violSrc ((xs' ++ ys).map toL) h = c true V h := fun ys => by
+    induction ys using List.reverseRecOn with
+    | nil => exact ⟨fun h => !h 0, by simp [T], false, by decide +kernel⟩
+    | append_singleton ys r ih =>
+      obtain ⟨V, hV, a, h⟩ := ih
+      obtain ⟨V', hV', a', h'⟩ := step V hV a r.src (by cases r.src <;> simp) r.content
+      exact ⟨V', hV', a', fun j => by
+        rw [← List.append_assoc, ← List.append_assoc, app, app _ [r], (h j).1, (h j).2]; exact h' j⟩
+  have same : ∀ V ∈ T, ∀ a, (bestF fun h => 2 * changes h + ∑ s ∈ c a V h, s.cost).image (· 1) =
+      (bestF fun h => 2 * changes h + ∑ s ∈ c true V h, s.cost).image (· 1) := by decide +kernel
+  refine ⟨2, 1, xs, xs', fun ys => ?_, [⟨.I, fun h => h != ![true, false, true] && h != ![true, true, false]⟩], ?_⟩
+  · obtain ⟨V, hV, a, h⟩ := reach ys
+    have e := same V hV a
+    simp only [← fun j => (h j).1, ← fun j => (h j).2] at e
+    rw [perSource_eq_pcost, perSource_eq_pcost, ans, ans, best_eq_bestF, best_eq_bestF, ← Finset.coe_image,
+      ← Finset.coe_image]
+    exact congrArg _ e
+  · simp only [ans, best_eq_bestF, ← Finset.coe_image, ne_eq, Finset.coe_inj]
+    decide +kernel
 
 end Reports
 

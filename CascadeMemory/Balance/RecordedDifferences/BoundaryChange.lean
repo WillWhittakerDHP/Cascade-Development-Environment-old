@@ -16,6 +16,20 @@ that zone can take up is its room less its recorded net inflow. The surplus of t
 at the outer boundary, and the surplus of the outer record beyond what the rest can supply is omitted at the inner one
 (`nested_surplus_le`). Without an upper bound on the storage in the rest, neither inequality says anything. A failed
 account at one boundary leaves no history of both, whatever the other shows.
+
+These bounds are necessary, but they need not give the least omission of the two records together, since bounds at
+different cuts combine. With `t i = s i - R r 0 i` and `t'` likewise for the outer record, neither increases, so for
+`a < c` a floor of the inner storage at `c` is felt outside at `a`: `t' a` is at least `t a` plus what the rest then
+holds net of its recorded inflow, and `t a ≥ t c`. In `nested_surplus_not_least` this forces an omission of 5 where the
+windows of either record give nothing. The exact test is `exists_potential_iff`, on the cuts of both records and one
+base vertex: some joint history omits at most `y` at the outer boundary between cuts `a` and `b` iff no closed walk is
+negative once the edge from `b` to `a` for `t' a ≤ t' b + y` is added, and likewise at the inner one.
+
+Numbers of branches cross only through volumes. A volume `V` forced at the outer boundary over a window needs
+`V ≤ k * R c a b` from `k` branches there of caps `c`, as the record's own surplus does in `IsHistory.surplus_div_le`,
+and the same holds inwards. A number found at one boundary gives none at the other: an inner branch may end in the rest
+of the outer zone and an outer one may start there, and the caps may differ. In `nested_omission_open` some branch is
+active at the inner boundary, and possibly none at the outer one.
 -/
 
 set_option autoImplicit false
@@ -85,5 +99,26 @@ theorem nested_omission_open :
     · obtain rfl : i = 1 := by omega
       norm_num [h0]
     · dsimp only; split_ifs <;> linarith
+
+/-- One interval, and nothing recorded at either boundary. The inner zone holds at least 5 at the end, the rest of the
+outer zone 5 and then 0, the outer zone at most 15 and then 5. The first bound of `nested_surplus_le` and the window of
+the outer record are both `-5`. -/
+theorem nested_surplus_not_least :
+    IsLeast {x : ℚ | ∃ cap s h cap' s' h' : ℕ → ℚ,
+      IsHistory 1 (fun i => if i = 0 then 0 else 5) (fun _ => 10) (fun _ => 0) cap s h ∧
+        IsHistory 1 (fun _ => 0) (fun i => if i = 0 then 15 else 5) (fun _ => 0) cap' s' h' ∧
+          (∀ i ≤ 1, s' i - s i = if i = 0 then 5 else 0) ∧ h' 1 = x} 5 := by
+  constructor
+  · refine ⟨fun _ => 0, fun _ => 5, fun _ => 0, fun _ => 5, fun i => if i = 0 then 10 else 5, fun _ => 5,
+      ⟨fun i _ => ?_, fun _ _ _ => by norm_num⟩, ⟨fun i _ => ?_, fun i h1 h2 => ?_⟩, fun i _ => ?_, rfl⟩
+    · split_ifs <;> norm_num
+    · split_ifs <;> norm_num
+    · obtain rfl : i = 1 := by omega
+      norm_num
+    · dsimp only; split_ifs <;> norm_num
+  · rintro x ⟨cap, s, h, cap', s', h', H, H', hw, rfl⟩
+    have := H.band 1 le_rfl; have := H.step 1 le_rfl le_rfl; have := H'.band 1 le_rfl
+    have := H'.step 1 le_rfl le_rfl; have := hw 0 (by norm_num); have := hw 1 le_rfl
+    norm_num at *; linarith
 
 end Cascade.Balance.RecordedDifferences

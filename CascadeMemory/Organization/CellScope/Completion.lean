@@ -18,7 +18,10 @@ open Cascade.Examples.Supplied (world world_admissible)
 
 /-- `S'` has the perspectives and classes of `S`, lists its bearers, and agrees with it at the entries of listed bearers
 that `D` decides.  `D` does not say why it leaves an entry out: the record may be silent on it or conflict with itself.
-It carries no observation condition either; `EntryRecord` in `DecidedEntries.lean` keeps both. -/
+It carries no observation condition either; `EntryRecord` in `DecidedEntries.lean` keeps both.
+A `Spec` decides every membership of a listed bearer, so a record with open entries is represented by a family of
+completions and not by one `Spec`.  The theorems bound how the verdict varies over a family of completions; which
+completions the record permits, for instance when it relates two open entries, has to be supplied. -/
 structure Completion (D : Nat → Nat → Prop) (S S' : Spec) : Prop where
   np_eq : S'.np = S.np
   ks_eq : S'.ks = S.ks

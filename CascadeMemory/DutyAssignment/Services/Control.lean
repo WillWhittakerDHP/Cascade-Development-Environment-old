@@ -23,8 +23,9 @@ variable {ι J : Type} {X : ι → Type} (u c : J → Set ι)
 
 /-- Whatever the coordinates outside `c j` are in an admitted history, some admitted setting of those in `c j` meets the
 duty `D j`.  What a part controls is supplied, as its window is: neither this nor the existence of a division designates
-who has a duty.  A part can follow a duty that is dischargeable and reads only its decision window: its outputs and what
-it has read before acting (`SequencedDuties.lean`). -/
+who has a duty.  When every setting is admitted, a part can follow a duty that is dischargeable and reads only its
+decision window: its outputs and what it has read before acting (`SequencedDuties.lean`).  When `Γ` is smaller, the
+admitted response may depend on coordinates the part has not read. -/
 def Dischargeable (Γ : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) : Prop :=
   ∀ j, ∀ x ∈ Γ, ∃ y ∈ Γ ∩ D j, AgreeOn (c j)ᶜ y x
 

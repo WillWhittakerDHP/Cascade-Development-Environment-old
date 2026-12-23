@@ -148,7 +148,8 @@ image of an old atomic blob is unpartitioned. -/
 def NoNewOrthogonality : Prop :=
   ∀ X : Fin O.n, O.H.sub X = [] → ∀ y, O'.H.SubStar (gF g hr X) y → O'.H.partitioned y = false
 
-/-- (E2) **Old compound places keep their immediate parts**: no new child of an old compound blob. -/
+/-- (E2) **Old compound places keep their immediate parts**: no new child of an old compound blob.  With (E3) and (E4) it says that
+the change is conservative at old compound places: their parts, orthogonality status and component labels are the old ones. -/
 def KeepsChildren : Prop :=
   ∀ X : Fin O.n, O.H.sub X ≠ [] → O'.H.sub (gF g hr X) = (O.H.sub X).map (gF g hr)
 
@@ -285,7 +286,8 @@ def ReachCorrespondence (O O' : Org) (g : Nat → Nat) (bs : Nat → Prop) : Pro
       (∃ hY : Y < O.n, ∃ y a : Fin O.n, O.H.sub y = [] ∧ b ∈ O.μ y ∧
         O.H.SubStar a y ∧ ∃ k ≤ ℓ, O.H.Walk k a ⟨Y, hY⟩))
 
-/-- (E5) **No new edges**: the edges of `O'` are exactly the images of the edges of `O`. -/
+/-- (E5) **No new edges**: the edges of `O'` are exactly the images of the edges of `O`.  Unlike (E2)–(E4) this is not local to old
+compound places: it excludes any added or removed edge, also one between two old atomic places or one among new blobs. -/
 def NoNewEdges (O O' : Org) (g : Nat → Nat) (hr : ∀ X, X < O.n → g X < O'.n) : Prop :=
   ∀ u v : Fin O'.n, (u, v) ∈ O'.H.edge ↔
     ∃ x y : Fin O.n, (x, y) ∈ O.H.edge ∧ u = gF g hr x ∧ v = gF g hr y

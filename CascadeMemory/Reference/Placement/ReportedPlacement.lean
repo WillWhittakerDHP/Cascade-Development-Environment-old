@@ -5,8 +5,11 @@ import CascadeMemory.Reference.Placement.VaryingPlacement
 
 A report reads the value of an attribute and no structural atom.  So without constraints every supplier admits the same
 interpretations, whatever is reported and under whatever policy (`admissibleA_supplier_irrel`): no report supplies,
-contradicts or withdraws a placement.  A report can exclude a supplier through a constraint that ties a structural atom
-to the reported attribute (`report_excludes_supplier`).
+contradicts or withdraws a placement.  A placement varies only with the supplier, never between interpretations under
+one supplier (`constituent_world_free`).  A report can exclude a supplier through a constraint that ties a structural atom
+to the reported attribute (`report_excludes_supplier`).  This concerns reports as the input language has them, which name
+an attribute and no structural atom.  It does not exclude organizational claims with a source of their own in a larger
+language of reports, as in `Reference/Kinds/SourcedOrganization.lean`.
 -/
 
 set_option autoImplicit false

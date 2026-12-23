@@ -99,7 +99,10 @@ theorem maxSettleableDisjoint_of_coarsest {R : X → Y → Prop} {t : ι → X �
 /-- **Least remedy among reports.** Over a finite `Γ` all of whose singletons are settleable, a
 coarsest sufficient report exists iff any two maximal settleable subsets of `Γ` are equal or
 disjoint. `→` is `maxSettleableDisjoint_of_coarsest`. `←`: if maximal settleable subsets are equal
-or disjoint, the report "the maximal settleable set containing the case" is coarsest sufficient. -/
+or disjoint, the report "the maximal settleable set containing the case" is coarsest sufficient.
+Only closure of the settleable sets under subsets, with the singletons, is used: any such family of subsets of a finite set
+has a coarsest partition into members iff its maximal members are pairwise disjoint
+(`Inquiry.Menus.SufficientPartitions.exists_coarsest_iff` with `unionClosed_iff_maximal_disjoint`). -/
 theorem exists_coarsest_iff [Inhabited Y] {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
     {n : ℕ} {Γ : Set X} (hΓ : Γ.Finite) (hsing : ∀ x ∈ Γ, Settleable R t A n {x}) :
     (∃ (β : Type) (L : X → β), CoarsestSufficient R t A n Γ L) ↔

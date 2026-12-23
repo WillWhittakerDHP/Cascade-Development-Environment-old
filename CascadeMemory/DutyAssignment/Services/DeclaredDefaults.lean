@@ -9,9 +9,10 @@ A declaration may be absent, and then a default is in use.  The declaration reso
 cases of the family without a declaration share one default (`resolves_inUse_iff`).  When all four of the default, the
 declaration, the physical value and the indication are free, the declaration does not resolve the value in use, and
 neither the physical value nor the indication is resolved by all the other readings together (`readings_separate`):
-cases that differ only in the physical value, or only in the observation channel, tell the failures apart.  The default
-is an added coordinate: for a view and a question that do not read it, `Resolves` is by its definition the same condition
-on the cases with the default left out.
+cases that differ only in the physical value, or only in the observation channel, tell the failures apart.  So neither
+the value in use nor the indication, alone, resolves the physical value.  The default is an added coordinate: for a view
+and a question that do not read it, `Resolves` is by its definition the same condition on the cases with the default
+left out.
 -/
 
 set_option autoImplicit false

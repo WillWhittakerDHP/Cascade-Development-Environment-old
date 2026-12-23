@@ -94,6 +94,15 @@ theorem calibrated_settles : Settleable R t Set.univ 2 (Set.univ : Set (Bool × 
   subst he ho
   simp [R, t]
 
+theorem one_reading_not_settles : ¬ Settleable R t Set.univ 1 (Set.univ : Set (Bool × Bool)) := by
+  have key : ∀ i : Fin 2, ∃ s s' : Bool × Bool, t i s = t i s' ∧ s.1 ≠ s'.1 := by decide
+  intro h
+  obtain ⟨y, hy⟩ | ⟨i, -, h⟩ := (settleable_succ_iff ..).1 h
+  · exact Bool.false_ne_true ((hy (false, false) trivial).symm.trans (hy (true, false) trivial))
+  · obtain ⟨s, s', hs, hne⟩ := key i
+    obtain ⟨y, hy⟩ := (settleable_zero_iff ..).1 (h (t i s))
+    exact hne ((hy s ⟨trivial, rfl⟩).symm.trans (hy s' ⟨trivial, hs.symm⟩))
+
 end Examples.Uncalibrated
 
 end Cascade.Settling

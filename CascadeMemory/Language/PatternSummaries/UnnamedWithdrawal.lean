@@ -1,5 +1,4 @@
 import Mathlib
-import CascadeMemory.Inquiry.Wanted
 
 /-!
 # Withdrawals that name only a pattern
@@ -11,10 +10,11 @@ some constituent of that pattern, with all that falls with it, so a word of patt
   (`pattern_can_remain_iff`), so the counts per pattern are necessary here too.
 * The outcomes possible after each word, described by the patterns that remain, do not determine the dependence up to
   isomorphism (`outcomes_not_dependence`).
+* Nor do the patterns seen after every single withdrawal, with each withdrawal in one description answered by one in the
+  other for ever (`alike_not_dependence`).
 
 The least congruence for such withdrawals therefore lies between the counts and the dependence up to isomorphism, and
-differs from the latter.  If the patterns are seen after each step it is open whether they determine the dependence
-(`stepwise_futures_determine_dependence`).
+differs from the latter in both readings, already for joint dependence and one pattern.
 -/
 
 set_option autoImplicit false
@@ -111,12 +111,73 @@ def AlikeFor {P Q : Type} [DecidableEq P] [DecidableEq Q] (le : P → P → Prop
       (∀ x ∈ S, ∃ y ∈ S', ℓ x = ℓ' y ∧ AlikeFor le le' ℓ ℓ' n (dropAbove le S x) (dropAbove le' S' y)) ∧
       ∀ y ∈ S', ∃ x ∈ S, ℓ x = ℓ' y ∧ AlikeFor le le' ℓ ℓ' n (dropAbove le S x) (dropAbove le' S' y)
 
-open Classical in
-/-- If the patterns that remain are seen after every withdrawal, finite descriptions that look alike for ever have
-isomorphic dependence.  A computer search found no counterexample with one pattern and at most six constituents, two
-patterns and at most five, or three patterns and at most four. -/
-def stepwise_futures_determine_dependence : Cascade.Wanted := ⟨∀ (P Q A : Type) [Fintype P] [Fintype Q] [PartialOrder P]
-    [PartialOrder Q] (ℓ : P → A) (ℓ' : Q → A), (∀ n, AlikeFor (· ≤ ·) (· ≤ ·) ℓ ℓ' n .univ .univ) →
-      ∃ e : P ≃o Q, ∀ x, ℓ' (e x) = ℓ x⟩
+/-- `y` rests on `x` when digit `y` of `u x` is one. -/
+def RestsBy (u : Fin 8 → ℕ) (x y : Fin 8) : Prop := (u x).testBit y
+
+instance (u : Fin 8 → ℕ) : DecidableRel (RestsBy u) := fun _ _ => inferInstanceAs (Decidable (_ = true))
+
+/-- Constituents 2 and 3 rest on 0, 4 and 5 on 1, constituent 6 on 2, 3 and 4, and 7 on 2, 3 and 5. -/
+def pairShared : Fin 8 → ℕ :=
+  ![0b11001101, 0b11110010, 0b11000100, 0b11001000, 0b01010000, 0b10100000, 0b01000000, 0b10000000]
+
+/-- The same, except that 7 rests on 2, 4 and 5. -/
+def pairSplit : Fin 8 → ℕ :=
+  ![0b11001101, 0b11110010, 0b11000100, 0b01001000, 0b11010000, 0b10100000, 0b01000000, 0b10000000]
+
+/-- The two dependences are partial orders on eight constituents of one pattern.  At every stage of the answering
+withdrawals, as many constituents of one as of the other have a given number of remaining constituents resting on them. -/
+theorem alike_not_dependence : IsPartialOrder _ (RestsBy pairShared) ∧ IsPartialOrder _ (RestsBy pairSplit) ∧
+    (∀ n, AlikeFor (RestsBy pairShared) (RestsBy pairSplit) (fun _ => ()) (fun _ => ()) n .univ .univ) ∧
+      IsEmpty (RestsBy pairShared ≃r RestsBy pairSplit) := by
+  have po (u) (h : (∀ x, RestsBy u x x) ∧ (∀ x y z, RestsBy u x y → RestsBy u y z → RestsBy u x z) ∧
+      ∀ x y, RestsBy u x y → RestsBy u y x → x = y) : IsPartialOrder _ (RestsBy u) :=
+    { refl := h.1, trans := h.2.1, antisymm := h.2.2 }
+  refine ⟨po _ (by decide +kernel), po _ (by decide +kernel), fun n => ?_, ⟨fun e => ?_⟩⟩
+  · -- sets of constituents are the digits of numbers below 256
+    let all := List.range 256
+    let set (s : ℕ) : Finset (Fin 8) := Finset.univ.filter fun x => s.testBit x.val
+    let left (u : Fin 8 → ℕ) (s : ℕ) (x : Fin 8) : ℕ := s &&& (u x ^^^ 255)
+    let closed (u : Fin 8 → ℕ) (s : ℕ) : Bool := ∀ x y : Fin 8, s.testBit y → (u x).testBit y → s.testBit x
+    let resting (u : Fin 8 → ℕ) (s d : ℕ) : ℕ := ((set s).filter fun x => (set (s &&& u x)).card = d).card
+    let alike (s t : ℕ) : Bool := decide (∀ d : Fin 6, resting pairShared s d = resting pairSplit t d)
+    have hleft (u s x) : dropAbove (RestsBy u) (set s) x = set (left u s x) := by
+      ext y
+      have : (255 : ℕ).testBit y = true := by revert y; decide
+      simp [dropAbove, set, left, RestsBy, this]
+    have step : ∀ s ∈ all, closed pairShared s → ∀ t ∈ all, closed pairSplit t → alike s t →
+        (set s).card = (set t).card ∧
+        (∀ x : Fin 8, s.testBit x → ∃ y : Fin 8, t.testBit y ∧ alike (left pairShared s x) (left pairSplit t y)) ∧
+        ∀ y : Fin 8, t.testBit y → ∃ x : Fin 8, s.testBit x ∧ alike (left pairShared s x) (left pairSplit t y) := by
+      decide +kernel
+    have low : ∀ s ∈ all, ∀ x, (closed pairShared s → closed pairShared (left pairShared s x)) ∧
+        (closed pairSplit s → closed pairSplit (left pairSplit s x)) := by decide +kernel
+    have lt {u s x} (h : s ∈ all) : left u s x ∈ all :=
+      List.mem_range.2 (Nat.and_le_left.trans_lt (List.mem_range.1 h))
+    have main (n : ℕ) : ∀ s ∈ all, closed pairShared s → ∀ t ∈ all, closed pairSplit t → alike s t →
+        AlikeFor (RestsBy pairShared) (RestsBy pairSplit) (fun _ => ()) (fun _ => ()) n (set s) (set t) := by
+      induction n with
+      | zero =>
+        intro s hs cs t ht ct h
+        simp [AlikeFor, (step s hs cs t ht ct h).1]
+      | succ n ih =>
+        intro s hs cs t ht ct h
+        obtain ⟨h0, h1, h2⟩ := step s hs cs t ht ct h
+        refine ⟨by simp [h0], fun x hx => ?_, fun y hy => ?_⟩
+        · obtain ⟨y, hy, h⟩ := h1 x (by simpa [set] using hx)
+          exact ⟨y, by simpa [set] using hy, rfl, by
+            rw [hleft, hleft]; exact ih _ (lt hs) ((low s hs x).1 cs) _ (lt ht) ((low t ht y).2 ct) h⟩
+        · obtain ⟨x, hx, h⟩ := h2 y (by simpa [set] using hy)
+          exact ⟨x, by simpa [set] using hx, rfl, by
+            rw [hleft, hleft]; exact ih _ (lt hs) ((low s hs x).1 cs) _ (lt ht) ((low t ht y).2 ct) h⟩
+    have full : set 255 = .univ := by decide +kernel
+    exact full ▸ main n 255 (by simp [all]) (by decide +kernel) 255 (by simp [all]) (by decide +kernel) (by decide +kernel)
+  · -- in the first, two constituents that rest on one have two others resting on both
+    have h : ∀ x y y', RestsBy pairSplit x y → RestsBy pairSplit x y' → x ≠ y → x ≠ y' → y ≠ y' →
+        ∀ z z', RestsBy pairSplit y z → RestsBy pairSplit y' z → RestsBy pairSplit y z' → RestsBy pairSplit y' z' →
+          z = z' := by decide +kernel
+    have r {x y} (h : RestsBy pairShared x y) := e.map_rel_iff.2 h
+    have := h (e 0) (e 2) (e 3) (r (by decide)) (r (by decide)) (by simp) (by simp) (by simp) (e 6) (e 7)
+      (r (by decide)) (r (by decide)) (r (by decide)) (r (by decide))
+    simp at this
 
 end Cascade.Language.PatternSummaries.UnnamedWithdrawal

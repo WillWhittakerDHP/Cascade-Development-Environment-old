@@ -4,6 +4,7 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import CascadeMemory.DutyAssignment.Contribution.ButFor
+import CascadeMemory.Form.Splits.Hull.LocalHull
 import CascadeMemory.Reference.Kinds.ReadingFrames
 
 /-!
@@ -31,6 +32,18 @@ set_option autoImplicit false
 open Cascade.DutyAssignment.Contribution (CanMatterAt Equipped OnlyAt Pivotal)
 open Cascade.Reference.Kinds.ReadingFrames (criterion_as_admission)
 
+namespace Cascade.DutyAssignment.Contribution
+
+/-- **A coordinate the criterion does not read is never but-for.**  For a history of running, `s` holds the instants at
+which the criterion was at risk: running outside them does not contribute, provided the criterion reads nothing else.
+If heat stored earlier counts, the instants of storing it are read and belong to `s`. -/
+theorem not_pivotal_of_readsOnly {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {i : ι} {s : Set ι}
+    (hC : Form.Splits.LocalHull.ReadsOnly s (· ∈ C)) (hi : i ∉ s) (x : ∀ i, X i) : ¬ Pivotal Γ C i x := by
+  rintro ⟨-, hx, x', -, ho, hn⟩
+  exact hn ((hC x x' fun j hj => ho j fun h => hi (h ▸ hj)).1 hx)
+
+end Cascade.DutyAssignment.Contribution
+
 namespace Cascade.DutyAssignment.Services.PumpDuties
 
 open Cascade.Answer Cascade.Family
@@ -51,12 +64,11 @@ theorem pivotal_congr {Γ Γ' C : Set (∀ i, X i)} {i : ι} {x : ∀ i, X i}
   · rintro ⟨hx, hC, x', hx', ho, hn⟩
     exact ⟨(h x (fun _ _ => rfl)).2 hx, hC, x', (h x' ho).2 hx', ho, hn⟩
 
-/-- **A coordinate the criterion does not read is never but-for.**  If `C` depends only on coordinate
+/-- The case `s = {j}` of `DutyAssignment.Contribution.not_pivotal_of_readsOnly`.  If `C` depends only on coordinate
 `j ≠ i` (for instance a law-determined "flooded" coordinate), no admitted change at `i` alone defeats it. -/
 theorem not_pivotal_of_reads_other {Γ C : Set (∀ i, X i)} {i j : ι} (hij : i ≠ j)
-    (hC : ∀ x y : ∀ i, X i, x j = y j → (x ∈ C ↔ y ∈ C)) (x : ∀ i, X i) : ¬ Pivotal Γ C i x := by
-  rintro ⟨-, hx, x', -, ho, hn⟩
-  exact hn ((hC x x' (ho j (Ne.symm hij))).1 hx)
+    (hC : ∀ x y : ∀ i, X i, x j = y j → (x ∈ C ↔ y ∈ C)) (x : ∀ i, X i) : ¬ Pivotal Γ C i x :=
+  DutyAssignment.Contribution.not_pivotal_of_readsOnly (s := {j}) (fun x y h => hC x y (h j rfl)) hij x
 
 end Contribution
 

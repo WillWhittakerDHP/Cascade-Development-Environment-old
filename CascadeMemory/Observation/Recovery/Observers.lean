@@ -38,7 +38,8 @@ consistency (the critic's `darouach_not_view_lumpable`).  Functional observabili
 imply the closure for `F` itself (`closure_needs_augmentation`); the full observable history always
 closes (`history_closure`).  Stability is a separate requirement not decided by these kernel conditions.
 The parametrization `N = N₁ − Z N₂` of PNAS is `feedthrough_closure_iff_gain`, with `N₁` any closing map and `N₂`
-a quotient map; `exists_gain_tendsto_iff`, applied to that pair, says when some closing `N` is stable.  The closure
+a quotient map; `exists_gain_tendsto_iff`, applied to that pair, says for a finite-dimensional
+target space when some closing `N` is stable.  The closure
 equation is the same in continuous time, where `exists_gain_exp_tendsto_iff`, applied to the same pair over `ℝ` with
 a finite-dimensional target space, says when some closing `N` has `exp (t N) → 0`.  This
 decides stability for a given augmentation of the target; the least order of a stable one, and an observer built for

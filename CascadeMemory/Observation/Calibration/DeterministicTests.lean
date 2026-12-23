@@ -8,13 +8,18 @@ Let `f m` be all that the available deterministic tests, read on references of k
 
 * Reading them does at least the work of `R'` iff the modes with a given `f`-value have a common possible outcome under
   `R'`, which is assumed to have some outcome (`fun_refines_iff`); between two deterministic calibrations this is refinement of partitions
-  (`fun_refines_fun_iff`).  With `R' = flip wins` it says when the tests suffice.
+  (`fun_refines_fun_iff`).  With `R' = flip wins` it says when the tests suffice.  A reference of unknown value, or an
+  error, is covered by making it part of the mode: `fun m o => ∃ z, o = f m z` refines `R'` iff the graph of `f` on
+  pairs `(m, z)` refines `fun p => R' p.1`.  Exact refinement does not carry over in this way.
 * If a possible outcome may be chosen freely afterwards, exactly those `R'` are realized that have the same possible
   outcomes at modes with the same `f`-value (`exactRefines_fun_iff`).
 * If an inquiry may also choose freely which of its sufficient calibrations to carry out, that choice is again
   sufficient, and it is the weakest of them (`any_refines_iff`).  Without that freedom there may be no weakest one:
   reading either instrument on a reference known to be `true` realizes `P1` or `P2` (`reading_true`), and no sufficient
-  deterministic calibration is coarser than both (`no_common_coarsening`).
+  deterministic calibration is coarser than both (`no_common_coarsening`).  Among the partitions of the attained values
+  of `f`, if these are finitely many and each is settled by some strategy, a coarsest sufficient one exists iff any two
+  strategies that settle a common value are dominated by a third, which settles every value that either settles
+  (`SufficientPartitions.exists_coarsest_iff`).
 * So in the three-mode example no deterministic test realizes the canonical calibration (`canonical_not_deterministic`),
   while one reading of a freely chosen instrument does (`free_instrument_canonical`).
 * For exact refinement there is no weakest sufficient calibration there, deterministic or not

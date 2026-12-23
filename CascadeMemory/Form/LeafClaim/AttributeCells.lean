@@ -6,8 +6,9 @@ import CascadeMemory.Form.LeafClaim.ExistentialAttribution
 /-!
 # Attributes of unnamed leaves carried by cells
 
-Under an open holder `r`, declare one newly named open part of unsettled existence for each value of a finite
-attribute type `A` (for `k` yes/no attributes `A = Finset (Fin k)`, giving `2 ^ k` cells), and close the rest of `r`.
+Under an open holder `r` of a well-declared presentation, declare one open part of unsettled existence for each value
+of a finite attribute type `A` (for `k` yes/no attributes `A = Finset (Fin k)`, giving `2 ^ k` cells), with new and
+distinct names (`ExposeOK`), and close the rest of `r`.
 A completion together with a value for each leaf owned by `r` becomes one completion of the cells, and "the leaf has
 a value satisfying `q`" becomes a disjunction of `within` atoms.
 -/
@@ -74,7 +75,7 @@ theorem owner_ne [Nonempty A] (h : ExposeOK P r (names name)) (hG : (cells P r n
   simp [isHolder, hasChild, cells, hr] at this
   exact this.2.2 _ (name_mem (Classical.arbitrary A))
 
-/-- When no part of `r` was declared before the cells, the leaves of `r` in any completion are exactly those owned by
+/-- When `A` is nonempty and no part of `r` was declared before the cells, the leaves of `r` in any completion are exactly those owned by
 the cells, so each has a value. -/
 theorem den_iff_owner [Nonempty A] (h : ExposeOK P r (names name)) (hr : ∀ o ∈ P.refs, r ∈ P.ups o → o = r)
     (hG : (cells P r name).Completes G) {a : Nat} (ha : a ∈ G.leaves) :
@@ -177,7 +178,8 @@ theorem run_exposeOK {pts : List Nat} (hinj : Function.Injective name) (fresh : 
   · simp [Pres.struct, run_ups]
   · simp [Pres.term, run, termB, parentOf]
 
-/-- Any values on any nonempty list of leaves, with any connections among them and the points, are realized. -/
+/-- In a run beside settled points, with new and distinct cell names: any values on any nonempty list of leaves other
+than the points, with any connections among them and the points, are realized. -/
 theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Injective name)
     (fresh : ∀ p, name p ∉ r :: pts) (hr : r ∉ pts) (hL : L ≠ []) (disj : ∀ a ∈ L, a ∉ pts)
     (hE : ∀ e ∈ E, e.1 ∈ L ++ pts ∧ e.2 ∈ L ++ pts) :

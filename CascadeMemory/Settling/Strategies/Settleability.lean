@@ -44,7 +44,10 @@ def settlesAt (R : X → Y → Prop) (t : ι → X → O) : Strat ι O Y → Set
   | .stop y, Γ, _ => ∀ x' ∈ Γ, R x' y
   | .ask i k, Γ, x => settlesAt R t (k (t i x)) (cell t Γ i (t i x)) x
 
-/-- We know how to settle `Γ` with tests from `A` within `n` readings. -/
+/-- We know how to settle `Γ` with tests from `A` within `n` readings: the search problem of `R` restricted to the
+promise domain `Γ` has a decision tree over the queries `A` of depth at most `n`.  It is the uniform, de re statement
+(one strategy serves every case); every case having an acceptable response (`∀ x ∈ Γ, ∃ y, R x y`) is the weakest, de
+dicto one, and `PointSettleable` lies between them. -/
 def Settleable (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ) (Γ : Set X) : Prop :=
   ∃ σ : Strat ι O Y, σ.Within A n ∧ settles R t σ Γ
 
@@ -85,7 +88,13 @@ theorem within_mono {A A' : Set ι} (hA : A ⊆ A') :
   | .ask _ k, n + 1, n' + 1, hn, ⟨hi, hk⟩ =>
       ⟨hA hi, fun o => within_mono hA (k o) (by omega) (hk o)⟩
 
-/-- Settleability is monotone in every supply: confinement of `Γ`, access `A`, allowance `n`. -/
+/-- Settleability is monotone in every supply: confinement of `Γ`, access `A`, allowance `n`.  A remedy moves one
+coordinate of the problem: an observation or warrant confines `Γ`, a permission or finer instrument enlarges `A` or the
+tests, another day raises `n`, and a distinction, a meaning for a mark or a proposed bearer changes the cases `X` and
+with them the tests definable on them.  It lets the inquiry finish when the remedied problem is settleable, and makes
+progress when it lowers the settling depth (`depth`), which can happen while every answer stays possible: in two-switch
+parity, reading one switch lowers the depth from `2` to `1` and leaves both parities open (`Parity.settleable_iff`,
+`Parity.not_warranted`). -/
 theorem settleable_mono (R : X → Y → Prop) (t : ι → X → O) {A A' : Set ι} {n n' : ℕ}
     {Γ Γ' : Set X} (hA : A ⊆ A') (hn : n ≤ n') (hΓ : Γ' ⊆ Γ) :
     Settleable R t A n Γ → Settleable R t A' n' Γ' := by

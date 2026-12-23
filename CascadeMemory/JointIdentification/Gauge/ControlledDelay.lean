@@ -16,7 +16,9 @@ namespace Cascade.JointIdentification.Gauge.ControlledDelay
 def obsC (f : ℝ → ℝ) (δ τ₀ : ℝ) (E : Set (ℝ × ℝ)) : Set (ℝ × ℝ × ℝ) :=
   (fun e : ℝ × ℝ => (e.1, e.2, e.1 + τ₀ + f e.2 + δ)) '' E
 
-/-- Known control dependence, unknown constant part: the gauge survives. -/
+/-- Known control dependence, unknown constant part: the gauge survives.  So varying a control helps only through a law that
+fixes the absolute delay, as in `proportional_determines`.  For delays that depend on an unrecorded state see
+`offset_determined_iff_law`. -/
 theorem obsC_gauge (f : ℝ → ℝ) (δ τ₀ c : ℝ) (E : Set (ℝ × ℝ)) :
     obsC f (δ + c) (τ₀ - c) E = obsC f δ τ₀ E := by
   unfold obsC

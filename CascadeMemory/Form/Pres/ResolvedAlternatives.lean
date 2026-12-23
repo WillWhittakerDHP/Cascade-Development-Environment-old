@@ -6,7 +6,9 @@ import Form.Witness
 
 A presentation with sound containment need not have one completion that maps into all the others. The least
 completions of its resolved alternatives together do that: they are completions, and every completion receives a
-homomorphism from one of them.
+homomorphism from one of them.  So a presentation that is not resolved can still have a single completion that decides
+which routes are certain: it does when it has one resolved alternative, as when the only thing unresolved is a
+known connection to a closed whole with one holder.
 -/
 
 set_option autoImplicit false

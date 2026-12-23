@@ -6,7 +6,7 @@ import CascadeMemory.Observation.Recovery.StableGains
 
 For `x' = A x + B u` read through `C` with `u` unknown, the whole output record recovers a linear target of the
 initial state iff the target vanishes on the weakly unobservable subspace (`resolves_unknown_input_iff`).  In finite
-dimension over a Hausdorff topological state space, a linear recursive observer driven by the readings alone, the
+dimension, over a state space with a Hausdorff topology in which addition is continuous, a linear recursive observer driven by the readings alone, the
 current one included, can estimate the current state with error tending to `0` iff zero readings throughout force the
 state to tend to `0` and no input moves the state without moving the next reading (`estimates_necessary`,
 `exists_unknown_input_observer`).  The first condition does not imply the second: a state that is `0` whenever all

@@ -254,7 +254,8 @@ theorem fixedInvariant_not_uniformInvariant_fst :
 
 
 /-- **No answer is forced, yet every relative reading has a nonempty field**: the set of forced
-answers (the lower end of the sandwich `Forced ⊆ field M ⊆ Possible`) is not itself attained. -/
+answers, the lower bound in `Forced ⊆ field M ⊆ Possible`, is not itself attained.  In the sandwich of completions
+(`Cascade.Language.Completions.sandwich`) both ends are completions. -/
 theorem forced_not_attained :
     (∀ a, ¬ exOne.Forced a) ∧ ∀ M, exOne.Relative M → (exOne.field M).Nonempty := by
   refine ⟨fun a hf => ?_, fun M _ => ⟨M (), exOne.field_mem_iff.mpr ⟨(), trivial, trivial, rfl⟩⟩⟩

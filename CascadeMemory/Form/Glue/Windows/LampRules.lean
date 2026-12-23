@@ -61,13 +61,23 @@ theorem rules_not_closed (I : Inspection) :
 
 theorem allowedLe_all_iff {g : ℕ × ℕ → Bool} :
     (∀ I, AllowedLe I g) ↔ {x | g x = true}.Finite ∧ ∀ r c c', g (r, c) = true → g (r, c') = true → c = c' := by
-  refine ⟨fun h => ⟨?_, fun r c c' => (h ⟨{r}, 0⟩).2 r c c' (Or.inl (by simp)) (Or.inl (by simp))⟩,
-    fun h I => ⟨h.1.subset fun _ hx => hx.2, fun r c c' _ _ => h.2 r c c'⟩⟩
-  -- infinitely many lights lie in infinitely many rows, and one inspection sees one of them in each
-  sorry
+  refine ⟨fun h => ?_, fun h I => ⟨h.1.subset fun _ hx => hx.2, fun r c c' _ _ => h.2 r c c'⟩⟩
+  have h1 : ∀ r c c', g (r, c) = true → g (r, c') = true → c = c' := fun r c c' =>
+    (h ⟨{r}, 0⟩).2 r c c' (Or.inl (by simp)) (Or.inl (by simp))
+  have : ∀ r, ∃ m, ∀ c, g (r, c) = true → c < m := fun r => by
+    by_cases hr : ∃ c, g (r, c) = true
+    · exact hr.imp' Nat.succ fun c hc c' hc' => (h1 r c' c hc' hc).trans_lt c.lt_succ_self
+    · exact ⟨0, fun c hc => (hr ⟨c, hc⟩).elim⟩
+  choose m hm using this
+  exact ⟨(h ⟨∅, m⟩).1.subset fun x hx => ⟨Or.inr (hm x.1 x.2 hx), hx⟩, h1⟩
 
 theorem countable_not_determining (W : ℕ → Inspection) :
     ∃ g p, OneLightAt g p ∧ (∀ k, AllowedLe (W k) g) ∧ ¬ ∀ I, AllowedLe I g := by
-  sorry
+  refine ⟨_, fun r => ∑ j ∈ Finset.range (r + 1), (W j).ℓ r, oneLightAt_lightAt _, fun k => ?_, fun h => ?_⟩
+  · have h := (allowed_iff_eventuallyLE (oneLightAt_lightAt _) (W k)).2 <| by
+      filter_upwards [eventually_ge_atTop k] with r hr using by simpa using le_diag W ⟨∅, 0⟩ hr
+    exact ⟨h.1, h.2.1⟩
+  · refine Set.infinite_univ (((allowedLe_all_iff.1 h).1.image Prod.fst).subset fun r _ => ?_)
+    exact ⟨(r, _), (oneLightAt_lightAt _ r _).2 rfl, rfl⟩
 
 end Cascade.Form.Glue.Windows.CompatibleWithoutWhole

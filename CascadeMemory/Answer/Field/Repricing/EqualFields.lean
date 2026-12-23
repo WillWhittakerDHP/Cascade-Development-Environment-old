@@ -11,6 +11,10 @@ somewhere.  `OwnCost`: a cost that depends on a report's price and is not common
 wins somewhere and whose least costs do not differ by an amount common to the answers; so discarding explanations that
 never win (`Field.F_keep`) and cancelling what all answers share (`Field.F_eq_of_common_shift`) does not bring accounts
 with equal fields to one form.
+
+A normal form for accounts with equal fields, which must do more than these two reductions, is not known here.  It has to
+state whether prices are finite or may be infinite, since `HiddenCost` shows that the two domains give different
+equivalences.
 -/
 
 set_option autoImplicit false

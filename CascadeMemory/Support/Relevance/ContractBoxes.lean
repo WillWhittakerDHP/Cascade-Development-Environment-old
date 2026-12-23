@@ -28,17 +28,24 @@ open Form.Joint
 variable (J : JInput) (s : JSit) (q : JQ)
 
 theorem withinEss_junta :
-    GraftClosed {x | J.WithinEss s q (cur x)} ∧
+    (∃ K : String × List ℕ → Set Prop, {x | J.WithinEss s q (cur x)} = {x | ∀ p, x p ∈ K p}) ∧
+      GraftClosed {x | J.WithinEss s q (cur x)} ∧
       (∀ p, PRelevant {x | J.WithinEss s q (cur x)} (outF J s q) p ↔
         Flip {x | J.WithinEss s q (cur x)} (outF J s q) p) ∧
       Determines {x | J.WithinEss s q (cur x)} (outF J s q)
         {p | Flip {x | J.WithinEss s q (cur x)} (outF J s q) p} := by
-  have hg : GraftClosed {x | J.WithinEss s q (cur x)} := graftClosed_box fun p => {a | J.Essential s q p →
-    ∀ lo hi, J.contractLf p.1 p.2 = some (lo, hi) → (lo.holds J.pres s.G s.v → a) ∧ (a → hi.holds J.pres s.G s.v)}
+  have hK : ∃ K : String × List ℕ → Set Prop, {x | J.WithinEss s q (cur x)} = {x | ∀ p, x p ∈ K p} :=
+    ⟨fun p => {a | J.Essential s q p → ∀ lo hi, J.contractLf p.1 p.2 = some (lo, hi) →
+      (lo.holds J.pres s.G s.v → a) ∧ (a → hi.holds J.pres s.G s.v)}, rfl⟩
+  have hg : GraftClosed {x | J.WithinEss s q (cur x)} := by
+    obtain ⟨K, h⟩ := hK
+    exact h ▸ graftClosed_box K
   have hd : Determines {x | J.WithinEss s q (cur x)} (outF J s q) ↑(J.readInsts s.ref q).toFinset :=
     fun x _ y _ => determines_read J s q x trivial y trivial
-  exact ⟨hg, graft_relevant_iff_flip hg _ hd, (graft_least hg _ hd).1⟩
+  exact ⟨hK, hg, graft_relevant_iff_flip hg _ hd, (graft_least hg _ hd).1⟩
 
+/-- When `K p` says that a value lies within the contract bounds at `p`, evaluated at `s`, checking a reading against `K` on
+this set of instances is by definition `Form.Joint.JInput.WithinEss`. -/
 theorem essential_least_gate :
     IsLeast {E | ∀ K : String × List ℕ → Prop → Prop, (∀ p, ∃ b, K p b) → GateSound (outF J s q) E K}
       {p | J.Essential s q p} := by

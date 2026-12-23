@@ -10,6 +10,10 @@ second hypothesis for all value types (`finiteExclusion_of_finite`).  Coordinate
 can be dropped first (`exists_on_equipped`).  Recursion into the blocks ends
 because an infinite descent would give a configuration that no finite set of coordinates decides: every
 two steps have opposite gates, and coordinates left behind at them can force either verdict.
+
+Uniqueness (`GateTree.unique`) needs no finiteness hypothesis.  For existence, finite exclusion of both the
+criterion and its complement is sufficient.  With infinitely many coordinates some hypothesis is needed even
+for a finest splitting (`Counterexamples.Infinite.no_finest`); no weaker sufficient one is established here.
 -/
 
 set_option autoImplicit false

@@ -178,7 +178,9 @@ def IsSupport (Γ : Set X) (π : ι → X → W) (E : ι → Set W) (ρ : X → 
 
 /-! ### 3. Reduced summaries -/
 
-/-- Globally reduced windows: `E'_i := π_i[J(∅)]`. -/
+/-- Globally reduced windows: `E'_i := π_i[J(∅)]`.  Used after a withdrawal `D`, they model a derived condition that was
+computed once, with nothing withdrawn, and stored; a condition that is computed again after the withdrawal is
+`π_i[J(D)]`. -/
 def reduced (Γ : Set X) (π : ι → X → W) (E : ι → Set W) : ι → Set W :=
   fun i => π i '' J Γ π E ∅
 

@@ -1,4 +1,5 @@
 import CascadeMemory.Choice.Describability.Basic
+import CascadeMemory.Choice.Transversal.BoundedAllowance
 import CascadeMemory.Settling.Obstructions.Characterization
 import CascadeMemory.Form.Splits.RelativeSplits
 
@@ -21,6 +22,9 @@ to be breaker sets of nonempty non-resolving parts. This file:
 * `Dup`: a one-reading example (identify `x` up to merging `2` and `3`; tests "is it 0?",
   "is it 1?", "report x") whose settleable menus `{J | 2 ∈ J}` are describable by breaker sets of
   parts of Γ (the edge `{2,3}`, which resolves) but not by breaker sets of obstructions.
+* `PointVersusUniform`: no menu settles three cases in one reading. This empty family is described by the
+  resolving edge `{0}` (`Transversal.BoundaryWitnesses.gap_depth1_breaker`) but by no obstructions, since the full
+  menu separates the cases and so has no unresolved cell.
 -/
 
 namespace Cascade.Choice.Describability
@@ -177,5 +181,18 @@ theorem not_obsDescribable :
     · by_contra hne; exact hS 1 (by simp) ⟨x, hx, z, hz, hne⟩
 
 end Examples.DuplicatedCase
+
+namespace Examples.PointVersusUniform
+
+open Settling.Examples.PointVersusUniform (R t)
+
+theorem not_obsDescribable :
+    ¬ ObsDescribable (mentionSome R) t Set.univ {J : Set (Fin 3) | Settling.Settleable R t J 1 Set.univ} := by
+  intro h
+  obtain ⟨x, -, hx, -⟩ := obsWitnessed_of_obsDescribable (Cascade.Inquiry.Issues.MentionSome.mentionSome_down R) h (M := Set.univ)
+    ⟨BoundaryWitnesses.gap_not_depth1 _, fun _ _ _ => Set.subset_univ _⟩
+  exact hx ⟨x, fun y hy => by simpa [t, R] using hy.2 x trivial⟩
+
+end Examples.PointVersusUniform
 
 end Cascade.Choice.Describability

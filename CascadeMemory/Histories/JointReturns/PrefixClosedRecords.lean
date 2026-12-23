@@ -5,9 +5,10 @@ import CascadeMemory.Histories.JointReturns.PossibleRecords
 
 If every beginning of a possible record is itself possible, do possible records that agree in pairs combine more
 often than in `PossibleRecords`?  They do not: for finitely many observers the condition is the same
-(`possiblePairsSuffice_iff_prefixClosed`), so observers of `abc`, `abd`, `acd` and `bcd` fail.  Only the kind of
-failure changes: if everybody has a possible record, the empty history is compatible with all, but some possible
-record belongs to no compatible history.
+(`possiblePairsSuffice_iff_prefixClosed`), even for finite nonempty sets of records in which no kind occurs twice; so
+observers of `abc`, `abd`, `acd` and `bcd` fail.  Only the kind of failure changes: if everybody has a possible
+record, the empty history is compatible with all.  But it can be the only one, up to kinds nobody watches, though
+somebody has a nonempty possible record (`exists_prefixClosed_only_nil`).
 
 Both obstructions to running intersection give a ring of kinds `c k` with an observer `o k` of each (`Ring`).
 Whoever watches of the ring what `o k` watches never sees `c k` first there.  Records with this property agree in
@@ -26,10 +27,11 @@ variable {L ι : Type} {A : ι → L → Prop}
 /-- Observer `i` watches every kind of `c` that observer `j` watches. -/
 def Covers {K : Type} (A : ι → L → Prop) (c : K → L) (j i : ι) : Prop := ∀ r, A j (c r) → A i (c r)
 
-/-- Kinds `c k`, each with an observer `o k` who watches it.  Of these kinds nobody watches more than `o k` does,
+/-- Finitely many kinds `c k`, each with an observer `o k` who watches it.  Of these kinds nobody watches more than `o k` does,
 and different `o k` do not watch the same ones.  A set of kinds containing with each `c r` another one that `o r`
 watches never meets those watched by `o s` in `c t` alone. -/
 structure Ring {K : Type} (A : ι → L → Prop) (c : K → L) (o : K → ι) (s t : K) : Prop where
+  finite : Finite K
   injective : Function.Injective c
   sees : ∀ k, A (o k) (c k)
   maximal : ∀ {k i}, Covers A c (o k) i → Covers A c i (o k)
@@ -42,8 +44,7 @@ theorem Ring.unique {K : Type} {c : K → L} {o : K → ι} {s t k l : K} (h : R
     (hk : Covers A c (o k) i) (hl : Covers A c (o l) i) : k = l :=
   h.distinct fun r hr => h.maximal hl r (hk r hr)
 
-/-- If `c k` must not come alone, or first, for `j` but may for `i`, then `j` watches another kind of the ring that
-`i` does not. -/
+-- If `c k` must not come first for `j` but may for `i`, then `j` watches another kind of the ring that `i` does not.
 theorem Ring.exists_extra {K : Type} {c : K → L} {o : K → ι} {s t k : K} (h : Ring A c o s t) {i j : ι}
     (hj : Covers A c (o k) j) (hk : A i (c k)) (hi : ¬ Covers A c (o k) i) :
     ∃ r, A j (c r) ∧ ¬ A i (c r) ∧ r ≠ k ∧ ¬ Covers A c (o r) j := by
@@ -71,7 +72,7 @@ theorem Ring.of_circuit {n : ℕ} (hn : 3 ≤ n) {c : ZMod n → L} (h : Circuit
         · exact absurd (by linear_combination -h : (2 : ZMod n) = 0) h2
       · rfl
     simpa [or_comm] using he t h3
-  refine ⟨o, h.injective, ho', fun {k i} hi t ht => ?_, fun {k l} hkl => ?_, by simp, by simpa using ho 0,
+  refine ⟨o, inferInstance, h.injective, ho', fun {k i} hi t ht => ?_, fun {k l} hkl => ?_, by simp, by simpa using ho 0,
     fun T hT hs => ?_⟩
   · rcases key (hi _ (ho k)) (hi _ (ho' k)) ht with rfl | rfl
     exacts [ho' _, ho _]
@@ -108,7 +109,7 @@ theorem Ring.of_missing_one {W : Finset L} (hc : 3 ≤ W.card) (hW : ∀ i, ∃ 
     rintro h rfl
     obtain ⟨x, hx, hix⟩ := hW (o k)
     exact hix (by_cases (fun h' : x = e (k + 1) => h' ▸ h) (ho k x hx))
-  refine ⟨fun k => e k, o, Subtype.val_injective.comp e.injective, by simp [see], fun {k i} hi r hr => ?_,
+  refine ⟨fun k => e k, o, inferInstance, Subtype.val_injective.comp e.injective, by simp [see], fun {k i} hi r hr => ?_,
     fun {k l} hkl => ?_, h2, (see _ _).2 fun h => by simpa using (by linear_combination h : (1 : ZMod W.card) = 0),
     fun T hT hs => ?_⟩
   · rw [see]
@@ -127,7 +128,6 @@ theorem Ring.of_missing_one {W : Finset L} (hc : 3 ≤ W.card) (hW : ∀ i, ∃ 
     obtain ⟨r, hr, hr1, h⟩ := hT 1 hr
     exact h (((only r hr).resolve_left hr1).trans (by norm_num))
 
-/-- Without running intersection in some order there is a ring. -/
 theorem exists_ring [Finite ι] (h : ¬ ∃ (n : ℕ) (σ : Fin n ≃ ι), RunningIntersection fun k => watched A (σ k)) :
     ∃ (K : Type) (c : K → L) (o : K → ι) (s t : K), Ring A c o s t := by
   rw [exists_order_iff_cliques, not_and_or] at h
@@ -142,13 +142,21 @@ theorem exists_ring [Finite ι] (h : ¬ ∃ (n : ℕ) (σ : Fin n ≃ ι), Runni
     obtain ⟨c, o, ho⟩ := Ring.of_missing_one hc hW hmiss
     exact ⟨_, c, o, _, _, ho⟩
 
-theorem possiblePairsSuffice_iff_prefixClosed [Finite ι] [∀ i, DecidablePred (A i)] :
-    PossiblePairsSuffice A ↔ ∀ R, (∀ i, ∀ u ∈ R i, ∀ v, v <+: u → v ∈ R i) → PossibleWithin A R →
-      PossiblePairwise A R → PossibleCombine A R := by
-  refine ⟨fun h R _ => h R, fun h => possiblePairsSuffice_iff_exists_order.2 (by_contra fun hno => ?_)⟩
+theorem exists_prefixClosed_only_nil [Finite ι] [∀ i, DecidablePred (A i)] (hno : ¬ PossiblePairsSuffice A) :
+    ∃ R : ι → Set (List L),
+      (∀ i, (R i).Finite ∧ (R i).Nonempty ∧ ∀ u ∈ R i, u.Nodup ∧ ∀ v, v <+: u → v ∈ R i) ∧
+      PossibleWithin A R ∧ PossiblePairwise A R ∧ (∃ i, ∃ u ∈ R i, u ≠ []) ∧
+      ∀ w, (∀ i, proj (A i) w ∈ R i) → ∀ i, proj (A i) w = [] := by
+  rw [possiblePairsSuffice_iff_exists_order] at hno
   obtain ⟨K, c, o, s, t, hr⟩ := exists_ring hno
+  have := hr.finite
+  have := Fintype.ofFinite K
   let R : ι → Set (List L) := fun i =>
-    {u | (∀ x ∈ u, A i x ∧ x ∈ Set.range c) ∧ ∀ k, Covers A c (o k) i → u.head? ≠ some (c k)}
+    {u | (∀ x ∈ u, A i x ∧ x ∈ Set.range c) ∧ (∀ k, Covers A c (o k) i → u.head? ≠ some (c k)) ∧ u.Nodup}
+  have hfin : ∀ i, (R i).Finite := fun i =>
+    ((List.finite_length_le K (Fintype.card K)).image (List.map c)).subset fun u hu => by
+      obtain ⟨l, rfl⟩ := (Set.range_list_map c).ge fun x hx => (hu.1 x hx).2
+      exact ⟨l, (List.Nodup.of_map c hu.2.2).length_le_card, rfl⟩
   have hp : PossiblePairwise A R := fun i j u hu => by
     have hz : ∀ x ∈ proj (A j) u, A j x ∧ A i x ∧ x ∈ Set.range c := fun x hx =>
       ⟨((mem_proj _).1 hx).2, hu.1 x ((mem_proj _).1 hx).1⟩
@@ -158,35 +166,42 @@ theorem possiblePairsSuffice_iff_prefixClosed [Finite ι] [∀ i, DecidablePred 
       have hkz := hz _ (List.mem_of_mem_head? hhead)
       by_cases hi : Covers A c (o k) i
       · -- `i` and `j` watch the same of the ring, and `u` does not begin with `c k`
-        refine absurd ?_ (hu.2 k hi)
+        refine absurd ?_ (hu.2.1 k hi)
         rwa [proj_of_all (A j) fun x hx => ?_] at hhead
         obtain ⟨hix, r, rfl⟩ := hu.1 x hx
         exact hk r (hr.maximal hi r hix)
       · obtain ⟨r, hjr, hir, -, hrj⟩ := hr.exists_extra hk hkz.2.1 hi
-        refine ⟨c r :: proj (A j) u, ⟨fun x hx => ?_, fun l hl e => hrj ?_⟩, by rw [proj_cons_neg _ hir, hzi]⟩
+        refine ⟨c r :: proj (A j) u, ⟨fun x hx => ?_, fun l hl e => hrj ?_,
+          List.nodup_cons.2 ⟨fun h => hir (hz _ h).2.1, hu.2.2.filter _⟩⟩, by rw [proj_cons_neg _ hir, hzi]⟩
         · rcases List.mem_cons.1 hx with rfl | hx
           exacts [⟨hjr, r, rfl⟩, ⟨(hz x hx).1, (hz x hx).2.2⟩]
         · obtain rfl := hr.injective (Option.some.inj e)
           exact hl
     · push Not at hb
-      exact ⟨_, ⟨fun x hx => ⟨(hz x hx).1, (hz x hx).2.2⟩, hb⟩, hzi.symm⟩
-  obtain ⟨w, hw, hR⟩ := h R (fun i u hu v hv => ⟨fun x hx => hu.1 x (hv.subset hx), fun k hk h => hu.2 k hk
-      (List.singleton_prefix_iff_head?_eq_some.1 ((List.singleton_prefix_iff_head?_eq_some.2 h).trans hv))⟩)
-    (fun i u hu x hx => (hu.1 x hx).1) hp (o s) [c t]
-    ⟨by simpa using hr.watched, fun k hk => by
-      simpa using fun e => hr.ne ((hr.injective e).trans (hr.distinct hk))⟩
-  -- the first kind of the ring to occur is never first for its observer
-  have hct : c t ∈ w := ((mem_proj _).1 (hw ▸ List.mem_singleton_self (c t))).1
-  clear hw
+      exact ⟨_, ⟨fun x hx => ⟨(hz x hx).1, (hz x hx).2.2⟩, hb, hu.2.2.filter _⟩, hzi.symm⟩
+  refine ⟨R, fun i => ⟨hfin i, ⟨[], by simp [R]⟩, fun u hu => ⟨hu.2.2, fun v hv =>
+      ⟨fun x hx => hu.1 x (hv.subset hx), fun k hk h => hu.2.1 k hk (List.singleton_prefix_iff_head?_eq_some.1
+        ((List.singleton_prefix_iff_head?_eq_some.2 h).trans hv)), hu.2.2.sublist hv.sublist⟩⟩⟩,
+    fun i u hu x hx => (hu.1 x hx).1, hp, ⟨o s, [c t], ⟨by simpa using hr.watched, fun k hk => by
+      simpa using fun e => hr.ne ((hr.injective e).trans (hr.distinct hk)), by simp⟩, by simp⟩, fun w hR => ?_⟩
+  -- the first kind of the ring to occur would be first for its observer
   induction w with
-  | nil => simp at hct
+  | nil => simp
   | cons x w ih =>
     by_cases hx : ∃ k, c k = x
     · obtain ⟨k, rfl⟩ := hx
-      exact (hR (o k)).2 k (fun _ h => h) (by rw [proj_cons_pos _ (hr.sees k)]; rfl)
+      exact ((hR (o k)).2.1 k (fun _ h => h) (by rw [proj_cons_pos _ (hr.sees k)]; rfl)).elim
     · have hn : ∀ j, ¬ A j x := fun j hj =>
         hx ((hR j).1 x (by rw [proj_cons_pos _ hj]; exact List.mem_cons_self)).2
-      exact ih (fun j => by simpa only [proj_cons_neg _ (hn j)] using hR j)
-        ((List.mem_cons.1 hct).resolve_left fun e => hx ⟨t, e⟩)
+      simp only [proj_cons_neg _ (hn _)] at hR ⊢
+      exact ih hR
+
+theorem possiblePairsSuffice_iff_prefixClosed [Finite ι] [∀ i, DecidablePred (A i)] :
+    PossiblePairsSuffice A ↔ ∀ R, (∀ i, (R i).Finite ∧ (R i).Nonempty ∧ ∀ u ∈ R i, u.Nodup ∧ ∀ v, v <+: u → v ∈ R i) →
+      PossibleWithin A R → PossiblePairwise A R → PossibleCombine A R := by
+  refine ⟨fun h R _ => h R, fun h => by_contra fun hno => ?_⟩
+  obtain ⟨R, hR, hA, hp, ⟨i, u, hu, hne⟩, hw⟩ := exists_prefixClosed_only_nil hno
+  obtain ⟨w, rfl, hc⟩ := h R hR hA hp i u hu
+  exact hne (hw w hc i)
 
 end Cascade.Histories.JointReturns.PossibleRecords

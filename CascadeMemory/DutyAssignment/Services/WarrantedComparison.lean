@@ -11,9 +11,15 @@ import Cascade.Observation
 /-!
 # What a comparison of two attributions warrants
 
-`C` is the relation of permitted pairs (specified value, installed/observed value).
-`J` is the set of pairs compatible with the evidence under grounded readings.
-A *warranted violation* is `J` nonempty and disjoint from `C`.
+`C` is the relation of permitted pairs (specified value, installed/observed value).  With guidance as the specified
+value, `{x | (g, x) ∈ C}` is what the guidance `g` permits.  `J` is the set of pairs compatible with the evidence under grounded readings.
+A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance* is `J` nonempty and inside `C`.
+
+When it is uncertain whether a requirement applies, let `D` be the pairs to which it applies and which breach it, and
+`K` those that a grant relieves.  The permitted pairs are `Dᶜ` without a grant and `Dᶜ ∪ K` with one.  Without a grant
+a violation is warranted iff `J` is nonempty and `J ⊆ D`, the test of `Inquiry.Acceptance.owed_everywhere_without_grant_iff`;
+with one, iff `J` is nonempty and `J ⊆ D \ K`.  With a grant conformance is warranted iff `J` is nonempty and
+`J ∩ D ⊆ K`, the test of `Inquiry.Acceptance.no_owed_iff`.
 
 Results: monotonicity under grounded refinement; conformance-for-admission erases violations;
 the crossed family settles a violation while both coordinates stay open; a correspondence
@@ -31,7 +37,11 @@ section General
 
 variable {S I : Type}
 
-/-- Evidence-admitted pairs are nonempty and none is permitted. -/
+/-- Evidence-admitted pairs are nonempty and none is permitted.  Each side of a pair presupposes a proposed subject, an
+occasion, a kind of attribution, a source and an interpretation; the subject may be uncertain and the two sides may use
+different coordinates.  None of this is represented: which pairs may enter `J`, and the correspondence behind `C`, are
+supplied, and no reliability of a trace or error of observation is modelled (`FallibleReadings` adds a bound with
+exceptions). -/
 def WarrantedViolation (J C : Set (S × I)) : Prop := J.Nonempty ∧ J ∩ C = ∅
 
 /-- Evidence-admitted pairs are nonempty and all are permitted. -/
@@ -44,7 +54,8 @@ theorem violation_of_refinement {J J' C : Set (S × I)} (h : WarrantedViolation 
   ⟨ne, Set.eq_empty_of_subset_empty (h.2 ▸ Set.inter_subset_inter_left C sub)⟩
 
 /-- Admitting only conforming pairs (`J ∩ C`) makes a warranted violation impossible:
-either the admitted family is empty or it conforms. -/
+either the admitted family is empty or it conforms.  A population restricted in this way can describe what accepted
+installations do; it cannot serve an inquiry that is meant to include defects. -/
 theorem conformance_admission_erases (J C : Set (S × I)) :
     ¬ WarrantedViolation (J ∩ C) C := by
   rintro ⟨⟨p, hpJ, hpC⟩, hempty⟩
@@ -53,7 +64,7 @@ theorem conformance_admission_erases (J C : Set (S × I)) :
   exact this
 
 /-- In particular, on a family that warrants a violation, conformance-for-admission leaves
-the empty family. -/
+the empty family, as contradictory evidence does.  The family before admission tells the two apart. -/
 theorem conformance_admission_empties {J C : Set (S × I)} (h : WarrantedViolation J C) :
     J ∩ C = ∅ := h.2
 
@@ -61,13 +72,18 @@ end General
 
 section Crossed
 
-/-- Permitted: installed outlet equals specified outlet under the identity port correspondence. -/
+/-- Permitted: installed outlet equals specified outlet under the identity port correspondence.  Three things are
+supplied separately here: the correspondence between drawn and installed ports (identity, or reversal in
+`reversedOutlet`), the relation that counts as permitted, and the grounds connecting a trace to the installed outlet,
+which put a pair into `crossed`.  Equal partitions or equal fields of the two route questions supply none of them. -/
 def sameOutlet : Set (Bool × Bool) := {p | p.1 = p.2}
 
 /-- Permitted under the reversed port correspondence. -/
 def reversedOutlet : Set (Bool × Bool) := {p | p.1 = !p.2}
 
-/-- Evidence: the trace shows the installed route crosses the drawn one, nothing more. -/
+/-- Evidence: the trace shows the installed route crosses the drawn one, nothing more.  It is stipulated in the
+vocabulary of the identity correspondence, as the complement of `sameOutlet`, so both verdicts below are immediate: they
+show that the verdict depends on the permitted relation, not how a correspondence is warranted. -/
 def crossed : Set (Bool × Bool) := {p | p.1 ≠ p.2}
 
 theorem tf_mem : ((true, false) : Bool × Bool) ∈ crossed := by simp [crossed]
@@ -86,7 +102,9 @@ theorem crossed_installation_open : Field.Underdetermined crossed Prod.snd :=
   ⟨(true, false), tf_mem, (false, true), ft_mem, by decide⟩
 
 /-- The same evidence conforms under the reversed correspondence: the verdict is fixed by
-which correspondence is warranted, not by the evidence alone. -/
+which correspondence is warranted, not by the evidence alone.  Withdrawing the premise that fixes the correspondence
+admits several.  What holds under all of them held under the one; not conversely: with identity and reversal both
+admitted, the violation holds under the first (`crossed_violation`) and not under the second. -/
 theorem crossed_conforms_reversed : WarrantedConformance crossed reversedOutlet := by
   refine ⟨⟨(true, false), tf_mem⟩, ?_⟩
   rintro ⟨a, b⟩ h
@@ -124,7 +142,8 @@ section TwoValves
 /-- `true` = open. Both valves are required closed. -/
 def allClosed : Set (Fin 2 → Bool) := {v | ∀ i, v i = false}
 
-/-- A reliable "open" report whose subject is one of the two valves, unidentified. -/
+/-- A reliable "open" report whose subject is one of the two valves, unidentified.  That the report is reliable and its
+subject unidentified is supplied by this definition, not modelled. -/
 def someOpen : Set (Fin 2 → Bool) := {v | ∃ i, v i = true}
 
 /-- Located at valve `i`: in every surviving case valve `i` is outside its permission. -/
@@ -160,7 +179,7 @@ theorem coupled_neighbour_settles :
 
 /-- Location by elimination: a conforming reading of the other valve, together with the
 violation, locates the fault at the target. (The completeness of the component list is built
-in by the type `Fin 2`.) -/
+in by the type `Fin 2`; for any list, see `Division.located_by_elimination_iff`.) -/
 theorem located_by_elimination : LocatedAt (someOpen ∩ {v | v 1 = false}) 0 := by
   rintro v ⟨⟨i, hi⟩, h1⟩
   simp only [Set.mem_setOf_eq] at h1

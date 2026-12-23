@@ -13,8 +13,9 @@ ones (`setOf_never_eq_infSets`), an upper set with no minimal member.
 These are also the bit tests on strings promised to contain exactly one `1`.  The question which half holds it has
 certificates of one reading and no two disjoint sensitive blocks, yet needs as many readings as a half has places
 (`halves`).  So the bounds of decision-tree depth by the product of the certificate sizes of the two answers, and by the
-cube of the block sensitivity, which hold for total Boolean functions, fail under a promise.  Certificates of opposite
-answers conflict only at a string with two `1`s, which the promise excludes.
+cube of the block sensitivity, which hold for total Boolean functions, fail under a promise.  For a total function,
+certificates of opposite answers must disagree at some place.  Here a certificate that reads the `1` in one half and one
+that reads it in the other disagree nowhere: a string with two `1`s satisfies both, and only the promise excludes it.
 -/
 
 set_option autoImplicit false

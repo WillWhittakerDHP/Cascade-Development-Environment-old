@@ -247,7 +247,9 @@ theorem only_change_explains :
     exact ⟨(false, true), by simp [A], rfl⟩
 
 /-- **An undated ground is ambiguous about its valid time**: "the book is on the table" read as about
-the earlier condition, versus the same description read as about the later condition. -/
+the earlier condition, versus the same description read as about the later condition.  These are two grounds, not one
+ground applied in two orders: undated, the description denotes neither `before bookOn` nor `after bookOn`, and taking it
+to be about the later condition because it arrived now supplies a date. -/
 theorem undated_order : update onlyBook (revise A bookOn) Set.univ ≠ update onlyBook A bookOn := by
   intro h
   have h1 : ((true, true) : C) ∈ update onlyBook A bookOn := by rw [update_eq]; simp

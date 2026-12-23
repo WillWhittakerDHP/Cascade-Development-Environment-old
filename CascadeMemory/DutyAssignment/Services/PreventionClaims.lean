@@ -8,6 +8,10 @@ But-for contribution varies one coordinate, so it is blind to a law on the coord
 at a coordinate the criterion does not read.  A claim of contribution can answer to the evidence instead, through the
 field of the but-for question (`Services.PumpDuties.UnderCapacity.record_leaves_pivotal_open`).  `CanMatterAt` says
 that a yes is still possible when the evidence is the participant's own value.
+
+Nor does but-for say who acted when either of two preventers would have sufficed: neither is but-for
+(`Contribution.Examples.OverlappingDisjuncts.neither_pivotal`), and which one acted needs the order of events, not only
+the stop profile (`Inquiry.Attribution.InterventionEquivalence.no_profile_attribution`).
 -/
 
 set_option autoImplicit false
@@ -17,14 +21,6 @@ namespace Cascade.DutyAssignment.Contribution
 open Form.Splits.LocalHull Answer
 
 variable {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {i : ι}
-
-/-- For a history of running, `s` holds the instants at which the criterion was at risk: running outside them does not
-contribute, provided the criterion reads nothing else.  If heat stored earlier counts, the instants of storing it are
-read and belong to `s`. -/
-theorem not_pivotal_of_readsOnly {s : Set ι} (hC : ReadsOnly s (· ∈ C)) (hi : i ∉ s) (x : ∀ i, X i) :
-    ¬ Pivotal Γ C i x := by
-  rintro ⟨-, hx, x', -, ho, hn⟩
-  exact hn ((hC x x' fun j hj => ho j fun h => hi (h ▸ hj)).1 hx)
 
 /-- At an admitted `x` meeting the criterion, `i` can matter at its value iff the evidence of that value alone leaves it
 possible that `i` is but-for. -/

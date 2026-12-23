@@ -16,10 +16,11 @@ Fix coordinates `x : ∀ i, X i`, an admitted family `Γ`, and a whole criterion
 * `Equipped Γ C i`: `i` is pivotal at *some* admitted configuration — the arrangement equips `i` to
   matter for `C`.
 * `CanMatterAt Γ C i x`: `x ∈ Γ ∩ C` and `i` is pivotal at some admitted configuration sharing `x i`.
-  It reads the actual configuration only through the value `x i` — a value-level capacity, *not*
-  Halpern–Pearl actual causation.  (The first draft called it `PivotalUnder` "after Halpern and Pearl";
-  the independent critic showed it counts idle disjuncts and fails HP's AC2(b) — `CRITIC.md`
-  finding 4, `CriticProbe.Redundant.*` — so the attribution was withdrawn.)
+  It reads the actual configuration only through the value `x i` — a value-level capacity.  With Boolean
+  coordinates and every configuration admitted it is *original* Halpern–Pearl singleton causation in the
+  flat model (`Causation.HalpernPearl.origHP_iff_canMatterAt`).  It is not the updated or the modified
+  version: it counts idle disjuncts, which the updated clause AC2(bᵘ) rejects
+  (`Causation.HalpernPearl.Examples.IdleRoots`).
 * `JointButFor`, `MinimalCause`: a set `S` of members whose joint change, others held at their actual
   values, defeats `C`, minimal under inclusion.  In a flat model (no structural equations) this is
   the shape of the *modified* HP definition (Halpern 2015), which holds non-intervened variables at
@@ -59,7 +60,9 @@ def Pivotal (Γ C : Set (∀ i, X i)) (i : ι) (x : ∀ i, X i) : Prop :=
 /-- Equipped to matter for `C`. -/
 def Equipped (Γ C : Set (∀ i, X i)) (i : ι) : Prop := ∃ x, Pivotal Γ C i x
 
-/-- Contribution under a contingency on the other coordinates. -/
+/-- `i` can matter at its actual value: it is but-for at some admitted configuration with that value.  This is a capacity
+of the value, not a contribution at `x`, under a contingency or otherwise; `x` enters only through `x i` and by
+being admitted and meeting `C`. -/
 def CanMatterAt (Γ C : Set (∀ i, X i)) (i : ι) (x : ∀ i, X i) : Prop :=
   x ∈ Γ ∧ x ∈ C ∧ ∃ w, w i = x i ∧ Pivotal Γ C i w
 
@@ -80,7 +83,12 @@ def JointButFor (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop :
 def MinimalCause (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop :=
   JointButFor Γ C S x ∧ ∀ S', S' ⊂ S → ¬ JointButFor Γ C S' x
 
-/-- A supplied duty: which member is designated responsible for `C`. -/
+/-- A supplied duty: which member is designated responsible for `C`.  Three questions about a member need different
+evidence: whether it has the duty, an assignment; whether its connections form the relevant route, connections with a
+supplied meaning and endpoints; whether it contributes, its operation over the interval of interest.  They come
+apart: the holder can be disconnected, either of two members with eligible routes can be the one designated, and a member
+of the route need not contribute.  Which criterion `C` is in force, such as running, delivering or holding a temperature,
+comes from the meaning of the role. -/
 structure Duty (ι : Type) where
   holder : ι
 
@@ -120,7 +128,8 @@ theorem both_equipped (i : Fin 2) : Equipped Γ C i := by
       · exact absurd rfl hj
     · simp [C]
 
-/-- **Both contribute under a contingency.** -/
+/-- **Both can matter at their actual value.**  Each would be but-for if the other member did not interrupt.  That is no
+contribution at `both`, where neither is but-for (`neither_pivotal`). -/
 theorem both_canMatter (i : Fin 2) : CanMatterAt Γ C i both := by
   refine ⟨trivial, both_holds, ?_⟩
   fin_cases i

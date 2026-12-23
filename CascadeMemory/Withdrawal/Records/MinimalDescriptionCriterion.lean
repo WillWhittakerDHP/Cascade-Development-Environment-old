@@ -9,7 +9,8 @@ conflict, and every two classes of which do (`maximal_supports_iff`), where two 
 `L` separates them.  With two crossed conflicts on four states, or one conflict and a third state, there are exactly two
 (`maximal_supports_two_conflicts`, `maximal_supports_one_conflict`).  Retaining nothing suffices exactly when `ι` already
 resolves `L` (`isGreatest_top_iff`); if `ι` merges everything the answers themselves are the least description
-(`isGreatest_ker`).
+(`isGreatest_ker`).  For records whose handles have been merged, the claims about identity kept with their sources do
+not support the answers after a withdrawal (`Cascade.Reference.Identity.link_not_enough`).
 
 For a family `Γ` of states, take `S` to be `Γ`.  An assumption that cuts `Γ` down to a `Γ'` on which `ι` resolves `L`
 also makes retained data unnecessary, but the records that remain can test it only where it was not needed

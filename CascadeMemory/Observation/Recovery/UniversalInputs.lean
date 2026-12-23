@@ -9,8 +9,10 @@ import Mathlib.Analysis.Normed.Module.FiniteDimension
 # Local recovery of the state, and one input that tells apart whatever some input tells apart
 
 If the readings are strictly differentiable at a state (continuously differentiable, for example) and the derivative
-there has kernel `0`, they resolve the state on a neighbourhood (`exists_nhds_resolves_of_injective`).  This is weaker than recovery on the whole family
-(`LocalRankLimit.state_not_resolved_off_zero`).  When the readings depend on a chosen input, every two states may be
+there has kernel `0`, they resolve the state on a neighbourhood (`exists_nhds_resolves_of_injective`).  This is
+stronger than telling the state itself apart from its neighbours: `x ^ 2` does that at `0` and resolves no
+neighbourhood of `0`.  It is weaker than recovery on the whole family (`LocalRankLimit.state_not_resolved_off_zero`).
+The rank condition on Lie derivatives along a flow is not formalized.  When the readings depend on a chosen input, every two states may be
 told apart by some input while no single input resolves the state, even for a polynomial step in discrete time
 (`not_exists_universal_input`).
 -/

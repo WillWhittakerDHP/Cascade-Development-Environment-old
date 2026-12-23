@@ -6,7 +6,9 @@ import Mathlib.MeasureTheory.Measure.Basic
 # Changes of time resolution
 
 Merging each `k` consecutive occasions into one by a rule (`regrain`), for `k ≥ 2` and at least two merged occasions,
-the durations before determine those after only if the rule is constant (`regrained_profile_determined_iff`).  Any merging
+the durations before determine those after only if the rule is constant (`regrained_profile_determined_iff`).  A window
+merged into a single occasion needs only a rule that ignores order (`regrained_profile_determined_one_iff`), and for
+`k = 1`, where the rule relabels values, the durations after are always determined.  Any merging
 in order, by which a coarse occasion where the condition holds, or fails, has a fine one where it does, gives at most as
 many episodes as before (`encard_runs_regrain_le`), and may give fewer (`regrain_fewer_episodes`).  If instead
 resolution is lost by filling gaps between episodes, the durations of the gaps add to the time in the condition
@@ -83,6 +85,29 @@ theorem regrained_profile_determined_iff {V V' : Type} [DecidableEq V] [Decidabl
     | empty => simp
     | insert p s _ ih => rw [Finset.piecewise_insert, one, ih]
   simpa using (this Finset.univ).symm
+
+theorem regrained_profile_determined_one_iff {V V' : Type} [DecidableEq V] [DecidableEq V'] {k : ℕ}
+    (f : (Fin k → V) → V') :
+    (∀ x y : Fin (1 * k) → V, profile x = profile y → profile (regrain f x) = profile (regrain f y)) ↔
+      ∀ u (σ : Equiv.Perm (Fin k)), f (u ∘ σ) = f u := by
+  let e : Fin k ≃ Fin (1 * k) := (Equiv.uniqueProd (Fin k) (Fin 1)).symm.trans finProdFinEquiv
+  have he : ∀ (x : Fin (1 * k) → V) i, regrain f x i = f (x ∘ e) := fun x i => by
+    rw [Subsingleton.elim i default]; rfl
+  constructor
+  · intro H u σ
+    have h := congrFun (H (u ∘ e.symm) ((u ∘ e.symm) ∘ (e.symm.trans (σ.trans e))) (profile_perm _ _).symm) (f u)
+    have h1 : (u ∘ e.symm) ∘ e = u := by ext; simp
+    have h2 : ((u ∘ e.symm) ∘ (e.symm.trans (σ.trans e))) ∘ e = u ∘ σ := by ext; simp
+    simp only [profile, timeIn, he, h1, h2] at h
+    by_contra hne
+    simp [hne] at h
+  · intro H x y h
+    obtain ⟨σ, rfl⟩ := exists_perm_of_profile_eq h
+    congr 1
+    funext i
+    rw [he, he, ← H (y ∘ e) (e.trans (σ.trans e.symm))]
+    congr 1
+    ext; simp
 
 /-- `φ` sends each time to the coarse time it falls in; the coarse times may be of any and unequal lengths. -/
 theorem encard_runs_regrain_le {T S : Type*} [LinearOrder T] [LinearOrder S] {φ : T → S} (hφ : Monotone φ) {U : Set T}

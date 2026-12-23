@@ -12,6 +12,9 @@ The triangle is the all-but-one relation on three situations, relabelled.
 If there is a response, every situation accepts one, and the acceptable pairs are the union of `n` rectangles, `n` resolving
 states cover the situations.  Fewer can suffice: a cover by resolving states asks one shared response of each, the
 rectangles have to give the acceptable pairs exactly (`Organization.Guarantees.pumpTable4_chooseNum`, `pumpTable4_coverNum`).
+Every situation has to accept something: one that accepts nothing lies in no resolving state
+(`MentionSome.singleton_mem_mentionSome_iff`, `mentionSome_down`), so no family of resolving states covers the situations,
+although rectangles can still give the acceptable pairs.
 -/
 
 set_option autoImplicit false

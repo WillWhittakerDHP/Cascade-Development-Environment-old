@@ -4,17 +4,26 @@ import CascadeMemory.DutyAssignment.Services.SelectionRealization
 /-!
 # Duties followed in an order of action
 
-Give each part its decision window: its outputs and what it has read before acting.  A duty that reads only this window
-and is dischargeable can be followed: if every setting is admitted, by a rule that sets the outputs from what has been
-read (`exists_strategy`).  If finitely many parts act in an order, so that none reads an output set later, following all
-the duties completes every admitted setting of the coordinates no part controls (`exists_compliant_of_order`).  This
-guarantee takes the place of covering, which asks only that some compliant history exist in each owed circumstance.  A
-part that has read nothing needs one output that serves for every setting, and one that has read them all an output for
-each, as robust answers differ from settled ones in `Feedback.ResponseWarrants.settles_each_not_robust`.
+Give each part its decision window: its outputs and what it has read before acting.  When every setting is admitted, a
+duty that reads only this window and is dischargeable can be followed, by a rule that sets the outputs from what has
+been read (`exists_strategy`); under a restricted family the admitted response may depend on coordinates the part has
+not read.  If finitely many parts act in an order, so that none reads an output set later, following all the duties
+completes every admitted setting of the coordinates no part controls (`exists_compliant_of_order`).  This guarantee
+takes the place of covering, which asks only that some compliant history exist in each owed circumstance.  A part that
+has read nothing needs one output that serves for every setting, and one that has read them all an output for each, as
+robust answers differ from settled ones in `Feedback.ResponseWarrants.settles_each_not_robust`.
 
 An adequate division on decision windows need not be followable, even when every output is always open and every setting
-of the uncontrolled coordinates is owed (`adequate_not_followable`).  `controlled_division` characterizes the followable
-ones, and `controlled_division_iff_hull` says when the hull condition of `selection` is enough.
+of the uncontrolled coordinates is owed (`adequate_not_followable`).  When every setting is admitted,
+`exists_adequate_dischargeable_iff` says when a followable adequate division exists: the condition of
+`controlled_division` must hold for some admitted histories that cover what is owed.  `controlled_division_iff_hull`
+says when the hull condition of `selection` is enough.
+
+A duty can be checked on more than its bearer can decide on.  Let exactly one of two pumps have to deliver.  If B
+learns whether A is ready only after B has acted, B's duty can still be checked on the windows `asym`, where making A
+primary is adequate (`adequate_primaryA_asym`); but the decision windows are `own`, on which no division is adequate
+(`exactly_own_none`).  A replacement for B that can deliver as well but no longer receives A's signal is confined to
+`own` for checking too.
 -/
 
 set_option autoImplicit false
@@ -63,6 +72,20 @@ theorem exists_compliant_of_order [LinearOrder J] [Finite J] (hu : ∀ j k, j < 
     obtain rfl | hj := Finset.mem_insert.1 hj
     · exact hza
     · exact (hD j z y fun i hi => hzy i (Set.disjoint_left.1 (hu j a (ha j hj)) hi)).2 (h j hj)
+
+/-- As in `controlled_division`, `f j` is the response of the part `j`. -/
+theorem exists_adequate_dischargeable_iff {Cir : Type} (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir)
+    (Owed : Set Cir) :
+    (∃ D, Adequate u Γ W circ Owed D ∧ Dischargeable c Γ D) ↔
+      ∃ G ⊆ Γ, (∀ o ∈ Owed, ∃ g ∈ G, circ g = o) ∧
+        ∃ f : J → (∀ i, X i) → ∀ i, X i, (∀ j, ∀ x ∈ Γ, f j x ∈ Γ ∧ AgreeOn (c j)ᶜ (f j x) x) ∧
+          Γ ∩ ⋂ j, canon u (G ∪ f j '' Γ) j ⊆ W := by
+  simp only [← controlled_division u c]
+  constructor
+  · rintro ⟨D, ⟨hD, hS, hC⟩, hc⟩
+    exact ⟨Γ ∩ ⋂ j, D j, Set.inter_subset_left, hC, D, hD, hc, Set.inter_subset_right, hS⟩
+  · rintro ⟨G, hG, hC, D, hD, hc, hGD, hS⟩
+    exact ⟨D, ⟨hD, hS, fun o ho => (hC o ho).imp fun g hg => ⟨⟨hG hg.1, hGD hg.1⟩, hg.2⟩⟩, hc⟩
 
 end General
 
@@ -113,25 +136,34 @@ end Cascade.DutyAssignment.Services.Division
 
 namespace Cascade.DutyAssignment.Services.Selection.Examples.Pumps
 
-open Division (Dischargeable WindowLocal)
-open TwoPumps
+open Division (WindowLocal)
+open Form.Splits.LocalHull TwoPumps
 
 /-- Each pump sets its own delivery. -/
 def sets : Pump → Set Coord
   | .A => {.dA}
   | .B => {.dB}
 
-/-- The fallback can be followed when A acts first and B reads what it did.  Pumps acting at once cannot follow it: it is
-not local to any windows without the partner's output, even with all the readiness bits. -/
+/-- The fallback can be followed when A acts first and B reads what it did: each pump has an admitted response that
+depends only on what it has read, and A reads nothing that B sets.  Pumps acting at once cannot follow it: it is not
+local to any windows without the partner's output, even with all the readiness bits. -/
 theorem fallback_followable :
-    Dischargeable sets Γ fallback ∧ Disjoint (seq .A) (sets .B) ∧ ¬ WindowLocal full fallback := by
-  refine ⟨?_, by simp [seq, sets], fun h => ?_⟩
-  · rintro (_ | _) x hx
-    · refine ⟨mk (x .rA) (x .rB) (x .rA) (x .dB), ⟨⟨hx.1, id, hx.2.2⟩, by simp +contextual [fallback]⟩, ?_⟩
-      rintro (_ | _ | _ | _) <;> simp [sets]
-    · refine ⟨mk (x .rA) (x .rB) (x .dA) (x .rB && !x .dA),
-        ⟨⟨hx.1, hx.2.1, by simp +contextual⟩, by simp [fallback]⟩, ?_⟩
-      rintro (_ | _ | _ | _) <;> simp [sets]
+    (∃ f : Pump → Hist → Hist, ∀ j, (∀ x ∈ Γ, f j x ∈ Γ ∩ fallback j ∧ AgreeOn (sets j)ᶜ (f j x) x) ∧
+      ∀ x x', AgreeOn (seq j \ sets j) x x' → AgreeOn (sets j) (f j x) (f j x')) ∧
+      Disjoint (seq .A) (sets .B) ∧ ¬ WindowLocal full fallback := by
+  refine ⟨⟨fun
+    | .A => fun x => mk (x .rA) (x .rB) (x .rA) (x .dB)
+    | .B => fun x => mk (x .rA) (x .rB) (x .dA) (x .rB && !x .dA), ?_⟩, by simp [seq, sets], fun h => ?_⟩
+  · rintro (_ | _)
+    · refine ⟨fun x hx => ⟨⟨⟨hx.1, id, hx.2.2⟩, by simp +contextual [fallback]⟩, ?_⟩, fun x x' h => ?_⟩
+      · rintro (_ | _ | _ | _) <;> simp [sets]
+      · have := h .rA (by simp [seq, sets])
+        rintro (_ | _ | _ | _) <;> simp [sets, this]
+    · refine ⟨fun x hx => ⟨⟨⟨hx.1, hx.2.1, by simp +contextual⟩, by simp [fallback]⟩, ?_⟩, fun x x' h => ?_⟩
+      · rintro (_ | _ | _ | _) <;> simp [sets]
+      · have hr := h .rB (by simp [seq, sets])
+        have hd := h .dA (by simp [seq, sets])
+        rintro (_ | _ | _ | _) <;> simp [sets, hr, hd]
   · simpa [fallback] using h .B (mk true true true false) (mk true true false false) (by agree_tac)
 
 end Cascade.DutyAssignment.Services.Selection.Examples.Pumps

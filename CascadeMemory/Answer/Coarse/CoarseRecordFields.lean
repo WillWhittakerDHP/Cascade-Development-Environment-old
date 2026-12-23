@@ -115,20 +115,31 @@ section HoldSlip
 variable {K : Type} [CommRing K]
 
 variable [LinearOrder K] [IsStrictOrderedRing K] in
-/-- `L v i`: the port relation allows drop `v` with flow `i`.  Hold set `{v | L v 0}`, slip set `{i | L 0 i}`. -/
+/-- `L v i`: the port relation allows drop `v` with flow `i`.  Hold set `{v | L v 0}`, slip set `{i | L 0 i}`.
+
+Four things are kept apart.  That a flow can pass (`L` admits some nonzero flow) is a property of the law.  That a
+difference drives the state `(v, i)` (`v ≠ 0`), that something passes in it (`i ≠ 0`), and that it sustains a load
+(`v ≠ 0`, `i = 0`, with `v` in the hold set) are properties of the state.  Under `i = v` a flow can pass, though
+nothing drives or passes at `(0, 0)`, and `(1, 1)` is driven and passes flow without sustaining a load. -/
 def SignPassive (L : K → K → Prop) : Prop := L 0 0 ∧ ∀ v i, L v i → 0 ≤ v * i
 
 def series (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ v₁ v₂, v = v₁ + v₂ ∧ L₁ v₁ i ∧ L₂ v₂ i
 def parallel (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ i₁ i₂, i = i₁ + i₂ ∧ L₁ v i₁ ∧ L₂ v i₂
 
-/-- (a) The hold set of a series pair is the Minkowski sum of the hold sets. -/
+/-- (a) The hold set of a series pair is the Minkowski sum of the hold sets.  Only an addition and a zero are used (it is
+`Set.mem_add`), so an ordered commutative semiring is more than enough.
+
+If the second member holds only `0`, the first holds the whole drop.  A closed valve in a loop with a passing pipe, a
+drive `D` and a source of strength `P` thus has the drop `D + P` across its seat.  A seat load defined as `D` leaves the
+source out, so which of the two applies depends on where the source is placed, and that must be supplied. -/
 theorem hold_series (L₁ L₂ : K → K → Prop) (v : K) :
     series L₁ L₂ v 0 ↔ ∃ v₁ v₂, L₁ v₁ 0 ∧ L₂ v₂ 0 ∧ v = v₁ + v₂ := by
   constructor
   · rintro ⟨v₁, v₂, e, h₁, h₂⟩; exact ⟨v₁, v₂, h₁, h₂, e⟩
   · rintro ⟨v₁, v₂, h₁, h₂, e⟩; exact ⟨v₁, v₂, e, h₁, h₂⟩
 
-/-- (a) The slip set of a parallel pair is the Minkowski sum of the slip sets. -/
+/-- (a) The slip set of a parallel pair is the Minkowski sum of the slip sets.  Again only an addition and a zero are
+used. -/
 theorem slip_parallel (L₁ L₂ : K → K → Prop) (i : K) :
     parallel L₁ L₂ 0 i ↔ ∃ i₁ i₂, L₁ 0 i₁ ∧ L₂ 0 i₂ ∧ i = i₁ + i₂ := by
   constructor

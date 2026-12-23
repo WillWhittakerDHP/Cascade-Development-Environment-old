@@ -88,6 +88,9 @@ def allClosed (x : Inside) : Bool :=
 def lawful (org : SealAndCheckValve.Org) (m : Inside × Drain.Outside) : Bool :=
   (m.2.odor == gasAtFixture org m.1) && (!m.2.test || m.1.sewer == .charged)
 
+/-- The admitted situations: one current inside with an exterior record.  There is no inside before the test and no
+trajectory without it, so nothing here says what the act of charging changes; an operation that overwrites positions can
+erase information about the original ones (`Inquiry.DisturbingTests.valves_force_hides_state`). -/
 def Γ (org : SealAndCheckValve.Org) : Set (Inside × Drain.Outside) := {m | lawful org m = true}
 
 instance (org : SealAndCheckValve.Org) (m : Inside × Drain.Outside) : Decidable (m ∈ Γ org) :=
@@ -146,7 +149,9 @@ theorem seal_not_identified :
     (w₂ := (xs 2 .closes .seated .clear .quiet, ⟨false, false⟩)) rfl (by decide)
 
 /-- **Tested, no odor (exact detection, successful charge): the whole is settled; the seal and
-the valve, both participants, stay open; only their disjunction and the plug are settled.** -/
+the valve, both participants, stay open; only their disjunction and the plug are settled.**  *Open* describes what the
+evidence leaves, not a further mode of a part: in each admitted situation the valve closes or is stuck and the trap has
+one depth. -/
 theorem tested_quiet :
     Field.Determined (restrict (Γ orgOut) (ev true false)) (isolates orgOut ∘ Prod.fst) true ∧
       Field.Determined (restrict (Γ orgOut) (ev true false))

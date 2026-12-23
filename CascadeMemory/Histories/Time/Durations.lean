@@ -19,10 +19,13 @@ rearrangement changes.  Here the principle is made exact for discrete windows:
   permutation of the occasions (`settled_by_durations_iff`).  The converse direction uses Mathlib's
   gluing of fibre equivalences (`Equiv.ofFiberEquiv`): equal profiles are related by a rearrangement
   (`exists_perm_of_profile_eq`).
-* **Claims that need arrangement**: the value at an occasion, worsening from first to last, the
-  number of episodes, and joint time spent in two conditions are all not rearrangement-invariant
-  (`at_time_not_invariant`, `worsening_not_invariant`, `episodes_not_invariant`), and joint durations
-  are not determined by the two marginal duration records (`joint_not_from_marginals`).
+* **Claims that need arrangement**: the value at an occasion, worsening from first to last and the
+  number of episodes are not rearrangement-invariant (`at_time_not_invariant`,
+  `worsening_not_invariant`, `episodes_not_invariant`).
+* **Joint time needs the paired record, not the arrangement**: the time spent in two conditions together
+  is the time spent in their conjunction, so it is rearrangement-invariant (`timeIn_perm`) and is read
+  from the profile of the paired values; the two marginal duration records do not determine it
+  (`joint_not_from_marginals`).
 * **"Did not respond", "still pending" and "unobserved" are three different situations.**  A
   trigger calls for a response by a deadline.  An observer has watched for responses up to a coverage
   time.  Silence warrants "failed to respond in time" exactly when the coverage reaches the deadline
@@ -148,7 +151,9 @@ def silentUpTo (c : ℕ) : Set Response := {r | ∀ t, r = some t → c ≤ t}
 /-- **Silence warrants "did not respond in time" exactly when the watch covered the deadline.**  Detection is exact
 up to `c`, and any response, or none, is admitted; imperfect detection or a law excluding responses changes the
 inference.  The model has no present date, so it does not tell a deadline still ahead from one passed unwatched, and
-it says nothing of a capacity or a duty to respond. -/
+it says nothing of a capacity or a duty to respond.  This is the coverage criterion
+`Cascade.Inspection.Reach.excluded_iff_hits` with occasions as positions: the one examined set is `{t | t < c}`, the
+admitted patterns are the empty set and the singletons, and the question is whether the pattern meets `{t | t < d}`. -/
 theorem failed_iff_covered (c d : ℕ) : Field (silentUpTo c) (inTime d) = {false} ↔ d ≤ c := by
   constructor
   · intro h

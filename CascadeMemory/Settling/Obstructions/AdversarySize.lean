@@ -1,13 +1,20 @@
 import CascadeMemory.Settling.Obstructions.AdversarySystems
+import CascadeMemory.Settling.Obstructions.Limits
 
 /-!
 # How large an adversary system must be
 
 The parts of the live family suffice for an adversary system (`Adversary.inter_powerset`), so for finite `Γ` each level
 has at most `2 ^ |Γ|` parts.  With finitely many accessible tests a family unsettleable within `n` has a system with at
-most `|A| ^ (n - k)` parts at level `k` (`exists_small_adversary`), polynomially many for fixed `n`.  With finitely many
-outcomes, a family unsettleable at every allowance has one system with the same parts at every level
-(`forall_not_settleable_iff`), whether or not some finite choice of tests breaks every obstruction.
+most `|A| ^ (n - k)` parts at level `k` (`exists_small_adversary`), polynomially many for fixed `n`.  No class of
+demands or tests with short systems when `n` varies is identified here.
+
+Without an allowance a strategy is a well-founded tree, which with infinitely many outcomes may have branches of
+unbounded length.  No strategy asking only tests in `A` settles `Γ` iff `Γ` belongs to one family that is an adversary
+system with the same parts at every level (`forall_not_settles_iff`), whether or not some finite choice of tests breaks
+every obstruction; for the tests "is it `i`?" on `ℕ` the infinite sets are such a family (`adversary_infinite`).  With
+finitely many outcomes the same families certify that `Γ` is unsettleable at every allowance
+(`forall_not_settleable_iff`); only this form assumes finitely many outcomes.
 -/
 
 set_option autoImplicit false
@@ -79,6 +86,34 @@ theorem exists_small_adversary {A : Finset ι} {n : ℕ} {Γ : Set X} (h : ¬ Se
   · dsimp only; split_ifs with hk
     · exact hcard _
     · simp
+
+/-- `σ` asks only tests in `A`, with no bound on how many. -/
+def AsksIn (A : Set ι) : Strat ι O Y → Prop
+  | .stop _ => True
+  | .ask i k => i ∈ A ∧ ∀ o, AsksIn A (k o)
+
+theorem forall_not_settles_iff {A : Set ι} {Γ : Set X} :
+    (∀ σ : Strat ι O Y, AsksIn A σ → ¬ settles R t σ Γ) ↔
+      ∃ C : Set (Set X), Γ ∈ C ∧ Adversary R t A fun _ => C := by
+  refine ⟨fun h => ⟨{S | ∀ σ : Strat ι O Y, AsksIn A σ → ¬ settles R t σ S}, h,
+    fun _ S hS ⟨y, hy⟩ => hS (.stop y) trivial hy, fun _ S hS i hi => ?_⟩, fun ⟨C, hΓ, hC⟩ σ => ?_⟩
+  · by_contra e
+    simp only [Set.mem_setOf_eq, not_exists, not_forall, not_not] at e
+    choose k hk hs using e
+    exact hS (.ask i k) ⟨hi, hk⟩ hs
+  · induction σ generalizing Γ with
+    | stop y => exact fun _ hs => hC.1 0 Γ hΓ ⟨y, hs⟩
+    | ask i k ih =>
+      intro hw hs
+      obtain ⟨o, ho⟩ := hC.2 0 Γ hΓ i hw.1
+      exact ih o ⟨C, ho, hC⟩ ho (hw.2 o) (hs o)
+
+theorem adversary_infinite :
+    Adversary Limits.InfiniteFamily.R Limits.InfiniteFamily.t Set.univ fun _ => {S | S.Infinite} := by
+  refine ⟨fun _ S hS ⟨y, hy⟩ => ?_, fun _ S hS i _ => ⟨false, ?_⟩⟩
+  · exact hS ((Set.finite_singleton y).subset fun x hx => hy x hx)
+  · refine (hS.sdiff (Set.finite_singleton i)).mono fun x (hx : x ∈ S \ {i}) => ⟨hx.1, ?_⟩
+    simpa [Limits.InfiniteFamily.t] using hx.2
 
 theorem forall_not_settleable_iff [Finite O] {A : Set ι} {Γ : Set X} :
     (∀ n, ¬ Settleable R t A n Γ) ↔ ∃ C : Set (Set X), Γ ∈ C ∧ Adversary R t A fun _ => C := by

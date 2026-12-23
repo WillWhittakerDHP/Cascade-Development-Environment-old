@@ -59,7 +59,9 @@ theorem multiField_attained_iff (S : Space X Sig A) (F : Set A) :
         obtain ⟨x, hb, σ, hw, hc, he⟩ := hP ha
         exact ⟨x, hb, σ, ⟨hw, fun _ => he ▸ ha⟩, hc, he⟩
 
-/-- Every hitting set contains every forced answer (the lower end of the sandwich). -/
+/-- Every hitting set contains every forced answer.  The forced and the possible answers bound sets of answers by
+inclusion, and need not be attained themselves; the two ends in `Cascade.Language.Completions.sandwich` are structures,
+completions of the presentation. -/
 theorem forced_subset_of_hits {S : Space X Sig A} {F : Set A} (h : Sufficiency.PointDetermination.Ladder.ReadHits S F) {a : A}
     (ha : S.Forced a) : a ∈ F := by
   obtain ⟨x, hb, hf⟩ := ha

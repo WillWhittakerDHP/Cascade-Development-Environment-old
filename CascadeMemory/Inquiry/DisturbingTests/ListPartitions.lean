@@ -6,7 +6,8 @@ import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
 Two instruments with the same tests may read differently. If each fixed list of tests tells the same states apart on
 both, every strategy for the first has one for the second that tells the same states apart (`exists_tree_run_eq_iff`),
 so the same questions can be settled adaptively. The same family of partitions, realised by different lists, is not
-enough (`Modes.same_partition_family`, `Modes.three_inst1`, `Modes.three_inst2`).
+enough (`Modes.same_partition_family`, `Modes.three_inst1`, `Modes.three_inst2`). There the lists whose partitions differ
+are exactly those that begin by reading the mode and contain an assay (`Modes.same_partition_iff`).
 -/
 
 set_option autoImplicit false
@@ -63,3 +64,30 @@ theorem exists_tree_run_eq_iff (M : Model X E Y) (M' : Model X E Y')
     exact hk' _ x hx x' hx' rfl hxx'.symm
 
 end Cascade.Inquiry.DisturbingTests.AdaptivePlans.Model
+
+namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans.Modes
+
+theorem same_partition_iff (w : List (Test 3)) :
+    (∀ x x', (inst 3 false).run (preset w) x = (inst 3 false).run (preset w) x' ↔
+      (inst 3 true).run (preset w) x = (inst 3 true).run (preset w) x') ↔
+      ¬ (w.head? = some .M ∧ ∃ j, .T j ∈ w) := by
+  have hv : (∀ x x', (inst 3 false).run (preset w) x = (inst 3 false).run (preset w) x' ↔
+      (inst 3 true).run (preset w) x = (inst 3 true).run (preset w) x') ↔ viewd false w = viewd true w := by
+    simp only [kernel_iff, ← Bool.eq_iff_iff]
+    refine ⟨fun h => by_contra fun hne => ?_, fun h _ _ => by rw [h]⟩
+    obtain ⟨x, x', hx⟩ := views_distinct _ _ hne
+    exact hx (h x x')
+  have h₁ (w : List (Test 3)) : (viewd false w).1 = (viewd true w).1 := by
+    induction w with
+    | nil => rfl
+    | cons e w ih => cases e <;> simp [viewd, stepd, ih]
+  have h₂ (w : List (Test 3)) : (viewd false w).2 = none ↔ ¬ ∃ j, .T j ∈ w := by
+    induction w with
+    | nil => simp [viewd]
+    | cons e w ih => cases e <;> simp_all [viewd, stepd]
+  rw [hv]
+  cases w with
+  | nil => simp [viewd]
+  | cons e w => cases e <;> simp [viewd, stepd, h₁, h₂]
+
+end Cascade.Inquiry.DisturbingTests.AdaptivePlans.Modes

@@ -10,6 +10,13 @@ settles it too (`settles_asked`): choosing adaptively does not change what can b
 that identifies `U` within a class has asked comparisons that determine `U` in the class; when the class is all upper
 sets of a finite order, it has asked about every minimal member and every maximal non-member of `U`
 (`boundary_subset_asked`).
+
+The resulting bound `|Min U| + |Max Uᶜ|` is Theorem 10 of Gunopulos, Khardon, Mannila, Saluja, Toivonen and Sharma, ACM
+Transactions on Database Systems 28(2), 2003, after Mannila and Toivonen 1997.  There the theory is the set of interesting
+sentences, closed downwards, and the queries ask whether a sentence is interesting.  With the non-members of `U` as the
+theory, its negative border is `Min U`, its maximal sentences (the positive border) are `Max Uᶜ`, and the bound is the
+size of the whole border.  In learning form it is their Corollary 39: learning a monotone Boolean function `f` takes at
+least `|DNF(f)| + |CNF(f)|` membership queries, the numbers of terms and clauses of its irredundant forms.
 -/
 
 set_option autoImplicit false

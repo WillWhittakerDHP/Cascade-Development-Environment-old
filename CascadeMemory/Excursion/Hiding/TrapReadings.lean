@@ -1,4 +1,5 @@
 import CascadeMemory.Excursion.Hiding.TrapHorizons
+import Mathlib.Data.ENat.Basic
 
 /-!
 # Which trap depths a list of readings distinguishes
@@ -6,7 +7,16 @@ import CascadeMemory.Excursion.Hiding.TrapHorizons
 A trap of unknown depth loses water step by step and is read as dry or wet at the dates of `N`.  With unit loss and
 exact readings the horizon `h` leaves `h + 2` classes of depths.  When each step may lose any amount from `l` to `u`,
 two depths `d ≤ e` never give the same exact readings exactly when at some date of `N` depth `d` is certainly dry and
-depth `e` certainly wet.  For any law under which a dry trap stays dry, and which lets every depth go on, one-sided
+depth `e` certainly wet.
+
+When the loss depends on the depth in any way that keeps a dry trap dry, an exact record is a cut of `N` at the first
+dry date, which may be infinite (`exact_reading_iff`), and the possible first dry dates follow the law step by step
+(`firstDry_zero`, `firstDry_succ`).  So two depths can share a record exactly when they have possible first dry dates
+that no date of `N` separates (`share_reading_iff`).  The criterion by a single date belongs to the uniform range from
+`l` to `u`: in general two depths may share no record although at no date is one certainly dry and the other certainly
+wet (`no_single_date`), as when one is first dry at 1 or 3 and the other at 2.
+
+For any law under which a dry trap stays dry, and which lets every depth go on, one-sided
 errors never force a difference: if a wet trap may read dry, two depths have the same possible readings at finitely many
 dates exactly when at each date either both or neither can still be wet, and if a dry trap may read wet, exactly when at
 each date either both or neither can already be dry.  If both errors may occur at any date, every reading is possible.
@@ -131,6 +141,90 @@ theorem always_distinguished_iff {l u : ℕ} (hlu : l ≤ u) {d e : ℕ} (hde : 
     have := hc'.bounds n
     have := (h n hn).1 (by omega)
     omega
+
+/-- Some course from `d` is dry exactly from the date `t` on, or never if `t` is infinite. -/
+def FirstDry (R : ℕ → ℕ → Prop) (d : ℕ) (t : ℕ∞) : Prop := ∃ c, Course R d c ∧ ∀ n : ℕ, c n = 0 ↔ t ≤ n
+
+theorem Course.exists_firstDry {R : ℕ → ℕ → Prop} (h0 : ∀ m, R 0 m → m = 0) {d : ℕ} {c : ℕ → ℕ} (hc : Course R d c) :
+    ∃ t : ℕ∞, ∀ n : ℕ, c n = 0 ↔ t ≤ n := by
+  classical
+  by_cases h : ∃ n, c n = 0
+  · exact ⟨(Nat.find h : ℕ), fun n => ⟨fun hn => Nat.cast_le.2 (Nat.find_min' h hn),
+      fun hn => hc.dry h0 (Nat.find_spec h) (Nat.cast_le.1 hn)⟩⟩
+  · exact ⟨⊤, fun n => ⟨fun hn => (h ⟨n, hn⟩).elim, fun hn => (ENat.coe_ne_top n (top_le_iff.1 hn)).elim⟩⟩
+
+theorem firstDry_zero {R : ℕ → ℕ → Prop} (d : ℕ) : FirstDry R d 0 ↔ d = 0 ∧ R 0 0 := by
+  constructor
+  · rintro ⟨c, hc, h⟩
+    have h1 : ∀ n, c n = 0 := fun n => (h n).2 (by simp)
+    exact ⟨hc.1 ▸ h1 0, by simpa only [h1] using hc.2 0⟩
+  · rintro ⟨rfl, h⟩
+    exact ⟨fun _ => 0, ⟨rfl, fun _ => h⟩, by simp⟩
+
+theorem firstDry_succ {R : ℕ → ℕ → Prop} (d : ℕ) (t : ℕ∞) :
+    FirstDry R d (t + 1) ↔ d ≠ 0 ∧ ∃ d', R d d' ∧ FirstDry R d' t := by
+  have hs : ∀ n : ℕ, t + 1 ≤ ((n + 1 : ℕ) : ℕ∞) ↔ t ≤ n := fun n => by
+    rw [Nat.cast_add, Nat.cast_one]; exact WithTop.add_le_add_iff_right ENat.one_ne_top
+  constructor
+  · rintro ⟨c, hc, h⟩
+    refine ⟨fun hd => ?_, c 1, hc.1 ▸ hc.2 0, fun n => c (n + 1), ⟨rfl, fun n => hc.2 _⟩, fun n =>
+      (h (n + 1)).trans (hs n)⟩
+    simpa using (h 0).1 (hc.1.trans hd)
+  · rintro ⟨hd, d', hR, c, hc, h⟩
+    refine ⟨fun n => n.casesOn d c, ⟨rfl, fun n => ?_⟩, fun n => ?_⟩
+    · cases n with
+      | zero => change R d (c 0); rw [hc.1]; exact hR
+      | succ n => exact hc.2 n
+    · cases n with
+      | zero => simpa using hd
+      | succ n => exact (h n).trans (hs n).symm
+
+/-- `W` is the set of dates that read dry. -/
+theorem exact_reading_iff {R : ℕ → ℕ → Prop} (h0 : ∀ m, R 0 m → m = 0) (d : ℕ) (N W : Set ℕ) :
+    (∃ c, Course R d c ∧ ∀ n ∈ N, n ∈ W ↔ c n = 0) ↔ ∃ t, FirstDry R d t ∧ ∀ n ∈ N, n ∈ W ↔ t ≤ (n : ℕ∞) := by
+  constructor
+  · rintro ⟨c, hc, h⟩
+    obtain ⟨t, ht⟩ := hc.exists_firstDry h0
+    exact ⟨t, ⟨c, hc, ht⟩, fun n hn => (h n hn).trans (ht n)⟩
+  · rintro ⟨t, ⟨c, hc, ht⟩, h⟩
+    exact ⟨c, hc, fun n hn => (h n hn).trans (ht n).symm⟩
+
+theorem share_reading_iff {R : ℕ → ℕ → Prop} (h0 : ∀ m, R 0 m → m = 0) (d e : ℕ) (N : Set ℕ) :
+    (∃ c c', Course R d c ∧ Course R e c' ∧ ∀ n ∈ N, c n = 0 ↔ c' n = 0) ↔
+      ∃ t t', FirstDry R d t ∧ FirstDry R e t' ∧ ∀ n ∈ N, t ≤ (n : ℕ∞) ↔ t' ≤ (n : ℕ∞) := by
+  constructor
+  · rintro ⟨c, c', hc, hc', h⟩
+    obtain ⟨t, ht⟩ := hc.exists_firstDry h0
+    obtain ⟨t', ht'⟩ := hc'.exists_firstDry h0
+    exact ⟨t, t', ⟨c, hc, ht⟩, ⟨c', hc', ht'⟩, fun n hn => (ht n).symm.trans ((h n hn).trans (ht' n))⟩
+  · rintro ⟨t, t', ⟨c, hc, ht⟩, ⟨c', hc', ht'⟩, h⟩
+    exact ⟨c, c', hc, hc', fun n hn => (ht n).trans ((h n hn).trans (ht' n).symm)⟩
+
+theorem no_single_date : ∃ R : ℕ → ℕ → Prop, (∀ a b, R a b → b ≤ a) ∧ (∀ d, ∃ c, Course R d c) ∧
+    (¬ ∃ c c', Course R 3 c ∧ Course R 4 c' ∧ ∀ n ∈ ({1, 2} : Set ℕ), c n = 0 ↔ c' n = 0) ∧
+    ∀ n, ¬ ((∀ c, Course R 3 c → c n = 0) ∧ ∀ c, Course R 4 c → c n ≠ 0) ∧
+      ¬ ((∀ c, Course R 3 c → c n ≠ 0) ∧ ∀ c, Course R 4 c → c n = 0) := by
+  let R : ℕ → ℕ → Prop := fun a b => (a = 3 ∧ b = 2) ∨ ((a = 2 ∨ a = 4) ∧ b = 1) ∨ (a ≠ 2 ∧ a ≠ 4 ∧ b = 0)
+  have h4 : Course R 4 fun n => if n = 0 then 4 else if n = 1 then 1 else 0 :=
+    ⟨rfl, by rintro (_ | _ | n) <;> simp [R]⟩
+  have h1 : Course R 3 fun n => if n = 0 then 3 else 0 := ⟨rfl, by rintro (_ | n) <;> simp [R]⟩
+  have h3 : Course R 3 fun n => 3 - n := ⟨rfl, by rintro (_ | _ | _ | n) <;> simp [R]⟩
+  refine ⟨R, fun a b h => by simp only [R] at h; omega, fun d => ?_, ?_, fun n => ⟨fun h => ?_, fun h => ?_⟩⟩
+  · let f : ℕ → ℕ := fun a => if a = 2 ∨ a = 4 then 1 else 0
+    refine ⟨fun n => f^[n] d, rfl, fun n => ?_⟩
+    simp only [Function.iterate_succ_apply', R, f]
+    split_ifs <;> omega
+  · rintro ⟨c, c', ⟨c0, hc⟩, ⟨c0', hc'⟩, h⟩
+    have := hc 0; have := hc 1; have := hc' 0; have := hc' 1
+    have := h 1 (by simp); have := h 2 (by simp)
+    simp only [R, zero_add, Nat.reduceAdd, c0, c0'] at *
+    omega
+  · have := h.1 _ h3
+    have := h.2 _ h4
+    grind
+  · have := h.1 _ h1
+    have := h.2 _ h4
+    grind
 
 /-- `W` is the set of dates that read wet when only a wet trap reads wet (`P` is `· ≠ 0`), and of dates that read dry
 when only a dry trap reads dry (`P` is `· = 0`).  The opposite reading then says nothing. -/

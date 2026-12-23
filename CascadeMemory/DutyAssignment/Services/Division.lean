@@ -32,7 +32,8 @@ variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 /-- Each duty `D j` depends only on the coordinates in its window `u j`.  A window is what the duty's test reads, not
 what its bearer controls; that the bearer can fairly be held to it is supplied, as the choice of windows is.  What a part
 can follow is fixed by its decision window, its outputs and what it has read before acting, so it depends on the order of
-action too: `WindowLocal` on these smaller windows, with `Dischargeable`, says that duties can be followed. -/
+action too: when every setting is admitted, `WindowLocal` on these smaller windows, with `Dischargeable`, says that
+duties can be followed. -/
 def WindowLocal (D : J → Set (∀ i, X i)) : Prop := ∀ j, ReadsOnly (u j) (fun x => x ∈ D j)
 
 /-- Sound on `Γ`: every admitted history in which all components comply has the service. -/

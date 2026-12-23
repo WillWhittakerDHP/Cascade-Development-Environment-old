@@ -119,7 +119,8 @@ theorem blocks_statement_false :
     ⟨fun _ => ∅, ⟨fun σ => σ.elim, fun σ => σ.elim, fun σ => σ.elim⟩, fun _ σ => σ.elim⟩
   exact this () ReflTransGen.refl
 
-/-- The pooled graph: an edge of some installation. -/
+/-- The pooled graph: an edge of some installation. It is `blockGraph` for the partition with one block
+(`blockGraph_const`), which corresponds to the "join" among variability abstractions (cited for comparison). -/
 def pooled (E : Sel → V → V → Prop) (x y : V) : Prop := ∃ σ, E σ x y
 
 /-- A3, cut form: a fixed vertex set closed under all installations' edges separating

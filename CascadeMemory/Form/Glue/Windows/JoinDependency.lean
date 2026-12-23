@@ -58,18 +58,26 @@ def PairwiseCompatible (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) : 
     Field (e j) (resSub (Set.inter_subset_right : U i ∩ U j ⊆ U j))
 
 /-- `G` is admissible and its field at every window is the given local attribution
-(B3-A13's `Realized` with `v i = res (U i)`). -/
+(B3-A13's `Realized` with `v i = res (U i)`).  Every supplied local condition then occurs in some member of `G`.
+This does not say that what is described exists.  The empty `G` realizes exactly the family whose local
+sets are all empty, and a family with a nonempty local set needs a nonempty `G`: gluing gives no nonemptiness
+beyond that of the supplied local sets. -/
 def Realized (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p))
     (G : Set (∀ p, V p)) : Prop :=
   G ⊆ S ∧ ∀ i, Field G (res (U i)) = e i
 
-/-- Every locally attainable, pairwise compatible family is realized by an admissible attribution. -/
+/-- Every locally attainable, pairwise compatible family is realized by an admissible attribution.  This is the gluing
+condition for sets of conditions, one level above `JD`.  Over a nonempty index it implies `JD` (`jd_of_glue`), and it
+follows from `JD` on a running-intersection order (`glue_of_jd`).  Separation, that some window isolates each condition,
+is independent of it: all four combinations occur for two coordinates (`Organization.Views.coord_boundaries`), and
+passing from the full product to the law `g 0 = g 1` gains separation and loses gluing. -/
 def Glue (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ e : ∀ i, Set (∀ p : U i, V p), LocallyAttainable S U e → PairwiseCompatible U e →
     ∃ G, Realized S U e G
 
 /-- Join dependency (recombination closure): a condition whose every window reading is admissible
-agrees with an admissible condition on the union of the windows. -/
+agrees with an admissible condition on the union of the windows.  For covering windows this is the gluing (sheaf)
+condition on single conditions, for the restrictions of `S` to the windows. -/
 def JD (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ g : ∀ p, V p, (∀ i, res (U i) g ∈ Field S (res (U i))) →
     ∃ s ∈ S, ∀ p, (∃ i, p ∈ U i) → s p = g p
@@ -187,7 +195,9 @@ lemma extends_to_join {n : ℕ} {S : Set (∀ p, V p)} {U : Fin n → Set P}
         obtain ⟨g', hg', -, h2⟩ := finish m hmk hm g hg x hx hyg
         exact ⟨g', hg', h2⟩
 
-/-- The canonical candidate: admissible conditions all of whose window readings are allowed. -/
+/-- The canonical candidate: admissible conditions all of whose window readings are allowed.  A member is one complete
+condition that fits every window; that every local condition occurs in such a member is `Realized`, and it does
+not follow (`CandidateNotRealized.starred_triangle`). -/
 def canon (S : Set (∀ p, V p)) (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) :
     Set (∀ p, V p) :=
   {s | s ∈ S ∧ ∀ i, res (U i) s ∈ e i}
@@ -274,7 +284,8 @@ theorem coord_glue_iff_rectangle (S : Set (Fin 2 → Bool)) :
 
 /-! ## Overlap-rigid classes glue on any cover -/
 
-/-- Admissible conditions agreeing on any pairwise overlap are equal. -/
+/-- Admissible conditions agreeing on any pairwise overlap are equal.  This is a strong demand: with `i = j` each single
+window determines the condition, and if two windows are disjoint then `S` has at most one member. -/
 def OverlapRigid (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ i j, ∀ s ∈ S, ∀ s' ∈ S, res (U i ∩ U j) s = res (U i ∩ U j) s' → s = s'
 

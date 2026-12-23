@@ -3,11 +3,14 @@ import CascadeMemory.Histories.JointReturns.CommonHistory
 /-!
 # Which names of different records denote one kind
 
-Here every part names kinds in its own way, and that the records come from one history is assumed.  The records can
-rule out that two names denote one kind, by their numbers of occurrences, and nothing more: two names of different
-parts can denote one kind exactly when they occur equally often (`exists_naming_eq_iff`), and they never have to
+Here every part names kinds in its own way, and that the records come from one history is assumed.  Taken one pair of
+names at a time, the records rule out an identification only by numbers of occurrences: two names of different parts
+can denote one kind exactly when they occur equally often (`exists_naming_eq_iff`), and they never have to
 (`exists_naming_ne`).  So the records leave only one identification exactly when no names of different parts occur
 equally often, and it identifies nothing (`one_identification_iff`).
+
+Identifications that are each possible can be impossible together, because the orders disagree: from the records `01`
+and `10`, either name can be identified with its namesake, but not both (`Examples.not_both_namesakes`).
 
 An identification is earned only from a further requirement on the namings.  If two parts are known to name the same
 kinds, a name that occurs denotes the same kind as the one in the same places of the other record
@@ -161,5 +164,20 @@ theorem naming_eq_iff_of_same_kinds (h : Naming u f) {i j : ι} (hr : Set.range 
     obtain ⟨n, hn⟩ := List.mem_iff_getElem?.1 hx
     simpa [hn, (h n).1 hn] using at_ n
 end
+
+namespace Examples
+
+theorem not_both_namesakes :
+    let u : ∀ _ : Fin 2, List (Fin 2) := ![[0, 1], [1, 0]]
+    (∀ x, ∃ (L : Type) (f : Fin 2 → Fin 2 → L), Naming u f ∧ f 0 x = f 1 x) ∧
+      ¬ ∃ (L : Type) (f : Fin 2 → Fin 2 → L), Naming u f ∧ ∀ x, f 0 x = f 1 x := by
+  intro u
+  refine ⟨fun x => (exists_naming_eq_iff (N := fun _ => Fin 2) (u := u) (by decide) x x).2
+    (by revert x; decide), ?_⟩
+  rintro ⟨L, f, h, e⟩
+  have := (naming_eq_iff_of_same_kinds (N := fun _ => Fin 2) h (by rw [funext e]) (x := 0) (by decide) 0).1 (e 0) 0
+  revert this; decide
+
+end Examples
 
 end Cascade.Histories.JointReturns.CommonHistory

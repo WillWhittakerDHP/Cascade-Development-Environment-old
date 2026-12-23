@@ -8,8 +8,9 @@ A part that is not deterministic may take several courses along its word.  By `f
 a joint word are the pairs of courses of the parts, so some joint course returns exactly when some pair of courses of
 the parts has a possible joint return in the sense of state sequences (`exists_course_return_iff`), which
 `joint_return_iff` and `joint_return_iff_blocks` decide for each pair.  With no shared letters a return of one part is a
-return of the whole (`exists_course_return_of_disjoint`); with shared letters it need not be
-(`BlockReturns.Examples.SharedOccurrences.two_shared_no_joint_return`).
+return of the whole (`exists_course_return_of_disjoint`); with shared letters it need not be:
+two systems can each return along a word while no run of their composition along it does
+(`Dynamics.Composition.Examples.ComponentsReturnWholeNever.each_returns_whole_never`).
 -/
 
 set_option autoImplicit false

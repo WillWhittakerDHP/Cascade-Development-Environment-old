@@ -25,7 +25,9 @@ theorem drops_eq_of_block_total {σ I G : Type*} [LinearOrder I] [AddCommMonoid 
     (fun _ _ hab => Finset.sum_lt_sum_of_nonempty hs fun k hk => hf k hk hab) h
   exact ⟨rfl, fun k hk => hk (hd k) (he k)⟩
 
-/-- Two pairs of laws permit each segment the same drops when the flow is not given, and reach different totals. -/
+/-- Two pairs of laws permit each segment the same drops when the flow is not given, and reach different totals.  At a
+known flow the drops that realize a total are the choices from the permitted sets with that sum.  At an unknown flow the
+choices must share a flow, so the relation between the drops has to be kept jointly in it before the flow is dropped. -/
 theorem relation_in_flow_needed :
     let L : Fin 2 → Fin 2 → ℕ → Prop := fun _ i d => d = i
     let L' : Fin 2 → Fin 2 → ℕ → Prop := fun k i d => d = if k = 0 then i else 1 - i

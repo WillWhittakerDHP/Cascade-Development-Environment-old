@@ -1,4 +1,5 @@
 import CascadeMemory.Inquiry.Revision.Justification
+import CascadeMemory.Observation.Filtering.PosteriorLaws
 
 /-!
 # Suppliers that rest on other suppliers
@@ -10,6 +11,12 @@ once the lender is withdrawn (`BorrowedIdentification.borrowed_vs_independent`).
 suppliers of meanings that do not rest on one another, an expanded family has to be kept with exactly the relation
 of who supplied what in which case (`expand_withdraw_iff`).  Where suppliers borrow from one another the resting relation
 is needed too.  Resting is a special case of justification, cycles of resting included (`justified_fam`).
+
+Dependence between weighted reports shows before any withdrawal, but only in the weights: a copied report and an
+independent one leave the same support and different posteriors
+(`Cascade.Observation.Filtering.copy_vs_independent_posterior`).  Nor does the posterior replace the record of sources:
+equal posteriors can part when a source is withdrawn or corrected
+(`Cascade.Observation.Filtering.source_revision_not_from_posterior`).
 -/
 
 set_option autoImplicit false

@@ -29,6 +29,8 @@ def interrupted (h : History) (obs : List ℕ) (i : ℕ) : Bool :=
   let hi := obs.getD (i + 1) 0
   (List.range' (lo + 1) (hi - lo - 1)).any (fun t => !h t)
 
+/-- The interrupted gaps.  Gap sets and run counts use only when the condition held; when it was observed and when the
+observation entered the inquiry are separate times (`Inquiry.Revision.ReportDates.DatedReport`). -/
 def gapSet (h : History) (obs : List ℕ) : Finset ℕ :=
   (Finset.range (obs.length - 1)).filter (fun i => interrupted h obs i)
 

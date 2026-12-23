@@ -201,7 +201,9 @@ theorem settleable_iff (S U : Finset κ) (v : κ → Bool) (A : Set κ) (b : ℕ
 
 /-- **Slack conservation.** Reading an accessible relevant unread switch, on either outcome,
 uses up exactly one unit of allowance: settleability of the cell with `b` readings is equivalent
-to settleability of the family with `b + 1`. -/
+to settleability of the family with `b + 1`.  Access to `j` is needed: if `j` is not accessible, the family is settleable
+at no allowance, while a reading of `j` supplied from outside makes both cells settleable within `b` when the other
+relevant unread switches are accessible and at most `b` in number, and leaves both parities open when there are any. -/
 theorem slack_conservation {S U : Finset κ} {v : κ → Bool} {A : Set κ} {j : κ}
     (hjS : j ∈ S) (hjU : j ∈ U) (hjA : j ∈ A) (b : ℕ) (o : Bool) :
     Settleable (R S) sw A b (cell sw (live U v) j o) ↔
@@ -221,7 +223,11 @@ theorem slack_conservation {S U : Finset κ} {v : κ → Bool} {A : Set κ} {j :
       by omega⟩
 
 /-- **No luck.** Reading an unread switch `j` from a live family gives a live family; if a relevant
-switch other than `j` stays unread, no response is warranted on the cell, whatever the outcome. -/
+switch other than `j` stays unread, no response is warranted on the cell, whatever the outcome.  So here knowing how to
+settle comes furthest apart from knowing the answer: when all relevant unread switches are accessible and there are between
+one and `b` of them, the parity is known to be settleable within `b` readings, and until the last of them is read both
+answers stay possible on every branch.  For OR a lucky reading can bring the answer early
+(`Examples.OrQuestion.lucky_branch`). -/
 theorem no_early_warrant {S U : Finset κ} {v : κ → Bool} {j : κ} (hjU : j ∈ U)
     (h : (S ∩ U.erase j).Nonempty) (o : Bool) :
     cell sw (live U v) j o ∉ mentionSome (R S) := by

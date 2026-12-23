@@ -28,7 +28,8 @@ name.
   order-dependent under a recency revision; **the present is a sufficient summary for later
   revisions of the past exactly when the law is backward-deterministic** (`present_sufficient_iff`).
 * §2 Views: separation forces an injection `S ↪ Σ i, L i` (cost bound); **two views glue for every
-  compatible pair exactly when their square is a weak pullback** (`glue_two_iff`); a three-point
+  compatible pair exactly when every two conditions with matching interface values are matched by one**
+  (`glue_two_iff`; for a commuting square, a weak pullback); a three-point
   carrier and the module's own `Coupled` law both break two-view gluing.
 * §3 Replacement: `install` can create double occupancy; role-addressed repair does not commute with
   installation; under {repair, install} one step of role observation separates configurations
@@ -105,10 +106,12 @@ theorem isolating_card [Finite W] [Finite ι] [∀ i, Finite (L i)] (S : Set W)
   rw [← Nat.card_coe_set_eq]
   exact Nat.card_le_card_of_injective f hf
 
-/-- **Two-view gluing is the weak-pullback condition.**  Given a common coarsening
-`f₁ ∘ v₁ = f₂ ∘ v₂` (the "overlap"), every pair of individually realisable local attributions
-agreeing on the overlap is the profile of some admissible attribution iff every pair of admissible
-conditions agreeing on the overlap is matched by one admissible condition.  A12's `glue_two` is
+/-- **Two-view gluing is the weak-pullback condition.**  Every pair of individually realisable
+local attributions with the same image under `f₁` and `f₂` is the profile of some admissible
+attribution iff every pair of admissible conditions `x`, `y` with `f₁ (v₁ x) = f₂ (v₂ y)` is matched
+by one admissible condition.  This holds for any `f₁` and `f₂`; that `f₁ ∘ v₁ = f₂ ∘ v₂` on `S` is not
+assumed, and is needed only to read the interface as an overlap of the two views.  Without it both
+sides can hold for want of compatible pairs, as when `f₁` and `f₂` are different constants.  A12's `glue_two` is
 the case of restrictions of a free product, and A12
 `Assembly.Compatibility.BeckChevalley.bc_iff_weakPullback` is the same condition. -/
 theorem glue_two_iff {L₁ L₂ L₀ : Type} (S : Set W) (v₁ : W → L₁) (v₂ : W → L₂) (f₁ : L₁ → L₀)

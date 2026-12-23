@@ -129,7 +129,10 @@ theorem cell_eq (plan : List E) (x₀ : X) :
 
 /-! ### Settledness and the three targets -/
 
-/-- `H` determines the target `f` of (original, current) pairs. -/
+/-- `H` determines the target `f` of (original, current) pairs. For the relation left by `run` this is about one fixed
+sequence of deterministic, exact tests with the readings obtained; choosing later tests by earlier readings is
+`AdaptivePlans.Model.adaptive`. Steps take no time: their effects do not include the undisturbed law `U`, and the horizon
+`n` of `undisturbed` is free. The models `Examples.Panel` and `Damage` illustrate the notions and are not physical laws. -/
 def Determined (H : Set (X × X)) (f : X × X → Z) : Prop := ∀ p ∈ H, ∀ q ∈ H, f p = f q
 
 variable (g : X → Z)

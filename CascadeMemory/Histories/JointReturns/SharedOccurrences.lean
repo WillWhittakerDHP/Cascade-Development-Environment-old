@@ -32,7 +32,8 @@ Reasoning from each system's possibilities separately admits impossible combinat
 occurrences are recorded, even deterministic dynamics entered from a known beginning can leave
 several presents open.
 
-What this does not do.  It is untimed: the clock-aligned joint histories of the Dynamics18 replay
+What this does not do.  It is untimed: joint histories under a supplied clock map, with an interface condition at every
+time of a segment, are `timedJoint` in `TimedJointHistories.lean`; the clock-aligned joint histories of the Dynamics18 replay
 (`TimedInput/Joint.lean`) remain historical, unproved on N-r2.  It takes the alphabets, and so the
 identification of shared occurrences, as supplied (`Histories/Records/Alignments.lean` studies
 supplied alignments).

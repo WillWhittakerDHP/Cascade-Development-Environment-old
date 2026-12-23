@@ -6,7 +6,9 @@ import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 Withdrawing an entry reads and writes its standing alone, and correcting it its content alone, so the two commute
 (`step_comm`).  A report on the admitted set reads both coordinates.  Two states can therefore report alike after every
-word of withdrawals and after every word of corrections, and differ after one of each.
+word of withdrawals and after every word of corrections, and differ after one of each: an entry asserted once and the
+same entry asserted twice, when it is withdrawn once and then corrected to something false
+(`withdraw_correct_not_joint`).
 -/
 
 set_option autoImplicit false
@@ -15,38 +17,46 @@ namespace Cascade.Histories.Edits.Examples
 
 open Withdrawal.Ledgers.EntryLedger (Fut le_fut runOps)
 
-/-- Every entry is asserted, nothing rests on anything, and an entry is true exactly when its content is. -/
-def standing (c : Fin 3 → Bool) : St Unit (Fin 3) Bool := ⟨fun _ => 1, fun e => some (c e), fun _ c _ => c = true⟩
+/-- One entry, asserted `n` times, with content `true`; it holds exactly when its content is `true`. -/
+def asserted (n : ℕ) : St Unit Unit Bool := ⟨fun _ => n, fun _ => some true, fun _ c _ => c = true⟩
 
 theorem withdraw_correct_not_joint :
-    let S : Setup Unit (Fin 3) := ⟨Set.univ, fun _ => ∅⟩
-    let act : St Unit (Fin 3) Bool → Ev Unit (Fin 3) Bool Unit → St Unit (Fin 3) Bool := step S fun _ _ c => c
+    let S : Setup Unit Unit := ⟨Set.univ, fun _ => ∅⟩
+    let act : St Unit Unit Bool → Ev Unit Unit Bool Unit → St Unit Unit Bool := step S fun _ _ c => c
     let consistent := fun s => (fam S s).Nonempty
-    let s := standing ![false, false, true]
-    let t := standing ![false, false, false]
-    Fut act consistent {.withdraw 0} s t ∧ Fut act consistent {.correct 1 true} s t ∧
-      ¬ Fut act consistent ({.withdraw 0} ∪ {.correct 1 true}) s t := by
-  intro S act consistent s t
-  have bad {e : Fin 3} {s} (h : s.cnt e = 1 ∧ s.content e = some false ∧ ¬ s.law e false ()) : ¬ consistent s :=
-    fun ⟨_, hm⟩ => h.2.2 (hm.2 e (.asserted (by simp [env, h.1])) false h.2.1)
-  refine ⟨?_, ?_, fun h => ?_⟩
-  · refine le_fut (fun s t => (s.cnt 1 = 1 ∧ s.content 1 = some false ∧ ¬ s.law 1 false ()) ∧
-      t.cnt 1 = 1 ∧ t.content 1 = some false ∧ ¬ t.law 1 false ())
-      (fun s t h => propext (iff_of_false (bad h.1) (bad h.2))) ?_ (by simp [s, t, standing])
-    rintro s t _ rfl h
-    simpa [act, step] using h
-  · refine le_fut (fun s t => (s.cnt 0 = 1 ∧ s.content 0 = some false ∧ ¬ s.law 0 false ()) ∧
-      t.cnt 0 = 1 ∧ t.content 0 = some false ∧ ¬ t.law 0 false ())
-      (fun s t h => propext (iff_of_false (bad h.1) (bad h.2))) ?_ (by simp [s, t, standing])
-    rintro s t _ rfl h
-    simpa [act, step, S, Setup.Dep] using h
-  · have h := h [.withdraw 0, .correct 1 true] (by simp)
-    refine bad (e := 2) ?_ (h.mp ⟨(), trivial, fun e he => ?_⟩)
-    · simp [runOps, act, step, t, standing, S, Setup.Dep]
-    · cases he with
+    let withdrawals := {o | ∃ e, o = .withdraw e}
+    let corrections := {o | ∃ e c, o = .correct e c}
+    Fut act consistent withdrawals (asserted 1) (asserted 2) ∧
+      Fut act consistent corrections (asserted 1) (asserted 2) ∧
+      ¬ Fut act consistent (withdrawals ∪ corrections) (asserted 1) (asserted 2) := by
+  intro S act consistent withdrawals corrections
+  have key (s) (h : ∀ e c m, s.law e c m ↔ c = true) (hc : ∃ b, s.content () = some b) :
+      consistent s ↔ (0 < s.cnt () → s.content () = some true) := by
+    obtain ⟨b, hb⟩ := hc
+    constructor
+    · rintro ⟨_, hm⟩ h0
+      rw [hb, (h () b ()).1 (hm.2 () (.asserted h0) b hb)]
+    · refine fun h' => ⟨(), trivial, fun e he => ?_⟩
+      cases he with
       | derived hB => exact hB.elim
-      | asserted he =>
-        revert he
-        fin_cases e <;> simp [runOps, act, step, s, standing, S, Setup.Dep, env, Edits.cond]
+      | asserted he => exact fun c hc => (h ..).2 (by simpa [hc] using h' he)
+  refine ⟨?_, ?_, fun h => ?_⟩
+  · refine le_fut (fun s t => (s.content () = some true ∧ s.law = fun _ c _ => c = true) ∧
+      t.content () = some true ∧ t.law = fun _ c _ => c = true) ?_ ?_ (by simp [asserted])
+    · rintro a b ⟨⟨h1, h2⟩, h3, h4⟩
+      exact propext (by rw [key a (by simp [h2]) ⟨_, h1⟩, key b (by simp [h4]) ⟨_, h3⟩]; simp [h1, h3])
+    · rintro a b _ ⟨e, rfl⟩ h; simpa [act, step] using h
+  · refine le_fut (fun s t => (0 < s.cnt () ∧ 0 < t.cnt ()) ∧ (∃ b, s.content () = some b) ∧
+      s.content () = t.content () ∧ (s.law = fun _ c _ => c = true) ∧ t.law = fun _ c _ => c = true)
+      ?_ ?_ (by simp [asserted])
+    · rintro a b ⟨⟨h1, h2⟩, h3, h4, h5, h6⟩
+      exact propext (by rw [key a (by simp [h5]) h3, key b (by simp [h6]) (h4 ▸ h3)]; simp [h1, h2, h4])
+    · rintro a b _ ⟨e, c, rfl⟩ h; simpa [act, step] using ⟨h.1, h.2.2.2⟩
+  · have h := h [.withdraw (), .correct () false] (by simp [withdrawals, corrections])
+    have h : consistent _ = consistent _ := h
+    have := propext_iff.1 h
+    rw [key _ (by simp [runOps, act, step, asserted]) (by simp [runOps, act, step]),
+      key _ (by simp [runOps, act, step, asserted]) (by simp [runOps, act, step])] at this
+    simp [runOps, act, step, asserted] at this
 
 end Cascade.Histories.Edits.Examples

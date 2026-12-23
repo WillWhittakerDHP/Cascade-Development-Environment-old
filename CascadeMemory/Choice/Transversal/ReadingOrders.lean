@@ -24,7 +24,9 @@ namespace Cascade.Choice.Transversal.Redescription
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses
 
 open Classical in
-/-- Each test alone reads the state; both together report a constant ("jamming"). -/
+/-- Each test alone reads the state; both together report a constant ("jamming").  This models simultaneous measurements
+that interfere with each other, not a test that disturbs those made after it: no reading order realizes it
+(`jam_not_ordered`). -/
 noncomputable def jam (J : Set Bool) (s : Bool) : Bool :=
   if true ∈ J ∧ false ∈ J then false else s
 

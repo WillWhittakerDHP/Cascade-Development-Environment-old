@@ -15,6 +15,10 @@ projections under `R₁` has two points, whatever `B₁` is (`indispensable_iff_
 For products of nonempty sets `A₁ x ×ˢ A₂ x` the projections are the `A₁ x`.  With `B₁ = A₁` and a nonempty full family every
 entailed fact then leaves the field `Lic ∩ F₁` (the same theorem), `F₁` the reach set of `A₁` under `R₁`; so a grammar
 containing that fact can replace the deleted perspective iff `Lic ∩ F₁` is one point.
+
+If instead all the sets are deleted, the licence and a record `R'` implied by `R` are kept, and the full family determines the
+answer, a grammar of facts about any view can replace the sets iff it has an entailed fact which forces every licensed bearer
+whose value meets `R'` into the reach set of `A` under `R` (`replaceable_iff_forces_reach`).
 -/
 
 set_option autoImplicit false
@@ -78,5 +82,24 @@ theorem indispensable_iff_projected_reach (hB : ∀ x, Prod.fst '' A x ⊆ B₁ 
     obtain ⟨s, hs, rfl⟩ := h hx
     obtain ⟨t, ht, rfl⟩ := h hy
     exact (ha.2 s hs).trans (ha.2 t ht).symm
+
+theorem replaceable_iff_forces_reach {V W : Type} {A : X → Set V} {R R' : V → Prop} (hR : ∀ a, R a → R' a) {x₀ : X}
+    (h : Field.Determined (elementFamily A Lic R) Prod.fst x₀) (view : (X → V) → W) (G : Set (W → Prop)) :
+    Replaceable G (elementFamily A Lic R) {p | Lic p.1 ∧ R' (p.2 p.1)} (fun p => view p.2) Prod.fst ↔
+      ∃ φ ∈ Entailed G (elementFamily A Lic R) fun p => view p.2,
+        ∀ v, φ (view v) → ∀ x, Lic x → R' (v x) → x ∈ reachSet A R := by
+  have hsub : elementFamily A Lic R ⊆ {p | Lic p.1 ∧ R' (p.2 p.1)} := fun p hp => ⟨hp.1, hR _ hp.2.1⟩
+  obtain ⟨⟨p, hp⟩, hu⟩ := h
+  constructor
+  · rintro ⟨-, -, φ, hφ, a, ha⟩
+    refine ⟨φ, hφ, fun v hv x hl hr => ?_⟩
+    have e : x = p.1 := (ha.2 (x, v) ⟨⟨hl, hr⟩, hv⟩).trans (ha.2 p ⟨hsub hp, hφ.2 p hp⟩).symm
+    exact e ▸ ⟨_, hp.2.2 _, hp.2.1⟩
+  · rintro ⟨φ, hφ, hv⟩
+    refine ⟨hsub, ⟨p, hp⟩, φ, hφ, x₀, ⟨p, hsub hp, hφ.2 p hp⟩, fun q ⟨⟨hl, hr⟩, hq⟩ => ?_⟩
+    have hx : q.1 ∈ Field (elementFamily A Lic R) Prod.fst :=
+      field_elementFamily A Lic R (fun x => ⟨_, hp.2.2 x⟩) ▸ ⟨hl, hv _ hq _ hl hr⟩
+    obtain ⟨s, hs, e⟩ := hx
+    exact e ▸ hu s hs
 
 end Cascade.Organization.ElementField.PerspectiveDeletion

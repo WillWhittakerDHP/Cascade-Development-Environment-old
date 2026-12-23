@@ -5,9 +5,9 @@ import CascadeMemory.DutyAssignment.Services.Selection
 
 A compliant history tells the assigned division from its rivals only if it lies outside their compliant sets, and then
 only as far as that set: divisions with the same compliant histories are not told apart.  Among the adequate divisions
-of the two pumps' service, a history with one pump ready lies in every compliant set.  On the full windows, where
-exactly one pump must deliver, a compliant history with both ready fixes the set; where at least one must, no history
-but the solo ones lies in every set.
+of the two pumps' service, the two histories in which the only ready pump delivers lie in every compliant set.  On the
+full windows, where exactly one pump must deliver, a compliant history with both ready fixes the set; where at least
+one must, no history but those two lies in every set.
 -/
 
 set_option autoImplicit false

@@ -42,9 +42,11 @@ theorem silentThrough_iff (C₀ : Set C) (Cov : C → Set T) (S : Set T) :
   · simp only [← silence_settles_iff]
     exact ⟨fun h c hc x hx => h (c, x) ⟨hc, hx⟩, fun h p hp => h p.1 hp.1 p.2 hp.2⟩
 
-/-- `G i` holds the pairs of a condition of its channel and a history that report `i` allows, whatever it is about and
-whatever its grade.  So grounds that come each by its own channel, the conditions of different channels being unrelated,
-remain one component, a family of restrictions on histories. -/
+/-- `G i` holds the pairs of a condition of its channel and a history that report `i` allows.  Its date, its grade
+(observed, indicated, reported, established or stipulated), the declared quantity or role it is about and its content
+are fixed in choosing `G i`: a display taken as the set-point and taken as the measured value are two choices.  Grounds
+that come each by its own channel, the conditions of different channels being unrelated, remain one
+component, a family of restrictions on histories. -/
 theorem own_channels {ι : Type} (G : ι → Set (C × H)) :
     {h | ∃ c : ι → C, ∀ i, (c i, h) ∈ G i} = ⋂ i, Prod.snd '' G i := by
   ext h; simp [Classical.skolem]

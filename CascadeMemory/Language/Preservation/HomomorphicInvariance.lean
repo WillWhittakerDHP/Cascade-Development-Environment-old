@@ -45,8 +45,9 @@ def InvariantDefinable (P : Type → Prop) : Prop :=
       (sat I Assign.empty φ ↔ sat J Assign.empty φ)) →
     ∃ ψ : Formula σ, ψ.BoolPosEx ∧ ∀ (E : Type) (I : Interp σ E), P E → (sat I Assign.empty φ ↔ sat I Assign.empty ψ)
 
-/-- **Invariance and definability over all interpretations**, finite or infinite.  Expected to hold by compactness and a
-pair of interleaved elementary chains; the corpus has no compactness theorem for this language. -/
+/-- **Invariance and definability over all interpretations**, finite or infinite.  Expected to hold by compactness
+(`Definability.exists_ultraproduct_of_finite`) and a pair of interleaved elementary chains, which the corpus does not
+have for this language. -/
 def homEquiv_invariance : Cascade.Wanted := ⟨InvariantDefinable fun _ => True⟩
 
 /-- **Invariance and definability over finite interpretations.**  Invariance is assumed only between finite

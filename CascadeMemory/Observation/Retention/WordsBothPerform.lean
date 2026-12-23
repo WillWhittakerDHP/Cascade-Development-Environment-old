@@ -11,7 +11,8 @@ word its state can perform
 exactly when its kernel lies below it (`partial_summary_iff`).  Two repertoires can be judged separately under the
 condition of `gfp_inf_eq_iff` (with `partialStep_union`), and one suffices when the other commutes with it and acts
 through the report (`agreeWhereDefined_union_of_commute`).  What is lost is transitivity (`agreeWhereDefined_not_trans`),
-and with it a coarsest summary.
+and with it a coarsest summary: in the same example two exact summaries update themselves wherever the operation can be
+performed, and no exact summary is coarser than both (`no_coarsest_partial_summary`).
 -/
 
 set_option autoImplicit false
@@ -86,5 +87,26 @@ theorem agreeWhereDefined_union_of_commute {Ω₁ Ω₂ : Set Op}
   obtain ⟨u, hu, hz⟩ := move ho w hw x t ht z hz
   obtain ⟨u', hu', hz'⟩ := move ho w hw y t' ht' z' hz'
   exact hk o ho u u' (hxy w hw u hu u' hu') z hz z' hz'
+
+/-- The states and operation of `agreeWhereDefined_not_trans`.  One summary merges `0` with `1`, the other `1` with
+`2`. -/
+theorem no_coarsest_partial_summary :
+    let act := fun (s : Fin 5) (_ : Unit) => (![some 3, none, some 4, none, none] s : Option (Fin 5))
+    let obs := fun s : Fin 5 => decide (s = 3)
+    let κ₁ : Fin 5 → Fin 5 := ![0, 0, 2, 3, 4]
+    let κ₂ : Fin 5 → Fin 5 := ![0, 1, 1, 3, 4]
+    (∀ κ ∈ ({κ₁, κ₂} : Set (Fin 5 → Fin 5)), ∀ s s', κ s = κ s' → AgreeWhereDefined act obs Set.univ s s' ∧
+        ∀ o, ∀ t ∈ act s o, ∀ t' ∈ act s' o, κ t = κ t') ∧
+      ¬ ∃ (K : Type) (κ : Fin 5 → K), (∀ s s', κ s = κ s' → AgreeWhereDefined act obs Set.univ s s') ∧
+        (∀ s s', κ₁ s = κ₁ s' → κ s = κ s') ∧ ∀ s s', κ₂ s = κ₂ s' → κ s = κ s' := by
+  intro act obs κ₁ κ₂
+  refine ⟨fun κ hκ => ?_, fun ⟨K, κ, h, h₁, h₂⟩ =>
+    agreeWhereDefined_not_trans.2.2 (h 0 2 ((h₁ 0 1 rfl).trans (h₂ 1 2 rfl)))⟩
+  have hs : ∀ s s', κ s = κ s' → obs s = obs s' ∧ ∀ o, ∀ t ∈ act s o, ∀ t' ∈ act s' o, κ t = κ t' := by
+    rcases hκ with rfl | rfl <;> decide
+  refine fun s s' e => ⟨?_, (hs s s' e).2⟩
+  rw [agreeWhereDefined_eq_gfp]
+  exact (partialStep act obs Set.univ).le_gfp (a := fun s s' => κ s = κ s')
+    (fun s s' e => ⟨(hs s s' e).1, fun o _ => (hs s s' e).2 o⟩) s s' e
 
 end Cascade.Observation.Retention

@@ -5,8 +5,10 @@ import Cascade.Reference.Consequences
 
 Co-reference is symmetric and transitive, and a description co-refers with itself exactly when it refers
 (`corefA_refl_iff`).  That two descriptions refer to two bearers is therefore more than the failure of co-reference: it
-is that failure together with co-reference of each with itself (`two_referents_iff`).  A single Boolean for co-reference
-of the two does not settle it (`coref_not_enough`), since its complement also holds when one of them refers to nothing.
+is that failure together with co-reference of each with itself (`two_referents_iff`).  For two descriptions that both
+refer it is just the failure; if one refers to nothing they neither co-refer nor refer to two bearers.  A single
+Boolean for co-reference of the two does not settle it (`coref_not_enough`), since its complement also holds when one of
+them refers to nothing.
 -/
 
 set_option autoImplicit false

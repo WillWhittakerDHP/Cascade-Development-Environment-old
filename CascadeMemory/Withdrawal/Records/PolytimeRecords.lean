@@ -7,10 +7,10 @@ import Mathlib.Analysis.SpecialFunctions.Log.Base
 # Records near the bound that are quick to compute
 
 A record that answers which `h`-sets of the `d` sources are survived has at least `2 ^ d.choose h` states
-(`record_card_ge`).  At `h = d / 2` a record with at most three times that many keeps a short input as it is and makes the
-table of answers for a long one (`nearRecord`, `polytimeRecord_of_nearRecord`).  Two statements are not yet proved
+(`record_card_ge`).  At `h = d / 2` a record with at most three times that many keeps a short input as it is and makes
+the table of answers for a long one (`nearRecord`, `polytimeRecord_of_nearRecord`).  Two statements are not yet proved
 here: Kleitman's theorem on how the number of antichains, the states of the minimal-set record, grows
-(`antichain_bits`), and that a record computable in polynomial time comes within a constant factor of the bound
+(`antichain_bits`), and that some record computable in polynomial time comes within a constant factor of the bound
 (`polytime_record_near_bound`).
 -/
 
@@ -35,7 +35,9 @@ def PolytimeRecord (N : ℕ → ℕ) : Prop :=
 
 /-- The minimal-set record takes about `d.choose (d / 2)` bits: the logarithm of the number of antichains of sets of `d`
 sources, divided by that, tends to one.  This is Kleitman's theorem on the Dedekind numbers (1969); only a Lean proof is
-missing. -/
+missing.  The minimal sets are computable in polynomial time and answer every rank (`survives_minimals`).  Since
+`d.choose h` is asymptotic to `d.choose (d / 2)` when `|h - d / 2| = o(√d)`, for all such `h` this record is within a
+factor `1 + o(1)` of the least number of bits, `d.choose h` (argued, not proved here). -/
 def antichain_bits : Wanted := ⟨Tendsto (fun d : ℕ =>
   Real.logb 2 (Nat.card {G : Finset (Finset (Fin d)) // IsAntichain (· ⊆ ·) (G : Set (Finset (Fin d)))}) /
     d.choose (d / 2)) atTop (𝓝 1)⟩
@@ -100,11 +102,11 @@ theorem polytimeRecord_of_nearRecord (h : Nonempty (Turing.TM2ComputableInPolyTi
     norm_cast
     exact (by ring : 2 * _ + _ = 3 * _).le
 
-/-- A record computable in polynomial time has at most a constant times the least number of states.  `nearRecord` is one,
-once a machine that computes it in polynomial time is given (`polytimeRecord_of_nearRecord`).  With
-exactly the least number there is no such record unless P = NP (argued, not proved here).  Comparing states with the
-family of the empty ground would decide whether some `d / 2` sources meet every ground (`same_state_iff`).  For a 3-SAT
-formula with `n` variables and `m` clauses, take as grounds the edges of the usual vertex-cover graph, with `m` isolated
+/-- Some record computable in polynomial time has at most a constant times the least number of states.  `nearRecord` is
+one, once a machine that computes it in polynomial time is given (`polytimeRecord_of_nearRecord`).  With exactly
+the least number there is no such record unless P = NP (argued, not proved here).  Comparing states with the family of
+the empty ground would decide whether some `d / 2` sources meet every ground (`same_state_iff`).  For a 3-SAT formula
+with `n` variables and `m` clauses, take as grounds the edges of the usual vertex-cover graph, with `m` isolated
 vertices added: `d = 2 * n + 4 * m`, no cover has fewer than `d / 2` vertices, and one has `d / 2` exactly when the
 formula is satisfiable. -/
 def polytime_record_near_bound : Wanted := ⟨∃ K, PolytimeRecord fun d => K * 2 ^ d.choose (d / 2)⟩

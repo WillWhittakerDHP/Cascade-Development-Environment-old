@@ -21,10 +21,11 @@ open Cascade.Assembly.FieldLocality.EvidencePairs
 
 variable {M X Y I A : Type} {Γ : Set M}
 
-/-- The inside parts that occur with the outside part `y`. -/
+/-- The inside parts that occur with the outside part `y`; the same set as `Sufficiency.PointDetermination.col`. -/
 def column (S : PreSurgery Γ X Y I) (y : Y) : Set X := {x | ∃ m ∈ Γ, S.out m = y ∧ S.ins m = x}
 
-/-- The occurring inside parts with the interface value of `y`. -/
+/-- The occurring inside parts with the interface value of `y`.  `Sufficiency.PointDetermination.predicted` is this set where
+`y` occurs and empty elsewhere. -/
 def predicted (S : PreSurgery Γ X Y I) (y : Y) : Set X := {x | (∃ m ∈ Γ, S.ins m = x) ∧ S.ι x = S.κ y}
 
 /-- The inside evidences of `𝓘`, each cut by the answers of `q`. -/

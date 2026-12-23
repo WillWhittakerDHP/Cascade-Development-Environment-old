@@ -7,6 +7,10 @@ import Mathlib.Data.Option.Basic
 an attribution `r = some c` gives `r.map e = some (e c)`.  That every exclusion `r ≠ some c` survives as well means
 that `e` merges no names (`exclusions_survive_iff`).  If `e` keeps the bearer each name lists, it merges only names of
 one bearer, and what is said of bearers, attributed or excluded, is unchanged (`bearer_iff`).
+
+A name can be a position in a list.  Keeping the position when the list grows keeps the bearers exactly if the old list
+is an initial part of the new (`List.prefix_iff_getElem?`).  If `[a]` becomes `[c, a]`, position `0` lists `c` instead
+of `a`, and nothing reports the substitution; the map that takes position `0` to `1` keeps the bearer.
 -/
 
 set_option autoImplicit false

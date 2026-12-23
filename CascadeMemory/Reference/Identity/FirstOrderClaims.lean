@@ -7,7 +7,8 @@ A case is a model of a theory `T`, the organizations admitted, with the subject 
 source's claim is a first-order formula whose free variables are handles, so that several identifications may be
 uncertain at once, claims may relate and quantify over subjects, and cases may be differently organized.  A handle may
 designate nothing, if the language has a predicate for being a subject: such handles fail it, and quantifiers over
-subjects are relativized to it.
+subjects are relativized to it.  When two such handles designate two subjects is
+`Cascade.Reference.Identity.PartialDesignation.two_referents_iff`.
 
 * A record rewritten along a renaming of handles and an injective extension of the vocabulary admits exactly the cases
   whose reduct the old record admits (`fam_translate`).  Its answers to the old questions are the old answers in the

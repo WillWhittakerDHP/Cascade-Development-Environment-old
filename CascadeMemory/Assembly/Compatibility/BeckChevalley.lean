@@ -38,10 +38,13 @@ rectangularity (`bc_point_iff_rect`).
 **What this means for state.**  Hiding a constituent's condition is how a coarser organisation of a
 bearer receives its state from a finer one.  Beck–Chevalley says that conditioning on evidence about
 the visible side and then hiding agrees with hiding and then conditioning — the hidden side carries
-no information beyond the interface.  Its *failure* is therefore not a defect: it is precisely the
-channel by which a visible condition informs an unseen one (`trap_bc_fails`, the P-trap: a smell
-and a hidden water seal correlated by a law).  Passive, unobservable state is inferable exactly where
-Beck–Chevalley fails.
+no information beyond the interface.  Its *failure* is therefore not a defect: some visible evidence
+then says more about the hidden side than the interface conveys (`trap_bc_fails`, the P-trap: a smell
+and a hidden water seal correlated by a law).  This is not a criterion for inferring hidden state.
+A failure may narrow the possibilities without determining the hidden part
+(`narrows_without_determining` in `BaseChange`), and an informative interface may let the visible side
+determine it while the condition holds: when the visible part determines the hidden one, the condition
+holds iff the interface value determines it too (`interface_determines_iff` in `BaseChange`).
 -/
 
 set_option autoImplicit false
@@ -135,7 +138,8 @@ def pointSquare (Γ : Set (X × Y)) : PreSurgery Γ X Y Unit where
   compat := fun _ _ => rfl
 
 /-- **With nothing shared at the interface, Beck–Chevalley is rectangularity** — hiding one part
-commutes with conditioning on the other exactly when the parts are independent. -/
+commutes with conditioning on the other exactly when every admitted inside part occurs with every
+admitted outside part.  This is about which pairs are possible, not about probabilistic independence. -/
 theorem bc_point_iff_rect (Γ : Set (X × Y)) : Amalg (pointSquare Γ) ↔ Rect Γ := by
   constructor
   · intro h p hp p' hp'
@@ -147,15 +151,16 @@ theorem bc_point_iff_rect (Γ : Set (X × Y)) : Amalg (pointSquare Γ) ↔ Rect 
 
 end Relative
 
-/-! ## The P-trap: Beck–Chevalley fails exactly where hidden state is inferable
+/-! ## The P-trap: a failure that determines the hidden state
 
 Inside: the trap's seal (`true` = full of water), never observed directly.  Outside: sewer gas at
 the fixture (`true` = smell).  The supplied law: smell exactly when the seal is lost.  The admitted
-family is the graph of that law. -/
+family is the graph of that law.  The law is assumed total and exact; nothing here is evidence that a
+real trap obeys it. -/
 
 namespace Examples.HideFirst
 
-/-- Admitted (seal, smell) pairs under the supplied law. -/
+/-- Admitted (seal, smell) pairs under the supplied law, which is assumed total and exact and is not validated here. -/
 def law : Set (Bool × Bool) := {p | p.2 = !p.1}
 
 /-- Hiding the seal and then conditioning on "no smell" leaves both seal values among the

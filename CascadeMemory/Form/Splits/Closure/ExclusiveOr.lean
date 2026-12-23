@@ -9,8 +9,8 @@ conditions on the groups have a finest member (`exists_finest_xor`), and the con
 (`XorPresents.unique`).  If every coordinate is essential, a proper exclusive or excludes a proper
 conjunction and a proper disjunction (`eq_top_of_side_xor`).  So the gate at the root (AND, OR, XOR or
 none), its finest grouping and, up to complementing the parts of an exclusive or, its parts are
-determined, and by recursion the whole decomposition; `existsUnique_gateTree` builds the tree for AND
-and OR.  Parity is no conjunction or disjunction along a proper grouping (`parity_prime`) and is an
+determined.  The whole decomposition is the tree of `existsUnique_xorTree`; `existsUnique_gateTree` is the
+one for AND and OR alone.  Parity is no conjunction or disjunction along a proper grouping (`parity_prime`) and is an
 exclusive or across every cut (`parity_sum`).
 -/
 

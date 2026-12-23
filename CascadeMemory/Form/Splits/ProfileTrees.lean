@@ -251,7 +251,9 @@ theorem balance_profile_injective (t : ℝ) :
 /-- The window of yes-partners of `a`, namely `[t - a - ε, t - a + ε]`, misses `[0,1]`. -/
 def windowMisses (t ε a : ℝ) : Prop := t - a + ε < 0 ∨ 1 < t - a - ε
 
-/-- The profile restricted to partners in `[0,1]`. -/
+/-- The profile restricted to partners in `[0,1]`.  The restriction models a promise about the other side of the cut: a
+summary by restricted profiles is coarser and is warranted only while the promise holds, and messages justified one
+part at a time under such a promise need not suffice together (`PromiseCut.const_pair_not_adequate`). -/
 def restrictedProf (t ε a : ℝ) : Set.Icc (0 : ℝ) 1 → Prop := fun b => tol t ε a b
 
 theorem restricted_profile_no (t ε a : ℝ) (ha : windowMisses t ε a) (b : Set.Icc (0 : ℝ) 1) :

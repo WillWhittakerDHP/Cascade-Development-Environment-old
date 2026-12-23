@@ -35,7 +35,9 @@ structure DatedReport (T V : Type) where
 /-- The histories of `B` that agree with the reports of `L` whose date `time` is at most `c`.  With `time := admitted`
 these are the reports the inquiry had by `c`, with `time := observed` those of what had been observed by then; which of
 the two "warranted at `c`" means is supplied.  A question about the date `t` may be put at one time and answered by an
-attempt at another: neither need be `t` or the cut `c`, and only `t` and `c` enter the answer. -/
+attempt at another: neither need be `t` or the cut `c`, and only `t` and `c` enter the answer.  An attempt has only what
+was admitted by its own time, so with `time := admitted` the cut it reads is no later than the attempt; it may be
+earlier. -/
 def account (B : Set (T → V)) (time : DatedReport T V → T) (L : Set (DatedReport T V)) (c : T) : Set (T → V) :=
   Support.fam B (fun e h => h e.held = e.val) {e | e ∈ L ∧ time e ≤ c}
 
@@ -112,7 +114,8 @@ theorem redated_or_intervention {s t s' a c : T} (hs : s ≤ t) (ht : t < s') (h
   · obtain ⟨hp, h'⟩ := mem_account_singleton.1 hh
     exact ⟨h' hc, hp.2⟩
 
-/-- `B` may be any law that survives slowing a history down or stopping it for a while, such as `persists ∅`. -/
+/-- `B` may be any law kept by every monotone change of dates, skipping included, such as `persists ∅`; a bound on the
+rate of change is not such a law. -/
 theorem field_congr_dates {B : Set (T → V)} (hB : ∀ h ∈ B, ∀ r : T → T, Monotone r → h ∘ r ∈ B)
     (time : DatedReport T V → T) (L : Set (DatedReport T V)) {c c' t t' : T}
     (hc : ∀ e ∈ L, time e ≤ c ↔ time e ≤ c')

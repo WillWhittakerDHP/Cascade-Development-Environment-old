@@ -47,10 +47,12 @@ they rest on), imported; the probes live in `Cascade.Form.Splits.Closure.Counter
   slope `m`, a target whose *downward* slope is at most `c`, gain `h ≥ 0` and `c h < m` give a unique
   loop solution.  `monotone_route` (`c = 0`) and `small_gain_route` (Lipschitz `Λ`, linear pool) are
   corollaries; the small-gain route no longer needs a linear pool (`small_gain_nonlinear_pool`).
-* **E. `CanMatterAt` is not Halpern–Pearl actual causation.**  `pivotalUnder_reads_only_value`: it
-  depends on the actual configuration only through `x i` (and `x ∈ Γ ∩ C`).  `Redundant`: in
-  `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `CanMatterAt`, yet every witnessing contingency violates
-  HP's AC2(b) for the sub-contingency `{x₁}` (`no_hp_contingency`), and `x₀` is not but-for.
+* **E. `CanMatterAt` is not updated or modified Halpern–Pearl causation.**
+  `pivotalUnder_reads_only_value`: it depends on the actual configuration only through `x i` (and
+  `x ∈ Γ ∩ C`).  `Redundant`: in `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `CanMatterAt`, yet every
+  witnessing contingency violates the updated clause AC2(bᵘ) for the sub-contingency `{x₁}`
+  (`no_hp_contingency`), and `x₀` is not but-for.  The original definition accepts `x₀`: in the flat
+  Boolean model on the full cube it is `CanMatterAt` (`HalpernPearl.origHP_iff_canMatterAt`).
 * **F. Kernels.**  `Kernels.inv_not_aubin`: the investigator's `Inv` (∀ input ∃ response) is
   Cardaliaguet's discriminating-kernel pattern, not Aubin's invariance kernel (∀ responses).
   `Kernels.root_formed_not_viab`: without finiteness the viability kernel can be strictly smaller than
@@ -278,9 +280,11 @@ theorem not_butfor : ¬ Pivotal Γ C 0 act := by
   rintro ⟨-, -, x', -, hx', hn⟩
   exact hn (Or.inl ((hx' 1 (by decide)).symm))
 
-/-- **Every witnessing contingency fails HP's AC2(b)**: restoring the actual value of `x₂` while
-keeping the contingency on `x₁` (the sub-contingency `W' = {x₁}`) breaks `C` with `x₀` at its actual
-value.  So `x₀ = 1` is not an HP actual cause (original or updated), though it is `CanMatterAt`. -/
+/-- **Restoring `x₂` breaks every witnessing contingency**: taking the contingency's value at `x₁` and
+the actual values elsewhere gives a configuration outside `C`.  This is a statement about substituting configurations and
+encodes no Halpern–Pearl definition.  In the flat root-copy model it is the failure of the updated clause
+AC2(bᵘ) at the sub-contingency `{x₁}`, so updated HP rejects `x₀ = 1` (`Examples.IdleRoots.not_upd`);
+original HP accepts it (`Examples.IdleRoots.orig`). -/
 theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
     (hflip : Function.update w 0 false ∉ C) :
     (fun j => if j = 1 then w 1 else act j) ∉ C := by

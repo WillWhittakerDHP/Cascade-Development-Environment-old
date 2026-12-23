@@ -3,8 +3,9 @@ import CascadeMemory.Withdrawal.Records.CorrectionGrowth
 /-!
 # How many correction tables there are on two states
 
-When the step to be corrected is known the tables number 4 at the first step, 6 at a middle one and 2 at the last,
-if all four operations are available (`fixedTables_ncard`).  When any step may be named, constant operations alone give a
+When the step to be corrected is known, in a history of at least two steps, the tables number 4 at the first step, 6 at a
+middle one and 2 at the last, if all four operations are available (`fixedTables_ncard`); a history of one step has a
+single table.  When any step may be named, constant operations alone give a
 table fixed by the last operation (`ncard_tables_const`), while with `id`, `not` and the constants `C`, not empty, the
 number is `2 ^ n + C.ncard * (2 ^ n - 2)` at every length `n ≥ 2` (`ncard_tables_bool`).
 -/

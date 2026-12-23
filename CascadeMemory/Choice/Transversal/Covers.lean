@@ -1,5 +1,6 @@
 import CascadeMemory.Choice.Transversal.Basic
 import CascadeMemory.Settling.Remedies.ReportSufficiency
+import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 
 /-!
 # Least sufficient reports and least supplies of tests are covering problems
@@ -20,6 +21,14 @@ constant these are all the pairs with different answers, and if moreover `q` is 
 situations, which is minimum test collection.  The known greedy bound for set cover therefore applies: taking at each
 step a test that separates the most confused pairs still left gives a sufficient choice, when there is one, of at most
 `1 + log n` times the least size, where `n ≥ 1` is the number of pairs that `s` confuses for `q`.
+
+A joint report of the sources in `J` suffices with no readings left exactly when `J` is a sufficient choice
+(`reportSuffices_zero_iff_sufficient`).  With a price on each source, the cheapest sufficient joint report is therefore
+a least-price hitting set of the sets of sources that break the obstructions (`sufficient_iff_hits`).  Cheapness and
+refinement then come apart: for parity of two bits the reports of `x` and of `y` both suffice with one reading left
+(`Settling.Remedies.Examples.TwoSwitchParity.reportX_suffices`, `reportY_suffices`), and neither refines the other
+(`parity_reports_incomparable`), so any price making one source dearer makes the other report strictly cheapest
+without being comparable to it.
 
 The NP-completeness and the greedy bound are cited, not proved; only the reductions are proved.
 -/
@@ -66,5 +75,18 @@ theorem sufficient_isNone_iff_cover {U ι : Type} (S : ι → Set U) (B : Set ι
     · exact key _
     · exact (key _).imp fun j ⟨hj, hne⟩ => ⟨hj, Ne.symm hne⟩
     · exact absurd rfl hxx'
+
+theorem reportSuffices_zero_iff_sufficient {X Y ι O κ Q : Type} [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O)
+    (A : Set ι) (s : κ → X → Q) (J : Set κ) (Γ : Set X) :
+    ReportSuffices R t A 0 Γ (fun x (j : J) => s j x) ↔ Sufficient (mentionSome R) s J Γ := by
+  rw [sufficient_iff_cells (Settling.Obstructions.AccessWitness.empty_mem_mentionSome R)]
+  exact forall_congr' fun c => settleable_zero_iff R t A _
+
+theorem parity_reports_incomparable :
+    open Examples.TwoSwitchParity in
+    ¬ (∀ c c', t readX c = t readX c' → t readY c = t readY c') ∧
+      ¬ (∀ c c', t readY c = t readY c' → t readX c = t readX c') := by
+  simp only [Examples.TwoSwitchParity.t, Examples.TwoSwitchParity.readX, Examples.TwoSwitchParity.readY]
+  decide
 
 end Cascade.Choice.Transversal

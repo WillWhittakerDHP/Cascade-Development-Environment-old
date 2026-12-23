@@ -38,7 +38,8 @@ namespace Cascade.Inquiry.Revision.Bitemporal
 
 open Cascade.Answer
 
-/-- An entry: at valid time `vt` the value was `val`; admitted at stage `stage`. -/
+/-- An entry: at valid time `vt` the value was `val`; admitted at stage `stage`.  When that was observed is a third time,
+not recorded here (`ReportDates.DatedReport`). -/
 structure Entry where
   vt : Fin 2
   val : Bool

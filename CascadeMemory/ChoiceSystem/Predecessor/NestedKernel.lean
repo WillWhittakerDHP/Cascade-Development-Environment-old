@@ -30,7 +30,9 @@ def visit : Set S →o Set S where
   monotone' _ _ h := OrderHom.lfp.mono fun _ =>
     Set.union_subset_union_left _ (Set.inter_subset_inter_right _ ((P M).mono h))
 
-/-- The kernel of recurrent progress, `νX. μY. (G ∩ P X) ∪ P Y`. -/
+/-- The kernel of recurrent progress, `νX. μY. (G ∩ P X) ∪ P Y`.  An admitted state with a choice that only
+returns to it lies in the kernel `V` although nothing is achieved there; when every enabled choice has a
+response, `recur` keeps it only if it can reach `G`. -/
 def recur : Set S := OrderHom.gfp (visit M G)
 
 /-- The `n`-th inner stage: the visit to `G` comes within `n` states. -/

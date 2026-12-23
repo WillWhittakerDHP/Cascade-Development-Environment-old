@@ -14,8 +14,7 @@ import CascadeMemory.Reports.FaultLedger.PositionWeights
    every `d`, yet after `B` they differ at `DDD` (the exchange witness §4 needs; the card's §2
    forgetting witness `[A, C]` vs `[A', C]` is not an exchange pair).
 4. `wed_ACB_d34`: at `d = 3, 4` the Wednesday answers of `CAB` and `ACB` agree (`{false}`),
-   contrary to the docstring of `Examples.WallWetness.wed_CAB_ACB` ("changes the present answer at d
-   = 3,4,5,6").
+   although the best sets differ.
 5. `transSkip`: a delivery-grouping rule (runs computed after dropping contentless entries)
    keeps the CAB/ACB order effect but makes withdrawal equal deletion: the card's "exactly when
    the fault model groups by delivery" needs "and a contentless occurrence still breaks a group".

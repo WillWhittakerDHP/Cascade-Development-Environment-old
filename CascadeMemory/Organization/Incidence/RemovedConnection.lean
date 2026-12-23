@@ -6,8 +6,9 @@ import Cascade.Observation
 
 Parts are incident with connections.  Two arrangements can have the same parts and the same pairs of parts joined
 by some connection, hence the same reach within every number of steps, and differ in whether one part still reaches
-another once a given connection is removed.  So membership with reach does not settle that question, and which
-connection ends on which part has to be kept to answer it.  Every connection here ends on some part.
+another once a given connection is removed.  So membership with reach does not settle that question:
+something about which connections join which parts must be kept as well.  The incidence itself suffices; a coarser
+record can too, such as reach after that removal.  Every connection here ends on some part.
 -/
 
 set_option autoImplicit false

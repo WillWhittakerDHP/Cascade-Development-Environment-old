@@ -9,7 +9,9 @@ no verdict separates one whole with uncertain members from two wholes described 
 over the declared wholes, as `Cascade.Answer.Readings.Pooling.Located.AllInhabited` does, has no counterpart here.  The
 evaluator's scope check does read the declared number: `Cascade.Supplied.runFamily` declines a question that names an
 undeclared whole (`Cascade.Supplied.runFamily_outOfScope`).  So the number can decide whether a question is answered,
-not which verdict it gets.
+not which verdict it gets.  The number that names a whole in an entry does matter: that whole `3` is one whole in all
+members is declared by the shared number, and renumbering it in one member can change a verdict
+(`Cascade.Reference.MembershipVerdicts.shared_number_needed`).
 -/
 
 set_option autoImplicit false

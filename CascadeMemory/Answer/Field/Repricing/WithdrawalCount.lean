@@ -1,11 +1,18 @@
 import CascadeMemory.Answer.Field.Repricing.JointInstructions
 
 /-!
-# How many states withdrawal needs
+# A bound on the states withdrawal needs
 
-The field after withdrawing `T` compares sums of prices, and `card_signs_le` bounds the number of sign patterns that
-finitely many affine functions take on a real space of finite dimension.  So with `n` reports and `m` explanations the
-record of `withdrawals_iff` takes at most `2 ^ n * (2 * (m ^ 2 * 2 ^ n) + 1) ^ n` values, whatever the fixed costs.
+Two price lists show the same field after every withdrawal when they have the same infinite prices and, for every two
+explanations `e` and `f`, the same comparisons of `c e` and prices of reports that `e` alone rejects with `c f` and
+prices of reports that `f` alone rejects (`withdrawal_record_eq`).  This is sufficient and not necessary: two
+explanations with one answer may compare differently and leave the field as it is.
+
+`card_signs_le` bounds the number of sign patterns that finitely many affine functions take on a real space of finite
+dimension.  So with `n` reports and `m` explanations the record of `withdrawals_iff` takes at most
+`2 ^ n * (2 * (m ^ 2 * 2 ^ n) + 1) ^ n` values, whatever the fixed costs.  This is only an upper bound.  Open are a
+compact description of the classes themselves in terms of `c` and `D`, as thresholds give for overwriting or as minimal
+rejected sets might when the fixed costs are zero, and the exact number of classes.
 -/
 
 set_option autoImplicit false
@@ -118,6 +125,33 @@ theorem card_signs_le [Finite κ] [FiniteDimensional ℝ V] (f : κ → V →ᵃ
           _ = _ := by ring
 
 end Signs
+
+theorem withdrawal_record_eq {ι E α : Type*} [DecidableEq ι] (P : Repricing.Field ι E α) {w w' : ι → ℕ∞}
+    (top : ∀ i, w i = ⊤ ↔ w' i = ⊤)
+    (le : ∀ e f, ∀ A ⊆ P.D e \ P.D f, ∀ B ⊆ P.D f \ P.D e,
+      (P.c e + ∑ i ∈ A, w i ≤ P.c f + ∑ i ∈ B, w i ↔ P.c e + ∑ i ∈ A, w' i ≤ P.c f + ∑ i ∈ B, w' i))
+    (T : Finset ι) : P.F (Field.overwrite T 0 w) = P.F (Field.overwrite T 0 w') := by
+  have cost (u : ι → ℕ∞) (e f : E) : P.K (Field.overwrite T 0 u) e =
+      P.c e + ∑ i ∈ (P.D e \ P.D f) \ T, u i + ∑ i ∈ (P.D e ∩ P.D f) \ T, u i := by
+    rw [← K_pullBack, add_assoc, ← Finset.sum_union (by
+      rw [Finset.disjoint_left]; intro i; simp; tauto)]
+    simp only [Field.K, pullBack, Pi.zero_apply, Finset.sum_const_zero, add_zero]
+    congr 2; ext i; simp; tauto
+  have sumTop (S : Finset ι) : ∑ i ∈ S, w i = ⊤ ↔ ∑ i ∈ S, w' i = ⊤ := by
+    refine (WithTop.sum_eq_top (M := ℕ)).trans (Iff.trans ?_ (WithTop.sum_eq_top (M := ℕ)).symm)
+    exact exists_congr fun i => and_congr_right fun _ => top i
+  have fin (e : E) : P.K (Field.overwrite T 0 w) e < ⊤ ↔ P.K (Field.overwrite T 0 w') e < ⊤ := by
+    rw [cost w e e, cost w' e e]
+    simp only [lt_top_iff_ne_top, ne_eq, ENat.add_eq_top, sumTop]
+  have cmp (e f : E) : P.K (Field.overwrite T 0 w) e ≤ P.K (Field.overwrite T 0 w) f ↔
+      P.K (Field.overwrite T 0 w') e ≤ P.K (Field.overwrite T 0 w') f := by
+    rw [cost w e f, cost w f e, cost w' e f, cost w' f e, inter_comm (P.D f)]
+    by_cases h : ∑ i ∈ (P.D e ∩ P.D f) \ T, w i = ⊤
+    · rw [h, (sumTop _).1 h]; simp
+    · exact (WithTop.add_le_add_iff_right h).trans <| (le e f _ sdiff_subset _ sdiff_subset).trans
+        (WithTop.add_le_add_iff_right (mt (sumTop _).2 h)).symm
+  ext y
+  exact exists_congr fun e => and_congr_right fun _ => and_congr (fin e) (forall_congr' fun f => cmp e f)
 
 theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype ι] [Fintype E] (P : Repricing.Field ι E α) :
     (Set.range fun (w : ι → ℕ∞) (T : Finset ι) => P.F (Field.overwrite T 0 w)).ncard ≤

@@ -5,8 +5,11 @@ import CascadeMemory.Withdrawal.Records.CorrectionTables
 
 Over finitely many states, suppose two histories of one length can stand in the same place, each returning to the state
 before it and leaving the composite from there on unchanged, and give different correction tables there.  Then the tables
-grow exponentially in number, so a record that answers every correction needs memory linear in the length
-(`two_pow_le_tables`).  If no two such histories exist the number of tables is polynomial, so logarithmic memory suffices
+grow exponentially in number along the lengths `|x| + k * |u| + |z|`, so a record that answers every correction needs
+memory linear in the length at these (`TwoLoops.two_pow_le_tables`), and the greatest number over the lengths up to `n`
+grows exponentially in `n`.  At other lengths the number may stay bounded: on pairs of bits from `(false, false)`, with
+operations `(m, d) ↦ (!m, d)` and `(m, d) ↦ (!m, !d)` and answer `!m && d`, there is one table at every odd length.  If no
+two such histories exist the number of tables is polynomial at every length, so logarithmic memory suffices
 (`tables_le_pow`).
 -/
 

@@ -1,15 +1,20 @@
 import CascadeMemory.Histories.Edits.EditTargets
-import CascadeMemory.Withdrawal.Core
+import CascadeMemory.Withdrawal.EarlierCommunications
 
 /-!
 # Replies that were only apparently warranted
 
-A communication is a reply at a position of a history, made on the entries that then stood.  When some entries are
-later found to have been invalid from the start, a reply was only apparently warranted if it was warranted by the
-entries of its time and not by those without the invalid ones; equivalently, if every least set of entries that
-warranted it contains an invalid one (`onlyApparentlyWarranted_iff`).  For one invalid entry `e` these are the replies
-that depended on `e`.  They can be found from the history before each reply, whatever came later
-(`onlyApparentlyWarranted_append`).
+A reply at a position of a history is a communication in the sense of `Withdrawal.EarlierCommunications`: it claims that
+the actual situation is one where the reply is right, on the asserted entries that then stood.  Suppose that the
+assertions of some entries `W` are later held to have been invalid from the start.  The reply was only apparently
+warranted if taking `W` out of the asserted entries of its time undoes that claim (`Withdrawal.undone`).  Equivalently,
+it was warranted and every least set of asserted entries that warranted it meets `W` (`onlyApparentlyWarranted_iff`).
+For one entry `e` these are the replies that depended on the assertion of `e`.  They can be found from the history before
+each reply, whatever came later (`onlyApparentlyWarranted_append`).
+
+Only assertions are taken out.  An entry of `W` that the remaining assertions still justify stays in, and an entry that
+was only inferred is not among the asserted ones, so putting it in `W` changes nothing.  An invalid inference or law is
+therefore not reached in this way.
 -/
 
 set_option autoImplicit false
@@ -20,28 +25,27 @@ open Withdrawal
 
 variable {M E C A : Type} [DecidableEq E]
 
-/-- The sets of asserted entries that would warrant the reply `a`, with contents and laws as in `s`. -/
-def Warranting (S : Setup M E) (R : M → A → Prop) (s : St M E C) (a : A) : Set (Set E) :=
-  {D | ∀ m ∈ Support.fam S.base (Edits.cond s) {t | In S D t}, R m a}
-
-/-- The reply at `k` was in error at the time: warranted then, but not without the entries `W`, which are now held to
-have been invalid from the start.  An entry withdrawn for another reason, such as a change of the subject, does not
-belong in `W`, and the history does not record the reason.  A reply that is warranted without `W`, and is not warranted
-by the present state (`Q2reread`), was warranted then and the grounds have changed since.  The history does not record
-who received a reply either: the consumers reached are those who hold one of these replies.  Whether they must be told
-is a matter of policy.  A performed choice of test is judged in the same way when it is recorded as a reply, with `R`
-saying where that choice is right, and so is each later choice at its own position: if it was warranted only through
-entries that were invalid it was in error at the time, and otherwise it was warranted then and may not be now
-(`Q2reread`).  The reading it led to is another entry, which keeps its condition. -/
+/-- The reply at `k` was in error at the time: warranted then, but not without the assertions of the entries `W`,
+which are now held to have been invalid from the start.  An entry of `W` that the other assertions justify stays in,
+and one that was only inferred makes no difference in `W`.  An entry withdrawn for another reason, such as a change of
+the subject, does not belong in `W`, and the history does not record the reason.  A reply that is warranted without
+`W`, and is not warranted by the present state (`Q2reread`), was warranted then and the grounds have changed since.
+The history does not record who received a reply either: the consumers reached are those who hold one of these
+replies.  Whether they must be told is a matter of policy.  A performed choice of test is judged in the same way when
+it is recorded as a reply, with `R` saying where that choice is right, and so is each later choice at its own
+position: if it was warranted by the state then (`Q2`), it was in error at the time when that was only through invalid
+assertions, and otherwise it was warranted then and may not be now (`Q2reread`).  A choice for which `Q2` fails was
+not warranted even then, which is a third case.  The reading it led to is another entry, which keeps its condition.
+-/
 def OnlyApparentlyWarranted (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h : History M E C A) (k : ℕ)
     (W : Set E) : Prop :=
-  Q2 S pol R h k ∧ ∃ a, Q1 h k = some a ∧ env (run S pol (h.take k)) \ W ∉ Warranting S R (run S pol (h.take k)) a
+  ∃ a, Q1 h k = some a ∧ {m | R m a} ∈ undone S.base (Edits.cond (run S pol (h.take k))) (fun D => {t | In S D t})
+    (fun i => env (run S pol (h.take i))) ⟨k, {{m | R m a}}⟩ W
 
 theorem onlyApparentlyWarranted_append (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop)
     (h more : History M E C A) {k : ℕ} (hk : k < h.length) (W : Set E) :
     OnlyApparentlyWarranted S pol R (h ++ more) k W ↔ OnlyApparentlyWarranted S pol R h k W := by
-  simp only [OnlyApparentlyWarranted, Q2_append_lt S pol R h more hk, Q1_append_lt h more hk,
-    List.take_append_of_le_length hk.le]
+  simp only [OnlyApparentlyWarranted, undone, Q1_append_lt h more hk, List.take_append_of_le_length hk.le]
 
 theorem env_run_finite (S : Setup M E) (pol : Edits.Policy E C) (h : History M E C A) : (env (run S pol h)).Finite := by
   induction h using List.reverseRecOn with
@@ -59,11 +63,12 @@ theorem onlyApparentlyWarranted_iff (S : Setup M E) (pol : Edits.Policy E C) (R 
     {k : ℕ} {a : A} (ha : Q1 h k = some a) (W : Set E) :
     let s := run S pol (h.take k)
     OnlyApparentlyWarranted S pol R h k W ↔
-      Warranted S R s a ∧ ∀ G ∈ Grounds (Warranting S R s a) (env s), (G ∩ W).Nonempty := by
+      Warranted S R s a ∧
+        ∀ G ∈ Grounds (WarrantingSets S.base (Edits.cond s) (fun D => {t | In S D t}) {m | R m a}) (env s),
+          (G ∩ W).Nonempty := by
   intro s
-  have hU : IsUpperSet (Warranting S R s a) := fun _ _ h hD m hm =>
-    hD m (Support.fam_anti (fun _ ht => in_mono h ht) hm)
-  rw [← dies_iff hU (minComplete_of_finite _ (env_run_finite S pol _))]
-  simp [OnlyApparentlyWarranted, Q2, ha, s]
+  simp only [OnlyApparentlyWarranted, ha, Option.some.injEq, exists_eq_left']
+  rw [mem_undone_iff (fun _ _ h _ => in_mono h) (minComplete_of_finite _ (env_run_finite S pol _))]
+  exact and_iff_right rfl
 
 end Cascade.Histories.Edits

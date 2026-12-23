@@ -6,8 +6,9 @@ import CascadeMemory.Form.LeafClaim.PortionFormulas
 
 The reading "some leaf of `x` has `a`", over all features and scopes, does not determine co-occurrence on one leaf,
 laws on each leaf, counts or connections.  In a presentation with a completion, a named part without a feature
-settles that the whole lacks it exactly when every holder below the whole lies below that part.  Of the laws on single portions, an implication lets one
-permitted portion stand for any finite list, and an exclusion of two separately possible features does not.
+settles that the whole lacks it exactly when every holder below the whole lies below that part.  Of the laws on single
+portions, an implication lets one permitted portion stand for any finite list as to which features occur, and an
+exclusion of two separately possible features does not.
 -/
 
 set_option autoImplicit false
@@ -67,8 +68,9 @@ theorem support_not_determines :
     exact hne ((List.mem_singleton.1 hl).trans (List.mem_singleton.1 hm).symm)
   · exact fun h => absurd ((OneHolder.P.ansB_iff Gr_completes _ _ _).2 h) (by decide)
 
-/-- In a presentation with a completion: where `c` lacks `a`, the whole `x` can always lack it too, and it must exactly when each holder below `x` lies
-below `c`.  Otherwise "some leaf of `x` has `a`" and its denial "every leaf of `x` lacks `a`" are both open. -/
+/-- In a presentation with a completion: where `c` lacks `a`, the whole `x` can always lack it too, and it must exactly
+when each holder below `x` lies below `c`.  Closing `x` so that every remaining holder below it lies below `c` settles
+both readings.  Otherwise "some leaf of `x` has `a`" and its denial "every leaf of `x` lacks `a`" are both open. -/
 theorem named_part_settles_iff {F : Type*} {P : Pres} (hP : ∃ G, P.Completes G) (a : F) (x c : Nat) :
     (∃ G w, P.Completes G ∧ ¬ Support P G w a c ∧ ¬ Support P G w a x) ∧
     ((∀ G w, P.Completes G → ¬ Support P G w a c → ¬ Support P G w a x) ↔

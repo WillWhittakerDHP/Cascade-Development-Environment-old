@@ -252,8 +252,8 @@ theorem rankSeq_append (l : List (RankedRuns.Report W n)) (ρ : RankedRuns.Repor
   simp [rankSeq, add_assoc]
 
 /-- **Order of receipt is irrelevant**: permuted arrival lists give the same ranking. This holds by construction,
-since no penalty depends on what arrived before; an order effect needs penalties that do. So it records a choice
-about the prices and says nothing about change against error. -/
+since no penalty depends on the arrival order; an order effect needs prices that do, as in `rankRec`. So it records
+a choice about the prices and says nothing about change against error. -/
 theorem rankSeq_perm {l l' : List (RankedRuns.Report W n)} (hl : l.Perm l') : rankSeq c l = rankSeq c l' := by
   funext h; simp only [rankSeq]; rw [(hl.map _).sum_eq]
 

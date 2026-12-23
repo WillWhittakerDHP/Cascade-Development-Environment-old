@@ -18,6 +18,9 @@ In that setting an at-most-`k` law that removes an answer is, given the per-bear
 (`atMost_absorbed`).  Likewise a separable law joined to an at-most-one law is separable if it forces some bearer into the
 class (`separable_atMostOne`), as in both instances of `JoinWithLaws` where at-most-one changes the field.  Other coupling
 laws can remove an answer without being so (`Examples.effective_not_absorbed`).
+
+Idleness is relative to the question asked: the at-most-one law that is idle for the landing (`Join.amo_idle`) decides, over
+the same family, whether portion `3` is in the class (`amo_settles_other_question`).
 -/
 
 set_option autoImplicit false
@@ -123,6 +126,23 @@ example : Separable coupled := separable_atMostOne sepL_iff (b := 3) fun _ h => 
 example : Separable fun c : Classif (Fin 3) Unit Unit => c () 2 () ∧ AtMostOneLaw () () c :=
   separable_atMostOne (A := fun b => {s | b = 2 → () ∈ s ()}) (b := 2)
     (fun c => ⟨fun h b hb => by subst hb; exact h, fun h => h 2 rfl⟩) fun _ h => h rfl
+
+open _root_.Organization.Integrated _root_.Organization.IntegratedLaws in
+theorem amo_settles_other_question :
+    Field (famL [perspLaw, interiorLaw, crossLaw]) (·.inS 3) = univ ∧
+      Field (famL [amoS, perspLaw, interiorLaw, crossLaw]) (·.inS 3) = {false} := by
+  have hs := famL_cons_sub _ _ sOnly_mem
+  refine ⟨eq_univ_of_forall fun b => ?_, Subset.antisymm ?_ ?_⟩
+  · cases b
+    exacts [⟨sOnly, hs, rfl⟩, ⟨base, famL_all ▸ base_mem, rfl⟩]
+  · rintro _ ⟨s, hs, rfl⟩
+    have hl : s.land = 1 := amo_idle.subset ⟨s, hs, rfl⟩
+    obtain ⟨-, ⟨-, hc⟩, ho, h⟩ := hs
+    refine Bool.eq_false_iff.2 fun h3 => ?_
+    have hS : s.inS s.land = true := hc ▸ ho
+    exact absurd (mem_adm_none.1 h amoS (by simp) 1 3 (hl ▸ hS) h3) (by decide)
+  · rintro _ rfl
+    exact ⟨sOnly, sOnly_mem, rfl⟩
 
 end Laws
 

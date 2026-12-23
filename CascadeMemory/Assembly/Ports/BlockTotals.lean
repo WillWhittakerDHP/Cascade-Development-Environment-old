@@ -11,8 +11,10 @@ not increase.  On it the drop of one segment in a block of two or more takes eve
 (`linear_constant_path_iff`).
 
 If the value at each node is known only to lie between `lo` and `hi`, `block_totals_iff` gives the joint set of the
-block totals, whose neighbours share a reading, and `segment_drop_interval_iff` the range of one drop in a
-block of two or more segments.
+block totals of drops of either sign, whose neighbours share a reading.  For nonnegative drops the joint set is given by
+the same inequalities together with `0 ≤ T k` for every block.  `segment_drop_interval_iff` gives the range of one
+nonnegative drop in a block of two or more segments.  In a block of one segment the drop is the block's total, so it is
+also at least `lo k.castSucc - hi k.succ`.
 -/
 
 set_option autoImplicit false

@@ -18,7 +18,10 @@ open MeasureTheory ProbabilityTheory Filter Finset
 
 variable {α β : Type*} [Fintype α] [Fintype β]
 
-/-- The product of the two marginal laws of `p`. -/
+/-- The product of the two marginal laws of `p`: the law of the two records if they come from separate courses,
+independently.  The evidence for one course at a record `z` is the ratio `p z / separate p z`, by which the odds of one
+course are multiplied.  It is evidence only relative to `p` and to this model of separate courses, both supplied.  No
+record possible under `p` is excluded by separate courses (`separate_pos`), so the records alone never rule them out. -/
 def separate (p : α × β → ℝ) (z : α × β) : ℝ := (∑ b, p (z.1, b)) * ∑ a, p (a, z.2)
 
 theorem separate_pos {p : α × β → ℝ} (h0 : ∀ z, 0 ≤ p z) {z : α × β} (hz : 0 < p z) : 0 < separate p z :=

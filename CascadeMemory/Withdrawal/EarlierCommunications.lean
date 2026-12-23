@@ -12,9 +12,10 @@ exactly when `g` lies in every support then held (`mem_undone_premise_iff`, `mem
 differ: a report that carries two premises can lie in every support when neither premise does (`report_undoes_more`).
 
 The test is on the stock of that moment. Whether a claim is warranted now, by grounds admitted since, is the same
-question about the present stock. Two questions stay open: what else has to be asked once an excluded answer is
-possible again, and what standing a communication keeps beyond having been warranted, or only apparently warranted,
-when it was made.
+question about the present stock. For replies in an edit history, a reply was only apparently warranted when taking out
+the assertions now held invalid undoes its claim (`Histories.Edits.OnlyApparentlyWarranted`). Two questions stay open:
+what else has to be asked once an excluded answer is possible again, and what standing a communication keeps beyond
+having been warranted, or only apparently warranted, when it was made.
 -/
 
 set_option autoImplicit false

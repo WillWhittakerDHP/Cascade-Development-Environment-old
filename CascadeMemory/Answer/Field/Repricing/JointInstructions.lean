@@ -3,12 +3,13 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 /-!
 # Instructions that write several reports together
 
-Each instruction writes a whole block of reports, by prices each report is allowed to take.  The blocks may overlap.  Two
-price lists show the same field after every sequence of instructions exactly when their fields agree now and after every
-single writing, by allowed prices, of a union of finitely many blocks.  With all prices allowed these are overlapping joint instructions; with price
-0 alone, blocks withdrawn with their source; and with one report to a block and price 0, `withdrawals_iff`: the record is
-the field as a function of the sets that contain what is already withdrawn.  With finitely many reports and explanations
-it takes finitely many values, whatever the prices.  `pullBack` carries the comparison of costs back through a revision.
+Each instruction writes a whole block of reports, by prices each report is allowed to take.  The blocks may overlap.
+Two price lists show the same field after every sequence of instructions exactly when their fields agree now and after
+every single writing, by allowed prices, of a union of finitely many blocks.  With all prices allowed these are
+overlapping joint instructions; with price 0 alone, blocks withdrawn with their source; and with one report to a block
+and price 0, `withdrawals_iff`: the record is the field as a function of the sets that contain what is already
+withdrawn.  With finitely many reports and explanations it takes finitely many values, whatever the prices.  `pullBack`
+carries the comparison of costs back through a revision.
 -/
 
 set_option autoImplicit false

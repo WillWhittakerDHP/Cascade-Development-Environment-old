@@ -8,9 +8,10 @@ family under a correspondence `C₂`; compatibility `K` is with the unknown fine
 available, so what can be compared are the assembled families of all fine families with that record.  A coarse pair is
 in some of them iff it is in the one of the largest fine family with the record (`possible_iff`), and in all of them iff
 the record cannot be made up without a fine part that supports the pair (`certain_iff`).  If each fine part has at most
-one coarse value, as for a map or a partial map, the latter says that every fine part over the recorded value supports
-the pair (`certain_iff_of_functional`).  So the record settles the assembled family iff each recorded value that some
-part over it supports with `x'` is supported by all of them.
+one coarse value, as for a map or a partial map, and each recorded value has a fine part over it, the latter says that
+the coarse outside value is recorded and every fine part over it supports the pair (`certain_iff_of_functional`).  Such
+a record then settles the assembled family iff each pair with a recorded value that one part over the value supports is
+supported by all of them.
 -/
 
 set_option autoImplicit false

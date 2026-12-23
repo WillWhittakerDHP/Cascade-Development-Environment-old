@@ -8,7 +8,8 @@ For a downward-closed issue the witness size is the worst-case size of the least
 complexity of the indicator of not resolving.  For a graph, write a state by the vertices outside it: an independent set
 `X` is then a false point of the disjunction over the edges `jk` of `x_j ∧ x_k`, and over finitely many vertices the
 0-certificate complexity of this formula is the largest size of a minimal vertex cover.  Deciding whether that is at
-least `k` is known to be NP-complete; this is not proved here.
+least `k` is known to be NP-complete.  A true point has a 1-certificate of two vertices, the ends of an edge, so for `k`
+at least 3 the same holds for the larger of the 0- and 1-certificate complexities.  Neither hardness is proved here.
 -/
 
 set_option autoImplicit false

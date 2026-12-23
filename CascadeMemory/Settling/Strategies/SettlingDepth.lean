@@ -23,7 +23,8 @@ Relative to `Γ`, `A` and an allowance `b`, a line of inquiry is settled when th
 it is at most `b`.  When `A` is finite and there is a response, the depth is `⊤` iff `Γ` contains an A-obstruction, which
 certifies the limit (`settleable_iff_no_obstruction`); the inquiry then needs other access, a smaller family or a coarser
 demand.  With infinite `A` the depth can be `⊤` with no obstruction (`Limits.InfiniteFamily`), and a search that has
-established none of these has ended without a certificate. -/
+established none of these has ended without a certificate.  The tests here are exact and leave case and access alone; for
+access that readings change see `Remedies.not_settleableFrom_iff`, for noisy tests `exists_error_le_iff`. -/
 noncomputable def depth (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : ℕ∞ :=
   ⨅ (n : ℕ) (_ : Settleable R t A n Γ), (n : ℕ∞)
 

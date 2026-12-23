@@ -7,8 +7,9 @@ import CascadeMemory.DutyAssignment.Services.VerdictClassifier
 
 The lost call `(m, s, r, d) = (1, 1, 0, 0)` under four readings of the step from sending to receipt; the limit of the
 channel's duty `s → r`, which clears the intended nights and faults a success; and a connection that was never
-installed, whose missing duty is on the configuration and not on the channel.  Where receipt is not observed, the
-pump's duty can be undetermined in each of the three ways of `undetermined_iff_field`.
+installed, whose missing duty is on the configuration and not on the channel.  The pump's duty can be
+undetermined in each of the three ways of `undetermined_iff_field`, according to whether the evidence leaves open
+receipt, delivery or both.
 -/
 
 set_option autoImplicit false

@@ -30,7 +30,9 @@ question (`Cascade.Observation.Recovery.Exactness.refines_fut`, a Nerode-type mi
 **2. Summed uncertainty: the cost-to-arrive is the retained object.**  With per-step costs, the
 minimum cost of reaching a condition obeys the dynamic-programming recursion
 (`costToArrive_eq_iInf`).  Its strict sublevel set is exactly the set of conditions reachable
-within a strict budget (`strict_budget_iff`); a non-strict budget needs attainment of the infimum
+within a strict budget (`strict_budget_iff`).  These sets for all budgets up to `∞` together determine
+the cost-to-arrive, by `eq_of_forall_gt_iff` at each condition and with no attainment assumed; the set
+for one budget does not.  A non-strict budget needs attainment of the infimum
 (the critic's `nonstrict_budget_fails` and `nonstrict_budget_iff_of_finite`).  The set-membership
 recursion is its `0/∞` shadow (`indicator_strict_sublevel_eq_filt`, reusing A06's
 `consistent_eq_filt` by proof term).  This is an abstract dynamic-programming analogue of

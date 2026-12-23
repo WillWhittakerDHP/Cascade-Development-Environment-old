@@ -9,7 +9,12 @@ The exact conditions for `listed`; the value `unclassifiedAlong` is returned onl
 always conservative for listing stability, and at the root it over-marks, since `listed` there asks for a class of every
 existing perspective, and one class of any of them already fixes the root atom (`root_placed_of_listed`,
 `constituent_completion_iff`); an unlisted candidate can turn *no* into *yes*.
-A negative at a class has one of four kinds, and a bearer put in two exclusive classes gives no negative at all.
+In one classification a negative at a class has one of four kinds (`negative_kinds`), and a bearer put in two exclusive
+classes gives no negative at all.  The kinds are not an account of the negatives of a record.  `EntryRecord.spec`, in
+`DecidedEntries.lean`, reads a record under one observation condition and makes every entry other than *yes* a
+non-membership, so an open or conflicting entry falls under the four kinds like a *no*, and so does a *no* that holds under
+that condition only.  The record keeps them apart: `EntryRecord.entriesRead` and `EntryRecord.listed_iff` name the open and
+the conflicting entries, and each entry is indexed by its condition.
 -/
 
 set_option autoImplicit false
@@ -124,8 +129,8 @@ theorem conflicting_classes {b k₁ k₂ : Nat} (hb : b ∈ S.bs) (h₁ : k₁ <
     simp [fsemA, Tm.eval, ref0 hA Nat.one_pos rfl, a₁, a₂] at this
   simp [semanticAnswerA, possSemA, Input.toA, h, Verdict.ofPoss]
 
-/-- A negative at class `k` has exactly one of four kinds: the bearer is unlisted; listed in no class; in some class but
-none of `k`'s perspective; in another class of that perspective. -/
+/-- In the one classification `S`, a negative at class `k` has exactly one of four kinds: the bearer is
+unlisted; listed in no class; in some class but none of `k`'s perspective; in another class of that perspective. -/
 theorem negative_kinds {k : Nat} (hk : k < S.K) (b : Nat) :
     ¬ S.org.atoms.constituent (1 + S.np + k) b ↔ ∃! i : Fin 4,
       ![b ∉ S.bs,

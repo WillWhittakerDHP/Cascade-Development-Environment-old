@@ -242,7 +242,9 @@ theorem finIssue_Obs_eq_not_rfut :
 
 /-! ### k-witnessed issues: small obstructions suffice -/
 
-/-- Every family all of whose parts of size `≤ k` resolve, resolves. -/
+/-- Every family all of whose parts of size `≤ k` resolve, resolves.  This is
+`Issues.ObstructionBreaking.KWitnessed k I`, with the same body and the arguments exchanged; so level 2, together with
+the empty state resolving, is `PairwiseWitnessed I` (`Issues.ObstructionBreaking.pairwiseWitnessed_iff_kWitnessed_two`). -/
 def KWitnessed (I : Issue W) (k : ℕ) : Prop :=
   ∀ Γ : Set W, (∀ T ⊆ Γ, T.encard ≤ k → T ∈ I) → Γ ∈ I
 

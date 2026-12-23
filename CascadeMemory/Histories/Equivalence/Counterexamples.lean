@@ -198,7 +198,8 @@ def cases2 (rel : ℕ → ℕ → Prop) : Set Examples.Corroboration.Hist :=
   {h | ∃ a b, a ∈ h ∧ a ≤ 2 ∧ b ∈ h ∧ 1 ≤ b ∧ b ≤ 3 ∧ rel a b ∧ ∀ t ∈ h, t ≤ 3 → t = b}
 
 /-- **With source-local coverage the alignment is forced by content**: unsupplied alignment already
-gives one leak, and "different occurrences" is inconsistent. -/
+gives one leak, and "different occurrences" is inconsistent.  Coverage does not force alignment in general: this uses
+that source 1's window lies in the covered interval and that no two leaks are simultaneous (`coverage_forces_iff`). -/
 theorem own_coverage_forces_alignment :
     Field (cases2 (fun _ _ => True)) Examples.Corroboration.count = {1} ∧ cases2 (· ≠ ·) = ∅ := by
   constructor

@@ -4,11 +4,13 @@ import CascadeMemory.Withdrawal.Records.BooleanCorrections
 # Which operations make correction tables multiply
 
 On two states, with every step open to correction, the tables multiply exponentially, so that a record needs memory
-linear in the length, exactly when `id` and `not` are both available (`twoLoops_bool_iff` with
-`TwoLoops.two_pow_le_tables` and `tables_le_pow`).  Their number is bounded exactly when there is at most one
-operation, or all are constant, or all fix the start state (`tables_bool_bounded_iff`).  So `not` with a constant
-generates a permutation and still needs only logarithmic memory; and on three states two operations whose composites
-contain no group but the trivial one can need linear memory (`aperiodic_twoLoops`).
+linear in the length, exactly when `id` and `not` are both available (`twoLoops_bool_iff`).  Then there are at least
+`2 ^ (n - 1)` at every length `n ≥ 1`: `ncard_tables_flags` counts them for `id` and `not` alone, and
+`ncard_tables_bool` with constants as well, at `n ≥ 2`.  Otherwise there are at most `4 * n + 1` at length `n`
+(`ncard_tables_bool_le`).  Their number is bounded exactly when there is at most one operation, or all are constant, or
+all fix the start state (`tables_bool_bounded_iff`).  So `not` with a constant generates a permutation and still needs
+only logarithmic memory; and on three states two operations whose composites contain no group but the trivial one can
+need linear memory (`aperiodic_twoLoops`).
 -/
 
 set_option autoImplicit false
@@ -87,6 +89,49 @@ theorem twoLoops_bool_iff : (∃ x u v z, TwoLoops ops id q x u v z) ↔ id ∈ 
       by funext b; simp [run], fun e => ?_⟩
     have := congrFun (List.cons.inj e).1 ⟨id, h⟩
     simp [run] at this
+
+private theorem last_const {p : Bool → Bool} (hp : ∀ f ∈ ops, f = p ∨ ∃ a, f = Function.const _ a)
+    (h : List (Bool → Bool)) (ho : ∀ f ∈ h, f ∈ ops) :
+    h = List.replicate h.length p ∨ ∃ l a m, h = l ++ Function.const _ a :: List.replicate m p := by
+  induction h with
+  | nil => exact .inl rfl
+  | cons f h ih =>
+    rw [List.forall_mem_cons] at ho
+    obtain e | ⟨l, a, m, e⟩ := ih ho.2
+    · obtain rfl | ⟨a, rfl⟩ := hp f ho.1
+      · exact .inl (by rw [List.length_cons, List.replicate_succ, ← e])
+      · exact .inr ⟨[], a, h.length, by rw [← e]; rfl⟩
+    · exact .inr ⟨f :: l, a, m, by rw [e]; rfl⟩
+
+theorem ncard_tables_bool_le (hn : ¬ (id ∈ ops ∧ not ∈ ops)) (n : ℕ) :
+    (correctionTable ops id q '' {h | h.length = n ∧ ∀ f ∈ h, f ∈ ops}).ncard ≤ 4 * n + 1 := by
+  obtain ⟨p, hp⟩ : ∃ p, ∀ f ∈ ops, f = p ∨ ∃ a, f = Function.const _ a := by
+    by_cases h : id ∈ ops
+    · refine ⟨id, fun f hf => ?_⟩
+      obtain rfl | rfl | h' := cases_bool f
+      exacts [.inl rfl, (hn ⟨h, hf⟩).elim, .inr h']
+    · refine ⟨not, fun f hf => ?_⟩
+      obtain rfl | rfl | h' := cases_bool f
+      exacts [(h hf).elim, .inl rfl, .inr h']
+  let G : Option (Fin n × Bool × Bool) → List (ops → Bool)
+    | none => correctionTable ops id q (List.replicate n p)
+    | some (j, s, a) => List.replicate j (fun _ => run (List.replicate (n - 1 - j) p) a) ++
+        correctionTable ops id s (Function.const _ a :: List.replicate (n - 1 - j) p)
+  have hG : correctionTable ops id q '' {h | h.length = n ∧ ∀ f ∈ h, f ∈ ops} ⊆ Set.range G := by
+    rintro _ ⟨h, ⟨rfl, ho⟩, rfl⟩
+    obtain e | ⟨l, a, m, rfl⟩ := last_const hp h ho
+    · exact ⟨none, congrArg (correctionTable ops id q) e.symm⟩
+    · refine ⟨some (⟨l.length, by simp⟩, run l q, a), ?_⟩
+      have hm : (l ++ Function.const _ a :: List.replicate m p).length - 1 - l.length = m := by simp
+      simp only [G, hm, correctionTable_append]
+      refine congrArg (· ++ _) (List.eq_replicate_iff.2 ⟨by simp [correctionTable], fun x hx => ?_⟩).symm
+      obtain ⟨k, -, rfl⟩ := List.mem_map.1 hx
+      rfl
+  refine (Set.ncard_le_ncard hG (Set.finite_range G)).trans ?_
+  rw [← Nat.card_coe_set_eq]
+  refine (Finite.card_range_le G).trans_eq ?_
+  simp [Nat.card_eq_fintype_card]
+  omega
 
 private theorem le_ncard {w p : Bool → Bool} {a s : Bool} (hw : w ∈ ops) (hp : p ∈ ops) (ha : Function.const _ a ∈ ops)
     (hi : p.Injective) (hs : ∀ i, run (List.replicate (i + 1) w) q = s) (hne : p s ≠ a) (m : ℕ) :

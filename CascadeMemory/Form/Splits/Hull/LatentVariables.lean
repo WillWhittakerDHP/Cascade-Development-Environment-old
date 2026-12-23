@@ -6,14 +6,17 @@ import Mathlib.Basic.Rel
 
 `relLocal_iff` tests whether laws that each read one window carve `D` out of `Γ`.  The same test holds
 for any stock of permitted laws that may be imposed together (`exists_laws_iff`), so restricted authority or
-physical limits only change the stock.
+physical limits only change the stock.  On trajectories, with a coordinate for each variable and time, so does a causality
+condition on each law by itself.  A condition on the laws jointly, such as that a controller enforcing them exists
+whatever the plant does, is not covered and needs further supply.
 
 Now let the laws act on latent variables `c`, and let `(c, w) ∈ R` say that `c` permits the outcome `w`. A
-set `K` of latent values then yields the outcomes `R.image K`. With no restriction on `K`, `gc_image_core`
-makes `R.core D` the greatest candidate: some `K` yields exactly `D` iff `R.core D` does, and every such `K`
-lies in it (`GaloisConnection.exists_eq_l`, `GaloisConnection.le_u`). If `K` must be a product of conditions
-on separate latent variables, a specification can be implementable with no greatest implementing `K`
-(`no_greatest_product`), while the hull test on complete assignments fails (`hull_test_fails`).
+set `K` of latent values then yields the outcomes `R.image K`. With no restriction on `K`, Mathlib's
+`SetRel.image_core_gc` makes `R.core D` the greatest candidate: some `K` yields exactly `D` iff `R.core D`
+does, and every such `K` lies in it (`GaloisConnection.exists_eq_l`, `GaloisConnection.le_u`). If `K` must
+be a product of conditions on separate latent variables, a specification can be implementable with no
+greatest implementing `K` (`no_greatest_product`), while the hull test on complete assignments fails
+(`hull_test_fails`).
 -/
 
 set_option autoImplicit false
@@ -26,9 +29,6 @@ theorem exists_laws_iff {α : Type*} (Γ D : Set α) (𝓐 : Set (Set α)) :
   rintro ⟨S, hS, rfl⟩
   refine Set.Subset.antisymm (Set.inter_subset_inter_right _ (Set.sInter_subset_sInter fun E hE =>
     ⟨hS hE, Set.inter_subset_right.trans (Set.sInter_subset_of_mem hE)⟩)) fun x hx => ⟨hx.1, fun E hE => hE.2 hx⟩
-
-theorem gc_image_core {α β : Type*} (R : SetRel α β) : GaloisConnection R.image R.core := fun _ _ =>
-  ⟨fun h c hc _ hw => h ⟨c, hc, hw⟩, fun h _ ⟨_, hc, hw⟩ => h hc hw⟩
 
 namespace Examples.LatentParity
 

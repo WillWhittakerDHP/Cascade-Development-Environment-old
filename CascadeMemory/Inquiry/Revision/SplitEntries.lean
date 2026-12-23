@@ -3,13 +3,14 @@ import CascadeMemory.Inquiry.Revision.SupplierDependence
 /-!
 # Splitting an entry into an observation and an identification
 
-An entry that says something of a thing identified by another source can be split into two that together say the same:
-an observation that rests on nothing, and an identification that rests on whatever the entry rested on.  The cases may
-be refined, so that the observation has a designation of its own.  While the entry stands, or once it is itself
-withdrawn, the split and the whole entry leave the same cases.  When only something it rests on is withdrawn, they do
-so exactly when every remaining case is compatible with the observation (`split_withdraw_iff`).  An observation with
-its own designation passes this test in the example of borrowed testimony; one that shares the borrowed designation
-fails it, since it brings the identification back (`BorrowedIdentification.split_testimony`).
+An entry that says something of a thing identified by another source can be split into two that together say the
+same: an observation that rests on nothing, and an identification that rests on whatever the entry rested on.  Where
+grounds are listed with their producers, these are two grounds with different producers: the witness and the
+lender.  The cases may be refined, so that the observation has a designation of its own.  While the entry stands, or
+once it is itself withdrawn, the split and the whole entry leave the same cases.  When only something it rests on is
+withdrawn, they do so exactly when every remaining case is compatible with the observation (`split_withdraw_iff`).
+An observation with its own designation passes this test in the example of borrowed testimony; one that shares the
+borrowed designation fails it, since it brings the identification back (`BorrowedIdentification.split_testimony`).
 -/
 
 set_option autoImplicit false

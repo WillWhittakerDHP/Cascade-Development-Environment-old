@@ -33,8 +33,10 @@ mode `m` and part `p`, a Boolean reading of `p`'s value ("as intended for `m`").
 
 Will's reduction is sound and always available, and it relocates rather than removes the whole-level
 content: what remains is a whole-level coordinate — the mode — whose minimal size measures how far the
-whole criterion is from being determined by its parts separately.  The mode is state attributed to
-the *whole organization*, not to any part.  For conjunctive criteria ("everything as intended") the
+whole criterion is from being determined by its parts separately.  The mode is shared by all the parts
+of one accepting witness; it is not thereby a state coordinate of the subject.  The number of modes
+measures the information kept for the criterion under the chosen local tests and grouping of parts,
+not the physical complexity of the whole's state.  For conjunctive criteria ("everything as intended") the
 mode is trivial; for tolerance criteria ("at least k of n within tolerance") it ranges over which
 parts may be out; for matched or feedback criteria it must carry the shared target.
 -/
@@ -50,7 +52,11 @@ variable {P : Type} {V : P → Type}
 /-- Per-mode, per-part Boolean readings: "part `p`, with value `v`, is as intended for mode `m`". -/
 abbrev Reading (Mode : Type) (V : P → Type) := Mode → ∀ p, V p → Prop
 
-/-- The readings represent the whole criterion. -/
+/-- The readings represent the whole criterion: a condition is accepted iff some mode, shared by all
+parts, accepts each part's value.  A condition may have several such modes.  This describes the
+accepted conditions statically: it says nothing about what an accepting mode must satisfy after an
+operation, a change of criterion or a regrouping.  Any local tests may serve as readings; with fewer
+allowed, a representation needs at least as many modes, or there is none. -/
 def Represents {Mode : Type} (R : Reading Mode V) (Cr : Set (∀ p, V p)) : Prop :=
   ∀ g, g ∈ Cr ↔ ∃ m, ∀ p, R m p (g p)
 
@@ -58,7 +64,9 @@ def Represents {Mode : Type} (R : Reading Mode V) (Cr : Set (∀ p, V p)) : Prop
 def box {Mode : Type} (R : Reading Mode V) (m : Mode) : Set (∀ p, V p) :=
   Set.pi Set.univ fun p => {v | R m p v}
 
-/-- **The reduction always exists**: accepted conditions as modes. -/
+/-- **The reduction always exists**: accepted conditions as modes.  This only renames the accepted
+conditions: the readings are propositions, with no computable test or economical list of modes, and
+the mode is not shown to be a state coordinate of the subject. -/
 theorem represents_points (Cr : Set (∀ p, V p)) :
     Represents (Mode := Cr) (fun m p v => v = m.1 p) Cr := by
   intro g

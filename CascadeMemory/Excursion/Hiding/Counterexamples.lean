@@ -251,7 +251,7 @@ theorem drain_accessible_conceals_trap :
     have := ((trav_trap_iff wetC).1 ht).2.1
     exact absurd this (by decide)
 
-/-! ## 3. A05's cut-set criterion -/
+/-! ## 3. The criterion on a hand-written route list -/
 
 inductive Pt | trap | valve | plug | vent
   deriving DecidableEq

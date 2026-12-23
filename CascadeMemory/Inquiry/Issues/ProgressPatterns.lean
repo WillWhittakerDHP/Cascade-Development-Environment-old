@@ -11,10 +11,14 @@ finite.  The implications are (a) ⇒ (b), (a) ⇒ (d), (e) ⇒ (d), and (b) wit
 patterns they leave occurs.  So a drop in depth forces neither (b) nor (c).  Of the five, (a), (d) and (e) depend only
 on the issue (`acq_congr`, `Settling.depth_congr`), and (b) and (c) do not.
 
+More access can also lower the depth, with the situations and the relation unchanged.  For parity with one
+relevant switch unread the depth is infinite while that switch is inaccessible and one once it is accessible
+(`Settling.Parity.settleable_iff`).  None of (a), (b), (c) mentions the tests or the access, so none registers this.
+
 Progress might also be asked to keep the capacity to settle further questions.  Restriction alone always does: with the
 tests, the access and the allowance unchanged, whatever question was settleable stays so (`Settling.settleable_mono`).
-The demand has content when a step also takes tests away, and then it is independent of acquisition: a step can settle
-one question and put another out of reach (`acq_and_capacity_lost`).
+The demand has content when a step also takes tests away, and then neither (a) nor (c) secures it: a step can settle
+one question and narrow its possible responses, and still put another out of reach (`acq_and_capacity_lost`).
 -/
 
 set_option autoImplicit false
@@ -138,14 +142,18 @@ theorem occurs_iff (a b c d e : Prop) :
       obtain rfl | rfl := Classical.propComplete e <;>
       first | (simp at h; done) | tauto
 
-/-- A situation is a pair of bits.  Reading the first settles which value it has, but uses up the only test of the
-second, which one reading would have settled and now none does. -/
+/-- A situation is a pair of bits.  Reading the first settles which value it has and rules the other out, but uses up the
+only test of the second, which one reading would have settled and now none does. -/
 theorem acq_and_capacity_lost :
     let t : Bool → Bool × Bool → Bool := fun i x => if i then x.2 else x.1
     let Γ' := cell t Set.univ false true
-    Acq (fun x y => x.1 = y) Set.univ Γ' ∧ Settleable (fun x y => x.2 = y) t Set.univ 1 Set.univ ∧
+    Acq (fun x y => x.1 = y) Set.univ Γ' ∧ ExShrinks (fun x y => x.1 = y) Set.univ Γ' ∧
+      Settleable (fun x y => x.2 = y) t Set.univ 1 Set.univ ∧
       ∀ n, ¬ Settleable (fun x y => x.2 = y) t {false} n Γ' := by
-  refine ⟨⟨fun ⟨y, h⟩ => ?_, true, fun _ h => h.2⟩, ⟨.ask true .stop, ⟨trivial, fun _ => trivial⟩, fun _ _ h => h.2⟩,
+  refine ⟨⟨fun ⟨y, h⟩ => ?_, true, fun _ h => h.2⟩,
+    (exShrinks_iff _ (Set.subset_univ _)).2 ⟨false, ⟨(false, true), trivial, rfl⟩,
+      fun ⟨_, h, h'⟩ => Bool.noConfusion (h.2.symm.trans h')⟩,
+    ⟨.ask true .stop, ⟨trivial, fun _ => trivial⟩, fun _ _ h => h.2⟩,
     not_settleable_of_obstruction _ _ _ subset_rfl ⟨(true, true), trivial, rfl⟩ ?_ fun ⟨y, h⟩ => ?_⟩
   · exact Bool.noConfusion ((h (true, true) trivial).trans (h (false, true) trivial).symm)
   · rintro _ rfl x hx x' hx'; exact hx.2.trans hx'.2.symm

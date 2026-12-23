@@ -9,8 +9,8 @@ import Mathlib
 number of steps it performs: tests of outside evidence, and comparisons of two witnesses in removing repetitions from the
 message and in searching it.  As in the formulas, tests of inside evidence are not counted.  The survivors
 are those of the route and the count is at most `shareCost` (`shareCount_spec`); for single interface values that is
-`ifaceCost` (`shareCost_singleton`).  With the outside evidence all allowed and distinct interface values the formula
-exceeds the number of pairs in the joint list (`ifaceCost_eq`), and the count itself can lie on either side of that
+`ifaceCost` (`shareCost_singleton`).  When every outside part is allowed, there is one, and their interface values are
+distinct, the formula exceeds the number of pairs in the joint list (`ifaceCost_eq`), and the count itself can lie on either side of that
 number (`count_either_side`).  So a saving over the joint list depends on how few distinct witnesses the message has.
 -/
 

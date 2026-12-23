@@ -84,7 +84,8 @@ theorem settlesBySome_joint {Γ : Set M} {obs : E → M → O} {q : M → A}
 
 /-- **Comparing experiments (deterministic Blackwell order).**  One record settles every question
 the other settles iff it resolves the other record itself.  Blackwell's probabilistic comparison
-replaces "resolves" by "garbles through a Markov kernel"; that version is not formalized here. -/
+replaces "resolves" by "garbles through a Markov kernel"; for finite experiments it is
+`Cascade.Observation.Calibration.garbles_iff_forall_loss`. -/
 theorem more_informative_iff {O₁ O₂ : Type} (Γ : Set M) (o₁ : M → O₁) (o₂ : M → O₂) :
     (∀ (B : Type) (q : M → B), Resolves Γ o₂ q → Resolves Γ o₁ q) ↔ Resolves Γ o₁ o₂ :=
   ⟨fun h => h O₂ o₂ (resolves_self o₂), fun h _ _ hq => h.trans hq⟩

@@ -10,7 +10,8 @@ Research Lean (not adopted), commission B011, participant critic-1.
   (edges = breaker sets of parts of Γ).
 * `four_depth2_not_breaker_transversal`: a four-point identity demand whose depth-2 settleable
   menus are the transversal family of no family of breaker sets of parts of Γ.
-* `fin3bool_*`: the adaptive example of §4 (static needs all g_i; adaptive settles in 2).
+* `fin3bool_*`: the adaptive example of §4 (static needs all g_i; adaptive settles in 2). For any set of first
+  coordinates in place of `Fin 3` see `Examples.NamedBit` in `Choice/Transversal/SufficientChoiceSize.lean`.
 -/
 
 namespace Cascade.Choice.Transversal.BoundaryWitnesses

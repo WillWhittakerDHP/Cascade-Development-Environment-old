@@ -5,8 +5,9 @@ import Cascade.Supply
 /-!
 # The event model, justifications and lists of premises
 
-* `justification_fam_eq`: the family of a state is the family of the persistent-justification model with the same
-  base, justifications, conditions and asserted entries.
+* `justification_in_iff`: from any set of asserted entries, and with any contents, the persistent-justification model
+  with the same base and justifications derives the same entries.  Hence `justification_fam_eq`: at every state the
+  two families are equal.
 * `fam_eq_of_sound_links`: when every link is sound (the conditions of its antecedents imply, on the base, the
   condition of what they support), the family is that of the asserted entries alone, whatever rests on them and by
   however many routes.  The hypothesis is about the edited state: a correction that keeps a dependent's old content
@@ -25,14 +26,15 @@ namespace Cascade.Histories.Edits
 
 variable {M E C A : Type}
 
+theorem justification_in_iff (S : Setup M E) (c : E → M → Prop) (D : Set E) (t : E) :
+    Inquiry.Revision.Justification.In ⟨S.base, c, S.just⟩ D t ↔ In S D t := by
+  constructor <;> intro h <;> induction h with
+  | asserted h => exact .asserted h
+  | derived h _ ih => exact .derived h ih
+
 theorem justification_fam_eq (S : Setup M E) (s : St M E C) :
     Inquiry.Revision.Justification.fam ⟨S.base, Edits.cond s, S.just⟩ (env s) = fam S s := by
-  have h (t : E) : Inquiry.Revision.Justification.In (⟨S.base, Edits.cond s, S.just⟩ :
-      Inquiry.Revision.Justification.JInquiry M E) (env s) t ↔ In S (env s) t := by
-    constructor <;> intro h <;> induction h with
-    | asserted h => exact .asserted h
-    | derived h _ ih => exact .derived h ih
-  simp only [Inquiry.Revision.Justification.fam, fam, h]
+  simp only [Inquiry.Revision.Justification.fam, fam, justification_in_iff]
 
 theorem fam_eq_of_sound_links (S : Setup M E) (s : St M E C)
     (hl : ∀ t, ∀ B ∈ S.just t, ∀ m ∈ S.base, (∀ u ∈ B, Edits.cond s u m) → Edits.cond s t m) :

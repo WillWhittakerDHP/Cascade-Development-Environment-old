@@ -1,6 +1,5 @@
-import CascadeMemory.Histories.JointReturns.BlockReturns
 import CascadeMemory.Histories.JointReturns.AllSharedLetters
-import CascadeMemory.Histories.JointReturns.CourseRecurrence
+import CascadeMemory.Histories.JointReturns.SimultaneousLetters
 
 /-!
 # Making a shared letter private
@@ -9,11 +8,11 @@ The shared letter `t` is split in two: in `u` it becomes `some t`, a letter of `
 `none`, a letter of `B` alone; every other letter `a` becomes `some a`, in the alphabets it was in (`splitA`,
 `splitB`, `rename`).  Positions, and so the state sequences, are unchanged.  A cut is consistent afterwards exactly
 when its two prefixes agree on the shared letters other than `t` (`consistentCut_split_iff`), so every consistent cut
-stays consistent.  Hence, for words that agree on their shared letters, a possible return stays possible
-(`possibleReturn_split`), and a return at fixed cuts afterwards was one before (`identifiedReturn_of_split`): a cut that becomes consistent is incomparable with another
-consistent cut.  Whether a state certain to recur afterwards was certain to recur before is asked
-(`certainState_of_split`).  Certain return is monotone in neither direction, possible return can be created, and
-certain state and return at fixed cuts can be lost (`Examples.SplitLetter.return_created`,
+stays consistent.  So a course of cuts before is one afterwards, an occurrence of `t` becoming a step at which both
+parts move (`JointCourse.split`).  Hence, for words that agree on their shared letters, a possible return stays
+possible (`possibleReturn_split`); and a state certain to recur afterwards, or a return at fixed cuts, was one before
+(`certainState_of_split`, `identifiedReturn_of_split`).  Certain return is monotone in neither direction, possible
+return can be created, and certain state and return at fixed cuts can be lost (`Examples.SplitLetter.return_created`,
 `Examples.SplitLetter.returns_lost`).
 -/
 
@@ -21,7 +20,7 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns.UnavoidableCuts
 
-open OrderedCuts BlockReturns
+open OrderedCuts
 
 variable {L X Y : Type} [DecidableEq L] (A B : L → Prop) [DecidablePred A] [DecidablePred B] (t : L)
 
@@ -54,7 +53,8 @@ theorem consistentCut_split_iff {u v : List L} {c : ℕ × ℕ} :
       (proj (fun a => (A a ∧ B a) ∧ a ≠ t) x).map some := fun x => by
     simp only [proj, List.filter_map]
     exact congrArg _ (List.filter_congr fun a _ => by
-      simp only [Function.comp, splitA, splitB]; by_cases ha : A a <;> by_cases hb : B a <;> by_cases e : a = t <;> simp [ha, hb, e])
+      simp only [Function.comp, splitA, splitB]
+      by_cases ha : A a <;> by_cases hb : B a <;> by_cases e : a = t <;> simp [ha, hb, e])
   have hv : ∀ x : List L, proj (fun a => splitA A a ∧ splitB B t a) (x.map (rename t)) =
       (proj (fun a => (A a ∧ B a) ∧ a ≠ t) x).map some := fun x => by
     induction x with
@@ -74,87 +74,42 @@ theorem consistentCut_split_of (h : ConsistentCut A B u v c) :
   have e := congrArg (proj fun a => (A a ∧ B a) ∧ a ≠ t) h.2
   rwa [proj_proj_of_imp _ _ fun _ _ h => h.1, proj_proj_of_imp _ _ fun _ _ h => h.1] at e
 
-/-- Cuts consistent once `t` is no longer shared, one with fewer shared occurrences before it in `u` than in `v`:
-another such cut lies later in `u` and earlier in `v`. -/
-theorem exists_incomparable (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {i j : ℕ}
-    (he : proj (fun a => (A a ∧ B a) ∧ a ≠ t) (u.take i) = proj (fun a => (A a ∧ B a) ∧ a ≠ t) (v.take j))
-    (hlt : block A B u i < block A B v j) :
-    ∃ i' j', i < i' ∧ j' < j ∧ i' ≤ u.length ∧ j' ≤ v.length ∧
-      proj (fun a => (A a ∧ B a) ∧ a ≠ t) (u.take i') = proj (fun a => (A a ∧ B a) ∧ a ≠ t) (v.take j') := by
-  have pre : ∀ x k, proj (fun a => A a ∧ B a) (x.take k) = (proj (fun a => A a ∧ B a) x).take (block A B x k) :=
-    fun x k => List.prefix_iff_eq_take.1 (shared_take_prefix A B x k)
-  have s0 : ∀ x : List L, proj (fun a => (A a ∧ B a) ∧ a ≠ t) x =
-      proj (fun a => (A a ∧ B a) ∧ a ≠ t) (proj (fun a => A a ∧ B a) x) :=
-    fun x => (proj_proj_of_imp _ _ fun _ _ h => h.1).symm
-  have hn := block_le A B v j
-  obtain ⟨i', hi', bi⟩ := exists_block_eq A B u (n := block A B u i + 1) (by rw [hj]; omega)
-  obtain ⟨j', hj', bj⟩ := exists_block_eq A B v (n := block A B u i) (by omega)
-  have lt1 : i < i' := by by_contra h; have := block_mono A B u (not_lt.1 h); omega
-  have lt2 : j' < j := by by_contra h; have := block_mono A B v (not_lt.1 h); omega
-  refine ⟨i', j', lt1, lt2, hi', hj', ?_⟩
-  rw [s0 (u.take i'), s0 (v.take j'), pre u i', pre v j', bi, bj, hj]
-  rw [s0 (u.take i), s0 (v.take j), pre u i, pre v j, hj] at he
-  have p1 := proj_take_prefix (fun a => (A a ∧ B a) ∧ a ≠ t) (proj (fun a => A a ∧ B a) v)
-    (Nat.le_succ (block A B u i))
-  have p2 := proj_take_prefix (fun a => (A a ∧ B a) ∧ a ≠ t) (proj (fun a => A a ∧ B a) v)
-    (show block A B u i + 1 ≤ block A B v j by omega)
-  rw [← he] at p2
-  exact (p1.eq_of_length (le_antisymm p1.length_le p2.length_le)).symm
+theorem JointCourse.split {l : List (ℕ × ℕ)} (h : JointCourse A B u v l) :
+    JointCourse (splitA A) (splitB B t) (u.map some) (v.map (rename t)) l :=
+  ⟨h.head, by simpa using h.last, h.chain, fun c hc => consistentCut_split_of (h.consistent c hc)⟩
 
-theorem split_joinable (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
-    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) :
-    (∀ a ∈ u.map some, splitA A a) ∧ (∀ b ∈ v.map (rename t), splitB B t b) ∧
-      proj (fun a => splitA A a ∧ splitB B t a) (u.map some) =
-        proj (fun a => splitA A a ∧ splitB B t a) (v.map (rename t)) := by
-  refine ⟨by simpa [splitA] using hu, ?_, ?_⟩
-  · simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, rename]
-    intro a ha; split_ifs with h <;> simp [splitB, h, hv a ha]
-  · have := (consistentCut_split_of (t := t) (c := (u.length, v.length)) ⟨⟨le_rfl, le_rfl⟩, by simpa using hj⟩).2
-    rwa [List.take_of_length_le (by simp), List.take_of_length_le (by simp)] at this
+omit [DecidablePred A] [DecidablePred B] in
+theorem split_letters (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b) :
+    (∀ a ∈ u.map some, splitA A a) ∧ ∀ b ∈ v.map (rename t), splitB B t b := by
+  refine ⟨by simpa [splitA] using hu, ?_⟩
+  simp only [List.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, rename]
+  intro a ha; split_ifs with h <;> simp [splitB, h, hv a ha]
 
-variable (sA : ℕ → X) (sB : ℕ → Y)
+variable (sA : ℕ → X) (sB : ℕ → Y) (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
+include hu hv
 
-theorem possibleReturn_split (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
-    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (h : PossibleReturn A B u v sA sB) :
+theorem possibleReturn_split (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v)
+    (h : PossibleReturn A B u v sA sB) :
     PossibleReturn (splitA A) (splitB B t) (u.map some) (v.map (rename t)) sA sB := by
-  obtain ⟨hu', hv', hj'⟩ := split_joinable (t := t) hu hv hj
-  obtain ⟨c₁, c₂, hle, hne, h₁, h₂, eA, eB⟩ := (possibleReturn_iff A B hu hv hj sA sB).1 h
-  exact (possibleReturn_iff _ _ hu' hv' hj' sA sB).2
-    ⟨c₁, c₂, hle, hne, consistentCut_split_of h₁, consistentCut_split_of h₂, eA, eB⟩
+  obtain ⟨hu', hv'⟩ := split_letters (t := t) hu hv
+  have hj' := (consistentCut_split_of (t := t) (c := (u.length, v.length)) ⟨⟨le_rfl, le_rfl⟩, by simpa using hj⟩).2
+  rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)] at hj'
+  obtain ⟨l, hl, hn⟩ := (possibleReturn_iff_courses hu hv sA sB hj).1 h
+  exact (possibleReturn_iff_courses hu' hv' sA sB hj').2 ⟨l, hl.split, hn⟩
 
-theorem identifiedReturn_of_split (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
-    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v)
+theorem certainState_of_split
+    (h : CertainState (splitA A) (splitB B t) (u.map some) (v.map (rename t)) sA sB) : CertainState A B u v sA sB := by
+  obtain ⟨hu', hv'⟩ := split_letters (t := t) hu hv
+  obtain ⟨p, hp⟩ := (certainState_iff_courses hu' hv' sA sB).1 h
+  exact (certainState_iff_courses hu hv sA sB).2 ⟨p, fun l hl => hp l hl.split⟩
+
+theorem identifiedReturn_of_split
     (h : IdentifiedReturn (splitA A) (splitB B t) (u.map some) (v.map (rename t)) sA sB) :
     IdentifiedReturn A B u v sA sB := by
-  obtain ⟨hu', hv', hj'⟩ := split_joinable (t := t) hu hv hj
-  have back : ∀ c, ConsistentCut (splitA A) (splitB B t) (u.map some) (v.map (rename t)) c →
-      (∀ d, ConsistentCut (splitA A) (splitB B t) (u.map some) (v.map (rename t)) d → c ≤ d ∨ d ≤ c) →
-      ConsistentCut A B u v c := by
-    rintro ⟨i, j⟩ hc hcomp
-    obtain ⟨hcut, he⟩ := (consistentCut_split_iff A B t).1 hc
-    by_contra hn
-    rw [consistentCut_iff_block A B hj, not_and] at hn
-    rcases lt_or_gt_of_ne (hn hcut) with hlt | hlt
-    · obtain ⟨i', j', h1, h2, h3, h4, e⟩ := exists_incomparable hj he hlt
-      have := hcomp (i', j') ((consistentCut_split_iff A B t).2 ⟨⟨h3, h4⟩, e⟩)
-      simp only [Prod.mk_le_mk] at this; omega
-    · obtain ⟨j', i', h1, h2, h3, h4, e⟩ := exists_incomparable hj.symm he.symm hlt
-      have := hcomp (i', j') ((consistentCut_split_iff A B t).2 ⟨⟨h4, h3⟩, e.symm⟩)
-      simp only [Prod.mk_le_mk] at this; omega
-  rw [identifiedReturn_iff_consistent _ _ hu' hv' hj'] at h
-  obtain ⟨c₁, c₂, hne, eA, eB, k₁, k₂, m₁, m₂⟩ := h
-  exact (identifiedReturn_iff_consistent A B hu hv hj sA sB).2 ⟨c₁, c₂, hne, eA, eB, back c₁ k₁ m₁, back c₂ k₂ m₂,
-    fun d hd => m₁ d (consistentCut_split_of hd), fun d hd => m₂ d (consistentCut_split_of hd)⟩
-
-/-- A state certain to recur after `t` is made private was certain to recur before.  By hand: if some joint word
-before visits a state `p` at most once, refine each `t` in it to `some t, none` or `none, some t`, choosing an order
-whose intermediate state is not `p`; if both intermediate states were `p`, the word would visit `p` before and after
-that `t`.  Whether a certain state is reached at fixed cuts is `certain_course_begins_at_fixed_cuts`. -/
-def certainState_of_split : Cascade.Wanted :=
-  ⟨∀ (L X Y : Type) [DecidableEq L] (A B : L → Prop) [DecidablePred A] [DecidablePred B] (t : L) (u v : List L)
-    (sA : ℕ → X) (sB : ℕ → Y), (∀ a ∈ u, A a) → (∀ b ∈ v, B b) →
-    proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v →
-    CertainState (splitA A) (splitB B t) (u.map some) (v.map (rename t)) sA sB → CertainState A B u v sA sB⟩
+  obtain ⟨hu', hv'⟩ := split_letters (t := t) hu hv
+  obtain ⟨c₁, c₂, hlt, h₁, h₂, eA, eB, hall⟩ := (identifiedReturn_iff_courses hu' hv' sA sB).1 h
+  exact (identifiedReturn_iff_courses hu hv sA sB).2 ⟨c₁, c₂, hlt, by simpa [IsCut] using h₁,
+    by simpa [IsCut] using h₂, eA, eB, fun l hl => hall l hl.split⟩
 
 end Cascade.Histories.JointReturns.UnavoidableCuts
 
@@ -177,7 +132,8 @@ theorem return_created :
     ¬ PossibleReturn A B [true] [true] (fun _ => 0) id ∧
       CertainReturn (splitA A) (splitB B true) ([true].map some) ([true].map (rename true)) (fun _ => 0) id := by
   refine ⟨fun h => ?_, fun w hw => ?_⟩
-  · obtain ⟨k₁, k₂, h12, -, -, e⟩ := ((grades_tfae_of_all_shared A B (u := [true]) (v := [true]) (by decide) (by decide) rfl (fun _ => 0) id).out 1 5).1 h
+  · obtain ⟨k₁, k₂, h12, -, -, e⟩ := ((grades_tfae_of_all_shared A B (u := [true]) (v := [true]) (by decide) (by decide) rfl
+      (fun _ => 0) id).out 1 5).1 h
     exact h12.ne e
   · have hw : w ∈ [[some true, none], [none, some true]] := by
       rw [← merges_split_one]; exact (realizes_iff_mem_merges _ _).1 hw

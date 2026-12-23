@@ -30,7 +30,7 @@ sources whose names must be aligned.
   (`globalIds_iff_difunctional`).  Which names denote one occurrence is supplied, not discovered by the
   identifiers, and nothing follows from it about the reliability or independence of the sources.
   Satisfaction never distinguishes an alignment from the equality it generates
-  (`satAligned_difunctionalClosure`, in `Records/SuppliedSameness`), so a non-difunctional "not identified"
+  (`satAligned_closure`, in `Records/SuppliedSameness`), so a non-difunctional "not identified"
   can never be expressed by alignment alone.  `satAligned_closed` says only that the equalities between two
   assignments are always difunctional.  Distinctness is a separate clause.
 * **Same, different or unsupplied.**  For one pair of names, leaving the alignment unsupplied admits

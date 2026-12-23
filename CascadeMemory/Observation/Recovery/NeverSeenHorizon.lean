@@ -8,7 +8,7 @@ import CascadeMemory.Observation.Recovery.LinearRecovery
 
 The states that no reading ever sees form the largest invariant subspace that the reading maps to `0`.  In finite
 dimension they are those missed by the first `dim V` readings, so a target at any date is decided by that
-history.  For the shift on sequences the never-seen subspace is `0`, yet no finite
+history if the whole record decides it.  For the shift on sequences the never-seen subspace is `0`, yet no finite
 history recovers the state.
 
 The zero sets of two consecutive histories can agree about a target without having become constant: for the shift on

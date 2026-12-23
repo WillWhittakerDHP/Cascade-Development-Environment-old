@@ -78,7 +78,9 @@ theorem matching_iff_assignment_card :
 /-- recovers: A001.MatchingHall.matching_iff_hall_card @ ws:a001-incidence
 
 **On finite selections a matching exists exactly when Hall's condition holds and the selections have
-equal size.** -/
+equal size.**  Hall's condition is about the relation: it fails when some set of selected sources has fewer
+allowed selected targets than members, and that set is the obstruction.  Equal size is about the selections alone.
+Neither implies the other: see `assignment_not_matching`, and two sources allowed only the same one of two targets. -/
 theorem matching_iff_hall_card :
     Matching R U V ↔
       (∀ s : Finset U, s.card ≤ (nbhd (restr R U V) s).card) ∧ Fintype.card U = Fintype.card V := by

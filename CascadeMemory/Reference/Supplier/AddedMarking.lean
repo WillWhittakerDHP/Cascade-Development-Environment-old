@@ -9,14 +9,17 @@ over a set `S` of alternatives.  A question that does not read these constituent
 constraints and laws of the input, keeps its verdict when `S` is nonempty.  When `S` is empty no situation is
 admissible, so the verdict changes unless there was none before (`semanticAnswerOver_marked_iff`).  The marked
 family is the image of the expansion `Cascade.Family.expand 𝒜 fun _ => S`; for nonempty `𝒜` its coverage condition
-(`Cascade.Family.expand_cover_iff`) is that `S` is nonempty.
+(`Cascade.Family.expand_cover_iff`) is that `S` is nonempty.  So a subject that adds a word must allow it at least one
+extent if questions that do not read it, and had an admissible situation, are to keep their verdicts.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Reference
 
-/-- The supplier `A` with the bearers in `m` added to the constituents of `w`. -/
+/-- The supplier `A` with the bearers in `m` added to the constituents of `w`.  An atom table with an entry
+`(.constituent w, b)` appended for each `b ∈ m` denotes this supplier for the table's own `A`; the table may be that of a
+tabulated organization. -/
 def Atoms.marked (w : ℕ) (A : Atoms) (m : Set ℕ) : Atoms :=
   .ofHolds fun k b => A.holds k b ∨ k = .constituent w ∧ b ∈ m
 

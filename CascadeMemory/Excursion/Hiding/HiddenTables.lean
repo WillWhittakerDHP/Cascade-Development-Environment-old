@@ -7,6 +7,10 @@ Cutting a walk at its visible vertices replaces it, weight for weight, by passag
 all hidden (`wsteps_iff_through`).  For a part with positive weights, the table of the least weights up to `L` of such
 passages, closed under walks, gives the bounded port observations up to `L` (`portBound_iff_table`), but not the exact
 lengths (`exact_length_lost`).
+
+When edges are gated by conditions of a world, `portBound_iff_table` applies to the part of each world: a table whose
+entries keep the worlds in which they hold is exact when it is closed within one world.  When edges change in time it
+applies to the part on dated vertices.
 -/
 
 set_option autoImplicit false

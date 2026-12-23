@@ -84,7 +84,10 @@ theorem run_eq_of_tr_eq : ∀ (t : FinestPlan.Tree E Y) (x y : X),
 
 /-- **w8wn9fcm theorem.** If plan `s` is finest among fixed plans on the family `F`, its
 transcript partition refines that of every adaptive strategy; hence any target (any codomain)
-an adaptive strategy settles on `F`, `s` settles. -/
+an adaptive strategy settles on `F`, `s` settles. Tests here are deterministic with known laws and exact readings, and
+only the tests change the condition: outside events are covered only as steps of the plan or, dated, as part of the
+state (`AdaptivePlans.Model.withEvents`). The theorem is about what can be settled, not what settling it costs
+(`AdaptivePlans.Valves.precedence`). -/
 theorem finest_plan_refines_tree (F : Set X) (s : List E)
     (hs : ∀ σ, ∀ x ∈ F, ∀ y ∈ F, tr read eff s x = tr read eff s y →
       tr read eff σ x = tr read eff σ y)

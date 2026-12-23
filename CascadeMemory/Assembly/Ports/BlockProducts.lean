@@ -5,6 +5,11 @@ import CascadeMemory.Assembly.Ports.Translation
 
 When the totals of several nonempty blocks are fixed and the drops are nonnegative, a linear question about all the
 drops has one value iff its coefficients are equal within each block of positive total.
+
+If the drops may have either sign, the coefficients must be equal within every block
+(`Observation.Recovery.PotentialReadings.path_determined_iff`).  So the two criteria agree on a block of positive total
+and differ on a block of total `0` with two or more segments.  There nonnegativity leaves only the zero drops, and every
+question about the block, linear or not, has one value.
 -/
 
 set_option autoImplicit false

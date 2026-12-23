@@ -84,7 +84,9 @@ theorem settles_iff_separates {R : Set (Set X)} {M : Set X} {d : Set X → D} :
     obtain ⟨K, hK, hn⟩ := h U hU V hV hd
     exact hn (ha K hK)
 
-/-- The observation "run every comparison of `M`": the report of `U` on `M`. -/
+/-- The observation "run every comparison of `M`": the report of `U` on `M`.  Each run gives one of two results and leaves
+`U` as it is.  Left out are runs with a third outcome or refused for a reason that depends on `U`, premises that say
+something else when their source is removed, and acts that create or close a ground and so change `U`. -/
 def report (M U : Set X) : M → Prop := fun K => (K : X) ∈ U
 
 theorem report_eq_iff {M U V : Set X} : report M U = report M V ↔ Agree M U V := by

@@ -3,10 +3,15 @@ import CascadeMemory.DutyAssignment.Services.Selection
 /-!
 # Why the part that cannot tell must act
 
-Suppose a part cannot tell the present circumstance from an owed one in which, whatever the others do to serve it, the
-part's present conduct would be possible and would fail.  Then its present conduct complies with no adequate division.
-So a part that alone can serve in some owed circumstance must act wherever its window does not rule that circumstance
-out: having less information, it has the duty with fewer exceptions.
+Suppose a part cannot tell the present circumstance from an owed one.  Suppose also that, however the owed one is
+served, what the part now sees, its own conduct included, joined to what the others then see, is an admitted history
+that fails.  Then its present conduct complies with no adequate division (`not_compliant_of_untold`).  So a part that
+alone can serve in some owed circumstance must act wherever its window does not rule that circumstance out, provided
+that the others' windows would not show its failing to act there.
+
+Having less information does not by itself force the part to act.  If another part sees whether it acts, that part's
+duty can exclude the failure in the owed circumstance and leave the first free to be idle in the present one
+(`Examples.TwoPumps.atLeast_observed_idle`).
 -/
 
 set_option autoImplicit false
@@ -46,5 +51,19 @@ theorem Examples.TwoPumps.atLeast_asym_forced {D : Pump → Set Hist} (hD : Adeq
     · have h1 : y .rA = true := congrArg Prod.fst hyc
       have h2 : y .rB = false := congrArg Prod.snd hyc
       intro i hi; cases i <;> simp_all [asym]
+
+/-- A sees what it sees under `asym`, and it alone can deliver in the circumstance `(true, false)`, but B sees A's
+delivery: A may be idle when both are ready. -/
+theorem Examples.TwoPumps.atLeast_observed_idle :
+    ∃ (u : Pump → Set Coord) (D : Pump → Set Hist), u .A = asym .A ∧ Adequate u Γ AtLeast circ Owed D ∧
+      ∃ x ∈ Γ ∩ ⋂ j, D j, x .rA = true ∧ x .dA = false := by
+  refine ⟨fun | .A => asym .A | .B => Set.univ, fun | .A => Set.univ | .B => AtLeast, rfl,
+    ⟨?_, fun x hx => Set.mem_iInter.1 hx.2 .B, fun c hc => ?_⟩, mk true true false true,
+    ⟨by simp [Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [AtLeast]⟩, rfl, rfl⟩
+  · rintro (_ | _) x y h
+    · simp
+    · rw [funext fun i => h i trivial]
+  · obtain ⟨x, hx, h⟩ := covering_each c hc
+    exact ⟨x, ⟨hx.1, Set.mem_iInter.2 fun | .A => trivial | .B => sound_each hx⟩, h⟩
 
 end Cascade.DutyAssignment.Services.Selection

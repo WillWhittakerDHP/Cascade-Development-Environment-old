@@ -3,10 +3,10 @@ import CascadeMemory.Inquiry.Revision.SameStageCorrections
 /-!
 # Admission order and coupled dates in a bitemporal log
 
-The value in force about a date is the last one listed.  It is the latest admitted when the log is in admission order
-(`stage_le_getLast`), and may not be otherwise (`current_unsorted`).  A correction about one date leaves a settled
-answer about another alone when no law couples them (`current_append_of_ne`, `field_of_current`); under a law it can
-reverse that answer (`coupled_correction`).
+The value in force about a date is the last one listed.  It is the latest admitted when the log is in admission
+order (`stage_le_getLast`), the later listed among those of one stage, and may not be otherwise
+(`current_unsorted`).  A correction about one date leaves a settled answer about another alone when no law couples
+them (`current_append_of_ne`, `field_of_current`); under a law it can reverse that answer (`coupled_correction`).
 -/
 
 set_option autoImplicit false

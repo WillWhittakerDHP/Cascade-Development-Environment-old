@@ -6,9 +6,10 @@ import CascadeMemory.Form.Glue.Windows.ExposingFamilies
 A family of inspections has a common allowed assignment extending a given allowed reading exactly when its segment
 lengths have a common eventual bound on the rows that some member sees in full.  It is countably covered exactly when
 the lengths have a common eventual bound on all rows.  So the least family that is not countably covered, the least
-one without a common assignment and the least one exposing any allowed reading, with a master switch too, all have the
-size of the bounding number, and the least cofinal family has the size of the dominating number.  A chain of windows on
-countably many points is countably covered, so no chain of inspections refutes a whole.
+one without a common assignment and the least one exposing any given allowed reading all have the size of the bounding
+number, and the least cofinal family has the size of the dominating number.  With a master switch, a family exposes a
+reading with the switch on exactly when it exposes the reading of the lamps.  A chain of windows on countably many
+points is countably covered, so no chain of inspections refutes a whole.
 -/
 
 set_option autoImplicit false
@@ -52,13 +53,13 @@ theorem directed_window : Directed (· ⊆ ·) window := fun I I' =>
     fun _ => Or.imp (Finset.mem_union_right _) lt_max_of_lt_right⟩
 
 theorem eventuallyLE_of_window_subset {I I' : Inspection} (h : window I ⊆ window I') : I.ℓ ≤ᶠ[atTop] I'.ℓ := by
-  filter_upwards [I'.F.eventually_all_notMem_atTop] with r hr
+  filter_upwards [Nat.cofinite_eq_atTop ▸ I'.F.eventually_cofinite_notMem] with r hr
   by_contra! hlt
   exact (h (Or.inr hlt : (r, I'.ℓ r) ∈ window I)).elim hr (lt_irrefl _)
 
 theorem exists_window_superset (I : Inspection) {p : ℕ → ℕ} (h : I.ℓ ≤ᶠ[atTop] p) :
     ∃ n, window I ⊆ window ⟨Finset.range n, p⟩ := by
-  obtain ⟨n, hn⟩ := eventually_atTop.1 (h.and I.F.eventually_all_notMem_atTop)
+  obtain ⟨n, hn⟩ := eventually_atTop.1 (h.and (Nat.cofinite_eq_atTop ▸ I.F.eventually_cofinite_notMem))
   refine ⟨n, fun x hx => (lt_or_ge x.1 n).imp Finset.mem_range.2 fun hle => ?_⟩
   exact (hx.resolve_left (hn _ hle).2).trans_le (hn _ hle).1
 
@@ -181,17 +182,25 @@ theorem least_sizes {I₀ : Inspection} {z : ℕ × ℕ → Bool} (hz : Allowed 
     have : Infinite B := infinite_iff.2 (aleph0_lt_of_unbounded hB).le
     have hs := Function.invFun_surjective (Infinite.natEmbedding B).injective
     refine ⟨Set.range fun f : B => ⟨{Function.invFun (Infinite.natEmbedding B) f}, f⟩, ?_, mk_range_le⟩
-    rw [exists_common_iff_bounded _ fun r => (hs r).elim fun f hf => ⟨_, ⟨f, rfl⟩, by simp [hf]⟩]
+    rw [exists_common_iff_bounded _ fun r => by
+      obtain ⟨f, hf⟩ := hs r
+      exact ⟨_, ⟨f, rfl⟩, by simp [hf]⟩]
     simpa using hB
   exact ⟨(h2.trans (h3.trans h4)).antisymm h1, h4.antisymm (h1.trans (h2.trans h3)),
     (h3.trans h4).antisymm (h1.trans h2)⟩
+
+theorem least_exposing_size_switchOn {I₀ : Inspection} {z : Option (ℕ × ℕ) → Bool} (hon : z none = true)
+    (hz : Allowed I₀ fun x => z (some x)) :
+    leastSize (fun J => ¬ ∃ G : Option (ℕ × ℕ) → Bool, (∀ o ∈ windowS I₀, G o = z o) ∧ ∀ I ∈ J, AllowedS I G) =
+      bounding := by
+  simpa only [switchOn_extension_iff hon] using (least_sizes hz).2.2
 
 theorem least_cofinal_size : leastSize (Cofinal window) = dominating := by
   refine le_antisymm (leastSize_le_of_image fun D hD => ?_) (leastSize_le_of_image fun J hJ => ?_)
   · refine ⟨Set.range fun a : ℕ × D => ⟨Finset.range a.1, a.2⟩, fun I => ?_, mk_range_le.trans ?_⟩
     · obtain ⟨p, hp, h⟩ := hD I.ℓ
       exact (exists_window_superset I h).elim fun n hn => ⟨_, ⟨(n, ⟨p, hp⟩), rfl⟩, hn⟩
-    · simpa using (aleph0_lt_of_unbounded (unbounded_of_dominating hD)).le
+    · simpa using (aleph0_mul_eq (aleph0_lt_of_unbounded (unbounded_of_dominating hD)).le).le
   · exact ⟨Inspection.ℓ '' J, fun f => (hJ ⟨∅, f⟩).elim fun I hI =>
       ⟨_, ⟨I, hI.1, rfl⟩, eventuallyLE_of_window_subset hI.2⟩, mk_image_le⟩
 

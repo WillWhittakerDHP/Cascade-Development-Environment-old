@@ -19,7 +19,7 @@ open _root_.Inquiry.Resolution MentionSome
 variable {W A : Type}
 
 /-- The states throughout which one set of at most `k` answers contains the true answer.  (The empty set is allowed; it
-is acceptable nowhere, and matters only to the empty state when there are no answers.) -/
+is acceptable nowhere, and matters only to the empty state, when `k = 0` or there are no answers.) -/
 def hedgedIssue (k : ℕ) (q : W → A) : Issue W := mentionSome fun w (H : {H : Set A // H.encard ≤ k}) => q w ∈ H.1
 
 theorem mem_hedgedIssue_iff (k : ℕ) (q : W → A) (Γ : Set W) : Γ ∈ hedgedIssue k q ↔ (q '' Γ).encard ≤ k :=

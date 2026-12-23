@@ -38,9 +38,10 @@ theorem bestSeq_not_sufficient :
       Set.mem_insert_iff] <;> revert w <;> decide
 
 /-- The runs that make every report true and at each step move to a state that is cheapest to reach from the
-present one among the states allowed by the reports about the next time. This is Katsuno and Mendelzon's update,
-repeated along the run: reports are never wrong, each state is updated on its own whatever the other states
-cost, and no step is chosen for the sake of a later one. -/
+present one among the states allowed by the reports about the next time. Reports are never wrong, each state is
+updated on its own whatever the other states cost, and no step is chosen for the sake of a later one. When staying
+costs strictly less than any move, this is Katsuno and Mendelzon's update, repeated along the run; where a move is
+as cheap as staying, a state can change though the reports already hold of it. -/
 def latestChange (c : RankedRuns.Law W n) (r : J → RankedRuns.Report W n) : Set (Run W n) :=
   {h | (∀ j, h (r j).t ∈ (r j).φ) ∧ ∀ i w, (∀ j, (r j).t = Fin.succ i → w ∈ (r j).φ) →
     c i (h i.castSucc) (h i.succ) ≤ c i (h i.castSucc) w}

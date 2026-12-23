@@ -4,8 +4,8 @@ import Mathlib.Analysis.InnerProductSpace.Adjoint
 /-!
 # Observability of a target and control of the transposed system
 
-Over `ℝ` in finite dimension, transpose `x' = A x`, `y = C x` to `x' = Aᵀ x + Cᵀ u`.  From rest the transposed system reaches exactly the
-orthogonal complement of the states whose readings all vanish (`exists_traj_adjoint_eq_iff`).  So if the readings
+Over `ℝ` in finite dimension, transpose `x' = A x`, `y = C x` to `x' = Aᵀ x + Cᵀ u`.  From rest the transposed
+system reaches exactly the orthogonal complement of the states whose readings all vanish (`exists_traj_adjoint_eq_iff`).  So if the readings
 determine the target `F x`, the transposed system can drive `F x` to every value `F` takes
 (`exists_input_of_functional_observability`); the converse fails (`output_control_without_observability`).
 The implication needs the positive inner product of `ℝ`: over the field with two elements, with `A = 0` and

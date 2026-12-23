@@ -21,8 +21,36 @@ open Finset
 def chainWeight {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : ℝ) (h : Run W n) : ℝ :=
   ∏ i : Fin n, if h i.castSucc = h i.succ then σ else ε
 
+theorem chainWeight_eq {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : ℝ) (h : Run W n) :
+    chainWeight σ ε h =
+      σ ^ (n - #{i : Fin n | h i.castSucc ≠ h i.succ}) * ε ^ #{i : Fin n | h i.castSucc ≠ h i.succ} := by
+  have h1 := card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (fun i => h i.castSucc = h i.succ)
+  rw [card_univ, Fintype.card_fin] at h1
+  rw [chainWeight, prod_ite, prod_const, prod_const, ← Nat.eq_sub_of_add_eq h1]
+
+/-- If a change is less likely than staying, the most probable of a set of runs are those with the fewest changes. -/
+theorem chainWeight_lt_iff {W : Type*} [DecidableEq W] {n : ℕ} {σ ε : ℝ} (h0 : 0 < ε) (h1 : ε < σ) (h h' : Run W n) :
+    chainWeight σ ε h < chainWeight σ ε h' ↔
+      #{i : Fin n | h' i.castSucc ≠ h' i.succ} < #{i : Fin n | h i.castSucc ≠ h i.succ} := by
+  have hle (h : Run W n) : #{i : Fin n | h i.castSucc ≠ h i.succ} ≤ n := (card_le_univ _).trans (by simp)
+  have key {k l : ℕ} (hkl : k < l) (hl : l ≤ n) : σ ^ (n - l) * ε ^ l < σ ^ (n - k) * ε ^ k := by
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_lt hkl
+    rw [show n - k = n - (k + d + 1) + (d + 1) by omega, add_assoc, pow_add, pow_add]
+    have : ε ^ (d + 1) < σ ^ (d + 1) := pow_lt_pow_left₀ h1 h0.le d.succ_ne_zero
+    have := mul_lt_mul_of_pos_left this (mul_pos (pow_pos (h0.trans h1) (n - (k + (d + 1)))) (pow_pos h0 k))
+    calc _ = _ := by ring
+      _ < _ := this
+      _ = _ := by ring
+  rw [chainWeight_eq, chainWeight_eq]
+  refine ⟨fun H => ?_, fun H => key H (hle h)⟩
+  by_contra! hn
+  rcases hn.eq_or_lt with e | e
+  · rw [e] at H; exact H.false
+  · exact (key e (hle h')).not_gt H
+
 /-- For `S` the lawful runs that give one answer about the past, only the number of them with each number `k` of
-changes matters, where the most probable run looks only at the least such `k`. -/
+changes matters. When `0 < ε < σ` the most probable run looks only at the least such `k` (`chainWeight_lt_iff`), so the
+two disagree about `S` and `S'` iff the least `k` favours one of them and this sum the other. -/
 theorem sum_chainWeight_eq_card {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : ℝ) (S : Finset (Run W n)) :
     ∑ h ∈ S, chainWeight σ ε h = ∑ k ∈ range (n + 1),
       #{h ∈ S | #{i : Fin n | h i.castSucc ≠ h i.succ} = k} * (σ ^ (n - k) * ε ^ k) := by
@@ -31,10 +59,7 @@ theorem sum_chainWeight_eq_card {W : Type*} [DecidableEq W] {n : ℕ} (σ ε : �
     (fun h _ => mem_range_succ_iff.2 (hle h))]
   refine sum_congr rfl fun k _ => ?_
   rw [← nsmul_eq_mul]
-  refine sum_eq_card_nsmul fun h hh => ?_
-  have h1 := card_filter_add_card_filter_not (s := (univ : Finset (Fin n))) (fun i => h i.castSucc = h i.succ)
-  rw [card_univ, Fintype.card_fin] at h1
-  rw [← (mem_filter.1 hh).2, chainWeight, prod_ite, prod_const, prod_const, ← Nat.eq_sub_of_add_eq h1]
+  exact sum_eq_card_nsmul fun h hh => by rw [chainWeight_eq, (mem_filter.1 hh).2]
 
 variable {n : ℕ} {ε p : ℝ}
 

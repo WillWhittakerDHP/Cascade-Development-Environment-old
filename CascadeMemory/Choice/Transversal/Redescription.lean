@@ -22,6 +22,12 @@ Built on `Research/Choice/Beyond.lean` (commit a461e85cba39851ac65028620c58889e8
    under prefix extension. The `ExactConverses.tEx` example is the order `[b, a]`; the order
    `[a, b]` is sufficient. Under non-disturbing effects, history tests depend only on the last test
    and every ordered joint observation satisfies `MeetAt`.
+
+   The cost of this form lies in the tests and not in the obstructions.  With finitely many states and a
+   downward-closed issue containing `∅`, it is enough to break the minimal obstructions
+   (`sufficient_iff_hits_minimal`); these are sets of states fixed by the issue, whatever the histories.  An order of
+   length `n` offers `n` history tests, but the set of all histories up to a given length grows with that length.  When
+   the minimal sets of histories that break every obstruction are few, or small, is open.
 -/
 
 namespace Cascade.Choice.Transversal.Redescription
@@ -42,7 +48,8 @@ it is written `Sufficient I tJ {J} Γ` throughout (its cells are `jointCell tJ {
 
 /-- **1, hitting form.** For downward-closed `I`: `J` is sufficient for the disturbing observation
 iff the compound test `tJ J` breaks every nonempty non-resolving subset of `Γ`. (No meet condition;
-this is `sufficient_iff_hits` with the singleton menu.) -/
+this is `sufficient_iff_hits` with the singleton menu.)  An intervention followed by a reading, performed as
+a single act, is such a compound test. -/
 theorem sufficient_compound_iff_compound_hits {I : Issue X} (hI : DownClosed I) (tJ : Set ι → X → P)
     (J : Set ι) (Γ : Set X) :
     Sufficient I tJ {J} Γ ↔ ∀ S ⊆ Γ, S.Nonempty → S ∉ I → Breaks tJ J S := by
@@ -114,13 +121,18 @@ section Histories
 
 variable {S ι O : Type}
 
-/-- Apply the effects of a sequence of tests, first test first. -/
+/-- Apply the effects of a sequence of tests, first test first.  Each effect is fixed by the state it acts on, and the
+sequence is fixed in advance; `onHistories` treats tests chosen by earlier outcomes and `possibleRecords` effects the
+state does not determine. -/
 def run (e : ι → S → S) : List ι → S → S
   | [], s => s
   | i :: τ, s => run e τ (e i s)
 
 /-- The history test `(τ, i)`: perform `τ` (only its effects matter), then read test `i`.
-A fixed function of the initial state: a non-disturbing test. -/
+A fixed function of the initial state: a non-disturbing test.  A timed reading is such a test, and so is a reading of an
+instrument that earlier acts have changed, once the instrument's condition is part of the state.  For example, if a
+display is cleared by a reset, reading it before the reset and reading it after are two different history tests of the
+initial state, which includes what the display shows. -/
 def hist (r : ι → S → O) (e : ι → S → S) : List ι × ι → S → O :=
   fun h s => r h.2 (run e h.1 s)
 
@@ -182,7 +194,9 @@ theorem seqCell_eq_jointCell (σ : List ι) (Γ : Set S) (x : S) :
   ext y
   simp only [seqCell, jointCell, Set.mem_setOf_eq, readSeq_eq_iff]
 
-/-- **2.** Sequence sufficiency is ordinary sufficiency of the prefix histories. -/
+/-- **2.** Sequence sufficiency is ordinary sufficiency of the prefix histories.  Reading one sequence on a single
+subject is Moore's simple experiment on a sequential machine, and reading its prefix histories, each on a fresh copy in
+the same initial state, is a multiple experiment. -/
 theorem seqSufficient_iff_sufficient {I : Issue S} (σ : List ι) (Γ : Set S) :
     SeqSufficient r e I σ Γ ↔ Sufficient I (hist r e) (prefSet σ) Γ := by
   simp only [SeqSufficient, Sufficient, seqCell_eq_jointCell]
@@ -252,7 +266,8 @@ def ordered (ord : Set ι → List ι) : Set ι → S → List O := fun J => rea
 variable {r e}
 
 /-- **2, meet condition (sufficient condition).** Non-disturbing effects and an order listing exactly
-the chosen tests give the meet condition at every `J`, on every `Γ`. -/
+the chosen tests give the meet condition at every `J`, on every `Γ`.  Non-disturbance is not necessary
+(`meetAt_ordered_of_disturbing`). -/
 theorem meetAt_ordered_of_nonDisturbing (hnd : NonDisturbing r e) (ord : Set ι → List ι)
     (hord : ∀ J i, i ∈ ord J ↔ i ∈ J) (J : Set ι) (Γ : Set S) : MeetAt (ordered r e ord) J Γ := by
   intro x _ y _
@@ -325,7 +340,8 @@ theorem ex_a_sufficient :
   have h : readSeq rEx eEx [false] w = readSeq rEx eEx [false] x := hw.2
   simpa [readSeq, rEx, eEx] using h
 
-/-- `tEx` is the ordered observation with `{a} ↦ [a]` and `{a, b} ↦ [b, a]`: same cells. -/
+/-- `tEx` is the ordered observation with `{a} ↦ [a]` and `{a, b} ↦ [b, a]`: same cells.  Only these
+two choices are compared. -/
 theorem tEx_cells_eq_ba (x y : Bool) :
     (tEx {false} x = tEx {false} y ↔ readSeq rEx eEx [false] x = readSeq rEx eEx [false] y) ∧
     (tEx {false, true} x = tEx {false, true} y ↔

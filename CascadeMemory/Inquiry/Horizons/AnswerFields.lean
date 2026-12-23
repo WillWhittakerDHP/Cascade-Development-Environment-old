@@ -60,7 +60,9 @@ variable (T : Sys S X) {A : Type}
 theorem image_viab_sub_image_L (q : S → A) : q '' V (viabChoice T) ⊆ q '' L (viabChoice T) :=
   Set.image_mono (V_sub_L _)
 
-/-- A1, second inclusion: an answer carried at the limit is carried at every horizon. -/
+/-- A1, second inclusion: an answer carried at the limit is carried at every horizon.  These are images of
+sets of conditions, and at each horizon a different condition may carry the answer.  They bear on one
+designated condition only given that it lies in the set imaged, which has to be established separately. -/
 theorem image_L_sub_iInter_image (q : S → A) : q '' L (viabChoice T) ⊆ ⋂ n, q '' iter (viabChoice T) n :=
   Set.image_iInter_subset _ _
 

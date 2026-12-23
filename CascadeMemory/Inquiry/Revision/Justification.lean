@@ -20,8 +20,8 @@ antecedent of one of its justifications is in (`In`, the least fixed point).
   admitting one entry commutes with withdrawing others (`admit_withdraw_comm`).
 * **Survival is still a Book I support question** (`exclusion_survives_iff_labels`): an exclusion survives a
   withdrawal exactly when one of its supports consists of nodes still derivable.  A node survives exactly
-  when some sub-environment avoiding the withdrawn entries derives it (`in_diff_iff`): its ATMS label has
-  an environment disjoint from the withdrawal.
+  when some sub-environment avoiding the withdrawn entries derives it (`in_diff_iff`); when finitely many
+  entries are asserted, a minimal one does, an environment of its ATMS label.
 * **Objection now shares withdrawal's dependence semantics** (`objection_is_withdrawal`): an objection
   status under a policy removes entries from the environment, and with them everything justified only
   through them (`Copy.upheld_objection_removes_copy`).
@@ -44,13 +44,17 @@ open Cascade.Answer Cascade.Family
 variable {M Tok : Type}
 
 /-- Entries with contents and a persistent justification structure: each node has a set of
-justifications, each a set of antecedents. -/
+justifications, each a set of antecedents.  A justification is supplied, with no proof that the contents of its
+antecedents imply that of the node (`derivation_unsound_incomplete`). -/
 structure JInquiry (M Tok : Type) where
   base : Set M
   content : Tok → M → Prop
   just : Tok → Set (Set Tok)
 
-/-- A node is in under the environment `E` of asserted entries. -/
+/-- A node is in under the environment `E` of asserted entries: the least fixed point of the justifications.  Being in
+is neither physical warrant nor reliable reporting.  Of assumption-based truth maintenance this is the closure only:
+minimal consistent labels, nogoods and an algorithm that updates labels are not constructed here (for adding a
+justification see `covers_addJust`). -/
 inductive In (J : JInquiry M Tok) (E : Set Tok) : Tok → Prop
   | asserted {t : Tok} : t ∈ E → In J E t
   | derived {t : Tok} {A : Set Tok} : A ∈ J.just t → (∀ s ∈ A, In J E s) → In J E t
@@ -94,8 +98,9 @@ theorem admit_withdraw_comm (E W : Set Tok) {t : Tok} (ht : t ∉ W) :
     · exact ⟨Or.inl rfl, ht⟩
     · exact ⟨Or.inr hu, hw⟩
 
-/-- **A node survives a withdrawal exactly when some environment avoiding it derives the node** (an
-environment of its ATMS label is disjoint from the withdrawal). -/
+/-- **A node survives a withdrawal exactly when some environment avoiding it derives the node.**  That environment
+need not be minimal.  If `E` is finite it contains a minimal one, so some environment of the node's ATMS label avoids the
+withdrawal; for infinite `E` a node that is in can have an empty label (`no_minimal_environment`). -/
 theorem in_diff_iff (J : JInquiry M Tok) (E W : Set Tok) (t : Tok) :
     In J (E \ W) t ↔ ∃ E' ⊆ E, Disjoint E' W ∧ In J E' t := by
   constructor

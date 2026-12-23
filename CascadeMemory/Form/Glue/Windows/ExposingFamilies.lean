@@ -8,7 +8,16 @@ For a compatible family of local sets on a directed cover, in the full product, 
 cover never expose a reading: they can all be passed by an assignment extending it.  So an exposing family has at least
 the least size of a family that is not countably covered.  For the labels of `Cofinality.labels` that size is exact,
 and for every compatible family a cofinal family of windows exposes every reading that lies in no whole.  On a directed
-cover of an uncountable set by finite windows the two sizes are `ℵ₁` and the number of points.
+cover of an uncountable set by finite windows the least uncovered family has size `ℵ₁` and the least cofinal one the
+number of points.  In the lamp installation the least uncovered family and the least exposing one have the size of the
+bounding number and the least cofinal one that of the dominating number (`CompatibleWithoutWhole.least_sizes`,
+`CompatibleWithoutWhole.least_cofinal_size`): what must come into view is an unbounded family, not a cofinal one.
+
+When the assignments are restricted to a carrier, countably many windows can expose a reading.  Every countable family
+is covered by an increasing sequence of windows (`countablyCovered_of_countable`, `Cofinality.exists_chain`), and an
+assignment, of any carrier, that passes the sequence passes the family (`passes_of_covered`).  So over any carrier a
+reading is exposed by some countable family exactly when it is exposed by some increasing sequence, and only a family
+that is not countably covered can expose more.
 -/
 
 set_option autoImplicit false
@@ -16,15 +25,19 @@ set_option autoImplicit false
 namespace Cascade.Form.Glue.Windows.ExposingFamilies
 
 open JoinDependency Cofinality ExactRealization Cardinal
-open FiniteLocalSets (exists_agree)
 
 variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 
-/-- Each window of `J` lies, as a whole, in one of countably many windows. -/
-def CountablyCovered (U : ι → Set P) (J : Set ι) : Prop :=
-  ∃ c : ℕ → ι, ∀ j ∈ J, ∃ n, U j ⊆ U (c n)
+export Cofinality (CountablyCovered)
 
-/-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`. -/
+/-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`.  This is exposure by a
+wider view only: windows are added to a fixed family on fixed constituents.  It leaves out intervening or changing the
+conditions, windows that are uninformative, unreachable or closed to the inquirer, the choice among causes that are
+all possible, contradictory local reports, and reports that leave their decisive values to another source.  For
+compatible local sets on finitely many directed windows the question is trivial, since one window contains all the
+others and settles it alone (`exposes_iff_of_cofinal`).  Whether the least sizes found below for infinite families of
+windows say anything about actual inquiries is untested, since an inquiry with finitely many views meets only this
+trivial case. -/
 def Exposes (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) (i : ι) (z : ∀ p : U i, V p) (J : Set ι) : Prop :=
   ¬ ∃ g, res (U i) g = z ∧ ∀ j ∈ J, res (U j) g ∈ e j
 
@@ -60,47 +73,11 @@ theorem passes_of_covered {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseComp
   let ⟨j, hj, hkj⟩ := h k hk
   (subCompatible_of_pairwise hc k j hkj).le ⟨_, hg j hj, rfl⟩
 
-theorem exists_chain (hd : Directed (· ⊆ ·) U) {J : Set ι} (hJ : CountablyCovered U J) (i : ι) :
-    ∃ F : ℕ → ι, F 0 = i ∧ Monotone (U ∘ F) ∧ ∀ j ∈ J, ∃ n, U j ⊆ U (F n) := by
-  obtain ⟨c, hc⟩ := hJ
-  choose b hb hb' using hd
-  let F : ℕ → ι := Nat.rec i fun n v => b v (c n)
-  exact ⟨F, rfl, monotone_nat_of_le_succ fun n => hb (F n) (c n), fun j hj =>
-    (hc j hj).elim fun n h => ⟨n + 1, h.trans (hb' (F n) (c n))⟩⟩
-
 theorem not_exposes_of_countablyCovered (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseCompatible U e) {i : ι} {z : ∀ p : U i, V p} (hz : z ∈ e i)
-    {J : Set ι} (hJ : CountablyCovered U J) : ¬ Exposes U e i z J := by
-  classical
-  obtain ⟨F, rfl, hm, hF⟩ := exists_chain hd hJ i
-  have ext : ∀ {n} {y : ∀ p : U (F n), V p} (g₀ : ∀ p, V p), ∃ g : ∀ p, V p, res (U (F n)) g = y ∧
-      ∀ p ∉ U (F n), g p = g₀ p := fun {n y} g₀ =>
-    ⟨fun p => if h : p ∈ U (F n) then y ⟨p, h⟩ else g₀ p, funext fun p => by simp [res], fun p h => by simp [h]⟩
-  -- every value type is inhabited, by a reading that agrees with `z`
-  choose w hw using hv
-  choose x hx _ using fun p => exists_agree hc (w p) (F 0) hz
-  obtain ⟨g₀, h₀, -⟩ := ext (y := z) fun p => x p ⟨p, hw p⟩
-  have step : ∀ n (g : ∀ p, V p), res (U (F n)) g ∈ e (F n) →
-      ∃ g', res (U (F (n + 1))) g' ∈ e (F (n + 1)) ∧ ∀ p ∈ U (F n), g' p = g p := fun n g hg => by
-    obtain ⟨y, hy, hyg⟩ := (subCompatible_of_pairwise hc _ _ (hm n.le_succ)).ge hg
-    obtain ⟨g', rfl, -⟩ := ext (y := y) g
-    exact ⟨g', hy, fun p hp => congrFun hyg ⟨p, hp⟩⟩
-  choose s hs hsa using step
-  let G : ∀ n, {g : ∀ p, V p // res (U (F n)) g ∈ e (F n)} :=
-    Nat.rec ⟨g₀, h₀ ▸ hz⟩ fun n g => ⟨s n g.1 g.2, hs n g.1 g.2⟩
-  have hG : ∀ {n m}, n ≤ m → ∀ p ∈ U (F n), (G m).1 p = (G n).1 p := fun {n m} h p hp => by
-    induction m, h using Nat.le_induction with
-    | base => rfl
-    | succ m h ih => exact (hsa m _ (G m).2 p (hm h hp)).trans ih
-  let g : ∀ p, V p := fun p => if h : ∃ n, p ∈ U (F n) then (G (Nat.find h)).1 p else g₀ p
-  have hg : ∀ n, res (U (F n)) g = res (U (F n)) (G n).1 := fun n => funext fun ⟨p, hp⟩ => by
-    have h : ∃ n, p ∈ U (F n) := ⟨n, hp⟩
-    simpa [res, g, h] using (hG (Nat.find_min' h hp) p (Nat.find_spec h)).symm
-  refine not_not.2 ⟨g, (hg 0).trans h₀, passes_of_covered hc (J := Set.range F) (fun j hj => ?_) ?_⟩
-  · obtain ⟨n, h⟩ := hF j hj
-    exact ⟨_, ⟨n, rfl⟩, h⟩
-  · rintro _ ⟨n, rfl⟩
-    exact hg n ▸ (G n).2
+    {J : Set ι} (hJ : CountablyCovered U J) : ¬ Exposes U e i z J :=
+  let ⟨g, hg, h⟩ := Cofinality.extend_over hd hv hJ hc i hz
+  not_not.2 ⟨g, h, hg⟩
 
 theorem uncovered_le_exposing (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     {e : ∀ i, Set (∀ p : U i, V p)} (hc : PairwiseCompatible U e) {i : ι} {z : ∀ p : U i, V p} (hz : z ∈ e i) :

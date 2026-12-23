@@ -14,6 +14,11 @@ namespace Cascade.JointIdentification.Gauge
 
 variable {G : Type*} [AddCommGroup G]
 
+/-- The offset of B's clock and the delays of the two directions.  Delays are constant and readings exact: noise, drift and
+the transport of clocks are not modelled.  Parameters related by `gauge` give the same observations and differ on which
+occurrences of the two records are simultaneous, as with the choice of `ε` in ε-synchrony.  So "at the same time" across
+the two records has a meaning only relative to a supplied convention or delay law.  Results on whether causal structure
+singles out one convention are not modelled either. -/
 structure Params (G : Type*) where
   δ : G
   τ : G

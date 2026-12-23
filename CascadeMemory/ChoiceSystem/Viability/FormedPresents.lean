@@ -105,12 +105,14 @@ leading to an admitted condition of `K`"; `iter (viabChoice T) n` is `n`-step fo
 admission, `n+1` requires a response into the `n`-step formed); `V (viabChoice T)` is the viability
 kernel.
 
-One may read the formed family as a behaviour in the sense of Willems: admission and joint laws interconnect by
-intersection, the coordinates a question reads are manifest and the others latent, and a division into drive and response
-is chosen within the behaviour, so a response need not be a function of a drive
-(`Examples.AdmittedConditions.response_not_function`); what laws local to windows can implement within a family is its
-relative hull (`Form.Splits.LocalHull.relLocal_iff`).  This is a heuristic correspondence only: no theorem relates the
-two theories, and shift invariance and completeness of trajectories are not represented. -/
+One may read the formed family as a behaviour in the sense of Willems: admission and joint laws interconnect
+by intersection, the coordinates a question reads are manifest and the others latent, and a division into
+drive and response is chosen within the behaviour, so a response need not be a function of a drive
+(`Examples.AdmittedConditions.response_not_function`); laws that each read one window can implement a
+subfamily exactly when its hull adds nothing to it within the family (`Form.Splits.LocalHull.relLocal_iff`),
+and otherwise the least they can implement containing it is its relative hull
+(`Form.Splits.LocalHull.hull_least`). This is a heuristic correspondence only: no theorem relates the two
+theories, and shift invariance and completeness of trajectories are not represented. -/
 def viabChoice : ChoiceSys S (X × S) where
   adm := T.adm
   en s c := T.step s c.1 c.2 ∧ c.2 ∈ T.adm

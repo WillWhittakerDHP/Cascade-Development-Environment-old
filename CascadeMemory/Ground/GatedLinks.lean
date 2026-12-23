@@ -6,7 +6,8 @@ import CascadeMemory.Inquiry.Wanted
 # A short formula with a narrow frontier for links along gated edges
 
 The formulas built for a gated link unfold its walks as a tree or list the settings of its gates, and as one constraint
-they keep every gate in the frontier.  Whether auxiliary bits avoid both is open (`gatedLinks_narrow`).
+they keep every gate in the frontier.  Auxiliary bits avoid the first (`exists_linked_constraints`, in
+`SharedGatedLinks`); whether they avoid both is open (`gatedLinks_narrow`).
 -/
 
 set_option autoImplicit false

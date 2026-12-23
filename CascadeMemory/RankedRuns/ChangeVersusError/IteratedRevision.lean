@@ -9,6 +9,14 @@ to be true and to be false at no cost, and some run of finite rank makes the sec
 of the ranked model whose later report is infallible: change competes only with error in the earlier report. Katsuno and
 Mendelzon's update never declares a report false, so it shares no run with the ranked model whenever some report must
 be false there.
+
+Spohn's rule satisfies Darwiche and Pearl's postulates when its firmness is finite, not `0`, and at least the least
+rank outside the report, so that the report is held no less firmly afterwards than before
+(`darwichePearl_conditionalize`); with a smaller firmness it can break them. The postulates alone settle the question in
+two cases. Where change was at least as plausible as error before the first report, it stays so
+(`DarwichePearl.least_of_least`). Where a most plausible run of the first report already makes the second true, that run
+becomes more plausible than every run in which the first report is wrong (`DarwichePearl.least`). Outside these cases
+two such revisions can give opposite answers (`darwichePearl_open`).
 -/
 
 set_option autoImplicit false
@@ -56,6 +64,50 @@ theorem minimisers_conditionalize_two (c : Law W n) (ρ ρ' : Report W n) {m : �
       rw [if_neg hh, if_pos ha] at this
       exact this.not_gt hat
     exact ⟨hh, fun y hy => by simpa [hh, show y ρ'.t ∈ ρ'.φ from hy] using H y⟩
+
+/-- `κ'` orders the runs as some revision of `κ` by `A` may under Darwiche and Pearl's postulates: its least elements
+are the least of `κ` in `A`, the order within `A` and within its complement is kept, and an element of `A` that was
+less implausible, or no more implausible, than one outside `A` stays so. Only the order of the values matters. -/
+structure DarwichePearl {E : Type*} (κ : E → ℕ∞) (A : Set E) (κ' : E → ℕ∞) : Prop where
+  least : ∀ x, (∀ y, κ' x ≤ κ' y) ↔ x ∈ A ∧ ∀ y ∈ A, κ x ≤ κ y
+  inside : ∀ x ∈ A, ∀ y ∈ A, κ' x ≤ κ' y ↔ κ x ≤ κ y
+  outside : ∀ x ∉ A, ∀ y ∉ A, κ' x ≤ κ' y ↔ κ x ≤ κ y
+  lt : ∀ x ∈ A, ∀ y ∉ A, κ x < κ y → κ' x < κ' y
+  le : ∀ x ∈ A, ∀ y ∉ A, κ x ≤ κ y → κ' x ≤ κ' y
+
+theorem darwichePearl_conditionalize {E : Type*} (κ : E → ℕ∞) {A : Set E} (hA : A.Nonempty) {m : ℕ∞} (hm : m ≠ 0)
+    (hm' : m ≠ ⊤) (h : ⨅ x ∈ Aᶜ, κ x ≤ m) : DarwichePearl κ A (conditionalize κ A m) := by
+  have key {x y : E} (hx : x ∈ A) (hy : y ∉ A) :
+      conditionalize κ A m x ≤ κ x ∧ κ y ≤ conditionalize κ A m y := by
+    rw [conditionalize, conditionalize, if_pos hx, if_neg hy]
+    exact ⟨tsub_le_self, le_add_tsub.trans (add_le_add_left h _)⟩
+  refine ⟨fun x => Set.ext_iff.1 (minimisers_conditionalize κ hA hm) x, fun x hx y hy => ?_, fun x hx y hy => ?_,
+    fun x hx y hy l => (key hx hy).1.trans_lt (l.trans_le (key hx hy).2),
+    fun x hx y hy l => (key hx hy).1.trans (l.trans (key hx hy).2)⟩
+  · rw [conditionalize, conditionalize, if_pos hx, if_pos hy]
+    exact tsub_le_tsub_iff_right (iInf₂_le y hy)
+  · rw [conditionalize, conditionalize, if_neg hx, if_neg hy, ENat.add_le_add_iff_left hm']
+    exact tsub_le_tsub_iff_right (iInf₂_le y hy)
+
+/-- `x` makes both reports `A` and `B` true. -/
+theorem DarwichePearl.least_of_least {E : Type*} {κ κ' : E → ℕ∞} {A B : Set E} (H : DarwichePearl κ A κ') {x : E}
+    (hA : x ∈ A) (h : ∀ y ∈ B, κ x ≤ κ y) : ∀ y ∈ B, κ' x ≤ κ' y := fun y hy => by
+  by_cases hy' : y ∈ A
+  exacts [(H.inside x hA y hy').2 (h y hy), H.le x hA y hy' (h y hy)]
+
+/-- Staying is free and a change costs `1`. After "`false` at first", one revision makes a change the best explanation
+of "`true` at last" and the other makes the first report wrong. -/
+theorem darwichePearl_open :
+    let κ : Run Bool 1 → ℕ∞ := fun h => if h 0 = h 1 then 0 else 1
+    ∃ κ₁ κ₂, DarwichePearl κ {h | h 0 = false} κ₁ ∧ DarwichePearl κ {h | h 0 = false} κ₂ ∧
+      {h | h 1 = true ∧ ∀ h' : Run Bool 1, h' 1 = true → κ₁ h ≤ κ₁ h'} = {![false, true]} ∧
+      {h | h 1 = true ∧ ∀ h' : Run Bool 1, h' 1 = true → κ₂ h ≤ κ₂ h'} = {![true, true]} := by
+  refine ⟨fun h => (if h 0 = false then 0 else 2) + if h 0 = h 1 then 0 else 1,
+    fun h => if h 0 = false ∧ h 1 = false then 0 else if h 0 = h 1 then 1 else 2, ?_, ?_, ?_, ?_⟩
+  · constructor <;> simp only [Set.mem_ofPred_eq] <;> decide
+  · constructor <;> simp only [Set.mem_ofPred_eq] <;> decide
+  · ext h; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]; revert h; decide
+  · ext h; simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff]; revert h; decide
 
 theorem disjoint_latestChange_best [Fintype J] {c : Law W n} {r : J → Report W n}
     (H : ¬ ∃ h, MostPlausible c r h ∅) : Disjoint (latestChange c r) (best c r) :=

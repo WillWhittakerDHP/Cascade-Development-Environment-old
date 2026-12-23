@@ -1,10 +1,11 @@
+import CascadeMemory.Assembly.Surgery.DifunctionalReplacement
 import CascadeMemory.Histories.Records.Alignments
 
 /-!
 # What supplying sameness of occurrences adds to a record
 
 An alignment supplies equalities.  It already forces those of its least difunctional extension, and adding them changes
-nothing (`satAligned_difunctionalClosure`); so a sparse list of positive equalities is not inconsistent for want of a
+nothing (`satAligned_closure`); so a sparse list of positive equalities is not inconsistent for want of a
 forced pair, while an explicit disequality on one is.  This concerns equalities only: it is not a law for a relation
 of possible counterparts, whose related names may denote different occurrences (`counterparts_not_equal`).
 
@@ -16,26 +17,18 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.Records
 
-open Cascade.Assembly (Difunctional)
+open Cascade.Assembly.Surgery.DifunctionalReplacement (Closure closure_least)
 
 variable {H N N' N₁ N₂ O : Type}
 
-/-- The pairs in every difunctional relation that contains `ρ`. -/
-def difunctionalClosure (ρ : N₁ → N₂ → Prop) (n : N₁) (m : N₂) : Prop := ∀ σ, Difunctional σ → ρ ≤ σ → σ n m
+theorem forall_closure_iff {ρ : N₁ → N₂ → Prop} {w₁ : N₁ → O} {w₂ : N₂ → O} :
+    (∀ n m, Closure ρ n m → w₁ n = w₂ m) ↔ ∀ n m, ρ n m → w₁ n = w₂ m :=
+  ⟨fun h n m hρ => h n m (.base hρ),
+    fun h _ _ => closure_least (D := fun n m => w₁ n = w₂ m) (fun _ _ _ _ a b c => a.trans (b.symm.trans c)) h⟩
 
-theorem isLeast_difunctionalClosure (ρ : N₁ → N₂ → Prop) :
-    IsLeast {σ | Difunctional σ ∧ ρ ≤ σ} (difunctionalClosure ρ) :=
-  ⟨⟨fun n n' m m' h₁ h₂ h₃ σ hσ hρ => hσ n n' m m' (h₁ σ hσ hρ) (h₂ σ hσ hρ) (h₃ σ hσ hρ),
-    fun n m h _ _ hρ => hρ n m h⟩, fun σ hσ _ _ h => h σ hσ.1 hσ.2⟩
-
-theorem forall_difunctionalClosure_iff {ρ : N₁ → N₂ → Prop} {w₁ : N₁ → O} {w₂ : N₂ → O} :
-    (∀ n m, difunctionalClosure ρ n m → w₁ n = w₂ m) ↔ ∀ n m, ρ n m → w₁ n = w₂ m :=
-  ⟨fun h n m hρ => h n m fun _ _ hσ => hσ n m hρ,
-    fun h _ _ hc => hc (fun n m => w₁ n = w₂ m) (fun _ _ _ _ a b c => a.trans (b.symm.trans c)) h⟩
-
-theorem satAligned_difunctionalClosure (ρ : N₁ → N₂ → Prop) (R₁ : List (Clause H N₁ O)) (R₂ : List (Clause H N₂ O))
-    (h : H) : SatAligned (difunctionalClosure ρ) R₁ R₂ h ↔ SatAligned ρ R₁ R₂ h := by
-  simp only [SatAligned, forall_difunctionalClosure_iff]
+theorem satAligned_closure (ρ : N₁ → N₂ → Prop) (R₁ : List (Clause H N₁ O)) (R₂ : List (Clause H N₂ O)) (h : H) :
+    SatAligned (Closure ρ) R₁ R₂ h ↔ SatAligned ρ R₁ R₂ h := by
+  simp only [SatAligned, forall_closure_iff]
 
 /-- Three edges of a square.  Read as equalities they force the fourth; if each name only has some related counterpart
 with its value, a related pair can still differ. -/

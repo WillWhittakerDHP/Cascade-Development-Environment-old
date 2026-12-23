@@ -11,7 +11,10 @@ iff, whatever the instrument reads, `n` calibration readings settle it on the si
 That the instrument may go first is special to a single instrument.  With several, calibration may be needed to tell which
 one to read (`calibration_first`): there calibrating first settles in two readings, and no instrument read first does.
 In general, if `k` calibration readings leave only sets of behaviours on each of which `m` readings settle the question,
-then `k + m` readings settle it (`settleable_prod_of_calibration`).  This is an upper bound.  A formula for the least
+then `k + m` readings settle it (`settleable_prod_of_calibration`).  So a test that determines the behaviour costs at most
+one reading more than the worst behaviour does, and that one can be needed: in `Examples.Uncalibrated` one reading
+settles the question for each behaviour, two settle it jointly, and one does not (`one_reading_not_settles`).  In general
+`k + m` is only an upper bound.  A formula for the least
 number of readings with several instruments, in terms of the numbers that suffice once the behaviour is known, is not
 given here.
 

@@ -5,10 +5,10 @@ import CascadeMemory.Inquiry.Revision.Acts
 
 A conclusion depends on how the question is read and on which entries stand; it may be a set of possible histories, and
 so answer about the physical past.  The entries may be withdrawn, admitted again, corrected or objected to, the question
-may be read differently, and answers are given and later asked about.  Among states with the same standing entries the
-least record that serves all of this keeps the present reading of the question, the answers given, each with its reading
-and its entries, and the conclusion for every reading and every set of entries that can come to stand
-(`fut_demands_iff`).
+may be read differently, and answers are given and later asked about.  The least record that serves all of this keeps
+the standing entries, the present reading of the question, the answers given, each with its reading and its entries, and
+the conclusion for every reading and every set of entries that can come to stand (`fut_demands_iff`).  The standing
+entries are needed because an answer given now will show its grounds.
 
 So the demands need more together than the records for each: edits alone need the conclusions for the present reading,
 and changes of reading alone those for the present entries, but together they need the whole table
@@ -48,18 +48,23 @@ def act (s : State Tok J O) : Act Tok J → State Tok J O
 /-- The present reading and conclusion, and the answers given, with the grounds each had when it was given. -/
 def report (s : State Tok J O) : J × O × List (J × Set Tok × O) := (s.reading, s.now, s.given)
 
-theorem fut_demands_iff (B : Set Tok) {s s' : State Tok J O} (hE : s.entries = s'.entries) :
-    Fut act report {a | ∀ W C, a = .edit W C → C ⊆ B} s s' ↔
+theorem fut_demands_iff (B : Set Tok) {s s' : State Tok J O} :
+    Fut act report {a | ∀ W C, a = .edit W C → C ⊆ B} s s' ↔ s.entries = s'.entries ∧
       s.reading = s'.reading ∧ s.given = s'.given ∧ ∀ j, ∀ S ⊆ s.entries ∪ B, s.table j S = s'.table j S := by
   constructor
   · intro h
     have h0 := h [] (by simp)
-    refine ⟨congrArg Prod.fst h0, congrArg (·.2.2) h0, fun j S hS => ?_⟩
+    have hE : s.entries = s'.entries := by
+      have := congrArg (·.2.2.head?) (h [.answer] (by simp))
+      simp only [runOps, List.foldl_cons, List.foldl_nil, act, report, List.head?_cons, Option.some.injEq,
+        Prod.mk.injEq] at this
+      exact this.2.1
+    refine ⟨hE, congrArg Prod.fst h0, congrArg (·.2.2) h0, fun j S hS => ?_⟩
     have := congrArg (·.2.1) (h [.read j, .edit Sᶜ (S ∩ B)] (by simp +contextual))
     have e : s.entries \ Sᶜ ∪ S ∩ B = S := by
       ext t; have := @hS t; simp only [Set.mem_union, Set.mem_diff, Set.mem_compl_iff, Set.mem_inter_iff] at *; tauto
     simpa only [runOps, List.foldl_cons, List.foldl_nil, act, report, State.now, ← hE, e] using this
-  · rintro ⟨h1, h2, h3⟩
+  · rintro ⟨hE, h1, h2, h3⟩
     refine le_fut (fun x y => x.entries = y.entries ∧ x.reading = y.reading ∧ x.given = y.given ∧
       x.entries ⊆ s.entries ∪ B ∧ ∀ j, ∀ S ⊆ s.entries ∪ B, x.table j S = y.table j S) ?_ ?_
       ⟨hE, h1, h2, Set.subset_union_left, h3⟩
