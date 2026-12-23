@@ -11,6 +11,8 @@ on:
       - 'scripts/foundation.py'
       - 'scripts/cascade_versions.py'
       - 'scripts/tests/cascade_versions_test.py'
+      - 'scripts/research-lean.py'
+      - 'scripts/tests/research_lean_test.py'
       - 'scripts/fetch-runtime.sh'
       - 'scripts/provision-session.sh'
       - 'scripts/session-check.sh'
@@ -43,8 +45,8 @@ jobs:
         with: {persist-credentials: false}
       - name: Runner facts
         run: nproc; free -g; df -h / "$RUNNER_TEMP" | tail -2; python3 --version; zstd --version || true
-      - name: Research register structure (read-only; no mathematical standing checked)
-        run: python3 -I -B scripts/research-register.py check && python3 -I -B RESEARCH/tests/register_selftest.py
+      - name: The elaboration runner's own controls (no Lean)
+        run: python3 -I -B scripts/tests/research_lean_test.py
       - name: Source-selection consistency (registry, locks, build keys; every registered foundation)
         run: python3 -I -B scripts/foundation.py check --all
       - name: Release and build rules (each adopted release names a verified ordinary build; status never selects)
