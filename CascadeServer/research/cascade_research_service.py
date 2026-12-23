@@ -4221,6 +4221,25 @@ def commission_open(b):
     return idempotent("commission_open", b, run)
 
 
+def commission_amend(b):
+    """Replace the brief of an open commission: what it asks, as its lead or the Owner now puts it."""
+    who = principal(b)
+    cid, _ = _cid(b)
+    text = _text(b, "text", 60000)
+
+    def run():
+        _paused()
+        c = _cload(cid)
+        if c["state"] != "open":
+            raise Bad(f"commission {cid} is {c['state']}: only an open commission's brief is amended")
+        part = "owner" if b.get("participant_id") == "owner" and b.get("owner") is True else _participant(c, b)
+        if part not in ("lead", "owner"):
+            raise Bad(f"participant_id: the lead (or the Owner) amends the brief, not {part}")
+        atomic(_cdir(cid) / "COMMISSION.md", text.rstrip() + "\n")
+        return {"commission": cid, "state": "open", **_ccommit(cid, "amend", c.get("title") or cid, who)}
+    return idempotent("commission_amend", b, run)
+
+
 def participant_issue(b):
     who = principal(b)
     cid, _ = _cid(b)
@@ -6104,27 +6123,10 @@ def atlas_card(b):
     rid = b.get("id")
     if rid not in recs:
         raise Missing(f"no card {rid!r} at {commit[:12]}")
-    return {"commit": commit, **atlas_answer(rid, recs)}
-
-
-def atlas_kept(answer):
-    """The bytes the static archive keeps for a card's public answer, and names by their SHA-256."""
-    return json.dumps(answer, ensure_ascii=False, sort_keys=True, default=str).encode()
-
-
-def atlas_digests(b):
-    """Every card at one memory commit, with the digest of what /atlas/card answers for it: how the archive is compared."""
-    commit = _atlas_commit(b)
-    recs, _ = load_at(commit)
-    return {"commit": commit, "cards": {rid: hashlib.sha256(atlas_kept(atlas_answer(rid, recs))).hexdigest() for rid in recs}}
-
-
-def atlas_answer(rid, recs):
-    """What the public sees of one card among `recs`; atlas_archive.py keeps exactly this."""
     fm = recs[rid]["fm"]
     active, _ = versions()
     keep = ("kind", "grade", "state", "version", "version_source", "checked_against", "concepts")
-    return {"id": rid, "title": title_of(recs[rid]["body"]), "body": recs[rid]["body"],
+    return {"commit": commit, "id": rid, "title": title_of(recs[rid]["body"]), "body": recs[rid]["body"],
             "frontmatter": {k: fm[k] for k in keep if k in fm}, "version_flag": flag(fm, active),
             "lean": [x.get("decl") for x in citations(fm) if isinstance(x, dict)][:60],
             "retired": retired(rid, recs), "heads": [h for h, _ in heads(rid, recs)]}
@@ -6965,7 +6967,7 @@ class Handler(BaseHTTPRequestHandler):
             "/sync": lambda: remote_sync(push=b.get("push", True)), "/status": status,
             "/schema": schema,
             "/cards/freeze": lambda: freeze(b), "/keys/former": lambda: key_former(b),
-            "/commission/open": lambda: commission_open(b), "/commission/status": lambda: commission_status(b),
+            "/commission/open": lambda: commission_open(b), "/commission/amend": lambda: commission_amend(b), "/commission/status": lambda: commission_status(b),
             "/commission/participant": lambda: participant_issue(b), "/commission/handoff": lambda: handoff_post(b),
             "/commission/return": lambda: return_file(b), "/commission/mark": lambda: return_mark(b),
             "/commission/state": lambda: commission_state(b), "/commission/pause": lambda: commission_pause(b),
@@ -6977,7 +6979,7 @@ class Handler(BaseHTTPRequestHandler):
             "/open_questions": lambda: open_questions(b), "/commission/log": lambda: commission_log(b),
             "/revise": lambda: revise(b), "/grounds": lambda: grounds_report(b),
             "/between": lambda: between(b), "/partners": lambda: partners(b), "/changes": lambda: changes(b),
-            "/atlas/card": lambda: atlas_card(b), "/atlas/digests": lambda: atlas_digests(b), "/atlas/editions": lambda: {"editions": _atlas_editions(),
+            "/atlas/card": lambda: atlas_card(b), "/atlas/editions": lambda: {"editions": _atlas_editions(),
                                                                               "head": head()},
             "/reuse": lambda: reuse(b),
             "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b), "/decl/cites": decl_cites,
