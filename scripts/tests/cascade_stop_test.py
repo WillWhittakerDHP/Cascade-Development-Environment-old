@@ -185,9 +185,9 @@ rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp-c-text
 ok(o is None, "C001 in prose without a commission line: nothing")
 # 9. In a Phase C session, commission-scoped Cascade Lab calls must name the session's own commission (CE-23).
 g_lead = transcript("g-lead.jsonl", "Commission: CT-05\n\nReconstruct.")
-for tool, ti, want in (("mcp__Cascade_Lab__sweep_candidates", {"state": "new"}, "deny"),
-                       ("mcp__Cascade_Lab__sweep_candidates", {"state": "new", "commission": "CT-05"}, None),
-                       ("mcp__Cascade_Lab__sweep_mark", {"commission": "A001"}, "deny"),
+for tool, ti, want in (("mcp__Cascade_Lab__sweep_candidates", {"kind": "duplicate"}, "deny"),
+                       ("mcp__Cascade_Lab__sweep_candidates", {"kind": "duplicate", "commission": "CT-05"}, None),
+                       ("mcp__Cascade_Lab__sweep_candidates", {"commission": "A001"}, "deny"),
                        ("mcp__Cascade_Lab__development", {"name": "x"}, "deny"),
                        ("mcp__Cascade_Lab__development", {"name": "x", "commission": "CT-05"}, None),
                        ("mcp__Cascade_Lab__landscape", {}, "deny"),

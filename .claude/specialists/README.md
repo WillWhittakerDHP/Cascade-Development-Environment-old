@@ -46,7 +46,7 @@ A good answer gives:
 
 Give an adverse result the same care as a success. Keep a refused or failed call distinct from a negative result. A question worth asking next can go in the answer in ordinary conversation. An open statement that can be made precise is mathematics: a `Cascade.Wanted` at its home.
 
-A residual question comes with a key and its evidence. Answer it to whoever dispatched you. Only its label and disposition are recorded.
+A residual question comes with a key and its evidence. Answer it to whoever dispatched you, and record its label and disposition with `question_answer`. Nothing else of it is kept.
 
 ### What the words warrant
 

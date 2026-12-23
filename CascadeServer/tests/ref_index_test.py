@@ -187,10 +187,9 @@ with tempfile.TemporaryDirectory() as tmp:
         except I.C.GatewayError as e:
             check(why in str(e), f"bad pattern refused ({why})")
 
-    # --- the sweep store: deterministic runs, a ledger, candidates offered once
+    # --- the sweep store: deterministic runs, the same candidates for everybody
     CA = __import__("cascade_gateway.candidates", fromlist=["x"])
     CA.ROOT = tmp / "sweep"; CA.RUNS = CA.ROOT / "runs"; CA.LATEST = CA.ROOT / "latest.json"
-    CA.LEDGER = CA.ROOT / "ledger.json"
 
     recs = {k[1]: t for k, t, _ in I.ref_index(I.resolve_build(None, None)[1])[0]._struct_recs}
     CA.open_questions = lambda: [{"id": "M.asked", "title": "M.B, asked", "tree": recs["M.B"], "known": ["M.B"]}]
@@ -205,24 +204,22 @@ with tempfile.TemporaryDirectory() as tmp:
     lone = [c for c in CA.latest_run()["candidates"]
             if c["kind"] == "duplicate" and len({m["name"] for m in c["members"]}) < 2]
     check(not lone, f"sweep: no duplicate has a single declaration ({lone[:2]})")
-    l1 = CA.list_candidates(limit=100, by="t")
-    l2 = CA.list_candidates(limit=100, by="t")
-    check(l1["total"] == s1["candidates"] and l2["total"] == 0 and
-          CA.list_candidates(state="presented", present=False)["total"] == s1["candidates"],
-          "sweep: new candidates are offered once, then listed as presented")
-    fp = l1["results"][0]["fingerprint"]
-    m = CA.mark(fp, "rejected", "t")
-    check(m["state"] == "rejected" and CA.list_candidates(state="rejected", present=False)["total"] == 1,
-          "sweep_mark records a rejection with its note")
-    names = [x["name"] for x in l1["results"][0]["members"]]
-    check(all(x["fingerprint"] != fp for x in CA.for_names(names)), "rejected leads are not surfaced again")
+    l1 = CA.list_candidates(limit=100)
+    first = l1["results"][0]
+    names = [x["name"] for x in first["members"]]
+    leads = CA.for_names(names, limit=100)
+    # what somebody thought of a candidate, left in the store as earlier versions kept it
+    (CA.ROOT / "ledger.json").write_text(json.dumps({c["fingerprint"]: {"state": "rejected", "marks": [{"state": "rejected", "by": "PLANTED-MARK"}]}
+                                                     for c in l1["results"]}))
+    again = CA.list_candidates(limit=100)
+    check(l1["total"] == s1["candidates"] and again == l1 and CA.for_names(names, limit=100) == leads
+          and first["fingerprint"] in {x["fingerprint"] for x in leads}, "sweep: what one reader was shown or thought takes no candidate from the next")
+    check("PLANTED-MARK" not in json.dumps([again, leads]) and not {"state", "ledger", "marks"} & {k for x in [*again["results"], *leads] for k in x},
+          "sweep: and no candidate carries anybody's judgment")
+    page = CA.list_candidates(limit=1, offset=1)
+    check(page["results"] == l1["results"][1:2] and page["total"] == l1["total"], "sweep: offset reads on")
     check(any("Exp.G" in " ".join(x["members"]) for x in CA.for_names(["Exp.G"])) or
           not any("Exp.G" in json.dumps(c) for c in CA.latest_run()["candidates"]), "surfacing by declaration name")
-    try:
-        CA.mark(fp, "accepted", "t")
-        check(False, "sweep_mark refuses an unknown state")
-    except I.C.GatewayError:
-        check(True, "sweep_mark refuses an unknown state (nothing is ever 'accepted')")
     try:
         I.search_theorems("x", match="vibes")
         check(False, "unknown match refused")

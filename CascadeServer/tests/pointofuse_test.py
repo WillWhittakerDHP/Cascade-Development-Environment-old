@@ -77,7 +77,7 @@ check("reuse" not in PU.after_check(Me, "ws-1", ["A.lean"], report([near])), "a 
 who("CE-90", "formalizer-1")
 n = PU.after_check(Me, "ws-1", ["A.lean"], report([near, row("X.c", same=[["M.c", "M.lean"], ["N.c", "N.lean"]])]))
 check(len(n["leads"]) == 1 and "N.c" in n["leads"][0], "a new match of a known declaration is news", n)
-sweep.append({"kind": "converse", "fingerprint": "f1", "score": 1, "state": "new", "members": ["X.a", "Z.q"]})
+sweep.append({"kind": "converse", "fingerprint": "f1", "score": 1, "members": ["X.a", "Z.q"]})
 n = PU.after_check(Me, "ws-1", ["A.lean"], report([near]))
 check(n["leads"] == ["sweep lead (converse): X.a, Z.q"], "so is a sweep lead on it", n)
 written = row("X.w", unfolded=[["M.w", "M.lean"]])

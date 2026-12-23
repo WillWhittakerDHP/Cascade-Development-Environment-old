@@ -36,17 +36,17 @@ Reading an answer:
   is not matched. When `file` is silent, ask `name` with the word you would call the notion (a deleted name
   answers too), and `search_theorems(match="shape")` for statements of the same form.
 - The server's structural sweep (`sweep_candidates`, and `structural_leads` on `inspect_definition`) is a separate
-  instrument. It proposes candidates from the statements of the adopted build and of published research commits
-  and records whether each was examined. It does not read this index, and this index does not read it.
+  instrument. It proposes candidates from the statements of the adopted build and of published research commits.
+  It does not read this index, and this index does not read it.
 - `copies` and `already_exists_as` have the same *canonical digest*: the same construction or statement once
   every Cascade constant is identified by what it is, not what it is called. That is structural identity.
 - A *family* adds what a compiled theorem relates (`equivalence_proof`, `alias_definition`) and lower-ranked
   leads (`definitional_copy_loose`, `relabelled_type`, `same_after_unfolding`, `converse_implications`, `half_of_iff`, reordered or
   swapped statements, `special_case`). `special_case` and `alias_definition` are where an existing more general
   declaration shows. A lead is something to read, never a finding.
-- `standing` says what was decided about a family: merged in part, merged on the foundation candidate
-  (it takes effect when that candidate is adopted), a justified difference, blocked,
-  needs-foundation, left by the engine, pinned history, untouched, not examined.
+- `standing` says where a family is: merged in part, merged on the foundation candidate (it takes effect when that
+  candidate is adopted), not consolidated, blocked, needs-foundation, left by the engine, pinned history, untouched,
+  not examined. `separated_by` names a compiled declaration that separates the members, where the ledger gives one.
 - For statements of the adopted build, the server's `search_theorems(match="related")` gives generalizations and
   specializations by instantiation, and `trace_dependencies` gives users; both complement this index.
 - The canonical digest does not unfold an abbreviation: two definitions that differ only in writing `Issue W` or
@@ -1035,3 +1035,6 @@ build check; there the digests of dependents change by design, and the evidence 
  "deleted": [{"name": "…", "file": "…", "kind": "definition"}],
  "bridges_deleted": ["…"], "commit": "sha"}
 ```
+
+An entry with the decision `justified-difference` is what keeps the engine from merging the family. Its
+`separated_by`, the full name of the declaration that separates the members, is what readers are shown of it.

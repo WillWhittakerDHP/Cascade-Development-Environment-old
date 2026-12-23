@@ -7,8 +7,8 @@ A Phase C commission (C001, CT-01) opens on one revision of the corpus:
 Its record sits in the commission registry with that revision in it. From then on every call that names it reads the
 corpus edition made from that revision and nothing newer: `edition.served` answers with it, so facts, views, search,
 `existing`, first readings and reviews all follow. While that edition is not on the server they say so; none of them
-falls back to the production corpus. Anything that reads or writes a store the revision does not hold (the sweep's
-ledger, Loogle's index, the Library, bank draws) is refused rather than answered from production.
+falls back to the production corpus. Anything that reads or writes a store the revision does not hold (the sweep,
+Loogle's index, the Library, bank draws) is refused rather than answered from production.
 
 `state/gateway/editions/corpus-pins.json` tells the refresh job (sbin/cascade-corpus-refresh) which revisions to make
 and keep; `shared/corpus/pinned.json` is what it says about each.

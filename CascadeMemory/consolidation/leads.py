@@ -8,7 +8,7 @@ a specialist the few that touch its scope (gateway `leads.py`, which adds the sw
 unused hypotheses, repeated constructions).  A row is a lead, never a finding, and says only what was computed:
 
   Architect
-    family          one construction or statement under several names, not consolidated and with no recorded reason
+    family          one construction or statement under several names, not consolidated; those nobody has compared first
     awaiting        the same, where the merge waits on a foundation that is not adopted
     not_compiled    a file that does not compile, with its first error or what blocks it
     import          a local import none of the module's declarations refer to, or reach only through its other imports
@@ -31,11 +31,12 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import account  # noqa: E402
 import integrity  # noqa: E402
 import tree  # noqa: E402
 
 SCHEMA = "CASCADE-LEADS-1"
-SETTLED = ("justified-difference", "pinned history", "already-done", "foundation")
+SETTLED = ("pinned history", "already-done", "foundation")
 AWAITING = ("merged on the foundation candidate", "needs-foundation")
 ROLES = {"architect": ("not_compiled", "family", "import", "only_mathlib", "awaiting"),
          "lexicographer": ("label", "names", "version", "retired", "convention")}
@@ -62,10 +63,12 @@ def row(kind, names, files, text, rests, score=1.0):
 
 
 def families(index, historical):
-    """Families nobody has consolidated or explained, and those whose merge waits on the foundation."""
+    """Families not consolidated, those the ledgers already compared after the others, and those whose merge waits on
+    the foundation."""
+    compared = {i for i, d in account.load_ledgers()[1].items() if d["decision"] == "justified-difference"}
     for path in sorted(pathlib.Path(index).glob("families.*.json")):
         for f in json.loads(path.read_text(encoding="utf-8")).values():
-            st = (f.get("standing") or {}).get("status") or "not looked at"
+            st = (f.get("standing") or {}).get("status") or "not consolidated"
             live = [m for m in f["members"] if not historical(m["file"])]
             if st in SETTLED or len({m["name"] for m in live}) < 2:
                 continue
@@ -73,11 +76,13 @@ def families(index, historical):
             users = sum(m.get("users") or 0 for m in live)
             kind = "awaiting" if st in AWAITING else "family"
             shown = sorted(names)[:4]
+            score = len(names) + min(users, 50) / 10 - (1000 if f["id"] in compared else 0)
+            apart = f"; separated by {f['separated_by']}" if f.get("separated_by") else ""
             text = (f"{f['class'].replace('_', ' ')}: " + ", ".join(shown) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
-                    + f" ({users} uses; {st})")
-            yield row(kind, names, files, text, [f["digest"], st], len(names) + min(users, 50) / 10)
+                    + f" ({users} uses{apart}{'; ' + st if kind == 'awaiting' else ''})")
+            yield row(kind, names, files, text, [f["digest"], st, f.get("separated_by")], score)
             if len({last(n) for n in names}) > 1 and kind == "family":
-                yield row("names", names, files, text, [f["digest"], st], len(names) + min(users, 50) / 10)
+                yield row("names", names, files, text, [f["digest"], st, f.get("separated_by")], score)
 
 
 def not_compiled(dump, historical):

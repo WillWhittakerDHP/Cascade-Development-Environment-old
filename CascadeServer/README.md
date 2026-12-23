@@ -43,7 +43,7 @@ A token can hold any combination; `research` is shorthand for the first four (it
 | The commission | ◦`commission_status`, `commission_open`, `commission_amend`, `participant_issue`, `commission_stop`, `commission_close` |
 | The adopted release and the server | ◦`get_active_foundation`, ◦`lab_status`, ◦`lab_usage` |
 | Orientation | ◦`landscape` (every development, compact or `detail="extended"`), ◦`development` (one of them, or the statements about one construction), ◦`inspect_definition` (one declaration, with its reviews), `opening_leads` |
-| Finding mathematics | ◦`search_theorems`, ◦`search`, ◦`fetch`, ◦`trace_dependencies`, ◦`compare_unfolded`, ◦`compare_versions`, ◦`find_related_mathlib_results`, `sweep_candidates`, `sweep_mark`, ◦`source_list`, ◦`source_read` |
+| Finding mathematics | ◦`search_theorems`, ◦`search`, ◦`fetch`, ◦`trace_dependencies`, ◦`compare_unfolded`, ◦`compare_versions`, ◦`find_related_mathlib_results`, `sweep_candidates`, ◦`source_list`, ◦`source_read` |
 | Does it already exist | ◦`existing` (by name, by files being written, by family; what is unsettled; coverage) |
 | Judging a statement | `first_reading` (what a statement claims, before anything said about it is shown), `review_declaration` (a verdict kept at the digests you read) |
 | Lean | `workspace_create`, ◦`workspace_list`, ◦`workspace_status`, `file_write`, `file_edit`, ◦`file_read`, ◦`file_list`, `lean_check` (`connected` builds importers), `lean_snippet`, `inspect_experimental`, `evaluate_expression`, `inspect_proof_goals`, `beam` (all Lean Beam operations; ◦`beam_tools`), `lake`, `job_cancel` |
@@ -95,7 +95,7 @@ A match is something to read, never evidence that two statements are equivalent 
 
 **Orientation.** `landscape` and `development` are generated from the corpus. A commission's lead receives the compact landscape once, in `commission_open` or in `commission_status(participant_id="lead")`, and afterwards only the developments that changed.
 
-**Structural leads.** After each integration a deterministic sweep ranks duplicates, equivalences, instances of open statements (`Cascade.Wanted`), limits that bear on a hypothesis, generalizations, unused explicit hypotheses, shared proofs and Mathlib-shaped statements. `sweep_candidates` lists them, offering each unchanged candidate once (`state="all"` reads without marking them as presented), and `sweep_mark` records that one was examined. Examine the mathematics before relying on a lead.
+**Structural leads.** After each integration a deterministic sweep ranks duplicates, equivalences, instances of open statements (`Cascade.Wanted`), limits that bear on a hypothesis, generalizations, unused explicit hypotheses, shared proofs and Mathlib-shaped statements. `sweep_candidates` lists them, the same for everybody who asks. Examine the mathematics before relying on a lead.
 
 **Reviews and first readings.** `review_declaration` records a verdict at the statement, closure and gloss digests the reviewer read, and is refused if one has changed since. `inspect_definition` shows the reviews, and marks as outrun any whose statement, definitions or glosses changed. While a participant has a first reading open, every other tool is refused to calls naming that participant. A review that names an `application` judges what was concluded from a case; only `bank_applications` shows it, to whoever may see the application.
 

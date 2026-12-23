@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from synthetic_lab import A, C, CA, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
+from synthetic_lab import A, C, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
 
 sys.path.insert(0, str(REPO / "scripts"))
 import check_guidance as G  # noqa: E402
@@ -26,7 +26,7 @@ PASSED = []                                         # the tools the gate let thr
 REALLY = """bank_draw bank_find bank_open bank_exposure bank_status bank_catalogue bank_add bank_note bank_flag bank_casebook bank_survey
  bank_apply bank_applications bank_seal bank_answers bank_unseal bank_amend bank_close retrieve_draw inspect_sampling_provenance
  library_status library_query library_search library_read library_register library_guide commission_open commission_status commission_stop
- commission_close commission_amend participant_issue first_reading review_declaration sweep_mark workspace_create workspace_list
+ commission_close commission_amend participant_issue first_reading review_declaration workspace_create workspace_list
  workspace_status workspace_publish file_write file_edit file_read file_list lab_usage""".split()
 
 _parent = A.MCPServer.call_tool
@@ -45,7 +45,7 @@ A.MCPServer.call_tool = past_the_gate
 # What a page still names and the gate refuses, with the reason it is right to refuse.
 REFUSED = {
     ("C", "library"): "a corpus revision has no Library of its own (trials.py)",
-    ("C", "sweep"): "the sweep's ledger is of the production corpus",
+    ("C", "sweep"): "the sweep is of the production corpus",
     ("C", "bank"): "draws and additions are production's; a Phase C case is read with bank_find and bank_open",
     ("C", "retrieve"): "as bank", ("C", "inspect_sampling"): "as bank",
 }
@@ -71,7 +71,7 @@ def arguments(ws, s):
         "lake": {"workspace": ws, "args": ["build"]}, "lab": {"workspace": ws, "args": ["dir", "duplicates"]}, "python_script": {"workspace": ws, "script": "a.py"},
         "experiment_with_histories": {"workspace": ws, "args": []}, "migrate": {"workspace": ws, "action": "assess"}, "job_cancel": {"job": "j"}, "fetch": {"id": "decl:T.main"},
         "residual_questions": {"key": "Q-" + "0" * 16}, "question_answer": {"key": "Q-" + "0" * 16, "response": "premise disputed", "disposition": "settled"},
-        "sweep_mark": {"fingerprint": "fp1", "state": "rejected"}, "first_reading": {"declaration": "T.main"},
+        "first_reading": {"declaration": "T.main"},
         "review_declaration": {"declarations": [d], "verdict": "stands", "request_id": rid()},
         "bank_draw": {"families": 1, "request_id": rid()}, "bank_open": {"case_id": s["case"], "reason": "rereading", "request_id": rid()}, "bank_exposure": {"ids": [s["case"]]},
         "bank_add": {}, "bank_note": {"case_id": s["case"], "use": "application", "request_id": rid()}, "bank_flag": {"case_id": s["case"], "problem": "wording", "request_id": rid()},
@@ -111,8 +111,6 @@ async def main():
     cases = json.loads(next(p for p in (root / "bank/wd").rglob("*.json") if '"cases"' in p.read_text()[:4000]).read_text())["cases"]
     s = {"case": cases[0]["id"], "words": cases[0]["original"].split(".")[0][:120], "source": "SRC-0001"}
     first = lambda r: json.JSONDecoder().raw_decode(r[r.index("{"):])[0]  # noqa: E731
-    (root / "gw/sweep").mkdir()
-    CA.LEDGER.write_text(json.dumps({"fp1": {"state": "new", "kind": "duplicate", "first_seen": "r", "marks": []}}))
 
     async def do(what, tool, **args):
         n = len(PASSED)
@@ -197,8 +195,27 @@ async def main():
         ok(not wrong, f"{role} in {cid}: the {len(names)} tools and {len(calls)} calls its page gives", wrong)
         if token:
             A.PRINCIPAL.reset(token)
+    local = {p.stem.removeprefix("cascade-") for p in (REPO / ".claude/agents").glob("*.md") if re.search(r"^tools:.*\b(Bash|Write|Edit)\b", p.read_text(), re.M)}
+    ok(local == {"migration-assistant", "teacher"}, "only releases and lesson builds are given a shell on a checkout", local)
     print("refused in Phase C, as REFUSED says: " + "; ".join(f"{r}: {', '.join(sorted(t))}" for r, t in sorted(shut.items())))
     ok({r for r, _ in seen} >= {"architect", "lexicographer", "librarian", "archivist", "migration-assistant", "teacher", "critic", "lead"}, "every agent was walked", {r for r, _ in seen})
+
+    # -------------------- a residual question: whoever it asks for can do what its packet says, and is not sent for twice
+    REALLY.extend(("residual_questions", "question_answer"))
+    sent = {"commission": "B9-A02", "participant_id": "lead"}
+    for i, role in enumerate(A.Q.SPECIALISTS):
+        q = {"key": f"{i + 1:016x}", "asks": role, "kind": "build_failed", "what": "It stopped compiling.", "declarations": ["T.main"], "count": 1, "modules": ["T"], "evidence": {}}
+        key, = A.Q.raise_({"key": f"walk-{role}", "questions": [q]}, role, commission="B9-A02")
+        packet = await do(f"the lead reads a question for the {role}", "residual_questions", key=key, **sent)
+        told = {t for t in re.findall(r"[a-z]\w*", packet["dispatch"]["tell_it"]) if t in tools}
+        has = G.frontmatter_tools((REPO / f".claude/agents/cascade-{role}.md").read_text())
+        ok(told and told <= has, f"{role}: its list has every tool the packet tells it to call", told - has)
+        them = {"commission": "B9-A02", "participant_id": (await do(f"the lead issues the {role} for it", "participant_issue", commission="B9-A02", role=role, purpose=key))["participant_id"]}
+        for t in told:
+            await do(f"{role}: {t}, as told", t, key=key, response="premise disputed", disposition="open", **them)
+        q = A.Q._question(key)
+        q["sent"][-1]["time"] -= 2 * A.Q.LOST
+        ok(q["state"] == "answered" and not A.Q.awaiting(q), f"{role}: answered, nobody is sent again on the same evidence", q)
 
     # ---------------------------------------------- a blind examination: the lead seals, one banker answers, the lead closes
     one = {"commission": "B9-A01", "participant_id": "lead"}

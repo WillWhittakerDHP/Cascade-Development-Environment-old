@@ -11,62 +11,62 @@
     "merged on the foundation candidate": 8
    },
    "converse_implications": {
-    "justified-difference": 1,
-    "merged on the foundation candidate": 3
+    "merged on the foundation candidate": 3,
+    "not consolidated": 1
    },
    "definitional_copy": {
     "already-done": 2,
     "foundation": 1,
-    "justified-difference": 128,
     "merged in part": 1,
     "merged on the foundation candidate": 37,
+    "not consolidated": 128,
     "not examined": 3,
     "pinned history": 7
    },
    "definitional_copy_loose": {
-    "justified-difference": 6,
     "needs-foundation": 1,
+    "not consolidated": 6,
     "not examined": 1
    },
    "duplicate_statement": {
-    "justified-difference": 15,
     "merged on the foundation candidate": 16,
+    "not consolidated": 15,
     "pinned history": 19
    },
    "duplicate_statement_loose": {
     "already-done": 1,
-    "justified-difference": 1,
     "merged on the foundation candidate": 4,
-    "needs-foundation": 1
+    "needs-foundation": 1,
+    "not consolidated": 1
    },
    "duplicate_statement_reordered": {
-    "justified-difference": 13,
     "merged on the foundation candidate": 3,
+    "not consolidated": 13,
     "not examined": 1
    },
    "duplicate_statement_swapped": {
     "merged on the foundation candidate": 1
    },
    "equivalence_proof": {
-    "justified-difference": 51,
-    "merged on the foundation candidate": 22
+    "merged on the foundation candidate": 22,
+    "not consolidated": 51
    },
    "half_of_iff": {
-    "justified-difference": 3,
-    "merged on the foundation candidate": 12
+    "merged on the foundation candidate": 12,
+    "not consolidated": 3
    },
    "relabelled_type": {
-    "justified-difference": 15,
-    "merged on the foundation candidate": 2
+    "merged on the foundation candidate": 2,
+    "not consolidated": 15
    },
    "same_after_unfolding": {
     "foundation": 3,
-    "justified-difference": 21,
+    "not consolidated": 21,
     "untouched": 2
    },
    "special_case": {
-    "justified-difference": 16,
     "merged on the foundation candidate": 4,
+    "not consolidated": 16,
     "not examined": 1
    }
   },
@@ -130,8 +130,8 @@
  },
  "files": {
   "REPORT.md": {
-   "bytes": 2932,
-   "sha256": "f703ab0db309c8e31c2e8c5bf956d35f23e635ee6b1fd945571641a0c381196b"
+   "bytes": 2928,
+   "sha256": "d3883001e72ecc3beae469e633ab0f83db5fed250dac82e0c5f36a96286ca35e"
   },
   "declarations.000.json": {
    "bytes": 1499838,
@@ -154,12 +154,12 @@
    "sha256": "d90be08af61149c01d734f0440e7fa564e62e09ffa2e5838cf2b5abe304039c6"
   },
   "families.000.json": {
-   "bytes": 1211196,
-   "sha256": "ffd6e10bedca488d94fe1d001da4b21fe39083b862f78bbc0765d2908c8a3b09"
+   "bytes": 1210324,
+   "sha256": "fee5905452a3b2ddf884c843c525464feaa9d5ecf8611e6510041b5b309283ab"
   },
   "families.001.json": {
-   "bytes": 620816,
-   "sha256": "7ce18b03785fa56d5a309ce0f56fd9b403530f03faa7899dfaa5689f49f3598c"
+   "bytes": 620608,
+   "sha256": "8241cdb53dc484c57b6e3a971da6afd342d489afed3a2415296d340003760740"
   },
   "survivors.json": {
    "bytes": 699038,

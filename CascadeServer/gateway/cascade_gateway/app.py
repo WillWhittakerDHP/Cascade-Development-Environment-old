@@ -53,7 +53,7 @@ def tool_scope(name: str) -> str:
                           ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"), ("migrate", "experiment"),
                           ("existing", "inspect"), ("opening_leads", "inspect"), ("residual_questions", "inspect"),
                           ("first_reading", "memory"), ("review_declaration", "memory"),
-                          ("sweep_candidates", "inspect"), ("sweep_mark", "memory")):
+                          ("sweep_candidates", "inspect")):
         if name.startswith(prefix):
             return scope
     return "lean"
@@ -893,7 +893,7 @@ async def beam_tools(workspace: str, commission: str | None = None, participant_
 
 
 @mcp.tool(annotations=RO)
-async def sweep_candidates(kind: str | None = None, state: str = "new", query: str | None = None, limit: int = 20,
+async def sweep_candidates(kind: str | None = None, query: str | None = None, limit: int = 20,
                            offset: int = 0, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Ranked structural leads from the latest deterministic sweep of Cascade's own statements: the adopted build and
     the current research corpus. kind: duplicate, equivalent, already_adopted (a research result already in the adopted
@@ -901,23 +901,10 @@ async def sweep_candidates(kind: str | None = None, state: str = "new", query: s
     further hypotheses), limit_on_hypothesis (a proved limit that may show a theorem needs one of its hypotheses),
     generalization, unused_assumption (an explicit hypothesis the proof never uses), shared_proof,
     repeated_construction, mathlib_shaped (statements mentioning no Cascade constant: Mathlib may have them).
-    state="new" (default) lists only candidates never presented or marked, and marks the ones it returns presented,
-    so an unchanged lead is offered once; "presented", "promising", "examined", "rejected" or "all" list the others.
-    query filters by declaration or module name. Each candidate has a fingerprint (its kind and its members'
-    statements): mark what you examined with sweep_mark. A lead is never a finding."""
+    query filters by declaration or module name; offset reads on. Each candidate has a fingerprint (its kind and its
+    members' statements). A lead is never a finding."""
     C.require(me(), "inspect")
-    return CA.list_candidates(kind, state, query, limit, offset, by=me().name)
-
-
-@mcp.tool()
-async def sweep_mark(fingerprint: str, state: str, commission: str | None = None,
-               participant_id: str | None = None) -> dict:
-    """Record what was done about a sweep candidate (sweep_candidates): state "examined" (read; nothing to do or
-    done), "rejected" (not a real relation, or not worth pursuing: never offered again while its statements are
-    unchanged), "promising" (worth a commission's attention; kept in the surfaced leads), or "new" (offer again).
-    Changes no mathematics."""
-    C.require(me(), "memory")
-    return CA.mark(fingerprint, state, by=me().name)
+    return CA.list_candidates(kind, query, limit, offset)
 
 
 @mcp.tool(annotations=RO)
@@ -1958,7 +1945,7 @@ REST = {
     "existing": (existing, True),
     "opening_leads": (opening_leads, True), "residual_questions": (residual_questions, True), "landscape": (landscape, True), "development": (development, True),
     "first_reading": (first_reading, True), "review_declaration": (review_declaration, True),
-    "sweep_candidates": (sweep_candidates, False), "sweep_mark": (sweep_mark, False),
+    "sweep_candidates": (sweep_candidates, False),
     "inspect_experimental": (inspect_experimental, True),
     "inspect_definition": (inspect_definition, True),
     "compare_unfolded": (compare_unfolded, True),

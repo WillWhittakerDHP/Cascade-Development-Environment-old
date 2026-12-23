@@ -15,13 +15,13 @@ import re
 import subprocess
 from pathlib import Path
 
-from synthetic_lab import A, C, CA, MARK, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
+from synthetic_lab import A, C, MARK, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
 
 # ---- which tools there are. A new one has to be put in one of these
 OTHERS_STORE = """commission_open commission_amend commission_close commission_stop commission_status participant_issue session_brief
  question_answer""".split()                    # the commissions' own store: commissions_test, commission_binding_test, surface_test
 KEEPS = """bank_draw bank_add bank_open bank_note bank_flag bank_retire bank_apply bank_seal bank_answers bank_unseal bank_amend bank_close
- bank_casebook bank_survey library_register review_declaration first_reading sweep_mark""".split()
+ bank_casebook bank_survey library_register review_declaration first_reading""".split()
 IN_A_WORKSPACE = """workspace_create ws_create workspace_retire ws_retire workspace_publish publish workspace_sync sync file_write file_edit
  lean_check lean_verify lean_snippet lab python_script python lake beam beam_tools migrate evaluate_expression inspect_proof_goals
  experiment_with_histories library_rebuild library_export atlas_accept inspect_experimental job_cancel""".split()     # its commission's: present_gate_test, workspace tests
@@ -39,7 +39,7 @@ ROUTES = {"/healthz": "alive or not", "/status/": "alerts; the declarations reco
 STORES = {"workspaces": "records without purpose", "git": "private Git stores", "published": "receipts of a commission's publications", "locks": "", "tokens.json": "",
           "oauth.json": "", "secrets": "", "release-receipts": "engineering", "alerts.json": "", "jobs-active.json": "", "admission-hold.json": "",
           "atlas": "page files", "editions": "made from the corpus", "orientation": "made from the corpus", "opening-leads": "scope and independence",
-          "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "states", "sync": "digests",
+          "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "made from Lean", "sync": "digests",
           "handed-on": "slots", "held-commits": "bundles for recovery; no tool reads them", "expindex": "removed by step 76"}
 
 # Words that are kept, for the commission that wrote them alone: what an examination asks, claims and answers.
@@ -244,8 +244,6 @@ async def main():
     words = case["original"].split(".")[0][:120]
     src = await do("library_register", record_type="source", record={"kind": "paper", "title": "T", "authors": ["A"],
                    "access": {"provenance": "p", "license": "CC-BY"}})
-    (root / "gw/sweep").mkdir()
-    CA.LEDGER.write_text(json.dumps({"fp1": {"state": "new", "kind": "duplicate", "first_seen": "r", "marks": []}}))
 
     # ---- every tool that keeps something, the sentence in each argument in turn
     valid = {
@@ -266,7 +264,6 @@ async def main():
         "bank_survey": lambda: dict(mine, action="start", survey=f"sv-{next(N)}"),
         "review_declaration": lambda: dict(mine, declarations=[dg()], verdict="narrowed", scope=["readOnce g"], grounds=[{"kind": "declaration", "name": "T.other"}], request_id=rid()),
         "first_reading": lambda: dict(mine, declaration="T.main", account="An account."),
-        "sweep_mark": lambda: dict(mine, fingerprint="fp1", state="rejected"),
         "library_register": lambda: dict(mine, record_type="source", record={"kind": "paper", "title": "T2", "authors": ["A"], "access": {"provenance": "p", "license": "CC-BY"}}),
     }
     ok(set(valid) == set(KEEPS), "each of them has a valid call here", set(valid) ^ set(KEEPS))
@@ -295,7 +292,8 @@ async def main():
        "and the same calls without the sentence are accepted", sorted(set(valid) - set(good)))
     # what earlier versions kept, put straight into the stores
     (root / "gw/workspaces/theirs.json").write_text(json.dumps({"ws": "theirs", "kind": "research", "commission": "B9-A01", "branch": "lab/" + MARK, "purpose": MARK}))
-    led = json.loads(CA.LEDGER.read_text()); led["fp1"]["marks"].append({"state": "examined", "by": "x", "at": "t", "note": MARK}); CA.LEDGER.write_text(json.dumps(led))
+    (root / "gw/sweep").mkdir()
+    (root / "gw/sweep/ledger.json").write_text(json.dumps({"fp1": {"state": "examined", "marks": [{"state": "examined", "by": "x", "at": "t", "note": MARK}]}}))
     LB = root / "library/records"
     (LB / "question").mkdir(exist_ok=True)
     (LB / "question/OQ-0001.json").write_text(json.dumps({"id": "OQ-0001", "type": "question", "question": MARK, "status": "open", "concerns": []}))

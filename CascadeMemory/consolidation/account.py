@@ -266,7 +266,7 @@ def rows_of(old, survivor, family, **rest):
 
 def load_ledgers():
     """Every ledger under ledger/: the engine's runs (what it deleted, for which survivor) and the hand ledgers
-    (one entry per family, with the decision and its reason)."""
+    (one entry per family, with the decision and, where one separates its members, the name of that declaration)."""
     mapping, decisions = [], {}
     for p in sorted((HERE / "ledger").glob("*.json")):
         doc = json.loads(p.read_text())
@@ -288,7 +288,7 @@ def load_ledgers():
                             and e.get("decision") == "needs-foundation"):
                         continue            # asked of the foundation by a research ledger, and done on the candidate
                     decisions[f] = {"decision": e.get("decision"), "ledger": p.stem,
-                                    "survivor": e.get("survivor")}
+                                    "survivor": e.get("survivor"), "separated_by": e.get("separated_by")}
             surv = e.get("survivor")
             surv = surv.get("name") if isinstance(surv, dict) else surv
             for d in (e.get("deleted") or []) + (e.get("bridges_deleted") or []):
@@ -312,7 +312,7 @@ def residuals(families_path, judgment_path, out_dir):
     judged = {j["digest"] for j in json.loads(pathlib.Path(judgment_path).read_text())} if pathlib.Path(judgment_path).is_file() else set()
     rows = []
     for f in fams:
-        ms = f["members"]
+        ms, separated_by = f["members"], decisions.get(f["id"], {}).get("separated_by")
         if f["id"] in decisions:
             d = decisions[f["id"]]
             status = d["decision"] or "decided"
@@ -322,7 +322,7 @@ def residuals(families_path, judgment_path, out_dir):
             status = "foundation"
         else:
             status = "left by the engine" if f.get("digest") in judged else "not examined"
-        rows.append({"id": f["id"], "class": f["class"], "status": status,
+        rows.append({"id": f["id"], "class": f["class"], "status": status, **({"separated_by": separated_by} if separated_by else {}),
                      "members": [{"name": m["name"], "file": m["file"]} for m in ms[:12]],
                      "member_count": len(ms)})
     (out_dir / "residuals.json").write_text(json.dumps(rows, indent=0, sort_keys=True, ensure_ascii=False) + "\n")

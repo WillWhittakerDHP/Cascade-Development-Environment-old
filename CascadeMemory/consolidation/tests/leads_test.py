@@ -37,7 +37,7 @@ FACTS = [fact("Cascade.Pan.pot", "Pan"), fact("Cascade.Pan.bound", "Pan", refs=(
 
 
 def family(names, status, digest="d1", areas=("Pan", "Stove")):
-    return {"class": "definitional_copy", "digest": digest, "standing": {"status": status} if status else None,
+    return {"id": digest, "class": "definitional_copy", "digest": digest, "standing": {"status": status} if status else None,
             "members": [{"name": n, "file": path(a), "users": 2} for n, a in zip(names, areas)]}
 
 
@@ -60,6 +60,7 @@ class Leads(unittest.TestCase):
             (d / f"dump/{a}.jsonl").write_text(json.dumps({"name": f"Cascade.{a}.b", "type": {"c": USES.get(a, [])}, "value": None}) + "\n")
         (d / "resolver.json").write_text(json.dumps({"old": {"Old.Pan.pot": [["m", "Cascade.Pan.pot", "m2", "identity", []]],
                                                             "Cascade.Pan.pot": [["m", "Cascade.Pan.pot", "m2", "identity", []]]}}))
+        self.decided = {}
         self.families({"a": family(["Cascade.Pan.pot", "Cascade.Stove.kettle"], None)})
 
     def families(self, doc):
@@ -67,7 +68,8 @@ class Leads(unittest.TestCase):
 
     def build(self):
         labels = integrity.Labels(["CE-36"], [])
-        with mock.patch.object(leads.tree, "REPO", self.d), mock.patch.object(leads.integrity, "load_labels", lambda *a, **k: (labels, {}, None)):
+        with mock.patch.object(leads.tree, "REPO", self.d), mock.patch.object(leads.integrity, "load_labels", lambda *a, **k: (labels, {}, None)), \
+                mock.patch.object(leads.account, "load_ledgers", lambda: ([], self.decided)):
             doc = leads.build(self.d / "index", self.d / "facts", self.d / "resolver.json", self.d / "dump")
         out = {}
         for r in doc["leads"]:
@@ -87,11 +89,24 @@ class Leads(unittest.TestCase):
         self.assertIn(":4 still writes Old.Pan.pot, now Cascade.Pan.pot", got["retired"][0]["text"])
         self.assertIn("unknown id", got["not_compiled"][0]["text"])
 
-    def test_a_reason_or_a_waiting_foundation(self):
+    def test_a_waiting_foundation(self):
         two = ["Cascade.Pan.pot", "Cascade.Stove.kettle"]
-        for status, want in (("justified-difference", set()), ("pinned history", set()), ("needs-foundation", {"awaiting"})):
+        for status, want in (("pinned history", set()), ("needs-foundation", {"awaiting"})):
             self.families({"a": family(two, status)})
             self.assertEqual(set(self.build()) & {"family", "names", "awaiting"}, want, status)
+
+    def test_a_family_a_ledger_keeps_apart_is_a_lead_like_any_other_after_them(self):
+        """However many use it, it comes after the families nobody has compared, and its line gives no verdict."""
+        self.decided = {"big": {"decision": "justified-difference"}, "small": {"decision": None}}
+        big = family(["Cascade.Pan.pot", "Cascade.Stove.kettle", "Cascade.Pan.lid"], "not consolidated", "big", ("Pan", "Stove", "Pan"))
+        self.families({"big": dict(big, separated_by="Cascade.Pan.differ"),
+                       "small": family(["Cascade.Pan.bound", "Cascade.Stove.flame"], "not examined", "small")})
+        got = self.build()
+        for kind in ("family", "names"):
+            small, big = got[kind]
+            self.assertIn("Cascade.Pan.bound", small["names"])
+            self.assertIn("separated by Cascade.Pan.differ", big["text"])
+            self.assertNotRegex(small["text"] + big["text"], "justified|examined|compared|kept")
 
     def test_the_key_follows_what_it_rests_on(self):
         a = self.build()["family"][0]["key"]

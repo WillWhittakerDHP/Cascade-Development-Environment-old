@@ -99,7 +99,7 @@ ok(code == 0 and r["applied"] is False and everything(T / "state") == before, "w
 ok(MARK not in json.dumps(r) and r["workspace purposes"] == 2 and r["usage records"] == 1 and r["job records"] == 1, "and says how many, never what", r)
 code, r = run("gateway", "--apply")
 after = everything(T / "state")
-ok(code == 0 and MARK not in after, "every planted remark is gone", [x for x in after.splitlines() if MARK in x][:3])
+ok(code == 0 and MARK not in after and not [p for p in (STATE / "sweep").rglob("*") if p.is_file()], "every planted remark is gone, and what was thought of a candidate", [x for x in after.splitlines() if MARK in x][:3])
 ok(json.loads(meta.read_text()) == {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main"}, "the rest of a record stays")
 rows = day.read_text().splitlines()
 ok(json.loads(rows[0])["args"]["name"] == "A.b" and rows[1:] == [plain, "{broken"], "a log keeps every line, and the ones without free text byte for byte", rows)

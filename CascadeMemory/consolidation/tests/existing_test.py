@@ -120,7 +120,8 @@ class PartsTest(unittest.TestCase):
         f = {"members": [{"tier": "research"}], "rank": "family"}
         self.assertIn("callers=true", existing.reuse_hint([f])["reuse"])
         self.assertFalse(existing.reuse_hint([dict(f, rank="lead")]))
-        self.assertFalse(existing.reuse_hint([dict(f, standing={"status": "justified-difference"})]))
+        self.assertTrue(existing.reuse_hint([dict(f, standing={"status": "not consolidated"})]))
+        self.assertFalse(existing.reuse_hint([dict(f, standing={"status": "pinned history"})]))
         self.assertFalse(existing.reuse_hint([dict(f, members=[{"tier": "foundation"}])]))
 
     def test_the_servers_name_for_the_build_read_is_that_build(self):
@@ -134,6 +135,28 @@ class PartsTest(unittest.TestCase):
             for build, refused in ((None, 0), ("portable-aa", 0), ("1.0.1-bb", 0), ("1.0.1-cc", 1)):
                 with unittest.mock.patch.object(tree, "selected_build", lambda build=build: build):
                     self.assertEqual(len(index.problems(ix, index_only=True)[1]), refused, build)
+
+    def test_a_family_kept_apart_is_shown_without_the_verdict(self):
+        """What a ledger decided is the engine's; a reader gets the relation, and a separating declaration by name
+        when there is one of that name, never a sentence in its place."""
+        kept = {"status": "justified-difference"}
+        self.assertEqual(index.for_readers(kept, {}), {"standing": {"status": "not consolidated"}})
+        self.assertEqual(index.for_readers(dict(kept, separated_by="A.differ"), {"A.differ": []})["separated_by"], "A.differ")
+        self.assertNotIn("separated_by", index.for_readers(dict(kept, separated_by="PLANTED they serve other ends"), {"A.differ": []}))
+        self.assertEqual(index.for_readers({"status": "pinned history"}, {})["standing"]["status"], "pinned history")
+        shown = existing.brief_family({"id": "D-1", "class": "definitional_copy", "members": [], "separated_by": "A.differ",
+                                       "standing": {"status": "not consolidated"}})
+        self.assertEqual(shown["separated_by"], "A.differ")
+
+    def test_the_stored_index_gives_no_verdict(self):
+        import account
+        kept = {i for i, d in account.load_ledgers()[1].items() if d["decision"] == "justified-difference"}
+        ix = existing.Index()
+        shown = {i: existing.brief_family(f)["standing"]["status"] for i, f in ix.families.items()}
+        self.assertTrue(kept & set(shown))
+        self.assertEqual({shown[i] for i in kept & set(shown)}, {"not consolidated"})
+        for p in ix.path.iterdir():
+            self.assertNotIn("justified-difference", p.read_text(encoding="utf-8"), p.name)
 
     def test_withhold_lists(self):
         with tempfile.TemporaryDirectory() as tmp:

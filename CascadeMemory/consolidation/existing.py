@@ -64,7 +64,7 @@ import index as IX  # noqa: E402
 import tree  # noqa: E402
 
 PRIVATE = IX.PRIVATE
-SETTLED_STANDINGS = ("justified-difference", "pinned history", "foundation", "already-done")
+SETTLED_STANDINGS = ("pinned history", "foundation", "already-done")
 ROUTINE = ".claude/specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate"
 
 
@@ -189,7 +189,8 @@ class Index:
 
 def brief_family(f, callers=False):
     out = {"id": f["id"], "class": f["class"], "rank": "lead" if f.get("rank") == "lead" else "family",
-           "standing": {"status": (f.get("standing") or {}).get("status") or "not classified"},
+           "standing": {"status": (f.get("standing") or {}).get("status") or "not consolidated"},
+           "separated_by": f.get("separated_by"),
            "survivor": ({k: f["survivor"][k] for k in ("name", "file", "rule")} if f.get("survivor") else None),
            "scope": f.get("scope"),
            "members": [{k: m.get(k) for k in ("name", "tier", "file", "lines", "kind", "users", "user_files")
@@ -283,7 +284,7 @@ def cmd_residuals(a, ix):
     fams = list(ix.families.values())
     table = ix.meta["counts"]["families_by_class_and_standing"]
     pick = [f for f in fams if (not a.cls or f["class"] == a.cls)
-            and (not a.standing or ((f.get("standing") or {}).get("status") or "not classified") == a.standing)]
+            and (not a.standing or ((f.get("standing") or {}).get("status") or "not consolidated") == a.standing)]
     pick.sort(key=lambda f: (f["class"], f["id"]))
     page = pick[a.offset:a.offset + a.limit]
     print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset, **reuse_hint(page),

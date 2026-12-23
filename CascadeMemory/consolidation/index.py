@@ -151,6 +151,15 @@ def shard(rows, prefix, out, wrap):
     return names
 
 
+def for_readers(row, declared):
+    """What the index says of a family from its row of the account. A ledger entry that keeps a family apart is the
+    merge engine's input: a reader is given the family as not consolidated and, where a declaration of the population
+    separates its members, that declaration's name."""
+    status, by = row.get("status"), row.get("separated_by")
+    return {"standing": {"status": "not consolidated" if status == "justified-difference" else status},
+            **({"separated_by": by} if by in declared else {})}
+
+
 def build(a):
     import families
     data = pathlib.Path(a.data).resolve() if a.data else tree.DATA
@@ -227,12 +236,12 @@ def build(a):
             f.pop(key, None)
         s = standing.get(f["id"])
         if s:
-            f["standing"] = {"status": s.get("status")}
+            f.update(for_readers(s, table))
         if not clean(dumps(f)):
             ev = f.get("evidence")
             f["evidence"] = {"kind": ev.get("kind")} if isinstance(ev, dict) else None
             for key in [k for k in f if k not in ("id", "class", "digest", "tiers", "members", "member_count", "names",
-                                                  "evidence", "survivor", "standing", "rank", "what", "scope",
+                                                  "evidence", "survivor", "standing", "separated_by", "rank", "what", "scope",
                                                   "members_not_shown", "touch_files", "delete_files", "depth", "size",
                                                   "experimental_copy_of_adopted")]:
                 f.pop(key)
@@ -290,7 +299,7 @@ def build(a):
         unit_states[key] = unit_states.get(key, 0) + 1
     by_status = {}
     for f in fams:
-        key = (f.get("standing") or {}).get("status") or "not classified"
+        key = (f.get("standing") or {}).get("status") or "not consolidated"
         by_status.setdefault(f["class"], {})
         by_status[f["class"]][key] = by_status[f["class"]].get(key, 0) + 1
     build_receipt = data / "build" / "BUILD.json"

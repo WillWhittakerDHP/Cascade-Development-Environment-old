@@ -77,20 +77,16 @@ def gateway(apply):
     def purpose(m):
         return m.pop("purpose", None) is not None
 
-    def marks(led):
-        hit = False
-        for e in led.values() if isinstance(led, dict) else ():
-            for m in e.get("marks") or [] if isinstance(e, dict) else ():
-                hit |= m.pop("note", None) is not None
-        return hit
-
     def answers(q):
         return any([a.pop(k, None) is not None for a in q.get("answers") or [] for k in ("remedy", "discovery")])
 
     meta = sorted((C.STATE / "workspaces").glob("*.json"))
     done["workspace purposes"] = edit(meta, purpose)
     sweep = C.STATE / "sweep"
-    done["sweep ledgers with notes"] = edit([p for p in (sweep / "ledger.json", *sorted((sweep / "editions").glob("*.json"))) if p.is_file()], marks)
+    ledgers = [p for p in (sweep / "ledger.json", *sorted((sweep / "editions").glob("*.json"))) if p.is_file()]
+    done["sweep ledgers"] = len(ledgers)                      # what somebody thought of a candidate: nothing reads it
+    for p in ledgers if apply else ():
+        p.unlink()
     done["questions with remarks"] = edit(sorted((C.STATE / "questions").glob("Q-*.json")), answers)
 
     def usage(r):

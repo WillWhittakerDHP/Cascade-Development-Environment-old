@@ -82,7 +82,7 @@ async def source():
 def source_info(commit=None):
     repo = SOURCE_URL.removesuffix(".git")
     return {"repository": repo, "branch": BRANCH, "page": PAGE, "readme": README, "commit": commit,
-            "view_source": f"{repo}/blob/{BRANCH}/{PAGE}", "history": f"{repo}/commits/{BRANCH}/Atlas",
+            "view_source": f"{repo}/blob/{BRANCH}/{PAGE}",
             "edit": ("Claude Code: git checkout atlas, edit Atlas/app/index.html, push to atlas (the served page "
                      "follows within a minute). Any Lab client (ChatGPT included): workspace_create(ws, "
                      "base=\"atlas\"), file_read/file_write Atlas/app/index.html, open the preview link, then "
@@ -339,7 +339,7 @@ def accept(principal: C.Principal, ws: str):
     _src["at"] = 0.0                       # the bookmark shows it on the next request
     return {"accepted": True, "commit": head, "files": touched, "replayed_onto_newer_branch": rebased,
             "left_in_workspace": left[:50],
-            "url": public_url("lean/"), "history": source_info()["history"],
+            "url": public_url("lean/"),
             "note": "Live at the atlas URL now (reload). The workspace can carry on with further edits, or be retired."}
 
 

@@ -27,7 +27,7 @@ for d in ("code", "library", "memory", "gw/workspaces", "srv/state"):
 for f in ("bank/cascade_bank_service.py", "library/cascade_library_service.py"):
     shutil.copy(REPO / "CascadeServer" / f, root / "code")
 shutil.copy(REPO / "CascadeMemory/consolidation/resolver.py", root / "code/cascade_resolver.py")
-ROWS = {n: {"name": n, "kind": "theorem", "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("statement", "closure", "gloss"))}} for n, c in (("T.main", "a"), ("T.other", "b"))}
+ROWS = {n: {"name": n, "kind": "theorem", "sig": f"{n} : True", "file": "T.lean", "line": 1, "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("statement", "closure", "gloss"))}} for n, c in (("T.main", "a"), ("T.other", "b"))}
 (root / "resolver.json").write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
     n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
 (root / "VERSIONS.json").write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
@@ -47,7 +47,7 @@ RS.log = lambda *a, **k: None
 RS.Handler.log_message = lambda *a, **k: None
 threading.Thread(target=RS.Server(RS.SOCK, RS.Handler).serve_forever, daemon=True).start()
 sys.path.insert(0, str(REPO / "CascadeServer/gateway"))
-from cascade_gateway import app as A, candidates as CA, core as C, facts as F  # noqa: E402
+from cascade_gateway import app as A, core as C, facts as F  # noqa: E402
 
 
 class Facts:

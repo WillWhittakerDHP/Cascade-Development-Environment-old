@@ -51,7 +51,7 @@ Will refined the evidential rule on 17 December 2026 (DESIGN §9; `GUIDANCE/READ
 | `commission_*`, `participant_issue` | Commission registry in the card repository | An independent store, with a separate service only if needed. The `commission_status` text that says A and B mathematics is "in the current cards" changes. | A (first) |
 | `inspect_definition`, `inspect_experimental` | Add a `research` block from cards | Add reviews, applications and scope from the new stores | A |
 | `trace_dependencies` | `used_by` annotated with card counts | Drop the card annotation | R |
-| `sweep_candidates`, `sweep_mark` | Sweep ledger; open card questions; adopted build plus per-commit experimental Lean | Open questions from `Wanted`; the one current population; filters for generated declarations, binders and size (DESIGN §12) | R / A |
+| `sweep_candidates` | Open card questions; adopted build plus per-commit experimental Lean | Open questions from `Wanted`; the one current population; filters for generated declarations, binders and size (DESIGN §12) | R / A |
 | `atlas_info`, `atlas_accept` | Card atlas editions per memory commit | The current corpus edition only; card editions go | X |
 | `bank_draw`, `bank_add` (`claim_record`) | Card id | Declaration and digest, or claim id. Resolve original and current references for eligibility and exposure. Use the ledger for premise evidence on existing cases as well as new ones | A |
 | `bank_seal`, `bank_answers`, `bank_unseal`, `bank_amend`, `bank_close` | Sealed examination | Unchanged; interpretive conclusions rest here | R |
