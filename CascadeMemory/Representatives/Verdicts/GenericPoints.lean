@@ -145,6 +145,7 @@ end Compact
 theorem Examples.NaturalThresholds.top_decides :
     Decides (fun (x : ℕ∞) (n : ℕ) => (n : ℕ∞) ≤ x) (range Nat.cast) univ (fun n => (n : ℕ∞) ≤ ⊤) ∧
       ∀ m ∈ range (Nat.cast : ℕ → ℕ∞), ¬ ⊤ ≤ m :=
-  ⟨fun n _ => ⟨fun _ => le_top, fun _ => ⟨n, ⟨n, rfl⟩, le_rfl⟩⟩, by simp⟩
+  ⟨fun n _ => ⟨fun _ => le_top, fun _ => ⟨n, ⟨n, rfl⟩, le_rfl⟩⟩,
+    fun _ ⟨n, hn⟩ h => ENat.coe_ne_top n (hn.trans (top_le_iff.1 h))⟩
 
 end Cascade.Representatives

@@ -51,8 +51,10 @@ theorem scott_possible_of_isLUB (hne : Γ.Nonempty) (hd : DirectedOn (· ≤ ·)
 theorem scott_possible_not_tops (T : TopologicalSpace ℕ∞) [@IsScott ℕ∞ univ _ T] :
     (∀ U, IsOpen[T] U → ((range ((↑) : ℕ → ℕ∞) ∩ U).Nonempty ↔ ⊤ ∈ U)) ∧
       ∀ m ∈ range ((↑) : ℕ → ℕ∞), ¬ ⊤ ≤ m := by
-  refine ⟨@scott_possible_of_isLUB _ _ T _ _ _ (range_nonempty _) ?_ ?_, by simp⟩
+  refine ⟨@scott_possible_of_isLUB _ _ T _ _ _ (range_nonempty _) ?_ ?_, ?_⟩
   · exact directedOn_range.2 Nat.mono_cast.directed_le
   · exact ⟨fun _ _ => le_top, fun a ha => (ENat.eq_top_iff_forall_ge.2 fun n => ha ⟨n, rfl⟩).ge⟩
+  · rintro _ ⟨n, rfl⟩ h
+    exact ENat.coe_ne_top n (top_le_iff.1 h)
 
 end Cascade.Bracket

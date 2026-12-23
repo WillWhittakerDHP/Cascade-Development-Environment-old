@@ -88,7 +88,7 @@ theorem run_eq_presented (h : Covers π A I) (D : Decider) (hD : D.Decides A) (q
   have hp : ∀ a, a ∈ Field {c | AdmissibleA A I (π c)} (fun c => answerOfA A I q (π c)) ↔ PossibleAnsA A I q a := by
     intro a
     have := congrArg (fun F => a ∈ (fun f : Question → Ans => f q) '' F) (answers_eq_iff.2 h)
-    simpa [Field, Set.image_image, PossibleAnsA] using this
+    simpa [Answer.Field, Set.image_image, PossibleAnsA] using this
   simp only [Supplied.run_eq_semanticAnswerA I D hD q hwf hq, semanticAnswerA, possSemA, hp]
 
 theorem designation_covers (A : Atoms) (I : InputA) : Covers toWorld A I :=
