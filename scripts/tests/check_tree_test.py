@@ -25,9 +25,10 @@ BASE = [entry(".", readers=()), entry("docs/", "guidance"), entry("data/", "evid
 
 
 class CheckTreeTest(unittest.TestCase):
-    def ask(self, entries, **files):
+    def ask(self, entries, named=None, **files):
         tree = {**FILES, "run.py": FILES["run.py"] + " lib notes", **{k: v for k, v in files.items()}}
-        return C.problems({"schema": C.SCHEMA, "entries": entries}, sorted(tree), tree.__getitem__)
+        named = [p for p in tree if not p.endswith(C.CODE)] if named is None else named
+        return C.problems({"schema": C.SCHEMA, "named": named, "entries": entries}, sorted(tree), tree.__getitem__)
 
     def replaced(self, path, **change):
         return [dict(e, **change) if e["path"] == path else e for e in BASE]
@@ -44,6 +45,17 @@ class CheckTreeTest(unittest.TestCase):
         only = self.replaced("docs/", files_only=True)
         self.assertEqual(self.ask(only, **{"docs/more/two.md": ""}),
                          ["docs/more/two.md: no entry covers it (docs/ does not take it)"])
+
+    def test_a_text_or_an_archive_is_named_itself(self):
+        named = [p for p in FILES if not p.endswith(C.CODE)]
+        for name in ("docs/WHAT_WE_LEARNED.md", "data/notes.txt", "data/deep/NOTES", "docs/a.html", "data/a.zip", "docs/a.MD", "docs/a.rst",
+                     "data/a.json.bak", "NOTES.org"):
+            self.assertEqual(self.ask(BASE, named, **{name: "we first tried"}), [f"{name}: neither code nor data, and named nowhere"])
+            self.assertEqual(self.ask(BASE, [*named, name], **{name: ""}), [])
+        self.assertEqual(self.ask(BASE, named, **{"docs/two.json": "{}"}), [])
+        self.assertEqual(self.ask(BASE, [*named, "docs/gone.md"]), ["docs/gone.md: named in the register, not tracked"])
+        guide = {"GUIDANCE/reachable.json": '["GUIDANCE/a.md"]', "GUIDANCE/a.md": "", "run.py": "data lib notes GUIDANCE"}
+        self.assertEqual(self.ask(BASE + [entry("GUIDANCE/", "guidance", ["run.py"])], named, **guide), [])
 
     def test_one_file_can_be_an_entry(self):
         one = BASE + [entry("lib/guide.md", "guidance", ["run.py"])]
@@ -81,7 +93,7 @@ class CheckTreeTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp)
             (repo / "ci").mkdir()
-            (repo / "ci/tree.json").write_text(json.dumps({"schema": C.SCHEMA, "entries": [
+            (repo / "ci/tree.json").write_text(json.dumps({"schema": C.SCHEMA, "named": ["README.md"], "entries": [
                 entry("."), entry("ci/", readers=["README.md"])]}))
             (repo / "README.md").write_text("ci/")
             (repo / "stray").mkdir()

@@ -1,5 +1,6 @@
 name: What the repository holds
 # Every tracked path belongs to a registered directory with a current reader and an allowed class (ci/tree.json).
+# A text or an archive is also registered by its own name.
 # No path filter: any change can add a directory or remove a reader.
 on:
   pull_request:
