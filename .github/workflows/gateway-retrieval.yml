@@ -15,6 +15,8 @@ on:
       - 'CascadeServer/gateway/cascade_gateway/core.py'
       - 'CascadeServer/tests/workspace_list_test.py'
       - 'CascadeServer/tests/workspace_checkout_test.py'
+      - 'CascadeServer/tests/lab_source_test.py'
+      - 'CascadeServer/deploy/source_manifests.py'
       - 'CascadeServer/tests/workspace_continuity_test.py'
       - 'CascadeServer/gateway/cascade_gateway/structure.py'
       - 'CascadeServer/gateway/cascade_gateway/population.py'
@@ -100,6 +102,8 @@ jobs:
           "$RUNNER_TEMP/gw/bin/pip" install -q --disable-pip-version-check -r CascadeServer/gateway/requirements.txt
       - name: Every tool and route is in the register, and none returns what an earlier store holds
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/surface_test.py'
+      - name: A research checkout and its jobs hold the foundation's Lean and no book
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/lab_source_test.py'
       - name: Every write names an open commission and an issued participant
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/commission_binding_test.py'
       - name: lab_status, inspect_definition and search_theorems point into the committed consolidation index
