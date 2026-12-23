@@ -6,8 +6,8 @@ import CascadeMemory.Observation.Filtering.SetMembership
 
 For every family drawn from `D`, a step gains no value of `q` exactly when no step from `D` changes `q`
 (`field_post_subset_iff`), and loses none exactly when every state of `D` has a successor with its own value
-(`field_subset_post_iff`).  With one family the values after any number of steps stay in `A` exactly when some set
-containing the family and closed under the steps has its values in `A` (`fields_subset_iff_invariant`).  The relation may
+(`field_subset_post_iff`).  With one family the values after any number of steps stay in `S` exactly when some set
+containing the family and closed under the steps has its values in `S` (`fields_subset_iff_invariant`).  The relation may
 itself be the law of several steps.
 
 Whether one family keeps, gains or loses a value `a` after `n` steps is decided without computing its successors: `a` is

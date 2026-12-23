@@ -36,8 +36,15 @@ There is an *analogy* with the A06 critic's observation-conditioned lumpability,
 identity: a point observer presupposes a consistent record, whereas the set filter tracks
 consistency (the critic's `darouach_not_view_lumpable`).  Functional observability of `F` does not
 imply the closure for `F` itself (`closure_needs_augmentation`); the full observable history always
-closes (`history_closure`).  Eq. 5 and the parametrization `N = N₁ − Z N₂` of PNAS are not
-formalized; stability is a separate requirement not decided by these kernel conditions.
+closes (`history_closure`).  Stability is a separate requirement not decided by these kernel conditions.
+The parametrization `N = N₁ − Z N₂` of PNAS is `feedthrough_closure_iff_gain`, with `N₁` any closing map and `N₂`
+a quotient map; `exists_gain_tendsto_iff`, applied to that pair, says when some closing `N` is stable.  The closure
+equation is the same in continuous time, where `exists_gain_exp_tendsto_iff`, applied to the same pair over `ℝ` with
+a finite-dimensional target space, says when some closing `N` has `exp (t N) → 0`.  This
+decides stability for a given augmentation of the target; the least order of a stable one, and an observer built for
+an interface view of a composed organization, are not given.  Which
+characteristic polynomials a gain can give is stated as wanted (`charpoly_gain_iff`).  Eq. 5 of PNAS is not
+formalized.
 -/
 
 namespace Cascade.Observation.Recovery.Observers

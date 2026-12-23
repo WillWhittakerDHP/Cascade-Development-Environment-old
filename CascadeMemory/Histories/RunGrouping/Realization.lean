@@ -10,8 +10,14 @@ the sets satisfying it, and every family of such sets is left by some evidence (
 A total of exactly `N` runs, with times free after the last observation, excludes just the sets with more than
 `N` met runs (`exists_encard_runs_eq_iff`).  Offset evidence restricts no further when the
 pattern may be any: over the integers, every family of such sets is exactly what some one pattern, known except for its
-offset, leaves (`exists_pattern_offsets`).  A given pattern leaves only the gap sets of its own translates.
-`SeparatingSlots` treats totals in a bounded window and limits on durations, which do restrict further.
+offset, leaves (`exists_pattern_offsets`).  A given pattern leaves only the gap sets of its own translates, and a
+known number of runs in the pattern does restrict the families (`PatternOffsets`).
+
+Limits on durations do restrict further.  A maximum duration, or any condition on runs that passes to smaller sets,
+leaves `G` possible exactly when it holds of the span from observation `i` to observation `j` whenever `G` has no gap
+between them (`exists_short_runs_iff`); in slots, at most `D` to a run means `t j - t i + 1 ≤ D` for these.
+`SeparatingSlots` treats totals in a bounded window, minimum durations and maximum off-times, and
+`BoundedRuns` a maximum duration combined with them.
 -/
 
 set_option autoImplicit false
@@ -73,6 +79,55 @@ theorem exists_histories_iff (ht : StrictMono t) (𝒢 : Set (Set (Fin n))) :
     · rintro _ ⟨U, hU, rfl⟩; exact hU.2
     · obtain ⟨U, -, hU, rfl, -⟩ := exists_gaps_eq ht (h G hG)
       exact ⟨U, ⟨hU, hG⟩, rfl⟩
+
+theorem exists_short_runs_iff (ht : StrictMono t) {P : Set T → Prop} (hP : ∀ r s, r ⊆ s → P s → P r)
+    (G : Set (Fin n)) :
+    (∃ U : Set T, (∀ i, t i ∈ U) ∧ gaps U t = G ∧ ∀ r ∈ runs U, P r) ↔
+      (∀ i ∈ G, (Ioo (t i.castSucc) (t i.succ)).Nonempty) ∧
+        ∀ i j, i ≤ j → (∀ g ∈ G, ¬(i ≤ g.castSucc ∧ g.succ ≤ j)) → P (Icc (t i) (t j)) := by
+  constructor
+  · rintro ⟨U, hU, rfl, hr⟩
+    refine ⟨fun i ⟨x, hx, _⟩ => ⟨x, hx⟩, fun i j hij h => hP _ _ ?_ (hr _ ⟨t i, hU i, rfl⟩)⟩
+    rw [← uIcc_of_le (ht.monotone hij)]
+    exact fun y hy => (uIcc_subset_uIcc_left hy).trans ((mem_run_iff ht hU hij).2 h)
+  rintro ⟨hG, h⟩
+  let U : Set T := {x | ∃ i j, (∀ g ∈ G, ¬(i ≤ g.castSucc ∧ g.succ ≤ j)) ∧ x ∈ Icc (t i) (t j)}
+  have hU : ∀ i, t i ∈ U := fun i =>
+    ⟨i, i, fun g _ hg => (hg.1.trans_lt g.castSucc_lt_succ).not_ge hg.2, le_rfl, le_rfl⟩
+  have hg : gaps U t = G := by
+    ext i
+    constructor
+    · rintro ⟨x, hx, hxU⟩
+      by_contra hi
+      refine hxU ⟨i.castSucc, i.succ, fun g hg h => hi ?_, hx.1.le, hx.2.le⟩
+      rwa [← le_antisymm (Fin.succ_le_succ_iff.1 h.2) (Fin.castSucc_le_castSucc_iff.1 h.1)]
+    · intro hi
+      obtain ⟨x, hx⟩ := hG i hi
+      exact ⟨x, hx, fun ⟨a, b, hab, hxab⟩ => hab i hi
+        ⟨Fin.le_castSucc_iff.2 (ht.lt_iff_lt.1 (hxab.1.trans_lt hx.2)),
+          Fin.castSucc_lt_iff_succ_le.1 (ht.lt_iff_lt.1 (hx.1.trans_le hxab.2))⟩⟩
+  refine ⟨U, hU, hg, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  -- A run lies between its first observation and its last.
+  have near : ∀ y ∈ U.ordConnectedComponent x, ∃ i j, t i ∈ U.ordConnectedComponent x ∧
+      t j ∈ U.ordConnectedComponent x ∧ y ∈ Icc (t i) (t j) := by
+    intro y hy
+    obtain ⟨i, j, hij, hyi, hyj⟩ := ordConnectedComponent_subset hy
+    rw [ordConnectedComponent_eq hy]
+    refine ⟨i, j, fun z hz => ⟨i, j, hij, ?_⟩, fun z hz => ⟨i, j, hij, ?_⟩, hyi, hyj⟩
+    · rw [uIcc_of_ge hyi] at hz; exact ⟨hz.1, hz.2.trans hyj⟩
+    · rw [uIcc_of_le hyj] at hz; exact ⟨hyi.trans hz.1, hz.2⟩
+  let S : Set (Fin (n + 1)) := {i | t i ∈ U.ordConnectedComponent x}
+  obtain ⟨i₀, -, hi₀, -⟩ := near x (self_mem_ordConnectedComponent.2 hx)
+  obtain ⟨i, hi, hil⟩ := S.toFinite.exists_minimal ⟨i₀, hi₀⟩
+  obtain ⟨j, hj, hjl⟩ := S.toFinite.exists_maximal ⟨i₀, hi₀⟩
+  have lo : ∀ k ∈ S, i ≤ k := fun k hk => (le_total i k).elim id (hil hk)
+  have hi' : ∀ k ∈ S, k ≤ j := fun k hk => (le_total k j).elim id (hjl hk)
+  refine hP _ (Icc (t i) (t j)) (fun y hy => ?_) (h i j (lo j hj) ?_)
+  · obtain ⟨a, b, ha, hb, hab⟩ := near y hy
+    exact ⟨(ht.monotone (lo a ha)).trans hab.1, hab.2.trans (ht.monotone (hi' b hb))⟩
+  · rw [← hg, ← mem_run_iff ht hU (lo j hj), ← ordConnectedComponent_eq hi]
+    exact hj
 
 theorem exists_encard_runs_eq_iff [NoMaxOrder T] (ht : StrictMono t) (G : Set (Fin n)) (N : ℕ) :
     (∃ U : Set T, (∀ i, t i ∈ U) ∧ gaps U t = G ∧ (runs U).encard = N) ↔

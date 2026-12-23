@@ -29,15 +29,18 @@ def CoSup (P : Pres) (G : Comp) (w : LVal) (a b x : Nat) : Prop :=
 def SameSiteL (P : Pres) (G : Comp) (w : LVal) (as : List Nat) (s r : Nat) : Prop :=
   ∃ f ∈ G.E, P.den G s f.1 ∧ P.den G r f.2 ∧ ∀ a ∈ as, w a f.2 = true
 /-- The source-level site language, compiled in two ways.
-Flags on holders keep the presentation. They preserve the answer to a formula under `Guarded` (`sat_test_iff`) and can
-fail to without it (`Guards.open_parts`). For a fixed `Φ` one witness serves every formula over the atoms and features
+Flags on holders keep the presentation. They preserve the answer to a formula under `Guarded` (`sat_test_iff`), which
+`CodedFragment.frag0` implies. The guard is sufficient, not necessary (`Guards.guard_not_necessary`); without it the
+answer can change (`Guards.open_parts`, `Guards.whole_source`). For a fixed `Φ` one witness serves every formula over the atoms and features
 of `Φ`, infinitely many included (`profile_iff`); questions compiled with different `Φ` are not joined.
 Point tokens are extra declared points added below the open holders before compiling
-(`Cascade.Form.LeafClaim.PointTokens.tokP`). They preserve the answer to each formula over declared names whose
+(`Cascade.Form.LeafClaim.PointTokens.tokP`). With no such guard they preserve the answer to each formula over declared names whose
 co-witness atoms (`SF.sites`) are within the budget (`PointTokens.compile_iff`). That is a statement for one formula, so
 finitely many questions with prescribed answers are asked together as one conjunction.
-Neither gives in general a decoder on the same completion (`no_fixed_graph_decoder`, for flags) or says which source
-leaf is which target leaf. -/
+For flags, encoding keeps the completion (`encode`), and decoding keeps every old leaf, its owner and the connections
+among old leaves, and only adds leaves with their connections (`decode`); in general there is no decoder on the same
+completion (`no_fixed_graph_decoder`). For tokens, encoding renames leaves and decoding adds leaves, and
+`PointTokens.compile_iff` does not say which source leaf is which target leaf. -/
 inductive SF where
   | tt
   | ff

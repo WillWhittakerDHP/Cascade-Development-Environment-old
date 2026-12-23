@@ -30,8 +30,8 @@ structure Projects (P Pc : Pres) (ν : Nat → Nat) (H G : Comp) (p : Nat → Na
   den : ∀ x ∈ Pc.refs, ∀ b ∈ H.leaves, P.den H (ν x) b ↔ Pc.den G x (p b)
 
 /-- `ν` names the coarse referents at the fine grain, `κ` sends each fine holder to a coarse one, possibly a whole run to
-a point, and `fib o` lists fine holders chosen over `o`.  The first four conditions send fine completions down, the others
-send coarse completions up. -/
+a point, and `fib o` lists fine holders chosen over `o`.  The first four conditions send fine completions down;
+`holder` with the last four sends coarse completions up. -/
 structure Subdivides (P Pc : Pres) (ν κ : Nat → Nat) (fib : Nat → List Nat) : Prop where
   holder : ∀ h ∈ P.holders, Pc.isHolder (κ h) = true ∧ ∀ x ∈ Pc.refs, x ∈ Pc.ups (κ h) ↔ ν x ∈ P.ups h
   pres : ∀ x ∈ Pc.refs, x ∉ Pc.unsettled → ν x ∈ P.refs ∧ ν x ∉ P.unsettled

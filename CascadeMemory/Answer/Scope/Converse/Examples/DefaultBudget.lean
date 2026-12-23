@@ -164,6 +164,57 @@ theorem reply_of_bound {cs : List Fml} (hv : validateSupplied (ask cs) = none)
       runFamily_fixed hv 100000 16, h, hr] at h'
     cases h'
 
+/-- Constraints that fix the referents of the first seventeen descriptions one by one keep the search small, whatever
+its order: a state can then differ from another only in the answer, in bearer 0 and in the last description. -/
+theorem states_of_fixed {cs : List Fml} (hvars : ∀ u ∈ allVars2 (I cs) (AtomTable.decider ⟨0, []⟩) q,
+      (match u with | .ans => true | .ex b => b == 0 | .ref _ => true | _ => false) = true) (k : ℕ)
+    (hfix : ∀ d < 17, ∃ φ ∈ cs, (∀ u ∈ (compile (I cs) (AtomTable.decider ⟨0, []⟩) [] [] φ).vars, u = .ref d) ∧
+      ∀ w : GV → ℕ, w (.ref d) ∈ (I cs).refDom d →
+        (compile (I cs) (AtomTable.decider ⟨0, []⟩) [] [] φ).eval w = true → w (.ref d) = k)
+    {vs P F S} (hvs : vs ⊆ allVars2 (I cs) (AtomTable.decider ⟨0, []⟩) q) (hP : P ⊆ vs)
+    (hI : (problem cs vs).Inv P F S) (hS : S.Nodup) : S.length ≤ 100000 := by
+  let g (x : ℕ × ℕ × ℕ) : GV → ℕ
+    | .ans => x.1
+    | .ex _ => x.2.1
+    | .ref d => if d < 17 then k else if d = 17 then x.2.2 else 0
+    | _ => 0
+  let c (w : GV → ℕ) (u : GV) : ℕ := if u ∈ P then w u else 0
+  have hsub : S.toFinset ⊆ (Finset.range 3 ×ˢ Finset.range 2 ×ˢ Finset.range 2).image fun x => F.map (g x) := by
+    intro s hs
+    obtain ⟨w, hw, rfl⟩ := (hI.2.2 s).1 (List.mem_toFinset.1 hs)
+    refine Finset.mem_image.2 ⟨(c w .ans, c w (.ex 0), c w (.ref 17)), ?_, List.map_congr_left fun u hu => ?_⟩
+    · have h1 := hw.1 .ans
+      have h2 := hw.1 (.ex 0)
+      have h3 := hw.1 (.ref 17)
+      rw [show (problem cs vs).dom (.ref 17) = [0, 1] from rfl] at h3
+      simp only [problemWith2, gdom] at h1 h2
+      simp only [Finset.mem_product, Finset.mem_range, c]
+      refine ⟨?_, ?_, ?_⟩ <;> split <;> simp_all <;> omega
+    · have hu := hI.1 u hu
+      have := hvars u (hvs (hP hu))
+      cases u with
+      | ans => simp [g, c, hu]
+      | ex b => obtain rfl : b = 0 := by simpa using this
+                simp [g, c, hu]
+      | ref d =>
+        have hdom : w (.ref d) ∈ (I cs).refDom d := hw.1 _ hu
+        simp only [g]
+        split
+        · rename_i hd
+          obtain ⟨φ, hφ, hv, h⟩ := hfix d hd
+          refine (h w hdom (hw.2 _ ?_ fun u hu' => hv u hu' ▸ hu)).symm
+          simp only [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, List.mem_cons, List.mem_append]
+          exact .inr (.inl (.inr (List.mem_map_of_mem hφ)))
+        · split
+          · rename_i h; subst h; simp [c, hu]
+          · have hd : ¬ d < 18 := by omega
+            simpa [InputA.refDom, InputA.candOf, I, hd, codeOpt, eq_comm] using hdom
+      | _ => simp at this
+  calc S.length = S.toFinset.card := (List.toFinset_card_of_nodup hS).symm
+    _ ≤ _ := Finset.card_le_card hsub
+    _ ≤ _ := Finset.card_image_le
+    _ ≤ 100000 := by simp
+
 /-- One hypothesis for each description: it denotes nothing. -/
 def pins : List Fml := (List.range 18).map fun d => .not (.denotes (.d d))
 
@@ -207,59 +258,16 @@ theorem reply_pins : Setting.supplied.askWith Setting.supplied.default (ask pins
           · simp [InputA.candOf, I, hd]
         · simp [I, pins, fsemA]
       exact ⟨_, rfl, _, hW, hyes _ _ hW⟩
-  · intro vs P F S hvs hP hI hS
-    have hvars : ∀ u ∈ P, u = .ans ∨ u = .ex 0 ∨ ∃ d, u = .ref d := by
-      have : ∀ u ∈ allVars2 (I pins) (AtomTable.decider ⟨0, []⟩) q,
-          (match u with | .ans => true | .ex b => b == 0 | .ref _ => true | _ => false) = true := by
-        simp only [allVars2, constraintsG2, chainParts, bodyParts, q, constraintsG, I, pins, List.range,
-          List.range.loop, List.map_cons, List.map_nil, compile]
-        set_option maxRecDepth 4000 in decide
-      intro u hu
-      have := this u (hvs (hP hu))
-      cases u <;> simp_all
-    let g (x : ℕ × ℕ) : GV → ℕ
-      | .ans => x.1
-      | .ex _ => x.2
-      | _ => 0
-    have hsub : S.toFinset ⊆ (Finset.range 3 ×ˢ Finset.range 2).image fun x => F.map (g x) := by
-      intro s hs
-      obtain ⟨w, hw, rfl⟩ := (hI.2.2 s).1 (List.mem_toFinset.1 hs)
-      refine Finset.mem_image.2
-        ⟨(if .ans ∈ P then w .ans else 0, if .ex 0 ∈ P then w (.ex 0) else 0), ?_, ?_⟩
-      · have h1 := hw.1 .ans
-        have h2 := hw.1 (.ex 0)
-        simp only [problemWith2, gdom] at h1 h2
-        simp only [Finset.mem_product, Finset.mem_range]
-        constructor
-        · split
-          · have := h1 ‹_›; simp at this; omega
-          · omega
-        · split
-          · have := h2 ‹_›; simp at this; omega
-          · omega
-      · refine List.map_congr_left fun u hu => ?_
-        have hu := hI.1 u hu
-        rcases hvars u hu with rfl | rfl | ⟨d, rfl⟩
-        · simp [g, hu]
-        · simp [g, hu]
-        · change 0 = w (.ref d)
-          have hdom : w (.ref d) ∈ (I pins).refDom d := hw.1 _ hu
-          by_cases hd : d < 18
-          · have hc := hw.2 (compile (I pins) (AtomTable.decider ⟨0, []⟩) [] [] (.not (.denotes (.d d)))) (by
-                simp only [problemWith2, constraintsG2, chainParts, bodyParts, q, constraintsG, List.mem_cons,
-                  List.mem_append]
-                exact .inr (.inl (.inr (List.mem_map_of_mem (List.mem_map_of_mem (List.mem_range.2 hd))))))
-              (by
-                intro u hu'
-                rw [compile, compile] at hu'
-                exact vars_mkIn _ _ _ u (vars_mkNot _ _ (vars_mkNot _ _ hu')) ▸ hu)
-            rw [compile, compile, eval_mkNot, eval_mkNot, Bool.not_not] at hc
-            exact (List.mem_singleton.1 ((eval_mkIn w _ _ _ hdom).1 hc)).symm
-          · simpa [InputA.refDom, InputA.candOf, I, hd, codeOpt, eq_comm] using hdom
-    calc S.length = S.toFinset.card := (List.toFinset_card_of_nodup hS).symm
-      _ ≤ _ := Finset.card_le_card hsub
-      _ ≤ _ := Finset.card_image_le
-      _ ≤ 100000 := by simp
+  · refine fun _ _ _ _ => states_of_fixed ?_ 0 fun d hd => ⟨.not (.denotes (.d d)), ?_, ?_, fun w hw h => ?_⟩
+    · simp only [allVars2, constraintsG2, chainParts, bodyParts, q, constraintsG, I, pins, List.range,
+        List.range.loop, List.map_cons, List.map_nil, compile]
+      set_option maxRecDepth 4000 in decide
+    · exact List.mem_map_of_mem (List.mem_range.2 (hd.trans (by decide)))
+    · intro u hu
+      rw [compile, compile] at hu
+      exact vars_mkIn _ _ _ u (vars_mkNot _ _ (vars_mkNot _ _ hu))
+    · rw [compile, compile, eval_mkNot, eval_mkNot, Bool.not_not] at h
+      exact List.mem_singleton.1 ((eval_mkIn w _ _ _ hw).1 h)
 
 theorem exists_last {α : Type} {A : List α} (hA : A ≠ []) : ∀ {l : List α}, A ⊆ l →
     ∃ P v rest, l = P ++ v :: rest ∧ v ∈ A ∧ ∀ u ∈ A, u ∈ P ∨ u = v := by

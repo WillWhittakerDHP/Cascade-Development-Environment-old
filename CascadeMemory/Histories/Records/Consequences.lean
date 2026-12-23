@@ -1,4 +1,5 @@
 import CascadeMemory.Histories.Records.Alignments
+import CascadeMemory.Histories.Records.ClockDecoders
 import CascadeMemory.Histories.Time.Clocks
 import CascadeMemory.Histories.Equivalence.SamePresent
 import CascadeMemory.Inquiry.Revision.Justification
@@ -34,32 +35,20 @@ theorem clock_decoder_iff_relative {E T A : Type} [Nonempty A] (G : Set (T ≃ T
     (Q : (E → T) → A) :
     (∃ d : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading d) ↔
       ∀ t : E → T, ∀ g ∈ G, ∀ k ∈ G, Q (k.symm ∘ (g ∘ t)) = Q t := by
-  constructor
-  · rintro ⟨d, hd⟩ t g hg k hk
-    have heq : reading (k.symm ∘ (g ∘ t), k) = reading (t, g) := by
-      funext e
-      simp [reading, Function.comp_def]
-    exact (hd (k.symm ∘ (g ∘ t), k) hk).trans ((congrArg d heq).trans (hd (t, g) hg).symm)
-  · intro h
-    classical
-    by_cases hn : G.Nonempty
-    · obtain ⟨k, hk⟩ := hn
-      exact ⟨fun r => Q (k.symm ∘ r), fun p hp => (h p.1 p.2 hp k hk).symm⟩
-    · exact ⟨fun _ => Classical.arbitrary A, fun p hp => False.elim (hn ⟨p.2, hp⟩)⟩
+  have := decoder_iff_relative Set.univ ((fun g : T ≃ T => sourceReading (Equiv.refl E) fun _ => g) '' G) Q
+  simp only [Set.mem_univ, true_implies, Set.forall_mem_image] at this
+  exact Iff.trans ⟨fun ⟨d, h⟩ => ⟨d, fun t g hg => (h (t, g) hg).symm⟩,
+    fun ⟨d, h⟩ => ⟨d, fun p hp => (h p.1 hp).symm⟩⟩ this
 
 /-- The fibre at an actual clock reading can also be restricted by an independent history law. -/
 theorem local_clock_answers {E T A : Type} (G : Set (T ≃ T)) (D : Set (E → T))
     (r : E → T) (Q : (E → T) → A) (a : A) :
     (∃ t ∈ D, ∃ g ∈ G, g ∘ t = r ∧ Q t = a) ↔
       ∃ g ∈ G, g.symm ∘ r ∈ D ∧ Q (g.symm ∘ r) = a := by
-  constructor
-  · rintro ⟨t, ht, g, hg, rfl, hq⟩
-    have heq : g.symm ∘ (g ∘ t) = t := by funext e; simp [Function.comp_def]
-    exact ⟨g, hg, heq.symm ▸ ht, heq.symm ▸ hq⟩
-  · rintro ⟨g, hg, ht, hq⟩
-    refine ⟨g.symm ∘ r, ht, g, hg, ?_, hq⟩
-    funext e
-    simp [Function.comp_def]
+  have := mem_answersAt_iff (D := D) (H := (fun g : T ≃ T => sourceReading (Equiv.refl E) fun _ => g) '' G)
+    (Q := Q) (r := r) (a := a)
+  simp only [answersAt, Set.mem_ofPred_eq, Set.exists_mem_image] at this
+  exact this.symm
 
 /-- Closed-scope step simulation and word/ending-key transport are equivalent. -/
 theorem scoped_transport_iff {X L K : Type} (S : LTS X L) (κ : X → K) (P : Set X)

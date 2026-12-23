@@ -9,9 +9,10 @@ Let `L` hold only where `p` does, as "these two parts are connected" holds only 
 the source of `p` is withdrawn, the strict claim `L` stands and keeps `p`.  The conditional claim, that `L` holds if
 `p` does, reopens to the cases without `p`, where `L` is inapplicable, and keeps the old cases, so it does not
 collapse to inapplicable.  Beforehand the two have one admitted family, so where some case lacks `p` no function of the
-family gives both results (`withdraw_presupposed`).  An expansion of a nonempty family by supplied meanings does not
-say who supplied them: it is the same whether one supplier or two gave a meaning, and so does not determine what the
-withdrawal of one leaves (`no_withdraw_on_expansion`).
+family gives both results (`withdraw_presupposed`).  An expansion of a family by supplied meanings depends only on
+which meanings were supplied, not on who supplied them, how often or in what order.  Where the family is nonempty, the
+expansion is the same whether one supplier or two gave a meaning, and so does not determine what the withdrawal of one
+leaves (`no_withdraw_on_expansion`).
 
 Reports of relations among parts add nothing to reports of presence as regards which withdrawals leave an answer
 settled.  Whatever the sources claim and whatever law the cases obey, provided some case meets every claim, let each

@@ -121,15 +121,10 @@ theorem retained_supports_iff {S D O Q A : Type} [Nonempty A] (Γ : Set S) (r : 
     obtain ⟨F, hF⟩ := key.1 (fun σ hσ σ' hσ' hr => funext fun o => funext fun q => h σ hσ σ' hσ' hr o q)
     exact ⟨F, fun σ hσ o q => congrFun (congrFun (hF σ hσ) o) q⟩
 
-/-- A family can be recovered from its restriction to `C` only if `C` excludes nothing. -/
 theorem restore_iff_univ {X : Type} (C : Set X) :
-    (∃ F : Set X → Set X, ∀ A, F (A ∩ C) = A) ↔ C = Set.univ := by
-  constructor
-  · rintro ⟨F, hF⟩
-    have h := (hF C).symm.trans ((congrArg F (by simp)).trans (hF Set.univ))
-    exact h
-  · rintro rfl
-    exact ⟨id, fun A => Set.inter_univ A⟩
+    (∃ F : Set X → Set X, ∀ A, F (A ∩ C) = A) ↔ C = Set.univ :=
+  ⟨fun ⟨F, hF⟩ => (hF C).symm.trans ((congrArg F (by simp)).trans (hF Set.univ)),
+    fun h => ⟨id, fun A => by simp [h]⟩⟩
 
 end Stability
 

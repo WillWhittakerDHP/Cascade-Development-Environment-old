@@ -20,6 +20,8 @@ latest admitted when the log is in admission order (a recency policy: a supplied
   same valid time; in the *wrong* log the stage-3 entry conflicts with the stage-1 entry about valid time
   `0` (`conflict_only_in_wrong`).  The verdict "we were wrong about time 0" is the conflict resolved by
   recency; the verdict "it changed" is two values at two valid times with no conflict.
+  What is derived is the disagreement and the answer the policy selects, not that the earlier entry was false: with the
+  two entries exchanged the conflict is the same and the other value is selected (`fam_swap_iff`).
 * **The same present answer, the same earlier answer, different histories** (`changed_vs_wrong`): both
   logs now answer "not leaking at time 1" and answered "leaking at time 0" as of stage 1; as of stage 3
   they disagree about time 0, and only the changed log contains a change between the two valid times.

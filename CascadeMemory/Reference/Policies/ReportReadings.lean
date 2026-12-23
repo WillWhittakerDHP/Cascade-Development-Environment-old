@@ -9,7 +9,8 @@ constraint, whatever its source's policy is.  With a source on `record`, accepti
 the interpretations in which those hold (`accept_admissible`): fields lie between those of accepting all and of
 accepting none, by `Answer.Field.mono`.  Constraining by the formula and by its negation gives the accepted and the
 rejected family of `Supply.Frame`.  Both are inputs the evaluator answers (`run_both_readings`), so the pair of
-verdicts is computable, though no source policy returns it.
+verdicts, which is what a policy of reading the report both ways would reply, is computable, though no source policy
+returns it.
 -/
 
 set_option autoImplicit false

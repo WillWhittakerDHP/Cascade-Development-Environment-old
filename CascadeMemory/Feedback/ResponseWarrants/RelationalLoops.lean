@@ -15,8 +15,11 @@ the states that the joining admits at zero drive.
 
 Any behaviour `R` separates its drives on its own graph, by `(u, x) ↦ u`, and the three criteria then say nothing new; a
 drive map is informative only when its surjectivity and injectivity can be decided from the members' laws.  Linear laws
-allow this, and for laws that are functions a lower slope of the residual is a sufficient test (`Balance.LowerSlopeOn`);
-for an arbitrary relation `L`, `balance_all_iff` only restates the question.
+allow this.  For laws that are functions, a positive lower slope of the residual (`Balance.LowerSlopeOn`) gives at most
+one balance, and exactly one if the residual is also Lipschitz on a complete space
+(`Balance.existsUnique_contactBalance`; on the line, continuous is enough).  Lower slope alone does not give existence:
+the residual `s - 1` for `s ≤ 0`, `s + 1` for `s > 0` has lower slope `1` and no zero.  For an arbitrary relation `L`,
+`balance_all_iff` only restates the question.
 -/
 
 set_option autoImplicit false

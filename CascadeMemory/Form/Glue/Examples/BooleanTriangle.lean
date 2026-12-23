@@ -5,8 +5,8 @@ import CascadeMemory.Form.Glue.Windows.Examples
 # Join gluing on the Boolean triangle
 
 For each set `S` of Boolean triples with the readings `xy`, `yz`, `xz`, every attainable join-consistent family is
-realized iff the readings can be eliminated one by one, iff one of them is injective on `S`.  On ternary values the
-first can hold without the others (`Examples.NoEar`).
+realized iff the readings can be eliminated one by one, iff one of them is injective on `S`; this holds for 131 of
+the 256 sets.  On ternary values the first can hold without the others (`Examples.NoEar`).
 -/
 
 set_option autoImplicit false
@@ -72,5 +72,19 @@ theorem glues_iff_eliminable (S : Set (Fin 8)) :
     obtain ⟨l, hl⟩ := hu u u.2 ((hv k u ⟨s, hs⟩).1 hus)
     exact hl ((he l u).1 (hu' l trivial))
   tfae_finish
+
+theorem ncard_eliminable :
+    {S : Set (Fin 8) | Eliminable (wr Utri fun s : S => ptFull s) Set.univ}.ncard = 131 := by
+  have h : {S : Set (Fin 8) | Eliminable (wr Utri fun s : S => ptFull s) Set.univ} =
+      (fun S : Finset (Fin 8) => (S : Set (Fin 8))) ''
+        ({S | ∃ k, ∀ s ∈ S, ∀ t ∈ S, Same k s t → s = t} : Finset (Finset (Fin 8))) := by
+    ext S
+    obtain ⟨S, rfl⟩ := S.toFinite.exists_finset_coe
+    rw [Set.mem_setOf_eq, (glues_iff_eliminable (S : Set (Fin 8))).out 2 3 rfl rfl, Finset.coe_injective.mem_set_image]
+    simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq]
+    exact exists_congr fun k => ⟨fun h s hs t ht e => congrArg Subtype.val (@h ⟨s, hs⟩ ⟨t, ht⟩ (win_eq_iff.2 e)),
+      fun h s t e => Subtype.ext (h s s.2 t t.2 (win_eq_iff.1 e))⟩
+  rw [h, Set.ncard_image_of_injective _ Finset.coe_injective, Set.ncard_coe_finset]
+  decide +kernel
 
 end Cascade.Form.Glue.Examples.BooleanTriangle

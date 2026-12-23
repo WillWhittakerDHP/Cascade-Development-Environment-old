@@ -5,8 +5,9 @@ import CascadeMemory.Balance.RecordedDifferences.UncappedOmission
 
 In interval `i` of `I` the `k` branches share a known outflow `h i`, each passing between `0` and `c i`. With
 `0 < c i` and `0 ≤ h i ≤ k * c i`, the least number of branches contributing in every interval of `I` is
-`∑ i ∈ I, ⌈h i / c i⌉₊ - (#I - 1) * k`, or `0` if that is negative. Which branches they are stays open, unlike where
-the whole path of every unit is known.
+`∑ i ∈ I, ⌈h i / c i⌉₊ - (#I - 1) * k`, or `0` if that is negative. This is only the least number: in general the
+outflows fix neither how many branches contribute throughout nor which, unlike where the whole path of every unit is
+known.
 -/
 
 set_option autoImplicit false

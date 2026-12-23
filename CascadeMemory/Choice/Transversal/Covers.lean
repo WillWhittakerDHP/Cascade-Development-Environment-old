@@ -10,7 +10,18 @@ choice of tests: with the elements and one extra point as situations, "is it the
 in the sets as tests, a choice is sufficient iff its sets cover (`sufficient_isNone_iff_cover`).  Set cover is known to
 be NP-complete, and sufficiency is checked cell by cell; so deciding from explicit tables whether some sufficient
 report has at most `k` outcomes, or some sufficient choice at most `k` tests, is NP-complete, for choices of tests
-already when every situation accepts one response.  Only the two reductions are proved here.
+already when every situation accepts one response.
+
+For a question `q`, every choice of tests is in turn a set cover problem.  A choice settles `q` iff it separates every
+pair with different answers (`sufficient_partIssue_iff`), so the points to cover are those pairs, and each test covers
+the pairs it separates.  Beside a reading `s` already taken, the pairs to cover are only those that `s` confuses for
+`q`: equal under `s`, with different answers (`Cascade.Family.Expansion.Refinement.resolves_pair_iff`).  With `s`
+constant these are all the pairs with different answers, and if moreover `q` is injective they are all pairs of distinct
+situations, which is minimum test collection.  The known greedy bound for set cover therefore applies: taking at each
+step a test that separates the most confused pairs still left gives a sufficient choice, when there is one, of at most
+`1 + log n` times the least size, where `n ≥ 1` is the number of pairs that `s` confuses for `q`.
+
+The NP-completeness and the greedy bound are cited, not proved; only the reductions are proved.
 -/
 
 set_option autoImplicit false

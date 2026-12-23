@@ -10,6 +10,9 @@ controller-input, nature-response viability and lies in no post-fixed set, so fi
 each input do not make the kernel the limit of the horizons.  The finite-witness condition fails at the start,
 which has infinitely many inputs with singleton response sets; where finitely many inputs serve for all, the
 kernel is the limit (`V_eq_L_of_finiteBasis`).
+
+With one response to each input, the viability reading of the same system, in which the response is chosen too,
+has the same predecessor, so its horizons and kernel are the same and it fails in the same way.
 -/
 
 set_option autoImplicit false
@@ -26,6 +29,12 @@ theorem P_rviabChoice_T : P (rviabChoice T) = P M := by
   refine and_congr_right fun _ => exists_congr fun i => ⟨fun ⟨⟨_, hi, _⟩, h⟩ => ⟨hi, ?_⟩,
     fun ⟨hi, h⟩ => ⟨⟨_, hi, rfl⟩, fun t ht => h ht.2⟩⟩
   exact Set.singleton_subset_iff.2 (h ⟨hi, rfl⟩)
+
+theorem P_viabChoice_T : P (FormedPresents.viabChoice T) = P M := by
+  ext D s
+  refine and_congr_right fun _ => ⟨fun ⟨c, ⟨h, _⟩, hr⟩ => ?_, fun ⟨i, h, hr⟩ => ?_⟩
+  · exact ⟨c.1, h.1, Set.singleton_subset_iff.2 (h.2 ▸ hr rfl)⟩
+  · exact ⟨(i, some i), ⟨⟨h, rfl⟩, trivial⟩, hr⟩
 
 theorem deterministic_V_ne_L : (∀ s i t t', T.step s i t → T.step s i t' → t = t') ∧
     L (rviabChoice T) = {none} ∧ V (rviabChoice T) = ∅ ∧ ¬ FW (rviabChoice T) none := by

@@ -1,4 +1,5 @@
 import CascadeMemory.Organization.Occupancy.DatedLogs
+import CascadeMemory.Organization.Occupancy.MixedWords
 
 /-!
 # Dated words: acts and corrected installation dates in one model
@@ -34,13 +35,6 @@ def Chronological (w : List (T × Letter R K V)) : Prop :=
 most `t`, in the order of the word, and the initial occupant if there is none. -/
 def datedHist : Config R K V × List (T × Letter R K V) → T → R → K :=
   fun x t => occAfter ((x.2.filter (·.1 ≤ t)).map Prod.snd) x.1.occ
-
-omit [DecidableEq K] in
-theorem occAfter_append (u w : List (Letter R K V)) (o : R → K) :
-    occAfter (u ++ w) o = occAfter w (occAfter u o) := by
-  induction u generalizing o with
-  | nil => rfl
-  | cons a u ih => exact ih _
 
 omit [DecidableEq R] [DecidableEq K] in
 theorem exists_chronological (w : List (T × Letter R K V)) : ∃ w', w'.Perm w ∧ Chronological w' ∧

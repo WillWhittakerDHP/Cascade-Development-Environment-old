@@ -43,7 +43,10 @@ open Cascade.Supply (Restricting)
 
 variable {M M' A : Type} {π : M' → M} {Γ : Set M} {Γ' : Set M'}
 
-/-- Every old situation has a new one above it (Gen 9 `CoversOld`). -/
+/-- Every old situation has a new one above it (Gen 9 `CoversOld`).  An intervention that inserts
+something new enlarges the carrier, `π` forgetting what was inserted; this is the check it owes besides `Restricting`,
+and for an insertion described by its interpretations it says that every old situation has one
+(`Cascade.Supply.expand_conservative_iff`). -/
 def CoversOld (π : M' → M) (Γ : Set M) (Γ' : Set M') : Prop := ∀ s, s ∈ Γ → ∃ t, t ∈ Γ' ∧ π t = s
 
 theorem coversOld_iff : CoversOld π Γ Γ' ↔ Γ ⊆ π '' Γ' := Iff.rfl

@@ -6,7 +6,9 @@ import CascadeMemory.Form.LeafClaim.FlagExactness
 Let the declared containment of `P` be coherent (`struct`), let `χ` quantify over portions by local formulas that read
 no connection, and let no holder below a quantified scope have a declared part.  Then one flag for each such holder and
 each set of the features of `χ`, saying that some leaf of the holder has exactly those features, translates `χ`: the
-compiled test is satisfiable exactly when `χ` holds in some completion with a leaf valuation (`sat_test_iff`).  Whole
+compiled test is satisfiable exactly when `χ` holds in some completion with a leaf valuation (`sat_test_iff`).  Two
+tests give the possible answers to a question under a premise, and the procedure refuses outside the guard
+(`possibleAnswers`, `possibleAnswers_spec`).  Whole
 routes may occur in `χ`.  With `k` distinct features a holder gets `2 ^ k` flags.  Decoding may add leaves to the
 completion.
 -/
@@ -165,8 +167,6 @@ theorem den_iff_owner (hs : P.struct = true) (hG : P.Completes G) {h l : ℕ} (h
   · exact e ▸ ho
   · simp [P.hasChild_of_parentOf e] at hc
 
-/-- For a premise `φ` and a question `ψ`, the tests of `.and φ ψ` and `.and φ (.not ψ)`, which meet the same guard, give
-the two possible answers of `ψ` over the situations satisfying `φ`, an empty family included. -/
 theorem sat_test_iff (hs : P.struct = true) {χ : QF} (hg : guard P χ = true) :
     P.sat (test P χ) = true ↔ ∃ G w, P.Completes G ∧ χ.holds P G w := by
   classical
@@ -252,5 +252,25 @@ theorem sat_test_iff (hs : P.struct = true) {χ : QF} (hg : guard P χ = true) :
     · obtain ⟨l, hl, ho, rfl⟩ := (hv h k hk).1 a
       obtain ⟨l', hl', ho', rfl⟩ := (hv h k' hk').1 b
       rw [(hG.own l hl h ho).2 hp, (hG.own l' hl' h ho').2 hp]
+
+/-- Whether yes and whether no is a possible answer to the question `ψ` over the situations satisfying the premise `φ`;
+both are `false` if there are none.  The result is `none` when the declared containment is not coherent or `φ` and `ψ`
+do not meet the guard. -/
+def possibleAnswers (P : Pres) (φ ψ : QF) : Option (Bool × Bool) :=
+  if P.struct && guard P (.and φ ψ) then some (P.sat (test P (.and φ ψ)), P.sat (test P (.and φ (.not ψ)))) else none
+
+theorem possibleAnswers_spec {φ ψ : QF} :
+    (possibleAnswers P φ ψ = none ↔ ¬ (P.struct = true ∧ guard P (.and φ ψ) = true)) ∧
+    ∀ yes no, possibleAnswers P φ ψ = some (yes, no) →
+      (yes = true ↔ ∃ G w, P.Completes G ∧ φ.holds P G w ∧ ψ.holds P G w) ∧
+      (no = true ↔ ∃ G w, P.Completes G ∧ φ.holds P G w ∧ ¬ ψ.holds P G w) := by
+  refine ⟨by simp [possibleAnswers], fun yes no h => ?_⟩
+  unfold possibleAnswers at h
+  split at h
+  · rename_i hg
+    obtain ⟨hs, hg⟩ := Bool.and_eq_true_iff.1 hg
+    cases h
+    exact ⟨sat_test_iff hs hg, sat_test_iff hs (χ := .and φ (.not ψ)) hg⟩
+  · cases h
 
 end Cascade.Form.LeafClaim.PortionKinds

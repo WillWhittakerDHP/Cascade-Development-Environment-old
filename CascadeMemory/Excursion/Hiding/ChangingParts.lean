@@ -7,7 +7,13 @@ A part with internal conditions `S` is a weighted relation on `V × S`: a passag
 change it.  The surroundings leave it as it is.  A route may use the part any number of times, and which routes exist
 from a given condition depends on the part only through the sequences of port traversals it can perform from that
 condition (`route_iff_performs`).  The single traversals it can perform are not enough (`Once.single_not_enough`).
-Whether a smaller record would do is not settled here.  One traveller moves at a time.
+Whether a smaller record would do is not settled here.  One traveller moves at a time.  Under a law of the part and its
+starting condition, the law of the set of performable sequences gives every route probability
+(`RouteLaws.map_route_eq`).
+
+Assemblies of parts that share vertices are treated in `Cascade.Assembly.Ports.wsteps_iff_through`, which applies to
+places paired with conditions.  Transport of moving segments, shared witnesses and coupled formation are not connected
+to passage here.
 -/
 
 set_option autoImplicit false

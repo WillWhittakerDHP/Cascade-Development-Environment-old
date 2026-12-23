@@ -8,6 +8,8 @@ Over `ℝ` in finite dimension, transpose `x' = A x`, `y = C x` to `x' = Aᵀ x 
 orthogonal complement of the states whose readings all vanish (`exists_traj_adjoint_eq_iff`).  So if the readings
 determine the target `F x`, the transposed system can drive `F x` to every value `F` takes
 (`exists_input_of_functional_observability`); the converse fails (`output_control_without_observability`).
+The implication needs the positive inner product of `ℝ`: over the field with two elements, with `A = 0` and
+`C = F = [1 1]`, the readings determine the target, but `F Cᵀ = 1 + 1 = 0`, so from rest `F x` stays `0`.
 The inputs `u` belong to the transposed system alone.  Nothing here says that the bearer of `A` has actuators, that
 an intervention on it is feasible, or that it can be controlled.
 -/

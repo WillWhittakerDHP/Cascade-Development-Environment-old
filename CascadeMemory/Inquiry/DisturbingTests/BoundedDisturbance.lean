@@ -234,9 +234,18 @@ theorem approx (ε : ℝ) (hε : 0 < ε) :
   rw [abs_le]
   constructor <;> linarith [hb.1, hb.2]
 
-/-- (B4) Collapse: below a gentle current, the reading does not see `θ`. -/
+/-- (B4) Collapse: below a gentle current, the reading does not see `θ`. So laws `θ < θ'` agree at exactly the gentle
+currents in the segment `[θ', 1]` (`V_eq_iff`). -/
 theorem collapse {θ i : ℝ} (hi0 : 0 ≤ i) (hi1 : i ≤ 1) (h : θ ≤ i) : V θ i = V 0 i := by
   rw [V_of_le_one hi1, V_of_le_one hi1, max_eq_right (by linarith), max_eq_right (by linarith)]
+
+theorem V_eq_iff {θ θ' i : ℝ} (h : θ < θ') (hi : i ≤ 1) : V θ i = V θ' i ↔ θ' ≤ i := by
+  rw [V_of_le_one hi, V_of_le_one hi, add_right_inj]
+  refine ⟨fun e => ?_, fun e => by rw [max_eq_right (by linarith), max_eq_right (by linarith)]⟩
+  by_contra hc
+  push Not at hc
+  rw [max_eq_left (by linarith : 0 ≤ θ' - i)] at e
+  rcases max_choice (θ - i) 0 with h' | h' <;> linarith
 
 /-- (B4) A gentle inquiry run on any `θ` below every current on the run at `θ = 0` follows the
 same path and returns the same answer as at `0`. -/
@@ -344,26 +353,18 @@ theorem locallyCertified_iff {Ans : Type*} (q : ℝ → Ans) :
     exact locallyCertified_of_answers hT hA
 
 /-- The compactness hypothesis of `Cascade.Choice.Transversal.Compactness.exists_finset_of_isCompact` fails for the
-gentle family: with discrete outcome topology on `ℝ`, the profile image of `[0,1]` in
-`gentle → ℝ` is not compact (its coordinate at `i = 1/2` is infinite). The equivalence
-`locallyCertified_iff` / `tree_iff_one_reading` holds here without that hypothesis. -/
-theorem profile_not_compact :
-    ¬ @IsCompact (gentle → ℝ) (@Pi.topologicalSpace gentle (fun _ => ℝ) (fun _ => ⊥))
-      ((fun θ (i : gentle) => V θ i) '' admitted) := by
+gentle family: with discrete outcome topology on `ℝ`, the profile image of `[0,1]` in `A → ℝ` is not compact for any
+set `A` of currents with a member `i` in `[0,1)`, such as `gentle` or its rational members (its coordinate at `i` is
+infinite). The equivalence `locallyCertified_iff` / `tree_iff_one_reading` holds here without that hypothesis. -/
+theorem profile_not_compact {A : Set ℝ} {i : ℝ} (hi : i ∈ A) (h0 : 0 ≤ i) (h1 : i < 1) :
+    ¬ @IsCompact (A → ℝ) (@Pi.topologicalSpace A (fun _ => ℝ) (fun _ => ⊥))
+      ((fun θ (i : A) => V θ i) '' admitted) := by
   intro hc
   letI : TopologicalSpace ℝ := ⊥
   haveI : DiscreteTopology ℝ := ⟨rfl⟩
-  let i0 : gentle := ⟨1/2, by norm_num, by norm_num⟩
-  have h2 := hc.image (continuous_apply i0)
-  have hfin := h2.finite_of_discrete
-  have hsub : Icc (11/2 : ℝ) 6 ⊆
-      (fun f : gentle → ℝ => f i0) '' ((fun θ (i : gentle) => V θ i) '' admitted) := by
-    intro v hv
-    refine ⟨fun i => V (v - 5) i, ⟨v - 5, ⟨by linarith [hv.1], by linarith [hv.2]⟩, rfl⟩, ?_⟩
-    show V (v - 5) (1/2) = v
-    rw [V_of_le_one (by norm_num), max_eq_left (by linarith [hv.1])]
-    ring
-  exact (Set.Icc_infinite (by norm_num : (11/2 : ℝ) < 6)).mono hsub hfin
+  have hfin := (hc.image (continuous_apply (⟨i, hi⟩ : A))).finite_of_discrete
+  refine (Set.Ioc_infinite h1).mono (fun θ hθ => ?_) (hfin.image (Gentle.decode i))
+  exact ⟨_, ⟨_, ⟨θ, ⟨h0.trans hθ.1.le, hθ.2⟩, rfl⟩, rfl⟩, decode_high h1.le hθ.1⟩
 
 /-- (B6) The unloaded value is not answerable by any gentle inquiry. -/
 theorem U_not_answerable : ¬ ∃ T : Tree ℝ ℝ ℝ, UsesOnly gentle T ∧ Answers V admitted U T := by

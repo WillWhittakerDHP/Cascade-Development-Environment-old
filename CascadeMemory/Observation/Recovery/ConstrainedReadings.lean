@@ -11,12 +11,25 @@ linear functions of its terminal differences.
 
 Let each drop on a finite oriented graph, cycles included, be confined to a convex set.  If some potential meets the
 constraints with the given reading, a linear question about drops is determined there iff its divergence sums to zero
-over every set of unread nodes that no edge with a forced drop leaves (`constrained_iff_div`).  Nonnegative drops force
-the drops on directed cycles, and on directed paths between equal readings, to be zero.  A common unknown reference
-level changes nothing, for any question about drops under any constraint on drops (`determined_iff_modulo_level`), and
-separate unknown levels for groups of terminals add one equation a group (`grouped_levels_iff_div`).
-Over a connected graph the drops determine the potential up to its level, so they determine exactly the questions that
-no change of level alters (`question_of_differences_iff`).
+over every set of unread nodes that no edge with a forced drop leaves (`constrained_iff_div`).  For nonnegative drops
+`NonnegativeDrops` finds these edges and sets of nodes from the graph and the reading.
+
+A common unknown reference level changes nothing, for any question about drops under any constraint on drops
+(`determined_iff_modulo_level`), and separate unknown levels for groups of terminals add one equation a group
+(`grouped_levels_iff_div`).
+
+On a series path every vector of drops comes from a potential (`path_drops_surjective`).  With both ends read, a linear
+question about drops of either sign is therefore determined by the block totals iff its coefficients are constant on
+each block between consecutive read nodes (`path_determined_iff`).
+
+Over a connected graph the drops determine the potential up to its level.  So among the potentials that given laws
+allow, they determine exactly the questions that no allowed change of level alters (`question_of_differences_iff`).
+With the potential itself as the question, the laws fix the absolute level iff they never allow two distinct shifts of
+one potential.
+
+Throughout, the drops are differences of a potential.  For drops measured edge by edge this is a further premise: they
+must sum to zero around every cycle, which holds automatically only on graphs without cycles
+(`Assembly.Ports.all_drops_potential_iff_acyclic`).
 -/
 
 set_option autoImplicit false
@@ -163,6 +176,10 @@ theorem grouped_levels_iff_div {J : Type*} [Fintype V] [Fintype E] [DecidableEq 
       rw [Finset.sum_congr rfl fun v hv => by rw [h v j (Finset.mem_filter.1 hv).2, add_sub_cancel_left],
         ← Finset.sum_mul, hg, zero_mul]
 
+theorem path_drops_surjective {n : ℕ} (d : Fin (n + 1) → ℝ) :
+    ∃ φ : Fin (n + 2) → ℝ, ∀ e : Fin (n + 1), φ e.succ - φ e.castSucc = d e :=
+  ⟨Fin.partialSum d, fun e => by rw [Fin.partialSum_succ, add_sub_cancel_left]⟩
+
 theorem path_determined_iff {n : ℕ} (c : Fin (n + 1) → ℝ) {S : Set (Fin (n + 2))} (h0 : 0 ∈ S) (h1 : Fin.last _ ∈ S) :
     (∀ φ ψ : Fin (n + 2) → ℝ, (∀ v ∈ S, φ v = ψ v) →
         val Fin.succ Fin.castSucc c φ = val Fin.succ Fin.castSucc c ψ) ↔
@@ -176,22 +193,23 @@ theorem path_determined_iff {n : ℕ} (c : Fin (n + 1) → ℝ) {S : Set (Fin (n
     | zero => exact fun hv => (hv h0).elim
     | succ i => exact fun hv => (path_div_inner n c i).trans (sub_eq_zero.2 (h i hv))
 
-/-- Reconstructing a potential from its differences over a connected graph loses its level and nothing else. -/
+/-- Reconstructing a potential from its differences over a connected graph loses its level and nothing else; `A` is the
+set of potentials that the laws allow. -/
 theorem question_of_differences_iff {G B : Type*} [AddCommGroup G] {H : SimpleGraph V} (hH : H.Connected)
-    (q : (V → G) → B) :
-    (∀ φ ψ : V → G, (∀ u v, H.Adj u v → φ v - φ u = ψ v - ψ u) → q φ = q ψ) ↔
-      ∀ (φ : V → G) (a : G), q (fun v => φ v + a) = q φ := by
-  refine ⟨fun h φ a => h _ _ fun u v _ => add_sub_add_right_eq_sub .., fun h φ ψ hd => ?_⟩
+    (A : Set (V → G)) (q : (V → G) → B) :
+    (∀ φ ∈ A, ∀ ψ ∈ A, (∀ u v, H.Adj u v → φ v - φ u = ψ v - ψ u) → q φ = q ψ) ↔
+      ∀ φ ∈ A, ∀ a : G, (fun v => φ v + a) ∈ A → q (fun v => φ v + a) = q φ := by
+  refine ⟨fun h φ hφ a ha => h _ ha _ hφ fun u v _ => add_sub_add_right_eq_sub .., fun h φ hφ ψ hψ hd => ?_⟩
   obtain ⟨o⟩ := hH.nonempty
-  rw [← h ψ (φ o - ψ o)]
-  congr 1
-  funext v
-  obtain ⟨p⟩ := hH.preconnected o v
-  induction p with
-  | nil => simp
-  | cons e _ ih =>
-    have := sub_eq_sub_iff_add_eq_add.1 (hd _ _ e)
-    rw [ih, ← sub_eq_zero, ← sub_eq_zero.2 this]
-    abel
+  have e : φ = fun v => ψ v + (φ o - ψ o) := by
+    funext v
+    obtain ⟨p⟩ := hH.preconnected o v
+    induction p with
+    | nil => simp
+    | cons e _ ih =>
+      have := sub_eq_sub_iff_add_eq_add.1 (hd _ _ e)
+      rw [ih, ← sub_eq_zero, ← sub_eq_zero.2 this]
+      abel
+  exact (congrArg q e).trans (h ψ hψ _ (e ▸ hφ))
 
 end Cascade.Observation.Recovery.PotentialReadings

@@ -66,7 +66,8 @@ theorem targetTrace_translate (w : List (Letter R K V)) (σ : Config R K V) :
   | nil => rfl
   | cons a w ih =>
     rcases a with ⟨k, v⟩ | ⟨r, k⟩ | ⟨r, v⟩
-    exacts [congrArg _ (ih (.act (rep k v) σ)), congrArg _ (ih (.act (ins r k) σ)), congrArg _ (ih (.act (role r v) σ))]
+    exacts [congrArg _ (ih (Letter.act (rep k v) σ)), congrArg _ (ih (Letter.act (ins r k) σ)),
+      congrArg _ (ih (Letter.act (role r v) σ))]
 
 omit [DecidableEq R] [DecidableEq K] in
 /-- The first pair agrees on the targets of every word and differs at role level; the second is one configuration after

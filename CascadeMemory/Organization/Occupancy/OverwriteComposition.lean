@@ -7,7 +7,9 @@ An overwrite letter reads nothing: on each role and each constituent it keeps wh
 Two configurations that agree at role level after every word of one class and after every word of another can
 still be separated by a mixed word (`Examples.overwrite_separates`).  `fut_overwrite_comp_iff` gives the exact condition on the letters for this
 not to happen.  Letters that write at most one constituent's condition always satisfy it, so any two classes of
-constituent repairs and installations compose (`fut_rep_ins_classes`).  It concerns role-level observation; for an
+constituent repairs and installations compose (`fut_rep_ins_classes`).  Under evicting occupancy installations read, and
+the class of all repairs still composes with that of all installations (`Replacement.Evicting.fut_reps_inss_iff`).  The
+criterion concerns role-level observation; for an
 arbitrary observation there is the criterion on the equivalences, `Cascade.Observation.Retention.fut_union_iff`.
 -/
 

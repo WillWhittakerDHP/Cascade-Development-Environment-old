@@ -1,3 +1,4 @@
+import CascadeMemory.Assembly.Surgery.DifunctionalReplacement
 import CascadeMemory.Form.Glue.JoinInterface
 
 /-!
@@ -15,6 +16,7 @@ set_option autoImplicit false
 namespace Cascade.Form.Glue.JoinInterface
 
 open Setoid Cascade.Assembly
+open Surgery.DifunctionalReplacement (Closure closure_difunctional closure_least)
 
 variable {S : Type} {ι : Type*} {L : ι → Type} {v : ∀ i, S → L i} {i j : ι}
 
@@ -65,12 +67,11 @@ theorem exists_gluesThrough_iff :
   obtain ⟨u, hus, hut⟩ := (hK _ _).2 e
   exact (joinSetoid v i j).trans' (joinSetoid_of_left hus.symm) (joinSetoid_of_right hut)
 
-theorem Kσ_iff_forall_difunctional {a : L i} {b : L j} :
-    Kσ v i j a b ↔ ∀ D : L i → L j → Prop, Difunctional D → (∀ a b, K v i j a b → D a b) → D a b := by
-  refine ⟨?_, fun h => h _ (Kσ_difunctional i j) (K_le_Kσ i j)⟩
-  rintro ⟨s, t, rfl, rfl, hst⟩ D hD hK
-  obtain ⟨β, f, g, hfg⟩ := (eqRep_iff_difunctional D).2 hD
-  exact (hfg _ _).2 (sound_interface_of_join (fun s => (hfg _ _).1 (hK _ _ ⟨s, rfl, rfl⟩)) hst)
+theorem Kσ_iff_closure {a : L i} {b : L j} : Kσ v i j a b ↔ Closure (K v i j) a b := by
+  refine ⟨?_, closure_least (Kσ_difunctional i j) (K_le_Kσ i j)⟩
+  rintro ⟨s, t, rfl, rfl, hst⟩
+  obtain ⟨β, f, g, hfg⟩ := (eqRep_iff_difunctional _).2 (closure_difunctional (K v i j))
+  exact (hfg _ _).2 (sound_interface_of_join (fun s => (hfg _ _).1 (.base ⟨s, rfl, rfl⟩)) hst)
 
 theorem jimg_eq_iff_Kσ {A : Set (L i)} {B : Set (L j)} (hA : A ⊆ Set.range (v i)) (hB : B ⊆ Set.range (v j)) :
     jimg (joinSetoid v i j) (v i) A = jimg (joinSetoid v i j) (v j) B ↔
@@ -99,7 +100,7 @@ theorem permute_and_jimg_eq_congr {S' : Type} {w : ∀ i, S' → L i} (h : K v i
   refine ⟨by rw [← difunctional_iff_permute, h, difunctional_iff_permute], fun A B hA hB => ?_⟩
   have hK : Kσ v i j = Kσ w i j := by
     ext a b
-    rw [Kσ_iff_forall_difunctional, Kσ_iff_forall_difunctional, h]
+    rw [Kσ_iff_closure, Kσ_iff_closure, h]
   rw [jimg_eq_iff_Kσ hA hB, hK, jimg_eq_iff_Kσ]
   · intro a ha
     obtain ⟨s, rfl⟩ := hA ha

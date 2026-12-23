@@ -8,13 +8,14 @@ import Mathlib.Tactic
 With all-or-nothing evidence, editing an entry leaves the family unchanged iff its old and new conditions agree on the
 cases left by the other entries (`ExactConditions.edit_unchanged_iff`).  With graded evidence each standing entry weights
 every case by a likelihood instead of admitting or excluding it.  Editing some entries then leaves the normalized
-weights unchanged iff their new and old joint likelihoods are proportional on the cases that the other entries give
-weight, provided some case keeps weight after the edit.  A withdrawal is the case where the new likelihood is
-constantly `1`, so it changes nothing iff the withdrawn likelihoods are jointly constant there.
+weights unchanged iff their new joint likelihood is a constant multiple of the old one, `l' = c * l`, on the cases that
+the other entries give weight, provided some case keeps weight after the edit.  A withdrawal is the case where the new likelihood is
+constantly `1`, so it changes nothing iff their joint likelihood is constant and nonzero there.
 
 Only the condition of an entry is graded here.  Occurrences are as before, so an answer judged by the evidence at its
 time is still not reached by later edits, and entries stand or fall with their justifications, so the edited factors
-are those of the entries whose content, law or standing changes.
+are those of the entries whose content, law or standing changes.  A follow-up about a recorded reply keeps its referent,
+which the occurrence fixes; a referent that is itself graded, or read again from the revised weights, is not treated.
 -/
 
 set_option autoImplicit false

@@ -7,6 +7,15 @@ If the subject has more than one possible state, two histories of dated reports,
 after every further list of reports iff their rankings of runs differ by one finite constant (`bestSeq_append_iff`).
 The best runs give the present attribution, but the present attribution alone can need less: with one step and free
 change, a report about the earlier time with a finite price never shows in it (`presentSeq_free_cons`).
+
+Open: when do two histories have the same present attribution (`presentSeq`) after every further list of reports?  A
+ranking differing by a finite constant suffices, and at a single time (`n = 0`) `bestSeq_append_iff` shows it is also
+necessary, a run being its last state.  With more times this is a least-record question: the answer is the last state,
+the further questions are the states at the `n + 1` times, and the later reports put a separate penalty on each.  Two
+differences remain: a list of reports gives penalties with finitely many values, and when every run has infinite rank
+every state is attributed, where `PenalizedField.field` is empty.  For two times the corresponding record is
+`PenalizedField.field_separable_iff`, not carried over here; three or more times fall under the case of three or more
+further questions, left open in `PenalizedField/SeparablePenalties.lean`.
 -/
 
 set_option autoImplicit false

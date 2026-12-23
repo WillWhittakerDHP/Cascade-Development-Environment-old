@@ -9,6 +9,11 @@ reaches what: a free step standing for an internal connection that goes outside 
 completion of a presentation the region is the set of leaves of a referent. When containment is
 soundly declared, the referent is closed and its declared outgoing connections all go to `D`, every exit in every
 completion is a leaf of `D`.
+
+The hypotheses of `exitOwners_closed` and `exit_determined` survive added known connections and exclusions. Their
+conclusions hold in every completion, so they are vacuous when none remains; one exists exactly when `presOK` and
+`knownOK` hold (`Form.Pres.nonempty_iff`). `exitOwners_closed` does not show that there is an exit: the set may be
+empty. The known connection in `exit_determined` supplies one, on routes from some leaf of `x`.
 -/
 
 set_option autoImplicit false

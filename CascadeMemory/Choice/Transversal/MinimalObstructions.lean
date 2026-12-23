@@ -57,6 +57,9 @@ theorem card_le_of_disjoint_breakers {κ : Type} (hI : DownClosed I) {S : κ →
   have hkl : f k = f l := congrArg Subtype.val hkl
   exact Set.disjoint_left.1 (hd hne) (hb k) (show Breaks t (f k) (S l) from hkl ▸ hb l)
 
+/-- When the supply delivers one outcome `o` of `j`, only the cell of `o` has to be left without obstructions.  That is
+weaker than `j` breaking every obstruction: in `breaking_some_obstructions_not_sufficient` the cell of `0` is a single
+case, while `{1, 2}` stays unbroken. -/
 theorem sufficient_insert_iff_cells {j : ι} :
     Sufficient I t (insert j A) Γ ↔ ∀ o, Sufficient I t A (cell t Γ j o) := by
   have h (x : X) : jointCell t (insert j A) Γ x = jointCell t A (cell t Γ j (t j x)) x := by

@@ -3,12 +3,13 @@ import Mathlib
 /-!
 # Two analytical examples: nontransitive closeness, and unobserved decay
 
-* `Closeness.*` (card nqd9s33p, "Exact partitions and numerical reliability"): for `ε > 0`, `0` is within
-  `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of `2ε`; closeness within `ε` is not transitive,
+* `Closeness.*`: closeness within `ε ≥ 0` is reflexive and symmetric (`refl_and_symm`).  For `ε > 0`,
+  `0` is within `ε` of `ε` and `ε` of `2ε`, but `0` is not within `ε` of `2ε`; closeness within `ε` is not transitive,
   hence not the relation of a partition.
-* `Decay.*` (card qm3xfrf6, "Pointwise convergence is not uniform finite-time warrant"): with
-  `x_n = 2^(-n) x₀` and an identically zero reading, the current possible family at every stage is all
+* `Decay.*`: with `x_n = 2^(-n) x₀` and an identically zero reading, the current possible family at every stage is all
   of `ℝ` when `x₀` is unrestricted, and is `[-2^(-n) R, 2^(-n) R]` when `|x₀| ≤ R` is supplied.
+  Every trajectory tends to `0`, yet without the bound the criterion `|x_n| ≤ τ` stays open at every stage; with the
+  bound it is settled from the first stage with `2^(-n) R ≤ τ` on (`tolerance_settled`).
 -/
 
 set_option autoImplicit false
@@ -19,6 +20,9 @@ set_option linter.style.longLine false
 namespace Cascade.Observation.Recovery.ToleranceAndDecay.Closeness
 
 def Close (ε x y : ℝ) : Prop := |x - y| ≤ ε
+
+theorem refl_and_symm {ε : ℝ} (hε : 0 ≤ ε) : (∀ x, Close ε x x) ∧ ∀ x y, Close ε x y → Close ε y x :=
+  ⟨fun x => by simpa [Close] using hε, fun x y h => by rwa [Close, abs_sub_comm]⟩
 
 theorem not_transitive {ε : ℝ} (hε : 0 < ε) :
     Close ε 0 ε ∧ Close ε ε (2 * ε) ∧ ¬ Close ε 0 (2 * ε) := by
@@ -80,5 +84,19 @@ theorem current_bounded (R : ℝ) (n : ℕ) :
       · have := mul_le_mul_of_nonneg_left h2 hpos.le
         rw [e] at this; exact this
     · rw [← mul_assoc, inv_pow, inv_mul_cancel₀ (by positivity), one_mul]
+
+theorem tolerance_settled :
+    (∀ x, Filter.Tendsto (fun n => state n x) Filter.atTop (nhds 0)) ∧
+      (∀ τ > 0, ∀ n, (∃ y ∈ current Set.univ n, |y| ≤ τ) ∧ ∃ y ∈ current Set.univ n, τ < |y|) ∧
+      ∀ R τ n, (2 : ℝ)⁻¹ ^ n * R ≤ τ → ∀ m ≥ n, ∀ y ∈ current {x | |x| ≤ R} m, |y| ≤ τ := by
+  refine ⟨fun x => ?_, fun τ hτ n => ?_, fun R τ n h m hm y hy => ?_⟩
+  · simpa [state] using
+      (tendsto_pow_atTop_nhds_zero_of_lt_one (r := (2 : ℝ)⁻¹) (by norm_num) (by norm_num)).mul_const x
+  · simp only [current_univ, Set.mem_univ, true_and]
+    exact ⟨⟨0, by simpa using hτ.le⟩, τ + 1, (lt_add_one τ).trans_le (le_abs_self _)⟩
+  · obtain ⟨x, hx, rfl⟩ := hy
+    have hR : 0 ≤ R := (abs_nonneg x).trans hx
+    rw [state, abs_mul, abs_of_nonneg (by positivity)]
+    exact (mul_le_mul (pow_le_pow_of_le_one (by norm_num) (by norm_num) hm) hx (abs_nonneg _) (by positivity)).trans h
 
 end Cascade.Observation.Recovery.ToleranceAndDecay.Decay

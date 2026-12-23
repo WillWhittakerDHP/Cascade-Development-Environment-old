@@ -1,4 +1,5 @@
 import Cascade.Answer.Field
+import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Tactic
 
 /-!
@@ -66,8 +67,14 @@ theorem exists_perm_of_profile_eq [DecidableEq V] {x y : Fin n → V} (h : profi
   refine ⟨Equiv.ofFiberEquiv e, funext fun i => ?_⟩
   exact Equiv.ofFiberEquiv_map e i
 
+theorem eq_of_profile_eq_of_monotone [LinearOrder V] {x y : Fin n → V} (hx : Monotone x) (hy : Monotone y)
+    (h : profile x = profile y) : x = y := by
+  obtain ⟨σ, rfl⟩ := exists_perm_of_profile_eq h
+  exact Tuple.unique_monotone (σ := σ) (τ := 1) hx hy
+
 /-- **A duration record settles exactly the rearrangement-invariant claims.**  The claims are about every history on a
-window of fixed length; a law that admits only some of them can make more recoverable. -/
+window of fixed length; a law that admits only some of them can make more recoverable, as monotonicity does
+(`eq_of_profile_eq_of_monotone`). -/
 theorem settled_by_durations_iff [DecidableEq V] {A : Type} [Nonempty A] (Q : (Fin n → V) → A) :
     (∃ Q' : (V → ℕ) → A, ∀ x, Q x = Q' (profile x)) ↔ ∀ x (σ : Equiv.Perm (Fin n)), Q (x ∘ σ) = Q x := by
   classical

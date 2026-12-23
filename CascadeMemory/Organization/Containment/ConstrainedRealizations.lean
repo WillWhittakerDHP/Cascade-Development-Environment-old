@@ -10,17 +10,21 @@ constraints are compared.
 * Nonempty fibres: `downRep` still qualifies; possibility also asks that `R` be nonempty when `L` is, and one
   realization satisfies exactly the possible inclusions (`exists_nonempty_decider`, `possible_nonempty_iff`).
   The class is closed under sums, so `joint_negations_iff_of_sum_closed` applies.
-* Closure under sums, for finitely many names: a nonempty class has a member satisfying exactly the inclusions forced
-  in it (`necessity_decider_of_sum_closed`), and separately realizable negations are jointly realizable.
-* A fixed carrier into which the names inject keeps both deciders (`exists_carrier_deciders`). For finitely many, at least
-  two, pairwise incomparable names that is also necessary: some realization on `U` satisfies exactly the
-  inclusions forced on `U`, or exactly those possible on `U`, iff the names inject into `U`
+* Closure under sums: finitely many separately realizable negations are jointly realizable. For finitely many names a
+  nonempty class has a member satisfying exactly the inclusions forced in it (`necessity_decider_of_sum_closed`).
+  For infinitely many this needs more, as some such class of faithful realizations has none
+  (`exists_sum_closed_without_necessity_decider`); closure under sums of arbitrary nonempty families is enough
+  (`necessity_decider_of_sigma_closed`).
+* A fixed carrier into which the names inject keeps both deciders (`exists_carrier_deciders`). For two or more
+  pairwise incomparable names, finitely or infinitely many, that is also necessary: some realization on `U` satisfies
+  exactly the inclusions forced on `U`, or exactly those possible on `U`, iff the names inject into `U`
   (`necessity_decider_carrier_iff`, `possibility_decider_carrier_iff`).
 * Fibres of at most `s` points: `downRep` still qualifies when no name has more than `s` names below or equal to it, so
-  for pairwise incomparable names whenever `s ≥ 1` (`necessity_decider_fibre`). For `s ≥ 2` and finitely many
+  for pairwise incomparable names whenever `s ≥ 1` (`necessity_decider_fibre`). For `s ≥ 2` and
   pairwise incomparable names a realization satisfying exactly the possible inclusions exists iff there are at most
-  `s + 1` names (`possibility_decider_fibre_iff`), and in other orders the bound can force new inclusions
-  (`subset_union_of_encard_le_two`).
+  `s + 1` names (`possibility_decider_fibre_iff`). For `s = 1` the fibres of two or more such names are distinct
+  singletons, so every realization within the bound satisfies exactly the inclusions with `L ⊆ R`. In other orders the
+  bound can force new inclusions (`subset_union_of_encard_le_two`).
 
 Either bound can make separately realizable negations conflict (`Examples.ConstrainedCooccurrence`).
 
@@ -30,8 +34,9 @@ Still open are:
   (a finite chain keeps both on one point fewer than its names), when a fibre bound keeps one for possibility, and when
   one for necessity if some name has more than `s` names below or equal to it;
 * under each bound, which accepted inclusions and negations are jointly realizable whenever each negation is separately;
-* all of these for classes closed under operations other than sums, and which sum-closed classes keep a deciding
-  member for possibility.
+* all of these for classes closed under operations other than sums, which sum-closed classes keep a deciding member
+  for possibility, and which keep one for necessity when there are infinitely many names and the class is not closed
+  under sums of arbitrary families.
 -/
 
 set_option autoImplicit false
@@ -80,6 +85,56 @@ theorem necessity_decider_of_sum_closed [Finite G] (K : ∀ U : Type u, (G → S
       exact ⟨U, F, hF, fun ψ hψ => h ψ (hS.mem_toFinset.2 hψ)⟩
   exact ⟨U, F, hF, fun L R => ⟨fun hs V F' hF' => by_contra fun hn => h (L, R) ⟨V, F', hF', hn⟩ hs,
     fun H => H U F hF⟩⟩
+
+theorem necessity_decider_of_sigma_closed (K : ∀ U : Type u, (G → Set U) → Prop)
+    (hK : ∀ (ι : Type u) [Nonempty ι] (U : ι → Type u) (F : ∀ i, G → Set (U i)), (∀ i, K (U i) (F i)) →
+      K (Σ i, U i) fun g => {x | x.2 ∈ F x.1 g}) (hne : ∃ U F, K U F) :
+    ∃ U F, K U F ∧ ∀ L R, unionF F L ⊆ unionF F R ↔ ∀ V F', K V F' → unionF F' L ⊆ unionF F' R := by
+  obtain ⟨U₀, F₀, h₀⟩ := hne
+  have (ψ : Set G × Set G) : ∃ U F, K U F ∧
+      ((∃ V F', K V F' ∧ ¬ unionF F' ψ.1 ⊆ unionF F' ψ.2) → ¬ unionF F ψ.1 ⊆ unionF F ψ.2) := by
+    by_cases h : ∃ V F', K V F' ∧ ¬ unionF F' ψ.1 ⊆ unionF F' ψ.2
+    · obtain ⟨V, F', hF', hn⟩ := h
+      exact ⟨V, F', hF', fun _ => hn⟩
+    · exact ⟨U₀, F₀, h₀, fun h' => (h h').elim⟩
+  choose U F hF h using this
+  refine ⟨_, _, hK _ U F hF, fun L R => ⟨fun hs V F' hF' => by_contra fun hn =>
+    h (L, R) ⟨V, F', hF', hn⟩ fun x hx => ?_, fun H => H _ _ (hK _ U F hF)⟩⟩
+  obtain ⟨g, hg, hx⟩ := mem_unionF.1 hx
+  obtain ⟨k, hk, hx⟩ := mem_unionF.1 (@hs ⟨(L, R), x⟩ (mem_unionF.2 ⟨g, hg, by exact hx⟩))
+  exact mem_unionF.2 ⟨k, hk, hx⟩
+
+theorem exists_sum_closed_without_necessity_decider [Infinite G] (hG : ∀ x y : G, x ≤ y → x = y) :
+    ∃ K : ∀ U : Type u, (G → Set U) → Prop, (∀ U F, K U F → Faithful F) ∧ (∃ U F, K U F) ∧
+      (∀ U₁ U₂ F₁ F₂, K U₁ F₁ → K U₂ F₂ → K (U₁ ⊕ U₂) (sumRep F₁ F₂)) ∧
+      ¬ ∃ U F, K U F ∧ ∀ L R, unionF F L ⊆ unionF F R ↔ ∀ V F', K V F' → unionF F' L ⊆ unionF F' R := by
+  let own {U : Type u} (F : G → Set U) : Set G := {g | ∃ x, ∀ k, x ∈ F k ↔ k = g}
+  have hw (g : G) : ∃ F : G → Set (Option G), Faithful F ∧ (own F).Finite ∧ g ∈ own F := by
+    refine ⟨fun k => {x | ∀ u, (x = none → k = g) ∧ (x = some u → u ≠ k)}, fun k l => ⟨fun h => hG k l h ▸ subset_rfl,
+      fun h => ?_⟩, (Set.finite_singleton g).subset ?_, none, by simp⟩
+    · by_contra hkl
+      have := @h (some l) (by simpa using fun h : l = k => hkl (h ▸ le_rfl))
+      simp at this
+    · rintro k ⟨_ | u, hx⟩
+      · simpa [‹Infinite G›.nonempty, eq_comm] using hx g
+      · obtain ⟨l, hl⟩ := Set.Infinite.nonempty (Set.toFinite ({u, k} : Set G)).infinite_compl
+        simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hl
+        exact (hl.2 ((hx l).1 (by simpa using fun h : u = l => hl.1 h.symm))).elim
+  refine ⟨fun U F => Faithful F ∧ (own F).Finite, fun _ _ h => h.1, ?_, fun U₁ U₂ F₁ F₂ h₁ h₂ =>
+    ⟨sum_faithful h₁.1 h₂.1, (h₁.2.union h₂.2).subset ?_⟩, ?_⟩
+  · obtain ⟨F, hF, hf, -⟩ := hw (Classical.arbitrary G)
+    exact ⟨_, F, hF, hf⟩
+  · rintro g ⟨x | x, hx⟩
+    exacts [.inl ⟨x, by simpa only [mem_sumRep_inl] using hx⟩, .inr ⟨x, by simpa only [mem_sumRep_inr] using hx⟩]
+  · rintro ⟨U, F, ⟨-, hf⟩, h⟩
+    refine Set.infinite_univ (hf.subset fun g _ => ?_)
+    obtain ⟨F', hF', hf', y, hy⟩ := hw g
+    have hn : ¬ unionF F {g} ⊆ unionF F {g}ᶜ := fun hs => by
+      obtain ⟨k, hk, hyk⟩ := mem_unionF.1 ((h _ _).1 hs _ F' ⟨hF', hf'⟩ (mem_unionF.2 ⟨g, rfl, (hy g).2 rfl⟩))
+      exact hk ((hy k).1 hyk)
+    obtain ⟨x, hx, hx'⟩ := Set.not_subset.1 hn
+    replace hx : x ∈ F g := by simpa [unionF] using hx
+    exact ⟨x, fun k => ⟨fun hk => by_contra fun hne => hx' (mem_unionF.2 ⟨k, hne, hk⟩), fun hk => hk ▸ hx⟩⟩
 
 /-! ## A fixed carrier -/
 
@@ -155,23 +210,103 @@ private theorem unionF_perm {U : Type u} (F : G → Set U) (σ : Equiv.Perm G) (
     unionF (fun g => F (σ g)) L = unionF F (σ '' L) := by
   simp only [unionF, Set.biUnion_image]
 
-theorem necessity_decider_carrier_iff [Finite G] [Nontrivial G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u} :
+private theorem option_embedding (U : Type u) [Infinite U] : Nonempty (Option U ↪ U) := by
+  rw [← Cardinal.le_def, Cardinal.mk_option, Cardinal.add_one_eq (Cardinal.aleph0_le_mk U)]
+
+private theorem faithful_image {U V : Type u} (i : U ↪ V) {F : G → Set U} (hF : Faithful F) :
+    Faithful fun g => i '' F g := fun g h => by
+  rw [Set.image_subset_image_iff i.injective, hF g h]
+
+omit [Preorder G] in
+private theorem unionF_image {U V : Type u} (i : U ↪ V) (F : G → Set U) (L : Set G) :
+    unionF (fun g => i '' F g) L = i '' unionF F L := by
+  simp [unionF, Set.image_iUnion]
+
+private theorem infinite_carrier [Infinite G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u} {F : G → Set U}
+    (hF : Faithful F) : Infinite U := by
+  by_contra hU
+  rw [not_infinite_iff_finite] at hU
+  exact not_finite_iff_infinite.2 ‹_› (Finite.of_injective F fun g h hgh => hG g h ((hF g h).2 hgh.subset))
+
+theorem necessity_decider_carrier_iff [Nontrivial G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u} :
     (∃ F : G → Set U, Faithful F ∧ ∀ L R, unionF F L ⊆ unionF F R ↔
       ∀ F' : G → Set U, Faithful F' → unionF F' L ⊆ unionF F' R) ↔ Nonempty (G ↪ U) := by
-  refine ⟨fun ⟨F, hF, h⟩ => nonempty_embedding_of_symmetric hG hF fun σ L R hs => ?_, fun ⟨i⟩ => ?_⟩
-  · rw [h] at hs ⊢
-    intro F' hF'
-    simpa only [unionF_perm] using hs _ (faithful_perm hG hF' σ)
+  refine ⟨fun ⟨F, hF, h⟩ => ?_, fun ⟨i⟩ => ?_⟩
+  · cases finite_or_infinite G
+    · refine nonempty_embedding_of_symmetric hG hF fun σ L R hs => ?_
+      rw [h] at hs ⊢
+      intro F' hF'
+      simpa only [unionF_perm] using hs _ (faithful_perm hG hF' σ)
+    have := infinite_carrier hG hF
+    obtain ⟨i⟩ := option_embedding U
+    have (x : U) : ∃ g, ∀ k, x ∈ F k → x ∈ F g := by
+      by_cases hx : ∃ g, x ∈ F g
+      · exact hx.imp fun g hg _ _ => hg
+      · exact ⟨Classical.arbitrary G, fun k hk => (hx ⟨k, hk⟩).elim⟩
+    choose c hc using this
+    refine ⟨Function.Embedding.ofSurjective c fun g => by_contra fun hg => ?_⟩
+    let F' (k : G) : Set (Option U) := {x | (x = none ∧ k = g) ∨ ∃ y ∈ F k, k ≠ g ∧ x = some y}
+    have hF' : Faithful F' := fun k l => ⟨fun hkl => hG k l hkl ▸ subset_rfl, fun hs => ?_⟩
+    · have := (h Set.univ (Set.range c)).1 (fun x hx => by
+        obtain ⟨k, -, hk⟩ := mem_unionF.1 hx
+        exact mem_unionF.2 ⟨c x, ⟨x, rfl⟩, hc x k hk⟩) _ (faithful_image i hF')
+      rw [unionF_image, unionF_image, Set.image_subset_image_iff i.injective] at this
+      obtain ⟨k, hk, h' | ⟨y, -, -, h'⟩⟩ := mem_unionF.1 (this (mem_unionF.2 ⟨g, trivial, .inl ⟨rfl, rfl⟩⟩))
+      · exact hg (h'.2 ▸ hk)
+      · simp at h'
+    · by_cases hk : k = g
+      · rcases hs (.inl ⟨rfl, hk⟩) with h' | ⟨y, -, -, h'⟩
+        · exact (hk.trans h'.2.symm).le
+        · simp at h'
+      · have hsub : F k ⊆ F l := fun x hx => by
+          rcases hs (.inr ⟨x, hx, hk, rfl⟩) with h' | ⟨y, hy, -, h'⟩
+          · simp at h'
+          · exact Option.some.inj h' ▸ hy
+        exact (hF k l).2 hsub
   · obtain ⟨F, hF, h⟩ := (exists_carrier_deciders i).1
     exact ⟨F, hF, fun L R => ⟨fun hs F' hF' => (forced_iff L R).2 ((h L R).1 hs) U F' hF', fun H => H F hF⟩⟩
 
-theorem possibility_decider_carrier_iff [Finite G] [Nontrivial G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u} :
+theorem possibility_decider_carrier_iff [Nontrivial G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u} :
     (∃ F : G → Set U, Faithful F ∧ ∀ L R, unionF F L ⊆ unionF F R ↔
       ∃ F' : G → Set U, Faithful F' ∧ unionF F' L ⊆ unionF F' R) ↔ Nonempty (G ↪ U) := by
-  refine ⟨fun ⟨F, hF, h⟩ => nonempty_embedding_of_symmetric hG hF fun σ L R hs => ?_, fun ⟨i⟩ => ?_⟩
-  · refine (h _ _).2 ⟨_, faithful_perm hG hF σ⁻¹, ?_⟩
-    simpa only [unionF_perm, ← Set.image_comp, ← Equiv.Perm.coe_mul, inv_mul_cancel, Equiv.Perm.coe_one,
-      Set.image_id] using hs
+  classical
+  refine ⟨fun ⟨F, hF, h⟩ => ?_, fun ⟨i⟩ => ?_⟩
+  · cases finite_or_infinite G
+    · refine nonempty_embedding_of_symmetric hG hF fun σ L R hs => (h _ _).2 ⟨_, faithful_perm hG hF σ⁻¹, ?_⟩
+      simpa only [unionF_perm, ← Set.image_comp, ← Equiv.Perm.coe_mul, inv_mul_cancel, Equiv.Perm.coe_one,
+        Set.image_id] using hs
+    have := infinite_carrier hG hF
+    obtain ⟨i⟩ := option_embedding U
+    let j : Option (Option (Option U)) ↪ U := (i.optionMap.optionMap.trans i.optionMap).trans i
+    have key (g k l : G) (hgk : g ≠ k) (hgl : g ≠ l) (hkl : k ≠ l) : F g ⊆ F k ∪ F l := by
+      let F' (x : G) : Set (Option (Option (Option U))) := if x = g then {none, some none} else
+        if x = k then {none, some (some none)} else if x = l then {some none, some (some none)} else
+          (fun y => some (some (some y))) '' F x
+      have hF' : Faithful F' := fun x y => ⟨fun hxy => hG x y hxy ▸ subset_rfl, fun hs => ?_⟩
+      · have := (h {g} {k, l}).2 ⟨_, faithful_image j hF', by
+          rw [unionF_image, unionF_image, Set.image_subset_image_iff j.injective]
+          simp [F', unionF, hgk.symm, hgl.symm, hkl.symm, Set.subset_def]⟩
+        simpa [unionF, Set.biUnion_insert] using this
+      · by_cases hF0 : (F x).Nonempty
+        · obtain ⟨z, hz⟩ := hF0
+          by_contra hne
+          have hxy : x ≠ y := fun h => hne (h ▸ le_rfl)
+          have hs' := mt (hF x y).2 hne
+          dsimp only [F'] at hs
+          split_ifs at hs <;> simp_all [Set.subset_def]
+          obtain ⟨w, hw, hw'⟩ := hs'
+          exact hw' (hs w hw)
+        · rw [Set.not_nonempty_iff_eq_empty] at hF0
+          exact (hF x y).2 (hF0 ▸ Set.empty_subset _)
+    have (g : G) : ∃ x, x ∉ F g ∧ ∃ k, x ∈ F k := by
+      obtain ⟨k, hk⟩ := exists_ne g
+      obtain ⟨x, hx, hx'⟩ := Set.not_subset.1 fun hs => hk (hG k g ((hF k g).2 hs))
+      exact ⟨x, hx', k, hx⟩
+    choose f hf k hk using this
+    refine ⟨f, fun g l hgl => by_contra fun hne => ?_⟩
+    rcases key (k g) g l (fun h => hf g (by simpa only [h] using hk g))
+      (fun h => hf l (by simpa only [h, hgl] using hk g)) hne (hk g) with h' | h'
+    exacts [hf g h', hf l (hgl ▸ h')]
   · obtain ⟨F, hF, h⟩ := (exists_carrier_deciders i).2
     exact ⟨F, hF, fun L R => ⟨fun hs => ⟨F, hF, hs⟩, fun ⟨F', hF', hs⟩ =>
       (h L R).2 ((possible_iff L R).1 ⟨U, F', hF', hs⟩)⟩⟩
@@ -195,12 +330,11 @@ theorem subset_union_of_encard_le_two {U : Type u} {F : G → Set U} (hF : Faith
   rintro z (rfl | rfl)
   exacts [.inl hx, .inr hy]
 
-theorem possibility_decider_fibre_iff [Finite G] (hG : ∀ x y : G, x ≤ y → x = y) {s : ℕ} (hs : 2 ≤ s) :
+theorem possibility_decider_fibre_iff (hG : ∀ x y : G, x ≤ y → x = y) {s : ℕ} (hs : 2 ≤ s) :
     (∃ (U : Type u) (F : G → Set U), Faithful F ∧ (∀ g, (F g).encard ≤ s) ∧
       ∀ L R, unionF F L ⊆ unionF F R ↔ ∃ (V : Type u) (F' : G → Set V), Faithful F' ∧
-        (∀ g, (F' g).encard ≤ s) ∧ unionF F' L ⊆ unionF F' R) ↔ Nat.card G ≤ s + 1 := by
+        (∀ g, (F' g).encard ≤ s) ∧ unionF F' L ⊆ unionF F' R) ↔ ENat.card G ≤ s + 1 := by
   classical
-  have := Fintype.ofFinite G
   constructor
   · rintro ⟨U, F, hF, hc, h⟩
     have key (g h' k : G) (hgh : g ≠ h') (hgk : g ≠ k) (hhk : h' ≠ k) : F g ⊆ F h' ∪ F k := by
@@ -217,7 +351,8 @@ theorem possibility_decider_fibre_iff [Finite G] (hG : ∀ x y : G, x ≤ y → 
         split_ifs <;> first | exact (Set.encard_insert_le _ _).trans (by rw [Set.encard_singleton]; rfl) | simp
       · simp [unionF, hgh.symm, hgk.symm, hhk.symm, Set.subset_def]
     rcases isEmpty_or_nonempty G with _ | ⟨⟨g⟩⟩
-    · simp
+    · rw [(ENat.card_eq_zero_iff_empty G).2 ‹_›]
+      exact zero_le
     have hx (k : {k // k ≠ g}) : ∃ x ∈ F g, x ∉ F k :=
       Set.not_subset.1 fun hs => k.2 (hG _ _ ((hF g k).2 hs)).symm
     choose f hfg hf using hx
@@ -227,15 +362,19 @@ theorem possibility_decider_fibre_iff [Finite G] (hG : ∀ x y : G, x ≤ y → 
       rcases key g k l k.2.symm l.2.symm (fun h => hne (Subtype.ext h)) (hfg k) with h | h
       exacts [hf k h, hf l (hkl ▸ h)]
     have h1 := (ENat.card_le_card_of_injective hinj).trans (hc g)
-    simp [Fintype.card_subtype_compl] at h1
-    rw [Nat.card_eq_fintype_card]
-    exact_mod_cast h1
+    have h2 : ENat.card G = ENat.card {k // k ≠ g} + 1 := by
+      rw [← ENat.card_congr (Equiv.optionSubtypeNe g), ENat.card, Cardinal.mk_option, map_add, map_one, ENat.card]
+    exact h2 ▸ add_le_add_left h1 1
   · intro hcard
+    have : Finite G := ENat.card_lt_top.1 (hcard.trans_lt (by exact_mod_cast ENat.coe_lt_top (s + 1)))
+    have := Fintype.ofFinite G
+    rw [ENat.card_eq_coe_fintype_card] at hcard
+    have hcard : Fintype.card G ≤ s + 1 := by exact_mod_cast hcard
     have hle (g : G) : (coupRep g).encard ≤ s := by
       have : coupRep g ⊆ {g}ᶜ := fun u hu h => hu (h ▸ le_rfl)
       refine (Set.encard_le_encard this).trans ?_
       rw [Set.encard_eq_coe_toFinset_card, Set.toFinset_compl, Finset.card_compl]
-      simp only [Set.toFinset_singleton, Finset.card_singleton, ← Nat.card_eq_fintype_card, Nat.cast_le]
+      simp only [Set.toFinset_singleton, Finset.card_singleton, Nat.cast_le]
       omega
     exact ⟨G, coupRep, coupRep_faithful, hle, fun L R => ⟨fun h => ⟨G, coupRep, coupRep_faithful, hle, h⟩,
       fun ⟨V, F', hF', _, h⟩ => (coupRep_iff L R).2 ((possible_iff L R).1 ⟨V, F', hF', h⟩)⟩⟩

@@ -15,6 +15,11 @@ readings a changed one.  What evidence about the observers has to supply:
   with these readings then warrant the same condition iff each observer's reading does so by itself
   (`common_item_warrants_iff`): the common item adds nothing to what each observer resolves, and says nothing of readings
   it did not have.
+
+With `r = FutEq f h` the warranted conclusion is itself carried along by the law `f` (`Dynamics.FutureEquivalence.futEq_isCongr`), and
+`FutEq f h` contains every congruence refining `h` (`Dynamics.FutureEquivalence.isCongr_le_futEq`).  So the relation between the
+two observers' findings need not itself be stable under the law: it is enough that related findings come only from
+future-equivalent conditions.
 -/
 
 set_option autoImplicit false

@@ -9,7 +9,8 @@ fill the interval from the window bound to `U 0 - L m + R r 0 m` (`omitted_uncap
 caps can fail under them, and with caps `k * c i` the surplus of a window over the sum of its `c i`, if that is
 positive, bounds `k` from below. Histories of integer
 data round down to integer histories, one of which has the least omission. Over finitely many admissible records,
-each with a history, the least omission is the least of theirs, so each has to be certified by a window of its own.
+each with a history, the least omission is the least of theirs, and an omission is forced iff each record has a window
+of positive surplus (`isLeast_omitted_family`); one window need not serve for all (`no_common_window`).
 -/
 
 set_option autoImplicit false
@@ -141,12 +142,27 @@ theorem exists_int_history_omitted [FloorRing F] {L U r cap : ℕ → ℤ} (hfea
   rw [cR]
   exact_mod_cast Int.lt_add_one_iff.1 (by exact_mod_cast lt)
 
-/-- The least number in a finite union of sets that each have one. With `S j` the total omissions of the `j`-th
-admissible record, `b j` is its window bound, with or without caps. -/
-theorem isLeast_family {ι α : Type*} [LinearOrder α] {J : Finset ι} (hJ : J.Nonempty) {S : ι → Set α} {b : ι → α}
-    (H : ∀ j ∈ J, IsLeast (S j) (b j)) : IsLeast {x | ∃ j ∈ J, x ∈ S j} (J.inf' hJ b) := by
-  obtain ⟨j, hj, e⟩ := J.exists_mem_eq_inf' hJ b
-  exact ⟨⟨j, hj, e ▸ (H j hj).1⟩, fun x ⟨i, hi, hx⟩ => (inf'_le b hi).trans ((H i hi).2 hx)⟩
+/-- A finite nonempty family of admissible records, such as the alignments or calibrations of one account, with `K j`
+the caps allowed to the `j`-th (`{cap}` for given caps, `Set.univ` for unrestricted outflow). If each has a history, the
+least total omission over the family is the least of the window bounds, and a total of 0 is excluded iff every record has
+a window of positive surplus, which may differ from record to record. -/
+theorem isLeast_omitted_family {ι : Type*} {J : Finset ι} (hJ : J.Nonempty) {m : ι → ℕ} {L U r : ι → ℕ → F}
+    {K : ι → Set (ℕ → F)} (H : ∀ j ∈ J, ∃ cap ∈ K j, ∃ s h, IsHistory (m j) (L j) (U j) (r j) cap s h) :
+    let S := {x | ∃ j ∈ J, ∃ cap ∈ K j, ∃ s h, IsHistory (m j) (L j) (U j) (r j) cap s h ∧ x = R h 0 (m j)}
+    IsLeast S (J.inf' hJ fun j => omittedBound (m j) (L j) (U j) (r j)) ∧
+      (0 ∉ S ↔ ∀ j ∈ J, ∃ a b, a < b ∧ b ≤ m j ∧ 0 < R (r j) a b + L j a - U j b) := by
+  intro S
+  have low : IsLeast S (J.inf' hJ fun j => omittedBound (m j) (L j) (U j) (r j)) := by
+    refine ⟨?_, fun x ⟨j, hj, cap, _, s, h, hh, e⟩ =>
+      (inf'_le _ hj).trans ((isLeast_omitted ⟨s, h, hh⟩).2 ⟨s, h, hh, e⟩)⟩
+    obtain ⟨j, hj, e⟩ := J.exists_mem_eq_inf' hJ fun j => omittedBound (m j) (L j) (U j) (r j)
+    obtain ⟨cap, hc, hf⟩ := H j hj
+    exact e ▸ ⟨j, hj, cap, hc, (isLeast_omitted hf).1⟩
+  refine ⟨low, ?_⟩
+  simp only [← omittedBound_pos_iff]
+  rw [← lt_inf'_iff hJ]
+  refine ⟨fun h0 => lt_of_le_of_ne (le_inf' _ _ fun j _ => (omittedBound_le_iff.1 le_rfl).1) fun e => h0 (e ▸ low.1),
+    fun h h0 => (low.2 h0).not_gt h⟩
 
 end General
 
@@ -162,13 +178,15 @@ theorem cap_below_forced_omission :
     fun ⟨s, h, H⟩ => ?_⟩
   linarith [key _ s h H, (H.step 1 le_rfl le_rfl).2.1]
 
-/-- Two admissible alignments of one record of a tank of capacity 3: each forces an omission of 1, and no window has a
-positive surplus under both. -/
+/-- Two admissible alignments of one record of a tank of capacity 3: the window from 0 to 2 has
+surplus 1 under the first and the window from 1 to 3 under the second, each forces an omission of exactly 1, and no
+window has a positive surplus under both. -/
 theorem no_common_window :
     let r₁ : ℕ → ℚ := fun i => if i = 3 then -3 else 2
     let r₂ : ℕ → ℚ := fun i => if i = 1 then -3 else 2
     (∀ r ∈ [r₁, r₂], (∃ s h : ℕ → ℚ, IsHistory 3 (fun _ => 0) (fun _ => 3) r h s h) ∧
       omittedBound 3 (fun _ => 0) (fun _ => 3) r = 1) ∧
+      R r₁ 0 2 + 0 - 3 = 1 ∧ R r₂ 1 3 + 0 - 3 = 1 ∧
       ∀ a b, a < b → b ≤ 3 → R r₁ a b + 0 - 3 ≤ 0 ∨ R r₂ a b + 0 - 3 ≤ 0 := by
   intro r₁ r₂
   simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true, exists_uncapped_iff]
@@ -177,7 +195,8 @@ theorem no_common_window :
   refine ⟨⟨⟨⟨by norm_num, fun a b hab hb => ?_⟩,
       le_antisymm (omittedBound_le_iff.2 ⟨by norm_num, fun a b hab hb => ?_⟩) ?_⟩,
     ⟨by norm_num, fun a b hab hb => ?_⟩,
-      le_antisymm (omittedBound_le_iff.2 ⟨by norm_num, fun a b hab hb => ?_⟩) ?_⟩, fun a b hab hb => ?_⟩
+      le_antisymm (omittedBound_le_iff.2 ⟨by norm_num, fun a b hab hb => ?_⟩) ?_⟩,
+    by norm_num [R, sum_Ioc_succ_top, r₁], by norm_num [R, sum_Ioc_succ_top, r₂], fun a b hab hb => ?_⟩
   case refine_3 =>
     have := low r₁ 0 2 (by norm_num) (by norm_num)
     norm_num [R, sum_Ioc_succ_top, r₁] at this ⊢; linarith

@@ -1,4 +1,5 @@
 import CascadeMemory.Inquiry.CommonExperiment.Affine.CommonPlanLimits
+import CascadeMemory.Settling.Remedies.ReportSufficiency
 import Mathlib
 
 /-!
@@ -17,7 +18,8 @@ namespace Cascade.Inquiry.CommonExperiment.Affine
 
 variable {Y K : Type} {S : Set ℝ}
 
-/-- The signal `σ` of the first reading is enough to choose a command from `S` that precludes `P`. -/
+/-- The signal `σ` of the first reading is enough to choose a command from `S` that precludes `P`.  This is
+`Cascade.Settling.Remedies.ReportSuffices` with no further test allowed: see `signalSuffices_iff_reportSuffices`. -/
 def SignalSuffices (S : Set ℝ) (P : Hist Y 1 → Prop) (σ : Y → K) : Prop :=
   ∃ f : K → S, ∀ r, Follows (S := S) 1 ((), fun b => f (σ b)) r → ¬ P r
 
@@ -31,6 +33,19 @@ theorem signalSuffices_iff {P : Hist Y 1 → Prop} {σ : Y → K} :
     refine ⟨fun k => ⟨f k, hS k⟩, ?_⟩
     rintro ⟨b, u, y⟩ ⟨-, rfl⟩
     exact hf _ b rfl y
+
+theorem signalSuffices_iff_reportSuffices {ι O : Type} {P : Hist Y 1 → Prop} {σ : Y → K} (t : ι → Y → O)
+    (A : Set ι) :
+    SignalSuffices S P σ ↔
+      Settling.Remedies.ReportSuffices (fun b (u : S) => ∀ y, ¬ P (b, u.1, y)) t A 0 Set.univ σ := by
+  rw [signalSuffices_iff]
+  refine forall_congr' fun k => ⟨?_, ?_⟩
+  · rintro ⟨u, hu, h⟩
+    exact ⟨.stop ⟨u, hu⟩, trivial, fun b hb => h b hb.2⟩
+  · rintro ⟨s, hw, hs⟩
+    cases s with
+    | stop u => exact ⟨u.1, u.2, fun b hb => hs b ⟨trivial, hb⟩⟩
+    | ask i k => exact hw.elim
 
 theorem exists_signalSuffices_iff {P : Hist Y 1 → Prop} :
     (∃ σ : Y → K, SignalSuffices S P σ) ↔ ∃ c : K → S, ∀ b, ∃ k, ∀ y, ¬ P (b, (c k).1, y) := by
@@ -47,14 +62,14 @@ namespace HoldsFollows
 
 /-- With all real commands every non-constant signal suffices; on a menu of two settings, exactly those that
 tell the two apart. -/
-theorem signalSuffices_iff_nontrivial {σ : ℝ → K} (hne : S.Nonempty) :
+theorem signalSuffices_iff_nontrivial {σ : ℝ → K} :
     SignalSuffices S E σ ↔ (σ '' S).Nontrivial := by
   have good (u b : ℝ) : (∀ y, ¬ E (b, u, y)) ↔ b ≠ u :=
     ⟨fun h e => h b ⟨rfl, e⟩, fun h y hy => h (hy.1.symm.trans hy.2)⟩
   rw [signalSuffices_iff]
   constructor
   · intro h
-    obtain ⟨v, hv⟩ := hne
+    obtain ⟨v, hv, -⟩ := h (σ 0)
     obtain ⟨u, hu, H⟩ := h (σ v)
     exact ⟨σ u, ⟨u, hu, rfl⟩, σ v, ⟨v, hv, rfl⟩, fun e => (good u u).1 (H u e) rfl⟩
   · intro h k

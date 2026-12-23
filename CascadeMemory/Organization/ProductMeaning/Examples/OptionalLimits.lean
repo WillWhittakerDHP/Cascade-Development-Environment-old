@@ -28,7 +28,8 @@ def alternatives : NSpec where
 
 /-- Without markers, an unpartitioned blob over the products of the nonempty sets of components presents the optional
 configurations of two disjoint components: each alone, and both.  If the components overlap, a lone value no longer says
-which component it fills; and `n` components need `2 ^ n - 1` alternatives. -/
+which component it fills.  With one product for each nonempty set of components, `n` components take `2 ^ n - 1`
+alternatives; a leaf accepting the members of several components can stand for several of them at once. -/
 theorem alternatives_root : alternatives.org.wellFormed = true ∧
     ordMeaning alternatives.H alternatives.μF ⟨0, by decide⟩ = [.atom 10, .atom 20, .tup [.atom 10, .atom 20]] := by
   decide

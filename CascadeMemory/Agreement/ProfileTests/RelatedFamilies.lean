@@ -1,6 +1,5 @@
 import CascadeMemory.Agreement.ProfileTests.FiniteMatching
 import CascadeMemory.Correspondence.Transfer.FamilyTransfer
-import Mathlib.Data.Set.Finite.Basic
 
 /-!
 # Fields of two families read through one vocabulary
@@ -8,25 +7,13 @@ import Mathlib.Data.Set.Finite.Basic
 Two families of situations, possibly of different types, have equal fields for every Boolean premise and question
 when a relation total on both sides preserves the atoms
 (`Cascade.Correspondence.Transfer.FamilyTransfer.field_eq_of_related`).  Old-grain atoms are preserved by a relation
-that copies features along a site map (`oldGrain_field_eq`).  Into a finite family, field inclusion is
-inclusion of the exact profiles (`field_subset_iff_of_finite`).
+that copies features along a site map (`oldGrain_field_eq`).
 -/
 set_option autoImplicit false
 
 namespace Cascade.Agreement.ProfileTests
 
-variable {I M N : Type}
-
-theorem field_subset_iff_of_finite {Γ Δ : Set (I → Bool)} (hΔ : Δ.Finite) :
-    (∀ f g : Test I, field Γ f g ⊆ field Δ f g) ↔ Γ ⊆ Δ := by
-  classical
-  rw [field_subset_iff_finiteMatch]
-  refine ⟨fun h p hp => ?_, fun h p hp _ => ⟨p, h hp, fun _ _ => rfl⟩⟩
-  by_contra hn
-  have sep : ∀ q ∈ Δ, ∃ i, q i ≠ p i := fun q hq => Function.ne_iff.1 fun e => hn (e ▸ hq)
-  choose i hi using sep
-  obtain ⟨q, hq, e⟩ := h p hp (hΔ.toFinset.attach.toList.map fun q : hΔ.toFinset => i q (hΔ.mem_toFinset.1 q.2))
-  exact hi q hq (e _ (List.mem_map.2 ⟨(⟨q, hΔ.mem_toFinset.2 hq⟩ : hΔ.toFinset), by simp, rfl⟩))
+variable {M N : Type}
 
 /-- Atoms at the old grain: the feature `a` (a leak, an attachment of a given thing) is somewhere in the cell `c`, or
 the features `a` and `b` are somewhere in one cell. -/

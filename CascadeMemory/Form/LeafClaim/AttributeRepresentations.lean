@@ -10,8 +10,9 @@ realization of a whole joint profile of answers; and a correspondence between pa
 
 * Flags on holders realize every joint profile of existential support facts, but on the greatest completion
   (`support_flags_iff`); on the supplied one they can fail (`no_fixed_graph_decoder`, `fixed_graph_flags_iff`).
-* Matching each question separately, with a new valuation each time, can give every question its right possible answers
-  and still allow a joint profile that no situation has (`answers_not_profiles`).
+* Matching each question separately, with a new valuation each time, can give each of two questions its right possible
+  answers and still allow a joint profile that no situation has (`answers_not_profiles`).  A Boolean combination of the
+  two that states this profile is then answered wrongly.
 * The answers to all shared-portion formulas on one known completion do not say which leaf has a feature
   (`answers_do_not_locate`), so a correspondence of leaves needs more than answers.  A value for each leaf suffices:
   cells keep the leaves (`AttributeCells.exists_reown`).

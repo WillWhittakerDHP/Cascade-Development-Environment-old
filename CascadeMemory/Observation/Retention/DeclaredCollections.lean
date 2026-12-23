@@ -12,10 +12,11 @@ the single states.  For a collection given as a list of families this is checked
 The families reached from one start under words of readings can be exponentially many, and checking them is as hard as
 deciding whether a nondeterministic automaton accepts every word: for an automaton that accepts the empty word and has
 a successor for every state and letter, the view of `endStep` updates exactly on what is reached exactly when all words
-are accepted (`view_update_reached_iff`).  That problem is PSPACE-complete, and space polynomial in the number of
-states suffices here too, since a failure is two words, guessed one reading at a time while only the families they
-reach are kept.  So, unless P = PSPACE, no polynomial test decides exactness on the reached families.  The condition on single
-states in `Filtering.exists_run_filter_iff` has one, and is sufficient.  (The complexity is argued here, not proved.)
+are accepted (`view_update_reached_iff`).  That problem is PSPACE-complete, also for automata of this kind, and space
+polynomial in the number of states suffices here too, since a failure is two words, guessed one reading at a time while
+only the families they reach are kept.  So, unless P = PSPACE, no polynomial test decides exactness on the reached
+families.  The condition on the single states of a closed domain in `Filtering.exists_run_filter_iff` has one, and is
+sufficient.  (The complexity is argued here, not proved.)
 
 A closed collection need not be reached from one start: `no_start_reaches_both`.
 -/

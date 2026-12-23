@@ -1,4 +1,5 @@
 import CascadeMemory.Histories.RunGrouping.Runs
+import CascadeMemory.Withdrawal.Records.ExactRecords
 
 /-!
 # The least that must be kept of the admitted gap sets and histories
@@ -7,7 +8,8 @@ For a class of questions about the gap set, the coarsest summary of a family of 
 fields.  Which families that identifies depends on the class.
 
 * Which facts "these observations are in one run" can hold together: exactly the minimal gap sets
-  (`together_iff_minimal`).
+  (`Withdrawal.Grounds.survives_iff_minimals_eq`, with gap sets for grounds: the facts hold together in a member
+  disjoint from the gaps between the observations concerned).
 * Which facts "these are in different runs" can hold together: exactly the maximal ones (`apart_iff_maximal`).
 * Both kinds mixed, or whether any member remains after such facts are added: the whole family (`mixed_iff_eq`).
 
@@ -52,16 +54,6 @@ theorem apart_iff_maximal : (∀ D, (∃ G ∈ 𝒢, D ⊆ G) ↔ ∃ G ∈ ℋ,
   exact ⟨fun h => ⟨fun G hG => (h G).1 ⟨G, hG, le_rfl⟩, fun G hG => (h G).2 ⟨G, hG, le_rfl⟩⟩,
     fun h D => ⟨fun ⟨G, hG, hD⟩ => let ⟨K, hK, l⟩ := h.1 G hG; ⟨K, hK, hD.trans l⟩,
       fun ⟨G, hG, hD⟩ => let ⟨K, hK, l⟩ := h.2 G hG; ⟨K, hK, hD.trans l⟩⟩⟩
-
-theorem together_iff_minimal : (∀ S, (∃ G ∈ 𝒢, Disjoint G S) ↔ ∃ G ∈ ℋ, Disjoint G S) ↔
-    {G | Minimal (· ∈ 𝒢) G} = {G | Minimal (· ∈ ℋ) G} := by
-  refine Iff.trans ?_ (maximal_eq_iff (α := (Set (Fin n))ᵒᵈ) 𝒢 ℋ).symm
-  exact ⟨fun h => ⟨fun G hG => let ⟨K, hK, d⟩ := (h Gᶜ).1 ⟨G, hG, disjoint_compl_right⟩
-        ⟨K, hK, disjoint_compl_right_iff_subset.1 d⟩,
-      fun G hG => let ⟨K, hK, d⟩ := (h Gᶜ).2 ⟨G, hG, disjoint_compl_right⟩
-        ⟨K, hK, disjoint_compl_right_iff_subset.1 d⟩⟩,
-    fun h S => ⟨fun ⟨G, hG, hD⟩ => let ⟨K, hK, l⟩ := h.1 G hG; ⟨K, hK, hD.mono_left l⟩,
-      fun ⟨G, hG, hD⟩ => let ⟨K, hK, l⟩ := h.2 G hG; ⟨K, hK, hD.mono_left l⟩⟩⟩
 
 theorem mixed_iff_eq : (∀ S D, (∃ G ∈ 𝒢, Disjoint G S ∧ D ⊆ G) ↔ ∃ G ∈ ℋ, Disjoint G S ∧ D ⊆ G) ↔ 𝒢 = ℋ := by
   refine ⟨fun h => ?_, fun h => h ▸ fun _ _ => Iff.rfl⟩

@@ -10,13 +10,45 @@ determines its successor by itself.  In general the joint views are the subspace
 condition on `A x` passes to intersections but not to sums.  So there may be no greatest one, as for any fixed
 number of consecutive readings in `ConsecutiveReadings.not_exists_isGreatest`: one reading is the plain observer,
 two are an observer with feedthrough, more are an observer that also reads ahead.
+
+When the supplied readings are a linear map `C`, the kernels `P` of the self-updating augmentations are the
+conditioned (relatively) invariant subspaces: some gain `L` makes `P` invariant under `A - L C`
+(`inf_ker_le_comap_iff_exists_gain`).  They are dual to the controlled invariant subspaces, are closed under
+intersections and not under sums, and so need not have a greatest one inside `ker F`.
+
+In finite dimension an augmentation with the fewest coordinates always exists.  The most coordinates an augmentation
+with a given joint view can leave out is the dimension of the kernel of that view plus a constant
+(`isGreatest_finrank_augmentation`), so fewest coordinates means a joint view of least rank.  Where there is a least joint view, every augmentation with
+the fewest coordinates has it (`inf_eq_of_isGreatest`); the converse fails, even for the target's own future
+(`neverSeen_not_fewest`).
+
+Neither the least joint view nor the fewest coordinates decides whether a stable observer without feedthrough exists
+(`least_fewest_not_stable`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Observation.Recovery.LeastJointViews
 
+open Module (finrank)
+
 variable {K V Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup Z] [Module K Z]
+
+theorem inf_ker_le_comap_iff_exists_gain {W : Type} [AddCommGroup W] [Module K W] (A : Module.End K V)
+    (C : V →ₗ[K] W) (P : Submodule K V) :
+    P ⊓ LinearMap.ker C ≤ P.comap A ↔ ∃ L : W →ₗ[K] V, ∀ x ∈ P, (A - L ∘ₗ C) x ∈ P := by
+  constructor
+  · intro h
+    obtain ⟨R, hR⟩ := (exists_linear_recovery_on_iff P C (P.mkQ ∘ₗ A)).2 fun x hx => by simpa using h hx
+    obtain ⟨s, hs⟩ := P.mkQ.exists_rightInverse_of_surjective P.range_mkQ
+    refine ⟨s ∘ₗ R, fun x hx => ?_⟩
+    have h1 := LinearMap.congr_fun hs (R (C x))
+    have h2 := hR x hx
+    simp only [LinearMap.comp_apply, LinearMap.id_apply] at h1 h2
+    rw [← Submodule.Quotient.mk_eq_zero, ← Submodule.mkQ_apply, LinearMap.sub_apply, map_sub, LinearMap.comp_apply,
+      LinearMap.comp_apply, h1, h2, sub_self]
+  · rintro ⟨L, h⟩ x ⟨hx, hC⟩
+    simpa [LinearMap.mem_ker.1 hC] using h x hx
 
 /-- The states that a self-updating augmentation of the target `F` and the supplied readings together cannot tell
 from `0`.  `R` is the kernel of the supplied readings and `P` that of the augmented target; the inclusion
@@ -52,6 +84,88 @@ theorem isGreatest_jointViews (A : Module.End K V) {R : Submodule K V} (F : V �
   obtain ⟨hQ, h⟩ := mem_jointViews_iff.1 hQ
   exact le_inf ((isGreatest_neverSeen A F).2 ⟨fun x hx => h x hx (hR (hQ hx)), fun x hx => (hQ hx).1.1⟩)
     fun x hx => (hQ hx).2
+
+/-- `finrank P` is the number of coordinates that an augmentation with kernel `P` leaves out. -/
+theorem isGreatest_finrank_augmentation [FiniteDimensional K V] {A : Module.End K V} {R : Submodule K V}
+    {F : V →ₗ[K] Z} {Q : Submodule K V} (hQ : Q ∈ jointViews A R F) :
+    IsGreatest {d | ∃ P ≤ LinearMap.ker F, P ⊓ R ≤ P.comap A ∧ P ⊓ R = Q ∧
+      finrank K P + finrank K ↥(LinearMap.ker F ⊓ R) = d} (finrank K Q + finrank K (LinearMap.ker F)) := by
+  have key : ∀ P ≤ LinearMap.ker F, finrank K ↥(P ⊔ LinearMap.ker F ⊓ R) + finrank K ↥(P ⊓ R) =
+      finrank K P + finrank K ↥(LinearMap.ker F ⊓ R) := fun P hP => by
+    rw [← Submodule.finrank_sup_add_finrank_inf_eq P, ← inf_assoc, inf_eq_left.2 hP]
+  constructor
+  · obtain ⟨P, hF, hP, rfl⟩ := hQ
+    obtain ⟨D, hD⟩ := exists_isCompl (P ⊔ LinearMap.ker F ⊓ R)
+    have hF' : P ⊔ D ⊓ LinearMap.ker F ≤ LinearMap.ker F := sup_le hF inf_le_right
+    have e : (P ⊔ D ⊓ LinearMap.ker F) ⊓ R = P ⊓ R := by
+      refine le_antisymm (fun x hx => ⟨?_, hx.2⟩) (inf_le_inf_right _ le_sup_left)
+      obtain ⟨p, hp, d, hd, rfl⟩ := Submodule.mem_sup.1 hx.1
+      have : d ∈ P ⊔ LinearMap.ker F ⊓ R := by
+        have h : p + d ∈ LinearMap.ker F ⊓ R := ⟨hF' hx.1, hx.2⟩
+        simpa using Submodule.sub_mem _ (Submodule.mem_sup_right h) (Submodule.mem_sup_left hp)
+      rw [(Submodule.disjoint_def.1 hD.disjoint) d this hd.1, add_zero]
+      exact hp
+    refine ⟨_, hF', e ▸ hP.trans (Submodule.comap_mono le_sup_left), e, ?_⟩
+    rw [← key _ hF', e, sup_right_comm, ← sup_inf_assoc_of_le D (sup_le hF inf_le_left), hD.sup_eq_top, top_inf_eq,
+      add_comm]
+  · rintro _ ⟨P, hF, -, rfl, rfl⟩
+    rw [← key P hF, add_comm]
+    exact Nat.add_le_add_left (Submodule.finrank_mono (sup_le hF inf_le_left)) _
+
+theorem inf_eq_of_isGreatest [FiniteDimensional K V] {A : Module.End K V} {R : Submodule K V} {F : V →ₗ[K] Z}
+    {P Q : Submodule K V} (hQ : IsGreatest (jointViews A R F) Q) (hF : P ≤ LinearMap.ker F)
+    (hP : P ⊓ R ≤ P.comap A)
+    (h : ∀ P' ≤ LinearMap.ker F, P' ⊓ R ≤ P'.comap A → finrank K P' ≤ finrank K P) : P ⊓ R = Q := by
+  have hPQ : P ⊓ R ∈ jointViews A R F := ⟨P, hF, hP, rfl⟩
+  obtain ⟨P', hF', hP', -, e⟩ := (isGreatest_finrank_augmentation hQ.1).1
+  have := (isGreatest_finrank_augmentation hPQ).2 ⟨P, hF, hP, rfl, rfl⟩
+  have := h P' hF' hP'
+  exact Submodule.eq_of_le_of_finrank_le (hQ.2 hPQ) (by omega)
+
+/-- `x' = (x₂, 0)` with target `x₁` and reading `x₂`: the target alone closes, and its two-dimensional future gives
+the same least joint view. -/
+theorem neverSeen_not_fewest :
+    let A : Module.End ℚ (ℚ × ℚ) := LinearMap.inl ℚ ℚ ℚ ∘ₗ LinearMap.snd ℚ ℚ ℚ
+    let F := LinearMap.fst ℚ ℚ ℚ
+    let R := LinearMap.ker (LinearMap.snd ℚ ℚ ℚ)
+    IsGreatest (jointViews A R F) (neverSeen A F ⊓ R) ∧ LinearMap.ker F ⊓ R ≤ (LinearMap.ker F).comap A ∧
+      LinearMap.ker F ⊓ R = neverSeen A F ⊓ R ∧ neverSeen A F < LinearMap.ker F := by
+  intro A F R
+  have h0 : ∀ x ∈ neverSeen A F, x = 0 := fun x hx =>
+    Prod.ext (by simpa [F] using mem_neverSeen.1 hx 0) (by simpa [A, F] using mem_neverSeen.1 hx 1)
+  have h1 : ∀ x ∈ LinearMap.ker F ⊓ R, x = 0 := fun x hx => Prod.ext hx.1 hx.2
+  refine ⟨isGreatest_jointViews A F fun x hx => ?_, fun x hx => ?_, le_antisymm (fun x hx => ?_) fun x hx => ?_,
+    lt_of_le_of_ne (fun x hx => ?_) fun h => ?_⟩
+  · simp [A, R]
+  · rw [h1 x hx]; exact zero_mem _
+  · rw [h1 x hx]; exact zero_mem _
+  · rw [h0 x hx.1]; exact zero_mem _
+  · rw [h0 x hx]; exact zero_mem _
+  · simpa using h0 (0, 1) (h ▸ rfl)
+
+/-- `x' = (2 x₁ + x₂, x₁)` with target `x₁` and reading `x₂`: the target alone closes, with the fewest coordinates and
+the least joint view, but only with the unstable `N = 2`.  The full state has the same joint view, and a gain that
+makes its error vanish after two steps. -/
+theorem least_fewest_not_stable :
+    let A : Module.End ℚ (ℚ × ℚ) :=
+      ((2 : ℚ) • LinearMap.fst ℚ ℚ ℚ + LinearMap.snd ℚ ℚ ℚ).prod (LinearMap.fst ℚ ℚ ℚ)
+    let C := LinearMap.snd ℚ ℚ ℚ
+    let F := LinearMap.fst ℚ ℚ ℚ
+    IsGreatest (jointViews A (LinearMap.ker C) F) ⊥ ∧ LinearMap.ker F ⊓ LinearMap.ker C = ⊥ ∧
+      (∀ N J : Module.End ℚ ℚ, F ∘ₗ A = N ∘ₗ F + J ∘ₗ C ↔ N 1 = 2 ∧ J 1 = 1) ∧
+      ∃ L : ℚ →ₗ[ℚ] ℚ × ℚ, (A - L ∘ₗ C) ^ 2 = 0 := by
+  intro A C F
+  have h0 : LinearMap.ker F ⊓ LinearMap.ker C = ⊥ := (Submodule.eq_bot_iff _).2 fun x hx => Prod.ext hx.1 hx.2
+  refine ⟨⟨⟨⊥, bot_le, by simp, by simp⟩, fun Q hQ => ?_⟩, h0, fun N J => ⟨fun h => ?_, fun h => ?_⟩,
+    LinearMap.prod ((5 : ℚ) • LinearMap.id) ((2 : ℚ) • LinearMap.id), ?_⟩
+  · obtain ⟨P, hF, -, rfl⟩ := hQ
+    exact h0 ▸ inf_le_inf_right _ hF
+  · have h1 := LinearMap.congr_fun h (1, 0)
+    have h2 := LinearMap.congr_fun h (0, 1)
+    simp [A, C, F] at h1 h2
+    exact ⟨h1.symm, h2.symm⟩
+  · ext <;> simp [A, C, F, h.1, h.2]
+  · ext <;> simp [A, C, pow_two] <;> norm_num
 
 namespace ConsecutiveReadings
 

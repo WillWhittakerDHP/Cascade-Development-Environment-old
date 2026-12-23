@@ -9,8 +9,8 @@ equally iff, given two conditions, they have the same last repairs and their ins
 (`runRI_action_eq_iff`); every pair of the two occurs (`exists_word`).  What is lost, compared with total occupancy, is
 only the factorization of the installations over the roles (`runInstalls_occ_iff`).
 
-*Presentation of the installations.*  Two words of installations act equally iff the equations `Law` lead from one to the
-other (`runInstalls_eq_iff_conGen`).  All but one of them are between words of at most three letters and hold for all
+*Presentation of the installations.*  Given a condition, two words of installations act equally iff the equations `Law`
+lead from one to the other (`runInstalls_eq_iff_conGen`).  All but one of them are between words of at most three letters and hold for all
 types of roles and constituents.  The last says that a word that installs at every role, or installs every constituent,
 loses what came before it.
 

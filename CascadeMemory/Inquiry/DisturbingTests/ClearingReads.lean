@@ -166,10 +166,10 @@ theorem ground_determines_b (y : Bool) : ∀ p ∈ Histories.Records.adm Gab (af
   simp only [flag] at hy
   rw [← hG, hq, hy]
 
-/-- Without the ground, after `read A` reading `true`, `b` is open. -/
-theorem b_open_without_ground :
-    ((true, false), (false, false)) ∈ afterA true ∧ ((true, true), (false, false)) ∈ afterA «true» :=
-  ⟨⟨((true, false), (true, false)), rfl, rfl, rfl⟩, ⟨((true, true), (true, true)), rfl, rfl, rfl⟩⟩
+/-- Without the ground, after `read A` with either reading, `b` is open. -/
+theorem b_open_without_ground (y : Bool) :
+    ((y, false), (false, false)) ∈ afterA y ∧ ((y, true), (false, false)) ∈ afterA y :=
+  ⟨⟨((y, false), (y, false)), rfl, rfl, rfl⟩, ⟨((y, true), (y, true)), rfl, rfl, rfl⟩⟩
 
 /-- **Failure 1: the same sentence about the post-state, clearing read.** Every post-state of a
 clearing read satisfies `a = b`, so admitting it is vacuous ... -/
@@ -180,20 +180,20 @@ theorem post_ground_vacuous (y : Bool) : filtCur Gab (afterA y) = afterA y := by
   simp [eff, Gab]
 
 /-- ... and it does not commute with the step: admitted before the step (where current =
-original) it excludes `(true,false)`, admitted after it does not. -/
-theorem post_ground_not_commute :
-    filtCur Gab (afterA true) ≠ step (flag .A) (eff .A) true (filtCur Gab H0) := by
+original) it excludes `(y, !y)`, admitted after it does not. -/
+theorem post_ground_not_commute (y : Bool) :
+    filtCur Gab (afterA y) ≠ step (flag .A) (eff .A) y (filtCur Gab H0) := by
   intro h
-  have hmem : ((true, false), (false, false)) ∈ filtCur Gab (afterA true) := by
-    rw [post_ground_vacuous]; exact b_open_without_ground.1
+  have hmem : ((y, !y), (false, false)) ∈ filtCur Gab (afterA y) := by
+    rw [post_ground_vacuous]; exact ⟨((y, !y), (y, !y)), rfl, rfl, rfl⟩
   rw [h] at hmem
   obtain ⟨q, ⟨hq, hG⟩, _, he⟩ := hmem
   simp only [H0, Set.mem_ofPred_eq] at hq
   simp only [Gab, Set.mem_ofPred_eq] at hG
-  have h1 : q.1 = (true, false) := (Prod.mk.inj he).1.symm
+  have h1 : q.1 = (y, !y) := (Prod.mk.inj he).1.symm
   rw [hq] at h1
   rw [h1] at hG
-  exact absurd hG (by decide)
+  cases y <;> exact absurd hG (by decide)
 
 /-- A *setting* read of A: flag A latched to `true`, B untouched. -/
 def effSet (s : St) : St := (true, s.2)
@@ -289,25 +289,34 @@ theorem rule_untestable_from_log :
     ∀ w : ClearingReads.World, ∃ w' : ClearingReads.World, FollowedRule w' ∧ log w' = log w :=
   fun w => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, rfl⟩
 
+theorem exists_followed_accurate_iff (w : ClearingReads.World) :
+    (∃ w' : ClearingReads.World, FollowedRule w' ∧ ReportAccurate w' ∧ (log w', w'.report) = (log w, w.report)) ↔
+      (log w).1 = w.report := by
+  constructor
+  · rintro ⟨⟨r, a, s, p⟩, h1, h2, h⟩
+    simp only [FollowedRule, ReportAccurate, log, record, Prod.mk.injEq] at *
+    rw [← h.1.1, h1, ← h2, h.2]
+  · exact fun h => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, h.symm, rfl⟩
+
 /-- With an accurate independent record of the roster, "followed the rule" becomes refutable:
 the observation (log shows `read A`, report says B) is produced by no rule-following world with an
-accurate report. -/
+accurate report. The refuting observations are exactly those whose logged act differs from the report
+(`exists_followed_accurate_iff`). -/
 theorem rule_refutable_with_report :
     ∃ w : ClearingReads.World, ∀ w' : ClearingReads.World, FollowedRule w' → ReportAccurate w' →
-      (log w', w'.report) ≠ (log w, w.report) := by
-  refine ⟨⟨.B, .A, (false, false), .B⟩, ?_⟩
-  rintro ⟨r, a, s, rep⟩ (hf : a = r) (ha : rep = r) h
-  simp only [log, record, Prod.mk.injEq] at h
-  obtain ⟨⟨h1, -⟩, h2⟩ := h
-  subst hf ha
-  rw [h1] at h2
-  exact absurd h2 (by decide)
+      (log w', w'.report) ≠ (log w, w.report) :=
+  ⟨⟨.B, .A, (false, false), .B⟩, fun w' hf ha h =>
+    absurd ((exists_followed_accurate_iff _).1 ⟨w', hf, ha, h⟩) (by decide)⟩
 
 /-- The refutation is of the conjunction: without the accuracy assumption on the report, the
 pair (log, report) is again reproduced by a rule-following world. -/
 theorem report_alone_untestable :
     ∀ w : ClearingReads.World, ∃ w' : ClearingReads.World, FollowedRule w' ∧ (log w', w'.report) = (log w, w.report) :=
   fun w => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, rfl⟩
+
+theorem accuracy_alone_untestable (w : ClearingReads.World) :
+    ∃ w' : ClearingReads.World, ReportAccurate w' ∧ (log w', w'.report) = (log w, w.report) :=
+  ⟨⟨w.report, w.act, w.init, w.report⟩, rfl, rfl⟩
 
 end Cascade.Inquiry.DisturbingTests.ClearingReads
 

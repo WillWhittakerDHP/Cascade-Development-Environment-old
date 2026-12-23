@@ -5,13 +5,20 @@ import CascadeMemory.Histories.Time.Clocks
 # What readings settle when the clocks and the histories are known in part
 
 A case is a history `s ∈ D` and a relation `g ∈ H`, a bijection, between histories and readings; the reading is `g s`.
-One regrading for all occurrences, a clock for each source, a rate that varies, clocks calibrated in part, and sources
-that name occurrences by labels of their own are all of this form (`sourceReading`).  A question with some possible
+One regrading for all occurrences, a clock for each source, a rate that varies, clocks calibrated in part, and labels of
+the sources' own are of this form when the sources together report each occurrence once (`sourceReading`).  If `c e` is
+the clock of occurrence `e`, take `g e := g' (c e)` there; `Consequences.clock_decoder_iff_relative` and
+`Consequences.local_clock_answers` are the case of one clock.  A question with some possible
 answer can be decoded from the readings exactly when each reading leaves at most one (`decoder_iff_answersAt`), and
 exactly when no two histories of `D` that some reading confuses answer it differently (`decoder_iff_relative`).  A
 history law therefore makes dates decodable across an unknown origin exactly when no history of `D` has another of its
 translates in `D` (`date_decoder_iff`); a weaker law may settle the date at some readings only
 (`date_settled_at_some_readings`).
+
+Two reports may also be of one occurrence, and some occurrences may go unreported.  The reading is then no bijection of
+the histories, and a case is a map from reports to occurrences together with the clocks and the true times.
+`identification_decoder_iff` is the criterion for these; its question may concern any part of the case, such as which
+occurrence a report is of or whether two reports are of the same one.
 -/
 
 set_option autoImplicit false
@@ -66,11 +73,21 @@ theorem decoder_iff_relative [Nonempty A] (D : Set S) (H : Set (S ≃ R)) (Q : S
   · rintro h r a ⟨g, hg, hD, rfl⟩ b ⟨k, hk, hD', rfl⟩
     simpa using (h _ hD g hg k hk (by simpa using hD')).symm
 
+theorem identification_decoder_iff [Nonempty A] (C : Set ((E → O) × (E → T ≃ T) × (O → T)))
+    (Q : (E → O) × (E → T ≃ T) × (O → T) → A) :
+    (∃ d : (E → T) → A, ∀ m g t, (m, g, t) ∈ C → d (fun e => g e (t (m e))) = Q (m, g, t)) ↔
+      ∀ m g t m' g' t', (m, g, t) ∈ C → (m', g', t') ∈ C →
+        (∀ e, t' (m' e) = (g' e).symm (g e (t (m e)))) → Q (m, g, t) = Q (m', g', t') := by
+  have := exists_factor_iff (· ∈ C) Q fun p e => p.2.1 e (p.2.2 (p.1 e))
+  simpa only [Prod.forall, funext_iff, Equiv.eq_symm_apply, eq_comm] using this
+
 /-- One clock with an unknown origin. -/
 def commonShifts (E T : Type*) [AddCommGroup T] : Set ((E → T) ≃ (E → T)) :=
   Set.range fun c => Equiv.addRight (Function.const E c)
 
-/-- The date of one occurrence, the offset of the clock, and every other question are decodable together or not. -/
+/-- The date of one occurrence is decodable exactly when the offset of the clock is, and exactly when the whole history
+is, hence every question about it.  Some questions, such as the delay between two occurrences, can be decodable when
+these are not. -/
 theorem date_decoder_iff [AddCommGroup T] (D : Set (E → T)) (e : E) :
     ((∃ d : (E → T) → T, ∀ s ∈ D, ∀ g ∈ commonShifts E T, d (g s) = s e) ↔
         ∀ s ∈ D, ∀ c, s + Function.const E c ∈ D → c = 0) ∧

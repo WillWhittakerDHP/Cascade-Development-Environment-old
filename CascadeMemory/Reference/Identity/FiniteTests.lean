@@ -1,6 +1,8 @@
 import CascadeMemory.Reference.Identity.TokenBudget
-import Mathlib.Data.Countable.Basic
+import Mathlib.Basic.Countable.Basic
+import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Set.Finite.Lattice
 
 /-!
 # Testing the couplings of identity flags by finitely many claims

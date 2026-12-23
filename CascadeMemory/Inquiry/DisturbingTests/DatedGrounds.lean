@@ -137,9 +137,11 @@ namespace Examples
 
 /-- The state after a step does not give the state recomputed under a revised law `r'`.  In the first four clauses two
 courses agree now and differ after the revision, and they differ only in the relation before the step, its reading, the
-test performed, or whether a later test followed.  So what a raw reading conveyed under the old law is not enough to
-absorb a revision of that law: the reading itself must be kept.  In the last, two old laws agree on the state now and exclude
-different originals. -/
+test performed, or whether a later test followed.  In the fifth, two old laws agree on the state now and exclude
+different originals.  The last is about the content of a reading, with no step taken: two old laws, each with its own
+reading, give the same content, and under the revised law the two readings give different contents.  So what a reading
+conveyed under the old law, together with the revised law, does not give the revised content: the reading itself must
+be kept. -/
 theorem recompute_needs :
     let step := GroundStep.step (F := Bool) (X := Bool) (Y := Bool)
     let zero : Bool → Bool := fun _ => false
@@ -150,15 +152,17 @@ theorem recompute_needs :
       step (r' true) zero true H ≠ step (r' false) zero true H) ∧
     (∃ H, step id id true H = step id id true (step id id true H) ∧
       step not id true H ≠ step id id true (step not id true H)) ∧
-    ∃ (r r' : Bool → Bool) (H : Set (Bool × Bool)), step r zero true H = step r' zero true H ∧
-      {x | r x = true} ≠ {x | r' x = true} := by
+    (∃ (r r' : Bool → Bool) (H : Set (Bool × Bool)), step r zero true H = step r' zero true H ∧
+      {x | r x = true} ≠ {x | r' x = true}) ∧
+    ∃ (l l' r' : Bool → Bool) (y y' : Bool), {x | l x = y} = {x | l' x = y'} ∧ {x | r' x = y} ≠ {x | r' x = y'} := by
   intro step zero
   have ne {S S' : Set (Bool × Bool)} (p) (h : p ∈ S) (h' : p ∉ S') : S ≠ S' := fun e => h' (e ▸ h)
   refine ⟨⟨{(true, true), (false, false)}, {(true, true)}, ?_, ne (false, false) ?_ ?_⟩,
     ⟨{(true, true), (true, false)}, true, false, ?_, ne (true, false) ?_ ?_⟩,
     ⟨fun _ => id, fun e => if e then id else not, {(true, true)}, rfl, ne (true, false) ?_ ?_⟩,
     ⟨{(true, true), (false, false)}, ?_, ne (false, false) ?_ ?_⟩,
-    ⟨id, fun _ => true, {(true, true)}, ?_, fun h => ?_⟩⟩
+    ⟨id, fun _ => true, {(true, true)}, ?_, fun h => ?_⟩,
+    ⟨id, not, id, true, false, by ext x; cases x <;> simp, fun h => by simpa using Set.ext_iff.1 h true⟩⟩
   all_goals first
     | (ext ⟨a, b⟩; cases a <;> cases b <;> simp [step, zero, GroundStep.step])
     | simp [step, zero, GroundStep.step]

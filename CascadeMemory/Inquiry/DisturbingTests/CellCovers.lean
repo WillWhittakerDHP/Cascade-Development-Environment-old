@@ -8,6 +8,8 @@ They do for every target when any choice of finitely many readings at each law c
 inside one of the chosen cells (`FindsCells`). This holds when the joint record is compact, when it is closed and
 there are countably many readings, and when finitely many laws carry all the loss of information. The gentle family
 is of the last kind, with `0` the one law, for any gentle currents as small as one likes.
+Which inquiries answer a target depends only on the partition it cuts, not on the names of its values
+(`exists_answers_comp_iff`).
 -/
 
 set_option autoImplicit false
@@ -32,6 +34,16 @@ theorem UsesOnly.bind {B : Type*} {f : Ans → Tree D Ω B} (hf : ∀ a, UsesOnl
     ∀ {T : Tree D Ω Ans}, UsesOnly A T → UsesOnly A (T.bind f)
   | done a, _ => hf a
   | ask _ _, h => ⟨h.1, fun o => (h.2 o).bind hf⟩
+
+theorem exists_answers_comp_iff [Nonempty Ans] {B : Type*} {q : Θ → Ans} {f : Ans → B} (hf : f.Injective) :
+    (∃ T : Tree D Ω B, UsesOnly A T ∧ Answers r F (f ∘ q) T) ↔ ∃ T : Tree D Ω Ans, UsesOnly A T ∧ Answers r F q T := by
+  constructor
+  · rintro ⟨T, hT, h⟩
+    exact ⟨T.bind fun b => done (f.invFun b), UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => by
+      rw [run_bind, h θ hθ]; exact Function.leftInverse_invFun hf _⟩
+  · rintro ⟨T, hT, h⟩
+    exact ⟨T.bind fun a => done (f a), UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => by
+      rw [run_bind, h θ hθ]; rfl⟩
 
 /-- However finitely many allowed readings `S c` are chosen at each admitted law `c`, some inquiry returns at each
 admitted law `θ` an admitted `c` with which `θ` agrees on `S c`. -/

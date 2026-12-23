@@ -16,7 +16,9 @@ The higraph draws the two completions and has no orthogonal components; containm
 closed boundaries and exclusions appear only through the leaves and connections of the completions.  For unresolved
 presentations no higraph gives the certain routes in this way, since no reachability does
 (`Form.Pres.Open.Unresolved.no_single_reading`).  That obstruction lies in lists of several targets.  For one source and one
-target the certain routes trivially are a relation; whether a higraph gives that relation is not settled here.
+target, when a completion exists, a higraph with a separate path of the least certain length for each pair gives the
+certain routes (`exists_higraph_certain`), but it only tabulates the answers.  A translation that reads the open
+interiors, closed boundaries and exclusions in the higraph itself remains open.
 -/
 
 set_option autoImplicit false
@@ -145,5 +147,118 @@ theorem exists_higraph_routes {P : Pres} (hs : P.struct = true) (hr : P.resolved
   refine ⟨hall.trans (h S T ℓ).1, hex.trans (Iff.trans ⟨fun h => ⟨true, h⟩, ?_⟩ (h S T ℓ).2)⟩
   rintro ⟨_ | _, h⟩
   exacts [P.ans_top hb h, h]
+
+theorem exists_higraph_lengths {m : ℕ} (d : ℕ → ℕ → ℕ) (hd : ∀ s t, d s t ≠ 0 → s < m ∧ t < m) :
+    ∃ (n : ℕ) (H : FinHigraph n) (place : ℕ → Fin n), H.Acyclic ∧ ∀ s t ℓ,
+      BlobRoute H (fun _ => True) (place s) (place t) ℓ ↔ d s t ≠ 0 ∧ d s t ≤ ℓ := by
+  classical
+  obtain ⟨L, hL⟩ : ∃ L, ∀ s t, d s t < L + 1 := by
+    refine ⟨∑ s ∈ Finset.range m, ∑ t ∈ Finset.range m, d s t, fun s t => Nat.lt_succ_of_le ?_⟩
+    by_cases h : d s t = 0
+    · omega
+    · obtain ⟨h1, h2⟩ := hd s t h
+      exact (Finset.single_le_sum (f := fun t => d s t) (fun _ _ => Nat.zero_le _) (Finset.mem_range.2 h2)).trans
+        (Finset.single_le_sum (f := fun s => ∑ t ∈ Finset.range m, d s t) (fun _ _ => Nat.zero_le _)
+          (Finset.mem_range.2 h1))
+  let B := Fin (m + 1) ⊕ (Fin (m + 1) × Fin (m + 1) × Fin (L + 1))
+  let e : Fin (Fintype.card B) ≃ B := (Fintype.equivFin B).symm
+  let Q : B → B → Prop := fun
+    | .inl x, .inr (a, b, i) => (x = a ∧ i.1 = 0) ∨ (x = b ∧ i.1 = d a b)
+    | _, _ => False
+  let R : B → B → Prop := fun
+    | .inr (a, b, i), .inr (a', b', j) => a = a' ∧ b = b' ∧ j.1 = i.1 + 1
+    | _, _ => False
+  let H : FinHigraph (Fintype.card B) :=
+    ⟨fun i => (List.finRange _).filter fun j => Q (e i) (e j), fun _ _ => 0,
+      (List.finRange _ ×ˢ List.finRange _).filter fun p => R (e p.1) (e p.2)⟩
+  have hsub : ∀ i j, H.SubRel i j ↔ Q (e i) (e j) := fun i j => by simp [SubRel, H]
+  have hedge : ∀ i j, (i, j) ∈ H.edge ↔ R (e i) (e j) := fun i j => by simp [H]
+  have hplus : ∀ i j, H.SubPlus i j ↔ Q (e i) (e j) := fun i j => by
+    refine ⟨fun h => ?_, fun h => .single ((hsub i j).2 h)⟩
+    rcases Relation.TransGen.head'_iff.1 h with ⟨k, hk, hkj⟩
+    rcases hkj.cases_head with rfl | ⟨l, hl, -⟩
+    · exact (hsub _ _).1 hk
+    · have h1 := (hsub _ _).1 hk
+      have h2 := (hsub _ _).1 hl
+      revert h1 h2
+      rcases e i with _ | _ <;> rcases e k with _ | _ <;> rcases e l with _ | _ <;> simp [Q]
+  let pt : Fin (m + 1) → Fin (m + 1) → Fin (L + 1) → Fin (Fintype.card B) := fun a b i => e.symm (.inr (a, b, i))
+  let cap : ℕ → Fin (m + 1) := fun s => ⟨min s m, by omega⟩
+  have hcap : ∀ s t, d (cap s).1 (cap t).1 ≠ 0 → (cap s).1 = s ∧ (cap t).1 = t := fun s t h => by
+    have := hd _ _ h
+    simp only [cap] at this ⊢
+    omega
+  have hcap' : ∀ s t, d s t ≠ 0 → (cap s).1 = s ∧ (cap t).1 = t := fun s t h => by
+    have := hd _ _ h
+    simp only [cap]
+    omega
+  have walk : ∀ a b k (hk : k < L + 1), H.Walk k (pt a b 0) (pt a b ⟨k, hk⟩) := by
+    intro a b k
+    induction k with
+    | zero => exact fun _ => .nil _
+    | succ k ih => exact fun hk => .snoc (ih (by omega)) ((hedge _ _).2 (by simp [pt, R]))
+  have unwalk : ∀ {k x y}, H.Walk k x y → ∀ a b i, x = pt a b i → ∃ j, y = pt a b j ∧ j.1 = i.1 + k := by
+    intro k x y w
+    induction w with
+    | nil => exact fun a b i h => ⟨i, h, rfl⟩
+    | @snoc _ _ y z _ h ih =>
+      intro a b i hx
+      obtain ⟨j, rfl, hj⟩ := ih a b i hx
+      obtain ⟨z, rfl⟩ := e.symm.surjective z
+      have h' := (hedge _ _).1 h
+      rcases z with _ | ⟨a', b', j'⟩ <;> simp only [pt, R, Equiv.apply_symm_apply] at h'
+      obtain ⟨rfl, rfl, h'⟩ := h'
+      exact ⟨j', rfl, by omega⟩
+  refine ⟨_, H, fun s => e.symm (.inl (cap s)), fun x h => ?_, fun s t ℓ => ⟨?_, fun ⟨h0, hle⟩ => ?_⟩⟩
+  · have := (hplus x x).1 h
+    revert this
+    rcases e x with _ | _ <;> simp [Q]
+  · rintro ⟨x, y, k, -, hx, hy, h1, h2, w⟩
+    obtain ⟨x, rfl⟩ := e.symm.surjective x
+    rw [hplus] at hx hy
+    rcases x with _ | ⟨a, b, i⟩
+    · simp [Q] at hx
+    obtain ⟨j, rfl, hj⟩ := unwalk w a b i rfl
+    simp only [pt, Q, Equiv.apply_symm_apply] at hx hy
+    have key : cap s = a ∧ cap t = b ∧ k = d a b := by
+      rcases hx with ⟨ha, hi⟩ | ⟨-, hi⟩ <;> rcases hy with ⟨-, hj'⟩ | ⟨hb, hj'⟩ <;> omega
+    obtain ⟨rfl, rfl, rfl⟩ := key
+    obtain ⟨h3, h4⟩ := hcap s t (by omega)
+    rw [h3, h4] at h1 h2
+    exact ⟨by omega, h2⟩
+  · obtain ⟨h3, h4⟩ := hcap' s t h0
+    refine ⟨_, _, _, trivial, ?_, ?_, Nat.pos_of_ne_zero h0, hle, walk (cap s) (cap t) (d s t) (hL s t)⟩ <;>
+      rw [hplus] <;> simp [pt, Q, h3, h4]
+
+theorem exists_higraph_certain {P : Pres} (hs : P.struct = true) {G₀ : Comp} (h₀ : P.Completes G₀) :
+    ∃ (n : ℕ) (H : FinHigraph n) (place : ℕ → Fin n), H.Acyclic ∧ ∀ s t ℓ,
+      (∀ G, P.Completes G → P.Ans G [s] [t] ℓ) ↔ BlobRoute H (fun _ => True) (place s) (place t) ℓ := by
+  classical
+  obtain ⟨m, hm⟩ : ∃ m, ∀ a ∈ P.refs ++ G₀.leaves, a < m := ⟨_, fun a ha => Nat.lt_succ_of_le (List.le_sum_of_mem ha)⟩
+  let C : ℕ → ℕ → ℕ → Prop := fun s t ℓ => ∀ G, P.Completes G → P.Ans G [s] [t] ℓ
+  have ref : ∀ s a, a ∈ G₀.leaves → P.den G₀ s a → s < m := fun s a ha ⟨o, ho, hx⟩ =>
+    hm s (by simp [(P.struct_up hs (P.mem_refs_of_isHolder (h₀.own _ ha o ho).1) hx).1])
+  have pos : ∀ {s t ℓ}, C s t ℓ → s < m ∧ t < m ∧ ℓ ≠ 0 := by
+    intro s t ℓ h
+    obtain ⟨a, b, k, ⟨⟨s', hs', hsa⟩, ha⟩, ⟨⟨t', ht', htb⟩, hb⟩, h1, h2, -⟩ := (P.RouteP_leaves h₀).1 (h _ h₀)
+    obtain rfl := List.mem_singleton.1 hs'
+    obtain rfl := List.mem_singleton.1 ht'
+    exact ⟨ref _ _ ha hsa, ref _ _ hb htb, by omega⟩
+  have mono : ∀ {s t k ℓ}, k ≤ ℓ → C s t k → C s t ℓ := by
+    intro s t k ℓ hk h G hG
+    obtain ⟨a, b, j, ha, hb, h1, h2, w⟩ := h G hG
+    exact ⟨a, b, j, ha, hb, h1, h2.trans hk, w⟩
+  let d : ℕ → ℕ → ℕ := fun s t => if h : ∃ ℓ, C s t ℓ then Nat.find h else 0
+  have hd : ∀ s t ℓ, C s t ℓ ↔ d s t ≠ 0 ∧ d s t ≤ ℓ := by
+    intro s t ℓ
+    by_cases h : ∃ ℓ, C s t ℓ
+    · simp only [d, h, dite_true]
+      exact ⟨fun h' => ⟨(pos (Nat.find_spec h)).2.2, Nat.find_min' h h'⟩, fun h' => mono h'.2 (Nat.find_spec h)⟩
+    · simp only [d, h, dite_false]
+      exact ⟨fun h' => (h ⟨_, h'⟩).elim, fun h' => (h'.1 rfl).elim⟩
+  obtain ⟨n, H, place, ha, h⟩ := exists_higraph_lengths (m := m) d fun s t h0 => by
+    have := pos ((hd s t _).2 ⟨h0, le_rfl⟩)
+    exact ⟨this.1, this.2.1⟩
+  exact ⟨n, H, place, ha, fun s t ℓ => (hd s t ℓ).trans (h s t ℓ).symm⟩
 
 end Cascade.Form.Pres

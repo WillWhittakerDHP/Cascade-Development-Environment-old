@@ -15,8 +15,9 @@ a learning nor a replacement (`kinds_separate`), and some reorganizations are su
 (`reorganization_changes_subject`).
 
 What was said earlier can also change its standing in eight ways, which are eight coordinates of a communication.  From
-one communication, a change of any one of them alone can decide whether it stands, and any two of the eight changes come
-apart, at once or after one later change made to both (`each_coordinate_matters`).
+one communication that stands, a change of any one of them but what is known ends this; when a ground is gone, knowing
+more can let it stand again; and any two of the eight changes come apart after one coordinate is taken back in both
+(`each_coordinate_matters`).
 -/
 
 set_option autoImplicit false

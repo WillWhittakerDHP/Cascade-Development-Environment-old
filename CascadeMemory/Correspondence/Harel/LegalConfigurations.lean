@@ -8,7 +8,9 @@ each atomic blob means its own name.  `Faithful` says that taking atomic members
 flattening is then injective on the values (`Faithful.injOn_toSVal`).  In a `Regular` presentation this holds exactly
 when no two subnodes of an unpartitioned node below the root have values with the same entries (`Regular.faithful_iff`),
 and the correspondence with flattened values has the same criterion (`Regular.flattened_iff`), so there neither holds
-without the other.
+without the other.  There every legal configuration has a value and every value a configuration (`Regular.exists_value`,
+`Regular.exists_config`), so when the correspondence fails, some value has two configurations
+(`Regular.separated_of_unique`).
 Acyclic hierarchies without sharing and with one subnode per orthogonal component satisfy it at any nesting depth
 (`faithful_of_unshared`).  `Limits` shows how the correspondence fails when one condition is dropped; outside `Regular`
 it may still hold, and no exact condition is given there.  Transitions between levels are not treated.

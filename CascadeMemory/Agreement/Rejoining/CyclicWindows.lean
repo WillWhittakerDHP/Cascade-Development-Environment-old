@@ -6,9 +6,9 @@ import CascadeMemory.Language.Identifications.CoherentAssignment
 # Realization around a cycle
 
 When the windows are the edges of a connected network without loops and each local set is the graph of a bijection,
-every local reading extends to a whole iff the bijections compose to the identity along each closed walk; on a cycle the single turn from any one
-constituent decides.  With arbitrary local relations on a cycle, `ExactlyRealized` says that each allowed pair closes up around
-the cycle through allowed pairs.
+every local reading extends to a whole iff the bijections compose to the identity along each closed walk; on a cycle
+the single turn from any one constituent decides.  With arbitrary local relations on a cycle, `ExactlyRealized` says
+that each allowed pair closes up around the cycle through allowed pairs.
 On a cycle of at least three constituents, free realization holds for a carrier iff in every two-way infinite walk
 through its window readings each step closes up around the cycle through steps of the same walk.  This is stated for
 values in one type; values in a type that varies with the constituent embed in the sum of these types, which changes

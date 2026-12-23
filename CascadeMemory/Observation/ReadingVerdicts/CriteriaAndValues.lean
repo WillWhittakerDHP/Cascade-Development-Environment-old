@@ -14,8 +14,9 @@ points, such as the equalities, the thresholds or the bands of a line, only by s
   (`convex_both_iff_answerField`).
 * With values that differ in kind from one organization to another, a criterion is settled iff it is settled in each
   organization and with the same answer.
-* A change between two dates needs a common regime, subject and unit: without any one of them the readings leave every
-  change possible (`change_free`).  With all three the change, in that unit, is that of the readings
+* A change between two dates needs a common regime, subject and unit.  Without a common regime or a common subject the
+  readings leave every change possible, and so they do without a common unit when both are positive (`change_free`);
+  readings of opposite signs still fix the sign of the change.  With all three the change, in that unit, is that of the readings
   (`Calibration.Shift.difference_determined`).
 * A narrowed law can turn an inconsistent verdict into an acceptance.
 -/
@@ -70,7 +71,8 @@ theorem settledAt_sigma_iff {ι W : Type*} {X V : ι → Type*} {Γ : Set (Σ i,
 /-! ## Comparisons across dates -/
 
 /-- Without a common regime, a common subject or a common unit.  In the second clause `x j i` is the value of body `j`
-at date `i`, body `i` is read at date `i`, and both bodies change by `d`. -/
+at date `i`, body `i` is read at date `i`, and both bodies change by `d`.  In the third the units are unknown positive
+gains `a i`, and both readings are positive. -/
 theorem change_free (w : Fin 2 → ℝ) (d : ℝ) :
     (∃ v e : Fin 2 → ℝ, (∀ i, v i + e i = w i) ∧ v 1 - v 0 = d) ∧
       (∃ x : Fin 2 → Fin 2 → ℝ, (∀ i, x i i = w i) ∧ ∀ j, x j 1 - x j 0 = d) ∧

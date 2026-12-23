@@ -139,12 +139,15 @@ def loCost (t : σ.rel × List ℕ) : ℕ := (V.known.holds t.1).length + 1
 def upCost (t : σ.rel × List ℕ) : ℕ := V.loCost t + V.openTuples.length + 1
 
 /-- The cost of one atom of `r` in the evaluation of the condition `φ`: finding its orientation, building the row of `r`
-in the upper table and searching that row. -/
+in the upper table and searching that row.  The open or forced tuples are run through once to select those of `r`; joining
+the known row to the selected tuples visits each cell of the joined row once; at a rising symbol each of these cells is
+then tested against the excluded tuples. -/
 def rowCost (φ : Formula σ) (r : σ.rel) : ℕ :=
   (rising K φ).length + 1 +
     (if orient K φ r then
-      V.openTuples.length + ((V.withOpen V.openTuples).holds r).length * ((V.excluded K).length + 1)
-    else (V.forced K).length) + ((V.upperTable K (orient K φ)).holds r).length + 1
+      V.openTuples.length + ((V.withOpen V.openTuples).holds r).length * ((V.excluded K).length + 2)
+    else (V.forced K).length + ((V.upperTable K (orient K φ)).holds r).length) +
+      ((V.upperTable K (orient K φ)).holds r).length + 1
 
 /-- The cost of one answer condition: its rising symbols, its class test and its evaluation. -/
 def conditionCost (φ : Formula σ) : ℕ :=
@@ -198,7 +201,7 @@ theorem excluded_length_le : (V.excluded K).length ≤ 2 * K.length := by
 theorem conditionCost_le (hm : ∀ r, (V.known.holds r).length ≤ m) {φ : Formula σ} (ha : ∀ b, (φ.occ b).length ≤ a) :
     V.conditionCost K φ ≤ (K.length + 1) * ((3 * K.length + 2) * (a + K.length + 1)) + a * (a + K.length + 1) +
       φ.evalCost V.known (fun _ => 1) *
-        (a + 5 * K.length + (m + V.openTuples.length) * (2 * K.length + 3) + 2) := by
+        (a + 7 * K.length + (m + V.openTuples.length) * (2 * K.length + 4) + 2) := by
   have hr : (rising K φ).length ≤ a + K.length := by
     have := Reach.reach_length_le (symLinks K) (φ.occ true)
     have := ha true
@@ -213,11 +216,11 @@ theorem conditionCost_le (hm : ∀ r, (V.known.holds r).length ≤ m) {φ : Form
     have := hm r
     simp only [withOpen, List.length_append, List.length_map]
     omega
-  have hx : ((V.withOpen V.openTuples).holds r).length * ((V.excluded K).length + 1) ≤
-      (m + V.openTuples.length) * (2 * K.length + 1) :=
+  have hx : ((V.withOpen V.openTuples).holds r).length * ((V.excluded K).length + 2) ≤
+      (m + V.openTuples.length) * (2 * K.length + 2) :=
     Nat.mul_le_mul hw (by have := excluded_length_le (V := V) (K := K); omega)
-  have e : (m + V.openTuples.length) * (2 * K.length + 3) =
-      (m + V.openTuples.length) * (2 * K.length + 1) + 2 * (m + V.openTuples.length) := by ring
+  have e : (m + V.openTuples.length) * (2 * K.length + 4) =
+      (m + V.openTuples.length) * (2 * K.length + 2) + 2 * (m + V.openTuples.length) := by ring
   have hu : ((V.upperTable K (orient K φ)).holds r).length ≤
       if orient K φ r then m + V.openTuples.length else m + 2 * K.length := by
     have h1 := List.length_filter_le (fun es => !decide ((r, es) ∈ V.excluded K)) ((V.withOpen V.openTuples).holds r)
@@ -236,7 +239,7 @@ theorem implicationCost_le {q : Question σ} (hK : V.implications = some K)
       2 * ((K.length + 1) * ((3 * K.length + 2) * (2 * K.length + 1))) +
       3 * ((K.length + 1) * ((3 * K.length + 2) * (a + K.length + 1)) + a * (a + K.length + 1)) +
       (([q.yesCond, q.noCond, q.inapCond].map (Formula.evalCost V.known fun _ => 1)).sum) *
-        (a + 5 * K.length + (m + V.openTuples.length) * (2 * K.length + 3) + 2) := by
+        (a + 7 * K.length + (m + V.openTuples.length) * (2 * K.length + 4) + 2) := by
   have hup t : V.upCost t ≤ m + V.openTuples.length + 2 := by have := hm t.1; simp only [upCost, loCost]; omega
   have h1 : (K.map fun i => V.loCost i.prem + V.upCost i.concl).sum ≤
       K.length * (2 * (m + V.openTuples.length + 2)) := by

@@ -72,9 +72,9 @@ theorem separating_values_iff {B : Set X} {π : X → Y} (read : X → Option V)
     | some r => exact ⟨_, .inr ⟨r, rfl⟩, hr, fun y hy hyr hπ => by_contra fun hne =>
         (H x hx y hy hπ.symm (Ne.symm hne)).2 (hr.trans (Eq.symm hyr))⟩
 
-/-- **With the `ifDenotes` denials as contents** in place of the trivial one, it is enough that at each point some value is read there
-and at no other point of the base with its observation, or at all the others and not there.  One of two points
-may then be unread. -/
+/-- **With the `ifDenotes` denials as contents** in place of the trivial one, separation holds exactly when at
+each point of the base some value is read there and at no other point of the base with its observation, or at
+all the others and not there.  One of two points may then be unread. -/
 theorem separating_literals_iff {B : Set X} {π : X → Y} (read : X → Option V) :
     Separating B {φ | ∃ r, φ = {x | read x = some r} ∨ φ = {x | read x = some r}ᶜ} π ↔
       ∀ x ∈ B, ∃ r, ∀ y ∈ B, π y = π x → y ≠ x → ¬(read y = some r ↔ read x = some r) := by

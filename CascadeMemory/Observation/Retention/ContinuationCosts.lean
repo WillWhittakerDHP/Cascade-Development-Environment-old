@@ -7,7 +7,7 @@ import CascadeMemory.Observation.Retention.PartialOperations
 Steps and readings have costs that add up; a cost `0` or `∞` is a constraint at one step.  What is known is the least
 cost of arriving at each state.  Whether later readings from `Ω` can still come within the budget depends on it only
 through one test for each word: whether some state has its cost of arrival and the cost of the word from there within
-the budget (`fut_budget_iff`).  These tests are the least record that answers all such questions.  Fewer readings give
+the budget (`fut_budget_iff`; the bound is strict, so no least cost need be attained).  These tests are the least record that answers all such questions.  Fewer readings give
 fewer words and so fewer tests, and residuals that no cost of a word separates need not be kept apart.  On a declared
 collection the possible states carry this record exactly when members with the same possible states pass the same tests.
 

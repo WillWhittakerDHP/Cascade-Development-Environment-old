@@ -11,7 +11,9 @@ import CascadeMemory.Inquiry.Exclusion.Diagnosis
 * A control whose two temperatures are known equal can be read as `w` iff `w₂ - w₁` is a difference `b₂ - b₁` of
   admitted errors.  It can refute a bound on these differences, and no run of controls confirms a proper one
   (`Inquiry.Exclusion.controls_one_sided`).  In general a record confirms a bound iff no admitted history that violates
-  the bound has that record (`Inquiry.Exclusion.never_confirmed_iff`).
+  the bound has that record (`Inquiry.Exclusion.Confirmed`).  So some record of a history that meets the bound confirms
+  it iff not every such record is also that of an admitted history that violates it
+  (`Inquiry.Exclusion.never_confirmed_iff`); `Inquiry.Exclusion.equal_images_confirm` has a confirming record.
 * A control reading that some admitted situation gives tells nothing about a sample whose situation, errors included, is
   admitted independently of the control's (`values_prod`).  What carries a bound from one occasion, subject or regime to another is a premise that relates the two.
 -/

@@ -164,7 +164,11 @@ abbrev E3 := Fin 3
 /-- The delay from occurrence `0` to occurrence `1`. -/
 def delay [Sub T] (t : E3 → T) : T := t 1 - t 0
 
-/-- The date of occurrence `0`.  Like `delay`, `ratio` and `before`, it presupposes interpreted times and dates. -/
+/-- The date of occurrence `0`.  Like `delay`, `ratio` and `before`, it presupposes interpreted times and dates.  With an
+unknown calibration of an interpreted calendar it has a field of possible dates.  A record with relative clauses only
+and no calendar interpretation supplies no such question: asking it for a date is declined for want of a meaning, not
+answered by every date (compare `Cascade.Supply.missing_not_union`).  Likewise "at the same time" across two sources
+has no meaning until an alignment of their times is supplied. -/
 def date (t : E3 → T) : T := t 0
 
 /-- The ratio of the second interval to the first, by Lean's total division: it is `0` when `t 1 = t 0`.  Reading it

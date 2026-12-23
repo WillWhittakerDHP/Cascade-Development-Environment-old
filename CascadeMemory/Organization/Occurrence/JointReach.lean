@@ -27,7 +27,9 @@ open Relation
 variable {E O : Type} {src tgt : O → Set E} {S : Set E} {e : E}
 
 /-- The participants reached from `S`: an occurrence `o` whose sources `src o` are all reached makes all its targets
-`tgt o` reached.  `Cascade.Organization.Containment.CoverDerives` is the same closure when names also carry an order. -/
+`tgt o` reached.  This is the closure `Cascade.Inquiry.Revision.Justification.In` from the asserted set `S`, when the
+justifications of `t` are the source sets `src o` of the occurrences `o` with `t ∈ tgt o`;
+`Cascade.Organization.Containment.CoverDerives` is the same closure when names also carry an order. -/
 inductive Reach (src tgt : O → Set E) (S : Set E) : E → Prop
   | base {e : E} : e ∈ S → Reach src tgt S e
   | step {e : E} (o : O) : (∀ a ∈ src o, Reach src tgt S a) → e ∈ tgt o → Reach src tgt S e

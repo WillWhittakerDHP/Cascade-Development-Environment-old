@@ -4,13 +4,16 @@ import CascadeMemory.Organization.Rival.PossibleAnswers.AttributeSentences
 /-!
 # When an attributed completion is a translated situation with its perspectives
 
-`OneConnection.exists_homEquiv` says which completions are translated situations up to homomorphic equivalence.  With
-attributes one more condition is wanted: the attributes of owned leaves come from one value per owner that obeys the
-selected premises, and a leaf without an owner has none beyond those of some owned leaf (`Attributed`).  Every
-translated situation with its perspectives meets it (`attributed_J`), and every completion meeting all three
-conditions is homomorphically equivalent, attributes included, to such a situation of the same premise selection
-(`exists_homEquiv_attr`).  So what presentations lack is the single connection, connection of the open interior, and
-one lawful value of the perspectives per owner.
+`OneConnection.exists_homEquiv` says which completions are translated situations up to homomorphic equivalence.  Let a
+completion have one connection and no unconnected leaf of the open interior.  With attributes it is homomorphically
+equivalent, attributes included, to a translated situation of the same premise selection exactly when there is one
+lawful value of the perspectives per owner that bounds the attributes of the owner's leaves and is attained at the ends
+of the connection and at some leaf of every owner that has one, and unowned leaves add nothing (`Attributed`,
+`exists_homEquiv_attr_iff`).  So this contract on attributes is both sufficient and necessary under the two connection
+conditions, and no weaker one would do.  A second leaf of an owner may carry fewer attributes than the first.  For
+every premise selection the contract excludes something: a completion with both connection conditions and no attributes
+is equivalent to no situation (`no_attributes`).  That neither connection condition can be dropped is `two_connections`
+and `unconnected_interior`; whether a completion without them can still be equivalent to a situation is not treated.
 -/
 
 set_option autoImplicit false
@@ -29,11 +32,14 @@ def attrVal (v : Bool × AClass) : ℕ → Prop
   | 3 => v.2 = .ext
   | _ => False
 
-/-- The attributes `α` of `G` give each owner `o` one value `v o`, shared by all its leaves; for a leaf
-without an owner, some owned leaf has all its attributes.  The values obey the selected premises: a connection ends in `S`, `p₁` (3)
-is outside `S`, the open interior (5) is liner, and class and `S` obey the cross law. -/
+/-- Each owner `o` has a value `v o` that bounds the attributes `α` of its leaves in `G`, is attained at the ends of
+connections and, if `o` has a leaf, at some leaf of `o`; for a leaf without an owner, some owned leaf has all its
+attributes.  The values obey the selected premises: a connection ends in `S`, `p₁` (3) is outside `S`, the open
+interior (5) is liner, and class and `S` obey the cross law. -/
 structure Attributed (T : Prem) (G : Comp) (α : ℕ → ℕ → Prop) (v : ℕ → Bool × AClass) : Prop where
-  owned : ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → ∀ k, α k a ↔ attrVal (v o) k
+  bound : ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → ∀ k, α k a → attrVal (v o) k
+  ends : ∀ e ∈ G.E, ∀ a, a = e.1 ∨ a = e.2 → ∀ o, G.owner a = some o → ∀ k, attrVal (v o) k → α k a
+  attained : ∀ a ∈ G.leaves, ∀ o, G.owner a = some o → ∃ b ∈ G.leaves, G.owner b = some o ∧ ∀ k, attrVal (v o) k → α k b
   unowned : ∀ a ∈ G.leaves, G.owner a = none → ∃ b ∈ G.leaves, G.owner b ≠ none ∧ ∀ k, α k a → α k b
   outEv : T.outEv = true → ∀ e ∈ G.E, α 0 e.2
   persp : T.persp = true → (v 3).1 = false
@@ -55,11 +61,13 @@ theorem owner_J {s : Sit} {a : ℕ} (ha : a ∈ (J s).leaves) :
   · exact ⟨4, by simp [J, Gl], .inr ⟨rfl, .inr (.inl rfl)⟩⟩
   · exact ⟨_, Gl_owner_leaf _, .inr (by simp [portionOf_leafOf])⟩
 
-theorem attributed_J {T : Prem} {s : Sit} (hs : s ∈ ΓT T) : ∃ v, Attributed T (J s) (attrOf s) v := by
+theorem exists_values {T : Prem} {s : Sit} (hs : s ∈ ΓT T) : ∃ v : ℕ → Bool × AClass,
+    (∀ a ∈ (J s).leaves, ∀ o, (J s).owner a = some o → ∀ k, attrOf s k a ↔ attrVal (v o) k) ∧
+      (T.persp = true → (v 3).1 = false) ∧ (T.interior = true → (v 5).2 = .liner) ∧
+        (T.cross = true → ∀ o, Cross (v o).2 (v o).1) := by
   obtain ⟨hl, hc, ho, hp, hi, hx⟩ := hs
   let p (o : ℕ) : ℕ := if o = 1 then 3 else if o = 3 then 0 else if o = 4 then 1 else if refOf s.land = 5 then s.land else 2
-  refine ⟨fun o => (s.inS (p o), s.cls (p o)), ⟨fun a ha o hoa k => ?_, fun a ha hn => ?_, fun h e he => ?_, hp, fun h => ?_,
-    fun h o => hx h _⟩⟩
+  refine ⟨fun o => (s.inS (p o), s.cls (p o)), fun a ha o hoa k => ?_, hp, fun h => ?_, fun h o => hx h _⟩
   · obtain ⟨o', ho', h⟩ := owner_J ha
     obtain rfl := Option.some.inj (ho'.symm.trans hoa)
     have : p o' = portionOf a := by
@@ -68,11 +76,8 @@ theorem attributed_J {T : Prem} {s : Sit} (hs : s ∈ ΓT T) : ∃ v, Attributed
       · simp [p, h, refOf]
       · simp [p, h, refOf]
       · rw [h]; unfold p refOf; split_ifs <;> simp_all
+    show _ ↔ attrVal (s.inS (p o'), s.cls (p o')) k
     rw [attrOf_iff, this]
-  · obtain ⟨o, ho, -⟩ := owner_J ha
-    simp [ho] at hn
-  · obtain rfl := List.mem_singleton.1 he
-    exact (attrOf_iff s 0 _).2 (by rw [portionOf_leafOf]; exact hc ▸ ho h)
   · refine hi h _ ?_
     simp only [p, refOf]
     unfold Named
@@ -88,7 +93,7 @@ theorem owner_map (T : Prem) {G H : Comp} (hG : (τ T).Completes G) (hH : (τ T)
   rcases holders_eq T o (hG.own a ha o ho).1 with rfl | rfl | rfl | rfl <;>
     rcases holders_eq T o' (hH.own _ hm o' ho').1 with rfl | rfl | rfl | rfl <;> simp_all
 
-theorem exists_homEquiv_attr (T : Prem) {G : Comp} {α : ℕ → ℕ → Prop} {v : ℕ → Bool × AClass} (hG : (τ T).Completes G)
+theorem exists_homEquiv_attr_of_attributed (T : Prem) {G : Comp} {α : ℕ → ℕ → Prop} {v : ℕ → Bool × AClass} (hG : (τ T).Completes G)
     (h1 : ∃! e, e ∈ G.E) (h5 : InteriorConnected G) (hα : Attributed T G α v) :
     ∃ s ∈ ΓT T, HomEquiv (attrInterp (τ T) (J s) (attrOf s)) (attrInterp (τ T) G α) := by
   classical
@@ -113,7 +118,7 @@ theorem exists_homEquiv_attr (T : Prem) {G : Comp} {α : ℕ → ℕ → Prop} {
   have ol : G.owner (f.toFun (leafOf s.land)) = some (refOf s.land) := owner_map T hJ hG f hland (Gl_owner_leaf _)
   have hs' : s' ∈ ΓT T := by
     refine ⟨hs.1, rfl, fun h => ?_, hα.persp, fun h n hn => ?_, fun h x => hα.cross h _⟩
-    · have := (hα.owned _ (hG.edges _ edge).2 _ ol 0).1 (hα.outEv h _ edge)
+    · have := hα.bound _ (hG.edges _ edge).2 _ ol 0 (hα.outEv h _ edge)
       have h3 : s.land ≠ 3 := hs.1
       simpa [s', w, h3, attrVal, OutEv] using this
     · have : (if n = 3 then 1 else refOf n) = 5 := by
@@ -143,11 +148,79 @@ theorem exists_homEquiv_attr (T : Prem) {G : Comp} {α : ℕ → ℕ → Prop} {
           obtain ⟨-, o, ho, -⟩ := id h
           have := g.holds (.den x) [a] h
           simpa [hr2 a (ho ▸ Option.some_ne_none _)] using this }
-  refine ⟨s', hs', ⟨attrHom (P := τ T) (G := J s') f fun k a ha h => ?_⟩, ⟨attrHom (P := τ T) (G' := J s') g' fun k a ha h => ?_⟩⟩
+  -- a leaf away from the connection is sent to one that attains its owner's value
+  have hq (a : ℕ) : ∃ b, (a ∈ (J s).leaves → ∀ o, (J s).owner a = some o →
+      b ∈ G.leaves ∧ G.owner b = some o ∧ ∀ k, attrVal (v o) k → α k b) ∧ (a = 1 ∨ a = leafOf s.land → b = f.toFun a) := by
+    by_cases he : a = 1 ∨ a = leafOf s.land
+    · refine ⟨f.toFun a, fun ha o ho => ⟨f.dom .leaf a ha, owner_map T hJ hG f ha ho, ?_⟩, fun _ => rfl⟩
+      exact hα.ends _ edge (f.toFun a) (he.imp (congrArg f.toFun) (congrArg f.toFun)) o (owner_map T hJ hG f ha ho)
+    · by_cases ha : a ∈ (J s).leaves
+      · obtain ⟨o, ho, -⟩ := owner_J ha
+        obtain ⟨b, hb⟩ := hα.attained _ (f.dom .leaf a ha) o (owner_map T hJ hG f ha ho)
+        exact ⟨b, fun _ o' ho' => Option.some.inj (ho.symm.trans ho') ▸ hb, fun h => absurd h he⟩
+      · exact ⟨0, fun h => absurd h ha, fun h => absurd h he⟩
+  choose q hq1 hq2 using hq
+  let f' : Hom (compInterp (τ T) (J s)) (compInterp (τ T) G) :=
+    { toFun := q
+      dom := fun _ a ha => let ⟨_, ho, _⟩ := owner_J ha; (hq1 a ha _ ho).1
+      const := fun _ _ h => by cases h
+      holds := fun c es h => by
+        match c, es, h with
+        | .edge, [a, b], h =>
+          obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.1 h)
+          show (q 1, q (leafOf s.land)) ∈ G.E
+          rw [hq2 _ (.inl rfl), hq2 _ (.inr rfl)]; exact edge
+        | .den x, [a], ⟨ha, o, ho, hx⟩ => exact ⟨(hq1 a ha o ho).1, o, (hq1 a ha o ho).2.1, hx⟩ }
+  refine ⟨s', hs', ⟨attrHom (P := τ T) (G := J s') f' fun k a ha h => ?_⟩, ⟨attrHom (P := τ T) (G' := J s') g' fun k a ha h => ?_⟩⟩
   · obtain ⟨o, ho, -⟩ := owner_J ha
-    exact (hα.owned _ (f.dom .leaf a ha) o (owner_map T hJ hG f ha ho) k).2 ((hw ha ho k).1 h)
+    exact (hq1 a ha o ho).2.2 k ((hw ha ho k).1 h)
   · obtain ⟨hb, hn, h'⟩ := hr1 a ha
     obtain ⟨o, ho⟩ := Option.ne_none_iff_exists'.1 hn
-    exact (hw (g.dom .leaf _ hb) (owner_map T hG hJ g hb ho) k).2 ((hα.owned _ hb o ho k).1 (h' k h))
+    exact (hw (g.dom .leaf _ hb) (owner_map T hG hJ g hb ho) k).2 (hα.bound _ hb o ho k (h' k h))
+
+theorem exists_homEquiv_attr_iff (T : Prem) {G : Comp} {α : ℕ → ℕ → Prop} (hG : (τ T).Completes G)
+    (h1 : ∃! e, e ∈ G.E) (h5 : InteriorConnected G) :
+    (∃ s ∈ ΓT T, HomEquiv (attrInterp (τ T) (J s) (attrOf s)) (attrInterp (τ T) G α)) ↔ ∃ v, Attributed T G α v := by
+  refine ⟨?_, fun ⟨v, hv⟩ => exists_homEquiv_attr_of_attributed T hG h1 h5 hv⟩
+  rintro ⟨s, hs, ⟨f⟩, ⟨g⟩⟩
+  have hJ := J_completes T hs
+  obtain ⟨v, hv, hp, hi, hx⟩ := exists_values hs
+  let f₀ : Hom (compInterp (τ T) (J s)) (compInterp (τ T) G) := ⟨f.toFun, f.dom, fun _ _ h => (by cases h), fun r es h => f.holds (.base r) es h⟩
+  let g₀ : Hom (compInterp (τ T) G) (compInterp (τ T) (J s)) := ⟨g.toFun, g.dom, fun _ _ h => (by cases h), fun r es h => g.holds (.base r) es h⟩
+  have fα {a : ℕ} (ha : a ∈ (J s).leaves) (k : ℕ) (h : attrOf s k a) : α k (f.toFun a) := (f.holds (.attr k) [a] ⟨ha, h⟩).2
+  have gα {a : ℕ} (ha : a ∈ G.leaves) (k : ℕ) (h : α k a) : attrOf s k (g.toFun a) := (g.holds (.attr k) [a] ⟨ha, h⟩).2
+  have fo {a o : ℕ} (ha : a ∈ (J s).leaves) (ho : (J s).owner a = some o) := owner_map T hJ hG f₀ ha ho
+  have go {a o : ℕ} (ha : a ∈ G.leaves) (ho : G.owner a = some o) := owner_map T hG hJ g₀ ha ho
+  have hq : 1 ∈ (J s).leaves := by simp [J, Gl]
+  have hl : leafOf s.land ∈ (J s).leaves := by simp [J, Gl]
+  have only {e : Edge} (he : e ∈ G.E) : e = (f.toFun 1, f.toFun (leafOf s.land)) :=
+    h1.unique he (f₀.holds .edge [1, leafOf s.land] (List.mem_singleton_self _))
+  have end_ {a : ℕ} (ha : a ∈ (J s).leaves) (o : ℕ) (ho : G.owner (f.toFun a) = some o) (k : ℕ) (h : attrVal (v o) k) :
+      α k (f.toFun a) := by
+    obtain ⟨o', ho', -⟩ := owner_J ha
+    obtain rfl := Option.some.inj ((fo ha ho').symm.trans ho)
+    exact fα ha k ((hv a ha _ ho' k).2 h)
+  refine ⟨v, fun a ha o ho k h => (hv _ (g.dom .leaf a ha) o (go ha ho) k).1 (gα ha k h), fun e he a ha => ?_,
+    fun a ha o ho => ?_, fun a ha _ => ?_, fun h e he => ?_, hp, hi, hx⟩
+  · rw [only he] at ha
+    rcases ha with rfl | rfl
+    exacts [end_ hq, end_ hl]
+  · have hm := g.dom .leaf a ha
+    exact ⟨_, f.dom .leaf _ hm, fo hm (go ha ho), end_ hm o (fo hm (go ha ho))⟩
+  · have hm := g.dom .leaf a ha
+    obtain ⟨o, ho, -⟩ := owner_J hm
+    exact ⟨_, f.dom .leaf _ hm, fo hm ho ▸ Option.some_ne_none o, fun k h => fα hm k (gα ha k h)⟩
+  · rw [only he]
+    exact fα hl 0 ((attrOf_iff s 0 _).2 (by rw [portionOf_leafOf]; exact hs.2.1 ▸ hs.2.2.1 h))
+
+theorem no_attributes (T : Prem) : (∃! e, e ∈ (J base).E) ∧ InteriorConnected (J base) ∧ (τ T).Completes (J base) ∧
+    ∀ s, ¬ HomEquiv (attrInterp (τ T) (J s) (attrOf s)) (attrInterp (τ T) (J base) fun _ _ => False) := by
+  refine ⟨(J_conditions base).1, (J_conditions base).2, J_completes T (base_mem_ΓT T), ?_⟩
+  rintro s ⟨⟨f⟩, -⟩
+  have h : ∃ k, attrOf s k 1 := by
+    cases h : s.cls (portionOf 1)
+    exacts [⟨1, h⟩, ⟨2, h⟩, ⟨3, h⟩]
+  obtain ⟨k, hk⟩ := h
+  exact (f.holds (.attr k) [1] ⟨by simp [J, Gl], hk⟩).2
 
 end Cascade.Organization.Rival.OneConnection

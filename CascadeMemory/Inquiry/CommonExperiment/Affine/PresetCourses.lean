@@ -18,6 +18,10 @@ a plan avoiding `P` makes a new distinction.  Or some record of a passive course
 course is never assured to, and such a plan gives a guarantee: under the constant input 1, Holds and
 Follows are told apart from the setting 0 but not from the setting 1.  Or every course is assured to
 separate from some date on, by which a plan is too, and control can only gain time before that date.
+
+Assured means by one date for all hidden states.  A course whose every record separates eventually, but at
+dates with no common bound, is never assured to, so it falls outside the third case; there a plan avoiding
+`P` gains a bound on the date.
 -/
 
 set_option autoImplicit false

@@ -1,4 +1,4 @@
-import CascadeMemory.Agreement.ProfileTests.RelatedFamilies
+import CascadeMemory.Agreement.ProfileTests.FiniteMatching
 import CascadeMemory.Form.Splits.Hull.Reconstruction
 import CascadeMemory.Form.Splits.Closure.Basic
 import Mathlib.Topology.Separation.Basic
@@ -13,10 +13,10 @@ The vectors all of whose finite restrictions are realized by members of `F` form
 (`recover_finite_eq_closure`).  So two families have the same finite joint restrictions iff they have the same closure.
 
 A family of Boolean profiles contains every family whose finite Boolean fields lie in its own iff it is closed
-(`field_subset_forces_iff_isClosed`), as every finite family is (`field_subset_iff_of_finite`).  Equality of fields does
-not force equality of families: a closed family has the same fields as each of its dense subfamilies.  A case added to
-a family changes some field of a Boolean algebra of questions iff one of the questions holds of it and of no member
-(`field_insert_ne_iff`).
+(`field_subset_forces_iff_isClosed`), as every finite family is; into a finite family, field inclusion is therefore
+inclusion of the exact profiles (`field_subset_iff_of_finite`). Equality of fields does not force equality of
+families: a closed family has the same fields as each of its dense subfamilies. A case added to a family changes some
+field of a Boolean algebra of questions iff one of the questions holds of it and of no member (`field_insert_ne_iff`).
 -/
 set_option autoImplicit false
 
@@ -75,6 +75,10 @@ theorem field_subset_forces_iff_isClosed (Δ : Set (I → Bool)) :
     (∀ Γ, (∀ f g : Test I, field Γ f g ⊆ field Δ f g) → Γ ⊆ Δ) ↔ IsClosed Δ := by
   simp only [field_subset_iff_subset_closure, ← closure_subset_iff_isClosed]
   exact ⟨fun h => h _ subset_rfl, fun h _ => (·.trans h)⟩
+
+theorem field_subset_iff_of_finite {Γ Δ : Set (I → Bool)} (hΔ : Δ.Finite) :
+    (∀ f g : Test I, field Γ f g ⊆ field Δ f g) ↔ Γ ⊆ Δ := by
+  rw [field_subset_iff_subset_closure, hΔ.isClosed.closure_eq]
 
 theorem field_insert_eq_iff (p : I → Bool) (Δ : Set (I → Bool)) :
     (∀ f g : Test I, field (insert p Δ) f g = field Δ f g) ↔ p ∈ closure Δ := by

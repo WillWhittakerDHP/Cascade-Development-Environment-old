@@ -10,7 +10,9 @@ interface.  In every such system each reading allowed by nonempty local sets tha
 matching tuple of allowed readings iff `G` has no cycle.  This is the free condition of
 `Agreement.Rejoining.PairwiseInterfaces.glue_iff_carrier_and_free`; its carrier condition is joint content that no
 pairwise interface holds (`Examples.EarConditions.same_pairs_differ_in_gluing`).  A particular system can satisfy the
-free condition on a graph with cycles.
+free condition on a graph with cycles.  With the join interfaces between all pairs, `JoinInterface.Eliminable` suffices
+and is not necessary (`Examples.NoEar`); which systems on a graph with cycles satisfy it, in terms of the kernels of
+the readings, is open.
 -/
 
 set_option autoImplicit false

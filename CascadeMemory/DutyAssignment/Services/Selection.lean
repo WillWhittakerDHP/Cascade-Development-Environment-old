@@ -33,7 +33,9 @@ def Covering (Γ : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed : Set C
     (D : J → Set (∀ i, X i)) : Prop :=
   ∀ c ∈ Owed, ∃ x ∈ Γ ∩ ⋂ j, D j, circ x = c
 
-/-- Adequate: window-local, sound, covering. -/
+/-- Adequate: window-local, sound, covering.  The division is static, over complete histories: no time, order of action,
+probability or choice by the environment is represented, and covering asks only that some compliant history exist for each
+owed circumstance.  For a guarantee see `Division.exists_compliant_of_order`. -/
 def Adequate (Γ W : Set (∀ i, X i)) (circ : (∀ i, X i) → Cir) (Owed : Set Cir)
     (D : J → Set (∀ i, X i)) : Prop :=
   WindowLocal u D ∧ Sound Γ W D ∧ Covering Γ circ Owed D

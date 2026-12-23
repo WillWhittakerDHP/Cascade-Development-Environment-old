@@ -1,4 +1,4 @@
-import CascadeMemory.Form.Glue.JoinInterface
+import CascadeMemory.Form.Glue.EarConditions
 import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fin.VecNotation
@@ -85,20 +85,6 @@ theorem realized_of_overlap_determines {S : Type} (pt : S → P → V)
   exact hb
 
 end General
-
-/-- Injective readings make every ear step available. -/
-theorem eliminable_insert_of_injective {S : Type} {ι : Type*} {L : ι → Type}
-    {v : ∀ i, S → L i} (hinj : ∀ k, Function.Injective (v k)) {R : Set ι} {i j : ι}
-    (hi : i ∉ R) (hj : j ∈ R) (hR : Eliminable v R) : Eliminable v (insert i R) := by
-  have hbot : ∀ k, ker (v k) = ⊥ := fun k => by
-    ext x y; rw [ker_def]; exact ⟨fun h => hinj k h, fun h => h ▸ rfl⟩
-  have hRbot : kerOn v R = ⊥ := by
-    apply le_antisymm _ bot_le
-    rw [← hbot j]
-    exact iInf₂_le j hj
-  refine Eliminable.step hi hj ?_ ?_ hR
-  · rw [hRbot, hbot i, hbot j]
-  · rw [hRbot, hbot i]; rfl
 
 /-! ## The triangle windows `xy, yz, xz` on three binary coordinates -/
 
@@ -232,9 +218,9 @@ theorem diag_eliminable : Eliminable (wr Utri ptDiag) (Set.univ : Set (Fin 3)) :
   have hU : (Set.univ : Set (Fin 3)) = insert 0 (insert 1 {2}) := by
     ext x; fin_cases x <;> simp
   rw [hU]
-  refine eliminable_insert_of_injective diag_injective (j := 1) (by simp) (by simp) ?_
-  exact eliminable_insert_of_injective diag_injective (j := 2) (by simp) (by simp)
-    (Eliminable.single 2)
+  have h : ∀ i j, ker (wr Utri ptDiag j) ≤ ker (wr Utri ptDiag i) := fun i j _ _ h => congrArg _ (diag_injective j h)
+  exact eliminable_insert_of_ker_le (j := 1) (by simp) (h _ _)
+    (eliminable_insert_of_ker_le (j := 2) (by simp) (h _ _) (.single 2))
 
 /-- **4(c), diagonal, join form:** every attainable join-consistent family is realized, via the
 ear-elimination corollary. -/

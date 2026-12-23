@@ -38,6 +38,10 @@ theorem Flat.segClosed {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ}
     {P : Hist Y n → Prop} (hp : Flat P) : SegClosed P :=
   fun h k hh hk t _ _ => hp h k hh hk t
 
+theorem Flat.and {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ} {P Q : Hist Y n → Prop}
+    (hp : Flat P) (hq : Flat Q) : Flat fun r => P r ∧ Q r :=
+  fun h k hh hk t => ⟨hp h k hh.1 hk.1 t, hq h k hh.2 hk.2 t⟩
+
 /-- Some real avoids countably many (in particular finitely many) given values: a countable
 family is wide in `univ`. -/
 theorem wide_univ_of_countable {κ : Type} [Countable κ] : Wide κ Set.univ := by
@@ -66,8 +70,9 @@ theorem common_plan_countable {κ : Type} [Countable κ] (Q : κ → Hist Y n �
 on a menu `S` wide for all pieces together avoids the whole union iff each
 obstruction is separately avoidable with all real commands. Such unions come from a hidden discrete mode:
 if law `a` allows the flat records `A a k` in mode `k`, the pair `(a, b)` has the pieces `A a k ∧ A b l`, one
-for each pair of modes; a mode that may change every round is a sequence of modes. A regime selected by an
-inequality need not be of this kind: see `CheckValve.obs_countable_union_iff`. -/
+for each pair of modes (`common_plan_hidden_modes`); a mode that may change every
+round is a sequence of modes. A regime selected by an inequality need not be of this kind:
+see `CheckValve.obs_countable_union_iff`. -/
 theorem common_plan_finite_unions {ι : Type} {κ : ι → Type} [∀ i, Finite (κ i)]
     {S : Set ℝ} (hs : Wide (Σ i, κ i) S) (Q : ∀ i, κ i → Hist Y n → Prop)
     (hq : ∀ i k, Flat (Q i k)) :
@@ -90,6 +95,15 @@ theorem common_plan_finite_unions_distinct {ι : Type} [Fintype ι] {κ : ι →
     Avoids (Set.range s) (fun r => ∃ i k, Q i k r) ↔
       ∀ i, Avoids Set.univ (fun r => ∃ k, Q i k r) :=
   common_plan_finite_unions (wide_of_more (by simp) s inj) Q hq
+
+theorem common_plan_hidden_modes {I T : Type} {K : I → Type} [∀ i, Finite (K i)]
+    (A : ∀ i, K i → Hist Y n → Prop) (hA : ∀ i k, Flat (A i k)) (p : T → I × I) {S : Set ℝ}
+    (hs : Wide (Σ t, K (p t).1 × K (p t).2) S) :
+    Avoids S (fun r => ∃ t, (∃ k, A (p t).1 k r) ∧ ∃ l, A (p t).2 l r) ↔
+      ∀ t, Avoids Set.univ (fun r => (∃ k, A (p t).1 k r) ∧ ∃ l, A (p t).2 l r) := by
+  simpa only [Prod.exists, exists_and_left, exists_and_right] using
+    common_plan_finite_unions hs (fun t k r => A (p t).1 k.1 r ∧ A (p t).2 k.2 r)
+      fun t k => (hA _ _).and (hA _ _)
 
 end FiniteUnions
 
@@ -341,11 +355,18 @@ theorem fixed_point_Icc (f : ℝ → ℝ) (hf : ContinuousOn f (Set.Icc 0 1))
   obtain ⟨b, hb, hb0⟩ := intermediate_value_Icc' zero_le_one hg ⟨h1, h0⟩
   exact ⟨b, hb, by simp only at hb0; linarith⟩
 
-/-- The plan whose command is `f` of the initial reading. By `E_iff` its run from the setting `b` can lie in
-`E` exactly when `f b = b`. So some continuous rule from a set of settings to commands in the same set avoids `E`
-exactly when that set lacks the fixed-point property for continuous self-maps; discontinuous rules, such as
-`threshold`, are not bound by it. -/
+/-- The plan whose command is `f` of the initial reading. Its run from the setting `b` can lie in `E` exactly
+when `f b = b` (`feedback_avoids_iff`). So some continuous rule from a set of settings to commands in the same set
+avoids `E` exactly when that set lacks the fixed-point property for continuous self-maps; the same argument holds
+for settings and commands in any topological space. Discontinuous rules, such as `threshold`, are not bound by it. -/
 def feedback (f : ℝ → ℝ) : Plan ℝ Set.univ 1 := ((), fun b : ℝ => ⟨f b, Set.mem_univ _⟩)
+
+theorem feedback_avoids_iff {f : ℝ → ℝ} {D : Set ℝ} :
+    (∀ b ∈ D, ∀ u y : ℝ, Follows 1 (feedback f) (b, u, y) → ¬ E (b, u, y)) ↔ ∀ b ∈ D, f b ≠ b := by
+  constructor
+  · exact fun h b hb e => h b hb (f b) b ⟨trivial, rfl⟩ ⟨rfl, e.symm⟩
+  · rintro h b hb u y ⟨-, hu⟩ ⟨h1, h2⟩
+    exact h b hb (hu.symm.trans (h2.symm.trans h1))
 
 /-- Early protocol: for a rule `u = f b` with `f` continuous on `[0,1]` and
 mapping `[0,1]` into itself, some setting `b ∈ [0,1]` gives a run that follows

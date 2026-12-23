@@ -3,9 +3,9 @@ import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 /-!
 # When every letter is shared
 
-If every letter of the two words lies in both alphabets, as in a composition run by one clock, the words are equal
-and the only joint word realizing them is that word (`realizes_iff_of_all_shared`).  The four grades of a joint
-return then coincide: each holds exactly when the two state sequences repeat at the same two positions
+If every letter of the two words lies in both alphabets, as in a composition run by one clock, and the words agree on
+their shared letters, they are equal and the only joint word realizing them is that word
+(`realizes_iff_of_all_shared`).  The four grades of a joint return then coincide: each holds exactly when the two state sequences repeat at the same two positions
 (`grades_tfae_of_all_shared`).
 -/
 

@@ -20,7 +20,9 @@ open Boundary Settling Settling.BlockSensitivity Support.Comparisons
 
 variable {X D : Type}
 
-/-- The comparisons asked when the rival is `U`. -/
+/-- The comparisons asked when the rival is `U`.  On the subsets of an `n`-set an upper set is a monotone Boolean function
+of `n` variables and a comparison is a membership query, so identifying an unknown upper set is learning such a function
+exactly from membership queries, and the length of the longest run is the number of queries in the worst case. -/
 def asked (σ : Strat X Prop D) (U : Set X) : Set X := {K | K ∈ branch (fun K U => K ∈ U) σ U}
 
 theorem eq_of_agree_asked {C : Set (Set X)} {d : Set X → D} {σ : Strat X Prop D}

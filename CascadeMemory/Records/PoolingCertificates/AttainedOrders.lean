@@ -20,8 +20,12 @@ two orders of the quantifiers: that one bay is good under every reading is decid
 reading some bay is good can need the full joint record.
 
 The bound `k * m + 1` for `k` observations of `m` bays each is attained by some plan for every `k` and `m`
-(`screen_locallyRefutable_iff`); over a smaller background the order can be far below it.  Which plans over a menu attain
-it remains open: the criterion on the tree here is for plans that read single bays, over all cases.
+(`screen_locallyRefutable_iff`); over a smaller background the order can be far below it.
+
+The criterion on the tree is for plans that read single bays, over all cases.  Three things remain open: a structural
+description of the order of such a plan over a smaller background, one of the exact order of a plan over a menu, and
+which plans over a menu attain `k * m + 1`.  The identifying patterns of a background (`forall_locallyRefutable_iff`)
+give the order that serves every claim at once, so only an upper bound for one plan.
 -/
 
 set_option autoImplicit false

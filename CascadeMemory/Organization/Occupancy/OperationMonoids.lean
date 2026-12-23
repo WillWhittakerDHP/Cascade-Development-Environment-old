@@ -19,7 +19,7 @@ a role repair and an installation at the role (`role_ins_role_ne`), so this mono
 there are a role, two constituents and two conditions.  No bound on the length of equations serves all finite `K`: a word
 that repairs every constituent in turn loses what was repaired before it, and shorter equations do not give this
 (`not_conGen_short`).  A finite list of equation schemes has bounded length, so none presents the monoid at all sizes.
-Whether one more scheme, of length growing with `K`, is enough is `roleInstall_presentation`.
+Whether the equations of length at most `N + 2 * |K|`, for one `N`, are enough is `roleInstall_presentation`.
 -/
 
 set_option autoImplicit false

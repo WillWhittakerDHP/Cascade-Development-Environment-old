@@ -1,23 +1,25 @@
 import CascadeMemory.Organization.Sections.BorneConditions
 import CascadeMemory.Organization.Views.BooleanReadings
+import CascadeMemory.Form.Splits.Closure.Basic
 
 /-!
 # What regrouping keeps of memberships, admission and wires
 
 Regrouping the participants keeps their varying membership: an organization with conditions is a choice, in each
-group, of an organization of that group with conditions (`regroupMembers`).  An admission given by laws, each on some
-coordinates, remains a condition on each group separately if every law stays inside a group (`isBox_regroup`).  A wire
-that equates coordinates in two groups, with at least two values, does not (`wire_not_isBox`): admission and wire are
-still there, since `regroup` is a bijection, but as a relation between the groups.  In `isBox_regroup` the values may
-be `Option (St b)`, so that a law can read who is a member, and a coordinate whose meaning depends on the membership
-of another is a law on both.
+group, of an organization of that group with conditions (`regroupMembers`).  An admission remains a condition on each
+group separately exactly when it splits along the grouping (`isBox_regroup_iff_splits`), that is, by
+`Form.Splits.splits_iff_conj`, when it is a conjunction of conditions each reading one group; laws that each stay
+inside a group are of this kind.  A wire that equates coordinates in two groups, with at least two values, is not
+(`wire_not_isBox`): admission and wire are still there, since `regroup` is a bijection, but as a relation between the
+groups.  The values may be `Option (St b)`, so that a law can read who is a member, and a coordinate whose meaning
+depends on the membership of another is a law on both.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Organization.Sections
 
-open Views.BooleanReadings
+open Views.BooleanReadings Form.Splits
 
 variable {B G : Type} (V : B → Type) (g : B → G)
 
@@ -32,16 +34,23 @@ theorem mem_regroupMembers (x : Σ m : Set B, Asg V m) (k : G) (b : {b // g b = 
   change (pad V x.2 b.1).isSome = true ↔ _
   by_cases h : b.1 ∈ x.1 <;> simp [pad, h]
 
-theorem isBox_regroup {ι : Type} (U : ι → Set B) (C : ∀ i, Set (∀ b : U i, V b))
-    (hU : ∀ i, ∃ k, ∀ b ∈ U i, g b = k) : IsBox (regroup V g '' {x | ∀ i, (fun b : U i => x b) ∈ C i}) := by
-  choose k hk using hU
-  refine ⟨fun k' => {y | ∀ i, ∀ h : k i = k', (fun b : U i => y ⟨b, (hk i b b.2).trans h⟩) ∈ C i}, Set.ext fun y => ⟨?_, ?_⟩⟩
-  · rintro ⟨x, hx, rfl⟩ _ - i rfl
-    exact hx i
+theorem isBox_regroup_iff_splits (C : Set (∀ b, V b)) : IsBox (regroup V g '' C) ↔ Splits g C := by
+  constructor
+  · rintro ⟨A, hA⟩ y hy
+    have h : regroup V g (glue g y) ∈ Set.pi Set.univ A := fun k _ => by
+      have h1 : regroup V g (y k) ∈ Set.pi Set.univ A := hA ▸ ⟨_, hy k, rfl⟩
+      have h2 : regroup V g (glue g y) k = regroup V g (y k) k := by
+        funext ⟨b, hb⟩; subst hb; rfl
+      rw [h2]; exact h1 k trivial
+    rw [← hA] at h
+    obtain ⟨x, hx, he⟩ := h
+    exact (regroup V g).injective he ▸ hx
   · intro h
-    refine ⟨(regroup V g).symm y, fun i => ?_, (regroup V g).apply_symm_apply y⟩
-    have e (b : B) (k' : G) (hb : g b = k') : (regroup V g).symm y b = y k' ⟨b, hb⟩ := by subst hb; rfl
-    simpa only [e _ _ (hk i _ (Subtype.prop _))] using h (k i) trivial i rfl
+    refine ⟨fun k => {z | ∃ x ∈ C, regroup V g x k = z}, Set.ext fun y => ⟨?_, fun hy => ?_⟩⟩
+    · rintro ⟨x, hx, rfl⟩ k _; exact ⟨x, hx, rfl⟩
+    · choose x hx he using fun k => hy k trivial
+      refine ⟨_, h x hx, funext fun k => ?_⟩
+      rw [← he k]; funext ⟨b, hb⟩; subst hb; rfl
 
 theorem wire_not_isBox {X : Type} [Nontrivial X] {b b' : B} (h : g b ≠ g b') :
     ¬ IsBox (regroup (fun _ => X) g '' {x | x b = x b'}) := by

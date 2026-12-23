@@ -147,7 +147,9 @@ theorem rest_add (i : ι) (w v : ι → ℕ) (n : ℕ) (e : E) :
     P.rest i (w + n • v) e = P.rest i w e + n * P.load i v e := by
   simp [rest, load, Finset.sum_add_distrib, Finset.mul_sum, add_assoc]
 
-/-- **When there are infinitely many cut points.**  The conditions on `v` are the ones on `w` without the fixed costs. -/
+/-- **When there are infinitely many cut points.**  `e` and `f` are cheapest of their kinds at `w`, and also along `v`
+when fixed costs are left out; at `w` one of them has an answer of its own, and along `v` the cost of `f` grows faster
+than that of `e`. -/
 theorem cuts_infinite_iff [Finite E] [Finite ι] (i : ι) :
     (P.cuts i).Infinite ↔ ∃ w v e f, P.Cheapest i (P.rest i w) e f ∧
       (P.OnlyWith i (P.rest i w) e f ∨ P.OnlyWithout i (P.rest i w) e f) ∧

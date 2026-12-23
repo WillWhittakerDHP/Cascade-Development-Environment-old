@@ -19,24 +19,23 @@ set_option autoImplicit false
 
 namespace Cascade.Observation.Recovery
 
-open Finset
+open Finset Topology
 
-theorem cramer_rao {Ω : Type*} [Fintype Ω] {p : ℝ → Ω → ℝ} {p' : Ω → ℝ} {θ τ : ℝ} (h0 : ∀ θ ω, 0 ≤ p θ ω)
-    (h1 : ∀ θ, ∑ ω, p θ ω = 1) (hp : ∀ ω, HasDerivAt (fun θ => p θ ω) (p' ω) θ) (T : Ω → ℝ)
+theorem cramer_rao {Ω : Type*} [Fintype Ω] {p : ℝ → Ω → ℝ} {p' : Ω → ℝ} {θ τ : ℝ}
+    (h0 : ∀ᶠ θ' in 𝓝 θ, ∀ ω, 0 ≤ p θ' ω) (h1 : ∀ᶠ θ' in 𝓝 θ, ∑ ω, p θ' ω = 1)
+    (hp : ∀ ω, HasDerivAt (fun θ => p θ ω) (p' ω) θ) (T : Ω → ℝ)
     (hT : HasDerivAt (fun θ => ∑ ω, p θ ω * T ω) τ θ) (m : ℝ) :
     τ ^ 2 ≤ (∑ ω, p θ ω * (T ω - m) ^ 2) * ∑ ω, p' ω ^ 2 / p θ ω := by
   have hz : ∀ ω, p θ ω = 0 → p' ω = 0 := fun ω h =>
-    IsLocalMin.hasDerivAt_eq_zero (Filter.Eventually.of_forall fun θ' => h.trans_le (h0 θ' ω)) (hp ω)
-  have hs : ∑ ω, p' ω = 0 := by
-    have := HasDerivAt.fun_sum (u := univ) fun ω _ => hp ω
-    simp only [h1] at this
-    exact this.unique (hasDerivAt_const θ 1)
+    IsLocalMin.hasDerivAt_eq_zero (h0.mono fun θ' h' => h.trans_le (h' ω)) (hp ω)
+  have hs : ∑ ω, p' ω = 0 :=
+    (HasDerivAt.fun_sum (u := univ) fun ω _ => hp ω).unique ((hasDerivAt_const θ 1).congr_of_eventuallyEq h1)
   have hτ : τ = ∑ ω, p' ω * (T ω - m) := by
     rw [hT.unique (HasDerivAt.fun_sum fun ω _ => (hp ω).mul_const (T ω))]
     simp [mul_sub, sum_sub_distrib, ← sum_mul, hs]
   rw [hτ]
-  refine sum_sq_le_sum_mul_sum_of_sq_eq_mul _ (fun ω _ => mul_nonneg (h0 θ ω) (sq_nonneg _))
-    (fun ω _ => div_nonneg (sq_nonneg _) (h0 θ ω)) fun ω _ => ?_
+  refine sum_sq_le_sum_mul_sum_of_sq_eq_mul _ (fun ω _ => mul_nonneg (h0.self_of_nhds ω) (sq_nonneg _))
+    (fun ω _ => div_nonneg (sq_nonneg _) (h0.self_of_nhds ω)) fun ω _ => ?_
   by_cases h : p θ ω = 0
   · simp [h, hz ω h]
   · field_simp
