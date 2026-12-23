@@ -15,6 +15,7 @@ on:
       - 'CascadeServer/gateway/cascade_gateway/research.py'
       - 'CascadeServer/gateway/requirements.txt'
       - 'CascadeServer/research/cascade_research_service.py'
+      - 'CascadeServer/research/atlas_archive.py'
       - 'CascadeServer/tests/maintained_test.py'
       - 'CascadeMemory/consolidation/index/**'
       - 'CascadeServer/gateway/cascade_gateway/consolidation.py'

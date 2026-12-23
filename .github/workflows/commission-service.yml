@@ -1,0 +1,25 @@
+name: Commission service
+# The research service's commission records, in throwaway roots, when that service or its tests change: identities and
+# bindings, lifecycle, participants, preservation, reviews of declarations, the store's move, and serving without cards.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'CascadeServer/research/**'
+      - '.github/workflows/commission-service.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Commission service
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -I -c "import yaml" 2>/dev/null || sudo apt-get -y -qq install python3-yaml
+          for test in binding commissions participants preservation declaration_reviews commissions_migration removal; do
+            echo "== $test"; python3 -B "CascadeServer/research/${test}_test.py"
+          done

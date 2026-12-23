@@ -409,6 +409,78 @@ async def to_slash(r: Request):
     return Response(status_code=308, headers={"Location": r.url.path + "/"})
 
 
+# ------------------------------------------------------------------------------------------- the static archive
+# The card atlas from files alone (research/atlas_archive.py makes them, deploy step 75 installs them): the same
+# addresses and the same fields, for the editions kept, with no build and no research service. Release 2 of CE-40.6
+# puts ARCHIVE_ROUTES in the place of the card routes in ROUTES; until then nothing serves them.
+ARCHIVE = C.ROOT / "shared/atlas-archive"
+
+
+def _archived(at=None):
+    """(the archive's list, the full commit of the edition `at` names; the frozen one by default)."""
+    doc = json.loads((ARCHIVE / "ARCHIVE.json").read_text(encoding="utf-8"))
+    at = (at or doc["head"]).lower()
+    if not HEX.fullmatch(at):
+        raise C.GatewayError("an edition is named by its memory commit (7-40 hex digits)")
+    hits = [e["commit"] for e in doc["editions"] if e["commit"].startswith(at)]
+    if len(hits) != 1:
+        raise C.NotFound(f"no archived edition {at[:40]}; the cards as they were frozen: {public_url('e/' + doc['head'] + '/')}")
+    return doc, hits[0]
+
+
+async def old_home(r: Request):
+    return Response(status_code=302, headers={"Location": LEAN, "Cache-Control": "no-store"})
+
+
+async def old_page(r: Request):
+    doc, commit = _archived(r.path_params["commit"])
+    config = {"mode": "edition", "edition": commit, "base": "/atlas/", "url": public_url(), "source": source_info(doc["page_commit"])}
+    return HTMLResponse(_inject((ARCHIVE / "page.html").read_text(encoding="utf-8"), config),
+                        headers={"Cache-Control": "no-store", "Content-Security-Policy": "frame-ancestors 'none'"})
+
+
+async def old_data(r: Request):
+    at = r.path_params.get("commit")
+    commit = _archived(at)[1]
+    raw = await asyncio.to_thread((ARCHIVE / "editions" / f"{commit}.json").read_bytes)
+    return _data_response(commit, raw, {"X-Atlas-Head": commit} if at is None else
+                          {"X-Atlas-Resolved": commit} if len(at) < 40 else None)
+
+
+async def old_citations(r: Request):
+    commit = r.path_params["commit"]
+    if len(commit) != 40:
+        raise C.GatewayError("a full memory commit is required")
+    commit = _archived(commit)[1]
+    return _data_response(commit, (ARCHIVE / "citations" / f"{commit}.json").read_bytes())
+
+
+async def old_card(r: Request):
+    commit, rid = _archived(r.query_params.get("at"))[1], r.query_params.get("id")
+    index = json.loads(await asyncio.to_thread((ARCHIVE / "index" / f"{commit}.json").read_bytes))
+    if rid not in index:
+        raise C.NotFound(f"no card {str(rid)[:80]!r} at {commit[:12]}")
+    card = json.loads((ARCHIVE / "cards" / f"{index[rid]}.json").read_bytes())
+    return JSONResponse({"commit": commit, **card}, headers={"Cache-Control": "private, max-age=300"})
+
+
+async def old_editions(r: Request):
+    doc = _archived()[0]
+    return JSONResponse({"editions": doc["editions"], "head": doc["head"]}, headers={"Cache-Control": "no-store"})
+
+
+async def old_changes(r: Request):
+    return JSONResponse({"ok": False, "error": "The cards are history: their changes are no longer listed."}, 410)
+
+
+ARCHIVE_ROUTES = [Route("/atlas/", gated(old_home)), Route("/atlas/e/{commit}", to_slash),
+                  Route("/atlas/e/{commit}/", gated(old_page)), Route("/atlas/data/latest", gated(old_data)),
+                  Route("/atlas/data/{commit}.json", gated(old_data)),
+                  Route("/atlas/data/{commit}/citations.json", gated(old_citations)),
+                  Route("/atlas/api/card", gated(old_card)), Route("/atlas/api/editions", gated(old_editions)),
+                  Route("/atlas/api/changes", gated(old_changes))]
+
+
 ROUTES = [Route("/atlas", to_slash), Route("/atlas/", gated(page_latest)),
           Route("/atlas/lean", to_slash), Route("/atlas/lean/", gated(lean_page)),
           Route("/atlas/lean/e/{commit}", to_slash), Route("/atlas/lean/e/{commit}/", gated(lean_page)),

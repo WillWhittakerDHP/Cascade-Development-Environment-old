@@ -289,6 +289,35 @@ m.git("commit", "-qam", "link the isolated card")
     check(r["cards"]["CascadeMemory.Stove.Heat"] == {"Cascade.Stove.heats": 2}, "adopted and research are told apart", r)
     r = client.get("/atlas/lean/api/editions").json()
     check(r["head"] == REVN and len(r["editions"]) == 1, "the kept editions are listed", r)
+
+    # --- the card atlas as files (CE-40.6): the same addresses and answers, with no research service ------------------
+    (T / "research/cards-frozen").write_text(json.dumps({"at": "2026-12-22T00:00:00Z", "head": c2, "tag": None}))
+    (T / "old-page.html").write_text(STUB)
+    tool = [sys.executable, "-B", str(REPO / "CascadeServer/research/atlas_archive.py")]
+    b = subprocess.run([*tool, "build", str(AT.ARCHIVE), "--page", str(T / "old-page.html"), "--page-commit", "7" * 40], env=renv, capture_output=True, text=True)
+    m = subprocess.run([*tool, "compare", str(AT.ARCHIVE), "--socket", str(T / "research.sock")], capture_output=True, text=True)
+    check(b.returncode == 0 and m.returncode == 0, "the archive is built and holds what the service answers", b.stderr[-300:] + m.stdout[-300:] + m.stderr[-300:])
+    from starlette.applications import Starlette  # noqa: E402
+    old = TestClient(Starlette(routes=AT.ARCHIVE_ROUTES), base_url=f"https://{HOST}")
+    paths = ["/atlas/data/latest", f"/atlas/data/{c1}.json", f"/atlas/data/{c1[:10]}.json", f"/atlas/data/{c2}/citations.json",
+             f"/atlas/data/{c1[:10]}/citations.json", "/atlas/data/zzzz.json", "/atlas/api/editions", "/atlas/api/card?id=nothing"]
+    paths += [f"/atlas/api/card?id={x['id']}&at={at}" for at in (c1, c2) for x in E["cards"][:5]]
+    live = {x: client.get(x) for x in paths}
+    research.terminate(); research.wait()
+    kept = {x: old.get(x) for x in paths}
+    same = lambda x: kept[x].status_code == live[x].status_code and (live[x].status_code != 200 or kept[x].json() == live[x].json()  # noqa: E731
+                                                                      and kept[x].headers["cache-control"] == live[x].headers["cache-control"])
+    check(all(map(same, paths)), "every address answers from the files as it did live", [(x, live[x].status_code, live[x].text[:80], kept[x].status_code, kept[x].text[:80]) for x in paths if not same(x)])
+    r = old.get(f"/atlas/e/{c1}/")
+    check(r.status_code == 200 and f'"edition": "{c1}"' in r.text and "Historical:" in r.text, "an edition's page opens, and says it is history", r.text[:300])
+    r = old.get("/atlas/", follow_redirects=False)
+    check(r.status_code == 302 and r.headers["location"] == "/atlas/lean/", "the bare address leads to the corpus")
+    r = old.get(f"/atlas/data/{'0' * 40}.json")
+    check(r.status_code == 404 and f"/atlas/e/{c2}/" in r.text, "an edition not kept is refused, with the frozen one's address", r.text)
+    check(old.get("/atlas/api/changes?focus=x").status_code == 410 and
+          TestClient(Starlette(routes=AT.ARCHIVE_ROUTES), base_url="https://elsewhere.test").get("/atlas/data/latest").status_code == 404,
+          "changes are gone, and only the lessons host serves any of it")
+    check(not [x for x in AT.ARCHIVE_ROUTES if x in AT.ROUTES and x.endpoint is not AT.to_slash], "none of it is switched on yet")
 finally:
     research.terminate(); lessons.terminate()
 print(f"{P} passed, {F} failed")
