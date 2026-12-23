@@ -37,7 +37,7 @@ class Tree(unittest.TestCase):
         self.addCleanup(d.cleanup)
         self.root = Path(d.name)
         for name, text in {
-            "README.md": "[guide](GUIDANCE/A.md#one-heading) and [server](https://example.com/x)",
+            "README.md": "[guide](GUIDANCE/A.md#one-heading) and [server](https://api.cascadelab.dev/x)",
             "CLAUDE.md": "Start with `README.md`.", "AGENTS.md": "x",
             "GUIDANCE/A.md": "# One heading\n\nUse `lab_status`. Ask cascade-critic.",
             ".claude/agents/cascade-critic.md": "---\ntools: Read, mcp__Cascade_Lab__bank_draw\n---\nSee `../specialists/B.md`.",
@@ -100,10 +100,52 @@ class Tree(unittest.TestCase):
         self.assertTrue(self.problems("See `CascadeServer/proposals/P.md`."))
 
     def test_other_branch(self):
-        self.refused(f"[a]({BLOB}blob/atlas/README.md)", "another branch")
+        self.refused(f"[a]({BLOB}blob/atlas/README.md)", "what its main holds")
 
-    def test_past_commit(self):
-        self.refused(f"[a]({BLOB}commit/abc123)", "commit")
+    def test_past_work_however_it_is_addressed(self):
+        for where in ("pull/7", "issues/7", "issues", "commit/abc1234", "commits/main", "compare/a...b", "wiki", "discussions/7", "actions/runs/7",
+                      "releases", "blob/8af7a75c/README.md", "tree/v1/GUIDANCE", "raw/refs/heads/x/README.md", "blame/main/README.md",
+                      "anything-new/7", "?q=route"):
+            at = BLOB + where
+            for text in (f"[a]({at})", f"<{at}>", f"see {at}.", f"[a][1]\n\n[1]: {at}", f"[1]: <{at}> 'said'", f'<a href="{at}">a</a>', f"<a href={at}>a</a>",
+                         at.removeprefix("https://"), f"`{at}`", at.replace("/", "%2F") if "?" not in at else at, at.replace(":", "&#58;").upper()):
+                with self.subTest(text=text):
+                    self.refused(text, "what its main holds")
+                    self.setUp()
+        for at in ("https://raw.githubusercontent.com/WillWhittakerDHP/Cascade/abc1234/README.md", "https://api.github.com/repos/WillWhittakerDHP/Cascade/pulls",
+                   "git@github.com:WillWhittakerDHP/Cascade.wiki.git", "WillWhittakerDHP/Cascade/pull/7"):
+            with self.subTest(at=at):
+                self.assertIn("what its main holds", self.problems(at)[0])
+                self.setUp()
+
+    def test_past_work_by_number_or_command(self):
+        for text in ("See #712.", "WillWhittakerDHP/Cascade#712", "pull request 712 has it", "PR 712", "Run `gh pr view`.", "`git log -p`", "git -C x show abc",
+                     "`git diff HEAD~3`", "at commit `8af7a75c`", "git fetch origin ce40-prose"):
+            with self.subTest(text=text):
+                self.assertIn("leads to past work", " ".join(self.problems(text)))
+                self.setUp()
+
+    def test_another_site(self):
+        for at in ("https://tinyurl.com/x", "[a](//gist.github.com/x)", "<https://claude.ai/share/x>"):
+            with self.subTest(at=at):
+                self.refused(at, "no page leads to")
+                self.setUp()
+
+    def test_front_pages_and_other_sites_pass(self):
+        self.assertEqual(self.problems("https://github.com/WillWhittakerDHP/Cascade#releases, https://github.com/leanprover/lean4/pull/7, "
+                                       f"{BLOB}tree/main/GUIDANCE, [a](A.md#one-heading), `git status`, git diff"), [])
+
+    def test_what_a_tool_or_the_gateway_says(self):
+        self.put("CascadeServer/gateway/cascade_gateway/say.py", f'NEXT = "read {BLOB}pull/7"\n')
+        self.assertEqual(len(G.check(self.root)[1]), 1, G.check(self.root)[1])
+        self.put("CascadeServer/gateway/cascade_gateway/say.py", '@mcp.tool()\ndef lab_other():\n    """Read #712 first."""\n')
+        self.assertEqual(len(G.check(self.root)[1]), 1, G.check(self.root)[1])
+
+    def test_reference_and_html_links_are_followed(self):
+        for text in ("[a][1]\n\n[1]: Gone.md", '<a class="x" href="Gone.md">a</a>', "[a](Gone.md 'said')"):
+            with self.subTest(text=text):
+                self.refused(text, "does not exist")
+                self.setUp()
 
     def test_main_is_followed(self):
         self.put("GUIDANCE/C.md", "x")

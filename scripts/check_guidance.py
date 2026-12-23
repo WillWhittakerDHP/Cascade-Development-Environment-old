@@ -8,15 +8,20 @@ backquotes, and names of agents and skills. It fails when
 
   * a reachable page isn't in GUIDANCE/reachable.json, or the register lists a page that isn't reached;
   * a link or a named page doesn't exist, or a link's anchor doesn't;
-  * a link leads to another branch, a commit, an engineering plan or decision page, or a removed directory, or a page names one;
+  * a link leads to an engineering plan or decision page, or a removed directory, or a page names one;
+  * a page, or a text of the gateway or of a hook, holds the address of anything in Cascade's repositories but the front
+    page and what `main` now holds, however the address is written;
+  * a page leads to a site that isn't in SITES;
+  * a page or a tool's description names an issue or a pull request by number, or a command that reads Git's past;
   * a page or an agent's tool list names a tool the server doesn't register;
   * a call written out, `tool(argument=…)`, gives an argument the tool doesn't have. The server refuses such a call. This
     also reads the engineering pages, the session hooks and the text the gateway itself sends.
 
 BOUNDARY pages belong to engineering. They are listed and must exist, but their own text and links aren't checked.
 """
-import ast, json, posixpath, re, sys
+import ast, html, json, posixpath, re, sys
 from pathlib import Path
+from urllib.parse import unquote
 
 REGISTER = "GUIDANCE/reachable.json"
 GATEWAY = "CascadeServer/gateway/cascade_gateway"
@@ -24,8 +29,15 @@ ENTRY = ("README.md", "CLAUDE.md", "AGENTS.md")
 BOUNDARY = {"ENGINEERING.md", "CascadeServer/OPERATIONS.md", "CascadeServer/RECOVERY.md"}
 CLOSED = ("RESEARCH/", "COMMISSIONS/", "RECOVERIES/", "CascadeServer/proposals/", "CascadeServer/research/")
 CLOSED_NAME = re.compile(r"(^|/)(DECISIONS?|DESIGN)[^/]*\.md$")
-REPOSITORY = re.compile(r"https?://(?:github\.com|raw\.githubusercontent\.com)/WillWhittakerDHP/"
-                        r"(Cascade(?:-[\w-]+)?)(/[^#?]*)?", re.I)
+# Any host, with or without a scheme: github.com, raw., api., codeload., a mirror.
+REPOSITORY = re.compile(r"(?:([\w.-]+\.[a-z]+)[/:](?:repos/)?)?\bWillWhittakerDHP/([\w.-]*[\w-])(/[^\s#?<>()\[\]\"'`]*)?([#?][^\s<>()\[\]\"'`]*)?", re.I)
+BY_NUMBER = re.compile(r"(?<![\w&/#])(?:[\w.-]+/[\w.-]+)?#\d+\b(?!-)|\b(?:issues?|pull requests?|PRs?)\s+(?:no\.?\s*)?\d+\b"
+                       r"|\bgh\s+(?:pr|issue|search|api)\b", re.I)
+SITE = re.compile(r"(?:https?:)?//([\w-]+(?:\.[\w-]+)+)", re.I)
+# The sites a page may lead to. A new one is a change to this file.
+SITES = {"github.com", "api.cascadelab.dev", "code.claude.com"}
+PAST = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:log|show|blame|reflog|whatchanged|rev-list|cat-file|ls-remote|fetch|clone|archive|checkout|switch|restore)\b|\b(?:HEAD|main|master)[~^@]"
+                  r"|\b(?:commit|revision)\s+`?[0-9a-f]{7,40}\b", re.I)
 HERE = "cascade-development-environment"
 # Still registered in the gateway, or only just gone; no instruction may name them.
 REMOVED = {"return_file", "return_mark", "handoff_post", "commission_transcript", "commission_preservation",
@@ -39,13 +51,19 @@ FIELDS = {"participant_id",
 # Pages of a Cascade release, which aren't in this repository.
 RELEASE = "NATIVE/"
 MENTION = re.compile(r"research/book-iii|(?<![\w/-])(?:RESEARCH|COMMISSIONS|RECOVERIES|proposals)/")
-LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
+LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)|^ {0,3}\[[^\]\n]+\]:\s*<?([^\s>]+)"
+                  r"|<[a-z][^>]*?\b(?:href|src)\s*=\s*[\"']?([^\s\"'>]+)", re.M | re.I)
 NAMED_PAGE = re.compile(r"`([\w.][\w./-]*\.md)`")
 SNAKE = re.compile(r"(?<![\w./-])(?:mcp__Cascade_[A-Za-z]+__)?([a-z]+(?:_[a-z]+)+)\b(?![./]\w)")
 
 
 def registered(root):
     """{name: its arguments} of the functions the gateway decorates with `….tool(…)`."""
+    return {name: arguments for name, (arguments, _) in described(root).items()}
+
+
+def described(root):
+    """{name: (its arguments, what its description says)} of the same functions."""
     names = {}
     for p in sorted((root / GATEWAY).glob("*.py")):
         for node in ast.walk(ast.parse(p.read_text())):
@@ -56,7 +74,9 @@ def registered(root):
                         given = [k.value.value for k in getattr(d, "keywords", [])
                                  if k.arg == "name" and isinstance(k.value, ast.Constant)]
                         a = node.args
-                        names[given[0] if given else node.name] = {x.arg for x in (*a.posonlyargs, *a.args, *a.kwonlyargs)}
+                        told = [n.value for n in ast.walk(d) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+                        names[given[0] if given else node.name] = ({x.arg for x in (*a.posonlyargs, *a.args, *a.kwonlyargs)},
+                                                                  "\n".join([ast.get_docstring(node) or "", *told]))
     return names
 
 
@@ -106,22 +126,24 @@ def closed(path):
     return (path + "/").startswith(CLOSED) or bool(CLOSED_NAME.search(path))
 
 
-def outside(url):
-    """Why a GitHub link to one of Cascade's repositories may not be followed, or None; and the local path it names."""
-    m = REPOSITORY.match(url)
-    if not m:
-        return None, None
-    rest = (m[2] or "").strip("/").split("/")
-    if "raw.githubusercontent" in url:
-        rest = ["blob"] + rest
-    if rest[0] in ("commit", "commits", "compare"):
-        return "leads to a commit", None
-    if rest[0] in ("blob", "tree", "raw", "blame") and len(rest) > 1:
-        if rest[1] != "main":
-            return f"leads to another branch or a past commit ({rest[1]})", None
-        if m[1].lower() == HERE:
-            return None, "/".join(rest[2:]) or None
-    return None, None
+def addresses(text):
+    """[(address, why it may not stand or None, the page of this repository it names or None)]"""
+    out = []
+    for m in REPOSITORY.finditer(unquote(html.unescape(text))):
+        rest = [x for x in (m[3] or "").rstrip(".,;:").split("/") if x]
+        if (m[1] or "").lower().startswith("raw."):
+            rest = ["blob", *rest]
+        now = ".wiki" not in m[2] and (not rest or rest[0] in ("blob", "tree", "raw") and rest[1:2] in ([], ["main"])) and not (m[4] or "").startswith("?")
+        out.append((m[0], None if now else "is neither the front page of a repository nor what its main holds",
+                    "/".join(rest[2:]) if now and m[2].lower() == HERE and len(rest) > 2 else None))
+    return out
+
+
+def past(text):
+    """What in `text` sends its reader to Cascade's past: addresses, numbers of issues and pull requests, Git's history."""
+    return [f"{a} {why}" for a, why, _ in addresses(text) if why] + \
+           [f"`{m[0]}` leads to past work" for x in (BY_NUMBER, PAST) for m in x.finditer(text)] + \
+           [f"{m[0]} is a site no page leads to (SITES)" for m in SITE.finditer(unquote(html.unescape(text))) if m[1].lower() not in SITES]
 
 
 def frontmatter_tools(text):
@@ -182,13 +204,12 @@ def walk(root):
             continue
         text = texts.setdefault(page, (root / page).read_text())
         here = posixpath.dirname(page)
-        for link in LINK.findall(text):
-            if re.match(r"[a-z][a-z+.-]*:", link, re.I):
-                why, local = outside(link)
-                if why:
-                    problems.append(f"{page}: {link} {why}")
-                elif local:
-                    add(local, page)
+        problems += [f"{page}: {x}" for x in past(text)]
+        for _, _, local in addresses(text):
+            if local:
+                add(local, page)
+        for link in ("".join(x) for x in LINK.findall(text)):
+            if re.match(r"[a-z][a-z+.-]*:|//", link, re.I):
                 continue
             path, _, anchor = link.partition("#")
             add(posixpath.join(here, path) if path else page, page, anchor)
@@ -208,7 +229,10 @@ def walk(root):
             problems.append(f"{page}: names the tool {t}, which the server doesn't have")
     code = [p for p in (*root.glob(".claude/hooks/*.py"), *root.glob(GATEWAY + "/*.py"))]
     for page, text in [(p, (root / p).read_text()) for p in sorted(reached)] + [(p.relative_to(root).as_posix(), said(p)) for p in sorted(code)]:
+        if page not in reached:
+            problems += [f"{page}: {a} {why}" for a, why, _ in addresses(text) if why]
         problems += [f"{page}: {t}({a}=…), and {t} takes no `{a}`" for t, a in wrong_arguments(text, tools)]
+    problems += [f"the description of {t}: {x}" for t, (_, says) in described(root).items() for x in past(says)]
     return reached, list(dict.fromkeys(problems))
 
 
