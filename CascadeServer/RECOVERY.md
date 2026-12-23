@@ -74,8 +74,11 @@ archive when the newest one did not arrive complete.
 
 Step 76 (`76-present-stores.sh`, after 60, 66 and 70, before 77) takes free text out of the gateway's records and logs and the
 Library's sources, cards and question records, and cuts live research workspaces to their own commits. It seals the
-originals first as the backup kind `before-present`, once, read back and pushed; the monthly drill checks them. Each time it is
-deployed it counts what there is to take out of the records, and ends there when that is nothing. After either store is
+originals first as the backup kind `before-present`, read back and pushed: a further archive each time it has something to take
+out, all kept on the server and the newest few off it. The monthly drill checks every one. Each time it is deployed it counts three
+things: what there is to take out of the records, the copies of the foundation an earlier Lab made in a workspace's home, and the
+live research workspaces, not of an engineering (`CE-`) commission, that stand on a commit of `main` investigators are not
+served. It ends there when there are none. After either store is
 restored from an archive, run it: `apply.sh COMMIT 76`. The
 gateway and the Library are stopped from before the seal until the end, so nothing written in between is missed. A trap
 starts them again, and a transient unit (`cascade-present-stores-guard-<pid>`) does so if the step is killed.
@@ -108,7 +111,7 @@ when the gateway starts. A job that was running when the gateway stopped is wait
 
 To go back: stop
 `cascade-gateway` and `cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over
-`/srv/cascade-library` from the archive (records made since would be lost: copy single files instead), start both, and leave step 76 out of deploys while the
+`/srv/cascade-library` from the archive sealed before the run you undo (records made since would be lost: copy single files instead), start both, and leave step 76 out of deploys while the
 earlier texts are to stay. What was cut from a workspace is in two places. Commits of `main`
 and of branches in the server's mirror come back with `git fetch --unshallow` (if that stops at a line with `unshallow <commit>`, with `shallow` moved aside and
 `--refetch`, as above). Commits that only a reflog or an older

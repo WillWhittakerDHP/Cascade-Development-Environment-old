@@ -26,9 +26,10 @@
 #                            from its own archive before it counts, pushed, and found on the backup repository. Like
 #                            `inherited` it is for disaster recovery alone and is not made again, so no age limit applies.
 #   cascade-backup offsite-has KIND   is KIND's newest archive on the backup repository now (asked of it)?
-#   cascade-backup seal-before-present   once: the gateway's records and logs and the Library's records as they were
-#                            before deploy step 76 took free text out of them, sealed as the kind `before-present`, read
-#                            back from its own archive before it counts, and pushed.
+#   cascade-backup seal-before-present   the gateway's records and logs and the Library's records as they stand
+#                            before deploy step 76 takes free text out of them, sealed as the kind `before-present`, read
+#                            back from its own archive before it counts, and pushed. A further archive each time the step
+#                            has something to take out; none is ever deleted here.
 #   cascade-backup inventory measured storage of every data root, classified by how each part comes back (sealed,
 #                            GitHub, rebuilt by deploy, or NOT covered); /var/lib/cascade-backup/INVENTORY.json. The
 #                            drill runs it and puts it in DRILL.json (CASCADE_BACKUP_INVENTORY=0 skips it).
@@ -238,14 +239,15 @@ whole() {  # whole FROM TO [TAR OPTION…] -- NAME…: a copy during which nothi
 seal_before_present() {
   local t f lib=${CASCADE_LIBRARY_ROOT:-/srv/cascade-library}
   ensure_repo
-  if f=$(latest before-present) && [ -n "$f" ]; then
-    log "before-present: already sealed, $(basename "$f")"
+  t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in/state" "$t/in/library" "$t/out"
+  whole "$ROOT/state" "$t/in/state" --exclude=gateway/git --exclude=gateway/test-history -- gateway usage jobs || exit 1
+  whole "$lib" "$t/in/library" -- records requests || exit 1
+  (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
+  f=$(latest before-present) || true
+  if [ -n "$f" ] && $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -xOf - ./MANIFEST | cmp -s - "$t/in/MANIFEST"; then
+    log "before-present: sealed already as they stand, $(basename "$f")"
     if [ -n "${CASCADE_BACKUP_REPO:-}" ] && offsite_has before-present "$f"; then log "before-present: already off-server"; return 0; fi
   else
-    t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in/state" "$t/in/library" "$t/out"
-    whole "$ROOT/state" "$t/in/state" --exclude=gateway/git --exclude=gateway/test-history -- gateway usage jobs || exit 1
-    whole "$lib" "$t/in/library" -- records requests || exit 1
-    (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
     f=$(seal "$t/in" .before-present-unverified)
     $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/out" -xf -
     if ! cmp -s "$t/in/MANIFEST" "$t/out/MANIFEST" || ! (cd "$t/out" && sha256sum -c --status --strict MANIFEST); then
@@ -658,11 +660,17 @@ drill() {
     fi
   done
 
-  # The live stores as they were before step 76, sealed once: every file as its manifest says, however old.
+  # The live stores as they were before each run of step 76: every file of every archive as its manifest says, however old.
   if [ -d "$REPO_DIR/before-present" ]; then
-    if f=$(open_ before-present) && [ -s "$D/before-present/MANIFEST" ] && (cd "$D/before-present" && sha256sum -c --status --strict MANIFEST); then
-      note before-present ok "$(basename "$f"), sealed once; $(wc -l < "$D/before-present/MANIFEST") files as recorded"
-    else note before-present FAIL "no archive, or it does not decrypt, or a file is not as recorded"; fi
+    n=0; out=""
+    for f in "$REPO_DIR"/before-present/*.age; do
+      rm -rf "$D/before-present"; install -d "$D/before-present"
+      if [ -e "$f" ] && $AGE -d "${IDS[@]}" "$f" 2>/dev/null | zstd -dq 2>/dev/null | tar -C "$D/before-present" -xf - 2>/dev/null \
+         && [ -s "$D/before-present/MANIFEST" ] && (cd "$D/before-present" && sha256sum -c --status --strict MANIFEST); then n=$((n + 1))
+      else out="$out $(basename "$f")"; fi
+    done
+    if [ -z "$out" ]; then note before-present ok "$n archives, their files as recorded"
+    else note before-present FAIL "no archive, or it does not decrypt, or a file is not as recorded:$out"; fi
   fi
 
   # Library: the registry and restricted texts unpack, with records inside.
