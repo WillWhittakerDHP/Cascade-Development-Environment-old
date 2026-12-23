@@ -988,8 +988,8 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
     name. One question at a time: `name`, a declaration (or its last components): its copies, the families of equal
     and proved-equivalent declarations it belongs to, where each stands and its survivor, or the survivor of a deleted
     name; callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
-    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families not
-    yet settled, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
+    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families
+    the finder reports, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
     Every answer names its revision and build. A name it does not hold may be unpublished, not compiled or newer than
     the index: that is not evidence that the mathematics is new."""
     asked = [x for x in (name, files, family, residuals, coverage) if x]
@@ -1822,12 +1822,12 @@ async def residual_questions(commission: str, participant_id: str = "lead", key:
 @mcp.tool()
 async def question_answer(commission: str, participant_id: str, key: str, response: str, disposition: str,
                           refer: str | None = None) -> dict:
-    """Settle a residual question you were sent for, once its answer is in the Lean or known to need none. key: Q-….
+    """Answer a residual question you were sent for, before you finish and whether or not it is settled. key: Q-….
     response: "deterministic remedy" (an operation settles it), "judgment-dependent" (it took a mathematical judgment),
     "premise disputed" (what it rests on is not so) or "question reframed" (another question was the right one).
-    disposition: open, settled or inapplicable. refer: another specialist (lexicographer, formalizer, critic,
-    architect, migration-assistant) when the question is not yours. Only the participant issued for the question
-    answers it."""
+    disposition: settled, inapplicable, or open when it is not settled. refer: another specialist (lexicographer,
+    formalizer, critic, architect, migration-assistant) when the question is not yours. Only the participant issued
+    for the question answers it."""
     b = await bound(commission, participant_id, "question_answer")
     return await asyncio.to_thread(Q.answer, b["commission"], b["participant_id"], key, response, disposition, refer)
 

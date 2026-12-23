@@ -208,6 +208,8 @@ async def main():
         key, = A.Q.raise_({"key": f"walk-{role}", "questions": [q]}, role, commission="B9-A02")
         packet = await do(f"the lead reads a question for the {role}", "residual_questions", key=key, **sent)
         told = {t for t in re.findall(r"[a-z]\w*", packet["dispatch"]["tell_it"]) if t in tools}
+        ok("settled or not" in packet["dispatch"]["tell_it"] and not re.search(r"(?i)\b(when|once|if)\b[^.;)]*\bis settled", packet["dispatch"]["tell_it"] + A.question_answer.__doc__),
+           f"{role}: it is told to answer an unsettled question too", packet["dispatch"]["tell_it"])
         has = G.frontmatter_tools((REPO / f".claude/agents/cascade-{role}.md").read_text())
         ok(told and told <= has, f"{role}: its list has every tool the packet tells it to call", told - has)
         them = {"commission": "B9-A02", "participant_id": (await do(f"the lead issues the {role} for it", "participant_issue", commission="B9-A02", role=role, purpose=key))["participant_id"]}

@@ -152,12 +152,10 @@ def shard(rows, prefix, out, wrap):
 
 
 def for_readers(row, declared):
-    """What the index says of a family from its row of the account. A ledger entry that keeps a family apart is the
-    merge engine's input: a reader is given the family as not consolidated and, where a declaration of the population
-    separates its members, that declaration's name."""
-    status, by = row.get("status"), row.get("separated_by")
-    return {"standing": {"status": "not consolidated" if status == "justified-difference" else status},
-            **({"separated_by": by} if by in declared else {})}
+    """What the index says of a family from its row of the account: where it stands and, where a declaration of the
+    population separates its members, that declaration's name."""
+    by = row.get("separated_by")
+    return {"standing": {"status": row.get("status")}, **({"separated_by": by} if by in declared else {})}
 
 
 def build(a):
@@ -449,9 +447,9 @@ def report(meta, fams):
               + (f" Excluded as declared history and not compared: {r['excluded_history']} file(s) (`excluded` above)."
                  if r.get("excluded_history") else ""),
               f"- Supported merges remaining: {r.get('supported_merges_remaining')}; families it could not carry out "
-              f"or that wait on a decision: {r.get('families_blocked')}.",
+              f"or that wait on the foundation: {r.get('families_blocked')}.",
               "- Only `clean` is a pass. `incomplete` means files that do not compile or were not read, `blocked` "
-              "means families the engine cannot merge and no ledger has settled; "
+              "means families the engine cannot merge; "
               "`CascadeMemory/consolidation/consolidate.py status` in the workspace gives the detail."]
     L += ["", "## Limits", ""] + [f"- {x}" for x in meta["limits"]]
     return "\n".join(L) + "\n"

@@ -281,7 +281,7 @@ class Plan:
         self.groups = {k: v for k, v in groups.items() if len(v) > 1}
         self.skipped = collections.Counter()
         self.judgment = []
-        kept = HERE / "ledger" / "kept.json"             # names a hand ledger keeps as a justified difference
+        kept = HERE / "ledger" / "kept.json"             # names the engine does not merge
         self.kept = (set(forward(e["name"] for e in json.loads(kept.read_text())["kept"]).values())
                      if kept.exists() else set())
         self._choose()
@@ -387,7 +387,7 @@ class Plan:
                 if c == s or self.tier(c) != "research":
                     continue
                 if shown(D[c]["name"]) in self.kept:
-                    note(dig, c, s, "recorded as a justified difference (ledger/kept.json)")
+                    note(dig, c, s, "named in ledger/kept.json")
                     continue
                 same_file = D[c]["unit"] == D[s]["unit"]
                 rename = last(D[c]["name"]) != last(D[s]["name"])

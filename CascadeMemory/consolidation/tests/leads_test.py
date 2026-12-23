@@ -100,7 +100,7 @@ class Leads(unittest.TestCase):
         self.decided = {"big": {"decision": "justified-difference"}, "small": {"decision": None}}
         big = family(["Cascade.Pan.pot", "Cascade.Stove.kettle", "Cascade.Pan.lid"], "not consolidated", "big", ("Pan", "Stove", "Pan"))
         self.families({"big": dict(big, separated_by="Cascade.Pan.differ"),
-                       "small": family(["Cascade.Pan.bound", "Cascade.Stove.flame"], "not examined", "small")})
+                       "small": family(["Cascade.Pan.bound", "Cascade.Stove.flame"], "not consolidated", "small")})
         got = self.build()
         for kind in ("family", "names"):
             small, big = got[kind]

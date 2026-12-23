@@ -13,8 +13,10 @@ declared history, each check of a round failing in turn, an engine that outlives
 another label, a hand edit before a resume, what ends a reused result, an unread file, an absent control, a git
 that cannot answer, a checkout without git, stale account files.
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -499,7 +501,7 @@ class PartsTest(unittest.TestCase):
             cov["maintained"] = r.maintained_coverage(T, states)
         cov["not_read_by_finder"] = []
         sv = {"coverage": cov, "results": {"build": "fresh", "dump": "fresh", "families": "fresh"}, "merges": [],
-              "families": {"unsettled": []}, "lookup": {"made": False, "asked": False, "why": "the whole tree"}}
+              "families": {"standing": [], "cannot_merge": 0, "waiting": 0}, "lookup": {"made": False, "asked": False, "why": "the whole tree"}}
         return cov, r.judge(sv)
 
     def test_a_maintained_file_outside_the_tree_is_counted_named_and_declared_like_a_tree_file(self):
@@ -592,7 +594,7 @@ class PartsTest(unittest.TestCase):
 
             def plan(names, standing="HERE"):
                 sv = {"coverage": cov, "results": {"build": "fresh", "dump": "fresh", "families": "fresh"},
-                      "merges": [merge(n) for n in names], "families": {"unsettled": []}, "lookup": None}
+                      "merges": [merge(n) for n in names], "families": {"standing": [], "cannot_merge": 0, "waiting": 0}, "lookup": None}
                 with unittest.mock.patch.object(r, "WORK", work), unittest.mock.patch.object(r, "standing", lambda T, b: standing):
                     r.set_tried_aside(sv, r.tried_before(None, "build"))
                 return sv, r.judge(sv)
@@ -610,7 +612,7 @@ class PartsTest(unittest.TestCase):
             self.assertIn("hand merge or an entry in ledger/kept.json", reasons[0])
             text = r.text_report({"survey": r.brief(dict(sv, seeds=[], core=[], affected=[], steps=[], notes=[], states={},
                                                           rows_ok=[], would_rewrite=[],
-                                                          families={"unsettled": [], "touching": 0, "by_standing": {},
+                                                          families={"standing": [], "cannot_merge": 0, "waiting": 0, "touching": 0, "by_standing": {},
                                                                     "leads_to_read": 0})),
                                   "verdict": verdict, "exit": 12, "reasons": reasons})
             self.assertIn("Supported merges: none that has not been tried.", text)
@@ -619,6 +621,45 @@ class PartsTest(unittest.TestCase):
             # the tree, a ledger or a tool changed since: they count as supported again
             sv, (verdict, reasons) = plan(["A.quad"], standing="NOW")
             self.assertEqual((verdict, sv["tried"]), ("actionable", []))
+
+    def test_a_plan_names_the_families_that_stand_and_no_ledgers_decision(self):
+        """A family a ledger decided, one it did not and a lead: the first is the engine's to leave, and the report and
+        the verdict line give all three by where they stand and what relates them."""
+        import account
+        r = self.routine
+        member = lambda n: {"name": f"A.m{n}", "file": PREFIX + "T/A.lean", "tier": "research"}  # noqa: E731
+        fams = [{"id": f"E-{n:016x}", "class": "equivalence_proof", "digest": f"d{n}", "member_count": 2,
+                 "members": [member(n), member(n + 10)], **({"rank": "lead"} if n == 3 else {})} for n in (1, 2, 3)]
+        decided = {fams[0]["id"]: {"decision": "justified-difference", "ledger": "x", "separated_by": "A.differ"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            data = pathlib.Path(tmp)
+            (data / "families").mkdir()
+            (data / "account").mkdir()
+            (data / "families" / "families.json").write_text(json.dumps({"families": fams}))
+            with unittest.mock.patch.object(account, "load_ledgers", lambda: ([], decided)), unittest.mock.patch.object(r, "DATA", data):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    account.residuals(data / "families" / "families.json", data / "account")
+                got = r.family_rows(set(), True, {}, [{"digest": "d1", "why": r.KEPT}, {"digest": "d2", "why": "another universe"}])
+        self.assertEqual([f["where"] for f in got], ["stands", "blocked", "lead"])
+        self.assertEqual({f["standing"] for f in got}, {"not consolidated"})
+        self.assertEqual([f["why"] for f in got], [None, "another universe", None])
+        cov = {"counts": {"ok": 1}, "failed": [], "blocked": [], "stale": [], "missing": [], "cycle": [],
+               "negative_controls": {"compiled": [], "not_in_tree": [], "failed_otherwise": [], "failed_as_expected": [], "not_read": []},
+               "excluded_history": {"failed": [], "blocked_only_behind_them": [], "now_compile": [], "not_in_tree": []},
+               "compared_with": {"partial": False, "compiled_here": 1, "tree_files": 1, "not_built_here": 0}}
+        for f, verdict in ((got[0], "clean"), (got[1], "blocked")):
+            families = r.families_of([f])
+            sv = {"coverage": cov, "results": {"build": "fresh"}, "merges": [], "lookup": None, "families": families}
+            said, reasons = r.judge(sv)
+            self.assertEqual(said, verdict)
+            self.assertIn(f"1 family(ies) not consolidated: {f['id']} (equivalence_proof)", reasons)
+            text = r.text_report({"survey": r.brief(dict(sv, seeds=[], core=[], affected=[], steps=[], notes=[], would_rewrite=[])),
+                                  "verdict": said, "exit": 0, "reasons": reasons})
+            self.assertIn(f"not consolidated: {f['id']} equivalence_proof A.m", text)
+            self.assertNotRegex(text + json.dumps(families), "settled|justified|ledger|examined")
+        self.assertIn("; separated by A.differ", r.text_report({"survey": r.brief(dict(
+            sv, families=r.families_of(got[:1]), seeds=[], core=[], affected=[], steps=[], notes=[], would_rewrite=[])),
+            "verdict": "clean", "exit": 0, "reasons": []}))
 
     def test_the_report_is_short_enough_for_its_beginning_to_arrive_and_ends_with_the_verdict(self):
         r = self.routine
@@ -639,7 +680,7 @@ class PartsTest(unittest.TestCase):
                               "blocked": [], "no_result": [], "tree_imports_not_built_here": [],
                               "excluded_history": {"failed": [], "blocked_only_behind_them": [], "now_compile": []},
                               "negative_controls": {"failed_as_expected": [], "compiled": [], "failed_otherwise": []}}}
-        family = {"id": "M-e95b74f69c4e6fa7", "class": "definitional_copy_loose", "standing": "merged in part", "where": "blocked",
+        family = {"id": "M-e95b74f69c4e6fa7", "class": "definitional_copy_loose", "standing": "merged in part",
                   "why": "a ledger merged this family and the finder still reports members " * 6, "member_count": 9,
                   "members": [{"name": "Corpus.Withdrawal.Generated%d" % i, "file": long % i} for i in range(6)]}
         doc = {"action": "plan", "target": {"whole": True, "resolved": []}, "exit": 11, "verdict": "incomplete",
@@ -650,8 +691,9 @@ class PartsTest(unittest.TestCase):
                                     {"stage": "dump", "units": 1112, "read_now": 0}, {"stage": "families", "reused": True}],
                           "coverage": cov, "lookup": {"made": False, "asked": False, "why": "the whole tree is built and compared"},
                           "results": {"build": "fresh", "dump": "fresh", "families": "fresh"}, "notes": [],
-                          "families": {"touching": 310, "by_standing": {"blocked": 17, "settled": 186, "waits": 107},
-                                       "leads_to_read": 40, "unsettled": [dict(family)] * 17 + [dict(family, where="waits")] * 107},
+                          "families": {"touching": 310, "by_standing": {"merged in part": 17, "not consolidated": 186, "needs-foundation": 107},
+                                       "leads_to_read": 40, "cannot_merge": 17, "waiting": 107,
+                                       "standing": [dict(family)] * 17 + [dict(family, standing="needs-foundation")] * 107},
                           "merges": [], "would_rewrite": []}}
         text = r.text_report(doc)
         self.assertLess(len(text), 3000, text)
@@ -799,7 +841,7 @@ class RoutineTest(unittest.TestCase):
         self.assertEqual((code, doc["verdict"]), (10, "actionable"), doc)
         self.assertEqual(doc["survey"]["coverage"]["counts"], {"ok": 9})
         self.assertEqual(sorted(m["delete"] for m in doc["survey"]["merges"]), ["A.IsEven", "A.quad", "A.quad_even", "G.triple"])
-        self.assertEqual(len(doc["survey"]["families"]["unsettled"]), 1)   # and one family it cannot merge
+        self.assertEqual(doc["survey"]["families"]["cannot_merge"], 1)   # and one family it cannot merge
 
     def test_03_apply_is_refused_without_a_commission_or_on_unknown_changes(self):
         co = self.co
@@ -845,7 +887,7 @@ class RoutineTest(unittest.TestCase):
         # it commits nothing, and the build is not the ordinary one, so the live index is not written
         self.assertEqual(co.git("rev-parse", "HEAD"), head)
         self.assertFalse(self.live_index.exists())
-        self.assertFalse(any((co.tools / name).exists() for name in ("ACCOUNT.md", "account.json", "RESIDUALS.md")))
+        self.assertFalse(any((co.tools / name).exists() for name in ("ACCOUNT.md", "account.json", "mapping.json")))
         index = co.repo / doc["refresh"]["index"]
         self.assertTrue(index.is_relative_to(co.scratch() / "candidates"), index)
         self.assertIn(doc["foundation"]["build_id"], str(index))
@@ -891,7 +933,7 @@ class RoutineTest(unittest.TestCase):
         self.assertEqual(doc["survey"]["steps"][0]["compiled"], 3)             # B, and A and D that rest on it
         co.git("checkout", "--", ".")
         # put back, B and everything resting on it is stale until built again; the whole tree still has one
-        # family nobody has settled
+        # family the engine cannot merge
         code, doc = self.plan("--whole-tree", "--no-build")
         self.assertEqual((code, doc["verdict"]), (11, "incomplete"), doc)
         self.assertEqual(doc["survey"]["coverage"]["stale"], ["T/A.lean", "T/B.lean", "T/D.lean"])
@@ -899,7 +941,7 @@ class RoutineTest(unittest.TestCase):
         code, doc = self.plan("--whole-tree")
         self.assertEqual((code, doc["verdict"]), (10, "actionable"), doc)      # G's copy is still to merge
         self.assertEqual(doc["survey"]["coverage"]["counts"], {"ok": 9})
-        self.assertEqual(len(doc["survey"]["families"]["unsettled"]), 1)
+        self.assertEqual(doc["survey"]["families"]["cannot_merge"], 1)
 
     def test_06_a_failing_file_is_incomplete_and_a_negative_control_is_counted_apart(self):
         co = self.co
@@ -929,20 +971,22 @@ class RoutineTest(unittest.TestCase):
         (co.tools / "negative_controls.json").unlink()
         self.assertEqual(co.git("status", "--porcelain"), "")
 
-    def test_07_a_family_the_engine_cannot_merge_is_blocked_until_a_ledger_settles_it(self):
+    def test_07_a_family_the_engine_cannot_merge_is_blocked_until_a_ledger_names_it(self):
         co = self.co
         code, doc = self.plan(PREFIX + "T/Q.lean")
         self.assertEqual((code, doc["verdict"]), (12, "blocked"), doc)
         self.assertEqual(doc["survey"]["coverage"]["counts"], {"ok": 2})
         self.assertEqual(doc["survey"]["merges"], [])
-        left = doc["survey"]["families"]["unsettled"]
+        left = doc["survey"]["families"]["standing"]
         self.assertEqual(len(left), 1, left)
         self.assertEqual(sorted(m["name"] for m in left[0]["members"]), ["P.seven_odd", "Q.again"])
         self.assertTrue(left[0]["why"])
         (co.tools / "ledger" / "kept.json").write_text(json.dumps({"kept": [{"name": "Q.again", "why": "kept by the test"}]}))
         code, doc = self.plan(PREFIX + "T/Q.lean")
         self.assertEqual((code, doc["verdict"]), (0, "clean"), doc)
-        self.assertEqual(doc["survey"]["families"]["by_standing"], {"settled": 1})
+        self.assertEqual(doc["survey"]["families"]["by_standing"], {"not consolidated": 1})
+        self.assertEqual([f["id"] for f in doc["survey"]["families"]["standing"]], [left[0]["id"]])
+        self.assertIn("1 family(ies) not consolidated: " + left[0]["id"], " ".join(doc["reasons"]))
         co.commit("a recorded difference")
 
     def test_08_an_interrupted_round_and_a_failed_check_stop_with_a_checkpoint_and_resume_continues(self):
@@ -1557,8 +1601,8 @@ class RoutineTest(unittest.TestCase):
         code, doc = self.apply(*resume, "--workspace", "w1")
         self.assertEqual((code, doc["verdict"], doc["refresh"]["rewritten"]), (0, "clean", True), doc)
         dest = co.repo / doc["refresh"]["account"]
-        self.assertEqual(sorted(p.name for p in dest.iterdir()), ["RESIDUALS.md", "mapping.json", "residuals.json"])
-        self.assertEqual(doc["refresh"]["account_files_made"], ["RESIDUALS.md", "mapping.json", "residuals.json"])
+        self.assertEqual(sorted(p.name for p in dest.iterdir()), ["mapping.json"])
+        self.assertEqual(doc["refresh"]["account_files_made"], ["mapping.json"])
         self.assertTrue((scratch / "not-current" / "ACCOUNT.md").is_file())
         self.assertNotIn("STALE", (co.repo / doc["refresh"]["index"] / "META.json").read_text())
         # no git: a run of the label without --resume on a tree its checkpoint does not know is refused

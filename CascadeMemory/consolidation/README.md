@@ -45,8 +45,8 @@ Reading an answer:
   swapped statements, `special_case`). `special_case` and `alias_definition` are where an existing more general
   declaration shows. A lead is something to read, never a finding.
 - `standing` says where a family is: merged in part, merged on the foundation candidate (it takes effect when that
-  candidate is adopted), not consolidated, blocked, needs-foundation, left by the engine, pinned history, untouched,
-  not examined. `separated_by` names a compiled declaration that separates the members, where the ledger gives one.
+  candidate is adopted), needs-foundation, foundation (every member is inside it), pinned history, or not
+  consolidated, which is every other family the finder reports. `separated_by` names a compiled declaration that separates the members, where the ledger gives one.
 - For statements of the adopted build, the server's `search_theorems(match="related")` gives generalizations and
   specializations by instantiation, and `trace_dependencies` gives users; both complement this index.
 - The canonical digest does not unfold an abbreviation: two definitions that differ only in writing `Issue W` or
@@ -64,7 +64,7 @@ Reading an answer:
   temporary root `CascadeMemory`. The foundation's are *planned*: [foundation-plan.json](foundation-plan.json) is a
   σ plan over adopted 1.0.1, checked by `relocate.py plan-check` without editing the foundation, and applied here
   through the same expansion. Each answer says which names are planned and which are current.
-- `after_a_change`, in a `file` answer and in a `name` answer whose family nobody has settled, is the call to make
+- `after_a_change`, in a `file` answer and in a `name` answer whose family is not consolidated, is the call to make
   once the mathematics has changed: `consolidate.py plan <file>`, read-only,
   [the consolidation routine](#the-consolidation-routine).
 
@@ -190,7 +190,7 @@ composes the ledgers, `mapping.json` and `ledger/relocations.jsonl` with the fac
 ### Opening leads (`leads.py`)
 
 `leads.py build` lists what an Architect or a Lexicographer might look at first, computed from the index, the facts, the
-resolver and the dump: families nobody has consolidated or explained, files that do not compile, imports none of a
+resolver and the dump: families not consolidated, files that do not compile, imports none of a
 module's terms refer to, theorems stated without any of Cascade's notions, names that carry a label or call themselves
 old, retired names still written in a comment, departures from the naming conventions. The file's opening text defines
 each kind. The server adds the sweep's candidates and gives a specialist the few that touch its scope
@@ -422,8 +422,7 @@ tree build and one dump, in this order.
 `EDITION.json` is written last. It names the revision and foundation build and, for every stage, the digests of the code
 and settings that made it, of what it read and of what it wrote. The scratch directory is kept between runs: the tree
 and dump redo only the files that changed, and a later stage is reused when its code, settings and inputs are the same.
-A family's standing comes from the ledgers; the engine's own reasons for leaving a family are carried from the committed
-index by the family's digest, so a family that changed since is `not examined`.
+A family's standing comes from what the ledgers merged and from where its members are.
 
 A tree file that does not compile is left out and named. A file that failed for a reason outside its text (an import
 that is not installed, a compiler that was stopped) ends the run instead, because the edition would silently lack it.
@@ -566,7 +565,7 @@ checkout without them has the tools and the read-only part above.
 | `consolidate.py` | [The routine](#the-consolidation-routine): one call over the tools above and below, read-only by default, with a verdict. |
 | `negative_controls.json` | Optional. Tree files that are meant to fail, each with the error it must fail with; the routine counts them apart. |
 | `ledger/*.json` | What each run or engineer merged, deleted, took back or left. |
-| `account.py`, `mapping.json`, `residuals.json` | Every family the finder still reports with where it stands; every deleted declaration with its survivor. With a baseline saved by `account.py snapshot`, also the before/after account. |
+| `account.py`, `mapping.json` | Every family the finder still reports with where it stands (`account.py residuals`); every deleted declaration with its survivor. With a baseline saved by `account.py snapshot`, also the before/after account. |
 | `facts.py`, `Status.lean`, `views.py` | [Facts](#status-over-the-whole-corpus-factspy) about every written declaration, and the [views](#generated-views-viewspy) made from them. |
 | `resolver.py` | [The shared resolver](#the-shared-resolver-resolverpy): what a declaration cited earlier is now. The bank, the Library, the research service and the gateway read its table. |
 | `sync.py` | [Bringing a workspace up to date with `main`](#bringing-a-workspace-up-to-date-syncpy) by name, with a plan first. |
@@ -680,17 +679,18 @@ what a script prints, so a longer report would lose its beginning. `--json`, and
 
 | Verdict | Exit | Meaning |
 |---|---|---|
-| `clean` | 0 | Every file of the affected set and every maintained file compiles (expected negative controls and declared history aside, both named in the line), every result is current, nothing to merge, no family unsettled, and for part of the tree the stored index was asked about copies elsewhere (or `--no-widen` said not to, which the line states). After `apply`, also: the account and the index describe the tree as it is. |
+| `clean` | 0 | Every file of the affected set and every maintained file compiles (expected negative controls and declared history aside, both named in the line), every result is current, nothing to merge, no family the engine was left to merge and cannot, and for part of the tree the stored index was asked about copies elsewhere (or `--no-widen` said not to, which the line states). After `apply`, also: the account and the index describe the tree as it is. |
 | `actionable` | 10 | The engine supports merges; `apply` would make them. |
 | `incomplete` | 11 | Results are stale or missing, a compiled file was not read by the finder, the lookup of copies outside the built set could not be made, a file of the tree fails or is blocked by a failing import, or the account and index could not be refreshed. |
-| `blocked` | 12 | A family needs a merge the engine cannot carry out, and no ledger has settled it as a justified difference, as pinned history or as already done. A hand merge with its ledger, or an entry in `ledger/kept.json`, settles it. A family merged on a foundation candidate that is not adopted, or asked of the foundation, also counts, and is reported as waiting on the foundation: on the released foundation its members still stand. Also: every merge the engine would plan was already tried by an `apply` on this same tree, with the same tools and ledgers, and taken back; the report names the label, the round, the engine's reason and the checkpoint. |
+| `blocked` | 12 | A family needs a merge the engine cannot carry out. A hand merge with its ledger, or an entry in a ledger, ends that ([Ledger](#ledger)). A family merged on a foundation candidate that is not adopted, or asked of the foundation, also counts, and is reported as waiting on the foundation: on the released foundation its members still stand. Also: every merge the engine would plan was already tried by an `apply` on this same tree, with the same tools and ledgers, and taken back; the report names the label, the round, the engine's reason and the checkpoint. |
 | `stopped` | 13 | A failed check (a negative control compiles or is not in the tree, `migrate.py verify` found a changed declaration, a file that compiled no longer does, a rewritten file the finder cannot read, a control that no longer fails as recorded, a changed pinned file, a deleted name still there), an error of the routine itself, no progress, or `--max-rounds`. |
 | `refused` | 14 | The call did not start. `plan` or `apply`: another plan or apply is at work in this workspace (`status` says which, since when and at what stage). `apply`: no commission; uncommitted changes it cannot tell from its own; a git repository that cannot answer; without git, a checkpoint of this label that the tree no longer matches (and no `--resume`); an interrupted round of this label without `--resume`, or of another label; another apply at work in the workspace; a checkpoint from another foundation build; `--out` inside the live directories. |
 | | 2, 3 | A usage error; a tool that could not run (no tree in this checkout, no Lean environment, a stage that failed). |
 
 When several hold, the verdict is the first of: a failed check, stale or missing results, supported merges,
-failing files (and a lookup that was not made, or an account and index not refreshed), unsettled families or
-merges already tried; the line names the others. Families that are only leads (something to read)
+failing files (and a lookup that was not made, or an account and index not refreshed), families the engine cannot merge or
+merges already tried; the line names the others. Every verdict line, `clean` included, also counts the families of the
+set that are not consolidated, and the report names them with their relation. Families that are only leads (something to read)
 do not block.
 
 **Who may run `apply`.** `apply` edits Lean sources and deletes declarations, so it belongs to whoever holds
@@ -817,7 +817,7 @@ What an earlier run left in the scratch directory, which every build of the work
 make again, the verdict is `incomplete` and says so.
 
 **What is not automatic.** Nothing runs at session start, on a hook or as part of a question. The routine does
-not decide a family the engine leaves: a merge under another name, a justified difference and a hand migration
+not decide a family the engine leaves: a merge under another name, a family that stays as it is and a hand migration
 remain a person's decision, recorded in a ledger. It does not commit, publish, adopt or release, does not change
 the foundation, and does not publish the refreshed index (commit `index/` as
 [the refresh steps](#the-index-and-how-it-is-refreshed) say). The before/after account needs
@@ -1001,7 +1001,7 @@ the duplicate.
    unconditional substitution alone does not justify keeping two definitions.
 5. **Real scope.** A conditional equivalence is used at its condition. An isomorphism whose two sides have
    different computational uses, a relabelled type with its own vocabulary, a closed example value that happens
-   to coincide with another: these are recorded as justified differences.
+   to coincide with another: these stay as they are.
 6. **Nothing is lost silently.** Prose, counterexamples and open questions stay. A file that fails to build, a
    source that is missing, a caller that could not be moved is unfinished work, recorded with its evidence.
 
@@ -1036,5 +1036,6 @@ build check; there the digests of dependents change by design, and the evidence 
  "bridges_deleted": ["…"], "commit": "sha"}
 ```
 
-An entry with the decision `justified-difference` is what keeps the engine from merging the family. Its
-`separated_by`, the full name of the declaration that separates the members, is what readers are shown of it.
+`ledger/kept.json` keeps the engine from merging a declaration it names. A `justified-difference` entry does not: a
+family the engine can merge is planned whatever the entry says. The entry keeps a family the engine cannot merge from
+making the routine's verdict `blocked`, and ranks its [opening lead](#opening-leads-leadspy) last. Its `separated_by`, the full name of the declaration that separates the members, is what readers are shown of it.

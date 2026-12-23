@@ -31,8 +31,8 @@ RESPONSES = ("deterministic remedy", "judgment-dependent", "premise disputed", "
 DISPOSITIONS = ("open", "settled", "inapplicable")
 LOST = 24 * 3600                    # a participant issued this long ago with no answer was not dispatched, or was lost
 SHOWN = 5
-ANSWER = ("When it is settled in the Lean, or known to need nothing there, call question_answer with key={key}, a response ("
-          + ", ".join(RESPONSES) + "), a disposition (" + ", ".join(DISPOSITIONS) + ") and, when the question is not yours, "
+ANSWER = ("Before you finish, settled or not, call question_answer with key={key}, a response ("
+          + ", ".join(RESPONSES) + "), a disposition (" + ", ".join(DISPOSITIONS) + "; open when it is not settled) and, when the question is not yours, "
           "`refer`: another specialist. The mathematics goes in the corpus; what you found goes in your final message.")
 SAID = ("commission", "participant", "at", "response", "disposition", "handed_from")
 _LOCK = threading.RLock()

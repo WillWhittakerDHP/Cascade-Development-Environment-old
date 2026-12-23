@@ -36,7 +36,7 @@ import integrity  # noqa: E402
 import tree  # noqa: E402
 
 SCHEMA = "CASCADE-LEADS-1"
-SETTLED = ("pinned history", "already-done", "foundation")
+SETTLED = ("pinned history", "foundation")
 AWAITING = ("merged on the foundation candidate", "needs-foundation")
 ROLES = {"architect": ("not_compiled", "family", "import", "only_mathlib", "awaiting"),
          "lexicographer": ("label", "names", "version", "retired", "convention")}
