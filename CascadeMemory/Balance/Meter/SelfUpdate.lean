@@ -161,26 +161,4 @@ theorem historyRecord_eq_of_next_eq (s₁ s₂ : ℕ → ℝ) (t₁ t₂ : ℕ)
       ((field (1 / 2) s₁ t₁).Nonempty → s₁ t₁ = s₂ t₂) :=
   MeterRecord.eq_of_next_eq (historyRecord_r_nonneg s₁ t₁) (historyRecord_r_nonneg s₂ t₂) h
 
-/-! ## Examples -/
-
-/-- After `(8, 6)` the record is `(6, [0,4], q ↦ 2 + q/2)`; on reading `7` it gives `[2,4]`. -/
-example : (historyRecord histHigh 1).next (histHigh 2) = Set.Icc 2 4 := by
-  rw [historyRecord_next, field_histHigh_two]
-
-/-- After `(4, 6)` the record is `(6, [0,4], q ↦ q/2)`; on reading `7` it gives `{4}`. -/
-example : (historyRecord histLow 1).next (histLow 2) = {4} := by
-  rw [historyRecord_next, field_histLow_two]
-
-/-- The two histories `(4,6)` and `(8,6)` have the same field and last reading but
-different slack, so their records give different next-step maps (at `s' = 7`). -/
-example : (historyRecord histLow 1).next 7 ≠ (historyRecord histHigh 1).next 7 := by
-  have h1 := historyRecord_next histLow 1
-  have h2 := historyRecord_next histHigh 1
-  rw [histLow_two, field_histLow_two] at h1
-  rw [histHigh_two, field_histHigh_two] at h2
-  rw [h1, h2]
-  intro h
-  have : (2 : ℝ) ∈ ({4} : Set ℝ) := h ▸ (⟨le_rfl, by norm_num⟩ : (2 : ℝ) ∈ Set.Icc 2 4)
-  norm_num at this
-
 end Cascade.Balance.Meter

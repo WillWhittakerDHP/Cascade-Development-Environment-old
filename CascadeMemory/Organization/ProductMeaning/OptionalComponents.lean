@@ -9,7 +9,7 @@ A tuple of the optional product `Opt` has one entry per component, either *prese
 meaning) or *absent* (`none`), and not all absent.  `Opt0` also admits the all-absent tuple.
 
 * `hprod_nonempty_iff`: Harel's product is nonempty iff every component is.  `opt_nonempty_iff`: `Opt` is nonempty iff
-  some component is.  `opt0_nonempty`: `Opt0` is never empty.
+  some component is.  `Opt0` always contains the all-absent tuple (`opt0_allAbsent`).
 * `hprod_embed`, `opt_total_iff`: Harel's product embeds (by `some`) as exactly the total tuples.
 * With mandatory flags (`OptR`) and at least one component: if all components are mandatory the product is Harel's
   (`optR_all_mandatory`), and for at least two components, each nonempty, only then (`optR_eq_hprod_iff`).  Both
@@ -48,8 +48,6 @@ theorem opt0_allAbsent : ∀ Ms : List (α → Prop), Opt0 Ms (Ms.map fun _ => n
   | [] => .nil
   | _ :: Ms => .cons (fun _ e => by cases e) (opt0_allAbsent Ms)
 
-theorem opt0_nonempty (Ms : List (α → Prop)) : ∃ os, Opt0 Ms os := ⟨_, opt0_allAbsent Ms⟩
-
 theorem opt0_single {w : α} {M : α → Prop} (hw : M w) :
     ∀ Ms : List (α → Prop), M ∈ Ms → ∃ os, Opt0 Ms os ∧ some w ∈ os
   | [], h => by simp at h
@@ -80,16 +78,6 @@ theorem hprod_embed {Ms : List (α → Prop)} {vs : List α} (h : HProd Ms vs) :
   induction h with
   | nil => exact .nil
   | cons h1 _ ih => exact .cons (fun w e => by cases e; exact h1) ih
-
-theorem hprod_embed_opt {Ms : List (α → Prop)} {vs : List α} (h : HProd Ms vs) (hne : Ms ≠ []) :
-    Opt Ms (vs.map some) := by
-  refine ⟨hprod_embed h, ?_⟩
-  cases h with
-  | nil => exact absurd rfl hne
-  | cons _ _ => exact ⟨_, List.mem_cons_self⟩
-
-theorem embed_injective : Function.Injective (fun vs : List α => vs.map some) :=
-  List.map_injective_iff.2 (Option.some_injective α)
 
 theorem opt0_total_iff (Ms : List (α → Prop)) (os : List (Option α)) :
     (Opt0 Ms os ∧ ∀ o ∈ os, o.isSome = true) ↔ ∃ vs, os = vs.map some ∧ HProd Ms vs := by
@@ -393,7 +381,7 @@ theorem optMeans_nonempty_iff {x : Fin n} (hp : H.partitioned x = true) :
 
 theorem ordMeans_embed {x : Fin n} (hp : H.partitioned x = true) {vs : List (Value D)}
     (h : OrdMeans H μ x (.tup vs)) : OptMeans H μ x (vs.map some) :=
-  ⟨hp, hprod_embed_opt ((ordMeans_tup_iff H μ hp vs).1 h) (comps_ne_nil H μ hp)⟩
+  ⟨hp, ((opt_total_iff (comps_ne_nil H μ hp) _).2 ⟨vs, rfl, (ordMeans_tup_iff H μ hp vs).1 h⟩).1⟩
 
 theorem optMeans_total_iff {x : Fin n} (hp : H.partitioned x = true) (os : List (Option (Value D))) :
     (OptMeans H μ x os ∧ ∀ o ∈ os, o.isSome = true) ↔

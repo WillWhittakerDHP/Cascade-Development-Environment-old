@@ -7,7 +7,8 @@ import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 With a computable finite basis of enabled choices and listed finite response sets, every horizon is
 decidable, uniformly in the system, the start and the horizon, and non-viability is recursively
 enumerable: the horizon at which a start is lost certifies it.  Every recursively enumerable set reduces
-to non-viability in such a family (`exists_computableBasis_not_mem_V`).
+to non-viability in such a family, one in which the whole space is an invariant as soon as some state is viable
+(`exists_computableBasis_not_mem_V`).
 -/
 
 set_option autoImplicit false
@@ -205,25 +206,29 @@ theorem ComputableBasis.rePred_not_mem_V (B : ComputableBasis M) :
     B.computablePred_mem_iter.not, fun a => by simp [B.V_eq_L, L]⟩
 
 theorem exists_computableBasis_not_mem_V {p : ℕ → Prop} (hp : REPred p) :
-    ∃ M, Nonempty (ComputableBasis M) ∧ ∀ x, p x ↔ 0 ∉ V (M x) := by
+    ∃ M, Nonempty (ComputableBasis M) ∧ (∀ x, p x ↔ 0 ∉ V (M x)) ∧
+      ∀ x, (V (M x)).Nonempty → Set.univ ⊆ P (M x) Set.univ := by
   obtain ⟨Q, hQ, h⟩ := rePred_iff_exists_computablePred.1 hp
-  refine ⟨fun x => ⟨{k | ¬ Q x k}, fun _ c => c = 0, fun k _ => {k + 1}⟩,
-    ⟨⟨fun _ => [0], fun a => [a.1.2 + 1], hQ.not, .const _, ?_, by simp, by simp, by simp⟩⟩,
-    fun x => ?_⟩
+  let M : ℕ → ChoiceSys ℕ ℕ := fun x =>
+    ⟨{k | ∀ j ∈ List.range (k + 1), ¬ Q x j}, fun _ c => c = 0, fun k _ => {k + 1}⟩
+  have hinv : ∀ x, (V (M x)).Nonempty → ∀ j, ¬ Q x j := by
+    rintro x ⟨s, hs⟩ j
+    have hk : ∀ k, s + k ∈ V (M x) := fun k => by
+      induction k with
+      | zero => exact hs
+      | succ k ih => obtain ⟨-, _, -, hr⟩ := (P _).map_gfp.ge ih; exact hr rfl
+    exact V_sub_adm _ (hk j) j (List.mem_range.2 (by omega))
+  have huniv : ∀ x, (∀ j, ¬ Q x j) → Set.univ ⊆ P (M x) Set.univ :=
+    fun x hx k _ => ⟨fun j _ => hx j, 0, rfl, Set.subset_univ _⟩
+  refine ⟨M, ⟨⟨fun _ => [0], fun a => [a.1.2 + 1], ?_, .const _, ?_, by simp [M], by simp [M], by simp [M]⟩⟩,
+    fun x => ?_, fun x hx => huniv x (hinv x hx)⟩
+  · refine computablePred_forall_mem (f := fun a : ℕ × ℕ => List.range (a.2 + 1))
+      (q := fun a : (ℕ × ℕ) × ℕ => ¬ Q a.1.1 a.2)
+      (Primrec.list_range.comp (Primrec.succ.comp .snd)).to_comp ?_
+    exact ComputablePred.comp (q := fun a : ℕ × ℕ => ¬ Q a.1 a.2) hQ.not
+      ((Computable.fst.comp .fst).pair .snd)
   · exact (Primrec.list_cons.comp (Primrec.succ.comp (Primrec.snd.comp .fst)) (.const [])).to_comp
   · rw [h, ← not_iff_not, not_exists, not_not]
-    symm
-    constructor
-    · intro hV
-      have hk : ∀ k : ℕ, k ∈ V (⟨{k | ¬ Q x k}, fun _ c => c = 0, fun k _ => {k + 1}⟩ : ChoiceSys ℕ ℕ) := by
-        intro k
-        induction k with
-        | zero => exact hV
-        | succ k ih =>
-          obtain ⟨-, _, -, hr⟩ := (P _).map_gfp.ge ih
-          exact hr rfl
-      exact fun k => V_sub_adm _ (hk k)
-    · exact fun hq => (P _).le_gfp (a := Set.univ)
-        (fun k _ => ⟨hq k, 0, rfl, Set.subset_univ _⟩) trivial
+    exact ⟨fun hx => (P _).le_gfp (huniv x hx) trivial, fun h0 => hinv x ⟨0, h0⟩⟩
 
 end Cascade.ChoiceSystem.Predecessor

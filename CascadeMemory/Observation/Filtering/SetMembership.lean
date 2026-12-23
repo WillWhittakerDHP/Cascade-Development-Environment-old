@@ -17,10 +17,8 @@ filtering case of Bertsekas & Rhodes (1971), IEEE TAC 16, 117–128, with instan
 * `view_filter_of`: lumpability and recognition of the readings from the view give an exact one-step filter of the view,
   and of any question factoring through it.
 * `energy_record_insufficient`: with a summed disturbance budget the possible positions do not determine the possible
-  positions one step later; `post_a` and `post_b` give two families with one position and different budgets left.  The
-  pairs of position and remaining budget do determine their successors (`augmented_record_exact`).
-* `outer_sound`, `outer_inconclusive`, `outer_hides_inconsistency`: an outer approximation keeps a containment of the
-  field, can leave open what the family settles, and can be nonempty when the family is empty.
+  positions one step later; `post_a` and `post_b` give two families with one position and different budgets left.
+* `outer_inconclusive`: an outer approximation can leave open what the family settles.
 * `estimate_outside_family`: the mean of the possible states `{0, 2}` is not a possible state.
 -/
 
@@ -165,15 +163,7 @@ theorem energy_record_insufficient :
     (let ⟨Φ, h⟩ := hΦ; ⟨Φ, fun Γ _ => h Γ⟩) (1, 0) trivial (1, 1) trivial rfl
   exact hne this
 
-theorem augmented_record_exact :
-    ∃ Φ : Set (ℤ × ℕ) → Set (ℤ × ℕ), ∀ Γ, Φ (id '' Γ) = id '' exImg Rb Γ :=
-  ⟨fun S => exImg Rb S, fun Γ => by simp⟩
-
 /-! ## 4. Outer approximations and point estimates -/
-
-theorem outer_sound {Γ Γp : Set M} (h : Γ ⊆ Γp) (q : M → A) (Acc : Set A)
-    (hp : Field Γp q ⊆ Acc) : Field Γ q ⊆ Acc :=
-  (Field.mono h q).trans hp
 
 theorem outer_inconclusive :
     let Γ : Set (Fin 3) := {0}
@@ -186,10 +176,6 @@ theorem outer_inconclusive :
   · intro h
     have := h ⟨1, by simp [Γp], rfl⟩
     simp [q] at this
-
-theorem outer_hides_inconsistency :
-    ∃ (Γ Γp : Set (Fin 2)), Γ ⊆ Γp ∧ Γ = ∅ ∧ Γp.Nonempty :=
-  ⟨∅, {0}, Set.empty_subset _, rfl, ⟨0, rfl⟩⟩
 
 theorem estimate_outside_family :
     let Γ : Set ℚ := {0, 2}

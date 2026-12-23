@@ -15,12 +15,11 @@ acts is a family `L : ι → R × T` of dated role addresses.
 
 Results.
 * *Constituent logs.*  On a nonempty admitted set a constituent log is exact iff every logged designation is rigid
-  there and the recorded occupants are the designated ones (`constExact_iff_rigid`; `constituentLog_exact_iff_rigid`
-  for a log resolved at an admitted history).  Under rigidity the choice of the admitted representative is immaterial
-  (`constituentLog_indep`).  With at least two conditions it is exact on any admitted set iff, for every condition
-  history, each entry preserves the as-made content of its report (`constExact_iff_preserves`).  When the date of one
-  replacement is corrected, the falsified entries are those between the two dates (`falsified_single`,
-  `constExact_dates_iff`).
+  there and the recorded occupants are the designated ones (`constExact_iff_rigid`).  With at least two conditions it
+  is exact on any admitted set iff, for every condition history, each entry preserves the as-made content of its
+  report (`constExact_iff_preserves`).  For one replacement by a different occupant, a log resolved
+  under one date is exact for a set of corrected dates iff no entry is dated between that date and a corrected one,
+  the earlier of the two included (`constExact_dates_iff`).
 * *The dated log* recovers the targets under every correction (`datedLog_recovers`).  A record recovers them iff it
   separates the addresses that some admitted history tells apart (`recovers_iff`, and `recovers_all_corrections_iff`,
   where the decoder may depend on the correction), and the coarsest such record is `canon` (`canon_recovers`,
@@ -75,23 +74,6 @@ theorem constExact_iff_rigid {ι : Type} (A : Set W) (hA : A.Nonempty) (h : W �
   · intro H w hw i
     obtain ⟨hR, w₁, hw₁, he⟩ := H i
     exact (hR w hw w₁ hw₁).trans he
-
-theorem constituentLog_exact_iff {ι : Type} (A' : Set W) (h : W → T → R → K) (w₀ : W)
-    (L : ι → R × T) :
-    ConstExact A' h L (constituentLog h w₀ L) ↔
-      ∀ i, ∀ w ∈ A', target h (L i) w = target h (L i) w₀ :=
-  ⟨fun H i w hw => H w hw i, fun H w hw i => H i w hw⟩
-
-theorem constituentLog_exact_iff_rigid {ι : Type} (A' : Set W) (h : W → T → R → K) (w₀ : W)
-    (hw₀ : w₀ ∈ A') (L : ι → R × T) :
-    ConstExact A' h L (constituentLog h w₀ L) ↔ ∀ i, RigidOn A' h (L i).1 (L i).2 := by
-  rw [constExact_iff_rigid A' ⟨w₀, hw₀⟩]
-  exact ⟨fun H i => (H i).1, fun H i => ⟨H i, w₀, hw₀, rfl⟩⟩
-
-theorem constituentLog_indep {ι : Type} (A : Set W) (h : W → T → R → K) (L : ι → R × T)
-    (hR : ∀ i, RigidOn A h (L i).1 (L i).2) (w₀ w₁ : W) (h₀ : w₀ ∈ A) (h₁ : w₁ ∈ A) :
-    constituentLog h w₀ L = constituentLog h w₁ L :=
-  funext fun i => hR i w₀ h₀ w₁ h₁
 
 theorem constExact_iff_preserves {V : Type} [Nontrivial V] {ι : Type} (A : Set W)
     (h : W → T → R → K) (L : ι → R × T) (ks : ι → K) (v : V) :
@@ -173,22 +155,12 @@ section Replacement
 
 variable [LinearOrder T]
 
-theorem falsified_single (a b : K) (hab : a ≠ b) (d d' : T) {ι : Type} (L : ι → T) :
-    {i | ¬ ∀ w ∈ ({d'} : Set T), target (replHist a b) ((), L i) w =
-        constituentLog (replHist a b) d (fun i => ((), L i)) i} =
-      {i | L i ∈ Set.Ico (min d d') (max d d')} := by
-  ext i
-  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, forall_eq, target, constituentLog,
-    replHist]
-  exact Attribution.correction_changes_iff (V := Unit) a b hab d d' ⟨L i, ()⟩
-
 theorem constExact_dates_iff (a b : K) (hab : a ≠ b) (d₀ : T) (D' : Set T) {ι : Type}
     (L : ι → T) :
     ConstExact D' (replHist a b) (fun i => ((), L i))
         (constituentLog (replHist a b) d₀ (fun i => ((), L i))) ↔
       ∀ i, ∀ d' ∈ D', L i ∉ Set.Ico (min d₀ d') (max d₀ d') := by
-  rw [constituentLog_exact_iff]
-  simp only [target, replHist]
+  refine (⟨fun H i d hd => H d hd i, fun H d hd i => H i d hd⟩ : _ ↔ ∀ i, ∀ d ∈ D', _).trans ?_
   exact forall_congr' fun i => forall₂_congr fun d' _ =>
     (not_iff_comm.1 (Attribution.correction_changes_iff (V := Unit) a b hab d₀ d' ⟨L i, ()⟩)).symm
 

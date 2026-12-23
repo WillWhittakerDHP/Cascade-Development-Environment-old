@@ -1,4 +1,4 @@
-import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
+import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 
 open Cascade.ChoiceSystem.Viability.FormedPresents
   (Sys viabChoice mem_iter_viabChoice_succ_iff exists_step_of_mem_V)
@@ -58,7 +58,7 @@ theorem never_stable (n : ℕ) : iter (viabChoice T) (n + 1) ≠ iter (viabChoic
   intro h
   have : ((n, n) : ℕ × ℕ) ∈ iter (viabChoice T) n := by rw [iter_eq]; simp
   rw [← h, iter_eq] at this
-  simp at this
+  exact Nat.not_succ_le_self _ this.2
 
 theorem viab_empty : V (viabChoice T) = ∅ := by
   ext p
@@ -66,7 +66,7 @@ theorem viab_empty : V (viabChoice T) = ∅ := by
   intro hp
   have := V_sub_iter (viabChoice T) (p.2 + 1) hp
   rw [iter_eq] at this
-  simp at this
+  exact Nat.not_succ_le_self _ this.2
 
 theorem finiteSucc : ∀ s ∈ T.adm, (succSet T s).Finite := by
   intro s _

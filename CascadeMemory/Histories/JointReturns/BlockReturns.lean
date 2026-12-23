@@ -8,6 +8,9 @@ import CascadeMemory.Histories.JointReturns.UnavoidableCuts
   same number of shared occurrences.
 * `joint_return_iff_blocks`: for a joinable pair, some realizing joint word has a joint return iff one part returns
   within one block (`ReturnWithinBlock`), or both parts return between the same two blocks (`CrossReturn`).
+* `exists_cuts_of_one_shared`: with exactly one shared occurrence, for a pair `a₁ < a₂` of positions in one word and a
+  pair `b₁ < b₂` in the other there are consistent cuts `c₁ < c₂` such that each part either stands still between them
+  or moves between its two given positions, and at least one moves.
 * `joint_return_of_one_shared`: with exactly one shared occurrence, if each part returns along its own word, some
   realizing joint word has a joint return.
 * `Examples.SharedOccurrences.two_shared_no_joint_return`: with two shared occurrences, each part can return while no
@@ -138,27 +141,44 @@ theorem joint_return_iff_blocks {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A
           ⟨⟨by show a₁ ≤ u.length; omega, by show b₁ ≤ v.length; omega⟩, e₁⟩
       · exact (consistentCut_iff_block A B hj _).2 ⟨⟨ha₂, hb₂⟩, e₂⟩
 
+theorem exists_cuts_of_one_shared {u v : List L} (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v)
+    (h1 : (proj (fun a => A a ∧ B a) u).length = 1) {D E : ℕ → Prop} (hD : D 0) (hE : E 0) {a₁ a₂ b₁ b₂ : ℕ}
+    (ha : a₁ < a₂) (ha₂ : a₂ ≤ u.length) (hb : b₁ < b₂) (hb₂ : b₂ ≤ v.length) (d₁ : D a₁) (d₂ : D a₂) (e₁ : E b₁)
+    (e₂ : E b₂) : ∃ c₁ c₂ : ℕ × ℕ, c₁ < c₂ ∧ ConsistentCut A B u v c₁ ∧ ConsistentCut A B u v c₂ ∧ D c₁.1 ∧ E c₁.2 ∧
+      (c₁.1 = c₂.1 ∨ c₁.1 = a₁ ∧ c₂.1 = a₂) ∧ (c₁.2 = c₂.2 ∨ c₁.2 = b₁ ∧ c₂.2 = b₂) := by
+  have h1' : (proj (fun a => A a ∧ B a) v).length = 1 := hj ▸ h1
+  have x2 := block_le A B u a₂
+  have y2 := block_le A B v b₂
+  have m1 := block_mono A B u ha.le
+  have m2 := block_mono A B v hb.le
+  have cc := fun a b (h : a ≤ u.length ∧ b ≤ v.length ∧ block A B u a = block A B v b) =>
+    (consistentCut_iff_block A B hj (a, b)).2 ⟨⟨h.1, h.2.1⟩, h.2.2⟩
+  have lt := fun {a a' b b' : ℕ} (h : a < a' ∧ b ≤ b' ∨ a ≤ a' ∧ b < b') =>
+    (Prod.lt_iff (x := (a, b)) (y := (a', b'))).2 h
+  have z := block_zero A B u
+  have z' := block_zero A B v
+  by_cases hA0 : block A B u a₂ = 0
+  · exact ⟨(a₁, 0), (a₂, 0), lt (by omega), cc _ _ (by omega), cc _ _ (by omega), d₁, hE, by simp, by simp⟩
+  by_cases hB0 : block A B v b₂ = 0
+  · exact ⟨(0, b₁), (0, b₂), lt (by omega), cc _ _ (by omega), cc _ _ (by omega), hD, e₁, by simp, by simp⟩
+  by_cases hA1 : block A B u a₁ = 1
+  · exact ⟨(a₁, b₂), (a₂, b₂), lt (by omega), cc _ _ (by omega), cc _ _ (by omega), d₁, e₂, by simp, by simp⟩
+  by_cases hB1 : block A B v b₁ = 1
+  · exact ⟨(a₂, b₁), (a₂, b₂), lt (by omega), cc _ _ (by omega), cc _ _ (by omega), d₂, e₁, by simp, by simp⟩
+  exact ⟨(a₁, b₁), (a₂, b₂), lt (by omega), cc _ _ (by omega), cc _ _ (by omega), d₁, e₁, by simp, by simp⟩
+
 theorem joint_return_of_one_shared {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a)
     (hv : ∀ b ∈ v, B b) (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y)
     (h1 : (proj (fun a => A a ∧ B a) u).length = 1)
     (hA : ∃ a₁ a₂, a₁ < a₂ ∧ a₂ ≤ u.length ∧ sA a₁ = sA a₂)
     (hB : ∃ b₁ b₂, b₁ < b₂ ∧ b₂ ≤ v.length ∧ sB b₁ = sB b₂) :
     PossibleReturn A B u v sA sB := by
-  rw [joint_return_iff_blocks A B hu hv hj]
   obtain ⟨a₁, a₂, ha, ha₂, eA⟩ := hA
   obtain ⟨b₁, b₂, hb, hb₂, eB⟩ := hB
-  have h1' : (proj (fun a => A a ∧ B a) v).length = 1 := hj ▸ h1
-  have x1 := block_le A B u a₁
-  have x2 := block_le A B u a₂
-  have y1 := block_le A B v b₁
-  have y2 := block_le A B v b₂
-  have m1 := block_mono A B u ha.le
-  have m2 := block_mono A B v hb.le
-  by_cases ea : block A B u a₁ = block A B u a₂
-  · exact Or.inl ⟨a₁, a₂, ha, ha₂, eA, ea⟩
-  by_cases eb : block A B v b₁ = block A B v b₂
-  · exact Or.inr (Or.inl ⟨b₁, b₂, hb, hb₂, eB, eb⟩)
-  exact Or.inr (Or.inr ⟨a₁, a₂, b₁, b₂, ha, ha₂, hb, hb₂, eA, eB, by omega, by omega⟩)
+  obtain ⟨c₁, c₂, h, h₁, h₂, -, -, x, y⟩ := exists_cuts_of_one_shared A B (D := fun _ => True) (E := fun _ => True) hj
+    h1 trivial trivial ha ha₂ hb hb₂ trivial trivial trivial trivial
+  exact (joint_return_iff A B hu hv hj sA sB).2 ⟨c₁, c₂, h.le, h.ne, h₁, h₂,
+    x.elim (congrArg sA) fun x => by rw [x.1, x.2, eA], y.elim (congrArg sB) fun y => by rw [y.1, y.2, eB]⟩
 
 end
 
@@ -194,20 +214,6 @@ theorem two_shared_no_joint_return :
   · simp only [List.length_cons, List.length_nil] at ha2 hb2
     interval_cases a₂ <;> interval_cases a₁ <;> interval_cases b₂ <;> interval_cases b₁ <;>
       revert eA eB e₁ e₂ <;> decide
-
-/-- States `0, 1, 0` along `u = [0, 1, 0]`, over the alphabet `A3 = {0, 1}`. -/
-def sA3 : ℕ → ℕ := fun i => if i = 1 then 1 else 0
-/-- States `0, 1, 0` along `v = [2, 1, 2]`, over the alphabet `B3 = {1, 2}`. -/
-def sB3 : ℕ → ℕ := fun i => if i = 1 then 1 else 0
-
-theorem one_shared_example :
-    PossibleReturn A3 B3 [0, 1, 0] [2, 1, 2] sA3 sB3 ∧
-    (Realizes A3 B3 [0, 2, 1, 0, 2] [0, 1, 0] [2, 1, 2] ∧
-      jointState A3 B3 sA3 sB3 [0, 2, 1, 0, 2] 0 = jointState A3 B3 sA3 sB3 [0, 2, 1, 0, 2] 3) := by
-  refine ⟨?_, ⟨?_, by decide, by decide⟩, by decide⟩
-  · refine joint_return_of_one_shared A3 B3 (by decide) (by decide) (by decide) sA3 sB3
-      (by decide) ⟨0, 2, by decide, by decide, rfl⟩ ⟨0, 2, by decide, by decide, rfl⟩
-  · intro a _; revert a; decide
 
 end Examples.SharedOccurrences
 

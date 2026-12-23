@@ -3,8 +3,6 @@ import CascadeMemory.Standin.HiddenRoutes.ExactCap
 /-!
 # Examples for the exact hidden-slot cap
 
-* `Chain3`: on the chain `0 → 1 → 2 → 3` with hidden slots 1 and 2 the least cap for a route from 0 to 3 within 3 steps
-  is 2, and no hidden slot is forced (`Chain3.least_cap`, `Chain3.hiddenCount_forced`).
 * `KnownForced`: with a known edge `0 → 4` to a further hidden slot, which is then in every completion, the least cap is
   3 (`KnownForced.least_cap`), one more than the hidden count of the route's internal slots
   (`KnownForced.internal_count`).
@@ -20,58 +18,6 @@ open Cascade Cascade.Standin Prep Reduce HiddenRoutes ExactCap
 
 /-- An ungated edge. -/
 def ge (a b : Nat) : GEdge := ⟨a, b, .always⟩
-
-namespace Chain3
-
-def p : Standin 4 :=
-  { ports := [0, 3], named := [], presentLo := [0, 3], maybe := [1, 2], known := [],
-    possible := [ge 0 1, ge 1 2, ge 2 3], excluded := [] }
-
-def hidden : Finset (Fin 4) := {1, 2}
-
-theorem forced_eq : p.minSlots = [0, 3] := by decide
-
-theorem hiddenCount_forced : hiddenCount hidden p.minSlots = 0 := by decide
-
-theorem route : RouteSlots 4 3 [0] [3] p.hiN [0, 1, 2, 3] :=
-  ⟨0, by simp, 3, by simp, [1, 2, 3], rfl, by decide, by decide,
-    VWalk.cons (ge 0 1) (by decide) rfl rfl (VWalk.cons (ge 1 2) (by decide) rfl rfl
-      (VWalk.cons (ge 2 3) (by decide) rfl rfl (VWalk.nil 3)))⟩
-
-theorem least_cap (cap : Nat) :
-    (∃ c ∈ capped p hidden cap, ULinkQ 4 3 [0] [3] c.2) ↔ 2 ≤ cap := by
-  constructor
-  · rintro ⟨c, ⟨hc, hcap⟩, hq⟩
-    by_contra hlt
-    have hup := hc.2.1
-    have key1 : ∀ u : Fin 4, u ∈ p.upSlots → u ≠ 1 → u ∈ ([0, 2, 3] : List (Fin 4)) := by
-      decide
-    have key2 : ∀ u : Fin 4, u ∈ p.upSlots → u ≠ 2 → u ∈ ([0, 1, 3] : List (Fin 4)) := by
-      decide
-    by_cases h1 : (1 : Fin 4) ∈ c.1
-    · by_cases h2 : (2 : Fin 4) ∈ c.1
-      · have hle : hiddenCount hidden [1, 2] ≤ hiddenCount hidden c.1 :=
-          hiddenCount_mono hidden (by
-            intro u hu
-            simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
-            rcases hu with rfl | rfl <;> assumption)
-        have h12 : hiddenCount hidden ([1, 2] : List (Fin 4)) = 2 := by decide
-        omega
-      · have := route_on_slots p hc (fun u hu => key2 u (hup u hu) (fun h => h2 (h ▸ hu))) hq
-        exact absurd (routeB_iff.mpr this) (by decide)
-    · have := route_on_slots p hc (fun u hu => key1 u (hup u hu) (fun h => h1 (h ▸ hu))) hq
-      exact absurd (routeB_iff.mpr this) (by decide)
-  · intro hcap
-    refine (capped_yes_iff p hidden cap 3 [0] [3]).mpr ⟨by decide, _, route, ?_⟩
-    have : hiddenCount hidden (p.minSlots ++ [0, 1, 2, 3]) = 2 := by decide
-    omega
-
-theorem leastCap_eq (h : ULinkQ 4 3 [0] [3] p.hiN) : leastCap p hidden 3 [0] [3] h = 2 := by
-  have e := fun cap =>
-    (capped_yes_iff_leastCap p hidden (by decide) h cap).symm.trans (least_cap cap)
-  exact le_antisymm ((e 2).mpr le_rfl) ((e _).mp le_rfl)
-
-end Chain3
 
 namespace KnownForced
 
@@ -123,9 +69,6 @@ theorem least_cap (cap : Nat) :
     refine (capped_yes_iff p hidden cap 3 [0] [3]).mpr ⟨by decide, _, route, ?_⟩
     have : hiddenCount hidden (p.minSlots ++ [0, 1, 2, 3]) = 3 := by decide
     omega
-
-theorem internal_count_insufficient : ¬ ∃ c ∈ capped p hidden 2, ULinkQ 5 3 [0] [3] c.2 :=
-  fun h => absurd ((least_cap 2).mp h) (by decide)
 
 end KnownForced
 

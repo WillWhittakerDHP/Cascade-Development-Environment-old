@@ -12,12 +12,15 @@ For an alphabet `A` acting by `act : A → Config → Config`, `Fut act σ σ'` 
 `Sum.elim f g`.
 
 * The joint relation is always contained in each pure one (`fut_union_le`).
-* For constituent repairs and installations it is their intersection, with no hypotheses
-  (`fut_rep_ins_iff`): without a role or without two conditions every relation is total.
-* Role-addressed repairs add nothing to constituent repairs, again with no hypotheses (`fut_rep_rr_iff`).
-* Role-addressed repairs and installations do not compose: with one role, two pumps and both conditions
-  `false`, configurations with different occupants are equivalent under each class and not under both
-  (`Examples.RoleWitness.strict`).
+* Without a role or without two conditions every relation is total (`fut_trivial`).
+* For constituent repairs and installations the joint relation is the intersection, with no hypotheses
+  (`fut_rep_ins_classes` in `OverwriteComposition.lean`).
+* Role-addressed repairs add nothing to a class that contains every constituent repair, again with no hypotheses
+  (`fut_union_rr_iff`): with two conditions, configurations equivalent under such a class have the same occupants, so
+  a role repair acts on both as a repair of one constituent.
+* Role-addressed repairs and installations do not compose: with a role, two constituents and two conditions some
+  configurations are equivalent under each class and not under both (`exists_fut_roles_inss_not_joint` in
+  `RepairRecords.lean`).
 * With a role and two conditions, future equivalence under constituent repairs and installations is equality of
   configurations (`fut_union_le`, `occ_eq_of_fut_rep`, `cond_eq_of_fut_ins`), and so it is under role repairs and
   installations (`Replacement.roleInstall_future_equiv_iff`).  `Replacement.Evicting.fut_eq_iff` states this for
@@ -70,67 +73,23 @@ theorem cond_eq_of_fut_ins [DecidableEq R] (r₀ : R) (σ σ' : Config R K V)
   have : Nonempty R := ⟨r₀⟩
   ((installs_future_equiv_iff σ σ').1 fun w => h w fun _ _ => trivial).1
 
-theorem fut_rep_ins_iff [DecidableEq R] [DecidableEq K] (σ σ' : Config R K V) :
-    Fut (Sum.elim (repAct (R := R)) (insAct (V := V))) σ σ' ↔
-      Fut (repAct (R := R)) σ σ' ∧ Fut (insAct (V := V)) σ σ' := by
-  refine ⟨fut_union_le _ _ σ σ', fun ⟨hr, hi⟩ => ?_⟩
-  by_cases hR : IsEmpty R
-  · exact fut_trivial _ (Or.inl hR) σ σ'
-  by_cases hV : Subsingleton V
-  · exact fut_trivial _ (Or.inr hV) σ σ'
-  obtain ⟨r₀⟩ := not_isEmpty_iff.mp hR
-  have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hV
-  have : σ = σ' := Config.ext' (occ_eq_of_fut_rep σ σ' hr) (cond_eq_of_fut_ins r₀ σ σ' hi)
-  subst this
-  exact fun _ _ => rfl
-
-theorem fut_rep_rr_iff [DecidableEq K] (σ σ' : Config R K V) :
-    Fut (Sum.elim (repAct (R := R)) (rrAct (R := R))) σ σ' ↔ Fut (repAct (R := R)) σ σ' := by
+theorem fut_union_rr_iff [DecidableEq K] {A : Type} (f : A → Config R K V → Config R K V)
+    (hf : ∀ k v, ∃ a, f a = repair k v) (σ σ' : Config R K V) :
+    Fut (Sum.elim f rrAct) σ σ' ↔ Fut f σ σ' := by
   refine ⟨fun h => (fut_union_le _ _ σ σ' h).1, fun h => ?_⟩
-  by_cases hV : Subsingleton V
-  · exact fut_trivial _ (Or.inr hV) σ σ'
-  have : Nontrivial V := not_subsingleton_iff_nontrivial.mp hV
-  refine EntryLedger.le_fut (Fut (repAct (R := R))) (fun _ _ h => h [] (by simp)) ?_ h
-  intro τ τ' a _ hτ
-  have step : ∀ k v, Fut (repAct (R := R)) (repair k v τ) (repair k v τ') :=
-    fun k v w _ => hτ ((k, v) :: w) (by simp)
-  cases a with
-  | inl kv => exact step kv.1 kv.2
-  | inr rv =>
-    have ho := occ_eq_of_fut_rep τ τ' hτ
-    show Fut repAct (repair (τ.occ rv.1) rv.2 τ) (repair (τ'.occ rv.1) rv.2 τ')
-    rw [← ho]
-    exact step _ _
-
-/-! ## Role-addressed repair and installation do not compose -/
-
-namespace Examples.RoleWitness
-
-/-! The pair is `InstallOnly.a`, `InstallOnly.b` of
-`Organization/Occupancy/Replacement/FutureEquivalence.lean`: one role, pump 0 or pump 1 installed,
-both pumps failed. -/
-open Examples.InstallOnly (a b)
-
-theorem fut_rr : Fut (rrAct (K := Fin 2)) a b := by
-  refine EntryLedger.le_fut (fun σ σ' => roleState σ = roleState σ') (fun _ _ h => h) ?_ (funext fun _ => rfl)
-  rintro σ σ' ⟨r, v⟩ _ _
-  funext u
-  simp [rrAct, repairRole, repair, roleState]
-
-theorem fut_ins : Fut (insAct (V := Bool)) a b := fun w _ =>
-  (installs_future_equiv_iff a b).2 ⟨rfl, funext fun _ => rfl⟩ w
-
-theorem not_fut_joint : ¬ Fut (Sum.elim (rrAct (K := Fin 2)) (insAct (V := Bool))) a b := by
-  intro h
-  have := congrFun (h [Sum.inl ((), true), Sum.inr ((), 0)] (by simp)) ()
-  revert this
-  decide
-
-theorem strict : (Fut (rrAct (K := Fin 2)) a b ∧ Fut (insAct (V := Bool)) a b) ∧
-    ¬ Fut (Sum.elim (rrAct (K := Fin 2)) (insAct (V := Bool))) a b :=
-  ⟨⟨fut_rr, fut_ins⟩, not_fut_joint⟩
-
-end Examples.RoleWitness
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · exact fut_trivial _ (.inr hV) σ σ'
+  have step {τ τ' : Config R K V} (h : Fut f τ τ') (a : A) : Fut f (f a τ) (f a τ') :=
+    fun w _ => h (a :: w) (by simp)
+  refine EntryLedger.le_fut (Fut f) (fun _ _ h => h [] (by simp)) ?_ h
+  rintro σ σ' (a | ⟨r, v⟩) _ h
+  · exact step h a
+  · have ho : σ.occ = σ'.occ := occ_eq_of_fut_rep σ σ' <|
+      EntryLedger.le_fut (Fut f) (fun _ _ h => h [] (by simp)) (fun {τ τ'} kv _ h => by
+        obtain ⟨a, ha⟩ := hf kv.1 kv.2; exact (ha ▸ step h a : Fut f (repair _ _ _) _)) h
+    obtain ⟨a, ha⟩ := hf (σ.occ r) v
+    show Fut f (repair (σ.occ r) v σ) (repair (σ'.occ r) v σ')
+    rw [← ho, ← ha]; exact step h a
 
 /-! ## Letters that act on one component -/
 

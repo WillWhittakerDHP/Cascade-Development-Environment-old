@@ -129,18 +129,6 @@ theorem undisturbed_determined_iff (U : F → F) (n : ℕ) (H : Set (F × X)) :
   · rintro h _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact h p hp q hq
   · intro h p hp q hq; exact h _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
 
-theorem undisturbed_determined_after_run_iff (g : X → Z) (U : X → X) (n : ℕ) (es : List (E × Y)) :
-    Determined (run r T es diag) (undisturbed g U n) ↔
-      ∀ a b, reads r T (es.map Prod.fst) a = es.map Prod.snd →
-        reads r T (es.map Prod.fst) b = es.map Prod.snd → g (U^[n] a) = g (U^[n] b) := by
-  rw [undisturbed_determined_iff, fst_image_run_diag]
-  exact ⟨fun h a b ha hb => h a ha b hb, fun h a ha b hb => h a b ha hb⟩
-
-theorem undisturbed_determined_congr_fst (U : F → F) (n : ℕ) {H H' : Set (F × X)}
-    (h : Prod.fst '' H = Prod.fst '' H') :
-    Determined H (undisturbed g U n) ↔ Determined H' (undisturbed g U n) := by
-  rw [undisturbed_determined_iff, undisturbed_determined_iff, h]
-
 theorem now_of_original_after_run (g : X → Z) (es : List (E × Y))
     (h : Determined (run r T es diag) (before id)) : Determined (run r T es diag) (now g) := by
   rintro ⟨a, x⟩ hp ⟨b, x'⟩ hq
@@ -168,7 +156,11 @@ the temperature, then opens. Target observable: the temperature `Prod.fst`.
 
 After `feel` the current state is determined and the undisturbed temperature open; after `thermo` the undisturbed
 temperature is determined and the current one open. The current projection does not decide whether the undisturbed
-temperature is determined (`same_current_different_counterfactual`). -/
+temperature is determined (`same_current_different_counterfactual`).
+
+Under the law `equil (t, d) = (d, d)` (a closed panel equilibrates with its draft) the undisturbed temperature at
+`n ≥ 1` is open at the start (`equil_open_from_diag`) and settled after `feel`, while the earlier temperature stays open
+(`feel_equil`). -/
 
 namespace Examples.Panel
 
@@ -241,20 +233,32 @@ theorem same_current_different_counterfactual :
     simp [reads, Model.run, preset, pr, pT] at h h'
     rw [h.1.1, h'.1.1]
 
-/-- A non-injective undisturbed law: left closed for a period, the panel cools. -/
-def cool : PX → PX
-  | (_, d) => (false, d)
+/-- Equilibration with the draft. -/
+def equil : PX → PX
+  | (_, d) => (d, d)
 
-theorem cool_iterate_fst (n : ℕ) (x : PX) : (cool^[n + 1] x).1 = «false» := by
-  rw [Function.iterate_succ_apply']
-  obtain ⟨t, d⟩ := cool^[n] x
-  rfl
+theorem equil_iterate (n : ℕ) (x : PX) : equil^[n + 1] x = (x.2, x.2) := by
+  induction n with
+  | zero => obtain ⟨t, d⟩ := x; rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih]; rfl
 
-theorem feel_cooling :
+theorem equil_open_from_diag (n : ℕ) :
+    ¬ Determined (diag : Set (PX × PX)) (undisturbed Prod.fst equil (n + 1)) := by
+  intro h
+  have := h ((true, true), (true, true)) rfl ((true, false), (true, false)) rfl
+  simp [undisturbed, equil_iterate] at this
+
+theorem feel_equil :
     ¬ Determined (run pr pT [(.feel, true)] diag) (before Prod.fst) ∧
-      ∀ n, Determined (run pr pT [(.feel, true)] diag) (undisturbed Prod.fst cool (n + 1)) := by
-  refine ⟨feel_undisturbed_open true 0, fun n p _ q _ => ?_⟩
-  simp only [undisturbed, cool_iterate_fst]
+      ∀ n, Determined (run pr pT [(.feel, true)] diag) (undisturbed Prod.fst equil (n + 1)) := by
+  refine ⟨fun h => ?_, fun n => ?_⟩
+  · have := h ((true, true), (true, true)) ((feel_state _ _ _).2 ⟨rfl, rfl⟩)
+      ((false, true), (true, true)) ((feel_state _ _ _).2 ⟨rfl, rfl⟩)
+    simp [before] at this
+  · rintro ⟨a, x⟩ ha ⟨b, x'⟩ hb
+    rw [feel_state] at ha hb
+    simp [undisturbed, equil_iterate, ha.1, hb.1]
 
 end Examples.Panel
 
@@ -365,9 +369,6 @@ theorem strong_current_ne_original : (true, false) ∈ run dr dT [(.strong, true
   rw [strong_state] at h
   simp [h.1, h.2]
 
-theorem no_later_test_reads_original (plan : List DTest) (θ₀ θ₀' : Bool) :
-    reads dr dT plan (dT .strong θ₀) = reads dr dT plan (dT .strong θ₀') := rfl
-
 /-- The subject after `strong` with the record discarded. -/
 def withoutRecord : Set (Bool × Bool) := {p | ∃ y, p ∈ run dr dT [(.strong, y)] diag}
 
@@ -379,18 +380,6 @@ theorem no_continuation_recovers (plan : List DTest) :
   intro h
   have := h _ k1 _ k0
   simp [before] at this
-
-theorem record_settles_counterfactual (y : Bool) (n : ℕ) :
-    Determined (run dr dT [(.strong, y)] diag) (undisturbed id id n) := by
-  rintro ⟨a, x⟩ h ⟨b, x'⟩ h'
-  rw [strong_state] at h h'
-  simp [undisturbed, h.1, h'.1]
-
-theorem counterfactual_ne_now (n : ℕ) :
-    ∀ p ∈ run dr dT [(.strong, true)] diag, undisturbed id id n p ≠ now id p := by
-  rintro ⟨a, x⟩ h
-  rw [strong_state] at h
-  simp [undisturbed, now, h.1, h.2]
 
 theorem gentle_open : ¬ Determined (run dr dT [(.gentle, false)] diag) (before id) := by
   intro h

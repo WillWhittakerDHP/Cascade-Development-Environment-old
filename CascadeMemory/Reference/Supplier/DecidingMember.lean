@@ -38,18 +38,6 @@ theorem semanticAnswerA_eq_over_iff_of_mem (hU : U ∈ 𝒜) : semanticAnswerA U
   rw [semanticAnswerA_eq_over_iff, Representatives.member_decides_iff hU]
   simp
 
-/-- The structural atom at a key. -/
-def Key.fml (t : Tm) : Key → Fml
-  | .constituent X => .constituent X t
-  | .member X => .member X t
-  | .inComponent X c => .inComponent X c t
-  | .reaches Y ℓ => .reaches t Y ℓ
-
-/-- The assembly of a reported attribute with a structural relation: `t` denotes, and its bearer has the
-attribute iff the relation holds of it. -/
-def assembly (a : ℕ) (k : Key) (t : Tm) : Fml :=
-  .or (.and (.attrIs a t true) (k.fml t)) (.and (.attrIs a t false) (.not (k.fml t)))
-
 /-- A structural symbol may occur only positively, and so may an attribute to which `κ` assigns a relation:
 its value `true` positively, its value `false` negatively. -/
 def mayOccur (κ : ℕ → Option Key) (b : Bool) : RefRel → Bool
@@ -60,68 +48,15 @@ def mayOccur (κ : ℕ → Option Key) (b : Bool) : RefRel → Bool
 /-- The formula reads the structural relations, and the attributes to which `κ` assigns one, only positively. -/
 def Rising (κ : ℕ → Option Key) (φ : Formula refSig) : Prop := ∀ b, (φ.occ b).all (mayOccur κ b) = true
 
-open Classical in
-/-- The interpretation in which each assembled attribute holds also wherever its relation does under `U`. -/
-noncomputable def raise (U : Atoms) (κ : ℕ → Option Key) (W : World) : World :=
-  { W with val := fun a b => W.val a b || decide (∃ k ∈ κ a, U.holds k b) }
+variable {κ : ℕ → Option Key}
 
-variable {κ : ℕ → Option Key} {W : World}
-
-theorem sat_raise (hle : ∀ k b, A.holds k b → U.holds k b) {φ : Formula refSig} (hφ : Rising κ φ) (n : ℕ)
-    (h : sat (refInterp A W n) Assign.empty φ) : sat (refInterp U (raise U κ W) n) Assign.empty φ := by
-  have hval (a b) (h : κ a = none) : (raise U κ W).val a b = W.val a b := by simp [raise, h]
-  refine sat_mono_of_occ (I := refInterp A W n) (J := refInterp U (raise U κ W) n) rfl rfl φ _
-    (fun r hr es => ?_) (fun r hr es => ?_) h
-  all_goals
-    have hr := List.all_eq_true.1 (hφ _) r hr
-    obtain ⟨k, rfl⟩ | h' := refHolds_cases r
-    · first
-        | cases k <;> simp [Key.rel, mayOccur] at hr; done
-        | simp only [refInterp, refHolds_rel]; exact Exists.imp fun b => And.imp_right (hle k b)
-    · simp only [refInterp, h' U A]
-      cases r with
-      | attr a v =>
-        rcases es with _ | ⟨_ | b, _ | _⟩ <;> try exact id
-        by_cases ha : κ a = none
-        · simp [refHolds, hval a b ha]
-        · cases v <;> simp_all [refHolds, raise, mayOccur]
-      | _ => rcases es with _ | ⟨_ | _, _ | ⟨_ | _, _ | _⟩⟩ <;> exact id
-
-theorem fsemA_key {n : ℕ} {L : List Law} {env : List ℕ} {t : Tm} (k : Key) :
-    fsemA A n W L env (k.fml t) ↔ ∃ b, W.ref (t.eval env) = some b ∧ A.holds k b := by
-  cases k <;> simp [Key.fml, fsemA, Atoms.holds]
-
-theorem PossibleAnsA.of_le (hle : ∀ k b, A.holds k b → U.holds k b)
-    (hcons : ∀ c ∈ I.constraints, Rising κ (translate I.laws c) ∨ ∃ a, ∃ k ∈ κ a, ∃ t, c = assembly a k t)
-    (hrep : ∀ r ∈ I.reports, κ r.attr ≠ none → r.claim = true)
-    (hq : Rising κ ((translateQ I.laws q).condOf a)) (h : PossibleAnsA A I q a) : PossibleAnsA U I q a := by
-  obtain ⟨W, hW, ha⟩ := h
-  have hans (J : Interp refSig RefElem) :
-      (translateQ I.laws q).answer J = a ↔ sat J Assign.empty ((translateQ I.laws q).condOf a) := by
-    have := (translateQ I.laws q).answer_eq_iff_cond J
-    cases a
-    exacts [this.1, this.2.1, this.2.2]
-  refine ⟨raise U κ W, ⟨hW.dom, hW.exist, fun c hc => ?_, fun r hr => ?_⟩, ?_⟩
-  · obtain h | ⟨a, k, hk, t, rfl⟩ := hcons c hc
-    · exact (fsemA_iff_sat _ _).2 (sat_raise hle h _ ((fsemA_iff_sat _ _).1 (hW.cons c hc)))
-    · have hA := hW.cons _ hc
-      simp only [assembly, fsemA, fsemA_key] at hA ⊢
-      obtain ⟨b, hb, hv⟩ : ∃ b, W.ref (t.eval []) = some b ∧ (W.val a b = true → A.holds k b) := by
-        rcases hA with ⟨⟨b, hb, -⟩, b', hb', h⟩ | ⟨⟨b, hb, h⟩, -⟩
-        · exact ⟨b', hb', fun _ => h⟩
-        · exact ⟨b, hb, by simp [h]⟩
-      have := hle k b
-      have hk : κ a = some k := hk
-      by_cases hU : U.holds k b <;> cases hW : W.val a b <;> simp_all [raise]
-  · have := hW.rep r hr
-    have key (b) (h : W.val r.attr b = r.claim) : (raise U κ W).val r.attr b = r.claim := by
-      by_cases hn : κ r.attr = none
-      · simpa [raise, hn] using h
-      · simp [raise, h, hrep r hr hn]
-    cases hp : I.policyOf r.source <;> rw [hp] at this
-    exacts [trivial, fun b hb => key b (this b hb), this.imp fun b h => ⟨h.1, key b h.2⟩]
-  · rw [answerOfA_eq, hans] at ha ⊢
-    exact sat_raise hle hq _ ha
+theorem Carries.of_rising (hle : ∀ k b, A.holds k b → U.holds k b) {φ : Formula refSig} (hφ : Rising κ φ) :
+    Carries κ A U φ := by
+  refine ⟨fun k => ⟨fun _ => hle k, fun hr => ?_⟩, fun a v ha p hr => ?_⟩
+  · have := List.all_eq_true.1 (hφ _) _ hr
+    cases k <;> simp [Key.rel, mayOccur] at this
+  · have := List.all_eq_true.1 (hφ _) _ hr
+    simpa [mayOccur, Option.isNone_iff_eq_none, ha] using this
 
 theorem AtomInterval.upper_verdict {V : AtomInterval} (hV : V.Consistent)
     (hcons : ∀ c ∈ I.constraints, Rising κ (translate I.laws c) ∨ ∃ a, ∃ k ∈ κ a, ∃ t, c = assembly a k t)
@@ -132,7 +67,9 @@ theorem AtomInterval.upper_verdict {V : AtomInterval} (hV : V.Consistent)
     simp [AtomTable.toAtoms]
   (semanticAnswerA_eq_over_iff_of_mem (𝒜 := V.family)
     ⟨fun e he => (h _ _).2 (hV e he), fun k b => (h k b).1⟩).2 fun _ hA a =>
-      .of_le (fun k b hb => (h k b).2 (hA.2 k b hb)) hcons hrep (hq a)
+      have hle k b hb := (h k b).2 (hA.2 k b hb)
+      .of_occ_raise (fun c hc => (hcons c hc).imp (.of_rising hle) fun ⟨a, k, hk, t, h⟩ => ⟨a, k, hk, hle k, t, h⟩)
+        hrep (.of_rising hle (hq a))
 
 namespace DecidingMember
 

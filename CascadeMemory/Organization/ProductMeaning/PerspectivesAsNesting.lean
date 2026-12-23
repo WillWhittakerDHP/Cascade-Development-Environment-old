@@ -4,7 +4,8 @@ import CascadeMemory.Organization.ProductMeaning.NestedComparison
 # A classification by perspectives as a nesting of depth one
 
 When every class is tagged with an existing perspective, the translation `NestedComparison.toN` keeps the root's meaning
-(`root_meaning_iff`), whatever the listing and the overlaps, and its `NoShare` is `OnePersp` (`noShare_iff`).
+(`root_meaning_iff`), whatever the listing and the overlaps, and its `NoShare` is `OnePersp` (`noShare_iff`).  If
+moreover no bearer is listed twice, it is well formed iff `Spec.prodOrg` is (`toN_wellFormed_eq`).
 -/
 
 set_option autoImplicit false
@@ -87,6 +88,11 @@ theorem noShare_iff (hT : S.WellTagged) : (toN S).NoShare ↔ S.OnePersp := by
     obtain ⟨p', hp', rfl⟩ := hz
     have h1 := (below_persp hT hp b).1 hb
     exact hyz (by rw [h b h1.1 p hp p' hp' h1.2 ((below_persp hT hp' b).1 hb').2])
+
+theorem toN_wellFormed_eq (hT : S.WellTagged) (hn : S.bs.Nodup) :
+    (toN S).org.wellFormed = S.prodOrg.wellFormed := by
+  rw [Bool.eq_iff_iff, NSpec.wellFormed_iff, noShare_iff hT, S.prod_wellFormed_iff]
+  exact and_iff_right hn
 
 theorem persp_node_meaning (hT : S.WellTagged) {p : ℕ} (hp : p < S.np) {y : Fin (toN S).N} (hy : y.val = 1 + p)
     (v : Value ℕ) : OrdMeans (toN S).H (toN S).μF y v ↔ ∃ b, v = .atom b ∧ S.Bearer p b := by

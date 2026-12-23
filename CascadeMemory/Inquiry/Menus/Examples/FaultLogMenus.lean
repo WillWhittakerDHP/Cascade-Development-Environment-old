@@ -5,9 +5,6 @@ import CascadeMemory.Inquiry.Menus.SharedControls
 /-!
 # The fault log with all targets, two readers, or two follow-ups
 
-Of the 15 partitions of the four states (`partitions_card`), 11 take at most two values on the faults
-(`partitions_settled_card`); by `orig_settles_iff` and `repl_settles_iff` these are the ones either reader settles.
-
 With every target as a question, the arming reader loses the menus whose members together need all three
 readings (`repl_not_offers_iff`), and every minimal menu lost has three members (`encard_eq_three_of_minimal_lost`).
 
@@ -47,21 +44,6 @@ theorem encard_eq_three_of_minimal_lost {α : Type*} {M : Set (State → α)}
     by_contra hne
     exact hx ⟨q, fun h => hne h.symm, h⟩
   exact (key r hr).trans (key s hs).symm
-
-/-! ### Partitions of the states -/
-
-/-- `f` numbers its classes in the order of first appearance along `none, A, B, C`, so that each partition of the states
-is given by exactly one such `f`. -/
-def RG (f : State → Fin 4) : Prop :=
-  f none = 0 ∧ f (some .A) ≤ 1 ∧ (f (some .B) : ℕ) ≤ max (f none) (f (some .A)) + 1 ∧
-    (f (some .C) : ℕ) ≤ max (max (f none) (f (some .A))) (f (some .B)) + 1
-
-instance : DecidablePred RG := fun f => by unfold RG; infer_instance
-
-theorem partitions_card : (Finset.univ.filter RG).card = 15 := by decide +kernel
-
-theorem partitions_settled_card : (Finset.univ.filter fun f => RG f ∧ AtMostTwoOnFaults f).card = 11 := by
-  decide +kernel
 
 /-! ### Two readers on one log -/
 

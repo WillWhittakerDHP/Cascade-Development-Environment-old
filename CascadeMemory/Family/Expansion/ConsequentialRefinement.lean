@@ -1,4 +1,5 @@
 import Cascade.Observation
+import Mathlib.Data.Fintype.Pi
 import Mathlib.Tactic
 
 /-!
@@ -8,16 +9,20 @@ Fix an available observation `s : M → B`, a question `q : M → A` and a furth
 `Γ : Set M`.  `Confused Γ s q x y` holds of the pairs of situations that `s` leaves together although their answers
 differ.
 
-* `(s, o)` resolves `q` iff `o` separates every confused pair (`resolves_pair_iff`), iff the kernel of `(s, o)` on `Γ`
-  lies in that of `(s, q)` (`resolves_pair_iff_kernel_le`), which is the coarsest refinement of the kernel of `s` that
-  resolves `q` (`joint_kernel_coarsest`).
-* An `o` that factors through `s` on `Γ` separates no confused pair (`presentation_separates_nothing`).
-* If an outcome of `o` that occurs in a cell of `s` leaves strictly fewer answers than the cell, then `o` separates a
-  confused pair (`warrant_progress_separates`); the converse fails (`Examples.FourPoint.converse_fails`).
-* Neither of two completing observations need be a function of the other (`Examples.XorAxis.not_unique`).
-* Under restriction of the family, `(s, o)` can turn from not resolving `q` into resolving it while `s` alone does not
-  (`Examples.Differential.restriction_makes_needed`), and `o` from needed into unneeded
-  (`Examples.Differential.restriction_makes_unneeded`).
+* `(s, o)` resolves `q` iff `o` separates every confused pair (`resolves_pair_iff`), iff every block of situations with
+  the same readings of both has at most one answer (`resolves_pair_iff_outcomes`).  The kernel of `(s, q)` on `Γ` is the
+  coarsest refinement of the kernel of `s` that resolves `q` (`joint_kernel_coarsest`).
+* An `o` that factors through `s` on `Γ` completes nothing that `s` alone does not resolve
+  (`presentation_resolves_iff`).
+* Every block of a cell of `s` can keep all the answers of the cell although `o` separates a confused pair
+  (`Examples.FourPoint.converse_fails`).
+* Neither of two completing observations need be a function of the other (`Examples.XorAxis.not_unique`), and a
+  completing observation can leave every answer possible by itself and not refine `s` (`Examples.XorAxis.o₁_silent`).
+* On three bits viewed through the first, no one coordinate completes the view for the exclusive or of the other two,
+  and both together do (`Examples.TwoCoordinates.no_single_coordinate`).  This is relative to the presentation: a
+  recoding can make the exclusive or a coordinate, as `Cascade.Form.Splits.Recoding.XorRecoding.φ` does for two bits.
+* A subfamily has no confused pair that the family lacks (`confused_mono`).  How the need for `o` changes with the
+  family is shown in `Examples.DifferenceMeasurement.need_changes`.
 -/
 
 namespace Cascade.Family.Expansion.Refinement
@@ -76,16 +81,6 @@ theorem resolves_self_pair (Γ : Set M) (s : M → B) (q : M → A) :
     Resolves Γ (fun m => (s m, q m)) q :=
   fun _ _ _ _ he => congrArg Prod.snd he
 
-theorem resolves_pair_iff_kernel_le {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
-    Resolves Γ (fun m => (s m, o m)) q ↔
-      ∀ x ∈ Γ, ∀ y ∈ Γ, (s x, o x) = (s y, o y) → (s x, q x) = (s y, q y) := by
-  constructor
-  · intro h x hx y hy he
-    have h1 : s x = s y := congrArg Prod.fst he
-    rw [h1, h x hx y hy he]
-  · intro h x hx y hy he
-    exact congrArg Prod.snd (h x hx y hy he)
-
 theorem joint_kernel_coarsest {Γ : Set M} {s : M → B} {q : M → A} :
     (∀ x ∈ Γ, ∀ y ∈ Γ, (s x, q x) = (s y, q y) → s x = s y) ∧
     Resolves Γ (fun m => (s m, q m)) q ∧
@@ -96,34 +91,13 @@ theorem joint_kernel_coarsest {Γ : Set M} {s : M → B} {q : M → A} :
 
 /-! ## 4. Observations that factor through `s` -/
 
-theorem presentation_separates_nothing {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
-    (f : B → C) (hf : ∀ m ∈ Γ, o m = f (s m)) :
-    ∀ x y, Confused Γ s q x y → o x = o y := by
-  rintro x y ⟨hx, hy, hs, -⟩
-  rw [hf x hx, hf y hy, hs]
-
 theorem presentation_resolves_iff {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
     (f : B → C) (hf : ∀ m ∈ Γ, o m = f (s m)) :
-    Resolves Γ (fun m => (s m, o m)) q ↔ Resolves Γ s q := by
-  rw [resolves_pair_iff, resolves_iff_no_confused]
-  constructor
-  · intro h x y hc
-    exact h x y hc (presentation_separates_nothing f hf x y hc)
-  · intro h x y hc
-    exact absurd hc (h x y)
+    Resolves Γ (fun m => (s m, o m)) q ↔ Resolves Γ s q :=
+  ⟨fun h => Resolves.trans (fun x hx y hy e => by simp [hf x hx, hf y hy, e]) h,
+    fun h => Resolves.trans (fun _ _ _ _ e => congrArg Prod.fst e) h⟩
 
-/-! ## 5. Narrowing a cell separates a confused pair -/
-
-theorem warrant_progress_separates {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} (b : B) (c : C)
-    (hne : (Cascade.Answer.Field (restrict (restrict Γ fun m => s m = b) fun m => o m = c) q).Nonempty)
-    (hlt : Cascade.Answer.Field (restrict (restrict Γ fun m => s m = b) fun m => o m = c) q ⊂
-      Cascade.Answer.Field (restrict Γ fun m => s m = b) q) :
-    ∃ x y, Confused Γ s q x y ∧ o x ≠ o y := by
-  obtain ⟨_, ⟨x, ⟨⟨hx, hxs⟩, hxo⟩, rfl⟩⟩ := hne
-  obtain ⟨a, ⟨y, ⟨hy, hys⟩, rfl⟩, hya⟩ := Set.exists_of_ssubset hlt
-  have hyo : o y ≠ c := fun h => hya ⟨y, ⟨⟨hy, hys⟩, h⟩, rfl⟩
-  refine ⟨x, y, ⟨hx, hy, hxs.trans hys.symm, fun h => hya ?_⟩, fun h => hyo (h ▸ hxo)⟩
-  exact ⟨x, ⟨⟨hx, hxs⟩, hxo⟩, h⟩
+/-! ## 5. Blocks that keep every answer of their cell -/
 
 theorem field_sub_eq_of_cover {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} (b : B) (c : C)
     (h : ∀ y ∈ Γ, s y = b → ∃ x ∈ Γ, s x = b ∧ o x = c ∧ q x = q y) :
@@ -138,7 +112,7 @@ theorem field_sub_eq_of_cover {Γ : Set M} {s : M → B} {o : M → C} {q : M �
 
 end General
 
-/-! ### 5'. The converse fails: one `s`-cell of four points with answers 0,1,0,1;
+/-! ### 5'. One `s`-cell of four points with answers 0,1,0,1;
 `o` splits it into points {0,1} (answers 0,1) and {2,3} (answers 0,1). -/
 
 end Cascade.Family.Expansion.Refinement
@@ -218,50 +192,25 @@ theorem not_unique :
   ⟨completes₁, Refinement.resolves_self_pair Set.univ s q, q_not_through_o₁, o₁_not_through_q,
     fun _ c => not_constant c⟩
 
+theorem o₁_silent :
+    (∀ c, Cascade.Answer.Field (restrict Set.univ fun m => o₁ m = c) q = Set.univ) ∧ ¬ Resolves Set.univ o₁ s :=
+  ⟨fun c => Set.eq_univ_of_forall fun a => ⟨(xor a c, c), ⟨trivial, rfl⟩, by simp [q]⟩,
+    fun h => absurd (h (false, false) trivial (true, false) trivial rfl) (by decide)⟩
+
 end Cascade.Family.Expansion.Examples.XorAxis
 
-/-! ## 7. Dependence on the family
+/-! ## 7. A distinction no single coordinate makes -/
 
-Situations `(b₁, b₂, m) : ℤ × ℤ × ℤ`; sample reading `s = b₂ + m`; control reading `o = b₁`;
-question `q = m`. -/
+namespace Cascade.Family.Expansion.Examples.TwoCoordinates
+open Cascade.Observation
 
-namespace Cascade.Family.Expansion.Examples.Differential
-open Cascade.Observation Cascade.Family
+theorem no_single_coordinate :
+    (∀ i, ¬ Resolves Set.univ (fun m : Fin 3 → Bool => (m 0, m i)) (fun m => xor (m 1) (m 2))) ∧
+      Resolves Set.univ (fun m : Fin 3 → Bool => (m 0, m 1, m 2)) (fun m => xor (m 1) (m 2)) := by
+  simp only [Resolves, Set.mem_univ, true_imp_iff]; decide
 
-abbrev Sit := ℤ × ℤ × ℤ
+end Cascade.Family.Expansion.Examples.TwoCoordinates
 
-def s : Sit → ℤ := fun p => p.2.1 + p.2.2
-def o : Sit → ℤ := fun p => p.1
-def q : Sit → ℤ := fun p => p.2.2
-
-/-- Shared background: `b₁ = b₂`. -/
-def Γshared : Set Sit := {p | p.1 = p.2.1}
-/-- Independent backgrounds. -/
-def Γindep : Set Sit := Set.univ
-
-theorem shared_completes : Resolves Γshared (fun p => (s p, o p)) q := by
-  rw [Refinement.resolves_pair_iff_kernel]
-  rintro ⟨a, b, m⟩ hx ⟨a', b', m'⟩ hy hs ho
-  simp only [Γshared, Set.mem_ofPred_eq] at hx hy
-  simp only [s, o, q] at hs ho ⊢
-  omega
-
-theorem shared_s_alone_fails : ¬ Resolves Γshared s q := by
-  intro h
-  have := h (0, 0, 0) rfl (1, 1, -1) rfl (by decide)
-  exact absurd this (by decide)
-
-theorem indep_fails : ¬ Resolves Γindep (fun p => (s p, o p)) q := by
-  intro h
-  have := h (0, 0, 0) trivial (0, 1, -1) trivial (by decide)
-  exact absurd this (by decide)
-
-theorem control_alone_fails : ¬ Resolves Γshared o q := by
-  intro h
-  have := h (0, 0, 0) rfl (0, 0, 1) rfl rfl
-  exact absurd this (by decide)
-
-end Cascade.Family.Expansion.Examples.Differential
 namespace Cascade.Family.Expansion.Refinement
 open Cascade.Observation Cascade.Family
 
@@ -282,24 +231,3 @@ theorem confused_mono {Γ Γ' : Set M} (h : Γ' ⊆ Γ) {s : M → B} {q : M →
 end Restriction
 
 end Cascade.Family.Expansion.Refinement
-namespace Cascade.Family.Expansion.Examples.Differential
-open Cascade.Observation Cascade.Family
-
-theorem restriction_makes_needed :
-    Γshared ⊆ Γindep ∧ ¬ Resolves Γindep (fun p => (s p, o p)) q ∧
-    Resolves Γshared (fun p => (s p, o p)) q ∧ ¬ Resolves Γshared s q :=
-  ⟨Set.subset_univ _, indep_fails, shared_completes, shared_s_alone_fails⟩
-
-/-- A further restriction: shared background fixed at `0`. -/
-def Γzero : Set Sit := {p | p.1 = p.2.1 ∧ p.2.1 = 0}
-
-theorem restriction_makes_unneeded :
-    Γzero ⊆ Γshared ∧ ¬ Resolves Γshared s q ∧ Resolves Γshared (fun p => (s p, o p)) q ∧
-    Resolves Γzero s q := by
-  refine ⟨fun p hp => hp.1, shared_s_alone_fails, shared_completes, ?_⟩
-  rintro ⟨a, b, m⟩ ⟨-, hb⟩ ⟨a', b', m'⟩ ⟨-, hb'⟩ hs
-  simp only at hb hb'
-  simp only [s, q] at hs ⊢
-  omega
-
-end Cascade.Family.Expansion.Examples.Differential

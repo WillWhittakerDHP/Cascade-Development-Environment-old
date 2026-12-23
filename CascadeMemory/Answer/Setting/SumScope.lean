@@ -6,7 +6,6 @@ import CascadeMemory.Answer.Setting.Sum
 `sumCatalogue` numbers the premises of a question of summand `i` as the catalogue of summand `i` does.  `askScoped` in
 the sum agrees with `askScoped` in the summand: the reply is the summand's reply through `upOut`; the scope and the
 single removals say the same, answers tagged by the index and refusals related up to their trial logs (`RefLift`).
-`Examples.ParityAndSuccessor` is a sum of two settings.
 -/
 
 set_option linter.unusedSectionVars false
@@ -186,108 +185,5 @@ theorem sum_askScoped_ablations (C : ∀ i, Catalogue (S i)) (P : ∀ i, (S i).P
         = [] := by
       unfold Setting.askScoped; rw [h2]; cases rf <;> rfl
     rw [hs, hS]; exact .nil
-
-/-! ## `Fin n` as index -/
-
-/-- The sum of `n` settings, indexed by `Fin n`. -/
-def sumFin {n : Nat} (T : Fin n → Setting) (nm : String) : Setting :=
-  sum T nm (List.finRange n) (fun i => List.mem_finRange i) (List.nodup_finRange n)
-
-/-! ## A two-summand example -/
-
-namespace Examples.ParityAndSuccessor
-
-def parityRoute : Route Unit Nat Bool (fun n b => b = (n % 2 == 0)) where
-  id := ()
-  Pre := fun _ => True
-  cls := fun _ => true
-  cls_sound := fun _ _ => trivial
-  exec := fun n => .answer (n % 2 == 0)
-  agree := by intro q a _ h; injection h with h; exact h.symm
-
-def info0 : RouteInfo :=
-  { label := "x", question := "", routeDecl := `x, agreement := `x, classTest := "", procedure := "",
-    declines := "" }
-
-def parity : Setting where
-  name := "parity"
-  Q := Nat
-  A := Bool
-  Correct := fun n b => b = (n % 2 == 0)
-  Id := Unit
-  routes := [()]
-  routes_complete := fun _ => by simp
-  info := fun _ => info0
-  Policy := Unit
-  default := ()
-  validate := fun _ => none
-  registry := fun _ => [parityRoute]
-  distinct := fun _ => by simp
-
-/-- Successor below an allowance of 10; declines at the allowance. -/
-def succRoute : Route Unit Nat Nat (fun n m => m = n + 1) where
-  id := ()
-  Pre := fun _ => True
-  cls := fun _ => true
-  cls_sound := fun _ _ => trivial
-  exec := fun n => if n < 10 then .answer (n + 1) else .decline (.resource "succ" 10)
-  agree := by
-    intro q a _ h
-    by_cases hq : q < 10
-    · rw [if_pos hq] at h; injection h with h; exact h.symm
-    · rw [if_neg hq] at h; cases h
-
-def succ : Setting where
-  name := "succ"
-  Q := Nat
-  A := Nat
-  Correct := fun n m => m = n + 1
-  Id := Unit
-  routes := [()]
-  routes_complete := fun _ => by simp
-  info := fun _ => info0
-  Policy := Unit
-  default := ()
-  validate := fun _ => none
-  registry := fun _ => [succRoute]
-  distinct := fun _ => by simp
-
-def two : Bool → Setting
-  | false => parity
-  | true => succ
-
-def door : Setting :=
-  sum two "door" [false, true] (fun b => by cases b <;> simp) (by simp)
-
-/-- Parity of 3, through the door. -/
-example : door.askWith door.default (⟨false, (3 : Nat)⟩ : Σ b, (two b).Q) =
-    .answered (⟨false, (false : Bool)⟩ : Σ b, (two b).A) (⟨false, ()⟩ : Σ b, (two b).Id) := by
-  rfl
-
-/-- Successor of 3, through the door. -/
-example : door.askWith door.default (⟨true, (3 : Nat)⟩ : Σ b, (two b).Q) =
-    .answered (⟨true, (4 : Nat)⟩ : Σ b, (two b).A) (⟨true, ()⟩ : Σ b, (two b).Id) := by
-  rfl
-
-/-- Boundary: a refusal of the succ summand at its allowance; the door's log also lists the parity
-route, which failed its class test on a succ question. -/
-example : door.askWith door.default (⟨true, (12 : Nat)⟩ : Σ b, (two b).Q) =
-    .refused (.allDeclined [((⟨false, ()⟩ : Σ b, (two b).Id), .outsideClass "class test failed"),
-      ((⟨true, ()⟩ : Σ b, (two b).Id), .resource "succ" 10)]) := by
-  rfl
-
-/-- The same refusal in the summand lists only its own route. -/
-example : succ.askWith succ.default (12 : Nat) =
-    .refused (.allDeclined [(((), .resource "succ" 10) : Unit × Decline)]) := by
-  rfl
-
-/-- The door is functional, because both summands are (`sum_functional_iff`). -/
-example : door.Functional :=
-  sum_functional_iff.2 (fun b => by
-    cases b
-    · intro q a b ha hb; show a = b; exact ha.trans hb.symm
-    · intro q a b ha hb; show a = b; exact ha.trans hb.symm)
-
-end Examples.ParityAndSuccessor
 
 end Cascade.Answer.SettingSum

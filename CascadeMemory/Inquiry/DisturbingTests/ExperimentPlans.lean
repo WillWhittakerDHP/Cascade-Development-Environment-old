@@ -315,12 +315,6 @@ theorem valves_force_identifies_org : Resolves Set.univ (vObs (.force true false
 theorem valves_force_hides_state (a b : Bool) (org : Bool) (st st' : Bool × Bool) :
     vObs (.force a b) (org, st) = vObs (.force a b) (org, st') := rfl
 
-theorem valves_interventions_leave_state_open :
-    ¬ Resolves Set.univ (fun m (ab : Bool × Bool) => vObs (.force ab.1 ab.2) m) Prod.snd := by
-  intro h
-  have := h (true, (true, true)) trivial (true, (false, false)) trivial rfl
-  simp at this
-
 theorem valves_joint_not_state :
     ¬ Resolves Set.univ (view vObs) Prod.snd := by
   intro h

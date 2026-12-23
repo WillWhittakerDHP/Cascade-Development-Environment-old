@@ -9,9 +9,11 @@ open Cascade.Inquiry.DisturbingTests (more_informative_iff)
 /-!
 # The order of observations by the issues they resolve
 
-On a fixed family `Γ`, a deterministic observation `u` resolves every issue that `v` resolves iff `u` resolves the issue
-"`v` is constant", iff `u` refines `v`'s kernel on `Γ` (`Cascade.Observation.Resolves Γ u v`).  Here an issue is
-downward closed and contains `∅`.  For questions in place of issues this is
+On a fixed family `Γ`, a deterministic observation `u` resolves every issue that `v` resolves iff `u` resolves the
+issue "`v` is constant", iff `u` refines `v`'s kernel on `Γ` (`Cascade.Observation.Resolves Γ u v`).  Here an issue is
+downward closed and contains `∅` (`issue_order_iff_resolves`).  The same holds for every class of such issues that
+contains "`v` is constant" (`order_iff_resolves`), for instance those that contain every singleton
+(`constIssue_isIssue`).  For questions in place of issues this is
 `Cascade.Inquiry.DisturbingTests.more_informative_iff`, and the two orders coincide (`question_order_iff_issue_order`).
 
 * `ResolvesIssue Γ u I` : every outcome cell `{m ∈ Γ | u m = o}` (for *every* `o`, realized or not)
@@ -25,8 +27,7 @@ downward closed and contains `∅`.  For questions in place of issues this is
 Hypotheses:
 * downward closure cannot be dropped (`down_needed`);
 * `∅ ∈ I` is redundant given downward closure whenever `O₂` is nonempty (`mono_of_down`), in particular whenever
-  `M` is, and is needed only when `O₂` is empty and `O₁` is not (`empty_mem_needed`,
-  `issue_order_iff_down_only_fails`).
+  `M` is (`down_order_iff_resolves`), and is needed only when `O₂` is empty and `O₁` is not (`empty_mem_needed`).
 -/
 
 namespace Cascade.Inquiry.Issues.ExperimentOrder
@@ -90,29 +91,15 @@ theorem mono_of_down [Nonempty O₂] (Γ : Set M) {u : M → O₁} {v : M → O�
 
 /-! ## The issue order is resolution of `constIssue v` -/
 
-theorem issue_order_iff (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
-      ResolvesIssue Γ u (constIssue v) := by
-  constructor
-  · intro h
-    exact h _ (constIssue_downIssue v) (resolvesIssue_self Γ v)
-  · intro h I hI hv
-    exact mono Γ ((resolvesIssue_constIssue_iff_resolves Γ u v).mp h) hI hv
+theorem order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) {𝓒 : Set (Issue M)} (hv : constIssue v ∈ 𝓒)
+    (h𝓒 : ∀ I ∈ 𝓒, DownIssue I) :
+    (∀ I ∈ 𝓒, ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
+  ⟨fun h => (resolvesIssue_constIssue_iff_resolves Γ u v).1 (h _ hv (resolvesIssue_self Γ v)),
+    fun h _ hI => mono Γ h (h𝓒 _ hI)⟩
 
 theorem issue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
-      Resolves Γ u v :=
-  (issue_order_iff Γ u v).trans (resolvesIssue_constIssue_iff_resolves Γ u v)
-
-theorem isIssue_order_iff_resolves (Γ : Set M) (u : M → O₁) (v : M → O₂) :
-    (∀ I : Issue M, IsIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔
-      Resolves Γ u v := by
-  constructor
-  · intro h
-    exact (resolvesIssue_constIssue_iff_resolves Γ u v).mp
-      (h _ (constIssue_isIssue v) (resolvesIssue_self Γ v))
-  · intro h I hI hv
-    exact mono Γ h (.of_isIssue hI) hv
+    (∀ I : Issue M, DownIssue I → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
+  order_iff_resolves Γ u v (𝓒 := {I | DownIssue I}) (constIssue_downIssue v) fun _ h => h
 
 theorem down_order_iff_resolves [Nonempty O₂] (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →
@@ -154,15 +141,6 @@ example [Nonempty M] (Γ : Set M) (u : M → O₁) (v : M → O₂) :
     (∀ I : Issue M, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
   have : Nonempty O₂ := .map v ‹_›
   down_order_iff_resolves Γ u v
-
-theorem issue_order_iff_down_only_fails :
-    ¬ ((∀ I : Issue Empty, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →
-          ResolvesIssue Set.univ (id : Empty → Empty) I →
-          ResolvesIssue Set.univ (fun _ : Empty => ()) I) ↔
-        ResolvesIssue Set.univ (fun _ : Empty => ()) (constIssue (id : Empty → Empty))) := by
-  intro h
-  obtain ⟨hd, -, hv, hu⟩ := empty_mem_needed
-  exact hu (h.mpr (fun o => fun m => m.elim) _ hd hv)
 
 /-! ## `constIssue` versus `partIssue` -/
 

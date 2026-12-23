@@ -6,9 +6,9 @@ import CascadeMemory.Withdrawal.Resolution
 
 A situation says how a shower leaks, if it does, and which of three conditions of observation hold.  Six premises are in
 the catalogue.  An immediate leak is excluded, by exactly three supports (`supports_immediate_iff`); a slow leak by one
-(`supports_slow_iff`); a leak only under load by none (`loadOnly_not_excluded`).  Withdrawing one premise keeps the
-first exclusion (`withdraw_visible_survives`), and withdrawing one from each support loses it
-(`withdraw_transversal_dies`).
+(`supports_slow_iff`); a leak only under load by none (`none_loadOnly_open` in `ShowerVariants`).  Crossing off a leak
+is acceptable where the leak is another, and a premise set warrants it exactly when it excludes that leak
+(`crossOff_iff`).
 
 The laws of the model are stipulated: fresh moisture appears during the test exactly for an `immediate` leak; it is seen
 exactly when it appears, the area was watched and moisture there is visible; a sensitive meter reads wet exactly when it
@@ -74,8 +74,6 @@ abbrev Sup (l : Leak) (S : Set Prem) : Prop :=
 
 theorem catalogue_eq (C : List Prem) (h : ∀ p, p ∈ C) : {p | p ∈ C} = {p | p ∈ catalogue} := by
   ext p; simp only [Set.mem_ofPred_eq]; exact ⟨fun _ => by cases p <;> decide, fun _ => h p⟩
-
-theorem catalogue_finite : {p | p ∈ catalogue}.Finite := List.finite_toSet catalogue
 
 /-! ## The exclusion and its three independent supports -/
 
@@ -181,26 +179,7 @@ theorem supports_slow_iff (S : Set Prem) : Sup .slow S ↔ S = {p | p ∈ [Prem.
     refine ⟨fun p hp => by rw [List.mem_singleton.1 hp]; decide, hx, fun T hT hxT => hT.2 fun p hp => ?_⟩
     rw [List.mem_singleton.1 hp]; exact (excludes_slow_iff T).1 hxT
 
-/-! ## Withdrawing a premise -/
-
-theorem withdraw_visible_survives : Ex .immediate ({p | p ∈ catalogue} \ {Prem.visible}) :=
-  (exclusion_survives_iff_finite catalogue_finite _).2
-    ⟨_, support_meter, Set.disjoint_singleton_right.2 (by simp)⟩
-
-theorem withdraw_transversal_dies :
-    ¬ Ex .immediate ({p | p ∈ catalogue} \ {Prem.visible, Prem.meterSensitive, Prem.dryNextDay}) ∧
-      Prem.report ∈ ({p | p ∈ catalogue} \ {Prem.visible, Prem.meterSensitive, Prem.dryNextDay} : Set Prem) := by
-  refine ⟨fun h => ?_, ⟨by simp [catalogue], by simp⟩⟩
-  refine h ⟨.immediate, true, false, false⟩ ⟨by decide, fun p hp => ?_⟩ (by decide)
-  cases p <;> first | rfl | exact absurd (by simp) hp.2
-
-theorem loadOnly_not_excluded : ¬ Ex .loadOnly {p | p ∈ catalogue} := fun h =>
-  absurd ((excludesB_iff all prem Sit.leak (isLeak .loadOnly) catalogue).2 h) (by decide)
-
-/-! ## Keeping some answer and keeping this answer
-
-The demand is for one leak to cross off.  Without the next-day check the slow leak can no longer be crossed off, the
-immediate leak can, and the demand stays resolved (`withdraw_nextDay`). -/
+/-! ## The demand for one leak to cross off -/
 
 /-- Crossing off `l` is acceptable where the leak is not `l`. -/
 def crossOff : Sit → Leak → Prop := fun m l => m.leak ≠ l
@@ -210,18 +189,5 @@ theorem crossOff_iff (l : Leak) (S : Set Prem) :
   constructor
   · intro h m hm hX; exact h m hm (by simpa [isLeak] using hX)
   · intro h m hm hl; exact h m hm (by simp [isLeak, hl])
-
-theorem withdraw_nextDay :
-    Ex .slow {p | p ∈ catalogue} ∧
-      ¬ Ex .slow ({p | p ∈ catalogue} \ {Prem.dryNextDay}) ∧
-      Ex .immediate ({p | p ∈ catalogue} \ {Prem.dryNextDay}) ∧
-      ({p | p ∈ catalogue} \ {Prem.dryNextDay}) ∈
-        Resolving crossOff {m | m ∈ all} (fun p m => prem p m = true) := by
-  have hi : Ex .immediate ({p | p ∈ catalogue} \ {Prem.dryNextDay}) :=
-    (exclusion_survives_iff_finite catalogue_finite _).2
-      ⟨_, support_meter, Set.disjoint_singleton_right.2 (by simp)⟩
-  refine ⟨(excludesB_iff ..).1 (by decide), fun h => ?_, hi, ⟨.immediate, (crossOff_iff _ _).2 hi⟩⟩
-  refine h ⟨.slow, true, true, true⟩ ⟨by decide, fun p hp => ?_⟩ (by decide)
-  cases p <;> first | rfl | exact absurd (by simp) hp.2
 
 end Cascade.Withdrawal.Examples.ShowerStain

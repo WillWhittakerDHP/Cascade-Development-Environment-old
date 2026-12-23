@@ -17,8 +17,9 @@ coordinate alone.
 * `rectangle_physical_silent`: the same for physical acts and guidance.
 * `Examples.Correlated.guidance_act_changes_physics`: on a family that is not a product, a guidance act can settle a
   physical question.
-* `Examples.Compliance.silent_and_conclusion_changes`: a guidance act that removes no physical account can settle a
-  question that reads both coordinates.
+* `fixed_guidance_settles`: when the physical account is known, fixing any guidance still open leaves it unchanged and
+  settles every question about the pair, at the answer that guidance gives.  So a guidance act that removes no physical
+  account can settle a question that reads both coordinates.
 -/
 
 namespace Cascade.Family.Restriction
@@ -53,6 +54,15 @@ theorem rectangle_physical_silent (S : Set P) (T : Set G) (p : P → Prop) (hp :
   rintro _ ⟨⟨_, t⟩, ⟨-, ht⟩, rfl⟩
   exact ⟨(s, t), ⟨⟨hs, ht⟩, hps⟩, rfl⟩
 
+theorem fixed_guidance_settles {P G A : Type} {Γ : Set (P × G)} {p : P} (hp : ∀ s ∈ Γ, s.1 = p) {g : G}
+    (hg : (p, g) ∈ Γ) (q : P × G → A) :
+    Prod.fst '' guidanceAct Γ (· = g) = Prod.fst '' Γ ∧ Field.Determined (guidanceAct Γ (· = g)) q (q (p, g)) := by
+  refine ⟨(Set.image_mono (guidanceAct_subset Γ _)).antisymm ?_, ⟨_, hg, rfl⟩, ?_⟩
+  · rintro _ ⟨s, hs, rfl⟩
+    exact ⟨_, ⟨hg, rfl⟩, (hp s hs).symm⟩
+  · rintro ⟨a, b⟩ ⟨hs, rfl⟩
+    rw [show a = p from hp _ hs]
+
 /-! ## Correlated account and guidance -/
 
 namespace Examples.Correlated
@@ -72,41 +82,6 @@ theorem guidance_act_changes_physics :
   show a = true
   rw [h1']; exact h2'
 
-theorem not_silent : Prod.fst '' guidanceAct Γ (fun e => e = true) ≠ Prod.fst '' Γ := by
-  intro h
-  have : false ∈ Prod.fst '' Γ := ⟨(false, false), rfl, rfl⟩
-  rw [← h] at this
-  obtain ⟨⟨a, b⟩, ⟨h1, h2⟩, h3⟩ := this
-  have h1' : a = b := h1
-  have h2' : b = true := h2
-  have h3' : a = false := h3
-  rw [h1', h2'] at h3'
-  exact Bool.noConfusion h3'
-
 end Examples.Correlated
-
-/-! ## A question that reads both coordinates -/
-
-namespace Examples.Compliance
-
-/-- One definite physical account; the applicable edition is open, old (`false`) or new (`true`). -/
-def Γ : Set (Unit × Bool) := Set.univ
-
-/-- "The installation meets the applicable edition": it meets the old one only. -/
-def complies : Unit × Bool → Bool := fun s => !s.2
-
-theorem silent_and_conclusion_changes :
-    Prod.fst '' guidanceAct Γ (fun e => e = true) = Prod.fst '' Γ ∧
-      Field.Underdetermined Γ complies ∧
-      Field.Determined (guidanceAct Γ (fun e => e = true)) complies false := by
-  refine ⟨?_, ⟨((), false), trivial, ((), true), trivial, by decide⟩, ⟨((), true), trivial, rfl⟩, ?_⟩
-  · ext u
-    exact ⟨fun _ => ⟨((), false), trivial, rfl⟩, fun _ => ⟨((), true), ⟨trivial, rfl⟩, rfl⟩⟩
-  · rintro ⟨u, b⟩ ⟨-, hb⟩
-    have hb' : b = true := hb
-    show (!b) = false
-    rw [hb']; rfl
-
-end Examples.Compliance
 
 end Cascade.Family.Restriction

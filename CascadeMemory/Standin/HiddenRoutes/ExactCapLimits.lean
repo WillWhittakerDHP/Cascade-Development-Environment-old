@@ -1,14 +1,13 @@
 import CascadeMemory.Standin.HiddenRoutes.ExactCapExamples
 
 /-!
-# The exact hidden-slot cap: forced slots, joint noes and length zero
+# The exact hidden-slot cap: forced slots and joint noes
 
 * `forced_exact`: with consistent facts, a slot is in every completion iff it is in `p.minSlots`.
 * `ConsistencyNeeded.witness`: the conjunct `p.loOK` of `capped_yes_iff` cannot be dropped.
 * `no_served_jointly`: if each of finitely many questions, at least one, can be answered no within the cap, the
   completion `(p.minSlots, p.known)` is within the cap and answers no to all of them.
 * `leastCap_le`, `leastCap_attained`: `leastCap` is the minimum over the walks.
-* `zero_length`: at `ℓ = 0` no completion answers yes, whatever the cap.
 -/
 
 namespace Cascade.Standin.HiddenRoutes.ExactCap.Limits
@@ -43,11 +42,6 @@ theorem leastCap_attained (p : Standin n) (hidden : Finset (Fin n)) {ℓ : Nat}
   classical
   obtain ⟨V, hV, hle⟩ := Nat.find_spec (exists_cost p hidden h)
   exact ⟨V, hV, le_antisymm hle (leastCap_le p hidden h hV)⟩
-
-theorem zero_length (p : Standin n) (hidden : Finset (Fin n)) (cap : Nat) (S T : List (Fin n)) :
-    ¬ ∃ c ∈ capped p hidden cap, ULinkQ n 0 S T c.2 := by
-  rintro ⟨c, -, a, -, z, -, k, h1, h2, -⟩
-  omega
 
 namespace ConsistencyNeeded
 open ExactCap.Examples

@@ -20,14 +20,13 @@ transports `R` to the coarse carrier.  This file proves
    `R` the exact law is stated for the restriction `Rc C R` of `R` to participating targets
    (`transR_tc_exact_iff_restrict`).
 2. **Zoom along a correspondence** (`zoom_corr_iff`, no covering) and its `TransGen` form
-   (`zoom_corr_tc_iff`, with an exact local condition; `tc_lift_not_conn` separates it from
-   co-participation connectivity).
+   (`zoom_corr_tc_iff`, with an exact local condition).  Every coarse `TransGen` route can lift although two
+   co-participants are not connected (`ClosureExactness.Examples.NonVacuous.witness`).
 3. **Instances**: the graph of a map (`Cascade.Relational.push_tc_exact_iff`,
    `push_tc_eq_of_back`, `zoom_exact_iff`) and region membership
    (`Cascade.Organization.Lift.RegionRoutes.all_of_rtc_lift_iff`, `all_transGen_of_tc_lift`).
-4. **Zoom by absorption** (`exchange_of_conn`, `all_tc_of_conn`): connectivity of co-participants is
-   absorbed on the left by fine reachability, which gives the exchange of (1); the backward
-   (hypothesis-free) half of (1) then lifts every coarse route.
+4. **Absorption** (`exchange_of_conn`): connectivity of co-participants is absorbed on the left by fine reachability,
+   which gives the exchange of (1).
 -/
 
 namespace Cascade.Organization.Correspondence.ClosureLaw
@@ -138,7 +137,7 @@ theorem zoom_corr_tc_iff {E : A → A → Prop} :
       obtain ⟨p, q, hp, hq, e⟩ := st
       exact (ih p hp).trans (hl p b ⟨q, ⟨p, ⟨_, hp, hp⟩, e⟩, ⟨_, hq, hb⟩⟩)
 
-/-! ## 4. Zoom by absorption, from the closure law -/
+/-! ## 4. Absorption -/
 
 theorem via_of_leftSat {α μ γ : Type} {R : α → μ → Prop} {K : μ → μ → Prop} {S : μ → γ → Prop}
     (hr : ∀ a m m', R a m → K m m' → R a m') : ExchangeVia R K S (comp R S) := by
@@ -153,22 +152,6 @@ theorem exchange_of_conn {E : A → A → Prop}
     via_of_leftSat (S := RightF C E)
       (fun x m m' ⟨a, hx, h⟩ hK => ⟨a, hx, h.trans_left (hconn m m' hK)⟩) x z h
   exact ⟨a, c, hx, hz, hab.tail e⟩
-
-theorem all_tc_of_conn {E : A → A → Prop}
-    (hconn : ∀ u v, ShareW C u v → Relation.ReflTransGen E u v) {a b : A} {x y : B}
-    (ha : C a x) (hb : C b y) (h : Relation.TransGen (transR C E) x y) :
-    Relation.TransGen E a b := by
-  obtain ⟨a₀, b₀, ha₀, hb₀, h₀⟩ := tc_exact_of_exchange (exchange_of_conn hconn) x y h
-  exact Relation.TransGen.trans_right (hconn a a₀ ⟨x, ha, ha₀⟩)
-    (h₀.trans_left (hconn b₀ b ⟨y, hb₀, hb⟩))
-
-theorem zoom_corr_of_conn {E : A → A → Prop}
-    (hconn : ∀ u v, ShareW C u v → Relation.ReflTransGen E u v) {a b : A} {x y : B}
-    (ha : C a x) (hb : C b y) (h : Relation.ReflTransGen (transR C E) x y) :
-    Relation.ReflTransGen E a b := by
-  rcases Relation.reflTransGen_iff_eq_or_transGen.1 h with rfl | h'
-  · exact hconn a b ⟨_, ha, hb⟩
-  · exact (all_tc_of_conn hconn ha hb h').to_reflTransGen
 
 end General
 
@@ -234,23 +217,6 @@ theorem forward_fails :
   ⟨not_covers, exact, not_exchange⟩
 
 end Examples.NonCoveringCorrespondence
-
-theorem tc_lift_not_conn :
-    (∀ (a b : Bool) (x y : Unit), (fun _ _ => True) a x → (fun _ _ => True) b y →
-      Relation.TransGen (transR (fun (_ : Bool) (_ : Unit) => True) (fun _ _ => False)) x y →
-      Relation.TransGen (fun (_ _ : Bool) => False) a b) ∧
-    ¬ (∀ u v, ShareW (fun (_ : Bool) (_ : Unit) => True) u v →
-      Relation.ReflTransGen (fun (_ _ : Bool) => False) u v) := by
-  refine ⟨fun a b x y _ _ h => ?_, fun h => ?_⟩
-  · cases h with
-    | single h => obtain ⟨_, _, _, _, h⟩ := h; exact h.elim
-    | tail _ h => obtain ⟨_, _, _, _, h⟩ := h; exact h.elim
-  · have := h true false ⟨(), trivial, trivial⟩
-    rcases Relation.reflTransGen_iff_eq_or_transGen.1 this with h | h
-    · exact Bool.noConfusion h
-    · cases h with
-      | single h => exact h
-      | tail _ h => exact h
 
 /-! ## 3. Instances -/
 

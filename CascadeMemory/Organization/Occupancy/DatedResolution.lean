@@ -18,16 +18,15 @@ constituent-resolved record of the same report keeps `constituentContent c k t�
   name denotes the occupant of `r` at `t₀` (`name_preserves_iff`).  So the constituent record `k` does iff that
   occupant is `k` on all of `A` (`constituent_preserves_iff`); if there is a constituent (`K` nonempty), some
   constituent record does iff the dated designation is rigid on `A` (`exists_constituent_iff_rigid`).  These rest on
-  `core_separation`.  The dated-role record preserves its content on every `A` (`datedRole_preserves`).
+  `core_separation`.
 * *A later replacement* leaves earlier as-made content as it was (`asMade_eq_of_agree_upTo`,
   `Examples.Witnesses.later_replacement`).
 * *A correction* is a change of the admitted set, and `constituent_preserves_iff` is then read at the
-  corrected set.  Excluding histories never invalidates a constituent record
-  (`constituent_survives_of_subset`).  For one replacement of `a` by `b ≠ a` with admitted dates `D`, the
+  corrected set.  For one replacement of `a` by `b ≠ a` with admitted dates `D`, the
   designation at `t₀` is rigid iff `t₀` is before every date in `D` or at or after every one
   (`rigid_replHist_iff`).  A constituent recorded under the date `d` still preserves the content under the date
   `d'` iff `t₀` is not in the interval from the earlier of the two up to, not including, the later
-  (`correction_constituent_iff`, `Examples.Witnesses.correction`).
+  (`correction_constituent_iff`).
 * *Re-reading at another time.*  With timeless conditions of at least two values, the place re-reading at `t₁`
   preserves the content at `t₀` on `A`, for all conditions, iff the occupants of `r` at `t₀` and `t₁` coincide in
   every world of `A` (`placeReading_preserves_iff_timeless`).  With time-varying conditions of at least
@@ -36,9 +35,8 @@ constituent-resolved record of the same report keeps `constituentContent c k t�
   `opHist w σ i r := occAfter (w.take i) σ.occ r` as history.  The target trace of `w` is then constant
   on the admitted configurations iff the dated designation of every role repair in `w` is rigid on them
   (`targetTrace_const_iff_rigid`, `targetTrace_const_iff_constituent_records`), iff they agree on `S w`
-  (`targetTrace_const_iff`).  In one actual history every dated designation is rigid
-  (`rigidOn_singleton`), so an execution always resolves its targets, while a record made for several
-  admitted histories need not (`record_does_not_resolve`).
+  (`targetTrace_const_iff`, `rigid_all_iff_agree_S`).  On several admitted configurations a designation need not be
+  rigid (`record_does_not_resolve`).
 -/
 
 set_option autoImplicit false
@@ -95,10 +93,6 @@ theorem constituent_preserves_iff [Nontrivial V] (A : Set W) (h : W → T → R 
       ∀ w ∈ A, h w t₀ r = k :=
   name_preserves_iff A h r t₀ (fun _ => k) v
 
-theorem datedRole_preserves (A : Set W) (h : W → T → R → K) (c : W → T → K → V) (r : R)
-    (t₀ : T) (v : V) : PreservesOn A (asMade h c r t₀ v) (asMade h c r t₀ v) :=
-  fun _ _ => Iff.rfl
-
 theorem exists_constituent_iff_rigid [Nontrivial V] [Nonempty K] (A : Set W)
     (h : W → T → R → K) (r : R) (t₀ : T) (v : V) :
     (∃ k, ∀ c : W → T → K → V,
@@ -113,12 +107,6 @@ theorem exists_constituent_iff_rigid [Nontrivial V] [Nonempty K] (A : Set W)
       exact ⟨h w₀ t₀ r, fun w hw => hR w hw w₀ hw₀⟩
     · obtain ⟨k⟩ := ‹Nonempty K›
       exact ⟨k, fun w hw => absurd ⟨w, hw⟩ hA⟩
-
-theorem rigidOn_singleton (w₀ : W) (h : W → T → R → K) (r : R) (t : T) :
-    RigidOn {w₀} h r t := by
-  intro w hw w' hw'
-  rw [Set.mem_singleton_iff] at hw hw'
-  rw [hw, hw']
 
 theorem placeReading_preserves_iff_timeless [Nontrivial V] (A : Set W) (h : W → T → R → K)
     (r : R) (t₀ t₁ : T) (v : V) :
@@ -149,12 +137,6 @@ theorem asMade_eq_of_agree_upTo [Preorder T] (h h' : W → T → R → K) (c c' 
 After a correction `A → A'`, a constituent record keeps preserving the as-made content iff the
 occupant at `t₀` is `k` throughout `A'`: this is `constituent_preserves_iff` at `A'`.  The content
 `asMade h c r t₀ v` of the dated-role record does not mention the admitted set. -/
-
-theorem constituent_survives_of_subset (A A' : Set W) (hA : A' ⊆ A) (h : W → T → R → K)
-    (r : R) (t₀ : T) (k : K) (v : V)
-    (H : ∀ c : W → T → K → V, PreservesOn A (asMade h c r t₀ v) (constituentContent c k t₀ v)) :
-    ∀ c : W → T → K → V, PreservesOn A' (asMade h c r t₀ v) (constituentContent c k t₀ v) :=
-  fun c w hw => H c w (hA hw)
 
 section Replacement
 
@@ -214,21 +196,6 @@ theorem later_replacement :
   have : t = 0 := Nat.le_zero.mp ht
   subst this
   rfl
-
-theorem correction :
-    (∀ c : ℕ → ℕ → Bool → Bool, PreservesOn {5} (asMade (replHist false true) c () 4 true)
-        (constituentContent c (repl false true 5 4) 4 true)) ∧
-      ¬ (∀ c : ℕ → ℕ → Bool → Bool, PreservesOn {3} (asMade (replHist false true) c () 4 true)
-        (constituentContent c (repl false true 5 4) 4 true)) ∧
-      (∀ c : ℕ → ℕ → Bool → Bool, PreservesOn {5} (asMade (replHist false true) c () 4 true)
-        (asMade (replHist false true) c () 4 true) ∧
-        PreservesOn {3} (asMade (replHist false true) c () 4 true)
-        (asMade (replHist false true) c () 4 true)) := by
-  refine ⟨?_, ?_, fun c => ⟨datedRole_preserves _ _ _ _ _ _, datedRole_preserves _ _ _ _ _ _⟩⟩
-  · rw [correction_constituent_iff false true (by decide)]
-    simp
-  · rw [correction_constituent_iff false true (by decide)]
-    simp
 
 end Examples.Witnesses
 

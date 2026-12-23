@@ -4,7 +4,6 @@ import CascadeMemory.Observation.Calibration.Shift
 # A constant error, and an error that changes at a date
 
 The error is `b` throughout, or it is `a` before `τ` and `b` from `τ` on (`changedAt τ a b`).  Throughout, `a ≠ b`.
-The two laws correct the reading made at `t` differently exactly when `t < τ` (`reread_eq_iff`).
 
 Readings of known values at the dates in `C` fit both laws iff no date in `C` is before `τ` (`fits_present_law_iff`).
 They fit the changed law and some constant error iff the dates in `C` all lie before `τ` or all from `τ` on
@@ -19,9 +18,6 @@ variable {T G : Type*} [LinearOrder T] [AddCommGroup G] {τ : T} {a b : G}
 
 /-- The error is `a` before `τ` and `b` from `τ` on. -/
 def changedAt (τ : T) (a b : G) (t : T) : G := if t < τ then a else b
-
-theorem reread_eq_iff (hab : a ≠ b) (w : T → G) (t : T) : w t - changedAt τ a b t = w t - b ↔ τ ≤ t := by
-  simp [changedAt, hab]
 
 theorem fits_present_law_iff (hab : a ≠ b) (z : T → G) (C : Set T) :
     Set.EqOn (reading z (changedAt τ a b)) (reading z fun _ => b) C ↔ ∀ t ∈ C, τ ≤ t := by

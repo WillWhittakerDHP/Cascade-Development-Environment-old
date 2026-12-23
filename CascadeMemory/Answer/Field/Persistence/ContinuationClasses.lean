@@ -6,11 +6,10 @@ import CascadeMemory.Reports.FaultLedger.Examples.WallWetnessLedger
 Two files give the costs `u y` and `u' y` to the histories after the continuation `y`.  The penalties that `y` adds may
 depend on the file, as when a later report from a source already charged adds nothing.  If the two files compare every
 two histories with different answers alike after `y`, they give the same answers after it (`ans_eq_of_comparisons`).
-The converse depends on how far the class can raise the other histories while it leaves two as they are.
+The converse depends on how far the class can raise the other histories while it leaves two as they are
+(`ans_capped_iff`, `ans_class_iff`).
 
-* If as high as wished, the comparisons are also necessary (`ans_class_iff`).
-* If up to caps `t` and `t'`, a comparison matters only where no cap hides it (`ans_capped_iff`).
-* Further reports from finitely many sources, each charged once, are of the second kind: a history can never cost more
+* Further reports from finitely many sources, each charged once, raise costs up to a cap: a history can never cost more
   than with all of them charged.  Files agree after all such reports iff every two histories pass a finite test
   (`ans_reports_iff`).  Here a report may be violated by any set of histories.  If the reports are limited further, the
   test stays sufficient but need not be necessary: under reports that no history violates, the files need only agree
@@ -28,78 +27,6 @@ set_option autoImplicit false
 namespace Cascade.Answer.Field.Persistence
 
 variable {H α Y : Type*} (π : H → α)
-
-theorem ans_eq_of_comparisons {f f' : H → ℕ} (h : ∀ h k, π h ≠ π k → (f h ≤ f k ↔ f' h ≤ f' k)) :
-    ans π f = ans π f' := by
-  have key : ∀ {f f' : H → ℕ}, (∀ h k, π h ≠ π k → (f h ≤ f k ↔ f' h ≤ f' k)) → ans π f ⊆ ans π f' := by
-    rintro f f' h _ ⟨x, hx, rfl⟩
-    have : Nonempty H := ⟨x⟩
-    obtain ⟨k, hk⟩ := WellFounded.has_min (measure f').wf Set.univ ⟨x, trivial⟩
-    have hk : ∀ j, f' k ≤ f' j := fun j => not_lt.1 (hk.2 j trivial)
-    by_cases e : π k = π x
-    · exact ⟨k, hk, e⟩
-    · exact ⟨x, fun j => ((h x k (Ne.symm e)).1 (hx k)).trans (hk j), rfl⟩
-  exact (key h).antisymm (key fun a b hab => (h a b hab).symm)
-
-/-- If `h` costs at most `k` in one file, and at most every cap `t`, then in the other file it costs at most `k` too, or
-some history with its answer is capped at or below `k`.  The costs of `h` and `k` are `p`, `q` in the first file
-and `p'`, `q'` in the second. -/
-def Carries (t t' : H → ℕ∞) (h : H) (p q p' q' : ℕ) : Prop :=
-  p ≤ q → (∀ j, (p : ℕ∞) ≤ t j) → p' ≤ q' ∨ ∃ j, π j = π h ∧ t' j ≤ q'
-
-theorem ans_capped_iff (u u' : Y → H → ℕ) (t t' : H → ℕ∞) (ht : ∀ y j, (u y j : ℕ∞) ≤ t j)
-    (ht' : ∀ y j, (u' y j : ℕ∞) ≤ t' j)
-    (raise : ∀ (y : Y) (h k : H) (n : ℕ), ∃ z, u z h = u y h ∧ u z k = u y k ∧ u' z h = u' y h ∧ u' z k = u' y k ∧
-      ∀ j, j ≠ h → j ≠ k → min (n : ℕ∞) (t j) ≤ u z j ∧ min (n : ℕ∞) (t' j) ≤ u' z j) :
-    (∀ y, ans π (u y) = ans π (u' y)) ↔
-      ∀ y h k, π h ≠ π k → Carries π t t' h (u y h) (u y k) (u' y h) (u' y k) ∧
-        Carries π t' t h (u' y h) (u' y k) (u y h) (u y k) := by
-  have suff : ∀ {f f' : H → ℕ} {t t' : H → ℕ∞}, (∀ j, (f j : ℕ∞) ≤ t j) → (∀ j, (f' j : ℕ∞) ≤ t' j) →
-      (∀ h k, π h ≠ π k → Carries π t t' h (f h) (f k) (f' h) (f' k)) → ans π f ⊆ ans π f' := by
-    rintro f f' t t' ht ht' H' _ ⟨x, hx, rfl⟩
-    have : Nonempty H := ⟨x⟩
-    obtain ⟨k, hk⟩ := WellFounded.has_min (measure f').wf Set.univ ⟨x, trivial⟩
-    have hk : ∀ j, f' k ≤ f' j := fun j => not_lt.1 (hk.2 j trivial)
-    by_cases e : π k = π x
-    · exact ⟨k, hk, e⟩
-    rcases H' x k (Ne.symm e) (hx k) fun j => (Nat.cast_le.2 (hx j)).trans (ht j) with h | ⟨j, ej, hj⟩
-    · exact ⟨x, fun j => h.trans (hk j), rfl⟩
-    · exact ⟨j, fun i => (Nat.cast_le.1 ((ht' j).trans hj)).trans (hk i), ej⟩
-  have nec : ∀ {f f' : H → ℕ} {t t' : H → ℕ∞} {h k : H} {n : ℕ}, f h ≤ n → f' k < n → π h ≠ π k →
-      (∀ j, j ≠ h → j ≠ k → min (n : ℕ∞) (t j) ≤ f j ∧ min (n : ℕ∞) (t' j) ≤ f' j) → ans π f = ans π f' →
-      Carries π t t' h (f h) (f k) (f' h) (f' k) := by
-    intro f f' t t' h k n hn hn' hne hj e hle hcap
-    have hb : h ∈ best f := fun j => by
-      by_cases a : j = h
-      · rw [a]
-      by_cases b : j = k
-      · rwa [b]
-      exact Nat.cast_le.1 ((le_min (Nat.cast_le.2 hn) (hcap j)).trans (hj j a b).1)
-    obtain ⟨x, hx, ex⟩ : π h ∈ ans π f' := e ▸ ⟨h, hb, rfl⟩
-    by_cases a : x = h
-    · exact .inl (a ▸ hx k)
-    by_cases b : x = k
-    · exact absurd (b ▸ ex).symm hne
-    rcases min_le_iff.1 ((hj x a b).2.trans (Nat.cast_le.2 (hx k))) with h | h
-    · exact absurd (Nat.cast_le.1 h) (not_le.2 hn')
-    · exact .inr ⟨x, ex, h⟩
-  refine ⟨fun e y h k hne => ?_, fun e y => (suff (ht y) (ht' y) fun h k hne => (e y h k hne).1).antisymm
-    (suff (ht' y) (ht y) fun h k hne => (e y h k hne).2)⟩
-  obtain ⟨z, h1, h2, h1', h2', hz⟩ := raise y h k (u y h + u y k + u' y h + u' y k + 1)
-  rw [← h1, ← h2, ← h1', ← h2'] at hz ⊢
-  exact ⟨nec (by omega) (by omega) hne hz (e z),
-    nec (by omega) (by omega) hne (fun j a b => (hz j a b).symm) (e z).symm⟩
-
-theorem ans_class_iff (u u' : Y → H → ℕ)
-    (isolate : ∀ (y : Y) (h k : H) (n : ℕ), ∃ z, u z h = u y h ∧ u z k = u y k ∧ u' z h = u' y h ∧ u' z k = u' y k ∧
-      ∀ j, j ≠ h → j ≠ k → n < u z j ∧ n < u' z j) :
-    (∀ y, ans π (u y) = ans π (u' y)) ↔
-      ∀ y h k, π h ≠ π k → (u y h ≤ u y k ↔ u' y h ≤ u' y k) := by
-  rw [ans_capped_iff π u u' ⊤ ⊤ (fun _ _ => le_top) (fun _ _ => le_top) fun y h k n => ?_]
-  · simp [Carries, iff_iff_implies_and_implies]
-  · obtain ⟨z, h1, h2, h3, h4, hz⟩ := isolate y h k n
-    exact ⟨z, h1, h2, h3, h4, fun j a b => ⟨min_le_of_left_le (Nat.cast_le.2 (hz j a b).1.le),
-      min_le_of_left_le (Nat.cast_le.2 (hz j a b).2.le)⟩⟩
 
 section Reports
 

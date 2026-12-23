@@ -11,7 +11,7 @@ Counterexamples and exact conditions for `Histories/Edits/MissingInformation.lea
   (`disjoint_not_untested`) nor necessary (`untested_without_disjoint`) for `S` to be left as if untested.
 * Correcting a supplied law need not reopen (`law_correction_conservative`), and correcting a reply that supplies the
   law need not change the family (`interpretive_correction_inert`;
-  `ExactConditions.interp_correction_unchanged_iff_of_content` gives the exact condition).  When the reply's content is
+  `ExactConditions.interp_correction_unchanged_iff` gives the exact condition).  When the reply's content is
   the same on `Γ` before and after, a correction changes the family only if the law depends on the reply, and that is
   not sufficient.
 * On the joint carrier of laws and situations a correction of the law moves from one slice to another, which on a

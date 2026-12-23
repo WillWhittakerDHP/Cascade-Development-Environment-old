@@ -14,7 +14,7 @@ open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
   resolving state.
 
 Finiteness is needed for the second: the finite subsets of `ℕ` form a down-closed issue that `univ` fails to resolve
-without containing an obstruction (`one_verdict_needs_finite`).
+without containing an obstruction (`Cascade.Inquiry.Issues.MentionSome.finiteSets_no_obstruction`).
 -/
 
 namespace Cascade.Family.UpperSets.ObstructionDuality
@@ -52,14 +52,5 @@ example : ∃ S ⊆ (Set.univ : Set (Fin 3)), IsObstruction (mentionSome Tri) S 
     simpa using this
   exact ((obstruction_certificates (isLowerSet_mentionSome Tri) hk).2.1 Set.univ).1
     Tri_univ_not_mem
-
-theorem one_verdict_needs_finite :
-    IsLowerSet ({s : Set ℕ | s.Finite} : Set (Set ℕ)) ∧
-      ¬ ∀ Γ : Set ℕ, Γ ∉ ({s : Set ℕ | s.Finite} : Issue ℕ) ↔
-        ∃ S ⊆ Γ, IsObstruction ({s : Set ℕ | s.Finite} : Issue ℕ) S := by
-  obtain ⟨hdown, huniv, hno⟩ := finiteSets_no_obstruction
-  refine ⟨fun a b hba ha => hdown a b hba ha, fun h => ?_⟩
-  obtain ⟨S, -, hS⟩ := (h Set.univ).1 huniv
-  exact hno ⟨S, hS⟩
 
 end Cascade.Family.UpperSets.ObstructionDuality

@@ -1,5 +1,5 @@
 import Mathlib
-import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
+import CascadeMemory.ChoiceSystem.Predecessor.FiniteWitness
 import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import CascadeMemory.Inquiry.Horizons.IntersectionImages
 import CascadeMemory.Inquiry.Schema.OutcomeCells
@@ -20,7 +20,8 @@ open Cascade.Inquiry.Schema.OutcomeCells (cell)
 viability kernel `V (viabChoice T)` are the general construction of
 `ChoiceSystem/Predecessor/Basic.lean` at that system, written `iter n`, `L` and `V` (the system
 omitted) in the summaries below; `succSet` and `viab_eq_iInter_of_finiteSucc` are those of
-`Cascade.ChoiceSystem.Viability` (ChoiceSystem/Viability/FiniteSuccessors.lean).
+`Cascade.ChoiceSystem.Viability` (ChoiceSystem/Viability/FormedPresents.lean and
+ChoiceSystem/Predecessor/FiniteWitness.lean).
 
 ## Answer fields
 For `q : S → A`:

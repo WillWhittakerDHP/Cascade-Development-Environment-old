@@ -127,11 +127,6 @@ theorem rule_Fsome : semanticAnswerWhere (Rule 0) Fsome.denote ExistenceRule.I0 
   simp only [hy, hn, hi, decide_true, decide_false]
   rfl
 
-theorem rule_changes_Fsome :
-    semanticAnswerWhere (Rule 0) Fsome.denote ExistenceRule.I0 q0 ≠
-      semanticAnswerOver Fsome.denote ExistenceRule.I0 q0 := by
-  rw [rule_Fsome, release_Fsome]; simp
-
 /-! ## When the rule changes nothing -/
 
 /-- Remove `b`'s placements (member and constituent) from a supplier; nothing else changes. -/

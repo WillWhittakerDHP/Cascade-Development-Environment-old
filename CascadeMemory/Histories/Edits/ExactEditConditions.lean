@@ -95,19 +95,6 @@ open Examples.MissingB1
 
 variable {M Rep Test O : Type}
 
-theorem interp_correction_unchanged_iff_of_content (Γ : Set M) (c : Rep → M → Prop)
-    (obsI : Rep → Test → M → O) (E : Occasion Rep Test O) (a' : Rep)
-    (hc : ∀ m ∈ Γ, c a' m ↔ c E.reply m) :
-    famOccI Γ c obsI (E.correct a') = famOccI Γ c obsI E ↔
-      ∀ m ∈ restrict Γ (c E.reply), obsI a' E.test m = E.outcome ↔ obsI E.reply E.test m = E.outcome := by
-  have h1 : famOccI Γ c obsI (E.correct a') =
-      restrict (restrict Γ (c E.reply)) (fun m => obsI a' E.test m = E.outcome) := by
-    show restrict (restrict Γ (c a')) _ = _
-    rw [restrict_congr hc]
-    rfl
-  rw [h1]
-  exact edit_unchanged_iff _ _ _
-
 theorem interp_correction_decomposition (Γ : Set M) (c : Rep → M → Prop)
     (obsI : Rep → Test → M → O) (E : Occasion Rep Test O) (a' : Rep)
     (hc : ∀ m ∈ Γ, c a' m ↔ c E.reply m) :

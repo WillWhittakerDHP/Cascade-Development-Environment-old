@@ -167,12 +167,6 @@ theorem contact_eq_overlap_or_bothNonempty {Rc : W → W → Prop} (hr : Std.Ref
   · exact Or.inl contact_eq_overlap
   · exact Or.inr contact_top_eq_bothNonempty
 
-theorem eq_adjInvariant : AdjInvariant (@Eq W) :=
-  fun σ _ _ => σ.injective.eq_iff.symm
-
-theorem top_adjInvariant : AdjInvariant (fun _ _ : W => True) :=
-  fun _ _ _ => Iff.rfl
-
 theorem overlap_ne_bothNonempty_iff : (overlap : Set W → Set W → Prop) ≠ bothNonempty ↔
     ∃ a b : W, a ≠ b := by
   constructor

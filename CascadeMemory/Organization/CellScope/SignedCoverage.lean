@@ -77,12 +77,6 @@ theorem signed_exact_iff (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r : R
       rw [← h i hi j hj hij b hb]; exact hdec
     · exact fun hdec => ⟨j, hj, rfl, hdec⟩
 
-theorem incompatible_domains_separate {n np i j b : Nat} {tag : Nat → Nat} {bs : List Nat} {r : Record}
-    (hex : ∀ k < n, ∀ x ∈ bs, ((signed n np tag bs r).inPersp (tag k) x = true ↔
-      (r k x).isSome = true))
-    (hi : i < n) (hj : j < n) (hb : b ∈ bs) (hne : (r i b).isSome ≠ (r j b).isSome) :
-    tag i ≠ tag j := fun hij => hne ((signed_exact_iff n np tag bs r).1 hex i hi j hj hij b hb)
-
 theorem signed_pair_readback (n np : Nat) (tag : Nat → Nat) (bs : List Nat) (r : Record) (k b : Nat) :
     (if (signed n np tag bs r).cls (2*k) b then some true
      else if (signed n np tag bs r).cls (2*k+1) b then some false

@@ -1,5 +1,6 @@
 import CascadeMemory.ChoiceSystem.Viability.Countdown
 import Mathlib.CategoryTheory.CofilteredSystem
+import Mathlib.CategoryTheory.Limits.Types.Images
 import Mathlib.SetTheory.Cardinal.Regular
 
 /-!

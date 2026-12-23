@@ -1,5 +1,5 @@
 import CascadeMemory.Family.Expansion.ResidualMass
-import CascadeMemory.Family.Expansion.ToleranceGrades
+import CascadeMemory.Family.Expansion.Limits
 
 /-!
 # The grades of progress as quantities
@@ -9,8 +9,8 @@ A nonnegative weight on finitely many situations turns the grades of progress in
 (`confusedMass_eq_add`).  Each is positive exactly when its grade holds on the support (`settledMass_pos_iff`,
 `narrowedMass_pos_iff`, `separatedMass_pos_iff`).  The first is at most the second, and at completion both are the
 mass of the situations that are confused with another.  No other bound up to a constant holds: the lower grade can
-hold without the higher (`Examples.SecondBlock`, `Examples.FourPoint.converse_fails`), and the separated pairs can
-have little mass when every situation is settled (`separated_small`).
+hold without the higher (`Examples.FourAnswers.converse_fails`, `Examples.FourPoint.converse_fails`), and the
+separated pairs can have little mass when every situation is settled (`separated_small`).
 -/
 
 set_option autoImplicit false

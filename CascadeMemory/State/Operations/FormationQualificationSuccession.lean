@@ -113,12 +113,6 @@ theorem mirror_not_invariant : ¬ ∀ x ∈ mirrors, prodStep free free x ⊆ mi
   have := h (true, true) rfl (show (true, false) ∈ prodStep free free (true, true) from ⟨trivial, trivial⟩)
   exact absurd this (by simp [mirrors])
 
-/-- C follows A: whatever A becomes, C takes the same value. -/
-def follows (_ : Bool × Bool) : Set (Bool × Bool) := mirrors
-
-theorem mirror_invariant_when_coupled : ∀ x ∈ mirrors, follows x ⊆ mirrors :=
-  fun _ _ _ h => h
-
 theorem law_vs_evidence :
     (∀ p ∈ lawNext (prodStep free free) mirrors (Set.univ ∩ mirrors), p.2 = p.1) ∧
     (true, true) ∈ evidenceNext (prodStep free free) mirrors (Set.univ ∩ mirrors) ∧
@@ -133,13 +127,6 @@ theorem law_is_evidence_under_restricted_step (step : X → Set X) (L Γ : Set X
   constructor
   · rintro ⟨⟨x, hx, hy⟩, hL⟩; exact ⟨x, hx, hy, hL⟩
   · rintro ⟨x, hx, hy, hL⟩; exact ⟨⟨x, hx, hy⟩, hL⟩
-
-theorem law_nonempty : (true, true) ∈ lawNext (prodStep free free) mirrors (Set.univ ∩ mirrors) :=
-  ⟨⟨(true, true), ⟨trivial, rfl⟩, trivial, trivial⟩, rfl⟩
-
-theorem requirement_restricts_nothing :
-    (true, false) ∈ (Set.univ : Set (Bool × Bool)) ∧ (true, false) ∉ (Set.univ ∩ mirrors) :=
-  ⟨trivial, fun h => absurd h.2 (by simp [mirrors])⟩
 
 /-! ## 4. Summarizing the parts before forming the whole -/
 

@@ -116,15 +116,15 @@ theorem generated_minSet {F : Set (Set α)} (hfin : ∀ A ∈ F, A.Finite) :
 
 theorem generated_comb {β γ ι : Type*} (f : Set α → Set β → Set γ)
     (hf : ∀ A A' B B', A ⊆ A' → B ⊆ B' → f A B ⊆ f A' B')
-    (P : ι → Set (Set α)) (Q : ι → Set (Set β))
-    (hP : ∀ t, ∀ A ∈ P t, A.Finite) (hQ : ∀ t, ∀ B ∈ Q t, B.Finite) :
+    (P : ι → Set (Set α)) (Q : ι → Set (Set β)) (hP : ∀ t, ∀ A ∈ P t, ∃ A' ∈ minimals (P t), A' ⊆ A)
+    (hQ : ∀ t, ∀ B ∈ Q t, ∃ B' ∈ minimals (Q t), B' ⊆ B) :
     Generated {D | ∃ t, ∃ A ∈ P t, ∃ B ∈ Q t, f A B = D} =
       Generated {D | ∃ t, ∃ A ∈ minimals (P t), ∃ B ∈ minimals (Q t), f A B = D} := by
   ext D
   constructor
   · rintro ⟨_, ⟨t, A, hA, B, hB, rfl⟩, hD⟩
-    obtain ⟨A', hA', hA'A⟩ := exists_minSet_subset hA (hP t A hA)
-    obtain ⟨B', hB', hB'B⟩ := exists_minSet_subset hB (hQ t B hB)
+    obtain ⟨A', hA', hA'A⟩ := hP t A hA
+    obtain ⟨B', hB', hB'B⟩ := hQ t B hB
     exact ⟨f A' B', ⟨t, A', hA', B', hB', rfl⟩, (hf _ _ _ _ hA'A hB'B).trans hD⟩
   · rintro ⟨_, ⟨t, A, hA, B, hB, rfl⟩, hD⟩
     exact ⟨_, ⟨t, A, hA.1, B, hB.1, rfl⟩, hD⟩
@@ -288,7 +288,8 @@ theorem minimal_form {XL XR T U V CL CR : Type*}
         ⟨y, hy1, hy2, image_subset_iff.1 (subset_union_right.trans h)⟩⟩
   rw [h1, generated_comb (fun A B => Sum.inl '' A ∪ Sum.inr '' B)
     (fun _ _ _ _ hA hB => union_subset_union (image_mono hA) (image_mono hB))
-    _ _ (by rintro t _ ⟨x, -, -, rfl⟩; exact hfL x) (by rintro t _ ⟨y, -, -, rfl⟩; exact hfR y),
+    _ _ (fun _ _ h => exists_minSet_subset h (by obtain ⟨x, -, -, rfl⟩ := h; exact hfL x))
+    (fun _ _ h => exists_minSet_subset h (by obtain ⟨y, -, -, rfl⟩ := h; exact hfR y)),
     minSet_generated]
 
 theorem minimal_form_needs_finite :

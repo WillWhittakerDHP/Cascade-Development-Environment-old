@@ -13,8 +13,9 @@ addition is `xor`, and shifting the errors on a subject by `true` complements th
   every shift from one into the other; with `A' = A` this says when an account settles a target (`agree_iff`).
 * Every reading of `A` is a reading of `A'` iff each history of `A` has a shift in `A'` (`readings_subset_iff`).
 * Any readings are compatible with any errors and with any values (`exists_values`, `exists_errors`).
-* If, for each subject, no two admitted error vectors differ by a nonzero constant, and the vectors of different
-  subjects are admitted independently, the readings determine all the subjects together (`subjects_determined`).
+* A set of admitted error vectors settles one value read by all instruments iff no two of them differ by a nonzero
+  constant (`Shift.value_determined_iff`); for a yes/no value, iff it never contains both a vector and its complement
+  (`account_settles_iff`).
 * For one yes/no value read by three instruments of which at most one changed, the majority is the value
   (`atMostOneChange_majority`).
 * For one yes/no value read by `n + 1` instruments, an account admits no two complementary error vectors and is maximal
@@ -62,18 +63,30 @@ theorem readings_subset_iff {A A' : Set ((J → G) × (ι → G))} :
   obtain ⟨c, rfl, rfl⟩ := reading_comp_eq_iff.1 e.symm
   exact ⟨c, hp'⟩
 
-theorem subjects_determined {D : J → Set (κ → G)} (hD : ∀ j, ∀ d ∈ D j, ∀ c, (fun k => d k - c) ∈ D j → c = 0)
-    {x x' : J → G} {d d' : J → κ → G} (hd : ∀ j, d j ∈ D j) (hd' : ∀ j, d' j ∈ D j)
-    (h : ∀ j, reading (fun _ => x j) (d j) = reading (fun _ => x' j) (d' j)) : x = x' := by
-  funext j
-  obtain ⟨c, hx, he⟩ := (reading_comp_eq_iff (s := fun _ : κ => ())
-    (x := fun _ => x j) (x' := fun _ => x' j)).1 (h j)
-  have h0 := hD j _ (hd j) (c ()) (by simpa [he, Pi.sub_def, Function.comp_def] using hd' j)
-  simpa [h0] using (congrFun hx ()).symm
+theorem value_determined_iff {D : Set (κ → G)} :
+    (∀ x x' : G, ∀ d ∈ D, ∀ d' ∈ D, reading (fun _ => x) d = reading (fun _ => x') d' → x = x') ↔
+      ∀ d ∈ D, ∀ c, (fun k => d k - c) ∈ D → c = 0 := by
+  constructor
+  · intro h d hd c hc
+    exact (h 0 c d hd _ hc (by funext k; simp [reading])).symm
+  · intro h x x' d hd d' hd' e
+    obtain ⟨c, hx, he⟩ := (reading_comp_eq_iff (s := fun _ : κ => ()) (x := fun _ => x) (x' := fun _ => x')).1 e
+    have := h d hd (c ()) (by simpa [he, Pi.sub_def, Function.comp_def] using hd')
+    simpa [this] using (congrFun hx ()).symm
 
 end Cascade.Observation.Calibration.Shift
 
 namespace Cascade.Observation.Calibration.CarryOver.Mirror
+
+theorem account_settles_iff {κ : Type*} (D : Set (κ → Bool)) :
+    (∀ x x' : Bool, ∀ d ∈ D, ∀ d' ∈ D, (fun k => x ^^ d k) = (fun k => x' ^^ d' k) → x = x') ↔
+      ∀ d ∈ D, (fun k => !d k) ∉ D := by
+  refine (Shift.value_determined_iff (D := D)).trans (forall₂_congr fun d _ => ?_)
+  have e : (fun k => d k - true) = fun k => !d k := funext fun k => by cases d k <;> rfl
+  refine ⟨fun h hn => Bool.noConfusion (h true (e ▸ hn)), fun h c hc => ?_⟩
+  cases c
+  · rfl
+  · exact (h (e ▸ hc)).elim
 
 theorem atMostOneChange_majority (x : Bool) (d : Fin 3 → Bool) (hd : weight d ≤ 1) :
     let t := triple x d

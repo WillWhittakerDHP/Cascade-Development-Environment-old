@@ -25,7 +25,7 @@ families `Support.Grounds.Dset` of the relations `flip Q` and `Qneg Q`.
   can lose a reply and keep its follow-up, or the reverse (`Examples.Valve.valve_separation`).  So the verdict after the
   withdrawal is not a function of the families and the warranted sets
   (`Examples.Valve.followup_not_function_of_warrant`), and `Interch` is not fixed by `R` and the premises
-  (`Examples.Valve.interch_not_function_of_R`).
+  (`Limits.Referent.interch_not_function_of_R_referent`).
 * **Edits.**  A use is unchanged by every edit of a set iff it is constant along the edits
   (`Examples.Factor.invariant_iff_const_on_reach`).
 -/
@@ -50,21 +50,6 @@ def Qneg : M → A → Prop := fun m a => ¬ Q a m
 def YesG (a : A) : Set (Set P) := Dset (flip Q) base prem C a
 /-- Per-answer ground family of the follow-up's No after reply `a`. -/
 def NoG (a : A) : Set (Set P) := Dset (Qneg Q) base prem C a
-
-theorem verdict_fst_iff (a : A) (S : Set P) :
-    (verdict (Q a) (fam base prem S)).1 ↔ a ∈ up (flip Q) (fam base prem S) := Iff.rfl
-theorem verdict_snd_iff (a : A) (S : Set P) :
-    (verdict (Q a) (fam base prem S)).2 ↔ a ∈ up (Qneg Q) (fam base prem S) := Iff.rfl
-
-/-! ## Where the withdrawal reaches the follow-up -/
-
-theorem yes_after_withdraw_iff (a : A) (Y : Set P) :
-    (verdict (Q a) (fam base prem (C \ Y))).1 ↔ C \ Y ∈ YesG base prem C Q a :=
-  ⟨fun h => ⟨Set.sdiff_subset, h⟩, fun h => h.2⟩
-
-theorem no_after_withdraw_iff (a : A) (Y : Set P) :
-    (verdict (Q a) (fam base prem (C \ Y))).2 ↔ C \ Y ∈ NoG base prem C Q a :=
-  ⟨fun h => ⟨Set.sdiff_subset, h⟩, fun h => h.2⟩
 
 theorem yes_iff_excludes (a : A) (S : Set P) :
     (verdict (Q a) (fam base prem S)).1 ↔ Excludes base prem (Q a) {False} S :=
@@ -100,8 +85,9 @@ theorem evidenceInterch_iff_grounds (base : A → Set M) (prem : P → M → Pro
     EvidenceInterch base prem C Q a b ↔
       YesG (base a) prem C Q a = YesG (base b) prem C Q b ∧
         NoG (base a) prem C Q a = NoG (base b) prem C Q b := by
-  simp only [EvidenceInterch, Prod.ext_iff, eq_iff_iff, verdict_fst_iff, verdict_snd_iff, forall_and, YesG, NoG,
-    Dset, Set.ext_iff, Set.mem_ofPred_eq, and_congr_right_iff]
+  simp only [EvidenceInterch, Prod.ext_iff, eq_iff_iff, forall_and, YesG, NoG, Dset, Set.ext_iff, Set.mem_ofPred_eq,
+    and_congr_right_iff]
+  rfl
 
 variable (base : Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop)
 
@@ -141,14 +127,6 @@ end Supports
 section Kernel
 variable {M A P : Type} (base : Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop)
 
-/-- The future of reply `a`: the follow-up verdict at each subcatalogue of `C`. -/
-def future (a : A) : {S : Set P // S ⊆ C} → Prop × Prop :=
-  fun S => verdict (Q a) (fam base prem S.1)
-
-theorem interch_iff_future_eq (a b : A) :
-    Interch base prem C Q a b ↔ future base prem C Q a = future base prem C Q b :=
-  ⟨fun h => funext fun S => h S.1 S.2, fun h S hS => congrFun h ⟨S, hS⟩⟩
-
 theorem interch_equivalence : Equivalence (Interch base prem C Q) :=
   ⟨fun _ _ _ => rfl, fun h S hS => (h S hS).symm, fun h h' S hS => (h S hS).trans (h' S hS)⟩
 
@@ -159,12 +137,6 @@ end Kernel
 section Referent
 variable {M A B P : Type} (base : Set M) (prem : P → M → Prop) (C : Set P)
   (R : M → B → Prop) (f : A → B)
-
-theorem yesG_referent (a : A) :
-    YesG base prem C (fun a m => R m (f a)) a = Dset R base prem C (f a) := rfl
-
-theorem noG_referent (a : A) :
-    NoG base prem C (fun a m => R m (f a)) a = Dset (fun m c => ¬ R m c) base prem C (f a) := rfl
 
 theorem interch_referent_iff (a b : A) :
     Interch base prem C (fun a m => R m (f a)) a b ↔
@@ -249,8 +221,6 @@ theorem both_mem (S : Set Prem) : St.both ∈ Γ S :=
 theorem not_fails_all (a : Side) (S : Set Prem) : ¬ ∀ m ∈ Γ S, ¬ R m a :=
   fun h => h _ (both_mem S) (by cases a <;> exact Or.inr rfl)
 
-theorem tL_mem_univ : Prem.tL ∈ (Set.univ : Set Prem) := trivial
-theorem tR_mem_univ : Prem.tR ∈ (Set.univ : Set Prem) := trivial
 theorem tR_mem_W : Prem.tR ∈ W := ⟨trivial, by simp⟩
 theorem tL_not_mem_W : Prem.tL ∉ W := fun h => h.2 rfl
 
@@ -277,22 +247,6 @@ theorem followup_not_function_of_warrant :
   have h := (hF _ hl).trans (hF _ hr).symm
   exact hno (cast (congrArg Prod.fst h) hyes)
 
-theorem reply_survival_indep_followup :
-    (Side.right ∈ up R (Γ Set.univ) ∧ Side.right ∈ up R (Γ W) ∧
-      (Referent.verdict (Q .right) (Γ Set.univ)).1 ∧ ¬ (Referent.verdict (Q .right) (Γ W)).1) ∧
-    (Side.left ∈ up R (Γ Set.univ) ∧ Side.left ∉ up R (Γ W) ∧
-      (Referent.verdict (Q .left) (Γ Set.univ)).1 ∧ (Referent.verdict (Q .left) (Γ W)).1) := by
-  obtain ⟨⟨hl, hr, hyl, -, hyr, -⟩, ⟨hl', hyl'⟩, ⟨hr', hyr', -⟩⟩ := valve_separation
-  exact ⟨⟨hr, hr', hyr, hyr'⟩, ⟨hl, hl', hyl, hyl'⟩⟩
-
-theorem survival_not_implies :
-    (¬ ∀ a, (a ∈ up R (Γ Set.univ) ∧ a ∈ up R (Γ W)) →
-        ((Referent.verdict (Q a) (Γ Set.univ)).1 → (Referent.verdict (Q a) (Γ W)).1)) ∧
-    (¬ ∀ a, ((Referent.verdict (Q a) (Γ Set.univ)).1 ∧ (Referent.verdict (Q a) (Γ W)).1) →
-        (a ∈ up R (Γ Set.univ) → a ∈ up R (Γ W))) := by
-  obtain ⟨⟨hr, hr', hyr, hyr'⟩, ⟨hl, hl', hyl, hyl'⟩⟩ := reply_survival_indep_followup
-  exact ⟨fun h => hyr' (h .right ⟨hr, hr'⟩ hyr), fun h => hl' (h .left ⟨hyl, hyl'⟩ hl)⟩
-
 /-! ### Supports of the reply and of the follow-up -/
 
 theorem Dset_works (C : Set Prem) (a : Side) :
@@ -309,8 +263,6 @@ theorem supports_R (a : Side) (S : Set Prem) :
 theorem supports_Q (a : Side) (S : Set Prem) :
     IsSupport Set.univ prem (Q a) {False} Set.univ S ↔ S = {tOf (other a)} :=
   supports_R (other a) S
-
-theorem Q_is_referent : Q = fun a m => R m (other a) := rfl
 
 theorem reply_grounds_do_not_fix_followup :
     (∀ S, IsSupport Set.univ prem (fun m => R m .left) {False} Set.univ S ↔ S = {Prem.tL}) ∧
@@ -351,28 +303,6 @@ theorem interch_iff_eq (a b : Side) : Referent.Interch Set.univ prem Set.univ Q 
     rw [← h]; exact ⟨Set.subset_univ _, subset_rfl⟩
   exact (Set.singleton_subset_iff.1 hm.2).symm
 
-theorem interch_strictly_finer_than_warranted :
-    (∀ a b, a ∈ up R (Γ Set.univ) → b ∈ up R (Γ Set.univ) →
-        Referent.Interch Set.univ prem Set.univ Q a b →
-          (a ∈ up R (Γ Set.univ) ∧ b ∈ up R (Γ Set.univ))) ∧
-      Side.left ∈ up R (Γ Set.univ) ∧ Side.right ∈ up R (Γ Set.univ) ∧
-      ¬ Referent.Interch Set.univ prem Set.univ Q .left .right :=
-  ⟨fun _ _ ha hb _ => ⟨ha, hb⟩, valve_separation.1.1, valve_separation.1.2.1,
-    interch_at_C_not_interch.2⟩
-
-/-- A follow-up that ignores the reply: "does some valve work?" -/
-def Qsome : Side → St → Prop := fun _ m => R m .left ∨ R m .right
-
-theorem interch_Qsome (a b : Side) : Referent.Interch Set.univ prem Set.univ Qsome a b :=
-  fun _ _ => rfl
-
-theorem interch_not_function_of_R :
-    ¬ ∃ Φ : Side → Side → Prop,
-      (∀ a b, Φ a b ↔ Referent.Interch Set.univ prem Set.univ Qsome a b) ∧
-      (∀ a b, Φ a b ↔ Referent.Interch Set.univ prem Set.univ Q a b) := by
-  rintro ⟨Φ, h1, h2⟩
-  exact interch_at_C_not_interch.2 ((h2 _ _).1 ((h1 _ _).2 (interch_Qsome _ _)))
-
 end Cascade.Withdrawal.FollowUps.Examples.Valve
 
 /-! ## Edits that leave a use unchanged -/
@@ -380,10 +310,6 @@ end Cascade.Withdrawal.FollowUps.Examples.Valve
 namespace Cascade.Withdrawal.FollowUps.Examples.Factor
 open _root_.Organization.Incidence Cascade.Support Cascade.Inquiry.RestrictionFutures.MeetFutures
   Cascade.Support.Grounds
-
-theorem comp_edit_eq {S Asp V : Type} (π : S → Asp) (g : Asp → V) (ε : S → S) (h : π ∘ ε = π) :
-    (g ∘ π) ∘ ε = g ∘ π := by
-  rw [Function.comp_assoc, h]
 
 /-- One edit step from `s` to `t`. -/
 def Step {S : Type} (E : Set (S → S)) (s t : S) : Prop := ∃ ε ∈ E, t = ε s

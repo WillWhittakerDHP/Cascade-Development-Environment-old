@@ -1,7 +1,6 @@
 import Cascade.Answer.Field
 import Cascade.Family
 import Cascade.Verdict
-import Cascade.Reference
 import CascadeMemory.Language.GapCodes.PairCode
 import Mathlib.Data.Set.Insert
 import Mathlib.Data.Fintype.Basic
@@ -10,10 +9,8 @@ import Mathlib.Data.Fintype.Basic
 # Existence, designation and the four fields
 
 1. The field of a Boolean question is one of the four subsets of `Bool` (`bool_field_cases`).
-2. Under the law that denotation implies existence, "does what the description denotes exist?" never answers *no*
-   (`refExists_ne_no`), and its answer is determined by whether the description denotes (`refExists_eq_denotes`).  In
-   every admissible interpretation of an input of the reference language, what a declared description denotes exists
-   (`native_ref_exists`).
+2. Under the law that denotation implies existence, the answer to "does what the description denotes exist?" is *yes* if
+   the description denotes and *inapplicable* if not, so never *no* (`refExists_eq_denotes`).
 3. In a `DualCase` a designation can concern an absent candidate.  Its restriction to existing candidates (`innerRef`)
    is lawful (`toRefCase_lawful`) and forgets which absent candidate was designated
    (`inner_forgets_absent_designation`); for one input of the reference language the admissible references are exactly
@@ -22,10 +19,10 @@ import Mathlib.Data.Fintype.Basic
    (`negative_eq_collapse_neutral`), which identifies distinct fields (`collapse_loses_fields`).  The positive agrees
    with the neutral where the designated candidate exists (`positive_neutral_agree`) and has a value where it does not,
    the neutral being *inapplicable* there (`positive_answers_absent`).
-4. When a plan designates and calls for a candidate that is absent, conformance is determined *no*
-   (`planned_absent_discrepancy`), while the neutral reading of any attribute is determined *inapplicable*
-   (`planned_absent_inner_inapplicable`).  With the designation left open between two candidates, conformance is open
-   and the absence stays determined (`Presentations.Counterexamples.planned_open_designation`).
+4. Conformance to a plan is the positive reading of "it exists if it was called for" (`conforms`): it is *no* where a
+   candidate that is called for and absent is designated, and every neutral reading is *inapplicable* there.  With the
+   designation left open between two candidates, conformance is open and the absence stays determined
+   (`Presentations.Counterexamples.planned_open_designation`).
 -/
 
 set_option autoImplicit false
@@ -73,23 +70,12 @@ def refExists (w : RefCase C) : Ans :=
   | none => .inapplicable
   | some c => if w.ex c = true then .yes else .no
 
-theorem refExists_ne_no {w : RefCase C} (hw : w.Lawful) : refExists w ≠ .no := by
-  unfold refExists
-  cases h : w.ref with
-  | none => simp
-  | some c => simp [hw c h]
-
 theorem refExists_eq_denotes {w : RefCase C} (hw : w.Lawful) :
     refExists w = if w.ref.isSome then .yes else .inapplicable := by
   unfold refExists
   cases h : w.ref with
   | none => rfl
   | some c => simp [hw c h]
-
-theorem native_ref_exists (A : Reference.Atoms) (I : Reference.InputA) (W : World)
-    (h : Reference.AdmissibleA A I W) {d b : Nat} (hd : d < I.nDesc) (hr : W.ref d = some b) :
-    Reference.fsemA A I.nDesc W I.laws [] (.exists_ b) := by
-  simp only [Reference.fsemA]; exact h.exist d b hd hr
 
 end Description
 
@@ -171,47 +157,15 @@ theorem positive_answers_absent (val : C → Bool) (w : DualCase C) {c : C} (hd 
 
 end Dual
 
-/-! ## A planned item established to be absent -/
+/-! ## Conformance to a plan -/
 
 section Planned
 
 /-- Two planned candidates for one site. -/
 abbrev Cand := Fin 2
 
-/-- The plan entry designates candidate `0`, which is called for and does not exist. -/
-def plannedFamily : Set (DualCase Cand) :=
-  {w | w.desig = some 0 ∧ w.called 0 = true ∧ w.ex 0 = false}
-
 /-- Conformance of the designated candidate: it exists if it was called for. -/
 def conforms (w : DualCase Cand) : Option Bool := w.desig.map fun c => !w.called c || w.ex c
-
-theorem planned_absent_discrepancy :
-    plannedFamily.Nonempty ∧ Field plannedFamily conforms = {some false} ∧
-      Field plannedFamily (fun w => w.ex 0) = {false} ∧ Field plannedFamily (fun w => w.called 0) = {true} := by
-  have hne : plannedFamily.Nonempty := ⟨⟨some 0, fun _ => false, fun _ => true⟩, rfl, rfl, rfl⟩
-  refine ⟨hne, ?_, ?_, ?_⟩ <;>
-  · ext a
-    constructor
-    · rintro ⟨w, ⟨hd, hc, he⟩, rfl⟩
-      simp [conforms, hd, hc, he]
-    · intro ha
-      obtain ⟨w, hw⟩ := hne
-      refine ⟨w, hw, ?_⟩
-      obtain ⟨hd, hc, he⟩ := hw
-      simp only [Set.mem_singleton_iff] at ha
-      subst ha
-      simp [conforms, hd, hc, he]
-
-theorem planned_absent_inner_inapplicable (val : Cand → Bool) :
-    Field plannedFamily (neutralRead val) = {.inapplicable} := by
-  ext a
-  constructor
-  · rintro ⟨w, ⟨hd, -, he⟩, rfl⟩
-    simp [neutralRead, innerRef, Option.filter, hd, he]
-  · intro ha
-    simp only [Set.mem_singleton_iff] at ha
-    subst ha
-    exact ⟨⟨some 0, fun _ => false, fun _ => true⟩, ⟨rfl, rfl, rfl⟩, by simp [neutralRead, innerRef]⟩
 
 end Planned
 

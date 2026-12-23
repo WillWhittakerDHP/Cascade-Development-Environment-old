@@ -67,9 +67,9 @@ theorem coarse_next_fields_insufficient :
       ∃ z, F (h 0 z) 2 ≠ F (h 1 z) 3 := by
   intro F h
   have c1 : field (1 / 2) (fun _ => (4 : ℝ)) 1 = Set.Icc 0 4 := by
-    rw [field_after_constant 4 le_rfl]; norm_num
+    rw [field_const_eq_Icc (by norm_num) 4 le_rfl]; norm_num
   have c2 : field (1 / 2) (fun _ => (4 : ℝ)) 2 = Set.Icc 0 4 := by
-    rw [field_after_constant 4 (by norm_num)]; norm_num
+    rw [field_const_eq_Icc (by norm_num) 4 (by norm_num)]; norm_num
   have c0 : field (1 / 2) (fun _ => (4 : ℝ)) 0 = Set.Icc 0 4 := by
     ext q; rw [field_half_eq]; simp [remainingBudget]
   refine ⟨fun z => ?_, fun z => ?_, fun _ => True, ?_⟩
@@ -92,9 +92,9 @@ theorem coarse_next_fields_insufficient :
         coarse_leave (m := 1) le_rfl (fun k hk => Or.inl hk) (by simpa [h] using hz)]
   · simp only [F]
     rw [coarse_all (fun _ _ => Or.inr trivial), coarse_all (fun _ _ => Or.inr trivial), c2,
-      field_after_constant 4 (by norm_num)]
+      field_const_eq_Icc (by norm_num) 4 (by norm_num)]
     intro e
-    have : (0 : ℝ) ∈ Set.Icc (max 0 (4 - 8 / ((3 : ℕ) : ℝ))) 4 :=
+    have : (0 : ℝ) ∈ Set.Icc (max 0 (4 - 4 / ((1 - 1 / 2) * ((3 : ℕ) : ℝ)))) 4 :=
       e ▸ (⟨le_rfl, by norm_num⟩ : (0 : ℝ) ∈ Set.Icc 0 4)
     have := (le_max_right _ _).trans this.1
     norm_num at this

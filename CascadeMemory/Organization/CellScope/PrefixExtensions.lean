@@ -9,16 +9,16 @@ bearer whose signature equals that of an earlier, non-final listed bearer moves 
 end (`Counterexamples.PrefixExtension.prefix_moves_cell`), and a question reading a cell blob about a listed candidate
 need not be prefix-stable (`prefix_unstable`).
 
-`CellPreserving S S'` is a listing extension with `S.sigs <+: S'.sigs`.  Appending only bearers with
-signatures not realized in `S` gives one (`prefix_fresh_cellPreserving`).  Under it, every atom at a
-key whose whole is a blob of `S` (`< S.n`) depends only on listing and the class vector below `K`
-(`holds_congr_cp`); hence the finite criterion extends to all of `S`'s blobs (`cpStable_iff_canonical`,
-`cpStable_iff_finite`), with the canonical extension `extendCP` ordering the new bearers so that `S`'s cells keep
-their numbers.  With every candidate listed no condition on the keys is needed (`cpStable_of_listed`,
-`CellPreservation.lean`).
+`CellPreserving S S'` is a listing extension with `S.sigs <+: S'.sigs`; `cellPreserving_append_iff`
+(`CellPreservation.lean`) says which appended bearers give one, among them those with signatures not realized in `S`.
+Under it, every atom at a key whose whole is a blob of `S` (`< S.n`) depends only on listing and the class vector
+below `K` (`holds_congr_cp`), so the verdict is that over the canonical extension `extendCP`, which orders the new
+bearers so that `S`'s cells keep their numbers (`cp_agree_canonical`, `verdict_extendCP`), and the finite criterion
+extends to all of `S`'s blobs (`cpStable_iff_finite`).  With every candidate listed no condition on the keys is needed
+(`cpStable_of_listed`, `CellPreservation.lean`).
 
-On the class-blob fragment, the verdict is constant over all assignments iff it equals the verdict over `S`
-(`constant_iff_eq_S`).
+On the class-blob fragment, a question is listing-stable iff the verdict is constant over all assignments
+(`stable_iff_constant`).
 -/
 
 namespace Cascade.Organization.CellScope.Listing
@@ -184,19 +184,6 @@ theorem sigOf_of_ext {S S' : Spec} (h : Spec.ListingExtension S S') {b : Nat} (h
     S'.sigOf b = S.sigOf b :=
   sigOf_congr (by simp [Spec.K, h.ks_eq]) (fun j _ => h.cls_eq j b hb)
 
-theorem prefix_fresh_cellPreserving {S S' : Spec} (h : Spec.ListingExtension S S') {new : List Nat}
-    (hbs : S'.bs = S.bs ++ new) (hfresh : ∀ b ∈ new, S'.sigOf b ∉ S.sigs) : CellPreserving S S' := by
-  refine ⟨h, ?_⟩
-  have e : S'.sigs = S.sigs ++ (new.map S'.sigOf).dedup := by
-    unfold Spec.sigs
-    rw [hbs, List.map_append,
-      List.map_congr_left (fun b hb => sigOf_of_ext h hb), List.dedup_append,
-      List.Disjoint.union_eq]
-    intro x hx hx'
-    obtain ⟨b, hb, rfl⟩ := List.mem_map.1 (List.mem_dedup.1 hx')
-    exact hfresh b hb (List.mem_dedup.2 hx)
-  rw [e]; exact List.prefix_append _ _
-
 /-! ## The canonical cell-preserving extension -/
 
 /-- The signature an assigned class vector gives. -/
@@ -270,101 +257,48 @@ theorem extendCP_cp (S : Spec) (U : List Nat) (α : Assign) : CellPreserving S (
   rw [e]; exact List.prefix_append _ _
 
 theorem cp_agree_canonical {S S' : Spec} (h : CellPreserving S S') (I : Input) {k : Key}
-    (hk : k.whole < S.n) {b : Nat} (hb : b ∈ I.toA.candBearers) :
-    (extendCP S (unlistedCands S I) (assignOf S')).org.atoms.holds k b ↔ S'.org.atoms.holds k b := by
-  refine holds_congr_cp h (extendCP_cp S _ _) hk ?_ ?_
+    (hk : k.whole < S.n) {b : Nat} (hb : b ∈ I.toA.candBearers) {β : Assign}
+    (hab : AgreeOn S.K (unlistedCands S I) (assignOf S') β) :
+    (extendCP S (unlistedCands S I) β).org.atoms.holds k b ↔ S'.org.atoms.holds k b := by
+  refine holds_congr_cp h (extendCP_cp S _ β) hk ?_ fun hb' j hj => ?_
   · rw [mem_extendCP]
     by_cases hbS : b ∈ S.bs
-    · exact ⟨fun _ => h.1.listed b hbS, fun _ => Or.inl hbS⟩
-    · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      simp only [assigned, List.mem_filter, hU, true_and, hbS, false_or, assignOf]
-      by_cases hb' : b ∈ S'.bs <;> simp [hb', hbS]
-  · intro hb' j _
-    by_cases hbS : b ∈ S.bs
+    · simp [hbS, h.1.listed b hbS]
+    · have := (hab b (mem_unlistedCands.2 ⟨hb, hbS⟩)).1
+      by_cases hb' : b ∈ S'.bs <;> simp_all [assigned, assignOf, mem_unlistedCands]
+  · by_cases hbS : b ∈ S.bs
     · simp [extendCP, hbS, h.1.cls_eq j b hbS]
-    · simp [extendCP, hbS, assignOf, hb']
+    · have hU := hab b (mem_unlistedCands.2 ⟨hb, hbS⟩)
+      simp only [assignOf, if_pos hb', Option.isSome_some] at hU
+      obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 hU.1.symm
+      simp [extendCP, hbS, hw, hU.2 _ w rfl hw j hj]
 
-theorem cpStable_iff_canonical (S : Spec) (I : Input) (q : Question)
-    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.n) :
-    CPStable S I q ↔ ∀ α : Assign,
-      semanticAnswer { I with org := (extendCP S (unlistedCands S I) α).org } q =
-        semanticAnswer { I with org := S.org } q := by
-  constructor
-  · intro h α; exact h _ (extendCP_cp S _ α)
-  · intro h S' hS'
-    rw [← h (assignOf S')]
-    rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-    exact semanticAnswerA_congrC fun k hk' b hb => (cp_agree_canonical hS' I (hk k hk') hb).symm
-
-theorem verdict_agree_cp (S : Spec) (I : Input) (q : Question)
-    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.n) {α β : Assign}
-    (hab : AgreeOn S.K (unlistedCands S I) α β) :
-    semanticAnswer { I with org := (extendCP S (unlistedCands S I) α).org } q =
-      semanticAnswer { I with org := (extendCP S (unlistedCands S I) β).org } q := by
+theorem verdict_extendCP {S S' : Spec} {I : Input} {q : Question}
+    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.n) (h : CellPreserving S S') {β : Assign}
+    (hab : AgreeOn S.K (unlistedCands S I) (assignOf S') β) :
+    semanticAnswer { I with org := (extendCP S (unlistedCands S I) β).org } q =
+      semanticAnswer { I with org := S'.org } q := by
   rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  refine semanticAnswerA_congrC fun k hk' b hb => ?_
-  refine (holds_congr_cp (extendCP_cp S _ α) (extendCP_cp S _ β) (hk k hk') ?_ ?_).symm
-  · rw [mem_extendCP, mem_extendCP]
-    by_cases hbS : b ∈ S.bs
-    · simp [hbS]
-    · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      simp only [assigned, List.mem_filter, hU, true_and, hbS, false_or]
-      rw [(hab b hU).1]
-  · intro hbα j hj
-    by_cases hbS : b ∈ S.bs
-    · simp [extendCP, hbS]
-    · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      have hsome : (α b).isSome = «true» := by
-        rw [mem_extendCP] at hbα
-        rcases hbα with h | h
-        · exact absurd h hbS
-        · simp only [assigned, List.mem_filter, Bool.and_eq_true] at h; exact h.2.2
-      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 hsome
-      obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 ((hab b hU).1 ▸ hsome)
-      have := (hab b hU).2 v w hv hw j hj
-      simp [extendCP, hbS, hv, hw, this]
+  exact semanticAnswerA_congrC fun k hk' b hb => cp_agree_canonical h I (hk k hk') hb hab
 
 theorem cpStable_iff_finite (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.n) :
     CPStable S I q ↔ ∀ β ∈ assigns (unlistedCands S I) S.K,
       semanticAnswer { I with org := (extendCP S (unlistedCands S I) β).org } q =
-        semanticAnswer { I with org := S.org } q := by
-  rw [cpStable_iff_canonical S I q hk]
-  constructor
-  · intro h β _; exact h β
-  · intro h α
-    obtain ⟨β, hβ, hab⟩ := cover_assigns S.K α (unlistedCands S I)
-    rw [verdict_agree_cp S I q hk hab]; exact h β hβ
+        semanticAnswer { I with org := S.org } q :=
+  ⟨fun h β _ => h _ (extendCP_cp S _ β), fun h S' hS =>
+    let ⟨β, hβ, hab⟩ := cover_assigns S.K (assignOf S') (unlistedCands S I)
+    (verdict_extendCP hk hS hab).symm.trans (h β hβ)⟩
 
-/-! ## Constant over assignments ⟺ equal to the verdict over `S` -/
-
-theorem verdict_none (S : Spec) (I : Input) (q : Question)
-    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
-    semanticAnswer { I with org := (extend S (unlistedCands S I) (fun _ => none)).org } q =
-      semanticAnswer { I with org := S.org } q := by
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  refine semanticAnswerA_congrC fun k hk' b _ => ?_
-  exact holds_congr (S1 := S) (S2 := extend S (unlistedCands S I) (fun _ => none)) rfl rfl (hk k hk')
-    (by simp [extend])
-    (fun hb j _ => by simp [extend, hb])
-
-theorem constant_iff_eq_S (S : Spec) (I : Input) (q : Question)
-    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
-    (∀ α β : Assign,
-      semanticAnswer { I with org := (extend S (unlistedCands S I) α).org } q =
-        semanticAnswer { I with org := (extend S (unlistedCands S I) β).org } q) ↔
-    (∀ α : Assign,
-      semanticAnswer { I with org := (extend S (unlistedCands S I) α).org } q =
-        semanticAnswer { I with org := S.org } q) := by
-  constructor
-  · intro h α; rw [h α (fun _ => none), verdict_none S I q hk]
-  · intro h α β; rw [h α, h β]
+/-! ## Constant over assignments -/
 
 theorem stable_iff_constant (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     ListingStable S I q ↔ ∀ α β : Assign,
       semanticAnswer { I with org := (extend S (unlistedCands S I) α).org } q =
-        semanticAnswer { I with org := (extend S (unlistedCands S I) β).org } q := by
-  rw [constant_iff_eq_S S I q hk]; exact stable_iff_canonical S I q hk
+        semanticAnswer { I with org := (extend S (unlistedCands S I) β).org } q :=
+  ⟨fun h α β => (h _ (extend_ext S _ α)).trans (h _ (extend_ext S _ β)).symm, fun h =>
+    (stable_iff_finite S I q hk).2 fun β _ => (h β (assignOf S)).trans (verdict_extend hk (.refl S)
+      fun _ _ => ⟨rfl, fun v w e e' j _ => by rw [e] at e'; cases e'; rfl⟩)⟩
 
 end Cascade.Organization.CellScope.Listing

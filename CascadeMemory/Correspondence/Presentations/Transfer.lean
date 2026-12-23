@@ -165,10 +165,6 @@ theorem separation :
       ¬ HStrong act₁ act₂ ω τ ∧ ¬ HWeakFull act₁ act₂ obs₂ ω τ :=
   ⟨hobs, hweak, hrho, not_hstrong, not_hweakFull⟩
 
-theorem transfer_holds (w : List Unit) (s : Bool) :
-    obs₂ (runOps act₂ (τ s) (w.flatMap ω)) (σ ()) = ρ (obs₁ (runOps act₁ s w) ()) :=
-  obs_transfer act₁ act₂ obs₁ obs₂ σ ρ ω τ hobs hweak w s ()
-
 end Examples.WeakNotStrong
 
 

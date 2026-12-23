@@ -5,8 +5,7 @@ import CascadeMemory.Support.Additivity.ClassesOfGrounds
 # Errors of a reference
 
 * The difference of two corrected readings is the difference of the instruments' changes, whatever the reference and the
-  subject (`corrected_xor_corrected`).  An error of the shared reference together with the opposite subject leaves every
-  corrected reading as it was (`corrected_not_not`).
+  subject (`corrected_xor_corrected`).
 * In the model of `Support.Additivity`, where at most `k` units are faulty, let the reference supply the ground "my
   value is `false`" and each instrument the ground "I did not change".  However many instruments agree (at least one),
   their answer is established only for `k = 0` (`agreement_established_iff`); with the reference warranted it is
@@ -25,9 +24,6 @@ namespace Mutual
 theorem corrected_xor_corrected (z x a₁ b₁ a₂ b₂ : Bool) :
     (corrected z x a₁ b₁ ^^ corrected z x a₂ b₂) = ((a₁ ^^ b₁) ^^ (a₂ ^^ b₂)) := by
   revert z x a₁ b₁ a₂ b₂; decide
-
-theorem corrected_not_not (z x a b : Bool) : corrected (!z) (!x) a b = corrected z x a b := by
-  simp [corrected_eq]
 
 open Support.Additivity
 

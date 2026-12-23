@@ -15,7 +15,7 @@ For undirected links among three parts:
   identification is the grouping of some links (`comp_surjective`);
 * grouping carries union to the merge of identifications (`comp_join`) and does not carry intersection to their common
   refinement (`comp_not_meet`).  Merge and common refinement have no injective encoding into a distributive lattice
-  (`Presentations.Counterexamples.no_distributive_encoding`).
+  (`Language.Identifications.DistributiveEncoding.no_distributive_encoding`).
 
 For the input `I1`, with one description and the candidates `0`, `1` and nothing, every dual-domain case gives an
 admissible native world whose reference is the inner restriction of designation (`toWorld_admissible`).  Designating

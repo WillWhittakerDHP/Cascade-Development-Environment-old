@@ -9,7 +9,7 @@ Round `i` under hypothesis `p` constrains the (rate, offset) pair `x = (r, δ)` 
 * `lines_crit_card_le_one`: if the lines of hypothesis `p` on `S` are pairwise distinct and
   `|S| ≥ 4`, at most one round of `S` is critical for `p`; hence
   `lines_minFail_card_le`: minimal failures have at most `max 3 m` rounds.
-* `rateDup_minFail`: without distinctness the bound fails: two hypotheses, four rounds,
+* `rateDup_exceeds`: without distinctness the bound fails: two hypotheses, four rounds,
   a minimal failure of size `4 > max 3 2`.
 -/
 
@@ -90,8 +90,10 @@ def rateB : Fin 4 → ℚ := ![0, 0, 1, 1]
 /-- Starts: rounds 0, 1 repeat the line of hypothesis 0; rounds 2, 3 repeat the line of hypothesis 1. -/
 def rateA : Fin 4 → Fin 2 → ℚ := ![![1, 2], ![1, 3], ![2, 1], ![3, 1]]
 
-theorem rateDup_minFail : MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin 4)) := by
-  constructor
+theorem rateDup_exceeds :
+    MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin 4)) ∧
+      max 3 (Fintype.card (Fin 2)) < (Finset.univ : Finset (Fin 4)).card := by
+  refine ⟨⟨?_, ?_⟩, by simp⟩
   · rintro ⟨p, x, hx⟩
     have h0 := hx 0 (by simp)
     have h1 := hx 1 (by simp)
@@ -108,10 +110,5 @@ theorem rateDup_minFail : MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin
       fin_cases i <;> simp [lineC, rateA, rateB] at hi ⊢ <;> norm_num
     · refine ⟨0, (1, -1), fun i hi => ?_⟩
       fin_cases i <;> simp [lineC, rateA, rateB] at hi ⊢ <;> norm_num
-
-theorem rateDup_exceeds :
-    MinFail (lineC rateA rateB) (Finset.univ : Finset (Fin 4)) ∧
-      max 3 (Fintype.card (Fin 2)) < (Finset.univ : Finset (Fin 4)).card :=
-  ⟨rateDup_minFail, by simp⟩
 
 end Cascade.MinimalFailure

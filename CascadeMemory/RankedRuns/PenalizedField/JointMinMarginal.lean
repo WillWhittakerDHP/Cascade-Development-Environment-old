@@ -11,10 +11,9 @@ import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
    only if the argmin sets vary (`rankedField_add_eq_iff_explanations`).
 2. `SpreadLe D c`: the least costs of `c` differ by at most `D` over its feasible values.  If it holds for both
    tables, penalties with values in `{0, …, D, ⊤}` already give exactness, by
-   `field_bounded_iff_sameRecord_of_differing` in `PenaltyBounds.lean`.  For one table alone it is not enough: `cK 0`
-   has spread `0`, and those penalties with `D = 0` do not separate it from `cK 5` (`bound_must_reach_spread`).
-   A bound on the finite costs bounds the spread (`spreadLe_of_bound`), but the spread can be `0` while every cost is
-   large (`spread_cH`).
+   `field_bounded_iff_sameRecord_of_differing`.  For one table alone it is not enough: `cK 0` has spread `0`, and those
+   penalties with `D = 0` do not separate it from `cK 5` (`bound_must_reach_spread`).  A bound on the finite costs
+   bounds the spread (`spreadLe_of_bound`).
 -/
 
 namespace Cascade.RankedRuns.PenalizedField.JointMinMarginal
@@ -90,35 +89,12 @@ theorem rankedField_add_eq_iff_explanations (κ : E → ℕ∞) (q : E → α) (
           ∃ k : ℤ, ∀ b, RFeas κ r b →
             ((projCost κ r b).toNat : ℤ) = ((projCost κ' r' b).toNat : ℤ) + k)) := by
   rw [rankedField_add_eq_iff_sameRecord]
-  have hF : ∀ b, Feas (joint κ q r) b ↔ RFeas κ r b := fun b => feas_joint κ q r b
-  have hF' : ∀ b, Feas (joint κ' q' r') b ↔ RFeas κ' r' b := fun b => feas_joint κ' q' r' b
-  constructor
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨fun b => by rw [← hF, ← hF']; exact h1 b, fun b hb => ?_, fun hd => ?_⟩
-    · have hb' := (hF b).2 hb
-      have hb'' := (h1 b).1 hb'
-      unfold RS
-      rw [← S_joint κ q r hb', ← S_joint κ' q' r' hb'']
-      exact h2 b hb'
-    · obtain ⟨b₁, b₂, f₁, f₂, hne⟩ := hd
-      have g₁ := (hF b₁).2 f₁
-      have g₂ := (hF b₂).2 f₂
-      obtain ⟨k, hk⟩ := h3 ⟨b₁, b₂, g₁, g₂, by
-        rw [S_joint κ q r g₁, S_joint κ q r g₂]; exact hne⟩
-      refine ⟨k, fun b hb => ?_⟩
-      rw [← m_joint κ q r b, ← m_joint κ' q' r' b]
-      exact hk b ((hF b).2 hb)
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨fun b => by rw [hF, hF']; exact h1 b, fun b hb => ?_, fun hd => ?_⟩
-    · have hb'' : Feas (joint κ' q' r') b := (hF' b).2 ((h1 b).1 ((hF b).1 hb))
-      rw [S_joint κ q r hb, S_joint κ' q' r' hb'']
-      exact h2 b ((hF b).1 hb)
-    · obtain ⟨b₁, b₂, g₁, g₂, hne⟩ := hd
-      obtain ⟨k, hk⟩ := h3 ⟨b₁, b₂, (hF b₁).1 g₁, (hF b₂).1 g₂, by
-        rw [S_joint κ q r g₁, S_joint κ q r g₂] at hne; exact hne⟩
-      refine ⟨k, fun b hb => ?_⟩
-      rw [m_joint κ q r b, m_joint κ' q' r' b]
-      exact hk b ((hF b).1 hb)
+  have hS {b} (hb : RFeas κ r b) : S (joint κ q r) b = RS κ q r b := S_joint κ q r ((feas_joint κ q r b).2 hb)
+  simp only [SameRecord, feas_joint, m_joint]
+  refine and_congr_right fun hF => and_congr (forall₂_congr fun b hb => ?_)
+    (imp_congr_left <| exists₂_congr fun b₁ b₂ => and_congr_right fun h₁ => and_congr_right fun h₂ => ?_)
+  · rw [hS hb, S_joint κ' q' r' ((feas_joint κ' q' r' b).2 ((hF b).1 hb)), RS, RS]
+  · rw [hS h₁, hS h₂]
 
 end Bridge
 
@@ -141,15 +117,6 @@ def SpreadLe (D : ℕ) (c : Q → B → ℕ∞) : Prop :=
 theorem spreadLe_of_bound {c : Q → B → ℕ∞} {K : ℕ} (hc : ∀ q b, c q b < ⊤ → c q b ≤ K) :
     SpreadLe K c := fun a a' _ _ => by
   have := m_le_of_bound hc a; omega
-
-/-- Both least costs are `100`, and the two values have different argmin sets. -/
-def cH : Bool → Bool → ℕ∞ := fun q b => if q = b then 100 else 200
-
-lemma spread_cH : SpreadLe 0 cH := by
-  intro a a' _ _
-  have h : ∀ b, m cH b = 100 := fun b => by
-    cases b <;> simp [m, cH, iInf_bool_eq] <;> norm_num
-  rw [h a, h a']; simp
 
 end Spread
 

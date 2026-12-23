@@ -7,7 +7,8 @@ Several records read under one common reading form one reading space: `cons x σ
 under the same `σ`.  A supplied reading licenses a verdict when it is relative and every relative reading gives the
 verdict, as in `Form.Joint.JInput.exists_adequate_iff`, here for any reading space with polar answers.  This holds
 exactly when the supplied reading is relative, the space is invariant and the reading gives the verdict
-(`licensed_iff`).
+(`licensed_iff`).  The relative readings share one verdict exactly when the space is invariant
+(`exists_shared_verdict_iff`).
 
 * If no reading is relative, invariance holds vacuously, and nothing is licensed.
 * `noAdmissible` is licensed exactly when the supplied reading is relative and the records exclude every member under
@@ -52,5 +53,15 @@ theorem licensed_determined_iff {a : Ans} :
     exact ⟨invariant_iff.1 hi a (hf.symm ▸ rfl : a ∈ {b | S.Possible b}), fun b hb => (hf ▸ hb : b ∈ ({a} : Set Ans))⟩
   · exact ⟨invariant_iff.2 fun b hb => hu b hb ▸ hf,
       Set.eq_singleton_iff_unique_mem.2 ⟨mem_of_forced h₀ hf, fun b hb => hu b (possible_of_mem h₀ hb)⟩⟩
+
+theorem exists_shared_verdict_iff :
+    (∃ v, ∀ M, S.Relative M → S.verdict M = v) ↔ S.Invariant := by
+  constructor
+  · rintro ⟨v, h⟩; exact invariant_of_verdicts h
+  · intro hi
+    by_cases hex : ∃ M, S.Relative M
+    · obtain ⟨M0, hM0⟩ := hex
+      exact ⟨S.verdict M0, fun M hM => verdict_congr (hi M M0 hM hM0)⟩
+    · exact ⟨.noAdmissible, fun M hM => absurd ⟨M, hM⟩ hex⟩
 
 end Cascade.Answer.Readings.Space

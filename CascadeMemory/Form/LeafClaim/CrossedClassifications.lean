@@ -8,7 +8,7 @@ Take two finite classifications by distinct feature codes, each exclusive on the
 prescribe which cross pairs occur on a leaf of `x` (`crossed`).  One valuation, read off the prescription alone, makes
 the compiled test hold on every completion with a leaf of `x` (`crossed_test_holds`), while the formula itself has a
 leaf valuation on `G` exactly when `x` has at least as many leaves as there are prescribed pairs (`crossed_holds_iff`).
-The formula has no same-site atom (`sames_crossed`), so the guard of `sat_test_iff` holds of it.  So for every `k` some
+The formula has no same-site atom (`sames_crossed`), so it is `Guarded`.  So for every `k` some
 such formula has a test that holds on every completion with a leaf of `x`, and needs `k` leaves of `x` itself
 (`exists_flags_hold_needing`).
 -/

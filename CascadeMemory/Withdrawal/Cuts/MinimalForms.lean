@@ -26,14 +26,7 @@ theorem composed_eq_generated_minSet
     {D | Composed σL qL vL σR qR vR u v D} =
       Generated {D | ∃ t, ∃ A ∈ minimals (VS σL qL vL t u), ∃ B ∈ minimals (VS σR qR vR t v), A ∪ B = D} := by
   rw [composed_eq_generated]
-  ext D
-  constructor
-  · rintro ⟨_, ⟨t, A, hA, B, hB, rfl⟩, hD⟩
-    obtain ⟨A', hA', hAA⟩ := hL t u A hA
-    obtain ⟨B', hB', hBB⟩ := hR t v B hB
-    exact ⟨_, ⟨t, A', hA', B', hB', rfl⟩, (union_subset_union hAA hBB).trans hD⟩
-  · rintro ⟨_, ⟨t, A, hA, B, hB, rfl⟩, hD⟩
-    exact ⟨_, ⟨t, A, hA.1, B, hB.1, rfl⟩, hD⟩
+  exact generated_comb (· ∪ ·) (fun _ _ _ _ h h' => union_subset_union h h') _ _ (hL · u) (hR · v)
 
 theorem minSet_admW_of_minimal_below (hσ : ∀ w, σL (rL w) = σR (rR w))
     (hg : GlueCond σL qL vL σR qR vR rL rR)

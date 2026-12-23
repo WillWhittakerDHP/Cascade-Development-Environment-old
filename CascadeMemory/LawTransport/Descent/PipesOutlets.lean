@@ -14,8 +14,9 @@ so this is the relation `R p o`). The law is functionality: every pipe has exact
 * Grouping that keeps each group's tuple of constituent outlet sets is injective, so the law descends, whether or not
   every group has a pipe (`fun_descends_groupTuple`), and it is local for the group views: each constituent of the group
   has a unique outlet (`fun_localDescends_groupTuple`).
-* Grouping by union does not let the law descend, over all configurations, when a group has two pipes and there are two
-  outlets (`not_descends_groupUnion`).
+* Grouping by union does not let the law descend, over all configurations, when a group has two pipes and there are
+  two outlets (`not_descends_groupUnion`). The unions that functional configurations give to the groups are still cut
+  out by a condition on each group separately (`local_groupUnion_image`).
 * Merging pipes by `α` and outlets by `β`, the pushed graph of a function `r` is functional at the groups that have a
   pipe iff `α p = α p' → β (r p) = β (r p')` (`pushRel_graph_functional_iff`); if `α` is onto, that is functionality of
   the pushed relation (`pushRel_graph_mem_fun_iff`).
@@ -83,21 +84,6 @@ theorem empty_not_mem_fun [Nonempty P] : (fun _ => ∅ : P → Set O) ∉ Fun :=
 theorem not_local_edge [Nonempty P] {a b : O} (hab : a ≠ b) :
     ¬ Local edgeView (Fun : Set (P → Set O)) := fun hloc =>
   empty_not_mem_fun (hull_least edgeView hloc subset_rfl (empty_mem_edgeHull hab))
-
-theorem edge_hull_ne [Nonempty P] {a b : O} (hab : a ≠ b) :
-    univ ∩ hull edgeView (lawImage univ id (Fun : Set (P → Set O))) ≠
-      lawImage univ id (Fun : Set (P → Set O)) := by
-  intro h
-  have hK : lawImage univ id (Fun : Set (P → Set O)) = Fun := by
-    ext R; simp [lawImage]
-  rw [hK] at h
-  have hm : (fun _ => ∅ : P → Set O) ∈ univ ∩ hull edgeView (Fun : Set (P → Set O)) :=
-    ⟨trivial, empty_mem_edgeHull hab⟩
-  rw [h] at hm
-  exact empty_not_mem_fun hm
-
-theorem not_local_edge_unit_bool : ¬ Local edgeView (Fun : Set (Unit → Set Bool)) :=
-  not_local_edge (a := true) (b := false) (by decide)
 
 theorem local_edge_of_unique [Unique O] : Local edgeView (Fun : Set (P → Set O)) := by
   refine ⟨fun _ => {True}, ?_⟩
@@ -217,6 +203,24 @@ theorem not_descends_groupUnion [DecidableEq P] (α : P → G) {p₁ p₂ : P} (
   have h1 := (h _ trivial).1 (unionWitnessLawful_mem p₁ a b)
   rw [groupUnion_witness_eq α hp hα a b] at h1
   exact unionWitnessUnlawful_not_mem p₁ hab ((h _ trivial).2 h1)
+
+theorem local_groupUnion_image (α : P → G) :
+    Local (fun g (S : G → Set O) => S g) (groupUnion α '' Fun) := by
+  refine ⟨fun g => {s | ∃ r : {p // α p = g} → O, s = range r}, ?_⟩
+  ext S
+  simp only [mem_iInter, mem_preimage]
+  constructor
+  · rintro ⟨R, hR, rfl⟩ g
+    choose r hr hu using hR
+    refine ⟨fun p => r p, ?_⟩
+    ext o
+    exact ⟨fun ⟨p, hp, ho⟩ => ⟨⟨p, hp⟩, (hu p o ho).symm⟩, fun ⟨p, e⟩ => ⟨p, p.2, e ▸ hr p⟩⟩
+  · intro h
+    choose r hr using h
+    refine ⟨fun p => {r (α p) ⟨p, rfl⟩}, fun p => ⟨_, rfl, fun _ h => h⟩, funext fun g => ?_⟩
+    rw [hr g]
+    ext o
+    exact ⟨by rintro ⟨p, rfl, rfl⟩; exact ⟨_, rfl⟩, by rintro ⟨⟨p, rfl⟩, rfl⟩; exact ⟨p, rfl, rfl⟩⟩
 
 /-! ## Merging outlets -/
 

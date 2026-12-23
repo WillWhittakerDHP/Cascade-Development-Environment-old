@@ -1,5 +1,4 @@
 import Cascade.Reference.Varying
-import CascadeMemory.Reference.Supplier.NoAtoms
 import CascadeMemory.Reference.Placement.ExistenceRule
 
 open Cascade.Reference.Placement.ExistenceRule (Wnone PossibleAnsWhere possibleAnsWhere_sub)
@@ -14,8 +13,8 @@ of suppliers (`Cascade.Reference.PossibleAnsOver`).  Existence is `Cascade.World
 * Effective placement: the supplier at `W` is `effA A W`, under which bearers that do not exist in `W` are at no place.
   It gives the same possible answers to every polar question, for every input and family (`possibleAnsOver_iff_eff`).
 * Placement that requires existence: only the pairs in which every member exists (`PlacedExists`); the possible answers
-  are `PossibleAnsWhere PlacedExists`.  This can remove an answer (`pot_no`, `pe_not_no`), or all of them when a
-  constraint reads existence (`pot_yes_I1`, `pe_none_I1`).
+  are `PossibleAnsWhere PlacedExists`.  This can remove an answer (`not_possible_no_of_forces_exists`), or all of
+  them (`law_test_changes`); both are in `ConservativeClause`.
 
 A clause that holds after erasing the placements of non-existent bearers changes no possible answer over a family closed
 under that erasing (`possibleAnsWhere_iff_of_effA_closed`).  `PlacedExists` is such a clause, and so is the clause for
@@ -24,7 +23,6 @@ one bearer, `ExistenceRule.Rule b`.
 
 namespace Cascade.Reference.Placement.EffectivePlacement
 open Cascade Cascade.Reference
-open Cascade.Reference.Supplier (noAtoms)
 
 /-- Effective supplier: every structural relation restricted to bearers existing in `W`. -/
 def effA (A : Atoms) (W : World) : Atoms where
@@ -86,7 +84,7 @@ theorem possibleAnsWhere_iff_of_effA_closed {R : Atoms → World → Prop} (hR :
   rintro ⟨A, hA, W, hW, he⟩
   exact ⟨_, hc A hA W, W, adm_eff.2 hW, hR A W, (ans_eff hW q).trans he⟩
 
-/-! ## Witnesses -/
+/-! ## Example -/
 
 /-- Bearer 7 placed in whole 0; nothing else. -/
 def A0 : Atoms where
@@ -95,63 +93,13 @@ def A0 : Atoms where
   inComponent _ _ _ := False
   reaches _ _ _ := False
 
-/-! Bearer 7 at no place: the supplier with no atoms, `Cascade.Reference.Supplier.noAtoms`. -/
-
 /-- No descriptions, nothing else. -/
 def I0 : InputA := ⟨0, [], [], [], [], []⟩
-
-def qEx : Question := ⟨.tt, .exists_ 7⟩
 
 theorem adm_Wnone (A : Atoms) (e : Bool) : AdmissibleA A EffectivePlacement.I0 (Wnone e) :=
   ⟨fun d => by simp [InputA.candOf, EffectivePlacement.I0, Wnone], fun d b hd => by simp [EffectivePlacement.I0] at hd,
     fun c hc => by simp [EffectivePlacement.I0] at hc, fun r hr => by simp [EffectivePlacement.I0] at hr⟩
 
-theorem pot_no : PossibleAnsOver {A0} EffectivePlacement.I0 qEx .no :=
-  ⟨A0, rfl, Wnone false, adm_Wnone _ _, by simp [answerOfA, qEx, fsemA, Wnone]⟩
-
-theorem pe_not_no : ¬ PossibleAnsWhere PlacedExists {A0} EffectivePlacement.I0 qEx .no := by
-  rintro ⟨A, hA, W, -, hP, he⟩
-  simp only [Set.mem_singleton_iff] at hA; subst hA
-  have h7 : W.ex 7 = «true» := hP 0 7 ⟨rfl, rfl⟩
-  simp [answerOfA, qEx, fsemA, h7] at he
-
-theorem pe_no_with_none : PossibleAnsWhere PlacedExists {A0, noAtoms} EffectivePlacement.I0 qEx .no :=
-  ⟨noAtoms, by simp, Wnone false, adm_Wnone _ _, fun X b h => h.elim,
-    by simp [answerOfA, qEx, fsemA, Wnone]⟩
-
-/-- The one constraint says that bearer 7 does not exist. -/
-def I1 : InputA := ⟨0, [], [], [], [.not (.exists_ 7)], []⟩
-
 def qTT : Question := ⟨.tt, .tt⟩
-
-theorem pot_yes_I1 : PossibleAnsOver {A0} I1 qTT .yes :=
-  ⟨A0, rfl, Wnone false,
-    ⟨fun d => by simp [InputA.candOf, I1, Wnone], fun d b hd => by simp [I1] at hd,
-      fun c hc => by simp [I1] at hc; subst hc; simp [fsemA, Wnone],
-      fun r hr => by simp [I1] at hr⟩,
-    by simp [answerOfA, qTT, fsemA]⟩
-
-theorem pe_none_I1 (a : Ans) : ¬ PossibleAnsWhere PlacedExists {A0} I1 qTT a := by
-  rintro ⟨A, hA, W, hW, hP, -⟩
-  simp only [Set.mem_singleton_iff] at hA; subst hA
-  have h7 : W.ex 7 = «true» := hP 0 7 ⟨rfl, rfl⟩
-  have hmem : (Fml.not (Fml.exists_ 7)) ∈ I1.constraints := by simp [I1]
-  have := hW.cons _ hmem
-  rw [fsemA, fsemA] at this
-  exact this h7
-
-/-- One description, whose only candidate is bearer 7. -/
-def I2 : InputA := ⟨1, [[some 7]], [], [], [], []⟩
-
-theorem I2_iff (a : Ans) :
-    PossibleAnsWhere PlacedExists {A0} I2 qEx a ↔ PossibleAnsOver {A0} I2 qEx a := by
-  refine ⟨possibleAnsWhere_sub, ?_⟩
-  rintro ⟨A, hA, W, hW, he⟩
-  refine ⟨A, hA, W, hW, fun X b h => ?_, he⟩
-  simp only [Set.mem_singleton_iff] at hA; subst hA
-  obtain ⟨-, rfl⟩ := h
-  have h0 := hW.dom 0
-  simp [InputA.candOf, I2] at h0
-  exact hW.exist 0 7 (by simp [I2]) h0
 
 end Cascade.Reference.Placement.EffectivePlacement

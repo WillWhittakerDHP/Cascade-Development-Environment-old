@@ -22,14 +22,10 @@ theorem mem_rateTriples_iff {A : Set ℝ} {U : ℕ → Set ℝ} {s : ℕ → ℝ
     (q, a, x) ∈ rateTriples A U s t ↔ 0 ≤ q ∧ a ∈ A ∧ q ≤ s 0 ∧
       (∀ k < t, forcedInput a q s k ∈ U k) ∧ x = s t - q := by
   constructor
-  · rintro ⟨hq, ha, b, u, hb, hu, ⟨hs, hr⟩, hx⟩
-    refine ⟨hq, ha, ?_, fun k hk => ?_, ?_⟩
-    · have := hs 0 (Nat.zero_le _); linarith
-    · have : forcedInput a q s k = u k := by
-        unfold forcedInput
-        rw [hs k hk.le, hs (k + 1) hk, hr k hk]; ring
-      exact this ▸ hu k hk
-    · have := hs t le_rfl; simp only at hx; linarith
+  · rintro ⟨hq, ha, b, u, hb, hu, hP, hx⟩
+    refine ⟨hq, ha, ?_, fun k hk => hP.input_eq hk ▸ hu k hk, ?_⟩
+    · have := hP.1 0 (Nat.zero_le _); linarith
+    · have := hP.1 t le_rfl; simp only at hx; linarith
   · rintro ⟨hq, ha, h0, hu, hx⟩
     exact ⟨hq, ha, fun k => s k - q, forcedInput a q s, sub_nonneg.2 h0, hu,
       ⟨fun k _ => by ring, fun k _ => by unfold forcedInput; ring⟩, hx⟩

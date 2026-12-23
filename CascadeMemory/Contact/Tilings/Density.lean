@@ -11,8 +11,8 @@ import CascadeMemory.Contact.Tilings.Contact
      open interiors, yet intervals 0 and 2 meet (`Sorted.adj_of_meets` fails).
 2. `leftOrder_const_on_sorted`: on the sorted families the left-endpoint order is the index
    order, so it is constant there.
-3. `contact_iff_gapPattern`, `resolves_sorted_gapPattern`: on the sorted families contact is
-   determined by the gap pattern (which consecutive pairs share an endpoint).
+3. `contact_iff_gapPattern`: on the sorted families contact is determined by the gap pattern (which consecutive
+   pairs share an endpoint).
 -/
 
 set_option linter.unusedSectionVars false
@@ -97,14 +97,6 @@ theorem contact_iff_gapPattern (c : Config α n) (hc : c ∈ GammaSorted α n) (
     · exact ⟨c.1 i, ⟨le_rfl, (hc.nondeg i).le⟩, ⟨le_rfl, (hc.nondeg i).le⟩⟩
     · exact (Sorted.consecutive_meets_iff hc h).mpr e
     · exact meets_symm ((Sorted.consecutive_meets_iff hc h).mpr e)
-
-theorem resolves_sorted_gapPattern :
-    Resolves (GammaSorted α n) gapPattern (fun c => Meets c.1 c.2) := by
-  intro c hc c' hc' he
-  show Meets c.1 c.2 = Meets c'.1 c'.2
-  funext i j
-  apply propext
-  rw [contact_iff_gapPattern c hc, contact_iff_gapPattern c' hc', he]
 
 end General
 

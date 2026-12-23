@@ -1,6 +1,6 @@
 import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Module.Basic
-import Mathlib.Data.Fintype.Card
+import Mathlib.SetTheory.Cardinal.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Choose
@@ -12,10 +12,13 @@ A history begins with a reading, and each round adds a real command and a readin
 on complete histories, an obstruction, holds of the records to be avoided.  It is flat if it is closed under affine
 combinations of histories (`Flat`).
 
-If `S` still has a command after each obstruction excludes one value (`Wide`; more distinct settings than obstructions
-suffice, `wide_of_more`), one plan with commands in `S` avoids a family of flat obstructions exactly when each is
-avoided by some plan with real commands (`common_plan`).  Plans are arbitrary functions of the past, with no condition
-of continuity, measurability or computability.
+Suppose that after each past each obstruction, and each of its iterated predecessors, answers a set of commands in a
+class `C` or all commands (`Dichotomy`), and that no choice of one `C`-set for each covers `S`.  Then one plan with
+commands in `S` avoids the whole family exactly when each obstruction is avoided by some plan with real commands
+(`common_plan_of_dichotomy`).  A flat obstruction answers at most one command or all (`Flat.dichotomy`), so a family of
+flat obstructions combines if `S` still has a command after each obstruction excludes one value (`Wide`,
+`common_plan`), that is, if `S` has more settings than the family has members (`wide_iff`).  Plans are arbitrary
+functions of the past, with no condition of continuity, measurability or computability.
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
@@ -93,70 +96,34 @@ variable {ι : Type} {S : Set ℝ}
 def Wide (ι : Type) (S : Set ℝ) : Prop :=
   ∀ f : ι → ℝ, ∃ u ∈ S, ∀ i, u ≠ f i
 
-theorem wide_of_more [Fintype ι] {J : Type} [Fintype J]
-    (more : Fintype.card ι < Fintype.card J) (s : J → ℝ)
-    (inj : Function.Injective s) : Wide ι (Set.range s) := by
-  classical
-  intro f
-  by_contra hn
-  have cover : ∀ j : J, ∃ i, s j = f i := by
-    intro j
-    by_contra h
-    exact hn ⟨s j, ⟨j, rfl⟩, fun i hi => h ⟨i, hi⟩⟩
-  choose g hg using cover
-  have gi : Function.Injective g := by
-    intro a b hab
-    exact inj ((hg a).trans ((congrArg f hab).trans (hg b).symm))
-  exact Nat.not_le.mpr more (Fintype.card_le_of_injective g gi)
-
-theorem back_union (hs : Wide ι S) (P : ι → Hist Y (n + 1) → Prop)
-    (hp : ∀ i, Flat (P i)) (h : Hist Y n) :
-    back S (fun r => ∃ i, P i r) h ↔ ∃ i, back Set.univ (P i) h := by
-  classical
+open Cardinal in
+theorem wide_iff : Wide ι S ↔ #ι < #S := by
+  rw [← not_iff_not, not_lt]
   constructor
-  · intro hall
-    by_contra hn
-    let bad (i : ι) := {u : ℝ | ∃ y : Y, P i (h, u, y)}
-    have one (i : ι) : ∃ a : ℝ, ∀ u ∈ bad i, u = a := by
-      by_cases he : (bad i).Nonempty
-      · obtain ⟨v, hv⟩ := he
-        refine ⟨v, fun u hu => ?_⟩
-        by_contra huv
-        exact hn ⟨i, two_commands (hp i) h huv hu hv⟩
-      · exact ⟨0, fun u hu => (he ⟨u, hu⟩).elim⟩
-    choose f hf using one
-    obtain ⟨u, hu, free⟩ := hs f
-    obtain ⟨y, i, hy⟩ := hall u hu
-    exact free i (hf i u ⟨y, hy⟩)
-  · rintro ⟨i, hi⟩ u _
-    obtain ⟨y, hy⟩ := hi u (Set.mem_univ _)
-    exact ⟨y, i, hy⟩
+  · intro h
+    simp only [Wide, not_forall, not_exists, not_and, not_not] at h
+    obtain ⟨f, hf⟩ := h
+    exact (mk_le_mk_of_subset fun u hu => (hf u hu).imp fun _ => Eq.symm).trans mk_range_le
+  · rintro ⟨e⟩ h
+    obtain ⟨u, hu, free⟩ := h (Function.extend e Subtype.val 0)
+    exact free (e ⟨u, hu⟩) (e.injective.extend_apply Subtype.val 0 ⟨u, hu⟩).symm
+
+theorem wide_iff_subsingleton :
+    Wide ι S ↔ ∀ A : ι → Set ℝ, (∀ i, (A i).Subsingleton) → ∃ u ∈ S, ∀ i, u ∉ A i := by
+  refine ⟨fun h A hA => ?_, fun h f => by simpa using h (fun i => {f i}) (by simp)⟩
+  have one (i : ι) : ∃ a, ∀ u ∈ A i, u = a := by
+    obtain he | ⟨a, ha⟩ := (hA i).eq_empty_or_singleton
+    · exact ⟨0, by simp [he]⟩
+    · exact ⟨a, by simp [ha]⟩
+  choose f hf using one
+  obtain ⟨u, hu, free⟩ := h f
+  exact ⟨u, hu, fun i hi => free i (hf i u hi)⟩
 
 /-- Some initial reading and subsequent replies defeat every causal choice
 of commands. At each round the reply follows the command. -/
 def trapped (S : Set ℝ) : (n : ℕ) → (Hist Y n → Prop) → Prop
   | 0, P => ∃ y : Y, P y
   | n + 1, P => trapped S n (back S P)
-
-theorem trapped_union (hs : Wide ι S) (P : ι → Hist Y n → Prop)
-    (hp : ∀ i, Flat (P i)) :
-    trapped S n (fun r => ∃ i, P i r) ↔ ∃ i, trapped Set.univ n (P i) := by
-  induction n with
-  | zero =>
-    change (∃ y : Y, ∃ i, P i y) ↔ ∃ i, ∃ y : Y, P i y
-    exact exists_comm
-  | succ n ih =>
-    have eq : back S (fun r => ∃ i, P i r) = fun h => ∃ i, back Set.univ (P i) h :=
-      funext fun h => propext (back_union hs P hp h)
-    change trapped S n (back S (fun r => ∃ i, P i r)) ↔
-        ∃ i, trapped Set.univ n (back Set.univ (P i))
-    rw [eq]
-    exact ih (fun i => back Set.univ (P i)) (fun i => flat_back (hp i))
-
-theorem common_experiment (hs : Wide ι S) (P : ι → Hist Y n → Prop)
-    (hp : ∀ i, Flat (P i)) :
-    (¬ trapped S n (fun r => ∃ i, P i r)) ↔ ∀ i, ¬ trapped Set.univ n (P i) := by
-  rw [trapped_union hs P hp, not_exists]
 
 /-- A plan fixes one command as a function of the entire available
 history at each round, including on prefixes that will never occur. -/
@@ -209,11 +176,50 @@ theorem avoids_iff (hne : S.Nonempty) (P : Hist Y n → Prop) :
       subst u
       exact hf h hh y
 
+/-- At every round, the commands answerable by the iterated predecessor (`back`) of the obstruction form
+a set satisfying `C`, or are all the reals. -/
+def Dichotomy (C : Set ℝ → Prop) : (n : ℕ) → (Hist Y n → Prop) → Prop
+  | 0, _ => True
+  | n + 1, P => (∀ h, C {u | ∃ y, P (h, u, y)} ∨ back Set.univ P h) ∧ Dichotomy C n (back Set.univ P)
+
+omit [AddCommGroup Y] [Module ℝ Y] in
+theorem back_iUnion {C : Set ℝ → Prop} (hS : ∀ A : ι → Set ℝ, (∀ i, C (A i)) → ∃ u ∈ S, ∀ i, u ∉ A i)
+    {P : ι → Hist Y (n + 1) → Prop} (h : Hist Y n)
+    (hp : ∀ i, C {u | ∃ y, P i (h, u, y)} ∨ back Set.univ (P i) h) :
+    back S (fun r => ∃ i, P i r) h ↔ ∃ i, back Set.univ (P i) h := by
+  refine ⟨fun H => ?_, fun ⟨i, H⟩ u _ => (H u trivial).imp fun _ h => ⟨i, h⟩⟩
+  by_contra hn
+  obtain ⟨u, hu, free⟩ := hS _ fun i => (hp i).resolve_right fun H => hn ⟨i, H⟩
+  obtain ⟨y, i, hy⟩ := H u hu
+  exact free i ⟨y, hy⟩
+
+omit [AddCommGroup Y] [Module ℝ Y] in
+theorem common_plan_of_dichotomy {C : Set ℝ → Prop} (hne : S.Nonempty)
+    (hS : ∀ A : ι → Set ℝ, (∀ i, C (A i)) → ∃ u ∈ S, ∀ i, u ∉ A i) (P : ι → Hist Y n → Prop)
+    (hp : ∀ i, Dichotomy C n (P i)) :
+    Avoids S (fun r => ∃ i, P i r) ↔ ∀ i, Avoids Set.univ (P i) := by
+  suffices trapped S n (fun r => ∃ i, P i r) ↔ ∃ i, trapped Set.univ n (P i) by
+    simp only [avoids_iff hne, avoids_iff (S := Set.univ) ⟨0, trivial⟩, this, not_exists]
+  induction n with
+  | zero => exact exists_comm
+  | succ n ih =>
+    have e : back S (fun r => ∃ i, P i r) = fun h => ∃ i, back Set.univ (P i) h :=
+      funext fun h => propext (back_iUnion hS h fun i => (hp i).1 h)
+    change trapped S n (back S _) ↔ _
+    rw [e]
+    exact ih _ fun i => (hp i).2
+
+theorem Flat.dichotomy {P : Hist Y n → Prop} (hp : Flat P) : Dichotomy Set.Subsingleton n P := by
+  induction n with
+  | zero => trivial
+  | succ n ih =>
+    refine ⟨fun h => or_iff_not_imp_right.2 fun hn u hu v hv => ?_, ih (flat_back hp)⟩
+    by_contra huv
+    exact hn (two_commands hp h huv hu hv)
+
 theorem common_plan (hs : Wide ι S) (P : ι → Hist Y n → Prop)
     (hp : ∀ i, Flat (P i)) :
-    Avoids S (fun r => ∃ i, P i r) ↔ ∀ i, Avoids Set.univ (P i) := by
-  obtain ⟨u, hu, _⟩ := hs (fun _ => 0)
-  rw [avoids_iff ⟨u, hu⟩, common_experiment hs P hp]
-  exact forall_congr' fun i => (avoids_iff (S := Set.univ) ⟨0, Set.mem_univ _⟩ (P i)).symm
+    Avoids S (fun r => ∃ i, P i r) ↔ ∀ i, Avoids Set.univ (P i) :=
+  common_plan_of_dichotomy ((hs 0).imp fun _ h => h.1) (wide_iff_subsingleton.1 hs) P fun i => (hp i).dichotomy
 
 end Cascade.Inquiry.CommonExperiment.Affine

@@ -18,7 +18,7 @@ The configurations and operations `Config`, `roleState`, `repair`, `install`, `r
 
 1. Total occupancy, installations alone, with a role: two configurations are future-equivalent iff they
    have the same conditions and the same role state, so occupancy beyond what the role state shows is
-   forgotten (`installs_future_equiv_iff`; one step is `install_preserves`).
+   forgotten (`installs_future_equiv_iff`).
 2. Evicting partial occupancy (`Evicting.ECfg`):
    (a) with two roles, future equivalence under installations is equality (`Evicting.installs_future_equiv_iff`),
        also when a constituent may start at several roles (`Evicting.evictOcc_future_equiv_iff`);
@@ -27,9 +27,9 @@ The configurations and operations `Config`, `roleState`, `repair`, `install`, `r
        (`OneRole.not_equal_but_equiv`);
    (c) under role-addressed repairs it is equality of role state, with no hypothesis on `V`
        (`Evicting.roleRepairs_future_equiv_iff`).
-3. Monoid identities (total occupancy): `repairRole_absorb`, `repairRole_last_write`,
-   `repairRole_comm_same_value`; non-commutation `repairRole_not_comm_of_shared`,
-   `repairRole_comp_ne`; normal form `runRI_eq_lastWrite`, `runRI_action_eq_iff`,
+3. Monoid identities (total occupancy): `repairRole_absorb`, `repairRole_last_write`; two role repairs commute
+   at a configuration iff they write the same value or address roles with different occupants
+   (`repairRole_comm_iff`); normal form `runRI_eq_lastWrite`, `runRI_action_eq_iff`,
    homomorphism laws `lastRep_append`, `lastIns_append`.
 4. Contrast: when two constituents have the same condition, installations forget which of them is in
    which of two roles under total occupancy, and separate the two orders under eviction
@@ -45,19 +45,6 @@ variable {R K V : Type}
 theorem Config.ext' {σ σ' : Config R K V} (ho : σ.occ = σ'.occ) (hc : σ.cond = σ'.cond) :
     σ = σ' := by
   cases σ; cases σ'; simp only at ho hc; subst ho; subst hc; rfl
-
-/-! ## Total occupancy, installation alone -/
-
-theorem install_preserves [DecidableEq R] (σ σ' : Config R K V) (hc : σ.cond = σ'.cond)
-    (hs : roleState σ = roleState σ') (r : R) (k : K) :
-    (install r k σ).cond = (install r k σ').cond ∧
-      roleState (install r k σ) = roleState (install r k σ') := by
-  refine ⟨hc, ?_⟩
-  funext r'
-  simp only [roleState, install, Function.comp_apply, Function.update_apply]
-  split_ifs
-  · rw [hc]
-  · simpa [roleState] using congrFun hs r'
 
 /-! ## Monoid identities under total occupancy
 
@@ -78,29 +65,16 @@ theorem repairRole_last_write [DecidableEq K] (r : R) (v v' : V) :
   simp only [Function.comp_apply, repairRole, repair, Function.update_apply]
   split_ifs <;> simp_all
 
-theorem repairRole_comm_same_value [DecidableEq K] (r r' : R) (v : V) :
-    (repairRole r v ∘ repairRole r' v : Config R K V → Config R K V) =
-      repairRole r' v ∘ repairRole r v := by
-  funext σ
-  refine Config.ext' rfl (funext fun k => ?_)
-  simp only [Function.comp_apply, repairRole, repair, Function.update_apply]
-  split_ifs <;> simp_all
-
-theorem repairRole_not_comm_of_shared [DecidableEq K] (σ : Config R K V) (r r' : R) (v v' : V)
-    (hs : σ.occ r = σ.occ r') (hv : v ≠ v') :
-    repairRole r v (repairRole r' v' σ) ≠ repairRole r' v' (repairRole r v σ) := by
-  intro h
-  have := congrArg (fun τ : Config R K V => τ.cond (σ.occ r)) h
-  simp [repairRole, repair, hs] at this
-  exact hv this
-
-theorem repairRole_comp_ne [DecidableEq K] [Nonempty K] (r r' : R) (v v' : V) (hv : v ≠ v') :
-    (repairRole r v ∘ repairRole r' v' : Config R K V → Config R K V) ≠
-      repairRole r' v' ∘ repairRole r v := by
-  intro h
-  obtain ⟨k₀⟩ := (inferInstance : Nonempty K)
-  exact repairRole_not_comm_of_shared ⟨fun _ => k₀, fun _ => v⟩ r r' v v' rfl hv
-    (congrFun h _)
+theorem repairRole_comm_iff [DecidableEq K] (σ : Config R K V) (r r' : R) (v v' : V) :
+    repairRole r v (repairRole r' v' σ) = repairRole r' v' (repairRole r v σ) ↔
+      (σ.occ r = σ.occ r' → v = v') := by
+  constructor
+  · intro h e
+    simpa [repairRole, repair, e] using congrFun (congrArg Config.cond h) (σ.occ r)
+  · intro h
+    refine Config.ext' rfl (funext fun k => ?_)
+    simp only [repairRole, repair, Function.update_apply]
+    split_ifs <;> simp_all
 
 /-! ### Normal form for the constituent-addressed monoid {repair, install} -/
 

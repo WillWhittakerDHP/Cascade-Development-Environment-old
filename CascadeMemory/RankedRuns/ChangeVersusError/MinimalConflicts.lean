@@ -1,4 +1,5 @@
 import CascadeMemory.RankedRuns.ChangeVersusError.Diagnosis
+import CascadeMemory.RankedRuns.ChangeVersusError.GeneralPlausibility
 import CascadeMemory.Withdrawal.Exclusion
 
 /-!
@@ -34,17 +35,14 @@ variable {W J : Type*} [Fintype J] {n : ℕ} {c : Law W n} {s : Fin n → ℕ∞
 theorem exists_mostPlausible_abnormal_mem_iff (hc : ChangeOnly c s) (D : Set (Finset (J ⊕ Fin n))) :
     (∃ h F, MostPlausible c r h F ∧ abnormal r h ∈ D) ↔
       ∃ Δ ∈ D, IsDiagnosis r Δ ∧ ∀ Δ' ∉ D, IsDiagnosis r Δ' → weight r s Δ ≤ weight r s Δ' := by
-  simp only [mostPlausible_iff_minDiagnosis hc]
+  have h := exists_least_mem_iff (rank c r) (abnormal r ⁻¹' D)
+  simp only [rank_eq_weight hc, Set.mem_preimage] at h
   constructor
-  · rintro ⟨h, F, ⟨-, hm⟩, hD⟩
-    exact ⟨_, hD, hm.1, fun Δ' _ => hm.2 Δ'⟩
-  · rintro ⟨Δ, hD, hΔ, hle⟩
-    obtain ⟨Δ₀, ⟨h₀, h, rfl⟩, hmin⟩ := (InvImage.wf (weight r s) wellFounded_lt).has_min
-      {Δ | Δ ∈ D ∧ IsDiagnosis r Δ} ⟨Δ, hD, hΔ⟩
-    refine ⟨h, _, ⟨rfl, ⟨h, rfl⟩, fun Δ' hΔ' => ?_⟩, h₀⟩
-    by_cases hD' : Δ' ∈ D
-    · exact not_lt.1 (hmin Δ' ⟨hD', hΔ'⟩)
-    · exact (not_lt.1 (hmin Δ ⟨hD, hΔ⟩)).trans (hle Δ' hD' hΔ')
+  · rintro ⟨h, F, hm, hD⟩
+    exact ⟨_, hD, ⟨h, rfl⟩, fun Δ' _ => ((mostPlausible_iff_minDiagnosis hc h F).1 hm).2.2 Δ'⟩
+  · rintro ⟨_, hD, ⟨x, rfl⟩, hle⟩
+    obtain ⟨y, hy, hm⟩ := h.2 ⟨⟨x, hD⟩, fun y hy => ⟨x, hD, hle _ hy ⟨y, rfl⟩⟩⟩
+    exact ⟨y, _, mostPlausible_iff.2 ⟨rfl, fun z => by simpa only [rank_eq_weight hc] using hm z⟩, hy⟩
 
 theorem change_date_open :
     best (fun _ a b => if a = b then 0 else 1 : Law Bool 2)

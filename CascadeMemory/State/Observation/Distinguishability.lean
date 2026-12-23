@@ -1,6 +1,8 @@
 import Cascade.Observation
 import Cascade.Supply
 import Cascade.Assembly
+import CascadeMemory.State.Observation.ResetWords
+import Mathlib.Data.List.OfFn
 import Mathlib.Tactic.FinCases
 
 /-!
@@ -10,8 +12,8 @@ import Mathlib.Tactic.FinCases
 *available observation* is a channel `f : M → O` that reads the situation.  A *readout* is a state given as a function
 `σ m` of the situation.
 
-1. On `Γ'` the state is the readout `Prod.snd`, with the same verdict for every channel of the cut
-   (`expansion_is_readout`).  The family that a readout `σ` determines is its `graph` (`distinguishes_graph`).
+1. A channel distinguishes two states of a readout `σ` exactly when it does so on the family that `σ` determines, its
+   `graph` (`distinguishes_graph`).
 2. The state supervenes on the situation, `Resolves Γ' Prod.fst Prod.snd`, iff complete observation distinguishes every
    two distinct states (`resolves_iff_complete_distinguishes`).  A family on which it supervenes is the graph of a
    readout, for nonempty `S` (`graph_of_resolves`).
@@ -30,12 +32,11 @@ import Mathlib.Tactic.FinCases
 6. A thermostat with a dead band.  With the sensor as the cut the state does not supervene
    (`Hysteresis.present_not_resolves`) and the expansion is conservative (`Hysteresis.conservative`); inside the band
    the state is underdetermined (`Hysteresis.mid_underdetermined`), also under any law on the sensor reading that keeps
-   the band (`Hysteresis.sensorBlind_never_decides_mid`).  With the heater state added to the cut, complete observation
-   resolves it (`Hysteresis.relay_grain_resolves`), and the sensor channel has the same verdicts as before
-   (`Hysteresis.sensor_channel_same_at_both_grains`).
+   the band (`Hysteresis.sensorBlind_never_decides_mid`).
 7. The thermostat over three stages with an unknown beginning.  The stage-2 state is determined by the temperature
-   record iff the record leaves the band somewhere (`History.determined_iff_edged`).  On an all-band record a premise
-   that determines it separates the two beginnings (`History.decider_reads_beginning`).
+   record iff the record leaves the band somewhere (`History.determined_iff_edged`), since below and above the band the
+   transition is a reset (`ResetWords.determined_iff_reset`, with `History.stateAt_two`).  On an all-band record a
+   premise that determines it separates the two beginnings (`History.decider_reads_beginning`).
 -/
 
 set_option autoImplicit false
@@ -49,7 +50,8 @@ variable {M S O : Type}
 /-! ## Distinguishing two states -/
 
 /-- The channel `f` distinguishes the proposed states `s₁`, `s₂` on `Γ'`: no reading is compatible
-with both.  Vacuously true if either state is uninhabited. -/
+with both.  Vacuously true if either state is uninhabited.  The state is the readout `Prod.snd` on `Γ'`, and this is
+`DistinguishesR Γ' Prod.snd (f ∘ Prod.fst) s₁ s₂` unfolded. -/
 def Distinguishes (Γ' : Set (M × S)) (f : M → O) (s₁ s₂ : S) : Prop :=
   ∀ p ∈ Γ', ∀ p' ∈ Γ', p.2 = s₁ → p'.2 = s₂ → f p.1 ≠ f p'.1
 
@@ -71,10 +73,7 @@ theorem distinguishes_iff_no_confounder {Γ' : Set (M × S)} {f : M → O} {s₁
   · rintro h ⟨m₁, t₁⟩ hp ⟨m₂, t₂⟩ hp' rfl rfl he
     exact h ⟨m₁, m₂, hp, hp', he⟩
 
-/-! ## 1. The state coordinate as a readout -/
-
-theorem expansion_is_readout (Γ' : Set (M × S)) (f : M → O) (s₁ s₂ : S) :
-    Distinguishes Γ' f s₁ s₂ ↔ DistinguishesR Γ' Prod.snd (f ∘ Prod.fst) s₁ s₂ := Iff.rfl
+/-! ## 1. The family of a readout -/
 
 theorem distinguishes_graph {Γ : Set M} {σ : M → S} {f : M → O} {s₁ s₂ : S} :
     Distinguishes (graph Γ σ) f s₁ s₂ ↔ DistinguishesR Γ σ f s₁ s₂ := by
@@ -179,7 +178,7 @@ theorem stateBlind_cannot_decide {Γ' : Set (M × S)} (L : M → Prop) (f : M �
   have e₂ := hall (m, s₂) ⟨⟨h₂, hL⟩, rfl⟩
   exact hne (e₁.trans e₂.symm)
 
-/-! ## 6. A thermostat under two cuts -/
+/-! ## 6. A thermostat with a dead band -/
 
 namespace Hysteresis
 
@@ -246,12 +245,6 @@ theorem sensorBlind_never_decides_mid (L : Temp → Prop) (hL : L mid) (f : Temp
     ¬ ∃ a, Field.Determined (withReading (restrict Γ' (fun p => L p.1)) f (f mid)) Prod.snd a :=
   stateBlind_cannot_decide (s₁ := on) (s₂ := off) L f (by decide) rfl rfl hL
 
-theorem relay_grain_resolves : Resolves Γ' id Prod.snd := fun p _ p' _ h => by rw [show p = p' from h]
-
-theorem sensor_channel_same_at_both_grains (s₁ s₂ : Heat) :
-    Distinguishes Γ' id s₁ s₂ ↔ DistinguishesR Γ' Prod.snd Prod.fst s₁ s₂ :=
-  expansion_is_readout Γ' id s₁ s₂
-
 theorem sensor_not_distinguishes : ¬ Distinguishes Γ' id on off :=
   distinguishes_iff_no_confounder.not_left.2 ⟨mid, mid, rfl, rfl, rfl⟩
 
@@ -281,37 +274,31 @@ abbrev Case := (Fin 3 → Temp) × Heat
 
 def ΓH : Set Case := Set.univ
 
-theorem beginning_independent : Assembly.Rect ΓH := fun _ _ _ _ => trivial
-
 /-- A record that touches an edge of the band somewhere. -/
 def Edged (t : Fin 3 → Temp) : Prop := ∃ i, t i ≠ Temp.mid
-
-theorem edged_forgets (t : Fin 3 → Temp) (h h' : Heat) (hE : Edged t) : stateAt t h 2 = stateAt t h' 2 := by
-  obtain ⟨i, hi⟩ := hE
-  simp only [stateAt]
-  fin_cases i <;> simp only at hi <;>
-    cases e0 : t 0 <;> cases e1 : t 1 <;> cases e2 : t 2 <;> simp_all [step]
 
 theorem allMid_is_beginning (t : Fin 3 → Temp) (h : Heat) (i : Fin 3) (hE : ¬ Edged t) : stateAt t h i = h := by
   have hm : ∀ j, t j = Temp.mid := fun j => by by_contra hj; exact hE ⟨j, hj⟩
   fin_cases i <;> simp [stateAt, step, hm]
 
+/-- The value to which a reading resets the state, if it leaves the band. -/
+def reset : Temp → Option Heat
+  | low => some Heat.on
+  | mid => none
+  | high => some Heat.off
+
+theorem stateAt_two (t : Fin 3 → Temp) (h : Heat) : stateAt t h 2 = ResetWords.run reset (List.ofFn t) h := by
+  have step_eq (s : Heat) (a : Temp) : step s a = (reset a).getD s := by cases a <;> rfl
+  simp [stateAt, step_eq, ResetWords.run, List.ofFn_succ]
+
 theorem determined_iff_edged (t : Fin 3 → Temp) :
     (∃ a, Field.Determined (restrict ΓH (fun c => c.1 = t)) (fun c => stateAt c.1 c.2 2) a) ↔ Edged t := by
-  constructor
-  · rintro ⟨a, -, hall⟩
-    by_contra hE
-    have h₁ := hall (t, Heat.on) ⟨trivial, rfl⟩
-    have h₂ := hall (t, Heat.off) ⟨trivial, rfl⟩
-    simp only [allMid_is_beginning t _ 2 hE] at h₁ h₂
-    exact absurd (h₁.trans h₂.symm) (by decide)
-  · intro hE
-    refine ⟨stateAt t Heat.on 2, ⟨(t, Heat.on), trivial, rfl⟩, ?_⟩
-    rintro ⟨t', h⟩ ⟨-, he⟩
-    have he' : t' = t := he
-    show stateAt t' h 2 = stateAt t Heat.on 2
-    rw [he']
-    exact edged_forgets t h Heat.on hE
+  have h := ResetWords.determined_iff_reset reset (List.ofFn t) (I := Set.univ)
+    ⟨Heat.on, trivial, Heat.off, trivial, by decide⟩
+  simp only [← stateAt_two, List.mem_ofFn, exists_exists_eq_and] at h
+  refine Iff.trans ⟨fun ⟨a, _, ha⟩ => ⟨a, fun s _ => ha (t, s) ⟨trivial, rfl⟩⟩, fun ⟨a, ha⟩ =>
+    ⟨a, ⟨(t, Heat.on), trivial, rfl⟩, by rintro ⟨_, s⟩ ⟨-, rfl⟩; exact ha s trivial⟩⟩ (h.trans ?_)
+  exact exists_congr fun i => by cases t i <;> simp [reset]
 
 theorem decider_reads_beginning (t : Fin 3 → Temp) (hE : ¬ Edged t) (L : Case → Prop)
     (hd : ∃ a, Field.Determined (restrict (restrict ΓH (fun c => c.1 = t)) L) (fun c => stateAt c.1 c.2 2) a) :
@@ -326,11 +313,6 @@ theorem decider_reads_beginning (t : Fin 3 → Temp) (hE : ¬ Edged t) (L : Case
   simp only [allMid_is_beginning t' _ 2 hE] at h₁ h₂
   exact absurd (h₁.trans h₂.symm) (by decide)
 
-def allMid : Fin 3 → Temp := fun _ => Temp.mid
-def oneEdge : Fin 3 → Temp := fun i => if i = 1 then Temp.low else Temp.mid
-#guard stateAt allMid Heat.on 2 == Heat.on && stateAt allMid Heat.off 2 == Heat.off
-#guard stateAt oneEdge Heat.on 2 == stateAt oneEdge Heat.off 2
-#guard stateAt oneEdge Heat.off 2 == Heat.on
 
 end History
 
@@ -340,6 +322,5 @@ end Cascade.State.Observation
 #print axioms Cascade.State.Observation.rect_every_situation_every_state
 #print axioms Cascade.State.Observation.stateBlind_cannot_decide
 #print axioms Cascade.State.Observation.gerrymander_decides_of_two
-#print axioms Cascade.State.Observation.Hysteresis.sensor_channel_same_at_both_grains
 #print axioms Cascade.State.Observation.History.determined_iff_edged
 #print axioms Cascade.State.Observation.History.decider_reads_beginning

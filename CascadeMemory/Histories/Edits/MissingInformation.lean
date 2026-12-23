@@ -41,9 +41,8 @@ import Mathlib.Tactic
 
 **Dependence on the occasion.**  A reply selects which test is run.
 * Correcting or withdrawing the reply leaves the outcome's restriction untouched
-  (`Examples.MissingB1.withdrawReply_correct`, `Examples.MissingB1.correct_outcome_invariant`,
-  `Examples.MissingB1.correct_restricting`), and the corrected occasion need not be the occasion the corrected reply
-  would have produced (`Examples.MissingB1.correction_not_replanning`).  If the reply supplied the reading law, a
+  (`Examples.MissingB1.correct_outcome_invariant`), and the corrected occasion need not be the occasion the corrected
+  reply would have produced (`Examples.MissingB1.correction_not_replanning`).  If the reply supplied the reading law, a
   correction can reach the result (`Examples.MissingB1.interpretive_correction_reaches`).  With a reply-independent law
   the outcome's restriction stays the same, so a correction can change the family only through the reply's content
   (`Examples.MissingB1.famOccI_of_const`, `Examples.MissingB1.correct_outcome_invariant`).
@@ -527,20 +526,10 @@ theorem famOcc_eq_inter (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M 
   ext m
   exact ⟨fun ⟨⟨hm, hc⟩, ho⟩ => ⟨⟨hm, hc⟩, hm, ho⟩, fun ⟨⟨hm, hc⟩, _, ho⟩ => ⟨⟨hm, hc⟩, ho⟩⟩
 
-theorem withdrawReply_correct (Γ : Set M) (obs : Test → M → O) (E : Occasion Rep Test O) (a' : Rep) :
-    famWithdrawReply Γ obs (E.correct a') = famWithdrawReply Γ obs E := rfl
-
 theorem correct_outcome_invariant (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M → O)
     (E : Occasion Rep Test O) (a' : Rep) :
     famOcc Γ c obs (E.correct a') = restrict Γ (c a') ∩ famWithdrawReply Γ obs E :=
   famOcc_eq_inter Γ c obs (E.correct a')
-
-theorem correct_restricting (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M → O)
-    (E : Occasion Rep Test O) (a' : Rep) :
-    Restricting (famWithdrawReply Γ obs E) (famOcc Γ c obs (E.correct a')) id := by
-  rintro _ ⟨m, hm, rfl⟩
-  rw [correct_outcome_invariant] at hm
-  exact hm.2
 
 /-- Two tests each reading one coordinate. -/
 def coordObs (t : Bool) (m : Bool × Bool) : Bool := if t then m.1 else m.2

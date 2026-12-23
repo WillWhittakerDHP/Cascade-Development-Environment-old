@@ -4,8 +4,6 @@ import CascadeMemory.Answer.Field.Repricing.CheapestExplanations
 # Sequences of overwrites, and repricing several reports together
 
 * `overwrite_overwrite`: two overwrites in turn are one overwrite.
-* `seq_iff`: with finitely many reports, the fields agree after every finite sequence of overwrites iff the prices of
-  each report are interchangeable (`Equiv`).
 * `equiv_ordConnected`: with finitely many explanations, each `~ᵢ` class is order-convex (from `F_update_interval`).
 * `two_coord_difference_separates_now`: two price lists whose prices are interchangeable at neither of two reports and
   whose present fields differ.
@@ -32,26 +30,6 @@ lemma overwrite_overwrite (S T : Finset ι) (u v w : ι → ℕ∞) :
 def run : List (Finset ι × (ι → ℕ∞)) → (ι → ℕ∞) → (ι → ℕ∞)
   | [], w => w
   | (S, v) :: l, w => run l (S.piecewise v w)
-
-lemma run_eq_overwrite (l : List (Finset ι × (ι → ℕ∞))) :
-    ∃ (S : Finset ι) (v : ι → ℕ∞), ∀ w, run l w = S.piecewise v w := by
-  induction l with
-  | nil => exact ⟨∅, 0, fun w => by funext j; simp [run, Finset.piecewise]⟩
-  | cons hd l ih =>
-    obtain ⟨S, v, h⟩ := ih
-    refine ⟨hd.1 ∪ S, S.piecewise v hd.2, fun w => ?_⟩
-    simp only [run, h, overwrite_overwrite]
-
-theorem seq_iff [Fintype ι] (P : Repricing.Field ι E α) (w w' : ι → ℕ∞) :
-    (∀ l : List (Finset ι × (ι → ℕ∞)), P.F (run l w) = P.F (run l w')) ↔
-      ∀ i, P.Equiv i (w i) (w' i) := by
-  rw [← P.overwrite_all_iff]
-  constructor
-  · intro h S v
-    simpa [run] using h [(S, v)]
-  · intro h l
-    obtain ⟨S, v, hl⟩ := run_eq_overwrite l
-    rw [hl, hl]; exact h S v
 
 theorem equiv_ordConnected [Fintype E] (P : Repricing.Field ι E α) (i : ι) {a b c : ℕ∞}
     (hab : a ≤ b) (hbc : b ≤ c) (h : P.Equiv i a c) : P.Equiv i a b :=

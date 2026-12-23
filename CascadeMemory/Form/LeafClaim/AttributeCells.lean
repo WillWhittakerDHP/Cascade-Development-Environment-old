@@ -1,7 +1,7 @@
 import Form.Ops.Decompose
 import Form.Witness
 import Mathlib.Data.Fintype.Powerset
-import CascadeMemory.Form.LeafClaim.ExistentialAttribution
+import Form.LeafClaim
 
 /-!
 # Attributes of unnamed leaves carried by cells
@@ -228,10 +228,5 @@ theorem every_profile {pts L : List Nat} {E : List Edge} (hinj : Function.Inject
       rw [own a ha, Option.some.injEq] at ho
       exact hinj ho ▸ hp
     · exact fun hq => ⟨a, mem a ha, hi, _, hq, own a ha⟩
-
-theorem Gdry_refutes : ¬ Claim.holds ExistentialAttribution.P ExistentialAttribution.Gdry Env.empty
-      ExistentialAttribution.leakToFurnace ∧
-    ¬ Claim.holds ExistentialAttribution.P ExistentialAttribution.Gdry Env.empty ExistentialAttribution.crossCut := by
-  constructor <;> rw [← Claim.eval_iff _ _ (by simp [ExistentialAttribution.Gdry])] <;> decide
 
 end Cascade.Form.LeafClaim.AttributeCells

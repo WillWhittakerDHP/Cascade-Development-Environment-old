@@ -5,6 +5,9 @@ import Mathlib.Data.Fintype.Basic
 /-!
 # Equal words and equal blocking together, and either of them
 
+Two configurations that block in the same contexts need not have the same words: `a.0` and `a.0 + a.b` are blocking
+equivalent and not trace equivalent (`Counterexamples.Deadlock.blockEq_not_traceEq`).
+
 Failures are strictly finer than equal continuation words together with equal blocking in every environment
 (`traceEq_blockEq_not_failEq`), so they are not the coarsest notion that refines both.  The finest equivalence that both
 refine makes two presents the same only if they enable the same labels (`enabled_iff_of_eqvGen`).  It is exactly that if
@@ -213,3 +216,22 @@ theorem traceEq_blockEq_not_failEq :
     decide
 
 end Cascade.Histories.Equivalence
+
+namespace Cascade.Histories.Equivalence.Counterexamples.Deadlock
+
+open Dynamics.Bisimulation (LTS)
+open Dynamics.Runs (Run)
+
+/-- `0 = a.0`, `1 = a.0 + a.b`, `2` dead, `3 = b.0`.  Labels `0 = a`, `1 = b`. -/
+def S : LTS (Fin 4) (Fin 2) := ⟨fun a x y =>
+  (x = 0 ∧ a = 0 ∧ y = 2) ∨ (x = 1 ∧ a = 0 ∧ y = 2) ∨ (x = 1 ∧ a = 0 ∧ y = 3) ∨
+    (x = 3 ∧ a = 1 ∧ y = 2)⟩
+
+theorem blockEq_not_traceEq : BlockEq S 0 1 ∧ ¬ TraceEq S 0 1 := by
+  refine ⟨blockEq_of_dead_steps (fun a y h => ⟨2, ?_, by simp [S]⟩) (fun a y h => ⟨2, ?_, by simp [S]⟩), fun h => ?_⟩
+  · simp [S] at h ⊢; omega
+  · simp [S] at h ⊢; omega
+  · have : [0, 1] ∈ Traces S 0 := h ▸ ⟨2, .cons (y := 3) (by simp [S]) (.single (by simp [S]))⟩
+    simp [Traces, Run.cons_iff, Run.nil_iff, S] at this
+
+end Cascade.Histories.Equivalence.Counterexamples.Deadlock

@@ -11,7 +11,10 @@ its `c i`, if that sum is positive, bounds `k` from below (`IsHistory.surplus_di
 down to integer histories, one of which has the least omission (`exists_int_history_omitted`). Over finitely many
 admissible records, each with a history, the least omission is the least of theirs, and an omission is forced iff each
 record has a window of positive surplus (`isLeast_omitted_family`); one window need not serve for all
-(`no_common_window`).
+(`no_common_window`). The bands and the recorded differences are taken as accurate. In the four-interval record,
+raising the later upper bounds from `3` to `4` or lowering the second difference by `1` leaves a history that omits
+nothing, and lowering the last difference by `1` leaves no history, even with the first level free
+(`Examples.FourIntervals.repairs_and_failure`).
 -/
 
 set_option autoImplicit false
@@ -209,11 +212,7 @@ theorem omitted_free_start :
   have e' : R r 1 3 + Lb 1 - Ub 3 = 1 := by norm_num [R, sum_Ioc_succ_top, r, Lb, Ub]
   refine ⟨⟨fun i hi => ?_, e, e'⟩, fun cap s h H => ?_, ?_⟩
   · interval_cases i <;> norm_num [R, r, Lb, Ub]
-  · have b3 := (H.band 3 (by norm_num)).2
-    have b4 := (H.band 4 le_rfl).1
-    have t := H.step 4 (by norm_num) le_rfl
-    norm_num [r, Lb, Ub] at b3 b4 t
-    have : s 4 = 0 := by linarith
+  · have : s 4 = 0 := (free_start H).2.1
     exact ⟨by rw [H.omitted_eq, e, this, R_self]; ring, this⟩
   · rw [omitted_uncapped (by norm_num) ⟨sw, hw, witness_b.band, fun i h1 h2 =>
       ⟨(witness_b.step i h1 h2).1, le_rfl, (witness_b.step i h1 h2).2.2⟩⟩, e]
@@ -222,19 +221,6 @@ theorem omitted_free_start :
         (e' ▸ (omittedBound_le_iff.1 le_rfl).2 1 3 (by norm_num) (by norm_num))
       interval_cases b <;> interval_cases a <;> norm_num [R, sum_Ioc_succ_top, r, Lb, Ub]
     · norm_num [Lb, Ub]
-
-theorem fixed_start_located {cap s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
-    h 1 = 0 ∧ h 2 + h 3 = 1 ∧ h 4 = 0 := by
-  have b0 := H.band 0 (by norm_num)
-  have b1 := H.band 1 (by norm_num)
-  have b3 := H.band 3 (by norm_num)
-  have b4 := H.band 4 le_rfl
-  have t1 := H.step 1 (by norm_num) (by norm_num)
-  have t2 := (H.step 2 (by norm_num) (by norm_num)).2.2
-  have t3 := (H.step 3 (by norm_num) (by norm_num)).2.2
-  have t4 := H.step 4 (by norm_num) le_rfl
-  norm_num [La, Ua, r] at b0 b1 b3 b4 t1 t2 t3 t4
-  refine ⟨?_, ?_, ?_⟩ <;> linarith
 
 theorem repairs_and_failure :
     (∃ s : ℕ → ℚ, IsHistory 4 La (fun i => if i = 0 then 1 else 4) r (fun _ => 0) s fun _ => 0) ∧

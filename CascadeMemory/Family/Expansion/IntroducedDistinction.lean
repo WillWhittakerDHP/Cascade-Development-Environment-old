@@ -14,7 +14,7 @@ questions with any answer type:
   projects to an old one (`Cascade.Supply.Restricting Γ Γ' π`), no answer is added, and a settled answer stays
   settled as long as some situation remains.
 * `Cascade.Supply.conservative_iff` — the no-information law: every question read through `π` keeps its field iff
-  `π '' Γ' = Γ`, i.e. iff `Restricting ∧ CoversOld` (`image_eq_iff_restricting_covers`).
+  `π '' Γ' = Γ`, that is, iff `Restricting` holds and every old situation has a new one above it.
 * `polar_fields_eq_iff_image` — yes/no questions already suffice, and `Restricting` need **not** be assumed:
   it follows.
 * `statuses_iff_image` — the same with the four statuses of a yes/no question (inconsistent, entailed, excluded,
@@ -23,9 +23,11 @@ questions with any answer type:
   `Organization.Incidence.exImg ρ Γ'` in place of `π '' Γ'`: the related old situations answer every question as the
   old family does iff they are the old family (`Cascade.Answer.Field.eq_iff_forall`); if all of them are admissible, no
   answer is added (`Cascade.Answer.Field.mono`); and images compose (`img_comp`).
-* `expand_restricting` — introducing a distinction with constraint `I` is `Cascade.Family.expand`; the no-information
-  law there is `Cascade.Family.expand_all_questions_iff`: every old question keeps its field iff every old situation
-  admits some answer of the introduced distinction.
+* Introducing a distinction with constraint `I` is `Cascade.Family.expand`, which is restricting
+  (`Cascade.Family.fst_image_expand`); the no-information law there is `Cascade.Family.expand_all_questions_iff`: every
+  old question keeps its field iff every old situation admits some answer of the introduced distinction.
+* `expand_fixed_iff` — one question keeps its field iff every old situation shares its answer with one that admits some
+  answer of the introduced distinction.
 * `witnessed_fields_iff` — witnessing the answer `r` of the introduced distinction keeps every field iff
   every old situation admits `r`.
 
@@ -38,12 +40,6 @@ open Cascade.Answer Cascade.Family Answer.Polar.Statuses
 open Cascade.Supply (Restricting)
 
 variable {M M' A : Type} {π : M' → M} {Γ : Set M} {Γ' : Set M'}
-
-/-- Every old situation has a new one above it. -/
-def CoversOld (π : M' → M) (Γ : Set M) (Γ' : Set M') : Prop := ∀ s, s ∈ Γ → ∃ t, t ∈ Γ' ∧ π t = s
-
-theorem image_eq_iff_restricting_covers :
-    π '' Γ' = Γ ↔ Restricting Γ Γ' π ∧ CoversOld π Γ Γ' := Set.Subset.antisymm_iff
 
 theorem determined_of_restricting (h : Restricting Γ Γ' π) (hne : Γ'.Nonempty) {q : M → A} {a : A}
     (hd : Field.Determined Γ q a) : Field.Determined Γ' (q ∘ π) a :=
@@ -108,24 +104,22 @@ theorem img_comp {M'' : Type} (ρ : M' → M → Prop) (ρ' : M'' → M' → Pro
 
 variable {R : Type}
 
-theorem expand_restricting (Γ : Set M) (I : M → Set R) : Restricting Γ (expand Γ I) Prod.fst := by
-  rintro _ ⟨t, h, rfl⟩; exact h.1
+theorem expand_fixed_iff (Γ : Set M) (I : M → Set R) (q : M → A) :
+    Field (expand Γ I) (q ∘ Prod.fst) = Field Γ q ↔ ∀ m ∈ Γ, ∃ m' ∈ Γ, q m' = q m ∧ (I m').Nonempty := by
+  rw [Field.comp, fst_image_expand]
+  refine ⟨fun h m hm => ?_, fun h => (Set.image_mono (Set.sep_subset Γ _)).antisymm ?_⟩
+  · obtain ⟨m', ⟨hm', hI⟩, he⟩ := h.ge ⟨m, hm, rfl⟩
+    exact ⟨m', hm', he, hI⟩
+  · rintro _ ⟨m, hm, rfl⟩
+    obtain ⟨m', hm', he, hI⟩ := h m hm
+    exact ⟨m', ⟨hm', hI⟩, he⟩
 
 /-- The family after the introduced distinction is witnessed to answer `r`. -/
 def witnessed (Γ : Set M) (I : M → Set R) (r : R) : Set (M × R) := {p | p ∈ expand Γ I ∧ p.2 = r}
 
 theorem witnessed_fields_iff {I : M → Set R} {r : R} :
     (∀ (B : Type) (q : M → B), Field (witnessed Γ I r) (q ∘ Prod.fst) = Field Γ q) ↔ ∀ m ∈ Γ, r ∈ I m := by
-  rw [← Cascade.Supply.conservative_iff, Cascade.Supply.Conservative]
-  constructor
-  · intro h m hm
-    have : m ∈ Prod.fst '' witnessed Γ I r := by rw [h]; exact hm
-    obtain ⟨⟨m', r'⟩, ⟨⟨-, hI⟩, hr⟩, hfst⟩ := this
-    simp only at hI hr hfst
-    subst hr; subst hfst; exact hI
-  · intro h
-    apply Set.Subset.antisymm
-    · rintro _ ⟨p, ⟨⟨hp, -⟩, -⟩, rfl⟩; exact hp
-    · intro m hm; exact ⟨(m, r), ⟨⟨hm, h m hm⟩, rfl⟩, rfl⟩
+  have : witnessed Γ I r = expand Γ fun m => I m ∩ {r} := by ext; simp [witnessed, expand, and_assoc]
+  rw [this, ← expand_all_questions_iff]; simp
 
 end Cascade.Family.Expansion

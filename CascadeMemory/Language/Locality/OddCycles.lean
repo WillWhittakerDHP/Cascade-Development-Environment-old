@@ -1,5 +1,5 @@
 import Cascade.Language.Locality
-import CascadeMemory.Bracket.Converse.Hull
+import CascadeMemory.Bracket.Converse.ClassRelative
 import CascadeMemory.Language.Definability.PosExTopology
 
 /-!

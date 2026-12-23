@@ -50,11 +50,6 @@ theorem lettersBefore_cutAt {w u v : List L} (hw : Realizes A B w u v) {k : ℕ}
   have := key (w.take k) fun a ha => hw.1 a (List.mem_of_mem_take ha)
   rwa [List.length_take_of_le hk, proj_take_eq_A A B hw k] at this
 
-theorem cutAt_eq_of_passes {w u v : List L} {c : ℕ × ℕ} (hc : IsCut u v c) (h : PassesThrough A B w u v c) :
-    ∃ k ≤ w.length, cutAt A B w k = c := by
-  obtain ⟨k, hk, ha, hb⟩ := h
-  exact ⟨k, hk, by simp [cutAt, ha, hb, List.length_take_of_le hc.1, List.length_take_of_le hc.2]⟩
-
 theorem forall_courseAt_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) (m : ℕ)
     (z : ℕ → X × Y) {c : ℕ × ℕ} (hc : IsCut u v c) :

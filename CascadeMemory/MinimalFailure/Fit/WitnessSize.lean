@@ -1,13 +1,14 @@
 import CascadeMemory.Inquiry.Issues.ObstructionBreaking
-import CascadeMemory.MinimalFailure.Fit.MentionSome
+import CascadeMemory.MinimalFailure.Fit.Basic
 
 /-!
 # Bounds on minimal failures are witness sizes
 
-A minimal failure is an obstruction of the issue whose responses are the pairs of a hypothesis and a parameter.  So a
-bound `N` on the minimal failures is the size to which non-fitting finite records can be cut down, and over finitely
-many rounds it is the witness size of that issue.  An infinite record can fail to fit while every finite part of it
-fits (`iocC_no_finite_witness`).
+A record fits exactly when it lies in the mention-some issue whose responses are the pairs of a hypothesis and a
+parameter (`fits_iff_mem_mentionSome`), and a minimal failure is an obstruction of that issue
+(`minFail_iff_isObstruction`). So a bound `N` on the minimal failures is the size to which non-fitting finite records
+can be cut down, and over finitely many rounds it is the witness size of that issue. An infinite record can fail to
+fit while every finite part of it fits (`iocC_no_finite_witness`).
 -/
 
 set_option autoImplicit false
@@ -16,10 +17,23 @@ namespace Cascade.MinimalFailure
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Inquiry.Issues.ObstructionBreaking
 
-variable {ι P X : Type} [DecidableEq ι] {C : P → ι → Set X}
+variable {ι P X : Type}
+
+/-- Response relation of the disjunctive fit: a response is a hypothesis with a parameter. -/
+def fitR (C : P → ι → Set X) : ι → P × X → Prop := fun i q => q.2 ∈ C q.1 i
+
+theorem fits_iff_mem_mentionSome (C : P → ι → Set X) (S : Finset ι) :
+    Fits C S ↔ (S : Set ι) ∈ mentionSome (fitR C) := by
+  constructor
+  · rintro ⟨p, x, hx⟩
+    exact ⟨(p, x), fun i hi => hx i hi⟩
+  · rintro ⟨⟨p, x⟩, hx⟩
+    exact ⟨p, x, fun i hi => hx i hi⟩
+
+variable [DecidableEq ι] {C : P → ι → Set X}
 
 theorem minFail_iff_isObstruction (S : Finset ι) : MinFail C S ↔ IsObstruction (mentionSome (fitR C)) (S : Set ι) := by
-  rw [minFail_iff_mentionSome]
+  simp only [MinFail, fits_iff_mem_mentionSome]
   refine and_congr_right fun _ => ⟨fun h T hT => ?_, fun h r hr => h _ (Finset.coe_ssubset.2 (Finset.erase_ssubset hr))⟩
   obtain ⟨r, hr, hrT⟩ := Set.exists_of_ssubset hT
   exact mentionSome_down _ _ T (fun x hx => Finset.mem_erase.2 ⟨by rintro rfl; exact hrT hx, hT.1 hx⟩) (h r hr)

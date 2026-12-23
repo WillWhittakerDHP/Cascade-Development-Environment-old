@@ -5,8 +5,9 @@ import CascadeMemory.Withdrawal.Exclusion
 # The hypotheses of the obstruction criterion, and the relation to withdrawal
 
 In `rfut_iff_Obs_eq` downward closure cannot be dropped (`hdown_needed`).  Obstruction completeness is sufficient and
-not necessary for a given pair (`obsComplete_not_necessary`; for a pair of different families see
-`ObstructionFree.paired_univ`).
+not necessary for a given pair (`ObstructionFree.paired_univ`).  A family with an unresolved pair is the projection of
+its pair catalogue (`eq_fst_image_Delta`), and the non-excluding catalogues of `Cascade.Support.Infinite` are the
+finite sets of naturals (`excluding_infinite_compl_eq_finIssue`).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.Limits
@@ -26,7 +27,6 @@ theorem eq_fst_image_Delta {W B : Type} (q : W → B) {Γ : Set W} (h : (Delta q
     · exact ⟨(x, b), ⟨hx, hb, by rw [hxa]; exact hab⟩, rfl⟩
     · exact ⟨(x, a), ⟨hx, ha, hxa⟩, rfl⟩
   · rintro ⟨p, hp, rfl⟩; exact hp.1
-
 
 /-! ## Downward closure cannot be dropped in `rfut_iff_Obs_eq` -/
 
@@ -63,17 +63,6 @@ theorem hdown_needed :
     fin_cases x
     · rfl
     · exact absurd hx h1.2
-
-/-! ## Obstruction completeness is not necessary for a given pair -/
-
-theorem obsComplete_not_necessary :
-    ¬ ObsComplete finIssue Set.univ ∧
-      (SameFuture finIssue Set.univ Set.univ ↔ Obs finIssue Set.univ = Obs finIssue Set.univ) := by
-  refine ⟨fun h => ?_, ⟨fun _ => rfl, fun _ => (Cascade.Withdrawal.sameFuture_equivalence _).refl _⟩⟩
-  obtain ⟨S, -, hS⟩ := h Set.univ subset_rfl (fun h => Set.infinite_univ h)
-  have : S ∈ Obs finIssue Set.univ := ⟨Set.subset_univ _, hS⟩
-  rw [Obs_finIssue] at this
-  exact this
 
 /-! ## Withdrawal futures are restriction futures
 

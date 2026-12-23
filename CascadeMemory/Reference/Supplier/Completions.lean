@@ -29,33 +29,6 @@ open Cascade.Form.LeafClaim.SmallCompletions (BoolOneSided size exists_small_com
 
 variable {A U : Atoms} {I : InputA} {q : Cascade.Question} {a : Ans} {P : Pres} {G : Comp}
 
-theorem PossibleAnsA.of_occ
-    (h : ∀ φ ∈ (translateQ I.laws q).condOf a :: I.constraints.map (translate I.laws), ∀ k : Key,
-      (k.rel ∈ φ.occ true → ∀ b, A.holds k b → U.holds k b) ∧ (k.rel ∈ φ.occ false → ∀ b, U.holds k b → A.holds k b))
-    (hA : PossibleAnsA A I q a) : PossibleAnsA U I q a := by
-  obtain ⟨W, hW, ha⟩ := hA
-  have hans (J : Interp refSig RefElem) :
-      (translateQ I.laws q).answer J = a ↔ sat J Assign.empty ((translateQ I.laws q).condOf a) := by
-    have := (translateQ I.laws q).answer_eq_iff_cond J
-    cases a
-    exacts [this.1, this.2.1, this.2.2]
-  have key {φ} (hφ : φ ∈ (translateQ I.laws q).condOf a :: I.constraints.map (translate I.laws)) :
-      sat (refInterp A W I.nDesc) Assign.empty φ → sat (refInterp U W I.nDesc) Assign.empty φ := by
-    refine sat_mono_of_occ (I := refInterp A W I.nDesc) (J := refInterp U W I.nDesc) rfl rfl φ _
-      (fun r hr es => ?_) fun r hr es => ?_
-    all_goals
-      obtain ⟨k, rfl⟩ | h' := refHolds_cases r
-      · simp only [refInterp, refHolds_rel]
-        refine Exists.imp fun b => And.imp_right ?_
-        first
-          | exact (h φ hφ k).1 hr b
-          | exact (h φ hφ k).2 hr b
-      · exact (congrFun (h' _ _ W) es).mp
-  refine ⟨W, ⟨hW.dom, hW.exist, fun c hc => ?_, hW.rep⟩, ?_⟩
-  · exact (fsemA_iff_sat _ _).2 (key (.tail _ (List.mem_map_of_mem hc)) ((fsemA_iff_sat _ _).1 (hW.cons c hc)))
-  · rw [answerOfA_eq, hans] at ha ⊢
-    exact key (.head _) ha
-
 /-- The suppliers of the completions of a presentation. -/
 def completions (P : Pres) : Set Atoms := completionAtoms P '' {G | P.Completes G}
 

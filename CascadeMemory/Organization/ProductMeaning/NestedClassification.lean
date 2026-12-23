@@ -512,16 +512,6 @@ theorem leaf_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .le
     · exact absurd ⟨b, rfl, hb, ht⟩ (h (.atom b))
   · rintro h v ⟨b, rfl, hb, ht⟩; rw [h b hb] at ht; cases ht
 
-theorem asp_empty_of_child {x y : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
-    (h2 : 2 ≤ (S.tkids x.val).length) (hy : y.val ∈ S.tkids x.val)
-    (hempty : ∀ w, ¬ OrdMeans S.H S.μF y w) : ∀ v, ¬ OrdMeans S.H S.μF x v :=
-  (S.asp_empty_iff hx hk h2).2 ⟨y, hy, hempty⟩
-
-theorem cls_nonempty_of_child {x y : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .cls)
-    (hy : y.val ∈ S.tkids x.val) {w : Value ℕ} (hw : OrdMeans S.H S.μF y w) :
-    OrdMeans S.H S.μF x w :=
-  (S.cls_meaning hx hk w).2 ⟨y, hy, hw⟩
-
 theorem constituent_iff (y : Fin S.N) (hy : y.val < S.m) (b : ℕ) :
     ConstituentOf S.H S.μF y b ↔ S.Below y.val b := by
   constructor

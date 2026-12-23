@@ -12,7 +12,8 @@ import CascadeMemory.Correspondence.Harel.Configurations
 
 For every transition between two distinct sibling basic states of the fragment, every guard `in(g)`, `g` any node, or
 none, and every configuration, the source step `Trans.fire` and `opT` reach corresponding configurations with the same
-labelled outcome (`opT_fire`).  On configurations `opV` is the instance at `β` (`opV_eq_opT`).
+labelled outcome (`opT_fire`), so `opT` sends root values to root values (`opT_admissible`).  At `β` it is conjugate to
+`stepβ` (`opT_β_commutes`).
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations
@@ -51,7 +52,14 @@ theorem opT_fire : ∀ (s t : Fin 8) (g : Fin 9), sibling s t = true → ∀ c :
       (opT ⟨s, t, guardOf g⟩ (enc c)).1 = enc c' := by
   decide +kernel
 
-theorem opV_eq_opT : ∀ c : Cfg, opV (enc c) = opT β (enc c) := by decide
+theorem opT_admissible {s t : Fin 8} {g : Fin 9} (h : sibling s t = true) {v : Value (Fin 8)}
+    (hv : OrdMeans Y19 tag 0 v) : OrdMeans Y19 tag 0 (opT ⟨s, t, guardOf g⟩ v).1 := by
+  obtain ⟨c, rfl⟩ := (means_root_iff v).1 hv
+  obtain ⟨c', -, e⟩ := opT_fire s t g h c
+  exact (means_root_iff _).2 ⟨c', e.symm⟩
+
+theorem opT_β_commutes (c : Cfg) : opT β (enc c) = (enc (stepβ c).1, (stepβ c).2) := by
+  revert c; decide
 
 theorem opT_free_ne : opT β (enc (.C, .E)) ≠ opT βfree (enc (.C, .E)) := by decide
 

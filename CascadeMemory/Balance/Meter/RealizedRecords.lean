@@ -1,14 +1,12 @@
-import CascadeMemory.Balance.Meter.LinearBudgets
+import CascadeMemory.Balance.Meter.Basic
 
 /-!
 # Records realized by the rate-`1/2` meter
 
 A nonempty field is an interval cut out by the date, the unspent budget and its greatest point (`field_half_eq_Icc`).
-When it has two points the least record fixes the date (`field_half_continued_eq_iff_of_nontrivial`); when it has one
-point, a history one date longer has the same fields under every continuation
-(`exists_longer_history_of_field_half_singleton`).  The quadruples of date `t`, last reading `σ`, unspent budget `ρ` at
-the constant `0` and greatest constant `M` that histories with a nonempty field realize are listed by inequalities
-(`exists_history_iff`), in which `4 - (ρ + t * M / 2)` is what the inputs have spent if the constant is `M`.
+The quadruples of date `t`, last reading `σ`, unspent budget `ρ` at the constant `0` and greatest constant `M` that
+histories with a nonempty field realize are listed by inequalities (`exists_history_iff`), in which
+`4 - (ρ + t * M / 2)` is what the inputs have spent if the constant is `M`.
 -/
 
 set_option autoImplicit false
@@ -61,58 +59,6 @@ theorem field_half_eq_Icc {s : ℕ → ℝ} {t : ℕ} {M : ℝ} (hM : IsGreatest
     exact ⟨(le_max_left _ _).trans h1, h2.trans hM'.2.1, fun k hk => h2.trans (hM'.2.2.1 k hk),
       (key q).1 (Or.inl ((le_max_right _ _).trans h1))⟩
 
-theorem field_half_continued_eq_iff_of_nontrivial {s₁ s₂ : ℕ → ℝ} {t₁ t₂ : ℕ}
-    (hne : (field (1 / 2) s₁ t₁).Nontrivial) :
-    (∀ σ n, field (1 / 2) (continued s₁ t₁ σ) (t₁ + n) =
-      field (1 / 2) (continued s₂ t₂ σ) (t₂ + n)) ↔
-    s₁ t₁ = s₂ t₂ ∧ field (1 / 2) s₁ t₁ = field (1 / 2) s₂ t₂ ∧ t₁ = t₂ ∧
-      remainingBudget s₁ t₁ = remainingBudget s₂ t₂ := by
-  rw [field_half_continued_eq_iff hne.nonempty]
-  refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun h => ?_, fun h q _ => by rw [h.2, h.1]⟩
-  obtain ⟨p, hp, q, hq, hpq⟩ := hne
-  have h1 := h p hp
-  have h2 := h q hq
-  have h3 : ((t₁ : ℝ) - t₂) * (p - q) = 0 := by linarith
-  have h4 : (t₁ : ℝ) = t₂ :=
-    sub_eq_zero.1 ((mul_eq_zero.1 h3).resolve_right (sub_ne_zero.2 hpq))
-  refine ⟨by exact_mod_cast h4, ?_⟩
-  rw [h4] at h1
-  linarith
-
-theorem exists_longer_history_of_field_half_singleton {s : ℕ → ℝ} {t : ℕ} {p : ℝ}
-    (h : field (1 / 2) s t = {p}) :
-    ∃ s' : ℕ → ℝ, ∀ σ n, field (1 / 2) (continued s t σ) (t + n) =
-      field (1 / 2) (continued s' (t + 1) σ) (t + 1 + n) := by
-  have hp : p ∈ field (1 / 2) s t := h ▸ rfl
-  have hp' := hp
-  rw [field_half_eq] at hp'
-  obtain ⟨h0, h1, h2, h3⟩ := hp'
-  let s' : ℕ → ℝ := fun k => Nat.casesOn k (2 * s 0 - p) s
-  have e0 : s' 0 = 2 * s 0 - p := rfl
-  have eS : ∀ k, s' (k + 1) = s k := fun _ => rfl
-  have hρ : remainingBudget s' (t + 1) = remainingBudget s t - p / 2 := by
-    unfold remainingBudget
-    rw [Finset.sum_range_succ']
-    simp only [e0, eS]; ring
-  refine ⟨s', (field_half_continued_eq_iff ⟨p, hp⟩).2 ⟨rfl, ?_, ?_⟩⟩
-  · rw [h]
-    refine Set.Subset.antisymm (Set.singleton_subset_iff.2 ?_) fun q hq => ?_
-    · rw [field_half_eq]
-      refine ⟨h0, by rw [e0]; linarith, fun k hk => ?_, by rw [hρ]; push_cast; linarith⟩
-      cases k with
-      | zero => rw [eS, e0]; linarith
-      | succ k => exact h2 k (by omega)
-    · rw [field_half_eq] at hq
-      obtain ⟨q0, -, q2, q3⟩ := hq
-      have hqp : q ≤ p := by have := q2 0 (by omega); rw [eS, e0] at this; linarith
-      rw [hρ] at q3
-      push_cast at q3
-      rw [← h, field_half_eq]
-      exact ⟨q0, hqp.trans h1, fun k hk => hqp.trans (h2 k hk), by linarith⟩
-  · intro q hq
-    rw [h, Set.mem_singleton_iff] at hq
-    rw [hρ, hq]; push_cast; ring
-
 theorem exists_history_iff (t : ℕ) (σ ρ M : ℝ) :
     (∃ s, s t = σ ∧ remainingBudget s t = ρ ∧ IsGreatest (field (1 / 2) s t) M) ↔
       0 ≤ M ∧ 0 ≤ ρ + t * M / 2 ∧ ρ + t * M / 2 ≤ 4 ∧
@@ -125,7 +71,7 @@ theorem exists_history_iff (t : ℕ) (σ ρ M : ℝ) :
     rw [field_half_eq] at hM'
     obtain ⟨h0, h1, h2, h3⟩ := hM'
     have hU : ∀ n, 4 - (remainingBudget s n + n * M / 2) = ∑ k ∈ range n, forcedInput (1 / 2) M s k := by
-      intro n; rw [sum_forcedInput_half, remainingBudget]; ring
+      intro n; rw [remainingBudget_add, sub_sub_cancel]
     have hu : ∀ k < t, 0 ≤ forcedInput (1 / 2) M s k := ((consistent_iff _ _ _ _).1 hM).2.2.1
     have hpos := Finset.sum_nonneg fun k hk => hu k (Finset.mem_range.1 hk)
     refine ⟨h0, h3, by linarith [hU t], ?_, ?_, ?_⟩

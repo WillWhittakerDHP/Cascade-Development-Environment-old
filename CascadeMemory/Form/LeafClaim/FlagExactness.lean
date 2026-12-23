@@ -5,13 +5,14 @@ import CascadeMemory.Form.Pres.DirectConnections
 /-!
 # The guarded flag translation is exact
 
-Let the declared containment of `P` be coherent (`struct`), let the source of each same-site atom of `Φ` be a point,
-and let the open holders below its target have no declared parts (`Guarded`).  Then the compiled test, on `P` unchanged,
-of a formula whose atoms and features occur in `Φ` is satisfiable exactly when the formula holds in some completion with
-a leaf valuation (`sat_test_iff`).  Encoding keeps the completion and needs no guard (`encode`).  Decoding keeps every
-old leaf, its owner and the connections among old leaves, and adds leaves with connections to them (`decode`).  Each
-direction serves all formulas over the atoms and features of `Φ` at once, so whole joint profiles are preserved too
-(`profile_iff`), though not always on the same completion (`no_fixed_graph_decoder`).
+Let the declared containment of `P` be coherent (`struct`), let the source of each same-site atom of `Φ` be a point, and
+let the open holders below its target have no declared parts (`Guarded`).  Then every compiled witness has a situation
+with the same answers to all formulas within `Φ` (`Exact`, `exact_of_guarded`).  Where that is so, the compiled test, on
+`P` unchanged, of a formula whose atoms and features occur in `Φ` is satisfiable exactly when the formula holds in some
+completion with a leaf valuation (`sat_test_iff`).  Encoding keeps the completion and needs no guard (`encode`).
+Decoding keeps every old leaf, its owner and the connections among old leaves, and adds leaves with connections to them
+(`decode`).  Each direction serves all formulas over the atoms and features of `Φ` at once, so whole joint profiles are
+preserved too (`profile_iff`), though not always on the same completion (`no_fixed_graph_decoder`).
 -/
 
 set_option autoImplicit false
@@ -570,7 +571,16 @@ theorem guarded_of_frag0 (h : frag0 P Φ = true) : Guarded P Φ := by
   simp only [frag0, Bool.and_eq_true, List.all_eq_true, Bool.not_eq_true'] at h
   exact h.1
 
-theorem profile_iff (hs : P.struct = true) (hg : Guarded P Φ) (s : Set SF) (hw : ∀ χ ∈ s, Φ.Within χ) (b : SF → Prop) :
+/-- Every compiled witness has a situation with the same answers to all formulas within `Φ`. -/
+def Exact (P : Pres) (Φ : SF) : Prop :=
+  ∀ G v, P.Completes G → (flagLaws P Φ).holds P G v →
+    ∃ H w, P.Completes H ∧ ∀ χ, Φ.Within χ → ((cF0 P Φ χ).holds P G v ↔ χ.holds P H w)
+
+theorem exact_of_guarded (hs : P.struct = true) (hg : Guarded P Φ) : Exact P Φ := fun _ _ hG hv =>
+  let ⟨H, w, hH, _, e⟩ := decode hs hG hv fun t ht h hh _ => ⟨(hg t ht).1, (hg t ht).2 h hh⟩
+  ⟨H, w, hH, e⟩
+
+theorem profile_iff (hs : P.struct = true) (hx : Exact P Φ) (s : Set SF) (hw : ∀ χ ∈ s, Φ.Within χ) (b : SF → Prop) :
     (∃ G w, P.Completes G ∧ ∀ χ ∈ s, (χ.holds P G w ↔ b χ)) ↔
       ∃ G v, P.Completes G ∧ (flagLaws P Φ).holds P G v ∧ ∀ χ ∈ s, ((cF0 P Φ χ).holds P G v ↔ b χ) := by
   constructor
@@ -578,12 +588,12 @@ theorem profile_iff (hs : P.struct = true) (hg : Guarded P Φ) (s : Set SF) (hw 
     obtain ⟨v, hv, e⟩ := encode hs hG w Φ
     exact ⟨G, v, hG, hv, fun χ hχ => (e χ (hw χ hχ)).trans (h χ hχ)⟩
   · rintro ⟨G, v, hG, hv, h⟩
-    obtain ⟨H, w, hH, -, e⟩ := decode hs hG hv fun t ht h hh _ => ⟨(hg t ht).1, (hg t ht).2 h hh⟩
+    obtain ⟨H, w, hH, e⟩ := hx G v hG hv
     exact ⟨H, w, hH, fun χ hχ => (e χ (hw χ hχ)).symm.trans (h χ hχ)⟩
 
-theorem sat_test_iff (hs : P.struct = true) (hg : Guarded P Φ) {χ : SF} (hw : Φ.Within χ) :
+theorem sat_test_iff (hs : P.struct = true) (hx : Exact P Φ) {χ : SF} (hw : Φ.Within χ) :
     P.sat (test P Φ χ) = true ↔ ∃ G w, P.Completes G ∧ χ.holds P G w := by
-  have := profile_iff hs hg {χ} (by simpa using hw) fun _ => True
+  have := profile_iff hs hx {χ} (by simpa using hw) fun _ => True
   simp only [Set.mem_singleton_iff, forall_eq, iff_true] at this
   rw [P.sat_iff hs, this]
   simp only [test, Lf.holds, and_comm]

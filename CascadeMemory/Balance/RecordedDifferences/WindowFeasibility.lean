@@ -18,9 +18,10 @@ A history is `s, h : ℕ → F` with `L i ≤ s i ≤ U i` (`i ≤ m`), `0 ≤ h
   attained (`least_omitted`, `isLeast_omitted`).  This value does not involve the caps.
 * Sets `A i` of the `k` contributors have at least `∑ |A i| - (m - 1) k` in common, `m` the number of sets
   (`card_inf_ge`), and for `m` given sizes, each at most `k`, some sets attain this or `0`, whichever is greater
-  (`exists_sharp_intersection`).
-* `Examples.FourIntervals` works one record through.  With the first level known, every history omits `1` in all and
-  ends at `0`; with it free, the last two levels and the last omission are still fixed.
+  (`exists_sharp_inter`).
+* `Examples.FourIntervals` works one record through.  With the first level known, every history, whatever the caps,
+  omits `1` over the two middle intervals and nothing outside them, and ends at `0` (`fixed_start_located`); with it
+  free, the last two levels and the last omission are still fixed (`free_start`).
 -/
 
 namespace Cascade.Balance.RecordedDifferences
@@ -457,55 +458,25 @@ lemma exists_card_inter (k q : ℕ) (hq : q ≤ k) (X : Finset (Fin k)) :
       rw [this, hcard, max_eq_right (by omega)]
       omega
 
-theorem exists_sharp_range (k : ℕ) (q : ℕ → ℕ) : ∀ m : ℕ, (∀ i < m, q i ≤ k) →
-    ∃ A : ℕ → Finset (Fin k), (∀ i < m, (A i).card = q i) ∧
-      (((range m).inf A).card : ℤ) =
-        max 0 ((∑ i ∈ range m, (q i : ℤ)) - ((m : ℤ) - 1) * k)
-  | 0, _ => ⟨fun _ => ∅, by simp, by simp⟩
-  | m + 1, hq => by
-    classical
-    obtain ⟨A, hA, hcard⟩ := exists_sharp_range k q m (fun i hi => hq i (by omega))
-    obtain ⟨B, hB, hBc⟩ := exists_card_inter k (q m) (hq m (by omega)) ((range m).inf A)
-    refine ⟨Function.update A m B, ?_, ?_⟩
-    · intro i hi
-      rcases (show i < m ∨ i = m by omega) with h | rfl
-      · rw [Function.update_of_ne h.ne]; exact hA i h
-      · rw [Function.update_self]; exact hB
-    · rw [Finset.range_add_one, Finset.inf_insert]
-      have e : (range m).inf (Function.update A m B) = (range m).inf A :=
-        Finset.inf_congr rfl fun i hi => by
-          rw [Finset.mem_range] at hi; rw [Function.update_of_ne hi.ne]
-      rw [e, Function.update_self]
-      change ((B ∩ (range m).inf A).card : ℤ) = _
-      rw [hBc, hcard, Finset.sum_insert Finset.notMem_range_self]
-      have hqk : (q m : ℤ) ≤ k := by exact_mod_cast hq m (by omega)
-      have e : ((m + 1 : ℕ) : ℤ) - 1 = m := by push_cast; ring
-      have e2 : ∀ S : ℤ, S - ((m : ℤ) - 1) * k = S - m * k + k := fun S => by ring
-      rw [e, e2]
-      generalize (∑ i ∈ range m, (q i : ℤ)) = S
-      generalize ((m : ℤ) * k) = P
-      rcases le_total 0 (S - P + k) with h | h
-      · rw [max_eq_right h]; congr 1; ring
-      · rw [max_eq_left h, max_eq_left (by linarith), max_eq_left (by linarith)]
-
-lemma univ_inf_fin {α : Type*} [Lattice α] [OrderTop α] (m : ℕ) (f : ℕ → α) :
-    (Finset.univ : Finset (Fin m)).inf (fun i => f i) = (range m).inf f := by
-  rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, Finset.inf_map]
-  rfl
-
-theorem exists_sharp_intersection {m k : ℕ} (q : Fin m → ℕ) (hq : ∀ i, q i ≤ k) :
-    ∃ A : Fin m → Finset (Fin k), (∀ i, (A i).card = q i) ∧
-      ((Finset.univ.inf A).card : ℤ) = max 0 ((∑ i, (q i : ℤ)) - ((m : ℤ) - 1) * k) := by
+theorem exists_sharp_inter {ι : Type*} {k : ℕ} (I : Finset ι) (q : ι → ℕ) (hq : ∀ i ∈ I, q i ≤ k) :
+    ∃ A : ι → Finset (Fin k), (∀ i ∈ I, #(A i) = q i) ∧ #(I.inf A) = ∑ i ∈ I, q i + k - #I * k := by
   classical
-  let q' : ℕ → ℕ := fun i => if h : i < m then q ⟨i, h⟩ else 0
-  obtain ⟨A, hA, hcard⟩ := exists_sharp_range k q' m fun i hi => by
-    simp only [q', dif_pos hi]; exact hq _
-  refine ⟨fun i => A i, fun i => by rw [hA i i.2]; simp [q'], ?_⟩
-  rw [univ_inf_fin m A, hcard]
-  congr 2
-  rw [← Fin.sum_univ_eq_sum_range (fun i => (q' i : ℤ)) m]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp [q']
+  induction I using Finset.induction_on with
+  | empty => exact ⟨fun _ => ∅, by simp, by simp⟩
+  | insert j I hj ih =>
+    obtain ⟨A, hA, e⟩ := ih fun i hi => hq i (mem_insert_of_mem hi)
+    obtain ⟨B, hB, hB'⟩ := exists_card_inter k (q j) (hq j (mem_insert_self _ _)) (I.inf A)
+    have hu : ∀ i ∈ I, Function.update A j B i = A i := fun i hi =>
+      Function.update_of_ne (by rintro rfl; exact hj hi) _ _
+    refine ⟨Function.update A j B, fun i hi => ?_, ?_⟩
+    · rcases mem_insert.1 hi with rfl | hi
+      · simpa using hB
+      · rw [hu i hi, hA i hi]
+    · rw [inf_insert, Function.update_self, inf_congr rfl hu, sum_insert hj, card_insert_of_notMem hj, add_mul, one_mul]
+      change #(B ∩ I.inf A) = _
+      have := hq j (mem_insert_self _ _)
+      generalize #I * k = P at *
+      omega
 
 end Intersection
 
@@ -535,50 +506,25 @@ lemma R_h_04 (h : ℕ → ℚ) : R h 0 4 = h 1 + h 2 + h 3 + h 4 := by
     Finset.sum_Ioc_succ_top (show 0 ≤ 0 by norm_num), Finset.Ioc_self, Finset.sum_empty]
   ring
 
-theorem fixed_start {s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
-    R h 0 4 = 1 ∧ s 4 = 0 := by
+theorem fixed_start_located {cap s h : ℕ → ℚ} (H : IsHistory 4 La Ua r cap s h) :
+    h 1 = 0 ∧ h 2 + h 3 = 1 ∧ h 4 = 0 ∧ s 4 = 0 := by
   have b0 := H.band 0 (by norm_num)
   have b1 := H.band 1 (by norm_num)
   have b3 := H.band 3 (by norm_num)
-  have b4 := H.band 4 (by norm_num)
+  have b4 := H.band 4 le_rfl
   have t1 := H.step 1 (by norm_num) (by norm_num)
-  have t2 := H.step 2 (by norm_num) (by norm_num)
-  have t3 := H.step 3 (by norm_num) (by norm_num)
-  have t4 := H.step 4 (by norm_num) (by norm_num)
-  simp only [La, Ua, r, cap] at b0 b1 b3 b4 t1 t2 t3 t4
-  norm_num at b0 b1 b3 b4 t1 t2 t3 t4
-  rw [R_h_04]
-  obtain ⟨b00, b01⟩ := b0
-  obtain ⟨b10, b11⟩ := b1
-  obtain ⟨b30, b31⟩ := b3
-  obtain ⟨b40, b41⟩ := b4
-  obtain ⟨t10, t11, t12⟩ := t1
-  obtain ⟨t20, t21, t22⟩ := t2
-  obtain ⟨t30, t31, t32⟩ := t3
-  obtain ⟨t40, t41, t42⟩ := t4
-  constructor <;> linarith
+  have t2 := (H.step 2 (by norm_num) (by norm_num)).2.2
+  have t3 := (H.step 3 (by norm_num) (by norm_num)).2.2
+  have t4 := H.step 4 (by norm_num) le_rfl
+  norm_num [La, Ua, r] at b0 b1 b3 b4 t1 t2 t3 t4
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> linarith
 
-theorem free_start {s h : ℕ → ℚ} (H : IsHistory 4 Lb Ub r cap s h) :
-    s 3 = 3 ∧ s 4 = 0 ∧ h 4 = 0 := by
-  have b0 := H.band 0 (by norm_num)
-  have b1 := H.band 1 (by norm_num)
-  have b3 := H.band 3 (by norm_num)
-  have b4 := H.band 4 (by norm_num)
-  have t1 := H.step 1 (by norm_num) (by norm_num)
-  have t2 := H.step 2 (by norm_num) (by norm_num)
-  have t3 := H.step 3 (by norm_num) (by norm_num)
-  have t4 := H.step 4 (by norm_num) (by norm_num)
-  simp only [Lb, Ub, r, cap] at b0 b1 b3 b4 t1 t2 t3 t4
-  norm_num at b0 b1 b3 b4 t1 t2 t3 t4
-  obtain ⟨b00, b01⟩ := b0
-  obtain ⟨b10, b11⟩ := b1
-  obtain ⟨b30, b31⟩ := b3
-  obtain ⟨b40, b41⟩ := b4
-  obtain ⟨t10, t11, t12⟩ := t1
-  obtain ⟨t20, t21, t22⟩ := t2
-  obtain ⟨t30, t31, t32⟩ := t3
-  obtain ⟨t40, t41, t42⟩ := t4
-  refine ⟨by linarith, by linarith, by linarith⟩
+theorem free_start {cap s h : ℕ → ℚ} (H : IsHistory 4 Lb Ub r cap s h) : s 3 = 3 ∧ s 4 = 0 ∧ h 4 = 0 := by
+  have b3 := (H.band 3 (by norm_num)).2
+  have b4 := (H.band 4 le_rfl).1
+  have t := H.step 4 (by norm_num) le_rfl
+  norm_num [r, Lb, Ub] at b3 b4 t
+  refine ⟨?_, ?_, ?_⟩ <;> linarith
 
 /-- The witness history `s = (1,0,2,3,0)`, `h = (·,0,0,1,0)`. -/
 def sw : ℕ → ℚ := fun i => if i = 0 then 1 else if i = 2 then 2 else if i = 3 then 3 else 0
@@ -597,12 +543,6 @@ theorem witness_b : IsHistory 4 Lb Ub r cap sw hw := by
     interval_cases i <;> norm_num [Lb, Ub, sw]
   · intro i h1 hi
     interval_cases i <;> norm_num [r, cap, sw, hw]
-
-theorem omittedBound_a : omittedBound 4 La Ua r = 1 := by
-  have hL := (isLeast_omitted (⟨sw, hw, witness_a⟩ :
-    ∃ s h : ℕ → ℚ, IsHistory 4 La Ua r cap s h))
-  obtain ⟨s, h, H, hx⟩ := hL.1
-  rw [hx]; exact (fixed_start H).1
 
 end Examples.FourIntervals
 

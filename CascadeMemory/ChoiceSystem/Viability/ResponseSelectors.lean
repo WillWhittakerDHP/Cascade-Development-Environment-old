@@ -18,7 +18,7 @@ set_option autoImplicit false
 namespace Cascade.ChoiceSystem.Viability
 
 open FormedPresents
-open Predecessor (ChoiceSys P V L iter Defeats FW)
+open Predecessor (ChoiceSys P V L Defeats FW)
 
 variable {S X : Type} (T : Sys S X)
 
@@ -82,12 +82,9 @@ theorem P_invChoice_of_unique [Unique X] : P (invChoice T) = P (viabChoice T) :=
 
 theorem inv_ne_L :
     Inv Examples.InfiniteBranching.T ≠ L (invChoice Examples.InfiniteBranching.T) := by
-  have h (n : ℕ) : iter (invChoice Examples.InfiniteBranching.T) n =
-      iter (viabChoice Examples.InfiniteBranching.T) n := by
-    induction n with
-    | zero => rfl
-    | succ n ih => simp only [iter, ih, P_invChoice_of_unique]
-  rw [← V_invChoice, L, V, P_invChoice_of_unique, Set.iInter_congr h]
+  have h := fun A => congrArg (· A) (P_invChoice_of_unique Examples.InfiniteBranching.T)
+  rw [← V_invChoice, Predecessor.V_eq_preimage_of_comm (N := viabChoice _) id h,
+    Predecessor.L_eq_preimage (M := invChoice _) (N := viabChoice _) id rfl h]
   exact Examples.InfiniteBranching.viab_ne_iInter
 
 theorem inv_eq_adm_of_isEmpty [IsEmpty X] : Inv T = T.adm ∧ V (viabChoice T) = ∅ :=

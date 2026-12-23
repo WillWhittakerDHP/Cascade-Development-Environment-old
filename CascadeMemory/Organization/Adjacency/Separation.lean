@@ -9,13 +9,8 @@ determined *yes* in one and *no* in the other.
 
 * `adj_semantic`, `non_semantic`: the two verdicts, for every organization `O`.
 * `adjacency_separation`: the two inputs are equal once their laws are erased, and their verdicts differ.
-* `house_run`: the same verdicts returned by the reference evaluator on a concrete house.
 * `no_org_descent`: for every function from organizations to answers, some well-formed input over the house organization
   gets another adjacency verdict.
-* `no_org_invariant_rule`: every rule on inputs that is constant on inputs with the same organization is wrong, over
-  every organization, on one of the two inputs.
-
-The rules quantified over are rules on all of `Cascade.Input`, where the law body is free.
 -/
 
 namespace Cascade.Organization.Adjacency
@@ -114,7 +109,7 @@ theorem adjacency_separation (O : Org) :
   refine ⟨rfl, rfl, ?_⟩
   rw [adj_semantic, non_semantic]; decide
 
-/-! ## A concrete house, and the evaluator -/
+/-! ## A concrete house -/
 
 /-- Blob 0 (the house) has the atomic subblobs 1 and 2 (two rooms) in one component, and there is
 one Harel edge `1 → 2`. -/
@@ -125,14 +120,7 @@ def Ohouse : Org := ⟨3, Hhouse, fun x => if x.val = 1 then [0] else if x.val =
 theorem house_wf : (Iadj Ohouse).checkWF = true ∧ (Inon Ohouse).checkWF = true ∧
     (Iadj Ohouse).checkQ qAdj = true ∧ (Inon Ohouse).checkQ qAdj = «true» := by decide
 
-theorem house_run :
-    Reference.run (Iadj Ohouse) (.polar qAdj) none = .verdict (.determined .yes) ∧
-    Reference.run (Inon Ohouse) (.polar qAdj) none = .verdict (.determined .no) := by
-  rw [Reference.run_eq_semanticAnswer _ _ house_wf.1 house_wf.2.2.1,
-    Reference.run_eq_semanticAnswer _ _ house_wf.2.1 house_wf.2.2.2, adj_semantic, non_semantic]
-  exact ⟨rfl, rfl⟩
-
-/-! ## Rules on organizations and on inputs -/
+/-! ## Rules on organizations -/
 
 theorem no_org_descent (f : Org → Ans) :
     ∃ I : Input, I.org = Ohouse ∧ I.checkWF = true ∧ I.checkQ qAdj = true ∧
@@ -150,12 +138,5 @@ theorem no_org_descent (f : Org → Ans) :
     refine ⟨Iadj Ohouse, rfl, house_wf.1, house_wf.2.2.1, ?_⟩
     show semanticAnswer (Iadj Ohouse) qAdj ≠ .determined (f Ohouse)
     rw [adj_semantic, h]; decide
-
-theorem no_org_invariant_rule (g : Input → Verdict)
-    (hg : ∀ I J : Input, I.org = J.org → g I = g J) (O : Org) :
-    g (Iadj O) ≠ semanticAnswer (Iadj O) qAdj ∨ g (Inon O) ≠ semanticAnswer (Inon O) qAdj := by
-  by_contra hc
-  rw [not_or, not_not, not_not] at hc
-  exact (adjacency_separation O).2.2 (hc.1.symm.trans ((hg (Iadj O) (Inon O) rfl).trans hc.2))
 
 end Cascade.Organization.Adjacency

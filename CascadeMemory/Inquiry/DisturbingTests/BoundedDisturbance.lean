@@ -4,9 +4,10 @@ import Mathlib
 # Bounded disturbance: adaptive terminating inquiries and the gentle family
 
 * `BoundedDisturbance.Tree`: adaptive terminating inquiries as decision trees over arbitrary types. An inquiry that
-  answers a target gives a finite certificate at each admitted law (`Tree.finite_certificate`), and a uniform
-  certificate gives a non-adaptive inquiry (`Tree.answers_of_uniform_certificate`).  An inquiry can be continued
-  according to its answer (`Tree.bind`), and replacing its answers is the case where it is not continued (`Tree.map`).
+  answers a target gives a finite certificate at each admitted law (`Tree.certificate_path`,
+  `Tree.locallyCertified_of_answers`), and a uniform certificate gives a non-adaptive inquiry
+  (`Tree.answers_of_uniform_certificate`).  An inquiry can be continued according to its answer (`Tree.bind`), and
+  replacing its answers is the case where it is not continued (`Tree.map`).
 * `BoundedDisturbance.Gentle`: the gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊` over `θ ∈ [0,1]`. One strong
   reading gives the unloaded value (`strong_answers`). Gentle readings separate any two laws (`separated`) and bracket
   the unloaded value within any error (`approx`), but no gentle inquiry answers it (`U_not_answerable`), though they
@@ -16,8 +17,8 @@ import Mathlib
   (`profile_not_compact`). In the untied family readings at strong currents do not determine the unloaded value
   (`untied_not_determined`).
 * `BoundedDisturbance.Affine`: the affine source `V I = E - R I`. Two readings at distinct currents determine it
-  (`two_readings_determine`), and one reading at a nonzero current does not determine `E`
-  (`one_reading_not_determine`).
+  (`two_readings_determine`). One reading at a nonzero current does not determine `E` (`one_reading_not_determine`),
+  and the reading at zero is `E` (`reading_at_zero`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.BoundedDisturbance
@@ -120,13 +121,6 @@ theorem certificate_path {r : Θ → D → Ω} {F : Set Θ} {q : Θ → Ans} {A 
   intro θ' hθ' hagree
   rw [← hT θ' hθ', ← hT θ hθ]
   exact (run_eq_of_agree r T hagree).1
-
-theorem finite_certificate {r : Θ → D → Ω} {F : Set Θ} {q : Θ → Ans} {A : Set D}
-    {T : Tree D Ω Ans} (hA : UsesOnly A T) (hT : Answers r F q T) {θ : Θ} (hθ : θ ∈ F) :
-    ∃ S : Set D, S.Finite ∧ S ⊆ A ∧ ∀ θ' ∈ F, (∀ d ∈ S, r θ' d = r θ d) → q θ' = q θ := by
-  obtain ⟨h1, h2⟩ := certificate_path hA hT hθ
-  exact ⟨{d | d ∈ path r T θ}, (path r T θ).finite_toSet, fun d hd => h1 d hd,
-    fun θ' hθ' hag => h2 θ' hθ' (fun d hd => hag d hd)⟩
 
 /-- Each admitted law has finitely many readings in `A` that fix the target. This is `Choice.Transversal.Compactness`'s
 `LocallyCertified` for the question "which value has `q`?" (`locallyCertified_mentionSome_iff` there), with tests
@@ -481,9 +475,6 @@ variable {K : Type*} [Field K]
 
 /-- The affine source law `V(I) = E - R I`. -/
 def Vaff (E R I : K) : K := E - R * I
-
-theorem agree_at_one : Vaff (6 : ℝ) 1 1 = Vaff 7 2 1 ∧ (6 : ℝ) ≠ 7 := by
-  norm_num [Vaff]
 
 theorem two_readings_determine {E R E' R' I₁ I₂ : K} (hI : I₁ ≠ I₂)
     (h1 : Vaff E R I₁ = Vaff E' R' I₁) (h2 : Vaff E R I₂ = Vaff E' R' I₂) :

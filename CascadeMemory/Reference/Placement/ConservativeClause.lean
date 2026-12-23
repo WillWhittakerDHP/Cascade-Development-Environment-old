@@ -1,7 +1,8 @@
 import CascadeMemory.Organization.CellScope.ReachedDescriptions
 import CascadeMemory.Reference.Identity.ProfileLanguage
 import CascadeMemory.Reference.Placement.ErasedPlacement
-import CascadeMemory.Reference.Supplier.DecidingMember
+import CascadeMemory.Reference.Supplier.ConstrainedIntervals
+import CascadeMemory.Reference.Supplier.NoAtoms
 
 /-!
 # When an existence clause changes no possible answer
@@ -187,11 +188,10 @@ theorem unplace_closure_not_necessary : ∃ (𝒜 : Set Atoms) (b : ℕ), 𝒜.F
 ## Limits
 
 * If the clause makes `b` exist under every supplier of the family, the question whether `b` exists has no possible
-  answer *no* (`not_possible_no_of_forces_exists`).  No answer at all may be left (`pe_none_I1`).
-* Over `{A0}`, with no description, `PlacedExists` loses the answer *no* (`pot_no`, `pe_not_no`).  One of the two
-  suppliers of `Fsome`, with no description, already loses *no* under `Rule 0` (`Fsome_not_least`).
-* `PlacedExists` can leave no answer though neither the question nor a constraint contains `exists_`, when a constraint
-  invokes a law whose body does (`law_test_changes`).
+  answer *no* (`not_possible_no_of_forces_exists`).  One of the two suppliers of `Fsome`, with no description, already
+  loses *no* under `Rule 0` (`Fsome_not_least`).
+* `PlacedExists` can leave no answer at all, even though neither the question nor a constraint contains `exists_`, when
+  a constraint invokes a law whose body does (`law_test_changes`).
 -/
 
 theorem not_possible_no_of_forces_exists {I : InputA} {p : Fml} {b : ℕ} (h : ∀ A ∈ 𝒜, ∀ W, R A W → W.ex b = true) :

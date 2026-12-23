@@ -14,8 +14,7 @@ true there, then filtering a witness family by the evidence gives a witness fami
 Over an ungated slot stand-in, take a completion with slots `B` that contain the endpoint lists of a route question
 bounded by `ℓ`.  If yes is possible, adding at most `ℓ - 1` slots to `B` gives a completion that answers yes
 (`member_bound`).  So a cap on hidden slots leaves a possible yes in place if it is at least the hidden count of `B`
-plus `ℓ - 1` (`capped_possible_yes_iff`), and a possible no if it is at least the hidden count of `B`
-(`capped_possible_no_iff`).
+plus `ℓ - 1` (`capped_possible_yes_iff`).
 -/
 
 
@@ -153,20 +152,5 @@ theorem capped_possible_yes_iff (p : Standin n) (hidden : Finset (Fin n))
       member_bound p hB hS hT ((possYes_iff p S T ℓ).mp hy).2
     exact ⟨(B ++ xs, es), ⟨hc, (hiddenCount_append_le hidden B xs).trans
       ((Nat.add_le_add_left hlen _).trans budget)⟩, hq⟩
-
-theorem capped_possible_no_iff (p : Standin n) (hidden : Finset (Fin n))
-    {B : List (Fin n)} {baseEdges : List GEdge} (hB : (B, baseEdges) ∈ p.Γ)
-    (S T : List (Fin n)) (ℓ cap : Nat) (budget : hiddenCount hidden B ≤ cap) :
-    (∃ c ∈ capped p hidden cap, ¬ ULinkQ n ℓ S T c.2) ↔ ∃ c ∈ p.Γ, ¬ ULinkQ n ℓ S T c.2 := by
-  constructor
-  · rintro ⟨c, ⟨hc, _⟩, hq⟩
-    exact ⟨c, hc, hq⟩
-  · intro hn
-    have hq := ((possNo_iff p S T ℓ).mp hn).2
-    obtain ⟨hlo, hup, hknown, _, hexcl, hon⟩ := hB
-    have hc : (B, p.known) ∈ p.Γ :=
-      ⟨hlo, hup, fun _ he => he, fun _ he => Or.inl he,
-        fun f he => hexcl f (hknown f he), fun f he => hon f (hknown f he)⟩
-    exact ⟨(B, p.known), ⟨hc, budget⟩, hq⟩
 
 end Cascade.Standin.HiddenRoutes

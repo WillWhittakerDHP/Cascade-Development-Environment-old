@@ -51,17 +51,6 @@ lemma cast_add_le {n x n' x' : ℕ} (h : n + x ≤ n' + x') :
 lemma cast_add_lt_top (n x : ℕ) : (n : ℕ∞) + (x : ℕ∞) < ⊤ :=
   ENat.add_lt_top.2 ⟨ENat.natCast_lt_top _, ENat.natCast_lt_top _⟩
 
-lemma feas_of_mem_best {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B}
-    (h : b ∈ RankedRuns.Field.Best (m c + ρ)) : Feas c b :=
-  feas_iff.2 (lt_of_le_of_lt le_self_add h.1)
-
-lemma S_nonempty {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : (S c b).Nonempty := by
-  obtain ⟨q, hq⟩ := exists_eq_m h
-  exact ⟨q, hq⟩
-
-lemma m_eq_toNat {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : m c b = ((m c b).toNat : ℕ∞) :=
-  (ENat.natCast_toNat (feas_iff.1 h).ne).symm
-
 lemma best_nonempty_fin {c : Q → B → ℕ∞} {b : B} (hb : Feas c b) (ρ : B → ℕ) :
     (RankedRuns.Field.Best (m c + finPen ρ)).Nonempty :=
   (RankedRuns.Field.best_nonempty_iff _).2
@@ -80,14 +69,8 @@ lemma field_nonempty_iff (c : Q → B → ℕ∞) (ρ : B → ℕ) :
 
 lemma field_eq_of_SConst {c : Q → B → ℕ∞} (hc : SConst c) {b₀ : B} (h₀ : Feas c b₀)
     (ρ : B → ℕ) : field c (finPen ρ) = S c b₀ := by
-  ext q
-  rw [mem_field_iff]
-  constructor
-  · rintro ⟨b, hb, hq⟩
-    rwa [hc b₀ b h₀ (feas_of_mem_best hb)]
-  · intro hq
-    obtain ⟨b', hb'⟩ := best_nonempty_fin h₀ ρ
-    exact ⟨b', hb', by rwa [hc b' b₀ (feas_of_mem_best hb') h₀]⟩
+  rw [field_of_const fun b hb => hc b b₀ hb h₀]
+  exact Set.sep_eq_self_iff_mem_true.2 fun _ _ => ⟨b₀, h₀, ENat.natCast_lt_top _⟩
 
 lemma field_eq_S_of_unique {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B} (hb : m c b + ρ b < ⊤)
     (h : ∀ b', b' ≠ b → m c b + ρ b < m c b' + ρ b') : field c ρ = S c b := by
@@ -300,62 +283,21 @@ lemma LocalAgree.S_eq_of_not_feas {c c' : Q → B → ℕ∞} (H : LocalAgree c 
 
 lemma LocalAgree.pair {c c' : Q → B → ℕ∞} (H : LocalAgree c c') {a₁ a₂ : B}
     (f₁ : Feas c a₁) (f₂ : Feas c a₂) (f₁' : Feas c' a₁) (f₂' : Feas c' a₂)
-    (hS₁ : S c a₁ = S c' a₁) (hS₂ : S c a₂ = S c' a₂) (hSne : S c a₁ ≠ S c a₂) :
+    (hS₁ : S c a₁ = S c' a₁) (hS₂ : S c a₂ = S c' a₂) (hS : ¬ S c a₁ ⊆ S c a₂) :
     ((m c a₁).toNat : ℤ) - (m c' a₁).toNat = ((m c a₂).toNat : ℤ) - (m c' a₂).toNat := by
-  have hne : a₁ ≠ a₂ := fun h => hSne (h ▸ rfl)
+  obtain ⟨q, hq₁, hq₂⟩ := Set.not_subset.1 hS
+  have hne : a₁ ≠ a₂ := fun h => hq₂ (h ▸ hq₁)
   obtain ⟨K, k1, k2, k3, k4, h⟩ := H a₁ a₂
-  have e₁ := m_eq_toNat f₁
-  have e₂ := m_eq_toNat f₂
-  have e₁' := m_eq_toNat f₁'
-  have e₂' := m_eq_toNat f₂'
-  generalize (m c a₁).toNat = n₁ at *
-  generalize (m c a₂).toNat = n₂ at *
-  generalize (m c' a₁).toNat = n₁' at *
-  generalize (m c' a₂).toNat = n₂' at *
-  have A : ∀ q, ((q ∈ S c a₁ ∧ n₁ + (n₂ - n₁) ≤ n₂ + (n₁ - n₂)) ∨
-        (q ∈ S c a₂ ∧ n₂ + (n₁ - n₂) ≤ n₁ + (n₂ - n₁))) ↔
-      ((q ∈ S c a₁ ∧ n₁' + (n₂ - n₁) ≤ n₂' + (n₁ - n₂)) ∨
-        (q ∈ S c a₂ ∧ n₂' + (n₁ - n₂) ≤ n₁' + (n₂ - n₁))) := by
-    intro q
-    have := Set.ext_iff.1 (h (prF a₁ a₂ (n₂ - n₁) (n₁ - n₂) (K + 1))
-      (prF_le (by omega) (by omega) le_rfl)) q
-    rw [mem_field_prF hne e₁ e₂ (by omega), mem_field_prF hne e₁' e₂' (by omega),
-      ← hS₁, ← hS₂] at this
-    exact this
-  have A' : ∀ q, ((q ∈ S c a₁ ∧ n₁ + (n₂' - n₁') ≤ n₂ + (n₁' - n₂')) ∨
-        (q ∈ S c a₂ ∧ n₂ + (n₁' - n₂') ≤ n₁ + (n₂' - n₁'))) ↔
-      ((q ∈ S c a₁ ∧ n₁' + (n₂' - n₁') ≤ n₂' + (n₁' - n₂')) ∨
-        (q ∈ S c a₂ ∧ n₂' + (n₁' - n₂') ≤ n₁' + (n₂' - n₁'))) := by
-    intro q
-    have := Set.ext_iff.1 (h (prF a₁ a₂ (n₂' - n₁') (n₁' - n₂') (K + 1))
-      (prF_le (by omega) (by omega) le_rfl)) q
-    rw [mem_field_prF hne e₁ e₂ (by omega), mem_field_prF hne e₁' e₂' (by omega),
-      ← hS₁, ← hS₂] at this
-    exact this
-  by_contra hcon
-  apply hSne
-  ext q
-  have hA := A q
-  have hA' := A' q
-  have t1 : n₁ + (n₂ - n₁) ≤ n₂ + (n₁ - n₂) := by omega
-  have t2 : n₂ + (n₁ - n₂) ≤ n₁ + (n₂ - n₁) := by omega
-  have t3 : n₁' + (n₂' - n₁') ≤ n₂' + (n₁' - n₂') := by omega
-  have t4 : n₂' + (n₁' - n₂') ≤ n₁' + (n₂' - n₁') := by omega
-  rcases lt_or_gt_of_ne (show (n₁ : ℤ) + n₂' ≠ n₁' + n₂ by omega) with hlt | hlt
-  · have u1 : ¬ n₁' + (n₂ - n₁) ≤ n₂' + (n₁ - n₂) := by omega
-    have u2 : n₂' + (n₁ - n₂) ≤ n₁' + (n₂ - n₁) := by omega
-    have u3 : n₁ + (n₂' - n₁') ≤ n₂ + (n₁' - n₂') := by omega
-    have u4 : ¬ n₂ + (n₁' - n₂') ≤ n₁ + (n₂' - n₁') := by omega
-    simp only [t1, t2, u1, u2, and_true, and_false, false_or] at hA
-    simp only [t3, t4, u3, u4, and_true, and_false, or_false] at hA'
-    exact hA'.trans hA
-  · have u1 : n₁' + (n₂ - n₁) ≤ n₂' + (n₁ - n₂) := by omega
-    have u2 : ¬ n₂' + (n₁ - n₂) ≤ n₁' + (n₂ - n₁) := by omega
-    have u3 : ¬ n₁ + (n₂' - n₁') ≤ n₂ + (n₁' - n₂') := by omega
-    have u4 : n₂ + (n₁' - n₂') ≤ n₁ + (n₂' - n₁') := by omega
-    simp only [t1, t2, u1, u2, and_true, and_false, or_false] at hA
-    simp only [t3, t4, u3, u4, and_true, and_false, false_or] at hA'
-    exact hA.symm.trans hA'.symm
+  have key (x y : ℕ) (hx : x ≤ K) (hy : y ≤ K) (h0 : x = 0 ∨ y = 0) :
+      (m c a₁).toNat + x ≤ (m c a₂).toNat + y ↔ (m c' a₁).toNat + x ≤ (m c' a₂).toNat + y := by
+    have := Set.ext_iff.1 (h (prF a₁ a₂ x y (K + 1)) (prF_le (by omega) (by omega) le_rfl)) q
+    rw [mem_field_prF hne (m_eq_toNat f₁) (m_eq_toNat f₂) (by omega),
+      mem_field_prF hne (m_eq_toNat f₁') (m_eq_toNat f₂') (by omega), ← hS₁, ← hS₂] at this
+    simpa only [hq₁, hq₂, true_and, false_and, or_false] using this
+  have := key ((m c a₂).toNat - (m c a₁).toNat) ((m c a₁).toNat - (m c a₂).toNat) (by omega) (by omega) (by omega)
+  have := key ((m c' a₂).toNat - (m c' a₁).toNat) ((m c' a₁).toNat - (m c' a₂).toNat) (by omega) (by omega)
+    (by omega)
+  omega
 
 theorem sameRecordFin_of_localAgree {c c' : Q → B → ℕ∞} (H : LocalAgree c c') :
     SameRecordFin c c' := by
@@ -383,20 +325,8 @@ theorem sameRecordFin_of_localAgree {c c' : Q → B → ℕ∞} (H : LocalAgree 
         intro a₁ a₂ f₁ f₂
         rw [H.S_eq_const hc' hb' f₁, H.S_eq_const hc' hb' f₂]
     have hS : ∀ b, Feas c b → S c b = S c' b := fun b hb => H.S_eq_S hb ((hF b).1 hb)
-    refine ⟨hF, hS, ?_⟩
-    have pair : ∀ a₁ a₂, Feas c a₁ → Feas c a₂ → S c a₁ ≠ S c a₂ →
-        ((m c a₁).toNat : ℤ) - (m c' a₁).toNat = ((m c a₂).toNat : ℤ) - (m c' a₂).toNat :=
-      fun a₁ a₂ f₁ f₂ hne =>
-        H.pair f₁ f₂ ((hF a₁).1 f₁) ((hF a₂).1 f₂) (hS a₁ f₁) (hS a₂ f₂) hne
-    rintro ⟨b₁, b₂, f₁, f₂, hne⟩
-    refine ⟨((m c b₁).toNat : ℤ) - (m c' b₁).toNat, fun b hb => ?_⟩
-    by_cases h : S c b = S c b₁
-    · have h2 : S c b ≠ S c b₂ := h ▸ hne
-      have := pair b b₂ hb f₂ h2
-      have := pair b₁ b₂ f₁ f₂ hne
-      omega
-    · have := pair b b₁ hb f₁ h
-      omega
+    exact ⟨hF, hS, exists_shift fun a₁ a₂ f₁ f₂ hne =>
+      H.pair f₁ f₂ ((hF a₁).1 f₁) ((hF a₂).1 f₂) (hS a₁ f₁) (hS a₂ f₂) hne⟩
 
 /-! ## Sufficiency and the theorems -/
 

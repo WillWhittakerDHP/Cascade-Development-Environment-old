@@ -15,7 +15,7 @@ open Cascade.Organization.Correspondence.ClosureLaw (Rc tc_transR_of_tc)
 * `Examples.RcStrict`: without covering, exactness for the restriction `Rc C R` to participating targets is strictly
   stronger than closure exactness for `R`.
 * `Examples.NonVacuous.witness`: there are nonempty coarse routes, and all of them lift, although two co-participants
-  are not connected.  In `ClosureLaw.tc_lift_not_conn` there are no routes at all.
+  are not connected.
 * `Examples.NotCBack`: the back condition `CBack` is not necessary for closure exactness, even over a covering.
 -/
 

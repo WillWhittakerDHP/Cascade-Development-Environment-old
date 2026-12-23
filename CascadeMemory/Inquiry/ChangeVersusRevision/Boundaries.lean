@@ -3,10 +3,12 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Change
 /-!
 # When change explains revision, and revision with a fallback
 
-* Change explains every narrowing that revision explains iff the law is reflexive (`change_explains_revision_iff_refl`);
-  under the empty law it does not (`change_explains_of_revision_fails_irrefl`).
+* Change explains every narrowing that revision explains iff the law is reflexive (`change_explains_revision_iff_refl`).
 * Under a revision that falls back on the new ground (`reviseFB`), any two disjoint grounds that are not both empty give
-  different results in the two orders, from any starting attribution (`reviseFB_conflict_order_general`).
+  different results in the two orders, from any starting attribution (`reviseFB_conflict_order_general`), also when the
+  grounds are dated sets of histories.
+* Revision distributes over unions of attributions (`revise_union`), and revision with a fallback does not
+  (`reviseFB_not_pointwise`).
 -/
 
 set_option autoImplicit false
@@ -34,15 +36,6 @@ theorem change_explains_revision_iff_refl (τ : W → W → Prop) :
 theorem revise_union (A B φ : Set W) : revise (A ∪ B) φ = revise A φ ∪ revise B φ :=
   Set.union_inter_distrib_right A B φ
 
-theorem change_explains_of_revision_fails_irrefl :
-    (∃ φ, revise ({()} : Set Unit) φ = {()}) ∧
-      ¬ ∃ φ, update (fun _ _ : Unit => False) ({()} : Set Unit) φ = {()} := by
-  refine ⟨⟨Set.univ, by simp [revise]⟩, ?_⟩
-  rintro ⟨φ, hφ⟩
-  have : () ∈ update (fun _ _ : Unit => False) ({()} : Set Unit) φ := by rw [hφ]; rfl
-  obtain ⟨⟨_, _, h⟩, -⟩ := this
-  exact h
-
 open Classical in
 /-- Revision with a fallback: a ground that conflicts with the attribution takes its place. -/
 noncomputable def reviseFB (A φ : Set W) : Set W := if (A ∩ φ).Nonempty then A ∩ φ else φ
@@ -69,5 +62,16 @@ theorem reviseFB_conflict_order_general (A ψ ψ' : Set W) (hd : ψ ∩ ψ' = �
     rw [hd] at this; exact this
   · have : x ∈ ψ ∩ ψ' := ⟨h ▸ hx, hx⟩
     rw [hd] at this; exact this
+
+theorem reviseFB_not_pointwise :
+    reviseFB ({0, 1} : Set (Fin 3)) {1, 2} ≠ reviseFB {0} {1, 2} ∪ reviseFB {1} {1, 2} := by
+  have h1 : ({0, 1} ∩ {1, 2} : Set (Fin 3)) = {1} := by ext x; fin_cases x <;> simp
+  have h2 : ({0} ∩ {1, 2} : Set (Fin 3)) = ∅ := by ext x; fin_cases x <;> simp
+  have h3 : ({1} ∩ {1, 2} : Set (Fin 3)) = {1} := by ext x; fin_cases x <;> simp
+  simp only [reviseFB, h1, h2, h3, Set.singleton_nonempty, if_true, Set.not_nonempty_empty,
+    if_false]
+  intro h
+  have : (2 : Fin 3) ∈ ({1} : Set (Fin 3)) := by rw [h]; simp
+  simp at this
 
 end Cascade.Inquiry.ChangeVersusRevision

@@ -22,7 +22,7 @@ Conditioning on reports one at a time, each at a fixed cost, adds that report's 
 (`rankSeq_append`).  Every order gives the same ranking, the same best runs and the same present attribution
 (`rankSeq_perm`, `bestSeq_perm`, `presentSeq_perm`), those of the family of reports (`rankSeq_eq_rank`), and relabelling
 the family changes nothing either (`mostPlausible_reindex`, `presentAttr_reindex`).  If the last report received is made
-infallible (`rankRec`), order matters (`recency_order_dependent`, `recency_present_order_dependent`).
+infallible (`rankRec`), order matters (`recency_present_order_dependent`).
 -/
 
 set_option autoImplicit false
@@ -265,9 +265,6 @@ end Order
 
 namespace Examples.BasicWitness
 
-/-- Unrestricted law on two times. -/
-def free : RankedRuns.Law Bool 1 := fun _ _ _ => 0
-
 /-- The law that forbids every change. -/
 def stay : RankedRuns.Law Bool 1 := fun _ w w' => if w = w' then 0 else ⊤
 
@@ -281,62 +278,14 @@ theorem pen_early_top (b : Bool) (h : Run Bool 1) :
     pen { early b with e := ⊤ } h = if h 0 = b then 0 else ⊤ := by
   simp [pen, early]
 
-theorem stepCost_free (h : Run Bool 1) : stepCost free h = 0 := by simp [stepCost, free]
-
 theorem stepCost_stay (h : Run Bool 1) : stepCost stay h = if h 0 = h 1 then 0 else ⊤ := by
   simp [stepCost, stay]
-
-theorem rankSeq_fixed (h : Run Bool 1) : rankSeq free [early true, early false] h = 1 := by
-  simp only [rankSeq, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, pen_early,
-    stepCost_free]
-  cases h 0 <;> simp
-
-theorem fixed_order_independent :
-    bestSeq free [early true, early false] = bestSeq free [early false, early true] ∧
-      bestSeq free [early true, early false] = Set.univ := by
-  refine ⟨bestSeq_perm (List.Perm.swap _ _ []), ?_⟩
-  ext h
-  simp only [bestSeq, Set.mem_ofPred_eq, Set.mem_univ, iff_true, rankSeq_fixed]
-  exact fun _ => le_rfl
-
-theorem rankRec_free (b : Bool) (h : Run Bool 1) :
-    rankRec free [early (!b)] (early b) h = if h 0 = b then 1 else ⊤ := by
-  simp only [rankRec, rankSeq, List.cons_append, List.nil_append, List.map_cons, List.map_nil,
-    List.sum_cons, List.sum_nil, pen_early, pen_early_top, stepCost_free]
-  cases b <;> cases h 0 <;> simp
 
 theorem rankRec_stay (b : Bool) (h : Run Bool 1) :
     rankRec stay [early (!b)] (early b) h = if h 0 = b ∧ h 1 = b then 1 else ⊤ := by
   simp only [rankRec, rankSeq, List.cons_append, List.nil_append, List.map_cons, List.map_nil,
     List.sum_cons, List.sum_nil, pen_early, pen_early_top, stepCost_stay]
   cases b <;> cases h 0 <;> cases h 1 <;> simp
-
-theorem recency_order_dependent :
-    bestRec free [early true] (early false) = {h | h 0 = false} ∧
-      bestRec free [early false] (early true) = {h | h 0 = true} ∧
-      bestRec free [early true] (early false) ≠ bestRec free [early false] (early true) := by
-  have key : ∀ b : Bool, bestRec free [early (!b)] (early b) = {h | h 0 = b} := by
-    intro b
-    ext h
-    simp only [bestRec, Set.mem_ofPred_eq, rankRec_free]
-    constructor
-    · intro H
-      by_contra hb
-      have := H (fun _ => b)
-      rw [if_neg hb, _root_.if_pos rfl] at this
-      exact absurd this (by decide)
-    · intro hb h'
-      rw [_root_.if_pos hb]
-      split_ifs <;> simp
-  have kT := key true
-  have kF := key false
-  simp only [Bool.not_true, Bool.not_false] at kT kF
-  refine ⟨kF, kT, ?_⟩
-  rw [kF, kT]
-  intro hEq
-  have : (fun _ => false : Run Bool 1) ∈ ({h | h 0 = false} : Set (Run Bool 1)) := rfl
-  rw [hEq] at this
-  exact absurd this (by decide)
 
 theorem recency_present_order_dependent :
     presentRec stay [early true] (early false) = {false} ∧

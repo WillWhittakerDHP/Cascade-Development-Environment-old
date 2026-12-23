@@ -3,11 +3,11 @@ import CascadeMemory.Language.ConsequenceSystems.Exchange
 /-!
 # Limits of the transfer theorems for exchange and anti-exchange
 
-1. Identification puts every loop in `cl ∅`, while `Reach.cl` (`TransGen`) and `lowerClosure` (requirement) put nothing
-   there.  Hence from identification on any nonempty handle type no map, injective or not, satisfies the elementwise iff
-   into either (`no_map_ident_reach_one`, `no_map_ident_require_one`).
-2. With reflexive reachability (`ReflTransGen`) loops do lie in `cl ∅`.  It has no triangles (`ReachR.no_triangle`), so
-   identification on three distinct handles has no such map into it (`ReachR.no_map_ident_reachR`).
+1. No map satisfies the elementwise iff from a system with a fact in `cl ∅` into one with `cl' ∅ = ∅`
+   (`no_map_of_cl_empty`).  Identification puts every loop in `cl ∅`, while `Reach.cl` (`TransGen`) and `lowerClosure`
+   (requirement) put nothing there; hence from identification on any nonempty handle type no map, injective or not,
+   satisfies the iff into either (`no_map_ident_reach_one`, `no_map_ident_require_one`).
+2. With reflexive reachability (`ReflTransGen`) loops do lie in `cl ∅`.  It has no triangles (`ReachR.no_triangle`).
 3. Exchange transfers backward along any iff-map (`exchange_of_iff`); anti-exchange does not without injectivity
    (`antiExchange_needs_inj`).
 4. Exchange is not determined by the order of the closed sets: `sq` fails it, and its four closed sets are ordered by
@@ -17,7 +17,9 @@ import CascadeMemory.Language.ConsequenceSystems.Exchange
    arc is that arc (`Reach.cl_singleton`), so no requirement system with `b ≤ a`, `b ≠ a` embeds elementwise into it
    (`no_embedding_require_reach`).
 6. After contraction by one arc, reachability has a triangle (`contr_triangle`).
-7. Words of length at most two do not reflect exchange (`wordRep_require_free_short`, `not_exchange_require_fin2`).
+7. The principal lower sets are words that represent requirement on any preorder in a free system
+   (`Require.wordRep_free`).  On two facts they have at most two letters, and requirement fails exchange
+   (`not_exchange_require_fin2`).
 -/
 
 namespace Cascade.Language.ConsequenceSystems
@@ -36,18 +38,19 @@ theorem Reach.cl_empty {W : Type*} : Reach.cl (∅ : Set (W × W)) = ∅ := by
 theorem Ident.loop_mem_cl_empty {V : Type*} (a : V) : (a, a) ∈ Ident.cl (∅ : Set (V × V)) :=
   (EqvGen.refl a : EqvGen _ a a)
 
+theorem no_map_of_cl_empty {E F : Type*} {cl : Set E → Set E} {cl' : Set F → Set F} {e : E} (he : e ∈ cl ∅)
+    (h0 : cl' ∅ = ∅) (φ : E → F) : ¬ ∀ (S : Set E) (e : E), e ∈ cl S ↔ φ e ∈ cl' (φ '' S) := fun hφ => by
+  simpa [h0] using (hφ ∅ e).1 he
+
 theorem no_map_ident_reach_one {V W : Type*} (a : V) (φ : V × V → W × W)
     (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ Reach.cl (φ '' S)) :
-    False := by
-  have := (hφ ∅ (a, a)).1 (Ident.loop_mem_cl_empty a)
-  rw [image_empty, Reach.cl_empty] at this
-  exact this
+    False :=
+  no_map_of_cl_empty (Ident.loop_mem_cl_empty a) Reach.cl_empty φ hφ
 
 theorem no_map_ident_require_one {V W : Type*} [Preorder W] (a : V) (φ : V × V → W)
     (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ (lowerClosure (φ '' S) : Set W)) :
-    False := by
-  obtain ⟨s, hs, -⟩ := (hφ ∅ (a, a)).1 (Ident.loop_mem_cl_empty a)
-  simp at hs
+    False :=
+  no_map_of_cl_empty (cl' := fun S => (lowerClosure S : Set W)) (Ident.loop_mem_cl_empty a) (by simp) φ hφ
 
 /-! ## 2. Reflexive reachability -/
 
@@ -91,11 +94,6 @@ theorem no_triangle (e f g : V × V) : ¬ Triangle (cl (V := V)) e f g := by
     exact (mem_iff hpq).1 this
   · rw [mem_iff hf] at h4
     exact Reach.no_triangle_aux h1 h2 h3 h4
-
-theorem no_map_ident_reachR {V W : Type*} {a b c : V} (hab : a ≠ b) (hbc : b ≠ c)
-    (hac : a ≠ c) (φ : V × V → W × W)
-    (hφ : ∀ (S : Set (V × V)) (e : V × V), e ∈ Ident.cl S ↔ φ e ∈ cl (φ '' S)) : False :=
-  no_triangle _ _ _ (triangle_map φ hφ (Ident.triangle hab hbc hac))
 
 end ReachR
 
@@ -269,39 +267,11 @@ theorem contr_triangle : Triangle contr (0, 2) (0, 1) (1, 2) := by
     exact (TransGen.single (show pairRel _ (0 : Fin 3) 2 by simp [pairRel])).tail
       (show pairRel _ (2 : Fin 3) 1 by simp [pairRel])
 
-/-! ## 7. Short words -/
+/-! ## 7. Words for requirement -/
 
-theorem wordRep_require_free_short :
-    WordRep (fun S => (lowerClosure S : Set (Fin 2))) (free (Fin 2)) (fun e => if e = 0 then {0} else univ) := by
-  intro S e
-  show (∃ s ∈ S, e ≤ s) ↔ _
-  simp only [free]
-  fin_cases e
-  · simp only [Fin.zero_eta, Fin.isValue, ↓reduceIte, singleton_subset_iff, mem_iUnion₂]
-    constructor
-    · rintro ⟨s, hs, -⟩
-      refine ⟨s, hs, ?_⟩
-      split_ifs <;> simp
-    · rintro ⟨s, hs, -⟩
-      exact ⟨s, hs, Fin.zero_le _⟩
-  · simp only [Fin.mk_one, Fin.isValue, one_ne_zero, ↓reduceIte]
-    constructor
-    · rintro ⟨s, hs, h1s⟩
-      have : s = 1 := le_antisymm (Fin.le_last s) h1s
-      subst this
-      intro i _
-      simp only [mem_iUnion₂]
-      exact ⟨1, hs, by simp⟩
-    · intro h
-      have := h (mem_univ 1)
-      simp only [mem_iUnion₂] at this
-      obtain ⟨s, hs, hi⟩ := this
-      refine ⟨s, hs, ?_⟩
-      split_ifs at hi with h0
-      · simp at hi
-      · fin_cases s
-        · simp at h0
-        · exact le_rfl
+theorem Require.wordRep_free {P : Type*} [Preorder P] :
+    WordRep (fun S => (lowerClosure S : Set P)) (free P) Iic := fun S e =>
+  ⟨fun ⟨s, hs, h⟩ _ hx => mem_biUnion hs (hx.trans h), fun h => by simpa [free] using h (mem_Iic.2 (le_refl e))⟩
 
 theorem not_exchange_require_fin2 : ¬ Exchange (fun S => (lowerClosure S : Set (Fin 2))) :=
   Require.not_exchange (a := 1) (b := 0) (by decide) (by decide)

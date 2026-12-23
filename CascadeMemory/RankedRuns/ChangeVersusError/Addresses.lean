@@ -56,13 +56,8 @@ theorem TwoReport.changed_mostPlausible_iff_overlap {c : (∀ k, X k) → (∀ k
     · by_cases hA : k ∈ A
       · simpa [hk, hA] using (hx k ⟨hA, hk⟩).2
       · simpa [hA] using hv k hk
-  rw [← key]
-  by_cases hd : (A.pi S ∩ B.pi T).Nonempty
-  · obtain ⟨w, hw⟩ := hd
-    have h0 := gap_eq_zero_of_refl hc hw.1 hw.2
-    exact iff_of_true (changed_mostPlausible_iff.2 ⟨⟨w, hw.1, w, hw.2, trivial⟩, by simp [h0]⟩) (.inl ⟨w, hw⟩)
-  · rw [changed_mostPlausible_iff_of_refl hc (Set.disjoint_iff_inter_eq_empty.2 (Set.not_nonempty_iff_eq_empty.1 hd))
-      hS hT, or_iff_right hd]
+  rw [← key, changed_mostPlausible_iff_of_refl hc hS hT, or_iff_right_of_imp]
+  exact fun ⟨w, h, h'⟩ => (gap_eq_zero_of_refl hc h h').trans_le zero_le
 
 end Addresses
 

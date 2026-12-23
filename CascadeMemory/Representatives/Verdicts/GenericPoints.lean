@@ -21,7 +21,9 @@ member of `M` that need not lie in `Γ`.
   conjunction.  If it is, and `Γ` is nonempty, some situation decides iff `Γ` is pairwise directed
   (`exists_decides_iff_of_compactSpace`).
 * If `Γ` is nonempty and compact in a topology in which the questions are closed, and `Qs` is closed under conjunction,
-  a member decides iff `Γ` is pairwise directed (`exists_member_decides_iff_of_isCompact`).
+  a member decides iff `Γ` is pairwise directed (`exists_member_decides_iff_of_isCompact`).  So it is for finite
+  nonempty `Γ` (`exists_member_decides_iff`), and not for every infinite one
+  (`Examples.NaturalThresholds.member_vs_constructed`).
 * `Examples.NaturalThresholds.top_decides`: the point at infinity decides the lower bounds `n ≤ ·` over the natural
   numbers and lies below none of them.
 -/
@@ -141,6 +143,14 @@ theorem exists_member_decides_iff_of_isCompact (hΓ : IsCompact Γ) (hQ : ∀ q 
   exact ⟨t, ht, fun q hq => ⟨fun hp => mem_iInter.1 h ⟨q, hq, hp⟩, fun hs => ⟨t, ht, hs⟩⟩⟩
 
 end Compact
+
+theorem exists_member_decides_iff (and : Q → Q → Q)
+    (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
+    (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hfin : Γ.Finite) (hne : Γ.Nonempty) :
+    (∃ t ∈ Γ, Decides sat Γ Qs (sat t)) ↔ PairDirected sat Γ Qs := by
+  let _ : TopologicalSpace M := ⊥
+  have _ : DiscreteTopology M := ⟨rfl⟩
+  exact exists_member_decides_iff_of_isCompact and hsat hcl hne hfin.isCompact fun _ _ => isClosed_discrete _
 
 theorem Examples.NaturalThresholds.top_decides :
     Decides (fun (x : ℕ∞) (n : ℕ) => (n : ℕ∞) ≤ x) (range Nat.cast) univ (fun n => (n : ℕ∞) ≤ ⊤) ∧

@@ -23,13 +23,11 @@ Three relations between two attributions on the cases of a family:
    `mutually_free_of_combinable`).  The converse fails: under the law that denotation implies existence the two are each
    free of the other and not freely combinable (`designation_existence_coupled`), and existence is derivable where the
    description denotes (`existence_derivable_where_denotes`).
-2. Restricting a family keeps derivability and can create it (`resolves_antitone`, `evidence_creates_derivability`).
-   For a nonempty type of values, schematic freedom over a class is freedom on its union
-   (`schematicallyFree_iff_freeOf_sUnion`).  It can hold although a member of the class makes the attribution derivable
-   (`coupled_schematically_free`).
-3. The joint image of two attributions on the pairs that satisfy a law is the law (`joint_eq_law`), and every question
-   that reads only the two attributions has the same field on the family as on their joint image (`joint_represents`).
-   The joint image does not determine direct adjacency (`jointImage_direct_eq_mediated` in `DerivationLimits.lean`).
+2. Restricting a family keeps derivability (`resolves_antitone`) and can create it, as in
+   that example.  For a nonempty type of values, schematic freedom over a class is freedom on its union
+   (`schematicallyFree_iff_freeOf_sUnion`).
+3. The joint image of two attributions does not determine direct adjacency (`jointImage_direct_eq_mediated` in
+   `DerivationLimits.lean`).
 4. For identity among three handles, two label vectors can give the same identification (`labels_not_faithful`), and a
    merge of classes need not be an update of one pair flag (`merge_not_single_flag`).
 -/
@@ -61,9 +59,6 @@ theorem freeOf_iff_not_resolves {Γ : Set M} {k : M → K} {l : M → L} :
 
 theorem resolves_antitone {Γ Γ' : Set M} (h : Γ' ⊆ Γ) {k : M → K} {l : M → L} :
     Resolves Γ l k → Resolves Γ' l k := fun hr m hm m' hm' e => hr m (h hm) m' (h hm') e
-
-theorem freeOf_mono {Γ Γ' : Set M} (h : Γ ⊆ Γ') {k : M → K} {l : M → L} :
-    FreeOf Γ k l → FreeOf Γ' k l := fun ⟨m, hm, m', hm', e, hne⟩ => ⟨m, h hm, m', h hm', e, hne⟩
 
 /-- `k` is derivable from `l` **where** `w` holds. -/
 def DerivableWhere (Γ : Set M) (w : M → Prop) (k : M → K) (l : M → L) : Prop := Resolves (restrict Γ w) l k
@@ -105,19 +100,6 @@ theorem mutually_free_of_combinable {Γ : Set M} {k : M → K} {l : M → L} (h 
     (hk : Field.Underdetermined Γ k) (hl : Field.Underdetermined Γ l) : FreeOf Γ k l ∧ FreeOf Γ l k :=
   ⟨free_of_combinable h hk, free_of_combinable (freelyCombinable_symm h) hl⟩
 
-theorem joint_eq_law (law : K → L → Prop) :
-    jointImage {p : K × L | law p.1 p.2} Prod.fst Prod.snd = {p | law p.1 p.2} := by
-  ext ⟨a, b⟩
-  constructor
-  · rintro ⟨⟨a', b'⟩, hm, e⟩
-    simp only [Prod.mk.injEq] at e
-    rw [← e.1, ← e.2]; exact hm
-  · intro h; exact ⟨(a, b), h, rfl⟩
-
-theorem joint_represents (Γ : Set M) (k : M → K) (l : M → L) {A : Type} (q : K × L → A) :
-    Field Γ (fun m => q (k m, l m)) = Field (jointImage Γ k l) q :=
-  Field.comp Γ (fun m => (k m, l m)) q
-
 end Combination
 
 /-! ## Designation and existence
@@ -154,16 +136,10 @@ theorem existence_derivable_where_denotes :
 
 end Coupled
 
-/-! ## Freedom on restrictions and over a class of families -/
+/-! ## Freedom over a class of families -/
 
 section Schematic
 variable {M K L : Type}
-
-theorem evidence_creates_derivability :
-    ¬ Resolves denotesImpliesExists Prod.snd Prod.fst ∧
-      Resolves (restrict denotesImpliesExists fun p => p.1 = true) Prod.snd Prod.fst := by
-  refine ⟨(freeOf_iff_not_resolves).1 designation_existence_coupled.1,
-    fun m hm m' hm' _ => hm.2.trans hm'.2.symm⟩
 
 /-- No single function reads `k` off `l` on every family of the class. -/
 def SchematicallyFree (𝒞 : Set (Set M)) (k : M → K) (l : M → L) : Prop :=
@@ -180,19 +156,6 @@ theorem schematicallyFree_iff_freeOf_sUnion [Nonempty K] (𝒞 : Set (Set M)) (k
     by_contra hn
     have hall : ∀ Γ ∈ 𝒞, SuffOn Γ k l f := fun Γ hΓ => by_contra fun hs => hn ⟨Γ, hΓ, hs⟩
     exact h ⟨f, fun m ⟨Γ, hΓ, hm⟩ => hall Γ hΓ m hm⟩
-
-theorem schematicallyFree_of_member [Nonempty K] {𝒞 : Set (Set M)} {Γ : Set M} (hΓ : Γ ∈ 𝒞) {k : M → K}
-    {l : M → L} (h : FreeOf Γ k l) : SchematicallyFree 𝒞 k l :=
-  (schematicallyFree_iff_freeOf_sUnion 𝒞 k l).2 (freeOf_mono (Set.subset_sUnion_of_mem hΓ) h)
-
-theorem coupled_schematically_free :
-    SchematicallyFree {Γ | ∃ e : DE → Prop, Γ = restrict denotesImpliesExists e} Prod.fst Prod.snd ∧
-      ∃ Γ ∈ {Γ | ∃ e : DE → Prop, Γ = restrict denotesImpliesExists e}, Resolves Γ Prod.snd Prod.fst := by
-  have hmem : denotesImpliesExists ∈ {Γ | ∃ e : DE → Prop, Γ = restrict denotesImpliesExists e} :=
-    ⟨fun _ => True, by ext m; exact ⟨fun h => ⟨h, trivial⟩, fun h => h.1⟩⟩
-  exact ⟨schematicallyFree_of_member hmem designation_existence_coupled.1,
-    restrict denotesImpliesExists (fun p => p.1 = true), ⟨fun p => p.1 = true, rfl⟩,
-    evidence_creates_derivability.2⟩
 
 end Schematic
 

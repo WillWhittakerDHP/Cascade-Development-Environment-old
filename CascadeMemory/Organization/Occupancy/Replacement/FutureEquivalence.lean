@@ -10,11 +10,12 @@ of them.
   agree (`repairs_future_equiv_iff`).  A constituent in no role is invisible (`shelf_invisible_under_repairs`), and
   with trivial conditions so is the occupancy (`repairs_needs_nontrivial`).
 * Role-addressed repairs, with nontrivial conditions: the role states agree, and the same roles share an occupant
-  (`roleRepairs_future_equiv_iff`).  With one role the role states suffice (`one_role_roleRepairs_iff`).
+  (`roleRepairs_future_equiv_iff`).  With one role the role states suffice (`one_role_roleRepairs_iff`),
+  so role repairs do not tell a repaired pump from a replaced one (`Pump.roleRepairs_never_distinguish`).
 * Installations, with a role: the conditions and the role states agree (`installs_future_equiv_iff`).  The occupancies
   can differ (`Examples.InstallOnly.not_equal_but_equiv`), but not if the conditions of the constituents are pairwise
-  different (`install_future_equiv_eq_of_injective`).  Without a role all configurations are equivalent
-  (`install_no_role_trivial`).
+  different (`install_future_equiv_eq_of_injective`).  Without a role all configurations are equivalent,
+  also for installations together with constituent repairs (`repairInstall_needs_role`).
 * Installations together with constituent repairs (`repairInstall_future_equiv_iff`) or with role-addressed repairs
   (`roleInstall_future_equiv_iff`), with a role and nontrivial conditions: the configurations are equal.  For
   constituent repairs one operation is enough (`one_step_separates`); a role (`repairInstall_needs_role`) and
@@ -108,13 +109,6 @@ theorem repairs_future_equiv_iff [DecidableEq K] [Nontrivial V] (σ σ' : Config
     have := h0 r; rw [← ho] at this; exact this
   · rintro ⟨ho, hc⟩ w
     exact shelf_invisible_under_repairs σ σ' ho hc w
-
-theorem repairs_distinguish_occupancy [DecidableEq K] [Nontrivial V] (σ σ' : Config R K V)
-    (h : σ.occ ≠ σ'.occ) :
-    ∃ w : List (K × V), roleState (runRepairs σ w) ≠ roleState (runRepairs σ' w) := by
-  by_contra hc
-  simp only [not_exists, not_not] at hc
-  exact h ((repairs_future_equiv_iff σ σ').mp hc).1
 
 /-! ### Role-addressed repairs alone -/
 
@@ -299,10 +293,6 @@ theorem not_equal_but_equiv :
 
 end Examples.InstallOnly
 
-theorem roleState_runInstalls [DecidableEq R] (σ : Config R K V) (w : List (R × K)) (r : R) :
-    (∃ k, (runInstalls σ w).occ r = k ∧ roleState (runInstalls σ w) r = σ.cond k) := by
-  exact ⟨_, rfl, by simp [roleState, runInstalls_cond]⟩
-
 theorem installs_future_equiv_iff [DecidableEq R] [Nonempty R] (σ σ' : Config R K V) :
     (∀ w : List (R × K), roleState (runInstalls σ w) = roleState (runInstalls σ' w)) ↔
       σ.cond = σ'.cond ∧ roleState σ = roleState σ' := by
@@ -346,9 +336,6 @@ theorem roleState_install [DecidableEq R] (r : R) (k : K) (σ : Config R K V) (r
     roleState (install r k σ) r' = if r' = r then σ.cond k else roleState σ r' := by
   simp only [roleState, install, Function.comp_apply, Function.update_apply]
   split_ifs <;> rfl
-
-theorem install_no_role_trivial (σ σ' : Config Empty K V) (w : List (Empty × K)) :
-    roleState (runInstalls σ w) = roleState (runInstalls σ' w) := funext (fun r => r.elim)
 
 theorem install_future_equiv_eq_of_injective [DecidableEq R] (r₀ : R) (σ σ' : Config R K V)
     (hinj : Function.Injective σ.cond)

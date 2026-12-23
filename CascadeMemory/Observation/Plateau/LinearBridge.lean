@@ -11,7 +11,6 @@ open Cascade.Observation.Recovery (unobSub histMap)
 * `shiftEnd k`: the left shift with zero fill as a `Module.End ℚ (State k)`, with `pow_apply`:
   `(shiftEnd k ^ n) x = (shift k)^[n] x`; `obsMap k`: the first coordinate as a linear map.
 * `hist_eq_reading`: the `t`-th entry of the history of `x` is `reading k t x`.
-* `hist_zero_eq_lastBasis`: `0` and `e_k` have the same first `k` readings.
 * `obs_pow_lastBasis_ne`: `C ((A ^ k) e_k) ≠ 0`.
 * `lastBasis_unob`: `e_k` lies in `unobSub A C k` and not in `unobSub A C (k+1)`, for every `k`; at `k = 0` the
   first is the whole space.
@@ -37,27 +36,17 @@ def shiftEnd (k : ℕ) : Module.End ℚ (State k) where
 /-- The first-coordinate reading, as a linear map. -/
 def obsMap (k : ℕ) : State k →ₗ[ℚ] ℚ := LinearMap.proj 0
 
-theorem shiftEnd_apply (k : ℕ) (x : State k) : shiftEnd k x = shift k x := rfl
-
-theorem obsMap_apply (k : ℕ) (x : State k) : obsMap k x = obs k x := rfl
-
 theorem pow_apply (k n : ℕ) (x : State k) : (shiftEnd k ^ n) x = (shift k)^[n] x := by
   rw [Module.End.coe_pow]
   rfl
 
 theorem hist_eq_reading (k N : ℕ) (x : State k) (t : Fin N) :
     histMap (shiftEnd k) (obsMap k) N x t = reading k t x := by
-  simp [histMap, pow_apply, obsMap_apply, reading]
+  simp [histMap, pow_apply, obsMap, obs, reading]
 
 theorem obs_pow_eq_reading (k n : ℕ) (x : State k) :
     obsMap k ((shiftEnd k ^ n) x) = reading k n x := by
   rw [pow_apply]; rfl
-
-theorem hist_zero_eq_lastBasis (k : ℕ) :
-    histMap (shiftEnd k) (obsMap k) k 0 = histMap (shiftEnd k) (obsMap k) k (lastBasis k) := by
-  funext t
-  rw [hist_eq_reading, hist_eq_reading]
-  exact (plateau_then_split k).1 t t.isLt
 
 theorem obs_pow_lastBasis_ne (k : ℕ) : obsMap k ((shiftEnd k ^ k) (lastBasis k)) ≠ 0 := by
   rw [obs_pow_eq_reading]

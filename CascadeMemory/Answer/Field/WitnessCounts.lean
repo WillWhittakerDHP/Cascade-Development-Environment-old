@@ -1,4 +1,4 @@
-import CascadeMemory.Answer.Field.Realization2
+import CascadeMemory.Answer.Field.Realization
 
 /-!
 # How many witnesses a field needs
@@ -9,9 +9,6 @@ least number of witnesses reading out `a`, over all realizations, is the number 
 (`isLeast_witnesses`).  An answer read by only finitely many witnesses is allowed at a maximal supplier set
 (`exists_maximal_of_finite`), so a field with no maximal set, such as the one that answers at the finite sets of
 suppliers, needs infinitely many witnesses (`finField_witnesses_infinite`).
-
-`pumpField_eq_field` realizes `pumpField` with three candidates for the backup pump: `0` is allowed by the first
-supplier only, `1` by the second only, and `2`, the one that passed, by both.
 -/
 
 set_option autoImplicit false
@@ -64,14 +61,5 @@ theorem finField_witnesses_infinite {E : Type} {base : Set E} {q : E → Unit} {
   have ⟨T, _, hT⟩ := exists_maximal_of_finite hR (hfin.subset fun _ h => h.1)
     (show () ∈ finField ∅ from Set.finite_empty)
   finField_no_maximal T hT
-
-theorem pumpField_eq_field (S : Set Src) :
-    Answer.Field (Support.fam Set.univ (fun s (m : Fin 3) => m = 2 ∨ m = Src.casesOn s 0 1) S) (· = 2 : Fin 3 → Bool)
-      = pumpField S := by
-  have all (r : Src → Prop) : (∀ s, r s) ↔ r .sA ∧ r .sB := 
-    ⟨fun h => ⟨h _, h _⟩, fun h s => by cases s; exacts [h.1, h.2]⟩
-  ext b
-  by_cases hA : Src.sA ∈ S <;> by_cases hB : Src.sB ∈ S <;> cases b <;>
-    simp [Answer.Field, Support.fam, pumpField, hA, hB, Fin.exists_fin_succ, all]
 
 end Cascade.Answer.Field.Realization

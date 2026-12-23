@@ -40,11 +40,6 @@ def Necessary (Γ : Set (U ≃ V)) (a : U) (b : V) : Prop := Γ.Nonempty ∧ ∀
 theorem Necessary.possible {Γ : Set (U ≃ V)} {a : U} {b : V} (h : Necessary Γ a b) : Possible Γ a b :=
   let ⟨⟨e, he⟩, hall⟩ := h; ⟨e, he, hall e he⟩
 
-theorem empty_family (a : U) (b : V) :
-    ¬ Possible (∅ : Set (U ≃ V)) a b ∧ ¬ Necessary (∅ : Set (U ≃ V)) a b ∧
-      ∀ e ∈ (∅ : Set (U ≃ V)), e a = b :=
-  ⟨fun ⟨_, h, _⟩ => h, fun ⟨⟨_, h⟩, _⟩ => h, fun _ h => absurd h (Set.notMem_empty _)⟩
-
 theorem Possible.allowed {Γ : Set (U ≃ V)} (hΓ : Γ ⊆ Allowed R U V) {a : U} {b : V}
     (h : Possible Γ a b) : R a.1 b.1 :=
   let ⟨e, he, hab⟩ := h; hab ▸ hΓ he a

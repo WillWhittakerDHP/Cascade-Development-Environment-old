@@ -11,20 +11,18 @@ import Mathlib.Tactic.FinCases
 
 * **A degree of freedom beyond the organization.**  `Reference.Kinds.DegreesOfFreedom.FreeOf Γ q org`: two admissible
   presents with the same organization answer `q` differently.  Equivalently `q` is underdetermined on some
-  organizational fibre (`freeBeyond_iff_fibre`).  There is none when the organization is injective on the family
-  (`not_freeBeyond_of_injOn`).  The organization together with the answer suffices for `q` (`pair_suff_self`), and any
-  variable that suffices together with the organization determines the answer on each fibre (`refines_of_pair_suff`).
+  organizational fibre (`freeBeyond_iff_fibre`), and equivalently, on some fibre two values of `q` can be observed whose
+  admitted families are nonempty and disjoint (`freeBeyond_iff_two_observations`).  There is none when the organization
+  is injective on the family (`not_freeBeyond_of_injOn`).  Any variable that suffices for `q` together with the
+  organization determines the answer on each fibre (`refines_of_pair_suff`).
 * **An operable link.**  A present is a fixed arrangement with a mode (`Present`), and `effective` is its relation in
   effect.  Questions about what is connected factor through `effective` (`route_question_factors`), what is equipped
   does not (`equipped_not_recoverable`), and one arrangement can have different routes (`same_org_different_route`,
   `valve_freeBeyond`).
-* **Bearers and states.**  A family with the pairs (A, wet) and (B, dry) has every bearer and every state and neither
-  crossed pair (`bearer_state_not_product`).
 * **Ordered observations.**  "Adjacent, then connected" leaves open whether the link changed
   (`ordered_records_do_not_give_change`); it is settled once the first record excludes connection
   (`change_of_exclusion`).
-* **A total and its parts.**  A total can leave a part open (`aggregate_leaves_parts_open`), determine it under a
-  further law (`aggregate_with_law_determines`), or have no realization (`aggregate_unrealized`).
+* **A total and its parts.**  A total can leave a part open (`aggregate_leaves_parts_open`).
 * **Occurrences without order.**  Two step sequences have isomorphic occurrence structures over their endpoints
   (`IsoOver`) and different first steps (`Examples.Furnace.same_occurrences_different_order`).
 -/
@@ -50,11 +48,20 @@ theorem freeBeyond_iff_fibre {Γ : Set M} {org : M → Org} {q : M → A} :
   ⟨fun ⟨m, hm, m', hm', e, hne⟩ => ⟨org m, m, ⟨hm, rfl⟩, m', ⟨hm', e.symm⟩, hne⟩,
     fun ⟨_, m, hm, m', hm', hne⟩ => ⟨m, hm.1, m', hm'.1, hm.2.trans hm'.2.symm, hne⟩⟩
 
+theorem freeBeyond_iff_two_observations {Γ : Set M} {org : M → Org} {q : M → A} :
+    FreeOf Γ q org ↔ ∃ o a a',
+      let admits := fun v => restrict (restrict Γ fun m => org m = o) fun m => q m = v
+      (admits a).Nonempty ∧ (admits a').Nonempty ∧ Disjoint (admits a) (admits a') := by
+  constructor
+  · rintro ⟨m, hm, m', hm', e, hne⟩
+    exact ⟨org m, q m, q m', ⟨m, ⟨hm, rfl⟩, rfl⟩, ⟨m', ⟨hm', e.symm⟩, rfl⟩,
+      Set.disjoint_left.2 fun _ h h' => hne (h.2.symm.trans h'.2)⟩
+  · rintro ⟨o, a, a', ⟨m, hm, h⟩, ⟨m', hm', h'⟩, hd⟩
+    exact ⟨m, hm.1, m', hm'.1, hm.2.trans hm'.2.symm, fun e =>
+      Set.disjoint_left.1 hd ⟨hm, h⟩ ⟨hm, e.trans h'⟩⟩
+
 theorem not_freeBeyond_of_injOn {Γ : Set M} {org : M → Org} (hinj : ∀ m ∈ Γ, ∀ m' ∈ Γ, org m = org m' → m = m')
     (q : M → A) : ¬ FreeOf Γ q org := fun ⟨m, hm, m', hm', e, hne⟩ => hne (congrArg q (hinj m hm m' hm' e))
-
-theorem pair_suff_self (Γ : Set M) (org : M → Org) (q : M → A) :
-    SuffOn Γ q (fun m => (org m, q m)) Prod.snd := fun _ _ => rfl
 
 theorem refines_of_pair_suff {S : Type} {Γ : Set M} {org : M → Org} {q : M → A} (s : M → S) (q' : Org × S → A)
     (h : SuffOn Γ q (fun m => (org m, s m)) q') {m m' : M} (hm : m ∈ Γ) (hm' : m' ∈ Γ) (eo : org m = org m')
@@ -116,38 +123,6 @@ theorem equipped_not_recoverable :
 
 end Operable
 
-/-! ## Bearers and states -/
-
-/-- Two bearers. -/
-inductive Bearer | A | B
-  deriving DecidableEq
-
-/-- Two states. -/
-inductive Wet | wet | dry
-  deriving DecidableEq
-
-/-- The family with the pairs (A, wet) and (B, dry). -/
-def supported : Set (Bearer × Wet) := {(Bearer.A, Wet.wet), (Bearer.B, Wet.dry)}
-
-theorem bearer_state_not_product :
-    Field supported Prod.fst = Set.univ ∧ Field supported Prod.snd = Set.univ ∧
-      (Bearer.A, Wet.dry) ∉ Field supported id ∧ (Bearer.B, Wet.wet) ∉ Field supported id := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · ext b
-    simp only [Set.mem_univ, iff_true]
-    cases b
-    · exact ⟨(Bearer.A, Wet.wet), Or.inl rfl, rfl⟩
-    · exact ⟨(Bearer.B, Wet.dry), Or.inr rfl, rfl⟩
-  · ext w
-    simp only [Set.mem_univ, iff_true]
-    cases w
-    · exact ⟨(Bearer.A, Wet.wet), Or.inl rfl, rfl⟩
-    · exact ⟨(Bearer.B, Wet.dry), Or.inr rfl, rfl⟩
-  · rintro ⟨p, hp, e⟩
-    rcases hp with rfl | rfl <;> cases e
-  · rintro ⟨p, hp, e⟩
-    rcases hp with rfl | rfl <;> cases e
-
 /-! ## Ordered observations -/
 
 /-- Two stages of one operable link: whether it is exercised at the earlier and at the later observation. -/
@@ -193,21 +168,6 @@ theorem aggregate_leaves_parts_open :
   · exact ⟨(0, 2), ⟨trivial, rfl⟩, rfl⟩
   · exact ⟨(1, 1), ⟨trivial, rfl⟩, rfl⟩
   · exact ⟨(2, 0), ⟨trivial, rfl⟩, rfl⟩
-
-theorem aggregate_with_law_determines :
-    Field (restrict (restrict (Set.univ : Set TwoLegs) fun p => aggregate p = 2) fun p => p.1 = p.2) Prod.fst =
-      {1} := by
-  refine Field.determined_iff.1 ⟨⟨(1, 1), ⟨trivial, rfl⟩, rfl⟩, ?_⟩
-  rintro ⟨a, b⟩ ⟨⟨-, hagg⟩, heq⟩
-  have heq' : a = b := heq
-  subst heq'
-  revert hagg
-  fin_cases a <;> simp [aggregate]
-
-theorem aggregate_unrealized : restrict (Set.univ : Set TwoLegs) (fun p => aggregate p = 5) = ∅ := by
-  ext ⟨a, b⟩
-  simp only [restrict, Set.mem_ofPred_eq, Set.mem_univ, true_and, Set.mem_empty_iff_false, iff_false]
-  fin_cases a <;> fin_cases b <;> simp [aggregate]
 
 /-! ## Occurrences without order -/
 

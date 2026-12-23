@@ -3,17 +3,19 @@ import CascadeMemory.Support.Relevance.QuestionRelevance
 /-!
 # Measuring by difference
 
-Situations `(b₁, b₂, m)` in an abelian group, as in `Examples.Differential`: the control shows `b₁`, the sample
-shows `b₂ + m`, and the question is `m`.  With `m` free, the control completes the sample iff the sample's background
+Situations `(b₁, b₂, m)` in an abelian group: the control shows `b₁`, the sample shows `b₂ + m`, and the
+question is `m`.  With `m` free, the control completes the sample iff the sample's background
 is a function of the control's (`completes_iff`); a shared background is one case, a known offset another.  With a
 shared background every pair of readings occurs and the answer is their difference (`shared_readings`), and
-neither narrows the answer alone (`difference_silent`).  For a nontrivial group both readings are essential
-(`difference_flip`), and with independent backgrounds not even the two together determine the answer
-(`independent_fails`).
+neither narrows the answer alone (`difference_silent`; for the control on the situations, `control_silent`).  For a
+nontrivial group both readings are essential (`difference_flip`), and with independent backgrounds not even the two
+together determine the answer (`independent_fails`).  So the need for the control depends on the family: restricting to
+a shared background makes it needed, and fixing that background at a known value makes it unneeded (`need_changes`).
 
-The records of the shared family are those of all situations.  Added to them, a reading of `b₂` refutes a
-shared background wherever it fails, though by itself that reading too has the same image on both families
-(`background_refutes`).  So does a sample known to have the value `k` (`known_sample_refutes`), for that sample.
+The records of the shared family are those of all situations (`image_readings`), so no test on them alone tells the
+two families apart.  Added to them, a reading of `b₂` refutes a shared background wherever it fails, though by itself
+that reading too has the same image on both families (`background_refutes`).  So does a sample known to have the value
+`k` (`known_sample_refutes`), for that sample.
 -/
 
 set_option autoImplicit false
@@ -52,6 +54,27 @@ theorem shared_readings (r : G × G) (m : G) : (∃ p ∈ shared G, readings p =
     simp [readings]
   · rintro rfl
     exact ⟨(r.1, r.1, r.2 - r.1), rfl, by simp [readings], rfl⟩
+
+theorem image_readings : readings '' shared G = readings '' Set.univ :=
+  (Set.image_mono (Set.subset_univ _)).antisymm fun r _ =>
+    let ⟨p, hp, h, _⟩ := (shared_readings r _).2 rfl
+    ⟨p, hp, h⟩
+
+omit [AddCommGroup G] in
+theorem control_silent (c : G) :
+    Cascade.Answer.Field (Cascade.Family.restrict (shared G) (·.1 = c)) (·.2.2) = Set.univ :=
+  Set.eq_univ_of_forall fun m => ⟨(c, c, m), ⟨rfl, rfl⟩, rfl⟩
+
+theorem need_changes [Nontrivial G] (k : G) :
+    ¬ Resolves Set.univ (readings (G := G)) (·.2.2) ∧
+      (Resolves (shared G) readings (·.2.2) ∧ ¬ Resolves (shared G) (fun p => p.2.1 + p.2.2) (·.2.2)) ∧
+      Resolves {p ∈ shared G | p.2.1 = k} (fun p => p.2.1 + p.2.2) (·.2.2) := by
+  refine ⟨independent_fails, ⟨(completes_iff {b | b.1 = b.2}).2 fun _ _ _ h h' => h.symm.trans h', fun h => ?_⟩, ?_⟩
+  · obtain ⟨a, ha⟩ := exists_ne (0 : G)
+    exact ha (h (0, 0, a) rfl (a, a, 0) rfl (by simp))
+  · rintro ⟨a, b, m⟩ ⟨-, rfl⟩ ⟨a', b', m'⟩ ⟨-, hb⟩ hs
+    obtain rfl : b' = b := hb
+    exact add_left_cancel hs
 
 theorem difference_flip [Nontrivial G] (i : Fin 2) : Flip Set.univ (fun x : Fin 2 → G => x 1 - x 0) i := by
   obtain ⟨a, ha⟩ := exists_ne (0 : G)

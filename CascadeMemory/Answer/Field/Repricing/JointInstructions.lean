@@ -5,7 +5,9 @@ import CascadeMemory.Answer.Field.Repricing.Overwrites
 
 Each instruction writes a whole block of reports, by prices each report is allowed to take.  The blocks may overlap.
 Two price lists show the same field after every sequence of instructions exactly when their fields agree now and after
-every single writing, by allowed prices, of a union of finitely many blocks (`joint_seq_iff`).  With one report to a
+every single writing, by allowed prices, of a union of finitely many blocks (`joint_seq_iff`).  With finitely
+many reports, and all blocks and prices allowed, the condition is that the prices of each report are interchangeable
+(`seq_iff`).  With one report to a
 block and price 0 alone, the condition is agreement of the fields as functions of the withdrawn sets that contain what
 is already withdrawn (`withdrawals_iff`).  With finitely many reports and explanations this function takes finitely many
 values, whatever the prices (`finite_withdrawal_records`).  `pullBack` carries the comparison of costs back through a
@@ -56,6 +58,15 @@ theorem joint_seq_iff (P : Repricing.Field ι E α) (B : Set (Finset ι)) (V : �
           exacts [hv i, hs.2 i]
     rcases this with rfl | ⟨C, hC, v, hv, hr⟩
     exacts [h0, by rw [hr, hr]; exact h C hC v hv]
+
+theorem seq_iff [Fintype ι] (P : Repricing.Field ι E α) (w w' : ι → ℕ∞) :
+    (∀ l : List (Finset ι × (ι → ℕ∞)), P.F (run l w) = P.F (run l w')) ↔ ∀ i, P.Equiv i (w i) (w' i) := by
+  rw [← P.overwrite_all_iff]
+  have h := joint_seq_iff P Set.univ (fun _ => Set.univ) w w'
+  simp only [Set.mem_univ, implies_true, and_true, true_implies, Set.subset_univ] at h
+  rw [h]
+  exact ⟨fun ⟨_, h⟩ S v => by have := h {S} v; rwa [Finset.sup_singleton] at this,
+    fun h => ⟨by simpa using h ∅ w, fun _ v => h _ v⟩⟩
 
 theorem withdraw_update (T : Finset ι) (j : ι) (w : ι → ℕ∞) :
     T.piecewise (0 : ι → ℕ∞) (update w j 0) = (insert j T).piecewise (0 : ι → ℕ∞) w := by

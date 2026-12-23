@@ -1,18 +1,44 @@
-import CascadeMemory.Answer.Scope.Converse.Examples.SuppliedStateBudget
+import Cascade.Answer.SuppliedScope
 
 /-!
 # Only the state budget can leave an answered supplied question unanalysed
 
 If a supplied question is answered under a policy, then the question with any of its premises kept is
 answered under it or refused at the policy's state budget: keeping premises preserves validity and never
-increases the relevant open entries.  So a `notAnalysed` scope or a `notRun` single removal of a supplied
-question carries only that refusal (`supplied_scope_notAnalysed`, `supplied_ablation_notRun`).
+increases the relevant open entries (`openCount_keep_le`).  So a `notAnalysed` scope or a `notRun` single removal of
+a supplied question carries only that refusal (`supplied_scope_notAnalysed`, `supplied_ablation_notRun`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Answer.Scope.Converse
 open Cascade Cascade.Reference Cascade.Supplied Cascade.Answer
+
+theorem relevantOpen_keep_le (V : AtomInterval) (I : InputA) (q : Question) (K : ℕ → Bool) :
+    (V.relevantOpen (keepInputPremises I K) q).length ≤ (V.relevantOpen I q).length := by
+  unfold AtomInterval.relevantOpen
+  apply List.Nodup.length_le_of_subset (List.nodup_dedup _)
+  intro e he
+  rw [List.mem_dedup, List.mem_filter] at he ⊢
+  refine ⟨he.1, ?_⟩
+  have h2 := he.2
+  simp only [Bool.and_eq_true, List.contains_iff_mem] at h2 ⊢
+  refine ⟨?_, h2.2⟩
+  have h1 := h2.1
+  unfold relevantKeys at h1 ⊢
+  simp only [keepInputPremises, List.mem_append, List.mem_flatMap] at h1 ⊢
+  rcases h1 with ((h | h) | ⟨c, hc, hk⟩) | h
+  · exact Or.inl (Or.inl (Or.inl h))
+  · exact Or.inl (Or.inl (Or.inr h))
+  · exact Or.inl (Or.inr ⟨c, keepFrom_sublist 0 _ hc, hk⟩)
+  · exact Or.inr h
+
+theorem openCount_keep_le (a : SuppliedAsk) (K : ℕ → Bool) :
+    (suppliedCatalogue.keep a K).openCount ≤ a.openCount := by
+  rcases a with ⟨I, F, q⟩
+  cases F with
+  | interval V => exact relevantOpen_keep_le V I q K
+  | _ => exact Nat.le_refl _
 
 theorem runPolar_exhausted {I : InputA} {D : Decider} {q : Question} {b k i : ℕ}
     (h : (runPolar I D q (some b)).1 = .exhausted k i) : k = b := by
@@ -111,7 +137,7 @@ theorem supplied_keep_answered_or_budget {p : SuppliedPolicy} {a : SuppliedAsk} 
     | none => rfl
     | some d => have := Setting.askWith_invalid (S := Setting.supplied) (p := p) hv; rw [h] at this; cases this
   refine supplied_answered_or_budget p (validateSupplied_keep K hv)
-    ((Examples.SuppliedStateBudget.openCount_keep_le a K).trans ?_)
+    ((openCount_keep_le a K).trans ?_)
   obtain ⟨rt, hm, -, -, he⟩ := Setting.askWith_inherits h
   obtain rfl := List.mem_singleton.1 hm
   obtain ⟨h1, h2, h3⟩ := (validateSupplied_eq_none_iff a).1 hv

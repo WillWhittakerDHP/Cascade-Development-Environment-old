@@ -7,10 +7,16 @@ A type `H` of histories, a cost `f : H → ℕ`, the minimisers `best f` and the
 `ans π f = π '' best f`. A continuation is a further cost `g : H → ℕ` added to `f`; it is a function of the history
 alone.
 
+* `ans_eq_of_comparisons`: costs that compare every two histories with different answers alike give the same answers.
+* `ans_class_iff`: for two families of costs, if any two histories can be isolated by raising all others as high as
+  wished, the answers agree throughout iff these comparisons do.  If the others can be raised only up to caps `t` and
+  `t'`, a comparison matters only where no cap hides it (`ans_capped_iff`).
+* `ans_agree_iff`: the answers agree under every continuation iff the two costs differ by the same amount at any two
+  histories with different answers.
 * `best_persist_iff`: for nonempty `H`, the minimiser sets agree under every continuation iff the costs differ by an
   integer constant.
-* `ans_persist_iff`: the same for answer sets, provided every history has a history with a
-  different answer (`Sep π`); `sep_needed` shows that this cannot be dropped.
+* `ans_persist_iff`: the same for answer sets, provided every history has a history with a different answer (`Sep π`);
+  `sep_needed` shows that this cannot be dropped.
 * `oneShot_best_not_const`, `oneShot_ans_not_best`: equal minimisers without a constant difference of the costs, and
   equal answers with different minimisers.
 -/
@@ -34,66 +40,6 @@ def Sep (π : H → α) : Prop := ∀ h, ∃ k, π k ≠ π h
 /-- The costs differ by an integer constant. -/
 def ShiftEq (f f' : H → ℕ) : Prop := ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c
 
-open Classical in
-/-- Tie penalty: makes `h` and `k` tie for `f + tie`, everything else strictly worse than both
-for `f + tie` and for `f' + tie`. -/
-noncomputable def tie (f f' : H → ℕ) (h k : H) : H → ℕ := fun j =>
-  if j = h then f k else if j = k then f h else f h + f k + f' h + f' k + 1
-
-section tie
-variable (f f' : H → ℕ) {h k : H} (hne : h ≠ k)
-include hne
-
-omit hne in
-lemma tie_h : tie f f' h k h = f k := by simp [tie]
-lemma tie_k : tie f f' h k k = f h := by simp [tie, hne.symm]
-omit hne in
-lemma tie_o {j : H} (hj : j ≠ h) (hj' : j ≠ k) :
-    tie f f' h k j = f h + f k + f' h + f' k + 1 := by simp [tie, hj, hj']
-
-lemma tie_best_h : h ∈ best (f + tie f f' h k) := by
-  intro j
-  simp only [Pi.add_apply, tie_h f f' (h := h) (k := k)]
-  by_cases hj : j = h
-  · subst hj; simp [tie_h f f' (h := j) (k := k)]
-  by_cases hj' : j = k
-  · subst hj'; rw [tie_k f f' hne]; omega
-  · rw [tie_o f f' hj hj']; omega
-
-lemma tie_best_k : k ∈ best (f + tie f f' h k) := by
-  intro j
-  simp only [Pi.add_apply, tie_k f f' hne]
-  by_cases hj : j = h
-  · subst hj; rw [tie_h f f' (h := j) (k := k)]; omega
-  by_cases hj' : j = k
-  · subst hj'; simp [tie_k f f' hne]
-  · rw [tie_o f f' hj hj']; omega
-
-omit hne in
-lemma tie_best'_mem {j : H} (hj : j ∈ best (f' + tie f f' h k)) : j = h ∨ j = k := by
-  by_contra hc
-  push Not at hc
-  have := hj h
-  simp only [Pi.add_apply, tie_h f f' (h := h) (k := k), tie_o f f' hc.1 hc.2] at this
-  omega
-
-omit hne in
-lemma tie_best_mem {j : H} (hj : j ∈ best (f + tie f f' h k)) : j = h ∨ j = k := by
-  by_contra hc
-  push Not at hc
-  have := hj h
-  simp only [Pi.add_apply, tie_h f f' (h := h) (k := k), tie_o f f' hc.1 hc.2] at this
-  omega
-
-lemma diff_of_both {hh : h ∈ best (f' + tie f f' h k)} {hk : k ∈ best (f' + tie f f' h k)} :
-    (f h : ℤ) - f' h = f k - f' k := by
-  have a := hh k
-  have b := hk h
-  simp only [Pi.add_apply, tie_h f f' (h := h) (k := k), tie_k f f' hne] at a b
-  omega
-
-end tie
-
 lemma best_eq_of_shift {f f' : H → ℕ} (hc : ShiftEq f f') (g : H → ℕ) :
     best (f + g) = best (f' + g) := by
   obtain ⟨c, hc⟩ := hc
@@ -108,60 +54,122 @@ lemma shiftEq_of_pairwise [Nonempty H] {f f' : H → ℕ}
   obtain ⟨h0⟩ := ‹Nonempty H›
   exact ⟨(f h0 : ℤ) - f' h0, fun h => by have := hp h h0; omega⟩
 
-theorem best_persist_iff [Nonempty H] (f f' : H → ℕ) :
-    (∀ g : H → ℕ, best (f + g) = best (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
-  refine ⟨fun hg => shiftEq_of_pairwise fun h k => ?_, fun hc g => best_eq_of_shift hc g⟩
-  by_cases hne : h = k
-  · subst hne; rfl
-  have e := hg (tie f f' h k)
-  have hh := e ▸ tie_best_h f f' hne
-  have hk := e ▸ tie_best_k f f' hne
-  exact diff_of_both f f' hne (hh := hh) (hk := hk)
+/-! ## Classes of continuations -/
+
+theorem ans_eq_of_comparisons (π : H → α) {f f' : H → ℕ} (h : ∀ h k, π h ≠ π k → (f h ≤ f k ↔ f' h ≤ f' k)) :
+    ans π f = ans π f' := by
+  have key : ∀ {f f' : H → ℕ}, (∀ h k, π h ≠ π k → (f h ≤ f k ↔ f' h ≤ f' k)) → ans π f ⊆ ans π f' := by
+    rintro f f' h _ ⟨x, hx, rfl⟩
+    have : Nonempty H := ⟨x⟩
+    obtain ⟨k, hk⟩ := WellFounded.has_min (measure f').wf Set.univ ⟨x, trivial⟩
+    have hk : ∀ j, f' k ≤ f' j := fun j => not_lt.1 (hk.2 j trivial)
+    by_cases e : π k = π x
+    · exact ⟨k, hk, e⟩
+    · exact ⟨x, fun j => ((h x k (Ne.symm e)).1 (hx k)).trans (hk j), rfl⟩
+  exact (key h).antisymm (key fun a b hab => (h a b hab).symm)
+
+/-- If `h` costs at most `k` in one file, and at most every cap `t`, then in the other file it costs at most `k` too, or
+some history with its answer is capped at or below `k`.  The costs of `h` and `k` are `p`, `q` in the first file
+and `p'`, `q'` in the second. -/
+def Carries (π : H → α) (t t' : H → ℕ∞) (h : H) (p q p' q' : ℕ) : Prop :=
+  p ≤ q → (∀ j, (p : ℕ∞) ≤ t j) → p' ≤ q' ∨ ∃ j, π j = π h ∧ t' j ≤ q'
+
+theorem ans_capped_iff {Y : Type*} (π : H → α) (u u' : Y → H → ℕ) (t t' : H → ℕ∞) (ht : ∀ y j, (u y j : ℕ∞) ≤ t j)
+    (ht' : ∀ y j, (u' y j : ℕ∞) ≤ t' j)
+    (raise : ∀ (y : Y) (h k : H) (n : ℕ), ∃ z, u z h = u y h ∧ u z k = u y k ∧ u' z h = u' y h ∧ u' z k = u' y k ∧
+      ∀ j, j ≠ h → j ≠ k → min (n : ℕ∞) (t j) ≤ u z j ∧ min (n : ℕ∞) (t' j) ≤ u' z j) :
+    (∀ y, ans π (u y) = ans π (u' y)) ↔
+      ∀ y h k, π h ≠ π k → Carries π t t' h (u y h) (u y k) (u' y h) (u' y k) ∧
+        Carries π t' t h (u' y h) (u' y k) (u y h) (u y k) := by
+  have suff : ∀ {f f' : H → ℕ} {t t' : H → ℕ∞}, (∀ j, (f j : ℕ∞) ≤ t j) → (∀ j, (f' j : ℕ∞) ≤ t' j) →
+      (∀ h k, π h ≠ π k → Carries π t t' h (f h) (f k) (f' h) (f' k)) → ans π f ⊆ ans π f' := by
+    rintro f f' t t' ht ht' H' _ ⟨x, hx, rfl⟩
+    have : Nonempty H := ⟨x⟩
+    obtain ⟨k, hk⟩ := WellFounded.has_min (measure f').wf Set.univ ⟨x, trivial⟩
+    have hk : ∀ j, f' k ≤ f' j := fun j => not_lt.1 (hk.2 j trivial)
+    by_cases e : π k = π x
+    · exact ⟨k, hk, e⟩
+    rcases H' x k (Ne.symm e) (hx k) fun j => (Nat.cast_le.2 (hx j)).trans (ht j) with h | ⟨j, ej, hj⟩
+    · exact ⟨x, fun j => h.trans (hk j), rfl⟩
+    · exact ⟨j, fun i => (Nat.cast_le.1 ((ht' j).trans hj)).trans (hk i), ej⟩
+  have nec : ∀ {f f' : H → ℕ} {t t' : H → ℕ∞} {h k : H} {n : ℕ}, f h ≤ n → f' k < n → π h ≠ π k →
+      (∀ j, j ≠ h → j ≠ k → min (n : ℕ∞) (t j) ≤ f j ∧ min (n : ℕ∞) (t' j) ≤ f' j) → ans π f = ans π f' →
+      Carries π t t' h (f h) (f k) (f' h) (f' k) := by
+    intro f f' t t' h k n hn hn' hne hj e hle hcap
+    have hb : h ∈ best f := fun j => by
+      by_cases a : j = h
+      · rw [a]
+      by_cases b : j = k
+      · rwa [b]
+      exact Nat.cast_le.1 ((le_min (Nat.cast_le.2 hn) (hcap j)).trans (hj j a b).1)
+    obtain ⟨x, hx, ex⟩ : π h ∈ ans π f' := e ▸ ⟨h, hb, rfl⟩
+    by_cases a : x = h
+    · exact .inl (a ▸ hx k)
+    by_cases b : x = k
+    · exact absurd (b ▸ ex).symm hne
+    rcases min_le_iff.1 ((hj x a b).2.trans (Nat.cast_le.2 (hx k))) with h | h
+    · exact absurd (Nat.cast_le.1 h) (not_le.2 hn')
+    · exact .inr ⟨x, ex, h⟩
+  refine ⟨fun e y h k hne => ?_, fun e y => (suff (ht y) (ht' y) fun h k hne => (e y h k hne).1).antisymm
+    (suff (ht' y) (ht y) fun h k hne => (e y h k hne).2)⟩
+  obtain ⟨z, h1, h2, h1', h2', hz⟩ := raise y h k (u y h + u y k + u' y h + u' y k + 1)
+  rw [← h1, ← h2, ← h1', ← h2'] at hz ⊢
+  exact ⟨nec (by omega) (by omega) hne hz (e z),
+    nec (by omega) (by omega) hne (fun j a b => (hz j a b).symm) (e z).symm⟩
+
+theorem ans_class_iff {Y : Type*} (π : H → α) (u u' : Y → H → ℕ)
+    (isolate : ∀ (y : Y) (h k : H) (n : ℕ), ∃ z, u z h = u y h ∧ u z k = u y k ∧ u' z h = u' y h ∧ u' z k = u' y k ∧
+      ∀ j, j ≠ h → j ≠ k → n < u z j ∧ n < u' z j) :
+    (∀ y, ans π (u y) = ans π (u' y)) ↔
+      ∀ y h k, π h ≠ π k → (u y h ≤ u y k ↔ u' y h ≤ u' y k) := by
+  rw [ans_capped_iff π u u' ⊤ ⊤ (fun _ _ => le_top) (fun _ _ => le_top) fun y h k n => ?_]
+  · simp [Carries, iff_iff_implies_and_implies]
+  · obtain ⟨z, h1, h2, h3, h4, hz⟩ := isolate y h k n
+    exact ⟨z, h1, h2, h3, h4, fun j a b => ⟨min_le_of_left_le (Nat.cast_le.2 (hz j a b).1.le),
+      min_le_of_left_le (Nat.cast_le.2 (hz j a b).2.le)⟩⟩
+
+/-! ## All continuations -/
+
+theorem ans_agree_iff (π : H → α) (f f' : H → ℕ) :
+    (∀ g : H → ℕ, ans π (f + g) = ans π (f' + g)) ↔ ∀ h k, π h ≠ π k → (f h : ℤ) - f' h = f k - f' k := by
+  classical
+  rw [ans_class_iff π (fun g => f + g) (fun g => f' + g) fun g h k n =>
+    ⟨fun j => if j = h ∨ j = k then g j else n + 1, by simp, by simp, by simp, by simp,
+      fun j a b => by simp [a, b]; omega⟩]
+  refine ⟨fun e h k hne => ?_, fun e g h k hne => ?_⟩
+  · have hkh : k ≠ h := fun a => hne (a ▸ rfl)
+    have a := e (fun j => if j = h then f k else f h) h k hne
+    have b := e (fun j => if j = h then f' k else f' h) h k hne
+    have c := e (fun j => if j = h then f k else f h) k h hne.symm
+    have d := e (fun j => if j = h then f' k else f' h) k h hne.symm
+    simp [hkh] at a b c d
+    omega
+  · have := e h k hne
+    simp only [Pi.add_apply]; omega
 
 theorem ans_persist_iff [Nonempty H] (π : H → α) (hs : Sep π) (f f' : H → ℕ) :
     (∀ g : H → ℕ, ans π (f + g) = ans π (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
-  constructor
-  · intro hg
-    -- different answers: the tie test
-    have key : ∀ h k, π h ≠ π k → (f h : ℤ) - f' h = f k - f' k := by
-      intro h k hπ
-      have hne : h ≠ k := fun e => hπ (e ▸ rfl)
-      have e := hg (tie f f' h k)
-      have get : ∀ x, x = h ∨ x = k → x ∈ best (f + tie f f' h k) →
-          x ∈ best (f' + tie f f' h k) := by
-        intro x hx hxb
-        have : π x ∈ ans π (f' + tie f f' h k) := e ▸ mem_image_of_mem π hxb
-        obtain ⟨y, hy, hyx⟩ := this
-        rcases tie_best'_mem f f' hy with rfl | rfl <;>
-          rcases hx with rfl | rfl
-        · exact hy
-        · exact absurd hyx hπ
-        · exact absurd hyx.symm hπ
-        · exact hy
-      exact diff_of_both f f' hne (hh := get h (Or.inl rfl) (tie_best_h f f' hne))
-        (hk := get k (Or.inr rfl) (tie_best_k f f' hne))
-    refine shiftEq_of_pairwise fun h h' => ?_
-    by_cases hπ : π h = π h'
-    · obtain ⟨k, hk⟩ := hs h
-      have a := key h k (Ne.symm hk)
-      have b := key h' k (hπ ▸ Ne.symm hk)
-      omega
-    · exact key h h' hπ
-  · intro hc g
-    rw [ans, ans, best_eq_of_shift hc g]
+  rw [ans_agree_iff]
+  refine ⟨fun e => shiftEq_of_pairwise fun h k => ?_, fun ⟨c, hc⟩ h k _ => by rw [hc, hc]; ring⟩
+  by_cases hπ : π h = π k
+  · obtain ⟨j, hj⟩ := hs h
+    exact (e h j hj.symm).trans (e k j (hπ ▸ hj.symm)).symm
+  · exact e h k hπ
 
-lemma best_nonempty [Fintype H] [Nonempty H] (f : H → ℕ) : (best f).Nonempty := by
-  obtain ⟨h, -, hh⟩ := Finset.exists_min_image Finset.univ f Finset.univ_nonempty
-  exact ⟨h, fun k => hh k (Finset.mem_univ k)⟩
-
-theorem ans_persist_of_const_proj [Fintype H] [Nonempty H] (a : α) (f f' : H → ℕ) (g : H → ℕ) :
-    ans (fun _ : H => a) (f + g) = ans (fun _ : H => a) (f' + g) := by
-  rw [ans, ans, (best_nonempty _).image_const, (best_nonempty _).image_const]
+theorem best_persist_iff [Nonempty H] (f f' : H → ℕ) :
+    (∀ g : H → ℕ, best (f + g) = best (f' + g)) ↔ ∃ c : ℤ, ∀ h, (f h : ℤ) = f' h + c := by
+  have := ans_agree_iff (id : H → H) f f'
+  simp only [ans, image_id] at this
+  rw [this]
+  refine ⟨fun e => shiftEq_of_pairwise fun h k => ?_, fun ⟨c, hc⟩ h k _ => by rw [hc, hc]; ring⟩
+  by_cases a : h = k
+  · rw [a]
+  · exact e h k a
 
 theorem sep_needed :
     (∀ g : Fin 2 → ℕ, ans (fun _ : Fin 2 => ()) (![0, 1] + g) = ans (fun _ => ()) (![0, 2] + g)) ∧
       ¬ ∃ c : ℤ, ∀ h : Fin 2, ((![0, 1] : Fin 2 → ℕ) h : ℤ) = (![0, 2] : Fin 2 → ℕ) h + c := by
-  refine ⟨fun g => ans_persist_of_const_proj () _ _ g, ?_⟩
+  refine ⟨(ans_agree_iff _ _ _).2 fun _ _ h => absurd rfl h, ?_⟩
   rintro ⟨c, hc⟩
   have a := hc 0; have b := hc 1
   simp at a b

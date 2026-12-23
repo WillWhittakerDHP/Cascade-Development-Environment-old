@@ -9,10 +9,19 @@ Answers `Q` to a question, values `B` of a further question, a cost table `c : Q
 occur in some finite-cost minimiser of `c + ρ`.
 
 Two tables have the same field under every penalty iff they have the same least record (`field_eq_iff_sameRecord`); for
-rankings of explanations this is said of their joint min-marginals (`rankedField_add_eq_iff_sameRecord`). When every
-feasible argmin set is the same, the least costs are not part of the record (`const_S_example`). A bound on the
-penalties can be too small: `cK n` and `cK K` with `K < n` agree under penalties at most `K` or `⊤`, and not under those
-at most `K + 1` or `⊤`, however large `n` is (`bound_must_reach_spread`).
+rankings of explanations this is said of their joint min-marginals (`rankedField_add_eq_iff_sameRecord`). The penalties
+finite at one value, and for two values with different argmin sets the two pair penalties that level their least costs
+in one of the tables, already suffice (`sameRecord_of_pt_pr`).
+
+Let the finite values of the penalties be at most `K : ℕ∞`, where `K = ⊤` is no bound. The exact record is then the
+feasible values, their argmin sets, and the points, cut off at `K`, at which the field under a pair penalty switches
+(`field_bounded_iff`). If in both tables the least costs of values with different argmin sets differ by at most `K`,
+that is `SameRecord` (`field_bounded_iff_sameRecord_of_differing`). A bound can be too small: `cK n` and `cK K` with
+`K < n` agree under penalties at most `K` or `⊤`, and not under those at most `K + 1` or `⊤`, however large `n` is
+(`bound_must_reach_spread`).
+
+When every feasible argmin set is the same, the least costs are not part of the record (`const_S_example`), and a
+penalty either keeps the whole common set or empties the field (`field_of_const`).
 
 No finiteness of `Q` or `B` is needed: `ℕ∞` is well-founded, so minima are attained.
 -/
@@ -44,8 +53,9 @@ def SameRecord (c c' : Q → B → ℕ∞) : Prop :=
     ((∃ b₁ b₂, Feas c b₁ ∧ Feas c b₂ ∧ S c b₁ ≠ S c b₂) →
       ∃ k : ℤ, ∀ b, Feas c b → ((m c b).toNat : ℤ) = ((m c' b).toNat : ℤ) + k)
 
-/-- Penalties whose finite values lie in `{0, …, K}`. -/
-def Bounded (K : ℕ) (ρ : B → ℕ∞) : Prop := ∀ b, ρ b = ⊤ ∨ ρ b ≤ K
+/-- Penalties whose finite values are at most `K`; with `K = ⊤`, all penalties. -/
+def Bounded (K : ℕ∞) (ρ : B → ℕ∞) : Prop := ∀ b, ρ b = ⊤ ∨ ρ b ≤ K
+
 
 /-! ## Basic facts -/
 
@@ -59,6 +69,15 @@ lemma exists_eq_m {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : ∃ q, c q b
   have : Nonempty Q := ⟨q⟩
   obtain ⟨q', hq'⟩ := ciInf_mem (fun q => c q b)
   exact ⟨q', hq'⟩
+
+lemma S_nonempty {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : (S c b).Nonempty := exists_eq_m h
+
+lemma m_eq_toNat {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : m c b = ((m c b).toNat : ℕ∞) :=
+  (ENat.natCast_toNat (feas_iff.1 h).ne).symm
+
+lemma feas_of_mem_best {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {b : B}
+    (h : b ∈ RankedRuns.Field.Best (m c + ρ)) : Feas c b :=
+  feas_iff.2 (lt_of_le_of_lt le_self_add h.1)
 
 lemma S_of_not_feas {c : Q → B → ℕ∞} {b : B} (h : ¬ Feas c b) : S c b = univ := by
   have := feas_iff.not.1 h
@@ -106,89 +125,20 @@ theorem field_eq_rankedField (c : Q → B → ℕ∞) (ρ : B → ℕ∞) :
   · rintro ⟨⟨q0, b⟩, rfl, h1, h2⟩
     exact ⟨b, h1, fun q' b' => h2 (q', b')⟩
 
-/-! ## Sufficiency -/
+theorem field_of_const {c : Q → B → ℕ∞} {S₀ : Set Q} (h : ∀ b, Feas c b → S c b = S₀) (ρ : B → ℕ∞) :
+    field c ρ = {q ∈ S₀ | ∃ b, Feas c b ∧ ρ b < ⊤} := by
+  ext q
+  rw [mem_field_iff]
+  constructor
+  · rintro ⟨b, hb, hq⟩
+    have f := feas_of_mem_best hb
+    exact ⟨h b f ▸ hq, b, f, lt_of_le_of_lt le_add_self hb.1⟩
+  · rintro ⟨hq, b, hb, hρ⟩
+    obtain ⟨b', hb'⟩ := (RankedRuns.Field.best_nonempty_iff (m c + ρ)).2
+      ⟨b, ENat.add_lt_top.2 ⟨feas_iff.1 hb, hρ⟩⟩
+    exact ⟨b', hb', (h b' (feas_of_mem_best hb')).symm ▸ hq⟩
 
-lemma best_subset_of_shift {μ μ' : B → ℕ∞} (hfin : ∀ b, μ b < ⊤ ↔ μ' b < ⊤) (k : ℤ)
-    (hk : ∀ b, μ b < ⊤ → ((μ b).toNat : ℤ) = ((μ' b).toNat : ℤ) + k) (ρ : B → ℕ∞) :
-    RankedRuns.Field.Best (μ + ρ) ⊆ RankedRuns.Field.Best (μ' + ρ) := by
-  rintro b ⟨hlt, hmin⟩
-  change μ b + ρ b < ⊤ at hlt
-  have hμ : μ b < ⊤ := lt_of_le_of_lt le_self_add hlt
-  have hρ : ρ b < ⊤ := lt_of_le_of_lt le_add_self hlt
-  have hμ' : μ' b < ⊤ := (hfin b).1 hμ
-  refine ⟨ENat.add_lt_top.2 ⟨hμ', hρ⟩, fun b' => ?_⟩
-  change μ' b + ρ b ≤ μ' b' + ρ b'
-  by_cases h' : μ' b' + ρ b' < ⊤
-  · have hμ1' : μ' b' < ⊤ := lt_of_le_of_lt le_self_add h'
-    have hρ1 : ρ b' < ⊤ := lt_of_le_of_lt le_add_self h'
-    have hμ1 : μ b' < ⊤ := (hfin b').2 hμ1'
-    have hm := hmin b'
-    change μ b + ρ b ≤ μ b' + ρ b' at hm
-    have e1 := hk b hμ
-    have e2 := hk b' hμ1
-    lift μ b to ℕ using hμ.ne with x
-    lift μ' b to ℕ using hμ'.ne with x'
-    lift ρ b to ℕ using hρ.ne with r
-    lift μ b' to ℕ using hμ1.ne with y
-    lift μ' b' to ℕ using hμ1'.ne with y'
-    lift ρ b' to ℕ using hρ1.ne with s
-    simp only [ENat.toNat_natCast] at e1 e2
-    norm_cast at hm ⊢
-    omega
-  · rw [not_lt, top_le_iff] at h'
-    rw [h']; exact le_top
-
-lemma field_subset_of_const {c c' : Q → B → ℕ∞} (hF : ∀ b, Feas c b ↔ Feas c' b)
-    (hS : ∀ b, Feas c b → S c b = S c' b)
-    (hconst : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → S c b₁ = S c b₂) (ρ : B → ℕ∞) :
-    field c ρ ⊆ field c' ρ := by
-  intro q hq
-  obtain ⟨b, ⟨hlt, -⟩, hqS⟩ := mem_field_iff.1 hq
-  change m c b + ρ b < ⊤ at hlt
-  have hfb : Feas c b := feas_iff.2 (lt_of_le_of_lt le_self_add hlt)
-  have hρ : ρ b < ⊤ := lt_of_le_of_lt le_add_self hlt
-  have hne : (RankedRuns.Field.Feasible (m c' + ρ)).Nonempty :=
-    ⟨b, ENat.add_lt_top.2 ⟨feas_iff.1 ((hF b).1 hfb), hρ⟩⟩
-  obtain ⟨b', hb'⟩ := (RankedRuns.Field.best_nonempty_iff _).2 hne
-  have hfb' : Feas c b' := (hF b').2 (feas_iff.2 (lt_of_le_of_lt le_self_add hb'.1))
-  refine mem_field_iff.2 ⟨b', hb', ?_⟩
-  rw [← hS b' hfb', hconst b' b hfb' hfb]
-  exact hqS
-
-theorem field_eq_of_sameRecord {c c' : Q → B → ℕ∞} (h : SameRecord c c') (ρ : B → ℕ∞) :
-    field c ρ = field c' ρ := by
-  obtain ⟨hF, hS, hshift⟩ := h
-  by_cases hd : ∃ b₁ b₂, Feas c b₁ ∧ Feas c b₂ ∧ S c b₁ ≠ S c b₂
-  · obtain ⟨k, hk⟩ := hshift hd
-    have hfin : ∀ b, m c b < ⊤ ↔ m c' b < ⊤ := fun b => by
-      rw [← feas_iff, ← feas_iff]; exact hF b
-    have hk' : ∀ b, m c b < ⊤ → ((m c b).toNat : ℤ) = ((m c' b).toNat : ℤ) + k :=
-      fun b hb => hk b (feas_iff.2 hb)
-    have hk'' : ∀ b, m c' b < ⊤ → ((m c' b).toNat : ℤ) = ((m c b).toNat : ℤ) + (-k) :=
-      fun b hb => by have := hk' b ((hfin b).2 hb); omega
-    have hB : RankedRuns.Field.Best (m c + ρ) = RankedRuns.Field.Best (m c' + ρ) :=
-      Subset.antisymm (best_subset_of_shift hfin k hk' ρ)
-        (best_subset_of_shift (fun b => (hfin b).symm) (-k) hk'' ρ)
-    ext q
-    rw [mem_field_iff, mem_field_iff, hB]
-    constructor
-    · rintro ⟨b, hb, hq⟩
-      have hfb : Feas c' b := feas_iff.2 (lt_of_le_of_lt le_self_add hb.1)
-      exact ⟨b, hb, hS b ((hF b).2 hfb) ▸ hq⟩
-    · rintro ⟨b, hb, hq⟩
-      have hfb : Feas c' b := feas_iff.2 (lt_of_le_of_lt le_self_add hb.1)
-      exact ⟨b, hb, (hS b ((hF b).2 hfb)).symm ▸ hq⟩
-  · push Not at hd
-    have hF' : ∀ b, Feas c' b ↔ Feas c b := fun b => (hF b).symm
-    have hS' : ∀ b, Feas c' b → S c' b = S c b := fun b hb => (hS b ((hF b).2 hb)).symm
-    have hconst' : ∀ b₁ b₂, Feas c' b₁ → Feas c' b₂ → S c' b₁ = S c' b₂ := by
-      intro b₁ b₂ h₁ h₂
-      rw [← hS b₁ ((hF b₁).2 h₁), ← hS b₂ ((hF b₂).2 h₂)]
-      exact hd b₁ b₂ ((hF b₁).2 h₁) ((hF b₂).2 h₂)
-    exact Subset.antisymm (field_subset_of_const hF hS hd ρ)
-      (field_subset_of_const hF' hS' hconst' ρ)
-
-/-! ## Necessity -/
+/-! ## Point and pair penalties -/
 
 open Classical in
 /-- Point penalty: `0` at `b`, `⊤` elsewhere. -/
@@ -264,103 +214,147 @@ lemma mem_field_pr {c : Q → B → ℕ∞} {b₁ b₂ : B} (hne : b₁ ≠ b₂
         · by_cases hb2 : b' = b₂
           · rw [hb2]
           · rw [p3 b' hb1 hb2]; simp
+lemma feas_and_S_of_pt {c c' : Q → B → ℕ∞} (H : ∀ b, field c (pt b) = field c' (pt b)) :
+    (∀ b, Feas c b ↔ Feas c' b) ∧ ∀ b, Feas c b → S c b = S c' b := by
+  have ne (d : Q → B → ℕ∞) (b : B) : (field d (pt b)).Nonempty ↔ Feas d b := by
+    simpa [Set.Nonempty, mem_field_pt] using fun h : Feas d b => S_nonempty h
+  have hF (b) : Feas c b ↔ Feas c' b := by rw [← ne, ← ne, H]
+  exact ⟨hF, fun b hb => Set.ext fun q => by simpa [mem_field_pt, hb, (hF b).1 hb] using Set.ext_iff.1 (H b) q⟩
 
-theorem sameRecord_of_adm {c c' : Q → B → ℕ∞} (Adm : (B → ℕ∞) → Prop)
-    (hpt : ∀ b, Adm (pt b))
-    (hpr : ∀ a₁ a₂, Feas c a₁ → Feas c a₂ → Feas c' a₁ → Feas c' a₂ →
-      Adm (pr a₁ a₂ (m c a₂).toNat (m c a₁).toNat) ∧
-      Adm (pr a₁ a₂ (m c' a₂).toNat (m c' a₁).toNat))
-    (hfield : ∀ ρ, Adm ρ → field c ρ = field c' ρ) : SameRecord c c' := by
-  have hF : ∀ b, Feas c b ↔ Feas c' b := by
-    intro b
-    have key : ∀ (d d' : Q → B → ℕ∞), field d (pt b) = field d' (pt b) → Feas d b → Feas d' b := by
-      intro d d' he hf
-      obtain ⟨q, hq⟩ := exists_eq_m hf
-      have : q ∈ field d (pt b) := mem_field_pt.2 ⟨hf, hq⟩
-      rw [he] at this
-      exact (mem_field_pt.1 this).1
-    exact ⟨key c c' (hfield _ (hpt b)), key c' c (hfield _ (hpt b)).symm⟩
-  have hS : ∀ b, Feas c b → S c b = S c' b := by
-    intro b hb
-    ext q
-    have := Set.ext_iff.1 (hfield _ (hpt b)) q
-    rw [mem_field_pt, mem_field_pt] at this
-    have hb' := (hF b).1 hb
-    simpa [hb, hb'] using this
-  refine ⟨hF, hS, ?_⟩
-  -- the pair comparison
-  have pair : ∀ a₁ a₂, Feas c a₁ → Feas c a₂ → S c a₁ ≠ S c a₂ →
-      ((m c a₁).toNat : ℤ) - (m c' a₁).toNat = ((m c a₂).toNat : ℤ) - (m c' a₂).toNat := by
-    intro a₁ a₂ f₁ f₂ hSne
-    have hne : a₁ ≠ a₂ := fun h => hSne (h ▸ rfl)
-    have HP := hpr a₁ a₂ f₁ f₂ ((hF a₁).1 f₁) ((hF a₂).1 f₂)
-    have e₁ : m c a₁ = ((m c a₁).toNat : ℕ∞) := (ENat.natCast_toNat (feas_iff.1 f₁).ne).symm
-    have e₂ : m c a₂ = ((m c a₂).toNat : ℕ∞) := (ENat.natCast_toNat (feas_iff.1 f₂).ne).symm
-    have e₁' : m c' a₁ = ((m c' a₁).toNat : ℕ∞) :=
-      (ENat.natCast_toNat (feas_iff.1 ((hF a₁).1 f₁)).ne).symm
-    have e₂' : m c' a₂ = ((m c' a₂).toNat : ℕ∞) :=
-      (ENat.natCast_toNat (feas_iff.1 ((hF a₂).1 f₂)).ne).symm
-    set n₁ := (m c a₁).toNat
-    set n₂ := (m c a₂).toNat
-    set n₁' := (m c' a₁).toNat
-    set n₂' := (m c' a₂).toNat
-    have hS₁ := hS a₁ f₁
-    have hS₂ := hS a₂ f₂
-    have A : ∀ q, ((q ∈ S c a₁ ∧ n₁ + n₂ ≤ n₂ + n₁) ∨ (q ∈ S c a₂ ∧ n₂ + n₁ ≤ n₁ + n₂)) ↔
-        ((q ∈ S c a₁ ∧ n₁' + n₂ ≤ n₂' + n₁) ∨ (q ∈ S c a₂ ∧ n₂' + n₁ ≤ n₁' + n₂)) := by
-      intro q
-      have := Set.ext_iff.1 (hfield _ HP.1) q
-      rw [mem_field_pr hne e₁ e₂, mem_field_pr hne e₁' e₂', ← hS₁, ← hS₂] at this
-      exact this
-    have A' : ∀ q, ((q ∈ S c a₁ ∧ n₁ + n₂' ≤ n₂ + n₁') ∨ (q ∈ S c a₂ ∧ n₂ + n₁' ≤ n₁ + n₂')) ↔
-        ((q ∈ S c a₁ ∧ n₁' + n₂' ≤ n₂' + n₁') ∨ (q ∈ S c a₂ ∧ n₂' + n₁' ≤ n₁' + n₂')) := by
-      intro q
-      have := Set.ext_iff.1 (hfield _ HP.2) q
-      rw [mem_field_pr hne e₁ e₂, mem_field_pr hne e₁' e₂', ← hS₁, ← hS₂] at this
-      exact this
-    by_contra hcon
-    apply hSne
-    ext q
-    have t1 : n₁ + n₂ ≤ n₂ + n₁ := by omega
-    have t2 : n₂ + n₁ ≤ n₁ + n₂ := by omega
-    have t3 : n₁' + n₂' ≤ n₂' + n₁' := by omega
-    have t4 : n₂' + n₁' ≤ n₁' + n₂' := by omega
-    have hA := A q
-    have hA' := A' q
-    rcases lt_or_gt_of_ne (show (n₁ : ℤ) + n₂' ≠ n₁' + n₂ by omega) with hlt | hlt
-    · have u1 : ¬ n₁' + n₂ ≤ n₂' + n₁ := by omega
-      have u2 : n₂' + n₁ ≤ n₁' + n₂ := by omega
-      have u3 : n₁ + n₂' ≤ n₂ + n₁' := by omega
-      have u4 : ¬ n₂ + n₁' ≤ n₁ + n₂' := by omega
-      simp only [t1, t2, u1, u2, and_true, and_false, false_or] at hA
-      simp only [t3, t4, u3, u4, and_true, and_false, or_false] at hA'
-      exact hA'.trans hA
-    · have u1 : n₁' + n₂ ≤ n₂' + n₁ := by omega
-      have u2 : ¬ n₂' + n₁ ≤ n₁' + n₂ := by omega
-      have u3 : ¬ n₁ + n₂' ≤ n₂ + n₁' := by omega
-      have u4 : n₂ + n₁' ≤ n₁ + n₂' := by omega
-      simp only [t1, t2, u1, u2, and_true, and_false, or_false] at hA
-      simp only [t3, t4, u3, u4, and_true, and_false, false_or] at hA'
-      exact hA.symm.trans hA'.symm
+lemma bounded_pt (K : ℕ∞) (b : B) : Bounded K (pt b) := fun b' => by
+  by_cases h : b' = b <;> simp [pt, h]
+
+lemma bounded_pr {K : ℕ∞} (b₁ b₂ : B) {x y : ℕ} (hx : (x : ℕ∞) ≤ K) (hy : (y : ℕ∞) ≤ K) :
+    Bounded K (pr b₁ b₂ x y) := fun b => by
+  by_cases h1 : b = b₁
+  · right; simpa [pr, h1] using hx
+  · by_cases h2 : b = b₂
+    · subst h2; right; simpa [pr, h1] using hy
+    · left; simp [pr, h1, h2]
+/-! ## The theorems -/
+
+theorem field_bounded_iff (K : ℕ∞) (c c' : Q → B → ℕ∞) :
+    (∀ ρ : B → ℕ∞, Bounded K ρ → field c ρ = field c' ρ) ↔
+      (∀ b, Feas c b ↔ Feas c' b) ∧ (∀ b, Feas c b → S c b = S c' b) ∧
+        ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → ¬ S c b₁ ⊆ S c b₂ → ∀ t : ℤ, (t.natAbs : ℕ∞) ≤ K →
+          (((m c b₁).toNat : ℤ) - (m c b₂).toNat ≤ t ↔ ((m c' b₁).toNat : ℤ) - (m c' b₂).toNat ≤ t) := by
+  constructor
+  · intro H
+    obtain ⟨hF, hS⟩ := feas_and_S_of_pt fun b => H _ (bounded_pt K b)
+    refine ⟨hF, hS, fun b₁ b₂ h₁ h₂ hne t ht => ?_⟩
+    obtain ⟨q, hq₁, hq₂⟩ := Set.not_subset.1 hne
+    have h12 : b₁ ≠ b₂ := fun h => hq₂ (h ▸ hq₁)
+    have hb : Bounded K (pr b₁ b₂ (-t).toNat t.toNat) := fun b => by
+      have h1 : (((-t).toNat : ℕ) : ℕ∞) ≤ K := le_trans (by exact_mod_cast (by omega : (-t).toNat ≤ t.natAbs)) ht
+      have h2 : ((t.toNat : ℕ) : ℕ∞) ≤ K := le_trans (by exact_mod_cast (by omega : t.toNat ≤ t.natAbs)) ht
+      unfold pr; split_ifs <;> simp [*]
+    have := Set.ext_iff.1 (H _ hb) q
+    rw [mem_field_pr h12 (m_eq_toNat h₁) (m_eq_toNat h₂),
+      mem_field_pr h12 (m_eq_toNat ((hF _).1 h₁)) (m_eq_toNat ((hF _).1 h₂)), ← hS _ h₁, ← hS _ h₂] at this
+    simp only [hq₁, hq₂, true_and, false_and, or_false] at this
+    omega
+  · rintro ⟨hF, hS, h⟩ ρ hρ
+    have key : ∀ d d' : Q → B → ℕ∞, (∀ b, Feas d b ↔ Feas d' b) → (∀ b, Feas d b → S d b = S d' b) →
+        (∀ b₁ b₂, Feas d b₁ → Feas d b₂ → ¬ S d b₁ ⊆ S d b₂ → ∀ t : ℤ, (t.natAbs : ℕ∞) ≤ K →
+          (((m d b₁).toNat : ℤ) - (m d b₂).toNat ≤ t ↔ ((m d' b₁).toNat : ℤ) - (m d' b₂).toNat ≤ t)) →
+        field d ρ ⊆ field d' ρ := by
+      intro d d' hF hS h q hq
+      obtain ⟨b₁, ⟨hlt, hmin⟩, hq₁⟩ := mem_field_iff.1 hq
+      change m d b₁ + ρ b₁ < ⊤ at hlt
+      have hr₁ : ρ b₁ ≠ ⊤ := fun h => by simp [h] at hlt
+      have f₁ : Feas d b₁ := feas_iff.2 (lt_of_le_of_lt le_self_add hlt)
+      have htop : m d' b₁ + ρ b₁ < ⊤ := ENat.add_lt_top.2 ⟨feas_iff.1 ((hF _).1 f₁), hr₁.lt_top⟩
+      obtain ⟨b₂, hb₂⟩ := (RankedRuns.Field.best_nonempty_iff (m d' + ρ)).2 ⟨b₁, htop⟩
+      by_cases hq₂ : q ∈ S d' b₂
+      · exact mem_field_iff.2 ⟨b₂, hb₂, hq₂⟩
+      have f₂' : Feas d' b₂ := feas_of_mem_best hb₂
+      have f₂ := (hF _).2 f₂'
+      have hr₂ : ρ b₂ ≠ ⊤ := fun h => by have := hb₂.1; simp [RankedRuns.Field.Feasible, h] at this
+      have k₁ := (hρ b₁).resolve_left hr₁
+      have k₂ := (hρ b₂).resolve_left hr₂
+      obtain ⟨x, hx⟩ := ENat.ne_top_iff_exists.1 hr₁
+      obtain ⟨y, hy⟩ := ENat.ne_top_iff_exists.1 hr₂
+      have e := hmin b₂
+      change m d b₁ + ρ b₁ ≤ m d b₂ + ρ b₂ at e
+      rw [← hx] at k₁
+      rw [← hy] at k₂
+      rw [m_eq_toNat f₁, m_eq_toNat f₂, ← hx, ← hy] at e
+      norm_cast at e
+      have ht : (((y : ℤ) - x).natAbs : ℕ∞) ≤ K := by
+        rcases le_total x y with l | l
+        · exact le_trans (by exact_mod_cast (by omega : ((y : ℤ) - x).natAbs ≤ y)) k₂
+        · exact le_trans (by exact_mod_cast (by omega : ((y : ℤ) - x).natAbs ≤ x)) k₁
+      have := (h b₁ b₂ f₁ f₂ (fun hs => hq₂ (hS _ f₂ ▸ hs hq₁)) (y - x) ht).1 (by omega)
+      refine mem_field_iff.2 ⟨b₁, ⟨htop, fun b => le_trans ?_ (hb₂.2 b)⟩, hS _ f₁ ▸ hq₁⟩
+      change m d' b₁ + ρ b₁ ≤ m d' b₂ + ρ b₂
+      rw [m_eq_toNat ((hF _).1 f₁), m_eq_toNat f₂', ← hx, ← hy]
+      norm_cast; omega
+    refine (key c c' hF hS h).antisymm (key c' c (fun b => (hF b).symm)
+      (fun b hb => (hS b ((hF b).2 hb)).symm) fun b₁ b₂ h₁ h₂ hne t ht =>
+        (h b₁ b₂ ((hF _).2 h₁) ((hF _).2 h₂) ?_ t ht).symm)
+    rwa [hS _ ((hF _).2 h₁), hS _ ((hF _).2 h₂)]
+
+theorem field_eq_of_sameRecord {c c' : Q → B → ℕ∞} (h : SameRecord c c') (ρ : B → ℕ∞) :
+    field c ρ = field c' ρ := by
+  refine (field_bounded_iff ⊤ c c').2 ⟨h.1, h.2.1, fun b₁ b₂ f₁ f₂ hne t _ => ?_⟩ ρ fun _ => .inr le_top
+  obtain ⟨k, hk⟩ := h.2.2 ⟨b₁, b₂, f₁, f₂, fun e => hne e.subset⟩
+  have := hk _ f₁; have := hk _ f₂; omega
+
+lemma exists_shift {c c' : Q → B → ℕ∞} (H : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → ¬ S c b₁ ⊆ S c b₂ →
+    ((m c b₁).toNat : ℤ) - (m c' b₁).toNat = (m c b₂).toNat - (m c' b₂).toNat) :
+    (∃ b₁ b₂, Feas c b₁ ∧ Feas c b₂ ∧ S c b₁ ≠ S c b₂) →
+      ∃ k : ℤ, ∀ b, Feas c b → ((m c b).toNat : ℤ) = ((m c' b).toNat : ℤ) + k := by
+  have pair : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → S c b₁ ≠ S c b₂ →
+      ((m c b₁).toNat : ℤ) - (m c' b₁).toNat = (m c b₂).toNat - (m c' b₂).toNat := by
+    intro b₁ b₂ f₁ f₂ hne
+    by_cases hs : S c b₁ ⊆ S c b₂
+    · exact (H b₂ b₁ f₂ f₁ fun hs' => hne (hs.antisymm hs')).symm
+    · exact H b₁ b₂ f₁ f₂ hs
   rintro ⟨b₁, b₂, f₁, f₂, hne⟩
-  refine ⟨((m c b₁).toNat : ℤ) - (m c' b₁).toNat, fun b hb => ?_⟩
-  by_cases h : S c b = S c b₁
-  · have h2 : S c b ≠ S c b₂ := h ▸ hne
-    have := pair b b₂ hb f₂ h2
-    have := pair b₁ b₂ f₁ f₂ hne
+  refine ⟨(m c b₁).toNat - (m c' b₁).toNat, fun b hb => ?_⟩
+  by_cases hb₁ : S c b = S c b₁
+  · have := pair b b₂ hb f₂ (hb₁ ▸ hne); have := pair b₁ b₂ f₁ f₂ hne
     omega
-  · have := pair b b₁ hb f₁ h
+  · have := pair b b₁ hb f₁ hb₁
     omega
 
-/-! ## The theorem -/
+theorem sameRecord_of_pt_pr {c c' : Q → B → ℕ∞} (hpt : ∀ b, field c (pt b) = field c' (pt b))
+    (hpr : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → ¬ S c b₁ ⊆ S c b₂ → ∀ d, d = c ∨ d = c' →
+      let ρ := pr b₁ b₂ ((m d b₂).toNat - (m d b₁).toNat) ((m d b₁).toNat - (m d b₂).toNat)
+      field c ρ = field c' ρ) : SameRecord c c' := by
+  obtain ⟨hF, hS⟩ := feas_and_S_of_pt hpt
+  refine ⟨hF, hS, exists_shift fun b₁ b₂ f₁ f₂ hne => ?_⟩
+  obtain ⟨q, hq₁, hq₂⟩ := Set.not_subset.1 hne
+  have h12 : b₁ ≠ b₂ := fun h => hq₂ (h ▸ hq₁)
+  have h1 := Set.ext_iff.1 (hpr b₁ b₂ f₁ f₂ hne c (.inl rfl)) q
+  have h2 := Set.ext_iff.1 (hpr b₁ b₂ f₁ f₂ hne c' (.inr rfl)) q
+  rw [mem_field_pr h12 (m_eq_toNat f₁) (m_eq_toNat f₂),
+    mem_field_pr h12 (m_eq_toNat ((hF _).1 f₁)) (m_eq_toNat ((hF _).1 f₂)), ← hS _ f₁, ← hS _ f₂] at h1 h2
+  simp only [hq₁, hq₂, true_and, false_and, or_false] at h1 h2
+  omega
 
 theorem field_eq_iff_sameRecord (c c' : Q → B → ℕ∞) :
     (∀ ρ : B → ℕ∞, field c ρ = field c' ρ) ↔ SameRecord c c' :=
-  ⟨fun h => sameRecord_of_adm (fun _ => True) (fun _ => trivial)
-      (fun _ _ _ _ _ _ => ⟨trivial, trivial⟩) (fun ρ _ => h ρ),
-    fun h ρ => field_eq_of_sameRecord h ρ⟩
+  ⟨fun h => sameRecord_of_pt_pr (fun _ => h _) fun _ _ _ _ _ _ _ => h _, field_eq_of_sameRecord⟩
 
-/-! ## Bounded penalties -/
+theorem field_bounded_iff_sameRecord_of_differing {c c' : Q → B → ℕ∞} (D : ℕ∞)
+    (hc : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → S c b₁ ≠ S c b₂ → m c b₁ ≤ m c b₂ + D)
+    (hc' : ∀ b₁ b₂, Feas c' b₁ → Feas c' b₂ → S c' b₁ ≠ S c' b₂ → m c' b₁ ≤ m c' b₂ + D) :
+    (∀ ρ : B → ℕ∞, Bounded D ρ → field c ρ = field c' ρ) ↔ SameRecord c c' := by
+  refine ⟨fun H => ?_, fun h ρ _ => field_eq_of_sameRecord h ρ⟩
+  have hpt := fun b => H _ (bounded_pt D b)
+  obtain ⟨hF, hS⟩ := feas_and_S_of_pt hpt
+  have le {d : Q → B → ℕ∞} {b₁ b₂} (f₁ : Feas d b₁) (f₂ : Feas d b₂) (h : m d b₁ ≤ m d b₂ + D) :
+      (((m d b₁).toNat - (m d b₂).toNat : ℕ) : ℕ∞) ≤ D := by
+    rw [m_eq_toNat f₁, m_eq_toNat f₂] at h
+    rw [ENat.natCast_sub]; exact tsub_le_iff_left.2 h
+  refine sameRecord_of_pt_pr hpt fun b₁ b₂ f₁ f₂ hne d hd => H _ ?_
+  have hn : S c b₁ ≠ S c b₂ := fun e => hne e.subset
+  rcases hd with rfl | rfl
+  · exact bounded_pr _ _ (le f₂ f₁ (hc _ _ f₂ f₁ hn.symm)) (le f₁ f₂ (hc _ _ f₁ f₂ hn))
+  · rw [hS _ f₁, hS _ f₂] at hn
+    rw [hF] at f₁ f₂
+    exact bounded_pr _ _ (le f₂ f₁ (hc' _ _ f₂ f₁ hn.symm)) (le f₁ f₂ (hc' _ _ f₁ f₂ hn))
 
 lemma m_le_of_bound {c : Q → B → ℕ∞} {K : ℕ} (hc : ∀ q b, c q b < ⊤ → c q b ≤ K) (b : B) :
     (m c b).toNat ≤ K := by
@@ -373,17 +367,6 @@ lemma m_le_of_bound {c : Q → B → ℕ∞} {K : ℕ} (hc : ∀ q b, c q b < �
     simpa using this
   · rw [feas_iff, not_lt, top_le_iff] at hb
     simp [hb]
-
-lemma bounded_pt (K : ℕ) (b : B) : Bounded K (pt b) := fun b' => by
-  by_cases h : b' = b <;> simp [pt, h]
-
-lemma bounded_pr {K : ℕ} (b₁ b₂ : B) {x y : ℕ} (hx : x ≤ K) (hy : y ≤ K) :
-    Bounded K (pr b₁ b₂ x y) := fun b => by
-  by_cases h1 : b = b₁
-  · right; simpa [pr, h1] using hx
-  · by_cases h2 : b = b₂
-    · subst h2; right; simpa [pr, h1] using hy
-    · left; simp [pr, h1, h2]
 
 /-! ## Rankings on arbitrary explanation types -/
 
@@ -481,7 +464,7 @@ theorem bound_must_reach_spread {K n : ℕ} (hn : K < n) :
   refine ⟨fun ρ hρ => by rw [field_cK hn.le hρ, field_cK le_rfl hρ], fun h => ?_⟩
   have hne : (false : Bool) ≠ «true» := by decide
   have he := Set.ext_iff.1 (h (pr false true 0 (K + 1))
-    (bounded_pr false true (Nat.zero_le _) le_rfl)) false
+    (bounded_pr false true (by simp) (by simp))) false
   rw [mem_field_pr hne (m_cK_false n) (m_cK_true n),
     mem_field_pr hne (m_cK_false K) (m_cK_true K)] at he
   have h1 := mem_S_cK_true n false

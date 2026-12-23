@@ -24,8 +24,9 @@ B. **The update as bounds.**  Given the retained image `S`, the possible survivo
    exactly the interval `[lowerS, upperS]` (`survivor_images_eq`).  For a sufficient view the possible updated fields
    are the interval of fields between the bounds
    (`Cascade.Sufficiency.PointDetermination.Ladder.updated_fields_eq_Icc`).
-C. **The bracket as closure equality.**  `t` tops `Γ` in the reflexive–transitive closure iff `Γ` and
-   `{t}` have the same down-closure (`tops_iff_down_eq`); the specialization relation of all monotone questions is the
+C. **The bracket as closure equality.**  In a reflexive transitive relation `t` tops `Γ` iff `Γ` and `{t}` have the
+   same down-closure (`tops_iff_down_eq`), and dually for bottoms; both together say that two points decide all
+   monotone questions over `Γ` (`twoSearch_iff_closures`).  The specialization relation of all monotone questions is the
    closure itself (`spec_mono_eq`); for a mere class of questions, exactness need not give a top in its own
    specialization relation (`class_exact_not_tops`); along equality only singletons have tops (`tops_eq_iff`).
 -/
@@ -172,27 +173,18 @@ section Bracket
 open Relation Cascade.Bracket
 variable {M : Type*}
 
-theorem tops_iff_down_eq {le : M → M → Prop} {Γ : Set M} {t : M} :
-    Tops (ReflTransGen le) Γ t ↔ ∀ x, (∃ m ∈ Γ, ReflTransGen le x m) ↔ ReflTransGen le x t := by
-  constructor
-  · rintro ⟨hup, m0, hm0, htm0⟩ x
-    exact ⟨fun ⟨m, hm, hxm⟩ => hxm.trans (hup m hm), fun hxt => ⟨m0, hm0, hxt.trans htm0⟩⟩
-  · intro h
-    exact ⟨fun m hm => (h m).1 ⟨m, hm, ReflTransGen.refl⟩, (h t).2 ReflTransGen.refl⟩
-
-theorem bottoms_iff_up_eq {le : M → M → Prop} {Γ : Set M} {b : M} :
-    Bottoms (ReflTransGen le) Γ b ↔ ∀ x, (∃ m ∈ Γ, ReflTransGen le m x) ↔ ReflTransGen le b x := by
-  constructor
-  · rintro ⟨hlow, m0, hm0, hm0b⟩ x
-    exact ⟨fun ⟨m, hm, hmx⟩ => (hlow m hm).trans hmx, fun hbx => ⟨m0, hm0, hm0b.trans hbx⟩⟩
-  · intro h
-    exact ⟨fun m hm => (h m).1 ⟨m, hm, ReflTransGen.refl⟩, (h b).2 ReflTransGen.refl⟩
+theorem tops_iff_down_eq {r : M → M → Prop} {Γ : Set M} {t : M} (hr : ∀ x, r x x)
+    (ht : ∀ {x y z}, r x y → r y z → r x z) : Tops r Γ t ↔ ∀ x, (∃ m ∈ Γ, r x m) ↔ r x t :=
+  ⟨fun ⟨hup, m, hm, h⟩ _ => ⟨fun ⟨m, hm, hx⟩ => ht hx (hup m hm), fun hx => ⟨m, hm, ht hx h⟩⟩,
+    fun h => ⟨fun m hm => (h m).1 ⟨m, hm, hr m⟩, (h t).2 (hr t)⟩⟩
 
 theorem twoSearch_iff_closures {le : M → M → Prop} {Γ : Set M} {b t : M} :
     (∀ q, Mono le q → ((∃ m ∈ Γ, q m) ↔ q t) ∧ ((∃ m ∈ Γ, ¬ q m) ↔ ¬ q b)) ↔
       (∀ x, (∃ m ∈ Γ, ReflTransGen le m x) ↔ ReflTransGen le b x) ∧
-        (∀ x, (∃ m ∈ Γ, ReflTransGen le x m) ↔ ReflTransGen le x t) := by
-  rw [twoSearch_iff, bottoms_iff_up_eq, tops_iff_down_eq]
+        (∀ x, (∃ m ∈ Γ, ReflTransGen le x m) ↔ ReflTransGen le x t) :=
+  twoSearch_iff.trans <| and_congr
+    (tops_iff_down_eq (r := Function.swap (ReflTransGen le)) (fun _ => .refl) fun h h' => h'.trans h)
+    (tops_iff_down_eq (fun _ => .refl) .trans)
 
 theorem spec_mono_eq (le : M → M → Prop) (x y : M) :
     (∀ q, Mono le q → q x → q y) ↔ ReflTransGen le x y := by

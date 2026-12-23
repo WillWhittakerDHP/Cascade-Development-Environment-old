@@ -11,8 +11,8 @@ least cap is at most the forced count plus the smaller of `ℓ - 1` and the numb
 to representatives that fixes every slot not so counted and preserves the ends and the edges of the upper graph is
 enough (`exists_route_le_sorts`, its fibres being the sorts).  For all bounded questions at once, whatever slots they
 name, the least caps count sorts exactly when no walk of the upper graph joins two distinct such slots of one sort
-(`forall_isLeast_sorts_iff`).  Without a condition the count fails: on the chain `Examples.Chain3`, with one sort for
-its two hidden slots, it gives 1 and the least cap is 2 (`Examples.Chain3.leastCap_eq`).
+(`forall_isLeast_sorts_iff`).  Without a condition the count fails: on the chain `Examples.ChainGeneral.p 3`, with one
+sort for its two hidden slots, it gives 1 and the least cap is 2 (`Examples.ChainGeneral.leastCap_eq`).
 -/
 
 set_option autoImplicit false

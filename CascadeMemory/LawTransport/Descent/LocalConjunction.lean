@@ -15,10 +15,6 @@ import CascadeMemory.Form.Splits.Hull.LocalHull
   neither conjunct descends (`inter_commutes_without_descent`).
 * `invisible_field`: a law invisible in the coarse family leaves the field of every question that
   factors through `f` unchanged.
-
-A law descends into the local language iff it descends and some local predicate cuts its image out of
-the coarse family: `exists_translation_iff` with the language `{S | Local π S}`; `relLocal_iff` gives the
-second condition in terms of the hull.
 -/
 
 open Cascade.Form.Splits.LocalHull (AgreeOn LocalConj proj_eq_iff)
@@ -91,11 +87,6 @@ theorem inter_commutes_without_descent :
   refine ⟨by rw [inter_self, inter_self], fun h => ?_⟩
   have := (descends_lawImage h false trivial).2 ⟨true, ⟨trivial, rfl⟩, rfl⟩
   simp at this
-
-theorem inter_eq_preimage_of_descends {Γ : Set X} {f : X → Y} {L : Set X}
-    (h : Descends Γ f L) : Γ ∩ L = Γ ∩ f ⁻¹' lawImage Γ f L := by
-  ext x; exact ⟨fun ⟨hx, hL⟩ => ⟨hx, (descends_lawImage h x hx).1 hL⟩,
-    fun ⟨hx, hy⟩ => ⟨hx, (descends_lawImage h x hx).2 hy⟩⟩
 
 theorem invisible_field {A : Type*} (Γ : Set X) (f : X → Y) (L : Set X) (q' : Y → A)
     (h : lawImage Γ f L = f '' Γ) : (q' ∘ f) '' (Γ ∩ L) = (q' ∘ f) '' Γ := by

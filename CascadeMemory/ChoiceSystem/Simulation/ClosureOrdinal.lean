@@ -1,6 +1,5 @@
 import CascadeMemory.ChoiceSystem.Simulation.Certificates
 import Mathlib.SetTheory.Cardinal.Regular
-import Mathlib.SetTheory.Ordinal.FixedPointApproximants
 
 /-!
 # The closure ordinal and the size of menus
@@ -51,33 +50,12 @@ theorem gfpApprox_eq_V {κ : Cardinal.{0}} (hκ : κ.IsRegular) {A : Set S} (hA 
   exact hfr ⟨b, hbB⟩ ((hbc.trans hr).trans
     (gfpApprox_anti_right _ (le_ciSup (bddAbove_of_small (s := Set.range f)) ⟨b, hbB⟩)))
 
-theorem loseAt_iff (o : Ordinal.{0}) (s : S) :
-    LoseAt M o s ↔ s ∉ P M (gfpApprox (P M) Set.univ o) := by
-  induction o using WellFoundedLT.induction generalizing s with
-  | ind o ih =>
-  have hmem : ∀ t, t ∉ gfpApprox (P M) Set.univ o ↔ ∃ p < o, LoseAt M p t := fun t => by
-    rw [gfpApprox]
-    simp only [Set.univ_inter, Set.iInf_eq_iInter, Set.mem_iInter, not_forall,
-      exists_prop]
-    exact exists_congr fun p => and_congr_right fun hp => (ih p hp t).symm
-  constructor
-  · rintro (h | ⟨-, f, p, hf, hp, hl⟩) ⟨ha, c, hc, hr⟩
-    · exact h ha
-    · exact (hmem _).2 ⟨_, hp c hc, hl c hc⟩ (hr (hf c hc))
-  · intro h
-    by_cases ha : s ∈ M.adm
-    · have := (not_mem_P_iff M ha).1 h
-      choose f hf hfn using this
-      choose p hp hl using fun c hc => (hmem _).1 (hfn c hc)
-      exact .step ha f p hf hp hl
-    · exact .nadm ha
-
 theorem rank_lt_ord {κ : Cardinal.{0}} (hκ : κ.IsRegular) (h : ∀ s ∈ M.adm, HasBasisBelow M κ s)
     {s : S} (hs : s ∉ V M) : rank M s < κ.ord := by
   rw [← gfpApprox_eq_V M hκ (Set.subset_univ _) fun s _ => h s, gfpApprox] at hs
   simp only [Set.univ_inter, Set.iInf_eq_iInter, Set.mem_iInter, not_forall] at hs
   obtain ⟨o, ho, hs⟩ := hs
-  exact (rank_le M ((loseAt_iff M o s).2 hs)).trans_lt ho
+  exact (csInf_le' hs).trans_lt ho
 
 end
 

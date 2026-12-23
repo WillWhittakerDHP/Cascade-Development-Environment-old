@@ -22,7 +22,9 @@ of length at least 4 and every triangle is watched by one observer (`pairwise_su
 the condition is that no induced cycle is longer than `k` (`locally_common_suffices_iff`).
 `locally_common_suffices_iff_circuit` states both, for `k ≥ 2`, by `Circuit`s: a circuit of length 3 is a triangle
 that no observer watches whole (`circuit_three_iff`), and one of length at least 4 is an induced cycle
-(`circuit_iff_induced_cycle`).  It fails for `k = 1` (`Examples.SameKind.two_le_needed`) and for infinitely many
+(`circuit_iff_induced_cycle`).  Along a circuit longer than `k` there are records without repetition, of at most two
+occurrences each, of which every `k` have a common history and the whole has none (`Circuit.short_records`).  The
+criterion fails for `k = 1` (`Examples.SameKind.two_le_needed`) and for infinitely many
 observers (`finite_needed`).
 -/
 
@@ -465,93 +467,97 @@ private theorem around {n : ℕ} (hn : 3 ≤ n) (s t : ZMod n) :
       rw [add_assoc]; simpa using this
     · exact Or.inr (Or.inr (Or.inr ⟨j, h, h', rfl⟩))
 
-private theorem Circuit.at_end {n : ℕ} (hn : 3 ≤ n) {t e : ZMod n}
-    (h : t = e ∨ t = e + 1) (h' : t + 1 = e ∨ t + 1 = e + 1) : t = e := by
-  have : Fact (1 < n) := ⟨by omega⟩
-  rcases h with rfl | rfl
-  · rfl
-  · rcases h' with h' | h'
-    · exfalso
-      have h2 : ((2 : ℕ) : ZMod n) = 0 := by
-        have : e + 2 = e := by linear_combination h'
-        simpa using this
-      rw [ZMod.natCast_eq_zero_iff] at h2
-      exact absurd (Nat.le_of_dvd two_pos h2) (by omega)
-    · simp at h'
+theorem recordsWithin_of_locally_common {u : ι → List L} {k : ℕ} (hk : 1 ≤ k)
+    (h : ∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) : RecordsWithin A u := fun i x hx => by
+  obtain ⟨w, hw⟩ := h {i} (by simpa using hk)
+  rw [← hw i (by simp)] at hx
+  exact ((mem_proj _).1 hx).2
 
-private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n → L} (h : Circuit A n c)
-    (hn : 3 ≤ n) (hk : k < n) : ∃ u : ι → List L, RecordsWithin A u ∧
+private theorem proj_eq_of_sublist {P : L → Prop} [DecidablePred P] {l w : List L} (h : l.Sublist w)
+    (hw : w.Nodup) (hP : ∀ x ∈ w, P x → x ∈ l) : proj P w = proj P l :=
+  ((h.filter _).eq_of_length_le ((hw.filter _).subperm fun x hx => by
+    have := (mem_proj P).1 hx
+    exact (mem_proj P).2 ⟨hP x this.1 this.2, this.2⟩).length_le).symm
+
+theorem Circuit.short_records {n k : ℕ} {c : ZMod n → L} (h : Circuit A n c) (hk : 2 ≤ k)
+    (hn : k < n) : ∃ u : ι → List L, {x | ∃ i, x ∈ u i}.Finite ∧ (∀ i, (u i).Nodup ∧ (u i).length ≤ 2) ∧
       (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) ∧ ¬ HasCommonHistory A u Set.univ := by
+  classical
   have : NeZero n := ⟨by omega⟩
+  have : Fact (1 < n) := ⟨by omega⟩
   choose e he using h.narrow
-  let u : ι → List L := fun i => proj (A i) ([e i, e i + 1].map c)
-  have hu : RecordsWithin A u := fun i x hx => by simpa using (List.mem_filter.1 hx).2
-  have hend : ∀ i t, A i (c t) → A i (c (t + 1)) → t = e i := fun i t h1 h2 =>
-    Circuit.at_end hn (he i _ h1) (he i _ h2)
-  refine ⟨u, hu, fun S hS => ?_, fun hw => ?_⟩
+  have hne : ∀ t, c t ≠ c (t + 1) := fun t hh => by simpa using h.injective hh
+  -- `i` watches both ends of a link only if it is the link at `e i`
+  have hend : ∀ i t, A i (c t) → A i (c (t + 1)) → t = e i := fun i t h1 h2 => by
+    rcases he i t h1 with h1 | rfl
+    · exact h1
+    · rcases he i _ h2 with h2 | h2
+      · have h0 : ((2 : ℕ) : ZMod n) = 0 := by push_cast; linear_combination h2
+        rw [ZMod.natCast_eq_zero_iff] at h0
+        exact absurd (Nat.le_of_dvd two_pos h0) (by omega)
+      · simp at h2
+  refine ⟨fun i => proj (A i) [c (e i), c (e i + 1)], (Set.finite_range c).subset ?_, fun i => ⟨?_, ?_⟩,
+    fun S hS => ?_, fun ⟨w, hw⟩ => ?_⟩
+  · rintro x ⟨i, hx⟩
+    have := ((mem_proj _).1 hx).1
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at this
+    rcases this with rfl | rfl <;> exact ⟨_, rfl⟩
+  · exact List.Nodup.filter _ (by simpa using hne _)
+  · exact List.length_filter_le _ _
   · obtain ⟨t, ht⟩ : ∃ t, ∀ i ∈ S, ¬ (A i (c t) ∧ A i (c (t + 1))) := by
       by_contra hcon
       push Not at hcon
       choose g hg using hcon
-      have hinj : Function.Injective g := fun a b hab => by
+      have := Finset.card_le_card_of_injOn (s := Finset.univ) g (fun t _ => (hg t).1) fun a _ b _ hab => by
         rw [hend _ a (hg a).2.1 (hg a).2.2, hend _ b (hg b).2.1 (hg b).2.2, hab]
-      have := Finset.card_le_card_of_injOn (s := Finset.univ) g (fun t _ => (hg t).1) hinj.injOn
       simp only [Finset.card_univ, ZMod.card] at this
       omega
-    let l : List (ZMod n) := (List.range n).map fun m => t + 1 + (m : ℕ)
-    have hmem : ∀ s, s ∈ l := fun s =>
-      List.mem_map.2 ⟨(s - (t + 1)).val, List.mem_range.2 (ZMod.val_lt _), by simp⟩
-    have hnd : l.Nodup := by
-      refine List.Nodup.map_on (fun a ha b hb hab => ?_) List.nodup_range
-      have := add_left_cancel hab
-      have := congrArg ZMod.val this
+    -- the circle read from `t + 1` round to `t`
+    let f : ℕ → L := fun m => c (t + 1 + m)
+    have hw : ((List.range n).map f).Nodup := List.Nodup.map_on (fun a ha b hb hab => by
+      have := congrArg ZMod.val (add_left_cancel (h.injective hab))
       rwa [ZMod.val_natCast, ZMod.val_natCast, Nat.mod_eq_of_lt (List.mem_range.1 ha),
-        Nat.mod_eq_of_lt (List.mem_range.1 hb)] at this
-    have hpair : ∀ s, s ≠ t → [s, s + 1].Sublist l := fun s hs => by
-      have hlt := ZMod.val_lt (s - (t + 1))
-      have hs' : s = t + 1 + ((s - (t + 1)).val : ℕ) := by simp
-      generalize (s - (t + 1)).val = m at *
-      have hm : m + 1 ≠ n := fun hm => hs (by
-        rw [hs', add_assoc]
-        have : ((m + 1 : ℕ) : ZMod n) = 0 := by rw [hm]; simp
-        rw [add_comm (1 : ZMod n)]
-        simpa using this)
-      have h1 : [m, m + 1].Sublist (List.range (m + 2)) := by
-        rw [List.range_succ, List.range_succ, List.append_assoc]
-        exact List.sublist_append_right _ _
-      have h2 := (h1.trans (List.range_sublist.2 (show m + 2 ≤ n by omega))).map
-        fun m : ℕ => t + 1 + (m : ZMod n)
-      rw [hs']
-      simpa [l, add_assoc] using h2
-    refine ⟨l.map c, fun i hi => ?_⟩
-    let P : ZMod n → Bool := fun s => decide (A i (c s))
-    have hP : ∀ l : List (ZMod n), proj (A i) (l.map c) = (l.filter P).map c := fun l => by
-      simp only [proj, List.filter_map]; rfl
-    change _ = proj (A i) ([e i, e i + 1].map c)
-    rw [hP, hP]
-    congr 1
-    have hsub : ([e i, e i + 1].filter P).Sublist l := by
-      by_cases h1 : A i (c (e i)) <;> by_cases h2 : A i (c (e i + 1))
-      · have := hpair (e i) fun hh => ht i hi (hh ▸ ⟨h1, h2⟩)
-        simpa [P, h1, h2] using this
-      all_goals simp [P, h1, h2, hmem]
-    have hsub' := hsub.filter P
-    rw [List.filter_filter] at hsub'
-    simp only [Bool.and_self] at hsub'
-    refine (hsub'.eq_of_length_le ?_).symm
-    refine ((hnd.filter P).subperm fun s hs => ?_).length_le
-    rw [List.mem_filter] at hs ⊢
-    refine ⟨?_, hs.2⟩
-    simpa using he i s (by simpa [P] using hs.2)
-  · refine hw.not_transGen hu (c 0, 0) (transGen_of_cycle (n := n) (by omega)
-      (f := fun t => (c t, 0)) fun t => ?_)
+        Nat.mod_eq_of_lt (List.mem_range.1 hb)] at this) List.nodup_range
+    have hsub : ∀ {a b}, a < b → b < n → [f a, f b].Sublist ((List.range n).map f) := fun {a b} hab hb => by
+      have h1 : [a, b].Sublist (List.range (b + 1)) := by
+        rw [List.range_succ]
+        exact (List.singleton_sublist.2 (List.mem_range.2 hab)).append (.refl [b])
+      exact (h1.trans (List.range_sublist.2 hb)).map f
+    have honly : ∀ i, ∀ x ∈ (List.range n).map f, A i x → x = c (e i) ∨ x = c (e i + 1) := fun i x hx hi => by
+      obtain ⟨m, -, rfl⟩ := List.mem_map.1 hx
+      exact (he i _ hi).imp (congrArg c) (congrArg c)
+    refine ⟨(List.range n).map f, fun i hi => ?_⟩
+    obtain ⟨m, hm, hem⟩ : ∃ m < n, e i = t + 1 + (m : ℕ) := ⟨(e i - (t + 1)).val, ZMod.val_lt _, by simp⟩
+    rcases Nat.lt_or_ge (m + 1) n with hlt | hge
+    · have e1 : f m = c (e i) := by simp [f, hem]
+      have e2 : f (m + 1) = c (e i + 1) := by simp [f, hem, add_assoc]
+      have := hsub (Nat.lt_succ_self m) hlt
+      rw [e1, e2] at this
+      exact proj_eq_of_sublist this hw fun x hx hi => by simpa using honly i x hx hi
+    · have hmn : ((m : ℕ) : ZMod n) + 1 = 0 := by
+        rw [← Nat.cast_succ, show m.succ = n by omega, ZMod.natCast_self]
+      have het : e i = t := by rw [hem]; linear_combination hmn
+      have e1 : f 0 = c (e i + 1) := by simp [f, het]
+      have e2 : f m = c (e i) := by simp [f, hem]
+      have := hsub (show 0 < m by omega) hm
+      rw [e1, e2] at this
+      rw [proj_eq_of_sublist this hw fun x hx hi => by simpa [or_comm] using honly i x hx hi]
+      have := ht i hi
+      rw [← het] at this
+      by_cases h1 : A i (c (e i))
+      · have h2 := fun h2 => this ⟨h1, h2⟩
+        simp only [proj_cons_neg _ h2, proj_cons_pos _ h1]
+      · simp [proj, List.filter_cons, h1]
+  · -- on the circle some kind would come last
+    let r : ZMod n → ZMod n → Prop := fun s t => Before w (c t, 0) (c s, 0)
+    have : IsTrans _ r := ⟨fun _ _ _ h h' => h'.trans h⟩
+    have : Std.Irrefl r := ⟨fun _ => not_before_self⟩
+    obtain ⟨t, -, ht⟩ := (Finite.wellFounded_of_trans_of_irrefl r).has_min Set.univ ⟨0, trivial⟩
     obtain ⟨i, h1, h2⟩ := h.linked t
+    refine ht (t + 1) trivial ((before_proj (P := A i) h1 h2).1 ?_)
     obtain rfl := hend i t h1 h2
-    have hne : c (e i) ≠ c (e i + 1) := fun hh => by
-      have : Fact (1 < n) := ⟨by omega⟩
-      simpa using h.injective hh
-    have hui : u i = [c (e i), c (e i + 1)] := by simp [u, proj, h1, h2]
-    exact ⟨i, trivial, [c (e i)], by simp [hui], by simp, by simp [hne], by simp [hui]⟩
+    rw [hw i trivial]
+    refine ⟨[c (e i)], ?_, ?_, ?_, ?_⟩ <;> simp [proj, h1, h2, hne]
 
 theorem locally_common_suffices_iff_circuit [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
     (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
@@ -560,8 +566,8 @@ theorem locally_common_suffices_iff_circuit [Finite ι] {k : ℕ} (hk : 2 ≤ k)
   classical
   constructor
   · rintro h n hn ⟨c, hc⟩
-    obtain ⟨u, hu, h1, h2⟩ := hc.counterexample (by omega) hn
-    exact h2 (h u hu h1)
+    obtain ⟨u, -, -, h1, h2⟩ := hc.short_records hk hn
+    exact h2 (h u (recordsWithin_of_locally_common (by omega) h1) h1)
   · intro hno u hu hloc
     have ha : PairwiseAgree A u := fun i j => (hasCommonHistory_pair_iff hu i j).1 <| by
       simpa using hloc {i, j} (Finset.card_le_two.trans hk)

@@ -12,8 +12,11 @@ A component *offers* a menu `M : Set Q` iff some single procedure guarantees eve
 `Preserves 𝓜 SC SD` is preservation of the menus of a class `𝓜`.  All menus are preserved iff every procedure of C is
 dominated by one of D (`preserves_univ_iff`), the Hoare (lower) lifting of inclusion; finite menus iff every finite
 part of every `SC p` lies in some `SD r` (`preserves_finite_iff`).  The two agree if D has finitely many procedures,
-if every `SC p` is finite, if the menus D offers are closed under unions of nonempty directed families, or if D has a
-greatest procedure, which the hypotheses of `preserves_univ_iff_finite_of_directed` provide.  In general they differ
+if every `SC p` is finite, or if the menus D offers are closed under unions of nonempty directed families
+(`preserves_univ_iff_finite_of_finite`, `preserves_univ_iff_finite_of_finite_SC`,
+`preserves_univ_iff_finite_of_offers_directed_closed`).  If the sets `SD r` are directed and each nonempty directed
+family of them has an upper bound among them, D has a greatest procedure and the two agree
+(`preserves_univ_iff_finite_of_directed`).  In general they differ
 (`Examples.OfferedMenus`, and an example whose sets `SD k` form an antichain).
 -/
 
@@ -96,12 +99,8 @@ theorem preserves_univ_iff_finite_of_finite [Finite R] :
   exact hq2 r (hr ⟨r, rfl⟩)
 
 theorem preserves_univ_iff_finite_of_finite_SC (hSC : ∀ p, (SC p).Finite) :
-    Preserves Set.univ SC SD ↔ Preserves {M | M.Finite} SC SD := by
-  refine ⟨Preserves.mono (Set.subset_univ _), fun h => ?_⟩
-  rw [preserves_univ_iff]
-  rw [preserves_finite_iff] at h
-  intro p
-  exact h p (SC p) (hSC p) le_rfl
+    Preserves Set.univ SC SD ↔ Preserves {M | M.Finite} SC SD :=
+  ⟨Preserves.mono (Set.subset_univ _), fun h M _ ⟨p, hp⟩ => h M ((hSC p).subset hp) ⟨p, hp⟩⟩
 
 theorem preserves_univ_iff_finite_of_offers_directed_closed
     (hcl : ∀ 𝓕 : Set (Set Q), 𝓕.Nonempty → DirectedOn (· ⊆ ·) 𝓕 →
@@ -121,16 +120,6 @@ theorem preserves_univ_iff_finite_of_offers_directed_closed
   refine ⟨r, fun q hq => hr ?_⟩
   exact ⟨{q}, ⟨Set.finite_singleton q, Set.singleton_subset_iff.mpr hq⟩, rfl⟩
 
-theorem preserves_univ_iff_finite_of_top (rtop : R) (htop : ∀ r, SD r ⊆ SD rtop) :
-    Preserves Set.univ SC SD ↔ Preserves {M | M.Finite} SC SD := by
-  refine ⟨Preserves.mono (Set.subset_univ _), fun h => ?_⟩
-  rw [preserves_univ_iff]
-  rw [preserves_finite_iff] at h
-  intro p
-  refine ⟨rtop, fun q hq => ?_⟩
-  obtain ⟨r, hr⟩ := h p {q} (Set.finite_singleton q) (Set.singleton_subset_iff.mpr hq)
-  exact htop r (hr rfl)
-
 theorem preserves_univ_iff_finite_of_directed [Nonempty R]
     (hdir : Directed (· ⊆ ·) SD)
     (hsup : ∀ S : Set R, S.Nonempty → DirectedOn (fun r r' => SD r ⊆ SD r') S →
@@ -139,7 +128,8 @@ theorem preserves_univ_iff_finite_of_directed [Nonempty R]
   obtain ⟨rtop, htop⟩ := hsup Set.univ Set.univ_nonempty (fun a _ b _ => by
     obtain ⟨c, hc⟩ := hdir a b
     exact ⟨c, trivial, hc⟩)
-  exact preserves_univ_iff_finite_of_top SC SD rtop (fun r => htop r trivial)
+  exact preserves_univ_iff_finite_of_offers_directed_closed SC SD fun _ _ _ h =>
+    ⟨rtop, Set.sUnion_subset fun M hM => (h M hM).elim fun r hr => hr.trans (htop r trivial)⟩
 
 end Agree
 

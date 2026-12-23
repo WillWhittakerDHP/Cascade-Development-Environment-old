@@ -7,8 +7,16 @@ import CascadeMemory.Form.Pres.HolderLeaves
 
 Formulas about one portion (`LF`) and claims that quantify over the portions of a referent (`QF`), read in a completion
 with a feature valuation of its leaves, the answer field of such a claim under a premise (`qField`), and the one-holder
-example. A claim without incidence atoms does not distinguish a completion from the one with an extra, unconnected copy
-of a portion (`Counterexamples.dup_invariant_routes`).
+example.
+
+A projection of the leaves of one completion onto those of another that respects the named referents and the features
+carries every claim, if the two agree on the route answers or the claim has no route atom, and if they agree on incoming
+connections or the claim has no incidence atom (`Projection.holds`).  So an extra, unconnected copy of a portion does
+not change a claim without route and incidence atoms (`OneHolder.dup_invariant`), nor one without incidence atoms if no
+connection of the completion uses the new number (`Counterexamples.dup_invariant_routes`), nor any claim if the
+completion has no connections (`OneHolder.dup_invariant_edgeless`).  "Every portion of `2` receives a connection from
+`2`" has an incidence atom, and it is lost when a connected portion is copied without its connections
+(`OneHolder.dup_not_invariant`).
 -/
 
 namespace Cascade.Form.LeafClaim.PortionFormulas
@@ -127,7 +135,74 @@ def names : QF → List Nat
 end Cascade.Form.LeafClaim.PortionFormulas.QF
 
 namespace Cascade.Form.LeafClaim.PortionFormulas
-open _root_.Form
+open _root_.Form _root_.Form.Pres
+
+/-! ## Projections of leaves -/
+
+section
+
+/-- `p` maps the leaves of `H` onto those of `G` and respects the leaves of the referents in `V`. -/
+structure Projection (P Pc : Pres) (V : List ℕ) (H G : Comp) (p : ℕ → ℕ) : Prop where
+  into : ∀ b ∈ H.leaves, p b ∈ G.leaves
+  onto : ∀ a ∈ G.leaves, ∃ b ∈ H.leaves, p b = a
+  den : ∀ x ∈ V, ∀ b ∈ H.leaves, P.den H x b ↔ Pc.den G x (p b)
+
+variable {P Pc : Pres} {V : List ℕ} {H G : Comp} {p : ℕ → ℕ}
+
+/-- Each leaf `b` of `H` receives connections from the same referents in `V` as `p b` does in `G`. -/
+def Incoming (P Pc : Pres) (V : List ℕ) (H G : Comp) (p : ℕ → ℕ) : Prop :=
+  ∀ s ∈ V, ∀ b ∈ H.leaves, (∃ f ∈ H.E, P.den H s f.1 ∧ f.2 = b) ↔ ∃ f ∈ G.E, Pc.den G s f.1 ∧ f.2 = p b
+
+theorem Projection.lf (C : Projection P Pc V H G p) {w w' : LVal} (hw : ∀ a, ∀ b ∈ H.leaves, w' a b = w a (p b))
+    {b : ℕ} (hb : b ∈ H.leaves) : ∀ t : LF, (t.edgeFree = true ∨ Incoming P Pc V H G p) → (∀ x ∈ t.names, x ∈ V) →
+      (t.holds P H w' b ↔ t.holds Pc G w (p b))
+  | .tt, _, _ | .ff, _, _ => Iff.rfl
+  | .feat a, _, _ => by simp [LF.holds, hw a b hb]
+  | .under x, _, hn => C.den x (hn x (by simp [LF.names])) b hb
+  | .inFrom x, hi, hn => (hi.resolve_left (by simp [LF.edgeFree])) x (hn x (by simp [LF.names])) b hb
+  | .not s, hi, hn => not_congr (C.lf hw hb s hi hn)
+  | .and s t, hi, hn => by
+    simp only [LF.edgeFree, Bool.and_eq_true, LF.names, List.mem_append] at hi hn
+    exact and_congr (C.lf hw hb s (hi.imp_left (·.1)) fun x h => hn x (.inl h))
+      (C.lf hw hb t (hi.imp_left (·.2)) fun x h => hn x (.inr h))
+  | .or s t, hi, hn => by
+    simp only [LF.edgeFree, Bool.and_eq_true, LF.names, List.mem_append] at hi hn
+    exact or_congr (C.lf hw hb s (hi.imp_left (·.1)) fun x h => hn x (.inl h))
+      (C.lf hw hb t (hi.imp_left (·.2)) fun x h => hn x (.inr h))
+
+theorem Projection.holds (C : Projection P Pc V H G p) {w w' : LVal}
+    (hw : ∀ a, ∀ b ∈ H.leaves, w' a b = w a (p b)) : ∀ t : QF,
+    (t.routeFree = true ∨ ∀ S T n, (∀ x ∈ S, x ∈ V) → (∀ x ∈ T, x ∈ V) → (P.Ans H S T n ↔ Pc.Ans G S T n)) →
+    (t.edgeFree = true ∨ Incoming P Pc V H G p) → (∀ x ∈ t.names, x ∈ V) → (t.holds P H w' ↔ t.holds Pc G w)
+  | .tt, _, _, _ | .ff, _, _, _ => Iff.rfl
+  | .route S T n, hr, _, hn => (hr.resolve_left (by simp [QF.routeFree])) S T n
+      (fun x h => hn x (by simp [QF.names, h])) fun x h => hn x (by simp [QF.names, h])
+  | .ex x, _, _, hn => by
+    have hx := hn x (by simp [QF.names])
+    exact ⟨fun ⟨b, hb, hd⟩ => ⟨_, C.into b hb, (C.den x hx b hb).1 hd⟩, fun ⟨a, ha, hd⟩ => by
+      obtain ⟨b, hb, rfl⟩ := C.onto a ha; exact ⟨b, hb, (C.den x hx b hb).2 hd⟩⟩
+  | .exs x t, _, hi, hn => by
+    have hx := hn x (by simp [QF.names])
+    have ht := fun b hb => C.lf hw (b := b) hb t hi fun y h => hn y (by simp [QF.names, h])
+    exact ⟨fun ⟨b, hb, hd, h⟩ => ⟨_, C.into b hb, (C.den x hx b hb).1 hd, (ht b hb).1 h⟩, fun ⟨a, ha, hd, h⟩ => by
+      obtain ⟨b, hb, rfl⟩ := C.onto a ha; exact ⟨b, hb, (C.den x hx b hb).2 hd, (ht b hb).2 h⟩⟩
+  | .alls x t, _, hi, hn => by
+    have hx := hn x (by simp [QF.names])
+    have ht := fun b hb => C.lf hw (b := b) hb t hi fun y h => hn y (by simp [QF.names, h])
+    exact ⟨fun h a ha hd => by
+      obtain ⟨b, hb, rfl⟩ := C.onto a ha; exact (ht b hb).1 (h b hb ((C.den x hx b hb).2 hd)),
+      fun h b hb hd => (ht b hb).2 (h _ (C.into b hb) ((C.den x hx b hb).1 hd))⟩
+  | .not s, hr, hi, hn => not_congr (C.holds hw s hr hi hn)
+  | .and s t, hr, hi, hn => by
+    simp only [QF.edgeFree, QF.routeFree, Bool.and_eq_true, QF.names, List.mem_append] at hr hi hn
+    exact and_congr (C.holds hw s (hr.imp_left (·.1)) (hi.imp_left (·.1)) fun x h => hn x (.inl h))
+      (C.holds hw t (hr.imp_left (·.2)) (hi.imp_left (·.2)) fun x h => hn x (.inr h))
+  | .or s t, hr, hi, hn => by
+    simp only [QF.edgeFree, QF.routeFree, Bool.and_eq_true, QF.names, List.mem_append] at hr hi hn
+    exact or_congr (C.holds hw s (hr.imp_left (·.1)) (hi.imp_left (·.1)) fun x h => hn x (.inl h))
+      (C.holds hw t (hr.imp_left (·.2)) (hi.imp_left (·.2)) fun x h => hn x (.inr h))
+
+end
 
 /-- The answers to `ψ` over the completions and valuations in which `φ` holds. -/
 def qField (P : Pres) (φ ψ : QF) : Set Bool :=
@@ -139,8 +214,6 @@ namespace Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 open _root_.Form _root_.Form.Pres PortionFormulas
 
 def Gr : Comp := ⟨[100], fun a => if a = 100 then some 2 else none, []⟩
-/-- `100` leaks and is a landing. -/
-def wr1 : LVal := fun a ℓ => (a == 30 || a == 31) && ℓ == 100
 /-- `100` leaks only. -/
 def wr2 : LVal := fun a ℓ => a == 30 && ℓ == 100
 
@@ -165,85 +238,34 @@ theorem dup_den_old {x b : Nat} (hb : b ≠ ℓ') : P.den (dupC G ℓ ℓ') x b 
 theorem dup_den_new {x : Nat} : P.den (dupC G ℓ ℓ') x ℓ' ↔ P.den G x ℓ := by
   simp [den, dupC, Cascade.Form.Pres.addLeaves]
 
-theorem dup_lf_old {b : Nat} (hb : b ≠ ℓ') :
-    ∀ ψ : LF, ψ.edgeFree = true → (ψ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') b ↔ ψ.holds P G w b)
-  | .tt, _ => Iff.rfl
-  | .ff, _ => Iff.rfl
-  | .feat a, _ => by simp [LF.holds, dupW, hb]
-  | .under y, _ => dup_den_old hb
-  | .inFrom _, he => by simp [LF.edgeFree] at he
-  | .not p, he => by simp only [LF.holds]; rw [dup_lf_old hb p (by simpa [LF.edgeFree] using he)]
-  | .and p q, he => by
-    simp only [LF.edgeFree, Bool.and_eq_true] at he
-    simp only [LF.holds]; rw [dup_lf_old hb p he.1, dup_lf_old hb q he.2]
-  | .or p q, he => by
-    simp only [LF.edgeFree, Bool.and_eq_true] at he
-    simp only [LF.holds]; rw [dup_lf_old hb p he.1, dup_lf_old hb q he.2]
+theorem dup_projection (V : List ℕ) (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
+    Projection P P V (dupC G ℓ ℓ') G fun b => if b = ℓ' then ℓ else b := by
+  have ne : ∀ b ∈ G.leaves, b ≠ ℓ' := fun b hb e => hℓ' (e ▸ hb)
+  refine ⟨fun b hb => ?_, fun a ha => ⟨a, List.mem_cons_of_mem _ ha, if_neg (ne a ha)⟩, fun x _ b _ => ?_⟩
+  · rcases List.mem_cons.1 hb with rfl | hb
+    · simpa using hℓ
+    · simpa [ne b hb] using hb
+  · by_cases e : b = ℓ'
+    · subst e; simpa using dup_den_new
+    · simpa [e] using dup_den_old e
 
-theorem dup_lf_new :
-    ∀ ψ : LF, ψ.edgeFree = true → (ψ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ℓ' ↔ ψ.holds P G w ℓ)
-  | .tt, _ => Iff.rfl
-  | .ff, _ => Iff.rfl
-  | .feat a, _ => by simp [LF.holds, dupW]
-  | .under y, _ => dup_den_new
-  | .inFrom _, he => by simp [LF.edgeFree] at he
-  | .not p, he => by simp only [LF.holds]; rw [dup_lf_new p (by simpa [LF.edgeFree] using he)]
-  | .and p q, he => by
-    simp only [LF.edgeFree, Bool.and_eq_true] at he
-    simp only [LF.holds]; rw [dup_lf_new p he.1, dup_lf_new q he.2]
-  | .or p q, he => by
-    simp only [LF.edgeFree, Bool.and_eq_true] at he
-    simp only [LF.holds]; rw [dup_lf_new p he.1, dup_lf_new q he.2]
+theorem dupW_eq (a b : ℕ) : dupW w ℓ ℓ' a b = w a (if b = ℓ' then ℓ else b) := by
+  unfold dupW; split <;> rfl
 
-theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) :
-    ∀ χ : QF, χ.edgeFree = true → χ.routeFree = true →
-      (χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w)
-  | .tt, _, _ => Iff.rfl
-  | .ff, _, _ => Iff.rfl
-  | .route .., _, hr => by simp [QF.routeFree] at hr
-  | .ex x, _, _ => by
-    simp only [QF.holds, Pres.Exists, dupC_leaves, List.mem_cons]
-    constructor
-    · rintro ⟨b, rfl | hb, hd⟩
-      · exact ⟨ℓ, hℓ, dup_den_new.1 hd⟩
-      · have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
-        exact ⟨b, hb, (dup_den_old hne).1 hd⟩
-    · rintro ⟨b, hb, hd⟩
-      have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
-      exact ⟨b, Or.inr hb, (dup_den_old hne).2 hd⟩
-  | .exs x ψ, he, _ => by
-    simp only [QF.edgeFree] at he
-    simp only [QF.holds, dupC_leaves, List.mem_cons]
-    constructor
-    · rintro ⟨b, rfl | hb, hd, H⟩
-      · exact ⟨ℓ, hℓ, dup_den_new.1 hd, (dup_lf_new ψ he).1 H⟩
-      · have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
-        exact ⟨b, hb, (dup_den_old hne).1 hd, (dup_lf_old hne ψ he).1 H⟩
-    · rintro ⟨b, hb, hd, H⟩
-      have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
-      exact ⟨b, Or.inr hb, (dup_den_old hne).2 hd, (dup_lf_old hne ψ he).2 H⟩
-  | .alls x ψ, he, _ => by
-    simp only [QF.edgeFree] at he
-    simp only [QF.holds, dupC_leaves, List.mem_cons]
-    constructor
-    · intro H b hb hd
-      have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
-      exact (dup_lf_old hne ψ he).1 (H b (Or.inr hb) ((dup_den_old hne).2 hd))
-    · rintro H b (rfl | hb) hd
-      · exact (dup_lf_new ψ he).2 (H ℓ hℓ (dup_den_new.1 hd))
-      · have hne : b ≠ ℓ' := fun e => hℓ' (e ▸ hb)
-        exact (dup_lf_old hne ψ he).2 (H b hb ((dup_den_old hne).1 hd))
-  | .not p, he, hr => by
-    simp only [QF.holds]
-    rw [dup_invariant hℓ hℓ' p (by simpa [QF.edgeFree] using he) (by simpa [QF.routeFree] using hr)]
-  | .and p q, he, hr => by
-    simp only [QF.edgeFree, QF.routeFree, Bool.and_eq_true] at he hr
-    simp only [QF.holds]
-    rw [dup_invariant hℓ hℓ' p he.1 hr.1, dup_invariant hℓ hℓ' q he.2 hr.2]
-  | .or p q, he, hr => by
-    simp only [QF.edgeFree, QF.routeFree, Bool.and_eq_true] at he hr
-    simp only [QF.holds]
-    rw [dup_invariant hℓ hℓ' p he.1 hr.1, dup_invariant hℓ hℓ' q he.2 hr.2]
+theorem dup_invariant (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) (χ : QF) (he : χ.edgeFree = true)
+    (hr : χ.routeFree = true) : χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w :=
+  (dup_projection χ.names hℓ hℓ').holds (w := w) (fun a b _ => dupW_eq a b) χ (.inl hr) (.inl he) fun _ h => h
+
+theorem dup_routes (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') (S T : List ℕ) (k : ℕ) :
+    P.Ans (dupC G ℓ ℓ') S T k ↔ P.Ans G S T k :=
+  P.ans_congr (G := dupC G ℓ ℓ') (H := G) rfl (fun e he => by
+    simp [dupC, Cascade.Form.Pres.addLeaves, (hE e he).1, (hE e he).2]) S T k
+
+theorem dup_invariant_edgeless (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves) (hE : G.E = []) (χ : QF) :
+    χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w :=
+  (dup_projection χ.names hℓ hℓ').holds (w := w) (fun a b _ => dupW_eq a b) χ
+    (.inr fun S T k _ _ => dup_routes (by simp [hE]) S T k)
+    (.inr fun s _ b _ => by simp [dupC, Cascade.Form.Pres.addLeaves, hE]) fun _ h => h
 
 end Dup
 
@@ -253,6 +275,12 @@ def AtMostOne (P : Pres) (G : Comp) (w : LVal) (x a : Nat) : Prop :=
 
 theorem Gr2_completes : OneHolder.P.Completes (dupC Gr 100 101) := (OneHolder.P.completesB_iff _).1 (by decide)
 
+theorem dup_not_invariant (w : LVal) : OneHolder.P.Completes (dupC OneHolder.G₁ 7 8) ∧
+    (QF.alls 2 (.inFrom 2)).holds OneHolder.P OneHolder.G₁ w ∧
+    ¬ (QF.alls 2 (.inFrom 2)).holds OneHolder.P (dupC OneHolder.G₁ 7 8) (dupW w 7 8) := by
+  refine ⟨(OneHolder.P.completesB_iff _).1 (by decide), ?_, ?_⟩ <;>
+    simp only [QF.holds, LF.holds, ← denB_iff] <;> decide
+
 end Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 
 open Form Form.Pres Cascade.Form.LeafClaim.PortionFormulas Cascade.Form.LeafClaim.PortionFormulas.OneHolder
@@ -260,27 +288,10 @@ open Cascade.Form.LeafClaim.PortionFormulas (LVal)
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.Counterexamples
 
-theorem dup_invariant_routes {P : Pres} {G : Comp} {w : LVal} {ℓ ℓ' : Nat}
-    (hℓ : ℓ ∈ G.leaves) (hℓ' : ℓ' ∉ G.leaves)
-    (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') :
-    ∀ χ : QF, χ.edgeFree = true → (χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w)
-  | .tt, _ => Iff.rfl
-  | .ff, _ => Iff.rfl
-  | .route S T k, _ => P.ans_congr (G := dupC G ℓ ℓ') (H := G) rfl (fun e he => by
-      simp [dupC, Cascade.Form.Pres.addLeaves, (hE e he).1, (hE e he).2]) S T k
-  | .ex x, he => dup_invariant hℓ hℓ' (.ex x) he rfl
-  | .exs x ψ, he => dup_invariant hℓ hℓ' (.exs x ψ) he rfl
-  | .alls x ψ, he => dup_invariant hℓ hℓ' (.alls x ψ) he rfl
-  | .not p, he => by
-    simp only [QF.holds]
-    rw [dup_invariant_routes hℓ hℓ' hE p (by simpa [QF.edgeFree] using he)]
-  | .and p q, he => by
-    simp only [QF.edgeFree, Bool.and_eq_true] at he
-    simp only [QF.holds]
-    rw [dup_invariant_routes hℓ hℓ' hE p he.1, dup_invariant_routes hℓ hℓ' hE q he.2]
-  | .or p q, he => by
-    simp only [QF.edgeFree, Bool.and_eq_true] at he
-    simp only [QF.holds]
-    rw [dup_invariant_routes hℓ hℓ' hE p he.1, dup_invariant_routes hℓ hℓ' hE q he.2]
+theorem dup_invariant_routes {P : Pres} {G : Comp} {w : LVal} {ℓ ℓ' : Nat} (hℓ : ℓ ∈ G.leaves)
+    (hℓ' : ℓ' ∉ G.leaves) (hE : ∀ e ∈ G.E, e.1 ≠ ℓ' ∧ e.2 ≠ ℓ') (χ : QF)
+    (he : χ.edgeFree = true) : χ.holds P (dupC G ℓ ℓ') (dupW w ℓ ℓ') ↔ χ.holds P G w :=
+  (dup_projection χ.names hℓ hℓ').holds (w := w) (fun a b _ => dupW_eq a b) χ
+    (.inr fun S T k _ _ => dup_routes hE S T k) (.inl he) fun _ h => h
 
 end Cascade.Form.LeafClaim.PortionFormulas.Counterexamples

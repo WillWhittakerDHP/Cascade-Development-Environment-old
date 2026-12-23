@@ -1,4 +1,4 @@
-import CascadeMemory.Correspondence.Transfer.FamilyTransfer
+import CascadeMemory.Correspondence.Transfer.RouteLifting
 import CascadeMemory.Excursion.WalkLifting.CoarseWalks
 import CascadeMemory.Organization.Correspondence.CompositeReach
 import CascadeMemory.Organization.Correspondence.ReflexiveClosure
@@ -12,10 +12,12 @@ and exactly when `f` is onto and this is so for routes between distinct classes 
 cycles are excepted: in `cycle_not_lifted` reach is exact, and a class lies on a coarse cycle although no nonempty route
 joins two of its members, equal or not.
 
-If `f` is onto, each of three conditions suffices: reach inside every class (`reachExact_of_fibreReach`), `Back f R`
-(`reachExact_of_back`), and `Excursion.WalkLifting.WalksLift f R`, the lifting of every coarse route step by step
-(`reachExact_of_walksLift`).  The first two do not imply one another (`back_fibreReach_independent`), and exact reach
-does not give the third (`reachExact_not_walksLift`).
+If `f` is onto, it suffices that in every class each point entered from another class reaches each point from which a
+step leaves (`reachExact_of_entryExit`), in particular that every class is reached throughout from each of its points
+(`reachExact_of_fibreReach`); `Back f R` also suffices (`reachExact_of_back`).  Reach inside every class and `Back` do
+not imply one another (`back_fibreReach_independent`).  `Excursion.WalkLifting.WalksLift f R`, the lifting of every
+coarse route step by step, suffices too (`reachExact_of_walksLift`), and exact reach does not give it
+(`reachExact_not_walksLift`).
 
 For a composite `g ∘ f`, exact reach at both stages gives exact reach, which gives it at the second stage
 (`ReachExact.comp`, `ReachExact.of_comp`) and not at the first (`reachExact_comp_not_first`).
@@ -65,11 +67,11 @@ theorem reachExact_iff_offDiagonal : ReachExact f R ↔ Function.Surjective f �
     · obtain ⟨a, b, ha, hb, hab⟩ := h x y hxy ((reflTransGen_iff_eq_or_transGen.1 t).resolve_left (Ne.symm hxy))
       exact ⟨a, b, ha, hb, hab.to_reflTransGen⟩
 
-theorem reachExact_of_fibreReach (hf : Function.Surjective f) (h : FibreReach f R) : ReachExact f R := by
-  intro x y t
-  obtain ⟨a, rfl⟩ := hf x
-  obtain ⟨b, rfl⟩ := hf y
-  exact ⟨a, b, rfl, rfl, (zoom_exact_iff f).2 h a b t⟩
+theorem reachExact_of_entryExit (hf : Function.Surjective f) (h : EntryExit f R) : ReachExact f R :=
+  reachExact_iff_offDiagonal.2 ⟨hf, fun _ _ hxy t => push_transGen_of_entryExit h hxy t⟩
+
+theorem reachExact_of_fibreReach (hf : Function.Surjective f) (h : FibreReach f R) : ReachExact f R :=
+  reachExact_of_entryExit hf (entryExit_of_fibreReach h)
 
 theorem reachExact_of_back (hf : Function.Surjective f) (h : Back f R) : ReachExact f R :=
   reachExact_iff_offDiagonal.2 ⟨hf, fun x y _ t => (push_tc_eq_of_back f h x y).2 t⟩

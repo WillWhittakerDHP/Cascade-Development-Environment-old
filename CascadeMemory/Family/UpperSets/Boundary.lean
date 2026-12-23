@@ -9,12 +9,15 @@ import CascadeMemory.Support.Comparisons.Menus
 
 * `exists_minimal_le_of_mem`, `exists_le_maximal_of_not_mem`: in a finite poset every member of `U` lies above a
   minimal member and every non-member below a maximal non-member.  `U` need not be upper.
-* `determinesIn_interval_iff`: in the class `Interval L H` of upper sets `V` with `L ⊆ V ⊆ H`, over a finite poset, `D`
-  determines `U` iff `D` contains every minimal `m` of `U` with `m ∉ L` and every maximal `n` of `Uᶜ` with `n ∈ H`.
+* `determinesIn_interval_iff_of_boundary`: in the class `Interval L H` of upper sets `V` with `L ⊆ V ⊆ H`, `D`
+  determines `U` iff `D` contains every minimal `m` of `U` with `m ∉ L` and every maximal `n` of `Uᶜ` with `n ∈ H`,
+  provided that every member of `U` outside `L` lies above a minimal member and every non-member in `H` below a
+  maximal non-member.  Over a finite poset this always holds (`determinesIn_interval_iff`).  That `D` contains these
+  points is always necessary (`mem_of_determinesIn_interval`).
 * `eq_of_agree_on_boundary`: if every member of `U` lies above a minimal member and every non-member below a maximal
-  non-member, an upper set that contains the minimal members of `U` and omits its maximal non-members is `U`.  An upper
-  set is determined by its minimal members alone when there is no infinite descent (`minimals_inj`), and by its maximal
-  non-members alone when there is no infinite ascent (`maximalsCompl_inj`).
+  non-member, an upper set that contains the minimal members of `U` and omits its maximal non-members is `U`; `U` need
+  not be assumed upper.  An upper set is determined by its minimal members alone when there is no infinite descent
+  (`minimals_inj`), and by its maximal non-members alone when there is no infinite ascent (`maximalsCompl_inj`).
 * `determines_iff_of_boundary`: under the same hypothesis on an upper set `U`, `D` determines `U` among all upper sets
   iff `boundary U ⊆ D`, so `boundary U` is the least determining set.  Over a finite poset this always holds
   (`determines_iff`).  `boundary U ⊆ D` is always necessary (`boundary_subset_of_determines`).
@@ -26,10 +29,10 @@ import CascadeMemory.Support.Comparisons.Menus
   iff it lies below a minimal element disjoint from no member.
 * `mem_blocker_iff`, `compl_image_maximalsCompl_eq_minimals_blocker`, `blocker_blocker`: on `Set β`, with no finiteness,
   the transversal family of an upper family `U` is `{T | Tᶜ ∉ U}`, complementation carries the maximal non-members of
-  `U` bijectively onto the minimal transversals, and `blocker (blocker U) = U`.
+  `U` onto the minimal transversals, and `blocker (blocker U) = U`.
 * `R₈_eq_interval`, `determinesIn_R₈_iff`: the class `R₈` of upper families on `Finset (Fin 3)` omitting `∅` and
-  containing every pair (`Cascade.Support.Comparisons.R₈`) is an interval class, and every member has the three
-  singletons as its unique minimum teaching set within the class.
+  containing every pair (`Cascade.Support.Comparisons.R₈`) is an interval class, and a set determines a member within
+  the class iff it contains the three singletons.
 -/
 
 namespace Cascade.Family.UpperSets.Boundary
@@ -84,69 +87,45 @@ theorem isUpperSet_insert_maximal {U : Set α} (hU : IsUpperSet U) {n : α}
     · exact Or.inl (le_antisymm (hn.2 hbU hab) hab)
   · exact Or.inr (hU hab haU)
 
+theorem mem_of_determinesIn_interval {L H U D : Set α} (hU : U ∈ Interval L H)
+    (h : DeterminesIn (Interval L H) D U) :
+    (∀ m ∈ minimals U, m ∉ L → m ∈ D) ∧ ∀ n ∈ maximalsCompl U, n ∈ H → n ∈ D := by
+  constructor <;> intro K hK hK' <;> by_contra hD
+  · have := h _ ⟨isUpperSet_diff_minimal hU.1 hK, fun x hx => ⟨hU.2.1 hx, fun e => hK' (e ▸ hx)⟩,
+      Set.sdiff_subset.trans hU.2.2⟩ (by
+        ext x; simp only [Set.mem_inter_iff, Set.mem_sdiff, Set.mem_singleton_iff]; grind)
+    exact (this.symm.subset hK.1).2 rfl
+  · have := h _ ⟨isUpperSet_insert_maximal hU.1 hK, hU.2.1.trans (Set.subset_insert _ _),
+      Set.insert_subset hK' hU.2.2⟩ (by ext x; simp only [Set.mem_inter_iff, Set.mem_insert_iff]; grind)
+    exact hK.1 (this.subset (.inl rfl))
+
+theorem determinesIn_interval_iff_of_boundary {L H U D : Set α} (hU : U ∈ Interval L H)
+    (h1 : ∀ x ∈ U, x ∉ L → ∃ m ∈ minimals U, m ≤ x) (h2 : ∀ x ∉ U, x ∈ H → ∃ n ∈ maximalsCompl U, x ≤ n) :
+    DeterminesIn (Interval L H) D U ↔
+      (∀ m ∈ minimals U, m ∉ L → m ∈ D) ∧ ∀ n ∈ maximalsCompl U, n ∈ H → n ∈ D := by
+  refine ⟨mem_of_determinesIn_interval hU, fun ⟨hm, hn⟩ V ⟨hV, hLV, hVH⟩ he =>
+    Set.ext fun x => ⟨fun hx => ?_, fun hx => ?_⟩⟩
+  · by_contra hxU
+    obtain ⟨n, hn', hle⟩ := h2 x hxU (hVH hx)
+    exact hn'.1 (he.subset ⟨hV hle hx, hn n hn' (hVH (hV hle hx))⟩).1
+  · by_contra hxV
+    obtain ⟨m, hm', hle⟩ := h1 x hx fun h => hxV (hLV h)
+    exact hxV (hV hle (by_contra fun hmV => hmV (he.superset ⟨hm'.1, hm m hm' fun h => hmV (hLV h)⟩).1))
+
 theorem determinesIn_interval_iff [Finite α] {L H U D : Set α} (hU : U ∈ Interval L H) :
     DeterminesIn (Interval L H) D U ↔
-      (∀ m ∈ minimals U, m ∉ L → m ∈ D) ∧ (∀ n ∈ maximalsCompl U, n ∈ H → n ∈ D) := by
-  obtain ⟨hUup, hLU, hUH⟩ := hU
-  constructor
-  · intro hdet
-    refine ⟨fun m hm hmL => ?_, fun n hn hnH => ?_⟩
-    · by_contra hmD
-      have hV : U \ {m} ∈ Interval L H :=
-        ⟨isUpperSet_diff_minimal hUup hm,
-          fun x hx => ⟨hLU hx, fun hxm => hmL (Set.mem_singleton_iff.1 hxm ▸ hx)⟩,
-          Set.sdiff_subset.trans hUH⟩
-      have hagree : (U \ {m}) ∩ D = U ∩ D := by
-        ext x
-        constructor
-        · rintro ⟨⟨hx, -⟩, hxD⟩; exact ⟨hx, hxD⟩
-        · rintro ⟨hx, hxD⟩
-          exact ⟨⟨hx, fun hxm => hmD (Set.mem_singleton_iff.1 hxm ▸ hxD)⟩, hxD⟩
-      have heq := hdet _ hV hagree
-      have hmU : m ∈ U \ {m} := by rw [heq]; exact hm.1
-      exact hmU.2 rfl
-    · by_contra hnD
-      have hV : insert n U ∈ Interval L H :=
-        ⟨isUpperSet_insert_maximal hUup hn, hLU.trans (Set.subset_insert _ _),
-          Set.insert_subset hnH hUH⟩
-      have hagree : insert n U ∩ D = U ∩ D := by
-        ext x
-        constructor
-        · rintro ⟨hx | hx, hxD⟩
-          · exact absurd (hx ▸ hxD) hnD
-          · exact ⟨hx, hxD⟩
-        · rintro ⟨hx, hxD⟩; exact ⟨Or.inr hx, hxD⟩
-      have heq := hdet _ hV hagree
-      have hnU : n ∈ U := by rw [← heq]; exact Set.mem_insert n U
-      exact hn.1 hnU
-  · rintro ⟨hmin, hmax⟩ V ⟨hVup, hLV, hVH⟩ hagree
-    ext x
-    constructor
-    · intro hxV
-      by_contra hxU
-      obtain ⟨n, hn, hxn⟩ := exists_le_maximal_of_not_mem hxU
-      have hnV : n ∈ V := hVup hxn hxV
-      have hnD : n ∈ D := hmax n hn (hVH hnV)
-      exact hn.1 ((Set.ext_iff.1 hagree n).1 ⟨hnV, hnD⟩).1
-    · intro hxU
-      obtain ⟨m, hm, hmx⟩ := exists_minimal_le_of_mem hxU
-      by_cases hmL : m ∈ L
-      · exact hVup hmx (hLV hmL)
-      · have hmD : m ∈ D := hmin m hm hmL
-        exact hVup hmx ((Set.ext_iff.1 hagree m).2 ⟨hm.1, hmD⟩).1
+      (∀ m ∈ minimals U, m ∉ L → m ∈ D) ∧ (∀ n ∈ maximalsCompl U, n ∈ H → n ∈ D) :=
+  determinesIn_interval_iff_of_boundary hU (fun _ h _ => exists_minimal_le_of_mem h)
+    fun _ h _ => exists_le_maximal_of_not_mem h
 
 theorem interval_empty_univ : Interval (∅ : Set α) Set.univ = {V | IsUpperSet V} := by
   ext V
   simp [Interval]
 
 theorem boundary_subset_of_determines {U D : Set α} (hU : IsUpperSet U) (h : Determines D U) : boundary U ⊆ D := by
-  rintro K (hK | hK) <;> by_contra hD
-  · have := h _ (isUpperSet_diff_minimal hU hK) (by
-      ext x; simp only [Set.mem_inter_iff, Set.mem_sdiff, Set.mem_singleton_iff]; grind)
-    exact (this.symm.subset hK.1).2 rfl
-  · have := h _ (isUpperSet_insert_maximal hU hK) (by
-      ext x; simp only [Set.mem_inter_iff, Set.mem_insert_iff]; grind)
-    exact hK.1 (this.subset (.inl rfl))
+  have := mem_of_determinesIn_interval (L := ∅) (H := Set.univ) ⟨hU, Set.empty_subset _, Set.subset_univ _⟩
+    (by rwa [interval_empty_univ])
+  exact Set.union_subset (fun m h => this.1 m h id) fun n h => this.2 n h trivial
 
 theorem eq_of_agree_on_boundary {U V : Set α} (h1 : ∀ x ∈ U, ∃ m ∈ minimals U, m ≤ x)
     (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) (hV : IsUpperSet V)
@@ -157,10 +136,10 @@ theorem eq_of_agree_on_boundary {U V : Set α} (h1 : ∀ x ∈ U, ∃ m ∈ mini
   exact hmax n hn (hV hle hx)
 
 theorem determines_iff_of_boundary {U D : Set α} (hU : IsUpperSet U) (h1 : ∀ x ∈ U, ∃ m ∈ minimals U, m ≤ x)
-    (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) : Determines D U ↔ boundary U ⊆ D :=
-  ⟨boundary_subset_of_determines hU, fun hD _ hV he => (eq_of_agree_on_boundary h1 h2 hV
-    (fun _ hm => (he.superset ⟨hm.1, hD (.inl hm)⟩).1)
-    fun _ hn hnV => hn.1 (he.subset ⟨hnV, hD (.inr hn)⟩).1).symm⟩
+    (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) : Determines D U ↔ boundary U ⊆ D := by
+  rw [Determines, ← interval_empty_univ, determinesIn_interval_iff_of_boundary
+    ⟨hU, Set.empty_subset _, Set.subset_univ _⟩ (fun x h _ => h1 x h) fun x h _ => h2 x h]
+  simp [boundary, Set.subset_def, or_imp, forall_and]
 
 theorem minimals_inj [WellFoundedLT α] {U V : Set α} (hU : IsUpperSet U) (hV : IsUpperSet V) :
     minimals U = minimals V ↔ U = V := by
@@ -187,11 +166,6 @@ theorem determines_iff [Finite α] {U D : Set α} (hU : IsUpperSet U) :
 theorem determines_boundary [Finite α] {U : Set α} (hU : IsUpperSet U) :
     Determines (boundary U) U :=
   (determines_iff hU).2 subset_rfl
-
-theorem eq_boundary_of_determines_of_ncard_le [Finite α] {U D : Set α} (hU : IsUpperSet U)
-    (hD : Determines D U) (hcard : D.ncard ≤ (boundary U).ncard) : D = boundary U :=
-  (Set.eq_of_subset_of_ncard_le ((determines_iff hU).1 hD) hcard
-    (Set.toFinite D)).symm
 
 end Poset
 
@@ -273,20 +247,13 @@ theorem compl_image_maximalsCompl_eq_minimals_blocker {U : Set (Set β)} (hU : I
     rw [maximal_compl_iff_minimal_blocker hU, compl_compl]
     exact hT
 
-theorem bijOn_compl_maximalsCompl_minimals_blocker {U : Set (Set β)} (hU : IsUpperSet U) :
-    Set.BijOn compl (maximalsCompl U) (minimals (blocker U)) := by
-  refine ⟨fun n hn => (maximal_compl_iff_minimal_blocker hU n).1 hn,
-    compl_injective.injOn, ?_⟩
-  rw [← compl_image_maximalsCompl_eq_minimals_blocker hU]
-  exact Set.surjOn_image _ _
-
 theorem blocker_blocker {U : Set (Set β)} (hU : IsUpperSet U) : blocker (blocker U) = U := by
   ext T
   rw [mem_blocker_iff (isUpperSet_blocker U), mem_blocker_iff hU, compl_compl, not_not]
 
 end Blocker
 
-/-! ## The class `R₈` on three premises is an interval class with teaching sets of three elements -/
+/-! ## The class `R₈` on three premises is an interval class -/
 
 section R8
 
@@ -345,22 +312,6 @@ theorem determinesIn_R₈_iff {U D : Set F3} (hU : U ∈ R₈) :
       rw [mem_L₈_iff, not_le] at hnL
       obtain ⟨i, rfl⟩ := card_eq_one_of hnL hnH
       exact h i
-
-/-- The three singletons. -/
-def singletons3 : Set F3 := Set.range (fun i : Fin 3 => ({i} : F3))
-
-theorem ncard_singletons3 : singletons3.ncard = 3 := by
-  unfold singletons3
-  rw [Set.ncard_range_of_injective (fun a b h => Finset.singleton_injective h)]
-  simp
-
-theorem teaching_R₈ {U : Set F3} (hU : U ∈ R₈) :
-    (∀ D, DeterminesIn R₈ D U ↔ singletons3 ⊆ D) ∧ singletons3.ncard = 3 := by
-  refine ⟨fun D => ?_, ncard_singletons3⟩
-  rw [determinesIn_R₈_iff hU]
-  constructor
-  · rintro h _ ⟨i, rfl⟩; exact h i
-  · intro h i; exact h ⟨i, rfl⟩
 
 end R8
 

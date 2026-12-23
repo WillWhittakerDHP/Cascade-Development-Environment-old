@@ -2,15 +2,14 @@ import CascadeMemory.Observation.ReadingVerdicts.Settlement
 import CascadeMemory.Organization.Guarantees.Diagnosis
 
 /-!
-# Silent readings, guards and enclosures
+# Inconsistent readings, guards and enclosures
 
-1. A relation that allows no reading settles every criterion (`silent_settles_everything`).
-2. The gapped exponential family has readings that no condition produces (`gap_inconsistent_at`), so not every reading
+1. The gapped exponential family has readings that no condition produces (`gap_inconsistent_at`), so not every reading
    is settled with a nonempty set of values (`gap_not_strictly_resolved`).
-3. For `0 < |w₁ - w₂| ≤ 2ε` the diagonal reading accepts `x ≤ min w₁ w₂ + ε` and the guard of the averaging recovery
+2. For `0 < |w₁ - w₂| ≤ 2ε` the diagonal reading accepts `x ≤ min w₁ w₂ + ε` and the guard of the averaging recovery
    fails (`diag_genuine_accept`).  Beyond `2ε` no value is compatible (`Coverage.diag_inconsistent_iff`).
-4. The closed-interval enclosure `encl` of a bounded set of reals contains its closure (`closure_subset_encl`).
-5. The product of the marginals keeps both verdicts of `C` on every nonempty set iff `C` depends on at most one
+3. The closed-interval enclosure `encl` of a bounded set of reals contains its closure (`closure_subset_encl`).
+4. The product of the marginals keeps both verdicts of `C` on every nonempty set iff `C` depends on at most one
    coordinate (`box_both_iff`).
 -/
 
@@ -18,13 +17,7 @@ namespace Cascade.Observation.ReadingVerdicts.Enclosures
 
 open Set ReadingVerdicts
 
-/-! ## 1. Settled by silence -/
-
-theorem silent_settles_everything {X W V : Type*} (Γ : Set X) (f : X → V) (C : Set V) :
-    ∀ w : W, SettledAt Γ (fun _ _ => False) f C w := by
-  intro w; left; rintro _ ⟨x, ⟨_, h⟩, rfl⟩; exact h.elim
-
-/-! ## 2. The gapped exp family has inconsistent readings -/
+/-! ## 1. The gapped exp family has inconsistent readings -/
 
 theorem exp_inconsistent {w : ℝ} (hw : w ≤ -1/2) : compat univ PExp w = ∅ := by
   ext x
@@ -44,7 +37,7 @@ theorem gap_not_strictly_resolved :
   rw [gap_inconsistent_at] at hx
   exact hx
 
-/-! ## 3. The diagonal guard -/
+/-! ## 2. The diagonal guard -/
 
 theorem diag_genuine_accept (w : ℝ × ℝ) (ε : ℝ) (hw : w.1 ≠ w.2) (hc : |w.1 - w.2| ≤ 2 * ε) :
     IsAccept (values univ (fun x w => ‖Odiag x - w‖ ≤ ε) id w) (Iic (min w.1 w.2 + ε)) ∧
@@ -58,7 +51,7 @@ theorem diag_genuine_accept (w : ℝ × ℝ) (ε : ℝ) (hw : w.1 ≠ w.2) (hc :
   · rw [max_eq_right h, min_eq_left h]; linarith
   · rw [max_eq_left h, min_eq_right h]; linarith
 
-/-! ## 4. Closed-interval enclosure on ℝ -/
+/-! ## 3. Closed-interval enclosure on ℝ -/
 
 /-- Closed-interval enclosure of a bounded set. -/
 noncomputable def encl (S : Set ℝ) : Set ℝ := Icc (sInf S) (sSup S)
@@ -66,7 +59,7 @@ noncomputable def encl (S : Set ℝ) : Set ℝ := Icc (sInf S) (sSup S)
 theorem closure_subset_encl {S : Set ℝ} (hS : Bornology.IsBounded S) : closure S ⊆ encl S :=
   closure_minimal (fun _ hs => ⟨csInf_le hS.bddBelow hs, le_csSup hS.bddAbove hs⟩) isClosed_Icc
 
-/-! ## 5. Product-of-marginals (box) enclosure -/
+/-! ## 4. Product-of-marginals (box) enclosure -/
 
 theorem swap_of_box {α β : Type*} {D : Set (α × β)}
     (h : ∀ S : Set (α × β), S.Nonempty → S ⊆ D → Agreement.Rejoining.MarginalHull.hull S ⊆ D)

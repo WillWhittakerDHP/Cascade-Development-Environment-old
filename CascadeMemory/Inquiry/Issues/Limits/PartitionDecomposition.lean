@@ -7,7 +7,9 @@ import Mathlib.Data.Set.Finite.Lattice
 With no situations and some outcome, an observation resolves a question without answers although `Γ` does not support
 the implication (`resolves_iff_inqImp_needs_hyp`).  If there is some response, Gilmore's condition gives pairwise
 witnessing on the finite states over any type of situations (`finPairwiseWitnessed_of_gilmore`); the converse fails over
-infinitely many (`gap_finPW`, `gap_not_gilmore`).
+infinitely many (`gap_finPW`, `gap_not_gilmore`).  In `ltRel`, where the condition holds, the resolving states are the
+finite ones (`mentionSome_ltRel`); in `Gap`, where it fails, every finite state resolves
+(`mem_mentionSome_gap_of_finite`).
 -/
 
 namespace Cascade.Inquiry.Issues.Limits.PartitionDecomposition
@@ -23,20 +25,24 @@ theorem resolves_iff_inqImp_needs_hyp :
   obtain ⟨a, -⟩ := h ∅ (Set.empty_subset _) ⟨(), fun w hw => hw.elim⟩
   exact a.elim
 
-/-! ## Finite states without Gilmore's condition -/
+/-! ## Relations under which every finite state resolves -/
+
+theorem mentionSome_ltRel : mentionSome ltRel = finIssue := by
+  ext Γ
+  refine ⟨fun ⟨n, hn⟩ => (Set.finite_Iio n).subset hn, fun h => ?_⟩
+  obtain ⟨n, hn⟩ := Set.Finite.bddAbove h
+  exact ⟨n + 1, fun m hm => Nat.lt_succ_of_le (hn hm)⟩
 
 /-- The situation `(g, n)` accepts the two letters other than `g` and every number `> n`. -/
 def Gap (m : Fin 3 × ℕ) : Sum (Fin 3) ℕ → Prop
   | Sum.inl l => l ≠ m.1
   | Sum.inr k => m.2 < k
 
-theorem gap_finPW : FinPairwiseWitnessed (mentionSome Gap) := by
-  intro Γ hf _
-  obtain ⟨N, hN⟩ := Set.Finite.bddAbove (hf.image (fun m : Fin 3 × ℕ => m.2))
-  refine ⟨Sum.inr (N + 1), fun m hm => ?_⟩
-  show m.2 < N + 1
-  have h' : m.2 ≤ N := hN ⟨m, hm, rfl⟩
-  omega
+theorem mem_mentionSome_gap_of_finite {Γ : Set (Fin 3 × ℕ)} (h : Γ.Finite) : Γ ∈ mentionSome Gap := by
+  obtain ⟨N, hN⟩ := (h.image Prod.snd).bddAbove
+  exact ⟨Sum.inr (N + 1), fun m hm => Nat.lt_succ_of_le (hN ⟨m, hm, rfl⟩)⟩
+
+theorem gap_finPW : FinPairwiseWitnessed (mentionSome Gap) := fun _ h _ => mem_mentionSome_gap_of_finite h
 
 theorem gap_not_gilmore : ¬ Gilmore Gap := by
   intro h

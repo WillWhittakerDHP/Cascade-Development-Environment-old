@@ -6,8 +6,11 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
 
 For two reports, `ψ` and then `φ`, "changed" leaves the end states of the cheapest steps from `ψ` into `φ`
 (`changed_present`) and, if the error cost of `ψ` is finite, "wrong" those of the cheapest steps from outside `ψ`
-(`wrong_present`). For any number of reports about one part of a subject whose parts the law charges separately, every
-reading of finite cost leaves the other part to its own cheapest runs (`image_snd_bestWith`).
+(`wrong_present`). In that case the two differ about the present if staying is the only free step, some allowed step
+leads from `ψ` into `φ`, and none leads from `ψ` to some state of `φ` outside `ψ` (`present_ne_of_forbidden`); they can
+also differ when no step is forbidden (`Limits.Graded.changed_vs_wrong_present`). For any number of reports about one
+part of a subject whose parts the law charges separately, every reading of finite cost leaves the other part to its own
+cheapest runs (`image_snd_bestWith`).
 
 A law that only permits or forbids and permits staying in every state, followed by a satisfiable report made
 infallible, is update with the fallback revision `reviseFB` when the earlier report can be doubted at a finite price
@@ -61,6 +64,26 @@ theorem present_ne_of_forbidden (he : eψ ≠ ⊤) (hc : ∀ a b, c a b = 0 ↔ 
   exact hd.ne (h' ▸ hf a ha)
 
 end TwoReport
+
+namespace Limits.Graded
+
+open TwoReport
+
+/-- Staying free, `0 → 1` costs `1`, every other change costs `5`; nothing is forbidden. -/
+def g (a b : Fin 3) : ℕ∞ := if a = b then 0 else if a = 0 ∧ b = 1 then 1 else 5
+
+abbrev ψ : Set (Fin 3) := {w | w = 0}
+abbrev φ : Set (Fin 3) := {w | w ≠ 0}
+
+theorem changed_vs_wrong_present :
+    (fun h : Run (Fin 3) 1 => h 1) '' bestWith (law g) (reports ψ φ 2 2) ∅ = {1} ∧
+      (fun h : Run (Fin 3) 1 => h 1) '' bestWith (law g) (reports ψ φ 2 2) {false} = φ := by
+  rw [image_one, image_one]
+  constructor <;> ext w <;>
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, mem_bestWith, consistent_two,
+      run2_zero, run2_one, errCost_empty, errCost_false, g] <;> revert w <;> decide
+
+end Limits.Graded
 
 section Uncoupled
 

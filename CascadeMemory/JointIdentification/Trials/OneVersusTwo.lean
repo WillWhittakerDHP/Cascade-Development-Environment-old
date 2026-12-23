@@ -58,13 +58,6 @@ theorem twoTrial_imp_oneTrial_iff_rectangle :
     rw [oneTrial_iff_mem_jointImage, H, ← twoTrial_iff_mem_prod]
     exact h
 
-theorem exists_twoTrial_not_oneTrial_iff :
-    (∃ a b, TwoTrial S πA πB a b ∧ ¬ OneTrial S πA πB a b) ↔
-      jointImage S πA πB ≠ (πA '' S) ×ˢ (πB '' S) := by
-  rw [Ne, ← twoTrial_imp_oneTrial_iff_rectangle]
-  push Not
-  rfl
-
 /-! ## Concrete instance
 
 Three histories `0, 1, 2 : Fin 3`, with A-records `0, 0, 1` and B-records `0, 1, 0`.
@@ -94,6 +87,6 @@ theorem example_not_rectangle :
   have h1 : ¬ OneTrial Set.univ exA exB 1 1 := by
     rintro ⟨h, -, ha, hb⟩
     fin_cases h <;> simp_all [exA, exB]
-  exact ⟨h2, h1, (exists_twoTrial_not_oneTrial_iff _ _ _).1 ⟨1, 1, h2, h1⟩⟩
+  exact ⟨h2, h1, fun e => h1 ((twoTrial_imp_oneTrial_iff_rectangle _ _ _).2 e 1 1 h2)⟩
 
 end Cascade.JointIdentification.Trials

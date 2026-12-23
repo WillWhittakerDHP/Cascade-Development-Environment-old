@@ -38,49 +38,22 @@ variable {M N A : Type}
 def span (Rel : M → N → Prop) (Γ : Set M) (Δ : Set N) : Set (M × N) :=
   {p | p.1 ∈ Γ ∧ p.2 ∈ Δ ∧ Rel p.1 p.2}
 
-theorem fst_span {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} (hc : Cov Rel Γ Δ) :
-    Prod.fst '' span Rel Γ Δ = Γ := by
-  ext m; constructor
-  · rintro ⟨p, hp, rfl⟩; exact hp.1
-  · intro hm; obtain ⟨n, hn, hr⟩ := hc m hm; exact ⟨(m, n), ⟨hm, hn, hr⟩, rfl⟩
-
-theorem snd_span {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} (hb : CovR Rel Γ Δ) :
-    Prod.snd '' span Rel Γ Δ = Δ := by
-  ext n; constructor
-  · rintro ⟨p, hp, rfl⟩; exact hp.2.1
-  · intro hn; obtain ⟨m, hm, hr⟩ := hb n hn; exact ⟨(m, n), ⟨hm, hn, hr⟩, rfl⟩
-
-theorem field_eq_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
-    (hc : Cov Rel Γ Δ) (hb : CovR Rel Γ Δ) (ha : Respects Rel Γ Δ q q') :
-    Field Γ q = Field Δ q' := by
-  have h1 : Field (span Rel Γ Δ) (fun p => q p.1) = Field (Prod.fst '' span Rel Γ Δ) q :=
-    Cascade.Family.field_view (α := Prod.fst) (q' := q) (fun _ _ => rfl)
-  have h2 : Field (span Rel Γ Δ) (fun p => q p.1) = Field (Prod.snd '' span Rel Γ Δ) q' :=
-    Cascade.Family.field_view (α := Prod.snd) (q' := q') (fun p hp => ha p.1 hp.1 p.2 hp.2.1 hp.2.2)
-  rw [fst_span hc] at h1
-  rw [snd_span hb] at h2
-  exact h1.symm.trans h2
-
 theorem field_sub_of_covers {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
     (hc : Cov Rel Γ Δ) (ha : Respects Rel Γ Δ q q') : Field Γ q ⊆ Field Δ q' := by
   rintro a ⟨m, hm, rfl⟩
   obtain ⟨n, hn, hr⟩ := hc m hm
   exact ⟨n, hn, (ha m hm n hn hr).symm⟩
 
+theorem field_eq_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
+    (hc : Cov Rel Γ Δ) (hb : CovR Rel Γ Δ) (ha : Respects Rel Γ Δ q q') :
+    Field Γ q = Field Δ q' :=
+  (field_sub_of_covers hc ha).antisymm
+    (field_sub_of_covers (Rel := flip Rel) hb fun n hn m hm r => (ha m hm n hn r).symm)
+
 theorem determined_iff_of_related {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N} {q : M → A} {q' : N → A}
     (hc : Cov Rel Γ Δ) (hb : CovR Rel Γ Δ) (ha : Respects Rel Γ Δ q q') (a : A) :
     Field.Determined Γ q a ↔ Field.Determined Δ q' a := by
-  constructor
-  · rintro ⟨⟨m, hm⟩, h⟩
-    obtain ⟨n, hn, _⟩ := hc m hm
-    refine ⟨⟨n, hn⟩, fun n' hn' => ?_⟩
-    obtain ⟨m', hm', hr'⟩ := hb n' hn'
-    rw [← ha m' hm' n' hn' hr']; exact h m' hm'
-  · rintro ⟨⟨n, hn⟩, h⟩
-    obtain ⟨m, hm, _⟩ := hb n hn
-    refine ⟨⟨m, hm⟩, fun m' hm' => ?_⟩
-    obtain ⟨n', hn', hr'⟩ := hc m' hm'
-    rw [ha m' hm' n' hn' hr']; exact h n' hn'
+  rw [Field.determined_iff, Field.determined_iff, field_eq_of_related hc hb ha]
 
 theorem readable_iff_cofiber_constant [Nonempty A] {Rel : M → N → Prop} {Γ : Set M} {Δ : Set N}
     {q : M → A} :

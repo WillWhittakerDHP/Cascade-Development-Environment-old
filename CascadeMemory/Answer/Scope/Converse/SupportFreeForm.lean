@@ -1,17 +1,12 @@
-import CascadeMemory.Answer.Scope.Converse.Instances
-import CascadeMemory.Answer.Coverage.Fallback.FallbackRoutes
+import CascadeMemory.Answer.Scope.Converse.PremiseFamilies
 
 /-!
 # The scope label without supports
 
 For a premise-family catalogue, `SuppIn q K` says that the kept question `keep q K` has the reply's answer
 (`suppIn_iff_correct`).  So `label_iff` is a statement about the two comparison runs (`label_iff_runs`).  A
-premise-family catalogue makes every kept question functional (`famCat_functional`), with a correct answer
-(`famCat_correct_exists`).  Without premises every `K` contains a support (`suppIn_of_size_zero`).
-
-The evaluations at the end list, class by class, whether the covering route of an account's claim is marked as a
-fallback.  That none is for the polar, `which` and request accounts, on a nonempty class, is proved in
-`Cascade.Answer.Coverage.Fallback`.
+premise-family catalogue makes every kept question functional (`famCat_functional`).  Without premises every `K`
+contains a support (`suppIn_of_size_zero`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -24,10 +19,6 @@ variable {S : Setting} [DecidableEq S.A] {C : Catalogue S}
 theorem famCat_functional (F : FamCat S C) (q : S.Q) (K : ℕ → Bool) (a b : S.A)
     (ha : S.Correct (C.keep q K) a) (hb : S.Correct (C.keep q K) b) : a = b := by
   rw [(F.correct q K a).1 ha, (F.correct q K b).1 hb]
-
-theorem famCat_correct_exists (F : FamCat S C) (q : S.Q) (K : ℕ → Bool) :
-    ∃ a, S.Correct (C.keep q K) a :=
-  ⟨_, (F.correct q K _).2 rfl⟩
 
 theorem suppIn_iff_correct (F : FamCat S C) {q : S.Q} {K : ℕ → Bool} {a : S.A} (ha : S.Correct q a) :
     F.SuppIn q K ↔ S.Correct (C.keep q K) a := by
@@ -61,16 +52,3 @@ theorem suppIn_of_size_zero (F : FamCat S C) {q : S.Q} (hz : C.size q = 0) (K : 
   exact (excludes_iff_suppIn F q K).1 this
 
 end Cascade.Answer.Scope.Converse.SupportFreeForm
-
-open Cascade.Answer in
-#eval (Setting.Account.polar.classes.map fun c =>
-  ((Setting.Account.polar.claim c).route?.map fun r => (PolarRoute.info r).fallback))
-open Cascade.Answer in
-#eval (Setting.Account.which.classes.map fun c =>
-  ((Setting.Account.which.claim c).route?.map fun r => (WhichRoute.info r).fallback))
-open Cascade.Answer in
-#eval (Setting.Account.request.classes.map fun c =>
-  ((Setting.Account.request.claim c).route?.map fun r => (RequestRoute.info r).fallback))
-open Cascade.Answer in
-#eval (Setting.Account.supplied.classes.map fun c =>
-  ((Setting.Account.supplied.claim c).route?.map fun r => (SuppliedRoute.info r).fallback))

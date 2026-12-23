@@ -38,12 +38,9 @@ theorem P_viabChoice_T : P (FormedPresents.viabChoice T) = P M := by
 
 theorem deterministic_V_ne_L : (∀ s i t t', T.step s i t → T.step s i t' → t = t') ∧
     L (rviabChoice T) = {none} ∧ V (rviabChoice T) = ∅ ∧ ¬ FW (rviabChoice T) none := by
-  have hiter : ∀ n, iter (rviabChoice T) n = iter M n := fun n => by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [iter, ih, P_rviabChoice_T]; rfl
-  have hL : L (rviabChoice T) = {none} := by simp only [← L_eq, L, hiter]
-  have hV : V (rviabChoice T) = ∅ := by rw [← V_eq_empty, V, P_rviabChoice_T]; rfl
+  have h := fun A => congrArg (· A) P_rviabChoice_T
+  have hL : L (rviabChoice T) = {none} := (L_eq_preimage (M := rviabChoice T) (N := M) id rfl h).trans L_eq
+  have hV : V (rviabChoice T) = ∅ := (V_eq_preimage_of_comm (M := rviabChoice T) (N := M) id h).trans V_eq_empty
   refine ⟨fun _ _ _ _ h h' => h.2.trans h'.2.symm, hL, hV, fun h => ?_⟩
   have := V_eq_L_of_fw _ fun s hs => (hL ▸ hs : s ∈ {none}) ▸ h
   exact Set.singleton_ne_empty _ (hL.symm.trans (this.symm.trans hV))

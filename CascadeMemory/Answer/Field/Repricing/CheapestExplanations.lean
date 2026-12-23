@@ -388,8 +388,6 @@ theorem separate (n : ℕ) :
   have hmem := congrArg (fun s : Set Bool => false ∈ s) h
   simp [Finset.sum_update_of_mem, w₁, w₂] at hmem
 
-theorem separate_card (n : ℕ) : (univ.erase (0 : Fin (n + 1))).card = n := by simp
-
 theorem threshold_strict_needed :
     (P 0).F (update (0 : Fin 1 → ℕ∞) 0 1) ≠ (P 0).F (update (0 : Fin 1 → ℕ∞) 0 2) := by
   rw [F_eq, F_eq]

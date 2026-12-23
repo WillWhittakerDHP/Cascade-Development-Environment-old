@@ -11,11 +11,11 @@ The hull `Cascade.Family.hull F` of a family of sets is the pair `(⋂₀ F, ⋃
 families, and its rule for deciding questions is tested on each.
 
 * `respField R Γ := wholesOf R '' Γ` is the (unindexed) response-set field of the situations `Γ`.  Its hull is
-  `(up R Γ, exImg R Γ)` for every `Γ` (`hull_respField`), and `(univ, ∅)` for `Γ = ∅` (`hull_respField_empty`).  For
-  nonempty `Γ` the field is a singleton iff the two agree (`respField_singleton_iff`); nonemptiness is needed
-  (`respField_singleton_empty_boundary`).  Every
-  family of sets is a response field (`respField_mem`).  Two fields with the same hull can differ on whether one
-  situation accepts two responses together (`hull_forgets_joint`).
+  `(up R Γ, exImg R Γ)` for every `Γ` (`hull_respField`), so the two searches over it are exact iff `up R Γ` and
+  `exImg R Γ` are members (`twoSearch_respField_iff`).  For nonempty `Γ` the field is a singleton iff the two agree
+  (`respField_singleton_iff`); nonemptiness is needed (`respField_singleton_empty_boundary`).  Every family of sets is a
+  response field (`respField_mem`).  Two fields with the same hull can differ on whether one situation accepts two
+  responses together (`hull_forgets_joint`).
 * `supportFam base prem q X C` is the family of supports of an exclusion.  For a finite catalogue that excludes, its
   hull is (essential premises, relevant premises) (`hull_supportFam`).  That the relevant premises are the union needs
   no finiteness (`sUnion_supportFam`); a catalogue that does not exclude has no support (`supportFam_eq_empty`), and
@@ -57,18 +57,6 @@ theorem hull_respField (Γ : Set M) :
     Cascade.Family.hull (respField R Γ) = (OrderDual.toDual (up R Γ), exImg R Γ) := by
   simp only [Cascade.Family.hull, sInter_respField, sUnion_respField]
 
-theorem respField_empty : respField R (∅ : Set M) = ∅ := Set.image_empty _
-
-theorem up_empty : up R (∅ : Set M) = Set.univ :=
-  Set.eq_univ_of_forall fun _ => Set.empty_subset _
-
-theorem exImg_empty : exImg R (∅ : Set M) = ∅ :=
-  Set.eq_empty_iff_forall_notMem.2 fun _ ⟨_, hm, _⟩ => hm
-
-theorem hull_respField_empty :
-    Cascade.Family.hull (respField R (∅ : Set M)) = (OrderDual.toDual Set.univ, ∅) := by
-  rw [hull_respField, up_empty, exImg_empty]
-
 theorem twoSearch_respField_iff (Γ : Set M) :
     (∀ Q : Set A → Prop, Cascade.Family.MonoQ Q →
         ((∃ S ∈ respField R Γ, Q S) ↔ Q (exImg R Γ)) ∧
@@ -101,7 +89,7 @@ theorem respField_singleton_empty_boundary [IsEmpty A] :
     up R (∅ : Set M) = exImg R ∅ ∧ ¬ ∃ S, respField R (∅ : Set M) = {S} := by
   refine ⟨Set.ext fun a => isEmptyElim a, ?_⟩
   rintro ⟨S, hS⟩
-  rw [respField_empty] at hS
+  rw [respField, Set.image_empty] at hS
   exact Set.singleton_ne_empty S hS.symm
 
 theorem respField_mem (F : Set (Set A)) : respField (fun (m : Set A) (a : A) => a ∈ m) F = F := by
@@ -326,10 +314,6 @@ end Support
 section Restriction
 
 variable {M A : Type} (R : M → A → Prop)
-
-theorem mem_mentionSome_iff_respField (Δ : Set M) :
-    Δ ∈ mentionSome R ↔ (⋂₀ respField R Δ).Nonempty := by
-  rw [sInter_respField, Inquiry.Issues.MentionSome.mem_mentionSome_iff_up_nonempty]
 
 theorem restrictions_decided_iff (Γ : Set M) :
     (∀ Δ ⊆ Γ, Δ.Nonempty → (Δ ∈ mentionSome R ↔ (up R Γ).Nonempty)) ↔

@@ -4,18 +4,22 @@ import Mathlib
 /-!
 # Boundaries of `Cascade.Inquiry.CommonExperiment.Affine.common_plan`
 
+Wide menus are the only ones on which every family of separately avoidable flat obstructions of its size combines
+(`wide_iff_common_plan`).
+
 1. Unions of flats.  With all real commands a countable family of flat obstructions combines (`common_plan_countable`).
    Obstructions that are finite unions of flat pieces combine on a menu wide for all pieces together
    (`common_plan_finite_unions`), as do the pairs of laws with a hidden discrete mode (`common_plan_hidden_modes`).
 2. Convexity does not suffice: three check-valve laws, one round, no hidden state; each pair is convex and separately
    avoidable, but the union is not (`CheckValve.common_plan_fails_for_segClosed`).  Two of the pairs are not flat
-   (`CheckValve.flat_obs_iff`).
-3. Information pattern: two flat obstructions whose complete-record sets correspond under a coordinate reordering (the
-   protocols differ in when the setting `b` is delivered) get opposite `Avoids univ` verdicts
-   (`HoldsFollows.same_records_opposite_verdicts`).  A rule `f` of the setting avoids the early one on the settings `D`
-   exactly when it has no fixed point in `D` (`HoldsFollows.feedback_avoids_iff`): no continuous self-map of `[0, 1]`
-   does on `[0, 1]` (`HoldsFollows.continuous_feedback_fails_Icc`), and `b + 1` does on `ℝ`
-   (`HoldsFollows.continuous_feedback_succeeds_real`).
+   (`CheckValve.flat_obs_iff`).  A pair avoidable with all real commands can be inseparable on a half-line of commands
+   (`CheckValve.bothFwd_not_avoids_Ici`).
+3. Information pattern: delivering the setting `b` late only reorders the coordinates of the records
+   (`HoldsFollows.toLate_bijOn`), and yet two flat obstructions whose complete-record sets correspond in this way get
+   opposite `Avoids univ` verdicts (`HoldsFollows.same_records_opposite_verdicts`).  A rule `f` of the setting avoids
+   the early one on the settings `D` exactly when it has no fixed point in `D` (`HoldsFollows.feedback_avoids_iff`): no
+   continuous self-map of `[0, 1]` does on `[0, 1]` (`HoldsFollows.continuous_feedback_fails_Icc`), and `b + 1` does on
+   `ℝ` (`HoldsFollows.continuous_feedback_succeeds_real`).
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine
@@ -45,14 +49,26 @@ theorem Flat.and {Y : Type} [AddCommGroup Y] [Module ℝ Y] {n : ℕ} {P Q : His
     (hp : Flat P) (hq : Flat Q) : Flat fun r => P r ∧ Q r :=
   fun h k hh hk t => ⟨hp h k hh.1 hk.1 t, hq h k hh.2 hk.2 t⟩
 
+open Cardinal in
 theorem wide_univ_of_countable {κ : Type} [Countable κ] : Wide κ Set.univ := by
-  intro f
-  have hc : (Set.range f).Countable := Set.countable_range f
-  obtain ⟨u, hu⟩ : (Set.range f)ᶜ.Nonempty := by
-    by_contra h
-    rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at h
-    exact Cardinal.not_countable_real (h ▸ hc)
-  exact ⟨u, Set.mem_univ _, fun k hk => hu ⟨k, hk.symm⟩⟩
+  rw [wide_iff, mk_univ_real]
+  exact mk_le_aleph0.trans_lt aleph0_lt_continuum
+
+theorem wide_iff_common_plan {ι : Type} {S : Set ℝ} : Wide ι S ↔ ∀ P : ι → Hist ℝ 1 → Prop,
+    (∀ i, Flat (P i)) → (∀ i, Avoids Set.univ (P i)) → Avoids S fun r => ∃ i, P i r := by
+  refine ⟨fun hs P hp => (common_plan hs P hp).2, fun H f => ?_⟩
+  -- the obstruction `i` answers the command `f i` only
+  suffices Avoids S fun r : Hist ℝ 1 => ∃ i, r.2.1 = f i by
+    obtain ⟨p, hp⟩ := this
+    exact ⟨_, (p.2 (0 : ℝ)).2, fun i hi => hp ((0 : ℝ), _, 0) ⟨trivial, rfl⟩ ⟨i, hi⟩⟩
+  refine H (fun i r => r.2.1 = f i) (fun i => ?_) fun i => ?_
+  · rintro ⟨z, u, y⟩ ⟨z', u', y'⟩ (rfl : u = f i) (rfl : u' = f i) t
+    change (1 - t) * f i + t * f i = f i
+    ring
+  · refine ⟨((), fun _ => ⟨f i + 1, trivial⟩), ?_⟩
+    rintro ⟨z, u, y⟩ ⟨-, hu⟩ (h : u = f i)
+    change u = f i + 1 at hu
+    linarith
 
 /-! ## 1. Finite unions of flats -/
 
@@ -208,6 +224,10 @@ theorem common_plan_fails_for_segClosed :
           ∀ p, Avoids Set.univ (obs p)) :=
   ⟨obs_segClosed, fun h => not_avoids_union (h.2 obs_avoids)⟩
 
+theorem bothFwd_not_avoids_Ici : ¬ Avoids (Set.Ici 0) (obs .bothFwd) := by
+  rw [avoids_one_iff ⟨0, Set.self_mem_Ici⟩, not_not]
+  exact ⟨0, fun u hu => ⟨u, (obs_bothFwd 0 u u).2 ⟨rfl, rfl, hu⟩⟩⟩
+
 end CheckValve
 
 /-! ## 3. Information pattern: Holds/Follows -/
@@ -251,14 +271,13 @@ theorem L_flat : Flat L := by
 noncomputable def threshold : Plan ℝ ({0, 1} : Set ℝ) 1 :=
   ((), fun b : ℝ => ⟨if b ≤ 1 / 2 then 1 else 0, by split_ifs <;> simp⟩)
 
-theorem threshold_avoids : ∀ r, Follows 1 threshold r → ¬ E r := by
+theorem E_avoids_01 : Avoids ({0, 1} : Set ℝ) E := by
+  refine ⟨threshold, ?_⟩
   rintro ⟨b, u, y⟩ ⟨-, hu⟩ ⟨h1, h2⟩
   change ℝ at b
   change u = (if b ≤ 1 / 2 then (1 : ℝ) else 0) at hu
   change y = b at h1
   split_ifs at hu with h <;> linarith
-
-theorem E_avoids_01 : Avoids ({0, 1} : Set ℝ) E := ⟨threshold, threshold_avoids⟩
 
 theorem E_avoids : Avoids Set.univ E := by
   rw [avoids_one_iff ⟨0, Set.mem_univ _⟩]
@@ -282,24 +301,18 @@ theorem E_iff_L_toLate (r : Hist ℝ 1) : E r ↔ L (toLate r) := by
   obtain ⟨b, u, y⟩ := r
   exact ⟨fun h => ⟨rfl, h⟩, fun h => h.2⟩
 
-/-- The reordering is a bijection between the two complete-record sets. -/
-def recordEquiv : {r : Hist ℝ 1 // E r} ≃ {r : Hist (ℝ × ℝ) 1 // L r} where
-  toFun r := ⟨toLate r.1, (E_iff_L_toLate r.1).1 r.2⟩
-  invFun r := ⟨toEarly r.1, by
-    obtain ⟨⟨z, u, b, y⟩, h⟩ := r
-    exact h.2⟩
-  left_inv r := by
-    obtain ⟨⟨b, u, y⟩, h⟩ := r
-    rfl
-  right_inv r := by
-    obtain ⟨⟨z, u, b, y⟩, h⟩ := r
-    obtain ⟨rfl, -, -⟩ := (L_iff _ _ _ _).1 h
-    rfl
+theorem toLate_bijOn (A : Set (Hist ℝ 1)) :
+    Set.BijOn toLate A {s | s.1 = ((0, 0) : ℝ × ℝ) ∧ toEarly s ∈ A} := by
+  refine ⟨fun r hr => ⟨rfl, hr⟩, fun r _ s _ h => congrArg toEarly h, ?_⟩
+  rintro ⟨z, u, b, y⟩ ⟨hz, hA⟩
+  change z = (0, 0) at hz
+  subst hz
+  exact ⟨_, hA, rfl⟩
 
 theorem same_records_opposite_verdicts :
-    Flat E ∧ Flat L ∧ (∀ r : {r : Hist ℝ 1 // E r}, (recordEquiv r).1 = toLate r.1) ∧
+    Flat E ∧ Flat L ∧ Set.BijOn toLate {r | E r} {s | L s} ∧
       Avoids Set.univ E ∧ ¬ Avoids Set.univ L :=
-  ⟨E_flat, L_flat, fun _ => rfl, E_avoids, L_not_avoids⟩
+  ⟨E_flat, L_flat, toLate_bijOn {r | E r}, E_avoids, L_not_avoids⟩
 
 /-- The plan whose command is `f` of the initial reading. -/
 def feedback (f : ℝ → ℝ) : Plan ℝ Set.univ 1 := ((), fun b : ℝ => ⟨f b, Set.mem_univ _⟩)

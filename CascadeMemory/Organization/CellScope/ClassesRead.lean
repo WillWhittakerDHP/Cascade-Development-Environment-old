@@ -30,20 +30,14 @@ theorem semanticAnswer_congr_read {S S' : Spec} {I : Input} {q : Question} (hnp 
     (hbs : ∀ b ∈ I.toA.candBearers, b ∈ S'.bs ↔ b ∈ S.bs)
     (hcls : ∀ b ∈ I.toA.candBearers, b ∈ S.bs → ∀ j ∈ readClasses S I q, S'.cls j b = S.cls j b) :
     semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q := by
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  refine semanticAnswerA_congrC fun k hk' b hb => ?_
+  refine semanticAnswer_congr_constituent fun k hk' b hb => ?_
   have hK : S'.K = S.K := by simp [Spec.K, hks]
-  have hX := hk k hk'
-  have hX' : k.whole < S'.classBlobBound := by rwa [Spec.classBlobBound, hnp, hK]
-  have e : S'.org.atoms.constituent k.whole b ↔ S.org.atoms.constituent k.whole b := by
-    rw [constituent_iff_readsClass hX', constituent_iff_readsClass hX, hbs b hb]
-    refine and_congr_right fun hbS => exists_congr fun j => ?_
-    simp only [ReadsClass, hK, hnp, hks]
-    refine and_congr_right fun hj => ?_
-    rw [hcls b hb hbS j (Finset.mem_filter.2 ⟨Finset.mem_range.2 hj.1, k, hk', hj⟩)]
-  rw [S'.constituent_classBlob_iff hX', S.constituent_classBlob_iff hX] at e
-  rw [S'.holds_classBlob_iff hX', S.holds_classBlob_iff hX]
-  cases k <;> first | exact Iff.rfl | exact e
+  have hX' : k.whole < S'.classBlobBound := by rw [Spec.classBlobBound, hnp, hK]; exact hk k hk'
+  rw [constituent_iff_readsClass hX', constituent_iff_readsClass (hk k hk'), hbs b hb]
+  refine and_congr_right fun hbS => exists_congr fun j => ?_
+  simp only [ReadsClass, hK, hnp, hks]
+  refine and_congr_right fun hj => ?_
+  rw [hcls b hb hbS j (Finset.mem_filter.2 ⟨Finset.mem_range.2 hj.1, k, hk', hj⟩)]
 
 /-- The assignment that lists `b ∈ U` when `α b` is a vector over `R`, in the classes of `R` it marks. -/
 def assignOn {U R : Finset ℕ} (α : U → Option (R → Bool)) : Assign := fun b =>

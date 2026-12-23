@@ -1,13 +1,14 @@
 import CascadeMemory.Withdrawal.FollowUps.Referent
 
 /-!
-# The two-valve model, the No grounds and the referent map
+# The two-valve model, the verdict as an image and the referent map
 
 In the two-valve model the verdict after a withdrawal is a function of the warranted set and the reply's own warrant
 (`valve_followup_function_of_set_and_own_bit`), but not of the reply's own warrant before and after
-(`valve_followup_not_function_of_own_trajectory`).  Equal Yes grounds do not make replies interchangeable
-(`negative_condition_needed`).  A verdict is the same information as the image of the question on the family, so
-interchangeability is agreement of these images on every part of the catalogue (`interch_iff_image`).
+(`valve_followup_not_function_of_own_trajectory`).  A verdict is the same information as the image of the question on
+the family, so interchangeability is agreement of these images on every part of the catalogue (`interch_iff_image`).
+Interchangeability is not fixed by the response relation and the premises, even among follow-ups about a referent
+(`interch_not_function_of_R_referent`).
 -/
 
 namespace Cascade.Withdrawal.FollowUps.Limits.Referent
@@ -45,8 +46,7 @@ theorem valve_followup_not_function_of_own_trajectory :
       ∀ (S : Set Prem) (a : Side),
         verdict (Q a) (Γ S) = G (a ∈ up R (Γ Set.univ)) (a ∈ up R (Γ S)) := by
   rintro ⟨G, hG⟩
-  obtain ⟨⟨hl, -, hyl, -, -, -⟩, -, ⟨hr', hnr, -⟩⟩ := valve_separation
-  obtain ⟨⟨hr, -⟩, -⟩ := reply_survival_indep_followup
+  obtain ⟨⟨hl, hr, hyl, -⟩, -, ⟨hr', hnr, -⟩⟩ := valve_separation
   have h1 := hG Set.univ .left
   have h2 := hG W .right
   have e1 : (Side.left ∈ up R (Γ Set.univ)) = True := eq_true hl
@@ -55,45 +55,6 @@ theorem valve_followup_not_function_of_own_trajectory :
   rw [e1] at h1
   rw [e2, e3] at h2
   exact hnr (cast (congrArg Prod.fst (h1.trans h2.symm)) hyl)
-
-/-! ## The No grounds are needed
-
-Two replies with the same Yes grounds (none) and different No grounds are not interchangeable, so the No family cannot
-be dropped from `interch_referent_iff`. -/
-
-/-- Referents `true`/`false`: `true` is acceptable only at `leftOnly`; `false` never. -/
-def Rx : St → Bool → Prop
-  | m, true => m = St.leftOnly
-  | _, false => False
-
-theorem leftOnly_mem_empty : St.leftOnly ∈ Γ (∅ : Set Prem) :=
-  ⟨trivial, fun p hp => (Set.notMem_empty p hp).elim⟩
-
-theorem Dset_Rx_empty (b : Bool) (C : Set Prem) : Dset Rx Set.univ prem C b = ∅ := by
-  refine Set.eq_empty_iff_forall_notMem.2 fun S hS => ?_
-  have := hS.2 (both_mem S)
-  cases b with
-  | false => exact (this : False)
-  | true => exact nomatch (this : St.both = St.leftOnly)
-
-theorem negative_condition_needed :
-    Dset Rx Set.univ prem Set.univ true = Dset Rx Set.univ prem Set.univ false ∧
-      Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ true ≠
-        Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ false ∧
-      YesG Set.univ prem Set.univ (fun a m => Rx m (id a)) true =
-        YesG Set.univ prem Set.univ (fun a m => Rx m (id a)) false ∧
-      ¬ Interch Set.univ prem Set.univ (fun a m => Rx m (id a)) true «false» := by
-  have hne : Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ true ≠
-      Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ «false» := by
-    intro h
-    have hmem : (∅ : Set Prem) ∈ Dset (fun m c => ¬ Rx m c) Set.univ prem Set.univ «false» :=
-      ⟨Set.empty_subset _, fun _ _ h => h⟩
-    rw [← h] at hmem
-    exact hmem.2 leftOnly_mem_empty rfl
-  refine ⟨by rw [Dset_Rx_empty, Dset_Rx_empty], hne, ?_, fun h => hne ?_⟩
-  · show Dset Rx Set.univ prem Set.univ true = Dset Rx Set.univ prem Set.univ false
-    rw [Dset_Rx_empty, Dset_Rx_empty]
-  · exact ((interch_referent_iff Set.univ prem Set.univ Rx id true false).1 h).2
 
 /-! ## The verdict as an image
 

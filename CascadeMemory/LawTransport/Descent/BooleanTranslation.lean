@@ -5,12 +5,12 @@ import Mathlib.Order.BooleanSubalgebra
 /-!
 # Translation by Boolean combinations of view-wise predicates
 
-A law has a translation in a supplied language of coarse sets iff it descends and a member of the language cuts the
-lawful coarse family out of the coarse family (`exists_translation_iff`).  For conjunctions of view-wise predicates the
-second condition is the hull condition of `relLocal_iff`.  For Boolean combinations it is constancy on fibres: of finite
-colourings of finitely many views when the combinations are finite (`exists_boolean_iff`), of the joint view when
-arbitrary unions and intersections are allowed (`exists_completeBoolean_iff`; complements add nothing, since the
-complement of a view-wise predicate is one).  A disjunction of part checks need not be a conjunction of them
+By `exists_translation_iff` a law has a translation in a supplied language of coarse sets iff it descends and a member
+of the language cuts the lawful coarse family out of the coarse family. For conjunctions of view-wise predicates the
+second condition is the hull condition of `relLocal_iff`. For Boolean combinations it is constancy on fibres: of
+finite colourings of finitely many views when the combinations are finite (`exists_boolean_iff`), of the joint view
+when arbitrary unions and intersections are allowed (`exists_completeBoolean_iff`; complements add nothing, since the
+complement of a view-wise predicate is one). A disjunction of part checks need not be a conjunction of them
 (`disjunction_not_local`), and equality of two coordinates in `ℕ` is no finite Boolean combination of them
 (`diagonal_not_boolean`).
 -/
@@ -20,13 +20,6 @@ set_option autoImplicit false
 namespace Cascade.LawTransport
 
 open Set
-
-theorem exists_translation_iff {X Y : Type*} (𝓛 : Set (Set Y)) (Γ : Set X) (f : X → Y) (L : Set X) :
-    (∃ S ∈ 𝓛, ∀ x ∈ Γ, x ∈ L ↔ f x ∈ S) ↔ Descends Γ f L ∧ ∃ S ∈ 𝓛, f '' Γ ∩ S = lawImage Γ f L := by
-  refine ⟨fun ⟨S, hS, h⟩ => ⟨⟨S, h⟩, S, hS, (lawImage_eq_of_translation h).symm⟩, fun ⟨hd, S, hS, h⟩ => ⟨S, hS, ?_⟩⟩
-  intro x hx
-  rw [descends_lawImage hd x hx, ← h]
-  exact and_iff_right (mem_image_of_mem f hx)
 
 variable {Y ι : Type*} {Z : ι → Type*}
 

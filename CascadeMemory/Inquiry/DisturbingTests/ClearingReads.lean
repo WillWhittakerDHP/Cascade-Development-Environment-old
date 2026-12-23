@@ -17,10 +17,9 @@ A controller state is a pair `(a, b) : Bool × Bool` (flag of pump A, flag of pu
 3. A roster names A, an audit names B, and the first report to arrive triggers the one reading. The order of arrival
    decides which flag is settled, though, under any policy that gives the audit precedence, it does not change the
    reconciled answer (`order_changes_evidence_not_reconciliation`).
-4. A lost roster is a function of the log if the act followed the roster (`roster_recoverable`), which the log alone
-   cannot refute (`rule_untestable_from_log`). An accurate independent report of the roster refutes it exactly when the
-   logged act differs from the report (`exists_followed_accurate_iff`); without the accuracy no log and report do
-   (`report_alone_untestable`).
+4. When the roster is lost, that the act followed it is refuted by the log and an accurate independent report of the
+   roster exactly when the logged act differs from the report (`exists_followed_accurate_iff`). Without the accuracy no
+   log and report refute it (`report_alone_untestable`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests.ClearingReads
@@ -110,10 +109,6 @@ def H0 : Set (St × St) := {p | p.1 = p.2}
 /-- Knowledge after the actual `read A` with reading `y`. -/
 def afterA (y : Bool) : Set (St × St) := step (flag .A) (eff .A) y H0
 
-theorem ground_survives_step (y : Bool) :
-    Histories.Records.adm Gab (afterA y) = step (flag .A) (eff .A) y (Histories.Records.adm Gab H0) :=
-  filt_step _ _ Gab y H0
-
 theorem ground_determines_b (y : Bool) : ∀ p ∈ Histories.Records.adm Gab (afterA y), p.1.2 = y := by
   rintro p ⟨⟨q, hq, hy, rfl⟩, hG⟩
   simp only [H0, Set.mem_ofPred_eq] at hq
@@ -147,9 +142,6 @@ theorem post_ground_not_commute (y : Bool) :
 
 /-- A *setting* read of A: flag A latched to `true`, B untouched. -/
 def effSet (s : St) : St := (true, s.2)
-
-theorem set_breaks_ground : (false, false) ∈ Gab ∧ effSet (false, false) ∉ Gab := by
-  simp [Gab, effSet]
 
 theorem set_post_vs_original :
     (∀ p ∈ Histories.Records.adm Gab (step (flag .A) effSet false H0), p.1.2 = false) ∧
@@ -221,12 +213,6 @@ def FollowedRule (w : ClearingReads.World) : Prop := w.act = w.roster
 /-- "The independent report is accurate." -/
 def ReportAccurate (w : ClearingReads.World) : Prop := w.report = w.roster
 
-theorem roster_recoverable (w : ClearingReads.World) (h : FollowedRule w) : w.roster = (log w).1 := h.symm
-
-theorem rule_untestable_from_log :
-    ∀ w : ClearingReads.World, ∃ w' : ClearingReads.World, FollowedRule w' ∧ log w' = log w :=
-  fun w => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, rfl⟩
-
 theorem exists_followed_accurate_iff (w : ClearingReads.World) :
     (∃ w' : ClearingReads.World, FollowedRule w' ∧ ReportAccurate w' ∧ (log w', w'.report) = (log w, w.report)) ↔
       (log w).1 = w.report := by
@@ -235,12 +221,6 @@ theorem exists_followed_accurate_iff (w : ClearingReads.World) :
     simp only [FollowedRule, ReportAccurate, log, record, Prod.mk.injEq] at *
     rw [← h.1.1, h1, ← h2, h.2]
   · exact fun h => ⟨⟨w.act, w.act, w.init, w.report⟩, rfl, h.symm, rfl⟩
-
-theorem rule_refutable_with_report :
-    ∃ w : ClearingReads.World, ∀ w' : ClearingReads.World, FollowedRule w' → ReportAccurate w' →
-      (log w', w'.report) ≠ (log w, w.report) :=
-  ⟨⟨.B, .A, (false, false), .B⟩, fun w' hf ha h =>
-    absurd ((exists_followed_accurate_iff _).1 ⟨w', hf, ha, h⟩) (by decide)⟩
 
 theorem report_alone_untestable :
     ∀ w : ClearingReads.World, ∃ w' : ClearingReads.World, FollowedRule w' ∧ (log w', w'.report) = (log w, w.report) :=

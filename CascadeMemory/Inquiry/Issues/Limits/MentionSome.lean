@@ -3,7 +3,7 @@ import CascadeMemory.Inquiry.Issues.ResidualPairs
 /-!
 # Limits of the statements on mention-some issues
 
-`Finite W` cannot be dropped from `Issues.MentionSome.pairwiseWitnessed_iff`: on `ℕ` the only obstruction of
+`Finite W` cannot be dropped from `Issues.ObstructionBreaking.pairwiseWitnessed_iff`: on `ℕ` the only obstruction of
 `{s | s ≠ univ}` is infinite and has `ncard` zero, and the issue is not pairwise witnessed (`ncard_artefact`).  The
 issue of the finite subsets of `ℕ` has no obstruction and is not pairwise witnessed either
 (`finIssue_not_pairwiseWitnessed`).
@@ -13,8 +13,7 @@ Over any type an issue is `k`-witnessed iff every unresolved state contains an o
 witnessed iff it is `2`-witnessed and contains `∅`
 (`Issues.ObstructionBreaking.pairwiseWitnessed_iff_kWitnessed_two`).
 
-With no situations and no answers `graph_up_nonempty_iff_subsingleton` fails at the empty state
-(`graph_needs_nonempty`).  It holds at every state exactly when there is an answer
+`graph_up_nonempty_iff_subsingleton` holds at every state, the empty one included, exactly when there is an answer
 (`graph_up_nonempty_iff_subsingleton_forall`).
 -/
 
@@ -46,13 +45,6 @@ theorem ncard_artefact :
       have hfin : ({x, y} : Set ℕ).Finite := Set.toFinite _
       rw [e] at hfin
       exact Set.infinite_univ hfin
-
-theorem graph_needs_nonempty :
-    ¬ ((up (fun (m : Empty) (a : Empty) => (fun e : Empty => e) m = a) (∅ : Set Empty)).Nonempty ↔
-      (exImg (fun (m : Empty) (a : Empty) => (fun e : Empty => e) m = a) (∅ : Set Empty)).Subsingleton) := by
-  intro h
-  obtain ⟨a, -⟩ := h.2 (fun x hx => by obtain ⟨m, hm, -⟩ := hx; exact hm.elim)
-  exact a.elim
 
 theorem graph_up_nonempty_iff_subsingleton_forall {M A : Type} (q : M → A) :
     (∀ Γ : Set M, (up (fun m a => q m = a) Γ).Nonempty ↔ (exImg (fun m a => q m = a) Γ).Subsingleton) ↔

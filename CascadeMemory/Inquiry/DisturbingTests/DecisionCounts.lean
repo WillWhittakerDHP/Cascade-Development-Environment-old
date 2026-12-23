@@ -172,15 +172,6 @@ theorem not_within_succ_iff (n : ℕ) (D : Pairs X) :
     ¬ M.within (n + 1) D ↔ ∀ w, ∃ s, ¬ M.within n (M.branchList D w s) := by
   simp only [within, not_exists, not_forall]
 
-theorem not_within_succ_iff_trap (n : ℕ) (D : Pairs X) :
-    ¬ M.within (n + 1) D ↔
-    ∃ L : Pairs X → Prop, L D ∧ ∀ C, L C → ∀ w, ∃ s, ¬ M.within n (M.branchList C w s) := by
-  constructor
-  · intro h
-    exact ⟨fun C => ¬ M.within (n + 1) C, h, fun C hC => (M.not_within_succ_iff n C).mp hC⟩
-  · rintro ⟨L, hD, hL⟩
-    exact (M.not_within_succ_iff n D).mpr (hL D hD)
-
 theorem fork_within {D : Pairs X} (h : M.fork D) : M.within 1 D ∧ ¬ M.within 0 D := by
   obtain ⟨hn, e, he⟩ := h
   exact ⟨M.within_succ_of_branch e he, hn⟩
@@ -495,18 +486,6 @@ theorem proper_subset_solved (n : ℕ) (S : Finset (Fin n)) (hS : S ≠ Finset.u
     simp only [not_exists, not_not] at h
     exact hS (Finset.eq_univ_iff_forall.mpr h)
   exact ⟨[.T j], fun i hi => branch_solved n i j (fun h => hj (h ▸ hi))⟩
-
-theorem pair_solved (n : ℕ) (hn : 3 ≤ n) (i i' : Fin n) :
-    ∃ w : List (Test n),
-      separates ((inst n false).branch (Dm n) .M (.inl i)) ((inst n false).run (preset w)) ∧
-      separates ((inst n false).branch (Dm n) .M (.inl i')) ((inst n false).run (preset w)) := by
-  have hS : ({i, i'} : Finset (Fin n)) ≠ Finset.univ := by
-    intro h
-    have h1 := Finset.card_le_two (a := i) (b := i')
-    rw [h, Finset.card_univ, Fintype.card_fin] at h1
-    omega
-  obtain ⟨w, hw⟩ := proper_subset_solved n _ hS
-  exact ⟨w, hw i (by simp), hw i' (by simp)⟩
 
 theorem no_common_solution (n : ℕ) [NeZero n] :
     ¬ ∃ w : List (Test n), ∀ i,

@@ -7,9 +7,10 @@ import Organization.Incidence
 
 `placedAt` is the set of the blobs of which a bearer is a constituent (`ConstituentOf`).  Constituency is inherited
 membership `Organization.Incidence.IStar`, along immediate subblobs, of the incidence of bearers at atomic blobs
-(`constituentOf_iff_istar`).  The truth of `constituent X t` depends on the interpretation only through what `t` refers
-to (`constituent_world_free`).  A candidate may be placed nowhere (`unplaced_candidate`), and reorganizing keeps the
-candidates (`candidateBearer_reorganizeBy`) while the placement may change (`same_bearer_two_placements`).  In a
+(`constituentOf_iff_istar`).  The truth of `constituent X t` depends on the interpretation, the environment and the
+term only through what `t` refers to (`constituent_congr`), so co-referring descriptions are constituents of the same
+blobs (`coref_transfers_placement`).  A candidate may be placed nowhere (`unplaced_candidate`), and two inputs with the
+same candidates may place a bearer differently (`same_bearer_two_placements`).  In a
 well-formed organization a bearer lies at no more than one atomic blob (`atomic_placement_unique`).
 -/
 
@@ -26,16 +27,17 @@ theorem constituentOf_iff_istar {n : Nat} {D : Type} (H : FinHigraph n) (μ : Fi
       Organization.Incidence.IStar (fun b a => H.sub a = [] ∧ b ∈ μ a) H.SubRel b x :=
   ⟨fun ⟨a, h, h₁, h₂⟩ => ⟨a, ⟨h₁, h₂⟩, h⟩, fun ⟨a, ⟨h₁, h₂⟩, h⟩ => ⟨a, h, h₁, h₂⟩⟩
 
-theorem constituent_world_free (I : Input) (W W' : World) (L : List Law) (env : List Nat)
-    (X : Nat) (t : Tm) (h : W.ref (t.eval env) = W'.ref (t.eval env)) :
-    fsem I W L env (.constituent X t) ↔ fsem I W' L env (.constituent X t) := by
+theorem constituent_congr (I : Input) {W W' : World} (L : List Law) {env env' : List Nat} (X : Nat) {t u : Tm}
+    (h : W.ref (t.eval env) = W'.ref (u.eval env')) :
+    fsem I W L env (.constituent X t) ↔ fsem I W' L env' (.constituent X u) := by
   simp only [fsem, h]
 
-theorem candidateBearer_withOrg (I : Input) (O : Org) :
-    (I.withOrg O).candidateBearer = I.candidateBearer := rfl
-
-theorem candidateBearer_reorganizeBy (I : Input) (O : Org) (g : Nat → Nat) :
-    (I.reorganizeBy O g).candidateBearer = I.candidateBearer := rfl
+theorem coref_transfers_placement (I : Input) (W : World) (L : List Law) (env : List Nat)
+    (X : Nat) (t u : Tm) (h : fsem I W L env (.coref t u)) :
+    fsem I W L env (.constituent X t) ↔ fsem I W L env (.constituent X u) := by
+  rw [fsem] at h
+  obtain ⟨b, ht, hu⟩ := h
+  exact constituent_congr I L X (ht.trans hu.symm)
 
 /-- One description whose only candidate is bearer 0, over a one-blob organization. -/
 def Ione (μ : Fin 1 → List Nat) : Input where

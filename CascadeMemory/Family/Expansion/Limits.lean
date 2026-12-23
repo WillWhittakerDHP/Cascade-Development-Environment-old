@@ -2,11 +2,10 @@ import Cascade.Observation
 import Cascade.Answer.Field
 import Cascade.Family
 import Mathlib.Tactic
-import CascadeMemory.Family.Expansion.Progress
+import CascadeMemory.Family.Expansion.ToleranceGrades
 
 open Cascade.Family.Expansion.Refinement (Confused)
-open Cascade.Family.Expansion.Examples.FourPoint (s)
-
+open Cascade.Family.Expansion.Examples.FourPoint (o s)
 
 /-!
 # Grades of progress, and where they come apart
@@ -14,12 +13,14 @@ open Cascade.Family.Expansion.Examples.FourPoint (s)
 How much an observation `o` contributes beside `s` to a question `q`, short of completing it, has three grades.
 `G1'`: some block of the cells of `s` that `o` gives reaches a single answer in a cell that had several.  `G2`: some
 nonempty block has fewer answers than its cell.  `G3`: `o` separates some confused pair, which is to say that `o` is
-needed beside some further observation (`contributes_iff_needed_somewhere`).  Each gives the next
-(`Refinement.positive_progress_field_progress`, `Refinement.warrant_progress_separates`), and at completion, where `s`
-alone fails, all three hold (`completion_all`).  The hypotheses matter.  Without a cell that had several answers, `G1`
-gives neither of the others (`Examples.FirstBlock`); without a nonempty block, `G2bare` does not give `G3`
-(`Examples.SecondBareBlock`); and `G2` does not give `G1` (`Examples.SecondBlock`).  A subfamily has no confused pair
-that the family lacks (`Refinement.confused_mono`), so `G3` can be lost under restriction and not gained.
+needed beside some further observation (`contributes_iff_needed_somewhere`).  Each gives the next (`G1'.g2`, `G2.g3`),
+and at completion, where `s` alone fails, all three hold (`completion_all`): `G1'` and `G2` are the grades up to a
+tolerance with equality for the tolerances (`Refinement.exact_grades`).  The hypotheses matter.  Without a cell that had
+several answers, `G1` gives neither of the others (`Examples.FirstBlock`); without a nonempty block, `G2bare` does not
+give `G3` (`Examples.SecondBareBlock`).  No grade gives the one before: every block of a cell can have fewer answers
+than the cell and none a single answer (`Examples.FourAnswers.converse_fails`), and `o` can separate a confused pair and
+narrow no cell (`Examples.FourPoint.converse_fails`).  A subfamily has no confused pair that the family lacks
+(`Refinement.confused_mono`), so `G3` can be lost under restriction and not gained.
 An `o` that resolves `q` alone completes every `s` (`Cascade.Observation.Resolves.trans`).
 
 A coarsest completion can have a joint kernel strictly finer than that of `(s, q)` (`Examples.FinerJoint`).
@@ -96,22 +97,57 @@ def G2bare (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
 def G3 (Γ : Set M) (s : M → B) (o : M → C) (q : M → A) : Prop :=
   ∃ x y, Confused Γ s q x y ∧ o x ≠ o y
 
-theorem completion_all {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
-    (hs : ¬ Resolves Γ s q) (hc : Resolves Γ (fun m => (s m, o m)) q) :
-    G1' Γ s o q ∧ G2 Γ s o q ∧ G3 Γ s o q := by
-  simp only [Resolves, not_forall] at hs
-  obtain ⟨x, hx, y, hy, hsxy, hq⟩ := hs
-  have h1 : G1' Γ s o q := by
-    refine ⟨s x, o x, ⟨q x, x, ⟨⟨hx, rfl⟩, rfl⟩, rfl⟩, ?_, ?_⟩
-    · rintro _ ⟨m, ⟨⟨hm, hms⟩, hmo⟩, rfl⟩ _ ⟨m', ⟨⟨hm', hms'⟩, hmo'⟩, rfl⟩
-      exact hc m hm m' hm' (Prod.ext (hms.trans hms'.symm) (hmo.trans hmo'.symm))
-    · intro hsub
-      exact hq (hsub ⟨x, ⟨hx, rfl⟩, rfl⟩ ⟨y, ⟨hy, hsxy.symm⟩, rfl⟩)
-  obtain ⟨b, c, hne, hsub, hnot⟩ := h1
-  have h2 := Refinement.positive_progress_field_progress b c hnot (Set.image_nonempty.1 hne) hsub
-  exact ⟨⟨b, c, hne, hsub, hnot⟩, ⟨b, c, hne, h2⟩, Refinement.warrant_progress_separates b c hne h2⟩
-
 end General
+end Cascade.Family.Expansion.Limits
+
+namespace Cascade.Family.Expansion.Refinement
+open Cascade.Answer Cascade.Observation Limits
+
+variable {M B C A : Type} {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
+
+theorem exact_grades :
+    (G1' Γ s o q ↔ ∃ x ∈ Γ, SettlesAt Γ Eq Eq s o q x) ∧ (G2 Γ s o q ↔ ∃ x ∈ Γ, NarrowsAt Γ Eq Eq s o q x) := by
+  have hc (x) : leftAt Γ Eq s q x = Field (Cell Γ s (s x)) q := by
+    simp only [leftAt, Cell, Cascade.Family.restrict, eq_comm]
+  have hb (x) : leftAt Γ (fun a b => a.1 = b.1 ∧ a.2 = b.2) (fun m => (s m, o m)) q x =
+      Field (Blk Γ s o (s x) (o x)) q := by
+    simp only [leftAt, Blk, Cascade.Family.restrict, eq_comm]
+    congr 1; ext; simp [and_assoc]
+  have hne {x} (hx : x ∈ Γ) : (Field (Blk Γ s o (s x) (o x)) q).Nonempty := ⟨q x, x, ⟨⟨hx, rfl⟩, rfl⟩, rfl⟩
+  simp only [SettlesAt, NarrowsAt, hc, hb, G1', G2]
+  constructor <;> constructor
+  · rintro ⟨_, _, ⟨_, x, ⟨⟨hx, rfl⟩, rfl⟩, -⟩, h⟩; exact ⟨x, hx, h⟩
+  · rintro ⟨x, hx, h⟩; exact ⟨_, _, hne hx, h⟩
+  · rintro ⟨_, _, ⟨_, x, ⟨⟨hx, rfl⟩, rfl⟩, -⟩, h⟩; exact ⟨x, hx, h⟩
+  · rintro ⟨x, hx, h⟩; exact ⟨_, _, hne hx, h⟩
+
+end Cascade.Family.Expansion.Refinement
+
+namespace Cascade.Family.Expansion.Limits
+open Cascade.Observation Cascade.Family Classical
+
+section Order
+variable {M B C A : Type} {Γ : Set M} {s : M → B} {o : M → C} {q : M → A}
+
+theorem G1'.g2 (h : G1' Γ s o q) : G2 Γ s o q :=
+  let ⟨x, hx, h⟩ := Refinement.exact_grades.1.1 h
+  Refinement.exact_grades.2.2 ⟨x, hx, h.narrowsAt⟩
+
+theorem G2.g3 (h : G2 Γ s o q) : G3 Γ s o q :=
+  let ⟨x, hx, h⟩ := Refinement.exact_grades.2.1 h
+  let ⟨y, hy⟩ := h.separates (fun _ => rfl) (fun _ => rfl) hx
+  ⟨x, y, hy⟩
+
+theorem completion_all (hs : ¬ Resolves Γ s q) (hc : Resolves Γ (fun m => (s m, o m)) q) :
+    G1' Γ s o q ∧ G2 Γ s o q ∧ G3 Γ s o q := by
+  have h : G1' Γ s o q := by
+    simp only [Resolves, not_forall] at hs
+    obtain ⟨x, hx, y, hy, h⟩ := hs
+    exact Refinement.exact_grades.1.2 ⟨x, hx, (Refinement.settlesAt_of_completes (fun _ => rfl)
+      (fun x hx y hy e => hc x hx y hy (Prod.ext e.1 e.2)) hx).2 ⟨y, hx, hy, h.1, h.2⟩⟩
+  exact ⟨h, h.g2, h.g2.g3⟩
+
+end Order
 
 /-! ### `G1` does not imply `G2`: `s` already resolves `q` -/
 end Cascade.Family.Expansion.Limits
@@ -131,8 +167,7 @@ theorem not_g3 : ¬ Limits.G3 Set.univ FirstBlock.s o q := by
   rintro ⟨x, y, ⟨-, -, hs, hq⟩, -⟩
   exact hq hs
 
-theorem not_g2 : ¬ Limits.G2 Set.univ FirstBlock.s o q := fun ⟨b, c, hne, hlt⟩ =>
-  not_g3 (Refinement.warrant_progress_separates b c hne hlt)
+theorem not_g2 : ¬ Limits.G2 Set.univ FirstBlock.s o q := fun h => not_g3 h.g3
 end Cascade.Family.Expansion.Examples.FirstBlock
 
 /-! ### `G2bare` does not imply `G3`: a constant `o` and a block that is empty -/
@@ -155,30 +190,48 @@ theorem not_g3 : ¬ Limits.G3 Set.univ SecondBareBlock.s o q := by
   exact ho rfl
 end Cascade.Family.Expansion.Examples.SecondBareBlock
 
-/-! ### `G2` does not imply `G1` -/
+/-! ### `G2` does not imply `G1`: one cell of four points with answers 0,1,2,3, split {0,1} | {2,3} -/
 
-namespace Cascade.Family.Expansion.Examples.SecondBlock
-open Cascade.Observation Cascade.Family Classical
-def q : Fin 4 → Fin 3 := ![0, 1, 1, 2]
-def o : Fin 4 → Bool := ![false, false, true, true]
+namespace Cascade.Family.Expansion.Examples.FourAnswers
+open Cascade.Observation Cascade.Family
 
-theorem g2 : Limits.G2 Set.univ s o q := by
-  refine ⟨(), false, ⟨0, 0, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩, ?_⟩
-  refine (Cascade.Family.restrict_field_sub _ _ q).ssubset_of_ne fun he => ?_
-  have h2 : (2 : Fin 3) ∈ Cascade.Answer.Field (Limits.Cell Set.univ s ()) q :=
-    ⟨3, ⟨trivial, rfl⟩, rfl⟩
-  rw [← he] at h2
-  obtain ⟨m, ⟨⟨-, -⟩, hmo⟩, hmq⟩ := h2
-  revert hmo hmq; revert m; decide
+def q : Fin 4 → Fin 4 := id
 
-theorem not_g1 : ¬ Limits.G1 Set.univ s o q := by
-  rintro ⟨b, c, -, hsub⟩
-  cases c
-  · have := hsub ⟨0, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩ ⟨1, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩
-    exact absurd this (by decide)
-  · have := hsub ⟨2, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩ ⟨3, ⟨⟨trivial, rfl⟩, rfl⟩, rfl⟩
-    exact absurd this (by decide)
-end Cascade.Family.Expansion.Examples.SecondBlock
+theorem mem_sub (c : Bool) (a : Fin 4) :
+    a ∈ Cascade.Answer.Field (restrict (restrict Set.univ fun m => s m = ()) fun m => o m = c) q ↔
+      o a = c := by
+  constructor
+  · rintro ⟨x, ⟨-, hx⟩, rfl⟩
+    exact hx
+  · intro h
+    exact ⟨a, ⟨⟨trivial, rfl⟩, h⟩, rfl⟩
+
+theorem parent_univ :
+    Cascade.Answer.Field (restrict Set.univ fun m => s m = ()) q = Set.univ :=
+  Set.eq_univ_of_forall fun a => ⟨a, ⟨trivial, rfl⟩, rfl⟩
+
+theorem converse_fails :
+    (∀ c : Bool,
+      Cascade.Answer.Field (restrict (restrict Set.univ fun m => s m = ()) fun m => o m = c) q ⊂
+        Cascade.Answer.Field (restrict Set.univ fun m => s m = ()) q) ∧
+    (∀ (b : Unit) (c : Bool),
+      ¬ (Cascade.Answer.Field (restrict (restrict Set.univ fun m => s m = b) fun m => o m = c) q).Subsingleton) := by
+  refine ⟨fun c => ?_, fun b c h => ?_⟩
+  · refine (Cascade.Family.restrict_field_sub _ _ q).ssubset_of_ne fun he => ?_
+    rw [parent_univ, Set.eq_univ_iff_forall] at he
+    cases c
+    · have := (mem_sub false 3).1 (he 3)
+      exact absurd this (by decide)
+    · have := (mem_sub true 0).1 (he 0)
+      exact absurd this (by decide)
+  · cases b
+    cases c
+    · have := h ((mem_sub false 0).2 rfl) ((mem_sub false 1).2 rfl)
+      exact absurd this (by decide)
+    · have := h ((mem_sub true 2).2 rfl) ((mem_sub true 3).2 rfl)
+      exact absurd this (by decide)
+
+end Cascade.Family.Expansion.Examples.FourAnswers
 
 /-! ### A coarsest completing `o` whose joint kernel is strictly finer than that of `(s, q)` -/
 

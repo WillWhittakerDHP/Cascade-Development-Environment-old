@@ -53,48 +53,39 @@ theorem equal_shares {a c h : F} (hc : 0 ≤ c) (hh : 0 ≤ h) {S : Finset (Fin 
     · simp [hS, div_pos_iff_of_pos_right (pos j hS)]
     · simp [hS]
 
-end General
-
-theorem ceil_le_card {k : ℕ} {c h : ℚ} (hc : 0 < c) {x : Fin k → ℚ} (hx : ∀ j, x j ≤ c) (hs : ∑ j, x j = h) :
-    ⌈h / c⌉₊ ≤ (Finset.univ.filter fun j => 0 < x j).card := by
+theorem ceil_le_card [FloorRing F] {c h : F} (hc : 0 < c) {x : Fin k → F} (hx : ∀ j, x j ≤ c) (hs : ∑ j, x j = h) :
+    ⌈h / c⌉₊ ≤ #{j | 0 < x j} := by
   rw [Nat.ceil_le, div_le_iff₀ hc, ← hs, ← nsmul_eq_mul]
-  refine le_trans ?_ (Finset.sum_le_card_nsmul _ _ c fun j _ => hx j)
-  rw [Finset.sum_filter]
-  exact Finset.sum_le_sum fun j _ => by split_ifs with h; exacts [le_rfl, not_lt.1 h]
+  refine le_trans ?_ (sum_le_card_nsmul _ _ c fun j _ => hx j)
+  rw [sum_filter]
+  exact sum_le_sum fun j _ => by split_ifs with h; exacts [le_rfl, not_lt.1 h]
 
-theorem exists_twice {k : ℕ} {c h₂ h₃ : ℚ} (hc : 0 < c) {x₂ x₃ : Fin k → ℚ} (b₂ : ∀ j, x₂ j ≤ c)
+theorem exists_twice [FloorRing F] {c h₂ h₃ : F} (hc : 0 < c) {x₂ x₃ : Fin k → F} (b₂ : ∀ j, x₂ j ≤ c)
     (b₃ : ∀ j, x₃ j ≤ c) (s₂ : ∑ j, x₂ j = h₂) (s₃ : ∑ j, x₃ j = h₃) (h : k < ⌈h₂ / c⌉₊ + ⌈h₃ / c⌉₊) :
     ∃ j, 0 < x₂ j ∧ 0 < x₃ j := by
   by_contra! H
   refine h.not_ge ((add_le_add (ceil_le_card hc b₂ s₂) (ceil_le_card hc b₃ s₃)).trans ?_)
-  rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.2 fun j _ a => not_lt.2 (H j a))]
-  exact (Finset.card_le_univ _).trans (by simp)
+  rw [← card_union_of_disjoint (disjoint_filter.2 fun j _ a => not_lt.2 (H j a))]
+  exact (card_le_univ _).trans (by simp)
 
-theorem exists_shares_on {k : ℕ} {c h : ℚ} (hc : 0 < c) (hh : 0 ≤ h) {S : Finset (Fin k)}
-    (hS : S.card = ⌈h / c⌉₊) : ∃ x ∈ Shares k c h, ∀ j ∉ S, x j = 0 := by
-  obtain ⟨x, hx, -, h0⟩ := equal_shares (a := 0) hc.le hh (S := S) (by simpa using hh)
-    (by rw [hS, ← div_le_iff₀ hc]; exact Nat.le_ceil _)
-  exact ⟨x, hx, fun j hj => le_antisymm (not_lt.1 fun h => hj ((h0 j).1 h).1) (hx.1 j).1⟩
-
-theorem exists_none_twice_iff {k : ℕ} {c h₂ h₃ : ℚ} (hc : 0 < c) (hh₂ : 0 ≤ h₂) (hh₃ : 0 ≤ h₃) :
-    (∃ x₂ ∈ Shares k c h₂, ∃ x₃ ∈ Shares k c h₃, ∀ j, ¬ (0 < x₂ j ∧ 0 < x₃ j)) ↔
-      ⌈h₂ / c⌉₊ + ⌈h₃ / c⌉₊ ≤ k := by
+theorem exists_none_twice_iff [FloorRing F] {c h₂ h₃ : F} (hc : 0 < c) (hh₂ : 0 ≤ h₂) (hh₃ : 0 ≤ h₃) :
+    (∃ x₂ ∈ Shares k c h₂, ∃ x₃ ∈ Shares k c h₃, ∀ j, ¬ (0 < x₂ j ∧ 0 < x₃ j)) ↔ ⌈h₂ / c⌉₊ + ⌈h₃ / c⌉₊ ≤ k := by
   constructor
   · rintro ⟨x₂, hx₂, x₃, hx₃, h⟩
     by_contra! hk
-    obtain ⟨j, hj⟩ := exists_twice hc (fun j => (hx₂.1 j).2) (fun j => (hx₃.1 j).2) hx₂.2 hx₃.2 hk
-    exact h j hj
+    exact (exists_twice hc (fun j => (hx₂.1 j).2) (fun j => (hx₃.1 j).2) hx₂.2 hx₃.2 hk).elim h
   · intro h
-    obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin k)))
-      (n := ⌈h₂ / c⌉₊) (by rw [Finset.card_univ, Fintype.card_fin]; omega)
-    obtain ⟨S', hS', hc'⟩ := Finset.exists_subset_card_eq (s := Sᶜ) (n := ⌈h₃ / c⌉₊)
-      (by rw [Finset.card_compl, hS]; rw [Fintype.card_fin]; omega)
-    obtain ⟨x₂, hx₂, z₂⟩ := exists_shares_on hc hh₂ hS
-    obtain ⟨x₃, hx₃, z₃⟩ := exists_shares_on hc hh₃ hc'
-    refine ⟨x₂, hx₂, x₃, hx₃, fun j ⟨a, b⟩ => ?_⟩
-    by_cases hj : j ∈ S
-    · exact b.ne' (z₃ j fun h => Finset.mem_compl.1 (hS' h) hj)
-    · exact a.ne' (z₂ j hj)
+    obtain ⟨S, -, hS⟩ := exists_subset_card_eq (s := (univ : Finset (Fin k))) (n := ⌈h₂ / c⌉₊)
+      (by rw [card_univ, Fintype.card_fin]; omega)
+    obtain ⟨S', hS', hc'⟩ := exists_subset_card_eq (s := Sᶜ) (n := ⌈h₃ / c⌉₊)
+      (by rw [card_compl, hS, Fintype.card_fin]; omega)
+    obtain ⟨x₂, hx₂, -, p₂⟩ := equal_shares (a := 0) (S := S) hc.le hh₂ (by simpa using hh₂)
+      (by rw [hS, ← div_le_iff₀ hc]; exact Nat.le_ceil _)
+    obtain ⟨x₃, hx₃, -, p₃⟩ := equal_shares (a := 0) (S := S') hc.le hh₃ (by simpa using hh₃)
+      (by rw [hc', ← div_le_iff₀ hc]; exact Nat.le_ceil _)
+    exact ⟨x₂, hx₂, x₃, hx₃, fun j ⟨a, b⟩ => mem_compl.1 (hS' ((p₃ j).1 b).1) ((p₂ j).1 a).1⟩
+
+end General
 
 theorem repeat_open :
     (∃ x₂ ∈ Shares 3 (1/3 : ℚ) (1/3), ∃ x₃ ∈ Shares 3 (1/3 : ℚ) (2/3), ∀ j, ¬ (0 < x₂ j ∧ 0 < x₃ j)) ∧

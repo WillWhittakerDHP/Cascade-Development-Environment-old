@@ -10,7 +10,7 @@ import CascadeMemory.Reference.Presentations.DependentCarrier
 * For a valve and a plate, no operation on families of the unexpanded carrier turns the field of the unsupplied question
   into the field of the supplied one (`supply_not_family_operation`; see also
   `Cascade.Supply.meaning_change_not_restriction`).  After expansion by the meanings in play, supply is a restriction
-  (`Counterexamples.supply_as_restriction`).
+  (`Cascade.Answer.Readings.ExpandedSupply.field_supply_eq`).
 -/
 
 set_option autoImplicit false

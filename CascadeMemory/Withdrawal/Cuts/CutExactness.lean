@@ -16,9 +16,9 @@ On configurations `K → V`, equality for the restrictions to the two closed sid
 (`image_restrict_eq_field_iff`); at a withdrawal of all windows this is `GlueClosed`.  Gluing at one withdrawal gives
 equality there for all readings of the closed sides when the separator reading distinguishes configurations that differ
 on the separator (`image_pair_eq_field_of_glue`).  A carrier closed under gluing has it at every withdrawal after which
-the surviving windows each lie on a closed side (`cut_eq_of_surviving`).  A surviving window that meets both sides can
-break equality on the free carrier, even if one half keeps it (`crossing_window_breaks`).  For given readings gluing is
-not necessary (`constant_readings_exact`).
+the surviving windows each lie on a closed side (`cut_eq_of_surviving` in `TwoNode`).  A surviving window that meets
+both sides can break equality on the free carrier, even if one half keeps it (`crossing_window_breaks`).  For given
+readings gluing is not necessary (`constant_readings_exact`).
 -/
 
 set_option autoImplicit false
@@ -126,20 +126,6 @@ theorem image_pair_eq_field_of_glue {A B C : Set (K → V)} (hA : C ⊆ A) (hB :
     (fun x => (a x, b x)) '' C = field σ σ a b A B :=
   (image_pair_eq_field_iff ⟨id, id, σ, σ, fun _ _ => rfl⟩ hA hB a b).2 fun x hx y hy e =>
     ⟨_, h x hx y hy (hσ x y e), ha _ _ (glue_left side x y), hb _ _ (glue_right side x y (hσ x y e))⟩
-
-theorem cut_eq_of_surviving (hΓ : GlueClosed side Γ) (π : ι → (K → V) → W) (E : ι → Set W) (L R D : Set ι)
-    (hLR : ∀ i ∉ D, i ∉ L ∨ i ∉ R)
-    (hL : ∀ i ∉ D, i ∉ L → ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → π i y ∈ E i → π i x ∈ E i)
-    (hR : ∀ i ∉ D, i ∉ R → ∀ x y, (∀ k, side k ≠ Side.L → x k = y k) → π i y ∈ E i → π i x ∈ E i)
-    (σ : (K → V) → T) (hσ : ∀ x y, σ x = σ y → ∀ k, side k = Side.S → x k = y k)
-    (a : (K → V) → U) (ha : ∀ x y, (∀ k, side k ≠ Side.R → x k = y k) → a x = a y)
-    (b : (K → V) → U') (hb : ∀ x y, (∀ k, side k ≠ Side.L → x k = y k) → b x = b y) :
-    (fun x => (a x, b x)) '' J Γ π E D = field σ σ a b (J Γ π E (D ∪ L)) (J Γ π E (D ∪ R)) := by
-  refine image_pair_eq_field_of_glue side (J_mono Γ π E Set.subset_union_left) (J_mono Γ π E Set.subset_union_left)
-    (fun x hx y hy hS => ⟨hΓ x hx.1 y hy.1 hS, fun i hi => ?_⟩) σ hσ a ha b hb
-  obtain h | h := hLR i hi
-  · exact hL i hi h _ _ (glue_left side x y) (hx.2 i (by simp [hi, h]))
-  · exact hR i hi h _ _ (glue_right side x y hS) (hy.2 i (by simp [hi, h]))
 
 theorem crossing_window_breaks :
     let π : Unit → (Bool → Bool) → Bool → Bool := fun _ x => x

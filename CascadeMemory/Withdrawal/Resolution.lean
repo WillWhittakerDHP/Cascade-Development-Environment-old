@@ -2,7 +2,6 @@ import Mathlib.Order.SetNotation
 import Cascade.Support
 import CascadeMemory.Withdrawal.Exclusion
 import CascadeMemory.Withdrawal.Infinite
-import CascadeMemory.Withdrawal.Reopening
 
 /-!
 # Demands with several acceptable responses, under withdrawal
@@ -19,6 +18,10 @@ and a ground of a response need not be a minimal resolving set (`LabelLoss.groun
 upward-closed families arises from a demand (`realize_warranting`).  Over infinite catalogues completeness for every
 response and completeness for resolution are independent (`responses_complete_resolution_not`,
 `resolution_complete_response_not`).
+
+If one situation left by the catalogue accepts at most one response, a part of the catalogue resolves the demand only by
+warranting the response that the catalogue warrants (`mem_resolving_iff_warrants`).  `exact_resolution_iff` is the case
+of a question with one answer in each situation.
 
 A withdrawal can leave the demand resolved, and the minimal resolving sets unchanged, while the response warranted
 before is lost; which response is lost is not determined by the resolving sets (`LabelLoss.label_loss`,
@@ -72,17 +75,15 @@ theorem resolution_survives_iff {C : Set P} (hc : MinComplete (Resolving R base 
     C \ Y ∈ Resolving R base prem ↔ ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y :=
   survives_iff isUpperSet_resolving hc Y
 
-theorem resolution_survives_iff_finite {C : Set P} (hC : C.Finite) (Y : Set P) :
-    C \ Y ∈ Resolving R base prem ↔ ∃ S ∈ Grounds (Resolving R base prem) C, Disjoint S Y :=
-  resolution_survives_iff (minComplete_of_finite _ hC) Y
-
 /-! ## Responses and resolution -/
 
 theorem resolving_of_warrants {a : A} {S : Set P} (h : Warrants R base prem a S) :
     S ∈ Resolving R base prem := ⟨a, h⟩
 
-theorem resolution_survives_iff_exists_response (C Y : Set P) :
-    C \ Y ∈ Resolving R base prem ↔ ∃ a, Warrants R base prem a (C \ Y) := Iff.rfl
+theorem mem_resolving_iff_warrants {C T : Set P} {a : A} (hT : T ⊆ C)
+    (ha : Warrants R base prem a C) {m : M} (hm : m ∈ fam base prem C) (h1 : {b | R m b}.Subsingleton) :
+    T ∈ Resolving R base prem ↔ Warrants R base prem a T :=
+  ⟨fun ⟨_, hb⟩ => h1 (hb m (fam_anti hT hm)) (ha m hm) ▸ hb, resolving_of_warrants⟩
 
 theorem ground_resolving_ground_response {C S : Set P} (hS : S ∈ Grounds (Resolving R base prem) C) :
     ∃ a, S ∈ Grounds (Warranting R base prem a) C := by
@@ -92,12 +93,9 @@ theorem ground_resolving_ground_response {C S : Set P} (hS : S ∈ Grounds (Reso
 theorem exact_resolution_iff {q : M → A} {C : Set P} {a : A}
     (hd : Field.Determined (fam base prem C) q a) (Y : Set P) :
     C \ Y ∈ Resolving (fun m b => q m = b) base prem ↔ Field.Determined (fam base prem (C \ Y)) q a := by
-  have hne : (fam base prem (C \ Y)).Nonempty := hd.1.mono (fam_anti Set.sdiff_subset)
-  constructor
-  · rintro ⟨b, hb⟩
-    have hb' : Field.Determined (fam base prem (C \ Y)) q b := ⟨hne, hb⟩
-    rw [← Reopening.no_reversal_of_withdraw hd (fam_anti Set.sdiff_subset) hb']; exact hb'
-  · intro h; exact ⟨a, h.2⟩
+  obtain ⟨⟨m, hm⟩, h⟩ := hd
+  exact (mem_resolving_iff_warrants Set.sdiff_subset h hm fun _ e _ e' => e.symm.trans e').trans
+    (and_iff_right ⟨m, fam_anti Set.sdiff_subset hm⟩).symm
 
 /-! ## Every indexed family of upward-closed families is a demand -/
 
@@ -189,9 +187,6 @@ theorem warrants_b (S : Set Prem) : Warrants R Set.univ prem .b S ↔ Prem.p ∈
       have := h (true, false) ⟨trivial, fun r hr => by cases r <;> first | exact absurd hr hq | rfl⟩
       exact Bool.false_ne_true this.2
   · intro hpq m hm; exact ⟨hm.2 .p hpq.1, hm.2 .q hpq.2⟩
-
-theorem warrants'_a (S : Set Prem) : Warrants R' Set.univ prem .a S ↔ Warrants R Set.univ prem .b S := Iff.rfl
-theorem warrants'_b (S : Set Prem) : Warrants R' Set.univ prem .b S ↔ Warrants R Set.univ prem .a S := Iff.rfl
 
 theorem resolving_iff (S : Set Prem) : S ∈ Resolving R Set.univ prem ↔ Prem.p ∈ S := by
   constructor

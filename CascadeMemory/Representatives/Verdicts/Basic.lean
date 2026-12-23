@@ -29,9 +29,8 @@ Main results.
 * `jointList_of_pairDirected`, `joint_of_pairDirected`: directed + nonempty + conjunction gives
   `Joint`.
 * `member_decides_iff`: a member decides iff its profile on `Qs` is greatest.
-* `exists_member_decides_iff`: for finite nonempty `Γ` and conjunction-closed `Qs`, a member
-  decider exists iff `Γ` is pairwise directed on `Qs`.  For infinite `Γ` directedness does not suffice
-  (`Examples.NaturalThresholds.member_vs_constructed`).
+* `exists_separating_list`: for a finite family and any `t`, some finite list of questions of `Qs` that `t` satisfies is
+  satisfied only by members that satisfy every question of `Qs` that `t` does.
 * `poss_inter_iff`, `member_decides_inter`: restriction to the members that satisfy a question `e`.  For `e` outside the
   class, the verdicts on the class need not determine those of the restricted family
   (`Examples.Subsets.continuation_not_determined`); `Limits.serves_restriction_iff` gives the exact condition.
@@ -241,93 +240,18 @@ theorem exists_separating_list (hfin : Γ.Finite) (t : M) :
     ∃ L : List Q, (∀ q ∈ L, q ∈ Qs ∧ sat t q) ∧
       ∀ y ∈ Γ, (∀ q ∈ L, sat y q) → ∀ q ∈ Qs, sat t q → sat y q := by
   classical
-  obtain ⟨S, rfl⟩ := hfin.exists_finset_coe
-  clear hfin
-  induction S using Finset.induction_on with
-  | empty => exact ⟨[], by simp, by simp⟩
-  | insert y S _ ih =>
-    obtain ⟨L, hL, hsep⟩ := ih
-    by_cases hy : ∃ q ∈ Qs, sat t q ∧ ¬ sat y q
-    · obtain ⟨q, hq, htq, hyq⟩ := hy
-      refine ⟨q :: L, ?_, fun z hz hzL => ?_⟩
-      · intro r hr
-        rcases List.mem_cons.1 hr with rfl | hr
-        · exact ⟨hq, htq⟩
-        · exact hL r hr
-      · rcases Finset.mem_insert.1 (Finset.mem_coe.1 hz) with rfl | hz
-        · exact absurd (hzL q (by simp)) hyq
-        · exact hsep z (Finset.mem_coe.2 hz) fun r hr => hzL r (List.mem_cons_of_mem _ hr)
-    · refine ⟨L, hL, fun z hz hzL => ?_⟩
-      rcases Finset.mem_insert.1 (Finset.mem_coe.1 hz) with rfl | hz
-      · exact fun q hq htq => Classical.byContradiction fun h => hy ⟨q, hq, htq, h⟩
-      · exact hsep z (Finset.mem_coe.2 hz) hzL
-
-theorem exists_greatest_profile (and : Q → Q → Q)
-    (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
-    (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hfin : Γ.Finite) (hne : Γ.Nonempty)
-    (hD : PairDirected sat Γ Qs) : ∃ t ∈ Γ, ∀ x ∈ Γ, ∀ q ∈ Qs, sat x q → sat t q := by
-  classical
-  -- two members have a common upper bound of profiles
-  have up : ∀ a ∈ Γ, ∀ b ∈ Γ, ∃ c ∈ Γ,
-      (∀ q ∈ Qs, sat a q → sat c q) ∧ (∀ q ∈ Qs, sat b q → sat c q) := by
-    intro a ha b hb
-    obtain ⟨La, hLa, sa⟩ := exists_separating_list (sat := sat) (Qs := Qs) hfin a
-    obtain ⟨Lb, hLb, sb⟩ := exists_separating_list (sat := sat) (Qs := Qs) hfin b
-    obtain ⟨c, hc, hall⟩ := jointList_of_pairDirected and hsat hcl hne hD (La ++ Lb) (by
-      intro r hr
-      rcases List.mem_append.1 hr with hr | hr
-      · exact ⟨(hLa r hr).1, a, ha, (hLa r hr).2⟩
-      · exact ⟨(hLb r hr).1, b, hb, (hLb r hr).2⟩)
-    exact ⟨c, hc, sa c hc (fun r hr => hall r (List.mem_append_left _ hr)),
-      sb c hc (fun r hr => hall r (List.mem_append_right _ hr))⟩
-  have key : ∀ T : Finset M, ∃ t ∈ Γ, ∀ x ∈ T, x ∈ Γ → ∀ q ∈ Qs, sat x q → sat t q := by
-    intro T
-    induction T using Finset.induction_on with
-    | empty => exact ⟨hne.some, hne.some_mem, fun x hx => by simp at hx⟩
-    | insert y T _ ih =>
-      obtain ⟨t, ht, htT⟩ := ih
-      by_cases hy : y ∈ Γ
-      · obtain ⟨c, hc, htc, hyc⟩ := up t ht y hy
-        refine ⟨c, hc, fun x hx hxΓ q hq hs => ?_⟩
-        rcases Finset.mem_insert.1 hx with rfl | hx
-        · exact hyc q hq hs
-        · exact htc q hq (htT x hx hxΓ q hq hs)
-      · refine ⟨t, ht, fun x hx hxΓ => ?_⟩
-        rcases Finset.mem_insert.1 hx with rfl | hx
-        · exact absurd hxΓ hy
-        · exact htT x hx hxΓ
-  obtain ⟨S, hS⟩ := hfin.exists_finset_coe
-  obtain ⟨t, ht, h⟩ := key S
-  refine ⟨t, ht, fun x hx => h x ?_ hx⟩
-  rw [← hS] at hx
-  exact Finset.mem_coe.1 hx
-
-theorem exists_member_decides_iff (and : Q → Q → Q)
-    (hsat : ∀ x q r, sat x (and q r) ↔ sat x q ∧ sat x r)
-    (hcl : ∀ q ∈ Qs, ∀ r ∈ Qs, and q r ∈ Qs) (hfin : Γ.Finite) (hne : Γ.Nonempty) :
-    (∃ t ∈ Γ, Decides sat Γ Qs (sat t)) ↔ PairDirected sat Γ Qs := by
-  constructor
-  · rintro ⟨t, -, h⟩
-    exact pairDirected_of_decides and hsat hcl (fun q r hq hr => (hsat t q r).2 ⟨hq, hr⟩) h
-  · intro hD
-    obtain ⟨t, ht, h⟩ := exists_greatest_profile and hsat hcl hfin hne hD
-    exact ⟨t, ht, (member_decides_iff ht).2 h⟩
-
-/-! ## One more question, and possibility from a deciding verdict -/
-
-theorem decides_insert_iff {q : Q} :
-    Decides sat Γ (insert q Qs) v ↔ Decides sat Γ Qs v ∧ (Representatives.Poss sat Γ q ↔ v q) := by
-  constructor
-  · intro h
-    exact ⟨fun r hr => h r (Set.mem_insert_of_mem _ hr), h q (Set.mem_insert _ _)⟩
-  · rintro ⟨h, hq⟩ r hr
-    rcases hr with rfl | hr
-    · exact hq
-    · exact h r hr
-
-theorem poss_of_decides {q : Q} (h : Decides sat Γ Qs v) (hq : q ∈ Qs) (hv : v q) :
-    Representatives.Poss sat Γ q :=
-  (h q hq).2 hv
+  have key (y : M) : ∃ L : List Q, (∀ q ∈ L, q ∈ Qs ∧ sat t q) ∧
+      ((∀ q ∈ L, sat y q) → ∀ q ∈ Qs, sat t q → sat y q) := by
+    by_cases h : ∀ q ∈ Qs, sat t q → sat y q
+    · exact ⟨[], by simp, fun _ => h⟩
+    · push Not at h
+      obtain ⟨q, hq, ht, hy⟩ := h
+      exact ⟨[q], by simp [hq, ht], fun h => absurd (h q (by simp)) hy⟩
+  choose L hL hs using key
+  refine ⟨hfin.toFinset.toList.flatMap L, fun q hq => ?_, fun y hy h => hs y fun q hq => h q ?_⟩
+  · obtain ⟨y, -, hq⟩ := List.mem_flatMap.1 hq
+    exact hL y q hq
+  · exact List.mem_flatMap.2 ⟨y, by simpa using hy, hq⟩
 
 /-! ## Restriction to the members satisfying a question -/
 

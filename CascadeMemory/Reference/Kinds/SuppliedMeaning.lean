@@ -1,27 +1,25 @@
-import Cascade.Observation
+import Cascade.Answer.Field
 import Cascade.Org
 import Cascade.Reference.Consequences
 import Organization.Atoms
 
 /-!
-# Equal fields and opposite answers
+# Equal fields on restrictions, and what can vary independently
 
-Two questions can have the same field and the same partition of the cases and give opposite answers in every case
-(`same_field`, `same_partition`, `opposite_answers`).  Two questions have equal fields on every restriction of the
-family iff they have equal answers on it (`same_fields_on_all_restrictions_iff`), and on every restriction to outcomes
-of one observation iff they have equal fields within each outcome (`same_fields_on_observable_restrictions_iff`).  A
-plan that specifies an outlet leaves the installed one open when nothing couples them
-(`drawing_alone_leaves_installation_open`).
+Two questions have equal fields on every restriction of the family iff they have equal answers on it
+(`same_fields_on_all_restrictions_iff`), and on every restriction to outcomes of one observation iff they have equal
+fields within each outcome (`same_fields_on_observable_restrictions_iff`).
 
 In the reference language, existence, reference and organization can each vary while the others are fixed
-(`Candidacy.existence_varies`, `Candidacy.coreference_varies`, `Candidacy.organization_varies`).  Where existence alone
-varies, every report holds in both interpretations or in neither, under every policy, and the formula `exists_ 1`
-differs (`Candidacy.reports_agree_existence_formula_differs`).
+(`Candidacy.existence_varies`, `Candidacy.coreference_varies`, `Candidacy.organization_varies`), but a description
+cannot denote what does not exist (`Candidacy.cannot_denote_absent`).  Where existence alone varies, every report holds
+in both interpretations or in neither, under every policy, and the formula `exists_ 1` differs
+(`Candidacy.reports_agree_existence_formula_differs`).
 -/
 
 namespace Cascade.Reference.Kinds.SuppliedMeaning
 
-open Cascade Cascade.Answer Cascade.Observation
+open Cascade Cascade.Answer
 
 theorem same_fields_on_all_restrictions_iff {M A : Type} (Γ : Set M) (p q : M → A) :
     (∀ Δ ⊆ Γ, Field Δ p = Field Δ q) ↔ (∀ w ∈ Γ, p w = q w) := by
@@ -65,30 +63,6 @@ def reachesLeft (left : Bool) : Bool := decide (0 ∈ (layout left).reachSet (2 
 
 theorem reachesLeft_value (left : Bool) : reachesLeft left = left := by
   cases left <;> decide
-
-/-- The answer of `reachesLeft` for the layout with the opposite outlet edge. -/
-def built (world : Bool) := reachesLeft (!world)
-
-theorem same_partition : Restates Set.univ reachesLeft built := by
-  apply restates_iff.mpr
-  intro x _ y _
-  cases x <;> cases y <;> decide
-
-theorem same_field : Field Set.univ reachesLeft = Field Set.univ built := by
-  ext a
-  constructor
-  · intro _
-    exact ⟨!a, Set.mem_univ _, by simp [built, reachesLeft_value]⟩
-  · intro _
-    exact ⟨a, Set.mem_univ _, reachesLeft_value a⟩
-
-theorem opposite_answers (world : Bool) : reachesLeft world ≠ built world := by
-  cases world <;> decide
-
-theorem drawing_alone_leaves_installation_open :
-    Field.Underdetermined {w : Bool × Bool | reachesLeft w.1 = true}
-      (fun w => reachesLeft w.2) := by
-  exact ⟨(true, false), by decide, (true, true), by decide, by decide⟩
 
 end Cascade.Reference.Kinds.SuppliedMeaning
 

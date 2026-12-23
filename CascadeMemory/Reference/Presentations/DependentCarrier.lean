@@ -12,14 +12,12 @@ dependent carrier `Σ r, Σ o : Org(r), Case(o)`, given here as `Pres.Case` with
 1. A dependent case is encoded into a product with an optional value at every coordinate of a global universe
    (`nullEncode`).  The encoding is injective (`nullEncode_injective`), and its image is exactly the product cases in
    which a coordinate carries a value exactly when the organization has it (`DomainLaw`, `mem_range_nullEncode_iff`).
-   So a product case with a coordinate that is present and has no value encodes no case (`present_null_not_case`).
+   So a product case with a coordinate that is present and has no value encodes no case.
 2. An interpreted question assigns to each organization no interpretation or a presuppositional meaning (`IQ`), and its
    answer in a case is *uninterpreted*, *inapplicable* or a value.  *Uninterpreted* is possible exactly when an admitted
-   case has an organization without meaning (`uninterpreted_mem_iff`), and stays possible under any evidence that leaves
-   such an organization possible (`uninterpreted_survives_evidence`).
+   case has an organization without meaning (`uninterpreted_mem_iff`).
 3. Supplying a meaning and accepting a report under the conditional policy do not commute
-   (`supply_accept_noncommute`).  The two orders leave the same cases exactly when the report admits the same admitted
-   cases under the old and the new meaning (`supply_accept_commute_iff`).
+   (`supply_accept_noncommute`).
 4. On one valve/plate presentation (`four_absences`) a missing meaning makes *uninterpreted* possible, a failed
    presupposition determines *inapplicable*, contradictory evidence empties the family, and open evidence leaves both
    values possible.
@@ -104,13 +102,6 @@ theorem mem_range_nullEncode_iff (p : U.O × (C → Option V)) :
         | some v => exact absurd ((h c).1 (by simp [hg])) hc
       simp [hc, hn]
 
-theorem present_null_not_case (p : U.O × (C → Option V)) {c : C} (hc : c ∈ U.dom p.1) (hn : p.2 c = none) :
-    p ∉ Set.range (nullEncode U) := by
-  rw [mem_range_nullEncode_iff]
-  intro h
-  have := (h c).2 hc
-  simp [hn] at this
-
 end Null
 
 /-! ## Interpreted questions with partial meaning -/
@@ -150,12 +141,6 @@ theorem uninterpreted_mem_iff (Γ : Set P.Case) (q : IQ P A) :
   ⟨fun ⟨x, hx, e⟩ => ⟨x, hx, (q.eval_uninterpreted_iff x).1 e⟩,
     fun ⟨x, hx, e⟩ => ⟨x, hx, (q.eval_uninterpreted_iff x).2 e⟩⟩
 
-theorem uninterpreted_survives_evidence (Γ : Set P.Case) (q : IQ P A) (e : P.Case → Prop) {o : P.O}
-    (ho : q.interp o = none) (hpos : ∃ x ∈ restrict Γ e, x.1 = o) :
-    Status.uninterpreted ∈ Field (restrict Γ e) q.eval := by
-  obtain ⟨x, hx, rfl⟩ := hpos
-  exact (uninterpreted_mem_iff _ q).2 ⟨x, hx, ho⟩
-
 /-- Supply a meaning at one organization. -/
 def IQ.supply [DecidableEq P.O] (q : IQ P A) (o : P.O) (f : P.Cfg o → Option A) : IQ P A :=
   ⟨fun o' => if h : o' = o then some (h ▸ f) else q.interp o'⟩
@@ -168,24 +153,6 @@ def acceptIf (Γ : Set P.Case) (q : IQ P A) (a : A) : Set P.Case :=
 /-- Accept a report under the strict policy. -/
 def acceptStrict (Γ : Set P.Case) (q : IQ P A) (a : A) : Set P.Case :=
   restrict Γ fun x => q.eval x = .value a
-
-theorem supply_accept_commute_iff [DecidableEq P.O] (Γ : Set P.Case) (q : IQ P A) (o : P.O)
-    (f : P.Cfg o → Option A) (a : A) :
-    acceptIf Γ (q.supply o f) a = acceptIf Γ q a ↔
-      ∀ x ∈ Γ, ((q.supply o f).eval x = .value a ∨ (q.supply o f).eval x = .uninterpreted) ↔
-        (q.eval x = .value a ∨ q.eval x = .uninterpreted) := by
-  constructor
-  · intro h x hx
-    constructor
-    · intro hs
-      have : x ∈ acceptIf Γ (q.supply o f) a := ⟨hx, hs⟩
-      rw [h] at this; exact this.2
-    · intro hs
-      have : x ∈ acceptIf Γ q a := ⟨hx, hs⟩
-      rw [← h] at this; exact this.2
-  · intro h
-    ext x
-    exact ⟨fun ⟨hx, hs⟩ => ⟨hx, (h x hx).1 hs⟩, fun ⟨hx, hs⟩ => ⟨hx, (h x hx).2 hs⟩⟩
 
 end Questions
 
@@ -225,11 +192,7 @@ def isOpen : IQ vpPres Bool := ⟨fun o => match o with
 /-- The meaning supplied for plates: the question presupposes a position, which a plate lacks. -/
 def plateMeaning : vpPres.Cfg VP.plate → Option Bool := fun _ => none
 
-theorem eval_valve (b : Bool) : isOpen.eval (valveCase b) = .value b := rfl
-theorem eval_plate : isOpen.eval plateCase = .uninterpreted := rfl
 theorem eval_plate_supplied : (isOpen.supply VP.plate plateMeaning).eval plateCase = .inapplicable := rfl
-theorem eval_valve_supplied (b : Bool) :
-    (isOpen.supply VP.plate plateMeaning).eval (valveCase b) = .value b := rfl
 
 /-- The three admitted cases. -/
 def vpFamily : Set vpPres.Case := {valveCase true, valveCase false, plateCase}
@@ -241,8 +204,6 @@ theorem supply_accept_noncommute :
   rcases h.2 with h | h
   · exact absurd (eval_plate_supplied.symm.trans h) (by decide)
   · exact absurd (eval_plate_supplied.symm.trans h) (by decide)
-
-theorem valve_ne_plate (b : Bool) : valveCase b ≠ plateCase := fun h => VP.noConfusion (congrArg Sigma.fst h)
 
 theorem four_absences :
     Status.uninterpreted ∈ Field vpFamily isOpen.eval ∧

@@ -16,6 +16,13 @@ scope label says where the supports of the reply's exclusion lie (`label_iff`):
 The exclusion is that of the complement of the full family's answer field.  Each label is read off a comparison run
 (`run_eq_iff`); the converse holds because the three conditions on supports are exclusive and exhaustive, as warranted
 premises are unadded.
+
+The premises kept by `K` contain a support of the exclusion of a set of answers iff their answer field (`keptField`) is
+disjoint from the set (`excludes_iff_support_in`).  A support of the exclusion of every answer but `x` exists iff the
+full field lies in `{x}` (`support_ne_iff`).  Under `restsOnAdded _` some answer excluded by all premises is admitted
+without the added ones, and no support of its exclusion lies inside the unadded premises (`restsOnAdded_exists_answer`).
+If no support of the reply's exclusion lies inside the warranted premises, every one inside the unadded premises
+contains an untagged premise (`exists_unknown_of_support`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -50,6 +57,9 @@ theorem coe_keptSet (q : S.Q) (K : ℕ → Bool) :
 def FamCat.fullField (q : S.Q) : Set (F.B q) :=
   Field (fam (F.base q) (F.prem q) {i | i < C.size q ∧ (fun _ => true) i = true}) (F.ask q)
 
+/-- The answer field of the premises kept by `K`. -/
+def FamCat.keptField (q : S.Q) (K : ℕ → Bool) : Set (F.B q) :=
+  Field (fam (F.base q) (F.prem q) {i | i < C.size q ∧ K i = true}) (F.ask q)
 /-- **Some support of the reply's exclusion lies inside the premises kept by `K`.**  The exclusion is
 of the complement of the full field, within the catalogue `0 … size q - 1`. -/
 def FamCat.SuppIn (q : S.Q) (K : ℕ → Bool) : Prop :=
@@ -173,5 +183,47 @@ theorem label_iff (h : S.askWith p q = .answered a r)
     · exact absurd (warrantedish_suppIn F h (Or.inr hc)) hw
     · exact absurd hu (restsOnAdded_not_suppIn F h hb)
     · exact hb
+
+/-! ## Supports of other exclusions -/
+
+theorem excludes_iff_support_in (q : S.Q) (K : ℕ → Bool) (X : Set (F.B q)) :
+    (∃ T, IsSupport (F.base q) (F.prem q) (F.ask q) X ↑(Finset.range (C.size q)) T ∧
+      T ⊆ {i | i < C.size q ∧ K i = true}) ↔ Disjoint (F.keptField q K) X := by
+  have h := recorded_iff_support (base := F.base q) (prem := F.prem q) (q := F.ask q)
+    (X := X) (Finset.range (C.size q)) (keptSet (C := C) q K) (Finset.filter_subset _ _)
+  rw [coe_keptSet] at h
+  rw [← h, excludes_iff_field]; rfl
+
+theorem restsOnAdded_exists_answer {b : S.A} (h : S.askWith p q = .answered a r)
+    (hs : (Setting.askScoped C p q tags).scope = .restsOnAdded b) :
+    ∃ x ∈ F.keptField q (unaddedSet tags), x ∉ F.fullField q ∧
+      ∀ T, IsSupport (F.base q) (F.prem q) (F.ask q) {x} ↑(Finset.range (C.size q)) T →
+        ¬ T ⊆ {i | i < C.size q ∧ unaddedSet tags i = true} := by
+  have hn := restsOnAdded_not_suppIn F h hs
+  rw [← excludes_iff_suppIn, excludes_iff_field, Set.disjoint_compl_right_iff_subset, Set.not_subset] at hn
+  obtain ⟨x, hx, hx'⟩ := hn
+  refine ⟨x, hx, hx', fun T hT hs => ?_⟩
+  exact Set.disjoint_singleton_right.1 ((excludes_iff_support_in F q _ {x}).1 ⟨T, hT, hs⟩) hx
+
+theorem exists_unknown_of_support {T : Set ℕ} (hw : ¬ F.SuppIn q (warrantedSet tags))
+    (hT : IsSupport (F.base q) (F.prem q) (F.ask q) (F.fullField q)ᶜ ↑(Finset.range (C.size q)) T)
+    (hs : T ⊆ {i | i < C.size q ∧ unaddedSet tags i = true}) : ∃ i ∈ T, statusAt tags i = .unknown := by
+  by_contra hc
+  simp only [not_exists, not_and] at hc
+  refine hw ⟨T, hT, fun i hi => ⟨(hs hi).1, ?_⟩⟩
+  have hu := (hs hi).2
+  have := hc i hi
+  unfold unaddedSet at hu; unfold warrantedSet
+  cases e : statusAt tags i <;> simp_all [Status.warranted, Status.added]
+
+theorem support_ne_iff (q : S.Q) (x : F.B q) :
+    (∃ T, IsSupport (F.base q) (F.prem q) (F.ask q) {b | b ≠ x} ↑(Finset.range (C.size q)) T) ↔
+      F.fullField q ⊆ {x} := by
+  have h := excludes_iff_support_in F q (fun _ => true) {b | b ≠ x}
+  rw [show Disjoint (F.keptField q fun _ => true) {b | b ≠ x} ↔ F.fullField q ⊆ {x} from
+    ⟨fun h b hb => by_contra fun hn => Set.disjoint_left.1 h hb hn,
+      fun h => Set.disjoint_left.2 fun b hb hn => hn (h hb)⟩] at h
+  exact ⟨fun ⟨T, hT⟩ => h.1 ⟨T, hT, fun i hi => ⟨Finset.mem_range.1 (hT.1 hi), rfl⟩⟩,
+    fun hf => (h.2 hf).imp fun _ h => h.1⟩
 
 end Cascade.Answer.Scope.Converse

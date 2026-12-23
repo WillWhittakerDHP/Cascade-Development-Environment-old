@@ -13,16 +13,16 @@ A response relation `R : M → A → Prop` says which responses are acceptable i
 * `up R Γ ⊆ exImg R Γ` for nonempty `Γ` (`up_subset_exImg`), and not for `Γ = ∅` when there is a response
   (`up_empty_not_subset_exImg`).
 * An issue is a mention-some issue iff it is downward closed (`exists_mentionSome_iff_down`).  It does not determine
-  `up R` (`issue_forgets_responses`).
+  `up R` (`ObstructionBreaking.Rc_same_issue`, `ObstructionBreaking.upGrows_not_issue_level`).
 * `IsObstruction I S`: `S ∉ I` and every proper subset of `S` is in `I`.  A downward-closed issue fails at a finite
   state iff the state contains an obstruction (`not_mem_iff_exists_obstruction`).  Finiteness is needed
   (`finiteSets_no_obstruction`), and so is downward closure, from right to left (`RestrictionFutures.Limits.Ibad`).
 * The obstructions of a partition issue with some answer are the pairs with different answers
   (`partIssue_obstruction_iff`); with no situations and no answers, `∅` is one (`partIssue_empty_obstruction`).
 * `PairwiseWitnessed I`: every state all of whose pairs resolve, resolves.  Over finitely many situations this holds iff
-  `∅ ∈ I` and every obstruction has at most two elements (`pairwiseWitnessed_iff`).  Partition issues with some answer
-  have the property (`partIssue_pairwiseWitnessed`), `mentionSome Pms` has it and is no partition issue
-  (`pairwiseWitnessed_not_partition`), and the triangle `Tri` lacks it (`Tri_not_pairwiseWitnessed`).
+  `∅ ∈ I` and every obstruction has at most two elements (`ObstructionBreaking.pairwiseWitnessed_iff`).  A partition
+  issue has the property iff there is some answer (`partIssue_pairwiseWitnessed_iff`), `mentionSome Pms` has it and is
+  no partition issue (`pairwiseWitnessed_not_partition`), and the triangle `Tri` lacks it (`Tri_not_pairwiseWitnessed`).
 -/
 
 namespace Cascade.Inquiry.Issues.MentionSome
@@ -141,25 +141,6 @@ theorem mentionSome_eq_downClosure_fib {A : Type} (R : W → A → Prop) :
   exact ⟨fun ⟨b, hb⟩ => ⟨fib R b, ⟨b, rfl⟩, fun m hm => hb m hm⟩,
     fun ⟨_, ⟨b, hb⟩, h⟩ => ⟨b, fun m hm => by rw [← hb] at h; exact h hm⟩⟩
 
-/-- Two response relations on one situation and two responses: every response works, or only `0`. -/
-def Rall : Fin 1 → Fin 2 → Prop := fun _ _ => True
-def Rzero : Fin 1 → Fin 2 → Prop := fun _ b => b = 0
-
-theorem issue_forgets_responses :
-    Rall ≠ Rzero ∧ mentionSome Rall = mentionSome Rzero ∧
-      up Rall Set.univ = Set.univ ∧ up Rzero Set.univ = {0} := by
-  refine ⟨fun h => ?_, ?_, ?_, ?_⟩
-  · have := congrFun (congrFun h 0) 1
-    simp [Rall, Rzero] at this
-  · ext s
-    exact ⟨fun _ => ⟨0, fun _ _ => rfl⟩, fun _ => ⟨0, fun _ _ => trivial⟩⟩
-  · ext a; exact ⟨fun _ => trivial, fun _ _ _ => trivial⟩
-  · ext a
-    simp only [up, fib, Rzero, Set.mem_setOf_eq, Set.mem_singleton_iff]
-    constructor
-    · intro h; exact h (Set.mem_univ 0)
-    · intro h _ _; exact h
-
 end Universality
 
 /-! ## Obstructions -/
@@ -176,6 +157,9 @@ def IsObstruction (I : Issue W) (S : Set W) : Prop := S ∉ I ∧ ∀ T, T ⊂ S
 theorem isObstruction_iff_isGround (I : Issue W) (S : Set W) :
     IsObstruction I S ↔ Cascade.Withdrawal.IsGround Iᶜ S := by
   simp only [IsObstruction, Cascade.Withdrawal.IsGround, Set.mem_compl_iff, not_not]
+
+theorem isObstruction_iff_minimal (I : Issue W) (S : Set W) : IsObstruction I S ↔ Minimal (· ∉ I) S := by
+  simp only [Set.minimal_iff_forall_ssubset, IsObstruction, not_not]
 
 theorem exists_obstruction_of_not_mem {I : Issue W} {Γ : Set W} (hfin : Γ.Finite) (hΓ : Γ ∉ I) :
     ∃ S ⊆ Γ, IsObstruction I S := by
@@ -295,51 +279,10 @@ theorem partIssue_pairwiseWitnessed {A : Type} [Nonempty A] (q : W → A) :
     obtain ⟨a, ha⟩ := h x hx y hy
     exact (ha y (by simp)).trans (ha x (by simp)).symm
 
-theorem partIssue_empty_not_pairwiseWitnessed :
-    ¬ PairwiseWitnessed (partIssue (fun e : Empty => e)) :=
-  fun h => partIssue_empty_obstruction.1 (h ∅ fun _ hx => hx.elim)
+theorem partIssue_pairwiseWitnessed_iff {A : Type} (q : W → A) : PairwiseWitnessed (partIssue q) ↔ Nonempty A :=
+  ⟨fun h => (h ∅ fun _ hx => hx.elim).nonempty, fun _ => partIssue_pairwiseWitnessed q⟩
 
 instance : DecidableRel Pms := fun w b => by unfold Pms; infer_instance
-
-theorem pairwiseWitnessed_iff [Finite W] {I : Issue W} :
-    PairwiseWitnessed I ↔ (∅ : Set W) ∈ I ∧ ∀ S, IsObstruction I S → S.ncard ≤ 2 := by
-  constructor
-  · intro h
-    refine ⟨h ∅ fun _ hx => hx.elim, fun S hS => ?_⟩
-    by_contra hlt
-    apply hS.1
-    refine h S fun x hx y hy => hS.2 _ ?_
-    have hpair : ({x, y} : Set W).ncard ≤ 2 :=
-      (Set.ncard_insert_le x {y}).trans (by rw [Set.ncard_singleton])
-    refine (Set.insert_subset hx (Set.singleton_subset_iff.2 hy)).ssubset_of_ne fun e => ?_
-    rw [e] at hpair
-    exact hlt hpair
-  · rintro ⟨h0, hS⟩ Γ hpair
-    by_contra hΓ
-    obtain ⟨S, hSΓ, hob⟩ := exists_obstruction_of_not_mem (Set.toFinite Γ) hΓ
-    have hle := hS S hob
-    rcases S.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-    · exact hob.1 h0
-    by_cases hsub : S ⊆ {x}
-    · have hSx : S = {x, x} := by
-        rw [Set.pair_eq_singleton]
-        exact Set.Subset.antisymm hsub (Set.singleton_subset_iff.2 hx)
-      exact hob.1 (by rw [hSx]; exact hpair x (hSΓ hx) x (hSΓ hx))
-    obtain ⟨y, hy, hyx⟩ := Set.not_subset.1 hsub
-    have hxy : x ≠ y := fun e => hyx (e ▸ rfl)
-    have hcov : S ⊆ {x, y} := by
-      intro z hz
-      by_contra hz'
-      have hxz : x ≠ z := fun e => hz' (e ▸ Or.inl rfl)
-      have hyz : y ≠ z := fun e => hz' (e ▸ Or.inr rfl)
-      have h3 : ({x, y, z} : Set W).ncard = 3 := Set.ncard_eq_three.2 ⟨x, y, z, hxy, hxz, hyz, rfl⟩
-      have hsub3 : ({x, y, z} : Set W) ⊆ S :=
-        Set.insert_subset hx (Set.insert_subset hy (Set.singleton_subset_iff.2 hz))
-      have := Set.ncard_le_ncard hsub3
-      omega
-    have hSxy : S = {x, y} :=
-      Set.Subset.antisymm hcov (Set.insert_subset hx (Set.singleton_subset_iff.2 hy))
-    exact hob.1 (by rw [hSxy]; exact hpair x (hSΓ hx) y (hSΓ hy))
 
 theorem isIssue_Pms : IsIssue (mentionSome Pms) :=
   (isIssue_mentionSome_iff Pms).2 ⟨⟨0⟩, by decide⟩
@@ -392,60 +335,10 @@ theorem isIssue_Tri : IsIssue (mentionSome Tri) :=
 theorem Tri_not_pairwiseWitnessed : ¬ PairwiseWitnessed (mentionSome Tri) :=
   fun h => Tri_univ_not_mem (h _ fun x _ y _ => Tri_pairs x y)
 
-/-- The triangle fails `pairwiseWitnessed_iff` at its obstruction of size 3. -/
-example : ¬ PairwiseWitnessed (mentionSome Tri) := by
-  rw [pairwiseWitnessed_iff]
-  rintro ⟨-, h⟩
-  have := h _ Tri_univ_obstruction.1
-  rw [Tri_univ_obstruction.2] at this
-  omega
-
-/-- Every obstruction of a partition issue is a pair of distinct points, so `pairwiseWitnessed_iff` applies. -/
-example [Finite W] {A : Type} [Nonempty A] (q : W → A) :
-    PairwiseWitnessed (partIssue q) := by
-  rw [pairwiseWitnessed_iff (I := partIssue q)]
-  refine ⟨⟨Classical.arbitrary A, fun _ h => h.elim⟩, fun S hS => ?_⟩
-  obtain ⟨x, y, -, rfl⟩ := (partIssue_obstruction_iff q S).1 hS
-  exact (Set.ncard_insert_le x {y}).trans (by rw [Set.ncard_singleton])
-
-theorem Tri_progress :
-    up Tri Set.univ = ∅ ∧ up Tri {0, 1} = {1} ∧
-      exImg Tri {0, 1} = Set.univ ∧ exImg Tri Set.univ = Set.univ := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · exact Set.eq_empty_iff_forall_notMem.2 fun a ha =>
-      Tri_univ_not_mem ⟨a, fun w _ => ha (Set.mem_univ w)⟩
-  · ext a
-    simp only [up, fib, Set.mem_setOf_eq, Set.insert_subset_iff, Set.singleton_subset_iff,
-      Set.mem_singleton_iff]
-    revert a; decide
-  · ext a
-    simp only [exImg, Set.mem_setOf_eq, Set.mem_insert_iff, Set.mem_singleton_iff,
-      Set.mem_univ, iff_true]
-    revert a; decide
-  · ext a
-    simp only [exImg, Set.mem_setOf_eq, Set.mem_univ, true_and, iff_true]
-    revert a; decide
-
 /-- The identity graph on three situations. -/
 def Idg (m a : Fin 3) : Prop := m = a
 
 instance : DecidableRel Idg := fun m a => by unfold Idg; infer_instance
-
-theorem Idg_shrink_without_progress :
-    up Idg Set.univ = ∅ ∧ up Idg {0, 1} = ∅ ∧
-      exImg Idg {0, 1} ⊂ exImg Idg Set.univ := by
-  refine ⟨?_, ?_, exImg_mono Idg (Set.subset_univ _), ?_⟩
-  · refine Set.eq_empty_iff_forall_notMem.2 fun a ha => ?_
-    have key : ∀ a : Fin 3, ¬ ∀ w, Idg w a := by decide
-    exact key a fun w => ha (Set.mem_univ w)
-  · ext a
-    simp only [up, fib, Set.mem_setOf_eq, Set.insert_subset_iff, Set.singleton_subset_iff,
-      Set.mem_empty_iff_false, iff_false]
-    revert a; decide
-  · intro h
-    have h2 : (2 : Fin 3) ∈ exImg Idg {0, 1} := h ⟨2, Set.mem_univ _, rfl⟩
-    obtain ⟨m, hm, hm2⟩ := h2
-    rcases hm with rfl | rfl <;> exact absurd hm2 (by decide)
 
 end Witness
 

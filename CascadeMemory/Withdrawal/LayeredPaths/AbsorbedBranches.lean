@@ -120,9 +120,6 @@ theorem minimal_nonempty_encard : {W : Finset (Fin m) | Minimal Finset.Nonempty 
 lemma pathAvail_eq : (PathAvail : Finset (Fin m) → Prop) = Finset.Nonempty :=
   funext fun W => propext (pathAvail_iff W)
 
-theorem path_minimal_iff {W : Finset (Fin m)} : Minimal PathAvail W ↔ ∃ j, W = {j} := by
-  rw [pathAvail_eq]; exact minimal_nonempty_iff
-
 theorem path_minimal_encard : {W : Finset (Fin m) | Minimal PathAvail W}.encard = m := by
   rw [pathAvail_eq]; exact minimal_nonempty_encard
 
@@ -192,17 +189,7 @@ theorem merged_card : (merged m).InternalCardLe (m + 2) := by
   show Fintype.card (Bool ⊕ Fin m) ≤ m + 2
   simp [Fintype.card_sum]; omega
 
-theorem merged_minimal_encard : {W : Finset (Fin m) | Minimal (merged m).Avail W}.encard = m := by
-  have : (merged m).Avail = Finset.Nonempty := funext fun W => propext (merged_avail_iff W)
-  rw [this]; exact minimal_nonempty_encard
-
 theorem M_two_eq (k : ℕ) : M 2 k = 2 + (k - 2) := by simp [M, sum_range_succ]
-
-theorem merged_obeys_bound :
-    {W : Finset (Fin m) | Minimal (merged m).Avail W}.encard ≤ M 2 (m + 2) ∧
-      M 2 (m + 2) = m + 2 :=
-  ⟨(merged m).minimal_encard_le (m + 2) merged_H1 merged_H2 merged_H3 merged_card,
-    by rw [M_two_eq]; omega⟩
 
 /-! ## A description with `m` links and internal layers of two values
 

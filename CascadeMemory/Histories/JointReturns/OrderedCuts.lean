@@ -12,6 +12,7 @@ both.  The local words are `u` (over `A`) and `v` (over `B`).
 * `IsCut u v c`: `c.1 ≤ u.length ∧ c.2 ≤ v.length`.
 * `ConsistentCut A B u v c`: a cut whose prefixes have equal shared projections (the
   projection to `A ∩ B`, `proj (fun a => A a ∧ B a)`).
+* `cutAt A B w k`: the cut reached by the prefix `w.take k`.
 * `PassesThrough A B w u v c`: some prefix `w.take k` (`k ≤ w.length`) projects to
   `(u.take c.1, v.take c.2)`.
 
@@ -19,11 +20,12 @@ both.  The local words are `u` (over `A`) and `v` (over `B`).
 1. `realize_two_cuts`: two componentwise-ordered consistent cuts of a joinable pair are passed
    through by one realizing joint word.
 2. `realize_chain` (pairwise comparable finite family, any list order), from
-   `ManyPartCuts.exists_history_through_iff` for the parts `twoParts A B`, and `realize_sorted` (a list sorted by
-   componentwise `≤`).
-3. `joint_return_iff`: with local state sequences `sA`, `sB`, some realizing joint word revisits
-   a pair of local states at two distinct prefixes iff there are two distinct, componentwise
-   ordered consistent cuts with equal `A`-state and equal `B`-state.
+   `ManyPartCuts.exists_history_through_iff` for the parts `twoParts A B`.
+3. `exists_word_pair_iff`: for any relation `R` on cuts, some realizing joint word reaches two cuts in the relation `R`
+   one after the other iff there are two consistent cuts `c₁ < c₂` with `R c₁ c₂`.
+   `joint_return_iff` is the case of equal local states: with local state sequences `sA`, `sB`, some realizing joint
+   word revisits a pair of local states at two distinct prefixes iff there are two distinct, componentwise ordered
+   consistent cuts with equal `A`-state and equal `B`-state.
 4. Converse (`consistent_of_passes`, `comparable_of_passes`, `exists_realizing_through_iff`):
    every cut passed through is consistent, and any two cuts passed through by one word are
    comparable.  Neither condition is automatic (`Examples.SharedLetters.incomparable`,
@@ -119,6 +121,51 @@ theorem comparable_of_passes {w u v : List L} {c d : ℕ × ℕ}
   · exact Or.inl (key k l c d hc h hk1 hk2 hl1 hl2)
   · exact Or.inr (key l k d c hd h hl1 hl2 hk1 hk2)
 
+/-- The cut reached by the prefix `w.take k`. -/
+def cutAt (w : List L) (k : ℕ) : ℕ × ℕ :=
+  ((proj A (w.take k)).length, (proj B (w.take k)).length)
+
+theorem proj_take_eq_A {w u v : List L} (hw : Realizes A B w u v) (k : ℕ) :
+    proj A (w.take k) = u.take (cutAt A B w k).1 := by
+  have : proj A (w.take k) <+: u := by rw [← hw.2.1]; exact (List.take_prefix k w).filter _
+  exact List.prefix_iff_eq_take.1 this
+
+theorem proj_take_eq_B {w u v : List L} (hw : Realizes A B w u v) (k : ℕ) :
+    proj B (w.take k) = v.take (cutAt A B w k).2 := by
+  have : proj B (w.take k) <+: v := by rw [← hw.2.2]; exact (List.take_prefix k w).filter _
+  exact List.prefix_iff_eq_take.1 this
+
+theorem isCut_cutAt {w u v : List L} (hw : Realizes A B w u v) (k : ℕ) :
+    IsCut u v (cutAt A B w k) := by
+  constructor
+  · have := congrArg List.length (proj_take_eq_A A B hw k)
+    simp only [List.length_take] at this; unfold cutAt at this ⊢; omega
+  · have := congrArg List.length (proj_take_eq_B A B hw k)
+    simp only [List.length_take] at this; unfold cutAt at this ⊢; omega
+
+theorem passes_cutAt {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k ≤ w.length) :
+    PassesThrough A B w u v (cutAt A B w k) :=
+  ⟨k, hk, proj_take_eq_A A B hw k, proj_take_eq_B A B hw k⟩
+
+theorem consistent_cutAt {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k ≤ w.length) :
+    ConsistentCut A B u v (cutAt A B w k) :=
+  consistent_of_passes A B (isCut_cutAt A B hw k) (passes_cutAt A B hw hk)
+
+theorem cutAt_eq_of_passes {w u v : List L} {c : ℕ × ℕ} (hc : IsCut u v c) (h : PassesThrough A B w u v c) :
+    ∃ k ≤ w.length, cutAt A B w k = c := by
+  obtain ⟨k, hk, ha, hb⟩ := h
+  exact ⟨k, hk, by simp [cutAt, ha, hb, List.length_take_of_le hc.1, List.length_take_of_le hc.2]⟩
+
+theorem cutAt_mono (w : List L) {k l : ℕ} (h : k ≤ l) : cutAt A B w k ≤ cutAt A B w l :=
+  ⟨(proj_take_prefix A w h).length_le, (proj_take_prefix B w h).length_le⟩
+
+theorem exists_cutAt_lt {w u v : List L} {c₁ c₂ : ℕ × ℕ} (hc₁ : IsCut u v c₁) (hc₂ : IsCut u v c₂) (h : c₁ < c₂)
+    (h₁ : PassesThrough A B w u v c₁) (h₂ : PassesThrough A B w u v c₂) :
+    ∃ k₁ k₂, k₁ < k₂ ∧ k₂ ≤ w.length ∧ cutAt A B w k₁ = c₁ ∧ cutAt A B w k₂ = c₂ := by
+  obtain ⟨k₁, -, rfl⟩ := cutAt_eq_of_passes A B hc₁ h₁
+  obtain ⟨k₂, hk, rfl⟩ := cutAt_eq_of_passes A B hc₂ h₂
+  exact ⟨k₁, k₂, not_le.1 fun hle => h.not_ge (cutAt_mono A B w hle), hk, rfl, rfl⟩
+
 /-- The pair of local states after the prefix `w.take k`, read through the local state sequences
 `sA` (state of `A` after `u.take i`) and `sB` (state of `B` after `v.take j`). -/
 def jointState {X Y : Type*} (sA : ℕ → X) (sB : ℕ → Y) (w : List L) (k : ℕ) : X × Y :=
@@ -147,6 +194,10 @@ theorem cut_ne_of_lt {w : List L} (hw : ∀ a ∈ w, A a ∨ B a) {k₁ k₂ : �
     rw [hA] at this; simp at this
   · have : a ∈ proj B ((w.drop k₁).take (k₂ - k₁)) := (mem_proj B).2 ⟨ha, h⟩
     rw [hB] at this; simp at this
+
+theorem cutAt_lt {w : List L} (hw : ∀ a ∈ w, A a ∨ B a) {k₁ k₂ : ℕ} (h : k₁ < k₂) (hk : k₂ ≤ w.length) :
+    cutAt A B w k₁ < cutAt A B w k₂ :=
+  lt_of_le_of_ne (cutAt_mono A B w h.le) (cut_ne_of_lt A B hw h hk)
 
 end
 
@@ -229,25 +280,11 @@ theorem realize_chain {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, 
   rw [← List.prefix_iff_eq_take.1 pre, (hp _).1, (hp _).2]
   exact ⟨(a true).symm, (a false).symm⟩
 
-theorem realize_sorted {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
-    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
-    (hc : ∀ c ∈ cs, ConsistentCut A B u v c) (hs : cs.Pairwise (· ≤ ·)) :
-    ∃ w, Realizes A B w u v ∧ ∀ c ∈ cs, PassesThrough A B w u v c := by
-  refine realize_chain A B hu hv hj cs hc ?_
-  have hs' : cs.Pairwise (fun c d : ℕ × ℕ => c ≤ d ∨ d ≤ c) := hs.imp (fun h => Or.inl h)
-  have : Std.Symm (fun c d : ℕ × ℕ => c ≤ d ∨ d ≤ c) := ⟨fun _ _ h => h.symm⟩
-  intro c hc' d hd
-  by_cases hcd : c = d
-  · subst hcd; exact Or.inl le_rfl
-  · exact hs'.forall hc' hd hcd
-
 theorem realize_two_cuts {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c₁ c₂ : ℕ × ℕ}
     (h₁ : ConsistentCut A B u v c₁) (h₂ : ConsistentCut A B u v c₂) (h₁₂ : c₁ ≤ c₂) :
     ∃ w, Realizes A B w u v ∧ PassesThrough A B w u v c₁ ∧ PassesThrough A B w u v c₂ := by
-  obtain ⟨w, hw, hp⟩ := realize_sorted A B hu hv hj [c₁, c₂]
-    (by simp [h₁, h₂]) (by simp [h₁₂])
-  exact ⟨w, hw, hp c₁ (by simp), hp c₂ (by simp)⟩
+  simpa using realize_chain A B hu hv hj [c₁, c₂] (by simp [h₁, h₂]) (by simp [h₁₂])
 
 theorem exists_realizing_through_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
@@ -269,7 +306,19 @@ theorem realize_cut_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
   rw [this]
   exact ⟨fun h => h.1, fun h => ⟨h, Or.inl le_rfl⟩⟩
 
-/-! ### Possible joint return -/
+/-! ### Two cuts in a given relation, and possible joint return -/
+
+theorem exists_word_pair_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
+    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (R : ℕ × ℕ → ℕ × ℕ → Prop) :
+    (∃ w, Realizes A B w u v ∧ ∃ k₁ k₂, k₁ < k₂ ∧ k₂ ≤ w.length ∧ R (cutAt A B w k₁) (cutAt A B w k₂)) ↔
+      ∃ c₁ c₂, c₁ < c₂ ∧ ConsistentCut A B u v c₁ ∧ ConsistentCut A B u v c₂ ∧ R c₁ c₂ := by
+  constructor
+  · rintro ⟨w, hw, k₁, k₂, h, hk, r⟩
+    exact ⟨_, _, cutAt_lt A B hw.1 h hk, consistent_cutAt A B hw (h.le.trans hk), consistent_cutAt A B hw hk, r⟩
+  · rintro ⟨c₁, c₂, h, h₁, h₂, r⟩
+    obtain ⟨w, hw, p₁, p₂⟩ := realize_two_cuts A B hu hv hj h₁ h₂ h.le
+    obtain ⟨k₁, k₂, hlt, hk, rfl, rfl⟩ := exists_cutAt_lt A B h₁.1 h₂.1 h p₁ p₂
+    exact ⟨w, hw, k₁, k₂, hlt, hk, r⟩
 
 theorem joint_return_iff {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
@@ -277,43 +326,8 @@ theorem joint_return_iff {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a) (hv
         jointState A B sA sB w k₁ = jointState A B sA sB w k₂) ↔
       ∃ c₁ c₂ : ℕ × ℕ, c₁ ≤ c₂ ∧ c₁ ≠ c₂ ∧ ConsistentCut A B u v c₁ ∧
         ConsistentCut A B u v c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 := by
-  constructor
-  · rintro ⟨w, hw, k₁, k₂, hlt, hk, hst⟩
-    let cut : ℕ → ℕ × ℕ := fun k => ((proj A (w.take k)).length, (proj B (w.take k)).length)
-    have hpA : ∀ k, proj A (w.take k) <+: u := fun k => by
-      rw [← hw.2.1]; exact (List.take_prefix k w).filter _
-    have hpB : ∀ k, proj B (w.take k) <+: v := fun k => by
-      rw [← hw.2.2]; exact (List.take_prefix k w).filter _
-    have hcut : ∀ k, IsCut u v (cut k) := fun k => ⟨(hpA k).length_le, (hpB k).length_le⟩
-    have hpass : ∀ k, k ≤ w.length → PassesThrough A B w u v (cut k) := fun k hk =>
-      ⟨k, hk, List.prefix_iff_eq_take.1 (hpA k), List.prefix_iff_eq_take.1 (hpB k)⟩
-    refine ⟨cut k₁, cut k₂, ?_, cut_ne_of_lt A B hw.1 hlt hk,
-      consistent_of_passes A B (hcut k₁) (hpass k₁ (by omega)),
-      consistent_of_passes A B (hcut k₂) (hpass k₂ hk), ?_, ?_⟩
-    · exact Prod.le_def.2 ⟨(proj_take_prefix A w hlt.le).length_le,
-        (proj_take_prefix B w hlt.le).length_le⟩
-    · exact (Prod.mk.inj hst).1
-    · exact (Prod.mk.inj hst).2
-  · rintro ⟨c₁, c₂, h12, hne, h₁, h₂, eA, eB⟩
-    obtain ⟨w, hw, ⟨k₁, hk₁, a1, b1⟩, ⟨k₂, hk₂, a2, b2⟩⟩ := realize_two_cuts A B hu hv hj h₁ h₂ h12
-    have st : ∀ (k : ℕ) (c : ℕ × ℕ), IsCut u v c → proj A (w.take k) = u.take c.1 →
-        proj B (w.take k) = v.take c.2 → jointState A B sA sB w k = (sA c.1, sB c.2) := by
-      intro k c hc ha hb
-      simp only [jointState, ha, hb, List.length_take_of_le hc.1, List.length_take_of_le hc.2]
-    have s1 := st k₁ c₁ h₁.1 a1 b1
-    have s2 := st k₂ c₂ h₂.1 a2 b2
-    have hkne : k₁ ≠ k₂ := by
-      rintro rfl
-      apply hne
-      have x1 := congrArg List.length (a1.symm.trans a2)
-      have x2 := congrArg List.length (b1.symm.trans b2)
-      rw [List.length_take_of_le h₁.1.1, List.length_take_of_le h₂.1.1] at x1
-      rw [List.length_take_of_le h₁.1.2, List.length_take_of_le h₂.1.2] at x2
-      exact Prod.ext x1 x2
-    refine ⟨w, hw, ?_⟩
-    rcases lt_or_gt_of_ne hkne with h | h
-    · exact ⟨k₁, k₂, h, hk₂, by rw [s1, s2, eA, eB]⟩
-    · exact ⟨k₂, k₁, h, hk₁, by rw [s1, s2, eA, eB]⟩
+  simpa only [lt_iff_le_and_ne, and_assoc, jointState, cutAt, Prod.mk.injEq] using
+    exists_word_pair_iff A B hu hv hj fun c d => (sA c.1, sB c.2) = (sA d.1, sB d.2)
 
 /-! ### Letters that a failure needs -/
 
@@ -377,25 +391,6 @@ theorem inconsistent :
   have h : ¬ ConsistentCut all all [true] [true] (1, 0) := by
     rintro ⟨-, h⟩; revert h; decide
   exact ⟨h, fun ⟨w, hp⟩ => h (consistent_of_passes all all ⟨by simp, by simp⟩ hp)⟩
-
-/-! An example with one shared letter: alphabets `A = {0,1}`, `B = {1,2}` over `Fin 3`,
-shared `{1}`; `u = [0,1,0]`, `v = [2,1,2]`; ordered consistent cuts `(1,1) ≤ (3,2)`, passed by
-`[0,2,1,0,2]` at prefixes 2 and 4; the cut `(2,1)` is inconsistent. -/
-
-def A3 : Fin 3 → Prop := fun a => a ≠ 2
-def B3 : Fin 3 → Prop := fun a => a ≠ 0
-instance : DecidablePred A3 := fun a => inferInstanceAs (Decidable (a ≠ 2))
-instance : DecidablePred B3 := fun a => inferInstanceAs (Decidable (a ≠ 0))
-
-theorem example_two_cuts :
-    ConsistentCut A3 B3 [0, 1, 0] [2, 1, 2] (1, 1) ∧ ConsistentCut A3 B3 [0, 1, 0] [2, 1, 2] (3, 2) ∧
-    proj A3 [0, 2, 1, 0, 2] = [0, 1, 0] ∧ proj B3 [0, 2, 1, 0, 2] = [2, 1, 2] ∧
-    PassesThrough A3 B3 [0, 2, 1, 0, 2] [0, 1, 0] [2, 1, 2] (1, 1) ∧
-    PassesThrough A3 B3 [0, 2, 1, 0, 2] [0, 1, 0] [2, 1, 2] (3, 2) ∧
-    ¬ ConsistentCut A3 B3 [0, 1, 0] [2, 1, 2] (2, 1) := by
-  refine ⟨⟨⟨by simp, by simp⟩, by decide⟩, ⟨⟨by simp, by simp⟩, by decide⟩, by decide, by decide,
-    ⟨2, by simp, by decide, by decide⟩, ⟨4, by simp, by decide, by decide⟩, ?_⟩
-  rintro ⟨-, h⟩; revert h; decide
 
 end Examples.SharedLetters
 

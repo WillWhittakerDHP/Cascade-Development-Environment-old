@@ -1,125 +1,116 @@
-import CascadeMemory.Balance.Meter.Basic
+import CascadeMemory.Balance.Meter.LinearBudgets
 
 /-!
-# The date `t` is not part of the least record when the field is degenerate
+# The least record of the meter, and when it fixes the date
 
-At rate `1/2` the record `(t, s t, Q_t, r)`, with `Q_t` the field and `r q = ρ_t + t q / 2`, determines the field after
-every finite continuation, but it is not the least that does. Prepending a zero reading to a history that starts at `0`
-changes the date `t`, and with it `r` off the field, and changes no future field (`field_consZero`). So `(0, 1)` at
-`t = 1` and `(0, 0, 1)` at `t = 2` both have field `{0}`, current reading `1` and unspent budget `3` at `q = 0`, while
-`r` is `3 + q / 2` for one and `3 + q` for the other, and no continuation separates them
-(`fields_agree_after_continuation`). When the fields are nonempty, two histories have the same future fields iff they
-agree in field, current reading and `r` on the field (`field_half_continued_eq_iff`, in
-`Balance/Meter/LinearBudgets.lean`).  An inconsistent history has the empty field for good, whatever its current
-reading (`field_empty_forever`).
+At a known rate `a ≠ 0`, two histories, the first with a nonempty field, have the same field under every continuation
+iff they agree in last reading, in field and, for each constant in the field, in the total of the inputs it forces
+(`field_continued_eq_iff`; `field_half_continued_eq_iff` states this for the unspent budget `ρ_t + t q / 2` at rate
+`1/2`). When the field has two points and `a ≠ 1`, this fixes the date `t` (`field_continued_eq_iff_of_nontrivial`).
+When it has at most one, for `a > 0`, it does not: some history one date longer has the same fields under every
+continuation (`exists_longer_history`). `field_histLow_two` is a field with one point.
+
+Nonemptiness is needed. An empty field stays empty (`field_empty_forever`), and every history that begins with `0` and
+a reading above `4` has one (`field_empty_of_jump`), so inconsistent histories with different last readings have the
+same fields under every continuation.
 -/
+
+set_option autoImplicit false
 
 open Finset
 
 namespace Cascade.Balance.Meter
 
-/-- Prepend a reading `0`. -/
-def consZero (s : ℕ → ℝ) : ℕ → ℝ := fun k => if k = 0 then 0 else s (k - 1)
+variable {a : ℝ} {s s₁ s₂ : ℕ → ℝ} {t t₁ t₂ : ℕ}
 
-theorem consZero_succ (s : ℕ → ℝ) (k : ℕ) : consZero s (k + 1) = s k := by
-  simp [consZero]
+theorem field_continued_eq_iff (ha : a ≠ 0) (hne : (field a s₁ t₁).Nonempty) :
+    (∀ σ n, field a (continued s₁ t₁ σ) (t₁ + n) = field a (continued s₂ t₂ σ) (t₂ + n)) ↔
+    s₁ t₁ = s₂ t₂ ∧ field a s₁ t₁ = field a s₂ t₂ ∧ ∀ q ∈ field a s₁ t₁,
+      ∑ k ∈ range t₁, forcedInput a q s₁ k = ∑ k ∈ range t₂, forcedInput a q s₂ k := by
+  simp only [field_eq_linearField] at hne ⊢
+  simpa [linearResidual] using linearField_continued_eq_iff (c₂ := fun _ _ => 1) (B₂ := fun _ => 4) (s₂ := s₂)
+    (t₂ := t₂) ha (fun _ _ => rfl) (fun j => ⟨0, one_pos, fun i hi => absurd rfl hi⟩) hne
 
-theorem field_consZero (a : ℝ) (s : ℕ → ℝ) (hs : s 0 = 0) (t : ℕ) :
-    field a (consZero s) (t + 1) = field a s t := by
+theorem field_half_continued_eq_iff (hne : (field (1 / 2) s₁ t₁).Nonempty) :
+    (∀ σ n, field (1 / 2) (continued s₁ t₁ σ) (t₁ + n) = field (1 / 2) (continued s₂ t₂ σ) (t₂ + n)) ↔
+    s₁ t₁ = s₂ t₂ ∧ field (1 / 2) s₁ t₁ = field (1 / 2) s₂ t₂ ∧ ∀ q ∈ field (1 / 2) s₁ t₁,
+      remainingBudget s₁ t₁ + t₁ * q / 2 = remainingBudget s₂ t₂ + t₂ * q / 2 := by
+  simpa only [remainingBudget_add, sub_right_inj] using field_continued_eq_iff (by norm_num) hne
+
+theorem field_continued_eq_iff_of_nontrivial (ha : a ≠ 0) (ha1 : a ≠ 1) (hne : (field a s₁ t₁).Nontrivial) :
+    (∀ σ n, field a (continued s₁ t₁ σ) (t₁ + n) = field a (continued s₂ t₂ σ) (t₂ + n)) ↔
+    s₁ t₁ = s₂ t₂ ∧ field a s₁ t₁ = field a s₂ t₂ ∧ t₁ = t₂ ∧
+      ∑ k ∈ range t₁, (s₁ (k + 1) - a * s₁ k) = ∑ k ∈ range t₂, (s₂ (k + 1) - a * s₂ k) := by
+  rw [field_continued_eq_iff ha hne.nonempty]
+  simp only [sum_forcedInput]
+  refine and_congr_right fun _ => and_congr_right fun _ => ⟨fun h => ?_, fun h q _ => by rw [h.2, h.1]⟩
+  obtain ⟨p, hp, q, hq, hpq⟩ := hne
+  have h1 := h p hp
+  have h2 := h q hq
+  have h3 : ((1 - a) * (p - q)) * ((t₁ : ℝ) - t₂) = 0 := by linarith
+  have h4 : (t₁ : ℝ) = t₂ := sub_eq_zero.1 ((mul_eq_zero.1 h3).resolve_left
+    (mul_ne_zero (sub_ne_zero.2 ha1.symm) (sub_ne_zero.2 hpq)))
+  refine ⟨by exact_mod_cast h4, ?_⟩
+  rw [h4] at h1
+  linarith
+
+theorem field_half_continued_eq_iff_of_nontrivial (hne : (field (1 / 2) s₁ t₁).Nontrivial) :
+    (∀ σ n, field (1 / 2) (continued s₁ t₁ σ) (t₁ + n) = field (1 / 2) (continued s₂ t₂ σ) (t₂ + n)) ↔
+    s₁ t₁ = s₂ t₂ ∧ field (1 / 2) s₁ t₁ = field (1 / 2) s₂ t₂ ∧ t₁ = t₂ ∧
+      remainingBudget s₁ t₁ = remainingBudget s₂ t₂ := by
+  rw [field_continued_eq_iff_of_nontrivial (by norm_num) (by norm_num) hne]
+  simp only [remainingBudget, one_div_mul_eq_div, sub_right_inj]
+
+/-! ## One date more -/
+
+theorem field_cons {x p : ℝ} (ha : 0 ≤ a ∨ x ≤ s 0) (h : field a s t ⊆ {p}) (hx : p ≤ x)
+    (hp : a * (x - p) = s 0 - p) (n : ℕ) :
+    field a (fun k => Nat.casesOn k x s) (t + n + 1) = field a s (t + n) := by
+  have hs : field a s (t + n) ⊆ {p} := fun q hq => h (Consistent.mono (Nat.le_add_right t n) hq)
+  have e (q) : forcedInput a q (fun k => Nat.casesOn k x s) 0 = (s 0 - q) - a * (x - q) := rfl
   ext q
-  simp only [field, Set.mem_setOf_eq, consistent_iff]
-  have h0 : consZero s 0 = 0 := by simp [consZero]
-  have hf : ∀ k, forcedInput a q (consZero s) (k + 1) = forcedInput a q s k := by
-    intro k; unfold forcedInput; rw [consZero_succ, consZero_succ]
-  have hf0 : forcedInput a q (consZero s) 0 = (1 - a) * (-q) := by
-    unfold forcedInput; rw [consZero_succ, h0, hs]; ring
-  constructor
-  · rintro ⟨h1, h2, h3, h4⟩
-    have hq : q = 0 := by rw [h0] at h2; linarith
-    subst hq
-    refine ⟨le_rfl, by rw [hs], fun k hk => ?_, ?_⟩
-    · rw [← hf]; exact h3 (k + 1) (by omega)
-    · rw [Finset.sum_range_succ', hf0] at h4
-      simp only [hf, neg_zero, mul_zero, add_zero] at h4
-      exact h4
-  · rintro ⟨h1, h2, h3, h4⟩
-    have hq : q = 0 := by rw [hs] at h2; linarith
-    subst hq
-    refine ⟨le_rfl, by rw [h0], fun k hk => ?_, ?_⟩
+  refine ⟨fun hq => ?_, fun hq => ?_⟩
+  · obtain ⟨h0, h1, h2, h3⟩ := (consistent_iff _ _ _ _).1 hq
+    have h1 : q ≤ x := h1
+    have h20 := h2 0 (by omega)
+    rw [Finset.sum_range_succ'] at h3
+    refine (consistent_iff _ _ _ _).2 ⟨h0, ?_, fun k hk => h2 (k + 1) (by omega),
+      le_trans (le_add_of_nonneg_right h20) h3⟩
+    rw [e] at h20
+    rcases ha with ha | ha
+    · linarith [mul_nonneg ha (sub_nonneg.2 h1)]
+    · exact h1.trans ha
+  · obtain rfl : q = p := hs hq
+    obtain ⟨h0, h1, h2, h3⟩ := (consistent_iff _ _ _ _).1 hq
+    refine (consistent_iff _ _ _ _).2 ⟨h0, hx, fun k hk => ?_, ?_⟩
     · cases k with
-      | zero => rw [hf0]; simp
-      | succ k => rw [hf]; exact h3 k (by omega)
-    · rw [Finset.sum_range_succ', hf0]
-      simp only [hf, neg_zero, mul_zero, add_zero]
-      exact h4
+      | zero => rw [e, hp, sub_self]
+      | succ k => exact h2 k (by omega)
+    · rw [Finset.sum_range_succ', e, hp, sub_self, add_zero]; exact h3
 
-/-- Any continuation `c` of the history `(0, 1)`. -/
-def histA (c : ℕ → ℝ) : ℕ → ℝ := fun k => if k = 0 then 0 else if k = 1 then 1 else c (k - 2)
+theorem exists_longer_history {p : ℝ} (ha : 0 < a) (h : field a s t ⊆ {p}) (hp : p ≤ s 0) :
+    ∃ s' : ℕ → ℝ, ∀ σ n, field a (continued s t σ) (t + n) = field a (continued s' (t + 1) σ) (t + 1 + n) := by
+  refine ⟨fun k => Nat.casesOn k (p + (s 0 - p) / a) s, fun σ n => ?_⟩
+  have h' : field a (continued s t σ) t ⊆ {p} := by
+    simpa only [field_eq_linearField, linearField_continued] using h
+  have h0 : continued s t σ 0 = s 0 := continued_of_le _ _ (Nat.zero_le _)
+  rw [← field_cons (x := p + (s 0 - p) / a) (.inl ha.le) h'
+    (by have := div_nonneg (sub_nonneg.2 hp) ha.le; linarith) (by rw [h0]; field_simp; ring) n,
+    Nat.add_right_comm t 1 n]
+  congr 1
+  funext k
+  cases k <;> simp [continued]
 
-theorem histA_zero (c : ℕ → ℝ) : histA c 0 = 0 := by simp [histA]
-theorem histA_one (c : ℕ → ℝ) : histA c 1 = 1 := by simp [histA]
+/-! ## Inconsistent histories -/
 
-/-- The same continuation `c` of the history `(0, 0, 1)`. -/
-def histB (c : ℕ → ℝ) : ℕ → ℝ := consZero (histA c)
+theorem field_empty_of_jump (h0 : s 0 = 0) (h1 : 4 < s 1) : field a s 1 = ∅ :=
+  Set.eq_empty_of_forall_notMem fun q hq => by
+    obtain ⟨p, p0, -, p4⟩ := (consistent_iff _ _ _ _).1 hq
+    obtain rfl : q = 0 := le_antisymm (h0 ▸ p0) p
+    simp [forcedInput, h0] at p4
+    linarith
 
-theorem histB_two (c : ℕ → ℝ) : histB c 2 = 1 := by simp [histB, consZero, histA]
-
-theorem field_histA_one (c : ℕ → ℝ) : field (1 / 2) (histA c) 1 = {0} := by
-  ext q
-  rw [field_half_eq]
-  simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, remainingBudget, Nat.lt_one_iff,
-    forall_eq, Finset.sum_range_one, histA_zero, histA_one, Nat.cast_one, zero_add]
-  constructor
-  · rintro ⟨h1, h2, _, _⟩; linarith
-  · rintro rfl; norm_num
-
-theorem field_histB_two (c : ℕ → ℝ) : field (1 / 2) (histB c) 2 = {0} := by
-  rw [histB, field_consZero _ _ (histA_zero c), field_histA_one]
-
-theorem current_reading_eq (c : ℕ → ℝ) : histA c 1 = histB c 2 := by
-  rw [histA_one, histB_two]
-
-theorem remainingBudget_A (c : ℕ → ℝ) : remainingBudget (histA c) 1 = 3 := by
-  simp [remainingBudget, histA]; norm_num
-
-theorem remainingBudget_B (c : ℕ → ℝ) : remainingBudget (histB c) 2 = 3 := by
-  simp [remainingBudget, histB, consZero, histA, Finset.sum_range_succ]; norm_num
-
-theorem records_differ_off_field :
-    remainingBudget (histA 0) 1 + (1 : ℕ) * (1 : ℝ) / 2 ≠
-      remainingBudget (histB 0) 2 + (2 : ℕ) * (1 : ℝ) / 2 := by
-  rw [remainingBudget_A, remainingBudget_B]; norm_num
-
-theorem fields_agree_after_continuation (a : ℝ) (c : ℕ → ℝ) (n : ℕ) :
-    field a (histA c) (1 + n) = field a (histB c) (2 + n) := by
-  rw [histB, show 2 + n = (1 + n) + 1 by omega, field_consZero _ _ (histA_zero c)]
-
-theorem field_empty_ten : field (1 / 2) (fun k => if k = 0 then 0 else 10) 1 = ∅ := by
-  ext q
-  rw [field_half_eq]
-  simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, remainingBudget,
-    Finset.sum_range_one]
-  rintro ⟨h1, h2, _, h4⟩
-  simp at h2 h4
-  norm_num at h4
-  linarith
-
-theorem field_empty_twenty : field (1 / 2) (fun k => if k = 0 then 0 else 20) 1 = ∅ := by
-  ext q
-  rw [field_half_eq]
-  simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, remainingBudget,
-    Finset.sum_range_one]
-  rintro ⟨h1, h2, _, h4⟩
-  simp at h2 h4
-  norm_num at h4
-  linarith
-
-theorem field_empty_forever {a : ℝ} {s : ℕ → ℝ} {t : ℕ} (h : field a s t = ∅) (n : ℕ) :
-    field a s (t + n) = ∅ := by
-  ext q
-  simp only [Set.mem_empty_iff_false, iff_false]
-  intro hq
-  have : q ∈ field a s t := Consistent.mono (Nat.le_add_right t n) hq
-  rw [h] at this; exact this
+theorem field_empty_forever (h : field a s t = ∅) (n : ℕ) : field a s (t + n) = ∅ :=
+  Set.subset_empty_iff.1 (h ▸ fun _ hq => Consistent.mono (Nat.le_add_right t n) hq)
 
 end Cascade.Balance.Meter

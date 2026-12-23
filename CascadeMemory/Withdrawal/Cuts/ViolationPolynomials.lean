@@ -7,7 +7,7 @@ import Mathlib.Algebra.MvPolynomial.Basic
 A side can be annotated by polynomials, with one monomial for the violations of each witness, by its violation sets,
 or by the admitting withdrawals. Addition over witnesses and multiplication across a cut are kept from polynomials to
 violation sets (`violationSets_add`, `violationSets_mul`) and from violation sets to withdrawals
-(`upperClosure_iUnion`, `generated_union_union`), where they are union and intersection. Two families of violation
+(`upperClosure_iUnion`, `upperClosure_sups`), where they are union and intersection. Two families of violation
 sets have the same admitting withdrawals exactly when every member of either contains a member of the other
 (`generated_eq_iff`); this identifies `a + ab` with `a`, which violation sets distinguish, as they identify `2a` with
 `a`, which polynomials distinguish (`polynomial_violationSets_withdrawals_strict`). For finite sides and finite
@@ -24,15 +24,6 @@ open Set
 section Families
 
 variable {C : Type*}
-
-theorem generated_union_union (F G : Set (Set C)) :
-    Generated (image2 (· ∪ ·) F G) = Generated F ∩ Generated G := by
-  ext D
-  constructor
-  · rintro ⟨_, ⟨A, hA, B, hB, rfl⟩, h⟩
-    exact ⟨⟨A, hA, subset_union_left.trans h⟩, B, hB, subset_union_right.trans h⟩
-  · rintro ⟨⟨A, hA, h⟩, B, hB, h'⟩
-    exact ⟨_, ⟨A, hA, B, hB, rfl⟩, union_subset h h'⟩
 
 theorem generated_eq_iff {F G : Set (Set C)} :
     Generated F = Generated G ↔ (∀ A ∈ F, ∃ B ∈ G, B ⊆ A) ∧ ∀ B ∈ G, ∃ A ∈ F, A ⊆ B := by
@@ -109,8 +100,11 @@ theorem composed_iff_mem_generated {XL XR T U V : Type*} [Fintype XL] [Fintype X
     (vR : XR → Finset C) (u : U) (v : V) (D : Set C) :
     Composed σL qL (fun x => vL x) σR qR (fun y => vR y) u v D ↔
       D ∈ Generated (violationSets (∑ t, entry σL qL vL t u * entry σR qR vR t v)) := by
+  have sups (F G : Set (Set C)) :
+      (upperClosure (image2 (· ∪ ·) F G) : Set (Set C)) = ↑(upperClosure F) ∩ ↑(upperClosure G) :=
+    (congrArg SetLike.coe (upperClosure_sups F G)).trans (UpperSet.coe_sup _ _)
   simp only [violationSets_sum, violationSets_mul, violationSets_entry, Generated, upperClosure_iUnion,
-    UpperSet.coe_iInf, generated_union_union, Composed, admS_iff_VS, Finset.mem_univ, iUnion_true, mem_iUnion]
+    UpperSet.coe_iInf, sups, Composed, admS_iff_VS, Finset.mem_univ, iUnion_true, mem_iUnion]
   rfl
 
 theorem polynomial_violationSets_withdrawals_strict :

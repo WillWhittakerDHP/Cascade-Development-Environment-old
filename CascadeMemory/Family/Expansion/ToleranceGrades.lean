@@ -1,4 +1,3 @@
-import CascadeMemory.Family.Expansion.Limits
 import CascadeMemory.Family.Expansion.ToleranceCompletion
 
 /-!
@@ -9,7 +8,7 @@ tolerance does not tell from its own.  For reflexive tolerances, symmetric or no
 order: if `o` settles the answer at a situation, it narrows it there (`SettlesAt.narrowsAt`), and if it narrows it
 there, it separates a confused pair (`NarrowsAt.separates`).  A completion settles the answer exactly where `s`
 confuses the situation with another (`settlesAt_of_completes`).  With equality for the tolerances the first two are
-the grades `G1'` and `G2` (`exact_grades`).
+the grades `Limits.G1'` and `Limits.G2` (`exact_grades`).
 
 Around a reading that no situation of the family has, `o` can settle what is open although no pair is confused
 (`centre_must_occur`).
@@ -19,7 +18,7 @@ set_option autoImplicit false
 
 namespace Cascade.Family.Expansion.Refinement
 
-open Cascade.Answer Cascade.Observation Limits
+open Cascade.Answer Cascade.Observation
 
 variable {M B C A : Type}
 
@@ -62,22 +61,6 @@ theorem settlesAt_of_completes (hτ : ∀ b, τ b b)
     refine ⟨?_, fun hn => hq (hn ⟨x, ⟨hx, hτ _⟩, rfl⟩ ⟨y, ⟨hy, hs⟩, rfl⟩)⟩
     rintro _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩
     exact (h x hx y hy.1 hy.2).symm.trans (h x hx z hz.1 hz.2)
-
-theorem exact_grades :
-    (G1' Γ s o q ↔ ∃ x ∈ Γ, SettlesAt Γ Eq Eq s o q x) ∧ (G2 Γ s o q ↔ ∃ x ∈ Γ, NarrowsAt Γ Eq Eq s o q x) := by
-  have hc (x) : leftAt Γ Eq s q x = Field (Cell Γ s (s x)) q := by
-    simp only [leftAt, Cell, Cascade.Family.restrict, eq_comm]
-  have hb (x) : leftAt Γ (fun a b => a.1 = b.1 ∧ a.2 = b.2) (fun m => (s m, o m)) q x =
-      Field (Blk Γ s o (s x) (o x)) q := by
-    simp only [leftAt, Blk, Cascade.Family.restrict, eq_comm]
-    congr 1; ext; simp [and_assoc]
-  have hne {x} (hx : x ∈ Γ) : (Field (Blk Γ s o (s x) (o x)) q).Nonempty := ⟨q x, x, ⟨⟨hx, rfl⟩, rfl⟩, rfl⟩
-  simp only [SettlesAt, NarrowsAt, hc, hb, G1', G2]
-  constructor <;> constructor
-  · rintro ⟨_, _, ⟨_, x, ⟨⟨hx, rfl⟩, rfl⟩, -⟩, h⟩; exact ⟨x, hx, h⟩
-  · rintro ⟨x, hx, h⟩; exact ⟨_, _, hne hx, h⟩
-  · rintro ⟨_, _, ⟨_, x, ⟨⟨hx, rfl⟩, rfl⟩, -⟩, h⟩; exact ⟨x, hx, h⟩
-  · rintro ⟨x, hx, h⟩; exact ⟨_, _, hne hx, h⟩
 
 theorem centre_must_occur :
     let near : Fin 3 → Fin 3 → Prop := fun a b => a.val ≤ b.val + 1 ∧ b.val ≤ a.val + 1

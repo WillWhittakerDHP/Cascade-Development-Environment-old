@@ -3,10 +3,10 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 /-!
 # What can change the status of a line of inquiry
 
-Of the endings of a line of inquiry (`Cascade.Inquiry.Ending`), being resolved and being bounded depend on the live
-cases: a response is acceptable in all of them, or some of them form an obstruction to the tests held.  Narrowing the
-live cases can only resolve or unblock, and widening them can only do the reverse (`status_of_subset`).  A map that
-moves each live case can do any of the four (`change_alters_status`).
+A line of inquiry ends resolved, handed on or bounded, or it just stops (`Ending`).  Of these, being resolved and being
+bounded depend on the live cases: a response is acceptable in all of them, or some of them form an obstruction to the
+tests held.  Narrowing the live cases can only resolve or unblock, and widening them can only do the reverse
+(`status_of_subset`).  A map that moves each live case can do any of the four (`change_alters_status`).
 
 A survey that covers a date until some event happens still covers later dates while no event intervenes
 (`Continuing.of_elapsed`).  A survey that covers only its own date does not, and an event after the survey ends the
@@ -20,6 +20,15 @@ namespace Cascade.Inquiry
 open _root_.Inquiry.Resolution Issues.MentionSome Settling.Obstructions.AccessWitness
 
 variable {X Y ι O : Type}
+
+/-- The end of a line of inquiry whose question has answers in `A`; `N` holds notes.  Only `resolved` says something
+about the subject.  A `bounded` inquiry records what blocks it, why, which expectations run into the block and what
+would resolve them; a `stopped` one records none of that, and its question is open. -/
+inductive Ending (A N : Type*)
+  | resolved (answer : A)
+  | handedOn (successor : N)
+  | bounded (block reason : N) (expectations wouldResolve : List N)
+  | stopped
 
 /-- The live cases contain an obstruction to the tests in `A`. -/
 def Blocked (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ : Set X) : Prop :=

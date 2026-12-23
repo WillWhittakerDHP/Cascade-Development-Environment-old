@@ -9,13 +9,12 @@ atoms only at the candidate bearers `S` does not list (`unlistedCands`), and onl
 `b ∈ S'.bs` and `S'.cls k b` for `k < K`.  So:
 
 * `extend S U α` is the canonical listing extension realizing an assignment `α : Nat → Option (Nat → Bool)` on `U`
-  (`none`: not listed; `some v`: listed with class vector `v`), and every listing extension agrees with its canonical
-  one at class blobs and candidates (`ext_agree_canonical`);
-* the question is listing-stable iff the verdict over `extend S U α` equals the verdict over `S` for every
-  assignment `α` (`stable_iff_canonical`);
-* it is enough that `α` ranges over the finite list `assigns U K`, one entry per choice of "unlisted" or a vector
-  in `Bool^K` for each unlisted candidate (`stable_iff_finite`), which gives an executable check
-  (`stableCheck`, `StabilityCheck.lean`).
+  (`none`: not listed; `some v`: listed with class vector `v`).  A listing extension has the same atoms at class blobs
+  and candidates as the canonical one by any assignment that agrees with it at the unlisted candidates below `K`
+  (`ext_agree_canonical`), so the same verdict (`verdict_extend`);
+* the question is listing-stable iff the verdict over `extend S U α` equals the verdict over `S` for every `α` in the
+  finite list `assigns U K`, one entry per choice of "unlisted" or a vector in `Bool^K` for each unlisted candidate
+  (`stable_iff_finite`), which gives an executable check (`stableCheck`, `StabilityCheck.lean`).
 
 When a cell blob is read the criterion can fail (`cell_criterion_fails`); `listingStable_iff_tails`
 (`CellBlobCriterion.lean`) decides stability whatever keys are read.
@@ -50,6 +49,10 @@ theorem extend_ext (S : Spec) (U : List Nat) (α : Assign) : Spec.ListingExtensi
 
 /-- The assignment an extension makes. -/
 def assignOf (S' : Spec) : Assign := fun b => if b ∈ S'.bs then some (fun k => S'.cls k b) else none
+
+/-- Two assignments say the same of the bearers of `U`, below `K`. -/
+def AgreeOn (K : Nat) (U : List Nat) (α β : Assign) : Prop :=
+  ∀ b ∈ U, (α b).isSome = (β b).isSome ∧ ∀ v w, α b = some v → β b = some w → ∀ j < K, v j = w j
 
 /-! ## What a class-blob atom depends on -/
 
@@ -87,35 +90,29 @@ theorem holds_congr {S1 S2 : Spec} (hnp : S2.np = S1.np) (hks : S2.ks = S1.ks) {
   | reaches Y ℓ => exact key
 
 theorem ext_agree_canonical {S S' : Spec} (h : Spec.ListingExtension S S') (I : Input) {k : Key}
-    (hk : k.whole < S.classBlobBound) {b : Nat} (hb : b ∈ I.toA.candBearers) :
-    (extend S (unlistedCands S I) (assignOf S')).org.atoms.holds k b ↔ S'.org.atoms.holds k b := by
+    (hk : k.whole < S.classBlobBound) {b : Nat} (hb : b ∈ I.toA.candBearers) {β : Assign}
+    (hab : AgreeOn S.K (unlistedCands S I) (assignOf S') β) :
+    (extend S (unlistedCands S I) β).org.atoms.holds k b ↔ S'.org.atoms.holds k b := by
   have hK : S'.K = S.K := by simp [Spec.K, h.ks_eq]
-  have hk' : k.whole < S'.classBlobBound := by
-    unfold Spec.classBlobBound at hk ⊢; rw [h.np_eq, hK]; exact hk
-  refine holds_congr (S1 := S') (by simp [extend, h.np_eq]) (by simp [extend, h.ks_eq]) hk' ?_ ?_
-  · by_cases hbS : b ∈ S.bs
-    · exact ⟨fun _ => h.listed b hbS, fun _ => List.mem_append_left _ hbS⟩
-    · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      simp only [extend, List.mem_append, List.mem_filter, hbS, false_or, hU, true_and, assignOf]
-      by_cases hb' : b ∈ S'.bs <;> simp [hb']
-  · intro hb' j _
-    by_cases hbS : b ∈ S.bs
-    · simp [extend, hbS, h.cls_eq j b hbS]
-    · simp [extend, hbS, assignOf, hb']
+  refine holds_congr (S1 := S') (by simp [extend, h.np_eq]) (by simp [extend, h.ks_eq])
+    (by simpa [Spec.classBlobBound, hK, h.np_eq] using hk) ?_ fun hb' j hj => ?_
+  all_goals by_cases hbS : b ∈ S.bs
+  · simp [extend, hbS, h.listed b hbS]
+  · have := (hab b (mem_unlistedCands.2 ⟨hb, hbS⟩)).1
+    by_cases hb' : b ∈ S'.bs <;> simp_all [extend, assignOf, mem_unlistedCands]
+  · simp [extend, hbS, h.cls_eq j b hbS]
+  · have hU := hab b (mem_unlistedCands.2 ⟨hb, hbS⟩)
+    simp only [assignOf, if_pos hb', Option.isSome_some] at hU
+    obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 hU.1.symm
+    simp [extend, hbS, hw, hU.2 _ w rfl hw j (hK ▸ hj)]
 
-/-! ## The exact characterization -/
-
-theorem stable_iff_canonical (S : Spec) (I : Input) (q : Question)
-    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
-    ListingStable S I q ↔ ∀ α : Assign,
-      semanticAnswer { I with org := (extend S (unlistedCands S I) α).org } q =
-        semanticAnswer { I with org := S.org } q := by
-  constructor
-  · intro h α; exact h _ (extend_ext S _ α)
-  · intro h S' hS'
-    rw [← h (assignOf S')]
-    rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-    exact semanticAnswerA_congrC fun k hk' b hb => (ext_agree_canonical hS' I (hk k hk') hb).symm
+theorem verdict_extend {S S' : Spec} {I : Input} {q : Question}
+    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) (h : Spec.ListingExtension S S') {β : Assign}
+    (hab : AgreeOn S.K (unlistedCands S I) (assignOf S') β) :
+    semanticAnswer { I with org := (extend S (unlistedCands S I) β).org } q =
+      semanticAnswer { I with org := S'.org } q := by
+  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
+  exact semanticAnswerA_congrC fun k hk' b hb => ext_agree_canonical h I (hk k hk') hb hab
 
 /-! ## Finitely many assignments -/
 
@@ -132,10 +129,6 @@ def opts (K : Nat) : List (Option (Nat → Bool)) := none :: (vecs K).map some
 def assigns : List Nat → Nat → List Assign
   | [], _ => [fun _ => none]
   | b :: U, K => (assigns U K).flatMap (fun f => (opts K).map (fun o => fun x => if x = b then o else f x))
-
-/-- Two assignments say the same of the bearers of `U`, below `K`. -/
-def AgreeOn (K : Nat) (U : List Nat) (α β : Assign) : Prop :=
-  ∀ b ∈ U, (α b).isSome = (β b).isSome ∧ ∀ v w, α b = some v → β b = some w → ∀ j < K, v j = w j
 
 theorem cover_vecs (v : Nat → Bool) : ∀ K, ∃ w ∈ vecs K, ∀ j < K, v j = w j
   | 0 => ⟨_, List.mem_singleton_self _, fun j hj => absurd hj (Nat.not_lt_zero j)⟩
@@ -174,68 +167,16 @@ theorem cover_assigns (K : Nat) (α : Assign) : ∀ U, ∃ β ∈ assigns U K, A
       · simp only [hxb, if_false]
         exact hfa x ((List.mem_cons.1 hx).resolve_left hxb)
 
-theorem verdict_agree (S : Spec) (I : Input) (q : Question)
-    (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) {α β : Assign}
-    (hab : AgreeOn S.K (unlistedCands S I) α β) :
-    semanticAnswer { I with org := (extend S (unlistedCands S I) α).org } q =
-      semanticAnswer { I with org := (extend S (unlistedCands S I) β).org } q := by
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  refine semanticAnswerA_congrC fun k hk' b hb => ?_
-  have hkk : k.whole < (extend S (unlistedCands S I) α).classBlobBound := hk k hk'
-  refine (holds_congr (S1 := extend S (unlistedCands S I) α) (S2 := extend S (unlistedCands S I) β)
-    rfl rfl hkk ?_ ?_).symm
-  · by_cases hbS : b ∈ S.bs
-    · exact ⟨fun _ => List.mem_append_left _ hbS, fun _ => List.mem_append_left _ hbS⟩
-    · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      have h1 := (hab b hU).1
-      simp only [extend, List.mem_append, List.mem_filter, hbS, false_or, hU, true_and]
-      rw [h1]
-  · intro hbα j hj
-    by_cases hbS : b ∈ S.bs
-    · simp [extend, hbS]
-    · have hU : b ∈ unlistedCands S I := mem_unlistedCands.2 ⟨hb, hbS⟩
-      have hsome : (α b).isSome = «true» := by
-        simp only [extend, List.mem_append, List.mem_filter, hbS, false_or] at hbα; exact hbα.2
-      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 hsome
-      obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 ((hab b hU).1 ▸ hsome)
-      have := (hab b hU).2 v w hv hw j hj
-      simp [extend, hbS, hv, hw, this]
-
 theorem stable_iff_finite (S : Spec) (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
     ListingStable S I q ↔ ∀ β ∈ assigns (unlistedCands S I) S.K,
       semanticAnswer { I with org := (extend S (unlistedCands S I) β).org } q =
-        semanticAnswer { I with org := S.org } q := by
-  rw [stable_iff_canonical S I q hk]
-  constructor
-  · intro h β _; exact h β
-  · intro h α
-    obtain ⟨β, hβ, hab⟩ := cover_assigns S.K α (unlistedCands S I)
-    rw [verdict_agree S I q hk hab]; exact h β hβ
+        semanticAnswer { I with org := S.org } q :=
+  ⟨fun h β _ => h _ (extend_ext S _ β), fun h S' hS =>
+    let ⟨β, hβ, hab⟩ := cover_assigns S.K (assignOf S') (unlistedCands S I)
+    (verdict_extend hk hS hab).symm.trans (h β hβ)⟩
 
-/-! ## Checks on the examples -/
-
-theorem b_fragment : ∀ k ∈ relevantKeysC Counterexamples.Ib.toA Counterexamples.qGas,
-    k.whole < Counterexamples.S.classBlobBound := by
-  rw [Counterexamples.b_keysC]; decide
-
-theorem b_canonical : ∀ β ∈ assigns (unlistedCands Counterexamples.S Counterexamples.Ib) Counterexamples.S.K,
-    semanticAnswer { Counterexamples.Ib with org := (extend Counterexamples.S
-      (unlistedCands Counterexamples.S Counterexamples.Ib) β).org } Counterexamples.qGas =
-      semanticAnswer { Counterexamples.Ib with org := Counterexamples.S.org } Counterexamples.qGas :=
-  (stable_iff_finite _ _ _ b_fragment).1 Counterexamples.b_witness.1
-
-/-! Over `Counterexamples.Ib2`, whose one description has the unlisted candidate `13`, `qGas` reads only a class blob.
--/
-
-theorem u_keysC : relevantKeysC Counterexamples.Ib2.toA Counterexamples.qGas = [.constituent 2] := by
-  simp [relevantKeysC, ckeys, Counterexamples.qGas, Counterexamples.Ib2, Input.toA]
-
-theorem u_fragment : ∀ k ∈ relevantKeysC Counterexamples.Ib2.toA Counterexamples.qGas,
-    k.whole < Counterexamples.S.classBlobBound := by
-  rw [u_keysC]; decide
-
-/-! ### Off the fragment -/
+/-! ## Off the fragment -/
 
 theorem Ic_unlisted : unlistedCands Counterexamples.S Counterexamples.Ic = [] := by decide
 

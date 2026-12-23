@@ -17,12 +17,12 @@ can produce reading `w`"; `Γ` is the admitted family; `f : X → V`; `C : Set V
 * Under additive error in `A` at one condition and in `B` at another, the two can share a reading iff the difference of
   their outputs lies in `B - A` (`confusable_iff_mem_sub`); for errors of norm at most `r` and `s`, iff the outputs are
   within `r + s` (`confusable_radii_iff`, and `confusable_norm_iff` for `r = s`).
-* `exp x` read with error at most `1/2`: at `1/2` the criterion `x ≤ 0` is accepted, and just above `1/2` it is open
-  (`exp_unstable_at_half`).  On the family `Γgap` every reading settles `x ≤ 0`, while at `1/2` no estimate has a finite
-  guaranteed error (`gap_no_finite_error`).
+* `exp x` read with error at most `1/2`: at `1/2` the criterion `x ≤ 0` is accepted (`accept_exp_below`), and just above
+  `1/2` it is open (`exp_unstable_at_half`).  On the family `Γgap` every reading settles `x ≤ 0`, while at `1/2` no
+  estimate has a finite guaranteed error (`gap_no_finite_error`).
 * The convex hull keeps the answer field of every nonempty set iff `C` and `Cᶜ` are convex
-  (`convex_both_iff_answerField`); rays do not separate `{0, 2}` from `[0, 2]`, and a band does (`same_field_rays`,
-  `band_separates`).
+  (`convex_both_iff_answerField`).  So no criterion that is convex with its complement, such as a ray, separates
+  `{0, 2}` from `[0, 2]` (`field_hull_zero_two`), and a band does (`band_separates`).
 * For two readings with joint additive error the compatible rises are the observed rise minus the rises of the error
   (`rise_values`).  The error sets `B₀`, `B₁`, `B₂` give the same compatible values of each temperature separately
   (`marginals_agree`), and each can produce every reading (`readings_do_not_discriminate`).
@@ -296,10 +296,6 @@ theorem outer_accept {S T C : Set V} (hST : S ⊆ T) (hT : IsAccept T C) (hS : S
 theorem outer_reject {S T C : Set V} (hST : S ⊆ T) (hT : IsReject T C) (hS : S.Nonempty) :
     IsReject S C := ⟨hS, hT.2.mono_left hST⟩
 
-theorem outer_nonempty_not_inner :
-    ∃ S T : Set ℕ, S ⊆ T ∧ T.Nonempty ∧ ¬ S.Nonempty :=
-  ⟨∅, Set.univ, Set.empty_subset _, Set.univ_nonempty, Set.not_nonempty_empty⟩
-
 /-- The answer field of `S` for `C`: which answers to "in `C`?" occur on `S`. -/
 def answerField (S C : Set V) : Set Prop := (fun v => v ∈ C) '' S
 
@@ -431,9 +427,6 @@ theorem compat_exp_half : compat univ PExp (1/2) = Iic 0 := by
 
 theorem values_exp_half : values univ PExp id (1/2) = Iic 0 := by
   rw [values, compat_exp_half, image_id]
-
-theorem accept_exp_half : IsAccept (values univ PExp id (1/2)) (Iic 0) := by
-  rw [values_exp_half]; exact ⟨nonempty_Iic, subset_rfl⟩
 
 theorem open_strict_exp_half : ReadingVerdicts.IsOpen (values univ PExp id (1/2)) (Iio 0) := by
   rw [values_exp_half]
@@ -568,14 +561,6 @@ theorem convex_both_iff_answerField {C : Set E} :
   rw [convex_both_iff_hull]
   exact (enlargement_preserves_iff (convexHull ℝ) (subset_convexHull ℝ) C).symm
 
-theorem convex_both_iff_sum {C : Set E} :
-    Convex ℝ C ∧ Convex ℝ Cᶜ ↔
-      (∀ (t : Finset E) (w : E → ℝ), (∀ i ∈ t, 0 ≤ w i) → ∑ i ∈ t, w i = 1 →
-          (∀ x ∈ t, x ∈ C) → (∑ x ∈ t, w x • x) ∈ C) ∧
-        (∀ (t : Finset E) (w : E → ℝ), (∀ i ∈ t, 0 ≤ w i) → ∑ i ∈ t, w i = 1 →
-          (∀ x ∈ t, x ∈ Cᶜ) → (∑ x ∈ t, w x • x) ∈ Cᶜ) :=
-  and_congr convex_iff_sum_mem convex_iff_sum_mem
-
 theorem two_point_witness {C : Set E} (h : ¬ Convex ℝ C) :
     ∃ x ∈ C, ∃ y ∈ C, ∃ z ∈ convexHull ℝ ({x, y} : Set E), z ∉ C := by
   rw [convex_iff_segment_subset] at h
@@ -604,16 +589,6 @@ theorem field_hull_zero_two {C : Set ℝ} (h1 : Convex ℝ C) (h2 : Convex ℝ C
     answerField (Icc (0 : ℝ) 2) C = answerField {0, 2} C := by
   rw [← hull_zero_two]
   exact convex_both_iff_answerField.1 ⟨h1, h2⟩ _ (insert_nonempty _ _)
-
-theorem same_field_rays (c : ℝ) :
-    answerField (Icc (0 : ℝ) 2) (Iic c) = answerField ({0, 2} : Set ℝ) (Iic c) ∧
-    answerField (Icc (0 : ℝ) 2) (Ici c) = answerField ({0, 2} : Set ℝ) (Ici c) ∧
-    answerField (Icc (0 : ℝ) 2) (Iio c) = answerField ({0, 2} : Set ℝ) (Iio c) ∧
-    answerField (Icc (0 : ℝ) 2) (Ioi c) = answerField ({0, 2} : Set ℝ) (Ioi c) :=
-  ⟨field_hull_zero_two (convex_Iic c) (by rw [compl_Iic]; exact convex_Ioi c),
-   field_hull_zero_two (convex_Ici c) (by rw [compl_Ici]; exact convex_Iio c),
-   field_hull_zero_two (convex_Iio c) (by rw [compl_Iio]; exact convex_Ici c),
-   field_hull_zero_two (convex_Ioi c) (by rw [compl_Ioi]; exact convex_Iic c)⟩
 
 theorem band_separates :
     ({0, 2} : Set ℝ) ⊆ (Icc (1/2 : ℝ) (3/2))ᶜ ∧ (Icc (0 : ℝ) 2 ∩ Icc (1/2) (3/2)).Nonempty ∧

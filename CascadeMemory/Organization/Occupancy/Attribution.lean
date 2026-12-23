@@ -25,10 +25,10 @@ Two attributions of a report to a bearer:
 
 Place anchoring at query time `t` is occupant anchoring against the frozen history
 `fun _ => occ t`, which puts `occ t` in the role at every date, and is written
-`AdmittedOcc (fun _ => occ t)` (`admittedOcc_frozen_iff`).
+`AdmittedOcc (fun _ => occ t)`.
 
-* Under occupant anchoring the admitted family depends only on occupancy up to the last report date
-  (`admittedOcc_stable`); under place anchoring it does not (`frozen_not_stable`).
+* Under occupant anchoring the admitted family depends only on the occupants at the report dates
+  (`admittedOcc_congr`); under place anchoring it does not (`frozen_not_stable`).
 * For consistent reports and a nontrivial condition space, the role's condition at `t` is settled
   under occupant anchoring iff some report is attributed to the occupant at `t` (`settledOcc_iff`),
   and under place anchoring iff there is a report (`settledFrozen_iff`). After a replacement by a
@@ -45,7 +45,7 @@ model is proved in `CascadeMemory.Organization.Occupancy.PlaceAndAnchoredReports
 Correcting the date of a replacement changes the occupancy alone: the reports keep their dates and
 claims, and the two occupants stay the same.  What changes is the bearer to which a report is
 attributed: with distinct occupants, exactly for the reports dated between the two dates, the earlier
-date included (`correction_changes_iff`).
+date included (`correction_changes_iff`); with equal occupants, for no report (`correction_trivial_of_eq`).
 -/
 
 namespace Cascade.Organization.Occupancy.Attribution
@@ -83,40 +83,13 @@ def OpenAt (Adm : (K → V) → Prop) (q : (K → V) → V) (v : V) : Prop :=
 /-- The single-replacement history: `a` before `d`, `b` from `d` on. -/
 def repl [LinearOrder T] (a b : K) (d : T) : T → K := fun t => if t < d then a else b
 
-/-! ## The exact difference between the two anchorings -/
-
-theorem admittedOcc_frozen_iff (occ : T → K) (t : T) (rs : List (Attribution.Report T V))
-    (c : K → V) : AdmittedOcc (fun _ => occ t) rs c ↔ ∀ r ∈ rs, c (occ t) = r.claim :=
-  Iff.rfl
-
-theorem admittedOcc_iff_frozen_of_same_occupant (occ : T → K) (t : T)
-    (rs : List (Attribution.Report T V)) (h : ∀ r ∈ rs, occ r.date = occ t) (c : K → V) :
-    AdmittedOcc occ rs c ↔ AdmittedOcc (fun _ => occ t) rs c := by
-  constructor
-  · intro hc r hr; rw [← h r hr]; exact hc r hr
-  · intro hc r hr; show c (occ r.date) = r.claim; rw [h r hr]; exact hc r hr
-
 /-! ## 1. Stability of attribution -/
 
+theorem admittedOcc_congr {occ occ' : T → K} {rs : List (Attribution.Report T V)}
+    (h : ∀ r ∈ rs, occ r.date = occ' r.date) (c : K → V) : AdmittedOcc occ rs c ↔ AdmittedOcc occ' rs c :=
+  forall₂_congr fun r hr => by rw [occBearer, occBearer, h r hr]
+
 variable [LinearOrder T]
-
-theorem occBearer_stable (occ occ' : T → K) (r : Attribution.Report T V)
-    (h : ∀ s, s ≤ r.date → occ' s = occ s) :
-    occBearer occ' r = occBearer occ r :=
-  h r.date le_rfl
-
-theorem early_report_stays (a b : K) (d : T) (r : Attribution.Report T V) (hr : r.date < d)
-    (occ' : T → K) (h : ∀ s, s ≤ r.date → occ' s = repl a b d s) :
-    occBearer occ' r = a := by
-  simp [occBearer, h r.date le_rfl, repl, hr]
-
-theorem admittedOcc_stable (occ occ' : T → K) (rs : List (Attribution.Report T V)) (s₀ : T)
-    (hdate : ∀ r ∈ rs, r.date ≤ s₀) (h : ∀ s, s ≤ s₀ → occ' s = occ s) (c : K → V) :
-    AdmittedOcc occ' rs c ↔ AdmittedOcc occ rs c := by
-  unfold AdmittedOcc occBearer
-  constructor
-  · intro hc r hr; rw [← h r.date (hdate r hr)]; exact hc r hr
-  · intro hc r hr; rw [h r.date (hdate r hr)]; exact hc r hr
 
 theorem frozen_not_stable :
     let rs : List (Attribution.Report ℕ Bool) := [⟨0, true⟩]
@@ -160,16 +133,8 @@ theorem settledOcc_iff [Nontrivial V] (occ : T → K) (rs : List (Attribution.Re
 
 theorem settledFrozen_iff [Nontrivial V] (occ : T → K) (rs : List (Attribution.Report T V)) (t : T)
     (hcons : ∃ c₀, AdmittedOcc (fun _ => occ t) rs c₀) :
-    Settled (AdmittedOcc (fun _ => occ t) rs) (fun c => roleState occ c t) ↔ rs ≠ [] := by
-  constructor
-  · rintro ⟨v, hv⟩ hnil
-    subst hnil
-    obtain ⟨w, hw⟩ := exists_ne v
-    have : roleState occ (fun _ => w) t = v := hv _ (by intro r hr; simp at hr)
-    exact hw this
-  · intro hne
-    obtain ⟨r, hr⟩ := List.exists_mem_of_ne_nil rs hne
-    exact ⟨r.claim, fun c hc => hc r hr⟩
+    Settled (AdmittedOcc (fun _ => occ t) rs) (fun c => roleState occ c t) ↔ rs ≠ [] :=
+  (settledOcc_iff (fun _ => occ t) rs t hcons).trans (by simp [List.eq_nil_iff_forall_not_mem])
 
 theorem replacement_contrast [Nontrivial V] (a b : K) (hab : a ≠ b) (d t : T) (hdt : d ≤ t)
     (rs : List (Attribution.Report T V)) (hne : rs ≠ []) (hbefore : ∀ r ∈ rs, r.date < d)

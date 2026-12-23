@@ -96,15 +96,9 @@ theorem constituent_completion_iff {X : Nat} (hX : X < S.classBlobBound) (b : Na
 theorem completion_invariant (h : Completion D S S') (I : Input) (q : Question)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound ∧
       ∀ b ∈ I.toA.candBearers, Settled D S k.whole b) :
-    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q := by
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  refine semanticAnswerA_congrC fun k hk' b hb => ?_
-  have e := (constituent_completion_iff (hk k hk').1 b).2 ((hk k hk').2 b hb) S' h
-  cases k with
-  | constituent X => exact e
-  | member X => exact (S.member_iff_constituent X b).trans (e.trans (S'.member_iff_constituent X b).symm)
-  | inComponent X c => exact iff_of_false (S.not_inComponent X c b) (S'.not_inComponent X c b)
-  | reaches Y ℓ => exact (S.reaches_iff_constituent b Y ℓ).trans (e.trans (S'.reaches_iff_constituent b Y ℓ).symm)
+    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q :=
+  semanticAnswer_congr_constituent fun k hk' b hb =>
+    (constituent_completion_iff (hk k hk').1 b).2 ((hk k hk').2 b hb) S' h
 
 theorem root_distinguishes_iff {p b : Nat} (hp : p < S.np) (hb : b ∈ S.bs) :
     (∃ S', Completion (fun k _ => S.ks.getD k 0 ≠ p) S S' ∧ S'.bs = S.bs ∧

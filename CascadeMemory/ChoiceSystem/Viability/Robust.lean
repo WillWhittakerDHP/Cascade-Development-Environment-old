@@ -9,7 +9,7 @@ set is post-fixed for its predecessor when some input is enabled at each member 
 it stays inside (`∃ x ∀ s'`); the kernel `V (rviabChoice T)` of the general construction
 (`ChoiceSystem/Predecessor/Basic.lean`) is controller-input, nature-response viability.  It lies
 inside the viability kernel `V (viabChoice T)`, in general strictly
-(`rviab_sub_viab`, `Counterexamples.QuantifierSquare.quantifier_square`).
+(`rviab_sub_viab`; `kernel_order` in `ChoiceSystem/Viability/KernelOrder.lean`).
 -/
 
 namespace Cascade.ChoiceSystem.Viability

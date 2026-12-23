@@ -6,7 +6,7 @@ import CascadeMemory.Observation.Coverage.DetectionLimit
 A situation is a history together with the limit of the test.  On a scale without a greatest value, a null reading on
 `C` of unknown limit settles that the quantity is below the test's own limit on `C`, and leaves open, at every point,
 covered or not, whether it is below any positive amount fixed in advance (`unknown_limit`).  For a given limit,
-`below_limit_determined` settles every bound no finer than it.
+every bound no finer than it is settled on `C` (`below_limit_determined_iff`).
 -/
 
 set_option autoImplicit false

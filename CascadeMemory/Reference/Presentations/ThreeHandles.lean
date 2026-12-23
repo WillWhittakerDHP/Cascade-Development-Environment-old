@@ -5,8 +5,8 @@ import CascadeMemory.Language.Identifications.DistributiveEncoding
 # Pair flags on three handles are the equivalence relations
 
 The Boolean flags satisfying `isEqv` correspond to the equivalence relations on `Fin 3`, with `meetF` as `⊓` and
-`joinF` as `⊔`.  So the statements about flags in `Counterexamples` and those about `Setoid α` in
-`DistributiveEncoding` concern the same lattice when `α = Fin 3`.
+`joinF` as `⊔`.  So `no_distributive_encoding` in `DistributiveEncoding`, which concerns `Setoid α`,
+applies to flags when `α = Fin 3`.
 -/
 
 set_option autoImplicit false

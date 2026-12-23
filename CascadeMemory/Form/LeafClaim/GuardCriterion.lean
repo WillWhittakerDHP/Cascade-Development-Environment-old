@@ -3,13 +3,14 @@ import CascadeMemory.Form.LeafClaim.FlagGuards
 /-!
 # When the flag translation is exact
 
-`Exact P Φ` says that every compiled witness has a situation with the same answers to all formulas within `Φ`.
-`Guarded` suffices for it and is not necessary (`exact_not_guarded`).  A condition on one same-site atom and one open
-holder at a time is both, when the declared containment is coherent (`exact_iff_realizable`).  Whenever a completion
-has a direct connection from the source of the atom `t` to an open holder `h` below its target, some completion with
-the same routes and the same existing referents has one, between holders `o` and `o'`, from below the source of `t` to
-`h` or a whole of `h` below the target, at which every atom of `Φ` that a leaf with just the features of `t` would
-make true is one the flag of `t` at `h` implies.
+`Exact P Φ` says that every compiled witness has a situation with the same answers to all formulas within `Φ`.  When the
+declared containment is coherent, `Guarded` suffices for it (`exact_of_guarded`), and a condition on one same-site atom
+and one open holder at a time is necessary and sufficient (`exact_iff_realizable`).  `Guarded` is not necessary
+(`exact_not_guarded`).
+Whenever a completion has a direct connection from the source of the atom `t` to an open holder `h` below its target,
+some completion with the same routes and the same existing referents has one, between holders `o` and `o'`, from below
+the source of `t` to `h` or a whole of `h` below the target, at which every atom of `Φ` that a leaf with just the
+features of `t` would make true is one the flag of `t` at `h` implies.
 
 Let the declared containment be coherent.  Two completions with the same routes and the same existing referents have a
 common one with these, in which every connection of either has a counterpart between the same holders (`glue`).  New
@@ -20,11 +21,6 @@ set_option autoImplicit false
 
 namespace Cascade.Form.LeafClaim.FlagTranslation
 open _root_.Form _root_.Form.Pres CodedFragment PortionFormulas
-
-/-- Every compiled witness has a situation with the same answers to all formulas within `Φ`. -/
-def Exact (P : Pres) (Φ : SF) : Prop :=
-  ∀ G v, P.Completes G → (flagLaws P Φ).holds P G v →
-    ∃ H w, P.Completes H ∧ ∀ χ, Φ.Within χ → ((cF0 P Φ χ).holds P G v ↔ χ.holds P H w)
 
 variable {P : Pres} {G H : Comp} {Φ : SF}
 

@@ -10,12 +10,9 @@ that the transformations do not change iff they do not change its answer on the 
 ## Position and dependence
 
 A configuration here is a pair `(p, D)`: `p` puts each component at a place, and `D x y` says that `y` depends on `x`.
-
-* The dependence alone fails to resolve a question exactly when some relocation inside the family that leaves the
-  dependence alone changes the answer (`not_resolves_dependence_iff`).
-* Let a view show the places, and the dependence of the pairs that `K` chooses by their places; for near pairs
-  `K p x y` is `near (p x) (p y)`.  When every dependence is possible at each placement, the view resolves the
-  dependence of a pair iff it chooses that pair at every placement (`resolves_dependence_iff`).
+Let a view show the places, and the dependence of the pairs that `K` chooses by their places; for near pairs
+`K p x y` is `near (p x) (p y)`.  When every dependence is possible at each placement, the view resolves the
+dependence of a pair iff it chooses that pair at every placement (`resolves_dependence_iff`).
 -/
 
 set_option autoImplicit false
@@ -36,16 +33,6 @@ theorem exists_invariant_resolves_iff {M A : Type} {Γ : Set M} {T : Set (M → 
   · refine fun h => ⟨Set A, fun m => {a | m ∈ Γ ∧ q m = a}, fun t ht m => Set.ext fun a => ?_, fun m hm m' _ e => ?_⟩
     · exact and_congr (hΓ t ht m) Iff.rfl |>.trans (and_congr_right fun hm => by rw [h t ht m hm])
     · exact ((Set.ext_iff.1 e (q m)).1 ⟨hm, rfl⟩).2.symm
-
-theorem not_resolves_dependence_iff {V X A : Type} {Γ : Set ((V → X) × (V → V → Prop))}
-    (q : (V → X) × (V → V → Prop) → A) :
-    ¬ Resolves Γ Prod.snd q ↔ ∃ p p' D, (p, D) ∈ Γ ∧ (p', D) ∈ Γ ∧ q (p, D) ≠ q (p', D) := by
-  simp only [Resolves, not_forall]
-  constructor
-  · rintro ⟨⟨p, D⟩, h, ⟨p', _⟩, h', rfl, hq⟩
-    exact ⟨p, p', D, h, h', hq⟩
-  · rintro ⟨p, p', D, h, h', hq⟩
-    exact ⟨_, h, _, h', rfl, hq⟩
 
 theorem resolves_dependence_iff {V X : Type} (P : Set (V → X)) (K : (V → X) → V → V → Prop) (a b : V) :
     Resolves {c : (V → X) × (V → V → Prop) | c.1 ∈ P} (fun c => (c.1, fun x y => K c.1 x y ∧ c.2 x y))

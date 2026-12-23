@@ -34,9 +34,6 @@ entry can stop it (`Examples.ChainComputed.stored_stops`).
 not `d` rests on `u`.  If no infinite chain of computed entries reads on from entry to entry, there is still exactly one
 consistent assignment (`existsUnique_consistent`), and a change of what is stored at `e` changes only entries that lead
 back to `e` by such reading (`unchanged_of_not_reads`).
-
-**Nonempty families.**  The families of `Examples.Valves.correction_keeps_resolution` are nonempty
-(`valves_families_nonempty`).
 -/
 
 set_option autoImplicit false
@@ -99,9 +96,6 @@ noncomputable def tcorrect (S : Setup M E) (mode : E → Bool) (e : E) (new : E 
 
 /-- Entries whose content changes. -/
 def Changed (s s' : St M E C) : Set E := {d | s'.content d ≠ s.content d}
-
-theorem tcorrect_cnt_law (S : Setup M E) (mode : E → Bool) (e : E) (new : E → Option C) (s : St M E C) :
-    (tcorrect S mode e new s).cnt = s.cnt ∧ (tcorrect S mode e new s).law = s.law := ⟨rfl, rfl⟩
 
 theorem changed_eq (S : Setup M E) (mode : E → Bool) (e : E) (new : E → Option C) (s : St M E C) :
     Changed s (tcorrect S mode e new s) = {d | Reach S mode e d ∧ new d ≠ s.content d} := by
@@ -448,25 +442,12 @@ theorem determined (S : Setup M E) (kind : E → Bool) (rule : E → (E → Opti
     ∃! κ, Consistent kind rule σ κ :=
   existsUnique_consistent (Subrelation.wf (fun h => h.2) hwf) (fun d _ => hloc d) σ
 
-theorem consistent_unique (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
-    (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) {σ κ κ' : E → Option C}
-    (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ κ') : κ = κ' :=
-  (determined S kind rule hwf hloc σ).unique h h'
-
 theorem consistent_outside_reach (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' κ κ' : E → Option C}
     (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ' κ')
     (d : E) (hd : ¬ Reach S kind e d) : κ' d = κ d :=
   unchanged_of_not_reads (Subrelation.wf (fun h => h.2) hwf) (fun d _ => hloc d) hσ h h' fun hr =>
     hd <| Relation.ReflTransGen.mono (fun _ _ h => ⟨h.2, h.1⟩) _ _ hr
-
-theorem changed_sub_computed_reach (S : Setup M E) (kind : E → Bool)
-    (rule : E → (E → Option C) → Option C) (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E)
-    {σ σ' κ κ' : E → Option C} (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ)
-    (h' : Consistent kind rule σ' κ') : {d | κ' d ≠ κ d} ⊆ {d | Reach S kind e d} := by
-  intro d hd
-  by_contra hr
-  exact hd (consistent_outside_reach S kind rule hwf hloc e hσ h h' d hr)
 
 theorem computed_eq_tcorrect (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' κ κ' : E → Option C}
@@ -552,18 +533,3 @@ theorem stored_stops :
   refine ⟨?_, ?_, ?_, ?_⟩ <;> intro d <;> fin_cases d <;> rfl
 
 end Cascade.Histories.Edits.Examples.ChainComputed
-namespace Cascade.Histories.Edits.CorrectionReach
-open Cascade.Histories.Edits Classical
-variable {M E C : Type} [DecidableEq E]
-
-/-! ## Warrant over a nonempty family -/
-
-theorem valves_families_nonempty :
-    (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.h0)).Nonempty ∧
-      (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.hC)).Nonempty ∧
-      (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.hW)).Nonempty :=
-  ⟨⟨![true, true], by rw [Examples.Valves.fam_h0]; exact ⟨rfl, rfl⟩⟩,
-    ⟨![false, true], by rw [Examples.Valves.fam_hC]; exact ⟨rfl, rfl⟩⟩,
-    ⟨![false, true], by rw [Examples.Valves.fam_hW]; rfl⟩⟩
-
-end Cascade.Histories.Edits.CorrectionReach

@@ -1,9 +1,14 @@
 import CascadeMemory.Reference.Identity.OrganizationAlgebra
-import CascadeMemory.Reference.Kinds.SourcedOrganization
 import Mathlib.Data.Fintype.Option
 
 /-!
 # Withdrawing what a claim presupposes
+
+A candidate may have two parts.  A case records which parts it has and a condition for exactly the parts it has
+(`OLaw`).  A sourced claim (`OClaim`) says that the candidate has a part, or that a part is on (or off), under one of
+two policies: `strict` (the part exists and has that condition) or `ifPresent` (if the part exists, it has that
+condition).  On a lawful case a strict state claim entails that the part exists (`strict_entails_part`), and the
+question whether a part is on is *inapplicable* exactly when the candidate lacks it (`stateQ_inapplicable_iff`).
 
 Let `L` hold only where `p` does.  After the source of `p` is withdrawn, the strict claim `L` stands and keeps `p`.  The
 conditional claim, that `L` holds if `p` does, keeps the old cases and reopens to those without `p`.  Beforehand the two
@@ -24,6 +29,55 @@ set_option autoImplicit false
 namespace Cascade.Reference.Kinds.SourcedOrganization
 
 open Cascade.Answer Cascade.Family
+
+/-- A case: which of two parts the candidate has, and the condition of each part it has. -/
+abbrev OCase := (Fin 2 → Bool) × (Fin 2 → Option Bool)
+
+/-- The domain law: a condition is recorded exactly for a present part. -/
+def OLaw (x : OCase) : Prop := ∀ p, (x.2 p).isSome = true ↔ x.1 p = true
+
+/-- Policies for state claims. -/
+inductive SPolicy where
+  | strict
+  | ifPresent
+  deriving DecidableEq
+
+/-- Sourced claims. -/
+inductive OClaim where
+  | hasPart (src : Nat) (p : Fin 2)
+  | stateIs (src : Nat) (pol : SPolicy) (p : Fin 2) (v : Bool)
+  deriving DecidableEq
+
+/-- The source of a claim. -/
+def OClaim.src : OClaim → Nat
+  | .hasPart s _ => s
+  | .stateIs s _ _ _ => s
+
+/-- What a claim requires of a case. -/
+def OClaim.holds : OClaim → OCase → Prop
+  | .hasPart _ p, x => x.1 p = true
+  | .stateIs _ .strict p v, x => x.2 p = some v
+  | .stateIs _ .ifPresent p v, x => x.1 p = true → x.2 p = some v
+
+/-- The accepted family of a list of claims. -/
+def ofam (cs : List OClaim) : Set OCase := {x | OLaw x ∧ ∀ c ∈ cs, c.holds x}
+
+/-- Withdraw a source. -/
+def owithdraw (cs : List OClaim) (s : Nat) : List OClaim := cs.filter fun c => c.src != s
+
+/-- "Is part `p` on?", with presupposition that the part exists. -/
+def stateQ (p : Fin 2) (x : OCase) : Presentations.DependentCarrier.Status Bool :=
+  match x.2 p with
+  | none => .inapplicable
+  | some v => .value v
+
+theorem strict_entails_part {x : OCase} (hx : OLaw x) {s : Nat} {p : Fin 2} {v : Bool}
+    (h : (OClaim.stateIs s .strict p v).holds x) : x.1 p = «true» :=
+  (hx p).1 (by simp [OClaim.holds] at h; simp [h])
+
+theorem stateQ_inapplicable_iff {x : OCase} (hx : OLaw x) (p : Fin 2) : stateQ p x = .inapplicable ↔ x.1 p = false := by
+  have := hx p
+  cases h : x.2 p <;> simp_all [stateQ]
 
 variable {M : Type}
 

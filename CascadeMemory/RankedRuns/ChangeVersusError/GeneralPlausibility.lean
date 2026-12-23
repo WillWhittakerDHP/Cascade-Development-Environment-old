@@ -8,10 +8,11 @@ ordered plausibilities, if a union is as plausible as the more plausible of its 
 measure, one nonempty set is more plausible than another iff one of its runs is more plausible than every run of the
 other (`plausibility_lt_iff`). For a probability this fails (`shut_mostProbable_iff`, `open_moreProbable_iff`).
 
-For any implausibility of single runs with well-ordered values, some least implausible run makes every report true iff
-some run does and each run that falsifies a report is at least as implausible as some run that falsifies none
-(`exists_least_violated_empty_iff`). The answer depends on how the prices are combined: the sum and the greatest of the
-same prices can give opposite ones (`greatest_price_ne_sum`).
+For any implausibility of single runs with well-ordered values and any set of runs, such as those that make every report
+true, some least implausible run is in the set iff the set is nonempty and each run outside it is at least as
+implausible as some run in it (`exists_least_mem_iff`). Whether some least implausible run makes every report true
+depends on how the prices are combined: the sum and the greatest of the same prices can give opposite answers
+(`greatest_price_ne_sum`).
 -/
 
 set_option autoImplicit false
@@ -50,19 +51,15 @@ theorem plausibility_partial_not_by_runs : ∃ Pl : Set Bool → Set Bool, (∀ 
     obtain rfl : false = a := this.subset rfl
     exact lt_irrefl _ this
 
-theorem exists_least_violated_empty_iff {W J L : Type*} {n : ℕ} [Fintype J] [LinearOrder L] [WellFoundedLT L]
-    (κ : Run W n → L) (r : J → Report W n) :
-    (∃ h, violated r h = ∅ ∧ ∀ h', κ h ≤ κ h') ↔
-      (∃ h, violated r h = ∅) ∧ ∀ h', violated r h' ≠ ∅ → ∃ h, violated r h = ∅ ∧ κ h ≤ κ h' := by
-  constructor
-  · rintro ⟨h, h0, H⟩; exact ⟨⟨h, h0⟩, fun h' _ => ⟨h, h0, H h'⟩⟩
-  · rintro ⟨hne, H⟩
-    obtain ⟨h, h0, hm⟩ := (InvImage.wf κ wellFounded_lt).has_min {h | violated r h = ∅} hne
-    refine ⟨h, h0, fun h' => ?_⟩
-    by_cases e : violated r h' = ∅
-    · exact not_lt.1 (hm h' e)
-    · obtain ⟨x, hx, hx'⟩ := H h' e
-      exact (not_lt.1 (hm x hx)).trans hx'
+theorem exists_least_mem_iff {E L : Type*} [LinearOrder L] [WellFoundedLT L] (κ : E → L) (D : Set E) :
+    (∃ x ∈ D, ∀ y, κ x ≤ κ y) ↔ D.Nonempty ∧ ∀ y ∉ D, ∃ x ∈ D, κ x ≤ κ y := by
+  refine ⟨fun ⟨x, hx, H⟩ => ⟨⟨x, hx⟩, fun y _ => ⟨x, hx, H y⟩⟩, fun ⟨hne, H⟩ => ?_⟩
+  obtain ⟨x, hx, hm⟩ := (InvImage.wf κ wellFounded_lt).has_min D hne
+  refine ⟨x, hx, fun y => ?_⟩
+  by_cases hy : y ∈ D
+  · exact not_lt.1 (hm y hy)
+  · obtain ⟨z, hz, h⟩ := H y hy
+    exact (not_lt.1 (hm z hz)).trans h
 
 theorem greatest_price_ne_sum :
     let c : Law (Fin 3) 2 := fun _ a b => if a = b then 0 else if (b : ℕ) = a + 1 then 2 else ⊤

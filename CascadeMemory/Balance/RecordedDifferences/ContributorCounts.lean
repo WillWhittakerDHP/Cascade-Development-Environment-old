@@ -180,27 +180,14 @@ theorem isLeast_contributors (hac : ∀ i ∈ Ioc 0 m, 0 ≤ a i ∧ a i ≤ c i
     exact_mod_cast this
   obtain ⟨⟨n, hn, hs⟩, -⟩ := hQ
   obtain ⟨A₀, hA₀⟩ := exists_card_eq n hn.1
-  have f := I.equivFin
-  obtain ⟨B, hB, hc⟩ := exists_sharp_intersection (k := k) (fun t => n (f.symm t))
-    fun t => hn.1 _ (hI (f.symm t).2)
-  obtain ⟨s, h, x, H, -, hx⟩ := (hn.congr (n' := fun i => #(if hi : i ∈ I then B (f ⟨i, hi⟩) else A₀ i))
-    fun i hi => by
-      split_ifs with h
-      · simp [hB]
-      · exact hA₀ i hi).exists_branchHistory hac
+  obtain ⟨B, hB, e⟩ := exists_sharp_inter I n fun i hi => hn.1 i (hI hi)
+  obtain ⟨s, h, x, H, -, hx⟩ := (hn.congr (n' := fun i => #(if i ∈ I then B i else A₀ i)) fun i hi => by
+    split_ifs with h
+    exacts [(hB i h).symm, hA₀ i hi]).exists_branchHistory hac
   refine ⟨⟨s, h, x, H, le_antisymm ?_ (lower s h x H)⟩, fun t ⟨s, h, x, H, e⟩ => e ▸ lower s h x H⟩
-  have hle : #{j | ∀ i ∈ I, 0 < x i j} ≤ #(univ.inf B) := card_le_card fun j hj => by
-    rw [mem_filter] at hj
-    refine (mem_inf).2 fun t _ => ?_
-    have := ((hx _ (hI (f.symm t).2) j).1 (hj.2 _ (f.symm t).2)).1
-    simpa using this
-  have e : ∑ t, (n (f.symm t) : ℤ) = Q := by
-    rw [← hs, Equiv.sum_comp f.symm fun i : I => (n i : ℤ), Finset.sum_coe_sort I fun i => (n i : ℤ)]
-    push_cast; rfl
-  rw [e, sub_mul, one_mul] at hc
-  have e' : ((#I * k : ℕ) : ℤ) = #I * k := by push_cast; rfl
-  rw [← e'] at hc
-  omega
+  rw [← hs, ← e]
+  exact card_le_card fun j hj => mem_inf.2 fun i hi => by
+    simpa [hi] using ((hx i (hI hi) j).1 ((mem_filter.1 hj).2 i hi)).1
 
 end General
 

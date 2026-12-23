@@ -8,16 +8,10 @@ Each reading has its own best runs: `bestWith c r F` is the set of runs consiste
 minimal cost among those.  In the two-report setting of `Threshold`, "changed" is `F = ∅` and "wrong" (the earlier
 report rejected) is `F = {false}`.
 
-In the examples the states `Bool × Bool` say whether a book and whether a magazine is on a table.  Under the law
+In the example the states `Bool × Bool` say whether a book and whether a magazine is on a table.  Under the law
 `onlyBook` staying costs `0`, moving the book alone `1`, and moving the magazine is forbidden (`⊤`).  The later report
-is "the book is on the table".
-
-* Earlier report "book off": both readings give the present attribution "book on" (`sameA_present`) and they disagree
-  about the past (`sameA_past`).
-* Earlier report "book off, magazine on": "changed" gives {(on, on)} and "wrong" gives "book on" (`diffB_present`).
-  With error costs `2` every most plausible explanation is "changed" (`diffB_changed_unique`), and the present
-  attribution is {(on, on)} (`diffB_presentAttr_two`).  With error costs `1` it is "book on" or (off, on)
-  (`diffB_presentAttr_one`).
+is "the book is on the table" and the earlier one "the book is off".  Both readings give the present attribution "book
+on" (`sameA_present`) and they disagree about the past (`sameA_past`).
 -/
 
 set_option autoImplicit false
@@ -73,20 +67,6 @@ theorem errCost_empty : errCost (reports ψ φ eψ eφ) ∅ = 0 := by simp [errC
 
 theorem errCost_false : errCost (reports ψ φ eψ eφ) {false} = eψ := by simp [errCost, reports]
 
-theorem presentAttr_two [DecidablePred (· ∈ ψ)] [DecidablePred (· ∈ φ)] :
-    presentAttr (law c) (reports ψ φ eψ eφ) =
-      {b | ∃ a, ∀ a' b', c a b + (if a ∈ ψ then 0 else eψ) + (if b ∈ φ then 0 else eφ) ≤
-        c a' b' + (if a' ∈ ψ then 0 else eψ) + (if b' ∈ φ then 0 else eφ)} := by
-  rw [presentAttr_eq, show (Fin.last 1) = 1 from rfl, image_one]
-  ext b
-  simp only [best, Set.mem_ofPred_eq]
-  have hr : ∀ a b : W, rank (law c) (reports ψ φ eψ eφ) (run2 a b) =
-      c a b + (if a ∈ ψ then 0 else eψ) + (if b ∈ φ then 0 else eφ) := by
-    intro a b; rw [rank_run2]; congr 2 <;> congr
-  constructor
-  · rintro ⟨a, H⟩; exact ⟨a, fun a' b' => by rw [← hr, ← hr]; exact H _⟩
-  · rintro ⟨a, H⟩; refine ⟨a, fun h' => ?_⟩; rw [← run2_eta h', hr, hr]; exact H _ _
-
 end TwoReport
 
 namespace TwoReport.Examples.BookMagazine
@@ -98,10 +78,6 @@ open Inquiry.ChangeVersusRevision.Examples.BookTable (C bookOn)
 def onlyBook (w w' : C) : ℕ∞ := if w = w' then 0 else if w'.2 = w.2 then 1 else ⊤
 
 abbrev bookOff : Set C := {w | w.1 = false}
-/-- Book off and magazine on. -/
-abbrev offOn : Set C := {w | w = (false, true)}
-
-theorem onlyBook_refl (w : C) : onlyBook w w = 0 := by simp [onlyBook]
 
 theorem sameA_present :
     (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports bookOff bookOn 1 1) ∅ = bookOn ∧
@@ -120,42 +96,6 @@ theorem sameA_past :
   constructor <;> ext w <;>
     simp only [Set.mem_ofPred_eq, mem_bestWith, consistent_two, run2_zero, run2_one,
       errCost_empty, errCost_false, onlyBook] <;> revert w <;> decide
-
-theorem diffB_present :
-    (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports offOn bookOn 1 1) ∅ =
-        {(true, true)} ∧
-      (fun h : Run C 1 => h 1) '' bestWith (law onlyBook) (reports offOn bookOn 1 1) {false} =
-        bookOn := by
-  rw [image_one, image_one]
-  constructor <;> ext w <;>
-    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, mem_bestWith, consistent_two,
-      run2_zero, run2_one, errCost_empty, errCost_false, onlyBook] <;> revert w <;> decide
-
-theorem diffB_presentAttr_two :
-    presentAttr (law onlyBook) (reports offOn bookOn 2 2) = {(true, true)} := by
-  rw [presentAttr_two]
-  ext w
-  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, onlyBook]
-  revert w; decide
-
-theorem diffB_presentAttr_one :
-    presentAttr (law onlyBook) (reports offOn bookOn 1 1) =
-      {w | w.1 = true ∨ w = (false, true)} := by
-  rw [presentAttr_two]
-  ext w
-  simp only [Set.mem_ofPred_eq, onlyBook]
-  revert w; decide
-
-theorem diffB_changed_unique :
-    ∀ h F, MostPlausible (law onlyBook) (reports offOn bookOn 2 2) h F → F = ∅ := by
-  have hdis : Disjoint offOn bookOn := by
-    rw [Set.disjoint_left]; rintro ⟨b, m⟩ h1 h2; simp_all
-  rw [changed_unique_iff_of_refl onlyBook_refl hdis ⟨(false, true), rfl⟩ ⟨(true, true), rfl⟩]
-  have : gap onlyBook offOn bookOn ≤ 1 :=
-    (gap_le (show ((false, true) : C) ∈ offOn from rfl)
-      (show ((true, true) : C) ∈ bookOn from rfl)).trans (by simp [onlyBook])
-  refine this.trans_lt ?_
-  simp only [min_self]; decide
 
 end TwoReport.Examples.BookMagazine
 

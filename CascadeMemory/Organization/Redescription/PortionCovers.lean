@@ -13,7 +13,7 @@ set_option autoImplicit false
 
 namespace Cascade.Organization.Redescription
 open _root_.Form _root_.Form.Pres
-open _root_.Cascade.Form.LeafClaim.PortionFormulas (LF QF LVal)
+open _root_.Cascade.Form.LeafClaim.PortionFormulas (QF LVal Projection Incoming)
 
 theorem ans_iff_of_walk_lift (P : Pres) {H G : Comp} (p : Nat → Nat)
     (hom : ∀ e ∈ H.E, (p e.1, p e.2) ∈ G.E)
@@ -58,69 +58,29 @@ theorem walk (C : PortionCover P Pc V H G p) : ∀ {k a} {b : Nat}, b ∈ H.leav
     obtain ⟨b', hb', h, w''⟩ := C.walk (C.edges _ he').1 w'
     exact ⟨b', hb', h, w''.snoc he'⟩
 
-theorem portion_holds (C : PortionCover P Pc V H G p) (w : LVal) {b : Nat} (hb : b ∈ H.leaves) :
-    ∀ t : LF, (∀ x ∈ t.names, x ∈ V) → (t.holds P H (fun f b => w f (p b)) b ↔ t.holds Pc G w (p b))
-  | .tt, _ | .ff, _ | .feat _, _ => Iff.rfl
-  | .under x, hn => C.den x (hn x (by simp [LF.names])) b hb
-  | .inFrom x, hn => by
-    have hx := hn x (by simp [LF.names])
-    constructor
-    · rintro ⟨e, he, hd, rfl⟩
-      exact ⟨_, C.hom e he, (C.den x hx _ (C.edges e he).1).1 hd, rfl⟩
-    · rintro ⟨⟨a, _⟩, he, hd, rfl⟩
-      obtain ⟨b', rfl, he'⟩ := C.back b hb a he
-      exact ⟨_, he', (C.den x hx _ (C.edges _ he').1).2 hd, rfl⟩
-  | .not s, hn => not_congr (C.portion_holds w hb s hn)
-  | .and s t, hn => and_congr (C.portion_holds w hb s fun x h => hn x (by simp [LF.names, h]))
-      (C.portion_holds w hb t fun x h => hn x (by simp [LF.names, h]))
-  | .or s t, hn => or_congr (C.portion_holds w hb s fun x h => hn x (by simp [LF.names, h]))
-      (C.portion_holds w hb t fun x h => hn x (by simp [LF.names, h]))
+theorem projection (C : PortionCover P Pc V H G p) : Projection P Pc V H G p := ⟨C.into, C.onto, C.den⟩
 
-theorem holds (C : PortionCover P Pc V H G p) (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) (w : LVal) :
-    ∀ t : QF, (∀ x ∈ t.names, x ∈ V) → (t.holds P H (fun f b => w f (p b)) ↔ t.holds Pc G w)
-  | .tt, _ | .ff, _ => Iff.rfl
-  | .route S T n, hn => by
-    have hS : ∀ x ∈ S, x ∈ V := fun x h => hn x (by simp [QF.names, h])
-    have hT : ∀ x ∈ T, x ∈ V := fun x h => hn x (by simp [QF.names, h])
-    simp only [QF.holds, Pres.Ans]
-    rw [RouteP.restrict C.edges, RouteP.restrict hG]
-    constructor
-    · exact RouteP.map p C.hom (fun b ⟨⟨x, hx, hd⟩, hb⟩ => ⟨⟨x, hx, (C.den x (hS x hx) b hb).1 hd⟩, C.into b hb⟩)
-        (fun b ⟨⟨x, hx, hd⟩, hb⟩ => ⟨⟨x, hx, (C.den x (hT x hx) b hb).1 hd⟩, C.into b hb⟩)
-    · rintro ⟨a, c, k, ⟨⟨x, hx, hdx⟩, -⟩, ⟨⟨y, hy, hdy⟩, hc⟩, h1, h2, wk⟩
-      obtain ⟨d, hd, rfl⟩ := C.onto c hc
-      obtain ⟨b, hb, rfl, wk'⟩ := C.walk hd wk
-      exact ⟨b, d, k, ⟨⟨x, hx, (C.den x (hS x hx) b hb).2 hdx⟩, hb⟩,
-        ⟨⟨y, hy, (C.den y (hT y hy) d hd).2 hdy⟩, hd⟩, h1, h2, wk'⟩
-  | .ex x, hn => by
-    have hx := hn x (by simp [QF.names])
-    constructor
-    · rintro ⟨b, hb, hd⟩; exact ⟨_, C.into b hb, (C.den x hx b hb).1 hd⟩
-    · rintro ⟨a, ha, hd⟩
-      obtain ⟨b, hb, rfl⟩ := C.onto a ha
-      exact ⟨b, hb, (C.den x hx b hb).2 hd⟩
-  | .exs x t, hn => by
-    have hx := hn x (by simp [QF.names])
-    have ht : ∀ y ∈ t.names, y ∈ V := fun y h => hn y (by simp [QF.names, h])
-    constructor
-    · rintro ⟨b, hb, hd, h⟩; exact ⟨_, C.into b hb, (C.den x hx b hb).1 hd, (C.portion_holds w hb t ht).1 h⟩
-    · rintro ⟨a, ha, hd, h⟩
-      obtain ⟨b, hb, rfl⟩ := C.onto a ha
-      exact ⟨b, hb, (C.den x hx b hb).2 hd, (C.portion_holds w hb t ht).2 h⟩
-  | .alls x t, hn => by
-    have hx := hn x (by simp [QF.names])
-    have ht : ∀ y ∈ t.names, y ∈ V := fun y h => hn y (by simp [QF.names, h])
-    constructor
-    · intro h a ha hd
-      obtain ⟨b, hb, rfl⟩ := C.onto a ha
-      exact (C.portion_holds w hb t ht).1 (h b hb ((C.den x hx b hb).2 hd))
-    · intro h b hb hd
-      exact (C.portion_holds w hb t ht).2 (h _ (C.into b hb) ((C.den x hx b hb).1 hd))
-  | .not s, hn => not_congr (C.holds hG w s hn)
-  | .and s t, hn => and_congr (C.holds hG w s fun x h => hn x (by simp [QF.names, h]))
-      (C.holds hG w t fun x h => hn x (by simp [QF.names, h]))
-  | .or s t, hn => or_congr (C.holds hG w s fun x h => hn x (by simp [QF.names, h]))
-      (C.holds hG w t fun x h => hn x (by simp [QF.names, h]))
+theorem incoming (C : PortionCover P Pc V H G p) : Incoming P Pc V H G p := by
+  refine fun x hx b hb => ⟨?_, ?_⟩
+  · rintro ⟨e, he, hd, rfl⟩
+    exact ⟨_, C.hom e he, (C.den x hx _ (C.edges e he).1).1 hd, rfl⟩
+  · rintro ⟨⟨a, _⟩, he, hd, rfl⟩
+    obtain ⟨b', rfl, he'⟩ := C.back b hb a he
+    exact ⟨_, he', (C.den x hx _ (C.edges _ he').1).2 hd, rfl⟩
+
+theorem holds (C : PortionCover P Pc V H G p) (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) (w : LVal) (t : QF)
+    (hn : ∀ x ∈ t.names, x ∈ V) : t.holds P H (fun f b => w f (p b)) ↔ t.holds Pc G w := by
+  refine C.projection.holds (fun _ _ _ => rfl) t (.inr fun S T n hS hT => ?_) (.inr C.incoming) hn
+  simp only [Pres.Ans]
+  rw [RouteP.restrict C.edges, RouteP.restrict hG]
+  constructor
+  · exact RouteP.map p C.hom (fun b ⟨⟨x, hx, hd⟩, hb⟩ => ⟨⟨x, hx, (C.den x (hS x hx) b hb).1 hd⟩, C.into b hb⟩)
+      (fun b ⟨⟨x, hx, hd⟩, hb⟩ => ⟨⟨x, hx, (C.den x (hT x hx) b hb).1 hd⟩, C.into b hb⟩)
+  · rintro ⟨a, c, k, ⟨⟨x, hx, hdx⟩, -⟩, ⟨⟨y, hy, hdy⟩, hc⟩, h1, h2, wk⟩
+    obtain ⟨d, hd, rfl⟩ := C.onto c hc
+    obtain ⟨b, hb, rfl, wk'⟩ := C.walk hd wk
+    exact ⟨b, d, k, ⟨⟨x, hx, (C.den x (hS x hx) b hb).2 hdx⟩, hb⟩,
+      ⟨⟨y, hy, (C.den y (hT y hy) d hd).2 hdy⟩, hd⟩, h1, h2, wk'⟩
 
 end PortionCover
 end Cascade.Organization.Redescription

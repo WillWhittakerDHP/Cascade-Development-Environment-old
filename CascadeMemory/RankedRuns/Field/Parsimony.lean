@@ -6,9 +6,9 @@ import CascadeMemory.RankedRuns.Field.GradedLaw
 An additive ranking (`addRank`) has a feasible set `F` and charges a feasible explanation `h` the sum of the weights of
 its violated reports `V h`. It is the graded ranking (`gradedRank`) whose law cost is `0` on `F` and `⊤` off `F`. An
 explanation is best for some strictly positive natural weights iff it is parsimonious (Reiter): feasible, with `V h`
-inclusion-minimal among feasible ones, `MinimalFor (· ∈ F) V h` (`exists_mem_best_addRank_iff`,
-`iUnion_field_additive`, `forall_best_additive_iff`). A feasible explanation can be best under some ranking with the
-same feasible set and under no positive additive one (`exists_best_not_best_additive`).
+inclusion-minimal among feasible ones, `MinimalFor (· ∈ F) V h` (`exists_mem_best_addRank_iff`). A feasible explanation
+can be best under some ranking with the same feasible set and under no positive additive one
+(`exists_best_not_best_additive`).
 -/
 
 set_option autoImplicit false
@@ -19,7 +19,7 @@ namespace Parsimony
 
 open Set
 
-variable {H J α : Type*}
+variable {H J : Type*}
 
 open Classical in
 /-- Additive ranking over a hard law: on `F`, the sum of the weights of the violated reports
@@ -45,18 +45,6 @@ theorem exists_mem_best_addRank_iff (F : Set H) (V : H → Finset J) (h : H) :
 theorem minimal_of_mem_best {F : Set H} {V : H → Finset J} {w : J → ℕ} (hw : ∀ j, 0 < w j)
     {h : H} (hb : h ∈ Best (addRank F V w)) : MinimalFor (· ∈ F) V h :=
   (exists_mem_best_addRank_iff F V h).1 ⟨w, hw, hb⟩
-
-theorem iUnion_field_additive (F : Set H) (V : H → Finset J) (q : H → α) :
-    (⋃ w ∈ {w : J → ℕ | ∀ j, 0 < w j}, field (addRank F V w) q) = q '' {h | MinimalFor (· ∈ F) V h} := by
-  ext a
-  simp only [mem_iUnion, mem_ofPred_eq, exists_prop, mem_image, ← exists_mem_best_addRank_iff]
-  exact ⟨fun ⟨w, hw, h, hb, e⟩ => ⟨h, ⟨w, hw, hb⟩, e⟩, fun ⟨h, ⟨w, hw, hb⟩, e⟩ => ⟨w, hw, h, hb, e⟩⟩
-
-theorem forall_best_additive_iff (F : Set H) (V : H → Finset J) (P : H → Prop) :
-    (∀ w : J → ℕ, (∀ j, 0 < w j) → ∀ h ∈ Best (addRank F V w), P h) ↔
-      ∀ h, MinimalFor (· ∈ F) V h → P h := by
-  simp only [← exists_mem_best_addRank_iff]
-  exact ⟨fun H h ⟨w, hw, hb⟩ => H w hw h hb, fun H w hw h hb => H h ⟨w, hw, hb⟩⟩
 
 /-! ### An explanation that no positive additive ranking selects -/
 

@@ -1,19 +1,22 @@
 import CascadeMemory.Inquiry.Issues.ResidualPairs
+import CascadeMemory.Inquiry.Menus.HellyNumber
 
 /-!
 # Progress by breaking obstructions, the k-witnessed hierarchy, and three progress measures
 
 **Breaking obstructions.** `breaksSomeIn_partIssue_iff`: for `partIssue q`, breaking an obstruction inside one `s`-cell
 is separating some pair that `s` confuses.  Hypothesis `Nonempty A ∨ Nonempty O`; without both it
-holds exactly when `B` is empty (`Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty`;
-`breaksSomeIn_partIssue_empty_counterexample` has `B = Unit`).
+holds exactly when `B` is empty (`Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty`).
 
 One response acceptable everywhere makes every state resolve, and nothing else does (`mentionSome_eq_univ_iff`).
 
-**The hierarchy.** `kWitnessed_iff` (finite `W`, no downward closure needed); strictness for issues from level 1 on
-via `AllBut` (`allBut_strict`, `kWitnessed_hierarchy_strict`), while levels 0 and 1 coincide for issues
-(`IsIssue.kWitnessed_one_iff_zero`); level 2 = `PairwiseWitnessed` up to `∅ ∈ I`
-(`pairwiseWitnessed_iff_kWitnessed_two`).
+**The hierarchy.** `kWitnessed_iff` (finite `W`, no downward closure needed); level 2 = `PairwiseWitnessed` up to
+`∅ ∈ I` (`pairwiseWitnessed_iff_kWitnessed_two`, and `pairwiseWitnessed_iff` for finite `W`).  The issue `avoiding S`
+of the states that do not contain `S` has `S` as its only obstruction (`avoiding_obstruction_iff`), so it is
+`k`-witnessed iff `S` has at most `k` elements (`avoiding_kWitnessed_iff`).  Hence on every type with at least `k + 1`
+situations, `k ≥ 1`, some issue is `(k + 1)`-witnessed and not `k`-witnessed (`kWitnessed_strict`), while levels 0 and
+1 coincide for issues (`IsIssue.kWitnessed_one_iff_zero`).  The mention-some issue of `AllBut` is `avoiding Set.univ`
+(`mentionSome_allBut`).
 
 **Progress measures.** For `Γ' ⊆ Γ` and a relation `R`: (a) `Acq`: `Γ ∉ I`, `Γ' ∈ I`; (b) `UpGrows`:
 `up R Γ ⊂ up R Γ'`; (c) `ExShrinks`: `exImg R Γ' ⊂ exImg R Γ`.
@@ -101,14 +104,6 @@ theorem breaksSome_partIssue_iff [Nonempty A] (Γ : Set M) (q : M → A) (o : M 
     BreaksSome (partIssue q) Γ o ↔ ∃ x y, Confused Γ (fun _ => ()) q x y ∧ o x ≠ o y := by
   rw [breaksSome_iff_in_const]; exact breaksSomeIn_partIssue_iff (Or.inl inferInstance) Γ _ q o
 
-theorem breaksSomeIn_partIssue_empty_counterexample :
-    BreaksSomeIn (partIssue (fun e : Empty => e)) Set.univ (fun _ => ()) (fun e : Empty => e) ∧
-      ¬ ∃ x y, Confused Set.univ (fun _ : Empty => ()) (fun e : Empty => e) x y ∧
-        (fun e : Empty => e) x ≠ (fun e : Empty => e) y :=
-  ⟨⟨∅, Set.empty_subset _, partIssue_empty_obstruction, ⟨(), fun _ h => h.elim⟩,
-      fun ⟨c, _⟩ => c.elim⟩,
-   fun ⟨x, _⟩ => x.elim⟩
-
 end
 
 /-! ## The k-witnessed hierarchy -/
@@ -126,23 +121,11 @@ def KWitnessed (k : ℕ) (I : Issue W) : Prop :=
 
 theorem kWitnessed_iff [Finite W] (k : ℕ) (I : Issue W) :
     KWitnessed k I ↔ ∀ S, IsObstruction I S → S.ncard ≤ k := by
-  constructor
-  · intro h S hS
-    by_contra hlt
-    replace hlt := not_le.1 hlt
-    apply hS.1
-    refine h S fun T hT hTk => hS.2 T (hT.ssubset_of_ne ?_)
-    rintro rfl
-    rw [← (Set.toFinite T).cast_ncard_eq] at hTk
-    norm_cast at hTk
-    omega
-  · intro h Γ hT
-    by_contra hΓ
-    obtain ⟨S, hSΓ, hS⟩ := exists_obstruction_of_not_mem (Set.toFinite Γ) hΓ
-    apply hS.1
-    apply hT S hSΓ
-    rw [← (Set.toFinite S).cast_ncard_eq]
-    exact_mod_cast h S hS
+  have h := Menus.Preservation.forall_small_mem_iff (I := I) isLowerSet_univ (fun Γ _ hn => by
+    simpa only [isObstruction_iff_minimal] using exists_obstruction_of_not_mem (Set.toFinite Γ) hn) k
+  simp only [Set.mem_univ, true_implies, ← isObstruction_iff_minimal] at h
+  refine h.trans (forall₂_congr fun S _ => ?_)
+  rw [← (Set.toFinite S).cast_ncard_eq, Nat.cast_le]
 
 theorem KWitnessed.mono {k l : ℕ} (hkl : k ≤ l) {I : Issue W} (h : KWitnessed k I) :
     KWitnessed l I :=
@@ -184,6 +167,10 @@ theorem pairwiseWitnessed_iff_kWitnessed_two (I : Issue W) :
       Set.Subset.antisymm hcov (Set.insert_subset hx (Set.singleton_subset_iff.2 hy))
     rw [this]; exact hpair x (hTΓ hx) y (hTΓ hy)
 
+theorem pairwiseWitnessed_iff [Finite W] {I : Issue W} :
+    PairwiseWitnessed I ↔ (∅ : Set W) ∈ I ∧ ∀ S, IsObstruction I S → S.ncard ≤ 2 := by
+  rw [pairwiseWitnessed_iff_kWitnessed_two, kWitnessed_iff, and_comm]
+
 theorem two_le_ncard_of_obstruction [Finite W] {I : Issue W} (hI : IsIssue I) {S : Set W}
     (hS : IsObstruction I S) : 2 ≤ S.ncard := by
   by_contra hlt
@@ -195,6 +182,35 @@ theorem two_le_ncard_of_obstruction [Finite W] {I : Issue W} (hI : IsIssue I) {S
       omega
     obtain ⟨y, rfl⟩ := Set.ncard_eq_one.1 h1
     exact hS.1 (hI.cover y)
+
+/-- The states that do not contain all of `S`. -/
+def avoiding (S : Set W) : Issue W := {Γ | ¬ S ⊆ Γ}
+
+theorem avoiding_obstruction_iff (S T : Set W) : IsObstruction (avoiding S) T ↔ T = S := by
+  simp only [isObstruction_iff_minimal, avoiding, Set.mem_setOf_eq, not_not]
+  exact ⟨fun h => (h.eq_of_subset subset_rfl h.prop).symm, fun h => h ▸ ⟨subset_rfl, fun _ h _ => h⟩⟩
+
+theorem avoiding_kWitnessed_iff (S : Set W) (k : ℕ) : KWitnessed k (avoiding S) ↔ S.encard ≤ k := by
+  refine ⟨fun h => ?_, fun h _ hT hS => hT S hS h subset_rfl⟩
+  by_contra hk
+  exact h S (fun T _ hT hS => hk ((Set.encard_le_encard hS).trans hT)) subset_rfl
+
+theorem isIssue_avoiding_iff (S : Set W) : IsIssue (avoiding S) ↔ S.Nontrivial := by
+  rw [← Set.not_subsingleton_iff]
+  refine ⟨fun h hs => ?_, fun h => ⟨fun h' => h (Set.subsingleton_empty.anti h'),
+    fun _ _ ht hs h' => hs (h'.trans ht), fun w h' => h (Set.subsingleton_singleton.anti h')⟩⟩
+  rcases hs.eq_empty_or_singleton with rfl | ⟨w, rfl⟩
+  · exact h.empty_mem (Set.empty_subset _)
+  · exact h.cover w subset_rfl
+
+theorem kWitnessed_strict {k : ℕ} (hk : 1 ≤ k) (hW : ((k + 1 : ℕ) : ℕ∞) ≤ (Set.univ : Set W).encard) :
+    ∃ I : Issue W, IsIssue I ∧ KWitnessed (k + 1) I ∧ ¬ KWitnessed k I := by
+  obtain ⟨S, -, hS⟩ := Set.exists_subset_encard_eq hW
+  refine ⟨avoiding S, (isIssue_avoiding_iff S).2 ?_, (avoiding_kWitnessed_iff S _).2 hS.le, ?_⟩
+  · rw [← Set.one_lt_encard_iff_nontrivial, hS]
+    exact_mod_cast (by omega : 1 < k + 1)
+  · rw [avoiding_kWitnessed_iff, hS, Nat.cast_le]
+    omega
 
 /-- "Every response except the situation's own label." -/
 def AllBut (m a : W) : Prop := a ≠ m
@@ -208,49 +224,17 @@ theorem mem_mentionSome_allBut_iff (Γ : Set W) :
     obtain ⟨a, ha⟩ := (Set.ne_univ_iff_exists_notMem Γ).1 h
     exact ⟨a, fun w hw e => ha (by subst e; exact hw)⟩
 
+theorem mentionSome_allBut : mentionSome (AllBut (W := W)) = avoiding Set.univ := by
+  ext Γ; simp [mem_mentionSome_allBut_iff, avoiding, Set.univ_subset_iff]
+
 theorem allBut_obstruction_iff (S : Set W) :
     IsObstruction (mentionSome (AllBut (W := W))) S ↔ S = Set.univ := by
-  constructor
-  · rintro ⟨h, -⟩
-    by_contra hne
-    exact h ((mem_mentionSome_allBut_iff S).2 hne)
-  · rintro rfl
-    exact ⟨fun h => (mem_mentionSome_allBut_iff _).1 h rfl,
-      fun T hT => (mem_mentionSome_allBut_iff T).2 hT.ne⟩
-
-theorem isIssue_allBut_iff (n : ℕ) : IsIssue (mentionSome (AllBut (W := Fin n))) ↔ 2 ≤ n := by
-  rw [isIssue_mentionSome_iff]
-  constructor
-  · rintro ⟨⟨w⟩, h⟩
-    by_contra hn
-    have : n = 1 := by have := w.isLt; omega
-    subst this
-    obtain ⟨a, ha⟩ := h w
-    exact ha (Subsingleton.elim _ _)
-  · intro hn
-    have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
-    exact ⟨⟨⟨0, by omega⟩⟩, fun w => exists_ne w⟩
+  rw [mentionSome_allBut, avoiding_obstruction_iff]
 
 theorem allBut_kWitnessed_iff (n k : ℕ) :
     KWitnessed k (mentionSome (AllBut (W := Fin n))) ↔ n ≤ k := by
-  rw [kWitnessed_iff]
-  simp only [allBut_obstruction_iff, forall_eq, Set.ncard_univ, Nat.card_eq_fintype_card,
-    Fintype.card_fin]
-
-theorem allBut_strict (n : ℕ) (hn : 1 ≤ n) :
-    KWitnessed n (mentionSome (AllBut (W := Fin n))) ∧
-      ¬ KWitnessed (n - 1) (mentionSome (AllBut (W := Fin n))) ∧
-      (∀ S, IsObstruction (mentionSome (AllBut (W := Fin n))) S ↔ S = Set.univ) ∧
-      (Set.univ : Set (Fin n)).ncard = n := by
-  refine ⟨(allBut_kWitnessed_iff n n).2 le_rfl, fun h => ?_, allBut_obstruction_iff,
-    by simp [Set.ncard_univ]⟩
-  have := (allBut_kWitnessed_iff n (n - 1)).1 h
-  omega
-
-theorem kWitnessed_hierarchy_strict (k : ℕ) (hk : 1 ≤ k) :
-    ∃ (n : ℕ) (I : Issue (Fin n)), IsIssue I ∧ KWitnessed (k + 1) I ∧ ¬ KWitnessed k I :=
-  ⟨k + 1, _, (isIssue_allBut_iff _).2 (by omega), (allBut_kWitnessed_iff _ _).2 le_rfl,
-    fun h => by have := (allBut_kWitnessed_iff _ _).1 h; omega⟩
+  rw [mentionSome_allBut, avoiding_kWitnessed_iff]
+  simp [Set.encard_univ]
 
 theorem IsIssue.kWitnessed_one_iff_zero {I : Issue W} (hI : IsIssue I) :
     KWitnessed 1 I ↔ KWitnessed 0 I := by
@@ -258,15 +242,6 @@ theorem IsIssue.kWitnessed_one_iff_zero {I : Issue W} (hI : IsIssue I) :
   rcases Set.encard_le_one_iff_eq.1 (by exact_mod_cast hT) with rfl | ⟨w, rfl⟩
   · exact hI.empty_mem
   · exact hI.cover w
-
-/-- The cases `n = 3` and `n = 4`. -/
-example : KWitnessed 3 (mentionSome (AllBut (W := Fin 3))) ∧
-    ¬ KWitnessed 2 (mentionSome (AllBut (W := Fin 3))) :=
-  ⟨(allBut_kWitnessed_iff 3 3).2 le_rfl, fun h => absurd ((allBut_kWitnessed_iff 3 2).1 h) (by omega)⟩
-
-example : KWitnessed 4 (mentionSome (AllBut (W := Fin 4))) ∧
-    ¬ KWitnessed 3 (mentionSome (AllBut (W := Fin 4))) :=
-  ⟨(allBut_kWitnessed_iff 4 4).2 le_rfl, fun h => absurd ((allBut_kWitnessed_iff 4 3).1 h) (by omega)⟩
 
 /-- The triangle is 3-witnessed and not 2-witnessed. -/
 example : KWitnessed 3 (mentionSome Tri) ∧ ¬ KWitnessed 2 (mentionSome Tri) := by

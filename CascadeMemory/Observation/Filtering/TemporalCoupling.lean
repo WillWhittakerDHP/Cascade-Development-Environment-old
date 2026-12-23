@@ -7,11 +7,12 @@ import Mathlib.Tactic
 
 A law that equates consecutive values, when there are at least two, and a positive budget summed over all times each
 keep the times from splitting into two nonempty blocks that vary independently (`constant_not_split`,
-`budget_not_split`).  Under constraints on adjacent times two words that agree at one time can be spliced there
-(`splice_mem`); under a positive summed budget words that agree at a time between two others need not splice there
-(`budget_not_splice`).  With the budget `b i` left before time `i` made part of the state, the constraints are adjacent
-again (`budget_iff_adjacent`).  Two pasts within the budget have the same continuations, while any time is left, exactly
-when they have spent the same amount (`same_continuations_iff`).
+`budget_not_split`; for the budget even when the words agree at all but two times).  Under constraints on adjacent
+times two words that agree at one time can be spliced there (`splice_mem`); under a positive summed budget words that
+agree at a time between two others need not splice there (`budget_not_splice`).  With the budget `b i` left before time
+`i` made part of the state, the constraints are adjacent again (`budget_iff_adjacent`).  Two pasts within the budget
+have the same continuations, while any time is left, exactly when they have spent the same amount
+(`same_continuations_iff`).
 -/
 
 set_option autoImplicit false
@@ -42,8 +43,9 @@ theorem constant_not_split {α : Type} [Nontrivial α] (hi : i ∈ I) (hj : j �
   simpa [hi, hj] using this
 
 theorem budget_not_split {B : ℕ} (hB : 0 < B) (hi : i ∈ I) (hj : j ∉ I) :
-    ∃ u ∈ budget n B, ∃ v ∈ budget n B, I.piecewise u v ∉ budget n B := by
-  refine ⟨Pi.single i B, by simp [budget], Pi.single j B, by simp [budget], fun h => ?_⟩
+    ∃ u ∈ budget n B, ∃ v ∈ budget n B, (∀ k, k ≠ i → k ≠ j → u k = v k) ∧ I.piecewise u v ∉ budget n B := by
+  refine ⟨Pi.single i B, by simp [budget], Pi.single j B, by simp [budget],
+    fun k h h' => by simp [h, h'], fun h => ?_⟩
   have hij : i ≠ j := fun e => hj (e ▸ hi)
   have := (Finset.sum_le_univ_sum_of_nonneg (s := {i, j}) fun _ => Nat.zero_le _).trans h
   rw [Finset.sum_pair hij] at this
@@ -62,13 +64,9 @@ theorem splice_mem {α : Type} {c : ℕ → α → α → Prop} {u v : Fin n →
   · exact hv k l hkl
 
 theorem budget_not_splice {B : ℕ} (hB : 0 < B) {k : Fin n} (hi : i < k) (hj : k < j) :
-    ∃ u ∈ budget n B, ∃ v ∈ budget n B, u k = v k ∧ (Finset.Iic k).piecewise u v ∉ budget n B := by
-  refine ⟨Pi.single i B, by simp [budget], Pi.single j B, by simp [budget], ?_, fun h => ?_⟩
-  · rw [Pi.single_eq_of_ne hi.ne', Pi.single_eq_of_ne hj.ne]
-  have := (Finset.sum_le_univ_sum_of_nonneg (s := {i, j}) fun _ => Nat.zero_le _).trans h
-  rw [Finset.sum_pair (hi.trans hj).ne] at this
-  simp [hi.le, hj] at this
-  omega
+    ∃ u ∈ budget n B, ∃ v ∈ budget n B, u k = v k ∧ (Finset.Iic k).piecewise u v ∉ budget n B :=
+  let ⟨u, hu, v, hv, h, h'⟩ := budget_not_split hB (Finset.mem_Iic.2 hi.le) (by simpa using hj)
+  ⟨u, hu, v, hv, h k hi.ne' hj.ne, h'⟩
 
 theorem budget_iff_adjacent {B : ℕ} {u : Fin n → ℕ} :
     u ∈ budget n B ↔ ∃ b : Fin (n + 1) → ℕ, b 0 = B ∧ ∀ i : Fin n, u i + b i.succ = b i.castSucc := by

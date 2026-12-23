@@ -23,6 +23,9 @@ open Histories.Records (D P)
 
 variable {X Y Z : Type*}
 
+/-- Admitting `G`: the partial identity on `G`. -/
+def Admit (G : Set X) : X → X → Prop := fun x y => x ∈ G ∧ y = x
+
 theorem pull_admit (T : Set X) (w : List (Set X)) : pull Admit T w = T ∩ meetAll w := by
   induction w with
   | nil => simp [pull, meetAll]

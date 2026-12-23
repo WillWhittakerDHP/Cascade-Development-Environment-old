@@ -13,6 +13,9 @@ A work can be in breach of several requirements `i`, each relieved only by its o
 * Accepting the deviation toward `i` and admitting only the cases that meet `i` leave the same corrections owed iff no
   open breach of `i` is also owed to another requirement (`accept_eq_admit_iff`).
 
+A grant `K` that is valid in the cases `V` relieves those in `K ∩ V`: no correction is owed on `J` iff none is owed on
+the cases of `J` where the grant is valid and no other case of `J` is a breach (`no_owed_valid_iff`).
+
 For a condition on the authority to grant, `withinAuthority_iff` says when a signer is within it in every open case: for
 actual breach and for a breach established when signing, iff the open cases are all breaches; for an entered finding
 `e`, iff `e` holds or no case is open.  A grant `K` that needed a breach established on the cases `Jt` open when it was
@@ -68,6 +71,12 @@ variable {α : Type*} (J D K : Set α)
 /-- `V J` holds the cases in which a grant signed on open cases `J` is valid.  Signing on `J` is within authority in
 every open case. -/
 def WithinAuthority (V : Set α → Set α) (J : Set α) : Prop := J ⊆ V J
+
+theorem no_owed_valid_iff (V : Set α) :
+    (∀ c ∈ J, ¬ owed D (K ∩ V) c) ↔ (∀ c ∈ J ∩ V, ¬ owed D K c) ∧ (J \ V) ∩ D = ∅ := by
+  simp only [owed, eq_empty_iff_forall_notMem, mem_inter_iff, mem_sdiff]
+  exact ⟨fun h => ⟨fun c hc => by have := h c hc.1; tauto, fun c hc => by have := h c hc.1.1; tauto⟩,
+    fun h c hc => by have := h.1 c; have := h.2 c; tauto⟩
 
 theorem withinAuthority_iff :
     (WithinAuthority (fun _ => D) J ↔ J ⊆ D) ∧

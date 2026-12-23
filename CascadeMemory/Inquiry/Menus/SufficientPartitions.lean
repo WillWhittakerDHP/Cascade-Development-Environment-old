@@ -8,7 +8,8 @@ A partition of `X` (a `Setoid X`) is *sufficient* iff every block lies inside so
 If every selector is handled by some move and `X` is finite, a coarsest sufficient partition
 exists iff any two moves with overlapping handled sets are jointly dominated by a third move
 (`exists_coarsest_iff`).  From left to right finiteness is not needed (`unionClosed_of_exists_coarsest`).
-With three selectors and the three two-element sets as moves there is none (`no_coarsest`).
+With three selectors and the three two-element sets as moves there is none, although any two selectors share a move
+(`no_coarsest`, `pairs_share`).
 
 A set of selectors is handled when a single move handles all of it (`Offers H A`).  A sufficient partition is maximal
 iff no two of its blocks have a handled union (`Sufficient.maximal_iff`), and lies below a maximal one if unions of
@@ -194,84 +195,16 @@ namespace Examples.NoCoarsest
 /-- Move `i` handles every selector except `i`. -/
 def H : Fin 3 → Set (Fin 3) := fun i => {i}ᶜ
 
-theorem hsing : ∀ x, ∃ m, x ∈ H m := by
-  intro x; fin_cases x
-  · exact ⟨1, by simp [H]⟩
-  · exact ⟨0, by simp [H]⟩
-  · exact ⟨0, by simp [H]⟩
-
 theorem pairs_share : ∀ x y : Fin 3, ∃ m, x ∈ H m ∧ y ∈ H m := by
   simp only [H, Set.mem_compl_iff, Set.mem_singleton_iff]
   decide
 
-theorem no_move_all : ¬ ∃ m, (Set.univ : Set (Fin 3)) ⊆ H m := by
-  rintro ⟨m, hm⟩
-  exact hm (Set.mem_univ m) rfl
-
-/-- `AB|C`. -/
-def sAB : Setoid (Fin 3) := Setoid.ker (fun x : Fin 3 => decide (x = 2))
-/-- `AC|B`. -/
-def sAC : Setoid (Fin 3) := Setoid.ker (fun x : Fin 3 => decide (x = 1))
-
-theorem sAB_sufficient : Sufficient H sAB := by
-  intro x
-  fin_cases x
-  · exact ⟨2, fun y hy => by
-      change decide ((0 : Fin 3) = 2) = decide (y = 2) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨2, fun y hy => by
-      change decide ((1 : Fin 3) = 2) = decide (y = 2) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨0, fun y hy => by
-      change decide ((2 : Fin 3) = 2) = decide (y = 2) at hy
-      fin_cases y <;> simp_all [H]⟩
-
-theorem sAC_sufficient : Sufficient H sAC := by
-  intro x
-  fin_cases x
-  · exact ⟨1, fun y hy => by
-      change decide ((0 : Fin 3) = 1) = decide (y = 1) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨0, fun y hy => by
-      change decide ((1 : Fin 3) = 1) = decide (y = 1) at hy
-      fin_cases y <;> simp_all [H]⟩
-  · exact ⟨1, fun y hy => by
-      change decide ((2 : Fin 3) = 1) = decide (y = 1) at hy
-      fin_cases y <;> simp_all [H]⟩
-
-theorem sAB_ne_sAC : sAB ≠ sAC := by
-  intro h
-  have h01 : sAB (0 : Fin 3) 1 := by change decide _ = decide _; decide
-  rw [h] at h01
-  change decide ((0 : Fin 3) = 1) = decide ((1 : Fin 3) = 1) at h01
-  exact absurd h01 (by decide)
-
-theorem not_unionClosed : ¬ UnionClosed H := by
-  intro hU
-  obtain ⟨m, hm⟩ := hU 0 1 ⟨2, by simp [H]⟩
-  apply no_move_all
-  refine ⟨m, fun x _ => ?_⟩
-  fin_cases x
-  · exact hm (Or.inr (by simp [H]))
-  · exact hm (Or.inl (by simp [H]))
-  · exact hm (Or.inl (by simp [H]))
-
 theorem no_coarsest : ¬ ∃ s, IsCoarsestSufficient H s := by
-  rw [exists_coarsest_iff H hsing]
-  exact not_unionClosed
-
-theorem no_sufficient_above_both (s : Setoid (Fin 3)) (hAB : sAB ≤ s) (hAC : sAC ≤ s) :
-    ¬ Sufficient H s := by
-  intro hs
-  have h01 : s 0 1 := hAB (by change decide _ = decide _; decide)
-  have h02 : s 0 2 := hAC (by change decide _ = decide _; decide)
-  obtain ⟨m, hm⟩ := hs 0
-  apply no_move_all
-  refine ⟨m, fun x _ => ?_⟩
-  fin_cases x
-  · exact hm (s.refl 0)
-  · exact hm h01
-  · exact hm h02
+  intro h
+  obtain ⟨m, hm⟩ := unionClosed_of_exists_coarsest H (fun x => (pairs_share x x).imp fun _ h => h.1) h 0 1
+    ⟨2, by simp [H]⟩
+  have : m ∈ H 0 ∪ H 1 := by simp only [H, Set.mem_union, Set.mem_compl_iff, Set.mem_singleton_iff]; omega
+  exact hm this rfl
 
 end Examples.NoCoarsest
 

@@ -14,10 +14,8 @@ report restricts the family to the cases in which it is true.
    `Cascade.Observation.resolves_iff_outcomes`.
 2. As a question, conformance is determined *no* by consistent evidence that excludes it.  Used to admit cases, it
    leaves no answer but *yes*, and the same evidence empties the family (`criterion_as_admission`).
-3. If the target's value varies among the accepted cases in which a report concerns another candidate, the target stays
-   underdetermined (`misdesignation_leaves_target_open`).  Where the report concerns the target, the target is
-   determined (`anchored_report_settles`); `two_valves` is an instance of both.
-4. Accepting a conformance law makes the installation derivable from the plan (`law_creates_derivation`).
+3. Accept a report.  Where it concerns the target, the target is determined (`anchored_report_settles`).  Where it
+   concerns another candidate, the target can stay underdetermined (`two_valves`).
 -/
 
 set_option autoImplicit false
@@ -86,12 +84,6 @@ variable {M C : Type}
 def acceptAbout (Γ : Set M) (about : M → C) (val : M → C → Bool) (v : Bool) : Set M :=
   restrict Γ fun m => val m (about m) = v
 
-theorem misdesignation_leaves_target_open (Γ : Set M) (about : M → C) (val : M → C → Bool) (v : Bool) (t : C)
-    (h : Field.Underdetermined (restrict (acceptAbout Γ about val v) fun m => about m ≠ t) fun m => val m t) :
-    Field.Underdetermined (acceptAbout Γ about val v) fun m => val m t := by
-  obtain ⟨m₁, h₁, m₂, h₂, ne⟩ := h
-  exact ⟨m₁, h₁.1, m₂, h₂.1, ne⟩
-
 theorem anchored_report_settles (Γ : Set M) (about : M → C) (val : M → C → Bool) (v : Bool) (t : C)
     (hne : (restrict (acceptAbout Γ about val v) fun m => about m = t).Nonempty) :
     Field.Determined (restrict (acceptAbout Γ about val v) fun m => about m = t) (fun m => val m t) v :=
@@ -112,16 +104,5 @@ theorem two_valves :
     ⟨(1, fun _ => true), ⟨⟨trivial, rfl⟩, rfl⟩, (1, fun i => i == 1), ⟨⟨trivial, rfl⟩, rfl⟩, by decide⟩⟩
 
 end Report
-
-/-! ## Intended and installed as attributions -/
-
-section Kinds
-variable {M P X : Type}
-
-theorem law_creates_derivation (Γ : Set M) (plan : M → P) (inst : M → X) (h : P → X) :
-    Cascade.Observation.Resolves (restrict Γ fun m => inst m = h (plan m)) plan inst :=
-  fun m hm m' hm' e => by rw [hm.2, hm'.2, e]
-
-end Kinds
 
 end Cascade.Reference.Kinds.ReadingFrames

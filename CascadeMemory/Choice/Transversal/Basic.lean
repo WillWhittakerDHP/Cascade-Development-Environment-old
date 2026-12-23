@@ -195,7 +195,7 @@ theorem sufficient_iff_separates_pairs_of_small_obstructions [Finite X] (hI : Is
     (h0 : (∅ : Set X) ∈ I) (hS : ∀ S, IsObstruction I S → S.ncard ≤ 2) :
     Sufficient I t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y :=
-  sufficient_iff_separates_pairs hI (pairwiseWitnessed_iff.2 ⟨h0, hS⟩)
+  sufficient_iff_separates_pairs hI (Inquiry.Issues.ObstructionBreaking.pairwiseWitnessed_iff.2 ⟨h0, hS⟩)
 
 theorem sufficient_partIssue_iff {A : Type} [Nonempty A] (q : X → A) :
     Sufficient (partIssue q) t J Γ ↔

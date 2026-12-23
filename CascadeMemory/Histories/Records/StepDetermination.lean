@@ -7,9 +7,9 @@ open Cascade.Histories.Records.Examples.TypeNotMinimal (v Ψ)
 # When a step, or later withdrawals, can be answered from the joint record
 
 * A step.  `StepDet 𝒞` says that over the families in `𝒞` the joint record after the step, `D'`, is a function of the
-  one before, `D`.  Over all families this holds iff, whenever `h` can have the next reading `y'` and a set `S` of
-  histories of the same reading covers every finite part of the type of `h`, the members of `S` with next reading `y'`
-  already cover every such part (`det_iff_stepCover`).  It implies that the next readings depend only on the `Ψ`-type
+  one before, `D`.  Over all families this holds iff, whenever `h` can have the next reading `y'`, some finite part of
+  the type of `h` certifies it: every history of the same reading whose type contains this part can have the next
+  reading `y'` (`stepDet_iff_finiteCertificate`).  It implies that the next readings depend only on the `Ψ`-type
   and the reading (`exists_typeT_of_stepDet`).  Over the finite families it is monotonicity of the next readings in the
   type (`stepDet_finite_iff_monotone`).  When every type is finite the two classes agree (`stepDet_univ_iff_finite`).
   Dependence on type and reading alone is not enough (`Examples.TypeIndexedRefutation.typeT_not_enough`), and for
@@ -135,78 +135,53 @@ theorem stepDet_finite_iff_monotone :
     funext y'
     exact Set.Subset.antisymm (half H H' hH' hD y') (half H' H hH hD.symm y')
 
-theorem det_iff_stepCover :
+theorem stepDet_iff_finiteCertificate :
     StepDet Set.univ fin σ v' w Ψ ↔
-      ∀ h y', (∃ z', σ (fin h) z' ∧ v' z' = y') → ∀ S : Set Hist,
-        (∀ s ∈ S, w (fin s) = w (fin h)) →
-        (∀ F : Finset (Set Hist), ↑F ⊆ typeOf Ψ h → ∃ s ∈ S, ↑F ⊆ typeOf Ψ s) →
-        ∀ F : Finset (Set Hist), ↑F ⊆ typeOf Ψ h →
-          ∃ s ∈ S, (∃ z', σ (fin s) z' ∧ v' z' = y') ∧ ↑F ⊆ typeOf Ψ s := by
+      ∀ h y', (∃ z', σ (fin h) z' ∧ v' z' = y') → ∃ G : Finset (Set Hist), ↑G ⊆ typeOf Ψ h ∧
+        ∀ s, w (fin s) = w (fin h) → ↑G ⊆ typeOf Ψ s → ∃ z', σ (fin s) z' ∧ v' z' = y' := by
   constructor
-  · intro hdet h y' hsucc S hS hcov F hF
-    have hD : D (w ∘ fin) Ψ S = D (w ∘ fin) Ψ (S ∪ {h}) := by
-      funext y
-      ext G
-      constructor
-      · rintro ⟨hG, s, hs, hv, hsat⟩
-        exact ⟨hG, s, Set.mem_union_left _ hs, hv, hsat⟩
-      · rintro ⟨hG, s, hs, hv, hsat⟩
-        rcases hs with hs | hs
-        · exact ⟨hG, s, hs, hv, hsat⟩
-        · rw [Set.mem_singleton_iff] at hs
-          subst hs
-          obtain ⟨s', hs', hsub⟩ := hcov G ((sat_iff_subset_typeOf Ψ hG s).mp hsat)
-          exact ⟨hG, s', hs', (hS s' hs').trans hv, (sat_iff_subset_typeOf Ψ hG s').mpr hsub⟩
-    have hD' := hdet _ trivial _ trivial hD
-    obtain ⟨z', h1, h2⟩ := hsucc
-    have hm : F ∈ D' fin σ v' Ψ (S ∪ {h}) y' :=
-      ⟨subset_of_subset_typeOf Ψ hF, h, Set.mem_union_right _ (Set.mem_singleton h), z', h1, h2,
-        (sat_iff_subset_typeOf Ψ (subset_of_subset_typeOf Ψ hF) h).mpr hF⟩
-    rw [← hD'] at hm
-    obtain ⟨hFΨ, s, hs, z'', h1', h2', hsat⟩ := hm
-    exact ⟨s, hs, ⟨z'', h1', h2'⟩, (sat_iff_subset_typeOf Ψ hFΨ s).mp hsat⟩
-  · intro hC
-    have aux : ∀ H H' : Set Hist, D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H' →
-        ∀ y' F, F ∈ D' fin σ v' Ψ H y' → F ∈ D' fin σ v' Ψ H' y' := by
-      rintro H H' hD y' F ⟨hFΨ, h, hh, z', h1, h2, hsat⟩
-      have hcov : ∀ G : Finset (Set Hist), ↑G ⊆ typeOf Ψ h →
-          ∃ s ∈ {s | s ∈ H' ∧ w (fin s) = w (fin h)}, ↑G ⊆ typeOf Ψ s := by
-        intro G hG
-        have hGΨ := subset_of_subset_typeOf Ψ hG
-        have hm : G ∈ D (w ∘ fin) Ψ H (w (fin h)) :=
-          ⟨hGΨ, h, hh, rfl, (sat_iff_subset_typeOf Ψ hGΨ h).mpr hG⟩
-        rw [hD] at hm
-        obtain ⟨-, s, hs, hv, hsat'⟩ := hm
-        exact ⟨s, ⟨hs, hv⟩, (sat_iff_subset_typeOf Ψ hGΨ s).mp hsat'⟩
-      obtain ⟨s, ⟨hs, -⟩, ⟨z'', h1', h2'⟩, hsub⟩ :=
-        hC h y' ⟨z', h1, h2⟩ {s | s ∈ H' ∧ w (fin s) = w (fin h)} (fun s hs => hs.2) hcov F
-          ((sat_iff_subset_typeOf Ψ hFΨ h).mp hsat)
-      exact ⟨hFΨ, s, hs, z'', h1', h2', (sat_iff_subset_typeOf Ψ hFΨ s).mpr hsub⟩
-    intro H _ H' _ hD
-    funext y'
-    ext F
-    exact ⟨aux H H' hD y' F, aux H' H hD.symm y' F⟩
+  · intro hdet h y' ⟨z', h1, h2⟩
+    by_contra! hn
+    let S := {s | w (fin s) = w (fin h) ∧ ¬ ∃ z', σ (fin s) z' ∧ v' z' = y'}
+    have hD : D (w ∘ fin) Ψ (insert h S) = D (w ∘ fin) Ψ S := by
+      ext y F
+      refine ⟨?_, fun ⟨hF, s, hs, e⟩ => ⟨hF, s, .inr hs, e⟩⟩
+      rintro ⟨hF, s, rfl | hs, rfl, hsat⟩
+      · obtain ⟨s', e, hs', hno⟩ := hn F ((sat_iff_subset_typeOf Ψ hF _).1 hsat)
+        exact ⟨hF, s', ⟨e, by simpa using hno⟩, e, (sat_iff_subset_typeOf Ψ hF _).2 hs'⟩
+      · exact ⟨hF, s, hs, rfl, hsat⟩
+    have hm : (∅ : Finset (Set Hist)) ∈ D' fin σ v' Ψ (insert h S) y' := ⟨by simp, h, .inl rfl, z', h1, h2, by simp⟩
+    rw [hdet _ trivial _ trivial hD] at hm
+    obtain ⟨-, s, hs, z, h1, h2, -⟩ := hm
+    exact hs.2 ⟨z, h1, h2⟩
+  · intro hc
+    have aux (H H' : Set Hist) (hD : D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H') y' :
+        D' fin σ v' Ψ H y' ⊆ D' fin σ v' Ψ H' y' := by
+      rintro F ⟨hF, h, hh, z', h1, h2, hsat⟩
+      obtain ⟨G, hG, force⟩ := hc h y' ⟨z', h1, h2⟩
+      have hG' := subset_of_subset_typeOf Ψ hG
+      have hm : F ∪ G ∈ D (w ∘ fin) Ψ H (w (fin h)) := ⟨by simp [hF, hG'], h, hh, rfl, fun ψ hψ =>
+        (Finset.mem_union.1 hψ).elim (hsat ψ) fun hψ => (hG hψ).2⟩
+      rw [hD] at hm
+      obtain ⟨-, s, hs, e, hs'⟩ := hm
+      obtain ⟨z, k1, k2⟩ := force s e
+        ((sat_iff_subset_typeOf Ψ hG' s).1 fun ψ hψ => hs' ψ (Finset.mem_union_right _ hψ))
+      exact ⟨hF, s, hs, z, k1, k2, fun ψ hψ => hs' ψ (Finset.mem_union_left _ hψ)⟩
+    exact fun H _ H' _ hD => funext fun y' => (aux H H' hD y').antisymm (aux H' H hD.symm y')
 
 theorem exists_typeT_of_stepDet (hC : StepDet Set.univ fin σ v' w Ψ) :
     ∃ T : Set (Set Hist) → Y → Y' → Prop, ∀ h y',
       (∃ z', σ (fin h) z' ∧ v' z' = y') ↔ T (typeOf Ψ h) (w (fin h)) y' := by
-  rw [det_iff_stepCover] at hC
   refine ⟨fun t y y' => ∃ h, typeOf Ψ h = t ∧ w (fin h) = y ∧ ∃ z', σ (fin h) z' ∧ v' z' = y',
-    fun h y' => ⟨fun hs => ⟨h, rfl, rfl, hs⟩, ?_⟩⟩
-  rintro ⟨h₂, ht, hw, hs⟩
-  obtain ⟨s, hs', hsucc, -⟩ := hC h₂ y' hs {h} (fun s hs => by rw [Set.mem_singleton_iff.mp hs, hw])
-    (fun F hF => ⟨h, Set.mem_singleton h, ht ▸ hF⟩) ∅ (by simp)
-  rw [Set.mem_singleton_iff.mp hs'] at hsucc
-  exact hsucc
+    fun h y' => ⟨fun hs => ⟨h, rfl, rfl, hs⟩, fun ⟨h₂, ht, hw, hs⟩ => ?_⟩⟩
+  obtain ⟨G, hG, force⟩ := (stepDet_iff_finiteCertificate fin σ v' w Ψ).1 hC h₂ y' hs
+  exact force h hw.symm (ht ▸ hG)
 
 theorem stepDet_univ_iff_finite (hfin : ∀ h, (typeOf Ψ h).Finite) :
     StepDet Set.univ fin σ v' w Ψ ↔ StepDet {H | H.Finite} fin σ v' w Ψ := by
-  refine ⟨StepDet.mono (Set.subset_univ _), fun hM => (det_iff_stepCover fin σ v' w Ψ).2 ?_⟩
-  have hM' := (stepDet_finite_iff_monotone fin σ v' w Ψ).1 hM
-  intro h y' hsucc S hS hcov F hF
-  obtain ⟨s, hs, hsub⟩ := hcov (hfin h).toFinset (by rw [Set.Finite.coe_toFinset])
-  rw [Set.Finite.coe_toFinset] at hsub
-  exact ⟨s, hs, hM' h s y' (hS s hs).symm hsub hsucc, hF.trans hsub⟩
+  refine ⟨StepDet.mono (Set.subset_univ _), fun hM => (stepDet_iff_finiteCertificate fin σ v' w Ψ).2 fun h y' hs =>
+    ⟨(hfin h).toFinset, by simp, fun s e hsub => ?_⟩⟩
+  exact (stepDet_finite_iff_monotone fin σ v' w Ψ).1 hM h s y' e.symm (by simpa using hsub) hs
 
 end StepExact
 

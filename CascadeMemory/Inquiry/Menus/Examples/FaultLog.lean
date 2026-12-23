@@ -16,10 +16,9 @@ answerable question `q ∈ S` such that `g` is determined by the observation
 (first verdict: none vs fault, answer to "Was it q?").
 
 Both readers settle exactly the targets that take at most two values on the faults (`orig_settles_iff`,
-`repl_settles_iff`), every Boolean target among them.  The replacement offers every menu of at most two questions and
-not the menu of three (`repl_offers_two`, `repl_not_offers_three`), so it does not preserve the menus of the original,
-even the finite ones (`not_preserves_orig_repl`); the original preserves those of the replacement
-(`preserves_repl_orig`).
+`repl_settles_iff`), every Boolean target among them (`bool_atMostTwo`).  The replacement offers every menu of at most
+two questions and not the menu of three (`repl_offers_two`, `repl_not_offers_three`), so it does not preserve the menus
+of the original, even the finite ones (`not_preserves_orig_repl`); the original offers every menu (`orig_offers_all`).
 -/
 
 namespace Cascade.Inquiry.Menus.Examples.FaultLog
@@ -103,23 +102,11 @@ theorem repl_settles_iff {α : Type*} (g : State → α) :
     refine ⟨if q = .A then .B else .A, q, ?_, h⟩
     cases q <;> simp [replS]
 
-theorem both_settle {α : Type*} (g : State → α) (hg : AtMostTwoOnFaults g) :
-    Settles (origS ()) g ∧ ∃ r, Settles (replS r) g :=
-  ⟨(orig_settles_iff g).2 hg, (repl_settles_iff g).2 hg⟩
-
 theorem bool_atMostTwo (f : State → Bool) : AtMostTwoOnFaults f := by
   unfold AtMostTwoOnFaults
   cases f (some .A) <;> cases f (some .B) <;> cases f (some .C) <;> simp
 
-theorem both_settle_bool (f : State → Bool) :
-    Settles (origS ()) f ∧ ∃ r, Settles (replS r) f :=
-  both_settle f (bool_atMostTwo f)
-
 theorem card_fault : Fintype.card Fault = 3 := rfl
-
-theorem card_bool_targets : Fintype.card (State → Bool) = 16 := by
-  rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_option, card_fault]
-  rfl
 
 /-! ### Menus -/
 
@@ -146,8 +133,5 @@ theorem not_preserves_orig_repl :
     ¬ Preserves Set.univ origS replS ∧ ¬ Preserves {M | M.Finite} origS replS := by
   refine ⟨fun h => repl_not_offers_three (h _ trivial (orig_offers_all _)),
     fun h => repl_not_offers_three (h _ Set.finite_univ (orig_offers_all _))⟩
-
-theorem preserves_repl_orig : Preserves Set.univ replS origS :=
-  fun M _ _ => orig_offers_all M
 
 end Cascade.Inquiry.Menus.Examples.FaultLog

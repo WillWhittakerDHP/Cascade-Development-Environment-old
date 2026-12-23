@@ -106,9 +106,6 @@ theorem conjuncts_independent :
   ⟨⟨isIssue_Pms, Pms_pairwiseWitnessed, Pms_pairRel_not_transitive⟩,
    ⟨isIssue_Tri, Tri_not_pairwiseWitnessed, Tri_pairRel_transitive⟩⟩
 
-theorem Tri_not_partition : ¬ ∃ f : Fin 3 → Set (Fin 3), mentionSome Tri = partIssue f :=
-  fun h => Tri_not_pairwiseWitnessed ((partition_iff_pairwise_transitive _ isIssue_Tri).1 h).1
-
 /-! ### Relation to `OverlapUnionClosed` -/
 
 theorem overlapUnionClosed_transitive {I : Issue W} (hI : IsIssue I) (hc : OverlapUnionClosed I) :
@@ -125,15 +122,6 @@ theorem partition_iff_pairwise_overlapClosed (I : Issue W) (hI : IsIssue I) :
     exact ⟨partIssue_pairwiseWitnessed f, partIssue_overlapUnionClosed f⟩
   · rintro ⟨hpw, hc⟩
     exact (partition_iff_pairwise_transitive I hI).2 ⟨hpw, overlapUnionClosed_transitive hI hc⟩
-
-theorem overlapUnionClosed_pairwise_transitive [Finite W] {I : Issue W} (hI : IsIssue I)
-    (hc : OverlapUnionClosed I) : PairwiseWitnessed I ∧ PairTransitive I :=
-  (partition_iff_pairwise_transitive I hI).1 ((partition_iff_overlapClosed I hI).2 hc)
-
-theorem pairwise_transitive_overlapUnionClosed {I : Issue W} (hI : IsIssue I)
-    (h : PairwiseWitnessed I ∧ PairTransitive I) : OverlapUnionClosed I := by
-  obtain ⟨f, rfl⟩ := (partition_iff_pairwise_transitive I hI).2 h
-  exact partIssue_overlapUnionClosed f
 
 theorem finIssue_overlapUnionClosed : OverlapUnionClosed finIssue :=
   fun _ _ hs ht _ => Set.Finite.union hs ht
@@ -258,11 +246,6 @@ theorem finPairwiseWitnessed_of_gilmore {M A : Type} [Nonempty A] (R : M → A �
 theorem pairwiseWitnessed_mentionSome_iff_gilmore [Finite M] [Nonempty A] (R : M → A → Prop) :
     PairwiseWitnessed (mentionSome R) ↔ Gilmore R :=
   ⟨gilmore_of_pairwiseWitnessed R, fun hg Γ => finPairwiseWitnessed_of_gilmore R hg Γ (Set.toFinite Γ)⟩
-
-theorem Pms_gilmore : Gilmore Pms := gilmore_of_pairwiseWitnessed Pms Pms_pairwiseWitnessed
-
-theorem Tri_not_gilmore : ¬ Gilmore Tri :=
-  fun h => Tri_not_pairwiseWitnessed ((pairwiseWitnessed_mentionSome_iff_gilmore Tri).2 h)
 
 /-- `m` accepts every response larger than `m`. -/
 def ltRel (m a : ℕ) : Prop := m < a

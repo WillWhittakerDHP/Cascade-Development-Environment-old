@@ -8,12 +8,12 @@ A run of a deterministic system (`DLTS`, in `DeterministicComposition.lean`) is 
 `present S u` for a part `S` with word `u`, `present T v` for `T` with `v`, with values in `Option`, since a step may
 be undefined.  `JointReturns` and `CompReturns`, which ask that the state that returns be defined, then become returns
 of state sequences (`jointReturns_iff`, `compReturns_iff`), and blocks decide whether some joint word has a joint return
-(`exists_jointReturns_iff_blocks`).  `Examples.DesignatedReturn` applies this to the systems of
-`DeterministicComposition.lean`.
+(`exists_jointReturns_iff_blocks`).
 
 These equivalences assume that each part executes its whole run (`(S.exec S.init u).isSome`), so that the state is
 defined after every prefix.  For one joint word this is needed (`Examples.DeadComponent.jointReturns_iff_needs_full_run`
-in `PartialRuns.lean`).  `PartialRunBlocks.lean` has the block condition for runs that may stop.
+in `PartialRuns.lean`).  `exists_jointReturns_iff_blocks_of_partial`, there, is the block condition for runs that may
+stop.
 -/
 
 set_option autoImplicit false
@@ -112,28 +112,5 @@ theorem exists_jointReturns_iff_blocks (A B : L → Bool) (S : DLTS σ L) (T : D
   rw [exists_jointReturns_iff A B S T hS hT]
   exact joint_return_iff_blocks (P A) (P B) hu hv
     (by rw [shared_eq_proj_right _ _ hu, shared_eq_proj_left _ _ hv, hj]) _ _
-
-namespace Examples.DesignatedReturn
-
-open DeterministicComposition (AS BShared Lab Sc Tc uS vT)
-
-theorem shared_no_joint_return_by_blocks :
-    (proj (P BShared) uS).length = 2 ∧ CompReturns Sc uS ∧ CompReturns (Tc .s) (vT .s) ∧
-    ¬ ∃ w, JointWord AS BShared uS (vT .s) w ∧ JointReturns AS BShared Sc (Tc .s) w := by
-  refine ⟨by decide, ⟨0, 3, by decide, by decide, rfl, rfl⟩,
-    ⟨0, 2, by decide, by decide, rfl, rfl⟩, ?_⟩
-  rw [exists_jointReturns_iff_blocks AS BShared Sc (Tc .s) (by decide) (by decide) (by decide)
-    (by decide) (by decide)]
-  rintro (⟨a₁, a₂, h, h2, e, eb⟩ | ⟨a₁, a₂, h, h2, e, eb⟩ |
-      ⟨a₁, a₂, b₁, b₂, ha, ha2, hb, hb2, eA, eB, e₁, e₂⟩)
-  · simp only [uS, List.length_cons, List.length_nil] at h2
-    interval_cases a₂ <;> interval_cases a₁ <;> revert e eb <;> decide
-  · simp only [vT, List.length_cons, List.length_nil] at h2
-    interval_cases a₂ <;> interval_cases a₁ <;> revert e eb <;> decide
-  · simp only [uS, vT, List.length_cons, List.length_nil] at ha2 hb2
-    interval_cases a₂ <;> interval_cases a₁ <;> interval_cases b₂ <;> interval_cases b₁ <;>
-      revert eA eB e₁ e₂ <;> decide
-
-end Examples.DesignatedReturn
 
 end Cascade.Histories.JointReturns.DeterministicRuns

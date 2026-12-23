@@ -183,7 +183,7 @@ end
 
 open PossibleRecords.Examples.FourRecords in
 theorem jd_not_glue : JD (orders (Fin 4)) (window Watches) ∧ ¬ Glue (orders (Fin 4)) (window Watches) := by
-  refine ⟨pairs_suffice_iff_jd.1 pairwise_suffices, fun h => ?_⟩
+  refine ⟨pairs_suffice_iff_jd.1 (PossibleRecords.Examples.pairwise_suffices_missing_one le_rfl), fun h => ?_⟩
   obtain ⟨hw, hp, hno⟩ := middle_pairwise_no_history
   obtain ⟨w, -, h⟩ := possiblePairsSuffice_iff_glue.2 h _ hw hp 0 [1, 2, 3] (by simp [middle])
   exact hno ⟨w, h⟩

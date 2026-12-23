@@ -1,4 +1,4 @@
-import CascadeMemory.Observation.Calibration.Limits
+import CascadeMemory.Observation.Calibration.Sufficiency
 
 /-!
 # Calibrations compared by loss
@@ -10,9 +10,11 @@ import CascadeMemory.Observation.Calibration.Limits
   average from `P` is at most that from `P'` (`garbles_iff_forall_loss`, Blackwell's theorem); weights on the modes are
   part of the loss.
 * In the three-mode example, whatever strategy is chosen from the outcome of a common garbling of `P1` and `P2`, its
-  probabilities of winning in mode `0` and in mode `2` add to at most `1` (`no_weakest_garbling`).  For
-  `δ < 1/2`, no calibration is weakest in the garbling order among those from which some strategy fails with probability
-  at most `δ` in every mode (`no_weakest_of_failure_le`).
+  probabilities of winning in mode `0` and in mode `2` add to at most `1` (`no_weakest_garbling`).  Take a
+  condition on the probabilities of failure in the three modes that holds when all are `0`, and under which those in
+  modes `0` and `2` add to less than `1`.  No calibration is weakest in the garbling order among those from which some
+  strategy meets it (`no_weakest_of_failure`), for instance failure with probability at most `δ < 1/2` in every mode
+  (`no_weakest_of_failure_le`).
 * Two noisy calibrations need not have a strongest common garbling (`garbling_not_lattice`).
 -/
 
@@ -31,7 +33,7 @@ theorem refines_iff_forall_minimax_le {M : Type u} {O : Type v} {O' : Type w} {L
   · rintro ⟨g, hg⟩ S l
     exact le_iInf fun σ => iInf_le_of_le (σ ∘ g) <| iSup_le fun m => iSup₂_le fun o ho =>
       le_iSup_of_le m <| le_iSup₂_of_le (g o) (hg m o ho) le_rfl
-  · refine fun h => (Limits.refines_iff_forall_sufficient_modeUniv R R').2 fun S wins ⟨σ', h'⟩ => ?_
+  · refine fun h => (refines_iff_forall_sufficient_modeUniv R R').2 fun S wins ⟨σ', h'⟩ => ?_
     by_contra hn
     have hle := h S fun s m => if wins s m then ⊥ else ⊤
     refine bot_ne_top (α := L) (le_bot_iff.1 ((le_iInf fun σ => ?_).trans (hle.trans (iInf_le_of_le σ' ?_)))).symm
@@ -107,34 +109,36 @@ theorem no_weakest_garbling {O : Type*} {W : Fin 3 → PMF O} {G₁ G₂ : Bool 
     simp [h0, h2]
   · simpa [h0] using Set.indicator_le_self _ _ _
 
+theorem no_weakest_of_failure {Φ : (Fin 3 → ENNReal) → Prop} (h0 : Φ fun _ => 0) (hΦ : ∀ a, Φ a → a 0 + a 2 < 1) :
+    ¬ ∃ (O : Type) (W : Fin 3 → PMF O),
+      (∃ σ : O → Strat, Φ fun m => (W m).toOuterMeasure {o | ¬ wins3 (σ o) m}) ∧
+      ∀ (O' : Type) (W' : Fin 3 → PMF O'),
+        (∃ σ : O' → Strat, Φ fun m => (W' m).toOuterMeasure {o | ¬ wins3 (σ o) m}) →
+          ∃ G : O' → PMF O, ∀ m, W m = (W' m).bind G := by
+  rintro ⟨O, W, ⟨σ, hσ⟩, h⟩
+  have key : ∀ f : Fin 3 → Bool, Sufficient wins3 (graph f) →
+      ∃ G : Bool → PMF O, ∀ m, W m = (PMF.pure (f m)).bind G := by
+    rintro f ⟨s, hs⟩
+    have hf (m) : (PMF.pure (f m)).toOuterMeasure {o | ¬ wins3 (s o) m} = 0 := by
+      rw [PMF.toOuterMeasure_apply_eq_zero_iff, PMF.support_pure, Set.disjoint_singleton_left]
+      exact fun hn => hn (hs m _ rfl)
+    exact h Bool (fun m => PMF.pure (f m)) ⟨s, by simp only [hf]; exact h0⟩
+  obtain ⟨G₁, h₁⟩ := key P1 P1_sufficient
+  obtain ⟨G₂, h₂⟩ := key P2 P2_sufficient
+  have e : W 0 = W 2 := ((h₁ 0).trans (h₁ 1).symm).trans ((h₂ 1).trans (h₂ 2).symm)
+  refine (hΦ _ hσ).not_ge ?_
+  rw [e, ← (PMF.toOuterMeasure_apply_eq_one_iff (W 2) Set.univ).2 (Set.subset_univ _)]
+  exact (MeasureTheory.measure_mono (μ := (W 2).toOuterMeasure)
+    fun o _ => not_and_or.1 (no_joint_0_2 (σ o))).trans (MeasureTheory.measure_union_le _ _)
+
 theorem no_weakest_of_failure_le {δ : ENNReal} (hδ : δ < 1 / 2) :
     ¬ ∃ (O : Type) (W : Fin 3 → PMF O),
       (∃ σ : O → Strat, ∀ m, (W m).toOuterMeasure {o | ¬ wins3 (σ o) m} ≤ δ) ∧
       ∀ (O' : Type) (W' : Fin 3 → PMF O'),
         (∃ σ : O' → Strat, ∀ m, (W' m).toOuterMeasure {o | ¬ wins3 (σ o) m} ≤ δ) →
-          ∃ G : O' → PMF O, ∀ m, W m = (W' m).bind G := by
-  rintro ⟨O, W, ⟨σ, hσ⟩, h⟩
-  have key : ∀ (f : Fin 3 → Bool), Sufficient wins3 (graph f) →
-      ∃ G : Bool → PMF O, ∀ m, W m = (PMF.pure (f m)).bind G := by
-    rintro f ⟨s, hs⟩
-    refine h Bool (fun m => PMF.pure (f m)) ⟨s, fun m => ?_⟩
-    rw [(PMF.toOuterMeasure_apply_eq_zero_iff _ _).2]
-    · exact zero_le
-    · rw [PMF.support_pure, Set.disjoint_singleton_left]
-      exact fun hn => hn (hs m _ rfl)
-  obtain ⟨G₁, h₁⟩ := key P1 P1_sufficient
-  obtain ⟨G₂, h₂⟩ := key P2 P2_sufficient
-  have e : W 0 = W 2 := ((h₁ 0).trans (h₁ 1).symm).trans ((h₂ 1).trans (h₂ 2).symm)
-  have hu : (1 : ENNReal) ≤ δ + δ := by
-    calc (1 : ENNReal) = (W 2).toOuterMeasure Set.univ :=
-          ((PMF.toOuterMeasure_apply_eq_one_iff _ _).2 (Set.subset_univ _)).symm
-      _ ≤ (W 2).toOuterMeasure ({o | ¬ wins3 (σ o) 0} ∪ {o | ¬ wins3 (σ o) 2}) :=
-          (W 2).toOuterMeasure.mono fun o _ => not_and_or.1 (no_joint_0_2 (σ o))
-      _ ≤ _ := MeasureTheory.measure_union_le _ _
-      _ ≤ δ + δ := add_le_add (e ▸ hσ 0) (hσ 2)
-  have := ENNReal.add_lt_add hδ hδ
-  rw [ENNReal.add_halves] at this
-  exact absurd hu (not_le.2 this)
+          ∃ G : O' → PMF O, ∀ m, W m = (W' m).bind G :=
+  no_weakest_of_failure (Φ := fun a => ∀ m, a m ≤ δ) (fun _ => bot_le) fun a ha =>
+    (add_le_add (ha 0) (ha 2)).trans_lt (by have := ENNReal.add_lt_add hδ hδ; rwa [ENNReal.add_halves] at this)
 
 theorem garbling_not_lattice :
     ∃ (P : Matrix (Fin 4) (Fin 3) ℝ) (Q : Matrix (Fin 4) (Fin 4) ℝ) (A B : Matrix (Fin 4) (Fin 2) ℝ),
@@ -174,31 +178,5 @@ theorem certain_success_iff {M O S : Type*} {wins : S → M → Prop} (W : M →
     (∃ σ : O → S, ∀ m, (W m).toOuterMeasure {o | wins (σ o) m} = 1) ↔
       Sufficient wins fun m o => o ∈ (W m).support :=
   exists_congr fun _ => forall_congr' fun _ => PMF.toOuterMeasure_apply_eq_one_iff _ _
-
-theorem no_weakest_of_average_failure_le {δ : ENNReal} (hδ : δ < 1 / 2) :
-    ¬ ∃ (O : Type) (W : Fin 3 → PMF O),
-      (∃ σ : O → Strat, ((W 0).toOuterMeasure {o | ¬ wins3 (σ o) 0} +
-        (W 2).toOuterMeasure {o | ¬ wins3 (σ o) 2}) / 2 ≤ δ) ∧
-      ∀ (O' : Type) (W' : Fin 3 → PMF O'),
-        (∃ σ : O' → Strat, ((W' 0).toOuterMeasure {o | ¬ wins3 (σ o) 0} +
-          (W' 2).toOuterMeasure {o | ¬ wins3 (σ o) 2}) / 2 ≤ δ) →
-          ∃ G : O' → PMF O, ∀ m, W m = (W' m).bind G := by
-  rintro ⟨O, W, ⟨σ, hσ⟩, h⟩
-  have key : ∀ (f : Fin 3 → Bool), Sufficient wins3 (graph f) →
-      ∃ G : Bool → PMF O, ∀ m, W m = (PMF.pure (f m)).bind G := by
-    rintro f ⟨s, hs⟩
-    have h0 (m) : (PMF.pure (f m)).toOuterMeasure {o | ¬ wins3 (s o) m} = 0 := by
-      rw [PMF.toOuterMeasure_apply_eq_zero_iff, PMF.support_pure, Set.disjoint_singleton_left]
-      exact fun hn => hn (hs m _ rfl)
-    exact h Bool (fun m => PMF.pure (f m)) ⟨s, by simp [h0]⟩
-  obtain ⟨G₁, h₁⟩ := key P1 P1_sufficient
-  obtain ⟨G₂, h₂⟩ := key P2 P2_sufficient
-  have e : W 0 = W 2 := ((h₁ 0).trans (h₁ 1).symm).trans ((h₂ 1).trans (h₂ 2).symm)
-  have hu : (1 : ENNReal) ≤ (W 0).toOuterMeasure {o | ¬ wins3 (σ o) 0} +
-      (W 2).toOuterMeasure {o | ¬ wins3 (σ o) 2} := by
-    rw [e, ← (PMF.toOuterMeasure_apply_eq_one_iff (W 2) Set.univ).2 (Set.subset_univ _)]
-    exact (MeasureTheory.measure_mono (μ := (W 2).toOuterMeasure)
-      fun o _ => not_and_or.1 (no_joint_0_2 (σ o))).trans (MeasureTheory.measure_union_le _ _)
-  exact absurd ((ENNReal.div_le_div_right hu 2).trans hσ) (not_le.2 hδ)
 
 end Cascade.Observation.Calibration

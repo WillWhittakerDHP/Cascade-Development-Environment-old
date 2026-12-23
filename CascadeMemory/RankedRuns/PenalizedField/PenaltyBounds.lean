@@ -4,14 +4,11 @@ import CascadeMemory.RankedRuns.PenalizedField.JointMinMarginal
 /-!
 # How large a penalty must be
 
-What penalties bounded by `K` separate, for each `K`.  With finite penalties the exact record is `SameRecordUpTo K`
+What finite penalties at most `K` separate, for each `K`.  The exact record is `SameRecordUpTo K`
 (`field_fin_le_iff_sameRecordUpTo`).  It is decided by the penalties that are `0` at one value, at most `K` at another
 and `K` elsewhere (`field_fin_le_iff_twoValue`).  A bound one above the spread of least costs recovers `SameRecordFin`
 (`field_fin_spread_iff_sameRecordFin`); the spread itself need not (`finite_bound_must_exceed_cost`, whose tables have
-spreads `K` and `0`).  With `⊤` allowed the exact record is the feasible values, their argmin sets, and the points, cut
-off at `K`, at which the field under a pair penalty switches (`field_bounded_iff`).  The largest least-cost difference
-between values with different argmin sets then suffices (`field_bounded_iff_sameRecord_of_differing`), and need not be
-the least sufficient bound (`bound_must_reach_spread`).
+spreads `K` and `0`).
 -/
 
 set_option autoImplicit false
@@ -398,97 +395,5 @@ theorem field_fin_spread_iff_sameRecordFin (D : ℕ) (hc : SpreadLe D c) (hc' : 
   have : SameRecordFin d d' := sameRecordFin_of_localAgree fun b₁ b₂ =>
     ⟨D, hD b₁, hD b₂, hD' b₁, hD' b₂, fun ρ hρ => by rw [hd, hd', h ρ hρ]⟩
   exact (field_fin_eq_iff c c').1 fun ρ => by rw [← hd, ← hd', field_eq_of_sameRecordFin this]
-
-/-! ## Penalties at most `K` or `⊤` -/
-
-theorem field_bounded_iff (K : ℕ) (c c' : Q → B → ℕ∞) :
-    (∀ ρ : B → ℕ∞, Bounded K ρ → field c ρ = field c' ρ) ↔
-      (∀ b, Feas c b ↔ Feas c' b) ∧ (∀ b, Feas c b → S c b = S c' b) ∧
-        ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → ¬ S c b₁ ⊆ S c b₂ → ∀ t : ℤ, |t| ≤ K →
-          (((m c b₁).toNat : ℤ) - (m c b₂).toNat ≤ t ↔ ((m c' b₁).toNat : ℤ) - (m c' b₂).toNat ≤ t) := by
-  constructor
-  · intro H
-    have hpt := fun b => H (pt b) (bounded_pt K b)
-    have hF : ∀ b, Feas c b ↔ Feas c' b := fun b => by
-      have ne (d : Q → B → ℕ∞) : (field d (pt b)).Nonempty ↔ Feas d b := by
-        simpa [Set.Nonempty, mem_field_pt] using fun h : Feas d b => S_nonempty h
-      rw [← ne, ← ne, hpt b]
-    have hS : ∀ b, Feas c b → S c b = S c' b := fun b hb => by
-      ext q
-      simpa [mem_field_pt, hb, (hF b).1 hb] using Set.ext_iff.1 (hpt b) q
-    refine ⟨hF, hS, fun b₁ b₂ h₁ h₂ hne t ht => ?_⟩
-    obtain ⟨q, hq₁, hq₂⟩ := Set.not_subset.1 hne
-    have h12 : b₁ ≠ b₂ := fun h => hq₂ (h ▸ hq₁)
-    have := Set.ext_iff.1 (H (pr b₁ b₂ (-t).toNat t.toNat)
-      (bounded_pr _ _ (by grind) (by grind))) q
-    rw [mem_field_pr h12 (m_eq_toNat h₁) (m_eq_toNat h₂),
-      mem_field_pr h12 (m_eq_toNat ((hF _).1 h₁)) (m_eq_toNat ((hF _).1 h₂)), ← hS _ h₁, ← hS _ h₂] at this
-    simp only [hq₁, hq₂, true_and, false_and, or_false] at this
-    omega
-  · rintro ⟨hF, hS, h⟩ ρ hρ
-    have key : ∀ d d' : Q → B → ℕ∞, (∀ b, Feas d b ↔ Feas d' b) → (∀ b, Feas d b → S d b = S d' b) →
-        (∀ b₁ b₂, Feas d b₁ → Feas d b₂ → ¬ S d b₁ ⊆ S d b₂ → ∀ t : ℤ, |t| ≤ K →
-          (((m d b₁).toNat : ℤ) - (m d b₂).toNat ≤ t ↔ ((m d' b₁).toNat : ℤ) - (m d' b₂).toNat ≤ t)) →
-        field d ρ ⊆ field d' ρ := by
-      intro d d' hF hS h q hq
-      obtain ⟨b₁, ⟨hlt, hmin⟩, hq₁⟩ := mem_field_iff.1 hq
-      change m d b₁ + ρ b₁ < ⊤ at hlt
-      have hr₁ : ρ b₁ ≠ ⊤ := fun h => by simp [h] at hlt
-      have f₁ : Feas d b₁ := feas_iff.2 (lt_of_le_of_lt le_self_add hlt)
-      have htop : m d' b₁ + ρ b₁ < ⊤ := ENat.add_lt_top.2 ⟨feas_iff.1 ((hF _).1 f₁), hr₁.lt_top⟩
-      obtain ⟨b₂, hb₂⟩ := (RankedRuns.Field.best_nonempty_iff (m d' + ρ)).2 ⟨b₁, htop⟩
-      by_cases hq₂ : q ∈ S d' b₂
-      · exact mem_field_iff.2 ⟨b₂, hb₂, hq₂⟩
-      have f₂' : Feas d' b₂ := feas_of_mem_best hb₂
-      have f₂ := (hF _).2 f₂'
-      have hr₂ : ρ b₂ ≠ ⊤ := fun h => by have := hb₂.1; simp [RankedRuns.Field.Feasible, h] at this
-      have k₁ := (hρ b₁).resolve_left hr₁
-      have k₂ := (hρ b₂).resolve_left hr₂
-      obtain ⟨x, hx⟩ := ENat.ne_top_iff_exists.1 hr₁
-      obtain ⟨y, hy⟩ := ENat.ne_top_iff_exists.1 hr₂
-      have e := hmin b₂
-      change m d b₁ + ρ b₁ ≤ m d b₂ + ρ b₂ at e
-      rw [← hx] at k₁
-      rw [← hy] at k₂
-      rw [m_eq_toNat f₁, m_eq_toNat f₂, ← hx, ← hy] at e
-      norm_cast at e k₁ k₂
-      have := (h b₁ b₂ f₁ f₂ (fun hs => hq₂ (hS _ f₂ ▸ hs hq₁)) (y - x) (by grind)).1 (by omega)
-      refine mem_field_iff.2 ⟨b₁, ⟨htop, fun b => le_trans ?_ (hb₂.2 b)⟩, hS _ f₁ ▸ hq₁⟩
-      change m d' b₁ + ρ b₁ ≤ m d' b₂ + ρ b₂
-      rw [m_eq_toNat ((hF _).1 f₁), m_eq_toNat f₂', ← hx, ← hy]
-      norm_cast; omega
-    refine (key c c' hF hS h).antisymm (key c' c (fun b => (hF b).symm)
-      (fun b hb => (hS b ((hF b).2 hb)).symm) fun b₁ b₂ h₁ h₂ hne t ht =>
-        (h b₁ b₂ ((hF _).2 h₁) ((hF _).2 h₂) ?_ t ht).symm)
-    rwa [hS _ ((hF _).2 h₁), hS _ ((hF _).2 h₂)]
-
-theorem field_bounded_iff_sameRecord_of_differing (D : ℕ)
-    (hc : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → S c b₁ ≠ S c b₂ → (m c b₁).toNat ≤ (m c b₂).toNat + D)
-    (hc' : ∀ b₁ b₂, Feas c' b₁ → Feas c' b₂ → S c' b₁ ≠ S c' b₂ → (m c' b₁).toNat ≤ (m c' b₂).toNat + D) :
-    (∀ ρ : B → ℕ∞, Bounded D ρ → field c ρ = field c' ρ) ↔ SameRecord c c' := by
-  refine ⟨fun H => ?_, fun h ρ _ => field_eq_of_sameRecord h ρ⟩
-  obtain ⟨hF, hS, h⟩ := (field_bounded_iff D c c').1 H
-  have sub : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → ¬ S c b₁ ⊆ S c b₂ →
-      ((m c b₁).toNat : ℤ) - (m c' b₁).toNat = (m c b₂).toNat - (m c' b₂).toNat := by
-    intro b₁ b₂ f₁ f₂ hne
-    have hn : S c b₁ ≠ S c b₂ := fun e => hne e.subset
-    have hn' : S c' b₁ ≠ S c' b₂ := by rwa [← hS _ f₁, ← hS _ f₂]
-    have := hc _ _ f₁ f₂ hn; have := hc _ _ f₂ f₁ hn.symm
-    have := hc' _ _ ((hF _).1 f₁) ((hF _).1 f₂) hn'; have := hc' _ _ ((hF _).1 f₂) ((hF _).1 f₁) hn'.symm
-    have h1 := h b₁ b₂ f₁ f₂ hne ((m c b₁).toNat - (m c b₂).toNat) (by grind)
-    have h2 := h b₁ b₂ f₁ f₂ hne ((m c' b₁).toNat - (m c' b₂).toNat) (by grind)
-    omega
-  have pair : ∀ b₁ b₂, Feas c b₁ → Feas c b₂ → S c b₁ ≠ S c b₂ →
-      ((m c b₁).toNat : ℤ) - (m c' b₁).toNat = (m c b₂).toNat - (m c' b₂).toNat := by
-    intro b₁ b₂ f₁ f₂ hne
-    by_cases hs : S c b₁ ⊆ S c b₂
-    · exact (sub b₂ b₁ f₂ f₁ fun hs' => hne (hs.antisymm hs')).symm
-    · exact sub b₁ b₂ f₁ f₂ hs
-  refine ⟨hF, hS, fun ⟨b₁, b₂, f₁, f₂, hne⟩ => ⟨(m c b₁).toNat - (m c' b₁).toNat, fun b hb => ?_⟩⟩
-  by_cases hb₁ : S c b = S c b₁
-  · have := pair b b₂ hb f₂ (hb₁ ▸ hne); have := pair b₁ b₂ f₁ f₂ hne
-    omega
-  · have := pair b b₁ hb f₁ hb₁
-    omega
 
 end Cascade.RankedRuns.PenalizedField

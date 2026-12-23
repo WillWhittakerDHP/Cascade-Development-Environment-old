@@ -20,7 +20,9 @@ open Set Cascade.Observation Density
 
 theorem restates_sorted_gapPattern {α : Type} [LinearOrder α] [DenselyOrdered α] {n : ℕ} :
     Restates (GammaSorted α n) gapPattern fun c => Meets c.1 c.2 := by
-  refine ⟨resolves_sorted_gapPattern, fun c hc c' hc' he => funext₂ fun i j => propext (and_congr_right fun h => ?_)⟩
+  refine ⟨fun c hc c' hc' he => funext₂ fun i j => propext (?_ : Meets _ _ i j ↔ Meets _ _ i j),
+    fun c hc c' hc' he => funext₂ fun i j => propext (and_congr_right fun h => ?_)⟩
+  · rw [contact_iff_gapPattern c hc, contact_iff_gapPattern c' hc', he]
   rw [← Sorted.consecutive_meets_iff hc h, ← Sorted.consecutive_meets_iff hc' h]
   exact iff_of_eq (congrFun₂ he i j)
 

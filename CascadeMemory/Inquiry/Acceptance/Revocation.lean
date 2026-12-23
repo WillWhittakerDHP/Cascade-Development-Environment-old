@@ -8,19 +8,20 @@ import CascadeMemory.Inquiry.Acceptance.Tests
 * With a sufficient grant, revocation changes the pair set iff some open case is a breach
   (`revocation_changes_pairs_iff`), a weaker condition than "some reading establishes the breach", under which a pair
   disappears (`disappears_iff`).
+* The reading in `disappears_iff` must be attained: if no case has a reading, every case with it is a breach, and yet no
+  pair with it is there to disappear (`example_unreached_reading`).
 * Add a grant coordinate (`Bool`, `true` = grant in force).  Losing the evidence of whether the grant is in force is
   the growth `J ×ˢ {true} ⊆ J ×ˢ univ` with duty fixed, and its pair set is `P1 ∪ P0` (`pairs_lost_grant_eq`).  It
   equals the after-revocation set `P0` iff no pair disappears on revocation (`revocation_as_growth_iff`).
 * With two joints, one of them a breach, and one reading for both, revocation changes the pair set and yet no pair
   disappears (`example_revocation_visible_not_disappearing`).
 * Authority conditioned on compliance, rather than on noncompliance, and evaluated throughout force has two consistent
-  validity values when `¬ base` (`truth_teller`), where `no_fixed_point` has none.
+  validity values when `¬ base` (`truth_teller`), where the condition of `exists_fixed_point_iff` has none.
 * Authority conditioned on "correction owed", with the grant's own effect, is an instance of `comp` with `base := ¬ d`
   (`owed_conditioned_is_comp`).  So a grant that relieves the duty to correct defeats itself when its authority reads
   the duty it relieves (`relief_self_defeats`).
-* The identifying grant `G1` and the limit grant `G2` separate on the retained joint with no correction of any reading,
-  and agree on the new joint under a downward correction (`identification_limit_separate_without_correction`,
-  `identification_limit_agree_downward`).
+* With no correction of any reading, the limit grant `G2` covers the retained joint and the identifying grant `G1` does
+  not (`identification_limit_separate_without_correction`).
 -/
 
 namespace Cascade.Inquiry.Acceptance.Revocation
@@ -129,20 +130,13 @@ theorem owed_conditioned_is_comp (d v : Prop) : (v ↔ (d ∧ ¬ v)) ↔ (v ↔ 
   unfold comp
   by_cases hd : d <;> by_cases hv : v <;> simp [hd, hv]
 
-theorem relief_self_defeats (d v : Prop) (hd : d) : ¬ (v ↔ (d ∧ ¬ v)) := by
-  rw [owed_conditioned_is_comp]
-  exact no_fixed_point (¬ d) v (fun h => h hd)
+theorem relief_self_defeats (d v : Prop) (hd : d) : ¬ (v ↔ (d ∧ ¬ v)) :=
+  (validity_iff fun v => d ∧ ¬ v).2.1.2 (by simp [hd]) v
 
-/-! ## Identification vs limit: separation without correction; agreement under a downward one -/
-
-def widthDown : Joint → ℕ | retained => 3 | new => 2
+/-! ## Identification vs limit without correction -/
 
 theorem identification_limit_separate_without_correction :
     ¬ G1 new retained ∧ G2 widthReported retained := by
   refine ⟨by simp [G1], by simp [G2, widthReported]⟩
-
-theorem identification_limit_agree_downward :
-    G1 new new ∧ G2 widthReported new ∧ G2 widthDown new := by
-  refine ⟨rfl, ?_, ?_⟩ <;> simp [G2, widthReported, widthDown]
 
 end Cascade.Inquiry.Acceptance.Revocation

@@ -115,18 +115,6 @@ theorem symCl_antiExchange_iff :
     rcases two c with rfl | rfl <;> rcases two d with rfl | rfl
     exacts [absurd rfl hcd, rfl, Sym2.eq_swap, absurd rfl hcd]
 
-theorem no_map_symCl_of_cl_empty {F : Type*} {cl' : Set F → Set F} (h0 : cl' ∅ = ∅) [Nonempty V]
-    (φ : Sym2 V → F) (hφ : ∀ (S : Set (Sym2 V)) (e : Sym2 V), e ∈ symCl S ↔ φ e ∈ cl' (φ '' S)) : False := by
-  obtain ⟨a⟩ := ‹Nonempty V›
-  have := (hφ ∅ s(a, a)).1 (mk_mem_symCl.2 (.refl a))
-  rw [image_empty, h0] at this
-  exact this
-
-theorem no_map_symCl_reachR {W : Type*} {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) (hac : a ≠ c)
-    (φ : Sym2 V → W × W)
-    (hφ : ∀ (S : Set (Sym2 V)) (e : Sym2 V), e ∈ symCl S ↔ φ e ∈ ReachR.cl (φ '' S)) : False :=
-  ReachR.no_triangle _ _ _ (triangle_map φ hφ (symCl_triangle hab hbc hac))
-
 end Ident
 
 theorem Reach.strict_chain {a b c : V} (hab : a ≠ b) (hbc : b ≠ c) :

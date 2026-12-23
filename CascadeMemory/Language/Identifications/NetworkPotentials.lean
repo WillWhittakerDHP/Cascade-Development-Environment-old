@@ -3,14 +3,15 @@ import CascadeMemory.Language.Identifications.CoherentAssignment
 /-!
 # Potentials on a network
 
-Let every edge of a network carry an element `d e` of an abelian group.  These are the differences of values at the
-nodes iff translation by them has identity holonomy, that is, iff they sum to zero around every closed walk, an edge
-walked backwards counting negatively (`exists_potential_iff_holonomy`).  On a connected
-network one closed walk for each edge off a spanning tree suffices (`holonomy_iff_fundamental`, in `NetworkGauges`).
+Let every edge of a network carry an element `d e` of a group, commutative or not, written additively.  These are the
+differences `p (tgt e) - p (src e)` of values at the nodes iff left translation by them has identity holonomy
+(`exists_potential_iff_holonomy`); in an abelian group, iff they sum to zero around every closed walk, an edge walked
+backwards counting negatively.  On a connected network one closed walk for each edge off a spanning tree suffices
+(`holonomy_iff_fundamental`, in `NetworkGauges`).
 Loops and parallel edges are allowed, and the network need not be connected.  On simple graphs it is enough to test
 cycles (`Records.Determination.OverlapCycles.exists_potential_iff_cycles`).
 
-The differences determine the values up to one constant iff the network is connected
+The differences determine the values up to one constant, added on the right, iff the network is connected
 (`potential_unique_iff_connected`).
 -/
 
@@ -20,23 +21,23 @@ universe u w
 
 namespace Cascade.Language.Identifications.CoherentAssignment.Network
 
-variable {ι A : Type u} {Ed : Type w} {src tgt : Ed → ι} [AddCommGroup A]
+variable {ι A : Type u} {Ed : Type w} {src tgt : Ed → ι} [AddGroup A]
 
 theorem exists_potential_iff_holonomy (d : Ed → A) :
     (∃ p : ι → A, ∀ e, d e = p (tgt e) - p (src e)) ↔
-      ∀ i (c : Walk src tgt i i), c.transport (X := fun _ => A) (fun e => Equiv.addRight (d e)) = Equiv.refl A := by
+      ∀ i (c : Walk src tgt i i), c.transport (X := fun _ => A) (fun e => Equiv.addLeft (d e)) = Equiv.refl A := by
   constructor
   · rintro ⟨p, hp⟩ i c
     have : ∀ {i j} (c : Walk src tgt i j) (x : A),
-        c.transport (X := fun _ => A) (fun e => Equiv.addRight (d e)) x = x + (p j - p i) := by
+        c.transport (X := fun _ => A) (fun e => Equiv.addLeft (d e)) x = p j - p i + x := by
       intro i j c
       induction c with
       | nil => simp [Walk.transport]
-      | fwd e c ih => exact fun x => (ih _).trans (by simp only [Equiv.coe_addRight, hp]; abel)
-      | bwd e c ih => exact fun x => (ih _).trans (by simp only [Equiv.addRight_symm, Equiv.coe_addRight, hp]; abel)
+      | fwd e c ih => exact fun x => (ih _).trans (by simp [hp, ← add_assoc])
+      | bwd e c ih => exact fun x => (ih _).trans (by simp [hp, ← add_assoc])
     exact Equiv.ext fun x => by simp [this]
   · intro h
-    obtain ⟨I, f, hf⟩ := (exists_ident_iff_holonomy (X := fun _ : ι => A) fun e => Equiv.addRight (d e)).2 h
+    obtain ⟨I, f, hf⟩ := (exists_ident_iff_holonomy (X := fun _ : ι => A) fun e => Equiv.addLeft (d e)).2 h
     let s : Setoid ι := ⟨fun i j => Nonempty (Walk src tgt i j),
       fun i => ⟨.nil i⟩, fun ⟨a⟩ => ⟨a.reverse⟩, fun ⟨a⟩ ⟨b⟩ => ⟨a.append b⟩⟩
     -- the value at `i` is the element of `i` identified with `0` at the base node of its component
@@ -47,11 +48,11 @@ theorem exists_potential_iff_holonomy (d : Ed → A) :
     choose p hp using reach
     refine ⟨p, fun e => ?_⟩
     have hr : r (src e) = r (tgt e) := congrArg Quotient.out (Quotient.sound (s := s) ⟨.fwd e (.nil _)⟩)
-    have he : f ⟨tgt e, p (src e) + d e⟩ = f ⟨tgt e, p (tgt e)⟩ :=
+    have he : f ⟨tgt e, d e + p (src e)⟩ = f ⟨tgt e, p (tgt e)⟩ :=
       (hf.1 _ _ ⟨e, p (src e), rfl, rfl⟩).symm.trans (by rw [hp, hp, hr])
     by_contra hne
-    exact hf.2 ⟨tgt e, p (src e) + d e⟩ ⟨tgt e, p (tgt e)⟩ ⟨rfl, fun h' =>
-      hne (eq_sub_of_add_eq' (sigma_mk_injective h'))⟩ he
+    exact hf.2 ⟨tgt e, d e + p (src e)⟩ ⟨tgt e, p (tgt e)⟩ ⟨rfl, fun h' =>
+      hne (eq_sub_of_add_eq (sigma_mk_injective h'))⟩ he
 
 theorem potential_unique_iff_connected [Nontrivial A] :
     (∀ p q : ι → A, (∀ e, p (tgt e) - p (src e) = q (tgt e) - q (src e)) → ∃ a, ∀ i, p i = q i + a) ↔
@@ -71,14 +72,17 @@ theorem potential_unique_iff_connected [Nontrivial A] :
     rw [if_neg hj] at hj'
     exact ha (hi.trans hj'.symm)
   · intro hc p q h
-    have walk : ∀ {i j}, Walk src tgt i j → p i - q i = p j - q j := by
+    have step : ∀ e, -q (src e) + p (src e) = -q (tgt e) + p (tgt e) := fun e => by
+      rw [← sub_add_cancel (p (tgt e)) (p (src e)), h e]
+      simp [sub_eq_add_neg, add_assoc]
+    have walk : ∀ {i j}, Walk src tgt i j → -q i + p i = -q j + p j := by
       intro i j c
       induction c with
       | nil => rfl
-      | fwd e _ ih => exact (sub_eq_sub_iff_sub_eq_sub.1 (h e)).symm.trans ih
-      | bwd e _ ih => exact (sub_eq_sub_iff_sub_eq_sub.1 (h e)).trans ih
+      | fwd e _ ih => exact (step e).trans ih
+      | bwd e _ ih => exact (step e).symm.trans ih
     rcases isEmpty_or_nonempty ι with hι | ⟨⟨o⟩⟩
     · exact ⟨0, fun i => (hι.false i).elim⟩
-    · exact ⟨p o - q o, fun i => by rw [walk (hc o i).some]; abel⟩
+    · exact ⟨-q o + p o, fun i => by rw [← walk (hc i o).some]; simp⟩
 
 end Cascade.Language.Identifications.CoherentAssignment.Network

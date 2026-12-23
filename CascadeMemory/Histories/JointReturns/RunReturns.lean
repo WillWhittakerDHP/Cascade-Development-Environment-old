@@ -46,16 +46,13 @@ theorem run_return_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [Decidable
     · simpa [proj_append, List.take_append, List.drop_append, List.drop_of_length_le] using
         ⟨r₁.2, r₂.2, r₃.2⟩
   · rintro ⟨c₁, c₂, hle, hne, h₁, h₂, ⟨a, a₁, a₂, a₃⟩, b, b₁, b₂, b₃⟩
-    obtain ⟨w, hw, ⟨k, hk, kA, kB⟩, l, hl, lA, lB⟩ := realize_two_cuts A B hu hv
+    obtain ⟨w, hw, p, q⟩ := realize_two_cuts A B hu hv
       (by rwa [shared_eq_proj_right A B hu, shared_eq_proj_left A B hv]) h₁ h₂ hle
-    have len : ∀ {c : ℕ × ℕ} {i : ℕ}, IsCut u v c → proj A (w.take i) = u.take c.1 →
-        proj B (w.take i) = v.take c.2 → c = ((proj A (w.take i)).length, (proj B (w.take i)).length) :=
-      fun hc e e' => by rw [e, e', List.length_take_of_le hc.1, List.length_take_of_le hc.2]
-    have hkl : k < l := by
-      by_contra hlk
-      refine hne (le_antisymm hle ?_)
-      rw [len h₁.1 kA kB, len h₂.1 lA lB]
-      exact ⟨(proj_take_prefix A w (not_lt.1 hlk)).length_le, (proj_take_prefix B w (not_lt.1 hlk)).length_le⟩
+    obtain ⟨k, l, hkl, hl, rfl, rfl⟩ := exists_cutAt_lt A B h₁.1 h₂.1 (lt_of_le_of_ne hle hne) p q
+    have kA := proj_take_eq_A A B hw k
+    have kB := proj_take_eq_B A B hw k
+    have lA := proj_take_eq_A A B hw l
+    have lB := proj_take_eq_B A B hw l
     have e₁ : w.take k ++ (w.take l).drop k = w.take l := by
       conv_rhs => rw [← List.take_append_drop k (w.take l), List.take_take, min_eq_left hkl.le]
     have e₂ : w.take k ++ ((w.take l).drop k ++ w.drop l) = w := by

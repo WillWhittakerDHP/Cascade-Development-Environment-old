@@ -4,11 +4,10 @@ import CascadeMemory.RankedRuns.Field.Basic
 # Best explanations and best answers
 
 The best explanations are the minimisers of the ranking iff some explanation is feasible or there is none at all
-(`best_eq_minimisers_iff`). A settled question can leave every answer to a finer one open (`settled_coarse_open_fine`).
-The answers of the best explanations are those of greatest `maxMarginal` that some explanation attains
-(`mem_image_maximisers_iff`), and `maxMarginal` can be computed through a further question for any combination that
-distributes over suprema (`maxMarginal_op_comp`). Sums differ: the answer of the most probable explanation need not be
-the most probable answer (`most_probable_explanation_not_answer`).
+(`best_eq_minimisers_iff`). The answers of the best explanations are those of
+greatest `maxMarginal` that some explanation attains (`mem_image_maximisers_iff`), and `maxMarginal` can be computed
+through a further question for any combination that distributes over suprema (`maxMarginal_op_comp`). Sums differ: the
+answer of the most probable explanation need not be the most probable answer (`most_probable_explanation_not_answer`).
 -/
 
 set_option autoImplicit false
@@ -29,11 +28,6 @@ theorem best_eq_minimisers_iff {E : Type*} (κ : E → ℕ∞) :
   · rintro (⟨f, hf⟩ | _)
     · exact ext fun e => ⟨And.right, fun h => ⟨(h f).trans_lt hf, h⟩⟩
     · exact Subsingleton.elim _ _
-
-theorem settled_coarse_open_fine :
-    Settled (fun _ : Bool => 0) ((fun _ => ()) ∘ id) () ∧ field (fun _ : Bool => 0) id = univ := by
-  have h : Best (fun _ : Bool => 0) = univ := by ext; simp [Best, Feasible]
-  simp [Settled, field, h]
 
 section Marginals
 

@@ -35,35 +35,9 @@ variable {L : Type}
 section
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
-/-- The cut reached by the prefix `w.take k`. -/
-def cutAt (w : List L) (k : ℕ) : ℕ × ℕ :=
-  ((proj A (w.take k)).length, (proj B (w.take k)).length)
-
 /-- A cut passed through by every realizing joint word. -/
 def Unavoidable (u v : List L) (c : ℕ × ℕ) : Prop :=
   IsCut u v c ∧ ∀ w, Realizes A B w u v → PassesThrough A B w u v c
-
-theorem proj_take_eq_A {w u v : List L} (hw : Realizes A B w u v) (k : ℕ) :
-    proj A (w.take k) = u.take (cutAt A B w k).1 := by
-  have : proj A (w.take k) <+: u := by rw [← hw.2.1]; exact (List.take_prefix k w).filter _
-  exact List.prefix_iff_eq_take.1 this
-
-theorem proj_take_eq_B {w u v : List L} (hw : Realizes A B w u v) (k : ℕ) :
-    proj B (w.take k) = v.take (cutAt A B w k).2 := by
-  have : proj B (w.take k) <+: v := by rw [← hw.2.2]; exact (List.take_prefix k w).filter _
-  exact List.prefix_iff_eq_take.1 this
-
-theorem isCut_cutAt {w u v : List L} (hw : Realizes A B w u v) (k : ℕ) :
-    IsCut u v (cutAt A B w k) := by
-  constructor
-  · have := congrArg List.length (proj_take_eq_A A B hw k)
-    simp only [List.length_take] at this; unfold cutAt at this ⊢; omega
-  · have := congrArg List.length (proj_take_eq_B A B hw k)
-    simp only [List.length_take] at this; unfold cutAt at this ⊢; omega
-
-theorem passes_cutAt {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k ≤ w.length) :
-    PassesThrough A B w u v (cutAt A B w k) :=
-  ⟨k, hk, proj_take_eq_A A B hw k, proj_take_eq_B A B hw k⟩
 
 theorem cutAt_length {w u v : List L} (hw : Realizes A B w u v) :
     cutAt A B w w.length = (u.length, v.length) := by
@@ -91,7 +65,7 @@ theorem unavoidable_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
     obtain ⟨w', hw', hp⟩ := (realize_cut_iff A B hu hv hj hd.1).2 hd
     exact comparable_of_passes A B hcut hd.1 (hall w' hw') hp
   · exact fun ⟨hc, hcomp⟩ => ⟨hcut, fun _ hw => passes_of_comparable A B hw hc fun k hk =>
-      hcomp _ (consistent_of_passes A B (isCut_cutAt A B hw k) (passes_cutAt A B hw hk))⟩
+      hcomp _ (consistent_cutAt A B hw hk)⟩
 
 theorem unavoidable_comparable {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c d : ℕ × ℕ}
@@ -149,22 +123,10 @@ theorem jointState_of_passes (sA : ℕ → X) (sB : ℕ → Y) {w u v : List L} 
 
 theorem certainState_of_identified {W : Set (List L)} {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
     (h : IdentifiedIn A B W u v sA sB) : CertainStateIn A B W sA sB := by
-  obtain ⟨c₁, c₂, hlt, hc₁, hc₂, eA, eB, hall⟩ := h
+  obtain ⟨c₁, c₂, hlt, h₁, h₂, eA, eB, hall⟩ := h
   refine ⟨(sA c₁.1, sB c₁.2), fun w hw => ?_⟩
-  obtain ⟨⟨k₁, hk₁, a1, b1⟩, ⟨k₂, hk₂, a2, b2⟩⟩ := hall w hw
-  have s1 := jointState_of_passes A B sA sB hc₁ a1 b1
-  have s2 := jointState_of_passes A B sA sB hc₂ a2 b2
-  have hkne : k₁ ≠ k₂ := by
-    rintro rfl
-    apply hlt.ne
-    have x1 := congrArg List.length (a1.symm.trans a2)
-    have x2 := congrArg List.length (b1.symm.trans b2)
-    rw [List.length_take_of_le hc₁.1, List.length_take_of_le hc₂.1] at x1
-    rw [List.length_take_of_le hc₁.2, List.length_take_of_le hc₂.2] at x2
-    exact Prod.ext x1 x2
-  rcases lt_or_gt_of_ne hkne with hk | hk
-  · exact ⟨k₁, k₂, ⟨hk, hk₂, by rw [s1, s2, eA, eB]⟩, s1⟩
-  · exact ⟨k₂, k₁, ⟨hk, hk₁, by rw [s1, s2, eA, eB]⟩, by rw [s2, ← eA, ← eB]⟩
+  obtain ⟨k₁, k₂, h, hk, rfl, rfl⟩ := exists_cutAt_lt A B h₁ h₂ hlt (hall w hw).1 (hall w hw).2
+  exact ⟨k₁, k₂, ⟨h, hk, Prod.ext eA eB⟩, rfl⟩
 
 theorem certainReturn_of_certainState {W : Set (List L)} {sA : ℕ → X} {sB : ℕ → Y}
     (h : CertainStateIn A B W sA sB) : CertainIn A B W sA sB := by

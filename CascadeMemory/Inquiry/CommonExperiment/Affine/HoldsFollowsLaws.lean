@@ -5,10 +5,9 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.LinearLaws
 # Holds and Follows as linear laws
 
 Both laws are linear with a hidden setting, and their hidden subspaces together fill the space of readings
-(`hidden_sup`).  Delivering the setting late only reorders the coordinates of the records of any law
-(`toLate_bijOn`).  Late delivery defeats every single plan (`L_not_avoids`), but not two runs with the same setting
-(`late_two_runs`), nor a command drawn from an atomless distribution when the setting is fixed beforehand
-(`late_random_command`).
+(`hidden_sup`).  Late delivery of the setting defeats every single plan (`L_not_avoids`), but not two runs with
+the same setting (`late_two_runs`), nor a command drawn from an atomless distribution when the setting is fixed
+beforehand (`late_random_command`).
 -/
 
 set_option autoImplicit false
@@ -48,14 +47,6 @@ theorem hidden_sup : holds.hidden ⊔ follows.hidden = ⊤ := by
       _, Submodule.smul_mem _ (x 0 - x 1) (Submodule.mem_span_singleton_self _), ?_⟩
   ext j
   fin_cases j <;> simp
-
-theorem toLate_bijOn (A : Set (Hist ℝ 1)) :
-    Set.BijOn toLate A {s | s.1 = ((0, 0) : ℝ × ℝ) ∧ toEarly s ∈ A} := by
-  refine ⟨fun r hr => ⟨rfl, hr⟩, fun r _ s _ h => congrArg toEarly h, ?_⟩
-  rintro ⟨z, u, b, y⟩ ⟨hz, hA⟩
-  change z = (0, 0) at hz
-  subst hz
-  exact ⟨_, hA, rfl⟩
 
 theorem late_two_runs : AvoidsInRuns (Fin 2) {0, 1} fun (b : ℝ) r => L r ∧ r.2.2.1 = b := by
   refine ⟨![((), fun _ => ⟨0, by simp⟩), ((), fun _ => ⟨1, by simp⟩)], fun b => ?_⟩

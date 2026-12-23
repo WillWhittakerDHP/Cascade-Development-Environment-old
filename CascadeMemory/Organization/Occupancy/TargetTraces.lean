@@ -423,16 +423,16 @@ theorem run_cond_eq (w : List (Letter R K V)) (σ : Config R K V) (k : K) :
     (run w σ).cond k = (lastWrite w σ.occ k).getD (σ.cond k) :=
   run_cond_lastWriteAux w σ _ σ.cond (fun _ => rfl) k
 
+theorem lastWrite_eq_final_cond (w : List (Letter R K V)) (o o' : R → K) (c : K → V)
+    (h : lastWrite w o = lastWrite w o') : (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond := by
+  funext k; rw [run_cond_eq, run_cond_eq]; simp only [h]
+
 theorem final_cond_all_eq_iff [Nontrivial V] (w : List (Letter R K V)) (o o' : R → K) :
     (∀ c : K → V, (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond) ↔
       lastWrite w o = lastWrite w o' :=
   ⟨fun h => funext fun k => Replacement.option_eq_of_getD_eq fun v => by
       simpa only [run_cond_eq] using congrFun (h fun _ => v) k,
-    fun h c => funext fun k => by rw [run_cond_eq, run_cond_eq]; simp only [h]⟩
-
-theorem lastWrite_eq_final_cond (w : List (Letter R K V)) (o o' : R → K) (c : K → V)
-    (h : lastWrite w o = lastWrite w o') : (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond := by
-  funext k; rw [run_cond_eq, run_cond_eq]; simp only [h]
+    fun h c => lastWrite_eq_final_cond w o o' c h⟩
 
 theorem lastWrite_eq_of_targetTrace_eq (w : List (Letter R K V))
     (o o' : R → K) (h : ∀ r ∈ S w, o r = o' r) : lastWrite w o = lastWrite w o' := by
@@ -464,11 +464,6 @@ theorem roleOnly_targetTrace_iff (σ σ' : Config R K V) :
     have := h [role r (σ.cond (σ.occ r))] (by simp [Letter.isRole])
     simpa [targetTrace, Letter.target] using this
   · intro h w _; exact targetTrace_cond_indep w σ σ' h
-
-theorem iUnion_S_roleOnly [Nonempty V] (r : R) :
-    ∃ w : List (Letter R K V), (∀ a ∈ w, a.isRole = true) ∧ r ∈ S w := by
-  obtain ⟨v⟩ := ‹Nonempty V›
-  exact ⟨[role r v], by simp [Letter.isRole], by simp [S]⟩
 
 end Main
 
@@ -518,5 +513,19 @@ theorem future_needs_more :
   decide
 
 end Examples.Witnesses
+
+namespace Hypotheses
+
+theorem final_cond_all_eq_iff_needs_nontrivial :
+    (∀ c : Fin 2 → Unit,
+        (run [role () ()] (⟨fun _ => 0, c⟩ : Config Unit (Fin 2) Unit)).cond =
+        (run [role () ()] (⟨fun _ => 1, c⟩ : Config Unit (Fin 2) Unit)).cond) ∧
+      lastWrite ([role () ()] : List (Letter Unit (Fin 2) Unit)) (fun _ => 0) ≠
+        lastWrite [role () ()] (fun _ => 1) := by
+  refine ⟨fun c => funext fun _ => rfl, fun h => ?_⟩
+  have := congrFun h 1
+  simp [lastWrite, lastWriteAux] at this
+
+end Hypotheses
 
 end Cascade.Organization.Occupancy.TargetTraces

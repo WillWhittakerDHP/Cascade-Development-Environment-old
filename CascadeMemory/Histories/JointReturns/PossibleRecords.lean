@@ -904,10 +904,6 @@ def Watches (i x : Fin 4) : Prop := x ≠ i
 
 instance (i : Fin 4) : DecidablePred (Watches i) := fun x => inferInstanceAs (Decidable (x ≠ i))
 
-theorem pairwise_suffices (u : Fin 4 → List (Fin 4)) (hu : RecordsWithin Watches u)
-    (ha : PairwiseAgree Watches u) : HasCommonHistory Watches u Set.univ :=
-  pairwise_suffices_missing_one le_rfl u hu ha
-
 /-- Each kind occurs once, and each observer knows only which of the three kinds it watches came in the
 middle. -/
 def middle : Fin 4 → List (List (Fin 4)) :=

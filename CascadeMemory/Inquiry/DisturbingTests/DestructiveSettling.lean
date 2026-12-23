@@ -400,17 +400,11 @@ theorem card_targets : Fintype.card (X → Bool) = 256 := by
 
 /-! ## The witness `if a then b else c`
 
-A tree settles it and no fixed plan does. In terms of transcripts these are `destructive_adaptive_resolves` and
-`destructive_no_fixed_plan`. For every target the two formulations agree
+A tree settles it and no fixed plan does, in terms of transcripts `destructive_adaptive_resolves` and
+`destructive_no_fixed_plan`. For every target the formulations by transcripts and by cells agree
 (`AdaptivePlans.Triple.adSettle_iff`, `AdaptivePlans.Triple.fixSettle_iff`). -/
 
 def w (x : X) : Bool := if x.1 then x.2.1 else x.2.2
-
-theorem witness_adSettle : AdSettle w :=
-  ⟨.ask .A fun a => AdaptivePlans.preset [if a then .B else .C], by rw [Tree.settles_iff_ok]; decide⟩
-
-theorem witness_not_fixSettle : ¬ FixSettle w := by
-  rw [fixSettle_iff_slices]; decide
 
 /-! ## Late disclosure -/
 
@@ -601,20 +595,18 @@ theorem card_lateSettle (k : Nat) : (Finset.univ.filter (LateSettle (k + 1))).ca
 
 /-! ## What `B` loses, however late `a` is learned
 
-Once `B` is performed, nothing settles the witness on the originals with `a = false`, whether that is known before `B`,
-disclosed after it or read by `A` after it, though `C` would have settled it before. -/
+A restriction to the originals with a given `a` gives the same cell before a test as after it (`step_restrict`), and
+reading `a` by `A` after one test gives that cell too (`step_A_step`). Once `B` is performed, nothing settles the
+witness on the originals with `a = false` (`no_continuation_after_B_then_disclosed`), though `C` would have settled it
+before (`settleable_before_B`). -/
 
-theorem twins_B : Test.read .B (false, false, false) = Test.read .B (false, false, true) ∧
-    Test.eff .B (false, false, false) = Test.eff .B (false, false, true) := by decide
+theorem step_restrict (e : Test) (y a : Bool) (H : Cell) : step e y (restrict a H) = restrict a (step e y H) := by
+  simp only [step, restrict, List.filter_map, List.filter_filter]
+  congr 1
+  exact List.filter_congr fun _ _ => Bool.and_comm _ _
 
-theorem witness_differs_on_twins : w (false, false, false) ≠ w (false, false, true) := by decide
-
-theorem no_continuation_after_B (y : Bool) : ¬ AdSettleFrom (step .B y (restrict false H0)) w := by
-  have h1 : ((false, y, false), (false, y, false)) ∈ step .B y (restrict false H0) :=
-    mem_step (e := .B) (mem_restrict_iff.2 ⟨diag_mem_H0 _, rfl⟩)
-  have h2 : ((false, y, true), (false, y, false)) ∈ step .B y (restrict false H0) :=
-    mem_step (e := .B) (mem_restrict_iff.2 ⟨diag_mem_H0 _, rfl⟩)
-  exact not_adSettleFrom_of_twins h1 h2 (by simp [w])
+theorem step_A_step (e : Test) (y a : Bool) : step .A a (step e y H0) = restrict a (step e y H0) := by
+  cases e <;> cases y <;> cases a <;> decide
 
 theorem no_continuation_after_B_then_disclosed (y : Bool) :
     ¬ AdSettleFrom (restrict false (step .B y H0)) w := by
@@ -624,21 +616,8 @@ theorem no_continuation_after_B_then_disclosed (y : Bool) :
     mem_restrict_iff.2 ⟨mem_step (e := .B) (diag_mem_H0 _), rfl⟩
   exact not_adSettleFrom_of_twins h1 h2 (by simp [w])
 
-theorem no_continuation_after_B_then_A (y : Bool) :
-    ¬ AdSettleFrom (step .A false (step .B y H0)) w := by
-  have h1 : ((false, y, false), (false, y, false)) ∈ step .A false (step .B y H0) :=
-    mem_step (e := .A) (x := (false, y, false)) (mem_step (e := .B) (diag_mem_H0 (false, y, false)))
-  have h2 : ((false, y, true), (false, y, false)) ∈ step .A false (step .B y H0) :=
-    mem_step (e := .A) (x := (false, y, false)) (mem_step (e := .B) (diag_mem_H0 (false, y, true)))
-  exact not_adSettleFrom_of_twins h1 h2 (by simp [w])
-
 theorem settleable_before_B : AdSettleFrom (restrict false H0) w :=
   ⟨AdaptivePlans.preset [.C], by rw [Tree.settles_iff_ok]; decide⟩
-
-theorem b_settled_by_B (y : Bool) :
-    settles (step .B y H0) (fun x => x.2.1) = true ∧
-    settles (step .B y (restrict false H0)) (fun x => x.2.1) = true := by
-  cases y <;> decide
 
 theorem witness_W :
     InW false w .C ∧ ¬ InW false w .B ∧ InW true w .B ∧ ¬ InW true w .C := by

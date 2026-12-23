@@ -11,9 +11,9 @@ open Cascade.Agreement.Rejoining.MarginalHull (hull)
 /-!
 # Limits of the laws of the answer field, and errors from ignoring a coupling
 
-* The monotone, union, trace and locality laws, together with the empty and singleton laws, do not characterize the
-  field, even as laws of a functional `Φ Γ q` over all questions, where trace and locality can be stated
-  (`Φ_not_field`).
+* The union law, hence monotonicity, and the trace and locality laws, together with the empty and singleton laws, do not
+  characterize the field, even as laws of a functional `Φ Γ q` over all questions, where trace and locality can be
+  stated (`Φ_not_field`).
 * The empty law is needed in `finite_field_iff` (`empty_law_needed`).
 * Ignoring a coupling over a nonempty join can turn one answer into several (`coupling_false_underdetermined`).
 * Over an empty join it can also turn no answer into several (`coupling_empty_to_several`).
@@ -34,11 +34,6 @@ theorem Φ_union {M A : Type} (Γ Γ' : Set M) (q : M → A) :
     Φ (Γ ∪ Γ') q = Φ Γ q ∪ Φ Γ' q := by
   unfold Φ; rw [Set.image_union, InfiniteCounterexample.union_law]
 
-theorem Φ_mono {M A : Type} {Γ Γ' : Set M} (h : Γ ⊆ Γ') (q : M → A) : Φ Γ q ⊆ Φ Γ' q := by
-  have := Φ_union Γ Γ' q
-  rw [Set.union_eq_self_of_subset_left h] at this
-  rw [this]; exact Set.subset_union_left
-
 theorem Φ_trace {M M' A : Type} (Γ' : Set M') (τ : M' → M) (q : M → A) :
     Φ Γ' (q ∘ τ) = Φ (τ '' Γ') q := by
   unfold Φ; rw [Set.image_comp]
@@ -51,15 +46,8 @@ theorem Φ_empty {M A : Type} (q : M → A) : Φ (∅ : Set M) q = ∅ := by sim
 
 theorem Φ_singleton {M A : Type} (m : M) (q : M → A) : Φ {m} q = {q m} := by simp [Φ, InfiniteCounterexample.Φ]
 
-theorem Φ_not_field : ¬ ∀ (Γ : Set ℕ) (q : ℕ → ℕ), Φ Γ q = Field Γ q := by
-  intro h
-  have h1 := h (Set.Ioi 0) id
-  have hinf : ¬ (id '' Set.Ioi (0 : ℕ)).Finite := by
-    rw [Set.image_id]; exact Set.Ioi_infinite 0
-  have h0 : (0 : ℕ) ∈ Φ (Set.Ioi 0) id := by simp only [Φ, InfiniteCounterexample.Φ, hinf, if_false]; trivial
-  rw [h1, Field] at h0
-  obtain ⟨n, hn, rfl⟩ := h0
-  exact absurd hn (by simp)
+theorem Φ_not_field : ¬ ∀ (Γ : Set ℕ) (q : ℕ → ℕ), Φ Γ q = Field Γ q := fun h =>
+  InfiniteCounterexample.not_field ⟨id, fun S => by simpa [Φ] using h S id⟩
 
 /-! ## The empty law on a finite carrier -/
 

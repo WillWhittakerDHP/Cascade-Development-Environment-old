@@ -16,6 +16,9 @@ import Mathlib.Data.Finset.Card
   relation that preserves membership and is stable under restriction (`le_sameFuture`).  For an upward-closed `U` and
   complete stocks it is having the same grounds (`sameFuture_iff_grounds_eq`), and a stock is complete exactly when the
   grounds determine the futures of its parts (`minComplete_iff_grounds_determine_future`).
+* Two stocks, each with its own family, have the same grounds as soon as they agree after every restriction, whatever
+  the families (`grounds_eq_of_future_iff`).  For upward-closed families and complete stocks the converse holds
+  (`future_iff_grounds_eq`).
 -/
 
 namespace Cascade.Withdrawal
@@ -128,6 +131,32 @@ theorem sameFuture_iff_sdiff {U : Set (Set α)} {Γ Γ' : Set α} :
 theorem sameFuture_compl {U : Set (Set α)} {Γ Γ' : Set α} : SameFuture Uᶜ Γ Γ' ↔ SameFuture U Γ Γ' :=
   forall_congr' fun _ => not_iff_not
 
+theorem grounds_eq_of_future_iff {U₁ U₂ : Set (Set α)} {C₁ C₂ : Set α}
+    (h : ∀ E, C₁ ∩ E ∈ U₁ ↔ C₂ ∩ E ∈ U₂) : Grounds U₁ C₁ = Grounds U₂ C₂ := by
+  have key {U₁ U₂ : Set (Set α)} {C₁ C₂ : Set α} (h : ∀ E, C₁ ∩ E ∈ U₁ ↔ C₂ ∩ E ∈ U₂) :
+      Grounds U₁ C₁ ⊆ Grounds U₂ C₂ := by
+    rintro S ⟨hSC, hS, hmin⟩
+    have h₂ : C₂ ∩ S ∈ U₂ := (h S).1 (by rwa [Set.inter_eq_right.2 hSC])
+    have hS₂ : S ⊆ C₂ := by
+      by_contra hn
+      refine hmin (C₂ ∩ S) ⟨Set.inter_subset_right, fun k => hn (k.trans Set.inter_subset_left)⟩ ?_
+      rw [← Set.inter_eq_right.2 (Set.inter_subset_right.trans hSC : C₂ ∩ S ⊆ C₁), h]
+      rwa [← Set.inter_assoc, Set.inter_self]
+    refine ⟨hS₂, by rwa [← Set.inter_eq_right.2 hS₂], fun T hT hTU => hmin T hT ?_⟩
+    rw [← Set.inter_eq_right.2 (hT.subset.trans hSC), h]
+    rwa [Set.inter_eq_right.2 (hT.subset.trans hS₂)]
+  exact (key h).antisymm (key fun E => (h E).symm)
+
+theorem future_iff_grounds_eq {U₁ U₂ : Set (Set α)} {C₁ C₂ : Set α} (hU₁ : IsUpperSet U₁) (hU₂ : IsUpperSet U₂)
+    (h₁ : MinComplete U₁ C₁) (h₂ : MinComplete U₂ C₂) :
+    (∀ E, C₁ ∩ E ∈ U₁ ↔ C₂ ∩ E ∈ U₂) ↔ Grounds U₁ C₁ = Grounds U₂ C₂ := by
+  refine ⟨grounds_eq_of_future_iff, fun h E => ?_⟩
+  have key {U : Set (Set α)} {C : Set α} (hU : IsUpperSet U) (hc : MinComplete U C) :
+      C ∩ E ∈ U ↔ ∃ S ∈ Grounds U C, S ⊆ E := by
+    rw [mem_iff_ground_sub hU hc Set.inter_subset_left]
+    exact exists_congr fun S => and_congr_right fun hS => by simp [hS.1]
+  rw [key hU₁ h₁, key hU₂ h₂, h]
+
 theorem grounds_subset_of_future {U : Set (Set α)} {Γ Γ' : Set α}
     (h : ∀ E, Γ ∩ E ∈ U → Γ' ∩ E ∈ U) : Grounds U Γ ⊆ Grounds U Γ' := by
   rintro S ⟨hSΓ, hS⟩
@@ -138,7 +167,7 @@ theorem grounds_subset_of_future {U : Set (Set α)} {Γ Γ' : Set α}
 
 theorem SameFuture.grounds_eq {U : Set (Set α)} {Γ Γ' : Set α} (h : SameFuture U Γ Γ') :
     Grounds U Γ = Grounds U Γ' :=
-  Set.Subset.antisymm (grounds_subset_of_future fun E => (h E).1) (grounds_subset_of_future fun E => (h E).2)
+  grounds_eq_of_future_iff h
 
 theorem future_le_iff_grounds_subset {U : Set (Set α)} (hU : IsUpperSet U) {Γ Γ' : Set α}
     (hc : MinComplete U Γ) : (∀ E, Γ ∩ E ∈ U → Γ' ∩ E ∈ U) ↔ Grounds U Γ ⊆ Grounds U Γ' := by
@@ -148,8 +177,7 @@ theorem future_le_iff_grounds_subset {U : Set (Set α)} (hU : IsUpperSet U) {Γ 
 
 theorem sameFuture_iff_grounds_eq {U : Set (Set α)} (hU : IsUpperSet U) {Γ Γ' : Set α}
     (hc : MinComplete U Γ) (hc' : MinComplete U Γ') : SameFuture U Γ Γ' ↔ Grounds U Γ = Grounds U Γ' :=
-  ⟨SameFuture.grounds_eq, fun h E => ⟨(future_le_iff_grounds_subset hU hc).2 h.subset E,
-    (future_le_iff_grounds_subset hU hc').2 h.symm.subset E⟩⟩
+  future_iff_grounds_eq hU hU hc hc'
 
 theorem SameFuture.minComplete {U : Set (Set α)} {Γ Γ' : Set α} (h : SameFuture U Γ Γ')
     (hc : MinComplete U Γ) : MinComplete U Γ' := by

@@ -8,9 +8,13 @@ import CascadeMemory.Standin.HiddenRoutes.HiddenCount
   the known edges (`Standin.minSlots_sub`, `Standin.bot_mem`).
 * `RouteSlots n ℓ S T es V` says that `V` is the slot list of a walk of length `1..ℓ` in `es` from `S` to `T`
   (`ulinkQ_iff_routeSlots`).
-* `shared_capped_iff`: one capped completion answers yes to every question of a finite family iff the declared facts are
-  consistent and there are walks in the upper graph, one per question, whose slots together with the forced slots have
-  hidden count at most the cap.  For one question this is `capped_yes_iff`.
+* `exists_serving_open_iff`: `k ≥ 1` completions, each within its own cap, answer yes between them to finitely many
+  questions, each read through its own set of open edges, iff the declared facts are consistent and there are an
+  assignment of the questions to the completions and routes in the open part of the upper graph, one per question, such
+  that the forced slots and the routes assigned to each completion have hidden count at most its cap.  For `k = 0` and
+  no questions the left side holds whether or not the facts are consistent.
+* `shared_capped_iff` is the case of one completion with all edges open, `capped_yes_open_iff` and `capped_yes_iff` that
+  of one question.
 * `capped_yes_iff_leastCap`: with consistent facts and a route in the upper graph, yes is possible within a cap iff the
   cap is at least `leastCap`.
 * `capped_no_iff`: no is possible within a cap iff the facts are consistent, the known edges give no route, and the
@@ -172,13 +176,6 @@ theorem slotCompletion_mem (p : Standin n) (hok : p.loOK = true) {V : List (Fin 
   · intro f hf
     exact (List.mem_filter.mp hf).2
 
-theorem upper (p : Standin n) (hidden : Finset (Fin n)) (hok : p.loOK = true)
-    {ℓ : Nat} {S T V : List (Fin n)} (hV : RouteSlots n ℓ S T p.hiN V) :
-    slotCompletion p V ∈ p.Γ ∧ ULinkQ n ℓ S T (slotCompletion p V).2 ∧
-      hiddenCount hidden (slotCompletion p V).1 = hiddenCount hidden (p.minSlots ++ V) :=
-  ⟨slotCompletion_mem p hok (hV.on (hiN_on p)),
-    hV.lift fun u hu => List.mem_append_right _ hu, rfl⟩
-
 theorem route_extract (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c ∈ p.Γ)
     {ℓ : Nat} {S T : List (Fin n)} (hq : ULinkQ n ℓ S T c.2) :
     ∃ V, RouteSlots n ℓ S T c.2 V ∧ RouteSlots n ℓ S T p.hiN V ∧
@@ -191,14 +188,7 @@ theorem route_extract (p : Standin n) {c : List (Fin n) × List GEdge} (hc : c �
   · exact minSlots_sub hc u hu
   · exact hV.on hc.2.2.2.2.2 u hu
 
-theorem lower (p : Standin n) (hidden : Finset (Fin n)) {c : List (Fin n) × List GEdge}
-    (hc : c ∈ p.Γ) {ℓ : Nat} {S T : List (Fin n)} (hq : ULinkQ n ℓ S T c.2) :
-    ∃ V, RouteSlots n ℓ S T p.hiN V ∧
-      hiddenCount hidden (p.minSlots ++ V) ≤ hiddenCount hidden c.1 := by
-  obtain ⟨V, -, hV, hsub⟩ := route_extract p hc hq
-  exact ⟨V, hV, hiddenCount_mono hidden hsub⟩
-
-/-! ## Sharing one capped completion among several questions -/
+/-! ## Serving several questions within caps -/
 
 /-- A bounded route question: sources, targets and length bound. -/
 structure RouteQ (n : Nat) where
@@ -206,56 +196,70 @@ structure RouteQ (n : Nat) where
   T : List (Fin n)
   ℓ : Nat
 
-theorem shared_capped_iff (p : Standin n) (hidden : Finset (Fin n)) (cap : Nat) {m : Nat}
-    (Q : Fin m → RouteQ n) :
-    (∃ c ∈ capped p hidden cap, ∀ i, ULinkQ n (Q i).ℓ (Q i).S (Q i).T c.2) ↔
-      p.loOK = true ∧ ∃ W : Fin m → List (Fin n),
-        (∀ i, RouteSlots n (Q i).ℓ (Q i).S (Q i).T p.hiN (W i)) ∧
-        hiddenCount hidden (p.minSlots ++ (List.ofFn W).flatten) ≤ cap := by
+theorem exists_serving_open_iff {m k : ℕ} [NeZero k] (p : Standin n) (hidden : Finset (Fin n)) (cap : Fin k → ℕ)
+    (Q : Fin m → RouteQ n) (O : Fin m → GEdge → Bool) :
+    (∃ c : Fin k → List (Fin n) × List GEdge, (∀ j, c j ∈ capped p hidden (cap j)) ∧
+        ∀ i, ∃ j, ULinkQ n (Q i).ℓ (Q i).S (Q i).T ((c j).2.filter (O i))) ↔
+      p.loOK = true ∧ ∃ (f : Fin m → Fin k) (W : Fin m → List (Fin n)),
+        (∀ i, RouteSlots n (Q i).ℓ (Q i).S (Q i).T (p.hiN.filter (O i)) (W i)) ∧
+        ∀ j, hiddenCount hidden (p.minSlots ++ ((List.finRange m).filter (f · = j)).flatMap W) ≤ cap j := by
   constructor
-  · rintro ⟨c, ⟨hc, hcap⟩, hq⟩
-    have hok : p.loOK = «true» := ((edges_family p c.2).mp ⟨c.1, hc⟩).1
-    have hx : ∀ i, ∃ V, RouteSlots n (Q i).ℓ (Q i).S (Q i).T p.hiN V ∧
-        ∀ u ∈ p.minSlots ++ V, u ∈ c.1 := fun i => by
-      obtain ⟨V, -, hV, hs⟩ := route_extract p hc (hq i)
-      exact ⟨V, hV, hs⟩
-    choose W hW hs using hx
-    refine ⟨hok, W, hW, le_trans (hiddenCount_mono hidden ?_) hcap⟩
-    intro u hu
-    rcases List.mem_append.mp hu with hu | hu
-    · exact minSlots_sub hc u hu
-    · obtain ⟨l, hl, hul⟩ := List.mem_flatten.mp hu
-      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
-      exact hs i u (List.mem_append_right _ hul)
-  · rintro ⟨hok, W, hW, hcap⟩
-    have hWi : ∀ i, ∀ u ∈ W i, u ∈ (List.ofFn W).flatten := fun i u hu =>
-      List.mem_flatten.mpr ⟨W i, List.mem_ofFn.mpr ⟨i, rfl⟩, hu⟩
-    have hup : ∀ u ∈ (List.ofFn W).flatten, u ∈ p.upSlots := by
-      intro u hu
-      obtain ⟨l, hl, hul⟩ := List.mem_flatten.mp hu
-      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hl
-      exact (hW i).on (hiN_on p) u hul
-    refine ⟨slotCompletion p (List.ofFn W).flatten, ⟨slotCompletion_mem p hok hup, hcap⟩, ?_⟩
-    intro i
-    exact (hW i).lift fun u hu => List.mem_append_right _ (hWi i u hu)
+  · rintro ⟨c, hc, hq⟩
+    choose f hf using hq
+    choose W hW using fun i => ulinkQ_iff_routeSlots.1 (hf i)
+    have hE j := (edges_family p (c j).2).1 ⟨_, (hc j).1⟩
+    refine ⟨(hE 0).1, f, W, fun i => (hW i).mono fun e he => ?_, fun j => (hiddenCount_mono hidden ?_).trans (hc j).2⟩
+    · obtain ⟨h1, h2⟩ := List.mem_filter.1 he
+      exact List.mem_filter.2 ⟨(hE _).2.2 e h1, h2⟩
+    · intro u hu
+      rcases List.mem_append.1 hu with hu | hu
+      · exact minSlots_sub (hc j).1 u hu
+      · obtain ⟨i, hi, hu'⟩ := List.mem_flatMap.1 hu
+        obtain rfl : f i = j := by simpa using hi
+        exact (hW i).on (fun e he => (hc _).1.2.2.2.2.2 e (List.mem_filter.1 he).1) u hu'
+  · rintro ⟨hok, f, W, hW, hcap⟩
+    refine ⟨fun j => slotCompletion p (((List.finRange m).filter (f · = j)).flatMap W),
+      fun j => ⟨slotCompletion_mem p hok fun u hu => ?_, hcap j⟩, fun i => ⟨f i, ?_⟩⟩
+    · obtain ⟨i, -, hu⟩ := List.mem_flatMap.1 hu
+      exact (hW i).on (fun e he => hiN_on p e (List.mem_filter.1 he).1) u hu
+    · refine ulinkQ_mono (fun e he => ?_) ((hW i).lift
+        (P := p.minSlots ++ ((List.finRange m).filter (f · = f i)).flatMap W)
+        fun u hu => List.mem_append_right _ (List.mem_flatMap.2 ⟨i, by simp, hu⟩))
+      simp only [List.mem_filter] at he ⊢
+      exact ⟨⟨he.1.1, he.2⟩, he.1.2⟩
+
+theorem shared_capped_iff {m : ℕ} (p : Standin n) (hidden : Finset (Fin n)) (cap : ℕ) (Q : Fin m → RouteQ n) :
+    (∃ c ∈ capped p hidden cap, ∀ i, ULinkQ n (Q i).ℓ (Q i).S (Q i).T c.2) ↔
+      p.loOK = true ∧ ∃ W : Fin m → List (Fin n), (∀ i, RouteSlots n (Q i).ℓ (Q i).S (Q i).T p.hiN (W i)) ∧
+        hiddenCount hidden (p.minSlots ++ (List.ofFn W).flatten) ≤ cap := by
+  have h := exists_serving_open_iff p hidden (fun _ : Fin 1 => cap) Q fun _ _ => true
+  have e (W : Fin m → List (Fin n)) : (List.ofFn W).flatten = (List.finRange m).flatMap W := by
+    rw [List.ofFn_eq_map]; rfl
+  simpa [Fin.exists_fin_succ_pi, Unique.exists_iff, Subsingleton.elim _ (0 : Fin 1), e] using h
 
 /-! ## One question -/
+
+theorem capped_yes_open_iff (p : Standin n) (hidden : Finset (Fin n)) (cap ℓ : ℕ) (S T : List (Fin n))
+    (O : GEdge → Bool) :
+    (∃ c ∈ capped p hidden cap, ULinkQ n ℓ S T (c.2.filter O)) ↔
+      p.loOK = true ∧ ∃ V, RouteSlots n ℓ S T (p.hiN.filter O) V ∧ hiddenCount hidden (p.minSlots ++ V) ≤ cap := by
+  have h := exists_serving_open_iff p hidden (fun _ : Fin 1 => cap) (fun _ : Fin 1 => ⟨S, T, ℓ⟩) fun _ => O
+  constructor
+  · rintro ⟨c, hc, hq⟩
+    obtain ⟨hok, f, W, hW, hcap⟩ := h.1 ⟨fun _ => c, fun _ => hc, fun _ => ⟨0, hq⟩⟩
+    exact ⟨hok, W 0, hW 0, by simpa [Subsingleton.elim _ (0 : Fin 1), List.finRange_succ] using hcap 0⟩
+  · rintro ⟨hok, V, hV, hcap⟩
+    obtain ⟨c, hc, hq⟩ := h.2 ⟨hok, fun _ => 0, fun _ => V, fun _ => hV, fun j => by
+      simpa [Subsingleton.elim _ (0 : Fin 1), List.finRange_succ] using hcap⟩
+    obtain ⟨j, hq⟩ := hq 0
+    exact ⟨c j, hc j, hq⟩
 
 theorem capped_yes_iff (p : Standin n) (hidden : Finset (Fin n)) (cap ℓ : Nat)
     (S T : List (Fin n)) :
     (∃ c ∈ capped p hidden cap, ULinkQ n ℓ S T c.2) ↔
       p.loOK = true ∧ ∃ V, RouteSlots n ℓ S T p.hiN V ∧
         hiddenCount hidden (p.minSlots ++ V) ≤ cap := by
-  have h := shared_capped_iff p hidden cap (fun _ : Fin 1 => ⟨S, T, ℓ⟩)
-  simp only [List.ofFn_succ, List.ofFn_zero, List.flatten_cons, List.flatten_nil,
-    List.append_nil] at h
-  constructor
-  · rintro ⟨c, hc, hq⟩
-    obtain ⟨hok, W, hW, hcap⟩ := h.mp ⟨c, hc, fun _ => hq⟩
-    exact ⟨hok, W 0, hW 0, hcap⟩
-  · rintro ⟨hok, V, hV, hcap⟩
-    obtain ⟨c, hc, hq⟩ := h.mpr ⟨hok, fun _ => V, fun _ => hV, hcap⟩
-    exact ⟨c, hc, hq 0⟩
+  simpa using capped_yes_open_iff p hidden cap ℓ S T fun _ => true
 
 theorem exists_cost (p : Standin n) (hidden : Finset (Fin n)) {ℓ : Nat} {S T : List (Fin n)}
     (h : ULinkQ n ℓ S T p.hiN) :
@@ -279,32 +283,6 @@ theorem capped_yes_iff_leastCap (p : Standin n) (hidden : Finset (Fin n)) (hok :
     exact ⟨cap, le_rfl, V, hV, hc⟩
   · rintro ⟨k, hk, V, hV, hc⟩
     exact ⟨hok, V, hV, hc.trans hk⟩
-
-/-- The sufficiency of the budget `hiddenCount hidden B + (ℓ - 1)` in
-`Cascade.Standin.HiddenRoutes.capped_possible_yes_iff` also follows from `capped_yes_iff`. -/
-example (p : Standin n) (hidden : Finset (Fin n))
-    {B : List (Fin n)} {baseEdges : List GEdge} (hB : (B, baseEdges) ∈ p.Γ)
-    {S T : List (Fin n)} {ℓ cap : Nat}
-    (hS : ∀ u ∈ S, u ∈ B) (hT : ∀ u ∈ T, u ∈ B)
-    (budget : hiddenCount hidden B + (ℓ - 1) ≤ cap)
-    (hy : ∃ c ∈ p.Γ, ULinkQ n ℓ S T c.2) :
-    ∃ c ∈ capped p hidden cap, ULinkQ n ℓ S T c.2 := by
-  obtain ⟨hok, hhi⟩ := (possYes_iff p S T ℓ).mp hy
-  obtain ⟨V, hV⟩ := ulinkQ_iff_routeSlots.mp hhi
-  refine (capped_yes_iff p hidden cap ℓ S T).mpr ⟨hok, V, hV, ?_⟩
-  obtain ⟨a, ha, z, hz, vs, rfl, h1, h2, w⟩ := hV
-  have hsub : ∀ u ∈ p.minSlots ++ a :: vs, u ∈ B ++ vs.dropLast := by
-    intro u hu
-    rcases List.mem_append.mp hu with hu | hu
-    · exact List.mem_append_left _ (minSlots_sub hB u hu)
-    · rcases List.mem_cons.mp hu with rfl | hu
-      · exact List.mem_append_left _ (hS u ha)
-      · rcases w.mem_dropLast u hu with h | rfl
-        · exact List.mem_append_right _ h
-        · exact List.mem_append_left _ (hT u hz)
-  refine (hiddenCount_mono hidden hsub).trans ((hiddenCount_append_le hidden B _).trans ?_)
-  rw [List.length_dropLast]
-  omega
 
 theorem capped_no_iff (p : Standin n) (hidden : Finset (Fin n)) (cap ℓ : Nat)
     (S T : List (Fin n)) :

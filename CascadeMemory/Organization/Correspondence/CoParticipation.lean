@@ -97,12 +97,6 @@ theorem difunctional_iff_cback_eq (C : A → B → Prop) :
     obtain ⟨c', rfl, hc⟩ := hb x x' x' y' ⟨y, h1, h2⟩ rfl h3
     exact hc
 
-theorem difunctional_iff_shareW_comp (C : A → B → Prop) :
-    Cascade.Assembly.Difunctional C ↔ ∀ a a' b, ShareW C a a' → C a' b → C a b := by
-  constructor
-  · rintro hd a a' b ⟨y, h1, h2⟩ h3; exact hd a a' y b h1 h2 h3
-  · intro h x x' y y' h1 h2 h3; exact h x x' y' ⟨y, h1, h2⟩ h3
-
 namespace Examples.NonDifunctional
 open Cascade.Assembly
 
@@ -195,12 +189,6 @@ theorem seam_no_kernel :
   refine ⟨fun x => ?_, fun h => seam_shareW_not_trans.2.2.2 ((kernel_on_covered_iff_trans _).1 h),
     fun h => Seam.seam_not_cback ((difunctional_iff_cback_eq _).1 h)⟩
   exact ⟨decide (x ≠ 0), by unfold Seam.C; revert x; decide⟩
-
-theorem inZone_shareW_not_trans : ¬ Trans' (ShareW (fun x z => inZone x z = true)) := by
-  intro ht
-  have := ht 0 1 2 ⟨0, by decide, by decide⟩ ⟨1, by decide, by decide⟩
-  obtain ⟨z, h1, h2⟩ := this
-  revert z h1 h2; decide
 
 end Examples.SeamZones
 

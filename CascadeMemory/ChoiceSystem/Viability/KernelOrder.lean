@@ -1,4 +1,3 @@
-import CascadeMemory.ChoiceSystem.Viability.Counterexamples
 import CascadeMemory.ChoiceSystem.Viability.Invariance
 
 /-!
@@ -14,6 +13,25 @@ the three systems of `kernel_order` refute one each, and the rest would imply th
 set_option autoImplicit false
 
 namespace Cascade.ChoiceSystem.Viability
+
+namespace Counterexamples.QuantifierSquare
+
+open FormedPresents
+open Predecessor (P V_sub_adm)
+
+/-- Nature may answer the only input with an inadmissible response. -/
+def U : Sys Bool Unit := ⟨{true}, fun s _ _ => s = true⟩
+
+theorem U_inv : true ∈ Inv U :=
+  ⟨{true}, ⟨le_refl _, fun _ hs _ => ⟨true, hs, rfl⟩⟩, rfl⟩
+
+theorem U_not_rviab : true ∉ Predecessor.V (rviabChoice U) := by
+  intro hm
+  obtain ⟨-, x, -, hall⟩ := (P (rviabChoice U)).map_gfp.ge hm
+  have : false ∈ U.adm := V_sub_adm (rviabChoice U) (hall (show U.step true x false from rfl))
+  exact absurd this (by simp [U])
+
+end Counterexamples.QuantifierSquare
 
 open FormedPresents Predecessor Counterexamples.QuantifierSquare
 

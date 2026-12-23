@@ -10,8 +10,6 @@ open Cascade.Representatives (Poss)
   (`fresh_survives_withdrawal_iff`); the family `{{0}, {1}}` for the cap of `CapExample` is one (`CapFresh.survives`).
 * One family can be a witness family for both readings of negation although the report is undetermined of a member of
   the carrier (`BothReadings.serves_both`).
-* Intersections of signed-join-closed sets are signed-join-closed, and so is every signed up-set (`sjoinClosed_inter`,
-  `signedUp_sjoinClosed`).
 * Two families with the same possible questions can differ in them after a cap (`CapUndetermined.undetermined`).
 * For nested histories `reuse` can exceed the largest `fresh` (`NestedGap.nested_gap`).
 -/
@@ -74,19 +72,6 @@ theorem serves_both :
     exact ⟨{0, 1}, rfl, by fin_cases i <;> simp [Examples.CapExample.sat]⟩
 
 end BothReadings
-
-section Signed
-variable {ι : Type*} {α : ι → Type*} [∀ i, LinearOrder (α i)]
-
-theorem sjoinClosed_inter {σ : ι → Bool} {A B : Set (∀ i, α i)}
-    (hA : SJoinClosed σ A) (hB : SJoinClosed σ B) : SJoinClosed σ (A ∩ B) :=
-  fun x hx y hy => ⟨hA x hx.1 y hy.1, hB x hx.2 y hy.2⟩
-
-theorem signedUp_sjoinClosed {σ : ι → Bool} {U : Set (∀ i, α i)}
-    (hU : ∀ x y, sle σ x y → x ∈ U → y ∈ U) : SJoinClosed σ U :=
-  fun x hx _ _ => hU x _ sle_sjoin_left hx
-
-end Signed
 
 /-! The families `{{0, 1}}` and `CapExample.G` before and after the cap. -/
 namespace CapUndetermined

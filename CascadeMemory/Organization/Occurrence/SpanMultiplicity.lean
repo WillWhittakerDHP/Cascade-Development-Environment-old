@@ -13,13 +13,10 @@ composites are counted by the matrix product:
 
 * `mult ends : Matrix A B ℕ` is the matrix of the fibre cardinalities in `iso_iff_mult`;
 * `mult_spanComp`: the multiplicity matrix of the span composite is the matrix product;
-* `img_eq_supp`: the image relation is the support of the multiplicity;
-* `supp_mul`: the support of a product of ℕ-matrices is the relational composite of the supports
-  (support `ℕ → Prop`, `n ↦ 0 < n`, sends `+` to `∨`, `*` to `∧`, `0` to `False`, `1` to `True`);
+* `img_iff_mult_pos`: the image relation is the support of the multiplicity;
 * `spanComp_isoOver`: isomorphism over the ends is preserved by span composition, without finiteness;
-* `card_matchings_eq_permanent`, `matching_univ_iff_permanent_pos`: perfect matchings are counted
-  by the permanent of the 0/1 matrix, so `Organization.Lift.Matching` on full sets is positivity of
-  the permanent.
+* `card_matchings_eq_permanent`: perfect matchings are counted by the permanent of the 0/1 matrix; they are the
+  `Organization.Lift.Matching` on full sets (`matching_univ_iff`).
 
 The image does not determine the composite up to isomorphism
 (`Examples.SpanComposition.two_middles_same_img_not_iso`).
@@ -56,23 +53,6 @@ theorem img_iff_mult_pos (ends : O → A × B) (a : A) (b : B) :
 
 end Mult
 
-/-! ## The support of a multiplicity -/
-
-/-- The support of an ℕ-matrix, as a relation. -/
-def supp {X Y : Type} (M : Matrix X Y ℕ) : X → Y → Prop := fun x y => 0 < M x y
-
-theorem img_eq_supp {O A B : Type} [Fintype O] [DecidableEq A] [DecidableEq B]
-    (ends : O → A × B) : img ends = supp (mult ends) := by
-  funext a b; exact propext (img_iff_mult_pos ends a b)
-
-theorem supp_mul {X Y Z : Type} [Fintype Y] (M : Matrix X Y ℕ) (N : Matrix Y Z ℕ) :
-    supp (M * N) = Organization.Lift.comp (supp M) (supp N) := by
-  funext x z
-  apply propext
-  simp only [supp, Matrix.mul_apply, Organization.Lift.comp]
-  rw [Finset.sum_pos_iff]
-  simp
-
 /-! ## The counting theorem for span composition -/
 
 section Span
@@ -103,10 +83,6 @@ theorem mult_spanComp : mult (spanEnds e₁ e₂) = mult e₁ * mult e₂ := by
     Fintype.card_sigma]
   simp only [Fintype.card_prod, mult_apply]
 
-theorem mult_spanComp_apply (a : A) (c : C) :
-    mult (spanEnds e₁ e₂) a c = ∑ b, mult e₁ a b * mult e₂ b c := by
-  rw [mult_spanComp, Matrix.mul_apply]
-
 end Span
 
 theorem spanComp_isoOver {O₁ O₂ O₁' O₂' A B C : Type}
@@ -125,7 +101,7 @@ namespace Examples.SpanComposition
 
 theorem two_middles_mult :
     mult (spanEnds (fun i : Bool => ((), i)) (fun i : Bool => (i, ()))) () () = 2 := by
-  rw [mult_spanComp_apply]
+  rw [mult_spanComp, Matrix.mul_apply]
   simp only [mult_apply]
   decide
 
@@ -181,27 +157,6 @@ theorem matching_univ_iff (R : A → B → Prop) :
   · rintro ⟨f, hR⟩
     exact ⟨(Equiv.Set.univ A).trans (f.trans (Equiv.Set.univ B).symm), Equiv.bijective _,
       fun a => hR a.1⟩
-
-theorem matching_univ_iff_permanent_pos (R : A → B → Prop) [∀ a b, Decidable (R a b)]
-    (h : Fintype.card A = Fintype.card B) :
-    Organization.Lift.Matching R Set.univ Set.univ ↔
-      0 < Matrix.permanent
-        (Matrix.of fun a a' => if R a (Fintype.equivOfCardEq h a') then (1 : ℕ) else 0) := by
-  rw [matching_univ_iff, ← card_matchings_eq_permanent, Fintype.card_pos_iff]
-  constructor
-  · rintro ⟨f, hf⟩; exact ⟨⟨f, hf⟩⟩
-  · rintro ⟨⟨f, hf⟩⟩; exact ⟨f, hf⟩
-
-theorem full_fin3 :
-    Matrix.permanent (Matrix.of fun (_ _ : Fin 3) => if True then (1 : ℕ) else 0) = 6 := by
-  rw [← card_perm_eq_permanent]
-  simp [Fintype.card_perm, Nat.factorial]
-
-theorem empty_row_no_matching :
-    ¬ Organization.Lift.Matching (fun (a _ : Fin 2) => a = 1) Set.univ Set.univ := by
-  rw [matching_univ_iff]
-  rintro ⟨f, hf⟩
-  exact absurd (hf 0) (by decide)
 
 end Permanent
 

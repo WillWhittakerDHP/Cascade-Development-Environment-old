@@ -15,19 +15,10 @@ namespace Cascade.Inquiry.CommonExperiment.Affine
 
 theorem Dichotomy.of_countable_union {Y κ : Type} [AddCommGroup Y] [Module ℝ Y] [Countable κ] {n : ℕ}
     {Q : κ → Hist Y n → Prop} (hq : ∀ k, Flat (Q k)) :
-    Dichotomy Set.Countable n fun r => ∃ k, Q k r := by
-  induction n with
-  | zero => trivial
-  | succ n ih =>
-    have e : back Set.univ (fun r => ∃ k, Q k r) = fun h => ∃ k, back Set.univ (Q k) h :=
-      funext fun h => propext (back_union wide_univ_of_countable Q hq h)
-    refine ⟨fun h => ?_, e ▸ ih fun k => flat_back (hq k)⟩
-    by_cases H : ∃ k, back Set.univ (Q k) h
-    · exact .inr (e ▸ H)
-    · refine .inl ((Set.countable_iUnion fun k =>
-        (((hq k).dichotomy.1 h).resolve_right fun hk => H ⟨k, hk⟩).countable).mono ?_)
-      rintro u ⟨y, k, hy⟩
-      exact Set.mem_iUnion.2 ⟨k, y, hy⟩
+    Dichotomy Set.Countable n fun r => ∃ k, Q k r :=
+  Dichotomy.iUnion (C := Set.Subsingleton)
+    (fun A hA => by simpa using wide_iff_subsingleton.1 (wide_univ_of_countable (κ := κ)) A hA)
+    (fun _ hA => Set.countable_iUnion fun k => (hA k).countable) fun k => (hq k).dichotomy
 
 theorem CheckValve.obs_countable_union_iff (p : Pair) :
     (∃ (κ : Type) (_ : Countable κ) (Q : κ → Hist ℝ 1 → Prop), (∀ k, Flat (Q k)) ∧

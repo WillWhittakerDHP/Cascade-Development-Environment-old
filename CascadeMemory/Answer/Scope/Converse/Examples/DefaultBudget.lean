@@ -16,7 +16,7 @@ is processed, and the answer is yes; if the search variables are only the answer
 references, constraints that fix the first seventeen references one by one at one value keep the search within 100000
 states in every order (`states_of_fixed`).  A single contradiction leaves no state, and the reply is that no
 interpretation is admissible; there the single removal is refused too.  In both cases the scope is `notAnalysed`, so
-the hypothesis of `supplied_label_iff` that it is not is needed.
+the hypothesis of `label_iff` that it is not is needed.
 -/
 
 set_option autoImplicit false

@@ -11,10 +11,9 @@ Readings `s k = q + b k`, with an unknown constant `q ≥ 0` and a branch
   with an infinite record iff with each finite part of it (`consistentForever_iff`).
 * At the known rate `1/2`: the unspent budget is `ρ_t + t q / 2` (`remainingBudget_eq`), the exact field of `q`
   (`field_half_eq`), and two histories that leave the same present and different futures.
-* With the rate unknown: at each finite horizon a constant reading `c` leaves every `q ∈ [0, c]` consistent with
-  some rate in `[0, 1)` (`exists_rate_consistent_const`), though for `c ≥ 0` the infinite record fixes `q = c` at each
-  rate below `1` (`consistentForever_const_eq`). When the admitted rates are compact, whatever the readings, the
-  infinite record determines no more than all its finite parts (`iInter_fields_eq_forever_of_isCompact`).
+* An infinite record of a constant reading `c ≥ 0` fixes `q = c` at each rate below `1` (`consistentForever_const_eq`).
+  With the rate unknown and the admitted rates compact, whatever the readings, the infinite record determines no more
+  than all its finite parts (`iInter_fields_eq_forever_of_isCompact`).
 -/
 
 open Finset
@@ -44,18 +43,24 @@ def field (a : ℝ) (s : ℕ → ℝ) (t : ℕ) : Set ℝ := {q | Consistent a s
 /-- The input forced at step `k` once `q` is fixed: `b k = s k - q`. -/
 def forcedInput (a q : ℝ) (s : ℕ → ℝ) (k : ℕ) : ℝ := (s (k + 1) - q) - a * (s k - q)
 
+theorem Produces.input_eq {a q : ℝ} {s b u : ℕ → ℝ} {t : ℕ} (h : Produces a q s b u t) {k : ℕ} (hk : k < t) :
+    u k = forcedInput a q s k := by
+  unfold forcedInput; rw [h.1 k hk.le, h.1 (k + 1) hk, h.2 k hk]; ring
+
+theorem sum_forcedInput (a q : ℝ) (s : ℕ → ℝ) (t : ℕ) : ∑ k ∈ range t, forcedInput a q s k =
+    ∑ k ∈ range t, (s (k + 1) - a * s k) - (1 - a) * t * q := by
+  rw [Finset.sum_congr rfl fun k _ =>
+    show forcedInput a q s k = (s (k + 1) - a * s k) - (1 - a) * q by unfold forcedInput; ring,
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
+
 theorem consistent_iff (a : ℝ) (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
     Consistent a s t q ↔ 0 ≤ q ∧ q ≤ s 0 ∧ (∀ k < t, 0 ≤ forcedInput a q s k) ∧
       ∑ k ∈ range t, forcedInput a q s k ≤ 4 := by
   constructor
-  · rintro ⟨hq, b, u, hb0, hu, hsum, hs, hrec⟩
-    have hu' : ∀ k < t, u k = forcedInput a q s k := by
-      intro k hk
-      unfold forcedInput
-      rw [hs k hk.le, hs (k + 1) hk, hrec k hk]; ring
-    refine ⟨hq, ?_, fun k hk => hu' k hk ▸ hu k hk, ?_⟩
-    · have := hs 0 (Nat.zero_le _); linarith
-    · rwa [← Finset.sum_congr rfl fun k hk => hu' k (Finset.mem_range.mp hk)]
+  · rintro ⟨hq, b, u, hb0, hu, hsum, hP⟩
+    refine ⟨hq, ?_, fun k hk => hP.input_eq hk ▸ hu k hk, ?_⟩
+    · have := hP.1 0 (Nat.zero_le _); linarith
+    · rwa [← Finset.sum_congr rfl fun k hk => hP.input_eq (Finset.mem_range.mp hk)]
   · rintro ⟨hq, hq0, hu, hsum⟩
     refine ⟨hq, fun k => s k - q, forcedInput a q s, by simpa using hq0, hu, hsum,
       fun k _ => by ring, fun k _ => by unfold forcedInput; ring⟩
@@ -85,41 +90,21 @@ theorem consistentForever_iff (a : ℝ) (s : ℕ → ℝ) (q : ℝ) :
 /-- `ρ_t = 4 - ∑_{k<t} (s (k+1) - s k / 2)`: depends on the readings only. -/
 noncomputable def remainingBudget (s : ℕ → ℝ) (t : ℕ) : ℝ := 4 - ∑ k ∈ range t, (s (k + 1) - s k / 2)
 
-theorem sum_inputs_eq {q : ℝ} {s b u : ℕ → ℝ} {t : ℕ} (h : Produces (1 / 2) q s b u t) :
-    ∑ k ∈ range t, u k = ∑ k ∈ range t, (s (k + 1) - s k / 2) - t * q / 2 := by
-  obtain ⟨hs, hrec⟩ := h
-  have hu : ∀ k ∈ range t, u k = (s (k + 1) - s k / 2) - q / 2 := by
-    intro k hk
-    have hk := Finset.mem_range.mp hk
-    rw [hs k hk.le, hs (k + 1) hk, hrec k hk]; ring
-  rw [Finset.sum_congr rfl hu, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range,
-    nsmul_eq_mul]
-  ring
+theorem remainingBudget_add (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
+    remainingBudget s t + t * q / 2 = 4 - ∑ k ∈ range t, forcedInput (1 / 2) q s k := by
+  rw [sum_forcedInput, remainingBudget]; ring_nf
 
 theorem remainingBudget_eq {q : ℝ} {s b u : ℕ → ℝ} {t : ℕ} (h : Produces (1 / 2) q s b u t) :
     4 - ∑ k ∈ range t, u k = remainingBudget s t + t * q / 2 := by
-  rw [sum_inputs_eq h, remainingBudget]; ring
-
-theorem sum_forcedInput_half (q : ℝ) (s : ℕ → ℝ) (t : ℕ) :
-    ∑ k ∈ range t, forcedInput (1 / 2) q s k =
-      ∑ k ∈ range t, (s (k + 1) - s k / 2) - t * q / 2 := by
-  have hu : ∀ k ∈ range t, forcedInput (1 / 2) q s k = (s (k + 1) - s k / 2) - q / 2 :=
-    fun k _ => by unfold forcedInput; ring
-  rw [Finset.sum_congr rfl hu, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range,
-    nsmul_eq_mul]
-  ring
+  rw [remainingBudget_add, sum_congr rfl fun k hk => h.input_eq (mem_range.1 hk)]
 
 theorem field_half_eq (s : ℕ → ℝ) (t : ℕ) :
     field (1 / 2) s t = {q | 0 ≤ q ∧ q ≤ s 0 ∧ (∀ k < t, q ≤ 2 * s (k + 1) - s k) ∧
       0 ≤ remainingBudget s t + t * q / 2} := by
   ext q
-  simp only [field, Set.mem_setOf_eq, consistent_iff, sum_forcedInput_half, remainingBudget]
   have hk : ∀ k, 0 ≤ forcedInput (1 / 2) q s k ↔ q ≤ 2 * s (k + 1) - s k := by
     intro k; unfold forcedInput; constructor <;> intro h <;> linarith
-  simp only [hk]
-  constructor
-  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, h2, h3, by linarith⟩
-  · rintro ⟨h1, h2, h3, h4⟩; exact ⟨h1, h2, h3, by linarith⟩
+  simp only [field, Set.mem_setOf_eq, consistent_iff, remainingBudget_add, sub_nonneg, hk]
 
 /-! ### The histories `(4, 6, 7)` and `(8, 6, 7)`
 
@@ -240,26 +225,6 @@ theorem consistent_const_iff (a c : ℝ) (t : ℕ) (q : ℝ) :
     exact ⟨h1, h2, fun ht => h3 0 (Nat.pos_of_ne_zero ht), h4⟩
   · rintro ⟨h1, h2, h3, h4⟩
     exact ⟨h1, h2, fun k hk => h3 (Nat.pos_iff_ne_zero.mp (lt_of_le_of_lt (Nat.zero_le k) hk)), h4⟩
-
-theorem exists_rate_consistent_const (c : ℝ) (t : ℕ) {q : ℝ} (hq : q ∈ Set.Icc 0 c) :
-    ∃ a, 0 ≤ a ∧ a < 1 ∧ Consistent a (fun _ => c) t q := by
-  obtain ⟨hq0, hqc⟩ := hq
-  have hc : 0 ≤ c := le_trans hq0 hqc
-  have ht : (0 : ℝ) ≤ t := Nat.cast_nonneg t
-  set D : ℝ := 4 + t * c with hD
-  have hDpos : 0 < D := by rw [hD]; positivity
-  set w : ℝ := 4 / D with hw
-  have hwD : w * D = 4 := by rw [hw]; field_simp
-  have hwpos : 0 < w := by rw [hw]; positivity
-  have hw1 : w ≤ 1 := by nlinarith [mul_nonneg ht hc]
-  refine ⟨1 - w, by linarith, by linarith, ?_⟩
-  rw [consistent_const_iff]
-  have h1a : 1 - (1 - w) = w := by ring
-  rw [h1a]
-  refine ⟨hq0, hqc, fun _ => mul_nonneg hwpos.le (by linarith), ?_⟩
-  have : (t : ℝ) * (w * (c - q)) ≤ t * (w * c) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith) hwpos.le) ht
-  nlinarith [mul_nonneg ht hc]
 
 theorem consistentForever_const_eq (c : ℝ) (hc : 0 ≤ c) {a : ℝ} (ha1 : a < 1) :
     {q | ConsistentForever a (fun _ => c) q} = {c} := by

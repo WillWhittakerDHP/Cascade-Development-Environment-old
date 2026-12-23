@@ -31,12 +31,12 @@ the namespace `Cascade.ChoiceSystem.Predecessor`, then apply:
   finitely many admitted successors, the kernel is that intersection (`viab_eq_iInter_of_finiteSucc`); in general it
   is not (`Examples.InfiniteBranching.viab_ne_iInter`).
 
-If there is an input, `Inv T ⊆ V (viabChoice T)` (`inv_sub_viab`), and the inclusion can be strict (`inv_strict`).
+If there is an input, `Inv T ⊆ V (viabChoice T)` (`inv_sub_viab`), and the inclusion can be strict (`kernel_order` in
+`ChoiceSystem/Viability/KernelOrder.lean`).
 
 The examples are finite systems.  `field_changes`: with one deadlocked admitted condition, the question which
 condition obtains has two values over the admitted conditions and one over the formed presents.
-`response_not_function`: one formed condition with two admissible responses to one input.  `passive_viable`: when each
-condition steps to itself, every condition is viable.
+`passive_viable`: when each condition steps to itself, every condition is viable.
 -/
 
 set_option autoImplicit false
@@ -66,6 +66,9 @@ def viabChoice : ChoiceSys S (X × S) where
   adm := T.adm
   en s c := T.step s c.1 c.2 ∧ c.2 ∈ T.adm
   resp _ c := {c.2}
+
+/-- Admitted successor states of `s`, over all inputs. -/
+def _root_.Cascade.ChoiceSystem.Viability.succSet (s : S) : Set S := {t | t ∈ T.adm ∧ ∃ x, T.step s x t}
 
 /-- Admitted, with every input admitting a response into `K`. -/
 def preAll (K : Set S) : Set S := {s | s ∈ T.adm ∧ ∀ x, ∃ s', T.step s x s' ∧ s' ∈ K}
@@ -158,24 +161,6 @@ theorem field_changes :
   constructor
   · ext b; cases b <;> simp [Field, T₁]
   · rw [formed_eq]; simp [Field]
-
-/-- Two inputs; `true` steps to itself on the input `false` and has no response to the input `true`. -/
-def T₂ : Sys Bool Bool := ⟨Set.univ, fun s x s' => s = true ∧ x = false ∧ s' = true⟩
-
-theorem inv_strict : true ∈ V (viabChoice T₂) ∧ true ∉ Inv T₂ := by
-  constructor
-  · exact OrderHom.le_gfp _ ((subset_P_viabChoice_iff T₂ (D := {true})).2
-      ⟨by simp [T₂], fun s hs => ⟨false, true, ⟨hs, rfl, rfl⟩, rfl⟩⟩) rfl
-  · intro h
-    obtain ⟨s', hs', -⟩ := (inv_domain T₂).2 true h true
-    exact Bool.noConfusion hs'.2.1
-
-/-- One condition with two admissible responses. -/
-def T₃ : Sys Bool Unit := ⟨Set.univ, fun s _ _ => s = true⟩
-
-theorem response_not_function :
-    true ∈ formedTo T₃ T₃.adm () ∧ T₃.step true () true ∧ T₃.step true () «false» := by
-  refine ⟨⟨trivial, true, rfl, trivial⟩, rfl, rfl⟩
 
 /-- Each condition has itself as its only response. -/
 def T₄ : Sys Bool Unit := ⟨Set.univ, fun s _ s' => s' = s⟩

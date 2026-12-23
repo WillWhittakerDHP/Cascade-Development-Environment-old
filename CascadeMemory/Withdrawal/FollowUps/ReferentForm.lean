@@ -8,8 +8,9 @@ import CascadeMemory.Withdrawal.FollowUps.Referent
 * With two valves the verdict after a withdrawal is a function of the warranted set and the reply's own warrant
   (`Limits.Referent.valve_followup_function_of_set_and_own_bit`).  With three valves, each reply followed by a question
   about the next valve, it is not: two replies agree in the families, the warranted sets and their own warrants before
-  and after a withdrawal, and differ in the follow-up (`Examples.ThreeValves.separation`,
-  `Examples.ThreeValves.followup_not_function_of_warrant_and_own_bits`).
+  and after a withdrawal, and differ in the follow-up (`Examples.ThreeValves.separation`).  On the family left by the
+  withdrawal alone the verdict is not a function of the family, its warranted set and the reply's own warrant
+  (`Limits.static_not_function`).
 * A withdrawal can move a follow-up from No to open while the reply stays warranted (`Examples.NoSide.no_to_open`).
 -/
 
@@ -100,21 +101,23 @@ theorem separation :
     (up_iff W .B).2 B_mem_W, fun h => C_not_mem_W ((up_iff W .C).1 h),
     not_excluded W .C⟩
 
-theorem followup_not_function_of_warrant_and_own_bits :
-    ¬ ∃ F : Set St → Set St → Set V → Set V → Prop → Prop → Prop × Prop,
-      ∀ a ∈ up R (Γ Set.univ),
-        Referent.verdict (Q a) (Γ W) =
-          F (Γ Set.univ) (Γ W) (up R (Γ Set.univ)) (up R (Γ W))
-            (a ∈ up R (Γ Set.univ)) (a ∈ up R (Γ W)) := by
+end Cascade.Withdrawal.FollowUps.Examples.ThreeValves
+
+namespace Cascade.Withdrawal.FollowUps.Limits
+open _root_.Organization.Incidence Cascade.Support FollowUps.Referent Examples.ThreeValves
+
+theorem static_not_function :
+    ¬ ∃ F : Set St → Set V → Prop → Prop × Prop,
+      ∀ a ∈ up R (Γ W), verdict (Q a) (Γ W) = F (Γ W) (up R (Γ W)) (a ∈ up R (Γ W)) := by
   rintro ⟨F, hF⟩
-  obtain ⟨⟨hA, hA'⟩, ⟨hB, hB'⟩, -, -, hyA, hnB, -⟩ := separation
-  have h1 := hF _ hA
-  have h2 := hF _ hB
-  rw [eq_true hA, eq_true hA'] at h1
-  rw [eq_true hB, eq_true hB'] at h2
+  obtain ⟨⟨-, hA'⟩, ⟨-, hB'⟩, -, -, hyA, hnB, -⟩ := separation
+  have h1 := hF _ hA'
+  have h2 := hF _ hB'
+  rw [eq_true hA'] at h1
+  rw [eq_true hB'] at h2
   exact hnB (cast (congrArg Prod.fst (h1.trans h2.symm)) hyA)
 
-end Cascade.Withdrawal.FollowUps.Examples.ThreeValves
+end Cascade.Withdrawal.FollowUps.Limits
 
 /-! ## The No side -/
 
@@ -173,11 +176,5 @@ theorem no_to_open :
       (h mLR ⟨trivial, fun p _ => by cases p <;> rfl⟩)⟩,
     ⟨hl _ ⟨trivial, by simp⟩, fun h => Bool.false_ne_true (h mLR mLR_mem_W),
       fun h => h mBoth mBoth_mem_W rfl⟩⟩
-
-theorem no_is_referent_excluded :
-    other .left ∈ up (fun m c => ¬ R m c) (Γ Set.univ) ∧
-      other .left ∉ up (fun m c => ¬ R m c) (Γ W) :=
-  ⟨(Referent.referent_no_iff R other .left _).1 no_to_open.1.2.1,
-    fun h => no_to_open.2.2.2 ((Referent.referent_no_iff R other .left _).2 h)⟩
 
 end Cascade.Withdrawal.FollowUps.Examples.NoSide

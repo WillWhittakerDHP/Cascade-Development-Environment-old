@@ -18,6 +18,8 @@ Over an arbitrary type of cases `α`:
   breaches (`disappears_iff`).  More open cases give a larger set of pairs (`pairs_mono`).
 * With two clauses, each relieved by its own authority, each open case can be relieved by one authority and no one
   authority relieve them all (`ex3_gap`).
+* The authority for an act may read a predicate that the act itself changes.  Validity is then a proposition `v` with
+  `v ↔ f v`, and `validity_iff` says when that equation has one solution, none, or two.
 * A validity condition "the work does not comply", for work that complies if approved, has a consistent value iff the
   work complies unapproved (`exists_fixed_point_iff`); read off the work without the approval, it always has one
   (`issue_time_consistent`).
@@ -39,14 +41,6 @@ theorem inter_subset_iff_of_subset (hJD : J ⊆ D) : J ∩ D ⊆ K ↔ J ⊆ K :
 relieves those in `K ∩ V`, and one no longer in force relieves none. -/
 def owed (D K : Set α) (c : α) : Prop := c ∈ D ∧ c ∉ K
 
-theorem owed_everywhere_without_grant_iff :
-    (∀ c ∈ J, owed D ∅ c) ↔ J ⊆ D := by
-  simp [owed, Set.subset_def]
-
-theorem owed_somewhere_without_grant_iff :
-    (∃ c ∈ J, owed D ∅ c) ↔ (J ∩ D).Nonempty := by
-  simp [owed, Set.Nonempty]
-
 theorem no_owed_iff :
     (∀ c ∈ J, ¬ owed D K c) ↔ J ∩ D ⊆ K := by
   constructor
@@ -65,15 +59,6 @@ inductive Joint
   deriving DecidableEq
 
 open Joint
-
-theorem example_cover_without_certain_breach :
-    (Set.univ : Set Joint).Nonempty ∧
-    (Set.univ : Set Joint) ∩ {new} ⊆ Set.univ ∧
-    ¬ ((Set.univ : Set Joint) ⊆ {new}) := by
-  refine ⟨⟨new, trivial⟩, Set.subset_univ _, ?_⟩
-  intro h
-  have := h (Set.mem_univ retained)
-  simp at this
 
 theorem example_tests_separate :
     (Set.univ : Set Joint) ∩ {new} ⊆ {new} ∧
@@ -117,7 +102,7 @@ theorem false_mem_pairs_of_none (r : α → ρ) (J : Set α) (duty : α → Prop
   obtain ⟨c, hc, rfl⟩ := hx
   exact ⟨c, hc, by simp [(eq_False_iff _).mpr (h c hc)]⟩
 
-variable (r : α → ρ) (J D K K' : Set α)
+variable (r : α → ρ) (J D K : Set α)
 
 theorem P1_eq (h : J ∩ D ⊆ K) : P1 r J D K = {p | p.1 ∈ r '' J ∧ p.2 = False} := by
   ext ⟨x, b⟩
@@ -160,20 +145,9 @@ theorem disappears_const_iff (x₀ : ρ) (hJ : J.Nonempty) (h : J ∩ D ⊆ K) :
     obtain ⟨c, hc⟩ := hJ
     exact ⟨x₀, ⟨c, hc, rfl⟩, fun d hd _ => hJD hd⟩
 
-theorem other_grant (h : J ∩ D ⊆ K) {x : ρ} (hx : x ∈ r '' J) :
-    (x, False) ∈ P1 r J D (K ∪ K') ∧
-    ((x, False) ∉ P1 r J D K' ↔ ∀ c ∈ J, r c = x → c ∈ D ∧ c ∉ K') :=
-  ⟨false_mem_P1 r J D (K ∪ K') (h.trans Set.subset_union_left) hx,
-   false_not_mem_pairs_iff r J (owed D K') x⟩
-
 theorem pairs_mono {J J' : Set α} (duty : α → Prop) (hJ : J ⊆ J') :
     pairs r J duty ⊆ pairs r J' duty :=
   Set.image_mono hJ
-
-theorem no_disappear_of_grow {J J' : Set α} (duty : α → Prop) (hJ : J ⊆ J') :
-    ¬ Disappears (pairs r J duty) (pairs r J' duty) := by
-  rintro ⟨p, hp, hn⟩
-  exact hn (pairs_mono r duty hJ hp)
 
 end Readings
 
@@ -190,10 +164,6 @@ def owed2 (D1 D2 KA KB : Set α) (c : α) : Prop :=
 /-- A pair of grants suffices for the open cases. -/
 def Suffices2 (J D1 D2 KA KB : Set α) : Prop := ∀ c ∈ J, ¬ owed2 D1 D2 KA KB c
 
-theorem owed2_everywhere_without_grant_iff (J D1 D2 : Set α) :
-    (∀ c ∈ J, owed2 D1 D2 ∅ ∅ c) ↔ ∀ c ∈ J, c ∈ D1 ∨ c ∈ D2 := by
-  simp [owed2]
-
 end TwoAuthorities
 
 section TwoAuthoritiesExample
@@ -202,9 +172,6 @@ section TwoAuthoritiesExample
 abbrev J3 : Set Joint := Set.univ
 abbrev D1 : Set Joint := {retained}
 abbrev D2 : Set Joint := {new}
-
-theorem ex3_breach_certain : ∀ c ∈ J3, c ∈ D1 ∨ c ∈ D2 := by
-  intro c _; cases c <;> simp
 
 theorem ex3_gap :
     (∀ c ∈ J3, (∃ KA, ¬ owed2 D1 D2 KA ∅ c) ∨ (∃ KB, ¬ owed2 D1 D2 ∅ KB c)) ∧
@@ -229,25 +196,20 @@ end TwoAuthoritiesExample
 
 section SelfDefeating
 
+theorem validity_iff (f : Prop → Prop) :
+    ((∃! v, v ↔ f v) ↔ (f True ↔ f False)) ∧
+    ((∀ v, ¬ (v ↔ f v)) ↔ ¬ f True ∧ f False) ∧
+    ((∀ v, v ↔ f v) ↔ f True ∧ ¬ f False) := by
+  simp only [ExistsUnique, Prop.forall, Prop.exists]
+  by_cases h : f True <;> by_cases h' : f False <;> simp [h, h']
+
 /-- Compliance of the work: "within the base limit, or approved". -/
 def comp (base v : Prop) : Prop := base ∨ v
 
-theorem no_fixed_point (base v : Prop) (hb : ¬ base) : ¬ (v ↔ ¬ comp base v) := by
-  intro h
-  unfold comp at h
-  have hv : ¬ v := fun hv => h.mp hv (Or.inr hv)
-  exact hv (h.mpr (fun hor => hor.elim hb hv))
-
-theorem fixed_point_of_base : (False ↔ ¬ comp True False) := by
-  simp [comp]
-
 theorem exists_fixed_point_iff (base : Prop) : (∃ v : Prop, (v ↔ ¬ comp base v)) ↔ base := by
-  constructor
-  · rintro ⟨v, h⟩
-    by_contra hb
-    exact no_fixed_point base v hb h
-  · intro hb
-    exact ⟨False, by simp [comp, hb]⟩
+  have := (validity_iff fun v => ¬ comp base v).2.1
+  simp only [← not_exists] at this
+  simpa [comp] using not_congr this
 
 theorem issue_time_consistent (base : Prop) :
     (∃ v : Prop, (v ↔ ¬ base)) ∧ ∀ v : Prop, (v ↔ ¬ base) → comp base v := by

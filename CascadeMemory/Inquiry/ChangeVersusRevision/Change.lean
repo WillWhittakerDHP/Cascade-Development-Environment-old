@@ -47,12 +47,6 @@ def revise (A φ : Set W) : Set W := A ∩ φ
 /-- Update: the subject changed under `τ`, and its new condition satisfies `φ`. -/
 def update (τ : W → W → Prop) (A φ : Set W) : Set W := exImg τ A ∩ φ
 
-theorem revise_sub (A φ : Set W) : revise A φ ⊆ A := Set.inter_subset_left
-
-theorem revise_eq_update_id (A φ : Set W) : revise A φ = update (fun w w' => w = w') A φ := by
-  ext w'
-  simp [revise, update, exImg]
-
 theorem update_eq_revise_iff (τ : W → W → Prop) :
     (∀ A φ : Set W, update τ A φ = revise A φ) ↔ ∀ w w', τ w w' ↔ w = w' := by
   constructor
@@ -156,17 +150,6 @@ theorem update_eq : update onlyBook A bookOn = {(true, false), (true, true)} := 
   ext ⟨b, m⟩
   cases b <;> cases m <;>
     simp [update, exImg, A, bookOn, onlyBook, Prod.exists, Bool.exists_bool]
-
-theorem revise_ne_update : revise A bookOn ≠ update onlyBook A bookOn := by
-  rw [revise_eq, update_eq]
-  intro h
-  have : ((true, true) : C) ∈ ({(true, false)} : Set C) := by rw [h]; simp
-  simp at this
-
-theorem update_leaves_A : ¬ update onlyBook A bookOn ⊆ A := by
-  rw [update_eq]; intro h
-  have := h (Set.mem_insert_of_mem _ rfl)
-  simp [A] at this
 
 theorem both_explain :
     (∃ φ, revise A φ = {(true, false)}) ∧ (∃ φ, update onlyBook A φ = {(true, false)}) := by

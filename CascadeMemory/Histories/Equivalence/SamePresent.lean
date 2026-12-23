@@ -113,12 +113,6 @@ theorem middleExchange_of_keySim {K : Type} (S : LTS X L) (κ : X → K) (h : Ke
     Cascade.Relational.MiddleExchange (prefixRel S) κ (contRel S κ) :=
   Cascade.Relational.me_of_rightSat ((rightSat_iff_keySim S κ).2 h)
 
-theorem join_at_key {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) {x m m' z : X}
-    {u v : List L} (hu : Dynamics.Runs.Run S x u m) (hk : κ m = κ m') (hv : Dynamics.Runs.Run S m' v z) :
-    ∃ z', Dynamics.Runs.Run S x (u ++ v) z' ∧ κ z' = κ z := by
-  obtain ⟨z', hv', hz⟩ := (transport_iff_keySim S κ).2 h m' m v z hk.symm hv
-  exact ⟨z', hu.append hv', hz.symm⟩
-
 /-! ## Continuation words and contexts -/
 
 /-- The words that can be continued from a present. -/
@@ -351,11 +345,6 @@ theorem trace_eq_not_block_eq : TraceEq S 0 5 ∧ CanBlock S E (5, 0) ∧ ¬ Can
       exact this _ _ _ hr (by decide)
     apply not_blocked_reach0 q hq
     exact ⟨hb.1, fun a q' h => hb.2 a q' ((sync_full_step S E _ _ _).2 h)⟩
-
-theorem no_keySim_identifying {K : Type} (κ : Fin 7 → K) (hk : κ 0 = κ 5) : ¬ KeySim S κ := by
-  intro h
-  have := (keySim_blockEq S κ h hk) (Fin 3) E 0
-  exact trace_eq_not_block_eq.2.2 (this.2 trace_eq_not_block_eq.2.1)
 
 end Examples.Branching
 

@@ -10,7 +10,8 @@ open Cascade.Organization.ProductMeaning.NestedClassification.NSpec (H N cells o
 
 `toN` presents a classification by perspectives as a nesting of depth one.  For a well-tagged `S`,
 `(toN S).NoShare ↔ S.OnePersp` (`noShare_iff`, in `ProductMeaning/PerspectivesAsNesting.lean`), so by
-`NSpec.wellFormed_iff` the presentation `(toN S).org` is well formed iff `S.bs.Nodup` and `S.OnePersp`.
+`NSpec.wellFormed_iff` the presentation `(toN S).org` is well formed iff `S.bs.Nodup` and `S.OnePersp`; for a listing
+without repetition the two organizations are therefore equally well formed (`toN_wellFormed_eq`, in the same file).
 
 `Spec.prodOrg` has one cell per signature and needs no `Nodup`: `pxDup`, which lists a bearer twice, is well formed
 there and not under `toN`.  Without the tagging hypothesis the two also differ (`untagged_release_wf`,
@@ -43,32 +44,11 @@ theorem pxDup_release_wf : pxDup.prodOrg.wellFormed = «true» := pxDup.prod_wel
 
 theorem pxDup_nspec_not_wf : (toN pxDup).org.wellFormed = «false» := by decide
 
-/-! ## 2. Agreement on well-tagged instances
-
-Instances of `noShare_iff` with `NSpec.wellFormed_iff` and `Spec.prod_wellFormed_iff`, for listings without
-repetition. -/
-
-theorem agree_px : (toN Px.spec).org.wellFormed = Px.spec.prodOrg.wellFormed := by decide
-theorem agree_spec3 : (toN spec3).org.wellFormed = spec3.prodOrg.wellFormed := by decide
-theorem agree_specW : (toN Px.specW).org.wellFormed = Px.specW.prodOrg.wellFormed := by decide
-theorem agree_spec0 : (toN Px.spec0).org.wellFormed = Px.spec0.prodOrg.wellFormed := by decide
-theorem agree_unclassified :
-    (toN Boundary.unclassifiedSpec).org.wellFormed =
-      Boundary.unclassifiedSpec.prodOrg.wellFormed := by decide
-
-/-! ## 3. A class tagged with a missing perspective -/
+/-! ## 2. A class tagged with a missing perspective -/
 
 theorem untagged_release_wf : Boundary.untaggedSpec.prodOrg.wellFormed = «true» :=
   Boundary.untaggedSpec.prod_wellFormed_iff.2 (by decide)
 
 theorem untagged_nspec_not_wf : (toN Boundary.untaggedSpec).org.wellFormed = «false» := by decide
-
-/-! ## 4. The root meanings of `Px.spec` agree
-
-`root_meaning_iff` gives this for every well-tagged classification. -/
-
-theorem px_root_same :
-    ordMeaning (toN Px.spec).H (toN Px.spec).μF ⟨0, by decide⟩ =
-      ordMeaning Px.spec.prodH Px.spec.μF Px.spec.rootF := by decide
 
 end Cascade.Organization.ProductMeaning.NestedComparison

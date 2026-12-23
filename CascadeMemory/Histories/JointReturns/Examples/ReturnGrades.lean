@@ -1,4 +1,4 @@
-import CascadeMemory.Histories.JointReturns.Examples.TwoPartRun
+import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 
 /-!
 # Separating the grades of warrant for a joint return
@@ -7,20 +7,56 @@ None of the implications between the four grades reverses.  Each example fixes a
 state sequences `sA`, `sB`; its set of realizing words is computed by `merges` and checked by `decide` in both
 directions (`realizes_iff_of`), so every universal claim over realizing words is a claim over that finite list.
 
-Letters `a, s, d` are in `A`, letters `b, c, s` in `B`; `s` is the only shared letter.
+Letters `a, s, d` are in `A`, letters `b, c, s` in `B`; `s` is the only shared letter.  In Example 1 part `A` runs
+`a s d` through the states `0 1 0 1` and part `B` runs `b c s` through `0 1 2 1`; its joint words are the three of
+`TwoPartRun.admittedWords` (`ex1_realizes_iff`).  Each has a repeated joint state (`ex1_certainReturn`), but no pair of
+positions (`TwoPartRun.no_uniform_positions`) and no joint state (`ex1_not_certainState`) serves for all three.
 -/
 
 set_option autoImplicit false
 set_option synthInstance.maxSize 2048
 set_option synthInstance.maxHeartbeats 400000
 
+/-! ## The runs of Example 1 -/
+
+namespace Cascade.Histories.JointReturns.Examples.TwoPartRun
+
+inductive Ev | a | s | d | b | c
+  deriving DecidableEq, Repr
+
+open Ev
+
+def inA : Ev → Bool
+  | a | s | d => true
+  | _ => false
+
+def inB : Ev → Bool
+  | b | c | s => true
+  | _ => false
+
+def statesA : List ℕ := [0, 1, 0, 1]
+def statesB : List ℕ := [0, 1, 2, 1]
+
+/-- The joint words realizing `a s d` and `b c s`. -/
+def admittedWords : List (List Ev) := [[a, b, c, s, d], [b, a, c, s, d], [b, c, a, s, d]]
+
+/-- A repeated joint state at positions `i < j ≤ |w|`. -/
+def ReturnAt (w : List Ev) (i j : ℕ) : Prop :=
+  UnavoidableCuts.ReturnAt (inA · = true) (inB · = true) (statesA.getD · 0) (statesB.getD · 0) w i j
+
+instance (w : List Ev) (i j : ℕ) : Decidable (ReturnAt w i j) := by
+  unfold ReturnAt UnavoidableCuts.ReturnAt; infer_instance
+
+theorem no_uniform_positions :
+    ¬ ∃ i ∈ Finset.range 6, ∃ j ∈ Finset.range 6, ∀ w ∈ admittedWords, ReturnAt w i j := by
+  decide
+
+end Cascade.Histories.JointReturns.Examples.TwoPartRun
+
 namespace Cascade.Histories.JointReturns.Examples.ReturnGrades
 
 open OrderedCuts UnavoidableCuts
 open JointReturns (proj)
-
-/-! The letters, the two alphabets and the admitted words of Example 1 are those of
-`Histories/JointReturns/Examples/TwoPartRun.lean` (`Ev`, `inA`, `inB`, `admittedWords`). -/
 
 open TwoPartRun (Ev inA inB admittedWords)
 open TwoPartRun.Ev
@@ -105,16 +141,6 @@ theorem ex1_not_certainState : ¬ CertainState A B u1 v1 sA1 sB1 := by
 theorem ex1_not_identified : ¬ IdentifiedReturn A B u1 v1 sA1 sB1 :=
   fun h => ex1_not_certainState (certainState_of_identified A B h)
 
-theorem ex1_unavoidable_iff (c : ℕ × ℕ) :
-    Unavoidable A B u1 v1 c ↔ c ∈ [(0, 0), (1, 2), (2, 3), (3, 3)] :=
-  unavoidable_iff_of admittedWords ex1_realizes_iff [(0, 0), (1, 2), (2, 3), (3, 3)] (by decide)
-    (by intro c hc; simp only [List.mem_cons, List.not_mem_nil, or_false] at hc
-        rcases hc with rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide⟩) c
-
-theorem ex1_unavoidable_states :
-    [(0, 0), (1, 2), (2, 3), (3, 3)].map (fun c : ℕ × ℕ => (sA1 c.1, sB1 c.2)) =
-      [(0, 0), (1, 2), (0, 1), (1, 1)] := by decide
-
 /-! ## Example 2: (iii) certain state, but not (iv) identified endpoints
 
 No shared letters.  `u = a` with `A`-states `0,0` (the letter `a` leaves `A`'s state unchanged),
@@ -181,13 +207,5 @@ theorem ex3_not_certainReturn : ¬ CertainReturn A B u3 v1 sA3 sB1 := by
   have r : ∀ k₂ < 5, ∀ k₁ < k₂, jointState A B sA3 sB1 [a, b, c, s] k₁ ≠
       jointState A B sA3 sB1 [a, b, c, s] k₂ := by decide
   exact r k₂ (by simp at hk2; omega) k₁ h12 he
-
-/-! ## Joinability of the three examples (so `grades_chain` applies to each) -/
-
-theorem ex_joinable :
-    ((∀ x ∈ u1, A x) ∧ (∀ x ∈ v1, B x) ∧ proj (fun a => A a ∧ B a) u1 = proj (fun a => A a ∧ B a) v1) ∧
-    ((∀ x ∈ u2, A x) ∧ (∀ x ∈ v2, B x) ∧ proj (fun a => A a ∧ B a) u2 = proj (fun a => A a ∧ B a) v2) ∧
-    ((∀ x ∈ u3, A x) ∧ (∀ x ∈ v1, B x) ∧ proj (fun a => A a ∧ B a) u3 = proj (fun a => A a ∧ B a) v1) := by
-  decide
 
 end Cascade.Histories.JointReturns.Examples.ReturnGrades

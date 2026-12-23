@@ -1,4 +1,5 @@
 import CascadeMemory.ChoiceSystem.Simulation.Certificates
+import CascadeMemory.ChoiceSystem.Simulation.Examples.DescendingChains
 import CascadeMemory.Inquiry.Horizons.FiniteSurvival
 
 /-!

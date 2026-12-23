@@ -1,25 +1,24 @@
-import Organization.CellScope
-import Cascade.Examples.Supplied
+import CascadeMemory.Organization.CellScope.Completion
 
 /-!
 # Read-profile invariance over generated classifications
 
-If two specifications have the same perspectives and classes, every candidate bearer is listed in both, the question
-reads only class blobs, and the classification predicate `ClassPred` agrees at every relevant key and candidate bearer,
-then the semantic answers agree (`readAgree_invariant`); nothing else relates the two classifications.
-`Organization.CellGen.Spec.listing_invariant`, where listed bearers keep their classification, is a corollary, and so
-is a criterion for changing entries of listed bearers (`fill_invariant`).  In that criterion the clauses for the root
-and for the perspective blob are needed only when the tag of the changed class names an existing perspective
+The read profile lists the classification predicate `ClassPred` at every relevant key and candidate bearer.  If two
+specifications have the same perspectives and classes, every candidate bearer is listed in both and the question reads
+only class blobs, then equal profiles give equal semantic answers (`readProfile_invariant`), and they are not necessary
+(`readProfile_not_necessary`).
+
+`fill_invariant` is a criterion for changing entries of listed bearers.  Its clauses for the root and for the
+perspective blob are needed only when the tag of the changed class names an existing perspective
 (`CellScope.Listing.completion_invariant`).  That no changed entry has its class blob read does not suffice once a
 perspective blob is read (`persp_read_changes_answer`).
-
-The finite check is `readProfile`: equal profiles suffice (`readProfile_invariant`) and are not necessary
-(`readProfile_not_necessary`).
 -/
 
 namespace Cascade.Organization.CellGen.ReadProfile
 
 open Cascade Cascade.Reference _root_.Organization.CellGen
+open Cascade.Organization.CellScope.Listing (relevantKeysC_subset semanticAnswer_congr_constituent completion_invariant
+  ReadsClass)
 
 instance classPredDecidable (S : Spec) (X b : Nat) : Decidable (S.ClassPred X b) := by
   unfold Spec.ClassPred; infer_instance
@@ -28,38 +27,6 @@ theorem classBlobBound_eq {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = S.ks
     S'.classBlobBound = S.classBlobBound := by
   have hK : S'.K = S.K := by simp [Spec.K, hks]
   unfold Spec.classBlobBound; rw [hnp, hK]
-
-theorem holds_agree_of_classPred {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = S.ks)
-    {k : Key} (hk : k.whole < S.classBlobBound) {b : Nat} (hb : b ∈ S.bs) (hb' : b ∈ S'.bs)
-    (hc : S.ClassPred k.whole b ↔ S'.ClassPred k.whole b) :
-    S.org.atoms.holds k b ↔ S'.org.atoms.holds k b := by
-  have hk' : k.whole < S'.classBlobBound := by rw [classBlobBound_eq hnp hks]; exact hk
-  rw [S.holds_classBlob_iff hk, S'.holds_classBlob_iff hk']
-  cases k with
-  | constituent X => exact and_congr (iff_of_true hb hb') hc
-  | member X => exact and_congr (iff_of_true hb hb') hc
-  | inComponent X c => exact Iff.rfl
-  | reaches Y ℓ => exact and_congr (iff_of_true hb hb') hc
-
-theorem readAgree_invariant {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = S.ks)
-    (I : Input) (q : Question)
-    (hb : ∀ b ∈ I.toA.candBearers, b ∈ S.bs)
-    (hb' : ∀ b ∈ I.toA.candBearers, b ∈ S'.bs)
-    (hk : ∀ k ∈ relevantKeys I.toA q, k.whole < S.classBlobBound)
-    (hc : ∀ k ∈ relevantKeys I.toA q, ∀ b ∈ I.toA.candBearers,
-      (S.ClassPred k.whole b ↔ S'.ClassPred k.whole b)) :
-    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q := by
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  exact semanticAnswerA_congr (fun k hk' b hb'' =>
-    holds_agree_of_classPred hnp hks (hk k hk') (hb b hb'') (hb' b hb'') (hc k hk' b hb''))
-
-/-- `Organization.CellGen.Spec.listing_invariant` from `readAgree_invariant`. -/
-example {S S' : Spec} (h : Spec.ListingExtension S S') (I : Input) (q : Question)
-    (hb : ∀ b ∈ I.toA.candBearers, b ∈ S.bs)
-    (hk : ∀ k ∈ relevantKeys I.toA q, k.whole < S.classBlobBound) :
-    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q :=
-  readAgree_invariant h.np_eq h.ks_eq I q hb (fun b hb'' => h.listed b (hb b hb'')) hk
-    (fun _ _ b hb'' => (h.classPred_iff (hb b hb'')).symm)
 
 /-- `X` is the whole of some relevant key. -/
 def Reads (I : Input) (q : Question) (X : Nat) : Prop := ∃ k ∈ relevantKeys I.toA q, k.whole = X
@@ -75,48 +42,24 @@ theorem fill_invariant {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = S.ks) (
       (¬ Reads I q (1 + S.ks.getD k 0) ∨
         ∃ k' < S.K, S.ks.getD k' 0 = S.ks.getD k 0 ∧ S.cls k' b = true ∧ S'.cls k' b = true)) :
     semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q := by
-  have hK : S'.K = S.K := by simp [Spec.K, hks]
-  refine readAgree_invariant hnp hks I q hb (fun b h => hbs ▸ hb b h) hk ?_
-  intro key hkey b hbc
-  have hread : Reads I q key.whole := ⟨key, hkey, rfl⟩
-  have hlt := hk key hkey
+  refine completion_invariant (D := fun k b => S.cls k b = S'.cls k b)
+    ⟨hnp, hks, fun _ h => hbs ▸ h, fun _ _ _ h => h.symm⟩ I q fun key hkey => ?_
+  have hm := relevantKeysC_subset _ _ _ hkey
+  refine ⟨hk key hm, fun b h' => .inr ⟨hb b h', or_iff_not_imp_right.2 fun hn => ?_⟩⟩
+  push Not at hn
+  obtain ⟨k, hr, hne⟩ := hn
+  obtain ⟨h1, h2, h3⟩ := hfill k hr.1 b h' hne
+  have hX : Reads I q key.whole := ⟨key, hm, rfl⟩
+  have hlt := hk key hm
   unfold Spec.classBlobBound at hlt
-  generalize key.whole = X at hread hlt
-  unfold Spec.ClassPred
-  rw [hnp, hK, hks]
-  by_cases h0 : X = 0
-  · subst h0
-    simp only [ite_true]
-    by_cases hall : ∀ k < S.K, S.cls k b = S'.cls k b
-    · constructor
-      · rintro ⟨k, hk1, hk2, hk3⟩; exact ⟨k, hk1, hk2, (hall k hk1) ▸ hk3⟩
-      · rintro ⟨k, hk1, hk2, hk3⟩; exact ⟨k, hk1, hk2, (hall k hk1).symm ▸ hk3⟩
-    · push_neg at hall
-      obtain ⟨k0, hk0, hne⟩ := hall
-      rcases (hfill k0 hk0 b hbc hne).2.1 with hn | ⟨k', hk', hp', h1, h2⟩
-      · exact absurd hread hn
-      · exact iff_of_true ⟨k', hk', hp', h1⟩ ⟨k', hk', hp', h2⟩
-  · simp only [if_neg h0]
-    by_cases h1 : X ≤ S.np
-    · simp only [if_pos h1]
-      by_cases hall : ∀ k < S.K, S.ks.getD k 0 = X - 1 → S.cls k b = S'.cls k b
-      · constructor
-        · rintro ⟨k, hk1, hk2, hk3⟩; exact ⟨k, hk1, hk2, (hall k hk1 hk2) ▸ hk3⟩
-        · rintro ⟨k, hk1, hk2, hk3⟩; exact ⟨k, hk1, hk2, (hall k hk1 hk2).symm ▸ hk3⟩
-      · push_neg at hall
-        obtain ⟨k0, hk0, hp0, hne⟩ := hall
-        have hX : 1 + S.ks.getD k0 0 = X := by omega
-        rcases (hfill k0 hk0 b hbc hne).2.2 with hn | ⟨k', hk', hp', h1', h2'⟩
-        · exact absurd (hX ▸ hread) hn
-        · rw [hp0] at hp'
-          exact iff_of_true ⟨k', hk', hp', h1'⟩ ⟨k', hk', hp', h2'⟩
-    · simp only [if_neg h1]
-      have hk0 : X - 1 - S.np < S.K := by omega
-      by_cases hne : S.cls (X - 1 - S.np) b = S'.cls (X - 1 - S.np) b
-      · rw [hne]
-      · have hX : 1 + S.np + (X - 1 - S.np) = X := by omega
-        have hread' : Reads I q (1 + S.np + (X - 1 - S.np)) := by rw [hX]; exact hread
-        exact absurd hread' (hfill _ hk0 b hbc hne).1
+  unfold ReadsClass at hr ⊢
+  split_ifs at hr ⊢ with h0 hp
+  · obtain ⟨k', hk', hp', a, c⟩ := h2.resolve_left (not_not.2 (h0 ▸ hX))
+    exact ⟨k', ⟨hk', hp'⟩, a.trans c.symm, a⟩
+  · obtain ⟨k', hk', hp', a, c⟩ := h3.resolve_left (not_not.2 (by
+      rwa [hr.2, show 1 + (key.whole - 1) = key.whole by omega]))
+    exact ⟨k', ⟨hk', hp'.trans hr.2⟩, a.trans c.symm, a⟩
+  · exact absurd (by rwa [hr.2, show 1 + S.np + (key.whole - 1 - S.np) = key.whole by omega]) h1
 
 /-! ## Reading a perspective blob -/
 
@@ -173,31 +116,6 @@ def T2 : Spec := ⟨1, [0, 0], [0], fun k b => k == 1 && b == 0⟩
 /-- The bearer `0` is in both classes. -/
 def T3 : Spec := ⟨1, [0, 0], [0], fun _ b => b == 0⟩
 
-theorem fill_other_class_example :
-    semanticAnswer { Iw with org := T2.org } Cascade.Examples.Supplied.qExt =
-      semanticAnswer { Iw with org := T3.org } Cascade.Examples.Supplied.qExt := by
-  have hcb : Iw.toA.candBearers = [0] := by decide
-  refine fill_invariant (S := T2) (S' := T3) rfl rfl rfl Iw Cascade.Examples.Supplied.qExt
-    (by rw [hcb]; decide) (by rw [relevantKeys_Iw]; decide) ?_
-  intro k hk b hb hne
-  rw [hcb] at hb
-  simp only [List.mem_singleton] at hb
-  subst hb
-  have hK : T2.K = 2 := rfl
-  rw [hK] at hk
-  have hk0 : k = 0 := by
-    rcases (show k = 0 ∨ k = 1 by omega) with h | h
-    · exact h
-    · subst h; exact absurd rfl hne
-  subst hk0
-  have hr : ∀ X, Reads Iw Cascade.Examples.Supplied.qExt X → X = 1 := by
-    rintro X ⟨key, hkey, rfl⟩
-    rw [relevantKeys_Iw] at hkey
-    simp only [List.mem_singleton] at hkey
-    subst hkey; rfl
-  refine ⟨fun h => absurd (hr _ h) (by decide), Or.inl (fun h => absurd (hr _ h) (by decide)), ?_⟩
-  exact Or.inr ⟨1, by decide, by decide, by decide, by decide⟩
-
 /-! ## The finite read profile -/
 
 /-- The read profile: `ClassPred` at every (relevant key, candidate bearer) pair, in order. -/
@@ -219,7 +137,11 @@ theorem readProfile_invariant {S S' : Spec} (hnp : S'.np = S.np) (hks : S'.ks = 
     (hb' : ∀ b ∈ I.toA.candBearers, b ∈ S'.bs)
     (hk : ∀ k ∈ relevantKeys I.toA q, k.whole < S.classBlobBound) :
     semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q :=
-  readAgree_invariant hnp hks I q hb hb' hk (classPred_agree_of_readProfile hprof)
+  semanticAnswer_congr_constituent fun k h b h' => by
+    have hm := relevantKeysC_subset _ _ _ h
+    rw [S.constituent_classBlob_iff (hk k hm),
+      S'.constituent_classBlob_iff (by rw [classBlobBound_eq hnp hks]; exact hk k hm)]
+    exact and_congr (iff_of_true (hb b h') (hb' b h')) (classPred_agree_of_readProfile hprof k hm b h')
 
 theorem readProfile_examples :
     readProfile T0 Iw Cascade.Examples.Supplied.qExt = [false] ∧
@@ -227,7 +149,8 @@ theorem readProfile_examples :
     readProfile T2 Iw Cascade.Examples.Supplied.qExt = readProfile T3 Iw Cascade.Examples.Supplied.qExt := by
   refine ⟨?_, ?_, ?_⟩ <;> decide
 
-/-- `fill_other_class_example` from the finite check. -/
+/-- A filled class does not change the answer at a perspective blob when another class of the perspective already holds
+the bearer. -/
 example :
     semanticAnswer { Iw with org := T2.org } Cascade.Examples.Supplied.qExt =
       semanticAnswer { Iw with org := T3.org } Cascade.Examples.Supplied.qExt :=

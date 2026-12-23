@@ -113,22 +113,12 @@ theorem possibleIn_iff : PossibleIn A B (wordsWithin A B u v K) sA sB ↔
     ∃ c₁ ∈ K, ∃ c₂ ∈ K, c₁ < c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 := by
   constructor
   · rintro ⟨w, hw, k₁, k₂, hlt, hk, e⟩
-    exact ⟨_, hw.2 k₁ (by omega), _, hw.2 k₂ hk, lt_of_le_of_ne
-      ⟨(proj_take_prefix A w hlt.le).length_le, (proj_take_prefix B w hlt.le).length_le⟩
-      (cut_ne_of_lt A B hw.1.1 hlt hk), congrArg Prod.fst e, congrArg Prod.snd e⟩
+    exact ⟨_, hw.2 k₁ (by omega), _, hw.2 k₂ hk, cutAt_lt A B hw.1.1 hlt hk, congrArg Prod.fst e, congrArg Prod.snd e⟩
   · rintro ⟨c₁, h₁, c₂, h₂, hlt, eA, eB⟩
-    obtain ⟨w, hw, hp⟩ := exists_wordsWithin_through hu hv hK h₁ h₂ hlt.le
-    obtain ⟨⟨k₁, hk₁, a₁, b₁⟩, ⟨k₂, hk₂, a₂, b₂⟩⟩ := hp
-    have q₁ := (hK.consistent _ h₁).1
-    have q₂ := (hK.consistent _ h₂).1
-    have s : jointState A B sA sB w k₁ = jointState A B sA sB w k₂ := by
-      rw [jointState_of_passes A B sA sB q₁ a₁ b₁, jointState_of_passes A B sA sB q₂ a₂ b₂, eA, eB]
-    rcases lt_trichotomy k₁ k₂ with h | rfl | h
-    · exact ⟨w, hw, k₁, k₂, h, hk₂, s⟩
-    · refine (hlt.ne (Prod.ext ?_ ?_)).elim
-      · simpa [List.length_take_of_le q₁.1, List.length_take_of_le q₂.1] using congrArg List.length (a₁.symm.trans a₂)
-      · simpa [List.length_take_of_le q₁.2, List.length_take_of_le q₂.2] using congrArg List.length (b₁.symm.trans b₂)
-    · exact ⟨w, hw, k₂, k₁, h, hk₁, s.symm⟩
+    obtain ⟨w, hw, p₁, p₂⟩ := exists_wordsWithin_through hu hv hK h₁ h₂ hlt.le
+    obtain ⟨k₁, k₂, h, hk, rfl, rfl⟩ :=
+      exists_cutAt_lt A B (hK.consistent _ h₁).1 (hK.consistent _ h₂).1 hlt p₁ p₂
+    exact ⟨w, hw, k₁, k₂, h, hk, Prod.ext eA eB⟩
 
 theorem identifiedIn_iff : IdentifiedIn A B (wordsWithin A B u v K) u v sA sB ↔
     ∃ c₁ ∈ K, ∃ c₂ ∈ K, c₁ < c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 ∧

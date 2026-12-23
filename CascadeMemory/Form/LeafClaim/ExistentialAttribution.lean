@@ -5,9 +5,10 @@ import Form.LeafClaim
 
 Leaf claims can say that some unnamed portion of a run has given attributes, without atoms for attributes.  The
 attributes of unnamed leaves are carried by declared, open cells of unsettled existence under the pipe run, one for
-each Boolean valuation pattern.  In the example `P` some leak (`someLeak`), a leaking portion at the furnace
-(`leakToFurnace`) and two portions with one attribute each (`crossCut`) are all possible.  With one holder for each
-attribute instead, no portion can bear both (`bothNaive_impossible`).
+each Boolean valuation pattern.  In the example `P` a leaking portion at the furnace (`leakToFurnace_possYes`) and two
+portions with one attribute each (`crossCut_possYes`) are possible; each contains a leak (`someLeak`), and there need be
+none (`someLeak_possNo`).  With one holder for each attribute instead, no portion can bear both
+(`bothNaive_impossible`).
 
 Pipe run `1` is a closed whole whose parts are four open cells (2^k cells for k = 2 attributes):
   2 = leaks ∧ corroded, 3 = leaks ∧ ¬corroded, 4 = ¬leaks ∧ corroded, 5 = neither.
@@ -41,12 +42,6 @@ def leakToFurnace : Claim := .ex 0 1 (.and (leaks 0) (.reach (.var 0) (.names [6
 /-- "some portion leaks and is not corroded, and some portion is corroded and does not leak" -/
 def crossCut : Claim := .and (.ex 0 1 (.within 0 3)) (.ex 1 1 (.within 1 4))
 
-theorem P_wellDeclared : P.wellDeclared = true := by decide
-theorem P_nonempty : P.presOK = true ∧ P.knownOK = true := by decide
-
-theorem someLeak_possYes : ∃ G, P.Completes G ∧ Claim.holds P G Env.empty someLeak :=
-  (possYesPositiveB_iff P ((PF.isPositive_iff _).1 (by decide))).1 (by decide)
-
 theorem leakToFurnace_possYes : ∃ G, P.Completes G ∧ Claim.holds P G Env.empty leakToFurnace :=
   (possYesPositiveB_iff P ((PF.isPositive_iff _).1 (by decide))).1 (by decide)
 
@@ -70,8 +65,8 @@ theorem Gdry_completes : P.Completes Gdry := by
   · intro e he; simp [Gdry] at he
   · intro e he; simp [P] at he
 
-theorem someLeak_possNo : ∃ G, P.Completes G ∧ ¬ Claim.holds P G Env.empty someLeak := by
-  refine ⟨Gdry, Gdry_completes, fun h => ?_⟩
+theorem someLeak_possNo : P.Completes Gdry ∧ ¬ Claim.holds P Gdry Env.empty someLeak := by
+  refine ⟨Gdry_completes, fun h => ?_⟩
   have := (Claim.eval_iff P Gdry (by intro e he; simp [Gdry] at he) someLeak Env.empty).2 h
   revert this; decide
 

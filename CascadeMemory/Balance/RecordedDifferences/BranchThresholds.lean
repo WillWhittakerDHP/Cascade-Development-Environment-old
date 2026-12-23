@@ -71,7 +71,7 @@ theorem numbers_above_half :
   simp only [exists_shares_above_iff]
   constructor <;> ext n <;> constructor
   · rintro ⟨s, h, H, hn⟩
-    obtain ⟨h1, h23, h4⟩ := fixed_start_located H
+    obtain ⟨h1, h23, h4, -⟩ := fixed_start_located H
     rw [R_h_04, show h 1 + h 2 + h 3 + h 4 = 1 by linarith] at hn
     obtain ⟨-, h⟩ | ⟨h0, h⟩ := hn
     · norm_num at h

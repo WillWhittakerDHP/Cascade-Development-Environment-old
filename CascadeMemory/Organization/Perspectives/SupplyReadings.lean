@@ -9,7 +9,9 @@ together under one consistent supply (`five_statuses`).
 
 The firm organization has the allowed signatures of the supply, the open one the single-valued signatures that are not
 excluded.  They can agree on every class readout and differ on which classes may be had together
-(`classification_leaves_reading_open`).
+(`classification_leaves_reading_open`).  A bearer with no class, or two, in some perspective is a constituent of no
+class of the open organization, whether or not the supply is consistent with the bearers
+(`OpenOrganization.open_drops_nonSingleValued`).
 -/
 
 set_option autoImplicit false
@@ -46,3 +48,13 @@ theorem classification_leaves_reading_open :
   · simpa only [allow_below_both_iff] using ThreeStatus.open_cell_firm_none
 
 end Cascade.Organization.Perspectives.SupplyReadings
+
+namespace Cascade.Organization.Perspectives.OpenOrganization
+open _root_.Organization.Perspectives Cascade.PriorArt.Harel
+
+theorem open_drops_nonSingleValued {β P : Type} {Cl : P → Type} (S : Supply P Cl)
+    (cls : (p : P) → β → Cl p → Prop) {d : β} (hd : ¬ SingleValued (sig cls d)) (p : P) (c : Cl p) :
+    ¬ SetMeans (AllowOrg S.openAllow) (allowModel cls S.openAllow) (.cls p c) (.atom d) :=
+  allow_disallowed_nowhere cls S.openAllow (fun h => hd h.1) p c
+
+end Cascade.Organization.Perspectives.OpenOrganization

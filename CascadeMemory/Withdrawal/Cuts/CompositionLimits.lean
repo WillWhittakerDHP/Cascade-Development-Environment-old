@@ -12,8 +12,7 @@ import CascadeMemory.Withdrawal.Cuts.Composition
 * `sound_fails_of_repair`: a whole that violates less than its halves can be admitted when the composition excludes it.
 * `joint_overadmits`: a requirement on three coordinates jointly (here, not all three equal) can break the converse even
   though every matched pair is a whole.
-* `filter_compose`: extra violations that depend only on the pair of readings factor out as a filter
-  (`Examples.StarredTriangle.tri_compose` is an instance).
+* `filter_compose`: extra violations that depend only on the pair of readings factor out as a filter.
 -/
 
 namespace Cascade.Withdrawal.Cuts.Composition.Limits

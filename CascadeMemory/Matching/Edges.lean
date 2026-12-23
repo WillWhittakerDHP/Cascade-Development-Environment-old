@@ -8,13 +8,13 @@ An edge set carries an admitted family `Γ` of matchings when, for some member o
 uses (`Carrying`).  No matching's set of pairs contains another's, so the grounds of `Carrying Γ` are exactly the pair
 sets of the admitted matchings (`isGround_carrying_iff`), and every stock of pairs is complete (`minComplete_carrying`).
 With no finiteness assumed, a stock without the pairs `Y` carries `Γ` exactly when some admitted matching inside the
-stock avoids `Y` (`carrying_survives_iff`); a pair is necessary exactly when all pairs together carry `Γ` and all but
-this one do not (`necessary_iff_single_withdrawal`), and possible exactly when it lies in some ground
+stock avoids `Y` (`carrying_survives_iff`), and a pair is possible exactly when it lies in some ground
 (`possible_iff_mem_ground`).  On the naturals with every matching admitted the family is not compact
 (`not_compact_carrying`).
 
 With the allowed pairs `edges R` as the stock, a pair is necessary among the allowed members of `Γ` exactly when
-`edges R` carries `Γ` and `edges R` without the pair does not (`necessary_iff_withdrawn_from_edges`).
+`edges R` carries `Γ` and `edges R` without the pair does not (`necessary_iff_withdrawn_from_edges`); if `R` allows
+every pair, `edges R` is the set of all pairs and every member of `Γ` is allowed.
 -/
 
 namespace Cascade.Matching
@@ -59,12 +59,6 @@ def edges (R : A → B → Prop) : Set (A × B) := {p | R p.1 p.2}
 theorem graph_subset_edges (e : U ≃ V) : graph e ⊆ edges R ↔ e ∈ Allowed R U V :=
   ⟨fun h a => h ⟨a, rfl⟩, fun h _ ⟨a, hp⟩ => hp ▸ h a⟩
 
-theorem matching_iff_edges_carrying :
-    Matching R U V ↔ edges R ∈ Carrying (Set.univ : Set (U ≃ V)) := by
-  rw [matching_iff_allowed_nonempty, mem_carrying_iff]
-  exact ⟨fun ⟨e, he⟩ => ⟨e, trivial, (graph_subset_edges e).2 he⟩,
-    fun ⟨e, _, he⟩ => ⟨e, (graph_subset_edges e).1 he⟩⟩
-
 theorem isGround_carrying_iff (Γ : Set (U ≃ V)) (S : Set (A × B)) :
     IsGround (Carrying Γ) S ↔ ∃ e ∈ Γ, graph e = S :=
   isGround_generated_iff (isAntichain_graphs Γ) S
@@ -76,22 +70,6 @@ theorem carrying_survives_iff (Γ : Set (U ≃ V)) (C Y : Set (A × B)) :
     C \ Y ∈ Carrying Γ ↔ ∃ e ∈ Γ, graph e ⊆ C ∧ Disjoint (graph e) Y := by
   rw [Carrying, generated_survives_iff (isAntichain_graphs Γ)]
   exact ⟨fun ⟨_, ⟨e, he, rfl⟩, h⟩ => ⟨e, he, h⟩, fun ⟨e, he, h⟩ => ⟨_, ⟨e, he, rfl⟩, h⟩⟩
-
-theorem necessary_iff_single_withdrawal (Γ : Set (U ≃ V)) (a : U) (b : V) :
-    Necessary Γ a b ↔
-      Set.univ ∈ Carrying Γ ∧ Set.univ \ {(a.1, b.1)} ∉ Carrying Γ := by
-  have key : Set.univ \ {(a.1, b.1)} ∉ Carrying Γ ↔ ∀ S ∈ Grounds (Carrying Γ) Set.univ, (a.1, b.1) ∈ S :=
-    single_dies_iff (upperClosure _).upper (minComplete_carrying Γ Set.univ) _
-  rw [key, mem_carrying_iff]
-  constructor
-  · rintro ⟨⟨e, he⟩, hall⟩
-    refine ⟨⟨e, he, Set.subset_univ _⟩, ?_⟩
-    rintro S ⟨-, hS⟩
-    obtain ⟨e', he', rfl⟩ := (isGround_carrying_iff Γ S).1 hS
-    exact (mem_graph e' a b).2 (hall e' he')
-  · rintro ⟨⟨e, he, -⟩, hall⟩
-    exact ⟨⟨e, he⟩, fun e' he' =>
-      (mem_graph e' a b).1 (hall _ ⟨Set.subset_univ _, (isGround_carrying_iff Γ _).2 ⟨e', he', rfl⟩⟩)⟩
 
 theorem possible_iff_mem_ground (Γ : Set (U ≃ V)) (a : U) (b : V) :
     Possible Γ a b ↔ ∃ S ∈ Grounds (Carrying Γ) Set.univ, (a.1, b.1) ∈ S := by
@@ -114,6 +92,10 @@ theorem edges_carrying_iff (Γ : Set (U ≃ V)) :
   rw [mem_carrying_iff]
   exact ⟨fun ⟨e, he, h⟩ => ⟨e, he, (graph_subset_edges e).1 h⟩,
     fun ⟨e, he, h⟩ => ⟨e, he, (graph_subset_edges e).2 h⟩⟩
+
+theorem matching_iff_edges_carrying :
+    Matching R U V ↔ edges R ∈ Carrying (Set.univ : Set (U ≃ V)) := by
+  rw [edges_carrying_iff, Set.univ_inter, matching_iff_allowed_nonempty]
 
 theorem necessary_iff_withdrawn_from_edges (Γ : Set (U ≃ V)) (a : U) (b : V) :
     Necessary (Γ ∩ Allowed R U V) a b ↔

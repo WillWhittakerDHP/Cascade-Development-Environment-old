@@ -16,17 +16,13 @@ A description `r` kept together with `ι` supports a correction `L` when the pai
 
 1. *Pooled versus robust.*  For a conclusion `Φ` about evidence, "robust" is `∀ r ∈ A, Φ (J r)` and
    "pooled" is `Φ (ext J A)`.  Per-case (∀) forms: equal.  Existential forms: pooled is weaker, if some reading is
-   admitted (`exists_pool_iff`, in `PoolingExistential`).  Pairwise forms: pooled is stronger.  Common-witness forms
+   admitted (`exists_pool_iff`).  Pairwise forms: pooled is stronger.  Common-witness forms
    `∃ v, ∀ x, φ v x` (location by a single valve): pooled is stronger (`robust_of_located_pool`,
    `two_valve_robust_not_pooled`), and under unique location and nonempty evidence the form *is* pairwise
-   (`located_iff_pairwise`).
+   (`located_iff_pairwise`, and for a pool `located_pool_iff_cross`).
 2. *Coarsest retained description.*  A coarsest description supporting the correction exists iff
    the identification already resolves the corrected answers or is constant on the family (`exists_coarsest_iff`).
    `three_state_no_coarsest` has none, with one merged pair separated by `L` and one further state.
-3. *Shared numbering.*  When the whole domain is declared once for every supplier, a question
-   asked within one supplier that quantifies over the declared wholes separates
-   "one whole" from "two wholes under one number" (`shared_declaration_separates`): in both, supplier 1 reports only
-   member `0` in whole `0`, and in the second a further whole is declared.
 -/
 
 namespace Cascade.Answer.Readings.Pooling.Located
@@ -39,16 +35,10 @@ variable {R S V : Type}
 /-- Location by one valve: some `v` locates every case. -/
 def LocatedBy (loc : V → S → Prop) (J : Set S) : Prop := ∃ v, ∀ x ∈ J, loc v x
 
-theorem located_pool_iff (A : Set R) (J : R → Set S) (loc : V → S → Prop) :
-    LocatedBy loc (ext J A) ↔ ∃ v, ∀ r ∈ A, ∀ x ∈ J r, loc v x := by
-  constructor
-  · rintro ⟨v, hv⟩; exact ⟨v, fun r hr x hx => hv x ⟨r, hr, hx⟩⟩
-  · rintro ⟨v, hv⟩; exact ⟨v, fun x ⟨r, hr, hx⟩ => hv r hr x hx⟩
-
 theorem robust_of_located_pool {A : Set R} {J : R → Set S} {loc : V → S → Prop}
     (h : LocatedBy loc (ext J A)) : ∀ r ∈ A, LocatedBy loc (J r) := by
-  obtain ⟨v, hv⟩ := (located_pool_iff A J loc).1 h
-  exact fun r hr => ⟨v, hv r hr⟩
+  obtain ⟨v, hv⟩ := h
+  exact fun r hr => ⟨v, (unary_pool_iff A J (loc v)).1 hv r hr⟩
 
 theorem two_valve_robust_not_pooled :
     let J : Bool → Set Bool := fun r => {r}
@@ -71,11 +61,8 @@ theorem located_iff_pairwise (f : S → V) {J : Set S} (hJ : J.Nonempty) :
 theorem located_pool_iff_cross (A : Set R) (J : R → Set S) (f : S → V)
     (hne : (ext J A).Nonempty) :
     LocatedBy (fun v x => f x = v) (ext J A) ↔
-      ∀ r ∈ A, ∀ t ∈ A, ∀ x ∈ J r, ∀ y ∈ J t, f x = f y := by
-  rw [located_iff_pairwise f hne]
-  constructor
-  · intro h r hr t ht x hx y hy; exact h x ⟨r, hr, hx⟩ y ⟨t, ht, hy⟩
-  · rintro h x ⟨r, hr, hx⟩ y ⟨t, ht, hy⟩; exact h r hr t ht x hx y hy
+      ∀ r ∈ A, ∀ t ∈ A, ∀ x ∈ J r, ∀ y ∈ J t, f x = f y :=
+  (located_iff_pairwise f hne).trans (pairwise_pool_iff A J _)
 
 /-! ## 2. When a coarsest retained description exists -/
 
@@ -160,19 +147,5 @@ theorem three_state_no_coarsest :
   · exact absurd (hc 0 trivial 2 trivial) (by decide)
 
 end Coarsest
-
-/-! ## 3. Shared numbering: a within-supplier question that quantifies over declared wholes -/
-
-/-- Within supplier 1: every declared whole has a member. -/
-def AllInhabited {M W : Type} (I : M → W → Prop) : Prop := ∀ w, ∃ m, I m w
-
-theorem shared_declaration_separates :
-    let I₁one : Fin 2 → Fin 1 → Prop := fun m _ => m = 0
-    let I₁two : Fin 2 → Fin 2 → Prop := fun m w => m = 0 ∧ w = 0
-    AllInhabited I₁one ∧ ¬ AllInhabited I₁two := by
-  intro I₁one I₁two
-  refine ⟨fun _ => ⟨0, rfl⟩, fun h => ?_⟩
-  obtain ⟨m, -, hw⟩ := h 1
-  exact absurd hw (by decide)
 
 end Cascade.Answer.Readings.Pooling.Located

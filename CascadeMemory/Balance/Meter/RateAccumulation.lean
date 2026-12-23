@@ -40,12 +40,7 @@ theorem field_subset_Icc_of_rate_lt_one {a : ℝ} (ha : a < 1) (s : ℕ → ℝ)
   have hpos : 0 < (1 - a) * t := mul_pos (by linarith) (by exact_mod_cast ht)
   obtain ⟨-, -, h3, h4⟩ := (consistent_iff a s t q).1 hq
   have h5 := Finset.sum_nonneg fun k hk => h3 k (Finset.mem_range.1 hk)
-  have hs : ∑ k ∈ range t, forcedInput a q s k =
-      ∑ k ∈ range t, (s (k + 1) - a * s k) - (1 - a) * t * q := by
-    rw [Finset.sum_congr rfl fun k _ =>
-      show forcedInput a q s k = (s (k + 1) - a * s k) - (1 - a) * q by unfold forcedInput; ring]
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
-  rw [hs] at h4 h5
+  rw [sum_forcedInput] at h4 h5
   constructor
   · rw [← sub_div, div_le_iff₀ hpos]; linarith
   · rw [le_div_iff₀ hpos]; linarith
@@ -63,10 +58,6 @@ theorem field_const_eq_Icc {a : ℝ} (ha : a < 1) (c : ℝ) {t : ℕ} (ht : 1 �
   · rintro ⟨h1, h2, -, h4⟩; exact ⟨⟨h1, h4⟩, h2⟩
   · rintro ⟨⟨h1, h4⟩, h2⟩
     exact ⟨h1, h2, fun _ => mul_nonneg (by linarith) (by linarith), h4⟩
-
-theorem field_after_constant (c : ℝ) {t : ℕ} (ht : 1 ≤ t) :
-    field (1 / 2) (fun _ => c) t = Set.Icc (max 0 (c - 8 / t)) c := by
-  rw [field_const_eq_Icc (by norm_num) c ht, show (4 : ℝ) / ((1 - 1 / 2) * t) = 8 / t by field_simp; norm_num]
 
 theorem field_rate_one {s : ℕ → ℝ} {t : ℕ} (h : (field 1 s t).Nonempty) :
     field 1 s t = Set.Icc 0 (s 0) := by
@@ -155,8 +146,10 @@ theorem rates_const_decrease_to_empty {c q : ℝ} (hq : 0 ≤ q) (hqc : q < c) :
   intro F
   have hanti : Antitone F := fun _ _ h _ ha => ⟨ha.1, ha.2.mono h⟩
   have hne : ∀ t, (F t).Nonempty := fun t => by
-    obtain ⟨a, h0, h1, h⟩ := exists_rate_consistent_const c t ⟨hq, hqc.le⟩
-    exact ⟨a, ⟨h0, h1⟩, h⟩
+    refine Set.Nonempty.mono (hanti t.le_succ) ?_
+    have : 0 < ((t + 1 : ℕ) : ℝ) * (c - q) := mul_pos (by positivity) (sub_pos.2 hqc)
+    simp only [F, rates_const_eq_Ico hq hqc t.succ_pos, Set.nonempty_Ico]
+    exact max_lt one_pos (sub_lt_self _ (by positivity))
   have hempty : ⋂ t, F t = ∅ := by
     refine Set.eq_empty_iff_forall_notMem.2 fun a ha => ?_
     rw [Set.mem_iInter] at ha

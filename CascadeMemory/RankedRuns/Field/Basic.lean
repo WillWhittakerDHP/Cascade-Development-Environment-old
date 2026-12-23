@@ -12,10 +12,10 @@ penalty on a further question `r` needs more: the joint fibre minima of `(q, r)`
 `field_add_eq_of_joint`), those of `q` do not (`Examples.ThreeValveRuns.projection_not_sufficient`), unless the penalty
 is a function of the answer to `q` (`projCost_add_comp_self`).
 
-Over all rankings with a given feasible set, the fields of `q` together give the answers of the feasible explanations
-(`iUnion_field_eq_image`), and a property holds of every best explanation iff it holds of every feasible one
-(`forall_best_iff`). Two rankings can each settle a question while their pooled field leaves it open
-(`robust_not_settled`).
+An explanation is best under some ranking with a given feasible set iff it is in that set (`exists_mem_best_iff`). So
+over all these rankings the fields of `q` together give the answers of the feasible explanations, and a property holds
+of every best explanation iff it holds of every feasible one. Two rankings can each settle a question while their pooled
+field leaves it open (`robust_not_settled`).
 -/
 
 namespace Cascade.RankedRuns.Field
@@ -174,11 +174,6 @@ theorem projCost_add_comp_self (κ : E → ℕ∞) (ρ : α → ℕ∞) (q : E �
       exact show projCost κ q (q e) + ρ (q e) ≤ κ e + ρ (q e) from
         add_le_add (projCost_le e) le_rfl
 
-theorem field_add_eq_of_factor {κ₁ κ₂ : E → ℕ∞} {q : E → α}
-    (h : projCost κ₁ q = projCost κ₂ q) (ρ : α → ℕ∞) :
-    field (κ₁ + ρ ∘ q) q = field (κ₂ + ρ ∘ q) q :=
-  field_eq_of_projCost_eq (by rw [projCost_add_comp_self, projCost_add_comp_self, h])
-
 theorem field_add_eq_of_joint {κ₁ κ₂ : E → ℕ∞} {q : E → α} {r : E → β}
     (h : projCost κ₁ (fun e => (q e, r e)) = projCost κ₂ (fun e => (q e, r e)))
     (ρ : β → ℕ∞) : field (κ₁ + ρ ∘ r) q = field (κ₂ + ρ ∘ r) q := by
@@ -249,27 +244,12 @@ lemma feasible_pick {F : Set E} {e : E} (he : e ∈ F) : Feasible (pick F e) = F
 lemma mem_best_pick (F : Set E) (e : E) : e ∈ Best (pick F e) :=
   ⟨by simp [Feasible, pick], fun _ => by simp [pick]⟩
 
-theorem iUnion_field_eq_image (F : Set E) (q : E → α) :
-    (⋃ θ ∈ {θ : E → ℕ∞ | Feasible θ = F}, field θ q) = q '' F := by
-  ext a
-  simp only [mem_iUnion, mem_ofPred_eq, exists_prop]
-  constructor
-  · rintro ⟨θ, rfl, e, he, rfl⟩; exact ⟨e, he.1, rfl⟩
-  · rintro ⟨e, he, rfl⟩; exact ⟨pick F e, feasible_pick he, e, mem_best_pick F e, rfl⟩
-
-theorem forall_best_iff (F : Set E) (P : E → Prop) :
-    (∀ θ : E → ℕ∞, Feasible θ = F → ∀ e ∈ Best θ, P e) ↔ ∀ e ∈ F, P e := by
-  constructor
-  · intro h e he; exact h (pick F e) (feasible_pick he) e (mem_best_pick F e)
-  · rintro h θ rfl e he; exact h e he.1
+theorem exists_mem_best_iff (F : Set E) (e : E) : (∃ θ : E → ℕ∞, Feasible θ = F ∧ e ∈ Best θ) ↔ e ∈ F :=
+  ⟨by rintro ⟨θ, rfl, h⟩; exact h.1, fun h => ⟨pick F e, feasible_pick h, mem_best_pick F e⟩⟩
 
 /-- Answers given by some ranking in `Θ`: the union (`Sufficiency.PointDetermination.ext`) of the fields of the
 rankings in `Θ`. -/
 def robustField (Θ : Set (E → ℕ∞)) (q : E → α) : Set α := ⋃ θ ∈ Θ, field θ q
-
-theorem robustField_mono {Θ Θ' : Set (E → ℕ∞)} (h : Θ ⊆ Θ') (q : E → α) :
-    robustField Θ q ⊆ robustField Θ' q :=
-  biUnion_subset_biUnion_left h
 
 /-- Two rankings on `Bool`, each settling the question `id`, with opposite answers. -/
 def θT : Bool → ℕ∞ := fun b => if b then 0 else 1

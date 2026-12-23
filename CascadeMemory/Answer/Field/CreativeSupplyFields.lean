@@ -1,4 +1,4 @@
-import CascadeMemory.Answer.Field.Realization2
+import CascadeMemory.Answer.Field.Realization
 
 /-!
 # The fields of a supply that can create meanings
@@ -8,7 +8,8 @@ meaning reads out the values of its meanings, and a case with none reads `none`,
 `exists_supply_iff` says which fields arise: apart from the field that is always empty, those that are never empty,
 whose values persist as suppliers are added, and whose `none` persists as suppliers are withdrawn.
 Such a field comes from restricting one fixed family by premises exactly when its values do not depend on the
-suppliers (`supply_is_restriction_iff`).
+suppliers (`supply_is_restriction_iff`).  So a supplier can create a meaning and change the field, and the field still
+be that of a restriction (`creative_restriction`).
 -/
 
 set_option autoImplicit false
@@ -76,5 +77,20 @@ theorem supply_is_restriction_iff (r : X → M → B) {avail : Set P → X → S
     | none =>
       obtain ⟨x, ⟨m, _, e⟩ | ⟨he, _⟩⟩ := ho
       exacts [(nomatch e), ⟨x, .inr ⟨Set.subset_eq_empty (hm hST x) he, rfl⟩⟩]
+
+/-- One supplier, two cases with one possible meaning each; the supplier makes the meaning of case `false` available. -/
+def avail (S : Set Unit) (x : Bool) : Set Unit := {_m | x = true ∨ () ∈ S}
+
+theorem creative_restriction : Monotone avail ∧ avail ∅ false = ∅ ∧ () ∈ avail {()} false ∧
+    suppliedField (fun _ _ => ()) avail ∅ ≠ suppliedField (fun _ _ => ()) avail {()} ∧
+    ∃ (N : Type) (base : Set N) (prem : Unit → N → Prop) (q : N → Option Unit),
+      ∀ S, Answer.Field (Support.fam base prem S) q = suppliedField (fun _ _ => ()) avail S := by
+  have hm : Monotone avail := fun _ _ h _ _ hx => hx.imp id fun a => h a
+  refine ⟨hm, by simp [avail], by simp [avail], fun h => ?_, (supply_is_restriction_iff _ hm).2 fun S T b _ =>
+    ⟨true, .inl ⟨(), .inl rfl, rfl⟩⟩⟩
+  have : none ∈ suppliedField (fun _ _ => ()) avail {()} := h ▸ ⟨false, .inr ⟨by simp [avail], rfl⟩⟩
+  obtain ⟨x, ⟨_, _, e⟩ | ⟨e, _⟩⟩ := this
+  · cases e
+  · exact Set.eq_empty_iff_forall_notMem.1 e () (.inr rfl)
 
 end Cascade.Answer.Field.CreativeSupply

@@ -1,6 +1,6 @@
 import CascadeMemory.AskScoped.ScopeReport.SufficientFamilies
 import CascadeMemory.AskScoped.ScopeReport.RealizedFamilies
-import CascadeMemory.Answer.Scope.Converse.Relational
+import CascadeMemory.Answer.Scope.Converse.ConstraintKeeping
 
 /-!
 # What the shared scope report leaves open

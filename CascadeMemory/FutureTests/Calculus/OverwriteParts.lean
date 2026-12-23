@@ -6,11 +6,21 @@ import CascadeMemory.FutureTests.Calculus.Saturation
 In the overwrite example the letter that sets `a` acts on one part and the letter that sets `b` to a target acts on the
 part `(b, c)`, and the report is the rectangle `a = 1`, `b = c = 1`.  Which coordinates each letter reads and writes is
 the same for both targets, yet the two pure records compose only for the target false (`pure_compose_iff_target`).
+
+The two letters commute for either target (`commute`).  Setting `b` respects the report `a ∧ b ∧ c`, that is, keeps
+states with equal reports equal in report, only for the target false (`respects_report_iff`), and this is the condition
+of `Cascade.Observation.Retention.fut_union_of_commute` that fails where the separate records do not compose
+(`mixed_separates`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.FutureTests.Calculus.Examples.Overwrite
+
+theorem respects_report_iff (t : Bool) :
+    (∀ x y, q x = q y → q (act t x «false») = q (act t y «false»)) ↔ t = «false» := by
+  revert t
+  decide
 
 theorem pure_compose_iff_target (t : Bool) :
     let R₁ : Unit → Bool → Bool → Prop := fun _ _ a => a = true

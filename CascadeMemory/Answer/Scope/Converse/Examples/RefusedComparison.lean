@@ -1,4 +1,5 @@
 import CascadeMemory.Answer.Scope.Converse.Examples.DefaultBudget
+import CascadeMemory.Answer.Scope.Converse.Instances
 import CascadeMemory.Answer.Scope.Converse.SupportFreeForm
 
 /-!

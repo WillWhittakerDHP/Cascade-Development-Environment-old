@@ -26,11 +26,7 @@ def vent : NSpec where
   test l b := (l == 3 && b == 10) || (l == 4 && b == 20) || (l == 2 && b == 30)
   bs := [10, 20, 30]
 
-theorem vent_shape : vent.tkids 0 = [1, 2] ∧ vent.tkids 1 = [3, 4] ∧ vent.N = 8 := by decide
-
 theorem vent_wellFormed : vent.org.wellFormed = «true» := by decide
-
-theorem vent_noShare : vent.NoShare := (vent.wellFormed_iff.1 vent_wellFormed).2
 
 theorem vent_inner (v : Value ℕ) :
     OrdMeans vent.H vent.μF ⟨1, by decide⟩ v ↔ v = .tup [.atom 10, .atom 20] := by
@@ -98,10 +94,9 @@ theorem vent0_furnace_empty : ∀ w, ¬ OrdMeans vent0.H vent0.μF ⟨4, by deci
   (vent0.leaf_empty_iff (x := ⟨4, by decide⟩) (by decide) rfl).2 (by decide)
 
 theorem vent0_root_empty : ∀ v, ¬ OrdMeans vent0.H vent0.μF ⟨0, by decide⟩ v :=
-  vent0.asp_empty_of_child (x := ⟨0, by decide⟩) (y := ⟨1, by decide⟩) (by decide) rfl (by decide)
-    (by decide)
-    (vent0.asp_empty_of_child (x := ⟨1, by decide⟩) (y := ⟨4, by decide⟩) (by decide) rfl (by decide)
-      (by decide) vent0_furnace_empty)
+  (vent0.asp_empty_iff (x := ⟨0, by decide⟩) (by decide) rfl (by decide)).2 ⟨⟨1, by decide⟩, by decide,
+    (vent0.asp_empty_iff (x := ⟨1, by decide⟩) (by decide) rfl (by decide)).2
+      ⟨⟨4, by decide⟩, by decide, vent0_furnace_empty⟩⟩
 
 theorem vent0_root_constituents : vent0.org.constSet ⟨0, by decide⟩ = [10, 30] := by decide
 
@@ -112,21 +107,5 @@ theorem ventCls_root_computed :
     ordMeaning ventCls.H ventCls.μF ⟨0, by decide⟩ = [.tup [.atom 10, .atom 30]] := by decide
 
 theorem ventCls_wellFormed : ventCls.org.wellFormed = «true» := by decide
-
-/-! ### The product at the root only is the depth-one case -/
-
-/-- `Organization.CellGen.Px.spec` as a nested classification: root aspect node, one class node
-per perspective, one leaf per class. -/
-def px : NSpec where
-  m := 5
-  kind := fun i => if i = 0 then .asp else if i ≤ 2 then .cls else .leaf
-  parent j := if j ≤ 2 then 0 else j - 2
-  test l b := (l == 3 && b == 100) || (l == 4 && b == 200)
-  bs := [100, 200]
-
-theorem px_wellFormed : px.org.wellFormed = «true» := by decide
-
-theorem px_root_computed :
-    ordMeaning px.H px.μF ⟨0, by decide⟩ = [.tup [.atom 100, .atom 200]] := by decide
 
 end Cascade.Organization.ProductMeaning.Examples.VentNested

@@ -8,8 +8,6 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
   `H`-successors of `w` (`ground_effects_determine`).
 * A backward-deterministic law need not be a function (`backward_not_forward`): the condition is that no two states have
   a common successor, not that the law is reversible.
-* With no grounds, or an empty prior, both sides of `present_sufficient_on_grounds_iff` hold trivially
-  (`joint_empty_family`, `joint_empty_prior`).
 -/
 
 set_option autoImplicit false
@@ -48,16 +46,5 @@ theorem backward_not_forward :
   refine ⟨fun w v w' hw hv => hw.trans hv.symm, fun h => ?_, ?_⟩
   · have := h false true false rfl rfl; simp at this
   · exact (present_sufficient_iff _).mpr fun w v w' hw hv => hw.trans hv.symm
-
-theorem joint_empty_family (τ : W → W → Prop) (A₀ : Set W) :
-    (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
-        present H = present H' →
-        ∀ ψ ∈ (∅ : Set (Set W)), present (H ∩ before ψ) = present (H' ∩ before ψ)) ∧
-      (∀ ψ ∈ (∅ : Set (Set W)), ∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) :=
-  ⟨fun _ _ _ _ _ ψ h => absurd h (Set.notMem_empty ψ), fun ψ h => absurd h (Set.notMem_empty ψ)⟩
-
-theorem joint_empty_prior (τ : W → W → Prop) (Ψ : Set (Set W)) :
-    ∀ ψ ∈ Ψ, ∀ w', (∅ : Set W) ∩ pred τ w' ⊆ ψ ∨ (∅ : Set W) ∩ pred τ w' ∩ ψ = ∅ :=
-  fun _ _ _ => Or.inl (by simp)
 
 end Cascade.Inquiry.ChangeVersusRevision

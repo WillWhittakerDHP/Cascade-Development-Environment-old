@@ -1,4 +1,4 @@
-import CascadeMemory.Reference.Supplier.Completions
+import CascadeMemory.Reference.Supplier.ConstrainedIntervals
 
 /-!
 # Deciding an answer at one end of an interval of suppliers

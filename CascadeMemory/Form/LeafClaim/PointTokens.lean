@@ -1,4 +1,5 @@
 import CascadeMemory.Form.LeafClaim.FlagExactness
+import CascadeMemory.Organization.Redescription.PortionCovers
 import Form.Ops.Basic
 import Mathlib.Data.Nat.Pairing
 
@@ -17,6 +18,7 @@ set_option autoImplicit false
 
 namespace Cascade.Form.LeafClaim.PointTokens
 open _root_.Form _root_.Form.Pres PortionFormulas FlagTranslation FlagTranslation.CodedFragment
+open Organization.Redescription (PortionCover)
 
 /-- The `i`-th token of the holder `r`; its number is above every declared one. -/
 def tok (P : Pres) (r i : ℕ) : ℕ := P.hub + Nat.pair r i
@@ -264,60 +266,30 @@ theorem Reduct.completes_iff (hw : P.wellDeclared = true) (h : Reduct P K H G)
 
 theorem Reduct.holds_iff (hw : P.wellDeclared = true) (h : Reduct P K H G) (hG : P.Completes G) (w : LVal) :
     ∀ χ : SF, (∀ x ∈ χ.names, x ∈ P.refs) → (χ.holds (tokP P K) H w ↔ χ.holds P G w) := by
-  have d : ∀ {a x}, a ∈ G.leaves → x ∈ P.refs → ((tokP P K).den H x a ↔ P.den G x a) := h.den hw
-  intro χ
-  induction χ with
-  | tt | ff => exact fun _ => Iff.rfl
-  | route S T ℓ =>
-    intro hn
-    simp only [SF.names, List.mem_append] at hn
-    simp only [SF.holds, Pres.Ans, h.edges]
-    exact RouteP.congr_on hG.edges
-      (fun a ha => exists_congr fun x => and_congr_right fun hx => d ha (hn x (.inl hx)))
-      fun a ha => exists_congr fun x => and_congr_right fun hx => d ha (hn x (.inr hx))
-  | ex x =>
-    intro hn
-    simp only [SF.holds, Pres.Exists, h.leaves]
-    exact exists_congr fun a => and_congr_right fun ha => d ha (hn x (by simp [SF.names]))
-  | some a x | co a b x =>
-    intro hn
-    simp only [SF.holds, SomeSup, CoSup, h.leaves]
-    exact exists_congr fun a => and_congr_right fun ha => and_congr_left' (d ha (hn x (by simp [SF.names])))
-  | same as s r =>
-    intro hn
-    simp only [SF.holds, SameSiteL, h.edges]
-    exact exists_congr fun f => and_congr_right fun hf => and_congr (d (hG.edges f hf).1 (hn s (by simp [SF.names])))
-      (and_congr_left' (d (hG.edges f hf).2 (hn r (by simp [SF.names]))))
-  | not p ih => exact fun hn => not_congr (ih hn)
-  | and p q ih ih' | or p q ih ih' =>
-    intro hn
-    simp only [SF.names, List.mem_append] at hn
-    first
-    | exact and_congr (ih fun x hx => hn x (.inl hx)) (ih' fun x hx => hn x (.inr hx))
-    | exact or_congr (ih fun x hx => hn x (.inl hx)) (ih' fun x hx => hn x (.inr hx))
+  intro χ hn
+  have hH : ∀ e ∈ H.E, e.1 ∈ H.leaves ∧ e.2 ∈ H.leaves := by rw [h.edges, h.leaves]; exact hG.edges
+  have C : PortionCover (tokP P K) P P.refs H G id := by
+    refine ⟨hH, fun b hb => h.leaves ▸ hb, fun a ha => ⟨a, h.leaves ▸ ha, rfl⟩,
+      fun x hx b hb => h.den hw (h.leaves ▸ hb) hx, fun e he => h.edges ▸ he, fun _ _ a he => ⟨a, rfl, h.edges ▸ he⟩⟩
+  exact (toQF_holds (fun e he => (hH e he).2) χ).symm.trans
+    ((C.holds hG.edges w _ fun x hx => hn x (toQF_names χ x hx)).trans (toQF_holds (fun e he => (hG.edges e he).2) χ))
 
-theorem holds_rename {ρ ι : ℕ → ℕ} (hG : P.Completes G) (h : RenameOK P G ρ ι) (w : LVal) :
-    ∀ χ : SF, χ.holds P (rename ρ ι G) (fun a b => w a (ι b)) ↔ χ.holds P G w := by
-  have leaf : ∀ (p : ℕ → ℕ → Prop) x, (∃ b ∈ (rename ρ ι G).leaves, P.den (rename ρ ι G) x b ∧ p x (ι b)) ↔
-      ∃ a ∈ G.leaves, P.den G x a ∧ p x a := by
-    intro p x
-    simp only [rename, List.mem_map, exists_exists_and_eq_and]
-    exact exists_congr fun a => and_congr_right fun ha => and_congr (den_rename h ha) (by rw [h.inv a ha])
-  intro χ
-  induction χ with
-  | tt | ff => exact Iff.rfl
-  | route S T ℓ => exact ans_rename hG h S T ℓ
-  | ex x => simpa only [SF.holds, Pres.Exists, and_true] using leaf (fun _ _ => True) x
-  | some a x => exact leaf (fun _ l => w a l = true) x
-  | co a b x => exact leaf (fun _ l => w a l = true ∧ w b l = true) x
-  | same as s r =>
-    simp only [SF.holds, SameSiteL, rename, List.mem_map, exists_exists_and_eq_and]
-    refine exists_congr fun f => and_congr_right fun hf => ?_
-    obtain ⟨h1, h2⟩ := hG.edges f hf
-    exact and_congr (den_rename h h1) (and_congr (den_rename h h2) (by rw [h.inv _ h2]))
-  | not p ih => exact not_congr ih
-  | and p q ih ih' => exact and_congr ih ih'
-  | or p q ih ih' => exact or_congr ih ih'
+theorem rename_cover {ρ ι : ℕ → ℕ} (V : List ℕ) (hG : P.Completes G) (h : RenameOK P G ρ ι) :
+    PortionCover P P V (rename ρ ι G) G ι := by
+  refine ⟨(rename_completes hG h).edges, fun b hb => ?_, fun a ha => ⟨ρ a, List.mem_map_of_mem ha, h.inv a ha⟩,
+    fun x _ b hb => ?_, fun e he => ?_, fun b hb a he => ?_⟩
+  · obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hb; rwa [h.inv a ha]
+  · obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hb; rw [h.inv a ha]; exact den_rename h ha
+  · obtain ⟨f, hf, rfl⟩ := List.mem_map.1 he
+    simpa [h.inv _ (hG.edges f hf).1, h.inv _ (hG.edges f hf).2] using hf
+  · obtain ⟨c, hc, rfl⟩ := List.mem_map.1 hb
+    rw [h.inv c hc] at he
+    exact ⟨ρ a, h.inv a (hG.edges _ he).1, List.mem_map.2 ⟨_, he, rfl⟩⟩
+
+theorem holds_rename {ρ ι : ℕ → ℕ} (hG : P.Completes G) (h : RenameOK P G ρ ι) (w : LVal) (χ : SF) :
+    χ.holds P (rename ρ ι G) (fun a b => w a (ι b)) ↔ χ.holds P G w :=
+  (toQF_holds (fun e he => ((rename_completes hG h).edges e he).2) χ).symm.trans
+    (((rename_cover _ hG h).holds hG.edges w _ fun _ h => h).trans (toQF_holds (fun e he => (hG.edges e he).2) χ))
 
 /-! ## The compilation -/
 

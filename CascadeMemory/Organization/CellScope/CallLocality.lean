@@ -16,6 +16,8 @@ agreement at the keys of every law (`lawKeys I.laws`); here only the laws called
 * `fsemA_congrC`, `possibleAnsA_congrC`, `semanticAnswerA_congrC`: locality with these keys;
 * `ckeys_not_minimal`: the list can hold a key on which the truth value never depends;
 * `ckeys_subset`, `relevantKeysC_subset`: these keys are among those of `Cascade.Reference.relevantKeys`;
+* `semanticAnswer_congr_constituent`: two classifications give the same verdict when they agree on the `constituent`
+  atoms at these keys and the candidates, whatever their perspectives, classes and listings;
 * `cellScopeC`: the listing marker computed from these keys, and its soundness `listing_invariantC`,
   `cellScopeC_listed_sound`;
 * `cellScopeC_listed_of_listed`: it says `listed` whenever `Spec.cellScope` does.
@@ -259,6 +261,19 @@ example {A A' : Atoms} {I : InputA} {q : Question}
     semanticAnswerA A I q = semanticAnswerA A' I q :=
   semanticAnswerA_congrC fun k hk b hb => h k (relevantKeysC_subset I q k hk) b hb
 
+theorem semanticAnswer_congr_constituent {S S' : Spec} {I : Input} {q : Question}
+    (h : ∀ k ∈ relevantKeysC I.toA q, ∀ b ∈ I.toA.candBearers,
+      (S.org.atoms.constituent k.whole b ↔ S'.org.atoms.constituent k.whole b)) :
+    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q := by
+  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
+  refine semanticAnswerA_congrC fun k hk b hb => ?_
+  have e := h k hk b hb
+  cases k with
+  | constituent X => exact e
+  | member X => exact (S.member_iff_constituent X b).trans (e.trans (S'.member_iff_constituent X b).symm)
+  | inComponent X c => exact iff_of_false (S.not_inComponent X c b) (S'.not_inComponent X c b)
+  | reaches Y ℓ => exact (S.reaches_iff_constituent b Y ℓ).trans (e.trans (S'.reaches_iff_constituent b Y ℓ).symm)
+
 /-! ## The marker with law calls followed -/
 
 variable (S : Spec)
@@ -266,9 +281,9 @@ variable (S : Spec)
 theorem listing_invariantC {S S' : Spec} (h : Spec.ListingExtension S S') (I : Input) (q : Question)
     (hb : ∀ b ∈ I.toA.candBearers, b ∈ S.bs)
     (hk : ∀ k ∈ relevantKeysC I.toA q, k.whole < S.classBlobBound) :
-    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q := by
-  rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-  exact semanticAnswerA_congrC (fun k hk' b hb' => h.holds_agree (hk k hk') (hb b hb'))
+    semanticAnswer { I with org := S.org } q = semanticAnswer { I with org := S'.org } q :=
+  semanticAnswer_congr_constituent fun k hk' b hb' =>
+    h.holds_agree (k := .constituent k.whole) (hk k hk') (hb b hb')
 
 /-- Perspectives read, computed from the call-closed keys. -/
 def readPerspsC (I : Input) (q : Question) : List Nat :=

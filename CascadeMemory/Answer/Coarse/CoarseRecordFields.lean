@@ -10,7 +10,7 @@ import Mathlib.Tactic
    *between members of the family* (`resolves_outs_iff`); on the whole carrier this is `Cascade.Relational.RightSat`.
 3. Exclusion of a union of answer sets is the conjunction of the exclusions (`excludes_union_iff`).
 4. Hold and slip sets of series and parallel port relations.  The hold set of a series pair and the slip set of a
-   parallel pair are Minkowski sums, for arbitrary relations (`hold_series`, `slip_parallel`); if the second member of
+   parallel pair are Minkowski sums, by the definitions of `series` and `parallel`; if the second member of
    a series pair holds only `0`, the pair holds what the first does (`hold_series_of_zero`).  The hold set of a
    parallel pair and the slip set of a series pair are intersections if both relations are sign-passive over a linearly
    ordered commutative ring (`hold_parallel`, `slip_series`), as proportionality, no flow and no drop are
@@ -102,21 +102,9 @@ variable {K : Type}
 def series [Add K] (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ v₁ v₂, v = v₁ + v₂ ∧ L₁ v₁ i ∧ L₂ v₂ i
 def parallel [Add K] (L₁ L₂ : K → K → Prop) (v i : K) : Prop := ∃ i₁ i₂, i = i₁ + i₂ ∧ L₁ v i₁ ∧ L₂ v i₂
 
-theorem hold_series [Add K] [Zero K] (L₁ L₂ : K → K → Prop) (v : K) :
-    series L₁ L₂ v 0 ↔ ∃ v₁ v₂, L₁ v₁ 0 ∧ L₂ v₂ 0 ∧ v = v₁ + v₂ := by
-  constructor
-  · rintro ⟨v₁, v₂, e, h₁, h₂⟩; exact ⟨v₁, v₂, h₁, h₂, e⟩
-  · rintro ⟨v₁, v₂, h₁, h₂, e⟩; exact ⟨v₁, v₂, e, h₁, h₂⟩
-
 theorem hold_series_of_zero [AddZeroClass K] {L₁ L₂ : K → K → Prop} (h : ∀ v, L₂ v 0 ↔ v = 0) (v : K) :
     series L₁ L₂ v 0 ↔ L₁ v 0 := by
-  simp [hold_series, h]
-
-theorem slip_parallel [Add K] [Zero K] (L₁ L₂ : K → K → Prop) (i : K) :
-    parallel L₁ L₂ 0 i ↔ ∃ i₁ i₂, L₁ 0 i₁ ∧ L₂ 0 i₂ ∧ i = i₁ + i₂ := by
-  constructor
-  · rintro ⟨i₁, i₂, e, h₁, h₂⟩; exact ⟨i₁, i₂, h₁, h₂, e⟩
-  · rintro ⟨i₁, i₂, h₁, h₂, e⟩; exact ⟨i₁, i₂, e, h₁, h₂⟩
+  simp [series, h]
 
 end Sums
 
@@ -153,16 +141,9 @@ theorem hold_parallel {L₁ L₂ : K → K → Prop} (h₁ : SignPassive L₁) (
   · rintro ⟨a₁, a₂⟩; exact ⟨0, 0, (add_zero 0).symm, a₁, a₂⟩
 
 theorem slip_series {L₁ L₂ : K → K → Prop} (h₁ : SignPassive L₁) (h₂ : SignPassive L₂) (i : K) :
-    series L₁ L₂ 0 i ↔ L₁ 0 i ∧ L₂ 0 i := by
-  constructor
-  · rintro ⟨v₁, v₂, e, a₁, a₂⟩
-    by_cases hi : i = 0
-    · subst hi; exact ⟨h₁.1, h₂.1⟩
-    · have p₁ : 0 ≤ i * v₁ := by rw [mul_comm]; exact h₁.2 v₁ i a₁
-      have p₂ : 0 ≤ i * v₂ := by rw [mul_comm]; exact h₂.2 v₂ i a₂
-      obtain ⟨z₁, z₂⟩ := split_zero hi e p₁ p₂
-      subst z₁; subst z₂; exact ⟨a₁, a₂⟩
-  · rintro ⟨a₁, a₂⟩; exact ⟨0, 0, (add_zero 0).symm, a₁, a₂⟩
+    series L₁ L₂ 0 i ↔ L₁ 0 i ∧ L₂ 0 i :=
+  hold_parallel (L₁ := flip L₁) (L₂ := flip L₂) ⟨h₁.1, fun v i h => mul_comm i v ▸ h₁.2 i v h⟩
+    ⟨h₂.1, fun v i h => mul_comm i v ▸ h₂.2 i v h⟩ i
 
 end HoldSlip
 

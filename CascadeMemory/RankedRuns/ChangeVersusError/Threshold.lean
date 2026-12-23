@@ -14,12 +14,13 @@ Two times `0, 1`, a step-independent law `c : W → W → ℕ∞`, an earlier re
   `ψ` and `φ` are both inhabited and
   `d ≤ eψ + gap c ψᶜ φ`, `d ≤ eφ + gap c ψ φᶜ`, `d ≤ eψ + eφ + gap c ψᶜ φᶜ`:
   each error explanation pays its error costs plus the cheapest run consistent with what it keeps.
-* `changed_mostPlausible_iff_of_refl`: if `c w w = 0`, `ψ, φ` are disjoint (jointly inconsistent
-  under no change) and inhabited, the condition is `d ≤ min eψ eφ`.
-* `changed_unique_iff_of_refl`: under the same hypotheses, every most plausible explanation is
-  "changed" iff `d < min eψ eφ`.
-* Boundaries: `forbidden_change_forces_error` (`d = ⊤`, some report fallible) and
-  `infallible_forces_change` (`eψ = eφ = ⊤`, `d < ⊤`).
+* `changed_mostPlausible_iff_of_refl`: if `c w w = 0` and `ψ, φ` are inhabited, the condition is `d ≤ min eψ eφ`.
+* `changed_unique_iff_of_refl`: if moreover `ψ, φ` are disjoint (jointly inconsistent under no change), every most
+  plausible explanation is "changed" iff `d < min eψ eφ`.
+
+So if no step from `ψ` to `φ` is allowed (`d = ⊤`) and some report is fallible, "changed" is not among the most
+plausible; if both reports are infallible and such a step is allowed, only "changed" is. If no such step is allowed and
+both are infallible, every run has rank `⊤` and "changed" is among the most plausible.
 -/
 
 set_option autoImplicit false
@@ -149,20 +150,20 @@ theorem changed_mostPlausible_iff :
     · refine h3.trans ?_
       rw [add_comm (eψ + eφ), add_assoc]; gcongr; exact gap_le (A := ψᶜ) (B := φᶜ) p q
 
-theorem changed_mostPlausible_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
-    (hψ : ψ.Nonempty) (hφ : φ.Nonempty) :
+theorem changed_mostPlausible_iff_of_refl (hc : ∀ w, c w w = 0) (hψ : ψ.Nonempty) (hφ : φ.Nonempty) :
     (∃ h, MostPlausible (law c) (reports ψ φ eψ eφ) h ∅) ↔ gap c ψ φ ≤ min eψ eφ := by
   obtain ⟨a, ha⟩ := hψ
   obtain ⟨b, hb⟩ := hφ
-  have g1 : gap c ψᶜ φ = 0 :=
-    gap_eq_zero_of_refl hc (show b ∈ ψᶜ from Set.disjoint_right.mp hdis hb) hb
-  have g2 : gap c ψ φᶜ = 0 :=
-    gap_eq_zero_of_refl hc ha (show a ∈ φᶜ from Set.disjoint_left.mp hdis ha)
-  rw [changed_mostPlausible_iff, g1, g2, add_zero, add_zero, le_min_iff]
-  constructor
-  · rintro ⟨-, h1, h2, -⟩; exact ⟨h1, h2⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨⟨a, ha, b, hb, trivial⟩, h1, h2, h1.trans (le_self_add.trans le_self_add)⟩
+  rw [changed_mostPlausible_iff]
+  by_cases hd : ∃ w, w ∈ ψ ∧ w ∈ φ
+  · obtain ⟨w, h1, h2⟩ := hd
+    have h0 := gap_eq_zero_of_refl hc h1 h2
+    exact iff_of_true ⟨⟨a, ha, b, hb, trivial⟩, by simp [h0]⟩ (by simp [h0])
+  · push Not at hd
+    rw [gap_eq_zero_of_refl hc (show b ∈ ψᶜ from fun h => hd b h hb) hb,
+      gap_eq_zero_of_refl hc ha (show a ∈ φᶜ from hd a ha), add_zero, add_zero, le_min_iff]
+    exact ⟨fun h => ⟨h.2.1, h.2.2.1⟩, fun h => ⟨⟨a, ha, b, hb, trivial⟩, h.1, h.2,
+      h.1.trans (le_self_add.trans le_self_add)⟩⟩
 
 theorem changed_unique_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
     (hψ : ψ.Nonempty) (hφ : φ.Nonempty) :
@@ -222,18 +223,5 @@ theorem changed_unique_iff_of_refl (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ �
     · by_contra q
       exact absurd ((le_rank_of_not_mem_right h q).trans hle) (not_le.mpr (hlt.trans_le
         (min_le_right _ _)))
-
-theorem forbidden_change_forces_error (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
-    (hψ : ψ.Nonempty) (hφ : φ.Nonempty) (hforb : ∀ a ∈ ψ, ∀ b ∈ φ, c a b = ⊤)
-    (hfin : min eψ eφ < ⊤) :
-    ¬ ∃ h, MostPlausible (law c) (reports ψ φ eψ eφ) h ∅ := by
-  rw [changed_mostPlausible_iff_of_refl hc hdis hψ hφ, gap_eq_top hforb]
-  exact not_le.mpr hfin
-
-theorem infallible_forces_change (hc : ∀ w, c w w = 0) (hdis : Disjoint ψ φ)
-    (hψ : ψ.Nonempty) (hφ : φ.Nonempty) (hψe : eψ = ⊤) (hφe : eφ = ⊤) (hd : gap c ψ φ < ⊤) :
-    ∀ h F, MostPlausible (law c) (reports ψ φ eψ eφ) h F → F = ∅ := by
-  rw [changed_unique_iff_of_refl hc hdis hψ hφ, hψe, hφe, min_self]
-  exact hd
 
 end Cascade.RankedRuns.TwoReport

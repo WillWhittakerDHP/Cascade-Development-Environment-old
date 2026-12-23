@@ -4,7 +4,7 @@ import CascadeMemory.RankedRuns.Field.Modalities
 /-!
 # Limits of deciding verdicts, and what a profile determines
 
-1. `poss_decides`, `Examples.TwoPointPair.decider_without_directedness`: the verdict `Poss sat Γ` decides every
+1. `Examples.TwoPointPair.decider_without_directedness`: the verdict `Poss sat Γ` decides every
    class for every family, so the hypothesis of `pairDirected_of_decides` that the verdict respects the conjunction
    (`hv`) is needed.  Witness: `Γ = {0,1}` with the questions "x = 0", "x = 1" and their conjunction: decided by `Poss`,
    not pairwise directed.
@@ -20,10 +20,7 @@ open Representatives
 universe u v
 variable {M : Type u} {Q : Type v}
 
-/-! ## 1. `Poss` itself always decides -/
-
-theorem poss_decides (sat : M → Q → Prop) (Γ : Set M) (Qs : Set Q) :
-    Decides sat Γ Qs (Representatives.Poss sat Γ) := fun _ _ => Iff.rfl
+/-! ## 1. A deciding verdict without directedness -/
 
 namespace Examples.TwoPointPair
 
@@ -47,7 +44,7 @@ theorem not_pairDirected : ¬ PairDirected psat Γ Qs := by
 
 theorem decider_without_directedness :
     Decides psat Γ Qs (Representatives.Poss psat Γ) ∧ ¬ PairDirected psat Γ Qs :=
-  ⟨poss_decides _ _ _, not_pairDirected⟩
+  ⟨fun _ _ => Iff.rfl, not_pairDirected⟩
 
 end Examples.TwoPointPair
 

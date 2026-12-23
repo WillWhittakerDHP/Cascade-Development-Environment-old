@@ -55,10 +55,7 @@ theorem extensionSpace_possible_iff_canonical (hk : ∀ k ∈ relevantKeysC I.to
   constructor
   · rintro ⟨_, _, S', hS, _, rfl⟩
     obtain ⟨β, hβ, hab⟩ := cover_assigns S.K (assignOf S') (unlistedCands S I)
-    refine ⟨β, hβ, (verdict_agree S I q hk hab).symm.trans ?_⟩
-    simp only [extensionSpace]
-    rw [Organization.Atoms.semanticAnswer_eq, Organization.Atoms.semanticAnswer_eq]
-    exact semanticAnswerA_congrC fun k hk' b hb => (ext_agree_canonical hS I (hk k hk') hb)
+    exact ⟨β, hβ, verdict_extend hk hS hab⟩
   · rintro ⟨α, _, rfl⟩
     exact ⟨(), trivial, _, extend_ext .., trivial, rfl⟩
 

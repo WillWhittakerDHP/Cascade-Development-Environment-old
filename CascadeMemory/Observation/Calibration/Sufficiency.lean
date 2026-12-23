@@ -11,7 +11,11 @@ yields a possible `R'` outcome).
 
 The relation "the outcome names a strategy that wins here" (the *canonical* calibration, which is `flip wins`) is the
 weakest sufficient calibration: a calibration is sufficient iff it refines it (`sufficient_iff_refines_canonical`).
-`R` refines `R'` iff `R` is sufficient for every decision problem for which `R'` is (`refines_iff_forall_sufficient`).
+`R` refines `R'` iff `R` is sufficient for every decision problem for which `R'` is (`refines_iff_forall_sufficient`);
+the problems whose strategies lie in the universe of the modes suffice (`refines_iff_forall_sufficient_modeUniv`).
+The calibration without outcomes refines every calibration (`empty_refines`), so it is sufficient for every problem.  A
+sufficient calibration with an outcome in every mode exists iff some strategy wins in each mode
+(`exists_total_sufficient_iff`).
 Among *deterministic* calibrations (partitions of the modes) there need be no weakest sufficient one: in the three-mode
 example no sufficient one is coarser than both `P1` and `P2` (`no_common_coarsening`).
 -/
@@ -22,7 +26,7 @@ section General
 variable {M S : Type*} (wins : S → M → Prop)
 
 /-- Some strategy chosen from the outcome wins in every mode that can produce it.  A mode in which `R` has no outcome
-imposes no condition, here and in `Refines` (`Limits.empty_sufficient_wins3`, `Limits.empty_refines`). -/
+imposes no condition, here and in `Refines` (`empty_refines`). -/
 def Sufficient {O : Type*} (R : M → O → Prop) : Prop :=
   ∃ σ : O → S, ∀ m o, R m o → wins (σ o) m
 
@@ -55,6 +59,37 @@ theorem refines_iff_forall_sufficient.{u} {O : Type*} {O' : Type u} (R : M → O
   · intro h S' w h'; exact sufficient_of_refines w h h'
   · intro h
     exact h O' (fun o' m => R' m o') ⟨id, fun _ _ hmo => hmo⟩
+
+theorem empty_refines {M O' : Type*} (R' : M → O' → Prop) :
+    Refines (fun (_ : M) (_ : Empty) => False) R' :=
+  ⟨fun e => e.elim, fun _ _ h => h.elim⟩
+
+theorem exists_total_sufficient_iff.{u, v} {M : Type u} {S : Type v} (wins : S → M → Prop) :
+    (∃ (O : Type v) (R : M → O → Prop), (∀ m, ∃ o, R m o) ∧ Sufficient wins R) ↔
+      ∀ m, ∃ π, wins π m := by
+  constructor
+  · rintro ⟨O, R, ht, σ, hσ⟩ m
+    obtain ⟨o, ho⟩ := ht m
+    exact ⟨σ o, hσ m o ho⟩
+  · intro h
+    exact ⟨S, flip wins, h, canonical_sufficient wins⟩
+
+theorem refines_iff_forall_sufficient_modeUniv.{u, v, w} {M : Type u} {O : Type v} {O' : Type w}
+    (R : M → O → Prop) (R' : M → O' → Prop) :
+    Refines R R' ↔ ∀ (S' : Type u) (wn : S' → M → Prop), Sufficient wn R' → Sufficient wn R := by
+  constructor
+  · intro h S' wn h'; exact sufficient_of_refines wn h h'
+  · intro h
+    -- strategies: the sections of `R'`, as subsets of `M`
+    let S' : Type u := {A : Set M // ∃ o', A = {m | R' m o'}}
+    obtain ⟨σ, hσ⟩ := h S' (fun A m => m ∈ A.1)
+      ⟨fun o' => ⟨{m | R' m o'}, o', rfl⟩, fun _ _ hmo => hmo⟩
+    classical
+    refine ⟨fun o => Classical.choose (σ o).2, fun m o hmo => ?_⟩
+    have hm : m ∈ (σ o).1 := hσ m o hmo
+    have e := Classical.choose_spec (σ o).2
+    rw [e] at hm
+    exact hm
 
 end General
 
@@ -89,9 +124,6 @@ theorem no_joint_0_2 (π : Strat) : ¬ (wins3 π 0 ∧ wins3 π 2) := by
     simp [reading, usable] at a b; rw [a] at b; exact absurd b (by decide)
   · have a := h0 true; have b := h0 false
     simp [reading, usable] at a b; rw [a] at b; exact absurd b (by decide)
-
-theorem no_uniform_strategy : ¬ ∃ π, ∀ m, wins3 π m :=
-  fun ⟨π, h⟩ => no_joint_0_2 π ⟨h 0, h 2⟩
 
 /-- A deterministic calibration is a function of the mode. -/
 def graph {O : Type*} (f : Fin 3 → O) : Fin 3 → O → Prop := fun m o => o = f m

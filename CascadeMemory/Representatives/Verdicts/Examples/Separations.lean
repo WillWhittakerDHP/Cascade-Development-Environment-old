@@ -6,7 +6,7 @@ import CascadeMemory.Representatives.Verdicts.Basic
 * `Examples.NaturalThresholds`: members `ℕ`, questions `n` read as "`x ≥ n`".  The whole of `ℕ` is pairwise
   directed and closed under conjunction (`max`), no member decides, but the constructed verdict
   `fun _ => True` decides and is certified by one-requirement certificates.  So finiteness in
-  `exists_member_decides_iff` is needed.
+  `exists_member_decides_iff` (`Representatives/Verdicts/GenericPoints.lean`) is needed.
 * `Examples.Subsets`: members are subsets of `{0, 1}` (`Finset (Fin 2)`), the class is the
   upward-closed predicates.  `Γ₁ = {∅, {0,1}}` and `Γ₂ = {{0}, {0,1}}` have the same member decider
   `{0,1}` and the same possibility on the class, but after the evidence "`1` absent" (not upward

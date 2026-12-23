@@ -2,14 +2,12 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.CommonPlanLimits
 import Mathlib
 
 /-!
-# Sharpness of the size of the menu, and imitated commands
+# Sharpness of the size of the menu
 
 For `m` obstructions a menu of `m` settings can be too small.  The first reading displays `m` settings, and pair `k`
 sets a rule that holds the displayed setting `k` against one that follows the command.  These pairs block every nonempty
 menu of at most `m` settings (`display_blocks`), while each pair is flat and separately avoidable with all real commands
 (`Dk_flat`, `Dk_avoids`).
-
-Every command `u` is itself a setting at which the obstruction of Holds and Follows has a record (`preset_imitated`).
 -/
 
 namespace Cascade.Inquiry.CommonExperiment.Affine.Sharpness
@@ -68,9 +66,5 @@ theorem display_blocks (S : Finset ℝ) (hS : S.Nonempty) (hcard : S.card ≤ m)
   simp [j]
 
 end Display
-
-/-! ## Holds/Follows: preset courses -/
-
-theorem preset_imitated (u : ℝ) : HoldsFollows.E (u, u, u) := ⟨rfl, rfl⟩
 
 end Cascade.Inquiry.CommonExperiment.Affine.Sharpness

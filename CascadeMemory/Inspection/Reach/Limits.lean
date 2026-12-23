@@ -105,9 +105,7 @@ theorem totals_change_without_cap :
     (∃ P ∈ floorPatterns, P.ncard = 26) ∧
       ¬ ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, P.ncard = 26 := by
   refine ⟨⟨floor, show floor ⊆ floor from fun _ h => h, ?_⟩, ?_⟩
-  · rw [floor_eq, Set.ncard_coe_finset]; decide
-  · rintro ⟨P, hP, hn⟩
-    have := shared_total_le_twenty hP
-    omega
+  · exact card_floor
+  · exact fun h => absurd (shared_totals.subset h) (by decide)
 
 end Cascade.Inspection.Reach.Limits

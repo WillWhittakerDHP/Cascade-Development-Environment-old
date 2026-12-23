@@ -122,13 +122,6 @@ theorem choose_succ_half (n : ℕ) :
   have h1 : (n + 1) - (n + 1) / 2 = n / 2 + 1 := by omega
   rw [← Nat.choose_symm (Nat.div_le_self (n + 1) 2), h1, Nat.choose_succ_succ]
 
-theorem card_minimal_add_card_maximal_le' (U : Set (Finset α)) (hU : IsUpperSet U) :
-    {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤
-      (Fintype.card α).choose (Fintype.card α / 2) +
-        (Fintype.card α).choose (Fintype.card α / 2 + 1) := by
-  rw [← choose_succ_half]
-  exact card_minimal_add_card_maximal_le U hU
-
 /-! ## Threshold families: the bound is attained -/
 
 theorem minimal_threshold_iff (r : ℕ) (K : Finset α) :
@@ -219,7 +212,7 @@ theorem ncard_boundary (U : Set (Finset α)) :
 theorem ncard_boundary_le (U : Set (Finset α)) (hU : IsUpperSet U) :
     (boundary U).ncard ≤ (Fintype.card α).choose (Fintype.card α / 2) +
       (Fintype.card α).choose (Fintype.card α / 2 + 1) := by
-  rw [ncard_boundary]; exact card_minimal_add_card_maximal_le' U hU
+  rw [ncard_boundary, ← choose_succ_half]; exact card_minimal_add_card_maximal_le U hU
 
 theorem exists_determining_le (U : Set (Finset α)) (hU : IsUpperSet U) :
     ∃ D, Determines D U ∧ D.ncard ≤ (Fintype.card α).choose (Fintype.card α / 2) +
@@ -245,6 +238,6 @@ example : {K | Minimal (· ∈ {L : Finset (Fin 3) | 2 ≤ L.card}) K}.ncard +
 /-- `n = 0`: the bound is `1`. -/
 example (U : Set (Finset (Fin 0))) (hU : IsUpperSet U) :
     {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤ 1 := by
-  simpa using card_minimal_add_card_maximal_le' U hU
+  simpa using card_minimal_add_card_maximal_le U hU
 
 end Cascade.Family.UpperSets.SpernerBoundary

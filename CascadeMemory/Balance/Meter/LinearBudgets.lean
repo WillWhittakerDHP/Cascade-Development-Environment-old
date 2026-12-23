@@ -8,9 +8,8 @@ reading and one residual per constraint, affine in the constant, fix the field a
 (`linearField_add_eq`). At a nonzero rate and for a nonempty field they are the least such record when each constraint
 is at some later date the only one with a positive coefficient (`linearField_continued_eq_iff`). They need not be the
 least otherwise: the residual of a constraint that another implies does not show in the field
-(`implied_constraint_residual_unseen`). The meter with one summed budget is the case of one constraint, where at rate
-`1/2` and for a nonempty field the last reading, the field and the residual on it are least
-(`field_half_continued_eq_iff`).
+(`implied_constraint_residual_unseen`). The meter with one summed budget is the case of one constraint
+(`field_eq_linearField`).
 -/
 
 set_option autoImplicit false
@@ -43,14 +42,10 @@ theorem mem_linearField_iff {a : ℝ} {c : J → ℕ → ℝ} {B : J → ℝ} {s
       ∀ j, ∀ n ≤ t, 0 ≤ linearResidual a c B s n j q := by
   simp only [linearResidual, sub_nonneg]
   constructor
-  · rintro ⟨hq, b, u, hb0, hu, hB, hs, hr⟩
-    have hu' : ∀ k < t, u k = forcedInput a q s k := by
-      intro k hk
-      unfold forcedInput
-      rw [hs k hk.le, hs (k + 1) hk, hr k hk]; ring
-    refine ⟨hq, by linarith [hs 0 (Nat.zero_le _)], fun k hk => hu' k hk ▸ hu k hk, fun j n hn => ?_⟩
+  · rintro ⟨hq, b, u, hb0, hu, hB, hP⟩
+    refine ⟨hq, by linarith [hP.1 0 (Nat.zero_le _)], fun k hk => hP.input_eq hk ▸ hu k hk, fun j n hn => ?_⟩
     refine (Finset.sum_le_sum fun k hk => ?_).trans (hB j n hn)
-    rw [hu' k ((Finset.mem_range.1 hk).trans_le hn)]
+    rw [hP.input_eq ((Finset.mem_range.1 hk).trans_le hn)]
   · rintro ⟨hq, hq0, hu, hB⟩
     exact ⟨hq, fun k => s k - q, forcedInput a q s, by simpa using hq0, hu, hB,
       fun k _ => by ring, fun k _ => by unfold forcedInput; ring⟩
@@ -260,26 +255,5 @@ theorem field_eq_linearField (a : ℝ) (s : ℕ → ℝ) (t : ℕ) :
   refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun h => ?_
   exact ⟨fun h4 n hn => (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hn)
     fun k hk _ => h k (Finset.mem_range.1 hk)).trans h4, fun h4 => h4 t le_rfl⟩
-
-theorem linearResidual_half (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
-    linearResidual (1 / 2) (fun (_ : Unit) _ => 1) (fun _ => 4) s t () q =
-      remainingBudget s t + t * q / 2 := by
-  simp only [linearResidual, one_mul, sum_forcedInput_half, remainingBudget]; ring
-
-theorem field_half_continued_eq_iff {s₁ s₂ : ℕ → ℝ} {t₁ t₂ : ℕ}
-    (hne : (field (1 / 2) s₁ t₁).Nonempty) :
-    (∀ σ n, field (1 / 2) (continued s₁ t₁ σ) (t₁ + n) =
-      field (1 / 2) (continued s₂ t₂ σ) (t₂ + n)) ↔
-    s₁ t₁ = s₂ t₂ ∧ field (1 / 2) s₁ t₁ = field (1 / 2) s₂ t₂ ∧
-      ∀ q ∈ field (1 / 2) s₁ t₁,
-        remainingBudget s₁ t₁ + t₁ * q / 2 = remainingBudget s₂ t₂ + t₂ * q / 2 := by
-  simp only [field_eq_linearField] at hne ⊢
-  have h := linearField_continued_eq_iff (c₂ := fun _ _ => 1) (B₂ := fun _ => 4) (s₂ := s₂) (t₂ := t₂)
-    (by norm_num) (fun _ _ => rfl) (fun j => ⟨0, one_pos, fun i hi => absurd rfl hi⟩) hne
-  have e : ∀ q, (∀ j : Unit, linearResidual (1 / 2) (fun _ _ => 1) (fun _ => 4) s₁ t₁ j q =
-      linearResidual (1 / 2) (fun _ _ => 1) (fun _ => 4) s₂ t₂ j q) ↔
-      remainingBudget s₁ t₁ + t₁ * q / 2 = remainingBudget s₂ t₂ + t₂ * q / 2 := fun q => by
-    rw [← linearResidual_half, ← linearResidual_half]; exact ⟨fun h => h (), fun h _ => h⟩
-  simpa only [e] using h
 
 end Cascade.Balance.Meter

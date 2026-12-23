@@ -3,9 +3,9 @@ import CascadeMemory.Inquiry.CommonExperiment.Affine.FeedbackCriterion
 /-!
 # Obstructions that answer few commands or all
 
-A finite or infinite family of obstructions combines if after each past each of them, and each of its iterated
-predecessors, answers a set of commands in a class `C` or all commands, and no choice of one `C`-set for each covers the
-menu (`common_plan_of_dichotomy`).  For `m` obstructions that answer at most `k` commands or all, more than `m * k`
+The dichotomy "a set of commands in `C`, or all" at every round (`Dichotomy`) passes from the members of a family to
+their union, with the unions of `C`-sets in place of `C`, if no choice of one `C`-set for each covers the reals
+(`Dichotomy.iUnion`).  For `m` obstructions that answer at most `k` commands or all, more than `m * k`
 settings suffice (`common_plan_of_encard_le`).  The dichotomy at the last round is not inherited by the predecessor
 (`last_round_dichotomy_not_inherited`).
 
@@ -22,30 +22,21 @@ namespace Cascade.Inquiry.CommonExperiment.Affine
 
 variable {Y : Type} {n : ℕ} {S : Set ℝ}
 
-/-- At every round, the commands answerable by the iterated predecessor (`back`) of the obstruction form
-a set satisfying `C`, or are all the reals. -/
-def Dichotomy (C : Set ℝ → Prop) : (n : ℕ) → (Hist Y n → Prop) → Prop
-  | 0, _ => True
-  | n + 1, P => (∀ h, C {u | ∃ y, P (h, u, y)} ∨ back Set.univ P h) ∧ Dichotomy C n (back Set.univ P)
-
-theorem common_plan_of_dichotomy {ι : Type} {C : Set ℝ → Prop} (hne : S.Nonempty)
-    (hS : ∀ A : ι → Set ℝ, (∀ i, C (A i)) → ∃ u ∈ S, ∀ i, u ∉ A i) (P : ι → Hist Y n → Prop)
-    (hp : ∀ i, Dichotomy C n (P i)) :
-    Avoids S (fun r => ∃ i, P i r) ↔ ∀ i, Avoids Set.univ (P i) := by
-  suffices trapped S n (fun r => ∃ i, P i r) ↔ ∃ i, trapped Set.univ n (P i) by
-    simp only [avoids_iff hne, avoids_iff (S := Set.univ) ⟨0, trivial⟩, this, not_exists]
+theorem Dichotomy.iUnion {κ : Type} {C C' : Set ℝ → Prop}
+    (hS : ∀ A : κ → Set ℝ, (∀ k, C (A k)) → ∃ u, ∀ k, u ∉ A k)
+    (hC : ∀ A : κ → Set ℝ, (∀ k, C (A k)) → C' (⋃ k, A k)) {Q : κ → Hist Y n → Prop}
+    (hq : ∀ k, Dichotomy C n (Q k)) : Dichotomy C' n fun r => ∃ k, Q k r := by
   induction n with
-  | zero => exact exists_comm
+  | zero => trivial
   | succ n ih =>
-    have e : back S (fun r => ∃ i, P i r) = fun h => ∃ i, back Set.univ (P i) h := by
-      refine funext fun h => propext ⟨fun H => ?_, fun ⟨i, H⟩ u _ => (H u trivial).imp fun _ h => ⟨i, h⟩⟩
-      by_contra hn
-      obtain ⟨u, hu, free⟩ := hS _ fun i => ((hp i).1 h).resolve_right fun H => hn ⟨i, H⟩
-      obtain ⟨y, i, hy⟩ := H u hu
-      exact free i ⟨y, hy⟩
-    change trapped S n (back S _) ↔ _
-    rw [e]
-    exact ih _ fun i => (hp i).2
+    have e (h : Hist Y n) := back_iUnion (S := Set.univ) (fun A hA => by simpa using hS A hA) h fun k => (hq k).1 h
+    refine ⟨fun h => ?_, (funext fun h => propext (e h)) ▸ ih fun k => (hq k).2⟩
+    by_cases H : ∃ k, back Set.univ (Q k) h
+    · exact .inr ((e h).2 H)
+    · refine .inl (cast (congrArg C' ?_) (hC _ fun k => ((hq k).1 h).resolve_right fun hk => H ⟨k, hk⟩))
+      ext u
+      simp only [Set.mem_iUnion, Set.mem_setOf_eq]
+      exact exists_comm
 
 theorem common_plan_of_encard_le {ι : Type} [Fintype ι] {k : ℕ} (hS : (Fintype.card ι * k : ℕ) < S.encard)
     (P : ι → Hist Y n → Prop) (hp : ∀ i, Dichotomy (fun A => A.encard ≤ k) n (P i)) :
@@ -72,14 +63,6 @@ theorem last_round_dichotomy_not_inherited [Nonempty Y] (Q : Hist Y n → Prop) 
   · simp [back]
 
 variable [AddCommGroup Y] [Module ℝ Y]
-
-theorem Flat.dichotomy {P : Hist Y n → Prop} (hp : Flat P) : Dichotomy Set.Subsingleton n P := by
-  induction n with
-  | zero => trivial
-  | succ n ih =>
-    refine ⟨fun h => or_iff_not_imp_right.2 fun hn u hu v hv => ?_, ih (flat_back hp)⟩
-    by_contra huv
-    exact hn (two_commands hp h huv hu hv)
 
 theorem SegClosed.dichotomy {P : Hist Y n → Prop} (hp : SegClosed P)
     (hb : ∀ k r, Bornology.IsBounded (answered P k r) ∨ answered P k r = Set.univ) :

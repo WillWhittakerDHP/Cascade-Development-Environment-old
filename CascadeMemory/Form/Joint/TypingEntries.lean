@@ -57,16 +57,10 @@ def SupplyNeeded (n : JNeed) : Prop :=
 
 variable {J q}
 
-theorem holds_of_atoms {P : Pres} {G : Comp} {v v' : Val} : ∀ {φ : Lf},
-    (∀ a ∈ φ.atoms, P.AHolds G v a ↔ P.AHolds G v' a) → (φ.holds P G v ↔ φ.holds P G v')
-  | .tt, _ => Iff.rfl
-  | .ff, _ => Iff.rfl
-  | .atom _, h => h _ (by simp [Lf.atoms])
-  | .not _, h => not_congr (holds_of_atoms h)
-  | .and _ _, h => and_congr (holds_of_atoms fun a ha => h a (by simp [Lf.atoms, ha]))
-      (holds_of_atoms fun a ha => h a (by simp [Lf.atoms, ha]))
-  | .or _ _, h => or_congr (holds_of_atoms fun a ha => h a (by simp [Lf.atoms, ha]))
-      (holds_of_atoms fun a ha => h a (by simp [Lf.atoms, ha]))
+theorem holds_of_atoms {P : Pres} {G G' : Comp} {v v' : Val} {φ : Lf}
+    (h : ∀ a ∈ φ.atoms, P.AHolds G v a ↔ P.AHolds G' v' a) : φ.holds P G v ↔ φ.holds P G' v' := by
+  rw [Lf.holds_iff_eval, Lf.holds_iff_eval, Lf.eval_congr φ fun a ha =>
+    Bool.eq_iff_iff.2 (Pres.truth_iff.trans ((h a ha).trans Pres.truth_iff.symm))]
 
 theorem trF_atoms_sub (ρ : ℕ → Option ℕ) {sl sl' : String → List ℕ → Lf} (h : ∀ n args, (sl n args).atoms = []) :
     ∀ φ, (J.trF ρ sl φ).atoms ⊆ (J.trF ρ sl' φ).atoms

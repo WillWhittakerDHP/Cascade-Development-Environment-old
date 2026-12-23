@@ -1,6 +1,6 @@
 import Mathlib
 import CascadeMemory.ChoiceSystem.Predecessor.Basic
-import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
+import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import CascadeMemory.ChoiceSystem.Viability.Robust
 import CascadeMemory.Withdrawal.Core
 
@@ -26,7 +26,9 @@ family of sets defeating `s` is compact in the sense of `Withdrawal.Compact` (`f
   the intersection of every antitone ℕ-chain.  On an uncountable one it can fail although `P` commutes
   with every ℕ-indexed intersection (`Examples.Uncountable` in `ChoiceSystem/Predecessor/Limits.lean`).
 * `Examples.Viability`: for `viabChoice T`, whose choices are single admitted successors and whose `V`
-  is the viability kernel, `FW s` holds iff `succSet s` is finite.
+  is the viability kernel, `FW s` holds iff `succSet s`, the set of admitted successors of `s` over all inputs, is
+  finite.  So the kernel is the intersection of the formed sets when each state of that intersection has finitely
+  many admitted successors (`viab_eq_iInter_of_finiteSucc`).
 
 For `rviabChoice T`, whose choices are the enabled inputs with all their responses and whose `V` is
 controller-input, nature-response viability, a finite basis at `s` is a finite set of enabled inputs
@@ -241,9 +243,9 @@ theorem fw_viabChoice_iff (s : S) : FW (viabChoice T) s ↔ (succSet T s).Finite
     · rw [Set.Finite.coe_toFinset]; exact (defeats_viabChoice_iff T).1 hU
     · rw [defeats_viabChoice_iff, Set.Finite.coe_toFinset]
 
-/-- `Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc` through the finite-witness condition. -/
-example (h : ∀ s ∈ L (viabChoice T), (succSet T s).Finite) : V (viabChoice T) = L (viabChoice T) :=
-  V_eq_L_of_fw _ fun s hs => (fw_viabChoice_iff T s).2 (h s hs)
+theorem _root_.Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc
+    (hfin : ∀ s ∈ L (viabChoice T), (succSet T s).Finite) : V (viabChoice T) = L (viabChoice T) :=
+  V_eq_L_of_fw _ fun s hs => (fw_viabChoice_iff T s).2 (hfin s hs)
 
 end Examples.Viability
 

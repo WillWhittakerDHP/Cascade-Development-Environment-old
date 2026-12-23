@@ -54,14 +54,6 @@ theorem forall_ident_eq_iff {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬
   ⟨fun h => Quotient.exact (s := EqvGen.setoid E) (h _ _ ((isIdent_quotMk_iff E D).2 hc)),
     fun h _ _ hf => eq_of_eqvGen hf.1 h⟩
 
-theorem respects_iff_factors {I : Sort v} (E : V → V → Prop) (f : V → I) :
-    (∀ a b, E a b → f a = f b) ↔ ∃ g : Quot (EqvGen E) → I, f = g ∘ Quot.mk _ := by
-  constructor
-  · intro h
-    exact ⟨Quot.lift f (fun a b hab => eq_of_eqvGen h hab), rfl⟩
-  · rintro ⟨g, rfl⟩ a b hab
-    exact congrArg g (Quot.sound (EqvGen.rel a b hab))
-
 /-- The conflict relation pushed forward to the quotient by `EqvGen E`. -/
 def QConflict (E D : V → V → Prop) (p q : Quot (EqvGen E)) : Prop :=
   ∃ a b, D a b ∧ Quot.mk _ a = p ∧ Quot.mk _ b = q
@@ -282,11 +274,6 @@ theorem injective_of_isIdent (φ : ∀ e, X (src e) → X (tgt e)) {I : Sort v}
   refine hf.2 ⟨src e, x⟩ ⟨src e, y⟩ ⟨rfl, fun h => hne (sigma_mk_injective h)⟩ ?_
   rw [hf.1 _ _ ⟨e, x, rfl, rfl⟩, hf.1 _ _ ⟨e, y, rfl, rfl⟩, hxy]
 
-theorem bijective_of_isIdent (φ : ∀ e, X (src e) → X (tgt e)) (hs : ∀ e, Function.Surjective (φ e))
-    {I : Sort v} {f : (Σ i, X i) → I} (hf : IsIdent (EdgeE src tgt φ) WithinD f) (e : Ed) :
-    Function.Bijective (φ e) :=
-  ⟨injective_of_isIdent φ hf e, hs e⟩
-
 theorem card_filter_eq_of_pattern {α β P : Type*} [Fintype α] [Fintype β] [DecidableEq P]
     (τ : α ≃ β) (pα : α → P) (pβ : β → P) (h : ∀ x, pβ (τ x) = pα x) (v : P) :
     (Finset.univ.filter (fun x => pα x = v)).card =
@@ -386,11 +373,6 @@ theorem twisted_holonomy : transport twisted cycle = Equiv.swap 0 1 := by
   ext x
   fin_cases x <;> rfl
 
-theorem twisted_preserves_constant_counts {P : Type*} [DecidableEq P] (c v : P) (e : Link) :
-    (Finset.univ.filter (fun x : Parts e.src => (fun _ => c) x = v)).card =
-      (Finset.univ.filter (fun y : Parts e.tgt => (fun _ => c) y = v)).card :=
-  card_filter_eq_of_pattern (twisted e) (fun _ => c) (fun _ => c) (fun _ => rfl) v
-
 theorem twisted_forces_A : EqvGen (TE twisted) ⟨Desc.A, 0⟩ ⟨Desc.A, 1⟩ :=
   (eqvGen_iff_exists_walk twisted _ _).2 ⟨cycle, rfl⟩
 
@@ -470,30 +452,5 @@ theorem S2_not_determinate : ¬ Determinate S2 (⟨Desc.A, 0⟩ : Σ d, Parts d)
   · exact h _ untwisted_consistent untwisted_identifies_A_C
 
 end Examples.TwistedTriangle
-
-/-! ## Coarse-graining -/
-
-namespace Coarsening
-
-open Network
-
-inductive Level | fine | coarse
-
-abbrev Cells : Level → Type
-  | .fine => Fin 2
-  | .coarse => Fin 1
-
-/-- The single edge collapses both fine cells to the one coarse cell. -/
-def coarsen : ∀ _ : Unit, Cells Level.fine → Cells Level.coarse := fun _ _ => (0 : Fin 1)
-
-theorem coarsen_no_ident {I : Sort v} (f : (Σ l, Cells l) → I) :
-    ¬ IsIdent (EdgeE (X := Cells) (fun _ : Unit => Level.fine) (fun _ => Level.coarse) coarsen)
-      WithinD f := by
-  intro hf
-  have h := injective_of_isIdent (X := Cells) _ hf ()
-    (show coarsen () (0 : Fin 2) = coarsen () (1 : Fin 2) from rfl)
-  exact absurd h (by decide)
-
-end Coarsening
 
 end Cascade.Language.Identifications.CoherentAssignment

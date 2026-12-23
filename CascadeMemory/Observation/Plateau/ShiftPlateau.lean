@@ -96,9 +96,4 @@ theorem compatible_plateau (k : ℕ) :
     · rintro rfl
       exact ⟨Or.inl rfl, fun n _ => hz n⟩
 
-theorem pair_distinct (k : ℕ) : (0 : State k) ≠ lastBasis k := by
-  intro h
-  have := congrFun h (Fin.last k)
-  simp [lastBasis] at this
-
 end Cascade.Observation.Plateau

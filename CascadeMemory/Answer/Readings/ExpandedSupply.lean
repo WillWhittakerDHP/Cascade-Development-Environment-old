@@ -8,13 +8,12 @@ Pair each case with every meaning in play (`Ex`) and ask for the answer under th
 functions `M → B` here.
 
 * `field_supply_eq`: the field under a supplied meaning is the field of a restriction of the expansion, for meanings
-  of any type with an evaluation map.  `supply_as_restriction'` is the case of functions, and
-  `Cascade.Reference.Presentations.Counterexamples.supply_as_restriction` that of interpreted questions.
+  of any type with an evaluation map, functions with `id` among them.
 * `expanded_field_union`: the field of the whole expansion is the union of the supplied fields, so it can be
   underdetermined although every supplied meaning determines the answer (`Cascade.Supply.missing_not_union`).
 * `old_fibre_not_restriction`: in the expansion, the supplied field is not a field of any
   restriction of the old meaning's fibre, whenever it is not contained in the old field
-  (`Cascade.Supply.meaning_change_not_restriction` has such a pair, and `book_witness_embedded` carries it over).
+  (`Cascade.Supply.meaning_change_not_restriction` has such a pair).
 * A reading space is the same data as an expansion with a premise and a question (`exp_ofExpansion`,
   `ofExpansion_exp`).  Its relative readings are the sections of the expansion over the stratum
   (`relative_iff_section`), a relative reading's field is that of the expansion cut to its graph (`field_eq_section`),
@@ -113,10 +112,6 @@ theorem field_supply_eq {N : Type} (ev : N → M → B) (Γ : Set M) (Ms : Set N
   have hb := congrArg (b ∈ ·) h
   simpa [S, Space.field_mem_iff, exp, ansE, ofExpansion, restrict, Field] using hb.symm
 
-theorem supply_as_restriction' (Γ : Set M) (Ms : Set (M → B)) {μ : M → B} (hμ : μ ∈ Ms) :
-    Field (restrict (Ex Γ Ms) fun p => p.2 = μ) Q = Field Γ μ :=
-  field_supply_eq id Γ Ms hμ
-
 theorem expanded_field_union (Γ : Set M) (Ms : Set (M → B)) :
     Field (Ex Γ Ms) Q = {b | ∃ μ ∈ Ms, b ∈ Field Γ μ} := by
   ext b
@@ -133,42 +128,9 @@ theorem old_fibre_not_restriction (Γ : Set M) (Ms : Set (M → B)) {q₁ q₂ :
       Field (restrict (Ex Γ Ms) fun p => p.2 = q₂) Q := by
   intro h
   apply hn
-  rw [← supply_as_restriction' Γ Ms h₂, ← h, ← supply_as_restriction' Γ Ms h₁]
-  exact restrict_field_sub _ _ _
-
-theorem book_witness_embedded :
-    let q₁ : Unit → Bool := fun _ => true
-    let q₂ : Unit → Bool := fun _ => false
-    let E := Ex (Set.univ : Set Unit) {q₁, q₂}
-    Field (restrict E fun p => p.2 = q₂) Q = {false} ∧
-      Field (restrict E fun p => p.2 = q₁) Q = {true} ∧
-      Field E Q = {true, false} ∧
-      ∀ e, Field (restrict (restrict E fun p => p.2 = q₁) e) Q ≠
-        Field (restrict E fun p => p.2 = q₂) Q := by
-  intro q₁ q₂ E
-  have h1 : q₁ ∈ ({q₁, q₂} : Set (Unit → Bool)) := Or.inl rfl
-  have h2 : q₂ ∈ ({q₁, q₂} : Set (Unit → Bool)) := Or.inr rfl
-  have f1 : Field (Set.univ : Set Unit) q₁ = {true} := by
-    ext b; simp [Field, q₁]
-  have f2 : Field (Set.univ : Set Unit) q₂ = {false} := by
-    ext b; simp [Field, q₂]
-  refine ⟨by rw [supply_as_restriction' _ _ h2, f2], by rw [supply_as_restriction' _ _ h1, f1], ?_, ?_⟩
-  · rw [expanded_field_union]
-    ext b
-    constructor
-    · rintro ⟨μ, hμ, hb⟩
-      rcases hμ with rfl | rfl
-      · rw [f1] at hb; rw [hb]; exact Or.inl rfl
-      · rw [f2] at hb; rw [hb]; exact Or.inr rfl
-    · rintro (rfl | rfl)
-      · exact ⟨q₁, h1, by rw [f1]; rfl⟩
-      · exact ⟨q₂, h2, by rw [f2]; rfl⟩
-  · intro e
-    refine old_fibre_not_restriction _ _ h1 h2 ?_ e
-    rw [f1, f2]
-    intro h
-    have := h rfl
-    simp at this
+  have a : Field (restrict (Ex Γ Ms) fun p => p.2 = q₂) Q = _ := field_supply_eq id Γ Ms h₂
+  have b : Field (restrict (Ex Γ Ms) fun p => p.2 = q₁) Q = _ := field_supply_eq id Γ Ms h₁
+  exact (a.symm.trans h.symm).trans_subset ((restrict_field_sub _ _ _).trans b.subset)
 
 end Supply
 

@@ -3,8 +3,8 @@ import Form.JointBridge
 /-!
 # Edits that commute with the translations into the joint family, and one that does not
 
-`Form.Joint.ofPres` commutes with every edit of the presentation, and `Form.Joint.ofCore` with withdrawing and appending
-reports and changing policies (`ofPres_edit`, `ofCore_edit`).
+`Form.Joint.ofPres` stores the presentation unchanged, so it commutes by definition with every edit of it.
+`Form.Joint.ofCore` commutes with withdrawing and appending reports and changing policies (`ofCore_edit`).
 `ofCore` drops constraints: after an unsatisfiable one is added the core has no admissible situation, the joint input
 still gives the old answer, and the two differ if there was an admissible situation before (`core_bridge_lost`).
 -/
@@ -17,9 +17,6 @@ open _root_.Form _root_.Form.Joint
 
 /-- The attribute claim by which `ofCore` carries a report. -/
 def claimOf (r : Report) : JReport := ⟨r.source, .attr r.desc r.attr r.claim⟩
-
-theorem ofPres_edit (e : Pres → Pres) (P : Pres) (xs : List ℕ) :
-    ofPres (e P) xs = { ofPres P xs with pres := e P } := rfl
 
 theorem ofCore_edit (I : Input) (P : Pres) (keep : JReport → Bool) (rs : List Report) (p : List (ℕ × Policy)) :
     ofCore { I with reports := I.reports.filter (keep ∘ claimOf) ++ rs, policy := p } P =

@@ -1,4 +1,4 @@
-import CascadeMemory.RankedRuns.PenalizedField.FinitePenalty
+import CascadeMemory.RankedRuns.PenalizedField.LeastRecord
 
 /-!
 # Revisions that are penalties
@@ -6,15 +6,14 @@ import CascadeMemory.RankedRuns.PenalizedField.FinitePenalty
 A revision is a penalty on the further question iff it lowers no cost and raises explanations with the same answer
 to that question equally (`exists_penalty_iff`).  `SameRecord` need not decide the field after a revision that is not
 such a penalty (`answer_revision_not_determined`).  Among penalties, `SameRecord` is the coarsest relation that is kept
-by them and gives equal fields (`sameRecord_iff_stable`).  When the argmin sets are all the same, a penalty either
-keeps the whole common set or empties the field (`field_of_const`).
+by them and gives equal fields (`sameRecord_iff_stable`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.RankedRuns.PenalizedField
 
-open Set FinitePenalty
+open Set
 
 variable {E Q B : Type*}
 
@@ -50,19 +49,6 @@ theorem answer_revision_not_determined : SameRecord c₁ c₂ ∧
   have := Set.ext_iff.1 h true
   simp only [field, c₁, c₂, mem_ofPred_eq, Pi.zero_apply] at this
   revert this; decide
-
-theorem field_of_const {c : Q → B → ℕ∞} {S₀ : Set Q} (h : ∀ b, Feas c b → S c b = S₀) (ρ : B → ℕ∞) :
-    field c ρ = {q ∈ S₀ | ∃ b, Feas c b ∧ ρ b < ⊤} := by
-  ext q
-  rw [mem_field_iff]
-  constructor
-  · rintro ⟨b, hb, hq⟩
-    have f := feas_of_mem_best hb
-    exact ⟨h b f ▸ hq, b, f, lt_of_le_of_lt le_add_self hb.1⟩
-  · rintro ⟨hq, b, hb, hρ⟩
-    obtain ⟨b', hb'⟩ := (RankedRuns.Field.best_nonempty_iff (m c + ρ)).2
-      ⟨b, ENat.add_lt_top.2 ⟨feas_iff.1 hb, hρ⟩⟩
-    exact ⟨b', hb', (h b' (feas_of_mem_best hb')).symm ▸ hq⟩
 
 theorem sameRecord_iff_stable (c c' : Q → B → ℕ∞) :
     SameRecord c c' ↔ ∃ R : (Q → B → ℕ∞) → (Q → B → ℕ∞) → Prop, R c c' ∧

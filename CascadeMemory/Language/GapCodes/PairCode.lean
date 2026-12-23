@@ -19,6 +19,8 @@ records the two tests "yes now" and "yes after negation"; `collapse a = (a = yes
   false.  It coincides with `R ∨ S` on bivalent pairs, and on codes exactly where that disjunction is
   defined (`Exactness.or_eq_nogood_iff_sOr_defined`), so also for `inapplicable` with `yes`.  An edit preserves that
   coincidence for all bivalent inputs iff it maps bivalent pairs to bivalent pairs (`edit_preserves_convention_iff`).
+  Withdrawing one token does not (`withdrawR_not_preserves_bivalent`).  An edit followed by filling empty pairs from a
+  default does iff the edit turns no bivalent pair into `(true, true)` (`refill_preserves_iff`).
 -/
 
 namespace Cascade.Language.GapCodes
@@ -289,18 +291,11 @@ by it. -/
 def withdrawR (p : Bool × Bool) : Bool × Bool := (false, p.2)
 def withdrawRbar (p : Bool × Bool) : Bool × Bool := (p.1, false)
 
-theorem withdrawR_code_yes : withdrawR (code yes) = code inapplicable := rfl
-
 theorem withdrawR_code (a : Ans) : withdrawR (code a) = code (if a = yes then inapplicable else a) := by
   cases a <;> rfl
 
 theorem withdrawRbar_code (a : Ans) : withdrawRbar (code a) = code (if a = no then inapplicable else a) := by
   cases a <;> rfl
-
-theorem withdraw_breaks_convention :
-    let p := withdrawR (code yes); let q := code no
-    (!(p.2 && q.2)) = true ∧ (p.1 || q.1) = false := by
-  decide
 
 theorem withdrawR_not_preserves_bivalent : Bivalent (code yes) ∧ ¬ Bivalent (withdrawR (code yes)) := by
   decide
@@ -318,15 +313,6 @@ theorem edit_preserves_convention_iff (e : Bool × Bool → Bool × Bool) :
   · intro h p q hp hq
     exact or_iff_nogood_of_bivalent _ _ (h p hp) (h q hq)
 
-theorem withdrawR_not_preservesConvention :
-    ¬ ∀ p q, Bivalent p → Bivalent q →
-      ((withdrawR p).1 || (withdrawR q).1) = !((withdrawR p).2 && (withdrawR q).2) := by
-  rw [edit_preserves_convention_iff]
-  intro h; exact withdrawR_not_preserves_bivalent.2 (h _ withdrawR_not_preserves_bivalent.1)
-
-/-- Withdraw both tokens of an atom together. -/
-def withdrawBoth (_ : Bool × Bool) : Bool × Bool := (false, false)
-
 /-- Re-fill an empty pair from a supplied default verdict `d`. -/
 def refill (d : Bool) (p : Bool × Bool) : Bool × Bool :=
   if p = (false, false) then (d, !d) else p
@@ -335,29 +321,12 @@ theorem refill_code (d : Bool) (a : Ans) :
     refill d (code a) = code (if a = inapplicable then (if d then yes else no) else a) := by
   cases a <;> cases d <;> rfl
 
-theorem withdrawBoth_not_preservesBivalent : ¬ PreservesBivalent withdrawBoth := by
-  intro h; exact absurd (h (true, false) rfl) (by decide)
-
-theorem refill_withdrawBoth_preserves (d : Bool) : PreservesBivalent (refill d ∘ withdrawBoth) := by
-  intro p _; cases d <;> simp [Bivalent, refill, withdrawBoth]
-
-theorem refill_withdrawR_preserves (d : Bool) : PreservesBivalent (refill d ∘ withdrawR) := by
-  rintro ⟨x, y⟩ hp
-  simp only [Bivalent] at hp; subst hp
-  cases y <;> cases d <;> decide
-
-theorem refill_withdrawRbar_preserves (d : Bool) : PreservesBivalent (refill d ∘ withdrawRbar) := by
-  rintro ⟨x, y⟩ hp
-  simp only [Bivalent] at hp; subst hp
-  cases y <;> cases d <;> decide
-
-theorem unit_replace_preserves (a : Ans) (ha : a ≠ inapplicable) :
-    PreservesBivalent (fun _ => code a) := fun _ _ => (bivalent_code_iff a).2 ha
-
-theorem answer_edit_preserves (f : Ans → Ans) (hf : ∀ a, a ≠ inapplicable → f a ≠ inapplicable) :
-    ∀ a, Bivalent (code a) → Bivalent (code (f a)) := by
-  intro a ha
-  rw [bivalent_code_iff] at ha ⊢
-  exact hf a ha
+theorem refill_preserves_iff (d : Bool) (e : Bool × Bool → Bool × Bool) :
+    PreservesBivalent (refill d ∘ e) ↔ ∀ p, Bivalent p → e p ≠ (true, true) := by
+  refine forall₂_congr fun p _ => ?_
+  show Bivalent (refill d (e p)) ↔ _
+  generalize e p = q
+  obtain ⟨x, y⟩ := q
+  cases d <;> cases x <;> cases y <;> decide
 
 end Cascade.Language.GapCodes

@@ -5,8 +5,8 @@ import CascadeMemory.Histories.Edits.CorrectionReach
 
 * `CopyChain.acyclic_not_determined`: with infinitely many entries, an acyclic justification graph with local
   rules can have two consistent contents, so well-foundedness in `determined` cannot be weakened to acyclicity.
-* `ConstantRule.reached_not_changed`: `changed_sub_computed_reach` can be strict, since a computed entry
-  between the correction and a later entry may have a constant rule.
+* `ConstantRule.reached_not_changed`: the converse of `consistent_outside_reach` fails.  A reached entry can keep its
+  content, since a computed entry between the correction and a later entry may have a constant rule.
 -/
 
 set_option autoImplicit false
@@ -36,7 +36,7 @@ theorem acyclic_not_determined :
       | single h => rw [dep_iff] at h; omega
       | tail _ h ih => rw [dep_iff] at h; omega
     exact (this n h).false
-  · have := consistent_unique S _ rule hwf hloc (hcons (fun _ => none) none) (hcons _ (some 0))
+  · have := (determined S _ rule hwf hloc _).unique (hcons (fun _ => none) none) (hcons _ (some 0))
     simpa using congrFun this 0
 
 end CopyChain

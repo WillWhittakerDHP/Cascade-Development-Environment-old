@@ -14,8 +14,10 @@ Evidence under an open reading is a family of slices `J r`, one per admitted rea
   `Polar.Statuses.Excluded J (· ∈ C)`.  Every admitted reading violates a fixed permitted set iff every admitted slice
   is nonempty and the pool avoids the set (`robust_violation_iff`).  A violation by the pool passes to the nonempty
   slices (`slice_violates_of_pool`), and not to an empty one (`empty_slice_blocks`).
-* If the permitted set varies with the reading, the same evidence can violate it under one reading and not under another
-  (`varying_permitted_not_pooled`).
+* Each admitted slice lies in the pool (`subset_pool`), so a conclusion that grows with the evidence passes from any
+  admitted reading to the pool, and one that shrinks passes from the pool to every admitted reading.  A pair of cases
+  found in the pool may come from two readings (`exists_pair_pool_iff`), so the pool can have two distinct cases where
+  no reading has (`singleton_slices`).
 -/
 
 namespace Cascade.Answer.Readings.Pooling
@@ -69,13 +71,22 @@ theorem empty_slice_blocks :
   · obtain ⟨x, hx⟩ := (h false trivial).1
     exact absurd hx (Set.notMem_empty x)
 
-theorem varying_permitted_not_pooled :
-    let J : Bool → Set Bool := fun _ => {true}
-    let C : Bool → Set Bool := fun r => if r then {false} else {true}
-    Excluded (J true) (· ∈ C true) ∧ ¬ Excluded (J false) (· ∈ C false) := by
-  intro J C
-  refine ⟨⟨⟨true, rfl⟩, fun x hx => ?_⟩, fun h => ?_⟩
-  · rw [Set.mem_singleton_iff.1 hx]; simp [C]
-  · exact h.2 true rfl (by simp [C, Set.mem_singleton_iff])
+theorem subset_pool {A : Set R} (J : R → Set S) {r : R} (hr : r ∈ A) : J r ⊆ ext J A :=
+  fun _ hx => ⟨r, hr, hx⟩
+
+theorem exists_pool_iff (A : Set R) (J : R → Set S) (φ : S → Prop) :
+    (∃ x ∈ ext J A, φ x) ↔ ∃ r ∈ A, ∃ x ∈ J r, φ x := by
+  simpa using not_congr (unary_pool_iff A J fun x => ¬ φ x)
+
+theorem exists_pair_pool_iff (A : Set R) (J : R → Set S) (ψ : S → S → Prop) :
+    (∃ x ∈ ext J A, ∃ y ∈ ext J A, ψ x y) ↔
+      ∃ r ∈ A, ∃ t ∈ A, ∃ x ∈ J r, ∃ y ∈ J t, ψ x y := by
+  simpa using not_congr (pairwise_pool_iff A J fun x y => ¬ ψ x y)
+
+theorem singleton_slices :
+    let J : Bool → Set Bool := fun r => {r}
+    ((∀ x ∈ J true, x = true) ∧ ¬ ∀ x ∈ ext J Set.univ, x = true) ∧
+      (∀ r, ¬ ∃ x ∈ J r, ∃ y ∈ J r, x ≠ y) ∧ ∃ x ∈ ext J Set.univ, ∃ y ∈ ext J Set.univ, x ≠ y := by
+  simp [ext]
 
 end Cascade.Answer.Readings.Pooling

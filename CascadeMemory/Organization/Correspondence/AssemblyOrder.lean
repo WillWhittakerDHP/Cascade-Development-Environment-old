@@ -8,13 +8,15 @@ import CascadeMemory.Organization.Correspondence.CoParticipation
 
 * `tH C₁ C₂ K` — heterogeneous transport `C₁ᵒᵖ ; K ; C₂` (`transR C = tH C C` by `rfl`);
   `push2 f g K` is its graph case (by `rfl`); `Δ Γ` is the diagonal of a family.
+* `tH_diag`: the transport of a family's diagonal is overlap of coarse elements, which is a diagonal for every family
+  iff the correspondence is functional (`tH_diag_eq_iff_functional`).
 * `assembleThen_iff`, `thenAssemble_iff`, `diag_image`, `thenAssemble_image_iff`:
   `assembleThen = push2 f g (Δ Γ₁ ; K ; Δ Γ₂)` and
   `thenAssemble (image K) = push2 f f (Δ Γ₁) ; push2 f g K ; push2 g g (Δ Γ₂)`.
 * `exact3_iff_order`: the order of assembly and redescription is exact, for the image compatibility, iff three-factor
   transport is exact.  This is incomparable with exactness at the two junctions: both binary exactnesses can hold while
-  the three-factor one fails (`Examples.BinaryCounter.bin_not_exact3`), and the three-factor one can hold
-  while exactness at `X'` fails (`Examples.EmptyCounter.exact3_not_binX`).  `exact3_of_binX_chainY`: the *chained* pair
+  the three-factor one fails (`Examples.BinaryCounter.bin_not_exact3`), and the three-factor one can hold while both
+  binary ones fail (`exact3_not_binX_not_binY`, `AssemblyReadings.lean`).  `exact3_of_binX_chainY`: the *chained* pair
   implies it; `exact3_iff_binX_of_univ`: with `Γ₂ = univ` it is the binary exactness at `X'`.
 * `tH_comp_exact_iff` (binary, generalizes `transR_exact_iff_via`) and `tH_comp3_exact_iff` (three factors): exactness
   of a transported composite is `ExchangeVia` with co-participation as the identification at each middle.  For assembly
@@ -46,12 +48,6 @@ def push2 {X X' Y Y' : Type} (f : X → X') (g : Y → Y') (K : X → Y → Prop
 /-- The diagonal of a family. -/
 def Δ {X : Type} (Γ : Set X) (x x' : X) : Prop := x ∈ Γ ∧ x = x'
 
-theorem transR_eq_tH {A B : Type} (C : A → B → Prop) (R : A → A → Prop) :
-    transR C R = tH C C R := rfl
-
-theorem push2_eq_tH {X X' Y Y' : Type} (f : X → X') (g : Y → Y') (K : X → Y → Prop) :
-    push2 f g K = tH (fun x x' => f x = x') (fun y y' => g y = y') K := rfl
-
 /-! ## Transport exactness of composites along correspondences -/
 
 section General
@@ -81,6 +77,26 @@ theorem tH_comp3_exact_iff (Cu : U → U' → Prop) (Cv : V → V' → Prop) (Cw
     exact H u' z' ⟨c', ⟨c, ⟨b', ⟨b, ⟨a, ha, hp⟩, ⟨v', hb, hb'⟩⟩, hq⟩, ⟨w', hc, hc'⟩⟩, ⟨d, hs, hd⟩⟩
 
 end General
+
+/-! ## Transport of a diagonal -/
+
+theorem tH_diag {X X' : Type} (C : X → X' → Prop) (Γ : Set X) (a b : X') :
+    tH C C (Δ Γ) a b ↔ ∃ x ∈ Γ, C x a ∧ C x b := by
+  constructor
+  · rintro ⟨x, _, ha, hb, hx, rfl⟩; exact ⟨x, hx, ha, hb⟩
+  · rintro ⟨x, hx, ha, hb⟩; exact ⟨x, x, ha, hb, hx, rfl⟩
+
+theorem tH_diag_eq_iff_functional {X X' : Type} (C : X → X' → Prop) :
+    (∀ Γ : Set X, ∀ a b, tH C C (Δ Γ) a b ↔ Δ (Organization.Incidence.exImg C Γ) a b) ↔
+      ∀ x a b, C x a → C x b → a = b := by
+  constructor
+  · intro h x a b ha hb
+    exact ((h {x} a b).1 ⟨x, x, ha, hb, rfl, rfl⟩).2
+  · intro hf Γ a b
+    rw [tH_diag]
+    constructor
+    · rintro ⟨x, hx, ha, hb⟩; exact ⟨⟨x, hx, ha⟩, hf x a b ha hb⟩
+    · rintro ⟨⟨x, hx, ha⟩, rfl⟩; exact ⟨x, hx, ha, ha⟩
 
 /-! ## Assembly order as transports -/
 
@@ -193,26 +209,6 @@ theorem bin_not_exact3 : BinX f f Γ₁ K ∧ BinY f f Γ₂ K ∧ ¬ Exact3 f f
   exact absurd (ha.symm.trans (e1.trans (hk'.trans hn))) (by decide)
 end Examples.BinaryCounter
 
-/-! **Three-factor exactness holds, binary exactness at `X'` fails**: here vacuously, with `Γ₂ = ∅`.  Neither family
-need be empty (`exact3_not_binX_not_binY`). -/
-namespace Examples.EmptyCounter
-def f : Bool → Unit := fun _ => ()
-def Γ₁ : Set Bool := {false}
-def K : Bool → Bool → Prop := fun x _ => x = true
-
-theorem exact3_not_binX : Exact3 f f Γ₁ ∅ K ∧ ¬ BinX f f Γ₁ K := by
-  constructor
-  · rintro _ _ ⟨_, _, _, _, _, _, hy, _⟩
-    exact absurd hy (Set.notMem_empty _)
-  · intro h
-    have p1 : push2 f f (Δ Γ₁) () () := ⟨false, false, rfl, rfl, rfl, rfl⟩
-    have p2 : push2 f f K () () := ⟨true, true, rfl, rfl, rfl⟩
-    obtain ⟨a, _, _, _, m, ⟨hx, e1⟩, hk⟩ := h () () ⟨(), p1, p2⟩
-    have ha : a = «false» := hx
-    have hm : m = «true» := hk
-    exact absurd (ha.symm.trans (e1.trans hm)) (by decide)
-end Examples.EmptyCounter
-
 /-! ## Assembly order along correspondences -/
 
 section Corr
@@ -287,11 +283,6 @@ def thenAssembleC (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ :
   join (Organization.Incidence.exImg C₁ Γ₁) (Organization.Incidence.exImg C₂ Γ₂) K'
 
 
-theorem thenAssembleC_graph (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂ : Set Y)
-    (K' : X' → Y' → Prop) :
-    thenAssembleC (fun x x' => f x = x') (fun y y' => g y = y') Γ₁ Γ₂ K' =
-      thenAssemble f g Γ₁ Γ₂ K' := rfl
-
 theorem assembleThenC_graph (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂ : Set Y)
     (K : X → Y → Prop) :
     assembleThenC (fun x x' => f x = x') (fun y y' => g y = y') Γ₁ Γ₂ K =
@@ -321,7 +312,7 @@ theorem joinExact_graph_iff (f : X → X') (g : Y → Y') (Γ₁ : Set X) (Γ₂
       assembleThenC (fun x x' => f x = x') (fun y y' => g y = y') Γ₁ Γ₂ K ↔
     thenAssemble f g Γ₁ Γ₂ (fun x' y' => ∃ x₀ y₀, f x₀ = x' ∧ g y₀ = y' ∧ K x₀ y₀) ⊆
       assembleThen f g Γ₁ Γ₂ K := by
-  rw [thenAssembleC_graph, assembleThenC_graph]; rfl
+  rw [assembleThenC_graph]; rfl
 
 theorem joinExact_of_compExact {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop} {Γ₁ : Set X}
     {Γ₂ : Set Y} {K : X → Y → Prop} (h : CompExactC C₁ C₂ Γ₁ Γ₂ K) :

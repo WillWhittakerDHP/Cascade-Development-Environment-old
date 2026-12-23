@@ -13,7 +13,7 @@ law-only feasible set `L ⊇ Feasible κ`, five modalities:
 
 (iii) implies (v), (iv) implies (ii), and (ii) implies (i).  (iii) implies (iv) if something is feasible, and (v)
 implies (iv) if something is best; when nothing is feasible, (iii) and (v) hold and (ii) and (iv) fail
-(`vacuous_of_feasible_empty`).  By `forall_best_iff`, (iii) holds iff (v) holds under every ranking with the same
+(`vacuous_of_feasible_empty`).  By `exists_mem_best_iff`, (iii) holds iff (v) holds under every ranking with the same
 feasible set; (ii) holds iff (iv) holds under some such ranking (`feasiblePossible_iff_exists_bestPossible`).
 `Examples.ModalitySeparations` separates (i) from (ii), (ii) from (iv), (iv) from (v) and (v) from (iii).
 -/
@@ -66,10 +66,8 @@ theorem vacuous_of_feasible_empty (h : Feasible κ = ∅) :
 theorem feasiblePossible_iff_exists_bestPossible :
     feasiblePossible κ chg ↔
       ∃ θ : E → ℕ∞, Feasible θ = Feasible κ ∧ bestPossible θ chg := by
-  constructor
-  · rintro ⟨e, he, hc⟩
-    exact ⟨pick (Feasible κ) e, feasible_pick he, e, mem_best_pick _ e, hc⟩
-  · rintro ⟨θ, hθ, e, he, hc⟩; exact ⟨e, hθ ▸ he.1, hc⟩
+  simp only [feasiblePossible, bestPossible, ← exists_mem_best_iff (Feasible κ)]
+  exact ⟨fun ⟨e, ⟨θ, hθ, he⟩, hc⟩ => ⟨θ, hθ, e, he, hc⟩, fun ⟨θ, hθ, e, he, hc⟩ => ⟨e, ⟨θ, hθ, he⟩, hc⟩⟩
 
 end Modalities
 
@@ -103,14 +101,6 @@ theorem v_not_iii :
       ¬ feasibleNecessary (fun b => if b then 0 else 1) chg := by
   simp only [bestNecessary, feasibleNecessary, Best, Feasible, mem_ofPred_eq]
   decide
-
-theorem allTop :
-    feasibleNecessary (fun _ : Bool => ⊤) ModalitySeparations.chg ∧
-      bestNecessary (fun _ : Bool => ⊤) ModalitySeparations.chg ∧
-      ¬ bestPossible (fun _ : Bool => ⊤) ModalitySeparations.chg := by
-  have h : Feasible (fun _ : Bool => (⊤ : ℕ∞)) = ∅ := by ext b; simp [Feasible]
-  obtain ⟨h1, h2, h3, -⟩ := vacuous_of_feasible_empty (chg := ModalitySeparations.chg) h
-  exact ⟨h1, h2, h3⟩
 
 end Examples.ModalitySeparations
 

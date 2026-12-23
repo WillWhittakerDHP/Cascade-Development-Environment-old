@@ -2,12 +2,7 @@ import CascadeMemory.Standin.HiddenRoutes.EdgeCap
 import CascadeMemory.Standin.HiddenRoutes.ExactCapExamples
 
 /-!
-# Serving several route questions within a cap
-
-`k ≥ 1` completions within a cap on hidden slots answer yes, between them, to every one of a finite list of questions
-exactly when the declared facts are consistent and the questions can be assigned to the completions, with a route chosen
-for each, so that the forced slots and the routes of each completion have hidden count at most the cap
-(`exists_serving_iff`).  For `k = 0` and the empty list the left side holds whether or not the facts are consistent.
+# Covers and forks as families of route questions
 
 `k` of the sets `C j` cover iff one completion with at most `k` hidden slots answers yes to one question per point, of
 length at most 2 and from one source (`exists_cover_iff`).
@@ -21,31 +16,6 @@ set_option autoImplicit false
 namespace Cascade.Standin.HiddenRoutes.ExactCap
 
 open Cascade.Standin Prep
-
-theorem exists_serving_iff {n m k : ℕ} [NeZero k] (p : Standin n) (hidden : Finset (Fin n)) (cap : ℕ)
-    (Q : Fin m → RouteQ n) :
-    (∃ c : Fin k → List (Fin n) × List GEdge, (∀ j, c j ∈ capped p hidden cap) ∧
-        ∀ i, ∃ j, ULinkQ n (Q i).ℓ (Q i).S (Q i).T (c j).2) ↔
-      p.loOK = true ∧ ∃ (f : Fin m → Fin k) (W : Fin m → List (Fin n)),
-        (∀ i, RouteSlots n (Q i).ℓ (Q i).S (Q i).T p.hiN (W i)) ∧
-        ∀ j, hiddenCount hidden (p.minSlots ++ ((List.finRange m).filter (f · = j)).flatMap W) ≤ cap := by
-  constructor
-  · rintro ⟨c, hc, hq⟩
-    choose f hf using hq
-    choose W _ hW hs using fun i => route_extract p (hc (f i)).1 (hf i)
-    refine ⟨((edges_family p _).1 ⟨_, (hc 0).1⟩).1, f, W, hW, fun j => (hiddenCount_mono hidden ?_).trans (hc j).2⟩
-    intro u hu
-    rcases List.mem_append.1 hu with hu | hu
-    · exact minSlots_sub (hc j).1 u hu
-    · obtain ⟨i, hi, hu'⟩ := List.mem_flatMap.1 hu
-      obtain rfl : f i = j := by simpa using hi
-      exact hs i u (List.mem_append_right _ hu')
-  · rintro ⟨hok, f, W, hW, hcap⟩
-    refine ⟨fun j => slotCompletion p (((List.finRange m).filter (f · = j)).flatMap W),
-      fun j => ⟨slotCompletion_mem p hok fun u hu => ?_, hcap j⟩, fun i => ⟨f i, (hW i).lift fun u hu => ?_⟩⟩
-    · obtain ⟨i, -, hu⟩ := List.mem_flatMap.1 hu
-      exact (hW i).on (hiN_on p) u hu
-    · exact List.mem_append_right _ (List.mem_flatMap.2 ⟨i, by simp, hu⟩)
 
 /-! ## Set cover -/
 

@@ -7,8 +7,8 @@ import Cascade.Examples.Supplied
 When the marker is `listed`, the verdict is the same over every listing extension (`Spec.cellScope_listed`,
 `Spec.listing_invariant`).  *Listing-stable* (`ListingStable`) is that conclusion itself, and does not imply `listed`:
 
-* (a) an uncalled law reads a cell blob or an out-of-range number: marker `cellBlobs`, stable (`a_witness`,
-  `a'_witness`);
+* (a) an uncalled law reads a cell blob: marker `cellBlobs`, stable, and `listed` when law calls are followed
+  (`a_witness`, `a_markerC`);
 * (b) a description the question does not read has an unlisted candidate: marker `unlisted`, also with law calls
   followed, stable (`b_witness`, `b_markerC`);
   (b′) an unlisted candidate under a tautological question: marker `unlisted`, stable (`b2_witness`);
@@ -90,29 +90,20 @@ theorem gas10 {S' : Spec} (h : Spec.ListingExtension S S') : S'.org.atoms.consti
 /-- The question "does description 0 denote a gas bearer?". -/
 def qGas : Question := ⟨.denotes (.d 0), .constituent 2 (.d 0)⟩
 
-/-! ### (a) an uncalled law reads a cell blob (or an out-of-range number) -/
+/-! ### (a) an uncalled law reads a cell blob -/
 
 def Ia : Input := ⟨1, [[some 10]], S.org, [], [], [], [⟨0, .constituent 3 (.d 0)⟩]⟩
-def Ia' : Input := ⟨1, [[some 10]], S.org, [], [], [], [⟨0, .constituent 99 (.d 0)⟩]⟩
 
 theorem a_marker : S.cellScope Ia qGas = .cellBlobs [3] := by decide
-theorem a'_marker : S.cellScope Ia' qGas = .cellBlobs [99] := by decide
 
 theorem a_keysC : relevantKeysC Ia.toA qGas = [.constituent 2] := by
   simp [relevantKeysC, ckeys, qGas, Ia, Input.toA]
-theorem a'_keysC : relevantKeysC Ia'.toA qGas = [.constituent 2] := by
-  simp [relevantKeysC, ckeys, qGas, Ia', Input.toA]
 
 theorem a_markerC : cellScopeC S Ia qGas = .listed := by
   unfold cellScopeC gapsC readPerspsC; rw [a_keysC]; decide
-theorem a'_markerC : cellScopeC S Ia' qGas = .listed := by
-  unfold cellScopeC gapsC readPerspsC; rw [a'_keysC]; decide
 
 theorem a_witness : ListingStable S Ia qGas ∧ S.cellScope Ia qGas = .cellBlobs [3] :=
   ⟨fun _ h => (cellScopeC_listed_sound S a_markerC h).symm, a_marker⟩
-
-theorem a'_witness : ListingStable S Ia' qGas ∧ S.cellScope Ia' qGas = .cellBlobs [99] :=
-  ⟨fun _ h => (cellScopeC_listed_sound S a'_markerC h).symm, a'_marker⟩
 
 /-! ### (b) an unlisted candidate the verdict cannot depend on -/
 

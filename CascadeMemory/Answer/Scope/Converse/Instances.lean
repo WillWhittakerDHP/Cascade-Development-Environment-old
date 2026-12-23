@@ -11,7 +11,9 @@ So `Cascade.Answer.Scope.Converse.label_iff` and the reading of single removals 
 premises are the constraints and then the reports for polar questions, over the candidate lists and existence as
 background; the constraint sentences for relational questions, over the constraint-free model; and the constraints and
 then the reports for reference questions over declared suppliers, with those suppliers in the background.  Families need
-not be listed.
+not be listed.  For a relational question the answer field of the kept premises is the field of the question over the
+family with the kept constraints (`relational_keptField`, `relational_fullField`), and two families give a question the
+same verdict iff they give it the same field (`verdict_eq_iff_field_eq`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -37,6 +39,14 @@ theorem ofPoss_possOf_inj (X Y : Set Ans)
 
 theorem space_verdict_eq {X Sig : Type} (S : Readings.Space X Sig Ans) (M : X → Sig) :
     S.verdict M = Verdict.ofPoss (Converse.possOf (S.field M)) := rfl
+
+theorem verdict_eq_iff_field_eq {σ : Language.Signature} {E : Type} (q : Language.Question σ)
+    (Γ Γ' : Set (Language.Interp σ E)) : q.verdict Γ = q.verdict Γ' ↔ q.field Γ = q.field Γ' := by
+  refine ⟨fun h => ?_, q.verdict_eq_of_field_eq⟩
+  have hp : q.poss Γ = q.poss Γ' := by
+    simpa only [Language.Question.verdict, Verdict.toPoss_ofPoss] using congrArg Verdict.toPoss h
+  ext b
+  rw [← Language.Question.poss_has_iff, ← Language.Question.poss_has_iff, hp]
 
 /-! ## The polar catalogue -/
 
@@ -116,6 +126,15 @@ noncomputable def relationalFamCat : FamCat Setting.relational relationalCatalog
     rw [hden]
     rfl
 
+theorem relational_fullField (a : RelationalAsk) :
+    relationalFamCat.fullField a = a.q.field a.family.denote := by
+  have h := (relationalFamCat.correct a (fun _ => true) (a.q.verdict a.family.denote)).1
+    (by rw [relationalCatalogue.keep_all]; rfl)
+  exact (ofPoss_possOf_inj _ _ h).symm
+
+theorem relational_keptField (a : RelationalAsk) (K : ℕ → Bool) :
+    relationalFamCat.keptField a K = a.q.field (a.family.keepConstraints K).denote :=
+  (ofPoss_possOf_inj _ _ ((relationalFamCat.correct a K _).1 ((keepPremises_correct_iff a K _).2 rfl))).symm
 /-! ## The supplied catalogue -/
 
 /-- The premises of a supplied question at a pair (supplier, interpretation): premise `i` below the
@@ -170,20 +189,5 @@ noncomputable def suppliedFamCat : FamCat Setting.supplied suppliedCatalogue whe
         obtain ⟨hA, hW⟩ := (mem_fam_supplied _ _ _ _).1 hx
         exact ⟨x.1, hA, x.2, hW, hb⟩
     rw [this]
-
-/-! ## The location of the supports for supplied questions
-
-For relational questions, where the scope is never `notAnalysed`, see `Relational.relational_label_iff`. -/
-
-theorem supplied_label_iff {a : SuppliedAsk} {tags : List Status} {v : Verdict} {r : SuppliedRoute}
-    (h : Setting.supplied.askWith Setting.supplied.default a = .answered v r)
-    (hna : ∀ w, (askSuppliedScoped a tags).scope ≠ .notAnalysed w) :
-    (((askSuppliedScoped a tags).scope = .onlyWarranted ∨ (askSuppliedScoped a tags).scope = .warranted) ↔
-        suppliedFamCat.SuppIn a (warrantedSet tags)) ∧
-    ((∃ b, (askSuppliedScoped a tags).scope = .restsOnAdded b) ↔
-        ¬ suppliedFamCat.SuppIn a (unaddedSet tags)) ∧
-    ((∃ b, (askSuppliedScoped a tags).scope = .dependsOnUnclassified b) ↔
-        (¬ suppliedFamCat.SuppIn a (warrantedSet tags) ∧ suppliedFamCat.SuppIn a (unaddedSet tags))) :=
-  label_iff suppliedFamCat h hna
 
 end Cascade.Answer.Scope.Converse

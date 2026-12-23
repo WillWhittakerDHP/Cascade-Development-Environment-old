@@ -18,9 +18,9 @@ For finite `ι`:
   so for nonempty `ι` the marginally adequate questions are the one that is always true and the clauses "some
   coordinate falls outside its allowed set".
 
-Examples: a conjunction of two coordinates is not marginally adequate (`Examples.TwoBitWitness`), nor is the question
-whether two bearers are both in a class (`Examples.Bearers`).  Restricting a product by a literal gives a product
-(`Examples.TwoBitWitness.pi_inter_literal`); restricting it to a diagonal need not (`diag_not_product`).
+Examples: a conjunction of two coordinates is not marginally adequate (`Examples.TwoBitWitness`).  Restricting a
+product by a literal gives a product (`Examples.TwoBitWitness.pi_inter_literal`); restricting it to a diagonal need
+not (`diag_not_product`).
 -/
 
 namespace Cascade.PartialClassification.Marginals
@@ -276,34 +276,5 @@ theorem diag_not_product :
   simp at this
 
 end Examples.TwoBitWitness
-
-/-! ### Bearers and signatures (instantiation `ι = Bearer`, `α = Set Klass`) -/
-
-namespace Examples.Bearers
-
-variable {Bearer Klass : Type*}
-
-/-- A separable law on signature assignments: a per-bearer supply of allowed signatures. By `mixClosed_iff_pi`, with
-finitely many bearers these and the empty set are the mix-closed laws. -/
-def Separable (S : Set (Bearer → Set Klass)) : Prop :=
-  ∃ T : Bearer → Set (Set Klass), S = Set.pi univ T
-
-/-- "Two bearers in the class". -/
-def twoInClass (x : Fin 2 → Set Unit) : Prop := x 0 = {()} ∧ x 1 = {()}
-
-theorem not_mixClosed_atMostOne : ¬ MixClosed {x : Fin 2 → Set Unit | ¬ twoInClass x} := by
-  intro h
-  have := h ![{()}, ∅] ![∅, {()}] ![{()}, {()}] (by simp [twoInClass])
-    (by simp [twoInClass]) (by intro i; fin_cases i <;> simp)
-  exact this ⟨rfl, rfl⟩
-
-theorem not_separable_atMostOne : ¬ Separable {x : Fin 2 → Set Unit | ¬ twoInClass x} := by
-  intro hs
-  exact not_mixClosed_atMostOne ((mixClosed_iff_pi _).2 (Or.inr hs))
-
-theorem not_marginalAdequate_twoInClass : ¬ MarginalAdequate twoInClass :=
-  fun h => not_mixClosed_atMostOne (mixClosed_of_marginalAdequate h)
-
-end Examples.Bearers
 
 end Cascade.PartialClassification.Marginals

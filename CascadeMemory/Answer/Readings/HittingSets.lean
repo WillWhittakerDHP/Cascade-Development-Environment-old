@@ -14,8 +14,8 @@ open Cascade.Answer.Readings.FieldsOfReadings (InertExtension)
   `iInter_relative_ne_forced_of_empty` shows that hypothesis is needed.
 * `inert_changes_relative_and_field`: an `InertExtension` can change which readings are relative and
   the field of a reading relative in the smaller space, although it preserves invariance (`invariant_iff_of_inert`).
-* `relative_factors_id`, `relative_factors_const_iff_fixed`: every reading is uniform through the identity, and the
-  relative readings uniform through a constant observation are exactly the family-fixed ones.
+* `relative_factors_const_iff_fixed`: the relative readings uniform through a constant observation are exactly the
+  family-fixed ones.
 -/
 
 namespace Cascade.Answer.Readings.FieldsOfReadings.HittingSets
@@ -105,8 +105,6 @@ theorem inert_changes_relative_and_field :
     obtain ⟨x, hb, -, he⟩ := exInS.field_mem_iff.mp ht
     simp only [exInS] at hb he
     rw [hb] at he; cases he
-
-theorem relative_factors_id (M : X → Sig) : Factors id M := ⟨M, fun _ => rfl⟩
 
 theorem relative_factors_const_iff_fixed (S : Space X Sig A) (M : X → Sig) :
     (S.Relative M ∧ Factors (fun _ : X => ()) M) ↔ ∃ σ, S.Fixed σ ∧ M = fun _ => σ := by

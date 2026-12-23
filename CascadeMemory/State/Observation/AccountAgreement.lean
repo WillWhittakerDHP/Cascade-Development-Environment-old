@@ -13,8 +13,8 @@ compatible with both.
   family.
 * `Hysteresis.no_present_readout`: no readout of its present reading represents the thermostat with a dead band.
 * `History`: over three stages with an unknown beginning the temperature record does not resolve the stage-2 state
-  (`record_not_resolves`), and the record together with the beginning does (`history_resolves`).  On an all-band record,
-  two beginnings with the same stage-2 state have the same state at every stage (`allMid_decider_fixes_every_stage`).
+  (`record_not_resolves`).  On an all-band record, two beginnings with the same stage-2 state have the same state at
+  every stage (`allMid_decider_fixes_every_stage`).
 -/
 
 set_option autoImplicit false
@@ -78,9 +78,6 @@ theorem allMid_decider_fixes_every_stage (t : Fin 3 → Temp) (hE : ¬ Edged t) 
 theorem record_not_resolves : ¬ Resolves ΓH Prod.fst (fun c => stateAt c.1 c.2 2) := by
   intro h
   exact absurd (h ((fun _ => Temp.mid), Heat.on) trivial ((fun _ => Temp.mid), Heat.off) trivial rfl) (by decide)
-
-theorem history_resolves : Resolves ΓH id (fun c => stateAt c.1 c.2 2) :=
-  fun c _ c' _ h => by rw [show c = c' from h]
 
 end History
 

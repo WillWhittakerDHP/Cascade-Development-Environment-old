@@ -3,30 +3,19 @@ import CascadeMemory.State.Operations.FormationQualificationSuccession
 /-!
 # Summaries that suffice for composition
 
-* `whole_value_iff`: a value of the whole is possible iff some compatible pair of parts has it.
 * `factors_iff_contexts_agree`: composition with every context factors through a summary iff cases with equal summaries
   compose alike in every context.  Only the supplied contexts are compared: two graphs that connect the same vertices
   can be separated by deleting an edge
   (`Dynamics.FutureEquivalence.EdgeDeletion.Examples.ChainTriangle.deletion_separates`).
 * For two binary channels A and B composed with a third, C, the count of active channels suffices when C is free
-  (`count_suffices_for_free_join`).  When C mirrors A the count does not suffice (`count_loses_compatibility`), A with
-  the count does (`keeping_A_and_count_suffices`), and every sufficient summary is injective on the four cases
-  (`adequate_mirror_summary_injective`).
+  (`count_suffices_for_free_join`).  When C mirrors A, a summary suffices iff it is injective on the four cases
+  (`mirror_summary_suffices_iff`), as A with the count is (`keeping_A_and_count_suffices`) and the count alone is not
+  (`count_loses_compatibility`).
 -/
 
 namespace Cascade.State.Operations.Composition
 
 open Cascade.Observation
-
-theorem whole_value_iff {X Y V : Type} (xs : Set X) (ys : Set Y) (K : X → Y → Prop)
-    (combine : X → Y → V) (v : V) :
-    v ∈ Cascade.Answer.Field (Cascade.Assembly.join xs ys K) (fun p => combine p.1 p.2) ↔
-      ∃ x ∈ xs, ∃ y ∈ ys, K x y ∧ combine x y = v := by
-  constructor
-  · rintro ⟨⟨x, y⟩, ⟨hx, hy, hk⟩, hv⟩
-    exact ⟨x, hx, y, hy, hk, hv⟩
-  · rintro ⟨x, hx, y, hy, hk, hv⟩
-    exact ⟨(x, y), ⟨hx, hy, hk⟩, hv⟩
 
 theorem factors_iff_contexts_agree {X S C V : Type} (cases : Set X) (summary : X → S)
     (compose : X → C → Option V) :
@@ -74,36 +63,24 @@ theorem mirrorJoin_admitted (x : PairState) (c : Bool) :
   cases x with
   | mk a b => cases a <;> cases b <;> cases c <;> simp [mirrorJoin, admitted, Cascade.Assembly.join]
 
-theorem count_loses_compatibility :
-    ¬ ∃ run : Nat → Bool → Option Nat, ∀ x c, run (pairCount x) c = mirrorJoin x c := by
-  rintro ⟨run, hr⟩
-  have left := hr (true, false) true
-  have right := hr (false, true) true
-  change run 1 true = some 2 at left
-  change run 1 true = none at right
-  rw [left] at right
-  contradiction
-
-theorem two_possible_whole_counts :
-    mirrorJoin (true, false) true = some 2 ∧ mirrorJoin (false, true) false = some 1 := by decide
-
-theorem keeping_A_and_count_suffices :
-    ∃ run : (Bool × Nat) → Bool → Option Nat,
-      ∀ x c, run (x.1, pairCount x) c = mirrorJoin x c :=
-  ⟨fun s c => if c = s.1 then some (s.2 + c.toNat) else none, fun _ _ => rfl⟩
-
 theorem mirror_responses_injective : Function.Injective mirrorJoin := by
   rintro ⟨a, b⟩ ⟨d, e⟩ h
   have off := congrFun h false
   have on := congrFun h true
   cases a <;> cases b <;> cases d <;> cases e <;> simp_all [mirrorJoin, pairCount, countOn]
 
-theorem adequate_mirror_summary_injective {S : Type} (summary : PairState → S)
-    (run : S → Bool → Option Nat) (h : ∀ x c, run (summary x) c = mirrorJoin x c) :
-    Function.Injective summary := by
-  intro x y same
-  apply mirror_responses_injective
-  funext c
-  rw [← h x c, ← h y c, same]
+theorem mirror_summary_suffices_iff {S : Type} (summary : PairState → S) :
+    (∃ run : S → Bool → Option Nat, ∀ x c, run (summary x) c = mirrorJoin x c) ↔ Function.Injective summary := by
+  have h := factors_iff_contexts_agree Set.univ summary mirrorJoin
+  simp only [Set.mem_univ, true_implies] at h
+  exact h.trans ⟨fun h x y e => mirror_responses_injective (funext (h x y e)), fun h x y e c => by rw [h e]⟩
+
+theorem count_loses_compatibility :
+    ¬ ∃ run : Nat → Bool → Option Nat, ∀ x c, run (pairCount x) c = mirrorJoin x c :=
+  fun h => absurd ((mirror_summary_suffices_iff _).1 h (a₁ := (true, false)) (a₂ := (false, true)) rfl) (by decide)
+
+theorem keeping_A_and_count_suffices :
+    ∃ run : (Bool × Nat) → Bool → Option Nat, ∀ x c, run (x.1, pairCount x) c = mirrorJoin x c :=
+  (mirror_summary_suffices_iff fun x => (x.1, pairCount x)).2 (by decide)
 
 end Cascade.State.Operations.Composition

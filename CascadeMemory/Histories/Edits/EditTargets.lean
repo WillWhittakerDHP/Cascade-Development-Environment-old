@@ -160,9 +160,6 @@ theorem Q1_append_noReply (h more : History M E C A) (hm : ∀ ev ∈ more, repl
     | none => rfl
     | some ev => exact hm ev (List.mem_of_getElem? hx)
 
-theorem Q1_of_event_eq (h h' : History M E C A) (k : ℕ) (he : h[k]? = h'[k]?) : Q1 h k = Q1 h' k := by
-  simp [Q1, he]
-
 theorem Q2_append_lt (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h more : History M E C A)
     {k : ℕ} (hk : k < h.length) : Q2 S pol R (h ++ more) k ↔ Q2 S pol R h k := by
   simp only [Q2, Q1_append_lt h more hk, List.take_append_of_le_length hk.le]
@@ -178,13 +175,6 @@ theorem Q2_append_noReply (S : Setup M E) (pol : Edits.Policy E C) (R : M → A 
 theorem run_append_reply (S : Setup M E) (pol : Edits.Policy E C) (h : History M E C A) (a : A) :
     run S pol (h ++ [.reply a]) = run S pol h := by
   simp [run_append, step]
-
-theorem Q3_append_reply (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h : History M E C A) (a : A) :
-    Q3 S pol R (h ++ [.reply a]) = Q3 S pol R h := by
-  simp [Q3, run_append_reply]
-
-theorem Q2reread_iff (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h : History M E C A) (k : ℕ) :
-    Q2reread S pol R h k ↔ ∃ a, Q1 h k = some a ∧ a ∈ Q3 S pol R h := Iff.rfl
 
 theorem Q1_append_reply_new (a : A) : Q1 ([] : History M E C A) 0 = none ∧
     Q1 (([] : History M E C A) ++ [.reply a]) 0 = some a := by
@@ -215,12 +205,6 @@ theorem withdraw_readmit_invisible (S : Setup M E) (pol : Edits.Policy E C) (R :
       Q3 S pol R (h ++ [.withdraw e, .readmit e]) = Q3 S pol R h ∧
       (∀ t, In S (env (run S pol (h ++ [.withdraw e, .readmit e]))) t ↔ In S (env (run S pol h)) t) := by
   simp only [Q3, run_withdraw_readmit S pol h e hpos, implies_true, and_self]
-
-theorem withdraw_readmit_history_ne (h : History M E C A) (e : E) :
-    h ++ [.withdraw e, .readmit e] ≠ h := by
-  intro heq
-  have := congrArg List.length heq
-  simp at this
 
 theorem withdraw_one_occurrence (S : Setup M E) (pol : Edits.Policy E C) (h : History M E C A) (e : E) (c : C)
     (L : C → M → Prop) :
@@ -521,8 +505,6 @@ def rule (p : P) : P := fun m => (∀ m', p m' → 5 < m') → 5 < m
 
 /-- Re-derivation: the inference by `rule`, the copy by copying. -/
 def r71 : Fin 4 → P → P := fun d p => if d = 1 then rule p else p
-
-theorem reference_eq_rederive_id : reference = rederive (fun _ p => p) := rfl
 
 def pre : H := [.assert 0 (· = 7) idL, .infer 1 (5 < ·) idL, .infer 2 (· = 7) idL]
 def h : H := pre ++ [.correct 0 (· = 3)]

@@ -10,7 +10,8 @@ grows.
   `e x` in the larger listing is the image of a listed bearer (no unlisted successor), then the sentence has the same
   truth value in both listings there.  If this holds in every situation of the family, the answer field is the same
   (`field_eq`).
-* `Examples.UnlistedSuccessor.reopens`: without the premise the answer can go from determined to underdetermined.
+* Without the premise the answer can go from determined to underdetermined (`exists_extension_loses`, in
+  `Listed/Expansion/ClosurePremise.lean`).
 * `closed_necessary`: where the smaller listing shows no successor and the two readings agree, there is no unlisted
   successor.
 -/
@@ -44,29 +45,5 @@ theorem field_eq {r : S → B → B → Prop} {r' : S → B' → B' → Prop} {e
 theorem closed_necessary {r : S → B → B → Prop} {r' : S → B' → B' → Prop} {e : B → B'} {x : B} {s : S}
     (hsmall : ∀ y, ¬ r s x y) (hagree : (∀ y', ¬ r' s (e x) y') ↔ ∀ y, ¬ r s x y) : NoUnlisted r' e x s :=
   fun y' hy' => absurd hy' (hagree.2 hsmall y')
-
-/-! ## An unlisted successor reopens the question -/
-
-namespace Examples.UnlistedSuccessor
-
-/-- One listed bearer; the larger listing adds one more.  Two situations: in situation `true` the listed bearer
-has the unlisted one as successor. -/
-def r : Bool → Unit → Unit → Prop := fun _ _ _ => False
-def r' : Bool → Bool → Bool → Prop := fun s x y => s = true ∧ x = false ∧ y = true
-def e : Unit → Bool := fun _ => false
-
-theorem extends_ : Extends r r' e := fun s _ _ =>
-  ⟨fun h => Bool.noConfusion h.2.2, fun h => h.elim⟩
-
-theorem reopens :
-    Field.Determined (Set.univ : Set Bool) (fun s => ∀ y, ¬ r s () y) True ∧
-      Field.Underdetermined (Set.univ : Set Bool) (fun s => ∀ y', ¬ r' s (e ()) y') := by
-  refine ⟨⟨⟨true, trivial⟩, fun s _ => eq_true fun _ h => h⟩, false, trivial, true, trivial, ?_⟩
-  have h1 : (∀ y', ¬ r' false (e ()) y') = True := eq_true fun _ h => Bool.noConfusion h.1
-  have h2 : (∀ y', ¬ r' true (e ()) y') = False := eq_false fun h => h true ⟨rfl, rfl, rfl⟩
-  show (∀ y', ¬ r' false (e ()) y') ≠ (∀ y', ¬ r' true (e ()) y')
-  rw [h1, h2]; exact fun h => h ▸ trivial
-
-end Examples.UnlistedSuccessor
 
 end Cascade.Listed.Expansion

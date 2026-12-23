@@ -9,6 +9,9 @@ member of `μ d` (`means_root_iff_mem`).  When the atomic blobs have disjoint me
 and the numbers of distinct members of the atoms give the number of root values.  Every mode pair has a value exactly
 when every atom has a member, and exactly one value when every atom has exactly one member; these two need no
 disjointness.
+
+In every disjoint model the two entries of a root value are distinct domain elements (`root_entries_ne`), so over a
+one-element domain the root means nothing (`one_element_root_empty`, `one_element_setMeans_empty`).
 -/
 
 set_option autoImplicit false
@@ -72,6 +75,13 @@ theorem valuesOver_existsUnique_iff :
 variable (hdisj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ y → ∀ d ∈ μ x, d ∉ μ y)
 include hdisj
 
+theorem root_entries_ne {v : Value D} (hv : OrdMeans Y19 μ 0 v) :
+    ∃ d₁ d₂, v = .tup [.atom d₁, .atom d₂] ∧ d₁ ≠ d₂ := by
+  obtain ⟨⟨a, d⟩, ⟨p, q⟩, ⟨hp, hq⟩, rfl⟩ := (means_root_iff_mem μ v).1 hv
+  refine ⟨p, q, rfl, ?_⟩
+  rintro rfl
+  exact hdisj a.blob d.blob (by cases a <;> rfl) (by cases d <;> rfl) (by cases a <;> cases d <;> decide) p hp hq
+
 theorem existsUnique_modes {v : Value D} (hv : OrdMeans Y19 μ 0 v) : ∃! c, v ∈ valuesOver μ c := by
   obtain ⟨c, hc⟩ := (means_root_iff_mem μ v).1 hv
   refine ⟨c, hc, fun c' hc' => ?_⟩
@@ -104,5 +114,23 @@ theorem ncard_root [DecidableEq D] : {v | OrdMeans Y19 μ 0 v}.ncard =
     Finset.card_product, Finset.card_biUnion, Finset.card_biUnion]
   · exact fun a _ b _ h => key _ _ (by cases a <;> rfl) (by cases b <;> rfl) (by revert a b; decide)
   · exact fun a _ b _ h => key _ _ (by cases a <;> rfl) (by cases b <;> rfl) (by revert a b; decide)
+
+omit hdisj
+
+theorem one_element_root_empty (μ : Fin 8 → List Unit)
+    (hdisj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ y → ∀ d ∈ μ x, d ∉ μ y)
+    (v : Value Unit) : ¬ OrdMeans Y19 μ 0 v := fun hv => by
+  obtain ⟨d₁, d₂, -, hne⟩ := root_entries_ne μ hdisj hv
+  exact hne (Subsingleton.elim _ _)
+
+open Cascade.Correspondence.Harel in
+theorem one_element_setMeans_empty (μ : Fin 8 → List Unit)
+    (hdisj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ y → ∀ d ∈ μ x, d ∉ μ y) :
+    PriorArt.Harel.meaningSet (toSource Y19) (toModel Y19 μ hdisj) 0 = ∅ := by
+  ext w
+  simp only [PriorArt.Harel.meaningSet, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
+  intro hw
+  obtain ⟨v, hv, -⟩ := (setMeans_iff_exists_ordMeans Y19 μ hdisj 0 w).mp hw
+  exact one_element_root_empty μ hdisj v hv
 
 end Cascade.Correspondence.Harel.Configurations

@@ -3,8 +3,7 @@ import CascadeMemory.MinimalFailure.Fit.Basic
 /-!
 # Several occurrences per round
 
-(a) Exact values with at most `k` admissible values per round: witness size `k + 1` (`finC_helly`),
-so minimal failures under `m` hypotheses have at most `m (k + 1)` rounds (`finC_minFail_card_le`).
+(a) Exact values with at most `k` admissible values per round: witness size `k + 1` (`finC_helly`).
 
 (b) Tolerance with two occurrences, `Icc (u i - 1) (u i + 1) ∪ Icc (v i - 1) (v i + 1)`:
 no uniform bound, already for one hypothesis
@@ -55,11 +54,6 @@ theorem finC_helly (D : P → ι → Finset X) (p : P) (k : ℕ)
     have := hx (f x hx0) (Finset.mem_insert_of_mem
       (Finset.mem_image.2 ⟨⟨x, hx0⟩, Finset.mem_attach _ _, rfl⟩))
     exact hfx x hx0 (Finset.mem_coe.1 this)
-
-theorem finC_minFail_card_le [Fintype P] (D : P → ι → Finset X) (k : ℕ)
-    (hk : ∀ p i, (D p i).card ≤ k) {S : Finset ι} (h : MinFail (finC D) S) :
-    S.card ≤ Fintype.card P * (k + 1) :=
-  card_le_card_mul_helly (k + 1) (fun p => finC_helly D p k (hk p)) h
 
 /-! ## (b) tolerance with two occurrences -/
 

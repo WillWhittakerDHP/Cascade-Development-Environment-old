@@ -9,11 +9,11 @@ One socket between two endpoints, over three stages.  At a stage the socket is `
 one of two bodies, `closed` or `opened`.  A **world** is a stage-indexed assignment (`World`).  The questions are
 `installed s`, `connects s` and `sameBody s s'` (whether two dated observations concern the same installed body).
 
-**(A) Equipment and mode** (`descA`).  It answers `installed` and `connects` (`A_answers_installed`,
-`A_answers_connects`) and does not see a replacement (`replacement_invisible_to_A`).
+**(A) Equipment and mode** (`descA`).  Its components are the answers to `installed` and `connects`, and it does not see
+a replacement (`replacement_invisible_to_A`).
 
-**(B) The relation in effect** (`flip connects`).  It is a projection of (A) (`B_of_A`) and does not separate closed
-from absent (`closed_absent_collapse_B`).  On the worlds with no installed-and-closed stage it determines (A)
+**(B) The relation in effect** (`flip connects`).  It is the second component of (A) and does not separate
+closed from absent (`closed_absent_collapse_B`).  On the worlds with no installed-and-closed stage it determines (A)
 (`B_determines_A_of_noClosed`).
 
 **(B⁺) Occupant and mode** (`descRich`).  It determines the world (`rich_injective`).  On the worlds where only body `0`
@@ -27,8 +27,8 @@ satisfies.  Records that say when something is installed and when it connects, a
 * The admitted configurations of occupant and mode are not a product (`admitted_not_product`).
 * Two families of worlds can have the same configurations at every stage and different answers to `sameBody`
   (`occurrences_do_not_give_sameBody`).
-* A sequence that leaves a value and returns to it is monotone for no antisymmetric relation (`no_order_on_states`,
-  `cycled_returns`).
+* A sequence that leaves a value and returns to it is monotone for no antisymmetric relation (`no_order_on_states`),
+  such as `cycled`.
 
 **Laws and records.**  "Connected at stages 0 and 2" determines "connected at stage 1" on the family in which the socket
 does not change (`constant_by_law_determined`), and leaves it open on the family of all worlds
@@ -94,11 +94,6 @@ def descA (w : Accounts.World) : Fin 3 → Bool × Bool := fun s => ((w s).inst,
 
 /-- (B⁺): the occupant, if any, and its mode. -/
 def descRich (w : Accounts.World) : Fin 3 → Option Body × Bool := fun s => ((w s).body, (w s).conn)
-
-theorem A_answers_installed (s : Fin 3) (w : Accounts.World) : installed s w = (descA w s).1 := rfl
-theorem A_answers_connects (s : Fin 3) (w : Accounts.World) : connects s w = (descA w s).2 := rfl
-
-theorem B_of_A (w : Accounts.World) : flip connects w = fun s => (descA w s).2 := rfl
 
 theorem rich_injective : Function.Injective descRich := by
   intro w w' h
@@ -261,7 +256,5 @@ theorem no_order_on_states {S : Type} (σ : Fin 3 → S) (h02 : σ 0 = σ 2) (h0
     (le : S → S → Prop) (antisymm : ∀ x y, le x y → le y x → x = y) : ¬ (le (σ 0) (σ 1) ∧ le (σ 1) (σ 2)) := by
   rintro ⟨h1, h2⟩
   exact h01 (antisymm _ _ h1 (h02 ▸ h2))
-
-theorem cycled_returns : cycled 0 = cycled 2 ∧ cycled 0 ≠ cycled 1 := by decide
 
 end Cascade.State.Present.Accounts

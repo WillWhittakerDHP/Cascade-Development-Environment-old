@@ -9,9 +9,10 @@ run `h` is cheaper than the one that drops exactly the reports `h` falsifies (`p
 the run has the field given by the run-level rank `runRank` (`field_run_comp`). `copyCost` prices a set of dropped
 reports by the distinct sources behind them; with distinct sources it is `additive` (`copyCost_of_injective`).
 
-**Shared faults.** Two examples in which pricing two reports as copies of one source changes the unique best run: with
-the copies about the earlier state the settled present stays the same (`reversal_earlier_pair`), with the copies about
-the later state it is reversed (`reversal_present_pair`).
+**Shared faults.** Two examples in which pricing two reports about the earlier state as copies of one source changes the
+unique best run. In one the settled present stays the same (`reversal_earlier_pair`); in the other it is reversed: a
+change costs `5`, rejecting the later report `3` and rejecting an earlier one, or the source of both, `2`
+(`Limits.past_copies_reverse_present`).
 
 **Re-addressing.** A report about one valve may be rejected or read as about a second, independent valve. The field of
 every question about the first valve depends on the two costs only through `effDrop` (`field_A_eq`); a question about
@@ -125,22 +126,29 @@ theorem reversal_earlier_pair :
   · rw [field_run_comp mc]
     ext b; rw [mem_field_iff_exists]; simp only [Set.mem_singleton_iff]; revert b; decide
 
-/-- Report 0 says 'open at 0'; reports 1 and 2 say 'shut at 1'. -/
-def honP (j : Fin 3) (h : Bool × Bool) : Prop := if j = 0 then h.1 = true else h.2 = false
-instance (j : Fin 3) (h : Bool × Bool) : Decidable (honP j h) := by unfold honP; infer_instance
+end Reversal
 
-/-- Independent: the earlier report costs 5 to reject, each later one 2. -/
-def indepP : Finset (Fin 3) → ℕ∞ := additive ![5, 2, 2]
-/-- Copy: the two later reports share one source (fault cost 2). -/
-def copyP : Finset (Fin 3) → ℕ∞ := copyCost (![0, 1, 1] : Fin 3 → Fin 2) ![5, 2]
+end DropCost
 
-theorem reversal_present_pair :
-    Settled (dropCost vlaw indepP honP) Prod.fst (true, false) ∧
-    Settled (dropCost vlaw copyP honP) Prod.fst (true, true) ∧
-    Settled (dropCost vlaw indepP honP) (Prod.snd ∘ Prod.fst) false ∧
-    Settled (dropCost vlaw copyP honP) (Prod.snd ∘ Prod.fst) «true» := by
-  have mi : Monotone indepP := additive_mono _
-  have mc : Monotone copyP := copyCost_mono _ _
+namespace Limits
+
+open DropCost
+
+/-- Valve law: staying free, changing costs 5. -/
+def vlaw5 (h : Bool × Bool) : ℕ∞ := if h.1 = h.2 then 0 else 5
+
+/-- Independent: each earlier copy costs 2 to reject, the later report 3. -/
+def indepE' : Finset (Fin 3) → ℕ∞ := additive ![2, 2, 3]
+/-- Copy: the two earlier reports share one source (fault 2); the later report costs 3. -/
+def copyE' : Finset (Fin 3) → ℕ∞ := copyCost (![0, 0, 1] : Fin 3 → Fin 2) ![2, 3]
+
+theorem past_copies_reverse_present :
+    Settled (dropCost vlaw5 indepE' honE) Prod.fst (true, true) ∧
+    Settled (dropCost vlaw5 copyE' honE) Prod.fst (false, false) ∧
+    Settled (dropCost vlaw5 indepE' honE) (Prod.snd ∘ Prod.fst) true ∧
+    Settled (dropCost vlaw5 copyE' honE) (Prod.snd ∘ Prod.fst) «false» := by
+  have mi : Monotone indepE' := additive_mono _
+  have mc : Monotone copyE' := copyCost_mono _ _
   refine ⟨?_, ?_, ?_, ?_⟩ <;> unfold Settled
   · rw [field_run mi]
     ext b; rw [mem_field_iff_exists]; simp only [Set.mem_singleton_iff]; revert b; decide
@@ -151,9 +159,7 @@ theorem reversal_present_pair :
   · rw [field_run_comp mc]
     ext b; rw [mem_field_iff_exists]; simp only [Set.mem_singleton_iff]; revert b; decide
 
-end Reversal
-
-end DropCost
+end Limits
 
 /-! ## Re-addressing -/
 
@@ -240,16 +246,6 @@ lemma effDrop_reject_only (e : ℕ∞) : effDrop lawB pB e ⊤ = e + minB lawB :
 
 lemma effDrop_readdress_only (ra : ℕ∞) : effDrop lawB pB ⊤ ra = ra + minBr lawB pB := by
   simp [effDrop]
-
-lemma effDrop_of_minB_zero (h0 : minB lawB = 0) (e ra : ℕ∞) :
-    effDrop lawB pB e ra = min e (ra + minBr lawB pB) := by
-  simp [effDrop, h0]
-
-theorem reject_vs_readdress_A {e ra : ℕ∞} (h : e + minB lawB = ra + minBr lawB pB)
-    (g : HA → γ) :
-    field (readCost lawA lawB pA pB e ⊤) (g ∘ fun x => x.1) =
-      field (readCost lawA lawB pA pB ⊤ ra) (g ∘ fun x => x.1) :=
-  field_A_eq lawA lawB pA pB (by rw [effDrop_reject_only, effDrop_readdress_only, h]) g
 
 end General
 

@@ -14,7 +14,7 @@ set_option autoImplicit false
 namespace Cascade.ChoiceSystem.Viability
 
 open FormedPresents
-open Predecessor (ChoiceSys P V L FW)
+open Predecessor (ChoiceSys P V L)
 
 variable {S X : Type} (T : Sys S X)
 
@@ -31,11 +31,9 @@ theorem V_ainvChoice : V (ainvChoice T) = AInv T := by
       fun h s hs => ⟨h.1 hs, (), trivial, fun _ ⟨x, hst⟩ => h.2 s hs x _ hst⟩⟩
   exact congrArg Set.sUnion (Set.ext h)
 
-theorem fw_ainvChoice (s : S) : FW (ainvChoice T) s :=
-  Predecessor.fw_of_finiteBasis _ ⟨{()}, fun _ _ => trivial, fun c _ => ⟨c, by simp, subset_rfl⟩⟩
-
-theorem ainv_eq_L : AInv T = L (ainvChoice T) :=
-  (V_ainvChoice T).symm.trans (Predecessor.V_eq_L_of_fw _ fun s _ => fw_ainvChoice T s)
+theorem ainv_eq_L : AInv T = L (ainvChoice T) := (V_ainvChoice T).symm.trans
+  (Predecessor.V_eq_L_of_finiteBasis _ fun _ _ =>
+    ⟨{()}, fun _ _ => trivial, fun c _ => ⟨c, by simp, subset_rfl⟩⟩)
 
 variable {T}
 

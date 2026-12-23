@@ -11,8 +11,9 @@ family, `K = f '' (Γ ∩ L)` the lawful coarse family.
 * `descends_iff_*`: truth descent ⇔ `Γ ∩ f⁻¹ K ⊆ L` ⇔ `may = must` on `Ω`.
 * `Local`, `hull`: conjunctions of predicates each factoring through one of a family of views `π u : Y → Z u` (windows
   of coordinates are the special case of restrictions), and the local hull `⋂ u, π u ⁻¹' (π u '' K)`.
-* `localDescends_iff`: a law has a truth-preserving translation into the local language iff it descends and
-  `Ω ∩ hull K = K`.
+* `exists_translation_iff`: a law has a truth-preserving translation in a supplied language of coarse sets iff it
+  descends and a member of the language cuts `K` out of `Ω`.  For the local language the second condition is
+  `Ω ∩ hull K = K` (`relLocal_iff`, `localDescends_iff`).
 * Images commute with a conjunction if one conjunct descends (`lawImage_inter_of_descends`), and can fail to otherwise
   (`collapse_conjunction_failure`).
 * A translation is correct after every restriction of the background iff it decides the law case by case
@@ -82,11 +83,12 @@ theorem lawImage_eq_of_translation {Γ : Set X} {f : X → Y} {L : Set X} {L' : 
   · rintro ⟨x, ⟨hx, hL⟩, rfl⟩; exact ⟨⟨x, hx, rfl⟩, (h x hx).1 hL⟩
   · rintro ⟨⟨x, hx, rfl⟩, hy⟩; exact ⟨x, ⟨hx, (h x hx).2 hy⟩, rfl⟩
 
-theorem lawImage_eq_inter (Γ : Set X) (f : X → Y) (L : Set X) :
-    lawImage Γ f L = f '' Γ ∩ lawImage Γ f L := by
-  ext y; constructor
-  · intro hy; exact ⟨image_mono inter_subset_left hy, hy⟩
-  · exact fun h => h.2
+theorem exists_translation_iff (𝓛 : Set (Set Y)) (Γ : Set X) (f : X → Y) (L : Set X) :
+    (∃ S ∈ 𝓛, ∀ x ∈ Γ, x ∈ L ↔ f x ∈ S) ↔ Descends Γ f L ∧ ∃ S ∈ 𝓛, f '' Γ ∩ S = lawImage Γ f L := by
+  refine ⟨fun ⟨S, hS, h⟩ => ⟨⟨S, h⟩, S, hS, (lawImage_eq_of_translation h).symm⟩, fun ⟨hd, S, hS, h⟩ => ⟨S, hS, ?_⟩⟩
+  intro x hx
+  rw [descends_lawImage hd x hx, ← h]
+  exact and_iff_right (mem_image_of_mem f hx)
 
 /-! ## Conjunction -/
 
@@ -187,24 +189,6 @@ theorem hull_least (π : ∀ u, Y → Z u) {K S : Set Y} (hS : Local π S) (hK :
   have := mem_iInter.1 (hK hy') u
   simpa [Set.mem_preimage, e] using this
 
-theorem localDescends_iff (π : ∀ u, Y → Z u) (Γ : Set X) (f : X → Y) (L : Set X) :
-    (∃ L' : Set Y, Local π L' ∧ ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L') ↔
-      Descends Γ f L ∧ f '' Γ ∩ hull π (lawImage Γ f L) = lawImage Γ f L := by
-  constructor
-  · rintro ⟨L', hloc, hL'⟩
-    have hK := lawImage_eq_of_translation hL'
-    refine ⟨⟨L', hL'⟩, ?_⟩
-    apply subset_antisymm
-    · have hsub : lawImage Γ f L ⊆ L' := by rw [hK]; exact inter_subset_right
-      rintro y ⟨hΩ, hh⟩
-      rw [hK]; exact ⟨hΩ, hull_least π hloc hsub hh⟩
-    · exact subset_inter (image_mono inter_subset_left) (subset_hull π _)
-  · rintro ⟨hd, heq⟩
-    refine ⟨hull π (lawImage Γ f L), hull_local π _, fun x hx => ⟨fun hL => ?_, fun hy => ?_⟩⟩
-    · exact subset_hull π _ ⟨x, ⟨hx, hL⟩, rfl⟩
-    · have : f x ∈ lawImage Γ f L := heq ▸ ⟨⟨x, hx, rfl⟩, hy⟩
-      exact (descends_lawImage hd x hx).2 this
-
 theorem relLocal_iff (π : ∀ u, Y → Z u) (Ω K : Set Y) (hK : K ⊆ Ω) :
     (∃ L' : Set Y, Local π L' ∧ Ω ∩ L' = K) ↔ Ω ∩ hull π K = K := by
   constructor
@@ -213,6 +197,12 @@ theorem relLocal_iff (π : ∀ u, Y → Z u) (Ω K : Set Y) (hK : K ⊆ Ω) :
     · rw [← h]; exact inter_subset_inter_right _ (hull_least π hloc inter_subset_right)
     · exact subset_inter hK (subset_hull π K)
   · intro h; exact ⟨_, hull_local π K, h⟩
+
+theorem localDescends_iff (π : ∀ u, Y → Z u) (Γ : Set X) (f : X → Y) (L : Set X) :
+    (∃ L' : Set Y, Local π L' ∧ ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L') ↔
+      Descends Γ f L ∧ f '' Γ ∩ hull π (lawImage Γ f L) = lawImage Γ f L :=
+  (exists_translation_iff {S | Local π S} Γ f L).trans
+    (and_congr_right fun _ => relLocal_iff π _ _ (image_mono inter_subset_left))
 
 /-- The restrictions of `x : Fin 3 → Bool` to the windows `{0, 1}` and `{1, 2}`. -/
 def overlapWindows : Fin 2 → (Fin 3 → Bool) → (Fin 2 → Bool) :=

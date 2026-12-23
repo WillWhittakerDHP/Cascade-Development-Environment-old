@@ -16,7 +16,7 @@ Results.
   `|i - j| ≤ 1` (`IsTiling.meets_iff_adj`).  In a sorted family intervals that meet have `|i - j| ≤ 1`
   (`Sorted.adj_of_meets`).
 * The contact relation is therefore constant on the tilings (`contact_eq_adj_on_tile`), so every
-  observation resolves it there (`resolves_tile`; `contact_factor_tile` is the factoring form).
+  observation resolves it there (`resolves_tile`).
 * If gaps are allowed, the left-endpoint order does not resolve contact, already for two intervals of ℝ
   (`not_resolves_sorted_leftOrder`).
 * For a sorted family, covering, coinciding consecutive endpoints, contact of consecutive intervals and
@@ -208,8 +208,6 @@ def GammaSorted (α : Type) [LinearOrder α] (n : ℕ) : Set (Config α n) :=
 /-- The order of left endpoints, as an observation of a configuration. -/
 def leftOrder (c : Config α n) : Fin (n + 1) → Fin (n + 1) → Prop := fun i j => c.1 i ≤ c.1 j
 
-theorem tile_subset_sorted : GammaTile α n ⊆ GammaSorted α n := fun _ h => h.toSorted
-
 theorem contact_eq_adj_on_tile : ∀ c ∈ GammaTile α n, Meets c.1 c.2 = Adj := by
   intro c hc
   funext i j
@@ -219,14 +217,6 @@ theorem resolves_tile {O : Type} (obs : Config α n → O) :
     Resolves (GammaTile α n) obs (fun c => Meets c.1 c.2) := by
   intro c hc c' hc' _
   exact (contact_eq_adj_on_tile c hc).trans (contact_eq_adj_on_tile c' hc').symm
-
-theorem contact_factor_tile {O : Type} (obs : Config α n → O) :
-    ∃ g : O → (Fin (n + 1) → Fin (n + 1) → Prop),
-      ∀ c ∈ GammaTile α n, Meets c.1 c.2 = g (obs c) :=
-  resolves_iff_factor.mp (resolves_tile obs)
-
-theorem contact_le_adj_on_sorted : ∀ c ∈ GammaSorted α n, ∀ i j, Meets c.1 c.2 i j → Adj i j :=
-  fun _ hc _ _ hm => Sorted.adj_of_meets hc hm
 
 end General
 

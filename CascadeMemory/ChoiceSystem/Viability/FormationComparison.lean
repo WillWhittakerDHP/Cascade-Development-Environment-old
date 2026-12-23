@@ -10,15 +10,16 @@ A condition can be *formed* at an input in two senses.  One requires an admitted
 response at `x` into `K`.  The first, projected to the condition, is `formedTo T T.adm x`
 (`formedAdm_proj_eq`), the second `formedTo T Set.univ x` (`a10_formed_proj_eq`).  They coincide at every
 input exactly when every enabled input of an admitted condition has an admitted response
-(`a08_eq_a10_iff`), for instance when admission is closed under response (`a08_eq_a10_of_closed`).
+(`a08_eq_a10_iff`).
 
 The field of a question about conditions survives restriction to formed presents iff each answer value is
 realized by some admitted condition that is not deadlocked (`formed_field_eq_iff`); every question
-survives iff no admitted condition is deadlocked (`formed_conservative_iff`).
+survives iff no admitted condition is deadlocked (`formed_conservative_iff`).  Reading the formed
+presents of all inputs together can hide a deadlock at one input (`Counterexamples.per_input_deadlock`).
 
 A set of admitted states that every response keeps (`AInvDomain`) and in which every state has a response lies in the
-viability kernel (`ainv_live_sub_viab`).  The second condition is needed: a deadlocked admitted condition
-is in `AInv` and not viable (`Examples.AdmittedSuccessor.deadlock_safe_not_viable`).
+viability kernel (`ainv_live_sub_rviab` and `rviab_sub_viab`).  The second condition is needed: a deadlocked
+admitted condition is in `AInv` and not viable (`Examples.AdmittedSuccessor.deadlock_safe_not_viable`).
 -/
 
 set_option autoImplicit false
@@ -26,7 +27,7 @@ set_option autoImplicit false
 namespace Cascade.ChoiceSystem.Viability.FormedPresents.Comparison
 
 open Cascade.Answer
-open FormedPresents (Sys formedTo viabChoice subset_P_viabChoice_iff exists_step_of_mem_V AInv AInvDomain)
+open FormedPresents (Sys formedTo viabChoice subset_P_viabChoice_iff exists_step_of_mem_V AInv)
 open Predecessor (V)
 open Histories.Equivalence (formed formedAdm Deadlocked formed_at_iff)
 
@@ -55,10 +56,6 @@ theorem a08_eq_a10_iff (T : Sys S X) :
     constructor
     · rintro ⟨hs, s', hst, -⟩; exact ⟨hs, s', hst, trivial⟩
     · rintro ⟨hs, s', hst, -⟩; exact ⟨hs, h s hs x ⟨s', hst⟩⟩
-
-theorem a08_eq_a10_of_closed (T : Sys S X) (hc : ∀ s ∈ T.adm, ∀ x s', T.step s x s' → s' ∈ T.adm)
-    (x : X) : formedTo T T.adm x = formedTo T Set.univ x :=
-  (a08_eq_a10_iff T).2 (fun s hs x ⟨s', hst⟩ => ⟨s', hst, hc s hs x s' hst⟩) x
 
 /-! ## Coverage relative to a question -/
 
@@ -95,14 +92,6 @@ theorem formed_field_eq_iff (F : Sys X I) (q : X → A) :
 
 end Coverage
 
-/-! ## Quantifier patterns -/
-
-theorem ainv_live_sub_viab (T : Sys S X) {D : Set S} (hD : AInvDomain T D)
-    (hlive : ∀ s ∈ D, ∃ x s', T.step s x s') : D ⊆ V (viabChoice T) :=
-  OrderHom.le_gfp _ ((subset_P_viabChoice_iff T).2 ⟨hD.1, fun s hs => by
-    obtain ⟨x, s', hst⟩ := hlive s hs
-    exact ⟨x, s', hst, hD.2 s hs x s' hst⟩⟩)
-
 namespace Examples.AdmittedSuccessor
 
 /-! In `Toggle.F₂` (`Histories/Equivalence/SamePresent.lean`) both conditions are admitted, `false` steps
@@ -135,3 +124,27 @@ theorem a08_ne_a10 : false ∉ formedTo T' T'.adm () ∧ false ∈ formedTo T' S
 end Examples.AdmittedSuccessor
 
 end Cascade.ChoiceSystem.Viability.FormedPresents.Comparison
+
+namespace Cascade.ChoiceSystem.Viability.FormedPresents.Counterexamples
+
+open Histories.Equivalence
+
+/-- Admissible: only `false`.  One edge, at input `true`, from `false` to the inadmissible `true`. -/
+def F : Viability.FormedPresents.Sys Bool Bool := ⟨{false}, fun x i y => x = false ∧ i = true ∧ y = true⟩
+
+theorem per_input_deadlock :
+    Cascade.Supply.Conservative F.adm (formed F) (fun e => e.1) ∧
+      ¬ Cascade.Supply.Conservative F.adm {e | e ∈ formed F ∧ e.2.1 = false} (fun e => e.1) := by
+  constructor
+  · rw [formed_conservative_iff]
+    rintro x hx ⟨-, hd⟩
+    have hx' : x = «false» := hx
+    subst hx'
+    exact hd true true ⟨rfl, rfl, rfl⟩
+  · intro h
+    have : false ∈ (fun e : Bool × Bool × Bool => e.1) '' {e | e ∈ formed F ∧ e.2.1 = false} := by
+      rw [h]; rfl
+    obtain ⟨⟨x, i, y⟩, ⟨⟨-, -, hi, -⟩, hi'⟩, -⟩ := this
+    simp_all
+
+end Cascade.ChoiceSystem.Viability.FormedPresents.Counterexamples

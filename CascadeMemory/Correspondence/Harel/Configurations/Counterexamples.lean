@@ -4,7 +4,7 @@ import Mathlib.Data.Fintype.Prod
 import CascadeMemory.Correspondence.Harel.Configurations
 
 open Cascade.Correspondence.Harel.Configurations (CSet Cfg Trans Trans.fire Y19 Y19_acyclic afterB cmem enc inState
-  move obsC obsG opV viewA ΓA β ι)
+  move obsC obsG viewA ΓA β ι)
 
 /-!
 # Models and steps of the two-component fragment: counterexamples
@@ -19,8 +19,8 @@ open Cascade.Correspondence.Harel.Configurations (CSet Cfg Trans Trans.fire Y19 
 * **Other disjoint models.**  With `μ(G) = ∅` two of the six configurations have no root value (`gap_loses_configs`),
   and with two elements in `μ(B)` there are nine root values for six configurations (`dup_more_values`).
 * **A step on values that reads the guard off the entries.**  `liftV` commutes with the source step
-  for every sibling transition with an atomic or absent guard (`liftV_commutes_guarded`, `liftV_commutes_free`)
-  and agrees with `opV` on configurations (`liftV_β_eq_opV`).  It is wrong at a non-atomic guard
+  for every sibling transition with an atomic or absent guard (`liftV_commutes_guarded`, `liftV_commutes_free`).  It is
+  wrong at a non-atomic guard
   (`liftV_nonatomic_guard_wrong`): `in(D)` holds in every configuration, yet no entry of a root value is `D`.  `opT`
   reads the guard through constituency and commutes for every guard (`opT_fire`).
 * **Result and present.**  On `ΓA` the after-`β` question coincides with the present question
@@ -135,9 +135,6 @@ set_option maxRecDepth 100000 in
 theorem liftV_commutes_free : ∀ (s t : Fin 8) (c : Cfg),
     Counterexamples.sibling s t = true → Commutes ⟨s, t, none⟩ c := by
   decide +kernel
-
-theorem liftV_β_eq_opV (c : Cfg) : liftV β (enc c) = opV (enc c) := by
-  revert c; decide
 
 theorem liftV_nonatomic_guard_wrong :
     (Trans.fire ⟨4, 3, some 2⟩ (ι (.C, .E))).2 = true ∧

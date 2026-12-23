@@ -1,11 +1,13 @@
 import Cascade.Answer.RelationalScope
+import CascadeMemory.Answer.Scope.Converse.Instances
 
 /-!
 # Keeping constraints never turns a relational answer into a refusal
 
 If a relational question is answered under a policy, then so is, under the same policy, the question with any subset of
 its constraints kept (`relational_keep_answered`).  So the scope of a relational report is never `notAnalysed`
-(`relational_scope_ne_notAnalysed`), and no ablation is `notRun` (`relational_ablation_ne_notRun`).
+(`relational_scope_ne_notAnalysed`), no ablation is `notRun` (`relational_ablation_ne_notRun`), and the scope label of
+an answered relational question says where the supports lie without a further hypothesis (`relational_label_iff`).
 
 Validation and the implication class are closed under keeping a subset of the constraints (`validate_keep`,
 `implicationApplies_keep`), and the open tuples, hence the allowance test of the enumeration, do not depend on the
@@ -60,7 +62,7 @@ def keepSpec {σ : Signature} (K : ℕ → Bool) (V : IntervalSpec σ) : Interva
   ⟨V.known, V.openTuples, keepFrom K 0 V.constraints⟩
 
 theorem implicationApplies_keep {σ : Signature} [DecidableEq σ.rel] (V : IntervalSpec σ) (K : ℕ → Bool)
-    (q : Question σ) (h : V.implicationApplies q = true) : (keepSpec K V).implicationApplies q = true := by
+    (q : Language.Question σ) (h : V.implicationApplies q = true) : (keepSpec K V).implicationApplies q = true := by
   unfold IntervalSpec.implicationApplies at h ⊢
   split at h
   · cases h
@@ -208,5 +210,16 @@ theorem relational_ablation_ne_notRun (p : RelationalPolicy) (a : RelationalAsk)
     rw [h'] at he
     simp only at he
     split at he <;> cases he
+
+theorem relational_label_iff {a : RelationalAsk} {tags : List Status} {v : Verdict}
+    {r : RelationalRoute} (h : Setting.relational.askWith Setting.relational.default a = .answered v r) :
+    (((askRelationalScoped a tags).scope = .onlyWarranted ∨ (askRelationalScoped a tags).scope = .warranted) ↔
+        relationalFamCat.SuppIn a (warrantedSet tags)) ∧
+    ((∃ b, (askRelationalScoped a tags).scope = .restsOnAdded b) ↔
+        ¬ relationalFamCat.SuppIn a (unaddedSet tags)) ∧
+    ((∃ b, (askRelationalScoped a tags).scope = .dependsOnUnclassified b) ↔
+        (¬ relationalFamCat.SuppIn a (warrantedSet tags) ∧ relationalFamCat.SuppIn a (unaddedSet tags))) :=
+  label_iff relationalFamCat h
+    (fun w => relational_scope_ne_notAnalysed Setting.relational.default a tags w)
 
 end Cascade.Answer.Scope.Converse.Relational

@@ -18,16 +18,13 @@ A configuration of the one bearer is a pair of modes, `Cfg = AMode × DMode`.  `
 * the label-ordered meaning of the root under the *tag model* `tag x = [x]` (`means_root_iff`);
 * Harel's 1988 set-of-entries meaning of the root under the same model (`setMeans_root_iff`).
 
-The last two depend on the model (`Counterexamples.gap_loses_configs`, `Counterexamples.dup_more_values`).  In every
-disjoint model the two entries of a root value are distinct domain elements (`root_entries_ne`), so over a one-element
-domain the root means nothing (`one_element_root_empty`, `one_element_setMeans_empty`).
+The last two depend on the model (`Counterexamples.gap_loses_configs`, `Counterexamples.dup_more_values`).
 
 **The operation.**  `β` with guard `in(G)` is read as in Harel–Naamad: enabledness is evaluated on the configuration at
 the start of the step, and a disabled `β` leaves the configuration unchanged.  `stepβ` presumes that the event `β`
-occurs; `Configurations/Events.lean` does not.  The step `Trans.fire` on legal configurations and the step `opV` on
-meaning values are both conjugate to `stepβ`, labelled outcomes included (`fire_commutes`, `opV_commutes`).  The static
-higraph does not determine the operation: the same edge carries `β` and an unguarded variant with different outcomes
-(`same_higraph_different_operation`).
+occurs; `Configurations/Events.lean` does not.  The step `Trans.fire` on legal configurations is conjugate to `stepβ`,
+labelled outcome included (`fire_commutes`).  The static higraph does not determine the operation: the same edge
+carries `β` and an unguarded variant with different outcomes (`same_higraph_different_operation`).
 
 **Sufficiency.**  The `A`-mode `viewA` answers "in `B`?" (`viewA_sufficient_now`) but not "in `B` after `β`?"
 (`viewA_not_sufficient_after`), and no update of the `A`-image computes the fired cases (`no_update_from_viewA`).
@@ -191,76 +188,7 @@ theorem entries_injective (a b : Cfg)
       (x = b.1.blob ∨ x = b.2.blob)) → a = b := by decide
   exact fin a b key
 
-/-! ## 3. Root values in disjoint models -/
-
-theorem root_entries_ne {D : Type} (μ : Fin 8 → List D)
-    (hdisj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ y → ∀ d ∈ μ x, d ∉ μ y)
-    {v : Value D} (hv : OrdMeans Y19 μ 0 v) :
-    ∃ d₁ d₂, v = .tup [.atom d₁, .atom d₂] ∧ d₁ ≠ d₂ := by
-  -- atoms below `A` and below `D`
-  have atomA : ∀ w, OrdMeans Y19 μ 1 w → ∃ x : Fin 8, (x = 3 ∨ x = 4) ∧ ∃ d ∈ μ x, w = .atom d := by
-    intro w hw
-    rcases ordMeans_cases Y19 μ hw with ⟨h, -⟩ | ⟨-, -, y, hy, hy'⟩ | ⟨h, -⟩
-    · exact absurd h (by decide)
-    · have hy3 : y = 3 ∨ y = 4 := by
-        have : y ∈ ([3, 4] : List (Fin 8)) := hy
-        simpa using this
-      rcases ordMeans_cases Y19 μ hy' with ⟨_, d, hd, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · exact ⟨y, hy3, d, hd, rfl⟩
-      · rcases hy3 with rfl | rfl <;> exact absurd h (by decide)
-      · rcases hy3 with rfl | rfl <;> exact absurd h (by decide)
-    · exact absurd h (by decide)
-  have atomD : ∀ w, OrdMeans Y19 μ 2 w →
-      ∃ x : Fin 8, (x = 5 ∨ x = 6 ∨ x = 7) ∧ ∃ d ∈ μ x, w = .atom d := by
-    intro w hw
-    rcases ordMeans_cases Y19 μ hw with ⟨h, -⟩ | ⟨-, -, y, hy, hy'⟩ | ⟨h, -⟩
-    · exact absurd h (by decide)
-    · have hy3 : y = 5 ∨ y = 6 ∨ y = 7 := by
-        have : y ∈ ([5, 6, 7] : List (Fin 8)) := hy
-        simpa using this
-      rcases ordMeans_cases Y19 μ hy' with ⟨_, d, hd, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · exact ⟨y, hy3, d, hd, rfl⟩
-      · rcases hy3 with rfl | rfl | rfl <;> exact absurd h (by decide)
-      · rcases hy3 with rfl | rfl | rfl <;> exact absurd h (by decide)
-    · exact absurd h (by decide)
-  have hpairs := Correspondence.Harel.means_pairs_eq_prod Y19 μ Y19_root_partitioned Y19_root_labels
-  rcases ordMeans_cases Y19 μ hv with ⟨h, -⟩ | ⟨-, h, -⟩ | ⟨-, vs, rfl, ht⟩
-  · exact absurd h (by decide)
-  · rw [Y19_root_partitioned] at h; cases h
-  · rw [Y19_root_labels, Correspondence.Harel.ordMeansTup_two] at ht
-    obtain ⟨w₁, w₂, rfl, ⟨y₁, hy₁, h₁⟩, ⟨y₂, hy₂, h₂⟩⟩ := ht
-    have c0 : ∀ y, y ∈ Y19.component 0 0 → y = 1 := by decide
-    have c1 : ∀ y, y ∈ Y19.component 0 1 → y = 2 := by decide
-    have e1 : y₁ = 1 := c0 y₁ hy₁
-    have e2 : y₂ = 2 := c1 y₂ hy₂
-    subst e1; subst e2
-    obtain ⟨x₁, hx₁, d₁, hd₁, rfl⟩ := atomA w₁ h₁
-    obtain ⟨x₂, hx₂, d₂, hd₂, rfl⟩ := atomD w₂ h₂
-    refine ⟨d₁, d₂, rfl, fun he => ?_⟩
-    subst he
-    have hne : x₁ ≠ x₂ := by
-      rcases hx₁ with rfl | rfl <;> rcases hx₂ with rfl | rfl | rfl <;> decide
-    have ha1 : Y19.sub x₁ = [] := by rcases hx₁ with rfl | rfl <;> rfl
-    have ha2 : Y19.sub x₂ = [] := by rcases hx₂ with rfl | rfl | rfl <;> rfl
-    exact hdisj x₁ x₂ ha1 ha2 hne d₁ hd₁ hd₂
-
-theorem one_element_root_empty (μ : Fin 8 → List Unit)
-    (hdisj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ y → ∀ d ∈ μ x, d ∉ μ y)
-    (v : Value Unit) : ¬ OrdMeans Y19 μ 0 v := fun hv => by
-  obtain ⟨d₁, d₂, -, hne⟩ := root_entries_ne μ hdisj hv
-  exact hne (Subsingleton.elim _ _)
-
-open Cascade.Correspondence.Harel in
-theorem one_element_setMeans_empty (μ : Fin 8 → List Unit)
-    (hdisj : ∀ x y : Fin 8, Y19.sub x = [] → Y19.sub y = [] → x ≠ y → ∀ d ∈ μ x, d ∉ μ y) :
-    PriorArt.Harel.meaningSet (toSource Y19) (toModel Y19 μ hdisj) 0 = ∅ := by
-  ext w
-  simp only [PriorArt.Harel.meaningSet, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-  intro hw
-  obtain ⟨v, hv, -⟩ := (setMeans_iff_exists_ordMeans Y19 μ hdisj 0 w).mp hw
-  exact one_element_root_empty μ hdisj v hv
-
-/-! ## 4. The labelled operation -/
+/-! ## 3. The labelled operation -/
 
 /-- A simple transition between basic states: source, target, and an optional `in(g)` condition. -/
 structure Trans where
@@ -299,26 +227,6 @@ theorem fire_legal (S : CSet) (h : Legal S) : Legal (β.fire S).1 := by
   rw [fire_commutes]
   exact (legal_iff _).mpr ⟨_, rfl⟩
 
-/-- The step of `β` on meaning values: a guarded update of the first label-ordered coordinate (component `A`) that
-reads the second (component `D`). -/
-def opV : Value (Fin 8) → Value (Fin 8) × Bool
-  | .tup [.atom a, .atom d] =>
-      if a = 4 ∧ d = 7 then (.tup [.atom 3, .atom d], true) else (.tup [.atom a, .atom d], false)
-  | v => (v, false)
-
-theorem opV_commutes (c : Cfg) : opV (enc c) = (enc (stepβ c).1, (stepβ c).2) := by
-  revert c; decide
-
-theorem opV_admissible {v : Value (Fin 8)} (hv : OrdMeans Y19 tag 0 v) :
-    OrdMeans Y19 tag 0 (opV v).1 := by
-  obtain ⟨c, rfl⟩ := (means_root_iff v).mp hv
-  rw [opV_commutes]
-  exact (means_root_iff _).mpr ⟨_, rfl⟩
-
-theorem source_cascade_agree (c : Cfg) :
-    ∃ c', β.fire (ι c) = (ι c', (stepβ c).2) ∧ opV (enc c) = (enc c', (stepβ c).2) :=
-  ⟨(stepβ c).1, fire_commutes c, opV_commutes c⟩
-
 theorem guard_reads_D :
     ((AMode.C, DMode.G) : Cfg).1 = ((AMode.C, DMode.E) : Cfg).1 ∧
       (β.fire (ι (.C, .G))).2 ≠ (β.fire (ι (.C, .E))).2 := by decide
@@ -327,7 +235,7 @@ theorem same_higraph_different_operation :
     ((β.src, β.tgt) ∈ Y19.edge ∧ (βfree.src, βfree.tgt) ∈ Y19.edge) ∧
       (β.fire (ι (.C, .E))).1 ≠ (βfree.fire (ι (.C, .E))).1 := by decide
 
-/-! ## 5. Which views of the configuration are sufficient -/
+/-! ## 4. Which views of the configuration are sufficient -/
 
 /-- The `A`-mode of a configuration. -/
 def viewA (c : Cfg) : AMode := c.1
@@ -396,7 +304,7 @@ theorem viewA_sufficient_given_G :
     SuffOn {c : Cfg | c.2 = .G} afterB viewA (fun a => a == .B || a == .C) := by
   rintro ⟨a, d⟩ (h : d = .G); subst h; cases a <;> rfl
 
-/-! ## 6. Present state and possible results -/
+/-! ## 5. Present state and possible results -/
 
 /-- Evidence about `A` only: the bearer shows `C`. -/
 def obsC (c : Cfg) : Prop := c.1 = .C
@@ -487,7 +395,7 @@ theorem fired_bracketed :
     · rintro ⟨h, -⟩; exact h
     · rintro rfl; exact ⟨rfl, (.C, .G), rfl, by decide⟩
 
-/-! ## 7. Situations of one bearer -/
+/-! ## 6. Situations of one bearer -/
 
 section Bearer
 variable {W : Type} (cond : W → Cfg)

@@ -1,4 +1,5 @@
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
+import Mathlib.Order.UpperLower.Closure
 
 /-!
 # Compression of restriction futures
@@ -17,8 +18,12 @@ Which situations of a family matter for its restriction future, and which eviden
   lies in a new obstruction (`rfut_class_singleton_iff`).  The first condition alone does not suffice
   (`triStar_core_not_singleton`), and from left to right `Finitary` cannot be dropped
   (`Limits.Finitary.finitary_needed`).
-* A family of observations, for a question with some possible answer: the finite parts of the valued agreement records
-  of the pairs with different answers are a complete invariant (`rfutRep_famCells_partIssue_iff_DC`).  The records
+* Evidence sets `E k` and a downward-closed issue: the finite sets of indices that some non-resolving part satisfies
+  together are a complete invariant of the futures under words of the `E k` (`rfutRep_range_iff_agreementSets`).
+  Observations with outcomes in different types `O i` are the case `E ⟨i, v⟩ = os i ⁻¹' {v}` over `Σ i, O i`.
+* A family of observations with one outcome type is the case over `ι × O` (`famCells_eq_range`).  For a question with
+  some possible answer the invariant is the finite parts of the valued agreement records of the pairs with different
+  answers (`agreementSets_partIssue_eq_DC`, `rfutRep_famCells_partIssue_iff_DC`).  The records
   without the values are not sufficient (`librarian_counterexample`); the full valued records are sufficient and not
   necessary (`VDC_not_necessary`).
 -/
@@ -125,12 +130,6 @@ theorem rfut_of_subset_of_Obs {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ 
   rw [rfut_iff_Obs_eq hdown (obsComplete_mono hc hsub) hc]
   exact Set.Subset.antisymm (Obs_mono hsub) fun S hS => ⟨hobs S hS, hS.2⟩
 
-theorem rfut_diff_singleton {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
-    {Γ : Set W} {m : W} (hc : ObsComplete I Γ) (hm : ∀ S ∈ Obs I Γ, m ∉ S) :
-    SameFuture I (Γ \ {m}) Γ :=
-  rfut_of_subset_of_Obs hdown Set.sdiff_subset hc fun S hS _x hx =>
-    ⟨hS.1 hx, fun e => hm S hS ((Set.mem_singleton_iff.1 e) ▸ hx)⟩
-
 /-- The obstruction core of `Γ`: the union of the obstructions inside `Γ`. -/
 def core (I : Issue W) (Γ : Set W) : Set W := ⋃₀ Obs I Γ
 
@@ -147,29 +146,6 @@ theorem core_eq_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ')
 theorem core_subset_of_rfut {I : Issue W} {Γ Γ' : Set W} (h : SameFuture I Γ Γ') : core I Γ ⊆ Γ' := by
   rw [core_eq_of_rfut h]; exact core_subset I Γ'
 
-theorem rfut_class_singleton_iff {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
-    (hI : Finitary I) (Γ : Set W) :
-    (∀ Γ', SameFuture I Γ Γ' → Γ' = Γ) ↔
-      core I Γ = Γ ∧ ∀ w ∉ Γ, ∃ S ∈ Obs I (insert w Γ), w ∈ S := by
-  constructor
-  · intro h
-    refine ⟨h _ ((Cascade.Withdrawal.sameFuture_equivalence I).symm (rfut_core hdown (obsComplete_of_finitary hI Γ))),
-      fun w hw => ?_⟩
-    by_contra hno
-    push Not at hno
-    have hr : SameFuture I Γ (insert w Γ) :=
-      rfut_of_subset_of_Obs hdown (Set.subset_insert w Γ) (obsComplete_of_finitary hI _)
-        fun S hS x hx => (hS.1 hx).resolve_left fun e => hno S hS (e ▸ hx)
-    exact hw ((h _ hr) ▸ Set.mem_insert w Γ)
-  · rintro ⟨hcore, hext⟩ Γ' h
-    have hsub : Γ ⊆ Γ' := by have := core_subset_of_rfut h; rwa [hcore] at this
-    refine Set.Subset.antisymm (fun w hw' => ?_) hsub
-    by_contra hw
-    obtain ⟨S, hS, hwS⟩ := hext w hw
-    have hS' : S ∈ Obs I Γ' := ⟨hS.1.trans (Set.insert_subset hw' hsub), hS.2⟩
-    rw [← Obs_eq_of_rfut h] at hS'
-    exact hw (hS'.1 hwS)
-
 theorem rfut_class_singleton_of {I : Issue W} {Γ : Set W} (hcore : core I Γ = Γ)
     (hext : ∀ w ∉ Γ, ∃ S ∈ Obs I (insert w Γ), w ∈ S) : ∀ Γ', SameFuture I Γ Γ' → Γ' = Γ := by
   intro Γ' h
@@ -180,6 +156,19 @@ theorem rfut_class_singleton_of {I : Issue W} {Γ : Set W} (hcore : core I Γ = 
   have hS' : S ∈ Obs I Γ' := ⟨hS.1.trans (Set.insert_subset hw' hsub), hS.2⟩
   rw [← Obs_eq_of_rfut h] at hS'
   exact hw (hS'.1 hwS)
+
+theorem rfut_class_singleton_iff {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
+    (hI : Finitary I) (Γ : Set W) :
+    (∀ Γ', SameFuture I Γ Γ' → Γ' = Γ) ↔
+      core I Γ = Γ ∧ ∀ w ∉ Γ, ∃ S ∈ Obs I (insert w Γ), w ∈ S := by
+  refine ⟨fun h => ⟨h _ ((Cascade.Withdrawal.sameFuture_equivalence I).symm
+    (rfut_core hdown (obsComplete_of_finitary hI Γ))), fun w hw => ?_⟩, fun h => rfut_class_singleton_of h.1 h.2⟩
+  by_contra hno
+  push Not at hno
+  have hr : SameFuture I Γ (insert w Γ) :=
+    rfut_of_subset_of_Obs hdown (Set.subset_insert w Γ) (obsComplete_of_finitary hI _)
+      fun S hS x hx => (hS.1 hx).resolve_left fun e => hno S hS (e ▸ hx)
+  exact hw ((h _ hr) ▸ Set.mem_insert w Γ)
 
 end
 
@@ -249,64 +238,32 @@ theorem famCells_unit (o : W → O) : famCells (fun _ : Unit => o) = cells o := 
   · rintro ⟨_, c, rfl⟩; exact ⟨c, rfl⟩
   · rintro ⟨c, rfl⟩; exact ⟨(), c, rfl⟩
 
-theorem inter_jointCell [DecidableEq ι] (os : ι → W → O) (J : Finset ι) (c : ι → O) (i : ι)
-    (d : O) (hc : i ∈ J → c i = d) :
-    os i ⁻¹' {d} ∩ jointCell os J c = jointCell os (insert i J) (Function.update c i d) := by
-  ext w
-  change (os i w = d ∧ ∀ j ∈ J, os j w = c j) ↔ ∀ j ∈ insert i J, os j w = Function.update c i d j
-  constructor
-  · rintro ⟨hw, hJ⟩ j hj
-    by_cases hji : j = i
-    · subst hji; rw [Function.update_self]; exact hw
-    · rw [Function.update_of_ne hji]
-      exact hJ j ((Finset.mem_insert.1 hj).resolve_left hji)
-  · intro h
-    have hw : os i w = d := by simpa using h i (Finset.mem_insert_self i J)
-    refine ⟨hw, fun j hj => ?_⟩
-    by_cases hji : j = i
-    · subst hji; rw [hc hj]; exact hw
-    · have := h j (Finset.mem_insert_of_mem hj); rwa [Function.update_of_ne hji] at this
-
-theorem biInter_famCells (os : ι → W → O) (l : List (Set W)) (hl : ∀ E ∈ l, E ∈ famCells os) :
-    (⋂ E ∈ l, E) = Set.univ ∨ (∃ J c, (⋂ E ∈ l, E) = jointCell os J c) ∨ (⋂ E ∈ l, E) = ∅ := by
-  classical
-  induction l with
-  | nil => left; simp
-  | cons E l ih =>
-    obtain ⟨i, d, rfl⟩ := hl E List.mem_cons_self
-    rw [biInter_cons]
-    rcases ih (fun F hF => hl F (List.mem_cons_of_mem _ hF)) with h | ⟨J, c, h⟩ | h <;> rw [h]
-    · refine Or.inr (Or.inl ⟨{i}, fun _ => d, ?_⟩)
-      ext w; simp [jointCell]
-    · by_cases hc : i ∈ J → c i = d
-      · exact Or.inr (Or.inl ⟨_, _, inter_jointCell os J c i d hc⟩)
-      · push Not at hc
-        refine Or.inr (Or.inr (Set.eq_empty_iff_forall_notMem.2 fun w hw => hc.2 ?_))
-        exact (hw.2 i hc.1).symm.trans hw.1
-    · exact Or.inr (Or.inr (Set.inter_empty _))
-
-theorem biInter_word_jointCell (os : ι → W → O) (J : Finset ι) (c : ι → O) :
-    (⋂ E ∈ J.toList.map (fun i => os i ⁻¹' {c i}), E) = jointCell os J c := by
-  ext w
-  simp [jointCell]
+theorem famCells_eq_range (os : ι → W → O) :
+    famCells os = Set.range fun p : ι × O => os p.1 ⁻¹' {p.2} := by
+  ext E; simp [famCells, eq_comm]
 
 theorem rfutRep_famCells_iff (I : Issue W) (os : ι → W → O) (Γ Γ' : Set W) :
     RFutRep (famCells os) I Γ Γ' ↔ (Γ ∈ I ↔ Γ' ∈ I) ∧
       ∀ (J : Finset ι) (c : ι → O), (Γ ∩ jointCell os J c ∈ I ↔ Γ' ∩ jointCell os J c ∈ I) := by
+  classical
+  rw [famCells_eq_range, rfutRep_range_iff]
   constructor
-  · intro h
-    refine ⟨by simpa [restrictWord] using h [] (by simp), fun J c => ?_⟩
-    have := h (J.toList.map fun i => os i ⁻¹' {c i}) (by
-      intro E hE
-      obtain ⟨i, -, rfl⟩ := List.mem_map.1 hE
-      exact ⟨i, c i, rfl⟩)
-    rwa [restrictWord_eq, restrictWord_eq, biInter_word_jointCell] at this
-  · rintro ⟨h0, hc⟩ l hl
-    rw [restrictWord_eq, restrictWord_eq]
-    rcases biInter_famCells os l hl with h | ⟨J, c, h⟩ | h <;> rw [h]
-    · simpa using h0
-    · exact hc J c
-    · simp
+  · refine fun h => ⟨by simpa using h ∅ Set.finite_empty, fun J c => ?_⟩
+    have e : ⋂ p ∈ (fun i => (i, c i)) '' (J : Set ι), os p.1 ⁻¹' {p.2} = jointCell os J c := by
+      ext w; simp [jointCell]
+    exact e ▸ h _ (J.finite_toSet.image _)
+  · rintro ⟨-, hc⟩ F hF
+    obtain h | ⟨w, hw⟩ := (⋂ p ∈ F, os p.1 ⁻¹' {p.2}).eq_empty_or_nonempty
+    · simp [h]
+    · -- a nonempty intersection of outcome cells is the joint cell of any of its points
+      have e : ⋂ p ∈ F, os p.1 ⁻¹' {p.2} = jointCell os (hF.toFinset.image Prod.fst) (os · w) := by
+        simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff] at hw
+        ext x
+        simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff, jointCell, Finset.mem_image,
+          Set.Finite.mem_toFinset, Set.mem_setOf_eq]
+        exact ⟨fun h i ⟨p, hp, e⟩ => e ▸ (h p hp).trans (hw p hp).symm,
+          fun h p hp => (h _ ⟨p, hp, rfl⟩).trans (hw p hp)⟩
+      exact e ▸ hc _ _
 
 theorem notMem_partIssue_iff_pair [Nonempty B] (q : W → B) (S : Set W) :
     S ∉ partIssue q ↔ ∃ x ∈ S, ∃ y ∈ S, q x ≠ q y := by
@@ -321,6 +278,34 @@ theorem notMem_partIssue_iff_pair [Nonempty B] (q : W → B) (S : Set W) :
   · rintro ⟨x, hx, y, hy, hne⟩ ⟨b, hb⟩
     exact hne ((hb x hx).trans (hb y hy).symm)
 
+/-- The finite sets of evidence indices satisfied throughout some non-resolving part of `Γ`. -/
+def agreementSets {κ : Type} (E : κ → Set W) (I : Issue W) (Γ : Set W) : Set (Set κ) :=
+  {F | F.Finite ∧ ∃ T ⊆ Γ, T ∉ I ∧ ∀ k ∈ F, T ⊆ E k}
+
+theorem mem_agreementSets_iff {κ : Type} (E : κ → Set W) {I : Issue W} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
+    (Γ : Set W) (F : Set κ) : F ∈ agreementSets E I Γ ↔ F.Finite ∧ Γ ∩ ⋂ k ∈ F, E k ∉ I :=
+  and_congr_right fun _ => ⟨fun ⟨_, hT, hTI, h⟩ hI => hTI (hdown _ _ (Set.subset_inter hT (Set.subset_iInter₂ h)) hI),
+    fun h => ⟨_, Set.inter_subset_left, h, fun _ hk => Set.inter_subset_right.trans (Set.biInter_subset_of_mem hk)⟩⟩
+
+theorem rfutRep_range_iff_agreementSets {κ : Type} (E : κ → Set W) {I : Issue W}
+    (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I) (Γ Γ' : Set W) :
+    RFutRep (Set.range E) I Γ Γ' ↔ agreementSets E I Γ = agreementSets E I Γ' := by
+  simp only [rfutRep_range_iff, Set.ext_iff (a := agreementSets E I Γ), mem_agreementSets_iff E hdown,
+    and_congr_right_iff, not_iff_not]
+
+theorem agreementSets_partIssue [Nonempty B] (q : W → B) {κ : Type} (E : κ → Set W) (Γ : Set W) :
+    agreementSets E (partIssue q) Γ =
+      {F | F.Finite ∧ ∃ x ∈ Γ, ∃ y ∈ Γ, q x ≠ q y ∧ ∀ k ∈ F, x ∈ E k ∧ y ∈ E k} := by
+  ext F
+  refine and_congr_right fun _ => ⟨?_, ?_⟩
+  · rintro ⟨T, hT, hTI, h⟩
+    obtain ⟨x, hx, y, hy, hne⟩ := (notMem_partIssue_iff_pair q T).1 hTI
+    exact ⟨x, hT hx, y, hT hy, hne, fun k hk => ⟨h k hk hx, h k hk hy⟩⟩
+  · rintro ⟨x, hx, y, hy, hne, h⟩
+    exact ⟨{x, y}, Set.pair_subset hx hy,
+      (notMem_partIssue_iff_pair q _).2 ⟨x, by simp, y, by simp, hne⟩,
+      fun k hk => Set.pair_subset (h k hk).1 (h k hk).2⟩
+
 /-- The valued agreement record of a pair: the observations on which `x` and `y` agree, with the
 shared value. -/
 def agreeGraph (os : ι → W → O) (x y : W) : Set (ι × O) := {p | os p.1 x = p.2 ∧ os p.1 y = p.2}
@@ -334,94 +319,33 @@ def VDC (q : W → B) (os : ι → W → O) (Γ : Set W) : Set (Set (ι × O)) :
 def UVDC (q : W → B) (os : ι → W → O) (Γ : Set W) : Set (Set ι) :=
   {A | ∃ x ∈ Γ, ∃ y ∈ Γ, q x ≠ q y ∧ A = {i | os i x = os i y}}
 
-/-- The graph of `c` on `J`. -/
-def graphOf (J : Finset ι) (c : ι → O) : Set (ι × O) := (fun i => (i, c i)) '' (J : Set ι)
-
-theorem graphOf_finite (J : Finset ι) (c : ι → O) : (graphOf J c).Finite :=
-  J.finite_toSet.image _
-
-theorem graphOf_subset_agree (os : ι → W → O) (J : Finset ι) (c : ι → O) (x y : W) :
-    graphOf J c ⊆ agreeGraph os x y ↔ x ∈ jointCell os J c ∧ y ∈ jointCell os J c := by
-  constructor
-  · intro h
-    exact ⟨fun i hi => (h ⟨i, hi, rfl⟩).1, fun i hi => (h ⟨i, hi, rfl⟩).2⟩
-  · rintro ⟨hx, hy⟩ _ ⟨i, hi, rfl⟩
-    exact ⟨hx i hi, hy i hi⟩
-
-theorem unresolved_jointCell_iff [Nonempty B] (q : W → B) (os : ι → W → O) (Γ : Set W)
-    (J : Finset ι) (c : ι → O) :
-    Γ ∩ jointCell os J c ∉ partIssue q ↔ ∃ G ∈ VDC q os Γ, graphOf J c ⊆ G := by
-  rw [notMem_partIssue_iff_pair]
-  constructor
-  · rintro ⟨x, ⟨hx, hxJ⟩, y, ⟨hy, hyJ⟩, hne⟩
-    exact ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, (graphOf_subset_agree os J c x y).2 ⟨hxJ, hyJ⟩⟩
-  · rintro ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, hG⟩
-    obtain ⟨hxJ, hyJ⟩ := (graphOf_subset_agree os J c x y).1 hG
-    exact ⟨x, ⟨hx, hxJ⟩, y, ⟨hy, hyJ⟩, hne⟩
-
-theorem rfutRep_famCells_partIssue_iff [Nonempty B] (q : W → B) (os : ι → W → O) (Γ Γ' : Set W) :
-    RFutRep (famCells os) (partIssue q) Γ Γ' ↔
-      (Γ ∈ partIssue q ↔ Γ' ∈ partIssue q) ∧
-        ∀ (J : Finset ι) (c : ι → O),
-          ((∃ G ∈ VDC q os Γ, graphOf J c ⊆ G) ↔ (∃ G ∈ VDC q os Γ', graphOf J c ⊆ G)) := by
-  rw [rfutRep_famCells_iff]
-  refine and_congr Iff.rfl (forall_congr' fun J => forall_congr' fun c => ?_)
-  rw [← unresolved_jointCell_iff q os Γ J c, ← unresolved_jointCell_iff q os Γ' J c]
-  exact not_iff_not.symm
-
 /-- The finite parts of catalogue entries: the downward closure of the valued catalogue in the
 finite subsets. -/
 def DC (q : W → B) (os : ι → W → O) (Γ : Set W) : Set (Set (ι × O)) :=
   {F | F.Finite ∧ ∃ G ∈ VDC q os Γ, F ⊆ G}
 
-theorem DC_subset_of (q : W → B) (os : ι → W → O) {Γ Γ' : Set W}
-    (hc : ∀ (J : Finset ι) (c : ι → O),
-      (∃ G ∈ VDC q os Γ, graphOf J c ⊆ G) → (∃ G ∈ VDC q os Γ', graphOf J c ⊆ G)) :
-    DC q os Γ ⊆ DC q os Γ' := by
-  classical
-  rintro F ⟨hF, _, ⟨x, hx, y, hy, hne, rfl⟩, hFG⟩
-  set J : Finset ι := hF.toFinset.image Prod.fst
-  set c : ι → O := fun i => os i x
-  have hJ : graphOf J c ⊆ agreeGraph os x y := by
-    rintro _ ⟨i, hi, rfl⟩
-    obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hi
-    have hpF := hFG (hF.mem_toFinset.1 hp)
-    exact ⟨rfl, hpF.2.trans hpF.1.symm⟩
-  obtain ⟨G', hG', hJG'⟩ := hc J c ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, hJ⟩
-  refine ⟨hF, G', hG', fun p hp => hJG' ?_⟩
-  refine ⟨p.1, Finset.mem_image.2 ⟨p, hF.mem_toFinset.2 hp, rfl⟩, ?_⟩
-  exact Prod.ext rfl (hFG hp).1
+theorem agreementSets_partIssue_eq_DC [Nonempty B] (q : W → B) (os : ι → W → O) (Γ : Set W) :
+    agreementSets (fun p : ι × O => os p.1 ⁻¹' {p.2}) (partIssue q) Γ = DC q os Γ := by
+  rw [agreementSets_partIssue]
+  ext F
+  refine and_congr_right fun _ => ⟨?_, ?_⟩
+  · rintro ⟨x, hx, y, hy, hne, h⟩
+    exact ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, h⟩
+  · rintro ⟨_, ⟨x, hx, y, hy, hne, rfl⟩, h⟩
+    exact ⟨x, hx, y, hy, hne, h⟩
 
-theorem notMem_partIssue_iff_empty_mem_DC [Nonempty B] (q : W → B) (os : ι → W → O)
-    (Γ : Set W) : Γ ∉ partIssue q ↔ (∅ : Set (ι × O)) ∈ DC q os Γ := by
-  rw [notMem_partIssue_iff_pair]
-  constructor
-  · rintro ⟨x, hx, y, hy, hne⟩
-    exact ⟨Set.finite_empty, _, ⟨x, hx, y, hy, hne, rfl⟩, Set.empty_subset _⟩
-  · rintro ⟨-, _, ⟨x, hx, y, hy, hne, rfl⟩, -⟩
-    exact ⟨x, hx, y, hy, hne⟩
+theorem DC_eq_lowerClosure [Finite ι] (q : W → B) (os : ι → W → O) (Γ : Set W) :
+    DC q os Γ = lowerClosure (VDC q os Γ) := by
+  ext F
+  refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
+  obtain ⟨_, ⟨x, -, y, -, -, rfl⟩, hF⟩ := h
+  exact (Set.finite_range fun i => (i, os i x)).subset fun p hp => ⟨p.1, Prod.ext rfl (hF hp).1⟩
 
 theorem rfutRep_famCells_partIssue_iff_DC [Nonempty B] (q : W → B) (os : ι → W → O)
     (Γ Γ' : Set W) :
     RFutRep (famCells os) (partIssue q) Γ Γ' ↔ DC q os Γ = DC q os Γ' := by
-  rw [rfutRep_famCells_partIssue_iff]
-  constructor
-  · rintro ⟨-, hc⟩
-    exact Set.Subset.antisymm (DC_subset_of q os fun J c => (hc J c).1)
-      (DC_subset_of q os fun J c => (hc J c).2)
-  · intro hD
-    have hg : ∀ Γ (J : Finset ι) (c : ι → O),
-        graphOf J c ∈ DC q os Γ ↔ ∃ G ∈ VDC q os Γ, graphOf J c ⊆ G :=
-      fun _ J c => ⟨fun h => h.2, fun h => ⟨graphOf_finite J c, h⟩⟩
-    refine ⟨?_, fun J c => ?_⟩
-    · rw [← not_iff_not, notMem_partIssue_iff_empty_mem_DC q os,
-        notMem_partIssue_iff_empty_mem_DC q os, hD]
-    · rw [← hg, ← hg, hD]
-
-theorem rfutRep_famCells_of_VDC_eq [Nonempty B] (q : W → B) (os : ι → W → O) {Γ Γ' : Set W}
-    (h : VDC q os Γ = VDC q os Γ') : RFutRep (famCells os) (partIssue q) Γ Γ' := by
-  rw [rfutRep_famCells_partIssue_iff_DC]
-  unfold DC; rw [h]
+  rw [famCells_eq_range, rfutRep_range_iff_agreementSets _ (partIssue_down q), agreementSets_partIssue_eq_DC,
+    agreementSets_partIssue_eq_DC]
 
 end
 
@@ -466,7 +390,9 @@ theorem librarian_counterexample :
     have := h [oL () ⁻¹' {false}] (by simpa using ⟨(), false, rfl⟩)
     simp only [restrictWord, List.foldl_cons, List.foldl_nil] at this
     exact h1 (this.2 h2)
-  refine ⟨?_, hnr, h1, h2, fun h => hnr (rfutRep_famCells_of_VDC_eq qL oL h)⟩
+  refine ⟨?_, hnr, h1, h2, fun h => hnr ?_⟩
+  rotate_left
+  · rw [rfutRep_famCells_partIssue_iff_DC, DC, h, DC]
   rw [UVDC_eq_univ, UVDC_eq_univ]
   · intro x hx y hy i; simp only [ΓL', oL, Set.mem_ofPred_eq] at hx hy ⊢; simp [hx, hy]
   · exact ⟨2, by simp [ΓL'], 3, by simp [ΓL'], by simp [qL]⟩

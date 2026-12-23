@@ -10,9 +10,13 @@ the condition is asked only at the admitted passing sets (`relative_detection_if
 routes can suffice (`correlated_routes`).
 
 For the organizations of `Inspection/HiddenConditions/SealAndCheckValve.lean`, every set of parts is the passing set of
-some charged inside (`charged_realizes`), which gives the criterion for lists of routes (`charged_coverage_iff`).  With
-the test act on the exterior side, some interface amalgamates the family exactly when no charged inside isolates
-(`some_exterior_interface_iff`), that is when the organization lists an empty route
+some charged inside (`charged_realizes`), which gives the criterion for lists of routes (`charged_coverage_iff`).
+
+With an act on the exterior side that the inside permits or not, and a reading that is a function of the inside, some
+interface amalgamates iff any two insides with one reading that share a permitted record permit the same records with
+that reading (`exists_exterior_iff`); on the records with one act the reading is such an interface (`amalg_actCut`).
+With the test act of the drain model on the exterior side, some interface amalgamates the family exactly when no charged
+inside isolates (`some_exterior_interface_iff`), that is when the organization lists an empty route
 (`outside_interface_iff_empty_route`).  The whole condition under `orgOut` is no disjunction of part predicates
 (`whole_not_unary_or`); that it is no conjunction is `SealAndCheckValve.isolates_not_partwise`.  `later_answer_iff`
 gives the possible later answers of an inside when the trap loses at most one unit.
@@ -105,6 +109,49 @@ theorem silent_charge_obstructs (org : Org) (x : Inside) (hc : x.sewer = .charge
     (by simp [Γ, lawful, gasAtFixture, hc, hi]) (by simp [Γ, lawful, gasAtFixture, hc, hi])
     (by simp [Γ, lawful, xs]) S hs ho
 
+section ActOutside
+variable {X Y T O : Type}
+
+/-- An exterior record `y` holds an act and a reading.  The reading is the value `g x` of the inside, and `P` says which
+acts the inside permits. -/
+def acts (g : X → O) (P : X → T → Prop) (act : Y → T) (read : Y → O) : Set (X × Y) :=
+  {m | read m.2 = g m.1 ∧ P m.1 (act m.2)}
+
+theorem exists_exterior_iff (g : X → O) (P : X → T → Prop) (act : Y → T) (read : Y → O) :
+    (∃ (I : Type) (S : PreSurgery (acts g P act read) X Y I), S.ins = Prod.fst ∧ S.out = Prod.snd ∧ Amalg S) ↔
+      ∀ x x' y y', read y = g x → read y = g x' → read y' = g x → P x (act y) → P x' (act y) → P x' (act y') →
+        P x (act y') := by
+  have key : (fun (x : X) (y : Y) => ∃ m ∈ acts g P act read, m.1 = x ∧ m.2 = y) =
+      fun x y => read y = g x ∧ P x (act y) := by
+    funext x y; exact propext ⟨fun ⟨_, h, a, b⟩ => a ▸ b ▸ h, fun h => ⟨(x, y), h, rfl, rfl⟩⟩
+  rw [Surgery.DifunctionalComponents.exists_amalg_iff_difunctional, key]
+  constructor
+  · exact fun h x x' y y' a a' b p p' q => (h x x' y y' ⟨a, p⟩ ⟨a', p'⟩ ⟨b.trans (a.symm.trans a'), q⟩).2
+  · rintro h x x' y y' ⟨a, p⟩ ⟨a', p'⟩ ⟨b, q⟩
+    have b' := b.trans (a'.symm.trans a)
+    exact ⟨b', h x x' y y' a a' b' p p' q⟩
+
+/-- The records with the one act `t`, with the reading as interface. -/
+def actCut (g : X → O) (P : X → T → Prop) (act : Y → T) (read : Y → O) (t : T) :
+    PreSurgery {m ∈ acts g P act read | act m.2 = t} X Y O where
+  ins := Prod.fst
+  out := Prod.snd
+  ι := g
+  κ := read
+  compat _ hm := hm.1.1.symm
+
+theorem amalg_actCut (g : X → O) (P : X → T → Prop) (act : Y → T) (read : Y → O) (t : T) :
+    Amalg (actCut g P act read t) := by
+  rintro ⟨x, y⟩ ⟨⟨_, p⟩, h⟩ ⟨x', y'⟩ ⟨_, h'⟩ e
+  exact ⟨(x, y'), ⟨⟨Eq.symm e, (h.trans h'.symm : act y = act y') ▸ p⟩, h'⟩, rfl, rfl⟩
+
+end ActOutside
+
+theorem Γ_eq_acts (org : Org) :
+    Γ org = acts (gasAtFixture org) (fun x t => t = true → x.sewer = .charged) Drain.Outside.test
+      Drain.Outside.odor := by
+  ext ⟨x, y⟩; cases h : y.test <;> simp [Γ, lawful, acts, h]
+
 /-- The cut with the act on the exterior side and the gas value as interface.  If every charged inside leaks, that value
 is the charged bit. -/
 def exteriorCut (org : Org) : PreSurgery (Γ org) Inside Drain.Outside Bool where
@@ -142,12 +189,17 @@ theorem some_exterior_interface_iff (org : Org) :
     (∃ (I : Type) (S : PreSurgery (Γ org) Inside Drain.Outside I),
       S.ins = Prod.fst ∧ S.out = Prod.snd ∧ Amalg S) ↔
       ∀ x : Inside, x.sewer = .charged → isolates org x = «false» := by
+  rw [Γ_eq_acts, exists_exterior_iff]
   constructor
-  · rintro ⟨I,S,hs,ho,ha⟩ x hc
-    cases hx : isolates org x with
-    | false => rfl
-    | true => exact False.elim ((silent_charge_obstructs org x hc hx S hs ho) ha)
-  · exact fun h => ⟨Bool, exteriorCut org, rfl, rfl, (exterior_amalg_iff org).mpr h⟩
+  · intro h x hc
+    by_contra hi
+    have := h { x with sewer := .quiet } x ⟨false, false⟩ ⟨true, false⟩
+    simp_all [gasAtFixture]
+  · intro h x x' y y' a a' b p p' q t
+    have := q t
+    cases hs : x.sewer with
+    | charged => rfl
+    | quiet => simp_all [gasAtFixture]
 
 theorem outside_interface_iff_empty_route (org : Org) :
     (∃ (I : Type) (S : PreSurgery (Γ org) Inside Drain.Outside I),

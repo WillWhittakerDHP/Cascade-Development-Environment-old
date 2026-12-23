@@ -16,10 +16,10 @@ The free system has exchange and anti-exchange.  Identification has exchange, an
 handles.  Reachability fails both with three distinct vertices.  Requirement has exchange iff the preorder is symmetric,
 and anti-exchange iff it is antisymmetric.  Exchange transfers backward and triangles forward along any map with the
 elementwise law (`exchange_of_iff`, `triangle_map`); identification on three distinct handles has a triangle, and
-reachability has none.  Every consequence system has a word representation in a free system (`wordRep_closed`), so word
-representations reflect neither invariant (`wordRep_reflects_neither`).  Identification has a word representation in
-reachability (`wordRep_ident_reach`), in which a loop goes to the empty word; the words `{p, p.swap}` for all pairs are
-not one (`not_wordRep_ident_reach_naive`).
+reachability has none.  Every consequence system has a word representation in a free system (`wordRep_closed`), which
+has exchange and anti-exchange (`exists_wordRep_exchange_antiExchange`), so word representations reflect neither.
+Identification has a word representation in reachability (`wordRep_ident_reach`), in which a loop goes to the
+empty word; the words `{p, p.swap}` for all pairs are not one (`not_wordRep_ident_reach_naive`).
 -/
 
 namespace Cascade.Language.ConsequenceSystems
@@ -504,13 +504,5 @@ theorem no_embedding_require_ident {P : Type*} [Preorder P] {a b : P} (hba : b �
     (hab : ¬ a ≤ b) (W : Type*) :
     IsEmpty (ElemEmbedding (fun S => (lowerClosure S : Set P)) (Ident.cl (V := W))) :=
   ⟨fun φ => Require.not_exchange hba hab (exchange_of_iff φ.φ φ.iff Ident.exchange)⟩
-
-theorem wordRep_reflects_neither :
-    ¬ Exchange (Reach.cl (V := Fin 3)) ∧ ¬ AntiExchange (Reach.cl (V := Fin 3)) ∧
-      WordRep (Reach.cl (V := Fin 3)) (free _) (closedWord (Reach.cl (V := Fin 3))) ∧
-      Exchange (free (Set (Fin 3 × Fin 3))) ∧ AntiExchange (free (Set (Fin 3 × Fin 3))) :=
-  ⟨Reach.not_exchange (a := 0) (b := 1) (c := 2) (by decide) (by decide),
-   Reach.not_antiExchange (x := 0) (u := 1) (y := 2) (by decide) (by decide) (by decide),
-   wordRep_closed Reach.isConsequence, free_exchange, free_antiExchange⟩
 
 end Cascade.Language.ConsequenceSystems

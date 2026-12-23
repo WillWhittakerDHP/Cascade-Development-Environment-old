@@ -2,7 +2,7 @@ import CascadeMemory.State.Present.FreeBeyondOrganization
 import CascadeMemory.Excursion.Pooling.PooledReach
 
 /-!
-# Organizations at stages: splices, persistence, sockets and bodies, replacement
+# Organizations at stages: splices, persistence, replacement
 
 A **staged organization** is a relation indexed by a stage, `R : C → X → X → Prop`.  `PooledStep R` forgets the stage
 of each link, and `ReachInOne R` is reachability at one stage (`Excursion/Pooling/PooledReach.lean`).
@@ -12,10 +12,7 @@ of each link, and `ReachInOne R` is reachability at one stage (`Excursion/Poolin
 * **Persistence and exclusivity.**  When links persist forward, a sole receiver at one stage need not be sole later
   (`Splice.exclusive_not_persistent`).
 * **Dated references.**  The latest stage alone does not determine the receiver at the earlier one
-  (`latestOnly_not_sufficient`); the pair of both does (`dated_sufficient`).
-* **Socket and body.**  Two records of one socket at two stages concern the same body iff the body was not replaced
-  between them (`same_body_iff_no_replacement`), which is open (`body_field_open`) until replacement is excluded
-  (`body_field_dated`).
+  (`latestOnly_not_sufficient`).
 * **Continuity criteria.**  Consecutive stages can share a plank while the first and last share none
   (`Examples.Planks.stepwise_not_overlap`), and two criteria can select different claimants
   (`Examples.Planks.two_claimants`).  Two consistent criteria can agree on all positions and descriptions and disagree
@@ -92,40 +89,6 @@ theorem latestOnly_not_sufficient :
   have h2 := hg (false, false) trivial
   simp only [earlierSubject] at h1 h2
   exact Bool.noConfusion (h1.trans h2.symm)
-
-theorem dated_sufficient : SuffOn (Set.univ : Set TwoReceivers) earlierSubject id Prod.fst := fun _ _ => rfl
-
-/-! ## Socket and body -/
-
-section Sockets
-variable {S B : Type}
-
-theorem same_socket_always (occ₀ occ₁ : S → B) (σ : S) : (σ, occ₀ σ).1 = (σ, occ₁ σ).1 := rfl
-
-end Sockets
-
-/-- Whether the body in one socket was replaced between two stages. -/
-abbrev Replaced := Bool
-
-/-- The body installed at the earlier stage (`0`) and at the later (`0` again, or the replacement `1`). -/
-def bodyAt (r : Replaced) : Fin 2 → Fin 2 := fun stage => if stage = 1 ∧ r = true then 1 else 0
-
-/-- Whether the earlier and the later record concern the same body. -/
-def sameBody (r : Replaced) : Bool := bodyAt r 0 == bodyAt r 1
-
-theorem same_body_iff_no_replacement (r : Replaced) : sameBody r = true ↔ r = «false» := by
-  cases r <;> decide
-
-theorem body_field_open : Field (Set.univ : Set Replaced) sameBody = {true, false} := by
-  ext b
-  constructor
-  · intro _; cases b <;> simp
-  · rintro (rfl | rfl)
-    · exact ⟨false, trivial, by decide⟩
-    · exact ⟨true, trivial, by decide⟩
-
-theorem body_field_dated : Field (restrict (Set.univ : Set Replaced) fun r => r = false) sameBody = {true} :=
-  Field.determined_iff.1 ⟨⟨false, trivial, rfl⟩, fun r hr => by rw [show r = false from hr.2]; decide⟩
 
 /-! ## Replacement and continuity criteria -/
 

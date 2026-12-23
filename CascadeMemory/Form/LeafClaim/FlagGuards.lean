@@ -20,22 +20,10 @@ def FalseYes (P : Pres) (φ : SF) : Prop :=
   P.sat (test P (.and φ .tt) (.and φ .tt)) = true ∧ P.sat (test P (.and φ .tt) (.and φ (.not .tt))) = false ∧
     ¬ ∃ G w, P.Completes G ∧ φ.holds P G w
 
-/-- Truth of an atom, computed; atoms other than routes, existence and attributes are read as false. -/
-def atomB (P : Pres) (G : Comp) (f : ℕ → ℕ → Bool) : Atom → Bool
-  | .attr a x => f a x
-  | a => P.sAtomB G a
-
 theorem sat_of_eval {P : Pres} (hs : P.struct = true) {G : Comp} (hG : P.completesB G = true) {f : ℕ → ℕ → Bool}
     {φ : Lf} (h : φ.eval (atomB P G f) = true) : P.sat φ = true := by
   have hG := (P.completesB_iff G).1 hG
-  refine (P.sat_iff hs φ).2 ⟨G, { val0 with attr := f }, hG, (Lf.holds_iff_eval ..).2 ?_⟩
-  rw [← h]
-  refine Lf.eval_congr φ fun a _ => Bool.eq_iff_iff.2 (truth_iff.trans ?_)
-  cases a with
-  | ex x => exact (P.sAtomB_iff hG (.ex x)).symm
-  | route S T l => exact (P.sAtomB_iff hG (.route S T l)).symm
-  | attr a x => exact Iff.rfl
-  | _ => simp [AHolds, atomB, sAtomB, val0]
+  exact (P.sat_iff hs φ).2 ⟨G, _, hG, (holds_iff_atomB hG φ).2 h⟩
 
 theorem falseYes {P : Pres} (hs : P.struct = true) {φ : SF} (h : P.sat (test P (.and φ .tt) (.and φ .tt)) = true)
     (hn : ¬ ∃ G w, P.Completes G ∧ φ.holds P G w) : FalseYes P φ := by

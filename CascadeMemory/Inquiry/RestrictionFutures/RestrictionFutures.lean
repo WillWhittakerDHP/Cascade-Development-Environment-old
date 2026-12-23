@@ -12,13 +12,16 @@ have the same resolution report under every evidence restriction.  Theorem names
   (`rfut_partIssue_iff`);
 * `Obs I Γ` : the obstructions of `I` lying inside `Γ`, which the future determines (`Obs_eq_of_rfut`);
 * `ObsComplete I Γ`, `Finitary I`, `Issues.ObstructionBreaking.KWitnessed k I` : hypotheses under which, for a
-  downward-closed issue, the obstructions determine the future (`rfut_iff_Obs_eq`, `rfut_iff_smallObs_eq`);
-  `ObsComplete` cannot be dropped, even when one family is finite (`finIssue_Obs_eq_not_rfut`);
-* `RFutRep Rep I` : futures under words from a restricted repertoire `Rep`;
-* `cells o`, `cellField q o Γ c` : outcome cells of `o`, and the answers left in a cell.  For the cells of `o`, the
-  joint image of `(q, o)` is sufficient for the future of `partIssue q` and not necessary (`rfutRep_cells_of_joint`,
-  `joint_not_coarsest`), the two marginal images are not sufficient (`brief_example`), and neither are the reports in
-  the cells without that of the whole family (`whole_report_needed`).
+  downward-closed issue, the obstructions determine the future (`rfut_iff_Obs_eq`, `obsComplete_of_finitary`,
+  `KWitnessed.finitary`); `ObsComplete` cannot be dropped, even when one family is finite (`finIssue_Obs_eq_not_rfut`);
+* `RFutRep Rep I` : futures under words from a restricted repertoire `Rep`.  For the sets `E k` they are compared on
+  the finite intersections of the `E k` (`rfutRep_range_iff`).  If the report and the restrictions depend on a
+  situation only through its image under `a`, families with the same image have the same futures
+  (`rfutRep_of_image_eq`);
+* `cells o` : the outcome cells of `o`.  Futures are compared on the whole family and on each cell
+  (`rfutRep_cells_iff`).  The joint image of `(q, o)` is sufficient for the future of `partIssue q` and not necessary
+  (`rfutRep_cells_of_joint`, `joint_not_coarsest`), the two marginal images are not sufficient (`brief_example`), and
+  neither are the reports in the cells without that of the whole family (`whole_report_needed`).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures
@@ -214,7 +217,7 @@ theorem finIssue_Obs_eq_not_rfut :
   have := h.mem_iff.2 Set.finite_empty
   exact Set.infinite_univ this
 
-/-! ### k-witnessed issues: small obstructions suffice -/
+/-! ### k-witnessed issues are finitary, with small obstructions -/
 
 theorem KWitnessed.obstruction_encard_le {I : Issue W} {k : ℕ} (hK : KWitnessed k I)
     {S : Set W} (hS : IsObstruction I S) : S.encard ≤ k := by
@@ -228,16 +231,6 @@ theorem KWitnessed.finitary {I : Issue W} {k : ℕ} (hK : KWitnessed k I) : Fini
   by_contra h
   push Not at h
   exact hΓ (hK Γ fun T hT hTk => h T hT (Set.finite_of_encard_le_coe hTk))
-
-theorem rfut_iff_smallObs_eq {I : Issue W} {k : ℕ} (hdown : ∀ s t, t ⊆ s → s ∈ I → t ∈ I)
-    (hK : KWitnessed k I) (Γ Γ' : Set W) :
-    (Obs I Γ ⊆ {S | S.encard ≤ k}) ∧
-      (SameFuture I Γ Γ' ↔ Obs I Γ ∩ {S | S.encard ≤ k} = Obs I Γ' ∩ {S | S.encard ≤ k}) := by
-  have hsmall : ∀ Γ, Obs I Γ ⊆ {S | S.encard ≤ k} := fun _ S hS => KWitnessed.obstruction_encard_le hK hS.2
-  refine ⟨hsmall Γ, ?_⟩
-  rw [Set.inter_eq_left.2 (hsmall Γ), Set.inter_eq_left.2 (hsmall Γ')]
-  have hI := KWitnessed.finitary hK
-  exact rfut_iff_Obs_eq hdown (obsComplete_of_finitary hI Γ) (obsComplete_of_finitary hI Γ')
 
 /-! ### Partition issues: obstructions are the disagreeing pairs -/
 
@@ -290,74 +283,53 @@ theorem rfutRep_univ (I : Issue W) (Γ Γ' : Set W) : RFutRep Set.univ I Γ Γ' 
   rw [rfut_iff_words]
   exact ⟨fun h l => h l fun _ _ => trivial, fun h l _ => h l⟩
 
+theorem rfutRep_range_iff {κ : Type} (E : κ → Set W) (I : Issue W) (Γ Γ' : Set W) :
+    RFutRep (Set.range E) I Γ Γ' ↔
+      ∀ F : Set κ, F.Finite → (Γ ∩ ⋂ k ∈ F, E k ∈ I ↔ Γ' ∩ ⋂ k ∈ F, E k ∈ I) := by
+  constructor
+  · intro h F hF
+    have := h (hF.toFinset.toList.map E) (by simp)
+    simpa [restrictWord_eq] using this
+  · intro h l hl
+    obtain ⟨m, rfl⟩ : l ∈ Set.range (List.map E) := by rw [Set.range_list_map]; exact hl
+    simpa [restrictWord_eq] using h {k | k ∈ m} m.finite_toSet
+
+theorem rfutRep_of_image_eq {A : Type} (a : W → A) (J : Issue A) {Rep : Set (Set W)}
+    (hRep : Rep ⊆ Set.range (Set.preimage a)) {Γ Γ' : Set W} (h : a '' Γ = a '' Γ') :
+    RFutRep Rep {Δ | a '' Δ ∈ J} Γ Γ' := by
+  intro l hl
+  obtain ⟨m, rfl⟩ : l ∈ Set.range (List.map (Set.preimage a)) := by
+    rw [Set.range_list_map]; exact fun E hE => hRep (hl E hE)
+  have e : ⋂ E ∈ m.map (Set.preimage a), E = a ⁻¹' ⋂ E ∈ m, E := by ext; simp
+  simp only [restrictWord_eq, e, Set.mem_setOf_eq, Set.image_inter_preimage, h]
+
 /-- The outcome cells of `o`. -/
 def cells (o : W → O) : Set (Set W) := Set.range fun c => o ⁻¹' {c}
-
-theorem biInter_cells (o : W → O) (l : List (Set W)) (hl : ∀ E ∈ l, E ∈ cells o) :
-    (⋂ E ∈ l, E) = Set.univ ∨ (∃ c, (⋂ E ∈ l, E) = o ⁻¹' {c}) ∨ (⋂ E ∈ l, E) = ∅ := by
-  induction l with
-  | nil => left; simp
-  | cons E l ih =>
-    obtain ⟨c, rfl⟩ := hl E List.mem_cons_self
-    rw [biInter_cons]
-    rcases ih (fun F hF => hl F (List.mem_cons_of_mem _ hF)) with h | ⟨d, h⟩ | h <;> rw [h]
-    · exact Or.inr (Or.inl ⟨c, Set.inter_univ _⟩)
-    · by_cases hcd : c = d
-      · subst hcd; exact Or.inr (Or.inl ⟨c, Set.inter_self _⟩)
-      · refine Or.inr (Or.inr (Set.eq_empty_iff_forall_notMem.2 fun w hw => hcd ?_))
-        exact (show o w = c from hw.1).symm.trans hw.2
-    · exact Or.inr (Or.inr (Set.inter_empty _))
 
 theorem rfutRep_cells_iff (I : Issue W) (o : W → O) (Γ Γ' : Set W) :
     RFutRep (cells o) I Γ Γ' ↔
       (Γ ∈ I ↔ Γ' ∈ I) ∧ ∀ c, (Γ ∩ o ⁻¹' {c} ∈ I ↔ Γ' ∩ o ⁻¹' {c} ∈ I) := by
-  constructor
-  · intro h
-    refine ⟨h [] (by simp), fun c => ?_⟩
-    simpa [restrictWord] using h [o ⁻¹' {c}] (by simp [cells])
-  · rintro ⟨h0, hc⟩ l hl
-    rw [restrictWord_eq, restrictWord_eq]
-    rcases biInter_cells o l hl with h | ⟨c, h⟩ | h <;> rw [h]
-    · simpa using h0
-    · exact hc c
-    · simp
-
-/-- The answers left in cell `c`. -/
-def cellField (q : W → B) (o : W → O) (Γ : Set W) (c : O) : Set B := q '' (Γ ∩ o ⁻¹' {c})
-
-theorem mem_joint_iff (q : W → B) (o : W → O) (Γ : Set W) (b : B) (c : O) :
-    (b, c) ∈ (fun w => (q w, o w)) '' Γ ↔ b ∈ cellField q o Γ c := by
-  constructor
-  · rintro ⟨w, hw, hwe⟩
-    simp only [Prod.mk.injEq] at hwe
-    obtain ⟨rfl, rfl⟩ := hwe
-    exact ⟨w, ⟨hw, rfl⟩, rfl⟩
-  · rintro ⟨w, ⟨hw, hc⟩, rfl⟩
-    exact ⟨w, hw, show (q w, o w) = (q w, c) by rw [show o w = c from hc]⟩
-
-theorem cellField_eq_iff_joint (q : W → B) (o : W → O) (Γ Γ' : Set W) :
-    cellField q o Γ = cellField q o Γ' ↔
-      (fun w => (q w, o w)) '' Γ = (fun w => (q w, o w)) '' Γ' := by
-  constructor
-  · intro h; ext ⟨b, c⟩; rw [mem_joint_iff, mem_joint_iff, h]
-  · intro h; funext c; ext b; rw [← mem_joint_iff, ← mem_joint_iff, h]
-
-theorem image_eq_fst_joint (q : W → B) (o : W → O) (Γ : Set W) :
-    q '' Γ = Prod.fst '' ((fun w => (q w, o w)) '' Γ) := by
-  rw [Set.image_image]
-
-theorem rfutRep_cells_partIssue_iff (q : W → B) (o : W → O) (Γ Γ' : Set W) :
-    RFutRep (cells o) (partIssue q) Γ Γ' ↔
-      ((∃ b, q '' Γ ⊆ {b}) ↔ (∃ b, q '' Γ' ⊆ {b})) ∧
-        ∀ c, ((∃ b, cellField q o Γ c ⊆ {b}) ↔ (∃ b, cellField q o Γ' c ⊆ {b})) := by
-  simp only [rfutRep_cells_iff, mem_partIssue_iff_image, cellField]
+  refine (rfutRep_range_iff _ I Γ Γ').trans ⟨fun h => ⟨by simpa using h ∅ Set.finite_empty,
+    fun c => by simpa using h {c} (Set.finite_singleton c)⟩, fun ⟨h0, hc⟩ F _ => ?_⟩
+  obtain rfl | ⟨c, hF⟩ := F.eq_empty_or_nonempty
+  · simpa using h0
+  obtain h | ⟨w, hw⟩ := (⋂ c ∈ F, o ⁻¹' {c}).eq_empty_or_nonempty
+  · simp [h]
+  · simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff] at hw
+    have e : ⋂ c ∈ F, o ⁻¹' {c} = o ⁻¹' {o w} := by
+      ext x
+      simp only [Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
+      exact ⟨fun h => (h c hF).trans (hw c hF).symm, fun h d hd => h.trans (hw d hd)⟩
+    exact e ▸ hc _
 
 theorem rfutRep_cells_of_joint (q : W → B) (o : W → O) {Γ Γ' : Set W}
     (h : (fun w => (q w, o w)) '' Γ = (fun w => (q w, o w)) '' Γ') :
     RFutRep (cells o) (partIssue q) Γ Γ' := by
-  have hc := (cellField_eq_iff_joint q o Γ Γ').2 h
-  rw [rfutRep_cells_partIssue_iff, image_eq_fst_joint q o Γ, image_eq_fst_joint q o Γ', h, hc]
-  exact ⟨Iff.rfl, fun _ => Iff.rfl⟩
+  have e : partIssue q = {Δ | (fun w => (q w, o w)) '' Δ ∈ partIssue (Prod.fst : B × O → B)} :=
+    Set.ext fun _ => exists_congr fun _ =>
+      ⟨by rintro h _ ⟨w, hw, rfl⟩; exact h w hw, fun h w hw => h _ ⟨w, hw, rfl⟩⟩
+  rw [e]
+  exact rfutRep_of_image_eq _ _ (by rintro _ ⟨c, rfl⟩; exact ⟨Prod.snd ⁻¹' {c}, rfl⟩) h
 
 /-! ### The two marginal images do not suffice -/
 

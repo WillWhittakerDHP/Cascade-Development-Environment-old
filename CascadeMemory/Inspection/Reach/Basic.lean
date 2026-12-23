@@ -13,19 +13,22 @@ admitted and disjoint from at least one possible examined set.
   contains a member of `W`, it is enough that every possible examined set meets every member of `W`
   (`excluded_iff_meets_witnesses`).
 * If the empty pattern is admitted, clear readings rule out no placement (`consistentPlacements_eq_univ`).
-* If the affected positions cannot be examined, clear readings are compatible with every admitted pattern
-  (`depCompat_unreachable`).
+* If every admitted pattern is disjoint from some set that may be examined when it is the actual one, as when affected
+  positions cannot be examined, clear readings are compatible with every admitted pattern (`depCompat_eq_self`).
+* For patterns within a finite set `U` with at most `c` affected, the totals still possible after clear readings are
+  those up to `c` that fit in the unexamined part of `U` under some placement (`clear_totals`).
 * For any property some restriction of the admitted class excludes it (`trivialRestriction_excludes`).  An exclusion
   obtained under a restriction holds without it iff the restriction's load is empty (`excluded_iff_load_empty`).
 * With a response threshold, quiet watches exclude a class of events iff some watch detects each of them
   (`quiet_excludes_iff`).  For a positive threshold every event must then meet the union of the watches
-  (`meets_union_of_quiet_excludes`); at threshold 1 that is sufficient (`quiet_excludes_iff_meets_union_of_one`), and at
-  threshold 2 it is not (`threshold_union_counterexample`).
+  (`meets_union_of_quiet_excludes`); at threshold 1 that is sufficient (`quiet_excludes_iff_meets_union_of_one`), and
+  above it is not (`Limits.threshold_ge_two_union_fails`).
 * On a floor of 26 joists examined in two passes, clear readings exclude a run of four when the passes share a mark and
   not when their marks are separate (`shared_vs_sep`).  Under the shared mark every joist can still be affected and the
-  possible totals are `0` to `20` (`shared_joists`, `shared_totals`); with at most 20 affected joists admitted, neither
-  set of possibilities is changed by the readings (`unchanged_marginals_and_totals`).  All six readings positive leave
-  open whether there is a run of four (`positives_do_not_settle`).
+  possible totals are `0` to `20` (`shared_joists`, `shared_totals`).  With at most `c` affected joists admitted, the
+  possible totals are unchanged by the readings iff `c ≤ 20` (`floor_totals_unchanged_iff`); at 20 so are the possible
+  joists (`unchanged_marginals_and_totals`).  All six readings positive
+  leave open whether there is a run of four (`positives_do_not_settle`).
 -/
 
 namespace Cascade.Inspection.Reach
@@ -84,11 +87,20 @@ theorem sharedL_subset_sepL (F G : M → Set α) : sharedL F G ⊆ sepL F G := b
   rintro _ ⟨m, rfl⟩
   exact ⟨(m, m), rfl⟩
 
-theorem excluded_shared_of_sep {F G : M → Set α} {Adm : Set (Set α)} {Q : Set α → Prop}
-    (h : Excluded (sepL F G) Adm Q) : Excluded (sharedL F G) Adm Q :=
-  excluded_mono (sharedL_subset_sepL F G) subset_rfl h
-
 end Passes
+
+/-! ## The possible totals -/
+
+theorem clear_totals {U : Set α} (hU : U.Finite) (L : Set (Set α)) (c : ℕ) :
+    {n | ∃ P ∈ clearCompat L {P | P ⊆ U ∧ P.ncard ≤ c}, P.ncard = n} =
+      {n | n ≤ c ∧ ∃ S ∈ L, n ≤ (U \ S).ncard} := by
+  ext n
+  constructor
+  · rintro ⟨P, ⟨⟨hPU, hc⟩, S, hS, hd⟩, rfl⟩
+    exact ⟨hc, S, hS, Set.ncard_le_ncard (Set.subset_sdiff.2 ⟨hPU, hd⟩) hU.sdiff⟩
+  · rintro ⟨hc, S, hS, hn⟩
+    obtain ⟨P, hP, rfl⟩ := Set.exists_subset_card_eq hn
+    exact ⟨P, ⟨⟨hP.trans Set.sdiff_subset, hc⟩, S, hS, (Set.subset_sdiff.1 hP).2⟩, rfl⟩
 
 /-! ## If the empty pattern is admitted, clear readings do not locate the reference -/
 
@@ -103,23 +115,14 @@ theorem consistentPlacements_eq_univ {ι : Type*} {Adm : Set (Set α)} (h0 : (�
 
 /-! ## Pattern-dependent access -/
 
-/-- Compatibility when the possible examined sets depend on the pattern. -/
+/-- Compatibility when the possible examined sets depend on the pattern; if they do not, this is `clearCompat`. -/
 def depCompat (Adm : Set (Set α)) (S : Set α → Set (Set α)) : Set (Set α) :=
   {P | P ∈ Adm ∧ ∃ s ∈ S P, Disjoint P s}
-
-theorem depCompat_const (L Adm : Set (Set α)) :
-    depCompat Adm (fun _ => L) = clearCompat L Adm :=
-  rfl
 
 theorem depCompat_eq_self {Adm : Set (Set α)} {S : Set α → Set (Set α)}
     (h : ∀ P ∈ Adm, ∃ s ∈ S P, Disjoint P s) : depCompat Adm S = Adm := by
   ext P
   exact ⟨fun hP => hP.1, fun hP => ⟨hP, h P hP⟩⟩
-
-theorem depCompat_unreachable (Adm : Set (Set α)) (S : Set α → Set α)
-    (h : ∀ P, S P ∩ P = ∅) : depCompat Adm (fun P => {S P}) = Adm :=
-  depCompat_eq_self fun P _ =>
-    ⟨S P, rfl, Set.disjoint_iff_inter_eq_empty.mpr (by rw [Set.inter_comm]; exact h P)⟩
 
 /-! ## The load of a restriction -/
 
@@ -208,23 +211,6 @@ theorem meets_union_of_quiet_excludes {τ : ℕ} (hτ : 1 ≤ τ) {Ws : Finset (
   exact (quiet_excludes_iff_meets_union_of_one Ws Ev).mp h1
 
 end Threshold
-
-theorem threshold_union_counterexample :
-    (∀ E ∈ ({({1, 2} : Finset ℕ)} : Set (Finset ℕ)),
-        E ⊆ (({{0, 1}, {2, 3}} : Finset (Finset ℕ)).biUnion id) ∧
-        (E ∩ (({{0, 1}, {2, 3}} : Finset (Finset ℕ)).biUnion id)).Nonempty) ∧
-      quietCompat 2 ({{0, 1}, {2, 3}} : Finset (Finset ℕ)) {({1, 2} : Finset ℕ)} ≠ ∅ := by
-  refine ⟨?_, ?_⟩
-  · intro E hE
-    rw [Set.mem_singleton_iff] at hE
-    subst hE
-    decide
-  · rw [Ne, quiet_excludes_iff]
-    intro h
-    obtain ⟨W, hW, hd⟩ := h {1, 2} rfl
-    unfold Detects at hd
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hW
-    rcases hW with rfl | rfl <;> revert hd <;> decide
 
 /-! ## The floor: joists 1..26 -/
 
@@ -332,48 +318,44 @@ theorem card_floor_sdiff_SB : (Finset.Icc 1 26 \ SBf).card = 20 := by decide
 theorem floor_eq : floor = ((Finset.Icc 1 26 : Finset ℕ) : Set ℕ) := by
   ext x; simp [floor]
 
-theorem shared_every_total_possible {k : ℕ} (hk : k ≤ 20) :
-    ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, P.ncard = k := by
-  obtain ⟨t, ht, htk⟩ :=
-    Finset.exists_subset_card_eq (s := Finset.Icc 1 26 \ SAf) (n := k)
-      (by rw [card_floor_sdiff_SA]; exact hk)
-  refine ⟨(t : Set ℕ), ⟨?_, SAf, mem_sharedL.mpr (Or.inl rfl), ?_⟩, ?_⟩
-  · intro x hx
-    have := ht hx
-    rw [floor_eq]
-    exact Finset.mem_coe.mpr (Finset.mem_sdiff.mp this).1
-  · rw [Finset.disjoint_coe]
-    exact Finset.disjoint_of_subset_left ht Finset.sdiff_disjoint
-  · rw [Set.ncard_coe_finset, htk]
+theorem card_floor : floor.ncard = 26 := by rw [floor_eq, Set.ncard_coe_finset]; rfl
 
-theorem shared_total_le_twenty {P : Set ℕ}
-    (hP : P ∈ clearCompat (sharedL F Reach.G) floorPatterns) : P.ncard ≤ 20 := by
-  obtain ⟨hPf, S, hS, hd⟩ := hP
-  have key : ∀ T : Finset ℕ, (Finset.Icc 1 26 \ T).card = 20 → Disjoint P (T : Set ℕ) →
-      P.ncard ≤ 20 := by
-    intro T hT hdT
-    have hsub : P ⊆ ((Finset.Icc 1 26 \ T : Finset ℕ) : Set ℕ) := by
-      intro x hx
-      rw [Finset.coe_sdiff]
-      refine ⟨?_, fun hxT => Set.disjoint_left.mp hdT hx hxT⟩
-      have := hPf hx
-      rw [floor_eq] at this
-      exact this
-    calc P.ncard ≤ ((Finset.Icc 1 26 \ T : Finset ℕ) : Set ℕ).ncard :=
-          Set.ncard_le_ncard hsub (Finset.finite_toSet _)
-      _ = 20 := by rw [Set.ncard_coe_finset, hT]
-  rcases mem_sharedL.mp hS with rfl | rfl
-  · exact key SAf card_floor_sdiff_SA hd
-  · exact key SBf card_floor_sdiff_SB hd
+theorem floor_totals (c : ℕ) :
+    {n | ∃ P ∈ clearCompat (sharedL F Reach.G) {P | P ⊆ floor ∧ P.ncard ≤ c}, P.ncard = n} =
+      {n | n ≤ c ∧ n ≤ 20} := by
+  have hA : (floor \ (SAf : Set ℕ)).ncard = 20 := by
+    rw [floor_eq, ← Finset.coe_sdiff, Set.ncard_coe_finset, card_floor_sdiff_SA]
+  have hB : (floor \ (SBf : Set ℕ)).ncard = 20 := by
+    rw [floor_eq, ← Finset.coe_sdiff, Set.ncard_coe_finset, card_floor_sdiff_SB]
+  rw [clear_totals (U := floor) (Set.finite_Icc 1 26)]
+  ext n
+  refine and_congr_right fun _ => ⟨?_, fun hn => ⟨SAf, mem_sharedL.2 (.inl rfl), by rwa [hA]⟩⟩
+  rintro ⟨S, hS, hn⟩
+  rcases mem_sharedL.1 hS with rfl | rfl
+  · rwa [hA] at hn
+  · rwa [hB] at hn
+
+theorem floor_totals_unchanged_iff (c : ℕ) :
+    {n | ∃ P ∈ clearCompat (sharedL F Reach.G) {P | P ⊆ floor ∧ P.ncard ≤ c}, P.ncard = n} =
+      {n | ∃ P ∈ {P | P ⊆ floor ∧ P.ncard ≤ c}, P.ncard = n} ↔ c ≤ 20 := by
+  have hprior := clear_totals (U := floor) (Set.finite_Icc 1 26) {∅} c
+  simp only [clearCompat, Set.mem_singleton_iff, exists_eq_left, Set.disjoint_empty, and_true, Set.sdiff_empty,
+    card_floor, Set.setOf_mem_eq] at hprior
+  rw [hprior, floor_totals]
+  simp only [Set.ext_iff, Set.mem_setOf_eq]
+  refine ⟨fun h => ?_, fun h n => by omega⟩
+  by_contra hc
+  have := h 21
+  omega
 
 theorem shared_totals :
     {n | ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, P.ncard = n} = Set.Iic 20 := by
+  have h : floorPatterns = {P | P ⊆ floor ∧ P.ncard ≤ 26} := Set.ext fun P =>
+    ⟨fun h => ⟨h, card_floor ▸ Set.ncard_le_ncard h (Set.finite_Icc 1 26)⟩, fun h => h.1⟩
+  rw [h, floor_totals]
   ext n
-  constructor
-  · rintro ⟨P, hP, rfl⟩
-    exact shared_total_le_twenty hP
-  · intro hn
-    exact shared_every_total_possible hn
+  simp only [Set.mem_setOf_eq, Set.mem_Iic]
+  omega
 
 theorem shared_joists :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) floorPatterns, j ∈ P} = floor := by
@@ -398,7 +380,7 @@ theorem clearCompat_P20 :
   · rintro ⟨hP, hS⟩
     exact ⟨hP.1, hS⟩
   · intro h
-    exact ⟨⟨h.1, shared_total_le_twenty h⟩, h.2⟩
+    exact ⟨⟨h.1, shared_totals.subset ⟨P, h, rfl⟩⟩, h.2⟩
 
 theorem P20_same_joists :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, j ∈ P} = {j | ∃ P ∈ P20, j ∈ P} := by
@@ -410,17 +392,6 @@ theorem P20_same_joists :
     rw [Set.ncard_singleton]; norm_num
   · rintro ⟨P, hP, hj⟩
     exact hP.1 hj
-
-theorem P20_same_totals :
-    {n | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, P.ncard = n} = {n | ∃ P ∈ P20, P.ncard = n} := by
-  rw [clearCompat_P20, shared_totals]
-  ext n
-  constructor
-  · intro hn
-    obtain ⟨P, hP, hPn⟩ := shared_every_total_possible hn
-    exact ⟨P, ⟨hP.1, hPn ▸ hn⟩, hPn⟩
-  · rintro ⟨P, hP, rfl⟩
-    exact hP.2
 
 theorem P20_excluded_but_admitted :
     Excluded (sharedL F Reach.G) P20 Q4 ∧ ∃ P ∈ P20, Q4 P := by
@@ -442,7 +413,7 @@ theorem unchanged_marginals_and_totals :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, j ∈ P} = {j | ∃ P ∈ P20, j ∈ P} ∧
     {n | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, P.ncard = n} = {n | ∃ P ∈ P20, P.ncard = n} ∧
     Excluded (sharedL F Reach.G) P20 Q4 ∧ ∃ P ∈ P20, Q4 P :=
-  ⟨P20_same_joists, P20_same_totals, P20_excluded_but_admitted⟩
+  ⟨P20_same_joists, (floor_totals_unchanged_iff 20).2 le_rfl, P20_excluded_but_admitted⟩
 
 /-! ## Positive readings do not settle a run -/
 

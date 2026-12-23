@@ -10,8 +10,8 @@ reading, `RankedRuns.Consistent`).
 Two questions: the present `h₁`, and the cause (which of four readings).
 
 The present is settled 'shut' iff `min d eψ < eφ` and 'open' iff `eφ < min d eψ` (`settled_shut_iff`,
-`settled_open_iff`). A settled cause settles the present (`present_settled_of_cause_settled`); the present can be
-settled and the cause not (`witness_a`), and the past can be settled when neither is (`witness_b`).
+`settled_open_iff`). The present is a function of the cause (`present_eq_comp`), so a settled cause settles it; it can
+be settled and the cause not (`witness_a`), and the past can be settled when neither is (`witness_b`).
 -/
 
 namespace Cascade.RankedRuns.Field
@@ -164,14 +164,6 @@ theorem cause_given_shut (h : Settled (TwoReport.cost d eψ eφ) present false) 
   · refine ⟨fun h' => h'.2.1, fun hd => ?_⟩
     have : eψ < eφ := by rwa [min_eq_right hd] at h
     exact ⟨this.trans_le le_top, hd, this.le⟩
-
-theorem field_present_eq_image_cause :
-    field (TwoReport.cost d eψ eφ) present = presentOf '' field (TwoReport.cost d eψ eφ) cause := by
-  rw [present_eq_comp, field_comp]
-
-theorem present_settled_of_cause_settled {c : Cause} (h : Settled (TwoReport.cost d eψ eφ) cause c) :
-    Settled (TwoReport.cost d eψ eφ) present (presentOf c) := by
-  rw [present_eq_comp]; exact h.comp presentOf
 
 theorem witness_a :
     Settled (TwoReport.cost 1 1 2) present false ∧

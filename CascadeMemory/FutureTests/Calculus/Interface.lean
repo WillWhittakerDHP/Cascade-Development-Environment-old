@@ -51,15 +51,8 @@ theorem pre_inl_iface (o : O₁) (A : Set X₁) (B : Set X₂) :
     exact ⟨(a', b), ⟨ha', hb⟩, hr, rfl⟩
 
 theorem pre_inr_iface (o : O₂) (A : Set X₁) (B : Set X₂) :
-    pre (ILift ι R₁ R₂) (Sum.inr o) (A ×ˢ B) = A ×ˢ pre R₂ o B := by
-  ext ⟨a, b⟩
-  constructor
-  · rintro ⟨⟨y₁, y₂⟩, ⟨hy₁, hy₂⟩, he, hr⟩
-    have he' : y₁ = a := he
-    subst he'
-    exact ⟨hy₁, ⟨y₂, hy₂, hr⟩⟩
-  · rintro ⟨ha, ⟨y₂, hy₂, hr⟩⟩
-    exact ⟨(a, y₂), ⟨ha, hy₂⟩, rfl, hr⟩
+    pre (ILift ι R₁ R₂) (Sum.inr o) (A ×ˢ B) = A ×ˢ pre R₂ o B :=
+  pre_inr (O₁ := O₁) (fun _ _ _ => False) R₂ o A B
 
 /-- Closure of part-1 tests under pullback along every reading letter at every interface
 value. -/
