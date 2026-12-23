@@ -29,15 +29,15 @@ def withEffect (ρ : E → X → Y → ℝ≥0) (T : E → X → X) (e : E) (x :
 def placed (σ : F → X) (w : F → ℝ≥0) (f : F) (x : X) : ℝ≥0 := if x = σ f then w f else 0
 
 theorem error_test_placed (ρ : E → X → Y → ℝ≥0) (T : E → X → X) (q : F → D) (e : E) (next : Y → Tree E Y D) (σ : F → X)
-    (w : F → ℝ≥0) : (Tree.ask e next).error (withEffect ρ T) q (placed σ w) =
-      ∑ y, (next y).error (withEffect ρ T) q (placed (fun f => T e (σ f)) fun f => w f * ρ e (σ f) y) := by
+    (w : F → ℝ≥0) : (Tree.ask e next).errorWeight (withEffect ρ T) q (placed σ w) =
+      ∑ y, (next y).errorWeight (withEffect ρ T) q (placed (fun f => T e (σ f)) fun f => w f * ρ e (σ f) y) := by
   refine Finset.sum_congr rfl fun y _ => congrArg _ (funext₂ fun f x' => ?_)
   simp only [predict, placed, withEffect]
   rw [Finset.sum_eq_single (σ f) (fun x _ hx => by simp [hx]) (by simp)]
   simp
 
 theorem error_decide_placed (K : E → X → Y → X → ℝ≥0) (q : F → D) (d : D) (σ : F → X) (w : F → ℝ≥0) :
-    (Tree.done d).error K q (placed σ w) = ∑ f, if q f = d then 0 else w f :=
+    (Tree.done d).errorWeight K q (placed σ w) = ∑ f, if q f = d then 0 else w f :=
   Finset.sum_congr rfl fun f _ => by split <;> simp [placed]
 
 end KnownEffects
@@ -65,7 +65,7 @@ theorem map_id {A : Type*} (c : Tree E Y A) : c.map id = c := by
 
 theorem error_map {A : Type*} {D : Type} [Fintype A] [DecidableEq A] [DecidableEq D] (K : E → X → Y → X → ℝ≥0)
     (q : F → D) (σ : A → D) (c : Tree E Y A) (μ : F → X → ℝ≥0) :
-    (c.map σ).error K q μ = ∑ f, ∑ a, c.answerWeight K (μ f) a * if σ a = q f then 0 else 1 := by
+    (c.map σ).errorWeight K q μ = ∑ f, ∑ a, c.answerWeight K (μ f) a * if σ a = q f then 0 else 1 := by
   induction c generalizing μ with
   | done b =>
     refine Finset.sum_congr rfl fun f _ => ?_
@@ -74,7 +74,7 @@ theorem error_map {A : Type*} {D : Type} [Fintype A] [DecidableEq A] [DecidableE
     · simp [h]
     · simp [h, Ne.symm h]
   | ask e next ih =>
-    simp only [BoundedDisturbance.Tree.map, Tree.error, Tree.answerWeight, ih, Finset.sum_mul]
+    simp only [BoundedDisturbance.Tree.map, Tree.errorWeight, Tree.answerWeight, ih, Finset.sum_mul]
     exact Finset.sum_comm.trans (Finset.sum_congr rfl fun f _ => Finset.sum_comm)
 
 end Answers
@@ -105,7 +105,7 @@ noncomputable def law : Test → State → Fin 3 → ℝ≥0
 noncomputable abbrev kernel := withEffect law effect
 
 theorem exists_decide_le {D : Type} [DecidableEq D] (q : Fin 3 → D) (c : Tree Test (Fin 3) D) (w : Fin 3 → ℝ≥0) :
-    ∃ d, (∑ f, if q f = d then 0 else w f) ≤ c.error kernel q (placed (fun _ => .spent) w) := by
+    ∃ d, (∑ f, if q f = d then 0 else w f) ≤ c.errorWeight kernel q (placed (fun _ => .spent) w) := by
   induction c generalizing w with
   | done d => exact ⟨d, (error_decide_placed ..).ge⟩
   | ask e next ih =>
@@ -116,7 +116,7 @@ theorem exists_decide_le {D : Type} [DecidableEq D] (q : Fin 3 → D) (c : Tree 
     cases e <;> simp [effect, law]
 
 theorem one_le_error_flagged (c : Tree Test (Fin 3) (Fin 3)) :
-    1 ≤ c.error kernel id (placed .flagged fun _ => 1) := by
+    1 ≤ c.errorWeight kernel id (placed .flagged fun _ => 1) := by
   induction c with
   | done d =>
     rw [error_decide_placed]
@@ -135,22 +135,22 @@ theorem one_le_error_flagged (c : Tree Test (Fin 3) (Fin 3)) :
 
 theorem boolean_not_all :
     (∀ (q : Fin 3 → Bool) (w : Fin 3 → ℝ≥0) (next : Fin 3 → Tree Test (Fin 3) Bool), ∃ next',
-      (Tree.ask .flag next').error kernel q (placed .fresh w) ≤
-        (Tree.ask .read next).error kernel q (placed .fresh w)) ∧
+      (Tree.ask .flag next').errorWeight kernel q (placed .fresh w) ≤
+        (Tree.ask .read next).errorWeight kernel q (placed .fresh w)) ∧
     ∃ next : Fin 3 → Tree Test (Fin 3) (Fin 3), ∀ next',
-      (Tree.ask .read next).error kernel id (placed .fresh fun _ => 1) <
-        (Tree.ask .flag next').error kernel id (placed .fresh fun _ => 1) := by
+      (Tree.ask .read next).errorWeight kernel id (placed .fresh fun _ => 1) <
+        (Tree.ask .flag next').errorWeight kernel id (placed .fresh fun _ => 1) := by
   constructor
   · intro q w next
     choose d hd using fun y => exists_decide_le q (next y) fun f => w f * law .read (.fresh f) y
     have hr : ∑ f, ∑ y, (if q f = d y then 0 else w f * law .read (.fresh f) y) ≤
-        (Tree.ask .read next).error kernel q (placed .fresh w) := by
+        (Tree.ask .read next).errorWeight kernel q (placed .fresh w) := by
       rw [error_test_placed, Finset.sum_comm]
       exact Finset.sum_le_sum fun y _ => hd y
-    have hflag (c : Tree Test (Fin 3) Bool) : (Tree.ask .flag fun y => if y = 0 then c else .done true).error kernel q
-        (placed .fresh w) = c.error kernel q (placed .flagged w) := by
+    have hflag (c : Tree Test (Fin 3) Bool) :
+        (Tree.ask .flag fun y => if y = 0 then c else .done true).errorWeight kernel q (placed .fresh w) = c.errorWeight kernel q (placed .flagged w) := by
       simp [error_test_placed, error_decide_placed, Fin.sum_univ_three, effect, law]
-    suffices ∃ c : Tree Test (Fin 3) Bool, c.error kernel q (placed .flagged w) ≤
+    suffices ∃ c : Tree Test (Fin 3) Bool, c.errorWeight kernel q (placed .flagged w) ≤
         ∑ f, ∑ y, if q f = d y then 0 else w f * law .read (.fresh f) y from
       this.elim fun c hc => ⟨_, (hflag c).trans_le (hc.trans hr)⟩
     by_cases hd' : ∃ b, ∀ y, d y = b
@@ -192,7 +192,7 @@ noncomputable def answerLaw {A : Type*} [DecidableEq A] (c : Tree Test (Fin 3) A
   fun f a => c.answerWeight kernel (placed .fresh (fun _ => 1) f) a
 
 theorem error_map_eq_answerLaw {A : Type*} [Fintype A] [DecidableEq A] (σ : A → Fin 3) (c : Tree Test (Fin 3) A) :
-    ((c.map σ).error kernel id (placed .fresh fun _ => 1) : ℝ) =
+    ((c.map σ).errorWeight kernel id (placed .fresh fun _ => 1) : ℝ) =
       ∑ f, ∑ a, answerLaw c f a * if σ a = f then 0 else 1 := by
   rw [error_map]
   simp only [answerLaw, NNReal.coe_sum, NNReal.coe_mul, id]

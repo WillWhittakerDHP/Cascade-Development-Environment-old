@@ -79,22 +79,22 @@ theorem recordWeight_eq (K : E → X → Y → X → ℝ≥0) (p : F → X → �
 variable [Fintype F] [Fintype Y] [DecidableEq D] [DecidableEq A]
 
 /-- The weight on which a plan's decision differs from the answer `q` at the original. -/
-def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.error (K : E → X → Y → X → ℝ≥0) (q : F → D) :
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.errorWeight (K : E → X → Y → X → ℝ≥0) (q : F → D) :
     Tree E Y D → (F → X → ℝ≥0) → ℝ≥0
   | .done d, μ => ∑ f, ∑ x, if q f = d then 0 else μ f x
-  | .ask e next, μ => ∑ y, (next y).error K q fun f => predict (fun x x' => K e x y x') (μ f)
+  | .ask e next, μ => ∑ y, (next y).errorWeight K q fun f => predict (fun x x' => K e x y x') (μ f)
 
 /-- The weights with the original's attribute `α` equal to `a`. -/
 def given (α : F → A) (a : A) (μ : F → X → ℝ≥0) (f : F) (x : X) : ℝ≥0 := if α f = a then μ f x else 0
 
 /-- After the first test `e`, some continuations chosen by its reading err with chance at most `δ` given `α = a`. -/
 def Admits (K : E → X → Y → X → ℝ≥0) (q : F → D) (p : F → X → ℝ≥0) (α : F → A) (δ : ℝ≥0) (a : A) (e : E) : Prop :=
-  ∃ next : Y → Tree E Y D, (Tree.ask e next).error K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x
+  ∃ next : Y → Tree E Y D, (Tree.ask e next).errorWeight K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x
 
 theorem guaranteed_iff_forall_admits [Nonempty D] (K : E → X → Y → X → ℝ≥0) (q : F → D) (p : F → X → ℝ≥0) (α : F → A)
     (δ : ℝ≥0) (S : Set A) (e : E) :
     (∃ next : A → Y → Tree E Y D, ∀ a ∈ S,
-      (Tree.ask e (next a)).error K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x) ↔
+      (Tree.ask e (next a)).errorWeight K q (given α a p) ≤ δ * ∑ f, ∑ x, given α a p f x) ↔
       ∀ a ∈ S, Admits K q p α δ a e := by
   classical
   refine ⟨fun ⟨next, h⟩ a ha => ⟨next a, h a ha⟩, fun h => ?_⟩
@@ -108,20 +108,20 @@ theorem average_not_intersection :
     let q : Fin 3 → Bool := fun f => decide (f = 1)
     let α : Fin 3 → Bool := fun f => decide (f = 0)
     (∃ next : Bool → Unit → Tree Unit Unit Bool,
-      ∑ a, (Tree.ask () (next a)).error K q (given α a p) ≤ 1 / 4) ∧ ¬ Admits K q p α (1 / 4) false () := by
+      ∑ a, (Tree.ask () (next a)).errorWeight K q (given α a p) ≤ 1 / 4) ∧ ¬ Admits K q p α (1 / 4) false () := by
   intro K p q α
   refine ⟨⟨fun _ _ => .done false, ?_⟩, ?_⟩
   · rw [← NNReal.coe_le_coe]
-    norm_num [Tree.error, predict, given, K, p, q, α, Fin.sum_univ_three]
+    norm_num [Tree.errorWeight, predict, given, K, p, q, α, Fin.sum_univ_three]
   · have key (c : Tree Unit Unit Bool) (μ : Fin 3 → Unit → ℝ≥0) (h1 : 1 / 4 ≤ μ 1 ()) (h2 : 1 / 4 ≤ μ 2 ()) :
-        1 / 4 ≤ c.error K q μ := by
+        1 / 4 ≤ c.errorWeight K q μ := by
       induction c generalizing μ with
       | done d =>
         cases d
-        · simpa [Tree.error, Fin.sum_univ_three, q] using h1
-        · simpa [Tree.error, Fin.sum_univ_three, q] using le_add_left h2
+        · simpa [Tree.errorWeight, Fin.sum_univ_three, q] using h1
+        · simpa [Tree.errorWeight, Fin.sum_univ_three, q] using le_add_left h2
       | ask e next ih =>
-        simpa [Tree.error] using ih () _ (by simpa [predict, K] using h1) (by simpa [predict, K] using h2)
+        simpa [Tree.errorWeight] using ih () _ (by simpa [predict, K] using h1) (by simpa [predict, K] using h2)
     rintro ⟨next, h⟩
     have := (key (.ask () next) (given α false p) (by simp [given, α, p]) (by simp [given, α, p])).trans h
     rw [← NNReal.coe_le_coe] at this
