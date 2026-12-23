@@ -96,19 +96,25 @@ no drill to run: `seal-inherited` reads back what it sealed, and the monthly dri
 
 Step 75 does the one-time work. It prints, in order:
 
-1. The import's report: `"ok": true`, `"mismatches": []`, `"commissions": ["CT-01", …]`, `"answers_equal"` three per
-   commission. A trial commission still open, a different copy already in the store or one differing answer stops it with
+1. `the edition holds CT-01, CT-02, CT-03, CT-04; open: none`. Any other set (a CT-90, say), or one still open, stops it
+   there with nothing written; if the set is right, change `EXPECT` in the step. Then the import's report: `"ok": true`,
+   `"mismatches": []`, `"answers_equal": 12`. A different copy already in the store, or one differing answer, stops it with
    nothing kept. Commission writes are paused meanwhile.
-2. `atlas_archive.py build`'s line (editions, cards, files), then `compare`'s: `"ok": true, "differences": 0`.
-   `laid_out_since` lists editions a visitor opened after the build: they are not in the archive. The comparison asks
-   for every card of every edition, so this is the long part. Then `atlas archive: installed at …`.
+2. `atlas_archive.py build`'s line (editions, cards, files), then `compare`'s: `"ok": true, "differences": 0`. The running
+   service gives the digest of its answer for every card of every edition, and each distinct card once in full.
+   `laid_out_since` lists editions a visitor opened after the build: they are not in the archive. Then
+   `atlas archive: installed at …`.
 3. `inherited: sealed and read back, … restored: cards@… c-trial-1@…`, then `pushed off-server`.
 
 A failed part leaves the later ones undone. Correct what it names and deploy step 75 again: finished parts are not redone.
-Afterwards `cascade-backup drill` (next scheduled) has an `inherited` line.
+An import cut short by a kill or a reboot leaves commission writes paused, because the store may hold half of it. Deploy
+step 75 again: it goes back to the head recorded in `commissions-paused` and imports anew. Do not lift that pause by hand.
+In later deploys the step only compares the imported commissions (a warning if they differ), writes nothing to them, and
+pushes nothing once `inherited` is off-server. The next scheduled `cascade-backup drill` has an `inherited` line.
 
-To reverse the software, deploy the previous commit with `65 60 70`; the data may stay, since the older code ignores it (its
-backup keeps pushing the `inherited` kind). To take the data away as well: `git revert` the one commit in
+To reverse the software, merge a commit that reverts this one and deploy it with `65 60 70`: `ops_deploy` takes only commits
+merged to main and has no rollback. The data may stay, since the older code ignores it (its backup keeps pushing the
+`inherited` kind). To take the data away as well: `git revert` the one commit in
 `/srv/cascade-commissions/repo` whose trailer is `Cascade-Research-Op: edition_import` (as `cascade-research`, with commission
 writes paused); remove `/srv/cascade/shared/atlas-archive`; and, to give up the sealed copy, remove
 `/var/lib/cascade-backup/repo/inherited` and run `CASCADE_BACKUP_DROP_KINDS=inherited cascade-backup run`. These need SSH.

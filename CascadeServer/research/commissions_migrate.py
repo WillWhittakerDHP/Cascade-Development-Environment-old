@@ -22,15 +22,17 @@ reverse  After intervening commission writes in the new store: replays each comm
          card repository (research/commissions/), once, with its original author, date and trailers plus a
          Cascade-Research-Alias trailer naming the store's commit, so markers that name it still resolve. A second run
          replays nothing. Writes the replay map to CROOT/repo/legacy/REVERSED.json (committed).
-import-edition [--check]  (CE-40.6)
-         Copies the Phase C commissions of a frozen working edition into the store, with their events,
-         evidence and transcripts, and the map of former card ids. It pauses commission writes itself, asks both
-         services for each commission's log, preservation and status, and takes the commit back if any answer differs.
-         What the store already holds must be equal. A second run changes nothing. --check only compares.
+import-edition [--expect ID,ID] [--check]  (CE-40.6)
+         Copies the Phase C commissions of a frozen working edition into the store, with their events, evidence and
+         transcripts, and the map of former card ids. Says first what the edition holds. Then, under its own pause of
+         commission writes: one commit, and both services are asked for each commission's log, preservation and status;
+         if any answer differs the commit is taken back. A run that finds a killed import's pause goes back to the head
+         that pause recorded and imports again. Once imported, a run only compares, as --check does: it reads the
+         committed files, writes nothing, and exits 3 if they differ now.
 
 No private data leaves the server: this reads and writes only the two roots it is given.
 """
-import argparse, datetime as dt, hashlib, importlib.util, json, os, re, shutil, socket, subprocess, sys
+import argparse, datetime as dt, fcntl, hashlib, importlib.util, json, os, re, shutil, signal, socket, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -253,67 +255,149 @@ def ask(sock, path, body):
     return json.loads(d.split(b"\r\n\r\n", 1)[1])
 
 
+WHO = "cutover:edition-import"
+FORMER = "legacy/former-ids.json"
+
+
+def _head(repo):
+    return run(repo, "rev-parse", "HEAD").stdout.strip()
+
+
+def _blob(repo, at, name):
+    return subprocess.run(["git", "-C", str(repo), "show", f"{at}:{name}"], capture_output=True, check=True).stdout
+
+
+def _undo(croot, before):
+    """Put the store back at `before`, the head recorded under this tool's own pause. Only what the import can have
+    left is taken back: nothing committed, or its one commit on that head."""
+    store = croot / "repo"
+    flag = croot / "commissions-paused"
+    if not (flag.exists() and flag.read_text().startswith(WHO + " ") and f" head {before}" in flag.read_text()):
+        raise SystemExit(f"the pause taken at {before[:12]} is gone: the store was left as it is")
+    now_ = _head(store)
+    if now_ != before and run(store, "log", "-1", "--format=%P %(trailers:key=Cascade-Research-Op,valueonly)").stdout.split() \
+            != [before, "edition_import"]:
+        raise SystemExit(f"the store is at {now_[:12]}, which is not this import on {before[:12]}: it was left as it is, and paused")
+    locks = [store / ".git" / x for x in ("index.lock", "HEAD.lock", "refs/heads/main.lock")]
+    for _ in range(20):                    # a git command that outlived a killed import may still finish; a dead one's lock stays
+        if not any(x.exists() for x in locks):
+            break
+        time.sleep(0.5)
+    for x in locks:
+        x.unlink(missing_ok=True)
+    run(store, "reset", "-q", "--hard", before); run(store, "clean", "-fdq")
+
+
 def import_edition(a):
-    root, croot, ed = Path(a.research_root), Path(a.commissions_root), Path(a.edition_root)
+    croot, ed = Path(a.commissions_root), Path(a.edition_root)
+    store, flag = croot / "repo", croot / "commissions-paused"
+    # What the edition holds, said before anything else happens.
+    er, eh = ed / "repo", _head(ed / "repo")
+    names = run(er, "ls-tree", "-r", "--name-only", eh, "--", SRC, "declaration-reviews", "first-readings").stdout.splitlines()
+    cids = sorted({n.split("/")[2] for n in names if n.endswith("/commission.yaml") and PHASE_C.fullmatch(n.split("/")[2])})
+    opened = [c for c in cids if re.search(rb"(?m)^state: *open\b", _blob(er, eh, f"{SRC}/{c}/commission.yaml"))]
+    print(f"the edition holds {', '.join(cids) or 'no commissions'}; open: {', '.join(opened) or 'none'}", flush=True)
     if a.check:
-        return _import_edition(a, root, croot, ed)
-    if (croot / "commissions-paused").exists():
-        raise SystemExit("commission writes are already paused by something else: nothing was done")
-    pause = lambda on: ask(a.socket, "/commission/pause", {"principal": "cutover:edition-import", "on": on,
-                                                           "reason": "import of a working edition's commissions"})
-    if not pause(True).get("ok"):
-        raise SystemExit("commission writes could not be paused: nothing was done")
-    try:
-        return _import_edition(a, root, croot, ed)
-    finally:
-        pause(False)
+        return _compare(a, eh, names, cids)
+    with open(croot / "edition-import.lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SystemExit("another import is running: nothing was done")
+        left = flag.read_text() if flag.exists() else ""
+        if left and not left.startswith(WHO + " "):
+            raise SystemExit("commission writes are already paused by something else: nothing was done")
+        if not left and run(store, "cat-file", "-e", f"HEAD:{FORMER}", check=False).returncode == 0:
+            print("imported already: comparing", flush=True)
+            return _compare(a, eh, names, cids)
+        expect = sorted(filter(None, (a.expect or "").split(",")))
+        if a.expect is not None and cids != expect:
+            raise SystemExit(f"the edition was expected to hold {', '.join(expect)}, and holds {', '.join(cids) or 'none'}: "
+                             "nothing was written" + ("; writes are still paused by an earlier import" if left else ""))
+        if opened:
+            raise SystemExit(f"still open in the edition: {', '.join(opened)}. Stop them first; nothing was written"
+                             + ("; writes are still paused by an earlier import" if left else ""))
+
+        def end(*_):
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)       # once: what follows puts the store back
+            raise SystemExit("stopped by SIGTERM")
+        signal.signal(signal.SIGTERM, end)
+
+        def pause(on, at=None):
+            r = ask(a.socket, "/commission/pause", {"principal": WHO, "on": on, "reason": f"edition import, head {at}" if at else "edition import"})
+            if not r.get("ok"):
+                raise SystemExit(f"commission writes could not be {'paused' if on else 'resumed'}: {r}")
+        # The pause's own flag file records the head to go back to, so whoever takes over a killed import knows it.
+        whole, before = False, (m := re.search(r" head ([0-9a-f]{40})", left)) and m[1]
+        try:
+            pause(True, before)
+            if before:
+                print(f"an import was cut short: back to {before[:12]}, then again", flush=True)
+                _undo(croot, before)
+            whole = True
+            if run(store, "status", "--porcelain").stdout.strip():
+                raise SystemExit("the commission store has uncommitted changes: nothing was imported")
+            before = _head(store)
+            pause(True, before)
+            whole = False
+            try:
+                code = _import(a, eh, names, cids, before)
+            except BaseException:
+                _undo(croot, before)
+                whole = True
+                raise
+            whole = True
+            return code
+        finally:
+            if whole:                      # otherwise the store may hold half an import: it stays paused, and the next run takes over
+                pause(False)
 
 
-def _import_edition(a, root, croot, ed):
-    card, store, er = root / "repo", croot / "repo", ed / "repo"
-    head = lambda r: run(r, "rev-parse", "HEAD").stdout.strip()
-    h0, eh = head(card), head(er)
-    pin = json.loads((store / "legacy" / "ARCHIVE.json").read_text())["card_head"]
+def _wanted(a, eh, names, cids):
+    """What the store should hold: ({path: bytes}, {commission: its history}, a summary)."""
+    root, ed = Path(a.research_root), Path(a.edition_root)
+    card, store, er = root / "repo", Path(a.commissions_root) / "repo", ed / "repo"
+    h0 = _head(card)
+    pin = json.loads(_blob(store, "HEAD", "legacy/ARCHIVE.json"))["card_head"]
     for r in (root, ed):
         if not (r / "cards-frozen").exists():
             raise SystemExit(f"the cards in {r} are not frozen: nothing was imported")
     if h0 != pin:
         raise SystemExit(f"the card repository is at {h0[:12]} and the commissions left it at {pin[:12]}: its later "
                          "writes would be lost; nothing was imported")
-    if run(store, "status", "--porcelain").stdout.strip():
-        raise SystemExit("the commission store has uncommitted changes: nothing was imported")
-    blob = lambda r, h, n: subprocess.run(["git", "-C", str(r), "show", f"{h}:{n}"], capture_output=True, check=True).stdout
-    names = run(er, "ls-tree", "-r", "--name-only", eh, "--", SRC, "declaration-reviews", "first-readings").stdout.splitlines()
-    cids = sorted({n.split("/")[2] for n in names if n.endswith("/commission.yaml") and PHASE_C.fullmatch(n.split("/")[2])})
-    # 1. what the store should hold, by path
     m = service(ed)
     want, meta = {}, {}
     for cid in cids:
-        if re.search(rb"(?m)^state: *open\b", blob(er, eh, f"{SRC}/{cid}/commission.yaml")):
-            raise SystemExit(f"{cid} is still open in the edition: stop it first; nothing was imported")
         for n in names:
             if n.startswith(f"{SRC}/{cid}/"):
-                want[DST + n[len(SRC):]] = blob(er, eh, n)
+                want[DST + n[len(SRC):]] = _blob(er, eh, n)
             elif n.startswith(("declaration-reviews/", "first-readings/")) and re.search(rf"[/-]{cid}-", n):
-                want[n] = blob(er, eh, n)
+                want[n] = _blob(er, eh, n)
         want[f"legacy/events/{cid}.json"] = (json.dumps(m._trailer_events(m.git, cid, eh, None), indent=1) + "\n").encode()
         meta[cid] = history(er, eh, cid)
-    keys = json.loads(blob(card, h0, m.KEYS_FILE)).get("keys") or {}
+    keys = json.loads(_blob(card, h0, m.KEYS_FILE)).get("keys") or {}
     cards = sorted(Path(n).stem for n in run(card, "ls-tree", "-r", "--name-only", h0, "--", m.RECS).stdout.splitlines()
                    if n.endswith(".md"))
-    want["legacy/former-ids.json"] = (json.dumps({"schema": m.KEYS_SCHEMA, "card_head": h0, "keys": keys, "cards": cards},
-                                                 indent=1, sort_keys=True) + "\n").encode()
-    # 2. against what it holds: absent, equal, or a mismatch, which stops everything
-    metaf = store / "legacy" / "commissions.json"
-    held = json.loads(metaf.read_text())
-    new = [n for n in want if not (store / n).exists()]
-    bad = [n for n in want if n not in new and (store / n).read_bytes() != want[n]]
+    want[FORMER] = (json.dumps({"schema": m.KEYS_SCHEMA, "card_head": h0, "keys": keys, "cards": cards},
+                               indent=1, sort_keys=True) + "\n").encode()
+    return want, meta, {"edition_head": eh, "card_head": h0, "commissions": cids, "former_ids": len(keys),
+                        "cards": len(cards), "files": len(want)}
+
+
+def _against(a, at, cids, want, meta):
+    """What the store's commit `at` lacks of it, what it holds differently, and the transcripts to copy."""
+    croot, ed = Path(a.commissions_root), Path(a.edition_root)
+    store = croot / "repo"
+    have = set(run(store, "ls-tree", "-r", "--name-only", at).stdout.splitlines())
+    held = json.loads(_blob(store, at, "legacy/commissions.json"))
+    new = [n for n in want if n not in have]
+    bad = [n for n in want if n in have and _blob(store, at, n) != want[n]]
     for cid in cids:
-        have = [str(p.relative_to(store)) for p in (store / DST / cid).rglob("*") if p.is_file()]
-        bad += [n for n in have if n not in want]
-        if have and any(n.startswith(f"{DST}/{cid}/") for n in new):
+        mine = [n for n in have if n.startswith(f"{DST}/{cid}/")]
+        bad += [n for n in mine if n not in want]
+        if mine and any(n.startswith(f"{DST}/{cid}/") for n in new):
             bad.append(f"{DST}/{cid} (held in part)")
-        if (cid in held and held[cid] != meta[cid]) or (have and cid not in held):
+        if (cid in held and held[cid] != meta[cid]) or (mine and cid not in held):
             bad.append(f"legacy/commissions.json: {cid}")
     tnew = []
     for p in sorted(q for c in cids for q in (ed / "transcripts" / c).rglob("*") if q.is_file()):
@@ -322,43 +406,55 @@ def _import_edition(a, root, croot, ed):
             tnew.append((p, t))
         elif t.read_bytes() != p.read_bytes():
             bad.append(str(p.relative_to(ed)))
-    out = {"edition_head": eh, "card_head": h0, "commissions": cids, "former_ids": len(keys), "cards": len(cards),
-           "files": len(want), "transcripts": len(tnew), "mismatches": sorted(set(bad)), "imported": 0}
-    if bad or (a.check and (new or tnew)):
-        out.update(ok=False, missing=sorted(new)[:20], note="nothing was written")
-        print(json.dumps(out, indent=1))
+    return new, sorted(set(bad)), tnew, held
+
+
+def _compare(a, eh, names, cids):
+    """The committed store against the edition, file by file. It writes nothing and takes no pause; 3 on a difference."""
+    want, meta, out = _wanted(a, eh, names, cids)
+    new, bad, tnew, _ = _against(a, _head(Path(a.commissions_root) / "repo"), cids, want, meta)
+    missing = sorted(new) + [str(t) for _, t in tnew]
+    print(json.dumps({**out, "ok": not (bad or missing), "imported": 0, "mismatches": bad, "missing": missing[:20]}, indent=1))
+    return 3 if bad or missing else 0
+
+
+def _import(a, eh, names, cids, before):
+    """Under the pause, from the clean head `before`: one commit, then both services are asked. Undoes itself on a difference."""
+    croot = Path(a.commissions_root)
+    store = croot / "repo"
+    want, meta, out = _wanted(a, eh, names, cids)
+    new, bad, tnew, held = _against(a, before, cids, want, meta)
+    out.update(transcripts=len(tnew), mismatches=bad, imported=0)
+    if bad:
+        print(json.dumps({**out, "ok": False, "note": "nothing was written"}, indent=1))
         return 1
-    # 3. written in one commit, then asked of both services; a difference takes the commit back
-    before = head(store)
+    done = False
     try:
-        for p, t in tnew:
-            t.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(p, t)
-        if new:
-            for n in new:
-                (store / n).parent.mkdir(parents=True, exist_ok=True); (store / n).write_bytes(want[n])
-            metaf.write_text(json.dumps({**held, **meta}, indent=1, sort_keys=True) + "\n")
-            run(store, "add", "-A")
-            run(store, "commit", "-q", "-m", f"Import of {len(cids)} commissions and the former card ids from the edition at "
-                f"{eh[:12]}\n\nCascade-Research-Op: edition_import\nCascade-Research-Principal: cutover")
+        for p, t in tnew:                  # whole or not at all: a killed copy leaves only its .importing file
+            t.parent.mkdir(parents=True, exist_ok=True)
+            part = t.with_name(t.name + ".importing"); shutil.copy2(p, part); os.replace(part, t)
+        for n in new:
+            (store / n).parent.mkdir(parents=True, exist_ok=True); (store / n).write_bytes(want[n])
+        (store / "legacy" / "commissions.json").write_text(json.dumps({**held, **meta}, indent=1, sort_keys=True) + "\n")
+        run(store, "add", "-A")
+        run(store, "commit", "-q", "-m", f"Import of {len(cids)} commissions and the former card ids from the edition at "
+            f"{eh[:12]}\n\nCascade-Research-Op: edition_import\nCascade-Research-Principal: cutover")
         differ = []
         for cid in cids:
             for path, more in (("log", {}), ("preservation", {"full": True}), ("status", {"include_text": True})):
                 x, y = (ask(k, f"/commission/{path}", {"commission": cid, **more}) for k in (a.edition_socket, a.socket))
                 if not x.get("ok") or x != y:
                     differ.append(f"{cid} {path}")
-        if differ:
-            raise ValueError(differ)
-    except BaseException as e:
-        run(store, "reset", "-q", "--hard", before); run(store, "clean", "-fdq")
-        for _, t in tnew:
-            t.unlink(missing_ok=True)
-        if not isinstance(e, ValueError):
-            raise
-        out.update(ok=False, answers_differ=e.args[0], note="nothing was kept")
-        print(json.dumps(out, indent=1))
+        done = not differ
+    finally:
+        if not done:
+            for _, t in tnew:
+                t.unlink(missing_ok=True)
+    if differ:
+        _undo(croot, before)
+        print(json.dumps({**out, "ok": False, "answers_differ": differ, "note": "nothing was kept"}, indent=1))
         return 1
-    out.update(ok=True, imported=len(new), answers_equal=3 * len(cids), store_head=head(store))
-    print(json.dumps(out, indent=1))
+    print(json.dumps({**out, "ok": True, "imported": len(new), "answers_equal": 3 * len(cids), "store_head": _head(store)}, indent=1))
     return 0
 
 
@@ -371,6 +467,7 @@ def main():
     ap.add_argument("--edition-root")
     ap.add_argument("--socket", default="/run/cascade-research/research.sock")
     ap.add_argument("--edition-socket")
+    ap.add_argument("--expect", help="import-edition: the commissions the edition should hold, comma-separated; any other set stops it")
     ap.add_argument("--check", action="store_true", help="import-edition: compare only")
     a = ap.parse_args()
     if a.cmd == "import-edition" and not (a.edition_root and a.edition_socket):

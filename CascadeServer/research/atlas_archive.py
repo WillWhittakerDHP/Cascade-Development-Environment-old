@@ -9,7 +9,8 @@ build    As cascade-research, with the service's environment (research.env), ove
          editions/ and citations/ (byte copies), cards/<sha256>.json (each distinct public answer once, without its
          commit), index/<commit>.json (card id: hash), ARCHIVE.json and SHA256SUMS. Only the fields named below may
          enter; anything else stops it.
-compare  Checks DIR against its own checksums and against what the running service answers, for every edition and card.
+compare  Checks DIR against its own checksums and against the running service: every edition and its citations byte for
+         byte, the digest it gives of its answer for every card of every edition, and each distinct card once in full.
 """
 import argparse, hashlib, importlib.util, json, os, shutil, socket, sys, time
 from pathlib import Path
@@ -28,12 +29,17 @@ def service():
     return m
 
 
-def public(answer):
-    """The answer as it is kept: exactly the fields anyone can read today."""
-    if set(answer) != FIELDS or not set(answer["frontmatter"]) <= FRONTMATTER:
+def allowed(answer):
+    """Only the fields anyone can read today."""
+    return set(answer) == FIELDS and set(answer["frontmatter"]) <= FRONTMATTER
+
+
+def public(m, answer):
+    """The answer as it is kept."""
+    if not allowed(answer):
         raise SystemExit(f"{answer.get('id')}: fields that are not public today: "
                          f"{sorted(set(answer) ^ FIELDS | set(answer['frontmatter']) - FRONTMATTER)}; nothing was written")
-    return json.dumps(answer, ensure_ascii=False, sort_keys=True, default=str).encode()
+    return m.atlas_kept(answer)
 
 
 def build(a):
@@ -60,7 +66,7 @@ def build(a):
         recs, _ = m.load_at(c)
         index = {}
         for rid in sorted(recs):
-            raw = public(m.atlas_answer(rid, recs))
+            raw = public(m, m.atlas_answer(rid, recs))
             index[rid] = hashlib.sha256(raw).hexdigest()
             f = new / "cards" / f"{index[rid]}.json"
             if not f.exists():
@@ -97,7 +103,7 @@ def ask(sock, path, body):
 
 
 def compare(a):
-    d, bad, n = Path(a.out), [], 0
+    d, bad, n, read = Path(a.out), [], 0, set()
     sums = dict(reversed(x.split("  ", 1)) for x in (d / "SHA256SUMS").read_text().splitlines())
     held = {str(p.relative_to(d)): p for p in d.rglob("*") if p.is_file()}
     held.pop("SHA256SUMS")
@@ -116,12 +122,19 @@ def compare(a):
             bad.append(f"citations {c}")
         index = json.loads((d / "index" / f"{c}.json").read_text())
         bad += [f"card {x['id']} at {c}: not kept" for x in json.loads(edition)["cards"] if x["id"] not in index]
+        said = json.loads(ask(a.socket, "/atlas/digests", {"at": c})).get("cards") or {}
+        bad += [f"card {rid} at {c}" for rid in sorted(said.keys() | index.keys()) if said.get(rid) != index.get(rid)]
+        n += len(index)
         for rid, h in index.items():
-            n += 1
-            if json.loads(ask(a.socket, "/atlas/card", {"id": rid, "at": c})) != {
-                    "ok": True, "commit": c, **json.loads((d / "cards" / f"{h}.json").read_bytes())}:
-                bad.append(f"card {rid} at {c}")
-    print(json.dumps({"ok": not bad, "editions": len(kept), "answers": n, "differences": len(bad), "first": bad[:20],
+            if h in read:
+                continue
+            read.add(h)
+            raw = (d / "cards" / f"{h}.json").read_bytes()
+            kept_ = json.loads(raw)
+            if hashlib.sha256(raw).hexdigest() != h or not allowed(kept_) or \
+                    json.loads(ask(a.socket, "/atlas/card", {"id": rid, "at": c})) != {"ok": True, "commit": c, **kept_}:
+                bad.append(f"card {rid} at {c}: in full")
+    print(json.dumps({"ok": not bad, "editions": len(kept), "answers": n, "read_in_full": len(read), "differences": len(bad), "first": bad[:20],
                       "laid_out_since": sorted(e["commit"] for e in live["editions"] if e["commit"] not in kept)}))
     return 1 if bad else 0
 

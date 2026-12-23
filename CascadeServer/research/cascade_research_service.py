@@ -6107,6 +6107,18 @@ def atlas_card(b):
     return {"commit": commit, **atlas_answer(rid, recs)}
 
 
+def atlas_kept(answer):
+    """The bytes the static archive keeps for a card's public answer, and names by their SHA-256."""
+    return json.dumps(answer, ensure_ascii=False, sort_keys=True, default=str).encode()
+
+
+def atlas_digests(b):
+    """Every card at one memory commit, with the digest of what /atlas/card answers for it: how the archive is compared."""
+    commit = _atlas_commit(b)
+    recs, _ = load_at(commit)
+    return {"commit": commit, "cards": {rid: hashlib.sha256(atlas_kept(atlas_answer(rid, recs))).hexdigest() for rid in recs}}
+
+
 def atlas_answer(rid, recs):
     """What the public sees of one card among `recs`; atlas_archive.py keeps exactly this."""
     fm = recs[rid]["fm"]
@@ -6965,7 +6977,7 @@ class Handler(BaseHTTPRequestHandler):
             "/open_questions": lambda: open_questions(b), "/commission/log": lambda: commission_log(b),
             "/revise": lambda: revise(b), "/grounds": lambda: grounds_report(b),
             "/between": lambda: between(b), "/partners": lambda: partners(b), "/changes": lambda: changes(b),
-            "/atlas/card": lambda: atlas_card(b), "/atlas/editions": lambda: {"editions": _atlas_editions(),
+            "/atlas/card": lambda: atlas_card(b), "/atlas/digests": lambda: atlas_digests(b), "/atlas/editions": lambda: {"editions": _atlas_editions(),
                                                                               "head": head()},
             "/reuse": lambda: reuse(b),
             "/decl/review": lambda: decl_review(b), "/decl/reviews": lambda: decl_reviews(b), "/decl/cites": decl_cites,
