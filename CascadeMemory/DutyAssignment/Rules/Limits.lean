@@ -8,8 +8,6 @@ import CascadeMemory.DutyAssignment.Rules.TwoRoutes
 * Every service is decided by some `p`-rule iff `p` is injective (`descends_all_iff_injective`; for endpoint maps,
   `Organization.Occurrence.all_factor_iff_injective`).  Deciding one service does not need injectivity
   (`descends_not_injective`).
-* For any `L ⊄ G` the service `G` itself is a rule on the fact `p := (· ∈ G)` and is not idle on `L`
-  (`renaming_meets_conditions`).
 * In the two-route service, route A's duty "A delivers" is a rule on A's own bit, is not idle, and is sufficient; it
   fails to clear the success `01` (`routeA_meets_conditions`).
 -/
@@ -45,10 +43,6 @@ theorem descends_not_injective :
   refine ⟨(LawTransport.descends_iff_fibre ..).2 fun _ _ _ _ _ => Iff.rfl, fun h => ?_⟩
   have := @h true false rfl
   simp at this
-
-theorem renaming_meets_conditions {H : Type*} (L G : Set H) (hLG : ∃ h ∈ L, h ∉ G) :
-    (∃ A : Set Prop, G = (fun h => h ∈ G) ⁻¹' A) ∧ (∃ h ∈ L, h ∉ G) :=
-  ⟨⟨{q | q}, rfl⟩, hLG⟩
 
 theorem routeA_meets_conditions :
     let DA : Set TwoRoutes.Hist := {h | h.1 = true}

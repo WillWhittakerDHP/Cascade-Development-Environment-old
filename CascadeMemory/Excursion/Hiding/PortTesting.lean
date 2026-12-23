@@ -15,9 +15,13 @@ endpoints.  Two parts with positive weights and the same interior and interface 
 Each of these equalities implies the next (`minEq_of_eq`, `boolEq_of_minEq`), and neither converse holds
 (`Examples.BenchTest.short_both`, `Examples.BenchTest.short_long`).
 
+For contexts that contain a fixed background `C₀` and a class of them to which `C₀` belongs, let `M` be a reflexive
+relation of lengths closed under addition.  Every exterior walk with `P` is matched along `M` by one with `P'`, in every
+context of the class, iff this holds between interface vertices with `C₀` alone (`background_iff`).
+
 For a part with a hidden configuration, the least-weight port record restates the answers to all bounded experiments
-(`bounded_restates`): every question about the configuration that they settle is settled by that record (`concealment`),
-and they settle the record (`port_recoverable`).
+(`bounded_restates`): the experiments settle the record, and the record settles every question about the configuration
+that they settle.
 
 A trap that passes gas only when dry has the same port record at depths `1` and `2`, hence the same answer to every
 bounded experiment, while under evaporation its future equivalence separates the two depths
@@ -47,30 +51,6 @@ theorem pos_trav {P : WRel V} {Face : V → Prop} (hP : Pos P) : Pos (Trav P Fac
   rintro k x y ⟨-, -, j, m, r, rfl, h, -⟩
   have := hP j x m h
   omega
-
-/-! ## Domination of walks -/
-
-theorem dominate {F G : WRel V} (h : ∀ j x y, F j x y → ∃ j' ≤ j, G j' x y) {k : Nat} {a b : V}
-    (w : WSteps F k a b) : ∃ k', k' ≤ k ∧ (0 < k → Pos G → 0 < k') ∧ WSteps G k' a b := by
-  induction w with
-  | nil a => exact ⟨0, le_refl _, fun h => absurd h (lt_irrefl 0), .nil a⟩
-  | @cons j k x m y hf _ ih =>
-    obtain ⟨j', hj', hg⟩ := h j x m hf
-    obtain ⟨k', hk', -, w'⟩ := ih
-    refine ⟨j' + k', by omega, fun _ hpos => ?_, .cons hg w'⟩
-    have := hpos j' x m hg
-    omega
-
-theorem forget {F G : WRel V} (h : ∀ j x y, F j x y → ∃ j', G j' x y) {k : Nat} {a b : V}
-    (w : WSteps F k a b) : ∃ k', (0 < k → Pos G → 0 < k') ∧ WSteps G k' a b := by
-  induction w with
-  | nil a => exact ⟨0, fun h => absurd h (lt_irrefl 0), .nil a⟩
-  | @cons j k x m y hf _ ih =>
-    obtain ⟨j', hg⟩ := h j x m hf
-    obtain ⟨k', -, w'⟩ := ih
-    refine ⟨j' + k', fun _ hpos => ?_, .cons hg w'⟩
-    have := hpos j' x m hg
-    omega
 
 /-! ## Three exterior question classes -/
 
@@ -119,48 +99,31 @@ theorem exact_sound (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxO
   · rintro ⟨a, c, ha, hc, w⟩
     exact ⟨a, c, ha, hc, (plug_congr hP hP' hC h (hS a ha) (hT c hc)).2 w⟩
 
-private theorem bounded_sound_dir (hP : PartOf P In Face) (hP' : PartOf P' In Face)
-    (hC : CtxOf C In) (hCp : Pos C) (hpos' : Pos P')
-    (h : ∀ j x y, Trav P Face j x y → ∃ j' ≤ j, Trav P' Face j' x y) {S T : V → Prop}
-    (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) {ℓ : Nat}
-    (r : RouteW (union C P) S T ℓ) : RouteW (union C P') S T ℓ := by
-  obtain ⟨a, c, k, ha, hc, h1, h2, w⟩ := r
-  rw [plug hP hC (hS a ha) (hT c hc)] at w
-  obtain ⟨k', hk', hpos, w'⟩ := dominate (G := union C (Trav P' Face)) (by
-    rintro j x y (hx | hx)
-    · exact ⟨j, le_refl _, Or.inl hx⟩
-    · obtain ⟨j', hj', ht⟩ := h j x y hx
-      exact ⟨j', hj', Or.inr ht⟩) w
-  have : 0 < k' := hpos (by omega) (pos_union hCp (pos_trav hpos'))
-  exact ⟨a, c, k', ha, hc, by omega, by omega, (plug hP' hC (hS a ha) (hT c hc)).2 w'⟩
-
 theorem bounded_sound (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxOf C In)
-    (hCp : Pos C) (hpos : Pos P) (hpos' : Pos P') (h : MinEq (Trav P Face) (Trav P' Face))
+    (hpos : Pos P) (hpos' : Pos P') (h : MinEq (Trav P Face) (Trav P' Face))
     {S T : V → Prop} (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) (ℓ : Nat) :
-    RouteW (union C P) S T ℓ ↔ RouteW (union C P') S T ℓ :=
-  ⟨bounded_sound_dir hP hP' hC hCp hpos' h.1 hS hT, bounded_sound_dir hP' hP hC hCp hpos h.2 hS hT⟩
-
-private theorem reach_sound_dir (hP : PartOf P In Face) (hP' : PartOf P' In Face)
-    (hC : CtxOf C In) (hCp : Pos C) (hpos' : Pos P')
-    (h : ∀ x y, (∃ j, Trav P Face j x y) → ∃ j, Trav P' Face j x y) {S T : V → Prop}
-    (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) (r : Reach (union C P) S T) :
-    Reach (union C P') S T := by
-  obtain ⟨a, c, k, ha, hc, h1, w⟩ := r
-  rw [plug hP hC (hS a ha) (hT c hc)] at w
-  obtain ⟨k', hpos, w'⟩ := forget (G := union C (Trav P' Face)) (by
-    rintro j x y (hx | hx)
-    · exact ⟨j, Or.inl hx⟩
-    · obtain ⟨j', ht⟩ := h x y ⟨j, hx⟩
-      exact ⟨j', Or.inr ht⟩) w
-  have : 0 < k' := hpos (by omega) (pos_union hCp (pos_trav hpos'))
-  exact ⟨a, c, k', ha, hc, by omega, (plug hP' hC (hS a ha) (hT c hc)).2 w'⟩
+    RouteW (union C P) S T ℓ ↔ RouteW (union C P') S T ℓ := by
+  have key {P P' : WRel V} (hP : PartOf P In Face) (hpos' : Pos P')
+      (h : ∀ j x y, Trav P Face j x y → ∃ j' ≤ j, Trav P' Face j' x y) :
+      RouteW (union C P) S T ℓ → RouteW (union C P') S T ℓ := fun ⟨a, c, k, ha, hc, h1, h2, w⟩ =>
+    let ⟨k', hk, w⟩ := replace_walk (P' := P') noLonger (fun _ => ⟨le_rfl, id⟩) hP hC (fun j x y t =>
+      let ⟨j', hj, t⟩ := h j x y t
+      ⟨j', ⟨hj, fun _ => pos_trav hpos' _ _ _ t⟩, wsteps_union_right (trav_walk t)⟩) (hS a ha) (hT c hc) w
+    ⟨a, c, k', ha, hc, hk.2 h1, hk.1.trans h2, w⟩
+  exact ⟨key hP hpos' h.1, key hP' hpos h.2⟩
 
 theorem reach_sound (hP : PartOf P In Face) (hP' : PartOf P' In Face) (hC : CtxOf C In)
-    (hCp : Pos C) (hpos : Pos P) (hpos' : Pos P') (h : BoolEq (Trav P Face) (Trav P' Face))
+    (hpos : Pos P) (hpos' : Pos P') (h : BoolEq (Trav P Face) (Trav P' Face))
     {S T : V → Prop} (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) :
-    Reach (union C P) S T ↔ Reach (union C P') S T :=
-  ⟨reach_sound_dir hP hP' hC hCp hpos' (fun x y => (h x y).1) hS hT,
-    reach_sound_dir hP' hP hC hCp hpos (fun x y => (h x y).2) hS hT⟩
+    Reach (union C P) S T ↔ Reach (union C P') S T := by
+  have key {P P' : WRel V} (hP : PartOf P In Face) (hpos' : Pos P')
+      (h : ∀ x y, (∃ j, Trav P Face j x y) → ∃ j, Trav P' Face j x y) :
+      Reach (union C P) S T → Reach (union C P') S T := fun ⟨a, c, k, ha, hc, h1, w⟩ =>
+    let ⟨k', hk, w⟩ := replace_walk (P' := P') staysPositive (fun _ => id) hP hC (fun j x y t =>
+      let ⟨j', t⟩ := h x y ⟨j, t⟩
+      ⟨j', fun _ => pos_trav hpos' _ _ _ t, wsteps_union_right (trav_walk t)⟩) (hS a ha) (hT c hc) w
+    ⟨a, c, k', ha, hc, hk h1, w⟩
+  exact ⟨key hP hpos' fun x y => (h x y).1, key hP' hpos fun x y => (h x y).2⟩
 
 end Soundness
 
@@ -215,6 +178,18 @@ variable {In Face : V → Prop} {P P' : WRel V}
 /-- Interface vertices are not interior. -/
 def Disjoint (In Face : V → Prop) : Prop := ∀ x, Face x → ¬ In x
 
+theorem background_iff (M : AddSubmonoid (ℕ × ℕ)) (hM : ∀ k, (k, k) ∈ M) {C₀ : WRel V} {K : Set (WRel V)}
+    (h₀ : C₀ ∈ K) (hK : ∀ C ∈ K, CtxOf C In ∧ ∀ j x y, C₀ j x y → C j x y) (hd : Interfaces.Disjoint In Face)
+    (hP : PartOf P In Face) :
+    (∀ C ∈ K, ∀ a b, ¬ In a → ¬ In b → ∀ k, WSteps (union C P) k a b →
+        ∃ k', (k, k') ∈ M ∧ WSteps (union C P') k' a b) ↔
+      ∀ x y, Face x → Face y → ∀ k, WSteps (union C₀ P) k x y →
+        ∃ k', (k, k') ∈ M ∧ WSteps (union C₀ P') k' x y :=
+  ⟨fun h x y hx hy => h C₀ h₀ x y (hd x hx) (hd y hy), fun h C hC _ _ ha hb _ =>
+    replace_walk M hM hP (hK C hC).1 (fun j x y t =>
+      (h x y t.1 t.2.1 j (wsteps_union_right (trav_walk t))).imp fun _ ⟨hj, w⟩ =>
+        ⟨hj, w.mono fun _ _ _ e => e.imp ((hK C hC).2 _ _ _) id⟩) ha hb⟩
+
 theorem exact_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P In Face)
     (hP' : PartOf P' In Face) (hpos : Pos P) (hpos' : Pos P') :
     (∀ C : Context In, ∀ S T : V → Prop, (∀ a, S a → ¬ In a) → (∀ c, T c → ¬ In c) → ∀ k,
@@ -260,7 +235,7 @@ theorem bounded_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf
       obtain ⟨k, -, hk, ht'⟩ := (key x y hx hy j).2 ⟨j, pos_trav hpos' j x y ht, le_refl _, ht⟩
       exact ⟨k, hk, ht'⟩
   · intro h C S T hS hT ℓ
-    exact bounded_sound hP hP' C.avoids C.pos hpos hpos' h hS hT ℓ
+    exact bounded_sound hP hP' C.avoids hpos hpos' h hS hT ℓ
 
 theorem reach_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P In Face)
     (hP' : PartOf P' In Face) (hpos : Pos P) (hpos' : Pos P') :
@@ -281,7 +256,7 @@ theorem reach_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P
       exact (h ⟨none, none_ctx In, none_pos⟩ _ _ (fun a (ha : a = x) => ha ▸ hd x hx)
         (fun c (hc : c = y) => hc ▸ hd y hy)).2 ((reach_empty_iff hx hy hpos').2 ⟨j, ht⟩)
   · intro h C S T hS hT
-    exact reach_sound hP hP' C.avoids C.pos hpos hpos' h hS hT
+    exact reach_sound hP hP' C.avoids hpos hpos' h hS hT
 
 end FullAbstraction
 
@@ -341,17 +316,6 @@ theorem bounded_restates (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf 
     exact propext (h e.ctx e.S e.T e.hS e.hT e.bound)
   · intro h C S T hS hT ℓ
     exact iff_of_eq (congrFun h ⟨C, S, T, hS, hT, ℓ⟩)
-
-theorem concealment (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
-    (hpos : ∀ c, Pos (part c)) {Γ : Set Cfg} {A : Type} {q : Cfg → A}
-    (h : Resolves Γ (Cascade.Agreement.view (outcome (In := In) part)) q) :
-    Resolves Γ (fun c => portBound (part c) Face) q :=
-  (bounded_restates part hd hP hpos Γ).1.trans h
-
-theorem port_recoverable (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
-    (hpos : ∀ c, Pos (part c)) (Γ : Set Cfg) :
-    Resolves Γ (Cascade.Agreement.view (outcome (In := In) part)) (fun c => portBound (part c) Face) :=
-  (bounded_restates part hd hP hpos Γ).2
 
 end Hidden
 
@@ -508,15 +472,6 @@ theorem same_exterior_now_different_future :
   · intro h
     have := h [()] (by simp)
     simp [Withdrawal.Ledgers.EntryLedger.runOps, evaporate, passes] at this
-
-theorem two_three_one_step :
-    ∀ w : List Unit, w.length ≤ 1 →
-      passes (Withdrawal.Ledgers.EntryLedger.runOps evaporate 2 w) =
-        passes (Withdrawal.Ledgers.EntryLedger.runOps evaporate 3 w) := by
-  intro w hw
-  match w, hw with
-  | [], _ => rfl
-  | [()], _ => rfl
 
 end Examples.EvaporatingTrap
 

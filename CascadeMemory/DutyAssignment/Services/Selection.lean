@@ -14,8 +14,6 @@ by some compliant admitted history (`x ∈ Γ ∩ ⋂ D` with `circ x = c`).
 * `Examples.TwoPumps`: two pumps, of which exactly one or at least one must deliver, on three families of windows.
 * `Examples.SharedChoice`: with a leader bit shared by law, an adequate division keeps both alternatives
   (`law_keeps_both`).
-* `Examples.Parity`: a light that shows the parity of two switches has no adequate division when no window holds both
-  switches (`no_adequate`).
 -/
 
 set_option autoImplicit false
@@ -97,12 +95,6 @@ theorem adequate_mono {u' : J → Set ι} (huu : ∀ j, u j ⊆ u' j) {Γ W W' :
     (hW : W ⊆ W') {circ : (∀ i, X i) → Cir} {Owed : Set Cir} {D : J → Set (∀ i, X i)}
     (h : Adequate u Γ W circ Owed D) : Adequate u' Γ W' circ Owed D :=
   ⟨windowLocal_mono u huu h.1, sound_mono hW h.2.1, h.2.2⟩
-
-theorem compliant_inter (Γ : Set (∀ i, X i)) (D₁ D₂ : J → Set (∀ i, X i)) :
-    Γ ∩ ⋂ j, (D₁ j ∩ D₂ j) = (Γ ∩ ⋂ j, D₁ j) ∩ (Γ ∩ ⋂ j, D₂ j) := by
-  ext x; simp only [Set.mem_inter_iff, Set.mem_iInter]
-  exact ⟨fun h => ⟨⟨h.1, fun j => (h.2 j).1⟩, h.1, fun j => (h.2 j).2⟩,
-    fun h => ⟨h.1.1, fun j => ⟨h.1.2 j, h.2.2 j⟩⟩⟩
 
 end General
 
@@ -420,9 +412,6 @@ theorem atLeast_own_no_exact :
   rw [← hEq] at h
   exact atLeast_own_excludes D ⟨hL, hS, hC⟩ h.2
 
-theorem atLeast_own_not_hullClosed : ¬ (Γ ∩ H own (Γ ∩ AtLeast) ⊆ AtLeast) := by
-  rw [← exact_division]; exact atLeast_own_no_exact
-
 /-! ### (e) AtLeast, full windows -/
 
 theorem adequate_laxA_full : Adequate full Γ AtLeast circ Owed laxA :=
@@ -438,9 +427,9 @@ theorem laxB_keeps : TwoPumps.mk true true false true ∈ Γ ∩ ⋂ j, laxB j :
   ⟨by simp [Γ], Set.mem_iInter.2 fun j => by cases j <;> simp [laxB]⟩
 
 theorem atLeast_full_not_both :
-    ¬ ∃ D : Pump → Set TwoPumps.Hist, Adequate full Γ AtLeast circ Owed D ∧
+    ¬ ∃ D : Pump → Set TwoPumps.Hist, WindowLocal full D ∧ Sound Γ AtLeast D ∧
       TwoPumps.mk true true true false ∈ ⋂ j, D j ∧ TwoPumps.mk true true false true ∈ ⋂ j, D j := by
-  rintro ⟨D, ⟨hL, hS, -⟩, hx, hy⟩
+  rintro ⟨D, hL, hS, hx, hy⟩
   have hz : TwoPumps.mk true true false false ∈ ⋂ j, D j := mem_iInter_of_agree full hL fun j => by
     cases j
     · exact ⟨_, hy, by agree_tac⟩
@@ -453,10 +442,6 @@ theorem adequate_each_full : Adequate full Γ AtLeast circ Owed each :=
 
 theorem laxA_inter_laxB : (fun j => laxA j ∩ laxB j) = each := by
   funext j; ext x; cases j <;> hist_cases x <;> simp [laxA, laxB, each]
-
-theorem each_both_deliver (x : TwoPumps.Hist) (hx : x ∈ Γ ∩ ⋂ j, each j) (ha : x .rA = true)
-    (hb : x .rB = true) : x .dA = true ∧ x .dB = «true» :=
-  ⟨Set.mem_iInter.1 hx.2 .A ha, Set.mem_iInter.1 hx.2 .B hb⟩
 
 end Examples.TwoPumps
 
@@ -551,69 +536,6 @@ theorem pin_11B (x : SharedChoice.Hist) (hW : x ∈ Exactly) (ha : x .rA = true)
 
 end Examples.SharedChoice
 
-/-! ## Two switches and a light (parity) -/
-
-namespace Examples.Parity
-
-inductive Coord | s1 | s2 | L
-  deriving DecidableEq
-
-abbrev Hist := Parity.Coord → Bool
-
-def mk (a b c : Bool) : Parity.Hist
-  | .s1 => a | .s2 => b | .L => c
-
-@[simp] theorem mk_s1 (a b c : Bool) : Parity.mk a b c .s1 = a := rfl
-@[simp] theorem mk_s2 (a b c : Bool) : Parity.mk a b c .s2 = b := rfl
-@[simp] theorem mk_L (a b c : Bool) : Parity.mk a b c .L = c := rfl
-
-theorem exists_mk (x : Parity.Hist) : ∃ a b c, x = Parity.mk a b c :=
-  ⟨x .s1, x .s2, x .L, by funext i; cases i <;> rfl⟩
-
-/-- The light shows the parity of the switches. -/
-def W : Set Parity.Hist := {x | x .L = xor (x .s1) (x .s2)}
-
-def circ (x : Parity.Hist) : Bool × Bool := (x .s1, x .s2)
-
-theorem pin (x : Parity.Hist) (a b : Bool) (hW : x ∈ Parity.W) (h : circ x = (a, b)) : x = Parity.mk a b (xor a b) := by
-  revert hW h
-  obtain ⟨a', b', c', rfl⟩ := exists_mk x
-  cases a <;> cases b <;> cases a' <;> cases b' <;> cases c' <;> simp [Parity.W, circ]
-
-theorem no_adequate {J : Type} (u : J → Set Parity.Coord) (hu : ∀ j, ¬ (Coord.s1 ∈ u j ∧ Coord.s2 ∈ u j)) :
-    ¬ ∃ D : J → Set Parity.Hist, Adequate u Set.univ Parity.W circ Set.univ D := by
-  rintro ⟨D, hL, hS, hC⟩
-  obtain ⟨c, hc, hcc⟩ := hC (true, false) trivial
-  obtain ⟨c', hc', hcc'⟩ := hC (false, true) trivial
-  obtain rfl := pin c true false (hS hc) hcc
-  obtain rfl := pin c' false true (hS hc') hcc'
-  have hz : Parity.mk false false true ∈ ⋂ j, D j := mem_iInter_of_agree u hL fun j => by
-    by_cases h1 : Coord.s1 ∈ u j
-    · refine ⟨_, hc'.2, ?_⟩
-      intro i hi; cases i
-      · rfl
-      · exact absurd ⟨h1, hi⟩ (hu j)
-      · rfl
-    · refine ⟨_, hc.2, ?_⟩
-      intro i hi; cases i
-      · exact absurd hi h1
-      · rfl
-      · rfl
-  have := hS ⟨trivial, hz⟩
-  simp [Parity.W] at this
-
-/-- One window `{s1, s2, L}`. -/
-def wholeWin : Unit → Set Parity.Coord := fun _ => {.s1, .s2, .L}
-
-theorem adequate_whole : Adequate wholeWin Set.univ Parity.W circ Set.univ (fun _ => Parity.W) := by
-  refine ⟨fun _ x y h => ?_, fun x hx => Set.mem_iInter.1 hx.2 (), ?_⟩
-  · simp only [Parity.W, Set.mem_setOf_eq, h .s1 (by simp [wholeWin]), h .s2 (by simp [wholeWin]),
-      h .L (by simp [wholeWin])]
-  · rintro ⟨a, b⟩ -
-    exact ⟨Parity.mk a b (xor a b), ⟨trivial, Set.mem_iInter.2 fun _ => by simp [Parity.W]⟩, rfl⟩
-
-end Examples.Parity
-
 end Cascade.DutyAssignment.Services.Selection
 
 #print axioms Cascade.DutyAssignment.Services.Selection.selection
@@ -623,8 +545,6 @@ end Cascade.DutyAssignment.Services.Selection
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.exactly_asym_forced
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.not_covering_primary_inter
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.atLeast_own_excludes
-#print axioms Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.atLeast_own_not_hullClosed
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.atLeast_full_not_both
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.TwoPumps.laxA_inter_laxB
 #print axioms Cascade.DutyAssignment.Services.Selection.Examples.SharedChoice.law_keeps_both
-#print axioms Cascade.DutyAssignment.Services.Selection.Examples.Parity.no_adequate

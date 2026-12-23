@@ -183,20 +183,6 @@ theorem sUnion_pooling_exists_iff (Φ : Set α → Prop) :
     have := key.mpr (fun J hJ => by rw [h J hJ]; simp) S hS hne
     rw [← not_iff_not, this]; simp
 
-theorem pointwise_exists_iff_meets (Φ : Set α → Prop) :
-    (∀ J : Set α, J.Nonempty → (Φ J ↔ ∃ e ∈ J, Φ {e})) ↔
-    (∃ P : Set α, ∀ J : Set α, J.Nonempty → (Φ J ↔ (J ∩ P).Nonempty)) := by
-  constructor
-  · intro h
-    refine ⟨{e | Φ {e}}, fun J hJ => (h J hJ).trans ?_⟩
-    rfl
-  · rintro ⟨P, hP⟩ J hJ
-    rw [hP J hJ]
-    have hs : ∀ e, Φ {e} ↔ e ∈ P := fun e => by
-      rw [hP {e} (Set.singleton_nonempty e)]; simp
-    simp only [hs]
-    rfl
-
 end Pooling
 
 /-! ## Plans: choose observations one at a time, then name a bay -/
@@ -253,10 +239,6 @@ theorem succeeds_locallyRefutable (good : V → Prop) {k : ℕ} {p : Tree I V I}
     (B : Family I V) : LocallyRefutable (k + 1) B (Succeeds good bay p) := by
   simpa using menu_locallyRefutable good (B := B) (supp := fun i => {i}) (m := 1)
     (fun o x y _ _ h => h o (by simp)) (by simp) hp
-
-theorem succeeds_locallyConfirmable (good : V → Prop) {k : ℕ} {p : Tree I V I} (hp : p.Within Set.univ k)
-    (B : Family I V) : LocallyConfirmable (k + 1) B (Succeeds good bay p) :=
-  (locallyConfirmable_iff ..).2 (succeeds_locallyRefutable (fun v => ¬ good v) hp B)
 
 /-- The plan names a bay with value `true` in every case of the family. -/
 def Wins (ev : O → Case I Bool → W) (p : Tree O W I) (F : Family I Bool) : Prop :=
@@ -331,22 +313,6 @@ theorem no_fixed_pair :
   rw [← h1, ← h2] at b
   simp only [e, decide_eq_true_eq] at a b
   exact hne (a.symm.trans b)
-
-/-- Supports of the menu (relative to all cases): the mark depends on bays 0, 1. -/
-def supp : Obs → Finset (Fin 4)
-  | none => {0, 1}
-  | some i => {i}
-
-theorem supp_supported (o : Obs) : Supported (fun _ => True) (ev o) (supp o) := by
-  intro x y _ _ h
-  cases o with
-  | none => simp [ev, h 0 (by simp [supp]), h 1 (by simp [supp])]
-  | some i => exact h i (by simp [supp])
-
-theorem supp_card (o : Obs) : (supp o).card ≤ 2 := by
-  cases o with
-  | none => decide
-  | some i => simp [supp]
 
 end Mark
 

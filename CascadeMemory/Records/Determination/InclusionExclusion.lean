@@ -13,13 +13,13 @@ The record of `w` on `R : Finset ι` is its marginal on the `R`-coordinates.
    hence `P(Q) = ∑_T coeff Q T · P(all of T work)` for any signed weight.
    `coeff_unique`: the coefficients are the only such representation.
 2. `recordsDetermine_iff`: the records on `R j` fix `P(Q)` over all nonnegative laws iff every
-   `T` with `coeff Q T ≠ 0` lies inside some `R j` (same criterion for signed weights).
-   Instances: `Q0 = AB ∨ CD` is not determined by `{A,B,C},{B,C,D}` nor by all four 3-subsets;
-   `Q1 = AB ∨ CD ∨ BC` is determined by both.
-3. `recordsDetermineOn_of_decomp`: for laws vanishing off the admissible configurations `G`, a
-   decomposition `1_Q = ∑_j f_j` (on `G`) with `f_j` a function of the `R j`-coordinates suffices, and for signed
-   weights too (`P_eq_of_decomp`).
-   Instance `Q0_determinedOn_G4`: excluding "all four work", `Q0` becomes determined.
+   `T` with `coeff Q T ≠ 0` lies inside some `R j`; they then fix it over signed weights
+   (`P_eq_of_sameRecords_of_covered`).  So if the coefficient on all the parts is not zero, no records on proper
+   subsets fix `P(Q)` (`not_determined_of_coeff_univ`).
+   Instances: `Q0 = AB ∨ CD` is not determined by any records on proper subsets (`Q0_not_determined`);
+   `Q1 = AB ∨ CD ∨ BC` is determined by those on `{A,B,C}` and `{B,C,D}` (`Q1_determined_R2`).
+3. `P_eq_of_decomp`: for signed weights vanishing off the admissible configurations `G`, the records fix `P(Q)` if
+   `1_Q = ∑_j f_j` on `G` with `f_j` a function of the `R j`-coordinates.
 4. `law_eq_of_parallel`: total mass plus all `P(some part of S works)` determine the law;
    `parallel_not_enough`: without the total mass they do not.
 -/
@@ -238,11 +238,9 @@ theorem recordsDetermine_iff (R : κ → Finset ι) (Q : (ι → Bool) → Bool)
   apply hc
   rw [← P_parity, hd, P_sub, heq, sub_self]
 
-theorem recordsDetermine_iff_signed (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
-    RecordsDetermineOn Set.univ R Q ↔
-      ∀ μ ν : (ι → Bool) → ℚ, SameRecords R μ ν → P μ Q = P ν Q :=
-  ⟨fun h => P_eq_of_sameRecords_of_covered R Q ((recordsDetermine_iff R Q).1 h),
-    fun h μ ν _ _ _ _ hr => h μ ν hr⟩
+theorem not_determined_of_coeff_univ {Q : (ι → Bool) → Bool} (hQ : coeff Q univ ≠ 0) (R : κ → Finset ι)
+    (hR : ∀ j, R j ≠ univ) : ¬ RecordsDetermineOn Set.univ R Q :=
+  fun h => let ⟨j, hj⟩ := (recordsDetermine_iff R Q).1 h univ hQ; hR j (univ_subset_iff.1 hj)
 
 /-! ## Uniqueness of the coefficients -/
 
@@ -312,12 +310,6 @@ theorem P_eq_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → Bool)) (R : κ
     exact sum_congr rfl fun j _ => sum_of_dependsOn w (R j) (f j) (hf j)
   rw [key μ hμG, key ν hνG]
   exact sum_congr rfl fun j _ => by rw [hr j]
-
-theorem recordsDetermineOn_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → Bool))
-    (R : κ → Finset ι) (Q : (ι → Bool) → Bool) (f : κ → (ι → Bool) → ℚ)
-    (hf : ∀ j, DependsOn (f j) (R j)) (hQ : ∀ ω ∈ G, qv Q ω = ∑ j, f j ω) :
-    RecordsDetermineOn G R Q :=
-  fun _ _ _ _ => P_eq_of_decomp G R Q f hf hQ
 
 /-! ## Parallel groups -/
 
@@ -395,9 +387,6 @@ def Q1 (ω : Fin 4 → Bool) : Bool := ω 0 && ω 1 || ω 2 && ω 3 || ω 1 && �
 /-- Records `{A,B,C}` and `{B,C,D}`. -/
 def R2 : Fin 2 → Finset (Fin 4) := ![{0, 1, 2}, {1, 2, 3}]
 
-/-- All four 3-subsets. -/
-def R4 : Fin 4 → Finset (Fin 4) := fun j => univ.erase j
-
 lemma qv_eq {ι : Type*} (Q : (ι → Bool) → Bool) (ω : ι → Bool) :
     qv Q ω = ((Q ω).toNat : ℚ) := by
   unfold qv; cases Q ω <;> simp
@@ -452,43 +441,12 @@ theorem Q1_repr (ω : Fin 4 → Bool) :
 theorem coeff_Q0_univ : coeff Q0 univ = -1 := by
   rw [coeff_of_repr Q0 _ _ Q0_repr]; simp
 
-theorem Q0_not_determined_R2 : ¬ RecordsDetermineOn Set.univ R2 Q0 := by
-  rw [recordsDetermine_iff]
-  intro h
-  obtain ⟨j, hj⟩ := h univ (by rw [coeff_Q0_univ]; norm_num)
-  revert hj; revert j; decide
-
-theorem Q0_not_determined_R4 : ¬ RecordsDetermineOn Set.univ R4 Q0 := by
-  rw [recordsDetermine_iff]
-  intro h
-  obtain ⟨j, hj⟩ := h univ (by rw [coeff_Q0_univ]; norm_num)
-  revert hj; revert j; decide
+theorem Q0_not_determined {κ : Type*} (R : κ → Finset (Fin 4)) (hR : ∀ j, R j ≠ univ) :
+    ¬ RecordsDetermineOn Set.univ R Q0 :=
+  not_determined_of_coeff_univ (by rw [coeff_Q0_univ]; norm_num) R hR
 
 theorem Q1_determined_R2 : RecordsDetermineOn Set.univ R2 Q1 :=
   (recordsDetermine_iff R2 Q1).2 (covered_of_repr Q1 _ _ Q1_repr R2 (by decide))
-
-theorem Q1_determined_R4 : RecordsDetermineOn Set.univ R4 Q1 :=
-  (recordsDetermine_iff R4 Q1).2 (covered_of_repr Q1 _ _ Q1_repr R4 (by decide))
-
-/-- Admissible configurations: not all four parts work. -/
-def G4 : Set (Fin 4 → Bool) := {ω | ¬ ∀ i, ω i = true}
-
-theorem Q0_determinedOn_G4 : RecordsDetermineOn G4 R2 Q0 := by
-  refine recordsDetermineOn_of_decomp G4 R2 Q0 ![qv (allWork {0, 1}), qv (allWork {2, 3})] ?_ ?_
-  · intro j
-    fin_cases j
-    · exact allWork_dependsOn (by decide)
-    · exact allWork_dependsOn (by decide)
-  · intro ω hω
-    have hG : (ω 0 && ω 1 && ω 2 && ω 3) = «false» := by
-      have h' : ¬ ∀ i, ω i = «true» := hω
-      rw [← allWork_univ4]
-      unfold allWork
-      simpa using h'
-    simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, qv_eq, allWork_pair,
-      Q0]
-    revert hG
-    cases ω 0 <;> cases ω 1 <;> cases ω 2 <;> cases ω 3 <;> norm_num
 
 end Four
 

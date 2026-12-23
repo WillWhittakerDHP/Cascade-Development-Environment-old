@@ -15,11 +15,9 @@ import CascadeMemory.Excursion.Hiding.RouteIsolation
 2. **Accessible endpoints in the drain** (`Drain.drain_accessible_conceals_trap`): with walks ending at the
    sewer, the room or outdoors, a dry and a wet trap behind a
    closing valve give identical walks of every length, while their port behaviours differ.
-3. **The criterion on a route list** (`Drain.isolates_iff_cutset`): in the graph of `RouteIsolation`, no walk
-   leads from sewer to room exactly when every route of the list `Drain.routes` has a part that does not pass.
-4. **Repeated observation** (`TrapTime.run_evap`, `TrapTime.trap_fut_iff`): under the evaporation law,
+3. **Repeated observation** (`TrapTime.run_evap`, `TrapTime.trap_fut_iff`): under the evaporation law,
    repeated exterior observation recovers the trap's depth exactly.
-5. **Nondeterministic operations** (`Branch.may_equiv`, `Branch.must_separates`): two states can agree on every
+4. **Nondeterministic operations** (`Branch.may_equiv`, `Branch.must_separates`): two states can agree on every
    may-question after every word and differ on a must-question.
 -/
 
@@ -33,20 +31,6 @@ open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_mono)
 variable {V : Type}
 
 /-! ## 1. Restricted contexts -/
-
-theorem dominateW {F G : WRel V}
-    (h : ∀ j x y, F j x y → ∃ j', j' ≤ j ∧ (1 ≤ j → 1 ≤ j') ∧ WSteps G j' x y)
-    {k : Nat} {a b : V} (w : WSteps F k a b) :
-    ∃ k', k' ≤ k ∧ (1 ≤ k → 1 ≤ k') ∧ WSteps G k' a b := by
-  induction w with
-  | nil a => exact ⟨0, le_refl _, fun h => absurd h (by omega), .nil a⟩
-  | @cons j k x m y hf _ ih =>
-    obtain ⟨j', hj', hp, w1⟩ := h j x m hf
-    obtain ⟨k', hk', hp', w2⟩ := ih
-    refine ⟨j' + k', by omega, fun hjk => ?_, w1.append w2⟩
-    by_cases hj : 1 ≤ j
-    · have := hp hj; omega
-    · have := hp' (by omega); omega
 
 /-- `C₀`-relative least-weight domination on the interface: wherever `C₀` with `P` joins two ports by a walk of positive
 weight, `C₀` with `P'` joins them by one of positive weight no greater. -/
@@ -64,15 +48,10 @@ theorem restricted_sound_dir {In Face : V → Prop} {C0 P P' : WRel V}
     (hS : ∀ a, S a → ¬ In a) (hT : ∀ c, T c → ¬ In c) {ℓ : Nat}
     (r : RouteW (union C.rel P) S T ℓ) : RouteW (union C.rel P') S T ℓ := by
   obtain ⟨a, c, k, ha, hc, h1, h2, w⟩ := r
-  rw [plug hP C.avoids (hS a ha) (hT c hc)] at w
-  obtain ⟨k', hk', hp, w'⟩ := dominateW (G := union C.rel P') (by
-    rintro j x y (hx | hx)
-    · exact ⟨j, le_refl _, id, single (Or.inl hx)⟩
-    · have hj := pos_trav hpos j x y hx
-      obtain ⟨j', hj', hj1, w0⟩ := h x y hx.1 hx.2.1 j hj
-        ((trav_walk hx).mono fun _ _ _ h => Or.inr h)
-      exact ⟨j', hj', fun _ => hj1, w0.mono fun _ _ _ h => h.imp (hC _ _ _) id⟩) w
-  exact ⟨a, c, k', ha, hc, hp h1, by omega, w'⟩
+  obtain ⟨k', hk, w⟩ := replace_walk (P' := P') noLonger (fun _ => ⟨le_rfl, id⟩) hP C.avoids (fun j x y t =>
+    let ⟨j', h1, h2, w⟩ := h x y t.1 t.2.1 j (pos_trav hpos j x y t) (wsteps_union_right (trav_walk t))
+    ⟨j', ⟨h1, fun _ => h2⟩, w.mono fun _ _ _ e => e.imp (hC _ _ _) id⟩) (hS a ha) (hT c hc) w
+  exact ⟨a, c, k', ha, hc, hk.2 h1, hk.1.trans h2, w⟩
 
 theorem restricted_bounded_full_abstraction {In Face : V → Prop} {C0 P P' : WRel V}
     (hd : Interfaces.Disjoint In Face) (hP : PartOf P In Face) (hP' : PartOf P' In Face)
@@ -224,30 +203,9 @@ theorem drain_accessible_conceals_trap :
     have := ((trav_trap_iff wetC).1 ht).2.1
     exact absurd this (by decide)
 
-/-! ## 3. The criterion on a route list -/
-
-inductive Pt | trap | valve | plug | vent
-  deriving DecidableEq
-
-/-- When each of the four parts lets gas pass. -/
-def passesP : Pt → Cfg → Bool
-  | .trap, c => !wet c
-  | .valve, c => !closes c
-  | .plug, c => !seated c
-  | .vent, c => !outdoor c
-
-/-- The routes from sewer to room, listed by hand and not computed from the graph `E`. -/
-def routes : List (List Pt) := [[.trap, .valve], [.plug], [.vent]]
-
-/-- Every listed route has a part that does not pass. -/
-def cutIsolates (c : Cfg) : Bool := routes.all (fun r => r.any (fun p => !passesP p c))
-
-theorem isolates_iff_cutset (c : Cfg) : Isolates c ↔ cutIsolates c = «true» := by
-  rw [isolates_iff]; revert c; decide
-
 end Drain
 
-/-! ## 4. Repeated observation -/
+/-! ## 3. Repeated observation -/
 
 namespace TrapTime
 
@@ -279,7 +237,7 @@ theorem trap_fut_iff (d d' : Nat) : Fut evaporate passes Set.univ d d' ↔ d = d
 
 end TrapTime
 
-/-! ## 5. Nondeterministic operations -/
+/-! ## 4. Nondeterministic operations -/
 
 namespace Branch
 

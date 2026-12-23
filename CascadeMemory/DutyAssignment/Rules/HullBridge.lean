@@ -1,6 +1,5 @@
 import CascadeMemory.DutyAssignment.Rules.TwoComponents
 import CascadeMemory.Form.Splits.Hull.LocalHull
-import Organization.Occurrence
 
 /-!
 # Separate duties and local hulls
@@ -15,12 +14,6 @@ set_option autoImplicit false
 namespace Cascade.DutyAssignment.Bridges
 
 open DutyAssignment
-
-
-/-- `Organization.Occurrence.factors_iff` as the case of `LawTransport.descends_iff_fibre` at the background `univ`. -/
-example {O P : Type} (ends : O → P × P) (Φ : O → Prop) :
-    ((∃ φ : P × P → Prop, ∀ o, Φ o ↔ φ (ends o)) ↔ ∀ o o', ends o = ends o' → (Φ o ↔ Φ o')) :=
-  Organization.Occurrence.factors_iff ends Φ
 
 section LocalHull
 

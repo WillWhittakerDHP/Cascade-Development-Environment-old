@@ -178,10 +178,6 @@ theorem h3_mem_hull : h3 ∈ H win2 Division.G := by
     intro i hi; simp only [win2, Set.mem_insert_iff, Set.mem_singleton_iff] at hi
     rcases hi with rfl | rfl <;> rfl
 
-theorem lost_call_tests (c p : Bool → Bool → Prop)
-    (hc1 : c (h1 .m) (h1 .s)) (hp2 : p (h2 .r) (h2 .d)) :
-    c (h3 .m) (h3 .s) ∧ p (h3 .r) (h3 .d) := ⟨hc1, hp2⟩
-
 theorem lost_call (D : Two → Set Hist) (hD : WindowLocal win2 D) (hG : Clears Division.G D) :
     (∀ j, h3 ∈ D j) ∧ h3 ∉ W :=
   ⟨fun j => Set.mem_iInter.1 (hull_subset_of_clears win2 hD hG h3_mem_hull) j, h3_not_W⟩
@@ -191,12 +187,6 @@ theorem lost_call_no_division_Γ3 :
   rw [division]
   intro h
   exact h3_not_W (h ⟨by simp [Γ3], h3_mem_hull⟩)
-
-theorem lost_call_no_division_univ :
-    ¬ ∃ D : Two → Set Hist, WindowLocal win2 D ∧ Clears Division.G D ∧ Sound Set.univ W D := by
-  rw [division]
-  intro h
-  exact h3_not_W (h ⟨Set.mem_univ _, h3_mem_hull⟩)
 
 /-! ## Remedies -/
 
@@ -300,7 +290,7 @@ theorem remedy_one_event :
 
 For the chain windows `(1,1,0,0)` lies in the hull of `W` and not in `W`, and for the one-event windows `(1,1,0)` lies
 in the hull of `WA` and not in `WA`.  The chain duties are breached without loss of service by a spurious command: mark
-not reached, sent and received, not delivered (`spurious_command`; `oneEvent_spurious` for one event). -/
+not reached, sent and received, not delivered (`spurious_command`). -/
 
 theorem chain_hull_witness : mk true true false false ∈ H win3 (Set.univ ∩ W) := by
   intro j; cases j
@@ -319,10 +309,6 @@ theorem no_exact_chain :
   rw [exact_division]
   intro h
   exact absurd (h ⟨trivial, chain_hull_witness⟩) (by simp [W])
-
-theorem chain_breach_without_loss (D : Three → Set Hist) (hD : WindowLocal win3 D)
-    (hS : Sound Set.univ W D) : ∃ y ∈ (Set.univ : Set Hist) ∩ W, ∃ j, y ∉ D j :=
-  breach_without_loss win3 (Set.mem_univ _) chain_hull_witness (by simp [W]) D hD hS
 
 theorem spurious_command :
     mk false true true false ∈ W ∧ mk false true true false ∉ chain .pump := by
@@ -343,29 +329,10 @@ theorem no_exact_oneEvent :
   intro h
   exact absurd (h ⟨trivial, oneEvent_hull_witness⟩) (by simp [WA, mkA])
 
-theorem oneEvent_breach_without_loss (D : Two → Set HistA) (hD : WindowLocal winA D)
-    (hS : Sound Set.univ WA D) : ∃ y ∈ (Set.univ : Set HistA) ∩ WA, ∃ j, y ∉ D j :=
-  breach_without_loss winA (Set.mem_univ _) oneEvent_hull_witness (by simp [WA, mkA]) D hD hS
-
-theorem oneEvent_spurious :
-    mkA false true false ∈ WA ∧ mkA false true false ∉ dutyA .pump := by
-  simp [WA, dutyA, mkA]
-
 /-! ## Violation without location -/
-
-theorem violation_of_failure (E : Set Hist) (hE : E ⊆ {x | x .m = true ∧ x .d = false}) :
-    E ∩ (⋂ j, chain j) = ∅ := by
-  ext x
-  simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
-  intro hx hD
-  have := sound_chain ⟨Set.mem_univ x, hD⟩ (hE hx).1
-  rw [(hE hx).2] at this; exact Bool.false_ne_true this
 
 /-- Receipt unknown: the evidence with receipt withdrawn. -/
 def Eunk : Set Hist := {mk true true true false, mk true true false false}
-
-theorem Eunk_failure : Eunk ⊆ {x | x .m = true ∧ x .d = false} := by
-  rintro x (rfl | rfl) <;> simp
 
 theorem located_channel_pump : LocatedTo Eunk chain {.channel, .pump} := by
   rintro v (rfl | rfl)
@@ -381,12 +348,6 @@ theorem not_located_singleton (j : Three) : ¬ LocatedTo Eunk chain {j} := by
     rw [Set.mem_singleton_iff] at hk; subst hk; simp [chain, imp] at hn
   · obtain ⟨k, hk, hn⟩ := h (mk true true false false) (Or.inr rfl)
     rw [Set.mem_singleton_iff] at hk; subst hk; simp [chain, imp] at hn
-
-theorem no_channel_unlocated :
-    mk true true false false ∈ Eunk ∧ (∀ j, mk true true false false ∈ dutyB j) ∧
-      mk true true false false ∉ W := by
-  refine ⟨Or.inr rfl, ?_, by simp [W]⟩
-  intro j; cases j <;> simp [dutyB, imp]
 
 /-! ## Verdicts of a conditional duty "if `a` then `c`" on evidence `E` -/
 
@@ -422,12 +383,6 @@ end Verdicts
 def called (x : Hist) : Prop := x .r = true
 def delivered (x : Hist) : Prop := x .d = true
 
-theorem lost_command (E : Set Hist) (hE : ∀ x ∈ E, x .r = false) :
-    NeverArose E called ∧ Met E called delivered := by
-  have h : NeverArose E called := fun x hx hc => by
-    simp only [called, hE x hx] at hc; exact Bool.false_ne_true hc
-  exact ⟨h, met_of_neverArose _ h⟩
-
 theorem withdrawn_receipt :
     Undetermined Eunk called delivered ∧
       ∀ x ∈ Eunk, NeverArose {x} called ∨ Breached {x} called delivered := by
@@ -449,8 +404,8 @@ theorem standby (f f' : Bool → Bool) (h0 : f false = false) (h0' : f' false = 
       Met {night f a b false} called delivered ∧ Met {night f' a b false} called delivered ∧
       (¬ Met {night f a b true} called delivered ∨ ¬ Met {night f' a b true} called delivered) := by
   refine ⟨by simp [night, h0, h0'], ?_, ?_, ?_⟩
-  · exact (lost_command _ (by intro x hx; rw [Set.mem_singleton_iff] at hx; subst hx; rfl)).2
-  · exact (lost_command _ (by intro x hx; rw [Set.mem_singleton_iff] at hx; subst hx; rfl)).2
+  · exact met_of_neverArose _ (by rintro _ rfl; simp [called, night])
+  · exact met_of_neverArose _ (by rintro _ rfl; simp [called, night])
   · have key : f true = false ∨ f' true = «false» := by
       cases hf : f true <;> cases hf' : f' true <;> simp_all
     rcases key with hk | hk
@@ -468,22 +423,14 @@ end Cascade.DutyAssignment.Services.Division
 #print axioms Cascade.DutyAssignment.Services.Division.exact_division
 #print axioms Cascade.DutyAssignment.Services.Division.hullClosed_iff
 #print axioms Cascade.DutyAssignment.Services.Division.breach_without_loss
-#print axioms Cascade.DutyAssignment.Services.Division.lost_call_tests
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call_no_division_Γ3
-#print axioms Cascade.DutyAssignment.Services.Division.lost_call_no_division_univ
 #print axioms Cascade.DutyAssignment.Services.Division.remedy_one_event
 #print axioms Cascade.DutyAssignment.Services.Division.remedy_channel
 #print axioms Cascade.DutyAssignment.Services.Division.no_exact_chain
-#print axioms Cascade.DutyAssignment.Services.Division.chain_breach_without_loss
 #print axioms Cascade.DutyAssignment.Services.Division.spurious_command
 #print axioms Cascade.DutyAssignment.Services.Division.no_exact_oneEvent
-#print axioms Cascade.DutyAssignment.Services.Division.oneEvent_breach_without_loss
-#print axioms Cascade.DutyAssignment.Services.Division.oneEvent_spurious
-#print axioms Cascade.DutyAssignment.Services.Division.violation_of_failure
 #print axioms Cascade.DutyAssignment.Services.Division.located_channel_pump
 #print axioms Cascade.DutyAssignment.Services.Division.not_located_singleton
-#print axioms Cascade.DutyAssignment.Services.Division.no_channel_unlocated
-#print axioms Cascade.DutyAssignment.Services.Division.lost_command
 #print axioms Cascade.DutyAssignment.Services.Division.withdrawn_receipt
 #print axioms Cascade.DutyAssignment.Services.Division.standby

@@ -4,7 +4,7 @@ import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 
 /-!
-# But-for contribution, capacity and designated duty
+# But-for contribution and capacity
 
 Fix coordinates `x : ∀ i, X i`, an admitted family `Γ`, and a whole criterion `C`.
 
@@ -19,15 +19,12 @@ Fix coordinates `x : ∀ i, X i`, an admitted family `Γ`, and a whole criterion
 * `JointButFor`, `MinimalCause`: a set `S` of members whose joint change, others held at their actual values, defeats
   `C`, minimal under inclusion.  In a model with roots only and every configuration admitted, `JointButFor` is the
   *modified* Halpern–Pearl clause (`Causation.HalpernPearl.modified_flat_iff_jointButFor`).
-* `Duty`: a supplied designation.
 
 But-for implies can-matter-at-the-value (`pivotal_imp_canMatter`), which implies equipped (`canMatter_imp_equipped`).
 
 `Examples.OverlappingDisjuncts` is a redundant pair, two members that each interrupt one route.  When both interrupt,
-the criterion holds and neither member is a but-for contributor (`neither_pivotal`); both are equipped
-(`both_equipped`), both can matter at their actual value (`both_canMatter`), and the pair is a minimal joint but-for
-cause (`pair_minimal`).  Two different duty designations are compatible with the same family and criterion
-(`duty_free`).
+the criterion holds and neither member is a but-for contributor (`neither_pivotal`); both can matter at their actual
+value (`both_canMatter`), and the pair is a minimal joint but-for cause (`pair_minimal`).
 -/
 
 set_option autoImplicit false
@@ -74,10 +71,6 @@ def JointButFor (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop :
 def MinimalCause (Γ C : Set (∀ i, X i)) (S : Set ι) (x : ∀ i, X i) : Prop :=
   JointButFor Γ C S x ∧ ∀ S', S' ⊂ S → ¬ JointButFor Γ C S' x
 
-/-- A supplied duty: which member is designated responsible for the criterion. -/
-structure Duty (ι : Type) where
-  holder : ι
-
 namespace Examples.OverlappingDisjuncts
 
 /-- Two interrupting members of one route (`false` = interrupts). -/
@@ -91,26 +84,6 @@ def C : Set Cfg := {x | x 0 = false ∨ x 1 = false}
 def both : Cfg := fun _ => false
 
 theorem both_holds : both ∈ C := Or.inl rfl
-
-theorem neither_pivotal (i : Fin 2) : ¬ Pivotal Γ C i both := by
-  rintro ⟨-, -, x', -, hx', hn⟩
-  apply hn
-  fin_cases i
-  · exact Or.inr ((hx' 1 (by decide)).symm)
-  · exact Or.inl ((hx' 0 (by decide)).symm)
-
-theorem both_equipped (i : Fin 2) : Equipped Γ C i := by
-  fin_cases i
-  · refine ⟨![false, true], trivial, Or.inl rfl, ![true, true], trivial, ?_, ?_⟩
-    · intro j hj; fin_cases j
-      · exact absurd rfl hj
-      · rfl
-    · simp [C]
-  · refine ⟨![true, false], trivial, Or.inr rfl, ![true, true], trivial, ?_, ?_⟩
-    · intro j hj; fin_cases j
-      · rfl
-      · exact absurd rfl hj
-    · simp [C]
 
 theorem both_canMatter (i : Fin 2) : CanMatterAt Γ C i both := by
   refine ⟨trivial, both_holds, ?_⟩
@@ -135,9 +108,8 @@ theorem pair_minimal : MinimalCause Γ C {0, 1} both := by
     · exact Or.inl ((hx' 0 hiS).symm)
     · exact Or.inr ((hx' 1 hiS).symm)
 
-theorem duty_free : (⟨0⟩ : Duty (Fin 2)) ≠ ⟨1⟩ ∧ Equipped Γ C (⟨0⟩ : Duty (Fin 2)).holder ∧
-    Equipped Γ C (⟨1⟩ : Duty (Fin 2)).holder :=
-  ⟨by simp, both_equipped 0, both_equipped 1⟩
+theorem neither_pivotal (i : Fin 2) : ¬ Pivotal Γ C i both :=
+  pair_minimal.2 {i} (by fin_cases i <;> simp [Set.ssubset_def, Set.subset_def])
 
 end Examples.OverlappingDisjuncts
 

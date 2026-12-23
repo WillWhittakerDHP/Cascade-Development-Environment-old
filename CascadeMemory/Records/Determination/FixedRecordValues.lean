@@ -9,8 +9,11 @@ At one value of the records, they fix `P(Q)` iff they determine it on the suppor
 (`fixed_records_determine_iff`); if some law with those records is positive everywhere, this is the coefficient
 condition of `recordsDetermine_iff` (`fixed_records_determine_iff_of_pos`).  For normalized laws only the empty set
 drops out of the coefficient condition (`recordsDetermine_normalized_iff`).  The signed weights invisible to the records
-are spanned by parity measures (`records_eq_zero_iff_mem_span_parity`).  The single numbers `P(all of T work)` for
-listed `T` fix `P(Q)` iff every `T` with nonzero coefficient is listed (`joint_work_probabilities_determine_iff`).
+are spanned by parity measures (`records_eq_zero_iff_mem_span_parity`).  Two weights have the same records on every set
+that misses one part iff they differ by a multiple of the parity measure on all the parts (`sameRecords_erase_iff`);
+adding `t` times the parity measure on `T` adds `t * coeff Q T` to `P(Q)` (`P_add_smul_parity`).  The single numbers
+`P(all of T work)` for listed `T` fix `P(Q)` iff every `T` with nonzero coefficient is listed
+(`joint_work_probabilities_determine_iff`).
 -/
 
 set_option autoImplicit false
@@ -111,6 +114,21 @@ theorem records_eq_zero_iff_mem_span_parity (R : κ → Finset ι) (d : (ι → 
     intro j
     have := (recordMap_eq_iff R d 0).1 ((LinearMap.mem_ker.1 (hle h)).trans (map_zero _).symm) j
     rw [this]; funext v; simp [record]
+
+theorem sameRecords_erase_iff (μ ν : (ι → Bool) → ℚ) :
+    SameRecords (fun i : ι => univ.erase i) ν μ ↔ ∃ t : ℚ, ν = μ + t • parity univ := by
+  have hT : {T : Finset ι | ∀ i, ¬ T ⊆ univ.erase i} = {univ} := by
+    ext T
+    simp only [Set.mem_setOf_eq, Set.mem_singleton_iff, subset_erase, subset_univ, true_and, not_not,
+      eq_univ_iff_forall]
+  have h := records_eq_zero_iff_mem_span_parity (fun i : ι => univ.erase i) (ν - μ)
+  rw [hT, Set.image_singleton, Submodule.mem_span_singleton] at h
+  simp only [record, map_sub, sub_eq_zero] at h
+  exact h.trans (exists_congr fun t => by rw [eq_comm, sub_eq_iff_eq_add'])
+
+theorem P_add_smul_parity (μ : (ι → Bool) → ℚ) (t : ℚ) (T : Finset ι) (Q : (ι → Bool) → Bool) :
+    P (μ + t • parity T) Q = P μ Q + t * coeff Q T := by
+  rw [← P_parity, P_eq_dotProduct, P_eq_dotProduct, P_eq_dotProduct, add_dotProduct, smul_dotProduct, smul_eq_mul]
 
 theorem joint_work_probabilities_determine_iff (L : Finset (Finset ι)) (Q : (ι → Bool) → Bool) :
     (∀ μ ν : (ι → Bool) → ℚ, (∀ ω, 0 ≤ μ ω) → (∀ ω, 0 ≤ ν ω) →

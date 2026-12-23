@@ -54,12 +54,7 @@ theorem exactly_full_not_both_sound :
   rintro ⟨D, hL, hS, ⟨x, hx, hxa, hxb, hxd⟩, ⟨y, hy, hya, hyb, hyd⟩⟩
   obtain rfl := TwoPumps.pin_ex_11A x (hS hx) hxa hxb hxd
   obtain rfl := TwoPumps.pin_ex_11B y (hS hy) hya hyb hyd
-  have hz : TwoPumps.mk true true true true ∈ ⋂ j, D j := mem_iInter_of_agree TwoPumps.full hL fun j => by
-    cases j
-    · exact ⟨_, hx.2, by agree_tac⟩
-    · exact ⟨_, hy.2, by agree_tac⟩
-  have := hS ⟨by simp [TwoPumps.Γ], hz⟩
-  simp [TwoPumps.Exactly] at this
+  exact TwoPumps.atLeast_full_not_both ⟨D, hL, sound_mono TwoPumps.exactly_subset_atLeast hS, hx.2, hy.2⟩
 
 theorem exactly_asym_compliant_eq (D : TwoPumps.Pump → Set TwoPumps.Hist)
     (hD : Adequate TwoPumps.asym TwoPumps.Γ TwoPumps.Exactly TwoPumps.circ TwoPumps.Owed D) :

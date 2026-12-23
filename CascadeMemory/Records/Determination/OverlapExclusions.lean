@@ -41,9 +41,9 @@ theorem Q0_determinedOn_iff (G : Set (Fin 4 → Bool)) :
   · rintro ⟨a, d, hG⟩
     -- the product `[A][D]` splits into a function of `A` and a function of `D` off the excluded pair
     let b : Bool → ℚ := fun x => if x then 1 else 0
-    refine recordsDetermineOn_of_decomp G R2 Q0
+    refine (recordsDetermineOn_iff G R2 Q0).2 ⟨
       ![fun ω => b (ω 0) * b (ω 1) - b (ω 1) * b (ω 2) * (b (ω 0) * b (!d) - b (!a) * b (!d)),
-        fun ω => b (ω 2) * b (ω 3) - b (ω 1) * b (ω 2) * (b (ω 3) * b (!a))] ?_ ?_
+        fun ω => b (ω 2) * b (ω 3) - b (ω 1) * b (ω 2) * (b (ω 3) * b (!a))], ?_, ?_⟩
     · intro j ω ω' h
       fin_cases j
       · have := h 0 (by decide); have := h 1 (by decide); have := h 2 (by decide); simp_all
@@ -95,13 +95,9 @@ end Improvement
 
 theorem crossover_gain_not_determined {κ : Type*} (R : κ → Finset (Fin 4)) (hR : ∀ j, R j ≠ univ) :
     ¬ RecordsDetermineOn Set.univ R fun ω => Q1 ω && !Q0 ω := by
-  rw [recordsDetermine_iff]
-  intro h
-  have hc : coeff (fun ω => Q1 ω && !Q0 ω) univ = 1 := by
-    rw [← P_parity, P_improvement _ (by unfold Q0 Q1; decide), P_parity, P_parity, coeff_Q0_univ,
-      coeff_of_repr Q1 _ _ Q1_repr, if_neg (by decide)]
-    norm_num
-  obtain ⟨j, hj⟩ := h univ (by rw [hc]; norm_num)
-  exact hR j (univ_subset_iff.1 hj)
+  refine not_determined_of_coeff_univ ?_ R hR
+  rw [← P_parity, P_improvement _ (by unfold Q0 Q1; decide), P_parity, P_parity, coeff_Q0_univ,
+    coeff_of_repr Q1 _ _ Q1_repr, if_neg (by decide)]
+  norm_num
 
 end Cascade.Records.Determination

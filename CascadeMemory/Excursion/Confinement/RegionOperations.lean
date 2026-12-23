@@ -18,9 +18,6 @@ import Mathlib.Data.Fintype.Prod
   the same condition for excursions that end in another context (`fixed_context_iff_split`).  Neither part implies the
   other (`Examples.split_independent`).  The steps between bearers that a context allows, with the context reached left
   out, do not determine which changes of bearer are reachable (`Examples.image_not_determining`).
-* Already for two bearers and `n + 2` contexts, no criterion that ignores the steps from the last context, or reads
-  only the steps from what is reached from context `0` in at most `n` steps, decides the condition for context `0`
-  (`Examples.LateExit.no_criterion_off_last`, `Examples.LateExit.no_radius_criterion_fin`).
 * On a finite type, reach, `ExcClosed` and the condition for a fixed context are decidable (`decidableReach`,
   `decidableExcClosed`, `decidableFixedContext`).
 -/
@@ -248,68 +245,6 @@ theorem image_not_determining :
   rintro ⟨c, h⟩
   have := NoExit.mem (U := {(false, true)}) (by rintro _ _ rfl (⟨-, rfl⟩ | ⟨h, -⟩); exacts [rfl, by simp at h]) rfl h
   simp at this
-
-/-! ### Finitely many contexts -/
-
-namespace LateExit
-
-/-- Contexts `0, …, n + 1` are passed one after the other with the bearer unchanged; in the last one the bearer may
-change if `e` allows. -/
-def SFin (n : ℕ) (e : Prop) (p q : Bool × Fin (n + 2)) : Prop :=
-  (q.1 = p.1 ∧ q.2.val = p.2.val + 1) ∨ (e ∧ p.2 = Fin.last (n + 1) ∧ q.2 = Fin.last (n + 1))
-
-theorem sFin_congr {n : ℕ} {e e' : Prop} {p : Bool × Fin (n + 2)} (h : p.2 ≠ Fin.last (n + 1))
-    (q : Bool × Fin (n + 2)) : SFin n e p q ↔ SFin n e' p q := by
-  simp [SFin, h]
-
-theorem sFin_fixed (n : ℕ) :
-    ∀ x y, Reachable (SFin n False) 0 x y ↔ ReflTransGen (InContext (SFin n False) 0) x y := by
-  refine fun x y => ⟨fun ⟨c', h⟩ => ?_, fun r => ⟨0, r.lift (fun x => (x, 0)) fun _ _ h => h⟩⟩
-  obtain rfl : y = x := NoExit.mem (U := {q | q.1 = x})
-    (by rintro a b ha (h | h); exacts [h.1.trans ha, h.1.elim]) rfl h
-  exact .refl
-
-theorem sFin_not_fixed (n : ℕ) :
-    ¬ ∀ x y, Reachable (SFin n True) 0 x y ↔ ReflTransGen (InContext (SFin n True) 0) x y := by
-  intro h
-  have go : ∀ k (hk : k < n + 2), ReflTransGen (SFin n True) (false, 0) (false, ⟨k, hk⟩) := by
-    intro k
-    induction k with
-    | zero => exact fun _ => .refl
-    | succ k ih => exact fun hk => (ih (by omega)).tail (.inl ⟨rfl, rfl⟩)
-  have := (h false true).1 ⟨Fin.last (n + 1), (go (n + 1) (by omega)).tail (.inr ⟨trivial, rfl, rfl⟩)⟩
-  rcases this.cases_head with h | ⟨_, h | h, _⟩
-  · exact Bool.noConfusion h
-  · exact absurd h.2 (by simp)
-  · exact absurd (congrArg Fin.val h.2.1) (by simp)
-
-theorem no_criterion_off_last (n : ℕ) (K : (Bool × Fin (n + 2) → Bool × Fin (n + 2) → Prop) → Prop)
-    (hK : ∀ T T' : Bool × Fin (n + 2) → Bool × Fin (n + 2) → Prop,
-      (∀ p q, p.2 ≠ Fin.last (n + 1) → (T p q ↔ T' p q)) → (K T ↔ K T')) :
-    ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := fun h =>
-  sFin_not_fixed n ((h _).1 ((hK _ _ fun _ q hp => sFin_congr hp q).1 ((h _).2 (sFin_fixed n))))
-
-theorem no_radius_criterion_fin (n : ℕ) (K : (Bool × Fin (n + 2) → Bool × Fin (n + 2) → Prop) → Prop)
-    (hK : ∀ T T' : Bool × Fin (n + 2) → Bool × Fin (n + 2) → Prop,
-      (∀ x k p, k ≤ n → Steps T k (x, 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
-    ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := by
-  intro h
-  have ctx : ∀ {k p q}, Steps (SFin n False) k p q → q.2.val = p.2.val + k := by
-    intro k p q hp
-    induction hp with
-    | nil => rfl
-    | cons hs _ ih =>
-      rcases hs with hs | hs
-      · rw [ih, hs.2]; omega
-      · exact hs.1.elim
-  refine sFin_not_fixed n ((h _).1 ((hK (SFin n False) (SFin n True) fun x k p hk hp q =>
-    sFin_congr (fun hl => ?_) q).1 ((h _).2 (sFin_fixed n))))
-  have := ctx hp
-  rw [hl, Fin.val_last] at this
-  simp at this
-  omega
-
-end LateExit
 
 end Examples
 

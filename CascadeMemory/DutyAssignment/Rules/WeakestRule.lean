@@ -18,14 +18,14 @@ G`: no success in `L` shares its `p`-value with a failure in `L`.
 * `accepted L G p`: the values no failure in `L` takes.
 * `accepted_sufficient`, `sufficient_iff_subset`: it is sufficient, and a rule is sufficient iff it is contained in it,
   so it is the weakest sufficient rule.
-* `not_mem_accepted`: a single failure in `L` excludes its value.
 * `acceptsAll_iff_descends`: it accepts every success in `L` iff `p` separates.
 * `passes_eq_iff_descends`, `passes_id`, `passes_indicator`: the passing histories are exactly `L ∩ G` iff `p`
   separates; `p := id` and `p := (· ∈ G)` always separate.
 * `pullback_mono_of_factor`, `pullback_mono_comp`: the weakest rule on finer facts accepts every history that the
   weakest rule on coarser facts accepts.
-* `exists_sound_clearing_iff_descends`: a rule that is sound (`L ∩ {p ∈ A} ⊆ G`) and clears the successes (`p '' (L ∩
-  G) ⊆ A`) exists iff `p` separates.
+* `exists_sound_clearing_iff_no_shared`: a rule that is sound (`L ∩ {p ∈ A} ⊆ G`) and clears a set `G₀` (`p '' G₀ ⊆
+  A`) exists iff no failure in `L` shares its `p`-value with a history of `G₀`.  For the successes, `G₀ = L ∩ G`, this
+  says that `p` separates (`exists_sound_clearing_iff_descends`).
 * `rule_judges_alike`, `isRule_iff`: a duty is a `p`-rule iff it judges histories with the same `p`-value alike.
 -/
 
@@ -43,9 +43,6 @@ def accepted (L G : Set H) (p : H → V) : Set V := {v | ∀ h ∈ L, p h = v �
 /-- The histories of `L` that pass the weakest sufficient `p`-rule. -/
 def passes (L G : Set H) (p : H → V) : Set H := {h | h ∈ L ∧ p h ∈ accepted L G p}
 
-theorem mem_accepted {L G : Set H} {p : H → V} {v : V} :
-    v ∈ accepted L G p ↔ ∀ h ∈ L, p h = v → h ∈ G := Iff.rfl
-
 theorem accepted_sufficient (L G : Set H) (p : H → V) :
     ∀ h ∈ L, p h ∈ accepted L G p → h ∈ G :=
   fun h hL hA => hA h hL rfl
@@ -54,10 +51,6 @@ theorem sufficient_iff_subset (L G : Set H) (p : H → V) (A : Set V) :
     (∀ h ∈ L, p h ∈ A → h ∈ G) ↔ A ⊆ accepted L G p :=
   ⟨fun hA v hv h hL hpv => hA h hL (hpv ▸ hv),
     fun hA h hL hpA => accepted_sufficient L G p h hL (hA hpA)⟩
-
-theorem not_mem_accepted {L G : Set H} {p : H → V} {h : H} (hL : h ∈ L) (hG : h ∉ G) :
-    p h ∉ accepted L G p :=
-  fun hA => hG (hA h hL rfl)
 
 theorem acceptsAll_iff_descends (L G : Set H) (p : H → V) :
     (∀ h ∈ L ∩ G, p h ∈ accepted L G p) ↔ Descends L p G := by
@@ -102,32 +95,16 @@ theorem passes_mono_comp (L G : Set H) (q : H → W) (f : W → V) :
     passes L G (f ∘ q) ⊆ passes L G q :=
   fun _ ⟨hL, hA⟩ => ⟨hL, pullback_mono_comp L G q f hA⟩
 
-theorem exists_sound_clearing_iff (L G : Set H) (p : H → V) :
-    (∃ A : Set V, (∀ h ∈ L, p h ∈ A → h ∈ G) ∧ p '' (L ∩ G) ⊆ A) ↔
-      p '' (L ∩ G) ⊆ accepted L G p := by
-  constructor
-  · rintro ⟨A, hS, hC⟩
-    exact hC.trans ((sufficient_iff_subset L G p A).1 hS)
-  · intro h
-    exact ⟨accepted L G p, accepted_sufficient L G p, h⟩
+theorem exists_sound_clearing_iff_no_shared (L G G₀ : Set H) (p : H → V) :
+    (∃ A : Set V, (∀ h ∈ L, p h ∈ A → h ∈ G) ∧ p '' G₀ ⊆ A) ↔ ∀ h ∈ L, h ∉ G → ∀ g ∈ G₀, p h ≠ p g := by
+  refine ⟨fun ⟨A, hs, hc⟩ h hL hG g hg e => hG (hs h hL (e ▸ hc ⟨g, hg, rfl⟩)), fun h => ⟨p '' G₀, ?_, le_rfl⟩⟩
+  rintro x hL ⟨g, hg, e⟩
+  exact by_contra fun hG => h x hL hG g hg e.symm
 
 theorem exists_sound_clearing_iff_descends (L G : Set H) (p : H → V) :
     (∃ A : Set V, (∀ h ∈ L, p h ∈ A → h ∈ G) ∧ p '' (L ∩ G) ⊆ A) ↔ Descends L p G := by
-  rw [exists_sound_clearing_iff, ← acceptsAll_iff_descends]
-  constructor
-  · intro h g hg; exact h ⟨g, hg, rfl⟩
-  · rintro h _ ⟨g, hg, rfl⟩; exact h g hg
-
-theorem exists_sound_clearing_iff_no_shared (L G : Set H) (p : H → V) :
-    (∃ A : Set V, (∀ h ∈ L, p h ∈ A → h ∈ G) ∧ p '' (L ∩ G) ⊆ A) ↔
-      ∀ h ∈ L, h ∉ G → ∀ g ∈ L ∩ G, p h ≠ p g := by
-  rw [exists_sound_clearing_iff_descends, LawTransport.descends_iff_fibre]
-  constructor
-  · intro hs h hL hG g ⟨hgL, hgG⟩ he
-    exact hG ((hs g hgL h hL he.symm).1 hgG)
-  · intro hn g hgL h hL he
-    exact ⟨fun hgG => by_contra fun hG => hn h hL hG g ⟨hgL, hgG⟩ he.symm,
-      fun hG => by_contra fun hgG => hn g hgL hgG h ⟨hL, hG⟩ he⟩
+  rw [LawTransport.descends_iff_preimage]
+  exact ⟨fun ⟨_, hs, hc⟩ x hx => hs x hx.1 (hc hx.2), fun h => ⟨_, fun _ hL hx => h ⟨hL, hx⟩, subset_rfl⟩⟩
 
 theorem rule_judges_alike {p : H → V} {h h' : H} (hp : p h = p h') (A : Set V) :
     h ∈ p ⁻¹' A ↔ h' ∈ p ⁻¹' A := by

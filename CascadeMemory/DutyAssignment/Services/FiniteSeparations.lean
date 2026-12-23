@@ -20,12 +20,13 @@ A coordinate that the criterion does not read is never but-for (`not_pivotal_of_
   equivalent to it (`assignment_exact`).
 * `UnderCapacity`: the specified capacity is breached without a flood (`breach_without_loss`).  One history has
   different but-for verdicts in different families (`families_separate_pivotal`), and the record of a dry night leaves
-  the but-for question open (`record_leaves_pivotal_open`).  A criterion that reads only a separate flood coordinate
-  makes no other coordinate but-for (`flood_coordinate_never_pivotal`).
-* `Standby`: on an uncalled night every disposition meets "deliver when called" and readiness is open (`ready_open`); a
-  called drill determines it (`drill_settles`).
-* `Readings`: one figure read as requirement, claim or recommendation (`actual_readings`); an accepted deviation as an
-  amendment of the duty and as a restriction of the admitted family (`amendment_vs_admission`).
+  the but-for question open (`record_leaves_pivotal_open`).
+* `Standby`: the record of an uncalled night leaves readiness open (`ready_open`); a called drill determines it
+  (`drill_settles`).  A disposition meets "deliver when called" in every case iff it is ready
+  (`deliver_disposition_iff_ready`).
+* `Readings`: one figure read as a requirement on measured capacity (`requirement_field`) and as a claim about installed
+  capacity (`claim_field_exact`, `claim_open_tol`); an accepted deviation as an amendment of the duty
+  (`acceptance_records_miss`) and as a restriction of the admitted family (`acceptance_as_admission`).
 -/
 
 set_option autoImplicit false
@@ -94,12 +95,6 @@ def hObs : Cfg := ![true, true, false]
 theorem hClear_mem : hClear ∈ law := rfl
 theorem hObs_mem : hObs ∈ law := rfl
 
-theorem same_pump_record : hClear 0 = hObs 0 ∧ hClear 1 ≠ hObs 1 := ⟨rfl, by decide⟩
-
-theorem A_same_B_differs :
-    develop hClear = true ∧ develop hObs = true ∧ deliver hClear = true ∧ deliver hObs = «false» :=
-  ⟨rfl, rfl, rfl, rfl⟩
-
 theorem develop_local : Determines law develop pump :=
   fun _ _ _ _ h => h 0 rfl
 
@@ -110,19 +105,8 @@ theorem deliver_not_local : ¬ Determines law deliver pump := fun h =>
   absurd (h hClear hClear_mem hObs hObs_mem (fun i hi => by rw [Set.mem_singleton_iff.1 hi]; rfl))
     (by decide)
 
-theorem deliver_no_window_set : ¬ ∃ T : Set Bool, ∀ x ∈ law, (deliver x = true ↔ x 0 ∈ T) := by
-  rintro ⟨T, hT⟩
-  have h1 := (hT hClear hClear_mem).1 rfl
-  have h2 : deliver hObs = «true» := (hT hObs hObs_mem).2 h1
-  exact absurd h2 (by decide)
-
 theorem pump_local_agrees {V : Type} (D : Cfg → V) (hD : Determines law D pump) : D hObs = D hClear :=
   hD hObs hObs_mem hClear hClear_mem (fun i hi => by rw [Set.mem_singleton_iff.1 hi]; rfl)
-
-theorem obstructed_failure :
-    deliver hObs = false ∧ develop hObs = true ∧
-      ∀ D : Cfg → Bool, Determines law D pump → D hClear = true → D hObs = «true» :=
-  ⟨rfl, rfl, fun D hD h => (pump_local_agrees D hD).trans h⟩
 
 theorem no_sound_pump_local (D : Cfg → Bool) (hD : Determines law D pump)
     (hsound : ∀ x ∈ law, D x = true → deliver x = true) : D hClear = «false» := by
@@ -130,12 +114,6 @@ theorem no_sound_pump_local (D : Cfg → Bool) (hD : Determines law D pump)
   · rfl
   · have := hsound hObs hObs_mem ((pump_local_agrees D hD).trans h)
     exact absurd this (by decide)
-
-theorem assignment_sound : ∀ x ∈ law, develop x = true → clearLine x = true → deliver x = «true» := by
-  intro x hx h1 h2
-  have hx' : x 2 = (x 0 && !x 1) := hx
-  simp only [develop, clearLine, deliver] at h1 h2 ⊢
-  rw [hx', h1, h2]; rfl
 
 theorem assignment_exact : ∀ x ∈ law, deliver x = (develop x && clearLine x) := fun _ hx => hx
 
@@ -165,9 +143,6 @@ def ΓFloat : Set Cfg := {x | x ∈ Γ ∧ (x 2 = 1 ↔ x 0 ≠ 0)}
 
 /-- Specified-capacity duty `S`. -/
 def specCap : Set Cfg := {x | x 1 = 2}
-/-- Demand-relative requirement: rate at least demand. -/
-def meetsDemand : Set Cfg := {x | demand x ≤ (x 1).val}
-
 /-- Actual night: low demand, short rate, running (dry). -/
 def actual : Cfg := fun _ => 1
 /-- The same night with the pump off. -/
@@ -203,19 +178,8 @@ theorem families_separate_pivotal :
     actual ∈ Γ ∧ actual ∈ ΓFloat ∧ Pivotal Γ dry 2 actual ∧ ¬ Pivotal ΓFloat dry 2 actual :=
   ⟨actual_mem, actual_mem_float, running_pivotal, running_not_pivotal_float⟩
 
-theorem demand_law_irrelevant_to_pivotal : Pivotal ΓLow dry 2 actual ↔ Pivotal Γ dry 2 actual := by
-  apply pivotal_congr
-  intro x' ho
-  have h0 : x' 0 = 1 := (ho 0 (by decide)).symm
-  exact ⟨fun h => h.1, fun h => ⟨h, h0⟩⟩
-
 def wSpec : Cfg := fun i => if i = 0 then 2 else if i = 1 then 2 else 1
 def wShort : Cfg := fun i => if i = 0 then 2 else 1
-
-theorem rate_equipped_free : Equipped Γ dry 1 :=
-  ⟨wSpec, by show (_ ∨ _) ∧ (_ ∨ _); decide, by show demand wSpec ≤ pumped wSpec; decide, wShort,
-    by show (_ ∨ _) ∧ (_ ∨ _); decide, by intro j; revert j; decide,
-    by show ¬ demand wShort ≤ pumped wShort; decide⟩
 
 theorem rate_not_equipped_low : ¬ Equipped ΓLow dry 1 := by
   rintro ⟨x, ⟨⟨-, hr⟩, hq⟩, hC, x', ⟨⟨hc', -⟩, hq'⟩, hOnly, hn⟩
@@ -236,8 +200,6 @@ theorem short_rate_cannot_matter : ¬ CanMatterAt Γ dry 1 actual := by
   rcases hc' with h' | h' <;> by_cases hw2 : w 2 = 0 <;> simp [hw2, h'] at hC' hn' <;> omega
 
 def record : Set Cfg := restrict Γ (fun x => x ∈ dry ∧ x 1 = 1 ∧ x 2 = 1)
-def recordDry : Set Cfg := restrict Γ (fun x => x ∈ dry)
-
 theorem not_pivotal_noDemand : ¬ Pivotal Γ dry 2 noDemand := by
   rintro ⟨-, -, x', -, hOnly, hn⟩
   have h0 : x' 0 = 0 := (hOnly 0 (by decide)).symm
@@ -252,18 +214,6 @@ theorem record_leaves_pivotal_open : Field.Underdetermined record (fun x => Pivo
   ⟨actual, ⟨actual_mem, actual_dry, rfl, rfl⟩, noDemand,
     ⟨noDemand_mem, noDemand_dry, by decide, by decide⟩,
     fun h => not_pivotal_noDemand (cast h running_pivotal)⟩
-
-theorem dry_alone_leaves_pivotal_open : Field.Underdetermined recordDry (fun x => Pivotal Γ dry 2 x) :=
-  ⟨actual, ⟨actual_mem, actual_dry⟩, noDemand, ⟨noDemand_mem, noDemand_dry⟩,
-    fun h => not_pivotal_noDemand (cast h running_pivotal)⟩
-
-theorem demand_relative_vs_spec : actual ∈ meetsDemand ∧ actual ∉ specCap :=
-  ⟨by show demand actual ≤ (actual 1).val; decide, by show ¬ actual 1 = 2; decide⟩
-
-theorem flood_coordinate_never_pivotal {Y : Type} (Δ : Set (Fin 4 → Y)) (dryVal : Y) (x : Fin 4 → Y)
-    (i : Fin 4) (hi : i ≠ 3) : ¬ Pivotal Δ {y | y 3 = dryVal} i x :=
-  DutyAssignment.Contribution.not_pivotal_of_readsOnly (s := {3})
-    (fun a b h => by show a 3 = dryVal ↔ b 3 = dryVal; rw [h 3 rfl]) hi x
 
 end UnderCapacity
 
@@ -281,7 +231,6 @@ structure Hist where
 def run (f : Disp) (c : Bool) : Hist := ⟨c, f c⟩
 
 def deliverWhenCalled (h : Hist) : Bool := !h.called || h.delivered
-def idleUntilCalled (h : Hist) : Bool := h.called || !h.delivered
 /-- Readiness: the disposition delivers when called. -/
 def ready (f : Disp) : Bool := f true
 
@@ -291,25 +240,8 @@ def record : Set Disp := restrict Γ (fun f => (run f false).delivered = false)
 /-- Add a called drill with observed delivery `o`. -/
 def drill (o : Bool) : Set Disp := restrict record (fun f => (run f true).delivered = o)
 
-theorem deliver_vacuous (f : Disp) : deliverWhenCalled (run f false) = «true» := rfl
-
-theorem idle_actual (f : Disp) : idleUntilCalled (run f false) = !f «false» := rfl
-
-theorem dead_pump_complies :
-    deliverWhenCalled (run (fun _ => false) false) = true ∧ ready (fun _ => false) = «false» := ⟨rfl, rfl⟩
-
 theorem ready_open : Field.Underdetermined record ready :=
   ⟨id, ⟨trivial, rfl⟩, fun _ => false, ⟨trivial, rfl⟩, by decide⟩
-
-theorem idle_determined : Field.Determined record (fun f => idleUntilCalled (run f false)) «true» :=
-  ⟨⟨id, trivial, rfl⟩, fun f ⟨_, hf⟩ => by
-    show (false || !f false) = true
-    have : f false = «false» := hf
-    rw [this]; rfl⟩
-
-theorem deliver_determined_everywhere :
-    Field.Determined Γ (fun f => deliverWhenCalled (run f false)) «true» :=
-  ⟨⟨id, trivial⟩, fun f _ => deliver_vacuous f⟩
 
 theorem deliver_disposition_iff_ready (f : Disp) :
     (∀ c, deliverWhenCalled (run f c) = true) ↔ ready f = «true» := by
@@ -351,18 +283,11 @@ inductive Verdict | met | breached
 def asRequirement (h : Hist) : Option Readings.Verdict := some (if κ ≤ meas h then .met else .breached)
 /-- `κ` as a claim about the installed capacity. -/
 def asClaim (h : Hist) : Bool := decide (κ ≤ cap h)
-/-- `κ` as a recommendation: it yields no verdict in any history. -/
-def asRecommendation (_ : Hist) : Option Readings.Verdict := none
-
 def actual : Hist := (1, 1)
 
 theorem actual_exact : actual ∈ evidence exactLaw := ⟨rfl, rfl⟩
 theorem actual_tol : actual ∈ evidence tolLaw :=
   ⟨by show cap actual ≤ meas actual + 1 ∧ meas actual ≤ cap actual + 1; decide, rfl⟩
-
-theorem actual_readings :
-    asRequirement actual = some .breached ∧ asClaim actual = false ∧ asRecommendation actual = none ∧
-      asRequirement actual ≠ asRecommendation actual := ⟨rfl, rfl, rfl, by decide⟩
 
 theorem requirement_field (Γ : Set Hist) (hne : (evidence Γ).Nonempty) :
     Field (evidence Γ) asRequirement = {some .breached} :=
@@ -373,9 +298,6 @@ theorem claim_field_exact : Field (evidence exactLaw) asClaim = {false} :=
     have hl' : h.1 = h.2 := hl
     have hm' : h.2.val = 1 := hm
     simp [asClaim, cap, κ, hl', hm']⟩
-
-theorem recommendation_field (Γ : Set Hist) (hne : Γ.Nonempty) : Field Γ asRecommendation = {none} :=
-  Field.determined_iff.1 ⟨hne, fun _ _ => rfl⟩
 
 theorem claim_open_tol : Field.Underdetermined (evidence tolLaw) asClaim :=
   ⟨actual, actual_tol, (2, 1),
@@ -403,11 +325,6 @@ theorem acceptance_as_admission :
       restrict (restrict exactLaw fun h => dutyMet h = true) (fun h => meas h = 1) = ∅ :=
   criterion_as_admission exactLaw dutyMet (fun h => meas h = 1)
     (fun h _ hm => by simp [dutyMet, hm, κ]) ⟨actual, actual_exact⟩
-
-theorem amendment_vs_admission :
-    (evidence exactLaw).Nonempty ∧ (∃ h ∈ evidence exactLaw, dutyMet h = false ∧ amendedMet h = true) ∧
-      restrict (restrict exactLaw fun h => dutyMet h = true) (fun h => meas h = 1) = ∅ :=
-  ⟨⟨actual, actual_exact⟩, ⟨actual, actual_exact, rfl, rfl⟩, acceptance_as_admission.2.2⟩
 
 end Readings
 

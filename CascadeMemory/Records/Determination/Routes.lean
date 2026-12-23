@@ -300,11 +300,8 @@ def Q2 (ω : Fin 4 → Bool) : Bool := ω 0 && ω 1 || ω 2 && ω 3 || ω 1 && �
 theorem coeff_Q2_univ : coeff Q2 univ = 1 := by decide +kernel
 
 theorem Q2_not_determined {κ : Type*} (R : κ → Finset (Fin 4)) (hR : ∀ j, R j ≠ univ) :
-    ¬ RecordsDetermineOn Set.univ R Q2 := by
-  rw [recordsDetermine_iff]
-  intro h
-  obtain ⟨j, hj⟩ := h univ (by rw [coeff_Q2_univ]; norm_num)
-  exact hR j (univ_subset_iff.1 hj)
+    ¬ RecordsDetermineOn Set.univ R Q2 :=
+  not_determined_of_coeff_univ (by rw [coeff_Q2_univ]; norm_num) R hR
 
 end Four
 

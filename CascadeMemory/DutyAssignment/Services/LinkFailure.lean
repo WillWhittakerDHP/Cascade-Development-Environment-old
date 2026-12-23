@@ -24,7 +24,7 @@ theorem lost_call_readings :
     h3 ∉ W ∧ (∀ j, h3 ∈ dutyB j) ∧ h3 ∉ Set.range embA ∧ {h3} ∩ ΓLaw = ∅ ∧
       ∀ K, LocatedTo {h3} chain K ↔ .channel ∈ K := by
   have hl : h3 ∉ ΓLaw := by simp [h3, ΓLaw]
-  refine ⟨h3_not_W, no_channel_unlocated.2.1, ?_, Set.singleton_inter_eq_empty.2 hl, fun K => ?_⟩
+  refine ⟨h3_not_W, fun j => by cases j <;> simp [h3, dutyB, imp], ?_, Set.singleton_inter_eq_empty.2 hl, fun K => ?_⟩
   · rintro ⟨x, hx⟩
     exact hl (hx ▸ embA_mem_law x)
   · simp only [LocatedTo, Set.mem_singleton_iff, forall_eq]

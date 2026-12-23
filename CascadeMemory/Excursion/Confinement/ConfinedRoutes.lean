@@ -14,8 +14,10 @@ import Mathlib.Tactic.Tauto
   that contains `U` and that no step leaves (`noExit_image_least`).
 * For a bearer that moves together with a context, the changes of bearer reachable from context `c` are those made with
   the context fixed at `c` exactly if this holds for each excursion from context `c` (`fixed_context_iff`).
-* No criterion that reads only the steps from contexts below `n`, or only those from what is reached in fewer than `n`
-  steps, decides this (`Examples.LateExit.no_label_bound_criterion`, `Examples.LateExit.no_radius_criterion`).
+* Let `i 0, …, i (n + 1)` be distinct contexts.  Already for two bearers, no criterion that ignores the steps from the
+  single context `i (n + 1)`, and none that reads only the steps from what is reached from context `i 0` in at most `n`
+  steps, decides this for `i 0` (`Examples.LateExit.no_criterion_ignoring_context`,
+  `Examples.LateExit.no_criterion_within_radius`).
 -/
 
 namespace Cascade.Excursion.Confinement
@@ -146,54 +148,69 @@ theorem fixed_context_iff (S : X × C → X × C → Prop) (c : C) :
 
 namespace Examples.LateExit
 
-/-- Contexts `0, 1, 2, …` are passed one after the other with the bearer unchanged; only the step into
-context `n + 1` may change it, and only if `e` allows. -/
-def S (n : ℕ) (e : Prop) (p q : Bool × ℕ) : Prop :=
-  q.2 = p.2 + 1 ∧ (q.1 = p.1 ∨ (e ∧ p.2 = n))
+variable {C : Type} {n : ℕ}
 
-theorem same_steps {n : ℕ} {e e' : Prop} {p q : Bool × ℕ} (h : p.2 < n) : S n e p q ↔ S n e' p q := by
-  have : p.2 ≠ n := h.ne
-  simp [S, this]
+/-- The contexts `i 0, …, i (n + 1)` are passed one after the other with the bearer unchanged; in the last one the
+bearer may change if `e` allows. -/
+def Late (i : Fin (n + 2) → C) (e : Prop) (p q : Bool × C) : Prop :=
+  (q.1 = p.1 ∧ ∃ j k : Fin (n + 2), k.val = j.val + 1 ∧ p.2 = i j ∧ q.2 = i k) ∨
+    (e ∧ p.2 = i (Fin.last _) ∧ q.2 = i (Fin.last _))
 
-theorem inContext_false {n : ℕ} {e : Prop} (x y : Bool) : ¬ InContext (S n e) 0 x y :=
-  fun h => absurd h.1 (by simp)
+theorem late_congr {i : Fin (n + 2) → C} {e e' : Prop} {p : Bool × C} (h : p.2 ≠ i (Fin.last _)) (q : Bool × C) :
+    Late i e p q ↔ Late i e' p q := by
+  simp [Late, h]
 
-theorem fixed (n : ℕ) : ∀ x y, Reachable (S n False) 0 x y ↔ ReflTransGen (InContext (S n False) 0) x y := by
-  refine fun x y => ⟨fun ⟨c', h⟩ => ?_, fun r => ⟨0, r.lift (fun x => (x, 0)) fun _ _ h => h⟩⟩
-  obtain rfl : y = x := NoExit.mem (U := {q : Bool × ℕ | q.1 = x})
-    (fun _ _ ha h => (h.2.resolve_right fun h => h.1.elim).trans ha) rfl h
+theorem late_fixed (i : Fin (n + 2) → C) (c : C) :
+    ∀ x y, Reachable (Late i False) c x y ↔ ReflTransGen (InContext (Late i False) c) x y := by
+  refine fun x y => ⟨fun ⟨c', h⟩ => ?_, fun r => ⟨c, r.lift (fun x => (x, c)) fun _ _ h => h⟩⟩
+  obtain rfl : y = x := NoExit.mem (U := {q | q.1 = x})
+    (by rintro a b ha (h | h); exacts [h.1.trans ha, h.1.elim]) rfl h
   exact .refl
 
-theorem not_fixed (n : ℕ) :
-    ¬ ∀ x y, Reachable (S n True) 0 x y ↔ ReflTransGen (InContext (S n True) 0) x y := by
+theorem late_not_fixed {i : Fin (n + 2) → C} (hi : Function.Injective i) :
+    ¬ ∀ x y, Reachable (Late i True) (i 0) x y ↔ ReflTransGen (InContext (Late i True) (i 0)) x y := by
   intro h
-  have go : ∀ k, ReflTransGen (S n True) (false, 0) (false, k) := by
+  have go : ∀ k (hk : k < n + 2), ReflTransGen (Late i True) (false, i 0) (false, i ⟨k, hk⟩) := by
     intro k
     induction k with
-    | zero => exact .refl
-    | succ k ih => exact ih.tail ⟨rfl, .inl rfl⟩
-  have := (h false true).1 ⟨n + 1, (go n).tail ⟨rfl, .inr ⟨trivial, rfl⟩⟩⟩
-  rcases this.cases_head with h | ⟨_, h, _⟩
+    | zero => exact fun _ => .refl
+    | succ k ih => exact fun hk => (ih (by omega)).tail (.inl ⟨rfl, _, _, rfl, rfl, rfl⟩)
+  have := (h false true).1 ⟨i (Fin.last _), (go (n + 1) (by omega)).tail (.inr ⟨trivial, rfl, rfl⟩)⟩
+  rcases this.cases_head with h | ⟨_, ⟨-, j, k, h, h1, h2⟩ | h, _⟩
   · exact Bool.noConfusion h
-  · exact inContext_false _ _ h
+  · have := hi (h1.symm.trans h2); subst this; omega
+  · exact absurd (congrArg Fin.val (hi h.2.1)) (by simp)
 
-theorem no_label_bound_criterion (n : ℕ) (K : (Bool × ℕ → Bool × ℕ → Prop) → Prop)
-    (hK : ∀ T T' : Bool × ℕ → Bool × ℕ → Prop, (∀ p q, p.2 < n → (T p q ↔ T' p q)) → (K T ↔ K T')) :
-    ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := fun h =>
-  not_fixed n ((h _).1 ((hK _ _ fun _ _ hp => same_steps hp).1 ((h _).2 (fixed n))))
+theorem no_criterion_ignoring_context {i : Fin (n + 2) → C} (hi : Function.Injective i)
+    (K : (Bool × C → Bool × C → Prop) → Prop)
+    (hK : ∀ T T' : Bool × C → Bool × C → Prop, (∀ p q, p.2 ≠ i (Fin.last _) → (T p q ↔ T' p q)) → (K T ↔ K T')) :
+    ¬ ∀ T, K T ↔ ∀ x y, Reachable T (i 0) x y ↔ ReflTransGen (InContext T (i 0)) x y := fun h =>
+  late_not_fixed hi ((h _).1 ((hK _ _ fun _ q hp => late_congr hp q).1 ((h _).2 (late_fixed i _))))
 
-theorem no_radius_criterion (n : ℕ) (K : (Bool × ℕ → Bool × ℕ → Prop) → Prop)
-    (hK : ∀ T T' : Bool × ℕ → Bool × ℕ → Prop,
-      (∀ x k p, k < n → Steps T k (x, 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
-    ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := by
+theorem no_criterion_within_radius {i : Fin (n + 2) → C} (hi : Function.Injective i)
+    (K : (Bool × C → Bool × C → Prop) → Prop)
+    (hK : ∀ T T' : Bool × C → Bool × C → Prop,
+      (∀ x k p, k ≤ n → Steps T k (x, i 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
+    ¬ ∀ T, K T ↔ ∀ x y, Reachable T (i 0) x y ↔ ReflTransGen (InContext T (i 0)) x y := by
   intro h
-  have ctx : ∀ {k p q}, Steps (S n False) k p q → q.2 = p.2 + k := by
+  have ctx : ∀ {k p q}, Steps (Late i False) k p q → ∀ j, p.2 = i j →
+      ∃ l : Fin (n + 2), l.val = j.val + k ∧ q.2 = i l := by
     intro k p q hp
     induction hp with
-    | nil => rfl
-    | cons hs _ ih => rw [ih, hs.1]; omega
-  exact not_fixed n ((h _).1 ((hK (S n False) (S n True) fun x k p hk hp q =>
-    same_steps (((ctx hp).trans (Nat.zero_add k)).trans_lt hk)).1 ((h _).2 (fixed n))))
+    | nil => exact fun j hj => ⟨j, rfl, hj⟩
+    | cons hs _ ih =>
+      rcases hs with ⟨-, j', l, hl, h1, h2⟩ | hs
+      · intro j hj
+        obtain rfl := hi (hj.symm.trans h1)
+        obtain ⟨m, hm, e⟩ := ih l h2
+        exact ⟨m, by omega, e⟩
+      · exact hs.1.elim
+  refine late_not_fixed hi ((h _).1 ((hK (Late i False) (Late i True) fun x k p hk hp q =>
+    late_congr (fun hl => ?_) q).1 ((h _).2 (late_fixed i _))))
+  obtain ⟨l, hl', e⟩ := ctx hp 0 rfl
+  have := congrArg Fin.val (hi (hl.symm.trans e))
+  simp at this hl'
+  omega
 
 end Examples.LateExit
 

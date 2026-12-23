@@ -13,7 +13,7 @@ as `σ j x y` (`edgeSat`).  A walk with `n` excursions is certified by its `n` e
 
 * `pool_exact_of_jointUpTo`: if any `m` separately pooled edges lie in one member, pooling is exact
   at budget `m` (from `decides_of_certifiedLe_jointUpTo`).
-* `Excursion.Pooling.union_exact_one` follows from it with `jointUpTo_one` (an `example`), and
+* `Excursion.Pooling.union_exact_one` at `m = 1` follows from it with `jointUpTo_one` (an `example`), and
   `Excursion.Pooling.union_exact_le` by applying `decides_of_certifiedLe_jointUpTo` to the family of pools of at most
   `m` members (an `example`).
 * `pool_exact_of_directed`: if the family is nonempty and directed under the questions "contains these edges",
@@ -84,7 +84,7 @@ theorem pool_exact_of_jointUpTo (hj : JointUpTo Fm edgeSat m) (S T : V → Prop)
   ((decides_of_certifiedLe_jointUpTo (pool_sound (Ein := Ein) (m := m))
     (pool_certifiedLe (Ein := Ein) (m := m)) hj) (S, T, ℓ) trivial).symm
 
-/-- `union_exact_one` from the criterion: jointness up to one edge holds for every
+/-- `union_exact_one` at `m = 1` from the criterion: jointness up to one edge holds for every
 nonempty family. -/
 example {Ein : V → V → Prop} {Fm : Set (ℕ → V → V → Prop)} (hne : Fm.Nonempty)
     {S T : V → Prop} {ℓ : ℕ} :

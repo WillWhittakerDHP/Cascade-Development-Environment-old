@@ -1,18 +1,12 @@
 import CascadeMemory.DutyAssignment.Services.Division
-import CascadeMemory.DutyAssignment.Services.Selection
-
-open Cascade.DutyAssignment.Services.Selection (hull_mono)
 
 /-!
-# Division under other windows, intended histories and admitted histories
+# The lost call under other windows, intended histories and admitted histories
 
-* `division_mono_G`: a service that divides with the intended histories `G'` divides with every `G ⊆ G'`.
 * `lost_call_iff`: for the lost-call windows on the full cube, a sound clearing division exists iff
   `G` does not contain both a night with the mark reached and a night without delivery.
 * `pump_sees_send`: if the pump's window is `{s, r, d}`, a sound clearing division exists for `G = {1111, 0000}`, and
   its canonical pump duty is breached by the lost call `1100`.
-* `sound_of_subset`: when every admitted history has the service, every assignment is sound.  So the empty demand is
-  sound when only `G` is admitted (`admit_G_idle`); under the transmission law `s = r` it is not (`law_not_idle`).
 * `law_restricts_Eunk`, `law_blames_pump`: the evidence `Eunk`, with receipt unknown, meets the transmission law in
   `{1110}`, where the breach is located to the pump.
 * `embA`: histories with one event for sending and receipt correspond to the histories under the transmission law, and
@@ -24,21 +18,6 @@ set_option autoImplicit false
 namespace Cascade.DutyAssignment.Services.Division.WindowChoice
 
 open Form.Splits.LocalHull Division
-
-section General
-variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
-
-
-theorem division_mono_G (Γ W : Set (∀ i, X i)) {G G' : Set (∀ i, X i)} (h : G ⊆ G')
-    (hd : ∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Clears G' D ∧ Sound Γ W D) :
-    ∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Clears G D ∧ Sound Γ W D := by
-  rw [division] at hd ⊢
-  exact fun x hx => hd ⟨hx.1, hull_mono u h hx.2⟩
-
-theorem sound_of_subset {Γ W : Set (∀ i, X i)} (h : Γ ⊆ W) (D : J → Set (∀ i, X i)) : Sound Γ W D :=
-  Set.inter_subset_left.trans h
-
-end General
 
 /-! ## The lost call, for every `G` -/
 
@@ -95,21 +74,6 @@ theorem pump_sees_send :
     have es := hag .s (by simp [winS]); have er := hag .r (by simp [winS])
     rcases hg with rfl | rfl <;> simp_all [h3, Services.Division.h1, Services.Division.h2]
 
-/-! ## Admitting only `G`, and the transmission law -/
-
-/-- The empty demand: no part has any duty. -/
-def idle : Two → Set Hist := fun _ => Set.univ
-
-theorem admit_G_idle : WindowLocal win2 idle ∧ Clears Division.G idle ∧ Sound Division.G W idle := by
-  refine ⟨fun _ _ _ _ => Iff.rfl, fun _ _ => Set.mem_iInter.2 fun _ => trivial, ?_⟩
-  exact sound_of_subset G_sub_W _
-
-theorem law_not_idle : ¬ Sound ΓLaw W idle := by
-  intro h
-  have := h ⟨(show mk true false false false ∈ ΓLaw by simp [ΓLaw]),
-    Set.mem_iInter.2 fun _ => trivial⟩
-  simp [W] at this
-
 /-! ## The transmission law when receipt is unknown -/
 
 theorem law_restricts_Eunk : Eunk ∩ ΓLaw = {mk true true true false} := by
@@ -158,10 +122,7 @@ theorem embA_G : embA '' GA = Division.G := by
 
 end Cascade.DutyAssignment.Services.Division.WindowChoice
 
-#print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.division_mono_G
 #print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.lost_call_iff
 #print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.pump_sees_send
-#print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.admit_G_idle
-#print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.law_not_idle
 #print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.law_blames_pump
 #print axioms Cascade.DutyAssignment.Services.Division.WindowChoice.embA_G

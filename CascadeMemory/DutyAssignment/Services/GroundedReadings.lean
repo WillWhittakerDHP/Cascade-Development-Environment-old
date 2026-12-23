@@ -1,4 +1,5 @@
 import CascadeMemory.DutyAssignment.Services.WarrantedComparison
+import Mathlib.Tactic.FinCases
 import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 /-!

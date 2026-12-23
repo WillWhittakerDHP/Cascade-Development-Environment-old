@@ -3,10 +3,9 @@ import CascadeMemory.Records.PoolingCertificates.Certificates
 /-!
 # Order 1 in the exactly-one background
 
-In the four-bay exactly-one background every claim is order-1 locally refutable (`locallyRefutable_one`); so order-1
-agreement preserves naming the survivor by the mark plan (`mark_wins_order1`), where the menu bound gives order
-`2 * 2 + 1` for all families (`mark_menu_bound`).  Among arbitrary families order-1 agreement does not preserve it
-(`same1`, `F_wins`, `G_not_wins`).
+In the four-bay exactly-one background every claim is order-1 locally refutable (`locallyRefutable_one`), so by
+`invariant_certain_iff` order-1 agreement of subfamilies preserves its certainty.  Among arbitrary families order-1
+agreement does not preserve naming the survivor by the mark plan (`same1`, `F_wins`, `G_not_wins`).
 -/
 
 /-! ## The exactly-one background -/
@@ -26,16 +25,6 @@ theorem locallyRefutable_one (C : Case (Fin 4) Bool → Prop) :
   have : j' = j := by simpa [e, eq_comm] using h
   subst this
   exact hCy
-
-theorem mark_wins_order1 {F G : Family (Fin 4) Bool} (hF : F ≤ ExactlyOne)
-    (hG : G ≤ ExactlyOne) (h : Same 1 F G) :
-    Wins ev plan F ↔ Wins ev plan G :=
-  (invariant_certain_iff 1 ExactlyOne _).mpr (locallyRefutable_one _) F G hF hG h
-
-theorem mark_menu_bound {F G : Family (Fin 4) Bool} (h : Same (2 * 2 + 1) F G) :
-    Wins ev plan F ↔ Wins ev plan G :=
-  menu_wins_iff (B := fun _ => True) supp_supported supp_card (fun _ _ => trivial)
-    (fun _ _ => trivial) h plan_within
 
 end Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 

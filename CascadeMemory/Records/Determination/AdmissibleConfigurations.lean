@@ -7,8 +7,7 @@ The records on the `R j` determine `P(Q)` over nonnegative laws vanishing off `G
 `∑ j, f j` where each `f j` depends only on the coordinates in `R j` (`recordsDetermineOn_iff`).  Determination over
 signed weights vanishing off `G` is the same condition (`recordsDetermineOn_iff_signed`).  With `G` everything it is a
 global decomposition (`recordsDetermine_iff_decomp`), equivalent to the coefficient condition of `recordsDetermine_iff`
-(`covered_iff_decomp`).  `Q0 = AB ∨ CD` has no decomposition over `{A,B,C}`, `{B,C,D}` on all configurations
-(`Q0_not_decomposable_R2`), and has one once "all four work" is excluded (`Q0_decomposable_G4`).
+(`covered_iff_decomp`).
 -/
 
 namespace Cascade.Records.Determination
@@ -40,13 +39,22 @@ theorem recordsDetermineOn_iff [Fintype κ] (G : Set (ι → Bool)) (R : κ → 
     simp only [this]
   · rw [hg ω hω, ← map_sum, univ_sum_single]; rfl
 
-theorem recordsDetermineOn_iff_signed [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
-    (Q : (ι → Bool) → Bool) :
+theorem recordsDetermineOn_iff_signed (G : Set (ι → Bool)) (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn G R Q ↔
       ∀ μ ν : (ι → Bool) → ℚ, (∀ ω, ω ∉ G → μ ω = 0) → (∀ ω, ω ∉ G → ν ω = 0) →
-        SameRecords R μ ν → P μ Q = P ν Q :=
-  ⟨fun h _ _ hμ hν => let ⟨f, hf, hQ⟩ := (recordsDetermineOn_iff G R Q).1 h; P_eq_of_decomp G R Q f hf hQ hμ hν,
-    fun h μ ν _ _ => h μ ν⟩
+        SameRecords R μ ν → P μ Q = P ν Q := by
+  refine ⟨fun h μ ν hμ hν hr => ?_, fun h μ ν _ _ => h μ ν⟩
+  -- adding `|μ| + |ν|` to both makes them nonnegative
+  have key := h (μ + (|μ| + |ν|)) (ν + (|μ| + |ν|)) (fun ω => ?_) (fun ω => ?_) (fun ω hω => ?_) (fun ω hω => ?_)
+    fun j => ?_
+  · simpa only [P_eq_sum_mul, Pi.add_apply, add_mul, sum_add_distrib, add_left_inj] using key
+  · simp only [Pi.add_apply, Pi.abs_apply]; linarith [neg_abs_le (μ ω), abs_nonneg (ν ω)]
+  · simp only [Pi.add_apply, Pi.abs_apply]; linarith [neg_abs_le (ν ω), abs_nonneg (μ ω)]
+  · simp [hμ ω hω, hν ω hω]
+  · simp [hμ ω hω, hν ω hω]
+  · have := hr j
+    simp only [record, map_add] at this ⊢
+    rw [this]
 
 theorem recordsDetermine_iff_decomp [Fintype κ] (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn Set.univ R Q ↔
@@ -59,28 +67,6 @@ theorem covered_iff_decomp [Fintype κ] (R : κ → Finset ι) (Q : (ι → Bool
       ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧ ∀ ω, qv Q ω = ∑ j, f j ω := by
   rw [← recordsDetermine_iff, recordsDetermine_iff_decomp]
 
-theorem recordsDetermineOn_empty (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
-    RecordsDetermineOn (∅ : Set (ι → Bool)) R Q := by
-  intro μ ν _ _ hμ hν _
-  have h1 : μ = 0 := funext fun ω => hμ ω (Set.notMem_empty ω)
-  have h2 : ν = 0 := funext fun ω => hν ω (Set.notMem_empty ω)
-  rw [h1, h2]
-
 end Admissible
-
-section Four
-
-theorem Q0_not_decomposable_R2 :
-    ¬ ∃ f : Fin 2 → (Fin 4 → Bool) → ℚ, (∀ j, DependsOn (f j) (R2 j)) ∧
-      ∀ ω, qv Q0 ω = ∑ j, f j ω := by
-  rw [← recordsDetermine_iff_decomp]
-  exact Q0_not_determined_R2
-
-theorem Q0_decomposable_G4 :
-    ∃ f : Fin 2 → (Fin 4 → Bool) → ℚ, (∀ j, DependsOn (f j) (R2 j)) ∧
-      ∀ ω ∈ G4, qv Q0 ω = ∑ j, f j ω :=
-  (recordsDetermineOn_iff G4 R2 Q0).1 Q0_determinedOn_G4
-
-end Four
 
 end Cascade.Records.Determination

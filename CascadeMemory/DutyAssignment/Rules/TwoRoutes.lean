@@ -6,17 +6,14 @@ import CascadeMemory.DutyAssignment.Rules.TwoComponents
 Histories `Bool × Bool` (did route A deliver, did route B deliver); no existing duties (`L = univ`); the service
 succeeds when either route delivers: `10`, `01`, `11` succeed, `00` fails.
 
-* `not_separable`, `not_rect`: no separate local assignment is exact; `G` is not a rectangle.
-* `sufficient_rejects_success`: every jointly sufficient separate assignment rejects a success.
+* `not_separable`: no separate local assignment is exact, so every jointly sufficient one rejects a success
+  (`JointlySufficient.rejects_success`).
 * `suff_iff`: a separate assignment is sufficient iff it does not excuse both components at `false`.
-* `suff_A`, `suff_B`, `maximal_A`, `maximal_B`, `suff_le_A_or_B`, `A_B_incomparable`, `no_greatest_suff`: the two
-  maximal sufficient separate assignments are `({true}, univ)` and `(univ, {true})`; they are incomparable; every
-  sufficient assignment lies below one of them; there is no greatest one.
+* `suff_A`, `suff_B`, `suff_le_A_or_B`, `A_B_incomparable`, `no_greatest_suff`: `({true}, univ)` and `(univ, {true})`
+  are sufficient and incomparable; every sufficient assignment lies below one of them; there is no greatest one.
 * `accepted_fst`, `accepted_snd`: each component's weakest individually sufficient rule is `{true}`.
-* `not_fst_rule`, `not_snd_rule`: the service is not a predicate of either component's own bit.
-* `G_eq_condA`, `condA_not_fst_rule`: the conditional duty "A delivers if B did not" (judged on the pair) is exactly
-  `G`, so it is not a predicate of A's own bit.
-* `pair_passes`, `pair_accepted`: the pair duty (judged on the whole history) is exactly `G`.
+* `not_fst_rule`: the service is not a predicate of A's own bit.
+* `G_eq_condA`: the conditional duty "A delivers if B did not" (judged on the pair) is exactly `G`.
 -/
 
 set_option autoImplicit false
@@ -40,17 +37,6 @@ theorem not_separable : ¬ ∃ SA SB, JointlyExact Set.univ TwoRoutes.G Prod.fst
   have := hmix (false, true) (Or.inr rfl) (true, false) (Or.inl rfl)
   simp [TwoRoutes.G] at this
 
-theorem not_rect : ¬ ∃ s t : Set Bool, TwoRoutes.G = s ×ˢ t := by
-  rw [← product_separable_iff_rect]; exact not_separable
-
-theorem sufficient_rejects_success (SA SB : Set Bool) (hs : Suff SA SB) :
-    ∃ h ∈ TwoRoutes.G, ¬ (h.1 ∈ SA ∧ h.2 ∈ SB) := by
-  by_contra hc
-  apply not_separable
-  refine ⟨SA, SB, fun h _ => ⟨fun hG => ?_, fun hab => hs h trivial hab.1 hab.2⟩⟩
-  by_contra hn
-  exact hc ⟨h, hG, hn⟩
-
 theorem suff_iff (SA SB : Set Bool) : Suff SA SB ↔ ¬ (false ∈ SA ∧ false ∈ SB) := by
   constructor
   · rintro hs ⟨hA, hB⟩
@@ -68,28 +54,6 @@ theorem suff_A : Suff {true} Set.univ := by
 
 theorem suff_B : Suff Set.univ {true} := by
   rw [suff_iff]; rintro ⟨_, h⟩; simp at h
-
-theorem maximal_A (SA SB : Set Bool) (hs : Suff SA SB) (hA : {true} ⊆ SA)
-    (hB : Set.univ ⊆ SB) : SA = {true} ∧ SB = Set.univ := by
-  rw [suff_iff] at hs
-  have hBu : SB = Set.univ := Set.eq_univ_of_univ_subset hB
-  refine ⟨Set.ext fun x => ?_, hBu⟩
-  cases x
-  · simp only [Set.mem_singleton_iff, Bool.false_eq_true, iff_false]
-    exact fun hf => hs ⟨hf, hB trivial⟩
-  · simp only [Set.mem_singleton_iff, iff_true]
-    exact hA rfl
-
-theorem maximal_B (SA SB : Set Bool) (hs : Suff SA SB) (hA : Set.univ ⊆ SA)
-    (hB : {true} ⊆ SB) : SA = Set.univ ∧ SB = {true} := by
-  rw [suff_iff] at hs
-  have hAu : SA = Set.univ := Set.eq_univ_of_univ_subset hA
-  refine ⟨hAu, Set.ext fun y => ?_⟩
-  cases y
-  · simp only [Set.mem_singleton_iff, Bool.false_eq_true, iff_false]
-    exact fun hf => hs ⟨hA trivial, hf⟩
-  · simp only [Set.mem_singleton_iff, iff_true]
-    exact hB rfl
 
 theorem suff_le_A_or_B (SA SB : Set Bool) (hs : Suff SA SB) :
     (SA ⊆ {true} ∧ SB ⊆ Set.univ) ∨ (SA ⊆ Set.univ ∧ SB ⊆ {true}) := by
@@ -120,9 +84,6 @@ theorem no_greatest_suff :
   have h2 := (hgr _ _ suff_B).1
   exact (suff_iff SA SB).1 hs ⟨h2 trivial, h1 trivial⟩
 
-theorem A_rejects : ((false, true) : Hist) ∈ TwoRoutes.G ∧ ¬ (false ∈ ({true} : Set Bool)) :=
-  ⟨Or.inr rfl, by simp⟩
-
 theorem accepted_fst : accepted Set.univ TwoRoutes.G Prod.fst = {true} := by
   ext v
   cases v
@@ -152,26 +113,8 @@ theorem not_fst_rule : ¬ ∃ s : Set Bool, TwoRoutes.G = {h | h.1 ∈ s} := by
   have h2 : ((false, false) : Hist) ∈ TwoRoutes.G := by rw [hs]; exact h1
   simp [TwoRoutes.G] at h2
 
-theorem not_snd_rule : ¬ ∃ s : Set Bool, TwoRoutes.G = {h | h.2 ∈ s} := by
-  rintro ⟨s, hs⟩
-  have h1 : ((true, false) : Hist) ∈ TwoRoutes.G := Or.inl rfl
-  rw [hs] at h1
-  have h2 : ((false, false) : Hist) ∈ TwoRoutes.G := by rw [hs]; exact h1
-  simp [TwoRoutes.G] at h2
-
 theorem G_eq_condA : TwoRoutes.G = {h : Hist | h.2 = false → h.1 = true} := by
   ext ⟨x, y⟩
   cases x <;> cases y <;> simp [TwoRoutes.G]
-
-theorem condA_not_fst_rule :
-    ¬ ∃ s : Set Bool, {h : Hist | h.2 = false → h.1 = true} = {h | h.1 ∈ s} := by
-  rw [← G_eq_condA]; exact not_fst_rule
-
-theorem pair_accepted : accepted Set.univ TwoRoutes.G id = TwoRoutes.G := by
-  ext h
-  exact ⟨fun hh => hh h trivial rfl, fun hG h' _ hh => by subst hh; exact hG⟩
-
-theorem pair_passes : passes Set.univ TwoRoutes.G id = TwoRoutes.G := by
-  rw [passes_id, Set.univ_inter]
 
 end Cascade.DutyAssignment.TwoRoutes

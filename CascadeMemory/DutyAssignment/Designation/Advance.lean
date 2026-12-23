@@ -13,13 +13,11 @@ h))`.
   met) exists iff in each fibre of `info` some single route's duty contains every success of `L` in that fibre.
 * `exists_clearing_afterwards_iff`: choosing the carrier afterwards (`δ' : H → R`), with some route existing, a
   clearing choice exists iff every success in `L` has some carrier.
-* `clears_afterwards_of_advance`: a designation in advance that clears gives a clearing choice afterwards.
 
 `Examples.OrService` has histories `I × Bool × Bool`, routes `A` and `B`, and the service that some route delivers.
-Every designation is sufficient for it (`or_designation_sufficient`), and choosing afterwards always clears it
-(`or_afterwards_clears`).  In `Examples.AdvanceDesignationWitness` the information does not say which route delivers:
-every success has a carrier (`every_success_has_carrier`) and no designation in advance clears the service
-(`no_clearing_designation`).
+Choosing afterwards always clears it (`or_afterwards_clears`).  In `Examples.AdvanceDesignationWitness` the information
+does not say which route delivers: every success has a carrier (`every_success_has_carrier`) and no designation in
+advance clears the service (`no_clearing_designation`).
 -/
 
 set_option autoImplicit false
@@ -63,9 +61,6 @@ theorem exists_clearing_afterwards_iff [Nonempty R] (duty : R → Set H) (L G : 
       exact ⟨r, fun h _ he => by subst he; exact hr⟩
     · exact ⟨Classical.arbitrary R, fun h hh he => by subst he; exact absurd hh hi⟩
 
-theorem clears_afterwards_of_advance (info : H → I) (duty : R → Set H) (L G : Set H)
-    (δ : I → R) (hδ : Clears info duty L G δ) : Clears id duty L G (δ ∘ info) := hδ
-
 namespace Examples.OrService
 
 /-- The two routes. -/
@@ -84,13 +79,6 @@ def duty : Route → Set (Hist I)
 
 /-- The OR-service. -/
 def G : Set (Hist I) := {h | h.2.1 = true ∨ h.2.2 = true}
-
-theorem or_designation_sufficient (L : Set (Hist I)) (δ : I → Route) :
-    Sufficient Prod.fst duty L OrService.G δ := by
-  refine designation_sufficient _ _ _ _ (fun r h _ hd => ?_) δ
-  cases r
-  · exact Or.inl hd
-  · exact Or.inr hd
 
 theorem or_afterwards_clears (L : Set (Hist I)) :
     Clears id duty L OrService.G (fun h : Hist I => if h.2.1 = true then Route.A else Route.B) := by
@@ -113,11 +101,6 @@ theorem no_clearing_designation : ¬ ∃ δ : Unit → OrService.Route, Clears P
   have h10 := hδ ((), true, false) ⟨Or.inl ⟨rfl, rfl⟩, Or.inl rfl⟩
   have h01 := hδ ((), false, true) ⟨Or.inr ⟨rfl, rfl⟩, Or.inr rfl⟩
   cases hr : δ () <;> simp [hr, OrService.duty] at h10 h01
-
-theorem every_designation_faults (δ : Unit → OrService.Route) :
-    ∃ h ∈ L ∩ OrService.G, h ∉ OrService.duty (δ h.1) := by
-  by_contra hc
-  exact no_clearing_designation ⟨δ, fun h hh => by by_contra hn; exact hc ⟨h, hh, hn⟩⟩
 
 theorem every_success_has_carrier : ∀ h ∈ (OrService.G : Set (OrService.Hist Unit)), ∃ r, h ∈ OrService.duty r := by
   rintro ⟨i, a, b⟩ (h | h)

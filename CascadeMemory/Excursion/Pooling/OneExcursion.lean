@@ -9,17 +9,15 @@ route possibility (`Cascade.Excursion.Correlated.union_not_exact`), though it is
 member (`Cascade.Excursion.union_exact_of_top`).  Here excursion steps are counted (`CSteps`, `RouteC`).
 
 * `union_exact_one`: for one inside step relation `Ein` and a nonempty family `Fm` of excursion
-  relations, a route from `S` to `T` of length at most `ℓ` using at most one excursion exists
+  relations, and `m ≤ 1`, a route from `S` to `T` of length at most `ℓ` using at most `m` excursions exists
   through the union of the family's excursions iff one exists through some single member's
   excursions.  Nonemptiness is needed (`empty_family_boundary`).
 * `union_exact_le`: a route using at most `m` excursions exists through the pool iff
   one exists through the pool of some list of at most `m` members.
 * `Examples.Correlated.not_exact_of_two_le`: for every `m ≥ 2`, the family `{σ₁, σ₂}` of `Correlated` has a pooled route
-  with at most `m` excursions and no member has a route at all.  With at most one excursion there is no pooled route
-  either (`Examples.Correlated.no_pool_route_one`).
-* `shareMsg_single_use`, `shareSurvivors_iff_single`, `shareMsg_two_not_exact`: for the set-valued message
-  `Cascade.Assembly.shareMsg`, a use that consumes one witness is answered by one outside carrying that witness; a use
-  consuming two witnesses is not always.
+  with at most `m` excursions and no member has a route at all.
+* `shareMsg_two_not_exact`: with the set-valued message `Cascade.Assembly.shareMsg`, a use that consumes two witnesses
+  can be answered by the message and by no single outside.
 * `wsteps_iff_csteps` ties the counted walks to `Cascade.Excursion.WSteps (Summary Ein σ)`.
 -/
 
@@ -116,12 +114,12 @@ theorem single_of_pool {σ₀ : Nat → V → V → Prop} (h₀ : σ₀ ∈ Fm) 
     subst hn0
     exact ⟨σ, hσ, .exc hs (w.zero_any rfl)⟩
 
-theorem union_exact_one (hne : Fm.Nonempty) {S T : V → Prop} {ℓ : Nat} :
-    RouteC Ein (pool Fm) S T ℓ 1 ↔ ∃ σ ∈ Fm, RouteC Ein σ S T ℓ 1 := by
+theorem union_exact_one (hne : Fm.Nonempty) {S T : V → Prop} {ℓ m : Nat} (hm : m ≤ 1) :
+    RouteC Ein (pool Fm) S T ℓ m ↔ ∃ σ ∈ Fm, RouteC Ein σ S T ℓ m := by
   obtain ⟨σ₀, h₀⟩ := hne
   constructor
   · rintro ⟨a, c, k, n, ha, hc, h1, h2, hn, w⟩
-    obtain ⟨σ, hσ, w⟩ := single_of_pool h₀ w hn
+    obtain ⟨σ, hσ, w⟩ := single_of_pool h₀ w (hn.trans hm)
     exact ⟨σ, hσ, a, c, k, n, ha, hc, h1, h2, hn, w⟩
   · rintro ⟨σ, hσ, r⟩
     exact r.mono_exc (fun j x y h => ⟨σ, hσ, h⟩)
@@ -203,52 +201,10 @@ theorem empty_family_boundary :
   ⟨⟨0, 1, 1, 0, rfl, rfl, le_refl _, le_refl _, Nat.zero_le _, .inStep ⟨rfl, rfl⟩ (.nil 1)⟩,
     fun ⟨_, h, _⟩ => h⟩
 
-/-! ## The correlated family at one excursion -/
-
-namespace Examples.Correlated
-open Cascade.Excursion.Correlated
-
-theorem no_pool_route_one : ¬ RouteC Ein (pool Fm) (· = 0) (· = 5) 10 1 := fun r =>
-  no_member_route 1 ((union_exact_one ⟨σ₁, Or.inl rfl⟩).1 r)
-
-theorem one_excursion_example :
-    RouteC Ein (pool Fm) (· = 0) (· = 2) 2 1 ∧ RouteC Ein σ₁ (· = 0) (· = 2) 2 1 := by
-  have e01 : Ein 0 1 := Or.inl ⟨rfl, rfl⟩
-  have x12 : σ₁ 1 1 2 := ⟨rfl, rfl, rfl⟩
-  have h2 : CSteps Ein σ₁ 0 0 2 2 := .nil 2
-  have h1 : CSteps Ein σ₁ 1 1 1 2 := .exc x12 h2
-  have h0 : CSteps Ein σ₁ 1 2 0 2 := .inStep e01 h1
-  have r : RouteC Ein σ₁ (· = 0) (· = 2) 2 1 :=
-    ⟨0, 2, 2, 1, rfl, rfl, by omega, le_refl _, le_refl _, h0⟩
-  exact ⟨r.mono_exc (fun j x y h => ⟨σ₁, Or.inl rfl, h⟩), r⟩
-
-end Examples.Correlated
-
 /-! ## The set-valued message -/
 
 section Share
 open Cascade.Assembly
-variable {X Y W : Type} [DecidableEq W]
-
-theorem shareMsg_single_use (ys : List Y) (κ : Y → List W) (o : Y → Bool) (P : W → Prop) :
-    (∃ w ∈ shareMsg ys κ o, P w) ↔ ∃ y ∈ ys, o y = true ∧ ∃ w ∈ κ y, P w := by
-  simp only [mem_shareMsg]
-  constructor
-  · rintro ⟨w, ⟨y, hy, ho, hw⟩, hP⟩; exact ⟨y, hy, ho, w, hw, hP⟩
-  · rintro ⟨y, hy, ho, w, hw, hP⟩; exact ⟨w, ⟨y, hy, ho, hw⟩, hP⟩
-
-theorem shareSurvivors_iff_single (xs : List X) (ys : List Y) (ι : X → List W) (κ : Y → List W)
-    (i : X → Bool) (o : Y → Bool) (x : X) :
-    x ∈ shareSurvivors xs ys ι κ i o ↔
-      x ∈ xs ∧ i x = true ∧ ∃ y ∈ ys, o y = true ∧ ∃ w ∈ κ y, w ∈ ι x := by
-  have h := shareMsg_single_use ys κ o (fun w => w ∈ ι x)
-  simp only [shareSurvivors, List.mem_filter, Bool.and_eq_true, List.any_eq_true,
-    List.contains_iff_mem]
-  constructor
-  · rintro ⟨hx, hi, w, hw, hm⟩; exact ⟨hx, hi, h.1 ⟨w, hm, hw⟩⟩
-  · rintro ⟨hx, hi, hr⟩
-    obtain ⟨w, hm, hw⟩ := h.2 hr
-    exact ⟨hx, hi, w, hw, hm⟩
 
 theorem shareMsg_two_not_exact :
     (∃ w ∈ shareMsg [false, true] (fun y : Bool => [y]) (fun _ => true),

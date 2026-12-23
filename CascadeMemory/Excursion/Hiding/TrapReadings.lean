@@ -1,4 +1,4 @@
-import CascadeMemory.Excursion.Hiding.TrapHorizons
+import CascadeMemory.Excursion.Hiding.Counterexamples
 import Mathlib.Data.ENat.Basic
 
 /-!
@@ -28,7 +28,7 @@ set_option autoImplicit false
 
 namespace Cascade.Excursion.Hiding.TrapReadings
 
-open Interfaces.Examples.EvaporatingTrap Withdrawal.Ledgers.EntryLedger TrapHorizons
+open Interfaces.Examples.EvaporatingTrap Withdrawal.Ledgers.EntryLedger Counterexamples.TrapTime
 
 theorem horizon_classes (h : ℕ) :
     (∀ d e, (∀ w : List Unit, w.length ≤ h → passes (runOps evaporate d w) = passes (runOps evaporate e w)) ↔
@@ -36,10 +36,20 @@ theorem horizon_classes (h : ℕ) :
       (Set.range fun d (w : {w : List Unit // w.length ≤ h}) => passes (runOps evaporate d w.1)).ncard = h + 2 := by
   have key : ∀ d e, (∀ w : List Unit, w.length ≤ h →
       passes (runOps evaporate d w) = passes (runOps evaporate e w)) ↔ min d (h + 1) = min e (h + 1) := by
-    refine fun d e => Iff.trans ⟨fun H n hn => H _ (by simpa using hn), fun H w hw => ?_⟩
-      ((trap_horizon_iff h d e).trans (by omega))
-    rw [List.eq_replicate_of_mem (a := ()) (l := w) fun _ _ => rfl]
-    exact H _ hw
+    refine fun d e => ⟨fun H => ?_, fun H w hw => ?_⟩
+    · have agree n (hn : n ≤ h) := H (List.replicate n ()) (by simpa using hn)
+      simp only [run_evap, passes, decide_eq_decide] at agree
+      have := agree h le_rfl
+      by_cases hd : d ≤ h
+      · have := agree d hd
+        by_cases he : e ≤ h
+        · have := agree e he
+          omega
+        · omega
+      · omega
+    · rw [List.eq_replicate_of_mem (a := ()) (l := w) fun _ _ => rfl]
+      simp only [run_evap, passes, decide_eq_decide]
+      omega
   refine ⟨key, ?_⟩
   have hr : (Set.range fun d (w : {w : List Unit // w.length ≤ h}) => passes (runOps evaporate d w.1)) =
       (fun d (w : {w : List Unit // w.length ≤ h}) => passes (runOps evaporate d w.1)) '' Set.Iic (h + 1) :=

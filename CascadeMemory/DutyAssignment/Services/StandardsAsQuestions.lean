@@ -11,9 +11,7 @@ warranted iff there is a history and all meet it (`warranted_image_iff`).
 On installed capacity and one figure a requirement and a claim are settled by the same evidence
 (`requirementInstalled_settled_iff`).  Let `D` be the histories that miss the figure and `K` those that a grant
 relieves. What is owed and the claim that the figure is missed have the same answers on all evidence iff `D` and `K`
-are disjoint (`owed_reads_as_breach_iff`).  A clearance of 4 short of a figure of 5 is not owed under a grant for 4
-and is owed under none; with no grant, what is owed is exactly that the figure is missed
-(`one_clearance_three_standards`).
+are disjoint (`owed_reads_as_breach_iff`).
 
 No pair meets all of a family of standards iff every nonempty evidence warrants a breach of their conjunction
 (`conflicting_standards_iff`).
@@ -59,10 +57,5 @@ theorem owed_reads_as_breach_iff {M : Type} (D K : Set M) :
   refine ⟨fun h x hD hK => ?_, fun h J => Field.congr fun x _ => propext ⟨And.left, fun hD => ⟨hD, h hD⟩⟩⟩
   have := h {x}
   simp [Answer.Field, owed, hD, hK] at this
-
-theorem one_clearance_three_standards :
-    let short : Set ℚ := Set.Iio 5
-    ¬ owed short {4} 4 ∧ owed short ∅ 4 ∧ ∀ x, owed short ∅ x ↔ ¬ 5 ≤ x := by
-  norm_num [owed]
 
 end Cascade.DutyAssignment.Services

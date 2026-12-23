@@ -233,7 +233,7 @@ theorem trap_boolEq (c : Cfg) : BoolEq (Trav (trap c) trapFace) (Trav (direct c)
 
 theorem trap_substitution (c : Cfg) :
     Isolates c ↔ ¬ Reach (union (rest c) (direct c)) (· = 0) (· = 2) := by
-  have hreach := reach_sound (trap_part c) (direct_part c) (rest_ctx c) (rest_pos c) (trap_pos c)
+  have hreach := reach_sound (trap_part c) (direct_part c) (rest_ctx c) (trap_pos c)
     (direct_pos c) (trap_boolEq c) (S := (· = 0)) (T := (· = 2))
     (fun a ha => by subst ha; simp [trapIn]) (fun a ha => by subst ha; simp [trapIn])
   rw [← hreach]

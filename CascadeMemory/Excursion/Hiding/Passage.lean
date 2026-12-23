@@ -1,5 +1,8 @@
 import Cascade.Excursion
 import Cascade.Observation
+import Mathlib.Algebra.Group.Submonoid.Defs
+import Mathlib.Algebra.Group.Nat.Defs
+import Mathlib.Algebra.Group.Prod
 
 /-!
 # Passage: hiding a part, from either side, with weights
@@ -21,6 +24,11 @@ walk between endpoints outside the part's interior is a walk of context steps an
 port traversals `Trav P Face`.  So two parts with the same port behaviour are interchangeable in every context
 (`plug_congr`), and any number of parts, none of whose interiors meets the interior or interface of
 another, can be replaced together (`plug_family`).
+
+**4. Lengths compared up to a relation** (`transport`, `replace_walk`).  Let `M` be a relation of lengths closed under
+addition.  If every passage of `F` is matched along `M` by a walk of `G`, so is every walk of `F`.  With `M` reflexive,
+if every port traversal of `P` is matched by a walk of the context with `P'`, so is every walk of the context with `P`
+between endpoints outside the interior.  Three such relations are `sameLength`, `noLonger` and `staysPositive`.
 -/
 
 set_option autoImplicit false
@@ -74,6 +82,34 @@ theorem wsteps_union_left {F G : WRel V} {k : Nat} {a b : V} (w : WSteps F k a b
 theorem wsteps_union_right {F G : WRel V} {k : Nat} {a b : V} (w : WSteps G k a b) :
     WSteps (union F G) k a b := w.mono fun _ _ _ h => Or.inr h
 
+/-- Equal lengths. -/
+def sameLength : AddSubmonoid (ℕ × ℕ) where
+  carrier := {p | p.2 = p.1}
+  zero_mem' := rfl
+  add_mem' h h' := by simp_all
+
+/-- The second length is no greater than the first, and positive if the first is. -/
+def noLonger : AddSubmonoid (ℕ × ℕ) where
+  carrier := {p | p.2 ≤ p.1 ∧ (1 ≤ p.1 → 1 ≤ p.2)}
+  zero_mem' := ⟨le_rfl, id⟩
+  add_mem' h h' := by simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at *; omega
+
+/-- The second length is positive if the first is. -/
+def staysPositive : AddSubmonoid (ℕ × ℕ) where
+  carrier := {p | 1 ≤ p.1 → 1 ≤ p.2}
+  zero_mem' := id
+  add_mem' h h' := by simp only [Set.mem_ofPred_eq, Prod.fst_add, Prod.snd_add] at *; omega
+
+theorem transport (M : AddSubmonoid (ℕ × ℕ)) {F G : WRel V}
+    (h : ∀ j x y, F j x y → ∃ j', (j, j') ∈ M ∧ WSteps G j' x y) {k : ℕ} {a b : V} (w : WSteps F k a b) :
+    ∃ k', (k, k') ∈ M ∧ WSteps G k' a b := by
+  induction w with
+  | nil a => exact ⟨0, M.zero_mem, .nil a⟩
+  | cons hf _ ih =>
+    obtain ⟨j', hj, w⟩ := h _ _ _ hf
+    obtain ⟨k', hk, w'⟩ := ih
+    exact ⟨j' + k', M.add_mem hj hk, w.append w'⟩
+
 /-! ## 1. The weighted excursion theorem -/
 
 /-- A **sealed** split of a weighted relation: no passage joins the inside to the outside. -/
@@ -95,58 +131,6 @@ def WExc (F : WRel V) (In Face : V → Prop) : WRel V := fun k x y =>
 /-- The weighted summary: in-passages and excursions. -/
 def WSum (F : WRel V) (In Face : V → Prop) : WRel V := fun k x y =>
   WIn F In k x y ∨ WExc F In Face k x y
-
-section Weighted
-variable {F : WRel V} {In Face : V → Prop}
-
-private theorem winvariant (hs : WSealed F In Face) {c : V} (hc : In c ∨ Face c) :
-    ∀ {k : Nat} {a : V}, WSteps F k a c →
-      ((In a ∨ Face a) → WSteps (WSum F In Face) k a c) ∧
-      (¬ In a ∧ ¬ Face a → ∃ f j r, k = j + r ∧ Face f ∧ WSteps (WOut F In) j a f ∧
-        WSteps (WSum F In Face) r f c) := by
-  intro k a w
-  induction w with
-  | nil a =>
-    exact ⟨fun _ => .nil a, fun ⟨h1, h2⟩ => absurd hc (by rintro (h | h) <;> contradiction)⟩
-  | @cons j k a m b hf w ih =>
-    obtain ⟨ih1, ih2⟩ := ih hc
-    constructor
-    · intro ha
-      by_cases hin : In a ∨ In m
-      · have hm : In m ∨ Face m := by
-          rcases hin with h | h
-          · exact hs.fwd j a m hf h
-          · exact Or.inl h
-        exact .cons (Or.inl ⟨hf, hin⟩) (ih1 hm)
-      · rw [not_or] at hin
-        have hfa : Face a := ha.resolve_left hin.1
-        have hout : WOut F In j a m := ⟨hf, hin.1, hin.2⟩
-        by_cases hfm : Face m
-        · have hx : WExc F In Face j a m := ⟨hfa, hfm, j, m, 0, rfl, hout, .nil m⟩
-          exact .cons (Or.inr hx) (ih1 (Or.inr hfm))
-        · obtain ⟨f, j', r, hk, hff, ws, rest⟩ := ih2 ⟨hin.2, hfm⟩
-          have hx : WExc F In Face (j + j') a f := ⟨hfa, hff, j, m, j', rfl, hout, ws⟩
-          have := WSteps.cons (Or.inr hx) rest
-          have e : j + j' + r = j + k := by omega
-          rwa [e] at this
-    · rintro ⟨hia, hfa⟩
-      have him : ¬ In m := fun h => (hs.bwd j a m hf h).elim hia hfa
-      have hout : WOut F In j a m := ⟨hf, hia, him⟩
-      by_cases hfm : Face m
-      · exact ⟨m, j, k, rfl, hfm, single hout, ih1 (Or.inr hfm)⟩
-      · obtain ⟨f, j', r, hk, hff, ws, rest⟩ := ih2 ⟨him, hfm⟩
-        exact ⟨f, j + j', r, by omega, hff, .cons hout ws, rest⟩
-
-theorem wsum_walk {j : Nat} {x y : V} (h : WSum F In Face j x y) : WSteps F j x y := by
-  rcases h with ⟨hf, -⟩ | ⟨-, -, j₁, m, r, rfl, ⟨hf, -⟩, ws⟩
-  · exact single hf
-  · exact .cons hf (ws.mono fun _ _ _ h => h.1)
-
-theorem wsteps_iff_summary (hs : WSealed F In Face) {k : Nat} {a c : V} (ha : In a ∨ Face a)
-    (hc : In c ∨ Face c) : WSteps F k a c ↔ WSteps (WSum F In Face) k a c :=
-  ⟨fun w => (winvariant hs hc w).1 ha, flatten fun _ _ _ h => wsum_walk h⟩
-
-end Weighted
 
 /-! ### The unit specialization -/
 
@@ -328,7 +312,30 @@ theorem plug_congr {P' : WRel V} (hP : PartOf P In Face) (hP' : PartOf P' In Fac
   exact ⟨fun w => w.mono fun j x y h => h.imp id (htrav j x y).1,
     fun w => w.mono fun j x y h => h.imp id (htrav j x y).2⟩
 
+theorem replace_walk {P' : WRel V} (M : AddSubmonoid (ℕ × ℕ)) (hM : ∀ k, (k, k) ∈ M) (hP : PartOf P In Face)
+    (hC : CtxOf C In) (h : ∀ j x y, Trav P Face j x y → ∃ j', (j, j') ∈ M ∧ WSteps (union C P') j' x y) {k : ℕ}
+    {a b : V} (ha : ¬ In a) (hb : ¬ In b) (w : WSteps (union C P) k a b) :
+    ∃ k', (k, k') ∈ M ∧ WSteps (union C P') k' a b :=
+  transport M (fun j x y e => e.elim (fun e => ⟨j, hM j, single (.inl e)⟩) (h j x y)) ((plug hP hC ha hb).1 w)
+
 end Plug
+
+section Weighted
+variable {F : WRel V} {In Face : V → Prop}
+
+theorem wsum_walk {j : Nat} {x y : V} (h : WSum F In Face j x y) : WSteps F j x y :=
+  h.elim (fun h => single h.1) fun h => (trav_walk (P := WOut F In) h).mono fun _ _ _ h => h.1
+
+theorem wsteps_iff_summary (hs : WSealed F In Face) {k : Nat} {a c : V} (ha : In a ∨ Face a)
+    (hc : In c ∨ Face c) : WSteps F k a c ↔ WSteps (WSum F In Face) k a c := by
+  refine ⟨fun w => ?_, flatten fun _ _ _ => wsum_walk⟩
+  refine (plug (C := WIn F In) (P := WOut F In) (In := Out In Face) (Face := Face)
+    (fun j x y h => ⟨out_or_face h.2.1, out_or_face h.2.2⟩)
+    (fun j x y ⟨h, hi⟩ => ⟨not_out.2 (hi.elim .inl (hs.bwd j x y h)), not_out.2 (hi.elim (hs.fwd j x y h) .inl)⟩)
+    (not_out.2 ha) (not_out.2 hc)).1 (w.mono fun j x y h => ?_)
+  simp only [union, WIn, WOut]; tauto
+
+end Weighted
 
 theorem wsteps_union_assoc {F G H : WRel V} {k : Nat} {a b : V} :
     WSteps (union (union F G) H) k a b ↔ WSteps (union F (union G H)) k a b := by

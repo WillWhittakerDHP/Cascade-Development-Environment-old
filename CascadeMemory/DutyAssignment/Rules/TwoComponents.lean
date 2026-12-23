@@ -26,10 +26,11 @@ Results:
 * `conjAccepted_eq_iff`: the conjunction of the two weakest *individually* sufficient rules is exact iff each of `a`,
   `b` alone separates.  That is sufficient for separability (`separable_of_conjAccepted`) and not necessary
   (`Examples.TwoComponents.rect_not_conjAccepted`, for `{(true, true)}`).
-* `jointlySufficient_of_indivA`, `conjAccepted_sufficient`: individual sufficiency of one component's duty gives
-  joint sufficiency.  The converse fails: for `Examples.TwoComponents.Gtt` the pair `({true}, {true})` is jointly
-  sufficient (it is exact, `Gtt_separable`, `JointlyExact.sufficient`), while neither duty alone guarantees the
-  service (for A, `accepted_fst_empty`; B's case is symmetric).
+* `jointlySufficient_iff`: given A's duty, B's weakest duty is the weakest sufficient rule on `b` among the histories
+  that meet A's.  A jointly sufficient pair need not contain an individually sufficient duty: for
+  `Examples.TwoComponents.Gtt` the pair `({true}, {true})` is exact, while neither duty alone guarantees the service
+  (for A, `accepted_fst_empty`; B's case is symmetric).
+* `JointlySufficient.rejects_success`: when no pair is jointly exact, every jointly sufficient pair rejects a success.
 * `product_separable_iff_rect`, `product_separable_iff_mixing`: for `L = univ` on `X × Y`, separability is "`G` is a
   rectangle `s ×ˢ t`" (the empty set is `∅ ×ˢ ∅`), equivalently `(g₁.1, g₂.2) ∈ G` for all `g₁ g₂ ∈ G`.
 -/
@@ -58,6 +59,17 @@ def conjAccepted (L G : Set H) (a : H → X) (b : H → Y) : Set H :=
 theorem JointlyExact.sufficient {L G : Set H} {a : H → X} {b : H → Y} {SA : Set X} {SB : Set Y}
     (hE : JointlyExact L G a b SA SB) : JointlySufficient L G a b SA SB :=
   fun h hL ha hb => (hE h hL).2 ⟨ha, hb⟩
+
+theorem jointlySufficient_iff (L G : Set H) (a : H → X) (b : H → Y) (SA : Set X) (SB : Set Y) :
+    JointlySufficient L G a b SA SB ↔ SB ⊆ accepted (L ∩ a ⁻¹' SA) G b := by
+  rw [← sufficient_iff_subset]
+  exact ⟨fun h x hx => h x hx.1 hx.2, fun h x hL ha => h x ⟨hL, ha⟩⟩
+
+theorem JointlySufficient.rejects_success {L G : Set H} {a : H → X} {b : H → Y} {SA : Set X} {SB : Set Y}
+    (hs : JointlySufficient L G a b SA SB) (hn : ¬ ∃ SA SB, JointlyExact L G a b SA SB) :
+    ∃ h ∈ L ∩ G, ¬ (a h ∈ SA ∧ b h ∈ SB) := by
+  by_contra! hc
+  exact hn ⟨SA, SB, fun h hL => ⟨fun hG => hc h ⟨hL, hG⟩, fun h' => hs h hL h'.1 h'.2⟩⟩
 
 theorem canonical_least {L G : Set H} {a : H → X} {b : H → Y} {SA : Set X} {SB : Set Y}
     (hE : JointlyExact L G a b SA SB) : a '' (L ∩ G) ⊆ SA ∧ b '' (L ∩ G) ⊆ SB := by
@@ -108,14 +120,6 @@ theorem canonical_exact {L G : Set H} {a : H → X} {b : H → Y}
   fun _ hL => ⟨fun hG => subset_hull a b _ ⟨hL, hG⟩, fun hab => hsep ⟨hL, hab⟩⟩
 
 /-! ### Individually sufficient versus jointly exact -/
-
-theorem jointlySufficient_of_indivA {L G : Set H} {a : H → X} (b : H → Y) {SA : Set X}
-    (hA : ∀ h ∈ L, a h ∈ SA → h ∈ G) (SB : Set Y) : JointlySufficient L G a b SA SB :=
-  fun h hL ha _ => hA h hL ha
-
-theorem conjAccepted_sufficient (L G : Set H) (a : H → X) (b : H → Y) :
-    JointlySufficient L G a b (accepted L G a) (accepted L G b) :=
-  jointlySufficient_of_indivA b (accepted_sufficient L G a) _
 
 theorem conjAccepted_subset (L G : Set H) (a : H → X) (b : H → Y) :
     conjAccepted L G a b ⊆ L ∩ G :=
@@ -170,10 +174,6 @@ theorem rect_iff_eq_prod_images (G : Set (X × Y)) :
   rw [← product_separable_iff_rect, separable_iff_eq]
   simp only [Set.univ_inter, hull]
   exact eq_comm
-
-theorem empty_separable :
-    ∃ SA SB, JointlyExact Set.univ (∅ : Set (X × Y)) Prod.fst Prod.snd SA SB :=
-  (product_separable_iff_rect _).2 ⟨∅, ∅, (Set.empty_prod).symm⟩
 
 namespace Examples.TwoComponents
 

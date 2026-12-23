@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# Record-determined questions, critical decomposition, a separating example
+# Record-determined questions and critical decomposition
 
 A *law* (weight) on a finite type is a function into `ℚ`; the probability of an event `E` is the sum of the weight
 over `E`.
@@ -14,8 +14,8 @@ over `E`.
    nonnegative laws only.
 2. `critical_decomposition`: for monotone `Q` on configurations `ι → Bool`,
    `P(Q) = P(Q ∘ set i false) + P(ω i ∧ critical i ω)`; for two parts, `P(A∨B) − P(A) = P(B ∧ ¬A)` (`or_increment`).
-3. The four-part parity example `n k`, its marginals and counts: `Q1` is record-determined (`split_Q1`) and `Q0` is not
-   (`not_split_Q0`), since two of these laws share both records and give it different weights (`Q0_separated`).
+3. On four parts, `Q1 = AB ∨ CD ∨ CB` satisfies `SplitCondition` over the records on `ABC` and `BCD` (`split_Q1`), and
+   `Q0 = AB ∨ CD` does not (`not_split_Q0`).
 -/
 
 namespace Cascade.Records.Determination.Reliability
@@ -238,50 +238,9 @@ theorem or_increment (w : (ι → Bool) → ℚ) {a b : ι} (hab : a ≠ b) :
 
 end Critical
 
-/-! ## 3. The separating example -/
+/-! ## 3. Two questions on four parts: `X = A`, `S = (B, C)`, `Y = D` -/
 
 section Example
-
-/-- The count of demands on configuration `(A,B,C,D)`: `k` on even parity, `10 - k` on odd. -/
-def n (k : ℕ) (a b c d : Bool) : ℕ :=
-  if (a.toNat + b.toNat + c.toNat + d.toNat) % 2 = 0 then k else 10 - k
-
-/-- The count of an event. -/
-def count (k : ℕ) (E : Bool → Bool → Bool → Bool → Bool) : ℕ :=
-  ∑ a, ∑ b, ∑ c, ∑ d, if E a b c d then n k a b c d else 0
-
-theorem count_total (k : ℕ) (hk : k ≤ 10) : count k (fun _ _ _ _ => true) = 80 := by
-  simp [count, n, Fintype.sum_bool]; omega
-
-theorem marginal_ABC (k : ℕ) (hk : k ≤ 10) (a b c : Bool) : ∑ d, n k a b c d = 10 := by
-  cases a <;> cases b <;> cases c <;> simp [n, Fintype.sum_bool] <;> omega
-
-theorem marginal_ABD (k : ℕ) (hk : k ≤ 10) (a b d : Bool) : ∑ c, n k a b c d = 10 := by
-  cases a <;> cases b <;> cases d <;> simp [n, Fintype.sum_bool] <;> omega
-
-theorem marginal_ACD (k : ℕ) (hk : k ≤ 10) (a c d : Bool) : ∑ b, n k a b c d = 10 := by
-  cases a <;> cases c <;> cases d <;> simp [n, Fintype.sum_bool] <;> omega
-
-theorem marginal_BCD (k : ℕ) (hk : k ≤ 10) (b c d : Bool) : ∑ a, n k a b c d = 10 := by
-  cases b <;> cases c <;> cases d <;> simp [n, Fintype.sum_bool] <;> omega
-
-theorem count_AB_or_CD (k : ℕ) (hk : k ≤ 10) :
-    count k (fun a b c d => a && b || c && d) = 40 - k := by
-  simp [count, n, Fintype.sum_bool]; omega
-
-theorem count_AB_or_CD_or_CB (k : ℕ) (hk : k ≤ 10) :
-    count k (fun a b c d => a && b || c && d || c && b) = 40 := by
-  simp [count, n, Fintype.sum_bool]; omega
-
-theorem count_AB_and_CD (k : ℕ) :
-    count k (fun a b c d => a && b && (c && d)) = k := by
-  simp [count, n, Fintype.sum_bool]
-
-theorem count_CB_only (k : ℕ) :
-    count k (fun a b c d => c && b && !(a && b) && !(c && d)) = k := by
-  simp [count, n, Fintype.sum_bool]
-
-/-! ### Instantiating the criterion: `X = A`, `S = (B, C)`, `Y = D`. -/
 
 /-- `Q1 = AB ∨ CD ∨ CB`, with `s = (B, C)`. -/
 def Q1 (a : Bool) (s : Bool × Bool) (d : Bool) : Bool := a && s.1 || s.2 && d || s.2 && s.1
@@ -298,40 +257,6 @@ theorem not_split_Q0 : ¬ SplitCondition Reliability.Q0 := by
   rcases h (true, true) with h | h
   · exact absurd (h false true false) (by decide)
   · exact absurd (h false false true) (by decide)
-
-/-- The parity example as a law on `X × S × Y`. -/
-def nLaw (k : ℕ) (a : Bool) (s : Bool × Bool) (d : Bool) : ℚ := (n k a s.1 s.2 d : ℚ)
-
-theorem nLaw_xsMarg (k : ℕ) (hk : k ≤ 10) : xsMarg (nLaw k) = fun _ _ => 10 := by
-  funext a s
-  have := marginal_ABC k hk a s.1 s.2
-  simp only [xsMarg, nLaw]
-  exact_mod_cast this
-
-theorem nLaw_syMarg (k : ℕ) (hk : k ≤ 10) : syMarg (nLaw k) = fun _ _ => 10 := by
-  funext s d
-  have := marginal_BCD k hk s.1 s.2 d
-  simp only [syMarg, nLaw]
-  exact_mod_cast this
-
-theorem nLaw_mass_Q0 (k : ℕ) (hk : k ≤ 10) : mass Reliability.Q0 (nLaw k) = 40 - k := by
-  have h := count_AB_or_CD k hk
-  have : mass Reliability.Q0 (nLaw k) = (count k (fun a b c d => a && b || c && d) : ℚ) := by
-    simp [mass, nLaw, count, Reliability.Q0, Fintype.sum_prod_type, Fintype.sum_bool]
-  rw [this, h]; push_cast [Nat.cast_sub (by omega : k ≤ 40)]; ring
-
-theorem nLaw_mass_Q1 (k : ℕ) (hk : k ≤ 10) : mass Reliability.Q1 (nLaw k) = 40 := by
-  have h := count_AB_or_CD_or_CB k hk
-  have : mass Reliability.Q1 (nLaw k) = (count k (fun a b c d => a && b || c && d || c && b) : ℚ) := by
-    simp [mass, nLaw, count, Reliability.Q1, Fintype.sum_prod_type, Fintype.sum_bool]
-  rw [this, h]; norm_num
-
-theorem Q0_separated :
-    xsMarg (nLaw 0) = xsMarg (nLaw 10) ∧ syMarg (nLaw 0) = syMarg (nLaw 10) ∧
-      mass Reliability.Q0 (nLaw 0) ≠ mass Reliability.Q0 (nLaw 10) := by
-  refine ⟨by rw [nLaw_xsMarg 0 (by norm_num), nLaw_xsMarg 10 le_rfl],
-    by rw [nLaw_syMarg 0 (by norm_num), nLaw_syMarg 10 le_rfl], ?_⟩
-  rw [nLaw_mass_Q0 0 (by norm_num), nLaw_mass_Q0 10 le_rfl]; norm_num
 
 end Example
 

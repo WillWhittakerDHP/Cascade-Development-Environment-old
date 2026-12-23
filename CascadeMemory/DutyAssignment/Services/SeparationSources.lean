@@ -7,8 +7,6 @@ Variants of the models of `DutyAssignment/Services/FiniteSeparations.lean` in wh
 
 * `deliver_local_clear`, `deliver_local_meter`: "deliver" is local to the pump's window when the line is held clear by
   law, and local to a window that holds the delivery reading.
-* `requirementInstalled_open_tol`, `claimMeasured_field`: with a tolerance, the requirement read on installed capacity
-  is open on the evidence, and the claim read on measured capacity is determined false.
 * `admit_amended_keeps_miss`: admitting only histories that meet the amended duty `D ∪ A` leaves the evidence as it was
   and the miss of `D` determined.
 * `acceptance_without_determined_miss`: with a tolerance and the duty read on installed capacity, the evidence leaves
@@ -42,7 +40,7 @@ theorem deliver_local_meter : Determines law deliver ({0, 2} : Set (Fin 3)) :=
 
 end Cascade.DutyAssignment.Services.PumpDuties.Obstructed
 
-/-! ## Requirement and claim read on the other coordinate -/
+/-! ## A requirement on installed capacity -/
 
 namespace Cascade.DutyAssignment.Services.PumpDuties.Readings
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
@@ -50,16 +48,6 @@ open PumpDuties.Readings
 
 /-- A requirement read on the installed capacity. -/
 def asRequirementInstalled (h : Hist) : Option Readings.Verdict := some (if κ ≤ cap h then .met else .breached)
-
-theorem requirementInstalled_open_tol :
-    Field.Underdetermined (evidence tolLaw) asRequirementInstalled :=
-  ⟨actual, actual_tol, (2, 1),
-    ⟨by show cap ((2, 1) : Hist) ≤ meas ((2, 1) : Hist) + 1 ∧ meas ((2, 1) : Hist) ≤ cap ((2, 1) : Hist) + 1
-        decide, rfl⟩, by decide⟩
-
-theorem claimMeasured_field (Γ : Set Hist) (hne : (evidence Γ).Nonempty) :
-    Field (evidence Γ) (fun h => decide (κ ≤ meas h)) = {false} :=
-  Field.determined_iff.1 ⟨hne, fun h ⟨_, hm⟩ => by simp [hm, κ]⟩
 
 /-! ## Admission of the amended duty, and acceptance with the miss open -/
 

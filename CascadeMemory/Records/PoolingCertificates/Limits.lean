@@ -31,11 +31,6 @@ theorem readThenName_order1 (a b : I) (good : V → Prop) (B : Family I V) :
   rw [ha b (by simp)]
   exact hy
 
-theorem readThenName_wins_order1 {a b : I} {B F G : Family I Bool} (hF : F ≤ B)
-    (hG : G ≤ B) (h : Same 1 F G) :
-    Wins bay (readThenName a b) F ↔ Wins bay (readThenName a b) G :=
-  (invariant_certain_iff 1 B _).mpr (readThenName_order1 a b _ B) F G hF hG h
-
 end
 
 namespace Mark

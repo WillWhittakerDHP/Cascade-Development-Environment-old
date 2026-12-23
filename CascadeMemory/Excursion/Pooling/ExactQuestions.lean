@@ -20,13 +20,7 @@ theorem pool_exact_iff_le_one {m : ℕ} :
     by_contra hm
     obtain ⟨hp, hn⟩ := Examples.Correlated.not_exact_of_two_le (m := m) (by omega)
     exact hn ((h _ _ _ _ _ _ ⟨_, Or.inl rfl⟩).1 hp)
-  · rintro hm V Ein Fm S T ℓ ⟨σ₀, h₀⟩
-    constructor
-    · rintro ⟨a, c, k, n, ha, hc, h1, h2, hn, w⟩
-      obtain ⟨σ, hσ, w⟩ := single_of_pool h₀ w (hn.trans hm)
-      exact ⟨σ, hσ, a, c, k, n, ha, hc, h1, h2, hn, w⟩
-    · rintro ⟨σ, hσ, r⟩
-      exact r.mono_exc fun j x y h => ⟨σ, hσ, h⟩
+  · exact fun hm V Ein Fm S T ℓ hne => union_exact_one hne hm
 
 theorem pool_exact_of_inside {V : Type} {Ein : V → V → Prop} {Fm : Set (ℕ → V → V → Prop)}
     (hne : Fm.Nonempty) {S T : V → Prop} {ℓ : ℕ} (h : RouteC Ein (fun _ _ _ => False) S T ℓ 0) :

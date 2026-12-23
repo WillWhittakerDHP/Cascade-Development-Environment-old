@@ -64,13 +64,16 @@ theorem portBound_iff_table (hP : Pos P) {L : ℕ} {s t : V} (hs : Vis s) (ht : 
       rintro w x y ⟨-, ⟨-, -, i, m, j, rfl, -, e⟩, -⟩
       have := hP j m y e
       omega
-    obtain ⟨w, hw, h0, h'⟩ := dominate (G := table P Vis L) (fun j x y (h : Through P Vis j x y ∧ j ≤ L) => by
-      classical
-      have hj : ∃ n, Through P Vis n x y := ⟨j, h.1⟩
-      have := Nat.find_min' hj h.1
-      exact ⟨Nat.find hj, this, this.trans h.2, Nat.find_spec hj, fun n hn => Nat.find_min' hj hn⟩)
+    obtain ⟨w, hw, h'⟩ := transport (G := table P Vis L) noLonger
+      (fun j x y (h : Through P Vis j x y ∧ j ≤ L) => by
+        classical
+        have hj : ∃ n, Through P Vis n x y := ⟨j, h.1⟩
+        have hm := Nat.find_min' hj h.1
+        have ht : table P Vis L (Nat.find hj) x y :=
+          ⟨hm.trans h.2, Nat.find_spec hj, fun n hn => Nat.find_min' hj hn⟩
+        exact ⟨Nat.find hj, ⟨hm, fun _ => hpos _ _ _ ht⟩, single ht⟩)
       (capped ((wsteps_iff_through hs ht).1 (trav_walk h)) hL)
-    exact ⟨w, h0 h1 hpos, hw.trans hL, h'⟩
+    exact ⟨w, hw.2 h1, hw.1.trans hL, h'⟩
   · rintro ⟨w, h1, hL, h⟩
     exact ⟨w, h1, hL, trav_of_walk hs ht h1 (flatten (fun _ _ _ e => through_walk e.2.1) h)⟩
 
