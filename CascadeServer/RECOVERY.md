@@ -59,7 +59,7 @@ archive when the newest one did not arrive complete.
 - **Before it, if there is one:** the map from former identifiers to declarations goes to
   `/srv/cascade-recovery/declarations.json` (`{"<former id>": ["Name@digest", …]}`). It is folded into the registry's map,
   for the bank's checks alone; without it the step warns and former identifiers name no declarations. `declarations=<workspace>` in
-  `files/registry.state` has the step fetch it from that workspace. The conversion's private evidence goes to `/srv/cascade-recovery/conversion/`, and is sealed with `inherited-records`.
+  `files/registry.state` has the step fetch it from that workspace.
 - **Software rollback and reversal.** `apply.sh` refuses a commit that cannot read the renewed store. To go back: merge
   `registry=inherited` and deploy step 77, which puts the earlier store back with everything written since replayed on it;
   then merge a commit that reverts the removal and deploy it with `60 65 66 70 71 74`. If the set-aside store is lost, unpack
