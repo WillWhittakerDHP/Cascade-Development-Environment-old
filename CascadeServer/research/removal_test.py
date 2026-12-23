@@ -1,10 +1,9 @@
 """Preparation for removing the cards (CE-40.6, release 1), in throwaway roots.
     python3 CascadeServer/research/removal_test.py
 A card store and a working edition with trial commissions, both frozen: the edition's commissions and the former card ids
-are imported into the Commissions store (once, and not over a different copy); the atlas is kept as files that answer as
-the service does; then the service starts and serves commissions with no card repository at all.
+are imported into the Commissions store (once, and not over a different copy); then the service starts and serves commissions with no card repository at all.
 """
-import hashlib, importlib.util, json, os, shutil, signal, socket, subprocess, sys, tempfile, threading, time
+import json, os, shutil, signal, socket, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -197,32 +196,6 @@ try:
     ok(c("/keys/former", {"id": card}) == former, "so does its present id")
     unknown = c("/keys/former", {"id": "nothing"})
     ok(not unknown["ok"] and "no record" in unknown["error"], "an id no card ever had is refused", unknown)
-
-    # --------------------------------------------------------------------------------------------- the atlas as files
-    page = T / "page.html"; page.write_text("<html><head></head><body><h1>Atlas</h1></body></html>")
-    A = T / "archive"; e = env(RROOT, "prod", CROOT)
-    code, out, err = tool("atlas_archive.py", "build", A, "--page", page, "--page-commit", "0" * 40, "--also", git(RROOT / "repo", "rev-parse", "HEAD~1"), e=e)
-    ok(code == 0 and out.get("editions") == 2, "the archive is built, with an edition nobody had opened", (out, err))
-    cmp_ = ("atlas_archive.py", "compare", A, "--socket", T / "prod.sock")
-    code, out, err = tool(*cmp_)
-    ok(code == 0 and out.get("ok") and out["answers"] > 0 and out["read_in_full"] == len(list((A / "cards").iterdir())), "it holds what the service answers, for every edition and card", (out, err))
-    one = next((A / "cards").iterdir()); kept = one.read_bytes()
-    one.write_bytes(kept.replace(b'"title"', b'"titel"'))
-    code, out, err = tool(*cmp_)
-    ok(code == 1 and "checksum" in out["first"][0], "a changed file is found", (out, err))
-    one.write_bytes(kept)
-    ix = next(x for x in (A / "index").iterdir() if len(json.loads(x.read_text())) > 0); sums = (A / "SHA256SUMS").read_text(); was = ix.read_text()
-    wrong = json.dumps({**json.loads(kept), "title": "Another"}, sort_keys=True).encode(); h = hashlib.sha256(wrong).hexdigest()
-    (A / "cards" / f"{h}.json").write_bytes(wrong); ix.write_text(was.replace(one.stem, h))
-    (A / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(x.read_bytes()).hexdigest()}  {x.relative_to(A)}\n" for x in sorted(A.rglob("*")) if x.is_file() and x.name != "SHA256SUMS"))
-    code, out, err = tool(*cmp_)
-    ok(code == 1 and out["differences"] == 2 and "in full" in out["first"][1], "an answer the service does not give is found though every checksum agrees", (out, err))
-    (A / "cards" / f"{h}.json").unlink(); ix.write_text(was); (A / "SHA256SUMS").write_text(sums)
-    spec = importlib.util.spec_from_file_location("aa", HERE / "atlas_archive.py"); aa = importlib.util.module_from_spec(spec); spec.loader.exec_module(aa)
-    try:
-        aa.public(None, {**json.loads(kept), "author": "x"}); ok(False, "a field that is not public today may not enter")
-    except SystemExit:
-        ok(True, "a field that is not public today may not enter")
 
     # ------------------------------------------------------------------------------------------- no card repository
     held = {x: (c("/commission/status", {"commission": x, "include_text": True}), c("/commission/log", {"commission": x})) for x in ("CE-60", "CT-01", "CT-02", "CT-03")}

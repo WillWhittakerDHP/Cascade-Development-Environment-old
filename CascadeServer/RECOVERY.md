@@ -14,7 +14,7 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 | Research memory (records, history) | server `/srv/cascade-research/repo`, pushed after every write to private `Cascade-Research-Memory` | sealed `research/` archive (bundle of every ref, as one consistent snapshot, plus the request journal, transcripts and key); Owner's mirror | step 65 clones GitHub; the archive adds anything unpushed |
 | Commissions (identities, briefs, phases, states, participants, returns, handoffs, reads, transcripts; their history) | after the transfer (CE-37): server `/srv/cascade-commissions/repo` (own Git repository, `ACTIVE` marks it; no remote unless the Owner adds one), transcripts beside it; before it: inside the research repository above | sealed inside the `research/` archive as `commissions/` (bundle, HEAD, refs, `state.tar`); the server's automated drill restores the bundle and checks its recorded HEAD | decrypt the research archive, clone `commissions/records.bundle` and unpack `state.tar` into `/srv/cascade-commissions`, then the research service |
 | Research atlas editions (historical coordinates and stable permalinks) | server `/srv/cascade-research/atlas/editions/` | sealed `atlas/` archive with SHA-256 manifest | decrypt, verify, and copy completed edition JSONs unchanged before starting the research service |
-| Inherited store: the frozen cards, their working editions, the atlas editions and the static atlas archive (from step 75, CE-40.6) | the same places on the server until they are removed | sealed once as `inherited/`, never made again, so no age limit applies; private `Cascade-Research-Memory` | unpack; `sha256sum -c MANIFEST`; clone `cards/records.bundle` |
+| Inherited store: the frozen cards, their working editions, and the atlas editions (from step 75, CE-40.6) | the same places on the server until they are removed | sealed once as `inherited/`, never made again, so no age limit applies; private `Cascade-Research-Memory` | unpack; `sha256sum -c MANIFEST`; clone `cards/records.bundle` |
 | Case bank (ledger, protected artifacts, requests, packets, inputs) | server `/srv/cascade-bank` | sealed `bank/` archive (+ `HEAD.txt` checkpoint) | `cascadelab bank restore --trust HEAD` |
 | Library registry and restricted texts | server `/srv/cascade-library` | sealed `library/` archive (the `inbox` is not sealed: it holds uploads not yet registered) | unpack |
 | Lessons readers' store | server `/srv/cascade-lessons/state/lessons.db` | sealed `lessons/` archive | copy in |
@@ -100,11 +100,7 @@ Step 75 does the one-time work. It prints, in order:
    there with nothing written; if the set is right, change `EXPECT` in the step. Then the import's report: `"ok": true`,
    `"mismatches": []`, `"answers_equal": 12`. A different copy already in the store, or one differing answer, stops it with
    nothing kept. Commission writes are paused meanwhile.
-2. `atlas_archive.py build`'s line (editions, cards, files), then `compare`'s: `"ok": true, "differences": 0`. The running
-   service gives the digest of its answer for every card of every edition, and each distinct card once in full.
-   `laid_out_since` lists editions a visitor opened after the build: they are not in the archive. Then
-   `atlas archive: installed at …`.
-3. `inherited: sealed and read back, … restored: cards@… c-trial-1@…`, then `pushed off-server`.
+2. `inherited: sealed and read back, … restored: cards@… c-trial-1@…`, then `pushed off-server`.
 
 A failed part leaves the later ones undone. Correct what it names and deploy step 75 again: finished parts are not redone.
 An import cut short by a kill or a reboot leaves commission writes paused, because the store may hold half of it. Deploy
@@ -116,7 +112,7 @@ To reverse the software, merge a commit that reverts this one and deploy it with
 merged to main and has no rollback. The data may stay, since the older code ignores it (its backup keeps pushing the
 `inherited` kind). To take the data away as well: `git revert` the one commit in
 `/srv/cascade-commissions/repo` whose trailer is `Cascade-Research-Op: edition_import` (as `cascade-research`, with commission
-writes paused); remove `/srv/cascade/shared/atlas-archive`; and, to give up the sealed copy, remove
+writes paused); and, to give up the sealed copy, remove
 `/var/lib/cascade-backup/repo/inherited` and run `CASCADE_BACKUP_DROP_KINDS=inherited cascade-backup run`. These need SSH.
 
 ## The Owner's copy (optional)

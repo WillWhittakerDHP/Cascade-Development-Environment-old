@@ -13,7 +13,7 @@ python3 -I -c "import yaml" 2>/dev/null || apt-get -y -qq install python3-yaml >
 log "code"
 install -d -m 755 "$CASCADE_OPT/research"
 install -m 644 "$SERVER_DIR/research/cascade_research_service.py" "$SERVER_DIR/research/FORMAT.md" \
-  "$SERVER_DIR/research/commissions_migrate.py" "$SERVER_DIR/research/atlas_archive.py" "$CASCADE_OPT/research/"
+  "$SERVER_DIR/research/commissions_migrate.py" "$CASCADE_OPT/research/"
 
 log "configuration"
 cat > /etc/cascade/research.env.new <<ENV

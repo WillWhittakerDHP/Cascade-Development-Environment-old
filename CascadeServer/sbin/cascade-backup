@@ -23,8 +23,8 @@
 #                            writes /var/lib/cascade-backup/DRILL.json and exits 1 on any failure. Touches no service.
 #                            Monthly, by cascade-backup-drill.timer; on demand through ops_backup_drill.
 #   cascade-backup seal-inherited   once (CE-40.6): the frozen card repository, its working editions, the atlas's editions
-#                            and citation caches and the static atlas archive, sealed as the kind `inherited`, read back
-#                            from its own archive before it counts, and pushed. Made once, so no age limit applies to it.
+#                            and citation caches, sealed as the kind `inherited`, read back from its own archive before
+#                            it counts, and pushed. For disaster recovery alone. Made once, so no age limit applies to it.
 #   cascade-backup inventory measured storage of every data root, classified by how each part comes back (sealed,
 #                            GitHub, rebuilt by deploy, or NOT covered); /var/lib/cascade-backup/INVENTORY.json. The
 #                            drill runs it and puts it in DRILL.json (CASCADE_BACKUP_INVENTORY=0 skips it).
@@ -156,7 +156,6 @@ bundle_holds() {  # bundle_holds BUNDLE HEADFILE REFSFILE: the bundle carries th
 
 seal_inherited() {
   local MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research} PILOT=${CASCADE_PILOT_ROOT:-/srv/cascade-research-pilot} t head tag e n f why
-  local ARCH=$ROOT/shared/atlas-archive
   ensure_repo
   if f=$(latest inherited) && [ -n "$f" ]; then
     log "inherited: already sealed, $(basename "$f")"
@@ -166,7 +165,6 @@ seal_inherited() {
     head=$(sed -n 's/^ *"head": "\([0-9a-f]*\)".*/\1/p' "$MEM/cards-frozen" 2>/dev/null || true)
     tag=$(sed -n 's/^ *"tag": "\([^"]*\)".*/\1/p' "$MEM/cards-frozen" 2>/dev/null || true)
     [ -n "$head" ] && [ -n "$tag" ] || { log "inherited: the cards are not frozen under a tag; nothing sealed"; exit 1; }
-    [ -s "$ARCH/SHA256SUMS" ] || { log "inherited: there is no static atlas archive at $ARCH; nothing sealed"; exit 1; }
     t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in" "$t/out"
     # Each repository as a bundle with its HEAD and refs, and its state: not the key, which stays live, nor production's
     # request journal, which stays in `research`.
@@ -177,12 +175,10 @@ seal_inherited() {
       (cd "$e"; ls -d cards-frozen* push-state.json transcripts $([ "$n" = cards ] || echo requests) 2>/dev/null || true) > "$t/names"
       tar -C "$e" -cf "$t/in/$n/state.tar" -T "$t/names"
     done
-    # The archive's own editions and citations are byte copies of the atlas's: they are kept once.
-    install -d "$t/in/atlas" "$t/in/atlas-archive"
+    install -d "$t/in/atlas"
     for n in editions citations-v1; do
       install -d "$t/in/atlas/$n"; [ ! -d "$MEM/atlas/$n" ] || find "$MEM/atlas/$n" -maxdepth 1 -type f -name '*.json' -exec cp -p -- {} "$t/in/atlas/$n/" \;
     done
-    tar -C "$ARCH" --exclude=./editions --exclude=./citations -cf - . | tar -C "$t/in/atlas-archive" -xf -
     printf 'sealed %s\nhead %s\ntag %s\nenvironment_commit %s\n' "$(date -u +%FT%TZ)" "$head" "$tag" \
       "$(git -c safe.directory='*' -C /opt/cascade/src rev-parse HEAD 2>/dev/null || echo unknown)" > "$t/in/ABOUT"   # it holds the dispositions
     (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
@@ -487,7 +483,6 @@ shared = children(f"{ROOT}/shared")
 rebuild = {"foundations": "rebuild (step 50; a build is re-made from Cascade + Mathlib releases)",
            "elan": "rebuild (step 40)", "mathlib": "rebuild (step 52)", "mirror": "rebuild (git mirror of GitHub)",
            "loogle": "rebuild (steps 46-47, corpus refresh)", "corpus": "rebuild (corpus refresh)", "directory": "rebuild (step 55)", "beam": "rebuild (step 45)",
-           "atlas-archive": "sealed (inherited archive; its editions and citations are the atlas's own)",
            "historical-archives": "sealed (historical archive: staged originals cited as archive:sha256)"}
 total, used, free = shutil.disk_usage(DISK)
 r = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "seconds": round(time.time() - t0),
