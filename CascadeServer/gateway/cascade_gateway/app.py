@@ -21,7 +21,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import TextContent, ToolAnnotations
 
 from . import atlas as AT, checks, core as C, inspect as I, lessons as LS, library as L, oauth as O, ops as OPS, release as RL, research as R
-from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, expindex as EX, facts as FA, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
+from . import candidates as CA, cited as CI, consolidation as CO, edition as ED, facts as FA, leads as LE, maintained as MT, orientation as OR, pointofuse as PU, migrate as MG, named as NP, present as PR, questions as Q, sync as SY, reviews as RV, trials as TR, usage as U, words as W
 
 RO = ToolAnnotations(read_only_hint=True, destructive_hint=False, open_world_hint=False)
 
@@ -167,8 +167,7 @@ def _structural_status():
         st = I.loogle_corpus_state(ident(), C.ordinary_build_name())
         return {k: st[k] for k in ("state", "reason", "index") if k in st}
     parts = {"corpus": lambda: ED.status(ident()["build_id"]), "loogle": loogle, "consolidation": CO.status,
-             "sweep": lambda: (run := CA.latest_run()) and CA.summary(run),
-             "experimental": lambda: EX.status(failures=True)}
+             "sweep": lambda: (run := CA.latest_run()) and CA.summary(run)}
     out = {}
     for name, read in parts.items():
         try:
@@ -187,11 +186,10 @@ async def bound(commission, participant_id, op):
 
 
 async def op_ws_create(workspace: str, commission: str | None = None, participant_id: str | None = None, base: str = "main",
-                       branch: str | None = None, release: str | None = None, build: str | None = None,
-                       purpose: str = ""):
+                       branch: str | None = None, release: str | None = None, build: str | None = None):
     b = await bound(commission, participant_id, "workspace_create")
     return C.stamp_currency(workspace, C.create_ws(me(), workspace, base=base, branch=branch, release=release,
-                                                   build=build, purpose=purpose, bound=b))
+                                                   build=build, bound=b))
 
 
 async def op_ws_retire(workspace: str, commission: str | None = None, participant_id: str | None = None):
@@ -223,10 +221,9 @@ async def op_file_edit(workspace: str, path: str, edits: list[dict], commission:
     return C.stamp_currency(workspace, dict(C.write_file(workspace, path, text), edits=len(edits)))
 
 
-async def op_publish(workspace: str, message: str, commission: str, participant_id: str, push: bool = True):
+async def op_publish(workspace: str, commission: str, participant_id: str, push: bool = True):
     b = await bound(commission, participant_id, "workspace_publish")
-    res = C.publish(me(), workspace, message, push, bound=b)
-    EX.kick()          # the experimental structural index picks up the published Lean on its next pass, now
+    res = C.publish(me(), workspace, push, bound=b)
     try:
         notice = await asyncio.to_thread(PU.after_publish, me(), workspace, res.get("files") or [])
     except Exception:  # noqa: BLE001 — the publication is done; a notice never makes it look otherwise
@@ -681,6 +678,7 @@ class RecordedMCP(MCPServer):
         t0, outcome, err = time.time(), "ok", None
         _set_call(name, arguments)
         try:
+            await PR.gate(name, arguments, PRINCIPAL.get())
             await TR.gate(name, arguments)
             await RV.gate(name, arguments)
             # Validate the original keys before SDK argument conversion can discard extra fields.
@@ -708,7 +706,7 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "lab_status, then workspace_create (or "
     "workspace_list to resume). Edit with file_write, elaborate with lean_check, interact with Lean through "
     "beam (Lean Beam operations; list them with beam_tools); search and read mathematics with search_theorems, "
-    "inspect_definition, trace_dependencies, compare_versions, source_read and find_related_mathlib_results "
+    "inspect_definition, trace_dependencies, source_read and find_related_mathlib_results "
     "(search_theorems match=\"statement\" or \"docstring\" searches Cascade's statements and docstrings, "
     "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements). "
     "Before adding or revising mathematics, consider reuse, simplification or removal. For a read-only lookup, call existing"
@@ -758,33 +756,29 @@ def lab_usage(days: int = 7, since: str | None = None, until: str | None = None)
 
 @mcp.tool()
 async def workspace_create(workspace: str, commission: str | None = None, participant_id: str | None = None, base: str = "main",
-                           branch: str | None = None, release: str | None = None, build: str | None = None,
-                           purpose: str = "") -> dict:
-    """Resume the persistent research workspace (normally cascade-research), or create it once.
-    Check workspace_status before editing. Reuse preserves the working tree and original commission.
-    The workspace is a checkout of `branch`, default lab/<workspace>, started from `base`,
-    default main, on a Cascade build. The workspace id is 1–31 lowercase letters,
-    digits or hyphens, starting with a letter or digit. base accepts a branch or exact Git commit (also
-    exp:<full commit>); research/book-iii is frozen history. Default build: the active release's ordinary build. Ready immediately — Lean, Mathlib
-    and the compiled foundation are shared, nothing is downloaded or recompiled. The workspace records the commission
-    and participant that created it."""
-    return await op_ws_create(workspace, commission, participant_id, base, branch, release, build, purpose)
+                           branch: str | None = None, release: str | None = None, build: str | None = None) -> dict:
+    """A research workspace for your commission: cascade-research, or cascade-research-2 and on while others are at
+    work. Your commission's own one is resumed with its working tree (see workspace_status before editing); one whose
+    work is published and idle is made fresh for you. It is the current tree of main on your commission's branch
+    (`branch`, default lab/<commission>), on the adopted release's ordinary build. `base`: main; or, where the
+    commission's brief names a revision, exp:<full commit>; "atlas" for a draft of the Atlas page. Ready immediately:
+    Lean, Mathlib and the compiled foundation are shared, nothing is downloaded or recompiled."""
+    return await op_ws_create(workspace, commission, participant_id, base, branch, release, build)
 
 
 @mcp.tool(annotations=RO)
 def workspace_list(commission: str | None = None, name_prefix: str | None = None, current_build: bool | None = None,
                    limit: int = C.WS_LIST_LIMIT, offset: int = 0, full: bool = False) -> dict:
-    """Workspaces, compact and a page at a time: name (`ws`), kind, branch, build (`foundation`), `current_build`,
-    last use and commission; live ones first, most recently used first, then retired ones. To resume your own
-    workspace, pass its name (or the start of it) as `name_prefix`; `commission` and `current_build` narrow the list
-    too. `next_offset` gives the next page. `full=true` gives every field (created_by, purpose, release, build_id,
-    toolchain, and the `build_currency` notice). `current_build` is false for a workspace pinned to a build that
+    """Your commission's workspaces (`commission`; without it, those that belong to none), compact and a page at a
+    time: name (`ws`), kind, branch, build (`foundation`), `current_build` and last use; live ones first, most
+    recently used first. `name_prefix` and `current_build` narrow the list; `next_offset` gives the next page.
+    `full=true` gives every field (created_by, release, build_id, toolchain, and the `build_currency` notice). `current_build` is false for a workspace pinned to a build that
     ordinary work no longer uses. For the current Git state of a selected workspace, call workspace_status."""
     me(); return C.list_ws_page(commission, name_prefix, current_build, limit, offset, full)
 
 
 @mcp.tool(annotations=RO)
-def workspace_status(workspace: str) -> dict:
+def workspace_status(workspace: str, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Read one workspace's repository, branch, requested base, checkout commit at creation, current HEAD, build
     and uncommitted-change flag. `last_known_upstream` is the locally cached commit for its remote branch (null
     if never recorded). This call uses local Git state, so it can be used offline. Ignored files are omitted from
@@ -873,7 +867,7 @@ async def beam(workspace: str, tool: str, arguments: dict | None = None, commiss
 
 
 @mcp.tool(annotations=RO)
-async def beam_tools(workspace: str) -> dict:
+async def beam_tools(workspace: str, commission: str | None = None, participant_id: str | None = None) -> dict:
     """List the Lean Beam operations available through `beam`, with their argument names."""
     return await op_beam_tools(workspace)
 
@@ -929,7 +923,7 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     whose statements, as Lean prints them, have the same form once every bound-variable and constant name is replaced
     by a placeholder; query is a Cascade declaration name (e.g. "Cascade.FinHigraph.walkLen_of_rankF") or a statement
     as Lean prints it (fully qualified names). Shape covers this build's own theorems and definitions (a definition's
-    signature, not its body), not Mathlib, workspaces or experimental files. A same shape is a lead to read the two
+    signature, not its body), not Mathlib or workspaces. A same shape is a lead to read the two
     together, never a claim that they are related; an empty result says only what this index holds.
     match="pattern": Loogle-style search of the build's own statements for a pattern written like Lean, e.g.
     "?a + ?b = ?b + ?a", "Relation.ReflTransGen ?E ?a ?b → ?P ?a" (hypotheses → conclusion, in any order),
@@ -951,15 +945,13 @@ async def search_theorems(query: str, build: str | None = None, limit: int = 20,
     whole compiling research tree at one revision, each declaration once at its home (rows carry corpus
     "<tier>:<revision>", file and line); `population` in the answer names it, its revision, foundation build,
     generation time, whether it is current, and the units left out (did not compile, blocked, negative controls,
-    declared history). population="current" refuses when it is not served; population="adopted" (or naming a
-    build) searches the adopted build and the experimental index instead: commission Lean (cited by research memory
-    or published from a workspace) compiled in the sandbox against the active build; those rows carry corpus
-    "experimental:<commit>:<path>", source, path and provenance, and are never part of the adopted build. Omitted,
+    declared history). population="current" refuses when it is not served; population="adopted" searches the
+    adopted build alone. Omitted,
     the current population is used when served, otherwise the adopted build with the reason in `population`.
     name, statement, docstring and shape read the same population (name also covers Mathlib).
-    population="workspace:<name>" searches the Lean that workspace has written or changed, unpublished work included;
-    "revision:<commit>" the corpus at that commit if it is kept, else what that commit wrote. The first search of one
-    compiles it: while state is running, repeat the call. Naming one gives no access you did not have.
+    population="workspace:<name>" searches the Lean a workspace of your commission has written or changed, unpublished
+    work included; "revision:<commit>" a revision your commission's brief names. The first search of one compiles it:
+    while state is running, repeat the call.
     Results give each declaration's name, kind and module. `consolidation`, when present, names the returned
     declarations that belong to a family of equal or proved-equivalent declarations in the consolidation index
     (research Lean included) and says how to read the family."""
@@ -1060,15 +1052,17 @@ async def lake(workspace: str, args: list[str], timeout: int = 3600, commission:
 
 
 @mcp.tool()
-async def workspace_publish(workspace: str, message: str, commission: str, participant_id: str,
+async def workspace_publish(workspace: str, commission: str, participant_id: str,
                             push: bool = True) -> dict:
-    """Commit the workspace's changes and push them to its branch on GitHub, so a record can cite a durable commit.
+    """Commit the workspace's Lean and evidence files and push them to its branch on GitHub, so a record can cite a
+    durable commit. The commit message is made from the change: the files, and the declarations added, changed and
+    removed. Any other file stays in the workspace, uncommitted, and is listed (`not_published`).
     Publishing is not adopting: it never touches Cascade, a release or the active release. The lead publishes any
     workspace of the commission; a specialist publishes the workspace it created under the same commission, to its
     own lab/* branch. Refuses protected branches and anything that looks like case-bank material. The commit
     carries the commission and participant as trailers. If a push fails or you committed with push=false,
     call again with push=true to send outstanding commits from the existing HEAD even when the checkout is clean."""
-    return await op_publish(workspace, message, commission, participant_id, push)
+    return await op_publish(workspace, commission, participant_id, push)
 
 
 @mcp.tool()
@@ -1390,7 +1384,7 @@ def get_active_foundation() -> dict:
 async def inspect_definition(name: str, build: str | None = None, release: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Lean's own reading of a declaration (Cascade or Mathlib): kind, pretty-printed statement/type, docstring,
     axioms it depends on, direct references, its module and the exact source lines. Default: active release.
-    Use inspect_experimental for a declaration in a Git or archive source. With research access, `research` names
+    With research access, `research` names
     up to three records that cite this declaration exactly, with their developments (superseded, objected to…).
     `consolidation`, when present, names the families of equal or proved-equivalent declarations it belongs to in
     the consolidation index (class, standing, survivor), or the survivor of a name the consolidation deleted.
@@ -1480,9 +1474,8 @@ async def review_declaration(declarations: list[dict], verdict: str, text: str, 
 
 @mcp.tool(annotations=RO)
 async def inspect_experimental(workspace: str, source: str, path: str, name: str, expected_build: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Compile a pinned commission or recovery Lean file (exp:<full commit>) or an approved archive member
-    (archive:sha256:<digest>) in a research workspace. expected_build guards the original build pin.
-    Use the workspace foundation matching the historical investigation. Returns the named declaration's type,
+    """Compile a Lean file of a revision your commission's brief names or its workspaces published (`source`:
+    exp:<full commit>) in one of its workspaces. expected_build guards the build it is read against. Returns the named declaration's type,
     axioms, references, source revision and compiled input hashes. While state is running, repeat the same call
     after poll_after_seconds. Results are retained briefly. The declaration must belong to that file."""
     C.require(me(), "lean")
@@ -1513,9 +1506,8 @@ async def compare_unfolded(a: str, b: str, depth: int = 2, build: str | None = N
     proof proves the other's statement (confirm with `example : <a's statement> := <b>` in lean_check before relying on
     it), false says only that the statements as written are not definitionally equal (it refutes no equivalence by
     proof or translation), and null is undecided, not a negative result. For definitions only signatures are
-    compared, which settle neither bodies nor meanings. Default: both names in the active build. For a declaration in a pinned commission file give
-    workspace (a research workspace on the intended foundation), source (exp:<full commit> or archive:sha256:...)
-    and path; the other name may be in that file or in the workspace's build."""
+    compared, which settle neither bodies nor meanings. Default: both names in the active build. For a declaration in a file
+    of a revision your commission's brief names, give workspace, source (exp:<full commit>) and path; the other name may be in that file or in the workspace's build."""
     C.require(me(), "inspect")
     if workspace or source or path:
         C.require(me(), "lean")
@@ -1547,8 +1539,7 @@ def _corpus_trace(name, direction, limit, transitive):
 @mcp.tool(annotations=RO)
 async def trace_dependencies(name: str, direction: str = "uses", build: str | None = None,
                              release: str | None = None, limit: int = 200, transitive: bool = False,
-                             method: str = "auto", commission: str | None = None, participant_id: str | None = None,
-                             experimental: bool = False) -> dict:
+                             method: str = "auto", commission: str | None = None, participant_id: str | None = None) -> dict:
     """Compiled dependencies of a declaration. "uses": what its statement and value refer to (theorem proofs,
     definition bodies and opaque values; references inside Lean's generated auxiliaries are attributed to it, with
     `via`); "used_by": which declarations of Cascade's own modules refer to it. transitive=true follows the chain
@@ -1557,10 +1548,7 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
     the index); `answered_from` and `index` say which and why. Each reply says whether it is complete. Compiled
     references, not imports. `coverage_note` says what no index covers. With research access: direction="uses"
     adds a short `research` block for the declaration; "used_by" marks each user with `research_records`, the
-    number of records citing it. experimental=true with "used_by" also searches the experimental index (commission
-    Lean compiled against this build): `experimental.compiled` lists experimental declarations that refer to it,
-    `experimental.textual` the files that name it with no compiled reference (anonymous examples, files that no
-    longer compile), to re-elaborate against a candidate. Use it before changing an inherited declaration.
+    number of records citing it.
     A research declaration is traced in the current corpus and the foundation together (`answered_from`: "corpus").
     For an adopted one the release cannot say who uses it in the corpus, so without build or release "used_by" adds
     `corpus`: its research users, with how many there are."""
@@ -1577,9 +1565,6 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
             res["corpus"] = corpus
     if not isinstance(res, dict):
         return res
-    if experimental and direction == "used_by":
-        _bn, ident = I.resolve_build(build, release)
-        res["experimental"] = await asyncio.to_thread(EX.users, ident["build_id"], name, True, limit)
     res["coverage_note"] = R.NOT_INDEXED
     if direction == "used_by":
         res["revision_hint"] = ("Before replacing or removing a declaration, check alternatives with existing(name=…, callers=true). "
@@ -1617,16 +1602,16 @@ async def find_related_mathlib_results(query: str = "", limit: int = 20, pattern
 
 @mcp.tool(annotations=RO)
 def compare_versions(module_or_path: str, sources: list[str] | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Compare one module (e.g. "Cascade.Reference") or file across registered source identities (historical N,
-    N-r2 = release 1.0.0, …): digests and unified diffs against the active release."""
+    """Release engineering: compare one module (e.g. "Cascade.Reference") or file across registered releases of the
+    foundation: digests and unified diffs against the active release. Needs the ops or release permission."""
     C.require(me(), "inspect")
     return I.compare_versions(module_or_path, sources)
 
 
 @mcp.tool(annotations=RO)
 def source_list(path: str = "", release: str | None = None, source: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """List release files, approved archive members, or commission and recovery files at source='exp:<full commit>'.
-    For Git, path is a file or directory such as COMMISSIONS/B3-A08/organized; count gives the total."""
+    """List the adopted foundation's Lean files; or, at source="exp:<full commit>", the Lean and evidence files of a
+    revision your commission's brief names. `path` narrows it to a directory; count gives the total."""
     C.require(me(), "source")
     return I.source_list(path, release, source)
 
@@ -1634,12 +1619,9 @@ def source_list(path: str = "", release: str | None = None, source: str | None =
 @mcp.tool(annotations=RO)
 def source_read(path: str, release: str | None = None, source: str | None = None,
                 declaration: str | None = None, start_line: int | None = None, end_line: int | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Read a pinned release file, or a commission file or earlier-register record (RESEARCH/records/,
-    RESEARCH/gen9-recovery/records/) at source="exp:<commit>" (full, or an abbreviation naming one commit) in the
-    development mirror.
-    Experimental sources default to a bounded line window; declaration optionally locates textual candidates
-    (not a compiled Lean inspection). Supply start_line/end_line for bounded source reading. Release files retain
-    their existing default behavior. Missing experimental objects yield the pinned GitHub link."""
+    """Read a Lean file of the adopted foundation; or, at source="exp:<full commit>", a Lean or evidence file of a
+    revision your commission's brief names. start_line/end_line give a window (a revision's file defaults to its first
+    200 lines); for a revision, declaration locates textual candidates (not a compiled inspection)."""
     C.require(me(), "source")
     return I.source_read(path, release, source, declaration, start_line, end_line)
 
@@ -2526,8 +2508,8 @@ document_commissions(mcp)
 
 REST = {
     "status": (op_status, False), "lab_usage": (lambda days=7, since=None, until=None: (me(), U.report(since=since, until=until, days=days))[1], False),
-    "ws_create": (op_ws_create, True), "ws_list": (lambda: (me(), C.list_ws())[1], False),
-    "workspace_list": (lambda **k: (me(), C.list_ws_page(**k))[1], False),
+    "ws_create": (op_ws_create, True), "ws_list": (lambda commission=None: (me(), C.list_ws_page(commission, limit=C.WS_LIST_MAX, full=True)["workspaces"])[1], False),
+    "workspace_list": (lambda **k: (me(), C.list_ws_page(**{x: v for x, v in k.items() if x != "participant_id"}))[1], False),
     "workspace_status": (workspace_status, False),
     "ws_retire": (op_ws_retire, True),
     "file_read": (lambda workspace, path: (C.require(me(), "lean"), {"content": C.read_file(workspace, path)})[1], False),
@@ -2599,6 +2581,7 @@ async def rest(request: Request):
             raise C.GatewayError("body must be a JSON object")
         call = dict(args)
         _set_call(name, args)
+        await PR.gate(name, args, PRINCIPAL.get())
         await TR.gate(name, args)
         await RV.gate(name, args)
         if name in CARD_WRITES:
@@ -2742,13 +2725,12 @@ async def _lifespan(app):
     sweeper = asyncio.create_task(_probe_sweeper())
     warming = asyncio.create_task(_warm_shapes())
     holds = asyncio.create_task(C.ADMISSION.watch())   # acknowledges admission holds even while idle (CE-21 L0)
-    expindex = asyncio.create_task(EX.worker())        # experimental structural index (CASCADE-EXPINDEX-1)
     edition = asyncio.create_task(_watch_edition())    # the corpus edition the refresh job serves (edition.py)
     try:
         async with mcp_app.router.lifespan_context(app), ops_app.router.lifespan_context(app):
             yield
     finally:
-        sweeper.cancel(); warming.cancel(); holds.cancel(); expindex.cancel(); edition.cancel()
+        sweeper.cancel(); warming.cancel(); holds.cancel(); edition.cancel()
 
 inner = Starlette(routes=[Route("/healthz", healthz), Route("/status/alerts", status_alerts), Route("/status/cited", CI.route, methods=["POST"]), *O.ROUTES, *LS.ROUTES, *AT.ROUTES, Route("/api/v1/{op}", rest, methods=["GET", "POST"]),
                           Mount("/ops", app=ops_app), Mount("/", app=mcp_app)], lifespan=_lifespan)

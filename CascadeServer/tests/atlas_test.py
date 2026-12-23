@@ -226,7 +226,7 @@ m.git("commit", "-qam", "link the isolated card")
     sh("git", "pull", "-q", "origin", "atlas", cwd=dev)
     p.write_text(p.read_text().replace("<title>Cascade card atlas</title>", "<title>Cascade atlas</title>"))
     sh("git", "commit", "-qam", "shorter title", cwd=dev); sh("git", "push", "-q", "origin", "atlas", cwd=dev)
-    res = AT.accept(OWNER, ws, "draft heading")
+    res = AT.accept(OWNER, ws)
     check(res["accepted"] and res["replayed_onto_newer_branch"] and res["files"] == ["Atlas/app/index.html"],
           "accept: commits Atlas/ and fast-forwards the branch, replaying onto a newer tip", res)
     check(sorted(res["left_in_workspace"]) == ["Other.md", "notes.md"] and (wt / "notes.md").exists()
@@ -238,13 +238,13 @@ m.git("commit", "-qam", "link the isolated card")
     sh("git", "pull", "-q", "origin", "atlas", cwd=dev)
     check("Card atlas · draft" in p.read_text() and "Cascade-Atlas-Accepted-By: o" in sh("git", "log", "-1", cwd=dev),
           "Claude Code's checkout sees the same change, with ordinary history")
-    check(AT.accept(OWNER, ws, "again")["accepted"] is False, "accepting an unchanged draft does nothing")
+    check(AT.accept(OWNER, ws)["accepted"] is False, "accepting an unchanged draft does nothing")
     # a conflicting draft is refused whole
     pg.write_text(pg.read_text().replace("--accent:#1f5fa8", "--accent:#000001"))
     p.write_text(p.read_text().replace("--accent:#1f5fa8", "--accent:#000002"))
     sh("git", "commit", "-qam", "accent", cwd=dev); sh("git", "push", "-q", "origin", "atlas", cwd=dev)
     try:
-        AT.accept(OWNER, ws, "accent")
+        AT.accept(OWNER, ws)
         check(False, "conflicting edits are refused")
     except C.GatewayError as e:
         check("conflict" in str(e) and "--accent:#000002" in client.get("/atlas/").text, "conflicting edits are refused; the branch keeps its tip", e)

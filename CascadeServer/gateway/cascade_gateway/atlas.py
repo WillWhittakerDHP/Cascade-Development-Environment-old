@@ -93,7 +93,7 @@ def source_info(commit=None):
             "edit": ("Claude Code: git checkout atlas, edit Atlas/app/index.html, push to atlas (the served page "
                      "follows within a minute). Any Lab client (ChatGPT included): workspace_create(ws, "
                      "base=\"atlas\"), file_read/file_write Atlas/app/index.html, open the preview link, then "
-                     "atlas_accept(ws, message)."),
+                     "atlas_accept(ws)."),
             "preview": public_url("preview/<workspace>/"),
             "data": "The page holds no data: it fetches editions from /atlas/data/, so data refreshes never touch "
                     "an edit. Keep it that way: read the config element and fetch."}
@@ -287,7 +287,7 @@ async def page_preview(r: Request):
     at = r.query_params.get("at")
     return await _page(page, {"mode": "preview", "workspace": ws,
                               "edition": at.lower() if at and HEX.fullmatch(at.lower()) else None,
-                              "accept": f"atlas_accept(workspace=\"{ws}\", message=…)"}, None)
+                              "accept": f"atlas_accept(workspace=\"{ws}\")"}, None)
 
 
 # ------------------------------------------------------------------------------------------- the Lean corpus
@@ -296,16 +296,15 @@ LEAN = "/atlas/lean/"
 
 
 def _corpus_editions():
-    """The corpus editions kept on the server, as the page lists them: named by corpus revision, newest last."""
-    out = {}
-    for f in (ED.home() / "editions").glob("*/EDITION.json"):
-        doc = ED._read(f)
-        if doc and doc.get("schema") == ED.SCHEMA and (f.parent / "views/atlas.json").is_file() and doc.get("revision"):
-            have = out.get(doc["revision"])
-            if not have or str(doc.get("built_at")) > have["built_at"]:
-                out[doc["revision"]] = {"commit": doc["revision"], "commit_time": doc.get("built_at"), "dir": f.parent,
-                                        "built_at": str(doc.get("built_at")), "build": doc.get("foundation_build")}
-    return sorted(out.values(), key=lambda e: (e["built_at"], e["commit"]))
+    """The corpus edition the page shows: the served one. The server keeps others for its own comparisons."""
+    try:
+        return [_corpus_edition()]
+    except C.GatewayError:
+        return []
+
+
+class Gone(C.NotFound):
+    status = 410
 
 
 def _corpus_edition(at=None):
@@ -316,8 +315,7 @@ def _corpus_edition(at=None):
         return {"commit": doc["revision"], "commit_time": doc.get("built_at"), "dir": d, "build": doc.get("foundation_build")}
     hits = [e for e in _corpus_editions() if HEX.fullmatch(at) and e["commit"].startswith(at)]
     if len(hits) != 1:
-        raise C.NotFound(f"no corpus edition {at[:40]} is kept here; an earlier one is regenerated from its revision with "
-                         "CascadeMemory/consolidation/refresh.py")
+        raise Gone(f"This address showed an earlier map. The corpus as it stands: {public_url('lean/')}")
     return hits[0]
 
 
@@ -499,14 +497,12 @@ PUBLIC_PREFIX = "/atlas/"         # and "/atlas" itself (app.Auth): the cookie g
 
 # ------------------------------------------------------------------------------------------- accepting a draft
 
-def accept(principal: C.Principal, ws: str, message: str):
+def accept(principal: C.Principal, ws: str):
     """Commit the workspace's Atlas/ changes and fast-forward the atlas branch to them."""
     C.require(principal, "lean")
     m = C.get_ws(ws)
     if m.get("base") != BRANCH:
         raise C.GatewayError(f"{ws} was not made from the atlas branch; make one with workspace_create(base=\"atlas\")")
-    if not message or len(message) > 2000:
-        raise C.GatewayError("a commit message (≤2000 chars) is required")
     C.git(ws, "fetch", "-q", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}")
     # Only Atlas/ is taken; anything else in the workspace (notes, reports) stays there, uncommitted.
     left = [x[3:].strip('"') for x in C.git(ws, "status", "--porcelain", "--untracked-files=all").splitlines()
@@ -517,7 +513,7 @@ def accept(principal: C.Principal, ws: str, message: str):
         author = f"{principal.name} via Cascade Lab <cascade-lab@users.noreply.github.com>"
         C.git(ws, "-c", f"user.name={principal.name} (Cascade Lab {ws})", "-c",
               "user.email=cascade-lab@users.noreply.github.com", "commit", "-q", f"--author={author}", "-m",
-              message + f"\n\nCascade-Lab-Workspace: {ws}\nCascade-Atlas-Accepted-By: {principal.name}")
+              C.change_message(ws) + f"\n\nCascade-Lab-Workspace: {ws}\nCascade-Atlas-Accepted-By: {principal.name}")
     tip = f"refs/remotes/origin/{BRANCH}"
     if C.git(ws, "rev-parse", "HEAD").strip() == C.git(ws, "rev-parse", tip).strip():
         return {"accepted": False, "note": "nothing to accept: the draft's Atlas/ matches the atlas branch",
@@ -585,13 +581,13 @@ def register(mcp, me, RO):
         return await info()
 
     @mcp.tool()
-    async def atlas_accept(workspace: str, message: str) -> dict:
+    async def atlas_accept(workspace: str) -> dict:
         """Accept a previewed atlas draft: commits the workspace's changes under Atlas/ and fast-forwards the atlas
         branch, so the page at the atlas URL (and in Claude Code's checkout of the branch) is the new one. Only
         Atlas/ is taken: other files in the workspace (notes, reports) stay there, uncommitted, and are listed. The
         workspace must have been made with base="atlas". Edit with file_edit or file_write; neither needs a
         commission."""
-        return await asyncio.to_thread(accept, me(), workspace, message)
+        return await asyncio.to_thread(accept, me(), workspace)
 
     return {"atlas_info": (lambda **k: info(), False),
-            "atlas_accept": (lambda **k: asyncio.to_thread(accept, me(), k.get("workspace"), k.get("message")), True)}
+            "atlas_accept": (lambda **k: asyncio.to_thread(accept, me(), k.get("workspace")), True)}

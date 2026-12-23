@@ -50,7 +50,6 @@ sys.path.insert(0, str(REPO / "CascadeServer/gateway"))
 from cascade_gateway import core as C  # noqa: E402
 from cascade_gateway import research as R  # noqa: E402
 from cascade_gateway import candidates as CA  # noqa: E402
-from cascade_gateway import expindex as EX  # noqa: E402
 
 passed = failed = 0
 
@@ -243,12 +242,6 @@ try:
     ok("ledger" not in r and [c["fingerprint"] for c in r["results"]] == ["fp1", "fp2"],
        "an ordinary (non-C) listing still reads production's own ledger", r)
     before = CA.LEDGER.read_bytes()          # that ordinary listing presented its leads in production, as it should
-
-    # The experimental index never takes a Phase C workspace's published Lean.
-    pub = C.STATE / "published"; pub.mkdir(parents=True, exist_ok=True)
-    (pub / ("a" * 40 + ".json")).write_text(json.dumps({"workspace": "ct-ws", "commit": "a" * 40, "commission": "CT-01"}))
-    ok(EX.published_units() == [] and EX._phase_c("CT-01") and EX._phase_c("C001") and not EX._phase_c("CE-23"),
-       "a Phase C workspace's published Lean is not indexed for production")
 
     # Fail closed: the registered edition goes away; after the cache refreshes, its commission is refused, never
     # sent to production.

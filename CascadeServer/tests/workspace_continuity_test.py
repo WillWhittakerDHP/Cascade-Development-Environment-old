@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp:
         return C.sync_from_remote(who, ws)
 
     def publish(*, push=True):
-        return C.publish(who, ws, "checkpoint", push=push, bound=own)
+        return C.publish(who, ws, push=push, bound=own)
 
     with patch.object(C, "git", local_git):
         s = status()
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert s["head"] == head and s["last_known_upstream"] == third and not s["dirty"], s
         ahead = sync()
         assert not ahead["merged"] and "local commits ahead" in ahead["why"] and ahead["head"] == head, ahead
-        refused(lambda: C.publish(who, ws, "retry", bound=other), "only a workspace it created")
+        refused(lambda: C.publish(who, ws, bound=other), "only a workspace it created")
         assert "push" not in publish(push=False)
         (C.STATE / "secrets").mkdir()
         (C.STATE / "secrets/github-deploy-key").touch()  # Local Git does not use the placeholder key.
@@ -163,17 +163,28 @@ with tempfile.TemporaryDirectory() as tmp:
         git(ws, "checkout", branch)
         C.atomic_json(C.ws_meta_path(ws), m)
 
+        # Notes stay in the workspace; the commit message says what changed, in the server's words.
+        (repo / "thoughts.md").write_text("I suspect that this fails.\n")
+        (repo / "New.lean").write_text("theorem added_here : True := trivial\n")
+        made = publish(push=False)
+        assert made["files"] == ["New.lean"] and made["not_published"] == ["thoughts.md"], made
+        text = git(ws, "log", "-1", "--format=%B")
+        assert text.startswith("Add New.lean") and "Adds: added_here" in text and "suspect" not in text, text
+        assert (repo / "thoughts.md").exists()
+        (repo / "thoughts.md").unlink()
+        git(ws, "reset", "-q", "--hard", remote if git(ws, "rev-parse", "HEAD~1").strip() == remote else "HEAD~1")
+
         # A clean checkout does not bypass the case-bank guard, even with a later deletion.
-        (repo / "packet").write_bytes(b"\0" + C.PROTECTED_MARKERS[0] + b"\0")
+        (repo / "packet.json").write_bytes(b"\0" + C.PROTECTED_MARKERS[0] + b"\0")
         refused(publish, "protected case-bank material")
-        git(ws, "add", "packet")
+        git(ws, "add", "packet.json")
         git(ws, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "packet")
-        (repo / "packet").unlink()
+        (repo / "packet.json").unlink()
         git(ws, "add", "-u")
         git(ws, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-m", "remove packet")
         refused(publish, "protected case-bank marker")
         with patch.object(C, "get_ws", return_value=dict(m, branch="main")):
-            refused(lambda: C.publish(who, ws, "protected", bound=dict(own, role="lead")), "protected branch")
+            refused(lambda: C.publish(who, ws, bound=dict(own, role="lead")), "protected branch")
         assert shell_git("--git-dir", str(origin), "rev-parse", branch, cwd=root) == remote
 
 print("PASS workspace identity, fetch and fast-forward failures, push retry, divergence and publication protections")

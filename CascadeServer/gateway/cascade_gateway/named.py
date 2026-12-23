@@ -5,10 +5,9 @@
                                                           Lean that commit has written or changed
 
 Each is made into a population directory (population.py) and searched by the same code as the current one, beside the
-adopted foundation. The rest of the corpus is not in it. A name gives no access: a workspace is read when `file_read`
-would read it, a commit when `source_read` would, and a commission bound to one corpus revision names only its own
-(trials.py). Corpus files are read by CascadeMemory/consolidation/sync.py in the workspace's sandbox; other research files
-by the experimental index's extractor, under the same content keys, so nothing is compiled twice.
+adopted foundation. The rest of the corpus is not in it. A name gives no access: a workspace is read by its own
+commission, a commit by one bound to it (present.py), and a commission on one corpus revision names only its own (trials.py). Corpus files are read by CascadeMemory/consolidation/sync.py in the workspace's sandbox; other research files
+by expindex.py's extractor, under content keys, so nothing is compiled twice.
 """
 from __future__ import annotations
 
@@ -53,7 +52,7 @@ def _workspace(ws):
     if m.get("system") or (m.get("kind") or "research") != "research":
         raise C.GatewayError(f"{ws} is not a research workspace")
     head = C.git(ws, "rev-parse", "HEAD").strip()
-    base = C.git(ws, "merge-base", head, "origin/main", check=False).strip() or m.get("head_at_creation") or head
+    base = C.main_base(ws, head) or m.get("head_at_creation") or head
     names = C.git(ws, "diff", "--name-only", "--diff-filter=d", "--no-renames", "-z", base).split("\0")
     names += C.git(ws, "ls-files", "--others", "--exclude-standard", "-z").split("\0")
     every = set(_lean(names + C.git(ws, "ls-files", "-z").split("\0")))

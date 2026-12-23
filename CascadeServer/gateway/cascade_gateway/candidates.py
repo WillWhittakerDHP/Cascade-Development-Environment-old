@@ -2,7 +2,7 @@
 what has been done about each.
 
 A run sweeps the adopted build's own statements together with the research corpus of the served edition
-(edition.py; the experimental index only until one is served) and the corpus's open statements (`Cascade.Wanted`), deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
+(edition.py; the adopted build alone until one is served) and the corpus's open statements (`Cascade.Wanted`), deterministically (sweep.run): no model reads anything. Its identity is the digest of its inputs
 (build, the population's content digest, sweep and matcher code, questions), so the same inputs never run twice and a
 run file can be reproduced from them.
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio, hashlib, json, threading, time
 from pathlib import Path
 
-from . import core as C, edition as ED, expindex as EX, facts as F, sweep as SW
+from . import core as C, edition as ED, facts as F, sweep as SW
 
 ROOT = C.STATE / "sweep"
 RUNS = ROOT / "runs"
@@ -122,8 +122,7 @@ def _with_facts(decls):
 
 def _inputs(ident):
     """The sweep's declaration records and what they are: the one current population (the adopted build's own and the
-    corpus's, each declaration once), or, until a corpus edition is served, the adopted build and the experimental
-    index."""
+    corpus's, each declaration once), or, until a corpus edition is served, the adopted build alone."""
     from . import inspect as I, population as PO
     idx, state = I.ref_index(ident)
     if idx is None or idx.struct is None:
@@ -143,12 +142,7 @@ def _inputs(ident):
         decls, facts = _with_facts(decls)
         return idx, decls, {"population": "current", "facts": facts, "corpus_revision": label.get("revision"),
                             "structure": (pop.meta.get("structure") or {}).get("sha256")}
-    gen, extra = EX.overlay(ident["build_id"])
-    for (corpus, name), tree, meta in extra:
-        decls.append({"corpus": corpus, "name": name, "stree": tree, "unused": meta.get("unused") or [],
-                      "kind": meta.get("kind"), "module": meta.get("module"), "type": meta.get("type"),
-                      "value_refs": meta.get("value_refs"), "source": meta.get("source"), "path": meta.get("path")})
-    return idx, decls, {"population": "adopted and experimental", "experimental_generation": list(gen or [])}
+    return idx, decls, {"population": "adopted"}
 
 
 async def run_sweep(force=False, log=print):

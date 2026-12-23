@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio, difflib, hashlib, importlib.util, json, os, re, subprocess, time, zipfile
 from pathlib import Path
 
-from . import archives as A, checks, core as C, edition as ED, expindex as EX, population as PO, shapes as SH, structure as ST, sweep as SW
+from . import archives as A, checks, core as C, edition as ED, population as PO, shapes as SH, structure as ST, sweep as SW
 
 NAME_RE = re.compile(r"^[^\s`«»\x00-\x1f]{1,300}$")
 PACKAGE_DIRS = {"mathlib": "mathlib", "batteries": "batteries", "aesop": "aesop", "Qq": "Qq",
@@ -421,23 +421,6 @@ class RefIndex:
                 self._struct = ST.StructIndex(recs)
                 self._struct.secs = round(time.time() - t0, 2)
         return self._struct or None
-
-    def struct_with_experimental(self):
-        """The adopted statements together with the experimental overlay (expindex, compiled commission Lean, each
-        keyed by its own corpus "experimental:<commit>:<path>"); rebuilt only when the overlay changes. Falls back to
-        the adopted index alone when there is no overlay."""
-        base = self.struct
-        if base is None:
-            return None
-        gen, extra = EX.overlay(self.meta.get("build_id", ""))
-        if not extra:
-            return base
-        if getattr(self, "_merged", (None,))[0] != gen:
-            t0 = time.time()
-            merged = ST.StructIndex(list(self._struct_recs) + extra)
-            merged.secs = round(time.time() - t0, 2)
-            self._merged = (gen, merged)       # one assignment: a concurrent reader sees the old or the new pair
-        return self._merged[1]
 
     @property
     def shapes(self):
@@ -945,11 +928,6 @@ RELATED_NOTE = ("`generalizations`: statements from which this one follows by in
 def _row(idx, key, si=None, **extra):
     corpus, name = key
     m = (si.meta.get(key) if si is not None else None) or {}
-    if m.get("experimental"):
-        return {"name": name, "kind": m.get("kind"), "module": m.get("module"), "statement": (m.get("type") or "")[:400],
-                "corpus": corpus, "source": m.get("source"), "path": m.get("path"),
-                "url": (m["url"] + f"#L{m['line']}") if m.get("url") and m.get("line") else m.get("url"),
-                "provenance": m.get("provenance"), **extra}
     d = idx.decls.get(name) or {}
     return {"name": name, "kind": d.get("kind"), "module": d.get("module"), "book": d.get("book"),
             "statement": (d.get("type") or "")[:400], "corpus": corpus, **extra}
@@ -991,7 +969,7 @@ def population_dir():
     return PO.default_dir(ED.served()[0])
 
 
-def search_structure(query, bname, ident, limit, match, experimental=True, population=None, explicit_build=False):
+def search_structure(query, bname, ident, limit, match, population=None, explicit_build=False):
     q = (query or "").strip()
     if not q or len(q) > 2000:
         raise C.GatewayError("query: a pattern or a declaration name, 1-2000 characters")
@@ -1013,10 +991,10 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
             if population is not None:
                 raise C.GatewayError(f"population {population}: {label['why']}")
             label = {"name": "adopted", "current_population": label}
-        res = search_structure(q, bname, ident, limit, match, experimental, "adopted")
+        res = search_structure(q, bname, ident, limit, match, "adopted")
         res["population"] = {**label, **res["population"]}
         return res
-    si = idx.struct_with_experimental() if experimental and not ED.PIN.get() else idx.struct
+    si = idx.struct
     if si is None:
         raise C.GatewayError(f"the reference index of {bname} predates structural trees (CASCADE-STREE-1); it is "
                              "rebuilt by deploy step 55")
@@ -1024,7 +1002,7 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
     corpus = "adopted:" + ident["build_id"]
     base = {"build": bname, "release": ident.get("release"), "match": match, "index": state,
             "comparison": "structural (elaborated statements, modulo binder names and instances)",
-            "population": {"name": "adopted", "describes": f"the adopted build {bname} and the experimental index",
+            "population": {"name": "adopted", "describes": f"the adopted build {bname}",
                            "current": False}}
     if match == "pattern":
         try:
@@ -1034,22 +1012,15 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
                                  "or unique suffix, application by juxtaposition (implicit arguments omitted), "
                                  "= ≠ ↔ → ∧ ∨ ¬ ≤ < ∈ ∉ ⊆ + - * / ++ ∘ and numerals; e.g. "
                                  "\"Relation.ReflTransGen ?E ?a ?b → ?P ?a\".")
-        order = lambda kw: (not kw[0][0].startswith("adopted:"),)     # adopted first, then experimental
-        rows = [_row(idx, k, si, where=w) for k, w in sorted(hits[:limit], key=order)]
+        rows = [_row(idx, k, si, where=w) for k, w in hits[:limit]]
         return {**base, "pattern": shown, "results": rows, "count": len(rows),
-                "truncated": len(hits) > limit, "secs": round(time.time() - t0, 3), "note": STRUCT_NOTE,
-                "experimental_index": EX.status(ident["build_id"]) if experimental else "not searched"}
+                "truncated": len(hits) > limit, "secs": round(time.time() - t0, 3), "note": STRUCT_NOTE}
     key = (corpus, q)
     if key not in si.stmts:
-        exp = sorted(k for k in si.stmts if k[1] == q and k[0].startswith("experimental:"))
-        if exp:
-            key = exp[0]
-        elif q in idx.decls:
+        if q in idx.decls:
             raise C.GatewayError(f"{q} is a {idx.decls[q].get('kind')} or a generated declaration: structural "
                                  "relations cover this build's own theorems and definitions")
-        else:
-            raise C.GatewayError(f"{q} is not a declaration of {bname} or of an indexed experimental file "
-                                 "(fully qualified name)")
+        raise C.GatewayError(f"{q} is not a declaration of {bname} (fully qualified name)")
     st = si.stmts[key]
     me = _row(idx, key, si)
     vr = _refs_of(idx, si, key)
@@ -1063,7 +1034,6 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
     rows_s = [_row(idx, k, si, extra=r["extra"], cites=q in _refs_of(idx, si, k))
               for k, r in specs if k not in eqs and k not in same]
     return {**base, "declaration": q, "corpus": key[0], "statement": me["statement"],
-            **({"provenance": me.get("provenance"), "url": me.get("url")} if me.get("provenance") else {}),
             "unused_binders": (si.meta.get(key) or {}).get("unused") or [],
             "same_statement": [_row(idx, k, si) for k in same][:limit],
             "equivalent": [_row(idx, k, si) for k in equivalent][:limit],
@@ -1071,14 +1041,12 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
             "counts": {"same_statement": len(same), "equivalent": len(equivalent), "generalizations": len(rows_g),
                        "specializations": len(rows_s)},
             "secs": round(time.time() - t0, 3), "struct_index_build_secs": getattr(si, "secs", None),
-            "experimental_index": EX.status(ident["build_id"]) if experimental else "not searched",
             "note": STRUCT_NOTE + " " + RELATED_NOTE}
 
 
 POPULATION_NOTE = ("Searched the one current population (`population`): the adopted foundation and the research tree "
                    "at the revision named, one declaration at its home. Rows give `corpus` <tier>:<revision> "
-                   "(foundation, research, maintained), `file` and `line`. Per-commit experimental Lean is not part "
-                   "of it (population=\"adopted\" searches the adopted build and the experimental index).")
+                   "(foundation, research, maintained), `file` and `line`.")
 
 
 def search_population(q, pop, idx, state, bname, ident, limit, match, label):
@@ -1183,6 +1151,11 @@ def _source_for(release=None, source=None):
     return v["releases"][release or v["active_release"]]["source"]
 
 
+def served_path(rel):
+    """Of the foundation an investigator reads its Lean project. Its exposition and measurements are engineering's."""
+    return C.ENGINEERING.get() or rel.startswith("LEAN/") and not rel.endswith(".md")
+
+
 def _clean(path):
     path = (path or "").strip().lstrip("/")
     if ".." in Path(path).parts:
@@ -1222,7 +1195,7 @@ def source_list(path="", release=None, source=None, limit=500):
     sid = _source_for(release, source)
     with _archive(sid) as z:
         pre = "NATIVE/" + _clean(path)
-        names = sorted(n for n in z.namelist() if n.startswith(pre) and not n.endswith("/"))
+        names = sorted(n for n in z.namelist() if n.startswith(pre) and not n.endswith("/") and served_path(n[len("NATIVE/"):]))
     return {"source": sid, "release": sources_registry()[1].get(sid), "files": [n[len("NATIVE/"):] for n in names][:limit],
             "count": len(names)}
 
@@ -1235,16 +1208,14 @@ COMMISSION_DIR = re.compile(r"^(?:B\d{1,2}-[AB]-?\d{2,3}|(?:RR|CE|CT)-\d{2,3}|B\
 
 
 def allowed_experimental_file(rel):
+    """Lean and evidence of a revision: what it says in Lean, and what was run or drawn for it."""
     parts = rel.split("/")
+    if parts[0] == "CascadeMemory":
+        return rel.endswith(".lean") and "sweeps" not in parts and "recovery" not in parts
+    if parts[0] == "RECEIPTS":
+        return rel.endswith(".json") and ".." not in parts
     if len(parts) == 1:
         where = parts[0].endswith(".lean")                        # a workspace-root research module
-    elif parts[0] == "RESEARCH":
-        # The earlier register and the Gen 9 recovery: the records research memory's migrated cards name as their
-        # origin (research_view unlinked offers these reads). Markdown records only.
-        return (rel.endswith(".md") and all(p and not p.startswith(".") and p.upper() not in
-                                            {"INPUTS", "CASE_BANK", "CASEBANK", "LEDGER"} for p in parts) and
-                ((len(parts) == 3 and parts[1] == "records") or
-                 (len(parts) >= 4 and parts[1] == "gen9-recovery" and parts[2] == "records")))
     elif parts[0] in ("COMMISSIONS", "RECOVERIES"):
         where = len(parts) >= 3 and bool(COMMISSION_DIR.fullmatch(parts[1]))
     else:
@@ -1253,26 +1224,21 @@ def allowed_experimental_file(rel):
     sql_experiment = len(parts) >= 4 and parts[0] == "Research" and parts[1] == "SQL" and rel.endswith((".json", ".sql"))
     return (where and
             all(p and not p.startswith(".") and p.upper() not in {"INPUTS", "CASE_BANK", "CASEBANK", "LEDGER"} for p in parts) and
-            # .py: commission check scripts, readable by the archivist for instrument recovery (Owner ruling, CE-02)
-            (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] in {"README.md", "REVIEW.md", "CRITIC.md",
-                                                    "SOURCE_BOUND_VERIFICATION.json", "FOUNDATION_LOCK.md"}))
+            (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] == "SOURCE_BOUND_VERIFICATION.json"))
 
 
 def experimental_path(path):
     rel = _clean(path)
     if not allowed_experimental_file(rel):
-        raise C.GatewayError("experimental source access is limited to research Lean and Python (COMMISSIONS/, "
-                             "RECOVERIES/, Research/, Critic*/, Formal*/, Lab*/ and root modules), commission "
-                             "review, brief and verification files, earlier-register records (RESEARCH/records/, "
-                             "RESEARCH/gen9-recovery/records/), and SQL experiments (Research/SQL/<name>/…, .json and .sql)")
+        raise C.GatewayError("of a revision, its Lean and its evidence are read: .lean and .py files, RECEIPTS/ and "
+                             "SQL experiments (Research/SQL/<name>/…, .json and .sql)")
     return rel
 
 
 def experimental_source_list(path, source, limit):
     rel = _clean(path).rstrip("/")
-    if rel and not EXP_ROOT_DIRS.fullmatch(rel.split("/")[0]):
-        raise C.GatewayError("experimental source trees: COMMISSIONS/, RECOVERIES/, Research/, Critic*/, Formal*/, "
-                             "Lab*/ (or no path, for everything readable at the commit)")
+    if rel and rel.split("/")[0] not in ("CascadeMemory", "RECEIPTS") and not EXP_ROOT_DIRS.fullmatch(rel.split("/")[0]):
+        raise C.GatewayError("no Lean or evidence is kept there; give no path for everything readable at the revision")
     commit, _, git = pinned_git(source, rel, link_kind="tree")
     entries = git("ls-tree", "-rz", commit, *(["--", rel] if rel else []))
     names = []
@@ -1502,7 +1468,7 @@ async def inspect_experimental(workspace, path, source, name):
     receipt = {"decl": name, "source": source, "path": rel, "build": meta["build_id"],
                "sha256": hashlib.sha256(sources[rel].encode()).hexdigest(), "verified_at": C.now(),
                "module": module, "type": info["type"], "axioms": info["axioms"], "inputs": report["modules"]}
-    return {**info, "source": source, "path": rel, "url": url, "build_id": meta["build_id"],
+    return {**info, "source": source, "path": rel, **({} if C.ENGINEERING.get() else {"url": url}), "build_id": meta["build_id"],
             "workspace": workspace, "modules": report["modules"],
             "lean_citation": {"decl": name, "source": source, "path": rel, "build": meta["build_id"], "receipt": receipt},
             "verification": "fresh compilation of the pinned commission module and its local imports in the named "
@@ -2021,6 +1987,8 @@ def source_read(path, release=None, source=None, declaration=None, start_line=No
     rel = _clean(path)
     with _archive(sid) as z:
         try:
+            if not served_path(rel):
+                raise KeyError(rel)
             raw = z.read("NATIVE/" + rel)
         except KeyError:
             raise C.NotFound(f"{rel} is not in {sid}")

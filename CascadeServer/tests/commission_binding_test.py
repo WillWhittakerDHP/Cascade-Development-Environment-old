@@ -130,7 +130,7 @@ r = run(A.op_file_write("no-such-ws", "x.md", "x", "B9-A01", "banker-1"))
 check(r[0] != "Unbound", "file_write with a valid binding reaches the workspace (which doesn't exist here)", r)
 r = run(A.op_ws_create("bind-ws", "B9-A99", "lead"))
 check(r[0] == "Unbound" and "not open in the lab" in r[1], "workspace_create under an unopened commission is refused", r)
-r = run(A.op_publish("no-such-ws", "msg", "B9-A01", "lead"))
+r = run(A.op_publish("no-such-ws", "B9-A01", "lead"))
 check(r[0] != "Unbound", "workspace_publish binding passes for the lead of an open commission", r)
 
 # ------------------------------------------------------------------ specialist publication (#265)
@@ -162,27 +162,27 @@ calls = []
 real_git, real_get = C.git, C.get_ws
 C.git = lambda ws, *a, **k: (calls.append((ws, a)), "Research/X.lean\0" if a[:1] == ("diff",) else "c0ffee\n")[1]
 C.get_ws = lambda ws: json.loads(C.ws_meta_path(ws).read_text())
-r = run(A.op_publish("formal-mine", "durable citation", "B9-A01", "formalizer-1", push=False))
+r = run(A.op_publish("formal-mine", "B9-A01", "formalizer-1", push=False))
 check(r[0] == "ok" and r[1]["committed"] and r[1]["branch"] == "lab/formal-mine",
       "a specialist publishes its own workspace under the same commission, on its own lab/* branch", r)
 msg = next((a[-1] for w, a in calls if a and a[-1:] and "Cascade-Lab-Participant" in str(a[-1])), "")
 check("Cascade-Lab-Commission: B9-A01" in msg and "Cascade-Lab-Participant: formalizer-1" in msg,
       "the commit names the commission and the specialist", msg)
 n = len(calls)
-r = run(A.op_publish("critic-theirs", "x", "B9-A01", "formalizer-1", push=False))
+r = run(A.op_publish("critic-theirs", "B9-A01", "formalizer-1", push=False))
 check(r[0] == "Forbidden" and "may publish only a workspace it created" in r[1] and len(calls) == n,
       "another participant's workspace is refused before anything is committed", r)
-r = run(A.op_publish("formal-other-com", "x", "B9-A01", "formalizer-1", push=False))
+r = run(A.op_publish("formal-other-com", "B9-A01", "formalizer-1", push=False))
 check(r[0] == "Forbidden", "its own workspace from another commission is refused", r)
-r = run(A.op_publish("formal-informal", "x", "B9-A01", "formalizer-1", push=False))
+r = run(A.op_publish("formal-informal", "B9-A01", "formalizer-1", push=False))
 check(r[0] == "Forbidden", "an informal workspace is the lead's to publish", r)
-r = run(A.op_publish("formal-rel-branch", "x", "B9-A01", "formalizer-1", push=False))
+r = run(A.op_publish("formal-rel-branch", "B9-A01", "formalizer-1", push=False))
 check(r[0] == "Forbidden" and "lab/*" in r[1], "a specialist can't publish to a release/* destination", r)
-r = run(A.op_publish("formal-release-ws", "x", "B9-A01", "formalizer-1", push=False))
+r = run(A.op_publish("formal-release-ws", "B9-A01", "formalizer-1", push=False))
 check(r[0] != "ok" and "release_publish" in r[1], "a release workspace is refused (release_publish only)", r)
-r = run(A.op_publish("critic-theirs", "lead publishes", "B9-A01", "lead", push=False))
+r = run(A.op_publish("critic-theirs", "B9-A01", "lead", push=False))
 check(r[0] == "ok" and r[1]["committed"], "the lead still publishes any workspace of the commission", r)
-r = run(A.op_publish("formal-rel-branch", "lead publishes", "B9-A01", "lead", push=False))
+r = run(A.op_publish("formal-rel-branch", "B9-A01", "lead", push=False))
 check(r[0] == "ok", "the lead's route to other branches is unchanged", r)
 C.git, C.get_ws = real_git, real_get
 
@@ -194,7 +194,7 @@ check("Cascade-Research-Via: informal" in log and "Cascade-Research-Principal: b
       "stamped with the connection, not a commission", log)
 r = run(A.op_bank_draw(2, None, None, "informal draw", request_id="bind-informal-01"))
 check(r[0] == "Unbound" and "commission: required" in r[1], "a draw still needs a commission", r)
-r = run(A.op_publish("no-such-ws", "msg", None, None))
+r = run(A.op_publish("no-such-ws", None, None))
 check(r[0] == "Unbound", "publishing still needs a commission", r)
 r = run(A.research_review("2026-12-04-a-conjecture-from-a-conversation", "stands", "x", None, None))
 check(r[0] != "ok", "a review still needs a commission", r)
