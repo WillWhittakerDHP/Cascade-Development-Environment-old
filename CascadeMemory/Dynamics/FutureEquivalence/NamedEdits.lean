@@ -5,14 +5,13 @@ import Mathlib.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 # What later additions and deletions of named items can reveal
 
 A state is a set of named items, and operations add or delete one item.  Suppose that more items never yield fewer
-consequences, and that two states look alike exactly if the items of each follow from the other (`fut_edit_iff`).  Then
-they stay alike under later edits exactly if each item in one of them alone still follows
-from the other after any finitely many allowed deletions; which additions are allowed does not matter.  Every consequence
-operator observed whole is such a case: links observed through the groups they connect, arcs observed through reach,
-requirements observed through what they require.  For graphs with every deletion allowed, the condition is that the
-ends of an edge in one graph alone are joined in the other by paths that no finite deletion breaks (`fut_edges_iff`).
-On finitely many items with every deletion allowed, any observation
-recovers each item that it can see alone (`fut_edit_finite_iff`).
+consequences, and that two states look alike exactly if the items of each follow from the other.  Then they stay alike
+under later edits exactly if each item in one of them alone still follows from the other after any finitely many allowed
+deletions; which additions are allowed does not matter (`fut_edit_iff`).  Every consequence operator observed whole is
+such a case: links observed through the groups they connect, arcs through reach, requirements through what they require.
+For graphs with every deletion allowed, the ends of an edge in one graph alone must stay joined in the other after any
+finite set of deletions (`fut_edges_iff`).  On finitely many items with every deletion allowed, any observation recovers
+each item that it can see alone (`fut_edit_finite_iff`).
 -/
 
 set_option autoImplicit false
@@ -70,7 +69,7 @@ theorem fut_edit_iff {cl : Set ι → Set ι} (mono : Monotone cl) {obs : Set ι
           simp only [Finset.coe_insert, Set.mem_insert_iff, not_or] at hkF
           exact ⟨by simpa [mem_edit, hkF.1] using hk, hkF.2⟩
         · exact mono (Set.sdiff_subset_sdiff_left (by simp [edit])) (h F hF hi')
-      exact ⟨step (fun F hF => (h F hF).1) , step (fun F hF => (h F hF).2)⟩
+      exact ⟨step (fun F hF => (h F hF).1), step (fun F hF => (h F hF).2)⟩
 
 /-- The hypothesis `h0` says that items with no effect alone never have one, as loops have none on connection.  The
 observation may forget everything about the names, as when only the sizes of the connected groups are reported. -/
