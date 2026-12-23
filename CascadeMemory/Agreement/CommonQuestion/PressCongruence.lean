@@ -12,8 +12,8 @@ A question that respects a link relation invariant under `f` also respects its i
 
 Between the two wirings, the subject correspondence (same position, answers translated by `swap12`) matches
 observations (`HObs`) and commutes with a press (`HStrong`): `subject_translation`.  The report correspondence (equal
-count, identity on answers) matches observations and fails to commute with a press up to the next observation
-(`HWeak`): `report_translation`.
+count, identity on answers) matches observations, already disagrees with a press at the next observation, and so
+does not commute with a press up to later observations (`HWeak`): `report_translation`.
 -/
 
 namespace Cascade.Agreement.CommonQuestion.PressCongruence
@@ -74,9 +74,10 @@ def reportCorr : Pos → Pos
 
 theorem report_translation :
     HObs (fun s (_ : Unit) => count .A s) (fun s (_ : Unit) => count .B s) id id reportCorr ∧
+      (∃ s, count .B (reportCorr (press s)) ≠ count .B (press (reportCorr s))) ∧
       ¬ HWeak (fun s (_ : Unit) => press s) (fun s (_ : Unit) => press s) (fun s (_ : Unit) => count .B s)
         id (fun _ => [()]) reportCorr := by
-  refine ⟨fun s _ => ?_, fun h => absurd (h .off () [] ()) (by decide)⟩
+  refine ⟨fun s _ => ?_, ⟨.off, by decide⟩, fun h => absurd (h .off () [] ()) (by decide)⟩
   cases s <;> rfl
 
 end Cascade.Agreement.CommonQuestion.PressCongruence
