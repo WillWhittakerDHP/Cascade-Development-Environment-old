@@ -745,7 +745,7 @@ CORPUS_HOME = ("Cascade's mathematics is maintained in the Lean corpus alone. St
                "publish it with workspace_publish. ")
 FROZEN_ROUTE = {"/review": "Review a declaration with review_declaration. ",
                 "/settle": "A proof settles a mathematical question; a conclusion about the world is recorded with "
-                           "bank_apply(conclusion=…, scope=…, evidence=[request ids of draws]) on the case it was applied to. It is "
+                           "bank_apply(concludes=true, evidence=[request ids of draws]) on the case it was applied to. It is "
                            "provisional until a completed draw counts for it and a review from another line of work, "
                            "review_declaration(…, application=ID), stands. "}
 
@@ -2513,6 +2513,8 @@ def idempotent(op, b, fn):
                   f"(got {str(rid)[:80]!r})")
     params = {k: v for k, v in b.items() if k not in ("request_id", "principal")}
     fp = hashlib.sha256(canon({"op": op, **params}).encode()).hexdigest()
+    if op in ("decl_review", "reading_open", "reading_record", "participant_issue"):      # compared, not kept as written
+        params = {k: v for k, v in params.items() if k not in ("text", "claim", "purpose")}
     REQ.mkdir(exist_ok=True)
     rf = REQ / f"{rid}.json"
     rec = json.loads(rf.read_text()) if rf.exists() else None
@@ -3721,18 +3723,23 @@ def reading_open(b):
 def reading_record(b):
     """Record the reader's account; from here on the rest is disclosed. It is written once."""
     who, bound = principal(b), bind(b, "review")
-    text = _text(b, "text", 20000)
+    digest = b.get("account_sha256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise Bad("account_sha256: the digest of the reader's account")
 
     def do():
         _paused()
         r = open_reading(bound["commission"], bound["participant_id"])
         if r is None:
             raise Bad("no first reading is open for this participant")
-        meta = {k: v for k, v in r.items() if k not in ("id", "text")}
-        meta.update(recorded_at=now(), recorded_by=who)
+        # what shows that an account was given before the rest was seen: its digest and when. The account is its reader's
+        meta = {k: v for k, v in r.items() if k not in ("id", "text", "claim")}
+        meta.update(recorded_at=now(), recorded_by=who, account_sha256=digest)
+        if r.get("claim"):
+            meta["claim_sha256"] = hashlib.sha256(r["claim"].encode()).hexdigest()
         return {"reading": r["id"], "declaration": r["declaration"], "digests": r["digests"], "claim": r.get("claim"),
                 "claim_source": r.get("claim_source"),
-                **_write_evidence(READINGS, r["id"], meta, text, "reading_record",
+                **_write_evidence(READINGS, r["id"], meta, "", "reading_record",
                                   f"{bound['participant_id']}: {r['declaration']}"[:120], bound["commission"], who)}
     return idempotent("reading_record", b, do)
 
@@ -3763,9 +3770,17 @@ def decl_review(b):
     verdict = b.get("verdict")
     if verdict not in VERDICTS:
         raise Bad(f"verdict: one of {VERDICTS} (narrowed: it stands at a narrower scope, given in `scope`)")
-    text = _text(b, "text", 20000)
-    scope = _text(b, "scope", 2000, required=(verdict == "narrowed"))
-    claim = _text(b, "claim", 8000, required=False)
+    # what the gateway has checked against the corpus; a judgment is a verdict, its grounds and its scope, no commentary
+    scope, grounds = b.get("scope"), b.get("grounds")
+    if verdict == "narrowed" and not scope:
+        raise Bad("scope: what a narrowed statement stands at, as hypotheses or declaration names")
+    if scope is not None and not (isinstance(scope, list) and len(scope) <= 20 and all(isinstance(x, str) and 0 < len(x) <= 300 for x in scope)):
+        raise Bad("scope: a list of hypotheses or declaration names")
+    if grounds is not None and not (isinstance(grounds, list) and len(grounds) <= 10 and all(
+            isinstance(g, dict) and set(g) == {"kind", "name"} and all(isinstance(x, str) and 0 < len(x) <= 300 for x in g.values()) for g in grounds)):
+        raise Bad("grounds: up to 10 of {kind, name}")
+    if verdict != "stands" and not grounds:
+        raise Bad(f"grounds: a {verdict} verdict names what it rests on")
     app = b.get("application")
     if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
         raise Bad("application: the id of an application in the case bank (app-…)")
@@ -3799,13 +3814,13 @@ def decl_review(b):
         name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
         readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
-        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "commission": bound["commission"],
+        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
-                "claim": claim, "claim_source": _text(b, "claim_source", 400, required=False), "answers": answers,
+                "claim_source": _text(b, "claim_source", 300, required=False), "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
         return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),
-                **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, text,
+                **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, "",
                                   "decl_review", f"{verdict}: {app or decls[0]['name']}"[:120], bound["commission"], who)}
     return idempotent("decl_review", b, do)
 
@@ -3824,7 +3839,8 @@ def decl_reviews(b):
     out = [dict(r, answered_by=answered.get(r["id"], [])) for r in rows
            if b.get("all") or any(hit(d) for d in r["declarations"])]
     seen = [r for r in _evidence_for(b.get("viewer"), _store(READINGS), "recorded_at") if r.get("recorded_at") and (b.get("all") or hit(r["digests"]))]
-    return {"reviews": out, "first_readings": seen}
+    return {"reviews": [{k: v for k, v in r.items() if k not in ("text", "claim")} for r in out],
+            "first_readings": [{k: v for k, v in r.items() if k not in ("text", "claim")} for r in seen]}
 
 
 def application_reviews(b):
@@ -3842,7 +3858,8 @@ def application_reviews(b):
         line, mine = chain(cid), [r for r in rows if r["application"] == a["id"]]
         own = set(line) | {r["commission"] for r in mine if cid in chain(r["commission"])}
         ids = {r["id"] for r in independent_of(mine, own)}
-        out[a["id"]] = {"line": line, "reviews": [dict(r, independent=r["id"] in ids) for r in mine]}
+        out[a["id"]] = {"line": line, "reviews": [{k: v for k, v in dict(r, independent=r["id"] in ids).items()
+                                               if k not in ("text", "claim")} for r in mine]}
     return {"applications": out}
 
 

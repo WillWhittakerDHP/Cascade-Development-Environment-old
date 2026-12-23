@@ -229,9 +229,10 @@ async def main():
     ok("corpus" in await call("inspect_definition", name="Cascade.Pan.Pot", participant_id=critic, **who), "and opens the rest")
 
     # reviews
-    rev = dict(verdict="fails", text="An empty pot.", participant_id=critic, **who)
+    rev = dict(verdict="fails", grounds=[{"kind": "declaration", "name": "Cascade.Pan.Pot"}], participant_id=critic, **who)
     ok("changed since: gloss" in str(await call("review_declaration", declarations=[dict(dig, gloss="f" * 32)], **rev)),
        "a judgment of another version is refused")
+    ok("REFUSED" in str(await call("review_declaration", declarations=[dig], **dict(rev, grounds=None))), "a verdict against names its ground")
     r = await call("review_declaration", declarations=[dig], **rev)
     ok("review_id" in r, "a review is filed", r)
     v = (await call("inspect_definition", name="Cascade.Pan.holds"))["corpus"]["reviews"]

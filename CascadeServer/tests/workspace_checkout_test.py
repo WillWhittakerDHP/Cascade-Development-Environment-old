@@ -128,6 +128,10 @@ with tempfile.TemporaryDirectory() as tmp:
         for n in range(3):
             (src / "Later.lean").write_text(f"def later := {n}\n")
             git("add", "."); git("commit", "-qm", f"PLANTED-MESSAGE-{n}")
+        for d in ("COMMISSIONS/B001", "RESEARCH/records", "sources/N"):
+            (src / d).mkdir(parents=True, exist_ok=True)
+            (src / d / "README.md").write_text("PLANTED-PROSE\n"); (src / d / "A.lean").write_text("def a := 1\n")
+        git("add", "."); git("commit", "-qm", "prose")
         git("tag", "old-tag", pin)
         git("branch", "lab/b002-other"); tip = git("rev-parse", "main")
         one, two = {"commission": "B001", "participant_id": "lead"}, {"commission": "B002", "participant_id": "lead"}
@@ -145,6 +149,9 @@ with tempfile.TemporaryDirectory() as tmp:
         log, commits, refs = store("cascade-research-2")
         assert log == [tip] and len(commits) == 1 and set(refs) == {"refs/heads/lab/b001-2", "refs/remotes/origin/main"}, (log, commits, refs)
         assert C.main_base("cascade-research-2", tip) == tip
+        tree = C.WS_ROOT / "cascade-research-2/repo"
+        assert not list(tree.rglob("README.md")) and (tree / "RESEARCH/records/A.lean").exists(), "prose of past work is left out"
+        assert not C.git("cascade-research-2", "status", "--porcelain").strip()
         refused(lambda: make("cascade-research-3", one, branch="lab/b002-other"), "branch:")
         refused(lambda: make("cascade-research-3", one, base="lab/b002-other"), "base:")
         assert make("cascade-research-2", one)["reused"]
@@ -172,6 +179,7 @@ with tempfile.TemporaryDirectory() as tmp:
             C.publish(who, "cascade-research-3", push=False, bound=dict(one, role="lead"))
             C.git("cascade-research-3", "-c", "protocol.file.allow=always", "push", "-q", "origin", "HEAD:refs/heads/lab/b001-2")
             assert git("log", "--format=%s", "-1", "lab/b001-2") == "Add More.lean"
+            assert "PLANTED-PROSE" in git("show", "lab/b001-2:sources/N/README.md"), "a commit does not delete what was left out"
         C.git = plain
         print("PASS one tree per workspace, own branches only, handed on fresh, resumed with its own commits alone")
         print("PASS persistent research, isolated test reuse, archive preservation and busy refusal")

@@ -79,12 +79,16 @@ def edition_ledger(name: str) -> Path:
 def load_ledger(path: Path | None = None) -> dict:
     """A private copy (callers modify it under _LEDGER_LOCK and write it back)."""
     led = _cached_json(path or LEDGER)
-    return json.loads(json.dumps(led)) if led else {}
+    led = json.loads(json.dumps(led)) if led else {}
+    for e in led.values():                       # a mark is a state, by whom and when
+        e["marks"] = [{k: m[k] for k in ("state", "by", "at") if k in m} for m in e.get("marks") or []]
+    return led
 
 
 def _ledger_view() -> dict:
     """The ledger for reading only (shared, do not modify)."""
-    return _cached_json(LEDGER) or {}
+    return {k: {**e, "marks": [{a: m[a] for a in ("state", "by", "at") if a in m} for m in e.get("marks") or []]}
+            for k, e in (_cached_json(LEDGER) or {}).items()}
 
 
 def latest_run():
@@ -242,11 +246,9 @@ def list_candidates(kind=None, state="new", query=None, limit=20, offset=0, pres
             **({"ledger": f"edition:{path.stem}"} if path != LEDGER else {})}
 
 
-def mark(fingerprint, state, note, by, ledger=None):
+def mark(fingerprint, state, by, ledger=None):
     if state not in MARKS:
         raise C.GatewayError(f"state: one of {', '.join(MARKS)}")
-    if not isinstance(note, str) or not note.strip() or len(note) > 2000:
-        raise C.GatewayError("note: what was examined and why this state, 1-2000 characters")
     path = ledger or LEDGER
     with _LEDGER_LOCK:
         led = load_ledger(path)
@@ -254,7 +256,7 @@ def mark(fingerprint, state, note, by, ledger=None):
             raise C.NotFound(f"no candidate {fingerprint} in the ledger")
         e = led[fingerprint]
         e["state"] = state
-        e.setdefault("marks", []).append({"state": state, "note": note.strip(), "by": by, "at": C.now()})
+        e.setdefault("marks", []).append({"state": state, "by": by, "at": C.now()})
         C.atomic_json(path, led)
     return {"fingerprint": fingerprint, **e, **({"ledger": f"edition:{path.stem}"} if path != LEDGER else {})}
 

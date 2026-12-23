@@ -128,12 +128,13 @@ with tempfile.TemporaryDirectory() as tmp:
                   "families": 2, "claim": original_claim["claim"], "claim_record": claim}
         draw = S.draw(params)
         assert draw["packet"] and S.draw(params)["replayed"]
-        provenance = S.provenance({"batch": rid})
+        provenance = S.provenance({"batch": rid, "viewer": "engineering"})
         assert provenance["authenticated_principal"] == principal and provenance["claim_record"] == claim
         assert provenance["claim_sha256"] == hashlib.sha256(original_claim["claim"].encode()).hexdigest()
         assert any(e.get("commission") == "RR-77" and e.get("role") == role for e in provenance["events"])
-        refuses(S.Bad, S.retrieve, {"request_id": rid, "principal": "outsider"})
-        assert S.retrieve({"request_id": rid, "principal": principal})["retrieved"]
+        refuses(S.Bad, S.retrieve, {"request_id": rid, "principal": "outsider", "viewer": "RR-77"})
+        refuses(S.Bad, S.retrieve, {"request_id": rid, "principal": principal, "viewer": "RR-78"})
+        assert S.retrieve({"request_id": rid, "principal": principal, "viewer": "RR-77"})["retrieved"]
     assert M.validate_all() == []
     # Provenance is not a field: a card carrying author, origin, books or historical is invalid like any other
     # unknown field, and the provenance migration that removed them is gone.

@@ -5,11 +5,11 @@ state/usage/<UTC date>.jsonl:
 
   at, via (mcp | rest), tool, connection (the authenticated principal's name), token (its id), workspace,
   commission and participant (as the call supplied them, else null), instrument (for lab: the Lab subcommand),
-  args (values of a few safe keys only; never text, content, code or any bank argument), outcome
-  (ok | error | cancelled), error (first 200 characters), secs, class (test | engineering | research)
+  args (values of a few safe keys only; never a query, text, content, code or any bank argument), outcome
+  (ok | error | cancelled), error (the server's own words, what it quoted of the call left out), secs, class (test | engineering | research)
 
 Recording never fails a call. Lab and Python jobs keep their own record (state/jobs/<date>.jsonl, kept since the
-server began): workspace, the first eight arguments, exit status, duration, and since CE-15 also timeouts and
+server began): workspace, the first eight arguments that are words, paths or numbers, exit status, duration, and since CE-15 also timeouts and
 cancellations. `report` reads both, so instrument use can be counted back to the start of the job log while
 attributed call history starts with this recorder.
 """
@@ -25,7 +25,7 @@ from . import core as C
 
 USAGE = C.ROOT / "state/usage"
 JOBS = C.ROOT / "state/jobs"
-SAFE_KEYS = {"workspace", "commission", "participant_id", "name", "id", "concept", "query", "path", "source",
+SAFE_KEYS = {"workspace", "commission", "participant_id", "name", "id", "path", "source",
              "release", "build", "section", "seed", "a", "b", "focus", "since", "until", "at", "store", "script",
              "direction", "match", "decl", "kind", "grade", "state", "depth", "mode", "view", "files", "module_or_path",
              "check_id", "poll", "connected", "population"}
@@ -33,9 +33,22 @@ NO_VALUES = ("bank_", "retrieve_draw", "inspect_sampling", "provenance", "librar
 ATTRIBUTION = ("commission", "participant_id")
 
 
+TOKEN = re.compile(r"[^\s\x00-\x1f]{1,200}")
+QUOTED = re.compile(r"'[^'\n]*'|\"[^\"\n]*\"|`[^`\n]*`|'.*|\".*", re.S)
+
+
+def words_only(args, n=8):
+    """The arguments of a job that are identifiers, paths or numbers; anything with a space in it is only counted."""
+    return [a if isinstance(a, str) and TOKEN.fullmatch(a) else "(text)" for a in (args or [])[:n]]
+
+
+def own_words(error):
+    return QUOTED.sub("…", error or "")[:200] or None
+
+
 def _short(v, n=120):
     if isinstance(v, str):
-        return v[:n]
+        return v[:n] if TOKEN.fullmatch(v) else "(text)"
     if isinstance(v, list):
         return [_short(x, 60) for x in v[:6]]
     if isinstance(v, (int, float, bool)) or v is None:
@@ -82,7 +95,7 @@ def record(via, tool, args, principal, outcome, error, secs):
         conn = getattr(principal, "name", None)
         rec = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "via": via, "tool": tool,
                "connection": conn, "token": getattr(principal, "token_id", None), **s,
-               "outcome": outcome, "error": (error or "")[:200] or None, "secs": round(secs, 3),
+               "outcome": outcome, "error": own_words(error), "secs": round(secs, 3),
                "class": classify(tool, s["workspace"], s["commission"], conn)}
         USAGE.mkdir(parents=True, exist_ok=True)
         with open(USAGE / time.strftime("%Y-%m-%d.jsonl", time.gmtime()), "a", encoding="utf-8") as f:
@@ -209,12 +222,16 @@ def _ws_meta(ws):
     return {}
 
 
-def report(since=None, until=None, days=7, failures=20, repo=None):
+def report(since=None, until=None, days=7, failures=20, repo=None, commission=None, everyone=True):
+    """`everyone=False` counts one commission's calls and jobs (or, with none named, those that named none)."""
     now = datetime.now(timezone.utc)
     until = until or now.strftime("%Y-%m-%dT%H:%M:%S")
     since = since or (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
     calls, calls_from = _read(USAGE, since, until)
     jobs, jobs_from = _read(JOBS, since, until)
+    if not everyone:
+        calls = [r for r in calls if (r.get("commission") or None) == commission]
+        jobs = [j for j in jobs if (j.get("commission") or _ws_meta(j.get("ws") or "").get("commission")) == commission]
     by = {k: Counter() for k in ("tool", "class", "commission", "participant", "connection", "outcome")}
     fails = []
     by_mode = {t: Counter() for t in MODE_ARG}
@@ -239,7 +256,7 @@ def report(since=None, until=None, days=7, failures=20, repo=None):
         by["outcome"][r.get("outcome")] += 1
         if r.get("outcome") != "ok":
             fails.append({k: r.get(k) for k in ("at", "tool", "workspace", "commission", "participant", "instrument",
-                                                "outcome", "error")})
+                                                "outcome")} | {"error": own_words(r.get("error"))})
     caps = capability_index(repo)
     meta_cache = {}
     inst = defaultdict(lambda: {"runs": 0, "failed": 0, "by_class": Counter(), "workspaces": set(),

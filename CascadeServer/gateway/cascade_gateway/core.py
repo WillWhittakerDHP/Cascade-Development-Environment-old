@@ -424,6 +424,21 @@ def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False)
     return start, exists
 
 
+# Prose of past work that the current tree still holds. A research workspace's checkout leaves it out; what is Lean,
+# evidence or a program stays. Git keeps the entries, so a commit from the workspace does not delete them.
+PAST = ("COMMISSIONS", "RECOVERIES", "RESEARCH", "sources", "CascadeLab/INVESTIGATIONS", "CascadeServer/proposals",
+        "CascadeMemory/recovery")
+PROSE = (".md", ".txt", ".log", ".out", ".zip", ".tex", ".html", ".pdf")
+
+
+def leave_out_prose(ws):
+    f = ws_gitdir(ws) / "info" / "sparse-checkout"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text("/*\n" + "".join(f"!/{d}/**/*{x}\n" for d in PAST for x in PROSE))
+    git(ws, "config", "core.sparseCheckout", "true")
+    git(ws, "config", "core.sparseCheckoutCone", "false")
+
+
 def on_main():
     """The commits of the development repository's main, from the server's mirror ({} when there is none)."""
     if not MIRROR.is_dir():
@@ -529,6 +544,8 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
                 raise GatewayError(f"workspace creation refused: {result.stderr[-500:] or result.stdout[-500:]}")
             allocated = True
             git(ws, "config", "core.bare", "false")
+            if host_args[0] == "ws-create" and base != "atlas":
+                leave_out_prose(ws)
             git(ws, "checkout", "-q", "-B", branch, start)
             yield git(ws, "rev-parse", "HEAD").strip(), existed
         except Exception:
@@ -1051,13 +1068,18 @@ def _caller(t) -> dict:
     return {k: v for k, v in (("commission", t.commission), ("participant", pid)) if v}
 
 
+def _words(args):
+    from .usage import words_only
+    return words_only(args)
+
+
 def _job_log(rec, args):
     """One line per Lab/Python job in state/jobs/<UTC date>.jsonl, completed or stopped (timeout, cancelled)."""
     try:
         jd = ROOT / "state/jobs"
         if jd.exists():
             with open(jd / time.strftime("%Y-%m-%d.jsonl", time.gmtime()), "a") as f:
-                f.write(json.dumps({**rec, "at": now(), "args": args[:8]}) + "\n")
+                f.write(json.dumps({**rec, "at": now(), "args": _words(args)}) + "\n")
     except OSError as e:
         print(f"job log failed: {e}", flush=True)
 

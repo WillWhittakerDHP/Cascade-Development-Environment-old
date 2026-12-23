@@ -110,18 +110,18 @@ check(svc("/commission/participant", {"commission": "B9-A01", "role": "banker"})
       "setup: banker-1 issued")
 check(svc("/commission/open", {"commission": "B9-A02", "text": "# Another"})["ok"], "setup: commission B9-A02 open")
 
-r = run(A.op_bank_draw(2, "CL-SERVER-E2E", "e2e", "old style", request_id="bind-free-0001"))
+r = run(A.op_bank_draw(2, "CL-SERVER-E2E", "e2e", request_id="bind-free-0001"))
 check(r[0] == "Unbound" and "commission number" in r[1], "a free-text commission no longer draws", r)
-r = run(A.op_bank_draw(2, "B9-A01", "banker-9", "unissued", request_id="bind-unis-0001"))
+r = run(A.op_bank_draw(2, "B9-A01", "banker-9", request_id="bind-unis-0001"))
 check(r[0] == "Unbound" and "was not issued" in r[1], "an unissued participant can't draw", r)
-r = run(A.op_bank_flag("case-x", "a flaw", "", "banker-1"))
+r = run(A.op_bank_flag("case-x", "wording", "", "banker-1"))
 check(r[0] == "Unbound" and "belongs to a commission" in r[1], "a participant without its commission is refused", r)
-r = run(A.op_bank_draw(2, "B9-A-01", "banker-1", "binding test", request_id="bind-draw-0001"))
+r = run(A.op_bank_draw(2, "B9-A-01", "banker-1", request_id="bind-draw-0001"))
 check(r[0] == "ok", "an issued participant draws under B9-A-01 (ChatGPT's form)", r)
-prov = run(A.bank_call("/provenance", {"batch": "bind-draw-0001"}))
+prov = run(A.bank_call("/provenance", {"batch": "bind-draw-0001", "viewer": "engineering"}))
 drawn = next((e.get("commission") for e in prov[1].get("events", []) if e.get("commission")), None) if prov[0] == "ok" else None
 check(drawn == "B9-A01", "the ledger holds the canonical commission number", prov)
-r = run(A.op_bank_close("bind-draw-0001", "withdrawn", "B9-A02", "lead", note="wrong commission"))
+r = run(A.op_bank_close("bind-draw-0001", "withdrawn", "B9-A02", "lead"))
 check(r[0] == "Unbound" and "belongs to commission B9-A01" in r[1], "closing under another commission is refused", r)
 
 r = run(A.op_file_write("no-such-ws", "x.md", "x", "B9-A01", "nobody-1"))
@@ -192,16 +192,16 @@ check(r[0] == "ok" and r[1].get("id"), "an idea is recorded without a commission
 log = RS.git("log", "-1", "--format=%B").stdout
 check("Cascade-Research-Via: informal" in log and "Cascade-Research-Principal: binding-test" in log,
       "stamped with the connection, not a commission", log)
-r = run(A.op_bank_draw(2, None, None, "informal draw", request_id="bind-informal-01"))
+r = run(A.op_bank_draw(2, None, None, request_id="bind-informal-01"))
 check(r[0] == "Unbound" and "commission: required" in r[1], "a draw still needs a commission", r)
 r = run(A.op_publish("no-such-ws", None, None))
 check(r[0] == "Unbound", "publishing still needs a commission", r)
 r = run(A.research_review("2026-12-04-a-conjecture-from-a-conversation", "stands", "x", None, None))
 check(r[0] != "ok", "a review still needs a commission", r)
-r = run(A.op_bank_open("SYN-0", "illustrates a conversation", request_id="inf-open-0001"))
+r = run(A.op_bank_open("SYN-0", "rereading", request_id="inf-open-0001"))
 check(r[0] == "ok" and r[1].get("excluded_from", "").startswith("history only"),
       "opening a case in conversation works, kept as history (CascadeLab 1.2.1: it excludes nothing)", r)
-r = run(A.op_bank_find("synthetic situation", purpose="what cases look like", limit=2))
+r = run(A.op_bank_find("synthetic situation", limit=2))
 check(r[0] == "ok" and r[1].get("results") and r[1].get("excluded_from", "").startswith("history only"),
       "a reference search in conversation lists cases, kept as history", r)
 try:
@@ -216,9 +216,9 @@ r = run(A.L.op_register(A.me(), "question", {"question": "x"}, "B9-A01", "critic
 check(r[0] == "Unbound", "library_register with an unissued participant is refused before the library is asked", r)
 
 # ------------------------------------------------------------------ the resolution gate over the gateway (ledger-verified)
-r = run(A.op_bank_draw(2, "B9-A01", "banker-1", "gate test", request_id="gate-draw-0001"))
+r = run(A.op_bank_draw(2, "B9-A01", "banker-1", request_id="gate-draw-0001"))
 check(r[0] == "ok", "setup: a synthetic draw under B9-A01", r)
-r = run(A.op_bank_close("gate-draw-0001", "completed", "B9-A01", "banker-1", note="compared"))
+r = run(A.op_bank_close("gate-draw-0001", "completed", "B9-A01", "banker-1"))
 check(r[0] == "ok", "setup: closed as completed", r)
 r = run(A.verified_evidence(["gate-draw-0001", "bind-draw-0001", "no-such-draw-01"]))
 ev = {e["request_id"]: e for e in r[1]} if r[0] == "ok" else {}
@@ -290,11 +290,11 @@ check(any(v.get("owner") for v in d["refresh"].values()), "and so does its refre
 # ------------------------------------------------------------------ a stopped commission refuses its lead only
 check(svc("/commission/state", {"commission": "B9-A01", "state": "stopped", "reason": "lead compacted"})["ok"],
       "setup: B9-A01 stopped")
-r = run(A.op_bank_draw(2, "B9-A01", "lead", "after stop", request_id="bind-lead-0002"))
+r = run(A.op_bank_draw(2, "B9-A01", "lead", request_id="bind-lead-0002"))
 check(r[0] == "Unbound" and "is stopped" in r[1], "stopped: the lead can't draw", r)
 r = run(A.op_file_write("no-such-ws", "x.md", "x", "B9-A01", "lead"))
 check(r[0] == "Unbound" and "is stopped" in r[1], "stopped: the lead can't write files", r)
-r = run(A.op_bank_close("bind-draw-0001", "withdrawn", "B9-A01", "banker-1", note="binding test"))
+r = run(A.op_bank_close("bind-draw-0001", "withdrawn", "B9-A01", "banker-1"))
 check(r[0] == "ok" and r[1].get("ok", True), "stopped: the running banker closes its batch", r)
 r = run(A.handoff_post("B9-A01", "lead", "# Handoff after stop"))
 check(r[0] != "ok" and "no handoff" in str(r), "stopped Phase A: no lead handoff through the gateway either", r)
@@ -307,7 +307,7 @@ check(r[0] == "ok" and "handoff" not in r[1] and "landscape" in r[1].get("corpus
 
 check(svc("/commission/state", {"commission": "B9-A01", "state": "closed", "reason": "done"})["ok"],
       "service: closing needs no Owner flag (Owner, 19 Dec 2026)")
-r = run(A.op_bank_flag("case-x", "a flaw", "B9-A01", "banker-1"))
+r = run(A.op_bank_flag("case-x", "wording", "B9-A01", "banker-1"))
 check(r[0] == "Unbound" and "is closed" in r[1], "closed: even a specialist is refused", r)
 
 # ------------------------------------------------------------------ commission_close: leads and successors (MCP)
@@ -335,7 +335,7 @@ A.PRINCIPAL.set(C.Principal("t00000000", "binding-test", ["admin"]))
 
 rsrv.shutdown(); rsrv.server_close(); os.unlink(RS.SOCK)
 bank.terminate(); bank.wait(10)
-r = run(A.op_bank_flag("case-x", "a flaw", "B9-A02", "lead"))
+r = run(A.op_bank_flag("case-x", "wording", "B9-A02", "lead"))
 check(r[0] != "ok", "with the memory down, a write fails closed", r)
 print(f"\n{passed} passed, {failed} failed  ({root})")
 sys.exit(1 if failed else 0)

@@ -233,7 +233,7 @@ try:
        "a trial's new-lead listing reads the edition's ledger (production's examined lead stays examined there)", r)
     r = asyncio.run(sweep(A.sweep_candidates, state="new", attributed="CT-01"))
     ok(r.get("ledger") == "edition:c-trial-1" and r["results"] == [], "attribution alone selects it; what it listed is presented there", r)
-    r = asyncio.run(sweep(A.sweep_mark, fingerprint="fp1", state="rejected", note="trial", commission="CT-01"))
+    r = asyncio.run(sweep(A.sweep_mark, fingerprint="fp1", state="rejected", commission="CT-01"))
     ok(r.get("state") == "rejected" and r.get("ledger") == "edition:c-trial-1", "a trial's mark lands in the edition's ledger", r)
     ok(CA.LEDGER.read_bytes() == before, "production's ledger is byte-for-byte unchanged by the trial's listing and marks")
     r = asyncio.run(sweep(A.sweep_candidates, state="new", commission="CT-77"))
