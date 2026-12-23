@@ -22,8 +22,9 @@ settings, so the check follows the reorganization) and the maintained subjects' 
   labels       a module path component or namespace component equal to a registered commission label in any
                spelling (hyphens or underscores dropped, any letter case), or beginning with one and continuing with
                something other than a digit (`ci/commission-labels.json` plus COMMISSIONS and RECOVERIES).
-               Files under `historical_dirs` (history, inherited copies, bridges and pins: kept as they were,
-               identified for CE-40, never renamed) are not refused; the finding counts them apart
+               Files under `historical_dirs` (inherited copies and pins: kept as they were, identified for CE-40,
+               never renamed) are not refused; the finding counts them apart.  The exemption is not architecture:
+               `configuration.py` fails when an entry's material is gone, so it expires with what it covers
 
 Each check is enforced or reported, per `enforce` in `integrity.json` (`--enforce` enforces all of them).  A
 reported check never fails the run; an enforced check fails it when it finds something or could not run.  A check
@@ -60,7 +61,7 @@ STANDARD = frozenset({"propext", "Classical.choice", "Quot.sound"})
 CHECKS = ("sorry", "axioms", "duplicates", "final_names", "labels")
 SETTINGS_FILE = HERE / "integrity.json"
 DEFAULTS = {
-    "maintained_dirs": ["CascadeMemory/Inherited", "CascadeMemory/bridges"],
+    "maintained_dirs": ["CascadeMemory/Inherited"],
     "labels": "ci/commission-labels.json",
     "labels_tool": "CascadeServer/research/commission_labels.py",
     "foundation_plan": "CascadeMemory/consolidation/foundation-plan.json",

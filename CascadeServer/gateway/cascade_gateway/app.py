@@ -1720,12 +1720,14 @@ async def inspect_sampling_provenance(batch_or_request_id: str, commission: str 
 @mcp.tool(annotations=RO)
 async def research_on(concept: str, depth: str = "orient", limit: int | None = None, offset: int = 0,
                       budget: int | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """What the research memory holds on a concept or phrase (e.g. "bearer", "local global", "role"), ranked by
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    What the research memory holds on a concept or phrase (e.g. "bearer", "local global", "role"), ranked by
     relevance. depth="orient" (default): one line per record (id, kind, title, the claim's first sentence, flags),
     grouped by kind, with how many matched, how many are shown and how to continue. depth="dossier": the top
     records' own claims (excerpted at paragraph boundaries, cuts marked), Lean, relations and settlement grounds.
-    depth="full": every match's summary. research_get(id, section=…) expands one record. Start here before an
-    investigation. store="edition:<name>" reads a working edition instead of production (a call naming a Phase C commission reads its edition without it).
+    depth="full": every match's summary. research_get(id, section=…) expands one record.
+    store="edition:<name>" reads a working edition instead of production (a call naming a Phase C commission reads its edition without it).
     `maintained`, when present, names the shown cards that a maintained subject (CascadeMemory) has a disposition for,
     one line each ("subject: disposition (its passages)"; only incorporated and partly mean the subject carries the
     card's mathematics): generated from the server's checked-out card index, at any depth and in any store."""
@@ -1747,7 +1749,9 @@ async def research_search(query: str = "", kind: str | None = None,
                           grade: str | None = None, limit: int = 20, source_commission: str | None = None,
                           origin_commission: str | None = None, decl: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None,
                           open: bool = False) -> dict:
-    """Search research memory by text and filters. origin_commission limits to records created under that commission
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    Search research memory by text and filters. origin_commission limits to records created under that commission
     (read from the creating commit's trailer in Git; cards carry no provenance); source_commission also matches a
     commission the record's text cites. A bare commission ID query searches both. These are source associations,
     not evidence of participation or independent review. Results carry origin_commissions and source_commissions
@@ -1769,7 +1773,9 @@ async def research_search(query: str = "", kind: str | None = None,
 
 @mcp.tool(annotations=RO)
 async def research_log(commission: str, since: str | None = None, participant_id: str | None = None) -> dict:
-    """Every write the research memory committed under a commission, oldest first, read from the commit trailers:
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    Every write the research memory committed under a commission, oldest first, read from the commit trailers:
     records created, relations, maintenance, reviews, settlements, handoff versions, returns and participants, with
     who (participant) made each. Also names participants who wrote but filed no return. Writes made informally (no
     commission) or outside the service are not included. since: an ISO date or time."""
@@ -1781,7 +1787,9 @@ async def research_reuse(in_commission: str | None = None, card: str | None = No
                          topic: str | None = None, since: str | None = None, until: str | None = None,
                          outcome: str | None = None, limit: int = 10, include_internal: bool = False,
                          commission: str | None = None, participant_id: str | None = None) -> dict:
-    """When did the deck do work that would otherwise be done again? Three outcomes, which can coexist:
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    When did the deck do work that would otherwise be done again? Three outcomes, which can coexist:
     duplicate_avoided (a finding brought forward to file was already stated, at that scope, by a card or section),
     reused_unchanged (an existing card was used as stated in later work, by a depends_on relation, a citation or an
     explicit application, and the commission did not change it) and answered_from_deck (a question was answered by
@@ -1802,7 +1810,9 @@ async def research_reuse(in_commission: str | None = None, card: str | None = No
 
 @mcp.tool(annotations=RO)
 async def research_grounds(id: str, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """A record's original grounds (its depends_on), its current grounds (resolved
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    A record's original grounds (its depends_on), its current grounds (resolved
     through carry-overs), whether warrant continues through every step, whether it is retired (and its current
     heads), and whether it is exposed (the nearest reason its grounds need reconsideration, and how far away).
     Exposure is information: the result may survive, need another argument or fail."""
@@ -1842,7 +1852,9 @@ async def research_revise(id: str, reason: str, commission: str, participant_id:
 
 @mcp.tool(annotations=RO)
 async def research_get(id: str, section: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """One research record in full: frontmatter, body, inbound relations and version flag. id is the card's key;
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    One research record in full: frontmatter, body, inbound relations and version flag. id is the card's key;
     a former dated id reads the card it became, and says so (resolved_from). Long accounts:
     section="toc" lists the record's sections and sizes; section="<heading>" returns that section only ("claim" is
     the part before the first heading). section="revisions" returns each revision's text, when, why and by whom it was revised, and the reviews of that
@@ -1856,7 +1868,9 @@ async def research_get(id: str, section: str | None = None, store: str | None = 
 
 @mcp.tool(annotations=RO)
 async def research_history(id: str, depth: int = 2, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """The intellectual history around a record: what it relates to and what relates to it, both directions, to
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    The intellectual history around a record: what it relates to and what relates to it, both directions, to
     the given depth (1-4), in the order the cards were made. A former dated id reads the card it became."""
     return await R.call(me(), "/history", {"id": id, "depth": depth, "store": store})
 
@@ -1865,7 +1879,9 @@ async def research_history(id: str, depth: int = 2, store: str | None = None, co
 async def research_between(a: str | list[str], b: str | list[str], max_len: int = 3, direct: int = 30,
                            paths: int = 12, middles: int = 12, at: str | None = None,
                            release: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """How one subject connects to another in research memory: direct links, the cards adjacent to both (middles,
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    How one subject connects to another in research memory: direct links, the cards adjacent to both (middles,
     most specific first), witness paths of at most max_len steps (1-3) with each step's relation, the interior card
     most paths pass through and what remains without it — computed twice, over every relation ("all") and without
     `relates` ("specific"), so you can see which connections rest on typed relations. A subject is a record id, a
@@ -1883,7 +1899,9 @@ async def research_between(a: str | list[str], b: str | list[str], max_len: int 
 @mcp.tool(annotations=RO)
 async def research_partners(seed: str | list[str], partners: int = 10, min_shared: int = 2,
                             at: str | None = None, release: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Which unlinked cards keep turning up beside a subject (usually one card), and through which neighbours: each
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    Which unlinked cards keep turning up beside a subject (usually one card), and through which neighbours: each
     partner has no relation to the seed and shares at least min_shared neighbours with it, scored so that specific
     neighbours count more than hubs. Each shared card is shown with its relations to both sides and its shape
     (co-cited: it points at both; co-citing: both point at it), for every relation and without `relates`. The seed
@@ -1898,7 +1916,9 @@ async def research_partners(seed: str | list[str], partners: int = 10, min_share
 @mcp.tool(annotations=RO)
 async def research_changes(focus: str | list[str], since: str | None = None, until: str | None = None,
                            neighbours: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """How an area of research memory changed, as recorded events read from the memory's Git history: each
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    How an area of research memory changed, as recorded events read from the memory's Git history: each
     changed record is compared before and after its commit, so records created, revised (title, claim, grade,
     state) and deleted, and relations added, removed or re-qualified (note, part, preserves…) are events with their
     commit, time, commission and participant. focus takes research_between's subject forms, resolved at `until`;
@@ -1915,7 +1935,9 @@ async def research_changes(focus: str | list[str], since: str | None = None, unt
 async def research_view(name: str,
                         concept: str | None = None, id: str | None = None, min_refiners: int = 2,
                         at: str | None = None, release: str | None = None, store: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """A generated view as Markdown: register, findings, opportunities, objections,
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    A generated view as Markdown: register, findings, opportunities, objections,
     cross-version, settlement-candidates, concept (needs concept), history (needs id),
     preservation (commissions with preservation outstanding), exposed (current records whose grounds need
     reconsideration). Two discovery views also return a JSON `result` (schema cascade.structure/1):
@@ -1939,7 +1961,9 @@ async def research_view(name: str,
 
 @mcp.tool(annotations=RO)
 async def research_schema(store: str | None = None) -> dict:
-    """The record format's rules: kinds, grades (kind of warrant, never raised in place), relations, version
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    The record format's rules: kinds, grades (kind of warrant, never raised in place), relations, version
     pinning, what may be maintained and what may not. Read before contributing. store="edition:<name>" gives a
     working edition's rules (the same as production's)."""
     C.require(me(), R.SCOPE)
@@ -1948,7 +1972,9 @@ async def research_schema(store: str | None = None) -> dict:
 
 @mcp.tool(annotations=RO)
 async def research_status() -> dict:
-    """Research memory health: record counts, validity of the whole set, head commit, push state."""
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    Research memory health: record counts, validity of the whole set, and the frozen head."""
     result = await R.call(me(), "/status", method="GET")
     source = C.REPO_SNAPSHOT / "CascadeServer/research/cascade_research_service.py"
     expected = C.hashlib.sha256(source.read_bytes()).hexdigest()
@@ -1958,7 +1984,9 @@ async def research_status() -> dict:
 
 @mcp.tool(annotations=RO)
 async def research_validate(since: str | None = None, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Validate the complete record set. With since (a commit), also report changes to preserved content since
+    """FROZEN (CE-40.3), conversion input only; removed at CE-40.6. Earlier investigators' thinking, not Cascade's
+    mathematics and never warrant for it — the corpus is the mathematics (landscape, development, search_theorems).
+    Validate the complete record set. With since (a commit), also report changes to preserved content since
     then: `changed_outside_rules` lists those no service operation made (hand edits to claims, grades, versions,
     deletions, removed relations); `changed_by_service` lists revisions (research_revise) and deletions
     (research_maintain delete) made through the service. Each entry names its commit."""
