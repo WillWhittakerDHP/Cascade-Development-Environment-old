@@ -13,14 +13,13 @@ attempt logged), and there is no way to pass --unmerged or --rollback. Those sta
                                            (a deploy restarts the gateway; the unit outlives it), then e2e unless
                                            --no-e2e; returns at once with an operation id. The deploy guard refuses
                                            while another deploy or e2e runs, and refuses steps that restart services
-                                           (60 65 67 71 72, or all) while research jobs run or wait; --when-idle
+                                           (60 65 67 76 77, or all) while research jobs run or wait; --when-idle
                                            instead waits in the unit (up to 2 h) for the jobs to finish. Interrupting
                                            running research is break-glass (apply.sh over SSH), never an ops option.
   cascade-ops alerts [--write]             what has failed or gone stale (failed cascade units, backups, the
                                            restore drill); --write also saves it for GET /status/alerts
   cascade-ops e2e BY [STEP…]               start the server e2e (tests/e2e.sh) in its own unit; it takes the deploy
                                            lock, so it never runs beside a deploy
-  cascade-ops reconcile [SNAPSHOT]         cascade-admin research reconcile (read-only)
   cascade-ops backup-drill BY              start the backup restore drill (cascade-backup drill) in its own unit:
                                            every archive kind decrypted and checked, no service touched; returns an
                                            operation id at once. `status` adds the drill's DRILL.json when it ends.
@@ -59,12 +58,11 @@ TEST = os.environ.get("CASCADE_OPS_TEST") == "1"          # unit tests: no root,
 
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 STEP_RE = re.compile(r"^[2-7][0-9]$")                       # 00 and 10 (admin access, SSH hardening) stay manual
-E2E_STEPS = ("auth", "commission", "ws", "check", "snippet", "probe", "beam", "lab", "decl", "deps", "bank", "research",
+E2E_STEPS = ("auth", "commission", "ws", "check", "snippet", "probe", "beam", "lab", "decl", "deps", "bank",
              "concurrency", "queue", "cleanup")
 BY_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 OP_RE = re.compile(r"^(deploy|e2e|backup|native)-\d{8}T\d{6}Z-[0-9a-f]{6}$")
 BUILD_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.]+)?\+lean[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$")
-SNAP_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
 
 def out(obj, code=0):
@@ -259,9 +257,9 @@ def deploy(by, commit, rest):
                                                            if rec.get("when_idle") and waiting else "")})
 
 
-# Steps that restart the gateway (60, 67) or the research memory and its editions (65, 71, 72): a running or queued
+# Steps that restart the gateway (60, 67, 76, 77) or the commission service (65, 77): a running or queued
 # research job, or a commission write in flight, would be interrupted (CE-36 lost jobs to such deploys).
-RESTART_STEPS = ("60", "65", "67", "71", "72")
+RESTART_STEPS = ("60", "65", "67", "76", "77")
 IDLE_WAIT_SECS = int(os.environ.get("CASCADE_OPS_IDLE_WAIT_SECS", "7200"))
 
 
@@ -322,17 +320,6 @@ def native_check(by, build, rest):
     out({"ok": True, "op": op, "started": True,
          "note": "export, then each kernel alone (con-leche, con-ron, Lean paranoid, lean4lean; nanoda only if asked, "
                  "and it will be OOM-killed on this host): hours; follow it with ops_status"})
-
-
-def reconcile(snap=None):
-    if snap is not None and not SNAP_RE.match(snap):
-        die("snapshot: a commit id")
-    rc, so, se = run([ADMIN, "research", "reconcile", *([snap] if snap else [])], timeout=1200)
-    report = {}
-    m = re.search(r"full report: (\S+\.md)", so)
-    if m and Path(m[1]).is_file():
-        report["markdown"] = Path(m[1]).read_text(errors="replace")[:60000]
-    out({"ok": rc == 0, "output": so[-20000:], "stderr": se[-2000:], **report})
 
 
 def gateway_jobs():
@@ -451,7 +438,6 @@ def main(a):
     if c == "deploy-log" and len(rest) <= 1: return deploy_log(*rest)
     if c == "deploy" and len(rest) >= 2: return deploy(rest[0], rest[1], rest[2:])
     if c == "e2e" and len(rest) >= 1: return e2e(rest[0], rest[1:])
-    if c == "reconcile" and len(rest) <= 1: return reconcile(*rest)
     if c == "backup-drill" and len(rest) == 1: return backup_drill(rest[0])
     if c == "native-check" and len(rest) >= 2: return native_check(rest[0], rest[1], rest[2:])
     if c == "status" and len(rest) <= 1: return status(*rest)

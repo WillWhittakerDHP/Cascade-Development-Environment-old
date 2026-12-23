@@ -78,7 +78,7 @@ ed.mkdir(parents=True)
 CALLS, APPLY = [], {"stopped": "Mine.lean no longer compiles"}
 
 
-async def job(w, profile, args, timeout=0):
+async def job(w, profile, args, timeout=0, readings=()):
     CALLS.append(args)
     if args[1] == "plan":
         doc = {"id": "plan1", "edits": [1], "imports": [], "rewrites": {"lid": {"to": "cover"}}, "cannot_rewrite": [], "conflicting_edits": [],
@@ -120,7 +120,12 @@ async def main():
     C.git(ws, "checkout", "-q", "--", MINE)
     APPLY.clear(); APPLY.update(applied="plan1", verified=1)
     ok("may publish only" in await refused(SY.apply(who, ws, "plan1", dict(b, role="critic", participant_id="critic-1"))), "nor by a specialist in another's workspace")
+    C.ws_meta_path(ws).parent.mkdir(parents=True, exist_ok=True)
+    C.ws_meta_path(ws).write_text(json.dumps({"ws": ws}))
+    trim, C.trim = C.trim, lambda *a, **k: (_ for _ in ()).throw(OSError("no space"))
     r = await SY.apply(who, ws, "plan1", b)
+    C.trim = trim
+    ok(json.loads(C.ws_meta_path(ws).read_text()).get("cut_owed") is True, "the store could not be cut after it: owed, and the merge stands")
     ok(r["was"] == head and (repo / MINE).read_text() == "def mine := cover\n" and (repo / A).read_text() == "def cover := 1\n"
        and not C.git(ws, "status", "--porcelain") and C.git(ws, "merge-base", "HEAD", target).strip() == target, "applied, as one merge commit", r)
     ok("up_to_date" in await SY.examine(ws, "plan", b), "and then there is nothing to do")

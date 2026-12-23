@@ -54,12 +54,17 @@ def _where(ws):
     target = doc.get("revision") if d else None
     if not target or not (_readings() / target / "READING.json").is_file():
         raise C.GatewayError("the served corpus has no reading to compare with yet; lab_status shows its refresh")
-    # the mirror belongs to root, and git passes no `-c` of ours to the process that reads it: that one is told itself
-    C.git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", f"--upload-pack=git -c safe.directory='{C.MIRROR}' upload-pack",
-          C.MIRROR.as_uri(), "+refs/heads/main:refs/remotes/origin/main")
+    # The served corpus's own tree, one commit of it. The mirror belongs to root, and git passes no `-c` of ours to the
+    # process that reads it: that one is told itself.
+    if target not in C.on_main():
+        raise C.GatewayError("the served corpus is not on the server's copy of main yet; try again after its next refresh")
+    if C.git(ws, "cat-file", "-t", target, check=False).strip() != "commit":
+        C.git(ws, "-c", "protocol.file.allow=always", "fetch", "-q", "--no-tags", "--depth=1",
+              f"--upload-pack=git -c safe.directory='{C.MIRROR}' -c uploadpack.allowAnySHA1InWant=true upload-pack",
+              C.MIRROR.as_uri(), f"+{target}:refs/cascade/corpus")
     head = C.git(ws, "rev-parse", "HEAD").strip()
-    pin = C.git(ws, "merge-base", head, target, check=False).strip()
-    if not re.fullmatch(r"[0-9a-f]{40}", pin):
+    pin = C.main_base(ws, head)
+    if not pin:
         raise C.GatewayError("this workspace and the served corpus have no commit in common within its history")
     kept = sorted((_json(p) for p in _readings().glob("*/READING.json")), key=lambda r: str(r.get("at")))
     lean = lean_digest(ws, pin)
@@ -85,7 +90,8 @@ def _changed(ws, pin):
 
 
 async def _job(ws, *args):
-    rec, out, err = await C.run_job(ws, "python", [SCRIPT, *args], timeout=3600)
+    seen = tuple(dict.fromkeys(a.removeprefix(SEEN) for a in args if a.startswith(SEEN)))
+    rec, out, err = await C.run_job(ws, "python", [SCRIPT, *args], timeout=3600, readings=seen)
     line = next((x for x in reversed(out.splitlines()) if x.startswith("SYNC-RESULT ")), None)
     if line is None:
         raise C.GatewayError(f"the comparison did not finish (job {rec['job']}, exit {rec['exit']}): " + (out + err)[-1200:])
@@ -111,7 +117,8 @@ async def examine(ws, what, b):
     rec, p = await _job(ws, "plan", "--pin", SEEN + w["pin_reading"], "--target", SEEN + w["target"], *lists)
     if "stopped" in p:
         raise C.GatewayError(p["stopped"])
-    merged = (await asyncio.to_thread(C.git, ws, "merge-tree", "--write-tree", "--name-only", "--no-messages", w["head"], w["target"], check=False))
+    merged = (await asyncio.to_thread(C.git, ws, "merge-tree", "--write-tree", "--name-only", "--no-messages",
+                                      f"--merge-base={w['pin']}", w["head"], w["target"], check=False))
     clash = [x for x in merged.splitlines()[1:] if x.strip()]
     stops = [k for k, v in (("text_conflicts", clash), ("conflicting_edits", p["conflicting_edits"]), ("name_conflicts", p["name_conflicts"])) if v]
     PLANS.mkdir(exist_ok=True)
@@ -149,8 +156,8 @@ async def apply(principal, ws, plan, b):
             raise C.GatewayError("the workspace or the served corpus has moved since the plan; make it again")
         who = ("-c", f"user.name={principal.name} (Cascade Lab {ws})", "-c", "user.email=cascade-lab@users.noreply.github.com")
         try:
-            await asyncio.to_thread(C.git, ws, *who, "merge", "-q", "--no-ff", "--no-edit", "-m",
-                                    f"Bring {ws} up to the corpus at {p['target'][:12]}\n\nCascade-Lab-Sync-Plan: {plan}", p["target"])
+            await asyncio.to_thread(_merge, ws, who, head, now["pin"], p["target"],
+                                    f"Bring {ws} up to the corpus at {p['target'][:12]}\n\nCascade-Lab-Sync-Plan: {plan}")
             rec, done = await _job(ws, "apply", "--plan", plan, "--pin", SEEN + p["pin_reading"], "--target", SEEN + p["target"])
             if "stopped" in done:
                 raise C.GatewayError(done["stopped"])
@@ -163,12 +170,33 @@ async def apply(principal, ws, plan, b):
                 raise C.GatewayError(f"not applied, and the workspace is back at {head[:12]}: {e}") from e
             raise
         (PLANS / f"{ws}.json").unlink(missing_ok=True)
+        await asyncio.to_thread(C.git, ws, "update-ref", "refs/remotes/origin/main", p["target"])
+        await asyncio.to_thread(_trim, ws)
         return {**done, "job": rec["job"], "was": head, "commit": (await asyncio.to_thread(C.git, ws, "rev-parse", "HEAD")).strip(),
                 "next": "The merge is in the workspace alone; workspace_publish sends it."}
     finally:
         _BUSY.pop(ws, None)
 
 
+def _merge(ws, who, head, pin, target, message):
+    """The merge commit of the workspace and the served corpus, from their common start `pin`: the store holds each as
+    one tree, so git is told the start. The plan found no conflict; one here refuses."""
+    tree = C.git(ws, "merge-tree", "--write-tree", "--no-messages", f"--merge-base={pin}", head, target).split()[0]
+    made = C.git(ws, *who, "commit-tree", tree, "-p", head, "-p", target, "-F", "-", input=message + "\n").strip()
+    C.git(ws, "reset", "-q", "--hard", made)
+
+
+def _trim(ws):
+    """The merge is made and checked; a store that cannot be cut now is cut at the next chance, and is no failure of it."""
+    try:
+        C.trim(ws)
+    except Exception as e:  # noqa: BLE001
+        print(f"{ws}: its store is not cut after a merge ({type(e).__name__})", flush=True)
+        try:
+            C._mark(ws, cut_owed=True)
+        except Exception as again:  # noqa: BLE001 — a full disk, say: the next merge or step 76 cuts it
+            print(f"{ws}: nor is that recorded ({type(again).__name__})", flush=True)
+
+
 def _put_back(ws, head):
-    C.git(ws, "merge", "--abort", check=False)
     C.git(ws, "reset", "-q", "--hard", head)

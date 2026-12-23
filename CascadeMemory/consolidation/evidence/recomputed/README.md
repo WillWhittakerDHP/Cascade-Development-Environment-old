@@ -1,6 +1,6 @@
-# Small computations, run again
+# Small computations
 
-Nine scripts that recompute figures quoted in earlier research. Each stands alone and prints its figures. Each was run once
+Nine scripts. Each stands alone and prints its figures. Each was run once
 on 2026-12-23, and the figures below are what it printed. A count here is a computation, not a theorem, unless the
 last column names one. Run them from this directory with Python 3. `REPO` is the root of this repository.
 

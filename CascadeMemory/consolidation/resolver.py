@@ -38,6 +38,8 @@ IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_'!?]*$")
 RANK = {"identity": 0, "correspondence": 1, "unresolved": 2}
 HERE = pathlib.Path(__file__).resolve().parent
 
+KIND = re.compile(r"[a-z-]+(: [^\s,]+(, [^\s,]+)*)?")      # why a declaration went, as assess.py records it: a kind, and names
+
 
 def module_of(file):
     """The module a cited file is recorded under: earlier roots of the tree are dropped, as the ledgers drop them."""
@@ -210,7 +212,7 @@ def build(facts, out):
             new, mods2, how, extra = s.apply(cur, mods)
             if how in ("removed", "replaced"):
                 return [module, None, None, "unresolved", via + [s.id],
-                        f"removed ({extra})" if how == "removed" else "replaced by an expression, not a declaration",
+                        "removed" + (f" ({extra})" if KIND.fullmatch(extra or "") else "") if how == "removed" else "replaced by an expression, not a declaration",
                         [str(extra)] if how == "replaced" else []]
             if how == "explicit":
                 hit = [relation.get((s.id, m, cur)) for m in [*mods, None]]

@@ -1,3 +1,0 @@
-controls/ConflictingIdentifier.lean:40:63: error: Tactic `decide` proved that the proposition
-  [R.a, R.a].Nodup
-is false

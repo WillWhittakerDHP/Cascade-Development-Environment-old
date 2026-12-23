@@ -356,7 +356,7 @@ class BankTarget(unittest.TestCase):
         case.write_text('{"original": "A made-up situation. A question? Observed: x."}')
         for wd in (str(self.wd), ""):                           # empty: `CASCADELAB_BANK_WD=$UNSET cascadelab …`
             for args in (["add", str(case)], ["seal", "--commission", "DEMO", "--claim", "c"],
-                         ["find", "synthetic", "--commission", "DEMO", "--purpose", "p"], ["draw", "families", "1"],
+                         ["find", "synthetic", "--commission", "DEMO"], ["draw", "families", "1"],
                          ["exposure"], ["status"]):
                 with self.subTest(wd=bool(wd), command=args[0]):
                     p = self.cli(*args, CASCADELAB_BANK_WD=wd)
@@ -370,6 +370,36 @@ class BankTarget(unittest.TestCase):
             self.e.pop(k)
         p = self.cli("status", CASCADELAB_BANK_WD=str(self.wd))
         self.assertEqual((p.returncode, self.requests), (0, []), p.stderr)
+
+    def test_the_local_bank_keeps_no_remarks(self):
+        """Reasons, uses and problems are words of fixed lists, a case has the fields the service takes, and a leftover word
+        is refused, so that what somebody thought of a case has nowhere to go; the ledger is unmoved by a refusal."""
+        for k in SERVER_VARS:
+            self.e.pop(k)
+        self.e["CASCADELAB_BANK_WD"] = str(self.wd)
+        i = json.loads((self.wd / "working" / "collection.json").read_text())["cases"][0]["id"]
+        said, com = "REMARK what I think of it", ("--commission", "DEMO")
+        case = self.td / "case.json"
+        case.write_text(json.dumps({"original": "A situation. A question? Observed: x.", "notes": said}))
+        before = (self.wd / "LEDGER.json").read_bytes()
+        for args in (["open", i, *com, "--reason", said], ["note", i, *com, "--use", said], ["note", i, *com, "--use", "teaching", "--reference", said],
+                     ["flag", i, said], ["flag", i, "wording", said], ["retire", i, "--reason", said], ["draw", "families", "1", "--purpose", said],
+                     ["find", "synthetic", *com, "--purpose", said], ["add", str(case)], ["amend", "draw-1", said]):
+            with self.subTest(args[0]):
+                p = self.cli(*args)
+                self.assertEqual((p.returncode, p.stdout), (3, ""), p.stderr)
+        self.assertEqual((self.wd / "LEDGER.json").read_bytes(), before)
+        case.write_text('{"original": "A situation. A question? Observed: x."}')
+        answers = self.td / "answers.json"
+        answers.write_text('{"q1": "Five."}')
+        for args in (["open", i, *com, "--reason", "comparison"], ["note", i, *com, "--use", "teaching", "--reference", "abc123"],
+                     ["flag", i, "wording", "--field", "original"], ["find", "synthetic", *com], ["add", str(case), "--developed-for", "Cascade.A"],
+                     ["draw", "families", "1", *com, "--request-id", "draw-0001"], ["answers", "draw-0001", str(answers)],
+                     ["amend", "draw-0001", "--question", "q1", "--answer", "Six."], ["retire", i, "--reason", "duplicate"]):
+            with self.subTest(args[0]):
+                p = self.cli(*args)
+                self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("REMARK", "".join(p.read_text(errors="ignore") for p in self.wd.rglob("*") if p.is_file()))
 
     def test_documented_examples_stay_local_with_the_server_configured(self):
         """The index's bank examples, verbatim, as someone would paste them where the server variables are set."""
@@ -989,6 +1019,16 @@ class Casebooks(unittest.TestCase):
         self.assertNotIn(f, d1["provenance"]["families"])
         sel = next(e for e in self.events("select") if e["batch"] == "auth-same-claim")
         self.assertEqual(sel["authored_excluded_families"], [f])
+
+    def test_a_case_developed_for_several_claims_is_evidence_for_none(self):
+        a = self.L.add(self.wd, {"original": "Two gauges disagree. Question?"}, "lead", commission="C-A",
+                       developed_for=["2026-12-08-x-claim", "2026-12-08-y-claim"])
+        self.assertTrue(a["developed_for_recorded"])
+        s = bank.state(bank._ledger(self.wd))
+        self.assertTrue(all(a["family"] in bank.authored_for(s, claim_record=c) for c in ("2026-12-08-x-claim", "2026-12-08-y-claim")))
+        self.assertNotIn(a["family"], bank.authored_for(s, claim_record="2026-12-08-z-claim"))
+        with self.assertRaises(SystemExit):
+            self.L.add(self.wd, {"original": "Another. Question?"}, "lead", developed_for=[])
 
     def test_authored_origin_is_shown_when_drawn_elsewhere(self):
         a = self.L.add(self.wd, {"original": "An authored case. Question?", "domains": ["air"]}, "lead",
@@ -1667,16 +1707,14 @@ class LabSource(unittest.TestCase):
             if man.is_file() else None
         for c in CAPABILITIES:
             with self.subTest(instrument=c["id"]):
-                for k in ("origin", "trust", "cites", "research"):
+                for k in ("files", "trust", "cites"):
                     self.assertIn(k, c)
-                self.assertTrue({"commission", "author", "source"} <= set(c["origin"]))
-                self.assertRegex(c["origin"]["source"], r"^\S+@[0-9a-f]{7,40}$")
+                self.assertFalse({"origin", "research"} & set(c), "an entry says what the instrument is, not how it came")
+                self.assertTrue((ROOT / c["files"][0]).is_file())
                 self.assertTrue(c["trust"].strip().endswith(".") and len(c["trust"]) > 40)
                 self.assertTrue(all(d.count(".") >= 1 for d in c["cites"]["declarations"]))
                 if c["cites"]["declarations"]:
                     self.assertTrue(c["cites"]["modules"], "declarations without their modules")
-                for r in c["research"]:
-                    self.assertRegex(r, r"^[a-hjkmnp-tv-z][2-9a-hjkmnp-tv-z]{7}$")  # a research card key (CE-09)
                 if listed is not None and not c["cites"].get("foundation"):
                     missing = [m for m in c["cites"]["modules"] if m not in listed]
                     self.assertEqual(missing, [], "cited modules not in the selected foundation's manifest")
@@ -2895,7 +2933,7 @@ class FoundationSelection(unittest.TestCase):
 
 
 class CritiqueRegressions(unittest.TestCase):
-    """One test per CL-01 critic finding (docs/CRITIQUE.md); each failed on 0.1.0."""
+    """Regressions of the instruments."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
 
     def cli(self, *args, cwd=None):
@@ -3598,7 +3636,7 @@ class CL03Ledger(unittest.TestCase):
         self.assertTrue(nchecks.uses_sorry("F.lean:3:8: warning: declaration uses 'sorry'"))
         self.assertFalse(nchecks.uses_sorry("F.lean:3:8: warning: unused variable `sorry_x`"))
 
-    # ---- CL-03 independent critic regressions (docs/CRITIQUE_CL03.md) ----
+    # ---- CL-03 independent critic regressions ----
     def test_B1_out_of_band_collection_change_refused(self):
         with tempfile.TemporaryDirectory() as td:
             wd = Path(td) / "wd"; bank.init_synthetic(wd, n_cases=40)
@@ -3904,7 +3942,7 @@ class CL02ParseAuthority(unittest.TestCase):
         # A 2^70 bearer index is a natural for N and Python alike.
         r = self.cli("book1-diff", "--files", self.M9 / "huge_cand.json")
         self.assertEqual(r.returncode, 0, r.stdout[-800:])
-        # Duplicate object keys follow the foundation's Lean JSON parser (N is the authority, MATH_RETURN O-4):
+        # Duplicate object keys follow the foundation's Lean JSON parser (N is the authority):
         # Lean 4.35 keeps the LAST key and N and Python agree; from Lean 4.36 the parser rejects the file
         # ("duplicate object key"), so the Lab must report the file rejected and give it no semantic answer.
         r = self.cli("book1-diff", "--files", self.M9 / "dup_key.json")
@@ -3968,7 +4006,7 @@ class CL02Environment(unittest.TestCase):
 
 
 class CL02Critique(unittest.TestCase):
-    """One test per CL-02 critic finding repaired (docs/CRITIQUE_CL02.md); fixtures tests/fixtures/cl02."""
+    """Regressions; fixtures tests/fixtures/cl02."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
     C = FIX / "cl02"
 

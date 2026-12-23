@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Before and after (CE-36): what the consolidation removed from the successor tree, over the fixed population.
+"""Before and after: what consolidation removed from the tree since a recorded baseline, and where the finder's
+families stand.
 
     account.py snapshot [--dump DIR] --out FILE     the written declarations of the tree, per file, with digests
     account.py report --before FILE [--base REV]    ACCOUNT.md and account.json from the current dump and tree
 
-`baseline.declarations.json` is the snapshot of the tree as first assembled (commit `--base`, default the commit
-that added it).  The report compares it with the current dump (`finder.py dump` first): files, lines,
-declarations by kind, the duplicate groups that remain, every name that is no longer declared anywhere, where a
+The report needs a baseline: a snapshot made earlier with `snapshot`, of the tree at commit `--base`.
+It compares that with the current dump (`finder.py dump` first): files, lines, declarations by kind, the duplicate groups that remain, every name that is no longer declared anywhere, where a
 deleted name is still mentioned, and the build.  Rerun it at any commit to see the residue.
 """
 import argparse
@@ -157,7 +157,7 @@ def report(before, base, out_dir, base_stats=None):
     b_ok = b_status.get("counts", {}).get("ok")
     if b_ok is not None:      # the files added later that compiled when they were added
         b_ok += sum(len(e.get("with_declarations", [])) for e in later)
-    in_tree = set(tree.files())               # not the compiled directories a tree file imports (Inherited, ...)
+    in_tree = set(tree.files())               # not the compiled directories a tree file imports 
     state = collections.Counter(row.get("state", "ok" if row.get("ok") else "failed") for rel, row in status.items()
                                 if rel in in_tree)
     removed_files = sorted(f for f in before["files"] if not (tree.ROOT / f).is_file())
@@ -205,10 +205,10 @@ def report(before, base, out_dir, base_stats=None):
     led = "\n".join(f"| `{k}` | {json.dumps(v)} |" for k, v in ledgers.items())
     md = f"""# Before and after (CE-36, CE-38)
 
-Population: the successor tree as first assembled (commit `{base[:12]}`, pinned in `population.json`) together
+Population: the tree at the baseline commit `{base[:12]}`, together
 with the files added to it since from sources outside Git ({"; ".join(e["note"] for e in later) or "none"}):
 {bf} research Lean files, against the tree now. Written declarations are those of files that compile; generated
-declarations are not counted. Regenerate with `finder.py dump && account.py report --before baseline.declarations.json`.
+declarations are not counted. Regenerate with `finder.py dump && account.py report --before BASELINE`.
 
 | | before | now | change |
 |---|---:|---:|---:|
@@ -248,6 +248,22 @@ Runs and engineers (`ledger/`):
     print(md)
 
 
+def plain(text):
+    """The names in what a hand ledger wrote where a name goes, without its remarks; None when it holds none."""
+    if isinstance(text, list):
+        return [n for n in map(plain, text) if n] or None
+    if isinstance(text, dict):
+        return {k: text[k] for k in ("name", "file") if text.get(k)}
+    parts = re.split(r"[;,]\s+|\s+[;/+]\s+", re.sub(r"\s\([^()]*\)", "", text or ""))
+    return " / ".join(p for p in map(str.strip, parts) if p and not re.search(r"[\s<>]", p) and p[0] != "(") or None
+
+
+def rows_of(old, survivor, family, **rest):
+    """The mapping rows of one ledger record: a row for each deleted name, or none when no name was given."""
+    return [{"old": n, "survivor": plain(survivor), "family": None if re.search(r"\s", family or "") else family, **rest}
+            for n in (plain(old) or "").split(" / ") if n]
+
+
 def load_ledgers():
     """Every ledger under ledger/: the engine's runs (what it deleted, for which survivor) and the hand ledgers
     (one entry per family, with the decision and its reason)."""
@@ -257,8 +273,8 @@ def load_ledgers():
         for fam in doc.get("families", []) if isinstance(doc.get("families"), list) else []:
             surv = fam.get("survivor") or {}
             for d in fam.get("deleted", []):
-                mapping.append({"old": d.get("name"), "file": d.get("file"), "survivor": surv.get("name"),
-                                "survivor_file": surv.get("file"), "ledger": p.stem, "family": fam.get("digest")})
+                mapping += rows_of(d.get("name"), surv.get("name"), fam.get("digest"), file=d.get("file"),
+                                   survivor_file=surv.get("file"), ledger=p.stem)
         for e in doc.get("entries", []):
             fams = e.get("family")
             if isinstance(fams, str):       # one entry may decide a recurring group: its ids, separated by commas
@@ -271,40 +287,17 @@ def load_ledgers():
                     if (was and was["decision"] == "merged" and was["ledger"] in FOUNDATION_LEDGERS
                             and e.get("decision") == "needs-foundation"):
                         continue            # asked of the foundation by a research ledger, and done on the candidate
-                    decisions[f] = {"decision": e.get("decision"), "why": e.get("why"), "ledger": p.stem,
+                    decisions[f] = {"decision": e.get("decision"), "ledger": p.stem,
                                     "survivor": e.get("survivor")}
             surv = e.get("survivor")
             surv = surv.get("name") if isinstance(surv, dict) else surv
             for d in (e.get("deleted") or []) + (e.get("bridges_deleted") or []):
                 name = d.get("name") if isinstance(d, dict) else d
-                mapping.append({"old": name, "file": d.get("file") if isinstance(d, dict) else None,
-                                "survivor": surv, "survivor_file": None, "ledger": p.stem,
-                                "family": fams[0] if fams else None,
-                                "bridge": d in (e.get("bridges_deleted") or []),
-                                "why": (e.get("why") or "")[:700] or None})
+                mapping += rows_of(name, surv, fams[0] if fams else None, file=d.get("file") if isinstance(d, dict) else None,
+                                   survivor_file=None, ledger=p.stem, bridge=d in (e.get("bridges_deleted") or []))
     return mapping, decisions
 
 
-def load_withdrawals():
-    """Every withdrawal the engine's ledgers record (decision 82), from rounds that kept edits too: the merge, the
-    kind of attribution (suspected, dependent with its predecessor, precautionary, unchanged since tried), the
-    failing declaration, the error, the kept trial and the digest of the inputs it rests on."""
-    out = []
-    for p in sorted((HERE / "ledger").glob("*.json")):
-        doc = json.loads(p.read_text())
-        for fam in doc.get("families", []) if isinstance(doc.get("families"), list) else []:
-            surv = (fam.get("survivor") or {}).get("name")
-            for d in fam.get("taken_back", []):
-                why = d.get("why") or {}
-                out.append({"old": d.get("name"), "file": d.get("file"), "survivor": d.get("survivor") or surv,
-                            "ledger": p.stem, "family": fam.get("digest"), "kind": why.get("kind") or "unattributed",
-                            "declaration": why.get("declaration"), "predecessor": why.get("predecessor"),
-                            "error": (why.get("error") or "")[:500] or None, "trial": why.get("trial"),
-                            "basis": d.get("basis")})
-    return out
-
-
-PINNED = ("CascadeMemory/Inherited/", "CascadeMemory/bridges/")
 # Merges made on a foundation candidate branch: Cascade#4 (the first two) and the integration candidate Cascade#5.
 FOUNDATION_LEDGERS = ("foundation", "p2-foundation", "s2-f-walks", "s2-f-syntax", "s2-f-verdict")
 
@@ -312,45 +305,24 @@ FAMILY_ID = re.compile(r"[A-Z]-[0-9a-f]{16}\b")
 
 
 def residuals(families_path, judgment_path, out_dir):
-    """Every family the finder still reports, with where it stands: decided in a ledger (and why), left by the
-    engine (and why), a pinned historical copy, inside the foundation, or not examined."""
-    fam_doc = json.loads(pathlib.Path(families_path).read_text())
-    fams = fam_doc["families"]
+    """Every family the finder still reports, with where it stands: decided in a ledger, left by the engine,
+    inside the foundation, or not examined."""
+    fams = json.loads(pathlib.Path(families_path).read_text())["families"]
     mapping, decisions = load_ledgers()
-    judgment = collections.defaultdict(list)
-    if pathlib.Path(judgment_path).is_file():
-        for j in json.loads(pathlib.Path(judgment_path).read_text()):
-            judgment[j["digest"]].append(j["why"])
+    judged = {j["digest"] for j in json.loads(pathlib.Path(judgment_path).read_text())} if pathlib.Path(judgment_path).is_file() else set()
     rows = []
     for f in fams:
         ms = f["members"]
-        live = [m for m in ms if not m["file"].startswith(PINNED)]
-        tiers = {m["tier"] for m in ms}
         if f["id"] in decisions:
             d = decisions[f["id"]]
-            status, why = d["decision"] or "decided", f"{d['why']} ({d['ledger']})"
-            if status == "merged" and d["ledger"] in FOUNDATION_LEDGERS:
-                status, why = "merged on the foundation candidate", (
-                    "merged on the foundation candidate, which is not adopted; this dump reads the released foundation, "
-                    "where the members still stand: " + why)
-            elif status == "merged":
-                status, why = "merged in part", "a ledger merged this family and the finder still reports members: " + why
-            elif status in ("blocked", "untouched") and len(live) < 2 and len(ms) >= 2:
-                # the block was against a pinned copy; pinned copies stay as history (README, the rule)
-                status, why = "pinned history", ("the other members are pinned copies of research sources (Inherited/, "
-                                                 f"bridges/), kept as history; {d['ledger']} had recorded it as {d['decision']}")
-        elif len(live) < 2 and len(ms) >= 2:
-            status, why = "pinned history", ("the other members are pinned copies of research sources (Inherited/, "
-                                             "bridges/), kept as history")
-        elif tiers == {"foundation"}:
-            evidence = fam_doc.get("input", {})
-            kind = evidence.get("foundation_kind") or "unrecorded provenance"
-            status, why = "foundation", f"inside the foundation used by this dump ({kind})"
-        elif f.get("digest") in judgment:
-            status, why = "left by the engine", "; ".join(sorted(set(judgment[f["digest"]])))
+            status = d["decision"] or "decided"
+            if status == "merged":          # on a candidate that is not adopted the members still stand in the release
+                status = "merged on the foundation candidate" if d["ledger"] in FOUNDATION_LEDGERS else "merged in part"
+        elif {m["tier"] for m in ms} == {"foundation"}:
+            status = "foundation"
         else:
-            status, why = "not examined", "no ledger names this family"
-        rows.append({"id": f["id"], "class": f["class"], "status": status, "why": why,
+            status = "left by the engine" if f.get("digest") in judged else "not examined"
+        rows.append({"id": f["id"], "class": f["class"], "status": status,
                      "members": [{"name": m["name"], "file": m["file"]} for m in ms[:12]],
                      "member_count": len(ms)})
     (out_dir / "residuals.json").write_text(json.dumps(rows, indent=0, sort_keys=True, ensure_ascii=False) + "\n")
@@ -358,21 +330,15 @@ def residuals(families_path, judgment_path, out_dir):
     table = collections.Counter((r["class"], r["status"]) for r in rows)
     statuses = sorted({s for _, s in table})
     classes = sorted({c for c, _ in table})
-    md = ["# What the finder still reports (CE-36)", "",
+    md = ["# What the finder still reports", "",
           "Every family in the finder's current output, by class and by where it stands. `residuals.json` lists each",
-          "one with its members and the reason; `mapping.json` lists every deleted declaration with the survivor its",
+          "one with its members; `mapping.json` lists every deleted declaration with the survivor its",
           "callers now use. Regenerate with `finder.py dump && finder.py families && account.py residuals`.", "",
           "| class | " + " | ".join(statuses) + " | all |", "|---|" + "---:|" * (len(statuses) + 1)]
     for c in classes:
         md.append(f"| {c} | " + " | ".join(str(table.get((c, s), 0)) for s in statuses) + f" | {sum(table.get((c, s), 0) for s in statuses)} |")
     md.append("| **all** | " + " | ".join(str(sum(table.get((c, s), 0) for c in classes)) for s in statuses) + f" | {len(rows)} |")
-    withdrawn = load_withdrawals()
-    (out_dir / "withdrawals.json").write_text(json.dumps(withdrawn, indent=0, sort_keys=True, ensure_ascii=False) + "\n")
-    by_kind = collections.Counter(w["kind"] for w in withdrawn)
-    md += ["", f"Deleted declarations with a named survivor: {len(mapping)}.",
-           f"Merges the engine withdrew, recorded in its ledgers: {len(withdrawn)}"
-           + (" (" + ", ".join(f"{k} {n}" for k, n in sorted(by_kind.items())) + ")" if withdrawn else "")
-           + "; `withdrawals.json` gives each one's reason, failing declaration, predecessor and kept trial.", ""]
+    md += ["", f"Deleted declarations with a named survivor: {len(mapping)}.", ""]
     (out_dir / "RESIDUALS.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 

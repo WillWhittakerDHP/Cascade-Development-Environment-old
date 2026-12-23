@@ -61,14 +61,13 @@ The lead chooses the approach, scale, models and reasoning effort. No worker quo
 | Laboratory instruments | [Generated directory](CascadeLab/CAPABILITIES.md) | Use `lab` in the workspace. Check freshness for the selected build. |
 | Structural comparison | `landscape`, `development`, `existing`, `search_theorems`, `compare_unfolded`, `trace_dependencies`, `sweep_candidates(state="all")` | Inspect the actual statement, hypotheses, callers and failed units. Reading the default sweep can mark candidates presented. |
 | Corpus | [Corpus guide](CascadeMemory/README.md) · `migrate`, `workspace_sync` | The mathematics is the Lean. Views, leads and comparisons are generated after each integration; `lab_status` says which revision they serve. |
-| Frozen inherited store | [Corpus guide](CascadeMemory/README.md#the-frozen-subjects); cards in the private repo `Cascade-Research-Memory`, branch `research-memory`, served by `cascade-research` (tools `research_*`) | Cards and subject accounts: input to the conversion only, removed in CE-40.6. |
-| Population and consolidation | `CascadeMemory/recovery/objects.py` and `CascadeMemory/consolidation/` (start at its `README.md`) | What the server's refresh and CI run, and what the tools `existing` and `migrate` call. `index/` is the committed family index; the served edition carries a current one. Tree root and data directory are settings, not constants. Liveness can retain several versions; check the actual pins and exclusions, and `index/META.json` for what the index was built from and what it leaves out. |
+| Population and consolidation | `CascadeMemory/consolidation/` (start at its `README.md`) | What the server's refresh and CI run, and what the tools `existing` and `migrate` call. `index/` is the committed family index; the served edition carries a current one. Tree root and data directory are settings, not constants. Liveness can retain several versions; check the actual pins and exclusions, and `index/META.json` for what the index was built from and what it leaves out. |
 | Versions, builds, release transitions | [VERSIONS.json](VERSIONS.json), `scripts/cascade_versions.py` | `ordinary_build` is explicit per release; `cascade.transition` lists a release move's open items until they're done |
 | Adopted mathematics | repo `WillWhittakerDHP/Cascade` (tags `v1.0.0`, `v1.0.1`) | separate from this environment repo |
 | Case bank | `cascade-bank` service; encrypted backups in private `Cascade-Case-Bank` | tools `bank_*` |
 | Library | `cascade-library` service, server only | tools `library_*` |
 | Lessons | `cascade-lessons`, [Lessons/](Lessons/README.md) | open site at the root domain (lessons, `/slides/`, `/books/`); invitations only name readers |
-| Atlas | page: `Atlas/app/index.html` on branch **`atlas`** (its [README](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/blob/atlas/Atlas/README.md)); serving: `gateway/cascade_gateway/atlas.py`; editions: generated with the corpus's other views | every module of the corpus on one map at `https://<lessons host>/atlas/lean/`, open to anyone; `/atlas/` still draws the frozen cards. Edit the page on its branch (push; no deploy), or from a Lab workspace with `base="atlas"` + `atlas_accept` |
+| Atlas | page: `Atlas/app/index.html` on branch **`atlas`** (its [README](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/blob/atlas/Atlas/README.md)); serving: `gateway/cascade_gateway/atlas.py`; editions: generated with the corpus's other views | every module of the corpus on one map at `https://<lessons host>/atlas/lean/`, open to anyone. Edit the page on its branch (push; no deploy), or from a Lab workspace with `base="atlas"` + `atlas_accept` |
 | Agents and hooks | `.claude/agents/`, `.claude/hooks/cascade_stop.py`, `.claude/settings.json` | hooks run only in Claude Code sessions on `main` or a branch of it |
 | Migrations and releases | [.claude/specialists/MIGRATION_RUNBOOK.md](.claude/specialists/MIGRATION_RUNBOOK.md) | the `cascade-migration-assistant` agent owns release-adjacent work |
 | Design proposals | `CascadeServer/proposals/` | Ids such as S-9, V-7 or T-1 in code comments name the lead engineer's notes of December 2026, since removed; what stays true is in OPERATIONS.md and the runbook. |
@@ -95,7 +94,7 @@ The launch prompt carries this authority as well (§9), because a session takes 
 - Implement approved designs and whatever an approved brief requires, including investigator-facing changes (signatures, parameters, defaults, refusals that enforce decided rules, errors, discoverability). Make ordinary engineering decisions; repair defects; refactor.
 - Branch, commit, open PRs, and **merge verified PRs once CI passes**: your own, inherited ones and other agents' engineering work within an approved decision.
 - **Deploy merged commits** with `ops_deploy` (full SHA; e2e follows). The deploy guard decides when a restart may interrupt research; never work around it.
-- Run `ops_e2e`, `ops_health`, `ops_status`, `ops_backup_drill`, `ops_reconcile`, `ops_native_check`.
+- Run `ops_e2e`, `ops_health`, `ops_status`, `ops_backup_drill`, `ops_native_check`.
 - Maintain instructions: guidance, runbooks, specialist definitions, tool descriptions, server instructions and hooks, keeping them in line with what exists. A change to what a specialist or phase is *for* belongs in a brief.
 - Open, comment on, label and close issues; stop, close or reopen commissions; issue participants.
 - Create and retire workspaces, including inherited ones, once their required material is recoverable: published to a branch, or present in a repository or the sealed backup. A citation alone is not enough. Retirement keeps the files under `.retired`.
@@ -119,7 +118,7 @@ Follow each PR through integration within §5. Verify CI, merge when authorized 
 - For a service change, deploy only authorized merged code. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. A deploy calls for no restore drill: those run monthly, once at the start of an engineering commission, and once at the freeze of the inherited store (Owner, 23 Dec 2026).
 - For Lean or build changes, exercise a real workspace on the intended build. Check acceptance and refusal where those rules changed. Use `lean_verify` where replay matters. Distinguish a candidate’s own build from checks of downstream users against that candidate.
 - Report branch, merge, deployment, verified behavior and adoption separately.
-- **Finish your own administration.** Close the issues you opened that are done, retire your workspaces, and stop your commission when its work is finished (`commission_stop`): stopped is the ordinary end, and no commission owes preservation, a return or a handoff. Leave nothing for Will to close, retire or relay.
+- **Finish your own administration.** Close the issues you opened that are done, retire your workspaces, and stop your commission when its work is finished (`commission_stop`): stopped is the ordinary end. Leave nothing for Will to close, retire or relay.
 
 ## 7. Known traps
 
@@ -131,13 +130,13 @@ Follow each PR through integration within §5. Verify CI, merge when authorized 
 
 **Compaction.** The lead hook attempts a filtered, non-forced WIP push and reports the pushed SHA. It can skip sensitive, large, ignored or nested files and fail to publish. A recognized engineering specialist worktree gets a checkpoint report, never automatic publication. A lost client may skip both hooks. Check exact remote SHAs and the unsaved paths it reports. After a failed lead save the allowed retry is `python3 -I .claude/hooks/cascade_stop.py wip-save`. Recover a verified WIP in a fresh checkout with `git fetch origin <target>` then `git switch -c <new-branch> <commit>`. Compare with the recorded base, finish and review, then squash WIP history before integration.
 
-**Operations.** One deployment or e2e at a time. Steps 60 and 67 restart the gateway and interrupt jobs. Step 65 also restarts working editions. Respect the named deployer and commission during a release transition. Consult [operations](CascadeServer/OPERATIONS.md) for service details. Use `lean_verify` for research and `lake check` for releases. Native checks belong to Ops.
+**Operations.** One deployment or e2e at a time. Steps 60 and 67 restart the gateway and interrupt jobs. Respect the named deployer and commission during a release transition. Consult [operations](CascadeServer/OPERATIONS.md) for service details. Use `lean_verify` for research and `lake check` for releases. Native checks belong to Ops.
 
 **Lean inspection.** Follow theorem and opaque bodies explicitly and expand generated auxiliaries. `ConstantInfo.value?` omits those bodies by default. The read-only build store depends on normalized Lake hashes (deploy steps 50 and 52).
 
 ## 8. How engineering needs stay live
 
-Keep operational state in the services that own it. There is no handoff document: what the next engineer needs is in the rows below.
+Keep operational state in the services that own it. What the next engineer needs is in the rows below.
 
 | What | Where it lives | Why it stays fresh |
 | --- | --- | --- |

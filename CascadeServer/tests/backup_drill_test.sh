@@ -2,7 +2,7 @@
 # The restore drill (cascade-backup drill) on a throwaway tree: no server, no root paths touched.
 #   bash CascadeServer/tests/backup_drill_test.sh        (needs root for the file layout only, age, zstd, sqlite3, git, python3)
 # cascade-backup is copied with its absolute paths moved under a scratch root; the bank is absent (its restore path is
-# `verify`, tested on the server), so this covers the off-server comparison, research, library, lessons, lab, the
+# `verify`, tested on the server), so this covers the off-server comparison, commissions, library, lessons, lab, the
 # freshness limit and DRILL.json, with negative controls for each kind of failure.
 set -uo pipefail
 has() { grep "$@" > /dev/null; }   # for pipes: grep -q leaves at the first match, and under pipefail the writer it cut off fails the check
@@ -18,43 +18,27 @@ export CASCADE_BACKUP_INVENTORY=0 CASCADE_BACKUP_MANIFEST=0   # each taken once,
 export GIT_CONFIG_GLOBAL=$T/gitconfig; git config --global init.defaultBranch main
 git config --global user.name t; git config --global user.email t@t
 mkdir -p "$T/etc/cascade/secrets" "$T/srv/cascade/state/gateway" "$T/srv/cascade-library/records" \
-         "$T/srv/cascade-library/restricted" "$T/srv/cascade-lessons/state" "$T/srv/cascade-research"
+         "$T/srv/cascade-library/restricted" "$T/srv/cascade-lessons/state" "$T/srv/cascade-research/requests" "$T/srv/cascade-commissions"
 age-keygen -o "$T/etc/cascade/secrets/backup-age-key" 2>/dev/null
 age-keygen -y "$T/etc/cascade/secrets/backup-age-key" > "$T/etc/cascade/backup-recipients"
 age-keygen -o "$T/owner-key" 2>/dev/null; age-keygen -y "$T/owner-key" >> "$T/etc/cascade/backup-recipients"   # the Owner's recovery key
 git init -q --bare "$T/remote.git"
 echo "CASCADE_BACKUP_REPO=$T/remote.git" > "$T/etc/cascade/server.env"
-git init -q "$T/srv/cascade-research/repo" && echo "# r" > "$T/srv/cascade-research/repo/r.md" \
-  && git -C "$T/srv/cascade-research/repo" add -A && git -C "$T/srv/cascade-research/repo" commit -qm r
+CS=$T/srv/cascade-commissions; echo '{}' > "$T/srv/cascade-research/requests/r1.json"
+git init -q "$CS/repo" && mkdir -p "$CS/repo/commissions/CE-01" "$CS/repo/legacy" && echo 'id: CE-01' > "$CS/repo/commissions/CE-01/commission.yaml" \
+  && echo '{}' > "$CS/repo/legacy/former-ids.json" && echo '{}' > "$CS/repo/REGISTRY.json" \
+  && git -C "$CS/repo" add -A && git -C "$CS/repo" commit -qm r && touch "$CS/ACTIVE"
 echo '{}' > "$T/srv/cascade-library/records/LIB-1.json"
 python3 -I -c 'import sqlite3,sys;c=sqlite3.connect(sys.argv[1]);c.execute("create table t(x)");c.commit()' "$T/srv/cascade-lessons/state/lessons.db"
 echo s > "$T/srv/cascade/state/gateway/x"
-mkdir -p "$T/srv/cascade-research/atlas/editions"
-printf '%s\n' '{"commit":"old","cards":[{"x":1,"y":2}]}' > "$T/srv/cascade-research/atlas/editions/old.json"
-echo unfinished > "$T/srv/cascade-research/atlas/editions/.building.tmp"
 
 "$T/cascade-backup" run > "$T/run.log" 2>&1
 check "run makes every archive and pushes" "grep -q 'pushed off-server' $T/run.log"
 "$T/cascade-backup" drill > "$T/d1.log" 2>&1; rc=$?
 J=$T/var/lib/cascade-backup/DRILL.json
-check "a fresh, complete backup passes the drill" "[ $rc = 0 ] && python3 -I -c 'import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r[\"ok\"] and set(r[\"checks\"])>={\"recovery\",\"offsite\",\"research\",\"library\",\"lessons\",\"lab\"} else 1)' $J"
+check "a fresh, complete backup passes the drill" "[ $rc = 0 ] && python3 -I -c 'import json,sys;r=json.load(open(sys.argv[1]));sys.exit(0 if r[\"ok\"] and set(r[\"checks\"])>={\"recovery\",\"offsite\",\"commissions\",\"library\",\"lessons\",\"lab\"} else 1)' $J"
 
 R=$T/var/lib/cascade-backup/repo; O=$T/var/lib/cascade-backup/offsite
-f=$(ls -1t "$R"/atlas/*.age | head -1); X=$T/atlas-x; mkdir -p "$X"
-age -d -i "$T/etc/cascade/secrets/backup-age-key" "$f" | zstd -dq | tar -C "$X" -xf -
-check "the atlas seals completed historical editions and SHA-256 hashes, not in-progress writes" \
-  "[ -s $X/SHA256SUMS ] && (cd $X && sha256sum -c --status SHA256SUMS) && cmp $X/editions/old.json $T/srv/cascade-research/atlas/editions/old.json && [ ! -e $X/editions/.building.tmp ]"
-check "the server drill verifies the atlas edition archive" \
-  "python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"atlas\"];sys.exit(0 if c[\"ok\"] and \"1 immutable editions\" in c[\"detail\"] else 1)' $J"
-
-# A different edition body with the old SHA-256 manifest must be rejected, not treated as recovered history.
-cp -a "$X" "$T/atlas-corrupt"
-echo changed >> "$T/atlas-corrupt/editions/old.json"
-tar -C "$T/atlas-corrupt" -cf - . | zstd -q | age -R "$T/etc/cascade/backup-recipients" > "$R/atlas/29990101T000000Z.tar.zst.age"
-"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "an atlas edition with a corrupted layout fails the restore drill" \
-  "[ $rc = 1 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"atlas\"];sys.exit(0 if not c[\"ok\"] and \"hashes\" in c[\"detail\"] else 1)' $J"
-rm -f "$R/atlas/29990101T000000Z.tar.zst.age"
 offok() { python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))["checks"]["offsite"];sys.exit(0 if c["ok"] == (sys.argv[2] == "1") and sys.argv[3] in c["detail"] else 1)' $J "$1" "$2"; }
 check "the local store is a plain directory; the off-server copy is one parentless commit" \
   "[ ! -d $R/.git ] && [ \$(git -C $T/remote.git rev-list --count main) = 1 ]"
@@ -148,24 +132,24 @@ touch -d '3 days ago' "$R"/library/*.age
 check "a stale archive fails, named" "[ $rc = 1 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"library\"];sys.exit(0 if not c[\"ok\"] and \"STALE\" in c[\"detail\"] else 1)' $J"
 touch "$R"/library/*.age
 
-# Corrupt: the newest research archive doesn't decrypt.
-f=$(ls -1t "$R"/research/*.age | head -1); head -c 200 "$f" > "$f.x" && mv "$f.x" "$f"
+# Corrupt: the newest commissions archive doesn't decrypt.
+f=$(ls -1t "$R"/commissions/*.age | head -1); head -c 200 "$f" > "$f.x" && mv "$f.x" "$f"
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "a research archive that doesn't decrypt fails" "[ $rc = 1 ] && python3 -I -c 'import json,sys;sys.exit(0 if not json.load(open(sys.argv[1]))[\"checks\"][\"research\"][\"ok\"] else 1)' $J"
+check "a commissions archive that doesn't decrypt fails" "[ $rc = 1 ] && python3 -I -c 'import json,sys;sys.exit(0 if not json.load(open(sys.argv[1]))[\"checks\"][\"commissions\"][\"ok\"] else 1)' $J"
 
-# Recorded HEAD not in the live repository (the memory was rewritten after the backup).
+# Recorded HEAD not in the live repository (the store was rewritten after the backup).
 "$T/cascade-backup" run > /dev/null 2>&1
-git -C "$T/srv/cascade-research/repo" commit -q --amend -m rewritten && git -C "$T/srv/cascade-research/repo" reflog expire --expire=now --all && git -C "$T/srv/cascade-research/repo" gc -q --prune=now
+git -C "$CS/repo" commit -q --amend -m rewritten && git -C "$CS/repo" reflog expire --expire=now --all && git -C "$CS/repo" gc -q --prune=now
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "a recorded HEAD missing from the live memory fails" "[ $rc = 1 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"research\"];sys.exit(0 if not c[\"ok\"] and \"live repo\" in c[\"detail\"] else 1)' $J"
+check "a recorded HEAD missing from the live store fails" "[ $rc = 1 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"commissions\"];sys.exit(0 if not c[\"ok\"] and \"live store\" in c[\"detail\"] else 1)' $J"
 
-# #386: a research write landing while the backup runs. The service commits at any moment; before the fix the bundle
+# #386: a commission write landing while the backup runs. The service commits at any moment; before the fix the bundle
 # was made first and HEAD read afterwards, so a commit in between was recorded but not in the bundle (drill of
 # 12 Dec 2026: "recorded HEAD 31ab1bcd74fc: in bundle '', in live repo 'commit'"). A shim stands in for the writer:
-# the first tar of the research state commits to the memory, exactly between the two reads.
-M=$T/srv/cascade-research/repo
-git -C "$M" checkout -q -b research-memory
-# As on the server, the memory belongs to its service's user, not to root (git's safe.directory applies).
+# the tar of the request journal commits to the registry, exactly between the two reads.
+M=$CS/repo
+git -C "$M" checkout -q -b records
+# As on the server, the registry belongs to its service's user, not to root (git's safe.directory applies).
 id nobody >/dev/null 2>&1 && chown -R nobody "$M"; GM="git -c safe.directory=* -C $M"
 mkdir -p "$T/shim"; cat > "$T/shim/tar" <<SH
 #!/usr/bin/env bash
@@ -179,10 +163,10 @@ sleep 1; PATH=$T/shim:$PATH "$T/cascade-backup" run > "$T/race.log" 2>&1; rc=$?
 check "a write during the backup happened (the shim fired)" "[ -e $T/shim/fired ]"
 check "a write during the backup: the run succeeds" "[ $rc = 0 ]"
 "$T/cascade-backup" drill > "$T/race-d.log" 2>&1; rc=$?
-check "a write during the backup: the archive is consistent and the drill passes" "[ $rc = 0 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"research\"];sys.exit(0 if c[\"ok\"] else 1)' $J"
-f=$(ls -1t "$R"/research/*.age | head -1); X=$T/resx; mkdir -p "$X"
+check "a write during the backup: the archive is consistent and the drill passes" "[ $rc = 0 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"commissions\"];sys.exit(0 if c[\"ok\"] else 1)' $J"
+f=$(ls -1t "$R"/commissions/*.age | head -1); X=$T/resx; mkdir -p "$X"
 age -d -i "$T/etc/cascade/secrets/backup-age-key" "$f" | zstd -dq | tar -C "$X" -xf -
-check "the recorded HEAD is the branch tip the bundle carries" "[ -s $X/refs ] && $GM rev-parse -q --verify \$(cat $X/HEAD)^{commit} >/dev/null && git bundle list-heads $X/records.bundle | has \"^\$(cat $X/HEAD) refs/heads/research-memory\""
+check "the recorded HEAD is the branch tip the bundle carries" "[ -s $X/refs ] && $GM rev-parse -q --verify \$(cat $X/HEAD)^{commit} >/dev/null && git bundle list-heads $X/records.bundle | has \"^\$(cat $X/HEAD) refs/heads/records\""
 # A ref the archive lists but the bundle lacks fails the drill (a bundle that is not the recorded state).
 python3 -I - "$T" "$X" <<'PY'
 import subprocess, sys
@@ -191,27 +175,27 @@ with open(f"{X}/refs", "a") as f: f.write("1111111111111111111111111111111111111
 rcpt = open(f"{T}/etc/cascade/backup-recipients").read().strip().splitlines()[0]
 tar = subprocess.run(["tar", "-C", X, "-cf", "-", "."], capture_output=True).stdout
 z = subprocess.run(["zstd", "-q"], input=tar, capture_output=True).stdout
-open(f"{T}/var/lib/cascade-backup/repo/research/29991231T000000Z.tar.zst.age", "wb").write(
+open(f"{T}/var/lib/cascade-backup/repo/commissions/29991231T000000Z.tar.zst.age", "wb").write(
     subprocess.run(["age", "-r", rcpt], input=z, capture_output=True).stdout)
 PY
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "a ref recorded beside the bundle but missing from it fails the drill, named" "[ $rc = 1 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"research\"];sys.exit(0 if not c[\"ok\"] and \"refs/heads/lost\" in c[\"detail\"] else 1)' $J"
-rm -f "$T/var/lib/cascade-backup/repo/research/29991231T000000Z.tar.zst.age"
+check "a ref recorded beside the bundle but missing from it fails the drill, named" "[ $rc = 1 ] && python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))[\"checks\"][\"commissions\"];sys.exit(0 if not c[\"ok\"] and \"refs/heads/lost\" in c[\"detail\"] else 1)' $J"
+rm -f "$T/var/lib/cascade-backup/repo/commissions/29991231T000000Z.tar.zst.age"
 
 # The Owner's own drill (scripts/owner-recovery-check.sh, run on his Mac): fetch the off-server snapshot, decrypt the
 # newest of every kind with HIS key, restore. A key that is not a recipient fails, named.
 OWN=$HERE/../../scripts/owner-recovery-check.sh; mkdir -p "$T/gh"
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
-git -c safe.directory='*' clone -q --bare --no-local --upload-pack="git -c safe.directory='*' upload-pack" "$M" "$T/gh/Cascade-Research-Memory.git"
-oc() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS=Cascade-Research-Memory \
-       CASCADE_RECOVERY_REQUIRE="research library lessons lab retired atlas" bash "$OWN" "$1" "$T/mac" > "$T/own.log" 2>&1; }
+git clone -q --bare "$O" "$T/gh/Mirrored.git"
+oc() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS=Mirrored \
+       CASCADE_RECOVERY_REQUIRE="commissions library lessons lab retired" bash "$OWN" "$1" "$T/mac" > "$T/own.log" 2>&1; }
 oc "$T/owner-key"; rc=$?
-check "the Owner's key decrypts and restores every kind from the off-server copy" "[ $rc = 0 ] && grep -q 'RESULT ok' $T/mac/last-check.txt && grep -q '^research: .*restored repository complete.*on GitHub too' $T/mac/last-check.txt && grep -q '^lessons: .*integrity ok' $T/mac/last-check.txt && grep -q '^atlas: .*edition files match SHA-256' $T/mac/last-check.txt && grep -q '^retired: .*readable' $T/mac/last-check.txt"
-check "the Owner's copy keeps the archives and mirrors the memory" "[ \$(find $T/mac/archives -name '*.age' | wc -l) -ge 4 ] && [ -d $T/mac/git/Cascade-Research-Memory.git ]"
+check "the Owner's key decrypts and restores every kind from the off-server copy" "[ $rc = 0 ] && grep -q 'RESULT ok' $T/mac/last-check.txt && grep -q '^commissions: .*restored repository complete.* 1 commissions' $T/mac/last-check.txt && grep -q '^lessons: .*integrity ok' $T/mac/last-check.txt && grep -q '^retired: .*readable' $T/mac/last-check.txt"
+check "the Owner's copy keeps the archives and mirrors a repository" "[ \$(find $T/mac/archives -name '*.age' | wc -l) -ge 4 ] && [ -d $T/mac/git/Mirrored.git ]"
 oc "$T/owner-key"; rc=$?
 check "a second check copies nothing again" "[ $rc = 0 ] && grep -q '^archives: 0 new' $T/mac/last-check.txt"
 age-keygen -o "$T/wrong-key" 2>/dev/null; oc "$T/wrong-key"; rc=$?
-check "a key that is not a recipient fails, named" "[ $rc = 1 ] && grep -q 'FAIL research: .*does not decrypt with this key' $T/mac/last-check.txt && ! grep -q 'AGE-SECRET' $T/own.log"
+check "a key that is not a recipient fails, named" "[ $rc = 1 ] && grep -q 'FAIL commissions: .*does not decrypt with this key' $T/mac/last-check.txt && ! grep -q 'AGE-SECRET' $T/own.log"
 
 # Corrupt lessons store inside a valid archive.
 "$T/cascade-backup" run > /dev/null 2>&1
@@ -260,7 +244,7 @@ CASCADE_BACKUP_INVENTORY=1 CASCADE_BACKUP_INVENTORY_DISK=$T "$T/cascade-backup" 
 check "the drill reports a storage inventory, with retired workspaces' unpublished work counted" "python3 -I -c '
 import json,sys; i=json.load(open(sys.argv[1]))[\"inventory\"]; w=i[\"workspaces\"]
 sys.exit(0 if w[\"active\"] == 2 and w[\"retired\"] == 1 and w[\"retired_with_unpublished_work\"] == 1 and w[\"retired_unpublished_commits\"] == 1
-  and w[\"retired_unpublished_examples\"][0][\"changed_files\"] == 1 and i[\"disk\"][\"total_mib\"] > 0 and i[\"data_roots\"] and {\"research\",\"lab\",\"retired\"} <= set(i[\"newest_archive_mib\"]) else 1)' $J"
+  and w[\"retired_unpublished_examples\"][0][\"changed_files\"] == 1 and i[\"disk\"][\"total_mib\"] > 0 and i[\"data_roots\"] and {\"commissions\",\"lab\",\"retired\"} <= set(i[\"newest_archive_mib\"]) else 1)' $J"
 
 # Retired workspaces' unpublished work is sealed as its own kind (#386), and the drill reads it back.
 mkdir -p "$T/srv/cascade/state/usage" "$T/srv/cascade/state/jobs"; echo '{}' > "$T/srv/cascade/state/usage/u.jsonl"; echo j > "$T/srv/cascade/state/jobs/j.log"
@@ -301,17 +285,14 @@ mcmp() { python3 -I -c '
 import json,sys; a=json.load(open(sys.argv[1]))["sections"]; b=json.load(open(sys.argv[2]))["sections"]
 diff=sorted(k for k in a if json.dumps(a[k],sort_keys=True)!=json.dumps(b.get(k),sort_keys=True)); print(" ".join(diff))' "$MF" "$T2/var/lib/cascade-backup/MANIFEST.json"; }
 check "a faithful copy on another host has the same manifest, every section" "[ -z \"\$(mcmp)\" ]"
-echo '{"x":1}' > "$T2/srv/cascade-library/records/LIB-2.json"; echo more >> "$T2/srv/cascade-research/repo/r.md"; echo changed >> "$T2/srv/cascade-research/atlas/editions/old.json"
+echo '{"x":1}' > "$T2/srv/cascade-library/records/LIB-2.json"; echo more >> "$T2/srv/cascade-commissions/repo/r.md"
 "$T2/cascade-backup" manifest > /dev/null 2>&1
-check "a missing record and an uncommitted change are named by section" "[ \"\$(mcmp)\" = 'atlas library research' ]"
+check "a missing record and an uncommitted change are named by section" "[ \"\$(mcmp)\" = 'commissions library' ]"
 CASCADE_BACKUP_MANIFEST=1 "$T/cascade-backup" drill > /dev/null 2>&1
 check "the drill carries the manifest's section digests" "python3 -I -c 'import json,sys;m=json.load(open(sys.argv[1]))[\"manifest\"];sys.exit(0 if m[\"digest\"] and \"each\" not in m[\"sections\"][\"workspaces\"] and m[\"sections\"][\"workspaces\"][\"count\"]==3 else 1)' $J"
 
-# Working editions and workspaces (#422, #433): an edition's memory is sealed in the research archive and restored by
-# the drill; every live workspace's unpublished work (a probe's candidate files too) comes back from the lab archive.
-E9="$T/srv/cascade-research-editions/c-trial-9"; mkdir -p "$E9/requests"
-git init -q "$E9/repo" && echo "# card" > "$E9/repo/c.md" && git -C "$E9/repo" add -A && git -C "$E9/repo" commit -qm edition
-echo '{}' > "$E9/requests/r.json"
+# Workspaces (#422, #433): every live workspace's unpublished work (a probe's candidate files too) comes back from the
+# lab archive.
 PW="$T/srv/cascade/workspaces/probe-x/repo"; PG="$T/srv/cascade/state/gateway/git/probe-x.git"
 mkdir -p "$PW/NATIVE/LEAN" "$T/srv/cascade/state/gateway/workspaces"; git init -q --bare "$PG"
 echo "theorem a : True := trivial" > "$PW/NATIVE/LEAN/A.lean"
@@ -320,11 +301,9 @@ echo "theorem a : True := by trivial" > "$PW/NATIVE/LEAN/A.lean"; echo "-- witne
 mkdir -p "$PW/NATIVE/LEAN/.lake/build"; echo olean > "$PW/NATIVE/LEAN/.lake/build/A.olean"   # nested build output: never sealed
 echo '{"ws": "probe-x", "probe": true}' > "$T/srv/cascade/state/gateway/workspaces/probe-x.json"
 sleep 1; "$T/cascade-backup" run > "$T/ed.log" 2>&1
-check "run seals the working edition in the research archive" "grep -q '1 working edition' $T/ed.log"
 "$T/cascade-backup" drill > "$T/edd.log" 2>&1; rc=$?
 wj() { python3 -I -c 'import json,sys;w=json.load(open(sys.argv[1])).get("workspaces",{});sys.exit(0 if sys.argv[2] in w and sys.argv[3] in w[sys.argv[2]] else 1)' $J "$1" "$2"; }
 cj() { python3 -I -c 'import json,sys;c=json.load(open(sys.argv[1]))["checks"].get(sys.argv[2]) or {};sys.exit(0 if c.get("ok") == (sys.argv[3] == "1") and sys.argv[4] in c.get("detail","") else 1)' $J "$1" "$2" "$3"; }
-check "the drill restores the edition at its recorded HEAD" "[ $rc = 0 ] && cj editions 1 'c-trial-9@'"
 check "the drill restores the probe's uncommitted files, identical" "cj workspaces 1 '2 files identical' && wj probe-x '1 branch head(s), 2 file(s) restored identical'"
 check "the drill restores w2's unpublished commit by its branch head" "wj w2 '1 branch head(s), 0 file(s)' && ! wj w1 ''"
 echo "theorem b : True := trivial" >> "$PW/NATIVE/LEAN/A.lean"
@@ -346,51 +325,92 @@ GIT_COMMITTER_DATE='2020-01-01T00:00:00Z' git --git-dir="$GD/w2.git" --work-tree
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "an unpublished commit missing from the bundle fails the drill, named by branch" "[ $rc = 1 ] && cj workspaces 0 'w2(' && wj w2 'MISSING from the archive: main@'"
 sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
-git -C "$E9/repo" commit -q --allow-empty -m later
-mkdir -p "$T/srv/cascade-research-editions/c-trial-8"; git init -q "$T/srv/cascade-research-editions/c-trial-8/repo"
-git -C "$T/srv/cascade-research-editions/c-trial-8/repo" commit -q --allow-empty -m x
-touch -d '+1 min' "$T/srv/cascade-research-editions/c-trial-8"
-"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "an edition made since the newest archive is reported, not failed" "[ $rc = 0 ] && cj editions 1 'made since the newest archive: c-trial-8'"
 
-# Historical archives (#433): a staged original is sealed as the kind `historical` and restored with its digest.
-HA="$T/srv/cascade/shared/historical-archives"; mkdir -p "$T/z"; echo "theorem t : True := trivial" > "$T/z/A.lean"
-(cd "$T/z" && python3 -I -c 'import zipfile;z=zipfile.ZipFile("a.zip","w");z.write("A.lean","NATIVE/LEAN/A.lean");z.close()')
-hz=$(sha256sum < "$T/z/a.zip" | cut -c1-64); mkdir -p "$HA/$hz"; cp "$T/z/a.zip" "$HA/$hz/source.zip"; echo '["NATIVE/LEAN/A.lean"]' > "$HA/$hz/members.json"
-sleep 1; "$T/cascade-backup" run > "$T/hist.log" 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "a staged historical archive is sealed and restored with its digest" "grep -q '1 staged originals sealed' $T/hist.log && [ $rc = 0 ] && cj historical 1 '1 staged originals restored'"
-hb=$(printf "ab%.0s" $(seq 32)); mkdir -p "$HA/$hb"; cp "$T/z/a.zip" "$HA/$hb/source.zip"; echo '[]' > "$HA/$hb/members.json"; touch -d 2020-01-01 "$HA/$hb"
-"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "a staged archive older than the newest backup but absent from it fails, named" "[ $rc = 1 ] && cj historical 0 'staged but not sealed: abababababab'"
-sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "an archive whose bytes do not match its digest fails, named" "[ $rc = 1 ] && cj historical 0 'digest or member list wrong for abababababab'"
-rm -rf "$HA/$hb"; sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
+# The store before it is renewed (CE-40.6): the kind `inherited-records`, sealed from a store that never changes again, read
+# back before it counts, on the backup repository when the command returns, whole however old. Here the store of a host
+# whose registry is not renewed, with the cards and what else it held; `inherited` is as the release before sealed it.
+rm "$M/REGISTRY.json"; $GM commit -qam old
+OLDREC=$T/srv/cascade-recovery; mkdir -p "$OLDREC/conversion" "$CS/transcripts/CE-01" "$T/srv/cascade/shared/historical-archives/aa" "$T/srv/cascade/state/gateway/questions"
+echo t > "$CS/transcripts/CE-01/t"; echo e > "$OLDREC/conversion/evidence"; echo z > "$T/srv/cascade/shared/historical-archives/aa/source.zip"; echo '{}' > "$T/srv/cascade/state/gateway/questions/Q-1.json"
+sleep 1; "$T/cascade-backup" run > "$T/oldrun.log" 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "before the registry is renewed its store is sealed in the kind it always was, and restores" "[ $rc = 0 ] && [ $rd = 0 ] && cj commissions 1 '1 commissions' && [ -d $R/research ]"
+IN=$T/in; mkdir -p "$IN/cards" "$IN/atlas/editions" "$R/inherited"; C=$T/cards; git init -q "$C"; git -C "$C" commit -q --allow-empty -m card
+fh=$(git -C "$C" rev-parse HEAD); ft=cards-frozen-${fh:0:12}; git -C "$C" tag -a "$ft" -m frozen; echo "$fh" > "$IN/cards/HEAD"; git -C "$C" show-ref > "$IN/cards/refs"
+git -C "$C" bundle create -q "$IN/cards/records.bundle" --all HEAD; tar -C "$C" -cf "$IN/cards/state.tar" -T /dev/null; echo '{}' > "$IN/atlas/editions/old.json"
+printf 'sealed x\nhead %s\ntag %s\n' "$fh" "$ft" > "$IN/ABOUT"; (cd "$IN"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
+tar -C "$IN" -cf - . | zstd -q | age -R "$T/etc/cascade/backup-recipients" > "$R/inherited/20261223T000000Z.tar.zst.age"
+"$T/cascade-backup" offsite-has inherited > "$T/has1.log" 2>&1; rc=$?
+check "an archive that is only here is not said to be off-server" "[ $rc != 0 ] && grep -q 'not on the backup repository' $T/has1.log"
+mkdir "$T/shim2"; printf '#!/bin/sh\ncase "$*" in *%s*) exit 1;; esac\nexec /usr/bin/sha256sum "$@"\n' "--strict" > "$T/shim2/sha256sum"; chmod +x "$T/shim2/sha256sum"
+PATH=$T/shim2:$PATH "$T/cascade-backup" seal-records > "$T/rec0.log" 2>&1; rc=$?
+check "what does not read back is not kept" "[ $rc = 1 ] && grep -q 'does not read back' $T/rec0.log && ! ls -A $R | has records"
+"$T/cascade-backup" seal-records > "$T/rec.log" 2>&1; rc=$?
+RF=$(ls "$R"/inherited-records/*.age 2>/dev/null | head -1)
+check "the store before the renewal is sealed, read back, pushed, and found on the backup repository" \
+  "[ $rc = 0 ] && grep -q 'sealed and read back' $T/rec.log && grep -q 'is on the backup repository' $T/rec.log && git -C $T/remote.git ls-tree -r --name-only main | has \"inherited-records/$(basename "$RF")\""
+age -d -i "$T/etc/cascade/secrets/backup-age-key" "${RF:-/dev/null}" | zstd -dq > "$T/rec.tar"; tar -tf "$T/rec.tar" > "$T/rec.names"
+check "with its transcripts, its journal, the staged archives, the answers and the conversion's evidence" \
+  "has -x ./commissions/records.bundle < $T/rec.names && has -x ./requests.tar < $T/rec.names && has -x ./historical-archives.tar < $T/rec.names && has -x ./questions.tar < $T/rec.names && has -x ./conversion.tar < $T/rec.names && tar -xOf $T/rec.tar ./commissions/state.tar | tar -t | has transcripts/CE-01/t"
+"$T/cascade-backup" offsite-has inherited > /dev/null 2>&1; rc=$?
+check "and so is \`inherited\` now" "[ $rc = 0 ]"
+"$T/cascade-backup" seal-records > "$T/rec2.log" 2>&1; rc=$?
+check "a second time, the store unchanged, nothing new is made" "[ $rc = 0 ] && grep -q 'sealed already' $T/rec2.log && [ \$(ls $R/inherited-records | wc -l) = 1 ]"
+$GM commit -q --allow-empty -m later; sleep 1; "$T/cascade-backup" seal-records > /dev/null 2>&1; rc=$?
+check "a store that has moved since is sealed again" "[ $rc = 0 ] && [ \$(ls $R/inherited-records | wc -l) = 2 ]"
+mv "$T/remote.git" "$T/remote-away"; "$T/cascade-backup" seal-records > /dev/null 2>&1; rc=$?; "$T/cascade-backup" offsite-has inherited > /dev/null 2>&1; rh=$?; mv "$T/remote-away" "$T/remote.git"
+check "with the backup repository unreachable neither command says yes" "[ $rc != 0 ] && [ $rh != 0 ]"
+# Renewed: a kind of its own, and the kinds that held the rest are given up, because these two hold it.
+echo '{}' > "$M/REGISTRY.json"; $GM add -A; $GM commit -qm renewed; rm -rf "$CS/transcripts"
+mkdir "$T/given-up"; mv "$R/research" "$T/given-up/"; touch -d '400 days ago' "$R"/inherited/*.age "$R"/inherited-records/*.age
+sleep 1; "$T/cascade-backup" run > "$T/ren.log" 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "after the renewal the snapshot goes without the kind \`research\`, and the drill passes what was sealed once however old it is" \
+  "[ $rc = 0 ] && [ $rd = 0 ] && cj inherited 1 'the frozen head under tag $ft' && cj inherited-records 1 'files match the manifest' && ! git -C $T/remote.git ls-tree --name-only main | has -x research"
+f=$(ls -1t "$R"/commissions/*.age | head -1)
+check "and the kind \`commissions\` holds the registry and its journal alone" \
+  "[ \"\$(age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -t | grep -v '/\$' | sort | tr '\\n' ' ')\" = './HEAD ./records.bundle ./refs ./requests.tar ' ]"
+# The live stores as they were before step 76: sealed once, read back, pushed, and checked by the drill.
+install -d "$T/moves"; for i in 1 2 3; do echo "$i" > "$T/moves/f$i"; done
+sed -n '/^whole() {/,/^}/p' "$T/cascade-backup" > "$T/whole.sh"; echo 'log() { echo "$*"; }' >> "$T/whole.sh"
+check "the copy sealed there is one during which nothing changed: tried again, and refused if it never settles" \
+  "( t=$T; . $T/whole.sh; tar() { [ -e $T/again ] || { touch $T/again; return 1; }; command tar \"\$@\"; }; install -d $T/to; whole $T/moves $T/to -- f1 f2 && [ -s $T/to/f2 ] && [ ! -e $T/to/f3 ] ) && ( t=$T; . $T/whole.sh; sleep() { :; }; tar() { return 1; }; install -d $T/to2; ! whole $T/moves $T/to2 -- f1 )"
+"$T/cascade-backup" seal-before-present > "$T/bp.log" 2>&1; rc=$?
+BP=$(ls "$R"/before-present/*.age 2>/dev/null | head -1)
+check "the stores before step 76 are sealed, read back and pushed" "[ $rc = 0 ] && grep -q 'before-present: sealed and read back' $T/bp.log && git -C $T/remote.git ls-tree -r --name-only main | has \"before-present/$(basename "$BP")\""
+"$T/cascade-backup" seal-before-present > "$T/bp2.log" 2>&1; rc=$?
+check "once" "[ $rc = 0 ] && grep -q 'already off-server' $T/bp2.log && [ \$(ls $R/before-present | wc -l) = 1 ]"
+touch -d '400 days ago' "$BP"; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "and the drill reads them back, however old" "[ $rc = 0 ] && cj before-present 1 'files as recorded'"
 
-# Frozen cards (CE-40.3, step 74): the drill restores the frozen head as HEAD with its tag; the flag is sealed; a head
-# that moved, or a tag the archive lacks, fails by name.
-fh=$($GM rev-parse HEAD); ft=cards-frozen-${fh:0:12}
-$GM tag -a "$ft" -m frozen
-printf '{\n "at": "2026-12-22T00:00:00Z",\n "head": "%s",\n "tag": "%s"\n}\n' "$fh" "$ft" > "$T/srv/cascade-research/cards-frozen"
-"$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "cards frozen since the newest archive, whose tag it lacks: the drill fails, named" "[ $rc = 1 ] && cj research 0 'the cards are frozen at'"
-sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "the backup after the freeze restores the frozen head under its tag" "[ $rc = 0 ] && cj research 1 'the frozen head under tag $ft'"
-f=$(ls -1t "$R"/research/*.age | head -1)
-check "the freeze itself is sealed with the memory" "age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -xOf - ./state.tar | tar -t | has -x cards-frozen"
-$GM commit -q --allow-empty -m moved
-sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "a frozen repository whose head moved fails the drill" "[ $rc = 1 ] && cj research 0 'does not restore as its HEAD'"
+oci() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS= CASCADE_RECOVERY_REQUIRE="library commissions inherited inherited-records" \
+        bash "$OWN" "$T/owner-key" "$T/mac3" > "$T/own3.log" 2>&1; }
+oci; rc=$?
+check "the Owner's check restores all of them from the off-server copy" "[ $rc = 0 ] && grep -q '^inherited: .*the cards restore at the frozen head ${fh:0:12}' $T/mac3/last-check.txt && grep -q '^inherited-records: .*the store restores' $T/mac3/last-check.txt"
+for k in inherited inherited-records; do
+  g=$(ls -1t "$R/$k"/*.age | head -1); X=$T/x-$k; mkdir "$X"; age -d -i "$T/etc/cascade/secrets/backup-age-key" "$g" | zstd -dq | tar -C "$X" -xf -
+  echo x >> "$X/ABOUT"; cp -p "$g" "$T/keep.age"; tar -C "$X" -cf - . | zstd -q | age -R "$T/etc/cascade/backup-recipients" > "$g"
+  "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+  check "one changed byte in $k fails the drill, named" "[ $rc = 1 ] && cj $k 0 'do not match the manifest'"
+  cp -p "$T/keep.age" "$g"
+done
+$GM rm -q legacy/former-ids.json; $GM commit -qm unmapped
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "a registry without the map of former ids fails the drill, in a sentence" "[ $rd = 1 ] && cj commissions 0 'without legacy/former-ids.json'"
+mv "$M" "$T/coms-away"
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "an active store without its repository fails the run and the drill" "[ $rc != 0 ] && [ $rd = 1 ] && cj commissions 0 'does not restore'"
+mv "$T/coms-away" "$M"; rm -f "$(ls -1t "$R"/commissions/*.age | head -1)"
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1
 
 # A host half restored (RECOVERY.md) must not replace the off-server snapshot with one that lacks a kind.
-was=$(git -C "$T/remote.git" rev-parse main); mkdir "$T/aside"; mv "$R/historical" "$T/aside/"; mv "$HA" "$T/aside/originals"
+was=$(git -C "$T/remote.git" rev-parse main); mkdir "$T/aside"; mv "$R/inherited" "$T/aside/"
 sleep 1; "$T/cascade-backup" run > "$T/gone.log" 2>&1; rc=$?
 check "a kind the off-server snapshot holds and this host lacks: the run fails, naming it, and the snapshot stays" \
-  "[ $rc != 0 ] && grep -q 'no archive of: historical' $T/gone.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+  "[ $rc != 0 ] && grep -q 'no archive of: inherited' $T/gone.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
 mv "$O" "$T/aside/offsite"; sleep 1; "$T/cascade-backup" run > "$T/gone2.log" 2>&1; rc=$?
 check "the same on a host that has never pushed" \
-  "[ $rc != 0 ] && grep -q 'no archive of: historical' $T/gone2.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
-sleep 1; CASCADE_BACKUP_DROP_KINDS="historical" "$T/cascade-backup" run > "$T/gone3.log" 2>&1
+  "[ $rc != 0 ] && grep -q 'no archive of: inherited' $T/gone2.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+sleep 1; CASCADE_BACKUP_DROP_KINDS="inherited" "$T/cascade-backup" run > "$T/gone3.log" 2>&1
 check "control: named in CASCADE_BACKUP_DROP_KINDS, the kind is given up" \
-  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | has -x historical"
+  "grep -q 'pushed off-server' $T/gone3.log && ! git -C $T/remote.git ls-tree --name-only main | has -x inherited"
 
 echo "== $P passed, $F failed"; [ -n "${KEEP_T:-}" ] || rm -rf "$T"; [ $F = 0 ]

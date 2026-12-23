@@ -32,10 +32,6 @@ by `index.py build` and pinned to a tree revision and a foundation build: every 
 The Lab shows the END of what a script prints.  A long `file` answer therefore repeats its totals, the indexed
 revision and the pointer below in a last block, `totals`; `file --summary` is short enough to arrive whole.
 
-Withdrawn merges.  `merges_withdrawn` gives each merge of the declaration that the engine tried and took back:
-the reason recorded, whether both declarations still stand, and whether what the failure rested on is unchanged
-(`inputs_unchanged`: false reopens it, null means the record kept no inputs to compare).
-
 What an answer means.  `copies` are declarations with the same canonical digest: the same construction or
 statement once Cascade constants are named by what they are rather than by what they are called.  A family adds
 what a compiled theorem relates (a proved equivalence, an alias) and lower-ranked leads (a loose copy, a
@@ -44,12 +40,12 @@ shows).  A lead is something to read.  An empty answer says only what this index
 adopted build, `search_theorems(match="related")` gives generalizations and specializations by instantiation.
 
 Changing mathematics is a different operation with its own tools and authority (`migrate.py plan | run | verify`,
-`tree.py build`, described in README.md); nothing above starts it.
+`tree.py build`); nothing above starts it.
 
 After a change.  When you have changed a definition, a file or a module of the tree, run
 `consolidate.py plan TARGET` (same directory; python_script args `["plan", "<file, module or declaration>"]`).
 It is read-only: it builds what the change touches, compares it, and says what stands, what would merge and
-what `apply` would do.  README.md#the-consolidation-routine is its manual.  The `file` answer, and a `name`
+what `apply` would do.  .claude/specialists/EXISTING_MATHEMATICS.md introduces it.  The `file` answer, and a `name`
 answer with a family nobody has settled, carry this pointer as `after_a_change`.
 """
 import argparse
@@ -69,7 +65,7 @@ import tree  # noqa: E402
 
 PRIVATE = IX.PRIVATE
 SETTLED_STANDINGS = ("justified-difference", "pinned history", "foundation", "already-done")
-ROUTINE = "CascadeMemory/consolidation/README.md#the-consolidation-routine"
+ROUTINE = ".claude/specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate"
 
 
 def after_a_change(target):
@@ -77,7 +73,6 @@ def after_a_change(target):
     return f"consolidate.py plan {target} — read-only: what stands, what would merge, what `apply` would do; {ROUTINE}"
 
 
-WITHDRAWN_SHOWN = 8
 LEAD_CLASSES = ("definitional_copy_loose", "relabelled_type", "same_after_unfolding", "converse_implications", "half_of_iff",
                 "duplicate_statement_swapped", "duplicate_statement_loose", "duplicate_statement_reordered",
                 "special_case")
@@ -94,7 +89,6 @@ class Index:
         self.path = pathlib.Path(path).resolve() if path else tree.INDEX
         self.meta = IX.load_meta(self.path)
         self._decls = self._fams = self._by_digest = self._by_loose = self._by_unfolded = self._fam_of = self._survivors = self._gone = None
-        self._withdrawn = None
         self.units = IX.read_json(self.path / "units.json")["units"]
 
     def _files(self, prefix):
@@ -132,15 +126,6 @@ class Index:
                 self._survivors.setdefault(r["old"], []).append(r)
         return self._survivors
 
-    def withdrawn(self, name):
-        """Merges of this declaration, or into it, that were tried and withdrawn."""
-        if self._withdrawn is None:
-            self._withdrawn = {}
-            for r in IX.read_json(self.path / "withdrawals.json", []):
-                for n in {r["name"], r.get("into")} - {None}:
-                    self._withdrawn.setdefault(n, []).append(r)
-        return self._withdrawn.get(name, [])
-
     def by_digest(self, digest, loose=False):
         if self._by_digest is None:
             self._by_digest, self._by_loose = {}, {}
@@ -172,7 +157,7 @@ class Index:
                         self._gone[0].setdefault(dig, []).append(r)
                         if lo:
                             self._gone[1].setdefault(lo, []).append(r)
-        return [{k: r.get(k) for k in ("old", "survivor", "survivor_file", "ledger", "family", "why") if r.get(k)}
+        return [{k: r.get(k) for k in ("old", "survivor", "survivor_file", "ledger", "family") if r.get(k)}
                 for r in self._gone[1 if loose else 0].get(digest, [])]
 
     def where(self, name, row):
@@ -204,7 +189,7 @@ class Index:
 
 def brief_family(f, callers=False):
     out = {"id": f["id"], "class": f["class"], "rank": "lead" if f.get("rank") == "lead" else "family",
-           "standing": f.get("standing") or {"status": "not classified"},
+           "standing": {"status": (f.get("standing") or {}).get("status") or "not classified"},
            "survivor": ({k: f["survivor"][k] for k in ("name", "file", "rule")} if f.get("survivor") else None),
            "scope": f.get("scope"),
            "members": [{k: m.get(k) for k in ("name", "tier", "file", "lines", "kind", "users", "user_files")
@@ -230,12 +215,18 @@ def answer_for(ix, name, row, callers=False):
     out = dict(here, copies=copies, families=fams)
     if loose:
         out["loose_copies"] = loose
-    tried = ix.withdrawn(PRIVATE.sub("", name)) or ix.withdrawn(name)
-    if tried:
-        out["merges_withdrawn"] = tried[:WITHDRAWN_SHOWN]
-        if len(tried) > WITHDRAWN_SHOWN:
-            out["merges_withdrawn_more"] = len(tried) - WITHDRAWN_SHOWN
     return out
+
+
+def reuse_hint(families):
+    if any(f.get("rank") != "lead" and (f.get("standing") or {}).get("status") not in SETTLED_STANDINGS
+           and any(m.get("tier") == "research" for m in f["members"]) for f in families):
+        return {"reuse": REUSE}
+    return {}
+
+
+REUSE = ("Check consumers with existing(name=…, callers=true). Consider reusing an equivalent construction "
+         "or plan a merge within its proved scope with migrate(action='consolidate', targets=[…]).")
 
 
 def cmd_name(a, ix):
@@ -255,6 +246,7 @@ def cmd_name(a, ix):
                  for m in f["members"] if d["tier"] == "research" or m.get("tier") == "research"]
     if unsettled:
         out["after_a_change"] = after_a_change(unsettled[0])
+        out["reuse"] = REUSE
     if len(written) > a.limit:
         out["more"] = len(written) - a.limit
     gone = ix.survivors.get(want)
@@ -263,8 +255,7 @@ def cmd_name(a, ix):
     if gone:
         out["deleted"] = [{k: v for k, v in (("name", r.get("old")), ("was_in", r.get("file")),
                                              ("survivor", r.get("survivor")), ("survivor_file", r.get("survivor_file")),
-                                             ("family", r.get("family")), ("ledger", r.get("ledger")),
-                                             ("why", r.get("why"))) if v is not None} for r in gone]
+                                             ("family", r.get("family")), ("ledger", r.get("ledger"))) if v is not None} for r in gone]
     if not rows and not gone:
         out["note"] = ("not in the index: a name of Mathlib or Lean, a declaration of a unit that did not compile, or "
                        "Lean written after the indexed revision. `existing.py file PATH` reads a file directly.")
@@ -284,7 +275,7 @@ def cmd_family(a, ix):
         print(json.dumps({"index": ix.header(), "asked": a.id, "found": len(hits),
                           "ids": [f["id"] for f in hits[:20]]}, indent=1))
         return 4
-    print(json.dumps({"index": ix.header(), "family": hits[0]}, indent=1, ensure_ascii=False))
+    print(json.dumps({"index": ix.header(), "family": dict(hits[0], standing=brief_family(hits[0])["standing"]), **reuse_hint(hits)}, indent=1, ensure_ascii=False))
     return 0
 
 
@@ -295,8 +286,8 @@ def cmd_residuals(a, ix):
             and (not a.standing or ((f.get("standing") or {}).get("status") or "not classified") == a.standing)]
     pick.sort(key=lambda f: (f["class"], f["id"]))
     page = pick[a.offset:a.offset + a.limit]
-    print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset,
-                      "families": [dict(brief_family(f), why=(f.get("standing") or {}).get("why")) for f in page],
+    print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset, **reuse_hint(page),
+                      "families": [brief_family(f) for f in page],
                       "next_offset": a.offset + a.limit if a.offset + a.limit < len(pick) else None},
                      indent=1, ensure_ascii=False))
     return 0
@@ -517,6 +508,7 @@ def cmd_file(a, ix):
                                   "declaration without one may still be equivalent to an existing one (ask by "
                                   "name for the families of what it uses, or search_theorems match=\"related\")",
                           "totals": dict(totals, index={k: ix.header().get(k) for k in ("tree", "revision", "foundation")}),
+                          **({"reuse": REUSE} if totals["with_an_existing_copy"] or totals["same_after_unfolding_only"] else {}),
                           "after_a_change": after_a_change(files[0])},
                          indent=1, ensure_ascii=False))
         return 0

@@ -2,9 +2,8 @@
 """CascadeLibrary registry service.
 
 Runs as cascade-library, the only identity that can read the library's data: the public-tier registry (sources,
-extraction cards, formalizations, bridges, open questions) and the restricted store of full texts. Listens on a
+extraction cards, formalizations, bridges) and the restricted store of full texts. Listens on a
 Unix socket that only the gateway's group (cascade-libraryclient) can open; no TCP listener, no network namespace.
-Design: RESEARCH/library/CascadeLibrary_Registry_Design.md (draft 0.2, approved with amendments 3 Dec 2026).
 
 Principles enforced here, not just documented:
   * Holding a text and delivering it are separate permissions. Every path that returns source text (read, search
@@ -44,6 +43,7 @@ except ImportError:
     CITED = SERVED = None
 
 TYPES = {"source": "SRC", "card": "CARD", "formalization": "FRM", "bridge": "BRG", "question": "OQ"}
+SERVED_TYPES = ("source", "card", "formalization", "bridge")     # `question` records are kept, not served or written
 PREFIX_TYPE = {v: k for k, v in TYPES.items()}
 ID_RE = re.compile(r"^(SRC|CARD|FRM|BRG|OQ)-\d{4,6}$")
 RID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._-]{5,63}$")
@@ -121,6 +121,13 @@ def all_records(typ=None):
         if d.exists():
             for p in sorted(d.glob("*.json")):
                 yield json.loads(p.read_text())
+
+
+def served(typ=None):
+    """The records there are for a reader: sources, what they say, and citations of Lean that establish something."""
+    for r in all_records(typ):
+        if r["type"] in SERVED_TYPES and not (r["type"] == "bridge" and not r.get("lean") and not r.get("declarations")):
+            yield r
 
 
 def _num(rid, prefix):
@@ -234,22 +241,38 @@ def participant(b, k="participant_id"):
     return v
 
 
+def fields(r, *known):
+    """Refuse a field a record does not have, so that nothing is written where nobody will read it."""
+    if extra := sorted(set(r) - set(known)):
+        raise Bad(f"no field {', '.join(extra)}; the record has {', '.join(known)}")
+
+
+# Four plain words in a row are a sentence, not a hypothesis as Lean writes it (the bank and reviews apply the same rule).
+SENTENCE_RE = re.compile(r"(?:(?<![\w.])[A-Za-z][a-z]+[,;]?\s+){3,}[A-Za-z][a-z]+(?![\w.])")
+
+
+def is_formal(v):
+    return isinstance(v, str) and 0 < len(v.strip()) and len(v) <= 300 and "\n" not in v and not SENTENCE_RE.search(v)
+
+
+def formal(b, k, required=False):
+    v = strs(b, k, 40, 300, required)
+    for x in v:
+        if not is_formal(x):
+            raise Bad(f"{k}: a list of declarations, or hypotheses as Lean writes them, one line each (got {x!r:.80})")
+    return v
+
+
 def v_source(r, c, old):
+    fields(r, "kind", "title", "authors", "year", "venue", "identifiers", "traditions", "access")
     out = {"kind": enum(r, "kind", ("paper", "book", "chapter", "thesis", "report", "notes", "encyclopedia-entry")),
            "title": s(r, "title", 500), "authors": strs(r, "authors", 40, 200, True),
            "year": r.get("year"), "venue": s(r, "venue", 500, False), "identifiers": r.get("identifiers") or {},
-           "traditions": strs(r, "traditions", 20, 80), "stance": enum(r, "stance", ("foundational", "rival",
-                                                                                    "bridge-language", "background")),
-           "bears_on": strs(r, "bears_on", 30, 300), "rivals": [], "notes": s(r, "notes", 4000, False)}
+           "traditions": strs(r, "traditions", 20, 80)}
     if out["year"] is not None and not (isinstance(out["year"], int) and 1000 <= out["year"] <= 2100):
         raise Bad("year must be an integer or null")
     if not isinstance(out["identifiers"], dict) or not all(isinstance(v, str) for v in out["identifiers"].values()):
         raise Bad("identifiers must be an object of strings (doi, arxiv, isbn, url…)")
-    rivals = strs(r, "rivals", 50, 20)
-    for x in rivals:
-        if not x.startswith("SRC-") or not exists(x):
-            raise Bad(f"rivals: {x} is not an existing source")
-    out["rivals"] = rivals
     a = r.get("access") or {}
     if not isinstance(a, dict):
         raise Bad("access must be an object")
@@ -265,7 +288,11 @@ def v_source(r, c, old):
     return out
 
 
+QUOTED_FOR = ("exact-wording", "definition", "attribution")
+
+
 def v_card(r, c, old):
+    fields(r, "source", "locator", "item", "name", "statement", "hypotheses", "authors_framing", "mathlib", "quotations")
     src = s(r, "source", 20)
     load(src, "source")
     out = {"source": src, "locator": s(r, "locator", 300),
@@ -273,7 +300,6 @@ def v_card(r, c, old):
                                     "assumption", "remark")),
            "name": s(r, "name", 300), "statement": s(r, "statement", 8000),
            "hypotheses": strs(r, "hypotheses", 40, 2000), "authors_framing": s(r, "authors_framing", 4000, False),
-           "our_reading": s(r, "our_reading", 4000, False), "cascade_relevance": s(r, "cascade_relevance", 4000, False),
            "mathlib": strs(r, "mathlib", 40, 300), "quotations": []}
     q = r.get("quotations") or []
     if not isinstance(q, list) or len(q) > 10:
@@ -282,7 +308,7 @@ def v_card(r, c, old):
         if not isinstance(x, dict):
             raise Bad("each quotation is {text, locator, justification}")
         out["quotations"].append({"text": s(x, "text", 1500), "locator": s(x, "locator", 300),
-                                  "justification": s(x, "justification", 1000)})
+                                  "justification": enum(x, "justification", QUOTED_FOR)})
     reproduction_check(out)
     return out
 
@@ -302,7 +328,7 @@ def reproduction_check(card):
         return
     quoted = set().union(*[shingles(words(q["text"])) for q in card["quotations"]] or [set()])
     mine = set()
-    for k in ("statement", "authors_framing", "our_reading", "cascade_relevance"):
+    for k in ("statement", "authors_framing"):
         if card.get(k):
             mine |= shingles(words(card[k]))
     for h in card["hypotheses"]:
@@ -389,6 +415,7 @@ def lean_ref(r, k="lean", need_revision=True):
 
 
 def v_formalization(r, c, old):
+    fields(r, "renders", "lean", "declarations", "build", "fidelity", "status")
     renders = ids(r, "renders", "card", True)
     f = r.get("fidelity") or {}
     if not isinstance(f, dict):
@@ -397,7 +424,7 @@ def v_formalization(r, c, old):
            "fidelity": {"headline_results": ids(f, "headline_results", "card"),
                         "examples_reproduced": ids(f, "examples_reproduced", "card"),
                         "counterexamples_reproduced": ids(f, "counterexamples_reproduced", "card"),
-                        "deviations": s(f, "deviations", 8000)},
+                        "deviations": formal(f, "deviations")},
            "status": enum(r, "status", ("draft", "kernel-checked"), "draft"),
            "reviews": (old or {}).get("reviews", []), "build_events": (old or {}).get("build_events", [])}
     if not isinstance(out["build"], dict):
@@ -420,23 +447,28 @@ def endpoint(e):
     return {"ref": ref, "revision": rev}
 
 
+UNCHECKED = ("unchecked", "conjectured")            # the second is how older records say it
+
+
 def v_bridge(r, c, old):
+    fields(r, "kind", "endpoints", "lean", "declarations", "build", "status", "obstruction")
     eps = r.get("endpoints")
     if not (isinstance(eps, list) and len(eps) == 2):
         raise Bad("endpoints must list exactly two {ref, revision}, each pinned exactly")
     out = {"kind": enum(r, "kind", ("representation", "correspondence", "common-generalization", "obstruction")),
-           "endpoints": [endpoint(e) for e in eps], "statement": s(r, "statement", 8000),
+           "endpoints": [endpoint(e) for e in eps],
            "lean": lean_ref(r, need_revision=False) if r.get("lean") else None, "declarations": cited(r),
            "build": r.get("build") or {},
-           "status": enum(r, "status", ("conjectured", "kernel-checked", "reviewed"), "conjectured"),
+           "status": enum(r, "status", ("unchecked", "kernel-checked", "reviewed"), "unchecked"),
            "events": (old or {}).get("events", [])}
-    if out["status"] != "conjectured" and not out["lean"] and not out["declarations"]:
-        raise Bad(f"status: {out['status']} needs the Lean that establishes it: `declarations` already in the corpus, or "
-                  "`lean` where none exists")
+    if not out["declarations"] and not (out["lean"] or {}).get("main_theorems"):
+        raise Bad("declarations: a bridge names the Lean that states it: `declarations` already in the corpus, or `lean` with "
+                  "its main_theorems where none exists")
     if out["kind"] == "obstruction":
         o = r.get("obstruction") or {}
-        out["obstruction"] = {"translation_class": s(o, "translation_class", 4000),
-                              "property": s(o, "property", 4000)}
+        out["obstruction"] = {k: s(o, k, 300) for k in ("translation_class", "property")}
+        if not all(is_formal(x) for x in out["obstruction"].values()):
+            raise Bad("obstruction: translation_class and property each name a declaration, or say it as Lean does")
     elif r.get("obstruction"):
         raise Bad("only an obstruction carries translation_class/property")
     if out["status"] == "reviewed" and (old or {}).get("status") != "reviewed" and not c["owner"]:
@@ -444,14 +476,7 @@ def v_bridge(r, c, old):
     return out
 
 
-def v_question(r, c, old):
-    return {"concerns": ids(r, "concerns"), "question": s(r, "question", 4000),
-            "status": enum(r, "status", ("open", "addressed", "dissolved"), "open"),
-            "addressed_by": ids(r, "addressed_by")}
-
-
-VALIDATE = {"source": v_source, "card": v_card, "formalization": v_formalization, "bridge": v_bridge,
-            "question": v_question}
+VALIDATE = {"source": v_source, "card": v_card, "formalization": v_formalization, "bridge": v_bridge}
 
 
 # ------------------------------------------------------------------------------------------- writes
@@ -500,13 +525,13 @@ def register(b):
     return idempotent(b.get("request_id"), params, lambda: _register(typ, rec, part, b.get("id"), c, bnd))
 
 
-INFORMAL_TYPES = ("source", "card", "question")     # what a conversation may register without a commission
+INFORMAL_TYPES = ("source", "card")     # what a conversation may register without a commission
 
 
 def _register(typ, rec, part, rid, c, bnd):
     if bnd["role"] == "informal" and typ not in INFORMAL_TYPES:
         raise Forbidden(f"a {typ} belongs to a commission: formalizations, bridges, reviews, assessments and delivery "
-                        "decisions are commissioned work (sources, cards and questions aren't)")
+                        "decisions are commissioned work (sources and cards aren't)")
     if typ in VALIDATE:
         old = None
         if rid:
@@ -525,7 +550,7 @@ def _register(typ, rec, part, rid, c, bnd):
         atomic(rpath(rid), out)
         journal({"op": "register", "type": typ, "id": rid, "by": part, "principal": c["principal"],
                  "action": "update" if old else "create"})
-        return {"id": rid, "type": typ, "action": "updated" if old else "created", "record": out}
+        return {"id": rid, "type": typ, "action": "updated" if old else "created", "record": view(out)}
     if typ == "review":
         return review(rec, part, c, bnd)
     if typ == "assessment":
@@ -551,6 +576,7 @@ def is_author(rec, bnd):
 
 
 def review(r, part, c, bnd):
+    fields(r, "formalization", "revision", "scope", "verdict", "declarations_compared", "differs")
     fid = s(r, "formalization", 20)
     f = load(fid, "formalization")
     who = is_author(f, bnd)
@@ -566,7 +592,7 @@ def review(r, part, c, bnd):
     rv = {"critic": part, "commission": bnd["commission"], "principal": c["principal"], "at": now(), "revision": rev,
           "scope": scope,
           "verdict": enum(r, "verdict", ("faithful", "faithful-with-noted-deviations", "unfaithful")),
-          "declarations_compared": decls, "method": s(r, "method", 4000), "findings": s(r, "findings", 12000)}
+          "declarations_compared": decls, "differs": formal(r, "differs", r.get("verdict") not in (None, "faithful"))}
     if rev != form_revision(f):
         raise Conflict(f"review is of revision {rev}, but {fid} is now at {form_revision(f)}; review the "
                        f"current revision (or update the formalization record first)")
@@ -582,8 +608,9 @@ ASSESSORS_NOT = ("librarian",)     # the librarian finds and restates; judging a
 
 
 def assessment(r, part, c, bnd):
+    fields(r, "bridge", "endpoint_revisions", "claim_revision", "judgment", "evidence_lean", "scope_change")
     if bnd["role"] in ASSESSORS_NOT:
-        raise Forbidden(f"{part} is a librarian: librarians register sources, cards, bridges and questions, but an "
+        raise Forbidden(f"{part} is a librarian: librarians register sources, cards and bridges, but an "
                         "assessment (survived/narrowed/strengthened/failed) is an investigator's judgment")
     bid = s(r, "bridge", 20)
     br = load(bid, "bridge")
@@ -600,12 +627,14 @@ def assessment(r, part, c, bnd):
     ev = {"type": "assessment", "at": now(), "by": part, "commission": bnd["commission"], "principal": c["principal"],
           "endpoint_revisions": revs, "claim_revision": examined,
           "judgment": enum(r, "judgment", ("survived", "narrowed", "strengthened", "failed")),
-          "evidence": s(r, "evidence", 12000), "evidence_lean": strs(r, "evidence_lean", 40, 400),
-          "scope_change": s(r, "scope_change", 4000, r.get("judgment") in ("narrowed", "strengthened"))}
+          "evidence_lean": strs(r, "evidence_lean", 40, 400),
+          "scope_change": formal(r, "scope_change", r.get("judgment") in ("narrowed", "strengthened"))}
+    if any(not re.fullmatch(r"\S+", x) for x in ev["evidence_lean"]):
+        raise Bad("evidence_lean: each is PATH:THEOREM, without spaces")
     ev["about_current_claim"] = examined == cur_claim
     ev["about_current_revisions"] = [rev_key(x) for x in revs] == current_keys(br) and ev["about_current_claim"]
-    if ev["judgment"] in ("survived", "narrowed", "strengthened") and not ev["evidence_lean"]:
-        raise Bad("cite the proof: evidence_lean lists the Lean path and theorem(s) supporting the judgment")
+    if not ev["evidence_lean"]:
+        raise Bad("cite the proof or the counterexample: evidence_lean lists the Lean path and theorem(s) the judgment rests on")
     br["events"].append(ev)
     br["updated_at"] = now()
     atomic(rpath(bid), br)
@@ -636,7 +665,7 @@ def record_build(b):
         raise Bad("builds are recorded for bridges and formalizations")
     if not rec.get("lean"):
         raise Bad(f"{rid} has no Lean of its own to build: "
-                  + ("it cites declarations of the corpus" if rec.get("declarations") else "it is a proposal"))
+                  + ("it cites declarations of the corpus" if rec.get("declarations") else "it names none"))
     env = b.get("environment")
     if not isinstance(env, dict) or not env.get("commit") or not env.get("build_id"):
         raise Bad("environment must give the exact commit and build")
@@ -725,10 +754,10 @@ def bridge_state(br):
     lab = after[-1] if after else None
     moved = outrun(br)
     return {"claim_revision": claim,
-            "stage": "proposal" if not br.get("lean") and not br.get("declarations") else
+            "stage": "names no Lean" if not br.get("lean") and not br.get("declarations") else
                      "cites existing declarations" if br.get("declarations") else
                      "built" if any(e["type"] == "build" and e.get("result") == "compiled" for e in ev)
-                     or br.get("status") != "conjectured" else "proposal with Lean not yet built",
+                     or br.get("status") not in UNCHECKED else "Lean not yet built",
             "assessment": ("none" if ia is None else "earlier claim or endpoints" if ica is None else
                            "earlier mathematics: a cited declaration has changed" if moved else "current"),
             **({"declarations_changed": moved} if moved else {}),
@@ -751,6 +780,52 @@ def review_state(f):
             "cards_reviewed_at_current_revision": covered,
             "cards_not_reviewed": [x for x in f["renders"] if x not in covered],
             "verdicts": sorted({r["verdict"] for r in valid})}
+
+
+KEPT = {        # what a reader is shown of each record, whatever else an older one holds
+    "source": ("kind", "title", "authors", "year", "venue", "identifiers", "traditions", "access"),
+    "card": ("source", "locator", "item", "name", "statement", "hypotheses", "authors_framing", "mathlib", "quotations"),
+    "formalization": ("renders", "lean", "declarations", "build", "fidelity", "status", "reviews", "build_events"),
+    "bridge": ("kind", "endpoints", "lean", "declarations", "build", "status", "obstruction", "events"),
+}
+COMMON = ("id", "type", "added_by", "added_by_commission", "created_at", "updated_at", "derived")
+REVIEW = ("critic", "commission", "at", "revision", "scope", "verdict", "declarations_compared", "differs")
+EVENT = ("type", "at", "by", "commission", "endpoint_revisions", "claim_revision", "judgment", "evidence_lean", "scope_change",
+         "about_current_claim", "about_current_revisions", "requested_by", "result", "environment", "pinned_endpoints", "path",
+         "job", "diagnostics")
+
+
+def _build(x):
+    return {k: v for k, v in (x or {}).items() if not isinstance(v, str) or not SENTENCE_RE.search(v)}
+
+
+def view(r):
+    """A record as it is served: the source it describes or the Lean it cites, its builds, and verdicts with what
+    they rest on. An older record's remarks stay in the store."""
+    out = {k: r[k] for k in (*COMMON, *KEPT.get(r["type"], ())) if k in r}
+    if r["type"] == "card":
+        out["quotations"] = [dict({k: q.get(k) for k in ("text", "locator")},
+                                  **({"justification": q["justification"]} if q.get("justification") in QUOTED_FOR else {}))
+                             for q in r.get("quotations") or []]
+    if "build" in out:
+        out["build"] = _build(out["build"])
+    if r["type"] == "source" and isinstance(out.get("access"), dict):
+        d = out["access"].get("delivery")
+        if isinstance(d, dict):
+            out["access"] = dict(out["access"], delivery={k: v for k, v in d.items() if k != "basis"})
+    if r["type"] == "formalization":
+        f = dict(r.get("fidelity") or {})
+        f["deviations"] = [x for x in f.get("deviations") or [] if is_formal(x)] if isinstance(f.get("deviations"), list) else None
+        out["fidelity"] = f
+        out["reviews"] = [{k: x[k] for k in REVIEW if k in x} for x in r.get("reviews") or []]
+    if r["type"] == "bridge":
+        out["events"] = [{k: e[k] for k in EVENT if k in e and (k != "scope_change" or isinstance(e[k], list))}
+                         for e in r.get("events") or []]
+        if out.get("status") in UNCHECKED:
+            out["status"] = "unchecked"
+        if r.get("obstruction") and not all(is_formal(x) for x in r["obstruction"].values()):
+            out.pop("obstruction", None)
+    return out
 
 
 def decorate(r):
@@ -781,7 +856,10 @@ def pages_of(sid):
 
 
 def title_of(r):
-    return r.get("title") or r.get("name") or r.get("statement", r.get("question", ""))[:120]
+    if r.get("title") or r.get("name"):
+        return r.get("title") or r.get("name")
+    named = [str(x).split("@")[0] for x in r.get("declarations") or (r.get("lean") or {}).get("main_theorems") or ()]
+    return f"{r.get('kind') or r['type']}: {', '.join(named[:2])}" if named else r["id"]
 
 
 def search(b):
@@ -792,8 +870,8 @@ def search(b):
         raise Bad("query needs at least one word")
     limit = min(max(int(b.get("limit", 20)), 1), 100)
     hits = []
-    for r in all_records(b.get("record_type") if b.get("record_type") in TYPES else None):
-        blob = canon({k: v for k, v in r.items() if k not in ("history", "events", "reviews", "build_events")}).lower()
+    for r in served(b.get("record_type") if b.get("record_type") in TYPES else None):
+        blob = canon({k: v for k, v in view(r).items() if k not in ("history", "events", "reviews", "build_events")}).lower()
         score = sum(blob.count(t) for t in terms)
         if score and all(t in blob for t in terms):
             hits.append({"id": r["id"], "type": r["type"], "title": title_of(r), "score": score})
@@ -851,43 +929,35 @@ def read(b):
 def query(b):
     caller(b)
     want = b.get("record_type")
-    if want is not None and want not in TYPES:
-        raise Bad(f"record_type must be one of {list(TYPES)}")
-    f = {k: b.get(k) for k in ("ids", "tradition", "stance", "rivals_of", "touches", "kind", "source", "status")}
-    flags = {k: bool(b.get(k)) for k in ("unassessed", "lacking_review", "open_only")}
+    if want is not None and want not in SERVED_TYPES:
+        raise Bad(f"record_type must be one of {list(SERVED_TYPES)}")
+    f = {k: b.get(k) for k in ("ids", "tradition", "touches", "kind", "source", "status")}
+    flags = {k: bool(b.get(k)) for k in ("unassessed", "lacking_review")}
     out = []
-    for r in all_records(want):
+    for r in served(want):
         if f["ids"] and r["id"] not in f["ids"]:
             continue
         if f["tradition"] and f["tradition"] not in r.get("traditions", []):
             continue
-        if f["stance"] and r.get("stance") != f["stance"]:
-            continue
-        if f["rivals_of"]:
-            tgt = load(f["rivals_of"]) if exists(f["rivals_of"]) else {}
-            if not (r["id"] in tgt.get("rivals", []) or f["rivals_of"] in r.get("rivals", [])):
-                continue
-        if f["touches"] and f["touches"] not in canon(r.get("endpoints") or r.get("concerns") or r.get("renders") or []):
+        if f["touches"] and f["touches"] not in canon(r.get("endpoints") or r.get("renders") or []):
             continue
         if f["kind"] and r.get("kind") != f["kind"]:
             continue
         if f["source"] and r.get("source") != f["source"]:
             continue
-        if f["status"] and r.get("status") != f["status"]:
+        if f["status"] and view(r).get("status") != f["status"]:
             continue
         d = decorate(r)
         if flags["unassessed"] and not (r["type"] == "bridge" and d["derived"]["unassessed_at_current_revisions"]):
             continue
         if flags["lacking_review"] and not (r["type"] == "formalization" and d["derived"]["cards_not_reviewed"]):
             continue
-        if flags["open_only"] and not (r["type"] == "question" and r["status"] == "open"):
-            continue
-        out.append(d)
+        out.append(view(d))
     limit = min(max(int(b.get("limit", 50)), 1), 500)
-    view = b.get("view") or ("full" if f["ids"] else "brief")
-    if view not in ("brief", "full"):
+    shape = b.get("view") or ("full" if f["ids"] else "brief")
+    if shape not in ("brief", "full"):
         raise Bad("view: brief (one compact entry per record) or full")
-    if view == "brief":
+    if shape == "brief":
         return {"count": len(out), "view": "brief", "records": [brief(r) for r in out[:limit]],
                 "detail": "library_query(ids=[…]) returns the full records (or view='full')"}
     return {"count": len(out), "view": "full", "records": out[:limit]}
@@ -905,7 +975,7 @@ def brief(r):
     e = {"id": r["id"], "type": t, "title": short(title_of(r), 140)}
     if t == "source":
         d = delivery_of(r)
-        e.update(kind=r.get("kind"), authors=(r.get("authors") or [])[:3], year=r.get("year"), stance=r.get("stance"),
+        e.update(kind=r.get("kind"), authors=(r.get("authors") or [])[:3], year=r.get("year"),
                  held=(r.get("access") or {}).get("holding") == "stored", passages=d.get("passages"))
     elif t == "card":
         e.update(source=r.get("source"), locator=r.get("locator"), item=r.get("item"),
@@ -919,32 +989,22 @@ def brief(r):
         d = r.get("derived") or {}
         la = d.get("latest_assessment_at_current_revisions") or {}
         e.update(kind=r.get("kind"), endpoints=[x.get("ref") for x in r.get("endpoints") or []],
-                 statement=short(r.get("statement")), status=r.get("status"), claim_revision=d.get("claim_revision"),
+                 declarations=r.get("declarations") or [], lean=(r.get("lean") or {}).get("path"),
+                 main_theorems=(r.get("lean") or {}).get("main_theorems") or [], status=r.get("status"), claim_revision=d.get("claim_revision"),
                  stage=d.get("stage"), assessment=d.get("assessment"),
                  verdict=la.get("judgment"), awaiting_assessment=d.get("unassessed_at_current_revisions"))
         if r.get("obstruction"):
             e["obstruction"] = {k: short(v, 160) for k, v in r["obstruction"].items()}
-    elif t == "question":
-        e.update(question=short(r.get("question")), status=r.get("status"), concerns=r.get("concerns"))
     return e
 
 
-def to_markdown(r):
-    front = {k: v for k, v in r.items() if k not in ("history",)}
-    lines = ["---"] + [f"{k}: {json.dumps(v, ensure_ascii=False)}" for k, v in front.items()] + ["---", ""]
-    lines.append(f"# {r['id']} — {title_of(r)}")
-    for k in ("notes", "statement", "authors_framing", "our_reading", "cascade_relevance", "question"):
-        if r.get(k):
-            lines += ["", f"**{k.replace('_', ' ')}.** {r[k]}"]
-    return "\n".join(lines) + "\n"
-
-
 def export(b):
-    """Public-tier records as Markdown files (for publishing through a workspace). Never includes source text."""
+    """Public-tier records as JSON files (for publishing through a workspace). Never includes source text."""
     caller(b)
-    files = [{"path": f"library/{r['type']}s/{r['id']}.md", "content": to_markdown(decorate(r))} for r in all_records()]
-    idx = {"generated_at": now(), "counts": {t: sum(1 for _ in all_records(t)) for t in TYPES},
-           "records": [{"id": r["id"], "type": r["type"], "title": title_of(r)} for r in all_records()]}
+    files = [{"path": f"library/{r['type']}s/{r['id']}.json",
+              "content": json.dumps(view(decorate(r)), indent=1, ensure_ascii=False) + "\n"} for r in served()]
+    idx = {"generated_at": now(), "counts": {t: sum(1 for _ in served(t)) for t in SERVED_TYPES},
+           "records": [{"id": r["id"], "type": r["type"], "title": title_of(r)} for r in served()]}
     files.append({"path": "library/registry/index.json", "content": json.dumps(idx, indent=1, ensure_ascii=False) + "\n"})
     return {"files": files}
 
@@ -1018,15 +1078,15 @@ def withdraw(b):
     src["access"].update(holding="record-only", file_ref=None)
     src["updated_at"] = now()
     atomic(rpath(sid), src)
-    journal({"op": "withdraw", "id": sid, "principal": c["principal"], "reason": b.get("reason")})
+    journal({"op": "withdraw", "id": sid, "principal": c["principal"]})
     return {"source": sid, "holding": "record-only"}
 
 
 def status():
-    counts = {t: sum(1 for _ in all_records(t)) for t in TYPES}
+    counts = {t: sum(1 for _ in served(t)) for t in SERVED_TYPES}
     held = sum(1 for r in all_records("source") if r["access"].get("holding") == "stored")
     return {"service": "cascade-library", "counts": counts, "texts_held": held,
-            "unassessed_bridges": sum(1 for r in all_records("bridge") if bridge_state(r)["unassessed_at_current_revisions"]),
+            "unassessed_bridges": sum(1 for r in served("bridge") if bridge_state(r)["unassessed_at_current_revisions"]),
             "formalizations_with_unreviewed_cards": sum(1 for r in all_records("formalization")
                                                         if review_state(r)["cards_not_reviewed"])}
 

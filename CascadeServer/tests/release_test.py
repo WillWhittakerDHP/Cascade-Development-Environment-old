@@ -72,7 +72,7 @@ check(RL.create.__code__ is not None and A.tool_scope("release_workspace_create"
       and A.tool_scope("release_check") == "lean", "creating and checking release workspaces stay under lean")
 ok, e = refused(RL.publish, pub, "res-a", "x", want="research workspace")
 check(ok, "release_publish refuses a research workspace", e)
-ok, e = refused(C.publish, prin, "rel-a", "x", want="release_publish")
+ok, e = refused(C.publish, prin, "rel-a", want="release_publish")
 check(ok, "workspace_publish refuses a release workspace (its origin is Cascade)", e)
 check(RL.push("rel-a", "candidate/x")["pushed"] is False and "release key" in RL.push("rel-a", "candidate/x")["why"],
       "without the Owner's key nothing is pushed, and the reply says how to install it")
@@ -110,11 +110,11 @@ check(RL.lean_tree_digest(d)[1] == 1, "the receipt's tree digest counts sources,
 for b, good in (("probe/swap-1", True), ("probe/", False), ("probe/../main", False), ("candidate/x", False)):
     check(bool(RL.PROBE_RE.match(b)) == good, f"probe branch {b!r} {'allowed' if good else 'refused'}")
 check(not RL.BRANCH_RE.match("probe/swap-1"), "a probe branch is not a publishable branch name")
-ok, e = refused(RL.create, prin, "prb-x", "candidate/x", "main", "", True, want="probe/<name>")
+ok, e = refused(RL.create, prin, "prb-x", "candidate/x", "main", True, want="probe/<name>")
 check(ok, "probe=true with a candidate/* branch is refused", e)
-ok, e = refused(RL.create, prin, "prb-y", "probe/x", "main", "", False, want="probe=true")
+ok, e = refused(RL.create, prin, "prb-y", "probe/x", "main", False, want="probe=true")
 check(ok, "a probe/* branch without probe=true is refused, and the reply names probe=true", e)
-ok, e = refused(RL.create, C.Principal("t3", "oauth:X", ["inspect"]), "prb-z", "probe/x", "main", "", True,
+ok, e = refused(RL.create, C.Principal("t3", "oauth:X", ["inspect"]), "prb-z", "probe/x", "main", True,
                 want="lean")
 check(ok or "lean" in e, "creating a probe needs lean", e)
 make_ws("prb-a")

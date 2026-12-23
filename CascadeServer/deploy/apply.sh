@@ -72,20 +72,22 @@ if [ "$prev" != none ] && [ "$prev" != "$sha" ] && ! git -C "$src" merge-base --
 merge them, or pass --rollback \"REASON\""
 fi
 
-# Software rollback is not data restoration (CE-37). Once the Commissions records live in their own store, a commit
-# that cannot read it would serve (and write) the old embedded copy: refuse until step 72 has reversed the move.
-if [ -f "${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}/ACTIVE" ] && \
-   ! git -C "$src" cat-file -e "$sha:CascadeServer/research/commissions_migrate.py" 2>/dev/null; then
-  refuse "the Commissions store is active and $sha cannot use it; reverse the move first (set store=embedded in deploy/files/commissions.state on a commit that has step 72)"
+# Software rollback is not data restoration. A store a commit cannot read must be converted back first, by the commit
+# deployed now; each file below says what a commit can read.
+#   the commissions in a store of their own (CE-37)        files/commissions.state, store=separate
+#   a renewed commission registry (CE-40.6)                files/registry.state is there at all
+#   research cards that are frozen (CE-40.3)               files/cards.state: archived, or a commit that has step 74
+CMR="${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}"
+if [ -f "$CMR/ACTIVE" ] && ! git -C "$src" show "$sha:CascadeServer/deploy/files/commissions.state" 2>/dev/null | grep -x 'store=separate' >/dev/null; then
+  refuse "the commissions are in a store of their own and $sha cannot use it"
 fi
-
-# The same for the frozen cards (CE-40.3): a commit whose research service does not know the freeze would write them. What
-# says that a commit knows it is files/cards.state, not step 74, so the step itself can go once nothing writes cards:
-# keep the file, saying cards=archived. A rollback never lifts the freeze by the way, only when told to.
+if [ -f "$CMR/repo/REGISTRY.json" ] && ! git -C "$src" cat-file -e "$sha:CascadeServer/deploy/files/registry.state" 2>/dev/null; then
+  refuse "the commission registry is renewed and $sha cannot read it; put the earlier store back first (registry=inherited in deploy/files/registry.state, then step 77)"
+fi
 if [ -e "${CASCADE_MEMORY_ROOT:-/srv/cascade-research}/cards-frozen" ]; then
   cards=$(git -C "$src" show "$sha:CascadeServer/deploy/files/cards.state" 2>/dev/null | sed -n 's/^cards=//p' | head -1) || cards=""
   if [ -z "$cards" ] || { [ "$cards" != archived ] && ! git -C "$src" cat-file -e "$sha:CascadeServer/deploy/74-card-freeze.sh" 2>/dev/null; }; then
-    refuse "the cards are frozen and $sha would write them again; lift the freeze first (set cards=open in deploy/files/cards.state on a commit that has step 74)"
+    refuse "the research cards are frozen and $sha would write them"
   fi
   if [ -n "$rollback" ] && [ "$cards" = open ] && [ -z "$lift" ] && { [ ${#steps[@]} = 0 ] || [[ " ${steps[*]}" = *" 74"* ]]; }; then
     refuse "the cards are frozen and rolling back to $sha would lift the freeze (its cards.state says open); leave step 74 out, or add --lift-cards-freeze"

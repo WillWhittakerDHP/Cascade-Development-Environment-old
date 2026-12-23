@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Plan and freshly elaborate research Lean against an exactly identified foundation.
+"""Freshly elaborate named Lean files against an exactly identified foundation.
 
-Current Book III research is checked against the ADOPTED foundation recorded in VERSIONS.json (resolved by
-scripts/foundation.py; an ambient $CASCADE_FOUNDATION does not redirect it).  `--foundation ID` checks against
-another registered foundation explicitly; `--historical NAME` reproduces a recorded historical route.
+Files are checked against the ADOPTED foundation recorded in VERSIONS.json (resolved by scripts/foundation.py; an
+ambient $CASCADE_FOUNDATION does not redirect it).  `--foundation ID` checks against another registered foundation
+explicitly; `--historical NAME` reproduces a recorded earlier route.  The server's sandboxed elaborator and its
+foundation builds import this file.  The corpus as a whole is built and compared by CascadeMemory/consolidation.
 
 The foundation is the same verified scratch source and runtime that session setup and CascadeLab use
 ($CASCADELAB_WORK/foundations/<id>-<manifest16>/): a ready session is reused without another provisioning, and a
@@ -31,13 +32,6 @@ import zipfile
 
 class Refused(Exception):
     pass
-
-
-HISTORICAL = (
-    "COMMISSIONS/B3-A01/preparation/",
-    "COMMISSIONS/B3-A01/evidence/",
-    "COMMISSIONS/B3-A01/repair/",
-)
 
 
 def run(argv, *, cwd=None, env=None, check=True):
@@ -79,8 +73,8 @@ F = _LazyResolver()
 
 
 def selected_source(repo, name=None, historical=None, full=False):
-    """The foundation research is checked against.  `name=None`: the source of this checkout's
-    VERSIONS.json cascade.active_release (deliberately not $CASCADE_FOUNDATION: an ambient override must not redirect Book III checks)."""
+    """The foundation the files are checked against.  `name=None`: the source of this checkout's
+    VERSIONS.json cascade.active_release (deliberately not $CASCADE_FOUNDATION: an ambient override must not redirect a check)."""
     try:
         versions = F.load(repo)
         ctx = F.resolve(name or (None if historical else F.adopted_id(versions)), repo, historical, versions)
@@ -103,14 +97,6 @@ def selected_source(repo, name=None, historical=None, full=False):
         "route": source.get("historical") or "current", "profile": source["profile"],
     }, sort_keys=True).encode()).hexdigest()
     return source
-
-
-def current_research(path):
-    """Checked against the active release automatically: Book III commission Lean, library commission Lean
-    (COMMISSIONS/LIB-*, e.g. LIB-P01's companion and bridge), and research Lean filed under RESEARCH/ outside any
-    commission (e.g. retrospective recoveries). Everything else needs --foundation."""
-    return (bool(re.match(r"^(COMMISSIONS/B3-A\d+|COMMISSIONS/LIB-[A-Z]?\d+|RESEARCH)/.*\.lean$", path))
-            and not path.startswith(HISTORICAL) and not path.startswith("RESEARCH/tests/"))
 
 
 def import_names(text):
@@ -176,59 +162,22 @@ def affected(graphs, changed):
         result.update(additions)
 
 
-def plan(repo, base=None, files=(), foundation=None, historical=None, full=False):
-    head = git(repo, "rev-parse", "HEAD").strip()
-    available = {p for p in git(repo, "ls-files", "--cached", "--others", "--exclude-standard").splitlines()
-                 if p.endswith(".lean") and p.startswith(("COMMISSIONS/", "RESEARCH/")) and (repo / p).is_file()}
-    base_sha = git(repo, "merge-base", base, head).strip() if base else None
-    changed = set(files)
-    if base_sha:
-        changed.update(p for p in git(repo, "diff", "--name-only", base_sha, "--").splitlines())
-        changed.update(git(repo, "ls-files", "--others", "--exclude-standard").splitlines())
-    if not base and not files:
-        raise Refused("Choose --base REF or one or more --file paths; no implicit claim about all research.")
+def lean_files(repo):
+    return {p for p in git(repo, "ls-files", "--cached", "--others", "--exclude-standard").splitlines()
+            if p.endswith(".lean") and (repo / p).is_file()}
+
+
+def plan(repo, files, foundation=None, historical=None, full=False):
+    available = lean_files(repo)
+    if not files:
+        raise Refused("Name the files to check with --file.")
     for p in files:
         if Path(p).is_absolute() or ".." in Path(p).parts or p not in available:
-            raise Refused(f"Research file is missing, outside the checkout, or not Lean: {p}")
-    explicit = bool(foundation or historical)
-    scoped = available if explicit else {p for p in available if current_research(p)}
-    changed_lean = {p for p in changed if p.endswith(".lean") and p.startswith(("COMMISSIONS/", "RESEARCH/"))}
-    excluded = sorted(p for p in changed_lean if not explicit and p.startswith(HISTORICAL))
-    unknown = sorted(p for p in changed_lean if not explicit and not current_research(p) and p not in excluded)
-    if unknown:
-        raise Refused("No automatic foundation assignment for: " + ", ".join(unknown) +
-                      ". Use --foundation ID (a foundation registered in VERSIONS.json) for an explicit check.")
-    # Historical files are not direct current-research targets, but their changes
-    # must still invalidate current modules which import them.
-    direct = set(changed_lean)
+            raise Refused(f"File is missing, outside the checkout, or not Lean: {p}")
     source = selected_source(repo, foundation, historical, full)
-    selected = source["id"]
-    # A change to anything that decides WHICH foundation, or HOW it is prepared, rechecks all current research.
-    source_changes = {"VERSIONS.json", source["archive"], source["lock"], "scripts/foundation.py",
-                      "scripts/fetch-runtime.sh", "CascadeRuntime/runtime/cascade_runtime.py",
-                      "scripts/research-lean.py", ".github/workflows/research-lean.yml"} | \
-        ({source["runtime_patch"]} if source.get("runtime_patch") else set())
-    if changed & source_changes:
-        direct.update(scoped)
-    now = graph(repo, available, lambda p: (repo / p).read_text())
-    before = {}
-    if base_sha:
-        old = {p for p in git(repo, "ls-tree", "-r", "--name-only", base_sha).splitlines()
-               if p.endswith(".lean") and p.startswith(("COMMISSIONS/", "RESEARCH/"))}
-        before = graph(repo, old, lambda p: git(repo, "show", f"{base_sha}:{p}"))
-    targets = sorted(affected([now, before], direct) & scoped)
-    dependencies = set(targets)
-    while additions := {dep for p in dependencies for dep in now.get(p, ())} - dependencies:
-        dependencies.update(additions)
-    return {"checked_out_commit": head,
-            "submitted_head": os.environ.get("RESEARCH_SUBMITTED_HEAD_SHA", head),
-            "comparison_base": base_sha, "foundation": selected,
-            "source": source, "targets": targets, "changed_lean": sorted(changed_lean),
-            "historical_not_checked": sorted(set(excluded) - dependencies),
-            "deleted": sorted(direct - available),
-            "needs_check": bool(targets),
-            "scope": "Changed research and affected local importers; local dependencies are freshly elaborated too. "
-                     "Historical preparation/repair probes are outside automatic current-Book-III selection."}
+    return {"checked_out_commit": git(repo, "rev-parse", "HEAD").strip(), "foundation": source["id"], "source": source,
+            "targets": sorted(set(files)),
+            "scope": "The named files; their local dependencies are freshly elaborated too."}
 
 
 def verify_source(source_dir, source):
@@ -567,17 +516,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", choices=("plan", "check"))
     ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1])
-    ap.add_argument("--base", help="Git base/ref; compare its merge-base with HEAD, including local tracked edits")
     ap.add_argument("--file", action="append", default=[], help="Explicit repository-relative Lean entry point (repeatable)")
     ap.add_argument("--foundation", help="Explicit registered foundation (scripts/foundation.py list); "
-                                         "automatic Book III selection uses VERSIONS.json `adopted`")
-    ap.add_argument("--historical", help="Reproduce a recorded historical route (VERSIONS.json historical_selections), "
-                                         "e.g. B3-A01-patched-runtime")
+                                         "by default the source of VERSIONS.json active_release")
+    ap.add_argument("--historical", help="Reproduce a recorded earlier route (VERSIONS.json historical_selections)")
     ap.add_argument("--full", action="store_true", help="Use the full pinned Mathlib cache for imports beyond the minimal "
                                                         "closure (an already full foundation is reused, not reinstalled)")
     ap.add_argument("--bundle", type=Path)
     ap.add_argument("--json-out", type=Path)
-    ap.add_argument("--github-output", type=Path)
     args = ap.parse_args(argv)
     report = {"ok": False, "research_verification": "not performed", "verified_foundation": False,
               "admission_check_scope": "Lean hasSorry diagnostics plus sorryAx checks of persisted declarations "
@@ -588,20 +534,15 @@ def main(argv=None):
     out = args.json_out or home / "research-report.json"
     try:
         repo = args.repo.resolve()
-        report.update(plan(repo, args.base, args.file, args.foundation, args.historical, args.full))
-        if args.github_output:
-            with args.github_output.open("a") as f:
-                f.write(f"needs_check={str(report['needs_check']).lower()}\ncache_key={report['source']['cache_key']}\n"
-                        f"foundation={report['foundation']}\nfoundation_dir={report['source']['work_root']}\n")
-        if args.command == "check" and report["needs_check"]:
+        report.update(plan(repo, args.file, args.foundation, args.historical, args.full))
+        if args.command == "check":
             logs = out.parent / (out.stem + "-logs")
             logs.mkdir(parents=True, exist_ok=True)
             print(f"Verifying/preparing {report['foundation']} at {report['source']['archive_sha256']}", flush=True)
             project, env, foundation_evidence = prepare_foundation(repo, report["source"], home, args.full, args.bundle)
             report["foundation_verification"] = foundation_evidence
             report["compiler_controls"] = compiler_control(project, env, logs)
-            available = {p for p in git(repo, "ls-files", "--cached", "--others", "--exclude-standard").splitlines()
-                         if p.endswith(".lean") and p.startswith(("COMMISSIONS/", "RESEARCH/")) and (repo / p).is_file()}
+            available = lean_files(repo)
             report["compiled"] = []
             report["inverted_controls"] = []
             for target in report["targets"]:
@@ -612,8 +553,6 @@ def main(argv=None):
                 print(f"Elaborating {target}", flush=True)
                 compile_target(repo, target, available, project, env, logs, report["compiled"])
             report["research_verification"] = "fresh elaboration of exactly the listed modules; inherited foundation/dependency builds may be cached"
-        elif args.command == "check":
-            report["research_verification"] = "skipped: no affected research Lean modules; no runtime provisioned"
         report["ok"] = True
     except (Refused, OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
         report["error"] = str(e)
@@ -627,17 +566,9 @@ def main(argv=None):
             except (Refused, OSError, ValueError, KeyError, subprocess.SubprocessError) as e:
                 report["ok"] = False
                 report["foundation_recheck_error"] = str(e)
-        if args.github_output:
-            with args.github_output.open("a") as f:
-                f.write(f"verified_foundation={str(report['verified_foundation']).lower()}\n")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
-    summary = os.environ.get("GITHUB_STEP_SUMMARY")
-    if summary:
-        with open(summary, "a") as f:
-            f.write("## Research Lean\n\n" + ("Passed" if report["ok"] else "Failed") + ": " + report["research_verification"] + "\n\n")
-            f.write("```json\n" + json.dumps(report, indent=2)[:50000] + "\n```\n")
     return 0 if report["ok"] else 1
 
 

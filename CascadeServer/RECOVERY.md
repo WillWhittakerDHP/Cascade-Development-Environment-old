@@ -17,15 +17,13 @@ thinking (CE-40.7) before it serves.
 | --- | --- | --- | --- |
 | Adopted mathematics | GitHub `Cascade` (tags) | Owner's optional mirror | clone |
 | Environment, server code, lessons source, guidance | GitHub `Cascade-Development-Environment` | Owner's optional mirror | clone; `apply.sh` |
-| Research memory (records, history) | server `/srv/cascade-research/repo`, pushed after every write to private `Cascade-Research-Memory` | sealed `research/` archive (bundle of every ref, as one consistent snapshot, plus the request journal, transcripts and key); Owner's mirror | step 65 clones GitHub; the archive adds anything unpushed |
-| Commissions (identities, briefs, phases, states, participants, returns, handoffs, reads, transcripts; their history) | after the transfer (CE-37): server `/srv/cascade-commissions/repo` (own Git repository, `ACTIVE` marks it; no remote unless the Owner adds one), transcripts beside it; before it: inside the research repository above | sealed inside the `research/` archive as `commissions/` (bundle, HEAD, refs, `state.tar`); the server's automated drill restores the bundle and checks its recorded HEAD | decrypt the research archive, clone `commissions/records.bundle` and unpack `state.tar` into `/srv/cascade-commissions`, then the research service |
-| Research atlas editions (historical coordinates and stable permalinks) | server `/srv/cascade-research/atlas/editions/` | sealed `atlas/` archive with SHA-256 manifest | decrypt, verify, and copy completed edition JSONs unchanged before starting the research service |
+| Commissions (numbers, titles, states, participants, briefs of open ones, reviews, first readings, former case identifiers) | server `/srv/cascade-commissions/repo`, a Git repository of its own without a remote; `ACTIVE` marks it | sealed `commissions/` archive (bundle, HEAD, refs, request journal); the drill restores the bundle and checks its recorded HEAD | [below](#restoring-on-a-fresh-host-the-server-is-gone) |
+| What preceded the renewed registry and the corpus | nothing serves it; `/srv/cascade-recovery` (root only) | the sealed kinds `inherited` and `inherited-records`, each made once and read back; kept off-server by every push | disaster recovery only: nothing unpacks them into a store that is served |
 | Case bank (ledger, protected artifacts, requests, packets, inputs) | server `/srv/cascade-bank` | sealed `bank/` archive (+ `HEAD.txt` checkpoint) | `cascadelab bank restore --trust HEAD` |
 | Library registry and restricted texts | server `/srv/cascade-library` | sealed `library/` archive (the `inbox` is not sealed: it holds uploads not yet registered) | unpack |
 | Lessons readers' store | server `/srv/cascade-lessons/state/lessons.db` | sealed `lessons/` archive | copy in |
 | Gateway state (tokens, workspace metadata, receipts), `/etc/cascade` | server | sealed `lab/` archive | unpack |
 | Workspaces' unpublished work | server workspaces | sealed `lab/` archive (active workspaces) and `retired/` archive (retired ones, under `workspaces/.retired`): commits not on GitHub as bundles, changed files as tars | per workspace, by hand |
-| Historical archives (originals that `archive:sha256:` citations name) | server `shared/historical-archives/<sha256>/`, staged by `cascade-admin archive-stage` | sealed `historical/` archive; the drill checks every ZIP against its digest | unpack into `/srv/cascade/shared/` |
 | Toolchains, foundation builds, Mathlib, Loogle index, directory, Beam | rebuilt | none needed | deploy steps 40–55 |
 | Lesson site builds | rebuilt | none needed | step 67 |
 
@@ -42,55 +40,80 @@ them with the local archive and the manifest with both. `owner-recovery-check.sh
 kind, naming the archive, if the manifest or any part is missing, short, extra or corrupt; it never falls back to an older
 archive when the newest one did not arrive complete.
 
-## Commissions (CE-37)
+## The renewed registry (CE-40.6)
 
-Commission records are a repository of their own, apart from the card store. What this means for recovery:
+`deploy/files/registry.state` says what the commission registry holds, and step 77 converges the server to it.
 
-- **Two different rollbacks.** *Software rollback* (deploying an earlier commit) does not move data. Do not deploy a
-  commit that lacks `commissions_migrate.py` while `/srv/cascade-commissions/ACTIVE` exists: `apply.sh` refuses.
-  *Data restoration* (unpack an archive) returns the records to the time the archive was made, losing later writes. *Reversal*
-  keeps the later writes: it pauses commission mutations, replays the store's commits since the import onto the card
-  repository (each carrying a `Cascade-Research-Alias: <store sha>` trailer, so a second run changes nothing), copies
-  transcripts, and removes `ACTIVE`.
-- **What still points at the card repository.** Imported history keeps its original commit ids: `legacy/ARCHIVE.json`
-  pins the card repository at the import (`card_head`), and preservation markers (`research log through <sha>`) and
-  return/handoff records written before the transfer name commits there. Until CE-40.6 the repository is still read for
-  them. CE-40.6 removes the markers and those records from service, archives the private `Cascade-Research-Memory` and
-  revokes the server's key to it; the sealed `research/` archive is then the only copy recovery uses.
-- **Pause.** `/commission/pause` (principal beginning `cutover:`) refuses commission mutations (open, participant,
-  handoff, return, mark, state, transcript) while reads, bindings and card writes continue. A flag file in the store (or
-  the research root before the transfer) survives a restart.
-- **Restore on a fresh host.** After the research archive is unpacked, if it holds `commissions/records.bundle`, clone it
-  to `/srv/cascade-commissions/repo`, unpack `state.tar` there, `touch ACTIVE`, and let step 65 write
-  `CASCADE_COMMISSIONS_ROOT` into `research.env`. `cascade-backup drill` fails if the archive holds no such bundle
-  while the store is active.
+- **`registry=renewed`.** The store `/srv/cascade-commissions/repo` holds numbers, titles, states, participants, the
+  briefs of open commissions, `continues` numbers, reviews, first readings, and the map by which the bank recognizes an
+  earlier identifier. Of a review it holds the declarations with the digests read, the reviewer, commission, date and
+  verdict, and grounds and scope given as names or hypotheses; of a first reading, that it was opened and recorded, by
+  whom, on what and when. A verdict that says nothing without its prose is not kept: that review `needs_fresh_reading`, and
+  a conclusion it bears on stays provisional until a review from another line answers it. It has its own Git
+  history, starting at the renewal; `REGISTRY.json` marks it. Its archive is the kind `commissions`. The kinds `research`, `atlas` and `historical` are no longer made.
+- **What step 77 does the first time**, each part only once the one before it holds: asks the backup repository for
+  `inherited`; pauses commission writes; seals the store as it stands as `inherited-records`, reads that back and finds it
+  off-server; builds and checks the new store; exchanges them; sets the old one and what nothing reads any more aside in
+  `/srv/cascade-recovery/records/<time>/` (root only); makes one backup. A failure before the exchange changes nothing, and
+  one during it puts the old store back, then or when the step is next run. Later runs only look.
+- **Before it, if there is one:** the map from former identifiers to declarations goes to
+  `/srv/cascade-recovery/declarations.json` (`{"<former id>": ["Name@digest", …]}`). It is folded into the registry's map,
+  for the bank's checks alone; without it the step warns and former identifiers name no declarations. The conversion's
+  private evidence goes to `/srv/cascade-recovery/conversion/`, and is sealed with `inherited-records`.
+- **Software rollback and reversal.** `apply.sh` refuses a commit that cannot read the renewed store. To go back: merge
+  `registry=inherited` and deploy step 77, which puts the earlier store back with everything written since replayed on it;
+  then merge a commit that reverts the removal and deploy it with `60 65 66 70 71 74`. If the set-aside store is lost, unpack
+  the archive `inherited-records` into `/srv/cascade-recovery/records/<time>/` first.
+- **Order.** Forward: `65 60 66 70 76 77` in one deploy, or the whole list, whose numeric order also serves. Back:
+  `registry=inherited` with step 77 first, then the commit that reverts the removal. The texts step 76 took out are not
+  needed by the earlier code; putting them back is separate (next section), and is done after the revert is deployed.
+- **Pause.** `/commission/pause` (principal beginning `cutover:`) holds commission writes while reads and bindings go on.
+  A flag file in the store survives a restart; step 77 lifts one it left itself.
 
-## Frozen cards (CE-40.3)
+## The live stores without free text: step 76 and the kind `before-present`
 
-- **What it is.** `deploy/files/cards.state` says `cards=open` or `cards=frozen`; step 74 converges production and every
-  working edition to it. Frozen, the research service refuses every card write (409, saying where mathematics goes now);
-  reads, atlas editions, commissions, returns, reviews of declarations and backups go on. The record is
-  `/srv/cascade-research/cards-frozen`, sealed with the research archive, and `research_status` shows it as `cards_frozen`.
-- **The frozen head** is tagged `cards-frozen-<head>` on the private `Cascade-Research-Memory`, before the first refusal,
-  by the service with its own key. `cascade-backup drill` then requires that head and that tag from the newest archive.
-- **Reversal.** Set `cards=open`, merge, deploy step 74. Writes go on from the frozen head; nothing is replayed. The step
-  lists the corpus changes since the freeze in the deploy log and in `/var/log/cascade/corpus-since-freeze-*.txt`, and
-  marks the freeze lifted on the private repository (`cards-lifted-<head>`; the `cards-frozen-` tag stays).
-- **Software rollback.** While the cards are frozen `apply.sh` refuses a commit that would write them. It also refuses a
-  rollback whose `cards.state` says `open`, because step 74 would lift the freeze: leave step 74 out of the rollback, or
-  say `--lift-cards-freeze`.
-- **Taking the freeze machinery away (CE-40.6).** `apply.sh` accepts a commit without step 74 once its
-  `deploy/files/cards.state` says `cards=archived`: nothing in that commit writes cards. So the commit that removes step 74
-  sets that and keeps the file, for as long as `/srv/cascade-research/cards-frozen` exists, and deploys through Cascade Ops.
-  The deployed `apply.sh` judges the next commit, so the rule must be live before that commit is.
-- **An edition made or restarted while the cards are frozen** starts frozen (step 71). One taken out of
-  `files/editions.txt` is stopped, and step 74 settles the flag it would start from.
-- **Restore on a fresh host.** A store cloned from the private repository while it is frozen starts frozen, so nothing is
-  committed on top of the frozen head. Unpacking `state.tar` puts the original record back. Step 74 comes last, after the
-  data ([below](#restoring-on-a-fresh-host-the-server-is-gone)): it refuses, before it synchronizes anything, a store that
-  is not at the head of a freeze nobody lifted, and one whose head has moved since it was frozen. The answer to either is
-  to put `/srv/cascade-research/repo` back at the tagged head from the private repository or the archive. The subject
-  accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
+Step 76 (`76-present-stores.sh`, after 60, 66 and 70, before 77) takes free text out of the gateway's records and logs and the
+Library's sources, cards and question records, and cuts live research workspaces to their own commits. It seals the
+originals first as the backup kind `before-present`, once, read back and pushed; the monthly drill checks them. The
+gateway and the Library are stopped from before the seal until the end, so nothing written in between is missed. A trap
+starts them again, and a transient unit (`cascade-present-stores-guard-<pid>`) does so if the step is killed.
+
+To see what it would do, and which workspaces it could not cut, at any time and without changing anything:
+
+```sh
+sudo -u cascade-gw env CASCADE_ROOT=/srv/cascade CASCADE_REPO_SNAPSHOT=/opt/cascade/src CASCADE_GATEWAY_CODE=<checkout>/CascadeServer/gateway \
+  /opt/cascade/venv/bin/python <checkout>/CascadeServer/deploy/present_stores.py workspaces      # or: gateway
+```
+
+`<checkout>` is a tree of the release holding this step, readable by `cascade-gw`. Exit 1 means that a Git store cannot be read.
+`Git stores that cannot be read` lists them. Step 76 leaves each whole and marks it, and the gateway serves nothing from it.
+Mend it, or retire it. To mend it, with the gateway stopped and as `cascade-gw`, fetch everything again; without `--refetch` git
+asks only for what its branches do not already claim to have, and reports success with the objects still missing:
+
+```sh
+cd /srv/cascade/state/gateway/git/<name>.git
+git fetch --refetch /srv/cascade/shared/mirror/repo.git main <its branch, if it was published>
+git rev-list --objects --quiet --all HEAD && echo whole
+```
+
+If git stops at a line with `unshallow <commit>`, the store lacks a commit its `shallow` file names: `mv shallow shallow.aside`
+and run the same fetch again (never `--unshallow`). Once it is whole, delete `shallow.aside`; if it is still not whole, move
+it back. Commits only the workspace had are in the backup's workspace archive. Then run the command above with
+`workspaces --apply`, which cuts the store, writes a new `shallow` and lifts the mark.
+
+A workspace listed `at work` is cut by the gateway at its next chance: when a job of it ends, when it is taken up again, or
+when the gateway starts. A job that was running when the gateway stopped is waited for in the same way.
+
+To go back: stop
+`cascade-gateway` and `cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over
+`/srv/cascade-library` from the archive (records made since would be lost: copy single files instead), delete
+`/var/lib/cascade-backup/present-stores.done`, start both. What was cut from a workspace is in two places. Commits of `main`
+and of branches in the server's mirror come back with `git fetch --unshallow` (if that stops at a line with `unshallow <commit>`, with `shallow` moved aside and
+`--refetch`, as above). Commits that only a reflog or an older
+stash named were on neither: they are in `/srv/cascade/state/gateway/held-commits/<name>/*.bundle`, inside `before-present`
+and every daily `lab` archive since. In a full clone, `git fetch <bundle> 'refs/held/*:refs/held/*'` gives them, each
+under its own id. The gateway cuts a store again whenever a workspace is synchronized, and bundles there first in the same way. The bank
+and the commissions are not touched by it.
 
 ## The Owner's copy (optional)
 
@@ -103,25 +126,24 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 ## Restoring on a fresh host (the server is gone)
 
 1. Ubuntu 24.04. Create the admin key login, clone this repository to `/opt/cascade/src`, and restore `/etc/cascade` from the newest `lab/` archive (`etc-cascade.tar`). That restores `server.env`, the backup recipients and the secrets, including the server's own age key. Without that archive, decrypt everything with the Owner's key and create new service keys.
-2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 68 69 70`. Steps 71–74 work on the data (editions, commissions, the corpus refresh, the card freeze and its backup) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site, and clones the research memory from GitHub.
+2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 70`. Steps 73 and 77 work on the data (the corpus refresh, the commission registry) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site.
 3. Stop the services and `cascade-backup.timer`, then restore the data. First put the archives of the off-server snapshot in `/var/lib/cascade-backup/repo/<kind>/` (join any `.partNNN` files with `cat`): each backup replaces that snapshot whole, and one that would drop a kind it holds is refused (`CASCADE_BACKUP_DROP_KINDS="kind …"` gives a kind up on purpose).
    - **Bank.** Decrypt `bank/`. Run `cascadelab bank validate-snapshot` and then `bank restore snapshot.json /srv/cascade-bank/wd --protected protected --archive inputs/<…>.zip --trust <HEAD.txt head>` as `cascade-bank`; this is the same pair `cascade-backup verify` runs every drill. Copy `requests`, `packets` and `inputs` back. [ledger/README.md](../ledger/README.md) says which copy is writable and how the writer's authority passes. Before any draw, compare the restored head with `HEAD.txt` and with the Owner's last check.
-   - **Research.** Decrypt `research/`. If its `HEAD` is not on GitHub (unpushed writes), run `git fetch records.bundle 'refs/heads/*:refs/remotes/backup/*'` in `/srv/cascade-research/repo` and fast-forward. Unpack `state.tar` into `/srv/cascade-research`; if the cards were frozen it holds `cards-frozen`, and the repository must be at the head that names.
-   - **Atlas.** Decrypt `atlas/`; verify `SHA256SUMS` over all `editions/*.json` before restoring. Copy the exact immutable editions to `/srv/cascade-research/atlas/editions/` with `cascade-research` ownership before starting services. Do not recalculate their layouts. This step goes with CE-40.6.
+   - **Commissions.** Decrypt `commissions/`. Clone `records.bundle` to `/srv/cascade-commissions/repo`, check that its head is the one in `HEAD`, `touch /srv/cascade-commissions/ACTIVE`, and unpack `requests.tar` in `/srv/cascade-research/`. Restore nothing from `inherited` or `inherited-records`: put their archives in the local store, as above, so the next push keeps them.
    - **Library.** Unpack `library.tar` into `/srv/cascade-library`.
    - **Lessons.** Copy `lessons.db` into `/srv/cascade-lessons/state/`.
    - **Gateway state.** Unpack `gateway-state.tar` into `/srv/cascade/state/`.
 
    In every case, `chown` to the service's user.
-4. Workspaces: their published branches are on GitHub. Cards cite workspace Lean by workspace and path, so the unpublished work is the evidence behind those citations; the drill's `workspaces` check shows every live workspace's unpublished branch heads and uncommitted files come back from `lab/`, by name (`workspaces` in DRILL.json). Unpublished commits are in `ws-<name>.bundle` and changed files in `ws-<name>-changes.tar` (`lab/`; retired workspaces in `retired/`, named with their retirement stamp). Recreate a workspace and fetch or unpack into it when its owner needs it.
-5. Start the services and the timer; run `apply.sh COMMIT 65 71 72 73 74`, which starts the memory with its restored commissions and the editions, refreshes the corpus and, if the cards were frozen, confirms the freeze and seals a backup. Then run e2e and `ops_backup_drill`; repoint DNS.
+4. Workspaces: their published branches are on GitHub. The drill's `workspaces` check shows every live workspace's unpublished branch heads and uncommitted files come back from `lab/`, by name (`workspaces` in DRILL.json). Unpublished commits are in `ws-<name>.bundle` and changed files in `ws-<name>-changes.tar` (`lab/`; retired workspaces in `retired/`, named with their retirement stamp). Recreate a workspace and fetch or unpack into it when its owner needs it.
+5. Start the services and the timer; run `apply.sh COMMIT 65 73 77`, which starts the registry with its restored commissions, refreshes the corpus and confirms the registry. Then run e2e and `ops_backup_drill`; repoint DNS.
 
 ## Moving to a new or resized host (planned)
 
 The disk is copied whole, so nothing is rebuilt from backups. The backups are the fallback; the manifest is the proof.
 
 **Before ordering anything**
-- [ ] The latest drill passes: every check `ok`, including `atlas` with the expected historical editions, research `refs as recorded`, and offsite `byte-identical`.
+- [ ] The latest drill passes: every check `ok`, including `commissions`, `inherited` and `inherited-records`, and offsite `byte-identical`.
 - [ ] The inventory shows no unique data outside the sealed set that we have not accepted as a loss. In particular, check the retired workspaces' unpublished work.
 - [ ] Ask Contabo how the chosen upgrade is done, and write the answers in the issue:
   - Is the disk carried over byte for byte, or is the server reinstalled?
@@ -135,9 +157,9 @@ The disk is copied whole, so nothing is rebuilt from backups. The backups are th
 **The quiet point**, the only write-free window needed, about 15–30 minutes plus the provider's own downtime:
 1. Announce it. Check that `gateway_jobs` shows nothing running or queued (`a_restart_would_interrupt: 0`).
 2. Stop the gateway, which stops every outside write, then lessons, research, library and bank, then the backup timers.
-3. `cascade-backup run`, then `cascade-backup manifest`, then `cascade-backup drill`. Keep `MANIFEST.json` and the last archive id. Check that the research memory shows `unpushed 0` in `cascade-admin health`.
+3. `cascade-backup run`, then `cascade-backup manifest`, then `cascade-backup drill`. Keep `MANIFEST.json` and the last archive id.
 4. Provider move. If the disk carries over, nothing more is needed. If it is a new server, copy `/srv`, `/etc/cascade`, `/var/lib/cascade-backup`, `/opt/cascade` and `/etc/caddy` with `rsync -aHAX --numeric-ids` from the old host while it is still quiet, then run `apply.sh` on the new one.
-5. On the new host, before starting the services: run `cascade-backup manifest` and compare it section by section with the one from step 3. **Every section must match, including `atlas`.** Any difference names its section (bank, research, library, lessons, gateway_state, workspaces, etc_cascade), and that section is restored from the old host or the archives before going on.
+5. On the new host, before starting the services: run `cascade-backup manifest` and compare it section by section with the one from step 3. **Every section must match.** Any difference names its section (bank, commissions, library, lessons, gateway_state, workspaces, etc_cascade), and that section is restored from the old host or the archives before going on.
 6. Start the services. Repoint DNS if the IP changed (`api.cascadelab.dev` and the lessons host; Caddy renews its certificates on its own). Then run `ops_e2e`, then `ops_backup_drill`. The new host's first drill must pass, and its first off-server push replaces the snapshot.
 7. Keep the old host, stopped, until the new one has run for a week with passing drills.
 

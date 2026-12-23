@@ -13,6 +13,7 @@ import re as _re
 core.GatewayError, core.NotFound, core.Forbidden = GatewayError, NotFound, Forbidden
 core.REQUEST_ID_RE = _re.compile(r"^[A-Za-z][A-Za-z0-9._-]{5,63}$")   # library.py imports research.py, which reads it
 W = tempfile.mkdtemp()
+import pathlib; core.STATE = pathlib.Path(W)      # and trials.py, which names its files under it
 def put(p, text):
     os.makedirs(os.path.dirname(os.path.join(W, p)), exist_ok=True); open(os.path.join(W, p), "w").write(text)
 put("C/P/lakefile.toml", 'name = "comp"\n[[require]]\nname = "mathlib"\ngit = "https://github.com/leanprover-community/mathlib4"\nrev = "56a005855ea17e0b0958f73ec801ae140b0a1679"\n')

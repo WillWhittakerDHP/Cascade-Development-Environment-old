@@ -1,10 +1,12 @@
 # Research guidance
 
-These are stable resources for judgment. [Phase A](PHASE_A.md) (Accumulation) supports exploration and understanding; [Phase B](PHASE_B.md) (Batching) supports development, reconciliation and composition against the corpus; [Phase C](PHASE_C.md) (Consolidating) supports maintaining and compressing the corpus; [Phase D](PHASE_D.md) (Deploying) supports worked inquiry into an actual situation. All four can produce substantial mathematics, change definitions and expose questions in earlier work. The sections offer useful perspectives rather than a sequence to complete.
+These are stable resources for judgment. [Phase A](PHASE_A.md) (Accumulation) supports exploration and understanding; [Phase B](PHASE_B.md) (Batching) supports development, reconciliation and composition against the corpus; [Phase C](PHASE_C.md) (Consolidating) supports maintaining and compressing the corpus; [Phase D](PHASE_D.md) (Deploying) supports worked inquiry into an actual situation. All four can produce substantial mathematics, change definitions and expose new questions. The sections offer useful perspectives rather than a sequence to complete.
 
-Lean is the sole maintained source of Cascade's mathematics. The adopted foundation and the maintained research corpus form one searchable environment, and each keeps its own standing. Readings, cards, the Atlas and other views are generated from the Lean, the case bank and the evidence stores. Nobody edits them, and nobody cites them as warrant.
+Lean is the sole maintained source of Cascade's mathematics. The adopted foundation and the maintained research corpus form one searchable environment, and each keeps its own standing. Readings, the Atlas and other views are generated from the Lean, the case bank and the evidence stores. Nobody edits them, and nobody cites them as warrant.
 
-The [repository front door](../README.md) routes to the sources, tools and history. The [ChatGPT companion](CHATGPT.md) describes discussion and commissioning. Technical instructions live in the [environment guide](ENVIRONMENT.md), [source reference](SOURCE_AND_EVIDENCE.md) and [protected-bank guide](../ledger/README.md).
+When contemplating an addition or revision, consider what existing mathematics you can reuse, generalize, simplify or remove. Find equivalent constructions with `existing`, examine dependencies and consumers with `trace_dependencies`, and assess proposed revisions with `migrate`. A declaration may disappear without a successor. Preserve independently valuable mathematics and account for consequential losses.
+
+The [repository front door](../README.md) routes to the sources and tools. The [ChatGPT companion](CHATGPT.md) describes discussion and commissioning. Technical instructions live in the [environment guide](ENVIRONMENT.md), [source reference](SOURCE_AND_EVIDENCE.md) and [protected-bank guide](../ledger/README.md).
 
 ## Conclusions and resolution
 
@@ -26,7 +28,7 @@ Claims about the world keep every existing protection: independence, exposure, s
 
 A theorem about the consequences of modelling premises does not show that the premises hold in the world. A model's failure to represent a situation does not invalidate a valid theorem. Where a question mixes these concerns, settle each part on its own grounds and leave whatever remains unsettled visibly open. A claim about the world asserted without its grounds is withdrawn wherever it was made. The question stays open, and the application stays conditional, with its premises as hypotheses. If the case bank or independent review is unavailable, such a conclusion stays provisional and exploration continues. The record of a conclusion about the world is kept in the case bank's ledger, with the case entry that cites the declarations it concerns by name and digest.
 
-Record one with `bank_apply(…, conclusion=…, scope=…, evidence=[request ids of draws])`. The server computes its standing, and nobody asserts it. It is `provisional` until both of these hold, and then `concluded`:
+Record one with `bank_apply(…, concludes=true, evidence=[request ids of draws])`: the first declaration it names is taken to hold of the case, and its scope is the hypotheses listed with it. The server computes its standing, and nobody asserts it. It is `provisional` until both of these hold, and then `concluded`:
 
 - **A draw counts for it:** a completed draw or concluded sealed examination under its commission or one that commission continues, holding no case of the applied case's own family.
 - **A review from another line of work stands:** `review_declaration(…, application=ID)`, by a reader who has read the application, at the declarations' present digests, with none that fails.
@@ -47,26 +49,24 @@ An equivalence anyone finds or proves is an instruction to consolidate within it
 | Empirical evidence, modelling correspondence, assessments of premises, applications and conclusions about the world | The case bank, whose entries cite the declarations by name and digest |
 | Open statements the corpus should keep | A `Cascade.Wanted` constant in the corpus |
 | Experiments, competing constructions, unfinished proofs, `proof_wanted`, `sorry` | The commission's workspaces, free to use and not maintained |
-| Exploratory thinking someone wants kept: arguments, analogies, failed approaches, questions that cannot yet be stated | A return, if anywhere |
 | Situations, their sealed claims, exposure and examinations | The case bank |
-| Kinds of situation the case bank still lacks | [Cases wanted](CASES_WANTED.md) |
 | Outside mathematics and its correspondence to ours | The Library, citing existing declarations by name and digest. A bridge in Lean only where it establishes a substantive relationship between distinct formulations. |
 | Computational behaviour and implementation trials | The Laboratory, with receipts |
-| Reviews and dissent | The review store, keyed to declaration digests |
+| Reviews: verdict, independence, scope | The review store, keyed to declaration digests |
 
 A mathematical contribution reaches the corpus through a revision of the affected modules in a workspace of the commission. The contributor, lead or specialist, writes each declaration at its one home. No specialist is needed for an ordinary contribution. `migrate(action="assess")` computes what a change reaches, shows broken consumers and checks the result, and the check on a pull request runs the same comparison. The lead settles choices within the revision, and bringing it into `main` follows the existing merge authority. Two arrangements keep their established scope: the Lexicographer can execute proved-equivalence consolidation, and in Phase C the Archivist's ENACT applies exactly the settled portions of a consequential replacement. Only an exact proof or refutation settles a `Wanted`. A proof of it discharges a hypothesis that assumes it. A refutation leaves results conditional on it valid: they say what would have followed, and they stay. A proof under extra hypotheses is a conditional result, an equivalence between open statements answers neither, and a structural partial match is a lead.
 
 "Not yet recordable" is a complete and successful result. A docstring glosses a world-facing primitive's reference, a modelling convention or misleading terminology, and only where needed. Readings of theorems are generated, never authored. A proof comment that helps someone follow a difficult proof is ordinary Lean craft.
 
-A return may preserve exploratory thinking that has no place in the corpus. Nobody is obliged to make it exhaustive. It is never the established account of a subject, and it carries no maintenance, reconciliation or completeness requirement. The lead's openings return is optional, holds thinking only and is never shown to a successor. A fresh investigator starts from the brief and works from the mathematics and evidence directly: the corpus, the commission's revision and workspaces, and any unread specialists' returns.
+Investigators think, speculate and talk freely. An investigation that ends with nothing to state is complete and owes no text. Workspace purposes, commit messages and pull requests say what changed.
 
-Earlier thinking can be found with `search_history`, over returns and commission materials, when someone asks for it. Its results are labelled history. It never answers a search for established mathematics and never runs into a fresh investigator's context by itself. Access is unchanged by the search: sealed material stays sealed and exposure is recorded. A successor investigation never receives its own predecessors' lead openings, whether it searches itself or asks a specialist to. Will, the commissioning companion where relevant, and authorized recovery and preservation work keep access to them. An unrelated inquiry may search history under the existing access, independence and exposure rules.
+A fresh investigator starts from the brief and works from the mathematics and evidence directly. Work already under way in the same commission is its revision, workspaces, running jobs and draws (`workspace_list(commission=…)`). When a brief needs Lean that has not reached the corpus, it names the revision.
 
-Specialists file their [returns](../.claude/specialists/RETURN_CONTRACT.md) with exact pointers to their work. The service holds late returns for a successor. Reopen the named workspace or pinned source to see what actually survived.
+A [specialist's answer](../.claude/specialists/README.md#the-answer) is its final message to whoever dispatched it.
 
 ## Explaining results
 
-This is how to write mathematics for a reader, wherever it is written: in a return, a review, a specialist's report or a conversation with Will. Begin with the mathematics: what became clearer, how an idea changed and why the result matters. Develop the central argument in ordinary language, then connect it to the declarations, experiments or counterexamples that support it. A useful small diagram, comparison table or worked alternative can make a distinction easier to see. Explain, illustrate, speculate and reason by analogy freely.
+This is how to write mathematics for a reader, wherever it is written: in a specialist's answer, a lesson or a conversation with Will. Begin with the mathematics: what became clearer, how an idea changed and why the result matters. Develop the central argument in ordinary language, then connect it to the declarations, experiments or counterexamples that support it. A useful small diagram, comparison table or worked alternative can make a distinction easier to see. Explain, illustrate, speculate and reason by analogy freely.
 
 Explain which assumptions do real work and what each serious rival can account for. Separate the original question from the particular formulation tested. A proof can be correct while its interpretation overreaches; a failed construction can reveal a better question. Give those findings room, including consequential disagreement and questions the investigation newly opens.
 
@@ -80,7 +80,7 @@ In a review, reconstruct what the investigator actually established before chall
 
 **The measure of an investigation is what we come to understand.** Recovering and defending an existing answer, exposing a mistaken premise, recognizing that two questions are the same or giving a sound reason to leave a question alone can each be an exceptional contribution. An investigation that changes our understanding without changing the mathematics has succeeded. **Nothing further is owed.**
 
-Show why the answer fits what Will is asking. Point to the declarations, witness or outside mathematics, explain which hypotheses matter and locate any gap. A search hit or a remembered discussion is a lead. Distinguish a proof from an argument and both from the judgment that the formulation captures the question. Say what would change your mind where that helps Will challenge the answer. Reconsider objections on their merits.
+Show why the answer fits what Will is asking. Point to the declarations, witness or outside mathematics, explain which hypotheses matter and locate any gap. A search hit is a lead. Distinguish a proof from an argument and both from the judgment that the formulation captures the question. Say what would change your mind where that helps Will challenge the answer. Reconsider objections on their merits.
 
 A forecast of little gain is easy to reconsider. It leaves open mathematics open. Neither a recommendation to stop nor a judgment of fit confers formal resolution. The [evidence requirements](#conclusions-and-resolution) still apply.
 

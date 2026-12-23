@@ -85,11 +85,11 @@ for args, why in ((["deploy", "x", "main"], "a branch name"), (["deploy", "x", "
                   (["deploy", "x", "e53e24c", "--rollback", "why"], "--rollback"),
                   (["deploy", "x y", "e53e24c"], "a name with a space"), (["deploy", "x", "E53E24C;rm"], "shell text"),
                   (["e2e", "x", "bank", "draw-genuine"], "an unknown e2e step"), (["deploy-log", "9999"], "a huge log"),
-                  (["status", "../../etc/passwd"], "a path as op id"), (["reconcile", "HEAD~1"], "a ref expression"),
+                  (["status", "../../etc/passwd"], "a path as op id"), (["reconcile"], "an operation it does not have"),
                   (["_run", "nope"], "a bad op id to the unit entry")):
     rc, r = ops(*args)
     check(rc != 0 and r["ok"] is False, f"refuses {why}", r)
-rc, r = ops("e2e", "lead-engineer", "auth", "research")
+rc, r = ops("e2e", "lead-engineer", "auth", "commission")
 check(rc == 0 and r["op"].startswith("e2e-"), "e2e with named steps", r)
 rc, r = ops("status")
 check(rc == 0 and len(r["ops"]) == 3 and all("argv" not in o for o in r["ops"]), "status lists operations", r)
@@ -140,8 +140,8 @@ check(rc == 0 and json.loads((Path(T) / "ops" / f"{r4['op']}.json").read_text())
 # ---- the ops scope
 check("ops" in C.SCOPES and "ops" not in O.GRANTABLE, "ops is a permission, never offered on the approval page")
 check(all(n.startswith("ops_") and A.tool_scope(n) == "ops" for n in A.mcp._tool_manager._tools if n.startswith("ops_"))
-      and {"ops_health", "ops_deploy_log", "ops_deploy", "ops_e2e", "ops_status", "ops_reconcile", "ops_backup_drill",
-           "ops_native_check", "ops_connect_code"} <= set(A.mcp._tool_manager._tools), "nine ops tools, each needing ops")
+      and {"ops_health", "ops_deploy_log", "ops_deploy", "ops_e2e", "ops_status", "ops_backup_drill",
+           "ops_native_check", "ops_connect_code"} <= set(A.mcp._tool_manager._tools), "eight ops tools, each needing ops")
 check(all(k in A.REST for k in ("ops_deploy", "ops_status")), "ops tools are REST operations too")
 
 tools = A.mcp._tool_manager._tools
@@ -165,7 +165,7 @@ for interface, invoke in (("MCP", lambda name: tools[name].fn),
                           ("Ops MCP", lambda name: A.ops_mcp._tool_manager._tools[name].fn),
                           ("REST", lambda name: A.REST[name][0])):
     for name, kwargs, selected in (("ops_deploy", {"commit": "e53e24c"}, ["65", "60"]),
-                                   ("ops_e2e", {}, ["auth", "research"])):
+                                   ("ops_e2e", {}, ["auth", "commission"])):
         fn = invoke(name)
         prefix = (name[4:], "lead-engineer-cloud", *kwargs.values())
         for bad in ([], ["--no-e2e"], [""], {}, "60", [None]):
@@ -310,7 +310,7 @@ check(meta["resource"] == O.OPS_RESOURCE and meta["scopes_supported"] == ["ops"]
 check("oauth-protected-resource/ops/mcp" in O.www_authenticate(path="/ops/mcp")
       and "oauth-protected-resource/mcp" in O.www_authenticate(path="/mcp"), "401s point each endpoint at its own metadata")
 ops_tools = {t.name for t in asyncio.run(A.ops_mcp.list_tools())}
-check(ops_tools == {"ops_deploy", "ops_e2e", "ops_status", "ops_health", "ops_deploy_log", "ops_reconcile",
+check(ops_tools == {"ops_deploy", "ops_e2e", "ops_status", "ops_health", "ops_deploy_log",
                     "ops_backup_drill", "ops_native_check"}, "/ops/mcp lists the ops tools and nothing else (no ops_connect_code)",
       sorted(ops_tools))
 gw = TestClient(A.app)

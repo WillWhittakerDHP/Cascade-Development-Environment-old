@@ -15,10 +15,10 @@ CASCADE_ENV=/etc/cascade/server.env
 : "${CASCADE_REPO_URL:=https://github.com/WillWhittakerDHP/Cascade-Development-Environment}"
 : "${CASCADE_LESSONS_ROOT:=/srv/cascade-lessons}"  # built lesson site + private case texts (step 67)
 : "${CASCADE_LESSONS_HOSTNAME:=}"            # e.g. cascadelab.dev; empty = lessons built but not served
-: "${CASCADE_MEMORY_ROOT:=/srv/cascade-research}"   # research memory (cascade-research only)
-: "${CASCADE_MEMORY_REMOTE:=git@github.com:WillWhittakerDHP/Cascade-Research-Memory.git}"  # the memory's own private repository
-: "${CASCADE_MEMORY_BRANCH:=research-memory}"
-: "${CASCADE_MEMORY_BASE:=research-memory}"
+: "${CASCADE_MEMORY_ROOT:=/srv/cascade-research}"   # the commission service's home and request journal (cascade-research only)
+: "${CASCADE_COMMISSIONS_ROOT:=/srv/cascade-commissions}"  # the commission registry (cascade-research only)
+: "${CASCADE_EDITIONS_ROOT:=/srv/cascade-research-editions}"
+: "${CASCADE_RECOVERY_ROOT:=/srv/cascade-recovery}"        # set aside for disaster recovery: root only, read by no service
 : "${CASCADE_RESEARCH_MEM:=8G}"              # whole research slice; tune to the host (see README capacity)
 : "${CASCADE_JOB_MEM:=6G}"                   # per job ceiling
 : "${CASCADE_JOB_CPU:=400%}"
@@ -43,18 +43,17 @@ print("restart interrupts %s running and %s queued job(s) (as of %s; by class ru
   ", ".join(sorted({j.get("commission") or "(none)" for j in r})) or "none"))' \
     "${CASCADE_ROOT:-/srv/cascade}/state/gateway/jobs-active.json" | while read -r l; do log "$l"; done
 }
-# The cards.state a step converges to, and a freeze record for a store whose service is not running (steps 71 and 74).
-cards_state() { sed -n 's/^cards=//p' "$DEPLOY_DIR/files/cards.state" 2>/dev/null | head -1 || true; }
-flag_cards() {  # flag_cards ROOT WHY: the store starts frozen at the head it has; nothing if it is already
-  [ ! -e "$1/cards-frozen" ] || return 0
-  sudo -u cascade-research python3 -I -c '
-import json, os, subprocess, sys, time
-root, why = sys.argv[1:]
-head = subprocess.run(["git", "-C", root + "/repo", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-new = root + "/cards-frozen.new"
-with open(new, "w") as f:
-    json.dump({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "head": head, "tag": None, "by": why}, f, indent=1)
-os.replace(new, root + "/cards-frozen")' "$1" "$2"
+commissions_status() {  # commissions_status PYTHON: run it with the commission service's GET /status as r; waits for a restart
+  sudo -u cascade-gw python3 -I -c '
+import json, socket, sys, time
+for i in range(15):   # a service just started may refuse connections: retry for about 30 s
+    s = socket.socket(socket.AF_UNIX); s.settimeout(60)
+    try: s.connect("/run/cascade-research/research.sock"); break
+    except OSError: s.close(); time.sleep(2)
+else: sys.exit("the commission service refused connections for 30 s")
+s.sendall(b"GET /status HTTP/1.1\r\nHost: r\r\nConnection: close\r\n\r\n"); d = b""
+while (c := s.recv(65536)): d += c
+r = json.loads(d.split(b"\r\n\r\n", 1)[1]); exec(sys.argv[1])' "$1"
 }
 die() { log "ERROR: $*"; exit 1; }
 need_root() { [ "$(id -u)" = 0 ] || die "run as root (sudo)"; }

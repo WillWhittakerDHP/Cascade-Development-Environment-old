@@ -49,14 +49,15 @@ bank = subprocess.Popen([sys.executable, "-I", "-B", str(root / "code/cascade_ba
                                                        "CASCADE_BANK_LAB": str(REPO / "CascadeLab"), "CASCADE_RESOLVER_TABLE": str(TABLE)})
 vj = root / "VERSIONS.json"
 vj.write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
-os.environ.update(CASCADE_RESEARCH_ROOT=str(root / "memory"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"),
-                  CASCADE_RESEARCH_REMOTE="", CASCADE_VERSIONS_JSON=str(vj), CASCADE_BANK_SOCKET=BSOCK,
-                  CASCADE_RESEARCH_FORMAT=str(REPO / "CascadeServer/research/FORMAT.md"), CASCADE_ROOT=str(root / "srv"),
+(root / "r").mkdir()
+os.environ.update(CASCADE_RESEARCH_ROOT=str(root / "r"), CASCADE_COMMISSIONS_ROOT=str(root / "c"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"),
+                  CASCADE_VERSIONS_JSON=str(vj), CASCADE_BANK_SOCKET=BSOCK,
+                  CASCADE_ROOT=str(root / "srv"),
                   CASCADE_GW_STATE=str(root / "gw"), CASCADE_LIBRARY_SOCKET=str(root / "no-library.sock"))
 spec = importlib.util.spec_from_file_location("rsvc", REPO / "CascadeServer/research/cascade_research_service.py")
 RS = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(RS)
-RS.init_repo(); RS.ensure_skeleton()
+RS.init_commissions()
 threading.Thread(target=RS.Server(RS.SOCK, RS.Handler).serve_forever, daemon=True).start()
 for _ in range(100):
     if os.path.exists(BSOCK):
@@ -102,7 +103,7 @@ def draw(com, outcome="completed", who="lead", **k):
     global n
     n += 1
     rid = f"evidence-{n:04d}"
-    r = run(A.op_bank_draw(2, com, who, "to examine the conclusion", request_id=rid, **k))
+    r = run(A.op_bank_draw(2, com, who, request_id=rid, **k))
     assert "refused" not in r, r
     if outcome:
         c = run(A.op_bank_close(rid, outcome, com, who))
@@ -113,13 +114,13 @@ def draw(com, outcome="completed", who="lead", **k):
 
 def apply(case, evidence=(), com="B002", opened=True, **k):
     if opened:
-        run(A.op_bank_open(case, "to apply it", com, "lead"))
-    k = {"conclusion": "such situations have one source", "scope": "household gauges", **k}
+        run(A.op_bank_open(case, "examination", com, "lead"))
+    k = {"concludes": True, **k}
     return run(A.bank_apply(case, [{"declaration": "T.main", "premises": []}], com, "lead", evidence=list(evidence), **k))
 
 
 def look(case, com="B003", who="lead"):
-    r = run(A.bank_applications(case_id=case, purpose="to see how it stands", commission=com, participant_id=who))
+    r = run(A.bank_applications(case_id=case, commission=com, participant_id=who))
     return r["applications"][0] if r.get("applications") else r
 
 
@@ -128,7 +129,9 @@ def dg(name="T.main"):
 
 
 def review(app, com="B003", verdict="stands", decls=None, **k):
-    return run(A.review_declaration(decls or [dg()], verdict, "The gauge in the case was read once.", com, "lead",
+    if verdict != "stands":
+        k.setdefault("grounds", [{"kind": "hypothesis", "name": "oneSource g"}])
+    return run(A.review_declaration(decls or [dg()], verdict, com, "lead",
                                     application=app, **k))
 
 
@@ -146,10 +149,8 @@ try:
     case = elsewhere
 
     # ---- what a conclusion has to say
-    r = apply(case, [good], scope=None)
-    check("scope" in r.get("refused", ""), "a conclusion without a scope is refused", r)
-    r = apply(case, [good], conclusion=None)
-    check("belong to a conclusion" in r.get("refused", ""), "scope and evidence without a conclusion are refused", r)
+    r = apply(case, [good], concludes=False)
+    check("concludes=true" in r.get("refused", ""), "evidence without a conclusion is refused", r)
     plain = run(A.bank_apply(case, [{"declaration": "T.main"}], "B002", "lead"))
     check("application_id" in plain and "conclusion_standing" not in plain, "an application without a conclusion needs neither", plain)
 
@@ -218,7 +219,7 @@ try:
     review(a["application_id"], "B002"); review(a["application_id"], "B004")
     x = look(third)
     check(lacks(x) == {"review"} and len(x["reviews"]) == 2, "its own commission's review, or a successor's, is shown and does not count", x)
-    r = run(A.review_declaration([dg()], "stands", "The theorem is fine.", "B003", "lead"))
+    r = run(A.review_declaration([dg()], "stands", "B003", "lead"))
     check(lacks(look(third)) == {"review"}, "a review of the declaration alone does not count", r)
     r = review(a["application_id"], decls=[dg("T.other")])
     check("missing T.main" in r.get("refused", ""), "a review names every declaration the application cites", r)
@@ -236,9 +237,9 @@ try:
     x = look(case)
     check(x["application_id"] != aid and lacks(x) == {"review"}, "a replacement starts without the earlier one's reviews", x)
     check("no present application" in review(aid).get("refused", ""), "the replaced one takes no more reviews")
-    r2 = review(a["application_id"], verdict="narrowed", scope="gauges read once")
+    r2 = review(a["application_id"], verdict="narrowed", scope=["readOnce g"])
     x = look(case)
-    check(st(x)["standing"] == "concluded" and st(x)["narrowed_to"] == ["gauges read once"], "a narrowing review stands, at its scope", x)
+    check(st(x)["standing"] == "concluded" and st(x)["narrowed_to"] == [["readOnce g"]], "a narrowing review stands, at its scope", x)
     for k, over in (("statement", {"statement": "9" * 32, "closure": "8" * 32}), ("closure", {"closure": "9" * 32}),
                     ("gloss", {"gloss": "9" * 32})):       # a statement's own change is always in its closure too
         corpus(**over)
@@ -249,16 +250,27 @@ try:
     corpus()
     check(st(look(case))["standing"] == "concluded", "computed each time: nothing was stored", look(case))
 
+    # ---- a review whose verdict was not kept: it does not count, and holds the conclusion until an outside one answers it
+    r4 = review(a["application_id"], "B005", "fails")
+    f0 = next(RS.CREPO.glob(f"{RS.DECL_REVIEWS}/{r4['review_id']}.md")); was = f0.read_text()
+    f0.write_text(was.split("verdict: ")[0] + "needs_fresh_reading: true\n" + was.split("verdict: ")[1].split("\n", 1)[1])
+    x = look(case)
+    held = next(r for r in x["reviews"] if r["id"] == r4["review_id"])
+    check(st(x)["standing"] == "provisional" and lacks(x) == {"reviews"} and held["needs_fresh_reading"] and not {"verdict", "text", "scope"} & set(held),
+          "one that needs a fresh reading shows no verdict, and holds the conclusion", [st(x), x["reviews"]])
+    review(a["application_id"], answers=[r4["review_id"]])
+    check(st(look(case))["standing"] == "concluded", "until a review from another line answers it", look(case))
+
     # ---- nothing about the case leaves the bank, and nothing about proofs changes
     page = run(RV.of(ADMIN, ["T.main"]))
     check(page and not any("gauge" in json.dumps(r) or "app-" in json.dumps(r) for r in page),
           "the declaration's page shows no review of an application", page)
-    r = run(A.review_declaration([dg()], "stands", "x", "B003", "lead", answers=[r2["review_id"]]))
+    r = run(A.review_declaration([dg()], "stands", "B003", "lead", answers=[r2["review_id"]]))
     check("is not about a declaration alone" in r.get("refused", ""), "nor can a review of the declaration answer one", r)
     kept = [json.dumps({k: v for k, v in r.items() if k != "text"}, default=str) for r in RS._store(RS.DECL_REVIEWS) if r.get("application")]
     check(kept and not any(c["id"] in k for c in CASES for k in kept), "the review store holds the application's id, never the case's")
     blob = "".join(p.read_text(errors="ignore") for p in (root / "wd").glob("*") if p.is_file())
-    check(aid in blob and "such situations have one source" not in blob, "the ledger keeps identities and digests, not the conclusion's text")
+    check(aid in blob and '"conclusion": "T.main' not in blob, "the ledger keeps identities and digests, not the conclusion's text")
     A.PRINCIPAL.set(C.Principal("t1", "bank-only", ["bank"]))
     x = look(case)
     A.PRINCIPAL.set(ADMIN)
@@ -271,8 +283,6 @@ try:
     j = {"line": ["RR-13"], "reviews": [{"id": "1", "independent": True, "verdict": "stands", "state": "current"}]}
     check((RV.conclusion(app, ev("T.main"), j)["standing"], RV.conclusion(app, ev("T.other"), j)["standing"],
            RV.conclusion(app, ev(None), j)["standing"]) == ("concluded", "provisional", "provisional"), "a recovery draw is tied to its claim")
-    check(all(w in RS.FROZEN_ROUTE["/settle"] for w in ("bank_apply(conclusion=", "scope=", "evidence=", "review_declaration(", "application=ID")),
-          "the refusal of research_settle names the route")
 finally:
     bank.terminate()
 print(f"\n{passed} passed, {failed} failed")

@@ -51,7 +51,7 @@ STAGES = {
     "families": (["families.py", "equivalences.py", "finder.py"], ["settings.json"], ["dump"]),
     "residuals": (["account.py", "migrate.py", "families.py"], ["settings.json", "ledger", "index"], ["families"]),
     "index": (["index.py", "families.py", "equivalences.py", "migrate.py", "finder.py", "tree.py"],
-              ["settings.json", "population.workspaces.json", "alternates.json", "index", "ledger/relocations.jsonl"],
+              ["settings.json", "withheld.json", "index", "ledger/relocations.jsonl"],
               ["residuals"]),
     "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),
@@ -179,7 +179,7 @@ def build(out, revision, jobs=3, foundation_build=None, log=lambda *a: print(*a,
     account = DATA / "account"
     results = {"tree": [tree.OUT / "BUILD.json"], "dump": [DATA / "dump" / "INDEX.json"],
                "families": [DATA / "families" / "families.json"],
-               "residuals": [account / "residuals.json", account / "mapping.json", account / "withdrawals.json"], "index": [index_tmp],
+               "residuals": [account / "residuals.json", account / "mapping.json"], "index": [index_tmp],
                "population": [pop_dir / "structure.jsonl", pop_dir / "POPULATION.json"],
                "facts": [facts_dir / n for n in FACTS], "resolver": [resolver], "views": [views_dir], "leads": [leads],
                "comparison": [comparison]}

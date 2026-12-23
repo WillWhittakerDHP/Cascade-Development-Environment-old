@@ -55,8 +55,7 @@ Save it by giving the same command a JSON case (file or stdin):
                   retrieved; for a constructed case, 'none (constructed)' and any background consulted>",
    "shares_with": "<short label>",      the same label on every case that rests on one source or one physical
                                         subject (e.g. "ul-test-house-2012"): a draw that takes several such
-                                        families says to weigh them as one                  (optional)
-   "notes": "...", or any other field you need — fields are optional and need not exist on other cases}
+                                        families says to weigh them as one                  (optional)}
 
 Domain vocabulary. House trades: structure, plumbing, finished-surfaces, appliances, HVAC, drainage,
 ventilation, thermal-envelope, combustion, roofing, fire, electrical, condensation, exteriors, landscaping,
@@ -70,10 +69,10 @@ observers). Another value is accepted but reported back, since draws spread by d
 trades. Give "setting" only where that would be wrong (a house trade outside a house, say).
 
 Alongside the case (not inside it) you may give:
-  casebooks      the casebooks it belongs to: ["measurement-and-inquiry"] or {"<casebook>": "<why it belongs>"}
-  developed_for  if the case was written while developing a particular claim, say which (kept in the ledger, not
-                 shown to readers): a family with such a case is never drawn as independent evidence for that
-                 claim record, nor by you in this commission.
+  casebooks      the casebooks it belongs to: ["measurement-and-inquiry"]
+  developed_for  if the case was written while developing a claim, the declarations the claim is about, by name (or
+                 the claim's record id): ["Cascade.Some.name"]. Kept in the ledger, not shown to readers: a family
+                 with such a case is never drawn as independent evidence for that claim, nor by you in this commission.
 
 With neither "family" nor "corrects" the case starts a new family. The bank assigns and returns the ID. Your
 authoring is recorded, with your commission, as your exposure to the case.
@@ -240,8 +239,11 @@ def add(wd, case, participant_id, commission="case-authoring", developed_for=Non
         if "family" in case or "corrects" in case:
             raise SystemExit('"split_of" starts a new family: omit "family" and "corrects"')
     placement = CB.check_placement(wd, casebooks) if casebooks is not None else {}
+    if isinstance(developed_for, list):            # 1.22.0: what it was developed for, each compared as a claim record
+        if not 0 < len(developed_for) <= 20 or not all(isinstance(x, str) and 0 < len(x.strip()) <= C.MAX for x in developed_for):
+            raise SystemExit(f"developed_for: 1-20 declarations or claim records, each of 1-{C.MAX} characters")
     for k, v, n in (("developed_for", developed_for, 1000), ("claim_record", claim_record, C.MAX)):
-        if v is not None and (not isinstance(v, str) or not v.strip() or len(v) > n):
+        if v is not None and not isinstance(v, list if k == "developed_for" else ()) and (not isinstance(v, str) or not v.strip() or len(v) > n):
             raise SystemExit(f"{k}: text of 1-{n} characters")
     if request_id is not None:
         with W._session(wd):          # recover an interrupted attempt first, so its case is visible to the lookup

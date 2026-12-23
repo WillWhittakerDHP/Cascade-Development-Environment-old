@@ -1,349 +1,8 @@
 {
- "compression": {
-  "base": "0c710500",
-  "build": {
-   "after": {
-    "ok": 743
-   },
-   "after_files": 743,
-   "before_files": 831,
-   "before_ok": 753
-  },
-  "declarations": {
-   "after": 15977,
-   "before": 16958,
-   "by_kind_after": {
-    "abbrev": 227,
-    "definition": 4742,
-    "inductive": 183,
-    "instance": 135,
-    "opaque": 3,
-    "structure": 91,
-    "theorem": 10596
-   },
-   "by_kind_before": {
-    "abbrev": 248,
-    "definition": 5360,
-    "inductive": 217,
-    "instance": 176,
-    "opaque": 6,
-    "structure": 118,
-    "theorem": 10833
-   },
-   "files_that_compiled_before_and_not_now": [
-    "Tooling/Deps.lean",
-    "Tooling/ReceiptDemo.lean",
-    "Tooling/Sweep.lean"
-   ],
-   "in_files_compiling_both_times_or_removed": {
-    "after": 14925,
-    "before": 16939
-   },
-   "in_files_that_compile_only_now": {
-    "declarations": 1052,
-    "files": [
-     "Answer/Readings/CoherentReadings.lean",
-     "Assembly/Ports/PortSummary.lean",
-     "Assembly/Surgery/DifunctionalReplacement.lean",
-     "Assembly/Surgery/Examples/ProductOfBits.lean",
-     "Assembly/Surgery/Zigzag.lean",
-     "ChoiceSystem/Predecessor/Basic.lean",
-     "ChoiceSystem/Viability/Robust.lean",
-     "DutyAssignment/Services/BearerLocation.lean",
-     "DutyAssignment/Services/Division.lean",
-     "DutyAssignment/Services/DivisionWindowChoice.lean",
-     "DutyAssignment/Services/Location.lean",
-     "DutyAssignment/Services/Selection.lean",
-     "DutyAssignment/Services/SelectionRealization.lean",
-     "Dynamics/Bisimulation/BackCondition.lean",
-     "Dynamics/Bisimulation/PaigeTarjan.lean",
-     "Dynamics/Courses/AffectedRegion.lean",
-     "Dynamics/Courses/Simulation.lean",
-     "Dynamics/FutureEquivalence/Counterexamples.lean",
-     "Excursion/Confinement/ConfinedRoutes.lean",
-     "Excursion/Pooling/CommonRoutes.lean",
-     "Excursion/Pooling/PooledReach.lean",
-     "Family/Fibres/FibreFamily.lean",
-     "Form/Glue/Attachment.lean",
-     "Form/Glue/Attachment/Realization.lean",
-     "Form/Splits/Hull/ProductHull.lean",
-     "Histories/JointReturns/CommonHistory.lean",
-     "Histories/JointReturns/PossibleRecords.lean",
-     "Histories/JointReturns/PrecedenceWindows.lean",
-     "Histories/Records/Consequences.lean",
-     "Inquiry/Revision/Justification.lean",
-     "Inquiry/Schema/OutcomeCells.lean",
-     "Inquiry/Wanted.lean",
-     "Language/Identifications/GeneratedEquivalence.lean",
-     "Matching/Assignment.lean",
-     "Matching/Capacities.lean",
-     "Matching/Composition.lean",
-     "Matching/Edges.lean",
-     "Matching/Pairs.lean",
-     "Organization/Incidence/AttainableImages.lean",
-     "Organization/Incidence/TwoSortedRoutes.lean",
-     "Organization/Views/BooleanReadings.lean",
-     "Reference/Placement/AtomicPlacement.lean",
-     "Reference/Supplier/NoAtoms.lean",
-     "State/Present/FourAccounts.lean",
-     "State/Present/FreeBeyondOrganization.lean",
-     "State/Present/Stages.lean",
-     "Withdrawal/Core.lean",
-     "Withdrawal/Cuts/CompositionLimits.lean",
-     "Withdrawal/Cuts/Examples/StarredTrianglePath.lean",
-     "Withdrawal/Examples/ShowerStain.lean",
-     "Withdrawal/Exclusion.lean",
-     "Withdrawal/Generated.lean",
-     "Withdrawal/Infinite.lean",
-     "Withdrawal/Ledgers/Operations.lean",
-     "Withdrawal/Resolution.lean",
-     "Withdrawal/SurvivalStatements.lean",
-     "Withdrawal/Windows/Examples/StarredTriangle.lean"
-    ]
-   }
-  },
-  "digests_shared_by_several_declarations": {
-   "after": 124,
-   "before": 1215
-  },
-  "files": {
-   "after": 743,
-   "before": 831,
-   "removed_that_held_declarations": [
-    "A009/Characterize.lean",
-    "A009/FreeAccess.lean",
-    "A009/FreeAccess__ws_formal_a009_parity.lean",
-    "A009/Obstruct.lean",
-    "A009/Settle.lean",
-    "A009/Settle__ws_critic_a009_settle.lean",
-    "B1B91/Gate.lean",
-    "B1B91/PointDetermination.lean",
-    "COMMISSIONS/B3-A03/recovery/Recovery.lean",
-    "COMMISSIONS/B3-A10/histories/Transfer.lean",
-    "COMMISSIONS/B3-A10/histories/TransferAccounts.lean",
-    "COMMISSIONS/CE-02/preserved/a02-recovery/RESEARCH/A02Recovery/WithdrawalDepth.lean",
-    "History/Research/B1B90/CriticProbe.lean",
-    "History/W/scratch/Closeout265.lean",
-    "RECOVERIES/RR-14/PointQuestion.lean",
-    "RECOVERIES/RelevancePilot/Realize.lean",
-    "Research/A007/Joint__alt_lab_a007_joint.lean",
-    "Research/A009Copy/Settle.lean",
-    "Research/A010/Courses__ws_a010_rec2.lean",
-    "Research/A010/CriticSmall.lean",
-    "Research/B012/UpperSetCertificates.lean",
-    "Research/B059/Redundant.lean",
-    "Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
-    "Research/B1B90/ExplainCopy.lean",
-    "Research/Critic/CorrClosure.lean",
-    "Research/Critic/LocalHull.lean",
-    "Research/Critic/RegionRoute.lean",
-    "Research/Critic1.lean",
-    "Research/InvestigatorCopy.lean",
-    "Research/Organized/A08Excerpts.lean",
-    "Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
-    "Research/ProductHullTest.lean",
-    "Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean"
-   ],
-   "set_apart_outside_the_tree": [
-    "Tooling/Deps.lean",
-    "Tooling/ReceiptDemo.lean",
-    "Tooling/Sweep.lean"
-   ]
-  },
-  "ledgers": {
-   "alt": {
-    "blocked": 1,
-    "justified-difference": 2,
-    "merged": 16
-   },
-   "c1": {
-    "justified-difference": 14,
-    "merged": 11
-   },
-   "c2": {
-    "justified-difference": 3,
-    "merged": 39,
-    "untouched": 1
-   },
-   "c3": {
-    "blocked": 2,
-    "justified-difference": 53,
-    "merged": 49,
-    "untouched": 4
-   },
-   "ce40-unfolded": {
-    "justified-difference": 21,
-    "merged": 8,
-    "untouched": 2
-   },
-   "foundation": {
-    "justified-difference": 85,
-    "merged": 87
-   },
-   "lead": {
-    "justified-difference": 6,
-    "merged": 4,
-    "untouched": 2
-   },
-   "lexicographer-1": {
-    "merged": 3
-   },
-   "m1": {
-    "blocked": 43,
-    "justified-difference": 21,
-    "merged": 78
-   },
-   "m2": {
-    "blocked": 3,
-    "justified-difference": 20,
-    "merged": 59,
-    "untouched": 1
-   },
-   "m2-engine-1": {
-    "declarations_deleted": 37,
-    "families_merged": 19,
-    "files_removed": 0
-   },
-   "m3": {
-    "blocked": 6,
-    "justified-difference": 30,
-    "merged": 57,
-    "untouched": 2
-   },
-   "m4": {
-    "blocked": 10,
-    "justified-difference": 15,
-    "merged": 99
-   },
-   "m4-engine-1": {
-    "declarations_deleted": 0,
-    "families_merged": 0,
-    "files_removed": 0
-   },
-   "m5": {
-    "blocked": 10,
-    "justified-difference": 15,
-    "merged": 88
-   },
-   "m6": {
-    "blocked": 2,
-    "justified-difference": 12,
-    "merged": 90
-   },
-   "maintained": {
-    "justified-difference": 2,
-    "merged": 10,
-    "untouched": 1
-   },
-   "p2-foundation": {
-    "justified-difference": 65,
-    "merged": 33,
-    "untouched": 8
-   },
-   "p2-lead": {
-    "declarations_deleted": 2,
-    "families_merged": 2,
-    "files_removed": 0
-   },
-   "p2-lead-hand": {
-    "justified-difference": 4,
-    "merged": 1
-   },
-   "p2-r1": {
-    "already-done": 4,
-    "justified-difference": 27,
-    "merged": 19,
-    "needs-foundation": 2,
-    "untouched": 1
-   },
-   "p2-r2": {
-    "already-done": 2,
-    "justified-difference": 20,
-    "merged": 16,
-    "needs-foundation": 2
-   },
-   "p2-r3": {
-    "already-done": 3,
-    "justified-difference": 36,
-    "merged": 18,
-    "needs-foundation": 1,
-    "untouched": 3
-   },
-   "p2-r4": {
-    "already-done": 3,
-    "justified-difference": 20,
-    "merged": 16,
-    "needs-foundation": 1,
-    "untouched": 1
-   },
-   "p2-x": {
-    "merged": 22,
-    "needs-foundation": 1,
-    "untouched": 1
-   },
-   "research-copies-1": {
-    "declarations_deleted": 466,
-    "families_merged": 406,
-    "files_removed": 6
-   },
-   "research-copies-2": {
-    "declarations_deleted": 139,
-    "families_merged": 124,
-    "files_removed": 2
-   },
-   "research-copies-3": {
-    "declarations_deleted": 64,
-    "families_merged": 64,
-    "files_removed": 0
-   },
-   "research-copies-4": {
-    "declarations_deleted": 197,
-    "families_merged": 187,
-    "files_removed": 4
-   },
-   "s2-cov-1": {
-    "declarations_deleted": 43,
-    "families_merged": 43,
-    "files_removed": 2
-   },
-   "s2-coverage": {
-    "already-done": 1,
-    "justified-difference": 11,
-    "merged": 82
-   },
-   "s2-f-syntax": {
-    "blocked": 1,
-    "merged": 3
-   },
-   "s2-f-verdict": {
-    "justified-difference": 2,
-    "merged": 6,
-    "merged (bodies); names retained by the lead's decision": 1
-   },
-   "s2-f-walks": {
-    "merged": 3
-   },
-   "s2-partials": {
-    "already-done": 3,
-    "justified-difference": 8,
-    "merged": 5,
-    "needs-foundation": 3,
-    "untouched": 2
-   }
-  },
-  "lines": {
-   "after": 158404,
-   "before": 250229
-  },
-  "names": {
-   "declared_before_and_nowhere_now": 1613,
-   "declared_in_fewer_files_now": 510,
-   "new": 1205
-  }
- },
+ "compression": {},
  "counts": {
   "declarations": 48323,
-  "deleted_names_with_survivor": 2589,
+  "deleted_names_with_survivor": 2576,
   "deleted_names_with_their_last_digest": 0,
   "families": 427,
   "families_by_class_and_standing": {
@@ -411,8 +70,6 @@
     "not examined": 1
    }
   },
-  "merges_withdrawn": 745,
-  "merges_withdrawn_both_stand": 197,
   "units": {
    "foundation:ok": 284,
    "maintained:ok": 14,
@@ -473,8 +130,8 @@
  },
  "files": {
   "REPORT.md": {
-   "bytes": 3414,
-   "sha256": "24ccdf43ed4f86a42043f9ded275be8f9af4e7a49db3f9fab5a194fc1d6fffbf"
+   "bytes": 2932,
+   "sha256": "f703ab0db309c8e31c2e8c5bf956d35f23e635ee6b1fd945571641a0c381196b"
   },
   "declarations.000.json": {
    "bytes": 1499838,
@@ -497,24 +154,20 @@
    "sha256": "d90be08af61149c01d734f0440e7fa564e62e09ffa2e5838cf2b5abe304039c6"
   },
   "families.000.json": {
-   "bytes": 1461603,
-   "sha256": "7098f6c8d704a40f3d75c28379b238eb4ede1a9cb32a039d4476e7c316803321"
+   "bytes": 1211196,
+   "sha256": "ffd6e10bedca488d94fe1d001da4b21fe39083b862f78bbc0765d2908c8a3b09"
   },
   "families.001.json": {
-   "bytes": 646622,
-   "sha256": "ec7914fd8e1cf088982f89b98edf689ed1c65523adb9fe9ecbabf494b09f3b99"
+   "bytes": 620816,
+   "sha256": "7ce18b03785fa56d5a309ce0f56fd9b403530f03faa7899dfaa5689f49f3598c"
   },
   "survivors.json": {
-   "bytes": 1235143,
-   "sha256": "81048eb45c486f25b9a72d74d0ec80066731f99d972770eb3fa9562a7187f10b"
+   "bytes": 699038,
+   "sha256": "8d8f927f386f63b4e4f80c1ebbc116ec8e9797bbc5cdbd7327398c1f7609f78d"
   },
   "units.json": {
    "bytes": 145574,
    "sha256": "8b6a44bdb5d4cbc5df747aba8161a238dc2561d2832307b0f2e4ddad30bec3fd"
-  },
-  "withdrawals.json": {
-   "bytes": 465868,
-   "sha256": "85522d0648d0ecb6758d7274624a7c4e0ff184c47dbbabb864cc88d514fe18ee"
   }
  },
  "generated_at": "2026-12-22T23:52:37Z",

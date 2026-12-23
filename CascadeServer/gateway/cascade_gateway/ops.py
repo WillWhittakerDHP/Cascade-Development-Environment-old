@@ -1,4 +1,4 @@
-"""Server operations over the gateway (handoff item 0a): deploy, e2e, health, the deploy log, reconcile and the
+"""Server operations over the gateway (handoff item 0a): deploy, e2e, health, the deploy log and the
 backup restore drill, so no
 one needs the Owner's Mac to run the server. SSH stays for break-glass and recovery.
 
@@ -75,9 +75,6 @@ def register(mcp, me, RO):
     async def op_status(op: str | None = None):
         C.require(me(), SCOPE); return await _ops("status", *([op] if op else []), timeout=60)
 
-    async def op_reconcile(snapshot: str | None = None):
-        C.require(me(), SCOPE); return await _ops("reconcile", *([snapshot] if snapshot else []), timeout=1300)
-
     async def op_backup_drill():
         p = me(); C.require(p, SCOPE); return await _ops("backup-drill", _by(p), timeout=90)
 
@@ -123,7 +120,7 @@ def register(mcp, me, RO):
 
     @mcp.tool(annotations=RO)
     async def ops_health() -> dict:
-        """Server health (ops): services, disk, memory, load, foundation builds, bank head and research memory, as
+        """Server health (ops): services, disk, memory, load, foundation builds, bank head and commission registry, as
         `cascade-admin health` reports them; any cascade unit in the failed state; and the backup and restore-drill
         units' last result, end time and journal tail (to diagnose a failed scheduled run without SSH)."""
         return await op_health()
@@ -141,7 +138,7 @@ def register(mcp, me, RO):
         at a time, never dropping the live commit, each apply.sh attempt logged under your connection's name.
         `steps`: deploy step numbers (e.g. ["60", "65"]); omit or pass null only to run every step from 20 on. An
         empty list is refused. The deploy guard refuses while another deploy or e2e runs, and refuses steps that
-        restart services (60 65 67 71 72, or all) while research jobs run or wait; when_idle=true waits for them in
+        restart services (60 65 67 77, or all) while research jobs run or wait; when_idle=true waits for them in
         the deploy's own unit (up to 2 hours, then records `deferred` and deploys nothing). Interrupting research is
         break-glass over SSH, never this tool. Runs in its own unit and returns an operation id at once. E2e follows
         by default (then_e2e=false only for a deploy you will test some other way). Follow with ops_status."""
@@ -161,12 +158,6 @@ def register(mcp, me, RO):
         `op`, the last 20 operations."""
         return await op_status(op)
 
-    @mcp.tool(annotations=RO)
-    async def ops_reconcile(snapshot: str | None = None) -> dict:
-        """Migration fidelity (ops, read-only): the earlier register at `snapshot` (default 698ba9569117) against
-        the research memory, as `cascade-admin research reconcile` reports it, with the full Markdown report."""
-        return await op_reconcile(snapshot)
-
     @mcp.tool()
     async def ops_backup_drill() -> dict:
         """The backup restore drill (ops): decrypt the newest archive of every kind and check it the way a restore
@@ -181,4 +172,4 @@ def register(mcp, me, RO):
             "ops_native_check": (lambda **k: op_native_check(**k), True),
             "ops_backup_drill": (lambda: op_backup_drill(), True), "ops_health": (lambda: op_health(), True), "ops_deploy_log": (lambda **k: op_deploy_log(**k), True),
             "ops_deploy": (lambda **k: op_deploy(**k), True), "ops_e2e": (lambda **k: op_e2e(**k), True),
-            "ops_status": (lambda **k: op_status(**k), True), "ops_reconcile": (lambda **k: op_reconcile(**k), True)}
+            "ops_status": (lambda **k: op_status(**k), True)}

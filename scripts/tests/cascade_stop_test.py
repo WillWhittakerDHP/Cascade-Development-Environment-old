@@ -4,6 +4,7 @@ No live Lab is contacted. Tests that need a Lab or Git remote use local fixtures
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -55,48 +56,34 @@ rc, o, _ = hook({"hook_event_name": "PreCompact", "session_id": "lead1", "transc
 mk = T / "home/stopped/lead1.json"
 ok(rc == 0 and mk.exists() and json.loads(mk.read_text())["commission"] == "B3-A14", "lead compaction writes its marker")
 st = json.loads(mk.read_text())
-ok("error" in st["filed"]["transcript"] and "error" in st["filed"]["commission_stop"],
-   "without the lab, what could not be filed is recorded")
+ok(set(st) == {"commission", "session_id", "agent_id", "participant_id", "trigger", "stopped_at", "failed"}
+   and list(st["failed"]) == ["commission_stop"], "without the lab, the stop that failed is recorded, and nothing else", st)
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "lead1", "transcript_path": lead_t})
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-ok("CASCADE STOP" in ctx and "NOT filed to the lab" in ctx and "Mode: PRESERVE" in ctx, "compact notice injected", ctx[:200])
-ok("handoff_post" not in ctx and "no handoff, no lead report" in ctx and "You may name the revision" in ctx and "card" not in ctx,
-   "Phase A/B notice: no handoff, no report; the lead may name the revision", ctx)
-ok("report_request_id openings-1" in ctx and ctx.index("openings-1") < ctx.index("Mode: PRESERVE")
-   and "successors never see it" in ctx, "Phase A/B notice: openings go to the archivist before the PRESERVE dispatch", ctx)
+ok("CASCADE STOP" in ctx and "NOT done in the lab (commission_stop" in ctx and "You may name its workspace" in ctx,
+   "compact notice injected; what the lab did not take is said", ctx[:300])
+GONE = re.compile(r"handoff|return_|\breturns?\b|preserv|archiv|transcript|predecessor|openings|\bcards?\b|histor", re.I)
+ok(not GONE.search(ctx), "the notice asks for no report, handoff or preservation", ctx)
 for tool, want in (("Bash", "deny"), ("Edit", "deny"), ("Agent", "deny"), ("mcp__Cascade_Lab__bank_draw", "deny"),
                    ("mcp__Cascade_Lab__lean_check", "deny"), ("mcp__Cascade_Lab__workspace_publish", "deny"),
                    ("Read", None), ("Grep", None), ("ToolSearch", None), ("TaskOutput", None), ("SendUserMessage", None),
-                   ("mcp__Cascade_Lab__handoff_post", "deny"), ("mcp__Cascade_Lab__return_file", None),
+                   ("mcp__Cascade_Lab__participant_issue", "deny"), ("mcp__Cascade_Lab__commission_amend", "deny"),
+                   ("mcp__Cascade_Lab__file_read", None),
                    ("mcp__Cascade_Lab__commission_status", None)):
     rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead1", "transcript_path": lead_t, "tool_name": tool})
     ok(decision(o) == want, f"stopped lead: {tool} {'refused' if want else 'allowed'}", o)
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead1", "transcript_path": lead_t, "tool_name": "Bash"})
 ok("CASCADE STOP" in o["hookSpecificOutput"]["permissionDecisionReason"], "the refusal names the stop condition")
 
+ok(not GONE.search(str(o)), "nor does the refusal", o)
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead1", "transcript_path": lead_t, "tool_name": "Agent",
-                 "tool_input": {"subagent_type": "cascade-archivist", "prompt": "Mode: PRESERVE"}})
-ok(o is None, "stopped Phase A lead: one preserving archivist allowed")
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead1", "transcript_path": lead_t, "tool_name": "Agent",
-                 "tool_input": {"subagent_type": "cascade-archivist", "prompt": "Mode: PRESERVE"}})
-ok(decision(o) == "deny", "but only one")
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead1", "transcript_path": lead_t, "tool_name": "Bash"})
-ok("no handoff" in o["hookSpecificOutput"]["permissionDecisionReason"]
-   and "handoff_post," not in o["hookSpecificOutput"]["permissionDecisionReason"], "the refusal names no handoff for Phase A/B")
-
-# 2b. Outside Phase A and B (engineering CE-, recovery RR-) the handoff stays.
+                 "tool_input": {"subagent_type": "cascade-critic", "prompt": "x"}})
+ok(decision(o) == "deny", "a stopped lead dispatches nobody")
 ce_t = transcript("ce.jsonl", "Commission: CE-04\n\nEngineering task.")
 hook({"hook_event_name": "PreCompact", "session_id": "ce1", "transcript_path": ce_t, "trigger": "auto"})
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "ce1", "transcript_path": ce_t})
-ok("handoff_post" in (o or {}).get("hookSpecificOutput", {}).get("additionalContext", ""), "CE commission: notice keeps the handoff")
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "ce1", "transcript_path": ce_t, "tool_name": "mcp__Cascade_Lab__handoff_post"})
-ok(o is None, "CE commission: stopped lead may still post its handoff")
-for cid, want in (("B3-A14", True), ("B3-B02", True), ("A008", True), ("B007", True), ("CE-04", False), ("RR-13", False)):
-    lt = transcript(f"ph-{cid}.jsonl", f"Commission: {cid}")
-    hook({"hook_event_name": "PreCompact", "session_id": f"ph-{cid}", "transcript_path": lt, "trigger": "auto"})
-    rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": f"ph-{cid}", "transcript_path": lt,
-                     "tool_name": "mcp__Cascade_Lab__handoff_post"})
-    ok(rc == 0 and (decision(o) == "deny") == want, f"{cid}: handoff after stop {'refused' if want else 'allowed'}", o)
+ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
+ok("CASCADE STOP" in ctx and "You may name its workspace" not in ctx and not GONE.search(ctx), "CE commission: the same stop", ctx)
 
 # 3. A specialist dispatched before the compaction keeps working (its calls carry agent_id).
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead1", "agent_id": "a1", "agent_type": "cascade-critic",
@@ -109,13 +96,13 @@ rc, o, _ = hook({"hook_event_name": "PreCompact", "session_id": "lead2", "agent_
                  "trigger": "auto"})
 smk = T / "home/stopped/lead2__a7.json"
 ok(smk.exists() and json.loads(smk.read_text())["participant_id"] == "critic-2", "specialist compaction: its own marker, its id")
-ok("commission_stop" not in json.loads(smk.read_text())["filed"], "a specialist's compaction does not stop the commission")
+ok("commission_stop" not in json.loads(smk.read_text())["failed"], "a specialist's compaction does not stop the commission")
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead2", "agent_id": "a7", "agent_type": "cascade-critic",
                  "transcript_path": str(T / "lead2.jsonl"), "tool_name": "mcp__Cascade_Lab__bank_draw"})
 ok(decision(o) == "deny", "compacted specialist: work refused")
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead2", "agent_id": "a7",
-                 "transcript_path": str(T / "lead2.jsonl"), "tool_name": "mcp__Cascade_Lab__return_file"})
-ok(o is None, "compacted specialist: may file its return")
+                 "transcript_path": str(T / "lead2.jsonl"), "tool_name": "SendUserMessage"})
+ok(o is None, "compacted specialist: may still say how far it came")
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead2", "transcript_path": str(T / "lead2.jsonl"), "tool_name": "Bash"})
 ok(o is None, "its lead is not stopped by the specialist's compaction")
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "lead2", "agent_id": "a8",
@@ -149,8 +136,7 @@ ok(o is None, "only once per session")
 for cid, skill in (("A008", "phase-a-investigator"), ("B007", "phase-b-synthesizer")):
     rc, o, err = hook({"hook_event_name": "UserPromptSubmit", "session_id": f"fp-{cid}", "prompt": f"Commission: {cid}\n\nGo."})
     ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-    ok(rc == 0 and skill in ctx and f"Phase {cid[0]}" in ctx and "in the corpus" in ctx and "handoff" in ctx
-       and "read it with commission_status" not in ctx, f"first prompt {cid}: phase skill and the corpus (no crash)", (rc, err[-300:], ctx))
+    ok(rc == 0 and skill in ctx and f"Phase {cid[0]}" in ctx and "in the corpus" in ctx and not GONE.search(ctx), f"first prompt {cid}: phase skill and the corpus (no crash)", (rc, err[-300:], ctx))
     ok("landscape" in ctx and "card" not in ctx, f"first prompt {cid}: starts from the landscape, not from cards", ctx)
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp-ce", "prompt": "Commission: CE-04\n\nGo."})
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
@@ -158,7 +144,7 @@ ok("skill" not in ctx and "engineering" in ctx, "CE commission: no phase skill n
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp2", "prompt": "Fix the deploy script."})
 ok(o is None, "a prompt without a commission line: nothing")
 # 8. Phase C (CE-23): live C001 and trials CT-01, from the environment and from the first message; lead and specialist
-# stops; the archivist is allowed for preservation; a fresh session recovers; A, B and CE unchanged (above).
+# stops; a fresh session goes on; A, B and CE unchanged (above).
 for cid, canon in (("C001", "C001"), ("CT-01", "CT-01"), ("CT07", "CT-07")):
     rc, o, err = hook({"hook_event_name": "UserPromptSubmit", "session_id": f"fp-{cid}", "prompt": f"Commission: {cid}\n\nGo."})
     ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
@@ -175,16 +161,11 @@ mk = T / "home/stopped/clead.json"
 ok(mk.exists() and json.loads(mk.read_text())["commission"] == "CT-03", "C lead compaction writes its marker")
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "clead", "transcript_path": c_lead})
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-ok("STOPPED" in ctx and "openings-1" in ctx and "never enacts" in ctx and "handoff_post" not in ctx,
-   "C stop notice: no handoff, PRESERVE never enacts", ctx)
-ok("already in the commission's workspace" in ctx and "longer write" in ctx and "card" not in ctx,
-   "C stop notice: the revision is in the workspace and can be read, not written", ctx)
+ok("STOPPED" in ctx and "You may name its workspace" in ctx and not GONE.search(ctx), "C stop notice: the same stop", ctx)
 for tool, ti, want in (("Bash", {}, "deny"), ("mcp__Cascade_Lab__file_edit", {}, "deny"),
-                       ("mcp__Cascade_Lab__handoff_post", {}, "deny"), ("mcp__Cascade_Lab__return_file", {}, None),
-                       ("mcp__Cascade_Lab__participant_issue", {"role": "archivist"}, None),
+                       ("mcp__Cascade_Lab__file_list", {}, None),
                        ("mcp__Cascade_Lab__participant_issue", {"role": "formalizer"}, "deny"),
-                       ("Agent", {"subagent_type": "cascade-archivist"}, None),
-                       ("Agent", {"subagent_type": "cascade-archivist"}, "deny")):
+                       ("Agent", {"subagent_type": "cascade-critic"}, "deny")):
     rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "clead", "transcript_path": c_lead,
                      "tool_name": tool, "tool_input": ti})
     ok(decision(o) == want, f"stopped C lead: {tool} {ti or ''} -> {want or 'allowed'}", o)
@@ -196,26 +177,27 @@ rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "clead", "agent_
                  "transcript_path": c_lead, "tool_name": "mcp__Cascade_Lab__lean_check"})
 ok(decision(o) == "deny", "stopped C specialist: refused work", o)
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "clead", "agent_id": "f1", "agent_transcript_path": c_spec,
-                 "transcript_path": c_lead, "tool_name": "Agent", "tool_input": {"subagent_type": "cascade-archivist"}})
-ok(decision(o) == "deny", "stopped C specialist: may not dispatch the archivist", o)
+                 "transcript_path": c_lead, "tool_name": "Agent", "tool_input": {"subagent_type": "cascade-critic"}})
+ok(decision(o) == "deny", "stopped C specialist: dispatches nobody", o)
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "clead-fresh", "transcript_path": c_lead, "tool_name": "Bash"})
 ok(o is None, "a fresh C session is not stopped")
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "fp-c-text", "prompt": "Compare C001-style numbering with A001."})
 ok(o is None, "C001 in prose without a commission line: nothing")
-# 9. In a Phase C session, commission-scoped Cascade Lab calls must name a Phase C commission (CE-23).
+# 9. In a Phase C session, commission-scoped Cascade Lab calls must name the session's own commission (CE-23).
 g_lead = transcript("g-lead.jsonl", "Commission: CT-05\n\nReconstruct.")
 for tool, ti, want in (("mcp__Cascade_Lab__sweep_candidates", {"state": "new"}, "deny"),
                        ("mcp__Cascade_Lab__sweep_candidates", {"state": "new", "commission": "CT-05"}, None),
                        ("mcp__Cascade_Lab__sweep_mark", {"commission": "A001"}, "deny"),
-                       ("mcp__Cascade_Lab__research_on", {"concept": "x"}, "deny"),
-                       ("mcp__Cascade_Lab__research_on", {"concept": "x", "commission": "CT-05"}, None),
+                       ("mcp__Cascade_Lab__development", {"name": "x"}, "deny"),
+                       ("mcp__Cascade_Lab__development", {"name": "x", "commission": "CT-05"}, None),
                        ("mcp__Cascade_Lab__landscape", {}, "deny"),
                        ("mcp__Cascade_Lab__search_theorems", {"query": "x"}, "deny"),
                        ("mcp__Cascade_Lab__inspect_definition", {"name": "X", "commission": "CT-05"}, None),
                        ("mcp__Cascade_Lab__commission_status", {"commission": "CT-05"}, None),
                        ("mcp__Cascade_Lab__commission_status", {"commission": "CT-04"}, "deny"),
-                       ("mcp__Cascade_Lab__research_record", {"commission": "C001"}, "deny"),
-                       ("mcp__Cascade_Lab__research_schema", {}, None),
+                       ("mcp__Cascade_Lab__question_answer", {"commission": "C001"}, "deny"),
+                       ("mcp__Cascade_Lab__file_edit", {"commission": "CT-04"}, "deny"),
+                       ("mcp__Cascade_Lab__participant_issue", {"commission": "CT-05", "role": "critic"}, None),
                        ("mcp__Cascade_Lab__lean_check", {"workspace": "w"}, None),
                        ("mcp__Cascade_Lab__bank_status", {}, None),
                        ("mcp__Cascade_Lab__bank_open", {"case": "x"}, "deny"),
@@ -228,116 +210,32 @@ for tool, ti, want in (("mcp__Cascade_Lab__sweep_candidates", {"state": "new"}, 
     ok(decision(o) == want, f"C session guard: {tool.split('__')[-1]} {ti} -> {want or 'allowed'}", o)
 g_spec = transcript("g-spec.jsonl", "You are cascade-critic. Commission: CT-05. participant_id: critic-1.")
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "glead", "agent_id": "c1", "agent_transcript_path": g_spec,
-                 "transcript_path": g_lead, "tool_name": "mcp__Cascade_Lab__research_get", "tool_input": {"id": "k"}})
+                 "transcript_path": g_lead, "tool_name": "mcp__Cascade_Lab__inspect_definition", "tool_input": {"name": "k"}})
 ok(decision(o) == "deny", "C specialist guard: an unattributed read is refused", o)
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "alead", "transcript_path": lead_t,
                  "tool_name": "mcp__Cascade_Lab__sweep_candidates", "tool_input": {}})
 ok(o is None, "a Phase A session is not guarded", o)
-# 10. Only this reconstruction: the session's own commission and the ones it continues (CE-23 follow-up). A successor
-# may name its predecessor; it may not attribute work to an unrelated reconstruction, nor to a later one.
-chains = Path(ENV["CASCADE_HOME"]) / "c-chains"
-chains.mkdir(parents=True, exist_ok=True)
-(chains / "CT-07.json").write_text(json.dumps({"chain": ["CT-07", "CT-06"]}))
-s_lead = transcript("s-lead.jsonl", "Commission: CT-07\n\nContinue the reconstruction.")
-for ti, want, what in (({"commission": "CT-07", "participant_id": "lead"}, None, "its own commission"),
-                       ({"commission": "CT-06", "return_ids": ["001-x"]}, None, "its predecessor"),
-                       ({"commission": "CT-05"}, "deny", "an unrelated reconstruction"),
-                       ({"commission": "CT-08"}, "deny", "a later reconstruction"),
-                       ({"commission": "CE-23"}, "deny", "an engineering commission")):
-    rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "slead", "transcript_path": s_lead,
-                     "tool_name": "mcp__Cascade_Lab__return_mark", "tool_input": ti})
-    ok(decision(o) == want, f"successor guard: {what} -> {want or 'allowed'}", o)
-# Predecessor access is not attribution: the successor reads CT-06's material and acknowledges its returns, but files
-# nothing new under CT-06; it works on CT-06's inherited probe under its own commission.
-for tool, ti, want, what in (
-        ("commission_status", {"commission": "CT-06"}, None, "reads the predecessor's returns"),
-        ("research_get", {"id": "a29kdqd5", "commission": "CT-06"}, None, "reads a predecessor card"),
-        ("research_log", {"commission": "CT-06"}, None, "reads the predecessor's write log"),
-        ("return_mark", {"commission": "CT-06", "by_commission": "CT-07", "return_ids": ["004-x"], "taken_up": True},
-         None, "acknowledges a predecessor return"),
-        ("research_record", {"commission": "CT-06", "participant_id": "lead"}, "deny", "new research under the predecessor"),
-        ("research_revise", {"commission": "CT-06", "id": "a29kdqd5"}, "deny", "a revision under the predecessor"),
-        ("research_relate", {"commission": "CT-06"}, "deny", "a relation under the predecessor"),
-        ("return_file", {"commission": "CT-06", "participant_id": "lead"}, "deny", "a return under the predecessor"),
-        ("participant_issue", {"commission": "CT-06", "role": "critic"}, "deny", "a participant under the predecessor"),
-        ("file_edit", {"commission": "CT-06", "workspace": "ct06-probe"}, "deny", "a probe edit under the predecessor"),
-        ("sweep_mark", {"commission": "CT-06"}, "deny", "a sweep mark under the predecessor"),
-        ("bank_open", {"commission": "CT-06"}, "deny", "a bank opening under the predecessor"),
-        ("file_edit", {"commission": "CT-07", "workspace": "ct06-probe", "participant_id": "lead"}, None,
-         "edits the inherited probe under its own commission"),
-        ("research_record", {"commission": "CT-07", "participant_id": "lead"}, None, "new research under its own")):
-    rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "slead", "transcript_path": s_lead,
-                     "tool_name": f"mcp__Cascade_Lab__{tool}", "tool_input": ti})
-    ok(decision(o) == want, f"successor: {what} -> {want or 'allowed'}", o)
-    if want:
-        ok("CT-07" in str(o) and ("predecessor" in str(o) or "not this reconstruction" in str(o)),
-           f"successor: refusal of {tool} names the session's own commission", o)
-# return_mark is attributed to by_commission: only this session's own commission may take returns up.
-for ti, want, what in (({"commission": "CT-06", "by_commission": "CT-05", "taken_up": True}, "deny", "predecessor's, by an unrelated one"),
-                       ({"commission": "CT-07", "by_commission": "CT-05"}, "deny", "own, by an unrelated one"),
-                       ({"commission": "CT-06", "by_commission": "CT-06", "taken_up": True}, "deny", "predecessor's, by itself"),
-                       ({"commission": "CT-06", "by_commission": "CT-07", "taken_up": True}, None, "predecessor's, by this one")):
-    rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "slead", "transcript_path": s_lead,
-                     "tool_name": "mcp__Cascade_Lab__return_mark", "tool_input": ti})
-    ok(decision(o) == want, f"return_mark: {what} -> {want or 'allowed'}", o)
-s_spec = transcript("s-spec.jsonl", "Mode: JUDGE. Commission: CT-07. participant_id: critic-1.")
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "slead", "agent_id": "c7", "agent_transcript_path": s_spec,
-                 "transcript_path": s_lead, "tool_name": "mcp__Cascade_Lab__return_file",
-                 "tool_input": {"commission": "CT-06", "participant_id": "critic-1"}})
-ok(decision(o) == "deny", "successor specialist: may not file its return under the predecessor", o)
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "slead", "agent_id": "c7", "agent_transcript_path": s_spec,
-                 "transcript_path": s_lead, "tool_name": "mcp__Cascade_Lab__research_record",
-                 "tool_input": {"commission": "CT-05", "participant_id": "critic-1"}})
-ok(decision(o) == "deny" and "CT-05" in str(o), "successor specialist: cross-reconstruction attribution refused", o)
-# Fails closed: no cached chain and no lab -> only the session's own commission.
-u_lead = transcript("u-lead.jsonl", "Commission: CT-09\n\nContinue.")
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "ulead", "transcript_path": u_lead,
-                 "tool_name": "mcp__Cascade_Lab__commission_status", "tool_input": {"commission": "CT-08"}})
-ok(decision(o) == "deny" and not (chains / "CT-09.json").exists(), "no lab, no cache: predecessor refused, nothing cached", o)
-# The chain is walked through the lab's REST commission_status and cached.
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
-CONT = {"CT-12": "CT-11", "CT-11": "CT-10", "CT-10": None}
-
-
-class Lab(BaseHTTPRequestHandler):
-    def do_POST(self):
-        b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        c = b.get("commission")
-        body = json.dumps({"ok": True, "result": {"commission": {"id": c, "continues": CONT.get(c)}}}).encode()
-        self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
-        self.wfile.write(body)
-
-    def log_message(self, *a):
-        pass
-
-
-srv = HTTPServer(("127.0.0.1", 0), Lab)
-threading.Thread(target=srv.serve_forever, daemon=True).start()
-LENV = dict(ENV, CASCADE_LAB_URL=f"http://127.0.0.1:{srv.server_port}", CASCADE_LAB_TOKEN="test")
-w_lead = transcript("w-lead.jsonl", "Commission: CT-12\n\nContinue.")
-for named, want in (("CT-10", None), ("CT-11", None), ("CT-13", "deny")):
-    rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "wlead", "transcript_path": w_lead,
-                     "tool_name": "mcp__Cascade_Lab__commission_status", "tool_input": {"commission": named}}, env=LENV)
-    ok(decision(o) == want, f"chain walked through the lab: {named} -> {want or 'allowed'}", o)
-cached = json.loads((chains / "CT-12.json").read_text()).get("chain")
-ok(cached == ["CT-12", "CT-11", "CT-10"], "the walked chain is cached", cached)
-srv.shutdown()
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
 
 # A session is told what waits for a specialist, at its start and after a publish, once (CE-39.11).
 QA, QB = "Q-" + "a" * 16, "Q-" + "b" * 16
-WAITING = [QA]
+WAITING, STATE = [QA], ["open"]
 
 
-class Asking(Lab):
+class Asking(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        r = {"commission": {"id": b.get("commission"), "state": "open", "participants": []}}
+        r = {"commission": {"id": b.get("commission"), "state": STATE[0]}, "brief": "B"}
+        if STATE[0] != "open":
+            r = {"commission": r["commission"]}
         if self.path.endswith("/session_brief"):
             r = {"questions": {"unsettled": len(WAITING), "awaiting_a_specialist": 1, "questions": [f"{k} · critic · Is it kept?" for k in WAITING]},
                  "packet": {"key": WAITING[-1], "asks": "critic", "dispatch": {"issue": {}}, "evidence": {"why": "EVIDENCE"}},
-                 "predecessor_open": "CE-70", "quiet": {"count": 14, "commissions": ["CE-60"]}} if WAITING else {}
+                 "quiet": {"count": 14, "commissions": ["CE-60"]}} if WAITING else {}
         self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
         self.wfile.write(json.dumps({"ok": True, "result": r}).encode())
 
@@ -348,7 +246,7 @@ AENV = dict(ENV, CASCADE_LAB_URL=f"http://127.0.0.1:{asking.server_port}", CASCA
 ce_t = transcript("ce-ask.jsonl", "Commission: CE-71\n\nRepair.")
 said = lambda o: (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")  # noqa: E731
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "ask1", "transcript_path": ce_t, "prompt": "Commission: CE-71"}, env=AENV)
-ok(all(x in said(o) for x in (QA, "cascade-critic", "EVIDENCE", "CE-70", "CE-60 and 13 earlier")), "the start names the question, its specialist, its packet and unfinished work", said(o))
+ok(all(x in said(o) for x in (QA, "cascade-critic", "EVIDENCE", "participant_issue", "CE-60 and 13 earlier")), "the start names the question, its specialist, its packet and open engineering commissions", said(o))
 pub = {"hook_event_name": "PostToolUse", "session_id": "ask1", "transcript_path": ce_t, "tool_name": "mcp__Cascade_Lab__workspace_publish", "tool_input": {}}
 ok(hook(pub, env=AENV)[1] is None, "after a publish, what was already said is not repeated")
 WAITING.append(QB)
@@ -357,31 +255,11 @@ ok(hook(dict(pub, session_id="ask2", agent_id="x"), env=AENV)[1] is None, "a spe
 WAITING.clear()
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "session_id": "ask3", "transcript_path": ce_t}, env=AENV)
 ok("State: open" in said(o) and "unsettled" not in said(o), "nothing waiting, nothing said", said(o))
+STATE[0] = "stopped"
+rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "startup", "session_id": "ask5", "transcript_path": ce_t}, env=AENV)
+ok("State: stopped" in said(o) and "reopen" in said(o) and not GONE.search(said(o)), "a stopped commission: its state, and how to take it up again", said(o))
 asking.shutdown()
 ok(hook(dict(pub, session_id="ask4"), env=ENV)[1] is None, "no lab: a publish is not disturbed")
-# A slow lab: the walk gives up inside the hook's 10 s limit and fails closed (a timed-out hook would let the call through).
-import time as _t
-
-
-class SlowLab(Lab):
-    def do_POST(self):
-        _t.sleep(4)
-        super().do_POST()
-
-
-slow = HTTPServer(("127.0.0.1", 0), SlowLab)
-threading.Thread(target=slow.serve_forever, daemon=True).start()
-SENV = dict(ENV, CASCADE_LAB_URL=f"http://127.0.0.1:{slow.server_port}", CASCADE_LAB_TOKEN="test")
-CONT.update({"CT-15": "CT-14", "CT-14": "CT-13", "CT-13": None})
-x_lead = transcript("x-lead.jsonl", "Commission: CT-15\n\nContinue.")
-t0 = _t.monotonic()
-rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "xlead", "transcript_path": x_lead,
-                 "tool_name": "mcp__Cascade_Lab__commission_status", "tool_input": {"commission": "CT-13"}}, env=SENV)
-took = _t.monotonic() - t0
-ok(decision(o) == "deny" and took < 9 and not (chains / "CT-15.json").exists(),
-   f"slow lab: walk gives up in {took:.1f}s (< 9), refuses, caches nothing", o)
-slow.shutdown()
-
 # 9. An engineering lead's unfinished work is saved at the stop (CE-29) and recovered from a fresh clone.
 GENV = dict(ENV, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@x", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@x",
             GIT_CONFIG_GLOBAL=str(T / "gitconfig"), GIT_CONFIG_NOSYSTEM="1")
@@ -432,7 +310,7 @@ ok(msg.startswith("WIP-SAVE CE-99") and "Cascade-WIP: CE-99" in msg and f"Cascad
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "elead1", "transcript_path": e_t},
                 env=WENV)
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-ok("saved for a successor" in ctx and "claude/eng-x" in ctx and "NOT SAVED" not in ctx, "the stop notice names the save", ctx[-300:])
+ok("was saved, unreviewed" in ctx and "claude/eng-x" in ctx and "NOT SAVED" not in ctx, "the stop notice names the save", ctx[-300:])
 # A successor, in a fresh clone, recovers the exact state on the original base.
 fresh = T / "fresh"
 sh("git", "clone", "-q", str(remote), str(fresh))
@@ -535,7 +413,7 @@ ok((agents(), sh("git", "status", "--porcelain", cwd=lead), sh("git", "rev-parse
    "worktrees: their files, HEAD and index are byte-for-byte untouched, and so is the lead's checkout")
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "wlead1", "transcript_path": e_t}, env=LENV2)
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-ok("saved for a successor" in ctx and ".claude/worktrees/agent-a1/" in ctx and "NOT SAVED" not in ctx,
+ok("was saved, unreviewed" in ctx and ".claude/worktrees/agent-a1/" in ctx and "NOT SAVED" not in ctx,
    "worktrees: the stop notice says the save succeeded and names what was left alone", ctx[-400:])
 good, errs = clones_cleanly(remote2, "claude/eng-y", T / "fresh2")
 ok(good and (T / "fresh2/tracked.py").read_text() == "v = 2\n" and (T / "fresh2/notes/new.md").exists()
@@ -589,7 +467,7 @@ ok(agents() == before and "worktree-agent-a1" not in heads() and not [h for h in
    "cwd in an agent's worktree: it is untouched and its branch is not pushed", heads())
 rc, o, _ = hook({"hook_event_name": "SessionStart", "source": "compact", "session_id": "wlead3", "transcript_path": e_t}, env=LENV2)
 ctx = (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")
-ok("saved for a successor" in ctx and "NOT SAVED" not in ctx and "agent-a1" in ctx and "left alone" in ctx,
+ok("was saved, unreviewed" in ctx and "NOT SAVED" not in ctx and "agent-a1" in ctx and "left alone" in ctx,
    "cwd in an agent's worktree: the stop notice reports a good save and the worktree left alone", ctx[-400:])
 rc, o, _ = hook({"hook_event_name": "PreToolUse", "session_id": "wlead3", "transcript_path": e_t, "tool_name": "Bash",
                  "tool_input": {"command": retry}}, env=LENV2)
@@ -644,16 +522,18 @@ ok(w.get("state") == "pushed" and sorted(w.get("files", [])) == ["M\tf.txt", "M\
    "a submodule the parent already tracks: its new commit is saved as before", (w, links(w.get("commit", "HEAD"), lead3)))
 
 # 12. A specialist's compaction only verifies its own live, deliberately pushed checkpoint.
-class CheckpointLab(Lab):
-    receipts = []
+class CheckpointLab(BaseHTTPRequestHandler):
+    calls = []
 
     def do_POST(self):
-        b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        self.receipts.append((self.path, b))
+        self.calls.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.end_headers()
-        self.wfile.write(b'{"ok": true, "result": {"return_id": "test-return"}}')
+        self.wfile.write(b'{"ok": true, "result": {}}')
+
+    def log_message(self, *a):
+        pass
 
 
 srv = HTTPServer(("127.0.0.1", 0), CheckpointLab)
@@ -666,13 +546,17 @@ sh("git", "push", "-qu", "origin", "HEAD:refs/heads/checkpoints/engineer-1", cwd
 spec_head = sh("git", "rev-parse", "HEAD", cwd=a1).strip()
 before = agents(), heads()
 hook(spec, env=spec_env)
-receipts = [r for op, r in CheckpointLab.receipts if op.endswith("/return_file")]
-ok(len(receipts) == 1 and receipts[0]["participant_id"] == "engineer-1" and receipts[0]["compacted"]
-   and "Verified origin branch `checkpoints/engineer-1`" in receipts[0]["text"]
-   and spec_head in receipts[0]["text"] and "2 uncommitted" in receipts[0]["text"],
-   "specialist: the correct worktree's verified SHA is returned under its issued participant ID", receipts)
-ok((agents(), heads()) == before and "scratch.txt" not in receipts[0]["text"],
-   "specialist: no checkout or remote mutations, and no dirty filenames are filed")
+mark = json.loads((T / "home/stopped/spec-verified__a1.json").read_text())
+ok(mark["participant_id"] == "engineer-1" and "Verified origin branch `checkpoints/engineer-1`" in mark["checkpoint"]
+   and spec_head in mark["checkpoint"] and "2 uncommitted" in mark["checkpoint"],
+   "specialist: the correct worktree's verified SHA is kept in its stop marker", mark)
+ok((agents(), heads()) == before and "scratch.txt" not in mark["checkpoint"] and not CheckpointLab.calls,
+   "specialist: no checkout or remote mutations, no dirty filenames, and nothing sent to the lab", CheckpointLab.calls)
+rc, o, _ = hook(dict(spec, hook_event_name="SessionStart", source="compact"), env=spec_env)
+ok(spec_head in said(o) and "Tell your lead" in said(o) and not GONE.search(said(o)), "specialist: told its checkpoint, for its last message", said(o))
+hook({"hook_event_name": "PreCompact", "session_id": "stop-sends", "transcript_path": lead_t, "trigger": "auto"}, env=spec_env)
+ok(CheckpointLab.calls == [("/api/commission_stop", {"commission": "B3-A14"})] or
+   [b for _p, b in CheckpointLab.calls] == [{"commission": "B3-A14"}], "a lead's compaction sends the lab one call: stop, with no text", CheckpointLab.calls)
 fresh_spec = T / "fresh-spec"
 ok(clones_cleanly(remote2, "checkpoints/engineer-1", fresh_spec)[0]
    and sh("git", "rev-parse", "HEAD", cwd=fresh_spec).strip() == spec_head,

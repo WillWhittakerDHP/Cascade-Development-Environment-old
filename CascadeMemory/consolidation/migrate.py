@@ -29,7 +29,7 @@ What is executed here and what is not.  Executed: members whose last name compon
 (copies and versions), when the construction is not a coincidence of small shapes: size at least MIN_SIZE, or the
 two files share at least MIN_SHARED such families.  Left to judgment and listed in the plan: members under another
 name (a rename is a decision), duplicates inside one file, private-only families, small coincidences, and
-members in a pinned historical copy (Inherited/, bridges/); a maintained subject's own file survives.
+members in a pinned copy; a maintained file outside the tree survives.
 
 Safety.  After the edits every file that compiled before must compile; a file that does not is given the aliases
 its errors ask for, and if it still fails the merges that touched it are taken back (to a fixpoint).  Then the
@@ -368,7 +368,7 @@ class Plan:
         for dig, idxs in sorted(self.groups.items()):
             if any(self.tier(i) == "maintained" for i in idxs):
                 # a maintained subject's own file (Corpus/) is where its mathematics lives, so it survives and
-                # research files import it; a pinned copy of a research source (Inherited/, bridges/) is a
+                # research files import it; a pinned copy of a research source is a
                 # historical source, and no caller is moved onto it
                 pinned = [i for i in idxs if self.tier(i) == "maintained" and not self.corpus(i)]
                 if pinned and any(self.tier(i) == "research" for i in idxs):

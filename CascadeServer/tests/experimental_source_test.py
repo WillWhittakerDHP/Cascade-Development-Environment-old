@@ -9,6 +9,8 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / "gateway"))
 from cascade_gateway import inspect as I, core as C
 
+C.ENGINEERING.set(True)      # which files of a commit there are; what an investigator reads of one is present_gate_test's
+
 with tempfile.TemporaryDirectory(prefix="exp-source-") as tmp:
     root = Path(tmp)
     C.MIRROR = root / ".git"
@@ -74,23 +76,32 @@ with tempfile.TemporaryDirectory(prefix="exp-source-") as tmp:
         pass
     else:
         raise AssertionError("protected Python was readable")
-    # An earlier-register record, named (as migrated cards' origins name it) by an abbreviated commit.
-    reg = root / "RESEARCH/records/R-1.md"
+    # Prose of a revision is not served; its Lean is, also by an abbreviated commit.
+    note = root / "RESEARCH/records/R-1.md"
+    note.parent.mkdir(parents=True)
+    note.write_text("# PLANTED-REGISTER-MARKER\n")
+    reg = root / "Research/R1/R.lean"
     reg.parent.mkdir(parents=True)
-    reg.write_text("---\nstatus: partially-resolved\n---\n# R-1\n")
+    reg.write_text("-- first\n")
     git("add", "."); git("commit", "-qm", "register")
     full = git("rev-parse", "HEAD")
     reg.write_text("-- later\n"); git("add", "."); git("commit", "-qm", "register later")
-    got = I.source_read("RESEARCH/records/R-1.md", source="exp:" + full[:12])
-    assert "partially-resolved" in got["text"] and full in got["url"], got
+    got = I.source_read("Research/R1/R.lean", source="exp:" + full[:12])
+    assert "first" in got["text"] and full in got["url"], got
+    try:
+        I.source_read("RESEARCH/records/R-1.md", source="exp:" + full)
+    except C.GatewayError:
+        pass
+    else:
+        raise AssertionError("a register record was served")
     for bad in ("exp:" + full[:6], "exp:HEAD~1", "exp:" + "f" * 12):
         try:
-            I.source_read("RESEARCH/records/R-1.md", source=bad)
+            I.source_read("Research/R1/R.lean", source=bad)
         except (C.GatewayError, C.NotFound):
             pass
         else:
             raise AssertionError(bad)
-    print("PASS: exact historical revision, declaration candidates, line windows, digest, missing revision, protected inputs, symlinks, traversal and mutable refs; register records by abbreviated commit")
+    print("PASS: exact historical revision, declaration candidates, line windows, digest, missing revision, protected inputs, symlinks, traversal and mutable refs; abbreviated commit; no prose")
 
 
     # Resolve a local import against the pinned tree, with a newer version in the worktree.

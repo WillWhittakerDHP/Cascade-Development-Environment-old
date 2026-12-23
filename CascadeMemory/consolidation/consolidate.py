@@ -86,7 +86,7 @@ RESULT_SCHEMA = "CASCADE-CONSOLIDATION-RESULT-1"
 CHECKPOINT_SCHEMA = "CASCADE-CONSOLIDATION-CHECKPOINT-1"
 TOOLS = ("consolidate.py", "tree.py", "finder.py", "Dump.lean", "families.py", "equivalences.py", "migrate.py",
          "account.py", "index.py")
-SIDE_INPUTS = ("population.json", "population.workspaces.json", "alternates.json")   # what the index is cut by
+SIDE_INPUTS = ("withheld.json",)   # what the index is cut by
 FAMILY_TOOLS = ("finder.py", "Dump.lean", "families.py", "equivalences.py")
 REPORT_FILES = ("ACCOUNT.md", "account.json", "account.names.json")      # written by `account.py report`
 RESIDUAL_FILES = ("RESIDUALS.md", "mapping.json", "residuals.json")       # written by `account.py residuals`
@@ -163,7 +163,6 @@ STAGES = {"build": "building the affected files (tree.py build)",
           "verify": "comparing the surviving declarations (migrate.py verify)",
           "refresh-build": "building the whole tree (tree.py build)",
           "refresh-dump": "reading the whole tree (finder.py dump)",
-          "refresh-coverage": "the coverage report (finder.py coverage)",
           "refresh-residuals": "the standing of the families (account.py residuals)",
           "refresh-account": "the before/after account (account.py report)",
           "refresh-index": "writing the index (index.py build)",
@@ -956,7 +955,7 @@ def family_rows(core, whole, units, judgment):
         if not whole and not files & core:
             continue
         s = standing.get(f["id"], {})
-        status, why = s.get("status") or "not classified", s.get("why")
+        status, why = s.get("status") or "not classified", "; ".join(sorted(left.get(f.get("digest"), ()))) or None
         lead = f.get("rank") == "lead"
         if f.get("digest") in supported:
             where = "supported"
@@ -2042,10 +2041,6 @@ def refresh(a, identity, T, state, sv, whole, git, complete, git_problem=None):
         if families_state() != "fresh":
             regroup()
         sv = survey(Tree(), set(T.g), True, a, identity, build=False)
-    if (HERE / "population.json").is_file():
-        must("finder.py", ["coverage"], "refresh-coverage", "the coverage report")
-    else:
-        lines.append("  coverage report: not made (no population.json beside the tools)")
     # Only what this refresh makes is the account of this tree on this build.  The scratch directory is shared by
     # every build of the workspace, so a file an earlier run left there is neither copied nor given to the index.
     must("account.py", ["residuals"], "refresh-residuals", "the standing of the families")

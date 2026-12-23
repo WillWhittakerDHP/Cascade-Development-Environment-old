@@ -40,8 +40,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 
 CANDIDATE_ENV = "CASCADE_CONSOLIDATION_CANDIDATE"
 # repository directory -> the directory its files are named from (`settings`, `compiled`)
-# (bridges are not here: they are checked in a tree of inherited files at their own pin, `memory.py bridge`)
-COMPILED_DEFAULT = {"CascadeMemory/Inherited": ".", "CascadeMemory/Tooling": "."}
+COMPILED_DEFAULT = {}
 FROM_ENV = object()
 
 
@@ -68,9 +67,9 @@ def settings(candidate=FROM_ENV, environment=True):
     `exclude` lists directories under the tree root that are not part of it (`consolidation/`, `tools/`, ...).
 
     `compiled` maps repository directories to the directory Lean names their files from: material outside the
-    tree's population (Inherited copies, tooling) that a tree file may import.  Such a file joins the graph when a
-    tree file imports it, is compiled with its own module root and read with the tree, and is never edited, moved
-    or renamed by the tools (`fixed`)."""
+    tree's population that a tree file may import.  Such a
+    file joins the graph when a tree file imports it, is compiled with its own module root and read with the tree,
+    and is never edited, moved or renamed by the tools (`fixed`)."""
     cfg = {"tree_root": "CascadeMemory/Successor", "data": ".work/consolidation",
            "index": "CascadeMemory/consolidation/index", "module_root": ""}
     exclude = []
@@ -184,7 +183,7 @@ def compiled_of(rel, root=None):
 
 def fixed(rel, root=None):
     """A file of the graph that the tools compile and read but never edit, move or rename: it lies in a compiled
-    directory (an Inherited copy, tooling, a bridge)."""
+    directory."""
     return compiled_of(rel, root) is not None
 
 

@@ -4,7 +4,7 @@
     index.py build --source-revision SHA [--out DIR] [--include-unpublished] [--withhold FILE ...]
                    [--revision-note TEXT] [--routine-result FILE]
                                     from the workspace's current dump, families and account (`finder.py dump`,
-                                    `finder.py families`, `finder.py coverage`, `account.py report`,
+                                    `finder.py families`, `account.py report`,
                                     `account.py residuals`): every declaration's canonical digest, the families
                                     with where each stands, deleted names with their survivors, coverage and
                                     compression, and META.json with the provenance of all of it
@@ -19,8 +19,8 @@ The index is generated: never edited, replaced as a whole by `build`, and compar
 the checkout (default `CascadeMemory/consolidation/index/`, `index` in settings.json) so that a fresh workspace
 has it; every file stays under the Lab's 2 MB read limit.  `existing.py` is its reader.
 
-Unpublished sources.  Files that reached the tree only from an unpublished Lab workspace (the `successor` entries
-of population.workspaces.json and alternates.json beside this file, or any list given with --withhold) are left
+Unpublished sources.  Files that reached the tree only from an unpublished Lab workspace (the entries
+of a list given with --withhold, or of `withheld.json` beside this file) are left
 out by default: no name, path, digest or statement of a declaration whose only source is such a file is written,
 families and survivor records that would name one are dropped or reduced, and META.json counts what was left
 out.  `--include-unpublished` writes everything.
@@ -108,24 +108,14 @@ def read_json(path, default=None):
 # -- which units are left out
 
 def withheld_paths(files):
-    """Tree-relative paths named by the withhold lists.  A list is population.workspaces.json (`files`),
-    alternates.json (`workspace_versions`) or a plain JSON list of paths."""
+    """Tree-relative paths named by the withhold lists.  A list is a plain JSON list of paths."""
     out, sources = set(), []
     for f in files:
         doc = read_json(f)
         if doc is None:
             continue
         before = len(out)
-        if isinstance(doc, list):
-            out.update(str(p) for p in doc)
-        else:
-            for row in doc.get("files", []) if isinstance(doc.get("files"), list) else []:
-                if isinstance(row, dict) and row.get("successor"):
-                    out.add(row["successor"])
-            for rows in (doc.get("workspace_versions") or {}).values():
-                for row in rows:
-                    if isinstance(row, dict) and row.get("successor"):
-                        out.add(row["successor"])
+        out.update(str(p) for p in doc)
         sources.append({"list": pathlib.Path(f).name, "sha256": sha_file(f), "paths": len(out) - before})
     return out, sources
 
@@ -176,11 +166,8 @@ def build(a):
     if fam_doc["input"].get("tool") != pop.index.get("tool"):
         raise SystemExit("families.json and the dump name different readers: rerun finder.py families")
 
-    lists = [] if a.include_unpublished else (a.withhold or [HERE / "population.workspaces.json", HERE / "alternates.json"])
+    lists = [] if a.include_unpublished else (a.withhold or [HERE / "withheld.json"])
     paths, list_sources = withheld_paths(lists)
-    if not a.include_unpublished and not list_sources:
-        raise SystemExit("no list of unpublished sources found (population.workspaces.json, alternates.json or "
-                         "--withhold FILE); pass --include-unpublished to index every unit")
     held_files = {tree.TREE_PREFIX + p for p in paths}
     held_units = {i for i, u in enumerate(pop.unit_ids) if pop.file[i] in held_files}
     tool_units = [u for u, r in pop.index["units"].items() if r.get("file") in held_files]
@@ -240,9 +227,7 @@ def build(a):
             f.pop(key, None)
         s = standing.get(f["id"])
         if s:
-            f["standing"] = {"status": s.get("status"), "why": s.get("why")}
-            if not clean(dumps(f["standing"])):
-                f["standing"] = {"status": s.get("status"), "why": None}
+            f["standing"] = {"status": s.get("status")}
         if not clean(dumps(f)):
             ev = f.get("evidence")
             f["evidence"] = {"kind": ev.get("kind")} if isinstance(ev, dict) else None
@@ -267,38 +252,10 @@ def build(a):
     for r in mapping_all:
         if r.get("file") in held_files or r.get("survivor_file") in held_files:
             continue
+        r = {k: v for k, v in r.items() if k != "why"}          # which became which; the ledger holds the rest
         if not clean(dumps(r)):
-            r = {k: v for k, v in r.items() if k != "why"}      # the reason may name an unpublished file
-            if not clean(dumps(r)):
-                continue
-        mapping.append(r)
-
-    # merges tried and withdrawn: what happened, whether both declarations still stand (under their present names),
-    # and whether what the failure rested on is as it was
-    import migrate
-    tried_all, tried, fx = read_json(data / "account" / "withdrawals.json", []), [], []
-    forward = migrate.forward({n for r in tried_all for n in (r["old"], r.get("survivor")) if n})
-
-    def facts_now():
-        if not fx:
-            fx.append(migrate.facts(dump, an))
-        return fx[0]
-    for r in tried_all:
-        old, surv = forward[r["old"]], forward.get(r.get("survivor"))
-        same, why = migrate.basis_now(r.get("basis"), facts_now, pop.index["foundation"])
-        a_rows, b_rows = table.get(old, []), table.get(surv, [])
-        row = {"name": old, "into": surv, "recorded_as": [r["old"], r.get("survivor")], "file": r.get("file"),
-               "ledger": r["ledger"], "family": r.get("family"), "reason": r.get("error"),
-               "attribution": r.get("kind"), "declaration": r.get("declaration"), "predecessor": r.get("predecessor"),
-               "both_stand": bool(a_rows and b_rows),
-               "same_digest": bool({x[4] for x in a_rows} & {x[4] for x in b_rows}),
-               "inputs_unchanged": same, "inputs_note": why}
-        if row["recorded_as"] == [old, surv]:
-            del row["recorded_as"]
-        row = {k: v for k, v in row.items() if v is not None or k == "inputs_unchanged"}
-        if row.get("file") in held_files or not clean(dumps(row)):
             continue
-        tried.append(row)
+        mapping.append(r)
 
     # what each deleted declaration last was: carried from the index this build replaces, so that a file which
     # writes a consolidated declaration out again is answered with its survivor
@@ -324,8 +281,6 @@ def build(a):
     files += shard([(f["id"], f) for f in fams], "families", out, lambda c: "{" + ",\n".join(c) + "}")
     (out / "survivors.json").write_text("[" + ",\n".join(dumps(r) for r in mapping) + "]\n", encoding="utf-8")
     files.append("survivors.json")
-    (out / "withdrawals.json").write_text("[" + ",\n".join(dumps(r) for r in tried) + "]\n", encoding="utf-8")
-    files.append("withdrawals.json")
 
     account = read_json(data / "account" / "account.json") or {}
     coverage = read_json(data / "families" / "coverage.json") or {}
@@ -366,7 +321,6 @@ def build(a):
             "declarations": counts["declarations"], "written_declarations": counts["written"],
             "families": len(fams), "families_by_class_and_standing": by_status,
             "deleted_names_with_survivor": len(mapping), "deleted_names_with_their_last_digest": carried,
-            "merges_withdrawn": len(tried), "merges_withdrawn_both_stand": sum(r["both_stand"] for r in tried),
         },
         "left_out": {
             "applied": not a.include_unpublished,
@@ -443,8 +397,6 @@ def report(meta, fams):
          f"- Declarations indexed: {c['declarations']} ({c['written_declarations']} written by someone; the rest are "
          "generated constants of the foundation, kept so that a new file's digests can be computed).",
          f"- Families: {c['families']}. Deleted names with a named survivor: {c['deleted_names_with_survivor']}.",
-         f"- Merges tried and withdrawn, with the reason recorded: {c['merges_withdrawn']}; both declarations still "
-         f"stand in {c['merges_withdrawn_both_stand']} (`existing.py name`).",
          f"- Files that do not compile, so nothing they declare is indexed: "
          + (", ".join(f"`{f}`" for f in meta["not_compiled"]) or "none") + "."]
     if lo["applied"]:
@@ -594,7 +546,7 @@ def main(argv=None):
     bp.add_argument("--routine-result", help="the consolidation routine's last result (written by consolidate.py), "
                     "summarized in META.json and REPORT.md")
     bp.add_argument("--withhold", action="append", type=pathlib.Path,
-                    help="a list of tree paths to leave out (default: the two lists beside this file)")
+                    help="a list of tree paths to leave out (default: `withheld.json` beside this file)")
     for name in ("check", "show"):
         p = sub.add_parser(name)
         p.add_argument("--index")

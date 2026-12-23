@@ -5,11 +5,11 @@ state/usage/<UTC date>.jsonl:
 
   at, via (mcp | rest), tool, connection (the authenticated principal's name), token (its id), workspace,
   commission and participant (as the call supplied them, else null), instrument (for lab: the Lab subcommand),
-  args (values of a few safe keys only; never text, content, code or any bank argument), outcome
-  (ok | error | cancelled), error (first 200 characters), secs, class (test | engineering | research)
+  args (values of a few safe keys only; never a query, text, content, code or any bank argument), outcome
+  (ok | error | cancelled), error (the server's own words, what it quoted of the call left out), secs, class (test | engineering | research)
 
 Recording never fails a call. Lab and Python jobs keep their own record (state/jobs/<date>.jsonl, kept since the
-server began): workspace, the first eight arguments, exit status, duration, and since CE-15 also timeouts and
+server began): workspace, the first eight arguments that are words, paths or numbers, exit status, duration, and since CE-15 also timeouts and
 cancellations. `report` reads both, so instrument use can be counted back to the start of the job log while
 attributed call history starts with this recorder.
 """
@@ -25,7 +25,7 @@ from . import core as C
 
 USAGE = C.ROOT / "state/usage"
 JOBS = C.ROOT / "state/jobs"
-SAFE_KEYS = {"workspace", "commission", "participant_id", "name", "id", "concept", "query", "path", "source",
+SAFE_KEYS = {"workspace", "commission", "participant_id", "name", "id", "path", "source",
              "release", "build", "section", "seed", "a", "b", "focus", "since", "until", "at", "store", "script",
              "direction", "match", "decl", "kind", "grade", "state", "depth", "mode", "view", "files", "module_or_path",
              "check_id", "poll", "connected", "population"}
@@ -33,9 +33,36 @@ NO_VALUES = ("bank_", "retrieve_draw", "inspect_sampling", "provenance", "librar
 ATTRIBUTION = ("commission", "participant_id")
 
 
+TOKEN = re.compile(r"[^\s\x00-\x1f]{1,200}")
+QUOTED = re.compile(r"'[^'\n]*'|\"[^\"\n]*\"|`[^`\n]*`|'.*|\".*", re.S)
+
+
+def words_only(args, n=8):
+    """The arguments of a job that are identifiers, paths or numbers; anything with a space in it is only counted."""
+    return [a if isinstance(a, str) and TOKEN.fullmatch(a) else "(text)" for a in (args or [])[:n]]
+
+
+def _texts(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, (list, dict)):
+        for x in v.values() if isinstance(v, dict) else v:
+            yield from _texts(x)
+
+
+def own_words(error, args=None):
+    """An error in the server's words: what it quotes, and what it repeats of the call's own text, is left out."""
+    error = error or ""
+    for v in _texts(args):
+        while " " in v.strip() and (i := error.find(v[:16])) >= 0:
+            n = next((n for n, (a, b) in enumerate(zip(error[i:], v)) if a != b), min(len(v), len(error) - i))
+            error = error[:i] + "…" + error[i + n:]
+    return QUOTED.sub("…", error)[:200] or None
+
+
 def _short(v, n=120):
     if isinstance(v, str):
-        return v[:n]
+        return v[:n] if TOKEN.fullmatch(v) else "(text)"
     if isinstance(v, list):
         return [_short(x, 60) for x in v[:6]]
     if isinstance(v, (int, float, bool)) or v is None:
@@ -82,7 +109,7 @@ def record(via, tool, args, principal, outcome, error, secs):
         conn = getattr(principal, "name", None)
         rec = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "via": via, "tool": tool,
                "connection": conn, "token": getattr(principal, "token_id", None), **s,
-               "outcome": outcome, "error": (error or "")[:200] or None, "secs": round(secs, 3),
+               "outcome": outcome, "error": own_words(error, args), "secs": round(secs, 3),
                "class": classify(tool, s["workspace"], s["commission"], conn)}
         USAGE.mkdir(parents=True, exist_ok=True)
         with open(USAGE / time.strftime("%Y-%m-%d.jsonl", time.gmtime()), "a", encoding="utf-8") as f:
@@ -112,24 +139,22 @@ def _read(dirpath, since, until):
     return out, first
 
 
-def last_calls(hours=24):
-    """{commission: when it last made a call}, over the last `hours`."""
+def last_calls(hours=24, commission=None):
+    """When each last made a call, over the last `hours`: {commission: at}, or one commission's {participant: at}."""
     since = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - hours * 3600))
     out = {}
     for r in _read(USAGE, since, time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()))[0]:
-        if r.get("commission"):
-            out[r["commission"]] = max(out.get(r["commission"], ""), r.get("at") or "")
+        who = r.get("commission") if commission is None else r.get("commission") == commission and r.get("participant")
+        if who:
+            out[who] = max(out.get(who, ""), r.get("at") or "")
     return out
 
-
-OPEN_TOOLS = ("research_get", "research_view", "research_grounds", "research_history")
 
 # CE-19: structural instruments, the argument that sets each one's mode, and that argument's default. The defaults
 # are those of every signature since the recorder began (search_theorems: match="name" since CE-15; compare_unfolded:
 # depth=2 since it was added), so a call that supplied none ran with it; the report still labels it as not given.
 MODE_ARG = {"search_theorems": ("match", "name"), "compare_unfolded": ("depth", 2)}
-STRUCTURAL = ("search_theorems", "compare_unfolded", "trace_dependencies", "find_related_mathlib_results",
-              "research_between", "research_partners", "research_changes")
+STRUCTURAL = ("search_theorems", "compare_unfolded", "trace_dependencies", "find_related_mathlib_results")
 ISSUED = re.compile(r"^([a-z][a-z-]{1,30})-(\d+)$")     # participant_issue's ids: <role>-<n>
 
 
@@ -152,21 +177,6 @@ def mode_of(r):
     k, default = MODE_ARG[r["tool"]]
     args = r.get("args") if isinstance(r.get("args"), dict) else {}
     return f"{k}={args[k]}" if args.get(k) is not None else f"{k}=(not given; default {default})"
-
-
-def consults(since=None, until=None, commission=None, days=30, limit=5000):
-    """Opens of research cards by commission, from the call recorder: [{at, tool, id, commission, participant,
-    outcome}]. Establishes only that a card was opened (or that the open was blocked), never that it was used."""
-    now = datetime.now(timezone.utc)
-    until = until or now.strftime("%Y-%m-%dT%H:%M:%SZ")
-    since = since or (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rows, _ = _read(USAGE, since, until)
-    out = []
-    for r in rows:
-        if r.get("tool") in OPEN_TOOLS and r.get("id") and r.get("commission") and (not commission or r["commission"] == commission):
-            out.append({"at": r.get("at"), "tool": r["tool"], "id": r["id"], "commission": r["commission"],
-                        "participant": r.get("participant_id"), "outcome": r.get("outcome")})
-    return out[-limit:]
 
 
 def capability_index(repo=None):
@@ -209,12 +219,16 @@ def _ws_meta(ws):
     return {}
 
 
-def report(since=None, until=None, days=7, failures=20, repo=None):
+def report(since=None, until=None, days=7, failures=20, repo=None, commission=None, everyone=True):
+    """`everyone=False` counts one commission's calls and jobs (or, with none named, those that named none)."""
     now = datetime.now(timezone.utc)
     until = until or now.strftime("%Y-%m-%dT%H:%M:%S")
     since = since or (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
     calls, calls_from = _read(USAGE, since, until)
     jobs, jobs_from = _read(JOBS, since, until)
+    if not everyone:
+        calls = [r for r in calls if (r.get("commission") or None) == commission]
+        jobs = [j for j in jobs if (j.get("commission") or _ws_meta(j.get("ws") or "").get("commission")) == commission]
     by = {k: Counter() for k in ("tool", "class", "commission", "participant", "connection", "outcome")}
     fails = []
     by_mode = {t: Counter() for t in MODE_ARG}
@@ -239,7 +253,7 @@ def report(since=None, until=None, days=7, failures=20, repo=None):
         by["outcome"][r.get("outcome")] += 1
         if r.get("outcome") != "ok":
             fails.append({k: r.get(k) for k in ("at", "tool", "workspace", "commission", "participant", "instrument",
-                                                "outcome", "error")})
+                                                "outcome")} | {"error": own_words(r.get("error"))})
     caps = capability_index(repo)
     meta_cache = {}
     inst = defaultdict(lambda: {"runs": 0, "failed": 0, "by_class": Counter(), "workspaces": set(),

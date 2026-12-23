@@ -7,10 +7,10 @@ identities kept), read without executing anything.
 """
 from __future__ import annotations
 
-import asyncio, difflib, hashlib, importlib.util, json, os, re, subprocess, time, zipfile
+import asyncio, difflib, hashlib, importlib.util, json, re, subprocess, time, zipfile
 from pathlib import Path
 
-from . import archives as A, checks, core as C, edition as ED, expindex as EX, population as PO, shapes as SH, structure as ST, sweep as SW
+from . import checks, core as C, edition as ED, population as PO, shapes as SH, structure as ST, sweep as SW
 
 NAME_RE = re.compile(r"^[^\s`«»\x00-\x1f]{1,300}$")
 PACKAGE_DIRS = {"mathlib": "mathlib", "batteries": "batteries", "aesop": "aesop", "Qq": "Qq",
@@ -22,7 +22,7 @@ GITHUB_CASCADE = "https://github.com/WillWhittakerDHP/Cascade/blob"
 # ------------------------------------------------------------------------------------------- builds
 
 def resolve_build(build: str | None = None, release: str | None = None):
-    if (build or "").startswith(("exp:", A.PREFIX)):
+    if (build or "").startswith("exp:"):
         raise C.GatewayError("use inspect_experimental(workspace, source, path, name) for a pinned source; build selects a foundation")
     name = build or C.ordinary_build_name(release)
     ident = C.foundation_identity(name)
@@ -422,23 +422,6 @@ class RefIndex:
                 self._struct.secs = round(time.time() - t0, 2)
         return self._struct or None
 
-    def struct_with_experimental(self):
-        """The adopted statements together with the experimental overlay (expindex, compiled commission Lean, each
-        keyed by its own corpus "experimental:<commit>:<path>"); rebuilt only when the overlay changes. Falls back to
-        the adopted index alone when there is no overlay."""
-        base = self.struct
-        if base is None:
-            return None
-        gen, extra = EX.overlay(self.meta.get("build_id", ""))
-        if not extra:
-            return base
-        if getattr(self, "_merged", (None,))[0] != gen:
-            t0 = time.time()
-            merged = ST.StructIndex(list(self._struct_recs) + extra)
-            merged.secs = round(time.time() - t0, 2)
-            self._merged = (gen, merged)       # one assignment: a concurrent reader sees the old or the new pair
-        return self._merged[1]
-
     @property
     def shapes(self):
         """Statement shapes (CE-16; shapes.py) of this build's own theorems and definitions, generated lemmas
@@ -661,7 +644,7 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
             return {**base, "complete": True, "used_by": hits[:limit], "count": len(hits),
                     "truncated": len(hits) > limit, "own_constants_searched": len(idx.decls),
                     "note": COVERAGE + f" Searched: every declaration of {bname}'s own modules, from the served "
-                            "reference index; not Mathlib, workspaces or experimental sources." +
+                            "reference index; not Mathlib or workspaces." +
                             (" Transitive: `distance` counts declarations along the shortest chain and `through` "
                              "names the declaration it used on that chain." if transitive else "")}
         reached, external = idx.reach(name)
@@ -709,7 +692,7 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
         return {**base, "complete": True, "used_by": hits[:limit], "count": len(hits), "truncated": len(hits) > limit,
                 "own_constants_searched": info.get("own_constants"), "probe_secs": secs,
                 "note": COVERAGE + f" Searched: every constant of {bname}'s own modules ({len(own)} modules); not "
-                        "Mathlib, workspaces or experimental sources." +
+                        "Mathlib or workspaces." +
                         (" Transitive: `distance` counts declarations along the shortest chain and `through` names "
                          "the declaration it used on that chain." if transitive else "")}
 
@@ -810,7 +793,7 @@ SHAPE_NOTE = ("Same shape: the statements, as Lean prints them, are identical on
               "not the body. `same_type` (declaration queries only) says the index's hashes of the two elaborated "
               "types agree: a hash, not a check that the statements are identical, and for definitions it says "
               "nothing about bodies. Covered: this build's own theorems and definitions, compiler- and "
-              "attribute-generated lemmas excluded; not Mathlib, workspaces or experimental sources. An empty result "
+              "attribute-generated lemmas excluded; not Mathlib or workspaces. An empty result "
               "says only that nothing in that coverage has this shape.")
 SHAPE_NEXT = ("Optional next step: when a pair's statements hide their content behind differently named definitions, "
               "compare_unfolded(a, b) compares their types after bounded unfolding (a Lean probe; repeat the call "
@@ -829,50 +812,6 @@ def shape_group(idx, name):
     return {"shape": s, "tokens": n, "members": mates, "modules": len(mods), "qualifies": qualifies}
 
 
-SHAPE_LEADS = os.environ.get("CASCADE_SHAPE_LEADS", "1") != "0"   # automatic dossier leads; CE-16 blind review passed (set 0 to disable)
-MAX_LEADS = 5
-
-
-def shape_leads(cards):
-    """For dossier reads: cards = {card id: [cited declaration names]}. Declarations of the active build cited by a
-    card whose statement shape forms a qualifying Tier 1 group (shapes.py filters) get the group's other members
-    to read with them, at most MAX_LEADS in all. Never raises; a lead is text-level and establishes nothing."""
-    try:
-        bname, ident = resolve_build(None, None)
-        idx, state = ref_index(ident)
-        if idx is None:
-            return {"state": state["state"], "why": state["why"]}
-        cited_all = {n for ns in cards.values() for n in ns}
-        leads, unindexed = [], set()
-        for card, names in cards.items():
-            for n in names:
-                if n not in idx.decls:
-                    unindexed.add(n)
-                    continue
-                g = shape_group(idx, n)
-                if not g or not g["qualifies"]:
-                    continue
-                others = [m for m in g["members"] if m != n and m not in cited_all]
-                if not others:
-                    continue
-                th = idx.decls[n].get("typeHash")
-                leads.append({"card": card, "cited": n, "read_with": [
-                    {"name": m, "module": idx.decls[m]["module"], "same_type": idx.decls[m].get("typeHash") == th}
-                    for m in others[:3]], "group_size": len(g["members"])})
-        leads.sort(key=lambda x: (-len(x["read_with"]), x["cited"]))
-        out = {"build": bname, "comparison": "text-level (pretty-printed statements, names abstracted)",
-                "leads": leads[:MAX_LEADS], "more": max(0, len(leads) - MAX_LEADS),
-                "not_indexed": sorted(unindexed)[:20], "not_indexed_count": len(unindexed),
-                "note": "Statements of the same shape, to read together. A lead establishes no equivalence, "
-                        "synonymy or card relationship; not_indexed citations (experimental or workspace "
-                        "declarations, other builds) were not compared. `same_type` says the index's hashes of "
-                        "the two elaborated types agree, not that the statements are identical. "
-                        "search_theorems(match=\"shape\", query=<declaration>) gives the whole group."}
-        if leads:
-            out["next"] = SHAPE_NEXT
-        return out
-    except Exception as e:  # noqa: BLE001 — a lead block must never fail a read
-        return {"state": "unavailable", "why": f"{type(e).__name__}"}
 
 
 def search_shapes(query, bname, ident, limit, pop=None):
@@ -931,9 +870,7 @@ STRUCT_NOTE = ("Structural matching (CASCADE-STRUCT-1) on the elaborated stateme
                "arguments, first-order and syntactic: nothing is unfolded, so a statement that says the same thing "
                "through a different definition is not found. A match is a lead to read the two statements together, "
                "never a finding that they are related as stated; no match says only that nothing in this index "
-               "matched. Not Mathlib (find_related_mathlib_results). Rows with corpus experimental:<commit>:<path> come from the "
-               "experimental index: commission Lean compiled in the sandbox against this build and self-reported, not "
-               "part of the adopted build (see `provenance`); `experimental_index` says how much of it is compiled.")
+               "matched. Not Mathlib (find_related_mathlib_results).")
 RELATED_NOTE = ("`generalizations`: statements from which this one follows by instantiating their variables and "
                 "hypotheses (each of their hypotheses is among this one's, after instantiation). `specializations`: "
                 "statements that follow from this one that way; `extra` lists the binders (often hypotheses) the "
@@ -945,11 +882,6 @@ RELATED_NOTE = ("`generalizations`: statements from which this one follows by in
 def _row(idx, key, si=None, **extra):
     corpus, name = key
     m = (si.meta.get(key) if si is not None else None) or {}
-    if m.get("experimental"):
-        return {"name": name, "kind": m.get("kind"), "module": m.get("module"), "statement": (m.get("type") or "")[:400],
-                "corpus": corpus, "source": m.get("source"), "path": m.get("path"),
-                "url": (m["url"] + f"#L{m['line']}") if m.get("url") and m.get("line") else m.get("url"),
-                "provenance": m.get("provenance"), **extra}
     d = idx.decls.get(name) or {}
     return {"name": name, "kind": d.get("kind"), "module": d.get("module"), "book": d.get("book"),
             "statement": (d.get("type") or "")[:400], "corpus": corpus, **extra}
@@ -991,7 +923,7 @@ def population_dir():
     return PO.default_dir(ED.served()[0])
 
 
-def search_structure(query, bname, ident, limit, match, experimental=True, population=None, explicit_build=False):
+def search_structure(query, bname, ident, limit, match, population=None, explicit_build=False):
     q = (query or "").strip()
     if not q or len(q) > 2000:
         raise C.GatewayError("query: a pattern or a declaration name, 1-2000 characters")
@@ -1013,10 +945,10 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
             if population is not None:
                 raise C.GatewayError(f"population {population}: {label['why']}")
             label = {"name": "adopted", "current_population": label}
-        res = search_structure(q, bname, ident, limit, match, experimental, "adopted")
+        res = search_structure(q, bname, ident, limit, match, "adopted")
         res["population"] = {**label, **res["population"]}
         return res
-    si = idx.struct_with_experimental() if experimental and not ED.PIN.get() else idx.struct
+    si = idx.struct
     if si is None:
         raise C.GatewayError(f"the reference index of {bname} predates structural trees (CASCADE-STREE-1); it is "
                              "rebuilt by deploy step 55")
@@ -1024,7 +956,7 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
     corpus = "adopted:" + ident["build_id"]
     base = {"build": bname, "release": ident.get("release"), "match": match, "index": state,
             "comparison": "structural (elaborated statements, modulo binder names and instances)",
-            "population": {"name": "adopted", "describes": f"the adopted build {bname} and the experimental index",
+            "population": {"name": "adopted", "describes": f"the adopted build {bname}",
                            "current": False}}
     if match == "pattern":
         try:
@@ -1034,22 +966,15 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
                                  "or unique suffix, application by juxtaposition (implicit arguments omitted), "
                                  "= ≠ ↔ → ∧ ∨ ¬ ≤ < ∈ ∉ ⊆ + - * / ++ ∘ and numerals; e.g. "
                                  "\"Relation.ReflTransGen ?E ?a ?b → ?P ?a\".")
-        order = lambda kw: (not kw[0][0].startswith("adopted:"),)     # adopted first, then experimental
-        rows = [_row(idx, k, si, where=w) for k, w in sorted(hits[:limit], key=order)]
+        rows = [_row(idx, k, si, where=w) for k, w in hits[:limit]]
         return {**base, "pattern": shown, "results": rows, "count": len(rows),
-                "truncated": len(hits) > limit, "secs": round(time.time() - t0, 3), "note": STRUCT_NOTE,
-                "experimental_index": EX.status(ident["build_id"]) if experimental else "not searched"}
+                "truncated": len(hits) > limit, "secs": round(time.time() - t0, 3), "note": STRUCT_NOTE}
     key = (corpus, q)
     if key not in si.stmts:
-        exp = sorted(k for k in si.stmts if k[1] == q and k[0].startswith("experimental:"))
-        if exp:
-            key = exp[0]
-        elif q in idx.decls:
+        if q in idx.decls:
             raise C.GatewayError(f"{q} is a {idx.decls[q].get('kind')} or a generated declaration: structural "
                                  "relations cover this build's own theorems and definitions")
-        else:
-            raise C.GatewayError(f"{q} is not a declaration of {bname} or of an indexed experimental file "
-                                 "(fully qualified name)")
+        raise C.GatewayError(f"{q} is not a declaration of {bname} (fully qualified name)")
     st = si.stmts[key]
     me = _row(idx, key, si)
     vr = _refs_of(idx, si, key)
@@ -1063,7 +988,6 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
     rows_s = [_row(idx, k, si, extra=r["extra"], cites=q in _refs_of(idx, si, k))
               for k, r in specs if k not in eqs and k not in same]
     return {**base, "declaration": q, "corpus": key[0], "statement": me["statement"],
-            **({"provenance": me.get("provenance"), "url": me.get("url")} if me.get("provenance") else {}),
             "unused_binders": (si.meta.get(key) or {}).get("unused") or [],
             "same_statement": [_row(idx, k, si) for k in same][:limit],
             "equivalent": [_row(idx, k, si) for k in equivalent][:limit],
@@ -1071,14 +995,12 @@ def search_structure(query, bname, ident, limit, match, experimental=True, popul
             "counts": {"same_statement": len(same), "equivalent": len(equivalent), "generalizations": len(rows_g),
                        "specializations": len(rows_s)},
             "secs": round(time.time() - t0, 3), "struct_index_build_secs": getattr(si, "secs", None),
-            "experimental_index": EX.status(ident["build_id"]) if experimental else "not searched",
             "note": STRUCT_NOTE + " " + RELATED_NOTE}
 
 
 POPULATION_NOTE = ("Searched the one current population (`population`): the adopted foundation and the research tree "
                    "at the revision named, one declaration at its home. Rows give `corpus` <tier>:<revision> "
-                   "(foundation, research, maintained), `file` and `line`. Per-commit experimental Lean is not part "
-                   "of it (population=\"adopted\" searches the adopted build and the experimental index).")
+                   "(foundation, research, maintained), `file` and `line`.")
 
 
 def search_population(q, pop, idx, state, bname, ident, limit, match, label):
@@ -1183,6 +1105,11 @@ def _source_for(release=None, source=None):
     return v["releases"][release or v["active_release"]]["source"]
 
 
+def served_path(rel):
+    """Of the foundation an investigator reads its Lean project. Its exposition and measurements are engineering's."""
+    return C.ENGINEERING.get() or rel.startswith("LEAN/") and not rel.endswith(".md")
+
+
 def _clean(path):
     path = (path or "").strip().lstrip("/")
     if ".." in Path(path).parts:
@@ -1190,39 +1117,13 @@ def _clean(path):
     return path
 
 
-def archive_files(source):
-    digest = source.removeprefix(A.PREFIX)
-    if not re.fullmatch("[a-f0-9]{64}", digest):
-        raise C.GatewayError("archive identity needs the full lowercase SHA-256")
-    entry = C.ROOT / "shared/historical-archives" / digest
-    if (entry / "members.json").is_file():
-        path = entry / "source.zip"
-        names = set(json.loads((entry / "members.json").read_text()))
-    else:
-        pin = next((p for p in sources_registry()[0].values() if p.get("archive_sha256") == digest), None)
-        if not pin:
-            raise C.NotFound(f"{source} is not held here; the custodian can stage approved Lean members with cascade-admin archive-stage")
-        path = C.REPO_SNAPSHOT / pin["archive"]
-        names = None
-    if A.digest(path) != digest:
-        raise C.GatewayError("historical archive differs from its registered digest")
-    if names is None:
-        with zipfile.ZipFile(path) as z:
-            names = {n for n in z.namelist() if n.startswith("NATIVE/LEAN/") and n.endswith(".lean")}
-    return path, names
-
-
 def source_list(path="", release=None, source=None, limit=500):
     if source and source.startswith("exp:"):
         return experimental_source_list(path, source, limit)
-    if source and source.startswith(A.PREFIX):
-        _, names = archive_files(source)
-        matches = sorted(n for n in names if n.startswith(path))
-        return {"source": source, "files": matches[:limit], "count": len(matches)}
     sid = _source_for(release, source)
     with _archive(sid) as z:
         pre = "NATIVE/" + _clean(path)
-        names = sorted(n for n in z.namelist() if n.startswith(pre) and not n.endswith("/"))
+        names = sorted(n for n in z.namelist() if n.startswith(pre) and not n.endswith("/") and served_path(n[len("NATIVE/"):]))
     return {"source": sid, "release": sources_registry()[1].get(sid), "files": [n[len("NATIVE/"):] for n in names][:limit],
             "count": len(names)}
 
@@ -1235,16 +1136,14 @@ COMMISSION_DIR = re.compile(r"^(?:B\d{1,2}-[AB]-?\d{2,3}|(?:RR|CE|CT)-\d{2,3}|B\
 
 
 def allowed_experimental_file(rel):
+    """Lean and evidence of a revision: what it says in Lean, and what was run or drawn for it."""
     parts = rel.split("/")
+    if parts[0] == "CascadeMemory":
+        return rel.endswith(".lean") and "sweeps" not in parts and "recovery" not in parts
+    if parts[0] == "RECEIPTS":
+        return rel.endswith(".json") and ".." not in parts
     if len(parts) == 1:
         where = parts[0].endswith(".lean")                        # a workspace-root research module
-    elif parts[0] == "RESEARCH":
-        # The earlier register and the Gen 9 recovery: the records research memory's migrated cards name as their
-        # origin (research_view unlinked offers these reads). Markdown records only.
-        return (rel.endswith(".md") and all(p and not p.startswith(".") and p.upper() not in
-                                            {"INPUTS", "CASE_BANK", "CASEBANK", "LEDGER"} for p in parts) and
-                ((len(parts) == 3 and parts[1] == "records") or
-                 (len(parts) >= 4 and parts[1] == "gen9-recovery" and parts[2] == "records")))
     elif parts[0] in ("COMMISSIONS", "RECOVERIES"):
         where = len(parts) >= 3 and bool(COMMISSION_DIR.fullmatch(parts[1]))
     else:
@@ -1253,36 +1152,59 @@ def allowed_experimental_file(rel):
     sql_experiment = len(parts) >= 4 and parts[0] == "Research" and parts[1] == "SQL" and rel.endswith((".json", ".sql"))
     return (where and
             all(p and not p.startswith(".") and p.upper() not in {"INPUTS", "CASE_BANK", "CASEBANK", "LEDGER"} for p in parts) and
-            # .py: commission check scripts, readable by the archivist for instrument recovery (Owner ruling, CE-02)
-            (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] in {"README.md", "REVIEW.md", "CRITIC.md",
-                                                    "SOURCE_BOUND_VERIFICATION.json", "FOUNDATION_LOCK.md"}))
+            (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] == "SOURCE_BOUND_VERIFICATION.json"))
+
+
+def own_files(commit, git, main=None):
+    """What a commit of a commission's branch changed since the commit of main it stands on; nothing for one of main."""
+    main = C.on_main() if main is None else main
+    base = next((c for c in git("rev-list", commit).decode().split() if c in main), None) if commit not in main else None
+    if base is None:
+        return frozenset()
+    return frozenset(p.decode(errors="replace") for p in git("diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, commit).split(b"\0"))
+
+
+def readable(commit, git):
+    """Which files of a revision this call reads: the corpus, and what the commission's own branch wrote. The rest of an
+    earlier tree is not read. A connection with engineering to do compiles any Lean of it."""
+    if C.ENGINEERING.get():
+        return allowed_experimental_file
+    own = own_files(commit, git)
+    return lambda rel: allowed_experimental_file(rel) and (rel.startswith("CascadeMemory/") or rel in own)
+
+
+def on_branch(commit, head, main):
+    """Whether a commit (its start, at least 7 characters) is one of those a published branch adds to main."""
+    try:
+        full, _, git = pinned_git("exp:" + head, "")
+        hits = [c for c in git("rev-list", full).decode().split() if c.startswith(commit)]
+    except C.GatewayError:
+        return False
+    return len(hits) == 1 and hits[0] not in main
 
 
 def experimental_path(path):
     rel = _clean(path)
     if not allowed_experimental_file(rel):
-        raise C.GatewayError("experimental source access is limited to research Lean and Python (COMMISSIONS/, "
-                             "RECOVERIES/, Research/, Critic*/, Formal*/, Lab*/ and root modules), commission "
-                             "review, brief and verification files, earlier-register records (RESEARCH/records/, "
-                             "RESEARCH/gen9-recovery/records/), and SQL experiments (Research/SQL/<name>/…, .json and .sql)")
+        raise C.GatewayError("of a revision, its Lean and its evidence are read: .lean and .py files, RECEIPTS/ and "
+                             "SQL experiments (Research/SQL/<name>/…, .json and .sql)")
     return rel
 
 
 def experimental_source_list(path, source, limit):
     rel = _clean(path).rstrip("/")
-    if rel and not EXP_ROOT_DIRS.fullmatch(rel.split("/")[0]):
-        raise C.GatewayError("experimental source trees: COMMISSIONS/, RECOVERIES/, Research/, Critic*/, Formal*/, "
-                             "Lab*/ (or no path, for everything readable at the commit)")
+    if rel and rel.split("/")[0] not in ("CascadeMemory", "RECEIPTS") and not EXP_ROOT_DIRS.fullmatch(rel.split("/")[0]):
+        raise C.GatewayError("no Lean or evidence is kept there; give no path for everything readable at the revision")
     commit, _, git = pinned_git(source, rel, link_kind="tree")
     entries = git("ls-tree", "-rz", commit, *(["--", rel] if rel else []))
-    names = []
+    names, may = [], readable(commit, git)
     for entry in entries.split(b"\0"):
         if entry.startswith((b"100644 blob ", b"100755 blob ")):
             try:
                 name = entry.split(b"\t", 1)[1].decode("utf-8")
             except UnicodeDecodeError:
                 continue
-            if allowed_experimental_file(name):
+            if may(name):
                 names.append(name)
     names.sort()
     return {"source": source, "release": None, "files": names[:limit], "count": len(names)}
@@ -1359,6 +1281,8 @@ def pinned_blob(git, commit, rel, url):
 def experimental_source_read(path, source, declaration=None, start_line=None, end_line=None):
     rel = experimental_path(path)
     commit, url, git = pinned_git(source, rel)
+    if not readable(commit, git)(rel):
+        raise C.NotFound("of a revision, the corpus is read, and what your commission's own branch changed")
     raw = pinned_blob(git, commit, rel, url)
     return historical_excerpt(raw, rel, source, url, declaration, start_line, end_line)
 
@@ -1389,24 +1313,15 @@ def historical_excerpt(raw, rel, source, url, declaration, start_line, end_line)
 
 
 def pinned_lean_inputs(rel, source):
-    if source.startswith(A.PREFIX):
-        archive, approved = archive_files(source)
-        # An unapproved local dependency must not silently resolve to a same-named module in the foundation.
-        with zipfile.ZipFile(archive) as z:
-            paths = {n for n in z.namelist() if n.endswith(".lean")}
-        url = None
-        def read(path):
-            if path not in approved:
-                raise C.NotFound("archive member unavailable for inspection")
-            with zipfile.ZipFile(archive) as z:
-                return A.read_member(z, path)
-    else:
-        commit, url, git = pinned_git(source, rel)
-        tree = git("ls-tree", "-rz", "--name-only", commit)
-        paths = {p.decode() for p in tree.split(b"\0") if p.endswith(b".lean") and allowed_experimental_file(p.decode())}
-        def read(path):
-            experimental_path(path)
-            return pinned_blob(git, commit, path, url.removesuffix(rel) + path)
+    commit, url, git = pinned_git(source, rel)
+    tree, may = git("ls-tree", "-rz", "--name-only", commit), readable(commit, git)
+    paths = {p.decode() for p in tree.split(b"\0") if p.endswith(b".lean") and may(p.decode())}
+    if rel not in paths:
+        raise C.NotFound("of a revision, the corpus is read, and what your commission's own branch changed")
+
+    def read(path):
+        experimental_path(path)
+        return pinned_blob(git, commit, path, url.removesuffix(rel) + path)
     return url, import_closure(rel, paths, read)
 
 
@@ -1480,7 +1395,7 @@ async def poll_experimental(principal, workspace, path, source, name):
 
 
 async def inspect_experimental(workspace, path, source, name):
-    rel = A.member_path(path) if source.startswith(A.PREFIX) else experimental_path(path)
+    rel = experimental_path(path)
     if not rel.endswith(".lean"):
         raise C.GatewayError("compiled inspection requires a commission Lean file")
     qname = quote_name(name)
@@ -1502,7 +1417,7 @@ async def inspect_experimental(workspace, path, source, name):
     receipt = {"decl": name, "source": source, "path": rel, "build": meta["build_id"],
                "sha256": hashlib.sha256(sources[rel].encode()).hexdigest(), "verified_at": C.now(),
                "module": module, "type": info["type"], "axioms": info["axioms"], "inputs": report["modules"]}
-    return {**info, "source": source, "path": rel, "url": url, "build_id": meta["build_id"],
+    return {**info, "source": source, "path": rel, **({} if C.ENGINEERING.get() else {"url": url}), "build_id": meta["build_id"],
             "workspace": workspace, "modules": report["modules"],
             "lean_citation": {"decl": name, "source": source, "path": rel, "build": meta["build_id"], "receipt": receipt},
             "verification": "fresh compilation of the pinned commission module and its local imports in the named "
@@ -1512,7 +1427,7 @@ async def inspect_experimental(workspace, path, source, name):
 
 # ------------------------------------------------------------------------- pairwise unfolding (CE-16 Tier 2)
 
-# Bounded unfolding, as evaluated in proposals/shape-search/tier2 (Unfold.lean): each round delta-expands, once, every
+# Bounded unfolding: each round delta-expands, once, every
 # application headed by an owned definition that is not recursive, an instance, a projection or irreducible; rounds
 # stop at `depth` or when nothing changes. Mathlib and core constants are never unfolded.
 UNFOLD_HELPERS = r"""
@@ -1741,7 +1656,7 @@ async def compare_unfolded(a, b, depth=2, build=None, release=None):
 async def compare_unfolded_experimental(workspace, source, path, a, b, depth=2):
     """At least one declaration in a pinned experimental file (exp:<commit> or archive member), compiled fresh in a
     research workspace; a name that is a declaration of the workspace's build is imported from the build instead."""
-    rel = A.member_path(path) if source.startswith(A.PREFIX) else experimental_path(path)
+    rel = experimental_path(path)
     if not rel.endswith(".lean"):
         raise C.GatewayError("pairwise comparison of an experimental declaration requires a commission Lean file")
     meta = C.get_ws(workspace)
@@ -2007,12 +1922,6 @@ async def poll_loogle(principal, pattern, limit=20, build=None, release=None, co
     return await _long_poll(key, lambda: loogle_search(pattern, limit, build, release, corpus), {"build": bname})
 
 def source_read(path, release=None, source=None, declaration=None, start_line=None, end_line=None):
-    if source and source.startswith(A.PREFIX):
-        archive, paths = archive_files(source)
-        if path not in paths:
-            raise C.NotFound("archive member unavailable for inspection")
-        with zipfile.ZipFile(archive) as z:
-            return historical_excerpt(A.read_member(z, path), path, source, None, declaration, start_line, end_line)
     if source and source.startswith("exp:"):
         return experimental_source_read(path, source, declaration, start_line, end_line)
     if declaration is not None:
@@ -2021,6 +1930,8 @@ def source_read(path, release=None, source=None, declaration=None, start_line=No
     rel = _clean(path)
     with _archive(sid) as z:
         try:
+            if not served_path(rel):
+                raise KeyError(rel)
             raw = z.read("NATIVE/" + rel)
         except KeyError:
             raise C.NotFound(f"{rel} is not in {sid}")
@@ -2124,119 +2035,3 @@ def fetch(id: str):
                 + f"\n\n-- module {row['module']} · package {row['package']} · build {bname}",
                 "url": decl_url(row, ident), "metadata": row}
     raise C.NotFound("ids are decl:<name> or src:<path>")
-
-
-# ------------------------------------------------------------- verification-receipt links (CE-18 item 7, #369)
-# A pinned exp: citation acquires the lean_verify receipt published at the same commit, for the same file digest and
-# build, with only the allowed axioms. Computed here, never taken from the caller; attaching it never changes a grade.
-VERIFY_ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
-VERIFY_DIR = "RECEIPTS/verify/"
-
-
-def receipt_name(path):
-    return VERIFY_DIR + path.removesuffix(".lean").replace("/", "__") + ".json"
-
-
-def build_matches(cited, verified):
-    """The citation names the receipt's build: its full id, or the build name that id begins with."""
-    return isinstance(cited, str) and isinstance(verified, str) and bool(cited) and (
-        verified == cited or verified.startswith(cited + "-") and "+" in cited)
-
-
-def match_verify_receipt(item, read, listdir):
-    """(verify_receipt, None) or (None, reason) for one citation. `read(path)` returns the blob at the citation's
-    commit or None; `listdir()` the receipt file names there."""
-    source, path, build = item.get("source"), item.get("path"), item.get("build")
-    if not (isinstance(source, str) and re.fullmatch(r"exp:[0-9a-f]{40}", source) and isinstance(path, str)
-            and path.endswith(".lean")):
-        return None, "not a pinned exp:<commit> citation with a .lean path"
-    src = read(path)
-    if src is None:
-        return None, f"{path} is not at {source}"
-    digest = hashlib.sha256(src).hexdigest()
-    own = receipt_name(path)
-    names = [own] + sorted(n for n in listdir() if n != own)
-    reasons = []
-    for name in names:
-        raw = read(name)
-        if raw is None:
-            continue
-        try:
-            rec = json.loads(raw)
-        except ValueError:
-            reasons.append(f"{name}: unreadable"); continue
-        rows = [r for r in rec.get("modules") or [] if isinstance(r, dict) and r.get("path") == path]
-        if not rows:
-            continue
-        row = rows[0]
-        if rec.get("schema") != "CASCADE-LEAN-VERIFY-1":
-            reasons.append(f"{name}: not a lean_verify receipt"); continue
-        if row.get("sha256") != digest:
-            reasons.append(f"{name}: verified a different version of {path} (source changed)"); continue
-        if not build_matches(build, rec.get("foundation_build")):
-            reasons.append(f"{name}: verified on build {rec.get('foundation_build')}, not {build}"); continue
-        if row.get("module") != Path(path).stem:
-            reasons.append(f"{name}: module {row.get('module')} is not {Path(path).stem}"); continue
-        mods = rec.get("modules")
-        if not all(isinstance(r, dict) and r.get("replay") and all(v.get("accepted") for v in r["replay"].values())
-                   for r in mods):
-            reasons.append(f"{name}: a module's kernel replay is not recorded as accepted"); continue
-        bad = sorted({a for r in mods for a in (r.get("axioms") or [])} - VERIFY_ALLOWED_AXIOMS)
-        if bad:
-            reasons.append(f"{name}: depends on axioms outside the rule: {', '.join(bad)}"); continue
-        return {"source": source, "receipt_path": name, "receipt_sha256": hashlib.sha256(raw).hexdigest(),
-                "entry_point": rec.get("entry_point"), "foundation_build": rec.get("foundation_build"),
-                "lean": rec.get("lean"), "kernels": rec.get("kernels"), "verified_at": rec.get("verified_at"),
-                "axioms": sorted({a for r in mods for a in (r.get("axioms") or [])}), "sha256": digest}, None
-    return None, "; ".join(reasons) or f"no lean_verify receipt at {source} covers {path}"
-
-
-def attach_correction_receipts(changes):
-    """Resolve fresh evidence for the replacements only. Old entries are exact selectors."""
-    if (not isinstance(changes, list) or not 1 <= len(changes) <= 40 or
-            any(not isinstance(c, dict) or set(c) != {"old", "new"} or
-                not all(isinstance(v, dict) and not v.keys() - {"decl", "build", "source", "path"}
-                        for v in c.values()) for c in changes)):
-        raise C.GatewayError("lean_correct requires 1–40 old/new pairs of decl, build, source and path. Omit receipts.")
-    replacements, notes = attach_verify_receipts([c["new"] for c in changes])
-    return [{"old": c["old"], "new": updated} for c, updated in zip(changes, replacements)], notes
-
-
-def attach_verify_receipts(lean):
-    """Return (citations with verify_receipt where one matches, notes). Caller-supplied verify_receipt is dropped."""
-    if not isinstance(lean, list):
-        return lean, []
-    out, notes = [], []
-    for item in lean:
-        if not isinstance(item, dict):
-            out.append(item); continue
-        item = {k: v for k, v in item.items() if k != "verify_receipt"}
-        if not str(item.get("source", "")).startswith("exp:"):
-            out.append(item); continue
-        try:
-            commit, url, git = pinned_git(item["source"], item.get("path") or "")
-
-            def read(p, git=git, commit=commit):
-                try:
-                    return pinned_blob(git, commit, p, url)
-                except C.NotFound:
-                    return None
-
-            def listdir(git=git, commit=commit):
-                try:
-                    tree = git("ls-tree", "-z", "--name-only", commit + ":" + VERIFY_DIR.rstrip("/"))
-                except C.NotFound:
-                    return []
-                return [VERIFY_DIR + n.decode() for n in tree.split(b"\0") if n.endswith(b".json")][:200]
-
-            rec, why = match_verify_receipt(item, read, listdir)
-        except Exception as e:  # noqa: BLE001 — evidence lookup must never fail a write
-            rec, why = None, f"receipt lookup unavailable ({type(e).__name__}: {str(e)[:160]})"
-        if rec:
-            item["verify_receipt"] = rec
-            notes.append({"decl": item.get("decl"), "verify_receipt": rec["receipt_path"], "source": rec["source"]})
-        else:
-            notes.append({"decl": item.get("decl"), "verify_receipt": None,
-                          "why": "no matching verification receipt: " + why})
-        out.append(item)
-    return out, notes

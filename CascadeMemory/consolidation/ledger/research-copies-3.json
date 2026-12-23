@@ -421,7 +421,7 @@
      ],
      "name": "B3A08.Formation.viab_domain",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -566,7 +566,7 @@
      ],
      "name": "RR18.LocalHull.proj",
      "why": {
-      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `P`: X\u0335P\u0332\n  \u2022 `V`: X\u0335V\u0332\n  \u2022 `U`: X\u0335U\u0332\n  \u2022 `g`: X\u0335g\u0332\n  \u2022 `p`: X\u0335p\u0332",
+      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `P`: X̵P̲\n  • `V`: X̵V̲\n  • `U`: X̵U̲\n  • `g`: X̵g̲\n  • `p`: X̵p̲",
       "file": "Research/Critic/ReconBridges.lean",
       "line": 47
      }
@@ -579,7 +579,7 @@
      ],
      "name": "LawTransport.Critic.proj",
      "why": {
-      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `P`: X\u0335P\u0332\n  \u2022 `V`: X\u0335V\u0332\n  \u2022 `U`: X\u0335U\u0332\n  \u2022 `g`: X\u0335g\u0332\n  \u2022 `p`: X\u0335p\u0332",
+      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `P`: X̵P̲\n  • `V`: X̵V̲\n  • `U`: X̵U̲\n  • `g`: X̵g̲\n  • `p`: X̵p̲",
       "file": "Research/LawTransport/CriticConjunction.lean",
       "line": 37
      }
@@ -653,7 +653,7 @@
      ],
      "name": "CE17Lex.Bridges.possNo_iff_via_sat",
      "why": {
-      "error": "Not a definitional equality: the left-hand side\n  \u2200 {P : Pres},\n    P.struct = true \u2192\n      P.resolved = true \u2192\n        \u2200 (S T : List \u2115) (\u2113 : \u2115),\n          (\u2203 G, P.Completes G \u2227 \u00acP.Ans G S T \u2113) \u2194 \u00acsat (compInterp P P.bot) Assign.empty (routeFml S T \u2113)\nis not definitionally equal to the right-hand side\n  a\u271d",
+      "error": "Not a definitional equality: the left-hand side\n  ∀ {P : Pres},\n    P.struct = true →\n      P.resolved = true →\n        ∀ (S T : List ℕ) (ℓ : ℕ),\n          (∃ G, P.Completes G ∧ ¬P.Ans G S T ℓ) ↔ ¬sat (compInterp P P.bot) Assign.empty (routeFml S T ℓ)\nis not definitionally equal to the right-hand side\n  a✝",
       "file": "Research/CE17Lex/Named.lean",
       "line": 21
      }
@@ -712,7 +712,7 @@
      ],
      "name": "B3A08.Formation.pre",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -1047,7 +1047,7 @@
      ],
      "name": "B3A08.Critic.Kernels.AubinInvDomain",
      "why": {
-      "error": "Application type mismatch: The argument\n  T\u2080\nhas type\n  Sys Bool Unit\nbut is expected to have type\n  Formation.Sys ?m.1 ?m.2\nin the application\n  InvDomain T\u2080",
+      "error": "Application type mismatch: The argument\n  T₀\nhas type\n  Sys Bool Unit\nbut is expected to have type\n  Formation.Sys ?m.1 ?m.2\nin the application\n  InvDomain T₀",
       "file": "COMMISSIONS/B3-A08/organized/CriticProbe.lean",
       "line": 343
      }
@@ -1073,7 +1073,7 @@
      ],
      "name": "B3A08.Critic.Kernels.InvDomain",
      "why": {
-      "error": "Application type mismatch: The argument\n  T\u2080\nhas type\n  Sys Bool Unit\nbut is expected to have type\n  Formation.Sys ?m.1 ?m.2\nin the application\n  InvDomain T\u2080",
+      "error": "Application type mismatch: The argument\n  T₀\nhas type\n  Sys Bool Unit\nbut is expected to have type\n  Formation.Sys ?m.1 ?m.2\nin the application\n  InvDomain T₀",
       "file": "COMMISSIONS/B3-A08/organized/CriticProbe.lean",
       "line": 343
      }
@@ -1231,7 +1231,7 @@
       117,
       117
      ],
-     "name": "B3A06.Critic.\u03b1B",
+     "name": "B3A06.Critic.αB",
      "users": []
     }
    ],
@@ -1240,7 +1240,7 @@
    "size": 50,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A09/inquiry/InformationStates.lean",
-    "name": "B3A09.InformationStates.s\u03b1",
+    "name": "B3A09.InformationStates.sα",
     "tier": "research"
    },
    "taken_back": []
@@ -1264,7 +1264,7 @@
      ],
      "name": "B010.Comparisons.Confused",
      "why": {
-      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `\u2200 K \u2208 M, K \u2208 U \u2194 K \u2208 V`",
+      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `∀ K ∈ M, K ∈ U ↔ K ∈ V`",
       "file": "Research/B010/Comparisons.lean",
       "line": 286
      }
@@ -1336,7 +1336,7 @@
      ],
      "name": "B3A08.Formation.viab_largest",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -1384,7 +1384,7 @@
      ],
      "name": "B004.Progress.Rftt",
      "why": {
-      "error": "failed to synthesize instance of type class\n  OfNat B\u271d 0\nnumerals are polymorphic in Lean, but the numeral `0` cannot be used in a context where the expected type is\n  B\u271d\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.",
+      "error": "failed to synthesize instance of type class\n  OfNat B✝ 0\nnumerals are polymorphic in Lean, but the numeral `0` cannot be used in a context where the expected type is\n  B✝\ndue to the absence of the instance above\n\nHint: Type class instance resolution failures can be inspected with the `set_option trace.Meta.synthInstance true` command.",
       "file": "Research/B004/CriticProgress.lean",
       "line": 50
      }
@@ -1526,7 +1526,7 @@
      ],
      "name": "B3A11.Interfaces.Trap.In",
      "why": {
-      "error": "Invalid argument name `Cascade.Excursion.Unsealed.Face` for function `outcome`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `V`: C\u0335a\u0335s\u0335c\u0335a\u0335d\u0335e\u0335.\u0335E\u0335x\u0335c\u0335u\u0335r\u0335s\u0335i\u0335o\u0335n\u0335.\u0335U\u0335n\u0335s\u0335e\u0335a\u0335l\u0335e\u0335d\u0335.\u0335F\u0335a\u0335c\u0335e\u0335V\u0332\n  \u2022 `Cfg`: Ca\u0335s\u0335c\u0335a\u0335d\u0335e\u0335.\u0335E\u0335x\u0335c\u0335u\u0335r\u0335s\u0335i\u0335o\u0335n\u0335.\u0335U\u0335n\u0335s\u0335e\u0335a\u0335l\u0335e\u0335d\u0335.\u0335F\u0335a\u0335c\u0335e\u0335f\u0332g\u0332\n  \u2022 `In`: C\u0335a\u0335s\u0335c\u0335a\u0335d\u0335e\u0335.\u0335E\u0335x\u0335c\u0335u\u0335r\u0335s\u0335i\u0335o\u0335n\u0335.\u0335U\u0335n\u0335s\u0335e\u0335a\u0335l\u0335e\u0335d\u0335.\u0335F\u0335a\u0335c\u0335e\u0335I\u0332n\u0332\n  \u2022 `part`: C\u0335a\u0335s\u0335c\u0335a\u0335d\u0335e\u0335.\u0335E\u0335x\u0335c\u0335u\u0335r\u0335s\u0335i\u0335o\u0335n\u0335.\u0335U\u0335n\u0335s\u0335e\u0335a\u0335l\u0335e\u0335d\u0335.\u0335F\u0335a\u0335c\u0335e\u0335p\u0332a\u0332r\u0332t\u0332\n  \u2022 `e`: C\u0335a\u0335s\u0335c\u0335a\u0335d\u0335e.\u0335E\u0335x\u0335c\u0335u\u0335r\u0335s\u0335i\u0335o\u0335n\u0335.\u0335U\u0335n",
+      "error": "Invalid argument name `Cascade.Excursion.Unsealed.Face` for function `outcome`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `V`: C̵a̵s̵c̵a̵d̵e̵.̵E̵x̵c̵u̵r̵s̵i̵o̵n̵.̵U̵n̵s̵e̵a̵l̵e̵d̵.̵F̵a̵c̵e̵V̲\n  • `Cfg`: Ca̵s̵c̵a̵d̵e̵.̵E̵x̵c̵u̵r̵s̵i̵o̵n̵.̵U̵n̵s̵e̵a̵l̵e̵d̵.̵F̵a̵c̵e̵f̲g̲\n  • `In`: C̵a̵s̵c̵a̵d̵e̵.̵E̵x̵c̵u̵r̵s̵i̵o̵n̵.̵U̵n̵s̵e̵a̵l̵e̵d̵.̵F̵a̵c̵e̵I̲n̲\n  • `part`: C̵a̵s̵c̵a̵d̵e̵.̵E̵x̵c̵u̵r̵s̵i̵o̵n̵.̵U̵n̵s̵e̵a̵l̵e̵d̵.̵F̵a̵c̵e̵p̲a̲r̲t̲\n  • `e`: C̵a̵s̵c̵a̵d̵e.̵E̵x̵c̵u̵r̵s̵i̵o̵n̵.̵U̵n",
       "file": "COMMISSIONS/B3-A11/synthesis/Interfaces.lean",
       "line": 542
      }
@@ -1612,7 +1612,7 @@
      ],
      "name": "B3A08.Formation.viab_greatest_fixed",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -1873,7 +1873,7 @@
      ],
      "name": "B010.Comparisons.Agree",
      "why": {
-      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `\u2200 K \u2208 M, K \u2208 U \u2194 K \u2208 V`",
+      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `∀ K ∈ M, K ∈ U ↔ K ∈ V`",
       "file": "Research/B010/Comparisons.lean",
       "line": 286
      }
@@ -1956,7 +1956,7 @@
      ],
      "name": "CE17Lex.Bridges.possYes_iff_via_sat",
      "why": {
-      "error": "Not a definitional equality: the left-hand side\n  \u2200 {P : Pres},\n    P.struct = true \u2192\n      P.resolved = true \u2192\n        \u2200 (S T : List \u2115) (\u2113 : \u2115),\n          (\u2203 G, P.Completes G \u2227 \u00acP.Ans G S T \u2113) \u2194 \u00acsat (compInterp P P.bot) Assign.empty (routeFml S T \u2113)\nis not definitionally equal to the right-hand side\n  a\u271d",
+      "error": "Not a definitional equality: the left-hand side\n  ∀ {P : Pres},\n    P.struct = true →\n      P.resolved = true →\n        ∀ (S T : List ℕ) (ℓ : ℕ),\n          (∃ G, P.Completes G ∧ ¬P.Ans G S T ℓ) ↔ ¬sat (compInterp P P.bot) Assign.empty (routeFml S T ℓ)\nis not definitionally equal to the right-hand side\n  a✝",
       "file": "Research/CE17Lex/Named.lean",
       "line": 21
      }
@@ -1982,7 +1982,7 @@
      ],
      "name": "A009.Settle.settles",
      "why": {
-      "error": "Application type mismatch: The argument\n  A\nhas type\n  Set \u03b9\nbut is expected to have type\n  \u03b9 \u2192 X \u2192 O\nin the application\n  Inseparable t A",
+      "error": "Application type mismatch: The argument\n  A\nhas type\n  Set ι\nbut is expected to have type\n  ι → X → O\nin the application\n  Inseparable t A",
       "file": "Research/A009/Obstruct.lean",
       "line": 33
      }
@@ -2008,7 +2008,7 @@
      ],
      "name": "CE17Lex.Bridges.ans_of_ans_bot_of_struct",
      "why": {
-      "error": "Not a definitional equality: the left-hand side\n  \u2200 {P : Pres},\n    P.struct = true \u2192\n      P.resolved = true \u2192\n        \u2200 (S T : List \u2115) (\u2113 : \u2115),\n          (\u2203 G, P.Completes G \u2227 \u00acP.Ans G S T \u2113) \u2194 \u00acsat (compInterp P P.bot) Assign.empty (routeFml S T \u2113)\nis not definitionally equal to the right-hand side\n  a\u271d",
+      "error": "Not a definitional equality: the left-hand side\n  ∀ {P : Pres},\n    P.struct = true →\n      P.resolved = true →\n        ∀ (S T : List ℕ) (ℓ : ℕ),\n          (∃ G, P.Completes G ∧ ¬P.Ans G S T ℓ) ↔ ¬sat (compInterp P P.bot) Assign.empty (routeFml S T ℓ)\nis not definitionally equal to the right-hand side\n  a✝",
       "file": "Research/CE17Lex/Named.lean",
       "line": 21
      }
@@ -2080,7 +2080,7 @@
      ],
      "name": "PartialClassification.ReadProfile.listing_invariant'",
      "why": {
-      "error": "Type mismatch\n  rfl\nhas type\n  ?m.4 = ?m.4\nbut is expected to have type\n  a\u271d =\n    \u2200 {S S' : Spec},\n      S.ListingExtension S' \u2192\n        \u2200 (I : Input) (q : Question),\n          (\u2200 b \u2208 I.toA.candBearers, b \u2208 S.bs) \u2192\n            (\u2200 k \u2208 relevantKeys I.toA q, k.whole < S.classBlobBound) \u2192\n              semanticAnswer\n                  { nDesc := I.nDesc, cands := I.cands, org := S.org, reports := I.reports, policy := I.policy,\n                    constraints := I.constraints, laws := I.laws }\n     ",
+      "error": "Type mismatch\n  rfl\nhas type\n  ?m.4 = ?m.4\nbut is expected to have type\n  a✝ =\n    ∀ {S S' : Spec},\n      S.ListingExtension S' →\n        ∀ (I : Input) (q : Question),\n          (∀ b ∈ I.toA.candBearers, b ∈ S.bs) →\n            (∀ k ∈ relevantKeys I.toA q, k.whole < S.classBlobBound) →\n              semanticAnswer\n                  { nDesc := I.nDesc, cands := I.cands, org := S.org, reports := I.reports, policy := I.policy,\n                    constraints := I.constraints, laws := I.laws }\n     ",
       "file": "Research/PartialClassification/ReadProfile.lean",
       "line": 65
      }
@@ -2458,7 +2458,7 @@
      ],
      "name": "PartialClassification.ReadProfile.fill_other_class_example'",
      "why": {
-      "error": "Type mismatch\n  rfl\nhas type\n  ?m.4 = ?m.4\nbut is expected to have type\n  a\u271d =\n    \u2200 {S S' : Spec},\n      S.ListingExtension S' \u2192\n        \u2200 (I : Input) (q : Question),\n          (\u2200 b \u2208 I.toA.candBearers, b \u2208 S.bs) \u2192\n            (\u2200 k \u2208 relevantKeys I.toA q, k.whole < S.classBlobBound) \u2192\n              semanticAnswer\n                  { nDesc := I.nDesc, cands := I.cands, org := S.org, reports := I.reports, policy := I.policy,\n                    constraints := I.constraints, laws := I.laws }\n     ",
+      "error": "Type mismatch\n  rfl\nhas type\n  ?m.4 = ?m.4\nbut is expected to have type\n  a✝ =\n    ∀ {S S' : Spec},\n      S.ListingExtension S' →\n        ∀ (I : Input) (q : Question),\n          (∀ b ∈ I.toA.candBearers, b ∈ S.bs) →\n            (∀ k ∈ relevantKeys I.toA q, k.whole < S.classBlobBound) →\n              semanticAnswer\n                  { nDesc := I.nDesc, cands := I.cands, org := S.org, reports := I.reports, policy := I.policy,\n                    constraints := I.constraints, laws := I.laws }\n     ",
       "file": "Research/PartialClassification/ReadProfile.lean",
       "line": 65
      }
@@ -2484,7 +2484,7 @@
      ],
      "name": "Research.B026.AnswerPreservation.E",
      "why": {
-      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `P`: X\u0335P\u0332\n  \u2022 `V`: X\u0335V\u0332\n  \u2022 `U`: X\u0335U\u0332\n  \u2022 `g`: X\u0335g\u0332\n  \u2022 `p`: X\u0335p\u0332",
+      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `P`: X̵P̲\n  • `V`: X̵V̲\n  • `U`: X̵U̲\n  • `g`: X̵g̲\n  • `p`: X̵p̲",
       "file": "Research/Critic/ReconBridges.lean",
       "line": 47
      }
@@ -2613,7 +2613,7 @@
      ],
      "name": "B3A08.Critic.Kernels.Sys",
      "why": {
-      "error": "Application type mismatch: The argument\n  T\u2080\nhas type\n  Sys Bool Unit\nbut is expected to have type\n  Formation.Sys ?m.1 ?m.2\nin the application\n  InvDomain T\u2080",
+      "error": "Application type mismatch: The argument\n  T₀\nhas type\n  Sys Bool Unit\nbut is expected to have type\n  Formation.Sys ?m.1 ?m.2\nin the application\n  InvDomain T₀",
       "file": "COMMISSIONS/B3-A08/organized/CriticProbe.lean",
       "line": 343
      }
@@ -2626,7 +2626,7 @@
      ],
      "name": "B3A08.Formation.Sys",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -2702,7 +2702,7 @@
      ],
      "name": "Research.B026.AnswerPreservation.R",
      "why": {
-      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `P`: X\u0335P\u0332\n  \u2022 `V`: X\u0335V\u0332\n  \u2022 `U`: X\u0335U\u0332\n  \u2022 `g`: X\u0335g\u0332\n  \u2022 `p`: X\u0335p\u0332",
+      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `P`: X̵P̲\n  • `V`: X̵V̲\n  • `U`: X̵U̲\n  • `g`: X̵g̲\n  • `p`: X̵p̲",
       "file": "Research/Critic/ReconBridges.lean",
       "line": 47
      }
@@ -2715,7 +2715,7 @@
      ],
      "name": "Research.B026.Recon.R",
      "why": {
-      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `P`: X\u0335P\u0332\n  \u2022 `V`: X\u0335V\u0332\n  \u2022 `U`: X\u0335U\u0332\n  \u2022 `g`: X\u0335g\u0332\n  \u2022 `p`: X\u0335p\u0332",
+      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `P`: X̵P̲\n  • `V`: X̵V̲\n  • `U`: X̵U̲\n  • `g`: X̵g̲\n  • `p`: X̵p̲",
       "file": "Research/Critic/ReconBridges.lean",
       "line": 47
      }
@@ -3005,7 +3005,7 @@
      ],
      "name": "A009.Settle.Strat",
      "why": {
-      "error": "Function expected at\n  Strat\nbut this term has type\n  ?m.1\n\nNote: Expected a function because this term is being applied to the argument\n  \u03b9\n\nHint: The identifier `Strat` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an implicitly bound variable with an unknown type. However, the unknown type cannot be a function, and a function is what Lean expects here. This is often the result of a typo or a missing `import` or `open` statement.",
+      "error": "Function expected at\n  Strat\nbut this term has type\n  ?m.1\n\nNote: Expected a function because this term is being applied to the argument\n  ι\n\nHint: The identifier `Strat` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an implicitly bound variable with an unknown type. However, the unknown type cannot be a function, and a function is what Lean expects here. This is often the result of a typo or a missing `import` or `open` statement.",
       "file": "Research/A009/FreeAccess.lean",
       "line": 27
      }
@@ -3359,7 +3359,7 @@
      ],
      "name": "B3A08.Formation.viab_fixed",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -3481,7 +3481,7 @@
      ],
      "name": "RR18.LocalHull.H",
      "why": {
-      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  \u2022 `P`: X\u0335P\u0332\n  \u2022 `V`: X\u0335V\u0332\n  \u2022 `U`: X\u0335U\u0332\n  \u2022 `g`: X\u0335g\u0332\n  \u2022 `p`: X\u0335p\u0332",
+      "error": "Invalid argument name `X` for function `Research.WindowGluing.res`\n\nHint: Perhaps you meant one of the following parameter names:\n  • `P`: X̵P̲\n  • `V`: X̵V̲\n  • `U`: X̵U̲\n  • `g`: X̵g̲\n  • `p`: X̵p̲",
       "file": "Research/Critic/ReconBridges.lean",
       "line": 47
      }
@@ -3551,7 +3551,7 @@
      ],
      "name": "B3A08.Formation.pre_mono",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -3674,7 +3674,7 @@
      ],
      "name": "A009.Settle.Inseparable",
      "why": {
-      "error": "Application type mismatch: The argument\n  A\nhas type\n  Set \u03b9\nbut is expected to have type\n  \u03b9 \u2192 X \u2192 O\nin the application\n  Inseparable t A",
+      "error": "Application type mismatch: The argument\n  A\nhas type\n  Set ι\nbut is expected to have type\n  ι → X → O\nin the application\n  Inseparable t A",
       "file": "Research/A009/Obstruct.lean",
       "line": 33
      }
@@ -3711,7 +3711,7 @@
      ],
      "name": "B3A08.Formation.Viab",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -3814,7 +3814,7 @@
      ],
      "name": "B3A08.Formation.ViabDomain",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -3862,7 +3862,7 @@
      ],
      "name": "B010.Comparisons.Settles",
      "why": {
-      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `\u2200 K \u2208 M, K \u2208 U \u2194 K \u2208 V`",
+      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `∀ K ∈ M, K ∈ U ↔ K ∈ V`",
       "file": "Research/B010/Comparisons.lean",
       "line": 286
      }
@@ -4152,7 +4152,7 @@
      ],
      "name": "CE17Lex.Bridges.ans_top_of_completes_top",
      "why": {
-      "error": "Not a definitional equality: the left-hand side\n  \u2200 {P : Pres},\n    P.struct = true \u2192\n      P.resolved = true \u2192\n        \u2200 (S T : List \u2115) (\u2113 : \u2115),\n          (\u2203 G, P.Completes G \u2227 \u00acP.Ans G S T \u2113) \u2194 \u00acsat (compInterp P P.bot) Assign.empty (routeFml S T \u2113)\nis not definitionally equal to the right-hand side\n  a\u271d",
+      "error": "Not a definitional equality: the left-hand side\n  ∀ {P : Pres},\n    P.struct = true →\n      P.resolved = true →\n        ∀ (S T : List ℕ) (ℓ : ℕ),\n          (∃ G, P.Completes G ∧ ¬P.Ans G S T ℓ) ↔ ¬sat (compInterp P P.bot) Assign.empty (routeFml S T ℓ)\nis not definitionally equal to the right-hand side\n  a✝",
       "file": "Research/CE17Lex/Named.lean",
       "line": 21
      }
@@ -4252,7 +4252,7 @@
      ],
      "name": "B010.Comparisons.settles_iff_separates",
      "why": {
-      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `\u2200 K \u2208 M, K \u2208 U \u2194 K \u2208 V`",
+      "error": "Invalid field `symm`: The environment does not contain `Function.symm`, so it is not possible to project the field `symm` from an expression\n  agree_iff_fits.mpr hfV\nof type `∀ K ∈ M, K ∈ U ↔ K ∈ V`",
       "file": "Research/B010/Comparisons.lean",
       "line": 286
      }
@@ -4278,7 +4278,7 @@
      ],
      "name": "A009.Settle.Settleable",
      "why": {
-      "error": "Function expected at\n  Strat\nbut this term has type\n  ?m.1\n\nNote: Expected a function because this term is being applied to the argument\n  \u03b9\n\nHint: The identifier `Strat` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an implicitly bound variable with an unknown type. However, the unknown type cannot be a function, and a function is what Lean expects here. This is often the result of a typo or a missing `import` or `open` statement.",
+      "error": "Function expected at\n  Strat\nbut this term has type\n  ?m.1\n\nNote: Expected a function because this term is being applied to the argument\n  ι\n\nHint: The identifier `Strat` is unknown, and Lean's `autoImplicit` option causes an unknown identifier to be treated as an implicitly bound variable with an unknown type. However, the unknown type cannot be a function, and a function is what Lean expects here. This is often the result of a typo or a missing `import` or `open` statement.",
       "file": "Research/A009/FreeAccess.lean",
       "line": 27
      }
@@ -4330,7 +4330,7 @@
      ],
      "name": "B006.ObstructionCatalogue.B1B90Pair.pairPrem",
      "why": {
-      "error": "Application type mismatch: The argument\n  pairPrem\nhas type\n  (?m.8 \u2192 ?m.7 \u2192 Prop) \u2192 ?m.8 \u2192 ?m.7 \u00d7 ?m.7 \u2192 Prop\nbut is expected to have type\n  \u03b9 \u2192 (\u03b9 \u2192 \u03b2) \u00d7 (\u03b9 \u2192 \u03b2) \u2192 Prop\nin the application\n  Excludes (pairBase D f) pairPrem",
+      "error": "Application type mismatch: The argument\n  pairPrem\nhas type\n  (?m.8 → ?m.7 → Prop) → ?m.8 → ?m.7 × ?m.7 → Prop\nbut is expected to have type\n  ι → (ι → β) × (ι → β) → Prop\nin the application\n  Excludes (pairBase D f) pairPrem",
       "file": "Research/B006/ObstructionCatalogue.lean",
       "line": 363
      }
@@ -4402,7 +4402,7 @@
      ],
      "name": "B3A08.Formation.pre_sub_adm",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -4461,7 +4461,7 @@
      ],
      "name": "B3A08.Formation.formedN",
      "why": {
-      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 \u2192 Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 \u2192 (?m.62 \u2192 ?m.63) \u2192 Set ?m.63",
+      "error": "Ambiguous term\n  Field\nPossible interpretations:\n  _root_.Field : Type ?u.23 → Type ?u.23\n  \n  Cascade.Answer.Field : Set ?m.62 → (?m.62 → ?m.63) → Set ?m.63",
       "file": "COMMISSIONS/B3-A08/organized/Formation.lean",
       "line": 195
      }
@@ -4835,7 +4835,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B035/PromiseCut.lean",
-    "name": "B035.PromiseCut.\u0393"
+    "name": "B035.PromiseCut.Γ"
    },
    "digest": "00437334d15a99695fae5c57e81a7a9a",
    "kind": "definition",
@@ -4891,7 +4891,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/B050/LiftFactoringProbe.lean",
-    "name": "B050.Remedy.CriticProbe.\u03c0"
+    "name": "B050.Remedy.CriticProbe.π"
    },
    "digest": "04a9c67b00cb2d1b829ab2d8bbddd9fa",
    "kind": "definition",
@@ -5045,7 +5045,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex9.\u03c3"
+    "name": "B027.HistoryRecords.Ex9.σ"
    },
    "digest": "078c111ccae0227a2887485027e26717",
    "kind": "definition",
@@ -5059,7 +5059,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords2.lean",
-    "name": "B027.HistoryRecords.ExA.\u03c3"
+    "name": "B027.HistoryRecords.ExA.σ"
    },
    "digest": "078c111ccae0227a2887485027e26717",
    "kind": "definition",
@@ -5094,7 +5094,7 @@
    "size": 27,
    "survivor": {
     "file": "Cascade:NATIVE/LEAN/Form/OpenGlue/Local.lean",
-    "name": "Form.Pres.Open.Straddle.H\u2081"
+    "name": "Form.Pres.Open.Straddle.H₁"
    },
    "why": "another name, small or a closed example value"
   },
@@ -5178,7 +5178,7 @@
    "size": 31,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/ReplacementTargetTrace.lean",
-    "name": "B029.TargetTrace.Witness.\u03c3"
+    "name": "B029.TargetTrace.Witness.σ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -5437,7 +5437,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/A004/ElementField.lean",
-    "name": "Organization.ElementField.Indispensable.R\u2081"
+    "name": "Organization.ElementField.Indispensable.R₁"
    },
    "digest": "29b09dafb5ff819badd5a5917bd9030f",
    "kind": "definition",
@@ -5451,7 +5451,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/A004/ElementField.lean",
-    "name": "Organization.ElementField.Indispensable.R\u2082"
+    "name": "Organization.ElementField.Indispensable.R₂"
    },
    "digest": "29b09dafb5ff819badd5a5917bd9030f",
    "kind": "definition",
@@ -5465,7 +5465,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B020/BoundaryEdits.lean",
-    "name": "B020.ReplaceExample.\u03c6"
+    "name": "B020.ReplaceExample.φ"
    },
    "digest": "29b09dafb5ff819badd5a5917bd9030f",
    "kind": "definition",
@@ -5500,7 +5500,7 @@
    "size": 18,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/ReplacementTargetTrace.lean",
-    "name": "B029.TargetTrace.Witness.\u03c4"
+    "name": "B029.TargetTrace.Witness.τ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -6011,7 +6011,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex8.E\u2081cross"
+    "name": "B027.HistoryRecords.Ex8.E₁cross"
    },
    "digest": "70756f196b38078d787e2fe0e5e383bc",
    "kind": "definition",
@@ -6032,7 +6032,7 @@
    "size": 2,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex10.H\u2082"
+    "name": "B027.HistoryRecords.Ex10.H₂"
    },
    "why": "another name, small or a closed example value"
   },
@@ -6060,7 +6060,7 @@
    "size": 14,
    "survivor": {
     "file": "Cascade:NATIVE/LEAN/Organization/Lift.lean",
-    "name": "Organization.Lift.HarelEdge.R\u2083"
+    "name": "Organization.Lift.HarelEdge.R₃"
    },
    "why": "another name, small or a closed example value"
   },
@@ -6333,7 +6333,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/A008/Obstruct.lean",
-    "name": "Research.A008.Obstruct.TwoReq.\u03c1"
+    "name": "Research.A008.Obstruct.TwoReq.ρ"
    },
    "digest": "89a47a10d921191e06d1ab8de591b273",
    "kind": "definition",
@@ -6466,7 +6466,7 @@
    "size": 44,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/PartialClassification/Marginals.lean",
-    "name": "PartialClassification.Marginals.Witness.\u0393\u2082"
+    "name": "PartialClassification.Marginals.Witness.Γ₂"
    },
    "why": "another name, small or a closed example value"
   },
@@ -6515,7 +6515,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B003/Refinement.lean",
-    "name": "B003.Refinement.XorAxis.o\u2082"
+    "name": "B003.Refinement.XorAxis.o₂"
    },
    "digest": "94ad04c678ac1eebc158bec3450bfce8",
    "kind": "definition",
@@ -6543,7 +6543,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/A009/Parity.lean",
-    "name": "A009.Parity.Dependent.\u0393dep"
+    "name": "A009.Parity.Dependent.Γdep"
    },
    "digest": "965e6e6cd1366220f659981c0271ab5b",
    "kind": "definition",
@@ -6599,7 +6599,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B005/RestrictionFutures.lean",
-    "name": "B005.RestrictionFutures.\u0393\u2081"
+    "name": "B005.RestrictionFutures.Γ₁"
    },
    "digest": "9c3551accf7273546f12cd3f8a36dcfc",
    "kind": "definition",
@@ -6613,7 +6613,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex8.E\u2081par"
+    "name": "B027.HistoryRecords.Ex8.E₁par"
    },
    "digest": "9c3551accf7273546f12cd3f8a36dcfc",
    "kind": "definition",
@@ -6669,7 +6669,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/JointRecordStepExactness.lean",
-    "name": "B027.JointRecordStep.MarkovEx.\u03c8"
+    "name": "B027.JointRecordStep.MarkovEx.ψ"
    },
    "digest": "a08b7f9edd791717058a4f6edf71757f",
    "kind": "definition",
@@ -6851,14 +6851,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/CriticProbe.lean",
-    "name": "B3A05.Critic.\u0393W"
+    "name": "B3A05.Critic.ΓW"
    },
    "digest": "ac97c64f7aec95d3d82cb78d904355ff",
    "kind": "definition",
    "size": 15,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Drain.lean",
-    "name": "B3A05.\u0393Limit"
+    "name": "B3A05.ΓLimit"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7061,7 +7061,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/Representatives/Critic1.lean",
-    "name": "Cascade.Research.Representatives.Critic1.Pair.\u0393"
+    "name": "Cascade.Research.Representatives.Critic1.Pair.Γ"
    },
    "digest": "b21853ac30ef5272f66d074e41c55867",
    "kind": "definition",
@@ -7075,14 +7075,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/ReplacementTargetTrace.lean",
-    "name": "B029.TargetTrace.Witness.\u03c4'"
+    "name": "B029.TargetTrace.Witness.τ'"
    },
    "digest": "b26acf2d4eb7db22c2b8ff326fe6ce9a",
    "kind": "definition",
    "size": 31,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/ReplacementTargetTrace.lean",
-    "name": "B029.TargetTrace.Witness.\u03c3'"
+    "name": "B029.TargetTrace.Witness.σ'"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7159,7 +7159,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/A007/Critic.lean",
-    "name": "Research.A007.Critic.\u03c0N"
+    "name": "Research.A007.Critic.πN"
    },
    "digest": "bba6551648a4631a38e4ca3041ec0398",
    "kind": "definition",
@@ -7215,7 +7215,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex10.H\u2081"
+    "name": "B027.HistoryRecords.Ex10.H₁"
    },
    "digest": "c4c8b52c1c35b36fad4735be7923b91f",
    "kind": "definition",
@@ -7229,7 +7229,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex10.\u03c8"
+    "name": "B027.HistoryRecords.Ex10.ψ"
    },
    "digest": "c4c8b52c1c35b36fad4735be7923b91f",
    "kind": "definition",
@@ -7299,7 +7299,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/RECOVERIES/gen9-coverage/lean/Gen9Coverage/KindsOfChange.lean",
-    "name": "Gen9Coverage.KindsOfChange.Correlated.\u0393"
+    "name": "Gen9Coverage.KindsOfChange.Correlated.Γ"
    },
    "digest": "cc7b01f508831a7893ac7d100dca7541",
    "kind": "definition",
@@ -7376,7 +7376,7 @@
    "size": 19,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/Identity.lean",
-    "name": "CascadeResearch.Identity.\u03b2to\u03b1"
+    "name": "CascadeResearch.Identity.βtoα"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7488,7 +7488,7 @@
    "size": 21,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
-    "name": "B3A08.Formation.Example.T\u2082"
+    "name": "B3A08.Formation.Example.T₂"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7607,70 +7607,70 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B020/Critic1BoundaryProbes.lean",
-    "name": "B020.Critic1.\ud835\udc9c\u2080"
+    "name": "B020.Critic1.𝒜₀"
    },
    "digest": "dae190866b94e2fffbafa400cd41dbe7",
    "kind": "definition",
    "size": 14,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex7.\u03a8"
+    "name": "B027.HistoryRecords.Ex7.Ψ"
    },
    "why": "another name, small or a closed example value"
   },
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex10.\u03a8"
+    "name": "B027.HistoryRecords.Ex10.Ψ"
    },
    "digest": "dae190866b94e2fffbafa400cd41dbe7",
    "kind": "definition",
    "size": 14,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex7.\u03a8"
+    "name": "B027.HistoryRecords.Ex7.Ψ"
    },
    "why": "another name, small or a closed example value"
   },
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex8.\u03a8\u2081"
+    "name": "B027.HistoryRecords.Ex8.Ψ₁"
    },
    "digest": "dae190866b94e2fffbafa400cd41dbe7",
    "kind": "definition",
    "size": 14,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex7.\u03a8"
+    "name": "B027.HistoryRecords.Ex7.Ψ"
    },
    "why": "another name, small or a closed example value"
   },
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex8.\u03a8\u2082"
+    "name": "B027.HistoryRecords.Ex8.Ψ₂"
    },
    "digest": "dae190866b94e2fffbafa400cd41dbe7",
    "kind": "definition",
    "size": 14,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex7.\u03a8"
+    "name": "B027.HistoryRecords.Ex7.Ψ"
    },
    "why": "another name, small or a closed example value"
   },
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B032/Interface.lean",
-    "name": "InterfaceExample.Q\u2081"
+    "name": "InterfaceExample.Q₁"
    },
    "digest": "dae190866b94e2fffbafa400cd41dbe7",
    "kind": "definition",
    "size": 14,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
-    "name": "B027.HistoryRecords.Ex7.\u03a8"
+    "name": "B027.HistoryRecords.Ex7.Ψ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7698,7 +7698,7 @@
    "size": 4,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B020/BoundaryEdits.lean",
-    "name": "B020.ReplaceExample.r\u0393"
+    "name": "B020.ReplaceExample.rΓ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7712,7 +7712,7 @@
    "size": 2,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
-    "name": "CascadeResearch.B015.Transfer.Ex.\u03c1"
+    "name": "CascadeResearch.B015.Transfer.Ex.ρ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7726,7 +7726,7 @@
    "size": 2,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
-    "name": "CascadeResearch.B015.Transfer.Ex.\u03c1"
+    "name": "CascadeResearch.B015.Transfer.Ex.ρ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7740,7 +7740,7 @@
    "size": 2,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
-    "name": "CascadeResearch.B015.Transfer.Ex.\u03c1"
+    "name": "CascadeResearch.B015.Transfer.Ex.ρ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -7754,7 +7754,7 @@
    "size": 2,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
-    "name": "CascadeResearch.B015.Transfer.Ex.\u03c1"
+    "name": "CascadeResearch.B015.Transfer.Ex.ρ"
    },
    "why": "another name, small or a closed example value"
   },
@@ -8020,7 +8020,7 @@
    "size": 14,
    "survivor": {
     "file": "Cascade:NATIVE/LEAN/Organization/Integrated.lean",
-    "name": "Organization.Integrated.K\u2080'"
+    "name": "Organization.Integrated.K₀'"
    },
    "why": "another name, small or a closed example value"
   },
@@ -8034,7 +8034,7 @@
    "size": 14,
    "survivor": {
     "file": "Cascade:NATIVE/LEAN/Organization/Integrated.lean",
-    "name": "Organization.Integrated.K\u2080'"
+    "name": "Organization.Integrated.K₀'"
    },
    "why": "another name, small or a closed example value"
   },
@@ -8048,7 +8048,7 @@
    "size": 14,
    "survivor": {
     "file": "Cascade:NATIVE/LEAN/Organization/Integrated.lean",
-    "name": "Organization.Integrated.K\u2080'"
+    "name": "Organization.Integrated.K₀'"
    },
    "why": "another name, small or a closed example value"
   },
@@ -8111,14 +8111,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/A005/SchemaResidual.lean",
-    "name": "SchemaBridge.ResidualExample.o\u2081"
+    "name": "SchemaBridge.ResidualExample.o₁"
    },
    "digest": "027c25e31b09e18e0f65e4b25345990d",
    "kind": "abbrev",
    "size": 5,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B003/Refinement.lean",
-    "name": "B003.Refinement.XorAxis.o\u2081"
+    "name": "B003.Refinement.XorAxis.o₁"
    },
    "why": "small shape shared by unrelated files"
   },
@@ -8776,21 +8776,21 @@
    "size": 20,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
-    "name": "B010.Comparisons.not_agree_delMenu_two_U\u2081U\u2082"
+    "name": "B010.Comparisons.not_agree_delMenu_two_U₁U₂"
    },
    "why": "stated over a copy that is not merged"
   },
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/critic/StateObservation_revision1.lean",
-    "name": "BookIII.Research.StateObservation.History.\u0393H"
+    "name": "BookIII.Research.StateObservation.History.ΓH"
    },
    "digest": "2ca98ef1a142394b5a06f968f27252a2",
    "kind": "definition",
    "size": 2,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/StateObservation.lean",
-    "name": "BookIII.Research.StateObservation.History.\u0393H"
+    "name": "BookIII.Research.StateObservation.History.ΓH"
    },
    "why": "the two files declare one name differently (diverged versions)"
   },
@@ -8811,7 +8811,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-    "name": "B3A08.Critic.Correlated.g\u2082"
+    "name": "B3A08.Critic.Correlated.g₂"
    },
    "digest": "334c8cfdb01272e74fde4a57376997e2",
    "kind": "definition",
@@ -9245,14 +9245,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/critic/StateObservation_revision1.lean",
-    "name": "BookIII.Research.StateObservation.Hysteresis.\u0393'"
+    "name": "BookIII.Research.StateObservation.Hysteresis.Γ'"
    },
    "digest": "6aea7a436409de1c4f14d5096cd92192",
    "kind": "definition",
    "size": 19,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/StateObservation.lean",
-    "name": "BookIII.Research.StateObservation.Hysteresis.\u0393'"
+    "name": "BookIII.Research.StateObservation.Hysteresis.Γ'"
    },
    "why": "the two files declare one name differently (diverged versions)"
   },
@@ -9273,14 +9273,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/CriticProbe.lean",
-    "name": "B3A05.Critic.instDecidableMemProdInsideOutsideSet\u0393W"
+    "name": "B3A05.Critic.instDecidableMemProdInsideOutsideSetΓW"
    },
    "digest": "6b903fe6e36ba16b981adf4be5a38ef8",
    "kind": "instance",
    "size": 19,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Drain.lean",
-    "name": "B3A05.instDecidableMemProdInsideOutsideSet\u0393Limit"
+    "name": "B3A05.instDecidableMemProdInsideOutsideSetΓLimit"
    },
    "why": "stated over a copy that is not merged"
   },
@@ -9609,14 +9609,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/critic/StateObservation_revision1.lean",
-    "name": "BookIII.Research.StateObservation.Hysteresis.\u0393'_eq_expand"
+    "name": "BookIII.Research.StateObservation.Hysteresis.Γ'_eq_expand"
    },
    "digest": "886b4e137488939447824a9fb90f1ef9",
    "kind": "theorem",
    "size": 11,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/StateObservation.lean",
-    "name": "BookIII.Research.StateObservation.Hysteresis.\u0393'_eq_expand"
+    "name": "BookIII.Research.StateObservation.Hysteresis.Γ'_eq_expand"
    },
    "why": "the two files declare one name differently (diverged versions)"
   },
@@ -9749,14 +9749,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
-    "name": "B010.Comparisons.R\u2088"
+    "name": "B010.Comparisons.R₈"
    },
    "digest": "947000572d19594aeaddc2a2fae4a1c4",
    "kind": "definition",
    "size": 45,
    "survivor": {
     "file": "CascadeMemory/Successor/Research/B012/UpperBoundary.lean",
-    "name": "B012.UpperBoundary.R\u2088"
+    "name": "B012.UpperBoundary.R₈"
    },
    "why": "stated over a copy that is not merged"
   },
@@ -10323,7 +10323,7 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-    "name": "B3A08.Critic.Correlated.g\u2081"
+    "name": "B3A08.Critic.Correlated.g₁"
    },
    "digest": "c1c96c23c0a17e47a001347b7d061cd7",
    "kind": "definition",
@@ -10757,14 +10757,14 @@
   {
    "copy": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-    "name": "B3A08.Critic.Correlated.\u0393"
+    "name": "B3A08.Critic.Correlated.Γ"
    },
    "digest": "f2ac60a7c51b9449c5a2e71a08ce9757",
    "kind": "definition",
    "size": 23,
    "survivor": {
     "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Grouping.lean",
-    "name": "B3A08.Grouping.Correlated.\u0393"
+    "name": "B3A08.Grouping.Correlated.Γ"
    },
    "why": "stated over a copy that is not merged"
   },
@@ -10956,6 +10956,5 @@
   "merges_taken_back": 153,
   "previously_ok_now_not": []
  },
- "schema": "CASCADE-CONSOLIDATION-LEDGER-2",
- "what": "copies, versions and renamed copies merged into one declaration; callers reach the survivor by `open \u2026 (name)` or a rewritten name"
+ "schema": "CASCADE-CONSOLIDATION-LEDGER-2"
 }
