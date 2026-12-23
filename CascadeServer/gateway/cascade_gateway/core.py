@@ -8,7 +8,7 @@ gateway execute it.
 """
 from __future__ import annotations
 
-import asyncio, contextvars, errno, hashlib, hmac, json, os, re, secrets, shutil, stat, subprocess, tempfile, time, uuid
+import asyncio, contextvars, datetime, errno, hashlib, hmac, json, os, re, secrets, shutil, stat, subprocess, tempfile, time, uuid
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -166,6 +166,15 @@ def has(p: Principal, scope: str):
     return scope in p.scopes or "admin" in p.scopes or (scope in RESEARCH and "research" in p.scopes)
 
 
+# An investigator's call reaches the present: the adopted foundation, the current corpus and the work of the commission
+# it names (present.py). ENGINEERING is set for the calls of a connection with release or operations work to do.
+ENGINEERING: contextvars.ContextVar[bool] = contextvars.ContextVar("cascade_engineering", default=False)
+
+
+def engineering(p: Principal | None) -> bool:
+    return p is not None and any(has(p, s) for s in ("ops", "release"))
+
+
 def require(p: Principal, scope: str):
     if scope == "research":       # legacy callers: any research-side permission
         if not any(has(p, s) for s in RESEARCH):
@@ -295,8 +304,7 @@ def list_ws():
         if m.get("system"):
             continue
         out.append({k: m.get(k) for k in ("ws", "kind", "branch", "release", "foundation", "build_id", "toolchain",
-                                          "created_by", "created_at", "last_used_at", "retired_at", "purpose",
-                                          "commission")})
+                                          "created_by", "created_at", "last_used_at", "retired_at", "commission")})
         out[-1]["kind"] = out[-1]["kind"] or "research"
         cur = None if m.get("retired_at") else build_currency(m)
         out[-1]["current_build"] = cur is None
@@ -319,7 +327,7 @@ def list_ws_page(commission=None, name_prefix=None, current_build=None, limit=WS
         raise GatewayError("offset: 0 or more")
     if current_build is not None and not isinstance(current_build, bool):
         raise GatewayError("current_build: true, false, or omit it")
-    rows = list_ws()
+    rows = list_ws() if ENGINEERING.get() else [r for r in list_ws() if (r.get("commission") or None) == (commission or None)]
     if commission:
         rows = [r for r in rows if r.get("commission") == commission]
     if name_prefix:
@@ -379,18 +387,22 @@ def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False)
         f"+refs/heads/{base}:refs/remotes/origin/{base}"
     # The mirror is refreshed only by deploys; the atlas page changes between them (atlas.py), so its drafts start
     # from GitHub's tip.
-    stores = [MIRROR] if research and base != "atlas" else []
+    # A research workspace starts as the tree of one commit: no earlier commit, tag or other branch comes with it.
+    # A page draft and a release checkout keep what their own tools (atlas_accept's replay, a release diff) compare.
+    one = research and base != "atlas"
+    depth = ("--depth=1", "--no-tags") if one else ("--depth=50",)
+    stores = [MIRROR] if one else []
     if pinned:
         stores.append(REPO_SNAPSHOT / ".git")
     for db in stores:
         if db.is_dir():
             try:
-                run("-c", "protocol.file.allow=always", "fetch", "-q", "--depth=50", db.as_uri(), ref)
+                run("-c", "protocol.file.allow=always", "fetch", "-q", *depth, db.as_uri(), ref)
                 break
             except GatewayError:
                 continue
     else:
-        run("fetch", "-q", "--depth=50", "origin", ref)
+        run("fetch", "-q", *depth, "origin", ref)
     start = base if pinned else f"refs/tags/{tag}^{{commit}}" if tag else f"refs/remotes/origin/{base}"
     if pinned and run("rev-parse", "--verify", "FETCH_HEAD^{commit}").strip() != base:
         raise GatewayError("the fetched object is not the requested commit")
@@ -401,11 +413,106 @@ def prepare_checkout(ws, gd, repo_url, branch, base, research, fixed_base=False)
         raise GatewayError("could not check the workspace branch at its origin; retry creation")
     exists = result.returncode == 0
     if exists and branch != base:
-        run("fetch", "-q", "--depth=50", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
+        run("fetch", "-q", *(["--no-tags"] if one else []), "--depth=50", "origin", f"+refs/heads/{branch}:refs/remotes/origin/{branch}")
         start = f"refs/remotes/origin/{branch}"
         if pinned and run("rev-parse", "--verify", start + "^{commit}").strip() != base:
             raise GatewayError("the existing branch differs from the pinned base; choose a new workspace branch")
+        if one:
+            trim(ws, bare_dir=gd)
     return start, exists
+
+
+# Prose of past work that the current tree still holds. A research workspace's checkout leaves it out; what is Lean,
+# evidence or a program stays. Git keeps the entries, so a commit from the workspace does not delete them.
+PAST = ("COMMISSIONS", "RECOVERIES", "RESEARCH", "sources", "CascadeLab/INVESTIGATIONS", "CascadeServer/proposals",
+        "CascadeMemory/recovery")
+PROSE = (".md", ".txt", ".log", ".out", ".zip", ".tex", ".html", ".pdf")
+
+
+def leave_out_prose(ws, earlier=False):
+    """`earlier`: the checkout is an earlier tree of main, so what those places held is left out altogether."""
+    f = ws_gitdir(ws) / "info" / "sparse-checkout"
+    f.parent.mkdir(exist_ok=True)
+    f.write_text("/*\n" + "".join(f"!/{d}/\n" for d in PAST if earlier) + "".join(f"!/{d}/**/*{x}\n" for d in PAST for x in PROSE))
+    git(ws, "config", "core.sparseCheckout", "true")
+    git(ws, "config", "core.sparseCheckoutCone", "false")
+
+
+def on_main():
+    """The commits of the development repository's main, from the server's mirror ({} when there is none)."""
+    if not MIRROR.is_dir():
+        return set()
+    out = git("mirror", "-c", f"safe.directory={MIRROR}", "rev-list", "refs/heads/main", bare_dir=MIRROR, check=False)
+    return set(out.split())
+
+
+def trim(ws, bare_dir=None):
+    """Cut a workspace's private Git store down to its own commits and the commits of main they start from (or have
+    merged). What lay before those is dropped from the store; no commit changes its name. Returns the commits kept."""
+    def run(*args, **kw):
+        return git(ws, *args, bare_dir=bare_dir, **kw)
+
+    main, parents = on_main(), {}
+    for line in run("rev-list", "--parents", "--all", *(["HEAD"] if run("rev-parse", "-q", "--verify", "HEAD", check=False).strip() else [])).splitlines():
+        c, *ps = line.split()
+        parents[c] = ps
+    tips = {x for x in run("for-each-ref", "--format=%(objectname)").split() if x in parents}
+    if head := run("rev-parse", "-q", "--verify", "HEAD", check=False).strip():
+        tips.add(head)
+    gd = Path(bare_dir or ws_gitdir(ws))
+    f = gd / "shallow"
+    had = set(f.read_text().split()) if f.is_file() else set()
+    seen, cut, todo = set(), set(), list(tips)
+    while todo:
+        c = todo.pop()
+        if c in seen:
+            continue
+        seen.add(c)
+        if c in main:
+            cut.add(c)
+        else:
+            todo += [x for x in parents.get(c, ()) if x in parents]
+    keep = {c for c in cut if parents.get(c)} | (had & seen)
+    if seen == set(parents) and keep == had:
+        return len(seen)
+    if keep:
+        tmp = gd / "shallow.lock"
+        tmp.write_text("".join(c + "\n" for c in sorted(keep)))
+        os.replace(tmp, f)
+    run("reflog", "expire", "--expire=now", "--all", check=False)
+    for ref in ("FETCH_HEAD", "ORIG_HEAD"):
+        (gd / ref).unlink(missing_ok=True)
+    run("repack", "-adq")
+    run("prune", "--expire=now")
+    return len(seen)
+
+
+def main_base(ws, head):
+    """The commit of main a workspace's work stands on: the latest it started from or merged; None when there is none."""
+    main, seen, found, todo = on_main(), set(), [], [head]
+    parents = {c: ps for c, *ps in (x.split() for x in git(ws, "rev-list", "--parents", head).splitlines())}
+    while todo:
+        c = todo.pop()
+        if c in seen:
+            continue
+        seen.add(c)
+        if c in main:
+            found.append(c)
+        else:
+            todo += parents.get(c, [])
+    if len(found) > 1:
+        found = git("mirror", "-c", f"safe.directory={MIRROR}", "merge-base", "--independent", *found, bare_dir=MIRROR).split()
+    return found[0] if found else None
+
+
+# A commission's own branches. `lab/<number>` and what hangs from it are its own; so is the branch of a workspace it has.
+def own_branch(branch, commission):
+    if not commission:
+        return False
+    low = commission.lower()
+    if re.fullmatch(rf"lab/{re.escape(low)}(?:[-/].*)?", branch):
+        return True
+    return any(m.get("branch") == branch and m.get("commission") == commission for m in list_ws())
 
 
 @contextmanager
@@ -436,6 +543,8 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
                 raise GatewayError(f"workspace creation refused: {result.stderr[-500:] or result.stdout[-500:]}")
             allocated = True
             git(ws, "config", "core.bare", "false")
+            if host_args[0] == "ws-create" and base != "atlas":
+                leave_out_prose(ws, earlier=start in on_main())
             git(ws, "checkout", "-q", "-B", branch, start)
             yield git(ws, "rev-parse", "HEAD").strip(), existed
         except Exception:
@@ -450,6 +559,15 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
 # The installed service selects one persistent checkout. Existing labels remain
 # addressable for recovery. Never redirect a write to another workspace.
 RESEARCH_SLOT = os.environ.get("CASCADE_RESEARCH_WORKSPACE") or "cascade-research"
+# A checkout serves one commission at a time. It is handed on as a fresh checkout, once what is in it is published;
+# commissions at work together each have one of these.
+RESEARCH_SLOTS = int(os.environ.get("CASCADE_RESEARCH_WORKSPACES") or 4)
+
+
+def research_slots():
+    return [RESEARCH_SLOT, *(f"{RESEARCH_SLOT}-{n}" for n in range(2, RESEARCH_SLOTS + 1))] if RESEARCH_SLOT else []
+
+
 TEST_SLOTS = {"e2e-pool-a": "research", "e2e-pool-b": "research", "e2e-pool-deps": "research",
               "e2e-pool-release": "release"}
 PROBE_SLOT = "cascade-probe"
@@ -467,18 +585,22 @@ def check_slot(principal, ws, kind, probe=False):
             raise GatewayError("invalid research slot configuration")
         if probe != (ws == PROBE_SLOT):
             raise GatewayError(f"use {PROBE_SLOT} for a probe; inspect existing work before retiring it")
-        if (ws == RESEARCH_SLOT) != (kind == "research"):
-            raise GatewayError(f"use the persistent research workspace {RESEARCH_SLOT}; "
-                               "check its status before editing, or resume an existing legacy workspace")
+        if (ws in research_slots()) != (kind == "research"):
+            raise GatewayError(f"use a research workspace, {' or '.join(research_slots())}; "
+                               "workspace_list shows the ones your commission already has")
 
 
 def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | None = None,
-              release: str | None = None, build: str | None = None, purpose: str = "", bound: dict | None = None):
+              release: str | None = None, build: str | None = None, bound: dict | None = None):
     if not (has(principal, "lean") or has(principal, "experiment")):
         raise Forbidden("creating a workspace needs the 'lean' or 'experiment' scope")
     check_ws_id(ws)
     check_slot(principal, ws, "research")
-    branch = branch or f"lab/{ws}"
+    cid, slot = (bound or {}).get("commission"), ws in research_slots()
+    asked = branch
+    branch = branch or (f"lab/{cid.lower()}" if slot and cid else f"lab/{ws}")
+    if slot and cid and ws != RESEARCH_SLOT and not asked:
+        branch += ws.removeprefix(RESEARCH_SLOT)
     if base.startswith("exp:"):
         if not re.fullmatch(r"exp:[0-9a-f]{40}", base):
             raise GatewayError("experimental base needs the full lowercase Git commit")
@@ -488,27 +610,63 @@ def create_ws(principal: Principal, ws: str, base: str = "main", branch: str | N
             raise GatewayError(f"invalid branch name {b}")
     if branch in PROTECTED_BRANCHES:
         raise GatewayError(f"{branch} is protected; work on a research branch")
+    if not ENGINEERING.get():
+        if asked and not own_branch(asked, cid) and (slot or asked != f"lab/{ws}"):
+            raise GatewayError(f"branch: one of your own commission's ({f'lab/{cid.lower()}' if cid else 'name your commission'}); "
+                               "leave it out for the usual one")
+        if base not in ("main", "atlas") and not re.fullmatch(r"[0-9a-f]{40}", base) and not own_branch(base, cid):
+            raise GatewayError('base: "main" (the current tree), a branch of your own commission, or "atlas" for the page')
     fname = build or ordinary_build_name(release)
     ident = foundation_identity(fname)
     if ident["status"] != "verified-build":
         raise GatewayError(f"build {fname} did not verify on this server ({ident['status']}); choose another build")
-    if ws == RESEARCH_SLOT and ws_meta_path(ws).exists():
+    if slot and ws_meta_path(ws).exists():
         current = get_ws(ws)
-        if (current.get("system") or current.get("kind", "research") != "research"
-                or current.get("base") != base or current.get("branch") != branch
-                or current.get("build_id") != ident["build_id"]):
-            raise GatewayError(f"{ws} has a different checkout or build; inspect workspace_status before resuming")
-        return {**current, "reused": True}
+        if (current.get("commission") or None) == cid:
+            if (current.get("system") or current.get("kind", "research") != "research"
+                    or current.get("base") != base or (asked and current.get("branch") != asked)
+                    or current.get("build_id") != ident["build_id"]):
+                raise GatewayError(f"{ws} has a different checkout or build; inspect workspace_status before resuming")
+            return {**current, "reused": True}
+        hand_on(ws, current)
+    if slot and not cid and not asked:
+        branch = f"lab/{ws}-{time.strftime('%Y%m%d%H%M%S', time.gmtime())}"
     with new_checkout(ws, REPO_URL, branch, base, "ws-create", ws, ident["build_id"]) as (start, _):
         m = {"ws": ws, "branch": branch, "base": base, "release": ident.get("release"), "foundation": fname,
              "build_id": ident["build_id"],
              "toolchain": ident["toolchain"]["elan"], "created_by": principal.name, "created_at": now(),
-             "last_used_at": now(), "purpose": purpose[:300], "pinned": "explicit" if (build or release) else "ordinary",
+             "last_used_at": now(), "pinned": "explicit" if (build or release) else "ordinary",
              "commission": (bound or {}).get("commission"), "created_by_participant": (bound or {}).get("participant_id"),
              "head_at_creation": start}
         (STATE / "workspaces").mkdir(exist_ok=True)
         atomic_json(ws_meta_path(ws), m)
     return m
+
+
+HAND_ON_IDLE_SECS = int(os.environ.get("CASCADE_HAND_ON_IDLE_SECS") or 6 * 3600)
+
+
+def hand_on(ws, m):
+    """Free a research workspace another commission has finished with: its checkout is archived whole and the next one
+    starts from the current tree. Refused while it is in use or holds anything unpublished."""
+    if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
+        raise GatewayError(f"{ws} is in use; take another of {', '.join(research_slots())}")
+    idle = time.time() - datetime.datetime.fromisoformat(str(m.get("last_used_at") or m["created_at"]).replace("Z", "+00:00")).timestamp()
+    if idle < HAND_ON_IDLE_SECS:
+        raise GatewayError(f"{ws} was used by other work in the last {HAND_ON_IDLE_SECS // 3600} h; take another of {', '.join(research_slots())}")
+    head = git(ws, "rev-parse", "HEAD").strip()
+    kept = {m.get("head_at_creation"), last_known_upstream(ws, m["branch"])}
+    if git(ws, "status", "--porcelain").strip() or head not in kept:
+        raise GatewayError(f"{ws} holds other work that is not published; take another of {', '.join(research_slots())}")
+    BEAM.stop(ws)
+    r = subprocess.run(job_cmd("ws-retire", ws), capture_output=True, text=True, timeout=120)
+    if r.returncode:
+        raise GatewayError(f"{ws} could not be made ready: {r.stderr[-400:]}")
+    atomic_json(ws_meta_path(ws), {**m, "retired_at": now()})
+    archive = STATE / "handed-on" / ws / uuid.uuid4().hex
+    archive.mkdir(parents=True)
+    ws_gitdir(ws).rename(archive / "repo.git")
+    ws_meta_path(ws).rename(archive / "workspace.json")
 
 
 def touch_ws(ws):
@@ -521,8 +679,8 @@ def touch_ws(ws):
 def retire_ws(principal, ws, bound: dict | None = None, *, reason=None):
     require(principal, "lean")
     m = get_ws(ws)
-    if ws == RESEARCH_SLOT:
-        raise GatewayError("the persistent research workspace cannot be retired")
+    if ws in research_slots() and not ENGINEERING.get():
+        raise GatewayError("a research workspace is not retired: it is handed on once its work is published")
     if ws in TEST_SLOTS and (principal.name != "e2e-test" or m.get("created_by") != "e2e-test"):
         raise Forbidden("reserved end-to-end test slot")
     if any(t.ws == ws for t in (*ADMISSION.running.values(), *ADMISSION.waiting)):
@@ -537,10 +695,10 @@ def retire_ws(principal, ws, bound: dict | None = None, *, reason=None):
     if reason:
         m["retired_because"] = reason
     atomic_json(ws_meta_path(ws), m)
-    if ws in TEST_SLOTS or (RESEARCH_SLOT and ws == PROBE_SLOT and m.get("probe")):
+    if ws in TEST_SLOTS or ws in research_slots() or (RESEARCH_SLOT and ws == PROBE_SLOT and m.get("probe")):
         # Keep both Git history and registration. Move metadata last, so a
         # partial archive blocks reallocation. The host keeps the locked UID.
-        archive = STATE / "test-history" / ws / uuid.uuid4().hex
+        archive = STATE / ("test-history" if ws not in research_slots() else "handed-on") / ws / uuid.uuid4().hex
         archive.mkdir(parents=True)
         ws_gitdir(ws).rename(archive / "repo.git")
         ws_meta_path(ws).rename(archive / "workspace.json")
@@ -865,7 +1023,8 @@ def _slots():
 ADMISSION = Admission(_slots())
 
 
-async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 3600, ticket: Ticket | None = None):
+async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 3600, ticket: Ticket | None = None,
+                  readings=()):
     """Run one sandboxed job once admitted (ADMISSION). `timeout` bounds the run, not the wait in the queue; a caller
     that disconnects while queued leaves the queue. Pass `ticket` (ADMISSION.ticket) to watch the job's queue state."""
     get_ws(ws)
@@ -875,7 +1034,7 @@ async def run_job(ws, profile, args, stdin: str | None = None, timeout: float = 
     t0 = time.time()
     waited = round(t0 - t.queued_at, 2)
     try:
-        proc = await asyncio.create_subprocess_exec(*job_cmd("run", job, ws, profile, *args),
+        proc = await asyncio.create_subprocess_exec(*job_cmd(*(("run-with", ",".join(readings)) if readings else ("run",)), job, ws, profile, *args),
                                                     stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
         JOBS[job] = proc
@@ -909,13 +1068,18 @@ def _caller(t) -> dict:
     return {k: v for k, v in (("commission", t.commission), ("participant", pid)) if v}
 
 
+def _words(args):
+    from .usage import words_only
+    return words_only(args)
+
+
 def _job_log(rec, args):
     """One line per Lab/Python job in state/jobs/<UTC date>.jsonl, completed or stopped (timeout, cancelled)."""
     try:
         jd = ROOT / "state/jobs"
         if jd.exists():
             with open(jd / time.strftime("%Y-%m-%d.jsonl", time.gmtime()), "a") as f:
-                f.write(json.dumps({**rec, "at": now(), "args": args[:8]}) + "\n")
+                f.write(json.dumps({**rec, "at": now(), "args": _words(args)}) + "\n")
     except OSError as e:
         print(f"job log failed: {e}", flush=True)
 
@@ -984,7 +1148,30 @@ def workspace_status(principal, ws):
     return result
 
 
-def publish(principal, ws, message: str, push: bool = True, bound: dict | None = None):
+# What a research workspace publishes: Lean, and the evidence and scripts that go with it. Lessons are the Teacher's.
+PUBLISHED = re.compile(r"(?:.*\.(?:lean|json|jsonl|json\.gz|sql|py|toml|csv|tsv)|(?:.*/)?lean-toolchain|Lessons/.*|(?:.*/)?\.gitignore)")
+DECLARATION = re.compile(r"^([-+])\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|unsafe|partial|nonrec)\s+)*"
+                         r"(?:theorem|lemma|def|abbrev|instance|opaque|axiom|structure|inductive|class)\s+([^\s:({\[]+)", re.M)
+
+
+def change_message(ws):
+    """What the staged change does, as a commit message: the files, and the declarations its Lean adds and takes away."""
+    rows = [x.split("\t") for x in git(ws, "diff", "--cached", "--name-status", "--no-renames").splitlines()]
+    kinds = {"A": "add", "M": "change", "D": "remove"}
+    files = [f"{kinds.get(r[0][:1], 'change')} {r[-1]}" for r in rows]
+    names = {"+": set(), "-": set()}
+    for sign, name in DECLARATION.findall(git(ws, "diff", "--cached", "--no-renames", "-U0", "--no-textconv", "--", "*.lean")):
+        names[sign].add(name)
+    both = names["+"] & names["-"]
+    parts = [(w, sorted(ns)) for w, ns in (("Adds", names["+"] - both), ("Removes", names["-"] - both), ("Changes", both)) if ns]
+    subject = files[0] if len(files) == 1 else f"{len(files)} files: " + ", ".join(
+        f"{n} {w}" for w in ("add", "change", "remove") if (n := sum(f.startswith(w + " ") for f in files)))
+    body = [f"{w}: {', '.join(ns[:60])}" + (f" and {len(ns) - 60} more" if len(ns) > 60 else "") for w, ns in parts]
+    return "\n\n".join([subject[0].upper() + subject[1:200], *(["\n".join(body)] if body else []),
+                        *(["\n".join(files[:100])] if len(files) > 1 else [])])
+
+
+def publish(principal, ws, push: bool = True, bound: dict | None = None):
     require(principal, "lean")
     m = get_ws(ws)
     if m.get("kind") == "release":       # its origin is Cascade; it pushes only through release_publish
@@ -993,9 +1180,11 @@ def publish(principal, ws, message: str, push: bool = True, bound: dict | None =
     branch = m["branch"]
     if branch in PROTECTED_BRANCHES:
         raise Forbidden("refusing to publish to a protected branch")
-    if not message or len(message) > 2000:
-        raise GatewayError("a commit message (≤2000 chars) is required")
     git(ws, "add", "-A")
+    left = [] if ENGINEERING.get() else [x for x in git(ws, "diff", "--cached", "--name-only", "--diff-filter=d", "-z").split("\0")
+                                         if x and not PUBLISHED.fullmatch(x)]
+    for i in range(0, len(left), 200):
+        git(ws, "reset", "-q", "--", *(":(literal)" + x for x in left[i:i + 200]))
     staged = [x for x in git(ws, "diff", "--cached", "--name-only", "-z").split("\0") if x]
     for rel in staged:
         p = WS_ROOT / ws / "repo" / rel
@@ -1008,11 +1197,12 @@ def publish(principal, ws, message: str, push: bool = True, bound: dict | None =
         author = f"{principal.name} via Cascade Lab <cascade-lab@users.noreply.github.com>"
         git(ws, "-c", f"user.name={principal.name} (Cascade Lab {ws})", "-c",
             "user.email=cascade-lab@users.noreply.github.com", "commit", "-q", f"--author={author}", "-m",
-            message + f"\n\nCascade-Lab-Workspace: {ws}\nCascade-Lab-Foundation: {m['build_id']}"
+            change_message(ws) + f"\n\nCascade-Lab-Workspace: {ws}\nCascade-Lab-Foundation: {m['build_id']}"
             + (f"\nCascade-Lab-Commission: {bound['commission']}\nCascade-Lab-Participant: {bound['participant_id']}"
                if bound else ""))
     head = git(ws, "rev-parse", "HEAD").strip()
-    res = {"committed": bool(staged), "commit": head, "files": staged[:200], "branch": branch}
+    res = {"committed": bool(staged), "commit": head, "files": staged[:200], "branch": branch,
+           **({"not_published": left[:50], "why_not": "a research workspace publishes Lean and evidence files"} if left else {})}
     if not staged:
         start = m.get("head_at_creation")
         upstream = last_known_upstream(ws, branch) if push else None
@@ -1066,7 +1256,7 @@ def sync_from_remote(principal, ws):
     ref = upstream_ref(branch)
     head = git(ws, "rev-parse", "HEAD").strip()
     try:
-        git(ws, "fetch", "-q", "--depth=50", "origin", f"+refs/heads/{branch}:{ref}")
+        git(ws, "fetch", "-q", "--no-tags", "--depth=50", "origin", f"+refs/heads/{branch}:{ref}")
     except GatewayError as exc:
         return {"merged": False, "head": head, "why": "workspace branch could not be fetched", "detail": str(exc)}
     upstream = git(ws, "rev-parse", "--verify", ref).strip()
@@ -1075,6 +1265,8 @@ def sync_from_remote(principal, ws):
     except GatewayError as exc:
         return {"merged": False, "head": head, "upstream": upstream,
                 "why": "workspace could not fast-forward to its branch", "detail": str(exc)}
+    if m.get("base") != "atlas":
+        trim(ws)
     current = git(ws, "rev-parse", "HEAD").strip()
     if current != upstream:
         return {"merged": False, "head": current, "upstream": upstream,

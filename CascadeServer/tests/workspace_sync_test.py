@@ -78,7 +78,7 @@ ed.mkdir(parents=True)
 CALLS, APPLY = [], {"stopped": "Mine.lean no longer compiles"}
 
 
-async def job(w, profile, args, timeout=0):
+async def job(w, profile, args, timeout=0, readings=()):
     CALLS.append(args)
     if args[1] == "plan":
         doc = {"id": "plan1", "edits": [1], "imports": [], "rewrites": {"lid": {"to": "cover"}}, "cannot_rewrite": [], "conflicting_edits": [],

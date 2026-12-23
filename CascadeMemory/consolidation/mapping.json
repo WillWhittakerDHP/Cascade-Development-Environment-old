@@ -1,7 +1,7 @@
 [
 {
 "bridge": false,
-"family": "alt:A009/FreeAccess (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/FreeAccess__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.FreeAccess.settlesAt_full_cell",
@@ -10,7 +10,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/FreeAccess (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/FreeAccess__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.FreeAccess.settleable_readAll",
@@ -19,7 +19,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/FreeAccess (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/FreeAccess__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.FreeAccess.settleable_of_pointSettleable",
@@ -28,7 +28,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/FreeAccess (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/FreeAccess__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.FreeAccess.pointSettleable_iff_settleable_card",
@@ -37,7 +37,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.live",
@@ -46,7 +46,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.sw",
@@ -55,7 +55,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.psum",
@@ -64,7 +64,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.par",
@@ -73,7 +73,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.R",
@@ -82,7 +82,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.mem_live",
@@ -91,7 +91,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.mem_cell",
@@ -100,7 +100,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.cell_live_of_mem",
@@ -109,7 +109,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.cell_live_of_not_mem",
@@ -118,7 +118,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.cell_live_of_not_mem_ne",
@@ -127,7 +127,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.psum_update",
@@ -136,7 +136,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.parity_flip",
@@ -145,7 +145,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.not_warranted",
@@ -154,7 +154,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.warranted_of_empty",
@@ -163,7 +163,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.settleable_forward",
@@ -172,7 +172,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.inter_erase_eq",
@@ -181,7 +181,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.settleable_backward",
@@ -190,7 +190,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.settleable_iff",
@@ -199,7 +199,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.slack_conservation",
@@ -208,7 +208,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.no_early_warrant",
@@ -217,7 +217,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.OrQ.ROr",
@@ -226,7 +226,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.OrQ.not_settleable_one",
@@ -235,7 +235,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.OrQ.lucky_branch",
@@ -244,7 +244,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.OrQ.settleable_two",
@@ -253,7 +253,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.OrQ.univ_eq_live",
@@ -262,7 +262,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.OrQ.parity_no_lucky_branch",
@@ -271,7 +271,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Dependent.Γdep",
@@ -280,7 +280,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Dependent.settleable_zero",
@@ -289,7 +289,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Dependent.criterion_rhs_fails",
@@ -298,7 +298,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Presentation.tP",
@@ -307,7 +307,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Presentation.par_eq_xor",
@@ -316,7 +316,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Presentation.settleable_one_xor",
@@ -325,7 +325,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Presentation.not_settleable_one_switches",
@@ -334,7 +334,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Presentation.settleable_two_switches",
@@ -343,7 +343,7 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Parity (workspace formal-a009-parity)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity__ws_formal_a009_parity.lean",
 "ledger": "alt",
 "old": "A009.Parity.Presentation.not_settleable_one_tP_switches",
@@ -352,169 +352,169 @@
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.Strat",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.Strat.Within",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.cell",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.settles",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.settlesAt",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.Settleable",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.PointSettleable",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.mem_mentionSome_iff",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.settleable_zero_iff",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.settleable_succ_iff",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:A009/Settle (workspace critic-a009-settle)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Settle__ws_critic_a009_settle.lean",
 "ledger": "alt",
 "old": "A009.Settle.Inseparable",
-"survivor": "A009.Settle.* ; A009.Settle.Inseparable",
+"survivor": "A009.Settle.* / A009.Settle.Inseparable",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic_rr15_state_change.lean",
 "ledger": "alt",
 "old": "B3A13.Views.intended_not_injective",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic_rr15_state_change.lean",
 "ledger": "alt",
 "old": "B3A13.Views.bool_isolates_unique",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic_rr15_state_change.lean",
 "ledger": "alt",
 "old": "B3A13.Views.bool_separates_card",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic2_rr17_present_suff.lean",
 "ledger": "alt",
 "old": "B3A13.Change.present_injective_iff",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic2_rr17_present_suff.lean",
 "ledger": "alt",
 "old": "B3A13.Change.Table.H₁_lawful",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic2_rr17_present_suff.lean",
 "ledger": "alt",
 "old": "B3A13.Change.Table.H₂_lawful",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:B3-A13/ReviewProbeRR15 (lab/critic-rr15-state-change and lab/critic2-rr17-present-suff)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15__alt_lab_critic2_rr17_present_suff.lean",
 "ledger": "alt",
 "old": "B3A13.Change.Table.present_forgets_past_fixed_law",
-"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} ; B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
+"survivor": "B3A13.Views.{intended_not_injective,bool_isolates_unique,bool_separates_card} / B3A13.Change.{present_injective_iff,Table.H₁_lawful,Table.H₂_lawful,Table.present_forgets_past_fixed_law}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.matched",
@@ -523,7 +523,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.rel",
@@ -532,7 +532,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.field",
@@ -541,7 +541,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.comp",
@@ -550,7 +550,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.field_eq_comp",
@@ -559,7 +559,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.mem_comp_rel_singleton",
@@ -568,7 +568,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.fields_singleton_eq_iff_rel_eq",
@@ -577,7 +577,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.fields_eq_iff_rel_eq",
@@ -586,7 +586,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.fields_eq_iff_rel_eq_canonical",
@@ -595,7 +595,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.fields_eq_without_right_points",
@@ -604,7 +604,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.coarseness",
@@ -613,7 +613,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.J",
@@ -622,7 +622,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.J_mono",
@@ -631,7 +631,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A007/Joint (lab/a007-joint)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A007/Joint__alt_lab_a007_joint.lean",
 "ledger": "alt",
 "old": "Research.A007.IsSupport",
@@ -640,610 +640,538 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.PathIn",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.ReachIn",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.timed_between_iff",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Valve.R",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Valve.one_tick_persists",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Valve.two_ticks_open",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Alternating.R",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Alternating.one_tick_impossible",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Alternating.two_ticks_forced",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.LTS",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Run",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Run.append",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Permits",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.RunIn",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Forces",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Deterministic",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.run_unique",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.RunIn.toRun",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.RunIn.prefix",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.det_permits_forces",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.IsSim",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.sim_run",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.permits_of_sim",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Stiction.S",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Stiction.permits_not_forces",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Wear.S",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Wear.C",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Wear.<anon:instance : DecidablePred C := fun x => by unfold C; infer_instance>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Wear.from_two",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Wear.class_return_blocks",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.H",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Adm",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Rep",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Sat",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Fam",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Possible",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Warranted",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Ret",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.Stayed",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Log.<anon:instance (h : H) : Decidable (Adm h) := by unfold Adm; infer_instance>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Log.<anon:instance (h : H) (r : Rep) : Decidable (Sat h r) := by cases r <;> unfold Sat <;>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Log.<anon:instance (ev : List Rep) (h : H) : Decidable (Fam ev h) := by unfold Fam; infer_>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Log.<anon:instance (h : H) : Decidable (Ret h) := by unfold Ret; infer_instance>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Log.<anon:instance (h : H) : Decidable (Stayed h) := by unfold Stayed; infer_instance>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.readings_warrant_return",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.redesignate_removes_warrant",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.independent_ground",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Log.command_report_warrants_course",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Total",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.FutC",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.futC_isSim",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.isSim_le_futC",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.edges",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.S",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.C",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.Branch.<anon:instance (x : Fin 8) (l : Fin 4) (y : Fin 8) : Decidable (S.step x l y) := infer>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.succ_1_a",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.no_c_from_2",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.no_b_from_3",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.no_sim_0_1",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.Branch.both_permit",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.SlowValve.E",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.SlowValve.R",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
-"file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
-"ledger": "alt",
-"old": "Research.A010.Courses.SlowValve.<anon:instance (a b : Fin 3) : Decidable (R a b) := inferInstanceAs (Decidable ((a, b)>",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.SlowValve.mid",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.SlowValve.two_ticks_persists",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/A010/Courses (workspace a010-rec2)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Courses__ws_a010_rec2.lean",
 "ledger": "alt",
 "old": "Research.A010.Courses.SlowValve.three_ticks_excursion",
-"survivor": "Research.A010.Courses.* ; CascadeResearch.Histories.{LTS,Run,Run.append} ; Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} ; Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
+"survivor": "Research.A010.Courses.* / CascadeResearch.Histories.{LTS,Run,Run.append} / Research.A010.Courses.{Total,FutC,futC_isSim,isSim_le_futC,Branch.*} / Research.A010.CriticProbes.SlowValve.{R,two_ticks_persists,three_ticks_excursion}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.minimals",
@@ -1252,7 +1180,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.maximalsCompl",
@@ -1261,7 +1189,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.boundary",
@@ -1270,7 +1198,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.exists_minimal_le_of_mem",
@@ -1279,7 +1207,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.exists_le_maximal_of_not_mem",
@@ -1288,7 +1216,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.DeterminesIn",
@@ -1297,7 +1225,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.Determines",
@@ -1306,7 +1234,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.Interval",
@@ -1315,7 +1243,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.isUpperSet_diff_minimal",
@@ -1324,7 +1252,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.isUpperSet_insert_maximal",
@@ -1333,7 +1261,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.determinesIn_interval_iff",
@@ -1342,7 +1270,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.interval_empty_univ",
@@ -1351,7 +1279,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.determines_iff",
@@ -1360,7 +1288,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.determines_boundary",
@@ -1369,7 +1297,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.boundary_subset_of_determines",
@@ -1378,7 +1306,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.eq_boundary_of_determines_of_ncard_le",
@@ -1387,7 +1315,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.blocker",
@@ -1396,7 +1324,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.mem_blocker_iff",
@@ -1405,7 +1333,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.blocker_eq",
@@ -1414,7 +1342,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.isUpperSet_blocker",
@@ -1423,7 +1351,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.maximal_compl_iff_minimal_blocker",
@@ -1432,7 +1360,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.compl_image_maximals_eq_minimals_blocker",
@@ -1441,7 +1369,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.compl_injOn_maximals",
@@ -1450,7 +1378,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B012/UpperBoundary (workspace formal-b012-upper-boundary)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/UpperBoundary__ws_formal_b012_upper_boundary.lean",
 "ledger": "alt",
 "old": "B012.UpperBoundary.blocker_blocker",
@@ -1459,295 +1387,295 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.Stable",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.StableVarying",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.stableVarying_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.stable_iff_suffOn",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.stable_iff_restrict",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.stable_iff_field",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.whole_family_not_stable",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.retained_supports_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.C",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.adjoin",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.PairLaw",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.PresRetraction",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.ReflRetraction",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.presRetraction_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.reflRetraction_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.retraction_not_injective",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.adjoin_pairLaw_fails",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.presRetraction_breaks_pairLaw",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.pooled",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.Pres1",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.Pres2",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.pres1_pooled_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.pres2_pooled_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.swap_pooled_loses_equality",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.pool",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.unary_pool_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.pairwise_pool_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.Violates",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.robust_violation_iff",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.pool_violates_of_robust",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.slice_violates_of_pool",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B022/Wholes (workspace b022-lead)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B022/Wholes__ws_b022_lead.lean",
 "ledger": "alt",
 "old": "CascadeResearch.Wholes.empty_slice_blocks",
-"survivor": "CascadeResearch.Wholes.* ; CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
+"survivor": "CascadeResearch.Wholes.* / CascadeResearch.Wholes.{pool,unary_pool_iff,pairwise_pool_iff,Violates,robust_violation_iff,pool_violates_of_robust,slice_violates_of_pool,empty_slice_blocks}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.freeT",
@@ -1756,7 +1684,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.free",
@@ -1765,7 +1693,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.term_eval_congr",
@@ -1774,7 +1702,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.evalList_congr_free",
@@ -1783,7 +1711,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.sat_congr_free",
@@ -1792,7 +1720,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.free_conj",
@@ -1801,7 +1729,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.union",
@@ -1810,7 +1738,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.incl",
@@ -1819,7 +1747,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.proj",
@@ -1828,7 +1756,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.proj_of",
@@ -1837,7 +1765,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.proj_empty",
@@ -1846,7 +1774,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.proj_update_same",
@@ -1855,7 +1783,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.proj_update_ne",
@@ -1864,7 +1792,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.term_proj",
@@ -1873,7 +1801,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.list_proj",
@@ -1882,7 +1810,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.Good",
@@ -1891,7 +1819,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.split",
@@ -1900,7 +1828,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.Directed",
@@ -1909,7 +1837,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.UnionDecides",
@@ -1918,7 +1846,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.joint",
@@ -1927,7 +1855,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.exists_of_union",
@@ -1936,7 +1864,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.union_of_exists",
@@ -1945,7 +1873,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.directed_of_decides",
@@ -1954,7 +1882,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.nonempty_of_decides",
@@ -1963,7 +1891,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.union_decides_iff",
@@ -1972,7 +1900,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/B1A04/DisjointUnion (lab/formal-b1a04-union)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A04/DisjointUnion__alt_lab_formal_b1a04_union.lean",
 "ledger": "alt",
 "old": "Cascade.Research.B1A04.claim_of_nonempty",
@@ -1981,119 +1909,119 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.SlopeAgg",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.SlopeAgg.strictMono",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.SlopeAgg.injective",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.SlopeAgg.surjective",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.SlopeAgg.bijective",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.SlopeAgg.abs_le",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.k",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.U",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.Balance",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.fibreEquiv",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.exists_iff_surjective",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.atMostOne_iff_injective",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "alt:Research/Organized/FeedbackBalance (lab/formal-rr18-coverage)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Organized/FeedbackBalance__alt_lab_formal_rr18_coverage.lean",
 "ledger": "alt",
 "old": "RR18.FeedbackBalance.Fibre.existsUnique_iff_bijective",
-"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} ; B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
+"survivor": "RR18.FeedbackBalance.{SlopeAgg.bijective,SlopeAgg.abs_le,Fibre.*} / B3A08.Feedback.SlopeAgg{,.strictMono,.injective,.surjective}",
 "survivor_file": null
 },
 {
@@ -2107,7 +2035,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.CSteps",
@@ -2116,7 +2044,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.pool",
@@ -2125,7 +2053,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.CSteps.mono",
@@ -2134,7 +2062,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.CSteps.zero_any",
@@ -2143,7 +2071,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.wsteps_iff_csteps",
@@ -2152,7 +2080,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.RouteC",
@@ -2161,7 +2089,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.routeW_iff_exists_routeC",
@@ -2170,7 +2098,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.RouteC.mono_budget",
@@ -2179,7 +2107,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.RouteC.mono_exc",
@@ -2188,7 +2116,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.single_of_pool",
@@ -2197,7 +2125,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.union_exact_one",
@@ -2206,7 +2134,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.list_of_pool",
@@ -2215,7 +2143,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.union_exact_le",
@@ -2224,7 +2152,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.Correlated.Fm",
@@ -2233,7 +2161,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.Correlated.no_member_route",
@@ -2242,7 +2170,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.Correlated.pool_route_two",
@@ -2251,7 +2179,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.Correlated.two_not_exact",
@@ -2260,7 +2188,7 @@
 },
 {
 "bridge": false,
-"family": "alt:Research/RR14/OneExcursion (lab/formal-rr14-one-excursion)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RR14/OneExcursion__alt_lab_formal_rr14_one_excursion.lean",
 "ledger": "alt",
 "old": "Cascade.Research.RR14.Correlated.not_exact_of_two_le",
@@ -2368,7 +2296,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
 "ledger": "c2",
 "old": "B027.HistoryRecords.B3A13Copy.lawful",
@@ -2402,7 +2330,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
 "ledger": "c2",
 "old": "B027.HistoryRecords.B3A13Copy.before",
@@ -2436,7 +2364,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
 "ledger": "c2",
 "old": "B027.HistoryRecords.B3A13Copy.present",
@@ -2470,7 +2398,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
 "ledger": "c2",
 "old": "B027.HistoryRecords.B3A13Copy.pred",
@@ -2504,7 +2432,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
 "ledger": "c2",
 "old": "B027.HistoryRecords.B3A13Copy.constant_on_iff",
@@ -2538,7 +2466,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B027/HistoryRecords.lean",
 "ledger": "c2",
 "old": "B027.HistoryRecords.B3A13Copy.present_sufficient_on_grounds_iff",
@@ -2572,24 +2500,10 @@
 },
 {
 "bridge": false,
-"family": "c2:B3-A13 ReviewProbeRR15Change fold",
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15Change.lean",
-"ledger": "c2",
-"old": "(file)",
-"survivor": [
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/ReviewProbeRR15.lean",
-"name": "B3A13 ReviewProbeRR15 (present_injective_iff, Table.H₁_lawful, Table.H₂_lawful, present_forgets_past_fixed_law)"
-}
-],
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "c2:B1A06F1.Copy namespace",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B1A06F1/RelationalConverse.lean",
 "ledger": "c2",
-"old": "B1A06F1.Copy (namespace)",
+"old": "B1A06F1.Copy",
 "survivor": [
 {
 "file": "CascadeMemory/Successor/Research/B1A06F1/RelationalConverse.lean",
@@ -2600,21 +2514,7 @@
 },
 {
 "bridge": false,
-"family": "c2:B018.Ports.Copied namespace",
-"file": "CascadeMemory/Successor/Research/B018/PortTranslation.lean",
-"ledger": "c2",
-"old": "B018 Copied (empty namespace and its open)",
-"survivor": [
-{
-"file": "CascadeMemory/Successor/Research/B018/PortTranslation.lean",
-"name": "(B018 PortTranslation declarations)"
-}
-],
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.Depth",
@@ -2628,7 +2528,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.Plug",
@@ -2642,7 +2542,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.Vent",
@@ -2656,7 +2556,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.Sewer",
@@ -2670,7 +2570,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.Outside",
@@ -2684,7 +2584,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.Outside.equiv",
@@ -2698,7 +2598,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.instFintype*",
@@ -2712,7 +2612,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 2",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Redundant.lean",
 "ledger": "c2",
 "old": "B3A05.Redundant.charge_law_is_K",
@@ -2726,7 +2626,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 3",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B041.StableDescent.Bridge.Link",
@@ -2744,7 +2644,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 3",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B041/StableDescent.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B041.StableDescent.Bridge.Zigzag",
@@ -2762,7 +2662,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 4",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PumpDuties.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B055.Readings.criterion_as_admission",
@@ -2776,7 +2676,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 5",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PumpDuties.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B055.Contribution.OnlyAt",
@@ -2790,7 +2690,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 5",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PumpDuties.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B055.Contribution.Pivotal",
@@ -2804,7 +2704,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 5",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PumpDuties.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B055.Contribution.Equipped",
@@ -2818,7 +2718,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 5",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PumpDuties.lean",
 "ledger": "c2",
 "old": "CascadeResearch.B055.Contribution.CanMatterAt",
@@ -2832,21 +2732,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 6",
-"file": "CascadeMemory/Successor/Research/ProductHullTest.lean",
-"ledger": "c2",
-"old": "(file)",
-"survivor": [
-{
-"file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean",
-"name": "B3A08.Critic.{hull,sub_hull,splits_hull,hull_min,splits_of_local,relSplits_iff_hull}"
-}
-],
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "c2 pair 8",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/Retention.lean",
 "ledger": "c2",
 "old": "B3A11.Retention.fut",
@@ -2860,7 +2746,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj",
@@ -2874,7 +2760,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj_nil",
@@ -2888,7 +2774,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj_cons_pos",
@@ -2902,7 +2788,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj_cons_neg",
@@ -2916,7 +2802,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj_proj",
@@ -2930,7 +2816,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj_of_all",
@@ -2944,7 +2830,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 9",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.exists_merge_iff",
@@ -2958,7 +2844,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 10",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/critic/Critic.lean",
 "ledger": "c2",
 "old": "B3A11.Critic.Bypass.bypass",
@@ -2972,7 +2858,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 12",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ReplacementTargetTrace.lean",
 "ledger": "c2",
 "old": "B029.TargetTrace.repairRole",
@@ -2986,35 +2872,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 17",
-"file": "CascadeMemory/Successor/Research/Critic1.lean",
-"ledger": "c2",
-"old": "(file)",
-"survivor": [
-{
-"file": "CascadeMemory/Successor/RECOVERIES/B1-A03/Critic1.lean",
-"name": "B1A03C1.{family_fibre_const_not_pointwise,updated_fields_general,replaceable_univ_iff_resolves_sat,v4,q4,updated_fields_not_interval}"
-}
-],
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "c2 pair 18",
-"file": "CascadeMemory/Successor/Research/B1B90/ExplainCopy.lean",
-"ledger": "c2",
-"old": "(file)",
-"survivor": [
-{
-"file": "CascadeMemory/Successor/RECOVERIES/B1-A04/Critic1.lean",
-"name": "B1A04C1.{isSupport_of_listed,explain_isSupport}"
-}
-],
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.allAdded",
@@ -3028,7 +2886,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.arity",
@@ -3042,7 +2900,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.atom",
@@ -3056,7 +2914,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.mk",
@@ -3070,7 +2928,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.one",
@@ -3084,7 +2942,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.row",
@@ -3098,7 +2956,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.two",
@@ -3112,7 +2970,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.yesOn",
@@ -3126,7 +2984,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 20",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B012/ScopeCollisionR8.lean",
 "ledger": "c2",
 "old": "B012.ScopeCollisionR8.same_scope_report",
@@ -3140,7 +2998,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 23",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/BlockReturnsDLTS.lean",
 "ledger": "c2",
 "old": "Research.B048.BlockReturns.DLTSBridge.A010.*",
@@ -3154,7 +3012,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 23",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/BlockReturnsDLTS.lean",
 "ledger": "c2",
 "old": "Research.B048.BlockReturns.DLTSBridge.A010W.{AS,BShared,Lab,Sc,Tc,uS,vT}",
@@ -3168,7 +3026,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 24",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B048/OrderedCuts.lean",
 "ledger": "c2",
 "old": "Research.B048.OrderedCuts.proj_append",
@@ -3186,7 +3044,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 25",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Choice/Beyond.lean",
 "ledger": "c2",
 "old": "Choice.Beyond.KWitnessed",
@@ -3200,7 +3058,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 26",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B069/Records.lean",
 "ledger": "c2",
 "old": "B069.Records.P",
@@ -3214,7 +3072,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 27",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Choice/Describable.lean",
 "ledger": "c2",
 "old": "Choice.Describability.AllowanceExample.tAl",
@@ -3228,7 +3086,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 32",
+"family": null,
 "file": "CascadeMemory/Successor/Research/FlatHPEditBridge.lean",
 "ledger": "c2",
 "old": "FlatHPEditBridge.cfg",
@@ -3242,7 +3100,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 32",
+"family": null,
 "file": "CascadeMemory/Successor/Research/FlatHPEditBridge.lean",
 "ledger": "c2",
 "old": "FlatHPEditBridge.OrigHP",
@@ -3256,7 +3114,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 32",
+"family": null,
 "file": "CascadeMemory/Successor/Research/FlatHPEditBridge.lean",
 "ledger": "c2",
 "old": "FlatHPEditBridge.UpdHP",
@@ -3270,7 +3128,7 @@
 },
 {
 "bridge": false,
-"family": "c2 pair 32",
+"family": null,
 "file": "CascadeMemory/Successor/Research/FlatHPEditBridge.lean",
 "ledger": "c2",
 "old": "FlatHPEditBridge.ModHP",
@@ -3297,7 +3155,7 @@
 "file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
 "ledger": "c3",
 "old": "B005.WithdrawalSurvival.survival",
-"survivor": "Corpus.Withdrawal.excludes_sub_iff (at minComplete_of_finite)",
+"survivor": "Corpus.Withdrawal.excludes_sub_iff",
 "survivor_file": null
 },
 {
@@ -3315,7 +3173,7 @@
 "file": "CascadeMemory/Successor/Research/B005/WithdrawalSurvival.lean",
 "ledger": "c3",
 "old": "B005.WithdrawalSurvival.withdraw_kills_iff",
-"survivor": "Corpus.Withdrawal.exclusion_dies_iff (at minComplete_of_finite)",
+"survivor": "Corpus.Withdrawal.exclusion_dies_iff",
 "survivor_file": null
 },
 {
@@ -3356,7 +3214,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.IsMinU",
@@ -3365,7 +3223,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.Min",
@@ -3374,7 +3232,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.MinComplete",
@@ -3383,7 +3241,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.minComplete_of_finite",
@@ -3392,7 +3250,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.minComplete_of_compact",
@@ -3401,7 +3259,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.not_isMinU_infSets",
@@ -3410,7 +3268,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.min_infSets",
@@ -3419,7 +3277,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/MeetFutures.lean",
 "ledger": "c3",
 "old": "B005.MeetFutures.Withdrawal.isSupport_iff_mem_min",
@@ -3428,7 +3286,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/UpperSetCertificatesBridge.lean",
 "ledger": "c3",
 "old": "UpperSetCertificatesBridge.IsMinU",
@@ -3437,7 +3295,7 @@
 },
 {
 "bridge": false,
-"family": "MeetFutures-ground-notions (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/UpperSetCertificatesBridge.lean",
 "ledger": "c3",
 "old": "UpperSetCertificatesBridge.IsMaxOut",
@@ -3473,7 +3331,7 @@
 },
 {
 "bridge": false,
-"family": "HullAccount.withdraw_survives_iff (not a finder family)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B005/HullAccount.lean",
 "ledger": "c3",
 "old": "B005.HullAccount.withdraw_survives_iff",
@@ -3527,7 +3385,7 @@
 },
 {
 "bridge": false,
-"family": "S-9df5 (B3-A01 critic fine_grain_resolves)",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A01/state/critic/CriticProbe.lean",
 "ledger": "c3",
 "old": "Critic.fine_grain_resolves",
@@ -3536,16 +3394,7 @@
 },
 {
 "bridge": false,
-"family": "DutyAssignmentBridgeCheck",
-"file": "CascadeMemory/Successor/Research/DutyAssignmentBridgeCheck.lean",
-"ledger": "c3",
-"old": "(file) Research/DutyAssignmentBridgeCheck.lean",
-"survivor": "DutyAssignment.DivisionBridge.single_window_division_iff",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "B036 Order (BarrierPreemptionHPFast)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/BarrierPreemptionHPFast.lean",
 "ledger": "c3",
 "old": "Order",
@@ -3554,7 +3403,7 @@
 },
 {
 "bridge": false,
-"family": "Ladder bc_iff_trunk",
+"family": null,
 "file": "CascadeMemory/Successor/Research/Ladder.lean",
 "ledger": "c3",
 "old": "bc_iff_trunk",
@@ -3563,7 +3412,7 @@
 },
 {
 "bridge": true,
-"family": "Ladder bc_iff_trunk",
+"family": null,
 "file": null,
 "ledger": "c3",
 "old": "bc_iff_trunk",
@@ -3572,7 +3421,7 @@
 },
 {
 "bridge": false,
-"family": "D-4b46/D-5da7/S-b430 (RR-04 FixedGraph)",
+"family": null,
 "file": "CascadeMemory/Successor/RECOVERIES/RR-04/FixedGraph.lean",
 "ledger": "c3",
 "old": "LVal",
@@ -3581,7 +3430,7 @@
 },
 {
 "bridge": false,
-"family": "D-4b46/D-5da7/S-b430 (RR-04 FixedGraph)",
+"family": null,
 "file": "CascadeMemory/Successor/RECOVERIES/RR-04/FixedGraph.lean",
 "ledger": "c3",
 "old": "G",
@@ -3590,7 +3439,7 @@
 },
 {
 "bridge": false,
-"family": "D-4b46/D-5da7/S-b430 (RR-04 FixedGraph)",
+"family": null,
 "file": "CascadeMemory/Successor/RECOVERIES/RR-04/FixedGraph.lean",
 "ledger": "c3",
 "old": "completes",
@@ -3599,7 +3448,7 @@
 },
 {
 "bridge": false,
-"family": "B049 FutEq",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B049/ExchangePermutation.lean",
 "ledger": "c3",
 "old": "FutEq",
@@ -3608,7 +3457,7 @@
 },
 {
 "bridge": false,
-"family": "M-94d8 (B010 Up/Down)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
 "ledger": "c3",
 "old": "Up",
@@ -3617,7 +3466,7 @@
 },
 {
 "bridge": false,
-"family": "M-94d8 (B010 Up/Down)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
 "ledger": "c3",
 "old": "Down",
@@ -3626,7 +3475,7 @@
 },
 {
 "bridge": false,
-"family": "M-94d8 (B010 Up/Down)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
 "ledger": "c3",
 "old": "isUpperSet_up",
@@ -3635,7 +3484,7 @@
 },
 {
 "bridge": false,
-"family": "M-94d8 (B010 Up/Down)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B010/Comparisons.lean",
 "ledger": "c3",
 "old": "isUpperSet_compl_down",
@@ -3644,7 +3493,7 @@
 },
 {
 "bridge": true,
-"family": "M-94d8 (B010 Up/Down)",
+"family": null,
 "file": null,
 "ledger": "c3",
 "old": "up_eq_upperClosure",
@@ -3653,7 +3502,7 @@
 },
 {
 "bridge": true,
-"family": "M-94d8 (B010 Up/Down)",
+"family": null,
 "file": null,
 "ledger": "c3",
 "old": "down_eq_lowerClosure",
@@ -3662,7 +3511,7 @@
 },
 {
 "bridge": false,
-"family": "ConsequenceExchange Require.cl",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ConsequenceExchange.lean",
 "ledger": "c3",
 "old": "Require.cl",
@@ -3671,7 +3520,7 @@
 },
 {
 "bridge": true,
-"family": "ConsequenceExchange Require.cl",
+"family": null,
 "file": null,
 "ledger": "c3",
 "old": "Require.cl_eq_lowerClosure",
@@ -3680,7 +3529,7 @@
 },
 {
 "bridge": false,
-"family": "Marginals half of iff",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PartialClassification/Marginals.lean",
 "ledger": "c3",
 "old": "PartialClassification.Marginals.marginalAdequate_of_mixClosed",
@@ -3689,7 +3538,7 @@
 },
 {
 "bridge": false,
-"family": "B023 contact",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B023/TilingContact.lean",
 "ledger": "c3",
 "old": "contact",
@@ -3792,7 +3641,7 @@
 "file": "CascadeMemory/Successor/Research/B064/Critic/PoolingCertificatesReview.lean",
 "ledger": "c3",
 "old": "PoolingCertificates.Critic.OrigModel.Plan",
-"survivor": "PoolingChoices.Plan (with run, Wins, Same, Covers)",
+"survivor": "PoolingChoices.Plan",
 "survivor_file": null
 },
 {
@@ -3801,7 +3650,7 @@
 "file": "CascadeMemory/Successor/Research/B064/Critic/PoolingCertificatesReview.lean",
 "ledger": "c3",
 "old": "PoolingCertificates.Critic.OrigModel.run",
-"survivor": "PoolingChoices.Plan (with run, Wins, Same, Covers)",
+"survivor": "PoolingChoices.Plan",
 "survivor_file": null
 },
 {
@@ -3810,7 +3659,7 @@
 "file": "CascadeMemory/Successor/Research/B064/Critic/PoolingCertificatesReview.lean",
 "ledger": "c3",
 "old": "PoolingCertificates.Critic.OrigModel.Wins",
-"survivor": "PoolingChoices.Plan (with run, Wins, Same, Covers)",
+"survivor": "PoolingChoices.Plan",
 "survivor_file": null
 },
 {
@@ -3819,7 +3668,7 @@
 "file": "CascadeMemory/Successor/Research/B064/Critic/PoolingCertificatesReview.lean",
 "ledger": "c3",
 "old": "PoolingCertificates.Critic.OrigModel.Same",
-"survivor": "PoolingChoices.Plan (with run, Wins, Same, Covers)",
+"survivor": "PoolingChoices.Plan",
 "survivor_file": null
 },
 {
@@ -3828,7 +3677,7 @@
 "file": "CascadeMemory/Successor/Research/B064/Critic/PoolingCertificatesReview.lean",
 "ledger": "c3",
 "old": "PoolingCertificates.Critic.OrigModel.Covers",
-"survivor": "PoolingChoices.Plan (with run, Wins, Same, Covers)",
+"survivor": "PoolingChoices.Plan",
 "survivor_file": null
 },
 {
@@ -3837,7 +3686,7 @@
 "file": "CascadeMemory/Successor/Research/B064/Critic/PoolingCertificatesReview.lean",
 "ledger": "c3",
 "old": "PoolingCertificates.Critic.OrigModel.wins_iff_orig",
-"survivor": "PoolingChoices.Plan (with run, Wins, Same, Covers)",
+"survivor": "PoolingChoices.Plan",
 "survivor_file": null
 },
 {
@@ -3944,7 +3793,7 @@
 "family": "D-5142261867d4f4dd",
 "file": "NATIVE/LEAN/Cascade/Reference/Varying.lean",
 "ledger": "foundation",
-"old": "Cascade.Verdict.toPoss (copy in Cascade/Reference/Varying.lean; the declaration moved to Cascade/Verdict.lean)",
+"old": "Cascade.Verdict.toPoss",
 "survivor": "Cascade.Verdict.toPoss",
 "survivor_file": null
 },
@@ -4431,7 +4280,7 @@
 "file": "NATIVE/LEAN/Cascade/Agreement.lean",
 "ledger": "foundation",
 "old": "Cascade.Agreement.diag",
-"survivor": "Set.diagonal (Mathlib)",
+"survivor": "Set.diagonal",
 "survivor_file": null
 },
 {
@@ -4440,7 +4289,7 @@
 "file": "NATIVE/LEAN/Cascade/Assembly.lean",
 "ledger": "foundation",
 "old": "Cascade.Assembly.diag",
-"survivor": "Set.diagonal (Mathlib)",
+"survivor": "Set.diagonal",
 "survivor_file": null
 },
 {
@@ -4980,7 +4829,7 @@
 "file": null,
 "ledger": "lead",
 "old": "CriticRR13.amalg_of_fdout",
-"survivor": "B1A03.amalg_of_fd, B1A03.amalg_without_fd (RECOVERIES/B1-A03/Lead.lean, the original)",
+"survivor": "B1A03.amalg_of_fd / B1A03.amalg_without_fd",
 "survivor_file": null
 },
 {
@@ -4989,7 +4838,7 @@
 "file": null,
 "ledger": "lead",
 "old": "CriticRR13.prod_amalg_no_fd",
-"survivor": "B1A03.amalg_of_fd, B1A03.amalg_without_fd (RECOVERIES/B1-A03/Lead.lean, the original)",
+"survivor": "B1A03.amalg_of_fd / B1A03.amalg_without_fd",
 "survivor_file": null
 },
 {
@@ -4998,7 +4847,7 @@
 "file": null,
 "ledger": "lead",
 "old": "A001.RegionRoute.zoomRel_onRegions",
-"survivor": "A001.RegionRoute.zoomRel_iff_onRegions (new: the two directions as one statement)",
+"survivor": "A001.RegionRoute.zoomRel_iff_onRegions",
 "survivor_file": null
 },
 {
@@ -5007,7 +4856,7 @@
 "file": null,
 "ledger": "lead",
 "old": "A001.RegionRoute.onRegions_zoomRel",
-"survivor": "A001.RegionRoute.zoomRel_iff_onRegions (new: the two directions as one statement)",
+"survivor": "A001.RegionRoute.zoomRel_iff_onRegions",
 "survivor_file": null
 },
 {
@@ -5016,7 +4865,7 @@
 "file": null,
 "ledger": "lead",
 "old": "Research.A008.Compose.Triangle.Val",
-"survivor": "Research.A007.Triangle.Val, Research.A007.Triangle.Edge and their Fintype instances (Research/A007/Triangle.lean)",
+"survivor": "Research.A007.Triangle.Val",
 "survivor_file": null
 },
 {
@@ -5025,7 +4874,7 @@
 "file": null,
 "ledger": "lead",
 "old": "Research.A008.Compose.Triangle.Edge",
-"survivor": "Research.A007.Triangle.Val, Research.A007.Triangle.Edge and their Fintype instances (Research/A007/Triangle.lean)",
+"survivor": "Research.A007.Triangle.Val",
 "survivor_file": null
 },
 {
@@ -5034,7 +4883,7 @@
 "file": null,
 "ledger": "lead",
 "old": "Research.A008.Compose.Triangle.instFintypeVal",
-"survivor": "Research.A007.Triangle.Val, Research.A007.Triangle.Edge and their Fintype instances (Research/A007/Triangle.lean)",
+"survivor": "Research.A007.Triangle.Val",
 "survivor_file": null
 },
 {
@@ -5043,7 +4892,7 @@
 "file": null,
 "ledger": "lead",
 "old": "Research.A008.Compose.Triangle.instFintypeEdge",
-"survivor": "Research.A007.Triangle.Val, Research.A007.Triangle.Edge and their Fintype instances (Research/A007/Triangle.lean)",
+"survivor": "Research.A007.Triangle.Val",
 "survivor_file": null
 },
 {
@@ -5204,7 +5053,7 @@
 "family": "E-b5521281c5edd2c6",
 "file": "CascadeMemory/Successor/Research/A008/Triangle.lean",
 "ledger": "m1",
-"old": "Research.A008.Compose.Triangle.instDecidableAdmComp (anonymous instance)",
+"old": "Research.A008.Compose.Triangle.instDecidableAdmComp",
 "survivor": "Research.A008.Compose.Triangle.admF",
 "survivor_file": null
 },
@@ -5870,7 +5719,7 @@
 "family": "E-2824dadaabcf97f1",
 "file": null,
 "ledger": "m1",
-"old": "glueCond_iff_glueCondMin (restated as glueCond_iff_on_minimal)",
+"old": "glueCond_iff_glueCondMin",
 "survivor": "Research.A008.Compose.GlueCond",
 "survivor_file": null
 },
@@ -6168,7 +6017,7 @@
 "file": "CascadeMemory/Successor/Research/ConsequenceExchange.lean",
 "ledger": "m1",
 "old": "ConsequenceExchange.eqvGen_le",
-"survivor": "Relation.EqvGen.mono + Equivalence.eqvGen_iff",
+"survivor": "Relation.EqvGen.mono / Equivalence.eqvGen_iff",
 "survivor_file": null
 },
 {
@@ -8071,15 +7920,6 @@
 },
 {
 "bridge": false,
-"family": "D-8ee5afbe15105c27",
-"file": null,
-"ledger": "m3",
-"old": "B006.ObstructionCatalogue pairBase (abstract)",
-"survivor": "B005.RestrictionFutures.Delta",
-"survivor_file": null
-},
-{
-"bridge": false,
 "family": "S-5d980fd26af194f0",
 "file": null,
 "ledger": "m3",
@@ -8094,15 +7934,6 @@
 "ledger": "m3",
 "old": "fill_other_class_example'",
 "survivor": "fill_other_class_example",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "S-52183727dae19224",
-"file": null,
-"ledger": "m3",
-"old": "B022Critic.WholesReview pres2_pooled_iff'",
-"survivor": "CascadeResearch.Wholes.pres2_pooled_iff",
 "survivor_file": null
 },
 {
@@ -8156,7 +7987,7 @@
 "file": null,
 "ledger": "m3",
 "old": "Research.A008.Partner.Total.IsTotal",
-"survivor": "Relator.LeftTotal (Mathlib)",
+"survivor": "Relator.LeftTotal",
 "survivor_file": null
 },
 {
@@ -8218,8 +8049,8 @@
 "family": "G-a473c25be61c3117",
 "file": null,
 "ledger": "m3",
-"old": "jointReturns_of_one_shared (full-run form, BlockReturnsDLTS.lean)",
-"survivor": "Research.B048.BlockReturns.DLTSBridge.jointReturns_of_one_shared (in OneSharedPartialRuns.lean, formerly jointReturns_of_one_shared_partial)",
+"old": "jointReturns_of_one_shared",
+"survivor": "Research.B048.BlockReturns.DLTSBridge.jointReturns_of_one_shared",
 "survivor_file": null
 },
 {
@@ -8227,8 +8058,8 @@
 "family": "G-ace71ce649f50443",
 "file": null,
 "ledger": "m3",
-"old": "B1A04.member_decider_of_meet_closed (with True ∈ Q)",
-"survivor": "B1A04C1.member_decider_of_meet_closed (formerly member_decider_no_true)",
+"old": "B1A04.member_decider_of_meet_closed",
+"survivor": "B1A04C1.member_decider_of_meet_closed",
 "survivor_file": null
 },
 {
@@ -8300,7 +8131,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.Relevant",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8309,7 +8140,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.Determines",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8318,7 +8149,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.relevant_subset_of_determines",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8326,8 +8157,8 @@
 "family": "X-b1a05-product",
 "file": null,
 "ledger": "m3",
-"old": "B1A05.determines_relevant (kept as example)",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"old": "B1A05.determines_relevant",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8336,7 +8167,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.relevant_least",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8345,7 +8176,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.relevant_gate_sound",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8354,7 +8185,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.gate_contains_relevant",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8363,7 +8194,7 @@
 "file": null,
 "ledger": "m3",
 "old": "B1A05.Or2.relevant_both",
-"survivor": "B1B90.Relevance.Flip / Determines at Set.univ; flip_mem_of_determines, flip_least_of_finite, flip_gate_sound, gate_contains_flip, Or2.flip_both",
+"survivor": "B1B90.Relevance.Flip / flip_mem_of_determines / flip_least_of_finite / flip_gate_sound / gate_contains_flip / Or2.flip_both",
 "survivor_file": null
 },
 {
@@ -8408,7 +8239,7 @@
 "file": null,
 "ledger": "m3",
 "old": "Gen9Recovery.Introduction.fields_eq_iff_image",
-"survivor": "Cascade.Supply.conservative_iff; Cascade.Family.expand_all_questions_iff",
+"survivor": "Cascade.Supply.conservative_iff / Cascade.Family.expand_all_questions_iff",
 "survivor_file": null
 },
 {
@@ -8417,7 +8248,7 @@
 "file": null,
 "ledger": "m3",
 "old": "Gen9Recovery.Introduction.expand_fields_iff",
-"survivor": "Cascade.Supply.conservative_iff; Cascade.Family.expand_all_questions_iff",
+"survivor": "Cascade.Supply.conservative_iff / Cascade.Family.expand_all_questions_iff",
 "survivor_file": null
 },
 {
@@ -9613,7 +9444,7 @@
 "family": "E-872443e2e9d59426",
 "file": null,
 "ledger": "m5",
-"old": "HistoricalTests.stepCover_iff_covered (composition of the two bridges)",
+"old": "HistoricalTests.stepCover_iff_covered",
 "survivor": "B027.HistoryRecords.StepDet",
 "survivor_file": null
 },
@@ -9622,7 +9453,7 @@
 "family": "E-872443e2e9d59426",
 "file": null,
 "ledger": "m5",
-"old": "HistoricalTests.certificate_iff_covered (folded into stepDet_iff_covered)",
+"old": "HistoricalTests.certificate_iff_covered",
 "survivor": "B027.HistoryRecords.StepDet",
 "survivor_file": null
 },
@@ -10154,7 +9985,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.Case",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -10163,7 +9994,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.satD",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -10172,7 +10003,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.SelCoupled",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -10181,7 +10012,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.couplingsH",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -10190,7 +10021,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.candsH",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -10199,7 +10030,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.sAh",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -10208,7 +10039,7 @@
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A03/identity/CriticProbe.lean",
 "ledger": "m5",
 "old": "CascadeResearch.IdentityCritic.idFh",
-"survivor": "CascadeResearch.Identity.{Case,satD,Coupled}; CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
+"survivor": "CascadeResearch.Identity.{Case,satD,Coupled} / CascadeResearch.IdentityHybrid.{couplings,cands,sA,idF}",
 "survivor_file": null
 },
 {
@@ -11449,7 +11280,7 @@
 "family": "H-fbcc0c05826cc031",
 "file": null,
 "ledger": "m6",
-"old": "B050.BranchClosure.closedOn_iff_uniform_bound (moved to B050.Closure)",
+"old": "B050.BranchClosure.closedOn_iff_uniform_bound",
 "survivor": "B050.Closure.closedOn_iff_uniform_bound",
 "survivor_file": null
 },
@@ -11458,7 +11289,7 @@
 "family": "H-fbcc0c05826cc031",
 "file": null,
 "ledger": "m6",
-"old": "B050.BranchClosure.closedOn_of_uniform_bound (moved to B050.Closure)",
+"old": "B050.BranchClosure.closedOn_of_uniform_bound",
 "survivor": "B050.Closure.closedOn_iff_uniform_bound",
 "survivor_file": null
 },
@@ -11467,7 +11298,7 @@
 "family": "H-fbcc0c05826cc031",
 "file": null,
 "ledger": "m6",
-"old": "B050.Closure.DrawerInstance.search_not_closed_W_via_bridge (now an unnamed example: second proof of search_not_closed_W)",
+"old": "B050.Closure.DrawerInstance.search_not_closed_W_via_bridge",
 "survivor": "B050.Closure.closedOn_iff_uniform_bound",
 "survivor_file": null
 },
@@ -11477,7 +11308,7 @@
 "file": null,
 "ledger": "m6",
 "old": "B3A05.Critic.ΓW",
-"survivor": "B3A05.ΓLimit (and its Decidable instance, Drain.lean)",
+"survivor": "B3A05.ΓLimit",
 "survivor_file": null
 },
 {
@@ -11486,7 +11317,7 @@
 "file": null,
 "ledger": "m6",
 "old": "B3A05.Critic.instDecidableMemProdInsideOutsideSetΓW",
-"survivor": "B3A05.ΓLimit (and its Decidable instance, Drain.lean)",
+"survivor": "B3A05.ΓLimit",
 "survivor_file": null
 },
 {
@@ -11504,7 +11335,7 @@
 "file": null,
 "ledger": "m6",
 "old": "Research.A008.Partner.comp",
-"survivor": "Relation.Comp (Mathlib)",
+"survivor": "Relation.Comp",
 "survivor_file": null
 },
 {
@@ -11512,8 +11343,8 @@
 "family": "M-623f9115a4c60bea",
 "file": null,
 "ledger": "m6",
-"old": "Research.A008.Partner.comp_assoc (Mathlib's Relation.comp_assoc)",
-"survivor": "Relation.Comp (Mathlib)",
+"old": "Research.A008.Partner.comp_assoc",
+"survivor": "Relation.Comp",
 "survivor_file": null
 },
 {
@@ -11522,7 +11353,7 @@
 "file": null,
 "ledger": "m6",
 "old": "B020.Meets",
-"survivor": "Research.B023.ContactSymmetry.overlap (the one name for the relation); B020 writes Mathlib's (P ∩ S).Nonempty",
+"survivor": "Research.B023.ContactSymmetry.overlap",
 "survivor_file": null
 },
 {
@@ -11611,7 +11442,7 @@
 "family": "S-845cea24d7e71986",
 "file": null,
 "ledger": "maintained",
-"old": "RR13.delete_keeps_iff (COMMISSIONS/RR-13/Ch9Relations.lean)",
+"old": "RR13.delete_keeps_iff",
 "survivor": "Corpus.Withdrawal.Recovers.rr13_delete_keeps_iff",
 "survivor_file": null
 },
@@ -11620,7 +11451,7 @@
 "family": "S-ce2fd5cc465a9cab",
 "file": null,
 "ledger": "maintained",
-"old": "RR13.delete_loses_iff (COMMISSIONS/RR-13/Ch9Relations.lean)",
+"old": "RR13.delete_loses_iff",
 "survivor": "Corpus.Withdrawal.Recovers.rr13_delete_loses_iff",
 "survivor_file": null
 },
@@ -11629,7 +11460,7 @@
 "family": "S-e4453e16a91909b5",
 "file": null,
 "ledger": "maintained",
-"old": "RR13.determined_sub_iff_support (COMMISSIONS/RR-13/Ch9Relations.lean)",
+"old": "RR13.determined_sub_iff_support",
 "survivor": "Corpus.Withdrawal.Recovers.rr13_determined_sub_iff_support",
 "survivor_file": null
 },
@@ -11638,7 +11469,7 @@
 "family": "S-6bd8381b85cdfa42",
 "file": null,
 "ledger": "maintained",
-"old": "RR13.determined_sub_eq (COMMISSIONS/RR-13/Ch9Relations.lean)",
+"old": "RR13.determined_sub_eq",
 "survivor": "Corpus.Withdrawal.determined_sub_eq",
 "survivor_file": null
 },
@@ -12176,7 +12007,7 @@
 "family": "E-632cb6d2da096777",
 "file": null,
 "ledger": "p2-r1",
-"old": "B1B90.excludes_iff_hits (restated as the characterization excludes_iff_meets_viol)",
+"old": "B1B90.excludes_iff_hits",
 "survivor": "Cascade.Support.Excludes",
 "survivor_file": null
 },
@@ -12221,7 +12052,7 @@
 "family": "G-d3afd49f4f05fe49",
 "file": "CascadeMemory/Successor/Research/ConsequenceExchange.lean",
 "ledger": "p2-r1",
-"old": "ConsequenceExchange.Ident.not_antiExchange (three distinct handles)",
+"old": "ConsequenceExchange.Ident.not_antiExchange",
 "survivor": "ConsequenceExchange.Ident.not_antiExchange",
 "survivor_file": null
 },
@@ -12374,7 +12205,7 @@
 "family": "E-cb200340930b44f9",
 "file": null,
 "ledger": "p2-r1",
-"old": "B027.HistoryRecords.stepMonotone_of_stepDet (now StepDet.mono at {H | H.Finite} ⊆ univ)",
+"old": "B027.HistoryRecords.stepMonotone_of_stepDet",
 "survivor": "B027.HistoryRecords.StepDet",
 "survivor_file": null
 },
@@ -12383,7 +12214,7 @@
 "family": "E-cb200340930b44f9",
 "file": null,
 "ledger": "p2-r1",
-"old": "B027.HistoryRecords.det_iff_monotone_of_finite (restated as stepDet_univ_iff_finite)",
+"old": "B027.HistoryRecords.det_iff_monotone_of_finite",
 "survivor": "B027.HistoryRecords.StepDet",
 "survivor_file": null
 },
@@ -12933,7 +12764,7 @@
 "file": "Research/ReplacementTargetTrace.lean",
 "ledger": "p2-r3",
 "old": "B029.TargetTrace.Witness.Cfg",
-"survivor": "B3A13.Replacement.TwoRoles.Cfg, shared, separate",
+"survivor": "B3A13.Replacement.TwoRoles.Cfg / shared / separate",
 "survivor_file": null
 },
 {
@@ -12942,7 +12773,7 @@
 "file": "Research/ReplacementTargetTrace.lean",
 "ledger": "p2-r3",
 "old": "B029.TargetTrace.Witness.σ",
-"survivor": "B3A13.Replacement.TwoRoles.Cfg, shared, separate",
+"survivor": "B3A13.Replacement.TwoRoles.Cfg / shared / separate",
 "survivor_file": null
 },
 {
@@ -12951,12 +12782,12 @@
 "file": "Research/ReplacementTargetTrace.lean",
 "ledger": "p2-r3",
 "old": "B029.TargetTrace.Witness.τ",
-"survivor": "B3A13.Replacement.TwoRoles.Cfg, shared, separate",
+"survivor": "B3A13.Replacement.TwoRoles.Cfg / shared / separate",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "FieldUpdates/FieldUpdatesNE (B005.ImageRetention; not a finder family)",
+"family": null,
 "file": "Research/B005/ImageRetention.lean",
 "ledger": "p2-r3",
 "old": "B005.ImageRetention.FieldUpdatesNE",
@@ -12986,7 +12817,7 @@
 "family": "E-d89ed15cd2519c5e",
 "file": null,
 "ledger": "p2-r4",
-"old": "SchemaBridge.Residual.completes_iff (it was B003.Refinement.resolves_pair_iff_kernel with Completes folded; callers use that theorem)",
+"old": "SchemaBridge.Residual.completes_iff",
 "survivor": "Cascade.Observation.Resolves",
 "survivor_file": null
 },
@@ -13031,7 +12862,7 @@
 "family": "E-5a1d6b49173cfedd",
 "file": null,
 "ledger": "p2-r4",
-"old": "B3A11.Formation.a08_formedAt_eq (formedAt T x = formedTo T T.adm x, by rfl)",
+"old": "B3A11.Formation.a08_formedAt_eq",
 "survivor": "B3A08.Formation.formedTo",
 "survivor_file": null
 },
@@ -13094,7 +12925,7 @@
 "family": "E-c5e4c36f829dd282",
 "file": null,
 "ledger": "p2-r4",
-"old": "MenuPreservation.Preserves.preservesFinite (now the general monotonicity Preserves.mono in the class of menus)",
+"old": "MenuPreservation.Preserves.preservesFinite",
 "survivor": "MenuPreservation.Preserves",
 "survivor_file": null
 },
@@ -13208,7 +13039,7 @@
 },
 {
 "bridge": false,
-"family": "B015 Transfer.Fut vs EntryLedger.Fut",
+"family": null,
 "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
 "ledger": "p2-r4",
 "old": "CascadeResearch.B015.Transfer.Fut",
@@ -13217,7 +13048,7 @@
 },
 {
 "bridge": false,
-"family": "B015 Transfer.Fut vs EntryLedger.Fut",
+"family": null,
 "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
 "ledger": "p2-r4",
 "old": "CascadeResearch.B015.Transfer.fut_runOps",
@@ -13226,7 +13057,7 @@
 },
 {
 "bridge": false,
-"family": "B015 Transfer.Fut vs EntryLedger.Fut",
+"family": null,
 "file": "CascadeMemory/Successor/Research/GapCodes/PresentationTransfer.lean",
 "ledger": "p2-r4",
 "old": "CascadeResearch.B015.Transfer.fut_trans",
@@ -13235,7 +13066,7 @@
 },
 {
 "bridge": false,
-"family": "B015 Transfer.Fut vs EntryLedger.Fut",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B049/ExchangePermutation.lean",
 "ledger": "p2-r4",
 "old": "B049.ExchangePermutation.futEq_equivalence",
@@ -13244,7 +13075,7 @@
 },
 {
 "bridge": false,
-"family": "B015 Transfer.Fut vs EntryLedger.Fut",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B049/ExchangePermutation.lean",
 "ledger": "p2-r4",
 "old": "B049.ExchangePermutation.futEq_step",
@@ -13253,7 +13084,7 @@
 },
 {
 "bridge": false,
-"family": "B015 Transfer.Fut vs EntryLedger.Fut",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B049/ExchangePermutation.lean",
 "ledger": "p2-r4",
 "old": "B049.ExchangePermutation.futEq_after",
@@ -13262,7 +13093,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.pre",
@@ -13271,7 +13102,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.formedN",
@@ -13280,7 +13111,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.ViabDomain",
@@ -13289,7 +13120,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.Viab",
@@ -13298,7 +13129,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.pre_mono",
@@ -13307,7 +13138,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.pre_sub_adm",
@@ -13316,7 +13147,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.formedN_succ_sub",
@@ -13325,7 +13156,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.formedN_antitone",
@@ -13334,7 +13165,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.viab_domain",
@@ -13343,7 +13174,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.viab_largest",
@@ -13352,7 +13183,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.viab_fixed",
@@ -13361,7 +13192,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.viab_greatest_fixed",
@@ -13370,7 +13201,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/Formation.lean",
 "ledger": "p2-r4",
 "old": "B3A08.Formation.viab_sub_formedN",
@@ -13379,7 +13210,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/critic/Critic.lean",
 "ledger": "p2-r4",
 "old": "B3A11.Critic.RViabDomain",
@@ -13388,7 +13219,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/COMMISSIONS/B3-A11/synthesis/critic/Critic.lean",
 "ledger": "p2-r4",
 "old": "B3A11.Critic.RViab",
@@ -13397,7 +13228,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/AnswerHorizons.lean",
 "ledger": "p2-r4",
 "old": "B040.AnswerHorizons.L",
@@ -13406,7 +13237,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/AnswerHorizons.lean",
 "ledger": "p2-r4",
 "old": "B040.AnswerHorizons.viab_sub_L",
@@ -13415,7 +13246,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.ViabInstance.P_viabChoice",
@@ -13424,7 +13255,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.ViabInstance.P_viabChoice_of_sub",
@@ -13433,7 +13264,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.ViabInstance.formedN_sub_adm",
@@ -13442,7 +13273,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.ViabInstance.iter_viabChoice",
@@ -13451,7 +13282,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.ViabInstance.L_viabChoice",
@@ -13460,7 +13291,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.ViabInstance.V_viabChoice",
@@ -13469,7 +13300,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.RViabInstance.rviabDomain_iff",
@@ -13478,7 +13309,7 @@
 },
 {
 "bridge": false,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/FiniteWitness.lean",
 "ledger": "p2-r4",
 "old": "B040.ChoicePredecessor.RViabInstance.V_rviabChoice",
@@ -13487,19 +13318,73 @@
 },
 {
 "bridge": true,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": null,
 "ledger": "p2-r4",
-"old": "ViabInstance.P_viabChoice, P_viabChoice_of_sub, formedN_sub_adm, iter_viabChoice, L_viabChoice, V_viabChoice",
+"old": "ViabInstance.P_viabChoice",
 "survivor": "B040.ChoicePredecessor.P / iter / L / V",
 "survivor_file": null
 },
 {
 "bridge": true,
-"family": "lead follow-up: B040.ChoicePredecessor generalises A08 pre/formedN/Viab and A11 RViab",
+"family": null,
 "file": null,
 "ledger": "p2-r4",
-"old": "RViabInstance.rviabDomain_iff, V_rviabChoice",
+"old": "P_viabChoice_of_sub",
+"survivor": "B040.ChoicePredecessor.P / iter / L / V",
+"survivor_file": null
+},
+{
+"bridge": true,
+"family": null,
+"file": null,
+"ledger": "p2-r4",
+"old": "formedN_sub_adm",
+"survivor": "B040.ChoicePredecessor.P / iter / L / V",
+"survivor_file": null
+},
+{
+"bridge": true,
+"family": null,
+"file": null,
+"ledger": "p2-r4",
+"old": "iter_viabChoice",
+"survivor": "B040.ChoicePredecessor.P / iter / L / V",
+"survivor_file": null
+},
+{
+"bridge": true,
+"family": null,
+"file": null,
+"ledger": "p2-r4",
+"old": "L_viabChoice",
+"survivor": "B040.ChoicePredecessor.P / iter / L / V",
+"survivor_file": null
+},
+{
+"bridge": true,
+"family": null,
+"file": null,
+"ledger": "p2-r4",
+"old": "V_viabChoice",
+"survivor": "B040.ChoicePredecessor.P / iter / L / V",
+"survivor_file": null
+},
+{
+"bridge": true,
+"family": null,
+"file": null,
+"ledger": "p2-r4",
+"old": "RViabInstance.rviabDomain_iff",
+"survivor": "B040.ChoicePredecessor.P / iter / L / V",
+"survivor_file": null
+},
+{
+"bridge": true,
+"family": null,
+"file": null,
+"ledger": "p2-r4",
+"old": "V_rviabChoice",
 "survivor": "B040.ChoicePredecessor.P / iter / L / V",
 "survivor_file": null
 },
@@ -13756,29 +13641,11 @@
 "survivor_file": null
 },
 {
-"bridge": true,
-"family": "S-1d50a87b6676fae3",
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"ledger": "p2-x",
-"old": "example : SameStatement (@recorded_iff_support) (@Cascade.Support.recorded_iff_support)",
-"survivor": "Cascade.Support.recorded_iff_support",
-"survivor_file": null
-},
-{
 "bridge": false,
 "family": "S-1d7000d03efd643d",
 "file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
 "ledger": "p2-x",
 "old": "Corpus.Withdrawal.Recovers.essential_iff_forall_support",
-"survivor": "Cascade.Support.essential_iff_forall_support",
-"survivor_file": null
-},
-{
-"bridge": true,
-"family": "S-1d7000d03efd643d",
-"file": "CascadeMemory/Corpus/Withdrawal/Recovers.lean",
-"ledger": "p2-x",
-"old": "example : SameStatement (@essential_iff_forall_support) (@Cascade.Support.essential_iff_forall_support)",
 "survivor": "Cascade.Support.essential_iff_forall_support",
 "survivor_file": null
 },
@@ -13797,15 +13664,6 @@
 "file": "COMMISSIONS/B3-A13/critic/CriticProbe.lean",
 "ledger": "p2-x",
 "old": "B3A13.CriticProbe.repairRole_install_not_comm",
-"survivor": "B3A13.Replacement.repairRole_install_not_comm",
-"survivor_file": null
-},
-{
-"bridge": false,
-"family": "X-repairRole-install-not-comm",
-"file": "Research/Ladder.lean",
-"ledger": "p2-x",
-"old": "example : @replaceable_univ_iff_resolves_sat = @B1A03C1.replaceable_univ_iff_resolves_sat",
 "survivor": "B3A13.Replacement.repairRole_install_not_comm",
 "survivor_file": null
 },
@@ -22487,7 +22345,7 @@
 },
 {
 "bridge": false,
-"family": "unlisted (not in the finder's index; found while reading the decision procedures): Prep.back = Reduce.backSet at one target",
+"family": null,
 "file": "NATIVE/LEAN/Prep/Supply.lean",
 "ledger": "s2-f-walks",
 "old": "Prep.back",
@@ -22496,7 +22354,7 @@
 },
 {
 "bridge": false,
-"family": "unlisted (not in the finder's index; found while reading the decision procedures): Prep.back = Reduce.backSet at one target",
+"family": null,
 "file": "NATIVE/LEAN/Prep/Supply.lean",
 "ledger": "s2-f-walks",
 "old": "Prep.mem_back",
@@ -22505,7 +22363,7 @@
 },
 {
 "bridge": false,
-"family": "unlisted (not in the finder's index; found while reading the decision procedures): Prep.back = Reduce.backSet at one target",
+"family": null,
 "file": "NATIVE/LEAN/Reduce/Walk.lean",
 "ledger": "s2-f-walks",
 "old": "Reduce.backSet",
@@ -22514,7 +22372,7 @@
 },
 {
 "bridge": false,
-"family": "unlisted (not in the finder's index; found while reading the decision procedures): Prep.back = Reduce.backSet at one target",
+"family": null,
 "file": "NATIVE/LEAN/Reduce/Walk.lean",
 "ledger": "s2-f-walks",
 "old": "Reduce.mem_backSet",
@@ -22559,209 +22417,209 @@
 },
 {
 "bridge": false,
-"family": "mathlib: B040.ChoicePredecessor.V is OrderHom.gfp",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
 "ledger": "s2-partials",
 "old": "B040.ChoicePredecessor.P_mono",
-"survivor": "OrderHom.gfp, OrderHom.le_gfp, OrderHom.map_gfp, OrderHom.mono",
+"survivor": "OrderHom.gfp / OrderHom.le_gfp / OrderHom.map_gfp / OrderHom.mono",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: B040.ChoicePredecessor.V is OrderHom.gfp",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
 "ledger": "s2-partials",
 "old": "B040.ChoicePredecessor.le_V",
-"survivor": "OrderHom.gfp, OrderHom.le_gfp, OrderHom.map_gfp, OrderHom.mono",
+"survivor": "OrderHom.gfp / OrderHom.le_gfp / OrderHom.map_gfp / OrderHom.mono",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: B040.ChoicePredecessor.V is OrderHom.gfp",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
 "ledger": "s2-partials",
 "old": "B040.ChoicePredecessor.V_post",
-"survivor": "OrderHom.gfp, OrderHom.le_gfp, OrderHom.map_gfp, OrderHom.mono",
+"survivor": "OrderHom.gfp / OrderHom.le_gfp / OrderHom.map_gfp / OrderHom.mono",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: B040.ChoicePredecessor.V is OrderHom.gfp",
+"family": null,
 "file": "CascadeMemory/Successor/Research/ChoicePredecessor/Basic.lean",
 "ledger": "s2-partials",
 "old": "B040.ChoicePredecessor.V_fixed",
-"survivor": "OrderHom.gfp, OrderHom.le_gfp, OrderHom.map_gfp, OrderHom.mono",
+"survivor": "OrderHom.gfp / OrderHom.le_gfp / OrderHom.map_gfp / OrderHom.mono",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A002/Prefix.lean",
 "ledger": "s2-partials",
 "old": "A002.union_eq_dedup_append",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A002/Prefix.lean",
 "ledger": "s2-partials",
 "old": "A002.union_eq_right_of_sub",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/A009/Parity.lean",
 "ledger": "s2-partials",
 "old": "A009.Parity.inter_erase_eq",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B038/ReadingVerdicts.lean",
 "ledger": "s2-partials",
 "old": "B038.ReadingVerdicts.exp_le_one_iff'",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B067/TransmissionAutomaton.lean",
 "ledger": "s2-partials",
 "old": "B067.TransmissionAutomaton.snoc_inj",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/SettingSum.lean",
 "ledger": "s2-partials",
 "old": "Cascade.Answer.SettingSum.split_index",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PoolingChoices.lean",
 "ledger": "s2-partials",
 "old": "PoolingChoices.outside",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/Designation.lean",
 "ledger": "s2-partials",
 "old": "Research.A010.Designation.bn",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A010/JointReturn.lean",
 "ledger": "s2-partials",
 "old": "Research.A010.Joint.eq_of_append_comm_of_length_eq",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/UpperSetCertificates.lean",
 "ledger": "s2-partials",
 "old": "UpperSetCertificates.exists_minimal_subset",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/UpperSetCertificates.lean",
 "ledger": "s2-partials",
 "old": "UpperSetCertificates.exists_maximal_supset",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/UpperSetCertificatesScope.lean",
 "ledger": "s2-partials",
 "old": "UpperSetCertificatesScope.exists_minimal_subset'",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RelativeSplitThreeCoords.lean",
 "ledger": "s2-partials",
 "old": "RelativeSplit.Bool3.fin3_other",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/RelativeSplitThreeCoords.lean",
 "ledger": "s2-partials",
 "old": "RelativeSplit.Bool3.xor_cancel",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B058/Acceptance.lean",
 "ledger": "s2-partials",
 "old": "B058.Acceptance.subset_iff_forall",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local restatements of library lemmas (library-search sweep)",
+"family": null,
 "file": "CascadeMemory/Successor/Research/PatternLadderCongruence.lean",
 "ledger": "s2-partials",
 "old": "Research.PatternLadder.Congruence.min_add_clip",
-"survivor": "the library lemma named with each deleted declaration",
+"survivor": null,
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local reflexive / symmetric predicates and symmetric closure",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B023/ContactSymmetry.lean",
 "ledger": "s2-partials",
 "old": "Research.B023.ContactSymmetry.IsRefl",
-"survivor": "Std.Refl, Std.Symm (Lean core); Relation.SymmGen (Mathlib/Logic/Relation.lean)",
+"survivor": "Std.Refl / Std.Symm / Relation.SymmGen",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local reflexive / symmetric predicates and symmetric closure",
+"family": null,
 "file": "CascadeMemory/Successor/Research/B023/ContactSymmetry.lean",
 "ledger": "s2-partials",
 "old": "Research.B023.ContactSymmetry.IsSymm",
-"survivor": "Std.Refl, Std.Symm (Lean core); Relation.SymmGen (Mathlib/Logic/Relation.lean)",
+"survivor": "Std.Refl / Std.Symm / Relation.SymmGen",
 "survivor_file": null
 },
 {
 "bridge": false,
-"family": "mathlib: local reflexive / symmetric predicates and symmetric closure",
+"family": null,
 "file": "CascadeMemory/Successor/Research/A006/Examples.lean",
 "ledger": "s2-partials",
 "old": "A006.symmClosure",
-"survivor": "Std.Refl, Std.Symm (Lean core); Relation.SymmGen (Mathlib/Logic/Relation.lean)",
+"survivor": "Std.Refl / Std.Symm / Relation.SymmGen",
 "survivor_file": null
 }
 ]

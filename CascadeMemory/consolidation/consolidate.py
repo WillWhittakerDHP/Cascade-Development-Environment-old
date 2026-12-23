@@ -955,7 +955,7 @@ def family_rows(core, whole, units, judgment):
         if not whole and not files & core:
             continue
         s = standing.get(f["id"], {})
-        status, why = s.get("status") or "not classified", s.get("why")
+        status, why = s.get("status") or "not classified", "; ".join(sorted(left.get(f.get("digest"), ()))) or None
         lead = f.get("rank") == "lead"
         if f.get("digest") in supported:
             where = "supported"

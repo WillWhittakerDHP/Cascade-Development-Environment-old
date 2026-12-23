@@ -1105,6 +1105,11 @@ def _source_for(release=None, source=None):
     return v["releases"][release or v["active_release"]]["source"]
 
 
+def served_path(rel):
+    """Of the foundation an investigator reads its Lean project. Its exposition and measurements are engineering's."""
+    return C.ENGINEERING.get() or rel.startswith("LEAN/") and not rel.endswith(".md")
+
+
 def _clean(path):
     path = (path or "").strip().lstrip("/")
     if ".." in Path(path).parts:
@@ -1118,7 +1123,7 @@ def source_list(path="", release=None, source=None, limit=500):
     sid = _source_for(release, source)
     with _archive(sid) as z:
         pre = "NATIVE/" + _clean(path)
-        names = sorted(n for n in z.namelist() if n.startswith(pre) and not n.endswith("/"))
+        names = sorted(n for n in z.namelist() if n.startswith(pre) and not n.endswith("/") and served_path(n[len("NATIVE/"):]))
     return {"source": sid, "release": sources_registry()[1].get(sid), "files": [n[len("NATIVE/"):] for n in names][:limit],
             "count": len(names)}
 
@@ -1131,7 +1136,12 @@ COMMISSION_DIR = re.compile(r"^(?:B\d{1,2}-[AB]-?\d{2,3}|(?:RR|CE|CT)-\d{2,3}|B\
 
 
 def allowed_experimental_file(rel):
+    """Lean and evidence of a revision: what it says in Lean, and what was run or drawn for it."""
     parts = rel.split("/")
+    if parts[0] == "CascadeMemory":
+        return rel.endswith(".lean") and "sweeps" not in parts and "recovery" not in parts
+    if parts[0] == "RECEIPTS":
+        return rel.endswith(".json") and ".." not in parts
     if len(parts) == 1:
         where = parts[0].endswith(".lean")                        # a workspace-root research module
     elif parts[0] in ("COMMISSIONS", "RECOVERIES"):
@@ -1142,35 +1152,59 @@ def allowed_experimental_file(rel):
     sql_experiment = len(parts) >= 4 and parts[0] == "Research" and parts[1] == "SQL" and rel.endswith((".json", ".sql"))
     return (where and
             all(p and not p.startswith(".") and p.upper() not in {"INPUTS", "CASE_BANK", "CASEBANK", "LEDGER"} for p in parts) and
-            # .py: commission check scripts, readable by the archivist for instrument recovery (Owner ruling, CE-02)
-            (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] in {"README.md", "REVIEW.md", "CRITIC.md",
-                                                    "SOURCE_BOUND_VERIFICATION.json", "FOUNDATION_LOCK.md"}))
+            (rel.endswith((".lean", ".py")) or sql_experiment or parts[-1] == "SOURCE_BOUND_VERIFICATION.json"))
+
+
+def own_files(commit, git, main=None):
+    """What a commit of a commission's branch changed since the commit of main it stands on; nothing for one of main."""
+    main = C.on_main() if main is None else main
+    base = next((c for c in git("rev-list", commit).decode().split() if c in main), None) if commit not in main else None
+    if base is None:
+        return frozenset()
+    return frozenset(p.decode(errors="replace") for p in git("diff", "--name-only", "--no-renames", "--diff-filter=d", "-z", base, commit).split(b"\0"))
+
+
+def readable(commit, git):
+    """Which files of a revision this call reads: the corpus, and what the commission's own branch wrote. The rest of an
+    earlier tree is not read. A connection with engineering to do compiles any Lean of it."""
+    if C.ENGINEERING.get():
+        return allowed_experimental_file
+    own = own_files(commit, git)
+    return lambda rel: allowed_experimental_file(rel) and (rel.startswith("CascadeMemory/") or rel in own)
+
+
+def on_branch(commit, head, main):
+    """Whether a commit (its start, at least 7 characters) is one of those a published branch adds to main."""
+    try:
+        full, _, git = pinned_git("exp:" + head, "")
+        hits = [c for c in git("rev-list", full).decode().split() if c.startswith(commit)]
+    except C.GatewayError:
+        return False
+    return len(hits) == 1 and hits[0] not in main
 
 
 def experimental_path(path):
     rel = _clean(path)
     if not allowed_experimental_file(rel):
-        raise C.GatewayError("experimental source access is limited to research Lean and Python (COMMISSIONS/, "
-                             "RECOVERIES/, Research/, Critic*/, Formal*/, Lab*/ and root modules), commission "
-                             "review, brief and verification files, and SQL experiments (Research/SQL/<name>/…, .json and .sql)")
+        raise C.GatewayError("of a revision, its Lean and its evidence are read: .lean and .py files, RECEIPTS/ and "
+                             "SQL experiments (Research/SQL/<name>/…, .json and .sql)")
     return rel
 
 
 def experimental_source_list(path, source, limit):
     rel = _clean(path).rstrip("/")
-    if rel and not EXP_ROOT_DIRS.fullmatch(rel.split("/")[0]):
-        raise C.GatewayError("experimental source trees: COMMISSIONS/, RECOVERIES/, Research/, Critic*/, Formal*/, "
-                             "Lab*/ (or no path, for everything readable at the commit)")
+    if rel and rel.split("/")[0] not in ("CascadeMemory", "RECEIPTS") and not EXP_ROOT_DIRS.fullmatch(rel.split("/")[0]):
+        raise C.GatewayError("no Lean or evidence is kept there; give no path for everything readable at the revision")
     commit, _, git = pinned_git(source, rel, link_kind="tree")
     entries = git("ls-tree", "-rz", commit, *(["--", rel] if rel else []))
-    names = []
+    names, may = [], readable(commit, git)
     for entry in entries.split(b"\0"):
         if entry.startswith((b"100644 blob ", b"100755 blob ")):
             try:
                 name = entry.split(b"\t", 1)[1].decode("utf-8")
             except UnicodeDecodeError:
                 continue
-            if allowed_experimental_file(name):
+            if may(name):
                 names.append(name)
     names.sort()
     return {"source": source, "release": None, "files": names[:limit], "count": len(names)}
@@ -1247,6 +1281,8 @@ def pinned_blob(git, commit, rel, url):
 def experimental_source_read(path, source, declaration=None, start_line=None, end_line=None):
     rel = experimental_path(path)
     commit, url, git = pinned_git(source, rel)
+    if not readable(commit, git)(rel):
+        raise C.NotFound("of a revision, the corpus is read, and what your commission's own branch changed")
     raw = pinned_blob(git, commit, rel, url)
     return historical_excerpt(raw, rel, source, url, declaration, start_line, end_line)
 
@@ -1278,8 +1314,10 @@ def historical_excerpt(raw, rel, source, url, declaration, start_line, end_line)
 
 def pinned_lean_inputs(rel, source):
     commit, url, git = pinned_git(source, rel)
-    tree = git("ls-tree", "-rz", "--name-only", commit)
-    paths = {p.decode() for p in tree.split(b"\0") if p.endswith(b".lean") and allowed_experimental_file(p.decode())}
+    tree, may = git("ls-tree", "-rz", "--name-only", commit), readable(commit, git)
+    paths = {p.decode() for p in tree.split(b"\0") if p.endswith(b".lean") and may(p.decode())}
+    if rel not in paths:
+        raise C.NotFound("of a revision, the corpus is read, and what your commission's own branch changed")
 
     def read(path):
         experimental_path(path)
@@ -1379,7 +1417,7 @@ async def inspect_experimental(workspace, path, source, name):
     receipt = {"decl": name, "source": source, "path": rel, "build": meta["build_id"],
                "sha256": hashlib.sha256(sources[rel].encode()).hexdigest(), "verified_at": C.now(),
                "module": module, "type": info["type"], "axioms": info["axioms"], "inputs": report["modules"]}
-    return {**info, "source": source, "path": rel, "url": url, "build_id": meta["build_id"],
+    return {**info, "source": source, "path": rel, **({} if C.ENGINEERING.get() else {"url": url}), "build_id": meta["build_id"],
             "workspace": workspace, "modules": report["modules"],
             "lean_citation": {"decl": name, "source": source, "path": rel, "build": meta["build_id"], "receipt": receipt},
             "verification": "fresh compilation of the pinned commission module and its local imports in the named "
@@ -1892,6 +1930,8 @@ def source_read(path, release=None, source=None, declaration=None, start_line=No
     rel = _clean(path)
     with _archive(sid) as z:
         try:
+            if not served_path(rel):
+                raise KeyError(rel)
             raw = z.read("NATIVE/" + rel)
         except KeyError:
             raise C.NotFound(f"{rel} is not in {sid}")

@@ -233,7 +233,8 @@ def status():
 
 
 # ----------------------------------------------------------------------------------------------- writes
-def idempotent(op, b, fn):
+def idempotent(op, b, fn, passing=()):
+    """`passing`: keys of the result that are answered once and not kept."""
     rid = b.get("request_id", "")
     if not REQ_RE.match(rid or ""):
         raise Bad("request_id must be 6-64 characters of [A-Za-z0-9._-], starting with a letter "
@@ -259,7 +260,7 @@ def idempotent(op, b, fn):
         rec.update(stage="refused", refused_at=now(), error=str(e)[:2000])
         atomic(rf, json.dumps(rec, indent=1, default=str))
         raise
-    rec.update(stage="complete", completed_at=now(), result=result)
+    rec.update(stage="complete", completed_at=now(), result={k: v for k, v in result.items() if k not in passing})
     atomic(rf, json.dumps(rec, indent=1, default=str))
     return dict(result, replayed=False)
 
@@ -346,6 +347,9 @@ def _write_evidence(folder, name, meta, text, op, title, cid, who):
     return _ccommit(cid, op, title, who)
 
 
+HELD = CROOT / "held-claims"         # what an open first reading's statement is meant to say, until it is recorded: never committed
+
+
 def open_reading(cid, part):
     """The first reading this participant has open, or None. One at a time."""
     return next((r for r in _store(READINGS) if r["commission"] == cid and r["participant_id"] == part
@@ -366,7 +370,7 @@ def reading_open(b):
     decl = _digests(b.get("declaration"))
     reader = b.get("reader") or bound["participant_id"]
     claim = _text(b, "claim", 8000, required=False)
-    source = _text(b, "claim_source", 400, required=False)
+    source = _text(b, "claim_source", 300, required=False)
 
     def do():
         _paused()
@@ -379,30 +383,42 @@ def reading_open(b):
         n = 1 + sum(1 for r in _store(READINGS) if r["commission"] == c["id"] and r["participant_id"] == part)
         name = f"{c['id']}-{part}-{n:02d}"
         meta = {"declaration": decl["name"], "digests": decl, "commission": c["id"], "participant_id": part,
-                "opened_by": bound["participant_id"], "opened_at": now(), "claim": claim, "claim_source": source,
+                "opened_by": bound["participant_id"], "opened_at": now(), "claim_source": source,
                 "revision": b.get("revision"), "foundation_build": b.get("foundation_build")}
+        if claim:
+            HELD.mkdir(exist_ok=True, mode=0o700)
+            atomic(HELD / name, claim)
+            meta["claim_sha256"] = hashlib.sha256(claim.encode()).hexdigest()
         return {"reading": name, "declaration": decl["name"], "participant_id": part,
                 **_write_evidence(READINGS, name, meta, "", "reading_open", f"{part}: {decl['name']}"[:120], c["id"], who)}
     return idempotent("reading_open", b, do)
 
 
 def reading_record(b):
-    """Record the reader's account; from here on the rest is disclosed. It is written once."""
+    """Record that the reader gave an account, by its digest; from here on the rest is disclosed. It is written once."""
     who, bound = principal(b), bind(b, "review")
-    text = _text(b, "text", 20000)
+    digest = b.get("account_sha256")
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        raise Bad("account_sha256: the digest of the reader's account")
 
     def do():
         _paused()
         r = open_reading(bound["commission"], bound["participant_id"])
         if r is None:
             raise Bad("no first reading is open for this participant")
-        meta = {k: v for k, v in r.items() if k not in ("id", "text")}
-        meta.update(recorded_at=now(), recorded_by=who)
-        return {"reading": r["id"], "declaration": r["declaration"], "digests": r["digests"], "claim": r.get("claim"),
-                "claim_source": r.get("claim_source"),
-                **_write_evidence(READINGS, r["id"], meta, text, "reading_record",
-                                  f"{bound['participant_id']}: {r['declaration']}"[:120], bound["commission"], who)}
-    return idempotent("reading_record", b, do)
+        held = HELD / r["id"]
+        claim = held.read_text() if held.exists() else r.get("claim")
+        meta = {k: v for k, v in r.items() if k not in ("id", "text", "claim")}
+        meta.update(recorded_at=now(), recorded_by=who, account_sha256=digest)
+        if claim:
+            meta["claim_sha256"] = hashlib.sha256(claim.encode()).hexdigest()
+        out = {"reading": r["id"], "declaration": r["declaration"], "digests": r["digests"], "claim": claim,
+               "claim_source": r.get("claim_source"),
+               **_write_evidence(READINGS, r["id"], meta, "", "reading_record",
+                                 f"{bound['participant_id']}: {r['declaration']}"[:120], bound["commission"], who)}
+        held.unlink(missing_ok=True)
+        return out
+    return idempotent("reading_record", b, do, passing=("claim",))
 
 
 def _isolated(cid):
@@ -431,9 +447,17 @@ def decl_review(b):
     verdict = b.get("verdict")
     if verdict not in VERDICTS:
         raise Bad(f"verdict: one of {VERDICTS} (narrowed: it stands at a narrower scope, given in `scope`)")
-    text = _text(b, "text", 20000)
-    scope = _text(b, "scope", 2000, required=(verdict == "narrowed"))
-    claim = _text(b, "claim", 8000, required=False)
+    # what the gateway has checked against the corpus; a judgment is a verdict, its grounds and its scope, no commentary
+    scope, grounds = b.get("scope"), b.get("grounds")
+    if verdict == "narrowed" and not scope:
+        raise Bad("scope: what a narrowed statement stands at, as hypotheses or declaration names")
+    if scope is not None and not (isinstance(scope, list) and len(scope) <= 20 and all(isinstance(x, str) and 0 < len(x) <= 300 for x in scope)):
+        raise Bad("scope: a list of hypotheses or declaration names")
+    if grounds is not None and not (isinstance(grounds, list) and len(grounds) <= 10 and all(
+            isinstance(g, dict) and set(g) == {"kind", "name"} and all(isinstance(x, str) and 0 < len(x) <= 300 for x in g.values()) for g in grounds)):
+        raise Bad("grounds: up to 10 of {kind, name}")
+    if verdict != "stands" and not grounds:
+        raise Bad(f"grounds: a {verdict} verdict names what it rests on")
     app = b.get("application")
     if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
         raise Bad("application: the id of an application in the case bank (app-…)")
@@ -467,15 +491,19 @@ def decl_review(b):
         name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
         readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
-        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "commission": bound["commission"],
+        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
-                "claim": claim, "claim_source": _text(b, "claim_source", 400, required=False), "answers": answers,
+                "claim_source": _text(b, "claim_source", 300, required=False), "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
         return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),
-                **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, text,
+                **_write_evidence(DECL_REVIEWS, name, {k: v for k, v in meta.items() if v not in (None, [])}, "",
                                   "decl_review", f"{verdict}: {app or decls[0]['name']}"[:120], bound["commission"], who)}
     return idempotent("decl_review", b, do)
+
+
+def wordless(r):
+    return {k: v for k, v in r.items() if k not in ("text", "claim")}
 
 
 def decl_reviews(b):
@@ -492,7 +520,7 @@ def decl_reviews(b):
     out = [dict(r, answered_by=answered.get(r["id"], [])) for r in rows
            if b.get("all") or any(hit(d) for d in r["declarations"])]
     seen = [r for r in _evidence_for(b.get("viewer"), _store(READINGS), "recorded_at") if r.get("recorded_at") and (b.get("all") or hit(r["digests"]))]
-    return {"reviews": out, "first_readings": seen}
+    return {"reviews": [wordless(r) for r in out], "first_readings": [wordless(r) for r in seen]}
 
 
 def application_reviews(b):
@@ -510,7 +538,7 @@ def application_reviews(b):
         line, mine = chain(cid), [r for r in rows if r["application"] == a["id"]]
         own = set(line) | {r["commission"] for r in mine if cid in chain(r["commission"])}
         ids = {r["id"] for r in independent_of(mine, own)}
-        out[a["id"]] = {"line": line, "reviews": [dict(r, independent=r["id"] in ids) for r in mine]}
+        out[a["id"]] = {"line": line, "reviews": [dict(wordless(r), independent=r["id"] in ids) for r in mine]}
     return {"applications": out}
 
 
@@ -613,8 +641,7 @@ def _participant(c, b, k="participant_id"):
         raise Bad(f"{k}: an issued participant id such as lead or critic-2 (got {v!r:.60}); a lead issues one with "
                   "participant_issue")
     if v not in {p["id"] for p in c["participants"]}:
-        raise Bad(f"{k}: {v} was not issued in commission {c['id']}; issued: "
-                  + ", ".join(p["id"] for p in c["participants"]))
+        raise Bad(f"{k}: {v} was not issued in commission {c['id']}")
     if c["id"].startswith("RR-"):
         assigned = next(p["principal"] for p in c["participants"] if p["id"] == v)
         if assigned != principal(b):

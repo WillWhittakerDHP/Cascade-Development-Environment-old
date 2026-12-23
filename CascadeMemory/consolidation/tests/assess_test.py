@@ -3,12 +3,15 @@
 
     python3 CascadeMemory/consolidation/tests/assess_test.py
 """
+import contextlib
 import copy
+import io
 import json
 import pathlib
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -121,6 +124,25 @@ class Assess(unittest.TestCase):
             self.assertIn("(M3)", json.dumps(judged(ROWS, other, recorded, cites={"h": ["x"]})))      # the entry vouches for nothing
             with self.assertRaises(SystemExit):
                 A.moved(["h"], None, path)
+
+    def test_a_removal_gives_a_kind_and_declarations(self):
+        self.assertEqual(A.because("refuted", ["A.counter"]), {"kind": "refuted", "by": ["A.counter"]})
+        self.assertEqual(A.because("unused", []), {"kind": "unused", "by": []})
+        for kind, by in (("replaced", []), ("unused", ["it never led anywhere"]), ("dead end", [])):
+            with self.assertRaises(SystemExit):
+                A.because(kind, by)
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            A.main(["remove", "h", "--reason", "it never led anywhere"])
+
+    def test_the_ledger_keeps_the_kind_and_the_names(self):
+        with tempfile.TemporaryDirectory() as t:
+            pathlib.Path(t, "ledger").mkdir()
+            with unittest.mock.patch.object(A, "HERE", pathlib.Path(t)), contextlib.redirect_stdout(io.StringIO()):
+                A.main(["remove", "h", "--reason", "refuted", "--by", "A.counter"])
+            kept = json.loads(pathlib.Path(t, "ledger", A.REMOVALS).read_text())["removals"]
+            self.assertEqual(kept, [{"names": ["h"], "kind": "refuted", "by": ["A.counter"]}])
+            (entry,) = A.evidence_between(None, pathlib.Path(t, "ledger"))
+            self.assertEqual(entry["removals"], [{"name": "h", "reason": "refuted: A.counter"}])
 
     def test_the_ledger_between_two_revisions(self):
         with tempfile.TemporaryDirectory() as t:

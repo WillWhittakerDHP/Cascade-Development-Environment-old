@@ -272,24 +272,12 @@ class IndexAndInquiryTest(unittest.TestCase):
         (cls.data / "account").mkdir()
         fams = json.loads((cls.data / "families" / "families.json").read_text())["families"]
         (cls.data / "account" / "residuals.json").write_text(json.dumps(
-            [{"id": f["id"], "class": f["class"], "status": "untouched", "why": "test"} for f in fams]))
+            [{"id": f["id"], "class": f["class"], "status": "untouched", "why": "type mismatch"} for f in fams]))
         (cls.data / "account" / "mapping.json").write_text(json.dumps(
             [{"old": "Gone.double", "survivor": "F.double", "survivor_file": "F/Base.lean", "file": tree.TREE_PREFIX + "T/A.lean",
-              "family": "x", "ledger": "test", "bridge": False},
+              "family": "x", "ledger": "test", "bridge": False, "why": "type mismatch"},
              {"old": "Gone.other", "survivor": "B2.quad", "survivor_file": tree.TREE_PREFIX + "T/B2.lean",
               "file": tree.TREE_PREFIX + "T/B2.lean", "family": "y", "ledger": "test", "bridge": False}]))
-        import migrate
-        A, F = tree.TREE_PREFIX + "T/A.lean", tree.TREE_PREFIX + "T/B.lean"
-        names, build = [(A, "A.double"), (F, "B.double")], foundation["build_id"]
-        tools = {n: tree.file_sha(HERE.parent / n) for n in migrate.BASIS_TOOLS}
-        basis = {"names": names, "tools": tools, "build": build,
-                 "digest": migrate.basis_digest(migrate.facts(cls.data / "dump"), names, tools, build)}
-        row = {"old": "A.double", "file": A, "survivor": "B.double", "ledger": "test", "family": "x",
-               "kind": "suspected", "error": "type mismatch"}
-        (cls.data / "account" / "withdrawals.json").write_text(json.dumps([
-            dict(row, basis=basis), dict(row, basis=dict(basis, digest="0" * 64)),
-            dict(row, basis=dict(basis, build="another", digest="0" * 64)), dict(row, basis=None),
-            dict(row, survivor="B2.quad", basis=None), dict(row, survivor="Gone.double", basis=None)]))
         (root / "held.json").write_text(json.dumps(["T/B2.lean"]))
         cls.index = root / "index"
         cls.build_args = ["build", "--source-revision", "0" * 40, "--data", str(cls.data), "--out", str(cls.index),
@@ -340,17 +328,13 @@ class IndexAndInquiryTest(unittest.TestCase):
         finally:
             fam.write_text(saved)
 
-    def test_a_withdrawn_merge_is_shown_with_its_reason_and_currency(self):
+    def test_the_index_holds_no_remark_about_a_merge(self):
+        whole = "".join(p.read_text() for p in self.index.iterdir())
+        self.assertNotIn("type mismatch", whole)
+        self.assertFalse((self.index / "withdrawals.json").exists())
         code, got = self.ask("name", "A.double")
-        rows = got["declarations"][0]["merges_withdrawn"]
-        self.assertEqual([r["inputs_unchanged"] for r in rows], [True, False, False, None, None])   # the held one is out
-        self.assertEqual({r["reason"] for r in rows}, {"type mismatch"})
-        self.assertIn("a declaration it rested on", rows[1]["inputs_note"])
-        self.assertIn("the foundation build", rows[2]["inputs_note"])
-        self.assertTrue(rows[0]["both_stand"] and rows[0]["same_digest"])
-        self.assertFalse(rows[4]["both_stand"])                     # its survivor no longer stands
-        code, got = self.ask("name", "B.double")                    # asked from the other side
-        self.assertEqual(len(got["declarations"][0]["merges_withdrawn"]), 4)
+        self.assertNotIn("merges_withdrawn", got["declarations"][0])
+        self.assertNotIn('"why"', json.dumps(got))
 
     def test_an_absent_name_is_not_called_new(self):
         code, got = self.ask("name", "Nothing.here")

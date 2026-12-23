@@ -2,7 +2,7 @@
  "compression": {},
  "counts": {
   "declarations": 48323,
-  "deleted_names_with_survivor": 2589,
+  "deleted_names_with_survivor": 2576,
   "deleted_names_with_their_last_digest": 0,
   "families": 427,
   "families_by_class_and_standing": {
@@ -70,8 +70,6 @@
     "not examined": 1
    }
   },
-  "merges_withdrawn": 745,
-  "merges_withdrawn_both_stand": 197,
   "units": {
    "foundation:ok": 284,
    "maintained:ok": 14,
@@ -132,8 +130,8 @@
  },
  "files": {
   "REPORT.md": {
-   "bytes": 3052,
-   "sha256": "2174e73a8cbf083cc77665465c517d996205179b8e8ff790d727be7b735d604c"
+   "bytes": 2932,
+   "sha256": "f703ab0db309c8e31c2e8c5bf956d35f23e635ee6b1fd945571641a0c381196b"
   },
   "declarations.000.json": {
    "bytes": 1499838,
@@ -164,16 +162,12 @@
    "sha256": "7ce18b03785fa56d5a309ce0f56fd9b403530f03faa7899dfaa5689f49f3598c"
   },
   "survivors.json": {
-   "bytes": 727392,
-   "sha256": "1477f6d357358d75f2b50036d46778cdd92094ae9ee9b91bd25e3a9fd693cd80"
+   "bytes": 699038,
+   "sha256": "8d8f927f386f63b4e4f80c1ebbc116ec8e9797bbc5cdbd7327398c1f7609f78d"
   },
   "units.json": {
    "bytes": 145574,
    "sha256": "8b6a44bdb5d4cbc5df747aba8161a238dc2561d2832307b0f2e4ddad30bec3fd"
-  },
-  "withdrawals.json": {
-   "bytes": 465868,
-   "sha256": "85522d0648d0ecb6758d7274624a7c4e0ff184c47dbbabb864cc88d514fe18ee"
   }
  },
  "generated_at": "2026-12-22T23:52:37Z",

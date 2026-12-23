@@ -211,7 +211,7 @@ with tempfile.TemporaryDirectory() as tmp:
           CA.list_candidates(state="presented", present=False)["total"] == s1["candidates"],
           "sweep: new candidates are offered once, then listed as presented")
     fp = l1["results"][0]["fingerprint"]
-    m = CA.mark(fp, "rejected", "read both statements: unrelated", "t")
+    m = CA.mark(fp, "rejected", "t")
     check(m["state"] == "rejected" and CA.list_candidates(state="rejected", present=False)["total"] == 1,
           "sweep_mark records a rejection with its note")
     names = [x["name"] for x in l1["results"][0]["members"]]
@@ -219,7 +219,7 @@ with tempfile.TemporaryDirectory() as tmp:
     check(any("Exp.G" in " ".join(x["members"]) for x in CA.for_names(["Exp.G"])) or
           not any("Exp.G" in json.dumps(c) for c in CA.latest_run()["candidates"]), "surfacing by declaration name")
     try:
-        CA.mark(fp, "accepted", "x", "t")
+        CA.mark(fp, "accepted", "t")
         check(False, "sweep_mark refuses an unknown state")
     except I.C.GatewayError:
         check(True, "sweep_mark refuses an unknown state (nothing is ever 'accepted')")

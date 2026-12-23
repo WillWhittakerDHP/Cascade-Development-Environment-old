@@ -257,9 +257,9 @@ def deploy(by, commit, rest):
                                                            if rec.get("when_idle") and waiting else "")})
 
 
-# Steps that restart the gateway (60, 67) or the commission service (65, 77): a running or queued
+# Steps that restart the gateway (60, 67, 76, 77) or the commission service (65, 77): a running or queued
 # research job, or a commission write in flight, would be interrupted (CE-36 lost jobs to such deploys).
-RESTART_STEPS = ("60", "65", "67", "77")
+RESTART_STEPS = ("60", "65", "67", "76", "77")
 IDLE_WAIT_SECS = int(os.environ.get("CASCADE_OPS_IDLE_WAIT_SECS", "7200"))
 
 

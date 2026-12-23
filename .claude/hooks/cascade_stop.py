@@ -587,8 +587,8 @@ def sessionstart(inp, event="SessionStart"):
         else:
             c = r["commission"]
             if c["state"] == "open":
-                lines.append(f"State: open. Participants issued: {', '.join(p['id'] for p in r['participants'])}. "
-                             f"Issue each specialist an id with participant_issue before dispatching it.")
+                lines.append("State: open. commission_status with your participant_id lists the participants issued. "
+                             "Issue each specialist an id with participant_issue before dispatching it.")
             else:
                 lines.append(f"State: {c['state']}. If Will has asked you to lead this commission itself, reopen it with "
                              "commission_close(reopen=true) and read its brief; new work opens a commission of its own.")

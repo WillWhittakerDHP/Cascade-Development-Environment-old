@@ -103,7 +103,7 @@ def draw(com, outcome="completed", who="lead", **k):
     global n
     n += 1
     rid = f"evidence-{n:04d}"
-    r = run(A.op_bank_draw(2, com, who, "to examine the conclusion", request_id=rid, **k))
+    r = run(A.op_bank_draw(2, com, who, request_id=rid, **k))
     assert "refused" not in r, r
     if outcome:
         c = run(A.op_bank_close(rid, outcome, com, who))
@@ -114,13 +114,13 @@ def draw(com, outcome="completed", who="lead", **k):
 
 def apply(case, evidence=(), com="B002", opened=True, **k):
     if opened:
-        run(A.op_bank_open(case, "to apply it", com, "lead"))
-    k = {"conclusion": "such situations have one source", "scope": "household gauges", **k}
+        run(A.op_bank_open(case, "examination", com, "lead"))
+    k = {"concludes": True, **k}
     return run(A.bank_apply(case, [{"declaration": "T.main", "premises": []}], com, "lead", evidence=list(evidence), **k))
 
 
 def look(case, com="B003", who="lead"):
-    r = run(A.bank_applications(case_id=case, purpose="to see how it stands", commission=com, participant_id=who))
+    r = run(A.bank_applications(case_id=case, commission=com, participant_id=who))
     return r["applications"][0] if r.get("applications") else r
 
 
@@ -129,7 +129,9 @@ def dg(name="T.main"):
 
 
 def review(app, com="B003", verdict="stands", decls=None, **k):
-    return run(A.review_declaration(decls or [dg()], verdict, "The gauge in the case was read once.", com, "lead",
+    if verdict != "stands":
+        k.setdefault("grounds", [{"kind": "hypothesis", "name": "oneSource g"}])
+    return run(A.review_declaration(decls or [dg()], verdict, com, "lead",
                                     application=app, **k))
 
 
@@ -147,10 +149,8 @@ try:
     case = elsewhere
 
     # ---- what a conclusion has to say
-    r = apply(case, [good], scope=None)
-    check("scope" in r.get("refused", ""), "a conclusion without a scope is refused", r)
-    r = apply(case, [good], conclusion=None)
-    check("belong to a conclusion" in r.get("refused", ""), "scope and evidence without a conclusion are refused", r)
+    r = apply(case, [good], concludes=False)
+    check("concludes=true" in r.get("refused", ""), "evidence without a conclusion is refused", r)
     plain = run(A.bank_apply(case, [{"declaration": "T.main"}], "B002", "lead"))
     check("application_id" in plain and "conclusion_standing" not in plain, "an application without a conclusion needs neither", plain)
 
@@ -219,7 +219,7 @@ try:
     review(a["application_id"], "B002"); review(a["application_id"], "B004")
     x = look(third)
     check(lacks(x) == {"review"} and len(x["reviews"]) == 2, "its own commission's review, or a successor's, is shown and does not count", x)
-    r = run(A.review_declaration([dg()], "stands", "The theorem is fine.", "B003", "lead"))
+    r = run(A.review_declaration([dg()], "stands", "B003", "lead"))
     check(lacks(look(third)) == {"review"}, "a review of the declaration alone does not count", r)
     r = review(a["application_id"], decls=[dg("T.other")])
     check("missing T.main" in r.get("refused", ""), "a review names every declaration the application cites", r)
@@ -237,9 +237,9 @@ try:
     x = look(case)
     check(x["application_id"] != aid and lacks(x) == {"review"}, "a replacement starts without the earlier one's reviews", x)
     check("no present application" in review(aid).get("refused", ""), "the replaced one takes no more reviews")
-    r2 = review(a["application_id"], verdict="narrowed", scope="gauges read once")
+    r2 = review(a["application_id"], verdict="narrowed", scope=["readOnce g"])
     x = look(case)
-    check(st(x)["standing"] == "concluded" and st(x)["narrowed_to"] == ["gauges read once"], "a narrowing review stands, at its scope", x)
+    check(st(x)["standing"] == "concluded" and st(x)["narrowed_to"] == [["readOnce g"]], "a narrowing review stands, at its scope", x)
     for k, over in (("statement", {"statement": "9" * 32, "closure": "8" * 32}), ("closure", {"closure": "9" * 32}),
                     ("gloss", {"gloss": "9" * 32})):       # a statement's own change is always in its closure too
         corpus(**over)
@@ -265,12 +265,12 @@ try:
     page = run(RV.of(ADMIN, ["T.main"]))
     check(page and not any("gauge" in json.dumps(r) or "app-" in json.dumps(r) for r in page),
           "the declaration's page shows no review of an application", page)
-    r = run(A.review_declaration([dg()], "stands", "x", "B003", "lead", answers=[r2["review_id"]]))
+    r = run(A.review_declaration([dg()], "stands", "B003", "lead", answers=[r2["review_id"]]))
     check("is not about a declaration alone" in r.get("refused", ""), "nor can a review of the declaration answer one", r)
     kept = [json.dumps({k: v for k, v in r.items() if k != "text"}, default=str) for r in RS._store(RS.DECL_REVIEWS) if r.get("application")]
     check(kept and not any(c["id"] in k for c in CASES for k in kept), "the review store holds the application's id, never the case's")
     blob = "".join(p.read_text(errors="ignore") for p in (root / "wd").glob("*") if p.is_file())
-    check(aid in blob and "such situations have one source" not in blob, "the ledger keeps identities and digests, not the conclusion's text")
+    check(aid in blob and '"conclusion": "T.main' not in blob, "the ledger keeps identities and digests, not the conclusion's text")
     A.PRINCIPAL.set(C.Principal("t1", "bank-only", ["bank"]))
     x = look(case)
     A.PRINCIPAL.set(ADMIN)

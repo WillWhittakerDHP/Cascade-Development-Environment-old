@@ -72,7 +72,7 @@ check(RL.create.__code__ is not None and A.tool_scope("release_workspace_create"
       and A.tool_scope("release_check") == "lean", "creating and checking release workspaces stay under lean")
 ok, e = refused(RL.publish, pub, "res-a", "x", want="research workspace")
 check(ok, "release_publish refuses a research workspace", e)
-ok, e = refused(C.publish, prin, "rel-a", "x", want="release_publish")
+ok, e = refused(C.publish, prin, "rel-a", want="release_publish")
 check(ok, "workspace_publish refuses a release workspace (its origin is Cascade)", e)
 check(RL.push("rel-a", "candidate/x")["pushed"] is False and "release key" in RL.push("rel-a", "candidate/x")["why"],
       "without the Owner's key nothing is pushed, and the reply says how to install it")

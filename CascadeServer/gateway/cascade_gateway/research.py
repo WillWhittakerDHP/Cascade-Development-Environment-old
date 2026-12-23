@@ -146,6 +146,41 @@ def canonical(v: str) -> str:
     return f"{m.group(4)}-{m.group(5)}" if m.group(4) else f"B{m.group(1)}-{m.group(2)}{m.group(3)}"
 
 
+async def member(principal: C.Principal, commission, participant_id) -> dict:
+    """The binding of a call that reads a commission's own work: the commission is open and the participant was issued
+    in it. The refusal names neither the participants nor anything else of the commission."""
+    if not participant_id:
+        raise Unbound(f"participant_id: needed to read the work of {commission} (lead, or the id its lead issued you)")
+    code, res = await _request("POST", "/commission/check", {"commission": commission, "participant_id": participant_id,
+                                                             "op": "read_own", "principal": principal.name, "owner": principal.is_owner})
+    if code != 200:
+        raise Unbound(f"refused under commission {commission!s:.40}: {res.get('error')}")
+    if res.get("state") != "open":
+        raise Unbound(f"commission {commission} is {res.get('state')}: its workspaces, draws and revisions are not read")
+    return res
+
+
+async def known(principal: C.Principal) -> bool:
+    """Whether this call gave a participant id issued in the open commission it names: only then is it shown others'."""
+    if C.ENGINEERING.get():
+        return True
+    commission, participant = (C.CALL.get() or (None, None, None))[2], C.CALL_PARTICIPANT.get()
+    if not is_commission_number(commission) or not participant:
+        return False
+    try:
+        await member(principal, canonical(commission), participant)
+        return True
+    except C.GatewayError:
+        return False
+
+
+def nameless(v):
+    """An answer without participant ids."""
+    if isinstance(v, dict):
+        return {k: nameless(x) for k, x in v.items() if k not in ("participant_id", "participants", "sealed_by", "assigned_participant")}
+    return [nameless(x) for x in v] if isinstance(v, list) else v
+
+
 async def bind(principal: C.Principal, commission, participant_id, op: str, context: str | None = None) -> dict:
     """A bank, library or workspace write names an open commission and a participant issued in it. The registry
     decides; this needs no `memory` scope (a banker's token may have only `bank`). Fails closed: if the registry can't be

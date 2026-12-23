@@ -17,11 +17,19 @@ that name that participant; recording it discloses the rest.
 """
 from __future__ import annotations
 
+import hashlib
+import re
+
 from . import core as C, edition as ED, facts as F, research as R
 
 VERDICTS = ("stands", "narrowed", "fails")
 DURING_READING = {"first_reading", "lab_status"}         # what a participant may call with a first reading open
 CLOSURE_SHOWN = 60
+GROUNDS = ("hypothesis", "declaration", "limit", "bank_evidence", "intended_claim")
+IDENT = re.compile(r"[^\s\x00-\x1f]{1,300}")
+BANK_ID = re.compile(r"[A-Za-z][A-Za-z0-9._-]{5,63}")
+# Four plain words in a row are a sentence, not a hypothesis as Lean writes it (the bank applies the same rule).
+SENTENCE = re.compile(r"(?:(?<![\w.])[A-Za-z][a-z]+[,;]?\s+){3,}[A-Za-z][a-z]+(?![\w.])")
 _OPEN: dict = {}                                         # (commission, participant) -> the open reading or None
 
 
@@ -66,22 +74,50 @@ def standing(review, f):
     return {"state": state, "declarations": rows}
 
 
-def _shown(r, f):
+def formal(v):
+    """A hypothesis as Lean writes it, its name, or a declaration's name: one line, no sentence."""
+    return isinstance(v, str) and 0 < len(v.strip()) and len(v) <= 300 and "\n" not in v and not SENTENCE.search(v)
+
+
+def check_grounds(rows, f):
+    out = []
+    if rows is not None and not isinstance(rows, list) or len(rows or []) > 10:
+        raise C.GatewayError('grounds: up to 10 of {"kind", "name"}')
+    for g in rows or []:
+        if not isinstance(g, dict) or set(g) != {"kind", "name"} or g["kind"] not in GROUNDS:
+            raise C.GatewayError(f'grounds: each {{"kind", "name"}}, kind one of {", ".join(GROUNDS)}')
+        kind, v = g["kind"], g["name"]
+        ok = {"hypothesis": lambda: formal(v), "declaration": lambda: bool(f.get(v)), "limit": lambda: bool(f.get(v)),
+              "bank_evidence": lambda: bool(BANK_ID.fullmatch(v)), "intended_claim": lambda: bool(IDENT.fullmatch(v))}
+        if not isinstance(v, str) or not ok[kind]():
+            raise C.GatewayError(f"grounds: {kind} names " + {
+                "hypothesis": "a hypothesis as Lean writes it, or its name", "declaration": "a declaration of the corpus",
+                "limit": "the declaration that states the limit", "bank_evidence": "a draw's or application's id",
+                "intended_claim": "where the claim is from, as one identifier"}[kind])
+        out.append({"kind": kind, "name": v})
+    return out
+
+
+def _shown(r, f, named=True):
+    """`named`: whether the caller may be given participant ids; otherwise the reviewer is shown by role."""
     st = standing(r, f)
-    if r.get("needs_fresh_reading"):         # one was made; what it found has to be found again
-        return {"id": r["id"], "needs_fresh_reading": True, "by": f"{r['participant_id']} of {r['commission']}",
+    by = f"{r['participant_id'] if named else r['participant_id'].rsplit('-', 1)[0]} of {r['commission']}"
+    if r.get("needs_fresh_reading") or r["verdict"] != "stands" and not r.get("grounds"):
+        # one was made; what it found has to be found again: a verdict against a statement names what it rests on
+        return {"id": r["id"], "needs_fresh_reading": True, "by": by,
                 "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
                 **({"answered_by": r["answered_by"]} if r.get("answered_by") else {})}
     open_ = r["verdict"] != "stands" and not r.get("answered_by") and st["state"] == "current"
     return {k: v for k, v in {
-        "id": r["id"], "verdict": r["verdict"], "scope": r.get("scope"), "by": f"{r['participant_id']} of {r['commission']}",
+        "id": r["id"], "verdict": r["verdict"], "scope": [x for x in r["scope"] if formal(x)] if isinstance(r.get("scope"), list) else None,
+        "grounds": r.get("grounds"), "by": by,
         "filed_at": str(r.get("filed_at")), "state": st["state"], "declarations": st["declarations"],
         "unanswered_objection": open_ or None, "answers": r.get("answers"), "answered_by": r.get("answered_by"),
-        "claim": r.get("claim"), "claim_source": r.get("claim_source"), "first_readings": r.get("first_readings"),
-        "revision": r.get("revision"), "text": r["text"]}.items() if v not in (None, [], "")}
+        "claim_source": r["claim_source"] if IDENT.fullmatch(str(r.get("claim_source") or "")) else None, "first_readings": r.get("first_readings"),
+        "revision": r.get("revision")}.items() if v not in (None, [], "")}
 
 
-async def of(principal, names, text=True):
+async def of(principal, names):
     """Reviews bearing on these declarations, objections nobody answered first; None when the caller may not read
     them or the store cannot be reached (a note never fails an inspection)."""
     f, _ = F.load()
@@ -94,19 +130,25 @@ async def of(principal, names, text=True):
             "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
-    out = [_shown(r, f) for r in res["reviews"]]
+    named = await R.known(principal)
+    out = [_shown(r, f, named) for r in res["reviews"]]
     out.sort(key=lambda r: (not r.get("unanswered_objection"), r["state"] != "current", r["id"]))
-    if not text:
-        out = [{k: v for k, v in r.items() if k not in ("text", "claim")} for r in out]
     return out
 
 
-async def file(principal, declarations, verdict, text, commission, participant_id, scope=None, claim=None,
+async def file(principal, declarations, verdict, grounds, commission, participant_id, scope=None,
                claim_source=None, answers=None, older_scope=False, request_id=None, application=None, cited=None):
     """`declarations`: names, or {name, statement, closure, gloss} as read. Names alone are refused: a review says
     which version it judged. `cited`: what the bank says the `application` under review cites; the review names all of
     it, at the present digests."""
     f = _facts()
+    grounds = check_grounds(grounds, f)
+    if verdict in VERDICTS and verdict != "stands" and not grounds:
+        raise C.GatewayError(f"grounds: a {verdict} verdict names what it rests on, [{{kind, name}}], kind one of {', '.join(GROUNDS)}")
+    if scope is not None and not (isinstance(scope, list) and len(scope) <= 20 and all(formal(x) for x in scope)):
+        raise C.GatewayError("scope: a list of hypotheses as Lean writes them, or declaration names")
+    if claim_source is not None and not (isinstance(claim_source, str) and IDENT.fullmatch(claim_source)):
+        raise C.GatewayError("claim_source: where the claim is from, as one identifier (a declaration, path, commit or brief)")
     if application:
         if older_scope:
             raise C.GatewayError("older_scope: a review of an application is made at the declarations' present digests")
@@ -131,7 +173,7 @@ async def file(principal, declarations, verdict, text, commission, participant_i
         want.append({"name": d["name"], **have})
     stamp = ED.stamp()
     res = await R.call(principal, "/decl/review", {
-        "declarations": want, "verdict": verdict, "text": text, "scope": scope, "claim": claim,
+        "declarations": want, "verdict": verdict, "grounds": grounds or None, "scope": scope,
         "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
         "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"), "application": application,
         "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
@@ -152,17 +194,16 @@ async def of_applications(principal, apps):
             "viewer": (C.CALL.get() or (None, None, None))[2]})
     except Exception:  # noqa: BLE001
         return None
-    return {k: {"line": v["line"], "reviews": [dict(_shown(r, f), independent=r["independent"]) for r in v["reviews"]]}
+    named = await R.known(principal)
+    return {k: {"line": v["line"], "reviews": [dict(_shown(r, f, named), independent=r["independent"]) for r in v["reviews"]]}
             for k, v in res["applications"].items()}
 
 
 def conclusion(app, evidence, judged):
-    """How a conclusion about the world stands: `concluded` only while a scope is stated, a draw of its own line of
+    """How a conclusion about the world stands: `concluded` only while a draw of its own line of
     work counts for it, a review from another line stands at the present digests and none fails; else `provisional`,
     with what is missing. Computed whenever it is shown and never stored, so whatever changes withdraws it."""
     missing, counted, left_out = [], [], []
-    if not app.get("scope"):
-        missing.append("scope: none is stated; record it again with one, naming this application in `replaces`")
     names = {n for d in app.get("declarations") or [] for n in (d["declaration"].rsplit("@", 1)[0],
              ((d.get("now") or {}).get("now") or {}).get("name")) if n}
     moved = [d["declaration"].rsplit("@", 1)[0] for d in app.get("declarations") or [] if d.get("standing", "current") != "current"]
@@ -200,7 +241,7 @@ def conclusion(app, evidence, judged):
     return {k: v for k, v in {
         "standing": "provisional" if missing else "concluded", "missing": missing, "evidence": counted,
         "evidence_not_counted": left_out, "reviews": [r["id"] for r in good],
-        "narrowed_to": [r["scope"] for r in good if r["verdict"] == "narrowed"]}.items() if v}
+        "narrowed_to": [r["scope"] for r in good if r["verdict"] == "narrowed" and r.get("scope")]}.items() if v}
 
 
 # ---------------------------------------------------------------- first readings
@@ -290,13 +331,16 @@ async def first_reading(principal, declaration, commission, participant_id, read
     have = await state(commission, participant_id)
     if have and have["declaration"] != declaration:
         raise C.GatewayError(f"the open first reading is of {have['declaration']}")
-    res = await R.call(principal, "/decl/reading/record", {"text": account, "commission": commission,
+    if not isinstance(account, str) or not account.strip() or len(account) > 20000:
+        raise C.GatewayError("account: what the statement says, in your words (up to 20000 characters)")
+    res = await R.call(principal, "/decl/reading/record", {
+        "account_sha256": hashlib.sha256(account.encode()).hexdigest(), "commission": commission,
                                                            "participant_id": participant_id, "request_id": request_id}, write=True)
     _OPEN[(R.canonical(commission), participant_id)] = None
     r = f.get(declaration)
     glosses = {n: f.get(n)["doc"] for n in [declaration, *f.stated_with(declaration)] if f.get(n) and f.get(n).get("doc")}
     changed = r is None or r["digests"] != {k: v for k, v in res["digests"].items() if k != "name"}
-    return {"recorded": res["reading"], "declaration": res["digests"],
+    return {"recorded": res["reading"], "declaration": res["digests"], "account": account,
             **({"changed_since": "the statement, a definition or a gloss changed after you opened it; your account is of "
                                  "the version named"} if changed else {}),
             "intended_claim": res.get("claim"), "claim_source": res.get("claim_source"), "glosses": glosses,

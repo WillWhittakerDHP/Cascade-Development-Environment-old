@@ -59,4 +59,17 @@ J.ENV_FILE.write_text("CASCADE_JOB_MEM=5G\nCASCADE_RELEASE_JOB_MEM=7G\n")
 check(J.limits()["CASCADE_JOB_MEM"] == "5G" and J.limits(release=True)["CASCADE_JOB_MEM"] == "7G",
       "server.env overrides both", (J.limits(), J.limits(release=True)))
 check('limits(release=ident.get("kind") == "release")' in src, "a job takes the release limit from its pin's kind")
+# a job is given the edition served now and what the gateway names for it, not the ones kept beside them
+J.SHARED = Path(T) / "shared"
+now_, old, named = ("corpus--" + k for k in ("now", "old", "named"))
+r1, r2 = "1" * 40, "2" * 40
+for d in (*(f"editions/{k}" for k in (now_, old, named)), "tool", f"readings/{r1}", f"readings/{r2}"):
+    (J.SHARED / "corpus" / d).mkdir(parents=True)
+(J.SHARED / "corpus/current").symlink_to(f"editions/{now_}")
+seen = lambda *a: {x.split("/lab/corpus/", 1)[1] for x in J.corpus_binds(*a) if x.startswith("/lab/corpus/")}  # noqa: E731
+check(seen() == {"tool", f"editions/{now_}", "current"}, "a job sees the edition served now and its reader", seen())
+check(seen(named) == {"tool", f"editions/{now_}", f"editions/{named}", "current"}, "and the edition its check is looked up in", seen(named))
+check(seen("../readings") == seen() and seen("corpus--none") == seen(), "which has to be an edition's key")
+check(seen(None, (r1,)) == seen() | {f"readings/{r1}"}, "a sync sees the readings it was given, and no other", seen(None, (r1,)))
+check(J.READINGS_RE.match(f"{r1},{r2}") and not J.READINGS_RE.match("../editions"), "named as full revisions")
 print(f"\n{P} passed, {F} failed"); sys.exit(1 if F else 0)

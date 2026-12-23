@@ -67,6 +67,17 @@ archive when the newest one did not arrive complete.
 - **Pause.** `/commission/pause` (principal beginning `cutover:`) holds commission writes while reads and bindings go on.
   A flag file in the store survives a restart; step 77 lifts one it left itself.
 
+## The live stores without free text: step 76 and the kind `before-present`
+
+Step 76 (`76-present-stores.sh`, after 60 and 66, before 77) takes free text out of the gateway's records and logs and the
+Library's sources, cards and question records, and cuts live research workspaces to their own commits. It seals the
+originals first as the backup kind `before-present`, once, read back and pushed; the monthly drill checks them. To see
+what it would do: `present_stores.py gateway`, `workspaces` or `library` without `--apply`. To go back: stop
+`cascade-gateway` and `cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over
+`/srv/cascade-library` from the archive (records made since would be lost: copy single files instead), delete
+`/var/lib/cascade-backup/present-stores.done`, start both. The commits cut from a workspace are on `main` or in the
+server's mirror; `git fetch --unshallow` brings them back. The bank and the commissions are not touched by it.
+
 ## The Owner's copy (optional)
 
 Nothing requires the Owner to keep a copy or to run a drill: backups (daily), their checks and the monthly restore drill are

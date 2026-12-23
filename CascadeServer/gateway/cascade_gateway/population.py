@@ -15,8 +15,7 @@ structural records, which the caller passes in.
 
 Interface:
 
-    population=None       the current population when it is served, else the adopted build, with the reason in
-                          `population`
+    population=None       the current population when it is served, else the adopted build, with the reason in `population`
     population="current"  the current population, or a refusal saying why it is not served
     population="adopted"  the adopted build
     population="workspace:<name>", "revision:<commit>"      what named.py has made ready for this call

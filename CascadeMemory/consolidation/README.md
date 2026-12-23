@@ -335,7 +335,7 @@ It refuses a change when:
 - it changes adopted mathematics outside a candidate (M2 or M3), until the edition arrangements are activated;
 - it brings in an axiom the corpus doesn't accept.
 
-Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME`.
+Everything else is shown: other changes in meaning, uncited removals, attributes, computability, reused names. Make a rename with `relocate.py` and it records itself. Record a removal with `assess.py remove NAME --reason KIND --by OTHER` (kinds: duplicate, replaced, refuted, consequence, unused, scaffolding; the first four name the declarations concerned).
 
 `relocate.py` renames declarations where they stand and moves whole modules. To move one declaration into another existing module, move it by hand, build, and record it: `assess.py moved OLD=NEW`. The entry only says which is which; the comparison decides whether the statement is the same, and shows a changed proof. Anything that cites the old name is then led to the new one.
 
@@ -757,8 +757,7 @@ shadowing name, instance, attribute, engine or build reopens exactly the merges 
 the same file does not. Before compiling, a merge is refused when an authored declaration under its name (`Slot.inst`
 beside `Slot`) is not merged with it, and when copy and survivor differ in `simp`, instance status or priority,
 reducibility or `ext`. After a round, every declaration read before must be read after or be a deletion the ledger
-names; an unaccounted disappearance stops the round even when every survivor compiles unchanged. `account.py
-residuals` writes `withdrawals.json` from the ledgers. When no supported
+names; an unaccounted disappearance stops the round even when every survivor compiles unchanged. When no supported
 merge is left, the account and the index are refreshed.
 
 **Merges under σ.** Before a round is kept, `migrate.certify` expresses its merges as σ: each
