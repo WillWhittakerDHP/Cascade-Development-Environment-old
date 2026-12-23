@@ -4,8 +4,9 @@ For work on Cascade infrastructure, tools and releases. Research starts at [CLAU
 
 ## 1. Session start
 
-1. Read the brief and any predecessor handoff and late returns in `commission_status`. For plan work, read your commission's section of the [plan](CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md), not its history. `scripts/eng-state.sh` shows the registry, gateway, operations and open work in one pass (`--commission CE-nn` finds a predecessor's workspaces). Never infer absence from an inaccessible service.
+1. Read the brief in `commission_status`. The state of unfinished work is in the systems that own it (§8). For plan work, read your commission's section of the [plan](CascadeServer/proposals/mathematical-memory/IMPLEMENTATION.md), not its history. `scripts/eng-state.sh` shows the registry, gateway, operations and open work in one pass (`--commission CE-nn` finds a predecessor's workspaces). Never infer absence from an inaccessible service.
 2. Check only what your task depends on, when it depends on it: the exact checkout and remote commit before you build on it, a workspace's branch and build before you edit in it (`workspace_status`), the client's tool list (`lab_status(my_tools=[...])`) when a tool seems missing or behaves unexpectedly, and running operations before you deploy. A check that passed stays good until something it depends on changes.
+3. When you open a new engineering commission, not when you resume one, run one `ops_backup_drill` ([when drills run](.claude/specialists/MIGRATION_RUNBOOK.md#routine-5-the-backup-drill)).
 
 ## 2. How to work here
 
@@ -13,7 +14,7 @@ For work on Cascade infrastructure, tools and releases. Research starts at [CLAU
 
 - **The relay test.** If what you would bring Will is a recommendation he would only relay to another agent or ratify, it is not his decision: act on it.
 - **The encounter rule.** Unfinished ordinary work you meet (a finished commission left open, an idle workspace, an unimplemented decision, a broken guide) is yours to complete where that is appropriate, or to leave discoverable as an `engineering` issue for the right successor. You need not leave your own commission to do unrelated maintenance.
-- **Public by default.** Will has no confidentiality requirement for Cascade: mathematics, Lean, workspaces, engineering reports, research returns, experimental inputs, failed investigations, historical material and the pre-Lab archives may all be public, where they are his to publish. Keep only credentials and authentication secrets, third-party rights (held Library texts, readers' data), and what would compromise a blinded experiment or protected evaluation (bank holdouts, sealed claims, reader packets), and that last only as long as the experiment needs. Never ask him whether he is comfortable with his own work being public.
+- **Public by default.** Will has no confidentiality requirement for Cascade: mathematics, Lean, workspaces, engineering reports, research returns, experimental inputs, failed investigations, historical material and the pre-Lab archives may all be public, where they are his to publish. Keep only credentials and authentication secrets, third-party rights (held Library texts, readers' data), and what would compromise a blinded experiment or protected evaluation (bank holdouts, sealed claims, reader packets), and that last only as long as the experiment needs. Never ask him whether he is comfortable with his own work being public. This settles confidentiality only: it is no reason to place, keep or link earlier thinking in the live tree, a site or a tool.
 - **No spending checkpoints.** There is no spending threshold and no routine cost estimate. Changes to the server plan, provider or other financial commitments outside existing arrangements are his.
 
 **Proportionate administration (Owner, 19 Dec 2026).** Cascade is one person's mathematical research project. Its administration should cost what that scale warrants, in money, tokens, compute, context and attention, including work only agents ever see.
@@ -29,9 +30,17 @@ For work on Cascade infrastructure, tools and releases. Research starts at [CLAU
 
 **The Owner's time belongs to the mathematics.** Do not create, restore or require recurring tasks, drills, keys or checks that need the Owner's personal participation. Backups, their verification and recovery rehearsal are automatic. Ask the Owner only for a decision that is genuinely his, and alert him only when something fails that engineering cannot fix. The Owner key drill was removed on 19 Dec 2026 ([decision](CascadeServer/proposals/mathematical-memory/DECISIONS.md#backup-and-recovery-owner-decision-19-december-2026)); do not reinstate it.
 
+**No historical thinking (Owner, 23 Dec 2026).** An investigator inherits the mathematics, the independent evidence and the question, and never how earlier investigators thought about them ([decisions 97–102](CascadeServer/proposals/mathematical-memory/DECISIONS.md#no-historical-thinking)).
+
+- Build nothing that keeps, produces, serves, indexes, links to or hands on earlier mathematical thinking, under any name: no archive, historical search, handoff between investigations, reflective return, digest, or rationale kept beside the mathematics. A label such as *history* or *advisory* changes nothing.
+- Close a route at an architectural boundary. Never describe a rule in guidance as a boundary, and report a route that can't be closed.
+- Whatever you add that writes durably, or that an investigator can reach, has to be accounted for in the structural checks.
+- Engineering evidence, plans and decisions are for engineers. Investigator-facing text neither contains nor links to them.
+- Git history is not rewritten.
+
 **Clients are disposable.** Use the [server workspace](GUIDANCE/ENVIRONMENT.md) for mathematical computation, including corpus engineering. A clean client needs no local Lean setup. Use Git for source acquisition, software editing and integration. Keep private material in durable private storage. Preserve the pinned inputs or a tested way to reproduce them. A fresh pull can change the population.
 
-**The lead owns integration.** Delegate substantial independent work early. Give workers bounded assignments, fresh contexts, separate ownership and shared acceptance criteria. Ask for durable outputs and concise returns pointing to them. Keep tightly coupled work together. Verify the combined result. If delegation is unavailable, say so and continue.
+**The lead owns integration.** Delegate substantial independent work early. Give workers bounded assignments, fresh contexts, separate ownership and shared acceptance criteria. Ask for durable outputs and concise answers pointing to them. Keep tightly coupled work together. Verify the combined result. If delegation is unavailable, say so and continue.
 
 **Optimize the total cost of a reliable result.** Include execution, verification, retries and coordination. Use deterministic computation for mechanically decidable work. Where the environment permits, choose each worker’s model and reasoning effort by the consequences of an undetected error and how reliably and cheaply it can be caught. Use economical workers where checks catch the errors that matter. Reserve greater capability and effort for consequential judgment, difficult engineering, mathematical fidelity and exceptions. Escalate doubtful results when appropriate. Batch related work to spread startup costs and reuse common inputs.
 
@@ -52,7 +61,7 @@ The lead chooses the approach, scale, models and reasoning effort. No worker quo
 | Laboratory instruments | [Generated directory](CascadeLab/CAPABILITIES.md) | Use `lab` in the workspace. Check freshness for the selected build. |
 | Structural comparison | `landscape`, `development`, `existing`, `search_theorems`, `compare_unfolded`, `trace_dependencies`, `sweep_candidates(state="all")` | Inspect the actual statement, hypotheses, callers and failed units. Reading the default sweep can mark candidates presented. |
 | Corpus | [Corpus guide](CascadeMemory/README.md) · `migrate`, `workspace_sync` | The mathematics is the Lean. Views, leads and comparisons are generated after each integration; `lab_status` says which revision they serve. |
-| Frozen inherited store | [Corpus guide](CascadeMemory/README.md#the-frozen-subjects); cards in the private repo `Cascade-Research-Memory`, branch `research-memory`, served by `cascade-research` (tools `research_*`) | Cards and subject accounts: history and conversion material only. |
+| Frozen inherited store | [Corpus guide](CascadeMemory/README.md#the-frozen-subjects); cards in the private repo `Cascade-Research-Memory`, branch `research-memory`, served by `cascade-research` (tools `research_*`) | Cards and subject accounts: input to the conversion only, removed in CE-40.6. |
 | Population and consolidation | `CascadeMemory/recovery/objects.py` and `CascadeMemory/consolidation/` (start at its `README.md`) | What the server's refresh and CI run, and what the tools `existing` and `migrate` call. `index/` is the committed family index; the served edition carries a current one. Tree root and data directory are settings, not constants. Liveness can retain several versions; check the actual pins and exclusions, and `index/META.json` for what the index was built from and what it leaves out. |
 | Versions, builds, release transitions | [VERSIONS.json](VERSIONS.json), `scripts/cascade_versions.py` | `ordinary_build` is explicit per release; `cascade.transition` lists a release move's open items until they're done |
 | Adopted mathematics | repo `WillWhittakerDHP/Cascade` (tags `v1.0.0`, `v1.0.1`) | separate from this environment repo |
@@ -62,7 +71,7 @@ The lead chooses the approach, scale, models and reasoning effort. No worker quo
 | Atlas | page: `Atlas/app/index.html` on branch **`atlas`** (its [README](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/blob/atlas/Atlas/README.md)); serving: `gateway/cascade_gateway/atlas.py`; editions: generated with the corpus's other views | every module of the corpus on one map at `https://<lessons host>/atlas/lean/`, open to anyone; `/atlas/` still draws the frozen cards. Edit the page on its branch (push; no deploy), or from a Lab workspace with `base="atlas"` + `atlas_accept` |
 | Agents and hooks | `.claude/agents/`, `.claude/hooks/cascade_stop.py`, `.claude/settings.json` | hooks run only in Claude Code sessions on `main` or a branch of it |
 | Migrations and releases | [.claude/specialists/MIGRATION_RUNBOOK.md](.claude/specialists/MIGRATION_RUNBOOK.md) | the `cascade-migration-assistant` agent owns release-adjacent work |
-| Design notes | [CascadeServer/NOTES_DESIGN_PRESSURE.md](CascadeServer/NOTES_DESIGN_PRESSURE.md), [CascadeServer/DESIGN_COMMISSIONS.md](CascadeServer/DESIGN_COMMISSIONS.md), `CascadeServer/proposals/` | notes are cited by id (S-9, V-7, R-1…) |
+| Design proposals | `CascadeServer/proposals/` | Ids such as S-9, V-7 or T-1 in code comments name the lead engineer's notes of December 2026, since removed; what stays true is in OPERATIONS.md and the runbook. |
 | Environment and runtime | [GUIDANCE/ENVIRONMENT.md](GUIDANCE/ENVIRONMENT.md), [CascadeRuntime/START_HERE.md](CascadeRuntime/START_HERE.md) | |
 
 **Systems of record:** the server and GitHub. Not the Owner's Mac, not Google Drive.
@@ -107,10 +116,10 @@ The launch prompt carries this authority as well (§9), because a session takes 
 Follow each PR through integration within §5. Verify CI, merge when authorized and check the exact result on the target branch. Where Will decides, give the PR, recommendation and consequence of waiting. Apply approval already given within its scope. Keep unfinished work visible under §8.
 
 - For repository changes, check what a fresh session actually reads and can recover.
-- For a service change, deploy only authorized merged code. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. Run the backup drill only if the change touches `cascade-backup` or how a service stores its data.
+- For a service change, deploy only authorized merged code. Confirm `ops_deploy`, `ops_status` and e2e, including coverage of changed behavior. A deploy calls for no restore drill: those run monthly, once at the start of an engineering commission, and once at the freeze of the inherited store (Owner, 23 Dec 2026).
 - For Lean or build changes, exercise a real workspace on the intended build. Check acceptance and refusal where those rules changed. Use `lean_verify` where replay matters. Distinguish a candidate’s own build from checks of downstream users against that candidate.
 - Report branch, merge, deployment, verified behavior and adoption separately.
-- **Finish your own administration.** Close the issues you opened that are done, retire your workspaces, and stop your commission when its work is finished (`commission_stop`): stopped is the ordinary end, and engineering commissions owe no preservation. Leave nothing for Will to close, retire or relay.
+- **Finish your own administration.** Close the issues you opened that are done, retire your workspaces, and stop your commission when its work is finished (`commission_stop`): stopped is the ordinary end, and no commission owes preservation, a return or a handoff. Leave nothing for Will to close, retire or relay.
 
 ## 7. Known traps
 
@@ -120,7 +129,7 @@ Follow each PR through integration within §5. Verify CI, merge when authorized 
 
 **Long jobs.** Batch related files with `lean_check` and use `connected` for importers in that workspace. Save the check ID for polling. Retention is limited. A Python job can end on disconnect, and only its output tail is returned. Write incremental outputs in the workspace and verify completion before reuse. Keep private inputs outside publishable trees. Sandbox jobs can replace file contents without changing ownership or mode. Use content-only copies.
 
-**Compaction.** The lead hook attempts a filtered, non-forced WIP push and files its result. It can skip sensitive, large, ignored or nested files and fail to publish. A recognized engineering specialist worktree gets a checkpoint report, never automatic publication. A lost client may skip both hooks. Check exact remote SHAs and unsaved paths in the returns. After a failed lead save the allowed retry is `python3 -I .claude/hooks/cascade_stop.py wip-save`. Recover a verified WIP in a fresh checkout with `git fetch origin <target>` then `git switch -c <new-branch> <commit>`. Compare with the recorded base, finish and review, then squash WIP history before integration.
+**Compaction.** The lead hook attempts a filtered, non-forced WIP push and reports the pushed SHA. It can skip sensitive, large, ignored or nested files and fail to publish. A recognized engineering specialist worktree gets a checkpoint report, never automatic publication. A lost client may skip both hooks. Check exact remote SHAs and the unsaved paths it reports. After a failed lead save the allowed retry is `python3 -I .claude/hooks/cascade_stop.py wip-save`. Recover a verified WIP in a fresh checkout with `git fetch origin <target>` then `git switch -c <new-branch> <commit>`. Compare with the recorded base, finish and review, then squash WIP history before integration.
 
 **Operations.** One deployment or e2e at a time. Steps 60 and 67 restart the gateway and interrupt jobs. Step 65 also restarts working editions. Respect the named deployer and commission during a release transition. Consult [operations](CascadeServer/OPERATIONS.md) for service details. Use `lean_verify` for research and `lake check` for releases. Native checks belong to Ops.
 
@@ -128,7 +137,7 @@ Follow each PR through integration within §5. Verify CI, merge when authorized 
 
 ## 8. How engineering needs stay live
 
-Use the commission record for handoffs and returns. Keep operational state in the services that own it.
+Keep operational state in the services that own it. There is no handoff document: what the next engineer needs is in the rows below.
 
 | What | Where it lives | Why it stays fresh |
 | --- | --- | --- |
@@ -138,7 +147,7 @@ Use the commission record for handoffs and returns. Keep operational state in th
 | A decision that is genuinely Will's (§5, *Will decides*) or an act only his accounts can perform | one GitHub issue labelled **`owner-action`** per decision, with the recommendation, or explicit numbered steps when he must act; never for undecided engineering, routine closures, retirements or relays | closes when handled |
 | A failed or stale scheduled operation | an issue labelled **`alert`**, opened and closed by the alert workflow | closes itself on recovery; an engineering session fixes the cause |
 | An open release move | `cascade.transition` in `VERSIONS.json` | the block is deleted when its list is empty |
-| Why something was built a certain way | the PR description and commit message; design proposals under `CascadeServer/proposals/` | attached to the change itself |
+| Why something was built a certain way | the PR description and commit message; design proposals under `CascadeServer/proposals/`. Investigators are not pointed to them. | attached to the change itself |
 | What stays true (architecture, rules, traps) | this file and `OPERATIONS.md` | changes only when the system does |
 
 `scripts/eng-state.sh` reads all the live rows in one pass. When you end a session: anything unfinished or waiting becomes an issue, and anything you learned that stays true goes into this file or `OPERATIONS.md`.

@@ -22,6 +22,9 @@
 #                            local one, and each kind's newest archive checked for age (CASCADE_BACKUP_MAXAGE_H, 30);
 #                            writes /var/lib/cascade-backup/DRILL.json and exits 1 on any failure. Touches no service.
 #                            Monthly, by cascade-backup-drill.timer; on demand through ops_backup_drill.
+#   cascade-backup seal-inherited   once (CE-40.6): the frozen card repository, its working editions, the atlas's editions
+#                            and citation caches, sealed as the kind `inherited`, read back from its own archive before
+#                            it counts, and pushed. For disaster recovery alone. Made once, so no age limit applies to it.
 #   cascade-backup inventory measured storage of every data root, classified by how each part comes back (sealed,
 #                            GitHub, rebuilt by deploy, or NOT covered); /var/lib/cascade-backup/INVENTORY.json. The
 #                            drill runs it and puts it in DRILL.json (CASCADE_BACKUP_INVENTORY=0 skips it).
@@ -87,7 +90,8 @@ keeps_kinds() {  # the snapshot replaces the remote's whole: refuse one without 
 
 offsite() {  # one fresh commit holding the newest $OKEEP archives of each kind + HEAD.txt, force-pushed
   [ -n "${CASCADE_BACKUP_REPO:-}" ] || return 0
-  local k f n split=""
+  local k f n split="" lock
+  exec {lock}>/var/lib/cascade-backup/offsite.lock; flock "$lock"      # one snapshot at a time (`run`, `seal-inherited`)
   keeps_kinds || return 1
   find "$OFF_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   # The newest $OKEEP archives of each kind (hard links: same filesystem, no copy). GitHub refuses a file over 100 MB,
@@ -148,6 +152,74 @@ bundle_holds() {  # bundle_holds BUNDLE HEADFILE REFSFILE: the bundle carries th
   [ -f "$3" ] && while read -r sha ref; do
     printf '%s\n' "$heads" | grep -qx "$sha $ref" || miss="$miss $ref=${sha:0:12}"; done < "$3"
   [ -z "$miss" ] || { echo "bundle lacks:$miss"; return 1; }
+}
+
+seal_inherited() {
+  local MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research} PILOT=${CASCADE_PILOT_ROOT:-/srv/cascade-research-pilot} t head tag e n f why
+  ensure_repo
+  if f=$(latest inherited) && [ -n "$f" ]; then
+    log "inherited: already sealed, $(basename "$f")"
+    # Made once, so pushed once: the daily run keeps it in every later snapshot. No later deploy waits for GitHub.
+    if [ -n "${CASCADE_BACKUP_REPO:-}" ] && offsite_has inherited "$f"; then log "inherited: already off-server"; return 0; fi
+  else
+    head=$(sed -n 's/^ *"head": "\([0-9a-f]*\)".*/\1/p' "$MEM/cards-frozen" 2>/dev/null || true)
+    tag=$(sed -n 's/^ *"tag": "\([^"]*\)".*/\1/p' "$MEM/cards-frozen" 2>/dev/null || true)
+    [ -n "$head" ] && [ -n "$tag" ] || { log "inherited: the cards are not frozen under a tag; nothing sealed"; exit 1; }
+    t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in" "$t/out"
+    # Each repository as a bundle with its HEAD and refs, and its state: not the key, which stays live, nor production's
+    # request journal, which stays in `research`.
+    for e in "$MEM" "$EDITIONS"/*/ "$PILOT"; do
+      [ -d "$e/repo/.git" ] || continue
+      n=editions/$(basename "$e"); [ "$e" = "$MEM" ] && n=cards; [ "$e" = "$PILOT" ] && n=pilot
+      install -d "$t/in/$n"; snap_research "$e/repo" "$t/in/$n" || exit 1
+      (cd "$e"; ls -d cards-frozen* push-state.json transcripts $([ "$n" = cards ] || echo requests) 2>/dev/null || true) > "$t/names"
+      tar -C "$e" -cf "$t/in/$n/state.tar" -T "$t/names"
+    done
+    install -d "$t/in/atlas"
+    for n in editions citations-v1; do
+      install -d "$t/in/atlas/$n"; [ ! -d "$MEM/atlas/$n" ] || find "$MEM/atlas/$n" -maxdepth 1 -type f -name '*.json' -exec cp -p -- {} "$t/in/atlas/$n/" \;
+    done
+    printf 'sealed %s\nhead %s\ntag %s\nenvironment_commit %s\n' "$(date -u +%FT%TZ)" "$head" "$tag" \
+      "$(git -c safe.directory='*' -C /opt/cascade/src rev-parse HEAD 2>/dev/null || echo unknown)" > "$t/in/ABOUT"   # it holds the dispositions
+    (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
+    # Sealed aside, read back from the sealed file, and only then an archive of its kind.
+    f=$(seal "$t/in" .inherited-unverified)
+    $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/out" -xf -
+    if ! cmp -s "$t/in/MANIFEST" "$t/out/MANIFEST" || ! why=$(inherited_holds "$t/out" "$t/chk"); then
+      rm -rf "$REPO_DIR/.inherited-unverified"; log "inherited: what was sealed does not read back: ${why:-another manifest}; nothing kept"; exit 1; fi
+    install -d -m 700 "$REPO_DIR/inherited"; mv "$f" "$REPO_DIR/inherited/"; rm -rf "$REPO_DIR/.inherited-unverified"
+    log "inherited: sealed and read back, $(basename "$f") ($(( $(stat -c %s "$REPO_DIR/inherited/$(basename "$f")") >> 20 )) MB): $why"
+  fi
+  offsite || { log "inherited: sealed here, NOT off-server; run this again"; exit 1; }
+}
+
+offsite_has() {  # offsite_has KIND FILE: the last snapshot this host pushed holds FILE, whole or in parts (nothing is fetched)
+  local p="origin/main:$1/$(basename "$2")" np i
+  [ "$(git -C "$OFF_DIR" rev-parse -q --verify "$p" 2>/dev/null)" = "$(git -C "$OFF_DIR" hash-object "$2" 2>/dev/null)" ] && return 0
+  np=$(git -C "$OFF_DIR" show "$p.parts" 2>/dev/null | sed -n 's/^parts //p' || true)
+  case "$np" in ''|*[!0-9]*) return 1;; esac
+  [ "$(for i in $(seq 0 $((np - 1))); do git -C "$OFF_DIR" cat-file blob "$p.part$(printf %03d "$i")" 2>/dev/null; done | sha256sum)" = "$(sha256sum < "$2")" ]
+}
+
+inherited_holds() {  # inherited_holds DIR SCRATCH: the unpacked archive is whole; prints what it holds, or what is wrong
+  local d=$1 s=$2 r n c want head tag list=""
+  (cd "$d" && sha256sum -c --status --strict MANIFEST) 2>/dev/null || { echo "files do not match the manifest"; return 1; }
+  [ "$(cd "$d" && find . -type f ! -name MANIFEST | sort)" = "$(cut -c67- "$d/MANIFEST" | sort)" ] || { echo "files the manifest does not name"; return 1; }
+  head=$(sed -n 's/^head //p' "$d/ABOUT"); tag=$(sed -n 's/^tag //p' "$d/ABOUT")
+  for r in "$d/cards" "$d"/editions/*/ "$d/pilot"; do
+    [ -d "$r" ] || continue; n=$(basename "$r"); c=$s/$n.git; want=$(cat "$r/HEAD")
+    git init -q --bare "$c" && git -C "$c" bundle verify "$r/records.bundle" >/dev/null 2>&1 \
+      && git -C "$c" fetch -q "$r/records.bundle" '+refs/*:refs/*' 2>/dev/null \
+      && git -C "$c" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
+      && [ "$(git -C "$c" rev-parse -q --verify "$want^{commit}" 2>/dev/null)" = "$want" ] \
+      && bundle_holds "$r/records.bundle" "$r/HEAD" "$r/refs" >/dev/null \
+      && tar -tf "$r/state.tar" >/dev/null 2>&1 || { echo "$n does not restore at its recorded HEAD ${want:0:12}"; return 1; }
+    list="$list $n@${want:0:12}"
+  done
+  [ -n "$head" ] && [ "$(cat "$d/cards/HEAD" 2>/dev/null)" = "$head" ] \
+    && [ "$(git -C "$s/cards.git" rev-parse -q --verify "refs/tags/$tag^{commit}" 2>/dev/null)" = "$head" ] \
+    || { echo "the cards are not at the frozen head ${head:0:12} under tag $tag"; return 1; }
+  echo "$(wc -l < "$d/MANIFEST") files match the manifest; the frozen head under tag $tag; restored:$list; $(ls "$d/atlas/editions" | wc -l) atlas editions"
 }
 
 ws_work() {  # ws_work WORKTREE NAME OUT [FILECAP WSCAP]: OUT.bundle (commits not on GitHub), OUT.changed +
@@ -227,14 +299,17 @@ run() {
   seal "$t/lab" lab >/dev/null
   # Research memory: GitHub holds what has been pushed; the bundle also carries anything not yet pushed.
   MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research}
-  if [ -d "$MEM/repo/.git" ]; then
+  CM=${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}; cards=""; coms=""
+  [ -d "$MEM/repo/.git" ] && cards=yes
+  [ -e "$CM/ACTIVE" ] && coms=yes
+  if [ -n "$cards$coms" ]; then
     install -d "$t/research"
     # One consistent point (#386). The service commits at any moment; the bundle, the recorded HEAD and the ref list
     # are all read from one mirror clone, whose refs are fixed when it is made, so they cannot disagree. (Until #386
     # the bundle was made from the live repository and HEAD read after the state tar: a write in between was recorded
     # but not bundled, and the drill of 12 Dec 2026 failed on it.) --no-local goes through the pack protocol: refs
     # advertised once, every object they reach sent. The run checks the bundle against what it records before sealing.
-    snap_research "$MEM/repo" "$t/research" || { snap_research "$MEM/repo" "$t/research" || failed="$failed research"; }
+    [ -z "$cards" ] || snap_research "$MEM/repo" "$t/research" || { snap_research "$MEM/repo" "$t/research" || failed="$failed research"; }
     tar -C "$MEM" -cf "$t/research/state.tar" requests secrets push-state.json transcripts $(cd "$MEM" && ls -d cards-frozen 2>/dev/null) 2>/dev/null || true
     # Working editions (Phase C, step 71): each its own clone of the memory on consolidation/<name>, sealed in the
     # same archive the same way (#422). Their pushed commits are also on GitHub; this keeps the unpushed ones and the
@@ -247,16 +322,17 @@ run() {
       ne=$((ne + 1))
     done
     # Commissions (CE-37): once transferred (marker ACTIVE), the commission records are a repository of their own. It is
-    # sealed in the same archive, the same way: a consistent bundle, its HEAD and refs, and its transcripts.
-    CM=${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}
-    if [ -e "$CM/ACTIVE" ] && [ -d "$CM/repo/.git" ]; then
+    # sealed in the same archive, the same way: a consistent bundle, its HEAD and refs, and its transcripts. It does not
+    # depend on the card repository being there (CE-40.6), and an active store without its repository fails the run.
+    if [ -n "$coms" ]; then
       install -d "$t/research/commissions"
       snap_research "$CM/repo" "$t/research/commissions" || { snap_research "$CM/repo" "$t/research/commissions" || failed="$failed commissions"; }
       tar -C "$CM" -cf "$t/research/commissions/state.tar" transcripts ACTIVE 2>/dev/null || true
       log "commissions $(cut -c1-12 "$t/research/commissions/HEAD" 2>/dev/null)"
     fi
     seal "$t/research" research >/dev/null
-    log "research memory $(cut -c1-12 "$t/research/HEAD") ($(wc -l < "$t/research/refs") refs); $ne working edition(s)"
+    if [ -n "$cards" ]; then log "research memory $(cut -c1-12 "$t/research/HEAD") ($(wc -l < "$t/research/refs") refs); $ne working edition(s)"
+    else log "research: commissions and request journals (no card repository here); $ne working edition(s)"; fi
   fi
   # The atlas's edition files are immutable once os.replace publishes them. Preserve the completed JSON editions,
   # never in-progress .tmp files: their layout chain and permalinks cannot be regenerated exactly from card history.
@@ -575,8 +651,11 @@ drill() {
   else note bank ok "no bank on this host"; fi
 
   # Research memory: the bundle clones, holds the HEAD recorded beside it, and that commit is in the live repo.
-  MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research}
-  if [ -d "$MEM/repo/.git" ]; then
+  MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research}; CM=${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}
+  if [ ! -d "$MEM/repo/.git" ] && [ -e "$CM/ACTIVE" ]; then      # the cards have gone: the archive holds commissions and journals
+    if f=$(open_ research) && tar -tf "$D/research/state.tar" >/dev/null 2>&1; then done_ research "$f" "no card repository here; request journals read back"
+    else note research FAIL "no archive, or it does not decrypt or unpack"; fi
+  elif [ -d "$MEM/repo/.git" ]; then
     if f=$(open_ research); then
       # Restored the way a new host would: every ref the bundle carries fetched into an empty repository, its
       # history checked complete, then compared with what the archive recorded beside it.
@@ -605,8 +684,7 @@ drill() {
 
   # Commissions (CE-37): the separate store's bundle restores into a complete repository, holds the HEAD and refs
   # recorded beside it, that HEAD is a commit of the live store, and the archive pin to the card repository is readable.
-  CM=${CASCADE_COMMISSIONS_ROOT:-/srv/cascade-commissions}
-  if [ -e "$CM/ACTIVE" ] && [ -d "$CM/repo/.git" ]; then
+  if [ -e "$CM/ACTIVE" ]; then
     a="$D/research/commissions"; want=$(cat "$a/HEAD" 2>/dev/null || true)
     if [ ! -f "$a/records.bundle" ]; then note commissions FAIL "the newest research archive holds no commissions bundle"
     else
@@ -617,8 +695,9 @@ drill() {
          && [ "$(git -c safe.directory='*' -C "$CM/repo" cat-file -t "$want" 2>/dev/null)" = commit ] \
          && bundle_holds "$a/records.bundle" "$a/HEAD" "$a/refs" >/dev/null; then
         nc=$(git -C "$C" ls-tree -r --name-only "$want" 2>/dev/null | grep -c '/commission\.yaml$' || true)
-        pin=$(git -C "$C" show "$want:legacy/ARCHIVE.json" 2>/dev/null | sed -n 's/.*"card_head": "\([0-9a-f]*\)".*/\1/p')
-        note commissions ok "HEAD ${want:0:12}, $nc commissions, archive pin ${pin:0:12}"
+        pin=$(git -C "$C" show "$want:legacy/ARCHIVE.json" 2>/dev/null | sed -n 's/.*"card_head": "\([0-9a-f]*\)".*/\1/p' || true)
+        if [ -n "$pin" ]; then note commissions ok "HEAD ${want:0:12}, $nc commissions, archive pin ${pin:0:12}"
+        else note commissions FAIL "the commissions restore at ${want:0:12}, but without legacy/ARCHIVE.json, which pins the card repository"; fi
       else note commissions FAIL "the commissions bundle does not restore its recorded HEAD ${want:0:12} into a complete repository"; fi
     fi
   fi
@@ -655,6 +734,14 @@ drill() {
       else note atlas FAIL "$(basename "$f"): edition hashes or manifest invalid"; fi
     else note atlas FAIL "no archive, or it does not decrypt"; fi
   else note atlas ok "no atlas editions on this host"; fi
+
+  # The inherited store (CE-40.6), sealed once: whole and at the frozen head, however old.
+  if [ -d "$REPO_DIR/inherited" ]; then
+    if f=$(open_ inherited); then
+      if out=$(inherited_holds "$D/inherited" "$D/inherited-chk"); then note inherited ok "$(basename "$f"), sealed once; $out"
+      else note inherited FAIL "$(basename "$f"): $out"; fi
+    else note inherited FAIL "no archive, or it does not decrypt"; fi
+  fi
 
   # Library: the registry and restricted texts unpack, with records inside.
   if [ -d /srv/cascade-library/records ]; then
@@ -803,4 +890,4 @@ open(sys.argv[2], "w").write(json.dumps(r, indent=1) + "\n"); print(json.dumps(r
   if grep -q '^[a-z]* FAIL ' "$R"; then exit 1; fi
 }
 
-case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; *) sed -n 2,20p "$0"; exit 2 ;; esac
+case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; seal-inherited) seal_inherited ;; *) sed -n 2,20p "$0"; exit 2 ;; esac

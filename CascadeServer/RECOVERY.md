@@ -5,6 +5,12 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 `ops_backup_drill`, then `ops_status` on that op. Its `drill` holds `checks`, the storage `inventory` and the
 `manifest` digests. Background: CE-20 (#386).
 
+This file describes the arrangement while the conversion still needs the inherited cards. **From CE-40.6, restoring the
+infrastructure never puts cards, returns, transcripts, card atlas editions or historical archives back into service.**
+They stay sealed in archives of their own, which only disaster recovery opens. The commission store then has a separate
+archive, the steps below that clone or start the card store go, and a restored host passes the checks against historical
+thinking (CE-40.7) before it serves.
+
 ## What exists, and how each part comes back
 
 | Data | Authoritative home | Copies | Comes back by |
@@ -14,6 +20,7 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 | Research memory (records, history) | server `/srv/cascade-research/repo`, pushed after every write to private `Cascade-Research-Memory` | sealed `research/` archive (bundle of every ref, as one consistent snapshot, plus the request journal, transcripts and key); Owner's mirror | step 65 clones GitHub; the archive adds anything unpushed |
 | Commissions (identities, briefs, phases, states, participants, returns, handoffs, reads, transcripts; their history) | after the transfer (CE-37): server `/srv/cascade-commissions/repo` (own Git repository, `ACTIVE` marks it; no remote unless the Owner adds one), transcripts beside it; before it: inside the research repository above | sealed inside the `research/` archive as `commissions/` (bundle, HEAD, refs, `state.tar`); the server's automated drill restores the bundle and checks its recorded HEAD | decrypt the research archive, clone `commissions/records.bundle` and unpack `state.tar` into `/srv/cascade-commissions`, then the research service |
 | Research atlas editions (historical coordinates and stable permalinks) | server `/srv/cascade-research/atlas/editions/` | sealed `atlas/` archive with SHA-256 manifest | decrypt, verify, and copy completed edition JSONs unchanged before starting the research service |
+| Inherited store: the frozen cards, their working editions, and the atlas editions (from step 75, CE-40.6) | the same places on the server until they are removed | sealed once as `inherited/`, never made again, so no age limit applies; private `Cascade-Research-Memory` | unpack; `sha256sum -c MANIFEST`; clone `cards/records.bundle` |
 | Case bank (ledger, protected artifacts, requests, packets, inputs) | server `/srv/cascade-bank` | sealed `bank/` archive (+ `HEAD.txt` checkpoint) | `cascadelab bank restore --trust HEAD` |
 | Library registry and restricted texts | server `/srv/cascade-library` | sealed `library/` archive (the `inbox` is not sealed: it holds uploads not yet registered) | unpack |
 | Lessons readers' store | server `/srv/cascade-lessons/state/lessons.db` | sealed `lessons/` archive | copy in |
@@ -26,7 +33,8 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 Every archive is age-encrypted to the server's key **and** the Owner's offline recovery key, kept on the server (14 per kind, from daily backups)
 and force-pushed as a snapshot (the newest 4 per kind) to the private backup repository `Cascade-Case-Bank`. The
 server's drill shows that the server's key decrypts and restores every kind, and that the remote holds byte-identical
-archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026: [plan](proposals/mathematical-memory/IMPLEMENTATION.md#backup-follow-through) to stop sealing the kinds that have no confidentiality reason).
+archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026).
+Every kind stays sealed: the inherited material to keep it outside investigative access, whatever its confidentiality.
 
 An archive over GitHub's 100 MB file limit (the `lab` archive is the first: 149 MB from 17 Dec 2026, when it began failing
 `cascade-backup.service`) leaves the server as numbered parts of at most 90 MB (`NAME.age.part000…`) beside a manifest
@@ -39,17 +47,18 @@ archive when the newest one did not arrive complete.
 
 Commission records are a repository of their own, apart from the card store. What this means for recovery:
 
-- **Two different rollbacks.** *Software rollback* (deploying an earlier commit) does not move data. Do not deploy a
-  commit that lacks `commissions_migrate.py` while `/srv/cascade-commissions/ACTIVE` exists: `apply.sh` refuses.
+- **Two different rollbacks.** *Software rollback* (deploying an earlier commit) does not move data. While
+  `/srv/cascade-commissions/ACTIVE` exists, `apply.sh` refuses a commit that neither says `store=separate` in
+  `deploy/files/commissions.state` nor holds `commissions_migrate.py`.
   *Data restoration* (unpack an archive) returns the records to the time the archive was made, losing later writes. *Reversal*
   keeps the later writes: it pauses commission mutations, replays the store's commits since the import onto the card
   repository (each carrying a `Cascade-Research-Alias: <store sha>` trailer, so a second run changes nothing), copies
   transcripts, and removes `ACTIVE`.
 - **What still points at the card repository.** Imported history keeps its original commit ids: `legacy/ARCHIVE.json`
   pins the card repository at the import (`card_head`), and preservation markers (`research log through <sha>`) and
-  return/handoff records written before the transfer name commits there. That repository may be archived read-only, but
-  it must stay retrievable (private `Cascade-Research-Memory`, the sealed `research/` archive).
-  Without it, old markers are reported *unavailable*, never as covered.
+  return/handoff records written before the transfer name commits there. Until CE-40.6 the repository is still read for
+  them. CE-40.6 removes the markers and those records from service, archives the private `Cascade-Research-Memory` and
+  revokes the server's key to it; the sealed `research/` archive is then the only copy recovery uses.
 - **Pause.** `/commission/pause` (principal beginning `cutover:`) refuses commission mutations (open, participant,
   handoff, return, mark, state, transcript) while reads, bindings and card writes continue. A flag file in the store (or
   the research root before the transfer) survives a restart.
@@ -85,6 +94,34 @@ Commission records are a repository of their own, apart from the card store. Wha
   to put `/srv/cascade-research/repo` back at the tagged head from the private repository or the archive. The subject
   accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
 
+## Preparing the removal of the cards (CE-40.6, release 1)
+
+Removes nothing: cards are read, and the atlas served, as before. Deploy the merged commit through Cascade Ops with
+steps `65 60 70 75`, in that order (the gateway of step 60 asks the research service of step 65 a new question). Before it:
+`ops_status` shows no other deploy, `research_status` shows `cards_frozen`, and the last backup and drill are good. There is
+no drill to run: `seal-inherited` reads back what it sealed, and the monthly drill checks it from then on.
+
+Step 75 does the one-time work. It prints, in order:
+
+1. `the edition holds CT-01, CT-02, CT-03, CT-04; open: none`. Any other set (a CT-90, say), or one still open, stops it
+   there with nothing written; if the set is right, change `EXPECT` in the step. Then the import's report: `"ok": true`,
+   `"mismatches": []`, `"answers_equal": 12`. A different copy already in the store, or one differing answer, stops it with
+   nothing kept. Commission writes are paused meanwhile.
+2. `inherited: sealed and read back, … restored: cards@… c-trial-1@…`, then `pushed off-server`.
+
+A failed part leaves the later ones undone. Correct what it names and deploy step 75 again: finished parts are not redone.
+An import cut short by a kill or a reboot leaves commission writes paused, because the store may hold half of it. Deploy
+step 75 again: it goes back to the head recorded in `commissions-paused` and imports anew. Do not lift that pause by hand.
+In later deploys the step only compares the imported commissions (a warning if they differ), writes nothing to them, and
+pushes nothing once `inherited` is off-server. The next scheduled `cascade-backup drill` has an `inherited` line.
+
+To reverse the software, merge a commit that reverts this one and deploy it with `65 60 70`: `ops_deploy` takes only commits
+merged to main and has no rollback. The data may stay, since the older code ignores it (its backup keeps pushing the
+`inherited` kind). To take the data away as well: `git revert` the one commit in
+`/srv/cascade-commissions/repo` whose trailer is `Cascade-Research-Op: edition_import` (as `cascade-research`, with commission
+writes paused); and, to give up the sealed copy, remove
+`/var/lib/cascade-backup/repo/inherited` and run `CASCADE_BACKUP_DROP_KINDS=inherited cascade-backup run`. These need SSH.
+
 ## The Owner's copy (optional)
 
 Nothing requires the Owner to keep a copy or to run a drill: backups (daily), their checks and the monthly restore drill are
@@ -100,7 +137,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 3. Stop the services and `cascade-backup.timer`, then restore the data. First put the archives of the off-server snapshot in `/var/lib/cascade-backup/repo/<kind>/` (join any `.partNNN` files with `cat`): each backup replaces that snapshot whole, and one that would drop a kind it holds is refused (`CASCADE_BACKUP_DROP_KINDS="kind …"` gives a kind up on purpose).
    - **Bank.** Decrypt `bank/`. Run `cascadelab bank validate-snapshot` and then `bank restore snapshot.json /srv/cascade-bank/wd --protected protected --archive inputs/<…>.zip --trust <HEAD.txt head>` as `cascade-bank`; this is the same pair `cascade-backup verify` runs every drill. Copy `requests`, `packets` and `inputs` back. [ledger/README.md](../ledger/README.md) says which copy is writable and how the writer's authority passes. Before any draw, compare the restored head with `HEAD.txt` and with the Owner's last check.
    - **Research.** Decrypt `research/`. If its `HEAD` is not on GitHub (unpushed writes), run `git fetch records.bundle 'refs/heads/*:refs/remotes/backup/*'` in `/srv/cascade-research/repo` and fast-forward. Unpack `state.tar` into `/srv/cascade-research`; if the cards were frozen it holds `cards-frozen`, and the repository must be at the head that names.
-   - **Atlas.** Decrypt `atlas/`; verify `SHA256SUMS` over all `editions/*.json` before restoring. Copy the exact immutable editions to `/srv/cascade-research/atlas/editions/` with `cascade-research` ownership before starting services. Do not recalculate their layouts: historical permalinks must return the same edition bytes.
+   - **Atlas.** Decrypt `atlas/`; verify `SHA256SUMS` over all `editions/*.json` before restoring. Copy the exact immutable editions to `/srv/cascade-research/atlas/editions/` with `cascade-research` ownership before starting services. Do not recalculate their layouts. This step goes with CE-40.6.
    - **Library.** Unpack `library.tar` into `/srv/cascade-library`.
    - **Lessons.** Copy `lessons.db` into `/srv/cascade-lessons/state/`.
    - **Gateway state.** Unpack `gateway-state.tar` into `/srv/cascade/state/`.

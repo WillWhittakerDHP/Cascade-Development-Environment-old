@@ -161,6 +161,25 @@ stored = list((T / "transcripts" / "B3-A14").glob("*.jsonl.gz"))
 ok(len(stored) == 1 and gzip.decompress(stored[0].read_bytes()).decode() == tr, "stored intact on the server")
 ok("transcript" not in m.git("log", "--name-only", "--format=").stdout and "reader packet" not in m.git("grep", "-c", "reader packet", "HEAD", check=False).stdout,
    "and never in the record repository")
+# The brief of an open commission is replaced by its lead or the Owner, and only while it is open.
+call("/commission/open", {"commission": "B096", "text": "# First question\n\nAsks FIRST-WORDING."})
+crit = call("/commission/participant", {"commission": "B096", "role": "critic"})["participant_id"]
+amend = lambda who, text, **k: call("/commission/amend", {"commission": "B096", "participant_id": who, "text": text, **k})  # noqa: E731
+r = amend("lead", "# Second question\n\nAsks SECOND-WORDING.", request_id="amend-0001")
+b = call("/commission/status", {"commission": "B096"})["brief"]
+ok(r["ok"] and r["committed"] and "SECOND-WORDING" in b and "FIRST-WORDING" not in b, "the lead amends the brief, and the status gives the new one", (r, b))
+h = m.cgit("rev-parse", "HEAD").stdout
+again = amend("lead", "# Second question\n\nAsks SECOND-WORDING.", request_id="amend-0001")
+ok(again["ok"] and again["commit"] == r["commit"] and m.cgit("rev-parse", "HEAD").stdout == h, "a repeated request writes nothing", again)
+ok(not amend("lead", "# Another", request_id="amend-0001")["ok"], "and one with the same id and another text is refused")
+ok("FIRST-WORDING" in m.cgit("log", "-p", "--format=", "--", f"{m.COMS}/B096/COMMISSION.md").stdout, "the store's Git keeps the earlier brief")
+ok("lead" in amend(crit, "# x")["error"] and "owner" in amend("owner", "# x")["error"] and not amend("lead", "  ")["ok"],
+   "a specialist, an unproved owner and an empty text are refused")
+ok(amend("owner", "# Second question\n\nThe Owner's.", owner=True)["ok"], "the Owner amends")
+for state in ("stopped", "closed"):
+    call("/commission/state", {"commission": "B096", "state": state, "reason": "done"})
+    r = [amend("lead", "# Late"), amend("owner", "# Late", owner=True)]
+    ok(all(not x["ok"] and state in x["error"] for x in r), f"{state}: nobody amends the brief", r)
 # Openings (9 Dec 2026): a Phase A/B lead files questions it could not put in cards, for the archivist only.
 call("/commission/open", {"commission": "A097", "text": "# A question\n\nWhat does it open?"})
 r = call("/commission/return", {"commission": "A097", "participant_id": "lead", "report_request_id": "openings-1",

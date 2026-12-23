@@ -18,7 +18,7 @@ branch tip of a recognized specialist worktree. It never publishes a specialist'
 Acts ONLY in a commission session: $CASCADE_COMMISSION, or a line "Commission: B3-A14" in the session's first user
 message. Any other session (engineering, chat) is untouched. Talks to the lab over REST with $CASCADE_LAB_URL and
 $CASCADE_LAB_TOKEN; without them the marker and the guard still work and the notice says what could not be filed.
-Owner's decisions (DESIGN_COMMISSIONS.md): specialists stop too; only a new session clears a marker.
+Owner's decisions: specialists stop too; only a new session clears a marker.
 """
 import base64
 import gzip

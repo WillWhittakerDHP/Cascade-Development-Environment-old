@@ -189,16 +189,15 @@ When CascadeMemory changes, the previous index keeps serving, labelled not curre
 
 The gateway serves the population from `$CASCADE_POPULATION_DIR`, else `/srv/cascade/state/population/current`, once
 a deploy installs this gateway (step 60). It refuses a population traced against a foundation build other than the
-active one. Nothing writes that directory yet.
+active one. CE-39's refresh serves the population.
 
-CE-39's refresh job will:
+The refresh job:
 
-1. build the tree;
-2. dump it;
-3. run `population.py build --no-foundation` into a fresh directory;
-4. rename that directory into place.
+1. builds the tree;
+2. dumps it;
+3. runs `population.py build --no-foundation` into a fresh directory;
+4. puts that directory into place.
 
 The foundation then comes from the adopted build's own reference index, which already carries statement trees (deploy
-step 55). Until the job exists, `pattern` and `related` answer from the adopted build and the experimental index
-and say why in `population`. The interface is documented in
+step 55). The experimental index leaves in CE-40.6. The interface is documented in
 [the consolidation README](../../../CascadeMemory/consolidation/README.md#population-and-search-interface).

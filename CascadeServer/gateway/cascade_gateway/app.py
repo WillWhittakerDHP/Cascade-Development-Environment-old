@@ -354,9 +354,8 @@ async def claim_ids(claim_record):
     declaration needs none: the bank follows it through the shared resolver."""
     if not claim_record or not re.fullmatch(r"[a-z0-9]{8}|\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,79}", claim_record):
         return {}
-    res = await R.call(me(), "/get", {"id": claim_record, "section": None, "store": None})
-    rec = res.get("record") or {}
-    return {"claim_record_ids": sorted({claim_record, rec.get("id") or claim_record, *rec.get("former_ids", [])})}
+    res = await R.call(me(), "/keys/former", {"id": claim_record})
+    return {"claim_record_ids": sorted({claim_record, res["id"], *res["former_ids"]})}
 
 
 async def op_bank_draw(families: int, commission: str, participant_id: str, purpose: str,
@@ -2246,6 +2245,15 @@ async def commission_open(commission: str, text: str, title: str | None = None, 
     return res
 
 
+@mcp.tool()
+async def commission_amend(commission: str, text: str, participant_id: str, request_id: str | None = None) -> dict:
+    """Replace the brief of an open commission, when what it asks has been restated or narrowed. text: the whole brief
+    as it now stands (up to 60000 characters); commission_status then gives this one. participant_id: `lead` (or
+    `owner` on the Owner's own connection). Refused once the commission is stopped or closed."""
+    return await R.call(me(), "/commission/amend", {"commission": commission, "text": text, "participant_id": participant_id,
+                                                    "request_id": request_id}, write=True)
+
+
 @mcp.tool(annotations=RO)
 async def commission_status(commission: str, include_text: bool = False, include_openings: bool = False,
                             participant_id: str | None = None) -> dict:
@@ -2570,7 +2578,7 @@ REST = {
     "research_revise": (research_revise, True),
     "research_schema": (research_schema, True), "research_status": (research_status, True),
     "research_validate": (research_validate, True), "research_record": (research_record, True),
-    "commission_open": (commission_open, True), "commission_status": (commission_status, True),
+    "commission_open": (commission_open, True), "commission_amend": (commission_amend, True), "commission_status": (commission_status, True),
     "participant_issue": (participant_issue, True), "commission_preservation": (commission_preservation, True),
     "commission_covers": (commission_covers, True), "handoff_post": (handoff_post, True),
     "session_brief": (session_brief, False), "migrate": (migrate, True), "return_file": (return_file, True), "return_mark": (return_mark, True), "commission_stop": (commission_stop, True),
