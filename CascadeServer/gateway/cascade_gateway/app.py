@@ -711,13 +711,12 @@ mcp = RecordedMCP("cascade-lab", instructions=(
     "beam (Lean Beam operations; list them with beam_tools); search and read mathematics with search_theorems, "
     "inspect_definition, trace_dependencies, compare_versions, source_read and find_related_mathlib_results "
     "(search_theorems match=\"statement\" or \"docstring\" searches Cascade's statements and docstrings, "
-    "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements; "
-    "trace_dependencies used_by and transitive=true show where a result is used and what it rests on, proofs "
-    "included); to learn whether a definition or statement already exists under another name, in adopted or "
-    "research Lean, and where its family of equivalents stands, call existing "
-    "(read-only: name=DECL, or workspace with files for what you are writing); migrate merges, "
-    "renames and moves mathematics in a workspace (a call plans; apply=true does it); "
-    "for a question in ordinary words, search_theorems match=\"words\"; "
+    "match=\"shape\" finds statements of the same form, match=\"loogle\" runs Loogle over Cascade's own statements). "
+    "Before adding or revising mathematics, consider reuse, simplification or removal. Find equivalents with "
+    "existing(name=DECL, callers=true) and follow consumers with trace_dependencies(direction='used_by', "
+    "transitive=true). In a workspace, migrate plans consolidations, renames and moves (apply=true executes them). "
+    "After editing, migrate(action='assess') checks the workspace changes. "
+    "For a question in ordinary words, search_theorems match=\"words\"; "
     "run CascadeLab with lab, and use the living case bank: bank_catalogue (its casebooks: collections on measurement, "
     "inquiry and more, alongside the whole bank), bank_find (search, or read a few cases at random from a casebook, "
     "to think with), bank_open, bank_draw (independent families, from the whole bank or one casebook), bank_add "
@@ -1096,8 +1095,10 @@ async def migrate(workspace: str, action: str, commission: str, participant_id: 
     consolidate: `targets` (files, modules, declarations): merge what is equal and proved equivalent, one survivor for
     each; apply needs a `label` for the run. rename: `names` or `namespaces`, {old: new}. move: `modules`, {old: new}.
     prepare: compile and read the corpus here, which a first rename or move needs (most of an hour). status: what is
-    running and the last results. assess: what the check before a merge would say of everything this workspace
-    changed. What was done is recorded in the corpus's ledger, so citations of an old name still resolve."""
+    running and the last results. assess: compare actual workspace edits with the pinned corpus. To explore a
+    removal before editing, use trace_dependencies(direction="used_by"). A declaration may go without a successor.
+    Preserve independent results and explain losses. Record intentional removal with assess.py remove NAME --reason
+    TEXT. This records the reason only. Integration checks downstream builds and external citations separately."""
     b = await bound(commission, participant_id, "workspace_publish" if apply else "file_write")
     C.require(me(), "experiment")
     return await MG.run(workspace, action, targets, names, namespaces, modules, apply, label, b)
@@ -1581,6 +1582,9 @@ async def trace_dependencies(name: str, direction: str = "uses", build: str | No
         _bn, ident = I.resolve_build(build, release)
         res["experimental"] = await asyncio.to_thread(EX.users, ident["build_id"], name, True, limit)
     res["coverage_note"] = R.NOT_INDEXED
+    if direction == "used_by":
+        res["revision_hint"] = ("Before replacing or removing a declaration, check alternatives with existing(name=…, callers=true). "
+                                "After editing, migrate(action='assess') compares the workspace changes with its base.")
     if direction == "used_by" and isinstance(res.get("used_by"), list):
         found = await R.by_decl(me(), [h["name"] for h in res["used_by"] if isinstance(h, dict) and h.get("name")], per=0)
         if found:

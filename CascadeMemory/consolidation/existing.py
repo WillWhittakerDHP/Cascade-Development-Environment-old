@@ -238,6 +238,17 @@ def answer_for(ix, name, row, callers=False):
     return out
 
 
+def reuse_hint(families):
+    if any(f.get("rank") != "lead" and (f.get("standing") or {}).get("status") not in SETTLED_STANDINGS
+           and any(m.get("tier") == "research" for m in f["members"]) for f in families):
+        return {"reuse": REUSE}
+    return {}
+
+
+REUSE = ("Check consumers with existing(name=…, callers=true). Consider reusing an equivalent construction "
+         "or plan a merge within its proved scope with migrate(action='consolidate', targets=[…]).")
+
+
 def cmd_name(a, ix):
     want = a.declaration
     rows = [(want, r) for r in ix.decls.get(want, [])]
@@ -255,6 +266,7 @@ def cmd_name(a, ix):
                  for m in f["members"] if d["tier"] == "research" or m.get("tier") == "research"]
     if unsettled:
         out["after_a_change"] = after_a_change(unsettled[0])
+        out["reuse"] = REUSE
     if len(written) > a.limit:
         out["more"] = len(written) - a.limit
     gone = ix.survivors.get(want)
@@ -284,7 +296,7 @@ def cmd_family(a, ix):
         print(json.dumps({"index": ix.header(), "asked": a.id, "found": len(hits),
                           "ids": [f["id"] for f in hits[:20]]}, indent=1))
         return 4
-    print(json.dumps({"index": ix.header(), "family": hits[0]}, indent=1, ensure_ascii=False))
+    print(json.dumps({"index": ix.header(), "family": hits[0], **reuse_hint(hits)}, indent=1, ensure_ascii=False))
     return 0
 
 
@@ -295,7 +307,7 @@ def cmd_residuals(a, ix):
             and (not a.standing or ((f.get("standing") or {}).get("status") or "not classified") == a.standing)]
     pick.sort(key=lambda f: (f["class"], f["id"]))
     page = pick[a.offset:a.offset + a.limit]
-    print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset,
+    print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset, **reuse_hint(page),
                       "families": [dict(brief_family(f), why=(f.get("standing") or {}).get("why")) for f in page],
                       "next_offset": a.offset + a.limit if a.offset + a.limit < len(pick) else None},
                      indent=1, ensure_ascii=False))
@@ -517,6 +529,7 @@ def cmd_file(a, ix):
                                   "declaration without one may still be equivalent to an existing one (ask by "
                                   "name for the families of what it uses, or search_theorems match=\"related\")",
                           "totals": dict(totals, index={k: ix.header().get(k) for k in ("tree", "revision", "foundation")}),
+                          **({"reuse": REUSE} if totals["with_an_existing_copy"] or totals["same_after_unfolding_only"] else {}),
                           "after_a_change": after_a_change(files[0])},
                          indent=1, ensure_ascii=False))
         return 0

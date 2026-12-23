@@ -27,6 +27,7 @@ def serve(key, revision):
     cur = ED.home() / "current"
     cur.unlink(missing_ok=True)
     cur.symlink_to("editions/" + key)
+    (ED.home() / "wanted.json").write_text(json.dumps({"key": key}))
     ED._CACHE.clear()
 
 
@@ -64,11 +65,15 @@ r = report([near, same])
 n = PU.after_check(Me, "ws-1", ["A.lean"], r)
 check(len(n["leads"]) == 2 and "already in the corpus as M.c" in n["leads"][0] and "nearly M.b" in n["leads"][1],
       "an exact match first, then a near one", n)
+check("migrate" in n["reuse"], "a direct match offers a consolidation plan", n)
 check("corpus" not in r and "existing(" in n["all"] and n["from"]["revision"] == "a" * 40, "the raw lookup leaves the report; the rest is callable", n)
 check(PU.after_check(Me, "ws-1", ["A.lean"], report([near, same])) is None, "the same again: nothing is repeated")
 check(PU.after_publish(Me, "ws-1", ["A.lean", "notes.md"]) is None, "nor at publication")
 who("CE-90", "critic-1")
-check(len(PU.after_publish(Me, "ws-1", ["A.lean"])["leads"]) == 2, "another recipient is told")
+n = PU.after_publish(Me, "ws-1", ["A.lean"])
+check(len(n["leads"]) == 2 and "existing" in n["reuse"], "another recipient sees the reminder at publication")
+who("CE-90", "critic-2")
+check("reuse" not in PU.after_check(Me, "ws-1", ["A.lean"], report([near])), "a near match alone offers no merge")
 who("CE-90", "formalizer-1")
 n = PU.after_check(Me, "ws-1", ["A.lean"], report([near, row("X.c", same=[["M.c", "M.lean"], ["N.c", "N.lean"]])]))
 check(len(n["leads"]) == 1 and "N.c" in n["leads"][0], "a new match of a known declaration is news", n)
@@ -98,6 +103,7 @@ check("not_looked_up" in n and "leads" not in n, "a check against an older editi
 (ED.home() / "wanted.json").write_text(json.dumps({"revision": "c" * 40, "edition": "corpus--c"}))
 who()
 n = PU.after_check(Me, "ws-1", ["A.lean"], report([same], edition="corpus--b"))
+check("reuse" not in n, "no merge advice for a stale index")
 check(n["from"]["current"] is False and n["from"]["why"], "a stale index says that it is", n)
 print(f"\n{P} passed, {F} failed")
 sys.exit(1 if F else 0)
