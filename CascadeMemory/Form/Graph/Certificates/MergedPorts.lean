@@ -1,4 +1,4 @@
-import CascadeMemory.Abstraction.QuotientWalks
+import CascadeMemory.Form.Graph.Certificates.QuotientWalks
 
 /-!
 # Merging two ports into one vertex
@@ -16,7 +16,8 @@ set_option autoImplicit false
 
 namespace Cascade.Form.Graph.Certificates.TranslatedObservation
 
-open Abstraction (zoomRel nreach_zoom)
+open Abstraction (zoomRel)
+open QuotientWalks (nreach_zoom)
 
 variable {V W : Type} {E : V → V → Prop} {g : V → W} {p q : V}
 

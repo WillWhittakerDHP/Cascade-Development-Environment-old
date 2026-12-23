@@ -1,5 +1,5 @@
 import CascadeMemory.Balance.RecordedDifferences.WindowFeasibility
-import CascadeMemory.Balance.WindowFeasibility.RepeatedContributors
+import CascadeMemory.Balance.RecordedDifferences.RepeatedContributors
 
 /-!
 # The number of branches that a recorded balance forces to contribute throughout
@@ -22,9 +22,6 @@ set_option autoImplicit false
 open Finset
 
 namespace Cascade.Balance.RecordedDifferences
-
-open WindowFeasibility (Shares)
-export WindowFeasibility (card_contributors_bounds equal_shares)
 
 section General
 

@@ -1,14 +1,14 @@
-import CascadeMemory.Abstraction.QuotientWalks
+import CascadeMemory.Form.Graph.Certificates.QuotientWalks
 import Cascade.Relational
 
 /-!
 # When a quotient network keeps bounded reachability
 
-Identifying vertices along `f` keeps walks and their lengths (`Cascade.Abstraction.nreach_zoom`), so it can only add
-bounded verdicts. It adds none between classes exactly when every walk followed by an edge from the class it ends in
-can be replaced, class to class, by a walk no longer than the two together (`push_reachLe_exact_iff`). This is
+Identifying vertices along `f` keeps walks and their lengths (`QuotientWalks.nreach_zoom`), so it can only add bounded
+verdicts. It adds none between classes exactly when every walk followed by an edge from the class it ends in can be
+replaced, class to class, by a walk no longer than the two together (`push_reachLe_exact_iff`). This is
 `Cascade.Relational.push_tc_exact_iff` with lengths. Between classes means that some members realize the route; for
-every pair of members see `Cascade.Abstraction.zoom_reachLe_exact_iff`.
+every pair of members see `QuotientWalks.zoom_reachLe_exact_iff`.
 -/
 
 set_option autoImplicit false
@@ -24,7 +24,7 @@ theorem push_reachLe_exact_iff :
         ∃ x' z', f x' = f x ∧ f z' = f z ∧ ReachLe E x' z' (m + 1) := by
   constructor
   · exact fun h m x y y' z hr hy e => h x z (m + 1)
-      ⟨m + 1, le_rfl, nreach_succ_iff.2 ⟨f y, Abstraction.nreach_zoom hr, y', z, hy.symm, rfl, e⟩⟩
+      ⟨m + 1, le_rfl, nreach_succ_iff.2 ⟨f y, QuotientWalks.nreach_zoom hr, y', z, hy.symm, rfl, e⟩⟩
   · rintro h x y n ⟨k, hk, hr⟩
     suffices ∀ k c, NReach (Relational.push f E) k (f x) c → ∃ x' y', f x' = f x ∧ f y' = c ∧ ReachLe E x' y' k by
       obtain ⟨x', y', hx, hy, m, hm, hr⟩ := this k _ hr

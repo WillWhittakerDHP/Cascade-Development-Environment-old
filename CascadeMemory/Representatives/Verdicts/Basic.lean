@@ -17,6 +17,8 @@ Members `M`, questions `Q`, a satisfaction relation `sat : M → Q → Prop`, an
   any finite number) are jointly satisfied by one member.
 
 Main results.
+* `decides_not_iff`: a verdict decides what is necessary in `Γ` exactly when its negation decides the possibility of the
+  negated questions.
 * `decides_of_certifiedLe_jointUpTo` (budget form) and `decides_of_certified_joint`: soundness,
   certificates and jointness give `Decides`.
 * `decides_iff_sound_certifiedLe_self`: over a nonempty family, with requirements = questions, `Decides` is exactly
@@ -84,6 +86,12 @@ variable {sat : M → Q → Prop} {Γ : Set M} {Qs : Set Q} {v : Q → Prop}
 
 theorem Decides.sound (h : Decides sat Γ Qs v) : Sound sat Γ Qs v :=
   fun q hq hp => (h q hq).1 hp
+
+theorem decides_not_iff :
+    Decides (fun x q => ¬ sat x q) Γ Qs (fun q => ¬ v q) ↔ ∀ q ∈ Qs, ((∀ x ∈ Γ, sat x q) ↔ v q) := by
+  refine forall₂_congr fun q _ => ?_
+  rw [← not_iff_not (a := ∀ x ∈ Γ, sat x q)]
+  simp [Poss]
 
 /-! ## The criterion -/
 

@@ -24,8 +24,8 @@ downward closed and contains `∅`.  For questions in place of issues this is
 
 Hypotheses:
 * downward closure cannot be dropped (`down_needed`);
-* `∅ ∈ I` is redundant given downward closure whenever `O₂` is nonempty (`mono_of_down`), and is
-  needed only when `O₂` is empty and `O₁` is not (`empty_mem_needed`,
+* `∅ ∈ I` is redundant given downward closure whenever `O₂` is nonempty (`mono_of_down`), in particular whenever
+  `M` is, and is needed only when `O₂` is empty and `O₁` is not (`empty_mem_needed`,
   `issue_order_iff_down_only_fails`).
 -/
 
@@ -148,6 +148,12 @@ theorem empty_mem_needed :
       ¬ ResolvesIssue Set.univ (fun _ : Empty => ()) I := by
   intro I
   exact ⟨fun _ _ _ h => h, fun m => m.elim, fun o => o.elim, fun h => h ()⟩
+
+/-- For an inhabited `M` the type `O₂` is inhabited, and downward closure is enough. -/
+example [Nonempty M] (Γ : Set M) (u : M → O₁) (v : M → O₂) :
+    (∀ I : Issue M, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) → ResolvesIssue Γ v I → ResolvesIssue Γ u I) ↔ Resolves Γ u v :=
+  have : Nonempty O₂ := .map v ‹_›
+  down_order_iff_resolves Γ u v
 
 theorem issue_order_iff_down_only_fails :
     ¬ ((∀ I : Issue Empty, (∀ s t, t ⊆ s → s ∈ I → t ∈ I) →

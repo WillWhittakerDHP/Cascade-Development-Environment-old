@@ -1,6 +1,5 @@
 import Cascade.Support
 import Cascade.Substitution
-import CascadeMemory.Withdrawal.Exclusion
 import CascadeMemory.Withdrawal.Reopening
 
 /-!

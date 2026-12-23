@@ -1,5 +1,5 @@
+import CascadeMemory.ChoiceSystem.Viability.Counterexamples
 import CascadeMemory.ChoiceSystem.Viability.Invariance
-import CascadeMemory.Excursion.Hiding.Counterexamples
 
 /-!
 # The order of the four kernels
@@ -35,7 +35,7 @@ theorem kernel_order :
     have : s' = true := (inv_domain _).1 hi
     simp_all [oneState]
   refine ⟨fun {S X} T hT => ⟨ainv_live_sub_rviab (ainv_domain T) fun s hs => hT s ((ainv_domain T).1 hs),
-      Excursion.Hiding.Counterexamples.rviab_sub_viab T, fun s hs => ?_, fun h s hs => ?_⟩,
+      rviab_sub_viab T, fun s hs => ?_, fun h s hs => ?_⟩,
     ⟨fun s hs _ => ⟨true, hs⟩, U_inv, U_not_rviab⟩,
     ⟨fun _ _ x => ⟨x, by cases x <;> simp [oneState]⟩, ?_, not_inv _ (by simp)⟩,
     ⟨fun _ _ => ⟨true, true, by simp [oneState]⟩, ⟨{true}, ⟨subset_rfl, ?_⟩, rfl⟩, not_inv _ (by simp)⟩⟩

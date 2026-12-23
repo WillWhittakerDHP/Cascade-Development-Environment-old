@@ -34,10 +34,6 @@ constraints `D`. -/
 def IsIdent {I : Sort v} (E D : V → V → Prop) (f : V → I) : Prop :=
   (∀ a b, E a b → f a = f b) ∧ (∀ a b, D a b → f a ≠ f b)
 
-theorem quotMk_eq_iff {E : V → V → Prop} {a b : V} :
-    (Quot.mk (EqvGen E) a = Quot.mk (EqvGen E) b) ↔ EqvGen E a b :=
-  ⟨fun h => (EqvGen.is_equivalence E).eqvGen_iff.mp (Quot.eqvGen_exact h), Quot.sound⟩
-
 theorem not_eqvGen_of_isIdent {I : Sort v} {E D : V → V → Prop} {f : V → I}
     (hf : IsIdent E D f) : ∀ a b, D a b → ¬ EqvGen E a b :=
   fun a b hD hE => hf.2 a b hD (eq_of_eqvGen hf.1 hE)
@@ -45,7 +41,7 @@ theorem not_eqvGen_of_isIdent {I : Sort v} {E D : V → V → Prop} {f : V → I
 theorem isIdent_quotMk_iff (E D : V → V → Prop) :
     IsIdent E D (Quot.mk (EqvGen E)) ↔ ∀ a b, D a b → ¬ EqvGen E a b := by
   refine ⟨not_eqvGen_of_isIdent, fun h => ⟨fun a b hab => Quot.sound (EqvGen.rel a b hab),
-    fun a b hab heq => h a b hab (quotMk_eq_iff.mp heq)⟩⟩
+    fun a b hab heq => h a b hab (Quotient.exact (s := EqvGen.setoid E) heq)⟩⟩
 
 theorem exists_ident_iff (E D : V → V → Prop) :
     (∃ (I : Type u) (f : V → I), IsIdent E D f) ↔ ∀ a b, D a b → ¬ EqvGen E a b :=
@@ -55,7 +51,7 @@ theorem exists_ident_iff (E D : V → V → Prop) :
 theorem forall_ident_eq_iff {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬ EqvGen E a b)
     (a b : V) :
     (∀ (I : Type u) (f : V → I), IsIdent E D f → f a = f b) ↔ EqvGen E a b :=
-  ⟨fun h => quotMk_eq_iff.mp (h _ _ ((isIdent_quotMk_iff E D).2 hc)),
+  ⟨fun h => Quotient.exact (s := EqvGen.setoid E) (h _ _ ((isIdent_quotMk_iff E D).2 hc)),
     fun h _ _ hf => eq_of_eqvGen hf.1 h⟩
 
 theorem respects_iff_factors {I : Sort v} (E : V → V → Prop) (f : V → I) :
@@ -97,9 +93,9 @@ theorem loopFree_iff (E D : V → V → Prop) :
     (∀ p, ¬ QConflict E D p p) ↔ ∀ a b, D a b → ¬ EqvGen E a b := by
   constructor
   · intro h a b hab hE
-    exact h _ ⟨a, b, hab, rfl, (quotMk_eq_iff.mpr hE).symm⟩
+    exact h _ ⟨a, b, hab, rfl, (Quot.sound hE).symm⟩
   · rintro h _ ⟨a, b, hab, rfl, hb⟩
-    exact h a b hab (quotMk_eq_iff.mp hb.symm)
+    exact h a b hab (Quotient.exact (s := EqvGen.setoid E) hb.symm)
 
 /-- The quotient conflict graph (loops discarded, symmetrized). -/
 def conflictGraph (E D : V → V → Prop) : SimpleGraph (Quot (EqvGen E)) :=

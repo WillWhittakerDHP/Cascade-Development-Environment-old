@@ -236,4 +236,23 @@ theorem cross_clock_before_field [IsOrderedAddMonoid T] (ε r₁ r₂ : T) (hε 
       · exact ⟨-ε, by simp [offsets, abs_neg, abs_of_nonneg hε], by simpa [crossBefore] using h2⟩
       · exact ⟨ε, by simp [offsets, abs_of_nonneg hε], by simpa [crossBefore] using h1⟩
 
+/-! ## Re-gradings without the identity -/
+
+namespace Counterexamples
+
+/-- A clock known to run exactly one unit ahead. -/
+def ahead : Set (ℝ ≃ ℝ) := {shift 1}
+
+theorem date_settled_ahead : ∃ Q', SuffOn (cases (E := E3) ahead) (fun p => date p.1) reading Q' := by
+  refine ⟨fun c => c 0 - 1, fun p hp => ?_⟩
+  have h2 : p.2 = shift 1 := hp
+  simp [reading, date, h2, shift]
+
+theorem date_not_invariant_ahead : ¬ Invariant (E := E3) ahead date := by
+  intro h
+  have := h (fun _ => 0) (shift 1) rfl
+  simp [date, shift] at this
+
+end Counterexamples
+
 end Cascade.Histories.Time.Clocks

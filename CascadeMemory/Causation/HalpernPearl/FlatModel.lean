@@ -12,6 +12,8 @@ configuration.  `OriginalCause`, `UpdatedCause` and `ModifiedCause` are the sing
 * `modifiedCause_iff_pivotal`: `i` is a modified cause exactly when it is but-for at the actual configuration.
 * `Examples.IdleRoots.orig`, `not_upd`, `not_mod`: for `C = x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`,
   `x₀ = 1` is an original cause, but neither an updated nor a modified cause.
+* `Examples.IdleRoots.no_hp_contingency`: if changing `x₀` to `0` in `w` makes `C` fail, then `C` also fails at the
+  configuration with the value of `w` at `x₁` and the actual values elsewhere.
 -/
 
 set_option autoImplicit false
@@ -65,6 +67,11 @@ theorem not_upd : ¬ UpdatedCause (α := fun _ => Bool) (C · = true) act 0 := b
 
 theorem not_mod : ¬ ModifiedCause (α := fun _ => Bool) (C · = true) act 0 := by
   unfold ModifiedCause; decide
+
+theorem no_hp_contingency (w : Fin 3 → Bool) (hflip : Function.update w 0 false ∉ toSet C) :
+    (fun j => if j = 1 then w 1 else act j) ∉ toSet C := by
+  have h1 : w 1 = false := by simp_all [toSet, C]
+  simp [toSet, C, act, h1]
 
 end Examples.IdleRoots
 

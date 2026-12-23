@@ -1,4 +1,3 @@
-import CascadeMemory.Inquiry.Schema.ComputedFlags
 import CascadeMemory.Inquiry.Schema.Silence
 
 /-!

@@ -1,6 +1,5 @@
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 import CascadeMemory.Withdrawal.Exclusion
-import CascadeMemory.Inquiry.RestrictionFutures.Compression
 
 /-!
 # The hypotheses of the obstruction criterion, and the relation to withdrawal

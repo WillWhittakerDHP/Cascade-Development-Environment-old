@@ -9,8 +9,8 @@ that every arc between vertices not yet connected in its direction goes up by on
 lattice of equivalence relations on any type is upper modular
 (`Cascade.Language.ConsequenceSystems.setoid_isUpperModularLattice`), and there a cover merges exactly two blocks. The
 assignment need not be injective or order preserving.
-`Cascade.Reference.Identity.ElementaryChanges.embeds_elementary_iff` treats assignments that embed the order, and
-`exists_link_identifications` there sets of links.
+`Cascade.Language.ConsequenceSystems.ElementaryChanges.embeds_elementary_iff` treats assignments that embed the order,
+and `exists_link_identifications` there sets of links.
 -/
 
 set_option autoImplicit false

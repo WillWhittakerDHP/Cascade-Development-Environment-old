@@ -1,5 +1,4 @@
 import CascadeMemory.Inquiry.Revision.Justification
-import CascadeMemory.Observation.Filtering.PosteriorLaws
 
 /-!
 # Suppliers that rest on other suppliers

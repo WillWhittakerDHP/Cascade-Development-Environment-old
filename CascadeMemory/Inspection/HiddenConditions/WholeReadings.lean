@@ -1,4 +1,3 @@
-import CascadeMemory.Reference.Presentations.DependentCarrier
 import CascadeMemory.State.Present.WholeAndParts
 import Mathlib.Data.Set.Card
 

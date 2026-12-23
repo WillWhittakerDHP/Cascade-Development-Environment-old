@@ -8,9 +8,8 @@ import CascadeMemory.Histories.Edits.EditTargets
   (`mode d = true`; `false`: the entry keeps its content).  `tcorrect` replaces the content of exactly the reached
   entries by the contents `new`, which are arbitrary.
 
-**The reach of a transitive correction.**  An entry is reached iff some justification path from it down to `e` has only
-re-deriving entries before `e` (`reach_iff`), so the reach lies in the closure (`reach_sub_down`), is all of it when
-every entry re-derives (`reach_rederive_all`), and is `e` alone when every entry keeps (`reach_keep_all`).  Re-deriving
+**The reach of a transitive correction** lies in the closure (`reach_sub_down`), is all of it when every entry
+re-derives (`reach_rederive_all`), and is `e` alone when every entry keeps (`reach_keep_all`).  Re-deriving
 every dependent retracts the closure and admits fresh entries with the new contents (`rederive_all_eq_fresh`).  That can
 differ from withdrawing the closure from the environment and then admitting the fresh entries
 (`Examples.ThreeAlternatives.fresh_differs`), because an entry of the closure may keep standing through support outside
@@ -58,39 +57,27 @@ def Down (S : Setup M E) (e : E) : Set E := {d | Relation.ReflTransGen S.Dep d e
 theorem down_up_closed (S : Setup M E) (e : E) {x u : E} (hxu : S.Dep x u) (hu : u ∈ Down S e) :
     x ∈ Down S e := Relation.ReflTransGen.head hxu hu
 
-inductive Reach (S : Setup M E) (mode : E → Bool) (e : E) : E → Prop
-  | self : Reach S mode e e
-  | step {d u : E} : Reach S mode e u → S.Dep d u → mode d = true → Reach S mode e d
-
 /-- One edge of a re-deriving path: `x` rests directly on `y` and `x` re-derives. -/
 def RDep (S : Setup M E) (mode : E → Bool) (x y : E) : Prop := S.Dep x y ∧ mode x = true
 
-theorem reach_iff (S : Setup M E) (mode : E → Bool) (e d : E) :
-    Reach S mode e d ↔ Relation.ReflTransGen (RDep S mode) d e := by
-  constructor
-  · intro h
-    induction h with
-    | self => exact Relation.ReflTransGen.refl
-    | step _ hdep hm ih => exact Relation.ReflTransGen.head ⟨hdep, hm⟩ ih
-  · intro h
-    induction h using Relation.ReflTransGen.head_induction_on with
-    | refl => exact Reach.self
-    | head hdu _ ih => exact Reach.step ih hdu.1 hdu.2
+/-- The entry `d` is reached from the corrected entry `e`: some justification path leads from `d` down to `e`, and all
+entries on it before `e` re-derive. -/
+def Reach (S : Setup M E) (mode : E → Bool) (e d : E) : Prop := Relation.ReflTransGen (RDep S mode) d e
 
 theorem reach_sub_down (S : Setup M E) (mode : E → Bool) (e : E) :
     {d | Reach S mode e d} ⊆ Down S e := fun d h =>
-  Relation.ReflTransGen.mono (fun _ _ (h : RDep S mode _ _) => h.1) _ _ ((reach_iff S mode e d).1 h)
+  Relation.ReflTransGen.mono (fun _ _ (h : RDep S mode _ _) => h.1) _ _ h
 
 theorem reach_rederive_all (S : Setup M E) (e : E) : {d | Reach S (fun _ => true) e d} = Down S e := by
   ext d
-  simp only [Set.mem_ofPred_eq, reach_iff, Down]
+  simp only [Set.mem_ofPred_eq, Reach, Down]
   constructor
   · exact Relation.ReflTransGen.mono (fun _ _ (h : RDep S _ _ _) => h.1) _ _
   · exact Relation.ReflTransGen.mono (fun _ _ h => (⟨h, rfl⟩ : RDep S (fun _ => true) _ _)) _ _
 
 theorem reach_keep_all (S : Setup M E) (e : E) : {d | Reach S (fun _ => false) e d} = {e} := by
   ext d
-  simp only [Set.mem_ofPred_eq, reach_iff, Set.mem_singleton_iff]
+  simp only [Set.mem_ofPred_eq, Reach, Set.mem_singleton_iff]
   constructor
   · intro h
     rcases Relation.ReflTransGen.cases_head h with h | ⟨_, hc, _⟩
@@ -101,9 +88,9 @@ theorem reach_keep_all (S : Setup M E) (e : E) : {d | Reach S (fun _ => false) e
 theorem keep_not_reach (S : Setup M E) (mode : E → Bool) (e k : E) (hk : mode k = false) (hke : k ≠ e) :
     ¬ Reach S mode e k := by
   intro h
-  cases h with
-  | self => exact hke rfl
-  | step _ _ hm => rw [hk] at hm; exact Bool.noConfusion hm
+  rcases Relation.ReflTransGen.cases_head h with h | ⟨_, hc, _⟩
+  · exact hke h
+  · exact absurd hc.2 (by simp [hk])
 
 /-- Transitive correction: every reached entry takes its recomputed content. -/
 noncomputable def tcorrect (S : Setup M E) (mode : E → Bool) (e : E) (new : E → Option C)
@@ -240,7 +227,7 @@ theorem fam_eq (s : St Bool (Fin 1) ℕ) (hc : 0 < s.cnt 0) (c : ℕ) (hcont : s
 
 theorem content_changes_family_does_not :
     CorrectionReach.Changed s0 s1 = {0} ∧ CorrectionReach.CondChanged s0 s1 = ∅ ∧ fam S s1 = fam S s0 := by
-  have hreach : CorrectionReach.Reach S (fun _ => true) 0 (0 : Fin 1) := CorrectionReach.Reach.self
+  have hreach : CorrectionReach.Reach S (fun _ => true) 0 (0 : Fin 1) := .refl
   have c1 : s1.content 0 = some 9 := by simp [s1, CorrectionReach.tcorrect, hreach]
   refine ⟨?_, ?_, ?_⟩
   · ext d; fin_cases d; simp [CorrectionReach.Changed, c1, s0]
@@ -276,9 +263,9 @@ theorem keep_stops_reach :
     Relation.ReflTransGen.head dep21 (Relation.ReflTransGen.single dep10)
   refine ⟨hd, ?_, ?_⟩
   · intro h
-    cases h with
-    | step hu hdep _ =>
-      rw [dep_iff] at hdep
+    rcases Relation.ReflTransGen.cases_head h with h | ⟨u, ⟨hdep, -⟩, hu⟩
+    · exact absurd h (by decide)
+    · rw [dep_iff] at hdep
       rcases hdep with ⟨h, -⟩ | ⟨-, rfl⟩
       · exact absurd h (by decide)
       · exact CorrectionReach.keep_not_reach S _ 0 1 (by decide) (by decide) hu
@@ -471,7 +458,7 @@ theorem consistent_outside_reach (S : Setup M E) (kind : E → Bool) (rule : E �
     (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ' κ')
     (d : E) (hd : ¬ Reach S kind e d) : κ' d = κ d :=
   unchanged_of_not_reads (Subrelation.wf (fun h => h.2) hwf) (fun d _ => hloc d) hσ h h' fun hr =>
-    hd <| (reach_iff S kind e d).2 <| Relation.ReflTransGen.mono (fun _ _ h => ⟨h.2, h.1⟩) _ _ hr
+    hd <| Relation.ReflTransGen.mono (fun _ _ h => ⟨h.2, h.1⟩) _ _ hr
 
 theorem changed_sub_computed_reach (S : Setup M E) (kind : E → Bool)
     (rule : E → (E → Option C) → Option C) (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E)
@@ -498,11 +485,11 @@ theorem reach_eq_down_of_computed (S : Setup M E) (kind : E → Bool) (e : E)
   intro d hd
   have hd' : Relation.ReflTransGen S.Dep d e := hd
   induction hd' using Relation.ReflTransGen.head_induction_on with
-  | refl => exact Reach.self
+  | refl => exact .refl
   | @head d c hdc hce ih =>
     by_cases hde : d = e
-    · subst hde; exact Reach.self
-    · exact Reach.step (ih hce) hdc (hall d (Relation.ReflTransGen.head hdc hce) hde)
+    · subst hde; exact .refl
+    · exact .head ⟨hdc, hall d (Relation.ReflTransGen.head hdc hce) hde⟩ (ih hce)
 
 theorem tcorrect_congr (S : Setup M E) (k k' : E → Bool) (e : E) (new : E → Option C) (s : St M E C)
     (hk : ∀ d, Reach S k e d ↔ Reach S k' e d) : tcorrect S k e new s = tcorrect S k' e new s := by

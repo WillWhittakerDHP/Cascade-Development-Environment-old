@@ -1,5 +1,4 @@
 import CascadeMemory.Organization.Redescription.JointLimits
-import CascadeMemory.Organization.Redescription.JointRefutation
 import Mathlib.Data.Fintype.Pi
 
 /-!

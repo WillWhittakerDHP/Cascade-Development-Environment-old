@@ -1,4 +1,3 @@
-import CascadeMemory.Family.Expansion.ConsequentialRefinement
 import CascadeMemory.Support.Relevance.QuestionRelevance
 
 /-!

@@ -1,5 +1,4 @@
 import CascadeMemory.ChoiceSystem.Simulation.Examples.CountdownRanking
-import CascadeMemory.ChoiceSystem.Simulation.Transports
 import CascadeMemory.ChoiceSystem.Viability.FiniteHistories
 
 /-!

@@ -1,5 +1,4 @@
 import CascadeMemory.Choice.Transversal.BoundaryWitnesses
-import CascadeMemory.Settling.Obstructions.AccessWitnessExactness
 
 /-!
 # Hitting the minimal obstructions

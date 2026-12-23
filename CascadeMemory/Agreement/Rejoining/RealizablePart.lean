@@ -1,5 +1,4 @@
 import Mathlib.SetTheory.Cardinal.Order
-import CascadeMemory.Agreement.Rejoining.MarginalHull
 import CascadeMemory.Agreement.Rejoining.Reconstruction
 import Cascade.Agreement
 

@@ -18,9 +18,9 @@ of its steps is allowed by some reading of the switch, and no run of `LimitSwitc
 
 set_option autoImplicit false
 
-namespace Cascade.Abstraction
+namespace Cascade.Form.Graph.Certificates.QuotientWalks
 
-open Relation
+open Relation Cascade.Abstraction
 open Cascade.Form.Graph.Certificates.TranslatedObservation (NReach ReachLe)
 open Cascade.Form.Graph.DirectedReach (add)
 
@@ -81,4 +81,4 @@ theorem limitSwitch_forgotten : ReflTransGen (zoomRel LimitSwitch Prod.fst) 0 3 
         exact this s t hst ih
     omega
 
-end Cascade.Abstraction
+end Cascade.Form.Graph.Certificates.QuotientWalks

@@ -15,8 +15,7 @@ composites are counted by the matrix product:
 * `mult_spanComp`: the multiplicity matrix of the span composite is the matrix product;
 * `img_eq_supp`: the image relation is the support of the multiplicity;
 * `supp_mul`: the support of a product of ℕ-matrices is the relational composite of the supports
-  (support `ℕ → Prop`, `n ↦ 0 < n`, sends `+` to `∨`, `*` to `∧`, `0` to `False`, `1` to `True`;
-  `decide_pos_add`, `decide_pos_mul` give the same in `Bool`);
+  (support `ℕ → Prop`, `n ↦ 0 < n`, sends `+` to `∨`, `*` to `∧`, `0` to `False`, `1` to `True`);
 * `spanComp_isoOver`: isomorphism over the ends is preserved by span composition, without finiteness;
 * `card_matchings_eq_permanent`, `matching_univ_iff_permanent_pos`: perfect matchings are counted
   by the permanent of the 0/1 matrix, so `Organization.Lift.Matching` on full sets is positivity of
@@ -57,7 +56,7 @@ theorem img_iff_mult_pos (ends : O → A × B) (a : A) (b : B) :
 
 end Mult
 
-/-! ## Support: ℕ → Prop (and ℕ → Bool) is a semiring map -/
+/-! ## The support of a multiplicity -/
 
 /-- The support of an ℕ-matrix, as a relation. -/
 def supp {X Y : Type} (M : Matrix X Y ℕ) : X → Y → Prop := fun x y => 0 < M x y
@@ -65,17 +64,6 @@ def supp {X Y : Type} (M : Matrix X Y ℕ) : X → Y → Prop := fun x y => 0 < 
 theorem img_eq_supp {O A B : Type} [Fintype O] [DecidableEq A] [DecidableEq B]
     (ends : O → A × B) : img ends = supp (mult ends) := by
   funext a b; exact propext (img_iff_mult_pos ends a b)
-
-theorem pos_zero : (0 < (0 : ℕ)) ↔ False := by simp
-theorem pos_one : (0 < (1 : ℕ)) ↔ True := by simp
-theorem pos_add (m n : ℕ) : 0 < m + n ↔ 0 < m ∨ 0 < n := by omega
-theorem pos_mul (m n : ℕ) : 0 < m * n ↔ 0 < m ∧ 0 < n := by
-  simp [Nat.pos_iff_ne_zero]
-
-theorem decide_pos_add (m n : ℕ) : decide (0 < m + n) = (decide (0 < m) || decide (0 < n)) := by
-  rw [Bool.eq_iff_iff]; simp only [Bool.or_eq_true, decide_eq_true_eq]; exact pos_add m n
-theorem decide_pos_mul (m n : ℕ) : decide (0 < m * n) = (decide (0 < m) && decide (0 < n)) := by
-  rw [Bool.eq_iff_iff]; simp only [Bool.and_eq_true, decide_eq_true_eq]; exact pos_mul m n
 
 theorem supp_mul {X Y Z : Type} [Fintype Y] (M : Matrix X Y ℕ) (N : Matrix Y Z ℕ) :
     supp (M * N) = Organization.Lift.comp (supp M) (supp N) := by

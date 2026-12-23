@@ -10,8 +10,7 @@ to subintervals.
 
 If time has three instants, `Pairs C` glues at a shared instant exactly when `C` is transitive on the values with
 `C x x` (`pairs_glue_iff`); then it is an interval law (`IntervalLaw.pairs`).  So the requirement that any two values
-be within `1` of one another is no interval law
-(`Cascade.Balance.RecordedDifferences.oscillation_not_interval_law`).
+be within `1` of one another is no interval law (`oscillation_not_interval_law`).
 
 `DistinctPairs C` is an interval law if `C` is transitive (`IntervalLaw.distinctPairs`).  If time has three
 consecutive instants, it glues only then (`distinctPairs_glue_iff`); so the requirement that a later value be the

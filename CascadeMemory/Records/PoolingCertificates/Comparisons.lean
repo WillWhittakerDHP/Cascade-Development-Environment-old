@@ -1,5 +1,4 @@
 import CascadeMemory.Records.PoolingCertificates.Certificates
-import CascadeMemory.Records.PoolingCertificates.Limits
 
 /-!
 # Order 1 in the exactly-one background

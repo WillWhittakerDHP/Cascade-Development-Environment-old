@@ -1,5 +1,4 @@
 import CascadeMemory.Form.Splits.Hull.ProductHull
-import CascadeMemory.Form.Splits.Closure.Groupings
 import CascadeMemory.Form.Splits.RelativeSplits
 import CascadeMemory.DutyAssignment.Contribution.ButFor
 

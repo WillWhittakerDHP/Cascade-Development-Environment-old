@@ -71,7 +71,7 @@ theorem revision_cond_eq (S : Setup M E) (kind : E → Bool) (rule : E → (E �
     (ht : ¬ Reach S kind e t) : Edits.cond s t = Edits.cond s' t := by
   funext m
   simp only [Edits.cond, consistent_outside_reach S kind rule hwf hloc e hσ h h' t ht,
-    hlaw t fun h => ht (h ▸ .self)]
+    hlaw t fun h => ht (h ▸ .refl)]
 
 theorem revision_fam_eq_iff (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' : E → Option C}
@@ -142,15 +142,16 @@ theorem step_correct_eq_tcorrect {A : Type} (S : Setup M E) (pol : Edits.Policy 
   simp only [step, tcorrect, St.mk.injEq, true_and, and_true]
   funext d
   by_cases hde : d = e
-  · subst hde; simp [Reach.self]
+  · subst hde; simp [Reach, Relation.ReflTransGen.refl]
   by_cases hd : S.Dep d e
   · cases hmd : mode d
     · simp [hde, hd, keep_not_reach S mode e d hmd hde, funext (hk d hd hmd)]
-    · simp [hde, hd, Reach.step .self hd hmd]
+    · simp [hde, hd, show Reach S mode e d from .single ⟨hd, hmd⟩]
   · have : ¬ Reach S mode e d := by
-      rintro (_ | ⟨_, _, h⟩)
-      · exact hde rfl
-      · exact hd (hm d h)
+      intro h
+      rcases Relation.ReflTransGen.cases_head h with h | ⟨_, h, -⟩
+      · exact hde h
+      · exact hd (hm d h.2)
     simp [hde, hd, this]
 
 theorem step_correct_eq_tcorrect_all {A : Type} (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
@@ -162,8 +163,8 @@ theorem step_correct_eq_tcorrect_all {A : Type} (S : Setup M E) (pol : Edits.Pol
   refine tcorrect_congr S _ _ e _ s fun d => ⟨fun hr => ?_, fun hr => ?_⟩
   · exact (reach_rederive_all S e).symm.subset (reach_sub_down S _ e hr)
   · rcases h d ((reach_rederive_all S e).subset hr) with rfl | h'
-    · exact .self
-    · exact .step .self h' (by simpa using h')
+    · exact .refl
+    · exact .single ⟨h', by simpa using h'⟩
 
 theorem step_correct_consistent {A : Type} (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
     (c : C) (kind : E → Bool) (r : E → C → C) (he : kind e = false) (hm : ∀ d, kind d = true → S.Dep d e)

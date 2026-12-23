@@ -1,5 +1,4 @@
 import CascadeMemory.Agreement.Rejoining.RealizationCriteria
-import CascadeMemory.Form.Glue.Windows.CyclicConsistency
 import CascadeMemory.Language.Identifications.CoherentAssignment
 
 /-!

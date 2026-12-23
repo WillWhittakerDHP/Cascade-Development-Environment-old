@@ -1,4 +1,3 @@
-import CascadeMemory.Observation.Filtering.Counterexamples
 import CascadeMemory.Observation.Filtering.SetMembership
 import CascadeMemory.Observation.Retention.InformationStates
 import CascadeMemory.Withdrawal.Ledgers.EntryLedgers

@@ -15,7 +15,7 @@ namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open Dynamics.Bisimulation (LTS)
 open Dynamics.Runs (Run)
-open DeterministicComposition (DLTS DLTS.exec)
+open DeterministicComposition (DLTS DLTS.exec P)
 
 variable {L σ τ : Type}
 
@@ -33,9 +33,8 @@ theorem run_sync_graph_iff (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {s
     (hw : ∀ l ∈ w, A l = true ∨ B l = true) :
     Run (sync (graph S) (graph T) (P A) (P B)) (s, t) w (s', t') ↔
       (DeterministicComposition.sync A B S T).exec (s, t) w = some (s', t') := by
-  rw [run_sync_iff, run_graph_iff, run_graph_iff, DeterministicComposition.sync_exec A B S T w hw, ← proj_eq,
-    ← proj_eq]
-  cases S.exec s (DeterministicComposition.proj A w) <;>
-    cases T.exec t (DeterministicComposition.proj B w) <;> simp
+  rw [run_sync_iff, run_graph_iff, run_graph_iff, DeterministicComposition.sync_exec A B S T w hw]
+  cases S.exec s (proj (P A) w) <;>
+    cases T.exec t (proj (P B) w) <;> simp
 
 end Cascade.Histories.JointReturns.DeterministicRuns

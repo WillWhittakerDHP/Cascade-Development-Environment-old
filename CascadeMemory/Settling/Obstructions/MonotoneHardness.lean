@@ -1,6 +1,4 @@
 import CascadeMemory.Choice.Transversal.SupplyEnumeration
-import CascadeMemory.Choice.Transversal.SufficientChoiceSize
-import CascadeMemory.Settling.Strategies.SettlingDepth
 
 /-!
 # Set cover and settling with monotone rivals

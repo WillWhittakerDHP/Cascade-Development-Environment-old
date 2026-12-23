@@ -1,4 +1,4 @@
-import CascadeMemory.Reference.Identity.ElementaryChanges
+import CascadeMemory.Language.ConsequenceSystems.ElementaryChanges
 
 /-!
 # Lattice maps from the identifications of a carrier
@@ -19,7 +19,7 @@ set_option autoImplicit false
 
 namespace Cascade.Language.Identifications.DistributiveEncoding
 
-open Reference.Identity.ElementaryChanges (pairSetoid_le_iff)
+open ConsequenceSystems.ElementaryChanges (pairSetoid_le_iff)
 
 variable {α β L D : Type*} [Lattice L] [DistribLattice D]
 

@@ -1,5 +1,4 @@
 import CascadeMemory.Settling.Obstructions.AccessWitnessBound
-import CascadeMemory.Settling.Obstructions.AdversarySystems
 import CascadeMemory.Settling.Obstructions.Characterization
 
 /-!

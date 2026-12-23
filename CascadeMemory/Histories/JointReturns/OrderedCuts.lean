@@ -38,12 +38,10 @@ open Cascade.Histories.JointReturns (exists_merge_iff proj proj_append proj_cons
 
 namespace Cascade.Histories.JointReturns.OrderedCuts
 
-variable {L : Type}
-
 /-! ## Shared projections, realization, cuts -/
 
 section
-variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
+variable {L : Type*} (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
 theorem proj_proj_eq_shared (w : List L) : proj B (proj A w) = proj (fun a => A a ∧ B a) w := by
   induction w with
@@ -96,10 +94,64 @@ theorem exists_realizes {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
   · rw [proj_proj_of_imp A _ (fun _ _ h => Or.inl h), h1]
   · rw [proj_proj_of_imp B _ (fun _ _ h => Or.inr h), h2]
 
+theorem consistent_of_passes {w u v : List L} {c : ℕ × ℕ} (hcut : IsCut u v c)
+    (hp : PassesThrough A B w u v c) : ConsistentCut A B u v c := by
+  obtain ⟨k, -, h1, h2⟩ := hp
+  refine ⟨hcut, ?_⟩
+  rw [← h1, ← h2, shared_proj_left, shared_proj_right]
+
+theorem comparable_of_passes {w u v : List L} {c d : ℕ × ℕ}
+    (hc : IsCut u v c) (hd : IsCut u v d)
+    (pc : PassesThrough A B w u v c) (pd : PassesThrough A B w u v d) : c ≤ d ∨ d ≤ c := by
+  obtain ⟨k, -, hk1, hk2⟩ := pc
+  obtain ⟨l, -, hl1, hl2⟩ := pd
+  have key : ∀ (k l : ℕ) (c d : ℕ × ℕ), IsCut u v c → k ≤ l →
+      proj A (w.take k) = u.take c.1 → proj B (w.take k) = v.take c.2 →
+      proj A (w.take l) = u.take d.1 → proj B (w.take l) = v.take d.2 → c ≤ d := by
+    intro k l c d hc hkl h1 h2 h3 h4
+    have p1 := (proj_take_prefix A w hkl).length_le
+    have p2 := (proj_take_prefix B w hkl).length_le
+    rw [h1, h3, List.length_take_of_le hc.1] at p1
+    rw [h2, h4, List.length_take_of_le hc.2] at p2
+    simp only [List.length_take] at p1 p2
+    exact Prod.le_def.2 ⟨le_trans p1 (min_le_left _ _), le_trans p2 (min_le_left _ _)⟩
+  rcases le_total k l with h | h
+  · exact Or.inl (key k l c d hc h hk1 hk2 hl1 hl2)
+  · exact Or.inr (key l k d c hd h hl1 hl2 hk1 hk2)
+
+/-- The pair of local states after the prefix `w.take k`, read through the local state sequences
+`sA` (state of `A` after `u.take i`) and `sB` (state of `B` after `v.take j`). -/
+def jointState {X Y : Type*} (sA : ℕ → X) (sB : ℕ → Y) (w : List L) (k : ℕ) : X × Y :=
+  (sA (proj A (w.take k)).length, sB (proj B (w.take k)).length)
+
+theorem cut_ne_of_lt {w : List L} (hw : ∀ a ∈ w, A a ∨ B a) {k₁ k₂ : ℕ} (hlt : k₁ < k₂)
+    (hk : k₂ ≤ w.length) :
+    ((proj A (w.take k₁)).length, (proj B (w.take k₁)).length) ≠
+      ((proj A (w.take k₂)).length, (proj B (w.take k₂)).length) := by
+  intro heq
+  obtain ⟨h1, h2⟩ := Prod.mk.inj heq
+  have ht : w.take k₂ = w.take k₁ ++ (w.drop k₁).take (k₂ - k₁) := by
+    rw [← List.take_add]; congr 1; omega
+  have hy : (w.drop k₁).take (k₂ - k₁) ≠ [] := by
+    intro hy0
+    have := congrArg List.length hy0
+    simp only [List.length_take, List.length_drop, List.length_nil] at this
+    omega
+  rw [ht, proj_append, List.length_append] at h1 h2
+  have hA : proj A ((w.drop k₁).take (k₂ - k₁)) = [] := List.length_eq_zero_iff.1 (by omega)
+  have hB : proj B ((w.drop k₁).take (k₂ - k₁)) = [] := List.length_eq_zero_iff.1 (by omega)
+  obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ hy
+  have haw : a ∈ w := List.mem_of_mem_drop (List.mem_of_mem_take ha)
+  rcases hw a haw with h | h
+  · have : a ∈ proj A ((w.drop k₁).take (k₂ - k₁)) := (mem_proj A).2 ⟨ha, h⟩
+    rw [hA] at this; simp at this
+  · have : a ∈ proj B ((w.drop k₁).take (k₂ - k₁)) := (mem_proj B).2 ⟨ha, h⟩
+    rw [hB] at this; simp at this
+
 end
 
 section
-variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
+variable {L : Type} (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
 /-! ### Two parts as the case `ι = Bool` of many -/
 
@@ -197,33 +249,6 @@ theorem realize_two_cuts {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ 
     (by simp [h₁, h₂]) (by simp [h₁₂])
   exact ⟨w, hw, hp c₁ (by simp), hp c₂ (by simp)⟩
 
-/-! ### Converse: what a single realizing word forces -/
-
-theorem consistent_of_passes {w u v : List L} {c : ℕ × ℕ} (hcut : IsCut u v c)
-    (hp : PassesThrough A B w u v c) : ConsistentCut A B u v c := by
-  obtain ⟨k, -, h1, h2⟩ := hp
-  refine ⟨hcut, ?_⟩
-  rw [← h1, ← h2, shared_proj_left, shared_proj_right]
-
-theorem comparable_of_passes {w u v : List L} {c d : ℕ × ℕ}
-    (hc : IsCut u v c) (hd : IsCut u v d)
-    (pc : PassesThrough A B w u v c) (pd : PassesThrough A B w u v d) : c ≤ d ∨ d ≤ c := by
-  obtain ⟨k, -, hk1, hk2⟩ := pc
-  obtain ⟨l, -, hl1, hl2⟩ := pd
-  have key : ∀ (k l : ℕ) (c d : ℕ × ℕ), IsCut u v c → k ≤ l →
-      proj A (w.take k) = u.take c.1 → proj B (w.take k) = v.take c.2 →
-      proj A (w.take l) = u.take d.1 → proj B (w.take l) = v.take d.2 → c ≤ d := by
-    intro k l c d hc hkl h1 h2 h3 h4
-    have p1 := (proj_take_prefix A w hkl).length_le
-    have p2 := (proj_take_prefix B w hkl).length_le
-    rw [h1, h3, List.length_take_of_le hc.1] at p1
-    rw [h2, h4, List.length_take_of_le hc.2] at p2
-    simp only [List.length_take] at p1 p2
-    exact Prod.le_def.2 ⟨le_trans p1 (min_le_left _ _), le_trans p2 (min_le_left _ _)⟩
-  rcases le_total k l with h | h
-  · exact Or.inl (key k l c d hc h hk1 hk2 hl1 hl2)
-  · exact Or.inr (key l k d c hd h hl1 hl2 hk1 hk2)
-
 theorem exists_realizing_through_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
     (hcut : ∀ c ∈ cs, IsCut u v c) :
@@ -245,35 +270,6 @@ theorem realize_cut_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
   exact ⟨fun h => h.1, fun h => ⟨h, Or.inl le_rfl⟩⟩
 
 /-! ### Possible joint return -/
-
-/-- The pair of local states after the prefix `w.take k`, read through the local state sequences
-`sA` (state of `A` after `u.take i`) and `sB` (state of `B` after `v.take j`). -/
-def jointState {X Y : Type} (sA : ℕ → X) (sB : ℕ → Y) (w : List L) (k : ℕ) : X × Y :=
-  (sA (proj A (w.take k)).length, sB (proj B (w.take k)).length)
-
-theorem cut_ne_of_lt {w : List L} (hw : ∀ a ∈ w, A a ∨ B a) {k₁ k₂ : ℕ} (hlt : k₁ < k₂)
-    (hk : k₂ ≤ w.length) :
-    ((proj A (w.take k₁)).length, (proj B (w.take k₁)).length) ≠
-      ((proj A (w.take k₂)).length, (proj B (w.take k₂)).length) := by
-  intro heq
-  obtain ⟨h1, h2⟩ := Prod.mk.inj heq
-  have ht : w.take k₂ = w.take k₁ ++ (w.drop k₁).take (k₂ - k₁) := by
-    rw [← List.take_add]; congr 1; omega
-  have hy : (w.drop k₁).take (k₂ - k₁) ≠ [] := by
-    intro hy0
-    have := congrArg List.length hy0
-    simp only [List.length_take, List.length_drop, List.length_nil] at this
-    omega
-  rw [ht, proj_append, List.length_append] at h1 h2
-  have hA : proj A ((w.drop k₁).take (k₂ - k₁)) = [] := List.length_eq_zero_iff.1 (by omega)
-  have hB : proj B ((w.drop k₁).take (k₂ - k₁)) = [] := List.length_eq_zero_iff.1 (by omega)
-  obtain ⟨a, ha⟩ := List.exists_mem_of_ne_nil _ hy
-  have haw : a ∈ w := List.mem_of_mem_drop (List.mem_of_mem_take ha)
-  rcases hw a haw with h | h
-  · have : a ∈ proj A ((w.drop k₁).take (k₂ - k₁)) := (mem_proj A).2 ⟨ha, h⟩
-    rw [hA] at this; simp at this
-  · have : a ∈ proj B ((w.drop k₁).take (k₂ - k₁)) := (mem_proj B).2 ⟨ha, h⟩
-    rw [hB] at this; simp at this
 
 theorem joint_return_iff {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :

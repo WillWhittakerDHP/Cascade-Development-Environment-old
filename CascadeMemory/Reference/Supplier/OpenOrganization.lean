@@ -16,7 +16,7 @@ open Cascade.Reference.Supplier (noAtoms)
 
 open Cascade Cascade.Reference
 
-namespace Cascade.State.Operations.Counterexamples
+namespace Cascade.Reference.Supplier.OpenOrganization
 
 def A1 : Atoms := ⟨fun _ _ => False, fun _ _ => False, fun _ _ _ => False, fun b Y ℓ => b = 0 ∧ Y = 7 ∧ ℓ = 1⟩
 -- constraint: d0 reaches whole 7 within 1 step  iff  attribute 3 of d0 is true
@@ -47,4 +47,4 @@ theorem coupled : ¬ AdmissibleA A1 I (W false) := by
   simp only [fsemA] at this
   simp [W, A1, Tm.eval] at this
 
-end Cascade.State.Operations.Counterexamples
+end Cascade.Reference.Supplier.OpenOrganization

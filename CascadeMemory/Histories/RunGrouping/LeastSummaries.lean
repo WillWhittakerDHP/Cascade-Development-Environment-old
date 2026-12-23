@@ -1,5 +1,4 @@
 import CascadeMemory.Histories.RunGrouping.Runs
-import CascadeMemory.Withdrawal.Records.ExactRecords
 
 /-!
 # The least that must be kept of the admitted gap sets and histories

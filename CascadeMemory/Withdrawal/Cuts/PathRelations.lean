@@ -1,5 +1,4 @@
 import CascadeMemory.TreeFamily.PairFields
-import CascadeMemory.Withdrawal.Windows.DerivedWindows
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Logic.Embedding.Basic
 import Mathlib.SetTheory.Cardinal.SchroederBernstein

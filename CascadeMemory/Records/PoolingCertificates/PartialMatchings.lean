@@ -14,9 +14,8 @@ records of order `k` do not (`sharp`). A plan exists for a nonempty family iff a
 determined by the records of order `k` (`existence_gap`).
 -/
 
-namespace Cascade.Inquiry.DecisionTrees.PartialMatchings
+namespace Cascade.Records.PoolingCertificates.PartialMatchings
 
-open Records.PoolingCertificates
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {I : Type}
@@ -137,4 +136,4 @@ theorem existence_gap {k : ℕ} (s : Finset I) (hs : k < s.card) :
     obtain ⟨i, hi⟩ := h (fun _ => false) trivial
     exact Bool.false_ne_true hi
 
-end Cascade.Inquiry.DecisionTrees.PartialMatchings
+end Cascade.Records.PoolingCertificates.PartialMatchings

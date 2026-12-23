@@ -2,7 +2,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Algebra.Order.Group.Nat
 import CascadeMemory.Form.Pres.CommonCut
 import CascadeMemory.Form.Pres.HolderLeaves
-import CascadeMemory.Form.Pres.PointRoutes
 import CascadeMemory.Form.Pres.SymmetricConnections
 
 /-!

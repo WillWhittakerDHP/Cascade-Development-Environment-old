@@ -9,7 +9,7 @@ import CascadeMemory.Settling.Obstructions.Limits
 `O i` discrete; profile `x ↦ (t i x)_{i ∈ J}`. If the profile image of `Γ` is compact and every `x ∈ Γ`
 has a finite `F ⊆ J` whose `F`-cell of `x` in `Γ` lies in the downward-closed demand `I` (*local
 certificates*, `LocallyCertified`), then some finite `K ⊆ J` is sufficient on `Γ`.
-With finite outcome types, compact image ⇔ closed image (`isCompact_iff_isClosed`).
+With a finite outcome type a closed profile image is enough (`exists_finite_sufficient_of_isClosed`).
 
 **(B)** A finite sufficient `K ⊆ J` is itself a local certificate everywhere
 (`locallyCertified_of_sufficient`), so under compact image the two coincide
@@ -82,10 +82,6 @@ theorem exists_finset_of_isCompact {I : Set (Set X)} (hI : IsLowerSet I)
     have h2 : t i x = t i z := hz ⟨i, hFJ z z.2 hi⟩ hi
     exact h1.trans h2
 
-theorem isCompact_iff_isClosed [∀ i, Finite (O i)] {J : Set ι} (S : Set (∀ i : J, O i)) :
-    IsCompact S ↔ IsClosed S :=
-  ⟨IsCompact.isClosed, IsClosed.isCompact⟩
-
 end Dependent
 
 /-! ## (A, B) The `Sufficient` form: one outcome type -/
@@ -122,8 +118,7 @@ theorem exists_finite_sufficient_iff_locallyCertified (hI : IsLowerSet I)
 theorem exists_finite_sufficient_of_isClosed [Finite O] (hI : IsLowerSet I)
     (hc : IsClosed ((fun x (i : J) => t i x) '' Γ)) (h : LocallyCertified I t J Γ) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ :=
-  (exists_finite_sufficient_iff_locallyCertified hI
-    ((isCompact_iff_isClosed (O := fun _ => O) _).2 hc)).2 h
+  (exists_finite_sufficient_iff_locallyCertified hI hc.isCompact).2 h
 
 end Sufficient
 

@@ -1,5 +1,4 @@
 import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
-import Mathlib.LinearAlgebra.Isomorphisms
 
 /-!
 # Which grounds about the past a linear reading of the present settles
@@ -8,8 +7,8 @@ Let the present be `A w` for the past `w`, with the past in a submodule `P`, and
 The reading determines the effect of every level set of an affine map `g + b` of the past iff `ker (C ∘ A) ⊓ P ≤ ker g`
 (`linear_reading_sufficient_iff`); the fully read present is `C = id`, and `present_sufficient_linear_on_iff` is that
 case for the law `w' = A w` on one module.  The inclusion says that `g` on `P` is a linear function of the reading on
-the attained values (`ker_inf_le_ker_iff_exists`).  Over a field that function extends to the whole space
-(`Observation.Recovery.exists_linear_recovery_on_iff`); over a ring it need not (`no_linear_extension`).
+the attained values (`Observation.Recovery.ker_inf_le_ker_iff_exists`).  Over a field that function extends to the whole
+space (`Observation.Recovery.exists_linear_recovery_on_iff`); over a ring it need not (`no_linear_extension`).
 -/
 
 set_option autoImplicit false
@@ -68,21 +67,6 @@ theorem present_sufficient_linear_iff (A : M →ₗ[R] M) (g : M →ₗ[R] N) :
   exact e
 
 end Endomorphism
-
-theorem ker_inf_le_ker_iff_exists (A : M →ₗ[S] M') (g : M →ₗ[S] N) (P : Submodule S M) :
-    LinearMap.ker A ⊓ P ≤ LinearMap.ker g ↔
-      ∃ h : P.map A →ₗ[S] N, ∀ p : P, h ⟨A p, Submodule.mem_map_of_mem p.2⟩ = g p := by
-  constructor
-  · intro h
-    have hk : LinearMap.ker (A.submoduleMap P) ≤ LinearMap.ker (g.domRestrict P) := fun p hp =>
-      h ⟨congrArg Subtype.val hp, p.2⟩
-    let e := (A.submoduleMap P).quotKerEquivOfSurjective (A.submoduleMap_surjective P)
-    refine ⟨(Submodule.liftQ _ _ hk) ∘ₗ e.symm.toLinearMap, fun p => ?_⟩
-    have : e.symm ⟨A p, Submodule.mem_map_of_mem p.2⟩ = Submodule.Quotient.mk p := e.symm_apply_eq.2 rfl
-    simp [this]
-  · rintro ⟨h, hh⟩ x ⟨hx, hP⟩
-    have e : (⟨A x, Submodule.mem_map_of_mem hP⟩ : P.map A) = 0 := Subtype.ext hx
-    exact (hh ⟨x, hP⟩).symm.trans (by rw [e, map_zero])
 
 theorem no_linear_extension :
     let A : ℤ →ₗ[ℤ] ℤ := 2 • LinearMap.id

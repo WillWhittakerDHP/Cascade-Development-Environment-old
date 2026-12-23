@@ -1,5 +1,4 @@
 import CascadeMemory.Withdrawal.LayeredPaths.SharpBound
-import CascadeMemory.Withdrawal.LayeredPaths.BranchWitnesses
 
 /-!
 # Transitions with several blocker sets

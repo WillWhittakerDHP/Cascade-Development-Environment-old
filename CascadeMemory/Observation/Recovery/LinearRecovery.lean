@@ -15,8 +15,9 @@ then some linear map recovers `F` from `O`.
 
 **1. Linear model restrictions.**  On a linear subspace `P` recovery is exact iff `P ⊓ ker O ≤ ker F`, and a linear
 recovery then exists on `P` (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`); the case of the whole space is
-`LinearCriterion.exists_linear_recovery_iff`.  Either a linear recovery map or an unobserved direction that moves the
-target exists, never both (`recovery_dichotomy`).
+`LinearCriterion.exists_linear_recovery_iff`.  Over a ring, `ker O ⊓ P ≤ ker F` iff `F` on `P` is a linear function of
+`O` on the image of `P` (`ker_inf_le_ker_iff_exists`).  Either a linear recovery map or an unobserved direction that
+moves the target exists, never both (`recovery_dichotomy`).
 
 **2. Finite horizon.**  In dimension `n` the unobservable subspaces are constant from length `n` on
 (`unobSub_eq_of_ge`), so some finite history resolves a linear target iff the history of length `n` does
@@ -65,37 +66,31 @@ theorem resolves_submodule_iff {K V W Z : Type} [Field K] [AddCommGroup V] [Modu
     rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at this
     exact this
 
+theorem ker_inf_le_ker_iff_exists {S M M' N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup M']
+    [Module S M'] [AddCommGroup N] [Module S N] (A : M →ₗ[S] M') (g : M →ₗ[S] N) (P : Submodule S M) :
+    LinearMap.ker A ⊓ P ≤ LinearMap.ker g ↔
+      ∃ h : P.map A →ₗ[S] N, ∀ p : P, h ⟨A p, Submodule.mem_map_of_mem p.2⟩ = g p := by
+  constructor
+  · intro h
+    have hk : LinearMap.ker (A.submoduleMap P) ≤ LinearMap.ker (g.domRestrict P) := fun p hp =>
+      h ⟨congrArg Subtype.val hp, p.2⟩
+    let e := (A.submoduleMap P).quotKerEquivOfSurjective (A.submoduleMap_surjective P)
+    refine ⟨(Submodule.liftQ _ _ hk) ∘ₗ e.symm.toLinearMap, fun p => ?_⟩
+    have : e.symm ⟨A p, Submodule.mem_map_of_mem p.2⟩ = Submodule.Quotient.mk p := e.symm_apply_eq.2 rfl
+    simp [this]
+  · rintro ⟨h, hh⟩ x ⟨hx, hP⟩
+    have e : (⟨A x, Submodule.mem_map_of_mem hP⟩ : P.map A) = 0 := Subtype.ext hx
+    exact (hh ⟨x, hP⟩).symm.trans (by rw [e, map_zero])
+
 variable {K V W Z : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   [AddCommGroup Z] [Module K Z]
 
 theorem exists_linear_recovery_on_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ R : W →ₗ[K] Z, ∀ x ∈ P, R (O x) = F x) ↔ P ⊓ LinearMap.ker O ≤ LinearMap.ker F := by
-  constructor
-  · rintro ⟨R, hR⟩ x hx
-    obtain ⟨hxP, hxO⟩ := Submodule.mem_inf.1 hx
-    rw [LinearMap.mem_ker] at hxO ⊢
-    rw [← hR x hxP, hxO, map_zero]
-  · intro h
-    -- Work on the subspace itself.
-    let O' := O.comp P.subtype
-    let F' := F.comp P.subtype
-    have hker : LinearMap.ker O' ≤ LinearMap.ker F' := by
-      intro x hx
-      have : (x : V) ∈ P ⊓ LinearMap.ker O := Submodule.mem_inf.2 ⟨x.2, hx⟩
-      exact h this
-    let f : LinearMap.range O' →ₗ[K] Z :=
-      ((LinearMap.ker O').liftQ F' hker).comp O'.quotKerEquivRange.symm.toLinearMap
-    obtain ⟨g, hg⟩ := LinearMap.exists_extend f
-    refine ⟨g, fun x hx => ?_⟩
-    have hx' : O'.quotKerEquivRange.symm ⟨O' ⟨x, hx⟩, LinearMap.mem_range_self O' _⟩ =
-        (LinearMap.ker O').mkQ ⟨x, hx⟩ := LinearMap.quotKerEquivRange_symm_apply_image O' _ _
-    have := LinearMap.congr_fun hg ⟨O' ⟨x, hx⟩, LinearMap.mem_range_self O' _⟩
-    simp only [LinearMap.comp_apply, Submodule.subtype_apply] at this
-    have e : O x = O' ⟨x, hx⟩ := rfl
-    rw [e, this]
-    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_coe, hx', Submodule.mkQ_apply,
-      Submodule.liftQ_apply]
-    rfl
+  rw [inf_comm, ker_inf_le_ker_iff_exists]
+  refine ⟨fun ⟨R, h⟩ => ⟨R.domRestrict _, fun p => h p p.2⟩, fun ⟨h, hh⟩ => ?_⟩
+  obtain ⟨R, hR⟩ := h.exists_extend
+  exact ⟨R, fun x hx => (LinearMap.congr_fun hR ⟨O x, Submodule.mem_map_of_mem hx⟩).trans (hh ⟨x, hx⟩)⟩
 
 theorem LinearCriterion.exists_linear_recovery_iff (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ R : W →ₗ[K] Z, R.comp O = F) ↔ LinearMap.ker O ≤ LinearMap.ker F := by

@@ -1,5 +1,4 @@
 import CascadeMemory.Agreement.Rejoining.RealizationCriteria
-import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 
 /-!
 # How many windows expose a reading in a restricted carrier

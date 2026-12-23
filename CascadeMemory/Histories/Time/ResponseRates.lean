@@ -36,7 +36,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Time
 
 open Set
-open Balance.RecordedDifferences (slopeLaw slopeLaw_const_iff)
 
 universe u v w
 

@@ -1,6 +1,5 @@
 import CascadeMemory.Reorganization.Refinement.AtomCorrespondence
 import CascadeMemory.Reorganization.Refinement.BlobQuantifiers
-import CascadeMemory.Reorganization.Refinement.Witnesses
 
 /-!
 # What refinements allow at old atomic places

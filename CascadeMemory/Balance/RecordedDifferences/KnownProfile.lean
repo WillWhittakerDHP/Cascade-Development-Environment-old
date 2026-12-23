@@ -16,8 +16,6 @@ open Finset
 
 namespace Cascade.Balance.RecordedDifferences
 
-open WindowFeasibility (Shares)
-
 theorem isLeast_contributors_of_profile {ι F : Type*} [Field F] [LinearOrder F] [IsStrictOrderedRing F]
     [FloorRing F] {k : ℕ} {I : Finset ι} {c h : ι → F} (hc : ∀ i ∈ I, 0 < c i)
     (hh : ∀ i ∈ I, 0 ≤ h i ∧ h i ≤ k * c i) :

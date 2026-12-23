@@ -25,30 +25,6 @@ family lies below some member of the subfamily along `pol` (`possibleAnsOver_iff
 
 set_option autoImplicit false
 
-namespace Cascade.Language
-
-theorem Formula.mem_occ_of_mem_reads {σ : Signature} {E : Type} {B : Interp σ E} {t : σ.rel × List E} :
-    ∀ {b : Bool} {φ : Formula σ} {ρ : Assign E}, t ∈ φ.reads B b ρ → t.1 ∈ φ.occ b
-  | _, .not φ, _, h => mem_occ_of_mem_reads (φ := φ) h
-  | _, .and _ _, _, h | _, .or _ _, _, h =>
-    List.mem_append.2 (h.imp mem_occ_of_mem_reads mem_occ_of_mem_reads)
-  | _, .rel _ _, _, ⟨hb, hr, _⟩ => by simp [occ, hb, hr]
-  | _, .ex _ _ φ, _, ⟨_, _, h⟩ | _, .all _ _ φ, _, ⟨_, _, h⟩ => mem_occ_of_mem_reads (φ := φ) h
-
-theorem sat_mono_of_occ {σ : Signature} {E : Type} {I J : Interp σ E} (hd : I.dom = J.dom) (hc : I.const = J.const)
-    (φ : Formula σ) (ρ : Assign E) (h1 : ∀ r ∈ φ.occ true, ∀ es, I.holds r es → J.holds r es)
-    (h2 : ∀ r ∈ φ.occ false, ∀ es, J.holds r es → I.holds r es) : sat I ρ φ → sat J ρ φ :=
-  sat_mono_of_reads hd hc rfl rfl φ ρ (fun t ht => h1 t.1 (Formula.mem_occ_of_mem_reads ht) t.2)
-    fun t ht => h2 t.1 (Formula.mem_occ_of_mem_reads ht) t.2
-
-/-- The condition under which a polar question has a given answer. -/
-def Question.condOf {σ : Signature} (q : Question σ) : Ans → Formula σ
-  | .yes => q.yesCond
-  | .no => q.noCond
-  | .inapplicable => q.inapCond
-
-end Cascade.Language
-
 namespace Cascade.Reference
 open Language Language.Referential
 

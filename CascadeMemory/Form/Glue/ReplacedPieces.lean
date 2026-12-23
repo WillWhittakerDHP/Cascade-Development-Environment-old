@@ -1,4 +1,3 @@
-import CascadeMemory.Form.Glue.CheckLocalityLimits
 import Form.OpenGlue.LocalCases
 
 /-!

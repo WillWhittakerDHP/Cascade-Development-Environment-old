@@ -24,16 +24,6 @@ Necessity of `sat` is possibility of its complement (`Representatives.decides_no
 
 set_option autoImplicit false
 
-namespace Cascade.Representatives
-
-theorem decides_not_iff {M Q : Type*} {sat : M → Q → Prop} {Γ : Set M} {Qs : Set Q} {v : Q → Prop} :
-    Decides (fun x q => ¬ sat x q) Γ Qs (fun q => ¬ v q) ↔ ∀ q ∈ Qs, ((∀ x ∈ Γ, sat x q) ↔ v q) := by
-  refine forall₂_congr fun q _ => ?_
-  rw [← not_iff_not (a := ∀ x ∈ Γ, sat x q)]
-  simp [Poss]
-
-end Cascade.Representatives
-
 namespace Cascade.Language
 
 open Filter Representatives

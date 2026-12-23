@@ -1,5 +1,3 @@
-import CascadeMemory.Choice.Transversal.Basic
-import CascadeMemory.Settling.Obstructions.DecisionComplexity
 import CascadeMemory.Settling.Remedies.CoarsestReport
 
 /-!

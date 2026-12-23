@@ -1,4 +1,3 @@
-import CascadeMemory.Abstraction.Bridges.LabelledQuotient
 import CascadeMemory.Abstraction.Bridges.Examples.FiniteControls
 
 /-!

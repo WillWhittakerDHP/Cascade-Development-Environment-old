@@ -1,10 +1,8 @@
 import CascadeMemory.Excursion.Hiding.PortTesting
-import CascadeMemory.Form.Graph.RouteIsolation
-import CascadeMemory.ChoiceSystem.Viability.FormationComparison
-import CascadeMemory.ChoiceSystem.Viability.Robust
+import CascadeMemory.Excursion.Hiding.RouteIsolation
 
 /-!
-# Restricted contexts and endpoints, waiting, branching and quantifier patterns: counterexamples
+# Restricted contexts and endpoints, waiting and branching: counterexamples
 
 1. **Contexts that contain a fixed organization `C₀`.**  Bounded exterior experiments in these contexts agree on two
    parts exactly if each dominates the other in the `C₀`-relative least-weight relation on the interface
@@ -17,16 +15,12 @@ import CascadeMemory.ChoiceSystem.Viability.Robust
 2. **Accessible endpoints in the drain** (`Drain.drain_accessible_conceals_trap`): with walks ending at the
    sewer, the room or outdoors, a dry and a wet trap behind a
    closing valve give identical walks of every length, while their port behaviours differ.
-3. **The criterion on a route list** (`Drain.isolates_iff_cutset`): in the graph of `Form.Graph.RouteIsolation`, no walk
+3. **The criterion on a route list** (`Drain.isolates_iff_cutset`): in the graph of `RouteIsolation`, no walk
    leads from sewer to room exactly when every route of the list `Drain.routes` has a part that does not pass.
 4. **Repeated observation** (`TrapTime.run_evap`, `TrapTime.trap_fut_iff`): under the evaporation law,
    repeated exterior observation recovers the trap's depth exactly.
 5. **Nondeterministic operations** (`Branch.may_equiv`, `Branch.must_separates`): two states can agree on every
    may-question after every word and differ on a must-question.
-6. **Controller input, nature response** (`rviab_sub_viab`,
-   `ChoiceSystem.Viability.Counterexamples.QuantifierSquare.quantifier_square`): the kernel `V (rviabChoice T)` of the
-   pattern `∃x ∀s'` lies inside the viability kernel `V (viabChoice T)`, strictly for some `T`, and is incomparable
-   with `Inv`.
 -/
 
 set_option autoImplicit false
@@ -191,7 +185,7 @@ end Bypass
 
 namespace Drain
 
-open Form.Graph.RouteIsolation
+open RouteIsolation
 
 def dry : Cfg := (false, true, true, true)
 def wetC : Cfg := (true, true, true, true)
@@ -329,53 +323,4 @@ theorem must_separates : ¬ Fut post must Set.univ (pt 0) (pt 4) := by
 
 end Branch
 
-/-! ## 6. Controller-input, nature-response viability -/
-
-open ChoiceSystem.Viability.FormedPresents
-open ChoiceSystem.Predecessor (ChoiceSys P V_sub_adm)
-
-theorem rviab_sub_viab {S X : Type} (T : Sys S X) :
-    ChoiceSystem.Predecessor.V (ChoiceSystem.Viability.rviabChoice T) ⊆ ChoiceSystem.Predecessor.V (viabChoice T) := by
-  apply OrderHom.le_gfp
-  refine (subset_P_viabChoice_iff T).2 ⟨V_sub_adm _, fun s hs => ?_⟩
-  obtain ⟨-, x, ⟨s', hst⟩, hall⟩ := (P (ChoiceSystem.Viability.rviabChoice T)).map_gfp.ge hs
-  exact ⟨x, s', hst, hall hst⟩
-
 end Cascade.Excursion.Hiding.Counterexamples
-namespace Cascade.ChoiceSystem.Viability.Counterexamples.QuantifierSquare
-open Cascade.Excursion Cascade.Excursion.Hiding.Passage Cascade.Excursion.Hiding.Interfaces Cascade.Inquiry.Revision
-open Cascade.Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_mono)
-variable {V : Type}
-open Cascade.ChoiceSystem.Viability.FormedPresents
-open Cascade.ChoiceSystem.Predecessor (ChoiceSys P V_sub_adm)
-
-open Examples.AdmittedConditions (T₂ inv_strict)
-
-/-- Nature may answer the only input with an inadmissible response. -/
-def U : Sys Bool Unit := ⟨{true}, fun s _ _ => s = true⟩
-/-! In the second system, `ChoiceSystem.Viability.FormedPresents.Examples.AdmittedConditions.T₂`, one input is a dead
-end and the other is safe. -/
-
-theorem U_viab : true ∈ Predecessor.V (viabChoice U) :=
-  OrderHom.le_gfp _ ((subset_P_viabChoice_iff U (D := {true})).2
-    ⟨le_refl _, fun _ hs => ⟨(), true, hs, rfl⟩⟩) rfl
-
-theorem U_inv : true ∈ Inv U :=
-  ⟨{true}, ⟨le_refl _, fun _ hs _ => ⟨true, hs, rfl⟩⟩, rfl⟩
-
-theorem U_not_rviab : true ∉ Predecessor.V (rviabChoice U) := by
-  intro hm
-  obtain ⟨-, x, -, hall⟩ := (P (rviabChoice U)).map_gfp.ge hm
-  have : false ∈ U.adm := V_sub_adm (rviabChoice U) (hall (show U.step true x false from rfl))
-  exact absurd this (by simp [U])
-
-theorem T₂_rviab : true ∈ Predecessor.V (rviabChoice T₂) :=
-  (P (rviabChoice T₂)).le_gfp (a := {true}) (fun _ hs => ⟨trivial, false, ⟨true, hs, rfl, rfl⟩,
-    fun _ h => h.2.2⟩) rfl
-
-theorem quantifier_square :
-    (true ∈ Predecessor.V (viabChoice U) ∧ true ∈ Inv U ∧ true ∉ Predecessor.V (rviabChoice U)) ∧
-      (true ∈ Predecessor.V (rviabChoice T₂) ∧ true ∉ Inv T₂) :=
-  ⟨⟨U_viab, U_inv, U_not_rviab⟩, T₂_rviab, inv_strict.2⟩
-
-end Cascade.ChoiceSystem.Viability.Counterexamples.QuantifierSquare

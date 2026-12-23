@@ -1,4 +1,3 @@
-import CascadeMemory.Observation.Recovery.AffineSecants
 import CascadeMemory.Observation.Recovery.LinearRecovery
 
 /-!

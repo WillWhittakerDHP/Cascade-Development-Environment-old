@@ -1,4 +1,3 @@
-import CascadeMemory.JointIdentification.Gauge.TraceOffsets
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic

@@ -75,11 +75,11 @@ theorem forall_ident_ne_iff {E D : V → V → Prop} (hc : ∀ a b, D a b → ¬
     rw [← hqa, ← hqb, if_pos rfl]
     split <;> rfl
   · rintro (⟨x, y, hxy, hx, hy⟩ | ⟨x, y, hxy, hx, hy⟩) I f hf hfab
-    · have h1 : f x = f a := eq_of_eqvGen hf.1 (quotMk_eq_iff.mp hx)
-      have h2 : f y = f b := eq_of_eqvGen hf.1 (quotMk_eq_iff.mp hy)
+    · have h1 : f x = f a := eq_of_eqvGen hf.1 (Quotient.exact (s := EqvGen.setoid E) hx)
+      have h2 : f y = f b := eq_of_eqvGen hf.1 (Quotient.exact (s := EqvGen.setoid E) hy)
       exact hf.2 x y hxy (by rw [h1, h2, hfab])
-    · have h1 : f x = f b := eq_of_eqvGen hf.1 (quotMk_eq_iff.mp hx)
-      have h2 : f y = f a := eq_of_eqvGen hf.1 (quotMk_eq_iff.mp hy)
+    · have h1 : f x = f b := eq_of_eqvGen hf.1 (Quotient.exact (s := EqvGen.setoid E) hx)
+      have h2 : f y = f a := eq_of_eqvGen hf.1 (Quotient.exact (s := EqvGen.setoid E) hy)
       exact hf.2 x y hxy (by rw [h1, h2, hfab])
 
 end ForcedDistinct

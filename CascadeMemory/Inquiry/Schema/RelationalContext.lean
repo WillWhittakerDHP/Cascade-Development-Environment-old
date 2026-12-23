@@ -1,5 +1,4 @@
 import CascadeMemory.Inquiry.Schema.Residual
-import CascadeMemory.Family.Expansion.SharedInformation
 
 /-!
 # Completing, needed and contributing for schemas that are not maps

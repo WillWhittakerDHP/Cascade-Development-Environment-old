@@ -139,8 +139,9 @@ theorem bound_fails :
   · intro d; fin_cases d <;> rfl
   · intro d; fin_cases d <;> rfl
   · intro h
-    cases h with
-    | step _ hdep _ => exact not_dep _ _ hdep
+    rcases Relation.ReflTransGen.cases_head h with h | ⟨_, h, -⟩
+    · exact absurd h (by decide)
+    · exact not_dep _ _ h.1
 
 end Cascade.Histories.Edits.Limits.Examples.Hidden
 

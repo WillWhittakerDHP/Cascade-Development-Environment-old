@@ -1,10 +1,10 @@
-import CascadeMemory.Form.Graph.RouteIsolation
+import CascadeMemory.Excursion.Hiding.RouteIsolation
 import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
 /-!
 # Two models of one drain
 
-The drain graph of `Form/Graph/RouteIsolation.lean` has four Boolean coordinates.  The model of
+The drain graph of `Excursion/Hiding/RouteIsolation.lean` has four Boolean coordinates.  The model of
 `Inspection/HiddenConditions/SealAndCheckValve.lean` also has a trap depth, a sewer that is charged or quiet, laws
 for the test and the odor, and a vent that can be blocked.  Where the vent ends outdoors the two criteria agree;
 where it ends indoors the graph never isolates, and the other model isolates exactly when it would outdoors and the
@@ -15,7 +15,7 @@ set_option autoImplicit false
 
 namespace Cascade.Excursion.Hiding.DrainModels
 
-open Form.Graph.RouteIsolation Inspection.HiddenConditions
+open RouteIsolation Inspection.HiddenConditions
 open SealAndCheckValve (Inside orgIn orgOut)
 
 /-- What the graph keeps of an interior: whether the trap is wet, not how deep; the sewer's charge and the vent's

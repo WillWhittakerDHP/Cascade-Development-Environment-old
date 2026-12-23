@@ -1,5 +1,4 @@
 import CascadeMemory.Choice.Transversal.SufficientChoiceSize
-import CascadeMemory.Family.UpperSets.UniformMenus
 
 /-!
 # The comparisons that a decision turns on

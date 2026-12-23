@@ -1,4 +1,3 @@
-import CascadeMemory.Inquiry.Threads
 import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 
 /-!

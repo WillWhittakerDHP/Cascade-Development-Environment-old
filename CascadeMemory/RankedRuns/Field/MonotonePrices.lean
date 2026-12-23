@@ -1,4 +1,3 @@
-import CascadeMemory.RankedRuns.Field.Parsimony
 import CascadeMemory.RankedRuns.Field.SharedFaults
 
 /-!

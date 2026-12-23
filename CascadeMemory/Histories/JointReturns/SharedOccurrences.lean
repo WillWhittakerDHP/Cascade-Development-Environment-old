@@ -28,7 +28,7 @@ namespace Cascade.Histories.JointReturns
 open Cascade.Answer
 open Dynamics.Bisimulation (LTS)
 
-variable {X Y L : Type}
+variable {X Y : Type} {L : Type*}
 
 /-- Synchronous composition over the alphabets `A` and `B`.  A label in neither alphabet is a step at which both parts
 stand still, so it can be inserted anywhere in a word. -/
@@ -73,7 +73,7 @@ theorem proj_take_prefix (P : L → Prop) [DecidablePred P] (w : List L) {k l : 
 
 end OrderedCuts
 
-theorem run_sync_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
+theorem run_sync_iff {L : Type} (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {w : List L} :
     Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ↔
       Dynamics.Runs.Run S x (proj A w) x' ∧ Dynamics.Runs.Run T y (proj B w) y' := by
@@ -174,7 +174,7 @@ theorem proj_eq_nil_iff (A : L → Prop) [DecidablePred A] {w : List L} :
   List.filter_eq_nil_iff.trans ⟨fun h a ha => by simpa using h a ha, fun h a ha => by simpa using h a ha⟩
 
 
-theorem joinable_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
+theorem joinable_iff {L : Type} (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (r₁ : Dynamics.Runs.Run S x u x') (r₂ : Dynamics.Runs.Run T y v y') :
     (∃ w, Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ∧ proj A w = u ∧ proj B w = v) ↔
@@ -190,10 +190,10 @@ theorem joinable_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePr
 
 /-- The presents possible after an observed word `u`, from an unknown beginning in `A`, when only the
 occurrences satisfying `Obs` are recorded. -/
-def postObs (S : LTS X L) (Obs : L → Prop) [DecidablePred Obs] (A : Set X) (u : List L) : Set X :=
+def postObs {L : Type} (S : LTS X L) (Obs : L → Prop) [DecidablePred Obs] (A : Set X) (u : List L) : Set X :=
   {z | ∃ x ∈ A, ∃ w, proj Obs w = u ∧ Dynamics.Runs.Run S x w z}
 
-theorem postObs_all (S : LTS X L) (A : Set X) (u : List L) :
+theorem postObs_all {L : Type} (S : LTS X L) (A : Set X) (u : List L) :
     postObs S (fun _ => True) A u = Dynamics.Runs.post S A u := by
   ext z
   simp only [postObs, Dynamics.Runs.post, Set.mem_ofPred_eq, proj_of_all (fun _ => True) (fun _ _ => trivial)]

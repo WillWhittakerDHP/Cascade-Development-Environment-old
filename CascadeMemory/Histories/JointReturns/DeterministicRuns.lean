@@ -22,23 +22,9 @@ namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open OrderedCuts BlockReturns
 open UnavoidableCuts (PossibleReturn)
-open DeterministicComposition (CompReturns DLTS DLTS.exec JointReturns JointWord jointPresent present)
-open JointReturns (proj)
+open DeterministicComposition (CompReturns DLTS DLTS.exec JointReturns JointWord P jointPresent present)
 
 variable {L σ τ : Type}
-
-/-- A Boolean alphabet read as a predicate. -/
-abbrev P (A : L → Bool) : L → Prop := fun l => A l = true
-
-theorem proj_eq (A : L → Bool) (w : List L) :
-    DeterministicComposition.proj A w = Histories.JointReturns.proj (P A) w := by
-  simp [DeterministicComposition.proj, Histories.JointReturns.proj]
-
-theorem realizes_iff (A B : L → Bool) (u v w : List L) :
-    Realizes (P A) (P B) w u v ↔ JointWord A B u v w := by
-  unfold Realizes JointWord
-  rw [← proj_eq, ← proj_eq]
-  tauto
 
 theorem exec_append (S : DLTS σ L) :
     ∀ (s : σ) (x y : List L), S.exec s (x ++ y) = (S.exec s x).bind fun s' => S.exec s' y := by
@@ -71,18 +57,10 @@ theorem jointPresent_eq (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v 
     (hw : JointWord A B u v w) (k : ℕ) :
     jointPresent A B S T (w.take k) =
       optPair (jointState (P A) (P B) (present S u) (present T v) w k) := by
-  have hpA : DeterministicComposition.proj A (w.take k) <+: u := by
-    rw [← hw.1]; exact (List.take_prefix k w).filter _
-  have hpB : DeterministicComposition.proj B (w.take k) <+: v := by
-    rw [← hw.2.1]; exact (List.take_prefix k w).filter _
-  have eA := List.prefix_iff_eq_take.1 hpA
-  have eB := List.prefix_iff_eq_take.1 hpB
-  rw [proj_eq] at eA eB
-  unfold jointPresent jointState optPair present
-  rw [proj_eq, proj_eq, eA, eB]
-  simp only [List.length_take]
-  rw [min_eq_left (proj_eq A (w.take k) ▸ hpA).length_le,
-    min_eq_left (proj_eq B (w.take k) ▸ hpB).length_le]
+  obtain ⟨-, rfl, rfl⟩ := hw
+  have key (C : L → Bool) : (proj (P C) w).take (proj (P C) (w.take k)).length = proj (P C) (w.take k) :=
+    (List.prefix_iff_eq_take.1 ((List.take_prefix k w).filter _)).symm
+  simp only [jointPresent, jointState, optPair, present, key]
 
 theorem jointState_isSome (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {u v : List L}
     (w : List L) (hS : (S.exec S.init u).isSome) (hT : (T.exec T.init v).isSome)
@@ -119,22 +97,13 @@ theorem exists_jointReturns_iff (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ 
       PossibleReturn (P A) (P B) u v (present S u) (present T v) := by
   constructor
   · rintro ⟨w, hw, hr⟩
-    exact ⟨w, (realizes_iff A B u v w).2 hw, (jointReturns_iff A B S T hw hS hT).1 hr⟩
+    exact ⟨w, hw, (jointReturns_iff A B S T hw hS hT).1 hr⟩
   · rintro ⟨w, hw, hr⟩
-    have hw' := (realizes_iff A B u v w).1 hw
-    exact ⟨w, hw', (jointReturns_iff A B S T hw' hS hT).2 hr⟩
-
-theorem shared_eq_projB (A B : L → Bool) {u : List L} (hu : ∀ l ∈ u, A l = true) :
-    proj (fun a => P A a ∧ P B a) u = DeterministicComposition.proj B u := by
-  rw [shared_eq_proj_right (P A) (P B) hu, proj_eq]
-
-theorem shared_eq_projA (A B : L → Bool) {v : List L} (hv : ∀ l ∈ v, B l = true) :
-    proj (fun a => P A a ∧ P B a) v = DeterministicComposition.proj A v := by
-  rw [shared_eq_proj_left (P A) (P B) hv, proj_eq]
+    exact ⟨w, hw, (jointReturns_iff A B S T hw hS hT).2 hr⟩
 
 theorem exists_jointReturns_iff_blocks (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
-    (hj : DeterministicComposition.proj B u = DeterministicComposition.proj A v)
+    (hj : proj (P B) u = proj (P A) v)
     (hS : (S.exec S.init u).isSome) (hT : (T.exec T.init v).isSome) :
     (∃ w, JointWord A B u v w ∧ JointReturns A B S T w) ↔
       ReturnWithinBlock (P A) (P B) u (present S u) ∨
@@ -142,14 +111,14 @@ theorem exists_jointReturns_iff_blocks (A B : L → Bool) (S : DLTS σ L) (T : D
         CrossReturn (P A) (P B) u v (present S u) (present T v) := by
   rw [exists_jointReturns_iff A B S T hS hT]
   exact joint_return_iff_blocks (P A) (P B) hu hv
-    (by rw [shared_eq_projB A B hu, shared_eq_projA A B hv, hj]) _ _
+    (by rw [shared_eq_proj_right _ _ hu, shared_eq_proj_left _ _ hv, hj]) _ _
 
 namespace Examples.DesignatedReturn
 
 open DeterministicComposition (AS BShared Lab Sc Tc uS vT)
 
 theorem shared_no_joint_return_by_blocks :
-    (DeterministicComposition.proj BShared uS).length = 2 ∧ CompReturns Sc uS ∧ CompReturns (Tc .s) (vT .s) ∧
+    (proj (P BShared) uS).length = 2 ∧ CompReturns Sc uS ∧ CompReturns (Tc .s) (vT .s) ∧
     ¬ ∃ w, JointWord AS BShared uS (vT .s) w ∧ JointReturns AS BShared Sc (Tc .s) w := by
   refine ⟨by decide, ⟨0, 3, by decide, by decide, rfl, rfl⟩,
     ⟨0, 2, by decide, by decide, rfl, rfl⟩, ?_⟩

@@ -51,8 +51,8 @@ theorem reached_not_changed :
     Local Chain.S rule ∧ Consistent allC rule ![some 7, none, none] ![some 7, some 5, some 5] ∧
       Consistent allC rule ![some 3, none, none] ![some 3, some 5, some 5] ∧
       Reach Chain.S allC 0 1 ∧ Reach Chain.S allC 0 2 := by
-  have h1 : Reach Chain.S allC 0 1 := .step .self dep10 rfl
-  refine ⟨fun d κ κ' h => ?_, ?_, ?_, h1, .step h1 dep21 rfl⟩
+  have h1 : Reach Chain.S allC 0 1 := .single ⟨dep10, rfl⟩
+  refine ⟨fun d κ κ' h => ?_, ?_, ?_, h1, .head ⟨dep21, rfl⟩ h1⟩
   · fin_cases d
     · rfl
     · rfl

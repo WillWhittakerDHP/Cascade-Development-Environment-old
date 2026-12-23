@@ -1,4 +1,3 @@
-import CascadeMemory.Settling.Remedies.CoarsestReport
 import CascadeMemory.Settling.Remedies.Disturbance
 
 /-!

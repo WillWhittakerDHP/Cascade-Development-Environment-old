@@ -1,21 +1,26 @@
 import Mathlib
 
 /-!
-# The likelihood ratio of a joint law against separate courses
+# The likelihood ratio of a joint law against the product of its marginals
 
-Two parts leave a pair of records in each of many independent rounds with one law.  Under a joint law `p` the two
-records of a round come from one history; under the alternative they come separately from the two marginal laws
-(`separate`).  The likelihood ratio of the first against the second tends to infinity, with probability one under `p`,
-iff `p` is not the product of its marginals (`tendsto_likelihoodRatio_iff`), and stays 1 if it is
-(`ae_likelihoodRatio_eq_one`).  No record possible under `p` is excluded
-by separate courses (`separate_pos`).
+Two parts leave a pair of records in a round, with joint law `p`; `separate p` is the product of the marginal laws, the
+law of the pair if the two records come from separate courses.  No record possible under `p` is impossible under
+`separate p` (`separate_pos`).
+
+* One round.  The distance of the two laws is `D = ∑ z, max (p z - separate p z) 0`, the largest excess of the
+  probability of an event under `p` over its probability under `separate p` (`isGreatest_sum_sub_separate`).  Under `p`
+  the likelihood ratio stays at most `t ≥ 1` with probability at most `t * (1 - D)` (`prob_ratio_le`), and exceeds
+  `t > 0` with probability `q` only if `(1 - 1 / t) * q ≤ D` (`prob_lt_ratio_le`).
+* Many rounds, pairwise independent and each with the law `p`.  The likelihood ratio tends to infinity, with
+  probability one under `p`, iff `p` is not the product of its marginals (`tendsto_likelihoodRatio_iff`), and stays 1
+  if it is (`ae_likelihoodRatio_eq_one`).
 -/
 
 set_option autoImplicit false
 
-namespace Cascade.Histories.JointReturns.CouplingLikelihood
+namespace Cascade.JointIdentification.Trials
 
-open MeasureTheory ProbabilityTheory Filter Finset
+open Finset
 
 variable {α β : Type*} [Fintype α] [Fintype β]
 
@@ -26,6 +31,63 @@ def separate (p : α × β → ℝ) (z : α × β) : ℝ := (∑ b, p (z.1, b)) 
 theorem separate_pos {p : α × β → ℝ} (h0 : ∀ z, 0 ≤ p z) {z : α × β} (hz : 0 < p z) : 0 < separate p z :=
   mul_pos (hz.trans_le (single_le_sum (f := fun b => p (z.1, b)) (fun _ _ => h0 _) (mem_univ z.2)))
     (hz.trans_le (single_le_sum (f := fun a => p (a, z.2)) (fun _ _ => h0 _) (mem_univ z.1)))
+
+/-! ## One round -/
+
+section OneRound
+
+variable {p : α × β → ℝ} {t : ℝ}
+
+theorem isGreatest_sum_sub_separate (p : α × β → ℝ) :
+    IsGreatest (Set.range fun A : Finset (α × β) => ∑ z ∈ A, (p z - separate p z))
+      (∑ z, max (p z - separate p z) 0) := by
+  classical
+  refine ⟨⟨univ.filter fun z => separate p z < p z, ?_⟩, ?_⟩
+  · simp only [sum_filter]
+    refine sum_congr rfl fun z _ => ?_
+    split_ifs with h
+    · exact (max_eq_left (sub_nonneg.2 h.le)).symm
+    · exact (max_eq_right (sub_nonpos.2 (not_lt.1 h))).symm
+  · rintro _ ⟨A, rfl⟩
+    exact (sum_le_sum fun z _ => le_max_left _ _).trans
+      (sum_le_sum_of_subset_of_nonneg (subset_univ A) fun z _ _ => le_max_right _ _)
+
+theorem prob_ratio_le (h0 : ∀ z, 0 ≤ p z) (h1 : ∑ z, p z = 1) (ht : 1 ≤ t) :
+    ∑ z with p z / separate p z ≤ t, p z ≤ t * (1 - ∑ z, max (p z - separate p z) 0) := by
+  have hs : ∀ z, 0 ≤ separate p z := fun z => mul_nonneg (sum_nonneg fun _ _ => h0 _) (sum_nonneg fun _ _ => h0 _)
+  rw [← h1, ← sum_sub_distrib, mul_sum, sum_filter]
+  refine sum_le_sum fun z _ => ?_
+  have e : p z - max (p z - separate p z) 0 = min (separate p z) (p z) := by
+    rw [← min_sub_sub_left, sub_sub_cancel, sub_zero]
+  rw [e]
+  split_ifs with h
+  · rcases (h0 z).eq_or_lt with hz | hz
+    · rw [← hz]; exact mul_nonneg (by linarith) (le_min (hs z) le_rfl)
+    · rw [div_le_iff₀ (separate_pos h0 hz)] at h
+      rw [mul_min_of_nonneg _ _ (by linarith)]
+      exact le_min h (le_mul_of_one_le_left hz.le ht)
+  · exact mul_nonneg (by linarith) (le_min (hs z) (h0 z))
+
+theorem prob_lt_ratio_le (h0 : ∀ z, 0 ≤ p z) (ht : 0 < t) :
+    (1 - 1 / t) * ∑ z with t < p z / separate p z, p z ≤ ∑ z, max (p z - separate p z) 0 := by
+  rw [mul_sum, sum_filter]
+  refine sum_le_sum fun z _ => ?_
+  split_ifs with h
+  · refine le_max_of_le_left ?_
+    have hz : 0 < p z := (h0 z).lt_of_ne fun e => by rw [← e, zero_div] at h; linarith
+    rw [lt_div_iff₀ (separate_pos h0 hz)] at h
+    have : separate p z ≤ p z / t := by rw [le_div_iff₀ ht]; linarith
+    calc (1 - 1 / t) * p z = p z - p z / t := by ring
+      _ ≤ _ := by linarith
+  · exact le_max_right _ _
+
+end OneRound
+
+/-! ## Many rounds -/
+
+section ManyRounds
+
+open MeasureTheory ProbabilityTheory Filter
 
 theorem sum_mul_log_pos {p : α × β → ℝ} (h0 : ∀ z, 0 ≤ p z) (h1 : ∑ z, p z = 1) (hne : p ≠ separate p) :
     0 < ∑ z, p z * Real.log (p z / separate p z) := by
@@ -114,4 +176,6 @@ theorem tendsto_likelihoodRatio_iff (μ : Measure Ω) [IsProbabilityMeasure μ] 
     rw [Function.comp, Real.exp_sum]
     exact prod_congr rfl fun t _ => Real.exp_log (div_pos (hω0 t) (separate_pos h0 (hω0 t)))
 
-end Cascade.Histories.JointReturns.CouplingLikelihood
+end ManyRounds
+
+end Cascade.JointIdentification.Trials

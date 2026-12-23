@@ -1,6 +1,5 @@
 import CascadeMemory.Organization.CellScope.CellBlobCriterion
 import CascadeMemory.Organization.CellScope.ClassesRead
-import CascadeMemory.Organization.CellScope.UnlistedMembership
 
 /-!
 # Filling undecided entries when a question reads cells

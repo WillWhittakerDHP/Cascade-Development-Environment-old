@@ -1,4 +1,3 @@
-import CascadeMemory.Settling.Remedies.ReportSufficiency
 import CascadeMemory.Settling.Policies.Drawers
 
 /-!

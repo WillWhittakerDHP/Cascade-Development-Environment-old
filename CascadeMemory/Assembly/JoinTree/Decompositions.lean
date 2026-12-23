@@ -1,4 +1,3 @@
-import CascadeMemory.Assembly.JoinTree.ConnectedNodes
 import CascadeMemory.Withdrawal.Windows.JointField
 import CascadeMemory.Withdrawal.Windows.Relaxation
 

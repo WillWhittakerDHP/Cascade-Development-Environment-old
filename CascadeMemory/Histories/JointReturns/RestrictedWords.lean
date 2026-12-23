@@ -1,5 +1,4 @@
 import CascadeMemory.Histories.JointReturns.BlockReturns
-import CascadeMemory.Histories.JointReturns.CertainState
 import CascadeMemory.Histories.JointReturns.SimultaneousLetters
 
 /-!

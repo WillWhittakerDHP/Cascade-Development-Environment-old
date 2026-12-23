@@ -1,5 +1,4 @@
 import CascadeMemory.Form.Splits.RivalRoots
-import CascadeMemory.Form.Splits.AdmittedMessages
 import CascadeMemory.Form.Splits.Closure.OneGate
 
 /-!

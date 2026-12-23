@@ -1,5 +1,4 @@
 import CascadeMemory.Organization.Correspondence.AssemblyOrder
-import CascadeMemory.Organization.Correspondence.CoParticipation
 
 /-!
 # When the two readings of assembly order along correspondences agree

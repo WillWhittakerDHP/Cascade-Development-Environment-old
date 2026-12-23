@@ -1,5 +1,4 @@
 import CascadeMemory.Organization.Lift.Visibility
-import CascadeMemory.Organization.Lift.TwinInvariance
 
 /-!
 # Which readings of a pair of wholes survive twins

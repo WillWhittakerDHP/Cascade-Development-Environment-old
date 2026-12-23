@@ -15,28 +15,27 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open OrderedCuts BlockReturns UnavoidableCuts
-open DeterministicComposition (DLTS DLTS.exec JointReturns JointWord present)
+open DeterministicComposition (DLTS DLTS.exec JointReturns JointWord P present)
 
 variable {L σ τ : Type}
 
 theorem exists_jointReturns_iff_blocks_of_partial (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
-    (hj : DeterministicComposition.proj B u = DeterministicComposition.proj A v) :
+    (hj : proj (P B) u = proj (P A) v) :
     (∃ w, JointWord A B u v w ∧ JointReturns A B S T w) ↔
       ∃ a₁ a₂ b₁ b₂, a₁ ≤ a₂ ∧ a₂ ≤ u.length ∧ b₁ ≤ b₂ ∧ b₂ ≤ v.length ∧ (a₁ < a₂ ∨ b₁ < b₂) ∧
         block (P A) (P B) u a₁ = block (P A) (P B) v b₁ ∧ block (P A) (P B) u a₂ = block (P A) (P B) v b₂ ∧
         (present S u a₁).isSome ∧ (present T v b₁).isSome ∧
         present S u a₁ = present S u a₂ ∧ present T v b₁ = present T v b₂ := by
   have hj' : proj (fun a => P A a ∧ P B a) u = proj (fun a => P A a ∧ P B a) v := by
-    rw [shared_eq_projB A B hu, shared_eq_projA A B hv, hj]
+    rw [shared_eq_proj_right _ _ hu, shared_eq_proj_left _ _ hv, hj]
   constructor
   · rintro ⟨w, hw, i, j, hij, hjw, hs, he⟩
-    have hw' := (realizes_iff A B u v w).2 hw
     have hc : ∀ k ≤ w.length, ConsistentCut (P A) (P B) u v (cutAt (P A) (P B) w k) := fun k hk =>
-      consistent_of_passes _ _ (isCut_cutAt _ _ hw' k) (passes_cutAt _ _ hw' hk)
+      consistent_of_passes _ _ (isCut_cutAt _ _ hw k) (passes_cutAt _ _ hw hk)
     have ci := (consistentCut_iff_block _ _ hj' _).1 (hc i (by omega))
     have cj := (consistentCut_iff_block _ _ hj' _).1 (hc j hjw)
-    have hne := cut_ne_of_lt (P A) (P B) hw'.1 hij hjw
+    have hne := cut_ne_of_lt (P A) (P B) hw.1 hij hjw
     have h1 := (proj_take_prefix (P A) w hij.le).length_le
     have h2 := (proj_take_prefix (P B) w hij.le).length_le
     rw [jointPresent_eq A B S T hw] at hs he

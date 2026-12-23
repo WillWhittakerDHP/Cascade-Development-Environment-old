@@ -6,7 +6,9 @@ import Cascade.Language.Implication
 The tuples that a formula reads positively, or negatively, are those its atoms can name when each quantified variable
 ranges over its domain (`Formula.reads`); they depend only on the domains and the denotations.  A formula is carried
 upward along the tuples it reads positively and downward along those it reads negatively (`sat_mono_of_reads`), also
-when a symbol occurs with both polarities, as in `R(a) ∧ ¬ R(b)`.
+when a symbol occurs with both polarities, as in `R(a) ∧ ¬ R(b)`.  A tuple is read with a polarity only if its symbol
+occurs with it (`Formula.mem_occ_of_mem_reads`), so it is enough that the extents of the symbols grow or shrink
+according to the polarities with which they occur (`sat_mono_of_occ`).
 
 * Over an interval, possibility needs a search only over the sets of open tuples that are read with both polarities;
   every other tuple is set to the end that the formula favours (`interval_exists_iff_mixed`).  With `k` such tuples
@@ -96,5 +98,25 @@ theorem Implication.exists_iff_of_tuples {K : Set (Implication σ E)} (hg : Guar
       exacts [hg r es h, interior_le h]
     · rintro i hi (h | ⟨hP, h⟩)
       exacts [.inl (closure_closed i hi h), .inr ⟨hK i hi hP, interior_closed i hi h⟩]
+
+theorem Formula.mem_occ_of_mem_reads {B : Interp σ E} {t : σ.rel × List E} :
+    ∀ {b : Bool} {φ : Formula σ} {ρ : Assign E}, t ∈ φ.reads B b ρ → t.1 ∈ φ.occ b
+  | _, .not φ, _, h => mem_occ_of_mem_reads (φ := φ) h
+  | _, .and _ _, _, h | _, .or _ _, _, h =>
+    List.mem_append.2 (h.imp mem_occ_of_mem_reads mem_occ_of_mem_reads)
+  | _, .rel _ _, _, ⟨hb, hr, _⟩ => by simp [occ, hb, hr]
+  | _, .ex _ _ φ, _, ⟨_, _, h⟩ | _, .all _ _ φ, _, ⟨_, _, h⟩ => mem_occ_of_mem_reads (φ := φ) h
+
+theorem sat_mono_of_occ {I J : Interp σ E} (hd : I.dom = J.dom) (hc : I.const = J.const)
+    (φ : Formula σ) (ρ : Assign E) (h1 : ∀ r ∈ φ.occ true, ∀ es, I.holds r es → J.holds r es)
+    (h2 : ∀ r ∈ φ.occ false, ∀ es, J.holds r es → I.holds r es) : sat I ρ φ → sat J ρ φ :=
+  sat_mono_of_reads hd hc rfl rfl φ ρ (fun t ht => h1 t.1 (Formula.mem_occ_of_mem_reads ht) t.2)
+    fun t ht => h2 t.1 (Formula.mem_occ_of_mem_reads ht) t.2
+
+/-- The condition under which a polar question has a given answer. -/
+def Question.condOf (q : Question σ) : Ans → Formula σ
+  | .yes => q.yesCond
+  | .no => q.noCond
+  | .inapplicable => q.inapCond
 
 end Cascade.Language

@@ -19,7 +19,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Time
 
 open Set
-open Balance.RecordedDifferences (slopeLaw_const_iff)
 
 theorem exists_first_reach {T L : Type*} [ConditionallyCompleteLinearOrder T] [DenselyOrdered T] [TopologicalSpace T]
     [OrderTopology T] [LinearOrder L] [TopologicalSpace L] [OrderClosedTopology L] {f : T → L} {a b : T} {θ : L}

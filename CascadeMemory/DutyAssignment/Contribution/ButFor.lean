@@ -11,7 +11,8 @@ Fix coordinates `x : ∀ i, X i`, an admitted family `Γ`, and a whole criterion
 * `Pivotal Γ C i x` (**but-for contribution**): `x ∈ Γ`, `C x`, and some admitted `x'` differing from `x` at most at
   `i` fails `C`.
 * `Equipped Γ C i`: `i` is pivotal at *some* admitted configuration.
-* `CanMatterAt Γ C i x`: `x ∈ Γ ∩ C` and `i` is pivotal at some admitted configuration sharing `x i`.  With every
+* `CanMatterAt Γ C i x`: `x ∈ Γ ∩ C` and `i` is pivotal at some admitted configuration sharing `x i`; on `Γ ∩ C` it
+  depends on `x` only through `x i` (`pivotalUnder_reads_only_value`).  With every
   configuration admitted it is *original* Halpern–Pearl singleton causation in a model with roots only
   (`Causation.HalpernPearl.originalCause_iff_canMatterAt`).  It counts idle disjuncts, which the updated clause AC2(bᵘ)
   rejects (`Causation.HalpernPearl.Examples.IdleRoots`).
@@ -55,6 +56,12 @@ theorem pivotal_imp_canMatter {Γ C : Set (∀ i, X i)} {i : ι} {x : ∀ i, X i
 
 theorem canMatter_imp_equipped {Γ C : Set (∀ i, X i)} {i : ι} {x : ∀ i, X i} (h : CanMatterAt Γ C i x) :
     Equipped Γ C i := let ⟨_, _, w, _, hw⟩ := h; ⟨w, hw⟩
+
+theorem pivotalUnder_reads_only_value {Γ C : Set (∀ i, X i)} {i : ι} {x x' : ∀ i, X i}
+    (hx : x ∈ Γ ∩ C) (hx' : x' ∈ Γ ∩ C) (e : x i = x' i) : CanMatterAt Γ C i x ↔ CanMatterAt Γ C i x' := by
+  constructor
+  · rintro ⟨-, -, w, hw, hp⟩; exact ⟨hx'.1, hx'.2, w, hw.trans e, hp⟩
+  · rintro ⟨-, -, w, hw, hp⟩; exact ⟨hx.1, hx.2, w, hw.trans e.symm, hp⟩
 
 /-- `x'` differs from `x` at most on `S`. -/
 def OnlyOn (S : Set ι) (x x' : ∀ i, X i) : Prop := ∀ j, j ∉ S → x j = x' j

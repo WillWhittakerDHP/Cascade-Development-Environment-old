@@ -16,7 +16,7 @@ leaves for subjects no law links is `Cascade.Inquiry.Revision.Redesignation.rede
 
 set_option autoImplicit false
 
-namespace Cascade.Reference.Designation.MovedEntries
+namespace Cascade.Inquiry.Revision.MovedEntries
 
 open Cascade.Inquiry.Revision.Redesignation
 
@@ -82,4 +82,4 @@ theorem moved_entry :
     have := ((hb h).1 H).2.2
     simp [reorganize, Works, this]
 
-end Cascade.Reference.Designation.MovedEntries
+end Cascade.Inquiry.Revision.MovedEntries

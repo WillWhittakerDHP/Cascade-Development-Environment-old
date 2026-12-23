@@ -1,4 +1,3 @@
-import CascadeMemory.Assembly.FieldLocality.CutImage
 import CascadeMemory.Withdrawal.Cuts.CompositionLimits
 import CascadeMemory.Withdrawal.Cuts.TwoNode
 

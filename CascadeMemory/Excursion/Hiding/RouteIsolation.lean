@@ -27,7 +27,7 @@ Boolean port behaviour leaves isolation unchanged (`trap_substitution`).
 
 set_option autoImplicit false
 
-namespace Cascade.Form.Graph.RouteIsolation
+namespace Cascade.Excursion.Hiding.RouteIsolation
 
 open Cascade.Excursion Cascade.Answer Excursion.Hiding.Passage Excursion.Hiding.Interfaces
 
@@ -246,4 +246,4 @@ theorem trap_substitution (c : Cfg) :
     cases w with
     | cons _ _ => omega
 
-end Cascade.Form.Graph.RouteIsolation
+end Cascade.Excursion.Hiding.RouteIsolation

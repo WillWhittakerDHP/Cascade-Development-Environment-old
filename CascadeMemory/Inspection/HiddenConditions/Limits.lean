@@ -2,7 +2,6 @@ import Cascade.Assembly
 import Cascade.Abstraction
 import Mathlib.Data.Fintype.Prod
 import CascadeMemory.Inspection.HiddenConditions.DrainFixture
-import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
 open Cascade.Inspection.HiddenConditions.Drain (Inside Org allClosed ev gasAtFixture isolates lawful lawfulMis orgIn
   orgOut passes trapSealed xs Γ Γ1 ΓMis)

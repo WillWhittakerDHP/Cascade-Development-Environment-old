@@ -1,5 +1,4 @@
 import CascadeMemory.Support.Grounds.Limits.Withdrawal
-import CascadeMemory.Support.Resolution.Limits.ObstructionCatalogue
 
 set_option autoImplicit false
 

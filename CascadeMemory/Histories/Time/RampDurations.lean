@@ -1,4 +1,4 @@
-import CascadeMemory.Balance.RecordedDifferences.SlopeLaws
+import CascadeMemory.Histories.Time.SlopeLaws
 import Mathlib.Order.Fin.Basic
 import Mathlib.Tactic.FieldSimp
 
@@ -21,7 +21,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Time
 
 open Set
-open Balance.RecordedDifferences (slopeLaw slopeLaw_const_iff)
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {lo hi lo' hi' a c u v : K}
 

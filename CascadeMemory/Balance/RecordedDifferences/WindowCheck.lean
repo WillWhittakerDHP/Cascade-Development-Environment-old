@@ -4,12 +4,11 @@
 Brute force over integer histories, for records of two intervals and, over fewer values, of three: a history exists iff
 the window conditions hold, and then the least omitted volume is given by a formula in which the caps do not enter.
 Dropping the condition `L i ≤ U i` at single cuts breaks the first (the last count is positive).  Integer histories are
-enough (`Balance.RecordedDifferences.exists_int_history_omitted`).
-`Balance.RecordedDifferences.window_feasibility` and `isLeast_omitted` prove both statements for all records with
-nonnegative caps.
+enough (`exists_int_history_omitted`), and `window_feasibility` and `isLeast_omitted` prove both statements for all
+records with nonnegative caps.
 -/
 
-namespace Cascade.Balance.WindowFeasibility
+namespace Cascade.Balance.RecordedDifferences.WindowCheck
 
 def INF : Int := 1000
 
@@ -94,4 +93,4 @@ def check3 : Nat × Nat × Nat × Nat := Id.run do
 #eval (windowOK [0,0] [0,0] [2] [1], (hist [0,0] [0,0] [2] [1]).length,
        (hist [0,0] [0,0] [2] [INF]).length, formulaMin [0,0] [0,0] [2])
 
-end Cascade.Balance.WindowFeasibility
+end Cascade.Balance.RecordedDifferences.WindowCheck

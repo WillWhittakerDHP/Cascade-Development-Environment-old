@@ -1,7 +1,6 @@
 import Organization.Correspondence
 import Cascade.Assembly
 import Organization.Incidence
-import CascadeMemory.Inquiry.Issues.MentionSome
 import CascadeMemory.Organization.Correspondence.CoParticipation
 
 /-!

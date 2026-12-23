@@ -1,5 +1,4 @@
 import CascadeMemory.Balance.RecordedDifferences.DifferenceConstraints
-import CascadeMemory.Balance.RecordedDifferences.UncappedOmission
 
 /-!
 # Records of disjoint zones and of nested boundaries

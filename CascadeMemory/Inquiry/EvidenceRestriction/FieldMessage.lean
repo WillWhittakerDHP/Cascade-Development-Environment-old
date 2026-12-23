@@ -1,5 +1,4 @@
 import CascadeMemory.Inquiry.EvidenceRestriction.ComponentInterface
-import CascadeMemory.Inquiry.EvidenceRestriction.InterfaceLimits
 
 /-!
 # The open answers as a message

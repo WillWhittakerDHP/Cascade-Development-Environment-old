@@ -1,6 +1,5 @@
 import CascadeMemory.FutureTests.Calculus.Basic
 import CascadeMemory.Inquiry.RestrictionFutures.Compression
-import CascadeMemory.Observation.Filtering.SetMembership
 
 /-!
 # Futures of a family under relational operations

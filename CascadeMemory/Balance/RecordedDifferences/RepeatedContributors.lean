@@ -3,15 +3,17 @@ import Mathlib
 /-!
 # When some branch must have contributed in both of two intervals
 
-Each of `k` branches passes between `0` and `c` in an interval, `c > 0`.  Nonnegative totals `h₂` and `h₃` can be
-passed with no branch contributing in both intervals iff `⌈h₂ / c⌉ + ⌈h₃ / c⌉ ≤ k` (`exists_none_twice_iff`).  So
-whether a known storage trajectory forces a repeated contributor depends on its two totals: with three branches and
-`c = 1/3`, totals `1/2, 1/2` force one and `1/3, 2/3` leave it open (`repeat_open`).
+Each of `k` branches passes at most `c > 0` in an interval.  A total `h` needs at least `⌈h / c⌉` contributing branches
+(`ceil_le_card`), so totals `h₂` and `h₃` with `k < ⌈h₂ / c⌉ + ⌈h₃ / c⌉` force some branch to contribute in both
+intervals (`exists_twice`).  Shares are not assumed nonnegative there.  If they are, as in `Shares`, and the totals are
+nonnegative, the totals can be passed with no branch contributing in both intervals iff `⌈h₂ / c⌉ + ⌈h₃ / c⌉ ≤ k`
+(`exists_none_twice_iff`).  So with three branches and `c = 1/3`, totals `1/2, 1/2` force a repeated contributor and
+`1/3, 2/3` leave it open (`repeat_open`).
 -/
 
 set_option autoImplicit false
 
-namespace Cascade.Balance.WindowFeasibility
+namespace Cascade.Balance.RecordedDifferences
 
 /-- The ways `k` branches, each passing between `0` and `c`, pass `h` together. -/
 def Shares {F : Type*} [Field F] [LinearOrder F] (k : ℕ) (c h : F) : Set (Fin k → F) :=
@@ -53,10 +55,20 @@ theorem equal_shares {a c h : F} (hc : 0 ≤ c) (hh : 0 ≤ h) {S : Finset (Fin 
 
 end General
 
-theorem ceil_le_card {k : ℕ} {c h : ℚ} (hc : 0 < c) {x : Fin k → ℚ} (hx : x ∈ Shares k c h) :
+theorem ceil_le_card {k : ℕ} {c h : ℚ} (hc : 0 < c) {x : Fin k → ℚ} (hx : ∀ j, x j ≤ c) (hs : ∑ j, x j = h) :
     ⌈h / c⌉₊ ≤ (Finset.univ.filter fun j => 0 < x j).card := by
-  rw [Nat.ceil_le, div_le_iff₀ hc]
-  exact (card_contributors_bounds hx fun _ => le_of_lt).2
+  rw [Nat.ceil_le, div_le_iff₀ hc, ← hs, ← nsmul_eq_mul]
+  refine le_trans ?_ (Finset.sum_le_card_nsmul _ _ c fun j _ => hx j)
+  rw [Finset.sum_filter]
+  exact Finset.sum_le_sum fun j _ => by split_ifs with h; exacts [le_rfl, not_lt.1 h]
+
+theorem exists_twice {k : ℕ} {c h₂ h₃ : ℚ} (hc : 0 < c) {x₂ x₃ : Fin k → ℚ} (b₂ : ∀ j, x₂ j ≤ c)
+    (b₃ : ∀ j, x₃ j ≤ c) (s₂ : ∑ j, x₂ j = h₂) (s₃ : ∑ j, x₃ j = h₃) (h : k < ⌈h₂ / c⌉₊ + ⌈h₃ / c⌉₊) :
+    ∃ j, 0 < x₂ j ∧ 0 < x₃ j := by
+  by_contra! H
+  refine h.not_ge ((add_le_add (ceil_le_card hc b₂ s₂) (ceil_le_card hc b₃ s₃)).trans ?_)
+  rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.2 fun j _ a => not_lt.2 (H j a))]
+  exact (Finset.card_le_univ _).trans (by simp)
 
 theorem exists_shares_on {k : ℕ} {c h : ℚ} (hc : 0 < c) (hh : 0 ≤ h) {S : Finset (Fin k)}
     (hS : S.card = ⌈h / c⌉₊) : ∃ x ∈ Shares k c h, ∀ j ∉ S, x j = 0 := by
@@ -69,9 +81,9 @@ theorem exists_none_twice_iff {k : ℕ} {c h₂ h₃ : ℚ} (hc : 0 < c) (hh₂ 
       ⌈h₂ / c⌉₊ + ⌈h₃ / c⌉₊ ≤ k := by
   constructor
   · rintro ⟨x₂, hx₂, x₃, hx₃, h⟩
-    refine (add_le_add (ceil_le_card hc hx₂) (ceil_le_card hc hx₃)).trans ?_
-    rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter.2 fun j _ a b => h j ⟨a, b⟩)]
-    exact (Finset.card_le_univ _).trans (by simp)
+    by_contra! hk
+    obtain ⟨j, hj⟩ := exists_twice hc (fun j => (hx₂.1 j).2) (fun j => (hx₃.1 j).2) hx₂.2 hx₃.2 hk
+    exact h j hj
   · intro h
     obtain ⟨S, -, hS⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset (Fin k)))
       (n := ⌈h₂ / c⌉₊) (by rw [Finset.card_univ, Fintype.card_fin]; omega)
@@ -91,4 +103,4 @@ theorem repeat_open :
   refine ⟨![1/3, 0, 0], ⟨?_, ?_⟩, ![1/3, 1/3, 0], ⟨?_, ?_⟩, 0, ?_⟩ <;>
     simp [Fin.forall_fin_succ, Fin.sum_univ_succ]; norm_num
 
-end Cascade.Balance.WindowFeasibility
+end Cascade.Balance.RecordedDifferences

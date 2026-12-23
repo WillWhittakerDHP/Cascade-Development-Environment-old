@@ -18,10 +18,9 @@ bound on the oscillation restricts and does not glue (`oscillation_not_interval_
 
 set_option autoImplicit false
 
-namespace Cascade.Balance.RecordedDifferences
+namespace Cascade.Histories.Time
 
 open Set
-open Histories.Time (IntervalLaw)
 
 section Field
 variable {K V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
@@ -180,4 +179,4 @@ theorem oscillation_not_interval_law :
   have := (h _ _ _).1 (L.glue zero_le_one one_le_two h₁ h₂) 0 (by norm_num) 2 (by norm_num)
   norm_num at this
 
-end Cascade.Balance.RecordedDifferences
+end Cascade.Histories.Time

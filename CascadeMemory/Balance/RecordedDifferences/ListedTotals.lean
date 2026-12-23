@@ -1,5 +1,4 @@
 import CascadeMemory.Balance.RecordedDifferences.ListedAccounts
-import CascadeMemory.Observation.Recovery.OneEquation
 
 /-!
 # Which totals an account determines

@@ -5,7 +5,6 @@ import Mathlib.Data.Fin.Basic
 import Mathlib.Tactic.FinCases
 import Cascade.Assembly
 import CascadeMemory.Form.Glue.Windows.JoinDependency
-import CascadeMemory.Agreement.Rejoining.Factorization
 
 /-!
 # Conditions of a whole and conditions of its organizations

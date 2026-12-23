@@ -2,31 +2,15 @@ import CascadeMemory.Records.PoolingCertificates.RetainedPatterns
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
-# Which conclusions a record of patterns preserves
+# Values that a record of patterns bounds
 
-A reading fixes several coordinates at once, and a record keeps the joint patterns on chosen sets of them.  A conclusion
-`Q` is any property of the family of readings.  Among the subfamilies of `B` it is a function of the record exactly when
-it cannot tell a family from the largest subfamily of `B` with the same record (`preserved_iff_hull`).
-
-If a quantity varies by at most `u i` when coordinate `i` changes, then for each set `s` whose joint patterns are kept,
-the coordinates outside `s` cost at most the sum of their `u i`: a value within `ε` for one family is
-within `ε` plus that sum for every family with the same record (`within_of_same_patterns`).
+A reading fixes several coordinates at once, and a record keeps the joint patterns on chosen sets of them.  If a
+quantity varies by at most `u i` when coordinate `i` changes, then for each set `s` whose joint patterns are kept, the
+coordinates outside `s` cost at most the sum of their `u i`: a value within `ε` for every reading of one family is
+within `ε` plus that sum for every reading of a family with the same record (`within_of_same_patterns`).
 -/
 
 set_option autoImplicit false
-
-namespace Cascade.FutureTests.Calculus
-
-theorem preserved_iff_hull {X : Type*} (S : Set (Set X)) (B : Set X) (Q : Set X → Prop) :
-    (∀ D E, D ⊆ B → E ⊆ B → Same S D E → (Q D ↔ Q E)) ↔ ∀ D ⊆ B, (Q D ↔ Q (B ∩ hull S D)) := by
-  constructor
-  · intro h D hD
-    refine h _ _ hD Set.inter_subset_left fun T hT => ⟨fun ⟨x, hx, hxT⟩ => ?_, fun ⟨x, hx, hxT⟩ => hx.2 T hT hxT⟩
-    exact ⟨x, ⟨hD hx, fun _ _ hxU => ⟨x, hx, hxU⟩⟩, hxT⟩
-  · intro h D E hD hE hs
-    rw [h D hD, h E hE, same_iff_hull_eq.1 hs]
-
-end Cascade.FutureTests.Calculus
 
 namespace Cascade.Records.PoolingCertificates
 

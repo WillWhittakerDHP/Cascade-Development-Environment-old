@@ -1,5 +1,4 @@
 import CascadeMemory.Organization.Correspondence.CoParticipation
-import CascadeMemory.Organization.Correspondence.Composites
 import CascadeMemory.Organization.Occupancy.SharedPlaces
 
 /-!

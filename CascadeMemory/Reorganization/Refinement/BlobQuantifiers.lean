@@ -1,5 +1,4 @@
 import CascadeMemory.Reorganization.Refinement.Directional
-import CascadeMemory.Reorganization.Refinement.Examples.PremiseNecessity
 import CascadeMemory.Reorganization.Refinement.TreeRefinement
 
 /-!

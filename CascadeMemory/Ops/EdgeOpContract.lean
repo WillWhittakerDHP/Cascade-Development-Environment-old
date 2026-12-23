@@ -1,6 +1,5 @@
 import Ops.Catalogue
 import Combined.Admission
-import CascadeMemory.Reference.Evaluator.BlockedRequest
 
 /-!
 # The contract of an edge operation does not keep blocked gates

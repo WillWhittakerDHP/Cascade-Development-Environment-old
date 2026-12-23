@@ -1,6 +1,5 @@
 import Cascade.Correspondence.Harel
 import Cascade.Relations
-import CascadeMemory.Reorganization.Refinement.MergedComponents
 import CascadeMemory.Reorganization.Refinement.Witnesses
 
 /-!

@@ -1,5 +1,4 @@
 import CascadeMemory.Observation.Calibration.Sufficiency
-import CascadeMemory.Observation.Calibration.CarryOver
 
 /-!
 # Boundaries of the calibration and carry-over results

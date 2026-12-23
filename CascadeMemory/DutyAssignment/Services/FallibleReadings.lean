@@ -1,5 +1,4 @@
 import CascadeMemory.DutyAssignment.Services.GroundedReadings
-import CascadeMemory.Observation.Filtering.PosteriorLaws
 import Mathlib.MeasureTheory.Measure.Basic
 
 /-!

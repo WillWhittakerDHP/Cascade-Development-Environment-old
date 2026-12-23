@@ -1,4 +1,3 @@
-import CascadeMemory.JointIdentification.Gauge.TraceOffsets
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.Analysis.Real.Pi.Bounds

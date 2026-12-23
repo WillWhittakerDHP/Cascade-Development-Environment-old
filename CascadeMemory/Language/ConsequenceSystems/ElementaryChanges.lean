@@ -17,9 +17,8 @@ lattice of identifications of a type (`setoid_isUpperModularLattice`) nor to a d
 
 set_option autoImplicit false
 
-namespace Cascade.Reference.Identity.ElementaryChanges
+namespace Cascade.Language.ConsequenceSystems.ElementaryChanges
 
-open Cascade.Language.ConsequenceSystems
 open Cascade.Language.Identifications.DistributiveEncoding (pairSetoid pair_rel)
 
 variable {E M V : Type*}
@@ -112,4 +111,4 @@ theorem reachability_not_iso {L : Type*} [Lattice L] [IsUpperModularLattice L] {
   ⟨fun e => ReachR.not_isUpperModularLattice hab hbc hac
     (isUpperModularLattice_of_map_covBy (e : LatticeHom _ L) e.injective fun _ _ h => (apply_covBy_apply_iff e).2 h)⟩
 
-end Cascade.Reference.Identity.ElementaryChanges
+end Cascade.Language.ConsequenceSystems.ElementaryChanges

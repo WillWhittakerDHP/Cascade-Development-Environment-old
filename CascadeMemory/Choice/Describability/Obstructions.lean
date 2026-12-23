@@ -1,6 +1,5 @@
 import CascadeMemory.Choice.Describability.Basic
 import CascadeMemory.Choice.Transversal.BoundedAllowance
-import CascadeMemory.Settling.Obstructions.Characterization
 import CascadeMemory.Form.Splits.RelativeSplits
 
 open Cascade.Form.Splits.RelativeSplit.Bool3 (fin3_cases)

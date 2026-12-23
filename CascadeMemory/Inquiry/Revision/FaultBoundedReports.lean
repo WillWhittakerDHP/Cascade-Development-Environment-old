@@ -1,4 +1,4 @@
-import CascadeMemory.Histories.Equivalence.Counterexamples
+import CascadeMemory.Histories.Records.Counterexamples
 import CascadeMemory.Inquiry.Revision.Justification
 
 /-!

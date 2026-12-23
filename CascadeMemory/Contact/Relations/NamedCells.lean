@@ -1,5 +1,4 @@
 import CascadeMemory.Contact.Relations.Symmetry
-import CascadeMemory.Contact.Tilings.CellContact
 import CascadeMemory.Observation.Constancy.SymmetryAndLocality
 
 /-!

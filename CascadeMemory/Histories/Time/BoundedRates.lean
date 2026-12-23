@@ -1,4 +1,4 @@
-import CascadeMemory.Balance.RecordedDifferences.SlopeLaws
+import CascadeMemory.Histories.Time.SlopeLaws
 import Mathlib.Topology.Order.IntermediateValue
 
 /-!
@@ -19,7 +19,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Time
 
 open Set
-open Balance.RecordedDifferences (slopeLaw slopeLaw_const_iff corridor_iff_lipschitzOnWith)
 
 variable {Λ ρ lo hi : ℝ} {S : Set ℝ} {f : ℝ → ℝ}
 

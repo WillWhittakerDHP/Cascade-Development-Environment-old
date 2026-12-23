@@ -1,5 +1,4 @@
 import CascadeMemory.Organization.Correspondence.AssemblyOrder
-import CascadeMemory.Organization.Correspondence.JoinTranslation
 
 /-!
 # Which laws survive transport along a correspondence

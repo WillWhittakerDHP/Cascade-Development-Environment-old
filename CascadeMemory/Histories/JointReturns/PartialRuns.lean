@@ -14,8 +14,7 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open OrderedCuts BlockReturns
-open JointReturns (proj)
-open DeterministicComposition (CompReturns DLTS DLTS.exec JointReturns JointWord jointPresent present)
+open DeterministicComposition (CompReturns DLTS DLTS.exec JointReturns JointWord P jointPresent present)
 
 variable {L σ τ : Type}
 
@@ -29,13 +28,12 @@ theorem jointReturns_of_cuts (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     ∃ w, JointWord A B u v w ∧ JointReturns A B S T w := by
   obtain ⟨w, hw, ⟨k₁, hk₁, a1, b1⟩, ⟨k₂, hk₂, a2, b2⟩⟩ :=
     realize_two_cuts (P A) (P B) hu hv hj h₁ h₂ h12
-  have hw' := (realizes_iff A B u v w).1 hw
   have st : ∀ (k : ℕ) (c : ℕ × ℕ), IsCut u v c →
-      Histories.JointReturns.proj (P A) (w.take k) = u.take c.1 →
-      Histories.JointReturns.proj (P B) (w.take k) = v.take c.2 →
+      proj (P A) (w.take k) = u.take c.1 →
+      proj (P B) (w.take k) = v.take c.2 →
       jointPresent A B S T (w.take k) = optPair (present S u c.1, present T v c.2) := by
     intro k c hc ha hb
-    rw [jointPresent_eq A B S T hw' k]
+    rw [jointPresent_eq A B S T hw k]
     unfold jointState
     rw [ha, hb, List.length_take_of_le hc.1, List.length_take_of_le hc.2]
   have s1 := st k₁ c₁ h₁.1 a1 b1
@@ -52,20 +50,20 @@ theorem jointReturns_of_cuts (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     rw [List.length_take_of_le h₁.1.1, List.length_take_of_le h₂.1.1] at x1
     rw [List.length_take_of_le h₁.1.2, List.length_take_of_le h₂.1.2] at x2
     exact Prod.ext x1 x2
-  refine ⟨w, hw', ?_⟩
+  refine ⟨w, hw, ?_⟩
   rcases lt_or_gt_of_ne hkne with h | h
   · exact ⟨k₁, k₂, h, hk₂, hsome, heq⟩
   · exact ⟨k₂, k₁, h, hk₁, by rw [← heq]; exact hsome, heq.symm⟩
 
 theorem jointReturns_of_one_shared (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
-    (hj : DeterministicComposition.proj B u = DeterministicComposition.proj A v)
-    (h1 : (DeterministicComposition.proj B u).length = 1)
+    (hj : proj (P B) u = proj (P A) v)
+    (h1 : (proj (P B) u).length = 1)
     (hS : CompReturns S u) (hT : CompReturns T v) :
     ∃ w, JointWord A B u v w ∧ JointReturns A B S T w := by
   have hj' : proj (fun a => P A a ∧ P B a) u = proj (fun a => P A a ∧ P B a) v := by
-    rw [shared_eq_projB A B hu, shared_eq_projA A B hv, hj]
-  have hu1 : (proj (fun a => P A a ∧ P B a) u).length = 1 := by rw [shared_eq_projB A B hu]; exact h1
+    rw [shared_eq_proj_right _ _ hu, shared_eq_proj_left _ _ hv, hj]
+  have hu1 : (proj (fun a => P A a ∧ P B a) u).length = 1 := by rw [shared_eq_proj_right _ _ hu]; exact h1
   have hv1 : (proj (fun a => P A a ∧ P B a) v).length = 1 := hj' ▸ hu1
   obtain ⟨a₁, a₂, ha, ha₂, sa, ea⟩ := hS
   obtain ⟨b₁, b₂, hb, hb₂, sb, eb⟩ := hT
@@ -128,7 +126,7 @@ theorem jointReturns_iff_needs_full_run :
       jointState (P Aa) (P Bb) (present Dead [true, true]) (present Dead ([] : List Bool))
         [true, true] 2) ∧
     ¬ JointReturns Aa Bb Dead Dead [true, true] := by
-  refine ⟨⟨rfl, rfl, by decide⟩, by decide, ?_⟩
+  refine ⟨⟨by decide, rfl, rfl⟩, by decide, ?_⟩
   rintro ⟨i, j, hij, hj, hs, he⟩
   simp only [List.length_cons, List.length_nil] at hj
   interval_cases j <;> interval_cases i <;> revert hs he <;> decide

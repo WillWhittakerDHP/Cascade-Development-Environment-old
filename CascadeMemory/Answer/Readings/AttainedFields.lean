@@ -1,4 +1,3 @@
-import CascadeMemory.Answer.Readings.UnionReading
 import CascadeMemory.Answer.Readings.UniformInvariance
 
 /-!

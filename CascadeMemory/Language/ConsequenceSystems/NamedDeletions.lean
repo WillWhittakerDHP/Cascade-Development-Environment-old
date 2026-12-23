@@ -1,5 +1,4 @@
-import CascadeMemory.Language.ConsequenceSystems.ReachabilityContraction
-import CascadeMemory.Language.ConsequenceSystems.WordTranslations
+import CascadeMemory.Language.ConsequenceSystems.ExchangeLimits
 
 /-!
 # Word translations that commute with named deletions

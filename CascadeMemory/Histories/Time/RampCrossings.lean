@@ -21,7 +21,6 @@ set_option autoImplicit false
 namespace Cascade.Histories.Time
 
 open Set
-open Balance.RecordedDifferences (slopeLaw slopeLaw_const_iff)
 
 variable {lo hi a c u v θ d t₀ : ℝ} {p : ℝ → ℝ}
 

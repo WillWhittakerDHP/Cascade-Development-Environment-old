@@ -46,7 +46,8 @@ structure BooleanReading [Semiring K] (φ : K → Prop) : Prop where
   add x y : φ (x + y) ↔ φ x ∨ φ y
   mul x y : φ (x * y) ↔ φ x ∧ φ y
 
-theorem booleanReading_pos : BooleanReading fun n : ℕ => 0 < n := ⟨by simp, by simp, pos_add, pos_mul⟩
+theorem booleanReading_pos : BooleanReading fun n : ℕ => 0 < n :=
+  ⟨by simp, by simp, fun _ _ => Nat.add_pos_iff_pos_or_pos, fun _ _ => CanonicallyOrderedAdd.mul_pos⟩
 
 theorem booleanReading_ne_zero_iff [Semiring K] : BooleanReading (fun x : K => x ≠ 0) ↔
     (1 : K) ≠ 0 ∧ (∀ x y : K, x + y = 0 → x = 0 ∧ y = 0) ∧ ∀ x y : K, x * y = 0 → x = 0 ∨ y = 0 := by
