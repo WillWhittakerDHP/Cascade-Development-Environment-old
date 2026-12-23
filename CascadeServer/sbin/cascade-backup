@@ -25,6 +25,9 @@
 #   cascade-backup seal-inherited   once (CE-40.6): the frozen card repository, its working editions, the atlas's editions
 #                            and citation caches and the static atlas archive, sealed as the kind `inherited`, read back
 #                            from its own archive before it counts, and pushed. Made once, so no age limit applies to it.
+#   cascade-backup seal-before-present   once: the gateway's records and logs and the Library's records as they were
+#                            before deploy step 76 took free text out of them, sealed as the kind `before-present`, read
+#                            back from its own archive before it counts, and pushed.
 #   cascade-backup inventory measured storage of every data root, classified by how each part comes back (sealed,
 #                            GitHub, rebuilt by deploy, or NOT covered); /var/lib/cascade-backup/INVENTORY.json. The
 #                            drill runs it and puts it in DRILL.json (CASCADE_BACKUP_INVENTORY=0 skips it).
@@ -195,6 +198,27 @@ seal_inherited() {
     log "inherited: sealed and read back, $(basename "$f") ($(( $(stat -c %s "$REPO_DIR/inherited/$(basename "$f")") >> 20 )) MB): $why"
   fi
   offsite || { log "inherited: sealed here, NOT off-server; run this again"; exit 1; }
+}
+
+seal_before_present() {
+  local t f lib=${CASCADE_LIBRARY_ROOT:-/srv/cascade-library}
+  ensure_repo
+  if f=$(latest before-present) && [ -n "$f" ]; then
+    log "before-present: already sealed, $(basename "$f")"
+    if [ -n "${CASCADE_BACKUP_REPO:-}" ] && offsite_has before-present "$f"; then log "before-present: already off-server"; return 0; fi
+  else
+    t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in/state" "$t/in/library" "$t/out"
+    tar -C "$ROOT/state" --exclude=gateway/git --exclude=gateway/test-history -cf - $(cd "$ROOT/state" && ls -d gateway usage jobs 2>/dev/null) | tar -C "$t/in/state" -xf -
+    tar -C "$lib" -cf - $(cd "$lib" && ls -d records requests 2>/dev/null) | tar -C "$t/in/library" -xf -
+    (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
+    f=$(seal "$t/in" .before-present-unverified)
+    $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/out" -xf -
+    if ! cmp -s "$t/in/MANIFEST" "$t/out/MANIFEST" || ! (cd "$t/out" && sha256sum -c --status --strict MANIFEST); then
+      rm -rf "$REPO_DIR/.before-present-unverified"; log "before-present: what was sealed does not read back; nothing kept"; exit 1; fi
+    install -d -m 700 "$REPO_DIR/before-present"; mv "$f" "$REPO_DIR/before-present/"; rm -rf "$REPO_DIR/.before-present-unverified"
+    log "before-present: sealed and read back, $(basename "$f"): $(wc -l < "$t/in/MANIFEST") files"
+  fi
+  offsite || { log "before-present: sealed here, NOT off-server; run this again"; exit 1; }
 }
 
 offsite_has() {  # offsite_has KIND FILE: the last snapshot this host pushed holds FILE, whole or in parts (nothing is fetched)
@@ -748,6 +772,13 @@ drill() {
     else note inherited FAIL "no archive, or it does not decrypt"; fi
   fi
 
+  # The live stores as they were before step 76, sealed once: every file as its manifest says, however old.
+  if [ -d "$REPO_DIR/before-present" ]; then
+    if f=$(open_ before-present) && [ -s "$D/before-present/MANIFEST" ] && (cd "$D/before-present" && sha256sum -c --status --strict MANIFEST); then
+      note before-present ok "$(basename "$f"), sealed once; $(wc -l < "$D/before-present/MANIFEST") files as recorded"
+    else note before-present FAIL "no archive, or it does not decrypt, or a file is not as recorded"; fi
+  fi
+
   # Library: the registry and restricted texts unpack, with records inside.
   if [ -d /srv/cascade-library/records ]; then
     if f=$(open_ library) && install -d -m 700 "$D/library/x" && tar -C "$D/library/x" -xf "$D/library/library.tar"; then
@@ -895,4 +926,4 @@ open(sys.argv[2], "w").write(json.dumps(r, indent=1) + "\n"); print(json.dumps(r
   if grep -q '^[a-z]* FAIL ' "$R"; then exit 1; fi
 }
 
-case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; seal-inherited) seal_inherited ;; *) sed -n 2,20p "$0"; exit 2 ;; esac
+case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; seal-inherited) seal_inherited ;; seal-before-present) seal_before_present ;; *) sed -n 2,20p "$0"; exit 2 ;; esac

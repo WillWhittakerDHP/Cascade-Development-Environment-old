@@ -87,6 +87,17 @@ Commission records are a repository of their own, apart from the card store. Wha
   to put `/srv/cascade-research/repo` back at the tagged head from the private repository or the archive. The subject
   accounts are frozen in this repository (`CascadeMemory/subjects_frozen.py`).
 
+## Step 76 and the kind `before-present`
+
+Step 76 (`76-present-stores.sh`, after 60 and 66) takes free text out of the gateway's records and logs and the Library's
+sources, cards and question records, and cuts live research workspaces to their own commits. It seals the originals first
+as the backup kind `before-present`, once, read back and pushed; the monthly drill checks them. To see what it would do:
+`present_stores.py gateway`, `workspaces` or `library` without `--apply`. To go back: stop `cascade-gateway` and
+`cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over `/srv/cascade-library` from the
+archive (records made since would be lost: copy single files instead), delete `/var/lib/cascade-backup/present-stores.done`,
+start both. The commits cut from a workspace are on `main` or in the server's mirror; `git fetch --unshallow` brings
+them back. The bank and the commissions are not touched by it.
+
 ## Preparing the removal of the cards (CE-40.6, release 1)
 
 Removes nothing: cards are read, and the atlas served, as before. Deploy the merged commit through Cascade Ops with

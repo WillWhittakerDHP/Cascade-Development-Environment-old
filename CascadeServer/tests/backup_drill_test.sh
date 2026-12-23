@@ -406,6 +406,16 @@ check "control: not known to be off-server, it is pushed" "[ $rc = 0 ] && grep -
 touch -d '400 days ago' "$IN"
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "the drill passes it however old it is" "[ $rc = 0 ] && cj inherited 1 'the frozen head under tag $ft'"
+
+# The live stores as they were before step 76: sealed once, read back, pushed, and checked by the drill.
+"$T/cascade-backup" seal-before-present > "$T/bp.log" 2>&1; rc=$?
+BP=$(ls "$R"/before-present/*.age 2>/dev/null | head -1)
+check "the stores before step 76 are sealed, read back and pushed" "[ $rc = 0 ] && grep -q 'before-present: sealed and read back' $T/bp.log && git -C $T/remote.git ls-tree -r --name-only main | has \"before-present/$(basename "$BP")\""
+"$T/cascade-backup" seal-before-present > "$T/bp2.log" 2>&1; rc=$?
+check "once" "[ $rc = 0 ] && grep -q 'already off-server' $T/bp2.log && [ \$(ls $R/before-present | wc -l) = 1 ]"
+touch -d '400 days ago' "$BP"; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "and the drill reads them back, however old" "[ $rc = 0 ] && cj before-present 1 'files as recorded'"
+
 oci() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS= CASCADE_RECOVERY_REQUIRE="library inherited" \
         bash "$OWN" "$T/owner-key" "$T/mac3" > "$T/own3.log" 2>&1; }
 oci; rc=$?
