@@ -38,7 +38,6 @@
  },
  "alternatives": {
   "sql-rows": {
-   "status": "active",
    "kind": "SQL (SQLite) realization",
    "versions": {
     "1": {
@@ -49,7 +48,6 @@
    }
   },
   "fn-rows": {
-   "status": "active",
    "kind": "function realization",
    "versions": {
     "1": {
@@ -60,7 +58,6 @@
    }
   },
   "counts-only": {
-   "status": "active",
    "kind": "counts-only shortcut",
    "versions": {
     "1": {

@@ -26,7 +26,7 @@ P = F = 0
 
 def check(c, n, x=""):
     global P, F
-    P, F = P + bool(c), F + (not c); print(("PASS " if c else "FAIL ") + n + (f"  [{str(x)[:400]}]" if not c else ""))
+    P, F = P + bool(c), F + (not c); print(("PASS " if c else "FAIL ") + n + (f"  [{str(x)[-3000:]}]" if not c else ""))
 
 
 def books(tree):
@@ -93,10 +93,10 @@ with tempfile.TemporaryDirectory() as tmp:
             shutil.copytree(outside, dst) if Path(outside).is_dir() else shutil.copyfile(outside, dst)
     check(not books(job), "a job's source holds no book", books(job)[:5])
 
-    def lab(*a):
+    def lab(*a, prefix=()):
         e = {"PATH": os.environ["PATH"], "HOME": str(tmp / "home"), "CASCADE_BUILD_ID": build,
              "CASCADE_FOUNDATION": str(store / build / "project"), "CASCADE_SOURCE": str(job)}
-        return subprocess.run([sys.executable, "-I", "-B", str(tree / "CascadeLab/bin/cascadelab"), *a], env=e,
+        return subprocess.run([*prefix, sys.executable, "-I", "-B", str(tree / "CascadeLab/bin/cascadelab"), *a], env=e,
                               cwd=tree, capture_output=True, text=True)
 
     def verified():
@@ -110,6 +110,15 @@ with tempfile.TemporaryDirectory() as tmp:
     r = lab("dir", "build")
     check("no pinned Lean" in r.stderr + r.stdout and "manifest" not in r.stderr, "dir build gets past its source",
           (r.stdout + r.stderr)[-400:])
+    # The Lab's own suite as a job runs it: the source sealed as the store is, and no privilege to write there.
+    sealed = [p for p in (job, *job.rglob("*"))]
+    for p in sealed:
+        p.chmod(0o555 if p.is_dir() else 0o444)
+    plain = ["setpriv", "--bounding-set=-dac_override", "--inh-caps=-dac_override"] if os.geteuid() == 0 else []
+    r = lab("selftest", prefix=plain)
+    check(r.returncode == 0 and "\nOK" in r.stderr, "the Lab's suite passes in a job", (r.stdout + r.stderr)[-3000:])
+    for p in sealed:
+        p.chmod(0o755 if p.is_dir() else 0o644)
     extra = job / "NATIVE/LEAN/MARKER.lean"; extra.write_text("-- MARKER-7f3a\n")
     check(verified()[0] != 0, "an unlisted file fails it"); extra.unlink()
     some = next((job / "NATIVE/LEAN/Cascade").glob("*.lean")); keep = some.read_bytes(); some.write_bytes(keep + b"\n")

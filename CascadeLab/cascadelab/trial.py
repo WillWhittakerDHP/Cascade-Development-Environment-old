@@ -18,7 +18,7 @@ TRIAL.json
                as stale, never as pass).  Each run also keeps the demand text it was judged against.
   reference    {"file": "reference.py", "note"}         independent, explicit finite semantics: the same
                interface as a python alternative, plus optional lawful(precondition, state, op) -> bool
-  alternatives {name: {"status": "active" | "retired", "failing"?: file, "kind": text?,
+  alternatives {name: {"kind": text?,
                        "versions": {"1": {"file", "demand", "note"?, "inherits"?: "alt@v",
                                           "status"?: "active" | "retired", "failing"?}}}}
                Version files are never edited once a run cites them: change one by `trial branch`, which copies
@@ -155,12 +155,12 @@ def listing():
             out.append({"capability": t.get("capability", f.parent.name), "title": t.get("title"),
                         "path": _rel(f.parent),
                         "demands": sorted(t.get("demands") or {}),
-                        "active": sorted(f"{a}@{v}" for a, ad in alts.items() if ad.get("status", "active") == "active"
+                        "active": sorted(f"{a}@{v}" for a, ad in alts.items()
                                          for v, vd in (ad.get("versions") or {}).items()
                                          if vd.get("status", "active") == "active"),
                         "retired": sorted(f"{a}@{v}" for a, ad in alts.items() for v, vd in
                                           (ad.get("versions") or {}).items()
-                                          if ad.get("status") == "retired" or vd.get("status") == "retired")})
+                                          if vd.get("status") == "retired")})
     return out
 
 
@@ -230,7 +230,7 @@ def versions_of(t, alt=None, include_retired=False):
         for v, vd in (ad.get("versions") or {}).items():
             if alt and "@" in alt and v != alt.split("@")[1]:
                 continue
-            retired = ad.get("status") == "retired" or vd.get("status") == "retired"
+            retired = vd.get("status") == "retired"
             if retired and not include_retired and not (alt and "@" in alt):
                 continue
             out.append((a, v, vd))
@@ -405,8 +405,7 @@ def status(cap):
     runs = runs_of(d)
     rows = []
     for a, v, vd in versions_of(t, include_retired=True):
-        ad = t["alternatives"][a]
-        retired = ad.get("status") == "retired" or vd.get("status") == "retired"
+        retired = vd.get("status") == "retired"
         for wf in workloads_of(t):
             w, fixture = load_workload(d, wf)
             cur = keys_for(d, t, a, v, vd, wf, fixture)          # the workload's own limits, default timeout
@@ -434,10 +433,8 @@ def show(cap):
     wit = sorted(_rel(p) for p in (d / "witnesses").glob("*.json")) if (d / "witnesses").is_dir() else []
     return {"capability": t["capability"], "title": t.get("title"), "path": _rel(d),
             "demands": t["demands"], "reference": t["reference"],
-            "alternatives": {a: {"status": ad.get("status", "active"), "failing": ad.get("failing"),
-                                 "active_versions": [v for v, vd in ad["versions"].items()
-                                                     if ad.get("status", "active") == "active"
-                                                     and vd.get("status", "active") == "active"],
+            "alternatives": {a: {"active_versions": [v for v, vd in ad["versions"].items()
+                                                     if vd.get("status", "active") == "active"],
                                  "kind": ad.get("kind"),
                                  "versions": {v: {k: vd.get(k) for k in ("file", "demand", "note", "inherits",
                                                                          "status", "failing") if vd.get(k)}
@@ -478,7 +475,7 @@ def branch(cap, src, as_name=None, demand=None):
     na = as_name or a
     if demand and demand not in t["demands"]:
         raise TrialError(f"unknown demand {demand!r}")
-    ad = t["alternatives"].setdefault(na, {"status": "active", "versions": {}})
+    ad = t["alternatives"].setdefault(na, {"versions": {}})
     nv = str(max([int(x) for x in ad["versions"]] or [0]) + 1)
     src_file = d / vd["file"]
     suffix = "".join(src_file.suffixes)
@@ -492,9 +489,12 @@ def branch(cap, src, as_name=None, demand=None):
 
 
 def retire(cap, target, failing):
-    """Retire a version (or an alternative) on a failing run or witness of this trial against it."""
+    """Retire a version, ALT@V, on a failing run or witness of this trial against it."""
     d, t = load(cap)
     a, _, v = target.partition("@")
+    entry = t["alternatives"].get(a, {}).get("versions", {}).get(v)
+    if entry is None:
+        raise TrialError(f"no version {target!r}: name one as ALT@V")
     p = Path(failing or "").resolve()
     if p.suffix != ".json" or not p.is_file() or not p.is_relative_to(d.resolve()):
         raise TrialError("retiring names a failing run or witness file of this trial")
@@ -505,21 +505,12 @@ def retire(cap, target, failing):
         against, fails = f"{ev['alternative']}@{ev['version']}", ev["verdict"] in ("fail", "error")
     else:
         against, fails = None, False
-    if not fails or against != (target if v else f"{a}@{against.partition('@')[2]}"):
+    if not fails or against != target:
         raise TrialError(f"{failing} records no failure of {target}")
-    ad = t["alternatives"].get(a)
-    if not ad:
-        raise TrialError(f"no alternative {a!r}")
-    entry = {"status": "retired", "failing": str(p.relative_to(d.resolve()))}
-    if v:
-        if v not in ad["versions"]:
-            raise TrialError(f"no {target}")
-        ad["versions"][v].update(entry)
-    else:
-        ad.update(entry)
+    entry.update(status="retired", failing=str(p.relative_to(d.resolve())))
     save(d, t)
-    return {"retired": target, "failing": entry["failing"], "note": "files and runs are kept; `trial run --alt "
-                                                         f"{target if v else a + '@V'}` still replays it"}
+    return {"retired": target, "failing": entry["failing"], "note": "files and runs are kept; "
+                                                         f"`trial run --alt {target}` still replays it"}
 
 
 def replay(run_path):
@@ -717,7 +708,7 @@ def new(name, where=None):
              "demands": {"main": {"statement": "", "lawful_inputs": "", "reads": "", "operations": [],
                                   "continuations": "", "query": "q", "success": {"by": "equal"}}},
              "reference": {"file": "reference.py", "note": ""},
-             "alternatives": {"first": {"status": "active", "versions": {"1": {"file": "alternatives/first/v1.py",
+             "alternatives": {"first": {"versions": {"1": {"file": "alternatives/first/v1.py",
                                                                                "demand": "main"}}}},
              "workloads": ["workloads/w1.json"], "regressions": [], "grounds": [],
              "limits": ""})

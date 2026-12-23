@@ -1,7 +1,7 @@
 {
  "schema": "CASCADELAB-TRIAL-RUN-1",
  "capability": "counts-under-deletion",
- "alternative": "counts-only",
+ "alternative": "sql-rows",
  "version": "1",
  "demand": "counts-after-deletions",
  "demand_text": [
@@ -25,20 +25,20 @@
  "fixture": null,
  "keys": {
   "demand": "d27eeb708519192139af1e96760ce575e30129a47e1a72b3777b197d3012da61",
-  "alternative": "dfbc55d5a1e6167f774fecf33a3296c3372a26a2a6de2f67b463f359ffc63623",
+  "alternative": "117461402a474d14643de36f88f08bf65179d083875286e14f9d4fb32f7d2c0a",
   "reference": "d61c689d4dc180f0747fef69cd22b5bdebbe06d739796124985ad9509fe82955",
   "workload": "6113ba850057965b4a02ded1ca9819cef6669a5ab53eb9d2400925e93703c1d7",
   "support": "e97156da5035d38f7478646490b540304b425d1e63f745c0f22aa5a654a0d7b7",
-  "judging": "5602d379a89af9e9a90c113fb586b893cae360aa02842ca909cecc3077500611",
+  "judging": "6f3908e7601ffbcff73ebadcd3a51c96e8193652d495f082b520f04d5896a59e",
   "limits": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
   "timeout": 60
  },
  "git_head": {
-  "commit": "d6391caa06c0d15d94c8c37de4339d65ed640615",
+  "commit": "0dd5b3753af44b9dbdf7b0be73eb3c7834328dbd",
   "trial_dir_uncommitted": true
  },
  "files": {
-  "alternative": "alternatives/counts-only/v1.py",
+  "alternative": "alternatives/sql-rows/v1.sql.json",
   "reference": "reference.py"
  },
  "environment": {
@@ -60,9 +60,9 @@
  },
  "limits": {},
  "timeout_s": 60,
- "started": "2026-12-23T16:47:33Z",
+ "started": "2026-12-23T17:06:42Z",
  "applicable": true,
- "verdict": "fail",
+ "verdict": "pass",
  "checkpoints": [
   {
    "at": "initial",
@@ -106,43 +106,24 @@
    },
    "got": {
     "kind": "determination",
-    "value": []
+    "value": [
+     [
+      0,
+      1
+     ]
+    ]
    },
-   "verdict": "fail",
-   "why": "differs from the reference"
+   "verdict": "pass",
+   "why": "equal to the reference"
   }
  ],
- "first_divergence": {
-  "checkpoint": "op1",
-  "index": 1,
-  "ops_prefix": [
-   [
-    "delete",
-    0,
-    0
-   ]
-  ],
-  "reference": {
-   "kind": "determination",
-   "value": [
-    [
-     0,
-     1
-    ]
-   ]
-  },
-  "got": {
-   "kind": "determination",
-   "value": []
-  },
-  "why": "differs from the reference"
- },
+ "first_divergence": null,
  "error": null,
  "traceback": null,
  "costs": {
   "observed": true,
-  "wall_s": 0.0754,
-  "children_max_rss_kb": 24040,
+  "wall_s": 0.0625,
+  "children_max_rss_kb": 23704,
   "state_sizes": [
    1,
    1

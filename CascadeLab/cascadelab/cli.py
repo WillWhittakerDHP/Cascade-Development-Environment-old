@@ -816,7 +816,7 @@ def main(argv=None):
     s.add_argument("--name"); s.add_argument("--dir"); s.add_argument("--out")
     s.set_defaults(f=cmd_toy)
     s = sp.add_parser("trial", help="implementation trials: list · show CAP · status CAP · run CAP [--alt A@V] "
-                                    "[--workload W] · replay RUN · branch CAP A@V · retire CAP A[@V] --failing FILE · "
+                                    "[--workload W] · replay RUN · branch CAP A@V · retire CAP A@V --failing FILE · "
                                     "witness RUN · regress CAP WITNESS · grounds CAP [--check] · find TERM · new NAME")
     s.add_argument("action", choices=["list", "show", "status", "run", "replay", "branch", "retire", "witness",
                                       "regress", "grounds", "find", "new"])

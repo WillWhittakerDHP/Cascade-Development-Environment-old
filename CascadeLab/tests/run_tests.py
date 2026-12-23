@@ -73,6 +73,16 @@ def tiny(cands, constraints=(), reports=(), policy=(), laws=()):
             "constraints": list(constraints), "laws": list(laws)}
 
 
+def lean_copy(dst):
+    """The selected foundation's Lean with the manifest that lists it, writable whatever the source's modes, unbuilt."""
+    shutil.copytree(env.n_root() / "NATIVE" / "LEAN", dst / "NATIVE" / "LEAN", ignore=shutil.ignore_patterns(".lake"),
+                    copy_function=shutil.copyfile)
+    shutil.copyfile(env.n_root() / "NATIVE_MANIFEST.sha256", dst / "NATIVE_MANIFEST.sha256")
+    for d, _, _ in os.walk(dst):
+        os.chmod(d, 0o755)
+    return dst
+
+
 class OracleSemantics(unittest.TestCase):
     def test_nondenotation_presupposition(self):
         inp = tiny([[0, None]])
@@ -2461,6 +2471,8 @@ class ToyBoxAndTrials(unittest.TestCase):
         for bad in ("MARKER-7f3a because it was slow", "", None, passed, note, d / "README.md", other):
             with self.subTest(failing=str(bad)), self.assertRaises(self.trial.TrialError):
                 self.trial.retire(str(d), "fn-rows@2", bad)
+        with self.assertRaises(self.trial.TrialError):       # one version's failure retires that version, not its rivals
+            self.trial.retire(str(d), "counts-only", other)
         (d / "alternatives" / "fn-rows" / "v2.py").write_text(
             (d / "alternatives" / "counts-only" / "v1.py").read_text())
         self.trial.run(str(d), alt="fn-rows@2", workload="crossed")
@@ -2654,7 +2666,7 @@ class NChecksRelease(unittest.TestCase):
             self.skipTest(INAPPLICABLE + "required only in CI's release tier")
         from cascadelab import nchecks
         s = nchecks.run_all()
-        self.assertNotEqual(s.get("status"), "incompatible", json.dumps(s, default=str)[:2000])
+        self.assertNotIn("status", s, json.dumps(s, default=str)[:2000])             # it is there only when nothing ran
         self.assertFalse(s["failed"], json.dumps(s["failed"], default=str)[:2000])
 
 
@@ -2663,6 +2675,13 @@ class NChecksLists(unittest.TestCase):
     README had gained a test and six controls that the hard-coded N lists skipped)."""
     README = ("lake env lean tests/A.lean        # a\nlake env lean tests/B.lean\n"
               "for c in X Y \\\n         Z; do\n  ! lake env lean controls/$c.lean   # must fail\ndone\n")
+
+    def test_a_source_that_is_the_lean_alone_runs_no_check_and_says_why(self):
+        from unittest.mock import patch
+        from cascadelab import nchecks
+        with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, CASCADELAB_N=str(lean_copy(Path(td) / "N"))):
+            s = nchecks.run_all()
+        self.assertEqual((s["status"], s["total"]), ("unavailable", 0))
 
     def test_lists_follow_the_readme_and_refuse_when_absent(self):
         from cascadelab import nchecks
@@ -2913,10 +2932,15 @@ class FoundationSelection(unittest.TestCase):
         v = foundation.resolver().load(foundation.REPO)
         st = json.loads(self.run_lab("status").stdout)["foundation"]
         self.assertEqual((st["id"], st["selected_by"]), (v["cascade"]["releases"][v["cascade"]["active_release"]]["source"], "VERSIONS.json active_release"))
+        build = os.environ.get("CASCADE_BUILD_ID") if os.environ.get("CASCADE_SOURCE") else None
+        mounted = build and v["cascade"]["releases"][build.split("+")[0]]["source"]     # a server job's own foundation
         for fid in v["foundations"]:
             st = json.loads(self.run_lab("--foundation", fid, "status").stdout)
             self.assertEqual((st["foundation"]["id"], st["foundation"]["selected_by"]), (fid, "explicit --foundation"))
-            self.assertIn(f"{fid}-{v['foundations'][fid]['native_manifest_sha256'][:16]}", st["n_root"])
+            if fid == mounted:
+                self.assertEqual(st["n_root"], os.environ["CASCADE_SOURCE"])
+            else:
+                self.assertIn(f"{fid}-{v['foundations'][fid]['native_manifest_sha256'][:16]}", st["n_root"])
         p = self.run_lab("--foundation", "no-such-foundation", "status")
         self.assertEqual(p.returncode, 2); self.assertIn("unknown foundation", p.stderr)
 
@@ -3115,13 +3139,9 @@ class CL03Directory(unittest.TestCase):
         m = json.loads((self.nidx / "META.json").read_text())
         self.assertEqual({p.name for p in self.nidx.iterdir()},
                          {"META.json", "decls.jsonl", "modules.json", "entrypoints.json"})
-        with tempfile.TemporaryDirectory() as td:            # a source with a marked book and one with none: one index
-            src = Path(td) / "source"
-            (src / "NATIVE").mkdir(parents=True)
-            shutil.copy(env.n_root() / "NATIVE_MANIFEST.sha256", src)
-            (src / "NATIVE" / "LEAN").symlink_to(env.n_root() / "NATIVE" / "LEAN")
-            v = env.verify_n(src)
-            self.assertEqual((v["ok"], v["part"]), (True, "NATIVE/LEAN"))
+        with tempfile.TemporaryDirectory() as td:            # from the Lean alone, the same index
+            src = lean_copy(Path(td) / "source")
+            (src / "NATIVE" / "LEAN" / ".lake").symlink_to(env.n_lean_dir() / ".lake")
             r = self.build.build_n(src, Path(td) / "ix", register=False)
             self.assertEqual(json.loads((Path(r["index"]) / "META.json").read_text())["files"], m["files"])
         self.assertEqual(m["coverage"]["declmap_missing_from_trace"], [])
@@ -3146,10 +3166,8 @@ class CL03Directory(unittest.TestCase):
 
     def test_wrong_source_refused(self):
         with tempfile.TemporaryDirectory() as td:
-            dst = Path(td) / "N"
-            shutil.copytree(env.n_root(), dst, ignore=shutil.ignore_patterns(".lake"))
+            dst = lean_copy(Path(td) / "N")
             f = dst / "NATIVE" / "LEAN" / "Cascade" / "Sufficiency.lean"
-            f.chmod(0o644)
             f.write_text(f.read_text().replace("factors through", "factorises through"))
             c = self.q.check(self.nidx, n_root=dst)
             self.assertFalse(c["fresh"]); self.assertIn("bytes do not match", " ".join(c["problems"]))
@@ -3990,9 +4008,11 @@ class CL02Critique(unittest.TestCase):
         if not env.n_root().exists():
             self.skipTest("scratch N absent: UNPERFORMED")
         with tempfile.TemporaryDirectory() as td:
-            dst = Path(td) / "N"
-            shutil.copytree(env.n_root(), dst, ignore=shutil.ignore_patterns(".lake"))
-            self.assertTrue(env.verify_n(dst)["ok"])
+            dst = lean_copy(Path(td) / "N")
+            (Path(td) / "lake").mkdir()
+            (dst / "NATIVE" / "LEAN" / ".lake").symlink_to(Path(td) / "lake")          # a build is no part of the source
+            v = env.verify_n(dst)
+            self.assertEqual((v["ok"], v["part"]), (True, "NATIVE/LEAN"), v)
             (dst / "NATIVE" / "LEAN" / "lakefile.lean").write_text("import Lake\n")
             r = env.verify_n(dst)
             self.assertFalse(r["ok"])

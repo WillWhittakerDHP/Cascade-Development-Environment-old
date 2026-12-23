@@ -16,8 +16,8 @@
  },
  "reference": {"file": "reference.py", "note": "exhaustive search in a fixed order, ignoring budgets; used only where the demand compares kinds (a certified obstruction against a certified obstruction)"},
  "alternatives": {
-  "search-forward": {"status": "active", "kind": "bounded search", "versions": {"1": {"file": "alternatives/search-forward/v1.py", "demand": "family-with-counts"}}},
-  "search-backward": {"status": "active", "kind": "bounded search", "versions": {"1": {"file": "alternatives/search-backward/v1.py", "demand": "family-with-counts"}}}
+  "search-forward": {"kind": "bounded search", "versions": {"1": {"file": "alternatives/search-forward/v1.py", "demand": "family-with-counts"}}},
+  "search-backward": {"kind": "bounded search", "versions": {"1": {"file": "alternatives/search-backward/v1.py", "demand": "family-with-counts"}}}
  },
  "workloads": ["workloads/balanced.json", "workloads/impossible.json", "workloads/interrupted.json"],
  "regressions": [],

@@ -28,12 +28,12 @@
   "reference": "a27658bd66b2565fb7c70cc7cfc6ba4f627ff36e25685093ce349b5affbcfa87",
   "workload": "8f230aec6fb9cba2812ad9bbafa577cd990633d3c946f1716e0017a1e9ac0f56",
   "support": "5a4bd323c659da24da6068848eb6255c5a3add515d4cc0e2f33b95b8864723f8",
-  "judging": "5602d379a89af9e9a90c113fb586b893cae360aa02842ca909cecc3077500611",
+  "judging": "6f3908e7601ffbcff73ebadcd3a51c96e8193652d495f082b520f04d5896a59e",
   "limits": "8c34b74e38c8e89f3f609b0fffd6a0267f519fe5eb91d632f9c2fadcc471f2bd",
   "timeout": 60
  },
  "git_head": {
-  "commit": "d6391caa06c0d15d94c8c37de4339d65ed640615",
+  "commit": "0dd5b3753af44b9dbdf7b0be73eb3c7834328dbd",
   "trial_dir_uncommitted": true
  },
  "files": {
@@ -61,7 +61,7 @@
   "budget": 5
  },
  "timeout_s": 60,
- "started": "2026-12-23T16:47:34Z",
+ "started": "2026-12-23T17:06:43Z",
  "applicable": true,
  "verdict": "inconclusive",
  "checkpoints": [
@@ -92,7 +92,7 @@
  "traceback": null,
  "costs": {
   "observed": true,
-  "wall_s": 0.0904,
+  "wall_s": 0.0339,
   "children_max_rss_kb": 23868,
   "state_sizes": null,
   "note": "observed on this machine for this workload; not a bound"

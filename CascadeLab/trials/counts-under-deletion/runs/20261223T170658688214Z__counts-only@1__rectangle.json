@@ -21,25 +21,20 @@
    }
   }
  ],
- "workload": "workloads/crossed.json",
- "fixture": {
-  "path": "CascadeLab/examples/sql/crossed.json",
-  "relation": "G",
-  "sha256": "36529243103d5622aa602e1ef2580b567e915d5e16bbeb63caab4ceea9acb398"
- },
+ "workload": "workloads/rectangle.json",
+ "fixture": null,
  "keys": {
   "demand": "d27eeb708519192139af1e96760ce575e30129a47e1a72b3777b197d3012da61",
   "alternative": "dfbc55d5a1e6167f774fecf33a3296c3372a26a2a6de2f67b463f359ffc63623",
   "reference": "d61c689d4dc180f0747fef69cd22b5bdebbe06d739796124985ad9509fe82955",
-  "workload": "0653a82b86cc8e505371e9ad140bf8cc8c054de389e93fb38fad45b9412df1a0",
+  "workload": "0adb44c1248ac587a0ecbae083fb5b0b3ba1a774f2d20541d88d9ef0b13de8aa",
   "support": "e97156da5035d38f7478646490b540304b425d1e63f745c0f22aa5a654a0d7b7",
-  "judging": "5602d379a89af9e9a90c113fb586b893cae360aa02842ca909cecc3077500611",
+  "judging": "6f3908e7601ffbcff73ebadcd3a51c96e8193652d495f082b520f04d5896a59e",
   "limits": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
-  "timeout": 60,
-  "fixture": "36529243103d5622aa602e1ef2580b567e915d5e16bbeb63caab4ceea9acb398"
+  "timeout": 60
  },
  "git_head": {
-  "commit": "d6391caa06c0d15d94c8c37de4339d65ed640615",
+  "commit": "0dd5b3753af44b9dbdf7b0be73eb3c7834328dbd",
   "trial_dir_uncommitted": true
  },
  "files": {
@@ -65,9 +60,9 @@
  },
  "limits": {},
  "timeout_s": 60,
- "started": "2026-12-23T16:47:33Z",
+ "started": "2026-12-23T17:06:58Z",
  "applicable": true,
- "verdict": "fail",
+ "verdict": "pass",
  "checkpoints": [
   {
    "at": "initial",
@@ -77,11 +72,11 @@
     "value": [
      [
       0,
-      1
+      2
      ],
      [
       1,
-      1
+      2
      ]
     ]
    },
@@ -90,11 +85,11 @@
     "value": [
      [
       0,
-      1
+      2
      ],
      [
       1,
-      1
+      2
      ]
     ]
    },
@@ -117,7 +112,39 @@
      ],
      [
       1,
+      2
+     ]
+    ]
+   },
+   "got": {
+    "kind": "determination",
+    "value": [
+     [
+      0,
       1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   },
+   "verdict": "pass",
+   "why": "equal to the reference"
+  },
+  {
+   "at": "op2",
+   "op": [
+    "delete",
+    0,
+    1
+   ],
+   "reference": {
+    "kind": "determination",
+    "value": [
+     [
+      1,
+      2
      ]
     ]
    },
@@ -126,55 +153,23 @@
     "value": [
      [
       1,
-      1
+      2
      ]
     ]
    },
-   "verdict": "fail",
-   "why": "differs from the reference"
+   "verdict": "pass",
+   "why": "equal to the reference"
   }
  ],
- "first_divergence": {
-  "checkpoint": "op1",
-  "index": 1,
-  "ops_prefix": [
-   [
-    "delete",
-    0,
-    0
-   ]
-  ],
-  "reference": {
-   "kind": "determination",
-   "value": [
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ]
-   ]
-  },
-  "got": {
-   "kind": "determination",
-   "value": [
-    [
-     1,
-     1
-    ]
-   ]
-  },
-  "why": "differs from the reference"
- },
+ "first_divergence": null,
  "error": null,
  "traceback": null,
  "costs": {
   "observed": true,
-  "wall_s": 0.069,
-  "children_max_rss_kb": 24040,
+  "wall_s": 0.0312,
+  "children_max_rss_kb": 23860,
   "state_sizes": [
+   2,
    2,
    2
   ],

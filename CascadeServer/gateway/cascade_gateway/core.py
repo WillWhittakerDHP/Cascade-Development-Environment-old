@@ -623,13 +623,26 @@ def cut(ws):
     return True
 
 
+def extracted(ws):
+    """What an earlier Lab made in a workspace's home: whole copies of the foundation, books included, and its indexes of them."""
+    work = WS_ROOT.resolve() / ws / "home/.cascade/lab-work"
+    if work.resolve() != work:
+        return []
+    return [p for p in (work / "foundations", work / "N", *(c.parent for c in work.glob("directory/*/citations.jsonl"))) if p.is_dir()]
+
+
+def drop_extracted(ws):
+    for p in extracted(ws):
+        shutil.rmtree(p)
+
+
 def cut_if_owed(ws):
     """The next chance of a workspace whose store was to be cut and could not be: after a job, when it is taken up again, and
     when the gateway starts. It never fails the caller."""
     try:
         with _CUTTING.setdefault(ws, threading.Lock()):
-            if json.loads(ws_meta_path(ws).read_text()).get("cut_owed"):
-                cut(ws)
+            if json.loads(ws_meta_path(ws).read_text()).get("cut_owed") and cut(ws):
+                drop_extracted(ws)
     except Exception as e:  # noqa: BLE001 — still owed
         print(f"{ws}: its store is not cut yet ({type(e).__name__})", flush=True)
 

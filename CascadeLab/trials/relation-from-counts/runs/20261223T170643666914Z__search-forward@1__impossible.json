@@ -1,7 +1,7 @@
 {
  "schema": "CASCADELAB-TRIAL-RUN-1",
  "capability": "relation-from-counts",
- "alternative": "search-backward",
+ "alternative": "search-forward",
  "version": "1",
  "demand": "family-with-counts",
  "demand_text": [
@@ -24,20 +24,20 @@
  "fixture": null,
  "keys": {
   "demand": "6d510ffe92c5a7225c2a1eb512606665ae908d090857947d4d653e2b4ce42d66",
-  "alternative": "d2510ee40cd38d544842333f202239858f0ef691260ef2707e6170a857b21529",
+  "alternative": "452cb9dd24e8b26eddcde7b57c172333bf70ecb2b0916a7d898cf5ff531adad1",
   "reference": "a27658bd66b2565fb7c70cc7cfc6ba4f627ff36e25685093ce349b5affbcfa87",
   "workload": "291571b1de738207cf992314716b0c5aaad12eb89a7c89831de36de0f99aacfd",
   "support": "5a4bd323c659da24da6068848eb6255c5a3add515d4cc0e2f33b95b8864723f8",
-  "judging": "5602d379a89af9e9a90c113fb586b893cae360aa02842ca909cecc3077500611",
+  "judging": "6f3908e7601ffbcff73ebadcd3a51c96e8193652d495f082b520f04d5896a59e",
   "limits": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
   "timeout": 60
  },
  "git_head": {
-  "commit": "d6391caa06c0d15d94c8c37de4339d65ed640615",
+  "commit": "0dd5b3753af44b9dbdf7b0be73eb3c7834328dbd",
   "trial_dir_uncommitted": true
  },
  "files": {
-  "alternative": "alternatives/search-backward/v1.py",
+  "alternative": "alternatives/search-forward/v1.py",
   "reference": "reference.py"
  },
  "environment": {
@@ -59,7 +59,7 @@
  },
  "limits": {},
  "timeout_s": 60,
- "started": "2026-12-23T16:47:34Z",
+ "started": "2026-12-23T17:06:43Z",
  "applicable": true,
  "verdict": "pass",
  "checkpoints": [
@@ -92,7 +92,7 @@
  "traceback": null,
  "costs": {
   "observed": true,
-  "wall_s": 0.0461,
+  "wall_s": 0.0308,
   "children_max_rss_kb": 23868,
   "state_sizes": null,
   "note": "observed on this machine for this workload; not a bound"

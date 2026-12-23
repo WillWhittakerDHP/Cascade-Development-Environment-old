@@ -2,7 +2,8 @@
 
 Source-specific: the commands below are those of N's `NATIVE/README.md`, which N-r2 retains unchanged.  Before
 running, `compatibility()` checks that the selected foundation ships every file the checks use; a foundation that
-does not is reported `incompatible` (no check is run and nothing is reported as a failure of its mathematics).
+does not is reported `incompatible`, and a source that holds the foundation's Lean alone, as in a research-server job,
+`unavailable` (no check is run and nothing is reported as a failure of its mathematics).
 
 Runs exactly the commands of N `NATIVE/README.md` "Building and checking", each as its own process,
 and records exit, wall time and output digests.  Contracts:
@@ -106,6 +107,10 @@ def compatibility(root=None):
 
 
 def run_all(include_docs=True):
+    if verify_n()["part"] == "NATIVE/LEAN":
+        return {"status": "unavailable", "passed": 0, "total": 0, "failed": [],
+                "why": "this source holds the foundation's Lean alone, without its README, tools and documents; these "
+                       "checks run in CI's release tier"}
     comp = compatibility()
     if not comp["compatible"]:
         return {"status": "incompatible", "passed": 0, "total": 0, "failed": [], "compatibility": comp,
@@ -157,9 +162,7 @@ def run_all(include_docs=True):
     for c in controls:
         go(f"control_{c}", ["lake", "env", "lean", f"controls/{c}.lean"], expect_fail=True, diag_file=f"controls/{c}.lean")
     if include_docs:
-        # The docs/order tools live in the foundation's NATIVE/ tree (tools/, BOOK/), which on the research server is
-        # the scratch copy, not the mounted build's parent (1.7.3: from /lab they never ran, and the two must-fail
-        # plants "passed" because a missing script also exits nonzero).
+        # The docs/order tools live in the foundation's NATIVE/ tree (tools/, BOOK/).
         root = n_root() / "NATIVE"
         go("check_docs", [sys.executable, "-I", "-B", "-X", f"pycache_prefix={pyc}", "tools/check_docs.py", "--examples"], cwd=root)
         go("check_order", [sys.executable, "-I", "-B", "-X", f"pycache_prefix={pyc}", "tools/check_order.py", "--no-lean"], cwd=root)

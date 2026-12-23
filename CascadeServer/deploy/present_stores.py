@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Take what investigators wrote to one another out of the live stores (deploy step 76).
 
-    present_stores.py gateway [--apply]             as cascade-gw, the gateway stopped: its records and logs
+    present_stores.py gateway [--apply]             as cascade-gw, the gateway stopped: its records and logs, and
+                                                    the foundation's books in the workspaces' homes
     present_stores.py workspaces [--hold|--apply]   as cascade-gw: each live workspace's checkout and Git store
     present_stores.py library --root DIR [--apply]  as cascade-library: sources, cards and question records
 
@@ -116,6 +117,10 @@ def gateway(apply):
     done["per-commit index files"] = len(old)
     for p in old if apply else ():
         shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+    homes = [p.stem for p in meta if not (read(p) or {}).get("retired_at") and C.extracted(p.stem)]
+    done["workspaces holding an extracted foundation"] = len(homes)
+    for ws in homes if apply else ():
+        C.at_work(ws) or C.drop_extracted(ws)                 # one at work: when its job ends, or at the next deploy
     return done
 
 

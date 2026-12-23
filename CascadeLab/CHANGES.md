@@ -7,8 +7,10 @@
   "NATIVE/LEAN"`; a full copy is checked in full, as before. A Lab carries no archive.
 - **`dir build`** reads the Lean alone, so its indexes hold no book citations. Rebuild an index made by an earlier Lab.
 - **`toy keep`** keeps a run's `.json`, `.py`, `.sql` and `.lean` files, and nothing said about them.
-- **`trial retire --failing FILE`** takes a run or witness of the trial that records the version's failure. `trial branch`
-  copies a version; `trial grounds --accept` replaces the recorded digests.
+- **`trial retire CAP A@V --failing FILE`** takes a run or witness of the trial that records that version's failure. An
+  alternative is retired by retiring its versions. `trial branch` copies a version; `trial grounds --accept` replaces
+  the recorded digests.
+- **`nchecks`** answers `unavailable` on a source that is the Lean alone. It runs in CI's release tier.
 - **`bank note` and `bank flag`: `--reference`** is a case's id, a Library record's or a full commit, as the bank takes it.
 - **Removed:** `dir cites`, `dir passage`, `trace`, `toy reinterpret`, and the `historical` freshness state with the pins
   it served.

@@ -1,7 +1,7 @@
 {
  "schema": "CASCADELAB-TRIAL-RUN-1",
  "capability": "counts-under-deletion",
- "alternative": "sql-rows",
+ "alternative": "fn-rows",
  "version": "1",
  "demand": "counts-after-deletions",
  "demand_text": [
@@ -21,29 +21,29 @@
    }
   }
  ],
- "workload": "workloads/diagonal.json",
+ "workload": "workloads/crossed.json",
  "fixture": {
-  "path": "CascadeLab/examples/sql/diagonal.json",
+  "path": "CascadeLab/examples/sql/crossed.json",
   "relation": "G",
-  "sha256": "6ec076d55d066eba63bc242955caa3bf6f9eaaaf450963766c77d99750578b18"
+  "sha256": "36529243103d5622aa602e1ef2580b567e915d5e16bbeb63caab4ceea9acb398"
  },
  "keys": {
   "demand": "d27eeb708519192139af1e96760ce575e30129a47e1a72b3777b197d3012da61",
-  "alternative": "117461402a474d14643de36f88f08bf65179d083875286e14f9d4fb32f7d2c0a",
+  "alternative": "f5c0be18b246500be509b86252a0e3b781234a285da25e4305486497aca7d34c",
   "reference": "d61c689d4dc180f0747fef69cd22b5bdebbe06d739796124985ad9509fe82955",
-  "workload": "e7c6386b95503fae6f980efb4ff8136387d9dbfb037ede49a6beb65e22a428a3",
+  "workload": "0653a82b86cc8e505371e9ad140bf8cc8c054de389e93fb38fad45b9412df1a0",
   "support": "e97156da5035d38f7478646490b540304b425d1e63f745c0f22aa5a654a0d7b7",
-  "judging": "5602d379a89af9e9a90c113fb586b893cae360aa02842ca909cecc3077500611",
+  "judging": "6f3908e7601ffbcff73ebadcd3a51c96e8193652d495f082b520f04d5896a59e",
   "limits": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
   "timeout": 60,
-  "fixture": "6ec076d55d066eba63bc242955caa3bf6f9eaaaf450963766c77d99750578b18"
+  "fixture": "36529243103d5622aa602e1ef2580b567e915d5e16bbeb63caab4ceea9acb398"
  },
  "git_head": {
-  "commit": "d6391caa06c0d15d94c8c37de4339d65ed640615",
+  "commit": "0dd5b3753af44b9dbdf7b0be73eb3c7834328dbd",
   "trial_dir_uncommitted": true
  },
  "files": {
-  "alternative": "alternatives/sql-rows/v1.sql.json",
+  "alternative": "alternatives/fn-rows/v1.py",
   "reference": "reference.py"
  },
  "environment": {
@@ -65,7 +65,7 @@
  },
  "limits": {},
  "timeout_s": 60,
- "started": "2026-12-23T16:47:32Z",
+ "started": "2026-12-23T17:06:43Z",
  "applicable": true,
  "verdict": "pass",
  "checkpoints": [
@@ -112,6 +112,10 @@
     "kind": "determination",
     "value": [
      [
+      0,
+      1
+     ],
+     [
       1,
       1
      ]
@@ -120,6 +124,10 @@
    "got": {
     "kind": "determination",
     "value": [
+     [
+      0,
+      1
+     ],
      [
       1,
       1
@@ -135,11 +143,11 @@
  "traceback": null,
  "costs": {
   "observed": true,
-  "wall_s": 0.1213,
-  "children_max_rss_kb": 23800,
+  "wall_s": 0.0286,
+  "children_max_rss_kb": 23704,
   "state_sizes": [
    2,
-   1
+   2
   ],
   "note": "observed on this machine for this workload; not a bound"
  }

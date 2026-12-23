@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The live stores without what investigators wrote to one another. It runs when present_stores.py counts any of it in the
-# gateway's or the Library's records, as after either is restored from an archive older than this step. Goes after 60-services and 66-library (the code
+# gateway's or the Library's records, as after either is restored from an archive older than this step, or a copy of the
+# foundation, books included, that an earlier Lab made in a workspace's home. Goes after 60-services and 66-library (the code
 # that no longer writes or serves it) and 70-backups (the command that seals), before 77-registry. In order, and nothing before the originals are sealed and read back:
 #   1. the gateway and the Library stop, so that nothing is written after the seal that is not in it (minutes, all of 2-4)
 #   2. commits of a workspace that nothing refers to are bundled into the gateway's state; then cascade-backup
@@ -8,8 +9,8 @@
 #   3. each live research workspace's checkout and private Git store. One with a job still running is cut when the
 #      gateway next can. One whose store cannot be read is named and left whole, and nothing is served from it until
 #      it is mended or retired (RECOVERY.md); it does not hold up the step
-#   4. the gateway's records and logs, and the Library's sources, cards and question records: last, because a step that
-#      ended before them is known by them to be unfinished
+#   4. the gateway's records and logs, those copies of the foundation, and the Library's sources, cards and question
+#      records: last, because a step that ended before them is known by them to be unfinished
 # However the step ends, killed included, both services start again. The bank's ledger and the commissions' store are
 # not touched. Running it again finds nothing to do. A failure leaves the rest undone; run the step again. Before a
 # deploy, `present_stores.py workspaces` names the workspaces 3 would leave. To go back: RECOVERY.md, `before-present`.

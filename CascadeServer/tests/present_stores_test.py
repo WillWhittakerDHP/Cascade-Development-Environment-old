@@ -103,11 +103,21 @@ lost = g(src, "rev-parse", "HEAD:A.lean")
 put(STATE / "jobs-active.json", {"jobs": [{"job": "j1", "workspace": "busy", "state": "running"}, {"job": "ended", "workspace": "one", "state": "running"}]})
 active = put(T / "active", "#!/bin/sh\n[ \"$1\" = cascade-job-j1.service ]\n"); active.chmod(0o755)
 
+# what an earlier Lab left in the homes: the whole foundation, and an index that cites its books beside one that does not
+work = {ws: T / f"workspaces/{ws}/home/.cascade/lab-work" for ws in ("one", "busy")}
+for w in work.values():
+    put(w / "foundations/1.0.1-0/NATIVE/BOOK/BookI.md", MARK); put(w / "directory/old/citations.jsonl", MARK)
+    put(w / "directory/new/decls.jsonl", "{}"); put(w / "runs/r/summary.json", "{}")
+left_in = lambda ws: sorted(str(p.relative_to(work[ws])) for p in work[ws].rglob("*") if p.is_file())  # noqa: E731
+MINE = ["directory/new/decls.jsonl", "runs/r/summary.json"]
+
 before = everything(T / "state")
 code, r = run("gateway")
 ok(code == 1 and r["applied"] is False and everything(T / "state") == before, "without --apply it counts, says by its exit that there is something, and changes nothing", r)
 ok(MARK not in json.dumps(r) and r["workspace purposes"] == 2 and r["usage records"] == 1 and r["job records"] == 1, "and says how many, never what", r)
+ok(r["workspaces holding an extracted foundation"] == 2 and len(left_in("one")) == 4, "and which homes hold the foundation's books", r)
 code, r = run("gateway", "--apply")
+ok(left_in("one") == MINE and len(left_in("busy")) == 4, "they go, the Lab's own work stays, and a workspace at work is left for later", (left_in("one"), left_in("busy")))
 after = everything(T / "state")
 ok(code == 0 and MARK not in after and not [p for p in (STATE / "sweep").rglob("*") if p.is_file()], "every planted remark is gone, and what was thought of a candidate", [x for x in after.splitlines() if MARK in x][:3])
 ok(json.loads(meta.read_text()) == {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main"}, "the rest of a record stays")
@@ -116,7 +126,7 @@ ok(json.loads(rows[0])["args"]["name"] == "A.b" and rows[1:] == [plain, "{broken
 ok(json.loads((STATE / "questions/Q-1.json").read_text())["answers"] == [{"response": "r"}]
    and [p.name for p in (STATE / "expindex").iterdir()] == ["units"], "labels stay; the index of past commits goes, and the compiled units stay")
 code, r = run("gateway", "--apply")
-ok(code == 0 and not any(v for k, v in r.items() if k != "applied"), "a second run finds nothing", r)
+ok(code == 0 and r.pop("workspaces holding an extracted foundation") == 1 and not any(v for k, v in r.items() if k != "applied"), "a second run finds only what is at work", r)
 
 code, r = run("workspaces")
 ok(code == 1 and r["Git stores that cannot be read"] == ["broken (GatewayError)"] and r["at work"] == ["busy"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
@@ -176,6 +186,7 @@ async def start():
 
 asyncio.run(start())
 ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next start, that job ended, it is cut")
+ok(left_in("busy") == MINE, "and its home holds no book", left_in("busy"))
 subprocess.run(["git", f"--git-dir={STATE / 'git/broken.git'}", "hash-object", "-w", str(src / "A.lean")], check=True, capture_output=True)
 code, r = run("workspaces", "--apply")
 ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(), "one that was mended is cut, and served again", r)

@@ -1,27 +1,10 @@
 {
  "schema": "CASCADELAB-TRIAL-RUN-1",
  "capability": "counts-under-deletion",
- "alternative": "counts-only",
- "version": "2",
- "demand": "counts-after-present-deletions",
+ "alternative": "fn-rows",
+ "version": "1",
+ "demand": "counts-after-deletions",
  "demand_text": [
-  {
-   "counts-after-present-deletions": {
-    "statement": "As counts-after-deletions, but only for deletion requests that name a pair present at that moment.",
-    "lawful_inputs": "any finite set of integer pairs; deletion requests (x, y) only for pairs present when the request is made (the caller promises this; the updater is still not told)",
-    "reads": "the initial family once, at load; afterwards only each deletion request (x, y), with no indication whether the pair existed; no reread of the source",
-    "operations": [
-     "delete"
-    ],
-    "continuations": "after every request, counts answers for the family as it now is, and stays answerable after any further lawful requests",
-    "query": "counts",
-    "success": {
-     "by": "equal"
-    },
-    "precondition": "present",
-    "extends": "counts-after-deletions"
-   }
-  },
   {
    "counts-after-deletions": {
     "statement": "After loading a finite family G of pairs (x, y) and applying any sequence of deletion requests, answer the current counts by x: for each x with at least one pair, the number of pairs in G with that x.",
@@ -38,29 +21,29 @@
    }
   }
  ],
- "workload": "workloads/crossed.json",
+ "workload": "workloads/diagonal.json",
  "fixture": {
-  "path": "CascadeLab/examples/sql/crossed.json",
+  "path": "CascadeLab/examples/sql/diagonal.json",
   "relation": "G",
-  "sha256": "36529243103d5622aa602e1ef2580b567e915d5e16bbeb63caab4ceea9acb398"
+  "sha256": "6ec076d55d066eba63bc242955caa3bf6f9eaaaf450963766c77d99750578b18"
  },
  "keys": {
-  "demand": "7b63eb1d46ef28e795dbc0cb98311651c29afc86195eb2db9898f3f0f23ec1a3",
-  "alternative": "2688a161e80d0a8a57000a085fb52ec356b604dbc5d49d1fb005b66195cc8318",
+  "demand": "d27eeb708519192139af1e96760ce575e30129a47e1a72b3777b197d3012da61",
+  "alternative": "f5c0be18b246500be509b86252a0e3b781234a285da25e4305486497aca7d34c",
   "reference": "d61c689d4dc180f0747fef69cd22b5bdebbe06d739796124985ad9509fe82955",
-  "workload": "0653a82b86cc8e505371e9ad140bf8cc8c054de389e93fb38fad45b9412df1a0",
+  "workload": "e7c6386b95503fae6f980efb4ff8136387d9dbfb037ede49a6beb65e22a428a3",
   "support": "e97156da5035d38f7478646490b540304b425d1e63f745c0f22aa5a654a0d7b7",
-  "judging": "5602d379a89af9e9a90c113fb586b893cae360aa02842ca909cecc3077500611",
+  "judging": "6f3908e7601ffbcff73ebadcd3a51c96e8193652d495f082b520f04d5896a59e",
   "limits": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
   "timeout": 60,
-  "fixture": "36529243103d5622aa602e1ef2580b567e915d5e16bbeb63caab4ceea9acb398"
+  "fixture": "6ec076d55d066eba63bc242955caa3bf6f9eaaaf450963766c77d99750578b18"
  },
  "git_head": {
-  "commit": "d6391caa06c0d15d94c8c37de4339d65ed640615",
+  "commit": "0dd5b3753af44b9dbdf7b0be73eb3c7834328dbd",
   "trial_dir_uncommitted": true
  },
  "files": {
-  "alternative": "alternatives/counts-only/v2.py",
+  "alternative": "alternatives/fn-rows/v1.py",
   "reference": "reference.py"
  },
  "environment": {
@@ -82,9 +65,82 @@
  },
  "limits": {},
  "timeout_s": 60,
- "started": "2026-12-23T16:47:32Z",
- "applicable": false,
- "why": "operation 1 ['delete', 0, 0] violates the precondition 'present' (the first that does)",
- "verdict": "not_applicable",
- "checkpoints": []
+ "started": "2026-12-23T17:06:43Z",
+ "applicable": true,
+ "verdict": "pass",
+ "checkpoints": [
+  {
+   "at": "initial",
+   "op": null,
+   "reference": {
+    "kind": "determination",
+    "value": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "got": {
+    "kind": "determination",
+    "value": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "verdict": "pass",
+   "why": "equal to the reference"
+  },
+  {
+   "at": "op1",
+   "op": [
+    "delete",
+    0,
+    0
+   ],
+   "reference": {
+    "kind": "determination",
+    "value": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "got": {
+    "kind": "determination",
+    "value": [
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "verdict": "pass",
+   "why": "equal to the reference"
+  }
+ ],
+ "first_divergence": null,
+ "error": null,
+ "traceback": null,
+ "costs": {
+  "observed": true,
+  "wall_s": 0.0462,
+  "children_max_rss_kb": 23704,
+  "state_sizes": [
+   2,
+   1
+  ],
+  "note": "observed on this machine for this workload; not a bound"
+ }
 }
