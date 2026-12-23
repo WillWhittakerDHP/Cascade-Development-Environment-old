@@ -18,7 +18,8 @@ Which halves of `Cascade.Family.UpperSets.Certificates` need a finite carrier, f
 
 namespace Cascade.Family.UpperSets.Certificates.Scope
 
-/-- The witness bound needs no finiteness of the carrier (nor an upper set). -/
+/-- The witness bound needs no finiteness of the carrier (nor an upper set).  Reading the small member as proof that `s`
+belongs to `U` does need `U` to be upper. -/
 theorem witness_bound' {α : Type*} (U : Set (Finset α)) (k : ℕ)
     (hk : ∀ m, Minimal (· ∈ U) m → m.card ≤ k) {s : Finset α} (hs : s ∈ U) :
     ∃ t, t ⊆ s ∧ t ∈ U ∧ t.card ≤ k := by

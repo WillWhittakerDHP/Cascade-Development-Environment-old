@@ -37,9 +37,10 @@ theorem Alternatives.no_top : ¬ ∃ G, (RA.Completes G ∨ RB.Completes G) ∧
   · exact absurd (key h (pts (by decide)) hA) (by decide)
 
 /-- A single structure answers a route question from `S` to `T` by some member of `S` reaching some member of `T`; `reach`
-is any such reachability, that of a higraph included.  For a structurally sound, resolved presentation the least
-completion is such a structure (`Cascade.Language.Completions.sandwich`), and one higraph gives its certain and its
-possible routes (`Cascade.Form.Pres.exists_higraph_routes`).  The obstruction here is the list of two targets; between one
+is any such reachability, that of a higraph or of a structure that is not a completion included.  For a
+structurally sound, resolved presentation the least completion is such a structure
+(`Cascade.Language.Completions.sandwich`), and one higraph gives its certain and its possible routes
+(`Cascade.Form.Pres.exists_higraph_routes`).  The obstruction here is the list of two targets; between one
 source and one target the certain routes trivially are a relation. -/
 theorem Unresolved.no_single_reading : ¬ ∃ reach : ℕ → ℕ → ℕ → Prop, ∀ S T ℓ,
     (∀ G, R.Completes G → R.Ans G S T ℓ) ↔ ∃ x ∈ S, ∃ y ∈ T, reach ℓ x y := by

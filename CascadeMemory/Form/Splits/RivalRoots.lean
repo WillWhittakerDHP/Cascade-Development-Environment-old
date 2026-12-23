@@ -369,7 +369,11 @@ section Decision
 variable {Ω U V U' V' : Type*} (π₁ : Ω → U) (π₂ : Ω → V) (ρ₁ : Ω → U') (ρ₂ : Ω → V')
 
 /-- `S` *decides* between an AND root along `(π₁, π₂)` and an OR root along `(ρ₁, ρ₂)`:
-no total verdict agreeing with `T` on `Γ` keeps both roots on `Γ ∪ S`. -/
+no total verdict agreeing with `T` on `Γ` keeps both roots on `Γ ∪ S`.  The cases of `S` are read together, none
+chosen after the answer to another.  Whatever the answers, one of the two roots is then excluded; that the other holds
+follows only under the promise that the true verdict has one of them.  A configuration `x ∉ Γ` is an *indispensable*
+hole if `{x}` decides, so that no verdict on `x` lets a family with both roots admit it (`decides_single_iff` for when
+both roots fit `Γ`).  At any other hole some verdict keeps both. -/
 def Decides (Γ : Set Ω) (T : Ω → Bool) (S : Set Ω) : Prop :=
   ∀ T' : Ω → Bool, (∀ y ∈ Γ, T' y = T y) →
     ¬ (AndRoot π₁ π₂ (Γ ∪ S) T' ∧ OrRoot ρ₁ ρ₂ (Γ ∪ S) T')
@@ -932,7 +936,9 @@ theorem no_single_decides (x : Row) : ¬ Decides row1 row2 col1 col2 Γ6 T6 {x} 
   have := no_pair_decides x x
   rwa [Set.pair_eq_singleton] at this
 
-/-- Hence, by `decides_single_iff`, no hole of the ternary rival is forced-opposite. -/
+/-- Hence, by `decides_single_iff`, no hole of the ternary rival is forced-opposite.  The three cases of
+`triple_decides` separate the roots only jointly, so a search for single configurations on which the two roots already
+force opposite answers misses such rivals. -/
 theorem no_forced_opposite (x : Row) (hx : x ∉ Γ6) :
     ¬ ((x ∈ hull row1 row2 (Yes Γ6 T6) ∧ x ∈ hull col1 col2 (No Γ6 T6)) ∨
       ((row1 x ∈ K1 row1 row2 Γ6 T6 ∨ row2 x ∈ K2 row1 row2 Γ6 T6) ∧

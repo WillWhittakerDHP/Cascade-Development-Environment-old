@@ -48,9 +48,11 @@ unchanged world) and belief **update** (information that the world has changed).
   admission, not correction.
 * **The present attribution forgets what a later revision of the past needs**
   (`Examples.BookTable.present_forgets_past`): two history attributions with the same present
-  projection respond differently when a ground about the earlier time is accepted.  The rival uses a
-  different law; the exact statement with the law fixed is the critique's `present_sufficient_iff`:
-  the present determines every later revision of the past iff the law is backward-deterministic.
+  projection respond differently when a ground about the earlier time is accepted.  The rival is
+  defined from the identity law, which the reflexive law `onlyBook` contains, so both are lawful
+  under `onlyBook` (`Examples.BookTable.present_forgets_past_fixed_law`).  With the law fixed, the
+  present determines every later revision of the past, over all lawful history attributions, iff the
+  law is backward-deterministic (`present_sufficient_iff`).
 
 Precedent.  `update_eq_present` is the two-time, possibilistic case of Friedman and Halpern's
 treatment of revision and update as conditioning over runs (JAIR 1999).

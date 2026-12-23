@@ -173,11 +173,6 @@ theorem prime_of_isFinest (hE : ∀ x, x ∈ C ↔ ∀ k, onBlock k x ∈ E k) (
 
 end Block
 
-theorem equipped_compl {C : Set (∀ i, X i)} {i : ι} (h : Equipped Set.univ C i) :
-    Equipped Set.univ Cᶜ i :=
-  let ⟨x, _, hx, y, _, hxy, hy⟩ := h
-  ⟨y, trivial, hy, x, trivial, fun j hj => (hxy j hj).symm, not_not.2 hx⟩
-
 theorem equipped_side {C : Set (∀ i, X i)} {i : ι} (g : Bool) (h : Equipped Set.univ C i) :
     Equipped Set.univ (side g C) i := by
   cases g

@@ -141,7 +141,11 @@ variable (g : X → Z)
 def before : X × X → Z := fun p => g p.1
 /-- The value now: `g` of the current state. -/
 def now : X × X → Z := fun p => g p.2
-/-- The value now had no intervention occurred: `g (U^[n] x₀)`. -/
+/-- The value now had no intervention occurred: `g (U^[n] x₀)`. If a period of `U` follows every step, take the effects
+`U ∘ T e` and `n` the number of steps; this is still a function of the original, and the theorems below apply.
+The law `U` is supplied. If it must be learned from the disturbed subject too, take pairs of a law and a state as the
+states: the value is then determined iff it is the same for all pairs that give the readings, and a warrant for one law,
+such as no change, leaves only the pairs with that law. -/
 def undisturbed (U : X → X) (n : ℕ) : X × X → Z := fun p => g (U^[n] p.1)
 
 /-- **Counterfactual characterization.** For any knowledge state, the undisturbed-now target is

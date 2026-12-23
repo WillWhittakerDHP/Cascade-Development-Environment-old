@@ -49,7 +49,10 @@ theorem supply_as_restriction' (Γ : Set M) (Ms : Set (M → B)) {μ : M → B} 
   · rintro ⟨x, hx, rfl⟩
     exact ⟨(x, μ), ⟨⟨hx, hμ⟩, rfl⟩, rfl⟩
 
-/-- **The whole expanded field is the union of the supplied fields.** -/
+/-- **The whole expanded field is the union of the supplied fields.**  It need not be the field of any one of them, since a
+meaning selects which question is asked and is not part of the situation.  Whether a report is true is a function of
+the situation, so there the union over both cases is the field of the family itself, and the right verdict
+(`Cascade.Supply.record_field_cases`). -/
 theorem expanded_field_union (Γ : Set M) (Ms : Set (M → B)) :
     Field (Ex Γ Ms) Q = {b | ∃ μ ∈ Ms, b ∈ Field Γ μ} := by
   ext b

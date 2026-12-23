@@ -9,6 +9,9 @@ A. Saturation of the triple (inside readout, interface value, outside readout) i
    interface value (`rightSat_iff_fd`); dually for left saturation (`leftSat_iff_fd`).
    Amalgamation is the corresponding *multivalued* dependency, so `me_of_rightSat` is
    "FD implies MVD" and `Unsaturated.amalg_without_saturation` its strictness.
+   In team semantics, on the team of triples (inside part, interface value, outside part) of the members, "a question
+   reads only the inside part" is a dependence atom and amalgamation is the conditional independence atom: inside and
+   outside part are independent given the interface value.
 B. Field locality for the *point* evidences alone already forces amalgamation
    (`amalg_of_point_fieldEq`), so the universal statement of `fieldEq_iff_amalg` is equivalent
    to its point instances (`fieldEq_all_iff_points`).

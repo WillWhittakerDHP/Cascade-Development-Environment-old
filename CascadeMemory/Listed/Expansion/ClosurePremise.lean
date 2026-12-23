@@ -18,7 +18,10 @@ import CascadeMemory.Supply.MissingEvidence
   So the scope of the premise is one collection, adding compatible records keeps it, and withdrawing a source keeps it
   iff the remaining records still exclude everything outside `L`.
 * A register covers a family iff every situation has a bearer and no bearer is unlisted (`registerCovers_iff`): coverage
-  by the register gives coverage by some bearer without a premise, and only the converse needs one.
+  by the register gives coverage by some bearer without a premise, and only the converse needs one.  For the bearer of a
+  description, that none is unlisted is an exclusion (`Support.Excludes`), so what the records warrant of it is what
+  supports that exclusion.  A policy of taking reports strictly gives at most that the description has a bearer
+  (`Reference.strictA_forces_denotation`): it is a rule for reading the report, not evidence that the list is complete.
 -/
 
 set_option autoImplicit false

@@ -16,6 +16,9 @@ import CascadeMemory.Inquiry.Exclusion.Diagnosis
   (`Inquiry.Exclusion.never_confirmed_iff`); `Inquiry.Exclusion.equal_images_confirm` has a confirming record.
 * A control reading that some admitted situation gives tells nothing about a sample whose situation, errors included, is
   admitted independently of the control's (`values_prod`).  What carries a bound from one occasion, subject or regime to another is a premise that relates the two.
+  A reading in one regime fixes a parameter's value in another iff the admitted pairs of situations with that reading in
+  the first agree on the value in the second (`Observation.Resolves`, with the pairs as situations), and such a premise
+  is what restricts the pairs.
 -/
 
 set_option autoImplicit false

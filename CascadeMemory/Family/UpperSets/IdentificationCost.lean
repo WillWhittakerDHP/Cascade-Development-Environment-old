@@ -82,7 +82,8 @@ def identifiesWithin_log : Wanted := ⟨∃ c, IdentifiesWithin fun n => c * (Na
 
 /-- Whether, on the subsets of an `n`-set, the worst case of identifying an upper set between `L` and `H` costs no more
 comparisons than the largest certificate in the class (`determinesIn_interval_iff`).  It cannot cost fewer
-(`determinesIn_asked`).  On finite orders in general it can cost more (`chain_cost`). -/
+(`determinesIn_asked`).  For the class of all upper sets the answer is yes (`settleable_upperSets_iff`).  On finite orders
+in general it can cost more (`chain_cost`). -/
 def interval_worst_case : Wanted := ⟨∀ (n m : ℕ) (L H : Set (Set (Fin n))),
   (∀ U ∈ Interval L H, ({K ∈ minimals U | K ∉ L} ∪ {K ∈ maximalsCompl U | K ∈ H}).ncard ≤ m) →
     Settleable (fun U y => U = y) (fun K U => K ∈ U) Set.univ m (Interval L H)⟩

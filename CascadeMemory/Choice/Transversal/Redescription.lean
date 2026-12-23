@@ -26,8 +26,9 @@ Built on `Research/Choice/Beyond.lean` (commit a461e85cba39851ac65028620c58889e8
    The cost of this form lies in the tests and not in the obstructions.  With finitely many states and a
    downward-closed issue containing `∅`, it is enough to break the minimal obstructions
    (`sufficient_iff_hits_minimal`); these are sets of states fixed by the issue, whatever the histories.  An order of
-   length `n` offers `n` history tests, but the set of all histories up to a given length grows with that length.  When
-   the minimal sets of histories that break every obstruction are few, or small, is open.
+   length `n` offers `n` history tests, but the set of all histories up to a given length grows with that length.
+   Each obstruction has to be met in the set of all histories that break it.  When the minimal ones among these breaking
+   sets are few, or small, so that this form is cheap to use, is open.
 -/
 
 namespace Cascade.Choice.Transversal.Redescription

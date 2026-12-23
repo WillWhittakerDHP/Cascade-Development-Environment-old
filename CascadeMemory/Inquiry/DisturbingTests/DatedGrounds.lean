@@ -151,8 +151,9 @@ test performed, or whether a later test followed.  In the fifth, two old laws gi
 each the reading imposes a different condition on the state before the step.  The last is about the content of a
 reading, with no step taken: two old laws, each with its own reading, give the same content, and under the revised law
 the two readings give different contents.  So what a reading conveyed under the old law, together with the revised law,
-does not give the revised content: the reading itself must be kept.  The report that selected a performed test is not among what is needed: correcting it changes nothing about
-what the reading says, unless the reading law depends on the report, and then the correction revises the law. -/
+does not give the revised content: the reading itself must be kept.  The report that selected a performed test is not
+among what is needed: correcting it changes nothing about what the reading says, unless the reading law depends on the
+report, and then the correction revises the law. -/
 theorem recompute_needs :
     let step := GroundStep.step (F := Bool) (X := Bool) (Y := Bool)
     let zero : Bool → Bool := fun _ => false

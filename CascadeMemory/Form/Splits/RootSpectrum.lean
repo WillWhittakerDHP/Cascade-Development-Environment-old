@@ -1,7 +1,6 @@
 import CascadeMemory.Form.Splits.RivalRoots
 import CascadeMemory.Form.Splits.AdmittedMessages
 import CascadeMemory.Form.Splits.Closure.OneGate
-import CascadeMemory.Inquiry.Wanted
 
 /-!
 # The gates and cuts that admitted verdicts leave open
@@ -10,15 +9,25 @@ A criterion `C` is known on an admitted family `Γ` only.  Its root spectrum is 
 a gate, AND or OR, that some total criterion agreeing with `C` on `Γ` has at its root (`mem_spectrum_iff`).  The total
 criteria with one such root that agree with `C` on `Γ` are those with that root between the configurations all of them
 pass and the configurations some of them pass (`completions_eq`).  So the spectrum and these two regions determine
-every property that the completions share.  "The parts work together by this gate at this cut" is warranted, given
-that there is some AND or OR root, exactly when one pair survives (`spectrum_subset_singleton_iff`).  Nothing finer
-is: the
-condition on one block is free at local states that no admitted configuration has, though it can be chosen as a
-function of the marked profiles (`ProfileTrees.exists_on_profiles`), and the gate of a child needs the same test on
-the family the root induces on it (`RelativeSplit.Ternary.children`).  A new case is certain to remove a root iff two
-surviving roots force opposite verdicts on it (`decisive_singleton_iff`). If `Γ` splits along the cut of one of two
+every property that the completions share.  The two regions without the root do not: two configurations can get equal
+verdicts in every completion though neither verdict is forced (`Examples.equal_not_forced`).
+
+Given that there is some AND or OR root, "the parts work together by this gate at this cut, and by no other two-block
+AND or OR root" is warranted exactly when one pair survives (`spectrum_subset_singleton_iff`).  A second surviving pair
+does not by itself make the first unwarranted, for one criterion can have both: a conjunction of three bits, known
+everywhere, has an AND root at each of its three cuts.  Nothing finer is warranted: the condition on one block is
+free at local states that no admitted configuration has, though it can be chosen as a function of the marked profiles
+(`ProfileTrees.exists_on_profiles`), and the gate of a child needs the same test on the family the root induces on it
+(`RelativeSplit.Ternary.children`).  A new case is certain to remove a root iff two surviving roots force opposite
+verdicts on it (`decisive_singleton_iff`).  If `Γ` splits along the cut of one of two
 surviving pairs with different gates, some coordinate has no admitted verdict-changing flip
 (`Closure.eq_top_of_and_or`): with a flip at each, such rivals need holes.
+
+On three bits with a flip at each, an AND and an OR root have two different singleton blocks and the verdict has one
+form (`RelativeSplit.Bool3.classification`).  This needs both that values are Boolean and that there are three
+coordinates.  With a coordinate of three values both roots can have the same singleton block
+(`RelativeSplit.Ternary.separating`).  On four bits the pump example has an AND and an OR root, neither with a singleton
+block, and an admitted verdict-changing flip in each bit (`Examples.Pump.flips`).
 
 All completions agree on `Γ`, so to assert one root when others survive is to assert something about configurations
 outside `Γ`.  In the pump example a shared discharge path passes the two configurations that are not admitted, and
@@ -33,8 +42,6 @@ possible, `Γ` was misdescribed, and the true family may already lack a root.
 set_option autoImplicit false
 
 namespace Cascade.Form.Splits.RivalRoots
-
-open Cascade.DutyAssignment.Contribution (Equipped)
 
 variable {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {s : Setoid ι × Bool}
 
@@ -119,17 +126,26 @@ theorem decisive_singleton_iff {x : ∀ i, X i} (hx : x ∉ Γ) :
       obtain ⟨e, e'⟩ := (key C' W hC).1 e
       exact hxC (e'.1 (h W ⟨hW, e⟩))
 
-/-- Which sets `J` of coordinates can be the ones with an admitted verdict-changing flip, when `C` has an AND root along
-`r` and an OR root along `s`, for all sets `J` on four or more coordinates and for the set of all coordinates on any
-number.  Proposed answer: all, except that when the two cuts are one and `J` meets both blocks, each block must
-have at least three states (`RelativeSplit.three_values_of_and1_or1`).  Smaller sets on three coordinates are left out:
-on three bits, with two different singleton blocks, flips at these two bits force one at the third. -/
-def flipPatterns : Cascade.Wanted := ⟨∀ (ι : Type) [Finite ι] (X : ι → Type) [∀ i, Finite (X i)]
-    [∀ i, Nontrivial (X i)] (r s : Setoid ι) (J : Set ι), Nat.card (Quotient r) = 2 → Nat.card (Quotient s) = 2 →
-    (J = Set.univ ∨ 4 ≤ Nat.card ι) →
-    ((∃ Γ C : Set (∀ i, X i), (r, true) ∈ spectrum Γ C ∧ (s, false) ∈ spectrum Γ C ∧ ∀ i, Equipped Γ C i ↔ i ∈ J) ↔
-      (r = s → (∀ b : Quotient r, ∃ i ∈ J, Quotient.mk r i = b) →
-        ∀ b : Quotient r, 3 ≤ Nat.card (∀ i : {i // Quotient.mk r i = b}, X i)))⟩
+/-!
+On `{0, 1, 2}²` let `00` and `01` pass and `02` and `10` fail.  Only an AND root survives, the configurations `20` and
+`21` get equal verdicts in every completion, and neither verdict is forced.
+-/
+
+theorem Examples.equal_not_forced :
+    let Γ : Set (Fin 3 × Fin 3) := {x | x = (0, 0) ∨ x = (0, 1) ∨ x = (0, 2) ∨ x = (1, 0)}
+    let T : Fin 3 × Fin 3 → Bool := fun x => decide (x = (0, 0) ∨ x = (0, 1))
+    (¬ OrRoot Prod.fst Prod.snd Γ T) ∧
+      (∀ f g, AndFits Prod.fst Prod.snd Γ T f g → (f 2 && g 0) = (f 2 && g 1)) ∧
+      ∀ b, ∃ f g, AndFits Prod.fst Prod.snd Γ T f g ∧ (f 2 && g 0) = b := by
+  refine ⟨fun ⟨p, q, h⟩ => ?_, fun f g h => ?_, fun b => ⟨![true, false, b], ![true, true, false], ?_, by simp⟩⟩
+  · have h1 := h (0, 0) (by simp)
+    have h2 := h (0, 2) (by simp)
+    have h3 := h (1, 0) (by simp)
+    simp_all
+  · have h1 := h (0, 0) (by simp)
+    have h2 := h (0, 1) (by simp)
+    simp_all
+  · rintro x (rfl | rfl | rfl | rfl) <;> simp
 
 namespace Examples.Pump
 

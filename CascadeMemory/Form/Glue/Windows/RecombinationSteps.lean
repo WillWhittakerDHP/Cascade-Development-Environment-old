@@ -12,9 +12,15 @@ window: two admissible conditions that agree where the window meets the earlier 
   its images (`glue_singletons_iff`);
 * on windows of two consecutive times gluing says that the histories are those of a law on single steps, which may
   depend on the time (`glue_consecutive_iff`).  The observed part of such histories need not glue
-  (`observed_part_not_glue`): the earlier value it forgets matters later.  Nothing here relates the laws of two times,
-  so a value that returns repeats what followed it only if those laws agree
-  (`Dynamics.FutureEquivalence.repeat_of_law_match`).
+  (`observed_part_not_glue`): the earlier value it forgets matters later.
+
+Gluing does not relate the steps allowed at one time to those allowed at another.  Suppose also that the steps allowed
+from one time on are allowed a fixed delay later.  Then, when a value returns after that delay, whatever some history
+has after it the first time, some history with the same past has after the return (`exists_continuation_of_return`).
+A given history need not repeat, even if every step allows the same (`return_without_repeat`).  When each step is a
+function, the return does repeat what followed if the functions at matching times agree
+(`Dynamics.FutureEquivalence.repeat_of_law_match`), and may fail to if they do not
+(`Dynamics.FutureEquivalence.return_mismatched_law`).
 -/
 
 set_option autoImplicit false
@@ -150,5 +156,35 @@ theorem observed_part_not_glue : ∃ T : Set (Fin 3 → Bool × Bool),
     have h0 := congrFun ha 0
     have h2 := congrFun ha 2
     exact absurd ((show a = false from h0).symm.trans (show a = true from h2)) (by decide)
+
+theorem exists_continuation_of_return {X : Type} {S : Set (Fin (n + 2) → X)}
+    (hS : Glue (V := fun _ => X) S (fun t : Fin (n + 1) => {t.castSucc, t.succ})) {i j : Fin (n + 2)} {d : ℕ}
+    (hd : j.val = i.val + d)
+    (hstep : ∀ a b : Fin (n + 1), i.val ≤ a.val → b.val = a.val + d → ∀ t ∈ S,
+      ∃ r ∈ S, r b.castSucc = t a.castSucc ∧ r b.succ = t a.succ)
+    {s t : Fin (n + 2) → X} (hs : s ∈ S) (ht : t ∈ S) (hst : t i = s j) :
+    ∃ h ∈ S, (∀ q ≤ j, h q = s q) ∧ ∀ p q : Fin (n + 2), i ≤ p → q.val = p.val + d → h q = t p := by
+  let h : Fin (n + 2) → X := fun q => if q ≤ j then s q else t ⟨q.val - d, by omega⟩
+  have early : ∀ q ≤ j, h q = s q := fun q hq => if_pos hq
+  have late : ∀ p q : Fin (n + 2), i ≤ p → q.val = p.val + d → h q = t p := fun p q hp hq => by
+    have hp' : i.val ≤ p.val := hp
+    by_cases hj : q ≤ j
+    · have hj' : q.val ≤ j.val := hj
+      obtain rfl : p = i := Fin.ext (by omega)
+      obtain rfl : q = j := Fin.ext (by omega)
+      exact (early q le_rfl).trans hst.symm
+    · exact (if_neg hj).trans (congrArg t (Fin.ext (by simp; omega)))
+  refine ⟨h, (glue_consecutive_iff S).1 hS h fun b => ?_, early, late⟩
+  by_cases hb : b.val + 1 ≤ j.val
+  · exact ⟨s, hs, (early _ (Fin.le_def.2 (by simp; omega))).symm, (early _ (Fin.le_def.2 (by simpa using hb))).symm⟩
+  · obtain ⟨r, hr, h0, h1⟩ := hstep ⟨b.val - d, by omega⟩ b (by simp; omega) (by simp; omega) t ht
+    exact ⟨r, hr, h0.trans (late _ _ (Fin.le_def.2 (by simp; omega)) (by simp; omega)).symm,
+      h1.trans (late _ _ (Fin.le_def.2 (by simp; omega)) (by simp; omega)).symm⟩
+
+/-- All histories over four times: every step allows everything. -/
+theorem return_without_repeat :
+    Glue (V := fun _ => Bool) Set.univ (fun t : Fin 3 => {t.castSucc, t.succ}) ∧
+      ∃ s : Fin 4 → Bool, s 0 = s 2 ∧ s 1 ≠ s 3 :=
+  ⟨(glue_consecutive_iff _).2 fun _ _ => trivial, ![false, true, false, false], rfl, by decide⟩
 
 end Cascade.Form.Glue.Windows.RecombinationSteps

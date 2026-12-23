@@ -310,8 +310,9 @@ inductive Status
   deriving DecidableEq
 
 /-- Whether a policy keeps the target of an objection active.  Such a policy only retains or suspends entries.  It
-is not Dung's theory of argumentation: an objection brings no contrary evidence and is not itself open to objection.
-For objections to a content, a source, a law or a meaning see `objection_targets`. -/
+is not Dung's theory of argumentation: an objection brings no contrary evidence, and the statuses are taken as given.
+For statuses that follow from objections to objections see `Justification.status`.  For objections to a
+content, a source, a law or a meaning see `objection_targets`. -/
 def keeps (skeptical : Bool) : Revision.Status → Prop
   | .none => True
   | .unresolved => skeptical = false

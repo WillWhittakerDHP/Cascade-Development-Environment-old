@@ -4,10 +4,12 @@ import CascadeMemory.Inquiry.DisturbingTests.SmallestForks
 # Outside events between tests
 
 Changes that nobody asked for, dated by the number of tests performed, enter a model of tests by making the clock and
-the course of events part of the state (`Model.withEvents`). Every theorem about models then applies to plans timed
-against the events, `Model.refines_of_greatest` among them. If the events are tests performed by others in a known
-order, whatever is told apart in their presence is told apart by one strategy that may use their tests as well as one's
-own (`Model.exists_run_eq_of_others`). So unrequested steps supply at most what access to those tests would.
+the course of events part of the state (`Model.withEvents`). Every theorem about models that does not assume finitely
+many states then applies to plans timed against the events, `Model.refines_of_greatest` among them. If the events are
+tests performed by others in a known order, whatever is told apart in their presence is told apart by one strategy that
+may use their tests as well as one's own (`Model.exists_run_eq_of_others`). So unrequested steps supply at most what
+access to those tests would. An event that sends two states to one is a loss: no later test in that course tells them
+apart, so what the event would destroy must be read before its date.
 -/
 
 set_option autoImplicit false

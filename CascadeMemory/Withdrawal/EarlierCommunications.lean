@@ -13,9 +13,9 @@ differ: a report that carries two premises can lie in every support when neither
 
 The test is on the stock of that moment. Whether a claim is warranted now, by grounds admitted since, is the same
 question about the present stock. For replies in an edit history, a reply was only apparently warranted when taking out
-the assertions now held invalid undoes its claim (`Histories.Edits.OnlyApparentlyWarranted`). Two questions stay open:
-what else has to be asked once an excluded answer is possible again, and what standing a communication keeps beyond
-having been warranted, or only apparently warranted, when it was made.
+the assertions now held invalid undoes its claim (`Histories.Edits.OnlyApparentlyWarranted`). Which other questions
+lose their one answer because an excluded answer is possible again is `Reopening.raisedBy_iff`. What standing a
+communication keeps beyond having been warranted, or only apparently warranted, when it was made stays open.
 -/
 
 set_option autoImplicit false

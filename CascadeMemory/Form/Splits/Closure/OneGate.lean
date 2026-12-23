@@ -33,6 +33,10 @@ theorem relSplits_compl_iff_disj {κ : Type} (blk : ι → κ) (Γ C : Set (∀ 
   · rw [← not_forall, ← h x hx, Set.mem_compl_iff, not_not]
   · rw [Set.mem_compl_iff, h x hx, not_exists]
 
+theorem equipped_compl {Γ C : Set (∀ i, X i)} {i : ι} (h : Equipped Γ C i) : Equipped Γ Cᶜ i :=
+  let ⟨x, hΓ, hx, y, hy, hxy, hyC⟩ := h
+  ⟨y, hy, hyC, x, hΓ, fun j hj => (hxy j hj).symm, not_not.2 hx⟩
+
 /-- The gluing test: a configuration whose every group agrees with a member is a member. -/
 theorem mem_of_agree {κ : Type} {blk : ι → κ} {C : Set (∀ i, X i)} (h : Splits blk C) {x : ∀ i, X i}
     (hx : ∀ k, ∃ z ∈ C, Agree blk k x z) : x ∈ C :=

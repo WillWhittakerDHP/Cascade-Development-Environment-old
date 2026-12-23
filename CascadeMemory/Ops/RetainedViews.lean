@@ -56,7 +56,8 @@ theorem linkSem_iff_routeG_of_walks {W : World} (hW : Admissible I W)
   refine exists₂_congr fun b c => and_congr_right fun hb => and_congr_right fun hc => ?_
   have mem {d b : ℕ} (hb : W.ref d = some b) {a : Fin I.org.n} (ha : bget (Reg I sh b) a = true) :
       a ∈ regList I sh d := (mem_regList _ a).2 ⟨b, cb_of_ref hW hb, ha⟩
-  have walk {a z : Fin I.org.n} {k : ℕ} (ha : bget (Reg I sh b) a = true) (hz : bget (Reg I sh c) z = true) (hk : k ≤ sh.ℓ) :
+  have walk {a z : Fin I.org.n} {k : ℕ} (ha : bget (Reg I sh b) a = true) (hz : bget (Reg I sh c) z = true)
+      (hk : k ≤ sh.ℓ) :
       GWalk W I.org.n es k a z ↔ GWalk W I.org.n (sh.dm.edgesOf I.org sh.edges) k a z :=
     (hes a (mem hb ha) z (mem hc hz) k hk).trans (gwalk_ctx_iff (known_sound hW))
   rw [routeG, bMeetC_val]

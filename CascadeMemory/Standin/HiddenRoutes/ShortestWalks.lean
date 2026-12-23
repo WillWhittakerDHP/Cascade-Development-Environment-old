@@ -7,9 +7,9 @@ Give weight 1 to the hidden slots that are not forced and 0 to the others.  When
 upper graph, the least cap is the forced hidden count plus the least weight of such a route, each listed slot weighed
 once per visit and the start of a closed route not weighed twice (`isLeast_routeCost`): a route can be shortened to a
 path or a simple cycle on its own slots (`exists_simple`).  So the least cap is computed by the recursion for walks
-with a bounded number of steps (`leastCap_eq_inf`), which for each target takes at most `ℓ · n²` additions and
-comparisons.  It exceeds the forced hidden count by at most `ℓ + 1`, two more than when both ends lie in a baseline,
-and for every `ℓ ≥ 1` a chain whose ends are hidden and not forced attains this (`HiddenEnds.least_cap`).
+with a bounded number of steps (`leastCap_eq_inf`); tabulated step by step from the edge relation, this takes at most
+`ℓ · n²` additions and comparisons for each target.  The least cap exceeds the forced hidden count by at most `ℓ + 1`,
+two more than the `ℓ - 1` that is enough when both ends are forced, and for every `ℓ ≥ 1` a chain whose ends are hidden and not forced attains this (`HiddenEnds.least_cap`).
 -/
 
 set_option autoImplicit false

@@ -36,7 +36,8 @@ these are Mathlib's `exists_minimal_le_of_wellFoundedLT` and `exists_maximal_ge_
 (finsets are well-founded under `⊂`; over a finite type also under `⊃`). -/
 
 /-- Witness bound: if every minimal member has at most `k` elements, every member contains a
-member of size at most `k`. -/
+member of size at most `k`.  `U` need not be upper here, so the small member `t` is found from `s ∈ U`; it shows that `s`
+is a member only when `U` is upper.  On one point, `∅ ∈ {∅}` lies below the whole set, which is not in `{∅}`. -/
 theorem witness_bound (U : Set (Finset α)) (k : ℕ)
     (hk : ∀ m, Minimal (· ∈ U) m → m.card ≤ k) {s : Finset α} (hs : s ∈ U) :
     ∃ t, t ⊆ s ∧ t ∈ U ∧ t.card ≤ k := by

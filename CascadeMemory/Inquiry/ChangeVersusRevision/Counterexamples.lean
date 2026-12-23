@@ -161,8 +161,10 @@ theorem three_no_glue :
 
 /-- **The module's own `Coupled` law breaks two-organization gluing.**  On `S = {g | g 0 = g 1}`
 the two single-constituent organizations have an empty overlap, so A12's compatibility holds for
-"constituent 0 is true" and "constituent 1 is false"; no admissible condition matches them. The law
-that makes `{0}` sufficient (`Coupled.separates`) is the same law that destroys `glue_two`. -/
+"constituent 0 is true" and "constituent 1 is false"; no admissible condition matches them.  The law
+that makes `{0}` sufficient (`Coupled.separates`) is what the one-point interface forgets.  The
+co-occurrence of the two coordinates is the diagonal, which is difunctional, and through the
+interface that states the law, `f₁ = f₂ = id` in `glue_two_iff`, they do glue. -/
 theorem coupled_no_glue :
     ¬ ∀ x ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)), ∀ y ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)),
       (fun _ : Bool => ()) (x 0) = (fun _ : Bool => ()) (y 1) →

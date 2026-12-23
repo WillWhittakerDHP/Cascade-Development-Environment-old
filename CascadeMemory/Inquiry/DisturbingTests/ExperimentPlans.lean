@@ -33,7 +33,10 @@ Experiments are compared for *every* question at once by resolution of one recor
 read (a pressure test that empties a trap, a destructive assay), adaptivity changes what can be
 learned at all.  `destructive_adaptive_resolves` and `destructive_no_fixed_plan` give a three-test
 unit where a two-stage adaptive plan settles the question and **no** fixed sequence of tests, of
-any length, does.
+any length, does.  The joint record, every test read on the original unit, would settle it
+(`destructive_joint_resolves`); the alterations put that record out of
+reach of every strategy, adaptive ones included (`destructive_joint_unattainable`).  Test `0` alone leaves the question open and only shows which destructive test to spend.  This is a logical model, not a
+law about diagnosis.
 
 **3. Known inputs (Hermann–Krener).**  For a system whose output is a function of the initial
 condition *plus* a function of a *known* input, an input distinguishes two initial conditions iff
@@ -48,11 +51,25 @@ proofs here are ours.
 excites it (`unexcited_not_identified`, `pulse_identifies`): state observability and parameter
 identifiability are different capabilities, and the second depends on the experiment.
 
+**What is compared in 3 and 4.**  The input, or the configuration imposed, is known and supplied by the experimenter, never
+inferred.  Each experiment has its own record, of a fresh run from the same initial condition, so the results compare alternative
+experiments.  They say nothing of a sequence on one unit in which earlier tests alter later readings.
+
 **4. Model alternatives and interventions.**  When the *organization* is itself unknown, it can be
 added to the carrier and asked about like any other target.  For two valves in series or in
 parallel, passive flow observation identifies neither the organization nor the valve states; an
 intervention that forces the valves identifies the organization on every condition while
 overriding — and therefore not revealing — the present valve states (`valves_*`).
+"Overriding" means only that the forced readings ignore the positions: no change of the unit is modelled here
+(`DisturbingSteps.Examples.Valves.vEff` supplies one).  Both arrangements have the same coordinates, so organizations with
+different parts are not covered.
+
+**What the choice of experiment does.**  It can leave what is resolved unchanged (known inputs to one linear law), decide
+what is resolved (the bilinear and unknown-gain models), or impose the positions that it reads (forced valves).  The size of
+the disturbances allowed matters besides.  In the gentle family of `BoundedDisturbance` the gentle currents separate every
+two cases (`Gentle.separated`) and give the unloaded value to any precision (`Gentle.approx`), yet no terminating inquiry
+using only them gives it exactly (`Gentle.U_not_answerable`), while one reading at the stronger current `2` does
+(`Gentle.strong_answers`).
 -/
 
 namespace Cascade.Inquiry.DisturbingTests
@@ -85,7 +102,10 @@ theorem settlesBySome_joint {Γ : Set M} {obs : E → M → O} {q : M → A}
 /-- **Comparing experiments (deterministic Blackwell order).**  One record settles every question
 the other settles iff it resolves the other record itself.  Blackwell's probabilistic comparison
 replaces "resolves" by "garbles through a Markov kernel"; for finite experiments it is
-`Cascade.Observation.Calibration.garbles_iff_forall_loss`. -/
+`Cascade.Observation.Calibration.garbles_iff_forall_loss`.  The order depends only on `Γ` and the two records, so it says
+nothing of cost, risk, time or feasibility: two records equivalent in it can differ in each of these either way.  The
+records are what is displayed; that a display shows an internal condition is a further premise.  For first tests that any
+strategy may follow, chosen for each question, see `AdaptivePlans.Model.dominates_iff_settledAfter`. -/
 theorem more_informative_iff {O₁ O₂ : Type} (Γ : Set M) (o₁ : M → O₁) (o₂ : M → O₂) :
     (∀ (B : Type) (q : M → B), Resolves Γ o₂ q → Resolves Γ o₁ q) ↔ Resolves Γ o₁ o₂ :=
   ⟨fun h => h O₂ o₂ (resolves_self o₂), fun h _ _ hq => h.trans hq⟩
@@ -168,6 +188,30 @@ theorem destructive_no_fixed_plan (es : List (Fin 3)) :
   · have := h (true, true, false) trivial (true, false, false) trivial (hb true true false false)
     simp [dQ] at this
 
+theorem destructive_joint_resolves : Resolves Set.univ (view dObs) dQ := by
+  rintro ⟨a, b, c⟩ - ⟨a', b', c'⟩ - h
+  have h0 := congrFun h 0
+  have h1 := congrFun h 1
+  have h2 := congrFun h 2
+  simp [view, dObs] at h0 h1 h2
+  simp [h0, h1, h2]
+
+theorem destructive_joint_unattainable (t : Tree (Fin 3) Bool) :
+    ¬ Resolves Set.univ ((tests dStep).run t) (view dObs) := by
+  obtain ⟨p, q, hne, he⟩ : ∃ p q : Bool × Bool, p ≠ q ∧ (tests dStep).run t (true, p) = (tests dStep).run t (true, q) := by
+    induction t with
+    | stop => exact ⟨(true, true), (false, false), by simp, rfl⟩
+    | ask e k ih =>
+      match e with
+      | 0 =>
+        obtain ⟨p, q, hne, he⟩ := ih true
+        exact ⟨p, q, hne, by simpa [AdaptivePlans.Model.run, dObs, dStep] using he⟩
+      | 1 => exact ⟨(true, true), (true, false), by simp, by simp [AdaptivePlans.Model.run, dObs, dStep]⟩
+      | 2 => exact ⟨(true, true), (false, true), by simp, by simp [AdaptivePlans.Model.run, dObs, dStep]⟩
+  intro h
+  have hj := h _ trivial _ trivial he
+  exact hne (Prod.ext (congrFun hj 1) (congrFun hj 2))
+
 /-! ## 3. Inputs: when the choice of input matters -/
 
 /-- **Hermann–Krener's linear remark, abstracted.**  If the output under input `u` is
@@ -204,7 +248,8 @@ theorem linear_output_split (A : Module.End K V) (B : U →ₗ[K] V) (C : V →�
 
 /-- **For linear systems a known input is irrelevant to what can be resolved.**  The input is
 supplied, not inferred; with unknown inputs placed in the carrier this fails (the critic's
-`unknown_input_hides`). -/
+`unknown_input_hides`).  The law is fixed and known: when it is part of the unknown the input matters
+(`unexcited_not_identified`, `pulse_identifies`). -/
 theorem linear_input_independent {Z : Type} (A : Module.End K V) (B : U →ₗ[K] V)
     (C : V →ₗ[K] W) (u u' : ℕ → U) (N : ℕ) (Γ : Set V) (F : V → Z) :
     Resolves Γ (fun x (k : Fin N) => C (traj A B u x k)) F ↔
@@ -347,7 +392,9 @@ theorem valves_interventions_leave_state_open :
 
 /-- Joining the passive reading with every intervention identifies the organization (by
 `valves_force_identifies_org`), yet in the parallel arrangement two different valve conditions
-still agree on everything: the passive reading only reports whether *some* path is open. -/
+still agree on everything: the passive reading only reports whether *some* path is open.  The joint record is an ideal one, of
+supplied outcomes: nothing says that all of them can be collected from one unit without resetting it.  The model is a
+logical example, not a law for diagnosing plumbing. -/
 theorem valves_joint_not_state :
     ¬ Resolves Set.univ (view vObs) Prod.snd := by
   intro h

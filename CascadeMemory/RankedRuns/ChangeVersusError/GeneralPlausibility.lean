@@ -4,10 +4,12 @@ import CascadeMemory.RankedRuns.ChangeVersusError.Basic
 # Change against error under other plausibilities over runs
 
 Friedman and Halpern give plausibility to sets of runs. Change is then the preferred explanation when the runs that
-make every report true are together more plausible than those that make some report false. If a union is as plausible
-as the more plausible of its parts, as for a ranking or a possibility measure, this compares single runs, and only
-their order matters. For a probability it does not (`shut_mostProbable_iff`, `open_moreProbable_iff`). Even when it
-does, the answer can differ from that of the additive ranking with the same prices.
+make every report true are together more plausible than those that make some report false. For finitely many runs and
+totally ordered plausibilities, if a union is as plausible as the more plausible of its parts, as for a ranking or a
+possibility measure, this compares single runs, and only their order matters (`plausibility_lt_iff`). For infinitely
+many runs, or for plausibilities that are only partially ordered, single runs need not decide the comparison. For a
+probability they do not (`shut_mostProbable_iff`, `open_moreProbable_iff`). Even when they do, the answer can differ
+from that of the additive ranking with the same prices.
 -/
 
 set_option autoImplicit false

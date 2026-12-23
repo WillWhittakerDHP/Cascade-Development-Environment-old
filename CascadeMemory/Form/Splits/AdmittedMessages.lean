@@ -27,8 +27,11 @@ every window shows, such as a given value at a boundary common to all.  So each 
 table is known, but not all parts may be silent: the extension promise alone, which makes the tables agree on what they
 share, is enough for this failure.  Without the promise every family of tables is admitted, and for finitely many parts
 the profiles can be used at all of them at once (`isScheme_blockProf`).  But then a part must tell whether its own table
-shows the property, since when another part's table shows it the answer turns on this one; so for such a question the
-promise lowers the number of a part's messages from two to one.
+shows the property, since the answer turns on this when the other tables are full.  So, given the other tables, a part
+needs at least two messages for a property that some whole has, where one is enough under the promise.  Two are enough
+for a given value at a boundary when the windows share nothing but that boundary: there a message is adequate beside the
+other tables iff it tells whether the part's own table shows the value (`boundary_message_iff`).  In general more are
+needed, as for whether a whole exists, where the part must tell which boundary values its table shows.
 -/
 
 set_option autoImplicit false
@@ -95,5 +98,30 @@ theorem tables_not_constant {K X : Type*} [Nonempty K] {E : K → Type*} (r : �
   have h0 := hc (fun _ => ∅) (by simp)
   simp only [Set.mem_range_self, implies_true, and_true, hp, iff_true] at h1
   simp [h1] at h0
+
+theorem boundary_message_iff {K B M : Type*} {F : K → Type*} [∀ k, Nonempty (F k)] (b : B) (k : K)
+    (m : Set (B × F k) → M) :
+    (∀ T T' : ∀ l, Set (B × F l), (∀ l ≠ k, T l = T' l) → m (T k) = m (T' k) →
+      ((∃ y : ∀ l, F l, ∀ l, (b, y l) ∈ T l) ↔ ∃ y : ∀ l, F l, ∀ l, (b, y l) ∈ T' l)) ↔
+    ∀ S S', m S = m S' → ((∃ c, (b, c) ∈ S) ↔ ∃ c, (b, c) ∈ S') := by
+  classical
+  have sk (T : ∀ l, Set (B × F l)) : (∃ y : ∀ l, F l, ∀ l, (b, y l) ∈ T l) ↔ ∀ l, ∃ c, (b, c) ∈ T l :=
+    ⟨fun ⟨y, h⟩ l => ⟨y l, h l⟩, fun h => ⟨fun l => (h l).choose, fun l => (h l).choose_spec⟩⟩
+  simp only [sk]
+  constructor
+  · intro h S S' e
+    let U (S : Set (B × F k)) : ∀ l, Set (B × F l) := Function.update (fun _ => Set.univ) k S
+    have key S : (∀ l, ∃ c, (b, c) ∈ U S l) ↔ ∃ c, (b, c) ∈ S := by
+      refine ⟨fun H => by simpa [U] using H k, fun H l => ?_⟩
+      by_cases hl : l = k
+      · subst hl; simpa [U] using H
+      · simp [U, hl]
+    rw [← key S, ← key S']
+    exact h (U S) (U S') (fun l hl => by simp [U, hl]) (by simpa [U] using e)
+  · intro h T T' hT e
+    refine forall_congr' fun l => ?_
+    by_cases hl : l = k
+    · subst hl; exact h _ _ e
+    · rw [hT l hl]
 
 end Cascade.Form.Splits.ProfileTrees

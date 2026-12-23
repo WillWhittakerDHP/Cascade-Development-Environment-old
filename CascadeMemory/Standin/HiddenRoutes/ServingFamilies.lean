@@ -4,7 +4,7 @@ import CascadeMemory.Standin.HiddenRoutes.ExactCapExamples
 /-!
 # Serving several route questions within a cap
 
-`k` completions within a cap on hidden slots answer yes, between them, to every one of a finite list of questions
+`k ≥ 1` completions within a cap on hidden slots answer yes, between them, to every one of a finite list of questions
 exactly when the declared facts are consistent and the questions can be assigned to the completions, with a route
 chosen for each, so that the forced slots and the routes of each completion have hidden count at most the cap
 (`exists_serving_iff`): a covering problem.  Already whether one completion serves all the questions is a set cover:
@@ -83,7 +83,7 @@ theorem exists_cover_iff (k : ℕ) :
     · refine (Finset.card_le_card (t := B.image setSlot) fun u hu => ?_).trans (Finset.card_image_le.trans hB)
       simp [forced, knownEnds, coverStandin, setSlot, pointSlot, Fin.ext_iff] at hu ⊢
       obtain ⟨(h | ⟨a, h⟩) | h, ⟨b, h'⟩⟩ := hu
-      all_goals first | omega | exact h
+      all_goals omega
     · obtain ⟨j, hj, hx⟩ := hcov x
       have h0 : (⟨0, by omega⟩ : Fin (1 + s + m)) ∈ (coverStandin C).upSlots := by simp [coverStandin, upSlots]
       have h1 : setSlot j ∈ (coverStandin C).upSlots := by simp [coverStandin, upSlots]

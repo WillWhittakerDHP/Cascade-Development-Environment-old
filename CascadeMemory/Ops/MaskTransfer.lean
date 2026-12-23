@@ -3,11 +3,11 @@ import CascadeMemory.Ops.RetainedViews
 /-!
 # The two finite answer formulas agree without a class hypothesis
 
-A mask over the variables of one retained view is matched by a mask over the variables of any other with the same gated
-walks, so that the routes between candidate bearers are the same (`exists_mask`).  Hence the route cone and the combined
-cone give the same finite choices for every input and shape (`exists_ansAt_iff`): where only the class of the combined
-cone holds, the formula of the route cone also gives the possible answers of the request, by
-`Combined.Public.possible_iffT`.  The two runs still differ in what they admit (`ConeViews.classT_not_classOK`).
+A mask over the variables of one retained view is matched by a mask over the variables of any other with the same
+gated walks, so that the routes between candidate bearers are the same (`exists_mask`).  Hence the route cone and the
+combined cone give the same finite choices for every input and shape (`exists_ansAt_iff`): where only the class of the
+combined cone holds, the formula of the route cone also gives the possible answers of the request, by
+`Combined.Public.possible_iffT`.  The classes of the two runs still differ (`ConeViews.classT_not_classOK`).
 -/
 
 set_option autoImplicit false
@@ -19,14 +19,15 @@ open _root_.Ops hiding Costed
 
 variable {I : Input} {sh : Shape}
 
-theorem holds_iff_cgEval {W : World} {U : List (ℕ × ℕ)} {m : ℕ} (hr : W.ref = fb I)
+theorem holds_iff_cgEval {W : World} {U : List (ℕ × ℕ)} {m : ℕ}
     (hs : ∀ k w, stLookup (SLof I) k = some w → W.val k.1 k.2 = w) (g : Gate)
+    (hr : ∀ d ∈ g.descs, W.ref d = fb I d)
     (hu : ∀ k ∈ gateVars I g, W.val k.1 k.2 = m.testBit (U.idxOf k)) :
     g.Holds W ↔ cgEval m (_root_.Ops.compile (fb I) (SLof I) U g) = true := by
   induction g with
   | always => simp [Gate.Holds, _root_.Ops.compile, cgEval]
   | attr a d v =>
-    simp only [Gate.Holds, _root_.Ops.compile, hr]
+    simp only [Gate.Holds, _root_.Ops.compile, hr d (by simp [Gate.descs])]
     cases hb : fb I d with
     | none => simp [cgEval]
     | some b =>
@@ -35,13 +36,15 @@ theorem holds_iff_cgEval {W : World} {U : List (ℕ × ℕ)} {m : ℕ} (hr : W.r
       | none =>
         have := hu (a, b) (by simp [gateVars, Gate.atoms, hb, hst])
         cases v <;> simp_all [cgEval]
-  | not g ih => simp [Gate.Holds, _root_.Ops.compile, cgEval, ih hu]
+  | not g ih => simp [Gate.Holds, _root_.Ops.compile, cgEval, ih hr hu]
   | and g k hg hk =>
-    simp only [gateVars, Gate.atoms, List.filterMap_append, List.mem_append] at hu hg hk
-    simp [Gate.Holds, _root_.Ops.compile, cgEval, hg fun k h => hu k (.inl h), hk fun k h => hu k (.inr h)]
+    simp only [gateVars, Gate.descs, Gate.atoms, List.filterMap_append, List.mem_append] at hu hr hg hk
+    simp [Gate.Holds, _root_.Ops.compile, cgEval, hg (fun d h => hr d (.inl h)) fun k h => hu k (.inl h),
+      hk (fun d h => hr d (.inr h)) fun k h => hu k (.inr h)]
   | or g k hg hk =>
-    simp only [gateVars, Gate.atoms, List.filterMap_append, List.mem_append] at hu hg hk
-    simp [Gate.Holds, _root_.Ops.compile, cgEval, hg fun k h => hu k (.inl h), hk fun k h => hu k (.inr h)]
+    simp only [gateVars, Gate.descs, Gate.atoms, List.filterMap_append, List.mem_append] at hu hr hg hk
+    simp [Gate.Holds, _root_.Ops.compile, cgEval, hg (fun d h => hr d (.inl h)) fun k h => hu k (.inl h),
+      hk (fun d h => hr d (.inr h)) fun k h => hu k (.inr h)]
 
 theorem routeG_iff_gwalk {W : World} {es : List GEdge} {cg : Gate → CGate} {m : ℕ}
     (hg : ∀ e ∈ es, (e.gate.Holds W ↔ cgEval m (cg e.gate) = true)) (b c : ℕ) :
@@ -73,8 +76,9 @@ theorem exists_mask {es es' : List GEdge} {U U' : List (ℕ × ℕ)} (h : ∀ W,
       exact Option.isNone_iff_eq_none.1 hst
     · cases hk
   refine ⟨maskW U' W, maskW_lt _ _, fun b hb c hc => Bool.eq_iff_iff.2 ?_⟩
-  rw [routeG_iff_gwalk (W := W) fun e _ => holds_iff_cgEval rfl hs _ fun k hk => by simp [W, hn hk],
-    routeG_iff_gwalk (W := W) fun e he => holds_iff_cgEval rfl hs _ fun k hk => (maskW_bit _ W (hU e he k hk)).symm]
+  rw [routeG_iff_gwalk (W := W) fun e _ => holds_iff_cgEval hs _ (fun _ _ => rfl) fun k hk => by simp [W, hn hk],
+    routeG_iff_gwalk (W := W) fun e he => holds_iff_cgEval hs _ (fun _ _ => rfl) fun k hk =>
+      (maskW_bit _ W (hU e he k hk)).symm]
   refine exists₂_congr fun a z => and_congr_right fun ha => and_congr_right fun hz => exists_congr fun k =>
     and_congr_right fun _ => and_congr_right fun hk => ?_
   have ha := (mem_regList _ a).2 ⟨b, hb, ha⟩

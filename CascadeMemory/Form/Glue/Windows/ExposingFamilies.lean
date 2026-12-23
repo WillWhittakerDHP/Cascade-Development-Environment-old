@@ -33,11 +33,12 @@ export Cofinality (CountablyCovered)
 /-- No assignment restricts to `z` on `U i` and to an allowed reading on each window of `J`.  This is exposure by a
 wider view only: windows are added to a fixed family on fixed constituents.  It leaves out intervening or changing the
 conditions, windows that are uninformative, unreachable or closed to the inquirer, the choice among causes that are
-all possible, contradictory local reports, and reports that leave their decisive values to another source.  For
-compatible local sets on finitely many directed windows the question is trivial, since one window contains all the
-others and settles it alone (`exposes_iff_of_cofinal`).  Whether the least sizes found below for infinite families of
-windows say anything about actual inquiries is untested, since an inquiry with finitely many views meets only this
-trivial case. -/
+all possible, contradictory local reports, and reports that leave their decisive values to another source.  On
+finitely many directed windows that cover the constituents, no allowed reading of a compatible family is exposed
+(`not_exposes_of_countablyCovered`).  There an allowed reading is exposed only when the local sets are not compatible,
+and the question is trivial, since the finitely many views are all there are: looking through every window settles it,
+though one further window need not.  An inquiry with finitely many views therefore never meets the least sizes found
+below for infinite families of windows, and whether they say anything about actual inquiries is untested. -/
 def Exposes (U : ι → Set P) (e : ∀ i, Set (∀ p : U i, V p)) (i : ι) (z : ∀ p : U i, V p) (J : Set ι) : Prop :=
   ¬ ∃ g, res (U i) g = z ∧ ∀ j ∈ J, res (U j) g ∈ e j
 

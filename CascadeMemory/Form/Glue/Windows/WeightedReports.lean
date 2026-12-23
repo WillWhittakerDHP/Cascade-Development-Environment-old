@@ -9,9 +9,17 @@ that marginals agree on overlaps.  The weights are nonnegative reals, natural nu
 linearly ordered cancellative monoid, not trivial, in which `a ≤ b` iff `b` is `a` plus something.  If a carrier glues
 sets of local conditions over finitely many windows, then it glues weights (`weightsGlue_of_glue`), so every sufficient
 condition for gluing carries over.  Over at least one window gluing weights still needs the join dependency
-(`jd_of_weightsGlue`); on a nonempty running-intersection order the join dependency decides both.  In general the two
-differ: weights that agree on overlaps have supports that agree there, but compatible sets need not be the supports of
-such weights, and a carrier can glue all weights and not all sets (`weightsGlue_without_glue`).
+(`jd_of_weightsGlue`); on a nonempty running-intersection order the join dependency decides both.  In general gluing
+weights and gluing sets differ: weights that agree on overlaps have supports that agree there, but compatible sets need
+not be the supports of such weights, and a carrier can glue all weights and not all sets (`weightsGlue_without_glue`).
+
+For any nonempty family of windows, finite or not, gluing weights splits as gluing sets does for a cover: into the join
+dependency and the claim that the same weights glue when every combination of values is allowed
+(`weightsGlue_iff_jd_and_free`).
+
+That compatible weights are those with equal marginals is an assumption here, not a result.  It suits weights that add
+up, such as probabilities and counts.  Grades that combine by maximum are not covered, since maximum has no
+cancellation, and neither are reports whose totals differ.
 -/
 
 set_option autoImplicit false
@@ -72,6 +80,28 @@ theorem jd_of_weightsGlue [Nontrivial M] [Nonempty ι] (h : WeightsGlue M S U) :
     rintro rfl
     exact hm (Finsupp.single_eq_zero.1 (hw (Classical.arbitrary ι)).symm)
   exact ⟨s, hW hs, fun p ⟨i, hi⟩ => congrFun (hr i hs) ⟨p, hi⟩⟩
+
+theorem weightsGlue_iff_jd_and_free [Nontrivial M] [Nonempty ι] : WeightsGlue M S U ↔ JD S U ∧
+    ∀ w : ∀ i, (∀ p : U i, V p) →₀ M, LocallyAttainable S U (fun i => (w i).support) → MarginalsAgree U w →
+      ∃ W : (∀ p, V p) →₀ M, ∀ i, W.mapDomain (res (U i)) = w i := by
+  classical
+  refine ⟨fun h => ⟨jd_of_weightsGlue h, fun w hA hc => (h w hA hc).imp fun _ => And.right⟩,
+    fun ⟨hj, hf⟩ w hA hc => ?_⟩
+  obtain ⟨W, hW⟩ := hf w hA hc
+  -- move the weight of each `g` to a member of `S` with the same readings
+  have key : ∀ g, ∃ s, g ∈ W.support → s ∈ S ∧ ∀ i, res (U i) s = res (U i) g := fun g => by
+    by_cases hg : g ∈ W.support
+    · obtain ⟨s, hs, h⟩ := hj g fun i => hA i (show _ ∈ (w i).support by
+        rw [← hW i, support_mapDomain]; exact Finset.mem_image_of_mem _ hg)
+      exact ⟨s, fun _ => ⟨hs, fun i => funext fun p => h p ⟨i, p.2⟩⟩⟩
+    · exact ⟨g, fun h => absurd h hg⟩
+  choose f hf using key
+  refine ⟨W.mapDomain f, fun s hs => ?_, fun i => ?_⟩
+  · rw [support_mapDomain] at hs
+    obtain ⟨g, hg, rfl⟩ := Finset.mem_image.1 hs
+    exact (hf g hg).1
+  · rw [← Finsupp.mapDomain_comp, ← hW i]
+    exact Finsupp.mapDomain_congr fun g hg => (hf g hg).2 i
 
 theorem weightsGlue_of_whole [Finite ι] (h : ∀ e, LocallyAttainable S U e → PairwiseCompatible U e →
     (∃ i, (e i).Nonempty) → (canon S U e).Nonempty) : WeightsGlue M S U := by
