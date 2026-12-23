@@ -419,6 +419,10 @@ def add(body):
     if extra_keys := sorted(set(case) - set(CASE_KEYS)):
         raise Bad(f"case: no field {', '.join(map(repr, extra_keys))}. A case has {', '.join(CASE_KEYS)}; what was observed "
                   "goes in `original`")
+    for k in ("domains", "scale", "complexity", "difficulty", "setting", "source_channel", "shares_with"):
+        for v in case[k] if isinstance(case.get(k), list) else [case.get(k)]:
+            if isinstance(v, str) and (len(v) > 60 or len(v.split()) > 3):
+                raise Bad(f"case: {k} is a label of up to three words (got {v!r:.60})")
     if isinstance(body.get("casebooks"), dict):
         raise Bad("casebooks: a list of casebook IDs")
     part = text(body, "participant_id", 80)

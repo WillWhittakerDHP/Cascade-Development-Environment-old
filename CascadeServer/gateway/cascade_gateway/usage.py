@@ -42,8 +42,22 @@ def words_only(args, n=8):
     return [a if isinstance(a, str) and TOKEN.fullmatch(a) else "(text)" for a in (args or [])[:n]]
 
 
-def own_words(error):
-    return QUOTED.sub("…", error or "")[:200] or None
+def _texts(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, (list, dict)):
+        for x in v.values() if isinstance(v, dict) else v:
+            yield from _texts(x)
+
+
+def own_words(error, args=None):
+    """An error in the server's words: what it quotes, and what it repeats of the call's own text, is left out."""
+    error = error or ""
+    for v in _texts(args):
+        while " " in v.strip() and (i := error.find(v[:16])) >= 0:
+            n = next((n for n, (a, b) in enumerate(zip(error[i:], v)) if a != b), min(len(v), len(error) - i))
+            error = error[:i] + "…" + error[i + n:]
+    return QUOTED.sub("…", error)[:200] or None
 
 
 def _short(v, n=120):
@@ -95,7 +109,7 @@ def record(via, tool, args, principal, outcome, error, secs):
         conn = getattr(principal, "name", None)
         rec = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "via": via, "tool": tool,
                "connection": conn, "token": getattr(principal, "token_id", None), **s,
-               "outcome": outcome, "error": own_words(error), "secs": round(secs, 3),
+               "outcome": outcome, "error": own_words(error, args), "secs": round(secs, 3),
                "class": classify(tool, s["workspace"], s["commission"], conn)}
         USAGE.mkdir(parents=True, exist_ok=True)
         with open(USAGE / time.strftime("%Y-%m-%d.jsonl", time.gmtime()), "a", encoding="utf-8") as f:

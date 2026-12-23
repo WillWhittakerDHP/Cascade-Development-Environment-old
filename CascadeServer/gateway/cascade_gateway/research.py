@@ -383,9 +383,8 @@ async def create(principal, **kw):
 
 # ----------------------------------------------------------------- research notes on Lean inspection (Tier 1)
 # Discoverability, not delivery: at most `per` one-line entries and a count, only for callers with `memory`.
-NOT_INDEXED = ("Compiled references come from adopted builds only. Experimental (exp:) and workspace "
-               "declarations are not in any reference index: for those, research_search(decl=NAME) finds the "
-               "records that cite them, which is citation, not compiled dependency.")
+NOT_INDEXED = ("Compiled references come from adopted builds only. A workspace's declarations "
+               "are read with population=\"workspace:<name>\".")
 
 
 async def by_decl(principal, names, per=3):

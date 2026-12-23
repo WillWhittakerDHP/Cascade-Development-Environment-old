@@ -66,6 +66,10 @@ on:
       - 'CascadeServer/tests/conclusions_test.py'
       - 'CascadeServer/gateway/cascade_gateway/reviews.py'
       - 'CascadeServer/bank/cascade_bank_service.py'
+      - 'CascadeServer/gateway/cascade_gateway/present.py'
+      - 'CascadeServer/gateway/cascade_gateway/usage.py'
+      - 'CascadeServer/deploy/present_stores.py'
+      - 'CascadeServer/tests/present_*'
       - 'CascadeLab/cascadelab/bank/**'
       - 'CascadeServer/tests/library_service_test.py'
       - 'CascadeMemory/consolidation/resolver.py'
@@ -130,6 +134,13 @@ jobs:
           "$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/atlas_test.py
       - name: The Library cites declarations through the shared resolver
         run: python3 CascadeServer/tests/library_service_test.py CascadeServer/library/cascade_library_service.py
+      - name: What a call may read, what one commission's words reach another by (every tool), and step 76's script
+        run: |
+          for test in present_gate present_routes present_stores; do
+            "$RUNNER_TEMP/gw/bin/python" "CascadeServer/tests/${test}_test.py"
+          done
+      - name: The bank service (applications, casebooks, sealed claims)
+        run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/test_bank_service_1_2.py'
       - name: What a check and a publication say of the corpus
         run: '"$RUNNER_TEMP/gw/bin/python" CascadeServer/tests/pointofuse_test.py'
       - name: Loogle pattern search over Mathlib and over Cascade (states, job path, sandbox profile)

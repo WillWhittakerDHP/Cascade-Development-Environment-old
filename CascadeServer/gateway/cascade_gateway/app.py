@@ -2306,9 +2306,9 @@ async def participant_issue(commission: str, role: str, purpose: str = "", reque
     and `informal` are never issued. A fresh participant under the same commission has the same authority ceiling as
     any other specialist, and issuing one never removes what an earlier participant was exposed to.
     issuer_participant: the issuing participant, recorded; it must be `lead` (or the Owner). requested_by: the
-    specialist that saw the need for this one, recorded for attribution only; it confers nothing. A residual question
-    kept as `purpose` (its key, Q-…) ties the participant to it: the wrong specialist is refused, and so is a second
-    one on the same evidence.
+    specialist that saw the need for this one, recorded for attribution only; it confers nothing. A residual question's
+    key (Q-…) in `purpose` ties the participant to it: the wrong specialist is refused, and so is a second one on the
+    same evidence. Nothing else of `purpose` is kept.
     An architect or lexicographer finds opening leads beside the answer to its first call: what the generated indexes
     show for `scope` (declarations, namespaces, modules, files or developments; default: what `purpose` names, else
     the whole corpus). independent=true for a juror or a blind reading, which gets none (default: whether `purpose`

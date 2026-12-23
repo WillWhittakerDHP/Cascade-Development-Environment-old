@@ -914,9 +914,7 @@ STRUCT_NOTE = ("Structural matching (CASCADE-STRUCT-1) on the elaborated stateme
                "arguments, first-order and syntactic: nothing is unfolded, so a statement that says the same thing "
                "through a different definition is not found. A match is a lead to read the two statements together, "
                "never a finding that they are related as stated; no match says only that nothing in this index "
-               "matched. Not Mathlib (find_related_mathlib_results). Rows with corpus experimental:<commit>:<path> come from the "
-               "experimental index: commission Lean compiled in the sandbox against this build and self-reported, not "
-               "part of the adopted build (see `provenance`); `experimental_index` says how much of it is compiled.")
+               "matched. Not Mathlib (find_related_mathlib_results).")
 RELATED_NOTE = ("`generalizations`: statements from which this one follows by instantiating their variables and "
                 "hypotheses (each of their hypotheses is among this one's, after instantiation). `specializations`: "
                 "statements that follow from this one that way; `extra` lists the binders (often hypotheses) the "

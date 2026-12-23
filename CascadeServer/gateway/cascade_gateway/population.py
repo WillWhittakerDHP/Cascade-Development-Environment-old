@@ -15,10 +15,9 @@ structural records, which the caller passes in.
 
 Interface:
 
-    population=None       the current population when it is served, else the adopted build (and, for pattern and
-                          related, the experimental index), with the reason in `population`
+    population=None       the current population when it is served, else the adopted build, with the reason in `population`
     population="current"  the current population, or a refusal saying why it is not served
-    population="adopted"  the adopted build and the experimental index (the behaviour before CE-38)
+    population="adopted"  the adopted build
     population="workspace:<name>", "revision:<commit>"      what named.py has made ready for this call
 
 Every answer carries `population`: its name, what it holds, revision, tree root, foundation build, dump digest,
