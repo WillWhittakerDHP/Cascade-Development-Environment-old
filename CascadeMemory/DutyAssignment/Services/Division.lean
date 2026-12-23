@@ -29,7 +29,8 @@ section General
 
 variable {ι J : Type} {X : ι → Type} (u : J → Set ι)
 
-/-- Each duty `D j` depends only on the coordinates in its window `u j`. -/
+/-- Each duty `D j` depends only on the coordinates in its window `u j`.  A window is what the duty's test reads, not
+what its bearer controls; that the bearer can fairly be held to it is supplied, as the choice of windows is. -/
 def WindowLocal (D : J → Set (∀ i, X i)) : Prop := ∀ j, ReadsOnly (u j) (fun x => x ∈ D j)
 
 /-- Sound on `Γ`: every admitted history in which all components comply has the service. -/
@@ -69,7 +70,12 @@ theorem hull_subset_of_clears {G : Set (∀ i, X i)} {D : J → Set (∀ i, X i)
   hull_least u G _ (localConj_iInter u hD) hG
 
 /-- **Division theorem.**  A window-local assignment that clears `G` and is sound on `Γ`
-exists iff `Γ ∩ H G ⊆ W`.  (No hypothesis `G ⊆ Γ ∩ W` is needed for the equivalence.) -/
+exists iff `Γ ∩ H G ⊆ W`.  (No hypothesis `G ⊆ Γ ∩ W` is needed for the equivalence.)
+
+An admitted history in `H G` outside `W` may come from a handoff lost between two windows (`lost_call`) or from a
+hazard no window reads, a gap in coverage (`PumpDuties.Obstructed.no_sound_pump_local`).  Histories are complete
+assignments: time, deadlines and probability are not represented, and partial observation only as a set of histories.
+The windows and the intended histories are premises, so a case can illustrate the equivalence but not refute it. -/
 theorem division (Γ W G : Set (∀ i, X i)) :
     (∃ D : J → Set (∀ i, X i), WindowLocal u D ∧ Clears G D ∧ Sound Γ W D) ↔
       Γ ∩ H u G ⊆ W := by
@@ -460,9 +466,21 @@ section Verdicts
 
 variable {α : Type}
 
+/-! A verdict rests on three things with separate warrants: that the duty applied (`a`), what discharges it (`c`), and
+the evidence (`E`).  It is relative to all three.  The bearer, the occasion, the operating conditions, and for whom and
+for what purpose the criterion is read are not arguments: they are fixed in choosing `a` and `c`.  On empty evidence
+`NeverArose`, `Breached` and `Met` all hold, which marks inconsistent evidence and is no verdict. -/
+
+/-- In no case of the evidence did the duty apply: the question whether it was met fails its presupposition. -/
 def NeverArose (E : Set α) (a : α → Prop) : Prop := ∀ x ∈ E, ¬ a x
+/-- In every case of the evidence the duty applied and its criterion `c` failed. -/
 def Breached (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x ∧ ¬ c x
+/-- In every case of the evidence in which the duty applied, its criterion `c` was satisfied; so it holds vacuously
+where the duty never arose. -/
 def Met (E : Set α) (a c : α → Prop) : Prop := ∀ x ∈ E, a x → c x
+/-- The evidence settles none of the three: it retains a breach together with a case where the duty never arose, a
+case where it was met, or both.  This differs from having no admitted case (empty evidence), from having no criterion
+`c` to read (no verdict is then defined), and from declining to answer. -/
 def Undetermined (E : Set α) (a c : α → Prop) : Prop :=
   ¬ NeverArose E a ∧ ¬ Breached E a c ∧ ¬ Met E a c
 

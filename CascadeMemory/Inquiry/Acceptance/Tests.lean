@@ -34,7 +34,10 @@ theorem inter_nonempty_iff_not_subset_empty :
     (J ∩ D).Nonempty ↔ ¬ (J ∩ D ⊆ ∅) := by
   rw [Set.subset_empty_iff, Set.nonempty_iff_ne_empty]
 
-/-- Correction owed in case `c` under grant `K`. -/
+/-- Correction owed in case `c` under grant `K`.  Leaving the work in place is warranted when no open case is owed
+(`J ∩ D ⊆ K`, `no_owed_iff`).  The entry "accepted deviation" asserts that the actual case is a breach: it is
+warranted only when `J ⊆ D`, and false only when the actual case lies outside `D`, so a warranted decision can carry
+an unwarranted entry that is true. -/
 def owed (D K : Set α) (c : α) : Prop := c ∈ D ∧ c ∉ K
 
 /-- "Correction would be due in every open case absent any grant" iff `J ⊆ D`. -/

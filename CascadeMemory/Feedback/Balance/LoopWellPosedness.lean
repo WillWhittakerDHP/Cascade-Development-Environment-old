@@ -124,6 +124,8 @@ theorem loop_exists_unique (hS : SlopeAgg pool m) (hm : Monotone tgt) (hc : Cont
   simp only [loopG] at hs ⊢
   linarith
 
+/-- The balance found is a real number.  It need not lie in the domain where the member laws are justified, such as
+nonnegative values: a loop restricted to a domain needs premises of its own, as in `existsUnique_contactBalance`. -/
 theorem loop_exists_global (hS : SlopeAgg pool m) (hm : Monotone tgt) (hc : Continuous tgt) (hh : 0 < h)
     (u : ℝ) : ∃ s, pool s = tgt (u - h * s) :=
   (loop_exists_unique hS hm hc hh u).exists
@@ -211,7 +213,9 @@ theorem downSlope_of_lipschitz (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) 
     linarith
 
 /-- **Unified sensitivity** (new): `(m − c h) |s − s'| ≤ Λ |u − u'|`, for any `Λ`-Lipschitz target with
-downward slope at most `c` — the monotone `loop_rate` is the case `c = 0`. -/
+downward slope at most `c` — the monotone `loop_rate` is the case `c = 0`.  No margin is assumed: when `m ≤ c h`
+the left side is at most `0` and the inequality says nothing.  Both balances satisfy the same three laws; the bound
+covers neither uncertainty in `pool`, `tgt` or `h` nor a gap between the model and an actual operating point. -/
 theorem unified_rate {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
     (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) {u u' s s' : ℝ}
     (hs : pool s = tgt (u - h * s)) (hs' : pool s' = tgt (u' - h * s')) :
@@ -235,7 +239,8 @@ theorem unified_rate {c : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
     nlinarith
 
 /-- **Unified tolerance transfer**: a drive tolerance `δ` keeps the whole criterion `s ∈ [a, b]` when
-the current solution sits `Λ δ / (m − c h)` inside the band — positive feedback included. -/
+the current solution sits `Λ δ / (m − c h)` inside the band — positive feedback included.  The balance at the nearby
+drive is a hypothesis; `existsUnique_balance_mem_Icc` adds that there is one.  Only the drive varies, not the laws. -/
 theorem unified_tolerance {c a b u δ s : ℝ} (hS : SlopeAgg pool m) (hd : DownSlope tgt c)
     (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) (hgain : c * h < m) (hΛ : 0 ≤ Λ)
     (hs : pool s = tgt (u - h * s)) (hlo : a + Λ * δ / (m - c * h) ≤ s)

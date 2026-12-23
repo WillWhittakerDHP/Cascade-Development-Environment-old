@@ -182,7 +182,8 @@ variable {ι : Type*} {Z : ι → Type*}
 def Local (π : ∀ u, Y → Z u) (S : Set Y) : Prop :=
   ∃ A : ∀ u, Set (Z u), S = ⋂ u, π u ⁻¹' A u
 
-/-- The local hull. -/
+/-- The local hull.  Relative to `Ω`, `Ω ∩ hull π K` is the reconstruction from the extracts of `K`,
+`Agreement.Rejoining.Reconstruction.R Ω π (E π K)`. -/
 def hull (π : ∀ u, Y → Z u) (K : Set Y) : Set Y := ⋂ u, π u ⁻¹' (π u '' K)
 
 theorem subset_hull (π : ∀ u, Y → Z u) (K : Set Y) : K ⊆ hull π K :=

@@ -15,7 +15,9 @@ marginals example) and the restriction maps of `Form/Glue/Windows/JoinDependency
 Will's question keeps three attachments live: state attributed **directly to the bearer**, state
 attributed **to an organization** (blob, grouping) of the bearer, and state attached to a
 **relationship carrying both**.  This module makes the first two precise and measures the gap; the
-third is what the gap forces.
+third is what the gap forces.  A fourth candidate is the whole family indexed by organizations.  Which
+of them carries state through a change of organization, membership, description or components, the
+subject staying the same, is open; different kinds of attribution may need different ones.
 
 ## The setting
 
@@ -86,7 +88,12 @@ theorem res_eq_iff {U : Set P} {g g' : ∀ p, V p} : res U g = res U g' ↔ ∀ 
 /-- The organization-level attribution induced by a bearer-level one. -/
 def familyOf (G : Set (∀ p, V p)) (U : Set P) : Set (Local V U) := res U '' G
 
-/-- `G` realises `e` on the cover `C`. -/
+/-- `G` realises `e` on the cover `C`, whose members need not together contain every constituent.
+
+This is attribution over one fixed set of constituents, with fixed value types and flat subsets as
+organizations: time, hierarchy, ports, directed reach and change of constituents are not represented.
+The subject is given.  Nothing here waits on, or answers, the question what makes two attributions
+concern one bearer. -/
 def Realized (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U)) (G : Set (∀ p, V p)) : Prop :=
   ∀ U ∈ C, e U = res U '' G
 
@@ -100,7 +107,9 @@ theorem realized_sub_canon {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)
     {G : Set (∀ p, V p)} (h : Realized C e G) : G ⊆ canon C e :=
   fun g hg U hU => (h U hU).symm ▸ ⟨g, hg, rfl⟩
 
-/-- **A family has a bearer-level realisation iff the canonical candidate realises it.** -/
+/-- **A family has a bearer-level realisation iff the canonical candidate realises it.**  Constituents,
+values, organizations and local sets are arbitrary, possibly empty, and `e` is read only on `C`.  The
+criterion is logical: it gives no procedure for computing the candidate or testing the equalities. -/
 theorem realizable_iff_canon {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)} :
     (∃ G, Realized C e G) ↔ Realized C e (canon C e) := by
   refine ⟨fun ⟨G, hG⟩ U hU => ?_, fun h => ⟨_, h⟩⟩
@@ -114,11 +123,11 @@ def Compatible (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U)) : Prop :=
     resSub (Set.inter_subset_left : U ∩ W ⊆ U) '' e U =
       resSub (Set.inter_subset_right : U ∩ W ⊆ W) '' e W
 
-/-- **Realisable families are compatible.** -/
 theorem compat_mono {C C' : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)} (h : C' ⊆ C)
     (hc : Compatible C e) : Compatible C' e :=
   fun U hU W hW => hc U (h hU) W (h hW)
 
+/-- **Realisable families are compatible.** -/
 theorem realized_compat {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)}
     {G : Set (∀ p, V p)} (h : Realized C e G) : Compatible C e := by
   intro U hU W hW
@@ -278,7 +287,9 @@ theorem compatible : Compatible cover e := by
   rw [overlap_full (U ∩ W) U _ a b hab hUe c hc, overlap_full (U ∩ W) W _ a' b' hab' hWe c hc]
 
 /-- **No condition of the bearer realises it**: the canonical candidate is empty, while each
-organization attributes something.  The Boolean core is N-r2's `CyclicMarginals.cyclic`. -/
+organization attributes something.  The Boolean core is N-r2's `CyclicMarginals.cyclic`.  This is
+stronger than the failure in `Agreement.Rejoining.Parity.pairs_full_not_joint`, where admitted triples
+exist and only some compatible choices of pair views extend to none. -/
 theorem canon_empty : canon cover e = ∅ := by
   ext g
   simp only [Set.mem_empty_iff_false, iff_false]
@@ -299,7 +310,8 @@ theorem canon_empty : canon cover e = ∅ := by
     rw [← he3 2 (by simp [U20]), ← he3 0 (by simp [U20])]; exact hg3
   exact Cascade.Assembly.CyclicMarginals.cyclic.2.2.2 ⟨g 0, g 1, g 2, x1, x2, x3⟩
 
-/-- **The compatible family has no bearer-level realisation.** -/
+/-- **The compatible family has no bearer-level realisation.**  The accepted descriptions are jointly
+inconsistent; that is no statement that the bearer has no physical state. -/
 theorem not_realizable : ¬ ∃ G, Realized cover e G := by
   rw [realizable_iff_canon, canon_empty]
   intro h
@@ -311,7 +323,12 @@ theorem not_realizable : ¬ ∃ G, Realized cover e G := by
 
 /-- **Withdrawing any one organization's attribution restores a bearer-level realisation**: the
 remaining two organizations glue.  The minimal withdrawals are exactly the single organizations —
-the diagnoses of the conflict, in the sense of consistency-based diagnosis (Reiter 1987). -/
+the diagnoses of the conflict, in the sense of consistency-based diagnosis (Reiter 1987).
+
+Withdrawing here deletes a description from the cover and keeps the other local sets.  It changes what
+the accepted descriptions allow; the bearer undergoes no change of state, and nothing tests which
+description was true.  Reading `e` as intended conditions, actual conditions or accepted reports is a
+further choice. -/
 theorem withdraw_restores : ∀ U ∈ cover, ∃ G, Realized (cover \ {U}) e G := by
   have two : ∀ A B : Set Q, A ∈ cover → B ∈ cover → ∃ G, Realized {A, B} e G :=
     fun A B hA hB => ⟨_, glue_two A B e (compat_mono (by

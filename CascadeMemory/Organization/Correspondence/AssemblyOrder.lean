@@ -235,7 +235,10 @@ end Examples.EmptyCounter
 section Corr
 variable {X Y X' Y' : Type}
 
-/-- Composite-of-transports exactness for assembly along correspondences. -/
+/-- Composite-of-transports exactness for assembly along correspondences.  Transporting each family and then joining
+(`thenAssembleC`) is another reading of assembly order along correspondences.  Both extend the case of maps.  This one
+implies the other (`joinExact_of_compExact`), and they agree when both correspondences are difunctional.  Which of them
+assembly order along a correspondence should mean is a choice that is not made here. -/
 def CompExactC (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ : Set X) (Γ₂ : Set Y)
     (K : X → Y → Prop) : Prop :=
   ∀ x' y', comp (comp (tH C₁ C₁ (Δ Γ₁)) (tH C₁ C₂ K)) (tH C₂ C₂ (Δ Γ₂)) x' y' →

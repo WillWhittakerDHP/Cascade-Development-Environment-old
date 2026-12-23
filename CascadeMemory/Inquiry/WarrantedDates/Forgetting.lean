@@ -1,4 +1,4 @@
-import CascadeMemory.Inquiry.WarrantedDates.Warranted
+import CascadeMemory.Inquiry.WarrantedDates.GreatestHorizon
 
 /-!
 # Forgetting a report, expiry of a verdict, interval verdicts
@@ -169,32 +169,12 @@ theorem horizons_isGreatest_of_isClosed [ConditionallyCompleteLinearOrder T] [To
     [OrderTopology T] {W : Set T} (hW : IsClosed W) {t₀ : T} (h₀ : t₀ ∈ W)
     (hB : BddAbove (W ∩ Set.Ici t₀)) :
     ∃ s, IsGreatest (horizons W t₀) s := by
-  set S := horizons W t₀ with hSdef
-  have h0S : t₀ ∈ S := by
-    intro x hx
-    rw [le_antisymm hx.2 hx.1]; exact h₀
   obtain ⟨B, hBd⟩ := hB
-  have hSB : BddAbove S := by
-    refine ⟨B, fun u hu => ?_⟩
-    rcases le_total t₀ u with h | h
-    · exact hBd ⟨hu ⟨h, le_rfl⟩, h⟩
-    · exact h.trans (hBd ⟨h₀, le_rfl⟩)
-  have hne : S.Nonempty := ⟨t₀, h0S⟩
-  refine ⟨sSup S, ?_, fun u hu => le_csSup hSB hu⟩
-  have ht₀s : t₀ ≤ sSup S := le_csSup hSB h0S
-  have hlt : ∀ x, t₀ ≤ x → x < sSup S → x ∈ W := by
-    intro x hx hxs
-    obtain ⟨u, huS, hxu⟩ := exists_lt_of_lt_csSup hne hxs
-    exact huS ⟨hx, hxu.le⟩
-  have hsW : sSup S ∈ W := by
-    refine IsClosed.mem_of_ge_of_forall_exists_gt (hW.inter isClosed_Icc) h₀ ht₀s ?_
-    rintro x ⟨_, hx₀, hxs⟩
-    obtain ⟨u, huS, hxu⟩ := exists_lt_of_lt_csSup hne hxs
-    exact ⟨u, huS ⟨hx₀.trans hxu.le, le_rfl⟩, hxu, le_csSup hSB huS⟩
-  intro x hx
-  rcases hx.2.lt_or_eq with h | h
-  · exact hlt x hx.1 h
-  · rw [h]; exact hsW
+  refine exists_isGreatest_horizons_of_closure_subset h₀ ⟨B, fun u hu => ?_⟩
+    (closure_minimal Set.ordConnectedComponent_subset hW)
+  rcases le_total t₀ u with h | h
+  · exact hBd ⟨Set.ordConnectedComponent_subset hu, h⟩
+  · exact h.trans (hBd ⟨h₀, le_rfl⟩)
 
 /-- **Expiry adequacy for warranted dates.**  If each history's acceptable dates are closed,
 the start date is warranted and the warranted dates beyond it are bounded above, the

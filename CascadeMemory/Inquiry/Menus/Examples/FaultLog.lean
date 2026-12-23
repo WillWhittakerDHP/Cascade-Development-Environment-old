@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Inquiry.Menus.Preservation
 
 /-!
-# The fault log, concretely (B053, item 3)
+# The fault log, concretely
 
 States: `none` (no fault) or `some X` for a fault `X ∈ {A, B, C}`.
 Questions: "Was it X?", indexed by `Fault`.
@@ -141,7 +141,10 @@ theorem repl_not_offers_three : ¬ Offers replS (Set.univ : Set Fault) := by
 /-- The original offers every menu. -/
 theorem orig_offers_all (M : Set Fault) : Offers origS M := ⟨(), Set.subset_univ M⟩
 
-/-- Original → replacement fails menu preservation, even for finite menus. -/
+/-- Original → replacement fails menu preservation, even for finite menus.  Both readers deliver the same
+first verdict, so until the detail reading they support the same inferences, under every restriction of the
+admitted cases.  The menu is lost to the arming committed before opening: keeping every present inference
+does not keep the next inquiry. -/
 theorem not_preserves_orig_repl :
     ¬ Preserves Set.univ origS replS ∧ ¬ Preserves {M | M.Finite} origS replS := by
   refine ⟨fun h => repl_not_offers_three (h _ trivial (orig_offers_all _)),

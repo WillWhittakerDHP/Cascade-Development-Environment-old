@@ -11,9 +11,10 @@ demands does not fix what it adds, and neither does its reliability on the deman
 first part do (`or_increment_eq`).  When a substitution changes the law of the other parts, not even the part's
 reliability on its critical occasions fixes the result (`reliability_not_of_part`).
 
-Causes that favour both parts make the standby less reliable where the first part fails: this holds for every pair
-of monotone events under independent causes (`standby_le_of_monotone`), and for one shared supply the inequality is
-strict apart from the degenerate cases (`shared_supply_lt_iff`).
+Causes that favour both parts make the standby no more reliable where the first part fails: this holds for every
+pair of monotone events under independent causes (`standby_le_of_monotone`), and for one shared supply the standby
+is strictly less reliable there apart from the degenerate cases (`shared_supply_lt_iff`).  Without such a model the
+inequality can fail, as when the standby works exactly when the first part fails.
 -/
 
 set_option autoImplicit false

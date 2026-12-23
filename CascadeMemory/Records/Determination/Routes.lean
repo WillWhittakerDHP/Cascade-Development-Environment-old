@@ -6,7 +6,7 @@ import CascadeMemory.Records.Determination.InclusionExclusion
 A question given by its routes has as coefficient at `T` the signed count of the families of routes with union `T`
 (`coeff_routeQuestion`), so whether the coefficients are covered by given records can be read from the routes and
 their unions.  There is no short way in general: for the routes built from a set of forbidden combinations of
-two-valued choices, the coefficient at the full set counts the choices that avoid them all
+two-valued choices, the coefficient at the full set is minus the number of choices that avoid them all
 (`coeff_clashRoutes_univ`).  An efficient test of coverage from the routes, or of decomposability on admissible
 configurations, would therefore decide satisfiability (`clashRoutes_covered_iff`).
 

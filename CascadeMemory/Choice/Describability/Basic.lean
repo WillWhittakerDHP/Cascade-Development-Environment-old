@@ -120,7 +120,10 @@ theorem eq_hits_canonE_of_witnessed [Finite ι] (hF : IsUpperSet F)
 
 /-- **1. Describability theorem.** For finitely many tests and an upper family `F` of menus, `F` is
 the hitting family of the breaker sets of some family of parts of `Γ` iff every maximal menu
-outside `F` is witnessed: some part of `Γ` is broken by exactly the tests outside it. -/
+outside `F` is witnessed: some part of `Γ` is broken by exactly the tests outside it.
+This is blocker duality for `F` (`Inquiry.RestrictionFutures.MeetFutures.mem_iff_forall_maxOut`: `F` is
+the hitting family of the complements of its maximal non-members), combined with the fact that a breaker
+set is the complement of an agree set; nothing in it is specific to a bound on the readings. -/
 theorem describable_iff [Finite ι] (hF : IsUpperSet F) :
     Describable t Γ F ↔ ∀ M, Maximal (· ∉ F) M → Witnessed t Γ M :=
   ⟨fun hD _ hM => witnessed_of_describable hD hM,

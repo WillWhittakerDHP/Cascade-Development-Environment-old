@@ -78,7 +78,9 @@ theorem occ_mixed_value :
   decide
 
 /-- **The diagonal is the bearer's conditions.**  The root values whose two occurrences belong to
-one situation are exactly one per situation. -/
+one situation are exactly one per situation.  Matching the situation indices is a supplied construction that suffices
+to recover the joint conditions from the free product.  It is not shown to be the only one (a compatibility relation, a
+shared witness or an interface may carry the same information), nor is it derived from the records. -/
 theorem occ_diagonal :
     (ordMeaning Y19 occ 0).filter (fun v => match v with
       | .tup [.atom p, .atom q] => decide (p.1 = q.1)

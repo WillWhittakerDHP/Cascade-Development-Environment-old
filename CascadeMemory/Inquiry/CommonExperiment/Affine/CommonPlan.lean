@@ -54,7 +54,10 @@ theorem blend_self (h : Hist Y n) (t : ℝ) : blend n t h h = h := by
     change (blend n t h h, (1 - t) * u + t * u, (1 - t) • y + t • y) = (h, u, y)
     rw [ih, ← add_mul, ← add_smul, sub_add_cancel, one_mul, one_smul]
 
-/-- The last command cannot prevent some return reading from keeping P live. -/
+/-- The last command cannot prevent some return reading from keeping P live.
+This is the predecessor of the discriminating kernel (for every input some reply, as in
+`Cascade.ChoiceSystem.Viability.FormedPresents.Inv`), taken on histories; `trapped` iterates it over a
+finite horizon and adds an existential first reading. -/
 def back (S : Set ℝ) (P : Hist Y (n + 1) → Prop) (h : Hist Y n) : Prop :=
   ∀ u ∈ S, ∃ y : Y, P (h, u, y)
 

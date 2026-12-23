@@ -34,7 +34,10 @@ section A
 variable {V : Type u} {Sel : Type v}
 
 /-- An invariant certificate: every installation is in `I s`, none in `I t`, and
-membership of `σ` is carried along the edges of installation `σ`. -/
+membership of `σ` is carried along the edges of installation `σ`. Read `I v` as the installations in
+which `v` may be reached. With the guard `L x y = {σ | E σ x y}` on each edge the last clause says
+`L x y ∩ I x ⊆ I y`, so a presentation by guarded edges checks only that. The family is given directly as
+`E`: constraints on which edges can be installed together are not represented. -/
 def Cert (E : Sel → V → V → Prop) (s t : V) (I : V → Set Sel) : Prop :=
   (∀ σ, σ ∈ I s) ∧ (∀ σ, σ ∉ I t) ∧ (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y)
 
@@ -54,7 +57,9 @@ theorem exists_cert_iff (E : Sel → V → V → Prop) (s t : V) :
 def FibreMeasurable {B : Type w} (π : Sel → B) (I : V → Set Sel) : Prop :=
   ∀ v σ σ', π σ = π σ' → (σ ∈ I v ↔ σ' ∈ I v)
 
-/-- The pooled graph of block `b`: an edge of some installation in the fibre over `b`. -/
+/-- The pooled graph of block `b`: an edge of some installation in the fibre over `b`. In the product
+system on pairs `(x, σ)`, whose steps follow the edges of `σ`, this is the existential abstraction along
+`(x, σ) ↦ (x, π σ)`: an edge is present in a block when some installation of the block has it. -/
 def blockGraph {B : Type w} (E : Sel → V → V → Prop) (π : Sel → B) (b : B) (x y : V) : Prop :=
   ∃ σ, π σ = b ∧ E σ x y
 
@@ -352,7 +357,10 @@ theorem B4_no_allowed_contains_walk :
 section C
 variable {V : Type u}
 
-/-- The profile of a family of installations: its set of reachability relations `Reach G`. -/
+/-- The profile of a family of installations: its set of reachability relations `Reach G`. Equal profiles
+keep every endpoint verdict equal through acceptance and negation of endpoint claims
+(`verdicts_after_acceptAll`). Equal verdicts on each pair need not, since accepting a claim about one pair
+selects whole installations and so can change the verdict on another (`C2_after_accept`). -/
 def Profile (Gs : Set (Set (V × V))) : Set (V → V → Prop) := Reach '' Gs
 
 /-- Accepting an endpoint claim `φ`. -/
@@ -507,7 +515,12 @@ variable {V : Type u} {Src : Type v}
 def active (P : Set (Set (V × V) × Set Src)) (A : Set Src) : Set (Set (V × V)) :=
   {B | ∃ S, (B, S) ∈ P ∧ (S ∩ A).Nonempty}
 
-/-- Installations of presentation `P` with available sources `A`. -/
+/-- Installations of presentation `P` with available sources `A`. Withdrawal shrinks `A`; an accepted
+report has no source here, so its withdrawal is not modelled. What stays exact depends on the observations
+promised and the operations allowed: in the example below equal profiles at the full `A` do not survive a
+withdrawal (`C3_models_eq_univ`, `C3_profile_separates`), nor does a named witness (`C3_withdraw`), while
+the verdicts on pairs agree at every `A` (the direct edge `0 → 2` makes them independent of `A`) but not
+after a withdrawal followed by an accepted claim (`C3_pairs_defeated_after_withdraw_accept`). -/
 def Models (U : Set (V × V)) (P : Set (Set (V × V) × Set Src)) (A : Set Src) :
     Set (Set (V × V)) :=
   {F | F ⊆ U ∧ F ∈ AllowedBy (active P A)}

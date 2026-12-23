@@ -30,7 +30,10 @@ namespace Cascade.DutyAssignment.Designation
 
 variable {H I R : Type*}
 
-/-- The designation `δ` clears `G` within `L`: every success in `L` meets its designated duty. -/
+/-- The designation `δ` clears `G` within `L`: every success in `L` meets its designated duty.
+`δ` is a uniform strategy in the sense of games: it sees only `info`, and it is chosen once, before the outcome.
+Repeated play and synthesis over an infinite horizon are not modelled.  When `H`, `I`, `R` are finite and `L`, `G`,
+`info` and `duty` are decidable, whether a clearing `δ` exists is decidable (`exists_clearing_designation_iff`). -/
 def Clears (info : H → I) (duty : R → Set H) (L G : Set H) (δ : I → R) : Prop :=
   ∀ h ∈ L ∩ G, h ∈ duty (δ (info h))
 

@@ -71,7 +71,9 @@ variable {M : Type}
 
 /-- **Admission manufactures conformance.**  Asked as a question over all cases, evidence `E` that excludes
 conformance determines *no*; imposed as admission, conformance is vacuously determined on what remains and the
-same evidence empties the family. -/
+same evidence empties the family.  A population of participants defined by successful performance is such an
+admission.  A role predicate such as "participates in" or "serves as" is instead to be read as a qualification
+`κ` and asked, which removes no case; holding it is not the bearer's existing. -/
 theorem criterion_as_admission (Γ : Set M) (κ : M → Bool) (E : M → Prop)
     (hE : ∀ m ∈ Γ, E m → κ m = false) (hne : (restrict Γ E).Nonempty) :
     Field (restrict Γ E) κ = {false} ∧ Field (restrict Γ fun m => κ m = true) κ ⊆ {true} ∧

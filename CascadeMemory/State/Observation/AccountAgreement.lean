@@ -1,5 +1,6 @@
 /-
-B3-A01 · When do the available observations distinguish two proposed states of one organized bearer?
+B3-A01 · When do the available observations distinguish two proposed states of one bearer for which
+an organization is supplied?
 
 Downstream research on the locked N-r2 (archive 4af9ec4a…5ec4, manifest 3d348586…39a8, build key 0100a243…9dea).
 Not native.  Elaborate with `lake env lean <absolute path>` in the verified r2 project.

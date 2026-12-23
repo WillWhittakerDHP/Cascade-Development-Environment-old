@@ -4,9 +4,11 @@ import CascadeMemory.Balance.Meter.Basic
 # Several linear budgets on the inputs at a known rate
 
 The two-branch meter whose inputs obey a family of linear constraints. The field of the constant, the current
-reading and one residual per constraint, affine in the constant, fix the field after every continuation. They are the
-least such record when each constraint is at some later date the only one an input there presses on, and need
-not be otherwise. The meter with one summed budget is the case of one constraint.
+reading and one residual per constraint, affine in the constant, fix the field after every continuation. At a
+nonzero rate and for a nonempty field they are the least such record when each constraint is at some later date
+the only one an input there presses on, and need not be otherwise. The meter with one summed budget is the case of
+one constraint, where at rate `1/2` and for a nonempty field the last reading, the field and the residual on it
+are least, the date not being part of the record (`field_half_continued_eq_iff`).
 -/
 
 set_option autoImplicit false
@@ -201,8 +203,6 @@ private theorem residual_le
     rw [forcedInput_pulse s₂ t₂ q _ v hs.symm (by have := Finset.mem_range.1 hk; omega)]] at this
   simpa [← hc, hcv] using this
 
-/-- Two histories, of any lengths, with the same later coefficients have the same field after every
-continuation exactly when they have the same field, last reading and residuals on the field. -/
 theorem linearField_continued_eq_iff (ha : a ≠ 0) (hc : ∀ j k, c₁ j (t₁ + k) = c₂ j (t₂ + k))
     (hiso : ∀ j, ∃ m, 0 < c₁ j (t₁ + m) ∧ ∀ i ≠ j, c₁ i (t₁ + m) ≤ 0)
     (hne : (linearField a c₁ B₁ s₁ t₁).Nonempty) :
@@ -265,8 +265,6 @@ theorem linearResidual_half (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
       remainingBudget s t + t * q / 2 := by
   simp only [linearResidual, one_mul, sum_forcedInput_half, remainingBudget]; ring
 
-/-- The last reading, the field and the residual on the field form the least record that fixes the field after
-every continuation, the date not being part of it. -/
 theorem field_half_continued_eq_iff {s₁ s₂ : ℕ → ℝ} {t₁ t₂ : ℕ}
     (hne : (field (1 / 2) s₁ t₁).Nonempty) :
     (∀ σ n, field (1 / 2) (continued s₁ t₁ σ) (t₁ + n) =

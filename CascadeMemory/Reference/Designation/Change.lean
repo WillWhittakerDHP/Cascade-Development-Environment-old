@@ -20,7 +20,8 @@ claims were made.  Three different operations can change an answer.
    evidence, re-reading every assertion about a handle under a corrected designation preserves its content
    exactly when the correction leaves that handle's designatum unchanged (`asMade_preserved_iff`).
 3. **Formed presents are a derived, input-relative carrier.**  For a coupled formation with admissible
-   conditions and an admissible response relation, the conditions underlying formed presents at an input are
+   conditions and a response relation, whose responses need not be admissible conditions, the conditions
+   underlying formed presents at an input are
    exactly the admissible conditions with a successor (`formed_fst`); questions about the present condition
    have, over formed presents, the field of the non-deadlocked conditions (`field_formed`), which equals the
    field over all admissible conditions exactly when every realized answer is realized without deadlock
@@ -137,11 +138,12 @@ end AsMade
 section Formation
 variable {C U A : Type}
 
-/-- Formed presents at input `u`: an admissible condition together with an admissible response. -/
+/-- Formed presents at input `u`: an admissible condition together with a response
+`Resp` allows it, which need not lie in `Adm`. -/
 def Formed (Adm : Set C) (Resp : C → U → C → Prop) (u : U) : Set (C × C) :=
   {p | p.1 ∈ Adm ∧ Resp p.1 u p.2}
 
-/-- The condition has an admissible response at `u`. -/
+/-- The condition has a response at `u`; no admissible set is consulted. -/
 def HasSucc (Resp : C → U → C → Prop) (u : U) (c : C) : Prop := ∃ c', Resp c u c'
 
 /-- **The conditions underlying formed presents.** -/

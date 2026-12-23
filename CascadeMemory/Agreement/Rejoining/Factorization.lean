@@ -74,7 +74,7 @@ def hullX (S : Set (∀ p, V p)) (U : ι → Set P) : Set (∀ p, V p) :=
   canon Set.univ U (fun i => Field S (res (U i)))
 
 /-- Free realization: every locally attainable, pairwise compatible family is realized in the
-full product. -/
+full product.  The carrier `S` enters only through its window fields `Field S (res (U i))`. -/
 def FreeRealization (S : Set (∀ p, V p)) (U : ι → Set P) : Prop :=
   ∀ e : ∀ i, Set (∀ p : U i, V p), LocallyAttainable S U e → PairwiseCompatible U e →
     ∃ G, Realized Set.univ U e G

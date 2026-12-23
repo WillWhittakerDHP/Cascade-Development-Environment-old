@@ -6,8 +6,10 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 A reading settles a question at a history exactly when the question or its negation is warranted on
 the history's observation cell.  The comparison of readings by the histories they settle extends to
 readings taken at different stages, where the compatible family has shrunk and the question may
-have changed; the exact conditions for the later or the earlier reading to be at least as good are
-proved.  The order is partial, and it is blind to risk: an unsettled verdict is compatible with
+have changed.  When one question is asked at both stages, the exact conditions for the later or for the
+earlier reading to be at least as good for every question are proved; when one reading is used at both,
+the exact condition for whatever settles the first question to settle the second.  When both change there is
+a sufficient condition for the later reading (`resolvedBy_inter_subset`).  The order is partial, and it is blind to risk: an unsettled verdict is compatible with
 every failure probability strictly between `0` and `1`.
 -/
 
@@ -64,7 +66,10 @@ theorem settling_carries_over_iff {H₁ H₂ : Set Η} (hH : H₂ ⊆ H₁) (Q�
   refine ⟨fun H h hh k hk he => ?_, fun hQ O => resolvedBy_inter_subset hH (fun _ _ _ _ => id) hQ⟩
   exact (H Q₁ ⟨⟨hH hh, fun k _ he => iff_of_eq he⟩, hh⟩).2 k hk (propext he)
 
-/-! ## What the order leaves open -/
+/-! ## What the order leaves open
+
+Choosing between incomparable readings, or between now and later when neither dominates, needs costs,
+probabilities or future inspection budgets, which are not modelled here. -/
 
 /-- Two readings of four histories, each settling the question at one history the other leaves
 open. -/

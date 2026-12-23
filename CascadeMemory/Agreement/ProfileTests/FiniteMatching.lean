@@ -97,7 +97,11 @@ variable {A B L : Type}
 
 /-- Two feature inventories on one carrier. A leaf can have at most one feature
 of each inventory. The cross-inventory same-leaf readings must be exactly R.
-There is no independent marginal-presence or total-classification requirement. -/
+There is no independent marginal-presence or total-classification requirement.
+The carrier `L` is fixed, so `realizesPairs_iff` counts the leaves that must be available as
+distinct witnesses, not physical constituents observed: further leaves may be unlabelled or
+repeat a pair already witnessed. The count needs both exclusivity clauses: without them one
+leaf carrying every feature of both inventories realizes all pairs. -/
 def RealizesPairs (R : A → B → Prop) (L : Type) : Prop :=
   ∃ (left : L → A → Prop) (right : L → B → Prop),
     (∀ l a a', left l a → left l a' → a = a') ∧

@@ -19,11 +19,17 @@ variable {α : Type*}
 /-! ## 1. Compatibility and exclusion -/
 
 /-- Patterns compatible with all-clear readings: admitted, and disjoint from some possible
-examined set. -/
+examined set.  A position may be a portion of a thing (a face, a bearing, an occasion), and an examined
+set holds the portions the observer could have distinguished from where they stood, facing as they did,
+for as long as they looked: a joist seen on one face has that face examined, not the joist.  Passing from
+a face to the joist takes an admission law, a restriction of `Adm` like any other. -/
 def clearCompat (L Adm : Set (Set α)) : Set (Set α) :=
   {P | P ∈ Adm ∧ ∃ S ∈ L, Disjoint P S}
 
-/-- `Q` is excluded by all-clear readings when no compatible pattern satisfies `Q`. -/
+/-- `Q` is excluded by all-clear readings when no compatible pattern satisfies `Q`.  Only `L`, `Adm` and
+`Q` enter: a resemblance between examined and unexamined parts, or the number of clear readings, bears on
+an exclusion only by restricting `L` or `Adm`.  A sampling or probability law would be a further
+carrier, outside this definition.  Exact detection is supplied, not observed. -/
 def Excluded (L Adm : Set (Set α)) (Q : Set α → Prop) : Prop :=
   ∀ P ∈ clearCompat L Adm, ¬ Q P
 
@@ -79,7 +85,8 @@ variable {M : Type*}
 /-- Two passes sharing one reference placement `m`. -/
 def sharedL (F G : M → Set α) : Set (Set α) := Set.range fun m => F m ∪ G m
 
-/-- Two passes with separately placed references `m`, `m'`. -/
+/-- Two passes with separately placed references `m`, `m'`: the unions over the product of the two
+passes' separate possibilities (`Set.image2_range`), where `sharedL` takes them over the joint pairs. -/
 def sepL (F G : M → Set α) : Set (Set α) := Set.range fun p : M × M => F p.1 ∪ G p.2
 
 theorem sharedL_subset_sepL (F G : M → Set α) : sharedL F G ⊆ sepL F G := by
@@ -203,10 +210,12 @@ theorem loadSet_trivialRestriction (L Adm₀ : Set (Set α)) (Q : Set α → Pro
 section Threshold
 variable {β : Type*} [DecidableEq β]
 
-/-- A watch `W` detects event set `E` at threshold `τ`. -/
+/-- A watch `W` detects event set `E` at threshold `τ`: at least `τ` instants of contact, added up within
+this one watch.  When `E` and `W` are intervals so is `E ∩ W`, and the contact is unbroken. -/
 def Detects (τ : ℕ) (W E : Finset β) : Prop := τ ≤ (E ∩ W).card
 
-/-- Events of the admitted class `Ev` compatible with every watch in `Ws` staying quiet. -/
+/-- Events of the admitted class `Ev` compatible with every watch in `Ws` staying quiet.  Every watch
+listed is performed, and contact in different watches is never added together. -/
 def quietCompat (τ : ℕ) (Ws : Finset (Finset β)) (Ev : Set (Finset β)) : Set (Finset β) :=
   {E | E ∈ Ev ∧ ∀ W ∈ Ws, ¬ Detects τ W E}
 
@@ -507,7 +516,8 @@ theorem P20_excluded_but_admitted :
       Set.mem_singleton_iff]
     omega
 
-/-- The full (3d) package. -/
+/-- The full (3d) package.  Single joists and totals are compared as sets of possibilities, not as
+probabilities. -/
 theorem unchanged_marginals_and_totals :
     {j | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, j ∈ P} = {j | ∃ P ∈ P20, j ∈ P} ∧
     {n | ∃ P ∈ clearCompat (sharedL F Reach.G) P20, P.ncard = n} = {n | ∃ P ∈ P20, P.ncard = n} ∧

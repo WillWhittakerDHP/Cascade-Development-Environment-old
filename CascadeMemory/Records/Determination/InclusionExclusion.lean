@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Records.Determination.Reliability
 
 /-!
-# B069: which records determine `P(Q)` — the inclusion–exclusion criterion
+# Which records determine `P(Q)`: the inclusion–exclusion criterion
 
 Configurations `ω : ι → Bool` on a finite set of parts; a law is `w : (ι → Bool) → ℚ`;
 `P w E = ∑ ω, if E ω then w ω else 0` (`Cascade.Records.Determination.Reliability.P`, imported).

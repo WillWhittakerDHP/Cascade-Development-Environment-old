@@ -1,0 +1,75 @@
+import CascadeMemory.DutyAssignment.Rules.WeakestRule
+import CascadeMemory.DutyAssignment.Services.DivisionWindowChoice
+
+/-!
+# A failed link between two parts, and what a duty on the link can say
+
+The lost call `(m, s, r, d) = (1, 1, 0, 0)` under four readings of the step from sending to receipt; the limit of the
+channel's duty `s → r`, which clears the intended nights and faults a success; and a connection that was never
+installed, whose missing duty is on the configuration and not on the channel.
+-/
+
+set_option autoImplicit false
+
+namespace Cascade.DutyAssignment.Services.Division
+
+open WindowChoice LawTransport
+
+/-- The lost call fails the service.  With the link unassigned it breaches no duty; with sending and receipt one
+event no history realizes it; a transmission law excludes it, so observing it leaves no admitted case; with the link
+a duty it is a breach, located to the channel. -/
+theorem lost_call_readings :
+    h3 ∉ W ∧ (∀ j, h3 ∈ dutyB j) ∧ h3 ∉ Set.range embA ∧ {h3} ∩ ΓLaw = ∅ ∧
+      ∀ K, LocatedTo {h3} chain K ↔ .channel ∈ K := by
+  have hl : h3 ∉ ΓLaw := by simp [h3, ΓLaw]
+  refine ⟨h3_not_W, no_channel_unlocated.2.1, ?_, Set.singleton_inter_eq_empty.2 hl, fun K => ?_⟩
+  · rintro ⟨x, hx⟩
+    exact hl (hx ▸ embA_mem_law x)
+  · simp only [LocatedTo, Set.mem_singleton_iff, forall_eq]
+    refine ⟨?_, fun h => ⟨_, h, by simp [h3, chain, imp]⟩⟩
+    rintro ⟨(_ | _ | _), hj, hn⟩
+    · simp [h3, chain, imp] at hn
+    · exact hj
+    · simp [h3, chain, imp] at hn
+
+/-- Beside `m → s` and `r → d`, the duty `s → r` is a rule on `(s, r)`, is not idle, is sound and clears the two
+intended nights; no sound rule on `(s, r)` clears every success. -/
+theorem channel_duty_clears_only_intended :
+    let L := imp .m .s ∩ imp .r .d
+    let p : Hist → Bool × Bool := fun x => (x .s, x .r)
+    (∃ A, imp .s .r = p ⁻¹' A) ∧ (∃ x ∈ L, x ∉ imp .s .r) ∧ L ∩ imp .s .r ⊆ W ∧ Division.G ⊆ imp .s .r ∧
+      ¬ ∃ A : Set (Bool × Bool), (∀ x ∈ L, p x ∈ A → x ∈ W) ∧ p '' (L ∩ W) ⊆ A := by
+  refine ⟨⟨{q | q.1 = true → q.2 = true}, rfl⟩, ⟨h3, by simp [h3, imp]⟩, fun x hx hm => hx.1.2 (hx.2 (hx.1.1 hm)),
+    ?_, ?_⟩
+  · rintro x (rfl | rfl) <;> simp [h1, h2, imp]
+  · rintro ⟨A, hs, hc⟩
+    exact h3_not_W (hs h3 (by simp [h3, imp]) (hc ⟨mk false true false false, by simp [imp, W], rfl⟩))
+
+/-- The chain duties with one more coordinate, `none`: a connection is in place.  Keeping it in place is the
+configuration's duty (`none`), borne by whoever controls the configuration; the channel owes `s → r` only of a
+connection that is there. -/
+def connectedChain : Option Three → Set (Option Coord → Bool)
+  | none => {x | x none = true}
+  | some .channel => {x | x none = true → x ∘ some ∈ chain .channel}
+  | some j => {x | x ∘ some ∈ chain j}
+
+theorem connectedChain_sound : (⋂ j, connectedChain j) ⊆ {x | x ∘ some ∈ W} := fun _ hx =>
+  have h := Set.mem_iInter.1 hx
+  sound_chain ⟨trivial, Set.mem_iInter.2 fun
+    | .controller => h (some .controller)
+    | .channel => h (some .channel) (h none)
+    | .pump => h (some .pump)⟩
+
+/-- The lost call without and with a connection: the first breaches only the configuration's duty, the second only
+the channel's, though the two agree on `m, s, r, d`. -/
+theorem missing_connection_vs_lost_call (c : Bool) (K : Set (Option Three)) :
+    LocatedTo {fun i => i.elim c h3} connectedChain K ↔ (if c then some .channel else none) ∈ K := by
+  simp only [LocatedTo, Set.mem_singleton_iff, forall_eq]
+  constructor
+  · rintro ⟨(_ | _ | _ | _), hj, hn⟩ <;> cases c <;>
+      simp_all [connectedChain, chain, imp, h3]
+  · intro h
+    refine ⟨_, h, ?_⟩
+    cases c <;> simp [connectedChain, chain, imp, h3]
+
+end Cascade.DutyAssignment.Services.Division

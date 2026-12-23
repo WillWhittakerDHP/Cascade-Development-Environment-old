@@ -1,7 +1,7 @@
 import CascadeMemory.Agreement.CommonQuestion.ComponentFeasibility
 
 /-!
-# Critic-1 on g2kz3455: report links versus subject links as press-congruences
+# Report links and subject links as press-congruences
 
 (1) General: a link relation `R` that is invariant under an operation `f`
 (`R a b → R (f a) (f b)`) loses nothing when "closed under one common press":
@@ -9,15 +9,16 @@ the closure demand is implied by `R`-respect. The collapse to constants in
 `report_links_press_closed_const` is therefore a property of the count kernel
 (not press-invariant), not of report links as such.
 
-(2) Witness against the general reading of the title: the tagged report
+(2) The collapse is special to the count: the tagged report
 `(wiring, count)` is a report, closed under a common press still admits the
 nonconstant question "permission".
 
-(3) The card's "why" section, restated in k4rby2at's vocabulary: the subject
+(3) Agreement after every translated press is compatible with failure after one press.  The subject
 correspondence (same position, answers translated by swapping 1 and 2)
 commutes with press (HStrong) and matches observations (HObs); the report
 correspondence (equal raw count, identity on answers) matches observations
-but fails to commute with press after one step.
+but fails to commute with press after one step.  The one-step decoder of `count_decoder_iff` fails because it
+demands one raw count language for both wirings, whereas translated words use the swap.
 -/
 
 namespace Cascade.Agreement.CommonQuestion.PressCongruence
@@ -69,7 +70,10 @@ def swap12 : ℕ → ℕ
   | n => n
 
 /-- (3a) Subject correspondence: identity on positions, `swap12` on answers.
-HObs holds and the correspondence commutes with press (HStrong). -/
+HObs holds and the correspondence commutes with press (HStrong).  Before translating an operation one may
+discard only what the correspondence does not mention: here the wiring, for the permission question, never the
+position, on which press acts.  A path that changes the wiring during the run is neither a translated word nor a
+link. -/
 theorem subject_translation :
     (∀ s, count .B s = swap12 (count .A s)) ∧ (∀ s, press s = press s) := by
   refine ⟨fun s => ?_, fun _ => rfl⟩

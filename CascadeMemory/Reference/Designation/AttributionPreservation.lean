@@ -440,7 +440,8 @@ theorem flat_field (k : Nat) (xs : List ExClaim) :
     refine ⟨uniform k v v, ⟨fun _ => rfl, fun x hx => ⟨k, rfl, (hv x hx).symm⟩⟩, rfl⟩
 
 /-- Belnap's four statuses of what was told correspond to the four possible fields, with
-*told both* the empty family and *told neither* the open field. -/
+*told both* the empty family and *told neither* the open field.  The statuses describe sets of possible
+values of one ordinary two-valued question; no truth table of a four-valued logic is defined or entailed. -/
 theorem belnap_correspondence (k : Nat) (xs : List ExClaim) :
     let F := Field (famC (fixedDesig k) ExClaim.holdsFlat xs) (fun c => c.ex k)
     ((∃ x ∈ xs, x.value = true) → (∃ x ∈ xs, x.value = false) → F = ∅) ∧

@@ -1,4 +1,4 @@
-import CascadeMemory.Balance.Meter.Basic
+import CascadeMemory.Balance.Meter.RateAccumulation
 
 /-!
 # The meter read through a coarser vocabulary

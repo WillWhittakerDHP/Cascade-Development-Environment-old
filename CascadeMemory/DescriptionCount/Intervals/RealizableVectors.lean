@@ -175,7 +175,10 @@ theorem coupled_not_ordConnected : ¬ {k | PossibleCount Icoupled inGas k}.OrdCo
 theorem coupled_not_flipConnected : ¬ FlipConnected (realizable Icoupled inGas) :=
   fun h => coupled_not_ordConnected (possibleCount_ordConnected_of_flipConnected _ _ h)
 
-/-- **(C), coupled case, exactly.** The realizable satisfaction vectors are `{00, 11}`. -/
+/-- **(C), coupled case, exactly.** The realizable satisfaction vectors are `{00, 11}`.  Each description alone can be true
+or false, so the product of the marginals is all four vectors, and `intervalCounts` publishes the counts of that product:
+the recombined marginals overstate the joint family by `01` and `10`.  (`intervalCounts` reads the candidate lists, which
+here give the marginals of the admissible family; under a constraint they can be larger.) -/
 theorem realizable_coupled :
     realizable Icoupled inGas = ({![false, false], ![true, true]} : Set (Fin 2 → Bool)) := by
   have hw1 : ∀ v : Fin 2 → Bool, wt v ≠ 1 → v = ![false, false] ∨ v = ![true, true] := by

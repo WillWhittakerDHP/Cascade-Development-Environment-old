@@ -177,7 +177,13 @@ theorem admW_sound (rL : W → XL) (rR : W → XR) (hσ : ∀ w, σL (rL w) = σ
     ⟨rR w, (hσ w).symm, rfl, subset_union_right.trans h⟩⟩
 
 /-- The gluing condition: every matching pair of halves is dominated by a whole witness with the
-same reading and no more violations. -/
+same reading and no more violations.  Like answer preservation (`Agreement.Rejoining.AnswerPreservation`: every
+reconstructed point has an original with an equal answer) and joint conservativity
+(`Organization.Redescription.Joint.jointConservative_iff_lift`: every coarse completion agrees on all route questions
+with the coarsening of one fine completion), it asks that what is assembled have an original counterpart; the
+counterpart here agrees on the readings and only bounds the violations, so none of the three is stated as an instance
+of another, and preservation of answers can fail under `GlueCond`
+(`Agreement.Rejoining.Examples.DominatedGluing.glueCond_not_preserves`). -/
 def GlueCond (rL : W → XL) (rR : W → XR) : Prop :=
   ∀ x y, σL x = σR y → ∃ w, qL (rL w) = qL x ∧ qR (rR w) = qR y ∧
     vL (rL w) ∪ vR (rR w) ⊆ vL x ∪ vR y

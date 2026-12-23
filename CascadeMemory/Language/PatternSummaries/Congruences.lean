@@ -34,7 +34,12 @@ variable {F : Type} [Fintype F] [DecidableEq F]
 
 /-! ## 0. Bridge from `(X, t)` to multisets -/
 
-/-- The description `t` up to bijection: the multiset of its patterns. -/
+/-- The description `t` up to bijection: the multiset of its patterns.  It names no constituent and still answers
+co-occurrence and multiplicity questions.  For finite descriptions by unary properties, what it may forget depends on
+three separate things: the question language (`marginals_iff`, `conj_iff_maxPat`, `bool_iff_supp`, `count_iff_clipped`,
+`iso_iff_mult`), the operations that come before the next question (`supp_delWord_iff`, `marg_delWord_iff`), and the
+supplied correspondences between descriptions, which fix identification (`exists_ident_iff` in
+`Language.Identifications`) and which no pattern multiset determines. -/
 def desc {X : Type} [Fintype X] (t : X → Finset F) : Multiset (Finset F) :=
   (univ : Finset X).val.map t
 
@@ -63,7 +68,9 @@ theorem desc_eq_iff_iso {X Y : Type} [Fintype X] [Fintype Y] (t : X → Finset F
 
 /-- Add one constituent of pattern `T`. -/
 def add (T : Finset F) (M : Multiset (Finset F)) : Multiset (Finset F) := T ::ₘ M
-/-- Withdraw one constituent of pattern `T` (no effect if none). -/
+/-- Withdraw one constituent of pattern `T` (no effect if none).  This models a constituent on which no other rests:
+if a second one of pattern `T` is a copy of the first, withdrawing the first leaves nothing, while `del T {T, T} = {T}`
+(see `DependentWithdrawal`). -/
 def del (T : Finset F) (M : Multiset (Finset F)) : Multiset (Finset F) := M.erase T
 /-- Restrict to constituents whose pattern satisfies `φ`. -/
 def sel (φ : Finset F → Prop) [DecidablePred φ] (M : Multiset (Finset F)) :
@@ -278,7 +285,9 @@ theorem clip_succ_del {r : ℕ} {M N : Multiset (Finset F)} (S : Finset F)
   · rw [Multiset.count_erase_of_ne hUS, Multiset.count_erase_of_ne hUS]
     omega
 
-/-- A word of deletions, applied left to right. -/
+/-- A word of deletions, applied left to right.  Agreement of `α` after every word is the future equivalence
+`Withdrawal.Ledgers.EntryLedger.Fut` for the operations `del T`: answering `α` now needs only `α`, while answering it
+after later withdrawals needs the quotient by this relation, which the `_delWord_iff` theorems compute. -/
 def delWord (w : List (Finset F)) (M : Multiset (Finset F)) : Multiset (Finset F) :=
   w.foldl (fun M T => M.erase T) M
 

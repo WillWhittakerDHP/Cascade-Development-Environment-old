@@ -5,9 +5,9 @@ import CascadeMemory.Inquiry.Horizons.IntersectionImages
 # The two-branch meter when the rate is open
 
 A known rate below `1` narrows the field of the constant to width `4 / ((1 - a) t)`, and rate `1` never
-narrows it. For rates up to `1` and a constant record, the finite fields determine what the infinite record
-determines exactly when the admitted rates do not approach `1` without containing it. At each fixed rate below
-`1` the readings converge to the constant, at no speed uniform in the rate.
+narrows it. For a nonempty set of rates up to `1` and a positive constant record, the finite fields determine what
+the infinite record determines exactly when the admitted rates do not approach `1` without containing it.
+At each fixed rate in `[0, 1)` the readings converge to the constant, at no speed uniform in the rate.
 -/
 
 set_option autoImplicit false
@@ -59,6 +59,10 @@ theorem field_const_eq_Icc {a : ℝ} (ha : a < 1) (c : ℝ) {t : ℕ} (ht : 1 �
   · rintro ⟨h1, h2, -, h4⟩; exact ⟨⟨h1, h4⟩, h2⟩
   · rintro ⟨⟨h1, h4⟩, h2⟩
     exact ⟨h1, h2, fun _ => mul_nonneg (by linarith) (by linarith), h4⟩
+
+theorem field_after_constant (c : ℝ) {t : ℕ} (ht : 1 ≤ t) :
+    field (1 / 2) (fun _ => c) t = Set.Icc (max 0 (c - 8 / t)) c := by
+  rw [field_const_eq_Icc (by norm_num) c ht, show (4 : ℝ) / ((1 - 1 / 2) * t) = 8 / t by field_simp; norm_num]
 
 /-- At rate `1` the readings either contradict the model or leave the field they started with. -/
 theorem field_rate_one {s : ℕ → ℝ} {t : ℕ} (h : (field 1 s t).Nonempty) :
@@ -249,8 +253,6 @@ theorem fields_const_forever {A : Set ℝ} (hA : ∀ a ∈ A, a ≤ 1) (hne : A.
       obtain ⟨a, ha⟩ := hne
       exact ⟨(q, a), ⟨ha, (key a ha).superset rfl⟩, rfl⟩
 
-/-- On a constant record the finite fields and the infinite one agree exactly when the admitted rates do not
-accumulate at `1` without containing it. -/
 theorem iInter_fields_const_eq_forever_iff {A : Set ℝ} (hA : ∀ a ∈ A, a ≤ 1) (hne : A.Nonempty)
     {c : ℝ} (hc : 0 < c) :
     ⋂ t, Prod.fst '' finiteSet A (fun _ => c) t = Prod.fst '' foreverSet A (fun _ => c) ↔

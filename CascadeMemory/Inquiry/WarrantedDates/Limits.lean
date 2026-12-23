@@ -1,7 +1,9 @@
 import CascadeMemory.Inquiry.WarrantedDates.Warranted
 
 /-!
-# Critic-1 probes on btchgf45 (warranted dates)
+# Limits of the warranted-dates theorems
+
+Vacuous horizons, unions of blocks, shrinking families, and resolution without refinement.
 
 1. `horizons_of_not_mem`: the horizon set includes vacuous horizons `u < t₀`; when `t₀ ∉ W`
    it is `Iio t₀`, nonempty in ℝ (so "possibly empty (t₀ ∉ W)" is false for the Lean `horizons`).

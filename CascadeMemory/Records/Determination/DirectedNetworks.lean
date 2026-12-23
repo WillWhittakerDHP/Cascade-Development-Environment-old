@@ -1,3 +1,4 @@
+import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 import CascadeMemory.Records.Determination.InclusionExclusion
 
 /-!
@@ -7,7 +8,8 @@ Parts are the directed edges of a finite network, and the question is whether th
 `s` to `t`.  The coefficient at a nonempty set `T` of edges is nonzero exactly when `T` is acyclic and each of its
 edges lies on a walk from `s` to `t` within `T` (so on a path, since `T` is acyclic), and it is then `1` or `-1`
 (`coeff_connects_ne_zero_iff`, `coeff_connects_mem`; Satyanarayana and Prabhakar).  The proof removes an edge
-leaving the sources reached so far, and either deletes it or adds its target to the sources.
+leaving the sources reached so far, and either deletes it or adds its target to the sources.  Walks here are
+the reachability of `CutsAndBundles` (`carries_iff_reach`), with parallel edges kept apart.
 -/
 
 set_option autoImplicit false
@@ -21,6 +23,11 @@ variable {V E : Type*} [Fintype E] [DecidableEq E]
 /-- The edges in `T` carry a walk from `x` to `y`. -/
 def Carries (src tgt : E → V) (T : Finset E) : V → V → Prop :=
   ReflTransGen fun u v => ∃ e ∈ T, src e = u ∧ tgt e = v
+
+omit [Fintype E] [DecidableEq E] in
+theorem carries_iff_reach (src tgt : E → V) (T : Finset E) (x y : V) : Carries src tgt T x y ↔
+    Form.Graph.Certificates.CutsAndBundles.Reach ((fun e => (src e, tgt e)) '' (T : Set E)) x y := by
+  simp [Carries, Form.Graph.Certificates.CutsAndBundles.Reach]
 
 open Classical in
 /-- "The working edges carry a walk from `s` to `t`." -/

@@ -7,7 +7,7 @@ Readings `s k = q + b k`, with an unknown constant `q ≥ 0` and a branch
 `b (k+1) = a * b k + u k`, `b 0 ≥ 0`, inputs `u k ≥ 0` of total at most `4`.
 
 * Part A (rate `a = 1/2` known): the budget identity, the exact field of `q`,
-  two concrete histories, constant readings.
+  two concrete histories.
 * Part B (rate unknown): finite-horizon versus infinite-horizon consistency,
   and a compact-fibre lemma saying when projection commutes with a decreasing
   intersection.
@@ -226,53 +226,6 @@ theorem field_histHigh_two : field (1 / 2) histHigh 2 = Set.Icc 2 4 := by
     refine ⟨by linarith, by simp [histHigh]; linarith, fun k hk => ?_,
       by simp [histHigh]; norm_num; linarith⟩
     interval_cases k <;> simp [histHigh] <;> norm_num <;> linarith
-
-/-! ### A4: constant readings, and the width bound -/
-
-/-- A4. Constant reading `c` for `t ≥ 1` transitions: the field is
-`[max 0 (c - 8/t), c]`. -/
-theorem field_after_constant (c : ℝ) {t : ℕ} (ht : 1 ≤ t) :
-    field (1 / 2) (fun _ => c) t = Set.Icc (max 0 (c - 8 / t)) c := by
-  have htpos : (0 : ℝ) < t := by exact_mod_cast ht
-  set w : ℝ := 8 / t with hw
-  have htw : (t : ℝ) * w = 8 := by rw [hw]; field_simp
-  ext q
-  rw [field_half_eq]
-  simp only [Set.mem_setOf_eq, Set.mem_Icc, max_le_iff, remainingBudget, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul]
-  constructor
-  · rintro ⟨h1, h2, _, h4⟩
-    refine ⟨⟨h1, ?_⟩, h2⟩
-    by_contra hlt'
-    have hlt := not_le.mp hlt'
-    nlinarith
-  · rintro ⟨⟨h1, h3⟩, h2⟩
-    refine ⟨h1, h2, fun k _ => by linarith, ?_⟩
-    nlinarith
-
-/-- A4 corollary. For any readings and `t ≥ 1`, the field lies in `[m - 8/t, m]`,
-`m` the average of `2 s (k+1) - s k` over `k < t`. -/
-theorem field_subset_average (s : ℕ → ℝ) {t : ℕ} (ht : 1 ≤ t) :
-    field (1 / 2) s t ⊆
-      Set.Icc ((∑ k ∈ range t, (2 * s (k + 1) - s k)) / t - 8 / t)
-        ((∑ k ∈ range t, (2 * s (k + 1) - s k)) / t) := by
-  have htpos : (0 : ℝ) < t := by exact_mod_cast ht
-  intro q hq
-  rw [field_half_eq] at hq
-  obtain ⟨_, _, h3, h4⟩ := hq
-  set S := ∑ k ∈ range t, (2 * s (k + 1) - s k) with hS
-  have hρ : remainingBudget s t = 4 - S / 2 := by
-    rw [remainingBudget, hS, Finset.sum_div]
-    congr 1
-    exact Finset.sum_congr rfl fun k _ => by ring
-  have hup : t * q ≤ S := by
-    have := Finset.sum_le_sum fun k hk => h3 k (Finset.mem_range.mp hk)
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at this
-    exact this
-  rw [hρ] at h4
-  constructor
-  · rw [← sub_div, div_le_iff₀ htpos]; nlinarith
-  · rw [le_div_iff₀ htpos]; linarith
 
 /-! ## Part B: unknown rate -/
 

@@ -30,7 +30,10 @@ open Cascade.Answer
 section General
 variable {X V : Type}
 
-/-- The family of (answer, per-bearer value assignment) pairs under element constraints. -/
+/-- The family of (answer, per-bearer value assignment) pairs under element constraints.  There is one
+valuation: the record is taken to read it at the answer and at the index (time, condition) the question
+asks about, and each `A x` to be evidence about bearer `x` at that index.  Neither the index nor the source
+of a premise is represented; for a record read at another index take histories as values. -/
 def elementFamily (A : X → Set V) (Lic : X → Prop) (R : V → Prop) : Set (X × (X → V)) :=
   {p | Lic p.1 ∧ R (p.2 p.1) ∧ ∀ x, p.2 x ∈ A x}
 

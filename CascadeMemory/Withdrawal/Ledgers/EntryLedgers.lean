@@ -28,7 +28,9 @@ variable {S Op O : Type*} (act : S → Op → S) (obs : S → O)
 /-- Run a word of operations. -/
 def runOps (s : S) (w : List Op) : S := w.foldl act s
 
-/-- Future equivalence for the operations in `Ω`. -/
+/-- Future equivalence for the operations in `Ω`.  It is a relation between two states and quantifies over all
+words from `Ω`, so it says which states later observations distinguish and not whether a state can continue.  Viability
+(`V (viabChoice T)`) is instead a set of states, each with some continuation inside the set. -/
 def Fut (Ω : Set Op) (s s' : S) : Prop :=
   ∀ w : List Op, (∀ o ∈ w, o ∈ Ω) → obs (runOps act s w) = obs (runOps act s' w)
 

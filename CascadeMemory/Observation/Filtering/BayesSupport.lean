@@ -18,7 +18,8 @@ the possibilistic one: probability-zero conclusions are exactly the set-membersh
 every additional probabilistic conclusion (a posterior mean, a 95% region) is extra content
 supplied by the weights — it is not an exact determination.  This is a discrete fact: with
 densities every single condition has probability zero, and "support" becomes a topological or
-almost-everywhere notion; that comparison is open.  Unnormalized weights are harmless and in fact
+almost-everywhere notion.  `TopologicalSupport.lean` makes the topological comparison for weakly
+continuous kernels and continuous likelihoods; the discontinuous case is open.  Unnormalized weights are harmless and in fact
 better here: an inconsistent record gives the zero function, matching the empty set filter, where
 normalization would divide by zero.
 
@@ -50,12 +51,15 @@ def predict [Fintype M] (T : M → M → ℝ≥0) (p : M → ℝ≥0) (m' : M) :
 /-- Update by a likelihood. -/
 def update (L : M → O → ℝ≥0) (y : O) (p : M → ℝ≥0) (m : M) : ℝ≥0 := p m * L m y
 
-/-- The unnormalized Bayes filter. -/
+/-- The unnormalized Bayes filter.  Its nonzero values, divided by their total, are a posterior when `p₀`, `T` and
+`L` are normalized and the joint law factorizes into Markov steps and readings that depend only on the present state
+(`PosteriorLaws.lean`).  A copied report breaks the last condition without changing the support. -/
 def bayes [Fintype M] (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ : M → ℝ≥0) (y : ℕ → O) : ℕ → M → ℝ≥0
   | 0 => update L (y 0) p₀
   | k + 1 => update L (y (k + 1)) (predict T (bayes T L p₀ y k))
 
-/-- Support of a weight function. -/
+/-- Support of a weight function: the cases the model gives positive weight, which need not be every physical
+possibility. -/
 def supp (p : M → ℝ≥0) : Set M := {m | p m ≠ 0}
 
 theorem supp_update (L : M → O → ℝ≥0) (y : O) (p : M → ℝ≥0) :
@@ -70,7 +74,9 @@ theorem supp_predict [Fintype M] (T : M → M → ℝ≥0) (p : M → ℝ≥0) :
   rw [Finset.sum_eq_zero_iff]
   simp only [Finset.mem_univ, true_implies, not_forall, mul_eq_zero, not_or]
 
-/-- **Support commutes with filtering.** -/
+/-- **Support commutes with filtering.**  "Positive transition weight" and "positive likelihood" are what the model
+admits; that every physically possible step or reading has positive weight is a further premise.  Neither the support
+nor the normalized weights keep which source supplied what, which withdrawal and correction need. -/
 theorem support_bayes_eq_filt [Fintype M] (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ : M → ℝ≥0) (y : ℕ → O) :
     ∀ k, supp (bayes T L p₀ y k) =
       filt (fun m m' => T m m' ≠ 0) (fun m o => L m o ≠ 0) (supp p₀) y k := by

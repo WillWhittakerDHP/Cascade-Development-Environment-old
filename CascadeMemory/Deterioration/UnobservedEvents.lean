@@ -77,7 +77,10 @@ end Possibility
 
 /-! ## The probability layer -/
 
-/-- The chance of a breach after `n` independent events, each breaching an intact covering with chance `r`. -/
+/-- The chance of a breach after `n` independent events, each breaching an intact covering with chance `r`.
+Independence and the constant rate serve the formula, not monotonicity: on any probability space nested breach
+events differ in probability by exactly the chance of a first breach at the later opportunity, so the chance
+never falls, and rises iff that increment is positive. -/
 noncomputable def breach (r : ℝ) (n : ℕ) : ℝ := 1 - (1 - r) ^ n
 
 @[simp] theorem breach_zero (r : ℝ) : breach r 0 = 0 := by simp [breach]

@@ -1,0 +1,143 @@
+import CascadeMemory.Histories.Edits.CorrectionReach
+
+/-!
+# Which entries decide whether a revision reaches the family
+
+* `fam_eq_iff_of_agree_off`: two states of one setup have the same family iff each entry on which they differ
+  is, where it stands, already implied by the other state's family.
+* `revision_fam_eq_iff`: for a revision that withdraws entries, corrects one stored content and changes that
+  entry's law, on a well-founded justification graph with local rules, only two kinds of entry have to be
+  checked: those reached through computed entries, and those that lose their standing.
+* `withdraw_fresh_fam_eq_iff`: withdrawing the downstream closure and admitting fresh contents gives the
+  re-derived family iff that family implies the old condition of every closure entry that still stands.
+* `step_correct_eq_tcorrect`, `step_correct_consistent`: the one-level `correct` event as a transitive
+  correction, and as a change of a stored entry with some direct dependents computed and all else stored.
+-/
+
+set_option autoImplicit false
+
+namespace Cascade.Histories.Edits.CorrectionReach
+
+open Edits
+
+variable {M E C : Type} [DecidableEq E]
+
+omit [DecidableEq E] in
+theorem fam_eq_iff_of_agree_off (S : Setup M E) (s s' : St M E C) (T : Set E)
+    (hin : ∀ t ∉ T, In S (env s) t ↔ In S (env s') t)
+    (hcond : ∀ t ∉ T, Edits.cond s t = Edits.cond s' t) :
+    fam S s' = fam S s ↔
+      (∀ t ∈ T, In S (env s') t → ∀ m ∈ fam S s, Edits.cond s' t m) ∧
+        ∀ t ∈ T, In S (env s) t → ∀ m ∈ fam S s', Edits.cond s t m := by
+  constructor
+  · intro h
+    exact ⟨fun t _ ht m hm => (h ▸ hm : m ∈ fam S s').2 t ht,
+      fun t _ ht m hm => (h ▸ hm : m ∈ fam S s).2 t ht⟩
+  · rintro ⟨h, h'⟩
+    refine Set.Subset.antisymm (fun m hm => ⟨hm.1, fun t ht => ?_⟩) fun m hm => ⟨hm.1, fun t ht => ?_⟩
+    · by_cases hT : t ∈ T
+      · exact h' t hT ht m hm
+      · rw [hcond t hT]; exact hm.2 t ((hin t hT).1 ht)
+    · by_cases hT : t ∈ T
+      · exact h t hT ht m hm
+      · rw [← hcond t hT]; exact hm.2 t ((hin t hT).2 ht)
+
+theorem revision_fam_eq_iff (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
+    (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' : E → Option C}
+    (hσ : ∀ d, d ≠ e → σ' d = σ d) (s s' : St M E C) (h : Consistent kind rule σ s.content)
+    (h' : Consistent kind rule σ' s'.content) (hlaw : ∀ d, d ≠ e → s'.law d = s.law d)
+    (henv : env s' ⊆ env s) :
+    fam S s' = fam S s ↔
+      (∀ t, Reach S kind e t → In S (env s') t → ∀ m ∈ fam S s, Edits.cond s' t m) ∧
+        ∀ t, Reach S kind e t ∨ ¬ In S (env s') t → In S (env s) t →
+          ∀ m ∈ fam S s', Edits.cond s t m := by
+  rw [fam_eq_iff_of_agree_off S s s' {t | Reach S kind e t ∨ In S (env s) t ∧ ¬ In S (env s') t}]
+  · simp only [Set.mem_ofPred_eq]
+    exact ⟨fun ⟨a, b⟩ => ⟨fun t ht => a t (.inl ht), fun t ht hs => b t (ht.imp_right fun h => ⟨hs, h⟩) hs⟩,
+      fun ⟨a, b⟩ => ⟨fun t ht hs => a t (ht.resolve_right fun h => h.2 hs) hs,
+        fun t ht => b t (ht.imp_right And.right)⟩⟩
+  · intro t ht
+    simp only [Set.mem_ofPred_eq, not_or, not_and, not_not] at ht
+    exact ⟨ht.2, in_mono henv⟩
+  · intro t ht
+    have hr : ¬ Reach S kind e t := fun h => ht (.inl h)
+    funext m
+    simp only [Edits.cond, consistent_outside_reach S kind rule hwf hloc e hσ h h' t hr,
+      hlaw t fun h => hr (h ▸ .self)]
+
+theorem withdraw_fresh_fam_eq_iff (S : Setup M E) (e : E) (new : E → Option C) (s : St M E C) :
+    famWith S s new {t | In S (env s \ Down S e) t} {d | d ∈ Down S e ∧ In S (env s) d} =
+        fam S (tcorrect S (fun _ => true) e new s) ↔
+      ∀ d ∈ Down S e, In S (env s \ Down S e) d →
+        ∀ m ∈ fam S (tcorrect S (fun _ => true) e new s), Edits.cond s d m := by
+  rw [rederive_all_eq_fresh]
+  constructor
+  · intro h d _ hd m hm
+    rw [← h, mem_famWith] at hm
+    exact hm.2.1 d hd
+  · intro h
+    ext m
+    refine ⟨fun hm => ?_, fun hm => ?_⟩
+    · rw [mem_famWith] at hm ⊢
+      exact ⟨hm.1, fun t ht => hm.2.1 t ((in_outside_down S e _ ht.1).2 ht.2), hm.2.2⟩
+    · have hm' := (mem_famWith ..).1 hm
+      refine (mem_famWith ..).2 ⟨hm'.1, fun t ht => ?_, hm'.2.2⟩
+      by_cases hd : t ∈ Down S e
+      · exact h t hd ht m hm
+      · exact hm'.2.1 t ⟨hd, in_mono Set.diff_subset ht⟩
+
+omit [DecidableEq E] in
+theorem consistent_congr_stored {kind : E → Bool} {rule : E → (E → Option C) → Option C}
+    {σ σ' : E → Option C} (h : ∀ d, kind d = false → σ d = σ' d) (κ : E → Option C) :
+    Consistent kind rule σ κ ↔ Consistent kind rule σ' κ := by
+  refine forall_congr' fun d => ?_
+  cases hd : kind d <;> simp [h, hd]
+
+/-! ## The one-level `correct` event
+
+`mode` marks direct dependents of `e` that take a new content; the policy keeps the content of the others.
+Every direct dependent may be marked, and none when the policy keeps every content. -/
+
+theorem step_correct_eq_tcorrect {A : Type} (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
+    (c : C) (mode : E → Bool) (hm : ∀ d, mode d = true → S.Dep d e)
+    (hk : ∀ d, S.Dep d e → mode d = false → ∀ o, pol d c o = o) :
+    step (A := A) S pol s (.correct e c) =
+      tcorrect S mode e (fun d => if d = e then some c else (s.content d).map (pol d c)) s := by
+  simp only [step, tcorrect, St.mk.injEq, true_and, and_true]
+  funext d
+  by_cases hde : d = e
+  · subst hde; simp [Reach.self]
+  by_cases hd : S.Dep d e
+  · cases hmd : mode d
+    · simp [hde, hd, keep_not_reach S mode e d hmd hde, funext (hk d hd hmd)]
+    · simp [hde, hd, Reach.step .self hd hmd]
+  · have : ¬ Reach S mode e d := by
+      rintro (_ | ⟨_, _, h⟩)
+      · exact hde rfl
+      · exact hd (hm d h)
+    simp [hde, hd, this]
+
+/-- Marked dependents are computed from `e` by the rule `r` that the policy applies to the corrected content;
+everything else is stored. -/
+theorem step_correct_consistent {A : Type} (S : Setup M E) (pol : Edits.Policy E C) (s : St M E C) (e : E)
+    (c : C) (kind : E → Bool) (r : E → C → C) (he : kind e = false) (hm : ∀ d, kind d = true → S.Dep d e)
+    (hk : ∀ d, S.Dep d e → kind d = false → ∀ o, pol d c o = o)
+    (hr : ∀ d, kind d = true → (s.content d).isSome ∧ ∀ o, pol d c o = r d c) :
+    let rule := fun d (κ : E → Option C) => if kind d = true then (κ e).map (r d) else none
+    Local S rule ∧ Consistent kind rule (Function.update s.content e (some c))
+      (step (A := A) S pol s (.correct e c)).content := by
+  refine ⟨fun d κ κ' h => ?_, fun d => ?_⟩
+  · by_cases hd : kind d = true
+    · simp [hd, h e (hm d hd)]
+    · simp [hd]
+  · cases hd : kind d
+    · by_cases hde : d = e
+      · simp [step, hde]
+      by_cases hdep : S.Dep d e
+      · simp [step, hde, hdep, funext (hk d hdep hd)]
+      · simp [step, hde, hdep]
+    · have hde : d ≠ e := by rintro rfl; simp [he] at hd
+      obtain ⟨o, ho⟩ := Option.isSome_iff_exists.1 (hr d hd).1
+      simp [step, hde, hm d hd, ho, (hr d hd).2, hd]
+
+end Cascade.Histories.Edits.CorrectionReach

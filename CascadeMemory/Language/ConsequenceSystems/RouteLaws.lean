@@ -9,9 +9,12 @@ triangle exactly when each law is matched by a converse consequence, and it has 
 from a vertex gives all routes from it; laws about the last part are the same with the arcs reversed.
 
 A necessary waypoint in the full sense gives both parts, and for laws about both parts together neither property is
-characterized here.  Matching each law by its own converse is neither sufficient nor necessary for the absence of
-triangles, already on three vertices.  A condition that is necessary is that no law `a`, `b`, `c` has the route from
-`a` to `c` independent of each of its two parts.
+characterized here.  Matching each waypoint by its converses is neither sufficient nor necessary for the absence of
+triangles: there are matched waypoints with a triangle on four vertices (`triangle_of_matched_waypoints`) and
+unmatched ones without a triangle on three (`triangle_free_of_unmatched_waypoint`).  When the laws about the two
+parts may differ, three vertices already carry a matched family with a triangle (`triangle_of_matched_laws`).  A
+condition that is necessary is that no law `a`, `b`, `c` with `a ≠ c` has the route from `a` to `c` independent of
+each of its two parts (`triangle_of_law`).
 -/
 
 set_option autoImplicit false
@@ -309,7 +312,8 @@ theorem last_exchange_iff :
 
 /-! ## Laws about both parts -/
 
-/-- Any route to a vertex other than `0` gives all of them: each law has its converse, and there is a triangle. -/
+/-- Any route to a vertex other than `0` gives all of them: each law has its converse, and there is a triangle.  The
+laws about the two parts differ. -/
 theorem triangle_of_matched_laws :
     ∃ T H : Fin 3 → Fin 3 → Fin 3 → Prop,
       (∀ a b c, T a b c → a ≠ b → a ≠ c → (a, c) ∈ cl T H {(a, b)}) ∧
@@ -344,77 +348,106 @@ theorem triangle_of_matched_laws :
   · simpa using one h
   · simpa using pos h rfl
 
-private def table (S : Fin 3 × Fin 3 → Bool) : Fin 3 × Fin 3 → Bool
-  | (0, 1) | (0, 2) => S (0, 1) || S (0, 2)
-  | (1, 2) => S (1, 2) || S (0, 1) || S (0, 2)
-  | (2, 1) => S (2, 1) || S (2, 0) && (S (0, 1) || S (0, 2))
-  | (1, 0) => S (1, 0) || S (2, 0) && (S (1, 2) || S (0, 1) || S (0, 2))
-  | (2, 0) => S (2, 0) || S (2, 1) && S (1, 0)
-  | _ => true
+/-! ## Necessary waypoints in the full sense -/
 
-/-- A system without triangles in which a law about the last part has no converse. -/
-theorem triangle_free_of_unmatched_law :
-    ∃ T H : Fin 3 → Fin 3 → Fin 3 → Prop,
-      (∀ e f g, ¬ Triangle (cl T H) e f g) ∧ H 0 1 2 ∧ (0, 2) ∉ cl T H {(1, 2)} := by
-  classical
-  let T : Fin 3 → Fin 3 → Fin 3 → Prop := fun a _ _ => a = 0
-  let H : Fin 3 → Fin 3 → Fin 3 → Prop := fun a b c => a = 0 ∧ b = 1 ∧ c = 2
-  have key : ∀ (s : Fin 3 × Fin 3 → Bool) (p : Fin 3 × Fin 3), p ∈ cl T H {q | s q} ↔ table s p := by
-    rintro s ⟨x, y⟩
-    have trans : ∀ x y z, table s (x, y) → table s (y, z) → table s (x, z) := by
-      intro x y z
-      fin_cases x <;> fin_cases y <;> fin_cases z <;> simp [table] <;> grind
-    constructor
-    · intro h
-      change Route T H _ x y at h
-      induction h with
-      | refl x => fin_cases x <;> rfl
-      | @arc x y h =>
-        change s (x, y) = true at h
-        fin_cases x <;> fin_cases y <;> simp_all [table]
-      | trans _ _ h1 h2 => exact trans _ _ _ h1 h2
-      | @first a b c l n _ ih =>
-        obtain rfl : a = 0 := l
-        fin_cases b <;> fin_cases c <;> simp_all [table]
-      | last l _ _ ih =>
-        obtain ⟨rfl, rfl, rfl⟩ := l
-        simp_all [table, or_assoc]
-    · have arc : ∀ {x y}, s (x, y) → Route T H {q | s q} x y := fun h => .arc h
-      have h0 : ∀ y, s (0, 1) ∨ s (0, 2) → Route T H {q | s q} 0 y := fun y h =>
-        h.elim (fun h => .first (c := 1) rfl (by decide) (arc h)) fun h => .first (c := 2) rfl (by decide) (arc h)
-      have h12 : s (1, 2) ∨ s (0, 1) ∨ s (0, 2) → Route T H {q | s q} 1 2 := fun h =>
-        h.elim arc fun h => .last (a := 0) ⟨rfl, rfl, rfl⟩ (by decide) (h0 2 h)
-      change _ → Route T H _ x y
-      match x, y with
-      | 0, 0 | 1, 1 | 2, 2 => exact fun _ => .refl _
-      | 0, 1 | 0, 2 => exact fun h => h0 _ (by simpa [table] using h)
-      | 1, 2 => exact fun h => h12 (by simpa [table, or_assoc] using h)
-      | 1, 0 =>
-        intro h
-        simp only [table, Bool.or_eq_true, Bool.and_eq_true, or_assoc] at h
-        exact h.elim arc fun h => .trans (h12 h.2) (arc h.1)
-      | 2, 0 =>
-        intro h
-        simp only [table, Bool.or_eq_true, Bool.and_eq_true] at h
-        exact h.elim arc fun h => .trans (arc h.1) (arc h.2)
-      | 2, 1 =>
-        intro h
-        simp only [table, Bool.or_eq_true, Bool.and_eq_true] at h
-        exact h.elim arc fun h => .trans (arc h.1) (h0 _ h.2)
-  have two : ∀ f g : Fin 3 × Fin 3, ({f, g} : Set (Fin 3 × Fin 3)) = {q | (decide (q = f) || decide (q = g)) = true} := by
-    intro f g; ext q; simp
-  have single : ∀ f : Fin 3 × Fin 3, ({f} : Set (Fin 3 × Fin 3)) = {q | (decide (q = f) || decide (q = f)) = true} := by
-    intro f; ext q; simp
-  have none : ∀ e f g : Fin 3 × Fin 3, ¬ (table (fun q => decide (q = f) || decide (q = g)) e = true ∧
-      ¬ table (fun q => decide (q = f) || decide (q = f)) e = true ∧
-      ¬ table (fun q => decide (q = g) || decide (q = g)) e = true ∧
-      table (fun q => decide (q = e) || decide (q = g)) f = true) := by decide +kernel
-  refine ⟨T, H, fun e f g => ?_, ⟨rfl, rfl, rfl⟩, ?_⟩
-  · simp only [Triangle, two]
-    simp only [single, key]
-    exact none e f g
-  · rw [single, key]
-    decide
+section Listed
+
+variable {n : ℕ}
+
+/-- The arcs on `Fin n` added to a list by one use of the rules, with every law in `L` giving both parts of the
+route. -/
+def round (L : List (Fin n × Fin n × Fin n)) (A : List (Fin n × Fin n)) : List (Fin n × Fin n) :=
+  (List.product (List.finRange n) (List.finRange n)).filter fun p =>
+    p.1 == p.2 || A.contains p || (List.finRange n).any (fun z => A.contains (p.1, z) && A.contains (z, p.2)) ||
+      L.any fun l => l.1 != l.2.2 && A.contains (l.1, l.2.2) && (p == (l.1, l.2.1) || p == l.2)
+
+theorem mem_round {L : List (Fin n × Fin n × Fin n)} {A : List (Fin n × Fin n)} {x y : Fin n} :
+    (x, y) ∈ round L A ↔ x = y ∨ (x, y) ∈ A ∨ (∃ z, (x, z) ∈ A ∧ (z, y) ∈ A) ∨
+      ∃ a b c, (a, b, c) ∈ L ∧ a ≠ c ∧ (a, c) ∈ A ∧ ((x, y) = (a, b) ∨ (x, y) = (b, c)) := by
+  have hp : (x, y) ∈ List.product (List.finRange n) (List.finRange n) :=
+    List.mem_product.2 ⟨List.mem_finRange x, List.mem_finRange y⟩
+  simp only [round, List.mem_filter, hp, true_and, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, beq_iff_eq,
+    bne_iff_ne, List.contains_iff_mem, List.mem_finRange, Prod.exists, or_assoc, and_assoc]
+
+/-- Adding arcs by the rules until none is new computes the closure. -/
+theorem mem_cl_iff_mem_iterate_round (L : List (Fin n × Fin n × Fin n)) (A : List (Fin n × Fin n)) (k : ℕ)
+    (hk : ∀ p ∈ round L ((round L)^[k] A), p ∈ (round L)^[k] A) (p : Fin n × Fin n) :
+    p ∈ cl (fun a b c => (a, b, c) ∈ L) (fun a b c => (a, b, c) ∈ L) {q | q ∈ A} ↔ p ∈ (round L)^[k] A := by
+  have up : ∀ m, ∀ q ∈ A, q ∈ (round L)^[m] A := by
+    intro m q h
+    induction m with
+    | zero => exact h
+    | succ m ih => rw [iterate_succ_apply']; exact mem_round.2 (.inr (.inl ih))
+  obtain ⟨x, y⟩ := p
+  constructor
+  · intro h
+    change Route _ _ _ x y at h
+    induction h with
+    | refl x => exact hk _ (mem_round.2 (.inl rfl))
+    | arc h => exact up k _ h
+    | trans _ _ h1 h2 => exact hk _ (mem_round.2 (.inr (.inr (.inl ⟨_, h1, h2⟩))))
+    | first l hn _ ih => exact hk _ (mem_round.2 (.inr (.inr (.inr ⟨_, _, _, l, hn, ih, .inl rfl⟩))))
+    | last l hn _ ih => exact hk _ (mem_round.2 (.inr (.inr (.inr ⟨_, _, _, l, hn, ih, .inr rfl⟩))))
+  · clear hk
+    change _ → Route _ _ _ x y
+    induction k generalizing x y with
+    | zero => exact fun h => .arc h
+    | succ k ih =>
+      rw [iterate_succ_apply']
+      intro h
+      rcases mem_round.1 h with rfl | h | ⟨z, h1, h2⟩ | ⟨a, b, c, l, hn, h, e | e⟩
+      · exact .refl _
+      · exact ih _ _ h
+      · exact .trans (ih _ _ h1) (ih _ _ h2)
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj e; exact .first l hn (ih _ _ h)
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj e; exact .last l hn (ih _ _ h)
+
+private def matched : List (Fin 4 × Fin 4 × Fin 4) := [(2, 0, 3), (3, 1, 2), (1, 2, 3), (2, 1, 3), (2, 1, 0),
+  (1, 3, 2), (1, 2, 0), (0, 3, 2), (3, 2, 1), (0, 2, 3), (2, 3, 1)]
+
+private def unmatched : List (Fin 3 × Fin 3 × Fin 3) := [(0, 1, 2), (0, 2, 1), (2, 0, 1)]
+
+private theorem one (f : Fin n × Fin n) : ({f} : Set (Fin n × Fin n)) = {q | q ∈ [f, f]} := by ext; simp
+
+private theorem two (f g : Fin n × Fin n) : ({f, g} : Set (Fin n × Fin n)) = {q | q ∈ [f, g]} := by ext; simp
+
+end Listed
+
+/-- Necessary waypoints that are all recovered from either part of the route, with a triangle. -/
+theorem triangle_of_matched_waypoints :
+    ∃ T : Fin 4 → Fin 4 → Fin 4 → Prop,
+      (∀ a b c, T a b c → (a, c) ∈ cl T T {(a, b)} ∧ (a, c) ∈ cl T T {(b, c)}) ∧
+      Triangle (cl T T) (0, 2) (0, 1) (3, 0) := by
+  have stop : ∀ f, ∀ p ∈ round matched ((round matched)^[5] [f, f]), p ∈ (round matched)^[5] [f, f] := by
+    decide +kernel
+  have key := fun f => mem_cl_iff_mem_iterate_round matched [f, f] 5 (stop f)
+  have h : ∀ l ∈ matched, (l.1, l.2.2) ∈ (round matched)^[5] [(l.1, l.2.1), (l.1, l.2.1)] ∧
+      (l.1, l.2.2) ∈ (round matched)^[5] [l.2, l.2] := by decide +kernel
+  refine ⟨fun a b c => (a, b, c) ∈ matched, fun a b c l => ?_, ?_⟩
+  · rw [one, one, key, key]
+    exact h (a, b, c) l
+  · unfold Triangle
+    rw [two, two, one, one, key, key, mem_cl_iff_mem_iterate_round matched [(0, 1), (3, 0)] 5 (by decide +kernel),
+      mem_cl_iff_mem_iterate_round matched [(0, 2), (3, 0)] 5 (by decide +kernel)]
+    decide +kernel
+
+/-- Necessary waypoints without a triangle, one of which is not recovered from the last part of its route. -/
+theorem triangle_free_of_unmatched_waypoint :
+    ∃ T : Fin 3 → Fin 3 → Fin 3 → Prop,
+      (∀ e f g, ¬ Triangle (cl T T) e f g) ∧ T 0 1 2 ∧ (0, 2) ∉ cl T T {(1, 2)} := by
+  have stop : ∀ f g, ∀ p ∈ round unmatched ((round unmatched)^[4] [f, g]), p ∈ (round unmatched)^[4] [f, g] := by
+    decide +kernel
+  have key := fun f g => mem_cl_iff_mem_iterate_round unmatched [f, g] 4 (stop f g)
+  have h : ∀ f g, ∀ e ∈ (round unmatched)^[4] [f, g], e ∈ (round unmatched)^[4] [f, f] ∨
+      e ∈ (round unmatched)^[4] [g, g] ∨ f ∉ (round unmatched)^[4] [e, g] := by decide +kernel
+  refine ⟨fun a b c => (a, b, c) ∈ unmatched, fun e f g => ?_, by decide, ?_⟩
+  · unfold Triangle
+    rw [two, two, one, one, key, key, key, key]
+    rintro ⟨h1, h2, h3, h4⟩
+    rcases h f g e h1 with h | h | h
+    exacts [h2 h, h3 h, h h4]
+  · rw [one, key]
+    decide +kernel
 
 end Route
 

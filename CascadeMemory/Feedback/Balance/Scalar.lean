@@ -70,7 +70,8 @@ def k (e : ℝ) : ℝ := p.symm (t e)
 /-- The drive map `U e = e + h k e`. -/
 def U (e : ℝ) : ℝ := e + h * k p t e
 
-/-- Balances at drive `u`. -/
+/-- Balances at drive `u`, over the whole real line: nothing says that `s` lies in the domain where `p` and `t` are
+justified as member laws. -/
 def Balance (u s : ℝ) : Prop := p s = t (u - h * s)
 
 /-- **Fibres of the drive map are the balances.** -/

@@ -43,7 +43,8 @@ further construction does work.
 The positive free semantics is not a new logic invented here: it is the dual-domain semantics of positive free
 logic (Leblanc–Thomason; Lambert), where singular terms may denote members of an outer domain of non-existent
 objects.  What the research adds is the identification of N-r2's reference with its inner restriction and the
-precise information lost.
+precise information lost.  Standard dual-domain semantics gives every singular term a denotation in the outer
+domain; here a designation may fail (`desig = none`), and `positiveRead` then keeps a gap.
 -/
 
 set_option autoImplicit false
@@ -126,7 +127,10 @@ section Dual
 variable {C : Type}
 
 /-- **A dual-domain case** (positive free semantics).  A designation can concern any candidate, existing or not;
-attributes are meaningful of every candidate; `ex` marks the inner domain. -/
+attributes are meaningful of every candidate; `ex` marks the inner domain.  Reading designation this way is a
+modelling choice: it does not show that every intended designation is to an object of an outer domain, and a
+plan that designates one entry inconsistently has no case here.  Unlike a term of standard dual-domain
+semantics, a designation may be to nothing. -/
 structure DualCase (C : Type) where
   desig : Option C
   ex : C → Bool

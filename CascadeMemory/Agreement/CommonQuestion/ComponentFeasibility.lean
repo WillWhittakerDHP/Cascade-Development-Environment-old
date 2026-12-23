@@ -2,7 +2,7 @@ import Mathlib
 import CascadeMemory.Language.Identifications.GeneratedEquivalence
 
 /-!
-# One question under several descriptions (B052)
+# One question under several descriptions
 
 Standalone model. The comparisons (links), operations and the common answer
 language are *inputs*; nothing here derives them.
@@ -26,13 +26,19 @@ section Component
 
 variable {X A : Type*} (R : X → X → Prop) (P : X → Set A)
 
-/-- An answer assignment allowed at every case and equal across every link. -/
+/-- An answer assignment allowed at every case and equal across every link.  `X` holds the cases of every
+description, tagged.  A link `R x y` requires only that the answers agree, not that the cases are physically one.
+It has two sources: independent grounds that `x` and `y` are the same state of the subject (a subject link), or an
+equal local report that must suffice to answer (a report link).  The common answer language `A` is a further
+input: descriptions with the same partition but opposite labels need their labels identified first, and which
+label counts as yes is fixed by the use made of the answer, not by the partition. -/
 def Compatible (f : X → A) : Prop :=
   (∀ x, f x ∈ P x) ∧ ∀ x y, R x y → f x = f y
 
 /-- **Component test.** A compatible assignment exists exactly when every
 connected component of the links (the `EqvGen R`-class of each `x`) has a
-common allowed answer. -/
+common allowed answer.  Feasibility shows only that the inquiry is not refuted as asking one question, relative to
+`R` and `P`: with no links it says that every `P x` is nonempty, and it can be lost as data shrink the `P x`. -/
 theorem exists_compatible_iff :
     (∃ f, Compatible R P f) ↔
       ∀ x, ∃ a, ∀ y, Relation.EqvGen R x y → a ∈ P y := by
@@ -115,7 +121,9 @@ theorem name_per_reading_imp_some :
   intro hr r h; obtain ⟨c, hc⟩ := hr r; exact ⟨c, hc h⟩
 
 /-- A reading with no compatible history imposes nothing on any demand
-quantified over its histories: every candidate passes it. -/
+quantified over its histories: every candidate passes it.  Passing is therefore no support for such a demand, and
+the emptiness counts against admitting the reading; a demand that some history exist fails there
+(`Answer.Readings.Pooling.empty_slice_blocks`). -/
 theorem empty_reading_vacuous (r : Rd) (hr : IsEmpty (H r)) (c : C) :
     ∀ h, c ∈ S r h := fun h => (hr.«false» h).elim
 

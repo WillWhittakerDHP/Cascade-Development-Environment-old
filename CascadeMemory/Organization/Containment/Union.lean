@@ -20,7 +20,8 @@ namespace Cascade.Organization.Containment
 
 variable {G : Type u} [Preorder G]
 
-/-- A faithful set realization of the preorder: containment of fibres is exactly the order. -/
+/-- A faithful set realization of the preorder: containment of fibres is exactly the order. The order records
+no union inclusion that it does not force, so an accepted cover is a further condition on `F`, carried beside the order. -/
 def Faithful {U : Type u} (F : G → Set U) : Prop := ∀ g h : G, g ≤ h ↔ F g ⊆ F h
 
 /-- The union of the fibres named in `L`. -/

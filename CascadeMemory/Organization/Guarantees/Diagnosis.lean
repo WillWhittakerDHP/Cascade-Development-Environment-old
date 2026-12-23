@@ -19,7 +19,9 @@ open Set
 section Guarantee
 variable {H ι κ : Type*}
 
-/-- Breach set: the constituents whose duty the history `h` violates. -/
+/-- Breach set: the constituents whose duty the history `h` violates. A failure of `h` is laid to no
+part when `h` is certified to have an empty breach set. A breach is responsible for a failure only if
+the compliant counterpart of `h` would have succeeded; the breach set alone does not say so. -/
 def breaches (P : ι → Set H) (h : H) : Set ι := {i | h ∉ P i}
 
 @[simp] lemma mem_breaches {P : ι → Set H} {h : H} {i : ι} :
@@ -54,7 +56,9 @@ theorem guarantee_iff_failures_covered (Γ W : Set H) (P : ι → Set H) :
     exact hi.2 (mem_iInter.1 hP i)
 
 /-- A(2): organization-failure witness. The guarantee fails iff some admissible history fails
-with an empty breach set. -/
+with an empty breach set. Failure of the organization is thus a fact about the design `Γ`, `P`, `W`
+(such a history also shows the duties jointly satisfiable in `Γ`), and it can hold on an occasion
+whose actual history breaches a duty (`Limits.pump_breached_failure_with_org_failure`). -/
 theorem not_guarantee_iff (Γ W : Set H) (P : ι → Set H) :
     ¬ (Γ ∩ (⋂ i, P i) ⊆ W) ↔ ∃ h ∈ Γ, h ∉ W ∧ breaches P h = ∅ := by
   simp only [not_subset, mem_inter_iff, breaches_eq_empty_iff]
@@ -183,7 +187,10 @@ theorem snd_image_hull (R : Set (α × β)) : Prod.snd '' hull R = Prod.snd '' R
   · exact image_mono (subset_hull R)
 
 /-- A certificate `Φ` that reads only the two catalogues is sound for success set `S` if
-whenever it accepts the catalogues of a relation, that relation lies inside `S`. -/
+whenever it accepts the catalogues of a relation, that relation lies inside `S`. A catalogue here
+is a part's own value set; one that also records an interface variable falls outside this model, and
+the results below do not say that separate inspection fails then. A linkage keeps the catalogues
+and shrinks the relation inside its hull. -/
 def CatalogueSound (S : Set (α × β)) (Φ : Set α → Set β → Prop) : Prop :=
   ∀ R : Set (α × β), Φ (Prod.fst '' R) (Prod.snd '' R) → R ⊆ S
 
@@ -450,15 +457,20 @@ instance (M : Fin m → Fin n → Bool) (K : Finset (Finset (Fin m) × Finset (F
     Decidable (IsExactCover M K) := by
   unfold IsExactCover; infer_instance
 
-/-- Least size of a choosing set (one-way message to a column chooser). -/
+/-- Least size of a choosing set: when every row has a success, the fewest messages, sent once by
+someone who sees only the row, from which a receiver can secure success by choosing one column for
+the whole run. This is what a designer needs. -/
 noncomputable def chooseNum (M : Fin m → Fin n → Bool) : ℕ :=
   sInf {k | ∃ C : Finset (Fin n), C.card = k ∧ IsChoosing M C}
 
-/-- Least size of an exact rectangle cover. -/
+/-- Least size of an exact rectangle cover: the fewest shared modes, each a set of rows with a set of
+columns, that describe the success relation exactly. This is what coordination by shared modes needs. -/
 noncomputable def coverNum (M : Fin m → Fin n → Bool) : ℕ :=
   sInf {k | ∃ K : Finset (Finset (Fin m) × Finset (Fin n)), K.card = k ∧ IsExactCover M K}
 
-/-- Number of distinct rows. -/
+/-- Number of distinct rows (response profiles): the fewest messages, sent once by someone who sees
+only the row, from which a receiver can judge every column. This is what a verdict on an arbitrary
+pairing needs. -/
 def rowsNum (M : Fin m → Fin n → Bool) : ℕ := (Finset.univ.image M).card
 
 theorem chooseNum_le (M : Fin m → Fin n → Bool) {C : Finset (Fin n)} (hC : IsChoosing M C) :

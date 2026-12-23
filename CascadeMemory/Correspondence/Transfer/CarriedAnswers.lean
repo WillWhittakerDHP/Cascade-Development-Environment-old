@@ -36,7 +36,9 @@ open Cascade.Answer
 variable {S S' S'' A : Type}
 
 
-/-- The answers a concern can take Organization.Incidence.exImg the intervention. -/
+/-- The answers a concern can take after the intervention.  This follows one concern at a time: whether several concerns
+may be combined by weights the person sets into one scalar, or must stay side by side with conflict and incomparability
+as possible outcomes, is not decided by it. -/
 def carried (ρ : S → S' → Prop) (Γ : Set S) (c' : S' → Option A) : Set (Option A) := Field (Organization.Incidence.exImg ρ Γ) c'
 
 theorem carried_mono (ρ : S → S' → Prop) {Γ Γ' : Set S} (h : Γ ⊆ Γ') (c' : S' → Option A) :
@@ -54,7 +56,7 @@ theorem carried_comp (ρ : S → S' → Prop) (ρ' : S' → S'' → Prop) (Γ : 
   · rintro ⟨t, ⟨s, hs, hst⟩, htu⟩; exact ⟨s, hs, t, hst, htu⟩
 
 /-- **Function continuity.**  If the correspondence preserves the concern's answer and every before-situation
-has an Organization.Incidence.exImg-situation, a settled concern stays settled the same way. -/
+has an after-situation, a settled concern stays settled the same way. -/
 theorem carried_determined_of_preserved {ρ : S → S' → Prop} {Γ : Set S} {c : S → A} {c' : S' → Option A}
     {a : A} (hpres : ∀ s t, s ∈ Γ → ρ s t → c' t = some (c s)) (htotal : ∀ s ∈ Γ, ∃ t, ρ s t)
     (hd : Field.Determined Γ c a) : Field.Determined (Organization.Incidence.exImg ρ Γ) c' (some a) := by

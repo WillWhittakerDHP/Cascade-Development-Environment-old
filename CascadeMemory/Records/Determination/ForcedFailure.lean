@@ -5,7 +5,7 @@ open Cascade.Records.Determination.Reliability (n)
 
 
 /-!
-# Critic probes for y3d6vf68 (B069, critic-1)
+# Forced failure without independence, and a law with one parity term
 
 1. `forced_eq_conditional_without_independence`: on three binary parts A, B, C with
    Q = A ∨ (B ∧ C) and i = C, the law "A uniform and independent of (B,C); B = C uniform"

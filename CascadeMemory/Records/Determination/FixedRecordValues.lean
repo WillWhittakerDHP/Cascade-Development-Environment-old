@@ -1,5 +1,6 @@
 import CascadeMemory.Records.Determination.AdmissibleConfigurations
 import CascadeMemory.Records.Determination.LinearReadings
+import CascadeMemory.Records.Determination.NormalizedLaws
 
 /-!
 # Records at a fixed value, normalized laws, and the laws the records cannot tell apart
@@ -53,36 +54,19 @@ theorem recordsDetermine_normalized_iff (R : κ → Finset ι) (Q : (ι → Bool
     (∀ μ ν : (ι → Bool) → ℚ, (∀ ω, 0 ≤ μ ω) → (∀ ω, 0 ≤ ν ω) → ∑ ω, μ ω = 1 → ∑ ω, ν ω = 1 →
         SameRecords R μ ν → P μ Q = P ν Q) ↔
       ∀ T, T ≠ ∅ → coeff Q T ≠ 0 → ∃ j, T ⊆ R j := by
-  -- the total mass is the record on the empty set
-  have hmass : ∀ (w : (ι → Bool) → ℚ) (v : (∅ : Finset ι) → Bool), record w ∅ v = ∑ ω, w ω := by
-    intro w v
-    exact sum_congr rfl fun ω _ => if_pos (Subsingleton.elim _ _)
+  -- for normalized laws the record on the empty set is no information
   have h1 : (∀ μ ν : (ι → Bool) → ℚ, (∀ ω, 0 ≤ μ ω) → (∀ ω, 0 ≤ ν ω) → ∑ ω, μ ω = 1 →
       ∑ ω, ν ω = 1 → SameRecords R μ ν → P μ Q = P ν Q) ↔
       RecordsDetermineOn Set.univ (fun o : Option κ => o.elim ∅ R) Q := by
-    constructor
-    · intro h μ ν hμ hν _ _ hr
-      have hm : ∑ ω, μ ω = ∑ ω, ν ω := by
-        have := congrFun (hr none) (fun _ => false)
-        simpa only [Option.elim_none, hmass] using this
-      have hr' : SameRecords R μ ν := fun j => hr (some j)
-      rcases (sum_nonneg fun ω _ => hμ ω : 0 ≤ ∑ ω, μ ω).eq_or_lt with h0 | hpos
-      · have e : ∀ w : (ι → Bool) → ℚ, (∀ ω, 0 ≤ w ω) → ∑ ω, w ω = 0 → w = 0 := fun w hw h =>
-          funext fun ω => (sum_eq_zero_iff_of_nonneg fun ω _ => hw ω).1 h ω (mem_univ ω)
-        rw [e μ hμ h0.symm, e ν hν (hm ▸ h0.symm)]
-      · set m := ∑ ω, μ ω
-        have := h (m⁻¹ • μ) (m⁻¹ • ν) (fun ω => mul_nonneg (inv_nonneg.2 hpos.le) (hμ ω))
-          (fun ω => mul_nonneg (inv_nonneg.2 hpos.le) (hν ω))
-          (by simp only [Pi.smul_apply, smul_eq_mul, ← mul_sum]; exact inv_mul_cancel₀ hpos.ne')
-          (by simp only [Pi.smul_apply, smul_eq_mul, ← mul_sum, ← hm]; exact inv_mul_cancel₀ hpos.ne')
-          ((recordMap_eq_iff R _ _).1 (by rw [map_smul, map_smul, (recordMap_eq_iff R μ ν).2 hr']))
-        simp only [P_eq_dotProduct, smul_dotProduct, smul_eq_mul] at this ⊢
-        exact mul_left_cancel₀ (inv_ne_zero hpos.ne') this
-    · intro h μ ν hμ hν h1 h2 hr
-      refine h μ ν hμ hν (by simp) (by simp) fun o => ?_
-      cases o with
-      | none => funext v; exact (hmass μ v).trans ((h1.trans h2.symm).trans (hmass ν v).symm)
-      | some j => exact hr j
+    rw [recordsDetermineOn_iff_normalized]
+    refine ⟨fun h μ hμ ν hν _ _ hr => h μ ν hμ.1 hν.1 hμ.2 hν.2 fun j => hr (some j),
+      fun h μ ν hμ hν h1 h2 hr => h μ ⟨hμ, h1⟩ ν ⟨hν, h2⟩ (by simp) (by simp) fun o => ?_⟩
+    cases o with
+    | none =>
+      have hmass : ∀ (w : (ι → Bool) → ℚ) (v : (∅ : Finset ι) → Bool), record w ∅ v = ∑ ω, w ω :=
+        fun w v => sum_congr rfl fun ω _ => if_pos (Subsingleton.elim _ _)
+      funext v; exact (hmass μ v).trans ((h1.trans h2.symm).trans (hmass ν v).symm)
+    | some j => exact hr j
   rw [h1, recordsDetermine_iff]
   refine forall_congr' fun T => ⟨fun h hT hc => ?_, fun h hc => ?_⟩
   · obtain ⟨o, ho⟩ := h hc

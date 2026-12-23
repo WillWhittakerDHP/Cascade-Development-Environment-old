@@ -37,7 +37,9 @@ open Cascade.Answer
 
 variable {P G A : Type}
 
-/-- Restrict a family by a condition on the guidance coordinate alone. -/
+/-- Restrict a family by a condition on the guidance coordinate alone.  Codes, referenced standards, manufacturer
+literature, professional guidance, research, professional experience and the particular inspection contribute
+differently; they are not one ladder on which more authority means more physical truth. -/
 def guidanceAct (Γ : Set (P × G)) (g : G → Prop) : Set (P × G) := {s | s ∈ Γ ∧ g s.2}
 
 /-- Restrict a family by a condition on the physical coordinate alone. -/

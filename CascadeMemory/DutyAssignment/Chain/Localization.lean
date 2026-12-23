@@ -51,7 +51,8 @@ theorem exists_failing_link (P : ℕ → Prop) (n : ℕ) (h0 : P 0) (hn : ¬ P n
   exact hn (chain_holds P n h0 hc)
 
 /-- **Localization.** If the first stage holds, the last fails and every assigned link holds, then
-some unassigned link fails. -/
+some unassigned link fails.  Where one device's output is identified with the next device's input, that identification
+is itself a link `P i → P (i + 1)`: it too is assigned to some component or left unassigned. -/
 theorem localize (P : ℕ → Prop) (assigned : ℕ → Prop) (n : ℕ) (h0 : P 0) (hn : ¬ P n)
     (hasg : ∀ i < n, assigned i → P i → P (i + 1)) :
     ∃ i < n, ¬ assigned i ∧ P i ∧ ¬ P (i + 1) := by

@@ -52,11 +52,14 @@ def IfaceDet (R : X → Y → Prop) (I : X → V) (q : X → B) : Prop :=
 /-! Compatibility of the interface pair `(I, J)` with `R` is `Pres1 R I J`
 (`Cascade.Organization.Correspondence.Wholes.Pres1`): every admitted edge joins equal interface values. -/
 
-/-- Ferrers relation. -/
+/-- Ferrers relation: also called a biorder, or a perfect Guttman scale; as a bipartite graph, one with no
+induced `2K₂` (a chain or difference graph). -/
 def Ferrers (R : X → Y → Prop) : Prop :=
   ∀ x x' y y', R x y → R x' y' → (R x y' ∨ R x' y)
 
-/-- Ferrers on each interface fiber. -/
+/-- Ferrers on each interface fiber.  Within one interface value the readings then act like a pass/fail test on
+one scale: under any narrowing, whenever they settle a target the interface settles it too (nothing is said of
+narrowings where they do not). -/
 def FiberFerrers (R : X → Y → Prop) (I : X → V) : Prop :=
   ∀ x x' y y', R x y → R x' y' → I x = I x' → (R x y' ∨ R x' y)
 

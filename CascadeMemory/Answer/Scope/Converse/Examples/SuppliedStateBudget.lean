@@ -20,7 +20,10 @@ kernel and elaborator reduction of the evaluator gets stuck (at `Cascade.Supplie
 **The open-entry allowance cannot produce `notAnalysed`** (proved): `relevantKeys` contains the keys of
 the constraints, so keeping a subset of the premises never increases the relevant open entries
 (`openCount_keep_le`).  The only refusal a kept question can meet that the full one escaped is therefore
-the state budget.
+the state budget (`supplied_keep_answered_or_budget`, in `Answer/Scope/Converse/StateBudget.lean`).
+
+That an answered supplied question can be `notAnalysed` is proved, at the default policy and with a
+contradictory premise, by `Examples.DefaultBudget.answered_notAnalysed`.
 -/
 
 namespace Cascade.Answer.Scope.Converse.Examples.SuppliedStateBudget

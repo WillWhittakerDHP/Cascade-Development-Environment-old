@@ -13,6 +13,8 @@ Furnace `6` is a point.  Every leaf of the run is an anonymous leaf of exactly o
 namespace Cascade.Form.LeafClaim.ExistentialAttribution
 open _root_.Form _root_.Form.LeafClaim
 
+/-- The four cells. An attribute of an unnamed leaf is encoded by the declared cell that owns it, so the valuation
+varies from one completion to another, not on a fixed graph, and the leaves stay unnamed. -/
 def P : Pres where
   refs := [1, 2, 3, 4, 5, 6]
   parent := [(2, 1), (3, 1), (4, 1), (5, 1)]
@@ -23,9 +25,10 @@ def P : Pres where
   possible := []
   excluded := []
 
-/-- "the leaf bound to `i` leaks" -/
+/-- "the leaf bound to `i` leaks": it is owned by one of the two leaking cells. This is a claim of the native leaf
+language, with no declaration added to it. -/
 def leaks (i : Nat) : Claim := .or (.within i 2) (.within i 3)
-/-- "the leaf bound to `i` is corroded" -/
+/-- "the leaf bound to `i` is corroded": it is owned by one of the two corroded cells. -/
 def corr (i : Nat) : Claim := .or (.within i 2) (.within i 4)
 
 /-- "some not-yet-identified portion of the run carries a leak" -/

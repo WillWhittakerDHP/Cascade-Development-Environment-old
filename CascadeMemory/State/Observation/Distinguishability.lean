@@ -1,12 +1,14 @@
 /-
-B3-A01 · When do the available observations distinguish two proposed states of one organized bearer?
+B3-A01 · When do the available observations distinguish two proposed states of one bearer for which
+an organization is supplied?
 
 Downstream research on the locked N-r2 (archive 4af9ec4a…5ec4, manifest 3d348586…39a8, build key 0100a243…9dea).
 Not native.  Elaborate with `lake env lean <absolute path>` in the verified r2 project.
 Revision 2, after an independent critic's review of revision 1 (see `RETURN.md` § Critic).
 
-**Setting.**  A *declared cut*: the Books I–II situations `M` of the bearer that an organization supplies
-(constituents, attributes, routes), and a proposed state coordinate `S`.  The admissible family is `Γ' ⊆ M × S`, with
+**Setting.**  A *declared cut*: the Books I–II situations `M` that the bearer and the organization supplied for it
+give (the bearer's attributes, and the constituents and routes of the organization, which are not parts of the bearer),
+and a proposed state coordinate `S`.  The admissible family is `Γ' ⊆ M × S`, with
 any supplied coupling laws (an N expansion `Cascade.Family.expand Γ I` restricted by laws).  An *available observation*
 is a channel `f : M → O` reading the situation.
 

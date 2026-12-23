@@ -28,7 +28,11 @@ def CoSup (P : Pres) (G : Comp) (w : LVal) (a b x : Nat) : Prop :=
 /-- One leaf of `r` receives a direct connection from `s` and carries every feature of `as`. -/
 def SameSiteL (P : Pres) (G : Comp) (w : LVal) (as : List Nat) (s r : Nat) : Prop :=
   ∃ f ∈ G.E, P.den G s f.1 ∧ P.den G r f.2 ∧ ∀ a ∈ as, w a f.2 = true
-/-- The source-level site language. -/
+/-- The source-level site language. A compilation answers one formula at a time. A joint profile is one question for it
+only when it is one formula, as finitely many questions with prescribed answers are: the conjunction of the
+questions and negated questions, compiled together with a site budget (`SF.sites`) for all their co-witness atoms.
+Questions compiled separately, or infinitely many, are not. An answer preserved this way, whether by flags or by added
+point tokens, identifies no source leaf with a target leaf. -/
 inductive SF where
   | tt
   | ff
@@ -207,7 +211,9 @@ theorem readAtom_eq (a : Atom) : readAtom a = P.truth Gr values a := by
   | slot _ _ _ => rfl
 
 /-- Even within the guard, one admitted compiled witness cannot be decoded
-at the same graph. Both features must occur, and they must occur separately. -/
+at the same graph. Both features must occur, and they must occur separately, which one leaf cannot supply. So
+preserving the answer field of a guarded formula, which may change the completion, gives no decoder on the same
+completion. -/
 theorem no_fixed_graph_decoder :
     P.wellDeclared = true ∧ SF.oldB P inventory = true ∧ frag0 P inventory = true ∧
     P.Completes Gr ∧ compiled.holds P Gr values ∧ ¬ ∃ w, source.holds P Gr w := by

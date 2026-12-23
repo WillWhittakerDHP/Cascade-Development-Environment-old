@@ -1,6 +1,7 @@
 import Mathlib
 import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
 import CascadeMemory.ChoiceSystem.Viability.FormedPresents
+import CascadeMemory.Inquiry.Horizons.IntersectionImages
 
 open Cascade.ChoiceSystem.Viability.FormedPresents (Sys viabChoice mem_iter_viabChoice_succ_iff subset_P_viabChoice_iff exists_step_of_mem_V)
 open Cascade.ChoiceSystem.Predecessor (iter L V V_sub_L iter_antitone)
@@ -8,7 +9,7 @@ open Cascade.ChoiceSystem.Viability (succSet viab_eq_iInter_of_finiteSucc)
 
 
 /-!
-# Answer fields along formation horizons, and completion promises (B040)
+# Answer fields along formation horizons, and completion promises
 
 `Sys` and its choice system `viabChoice` are those of
 `Cascade.ChoiceSystem.Viability.FormedPresents` (ChoiceSystem/Viability/FormedPresents.lean); the
@@ -35,7 +36,7 @@ For `q : S → A`:
 * `iUnion_stage_sub_mu`: uniform deadline implies guaranteed conclusion.
 * `Fan.root_mem_mu`, `Fan.root_not_mem_iUnion_stage`, `Fan.ctr_mem_stage`: environment-chosen countdown.
 * `mu_eq_iUnion_stage_of_finite_responses`: finitely many responses per input gives equality.
-Note: `preCtl` and `mu` do not consult `adm` (as in the commission's statement).
+Note: `preCtl` and `mu` do not consult `adm`.
 -/
 
 set_option autoImplicit false
@@ -92,8 +93,8 @@ theorem mem_image_L_of_finite_fiber (q : S → A) (a : A) (hfin : (fiber T q a).
 /-- A2 corollary: finite admitted fibers everywhere give `q '' L = ⋂ n, q '' iter n`. -/
 theorem image_L_eq_iInter_image_of_finite_fibers (q : S → A)
     (hfin : ∀ a, (fiber T q a).Finite) : q '' L (viabChoice T) = ⋂ n, q '' iter (viabChoice T) n :=
-  Set.Subset.antisymm (image_L_sub_iInter_image T q)
-    (fun a ha => mem_image_L_of_finite_fiber T q a (hfin a) ha)
+  IntersectionImages.image_iInter_eq_of_finite_fibres (iter_antitone (viabChoice T)).directed_ge q
+    fun n a => (hfin a).subset fun _ h => ⟨iter_antitone _ (Nat.zero_le n) h.1, h.2⟩
 
 /-- A3: with a finite fiber over `a` and `V = L` (supplied), an answer that no viable condition
 carries is already lost at some finite horizon. -/

@@ -102,6 +102,9 @@ def replyOf : Ev M E C A → Option A
 
 def Q1 (h : History M E C A) (k : ℕ) : Option A := h[k]?.bind replyOf
 
+/-- Was the reply at `k` warranted by the history before it?  The setup, the policy and the response relation are
+not dated by the history: the answer is given under whichever of them are supplied now, and changing one of them
+can change it for a past reply. -/
 def Q2 (S : Setup M E) (pol : Edits.Policy E C) (R : M → A → Prop) (h : History M E C A) (k : ℕ) : Prop :=
   ∃ a, Q1 h k = some a ∧ Warranted S R (run S pol (h.take k)) a
 

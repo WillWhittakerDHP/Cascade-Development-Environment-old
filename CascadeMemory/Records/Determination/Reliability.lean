@@ -1,7 +1,7 @@
 import Mathlib
 
 /-!
-# B069: record-determined questions, critical decomposition, a separating example
+# Record-determined questions, critical decomposition, a separating example
 
 Finite and elementary throughout.  A *law* (weight) on a finite type is a function into `ℚ`;
 the probability of an event `E` is the sum of the weight over `E`.

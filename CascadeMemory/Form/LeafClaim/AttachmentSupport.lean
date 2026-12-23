@@ -5,6 +5,7 @@ import Form.LeafClaim
 /-! Retrospective comparison for Attachment under incomplete organization, November 27.
 New comparisons on the adopted Form carrier. The imported release does not contain
 the historical BookIIAttachment namespace. -/
+set_option autoImplicit true
 namespace Cascade.Form.LeafClaim.AttachmentSupport
 open _root_.Form
 
@@ -15,7 +16,9 @@ def Support (P : Pres) (G : Comp) (w : F → Nat → Prop) (a : F) (x : Nat) : P
   ∃ ℓ ∈ G.leaves, P.den G x ℓ ∧ w a ℓ
 
 /-- On the original graph a true remainder flag needs an inhabited direct ownership fibre.
-Unrestricted features can then be given to all leaves of the flagged holder. -/
+Unrestricted features can then be given to all leaves of the flagged holder.
+`unrestricted_flag_family` may change the completion when it decodes flags; this says exactly when no change is
+needed to realize the raw direct-holder flags themselves. A leaf of a declared part does not suffice. -/
 theorem fixed_graph_flags_iff (G : Comp) (flags : F → Nat → Prop) :
     (∃ w, ∀ a h, Remainder G w a h ↔ flags a h) ↔
       ∀ a h, flags a h → ∃ ℓ, Direct G h ℓ := by
@@ -62,7 +65,10 @@ private theorem top_reads_flags (P : Pres) (bits : F → Nat → Prop) :
     exact ⟨h, List.mem_append_left _ hh, P.den_top.mpr ⟨hh,hx⟩, hb⟩
 
 /-- For arbitrary predicates of the entire existential-support reading, no guard linking
-flags to a particular graph's holder existence is required at family level. -/
+flags to a particular graph's holder existence is required at family level.
+`Q` may couple the readings, so one realization carries a whole joint profile of them, on the top completion and
+not in general on the supplied graph (`fixed_graph_flags_iff`). `Q` sees no counts, common witnesses, leaf laws or
+connections. The equivalence is semantic and bounds no running time. -/
 theorem unrestricted_flag_family (P : Pres) (Q : (F → Nat → Prop) → Prop) :
     (∃ G w, P.Completes G ∧ Q (Support P G w)) ↔
       (∃ G, P.Completes G) ∧ ∃ bits, Q (flagReading P bits) := by
@@ -83,7 +89,11 @@ def combined {F : Type*} : List (Set F) → Set F
   | p :: ps => p ∪ combined ps
 
 /-- Local sharp boundary for compressing arbitrary finite contents (including empty)
-to exactly one permitted portion while preserving every raw existential feature. -/
+to exactly one permitted portion while preserving every raw existential feature.
+The portion must itself be permitted, also for the empty list, hence `∅ ∈ K`. Only which features occur somewhere is
+preserved: reach, two features on one leaf, counts, constraints on which lists occur together and contents required
+to be nonempty fall outside. `Organization.Incidence.ExistentialSignatures.realizable_iff` asks the different question
+whether some collection of kinds has a given joint reading. -/
 theorem one_profile_iff {F : Type*} (K : Set (Set F)) :
     (∀ ps : List (Set F), (∀ p ∈ ps, p ∈ K) →
       ∃ q ∈ K, ∀ a, a ∈ q ↔ a ∈ combined ps) ↔
@@ -152,6 +162,8 @@ open _root_.Form.LeafClaim
 
 def namedRemainder : Claim := .ex 0 1 (.not (.within 0 2))
 
+/-- A sentence with a bound leaf tells whether holder 1 directly owns a leaf, in two completions on which every
+`Form.Lf` agrees (`legacy_formula_agreement`). It reads ownership, not freely supplied leaf features. -/
 theorem native_leaf_separates :
     namedRemainder.eval fixture childOnly Env.empty = false ∧
     namedRemainder.eval fixture withRemainder Env.empty = «true» := by decide

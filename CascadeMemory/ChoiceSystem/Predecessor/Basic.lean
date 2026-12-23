@@ -58,7 +58,9 @@ def iter : ℕ → Set S
   | 0 => M.adm
   | n + 1 => P M (iter n)
 
-/-- The finite-horizon limit `L = ⋂ₙ Fₙ`. -/
+/-- The finite-horizon limit `L = ⋂ₙ Fₙ`.  A finite horizon here examines the law, that is the choices
+and response sets of a given system.  It is not a finite record of observations, and nothing about
+`iter`, `L` or `V` warrants inferring long-run behaviour from such a record. -/
 def L : Set S := ⋂ n, iter M n
 
 /-- The greatest post-fixed point of `P`: Mathlib's greatest fixed point of the monotone map `P M`
@@ -85,7 +87,10 @@ theorem V_sub_L : V M ⊆ L M := Set.subset_iInter (V_sub_iter M)
 theorem V_eq_iter_of_stable {n : ℕ} (h : iter M (n + 1) = iter M n) : V M = iter M n :=
   (V_sub_iter M n).antisymm ((P M).le_gfp fun _ hs => (h ▸ hs : _ ∈ iter M (n + 1)))
 
-/-- **Admission is post-fixed exactly when it is its own kernel.** -/
+/-- **Admission is post-fixed exactly when it is its own kernel.**  Admission is a static property,
+as solving a balance equation is for a feedback loop: neither says what happens next.  An admitted
+state need not have an admitted continuation, and admission is the kernel exactly when every admitted
+state has an enabled choice with all its responses admitted. -/
 theorem adm_sub_P_iff : M.adm ⊆ P M M.adm ↔ V M = M.adm :=
   ⟨fun h => (V_sub_adm M).antisymm ((P M).le_gfp h), fun h => by
     have : V M ⊆ P M (V M) := (P M).map_gfp.ge

@@ -6,8 +6,8 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 From a warranted start `t₀` the greatest horizon is the greatest element of the order-convex
 component of `W` through `t₀`, so nothing about `W` outside that component matters.  In a
 conditionally complete linear order it exists exactly when the component is bounded above and its
-supremum lies in `W`; closedness of `W`, or of the component, suffices and is not necessary.  The
-component is the order-convex one, not the topological one.
+supremum lies in `W`.  When the component is bounded above, closedness of `W`, or of the component, in the
+order topology suffices for this and is not necessary.  The component is the order-convex one, not the topological one.
 -/
 
 set_option autoImplicit false

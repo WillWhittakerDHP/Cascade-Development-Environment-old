@@ -20,7 +20,10 @@ open Function Filter Topology
 
 variable {U A Ans C : Type*}
 
-/-- The admitted response family at drive `u`. -/
+/-- The admitted response family at drive `u`.  The member laws and their interconnection supply it (slope and
+Lipschitz data of those laws supply certificates about it).  Calling one admitted response *the* response is a
+convention, which the family itself supplies only when it has exactly one member; that the realized response lies
+in the family is evidence about the occasion. -/
 def B (R : U → A → Prop) (u : U) : Set A := {x | R u x}
 
 /-- Some response is admitted at `u`. -/
@@ -34,7 +37,8 @@ def Determines (R : U → A → Prop) (π : A → Ans) (u : U) : Prop :=
 def Settles (R : U → A → Prop) (π : A → Ans) (u : U) : Prop :=
   Existence R u ∧ Determines R π u
 
-/-- Every admitted response satisfies the criterion `P` on its answer. -/
+/-- Every admitted response satisfies the criterion `P` on its answer.  When `P` is a tolerance band and this
+holds at every drive of a set (the drive may include which laws are in force), it is reliability over that set. -/
 def Necessarily (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) : Prop :=
   ∀ x ∈ B R u, P (π x)
 
@@ -42,7 +46,8 @@ def Necessarily (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : 
 def Possibly (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) : Prop :=
   ∃ x ∈ B R u, P (π x)
 
-/-- Responses admitted under some drive in `D` (drive uncertainty). -/
+/-- Responses admitted under some drive in `D` (drive uncertainty).  Which drives `D` holds is evidence about
+the occasion. -/
 def DriveB (R : U → A → Prop) (D : Set U) : Set A := ⋃ u ∈ D, B R u
 
 /-- Robust existence: every drive in `D` admits a response. -/
@@ -207,7 +212,9 @@ theorem not_robust_of_settles_each :
 
 /-! ## 5. Loop reduction (interconnection) -/
 
-/-- Interconnection of a functional component `x1 = g1 u x2` with a relational one. -/
+/-- Interconnection of a functional component `x1 = g1 u x2` with a relational one.  Each law is one
+component's and the interconnection is fixed: assignments shared by the components and borne by neither, and
+reconfiguration over time, are not treated. -/
 def interconnect {X1 X2 : Type*} (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) :
     Set (X1 × X2) :=
   {p | p.1 = g1 u p.2 ∧ R2 u p.1 p.2}

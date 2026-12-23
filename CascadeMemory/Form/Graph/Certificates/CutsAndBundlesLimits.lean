@@ -25,7 +25,8 @@ theorem reach_le_of_cert {V Sel : Type*} {E : Sel → V → V → Prop} {s t : V
 section Between
 variable {V : Type*}
 
-/-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. -/
+/-- Installations containing the known edges `K`, inside the pool `U`, avoiding every bundle. This models
+only the edge interval of a presentation, not its leaves, their variation across completions, or ownership. -/
 def Between (K U : Set (V × V)) (Bs : Set (Set (V × V))) : Set (Set (V × V)) :=
   {F | K ⊆ F ∧ F ⊆ U ∧ F ∈ AllowedBy Bs}
 

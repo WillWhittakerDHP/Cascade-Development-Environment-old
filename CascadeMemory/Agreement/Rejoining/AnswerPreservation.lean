@@ -53,7 +53,12 @@ theorem preserves_all_iff_eq (S : Set X) (r : ∀ i, X → L i) (v : X → Ω) :
 
 variable {Q : Type} {Ans : Q → Type}
 
-/-- The joint profile of a family of questions. -/
+/-- The joint profile of a family of questions.  Separate fields can survive reconstruction while the joint profile
+does not (`Examples.Rectangle.joint_profile_lost`).  This has the shape of
+`Organization.Redescription.Joint.Atomic.single_not_joint` without being an instance: that compares a coarse and a fine
+presentation, this a family with its own reconstruction.  A redescription that keeps one whole profile field and
+changes another corresponds instead to descriptions that settle one view and not another
+(`Examples.Diagonal.view_relative`). -/
 def profile (w : ∀ q, X → Ans q) : X → ∀ q, Ans q := fun x q => w q x
 
 /-- **Joint profile**: preserved for every family iff at each case one description settles every

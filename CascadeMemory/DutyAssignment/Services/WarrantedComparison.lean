@@ -243,7 +243,9 @@ end Shortfall
 section FourValues
 
 /-- Four readings of one quantity: what was declared, the setting actually in use, the
-physical value, and the indication. -/
+physical value, and the indication.  A ground that fixes one of them also needs a grade (observed, indicated, reported,
+established, stipulated or unknown), which is not represented here: it has to be weighed in choosing the family
+admitted and the passages between readings that count as licensed. -/
 structure Readings (X : Type) where
   declared : X
   setting : X

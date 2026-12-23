@@ -15,8 +15,8 @@ off-diagonal cell.  `coverNumber n` is the least such `k`.
   as a row).
 * `coverNumber_two` … `coverNumber_six`: the values 2, 3, 4, 4, 4 for n = 2..6, decided.
 * `coverNumber_eq_sperner_small`: for n = 2..6 these equal the least `k` with
-  `n ≤ C(k, ⌊k/2⌋)`.  Only these five cases are proved; the general identity (de Caen, Gregory
-  and Pullman, via Sperner's theorem) is not formalized here.
+  `n ≤ C(k, ⌊k/2⌋)`.  Only these five cases are proved here; the general identity (de Caen, Gregory
+  and Pullman, via Sperner's theorem) is `coverNumber_le_iff` in `SpernerNumber.lean`.
 -/
 
 namespace Cascade.Combinatorics.RectangleCover.OffDiagonal

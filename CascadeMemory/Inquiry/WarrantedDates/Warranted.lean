@@ -209,13 +209,6 @@ giving the same observation gives the same answer. -/
 def resolvedBy {α : Type*} (H : Set Η) (O : Η → α) (Q : Η → Prop) : Set Η :=
   {h | h ∈ H ∧ ∀ h' ∈ H, O h' = O h → (Q h' ↔ Q h)}
 
-/-- **Coarser observations resolve less.**  If `O'` is a function of `O` on `H`, every
-history resolved by `O'` is resolved by `O`.  This comparison needs no costs or probabilities. -/
-theorem resolvedBy_mono {α β : Type*} (H : Set Η) (O : Η → α) (O' : Η → β) (Q : Η → Prop)
-    (hf : ∀ h₁ ∈ H, ∀ h₂ ∈ H, O h₁ = O h₂ → O' h₁ = O' h₂) :
-    resolvedBy H O' Q ⊆ resolvedBy H O Q :=
-  fun h ⟨hh, hres⟩ => ⟨hh, fun h' hh' he => hres h' hh' (hf h' hh' h hh he)⟩
-
 /-- **A perfect reading of the quantity judged decides the question.** -/
 theorem resolvedBy_of_factor {α : Type*} (H : Set Η) (v : Η → α) (P : α → Prop) :
     resolvedBy H v (fun h => P (v h)) = H := by

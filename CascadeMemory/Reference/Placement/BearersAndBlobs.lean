@@ -13,7 +13,18 @@ namespace Cascade.Reference.Placement
 open Cascade Cascade.FinHigraph
 
 /-- The placement attribute of a bearer under the release: the blobs (wholes) of which `b` is a
-constituent.  Defined from `I.org` alone; no `World` appears. -/
+constituent.  Defined from `I.org` alone; no `World` appears.
+
+A bearer is not a blob, and has no blobs as parts.  "Attributed to the bearer" is meant in the ordinary sense, that the
+bearer has a placement: this is supplied structure, not a sourced `Report`, so it has no policy and cannot be withdrawn as
+a report; it varies only with the supplier.  Placement reported by a source, or changing with time while the bearer
+stays the same (as in `datedOrg`), is a further definition.
+
+"An organized bearer" can mean (a) a bearer placed in an organization outside it, which is this set, or (b) a bearer for
+which an organization is supplied while the bearer stays outside it, the organization placing its occurrences or
+conditions (`AtomicPlacement.OrgOcc`).  Only (b) lets one bearer be at several atomic blobs of a well-formed
+organization, through its occurrences.  Neither makes the bearer a whole or gives it constituents, and a question about
+an organized bearer has to say which it means. -/
 def placedAt (I : Input) (b : Nat) : Set (Fin I.org.n) :=
   {x | ConstituentOf I.org.H I.org.μ x b}
 
