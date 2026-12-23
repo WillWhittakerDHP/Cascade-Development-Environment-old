@@ -44,12 +44,12 @@ shows).  A lead is something to read.  An empty answer says only what this index
 adopted build, `search_theorems(match="related")` gives generalizations and specializations by instantiation.
 
 Changing mathematics is a different operation with its own tools and authority (`migrate.py plan | run | verify`,
-`tree.py build`, described in README.md); nothing above starts it.
+`tree.py build`); nothing above starts it.
 
 After a change.  When you have changed a definition, a file or a module of the tree, run
 `consolidate.py plan TARGET` (same directory; python_script args `["plan", "<file, module or declaration>"]`).
 It is read-only: it builds what the change touches, compares it, and says what stands, what would merge and
-what `apply` would do.  README.md#the-consolidation-routine is its manual.  The `file` answer, and a `name`
+what `apply` would do.  .claude/specialists/EXISTING_MATHEMATICS.md introduces it.  The `file` answer, and a `name`
 answer with a family nobody has settled, carry this pointer as `after_a_change`.
 """
 import argparse
@@ -69,7 +69,7 @@ import tree  # noqa: E402
 
 PRIVATE = IX.PRIVATE
 SETTLED_STANDINGS = ("justified-difference", "pinned history", "foundation", "already-done")
-ROUTINE = "CascadeMemory/consolidation/README.md#the-consolidation-routine"
+ROUTINE = ".claude/specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate"
 
 
 def after_a_change(target):

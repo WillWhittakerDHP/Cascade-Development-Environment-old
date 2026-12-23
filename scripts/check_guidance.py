@@ -19,8 +19,7 @@ from pathlib import Path
 REGISTER = "GUIDANCE/reachable.json"
 GATEWAY = "CascadeServer/gateway/cascade_gateway"
 ENTRY = ("README.md", "CLAUDE.md", "AGENTS.md")
-BOUNDARY = {"ENGINEERING.md", "CascadeServer/OPERATIONS.md", "CascadeServer/RECOVERY.md",
-            "CascadeMemory/consolidation/README.md"}
+BOUNDARY = {"ENGINEERING.md", "CascadeServer/OPERATIONS.md", "CascadeServer/RECOVERY.md"}
 CLOSED = ("RESEARCH/", "COMMISSIONS/", "RECOVERIES/", "CascadeServer/proposals/", "CascadeServer/research/")
 CLOSED_NAME = re.compile(r"(^|/)(DECISIONS?|DESIGN)[^/]*\.md$")
 REPOSITORY = re.compile(r"https?://(?:github\.com|raw\.githubusercontent\.com)/WillWhittakerDHP/"
@@ -38,8 +37,6 @@ FIELDS = {"participant_id",
 # Pages of a Cascade release, which aren't in this repository.
 RELEASE = "NATIVE/"
 MENTION = re.compile(r"research/book-iii|(?<![\w/-])(?:RESEARCH|COMMISSIONS|RECOVERIES|proposals)/")
-# Its text comes from cascadelab/registry.py, where an instrument's origin names a source file. Its links are checked.
-GENERATED = {"CascadeLab/CAPABILITIES.md"}
 LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 NAMED_PAGE = re.compile(r"`([\w.][\w./-]*\.md)`")
 SNAKE = re.compile(r"(?<![\w./-])(?:mcp__Cascade_[A-Za-z]+__)?([a-z]+(?:_[a-z]+)+)\b(?![./]\w)")
@@ -175,9 +172,8 @@ def walk(root):
         if by_name:
             for name in by_name.findall(text):
                 add(names[name], page)
-        if page not in GENERATED:
-            for m in sorted(set(MENTION.findall(text))):
-                problems.append(f"{page}: names the removed directory {m}")
+        for m in sorted(set(MENTION.findall(text))):
+            problems.append(f"{page}: names the removed directory {m}")
         for t in sorted((tool_names(text, tools) | frontmatter_tools(text)) - tools):
             problems.append(f"{page}: names the tool {t}, which the server doesn't have")
     return reached, list(dict.fromkeys(problems))

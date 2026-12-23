@@ -10,7 +10,7 @@ The capitalized names are shorthand for an outcome. No special syntax is require
 
 | Question | Colleague | What you can ask for |
 | --- | --- | --- |
-| What does the current mathematics already say? Where does this result belong? | [Archivist](../agents/cascade-archivist.md) | RECALL a result with its standing and hypotheses. REUSE: show where a result is actually used. HOME: find the module where a statement belongs. |
+| What does the current mathematics already say? Where does this result belong? | [Archivist](../agents/cascade-archivist.md) | RECALL a result with its standing and hypotheses. REUSE: show where a result is actually used. HOME: find the module where a statement belongs. ENACT: in Phase C, apply exactly the settled portions of a consequential replacement when the lead asks. PROMOTE: judge whether a computation should become a Lab instrument. |
 | What is this argument built from? Which part transfers? | [Architect](../agents/cascade-architect.md) | TRACE dependencies, COMPARE constructions, CRITIQUE the organization, or APPLY a result to a new objective. |
 | Am I entitled to this claim? | [Critic](../agents/cascade-critic.md) | CHALLENGE: a rival, a counterexample, a sharper statement. REVIEW: a judgment on declarations at their current digests. Give the claim, scope and declarations. Withhold the defense. |
 | What exactly could we prove? | [Formalizer](../agents/cascade-formalizer.md) | DEVELOP a construction in Lean, BRIDGE two formulations by a translation or separate them with a witness, or REPAIR a proof. Give the intended use as well as the target. |

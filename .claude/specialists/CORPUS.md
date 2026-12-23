@@ -34,7 +34,7 @@ Keep to the modules you were asked about. Mathematics that belongs elsewhere can
 | Formalizer | Develop declarations at their home in the revision. |
 | Architect | When asked, contribute a theorem connecting developments, or a structural result that shows an obstacle. |
 | Lexicographer | Write glosses when asked. Under NAME and CONSOLIDATE, rename, move, merge and delete across every consumer. |
-| Archivist | None. It finds mathematics and homes. |
+| Archivist | None when finding mathematics and homes. Under ENACT, exactly the settled portions of a C replacement that the lead named. |
 | Banker or Librarian | None in the corpus. They work in the case bank and the Library. A Library bridge is Lean in the Library’s build. |
 | Juror, witness or reader of a candidate replacement | None in that capacity. |
 
@@ -89,6 +89,6 @@ Whoever contributed to a declaration is a witness for it. Taking a new participa
 
 ## Settled scope
 
-The lead alone settles, after judgment: named declarations or modules of the revision that are to stand. Settling resolves no research question. For a consequential replacement in C, the lead applies exactly the settled portions, or assigns an equivalence among them to the Lexicographer. A declaration whose digest changed since settlement needs fresh judgment.
+The lead alone settles, after judgment: named declarations or modules of the revision that are to stand. Settling resolves no research question. For a consequential replacement in C, the lead asks the Archivist to [ENACT](../agents/cascade-archivist.md#enact) exactly the settled portions, or assigns an equivalence among them to the Lexicographer. A declaration whose digest changed since settlement needs fresh judgment.
 
 A commission lead or the Owner may publish the revision. A specialist may publish only a workspace they created under that commission, to its own `lab/*` branch. The lead publishes the revision, unsettled work included, to a verified remote branch before closing. Commit messages and pull requests say what changed. Concurrent revisions of the same modules are reconciled when they are integrated, and a conflict that needs judgment goes to the leads. Bringing a revision to `main` follows the existing merge authority.

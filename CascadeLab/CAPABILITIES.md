@@ -20,10 +20,9 @@ that anything was tested (freshness comes from receipts).
 - bound: offline from bundles ≈2.5 min, 12 GB peak (full); ≈45 s, 5.3 GB (--minimal)
 - lean_boundary: cached oleans are accepted by Lake's trace check; N's proofs are not re-checked unless `cascade-runtime provision --fresh` or `verify --replay`
 - limits: Linux x86_64, glibc ≥ 2.17; --minimal cannot import Mathlib modules outside N's closure until expanded (same command without --minimal)
-- origin: CL-02 (CascadeRuntime), CL-03; CL-02/CL-03 Lab and runtime engineer (Claude); `CascadeLab/cascadelab/env.py@7947b531`
+- source: `CascadeLab/cascadelab/env.py` · digest `95481c25da2b9a40` (5 files)
 - trust: Provisioning, not mathematics: every archive, toolchain and artifact is checked against digests pinned in the foundation's runtime lock before use, and a wrong-commit Lean is refused (tested); readiness says nothing about any result.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
 ## [execute] N native CLI (polar/which)
 - id: `ask`
@@ -36,12 +35,11 @@ that anything was tested (freshness comes from receipts).
 - versions: exact 1.0.1 (aef6620e…), Lean 4.36.0, Mathlib fc4f59e5…
 - independent: book1 oracle
 - bound: N policy allowances; per-file process
-- lean_boundary: compiled N executable; answers carry N's soundness theorems (ask_sound_polar/which) for the PARSED input; the JSON adapter itself is unverified syntax; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface (Owner note, CE-02 Ruling 4)
+- lean_boundary: compiled N executable; answers carry N's soundness theorems (ask_sound_polar/which) for the PARSED input; the JSON adapter itself is unverified syntax; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface
 - limits: polar and which only; other settings via Lean adapters; a bad file aborts the N driver (run files separately)
-- origin: CL-01; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/native.py@7947b531`
+- source: `CascadeLab/cascadelab/native.py` · digest `fbb760419b8d5dc2` (8 files)
 - trust: Each answer is the output of N's compiled `Cascade.ask`, whose soundness theorems (`ask_sound_polar`, `ask_sound_which`) cover the parsed input; that is compiled evaluation of proved-sound code, not a kernel-checked result (Book I has no kernel route), and N's JSON adapter and the Lab wrapper are unverified.
 - cites: `LEAN/Main.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Ask.lean`; declarations `Cascade.ask`, `Cascade.askWith`, `Cascade.ask_sound_polar`, `Cascade.ask_sound_which`, `Cascade.Json.parseInput`, `Cascade.Json.parseQuery`
-- research: `m2ng9sse`, `tp5ds9v9`
 
 ## [challenge] Book I independent oracle (N's parser is the authority)
 - id: `oracle`
@@ -55,11 +53,10 @@ that anything was tested (freshness comes from receipts).
 - independent: N closure/search routes
 - bound: max_worlds (default 2e6; product of reference choices × 2^bits)
 - lean_boundary: none (Python); not an authority
-- limits: only queries N's own parser ACCEPTED are evaluated (others: not_evaluated + N's message, exit 4); `--unvalidated` skips N and labels every reply unvalidated (exploration only, never an answer about N's input); reduction argument for unread bits is argued, not proved; no requests/stand-ins/joint/etc.  NO KERNEL ROUTE for Book I polar/which: `Cascade.ask` on Book I inputs is not kernel-reducible (decide/rfl fail; observed CL-01) — #eval/#guard are compiled evaluation, not proof; prove semantic facts from N definitions instead
-- origin: CL-01 (ported from the Stabilization-return oracle); CL-01 Lab builder (Claude); `CascadeLab/cascadelab/book1/oracle.py@7947b531`
-- trust: Independent algorithm on the same representation: an explicit enumeration transcribed from N's declarative semantics, compared with N's closure and search routes by `book1-diff` and the CL-01 fuzz on bounded inputs; it shares N's JSON representation and parser authority, and its reduction for unread bits is argued, not proved, so it is evidence against N, never an authority.
+- limits: only queries N's own parser ACCEPTED are evaluated (others: not_evaluated + N's message, exit 4); `--unvalidated` skips N and labels every reply unvalidated (exploration only, never an answer about N's input); reduction argument for unread bits is argued, not proved; no requests/stand-ins/joint/etc.  NO KERNEL ROUTE for Book I polar/which: `Cascade.ask` on Book I inputs is not kernel-reducible (decide/rfl fail) — #eval/#guard are compiled evaluation, not proof; prove semantic facts from N definitions instead
+- source: `CascadeLab/cascadelab/book1/oracle.py` · digest `109b406a699ee2eb` (14 files)
+- trust: Independent algorithm on the same representation: an explicit enumeration transcribed from N's declarative semantics, compared with N's closure and search routes by `book1-diff` and the seeded fuzz on bounded inputs; it shares N's JSON representation and parser authority, and its reduction for unread bits is argued, not proved, so it is evidence against N, never an authority.
 - cites: `LEAN/Cascade/Semantics.lean`, `LEAN/Cascade/Reference.lean`, `LEAN/Cascade/Answer/Which.lean`, `LEAN/Cascade/Pipeline.lean`, `LEAN/Cascade/Org.lean`, `LEAN/Cascade/Json.lean`; declarations `Cascade.fsem`, `Cascade.Admissible`, `Cascade.answerOf`, `Cascade.semanticAnswer`, `Cascade.World`, `Cascade.reportHolds`, `Cascade.Answer.statusSem`, `Cascade.Input.checkWF`, `Cascade.Input.checkQ`, `Cascade.Input.fmlOK`, `Cascade.Org.wellFormed`, `Cascade.Json.parseInput`, `Cascade.Json.parseQuery`
-- research: `tp5ds9v9`
 
 ## [compare] Book I differential + representation changes
 - id: `book1-diff`
@@ -72,12 +69,11 @@ that anything was tested (freshness comes from receipts).
 - versions: exact 1.0.1 (aef6620e…), Lean 4.36.0, Mathlib fc4f59e5…
 - independent: oracle vs N; transforms vs base
 - bound: oracle cap
-- lean_boundary: N compiled CLI; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface (Owner note, CE-02 Ruling 4)
+- lean_boundary: N compiled CLI; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface
 - limits: transform expectations argued from semantics (not N theorems); route/cost may change
-- origin: CL-01; native parse authority CL-02; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/book1/differential.py@7947b531`
+- source: `CascadeLab/cascadelab/book1/differential.py` · digest `515ca45f13ef0aae` (14 files)
 - trust: Reports agreement between N and the oracle (independent algorithm on the same representation) and under admissible representation changes whose expected invariance is argued from the semantics, not proved; agreement is evidence on the tested bounded inputs only, and both sides share the modeling assumptions of N's input schema.
 - cites: `LEAN/Cascade/Answer/Which.lean`, `LEAN/Cascade/Ask.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Org.lean`, `LEAN/Cascade/Pipeline.lean`, `LEAN/Cascade/Reference.lean`, `LEAN/Cascade/Semantics.lean`, `LEAN/Main.lean`; declarations `Cascade.Admissible`, `Cascade.Answer.statusSem`, `Cascade.Input.checkQ`, `Cascade.Input.checkWF`, `Cascade.Input.fmlOK`, `Cascade.Json.parseInput`, `Cascade.Json.parseQuery`, `Cascade.Org.wellFormed`, `Cascade.World`, `Cascade.answerOf`, `Cascade.ask`, `Cascade.fsem`, `Cascade.reportHolds`, `Cascade.semanticAnswer`
-- research: `m2ng9sse`
 
 ## [construct] Book I seeded generators
 - id: `gen`
@@ -92,10 +88,9 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: generated experiments, never case-bank draws
-- origin: CL-01 (ported gen_scale.py); CL-01 Lab builder (Claude); `CascadeLab/cascadelab/book1/scale.py@7947b531`
+- source: `CascadeLab/cascadelab/book1/scale.py` · digest `b26a2daf3c0a43e0` (6 files)
 - trust: A generator, not a check: it makes seeded N-schema inputs reproducibly; nothing it produces is a case-bank draw or evidence by itself.
 - cites: `LEAN/Cascade/Json.lean`; declarations `Cascade.Json.parseInput`
-- research: none recorded
 
 ## [construct] Full-grammar Book I fuzz generator (independent of the oracle)
 - id: `book1-fuzz`
@@ -105,15 +100,14 @@ that anything was tested (freshness comes from receipts).
 - needs: lean
 - inputs: seed range
 - outputs: N vs oracle on documents covering every operator, policy, nested laws, which, invalid inputs
-- versions: contributed by the CL-01 critic
+- versions: -
 - independent: does not use the oracle (unlike scale.local)
 - bound: oracle max_worlds
-- lean_boundary: N compiled CLI; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface (Owner note, CE-02 Ruling 4)
+- lean_boundary: N compiled CLI; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface
 - limits: small sizes (≤6 blobs, ≤3 descriptions); generated experiments only
-- origin: CL-01 (critic's design); CL-01 independent critic (Claude); `CascadeLab/cascadelab/book1/fuzz.py@7947b531`
+- source: `CascadeLab/cascadelab/book1/fuzz.py` · digest `8eddb2739bc4cbc0` (15 files)
 - trust: An independent generator (it does not use the oracle) covering every operator, policy and invalid form at small sizes; comparisons it feeds have the standing of `book1-diff`.
 - cites: `LEAN/Cascade/Json.lean`; declarations `Cascade.Json.parseInput`, `Cascade.Json.parseQuery`
-- research: none recorded
 
 ## [vary] Legacy Book I case converter
 - id: `legacy-convert`
@@ -128,10 +122,9 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: old budget ≠ N allowance; mapping only on request
-- origin: CL-01; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/book1/schema.py@7947b531`
+- source: `CascadeLab/cascadelab/book1/schema.py` · digest `653fbd63106078de` (5 files)
 - trust: A mechanical schema translation with a complete translation log, checked by fixtures only; an old budget is not an N allowance and is mapped only on request.
 - cites: `LEAN/Cascade/Json.lean`; declarations `Cascade.Json.parseInput`
-- research: none recorded
 
 ## [execute] Relational setting via Lean (+kernel check)
 - id: `relational`
@@ -144,12 +137,11 @@ that anything was tested (freshness comes from receipts).
 - versions: exact 1.0.1 (aef6620e…), Lean 4.36.0, Mathlib fc4f59e5…
 - independent: finite.relational enumeration
 - bound: N open-tuple allowance (default 16); Python cap 2^20 members
-- lean_boundary: --kernel: theorem `q.verdict family.denote = v` proved by decide +kernel on the reply and Cascade.askWith_sound_relational; axioms printed; sorryAx = failure; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface (Owner note, CE-02 Ruling 4)
+- lean_boundary: --kernel: theorem `q.verdict family.denote = v` proved by decide +kernel on the reply and Cascade.askWith_sound_relational; axioms printed; sorryAx = failure; on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`, for every multi-constructor inductive (1.0.1's audit exempts it only where it matches Lean's own construction): not a change of meaning, but part of the compiled trust surface
 - limits: polar questions of the relational setting only; entries: askWith (policy with the spec allowance), ask (Cascade.ask, default policy, allowance must be 16), setting; `lean.relational.kernel_snippet` gives the kernel pattern for hand-written files
-- origin: CL-01; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/lean/relational.py@7947b531`
+- source: `CascadeLab/cascadelab/lean/relational.py` · digest `827e0dc35ca583a3` (20 files)
 - trust: Lean certifies each result, not the instrument: with `--kernel` every verdict is a kernel-checked theorem `q.verdict family.denote = v` (via `decide +kernel` and `Cascade.askWith_sound_relational`, axioms listed, `sorryAx` a failure); the enumeration beside it is an independent algorithm on the same representation, so an encoding error is shared, and whether the spec encodes the intended record is the user's claim.
 - cites: `LEAN/Cascade/Answer/RelationalQuestion.lean`, `LEAN/Cascade/Ask.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Language/Basic.lean`, `LEAN/Cascade/Language/Table.lean`; declarations `Cascade.askWith`, `Cascade.askWith_sound_relational`, `Cascade.Answer.RelationalAsk`, `Cascade.Language.Question.verdict`, `Cascade.Language.Listed.family`
-- research: `m2ng9sse`, `wn7twxf2`
 
 ## [challenge] Relational differential fuzz (N vs enumeration)
 - id: `relational-fuzz`
@@ -162,12 +154,11 @@ that anything was tested (freshness comes from receipts).
 - versions: exact 1.0.1 (aef6620e…), Lean 4.36.0, Mathlib fc4f59e5…
 - independent: finite.relational enumeration
 - bound: small specs: ≤3 relations of arity ≤2, ≤3 elements per sort, ≤6 open tuples; one Lean file per run
-- lean_boundary: N's compiled `Cascade.askWith` evaluated by `#eval` (no kernel check: use `relational --kernel` on a spec of interest); on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl` (Owner note, CE-02 Ruling 4)
+- lean_boundary: N's compiled `Cascade.askWith` evaluated by `#eval` (no kernel check: use `relational --kernel` on a spec of interest); on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`
 - limits: sampled bounded specs only; shared encoding; does not compare witnesses, routes or refusal reasons beyond `invalid`; a refusal other than `invalid` is counted by kind, not compared, on a typed spec, and is a validation disagreement on an ill-typed one; the generator never reaches the implication route or an outright decline, so agreement says nothing about those paths (research note 2026-12-06), and `--plant` is guaranteed only on a seed N answers or refuses `invalid`
-- origin: CL-01; CL-01 critic (attribution inferred from the script's paths and its M1 critique, not confirmed); promoted by the CE-02 follow-up (issue #216); `CascadeLab/docs/critic_scripts/fuzz_rel.py@c74bc45`
+- source: `CascadeLab/cascadelab/relational_fuzz.py` · digest `260bda454f6c57f2` (22 files)
 - trust: A seeded generator feeding a comparison of N's compiled `Cascade.askWith` relational reply with `relational-enum` (an independent algorithm on the same representation): agreement is evidence on the sampled bounded specs only, shares the spec encoding, and compares outcome and possible-set (and N's `invalid` refusal against `well_typed`), not witnesses or routes. The adverse control (`--plant`) shows a wrong expectation is reported.
 - cites: `LEAN/Cascade/Ask.lean`, `LEAN/Cascade/Json.lean`, `LEAN/Cascade/Answer/Relational.lean`, `LEAN/Cascade/Answer/RelationalQuestion.lean`, `LEAN/Cascade/Language/Basic.lean`, `LEAN/Cascade/Language/Table.lean`; declarations `Cascade.askWith`, `Cascade.Answer.RelationalAsk`, `Cascade.Answer.validateRelational`, `Cascade.Answer.RelationalFamily.denote`, `Cascade.Language.Question.verdict`, `Cascade.Language.Listed.family`
-- research: `y2q6f3vd`, `wsa9jyb8`
 
 ## [challenge] Relational family enumeration
 - id: `relational-enum`
@@ -182,10 +173,9 @@ that anything was tested (freshness comes from receipts).
 - bound: 2^open tuples ≤ 2^20
 - lean_boundary: none
 - limits: independent in SEMANTICS, not in ENCODING: it reads the same spec as N, so a wrong encoding of a reading is reproduced by both — check encodings with a structurally different method; specs are validated (naturals only, no coercion)
-- origin: CL-01; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/finite/relational.py@7947b531`
+- source: `CascadeLab/cascadelab/finite/relational.py` · digest `18624e7c79aa0c9f` (6 files)
 - trust: Independent algorithm on the same representation as N's relational setting, written from the declarative definitions (`sat`, `Question.verdict`, `Listed.family`); agreement with N protects against algorithmic errors, not against a wrong encoding, which both reproduce.
 - cites: `LEAN/Cascade/Language/Basic.lean`, `LEAN/Cascade/Language/Table.lean`; declarations `Cascade.Language.sat`, `Cascade.Language.Question.verdict`, `Cascade.Language.Listed.family`, `Cascade.Language.not_sat_rel_of_none`
-- research: `wn7twxf2`
 
 ## [search] Update systems: words vs pairs vs descent
 - id: `history`
@@ -200,10 +190,9 @@ that anything was tested (freshness comes from receipts).
 - bound: words ≤ 2e5 (flag if below |S|^2)
 - lean_boundary: none directly; finite.history.listed_spec_from_runs encodes candidate runs for the relational adapter (one table PER RUN — not per distinct state; choose the encoding your claim needs)
 - limits: generic finite instrument; no Book III semantics adopted
-- origin: CL-01; group keys from the T3 Lab-arm investigator; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/finite/history.py@7947b531`
+- source: `CascadeLab/cascadelab/finite/history.py` · digest `a2cfdf9cb725cfb9` (4 files)
 - trust: Three independent algorithms on one finite representation (word enumeration, product search, one-step descent) that agree exhaustively on small systems in the tests; it adopts no Cascade semantics and has no Lean route, so its results are exploratory.
 - cites: none (relies on no Cascade module)
-- research: `bt83khkp`
 
 ## [compare] Exact linear observability and target recovery (rank · invariant subspace · exact PBH · witnesses)
 - id: `observability`
@@ -216,12 +205,11 @@ that anything was tested (freshness comes from receipts).
 - versions: -
 - independent: four routes inside one instrument (see trust)
 - bound: exact Fraction arithmetic: comfortable to n ≈ 10; witness search capped at 200,000 states (bound lowered to fit)
-- lean_boundary: none: B3-A06's experimental Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`, `jordan_pbh_holds`) justifies the criteria; no computation here is kernel-checked
-- limits: discrete-time autonomous linear models over Q only: no inputs, noise, continuous time or nonlinearity; the whole state space is admitted, so `false` does not refute recovery on a restricted family (B3-A06 finding 2); PBH applies to the unbounded horizon only
-- origin: B3-A06 (promoted under CE-02); B3-A06 investigator (Claude): rank and observability-matrix routes; B3-A06 critic: exact re-check of the flagged PBH draws; CE-02 engineer (Claude): the Lab instrument, the invariant-subspace route and exact PBH by dynamic evaluation; `COMMISSIONS/B3-A06/observability/check.py@30276c78`
-- trust: Each answer is cross-checked, not certified: the rank route (B3-A06's Eq. 3 test) and the invariant-subspace iteration are independent algorithms on the same representation, exact PBH over every eigenvalue is an independent method on a modal representation, and the bounded witness search can only refute; all share the modeling assumptions of a known, discrete-time, autonomous linear model on the whole rational state space, and experimental Lean on 1.0.0 (B3-A06, B3-A09) proves the kernel criterion, the stabilization the invariant route stops on, and the sufficiency of horizon n, but not the PBH state criterion over the algebraic closure (standard, argued) and none of these computations.
+- lean_boundary: none: experimental Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`, `jordan_pbh_holds`) justifies the criteria; no computation here is kernel-checked
+- limits: discrete-time autonomous linear models over Q only: no inputs, noise, continuous time or nonlinearity; the whole state space is admitted, so `false` does not refute recovery on a restricted family; PBH applies to the unbounded horizon only
+- source: `CascadeLab/cascadelab/finite/observability.py` · digest `bc3d5d1619ccc809` (14 files)
+- trust: Each answer is cross-checked, not certified: the rank route (the rank of the observability matrix) and the invariant-subspace iteration are independent algorithms on the same representation, exact PBH over every eigenvalue is an independent method on a modal representation, and the bounded witness search can only refute; all share the modeling assumptions of a known, discrete-time, autonomous linear model on the whole rational state space, and experimental Lean on 1.0.0 proves the kernel criterion, the stabilization the invariant route stops on, and the sufficiency of horizon n, but not the PBH state criterion over the algebraic closure (standard, argued) and none of these computations.
 - cites: `LEAN/Cascade/Observation.lean`, `LEAN/Cascade/Sufficiency.lean`; declarations `Cascade.Observation.Resolves`, `Cascade.Observation.resolves_iff_factor`, `Cascade.Sufficiency.SuffOn`
-- research: `dbs72p77`, `dvw8h9j3`, `v5p6dq8w`, `d46gapez`, `avgt4fh3`, `ppv383cp`, `n3tsn65e`, `pp659w8c`, `m23s3sfm`, `h66n9zy6`, `mb9qn9yh`, `g4pf9pzm`
 
 ## [compare] SQL realizations of a finite situation: raw observations, explicit comparisons, interpretations against a reference
 - id: `sql`
@@ -236,10 +224,9 @@ that anything was tested (freshness comes from receipts).
 - bound: small finite situations: every realization is rebuilt in memory for each run
 - lean_boundary: none: nothing here is kernel-checked; the Lean bridge to `relational` families is a later stage
 - limits: SQLite only; the reference algebra has no NULL, REAL values or aggregates beyond count (such cells are not_compared); column collations other than BINARY are not modelled in sql-distinct equality; sequence comparisons need a declared ORDER BY basis (default NULL ordering only); custom code receives only its permitted inputs but runs in-process and is not confined; dependence on an available source is not tested
-- origin: CE-12; CE-12 engineer (Claude); `CascadeLab/cascadelab/sql/core.py@dd130c9f`
+- source: `CascadeLab/cascadelab/sql/__init__.py` · digest `339cae2f0ed13661` (21 files)
 - trust: SQL results are SQLite's own (exact version recorded) and are kept raw; comparisons between realizations are rerunning plus explicit normalization, and agreement with the reference algebra is an independent method on a different representation (no planner or SQL syntax shared), established only on the runs made and under the stated encoding and interpretation, which are the investigator's claims.
 - cites: none (relies on no Cascade module)
-- research: `h2m89gmt`, `gc35qens`, `pg9r8kkf`, `s8mxa5b9`
 
 ## [search] SQL realizations: agree now, separate later (every situation in a declared domain, every step word up to a length)
 - id: `sql-explore`
@@ -254,10 +241,9 @@ that anything was tested (freshness comes from receipts).
 - bound: situations × words runs, refused above a ceiling (default 200,000); --sample labels its results as sampled
 - lean_boundary: none
 - limits: minimality is claimed only for word length; situation order is total rows then lexicographic; exhaustive claims only for controlled experiments (no random/date/time SQL functions recorded, custom code declared deterministic)
-- origin: CE-12; CE-12 engineer (Claude); `CascadeLab/cascadelab/sql/explore.py@dd130c9f`
+- source: `CascadeLab/cascadelab/sql/explore.py` · digest `a046019d9e6a9edd` (6 files)
 - trust: Exhaustive enumeration of every situation and every word up to the declared length, each run from its initial state; a separation found is a counterexample within the declared domain and encoding, agreement holds only within those bounds, and runs are refused unless the experiment is controlled.
 - cites: none (relies on no Cascade module)
-- research: `h2m89gmt`, `gc35qens`, `pg9r8kkf`, `s8mxa5b9`
 
 ## [construct] The Toy Box: what evidence determines (determination, exact alternatives, witness by your check, certified obstruction, stopped); isolate a disagreement; keep a run and its readings
 - id: `toy`
@@ -272,10 +258,9 @@ that anything was tested (freshness comes from receipts).
 - bound: 2^(possible rows) situations; use --budget to stop early (reported as stopped, never as an obstruction)
 - lean_boundary: none
 - limits: sets of rows only (no bags); custom reads run in-process and are not confined; keep refuses protected case-bank material by its markers only
-- origin: CE-24; CE-24 engineer (Claude); `CascadeLab/cascadelab/toybox.py@f6f19123`
+- source: `CascadeLab/cascadelab/toybox.py` · digest `5971b7507118ea33` (26 files)
 - trust: Exhaustive enumeration of every subset of a small declared set of rows (or a stated budget, reported as stopped); determinations and alternatives hold only within that declared domain and for the evidence and targets as written, which are the investigator's claims. Keeping copies inputs and results verbatim under a digest; it interprets nothing.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
 ## [compare] Implementation trials: rival versioned alternatives of one capability judged against a demand and an independent reference; replay, branch, retire, witnesses, regressions, grounds
 - id: `trial`
@@ -290,10 +275,9 @@ that anything was tested (freshness comes from receipts).
 - bound: one process per alternative per workload; wall-clock timeout per run (default 60 s, reported as stopped)
 - lean_boundary: grounds are checked with `cascadelab lean` (kernel-checked, axioms verified) and recorded against the build; they prove facts about Lean models, not the executable alternatives
 - limits: alternatives are not confined beyond the process boundary and the server's job sandbox; search budgets are honoured by the alternatives themselves; costs are observations, not bounds; workloads are recorded inputs, never case-bank draws
-- origin: CE-24; CE-24 engineer (Claude); `CascadeLab/cascadelab/trial.py@f6f19123`
+- source: `CascadeLab/cascadelab/trial.py` · digest `ad1659a0232d517d` (30 files)
 - trust: Judges each alternative against an explicit finite reference (an independent method on a different representation) or a caller-supplied check, on the recorded workloads only; a verdict is reported as current only while the digests of the demand, alternative, reference, workload and check it was made with match the current files. Lean grounds are about models of an alternative and do not verify its code.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
 ## [execute] Lean client runner
 - id: `lean`
@@ -302,16 +286,15 @@ that anything was tested (freshness comes from receipts).
 - lab tool: `lab(args=["lean", "CascadeLab/tests/fixtures/client_smoke.lean"])`
 - needs: lean
 - inputs: any Lean file importing N modules by name (e.g. `import Organization.Correspondence`, `import Cascade.Sufficiency`), kept outside N
-- outputs: exec class, LAB json lines, errors; axioms per declaration from a separate Lab-controlled check (CL-03)
+- outputs: exec class, LAB json lines, errors; axioms per declaration from a separate Lab-controlled check
 - versions: exact 1.0.1 (aef6620e…), Lean 4.36.0, Mathlib fc4f59e5…
 - independent: -
 - bound: timeout
 - lean_boundary: elaboration/kernel of the given file
 - limits: -
-- origin: CL-01; axiom check CL-03; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/lean/client.py@7947b531`
+- source: `CascadeLab/cascadelab/lean/client.py` · digest `0b0d35458b480b80` (20 files)
 - trust: Runs a given Lean file against the foundation; trust is that of Lean's elaboration and kernel for that file, with axioms read by a separate Lab-controlled check (axioms the file prints are ignored).
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
 ## [audit] N byte verification
 - id: `verify-n`
@@ -326,10 +309,9 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: bytes only
-- origin: CL-01; unlisted files CL-02; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/env.py@7947b531`
+- source: `CascadeLab/cascadelab/env.py` · digest `95481c25da2b9a40` (5 files)
 - trust: Byte identity only: every native file's SHA-256 against the foundation's exact manifest, and no unlisted file; it says nothing about meaning.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
 ## [audit] N README checks (Lab smoke, not closeout)
 - id: `nchecks`
@@ -341,11 +323,10 @@ that anything was tested (freshness comes from receipts).
 - independent: -
 - bound: ~10 min
 - lean_boundary: elaboration of N tests/controls
-- limits: controls checked by exit status only; NOT the qualified N closeout rerun; test files and controls are read from the foundation's README (1.7.3); required in CI's release tier, where the scratch tree is built, and not on the research server (Owner ruling, CE-02): release adoption needs a passing release-tier receipt (test `NChecksRelease`); elsewhere its receipt entry is Skip, grounds "required only in CI's release tier"; check_docs and check_order need a built tree, so if a server run is ever attempted its four incomplete checks count as Fail
-- origin: CL-01; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/nchecks.py@7947b531`
+- limits: controls checked by exit status only; NOT the qualified N closeout rerun; test files and controls are read from the foundation's README (1.7.3); required in CI's release tier, where the scratch tree is built, and not on the research server: release adoption needs a passing release-tier receipt (test `NChecksRelease`); elsewhere its receipt entry is Skip, grounds "required only in CI's release tier"; check_docs and check_order need a built tree, so if a server run is ever attempted its four incomplete checks count as Fail
+- source: `CascadeLab/cascadelab/nchecks.py` · digest `4fb2e69418f9e83d` (7 files)
 - trust: Runs the foundation's own README checks and requires its controls to fail, judged by exit status only; a smoke run, not the qualified closeout rerun.
 - cites: `README.md`
-- research: `j5zyn7yg`
 
 ## [audit] Lab source manifest / mutation detection
 - id: `verify-lab`
@@ -360,12 +341,11 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: -
-- origin: CL-01; bytecode check CL-01 critique; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/env.py@7947b531`
+- source: `CascadeLab/cascadelab/env.py` · digest `95481c25da2b9a40` (5 files)
 - trust: Byte identity of the Lab's own sources against MANIFEST.sha256, and no bytecode; it says nothing about whether the Lab is correct.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [case bank] The living bank: draw, open, add, note, flag, retire, exposure (1.1)
+## [case bank] The living bank: draw, open, add, note, flag, retire, exposure
 - id: `bank-living`
 - entry: `cascadelab bank   (lists everyday commands; server bank via CASCADE_LAB_URL/TOKEN, or CASCADELAB_BANK_WD)`
 - example: `(unset CASCADE_LAB_URL CASCADE_LAB_TOKEN; D=$(mktemp -d) && cascadelab bank init-synthetic $D/wd >/dev/null && echo '{"original": "A short situation. A question? Observed: x."}' | CASCADELAB_BANK_WD=$D/wd cascadelab bank add - && CASCADELAB_BANK_WD=$D/wd cascadelab bank exposure)`  → output contains `"drawable"`
@@ -377,12 +357,11 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: the original sampler does every selection and opening; labels never say fresh/unseen; added cases travel with protected artifacts in snapshots; branches that add cases are not reconciled
-- origin: Owner, 2026-12-03 (CascadeLab 1.1.0); CascadeLab 1.1.0 engineer (Claude); `CascadeLab/cascadelab/bank/living.py@6012cf8a`
+- source: `CascadeLab/cascadelab/bank/living.py` · digest `c4c85c543bb43079` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [case bank] Reference shelf: find cases to think with; scoped reference exposure (1.2)
+## [case bank] Reference shelf: find cases to think with; scoped reference exposure
 - id: `bank-shelf`
 - entry: `cascadelab bank find "TOPIC" --commission C --purpose TEXT · bank open ID --commission C --reason TEXT`
 - example: `(unset CASCADE_LAB_URL CASCADE_LAB_TOKEN; D=$(mktemp -d) && cascadelab bank init-synthetic $D/wd >/dev/null && CASCADELAB_BANK_WD=$D/wd cascadelab bank find synthetic situation --commission DEMO --purpose demo --limit 2)`  → output contains `"excluded_from"`
@@ -394,12 +373,11 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: searches only families in no unclosed draw and not recorded as reserved; results count as looked at (excluded for that participant in that commission); 1.1.0 openings are scoped the same way (1.2.1); authoring and outside uses are noted and exclude nothing
-- origin: Owner, 2026-12-03 (BANK_REQUESTS item 3; CascadeLab 1.2.0); CascadeLab 1.2.0 engineer (Claude); `CascadeLab/cascadelab/bank/shelf.py@39b56eb1`
+- source: `CascadeLab/cascadelab/bank/shelf.py` · digest `c4c85c543bb43079` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [case bank] Sealed claims: blind answers before the claim (1.2)
+## [case bank] Sealed claims: blind answers before the claim
 - id: `bank-sealed`
 - entry: `cascadelab bank seal --commission C --claim TEXT · draw … --seal SEAL_ID · answers RID FILE · unseal SEAL_ID RID · amend RID NOTE`
 - example: `(unset CASCADE_LAB_URL CASCADE_LAB_TOKEN; D=$(mktemp -d) && cascadelab bank init-synthetic $D/wd >/dev/null && CASCADELAB_BANK_WD=$D/wd cascadelab bank seal --commission DEMO --claim 'a frozen claim')`  → output contains `"seal_id"`
@@ -411,10 +389,9 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: participant IDs are declarations, not authentication; a claim sealed in an isolated branch is unsealed in that branch (reconciliation does not carry protected claim files)
-- origin: Owner, 2026-12-03 (BANK_REQUESTS item 2; CascadeLab 1.2.0); CascadeLab 1.2.0 engineer (Claude); `CascadeLab/cascadelab/bank/sealed.py@39b56eb1`
+- source: `CascadeLab/cascadelab/bank/sealed.py` · digest `c4c85c543bb43079` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
 ## [case bank] Gen 9 working copy + ledger (original sampler)
 - id: `bank-gen9`
@@ -428,12 +405,11 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: never reads narratives; exploratory-only while D1/D2/D3 and Mac ledger unresolved; no unseen/fresh claims
-- origin: CL-01; CL-01 Lab builder (Claude); `CascadeLab/cascadelab/bank/workflow.py@7947b531`
+- source: `CascadeLab/cascadelab/bank/workflow.py` · digest `22174c29a720653b` (8 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [case bank] Portable ledger: snapshot, restore, branch, reconcile (CL-03)
+## [case bank] Portable ledger: snapshot, restore, branch, reconcile
 - id: `bank-portable`
 - entry: `cascadelab bank export WD OUT.json · restore SNAP NEWWD [--trust HEAD] · branch SNAP NEWWD --branch NAME · reconcile WD BRANCH.json · validate-snapshot SNAP · checkpoint WD`
 - example: `D=$(mktemp -d) && cascadelab bank init-synthetic $D/a >/dev/null && cascadelab bank export $D/a $D/s.json >/dev/null && cascadelab bank validate-snapshot $D/s.json`  → output contains `"ok": true`
@@ -445,12 +421,11 @@ that anything was tested (freshness comes from receipts).
 - bound: real snapshot ≈ 70 KB; restore ≈ 1 s
 - lean_boundary: -
 - limits: one authoritative writable ledger per commission; a branch is not a head until reconciled; reconcile flags duplicate families and collisions but cannot certify mutual exclusion; a fully re-hashed forgery is detected only against a checkpoint recorded elsewhere (--trust)
-- origin: CL-03; CL-03 Lab engineer (Claude); `CascadeLab/cascadelab/bank/portable.py@7947b531`
-- trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful. CL03Ledger.test_real_bank_initial_state_unresolved_and_exploratory runs only where the bank companion and its REAL ledger live (the research server's bank: `cascade-admin lab-protected-receipt`); shared copies skip it, so the test is unverified for any source without such a passing receipt, and `freshness` reports this instrument current only with one (Owner rulings, CE-02 and issue #215).
+- source: `CascadeLab/cascadelab/bank/portable.py` · digest `cf1341e20fe5777a` (9 files)
+- trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful. CL03Ledger.test_real_bank_initial_state_unresolved_and_exploratory runs only where the bank companion and its REAL ledger live (the research server's bank: `cascade-admin lab-protected-receipt`); shared copies skip it, so the test is unverified for any source without such a passing receipt, and `freshness` reports this instrument current only with one.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [case bank] Independent draws by role; reader packets; record-first; history evidence (CL-03)
+## [case bank] Independent draws by role; reader packets; record-first; history evidence
 - id: `bank-roles`
 - entry: `cascadelab bank rule WD --families 5 --seed S · prereg (role, participant_id, purpose, repair_of) · reader-packet WD BATCH --questions Q --participant P --out DIR · record WD BATCH --kind reading|formalization|… --participant P --file F · history-from-collection · history-evidence · review-retirement`
 - example: `D=$(mktemp -d) && cascadelab bank init-synthetic $D/a >/dev/null && cascadelab bank rule $D/a --families 3 --seed demo`  → output contains `"slots"`
@@ -462,12 +437,11 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: the Lab cannot judge whether questions are neutral or a reading faithful; record-first is an ordering check of frozen records only
-- origin: CL-03; CL-03 Lab engineer (Claude); `CascadeLab/cascadelab/bank/workflow.py@7947b531`
-- trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful. CL03Ledger.test_real_bank_initial_state_unresolved_and_exploratory runs only where the bank companion and its REAL ledger live (the research server's bank: `cascade-admin lab-protected-receipt`); shared copies skip it, so the test is unverified for any source without such a passing receipt, and `freshness` reports this instrument current only with one (Owner rulings, CE-02 and issue #215).
+- source: `CascadeLab/cascadelab/bank/workflow.py` · digest `22174c29a720653b` (8 files)
+- trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful. CL03Ledger.test_real_bank_initial_state_unresolved_and_exploratory runs only where the bank companion and its REAL ledger live (the research server's bank: `cascade-admin lab-protected-receipt`); shared copies skip it, so the test is unverified for any source without such a passing receipt, and `freshness` reports this instrument current only with one.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [search] Source-bound directory of earlier mathematics (CL-03)
+## [search] Source-bound directory of the foundation's mathematics
 - id: `dir`
 - entry: `cascadelab dir build|check|find TERM|show NAME|module MOD|uses NAME|used-by NAME|cites TOKEN [--limit N] [--index DIR] [--allow-stale]`
 - example: `cascadelab dir show Organization.Correspondence.cback_graph_iff --source-lines 3`  → output contains `"typeHash"`
@@ -480,12 +454,11 @@ that anything was tested (freshness comes from receipts).
 - bound: build ≈ 2 min; lookups < 2 s
 - lean_boundary: references read from compiled terms (direct, not transitive; not an axiom audit)
 - limits: a string hit is a lead, an import is not inheritance, a miss is not absence; stale indexes refused; same-name declarations of different assemblies reported as CONFLICT, never merged
-- origin: CL-03; CL-03 Lab engineer (Claude); `CascadeLab/cascadelab/directory/build.py@7947b531`
+- source: `CascadeLab/cascadelab/directory/build.py` · digest `4f4344ee3f36a7ee` (14 files)
 - trust: Declarations come from the foundation's own `DeclMap` script run on verified bytes; the Lab's reference tracing is an independent implementation of the same extraction, cross-checked against `DeclMap` with no disagreements, and references are direct, not transitive (not an axiom audit).
 - cites: `LEAN/scripts/DeclMap.lean`, `LEAN/META/modules.toml`
-- research: none recorded
 
-## [search] Where a result stands relative to where it would be used (B2)
+## [search] Where a result stands relative to where it would be used
 - id: `dir-position`
 - entry: `cascadelab dir position NAME --from MODULE [--at DECL] · dir find TERM --from MODULE`
 - example: `cascadelab dir position Organization.Atoms.admissible_iff --from Inquiry.Revision`  → output contains `"importable"`
@@ -498,12 +471,11 @@ that anything was tested (freshness comes from receipts).
 - bound: one rule-script run per question (≈1 s); the baseline is cached
 - lean_boundary: none at question time: the import graph comes from the compiled build through `dir build`
 - limits: module-level imports and declaration order only; it does not check that a result's hypotheses fit the use, nor whether the move is wise; a private target is usable only inside its module; rule scripts that fail to run are reported as unchecked, never as passed
-- origin: engineering (deductive-analysis decision sheet B2, 6 Dec 2026); Claude (engineering session); `CascadeLab/cascadelab/directory/position.py@c092254`
+- source: `CascadeLab/cascadelab/directory/position.py` · digest `0b6052a8dd290cc6` (7 files)
 - trust: Mechanical: statuses come from the directory index's compiled import graph, and the rules from the foundation's OWN `scripts/check_imports.py` and `scripts/book_partition.py` run on that graph with one added edge (the Lab re-implements no rule). It describes the library as organized now; it never decides whether a result should move, and none of its statuses hides a result.
 - cites: `LEAN/scripts/check_imports.py`, `LEAN/scripts/book_partition.py`, `LEAN/META/modules.toml`
-- research: `yb6dg8jc`
 
-## [audit] Structural duplicates in three tiers (B3)
+## [audit] Structural duplicates in three tiers
 - id: `dir-duplicates`
 - entry: `cascadelab dir duplicates [--pair A B]... [--rename A=B]... [--named-only] [--budget H] [--max-group N] [--markdown]`
 - example: `cascadelab dir duplicates --named-only --pair Cascade.Alternatives.has_join Cascade.Poss.has_join`  → output contains `"verdict": "exact"`
@@ -516,12 +488,11 @@ that anything was tested (freshness comes from receipts).
 - bound: whole 1.0.1 library ≈ 1 min (6,639 candidate pairs); named pairs only ≈ 5 s
 - lean_boundary: the compiled terms of the build (`Expr` equality after renaming; `Meta.isDefEq` at default transparency)
 - limits: candidates are same-kind declarations with equal compiled-type hashes, plus named pairs: statements equal only up to unfolding or binder order are found only when named; groups over --max-group are listed, not paired; a statement match says nothing about which proof is better or whether two names mean one concept
-- origin: engineering (deductive-analysis decision sheet B3, 6 Dec 2026); Claude (engineering session); `CascadeLab/cascadelab/directory/duplicates.py@c092254`
+- source: `CascadeLab/cascadelab/directory/duplicates.py` · digest `46b5e680df8cf232` (15 files)
 - trust: Each pair is decided in Lean against the compiled build, never by hash: exact = alpha-equal after renaming every constant under each declaration's own name (its auxiliaries and namespace members), each checked recursively; verified = `isDefEq` within a heartbeat budget; heuristic = exact only under a renaming the investigator named, reported apart. Tiers are never merged, `undecided` is not `different`, and the Audit controls are reported apart. A duplicate is a lead for mathematical judgment, not a recommendation.
 - cites: none (relies on no Cascade module)
-- research: `s6wrv7zb`, `fr7aqp5t`
 
-## [challenge] Candidate comparison, Mode A: an original against a proposed replacement (B4)
+## [challenge] Candidate comparison, Mode A: an original against a proposed replacement
 - id: `dir-compare`
 - entry: `cascadelab dir compare ORIGINAL --file CANDIDATE.lean --candidate NAME [--equiv THM] [--budget H] [--downstream-limit N] [--markdown]`
 - example: `cascadelab dir compare Cascade.Alternatives.has_join --file CascadeLab/examples/compare/Candidates.lean --candidate CascadeLabCompareExample.has_join_alt`  → output contains `"class": "identical"`
@@ -534,12 +505,11 @@ that anything was tested (freshness comes from receipts).
 - bound: one Lean run per call (≈15 s on 1.0.1, the library imported once; several comparisons share it)
 - lean_boundary: compiled terms of the build and the candidate; `Meta.isDefEq` at default transparency within a budget; `collectAxioms`; Cascade's `Audit.reach`
 - limits: Mode A only: the candidate sits beside the original, so imports, circularity and downstream effects of a replacement are predicted, not verified; the comparison run imports every library module and Audit and pastes the candidate's body after them, so it can elaborate differently from the standalone check, and a top-level `open` or `set_option` in the file carries into the Lab's helpers; isDefEq is incomplete (equal recursive definitions with different auxiliaries need a proved equality); `#eval` agreement is not checked; cost lemmas are found by name, among the listed downstream users only; 'may lose' an axiom cannot be predicted; downstream axioms are checked up to --downstream-limit (the total is always given); references outside the foundation's index (Mathlib, core, the candidate file) are listed as not located
-- origin: engineering (deductive-analysis decision sheet B4, Mode A, 6 Dec 2026); Claude (engineering session); `CascadeLab/cascadelab/directory/compare.py@28510cd`
-- trust: Mechanical comparisons in Lean against the compiled build, each labelled by how it is known. ESTABLISHED: elaboration and `sorry`; the statement (theorem) or constant (definition) relationship in four classes never merged (identical, defeq, proved by a named theorem, unestablished); axioms (`collectAxioms`); direct references through generated auxiliaries. LOCATED by `dir position` (B2). PREDICTED, never verified: route independence under Cascade's own `Audit.reach` and agreement-theorem lists, and downstream axiom effects. Mode A substitutes nothing: only Mode B (a real substitution and rebuild) verifies a replacement, and a proved equivalence is evidence, not a licence to replace.
+- source: `CascadeLab/cascadelab/directory/compare.py` · digest `c93344379c9b9301` (18 files)
+- trust: Mechanical comparisons in Lean against the compiled build, each labelled by how it is known. ESTABLISHED: elaboration and `sorry`; the statement (theorem) or constant (definition) relationship in four classes never merged (identical, defeq, proved by a named theorem, unestablished); axioms (`collectAxioms`); direct references through generated auxiliaries. LOCATED by `dir position`. PREDICTED, never verified: route independence under Cascade's own `Audit.reach` and agreement-theorem lists, and downstream axiom effects. Mode A substitutes nothing: only Mode B (a real substitution and rebuild) verifies a replacement, and a proved equivalence is evidence, not a licence to replace.
 - cites: `LEAN/Audit.lean`, `LEAN/scripts/check_imports.py`, `LEAN/scripts/book_partition.py`, `LEAN/META/modules.toml`; declarations `Audit.reach`, `Audit.agreementTheorems`, `Audit.genericTheorems`, `Audit.isLibraryModule`
-- research: `fr7aqp5t`, `s6wrv7zb`
 
-## [search] What already exists: declarations equal or proved equivalent to one you name or are writing, in adopted and research Lean, and where each family stands
+## [search] What already exists: declarations equal or proved equivalent to one you name or are writing, in the foundation and the corpus, and where each family stands
 - id: `existing`
 - entry: `cascadelab existing {name DECLARATION [--callers] [--limit N] | file PATH.lean... [--all] | family ID | residuals [--class C] [--standing S] [--limit N] [--offset N] | coverage}`
 - example: `cascadelab existing name Cascade.Observation.Resolves`  → output contains `"matched": "exact"`
@@ -548,16 +518,15 @@ that anything was tested (freshness comes from receipts).
 - inputs: a declaration name (full, or its last components; a name the consolidation deleted answers with its survivor); Lean files of the workspace; a family id or the start of one; and the index committed at `CascadeMemory/consolidation/index/` of the same checkout, which every question reads
 - outputs: JSON headed by the index's tree revision, foundation build and date, with a line when units were left out of it. name: where the declaration is, its copies (equal canonical digest) and loose copies, and each family it belongs to with class, rank (family or lead), standing and its reason, survivor and members (callers by file with --callers); `"matched": "none"` with a note when the index does not hold the name. file: each declaration of the file that the index already holds. family: one family in full. residuals: the families that remain, by class and standing. coverage: what is indexed and what is left out, the provenance, and what the consolidation removed
 - versions: the index's own, not the Lab's foundation selection: each answer names the tree revision, foundation build and date the index was built from (`existing coverage` gives the full provenance)
-- independent: none (`dir duplicates` compares declarations of the adopted build in Lean at question time; this answers from a stored index that also holds research Lean and records what was decided about each family)
+- independent: none (`dir duplicates` compares declarations of the adopted build in Lean at question time; this answers from a stored index that also holds the corpus and records what was decided about each family)
 - bound: name, family, residuals and coverage read the stored index: under a second here, no Lean; file elaborates only the named files and the workspace files they import (its README gives ≈3 s for a file over the foundation, and ≈30 s once per workspace to compile the reader)
 - lean_boundary: none for name, family, residuals and coverage: they run no Lean and read digests computed earlier from compiled declarations. `file` elaborates the named files with the workspace's Lean against its foundation build, computes their digests and looks them up; it refuses (exit 3) when digests computed here could not be compared with the index (its files edited, another foundation build, or other versions of the digest tools), and never rebuilds the indexed population
-- limits: it changes nothing: migrations are separate tools that need their own authority (`CascadeMemory/consolidation/README.md`). The index is a stored snapshot: it does not hold units that did not compile, units left out when it was built (the answer says how many), Lean written after its revision, or names of Mathlib and Lean, so `"matched": "none"` or an empty family list says what the index holds and never that nothing equivalent exists. Proved equivalences, converses and special cases appear only where a compiled theorem of the indexed population states them. A lead class (loose copy, relabelled type, converse, half of an iff, reordered or swapped statement, special case) is something to read, never a finding. The exit status is the script's: 0 answered, `"matched": "none"` included; 1 refused with the reason on standard error (for example a checkout without the index); 2 a file that does not elaborate, or a usage error; 3 `file` refused because its digests could not be compared with the index; 4 a family id that matches no family or several. A Lab that has no such script beside it answers `"error": "unavailable"` and exits 2
-- origin: CE-36 (engineering); CE-36 engineer (Claude); `CascadeLab/cascadelab/existing.py@506f824e`
+- limits: it changes nothing: migrations are separate tools that need their own authority (`.claude/specialists/EXISTING_MATHEMATICS.md`). The index is a stored snapshot: it does not hold units that did not compile, units left out when it was built (the answer says how many), Lean written after its revision, or names of Mathlib and Lean, so `"matched": "none"` or an empty family list says what the index holds and never that nothing equivalent exists. Proved equivalences, converses and special cases appear only where a compiled theorem of the indexed population states them. A lead class (loose copy, relabelled type, converse, half of an iff, reordered or swapped statement, special case) is something to read, never a finding. The exit status is the script's: 0 answered, `"matched": "none"` included; 1 refused with the reason on standard error (for example a checkout without the index); 2 a file that does not elaborate, or a usage error; 3 `file` refused because its digests could not be compared with the index; 4 a family id that matches no family or several. A Lab that has no such script beside it answers `"error": "unavailable"` and exits 2
+- source: `CascadeLab/cascadelab/existing.py` · digest `720bc40b71d9c136` (4 files)
 - trust: A pass-through, not a method of the Lab's: it runs `CascadeMemory/consolidation/existing.py` of the same checkout and returns its output and exit status unchanged (tested as identity with the script), so an answer has the standing of that script and of the committed index it reads, no more. The index holds canonical digests read from the compiled declarations of one tree revision on one foundation build, the families a finder made from them, and the standing a consolidation recorded for each family; equal digest is structural identity up to the names of Cascade constants, established by structure and not by a proof search. The Lab's tests and receipts cover the pass-through only; the script's tests are `CascadeMemory/consolidation/tests/existing_test.py`. A copy, a family or a lead is something to read against the sources, never a finding.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [audit] Inheritance traces (identity, not truth) (CL-03)
+## [audit] Inheritance traces (identity, not truth)
 - id: `trace`
 - entry: `cascadelab trace validate|render FILE [--run] · trace template`
 - example: `cascadelab trace template`  → output contains `CASCADELAB-INHERITANCE-TRACE-1`
@@ -570,26 +539,24 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: checked_theorem/counterexample need an indexed Lean declaration whose compiled term references every prior declaration, or a lean_file run here without sorryAx
 - limits: mechanical validation never establishes mathematical truth; optional records, not a mandatory form
-- origin: CL-03; CL-03 Lab engineer (Claude); `CascadeLab/cascadelab/directory/traces.py@7947b531`
+- source: `CascadeLab/cascadelab/directory/traces.py` · digest `a461a6c7f8f7b09d` (5 files)
 - trust: Mechanical identity validation (typeHash, digests, references): it never establishes truth, and a checked status needs an indexed Lean declaration or a Lean run here without `sorryAx`.
 - cites: none (relies on no Cascade module)
-- research: none recorded
 
-## [audit] CL-03 worked inheritance traces (historical: pinned to original N)
+## [audit] Worked traces (pinned to foundation N)
 - id: `cl03-traces` · pinned to foundation `N`
 - entry: `cascadelab --foundation N trace validate CascadeLab/examples/traces/T-CL03-INV-*.json --run`
 - example: `cascadelab --foundation N trace validate CascadeLab/examples/traces/T-CL03-INV-CORR-GRAPH.json --run`  → output contains `"valid": true`
 - lab tool: `lab(args=["--foundation", "N", "trace", "validate", "CascadeLab/examples/traces/T-CL03-INV-CORR-GRAPH.json", "--run"])`
 - needs: lean
-- inputs: the three CL-03 worked traces and their Lean check file
+- inputs: the three worked traces and their Lean check file
 - outputs: validation as for `trace validate`
 - versions: original N (archive 023f045e…), Lean 4.35.0, Mathlib 56a00585…
 - independent: -
 - bound: -
 - lean_boundary: as `trace validate --run`
-- limits: pinned to original N's bytes: they cite N's declarations by typeHash, so on any other foundation they are inapplicable (skipped on documented grounds), never failed or passed; kept to reproduce CL-03
-- origin: CL-03; CL-03 investigator and Lab engineer (Claude); `CascadeLab/examples/traces/T-CL03-INV-SEAM.json@7947b531`
-- trust: Historical worked examples, validated against original N in CL-03; their citations bind to N's typeHashes, so on any other foundation they are not evidence about it.
+- limits: pinned to original N's bytes: they cite N's declarations by typeHash, so on any other foundation they are inapplicable (skipped on documented grounds), never failed or passed
+- source: `CascadeLab/cascadelab/directory/traces.py` · digest `275e02bca4e95fde` (9 files)
+- trust: Worked examples, validated against original N; their citations bind to N's typeHashes, so on any other foundation they are not evidence about it.
 - cites (N): `LEAN/Cascade/Relational.lean`, `LEAN/Cascade/Sufficiency.lean`, `LEAN/Cascade/Substitution.lean`, `LEAN/Organization/Correspondence.lean`, `LEAN/Organization/PerspectiveCells.lean`; declarations `Cascade.Relational.Back`, `Cascade.Relational.push_comp_eq_of_back`, `Cascade.Sufficiency.SuffOn`, `Cascade.Sufficiency.Recognizes`, `Cascade.Substitution.Indispensable`, `Organization.Correspondence.CBack`, `Organization.PerspectiveCells.joint_replaceable`
-- research: none recorded
 

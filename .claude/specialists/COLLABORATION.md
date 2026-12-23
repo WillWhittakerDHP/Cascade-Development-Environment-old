@@ -106,7 +106,7 @@ A juror whose judgment is a supported verdict on particular declarations also re
 
 After the first readings, the lead can put one reader’s objection to another. Compare the first disputed inference, its domain and the operations at stake. Parallel reports alone establish separate readings. Call it deliberation only if jurors actually had a chance to answer one another. If C changes the candidate, renewed scrutiny goes to the altered declarations and their consequences.
 
-C decides the mathematical organization, by declaration or development. A counterexample defeats the affected claim regardless of agreement elsewhere. C can say “Keep the common theorem and both clause cases. Apply that part only.” The lead [settles and applies](CORPUS.md#settled-scope) exactly that part.
+C decides the mathematical organization, by declaration or development. A counterexample defeats the affected claim regardless of agreement elsewhere. C can say “Keep the common theorem and both clause cases. Apply that part only.” The lead [settles](CORPUS.md#settled-scope) what is to stand, and under [ENACT](../agents/cascade-archivist.md#enact) the Archivist applies exactly the settled portions. A declaration changed after it was settled goes back to C with the conflict.
 
 ### A worked disagreement
 
