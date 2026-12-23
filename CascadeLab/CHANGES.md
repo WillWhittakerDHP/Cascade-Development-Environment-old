@@ -9,6 +9,7 @@
 - **`toy keep`** keeps a run's `.json`, `.py`, `.sql` and `.lean` files, and nothing said about them.
 - **`trial retire --failing FILE`** takes a run or witness of the trial that records the version's failure. `trial branch`
   copies a version; `trial grounds --accept` replaces the recorded digests.
+- **`bank note` and `bank flag`: `--reference`** is a case's id, a Library record's or a full commit, as the bank takes it.
 - **Removed:** `dir cites`, `dir passage`, `trace`, `toy reinterpret`, and the `historical` freshness state with the pins
   it served.
 
