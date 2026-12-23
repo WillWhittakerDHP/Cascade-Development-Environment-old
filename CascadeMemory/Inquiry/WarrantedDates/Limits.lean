@@ -6,7 +6,9 @@ import CascadeMemory.Inquiry.WarrantedDates.Warranted
 1. `horizons_of_not_mem`: the horizon set includes vacuous horizons `u < t₀`; when `t₀ ∉ W`
    it is `Iio t₀`, nonempty in ℝ (so "possibly empty (t₀ ∉ W)" is false for the Lean `horizons`).
 2. `blocks_iff_unions`: the block condition is exactly convexity of `W` on every union of blocks,
-   i.e. on every family an observation that cannot split blocks can leave.  With the trivial cover
+   so it suffices for convexity at every stage of an inquiry whose observations cannot split blocks.
+   It need not be necessary when a block is never reachable alone: in `block_strictly_weaker` the family
+   of both histories has convex `W` and the single block `{true}` does not.  With the trivial cover
    `{H}` the hypothesis of `ordConnected_of_blocks` *is* its conclusion.
 3. `needed_after_shrink`: the no-conscription law needs only that the withdrawn family shrinks;
    the retained family after learning is arbitrary.

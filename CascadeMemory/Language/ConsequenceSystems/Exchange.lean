@@ -23,7 +23,10 @@ open Set Function Relation
 
 variable {E E' : Type*}
 
-/-- A consequence system: a closure operator on sets of facts. -/
+/-- A consequence system: a closure operator on sets of facts.  It models a law on elementary facts of presence,
+identification or directed connection by what follows from what.  What tells these laws apart whatever their
+presentation is read from how consequence acts on single facts (`Exchange`, `AntiExchange`, `Triangle`), relative to
+translations taking each fact to one fact (`ElemEmbedding`); arbitrary translations into words (`WordRep`) keep none of it. -/
 structure IsConsequence (cl : Set E → Set E) : Prop where
   ext : ∀ S, S ⊆ cl S
   mono : ∀ {S T : Set E}, S ⊆ T → cl S ⊆ cl T
@@ -381,7 +384,9 @@ theorem isConsequence : IsConsequence (fun S => (lowerClosure S : Set E)) where
     · intro ha
       exact ⟨a, ha, le_rfl⟩
 
-/-- **3(c)** Requirement has exchange iff the requirement relation is symmetric. -/
+/-- **3(c)** Requirement has exchange iff the requirement relation is symmetric.  A requirement system is presence
+under a law on admissible combinations, and `free` is presence under none (`free_exchange`), so here a failure of
+exchange belongs to the law and not to presence.  Laws on presence that no preorder gives are not covered. -/
 theorem exchange_iff : Exchange (fun S => (lowerClosure S : Set E)) ↔ ∀ a b : E, b ≤ a → a ≤ b := by
   constructor
   · intro h a b hba

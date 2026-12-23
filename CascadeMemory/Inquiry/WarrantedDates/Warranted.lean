@@ -13,20 +13,30 @@ order-convexity from a block condition weaker than per-history convexity, the
 initial-segment structure of horizons, the gap between pointwise and uniform
 "time before failure", and a qualitative comparison of observations by the histories
 they resolve.  Nothing here supplies probabilities or costs.
+
+A question is a condition together with a family, and time acts on it through either.  It changes
+the answer by moving the date judged or by shrinking the family compatible with the record; it
+changes what the answer rests on through the family left when a report is withdrawn, which learning
+prunes independently of the retained one; and it changes what is worth observing through the
+observation cells of the current family and through the question asked.
 -/
 
 namespace Cascade.Inquiry.WarrantedDates
 
 variable {Η T : Type*}
 
-/-- Dates on which every history in `H` satisfies `C`. -/
+/-- Dates on which every history in `H` satisfies `C`.  The reading presupposes a consistent record:
+if the reports and laws leave no history, every date is warranted vacuously.  How unreliable
+instruments or contested models enter the laws that determine `H` is not modelled. -/
 def warranted (H : Set Η) (C : Η → T → Prop) : Set T := {t | ∀ h ∈ H, C h t}
 
 theorem warranted_eq_biInter (H : Set Η) (C : Η → T → Prop) :
     warranted H C = ⋂ h ∈ H, {t | C h t} := by
   ext t; simp [warranted]
 
-/-- Removing histories can only add warranted dates. -/
+/-- Removing histories can only add warranted dates.  That a date was reached (the subject persisted,
+the process ran) can itself be evidence: it removes the histories in which it would not have been,
+so it acts through this theorem and is no separate effect of time. -/
 theorem warranted_anti {H H' : Set Η} (hH : H' ⊆ H) (C : Η → T → Prop) :
     warranted H C ⊆ warranted H' C :=
   fun _ ht h hh => ht h (hH hh)
@@ -39,7 +49,9 @@ theorem warranted_persists {ι : Type*} [Preorder ι] (H : ι → Set Η) (hH : 
   warranted_anti (hH hs) C ht
 
 /-- **Diagonal, fixed family.** If the family does not change, waiting changes nothing:
-the verdict about "now" at date `t` is just membership of `t` in one fixed set. -/
+the verdict about "now" at date `t` is just membership of `t` in one fixed set.  It can still
+improve from `t` to a later date, but only by a history's own course: a law may carry the states
+the family has at `t` to the condition at the later date. -/
 theorem diagonal_fixed (H : Set Η) (C : Η → T → Prop) (t : T) :
     (t ∈ warranted H C) ↔ ∀ h ∈ H, C h t := Iff.rfl
 
@@ -84,7 +96,8 @@ theorem block_strictly_weaker :
 
 /-! ## Horizons -/
 
-/-- Horizons `u` such that the whole stretch `[t₀, u]` is warranted. -/
+/-- Horizons `u` such that the whole stretch `[t₀, u]` is warranted.  Every `u < t₀` belongs
+vacuously, so expiry is to be read on `horizons W t₀ ∩ Set.Ici t₀` with `t₀ ∈ W`. -/
 def horizons [Preorder T] (W : Set T) (t₀ : T) : Set T := {u | Set.Icc t₀ u ⊆ W}
 
 /-- Horizons form a lower set: an initial segment (possibly empty, possibly without a
