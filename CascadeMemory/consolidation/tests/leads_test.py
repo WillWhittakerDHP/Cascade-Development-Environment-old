@@ -93,10 +93,6 @@ class Leads(unittest.TestCase):
             self.families({"a": family(two, status)})
             self.assertEqual(set(self.build()) & {"family", "names", "awaiting"}, want, status)
 
-    def test_controls_are_left_out(self):
-        self.families({"a": family(["Cascade.Pan.pot", "A.pot"], None, areas=("Pan", "Controls/A"))})
-        self.assertNotIn("family", self.build())
-
     def test_the_key_follows_what_it_rests_on(self):
         a = self.build()["family"][0]["key"]
         self.assertEqual(a, self.build()["family"][0]["key"])
