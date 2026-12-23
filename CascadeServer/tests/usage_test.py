@@ -29,6 +29,13 @@ U.record("mcp", "research_get", {"id": "card-1", "section": "claim"}, who, "ok",
 U.record("rest", "file_write", {"workspace": "e2e-a-1", "path": "x.lean", "content": "SECRET TEXT"}, who, "ok", None, 0.1)
 U.record("mcp", "bank_open", {"family": "F-12", "commission": "B007", "participant_id": "banker-1"}, who, "error", "boom", 0.2)
 U.record("mcp", "lab", {"workspace": "eng-x", "args": ["selftest", "sql"]}, None, "cancelled", None, 9)
+KEY = "vPZ5wcyB0lDW"
+kept = [{k: v for k, v in U.summarize(t, a).items() if k in ("workspace", "args")} for t, a in (
+    ("workspace_create", {"workspace": "cascade-research-4:" + KEY, "base": "main"}), ("search_theorems", {"population": f"workspace:cascade-research-4:{KEY}"}),
+    ("search_theorems", {"population": "revision:" + "a" * 40}))]
+ok(KEY not in json.dumps(kept) and kept[0]["workspace"] == "cascade-research-4" and kept[1]["args"] == {"population": "workspace:cascade-research-4"}
+   and kept[2]["args"] == {"population": "revision:" + "a" * 40}, "the key of a workspace is left out of the record", kept)
+ok(U.last_calls() == {"B007": U.last_calls()["B007"]} and set(U.last_calls(commission="B007")) == {"critic-2"}, "a call that was refused is not one that was made", U.last_calls(commission="B007"))
 lines = [json.loads(l) for f in sorted((T / "state/usage").glob("*.jsonl")) for l in f.read_text().splitlines()]
 ok(len(lines) == 5, "one record per call", len(lines))
 a = lines[0]

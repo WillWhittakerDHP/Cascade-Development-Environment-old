@@ -122,6 +122,11 @@ class Resolver:
                 "why": "no declaration of this name is in the served corpus and no migration records one: it may be "
                        "Mathlib's, unpublished, uncompiled, or newer than this edition"}
 
+    def known(self, name):
+        """ValueError where no declaration has, or is recorded to have had, this name."""
+        if name not in self.present and name not in self.old:
+            raise ValueError("no declaration has or had this name")
+
     def cite(self, name):
         """`Name@statement digest`: how a store keeps a citation so that it stays readable through later changes.
         ValueError where the name is not one declaration of the served corpus."""

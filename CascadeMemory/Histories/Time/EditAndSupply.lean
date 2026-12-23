@@ -88,8 +88,6 @@ theorem supply_edit_le_iff :
   forall₂_congr fun _ _ => imp_congr_right fun h =>
     edit_supply_iff.trans (and_iff_right (supply_edit_iff.1 h).1)
 
-/-- The constitution of the receiver is whether its range is wide, and only a wide one has the high level `true`.  The
-source goes from low to high, and the edit widens the range. -/
 theorem edit_enables_supply :
     let e := edit (U := Bool) (V := Bool × Bool) (fun _ => True) (fun v => v.2 = true → v.1 = true) Prod.fst Prod.snd
       id (fun _ _ => True) fun _ => true
@@ -101,8 +99,6 @@ theorem edit_enables_supply :
   unfold Joint Completes
   decide
 
-/-- As in `edit_enables_supply`, only a wide range has the high level.  The source goes from high to low, and the edit
-narrows the range. -/
 theorem supply_enables_edit :
     let e := edit (U := Bool) (V := Bool × Bool) (fun _ => True) (fun v => v.2 = true → v.1 = true) Prod.fst Prod.snd
       id (fun _ _ => True) fun _ => false

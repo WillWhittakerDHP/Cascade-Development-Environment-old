@@ -6,9 +6,11 @@
                                      what the files alone decide (no Lean needed)
     integrity.py labels [--json]     the commission-label report alone: every offending module path and namespace,
                                      grouped by label
+    integrity.py prose --base REV    the words the change adds to the corpus: module headers, glosses, comments and
+                                     strings that no changed file had at REV, for the pull request's reviewer
 
 The corpus is the consolidation tree (`tree_root` in the consolidation settings, so the check follows the
-reorganization) and any directories named by `maintained_dirs` in `integrity.json`.  Five checks:
+reorganization) and any directories named by `maintained_dirs` in `integrity.json`.  Six checks:
 
   sorry        a corpus declaration whose transitive axioms include `sorryAx`
   axioms       a corpus declaration depending on an axiom outside propext, Classical.choice and Quot.sound; the
@@ -22,6 +24,9 @@ reorganization) and any directories named by `maintained_dirs` in `integrity.jso
                spelling (hyphens or underscores dropped, any letter case), or beginning with one and continuing with
                something other than a digit (`ci/commission-labels.json` plus COMMISSIONS and RECOVERIES).
                Files under `historical_dirs` (material brought in at a pin, never renamed) are not refused; the finding counts them apart
+  theorem_docs a theorem or lemma with a docstring: its meaning is its statement, and its reading is generated.  Read
+               from the files, and with a dump from the compiled environment, which also sees a docstring that reached
+               the theorem some other way.  Whether any other gloss is mathematics is a judgement: `prose` lists them
 
 Each check is enforced or reported, per `enforce` in `integrity.json` (`--enforce` enforces all of them).  A
 reported check never fails the run; an enforced check fails it when it finds something or could not run.  A check
@@ -29,7 +34,7 @@ that could not run (a stale dump, a labels file older than a commission the chec
 `relocate.final_name_check` absent) is never a pass (decision 72; Release rule 1).
 
 Where the facts come from.  Module paths are read from the files themselves, so the label check on module paths and
-the module half of `duplicates` always run without Lean.  Declarations, their modules and their transitive axioms
+the module half of `duplicates` always run without Lean, as does `theorem_docs`.  Declarations, their modules and their transitive axioms
 come from a dump (`finder.py dump`), which needs Lean.  Without one, sorry, axioms, declaration homes, final names
 and namespace labels are *left to the check with Lean*: said so, and neither passed nor failed.  CI makes that dump
 whenever a change could alter the corpus (memory.yml, "What the change does to the existing mathematics") and runs
@@ -46,6 +51,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -55,7 +61,7 @@ import tree  # noqa: E402
 REPO = tree.REPO
 SCHEMA = "CASCADE-CORPUS-INTEGRITY-1"
 STANDARD = frozenset({"propext", "Classical.choice", "Quot.sound"})
-CHECKS = ("sorry", "axioms", "duplicates", "final_names", "labels")
+CHECKS = ("sorry", "axioms", "duplicates", "final_names", "labels", "theorem_docs")
 SETTINGS_FILE = HERE / "integrity.json"
 DEFAULTS = {
     "maintained_dirs": [],
@@ -265,7 +271,7 @@ def read_dump(dump):
                     deps |= set((b.get("t") or {}).get("c") or [])
                 entry["decls"].append({"name": r["name"], "kind": r.get("kind"), "authored": authored, "own": kind,
                                        "parent": own.get("parent") or r.get("parent"),
-                                       "axioms": r.get("axioms"), "sorry": bool(r.get("sorry")),
+                                       "doc": bool(r.get("doc")), "axioms": r.get("axioms"), "sorry": bool(r.get("sorry")),
                                        "deps": sorted(deps - {r["name"]})})
         out[side][u["file"]] = entry
     return out
@@ -540,12 +546,77 @@ def check_labels(labels, why, files, facts, have_facts, cfg, enforced, historica
     return res
 
 
+# -- the words of a Lean file
+
+WORDS = re.compile(r"""--(?P<line>[^\n]*) | (?P<block>/-) | «[^»\n]*» | r(?P<h>\#*)"(?P<raw>.*?)"(?P=h)
+                       | "(?P<string>(?:\\.|[^"\\])*)" | (?<![\w'!?])'(?:\\[^\n']+|[^\\\n]|\\')'""", re.S | re.X)
+ATTRIBUTE = r"@\[(?:[^\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*\]"
+DOCUMENTED = re.compile(rf"(?:\0|(?=@\[[^\]\0]*\0){ATTRIBUTE})(?:\s|{ATTRIBUTE}|(?:private|protected|public|noncomputable|nonrec|"
+                        r"scoped|local|unsafe|meta)\b)*(?:theorem|lemma|add_decl_doc)\s+([^\s:({\[]+)")
+
+
+def words(text):
+    """[(kind, line, words)] of a Lean text's header, gloss, comment and string literals, and the code left without
+    them: each a run of spaces of its length, a gloss's beginning with NUL."""
+    out, code, at = [], [], 0
+    while m := WORDS.search(text, at):
+        end, kind = m.end(), None
+        if m["block"]:
+            depth = 1
+            while depth and (n := re.compile(r"/-|-/").search(text, end)):
+                depth, end = depth + (1 if n[0] == "/-" else -1), n.end()
+            end = len(text) if depth else end
+            body = text[m.start() + 2:end - (0 if depth else 2)]
+            kind = {"!": "header", "-": "gloss"}.get(body[:1], "comment")
+            body = body[1:] if kind != "comment" else body
+        elif m["line"] is not None:
+            kind, body = "comment", m["line"]
+        elif m["string"] is not None or m["raw"] is not None:
+            kind, body = "string", m["string"] if m["raw"] is None else m["raw"]
+        code.append(text[at:m.start()] + (("\0" if kind == "gloss" else " ") + " " * (end - m.start() - 1) if kind else m[0]))
+        if kind and body.strip():
+            out.append((kind, text.count("\n", 0, m.start()) + 1, " ".join(body.split())))
+        at = end
+    return out, "".join(code) + text[at:]
+
+
+def check_theorem_docs(repo, files, facts, enforced):
+    res = result("theorem_docs", enforced)
+    items = {}
+    for f in files:
+        for name in DOCUMENTED.findall(words((repo / f).read_text(encoding="utf-8"))[1]):
+            items[f, name.split(".")[-1]] = {"declaration": name, "file": f}
+    for f, e in (facts or {"corpus": {}})["corpus"].items():
+        for r in e["decls"]:
+            if r["kind"] == "theorem" and r["authored"] and r["doc"]:
+                items[f, name_parts(r["name"])[-1]] = {"declaration": r["name"], "file": f}
+    res["finding"] = {"count": len(items), "items": [items[k] for k in sorted(items)]}
+    res["coverage"] = {"files": len(files), "compiled_docstrings_examined": facts is not None}
+    return res
+
+
+def new_prose(repo, cfg, base):
+    """[(file, line, kind, words)] in the corpus files a change touches that no file it touches had at `base`."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
+    before, changed = set(), git("diff", "--name-only", "--no-renames", "-z", base, "--", "*.lean").split("\0")[:-1]
+    had = set(git("ls-tree", "-r", "-z", "--name-only", base).split("\0"))
+    for f in changed:
+        if f in had:
+            before |= {w for _, _, w in words(git("show", f"{base}:{f}"))[0]}
+    corpus = corpus_files(repo, cfg)
+    return [(f, line, kind, w) for f in changed if f in corpus
+            for kind, line, w in words((repo / f).read_text(encoding="utf-8"))[0]
+            if w not in before and (kind != "string" or " " in w)]
+
+
 ACTION = {
     "sorry": "prove or withdraw the declaration (its investigator, under the commission that owns it)",
     "axioms": "remove the dependency on the axiom, or withdraw the declaration (its investigator)",
     "duplicates": "give the declaration or module one home with the relocation mechanism (the lead)",
     "final_names": "rename the corpus side with the relocation mechanism, or change the σ plan (the lead)",
     "labels": "rename the component with the relocation mechanism (the Lexicographer, authorized by the lead)",
+    "theorem_docs": "delete the docstring (its investigator)",
 }
 
 
@@ -587,6 +658,9 @@ def run(repo=REPO, cfg=None, dump=None, enforce_all=False, final_fn=None, plan=N
                           if have else undecided("final_names"))
     out["labels"] = check_labels(labels, why_labels, files, facts, have, cfg, enforced["labels"],
                                  historical_files(repo, cfg))
+    out["theorem_docs"] = check_theorem_docs(repo, files, facts, enforced["theorem_docs"])
+    if dump and not have:
+        out["theorem_docs"]["execution"] = {"state": "incomplete", "reason": f"files checked; {why_facts}"}
     if not dump:
         for c in ("duplicates", "labels"):
             if out[c]["execution"]["state"] != "could not run":
@@ -662,8 +736,17 @@ def main(argv=None):
             p.add_argument("--accept-stale-labels", action="store_true",
                            help="list labelled components even when the labels file is stale, adding the commissions "
                                 "it lacks (a listing for the reorganization, never a check result)")
+    p = sub.add_parser("prose")
+    p.add_argument("--base", required=True)
     a = ap.parse_args(argv)
     cfg = settings()
+    if a.cmd == "prose":
+        new = new_prose(REPO, cfg, a.base)
+        print(f"### Words this change adds to the corpus ({len(new)})\n\nA gloss fixes a reference, a convention or a "
+              "misleading term. None says how the mathematics was found, tried or left.\n")
+        for f, line, kind, w in new:
+            print(f"- `{f}:{line}` {kind}: {w}")
+        return 0
     r = run(cfg=cfg, dump=a.dump, enforce_all=a.enforce,
             accept_stale_labels=getattr(a, "accept_stale_labels", False))
     if r["inputs"]["labels"].get("stale_accepted"):

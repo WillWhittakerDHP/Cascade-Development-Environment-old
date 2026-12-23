@@ -102,7 +102,6 @@ theorem ReachExact.of_comp (h : ReachExact (g ∘ f) R) : ReachExact g (push f R
 
 namespace ReachExamples
 
-/-- Steps `0 → 2` and `3 → 1` with classes `{0, 1}` and `{2, 3}`: the coarse cycle does not lift. -/
 theorem cycle_not_lifted :
     let f : Fin 4 → Fin 2 := ![0, 0, 1, 1]
     let R : Fin 4 → Fin 4 → Prop := fun a b => (a, b) ∈ [(0, 2), (3, 1)]
@@ -139,8 +138,6 @@ theorem back_fibreReach_independent :
     rcases (h true false rfl).cases_head with h | ⟨_, h, _⟩
     exacts [absurd h (by decide), h]
 
-/-- Steps `0 → 1` and `2 → 1` with classes `{0}` and `{1, 2}`: the coarse route from `{0}` that stays one step in
-`{1, 2}` does not lift. -/
 theorem reachExact_not_walksLift :
     let f : Fin 3 → Fin 2 := ![0, 1, 1]
     let R : Fin 3 → Fin 3 → Prop := fun a b => a ≠ 1 ∧ b = 1

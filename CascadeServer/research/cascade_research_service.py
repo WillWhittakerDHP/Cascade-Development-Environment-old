@@ -19,6 +19,7 @@ Requests are serialized: one writer.
 from __future__ import annotations
 
 import hashlib, json, os, re, socketserver, subprocess, sys, threading, time, traceback
+from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
@@ -257,7 +258,7 @@ def idempotent(op, b, fn, passing=()):
     try:
         result = fn()
     except Bad as e:                    # refusals happen before any commit (writes roll back on refusal)
-        rec.update(stage="refused", refused_at=now(), error=str(e)[:2000])
+        rec.update(stage="refused", refused_at=now())
         atomic(rf, json.dumps(rec, indent=1, default=str))
         raise
     rec.update(stage="complete", completed_at=now(), result={k: v for k, v in result.items() if k not in passing})
@@ -458,6 +459,9 @@ def decl_review(b):
         raise Bad("grounds: up to 10 of {kind, name}")
     if verdict != "stands" and not grounds:
         raise Bad(f"grounds: a {verdict} verdict names what it rests on")
+    checked = b.get("checked")                              # the gateway's mark that it looked grounds and scope up
+    if checked is not None and not (isinstance(checked, str) and re.fullmatch(r"[0-9a-f]{64}", checked)):
+        raise Bad("checked: a digest")
     app = b.get("application")
     if app is not None and not (isinstance(app, str) and APPLICATION_RE.match(app)):
         raise Bad("application: the id of an application in the case bank (app-…)")
@@ -491,7 +495,7 @@ def decl_review(b):
         name = f"{n:05d}-{bound['commission']}-{bound['participant_id']}"
         readings = [r["id"] for r in _store(READINGS) if r["commission"] == bound["commission"] and r.get("recorded_at")
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
-        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "commission": bound["commission"],
+        meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "checked": checked, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
                 "claim_source": _text(b, "claim_source", 300, required=False), "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
@@ -632,7 +636,7 @@ def _ccommit(cid, op, title, who):
 def _writable(c):
     if c["state"] != "open":
         raise Bad(f"commission {c['id']} is {c['state']}: nothing new starts under it; open a commission that continues "
-                  "it, or reopen it with commission_close(reopen=true)")
+                  "it")
 
 
 def _participant(c, b, k="participant_id"):
@@ -660,7 +664,8 @@ INFORMAL_OPS = {"workspace_create", "file_write", "file_edit", "workspace_sync",
 def bind(b, op):
     """Commissioned writes name an open commission and a participant issued in it. A stopped commission refuses its
     lead's calls; specialists already running finish their work. A closed commission refuses everything. The Owner's
-    own connection may write as participant `owner` under any open commission.
+    own connection may write as participant `owner` under any open commission. "Already running" ends FINISH after the
+    stop: a specialist's id is the caller's own statement, so it does not go on opening the commission's work.
     Without a commission, an op in INFORMAL_OPS is an informal write: binding role `informal`, provenance from the
     connection. Returns the binding: commission (None if informal), participant, role and the commission's state.
     Participants are issued only while a commission is open, so one named here under a stopped one was issued before."""
@@ -690,27 +695,49 @@ def bind(b, op):
         part = _participant(c, b)
         participant = next(p for p in c["participants"] if p["id"] == part)
         role = participant["role"]
-    if c["state"] == "closed":
-        raise Bad(f"commission {cid} is closed; nothing more can be written under it")
+    if c["state"] == "closed" or c["state"] == "stopped" and _since(c.get("stopped_at")) > FINISH:
+        raise Bad(f"commission {cid} is {c['state']}; nothing more can be written under it")
     if c["state"] == "stopped" and part == "lead":
         raise Bad(f"commission {cid} is stopped: its lead writes nothing more under it. Specialists already running "
                   "finish; anything new belongs to a commission that continues it")
     # `line`: this commission and every commission it continues (the bank scopes draw exclusions to it)
-    return {"commission": cid, "participant_id": part, "role": role, "state": c["state"], "line": chain(cid)}
+    issued = next((p["issued_at"] for p in c["participants"] if p["id"] == part), None)
+    return {"commission": cid, "participant_id": part, "role": role, "state": c["state"], "line": chain(cid),
+            "stopped_at": c.get("stopped_at") if c["state"] == "stopped" else None, "issued_at": issued}
 
 
 def commission_check(b):
     """The gateway's check before a bank, library or workspace write, or before a call that reads a commission's own work
-    (`read_own`): then also the revisions its brief names, which a running specialist of a stopped one still needs."""
+    (`read_own`): then also the revisions it was given to read, which a running specialist of a stopped one still needs."""
     op = b.get("op")
     if not isinstance(op, str) or not re.match(r"^[a-z_]{2,40}(?::[a-z_]{2,20})?$", op):
         raise Bad("op: the operation being checked")
     res = bind(b, op)
     if op == "read_own" and res["commission"]:
-        f = _cdir(res["commission"]) / "COMMISSION.md"
-        res["revisions"] = sorted(set(re.findall(r"(?<![0-9a-zA-Z])[0-9a-f]{7,40}(?![0-9a-zA-Z])",
-                                                 f.read_text(encoding="utf-8") if f.exists() else "")))
+        res["revisions"] = _cload(res["commission"]).get("revisions", [])
     return res
+
+
+FINISH = timedelta(days=1)                   # how long the running specialists of a stopped commission have to finish
+
+
+def _since(at):
+    return datetime.now(timezone.utc) - datetime.strptime(at, "%Y-%m-%dT%H:%M:%S%z") if at else FINISH * 2
+
+
+def _revisions(b):
+    v = b.get("revisions")
+    if v is not None and not (isinstance(v, list) and len(v) <= 20 and all(isinstance(x, str) and re.fullmatch(r"[0-9a-f]{40}", x) for x in v)):
+        raise Bad("revisions: a list of up to 20 full commits of main that the commission may read beside the corpus")
+    return v
+
+
+def _commissioner(b, cid, what):
+    """Who gives a commission its brief: the gateway says so, from the participant the call declares or from the
+    connection. The lead of an engineering commission restates its own."""
+    if not (b.get("commissioner") is True or cid.startswith("CE-") and b.get("participant_id") in (None, "lead")):
+        raise Bad(f"{what} the commissioner: participant_id \"owner\", or a commissioning connection. The lead and the "
+                  "specialists of a commission do not; what else needs asking is a new commission")
 
 
 def commission_open(b):
@@ -729,6 +756,7 @@ def commission_open(b):
         raise Bad("corpus_revision: a full commit, for a Phase C commission")
     if phase_c and not revision:
         raise Bad(f"commission {cid} is Phase C: it opens on a corpus revision (store=\"corpus:<commit>\")")
+    revisions = _revisions(b)
 
     def run():
         _paused()
@@ -744,6 +772,8 @@ def commission_open(b):
             c["kind"] = "trial"
         if revision:
             c["corpus_revision"] = revision
+        if revisions:
+            c["revisions"] = revisions
         if cid.startswith("RR-"):
             c["kind"] = "retrospective-recovery"
             c["participants"][0]["principal"] = who
@@ -755,19 +785,19 @@ def commission_open(b):
 
 
 def commission_amend(b):
-    """Replace the brief of an open commission: what it asks, as its lead or the Owner now puts it."""
+    """Replace the brief of an open commission, and the revisions it may read where they are given."""
     who = principal(b)
     cid, _ = _cid(b)
-    text = _text(b, "text", 60000)
+    text, revisions = _text(b, "text", 60000), _revisions(b)
+    _commissioner(b, cid, "a brief is amended by")
 
     def run():
         _paused()
         c = _cload(cid)
         if c["state"] != "open":
             raise Bad(f"commission {cid} is {c['state']}: only an open commission's brief is amended")
-        part = "owner" if b.get("participant_id") == "owner" and b.get("owner") is True else _participant(c, b)
-        if part not in ("lead", "owner"):
-            raise Bad(f"participant_id: the lead (or the Owner) amends the brief, not {part}")
+        if revisions is not None:
+            _csave(dict(c, revisions=revisions))
         atomic(_cdir(cid) / "COMMISSION.md", text.rstrip() + "\n")
         return {"commission": cid, "state": "open", **_ccommit(cid, "amend", c.get("title") or cid, who)}
     return idempotent("commission_amend", b, run)
@@ -805,7 +835,7 @@ def participant_issue(b):
     return idempotent("participant_issue", b, run)
 
 
-SHOWN = ("id", "title", "phase", "phase_skill", "kind", "state", "continues", "opened_at", "corpus_revision", "revision")
+SHOWN = ("id", "title", "phase", "phase_skill", "kind", "state", "continues", "opened_at", "corpus_revision", "revisions", "revision")
 
 
 def commission_status(b):
@@ -839,9 +869,10 @@ def commission_pause(b):
 
 def commission_state(b):
     """stop: the ordinary end of a commission; specialists already running finish. close: nothing more is written under
-    it, for exceptional cases. Leads and successors administer both, and reopen. A commission that the Owner's own
-    connection closed is reopened only by the Owner. open: the answer carries the brief kept here; where none is (a
-    commission stopped before the registry was renewed), `text` gives one, and without it nothing changes."""
+    it, for exceptional cases. Leads and successors administer both. open: the commissioner alone, and one that the
+    Owner's own connection closed only the Owner; the answer carries the brief kept here; where none is (a
+    commission stopped before the registry was renewed), `text` gives one, and without it nothing changes. One that is
+    already so stays as it is, with the time it has: only the Owner's close still marks a closed one as the Owner's."""
     who = principal(b)
     cid, _ = _cid(b)
     to = b.get("state")
@@ -850,6 +881,8 @@ def commission_state(b):
     text, f = _text(b, "text", 60000, required=False), _cdir(cid) / "COMMISSION.md"
     if text and to != "open":
         raise Bad("text: a brief is given only to reopen a commission")
+    if to == "open":
+        _commissioner(b, cid, "a commission is reopened by")
 
     def run():
         _paused()
@@ -860,6 +893,8 @@ def commission_state(b):
             raise Bad("only the recovery lead or owner reopens or closes the investigation")
         if c["state"] == "closed" and to != "closed" and c.get("closed_owner") and not b.get("owner"):
             raise Bad("this commission was closed by the Owner's own connection; only the Owner reopens it")
+        if c["state"] == "closed" and to == "stopped":
+            raise Bad(f"commission {cid} is closed: it leaves that only by being reopened")
         if to == "open" and not f.exists():
             if not text:
                 raise Bad(f"the brief of commission {cid} is not held: it was {c['state']} before the registry was renewed. "
@@ -869,6 +904,8 @@ def commission_state(b):
         elif text:
             raise Bad(f"text: the brief of commission {cid} is held and comes back with it; leave text out "
                       "(commission_amend changes the brief of an open one)")
+        if c["state"] == to and not (to == "closed" and b.get("owner")):
+            return {"commission": cid, "state": to}
         c.update(state=to, **{f"{to}_at": now(), f"{to}_by": who})
         if to == "closed":
             c["closed_owner"] = bool(b.get("owner"))

@@ -289,7 +289,7 @@ def stale_strings(a, dump, project_dir, plan):
 
 def families(families_json, residuals_json):
     """The finder's families that hold a declaration of the foundation, by where they stand and who else is in them.
-    Ids only: `residuals.json` has the members."""
+    Ids only: `account.py residuals` lists the members."""
     found = json.loads(pathlib.Path(families_json).read_text(encoding="utf-8"))["families"] if families_json else []
     now = {f["id"] for f in found} if families_json else None
     now_foundation = {f["id"] for f in found if any(m["file"].startswith("Cascade:") for m in f["members"])}
@@ -504,7 +504,7 @@ def main(argv=None):
             q.add_argument("--tag-source", help="a checkout of Cascade holding the release's commit")
             q.add_argument("--unified", help="facts of the compiled, enacted whole body, in place of the projection")
             q.add_argument("--families", help="`finder.py families` output of this dump")
-            q.add_argument("--residuals", default=str(HERE / "residuals.json"))
+            q.add_argument("--residuals", required=True, help="`account.py residuals` output of those families")
     a = p.parse_args(argv)
     try:
         return run(a) if a.cmd == "run" else recoveries(a)

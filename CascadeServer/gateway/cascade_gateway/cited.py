@@ -18,7 +18,7 @@ import time
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import core as C, edition as ED, library as LIB, research as R
+from . import core as C, edition as ED, library as LIB, research as R, stated as ST
 
 MOST, KEEP = 500, 60
 BODY = 400_000
@@ -48,9 +48,8 @@ def earlier():
     if d is None:
         return {}
     if _EARLIER.get("edition") != d.name:
-        table = json.loads((d / "resolver/resolver.json").read_text(encoding="utf-8"))
         out: dict = {}
-        for name, rows in table["old"].items():
+        for name, rows in ST.old().items():
             for r in rows:
                 if r[1] and r[1] != name:
                     out.setdefault(r[1], []).append(name)

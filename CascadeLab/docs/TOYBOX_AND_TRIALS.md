@@ -7,8 +7,8 @@ Two Lab tracks, told apart by purpose, not size. Either can hold a five-minute e
 | for | developing mathematical understanding | developing working machinery that implements mathematics |
 | who | A, B and C investigators, D | D, and anyone building a tool |
 | holds | small databases, functions, generators, comparators, their witnesses | versioned rival alternatives of one capability, a reference, a demand, workloads, regressions, grounds |
-| paperwork | none for scratch work; `toy keep` only when a run supports a claim | a `TRIAL.json`; every run recorded with digests |
-| lives | anywhere; retained runs in `Research/Toys/<name>/` | maintained: `CascadeLab/trials/<capability>/`; your own: `Research/Trials/<capability>/` |
+| paperwork | none | a `TRIAL.json`; every run recorded with digests |
+| lives | anywhere; kept runs in `Research/Toys/<name>/` | maintained: `CascadeLab/trials/<capability>/`; your own: `Research/Trials/<capability>/` |
 
 Run everything from the repository root (on the server: the `lab` tool, e.g. `lab(args=["toy"])`).
 
@@ -19,18 +19,16 @@ cascadelab toy                                            # the entrance: what t
 cascadelab sql run CascadeLab/examples/sql/halves_delete.json --situation CascadeLab/examples/sql/crossed.json --out crossed.json
 cascadelab toy determine CascadeLab/examples/toybox/counts_after_delete.json   # what this evidence determines
 cascadelab toy witness crossed.json --compare "counts whole~counted-requested"  # first disagreement, raw rows
-cascadelab toy keep CascadeLab/examples/sql/halves_delete.json crossed.json --name my-claim \
-    --claim "..." --interpretation "..." --by lead          # retain, only when a run supports a claim
-cascadelab toy reinterpret Research/Toys/my-claim --by critic-1 --text "another reading"
+cascadelab toy keep CascadeLab/examples/sql/halves_delete.json crossed.json --name halves   # a run's inputs and results
 ```
 
 - `toy determine` enumerates every situation over a small declared set of rows, keeps those consistent with the
   evidence, and reports for each target a **determination** (one value) or **exact alternatives** (each with a
   witness situation). With `find` it returns a **witness** acceptable to *your* check, a **certified obstruction**
   (every situation examined), or **stopped** (budget ran out: never read as an obstruction).
-- `toy keep` copies the inputs verbatim with digests, plus the raw result (which already carries access, steps,
-  versions, raw observations, errors and comparisons), under a behaviour digest. Interpretations go to
-  `INTERPRETATIONS.jsonl` and never change the behaviour; another reader adds a different one with `toy reinterpret`.
+- `toy keep` copies the inputs and programs (`.json`, `.py`, `.sql`, `.lean`) verbatim with digests, plus the raw
+  result (which already carries access, steps, versions, raw observations, errors and comparisons), under a behaviour
+  digest. What the run shows is mathematics: state it in the corpus.
 - Sealed and protected material: `toy keep` refuses reader packets, bank snapshots and the bank companion (the same
   markers `workspace_publish` refuses). Cite a draw by its request id instead.
 
@@ -38,15 +36,15 @@ cascadelab toy reinterpret Research/Toys/my-claim --by critic-1 --text "another 
 
 ```sh
 cascadelab trial list                                     # every trial, with active and retired versions
-cascadelab trial show counts-under-deletion               # manifest, lineage, status, evidence, tradeoffs, limits
+cascadelab trial show counts-under-deletion               # manifest, versions, status, evidence, limits
 cascadelab trial run counts-under-deletion [--alt fn-rows@1] [--workload crossed]
 cascadelab trial status counts-under-deletion             # current verdicts; stale ones say which digest changed
 cascadelab trial replay CascadeLab/trials/counts-under-deletion/runs/<run>.json
-cascadelab trial branch counts-under-deletion fn-rows@1 [--as NEW] [--demand D] [--note TEXT]
-cascadelab trial retire counts-under-deletion counts-only@1 --reason TEXT --by WHO
+cascadelab trial branch counts-under-deletion fn-rows@1 [--as NEW] [--demand D]
+cascadelab trial retire counts-under-deletion counts-only@1 --failing RUN-OR-WITNESS.json
 cascadelab trial witness RUN.json                         # minimal failing input + the disputed promise
 cascadelab trial regress counts-under-deletion WITNESS.json --as NAME
-cascadelab trial grounds counts-under-deletion [--check] [--accept ID --by WHO]
+cascadelab trial grounds counts-under-deletion [--check] [--accept ID]
 cascadelab trial find TERM                                # search manifests, witnesses, regressions, run names
 cascadelab trial new NAME                                 # scaffold Research/Trials/NAME/
 ```
@@ -59,14 +57,13 @@ cascadelab trial new NAME                                 # scaffold Research/Tr
   breaks it is `not_applicable` for that demand, never a pass.
 - **reference**: explicit finite semantics, independent of the alternatives. It judges; it is not an alternative.
 - **alternatives**: each version is its own file and is never edited once a run cites it. Change one with
-  `trial branch` (records `inherits`); keep rivals side by side; `trial retire` keeps files and runs replayable.
-  A version may record what `changed` when a result gets easier: evidence, demand, access, representation,
-  procedure or resources.
+  `trial branch` (records `inherits`); keep rivals side by side; `trial retire` names the failing run or
+  witness, and keeps files and runs replayable.
 - **workloads** and **regressions**: a workload may reuse a Lab fixture by reference
   (`"initial": {"situation": "../../../examples/sql/crossed.json"}`); `trial regress` brings a witness back.
 - **grounds**: evidence specific to an alternative (e.g. a Lean proof about a model of its updater). It imports the
   theory; the theory never imports it. It does not verify the executable code.
-- **tradeoffs, limits, costs, rebuild**: kept current by whoever changes the trial.
+- **limits**: what the inputs and the confinement cover.
 
 **What a verdict means.** Each run records the digests of the demand entry, the alternative file, the reference,
 the workload (and fixture), the trial's support code (reference, check and what they load), the Lab code that runs
@@ -134,9 +131,3 @@ the reference with every affected verdict going stale), then branch the alternat
   corpus per implementation or benchmark; `trial show` and `trial find` are the search.
 - A mathematical discrepancy found by a trial returns as its witness (`trial witness`): the minimal input, both
   outcomes and the disputed promise, ready to record or hand to a Critic.
-
-## Succession
-
-Everything a successor needs is in the trial directory and Git: start with `trial list`, `trial show`, then
-`trial status` and `trial replay` on a saved run. Nothing depends on an author's conversation; after a compaction
-stop, a fresh session resumes from these files.

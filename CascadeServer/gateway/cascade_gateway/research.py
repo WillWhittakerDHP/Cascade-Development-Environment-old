@@ -8,11 +8,13 @@ id when the caller did not (repeating a call with the returned id never writes t
 from __future__ import annotations
 
 import asyncio, json, os, re, uuid
+from datetime import datetime, timedelta
 
-from . import core as C, trials as TR
+from . import core as C, trials as TR, usage as U
 
 SOCK = os.environ.get("CASCADE_RESEARCH_SOCKET", "/run/cascade-research/research.sock")
 SCOPE = "memory"
+COMMISSIONING = {x.strip() for x in os.environ.get("CASCADE_COMMISSIONING_CONNECTIONS", "").split(",")} - {""}
 
 
 class Unavailable(C.GatewayError):
@@ -80,6 +82,8 @@ async def _open_on_corpus(principal, body, rev):
     have = _registry().get(cid)
     if have not in (None, name):
         raise Unrouted(f"commission {cid} is already registered in {have}")
+    if rev in await asyncio.to_thread(C.on_main) and not C.served(rev):
+        raise Unrouted(f"{rev[:12]} is an earlier tree of main than the corpus investigators are served; open {cid} on a later commit")
     body = {**body, "principal": principal.name, "owner": principal.is_owner, "corpus_revision": rev,
             "request_id": body.get("request_id") or f"commission.open-{uuid.uuid4().hex[:20]}"}
     code, res = await _request("POST", "/commission/open", body)
@@ -90,6 +94,13 @@ async def _open_on_corpus(principal, body, rev):
     res.pop("ok", None)
     return {**res, "store": name, "request_id": body["request_id"],
             "reads": f"the corpus edition made from {rev[:12]}; lab_status under this commission says when it is ready"}
+
+
+def commissioner(principal, participant) -> bool:
+    """Whether a call may amend a brief or reopen a commission: it declares itself the Owner, or it gives no participant
+    and comes over a connection the configuration names for commissioning. A declaration and not authentication: the
+    sessions of one connection cannot be told apart, so what this refuses is a lead or a specialist acting as itself."""
+    return participant == "owner" or not participant and principal.name in COMMISSIONING
 
 
 async def call(principal: C.Principal, path: str, body: dict | None = None, write=False, method="POST"):
@@ -108,6 +119,7 @@ async def call(principal: C.Principal, path: str, body: dict | None = None, writ
     if write:
         body["principal"] = principal.name
         body["owner"] = principal.is_owner          # asserted by the gateway; callers can't set it
+        body["commissioner"] = commissioner(principal, body.get("participant_id"))
         body.setdefault("request_id", f"{path.strip('/').replace('/', '.')}-{uuid.uuid4().hex[:20]}")
     code, res = await _request(method, path, body)
     if code != 200:
@@ -148,9 +160,9 @@ def canonical(v: str) -> str:
 
 async def member(principal: C.Principal, commission, participant_id) -> dict:
     """The binding of a call that reads a commission's own work: the participant was issued in it, and it is open, or
-    stopped while that specialist was at work: specialists finish, its lead does not go on. A closed one's work is read
-    by none. The refusal names neither the participants nor anything else of the commission. `revisions`: the commits
-    its brief names."""
+    stopped while that specialist was at work: it was issued, or made a call, within the day before. It has a day to
+    finish; the lead does not go on. A closed one's work is read by none. The refusal names neither the participants nor
+    anything else of the commission. `revisions`: the commits it was given to read."""
     if not participant_id:
         raise Unbound(f"participant_id: needed to read the work of {commission} (lead, or the id its lead issued you)")
     code, res = await _request("POST", "/commission/check", {"commission": commission, "participant_id": participant_id,
@@ -159,6 +171,11 @@ async def member(principal: C.Principal, commission, participant_id) -> dict:
         raise Unbound(f"refused under commission {commission!s:.40}: {res.get('error')}")
     if res.get("state") not in ("open", "stopped"):
         raise Unbound(f"commission {commission} is {res.get('state')}: its workspaces, draws and revisions are not read")
+    if stopped := res.get("stopped_at"):
+        since = (datetime.strptime(stopped, "%Y-%m-%dT%H:%M:%SZ") - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        if (res.get("issued_at") or "") < since and participant_id not in await asyncio.to_thread(
+                U.last_calls, commission=canonical(commission), since=since, until=stopped):
+            raise Unbound(f"commission {commission} is stopped, and {participant_id} was not at work when it was")
     return res
 
 

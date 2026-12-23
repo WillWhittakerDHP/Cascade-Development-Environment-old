@@ -158,8 +158,6 @@ def level (b : Bool) : Fin 3 := if b then 1 else 0
 /-- The formed pairs. -/
 def Φ (x : Bool × (Bool × Fin 3)) : Prop := True ∧ Φ₂ x.2 ∧ level x.1 = x.2.2
 
-/-- The first part is switched on while the second takes any level and keeps its bit.  The step of the second from `0`
-to `2` cannot be repeated with the other bit, and the first part never accompanies it. -/
 theorem joint_lifts_alone_not :
     StepLifts Φ (pairStep Φ (fun x y => x = false ∧ y = true) fun x y => y.1 = x.1) (Prod.map id Prod.snd) ∧
       ¬ StepLifts Φ₂ (fun x y => Φ₂ x ∧ Φ₂ y ∧ y.1 = x.1) Prod.snd := by

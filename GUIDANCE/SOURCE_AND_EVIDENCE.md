@@ -24,7 +24,7 @@ Lean proves the statement expressed by the actual definitions and hypotheses. Th
 
 Compiled evaluation, a kernel-checked theorem, bounded independent agreement and observed runtime provide different evidence. A resource refusal, parser rejection, execution failure or unperformed check should retain its actual meaning. A restored compiled cache is not fresh verification. [Verification paths](ENVIRONMENT.md#what-verification-checks) explain the checks supported here.
 
-CascadeLab supports discovery and execution; the native mathematics remains independently usable. A lookup hit, imported module, matching printed type or validated source trace does not establish mathematical reuse. The [inheritance tools](../CascadeLab/docs/INHERITANCE_REVIEWER.md) help locate candidates; actual proof dependencies, a linking theorem or a separating example establish the relationship.
+CascadeLab supports discovery and execution; the native mathematics remains independently usable. A lookup hit, imported module or matching printed type does not establish mathematical reuse. The [inheritance tools](../CascadeLab/docs/INHERITANCE_REVIEWER.md) help locate candidates; actual proof dependencies, a linking theorem or a separating example establish the relationship.
 
 ## Public and protected material
 

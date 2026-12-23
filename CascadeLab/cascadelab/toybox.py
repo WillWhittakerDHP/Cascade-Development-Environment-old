@@ -8,10 +8,8 @@ Scratch work needs no paperwork: run any Lab instrument (`sql run`, `history`, `
                             a caller-supplied check, or certifies there is none, or says it stopped.
   toy witness RESULT --compare NAME   isolate the first disagreement of a saved `sql run` comparison, with the raw
                             rows on both sides, the situation and the steps that led there.
-  toy keep / reinterpret / show       retain a run that supports a claim: the inputs (verbatim, with digests), the
-                            raw result (which carries access, steps, versions, observations, errors and comparisons)
-                            and, separately, interpretations.  Another reader adds a different interpretation of the
-                            same saved behaviour without touching it.
+  toy keep / show           a run's inputs and programs (verbatim, with digests) and its raw result, which carries
+                            access, steps, versions, observations, errors and comparisons.
 
 CASCADELAB-TOY-DETERMINE-1:
   {"schema": ..., "rows": [[v, ...], ...]  (the possible rows; a situation is any subset)
@@ -51,9 +49,7 @@ ENTRANCE = {
             "cascadelab toy determine CascadeLab/examples/toybox/find_consistent.json   (a witness, by your check)",
             "python_script / `cascadelab history`, `relational`, `observability`   (functions and generators)"],
     "isolate": "cascadelab toy witness RESULT.json --compare NAME   (first disagreement, raw rows on both sides)",
-    "retain": ["cascadelab toy keep FILE... --name N --claim TEXT [--interpretation TEXT --by WHO]  "
-               "(to Research/Toys/N/)",
-               "cascadelab toy reinterpret Research/Toys/N --by WHO --text TEXT   (another reading, same behaviour)"],
+    "retain": "cascadelab toy keep FILE... --name N   (a run's inputs, programs and results, to Research/Toys/N/)",
     "to_trials": "a toy witness can become a regression of an implementation trial: `cascadelab trial regress`; "
                  "a trial's witness (`cascadelab trial witness RUN`) is itself a toy-sized input",
     "guide": "CascadeLab/docs/TOYBOX_AND_TRIALS.md",
@@ -229,14 +225,17 @@ def _protected(data):
     return any(m in data[:2_000_000] for m in PROTECTED_MARKERS)
 
 
-def keep(files, name, claim=None, interpretation=None, by=None, cmd=None, where=None):
+KEPT_KINDS = {".json", ".py", ".sql", ".lean"}          # what a run reads, executes or writes
+
+
+def keep(files, name, where=None):
     if not name or "/" in name or name.startswith("."):
         raise ToyError(f"{name!r}: a name, not a path")
     from .trial import repo_root
     root = Path(where) if where else repo_root() / "Research" / "Toys"
     d = root / name
     if (d / "KEPT.json").exists():
-        raise ToyError(f"{d}/KEPT.json exists: keep a new name, or add a reading with `toy reinterpret`")
+        raise ToyError(f"{d}/KEPT.json exists: keep a new name")
     items = []
     files = list(files)
     for f in list(files):                   # a saved result brings the inputs it names, so they are kept verbatim too
@@ -256,44 +255,32 @@ def keep(files, name, claim=None, interpretation=None, by=None, cmd=None, where=
             if n and Path(n).is_file() and os.path.normpath(n) not in {os.path.normpath(str(x)) for x in files}:
                 files.append(os.path.normpath(n))
     for f in files:
+        if Path(f).suffix not in KEPT_KINDS:
+            raise ToyError(f"{f}: only a run's inputs, programs and results are kept ({', '.join(sorted(KEPT_KINDS))})")
         b = Path(f).read_bytes()
         if _protected(b):
             raise ToyError(f"{f} looks like protected case-bank material (a reader packet, bank snapshot or the "
                            "companion); it is not kept. Cite the draw's request id instead.")
-        try:
-            content, kind = json.loads(b), "json"
-        except ValueError:
+        if Path(f).suffix == ".json":
+            try:
+                content, kind = json.loads(b), "json"
+            except ValueError as e:
+                raise ToyError(f"{f}: not JSON ({e})")
+        else:
             content, kind = b.decode("utf-8", "replace"), "text"
         items.append({"path": str(f), "sha256": hashlib.sha256(b).hexdigest(), "kind": kind, "content": content})
-    behaviour = {"files": items, "command": cmd, "environment": {"lab": LAB_ID, "python": platform.python_version()}}
-    kept = {"schema": KEPT_SCHEMA, "name": name, "claim": claim,
+    behaviour = {"files": items, "environment": {"lab": LAB_ID, "python": platform.python_version()}}
+    kept = {"schema": KEPT_SCHEMA, "name": name,
             "kept_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "behaviour": behaviour, "behaviour_sha256": hashlib.sha256(outcomes.canon(behaviour).encode()).hexdigest(),
-            "note": "behaviour is what was run and observed, verbatim; interpretations live in INTERPRETATIONS.jsonl "
-                    "and never change it"}
+            "behaviour": behaviour, "behaviour_sha256": hashlib.sha256(outcomes.canon(behaviour).encode()).hexdigest()}
     d.mkdir(parents=True, exist_ok=True)
     (d / "KEPT.json").write_text(json.dumps(kept, indent=1) + "\n")
-    if interpretation:
-        reinterpret(d, by or "unnamed", interpretation, claim)
     return {"kept": os.path.relpath(d), "behaviour_sha256": kept["behaviour_sha256"], "files": [i["path"] for i in items]}
-
-
-def reinterpret(d, by, text, reading_of=None):
-    d = Path(d)
-    k = json.loads((d / "KEPT.json").read_text())
-    row = {"by": by, "text": text, "reading_of": reading_of, "behaviour_sha256": k["behaviour_sha256"],
-           "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-    with open(d / "INTERPRETATIONS.jsonl", "a", encoding="utf-8") as f:
-        f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    return {"added": row}
 
 
 def show(d):
     d = Path(d)
     k = json.loads((d / "KEPT.json").read_text())
     intact = hashlib.sha256(outcomes.canon(k["behaviour"]).encode()).hexdigest() == k["behaviour_sha256"]
-    ints = [json.loads(l) for l in (d / "INTERPRETATIONS.jsonl").read_text().splitlines() if l.strip()] \
-        if (d / "INTERPRETATIONS.jsonl").is_file() else []
-    return {"name": k["name"], "claim": k.get("claim"), "kept_at": k.get("kept_at"), "behaviour_intact": intact,
-            "files": [{"path": i["path"], "sha256": i["sha256"]} for i in k["behaviour"]["files"]],
-            "command": k["behaviour"].get("command"), "interpretations": ints}
+    return {"name": k["name"], "kept_at": k.get("kept_at"), "behaviour_intact": intact,
+            "files": [{"path": i["path"], "sha256": i["sha256"]} for i in k["behaviour"]["files"]]}

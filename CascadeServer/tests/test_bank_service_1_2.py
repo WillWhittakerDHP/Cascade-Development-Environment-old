@@ -122,8 +122,8 @@ class Service(unittest.TestCase):
         a = S.applications(q)["applications"][0]["declarations"][0]
         self.assertEqual((a["declaration"], a["standing"]), ("New.name@" + "d" * 32, "current"))
         self.assertEqual(S.applications({**q, "count_only": True})["applications"], 1)
-        names = S.cites()                                  # the integration check: names, nothing of the case
-        self.assertEqual(list(names), ["names"])
+        names = S.cites()                                  # names and applications' ids, nothing of the case
+        self.assertEqual((list(names), names["applications"]), (["names", "applications"], [r["application_id"]]))
         self.assertTrue(names["names"] and all("@" not in n for n in names["names"]))
 
     def refused(self, fn, body, field):

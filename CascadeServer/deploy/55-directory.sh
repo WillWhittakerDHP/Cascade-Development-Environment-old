@@ -70,7 +70,7 @@ meta = {"schema": "CASCADE-DECL-INDEX-1", "build_id": ident["build_id"], "releas
         "sha256": hashlib.sha256(open(w / "declarations.jsonl", "rb").read()).hexdigest(),
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "scope": "non-internal constants of the build's own library modules and of full Mathlib and dependencies; "
-                 "names, modules and kinds only (CascadeLab's `dir` instruments give types, references and citations)"}
+                 "names, modules and kinds only (CascadeLab's `dir` instruments give types and references)"}
 json.dump(meta, open(w / "META.json", "w"), indent=1)
 print(json.dumps({k: meta[k] for k in ("declarations", "by_package")}))
 EOF

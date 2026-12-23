@@ -222,7 +222,6 @@ end Cyclic
 
 namespace Examples
 
-/-- `2 x + 4 y = 0` determines `x + 2 y` in `ℤ` and not in `ℤ × ZMod 6`; in `ZMod 6` it determines `4 x + 2 y`. -/
 theorem product_example :
     (∀ x : Fin 2 → ∀ j, ZMod (![0] j : ℕ), ∑ i, (![2, 4] i : ℤ) • x i = 0 → ∑ i, (![1, 2] i : ℤ) • x i = 0) ∧
       (¬ ∀ x : Fin 2 → ∀ j, ZMod (![0, 6] j : ℕ),
@@ -230,7 +229,6 @@ theorem product_example :
       ∀ x : Fin 2 → ∀ j, ZMod (![6] j : ℕ), ∑ i, (![2, 4] i : ℤ) • x i = 0 → ∑ i, (![4, 2] i : ℤ) • x i = 0 := by
   decide
 
-/-- `4 x + 6 y = (2, 3)` is solvable in `ℤ × ZMod 9` and not in `ℤ × ZMod 8`. -/
 theorem solvable_example :
     (∃ x : Fin 2 → ∀ j, ZMod (![0, 9] j : ℕ), ∑ i, (![4, 6] i : ℤ) • x i = Fin.cons 2 (Fin.cons 3 finZeroElim)) ∧
       ¬ ∃ x : Fin 2 → ∀ j, ZMod (![0, 8] j : ℕ),

@@ -27,7 +27,7 @@ for d in ("code", "library", "memory", "gw/workspaces", "srv/state"):
 for f in ("bank/cascade_bank_service.py", "library/cascade_library_service.py"):
     shutil.copy(REPO / "CascadeServer" / f, root / "code")
 shutil.copy(REPO / "CascadeMemory/consolidation/resolver.py", root / "code/cascade_resolver.py")
-ROWS = {n: {"name": n, "kind": "theorem", "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("statement", "closure", "gloss"))}} for n, c in (("T.main", "a"), ("T.other", "b"))}
+ROWS = {n: {"name": n, "kind": "theorem", "sig": f"theorem {n} (g : Gauge) (h : oneSource g) (h1 : readOnce g) : calibrated g → settles g", "file": "T.lean", "line": 1, "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("statement", "closure", "gloss"))}} for n, c in (("T.main", "a"), ("T.other", "b"))}
 (root / "resolver.json").write_text(json.dumps({"schema": "CASCADE-RESOLVER-1", "source": {}, "reused": [], "old": {}, "present": {
     n: [["T", "T.lean", *(r["digests"][k] for k in ("statement", "closure", "gloss"))]] for n, r in ROWS.items()}}))
 (root / "VERSIONS.json").write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
@@ -47,7 +47,7 @@ RS.log = lambda *a, **k: None
 RS.Handler.log_message = lambda *a, **k: None
 threading.Thread(target=RS.Server(RS.SOCK, RS.Handler).serve_forever, daemon=True).start()
 sys.path.insert(0, str(REPO / "CascadeServer/gateway"))
-from cascade_gateway import app as A, candidates as CA, core as C, facts as F  # noqa: E402
+from cascade_gateway import app as A, core as C, facts as F  # noqa: E402
 
 
 class Facts:
@@ -97,8 +97,13 @@ def origin():
     src.mkdir()
     g = lambda *a: subprocess.run(["git", "-C", str(src), "-c", "user.name=F", "-c", "user.email=f@example.invalid", *a], check=True, capture_output=True)  # noqa: E731
     g("init", "-qb", "main")
-    (src / "CascadeMemory").mkdir()
+    for d in ("CascadeMemory", "ci"):
+        (src / d).mkdir()
+    (src / "CascadeMemory/Old.lean").write_text(f"-- {MARK}\ntheorem old : True := trivial\n")
+    g("add", "-A"); g("commit", "-qm", "an earlier tree, which does not say that it is served"); g("rm", "-q", "CascadeMemory/Old.lean")
+    (src / "CascadeMemory").mkdir(exist_ok=True)
     (src / "CascadeMemory/A.lean").write_text("theorem a : True := trivial\n")
+    (src / "ci/tree.json").write_text('{"served": true}\n')
     g("add", "-A"); g("commit", "-qm", "one")
     C.MIRROR.parent.mkdir(parents=True)
     subprocess.run(["git", "clone", "-q", "--bare", str(src), str(C.MIRROR)], check=True)

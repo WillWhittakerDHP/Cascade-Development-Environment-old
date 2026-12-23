@@ -233,8 +233,7 @@ deps)
   ok $? "structural pattern search over the adopted build (experimental rows labelled)"
   api search_theorems '{"query":"Cascade.Abstraction.zoom_exact","match":"related","limit":50}' | jqok 'd["ok"] and set(d["result"]["counts"]) == {"same_statement","equivalent","generalizations","specializations"} and "unused_binders" in d["result"]'
   ok $? "structural relations of a declaration"
-  # The sweep store (CASCADE-SWEEP-1): state="all" lists without marking anything presented
-  api sweep_candidates '{"state":"all","limit":3}' | jqok 'd["ok"] and "results" in d["result"] and (d["result"]["run"] is None or (d["result"]["inputs"]["build_id"] and all(c["fingerprint"] and c["members"] for c in d["result"]["results"])))'
+  api sweep_candidates '{"limit":3}' | jqok 'd["ok"] and "results" in d["result"] and (d["result"]["run"] is None or (d["result"]["inputs"]["build_id"] and all(c["fingerprint"] and c["members"] for c in d["result"]["results"])))'
   ok $? "sweep candidates listed from the latest deterministic run"
   # CE-16: pairwise unfolding (a declaration against itself: identical structure and definitionally equal; the call
   # long-polls, so it is repeated while running)

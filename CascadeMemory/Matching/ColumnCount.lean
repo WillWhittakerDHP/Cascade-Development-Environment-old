@@ -74,7 +74,6 @@ end Certificates
 
 namespace Examples
 
-/-- The relation `a ≤ c` on two values, with capacity two at `true` on the right and one elsewhere. -/
 theorem columns_not_necessary :
     (∃ 𝓡, CapCover (fun a c : Bool => a = false ∨ c = true) (fun _ => Unit)
       (fun c => {b : Bool // b = true → c = true}) 𝓡) ∧

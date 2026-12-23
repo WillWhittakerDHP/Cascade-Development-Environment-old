@@ -46,7 +46,8 @@ def status(cid): return call("/commission/status", {"commission": cid})
 def issue(cid, role="critic", **k): return call("/commission/participant", {"commission": cid, "role": role, **k})
 def state(cid, to, **k): return call("/commission/state", {"commission": cid, "state": to, **k})
 def chk(op, **k): return call("/commission/check", {"op": op, **k})
-def amend(cid, who, text, **k): return call("/commission/amend", {"commission": cid, "participant_id": who, "text": text, **k})
+def amend(cid, text, **k): return call("/commission/amend", {"commission": cid, "text": text, "commissioner": True, **k})
+def reopen(cid, **k): return state(cid, "open", commissioner=True, **k)
 
 
 # ------------------------------------------------------------------------------------------------ numbers and phases
@@ -92,14 +93,15 @@ r = chk("file_write", participant_id="critic-1"); ok(not r["ok"] and "belongs to
 
 # ----------------------------------------------------------------------------------------------------------- the brief
 crit = issue("B001")["participant_id"]
-r = amend("B001", "lead", "# Second\n\nSECOND-WORDING.", request_id="amend-0001"); b = status("B001")["brief"]
-ok(r["ok"] and r["committed"] and "SECOND-WORDING" in b and "The question." not in b, "the lead amends the brief, and the status gives the new one", (r, b))
-h = m.cgit("rev-parse", "HEAD").stdout; again = amend("B001", "lead", "# Second\n\nSECOND-WORDING.", request_id="amend-0001")
+r = amend("B001", "# Second\n\nSECOND-WORDING.", request_id="amend-0001"); b = status("B001")["brief"]
+ok(r["ok"] and r["committed"] and "SECOND-WORDING" in b and "The question." not in b, "the commissioner amends the brief, and the status gives the new one", (r, b))
+h = m.cgit("rev-parse", "HEAD").stdout; again = amend("B001", "# Second\n\nSECOND-WORDING.", request_id="amend-0001")
 ok(again["ok"] and again["commit"] == r["commit"] and m.cgit("rev-parse", "HEAD").stdout == h, "a repeated request writes nothing", again)
-ok(not amend("B001", "lead", "# Another", request_id="amend-0001")["ok"], "the same id with another text is refused")
-ok("lead" in amend("B001", crit, "# x")["error"] and "owner" in amend("B001", "owner", "# x")["error"] and not amend("B001", "lead", " ")["ok"],
-   "a specialist, an unproved owner and an empty text are refused")
-ok(amend("B001", "owner", "# Third\n\nTHIRD-WORDING.", owner=True)["ok"], "the Owner amends")
+ok(not amend("B001", "# Another", request_id="amend-0001")["ok"] and not amend("B001", " ")["ok"], "the same id with another text, and an empty text, are refused")
+r = [call("/commission/amend", {"commission": "B001", "text": "# PLANTED", **k}) for k in ({}, {"participant_id": "lead"}, {"participant_id": crit}, {"participant_id": "owner"}, {"owner": True})]
+ok(all(not x["ok"] and "commissioner" in x["error"] for x in r) and "PLANTED" not in status("B001")["brief"], "nobody else does, the lead included", r)
+ok(call("/commission/amend", {"commission": "CE-01", "participant_id": "lead", "text": "# Repairs"})["ok"] and not call("/commission/amend", {"commission": "CE-01", "participant_id": "critic-1", "text": "# x"})["ok"],
+   "the lead of an engineering commission restates its own")
 ok("SECOND-WORDING" not in "".join(p.read_text() for p in m.REQ.iterdir()), "the request journal keeps no text of a brief")
 
 # ------------------------------------------------------------------------------------------- open, stopped, closed
@@ -112,28 +114,43 @@ r = status(A)
 ok([x["id"] for x in r["participants"] if x.get("first_reading_open")] == ["critic-2"] and "CLAIM-TEXT" not in json.dumps(r), "a replacement lead sees whose reading is still open, and not the claim", r)
 ok(state(A, "stopped", reason="REASON-TEXT")["ok"] and status(A) == {"ok": True, "commission": {"id": A, "state": "stopped"}}, "stopped: its number and state, and nothing else", status(A))
 ok("REASON-TEXT" not in m.cgit("log", "-p", "--format=%B").stdout + "".join(p.read_text() for p in m.REQ.iterdir()), "and no reason is kept")
-for op in ("bank_draw", "file_write", "workspace_publish", "bank_close"):
+for op in ("bank_draw", "file_write", "workspace_publish", "bank_close", "read_own"):
     ok(not chk(op, commission=A, participant_id="lead")["ok"] and chk(op, commission=A, participant_id="critic-1")["ok"], f"stopped: {op} refuses the lead and passes a running specialist")
-r = [issue(A), amend(A, "lead", "# Late"), amend(A, "owner", "# Late", owner=True)]
+yml = m.CREPO / m.COMS / A / "commission.yaml"; kept = yml.read_text(); at = yaml.safe_load(kept)["stopped_at"]
+ok(chk("read_own", commission=A, participant_id="critic-1")["stopped_at"] == at, "with when it stopped")
+yml.write_text(kept.replace(at, "2026-01-02T03:04:05Z"))
+r = [chk(op, commission=A, participant_id="critic-1") for op in ("bank_draw", "file_write", "workspace_publish", "bank_close", "read_own")]
+ok(all(not x["ok"] and "is stopped" in x["error"] for x in r), "a day after the stop nobody's id opens its work", r)
+yml.write_text(kept)
+yml.write_text(kept.replace(at, "2026-01-02T03:04:05Z"))
+r = state(A, "stopped"); ok(r["ok"] and r["state"] == "stopped" and yaml.safe_load(yml.read_text())["stopped_at"] == "2026-01-02T03:04:05Z", "stopped again, it keeps the time it was stopped", r)
+yml.write_text(kept)
+r = [issue(A), amend(A, "# Late")]
 ok(all(not x["ok"] and "stopped" in x["error"] for x in r), "stopped: nobody is issued, and nobody amends", r)
 r = opened("B3-A15", continues=A); s = status("B3-A15")
 ok(r["ok"] and s["commission"]["continues"] == A and set(s) == {"ok", "commission", "brief", "participants"}, "what it continues is a number", s)
 ok(chk("bank_draw", commission="B3-A15", participant_id="lead")["line"] == ["B3-A15", A], "and the line of work, which the bank scopes draws to")
 ok(state(A, "closed")["ok"] and not chk("bank_close", commission=A, participant_id="critic-1")["ok"] and status(A)["commission"] == {"id": A, "state": "closed"}, "closed: nobody writes")
-r = state(A, "open", request_id="reopen-0001")
+r = state(A, "stopped"); ok(not r["ok"] and "only by being reopened" in r["error"] and status(A)["commission"]["state"] == "closed", "closed: it is not stopped", r)
+r = [state(A, "open"), state(A, "open", participant_id="lead", text="# PLANTED"), state(A, "open", owner=True)]
+ok(all(not x["ok"] and "commissioner" in x["error"] for x in r) and status(A)["commission"]["state"] == "closed", "only the commissioner reopens", r)
+r = reopen(A, request_id="reopen-0001")
 ok(r["ok"] and "The question." in r["brief"] and r["brief"] == status(A)["brief"], "opened again, the answer is its brief", r)
 ok("The question." not in "".join(p.read_text() for p in m.REQ.iterdir()), "which the request journal does not keep")
-ok(state(A, "stopped")["ok"] and "brief" not in state(A, "open", request_id="reopen-0001"), "nor does the same request give it again once it is stopped")
-r = state(A, "open", text="# Another"); ok(not r["ok"] and "leave text out" in r["error"], "a brief that is held is not replaced by reopening", r)
+ok(state(A, "stopped")["ok"] and "brief" not in reopen(A, request_id="reopen-0001"), "nor does the same request give it again once it is stopped")
+r = reopen(A, text="# Another"); ok(not r["ok"] and "leave text out" in r["error"], "a brief that is held is not replaced by reopening", r)
 (m.CREPO / m.COMS / A / "COMMISSION.md").unlink(); m.cgit("commit", "-qam", "as a stopped commission after the renewal")
-r = state(A, "open"); ok(not r["ok"] and "not held" in r["error"] and "text=" in r["error"] and status(A)["commission"]["state"] == "stopped", "with none held, reopening asks for one and changes nothing", r)
+r = reopen(A); ok(not r["ok"] and "not held" in r["error"] and "text=" in r["error"] and status(A)["commission"]["state"] == "stopped", "with none held, reopening asks for one and changes nothing", r)
 ok(not state(A, "closed", text="# x")["ok"], "and only reopening takes one")
-r = state(A, "open", text="# A question\n\nThe question."); ok(r["ok"] and "The question." in r["brief"] == status(A)["brief"], "given one, it opens", r)
-r = chk("read_own", commission="B001", participant_id=crit); ok(r["ok"] and r["revisions"] == [], "a check to read a commission's own work gives the revisions its brief names, and no more of it", r)
-amend("B001", "lead", "# From `" + "ab" * 20 + "`"); state("B001", "stopped")
-ok(chk("read_own", commission="B001", participant_id=crit)["revisions"] == ["ab" * 20] and "revisions" not in chk("file_write", commission="B001", participant_id=crit) and state("B001", "open")["ok"],
+r = reopen(A, text="# A question\n\nThe question."); ok(r["ok"] and "The question." in r["brief"] == status(A)["brief"], "given one, it opens", r)
+amend("B001", "# From `" + "cd" * 20 + "`")
+r = chk("read_own", commission="B001", participant_id=crit); ok(r["ok"] and r["revisions"] == [], "a commit written in the brief's text is no revision it may read", r)
+ok(not any(amend("B001", "# x", revisions=x)["ok"] or opened("B002", revisions=x)["ok"] for x in (["ab" * 5], "ab" * 20, ["main"], [1])), "a revision is a full commit")
+ok(amend("B001", "# Third", revisions=["ab" * 20])["ok"] and amend("B001", "# Fourth")["ok"] and status("B001")["commission"]["revisions"] == ["ab" * 20], "those given with the brief are kept until others are given, and shown")
+state("B001", "stopped")
+ok(chk("read_own", commission="B001", participant_id=crit)["revisions"] == ["ab" * 20] and "revisions" not in chk("file_write", commission="B001", participant_id=crit) and reopen("B001")["ok"],
    "also for a running specialist of a stopped one")
-ok(state(A, "closed", owner=True)["ok"] and not state(A, "open")["ok"] and state(A, "open", owner=True)["ok"], "what the Owner closed the Owner opens")
+ok(state(A, "closed", owner=True)["ok"] and state(A, "closed")["ok"] and not reopen(A)["ok"] and reopen(A, owner=True)["ok"], "what the Owner closed the Owner opens")
 
 # ------------------------------------------------------------------------------------------- recovery, maintenance
 ok(opened("RR-13")["ok"] and not chk("file_write", commission="RR-13", participant_id="lead", principal="another")["ok"], "a recovery participant belongs to one connection")

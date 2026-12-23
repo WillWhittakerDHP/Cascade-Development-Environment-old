@@ -136,7 +136,6 @@ theorem all_segmented_iff :
 
 /-! ## An example -/
 
-/-- The regions are `{0}`, `{1, 2}` and `{3}`; the walk is `0 → 1 → 2 → 3`. -/
 theorem one_place_not_enough :
     let r : Fin 4 → Fin 3 := ![0, 1, 1, 2]
     let R : Fin 4 → Fin 4 → Prop := fun a b => b.val = a.val + 1

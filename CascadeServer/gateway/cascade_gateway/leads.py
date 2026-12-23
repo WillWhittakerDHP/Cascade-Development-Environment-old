@@ -56,8 +56,8 @@ def _write(path, doc):
 
 def check_scope(scope):
     if scope is not None and (not isinstance(scope, list) or len(scope) > 50
-                              or any(not isinstance(s, str) or not 0 < len(s) <= 300 for s in scope)):
-        raise C.GatewayError("scope: up to 50 declarations, namespaces, modules, files or developments, or leave it out")
+                              or any(not isinstance(s, str) or not re.fullmatch(r"\S{1,300}", s) for s in scope)):
+        raise C.GatewayError("scope: up to 50 names of declarations, namespaces, modules, files or developments, or leave it out")
 
 
 def assign(commission, participant, purpose, scope, independent):
@@ -103,12 +103,10 @@ def _rows(role):
         raise C.GatewayError("no opening leads are served: " + (ED.stamp().get("why") or "the served edition predates them"))
     out = [(r["kind"], r["score"], r["key"], r["text"], r["names"], r["files"]) for r in doc["leads"] if r["kind"] in ORDER[role]]
     run, f = CA.latest_run(), F.load()[0]
-    ledger = CA._ledger_view()
     for c in (run or {}).get("candidates", ()):
         kind = SWEEP[role].get(c["kind"])
         names = [m["name"] for m in c["members"]]
-        if not kind or (ledger.get(c["fingerprint"]) or {}).get("state") in ("examined", "rejected") \
-                or kind == "names" and len({n.rsplit(".", 1)[-1] for n in names}) < 2:
+        if not kind or kind == "names" and len({n.rsplit(".", 1)[-1] for n in names}) < 2:
             continue
         files = sorted({r["file"] for n in names if f and (r := f.get(n))})
         out.append((kind, c["score"], c["fingerprint"], f"{c['kind'].replace('_', ' ')}: " + ", ".join(names[:4])

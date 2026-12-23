@@ -21,7 +21,7 @@ The mathematics you wrote through the Lab is already in the commission's workspa
 ## Starting
 
 1. Confirm the commission ID from the launch prompt's `Commission: B014` line. If there is none, ask Will before drawing, opening or recording anything. Without that line the compaction hooks can't recognize the session, so tell Will if it's missing.
-2. Call `commission_status`. It shows the commission and its brief (what is being developed). `workspace_list(commission=…)` shows whether the commission already has a revision or other workspaces, with their build. If it does, resume them. If the brief names a revision elsewhere, read its Lean there. If the commission isn't registered, tell Will; don't open it yourself unless the launch prompt says to. Nothing can be written (no draw, workspace or file) until it is registered.
+2. Call `commission_status`. It shows the commission and its brief (what is being developed). `workspace_list(commission=…)` shows whether the commission already has a revision or other workspaces, with their build. If it does, take them up with `workspace_create`. A commit under `revisions` is one you may read with `source_read` or start a workspace from. If the commission isn't registered, tell Will; don't open it yourself unless the launch prompt says to. Nothing can be written (no draw, workspace or file) until it is registered.
 3. Call `lab_status` for the active release and build.
 
 How you begin on the mathematics is yours. You may think independently first, search yourself, or ask the archivist (RECALL) what the corpus and foundation already hold across the work being developed. All are legitimate.
@@ -78,7 +78,7 @@ You also call the research server's tools yourself, for the quick reads that ori
 | Orientation | `landscape` (compact, or `detail="extended"`), `development`, `lab_status`, `get_active_foundation` |
 | Finding mathematics | `search_theorems` (by name, `match="words"`, `"statement"` or `"docstring"`, `match="shape"`, `match="related"`), `sweep_candidates`, `search`, `inspect_definition`, `trace_dependencies`, `compare_unfolded`, `find_related_mathlib_results`, `source_list`, `source_read`, `fetch`, and the generated views |
 | Existing mathematics | `existing`: `name=DECLARATION`, or `workspace` with `files`, says whether a definition or statement already exists under another name; read-only ([existing mathematics](../../specialists/EXISTING_MATHEMATICS.md)) |
-| Lean | `workspace_create`, `workspace_list`, `workspace_publish`, `workspace_retire`, `file_write`, `file_edit`, `file_read`, `file_list`, `lean_check`, `lean_snippet`, `evaluate_expression`, `inspect_proof_goals`, `beam` (operations listed by `beam_tools`), `lake` |
+| Lean | `workspace_create`, `workspace_list`, `workspace_publish`, `file_write`, `file_edit`, `file_read`, `file_list`, `lean_check`, `lean_snippet`, `evaluate_expression`, `inspect_proof_goals`, `beam` (operations listed by `beam_tools`), `lake` |
 | Lab instruments | `lab`, `experiment_with_histories`, `python_script` |
 | Case bank | `bank_catalogue`, `bank_find`, `bank_open`, `bank_draw`, `bank_add`, `bank_exposure`, `bank_status`, `retrieve_draw`, `inspect_sampling_provenance`, `bank_seal` |
 | CascadeLibrary | `library_search`, `library_query`, `library_read`, `library_guide` |
@@ -111,4 +111,4 @@ Developed results, settled rivals, limits and witnesses go into the corpus at th
 
 ## Ending a run
 
-Publish the revision with `workspace_publish`, with a message that says what changed, and `workspace_retire` the workspaces nobody needs. Explain what became clear to Will, even if nothing changed in the corpus. Name any relevant revision and the existing or changed declarations or outside results that support the answer.
+Publish the revision with `workspace_publish`. Explain what became clear to Will, even if nothing changed in the corpus. Name any relevant revision and the existing or changed declarations or outside results that support the answer.

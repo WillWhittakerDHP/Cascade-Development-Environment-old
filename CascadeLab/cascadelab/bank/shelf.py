@@ -159,7 +159,7 @@ def find(wd, topic, commission, participant_id, purpose, limit=10, casebook=None
                               **({"family_variants": n} if n > 1 else {}),
                               **({"casebooks": notes[f]} if notes.get(f) else {}),
                               **({"original": c["original"]} if read else {})})
-        view = {"topic": topic, "terms": want, "results": shown}
+        view = {"results": shown}                    # what was asked for stays with the asker
         if mode != "search" or casebook is not None:
             view.update(casebook=casebook, mode=mode, **extra)
         raw = json.dumps(view, ensure_ascii=False, indent=1).encode()
@@ -167,7 +167,7 @@ def find(wd, topic, commission, participant_id, purpose, limit=10, casebook=None
         (wd / "opened").mkdir(exist_ok=True)
         (wd / rel).write_bytes(raw)
         W._readonly(wd / rel)
-        e = W._append(wd, L, "find", topic=topic, terms=want, commission=commission, participant_id=participant_id,
+        e = W._append(wd, L, "find", commission=commission, participant_id=participant_id,
                       purpose=purpose, results=[{"case_id": x["case_id"], "family": x["family"]} for x in shown],
                       shown_file=str(rel), shown_sha256=W.sha_bytes(raw), exclusion=W.SCOPED,
                       **({"casebook": casebook, "casebook_definition_sha256": dsha} if casebook is not None else {}),

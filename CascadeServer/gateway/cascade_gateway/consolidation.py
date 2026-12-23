@@ -26,7 +26,7 @@ DIR = "CascadeMemory/consolidation/index"
 SCHEMA = "CASCADE-CONSOLIDATION-INDEX-1"
 SCRIPT = "CascadeMemory/consolidation/existing.py"
 ROUTINE = "CascadeMemory/consolidation/consolidate.py"
-NEXT = ('existing(name="<declaration>") for copies, members, callers and the reason for the standing; '
+NEXT = ('existing(name="<declaration>") for copies, members, callers and what relates them; '
         'existing(family="<id>") for one family; read-only')
 LIST_MAX = 30
 _CACHE: dict = {"key": None, "meta": None, "names": {}, "gone": {}}
@@ -59,8 +59,10 @@ def _load() -> dict:
                 if fname.startswith("families."):
                     for fid, f in json.loads((root / fname).read_text(encoding="utf-8")).items():
                         row = {"id": fid, "class": f.get("class"),
-                               "standing": (f.get("standing") or {}).get("status") or "not classified",
+                               "standing": (f.get("standing") or {}).get("status") or "not consolidated",
                                "survivor": (f.get("survivor") or {}).get("name"), "members": f.get("member_count")}
+                        if f.get("separated_by"):
+                            row["separated_by"] = f["separated_by"]
                         if f.get("rank") == "lead":
                             row["rank"] = "lead"
                         for m in f.get("members", []):

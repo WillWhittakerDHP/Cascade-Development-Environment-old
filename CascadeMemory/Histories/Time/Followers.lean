@@ -181,7 +181,6 @@ def Formed (z : Bool × Bool) : Prop := z.1 = true → z.2 = false
 
 instance : DecidablePred Formed := fun _ => inferInstanceAs (Decidable (_ → _))
 
-/-- The system changes from `false` to `true` and shows its value; the readout of the follower is its reference. -/
 theorem alone_lifts_joint_not : StepLifts (fun _ => True) (fun x y : Bool => x = false ∧ y = true) id ∧
     ¬ StepLifts (fun x : Bool × (Bool × Bool) => True ∧ Formed x.2 ∧ x.2.2 = x.1)
       (followStep (fun x y => x = false ∧ y = true) id Formed Prod.fst Prod.snd) (Prod.map id Prod.snd) := by

@@ -107,7 +107,7 @@ def create(principal: C.Principal, ws: str, branch: str, base: str | None = None
         raise C.GatewayError(f"invalid base {base}")
     C.check_slot(principal, ws, "release", probe)
     with C.new_checkout(ws, RELEASE_REPO_URL, branch, base, "ws-create-release", ws,
-                        fixed_base=probe) as (start, exists):
+                        fixed_base=probe) as (start, exists, *_):
         m = {"ws": ws, "kind": "release", "repository": RELEASE_REPO_URL, "branch": branch, "base": base,
              "branch_existed": exists, "release": None, "foundation": None, "build_id": None, "toolchain": None,
              "created_by": principal.name, "created_at": C.now(), "last_used_at": C.now(),

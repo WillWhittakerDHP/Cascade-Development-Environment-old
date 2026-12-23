@@ -23,6 +23,7 @@
   "axioms": true,
   "duplicates": true,
   "final_names": true,
-  "labels": true
+  "labels": true,
+  "theorem_docs": true
  }
 }

@@ -3,7 +3,7 @@
 
 Fields: id (the instrument's name for `selftest NAME`, receipts and `freshness`), tests (the test classes or
 Class.method ids that exercise it), files (its own Lab files; with the shared Lab code they import they make its
-tested digest), pin (optional: the foundation an instrument is deliberately tied to), purpose, name, entry (runnable),
+tested digest), purpose, name, entry (runnable),
 example (a shell command run verbatim from the repository root, which is the `lab` tool's working directory, with
 `cascadelab` meaning CascadeLab/bin/cascadelab), expect (substring of stdout), needs (python|lean), inputs/outputs,
 versions, independent (alternative method), bound (cost/limit), lean_boundary, limits, repository (optional, 1.19.0:
@@ -15,8 +15,7 @@ Custody fields:
             independent implementation of the same algorithm · independent algorithm on the same representation ·
             independent method on a different representation); recording it never confers it
   cites     the Cascade modules (paths under NATIVE/, as in its manifest) and fully qualified declarations it relies
-            on; modules are required because declaration fingerprints miss changes to definition bodies;
-            `foundation` marks cites bound to a pinned foundation
+            on; modules are required because declaration fingerprints miss changes to definition bodies
 
 An entry's provenance is what it is now: `render` names its main source file and the digest of the source its self-test
 covers, the one receipts and `freshness` use.
@@ -36,7 +35,7 @@ CAPABILITIES = [
      "tests": ["FoundationSelection", "CL02Environment"], "files": ["cascadelab/env.py", "cascadelab/foundation.py"],
      "purpose": "setup", "name": "One-command start (N + Lean + Mathlib via CascadeRuntime)", "entry": "cascadelab up [--bundle DIR] [--network] [--minimal]",
      "example": None, "expect": None, "needs": "python",
-     "inputs": "the selected foundation's archive (VERSIONS.json; standalone: INPUTS/ N archive); a CascadeRuntime kit (../CascadeRuntime or $CASCADE_RUNTIME_KIT); its bundles or --network",
+     "inputs": "the selected foundation's archive (VERSIONS.json; standalone: `sources/N/` beside the Lab); a CascadeRuntime kit (../CascadeRuntime or $CASCADE_RUNTIME_KIT); its bundles or --network",
      "outputs": "verified scratch N, verified toolchain, restored caches, readiness report (exit 0 = ready)",
      "versions": "CascadeRuntime kit 1.1.1 (separately versioned); the lock of the selected foundation", "independent": "-", "bound": "offline from bundles ≈2.5 min, 12 GB peak (full); ≈45 s, 5.3 GB (--minimal)",
      "lean_boundary": "cached oleans are accepted by Lake's trace check; N's proofs are not re-checked unless `cascade-runtime provision --fresh` or `verify --replay`",
@@ -114,7 +113,7 @@ CAPABILITIES = [
      "inputs": "a seed range", "outputs": "per-outcome counts, specs and enumeration digests, every disagreement with N's reply and the enumeration's field",
      "versions": N, "independent": "finite.relational enumeration", "bound": "small specs: ≤3 relations of arity ≤2, ≤3 elements per sort, ≤6 open tuples; one Lean file per run",
      "lean_boundary": "N's compiled `Cascade.askWith` evaluated by `#eval` (no kernel check: use `relational --kernel` on a spec of interest); on 1.0.1 (Lean 4.36) the compiled code also runs `T.ctorIdx`, implemented_by an unsafe `T.ctorIdx._impl`",
-     "limits": "sampled bounded specs only; shared encoding; does not compare witnesses, routes or refusal reasons beyond `invalid`; a refusal other than `invalid` is counted by kind, not compared, on a typed spec, and is a validation disagreement on an ill-typed one; the generator never reaches the implication route or an outright decline, so agreement says nothing about those paths (research note 2026-12-06), and `--plant` is guaranteed only on a seed N answers or refuses `invalid`"},
+     "limits": "sampled bounded specs only; shared encoding; does not compare witnesses, routes or refusal reasons beyond `invalid`; a refusal other than `invalid` is counted by kind, not compared, on a typed spec, and is a validation disagreement on an ill-typed one; the generator never reaches the implication route or an outright decline, so agreement says nothing about those paths, and `--plant` is guaranteed only on a seed N answers or refuses `invalid`"},
     {"id": "relational-enum",
      "trust": "Independent algorithm on the same representation as N's relational setting, written from the declarative definitions (`sat`, `Question.verdict`, `Listed.family`); agreement with N protects against algorithmic errors, not against a wrong encoding, which both reproduce.",
      "cites": {"modules": ["LEAN/Cascade/Language/Basic.lean", "LEAN/Cascade/Language/Table.lean"], "declarations": ["Cascade.Language.sat", "Cascade.Language.Question.verdict", "Cascade.Language.Listed.family", "Cascade.Language.not_sat_rel_of_none"]},
@@ -189,18 +188,18 @@ CAPABILITIES = [
      "lean_boundary": "none",
      "limits": "minimality is claimed only for word length; situation order is total rows then lexicographic; exhaustive claims only for controlled experiments (no random/date/time SQL functions recorded, custom code declared deterministic)"},
     {"id": "toy",
-     "trust": "Exhaustive enumeration of every subset of a small declared set of rows (or a stated budget, reported as stopped); determinations and alternatives hold only within that declared domain and for the evidence and targets as written, which are the investigator's claims. Keeping copies inputs and results verbatim under a digest; it interprets nothing.",
+     "trust": "Exhaustive enumeration of every subset of a small declared set of rows (or a stated budget, reported as stopped); determinations and alternatives hold only within that declared domain and for the evidence and targets as written, which are the investigator's claims. Keeping copies inputs, programs and results verbatim under a digest.",
      "cites": {"modules": [], "declarations": []},
      "tests": ["ToyBoxAndTrials"],
      "files": ["cascadelab/toybox.py", "cascadelab/outcomes.py", "examples/toybox/counts_after_delete.json", "examples/toybox/find_consistent.json", "examples/toybox/find_impossible.json", "docs/TOYBOX_AND_TRIALS.md"],
      "purpose": "construct",
-     "name": "The Toy Box: what evidence determines (determination, exact alternatives, witness by your check, certified obstruction, stopped); isolate a disagreement; keep a run and its readings",
-     "entry": "cascadelab toy · toy determine SPEC.json [--budget N] · toy witness SQLRESULT.json --compare NAME · toy keep FILE... --name N [--claim --interpretation --by] · toy reinterpret DIR --by WHO --text T · toy show DIR",
+     "name": "The Toy Box: what evidence determines (determination, exact alternatives, witness by your check, certified obstruction, stopped); isolate a disagreement; keep a run",
+     "entry": "cascadelab toy · toy determine SPEC.json [--budget N] · toy witness SQLRESULT.json --compare NAME · toy keep FILE... --name N · toy show DIR",
      "example": "cascadelab toy determine CascadeLab/examples/toybox/counts_after_delete.json",
      "expect": "\"kind\": \"alternatives\"",
      "needs": "python",
-     "inputs": "CASCADELAB-TOY-DETERMINE-1 (format in cascadelab/toybox.py): possible rows or sorts, an observed situation (inline or a Lab fixture by reference), evidence and target reads (rows, counts_by, project, after updates, all, custom), an optional find with a caller check, an optional budget; saved `sql run` results for `witness`; any files for `keep`",
-     "outputs": "consistent situations; per target a determination or exact alternatives with a witness situation each; find: witness, certified obstruction or stopped; witness: first disagreeing checkpoint with raw rows on both sides; keep: Research/Toys/N/KEPT.json (behaviour, digest) and INTERPRETATIONS.jsonl",
+     "inputs": "CASCADELAB-TOY-DETERMINE-1 (format in cascadelab/toybox.py): possible rows or sorts, an observed situation (inline or a Lab fixture by reference), evidence and target reads (rows, counts_by, project, after updates, all, custom), an optional find with a caller check, an optional budget; saved `sql run` results for `witness`; input, program and result files for `keep`",
+     "outputs": "consistent situations; per target a determination or exact alternatives with a witness situation each; find: witness, certified obstruction or stopped; witness: first disagreeing checkpoint with raw rows on both sides; keep: Research/Toys/N/KEPT.json (the files, their digests and the results)",
      "versions": "Python standard library",
      "independent": "the SQL instruments compute the same situations' observations by another route (SQLite)",
      "bound": "2^(possible rows) situations; use --budget to stop early (reported as stopped, never as an obstruction)",
@@ -213,7 +212,7 @@ CAPABILITIES = [
      "files": ["cascadelab/trial.py", "cascadelab/trial_driver.py", "cascadelab/outcomes.py", "trials/counts-under-deletion/reference.py", "trials/counts-under-deletion/alternatives/fn-rows/v1.py", "trials/counts-under-deletion/workloads/diagonal.json", "trials/counts-under-deletion/workloads/crossed.json", "trials/counts-under-deletion/workloads/rectangle.json", "docs/TOYBOX_AND_TRIALS.md"],
      "purpose": "compare",
      "name": "Implementation trials: rival versioned alternatives of one capability judged against a demand and an independent reference; replay, branch, retire, witnesses, regressions, grounds",
-     "entry": "cascadelab trial list · show CAP · status CAP · run CAP [--alt A@V] [--workload W] · replay RUN · branch CAP A@V · retire CAP A[@V] --reason · witness RUN · regress CAP WITNESS · grounds CAP [--check] · find TERM · new NAME",
+     "entry": "cascadelab trial list · show CAP · status CAP · run CAP [--alt A@V] [--workload W] · replay RUN · branch CAP A@V · retire CAP A@V --failing FILE · witness RUN · regress CAP WITNESS · grounds CAP [--check] · find TERM · new NAME",
      "example": "cascadelab trial run counts-under-deletion --alt fn-rows@1 --no-save",
      "expect": "\"verdict\": \"pass\"",
      "needs": "python",
@@ -227,17 +226,17 @@ CAPABILITIES = [
     {"id": "lean",
      "trust": "Runs a given Lean file against the foundation; trust is that of Lean's elaboration and kernel for that file, with axioms read by a separate Lab-controlled check (axioms the file prints are ignored).",
      "cites": {"modules": [], "declarations": []},
-     "tests": [], "files": ["cascadelab/lean/client.py", "tests/fixtures/client_smoke.lean"],
+     "tests": ["LeanRunner"], "files": ["cascadelab/lean/client.py", "tests/fixtures/client_smoke.lean"],
      "purpose": "execute", "name": "Lean client runner", "entry": "cascadelab lean FILE.lean",
      "example": "cascadelab lean CascadeLab/tests/fixtures/client_smoke.lean", "expect": '"exec_class": "ok"', "needs": "lean",
      "inputs": "any Lean file importing N modules by name (e.g. `import Organization.Correspondence`, `import Cascade.Sufficiency`), kept outside N", "outputs": "exec class, LAB json lines, errors; axioms per declaration from a separate Lab-controlled check", "versions": N,
      "independent": "-", "bound": "timeout", "lean_boundary": "elaboration/kernel of the given file", "limits": "-"},
     {"id": "verify-n",
-     "trust": "Byte identity only: every native file's SHA-256 against the foundation's exact manifest, and no unlisted file; it says nothing about meaning.",
+     "trust": "Byte identity only: every native file's SHA-256 against the foundation's exact manifest, and no unlisted file; a source holding the Lean alone is checked against the manifest's Lean rows and the result says so; it says nothing about meaning.",
      "cites": {"modules": [], "declarations": []},
      "tests": [], "files": ["cascadelab/env.py"],
-     "purpose": "audit", "name": "N byte verification", "entry": "cascadelab verify-n", "example": "cascadelab verify-n", "expect": f'"checked": {_F["native_files"]}',
-     "needs": "python", "inputs": "scratch source of the selected foundation", "outputs": f"{_F['native_files']} files vs its exact manifest", "versions": N, "independent": "-", "bound": "-",
+     "purpose": "audit", "name": "N byte verification", "entry": "cascadelab verify-n", "example": "cascadelab verify-n", "expect": '"ok": true',
+     "needs": "python", "inputs": "source of the selected foundation", "outputs": f"{_F['native_files']} files vs its exact manifest", "versions": N, "independent": "-", "bound": "-",
      "lean_boundary": "-", "limits": "bytes only"},
     {"id": "nchecks",
      "trust": "Runs the foundation's own README checks and requires its controls to fail, judged by exit status only; a smoke run, not the qualified closeout rerun.",
@@ -246,7 +245,7 @@ CAPABILITIES = [
      "purpose": "audit", "name": "N README checks (Lab smoke, not closeout)", "entry": "python3 -c 'from cascadelab import nchecks; nchecks.run_all()'",
      "example": None, "expect": None, "needs": "lean", "inputs": "built scratch N", "outputs": "per check exit/time; controls must fail",
      "versions": N, "independent": "-", "bound": "~10 min", "lean_boundary": "elaboration of N tests/controls",
-     "limits": "controls checked by exit status only; NOT the qualified N closeout rerun; test files and controls are read from the foundation's README (1.7.3); required in CI's release tier, where the scratch tree is built, and not on the research server: release adoption needs a passing release-tier receipt (test `NChecksRelease`); elsewhere its receipt entry is Skip, grounds \"required only in CI's release tier\"; check_docs and check_order need a built tree, so if a server run is ever attempted its four incomplete checks count as Fail", "required_in": "ci-release"},
+     "limits": "controls checked by exit status only; NOT the qualified N closeout rerun; test files and controls are read from the foundation's README (1.7.3); required in CI's release tier, where the scratch tree is built, and not on the research server: release adoption needs a passing release-tier receipt (test `NChecksRelease`); elsewhere its receipt entry is Skip, grounds \"required only in CI's release tier\"; on a source that holds the foundation's Lean alone, as in a server job, no check runs and the status is `unavailable`", "required_in": "ci-release"},
     {"id": "verify-lab",
      "trust": "Byte identity of the Lab's own sources against MANIFEST.sha256, and no bytecode; it says nothing about whether the Lab is correct.",
      "cites": {"modules": [], "declarations": []},
@@ -329,15 +328,15 @@ CAPABILITIES = [
      "cites": {"modules": ["LEAN/scripts/DeclMap.lean", "LEAN/META/modules.toml"], "declarations": []},
      "tests": ["CL03Directory", "DeclTraceCoverage"], "files": ["cascadelab/directory/build.py", "cascadelab/directory/query.py", "cascadelab/directory/DeclTrace.body.lean"],
      "purpose": "search", "name": "Source-bound directory of the foundation's mathematics",
-     "entry": "cascadelab dir build|check|find TERM|show NAME|module MOD|uses NAME|used-by NAME|cites TOKEN [--limit N] [--index DIR] [--allow-stale]",
+     "entry": "cascadelab dir build|check|find TERM|show NAME|module MOD|uses NAME|used-by NAME|same-type NAME [--limit N] [--index DIR] [--allow-stale]",
      "example": "cascadelab dir show Organization.Correspondence.cback_graph_iff --source-lines 3",
      "expect": '"typeHash"', "needs": "lean",
      "inputs": "verified N (or a later assembly with its own source identity) + its compiled build",
-     "outputs": "$CASCADELAB_WORK/directory/<assembly>-<digest>/: declarations (name, kind, module, type, location, docstring line, DIRECT type/value references), modules (role, imports, book chapters), book citations; bounded JSON lookups",
-     "versions": N + "; N's DeclMap.lean, modules.toml, docslib/gen_docs executed from verified bytes",
-     "independent": "Lab DeclTrace cross-checked against N's DeclMap (0 disagreements); N's INDEX.md recomputed by N's own rule",
+     "outputs": "$CASCADELAB_WORK/directory/<assembly>-<digest>/: declarations (name, kind, module, type, location, docstring line, DIRECT type/value references), modules (role, imports); bounded JSON lookups",
+     "versions": N + "; N's DeclMap.lean and modules.toml read from verified bytes",
+     "independent": "Lab DeclTrace cross-checked against N's DeclMap (0 disagreements)",
      "bound": "build ≈ 2 min; lookups < 2 s", "lean_boundary": "references read from compiled terms (direct, not transitive; not an axiom audit)",
-     "limits": "a string hit is a lead, an import is not inheritance, a miss is not absence; stale indexes refused; same-name declarations of different assemblies reported as CONFLICT, never merged"},
+     "limits": "a string hit is a lead, an import is not a relationship, a miss is not absence; stale indexes refused; same-name declarations of different assemblies reported as CONFLICT, never merged"},
     {"id": "dir-position",
      "trust": "Mechanical: statuses come from the directory index's compiled import graph, and the rules from the foundation's OWN `scripts/check_imports.py` and `scripts/book_partition.py` run on that graph with one added edge (the Lab re-implements no rule). It describes the library as organized now; it never decides whether a result should move, and none of its statuses hides a result.",
      "cites": {"modules": ["LEAN/scripts/check_imports.py", "LEAN/scripts/book_partition.py", "LEAN/META/modules.toml"], "declarations": []},
@@ -401,33 +400,6 @@ CAPABILITIES = [
      "bound": "name, family, residuals and coverage read the stored index: under a second here, no Lean; file elaborates only the named files and the workspace files they import (its README gives ≈3 s for a file over the foundation, and ≈30 s once per workspace to compile the reader)",
      "lean_boundary": "none for name, family, residuals and coverage: they run no Lean and read digests computed earlier from compiled declarations. `file` elaborates the named files with the workspace's Lean against its foundation build, computes their digests and looks them up; it refuses (exit 3) when digests computed here could not be compared with the index (its files edited, another foundation build, or other versions of the digest tools), and never rebuilds the indexed population",
      "limits": "it changes nothing: migrations are separate tools that need their own authority (`.claude/specialists/EXISTING_MATHEMATICS.md`). The index is a stored snapshot: it does not hold units that did not compile, units left out when it was built (the answer says how many), Lean written after its revision, or names of Mathlib and Lean, so `\"matched\": \"none\"` or an empty family list says what the index holds and never that nothing equivalent exists. Proved equivalences, converses and special cases appear only where a compiled theorem of the indexed population states them. A lead class (loose copy, relabelled type, converse, half of an iff, reordered or swapped statement, special case) is something to read, never a finding. The exit status is the script's: 0 answered, `\"matched\": \"none\"` included; 1 refused with the reason on standard error (for example a checkout without the index); 2 a file that does not elaborate, or a usage error; 3 `file` refused because its digests could not be compared with the index; 4 a family id that matches no family or several. A Lab that has no such script beside it answers `\"error\": \"unavailable\"` and exits 2"},
-    {"id": "trace",
-     "trust": "Mechanical identity validation (typeHash, digests, references): it never establishes truth, and a checked status needs an indexed Lean declaration or a Lean run here without `sorryAx`.",
-     "cites": {"modules": [], "declarations": []},
-     "tests": ["CL03Traces.test_lean_runner_ignores_printed_axiom_claims"], "files": ["cascadelab/directory/traces.py"],
-     "purpose": "audit", "name": "Inheritance traces (identity, not truth)", "entry": "cascadelab trace validate|render FILE [--run] · trace template",
-     "example": "cascadelab trace template", "expect": "CASCADELAB-INHERITANCE-TRACE-1", "needs": "python",
-     "inputs": "trace JSON (later claim + source digest, prior declarations + typeHash, relation, premises, limits, status, evidence, next discriminator)",
-     "outputs": "validation: identities checked, errors (stale citations, missing declarations, unsupported checked status), Markdown rendering",
-     "versions": "schema CASCADELAB-INHERITANCE-TRACE-1", "independent": "-", "bound": "-",
-     "lean_boundary": "checked_theorem/counterexample need an indexed Lean declaration whose compiled term references every prior declaration, or a lean_file run here without sorryAx",
-     "limits": "mechanical validation never establishes mathematical truth; optional records, not a mandatory form"},
-    {"id": "cl03-traces",
-     "trust": "Worked examples, validated against original N; their citations bind to N's typeHashes, so on any other foundation they are not evidence about it.",
-     "cites": {"foundation": "N", "modules": ["LEAN/Cascade/Relational.lean", "LEAN/Cascade/Sufficiency.lean", "LEAN/Cascade/Substitution.lean", "LEAN/Organization/Correspondence.lean", "LEAN/Organization/PerspectiveCells.lean"], "declarations": ["Cascade.Relational.Back", "Cascade.Relational.push_comp_eq_of_back", "Cascade.Sufficiency.SuffOn", "Cascade.Sufficiency.Recognizes", "Cascade.Substitution.Indispensable", "Organization.Correspondence.CBack", "Organization.PerspectiveCells.joint_replaceable"]},
-     "tests": ["CL03Traces.test_worked_examples_valid", "CL03Traces.test_adverse_promotions_refused"],
-     "files": ["cascadelab/directory/traces.py", "examples/traces/T-CL03-INV-CORR-GRAPH.json", "examples/traces/T-CL03-INV-HIST-SUFF.json",
-               "examples/traces/T-CL03-INV-SEAM.json", "examples/traces/CorrespondenceCheck.lean"],
-     "pin": "N",
-     "purpose": "audit", "name": "Worked traces (pinned to foundation N)",
-     "entry": "cascadelab --foundation N trace validate CascadeLab/examples/traces/T-CL03-INV-*.json --run",
-     "example": "cascadelab --foundation N trace validate CascadeLab/examples/traces/T-CL03-INV-CORR-GRAPH.json --run",
-     "expect": '"valid": true', "needs": "lean",
-     "inputs": "the three worked traces and their Lean check file", "outputs": "validation as for `trace validate`",
-     "versions": "original N (archive 023f045e…), Lean 4.35.0, Mathlib 56a00585…", "independent": "-", "bound": "-",
-     "lean_boundary": "as `trace validate --run`",
-     "limits": "pinned to original N's bytes: they cite N's declarations by typeHash, so on any other foundation they are "
-               "inapplicable (skipped on documented grounds), never failed or passed"},
 ]
 
 
@@ -442,7 +414,7 @@ def render():
              "4 invalid spec, not found.  The `versions` line describes the selected foundation: it is not evidence",
              "that anything was tested (freshness comes from receipts).", ""]
     for c in CAPABILITIES:
-        lines += [f"## [{c['purpose']}] {c['name']}", f"- id: `{c['id']}`" + (f" · pinned to foundation `{c['pin']}`" if c.get("pin") else ""),
+        lines += [f"## [{c['purpose']}] {c['name']}", f"- id: `{c['id']}`",
                   f"- entry: `{c['entry']}`"]
         if c.get("example"):
             lines.append(f"- example: `{c['example']}`  → output contains `{c['expect']}`" if c["expect"] else f"- example: `{c['example']}`")
@@ -459,6 +431,6 @@ def render():
         cited = ", ".join(f"`{m}`" for m in ci["modules"]) or "none (relies on no Cascade module)"
         if ci["declarations"]:
             cited += "; declarations " + ", ".join(f"`{d}`" for d in ci["declarations"])
-        lines.append(f"- cites{' (' + ci['foundation'] + ')' if ci.get('foundation') else ''}: {cited}")
+        lines.append(f"- cites: {cited}")
         lines.append("")
     return "\n".join(lines)

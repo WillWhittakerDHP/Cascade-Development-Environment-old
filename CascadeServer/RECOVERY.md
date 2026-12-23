@@ -74,7 +74,12 @@ archive when the newest one did not arrive complete.
 
 Step 76 (`76-present-stores.sh`, after 60, 66 and 70, before 77) takes free text out of the gateway's records and logs and the
 Library's sources, cards and question records, and cuts live research workspaces to their own commits. It seals the
-originals first as the backup kind `before-present`, once, read back and pushed; the monthly drill checks them. The
+originals first as the backup kind `before-present`, read back and pushed: a further archive each time it has something to take
+out, all kept on the server and the newest few off it. The monthly drill checks every one. Each time it is deployed it counts three
+things: what there is to take out of the records, the copies of the foundation an earlier Lab made in a workspace's home, and the
+live research workspaces, not of an engineering (`CE-`) commission, that stand on a commit of `main` investigators are not
+served. It ends there when there are none. After either store is
+restored from an archive, run it: `apply.sh COMMIT 76`. The
 gateway and the Library are stopped from before the seal until the end, so nothing written in between is missed. A trap
 starts them again, and a transient unit (`cascade-present-stores-guard-<pid>`) does so if the step is killed.
 
@@ -85,7 +90,7 @@ sudo -u cascade-gw env CASCADE_ROOT=/srv/cascade CASCADE_REPO_SNAPSHOT=/opt/casc
   /opt/cascade/venv/bin/python <checkout>/CascadeServer/deploy/present_stores.py workspaces      # or: gateway
 ```
 
-`<checkout>` is a tree of the release holding this step, readable by `cascade-gw`. Exit 1 means that a Git store cannot be read.
+`<checkout>` is a tree of the release holding this step, readable by `cascade-gw`. For `workspaces`, exit 1 means that a Git store cannot be read; for `gateway`, that there is something to take out.
 `Git stores that cannot be read` lists them. Step 76 leaves each whole and marks it, and the gateway serves nothing from it.
 Mend it, or retire it. To mend it, with the gateway stopped and as `cascade-gw`, fetch everything again; without `--refetch` git
 asks only for what its branches do not already claim to have, and reports success with the objects still missing:
@@ -106,8 +111,8 @@ when the gateway starts. A job that was running when the gateway stopped is wait
 
 To go back: stop
 `cascade-gateway` and `cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over
-`/srv/cascade-library` from the archive (records made since would be lost: copy single files instead), delete
-`/var/lib/cascade-backup/present-stores.done`, start both. What was cut from a workspace is in two places. Commits of `main`
+`/srv/cascade-library` from the archive sealed before the run you undo (records made since would be lost: copy single files instead), start both, and leave step 76 out of deploys while the
+earlier texts are to stay. What was cut from a workspace is in two places. Commits of `main`
 and of branches in the server's mirror come back with `git fetch --unshallow` (if that stops at a line with `unshallow <commit>`, with `shallow` moved aside and
 `--refetch`, as above). Commits that only a reflog or an older
 stash named were on neither: they are in `/srv/cascade/state/gateway/held-commits/<name>/*.bundle`, inside `before-present`
@@ -126,7 +131,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 ## Restoring on a fresh host (the server is gone)
 
 1. Ubuntu 24.04. Create the admin key login, clone this repository to `/opt/cascade/src`, and restore `/etc/cascade` from the newest `lab/` archive (`etc-cascade.tar`). That restores `server.env`, the backup recipients and the secrets, including the server's own age key. Without that archive, decrypt everything with the Owner's key and create new service keys.
-2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 70`. Steps 73 and 77 work on the data (the corpus refresh, the commission registry) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site.
+2. Run `apply.sh` with steps 20 to 70 named, not the whole list: `apply.sh COMMIT 20 30 40 45 46 47 50 52 55 60 65 66 67 70`. Steps 73, 76 and 77 work on the data (the corpus refresh, the stores without free text, the commission registry) and come after it. This rebuilds toolchains, foundations, Mathlib, Loogle, the directory, Beam and the lesson site.
 3. Stop the services and `cascade-backup.timer`, then restore the data. First put the archives of the off-server snapshot in `/var/lib/cascade-backup/repo/<kind>/` (join any `.partNNN` files with `cat`): each backup replaces that snapshot whole, and one that would drop a kind it holds is refused (`CASCADE_BACKUP_DROP_KINDS="kind …"` gives a kind up on purpose).
    - **Bank.** Decrypt `bank/`. Run `cascadelab bank validate-snapshot` and then `bank restore snapshot.json /srv/cascade-bank/wd --protected protected --archive inputs/<…>.zip --trust <HEAD.txt head>` as `cascade-bank`; this is the same pair `cascade-backup verify` runs every drill. Copy `requests`, `packets` and `inputs` back. [ledger/README.md](../ledger/README.md) says which copy is writable and how the writer's authority passes. Before any draw, compare the restored head with `HEAD.txt` and with the Owner's last check.
    - **Commissions.** Decrypt `commissions/`. Clone `records.bundle` to `/srv/cascade-commissions/repo`, check that its head is the one in `HEAD`, `touch /srv/cascade-commissions/ACTIVE`, and unpack `requests.tar` in `/srv/cascade-research/`. Restore nothing from `inherited` or `inherited-records`: put their archives in the local store, as above, so the next push keeps them.
@@ -136,7 +141,7 @@ schedule. Its results never gate anything, and no issue is opened asking for the
 
    In every case, `chown` to the service's user.
 4. Workspaces: their published branches are on GitHub. The drill's `workspaces` check shows every live workspace's unpublished branch heads and uncommitted files come back from `lab/`, by name (`workspaces` in DRILL.json). Unpublished commits are in `ws-<name>.bundle` and changed files in `ws-<name>-changes.tar` (`lab/`; retired workspaces in `retired/`, named with their retirement stamp). Recreate a workspace and fetch or unpack into it when its owner needs it.
-5. Start the services and the timer; run `apply.sh COMMIT 65 73 77`, which starts the registry with its restored commissions, refreshes the corpus and confirms the registry. Then run e2e and `ops_backup_drill`; repoint DNS.
+5. Start the services and the timer; run `apply.sh COMMIT 65 73 76 77`, which starts the registry with its restored commissions, refreshes the corpus, takes free text out of the restored gateway state and Library if their archives are older than step 76, and confirms the registry. Then run e2e and `ops_backup_drill`; repoint DNS.
 
 ## Moving to a new or resized host (planned)
 

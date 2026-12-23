@@ -590,9 +590,11 @@ def sessionstart(inp, event="SessionStart"):
                 lines.append("State: open. commission_status with your participant_id lists the participants issued. "
                              "Issue each specialist an id with participant_issue before dispatching it.")
             else:
-                lines.append(f"State: {c['state']}. If Will has asked you to lead this commission itself, reopen it with "
-                             "commission_close(reopen=true): the answer is its brief. If the lab says it holds none, reopen it "
-                             "with the brief Will gave you (text=…). New work opens a commission of its own.")
+                lines.append(f"State: {c['state']}. " + (
+                    f'If you lead it and the work goes on, reopen it: commission_close(commission="{cid}", reopen=true, '
+                    'participant_id="lead").' if ph == "E" else
+                    "Its lead does not reopen it: if Will has asked you to lead this commission itself, tell him it has to be "
+                    "reopened first, by him or by the chat that commissions the work.") + " New work opens a commission of its own.")
             more = brief(cid) if c["state"] == "open" else []
             told(inp, more)
             lines += more

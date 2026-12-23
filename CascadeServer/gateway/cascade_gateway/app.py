@@ -53,7 +53,7 @@ def tool_scope(name: str) -> str:
                           ("get_active", "inspect"), ("landscape", "inspect"), ("development", "inspect"), ("migrate", "experiment"),
                           ("existing", "inspect"), ("opening_leads", "inspect"), ("residual_questions", "inspect"),
                           ("first_reading", "memory"), ("review_declaration", "memory"),
-                          ("sweep_candidates", "inspect"), ("sweep_mark", "memory")):
+                          ("sweep_candidates", "inspect")):
         if name.startswith(prefix):
             return scope
     return "lean"
@@ -186,8 +186,13 @@ async def bound(commission, participant_id, op):
 async def op_ws_create(workspace: str, commission: str | None = None, participant_id: str | None = None, base: str = "main",
                        branch: str | None = None, release: str | None = None, build: str | None = None):
     b = await bound(commission, participant_id, "workspace_create")
-    return C.stamp_currency(workspace, C.create_ws(me(), workspace, base=base, branch=branch, release=release,
-                                                   build=build, bound=b))
+    ws = workspace.partition(":")[0]
+    held = next((m.get("commission") for m in C.list_ws() if m["ws"] == ws), None)
+    ended = False
+    if held and held != b["commission"]:
+        code, r = await R._request("POST", "/commission/status", {"commission": held})
+        ended = code == 404 or code == 200 and r["commission"]["state"] != "open"
+    return C.stamp_currency(ws, C.create_ws(me(), workspace, base=base, branch=branch, release=release, build=build, bound=b, ended=ended))
 
 
 async def op_ws_retire(workspace: str, commission: str | None = None, participant_id: str | None = None):
@@ -197,14 +202,14 @@ async def op_ws_retire(workspace: str, commission: str | None = None, participan
 
 async def op_file_write(workspace: str, path: str, content: str, commission: str | None = None, participant_id: str | None = None):
     C.require(me(), "lean")
-    await bound(commission, participant_id, "file_write")
+    C.may_write(workspace, path, (await bound(commission, participant_id, "file_write"))["role"])
     return C.stamp_currency(workspace, C.write_file(workspace, path, content))
 
 
 async def op_file_edit(workspace: str, path: str, edits: list[dict], commission: str | None = None,
                        participant_id: str | None = None):
     C.require(me(), "lean")
-    await bound(commission, participant_id, "file_edit")
+    C.may_write(workspace, path, (await bound(commission, participant_id, "file_edit"))["role"])
     if not isinstance(edits, list) or not 1 <= len(edits) <= 64:
         raise C.GatewayError("edits: 1-64 {old_text, new_text} replacements")
     text = C.read_file(workspace, path)
@@ -522,7 +527,7 @@ async def op_bank_apply(case_id: str, declarations: list, commission: str, parti
     b = await bank_bound(commission, participant_id, "bank_apply")
     r = rid(request_id, "apply")
     body = {"request_id": r, "case_id": case_id, "declarations": declarations, "commission": b["commission"],
-            "participant_id": b["participant_id"], "relation": relation}
+            "participant_id": b["participant_id"], "relation": relation, **RV.check_application(declarations, outstanding)}
     body.update({k: v for k, v in (("outstanding", outstanding), ("concludes", concludes), ("replaces", replaces),
                                    ("evidence", evidence)) if v})
     res = dict(await bank_call("/apply", body), request_id_to_retry_with=r)
@@ -558,6 +563,8 @@ async def op_bank_applications(declaration: str | None = None, case_id: str | No
                                             "commission": com, "participant_id": part, "count_only": count_only,
                                             "limit": limit})
     if not count_only and res["applications"]:
+        for a in res["applications"]:
+            RV.show_application(a)
         await conclusions(res["applications"])
     return res
 
@@ -778,19 +785,22 @@ def lab_usage(days: int = 7, since: str | None = None, until: str | None = None,
 async def workspace_create(workspace: str, commission: str | None = None, participant_id: str | None = None, base: str = "main",
                            branch: str | None = None, release: str | None = None, build: str | None = None) -> dict:
     """A research workspace for your commission: cascade-research, or cascade-research-2 and on while others are at
-    work. Your commission's own one is resumed with its working tree (see workspace_status before editing); one whose
-    work is published and idle is made fresh for you. It is the current tree of main on your commission's branch
-    (`branch`, default lab/<commission>), on the adopted release's ordinary build. `base`: main; or, where the
-    commission's brief names a revision, exp:<full commit>; "atlas" for a draft of the Atlas page. Ready immediately:
-    Lean, Mathlib and the compiled foundation are shared, nothing is downloaded or recompiled."""
+    work. Your commission's own one is resumed with its working tree (see workspace_status before editing), without
+    files of the kinds a workspace does not publish; one whose work is published, or whose commission has ended, is made
+    fresh for you once idle. It is the current tree of main on your commission's branch (`branch`, default
+    lab/<commission>), on the adopted release's ordinary build; a branch that stands on an earlier tree comes forward, its
+    Lean, instruments and data on the current one (`brought_forward`). `base`: main; exp:<full commit> for one your
+    commission was given to read (`revisions` in commission_status) or its own workspaces published; "atlas", with
+    workspace atlas-<name>, for a draft of the Atlas page. Without a commission the workspace is yours alone: pass the
+    `ws` this returns, key and all, wherever a workspace is asked for. Ready immediately: Lean, Mathlib and the compiled
+    foundation are shared, nothing is downloaded or recompiled."""
     return await op_ws_create(workspace, commission, participant_id, base, branch, release, build)
 
 
 @mcp.tool(annotations=RO)
 def workspace_list(commission: str | None = None, participant_id: str | None = None, name_prefix: str | None = None, current_build: bool | None = None,
                    limit: int = C.WS_LIST_LIMIT, offset: int = 0, full: bool = False) -> dict:
-    """Your commission's workspaces (`commission`; without it, those that belong to none), compact and a page at a
-    time: name (`ws`), kind, branch, build (`foundation`), `current_build` and last use; live ones first, most
+    """Your commission's workspaces (`commission`), compact and a page at a time: name (`ws`), kind, branch, build (`foundation`), `current_build` and last use; live ones first, most
     recently used first. `name_prefix` and `current_build` narrow the list; `next_offset` gives the next page.
     `full=true` gives every field (created_by, release, build_id, toolchain, and the `build_currency` notice). `current_build` is false for a workspace pinned to a build that
     ordinary work no longer uses. For the current Git state of a selected workspace, call workspace_status."""
@@ -808,7 +818,8 @@ def workspace_status(workspace: str, commission: str | None = None, participant_
 
 @mcp.tool()
 async def workspace_retire(workspace: str, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Stop a workspace's services and move its files aside (nothing is deleted)."""
+    """Stop a workspace's services and move its files aside (nothing is deleted). For a page draft or a probe: a research
+    workspace is handed on by itself, once its work is published or its commission ends."""
     return await op_ws_retire(workspace, commission, participant_id)
 
 
@@ -820,7 +831,8 @@ def file_read(workspace: str, path: str, commission: str | None = None, particip
 
 @mcp.tool()
 async def file_write(workspace: str, path: str, content: str, commission: str | None = None, participant_id: str | None = None) -> dict:
-    """Create or replace a text file in the workspace checkout (atomic)."""
+    """Create or replace a text file in the workspace checkout (atomic). A research workspace takes Lean, instruments and
+    data; prose files (.md, .txt, .tex, .html and the like) are refused."""
     return await op_file_write(workspace, path, content, commission, participant_id)
 
 
@@ -893,7 +905,7 @@ async def beam_tools(workspace: str, commission: str | None = None, participant_
 
 
 @mcp.tool(annotations=RO)
-async def sweep_candidates(kind: str | None = None, state: str = "new", query: str | None = None, limit: int = 20,
+async def sweep_candidates(kind: str | None = None, query: str | None = None, limit: int = 20,
                            offset: int = 0, commission: str | None = None, participant_id: str | None = None) -> dict:
     """Ranked structural leads from the latest deterministic sweep of Cascade's own statements: the adopted build and
     the current research corpus. kind: duplicate, equivalent, already_adopted (a research result already in the adopted
@@ -901,23 +913,10 @@ async def sweep_candidates(kind: str | None = None, state: str = "new", query: s
     further hypotheses), limit_on_hypothesis (a proved limit that may show a theorem needs one of its hypotheses),
     generalization, unused_assumption (an explicit hypothesis the proof never uses), shared_proof,
     repeated_construction, mathlib_shaped (statements mentioning no Cascade constant: Mathlib may have them).
-    state="new" (default) lists only candidates never presented or marked, and marks the ones it returns presented,
-    so an unchanged lead is offered once; "presented", "promising", "examined", "rejected" or "all" list the others.
-    query filters by declaration or module name. Each candidate has a fingerprint (its kind and its members'
-    statements): mark what you examined with sweep_mark. A lead is never a finding."""
+    query filters by declaration or module name; offset reads on. Each candidate has a fingerprint (its kind and its
+    members' statements). A lead is never a finding."""
     C.require(me(), "inspect")
-    return CA.list_candidates(kind, state, query, limit, offset, by=me().name)
-
-
-@mcp.tool()
-async def sweep_mark(fingerprint: str, state: str, commission: str | None = None,
-               participant_id: str | None = None) -> dict:
-    """Record what was done about a sweep candidate (sweep_candidates): state "examined" (read; nothing to do or
-    done), "rejected" (not a real relation, or not worth pursuing: never offered again while its statements are
-    unchanged), "promising" (worth a commission's attention; kept in the surfaced leads), or "new" (offer again).
-    Changes no mathematics."""
-    C.require(me(), "memory")
-    return CA.mark(fingerprint, state, by=me().name)
+    return CA.list_candidates(kind, query, limit, offset)
 
 
 @mcp.tool(annotations=RO)
@@ -999,8 +998,8 @@ async def existing(name: str | None = None, workspace: str | None = None, files:
     name. One question at a time: `name`, a declaration (or its last components): its copies, the families of equal
     and proved-equivalent declarations it belongs to, where each stands and its survivor, or the survivor of a deleted
     name; callers=true adds who uses them. `workspace` with `files`: every declaration of those files that the corpus
-    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families not
-    yet settled, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
+    already holds (only they are elaborated). `family`, an id from another answer. residuals=true: the families
+    the finder reports, filtered by `family_class` and `standing`. coverage=true: what the index covers and leaves out.
     Every answer names its revision and build. A name it does not hold may be unpublished, not compiled or newer than
     the index: that is not evidence that the mathematics is new."""
     asked = [x for x in (name, files, family, residuals, coverage) if x]
@@ -1161,7 +1160,7 @@ async def bank_open(case_id: str, reason: str, commission: str | None = None, pa
 async def bank_note(case_id: str, commission: str | None = None, participant_id: str | None = None, use: str | None = None,
                     reference: str | None = None, request_id: str | None = None) -> dict:
     """Record a use of a case that happened outside the bank . `use`: examination, application,
-    construction, teaching, publication or authoring. `reference`: where, as one identifier (a commit, path or URL).
+    construction, teaching, publication or authoring. `reference`: a full commit, a Library record or another case.
     bank_exposure shows it as `noted`; it excludes the case from no draw."""
     return await op_bank_note(case_id, commission, participant_id, use, reference, request_id)
 
@@ -1171,7 +1170,7 @@ async def bank_flag(case_id: str, problem: str, commission: str | None = None, p
                     field: str | None = None, reference: str | None = None, request_id: str | None = None) -> dict:
     """Flag a flaw in a case (it stays drawable; correct or retire it if it should not be). `problem`: wording, fact,
     source, units, duplicate, answer-in-text, vocabulary, family or labels. `field`: the case's field it is in.
-    `reference`: the source or other case that shows it, as one identifier."""
+    `reference`: what shows it: another case's id, the source's record in the Library (SRC-…) or a full commit."""
     return await op_bank_flag(case_id, problem, commission, participant_id, field, reference, request_id)
 
 
@@ -1274,7 +1273,7 @@ async def bank_apply(case_id: str, declarations: list[dict], commission: str, pa
     """Record that Lean declarations were applied to a case you have read. The mathematics never refers to cases;
     this is where the relationship is kept. `declarations`: [{"declaration": "Cascade.Some.name",
     "premises": [{"premise": "a hypothesis, as the statement writes it, or its name", "evidence": "the
-    observation that satisfies it, quoted from the case; or the name of the declaration or source that does"}]}], the
+    observation that satisfies it, quoted from the case; or the declaration, Library record, path or commit that does"}]}], the
     main one first; a premise without `evidence` is outstanding. A bare name is kept at its present statement digest.
     `relation`: `application`, or `built-from` when a construction or witness was made from the case. `outstanding`:
     other hypotheses still open. `replaces`: an earlier application id on this case that this one corrects.
@@ -1429,7 +1428,7 @@ async def first_reading(declaration: str, commission: str, participant_id: str, 
     the rest (the words come back to you and are not kept), then discloses the intended claim, the
     glosses and earlier reviews. Until then every other tool is refused to calls naming your participant. The lead can
     open one for a reader about to be dispatched (`reader`), with the `claim` the statement is meant to express and
-    where that is from (`claim_source`); the reader is shown these only after recording."""
+    where that is from (`claim_source`: a declaration, a path of the repository, a full commit or a commission's number); the reader is shown these only after recording."""
     C.require(me(), "memory")
     return await RV.first_reading(me(), declaration, commission, participant_id, reader, account, claim, claim_source, request_id)
 
@@ -1442,13 +1441,14 @@ async def review_declaration(declarations: list[dict], verdict: str, commission:
                              application: str | None = None, request_id: str | None = None) -> dict:
     """File your judgment of one or more declarations, at the digests you read: each {name, statement, closure, gloss}
     from inspect_definition (`corpus.digests`) or first_reading. verdict: stands, narrowed (give the `scope` it stands
-    at: hypotheses as Lean writes them, or declaration names) or fails. A narrowed or fails verdict names what it rests
-    on, `grounds`: [{"kind", "name"}] with kind hypothesis (as Lean writes it, or its name), declaration (the one that
+    at: hypotheses the statement has, as it writes them, or declarations; a condition it lacks is stated by a declaration) or fails. A narrowed or fails verdict names what it rests
+    on, `grounds`: [{"kind", "name"}] with kind hypothesis (as the statement writes it, or its name), declaration (the one that
     shows it, such as a counterexample), limit (a declared limit's declaration), bank_evidence (a draw's or
     application's id) or intended_claim (where the claim is from). `claim_source`: where the version of the intended
-    claim a fidelity review compared with is, as one identifier.
+    claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
-    changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read. Never
+    changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read; once the
+    edition you read is no longer kept, its hypotheses cannot be looked up and only declarations can be named. Never
     edited afterwards; shown with the declaration, as outrun once it changes.
     `application`: the id of an application in the case bank (app-…) that you have read with bank_applications under
     this commission. The review then judges that application, and what is concluded from it, not the mathematics: give
@@ -1710,7 +1710,7 @@ async def verified_evidence(request_ids) -> list:
 
 @mcp.tool()
 async def commission_open(commission: str, text: str, title: str | None = None, continues: str | None = None,
-                          request_id: str | None = None, store: str | None = None) -> dict:
+                          request_id: str | None = None, store: str | None = None, revisions: list[str] | None = None) -> dict:
     """Register a commission in the lab when its work begins. commission: its number, A001, B001 or C001 (a phase
     letter and an index; historical B3-A14 and the like still work); the letter is the phase and decides the lead's
     skill (A: phase-a-investigator, B: phase-b-synthesizer, C: phase-c-consolidator), returned as phase_skill. CT-01
@@ -1718,25 +1718,28 @@ async def commission_open(commission: str, text: str, title: str | None = None, 
     development phase. Phase C opens on one revision of the Lean corpus, store="corpus:<full commit>", and every later
     call naming it reads that revision. text: the commission as written (up to 60000 characters). continues: the number
     of the commission this one continues: the two are one line of work, so neither is independent of the other and a
-    case drawn in one is not drawn again in the other. The lead is participant `lead`."""
+    case drawn in one is not drawn again in the other. revisions: full commits of main the commission may read beside the
+    corpus; a commit written in the text is not one. The lead is participant `lead`."""
     res = await R.call(me(), "/commission/open", {"commission": commission, "text": text, "title": title,
-                                                   "continues": continues, "request_id": request_id, "store": store},
+                                                   "continues": continues, "request_id": request_id, "store": store, "revisions": revisions},
                        write=True)
     if not store and isinstance(res, dict) and (leads := CA.for_text(text, limit=8)):
         res["structural_leads"] = {"leads": leads, "next": "sweep_candidates(query=…) for the full candidates; "
                                    "leads are syntactic matches to read, never findings"}
-    if not store and isinstance(res, dict) and (o := await asyncio.to_thread(OR.delivery, R.canonical(commission), "lead")):
-        res["orientation"] = o
     return res
 
 
 @mcp.tool()
-async def commission_amend(commission: str, text: str, participant_id: str, request_id: str | None = None) -> dict:
-    """Replace the brief of an open commission, when what it asks has been restated or narrowed. text: the whole brief
-    as it now stands (up to 60000 characters); commission_status then gives this one. participant_id: `lead` (or
-    `owner` on the Owner's own connection). Refused once the commission is stopped or closed."""
+async def commission_amend(commission: str, text: str, participant_id: str | None = None, request_id: str | None = None,
+                           revisions: list[str] | None = None) -> dict:
+    """Replace the brief of an open commission, as whoever commissioned it now puts it. text: the whole brief as it now
+    stands (up to 60000 characters); commission_status then gives this one. revisions: the full commits of main it may
+    read beside the corpus; left out, those it has stay. participant_id: `owner`, or nothing over a commissioning
+    connection. The lead and the specialists do not amend what they were asked (an engineering commission's lead does).
+    `owner` is a statement and not a proof: the server cannot tell the sessions of one connection apart. Refused once the
+    commission is stopped or closed."""
     return await R.call(me(), "/commission/amend", {"commission": commission, "text": text, "participant_id": participant_id,
-                                                    "request_id": request_id}, write=True)
+                                                    "revisions": revisions, "request_id": request_id}, write=True)
 
 
 @mcp.tool(annotations=RO)
@@ -1744,8 +1747,7 @@ async def commission_status(commission: str, participant_id: str | None = None) 
     """Start here when taking up a commission: an open one's record (phase, phase_skill, revision), its brief (the
     questions asked) and, given a participant_id of it, its participants, each with when it last called the Laboratory
     and any first reading it still has open. A stopped or closed commission is its number and state. commission="list" gives the open commissions and
-    the next free number of each series. participant_id="lead" adds `orientation`: the compact landscape the first
-    time, later only the developments that changed since, or nothing."""
+    the next free number of each series. participant_id="lead" adds `orientation`: the compact landscape of the corpus."""
     if commission.strip().lower() == "list":
         return await R.call(me(), "/commission/list", {})
     res = await R.call(me(), "/commission/status", {"commission": commission})
@@ -1758,8 +1760,11 @@ async def commission_status(commission: str, participant_id: str | None = None) 
             p["last_call"] = calls.get(p["id"])
     else:
         del res["participants"]
-    if participant_id == "lead" and (o := await asyncio.to_thread(OR.delivery, com, "lead")):
-        res["orientation"] = o
+    if participant_id == "lead":
+        try:
+            res["orientation"] = await asyncio.to_thread(OR.landscape)
+        except C.GatewayError:                                       # no edition serves views: `landscape` says why
+            pass
     if participant_id in (None, "lead") and (q := await Q.beside(com)):
         res["questions"] = q
     return res
@@ -1833,12 +1838,12 @@ async def residual_questions(commission: str, participant_id: str = "lead", key:
 @mcp.tool()
 async def question_answer(commission: str, participant_id: str, key: str, response: str, disposition: str,
                           refer: str | None = None) -> dict:
-    """Settle a residual question you were sent for, once its answer is in the Lean or known to need none. key: Q-….
+    """Answer a residual question you were sent for, before you finish and whether or not it is settled. key: Q-….
     response: "deterministic remedy" (an operation settles it), "judgment-dependent" (it took a mathematical judgment),
     "premise disputed" (what it rests on is not so) or "question reframed" (another question was the right one).
-    disposition: open, settled or inapplicable. refer: another specialist (lexicographer, formalizer, critic,
-    architect, migration-assistant) when the question is not yours. Only the participant issued for the question
-    answers it."""
+    disposition: settled, inapplicable, or open when it is not settled. refer: another specialist (lexicographer,
+    formalizer, critic, architect, migration-assistant) when the question is not yours. Only the participant issued
+    for the question answers it."""
     b = await bound(commission, participant_id, "question_answer")
     return await asyncio.to_thread(Q.answer, b["commission"], b["participant_id"], key, response, disposition, refer)
 
@@ -1847,19 +1852,21 @@ async def question_answer(commission: str, participant_id: str, key: str, respon
 async def commission_stop(commission: str, request_id: str | None = None) -> dict:
     """Stop a commission: the ordinary end of one, when its lead finishes or its session ends. A lead stops its own;
     a later lead or an engineering session stops a finished one it finds left open. Specialists already running finish
-    their work; nothing new starts. Nothing further is owed."""
+    their work; nothing new starts. Nothing further is owed. One already stopped stays as it is; a closed one is not stopped."""
     return await R.call(me(), "/commission/state", {"commission": commission, "state": "stopped",
                                                      "request_id": request_id}, write=True)
 
 
 @mcp.tool()
-async def commission_close(commission: str, reopen: bool = False, text: str | None = None, request_id: str | None = None) -> dict:
+async def commission_close(commission: str, reopen: bool = False, text: str | None = None, request_id: str | None = None,
+                           participant_id: str | None = None) -> dict:
     """Close a commission: afterwards nothing more can be written under it. Exceptional; the ordinary end is
-    commission_stop. reopen=true reopens a closed (or stopped) one and answers with its `brief`; a commission the Owner's
-    own connection closed is reopened only by the Owner. text: a brief, needed only to reopen one whose brief the server
-    does not hold (the refusal says so)."""
+    commission_stop. reopen=true reopens a closed (or stopped) one and answers with its `brief`; it takes participant_id
+    `owner`, or a commissioning connection, as commission_amend does, and one the Owner's own connection closed is
+    reopened only over that. text: a brief, needed only to reopen one whose brief the server does not hold (the refusal
+    says so)."""
     return await R.call(me(), "/commission/state", {"commission": commission, "state": "open" if reopen else "closed",
-                                                    "text": text,
+                                                    "text": text, "participant_id": participant_id,
                                                     "request_id": request_id}, write=True)
 
 
@@ -1921,8 +1928,8 @@ COMMISSION_REQUIRED = {"workspace_publish", "bank_draw", "bank_seal", "bank_answ
                        "library_export"}
 COMMISSION_RULES = {
     "optional": ("Commission: optional. Informal work (a conversation, exploration) leaves `commission` and "
-                 "`participant_id` out and is recorded under your connection; inside a commission give both (`lead` or "
-                 "the id the lead issued you)."),
+                 "`participant_id` out and is recorded under your connection; a workspace made that way opens only by the name "
+                 "and key workspace_create returned. Inside a commission give both (`lead` or the id the lead issued you)."),
     "required": ("Commission: required. `commission` (e.g. B001, CE-01) and `participant_id` (`lead` or the id the "
                  "lead issued you); a stopped commission refuses its lead.")}
 
@@ -1958,7 +1965,7 @@ REST = {
     "existing": (existing, True),
     "opening_leads": (opening_leads, True), "residual_questions": (residual_questions, True), "landscape": (landscape, True), "development": (development, True),
     "first_reading": (first_reading, True), "review_declaration": (review_declaration, True),
-    "sweep_candidates": (sweep_candidates, False), "sweep_mark": (sweep_mark, False),
+    "sweep_candidates": (sweep_candidates, False),
     "inspect_experimental": (inspect_experimental, True),
     "inspect_definition": (inspect_definition, True),
     "compare_unfolded": (compare_unfolded, True),
@@ -1998,9 +2005,9 @@ async def rest(request: Request):
         args = await request.json() if request.method == "POST" else {}
         if not isinstance(args, dict):
             raise C.GatewayError("body must be a JSON object")
-        call = dict(args)
         _set_call(name, args)
         await PR.gate(name, args, PRINCIPAL.get())
+        call = dict(args)
         await TR.gate(name, args)
         await RV.gate(name, args)
         try:                                   # attribution fields are recorded; an operation that has no use for them

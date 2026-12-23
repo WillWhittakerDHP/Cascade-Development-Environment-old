@@ -112,7 +112,7 @@ for k,v in C.load_tokens().items():
     case "${2:-}" in close) st=closed;; reopen) st=open;; stop) st=stopped;;
       *) echo 'cascade-admin commission close|reopen|stop ID'; exit 2;; esac
     [ -n "${3:-}" ] || { echo 'cascade-admin commission close|reopen|stop ID'; exit 2; }
-    body=$(python3 -I -c 'import json,sys,time; print(json.dumps({"commission": sys.argv[1], "state": sys.argv[2], "owner": True, "principal": "cascade-admin (Owner, on the server)",
+    body=$(python3 -I -c 'import json,sys,time; print(json.dumps({"commission": sys.argv[1], "state": sys.argv[2], "owner": True, "commissioner": True, "principal": "cascade-admin (Owner, on the server)",
       "request_id": "admin-%s-%s-%d" % (sys.argv[2], sys.argv[1], time.time())}))' "$3" "$st")
     research_post /commission/state "$body" | python3 -I -m json.tool ;;
   lab-protected-receipt) # where the companion lives: the bank's inputs (the exact archive a restore needs)

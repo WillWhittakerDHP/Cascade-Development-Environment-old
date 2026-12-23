@@ -519,30 +519,14 @@
  },
  "families": {
   "by_status": {
-   "already-done": {
-    "inside the foundation": {
-     "count": 3,
-     "ids": [
-      "A-b9c9759ed8694d5c",
-      "D-9922cad1048b873f",
-      "D-9f66a9b75779190c"
-     ]
-    }
-   },
    "foundation": {
     "inside the foundation": {
-     "count": 1,
+     "count": 59,
      "ids": [
-      "D-1b125513999a1c02"
-     ]
-    }
-   },
-   "justified-difference": {
-    "inside the foundation": {
-     "count": 55,
-     "ids": [
+      "A-b9c9759ed8694d5c",
       "D-08a81b4a435c30f3",
       "D-0a840b1b3d48724f",
+      "D-1b125513999a1c02",
       "D-36c30453d0ec1645",
       "D-41ade4a3f968477b",
       "D-5bd3babeea9b2257",
@@ -550,6 +534,8 @@
       "D-7232377f0c47f538",
       "D-72772db10aa0e1c0",
       "D-7490f2c425a6cb2f",
+      "D-9922cad1048b873f",
+      "D-9f66a9b75779190c",
       "D-bb9ee14a3c9813f9",
       "D-dc639c2b20b87557",
       "E-063f87765129817c",
@@ -596,60 +582,6 @@
       "U-adb93d289f61114b",
       "U-cf20ea3ee30ec014",
       "U-e44c13451a273269"
-     ]
-    },
-    "with the corpus": {
-     "count": 49,
-     "ids": [
-      "D-04a9c67b00cb2d1b",
-      "D-098b5ff356773069",
-      "D-1703a7208a2c3093",
-      "D-1cd283f63fba1bae",
-      "D-21059c4f43582fe1",
-      "D-2e4f34ce3a30b859",
-      "D-30f2e1e230ebcbf5",
-      "D-362b02081af55d7f",
-      "D-3b34fd5f84e279dc",
-      "D-44468a046ee9795b",
-      "D-48603da0960ef947",
-      "D-5dc1ea92bc9eef27",
-      "D-649345effdc68553",
-      "D-740f350a9e5c61b8",
-      "D-7597d55a149c7d37",
-      "D-795330e05f48f427",
-      "D-7b957dabec69b474",
-      "D-7dd057a09a91d870",
-      "D-8ca5cdddf73de11d",
-      "D-917f99814031863a",
-      "D-a08b7f9edd791717",
-      "D-a20b7bca865a5b0e",
-      "D-b21853ac30ef5272",
-      "D-bba6551648a4631a",
-      "D-c29c9645e2d3e07e",
-      "D-c4c8b52c1c35b36f",
-      "D-c9f5a83c01c91c6a",
-      "D-cc7b01f508831a78",
-      "D-d88a3a7b456c39f4",
-      "D-e49fd25457ffbdc4",
-      "D-e60792e3b59bbb42",
-      "D-e9a87935597bc19e",
-      "D-f55c17cd1c80a6f1",
-      "D-f65d94bdabacf4fc",
-      "D-f6c7b955e361a0da",
-      "D-fb7e278dc1275ed6",
-      "D-fdeb7c085e828e34",
-      "E-7bd25181103ee457",
-      "O-8a02d989de67c2a7",
-      "O-cee7132283445d54",
-      "S-6f31c519c2ebf723",
-      "S-b5ba72147d47afae",
-      "S-c8606c7a1bede2cc",
-      "U-3741db148110bdd1",
-      "U-54b2b9375a1ddeae",
-      "U-9f2be5c5c04b4ffb",
-      "U-b798aef11416cee3",
-      "U-bc2266e94df0a834",
-      "U-c658d11a6e3e0f8c"
      ]
     }
    },
@@ -783,6 +715,62 @@
      "ids": [
       "B-a1c44db7fa3d32bb",
       "M-e60bd276ccdf69a8"
+     ]
+    }
+   },
+   "not consolidated": {
+    "with the corpus": {
+     "count": 49,
+     "ids": [
+      "D-04a9c67b00cb2d1b",
+      "D-098b5ff356773069",
+      "D-1703a7208a2c3093",
+      "D-1cd283f63fba1bae",
+      "D-21059c4f43582fe1",
+      "D-2e4f34ce3a30b859",
+      "D-30f2e1e230ebcbf5",
+      "D-362b02081af55d7f",
+      "D-3b34fd5f84e279dc",
+      "D-44468a046ee9795b",
+      "D-48603da0960ef947",
+      "D-5dc1ea92bc9eef27",
+      "D-649345effdc68553",
+      "D-740f350a9e5c61b8",
+      "D-7597d55a149c7d37",
+      "D-795330e05f48f427",
+      "D-7b957dabec69b474",
+      "D-7dd057a09a91d870",
+      "D-8ca5cdddf73de11d",
+      "D-917f99814031863a",
+      "D-a08b7f9edd791717",
+      "D-a20b7bca865a5b0e",
+      "D-b21853ac30ef5272",
+      "D-bba6551648a4631a",
+      "D-c29c9645e2d3e07e",
+      "D-c4c8b52c1c35b36f",
+      "D-c9f5a83c01c91c6a",
+      "D-cc7b01f508831a78",
+      "D-d88a3a7b456c39f4",
+      "D-e49fd25457ffbdc4",
+      "D-e60792e3b59bbb42",
+      "D-e9a87935597bc19e",
+      "D-f55c17cd1c80a6f1",
+      "D-f65d94bdabacf4fc",
+      "D-f6c7b955e361a0da",
+      "D-fb7e278dc1275ed6",
+      "D-fdeb7c085e828e34",
+      "E-7bd25181103ee457",
+      "O-8a02d989de67c2a7",
+      "O-cee7132283445d54",
+      "S-6f31c519c2ebf723",
+      "S-b5ba72147d47afae",
+      "S-c8606c7a1bede2cc",
+      "U-3741db148110bdd1",
+      "U-54b2b9375a1ddeae",
+      "U-9f2be5c5c04b4ffb",
+      "U-b798aef11416cee3",
+      "U-bc2266e94df0a834",
+      "U-c658d11a6e3e0f8c"
      ]
     }
    },

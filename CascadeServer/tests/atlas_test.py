@@ -158,17 +158,16 @@ try:
         return _git(w_, *a, **k)
     C.git = git_allowing_local_origin
     (wt / "Other.md").write_text("changed outside Atlas\n")
-    (wt / "notes.md").write_text("a report written before accepting\n")
+    (wt / "Atlas/NOTES.md").write_text("a report written before accepting\n")
     # meanwhile Claude Code pushes another edit: the draft is replayed onto it
     sh("git", "pull", "-q", "origin", "atlas", cwd=dev)
     p.write_text(p.read_text().replace("<title>Cascade map</title>", "<title>Cascade atlas</title>"))
     sh("git", "commit", "-qam", "shorter title", cwd=dev); sh("git", "push", "-q", "origin", "atlas", cwd=dev)
     res = AT.accept(OWNER, ws)
     check(res["accepted"] and res["replayed_onto_newer_branch"] and res["files"] == ["Atlas/app/index.html"],
-          "accept: commits Atlas/ and fast-forwards the branch, replaying onto a newer tip", res)
-    check(sorted(res["left_in_workspace"]) == ["Other.md", "notes.md"] and (wt / "notes.md").exists()
-          and (wt / "Other.md").read_text() == "changed outside Atlas\n",
-          "files outside Atlas/ are left in the workspace, untouched and listed", res["left_in_workspace"])
+          "accept: commits the page and fast-forwards the branch, replaying onto a newer tip", res)
+    check((wt / "Atlas/NOTES.md").exists() and (wt / "Other.md").read_text() == "changed outside Atlas\n",
+          "whatever else is in the workspace stays there, under Atlas/ too")
     r = client.get("/atlas/lean/").text
     check("The map · draft" in r and "<title>Cascade atlas</title>" in r and "--in:#d4380d" in r,
           "the bookmark now has the accepted edit and both earlier ones")

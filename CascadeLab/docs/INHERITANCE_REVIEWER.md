@@ -30,10 +30,7 @@ bin/cascadelab dir show Organization.Correspondence.cback_graph_iff --source-lin
 bin/cascadelab dir uses  Organization.Correspondence.push_comp_eq_of_back_via_graph   # what its proof term mentions
 bin/cascadelab dir used-by Cascade.Relational.push_comp_eq_of_back                    # who mentions it (here: nobody)
 bin/cascadelab dir same-type Cascade.Relational.push_comp_eq_of_back                  # same statement elsewhere?
-bin/cascadelab dir cites cback_graph_iff                     # where the book text names it (chapter = N's rule)
-bin/cascadelab dir passage NATIVE/BOOK/BookII.md --find "back condition"   # then FILE:A-B for text + sha256
 bin/cascadelab lean my_check.lean                            # your own proof/counterexample; axioms checked separately
-bin/cascadelab trace template > T.json  &&  bin/cascadelab trace validate T.json --run
 ```
 
 ## What each kind of fact is worth
@@ -42,23 +39,9 @@ bin/cascadelab trace template > T.json  &&  bin/cascadelab trace validate T.json
 |---|---|---|
 | a `find` hit | a string in a name, docstring or type | nothing: a lead to open |
 | a shared import | `module` | a build dependency, not a mathematical relationship |
-| a book citation | `cites` | what the text names, by chapter |
 | `uses` / `used-by` | the compiled term's direct constants | the proof mentions it, not *how* |
 | `same-type` | identical pretty-printed statement | a re-proof candidate, still a lead |
 | a Lean theorem | `show`, `lean` | the relationship, at its stated premises |
-| a trace | `trace validate` | identity of what is cited (not truth) |
-
-Worked examples (in `examples/traces/`):
-
-- **`T-CL03-INV-CORR-GRAPH` (checked).** `transR_comp_eq_of_cback` specializes on a graph to
-  `push_comp_eq_of_back`. `push_comp_eq_of_back_via_graph` does *not* use that theorem: it re-proves the
-  same statement. A separate Lean file established that linkage, not the directory.
-- **`T-CL03-INV-SEAM` (checked counterexample).** A seam defeats the correspondence back condition even for identity.
-  At the seam the composition equation still holds, so the back condition is sufficient, not necessary.
-- **`T-CL03-INV-HIST-SUFF` (synthetic).** The form of a conjectural trace: no later source, unrun evidence, and the next
-  discriminator the validator requires. Its text claims nothing.
-
-**Keep.** Failed converses, separations, and names worth considering. Nothing obliges reuse.
 
 **Changing the foundation.** Never change it in place. After a new release is adopted, rebuild the index
-(`dir build`); traces whose pins changed then report STALE.
+(`dir build`).

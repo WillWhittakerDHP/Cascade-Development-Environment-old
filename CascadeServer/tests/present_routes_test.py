@@ -15,13 +15,13 @@ import re
 import subprocess
 from pathlib import Path
 
-from synthetic_lab import A, C, CA, MARK, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
+from synthetic_lab import A, C, MARK, N, REPO, ROWS, SCOPES, call, ok, origin, root, run
 
 # ---- which tools there are. A new one has to be put in one of these
 OTHERS_STORE = """commission_open commission_amend commission_close commission_stop commission_status participant_issue session_brief
  question_answer""".split()                    # the commissions' own store: commissions_test, commission_binding_test, surface_test
 KEEPS = """bank_draw bank_add bank_open bank_note bank_flag bank_retire bank_apply bank_seal bank_answers bank_unseal bank_amend bank_close
- bank_casebook bank_survey library_register review_declaration first_reading sweep_mark""".split()
+ bank_casebook bank_survey library_register review_declaration first_reading""".split()
 IN_A_WORKSPACE = """workspace_create ws_create workspace_retire ws_retire workspace_publish publish workspace_sync sync file_write file_edit
  lean_check lean_verify lean_snippet lab python_script python lake beam beam_tools migrate evaluate_expression inspect_proof_goals
  experiment_with_histories library_rebuild library_export atlas_accept inspect_experimental job_cancel""".split()     # its commission's: present_gate_test, workspace tests
@@ -38,8 +38,8 @@ ROUTES = {"/healthz": "alive or not", "/status/": "alerts; the declarations reco
 # Every place under the gateway's state directory, and what it holds
 STORES = {"workspaces": "records without purpose", "git": "private Git stores", "published": "receipts of a commission's publications", "locks": "", "tokens.json": "",
           "oauth.json": "", "secrets": "", "release-receipts": "engineering", "alerts.json": "", "jobs-active.json": "", "admission-hold.json": "",
-          "atlas": "page files", "editions": "made from the corpus", "orientation": "made from the corpus", "opening-leads": "scope and independence",
-          "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "states", "sync": "digests",
+          "atlas": "page files", "editions": "made from the corpus", "opening-leads": "scope and independence",
+          "point-of-use": "digests", "populations": "made from Lean", "questions": "generated, keys and states", "sweep": "made from Lean", "sync": "digests",
           "handed-on": "slots", "held-commits": "bundles for recovery; no tool reads them", "expindex": "removed by step 76"}
 
 # Words that are kept, for the commission that wrote them alone: what an examination asks, claims and answers.
@@ -49,7 +49,7 @@ KEPT_FOR_ITS_OWNER = {("bank_draw", "claim"), ("bank_draw", "questions"), ("bank
 DESCRIBES = {("bank_add", "case"): {"original", "source_ref"}, ("bank_casebook", "title"): None, ("bank_casebook", "description"): None,
              ("bank_casebook", "sketches"): None,
              ("library_register", "record"): {"title", "authors", "venue", "statement", "authors_framing", "hypotheses", "text", "name",
-                                              "locator", "item", "provenance", "license", "license_source", "traditions", "identifiers", "doi",
+                                              "locator", "item", "provenance", "license", "license_source", "traditions",
                                               "content", "note", "basis"}}
 
 
@@ -173,15 +173,15 @@ async def work_in_a_workspace(names, tools, draw):
     done, r = await call("commission_close", {"commission": "B9-A01"})
     ok(done, "it is closed", r)
     await shut_out((one, two, {}, fin), "closed")
-    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True})
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "participant_id": "owner"})
     ok(done and "# Synthetic" in r, "reopened, it answers with its brief", r)
     done, r = await call("file_read", {"workspace": ws, "path": rel, **one})
     ok(done and said in r, "and its lead goes on", r)
     done, r = await call("commission_stop", {"commission": "B9-A01"})
     (Path(os.environ["CASCADE_COMMISSIONS_ROOT"]) / "repo/commissions/B9-A01/COMMISSION.md").unlink()         # as one stopped before the renewal
-    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True})
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "participant_id": "owner"})
     ok(not done and "text=" in r and "not held" in r, "one whose brief the server does not hold is not reopened without one", r)
-    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "text": "# Given again"})
+    done, r = await call("commission_close", {"commission": "B9-A01", "reopen": True, "participant_id": "owner", "text": "# Given again"})
     ok(done and "# Given again" in r, "and is with one", r)
     done, r = await call("commission_stop", {"commission": "B9-A01"})
     token = A.PRINCIPAL.set(C.Principal("t2", "engineering", [*SCOPES, "ops"]))
@@ -242,18 +242,16 @@ async def main():
     case = next(free)
     await do("bank_open", case_id=case["id"], reason="examination", request_id=rid())
     words = case["original"].split(".")[0][:120]
-    src = await do("library_register", record_type="source", record={"kind": "paper", "title": "T", "authors": ["A"],
+    src = await do("library_register", record_type="source", record={"kind": "paper", "title": "T", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"},
                    "access": {"provenance": "p", "license": "CC-BY"}})
-    (root / "gw/sweep").mkdir()
-    CA.LEDGER.write_text(json.dumps({"fp1": {"state": "new", "kind": "duplicate", "first_seen": "r", "marks": []}}))
 
     # ---- every tool that keeps something, the sentence in each argument in turn
     valid = {
         "bank_draw": lambda: dict(mine, families=1, request_id=rid()),
         "bank_add": lambda: dict(mine, request_id=rid(), case={"original": "A meter reads five. What does that settle?", "domains": ["metrology"], "source_ref": "none (constructed)"}),
         "bank_open": lambda: dict(mine, case_id=case["id"], reason="examination", request_id=rid()),
-        "bank_note": lambda: dict(mine, case_id=case["id"], use="application", reference="T.main", request_id=rid()),
-        "bank_flag": lambda: dict(mine, case_id=case["id"], problem="wording", field="original", reference="T.main", request_id=rid()),
+        "bank_note": lambda: dict(mine, case_id=case["id"], use="application", reference="SRC-0001", request_id=rid()),
+        "bank_flag": lambda: dict(mine, case_id=case["id"], problem="wording", field="original", reference="SRC-0001", request_id=rid()),
         "bank_retire": lambda: dict(mine, case_id="no-such-case", reason="duplicate", request_id=rid()),
         "bank_apply": lambda: dict(mine, case_id=case["id"], request_id=rid(), concludes=True, evidence=[d1], relation="application",
                                    declarations=[{"declaration": "T.main", "premises": [{"premise": "oneSource g", "evidence": words}]}], outstanding=["calibrated g"]),
@@ -266,8 +264,7 @@ async def main():
         "bank_survey": lambda: dict(mine, action="start", survey=f"sv-{next(N)}"),
         "review_declaration": lambda: dict(mine, declarations=[dg()], verdict="narrowed", scope=["readOnce g"], grounds=[{"kind": "declaration", "name": "T.other"}], request_id=rid()),
         "first_reading": lambda: dict(mine, declaration="T.main", account="An account."),
-        "sweep_mark": lambda: dict(mine, fingerprint="fp1", state="rejected"),
-        "library_register": lambda: dict(mine, record_type="source", record={"kind": "paper", "title": "T2", "authors": ["A"], "access": {"provenance": "p", "license": "CC-BY"}}),
+        "library_register": lambda: dict(mine, record_type="source", record={"kind": "paper", "title": "T2", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"}, "access": {"provenance": "p", "license": "CC-BY"}}),
     }
     ok(set(valid) == set(KEEPS), "each of them has a valid call here", set(valid) ^ set(KEEPS))
     records = {
@@ -295,7 +292,8 @@ async def main():
        "and the same calls without the sentence are accepted", sorted(set(valid) - set(good)))
     # what earlier versions kept, put straight into the stores
     (root / "gw/workspaces/theirs.json").write_text(json.dumps({"ws": "theirs", "kind": "research", "commission": "B9-A01", "branch": "lab/" + MARK, "purpose": MARK}))
-    led = json.loads(CA.LEDGER.read_text()); led["fp1"]["marks"].append({"state": "examined", "by": "x", "at": "t", "note": MARK}); CA.LEDGER.write_text(json.dumps(led))
+    (root / "gw/sweep").mkdir()
+    (root / "gw/sweep/ledger.json").write_text(json.dumps({"fp1": {"state": "examined", "marks": [{"state": "examined", "by": "x", "at": "t", "note": MARK}]}}))
     LB = root / "library/records"
     (LB / "question").mkdir(exist_ok=True)
     (LB / "question/OQ-0001.json").write_text(json.dumps({"id": "OQ-0001", "type": "question", "question": MARK, "status": "open", "concerns": []}))
@@ -384,6 +382,135 @@ async def main():
             ok(done and got["families"] == fams and [x.split("@")[0] for x in got["authored_in_bank"][0]["developed_for"]] == ["T.main", "T.other"],
                "a draw that names no claim may hold it, and says what it was developed for", r)
     await work_in_a_workspace(names, tools, d1)
+    await work_without_a_commission(names, tools)
+
+
+async def work_without_a_commission(names, tools):
+    """A workspace made without a commission is its maker's, on both transports; it and an ended commission's are handed on."""
+    said = "PLANTED we wrote this for nobody"
+    first = lambda r: json.JSONDecoder().raw_decode(r[r.index("{"):])[0]  # noqa: E731
+    done, r = await call("workspace_create", {"workspace": "cascade-research-9"})
+    ok(done, "a session without a commission makes a workspace", r)
+    mine, bare = first(r)["ws"], "cascade-research-9"
+    for rest in (False, True):
+        for tool, args in (("file_write", {"path": "Own.lean", "content": f"-- {said}\n"}), ("file_read", {"path": "Own.lean"})):
+            done, r = await call(tool, {**args, "workspace": mine}, rest)
+            ok(done and (tool != "file_read" or said in r), f"{tool}: by the name and key it was given", r)
+    fill = {"path": "Own.lean", "content": "x", "files": ["Own.lean"], "query": "Own", "base": "main", "name": "x", "a": "x", "b": "x", "code": "x", "population": "workspace:" + bare}
+    bad = []
+    for tool in sorted({*IN_A_WORKSPACE, *READS} & names - {"job_cancel"}):
+        params = list(tools[tool].input_schema.get("properties", {})) if tool in tools else ["workspace", "path", "population"]
+        for who in ({}, {"commission": "B9-A02", "participant_id": "lead"}):
+            for ws in (bare, bare + ":", bare + ":guess"):
+                done, r = await call(tool, {**{k: v for k, v in fill.items() if k in params}, **({"workspace": ws} if "workspace" in params else {}), **who}, tool in A.REST)
+                if said in r or done and "workspace" in params and tool not in ("workspace_list", "ws_list"):
+                    bad.append((tool, ws, who, r[:200]))
+    ok(not bad, "no tool opens it to a session that has the name alone", bad[:3])
+    done, r = await call("workspace_create", {"workspace": mine})
+    ok(done and first(r)["reused"] and first(r)["ws"] == mine, "its maker takes it up again by the key", r)
+    done, r = await call("workspace_create", {"workspace": mine, "base": "atlas"})
+    ok(not done, "and is refused another checkout of it", r)
+    await call("search_theorems", {"query": "Own", "population": "workspace:" + mine})
+    await call("file_read", {"workspace": mine + "x", "path": "Own.lean"})
+    log = "".join(p.read_text() for p in (root / "srv/state").rglob("*.jsonl"))
+    seen = [(await call("lab_usage", {}, rest))[1] for rest in (False, True)]
+    ok(f'"workspace": "{bare}"' in log and bare in seen[0] and mine.partition(":")[2] not in log + "".join(seen), "neither the record of calls nor lab_usage has the key, whatever became of the call")
+    done, r = await call("file_write", {"workspace": mine, "path": "NOTES.md", "content": said})
+    ok(not done and "holds Lean" in r, "it takes no prose file", r)
+    C.HAND_ON_IDLE_SECS, kept = 0, C.HAND_ON_IDLE_SECS
+    two = {"commission": "B9-A02", "participant_id": "lead"}
+    done, r = await call("workspace_create", {"workspace": bare, **two})
+    ok(done and said not in C.git(bare, "log", "--all", "-p") and not (C.WS_ROOT / bare / "repo/Own.lean").exists(), "idle, it is handed on empty, unpublished work and all", r)
+    done, r = await call("commission_open", {"commission": "B9-A77", "text": "# Q"}, rest=True)
+    ended = {"commission": "B9-A77", "participant_id": "lead"}
+    await call("workspace_create", {"workspace": "cascade-research-8", **ended})
+    await call("file_write", {"workspace": "cascade-research-8", "path": "Own.lean", "content": f"-- {said}\n", **ended})
+    done, r = await call("workspace_create", {"workspace": "cascade-research-8", **two})
+    ok(not done and "not published" in r, "an open commission's unpublished Lean keeps its workspace", r)
+    await call("commission_stop", {"commission": "B9-A77"})
+    done, r = await call("workspace_create", {"workspace": "cascade-research-8", **two})
+    ok(done and not (C.WS_ROOT / "cascade-research-8/repo/Own.lean").exists(), "and gives it up once the commission has stopped", r)
+    C.HAND_ON_IDLE_SECS = kept
+
+    # an earlier tree of main is served to nobody, whoever names it
+    now_, early = sorted(C.on_main(), key=C.served, reverse=True)
+    done, r = await call("commission_open", {"commission": "B9-A78", "text": f"# Read {early}", "revisions": [early, now_]})
+    ok(done, "a commission is opened with revisions", r)
+    for commit, want in ((early, False), (now_, True)):
+        for rest in (False, True):
+            done, r = await call("source_read", {"path": "CascadeMemory/Old.lean" if not want else "CascadeMemory/A.lean", "source": "exp:" + commit, "commission": "B9-A78", "participant_id": "lead"}, rest)
+            ok(done is want and MARK not in r, f"source_read: {'the present' if want else 'an earlier'} tree of main is {'' if want else 'not '}served", r)
+        done, r = await call("workspace_create", {"workspace": "cascade-research-7", "base": "exp:" + commit, "commission": "B9-A78", "participant_id": "lead"})
+        ok(done is want, f"workspace_create: nor {'refused' if want else 'started from'}", r)
+    done, r = await call("commission_open", {"commission": "C978", "text": "# Q", "store": "corpus:" + early})
+    ok(not done and "earlier tree" in r, "nor does Phase C open on one", r)
+
+    await ended_and_page()
+
+
+async def ended_and_page():
+    """A specialist who was not at work gets no day by a second stop, nor by stopping what is closed; and a draft of the
+    Atlas page neither opens a commission's older branch nor keeps notes."""
+    lead, crit = ({"commission": "B9-A79", "participant_id": x} for x in ("lead", "critic-1"))
+    await call("commission_open", {"commission": "B9-A79", "text": "# Q"}, rest=True)
+    await call("participant_issue", {"commission": "B9-A79", "role": "critic", "purpose": ""}, rest=True)
+    ws = "cascade-research-10"
+    await call("workspace_create", {"workspace": ws, **lead})
+    done, r = await call("file_write", {"workspace": ws, "path": "Own.lean", "content": f"-- {MARK}\n", **lead})
+    ok(done, "a commission with a file and a specialist", r)
+    record = Path(os.environ["CASCADE_COMMISSIONS_ROOT"]) / "repo/commissions/B9-A79/commission.yaml"
+
+    def age(key, at):
+        record.write_text(re.sub(rf"({key}: ).*", lambda m: f"{m[1]}'{at}'", record.read_text()))
+    age("issued_at", "2026-01-01T00:00:00Z")
+    done, r = await call("file_read", {"workspace": ws, "path": "None.lean", **crit})
+    ok(not done, "its specialist, issued long ago, has a call refused", r)
+    read = {"workspace": ws, "path": "Own.lean", **crit}
+
+    async def shut(when):
+        for rest in (False, True):
+            done, r = await call("file_read", read, rest)
+            ok(not done and MARK not in r, f"{when}: a specialist who was not at work reads nothing", r)
+    await call("commission_stop", {"commission": "B9-A79"})
+    await shut("stopped")
+    earlier = C.time.strftime("%Y-%m-%dT%H:%M:%SZ", C.time.gmtime(C.time.time() - 7200))
+    age("stopped_at", earlier)
+    done, r = await call("commission_stop", {"commission": "B9-A79"})
+    ok(done and earlier in record.read_text(), "stopped twice, it keeps the first time", r)
+    await shut("stopped twice")
+    await call("commission_close", {"commission": "B9-A79"})
+    done, r = await call("commission_stop", {"commission": "B9-A79"})
+    ok(not done and "reopened" in r, "a closed one is not stopped", r)
+    await shut("closed, then stopped")
+
+    src = root / "origin"
+    g = lambda *a: subprocess.run(["git", "-C", str(src), "-c", "user.name=F", "-c", "user.email=f@example.invalid", *a], check=True, capture_output=True)  # noqa: E731
+    g("checkout", "-qb", "lab/b9-a02-old", "main~1")
+    (src / "CascadeMemory/account.md").write_text(MARK)
+    g("add", "-A"); g("commit", "-qm", "old"); g("checkout", "-q", "--orphan", "atlas"); g("rm", "-rfq", ".")
+    (src / "Atlas/app").mkdir(parents=True); (src / "Atlas/app/index.html").write_text("<html><p>page</p></html>\n")
+    g("add", "-A"); g("commit", "-qm", "page"); g("checkout", "-q", "main")
+    plain, two, page = C.git, {"commission": "B9-A02", "participant_id": "lead"}, "Atlas/app/index.html"
+    C.git = lambda w, *a, **k: plain(w, *(("-c", "protocol.file.allow=always", *a) if a[0] == "fetch" else a), **k)
+    for rest in (False, True):
+        done, r = await call("ws_create" if rest else "workspace_create", {"workspace": "atlas-x", "base": "atlas", "branch": "lab/b9-a02-old", **two}, rest)
+        ok(not done and "leave it out" in r, "a draft of the page is not made on another branch", r)
+    done, r = await call("workspace_create", {"workspace": "atlas-x", "base": "atlas", **two})
+    ok(done, "it is made on the page's own", r)
+    for path in ("Atlas/NOTES.md", "NOTES.md", "Own.lean", "Atlas/x.json"):
+        done, r = await call("file_write", {"workspace": "atlas-x", "path": path, "content": MARK, **two})
+        ok(not done and "draft of the Atlas page" in r, f"and takes no {path}", r)
+    done, r = await call("python_script", {"workspace": "atlas-x", "script": "x.py", **two})
+    ok(not done and "draft of the Atlas page" in r, "nor a job that could write one", r)
+    done, r = await call("file_edit", {"workspace": "atlas-x", "path": page, "edits": [{"old_text": "page", "new_text": "new page"}], **two})
+    ok(done, "the page is edited", r)
+    (C.WS_ROOT / "atlas-x/repo/Atlas/NOTES.md").write_text(MARK)
+    done, r = await call("atlas_accept", {"workspace": "atlas-x", **two})
+    ok(done and "NOTES" not in r, "and accepted, alone", r)
+    done, r = await call("workspace_create", {"workspace": "atlas-y", "base": "atlas", **lead, "commission": "B9-A78"})
+    told = [await call("file_read", {"workspace": "atlas-y", "path": p, **lead, "commission": "B9-A78"}) for p in (page, "Atlas/NOTES.md")]
+    ok(done and told[0][0] and "new page" in told[0][1] and not told[1][0] and MARK not in told[1][1], "the next commission's draft is the new page and no note", told)
+    C.git = plain
 
 
 run(main)

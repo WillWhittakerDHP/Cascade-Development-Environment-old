@@ -83,7 +83,7 @@ def load(repo=None):
         for k in ("lock", "lock_sha256", "build_key", "release", "bundle_json_sha256"):
             if k not in rt:
                 raise FoundationError(f"{fid}: runtime.{k} missing (register the compatible runtime resources first)")
-        for p in (f["archive"], rt["lock"], f.get("lab_input") or "VERSIONS.json"):
+        for p in (f["archive"], rt["lock"]):
             if Path(p).is_absolute() or ".." in Path(p).parts:
                 raise FoundationError(f"{fid}: path {p!r} must be repository-relative")
     for name, h in (v.get("historical_selections") or {}).items():
@@ -141,7 +141,6 @@ def resolve(foundation=None, repo=None, historical=None, versions=None):
         "archive_sha256": f["archive_sha256"],
         "native_manifest_sha256": f["native_manifest_sha256"],
         "native_files": f["native_files"],
-        "lab_input": f.get("lab_input"),
         "lock": rt["lock"],
         "lock_path": str(repo / rt["lock"]),
         "lock_sha256": rt["lock_sha256"],
@@ -211,10 +210,6 @@ def check(ctx, archive=True):
             probs.append(f"archive {ctx['archive']} missing")
         elif sha256_file(p) != ctx["archive_sha256"]:
             probs.append(f"archive {ctx['archive']} differs from its registered digest")
-        if ctx.get("lab_input"):
-            q = Path(ctx["repo"]) / ctx["lab_input"]
-            if q.is_file() and p.is_file() and sha256_file(q) != ctx["archive_sha256"]:
-                probs.append(f"Lab input copy {ctx['lab_input']} differs from the registered archive")
     return probs
 
 

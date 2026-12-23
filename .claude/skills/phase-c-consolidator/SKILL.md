@@ -22,7 +22,7 @@ The mathematics you wrote through the Lab is already in the commission's workspa
 
 1. Confirm the commission ID from the launch prompt's `Commission: C001` line. If there is none, ask Will before recording anything.
 2. Call `commission_status` for the brief, and `lab_status` for the active release and build.
-3. `workspace_list(commission=…)` shows whether the commission already has a revision, a probe or other workspaces. If it does, resume them. `migrate(action="assess")` shows what the revision has changed, a probe's uncommitted diff against the release tag is its candidate, and `inspect_definition` shows the reviews at each declaration. If the brief names a revision elsewhere, read its Lean there.
+3. `workspace_list(commission=…)` shows whether the commission already has a revision, a probe or other workspaces. If it does, take them up: a workspace with `workspace_create`, a probe by its name. `migrate(action="assess")` shows what the revision has changed, a probe's uncommitted diff against the release tag is its candidate, and `inspect_definition` shows the reviews at each declaration.
 
 ## Where the work lives
 
@@ -55,4 +55,4 @@ Not a place to settle questions by fiat, and not where interpretive conclusions 
 
 ## Ending a run
 
-Publish the revision with `workspace_publish`, unsettled work included, with a message that says what changed. `workspace_retire` the workspaces nobody needs. Explain to Will what is now maintained once, what was deleted, what remains distinct and by which separating example, and what is unfinished.
+Publish the revision with `workspace_publish`, unsettled work included. Explain to Will what is now maintained once, what was deleted, what remains distinct and by which separating example, and what is unfinished.

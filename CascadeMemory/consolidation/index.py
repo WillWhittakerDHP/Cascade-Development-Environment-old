@@ -151,6 +151,13 @@ def shard(rows, prefix, out, wrap):
     return names
 
 
+def for_readers(row, declared):
+    """What the index says of a family from its row of the account: where it stands and, where a declaration of the
+    population separates its members, that declaration's name."""
+    by = row.get("separated_by")
+    return {"standing": {"status": row.get("status")}, **({"separated_by": by} if by in declared else {})}
+
+
 def build(a):
     import families
     data = pathlib.Path(a.data).resolve() if a.data else tree.DATA
@@ -227,12 +234,12 @@ def build(a):
             f.pop(key, None)
         s = standing.get(f["id"])
         if s:
-            f["standing"] = {"status": s.get("status")}
+            f.update(for_readers(s, table))
         if not clean(dumps(f)):
             ev = f.get("evidence")
             f["evidence"] = {"kind": ev.get("kind")} if isinstance(ev, dict) else None
             for key in [k for k in f if k not in ("id", "class", "digest", "tiers", "members", "member_count", "names",
-                                                  "evidence", "survivor", "standing", "rank", "what", "scope",
+                                                  "evidence", "survivor", "standing", "separated_by", "rank", "what", "scope",
                                                   "members_not_shown", "touch_files", "delete_files", "depth", "size",
                                                   "experimental_copy_of_adopted")]:
                 f.pop(key)
@@ -289,7 +296,7 @@ def build(a):
         unit_states[key] = unit_states.get(key, 0) + 1
     by_status = {}
     for f in fams:
-        key = (f.get("standing") or {}).get("status") or "not classified"
+        key = (f.get("standing") or {}).get("status") or "not consolidated"
         by_status.setdefault(f["class"], {})
         by_status[f["class"]][key] = by_status[f["class"]].get(key, 0) + 1
     build_receipt = data / "build" / "BUILD.json"
@@ -438,9 +445,9 @@ def report(meta, fams):
               + (f" Excluded as declared history and not compared: {r['excluded_history']} file(s) (`excluded` above)."
                  if r.get("excluded_history") else ""),
               f"- Supported merges remaining: {r.get('supported_merges_remaining')}; families it could not carry out "
-              f"or that wait on a decision: {r.get('families_blocked')}.",
+              f"or that wait on the foundation: {r.get('families_blocked')}.",
               "- Only `clean` is a pass. `incomplete` means files that do not compile or were not read, `blocked` "
-              "means families the engine cannot merge and no ledger has settled; "
+              "means families the engine cannot merge; "
               "`CascadeMemory/consolidation/consolidate.py status` in the workspace gives the detail."]
     L += ["", "## Limits", ""] + [f"- {x}" for x in meta["limits"]]
     return "\n".join(L) + "\n"

@@ -266,7 +266,7 @@ def rows_of(old, survivor, family, **rest):
 
 def load_ledgers():
     """Every ledger under ledger/: the engine's runs (what it deleted, for which survivor) and the hand ledgers
-    (one entry per family, with the decision and its reason)."""
+    (one entry per family, with the decision and, where one separates its members, the name of that declaration)."""
     mapping, decisions = [], {}
     for p in sorted((HERE / "ledger").glob("*.json")):
         doc = json.loads(p.read_text())
@@ -288,7 +288,7 @@ def load_ledgers():
                             and e.get("decision") == "needs-foundation"):
                         continue            # asked of the foundation by a research ledger, and done on the candidate
                     decisions[f] = {"decision": e.get("decision"), "ledger": p.stem,
-                                    "survivor": e.get("survivor")}
+                                    "survivor": e.get("survivor"), "separated_by": e.get("separated_by")}
             surv = e.get("survivor")
             surv = surv.get("name") if isinstance(surv, dict) else surv
             for d in (e.get("deleted") or []) + (e.get("bridges_deleted") or []):
@@ -304,25 +304,23 @@ FOUNDATION_LEDGERS = ("foundation", "p2-foundation", "s2-f-walks", "s2-f-syntax"
 FAMILY_ID = re.compile(r"[A-Z]-[0-9a-f]{16}\b")
 
 
-def residuals(families_path, judgment_path, out_dir):
-    """Every family the finder still reports, with where it stands: decided in a ledger, left by the engine,
-    inside the foundation, or not examined."""
+def residuals(families_path, out_dir):
+    """Every family the finder still reports, with where it stands: merged elsewhere or waiting on the foundation, as
+    a ledger says; inside the foundation; or not consolidated.  Whether anybody has looked at a family, and what they
+    decided, is not a standing: every other decision of a ledger is the merge engine's input and is not written here."""
     fams = json.loads(pathlib.Path(families_path).read_text())["families"]
     mapping, decisions = load_ledgers()
-    judged = {j["digest"] for j in json.loads(pathlib.Path(judgment_path).read_text())} if pathlib.Path(judgment_path).is_file() else set()
     rows = []
     for f in fams:
-        ms = f["members"]
-        if f["id"] in decisions:
-            d = decisions[f["id"]]
-            status = d["decision"] or "decided"
-            if status == "merged":          # on a candidate that is not adopted the members still stand in the release
-                status = "merged on the foundation candidate" if d["ledger"] in FOUNDATION_LEDGERS else "merged in part"
-        elif {m["tier"] for m in ms} == {"foundation"}:
-            status = "foundation"
+        ms, d = f["members"], decisions.get(f["id"], {})
+        separated_by = d.get("separated_by")
+        if d.get("decision") == "merged":   # on a candidate that is not adopted the members still stand in the release
+            status = "merged on the foundation candidate" if d["ledger"] in FOUNDATION_LEDGERS else "merged in part"
+        elif d.get("decision") == "needs-foundation":
+            status = "needs-foundation"
         else:
-            status = "left by the engine" if f.get("digest") in judged else "not examined"
-        rows.append({"id": f["id"], "class": f["class"], "status": status,
+            status = "foundation" if {m["tier"] for m in ms} == {"foundation"} else "not consolidated"
+        rows.append({"id": f["id"], "class": f["class"], "status": status, **({"separated_by": separated_by} if separated_by else {}),
                      "members": [{"name": m["name"], "file": m["file"]} for m in ms[:12]],
                      "member_count": len(ms)})
     (out_dir / "residuals.json").write_text(json.dumps(rows, indent=0, sort_keys=True, ensure_ascii=False) + "\n")
@@ -330,16 +328,11 @@ def residuals(families_path, judgment_path, out_dir):
     table = collections.Counter((r["class"], r["status"]) for r in rows)
     statuses = sorted({s for _, s in table})
     classes = sorted({c for c, _ in table})
-    md = ["# What the finder still reports", "",
-          "Every family in the finder's current output, by class and by where it stands. `residuals.json` lists each",
-          "one with its members; `mapping.json` lists every deleted declaration with the survivor its",
-          "callers now use. Regenerate with `finder.py dump && finder.py families && account.py residuals`.", "",
-          "| class | " + " | ".join(statuses) + " | all |", "|---|" + "---:|" * (len(statuses) + 1)]
+    md = ["| class | " + " | ".join(statuses) + " | all |", "|---|" + "---:|" * (len(statuses) + 1)]
     for c in classes:
         md.append(f"| {c} | " + " | ".join(str(table.get((c, s), 0)) for s in statuses) + f" | {sum(table.get((c, s), 0) for s in statuses)} |")
     md.append("| **all** | " + " | ".join(str(sum(table.get((c, s), 0) for c in classes)) for s in statuses) + f" | {len(rows)} |")
     md += ["", f"Deleted declarations with a named survivor: {len(mapping)}.", ""]
-    (out_dir / "RESIDUALS.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
 
 
@@ -354,7 +347,7 @@ def main(argv=None):
     bp.add_argument("--out", required=True, type=pathlib.Path)
     ep = sub.add_parser("extend"); ep.add_argument("--before", required=True); ep.add_argument("--files", required=True)
     ep.add_argument("--note", required=True)
-    xp = sub.add_parser("residuals"); xp.add_argument("--families"); xp.add_argument("--judgment")
+    xp = sub.add_parser("residuals"); xp.add_argument("--families")
     a = ap.parse_args(argv)
     if a.cmd == "base-stats":
         base = subprocess.check_output(["git", "rev-parse", "--verify", f"{a.base}^{{commit}}"],
@@ -365,7 +358,7 @@ def main(argv=None):
     out = DATA / "account"
     if a.cmd == "residuals":
         out.mkdir(parents=True, exist_ok=True)
-        residuals(a.families or DATA / "families" / "families.json", a.judgment or DATA / "migrate" / "judgment.json", out)
+        residuals(a.families or DATA / "families" / "families.json", out)
         return 0
     if a.cmd == "extend":
         before = json.loads(pathlib.Path(a.before).read_text())

@@ -46,7 +46,7 @@ After a change.  When you have changed a definition, a file or a module of the t
 `consolidate.py plan TARGET` (same directory; python_script args `["plan", "<file, module or declaration>"]`).
 It is read-only: it builds what the change touches, compares it, and says what stands, what would merge and
 what `apply` would do.  .claude/specialists/EXISTING_MATHEMATICS.md introduces it.  The `file` answer, and a `name`
-answer with a family nobody has settled, carry this pointer as `after_a_change`.
+answer with a family that is not consolidated, carry this pointer as `after_a_change`.
 """
 import argparse
 import collections
@@ -64,7 +64,7 @@ import index as IX  # noqa: E402
 import tree  # noqa: E402
 
 PRIVATE = IX.PRIVATE
-SETTLED_STANDINGS = ("justified-difference", "pinned history", "foundation", "already-done")
+OUTSIDE = ("pinned history", "foundation")      # standings no change to the corpus consolidates
 ROUTINE = ".claude/specialists/EXISTING_MATHEMATICS.md#changing-mathematics-is-separate"
 
 
@@ -189,7 +189,8 @@ class Index:
 
 def brief_family(f, callers=False):
     out = {"id": f["id"], "class": f["class"], "rank": "lead" if f.get("rank") == "lead" else "family",
-           "standing": {"status": (f.get("standing") or {}).get("status") or "not classified"},
+           "standing": {"status": (f.get("standing") or {}).get("status") or "not consolidated"},
+           "separated_by": f.get("separated_by"),
            "survivor": ({k: f["survivor"][k] for k in ("name", "file", "rule")} if f.get("survivor") else None),
            "scope": f.get("scope"),
            "members": [{k: m.get(k) for k in ("name", "tier", "file", "lines", "kind", "users", "user_files")
@@ -219,7 +220,7 @@ def answer_for(ix, name, row, callers=False):
 
 
 def reuse_hint(families):
-    if any(f.get("rank") != "lead" and (f.get("standing") or {}).get("status") not in SETTLED_STANDINGS
+    if any(f.get("rank") != "lead" and (f.get("standing") or {}).get("status") not in OUTSIDE
            and any(m.get("tier") == "research" for m in f["members"]) for f in families):
         return {"reuse": REUSE}
     return {}
@@ -240,12 +241,12 @@ def cmd_name(a, ix):
     written = [(n, r) for n, r in rows if r[6]] or rows
     out = {"index": ix.header(), "asked": want, "matched": how if rows else "none",
            "declarations": [answer_for(ix, n, r, a.callers) for n, r in written[:a.limit]]}
-    # a family nobody has settled, with a member in the tree: the routine says what would merge there
-    unsettled = [d["file"] if d["tier"] == "research" else m["file"] for d in out["declarations"] for f in d["families"]
-                 if f["rank"] == "family" and f["standing"].get("status") not in SETTLED_STANDINGS
+    # a family with a member in the tree: the routine says what would merge there
+    standing = [d["file"] if d["tier"] == "research" else m["file"] for d in out["declarations"] for f in d["families"]
+                 if f["rank"] == "family" and f["standing"].get("status") not in OUTSIDE
                  for m in f["members"] if d["tier"] == "research" or m.get("tier") == "research"]
-    if unsettled:
-        out["after_a_change"] = after_a_change(unsettled[0])
+    if standing:
+        out["after_a_change"] = after_a_change(standing[0])
         out["reuse"] = REUSE
     if len(written) > a.limit:
         out["more"] = len(written) - a.limit
@@ -283,7 +284,7 @@ def cmd_residuals(a, ix):
     fams = list(ix.families.values())
     table = ix.meta["counts"]["families_by_class_and_standing"]
     pick = [f for f in fams if (not a.cls or f["class"] == a.cls)
-            and (not a.standing or ((f.get("standing") or {}).get("status") or "not classified") == a.standing)]
+            and (not a.standing or ((f.get("standing") or {}).get("status") or "not consolidated") == a.standing)]
     pick.sort(key=lambda f: (f["class"], f["id"]))
     page = pick[a.offset:a.offset + a.limit]
     print(json.dumps({"index": ix.header(), "by_class_and_standing": table, "selected": len(pick), "offset": a.offset, **reuse_hint(page),

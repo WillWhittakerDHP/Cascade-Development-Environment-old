@@ -51,6 +51,7 @@ put(STATE / "sweep/ledger.json", {"f1": {"state": "rejected", "marks": [{"state"
 put(STATE / "sweep/editions/e.json", {"f1": {"state": "new", "marks": [{"state": "new", "note": MARK}]}})
 put(STATE / "questions/Q-1.json", {"key": "Q-1", "answers": [{"response": "r", "remedy": MARK, "discovery": MARK}]})
 put(STATE / "expindex/pointers.json", {"x": MARK})
+put(STATE / "workspaces/probes.json", {"ws": "probes", "system": True, "purpose": "inspection probes"})          # the gateway's own words
 call = {"tool": "existing", "args": {"name": "A.b", "query": MARK, "path": MARK}, "error": f"no {MARK!r} here", "outcome": "error"}
 plain = '{"tool":"lab_status","args":{},"error":null}'            # already in today's form, whatever its spacing
 day = put(T / "state/usage/2026-01-01.jsonl", json.dumps(call) + "\n" + plain + "\n{broken\n")
@@ -61,7 +62,8 @@ src = T / "origin"
 src.mkdir(); g(src, "init", "-qb", "main")
 put(src / "RESEARCH/old.md", "past"); put(src / "RESEARCH/mine.md", "past"); put(src / "A.lean", "theorem a : True := trivial\n")
 g(src, "add", "."); g(src, "commit", "-qm", "first"); first = g(src, "rev-parse", "HEAD")
-put(src / "A.lean", "theorem b : True := trivial\n"); g(src, "commit", "-qam", "second"); base = g(src, "rev-parse", "HEAD")
+put(src / "ci/tree.json", '{"served": true}\n')
+put(src / "A.lean", "theorem b : True := trivial\n"); g(src, "add", "."); g(src, "commit", "-qm", "second"); base = g(src, "rev-parse", "HEAD")
 g(src, "branch", "other"); g(src, "checkout", "-q", "other"); g(src, "commit", "-q", "--allow-empty", "-m", "elsewhere")
 other = g(src, "rev-parse", "HEAD"); g(src, "checkout", "-q", "main")
 (T / "shared/mirror").mkdir(parents=True)
@@ -88,25 +90,43 @@ for name in ("broken", "busy"):
     where.parent.mkdir(parents=True)
     subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / f'git/{name}.git'}", str(src), str(where)], check=True)
     put(STATE / f"workspaces/{name}.json", {"ws": name, "kind": "research", "branch": "main", "base": "main"})
+# one that stands on an earlier tree of main, which says of itself nothing about being served
+past = T / "workspaces/past/repo"
+past.parent.mkdir(parents=True)
+subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / 'git/past.git'}", str(src), str(past)], check=True)
+g(past, "checkout", "-qb", "lab/past", first)
+put(past / "CascadeMemory/Mine.lean", "theorem mine : True := trivial\n"); put(past / "CascadeMemory/subjects/x.md", MARK); g(past, "add", "."); g(past, "commit", "-qm", "mine")
+put(past / "Loose.lean", "theorem loose : True := trivial\n"); put(past / "A.lean", "theorem a_mine : True := trivial\n")
+put(STATE / "workspaces/past.json", {"ws": "past", "kind": "research", "branch": "lab/past", "base": "main", "commission": "B9-A01"})
 lost = g(src, "rev-parse", "HEAD:A.lean")
 (STATE / f"git/broken.git/objects/{lost[:2]}/{lost[2:]}").unlink()
 put(STATE / "jobs-active.json", {"jobs": [{"job": "j1", "workspace": "busy", "state": "running"}, {"job": "ended", "workspace": "one", "state": "running"}]})
 active = put(T / "active", "#!/bin/sh\n[ \"$1\" = cascade-job-j1.service ]\n"); active.chmod(0o755)
 
+# what an earlier Lab left in the homes: the whole foundation, and an index that cites its books beside one that does not
+work = {ws: T / f"workspaces/{ws}/home/.cascade/lab-work" for ws in ("one", "busy")}
+for w in work.values():
+    put(w / "foundations/1.0.1-0/NATIVE/BOOK/BookI.md", MARK); put(w / "directory/old/citations.jsonl", MARK)
+    put(w / "directory/new/decls.jsonl", "{}"); put(w / "runs/r/summary.json", "{}")
+left_in = lambda ws: sorted(str(p.relative_to(work[ws])) for p in work[ws].rglob("*") if p.is_file())  # noqa: E731
+MINE = ["directory/new/decls.jsonl", "runs/r/summary.json"]
+
 before = everything(T / "state")
 code, r = run("gateway")
-ok(code == 0 and r["applied"] is False and everything(T / "state") == before, "without --apply it counts and changes nothing", r)
+ok(code == 1 and r["applied"] is False and everything(T / "state") == before, "without --apply it counts, says by its exit that there is something, and changes nothing", r)
 ok(MARK not in json.dumps(r) and r["workspace purposes"] == 2 and r["usage records"] == 1 and r["job records"] == 1, "and says how many, never what", r)
+ok(r["workspaces holding an extracted foundation"] == 2 and len(left_in("one")) == 4, "and which homes hold the foundation's books", r)
 code, r = run("gateway", "--apply")
+ok(left_in("one") == MINE and len(left_in("busy")) == 4, "they go, the Lab's own work stays, and a workspace at work is left for later", (left_in("one"), left_in("busy")))
 after = everything(T / "state")
-ok(code == 0 and MARK not in after, "every planted remark is gone", [x for x in after.splitlines() if MARK in x][:3])
+ok(code == 0 and MARK not in after and not [p for p in (STATE / "sweep").rglob("*") if p.is_file()], "every planted remark is gone, and what was thought of a candidate", [x for x in after.splitlines() if MARK in x][:3])
 ok(json.loads(meta.read_text()) == {"ws": "one", "kind": "research", "branch": "lab/one", "base": "main"}, "the rest of a record stays")
 rows = day.read_text().splitlines()
 ok(json.loads(rows[0])["args"]["name"] == "A.b" and rows[1:] == [plain, "{broken"], "a log keeps every line, and the ones without free text byte for byte", rows)
 ok(json.loads((STATE / "questions/Q-1.json").read_text())["answers"] == [{"response": "r"}]
    and [p.name for p in (STATE / "expindex").iterdir()] == ["units"], "labels stay; the index of past commits goes, and the compiled units stay")
 code, r = run("gateway", "--apply")
-ok(code == 0 and not any(v for k, v in r.items() if k != "applied"), "a second run finds nothing", r)
+ok(code == 0 and r.pop("workspaces holding an extracted foundation") == 1 and not any(v for k, v in r.items() if k != "applied"), "a second run finds only what is at work", r)
 
 code, r = run("workspaces")
 ok(code == 1 and r["Git stores that cannot be read"] == ["broken (GatewayError)"] and r["at work"] == ["busy"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
@@ -116,9 +136,14 @@ bundles = lambda: sorted((STATE / "held-commits/one").glob("*.bundle"))  # noqa:
 ok(code == 0 and r["commits bundled that nothing refers to"] >= 2 and len(bundles()) == 1 and "refs/held" not in g(repo, "for-each-ref"), "commits nothing refers to are bundled for the seal", r)
 code, r = run("workspaces", "--apply")
 have = lambda c: subprocess.run(["git", "-C", str(repo), "cat-file", "-e", c], capture_output=True).returncode == 0  # noqa: E731
-ok(code == 0 and r["live research workspaces"] == 3 and len(bundles()) == 1, "the live workspaces are cut, and nothing is bundled twice", r)
+ok(code == 0 and r["live research workspaces"] == 4 and len(bundles()) == 1, "the live workspaces are cut, and nothing is bundled twice", r)
 ok(r["Git stores that cannot be read"] == ["broken (GatewayError)"] and json.loads((STATE / "workspaces/broken.json").read_text())["unreadable"] == "GatewayError",
    "one whose store cannot be read is named and marked, and the rest go on", r)
+m, left = json.loads((STATE / "workspaces/past.json").read_text()), g(past, "ls-files").splitlines()
+ok((m["branch"], m["head_at_creation"], g(past, "rev-parse", "HEAD^"), g(past, "branch", "--show-current")) == ("lab/past-current", base, base, "lab/past-current")
+   and {"CascadeMemory/Mine.lean", "Loose.lean", "ci/tree.json"} <= set(left) and not (past / "CascadeMemory/subjects").exists() and "theorem b " in (past / "A.lean").read_text()
+   and not g(past, "status", "--porcelain"), "one that stood on an earlier tree stands on the current one, with its own Lean, and without its prose or what main has changed since", (m, left))
+ok(MARK not in g(past, "log", "--all", "-p"), "its history has no more of that tree")
 at = lambda *a: subprocess.run(["git", f"--git-dir={STATE / 'git/busy.git'}", *a], capture_output=True).returncode == 0  # noqa: E731
 ok(r["at work"] == ["busy"] and json.loads((STATE / "workspaces/busy.json").read_text())["cut_owed"] and at("cat-file", "-e", first), "one with a job still running is left for later", r)
 ok(not have(gone) and not have(stash1) and have(stash2) and have(fresh), "an older stash and a commit reset away leave the store; the present stash and an object just written stay")
@@ -126,6 +151,9 @@ back = T / "back"
 subprocess.run(["git", "clone", "-q", str(T / "shared/mirror/repo.git"), str(back)], check=True)
 subprocess.run(["git", "-C", str(back), "fetch", "-q", str(bundles()[0]), "refs/held/*:refs/held/*"], check=True)
 ok(g(back, "show", f"{gone}:B.lean") == "theorem d : True := trivial" and g(back, "show", f"{stash1}:B.lean") == "theorem e : True := trivial", "and come back from the bundle, on a clone of the mirror")
+subprocess.run(["git", "-C", str(back), "fetch", "-q", str(next((STATE / "held-commits/past").glob("*.bundle"))), "refs/held/*:refs/held-past/*"], check=True)
+kept = g(back, "log", "--glob=refs/held-past", "-p")
+ok(MARK in kept and "theorem loose" in kept and "theorem a_mine" in kept, "and a bundle keeps all the workspace that was renewed held")
 active.write_text("#!/bin/sh\nexit 1\n")
 sys.path.insert(0, str(REPO / "CascadeServer/gateway"))
 os.environ.update(CASCADE_ROOT=str(T), CASCADE_GW_STATE=str(STATE), CASCADE_REPO_SNAPSHOT=str(T / "absent"), CASCADE_UNIT_ACTIVE=str(active))
@@ -158,6 +186,7 @@ async def start():
 
 asyncio.run(start())
 ok(not at("cat-file", "-e", first) and "cut_owed" not in C.get_ws("busy"), "and at the next start, that job ended, it is cut")
+ok(left_in("busy") == MINE, "and its home holds no book", left_in("busy"))
 subprocess.run(["git", f"--git-dir={STATE / 'git/broken.git'}", "hash-object", "-w", str(src / "A.lean")], check=True, capture_output=True)
 code, r = run("workspaces", "--apply")
 ok(code == 0 and not r["Git stores that cannot be read"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(), "one that was mended is cut, and served again", r)
@@ -197,6 +226,40 @@ ok(f.returncode == 0 and G("rev-list", "--objects", "--quiet", "--all", "HEAD").
 code, r = run("workspaces", "--apply")
 ok(code == 0 and not r["Git stores that cannot be read"] and (gd / "shallow").exists() and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own,
    "and it is cut and served again, its own commit in place", r)
+
+# the step itself, as a deploy runs it: root, systemd and the backup stand in
+opt, stub, said = T / "opt", T / "stub", T / "said"
+for name, body in {"id": "echo 0", "sudo": 'shift 2; exec "$@"', "systemctl": f'echo "$*" >> {said}', "systemd-run": ":", "cascade-backup": f'echo "$*" >> {said}'}.items():
+    put(stub / name, f"#!/bin/sh\n{body}\n").chmod(0o755)
+put(opt / "venv/bin/python", f'#!/bin/sh\nexec {sys.executable} "$@"\n').chmod(0o755)
+for name in ("gateway", "library"):
+    (opt / name).symlink_to(REPO / "CascadeServer" / name)
+
+
+def step():
+    said.write_text("")
+    p = subprocess.run(["bash", str(REPO / "CascadeServer/deploy/76-present-stores.sh")], capture_output=True, text=True, env={
+        **os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "CASCADE_OPT": str(opt), "CASCADE_ROOT": str(T), "CASCADE_GW_STATE": str(STATE),
+        "CASCADE_LIBRARY_ROOT": str(lib), "CASCADE_GATEWAY_CODE": str(opt / "gateway"), "CASCADE_UNIT_ACTIVE": str(active)})
+    return p.returncode, said.read_text().split("\n"), p.stdout + p.stderr
+
+
+code, did, out = step()
+ok(code == 0 and did == [""] and "nothing to take out" in out, "the step ends at once where there is nothing to take out: no service stops", out)
+for what, p, doc in (("Library", lib / "records/card/CARD-0002.json", {"id": "CARD-0002", "type": "card", "our_reading": MARK}),
+                     ("gateway state", STATE / "questions/Q-2.json", {"key": "Q-2", "answers": [{"remedy": MARK}]})):
+    put(p, doc)
+    code, did, out = step()
+    ok(code == 0 and MARK not in p.read_text() and did[:2] == ["stop cascade-gateway cascade-library", "seal-before-present"] and did[-2].startswith("start"),
+       f"after a restore of an older {what} it runs again, however often it has run", out + str(did))
+late = T / "workspaces/late/repo"
+late.parent.mkdir(parents=True)
+subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / 'git/late.git'}", str(src), str(late)], check=True)
+g(late, "checkout", "-qb", "lab/late", first)
+put(STATE / "workspaces/late.json", {"ws": "late", "kind": "research", "branch": "lab/late", "base": "main", "commission": "B9-A01"})
+code, did, out = step()
+ok(code == 0 and "seal-before-present" in did and g(late, "rev-parse", "HEAD") == base, "and for a workspace that stands on an earlier tree, when no record holds anything", out + str(did))
+ok(step()[1] == [""], "and then finds nothing")
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(bool(failed))

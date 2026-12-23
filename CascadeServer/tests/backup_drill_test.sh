@@ -377,9 +377,15 @@ check "the copy sealed there is one during which nothing changed: tried again, a
 BP=$(ls "$R"/before-present/*.age 2>/dev/null | head -1)
 check "the stores before step 76 are sealed, read back and pushed" "[ $rc = 0 ] && grep -q 'before-present: sealed and read back' $T/bp.log && git -C $T/remote.git ls-tree -r --name-only main | has \"before-present/$(basename "$BP")\""
 "$T/cascade-backup" seal-before-present > "$T/bp2.log" 2>&1; rc=$?
-check "once" "[ $rc = 0 ] && grep -q 'already off-server' $T/bp2.log && [ \$(ls $R/before-present | wc -l) = 1 ]"
+check "a second time, the stores unchanged, nothing new is made" "[ $rc = 0 ] && grep -q 'already off-server' $T/bp2.log && [ \$(ls $R/before-present | wc -l) = 1 ]"
+install -d "$T/srv/cascade/state/usage"; echo planted-later > "$T/srv/cascade/state/usage/later.jsonl"; sleep 1
+"$T/cascade-backup" seal-before-present > /dev/null 2>&1; rc=$?; B2=$(ls -1t "$R"/before-present/*.age | head -1)
+check "stores that have something else in them are sealed again, and the first archive stays" \
+  "[ $rc = 0 ] && [ \$(ls $R/before-present | wc -l) = 2 ] && [ -e $BP ] && age -d -i $T/etc/cascade/secrets/backup-age-key $B2 | zstd -dq | tar -xOf - ./state/usage/later.jsonl | has planted-later"
 touch -d '400 days ago' "$BP"; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
-check "and the drill reads them back, however old" "[ $rc = 0 ] && cj before-present 1 'files as recorded'"
+check "and the drill reads them back, however old" "[ $rc = 0 ] && cj before-present 1 '2 archives, their files as recorded'"
+cp -p "$BP" "$T/keep.age"; echo x > "$BP"; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?; cp -p "$T/keep.age" "$BP"
+check "each of them: one that does not decrypt fails it, named" "[ $rc = 1 ] && cj before-present 0 '$(basename "$BP")'"
 
 oci() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS= CASCADE_RECOVERY_REQUIRE="library commissions inherited inherited-records" \
         bash "$OWN" "$T/owner-key" "$T/mac3" > "$T/own3.log" 2>&1; }

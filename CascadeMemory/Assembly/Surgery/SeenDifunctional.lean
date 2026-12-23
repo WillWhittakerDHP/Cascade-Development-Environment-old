@@ -143,7 +143,6 @@ theorem corner_replaceable_iff {R : A → Bool → Prop} {S : Bool → B → Pro
         decide
       exact key x y hxy
 
-/-- The left end sees only the point `true`, where the corner has one pair. -/
 theorem replaceable_not_containing :
     let R : Unit → Bool → Prop := fun _ x => x = true
     let K : Bool → Bool → Prop := fun x y => x = false ∨ y = true
@@ -158,7 +157,6 @@ theorem replaceable_not_containing :
     obtain ⟨x, y, rfl, hxy, rfl⟩ := (h () false).1 ⟨_, _, rfl, h0, rfl⟩
     simp at hxy
 
-/-- The point `none` lies over the right end `true` and is not used by the middle relation. -/
 theorem replaceable_not_inside :
     let K : Bool → Option Bool → Prop := fun x y => ∃ b, y = some b ∧ (x = false ∨ b = true)
     let S : Option Bool → Bool → Prop := fun y b => y.getD true = b

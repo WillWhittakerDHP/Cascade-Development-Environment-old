@@ -2,7 +2,7 @@
 
 Research instruments over an **exact Cascade foundation**: in the repository, the adopted source recorded in
 `../VERSIONS.json` (its `cascade.active_release`; `bin/cascadelab status` names it). `--foundation ID` selects another
-registered foundation; a standalone Lab works with the archive in `INPUTS/`. The Lab is versioned
+registered foundation; a standalone Lab carries no archive. The Lab is versioned
 separately and is not mathematics. The foundation's Lean definitions are authoritative. Below, "N" names that
 native source, whichever foundation is selected. The Lab calls it, or challenges it with independently organized
 bounded methods, and preserves every answer, refusal and failure. Working policy: [`PROCEDURE.md`](PROCEDURE.md).
@@ -30,19 +30,18 @@ bin/cascadelab selftest --lean                          # all tests; exit 2 if L
 
 If Lean and the foundation are already built elsewhere, set `CASCADELAB_LEAN_BIN` and `CASCADELAB_N` instead
 (`CASCADELAB_N` moves the location only: the tree must still verify as the selected foundation).
-Directory indexes, records and traces name the foundation they were made with; an index or trace of another
+Directory indexes and records name the foundation they were made with; an index of another
 foundation is refused, with the `--foundation` option that would select it.
-Requires Python ≥ 3.10 (standard library only). Never write into `INPUTS/` or N.
+Requires Python ≥ 3.10 (standard library only). Never write into N.
 
-**On the research server** none of this is needed: a workspace has its build mounted, and the first `lab` command
-that reads the foundation extracts and verifies its scratch copy. Run `lab selftest --lean` there, or
+**On the research server** none of this is needed: a workspace has its build mounted, with that build's Lean source
+beside it, read-only. Run `lab selftest --lean` there, or
 `lab selftest --lean ID` for one instrument (ids are in `CAPABILITIES.md`). The `lab` tool runs from the
 repository root, so paths start `CascadeLab/…`; the index's examples are written that way.
 
 **Is an instrument fresh?** `lab freshness [ID]` answers from receipts, never from the index: `current`
-(the latest receipt for this exact source on the active build passed), `unchecked` (none for this source there),
-`incompatible` (the latest failed) or `historical` (the entry is pinned to another foundation and passed
-there). A receipt is written by `lab selftest --lean --receipt` into `CascadeLab/receipts/<build>/`; it
+(the latest receipt for this exact source on the active build passed), `unchecked` (none for this source there)
+or `incompatible` (the latest failed). A receipt is written by `lab selftest --lean --receipt` into `CascadeLab/receipts/<build>/`; it
 records the build, Lean/Mathlib/Python and dependency versions, and each instrument's outcome under release rule 1
 (pass · skip on recorded inapplicable grounds · fail) with a digest of the source it tested: the instrument's own
 files and the Lab code they import. Edit an instrument, or shared code it imports, and it is unchecked until a new
@@ -53,8 +52,7 @@ receipt covers the new source. Receipts travel with the Lab pull request that ma
 **Two tracks, told apart by purpose** (guide: [Toy Box and trials](docs/TOYBOX_AND_TRIALS.md)):
 - **Toy Box** — toys and tools for developing mathematical understanding. `cascadelab toy` shows the entrance; try a
   small database (`sql run`) or function, ask what evidence determines (`toy determine`), isolate a disagreement
-  (`toy witness`), and only when a run supports a claim, retain it (`toy keep`; others add readings with
-  `toy reinterpret`). Scratch work needs no paperwork.
+  (`toy witness`), and keep a run's inputs, programs and results (`toy keep`).
 - **Implementation trials** — rival, versioned working alternatives of machinery that implements mathematics, judged
   against a stated demand and an independent reference. `cascadelab trial list`, then `trial show CAPABILITY`.
   Worked example: `trials/counts-under-deletion` (SQL and function realizations, a counts-only shortcut that fails
@@ -79,9 +77,8 @@ checked example, its bounds and its Lean boundary. The common ones:
 | what does this evidence determine (now, or after updates)? a witness by my own check, or a certified obstruction? | `bin/cascadelab toy determine SPEC.json [--budget N]` (examples: `examples/toybox/`) |
 | compare rival implementations of one capability against a demand and a reference; replay, branch, retire | `bin/cascadelab trial list` · `trial show CAP` · `trial run CAP` (trials: `trials/`, your own `Research/Trials/`) |
 | check bytes | `bin/cascadelab verify-n` · `bin/cascadelab verify-lab` |
-| find mathematics in the foundation (source-bound) | `bin/cascadelab dir build` once, then `dir find TERM` · `dir show NAME` · `dir uses/used-by NAME` · `dir cites` · `dir same-type` · `dir passage` |
+| find mathematics in the foundation (source-bound) | `bin/cascadelab dir build` once, then `dir find TERM` · `dir show NAME` · `dir uses/used-by NAME` · `dir same-type` |
 | does this definition or statement already exist under another name, in the adopted foundation or the corpus, and where does its family of equivalents stand? (read-only; from the committed consolidation index, which names its revision and date) | `bin/cascadelab existing name DECLARATION` · `existing file PATH.lean` · `existing family ID` · `existing residuals` · `existing coverage` |
-| record how a claim relates to existing mathematics | `bin/cascadelab trace template` → `trace validate T.json [--run]` (identity, not truth) |
 | continue the case-bank ledger anywhere | `bank restore SNAPSHOT NEWWD --trust HEAD` · `bank export WD OUT --handoff` · `bank branch`/`reconcile` (companion at `$CASCADE_HOME/protected/`; see `../ledger/README.md`) |
 
 From Python: `from cascadelab.finite import relational, history, relations`, `from cascadelab.book1 import oracle, transform, differential`, `from cascadelab.lean import client`.

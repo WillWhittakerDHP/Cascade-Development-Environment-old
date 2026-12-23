@@ -33,6 +33,8 @@ row = next(r for r in got["families"] if r["id"] == some["id"])
 check(row["class"] == some["class"] and row["standing"] == some["standing"]["status"]
       and row["survivor"] == some["survivor"]["name"] and "existing(name=" in got["next"],
       "inspect_definition: the family, its standing and survivor, and where to read more", got)
+said = json.dumps([CO.for_name(m["name"]) for f in fams.values() for m in f["members"]] + [CO.NEXT])
+check("justified" not in said and "reason" not in said, "no family is served with a verdict on it, or the promise of a reason")
 gone = json.loads((INDEX / "survivors.json").read_text())
 if gone:
     g = CO.for_name(gone[0]["old"])
@@ -54,6 +56,11 @@ check(CO.status() is None and CO.for_name(member) is None and "consolidation" no
 (Path(empty) / CO.DIR).mkdir(parents=True)
 (Path(empty) / CO.DIR / "META.json").write_text(json.dumps({"schema": "SOMETHING-ELSE"}))
 check(CO.status() is None and CO.for_name(member) is None, "an index of another format: no field")
+(Path(empty) / CO.DIR / "META.json").write_text(json.dumps({"schema": CO.SCHEMA, "source": {}, "files": {"families.000.json": {}}}))
+(Path(empty) / CO.DIR / "survivors.json").write_text("[]")
+(Path(empty) / CO.DIR / "families.000.json").write_text(json.dumps({"D-1": {"class": "definitional_copy", "separated_by": "A.differ", "members": [{"name": "A.a"}, {"name": "B.b"}]}}))
+f = CO.for_name("A.a")["families"][0]
+check(f["standing"] == "not consolidated" and f["separated_by"] == "A.differ", "a family with a separating declaration gives its name", f)
 C.REPO_SNAPSHOT = REPO
 check(CO.for_name(member) is not None, "the index is read again when the checkout has it")
 instr = A.mcp.instructions

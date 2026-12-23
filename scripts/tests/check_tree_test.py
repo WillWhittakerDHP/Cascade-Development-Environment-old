@@ -25,9 +25,10 @@ BASE = [entry(".", readers=()), entry("docs/", "guidance"), entry("data/", "evid
 
 
 class CheckTreeTest(unittest.TestCase):
-    def ask(self, entries, **files):
+    def ask(self, entries, named=None, **files):
         tree = {**FILES, "run.py": FILES["run.py"] + " lib notes", **{k: v for k, v in files.items()}}
-        return C.problems({"schema": C.SCHEMA, "entries": entries}, sorted(tree), tree.__getitem__)
+        named = [p for p in tree if not p.endswith(C.CODE)] if named is None else named
+        return C.problems({"schema": C.SCHEMA, "served": True, "named": named, "entries": entries}, sorted(tree), tree.__getitem__)
 
     def replaced(self, path, **change):
         return [dict(e, **change) if e["path"] == path else e for e in BASE]
@@ -44,6 +45,31 @@ class CheckTreeTest(unittest.TestCase):
         only = self.replaced("docs/", files_only=True)
         self.assertEqual(self.ask(only, **{"docs/more/two.md": ""}),
                          ["docs/more/two.md: no entry covers it (docs/ does not take it)"])
+
+    def test_a_text_or_an_archive_is_named_itself(self):
+        named = [p for p in FILES if not p.endswith(C.CODE)]
+        for name in ("docs/WHAT_WE_LEARNED.md", "data/notes.txt", "data/deep/NOTES", "docs/a.html", "data/a.zip", "docs/a.MD", "docs/a.rst",
+                     "data/a.json.bak", "NOTES.org"):
+            self.assertEqual(self.ask(BASE, named, **{name: "we first tried"}), [f"{name}: neither code nor data, and named nowhere"])
+            self.assertEqual(self.ask(BASE, [*named, name], **{name: ""}), [])
+        for name in ("data/two.yml", "data/two.jsonl", "data/two.toml", ".github/notes.yml"):
+            self.assertIn(f"{name}: neither code nor data, and named nowhere", self.ask(BASE, named, **{name: "a: b"}))
+        self.assertEqual(self.ask(BASE + [entry(".github/", readers=["run.py"])], named, **{".github/workflows/a.yml": "", "run.py": "data lib notes .github"}), [])
+        self.assertEqual(self.ask(BASE, [*named, "docs/gone.md"]), ["docs/gone.md: named in the register, not tracked"])
+        guide = {"GUIDANCE/reachable.json": '["GUIDANCE/a.md"]', "GUIDANCE/a.md": "", "run.py": "data lib notes GUIDANCE"}
+        self.assertEqual(self.ask(BASE + [entry("GUIDANCE/", "guidance", ["run.py"])], [*named, "GUIDANCE/reachable.json"], **guide), [])
+
+    def test_whatever_stands_among_the_guidance_is_named(self):
+        named = [p for p in FILES if not p.endswith(C.CODE)]
+        for name in ("docs/leads.json", "docs/notes.py", "docs/deep/a.sha256", "lib/notes/A.sh"):
+            self.assertEqual(self.ask(BASE, named, **{name: "{}"}), [f"{name}: stands among the guidance, and named nowhere"])
+            self.assertEqual(self.ask(BASE, [*named, name], **{name: "{}"}), [])
+
+    def test_a_json_file_holds_data(self):
+        named = [p for p in FILES if not p.endswith(C.CODE)]
+        for text in ("we first tried this", '"we first tried this"', "", "{} and then this"):
+            self.assertEqual(self.ask(BASE, named, **{"data/two.json": text}), ["data/two.json: not the data its ending says, and named nowhere"])
+        self.assertEqual(self.ask(BASE, named, **{"data/two.json": "[1]"}), [])
 
     def test_one_file_can_be_an_entry(self):
         one = BASE + [entry("lib/guide.md", "guidance", ["run.py"])]
@@ -77,11 +103,16 @@ class CheckTreeTest(unittest.TestCase):
             self.assertIn("must be", " ".join(self.ask(BASE + [entry(path)])))
         self.assertEqual(len(C.problems({"entries": []}, [], str)), 1)
 
+    def test_a_register_that_does_not_say_served(self):
+        tree = dict(FILES)
+        got = C.problems({"schema": C.SCHEMA, "named": [], "entries": []}, sorted(tree), tree.__getitem__)
+        self.assertIn("does not say `served`", got[0])
+
     def test_the_command_reads_what_git_tracks(self):
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp)
             (repo / "ci").mkdir()
-            (repo / "ci/tree.json").write_text(json.dumps({"schema": C.SCHEMA, "entries": [
+            (repo / "ci/tree.json").write_text(json.dumps({"schema": C.SCHEMA, "served": True, "named": ["README.md"], "entries": [
                 entry("."), entry("ci/", readers=["README.md"])]}))
             (repo / "README.md").write_text("ci/")
             (repo / "stray").mkdir()

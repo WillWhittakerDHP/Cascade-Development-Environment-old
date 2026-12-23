@@ -75,7 +75,6 @@ theorem cuts_resolve_reached {T L : Type} [LinearOrder T] [LinearOrder L] {E I :
   rw [reached_iff_at_cut hE hf, reached_iff_at_cut hE hg]
   exact propext (exists_congr fun t => and_congr_right fun ht => by rw [show f t = g t from congrFun e ⟨t, ht⟩])
 
-/-- The levels `0, 1, 0` and `0, 0, 0` at the times `0, 1, 2`. -/
 theorem ends_not_resolve_reached :
     ¬ Resolves {f : Fin 3 → ℕ | MonotoneBetween univ univ f} (({0, 2} : Set (Fin 3)).domRestrict)
       fun f => ∃ t ∈ univ, 1 ≤ f t := by

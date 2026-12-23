@@ -58,9 +58,9 @@ A mathematical contribution reaches the corpus through a revision of the affecte
 
 "Not yet recordable" is a complete and successful result. A docstring glosses a world-facing primitive's reference, a modelling convention or misleading terminology, and only where needed. Readings of theorems are generated, never authored. A proof comment that helps someone follow a difficult proof is ordinary Lean craft.
 
-Investigators think, speculate and talk freely. An investigation that ends with nothing to state is complete and owes no text. Workspace purposes, commit messages and pull requests say what changed.
+Investigators think, speculate and talk freely. An investigation that ends with nothing to state is complete and owes no text. Pull requests say what changed; the server writes the commit messages of a workspace from the change itself.
 
-A fresh investigator starts from the brief and works from the mathematics and evidence directly. Work already under way in the same commission is its revision, workspaces, running jobs and draws (`workspace_list(commission=…)`). When a brief needs Lean that has not reached the corpus, it names the revision.
+A fresh investigator starts from the brief and works from the mathematics and evidence directly. Work already under way in the same commission is its revision, workspaces, running jobs and draws (`workspace_list(commission=…)`). A brief may also give the commission commits of `main` to read (`revisions` in `commission_status`). Lean that has not reached `main` is merged before a commission starts from it.
 
 A [specialist's answer](../.claude/specialists/README.md#the-answer) is its final message to whoever dispatched it.
 

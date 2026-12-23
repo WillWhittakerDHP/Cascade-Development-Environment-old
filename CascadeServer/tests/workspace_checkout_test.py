@@ -1,4 +1,5 @@
 """Real Git checkouts against a disposable origin. Only host allocation is simulated."""
+import asyncio
 import subprocess
 import sys
 import tempfile
@@ -91,15 +92,22 @@ with tempfile.TemporaryDirectory() as tmp:
         C.MIRROR = src / ".git"
         name = C.RESEARCH_SLOT
         m = create(pin)
-        assert not (C.WS_ROOT / name / "repo" / rel).exists(), "an investigator's checkout of an earlier commit of main leaves past work out"
         draft = C.WS_ROOT / name / "repo" / "draft"
         draft.write_text("unpublished")
-        resumed = create(pin)
-        assert resumed["reused"] and resumed["created_at"] == m["created_at"]
-        refused(lambda: create("main"), "different checkout")
+        # Made without a commission, it opens only by the name and key its maker was given.
+        opened = m["ws"]
+        assert opened.startswith(name + ":") and opened.partition(":")[2] not in C.ws_meta_path(name).read_text() and "key_sha256" not in m
+        for other in (name, name + ":", name + ":x"):
+            refused(lambda: C.create_ws(who, other, base=pin, build="fixture"), "used by other work")
+        resumed = C.create_ws(who, opened, base=pin, build="fixture")
+        assert resumed["reused"] and resumed["created_at"] == m["created_at"] and resumed["ws"] == opened
+        refused(lambda: C.create_ws(who, opened, build="fixture"), "different checkout")
         refused(lambda: create(pin, "lab/other"), "branch:")
         refused(lambda: C.retire_ws(who, name), "is not retired")
         refused(lambda: C.create_ws(who, "another"), "use a research workspace")
+        refused(lambda: C.create_ws(who, "another", base="atlas"), "atlas-<name>")
+        refused(lambda: C.create_ws(who, "atlas-page"), "use a research workspace")
+        C.check_slot(who, "atlas-page", "research", base="atlas")
         refused(lambda: C.create_ws(who, "e2e-pool-a"), "reserved")
         refused(lambda: C.check_slot(who, "probe-random", "release", True), "cascade-probe")
         C.check_slot(who, "cascade-probe", "release", True)
@@ -124,6 +132,16 @@ with tempfile.TemporaryDirectory() as tmp:
         assert draft.read_text() == "unpublished" and C.ws_meta_path(old).exists()
         C.MIRROR = src / ".git"
 
+        # A branch of a commission from before the tree that says it is served, and one with none of main under it.
+        git("checkout", "-qb", "lab/b004")
+        for f, text in {"CascadeMemory/subjects/x.md": "PLANTED-PROSE", "RESEARCH/x.json": '"PLANTED-PROSE"', "Lessons/x.md": "PLANTED-PROSE", "COMMISSIONS/B004/Own.lean": "def own := 1\n",
+                        "CascadeLab/tool.py": "x = 1\n", "Data/x.json": "{}\n", rel: "theorem mine : True := trivial\n"}.items():
+            (src / f).parent.mkdir(parents=True, exist_ok=True); (src / f).write_text(text)
+        git("add", "."); git("commit", "-qm", "PLANTED-MESSAGE old")
+        git("checkout", "-q", "main")
+        (src / "ci").mkdir(); (src / "ci/tree.json").write_text('{"served": true}\n'); (src / "Lessons").mkdir(exist_ok=True); (src / "Lessons/a.html").write_text("a")
+        file.write_text("theorem main_has_changed_it : True := trivial\n")
+        git("add", "."); git("commit", "-qm", "served")
         plain = C.git
         C.git = lambda w, *a, **k: plain(w, *(("-c", "protocol.file.allow=always", *a) if a[0] == "fetch" else a), **k)
 
@@ -183,6 +201,82 @@ with tempfile.TemporaryDirectory() as tmp:
             C.git("cascade-research-3", "-c", "protocol.file.allow=always", "push", "-q", "origin", "HEAD:refs/heads/lab/b001-2")
             assert git("log", "--format=%s", "-1", "lab/b001-2") == "Add More.lean"
             assert "PLANTED-PROSE" in git("show", "lab/b001-2:sources/N/README.md"), "a commit does not delete what was left out"
+        # Taken up again, a workspace has no file of a kind it does not publish that Git does not have: a job may have left one.
+        repo = C.WS_ROOT / "cascade-research-3/repo"
+        for f in ("NOTES.md", "deep/er/log.TXT", ".hidden.tex", "Unfinished.lean", "input.dat", ".lake/build/x.html"):
+            (repo / f).parent.mkdir(parents=True, exist_ok=True); (repo / f).write_text("PLANTED-NOTE")
+        with patch.object(C, "at_work", return_value=True):
+            assert "unpublishable_files_dropped" not in make("cascade-research-3", one, branch="lab/b001-2") and (repo / "NOTES.md").exists()
+        assert make("cascade-research-3", one, branch="lab/b001-2")["unpublishable_files_dropped"] == 3
+        assert sorted(str(p.relative_to(repo)) for p in repo.rglob("*") if p.is_file() and "PLANTED-NOTE" == p.read_text()) == [".lake/build/x.html", "Unfinished.lean", "input.dat"]
+        for f in ("NOTES.md", "a/b.HTML", "Lessons/NOTES.md", "Lessons/a.html", "./x.tex"):
+            refused(lambda: C.may_write("cascade-research-3", f, "lead"), "holds Lean, instruments and data")
+        for f in ("A.lean", "tool.py", "input.dat", "a.json"):
+            C.may_write("cascade-research-3", f, "lead")
+        C.may_write("cascade-research-3", "Lessons/a.html", "teacher")
+        refused(lambda: C.may_write("cascade-research-3", "Lessons/NOTES.md", "teacher"), "holds Lean")
+        C.ENGINEERING.set(True); C.may_write("cascade-research-3", "NOTES.md"); C.ENGINEERING.set(False)
+        # Lessons are in a teacher's checkout, and published from there alone, in the kinds they are built from.
+        assert not (repo / "Lessons").exists()
+        for bound, want in ((dict(one, role="lead"), ["Research/a.json"]), (dict(one, participant_id="teacher-1", role="teacher"), ["Lessons/b.html", "Research/a.json"])):
+            ws = "cascade-research-4" if bound["role"] == "teacher" else "cascade-research-5"
+            made = make(ws, bound)
+            where = C.WS_ROOT / ws / "repo"
+            assert (where / "Lessons/a.html").exists() == (bound["role"] == "teacher")
+            for f in ("Lessons/b.html", "Lessons/NOTES.md", "Research/a.json", "NOTES.md"):
+                (where / f).parent.mkdir(exist_ok=True); (where / f).write_text("x\n")
+            assert C.publish(who, ws, push=False, bound=bound)["files"] == want, bound
+        # The workspace of a commission that has ended, or of none, is archived whole once idle, whatever is in it.
+        (repo / "Mine.lean").write_text("PLANTED-NOTE")
+        refused(lambda: make("cascade-research-3", two, ended=True), "used by other work")
+        with patch.object(C, "HAND_ON_IDLE_SECS", 0):
+            refused(lambda: make("cascade-research-3", two), "not published")
+            assert make("cascade-research-3", two, ended=True)["commission"] == "B002" and not (repo / "Unfinished.lean").exists()
+            alone = make("cascade-research-6", None)
+            (C.WS_ROOT / "cascade-research-6/repo/Loose.lean").write_text("PLANTED-NOTE")
+            assert make("cascade-research-6", two)["commission"] == "B002" and not (C.WS_ROOT / "cascade-research-6/repo/Loose.lean").exists()
+            # What an open commission could never publish does not hold its workspace for good.
+            (C.WS_ROOT / "cascade-research-6/repo/job.log").write_text("x")
+            assert make("cascade-research-6", one)["commission"] == "B001"
+        # A branch that stands on an earlier tree comes forward: its Lean, instruments and data, and nothing else of that tree.
+        four = {"commission": "B004", "participant_id": "lead"}
+        made = make("cascade-research-7", four, branch="lab/b004")
+        where, tip = C.WS_ROOT / "cascade-research-7/repo", git("rev-parse", "main")
+        assert made["branch"] == "lab/b004-current" and made["changed_on_main_since"] == [rel] and made["head_at_creation"] == tip, made
+        assert all((where / f).exists() for f in ("COMMISSIONS/B004/Own.lean", "CascadeLab/tool.py", "Data/x.json")) and "main_has_changed" in (where / rel).read_text()
+        assert "PLANTED" not in C.git("cascade-research-7", "log", "-p", f"{tip}..HEAD") and store("cascade-research-7")[0][1:] == [tip] and len(store("cascade-research-7")[1]) == 2
+        assert not (where / "CascadeMemory/subjects").exists()
+        assert make("cascade-research-7", four, branch="lab/b004")["reused"]
+        C.push_branch, pushed = lambda w, b, h: (C.git(w, "-c", "protocol.file.allow=always", "push", "-q", "origin", f"{h}:refs/heads/{b}"), {"pushed": True})[1], C.push_branch
+        C.publish(who, "cascade-research-7", bound=dict(four, role="lead"))
+        C.push_branch = pushed
+        assert git("rev-parse", "lab/b004-current^") == tip
+        again = make("cascade-research-8", four, branch="lab/b004")
+        assert again["branch"] == "lab/b004-current" and "brought_forward" not in again and (C.WS_ROOT / "cascade-research-8/repo/COMMISSIONS/B004/Own.lean").exists()
+        git("checkout", "-q", "--orphan", "lab/b005"); git("commit", "-qm", "no main under it"); git("checkout", "-q", "main")
+        refused(lambda: make("cascade-research-9", {"commission": "B005", "participant_id": "lead"}, branch="lab/b005"), "give `branch` another name")
+        # A draft of the Atlas page is that page at the tip of its branch, whatever branch of its name or its commission there is.
+        git("checkout", "-q", "--orphan", "atlas"); git("rm", "-rfq", "."); (src / "Atlas/app").mkdir(parents=True)
+        (src / C.ATLAS_PAGE).write_text("<html></html>\n"); (src / "Atlas/README.md").write_text("PLANTED-PROSE\n")
+        git("add", "Atlas"); git("commit", "-qm", "page"); page = git("rev-parse", "HEAD"); git("checkout", "-q", "main"); git("branch", "lab/atlas-one", "lab/b004")
+        for wide in (False, True):
+            C.ENGINEERING.set(wide)
+            for b in ("lab/b004", "lab/atlas-two", "atlas"):
+                refused(lambda: make("atlas-two", four, base="atlas", branch=b), "leave it out")
+        C.ENGINEERING.set(False)
+        made, where = make("atlas-one", four, base="atlas"), C.WS_ROOT / "atlas-one/repo"
+        assert made["head_at_creation"] == page == C.git("atlas-one", "rev-parse", "HEAD").strip() and made["branch"] == "lab/atlas-one"
+        assert [str(p.relative_to(where)) for p in where.rglob("*") if p.is_file() and p.name != ".git"] == [C.ATLAS_PAGE], list(where.rglob("*"))
+        C.write_file("atlas-one", C.ATLAS_PAGE, "<html>x</html>\n")
+        for wide in (False, True):
+            C.ENGINEERING.set(wide)
+            for call in (*(lambda f=f: C.write_file("atlas-one", f, "PLANTED-NOTE") for f in ("NOTES.md", "Atlas/NOTES.md", "A.lean", "Atlas/app/x.json")), lambda: C.sync_from_remote(who, "atlas-one"),
+                         lambda: C.publish(who, "atlas-one", push=False, bound=dict(four, role="lead")), lambda: C.BEAM.get("atlas-one"), lambda: asyncio.run(C.run_job("atlas-one", "python", ["x.py"]))):
+                refused(call, "a draft of the Atlas page")
+        C.ENGINEERING.set(False)
+        # An engineering commission resumes its own as it stands.
+        git("branch", "lab/ce-90", "lab/b004")
+        assert (make("cascade-research-9", {"commission": "CE-90", "participant_id": "lead"}, branch="lab/ce-90")["branch"]) == "lab/ce-90"
         C.git = plain
         print("PASS one tree per workspace, own branches only, handed on fresh, resumed with its own commits alone")
         print("PASS persistent research, isolated test reuse, archive preservation and busy refusal")
