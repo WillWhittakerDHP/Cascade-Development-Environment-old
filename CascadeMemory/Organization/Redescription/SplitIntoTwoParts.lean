@@ -5,10 +5,12 @@ import CascadeMemory.Organization.Redescription.MultiSection
 # A whole split into two parts
 
 The bipartite split `2 ↦ 5, 6` keeps its properties beside any further settled referents, unrelated to it and alike at
-both grains: it is jointly conservative, has no relaxed section, and no coarsened fine completion has a closed walk of
-three leaves of `2`, distinct or not (`Several.no_triangle`).  So no map of leaves keeping owners carries the
-connections of a coarse triangle inside `2` to connections of a coarsened fine completion.  With no further referents
-(`R = O = []`) this is the split of `BipartiteSplit.Pf`.
+both grains: it is jointly conservative, has no `MultiSection` with one holder for each coarse one
+(`Several.no_single`), and no coarsened fine completion has a closed walk of three leaves of `2`, distinct or not
+(`Several.no_triangle`).  So no map of leaves keeping owners carries the connections of a coarse triangle inside `2` to
+connections of a coarsened fine completion.  With no further referents (`R = O = []`) this is the split of
+`BipartiteSplit.Pf`: the triangle `Gtri` is not the coarsening of a fine completion with the same connections and owners
+at their ends (`no_reowning`), nor of any fine completion up to isolated leaves (`not_isoLeaf_image`).
 
 Declaring the whole closed at the fine grain only destroys joint conservativity (`closed_not_jointConservative`).  Two
 leaves of `2` joined only through an unowned leaf are at distance `2` in a coarse completion; in a fine one, a
@@ -24,7 +26,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.Redescription.BipartiteSplit
 open _root_.Form _root_.Form.Pres _root_.Organization.Redescription.Gen _root_.Organization.Redescription.Joint
 open _root_.Organization.Redescription (cmap)
-open RelaxedSection
 
 namespace Several
 
@@ -129,13 +130,14 @@ theorem jointConservative : JointConservative (K h2 h5 h6 hO) := by
       · have := (holder_coarse (R := R) (O := O) o).1 (Pres.mem_holders _ |>.1 (by simpa using hc))
         exact ⟨some o, by simp [over, ho], by grind⟩
 
-theorem no_relSection : RelSection (K h2 h5 h6 hO) → False := fun S => by
-  have hh : (Pc R O).isHolder 2 = true := (holder_coarse 2).2 (.inl rfl)
-  obtain ⟨h, hc, -⟩ := S.sec_holder 2 hh
-  have hl := S.lic (some 2) (some 2) (by rintro _ ⟨⟩; exact hh) (by rintro _ ⟨⟩; exact hh) (lic_coarse _ _)
+theorem no_single (sec : Nat → Nat) (extras : List Nat) :
+    ¬ MultiSection (K h2 h5 h6 hO) (fun o => [sec o]) extras := fun M => by
+  have hh : 2 ∈ (Pc R O).holders := (Pc R O).mem_holders.2 ((holder_coarse 2).2 (.inl rfl))
+  obtain ⟨h, hc, -⟩ := (M.chosen 2 hh).2 (sec 2) (by simp)
+  have hl := M.lic (some 2) (by simp [hh]) (some 2) (by simp [hh]) (lic_coarse _ _) (some (sec 2)) (by simp [over])
   have h := (holder_fine h2 hO _).1 h
-  simp only [Option.map_some, lic_fine, Option.some.injEq] at hl
-  have hc : (if S.sec 2 = 5 ∨ S.sec 2 = 6 then 2 else S.sec 2) = 2 := hc
+  simp only [over, List.map_cons, List.map_nil, List.mem_singleton, exists_eq_left, lic_fine, Option.some.injEq] at hl
+  have hc : (if sec 2 = 5 ∨ sec 2 = 6 then 2 else sec 2) = 2 := hc
   grind
 
 theorem no_triangle {H : Comp} (hH : (Pf R O).Completes H) {a b c : Nat}
@@ -158,6 +160,20 @@ theorem no_triangle {H : Comp} (hH : (Pf R O).Completes H) {a b c : Nat}
 
 end
 end Several
+
+theorem no_reowning {H : Comp} (hH : Pf.Completes H) (hE : ∀ e ∈ Gtri.E, e ∈ H.E)
+    (hown : ∀ e ∈ Gtri.E, (K.coarsen H).owner e.1 = Gtri.owner e.1 ∧
+      (K.coarsen H).owner e.2 = Gtri.owner e.2) : False := by
+  refine Several.no_triangle (R := []) (O := []) (by simp) (by simp) (by simp) (by simp) hH
+    (hE (1, 2) (by decide)) (hE (2, 3) (by decide)) (hE (3, 1) (by decide)) ?_
+  simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true]
+  exact ⟨(hown (1, 2) (by decide)).1, (hown (2, 3) (by decide)).1, (hown (3, 1) (by decide)).1⟩
+
+theorem not_isoLeaf_image :
+    ¬ ∃ H, Pf.Completes H ∧ IsoLeafEquiv OneHolder.P (K.coarsen H) Gtri := by
+  rintro ⟨H, hH, hE, hown, -⟩
+  exact no_reowning hH (fun e he => (hE e).2 he) (fun e he => by
+    have := hown e ((hE e).2 he); exact ⟨this.1, this.2⟩)
 
 /-- `Pf` with the boundary of the whole closed. -/
 def Closed : Pres := { Pf with closedB := [2] }

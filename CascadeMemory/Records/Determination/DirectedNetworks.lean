@@ -126,25 +126,12 @@ private noncomputable def signed (src tgt : E → V) (t : V) (A : Set V) (T : Fi
   ∑ S ∈ T.powerset, (-1 : ℚ) ^ #(T \ S) * if From src tgt A S t then 1 else 0
 
 omit [Fintype E] in
-private lemma sum_sign_erase {T : Finset E} {e : E} (he : e ∈ T) (h : Finset E → ℚ) :
-    ∑ S ∈ T.powerset, (-1 : ℚ) ^ #(T \ S) * h S =
-      ∑ S ∈ (T.erase e).powerset, (-1 : ℚ) ^ #(T.erase e \ S) * h (insert e S) -
-        ∑ S ∈ (T.erase e).powerset, (-1 : ℚ) ^ #(T.erase e \ S) * h S := by
-  have hn := notMem_erase e T
-  conv_lhs => rw [← insert_erase he]
-  rw [sum_powerset_insert hn, sub_eq_add_neg, add_comm, ← sum_neg_distrib]
-  congr 1
-  · exact sum_congr rfl fun S _ => by rw [insert_sdiff_insert, sdiff_insert_of_notMem hn]
-  · refine sum_congr rfl fun S hS => ?_
-    have : e ∉ S := fun h => hn (mem_powerset.1 hS h)
-    rw [insert_sdiff_of_notMem _ this, card_insert_of_notMem (by simp), pow_succ]; ring
-
-omit [Fintype E] in
 private lemma signed_eq_zero {A : Set V} {T : Finset E} {e : E} (he : e ∈ T)
     (h : ∀ S ⊆ T.erase e, (From src tgt A (insert e S) t ↔ From src tgt A S t)) :
     signed src tgt t A T = 0 := by
   classical
-  rw [signed, sum_sign_erase he, sub_eq_zero]
+  conv_lhs => rw [signed, ← insert_erase he]
+  rw [sum_sign_insert (notMem_erase e T), sub_eq_zero]
   exact sum_congr rfl fun S hS => by simp only [h S (mem_powerset.1 hS)]
 
 omit [Fintype E] in
@@ -152,7 +139,8 @@ private lemma signed_erase {A : Set V} {T : Finset E} {e : E} (he : e ∈ T) (hs
     signed src tgt t A T =
       signed src tgt t (insert (tgt e) A) (T.erase e) - signed src tgt t A (T.erase e) := by
   classical
-  rw [signed, sum_sign_erase he]
+  conv_lhs => rw [signed, ← insert_erase he]
+  rw [sum_sign_insert (notMem_erase e T)]
   simp only [from_insert hs]; rfl
 
 private def Good (src tgt : E → V) (t : V) (A : Set V) (T : Finset E) : Prop :=

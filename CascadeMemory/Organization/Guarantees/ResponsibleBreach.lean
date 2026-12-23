@@ -20,6 +20,7 @@ namespace Cascade.Organization.Guarantees
 
 open Set Causation.Actual.MinimalEdits
 open Limits (pumpW4)
+open DutyAssignment.Services.Division (LocatedTo)
 
 theorem exists_updatedCause_of_counterpart {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*}
     [∀ i, DecidableEq (α i)] {f : (∀ i, α i) → Prop} {a s : ∀ i, α i} (ha : f a) (hs : ¬ f s) :
@@ -38,7 +39,7 @@ theorem exists_updatedCause_of_counterpart {ι : Type*} [Fintype ι] [DecidableE
     · subst hj; simp
     · simp [hj]
 
-theorem diagnoses_final10_iff (S : Set Station) : Diagnoses pumpDuty (evidence4 10) S ↔ S = univ := by
+theorem diagnoses_final10_iff (S : Set Station) : LocatedTo (evidence4 10) pumpDuty S ↔ S = univ := by
   refine ⟨fun h => eq_univ_of_forall ?_, ?_⟩
   · rintro (_ | _)
     · obtain ⟨_ | _, hi, hn⟩ := h (9, 9) ⟨by simp [pumpΓ], by simp [final4]⟩

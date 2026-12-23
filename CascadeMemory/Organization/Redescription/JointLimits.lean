@@ -18,6 +18,7 @@ namespace Cascade.Organization.Redescription.JointLimits
 
 open _root_.Form _root_.Form.Pres _root_.Organization.Redescription.Gen _root_.Organization.Redescription.Joint
 open _root_.Organization.Correspondence (transR)
+open _root_.Organization.Redescription (cmap)
 open Cascade.Form.Pres (Direct)
 
 /-! ## An open whole whose only fine holder is its part -/
@@ -101,8 +102,6 @@ def Pf (known : List Edge) : Pres :=
     [(1, 1), (2, 2), (3, 3)]⟩
 
 def fib (o : ℕ) : List ℕ := if o = 2 then [5, 6] else [o]
-
-def cmap (o : ℕ) : ℕ := if o = 5 ∨ o = 6 then 2 else o
 
 def K : Coarsening (Pf []) (Pc []) := Coarsening.ofCheck cmap (by decide)
 

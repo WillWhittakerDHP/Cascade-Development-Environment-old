@@ -127,8 +127,8 @@ theorem withdrawal_record_eq {ι E α : Type*} [DecidableEq ι] (P : Repricing.F
     (top : ∀ i, w i = ⊤ ↔ w' i = ⊤)
     (le : ∀ e f, ∀ A ⊆ P.D e \ P.D f, ∀ B ⊆ P.D f \ P.D e,
       (P.c e + ∑ i ∈ A, w i ≤ P.c f + ∑ i ∈ B, w i ↔ P.c e + ∑ i ∈ A, w' i ≤ P.c f + ∑ i ∈ B, w' i))
-    (T : Finset ι) : P.F (Field.overwrite T 0 w) = P.F (Field.overwrite T 0 w') := by
-  have cost (u : ι → ℕ∞) (e f : E) : P.K (Field.overwrite T 0 u) e =
+    (T : Finset ι) : P.F (T.piecewise 0 w) = P.F (T.piecewise 0 w') := by
+  have cost (u : ι → ℕ∞) (e f : E) : P.K (T.piecewise 0 u) e =
       P.c e + ∑ i ∈ (P.D e \ P.D f) \ T, u i + ∑ i ∈ (P.D e ∩ P.D f) \ T, u i := by
     rw [← K_pullBack, add_assoc, ← Finset.sum_union (by
       rw [Finset.disjoint_left]; intro i; simp; tauto)]
@@ -137,11 +137,11 @@ theorem withdrawal_record_eq {ι E α : Type*} [DecidableEq ι] (P : Repricing.F
   have sumTop (S : Finset ι) : ∑ i ∈ S, w i = ⊤ ↔ ∑ i ∈ S, w' i = ⊤ := by
     refine (WithTop.sum_eq_top (M := ℕ)).trans (Iff.trans ?_ (WithTop.sum_eq_top (M := ℕ)).symm)
     exact exists_congr fun i => and_congr_right fun _ => top i
-  have fin (e : E) : P.K (Field.overwrite T 0 w) e < ⊤ ↔ P.K (Field.overwrite T 0 w') e < ⊤ := by
+  have fin (e : E) : P.K (T.piecewise 0 w) e < ⊤ ↔ P.K (T.piecewise 0 w') e < ⊤ := by
     rw [cost w e e, cost w' e e]
     simp only [lt_top_iff_ne_top, ne_eq, ENat.add_eq_top, sumTop]
-  have cmp (e f : E) : P.K (Field.overwrite T 0 w) e ≤ P.K (Field.overwrite T 0 w) f ↔
-      P.K (Field.overwrite T 0 w') e ≤ P.K (Field.overwrite T 0 w') f := by
+  have cmp (e f : E) : P.K (T.piecewise 0 w) e ≤ P.K (T.piecewise 0 w) f ↔
+      P.K (T.piecewise 0 w') e ≤ P.K (T.piecewise 0 w') f := by
     rw [cost w e f, cost w f e, cost w' e f, cost w' f e, inter_comm (P.D f)]
     by_cases h : ∑ i ∈ (P.D e ∩ P.D f) \ T, w i = ⊤
     · rw [h, (sumTop _).1 h]; simp
@@ -151,7 +151,7 @@ theorem withdrawal_record_eq {ι E α : Type*} [DecidableEq ι] (P : Repricing.F
   exact exists_congr fun e => and_congr_left fun _ => and_congr (fin e) (forall_congr' fun f => cmp e f)
 
 theorem withdrawal_comparisons_not_necessary : ∃ (P : Repricing.Field Unit Bool Unit) (w w' : Unit → ℕ∞),
-    (∀ T : Finset Unit, P.F (Field.overwrite T 0 w) = P.F (Field.overwrite T 0 w')) ∧ (∀ i, w i = ⊤ ↔ w' i = ⊤) ∧
+    (∀ T : Finset Unit, P.F (T.piecewise 0 w) = P.F (T.piecewise 0 w')) ∧ (∀ i, w i = ⊤ ↔ w' i = ⊤) ∧
       ¬ ∀ e f, ∀ A ⊆ P.D e \ P.D f, ∀ B ⊆ P.D f \ P.D e,
         (P.c e + ∑ i ∈ A, w i ≤ P.c f + ∑ i ∈ B, w i ↔ P.c e + ∑ i ∈ A, w' i ≤ P.c f + ∑ i ∈ B, w' i) := by
   let P : Repricing.Field Unit Bool Unit := ⟨0, fun e => if e then {()} else ∅, fun _ => ()⟩
@@ -161,7 +161,7 @@ theorem withdrawal_comparisons_not_necessary : ∃ (P : Repricing.Field Unit Boo
   simpa [P] using h true false {()} (by simp [P]) ∅ (by simp)
 
 theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype ι] [Fintype E] (P : Repricing.Field ι E α) :
-    (Set.range fun (w : ι → ℕ∞) (T : Finset ι) => P.F (Field.overwrite T 0 w)).ncard ≤
+    (Set.range fun (w : ι → ℕ∞) (T : Finset ι) => P.F (T.piecewise 0 w)).ncard ≤
       2 ^ Fintype.card ι * (2 * (Fintype.card E ^ 2 * 2 ^ Fintype.card ι) + 1) ^ Fintype.card ι := by
   classical
   let r (T : Finset ι) (e : E) : (ι → ℝ) →ᵃ[ℝ] ℝ :=
@@ -171,31 +171,31 @@ theorem card_withdrawal_records_le {ι E α : Type*} [DecidableEq ι] [Fintype �
   let x (w : ι → ℕ∞) : ι → ℝ := fun i => (w i).toNat
   let key (w : ι → ℕ∞) := (({i | w i = ⊤} : Finset ι), signs f univ (x w))
   have cost (w : ι → ℕ∞) (T : Finset ι) (e : E) :
-      P.K (Field.overwrite T 0 w) e = P.c e + ∑ i ∈ P.D e \ T, w i := by
+      P.K (T.piecewise 0 w) e = P.c e + ∑ i ∈ P.D e \ T, w i := by
     rw [← K_pullBack]; simp [Field.K, pullBack]
   have top (w : ι → ℕ∞) (T : Finset ι) (e : E) :
-      P.K (Field.overwrite T 0 w) e = ⊤ ↔ P.c e = ⊤ ∨ ∃ i ∈ P.D e \ T, i ∈ (key w).1 := by
+      P.K (T.piecewise 0 w) e = ⊤ ↔ P.c e = ⊤ ∨ ∃ i ∈ P.D e \ T, i ∈ (key w).1 := by
     rw [cost]
     refine (WithTop.add_eq_top (α := ℕ)).trans (or_congr_right ((WithTop.sum_eq_top (M := ℕ)).trans ?_))
     simp [key]; rfl
-  have val (w : ι → ℕ∞) (T : Finset ι) (e : E) (h : P.K (Field.overwrite T 0 w) e ≠ ⊤) :
-      ∃ n : ℕ, P.K (Field.overwrite T 0 w) e = n ∧ r T e (x w) = n := by
+  have val (w : ι → ℕ∞) (T : Finset ι) (e : E) (h : P.K (T.piecewise 0 w) e ≠ ⊤) :
+      ∃ n : ℕ, P.K (T.piecewise 0 w) e = n ∧ r T e (x w) = n := by
     rw [Ne, top, not_or] at h
     refine ⟨∑ i ∈ P.D e \ T, (w i).toNat + (P.c e).toNat, ?_, by simp [r, x]⟩
     rw [cost, add_comm, Nat.cast_add, Nat.cast_sum, ENat.coe_toNat h.1]
     exact congrArg (· + _) (Finset.sum_congr rfl fun i hi =>
       (ENat.coe_toNat fun h1 => h.2 ⟨i, hi, by simpa [key] using h1⟩).symm)
   have le (w : ι → ℕ∞) (T : Finset ι) (e g : E) :
-      P.K (Field.overwrite T 0 w) e ≤ P.K (Field.overwrite T 0 w) g ↔ P.K (Field.overwrite T 0 w) g = ⊤ ∨
-        P.K (Field.overwrite T 0 w) e ≠ ⊤ ∧ (key w).2 (e, g, T) ≠ 1 := by
-    by_cases hg : P.K (Field.overwrite T 0 w) g = ⊤
+      P.K (T.piecewise 0 w) e ≤ P.K (T.piecewise 0 w) g ↔ P.K (T.piecewise 0 w) g = ⊤ ∨
+        P.K (T.piecewise 0 w) e ≠ ⊤ ∧ (key w).2 (e, g, T) ≠ 1 := by
+    by_cases hg : P.K (T.piecewise 0 w) g = ⊤
     · simp [hg]
-    by_cases he : P.K (Field.overwrite T 0 w) e = ⊤
+    by_cases he : P.K (T.piecewise 0 w) e = ⊤
     · simp [he, hg]
     obtain ⟨m, hm, hm'⟩ := val w T e he
     obtain ⟨n, hn, hn'⟩ := val w T g hg
     simp [key, signs, f, hm, hn, hm', hn', sign_eq_one_iff]
-  have fac : (fun (w : ι → ℕ∞) (T : Finset ι) => P.F (Field.overwrite T 0 w)).FactorsThrough key := by
+  have fac : (fun (w : ι → ℕ∞) (T : Finset ι) => P.F (T.piecewise 0 w)).FactorsThrough key := by
     intro w w' h
     funext T; ext y
     simp only [Field.F, RankedRuns.Field.mem_field_iff_exists, lt_top_iff_ne_top, Ne, le, top, h]

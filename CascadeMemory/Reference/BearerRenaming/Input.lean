@@ -1,4 +1,4 @@
-import Cascade.Reference
+import CascadeMemory.Reference.Locality.AtomMaps
 import Mathlib.Logic.Equiv.Defs
 import Mathlib.Data.Option.Basic
 import Mathlib.Data.List.Basic
@@ -101,81 +101,21 @@ theorem map_some_ren_iff (o : Option Nat) (b : Nat) : o.map σ = some (σ b) ↔
     rw [hc, σ.injective he]
   · intro h; rw [h]; rfl
 
-theorem fsemA_ren (A : Atoms) (n : Nat) (W : World) :
-    ∀ (L : List Law) (env : List Nat) (φ : Fml),
-      (fsemA (Atoms.ren σ A) n (World.ren σ W) (L.map (Law.ren σ)) env (Fml.ren σ φ) ↔
-        fsemA A n W L env φ)
-  | L, env, .tt => by simp only [Fml.ren, fsemA]
-  | L, env, .ff => by simp only [Fml.ren, fsemA]
-  | L, env, .not p => by
-    simp only [Fml.ren, fsemA]; rw [fsemA_ren A n W L env p]
-  | L, env, .and p q => by
-    simp only [Fml.ren, fsemA]; rw [fsemA_ren A n W L env p, fsemA_ren A n W L env q]
-  | L, env, .or p q => by
-    simp only [Fml.ren, fsemA]; rw [fsemA_ren A n W L env p, fsemA_ren A n W L env q]
-  | L, env, .denotes t => by
-    simp only [Fml.ren, fsemA, World.ren]; cases W.ref (t.eval env) <;> simp
-  | L, env, .exists_ b => by simp [Fml.ren, fsemA, World.ren]
-  | L, env, .refIs t b => by
-    simp only [Fml.ren, fsemA, World.ren]; exact map_some_ren_iff σ _ b
-  | L, env, .coref t u => by
-    simp only [Fml.ren, fsemA, World.ren]
-    constructor
-    · rintro ⟨b, h1, h2⟩
-      obtain ⟨c, hc, rfl⟩ := Option.map_eq_some_iff.mp h1
-      exact ⟨c, hc, (map_some_ren_iff σ _ c).mp h2⟩
-    · rintro ⟨b, h1, h2⟩
-      exact ⟨σ b, by rw [h1]; rfl, by rw [h2]; rfl⟩
-  | L, env, .attrIs a t v => by
-    simp only [Fml.ren, fsemA, World.ren]
-    exact exists_map_iff σ _ (fun b => W.val a b = v)
-  | L, env, .constituent X t => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.constituent X b)
-  | L, env, .member X t => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.member X b)
-  | L, env, .inComponent X c t => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.inComponent X c b)
-  | L, env, .reaches t Y l => by
-    simp only [Fml.ren, fsemA, World.ren, Atoms.ren]
-    exact exists_map_iff σ _ (fun b => A.reaches b Y l)
-  | L, env, .law i args => by
-    simp only [Fml.ren]
-    rw [fsemA, fsemA]
-    have hget : (L.map (Law.ren σ))[i]? = (L[i]?).map (Law.ren σ) := List.getElem?_map
-    split
-    · rename_i lw' hL'
-      split
-      · rename_i lw hL
-        have hlw : lw' = Law.ren σ lw := by
-          rw [hget, hL] at hL'; exact (Option.some.inj hL').symm
-        have := (List.getElem?_eq_some_iff.mp hL).1
-        subst hlw
-        rw [← List.map_take]
-        exact fsemA_ren A n W (L.take i) _ lw.body
-      · rename_i hL
-        rw [hget, hL] at hL'; simp at hL'
-    · rename_i hL'
-      split
-      · rename_i lw hL
-        rw [hget, hL] at hL'; simp at hL'
-      · exact Iff.rfl
-  | L, env, .allQ κ p => by
-    simp only [Fml.ren, fsemA]
-    exact forall_congr' fun x => imp_congr_right fun _ => imp_congr
-      (fsemA_ren A n W L _ κ) (fsemA_ren A n W L _ p)
-  | L, env, .someQ κ p => by
-    simp only [Fml.ren, fsemA]
-    exact exists_congr fun x => and_congr_right fun _ => and_congr
-      (fsemA_ren A n W L _ κ) (fsemA_ren A n W L _ p)
-termination_by L _ φ => (L.length, sizeOf φ)
-decreasing_by
-  all_goals first
-    | (apply Prod.Lex.left; simp only [List.length_take]; omega)
-    | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
-        Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
+theorem fsemA_ren (A : Atoms) (n : Nat) (W : World) (L : List Law) (env : List Nat) (φ : Fml) :
+    fsemA (Atoms.ren σ A) n (World.ren σ W) (L.map (Law.ren σ)) env (Fml.ren σ φ) ↔ fsemA A n W L env φ := by
+  refine fsemA_atomMap (T := Fml.ren σ) (P := fun _ => True) (D := Eq) {} (fun _ => rfl)
+    (fun a ha _ env env' he L L' => ?_) L env env φ (fun _ _ _ lw _ => atomwise_true lw.body) (fun _ => rfl)
+    (atomwise_true φ)
+  cases a <;> simp only [Atomic] at ha <;> simp only [Fml.ren, fsemA, he, World.ren, Atoms.ren]
+  case denotes t => simp
+  case exists_ b => simp
+  case refIs t b => exact map_some_ren_iff σ _ b
+  case coref t u => cases W.ref (t.eval env) <;> cases W.ref (u.eval env) <;> simp
+  case attrIs a t v => exact exists_map_iff σ _ (fun b => W.val a b = v)
+  case constituent X t => exact exists_map_iff σ _ (fun b => A.constituent X b)
+  case member X t => exact exists_map_iff σ _ (fun b => A.member X b)
+  case inComponent X c t => exact exists_map_iff σ _ (fun b => A.inComponent X c b)
+  case reaches t Y l => exact exists_map_iff σ _ (fun b => A.reaches b Y l)
 
 theorem reportHolds_ren (W : World) (r : Report) (p : Policy) :
     reportHolds (World.ren σ W) r p ↔ reportHolds W r p := by

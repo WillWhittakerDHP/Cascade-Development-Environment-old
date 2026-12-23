@@ -34,7 +34,7 @@ for every family of sets (`SameFuture.mem_iff`, `SameFuture.inter`, `Cascade.Wit
 
 section Futures
 
-variable {W : Type}
+variable {W : Type*}
 
 /-- Apply the restrictions of a word in order. -/
 def restrictWord (l : List (Set W)) (Γ : Set W) : Set W := l.foldl (· ∩ ·) Γ
@@ -51,7 +51,7 @@ theorem restrictWord_eq (l : List (Set W)) (Γ : Set W) :
     simp only [restrictWord, List.foldl_cons] at ih ⊢
     rw [ih, biInter_cons, Set.inter_assoc]
 
-theorem rfut_iff_words (I : Issue W) (Γ Γ' : Set W) :
+theorem rfut_iff_words {W : Type} (I : Issue W) (Γ Γ' : Set W) :
     SameFuture I Γ Γ' ↔ ∀ l : List (Set W), (restrictWord l Γ ∈ I ↔ restrictWord l Γ' ∈ I) := by
   constructor
   · intro h l
@@ -273,12 +273,6 @@ theorem Delta_eq_iff_Obs_eq {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set 
         partIssue_pair_obstruction q hne⟩
       exact ⟨hm.1 (by simp), hm.1 (by simp), hne⟩
     exact Set.Subset.antisymm (key _ _ h.subset) (key _ _ h.symm.subset)
-
-theorem rfut_partIssue_iff_via_Obs {B : Type} [Nonempty B] (q : W → B) (Γ Γ' : Set W) :
-    SameFuture (partIssue q) Γ Γ' ↔ Delta q Γ = Delta q Γ' :=
-  (rfut_iff_Obs_eq (partIssue_down q) (obsComplete_of_finitary (partIssue_finitary q) Γ)
-    (obsComplete_of_finitary (partIssue_finitary q) Γ')).trans
-    (Delta_eq_iff_Obs_eq q Γ Γ').symm
 
 end Obstructions
 

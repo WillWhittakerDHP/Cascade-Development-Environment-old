@@ -15,11 +15,13 @@ set_option autoImplicit false
 namespace Cascade.Supply.RetainedImage.Serving
 
 open Family Sufficiency
+open Inquiry.RestrictionFutures (restrictWord)
 
 variable {M V W : Type} {D : Set M} {α : M → W} {ρ : M → V}
 
 theorem serves_iff_words {𝓔 : Set (M → Prop)} : Serves D α ρ 𝓔 ↔
-    ∀ w : List (M → Prop), (∀ e ∈ w, e ∈ 𝓔) → ∃ Ψ : Set W → Set V, ∀ Γ ⊆ D, Ψ (α '' Γ) = ρ '' restrictWord Γ w :=
+    ∀ w : List (M → Prop), (∀ e ∈ w, e ∈ 𝓔) →
+      ∃ Ψ : Set W → Set V, ∀ Γ ⊆ D, Ψ (α '' Γ) = ρ '' restrictWord (w.map setOf) Γ :=
   ⟨fun h w hw => (serves_word h w hw).2, fun h => ⟨(resolves_iff_image_factor D α ρ).2 (h [] (by simp)),
     fun e he => fieldUpdates_recognizes (h [e] (by simpa using he))⟩⟩
 

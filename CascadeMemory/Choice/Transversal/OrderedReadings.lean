@@ -97,7 +97,7 @@ theorem togetherOnly_not_readInOrder :
   have h1 (i x y : Bool) : o {i} x = o {i} y := by revert i x y; decide
   refine ⟨(exists_readInOrder_iff o).2 ⟨by decide, fun J ⟨i, hi⟩ => ⟨i, hi, fun x y _ => h1 i x y⟩⟩, ?_⟩
   rintro ⟨O, r, e, ord, hs, -, h⟩
-  have hr (i x y : Bool) : r i x = r i y := by simpa [hs, readSeq] using (h {i} x y).2 (h1 i x y)
+  have hr (i x y : Bool) : r i x = r i y := by simpa [hs, readSeq_nil, readSeq_cons] using (h {i} x y).2 (h1 i x y)
   have := (h Finset.univ false true).1 ((readSeq_eq_iff r e _ _ _).2 fun _ _ => hr _ _ _)
   simp [o] at this
 

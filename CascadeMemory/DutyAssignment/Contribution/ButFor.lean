@@ -11,9 +11,9 @@ Fix coordinates `x : ∀ i, X i`, an admitted family `Γ`, and a whole criterion
 * `Pivotal Γ C i x` (**but-for contribution**): `x ∈ Γ`, `C x`, and some admitted `x'` differing from `x` at most at
   `i` fails `C`.
 * `Equipped Γ C i`: `i` is pivotal at *some* admitted configuration.
-* `CanMatterAt Γ C i x`: `x ∈ Γ ∩ C` and `i` is pivotal at some admitted configuration sharing `x i`.  With Boolean
-  coordinates and every configuration admitted it is *original* Halpern–Pearl singleton causation in the flat model
-  (`Causation.HalpernPearl.origHP_iff_canMatterAt`).  It counts idle disjuncts, which the updated clause AC2(bᵘ)
+* `CanMatterAt Γ C i x`: `x ∈ Γ ∩ C` and `i` is pivotal at some admitted configuration sharing `x i`.  With every
+  configuration admitted it is *original* Halpern–Pearl singleton causation in a model with roots only
+  (`Causation.HalpernPearl.originalCause_iff_canMatterAt`).  It counts idle disjuncts, which the updated clause AC2(bᵘ)
   rejects (`Causation.HalpernPearl.Examples.IdleRoots`).
 * `JointButFor`, `MinimalCause`: a set `S` of members whose joint change, others held at their actual values, defeats
   `C`, minimal under inclusion.  In a model with roots only and every configuration admitted, `JointButFor` is the

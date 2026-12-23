@@ -57,9 +57,9 @@ theorem same_single_iff {d : ℕ} (hd : 1 ≤ d) {x y : Case I V} : Same d (· =
   exact e i (by simp)
 
 theorem Mark.plan_across_readings : ∃ r : Obs → Case (Fin 4) Bool, (∀ o, ExactlyOne (r o)) ∧
-    ∀ (o : Obs) (x : Case (Fin 4) Bool), r o (mrun (fun o' _ => ev o' (r o')) plan x) = false := by
+    ∀ (o : Obs) (x : Case (Fin 4) Bool), r o (run (fun o' _ => ev o' (r o')) plan x) = false := by
   refine ⟨fun o : Option (Fin 4) => o.elim (e 2) fun _ => e 0, fun o => ?_, fun o x => ?_⟩
   · cases o <;> exact exactlyOne_e _
-  · cases o <;> simp [mrun, plan, ev, e]
+  · cases o <;> simp [run, Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.run, plan, ev, e]
 
 end Cascade.Records.PoolingCertificates

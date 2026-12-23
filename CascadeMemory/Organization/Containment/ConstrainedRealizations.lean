@@ -130,17 +130,22 @@ theorem exists_sum_closed_without_necessity_decider [Infinite G] (hG : ∀ x y :
 
 /-! ## A fixed carrier -/
 
+private theorem faithful_image {U V : Type u} (i : U ↪ V) {F : G → Set U} (hF : Faithful F) :
+    Faithful fun g => i '' F g := fun g h => by
+  rw [Set.image_subset_image_iff i.injective, hF g h]
+
+omit [Preorder G] in
+private theorem unionF_image {U V : Type u} (i : U ↪ V) (F : G → Set U) (L : Set G) :
+    unionF (fun g => i '' F g) L = i '' unionF F L := by
+  simp [unionF, Set.image_iUnion]
+
 theorem exists_carrier_deciders {U : Type u} (i : G ↪ U) :
     (∃ F : G → Set U, Faithful F ∧ ∀ L R, unionF F L ⊆ unionF F R ↔ ∀ g ∈ L, ∃ r ∈ R, g ≤ r) ∧
       ∃ F : G → Set U, Faithful F ∧ ∀ L R, unionF F L ⊆ unionF F R ↔ upperBounds R ⊆ upperBounds L := by
-  have hu (F : G → Set G) (L : Set G) : unionF (fun g => i '' F g) L = i '' unionF F L := by
-    simp [unionF, Set.image_iUnion]
-  refine ⟨⟨fun g => i '' downRep g, fun g h => ?_, fun L R => ?_⟩,
-    ⟨fun g => i '' coupRep g, fun g h => ?_, fun L R => ?_⟩⟩
-  · rw [Set.image_subset_image_iff i.injective, ← downRep_faithful g h]
-  · rw [hu, hu, Set.image_subset_image_iff i.injective, downRep_iff]
-  · rw [Set.image_subset_image_iff i.injective, ← coupRep_faithful g h]
-  · rw [hu, hu, Set.image_subset_image_iff i.injective, coupRep_iff]
+  refine ⟨⟨fun g => i '' downRep g, faithful_image i downRep_faithful, fun L R => ?_⟩,
+    ⟨fun g => i '' coupRep g, faithful_image i coupRep_faithful, fun L R => ?_⟩⟩
+  · rw [unionF_image, unionF_image, Set.image_subset_image_iff i.injective, downRep_iff]
+  · rw [unionF_image, unionF_image, Set.image_subset_image_iff i.injective, coupRep_iff]
 
 private theorem le_choose : ∀ {n m : ℕ}, 0 < m → m < n → n ≤ n.choose m
   | n + 1, m + 1, _, h => by
@@ -204,15 +209,6 @@ private theorem unionF_perm {U : Type u} (F : G → Set U) (σ : Equiv.Perm G) (
 
 private theorem option_embedding (U : Type u) [Infinite U] : Nonempty (Option U ↪ U) := by
   rw [← Cardinal.le_def, Cardinal.mk_option, Cardinal.add_one_eq (Cardinal.aleph0_le_mk U)]
-
-private theorem faithful_image {U V : Type u} (i : U ↪ V) {F : G → Set U} (hF : Faithful F) :
-    Faithful fun g => i '' F g := fun g h => by
-  rw [Set.image_subset_image_iff i.injective, hF g h]
-
-omit [Preorder G] in
-private theorem unionF_image {U V : Type u} (i : U ↪ V) (F : G → Set U) (L : Set G) :
-    unionF (fun g => i '' F g) L = i '' unionF F L := by
-  simp [unionF, Set.image_iUnion]
 
 private theorem infinite_carrier [Infinite G] (hG : ∀ x y : G, x ≤ y → x = y) {U : Type u} {F : G → Set U}
     (hF : Faithful F) : Infinite U := by

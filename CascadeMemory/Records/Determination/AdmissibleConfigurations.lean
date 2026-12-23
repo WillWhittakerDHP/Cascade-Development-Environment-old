@@ -20,131 +20,33 @@ section Admissible
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {κ : Type*}
 
-omit [Fintype ι] [DecidableEq ι] in
-lemma DependsOn.add {R : Finset ι} {f g : (ι → Bool) → ℚ} (hf : DependsOn f R)
-    (hg : DependsOn g R) : DependsOn (f + g) R :=
-  fun _ _ h => by simp [hf h, hg h]
-
-omit [Fintype ι] [DecidableEq ι] in
-lemma DependsOn.smul {R : Finset ι} {f : (ι → Bool) → ℚ} (c : ℚ) (hf : DependsOn f R) :
-    DependsOn (c • f) R :=
-  fun _ _ h => by simp [hf h]
-
-/-- `g` agrees on `G` with a sum of functions, the `j`-th depending only on the `R j`
-coordinates. -/
-def DecomposableOn [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
-    (g : (ι → Bool) → ℚ) : Prop :=
-  ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧ ∀ ω ∈ G, g ω = ∑ j, f j ω
-
-/-- The functions decomposable on `G` form a `ℚ`-subspace. -/
-def decompSubmodule [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι) :
-    Submodule ℚ ((ι → Bool) → ℚ) where
-  carrier := {g | DecomposableOn G R g}
-  zero_mem' := ⟨fun _ => 0, fun _ _ _ _ => rfl, fun ω _ => by simp⟩
-  add_mem' := by
-    rintro g h ⟨f, hf, hfg⟩ ⟨f', hf', hfh⟩
-    refine ⟨fun j => f j + f' j, fun j => DependsOn.add (hf j) (hf' j), fun ω hω => ?_⟩
-    simp [hfg ω hω, hfh ω hω, sum_add_distrib]
-  smul_mem' := by
-    rintro c g ⟨f, hf, hfg⟩
-    refine ⟨fun j => c • f j, fun j => DependsOn.smul c (hf j), fun ω hω => ?_⟩
-    simp [hfg ω hω, mul_sum]
-
-omit [Fintype ι] [DecidableEq ι] in
-lemma fibre_dependsOn (R : Finset ι) (v : R → Bool) :
-    DependsOn (fun ω => if res R ω = v then (1 : ℚ) else 0) R := by
-  intro ω ω' h
-  have : res R ω = res R ω' := funext fun i => h i i.2
-  simp only [this]
-
 theorem recordsDetermineOn_iff [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn G R Q ↔
       ∃ f : κ → (ι → Bool) → ℚ, (∀ j, DependsOn (f j) (R j)) ∧
         ∀ ω ∈ G, qv Q ω = ∑ j, f j ω := by
-  refine ⟨fun h => ?_, fun ⟨f, hf, hQ⟩ => recordsDetermineOn_of_decomp G R Q f hf hQ⟩
   classical
-  by_contra hn
-  have hnot : qv Q ∉ decompSubmodule G R := hn
-  -- a functional `φ` that kills the decomposable functions but not `qv Q`; `d` is its coordinate vector
-  obtain ⟨φ, hφQ, hφS⟩ := Submodule.exists_le_ker_of_notMem hnot
-  obtain ⟨d, hd⟩ : ∃ d : (ι → Bool) → ℚ,
-      d = fun ω => φ (fun ω' => if ω = ω' then 1 else 0) := ⟨_, rfl⟩
-  have hφ : ∀ g, φ g = ∑ ω, d ω * g ω := by
-    intro g
-    rw [LinearMap.pi_apply_eq_sum_univ φ g]
-    refine sum_congr rfl fun ω _ => ?_
-    rw [hd, smul_eq_mul, mul_comm]
-  -- point masses off `G` are decomposable on `G`, and so are fibre indicators of `res (R j)`
-  have hdG : ∀ ω, ω ∉ G → d ω = 0 := by
-    intro ω hω
-    rw [hd]
-    apply hφS
-    refine ⟨fun _ => 0, fun _ _ _ _ => rfl, fun ω' hω' => ?_⟩
-    have : ω ≠ ω' := fun e => hω (e ▸ hω')
-    simp [this]
-  have hrec : ∀ j v, record d (R j) v = 0 := by
-    intro j v
-    have hmem : (fun ω => if res (R j) ω = v then (1 : ℚ) else 0) ∈ decompSubmodule G R := by
-      refine ⟨fun j' => if j' = j then (fun ω => if res (R j) ω = v then (1 : ℚ) else 0)
-        else 0, fun j' => ?_, fun ω _ => ?_⟩
-      · by_cases hj : j' = j
-        · subst hj; simp only [ite_true]; exact fibre_dependsOn _ v
-        · simp only [hj, ite_false]; exact fun _ _ _ => rfl
-      · rw [Finset.sum_eq_single j (fun b _ hb => by simp [hb]) (by simp)]
-        simp
-    have h0 := hφS hmem
-    rw [LinearMap.mem_ker, hφ] at h0
-    rw [← h0]
-    rw [record_apply]
-    refine sum_congr rfl fun ω _ => ?_
-    split_ifs <;> simp
-  -- the positive and negative parts of `d` have equal records and give `Q` different weights
-  set μ : (ι → Bool) → ℚ := fun ω => max (d ω) 0 with hμ
-  set ν : (ι → Bool) → ℚ := fun ω => max (-d ω) 0 with hν
-  have hdμν : d = fun ω => μ ω - ν ω := by
-    funext ω
-    simp only [μ, ν]
-    rcases le_total 0 (d ω) with h0 | h0
-    · rw [max_eq_left h0, max_eq_right (by linarith)]; ring
-    · rw [max_eq_right h0, max_eq_left (by linarith)]; ring
-  have hsame : SameRecords R μ ν := by
-    intro j
-    funext v
-    have h0 := hrec j v
-    rw [hdμν, record_sub] at h0
-    simpa [sub_eq_zero] using h0
-  have hμG : ∀ ω, ω ∉ G → μ ω = 0 := fun ω hω => by simp [μ, hdG ω hω]
-  have hνG : ∀ ω, ω ∉ G → ν ω = 0 := fun ω hω => by simp [ν, hdG ω hω]
-  have heq := h μ ν (fun _ => le_max_right _ _) (fun _ => le_max_right _ _) hμG hνG hsame
-  apply hφQ
-  rw [hφ, ← P_eq_sum_mul, hdμν, P_sub, heq, sub_self]
+  refine ⟨fun h => ?_, fun ⟨f, hf, hQ⟩ _ _ _ _ hμ hν => P_eq_of_decomp G R Q f hf hQ hμ hν⟩
+  obtain ⟨g, hg⟩ := (reading_determines_iff G (LinearMap.pi fun j => recordLaw (res (R j))) (qv Q)).1
+    fun μ ν a b c d e => by
+      rw [dotProduct, dotProduct, ← P_eq_sum_mul, ← P_eq_sum_mul]; exact h μ ν a b c d fun j => congrFun e j
+  refine ⟨fun j ω => g (Pi.single j (record (Pi.single ω 1) (R j))), fun j ω ω' h => ?_, fun ω hω => ?_⟩
+  · have e : res (R j) ω = res (R j) ω' := funext fun i => h i i.2
+    have : record (Pi.single ω 1) (R j) = record (Pi.single ω' 1) (R j) := by
+      funext v
+      have k : ∀ ω, record (Pi.single ω 1) (R j) v = if res (R j) ω = v then 1 else 0 := fun ω => by
+        rw [record_apply, sum_eq_single ω (fun _ _ h => by simp [h]) (by simp), Pi.single_eq_same]
+      rw [k, k, e]
+    simp only [this]
+  · rw [hg ω hω, ← map_sum, univ_sum_single]; rfl
 
 theorem recordsDetermineOn_iff_signed [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι)
     (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn G R Q ↔
       ∀ μ ν : (ι → Bool) → ℚ, (∀ ω, ω ∉ G → μ ω = 0) → (∀ ω, ω ∉ G → ν ω = 0) →
-        SameRecords R μ ν → P μ Q = P ν Q := by
-  constructor
-  · intro h μ ν hμ hν hr
-    obtain ⟨f, hf, hQ⟩ := (recordsDetermineOn_iff G R Q).1 h
-    -- the argument of `recordsDetermineOn_of_decomp`, which does not use nonnegativity
-    have key : ∀ w : (ι → Bool) → ℚ, (∀ ω, ω ∉ G → w ω = 0) →
-        P w Q = ∑ j, ∑ v : R j → Bool, f j (ext (R j) v) * record w (R j) v := by
-      intro w hw
-      rw [P_eq_sum_mul]
-      have : ∀ ω, w ω * qv Q ω = ∑ j, w ω * f j ω := by
-        intro ω
-        by_cases hω : ω ∈ G
-        · rw [hQ ω hω, mul_sum]
-        · simp [hw ω hω]
-      simp_rw [this]
-      rw [sum_comm]
-      exact sum_congr rfl fun j _ => sum_of_dependsOn w (R j) (f j) (hf j)
-    rw [key μ hμ, key ν hν]
-    exact sum_congr rfl fun j _ => by rw [hr j]
-  · intro h μ ν _ _ hμ hν hr
-    exact h μ ν hμ hν hr
+        SameRecords R μ ν → P μ Q = P ν Q :=
+  ⟨fun h _ _ hμ hν => let ⟨f, hf, hQ⟩ := (recordsDetermineOn_iff G R Q).1 h; P_eq_of_decomp G R Q f hf hQ hμ hν,
+    fun h μ ν _ _ => h μ ν⟩
 
 theorem recordsDetermine_iff_decomp [Fintype κ] (R : κ → Finset ι) (Q : (ι → Bool) → Bool) :
     RecordsDetermineOn Set.univ R Q ↔

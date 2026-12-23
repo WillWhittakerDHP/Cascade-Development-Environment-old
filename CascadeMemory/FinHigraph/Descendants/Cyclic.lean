@@ -1,3 +1,4 @@
+import CascadeMemory.Dynamics.FiniteIterates
 import Organization.Supplier
 
 /-!
@@ -13,30 +14,24 @@ acyclicity hypothesis.
 set_option autoImplicit false
 
 namespace Cascade.FinHigraph.Descendants
-open Cascade.Reference
+open Cascade.Reference Cascade.Dynamics.FiniteIterates
 
 theorem fuel_of_card_le {V : Type*} [Fintype V] {f : ℕ → V → Prop} {base : V → Prop} {r : V → V → Prop}
     (h0 : ∀ x, ¬ f 0 x) (hs : ∀ k x, f (k + 1) x ↔ base x ∨ ∃ y, r x y ∧ f k y) {k m : ℕ} {x : V}
     (h : f k x) (hm : Fintype.card V ≤ m) : f m x := by
   classical
-  let S k := Finset.univ.filter (f k)
-  have step k : S k ⊆ S (k + 1) := by
-    induction k with
-    | zero => simp [S, Finset.subset_iff, h0]
-    | succ k ih =>
-      simp only [S, Finset.subset_iff, Finset.mem_filter, Finset.mem_univ, true_and] at ih ⊢
-      exact fun x hx => (hs _ x).2 (((hs _ x).1 hx).imp_right fun ⟨y, hy, h⟩ => ⟨y, hy, ih h⟩)
-  have mono := monotone_nat_of_le_succ step
-  have stab m (e : (S m).card = (S (m + 1)).card) : (S (m + 1)).card = (S (m + 2)).card := by
-    have e := Finset.eq_of_subset_of_card_le (step m) e.ge
-    congr 1; ext x
-    have this y : f m y ↔ f (m + 1) y := by simpa [S] using Finset.ext_iff.1 e y
-    simp only [S, Finset.mem_filter, hs (m + 1) x, ← this, ← hs m x]
-  have e := Nat.stabilises_of_monotone (fun _ _ h => Finset.card_le_card (mono h)) (fun m => (S m).card_le_univ) stab
-    (le_max_right k _)
-  have hx := mono (le_max_left k (Fintype.card V)) (show x ∈ S k by simpa [S] using h)
-  rw [← Finset.eq_of_subset_of_card_le (mono (le_max_right k _)) e.le] at hx
-  simpa [S] using mono hm hx
+  let F (S : Finset V) : Finset V := Finset.univ.filter fun x => base x ∨ ∃ y, r x y ∧ y ∈ S
+  have hF : Monotone F := fun S T h x => by
+    simp only [F, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact Or.imp_right fun ⟨y, hy, hS⟩ => ⟨y, hy, h hS⟩
+  have hf n x : f n x ↔ x ∈ F^[n] ∅ := by
+    induction n generalizing x with
+    | zero => simp [h0]
+    | succ n ih => simp [Function.iterate_succ_apply', F, hs, ih]
+  have mono : Monotone fun n => F^[n] ∅ := hF.monotone_iterate_of_le_map (Finset.empty_subset _)
+  rw [hf] at h ⊢
+  rw [iterate_eq_of_card_le mono hm, ← iterate_eq_of_card_le mono (le_max_right k _)]
+  exact mono (le_max_left _ _) h
 
 variable {n : ℕ} (H : FinHigraph n)
 

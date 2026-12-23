@@ -1,5 +1,6 @@
 import Mathlib
 import CascadeMemory.Agreement.Rejoining.MarginalHull
+import CascadeMemory.DutyAssignment.Services.Location
 
 /-!
 # Guarantees, diagnosis from evidence, catalogues, and choosing, covering and judging on a finite table
@@ -11,23 +12,26 @@ success `W : Set H`, breach set `breaches P h = {i | h ∉ P i}`.
   (`guarantee_iff_failures_covered`).  The guarantee fails iff some admissible history fails with no breach
   (`not_guarantee_iff`; `Drain.sound_iff_compliantFailures_empty`).  It depends on the duties only through
   `Γ ∩ ⋂ i, P i`, so dividing the same joint duty differently changes neither the guarantee nor the compliant failures.
-* A set of constituents diagnoses the evidence iff it meets the breach set of every history in it
-  (`diagnoses_iff_hitting`); one compliant history in the evidence defeats every diagnosis.  A finer observation keeps
-  what a coarser one reveals (`reveals_refine`), and a larger `Γ` can only destroy revelations (`reveals_antitone`).
-  Bare failure reveals a breach iff the guarantee holds (`bareFailure_reveals_iff`).
+* A set `S` of constituents diagnoses the evidence `E`, `LocatedTo E P S`, iff it meets the breach set of every history
+  in it (`diagnoses_iff_hitting`).  A finer observation keeps what a coarser one reveals (`reveals_refine`), and a
+  larger `Γ` can only destroy revelations (`reveals_antitone`).  Bare failure reveals a breach iff the guarantee holds
+  (`bareFailure_reveals_iff`).
 * A sound certificate that reads only the two catalogues of a relation certifies its product hull with it
-  (`catalogue_guarantee_hull`).  Two pump relations with equal catalogues get different verdicts
+  (`catalogue_guarantee_hull`), so one accepting the catalogues of `R` exists iff `hull R ⊆ S`
+  (`catalogue_certifiable_iff`).  Two pump relations with equal catalogues get different verdicts
   (`pump_catalogues_differ`).
 * The pump: at horizons 2, 4 and 5 every pair of admissible rates succeeds, those at most 1 apart, and the equal ones
   (`pump_T2`, `pump_T4`, `pump_T5`).
 * On a finite table in which every row has a success, choosing a column needs no more messages than a smallest exact
   rectangle cover has rectangles, and in every table that number is at most the number of distinct rows
-  (`chooseNum_le_coverNum`, `coverNum_le_rowsNum`); on `gapTable n`, for `n ≥ 2`, the first is 2 and the last
-  is `n` (`gapTable_gap`).
+  (`chooseNum_le_coverNum`, `coverNum_le_rowsNum`).  For choosing, a row cover is enough (`choosing_of_rowCover`), and
+  an exact cover is one if every row has a success (`rowCover_of_exact`).  On `gapTable n`, for `n ≥ 2`, the first is 2
+  and the last is `n` (`gapTable_gap`).
 -/
 
 namespace Cascade.Organization.Guarantees
 open Set
+open DutyAssignment.Services.Division (LocatedTo not_locatedTo_of_compliant)
 
 /-! ## Guarantee -/
 
@@ -90,16 +94,12 @@ end Guarantee
 section Diagnosis
 variable {H ι O O' : Type*}
 
-/-- `S` diagnoses the evidence `E`: every history in `E` breaches some duty in `S`. -/
-def Diagnoses (P : ι → Set H) (E : Set H) (S : Set ι) : Prop :=
-  ∀ h ∈ E, ∃ i ∈ S, h ∉ P i
-
 theorem diagnoses_iff_hitting (P : ι → Set H) (E : Set H) (S : Set ι) :
-    Diagnoses P E S ↔ ∀ h ∈ E, (S ∩ breaches P h).Nonempty := by
-  simp [Diagnoses, Set.Nonempty, breaches]
+    LocatedTo E P S ↔ ∀ h ∈ E, (S ∩ breaches P h).Nonempty := by
+  simp [LocatedTo, Set.Nonempty, breaches]
 
 theorem exists_diagnoses_iff_univ (P : ι → Set H) (E : Set H) :
-    (∃ S, Diagnoses P E S) ↔ Diagnoses P E univ := by
+    (∃ S, LocatedTo E P S) ↔ LocatedTo E P univ := by
   constructor
   · rintro ⟨S, hS⟩ h hh
     obtain ⟨i, -, hi⟩ := hS h hh
@@ -107,16 +107,8 @@ theorem exists_diagnoses_iff_univ (P : ι → Set H) (E : Set H) :
   · intro hu; exact ⟨univ, hu⟩
 
 theorem diagnoses_univ_iff (P : ι → Set H) (E : Set H) :
-    Diagnoses P E univ ↔ ∀ h ∈ E, breaches P h ≠ ∅ := by
-  simp only [Diagnoses, mem_univ, true_and, ne_eq, breaches_eq_empty_iff, mem_iInter, not_forall]
-
-theorem not_diagnoses_of_compliant (P : ι → Set H) (E : Set H) {h : H} (hE : h ∈ E)
-    (hF : breaches P h = ∅) (S : Set ι) : ¬ Diagnoses P E S := by
-  intro hS
-  obtain ⟨i, -, hi⟩ := hS h hE
-  have : i ∈ breaches P h := hi
-  rw [hF] at this
-  exact this
+    LocatedTo E P univ ↔ ∀ h ∈ E, breaches P h ≠ ∅ := by
+  simp only [LocatedTo, mem_univ, true_and, ne_eq, breaches_eq_empty_iff, mem_iInter, not_forall]
 
 /-- Observation `o` (under `obs`, within `Γ`) reveals a breach. It warrants a breach in the actual history
 only if that history lies in `Γ`. -/
@@ -124,7 +116,7 @@ def Reveals (P : ι → Set H) (Γ : Set H) (obs : H → O) (o : O) : Prop :=
   ∀ h ∈ Γ, obs h = o → breaches P h ≠ ∅
 
 theorem reveals_iff_diagnoses (P : ι → Set H) (Γ : Set H) (obs : H → O) (o : O) :
-    Reveals P Γ obs o ↔ Diagnoses P {h | h ∈ Γ ∧ obs h = o} univ := by
+    Reveals P Γ obs o ↔ LocatedTo {h | h ∈ Γ ∧ obs h = o} P univ := by
   rw [diagnoses_univ_iff]
   constructor
   · rintro hr h ⟨hΓ, ho⟩; exact hr h hΓ ho
@@ -172,10 +164,14 @@ theorem catalogue_guarantee_hull {S : Set (α × β)} {Φ : Set α → Set β �
     hull R ⊆ S :=
   hΦ (hull R) (by rw [(hull_marginals R).1, (hull_marginals R).2]; exact hR)
 
-theorem no_catalogue_certificate_of_hull {S : Set (α × β)} {R : Set (α × β)}
-    (hhull : ¬ hull R ⊆ S) : ¬ ∃ Φ, CatalogueSound S Φ ∧ Φ (Prod.fst '' R) (Prod.snd '' R) := by
-  rintro ⟨Φ, hΦ, hR⟩
-  exact hhull (catalogue_guarantee_hull hΦ hR)
+theorem catalogue_certifiable_iff (S R : Set (α × β)) :
+    (∃ Φ, CatalogueSound S Φ ∧ Φ (Prod.fst '' R) (Prod.snd '' R)) ↔ hull R ⊆ S := by
+  constructor
+  · rintro ⟨Φ, hΦ, hR⟩; exact catalogue_guarantee_hull hΦ hR
+  · intro h
+    refine ⟨fun A B => A ×ˢ B ⊆ S, ?_, h⟩
+    intro R' hR'
+    exact (subset_hull R').trans hR'
 
 /-! ### The pump instance -/
 
@@ -225,7 +221,7 @@ theorem pump_catalogues_differ :
 
 theorem pump_no_catalogue_certificate :
     ¬ ∃ Φ, CatalogueSound eqSuccess Φ ∧ Φ (Prod.fst '' diagRel) (Prod.snd '' diagRel) :=
-  no_catalogue_certificate_of_hull (by rw [hull_diagRel]; exact fullRel_not_subset_eqSuccess)
+  (catalogue_certifiable_iff _ _).not.2 (by rw [hull_diagRel]; exact fullRel_not_subset_eqSuccess)
 
 end Catalogue
 
@@ -341,16 +337,16 @@ theorem reveals_final22 : Reveals pumpDuty pumpΓ final4 22 := by
 /-- Evidence set for an observed final volume. -/
 def evidence4 (v : ℤ) : Set (ℤ × ℤ) := {h | h ∈ pumpΓ ∧ final4 h = v}
 
-theorem diagnoses_final22_univ : Diagnoses pumpDuty (evidence4 22) univ :=
+theorem diagnoses_final22_univ : LocatedTo (evidence4 22) pumpDuty univ :=
   (reveals_iff_diagnoses _ _ _ _).1 reveals_final22
 
-theorem not_diagnoses_final22_inlet : ¬ Diagnoses pumpDuty (evidence4 22) {Station.inlet} := by
+theorem not_diagnoses_final22_inlet : ¬ LocatedTo (evidence4 22) pumpDuty {Station.inlet} := by
   intro hd
   obtain ⟨i, hi, hb⟩ := hd (11, 8) ⟨by simp [pumpΓ], by simp [final4]⟩
   rw [mem_singleton_iff] at hi; subst hi
   exact hb rfl
 
-theorem not_diagnoses_final22_outlet : ¬ Diagnoses pumpDuty (evidence4 22) {Station.outlet} := by
+theorem not_diagnoses_final22_outlet : ¬ LocatedTo (evidence4 22) pumpDuty {Station.outlet} := by
   intro hd
   obtain ⟨i, hi, hb⟩ := hd (12, 9) ⟨by simp [pumpΓ], by simp [final4]⟩
   rw [mem_singleton_iff] at hi; subst hi
@@ -365,8 +361,8 @@ theorem final18_witnesses :
   show ((10, 8) : ℤ × ℤ) ∉ pumpDuty i
   cases i <;> simp [pumpDuty]
 
-theorem final18_no_diagnosis (S : Set Station) : ¬ Diagnoses pumpDuty (evidence4 18) S :=
-  not_diagnoses_of_compliant _ _ final18_witnesses.1.1 final18_witnesses.1.2 S
+theorem final18_no_diagnosis (S : Set Station) : ¬ LocatedTo (evidence4 18) pumpDuty S :=
+  not_locatedTo_of_compliant final18_witnesses.1.1 (mem_iInter.1 (breaches_eq_empty_iff.1 final18_witnesses.1.2)) S
 
 /-- Refined observation: inlet reading, by an exact sensor, together with final volume. -/
 def inletFinal (h : ℤ × ℤ) : ℤ × ℤ := (h.1, final4 h)
@@ -377,7 +373,7 @@ theorem reveals_inlet11_final22 : Reveals pumpDuty pumpΓ inletFinal (11, 22) :=
   reveals_refine pumpDuty pumpΓ inletFinal Prod.snd final4_factor reveals_final22 rfl
 
 theorem inlet11_final22_outlet :
-    Diagnoses pumpDuty {h | h ∈ pumpΓ ∧ inletFinal h = (11, 22)} {Station.outlet} := by
+    LocatedTo {h | h ∈ pumpΓ ∧ inletFinal h = (11, 22)} pumpDuty {Station.outlet} := by
   rintro h ⟨_, ho⟩
   refine ⟨.outlet, rfl, ?_⟩
   simp only [inletFinal, final4, Prod.mk.injEq] at ho
@@ -489,15 +485,31 @@ theorem exists_transversal {α β : Type*} [DecidableEq α] [DecidableEq β]
         · exact absurd hne' hne
         · exact hC k' hk' hne'
 
-theorem choosing_of_exactCover (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true)
-    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsExactCover M K) :
+/-- Rectangles inside the successes such that every row lies in one with a nonempty column set. -/
+def IsRowCover (M : Fin m → Fin n → Bool)
+    (K : Finset (Finset (Fin m) × Finset (Fin n))) : Prop :=
+  (∀ k ∈ K, ∀ r ∈ k.1, ∀ c ∈ k.2, M r c = true) ∧ ∀ r, ∃ k ∈ K, r ∈ k.1 ∧ k.2.Nonempty
+
+theorem choosing_of_rowCover (M : Fin m → Fin n → Bool)
+    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsRowCover M K) :
     ∃ C : Finset (Fin n), C.card ≤ K.card ∧ IsChoosing M C := by
   obtain ⟨C, hcard, hC⟩ := exists_transversal K
   refine ⟨C, hcard, fun r => ?_⟩
+  obtain ⟨k, hk, hr, hne⟩ := hK.2 r
+  obtain ⟨c', hc'C, hc'k⟩ := hC k hk hne
+  exact ⟨c', hc'C, hK.1 k hk r hr c' hc'k⟩
+
+theorem rowCover_of_exact (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true)
+    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsExactCover M K) : IsRowCover M K := by
+  refine ⟨fun k hk r hr c hc => (hK r c).2 ⟨k, hk, hr, hc⟩, fun r => ?_⟩
   obtain ⟨c, hc⟩ := hM r
   obtain ⟨k, hk, hr, hck⟩ := (hK r c).1 hc
-  obtain ⟨c', hc'C, hc'k⟩ := hC k hk ⟨c, hck⟩
-  exact ⟨c', hc'C, (hK r c').2 ⟨k, hk, hr, hc'k⟩⟩
+  exact ⟨k, hk, hr, c, hck⟩
+
+theorem choosing_of_exactCover (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true)
+    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsExactCover M K) :
+    ∃ C : Finset (Fin n), C.card ≤ K.card ∧ IsChoosing M C :=
+  choosing_of_rowCover M (rowCover_of_exact M hM hK)
 
 /-- The cover by distinct-row classes. -/
 def rowClassCover (M : Fin m → Fin n → Bool) : Finset (Finset (Fin m) × Finset (Fin n)) :=

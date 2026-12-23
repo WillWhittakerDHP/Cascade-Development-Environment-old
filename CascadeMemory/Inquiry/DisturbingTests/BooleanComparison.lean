@@ -71,16 +71,14 @@ theorem boolean_decides_iff :
     obtain ⟨k', hk'⟩ := hb (b ∘ g) ⟨k, fun x x' hd => hk x x' ⟨hd.1, hd.2.1, fun he => hd.2.2 (congrArg b he)⟩⟩
     exact ⟨k', hk'⟩
 
-theorem settledAfter_of_finest {k₀ : Y → Tree E Y}
-    (hk : ∀ k x x', F x → F x' → M.run (.ask e k₀) x = M.run (.ask e k₀) x' → M.run (.ask e k) x = M.run (.ask e k) x')
+theorem settledAfter_of_finest {k₀ : Y → Tree E Y} (hk : ∀ k, M.Refines F (.ask e k₀) (.ask e k))
     {g : X → Z} (h : ∀ b : Z → Bool, M.SettledAfter F e (b ∘ g)) : M.SettledAfter F e g := by
   classical
   refine ⟨k₀, fun x x' ⟨hx, hx', hn⟩ he => ?_⟩
   obtain ⟨k, hs⟩ := h fun z => decide (z = g x)
   exact hs x x' ⟨hx, hx', by simpa using Ne.symm hn⟩ (hk k x x' hx hx' he)
 
-theorem dominates_of_finest {k₀ : Y → Tree E Y}
-    (hk : ∀ k x x', F x → F x' → M.run (.ask e k₀) x = M.run (.ask e k₀) x' → M.run (.ask e k) x = M.run (.ask e k) x')
+theorem dominates_of_finest {k₀ : Y → Tree E Y} (hk : ∀ k, M.Refines F (.ask e k₀) (.ask e k))
     {f : E} (h : ∀ g : X → Bool, M.SettledAfter F f g → M.SettledAfter F e g) : M.Dominates F e f :=
   (M.dominates_iff_settledAfter F e f).2 <|
     boolean_decides_iff.2 (fun _ _ => settledAfter_of_finest hk) E Y M f h

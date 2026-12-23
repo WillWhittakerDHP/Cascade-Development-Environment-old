@@ -26,18 +26,11 @@ theorem node_outcome_rel (R : O → O → Prop) (hr : ∀ o, R o o) (ht : ∀ a 
     (hΓ : ∀ s : Finset J, (s.piecewise y' y, e) ∈ Γ)
     (h : ∀ j z, (Function.update z j (y j), e) ∈ Γ → (Function.update z j (y' j), e) ∈ Γ →
       R (Q (Function.update z j (y j)) e) (Q (Function.update z j (y' j)) e)) :
-    R (Q y e) (Q y' e) := by
-  suffices ∀ s : Finset J, R (Q y e) (Q (s.piecewise y' y) e) by simpa using this Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simpa using hr _
-  | insert j s hj ih =>
-    have h1 : Function.update (s.piecewise y' y) j (y j) = s.piecewise y' y := by
-      rw [← Finset.piecewise_eq_of_notMem s y' y hj, Function.update_eq_self]
-    have h2 := h j (s.piecewise y' y) (by rw [h1]; exact hΓ s)
-      (by rw [← Finset.piecewise_insert]; exact hΓ _)
-    rw [h1, ← Finset.piecewise_insert] at h2
-    exact ht _ _ _ ih h2
+    R (Q y e) (Q y' e) :=
+  rel_of_update (Q := (Q · e)) R hr ht (Set.toFinite _) fun s j hj => by
+    have h1 : Function.update (s.piecewise y' y) j (y j) = s.piecewise y' y := by simp [hj]
+    have h2 := h j (s.piecewise y' y) (by rw [h1]; exact hΓ s) (by rw [← Finset.piecewise_insert]; exact hΓ _)
+    rwa [h1] at h2
 
 theorem node_profile_mono [Preorder O] (Q : (∀ j, Y j) → E → O) (y y' : ∀ j, Y j)
     (h : ∀ j, childProf Q j (y j) ≤ childProf Q j (y' j)) : nodeProf Q y ≤ nodeProf Q y' := fun e =>

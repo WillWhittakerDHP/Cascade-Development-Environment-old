@@ -7,9 +7,9 @@ import CascadeMemory.Form.Pres.TopTransfer.EdgeConditions
 * Routes from `S` to `T` transfer, also between two presentations, along any map that sends connections to connections
   and preserves `den` of the names in `S` and `T` at the endpoints of connections (`ans_of_edgeHom`).  No condition on
   leaves is needed.
-* `EdgeOK`, the hypothesis of `EdgeConditions.ans_top_of_edgeOK`, says that owners of endpoints are holders and
-  connections are licensed.  It holds iff `toTop` is such a map into the top (`edgeOK_iff`), so that theorem is the
-  `toTop` instance of `ans_of_edgeHom`.
+* `EdgeOK` says that owners of endpoints are holders and connections are licensed.  It holds iff `toTop` is such a map
+  into the top (`edgeOK_iff`), so routes transfer to the top (`ans_top_of_edgeOK`).  Completions satisfy it
+  (`edgeOK_of_completes`).
 * `EdgeOK` is not necessary for the transfer.  In `Examples.HomomorphismNotToTop` an endpoint is owned by a closed
   whole, and every route transfers along a map other than `toTop`.
 * Nor is any such map into the top.  In `Examples.VacuousTransfer` a connection is unlicensed, no such map exists, and
@@ -48,7 +48,7 @@ def EdgeOwn (P : Pres) (G : Comp) : Prop :=
 def EdgeLic (P : Pres) (G : Comp) : Prop :=
   ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true
 
-/-- The hypothesis of `EdgeConditions.ans_top_of_edgeOK`. -/
+/-- Owners of endpoints are holders, and connections are licensed. -/
 def EdgeOK (P : Pres) (G : Comp) : Prop := EdgeOwn P G ∧ EdgeLic P G
 
 theorem toTop_spec' (P : Pres) {G : Comp} {a : Nat}
@@ -93,8 +93,7 @@ theorem edgeOK_iff (P : Pres) (G : Comp) :
     rwa [(toTop_spec' P (hown e he e.1 (by simp))).2,
       (toTop_spec' P (hown e he e.2 (by simp))).2] at h
 
-/-- A second proof of `EdgeConditions.ans_top_of_edgeOK`, as the `toTop` instance of `ans_of_edgeHom`. -/
-example (P : Pres) {G : Comp}
+theorem ans_top_of_edgeOK (P : Pres) {G : Comp}
     (hown : ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], ∀ o, G.owner a = some o → P.isHolder o = true)
     (hlic : ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true)
     {S T : List Nat} {ℓ : Nat} (h : P.Ans G S T ℓ) : P.Ans P.top S T ℓ := by

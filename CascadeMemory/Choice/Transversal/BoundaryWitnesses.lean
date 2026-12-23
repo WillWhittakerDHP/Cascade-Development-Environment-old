@@ -62,7 +62,7 @@ variable {X ι O : Type}
 
 
 theorem pairCriterion_empty_issue :
-    DownClosed (∅ : Issue X) ∧ ¬ PairwiseWitnessed (∅ : Issue X) ∧
+    IsLowerSet (∅ : Issue X) ∧ ¬ PairwiseWitnessed (∅ : Issue X) ∧
     ∀ (t : ι → X → O) (J : Set ι) (Γ : Set X),
       (Sufficient (∅ : Issue X) t J Γ ↔ PairCriterion (∅ : Issue X) t J Γ) := by
   refine ⟨fun _ _ _ h => absurd h (Set.notMem_empty _),
@@ -73,14 +73,14 @@ theorem pairCriterion_empty_issue :
     obtain ⟨i, -, hne⟩ := h x hx x hx (Set.notMem_empty _)
     exact absurd rfl hne
 
-theorem pairwiseWitnessed_of_pairCriterion {I : Issue X} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I)
+theorem pairwiseWitnessed_of_pairCriterion {I : Issue X} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I)
     (t : ι → X → O)
     (h : ∀ Γ : Set X, Sufficient I t ∅ Γ ↔ PairCriterion I t ∅ Γ) : PairwiseWitnessed I := by
   intro S hS
   rcases S.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
   · exact h0
   · have hsuff : Sufficient I t ∅ S := (h S).2 fun a ha b hb hab => absurd (hS a ha b hb) hab
-    exact hI (jointCell t ∅ S x) S (fun y hy => ⟨hy, fun i hi => hi.elim⟩) (hsuff x hx)
+    exact hI (a := jointCell t ∅ S x) (fun y hy => ⟨hy, fun i hi => hi.elim⟩) (hsuff x hx)
 
 end Pairs
 

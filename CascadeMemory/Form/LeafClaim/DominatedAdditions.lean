@@ -27,7 +27,7 @@ theorem not_definable_of_addition {w w' : LVal} {R : Comp → LVal → Prop} (hG
     (h : R G w) (h' : ¬ R (dupC G l l') w') :
     ¬ ∃ χ : SF, ∀ G w, P.Completes G → (χ.holds P G w ↔ R G w) := fun ⟨χ, H⟩ => by
   have hd : P.Completes (dupC G l l') := Cascade.Form.Pres.addLeaves_completes hG (by simpa using hl')
-    fun o ho => ⟨(hG.own l hl o ho).1, hp o ho⟩
+    fun o ho => ⟨(hG.own l hl o ho).1, by simp [hp o ho]⟩
   exact h' ((H _ _ hd).1 ((sf_dup hG.edges hl hl' old pairs χ).2 ((H _ _ hG).2 h)))
 
 theorem inclusion_totality_not_definable {a b : ℕ} (hab : a ≠ b) :

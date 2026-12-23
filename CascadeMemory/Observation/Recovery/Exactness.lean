@@ -2,7 +2,6 @@ import CascadeMemory.Observation.Recovery.LinearRecovery
 import CascadeMemory.Observation.Recovery.Observers
 import CascadeMemory.Inquiry.DisturbingTests.ExperimentPlans
 import CascadeMemory.Observation.Retention.InformationStates
-import CascadeMemory.Choice.Transversal.Redescription
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
@@ -23,8 +22,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
    observer `ẇ = N w + J y + H u`, `ẑ = w + E y` has a solution (`darouach_iff_feedthrough`), whose error then evolves
    by `N` (`feedthrough_observer_error`).  It does not give an exact update of a view of the compatible set: it holds
    of the zero target, for which the constant view has none (`darouach_not_view_lumpable`).
-4. **Future answers.**  The future-answer map answers `q` and resolves its own successor (`fut_answers`, `fut_self`),
-   and on a closed collection every summary that does both refines it (`refines_fut`), as in Nerode's theorem.  A
+4. **Future answers.**  The future-answer map answers `q` and resolves its own successor (`fut_answers`, `fut_self`).  A
    summary that refines it need not resolve its own successor (`fut_not_self_of_refines`).  The exact update of a view
    by a ground is the case of `Retention.summary_filter_iff` at the image summary (`image_update_as_summary`).
 5. **Nonstrict budgets.**  The nonstrict sublevel set of the cost-to-arrive can strictly exceed the set of states
@@ -246,10 +244,10 @@ section Nerode
 
 variable {I O S : Type}
 
-/-- The future-answer map: the answer to `q` after every possible future record (a record is run by
-`Cascade.Choice.Transversal.Redescription.run`). -/
+/-- The future-answer map: the answer to `q` after every possible future record (`AdaptivePlans.after` performs a
+record). -/
 def fut (q : I → S) (U : O → I → I) (Γ : I) : List O → S :=
-  fun ys => q (Choice.Transversal.Redescription.run U ys Γ)
+  fun ys => q (Inquiry.DisturbingTests.AdaptivePlans.after U ys Γ)
 
 theorem fut_answers (𝓕 : Set I) (q : I → S) (U : O → I → I) : Resolves 𝓕 (fut q U) q :=
   fun _ _ _ _ h => congrFun h []
@@ -257,16 +255,6 @@ theorem fut_answers (𝓕 : Set I) (q : I → S) (U : O → I → I) : Resolves 
 theorem fut_self (𝓕 : Set I) (q : I → S) (U : O → I → I) (y : O) :
     Resolves 𝓕 (fut q U) (fut q U ∘ U y) :=
   fun _ _ _ _ h => funext fun ys => congrFun h (y :: ys)
-
-theorem refines_fut {𝓕 : Set I} {q : I → S} {U : O → I → I} {T : Type} {σ : I → T}
-    (hclosed : ∀ y, ∀ Γ ∈ 𝓕, U y Γ ∈ 𝓕) (hq : Resolves 𝓕 σ q)
-    (hself : ∀ y, Resolves 𝓕 σ (σ ∘ U y)) : Resolves 𝓕 σ (fut q U) := by
-  intro Γ hΓ Γ' hΓ' hσ
-  funext ys
-  induction ys generalizing Γ Γ' with
-  | nil => exact hq Γ hΓ Γ' hΓ' hσ
-  | cons y ys ih =>
-    exact ih (U y Γ) (hclosed y Γ hΓ) (U y Γ') (hclosed y Γ' hΓ') (hself y Γ hΓ Γ' hΓ' hσ)
 
 theorem fut_not_self_of_refines :
     let U : Unit → Fin 3 → Fin 3 := fun _ m => if m = 0 then 0 else 2

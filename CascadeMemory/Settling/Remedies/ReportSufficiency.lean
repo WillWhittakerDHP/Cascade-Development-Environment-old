@@ -1,4 +1,5 @@
-import CascadeMemory.Settling.Strategies.Settleability
+import CascadeMemory.Inquiry.Schema.OutcomeCells
+import CascadeMemory.Settling.Obstructions.Inseparability
 
 /-!
 # Sufficient reports, and lifts of the cases
@@ -21,6 +22,7 @@ An advance report `f` suffices when each of its fibres is settleable (`ReportSuf
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.Schema
 open Settling
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
@@ -30,24 +32,12 @@ theorem settleable_empty [Inhabited Y] (R : X → Y → Prop) (t : ι → X → 
     Settleable R t A n (∅ : Set X) :=
   ⟨.done default, trivial, fun _ hx => hx.elim⟩
 
-theorem not_settles_of_inseparable (R : X → Y → Prop) (t : ι → X → O) {a b : X}
-    (hab : ∀ i, t i a = t i b) (hR : ∀ y, ¬ (R a y ∧ R b y)) :
-    ∀ (σ : Tree ι O Y) (Γ : Set X), a ∈ Γ → b ∈ Γ → ¬ settles R t σ Γ
-  | .done y, _, ha, hb, hs => hR y ⟨hs a ha, hs b hb⟩
-  | .ask i k, Γ, ha, hb, hs =>
-      not_settles_of_inseparable R t hab hR (k (t i a)) (cell t Γ i (t i a))
-        (show a ∈ cell t Γ i (t i a) from ⟨ha, rfl⟩)
-        (show b ∈ cell t Γ i (t i a) from ⟨hb, (hab i).symm⟩) (hs _)
-
 /-! ## Reports -/
-
-/-- The fibre of the report `f` reading `b`. -/
-def fibre {β : Type} (f : X → β) (Γ : Set X) (b : β) : Set X := {x | x ∈ Γ ∧ f x = b}
 
 /-- An advance report of `f` suffices: each of its fibres is settleable with access `A` and allowance `n`. -/
 def ReportSuffices {β : Type} (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (Γ : Set X) (f : X → β) : Prop :=
-  ∀ b, Settleable R t A n (fibre f Γ b)
+  ∀ b, Settleable R t A n (OutcomeCells.cell Γ f b)
 
 theorem report_test_worth_one_reading (R : X → Y → Prop) (t : ι → X → O) {A : Set ι} {n : ℕ}
     {Γ : Set X} {i : ι} (hi : i ∈ A) (h : ReportSuffices R t A n Γ (t i)) :
@@ -137,54 +127,22 @@ theorem reportY_suffices (A : Set Bool) (hA : readX ∈ A) :
   simp [R, hx, hy]
 
 theorem reportY_fails_without_x (n : ℕ) :
-    ¬ ReportSuffices R t {readY} n (Set.univ : Set Case) (t readY) := by
-  intro h
+    ¬ ReportSuffices R t {readY} n (Set.univ : Set Case) (t readY) := fun h => by
   obtain ⟨σ, hw, hs⟩ := h false
-  -- within the fibre `y = false`, the cases (false,false) and (true,false) agree on `y`
-  -- and every strategy confined to `{readY}` reads only `y`.
-  have key : ∀ (σ : Tree Bool Bool Bool) (m : ℕ), σ.Within {readY} m →
-      ∀ Γ : Set Case, (false, false) ∈ Γ → (true, false) ∈ Γ → ¬ settles R t σ Γ := by
-    intro σ
-    induction σ with
-    | done p =>
-        intro m _ Γ h1 h2 hs
-        have a := hs _ h1; have b := hs _ h2; simp [R] at a b; simp_all
-    | ask i k ih =>
-        intro m hw Γ h1 h2 hs
-        cases m with
-        | zero => exact hw
-        | succ m =>
-            obtain ⟨hi, hk⟩ := hw
-            simp [readY] at hi; subst hi
-            exact ih false m (hk false) (cell t Γ true false)
-              (show (false, false) ∈ cell t Γ true false from ⟨h1, rfl⟩)
-              (show (true, false) ∈ cell t Γ true false from ⟨h2, rfl⟩) (hs false)
-  exact key σ n hw _ (show (false, false) ∈ fibre (t readY) Set.univ false from ⟨trivial, rfl⟩)
-    (show (true, false) ∈ fibre (t readY) Set.univ false from ⟨trivial, rfl⟩) hs
+  refine not_settles_of_inseparable_within R t (a := (false, false)) (b := (true, false)) (by rintro _ rfl; rfl) ?_ σ n
+    (OutcomeCells.cell Set.univ (t readY) false) hw ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ hs
+  rintro y ⟨h, h'⟩
+  simp [R] at h h'
+  simp_all
 
 theorem reportX_fails_without_y (n : ℕ) :
-    ¬ ReportSuffices R t {readX} n (Set.univ : Set Case) (t readX) := by
-  intro h
+    ¬ ReportSuffices R t {readX} n (Set.univ : Set Case) (t readX) := fun h => by
   obtain ⟨σ, hw, hs⟩ := h false
-  have key : ∀ (σ : Tree Bool Bool Bool) (m : ℕ), σ.Within {readX} m →
-      ∀ Γ : Set Case, (false, false) ∈ Γ → (false, true) ∈ Γ → ¬ settles R t σ Γ := by
-    intro σ
-    induction σ with
-    | done p =>
-        intro m _ Γ h1 h2 hs
-        have a := hs _ h1; have b := hs _ h2; simp [R] at a b; simp_all
-    | ask i k ih =>
-        intro m hw Γ h1 h2 hs
-        cases m with
-        | zero => exact hw
-        | succ m =>
-            obtain ⟨hi, hk⟩ := hw
-            simp [readX] at hi; subst hi
-            exact ih false m (hk false) (cell t Γ false false)
-              (show (false, false) ∈ cell t Γ false false from ⟨h1, rfl⟩)
-              (show (false, true) ∈ cell t Γ false false from ⟨h2, rfl⟩) (hs false)
-  exact key σ n hw _ (show (false, false) ∈ fibre (t readX) Set.univ false from ⟨trivial, rfl⟩)
-    (show (false, true) ∈ fibre (t readX) Set.univ false from ⟨trivial, rfl⟩) hs
+  refine not_settles_of_inseparable_within R t (a := (false, false)) (b := (false, true)) (by rintro _ rfl; rfl) ?_ σ n
+    (OutcomeCells.cell Set.univ (t readX) false) hw ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ hs
+  rintro y ⟨h, h'⟩
+  simp [R] at h h'
+  simp_all
 
 theorem no_coarsest_sufficient_report :
     ¬ ∃ (β : Type) (L : Case → β), ReportSuffices R t Set.univ 1 Set.univ L ∧
@@ -255,9 +213,9 @@ def R2 (c : Case2) (p : Bool) : Prop := p = xor c.1 c.2.1
 
 theorem separate_never (A : Set Unit) (n : ℕ) :
     ¬ Settleable R2 inst2 A n (Set.univ : Set Case2) := by
-  rintro ⟨σ, -, hs⟩
-  refine not_settles_of_inseparable R2 inst2 (a := (false, false, false, false))
-    (b := (false, true, false, true)) (fun _ => rfl) ?_ σ _ trivial trivial hs
+  rintro ⟨σ, hw, hs⟩
+  refine not_settles_of_inseparable_within R2 inst2 (a := (false, false, false, false))
+    (b := (false, true, false, true)) (fun _ _ => rfl) ?_ σ n _ hw trivial trivial hs
   intro p ⟨h1, h2⟩; simp [R2] at h1 h2; simp_all
 
 end Examples.SharedVersusSeparateTests

@@ -1,14 +1,17 @@
-import CascadeMemory.Organization.Occupancy.DatedResolution
+import Mathlib.Data.Set.Subsingleton
 
 /-!
 # Misreading the address of a report
 
-A report is addressed to a role or to a constituent, and to one quantity there.  When there are at least
-two values, reading it at another address imposes the same constraint, under every assignment of values,
-iff both addresses name one bearer and one quantity (`sameConstraint_iff`; this is the case of a single
-allowed value of `sameClaim_iff` in `Organization.Occupancy.ReadingClaims`).  When there are also at least
-two constituents, two addresses impose the same constraint under every occupancy iff they are equal
-(`forall_sameConstraint_iff_eq`).
+A report is addressed to a role or to a constituent, and to one quantity there.  A claim is an address with the set of
+values it allows there.  Two claims say the same, under every assignment of values, iff they allow the same values and,
+unless they allow none or all, their addresses name one bearer and one quantity (`sameClaim_iff`).  So claims that allow
+different values differ at every pair of addresses.
+
+A report of one value allows only that value.  When there are at least two values, reading it at another address imposes
+the same constraint, under every assignment of values, iff both addresses name one bearer and one quantity
+(`sameConstraint_iff`).  When there are also at least two constituents, two addresses impose the same constraint under
+every occupancy iff they are equal (`forall_sameConstraint_iff_eq`).
 -/
 
 set_option autoImplicit false
@@ -21,14 +24,28 @@ variable {R K Q V : Type}
 occupant of a role under `occ`. -/
 def reading (occ : R → K) (c : K → Q → V) (a : (R ⊕ K) × Q) : V := c (Sum.elim occ id a.1) a.2
 
+theorem sameClaim_iff (occ : R → K) (a b : (R ⊕ K) × Q) (P P' : Set V) :
+    (∀ c, reading occ c a ∈ P ↔ reading occ c b ∈ P') ↔
+      P = P' ∧ (P = ∅ ∨ P = Set.univ ∨ Sum.elim occ id a.1 = Sum.elim occ id b.1 ∧ a.2 = b.2) := by
+  classical
+  constructor
+  · intro h
+    obtain rfl : P = P' := Set.ext fun v => h fun _ _ => v
+    refine ⟨rfl, or_iff_not_imp_left.2 fun h0 => or_iff_not_imp_left.2 fun h1 => ?_⟩
+    obtain ⟨v, hv⟩ := Set.nonempty_iff_ne_empty.2 h0
+    obtain ⟨w, hw⟩ := (Set.ne_univ_iff_exists_notMem P).1 h1
+    by_contra hab
+    have := h fun k q => if Sum.elim occ id a.1 = k ∧ a.2 = q then v else w
+    simp [reading, hab, hv, hw] at this
+  · rintro ⟨rfl, rfl | rfl | ⟨h1, h2⟩⟩ c
+    · simp
+    · simp
+    · simp [reading, h1, h2]
+
 theorem sameConstraint_iff [Nontrivial V] (occ : R → K) (a b : (R ⊕ K) × Q) (v : V) :
     (∀ c, reading occ c a = v ↔ reading occ c b = v) ↔
       Sum.elim occ id a.1 = Sum.elim occ id b.1 ∧ a.2 = b.2 := by
-  have := DatedResolution.core_separation (Set.univ : Set Unit)
-    (fun _ => (Sum.elim occ id a.1, a.2)) (fun _ => (Sum.elim occ id b.1, b.2)) v
-  simp only [Set.mem_univ, forall_const, Prod.mk.injEq] at this
-  rw [← this]
-  exact ⟨fun h c _ => h fun k q => c () (k, q), fun h c => h (fun _ p => c p.1 p.2) ()⟩
+  simpa [Set.singleton_ne_univ] using sameClaim_iff occ a b {v} {v}
 
 theorem forall_sameConstraint_iff_eq [Nontrivial K] [Nontrivial V] (a b : (R ⊕ K) × Q) (v : V) :
     (∀ (occ : R → K) (c : K → Q → V), reading occ c a = v ↔ reading occ c b = v) ↔ a = b := by

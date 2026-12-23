@@ -126,6 +126,56 @@ theorem exists_history_through_iff (h : HasCommonHistory A u Set.univ) (C : Fins
       · obtain ⟨k, hk, rfl⟩ := hvC c (Finset.mem_erase.2 ⟨hcm, hc⟩)
         exact ⟨k, by simp; omega, funext fun i => by simp [cutAt, List.take_append_of_le_length hk]⟩
 
+theorem passes_of_comparable (hw : ∀ i, proj (A i) w = u i) (hc : ConsistentCut A u c)
+    (hcomp : ∀ k ≤ w.length, c ≤ cutAt A w k ∨ cutAt A w k ≤ c) : ∃ k ≤ w.length, cutAt A w k = c := by
+  classical
+  by_contra hne
+  push Not at hne
+  have hle : ∀ k ≤ w.length, cutAt A w k ≤ c := fun k => by
+    induction k with
+    | zero => intro _ i; simp [cutAt]
+    | succ k ih =>
+      intro hk
+      refine (hcomp _ hk).elim (fun hck => ?_) id
+      have ih := ih (by omega)
+      have step : ∀ i, cutAt A w (k + 1) i = cutAt A w k i + if A i w[k] then 1 else 0 := fun i => by
+        rw [cutAt, List.take_add_one, List.getElem?_eq_getElem (by omega), proj_append]
+        by_cases hi : A i w[k] <;> simp [cutAt, proj, hi]
+      -- the watchers of the letter `w[k]` have all reached it at `c`, or none has
+      have key : ∀ i j, A i w[k] → A j w[k] → c i = cutAt A w k i → c j = cutAt A w (k + 1) j → False := by
+        intro i j hi hj ei ej
+        have e : (proj (A j) ((u i).take (c i))).count w[k] = (proj (A i) ((u j).take (c j))).count w[k] :=
+          congrArg _ (hc.2 i j)
+        rw [count_proj _ hj, count_proj _ hi, ei, ej, take_cutAt hw, take_cutAt hw, count_proj _ hi,
+          count_proj _ hj, List.take_add_one, List.getElem?_eq_getElem (by omega),
+          List.count_append] at e
+        simp at e
+      exfalso
+      by_cases hex : ∃ i, A i w[k] ∧ c i = cutAt A w k i
+      · obtain ⟨i, hi, ei⟩ := hex
+        refine hne k (by omega) (le_antisymm ih fun j => ?_)
+        by_cases hj : A j w[k]
+        · have h1 : c j ≤ cutAt A w (k + 1) j := hck j
+          have h2 := step j
+          have h3 : cutAt A w k j ≤ c j := ih j
+          have h4 : c j ≠ cutAt A w (k + 1) j := key i j hi hj ei
+          simp only [hj, ite_true] at h2
+          change c j ≤ cutAt A w k j
+          omega
+        · simpa [step, hj] using hck j
+      · push Not at hex
+        refine hne (k + 1) hk (le_antisymm (fun j => ?_) hck)
+        by_cases hj : A j w[k]
+        · have h1 := hex j hj
+          have h2 := step j
+          have h3 : cutAt A w k j ≤ c j := ih j
+          simp only [hj, ite_true] at h2
+          change cutAt A w (k + 1) j ≤ c j
+          omega
+        · simpa [step, hj] using ih j
+  refine hne w.length le_rfl (le_antisymm (hle _ le_rfl) fun i => ?_)
+  simpa [cutAt, hw] using hc.1 i
+
 theorem unavoidable_iff (h : HasCommonHistory A u Set.univ) :
     (∀ w, (∀ i, proj (A i) w = u i) → ∃ k ≤ w.length, cutAt A w k = c) ↔
       ConsistentCut A u c ∧ ∀ d, ConsistentCut A u d → c ≤ d ∨ d ≤ c := by
@@ -140,53 +190,7 @@ theorem unavoidable_iff (h : HasCommonHistory A u Set.univ) :
     obtain ⟨l', -, hl'⟩ := hall w' hw'
     rw [← hl, ← hl']
     exact (le_total l' l).imp cutAt_mono cutAt_mono
-  · rintro ⟨hc, hcomp⟩ w hw
-    by_contra hne
-    push Not at hne
-    have hle : ∀ k ≤ w.length, cutAt A w k ≤ c := fun k => by
-      induction k with
-      | zero => intro _ i; simp [cutAt]
-      | succ k ih =>
-        intro hk
-        refine (hcomp _ (consistent_cutAt hw (k + 1))).elim (fun hck => ?_) id
-        have ih := ih (by omega)
-        have step : ∀ i, cutAt A w (k + 1) i = cutAt A w k i + if A i w[k] then 1 else 0 := fun i => by
-          rw [cutAt, List.take_add_one, List.getElem?_eq_getElem (by omega), proj_append]
-          by_cases hi : A i w[k] <;> simp [cutAt, proj, hi]
-        -- the watchers of the letter `w[k]` have all reached it at `c`, or none has
-        have key : ∀ i j, A i w[k] → A j w[k] → c i = cutAt A w k i → c j = cutAt A w (k + 1) j → False := by
-          intro i j hi hj ei ej
-          have e : (proj (A j) ((u i).take (c i))).count w[k] = (proj (A i) ((u j).take (c j))).count w[k] :=
-            congrArg _ (hc.2 i j)
-          rw [count_proj _ hj, count_proj _ hi, ei, ej, take_cutAt hw, take_cutAt hw, count_proj _ hi,
-            count_proj _ hj, List.take_add_one, List.getElem?_eq_getElem (by omega),
-            List.count_append] at e
-          simp at e
-        exfalso
-        by_cases hex : ∃ i, A i w[k] ∧ c i = cutAt A w k i
-        · obtain ⟨i, hi, ei⟩ := hex
-          refine hne k (by omega) (le_antisymm ih fun j => ?_)
-          by_cases hj : A j w[k]
-          · have h1 : c j ≤ cutAt A w (k + 1) j := hck j
-            have h2 := step j
-            have h3 : cutAt A w k j ≤ c j := ih j
-            have h4 : c j ≠ cutAt A w (k + 1) j := key i j hi hj ei
-            simp only [hj, ite_true] at h2
-            change c j ≤ cutAt A w k j
-            omega
-          · simpa [step, hj] using hck j
-        · push Not at hex
-          refine hne (k + 1) hk (le_antisymm (fun j => ?_) hck)
-          by_cases hj : A j w[k]
-          · have h1 := hex j hj
-            have h2 := step j
-            have h3 : cutAt A w k j ≤ c j := ih j
-            simp only [hj, ite_true] at h2
-            change cutAt A w (k + 1) j ≤ c j
-            omega
-          · simpa [step, hj] using ih j
-    refine hne w.length le_rfl (le_antisymm (hle _ le_rfl) fun i => ?_)
-    simpa [cutAt, hw] using hc.1 i
+  · exact fun ⟨hc, hcomp⟩ w hw => passes_of_comparable hw hc fun k _ => hcomp _ (consistent_cutAt hw k)
 
 /-! In the next two theorems `s i n` is the state of part `i` after `n` letters of its word. -/
 

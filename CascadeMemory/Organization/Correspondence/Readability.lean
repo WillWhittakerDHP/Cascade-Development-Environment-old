@@ -165,16 +165,6 @@ end Composition
 
 section NegativeTransfer
 
-theorem reach_projects {N M : Type} (f : N → M) {s : N → N → Prop} {s' : M → M → Prop}
-    (hs : ∀ x y, s x y → f x = f y ∨ s' (f x) (f y)) {x y : N}
-    (h : Relation.ReflTransGen s x y) : Relation.ReflTransGen s' (f x) (f y) := by
-  induction h with
-  | refl => exact Relation.ReflTransGen.refl
-  | tail _ hstep ih =>
-    rcases hs _ _ hstep with he | hst
-    · exact he ▸ ih
-    · exact ih.tail hst
-
 theorem coarse_exclusion_gives_fine_exclusion {W V N M : Type} (f : N → M)
     (F : W → Prop) (G : V → Prop) (Rel : W → V → Prop)
     (s : W → N → N → Prop) (s' : V → M → M → Prop)
@@ -184,7 +174,8 @@ theorem coarse_exclusion_gives_fine_exclusion {W V N M : Type} (f : N → M)
     ∀ w, F w → ¬ Relation.ReflTransGen (s w) x y := by
   intro w hw hreach
   obtain ⟨v, hv, hr⟩ := hcov w hw
-  exact hex v hv (reach_projects f (hsound w v hw hv hr) hreach)
+  exact hex v hv (hreach.lift' f fun x y h =>
+    (hsound w v hw hv hr x y h).elim (fun e => by rw [Function.onFun, e]) .single)
 
 end NegativeTransfer
 

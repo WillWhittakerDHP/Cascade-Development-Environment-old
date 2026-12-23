@@ -1,4 +1,5 @@
 import CascadeMemory.Settling.Obstructions.AccessWitnessBound
+import CascadeMemory.Withdrawal.MinimalLosses
 
 open Cascade.Inquiry.Issues.ObstructionBreaking (KWitnessed)
 
@@ -109,15 +110,8 @@ section Blocker
 variable {β : Type}
 
 theorem blocker_minimals_eq [Finite β] {U : Set (Set β)} :
-    blocker (minimals U) = blocker U := by
-  ext T
-  constructor
-  · intro hT S hS
-    obtain ⟨m, hm, hmS⟩ := exists_minimal_le_of_mem hS
-    obtain ⟨x, hxm, hxT⟩ := hT m hm
-    exact ⟨x, hmS hxm, hxT⟩
-  · intro hT S hS
-    exact hT S hS.1
+    blocker (minimals U) = blocker U :=
+  Withdrawal.blocker_minimals_eq_iff.2 (Withdrawal.minComplete_of_finite _ (Set.toFinite _))
 
 theorem minimals_blocker_minimals [Finite β] {U : Set (Set β)} (hU : IsUpperSet U) :
     minimals (blocker (minimals U)) = compl '' maximalsCompl U := by

@@ -57,7 +57,7 @@ example [DecidableEq ι] {f : (ι → β) → γ} (R : Finset ι)
 /-- The gate is **exact** for `K`: it accepts exactly the readings whose value some reading within
 `K` also gives. -/
 def GateExact {ι β γ : Type*} (f : (ι → β) → γ) (E : Set ι) (K : ι → β → Prop) : Prop :=
-  ∀ σ₀, (∀ i ∈ E, K i (σ₀ i)) ↔ ∃ τ, Within K τ ∧ f τ = f σ₀
+  ∀ σ₀, (∀ i ∈ E, K i (σ₀ i)) ↔ Faithful f K σ₀
 
 end Product
 

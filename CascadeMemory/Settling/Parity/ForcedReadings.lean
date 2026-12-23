@@ -26,6 +26,7 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Parity
 
+open Choice.Transversal (jointCell)
 open _root_.Inquiry.Resolution BlockSensitivity Remedies
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
@@ -63,7 +64,7 @@ def NoLuckyBranch (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (Γ :
     ∀ x ∈ Γ, (branch t σ x).length = n
 
 theorem noLuckyBranch_of_certificates
-    (h : ∀ x ∈ Γ, ∀ T : Finset ι, ↑T ⊆ A → agree t Γ x T ∈ mentionSome R → depth R t A Γ ≤ T.card) :
+    (h : ∀ x ∈ Γ, ∀ T : Finset ι, ↑T ⊆ A → jointCell t ↑T Γ x ∈ mentionSome R → depth R t A Γ ≤ T.card) :
     NoLuckyBranch R t A Γ := by
   classical
   intro n σ hn hw hs x hx
@@ -93,7 +94,7 @@ theorem mem_branch_of_settles {κ : Type} [DecidableEq κ] {S U : Finset κ} {v 
 theorem noLuckyBranch_with_small_certificate :
     let t : Fin 3 → Fin 4 → Bool := fun i x => ![decide (x < 2), decide (x.val % 2 = 1), decide (x = 0)] i
     NoLuckyBranch (fun x y => x = y) t Set.univ Set.univ ∧ depth (fun x y => x = y) t Set.univ Set.univ = 2 ∧
-      agree t Set.univ 0 {2} ∈ mentionSome fun x y : Fin 4 => x = y := by
+      jointCell t {2} Set.univ 0 ∈ mentionSome fun x y : Fin 4 => x = y := by
   intro t
   have key (σ : Tree (Fin 3) Bool (Fin 4)) (hw : σ.Within Set.univ 2) (hs : settles (fun x y => x = y) t σ Set.univ)
       (x : Fin 4) : 2 ≤ (branch t σ x).length := by

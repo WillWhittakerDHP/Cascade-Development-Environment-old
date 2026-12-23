@@ -1,5 +1,5 @@
 import CascadeMemory.Inquiry.DisturbingTests.DestructiveSettling
-import CascadeMemory.Inquiry.DisturbingTests.DecisionCounts
+import CascadeMemory.Inquiry.DisturbingTests.CorrectedCells
 
 /-!
 # Comparing first tests by what they leave possible
@@ -24,8 +24,7 @@ variable (M : Model X E Y) {F : X → Prop} {e f : E}
 
 /-- Every strategy beginning with `f` has one beginning with `e` that tells apart all it does on the family `F`. -/
 def Dominates (F : X → Prop) (e f : E) : Prop :=
-  ∀ k : Y → Tree E Y, ∃ k' : Y → Tree E Y, ∀ x x', F x → F x' →
-    M.run (.ask e k') x = M.run (.ask e k') x' → M.run (.ask f k) x = M.run (.ask f k) x'
+  ∀ k : Y → Tree E Y, ∃ k' : Y → Tree E Y, M.Refines F (.ask e k') (.ask f k)
 
 theorem dominates_iff : M.Dominates F e f ↔ ∀ D : Pairs X, (∀ x x', D x x' → F x ∧ F x') →
     (∀ y, M.adaptive (M.branch D f y)) → ∀ y, M.adaptive (M.branch D e y) := by
@@ -60,57 +59,34 @@ open DestructiveSettling
 def model : Model DestructiveSettling.X Test Bool := ⟨Test.read, Test.eff⟩
 
 /-- The position of a knowledge cell: the current states of two of its pairs whose originals differ in the target. -/
-def position (H : Cell) (f : DestructiveSettling.X → Bool) : Pairs DestructiveSettling.X :=
-  fun u v => ∃ p ∈ H, ∃ q ∈ H, p.2 = u ∧ q.2 = v ∧ f p.1 ≠ f q.1
+abbrev position (H : Cell) (f : DestructiveSettling.X → Bool) : Pairs DestructiveSettling.X := unsettled {p | p ∈ H} f
 
 theorem position_H0 (f : DestructiveSettling.X → Bool) : position H0 f = disagreements (fun _ => True) f := by
   funext u v
-  refine propext ⟨?_, fun ⟨_, _, h⟩ => ⟨_, diag_mem_H0 u, _, diag_mem_H0 v, rfl, rfl, h⟩⟩
-  rintro ⟨p, hp, q, hq, rfl, rfl, h⟩
-  exact ⟨trivial, trivial, by rwa [mem_H0_iff.1 hp, mem_H0_iff.1 hq]⟩
+  simp [position, unsettled, disagreements, mem_H0_iff]
 
 theorem branch_position (H : Cell) (f : DestructiveSettling.X → Bool) (e : Test) (y : Bool) :
-    model.branch (position H f) e y = position (step e y H) f := by
-  funext u v
-  refine propext ⟨?_, ?_⟩
-  · rintro ⟨_, _, ⟨p, hp, q, hq, rfl, rfl, h⟩, hy, hy', rfl, rfl⟩
-    exact ⟨_, mem_step_iff.2 ⟨p, hp, hy, rfl⟩, _, mem_step_iff.2 ⟨q, hq, hy', rfl⟩, rfl, rfl, h⟩
-  · rintro ⟨_, hp', _, hq', rfl, rfl, h⟩
-    obtain ⟨p, hp, hy, rfl⟩ := mem_step_iff.1 hp'
-    obtain ⟨q, hq, hy', rfl⟩ := mem_step_iff.1 hq'
-    exact ⟨_, _, ⟨p, hp, q, hq, rfl, rfl, h⟩, hy, hy', rfl, rfl⟩
+    model.branch (position H f) e y = position (step e y H) f :=
+  (Model.branch_unsettled ..).trans (congrArg (unsettled · f) (Set.ext fun _ => mem_step_iff.symm))
 
 theorem separates_nil_iff (H : Cell) (f : DestructiveSettling.X → Bool) :
     separates (position H f) (model.run (.done ())) ↔ settles H f = true := by
   rw [settles_iff]
-  exact ⟨fun h p hp q hq => by_contra fun hn => h _ _ ⟨p, hp, q, hq, rfl, rfl, hn⟩ rfl,
-    fun h _ _ ⟨p, hp, q, hq, _, _, hn⟩ => (hn (h p hp q hq)).elim⟩
+  exact ⟨fun h p hp q hq => by_contra fun hn => h _ _ ⟨p.1, q.1, hp, hq, hn⟩ rfl,
+    fun h _ _ ⟨_, _, hp, hq, hn⟩ => (hn (h _ hp _ hq)).elim⟩
+
+theorem settles_iff_separates (t : AdaptivePlans.Tree Test Bool) (H : Cell) (f : DestructiveSettling.X → Bool) :
+    DestructiveSettling.Tree.Settles t H f ↔ separates (position H f) (model.run t) := by
+  induction t generalizing H with
+  | done => exact (separates_nil_iff H f).symm
+  | ask e k ih => simp only [DestructiveSettling.Tree.Settles, model.ask_iff, branch_position, ih]
 
 theorem adSettleFrom_iff (H : Cell) (f : DestructiveSettling.X → Bool) :
-    AdSettleFrom H f ↔ model.adaptive (position H f) := by
-  constructor
-  · rintro ⟨t, ht⟩
-    induction t generalizing H with
-    | leaf => exact ⟨.done (), (separates_nil_iff H f).2 ht⟩
-    | node e t0 t1 h0 h1 =>
-      obtain ⟨s0, h0⟩ := h0 _ ht.1
-      obtain ⟨s1, h1⟩ := h1 _ ht.2
-      refine ⟨.ask e fun y => bif y then s1 else s0, (model.ask_iff _ _ _).2 fun y => ?_⟩
-      rw [branch_position]
-      cases y <;> assumption
-  · rintro ⟨t, ht⟩
-    induction t generalizing H with
-    | done => exact ⟨.leaf, (separates_nil_iff H f).1 ht⟩
-    | ask e k ih =>
-      have h y := ih y (step e y H) (branch_position H f e y ▸ (model.ask_iff _ _ _).1 ht y)
-      exact ⟨.node e (h false).choose (h true).choose, (h false).choose_spec, (h true).choose_spec⟩
+    AdSettleFrom H f ↔ model.adaptive (position H f) := exists_congr fun t => settles_iff_separates t H f
 
 theorem planSettles_iff (p : List Test) (H : Cell) (f : DestructiveSettling.X → Bool) :
     PlanSettles p H f ↔ separates (position H f) (model.run (preset p)) := by
-  rw [← planTree_settles_iff]
-  induction p generalizing H with
-  | nil => exact (separates_nil_iff H f).symm
-  | cons e p ih => simp only [planTree, Tree.Settles, preset, model.ask_iff, branch_position, ih, Bool.forall_bool]
+  rw [← preset_settles_iff, settles_iff_separates]
 
 theorem adSettle_iff (f : DestructiveSettling.X → Bool) :
     AdSettle f ↔ model.adaptive (disagreements (fun _ => True) f) := position_H0 f ▸ adSettleFrom_iff H0 f

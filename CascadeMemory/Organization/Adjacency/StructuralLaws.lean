@@ -1,5 +1,6 @@
 import Cascade.Alternatives
 import CascadeMemory.Organization.Adjacency.Separation
+import CascadeMemory.Reference.Locality.AtomMaps
 
 /-!
 # Adjacency laws written in the structural vocabulary
@@ -35,33 +36,14 @@ def Structural : Fml → Bool
 def Refers (I : Input) (ρ : Nat → Option Nat) : Prop :=
   (∃ W, Admissible I W) ∧ ∀ W, Admissible I W → W.ref = ρ
 
-theorem fsem_structural (I : Input) {W W' : World} (h : W.ref = W'.ref) :
-    ∀ (L : List Law) (env : List Nat) (φ : Fml),
-    (∀ l ∈ L, Structural l.body) → Structural φ → (fsem I W L env φ ↔ fsem I W' L env φ)
-  | _, _, .tt, _, _ | _, _, .ff, _, _ | _, _, .denotes _, _, _ | _, _, .refIs _ _, _, _ | _, _, .coref _ _, _, _
-  | _, _, .constituent _ _, _, _ | _, _, .member _ _, _, _ | _, _, .inComponent _ _ _, _, _
-  | _, _, .reaches _ _ _, _, _ => by simp only [fsem, h]
-  | _, _, .attrIs _ _ _, _, hφ | _, _, .exists_ _, _, hφ => by simp [Structural] at hφ
-  | L, env, .not p, hL, hφ => by
-    rw [fsem, fsem, fsem_structural I h L env p hL hφ]
-  | L, env, .and p q, hL, hφ | L, env, .or p q, hL, hφ => by
-    simp only [Structural, Bool.and_eq_true] at hφ
-    rw [fsem, fsem, fsem_structural I h L env p hL hφ.1, fsem_structural I h L env q hL hφ.2]
-  | L, env, .allQ p q, hL, hφ | L, env, .someQ p q, hL, hφ => by
-    simp only [Structural, Bool.and_eq_true] at hφ
-    simp only [fsem, fun x => fsem_structural I h L (x :: env) p hL hφ.1,
-      fun x => fsem_structural I h L (x :: env) q hL hφ.2]
-  | L, env, .law i args, hL, _ => by
-    rw [Alternatives.fsem_law_iff, Alternatives.fsem_law_iff]
-    refine exists_congr fun l => and_congr_right fun hl => ?_
-    have := (List.getElem?_eq_some_iff.1 hl).1
-    exact fsem_structural I h (L.take i) _ l.body (fun l hl => hL l (List.mem_of_mem_take hl))
-      (hL l (List.mem_of_getElem? hl))
-termination_by L _ φ => (L.length, sizeOf φ)
-decreasing_by
-  all_goals first
-    | (apply Prod.Lex.left; simp only [List.length_take]; omega)
-    | (apply Prod.Lex.right; simp +arith)
+theorem fsem_structural (I : Input) {W W' : World} (h : W.ref = W'.ref) (L : List Law) (env : List Nat) (φ : Fml)
+    (hL : ∀ l ∈ L, Structural l.body) (hφ : Structural φ) : fsem I W L env φ ↔ fsem I W' L env φ := by
+  have s (φ : Fml) (h : Structural φ) : Reference.Atomwise (fun | .attrIs .. | .exists_ _ => False | _ => True) φ := by
+    induction φ <;> simp_all [Reference.Atomwise, Structural]
+  rw [_root_.Organization.Atoms.fsem_iff_fsemA, _root_.Organization.Atoms.fsem_iff_fsemA]
+  refine Reference.fsemA_congr_atoms (D := Eq) (fun _ => rfl) (fun a ha hP env env' he _ _ => ?_) L env env φ
+    (fun _ _ _ l hl => s _ (hL l hl)) (fun _ => rfl) (s _ hφ)
+  cases a <;> simp_all [Reference.Atomic, Reference.fsemA]
 
 variable {I J : Input} {q : Question} {ρ : Nat → Option Nat}
 

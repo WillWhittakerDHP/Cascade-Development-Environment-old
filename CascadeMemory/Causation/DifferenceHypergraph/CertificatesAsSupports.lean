@@ -60,7 +60,7 @@ theorem mem_minimalCause_iff_mem_minimal_certificate [Finite ι] (hx : x ∈ Γ 
   · rintro ⟨_, ⟨⟨y, hy, hC, rfl⟩, h⟩, hi⟩
     exact ⟨_, ⟨⟨y, hy, by simpa using hC, rfl⟩, fun z hz hzC ht => h ht ⟨z, hz, by simpa using hzC, rfl⟩⟩, hi⟩
 
-theorem resolvesBy_iff_forall_certifies {V : Type} {Γ C : Set (ι → V)} (T : Set ι) :
+theorem resolvesBy_iff_forall_certifies (T : Set ι) :
     Observation.Necessity.ResolvesBy Γ (fun i y => y i) T (· ∈ C) ↔ ∀ x ∈ Γ ∩ C, Certifies Γ C T x := by
   rw [Observation.Necessity.resolvesBy_iff]
   refine ⟨fun h x hx y hy e => (h y hy x hx.1 e).mpr hx.2, fun h y hy z hz e => propext ⟨fun hC => ?_, fun hC => ?_⟩⟩
@@ -73,7 +73,8 @@ theorem certifies_both_not_resolvesBy :
       ¬ Observation.Necessity.ResolvesBy OverlappingDisjuncts.Γ (fun i y => y i) {0}
         (· ∈ OverlappingDisjuncts.C) := by
   refine ⟨fun y _ h => Or.inl (h 0 rfl), fun h => ?_⟩
-  have := (resolvesBy_iff_forall_certifies _).1 h ![true, false] ⟨trivial, Or.inr rfl⟩ ![true, true] trivial (by simp)
+  have := (resolvesBy_iff_forall_certifies (X := fun _ => Bool) _).1 h ![true, false] ⟨trivial, Or.inr rfl⟩
+    ![true, true] trivial (by simp)
   simp [OverlappingDisjuncts.C] at this
 
 end Cascade.Causation.DifferenceHypergraph

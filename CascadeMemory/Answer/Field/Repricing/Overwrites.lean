@@ -24,23 +24,22 @@ open Finset Function Repricing
 variable {ι E α : Type*} [DecidableEq ι]
 
 lemma overwrite_overwrite (S T : Finset ι) (u v w : ι → ℕ∞) :
-    Field.overwrite T v (Field.overwrite S u w) =
-      Field.overwrite (S ∪ T) (Field.overwrite T v u) w := by
+    T.piecewise v (S.piecewise u w) = (S ∪ T).piecewise (T.piecewise v u) w := by
   funext j
-  by_cases hT : j ∈ T <;> by_cases hS : j ∈ S <;> simp [Field.overwrite, hT, hS]
+  by_cases hT : j ∈ T <;> by_cases hS : j ∈ S <;> simp [Finset.piecewise, hT, hS]
 
 /-- Apply a list of overwrite instructions in order. -/
 def run : List (Finset ι × (ι → ℕ∞)) → (ι → ℕ∞) → (ι → ℕ∞)
   | [], w => w
-  | (S, v) :: l, w => run l (Field.overwrite S v w)
+  | (S, v) :: l, w => run l (S.piecewise v w)
 
 lemma run_eq_overwrite (l : List (Finset ι × (ι → ℕ∞))) :
-    ∃ S v, ∀ w, run l w = Field.overwrite S v w := by
+    ∃ (S : Finset ι) (v : ι → ℕ∞), ∀ w, run l w = S.piecewise v w := by
   induction l with
-  | nil => exact ⟨∅, 0, fun w => by funext j; simp [run, Field.overwrite]⟩
+  | nil => exact ⟨∅, 0, fun w => by funext j; simp [run, Finset.piecewise]⟩
   | cons hd l ih =>
     obtain ⟨S, v, h⟩ := ih
-    refine ⟨hd.1 ∪ S, Field.overwrite S v hd.2, fun w => ?_⟩
+    refine ⟨hd.1 ∪ S, S.piecewise v hd.2, fun w => ?_⟩
     simp only [run, h, overwrite_overwrite]
 
 theorem seq_iff [Fintype ι] (P : Repricing.Field ι E α) (w w' : ι → ℕ∞) :

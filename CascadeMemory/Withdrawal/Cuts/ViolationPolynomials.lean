@@ -4,14 +4,15 @@ import Mathlib.Algebra.MvPolynomial.Basic
 /-!
 # Polynomials, violation sets and admission
 
-A side can be annotated by polynomials, with one monomial for the violations of each witness, by its violation sets, or
-by the admitting withdrawals. Addition over witnesses and multiplication across a cut are kept from polynomials to
-violation sets (`violationSets_add`, `violationSets_mul`) and from violation sets to withdrawals (`generated_iUnion`,
-`generated_union_union`), where they are union and intersection. Two families of violation sets have the same admitting
-withdrawals exactly when every member of either contains a member of the other (`generated_eq_iff`); this identifies
-`a + ab` with `a`, which violation sets distinguish, as they identify `2a` with `a`, which polynomials distinguish
-(`polynomial_violationSets_withdrawals_strict`). For finite sides and finite violation sets, composed admission is read
-from the matrix product of the two sides' polynomials (`composed_iff_mem_generated`).
+A side can be annotated by polynomials, with one monomial for the violations of each witness, by its violation sets,
+or by the admitting withdrawals. Addition over witnesses and multiplication across a cut are kept from polynomials to
+violation sets (`violationSets_add`, `violationSets_mul`) and from violation sets to withdrawals
+(`upperClosure_iUnion`, `generated_union_union`), where they are union and intersection. Two families of violation
+sets have the same admitting withdrawals exactly when every member of either contains a member of the other
+(`generated_eq_iff`); this identifies `a + ab` with `a`, which violation sets distinguish, as they identify `2a` with
+`a`, which polynomials distinguish (`polynomial_violationSets_withdrawals_strict`). For finite sides and finite
+violation sets, composed admission is read from the matrix product of the two sides' polynomials
+(`composed_iff_mem_generated`).
 -/
 
 set_option autoImplicit false
@@ -23,11 +24,6 @@ open Set
 section Families
 
 variable {C : Type*}
-
-theorem generated_iUnion {ι : Sort*} (F : ι → Set (Set C)) : Generated (⋃ i, F i) = ⋃ i, Generated (F i) := by
-  ext D
-  simp only [Generated, mem_iUnion, mem_ofPred_eq]
-  exact ⟨fun ⟨A, ⟨i, h⟩, hA⟩ => ⟨i, A, h, hA⟩, fun ⟨i, A, h, hA⟩ => ⟨A, ⟨i, h⟩, hA⟩⟩
 
 theorem generated_union_union (F G : Set (Set C)) :
     Generated (image2 (· ∪ ·) F G) = Generated F ∩ Generated G := by
@@ -42,8 +38,8 @@ theorem generated_eq_iff {F G : Set (Set C)} :
     Generated F = Generated G ↔ (∀ A ∈ F, ∃ B ∈ G, B ⊆ A) ∧ ∀ B ∈ G, ∃ A ∈ F, A ⊆ B := by
   constructor
   · intro h
-    exact ⟨fun A hA => (h ▸ subset_generated F hA : A ∈ Generated G),
-      fun B hB => (h ▸ subset_generated G hB : B ∈ Generated F)⟩
+    exact ⟨fun A hA => (h ▸ subset_upperClosure hA : A ∈ Generated G),
+      fun B hB => (h ▸ subset_upperClosure hB : B ∈ Generated F)⟩
   · rintro ⟨h1, h2⟩
     ext D
     constructor
@@ -113,8 +109,8 @@ theorem composed_iff_mem_generated {XL XR T U V : Type*} [Fintype XL] [Fintype X
     (vR : XR → Finset C) (u : U) (v : V) (D : Set C) :
     Composed σL qL (fun x => vL x) σR qR (fun y => vR y) u v D ↔
       D ∈ Generated (violationSets (∑ t, entry σL qL vL t u * entry σR qR vR t v)) := by
-  simp only [violationSets_sum, violationSets_mul, violationSets_entry, generated_iUnion, generated_union_union,
-    Composed, admS_iff_VS, Finset.mem_univ, iUnion_true, mem_iUnion]
+  simp only [violationSets_sum, violationSets_mul, violationSets_entry, Generated, upperClosure_iUnion,
+    UpperSet.coe_iInf, generated_union_union, Composed, admS_iff_VS, Finset.mem_univ, iUnion_true, mem_iUnion]
   rfl
 
 theorem polynomial_violationSets_withdrawals_strict :

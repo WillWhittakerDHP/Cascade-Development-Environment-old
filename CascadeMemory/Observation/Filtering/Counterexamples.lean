@@ -6,6 +6,7 @@ import Mathlib.Topology.Order.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import CascadeMemory.Observation.Filtering.SetMembership
 import CascadeMemory.Assembly.Surgery.Zigzag
+import CascadeMemory.Language.Identifications.GeneratedEquivalence
 
 open Cascade.Observation.Filtering (post_image_update_iff)
 open _root_.Organization.Incidence (exImg)
@@ -151,15 +152,9 @@ def IfaceFactor (S : PreSurgery Γ X Y I) {A : Type} (q : X → A) : Prop :=
 
 theorem const_of_eqvGen (S : PreSurgery Γ X Y I) {A : Type} (q : X → A)
     (hres : Resolves Γ S.out (q ∘ S.ins)) {a b : M} (h : Relation.EqvGen (Surgery.Zigzag.Link S) a b) :
-    q (S.ins a) = q (S.ins b) := by
-  induction h with
-  | rel a b hl =>
-    obtain ⟨ha, hb, hi | ho⟩ := hl
-    · rw [hi]
-    · exact hres a ha b hb ho
-  | refl => rfl
-  | symm _ _ _ ih => exact ih.symm
-  | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
+    q (S.ins a) = q (S.ins b) :=
+  Language.Identifications.eq_of_eqvGen (f := q ∘ S.ins)
+    (fun a b ⟨ha, hb, e⟩ => e.elim (congrArg q) (hres a ha b hb)) h
 
 theorem iface_converse_iff_zigzag (S : PreSurgery Γ X Y I) :
     (∀ q : X → Prop, Resolves Γ S.out (q ∘ S.ins) → IfaceFactor S q) ↔ Surgery.Zigzag.Zigzag S := by

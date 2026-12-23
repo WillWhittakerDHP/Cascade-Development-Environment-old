@@ -1,4 +1,6 @@
-import CascadeMemory.Organization.Occupancy.Replacement.InstallBoundaries
+import CascadeMemory.Inquiry.ChangeVersusRevision.Change
+import CascadeMemory.Organization.Occupancy.Replacement.FutureEquivalence
+import CascadeMemory.Organization.Views.CoordinateViews
 
 /-!
 # Losses of information in the occupancy, the conditions and the attribution
@@ -50,7 +52,7 @@ theorem repairs_loss_is_subject_only :
     exact shelf_invisible_under_repairs a b rfl (fun r => rfl) w
 
 /-! The two coordinate views on two Boolean constituents are `Views.coord`
-(`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`). -/
+(`Organization/Views/CoordinateViews.lean`). -/
 
 def Gsame : Set (Fin 2 → Bool) := {![false, false], ![true, true]}
 def Gdiff : Set (Fin 2 → Bool) := {![false, true], ![true, false]}

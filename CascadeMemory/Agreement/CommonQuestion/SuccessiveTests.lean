@@ -19,7 +19,7 @@ theorem single_tests_agree_succession_differs :
     (∀ i, readSeq rEx eEx [i] = readSeq rEx (fun _ s => s) [i]) ∧
       Setoid.ker (readSeq rEx eEx [true, false]) ≠ Setoid.ker (readSeq rEx (fun _ s => s) [true, false]) := by
   refine ⟨fun _ => rfl, fun h => ?_⟩
-  have := (Setoid.ext_iff.1 h true false).1 (by simp [readSeq, rEx, eEx])
-  simp [readSeq, rEx] at this
+  have := (Setoid.ext_iff.1 h true false).1 (by simp [readSeq_nil, readSeq_cons, rEx, eEx])
+  simp [readSeq_nil, readSeq_cons, rEx] at this
 
 end Cascade.Agreement.CommonQuestion

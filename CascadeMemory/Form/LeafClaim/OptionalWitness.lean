@@ -1,4 +1,4 @@
-import CascadeMemory.Organization.Redescription.LeafSplit
+import CascadeMemory.Form.LeafClaim.PortionFormulas
 
 /-!
 # A route can supply the witness of a feature question
@@ -15,7 +15,7 @@ set_option autoImplicit false
 
 namespace Cascade.Form.LeafClaim.OptionalWitness
 
-open _root_.Form _root_.Form.Pres PortionFormulas Cascade.Organization.Redescription.LeafSplit
+open _root_.Form _root_.Form.Pres PortionFormulas
 
 /-- A settled point `1` and an open run `2` of unsettled existence. -/
 def P : Pres := ⟨[1, 2], [], [2], [], [2], [], [(1, 2)], []⟩

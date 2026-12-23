@@ -1,3 +1,4 @@
+import Cascade.Reference.Locality
 import CascadeMemory.Reference.Locality.Coreference
 
 /-!

@@ -2,18 +2,20 @@ import Mathlib.Data.Set.Basic
 import Mathlib.Data.Finset.Basic
 import CascadeMemory.Histories.Records.Retention
 import CascadeMemory.Histories.Records.StepDetermination
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 open Cascade.Histories.Records (StepDet typeOf)
-
+open Cascade.Withdrawal.Ledgers.EntryLedger (runOps runOps_append)
 
 /-!
 # Family reports and future tests
 
 A family `D` meets a test `T` when some member lies in `T` (`Hit`).  Whether families meet `B` is a function of which
-tests of `S` they meet iff `B` is a union of tests of `S` (`hit_iff_covered`).  Meeting `T` after a word of relational
-letters is meeting `T` pulled back along the word (`hit_run`), so the record on `S` determines the record on `Q` after
-every word iff every pulled-back test of `Q` is covered by `S` (`future_iff_covered`).  `hull S D` is the greatest
-family with the record of `D` (`hull_same`, `hull_greatest`).
+tests of `S` they meet iff `B` is a union of tests of `S` (`hit_iff_covered`).  `run R D w` is the family of successors
+of `D` along the word `w` of relational letters, member by member (`mem_run_iff`).  Meeting `T` after a word of
+relational letters is meeting `T` pulled back along the word (`hit_run`), so the record on `S` determines the record on
+`Q` after every word iff every pulled-back test of `Q` is covered by `S` (`future_iff_covered`).  `hull S D` is the
+greatest family with the record of `D` (`hull_same`, `hull_greatest`).
 
 The next reading of a history is a function of the retained description, over all families, exactly when every next
 reading of every history has a finite certificate among the sets of `Ψ` that contain it
@@ -81,6 +83,22 @@ def run (D : Set X) : List O → Set X
 def pull (T : Set X) : List O → Set X
   | [] => T
   | o :: w => pre R o (pull T w)
+
+theorem run_eq_runOps (D : Set X) (w : List O) : run R D w = runOps (fun D o => post R o D) D w := by
+  induction w generalizing D with
+  | nil => rfl
+  | cons o w ih => exact ih _
+
+theorem run_append (D : Set X) (u v : List O) : run R D (u ++ v) = run R (run R D u) v := by
+  simp only [run_eq_runOps, runOps_append]
+
+theorem mem_run_iff {D : Set X} {w : List O} {y : X} : y ∈ run R D w ↔ ∃ x ∈ D, y ∈ run R {x} w := by
+  induction w generalizing D with
+  | nil => simp [run]
+  | cons o w ih =>
+    have h (E : Set X) : y ∈ run R E (o :: w) ↔ ∃ z ∈ post R o E, y ∈ run R {z} w := ih
+    simp only [h, post, Set.mem_ofPred_eq, Set.mem_singleton_iff, exists_eq_left]
+    tauto
 
 theorem hit_post (D T : Set X) (o : O) :
     Hit (post R o D) T ↔ Hit D (pre R o T) := by

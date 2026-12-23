@@ -5,7 +5,8 @@ import Mathlib.Tactic
 import CascadeMemory.Histories.Edits.MissingInformation
 
 open Cascade.Histories.Edits.Examples.MissingB1 (coordObs)
-open Cascade.Histories.Edits.Examples.MissingB2 (dObs dQ dStep tests)
+open Cascade.Histories.Edits.Examples.MissingB2 (tests)
+open Cascade.Inquiry.DisturbingTests.DestructiveSettling (Test w)
 open Cascade.Inquiry.DisturbingTests.AdaptivePlans (Tree preset)
 
 /-!
@@ -22,7 +23,7 @@ see `Cascade.Observation.Calibration.garbles_iff_forall_loss`.
 **2. Experiments that change the unit.** On a three-test unit a two-stage adaptive plan settles the question and no
 fixed sequence of tests, of any length, does (`destructive_adaptive_resolves`, `destructive_no_fixed_plan`). The joint
 record, every test read on the original unit, settles it (`destructive_joint_resolves`), and no strategy attains that
-record (`destructive_joint_unattainable`). `DestructiveSettling` treats the same unit with cells of (original, current)
+record (`destructive_joint_unattainable`). `DestructiveSettling` treats the unit with cells of (original, current)
 pairs in place of transcripts, which is equivalent for every question (`AdaptivePlans.Triple.adSettle_iff`,
 `AdaptivePlans.Triple.fixSettle_iff`).
 
@@ -104,64 +105,63 @@ theorem adaptive_le_joint_of_repeatable {Γ : Set M} {obs : E → M → O} {q : 
 
 /-! ## 2. Experiments that change the unit
 
-State `(a, b, c)`.  Test `0` reads `a` harmlessly.  Test `1` reads `b` and destroys `c`;
-test `2` reads `c` and destroys `b`.  The question: "if `a` then `b` else `c`". -/
+The tests `A`, `B` and `C` of `DestructiveSettling` on states `(a, b, c)`, with the target `w`: `b` if `a`, else `c`. -/
 
 /-- The adaptive plan: read `a`, then read whichever of `b`, `c` matters. -/
-def dPlan : Tree (Fin 3) Bool :=
-  .ask 0 fun a => if a then .ask 1 fun _ => .done () else .ask 2 fun _ => .done ()
+def dPlan : Tree Test Bool :=
+  .ask .A fun a => if a then .ask .B fun _ => .done () else .ask .C fun _ => .done ()
 
-theorem destructive_adaptive_resolves : Resolves Set.univ ((tests dStep).run dPlan) dQ := by
+theorem destructive_adaptive_resolves : Resolves Set.univ ((tests Test.eff).run dPlan) w := by
   rintro ⟨a, b, c⟩ - ⟨a', b', c'⟩ - h
-  cases a <;> cases a' <;> simp_all [AdaptivePlans.Model.run, dPlan, dObs, dStep, dQ]
+  cases a <;> cases a' <;> simp_all [AdaptivePlans.Model.run, dPlan, Test.read, Test.eff, w]
 
-theorem fixed_blind (es : List (Fin 3)) :
-    (∀ a b c c', (tests dStep).run (preset es) (a, b, c) = (tests dStep).run (preset es) (a, b, c')) ∨
-      (∀ a b b' c, (tests dStep).run (preset es) (a, b, c) = (tests dStep).run (preset es) (a, b', c)) := by
+theorem fixed_blind (es : List Test) :
+    (∀ a b c c', (tests Test.eff).run (preset es) (a, b, c) = (tests Test.eff).run (preset es) (a, b, c')) ∨
+      (∀ a b b' c, (tests Test.eff).run (preset es) (a, b, c) = (tests Test.eff).run (preset es) (a, b', c)) := by
   induction es with
   | nil => exact Or.inl fun _ _ _ _ => rfl
   | cons e es ih =>
     match e with
-    | 0 =>
+    | .A =>
       rcases ih with h | h
-      · exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, dObs, dStep, h a b c c']
-      · exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, dObs, dStep, h a b b' c]
-    | 1 => exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, dObs, dStep]
-    | 2 => exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, dObs, dStep]
+      · exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff, h a b c c']
+      · exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff, h a b b' c]
+    | .B => exact Or.inl fun a b c c' => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff]
+    | .C => exact Or.inr fun a b b' c => by simp [AdaptivePlans.Model.run, preset, Test.read, Test.eff]
 
-theorem destructive_no_fixed_plan (es : List (Fin 3)) :
-    ¬ Resolves Set.univ ((tests dStep).run (preset es)) dQ := by
+theorem destructive_no_fixed_plan (es : List Test) :
+    ¬ Resolves Set.univ ((tests Test.eff).run (preset es)) w := by
   intro h
   rcases fixed_blind es with hc | hb
   · have := h (false, false, true) trivial (false, false, false) trivial (hc false false true false)
-    simp [dQ] at this
+    simp [w] at this
   · have := h (true, true, false) trivial (true, false, false) trivial (hb true true false false)
-    simp [dQ] at this
+    simp [w] at this
 
-theorem destructive_joint_resolves : Resolves Set.univ (view dObs) dQ := by
+theorem destructive_joint_resolves : Resolves Set.univ (view Test.read) w := by
   rintro ⟨a, b, c⟩ - ⟨a', b', c'⟩ - h
-  have h0 := congrFun h 0
-  have h1 := congrFun h 1
-  have h2 := congrFun h 2
-  simp [view, dObs] at h0 h1 h2
+  have h0 := congrFun h .A
+  have h1 := congrFun h .B
+  have h2 := congrFun h .C
+  simp [view, Test.read] at h0 h1 h2
   simp [h0, h1, h2]
 
-theorem destructive_joint_unattainable (t : Tree (Fin 3) Bool) :
-    ¬ Resolves Set.univ ((tests dStep).run t) (view dObs) := by
+theorem destructive_joint_unattainable (t : Tree Test Bool) :
+    ¬ Resolves Set.univ ((tests Test.eff).run t) (view Test.read) := by
   obtain ⟨p, q, hne, he⟩ : ∃ p q : Bool × Bool, p ≠ q ∧
-      (tests dStep).run t (true, p) = (tests dStep).run t (true, q) := by
+      (tests Test.eff).run t (true, p) = (tests Test.eff).run t (true, q) := by
     induction t with
     | done => exact ⟨(true, true), (false, false), by simp, rfl⟩
     | ask e k ih =>
       match e with
-      | 0 =>
+      | .A =>
         obtain ⟨p, q, hne, he⟩ := ih true
-        exact ⟨p, q, hne, by simpa [AdaptivePlans.Model.run, dObs, dStep] using he⟩
-      | 1 => exact ⟨(true, true), (true, false), by simp, by simp [AdaptivePlans.Model.run, dObs, dStep]⟩
-      | 2 => exact ⟨(true, true), (false, true), by simp, by simp [AdaptivePlans.Model.run, dObs, dStep]⟩
+        exact ⟨p, q, hne, by simpa [AdaptivePlans.Model.run, Test.read, Test.eff] using he⟩
+      | .B => exact ⟨(true, true), (true, false), by simp, by simp [AdaptivePlans.Model.run, Test.read, Test.eff]⟩
+      | .C => exact ⟨(true, true), (false, true), by simp, by simp [AdaptivePlans.Model.run, Test.read, Test.eff]⟩
   intro h
   have hj := h _ trivial _ trivial he
-  exact hne (Prod.ext (congrFun hj 1) (congrFun hj 2))
+  exact hne (Prod.ext (congrFun hj .B) (congrFun hj .C))
 
 /-! ## 3. Known inputs -/
 

@@ -27,7 +27,7 @@ words and blocking refine is none of these where the two are incomparable (`Trac
 **The key system.**  Under key simulation the system induced on keys (`quot`) has exactly the continuation words and
 ending keys (`traces_quot`); without it, it can have a run that no present has
 (`Examples.ThreeStates.quot_overpromises`).  On a set of presents closed under steps, key simulation on that set is
-enough for transport (`transportOn_of_keySimOn`), and it can hold where key simulation fails
+transport between its presents (`transportOn_iff_keySimOn`), and it can hold where key simulation fails
 (`Examples.ThreeStates.keySimOn_not_keySim`).
 
 **Joining at a key.**  Transport at `κ` is `Cascade.Relational.RightSat κ` for the continuation relation
@@ -60,22 +60,36 @@ variable {X L : Type}
 def KeySim {K : Type} (S : LTS X L) (κ : X → K) : Prop :=
   ∀ x x' a y, κ x = κ x' → S.step a x y → ∃ y', S.step a x' y' ∧ κ y = κ y'
 
+/-- A set of presents closed under steps (for instance the presents reachable from a start). -/
+def Closed (S : LTS X L) (P : Set X) : Prop := ∀ x ∈ P, ∀ a y, S.step a x y → y ∈ P
+
+/-- Key simulation **scoped** to a set of presents. -/
+def KeySimOn {K : Type} (S : LTS X L) (κ : X → K) (P : Set X) : Prop :=
+  ∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ a y, S.step a x y → ∃ y', S.step a x' y' ∧ κ y = κ y'
+
+theorem transportOn_of_keySimOn {K : Type} (S : LTS X L) (κ : X → K) {P : Set X} (hc : Closed S P)
+    (h : KeySimOn S κ P) {x x' z : X} {w : List L} (hx : x ∈ P) (hx' : x' ∈ P) (hk : κ x = κ x')
+    (hr : Dynamics.Runs.Run S x w z) : ∃ z', Dynamics.Runs.Run S x' w z' ∧ κ z = κ z' :=
+  (hr.exists_of_matching (r := fun x x' => x ∈ P ∧ x' ∈ P ∧ κ x = κ x') (fun x x' a y ⟨hx, hx', hk⟩ hs =>
+    let ⟨y', hs', e⟩ := h x hx x' hx' hk a y hs
+    ⟨y', hs', hc _ hx _ _ hs, hc _ hx' _ _ hs', e⟩) ⟨hx, hx', hk⟩).imp fun _ h => ⟨h.1, h.2.2.2⟩
+
+theorem transportOn_iff_keySimOn {K : Type} (S : LTS X L) (κ : X → K) (P : Set X) (hc : Closed S P) :
+    (∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ (w : List L) (z : X), Dynamics.Runs.Run S x w z →
+       ∃ z', Dynamics.Runs.Run S x' w z' ∧ κ z = κ z') ↔ KeySimOn S κ P := by
+  refine ⟨fun h x hx x' hx' hk a y hs => ?_, fun h x hx x' hx' hk w z => transportOn_of_keySimOn S κ hc h hx hx' hk⟩
+  obtain ⟨z, hr, hz⟩ := h x hx x' hx' hk [a] y (Dynamics.Runs.Run.single hs)
+  obtain ⟨y', hs', hr'⟩ := Dynamics.Runs.Run.cons_iff.1 hr
+  obtain rfl := Dynamics.Runs.Run.nil_iff.1 hr'
+  exact ⟨y', hs', hz⟩
+
 theorem transport_iff_keySim {K : Type} (S : LTS X L) (κ : X → K) :
     (∀ x x' w z, κ x = κ x' → Dynamics.Runs.Run S x w z → ∃ z', Dynamics.Runs.Run S x' w z' ∧ κ z = κ z') ↔
       KeySim S κ := by
-  constructor
-  · intro h x x' a y hk hs
-    obtain ⟨z', hr, hz⟩ := h x x' [a] y hk (Dynamics.Runs.Run.single hs)
-    obtain ⟨y', hs', hr'⟩ := Dynamics.Runs.Run.cons_iff.1 hr
-    rw [Dynamics.Runs.Run.nil_iff] at hr'; subst hr'
-    exact ⟨y', hs', hz⟩
-  · intro h x x' w z hk hr
-    induction hr generalizing x' with
-    | nil => exact ⟨x', Dynamics.Runs.Run.nil x', hk⟩
-    | cons hs _ ih =>
-      obtain ⟨y', hs', hk'⟩ := h _ x' _ _ hk hs
-      obtain ⟨z', hr', hz⟩ := ih y' hk'
-      exact ⟨z', Dynamics.Runs.Run.cons hs' hr', hz⟩
+  have := transportOn_iff_keySimOn S κ Set.univ fun _ _ _ _ _ => trivial
+  simp only [KeySimOn, Set.mem_univ, true_imp_iff] at this
+  exact ⟨fun h x x' a y hk => this.1 (fun x x' hk w z => h x x' w z hk) x x' hk a y,
+    fun h x x' w z hk => this.2 (fun x x' hk a y => h x x' a y hk) x x' hk w z⟩
 
 /-- The continuation relation: from a present, a word and the key it ends at. -/
 def contRel {K : Type} (S : LTS X L) (κ : X → K) (m : X) (c : List L × K) : Prop :=
@@ -123,20 +137,14 @@ def quot {K : Type} (S : LTS X L) (κ : X → K) : LTS K L :=
 theorem run_quot_of_run {K : Type} (S : LTS X L) (κ : X → K) {x z : X} {w : List L}
     (h : Dynamics.Runs.Run S x w z) :
     Dynamics.Runs.Run (quot S κ) (κ x) w (κ z) := by
-  induction h with
-  | nil => exact Dynamics.Runs.Run.nil _
-  | cons hs _ ih => exact Dynamics.Runs.Run.cons ⟨_, _, rfl, hs, rfl⟩ ih
+  obtain ⟨_, h, rfl⟩ := h.exists_of_matching (T := quot S κ) (r := fun x k => κ x = k)
+    (fun x _ a x' e hs => ⟨_, ⟨x, x', e, hs, rfl⟩, rfl⟩) rfl
+  exact h
 
 theorem lift_of_keySim {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) {x : X} {w : List L}
-    {k : K} (hr : Dynamics.Runs.Run (quot S κ) (κ x) w k) : ∃ z, Dynamics.Runs.Run S x w z ∧ κ z = k := by
-  induction w generalizing x with
-  | nil => rw [Dynamics.Runs.Run.nil_iff] at hr; exact ⟨x, Dynamics.Runs.Run.nil x, hr⟩
-  | cons a w ih =>
-    obtain ⟨k₁, ⟨x₀, y₀, hx₀, hs, hk₁⟩, hr'⟩ := Dynamics.Runs.Run.cons_iff.1 hr
-    obtain ⟨y, hy, hk⟩ := h x₀ x a y₀ hx₀ hs
-    have e : κ y = k₁ := hk.symm.trans hk₁
-    obtain ⟨z, hz, hzk⟩ := ih (by rw [e]; exact hr')
-    exact ⟨z, Dynamics.Runs.Run.cons hy hz, hzk⟩
+    {k : K} (hr : Dynamics.Runs.Run (quot S κ) (κ x) w k) : ∃ z, Dynamics.Runs.Run S x w z ∧ κ z = k :=
+  Dynamics.Runs.Run.exists_of_matching (S := quot S κ) (r := fun k x => κ x = k) (fun _ x a _ e ⟨u, v, hu, hs, hv⟩ =>
+    (h u x a v (hu.trans e.symm) hs).imp fun _ h => ⟨h.1, h.2.symm.trans hv⟩) hr rfl
 
 theorem traces_quot {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) (x : X) (w : List L) (k : K) :
     (∃ z, Dynamics.Runs.Run S x w z ∧ κ z = k) ↔ Dynamics.Runs.Run (quot S κ) (κ x) w k := by
@@ -213,21 +221,60 @@ theorem sync_full_step {Y : Type} (S : LTS X L) (E : LTS Y L) (p q : X × Y) (a 
     (JointReturns.sync S E full full).step a p q ↔ S.step a p.1 q.1 ∧ E.step a p.2 q.2 := by
   simp [JointReturns.sync, full]
 
-theorem keySim_blockEq {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) {x x' : X}
-    (hk : κ x = κ x') : BlockEq S x x' := by
-  -- one direction for any pair with equal keys, then symmetry
-  have one : ∀ x x', κ x = κ x' → ∀ (Y : Type) (E : LTS Y L) (e : Y),
+/-! ## Failures -/
+
+/-- `z` refuses every label in `R`. -/
+def Refuses (S : LTS X L) (z : X) (R : Set L) : Prop := ∀ a ∈ R, ∀ y, ¬ S.step a z y
+
+/-- Failures: a word that can be continued, with a set of labels refused where it ends (CSP's failures model).  No step
+here is internal, so divergence is not expressed. -/
+def Failures (S : LTS X L) (x : X) : Set (List L × Set L) :=
+  {p | ∃ z, Dynamics.Runs.Run S x p.1 z ∧ Refuses S z p.2}
+
+/-- Two presents have the same failures. -/
+def FailEq (S : LTS X L) (x x' : X) : Prop := Failures S x = Failures S x'
+
+theorem failEq_traceEq {S : LTS X L} {x x' : X} (h : FailEq S x x') : TraceEq S x x' := by
+  ext w
+  constructor
+  · rintro ⟨z, hz⟩
+    have : (w, (∅ : Set L)) ∈ Failures S x' := h ▸ ⟨z, hz, fun a ha => ha.elim⟩
+    obtain ⟨z', hz', -⟩ := this; exact ⟨z', hz'⟩
+  · rintro ⟨z, hz⟩
+    have : (w, (∅ : Set L)) ∈ Failures S x := h.symm ▸ ⟨z, hz, fun a ha => ha.elim⟩
+    obtain ⟨z', hz', -⟩ := this; exact ⟨z', hz'⟩
+
+theorem failEq_blockEq {S : LTS X L} {x x' : X} (h : FailEq S x x') : BlockEq S x x' := by
+  have one : ∀ x x', FailEq S x x' → ∀ (Y : Type) (E : LTS Y L) (e : Y),
       CanBlock S E (x, e) → CanBlock S E (x', e) := by
-    intro x x' hk Y E e ⟨w, ⟨z, f⟩, hr, hb⟩
+    intro x x' h Y E e ⟨w, ⟨z, f⟩, hr, hb⟩
     obtain ⟨r1, r2⟩ := (JointReturns.run_sync_iff S E full full).1 hr
-    obtain ⟨z', r1', hz⟩ := (transport_iff_keySim S κ).2 h x x' _ z hk r1
-    refine ⟨w, (z', f), (JointReturns.run_sync_iff S E full full).2 ⟨r1', r2⟩, hb.1, ?_⟩
-    rintro a ⟨z'', f'⟩ hs
-    rw [sync_full_step] at hs
-    obtain ⟨y, hy, -⟩ := h z' z a z'' hz.symm hs.1
-    exact hb.2 a (y, f') ((sync_full_step S E _ _ a).2 ⟨hy, hs.2⟩)
+    rw [JointReturns.proj_of_all full (fun _ _ => trivial)] at r1 r2
+    have href : Refuses S z {a | ∃ f', E.step a f f'} := by
+      rintro a ⟨f', hf'⟩ y hy
+      exact hb.2 a (y, f') ((sync_full_step S E _ _ a).2 ⟨hy, hf'⟩)
+    have : (w, {a | ∃ f', E.step a f f'}) ∈ Failures S x' := h ▸ ⟨z, r1, href⟩
+    obtain ⟨z', r1', href'⟩ := this
+    refine ⟨w, (z', f), (JointReturns.run_sync_iff S E full full).2 ?_, hb.1, ?_⟩
+    · rw [JointReturns.proj_of_all full (fun _ _ => trivial)]; exact ⟨r1', r2⟩
+    · rintro a ⟨y, f'⟩ hs
+      rw [sync_full_step] at hs
+      exact href' a ⟨f', hs.2⟩ y hs.1
   intro Y E e
-  exact ⟨one x x' hk Y E e, one x' x hk.symm Y E e⟩
+  exact ⟨one x x' h Y E e, one x' x h.symm Y E e⟩
+
+theorem keySim_failEq {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) {x x' : X}
+    (hk : κ x = κ x') : FailEq S x x' := by
+  have one : ∀ x x', κ x = κ x' → Failures S x ⊆ Failures S x' := by
+    rintro x x' hk ⟨w, R⟩ ⟨z, hz, href⟩
+    obtain ⟨z', hz', hkz⟩ := (transport_iff_keySim S κ).2 h x x' w z hk hz
+    refine ⟨z', hz', fun a ha y hy => ?_⟩
+    obtain ⟨y', hy', -⟩ := h z' z a y hkz.symm hy
+    exact href a ha y' hy'
+  exact Set.Subset.antisymm (one x x' hk) (one x' x hk.symm)
+
+theorem keySim_blockEq {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) {x x' : X}
+    (hk : κ x = κ x') : BlockEq S x x' := failEq_blockEq (keySim_failEq S κ h hk)
 
 namespace Examples.Branching
 
@@ -380,74 +427,7 @@ theorem configurations_do_not_determine_enabling :
 
 end Examples.Toggle
 
-/-! ## Failures, key simulation on a set of presents, and formation at one input -/
-
-/-- `z` refuses every label in `R`. -/
-def Refuses (S : LTS X L) (z : X) (R : Set L) : Prop := ∀ a ∈ R, ∀ y, ¬ S.step a z y
-
-/-- Failures: a word that can be continued, with a set of labels refused where it ends (CSP's failures model).  No step
-here is internal, so divergence is not expressed. -/
-def Failures (S : LTS X L) (x : X) : Set (List L × Set L) :=
-  {p | ∃ z, Dynamics.Runs.Run S x p.1 z ∧ Refuses S z p.2}
-
-/-- Two presents have the same failures. -/
-def FailEq (S : LTS X L) (x x' : X) : Prop := Failures S x = Failures S x'
-
-theorem failEq_traceEq {S : LTS X L} {x x' : X} (h : FailEq S x x') : TraceEq S x x' := by
-  ext w
-  constructor
-  · rintro ⟨z, hz⟩
-    have : (w, (∅ : Set L)) ∈ Failures S x' := h ▸ ⟨z, hz, fun a ha => ha.elim⟩
-    obtain ⟨z', hz', -⟩ := this; exact ⟨z', hz'⟩
-  · rintro ⟨z, hz⟩
-    have : (w, (∅ : Set L)) ∈ Failures S x := h.symm ▸ ⟨z, hz, fun a ha => ha.elim⟩
-    obtain ⟨z', hz', -⟩ := this; exact ⟨z', hz'⟩
-
-theorem failEq_blockEq {S : LTS X L} {x x' : X} (h : FailEq S x x') : BlockEq S x x' := by
-  have one : ∀ x x', FailEq S x x' → ∀ (Y : Type) (E : LTS Y L) (e : Y),
-      CanBlock S E (x, e) → CanBlock S E (x', e) := by
-    intro x x' h Y E e ⟨w, ⟨z, f⟩, hr, hb⟩
-    obtain ⟨r1, r2⟩ := (JointReturns.run_sync_iff S E full full).1 hr
-    rw [JointReturns.proj_of_all full (fun _ _ => trivial)] at r1 r2
-    have href : Refuses S z {a | ∃ f', E.step a f f'} := by
-      rintro a ⟨f', hf'⟩ y hy
-      exact hb.2 a (y, f') ((sync_full_step S E _ _ a).2 ⟨hy, hf'⟩)
-    have : (w, {a | ∃ f', E.step a f f'}) ∈ Failures S x' := h ▸ ⟨z, r1, href⟩
-    obtain ⟨z', r1', href'⟩ := this
-    refine ⟨w, (z', f), (JointReturns.run_sync_iff S E full full).2 ?_, hb.1, ?_⟩
-    · rw [JointReturns.proj_of_all full (fun _ _ => trivial)]; exact ⟨r1', r2⟩
-    · rintro a ⟨y, f'⟩ hs
-      rw [sync_full_step] at hs
-      exact href' a ⟨f', hs.2⟩ y hs.1
-  intro Y E e
-  exact ⟨one x x' h Y E e, one x' x h.symm Y E e⟩
-
-theorem keySim_failEq {K : Type} (S : LTS X L) (κ : X → K) (h : KeySim S κ) {x x' : X}
-    (hk : κ x = κ x') : FailEq S x x' := by
-  have one : ∀ x x', κ x = κ x' → Failures S x ⊆ Failures S x' := by
-    rintro x x' hk ⟨w, R⟩ ⟨z, hz, href⟩
-    obtain ⟨z', hz', hkz⟩ := (transport_iff_keySim S κ).2 h x x' w z hk hz
-    refine ⟨z', hz', fun a ha y hy => ?_⟩
-    obtain ⟨y', hy', -⟩ := h z' z a y hkz.symm hy
-    exact href a ha y' hy'
-  exact Set.Subset.antisymm (one x x' hk) (one x' x hk.symm)
-
-/-- A set of presents closed under steps (for instance the presents reachable from a start). -/
-def Closed (S : LTS X L) (P : Set X) : Prop := ∀ x ∈ P, ∀ a y, S.step a x y → y ∈ P
-
-/-- Key simulation **scoped** to a set of presents. -/
-def KeySimOn {K : Type} (S : LTS X L) (κ : X → K) (P : Set X) : Prop :=
-  ∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ a y, S.step a x y → ∃ y', S.step a x' y' ∧ κ y = κ y'
-
-theorem transportOn_of_keySimOn {K : Type} (S : LTS X L) (κ : X → K) {P : Set X} (hc : Closed S P)
-    (h : KeySimOn S κ P) {x x' z : X} {w : List L} (hx : x ∈ P) (hx' : x' ∈ P) (hk : κ x = κ x')
-    (hr : Dynamics.Runs.Run S x w z) : ∃ z', Dynamics.Runs.Run S x' w z' ∧ κ z = κ z' := by
-  induction hr generalizing x' with
-  | nil => exact ⟨x', Dynamics.Runs.Run.nil x', hk⟩
-  | cons hs _ ih =>
-    obtain ⟨y', hs', hk'⟩ := h _ hx x' hx' hk _ _ hs
-    obtain ⟨z', hr', hz⟩ := ih (hc _ hx _ _ hs) (hc _ hx' _ _ hs') hk'
-    exact ⟨z', Dynamics.Runs.Run.cons hs' hr', hz⟩
+/-! ## Key simulation on a set of presents, and formation at one input -/
 
 theorem Examples.ThreeStates.keySimOn_not_keySim : Closed S {0} ∧ KeySimOn S κ {0} ∧ ¬ KeySim S κ := by
   refine ⟨?_, ?_, not_keySim.1⟩

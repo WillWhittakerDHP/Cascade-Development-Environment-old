@@ -17,12 +17,13 @@ set_option autoImplicit false
 namespace Cascade.Correspondence.Transfer.PresentationTransport
 
 open Cascade.Answer Assembly.Compatibility.BeckChevalley FamilyTransfer
+open Cascade.Organization.Lift.Passage (Arr)
 
 variable {M N A : Type}
 
 theorem exists_transport_iff (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) :
-    (∃ ρ : M → N → Prop, (∀ S ⊆ Γ, Field S p = Field (post ρ Δ S) q) ∧
-      ∀ T ⊆ Δ, Field T q = Field (post (flip ρ) Γ T) p) ↔ Field Γ p = Field Δ q := by
+    (∃ ρ : M → N → Prop, (∀ S ⊆ Γ, Field S p = Field (Arr ρ S Δ) q) ∧
+      ∀ T ⊆ Δ, Field T q = Field (Arr (flip ρ) T Γ) p) ↔ Field Γ p = Field Δ q := by
   simp only [transport_iff]
   constructor
   · rintro ⟨ρ, ⟨hc, hr⟩, hc', -⟩

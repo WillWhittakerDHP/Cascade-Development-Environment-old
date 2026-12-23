@@ -1,4 +1,4 @@
-import CascadeMemory.Observation.Recovery.Exactness
+import CascadeMemory.Observation.Retention.DeclaredQuestions
 import Mathlib.Probability.ProbabilityMassFunction.Basic
 
 /-!

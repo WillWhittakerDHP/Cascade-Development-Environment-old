@@ -1,6 +1,6 @@
 import CascadeMemory.DutyAssignment.Rules.WeakestRule
 import CascadeMemory.DutyAssignment.Services.Division
-import CascadeMemory.Form.Splits.Hull.LocalHull
+import CascadeMemory.DutyAssignment.Services.VerdictLocality
 import Mathlib.Data.Set.Lattice.Indexed
 
 /-!
@@ -24,14 +24,8 @@ variable {ι : Type} {X : ι → Type}
 theorem descends_res_iff_hull (s : Set ι) (Γ W : Set (∀ i, X i)) :
     LawTransport.Descends Γ (res s) W ↔
       Γ ∩ H (fun _ : Unit => s) (Γ ∩ W) ⊆ W := by
-  rw [LawTransport.descends_iff_fibre]
-  constructor
-  · rintro hsep x ⟨hxΓ, hx⟩
-    obtain ⟨d, ⟨hdΓ, hdW⟩, hxd⟩ := hx ()
-    exact (hsep d hdΓ x hxΓ ((proj_eq_iff s x d).2 hxd).symm).1 hdW
-  · intro hh h hΓ h' hΓ' he
-    exact ⟨fun hW => hh ⟨hΓ', fun _ => ⟨h, ⟨hΓ, hW⟩, (proj_eq_iff s h' h).1 he.symm⟩⟩,
-      fun hW => hh ⟨hΓ, fun _ => ⟨h', ⟨hΓ', hW⟩, (proj_eq_iff s h h').1 he⟩⟩⟩
+  rw [LawTransport.descends_iff_fibre, ← Services.PumpDuties.localOn_mem_iff_hull]
+  simp only [Support.Relevance.Determines, proj_eq_iff, AgreeOn, eq_iff_iff]
 
 theorem single_window_division_iff (s : Set ι) (Γ W : Set (∀ i, X i)) :
     (∃ A : Set (∀ i : s, X i), (∀ h ∈ Γ, res s h ∈ A → h ∈ W) ∧ res s '' (Γ ∩ W) ⊆ A) ↔

@@ -3,8 +3,8 @@ import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
 
-open Cascade.Sufficiency.PointDetermination (Hits col col_eq_predicted_iff ext forced hitting hitting_interval_iff
-  predicted sInter_hitting_eq_forced univ_mem_hitting)
+open Cascade.Sufficiency.PointDetermination (col col_eq_predicted_iff ext forced hitting predicted
+  sInter_hitting_eq_forced univ_mem_hitting)
 
 
 /-!
@@ -13,8 +13,8 @@ open Cascade.Sufficiency.PointDetermination (Hits col col_eq_predicted_iff ext f
 The join of a lattice-valued payload over a subfamily depends only on the view image exactly when the payload is
 constant on the fibres of the view (`iSup_descent_iff`); the additive extension of a set-valued contribution and the
 existence of a member with a property are instances.  The column equation of an assembly is such a constancy
-(`col_eq_predicted_iff_resolves`).  A hitting family, for nonempty sets within the ambient set, is an interval exactly
-when the forced points hit every one of them, even if the upper end is left free (`hitting_interval_iff_general`).
+(`col_eq_predicted_iff_resolves`).  For nonempty sets within the ambient set, the ambient set is the only hitting set
+exactly when all its points are forced (`hitting_singleton_iff`).
 With set-valued payloads the attainable outputs over one view image need not be a hitting family
 (`attain_not_hitting`).
 -/
@@ -91,24 +91,9 @@ theorem col_eq_predicted_iff_resolves (S : PreSurgery Γ X Y I) :
 
 end Amalg
 
-/-! ## 3. Hitting families that are intervals -/
+/-! ## 3. Hitting families with one member -/
 section Hitting
 variable {X : Type}
-
-theorem hitting_interval_iff_general {𝒜 : Set (Set X)} {U : Set X}
-    (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) :
-    (∃ L H, hitting 𝒜 U = Set.Icc L H) ↔ Hits 𝒜 (forced 𝒜) := by
-  rw [← hitting_interval_iff h𝒜]
-  constructor
-  · rintro ⟨L, H, hLH⟩
-    refine ⟨L, ?_⟩
-    have hU := univ_mem_hitting h𝒜
-    rw [hLH] at hU
-    have hHU : H = U := by
-      have hH : H ∈ hitting 𝒜 U := by rw [hLH]; exact ⟨hU.1.trans hU.2, le_rfl⟩
-      exact le_antisymm hH.1 hU.2
-    rw [hLH, hHU]
-  · rintro ⟨L, hL⟩; exact ⟨L, U, hL⟩
 
 theorem hitting_singleton_iff {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) :

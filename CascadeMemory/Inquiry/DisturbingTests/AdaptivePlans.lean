@@ -44,6 +44,9 @@ theorem separates_iff_resolves (F : X → Prop) (q : X → Z) {V : Type*} (r : X
 /-- An adaptive plan without answers: its run (`Model.run`) returns the readings. -/
 abbrev Tree (E Y : Type*) := BoundedDisturbance.Tree E Y Unit
 
+/-- The state after the tests `p`, if test `e` has the effect `eff e`. -/
+abbrev after (eff : E → X → X) (p : List E) (x : X) : X := p.foldl (fun z e => eff e z) x
+
 def preset : List E → Tree E Y
   | [] => .done ()
   | e :: tail => .ask e (fun _ => preset tail)
@@ -60,9 +63,17 @@ def run : Tree E Y → X → List Y
   | .ask e k, x => M.read e x :: run (k (M.read e x)) (M.effect e x)
 
 /-- State after running the list `w`. -/
-def final : List E → X → X
-  | [], x => x
-  | e :: w, x => final w (M.effect e x)
+def final (w : List E) (x : X) : X := after M.effect w x
+
+theorem final_nil (x : X) : M.final [] x = x := rfl
+
+theorem final_cons (e : E) (w : List E) (x : X) : M.final (e :: w) x = M.final w (M.effect e x) := rfl
+
+theorem final_append (p w : List E) (x : X) : M.final (p ++ w) x = M.final w (M.final p x) := List.foldl_append
+
+/-- On the family `F`, `t` tells apart whatever `t'` does. -/
+def Refines (F : X → Prop) (t t' : Tree E Y) : Prop :=
+  ∀ x x', F x → F x' → M.run t x = M.run t x' → M.run t' x = M.run t' x'
 
 def branch (D : Pairs X) (e : E) (y : Y) : Pairs X :=
   fun u v => ∃ x x', D x x' ∧ M.read e x = y ∧ M.read e x' = y ∧

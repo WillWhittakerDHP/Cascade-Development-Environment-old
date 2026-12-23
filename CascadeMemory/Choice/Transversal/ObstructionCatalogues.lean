@@ -39,12 +39,12 @@ open Settling (Inseparable)
 
 variable {X ι O : Type} {t : ι → X → O} {J : Set ι} {Γ : Set X}
 
-theorem cell_mem_iff {I : Issue X} (hI : DownClosed I) (G : Set X) (c : ι → O) :
+theorem cell_mem_iff {I : Issue X} (hI : IsLowerSet I) (G : Set X) (c : ι → O) :
     G ∩ {x | ∀ i ∈ J, t i x = c i} ∈ I ↔ ∀ S ⊆ G, S ∉ I → ∃ x ∈ S, ∃ i ∈ J, t i x ≠ c i := by
   refine ⟨fun h S hS hn => ?_, fun h => by_contra fun hn => ?_⟩
   · by_contra hc
     push Not at hc
-    exact hn (hI (G ∩ {x | ∀ i ∈ J, t i x = c i}) S (fun x hx => ⟨hS hx, hc x hx⟩) h)
+    exact hn (hI (a := G ∩ {x | ∀ i ∈ J, t i x = c i}) (fun x hx => ⟨hS hx, hc x hx⟩) h)
   · obtain ⟨x, hx, i, hi, hne⟩ := h _ Set.inter_subset_left hn
     exact hne (hx.2 i hi)
 
@@ -60,7 +60,7 @@ theorem minimal_obstruction_iff {I : Issue X} {A : Set ι} {S : Set X} (h0 : (�
     by_contra hST
     exact hT.2.2.1 (hob.2 T (HasSubset.Subset.ssubset_of_not_subset hTS hST))
 
-theorem sufficient_union_iff_isObstruction {I : Issue X} {A B : Set ι} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I)
+theorem sufficient_union_iff_isObstruction {I : Issue X} {A B : Set ι} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I)
     (hΓ : Γ.Finite) : Sufficient I t (A ∪ B) Γ ↔
       ∀ S ⊆ Γ, IsObstruction I S → Inseparable t A S → ∃ i ∈ B, Breaks t i S := by
   rw [sufficient_union_iff hI]
@@ -72,7 +72,7 @@ theorem sufficient_union_iff_isObstruction {I : Issue X} {A B : Set ι} (hI : Do
     obtain ⟨i, hi, hb⟩ := h T (hT.trans hS) hob fun i hi x hx y hy => hA i hi x (hT hx) y (hT hy)
     exact ⟨i, hi, hb.mono hT⟩
 
-theorem cells_iff_hits_minimal_iff {O : ι → Type} [Finite X] {I : Issue X} (hI : DownClosed I)
+theorem cells_iff_hits_minimal_iff {O : ι → Type} [Finite X] {I : Issue X} (hI : IsLowerSet I)
     (o : (i : ι) → X → O i) (Γ : Set X) :
     ((∀ c, Γ ∩ (fun w i => o i w) ⁻¹' {c} ∈ I) ↔
         ∀ S ⊆ Γ, IsObstruction I S → ∃ i, ∃ x ∈ S, ∃ y ∈ S, o i x ≠ o i y) ↔
@@ -83,12 +83,12 @@ theorem cells_iff_hits_minimal_iff {O : ι → Type} [Finite X] {I : Issue X} (h
     · obtain ⟨x, hx⟩ := Set.nonempty_iff_ne_empty.2 fun e : S = ∅ => hob.1 (e ▸ h0)
       by_contra hc
       push Not at hc
-      refine hob.1 (hI _ S ?_ (h fun i => o i x))
+      refine hob.1 (hI ?_ (h fun i => o i x))
       exact fun y hy => ⟨hS hy, funext fun i => hc i y hy x hx⟩
     · obtain ⟨T, hT, hob⟩ := exists_obstruction_of_not_mem (Set.toFinite _) hn
       obtain ⟨i, x, hx, y, hy, hne⟩ := h T (hT.trans Set.inter_subset_left) hob
       exact hne ((congrFun (hT hx).2 i).trans (congrFun (hT hy).2 i).symm)
-  · have hno : ∀ s, s ∉ I := fun s hs => h0 (hI s ∅ (Set.empty_subset s) hs)
+  · have hno : ∀ s, s ∉ I := fun s hs => h0 (hI (Set.empty_subset s) hs)
     have hob : IsObstruction I ∅ := ⟨h0, fun T hT => absurd (Set.empty_subset T) hT.2⟩
     have hR : ¬ ∀ S ⊆ Γ, IsObstruction I S → ∃ i, ∃ x ∈ S, ∃ y ∈ S, o i x ≠ o i y := fun h => by
       obtain ⟨i, x, hx, -⟩ := h ∅ (Set.empty_subset _) hob

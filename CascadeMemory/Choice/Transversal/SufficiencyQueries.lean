@@ -1,5 +1,5 @@
 import CascadeMemory.Choice.Transversal.Basic
-import CascadeMemory.Family.UpperSets.Boundary
+import CascadeMemory.Family.UpperSets.IdentificationCost
 import CascadeMemory.Settling.Obstructions.BlockSensitivity
 
 /-!
@@ -7,16 +7,17 @@ import CascadeMemory.Settling.Obstructions.BlockSensitivity
 
 Every upper family of supplies is the family that suffice, beside one held test, for some two-valued demand
 (`isUpperSet_iff_exists_sufficient`).  A procedure that asks "does `B` suffice?" and names the minimal sufficient
-supplies of every upper family asks, on each family, about every maximal insufficient supply
-(`maximal_mem_branch`).  With `m` pairs of tests and a supply sufficient when it contains a pair, there are `m` minimal
-supplies and at least `2 ^ m` questions (`pairs_two_pow_le_queries`).
+supplies of every upper family asks, on each family, about every maximal insufficient supply; the same holds of the
+upper sets of any partial order (`maximal_mem_branch`).  With `m` pairs of tests and a supply sufficient when it
+contains a pair, there are `m` minimal supplies and at least `2 ^ m` questions (`pairs_two_pow_le_queries`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Choice.Transversal
 
-open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Settling Settling.BlockSensitivity Family.UpperSets.Boundary
+open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Settling Settling.BlockSensitivity Family.UpperSets
+open Family.UpperSets.Boundary
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {ι : Type}
@@ -50,14 +51,11 @@ theorem isUpperSet_iff_exists_sufficient {F : Set (Set ι)} :
 def ListsMinimal (σ : Tree (Set ι) Prop (Set (Set ι))) : Prop :=
   settles (fun F y => y = minimals F) (fun B (F : Set (Set ι)) => B ∈ F) σ {F | IsUpperSet F}
 
-theorem maximal_mem_branch {σ : Tree (Set ι) Prop (Set (Set ι))} (hσ : ListsMinimal σ) {F : Set (Set ι)}
-    (hF : IsUpperSet F) {M : Set ι} (hM : Maximal (· ∉ F) M) : M ∈ branch (fun B F => B ∈ F) σ F := by
+theorem maximal_mem_branch {α : Type} [PartialOrder α] {σ : Tree α Prop (Set α)}
+    (hσ : settles (fun F y => y = minimals F) (fun a (F : Set α) => a ∈ F) σ {F | IsUpperSet F}) {F : Set α}
+    (hF : IsUpperSet F) {M : α} (hM : Maximal (· ∉ F) M) : M ∈ branch (fun a F => a ∈ F) σ F := by
   by_contra hn
-  have hF' : IsUpperSet (insert M F) := by
-    rintro B B' h (rfl | hB)
-    · by_contra hB'
-      exact hB' (.inl ((hM.2 (fun h' => hB' (.inr h')) h).antisymm h))
-    · exact .inr (hF h hB)
+  have hF' := isUpperSet_insert_maximal hF hM
   have hl := (leaf_eq_of_agree (fun B F => B ∈ F) σ F (insert M F) fun B hB =>
     propext (or_iff_right fun h : B = M => hn (h ▸ hB))).2
   replace hl := ((settles_iff_run _ _ σ _).1 hσ _ hF').symm.trans (hl.trans ((settles_iff_run _ _ σ _).1 hσ _ hF))
@@ -74,40 +72,13 @@ theorem pairs_two_pow_le_queries {m : ℕ} {σ : Tree (Set (Fin m × Bool)) Prop
     (hσ : ListsMinimal σ) :
     (minimals (pairs m)).encard = m ∧ 2 ^ m ≤ (branch (fun B F => B ∈ F) σ (pairs m)).length := by
   classical
-  constructor
-  · have : minimals (pairs m) = Set.range fun k : Fin m => {p : Fin m × Bool | p.1 = k} := by
-      ext B
-      constructor
-      · rintro ⟨⟨k, hk⟩, h⟩
-        have hle : {p : Fin m × Bool | p.1 = k} ⊆ B := by rintro ⟨_, b⟩ rfl; exact hk b
-        exact ⟨k, hle.antisymm (h (y := {p | p.1 = k}) ⟨k, fun _ => rfl⟩ hle)⟩
-      · rintro ⟨k, rfl⟩
-        refine ⟨⟨k, fun _ => rfl⟩, ?_⟩
-        rintro B ⟨l, hl⟩ h ⟨_, b⟩ rfl
-        obtain rfl : l = _ := h (hl true)
-        exact hl b
-    rw [this, ← Set.image_univ, Function.Injective.encard_image]
-    · simp
-    · exact fun k l h => (Set.ext_iff.1 h (k, true)).1 rfl
-  · let g (c : Fin m → Bool) : Set (Fin m × Bool) := {p | p.2 = c p.1}
-    have hg (c) : g c ∈ branch (fun B F => B ∈ F) σ (pairs m) := by
-      refine maximal_mem_branch hσ ?_ ⟨?_, ?_⟩
-      · rintro B B' h ⟨k, hk⟩
-        exact ⟨k, fun b => h (hk b)⟩
-      · rintro ⟨k, hk⟩
-        exact Bool.false_ne_true ((hk false).trans (hk true).symm)
-      · rintro B hB h ⟨k, b⟩ hb
-        by_contra hne
-        refine hB ⟨k, fun b' => ?_⟩
-        by_cases hb' : b' = b
-        · exact hb' ▸ hb
-        · exact h (show b' = c k from Bool.eq_not_of_ne hb' ▸ (Bool.eq_not_of_ne (Ne.symm hne)).symm)
-    have hi : Function.Injective g := fun c d h => funext fun k => (Set.ext_iff.1 h (k, c k)).1 rfl
-    calc 2 ^ m = (Finset.univ.image g).card := by simp [Finset.card_image_of_injective _ hi]
-      _ ≤ (branch (fun B F => B ∈ F) σ (pairs m)).toFinset.card :=
-        Finset.card_le_card fun B hB => by
-          obtain ⟨c, -, rfl⟩ := Finset.mem_image.1 hB
-          exact List.mem_toFinset.2 (hg c)
-      _ ≤ _ := List.toFinset_card_le _
+  obtain ⟨h₁, -, h₂⟩ := ncard_containing_pair (J := Fin m)
+  rw [Fintype.card_fin] at h₁ h₂
+  refine ⟨by rw [← (Set.toFinite _).cast_ncard_eq]; exact congrArg _ h₁, h₂ ▸ ?_⟩
+  have hU : IsUpperSet (pairs m) := fun _ _ h ⟨k, hk⟩ => ⟨k, fun b => h (hk b)⟩
+  refine (Set.ncard_le_ncard (t := ↑(branch (fun B F => B ∈ F) σ (pairs m)).toFinset) fun M hM =>
+    List.mem_toFinset.2 (maximal_mem_branch hσ hU hM)).trans ?_
+  rw [Set.ncard_coe_finset]
+  exact List.toFinset_card_le _
 
 end Cascade.Choice.Transversal

@@ -1,4 +1,5 @@
 import CascadeMemory.Form.Glue.Windows.JoinDependency
+import CascadeMemory.Histories.JointReturns.OrderedCuts
 import CascadeMemory.Histories.JointReturns.PossibleRecords
 
 /-!

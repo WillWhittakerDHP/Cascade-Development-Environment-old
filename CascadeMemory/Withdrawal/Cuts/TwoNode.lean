@@ -1,5 +1,6 @@
 import CascadeMemory.Withdrawal.Windows.JointField
 import Cascade.Assembly.JoinTree
+import Mathlib.Basic.Rel
 import Mathlib.Data.Stream.Defs
 
 /-!
@@ -162,17 +163,14 @@ variable {V : Type}
 /-- Path windows on coordinates `ℕ`: window `k` reads `(x k, x (k+1))`. -/
 def pathπ : ℕ → (ℕ → V) → V × V := fun k x => (x k, x (k + 1))
 
-/-- Composition of binary relations, `R ; S`. -/
-def rcomp (R S : Set (V × V)) : Set (V × V) := {p | ∃ v, (p.1, v) ∈ R ∧ (v, p.2) ∈ S}
-
-theorem rcomp_eq_comp (R S : Set (V × V)) : rcomp R S = comp (Prod.swap ⁻¹' R) S := by
+theorem setRel_comp_eq_comp (R S : Set (V × V)) : SetRel.comp R S = comp (Prod.swap ⁻¹' R) S := by
   ext ⟨u, w⟩
   rfl
 
 /-- Iterated composition `R 0 ; R 1 ; … ; R (n-1)` (the diagonal for `n = 0`). -/
 def chain : ℕ → (ℕ → Set (V × V)) → Set (V × V)
   | 0, _ => {p | p.1 = p.2}
-  | n + 1, R => rcomp (R 0) (chain n (fun k => R (k + 1)))
+  | n + 1, R => SetRel.comp (R 0) (chain n (fun k => R (k + 1)))
 
 /-- Relaxing withdrawn windows: window `k ∈ D` becomes the full relation. -/
 def relax (E : ℕ → Set (V × V)) (D : Set ℕ) : ℕ → Set (V × V) :=

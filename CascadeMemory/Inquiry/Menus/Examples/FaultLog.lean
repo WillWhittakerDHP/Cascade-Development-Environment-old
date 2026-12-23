@@ -53,6 +53,9 @@ def Settles {α : Type*} (S : Set Fault) (g : State → α) : Prop :=
 def AtMostTwoOnFaults {α : Type*} (g : State → α) : Prop :=
   g (some .A) = g (some .B) ∨ g (some .A) = g (some .C) ∨ g (some .B) = g (some .C)
 
+instance {α : Type*} [DecidableEq α] : DecidablePred (AtMostTwoOnFaults (α := α)) := fun g => by
+  unfold AtMostTwoOnFaults; infer_instance
+
 theorem settles_iff {α : Type*} (S : Set Fault) (g : State → α) :
     Settles S g ↔ ∃ q ∈ S, ∀ x y : Fault, x ≠ q → y ≠ q → g (some x) = g (some y) := by
   constructor

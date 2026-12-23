@@ -33,25 +33,8 @@ theorem isGreatest_ker (h : ∀ x y, ι x = ι y) : IsGreatest {s | Supports ι 
 theorem maximal_supports_iff :
     Maximal (Supports ι L) s ↔
       Supports ι L s ∧ ∀ x y, ¬ s x y → ∃ x' y', s x x' ∧ s y y' ∧ ι x' = ι y' ∧ L x' ≠ L y' := by
-  refine ⟨fun h => ⟨h.1, fun x y hxy => ?_⟩, fun ⟨hs, h⟩ => ⟨hs, fun t ht le x y hxy => ?_⟩⟩
-  · by_contra! hn
-    -- merge the classes of `x` and `y`
-    let f : S → Quotient s := fun z => open Classical in if s y z then Quotient.mk s x else Quotient.mk s z
-    have hf : s ≤ Setoid.ker f := fun a b hab => by
-      have : s y a ↔ s y b := ⟨fun h => s.trans h hab, fun h => s.trans h (s.symm hab)⟩
-      by_cases hb : s y b
-      · simp [Setoid.ker_def, f, this, hb]
-      · simpa [Setoid.ker_def, f, this, hb] using Quotient.sound (s := s) hab
-    refine hxy (h.2 (supports_iff.2 fun a b hι hab => ?_) hf (by simp [f] : f x = f y))
-    simp only [Setoid.ker_def, f] at hab
-    split_ifs at hab with ha hb hb
-    · exact supports_iff.1 h.1 a b hι (s.trans (s.symm ha) hb)
-    · exact (hn b a (Quotient.exact hab) ha hι.symm).symm
-    · exact hn a b (s.symm (Quotient.exact hab)) hb hι
-    · exact supports_iff.1 h.1 a b hι (Quotient.exact hab)
-  · by_contra hn
-    obtain ⟨x', y', hx, hy, hι, hL⟩ := h x y hn
-    exact hL (supports_iff.1 ht x' y' hι (t.trans (t.symm (le hx)) (t.trans hxy (le hy))))
+  rw [show Supports ι L = fun s => s ⊓ Setoid.ker ι ≤ Setoid.ker L from funext fun _ => propext supports_iff_inf_le]
+  exact Family.Expansion.Refinement.maximal_completion_iff
 
 theorem maximal_supports_two_conflicts (s : Setoid (Fin 4)) :
     Maximal (Supports ![0, 0, 1, 1] ![0, 1, 0, 1]) s ↔

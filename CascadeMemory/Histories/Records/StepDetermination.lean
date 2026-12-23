@@ -13,7 +13,7 @@ open Cascade.Histories.Records.Examples.TypeNotMinimal (v Ψ)
   and the reading (`exists_typeT_of_stepDet`).  Over the finite families it is monotonicity of the next readings in the
   type (`stepDet_finite_iff_monotone`).  When every type is finite the two classes agree (`stepDet_univ_iff_finite`).
   Dependence on type and reading alone is not enough (`Examples.TypeIndexedRefutation.typeT_not_enough`), and for
-  infinite types the finite families are not enough (`Examples.InfiniteTypeChain.monotone_not_enough`).
+  infinite types the finite families are not enough (`JointStep.Examples.InfiniteTypes.mono_not_sufficient`).
 * Admission and withdrawal.  Two states `(H, A)` and `(H', A')`, of a base family and the set admitted, give equal
   answers after every sequence of operations iff `D H = D H'` and the grounds in which `A` and `A'` differ are inert for
   `D H` (`opEquiv_iff`, `opEquiv_iff_grounds`); in particular `D H` and `A` suffice.  They can be more than is needed
@@ -241,71 +241,6 @@ theorem typeT_not_enough :
     simp at hv
 
 end Examples.TypeIndexedRefutation
-
-/- Monotonicity (determinism over the finite families) is not enough when
-types are infinite: an increasing chain of types exhausts the type of `none` without reaching
-it. -/
-namespace Examples.InfiniteTypeChain
-
-def ψk (k : ℕ) : Set (Option ℕ) := {h | h = none ∨ ∃ n, h = some n ∧ k < n}
-def Ψ : Set (Set (Option ℕ)) := Set.range ψk
-def w : Option ℕ → Unit := fun _ => ()
-def σ : Option ℕ → Unit → Prop := fun z _ => z = none
-
-theorem bound (F : Finset (Set (Option ℕ))) (hF : ↑F ⊆ InfiniteTypeChain.Ψ) :
-    ∃ N, ∀ m, N ≤ m → ∀ ψ ∈ F, some m ∈ ψ := by
-  induction F using Finset.induction_on with
-  | empty => exact ⟨0, fun _ _ ψ hψ => absurd hψ (Finset.notMem_empty ψ)⟩
-  | @insert ψ F _ ih =>
-    rw [Finset.coe_insert, Set.insert_subset_iff] at hF
-    obtain ⟨⟨k, rfl⟩, hF⟩ := hF
-    obtain ⟨N, hN⟩ := ih hF
-    refine ⟨max N (k + 1), fun m hm φ hφ => ?_⟩
-    rcases Finset.mem_insert.mp hφ with rfl | hφ
-    · exact Or.inr ⟨m, rfl, by omega⟩
-    · exact hN m (le_trans (le_max_left _ _) hm) φ hφ
-
-theorem monotone : StepDet {H | H.Finite} id σ id w InfiniteTypeChain.Ψ := by
-  rw [stepDet_finite_iff_monotone]
-  intro h₁ h₂ y' _ hsub hs
-  obtain ⟨_, hz, -⟩ := hs
-  simp only [σ, id] at hz
-  subst hz
-  refine ⟨(), ?_, rfl⟩
-  simp only [σ, id]
-  cases h₂ with
-  | none => rfl
-  | some n =>
-    exfalso
-    have hmem : ψk n ∈ typeOf InfiniteTypeChain.Ψ (none : Option ℕ) := ⟨⟨n, rfl⟩, Or.inl rfl⟩
-    obtain ⟨-, h⟩ := hsub hmem
-    rcases h with h | ⟨m, hm, hlt⟩
-    · simp at h
-    · simp only [Option.some.injEq] at hm
-      omega
-
-theorem monotone_not_enough :
-    StepDet {H | H.Finite} id σ id w InfiniteTypeChain.Ψ ∧ ¬ StepDet Set.univ id σ id w InfiniteTypeChain.Ψ := by
-  refine ⟨monotone, fun hdet => ?_⟩
-  have hD : D (w ∘ id) InfiniteTypeChain.Ψ (Set.range some) =
-      D (w ∘ id) InfiniteTypeChain.Ψ (insert none (Set.range some)) := by
-    funext y
-    ext F
-    constructor
-    · rintro ⟨hF, h, hh, hv, hs⟩
-      exact ⟨hF, h, Set.mem_insert_of_mem _ hh, hv, hs⟩
-    · rintro ⟨hF, -, -, -, -⟩
-      obtain ⟨N, hN⟩ := bound F hF
-      exact ⟨hF, some N, ⟨N, rfl⟩, rfl, hN N le_rfl⟩
-  have hD' := hdet _ trivial _ trivial hD
-  have hm : (∅ : Finset (Set (Option ℕ))) ∈ D' id σ id InfiniteTypeChain.Ψ (insert none (Set.range some)) () :=
-    ⟨by simp, none, Set.mem_insert _ _, (), rfl, rfl, by simp⟩
-  rw [← hD'] at hm
-  obtain ⟨_, h, hh, z', hz, _, _⟩ := hm
-  obtain ⟨n, rfl⟩ := hh
-  simp [σ] at hz
-
-end Examples.InfiniteTypeChain
 
 /-! ## Admission and withdrawal -/
 

@@ -4,11 +4,7 @@ import Mathlib.Data.Set.Finite.Lattice
 /-!
 # What a withdrawn node is relaxed to
 
-Give every withdrawn node of a join tree the relation that `rel` lists for its schema, whatever it is. The full join
-is then `J D T` cut down by these relations at the withdrawn nodes (`fullJoin_relax_eq`), and with running
-intersection the pass is exact for this set at every node (`feasibleAt_relax_iff`). So the conclusions of
-`Relaxation.fullJoin_relax` and `Relaxation.exact_at_withdrawn` hold if `rel` covers the restrictions of all tuples at
-the withdrawn nodes. A list that covers every schema exists iff there are finitely many values or no coordinates
+A list of relations that covers every schema exists iff there are finitely many values or no coordinates
 (`exists_covers_iff`).
 
 On a carrier `Γ` a withdrawn node can be given the restrictions of the members of `Γ` instead of all tuples.  The full
@@ -26,28 +22,6 @@ namespace Cascade.Withdrawal.Windows.Relaxation
 open JoinTree TreeFamily
 
 variable {K V : Type} {rel : List K → List (K → V)} {D : List ℕ → Bool} {T : RelTree K V}
-
-theorem fullJoin_relax_eq : (relax rel D T).FullJoin =
-    {u ∈ Relaxation.J D T | ∀ p U, T.sub p = some U → D p = true → ∃ t ∈ rel U.S, ∀ k ∈ U.S, t k = u k} := by
-  ext u
-  simp only [mem_fullJoin_iff, sub_relax, Option.map_eq_some_iff, forall_exists_index, and_imp, Relaxation.J,
-    Set.mem_ofPred_eq, ← forall_and]
-  refine forall_congr' fun p => ⟨fun h U hU => ?_, fun h _ U hU e => ?_⟩
-  · have := h _ U hU rfl
-    constructor <;> intro hD <;> simpa [NodeSat, relax, hD] using this
-  · subst e
-    cases hD : D p
-    · simpa [NodeSat, relax, hD] using (h U hU).1 hD
-    · simpa [NodeSat, relax, hD] using (h U hU).2 hD
-
-theorem feasibleAt_relax_iff [DecidableEq K] [DecidableEq V] (hT : T.RunningIntersection) {p : List ℕ}
-    {U : RelTree K V} (hp : T.sub p = some U) (w : K → V) :
-    (∃ t ∈ (relax rel D T).toTree.feasibleAt p, ∀ k ∈ U.S, t k = w k) ↔
-      ∃ u ∈ Relaxation.J D T, (∀ p U, T.sub p = some U → D p = true → ∃ t ∈ rel U.S, ∀ k ∈ U.S, t k = u k) ∧
-        ∀ k ∈ U.S, u k = w k := by
-  have := RelTree.project_fullJoin w _ ((relax_runningIntersection_iff rel D T).2 hT) (by rw [sub_relax, hp]; rfl) w
-  rw [fullJoin_relax_eq] at this
-  exact this.trans (exists_congr fun _ => and_assoc)
 
 theorem fullJoin_relax_carrier {Γ : Set (K → V)}
     (hrel : ∀ (S : List K) (u : K → V), (∃ t ∈ rel S, ∀ k ∈ S, t k = u k) ↔ ∃ g ∈ Γ, ∀ k ∈ S, g k = u k) :

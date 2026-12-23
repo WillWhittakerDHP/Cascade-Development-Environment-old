@@ -1,4 +1,5 @@
 import CascadeMemory.Form.Splits.Closure.Basic
+import CascadeMemory.Form.Splits.FiniteChanges
 import CascadeMemory.PartialClassification.Marginals.Basic
 import CascadeMemory.Support.Relevance.GraftMixing
 import CascadeMemory.Support.Relevance.QuestionRelevance
@@ -132,15 +133,9 @@ section Finite
 variable {ι κ α β : Type} [Finite ι]
 
 private theorem eq_of_steps [DecidableEq ι] {γ : Type*} (g : (ι → α) → γ) (u v : ι → α)
-    (h : ∀ w t, (∀ j, w j = u j ∨ w j = v j) → g (update w t (v t)) = g w) : g v = g u := by
-  have := Fintype.ofFinite ι
-  have key (D : Finset ι) : g (D.piecewise v u) = g u := by
-    induction D using Finset.induction_on with
-    | empty => simp
-    | insert t D _ ih =>
-      rw [Finset.piecewise_insert, h _ t fun j => ?_, ih]
-      by_cases hj : j ∈ D <;> simp [hj]
-  simpa using key Finset.univ
+    (h : ∀ w t, (∀ j, w j = u j ∨ w j = v j) → g (update w t (v t)) = g w) : g v = g u :=
+  (Form.Splits.ProfileTrees.rel_of_update Eq (fun _ => rfl) (fun _ _ _ => Eq.trans) (toFinite _) fun s t _ =>
+    (h _ t fun j => by by_cases hj : j ∈ s <;> simp [hj]).symm).symm
 
 private theorem not_two [DecidableEq ι] [DecidableEq κ] {f : (ι → α) → κ → β}
     (hf : ∀ T, MixClosed (f '' pi univ T)) (n : ℕ) :

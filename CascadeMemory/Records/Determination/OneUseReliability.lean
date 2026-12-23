@@ -1,5 +1,6 @@
 import Cascade.Excursion
 import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
+import CascadeMemory.Form.Graph.Certificates.TranslatedObservation
 
 /-!
 # The reliability of routes that use an uncertain part once
@@ -24,6 +25,7 @@ namespace Cascade.Records.Determination.OneUse
 open Finset
 open Cascade.Excursion (Steps)
 open Cascade.Form.Graph.Certificates.CutsAndBundles (Reach)
+open Cascade.Form.Graph.Certificates.TranslatedObservation (nreach_iff_steps nreach_succ_iff reflTransGen_iff_nreach)
 
 open Classical in
 /-- The weight of an event, on any finite type and for any proposition.  `Reliability.P` is the same for Boolean events
@@ -58,14 +60,6 @@ lemma steps_cost {v : V} (h : cost F s n v < n) :
 lemma cost_lt_iff {v : V} : cost F s n v < n ↔ ∃ k < n, Steps (fun x y => (x, y) ∈ F) k s v :=
   ⟨fun h => ⟨_, h, steps_cost h⟩, fun ⟨_, hk, h⟩ => (cost_le_of_steps h).trans_lt hk⟩
 
-lemma steps_last {E : V → V → Prop} {k : ℕ} {a b : V} (h : Steps E (k + 1) a b) :
-    ∃ x, Steps E k a x ∧ E x b := by
-  induction k generalizing a with
-  | zero => cases h with | cons e w => cases w; exact ⟨a, .nil a, e⟩
-  | succ k ih =>
-    cases h with
-    | cons e w => obtain ⟨x, hx, hxb⟩ := ih w; exact ⟨x, .cons e hx, hxb⟩
-
 theorem cost_eq_iff (d : V → ℕ) (hn : 0 < n) :
     cost F s n = d ↔ ((∀ v, d v ≤ n) ∧ ∀ v, d v = 0 ↔ v = s) ∧ (∀ e ∈ F, d e.2 ≤ d e.1 + 1) ∧
       ∀ v, 0 < d v → d v < n → ∃ e ∈ F, e.2 = v ∧ d e.1 < d v := by
@@ -81,8 +75,8 @@ theorem cost_eq_iff (d : V → ℕ) (hn : 0 < n) :
       · exact (cost_le_cap y).trans (by dsimp only; omega)
     · intro v h0 hv
       obtain ⟨k, hk⟩ : ∃ k, cost F s n v = k + 1 := ⟨_, (Nat.succ_pred_eq_of_pos h0).symm⟩
-      obtain ⟨x, hx, hxv⟩ := steps_last (hk ▸ steps_cost hv)
-      exact ⟨(x, v), hxv, rfl, by have := cost_le_of_steps (n := n) hx; dsimp only; omega⟩
+      obtain ⟨x, hx, hxv⟩ := nreach_succ_iff.1 (nreach_iff_steps.2 (hk ▸ steps_cost hv))
+      exact ⟨(x, v), hxv, rfl, by have := cost_le_of_steps (n := n) (nreach_iff_steps.1 hx); dsimp only; omega⟩
   · rintro ⟨⟨hcap, hz⟩, hup, hdown⟩
     funext v
     apply le_antisymm
@@ -258,18 +252,8 @@ theorem reach_weight_eq_of_oneUse (c : Ω → Set (V × V)) (μ ν : Ω → ℚ)
     (E : Set (V × V)) (s t : V) :
     weight μ (fun ω => Reach (E ∪ c ω) s t) = weight ν (fun ω => Reach (E ∪ c ω) s t) := by
   classical
-  have hR : ∀ F : Set (V × V), Reach F s t ↔ ∃ k, Steps (fun x y => (x, y) ∈ F) k s t := by
-    intro F
-    constructor
-    · intro h
-      unfold Reach at h
-      induction h with
-      | refl => exact ⟨0, .nil s⟩
-      | tail _ e ih => obtain ⟨k, w⟩ := ih; exact ⟨_, w.append (.cons e (.nil _))⟩
-    · rintro ⟨k, w⟩
-      induction w with
-      | nil a => exact .refl
-      | cons e _ ih => exact .head e ih
+  have hR (F : Set (V × V)) : Reach F s t ↔ ∃ k, Steps (fun x y => (x, y) ∈ F) k s t :=
+    reflTransGen_iff_nreach.trans (exists_congr fun _ => nreach_iff_steps)
   -- finitely many demands have a common bound on the shortest routes
   have hb : ∀ ω, ∃ b, Reach (E ∪ c ω) s t → ∃ k ≤ b, Steps (fun x y => (x, y) ∈ E ∪ c ω) k s t := by
     intro ω

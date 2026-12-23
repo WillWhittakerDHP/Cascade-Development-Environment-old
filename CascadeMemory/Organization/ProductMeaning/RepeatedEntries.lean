@@ -42,9 +42,9 @@ theorem not_three_entries (O : Org) (hw : O.wellFormed = true) {x : Fin O.n} {vs
     have hn : l.Nodup := hl.nodup (List.nodup_dedup _)
     rcases hR with _ | ⟨⟨y₁, h₁, m₁⟩, _ | ⟨⟨y₂, h₂, m₂⟩, _ | ⟨⟨y₃, h₃, m₃⟩, _ | _⟩⟩⟩
     rw [mem_component_iff] at h₁ h₂ h₃
-    obtain ⟨a, s₁, ha, hb⟩ := OptionalComponents.constituent_of_means_atom _ _ m₁
-    obtain ⟨a₂, s₂, ha₂, hb₂⟩ := OptionalComponents.constituent_of_means_atom _ _ m₂
-    obtain ⟨a₃, s₃, ha₃, hb₃⟩ := OptionalComponents.constituent_of_means_atom _ _ m₃
+    obtain ⟨a, s₁, ha, hb⟩ := constituent_of_means_atom _ _ m₁
+    obtain ⟨a₂, s₂, ha₂, hb₂⟩ := constituent_of_means_atom _ _ m₂
+    obtain ⟨a₃, s₃, ha₃, hb₃⟩ := constituent_of_means_atom _ _ m₃
     obtain rfl := Reference.Placement.atomic_placement_unique O hw ha ha₂ hb hb₂
     obtain rfl := Reference.Placement.atomic_placement_unique O hw ha ha₃ hb hb₃
     rw [O.H.subStar_iff_mem_desc hc, List.mem_cons] at s₁ s₂ s₃

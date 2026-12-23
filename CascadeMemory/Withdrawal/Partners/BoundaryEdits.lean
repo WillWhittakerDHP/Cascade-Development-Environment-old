@@ -1,6 +1,7 @@
 import Mathlib
 import CascadeMemory.Withdrawal.Partners.Equivalence
 import CascadeMemory.Language.GapCodes.PairCode
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 import CascadeMemory.Withdrawal.Ledgers.Operations
 import CascadeMemory.FutureTests.Calculus.Basic
 
@@ -256,6 +257,8 @@ end Pipeline
 
 section Edits
 
+open Ledgers.EntryLedger (runOps)
+
 variable {U T : Type*}
 
 /-- Acceptance of the report `A`; acceptance of its negation is `restrict L Aᶜ`. -/
@@ -301,11 +304,6 @@ theorem close_least {𝒯 𝒜 𝒮 : Set (Set T)} (h1 : 𝒯 ⊆ 𝒮)
   | base h => exact h1 h
   | inter _ hA ih => exact h2 _ ih _ hA
 
-/-- Successive acceptance of a list of reports (head first). -/
-def restrictList : (U → T → Prop) → List (Set T) → U → T → Prop
-  | L, [] => L
-  | L, A :: w => restrictList (restrict L A) w
-
 /-- The intersection of a list of reports. -/
 def meetAll (w : List (Set T)) : Set T := {t | ∀ A ∈ w, t ∈ A}
 
@@ -317,13 +315,13 @@ theorem inter_meetAll_cons (S A : Set T) (w : List (Set T)) :
   · rintro ⟨hS, hw⟩; exact ⟨⟨hS, fun B hB => hw B (Or.inr hB)⟩, hw A (Or.inl rfl)⟩
 
 theorem hits_restrictList (L : U → T → Prop) (w : List (Set T)) (u : U) (S : Set T) :
-    Hits (restrictList L w) u S ↔ Hits L u (S ∩ meetAll w) := by
+    Hits (runOps restrict L w) u S ↔ Hits L u (S ∩ meetAll w) := by
   induction w generalizing L with
   | nil =>
     have : S ∩ meetAll ([] : List (Set T)) = S := by ext; simp [meetAll]
     rw [this]; rfl
   | cons A w ih =>
-    show Hits (restrictList (restrict L A) w) u S ↔ _
+    show Hits (runOps restrict (restrict L A) w) u S ↔ _
     rw [ih, hits_restrict, inter_meetAll_cons]
 
 theorem mem_close_iff (𝒯 𝒜 : Set (Set T)) (S : Set T) :
@@ -351,7 +349,7 @@ theorem mem_close_iff (𝒯 𝒜 : Set (Set T)) (S : Set T) :
 
 theorem profileEq_close_iff (𝒯 𝒜 : Set (Set T)) (L L' : U → T → Prop) :
     (∀ w : List (Set T), (∀ A ∈ w, A ∈ 𝒜) →
-        ProfileEq 𝒯 (restrictList L w) (restrictList L' w)) ↔
+        ProfileEq 𝒯 (runOps restrict L w) (runOps restrict L' w)) ↔
       ProfileEq (Close 𝒯 𝒜) L L' := by
   constructor
   · intro h u S hS
@@ -371,7 +369,7 @@ variable (U) in
 /-- Equal saved profiles on `𝒮` keep the profiles on `𝒯` equal after every sequence of acceptances from `𝒜`. -/
 def PreservesAnswers (𝒯 𝒜 𝒮 : Set (Set T)) : Prop :=
   ∀ L L' : U → T → Prop, ProfileEq 𝒮 L L' →
-    ∀ w : List (Set T), (∀ A ∈ w, A ∈ 𝒜) → ProfileEq 𝒯 (restrictList L w) (restrictList L' w)
+    ∀ w : List (Set T), (∀ A ∈ w, A ∈ 𝒜) → ProfileEq 𝒯 (runOps restrict L w) (runOps restrict L' w)
 
 variable (U) in
 /-- Equal saved profiles on `𝒮` stay equal after each acceptance from `𝒜`. -/
@@ -522,7 +520,7 @@ end Negation
 
 /-! ### The answers left by a failed yes test -/
 
-open FutureTests.Calculus (Same Hit)
+open FutureTests.Calculus (Same Hit hit_iff_covered)
 
 section Agree
 
@@ -534,11 +532,6 @@ variable {α : Type*}
 theorem same_iff_profileEq (𝒪 : Set (Set α)) (F F' : Set α) :
     Same 𝒪 F F' ↔ ProfileEq 𝒪 (fun (_ : Unit) t => t ∈ F) (fun _ t => t ∈ F') :=
   ⟨fun h _ => h, fun h => h ()⟩
-
-theorem same_imp_iff (𝒪 : Set (Set α)) (O' : Set α) :
-    (∀ F F' : Set α, Same 𝒪 F F' → ((F ∩ O').Nonempty ↔ (F' ∩ O').Nonempty)) ↔
-      O' ∈ UnionClosure 𝒪 :=
-  (FutureTests.Calculus.hit_iff_covered 𝒪 O').trans (mem_unionClosure_iff_covered 𝒪 O').symm
 
 end Agree
 
@@ -585,10 +578,12 @@ theorem inap_univ_not_mem_unionClosure_O1 :
     ({inapplicable} : Set Ans) ∉ UnionClosure 𝒪₁ ∧
       (Set.univ : Set Ans) ∉ UnionClosure 𝒪₁ := by
   refine ⟨fun hm => ?_, fun hm => ?_⟩
-  · have := ((same_imp_iff 𝒪₁ {inapplicable}).2 hm {inapplicable} ∅ O1_separation.2.2).1 (by simp)
-    simp at this
-  · have := ((same_imp_iff 𝒪₁ Set.univ).2 hm {inapplicable} ∅ O1_separation.2.2).1 (by simp)
-    simp at this
+  · have := ((hit_iff_covered 𝒪₁ {inapplicable}).2 ((mem_unionClosure_iff_covered _ _).1 hm) {inapplicable} ∅
+      O1_separation.2.2).1 (by simp [Hit])
+    simp [Hit] at this
+  · have := ((hit_iff_covered 𝒪₁ Set.univ).2 ((mem_unionClosure_iff_covered _ _).1 hm) {inapplicable} ∅
+      O1_separation.2.2).1 (by simp [Hit])
+    simp [Hit] at this
 
 end Answers
 

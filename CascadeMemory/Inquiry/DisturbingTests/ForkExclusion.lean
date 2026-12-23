@@ -65,9 +65,6 @@ def withModes {I : Type} (eff : E → X → X) (mode : I → Y) (read : E → I 
   read | none, z => mode z.1 | some e, z => read e z
   effect | none, z => z | some e, z => (z.1, eff e z.2)
 
-/-- The state after the tests `p`. -/
-abbrev after (eff : E → X → X) (p : List E) (x : X) : X := p.foldl (fun z e => eff e z) x
-
 /-- The states that test `e` meets when the list `w` is performed on `x` (left) and on `x'` (right), each time
 joined to one another. Readings of `e` that do not tell `x` from `x'` during `w` are constant on what this links. -/
 def Linked (eff : E → X → X) (w : List E) (e : E) (x x' : X) : X ⊕ X → X ⊕ X → Prop :=
@@ -134,16 +131,10 @@ theorem fixed_of_adaptive_iff_linked (eff : E → X → X) :
         | trans _ _ _ _ _ h1 h2 => exact h1.trans h2
       exact key _ _ (hw e p.reduceOption a.2 b.2)
 
-private theorem final_mk (read : E → X → Y) (eff : E → X → X) (p : List E) (z : X) :
-    (Model.mk read eff).final p z = after eff p z := by
-  induction p generalizing z with
-  | nil => rfl
-  | cons a p ih => exact ih _
-
 private theorem run_mk_eq_iff (read : E → X → Y) (eff : E → X → X) (w : List E) (x x' : X) :
     (Model.mk read eff).run (preset w) x = (Model.mk read eff).run (preset w) x' ↔
-      ∀ p e, p ++ [e] <+: w → read e (after eff p x) = read e (after eff p x') := by
-  simp only [Model.run_preset_eq_iff, final_mk]
+      ∀ p e, p ++ [e] <+: w → read e (after eff p x) = read e (after eff p x') :=
+  Model.run_preset_eq_iff _ w x x'
 
 /-- What test `e` must fail to tell apart if every list `w` is to leave `x w` and `x' w` together. -/
 def Forced (eff : E → X → X) (x x' : List E → X) (e : E) : X → X → Prop :=

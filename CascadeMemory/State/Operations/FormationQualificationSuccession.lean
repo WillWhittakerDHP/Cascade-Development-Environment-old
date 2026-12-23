@@ -1,5 +1,6 @@
 import Cascade.Assembly
 import Cascade.Observation
+import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
 /-!
 # Operations on state descriptions
@@ -8,7 +9,7 @@ Three operations on families of local states of one assembly:
 
 * **formation**: `Assembly.join Γ₁ Γ₂ K`, the compatible pairs at one occasion;
 * **qualification**: restriction by the outcome of an observation;
-* **succession**: the image of a family under a transition relation `step : X → Set X`.
+* **succession**: the image `PointDetermination.ext step Γ` of a family under a transition relation `step : X → Set X`.
 
 How they interact:
 
@@ -30,7 +31,7 @@ How they interact:
 
 namespace Cascade.State.Operations
 
-open Cascade.Assembly
+open Cascade.Assembly Cascade.Sufficiency
 
 /-! ## 1. Qualification and formation -/
 
@@ -62,16 +63,14 @@ theorem oneActive_not_rect : ¬ Rect oneActive := by
 
 /-! ## 2. Succession -/
 
-/-- The successors of a family. -/
-def post (step : X → Set X) (Γ : Set X) : Set X := {y | ∃ x ∈ Γ, y ∈ step x}
-
 /-- Product transitions. -/
 def prodStep (s₁ : X → Set X) (s₂ : Y → Set Y) (p : X × Y) : Set (X × Y) := s₁ p.1 ×ˢ s₂ p.2
 
 theorem post_prod (s₁ : X → Set X) (s₂ : Y → Set Y) (Γ₁ : Set X) (Γ₂ : Set Y) :
-    post (prodStep s₁ s₂) (Γ₁ ×ˢ Γ₂) = post s₁ Γ₁ ×ˢ post s₂ Γ₂ := by
+    PointDetermination.ext (prodStep s₁ s₂) (Γ₁ ×ˢ Γ₂) =
+      PointDetermination.ext s₁ Γ₁ ×ˢ PointDetermination.ext s₂ Γ₂ := by
   ext ⟨x, y⟩
-  simp only [post, prodStep, Set.mem_ofPred_eq, Set.mem_prod, Prod.exists]
+  simp only [PointDetermination.ext, prodStep, Set.mem_ofPred_eq, Set.mem_prod, Prod.exists]
   constructor
   · rintro ⟨a, b, ⟨ha, hb⟩, hx, hy⟩; exact ⟨⟨a, ha, hx⟩, ⟨b, hb, hy⟩⟩
   · rintro ⟨⟨a, ha, hx⟩, ⟨b, hb, hy⟩⟩; exact ⟨a, b, ⟨ha, hb⟩, hx, hy⟩
@@ -80,16 +79,16 @@ theorem post_prod (s₁ : X → Set X) (s₂ : Y → Set Y) (Γ₁ : Set X) (Γ�
 def free (_ : Bool) : Set Bool := Set.univ
 
 theorem compatibility_not_preserved :
-    (true, true) ∈ post (prodStep free free) oneActive ∧ (true, true) ∉ oneActive :=
+    (true, true) ∈ PointDetermination.ext (prodStep free free) oneActive ∧ (true, true) ∉ oneActive :=
   ⟨⟨(true, false), by simp [oneActive, countOn], trivial, trivial⟩, by simp [oneActive, countOn]⟩
 
 /-! ## 3. Laws and evidence -/
 
 /-- The next family when `L` is a law: it restricts every occasion. -/
-def lawNext (step : X → Set X) (L Γ : Set X) : Set X := post step Γ ∩ L
+def lawNext (step : X → Set X) (L Γ : Set X) : Set X := PointDetermination.ext step Γ ∩ L
 
 /-- The next family when `L` is evidence at the present occasion: it does not restrict the next one. -/
-def evidenceNext (step : X → Set X) (_L Γ : Set X) : Set X := post step Γ
+def evidenceNext (step : X → Set X) (_L Γ : Set X) : Set X := PointDetermination.ext step Γ
 
 theorem readings_agree_iff (step : X → Set X) (L : Set X) :
     (∀ Γ, lawNext step L (Γ ∩ L) = evidenceNext step L (Γ ∩ L)) ↔ ∀ x ∈ L, step x ⊆ L := by
@@ -129,7 +128,7 @@ theorem law_vs_evidence :
   · exact ⟨(true, true), ⟨trivial, rfl⟩, trivial, trivial⟩
 
 theorem law_is_evidence_under_restricted_step (step : X → Set X) (L Γ : Set X) :
-    lawNext step L Γ = post (fun x => step x ∩ L) Γ := by
+    lawNext step L Γ = PointDetermination.ext (fun x => step x ∩ L) Γ := by
   ext y
   constructor
   · rintro ⟨⟨x, hx, hy⟩, hL⟩; exact ⟨x, hx, hy, hL⟩

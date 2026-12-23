@@ -1,15 +1,12 @@
-import CascadeMemory.FutureTests.Calculus.RestrictedClasses
 import CascadeMemory.Records.PoolingCertificates.Certificates
 
 /-!
 # Records that keep chosen patterns, and choices made before the reading
 
-A record may keep joint patterns on any collection `𝒮` of coordinate sets; the order-`d` record keeps those on at most
-`d` coordinates (`same_iff_patterns`).  That some action from any stock, fixed before the reading, is acceptable under
-every reading is preserved among the subfamilies of `B` exactly when for every action `a` there is an action `b` whose
-failures in `B` are each refuted, by a kept pattern, against the cases of `B` where `a` is acceptable
-(`exists_certain_iff`); `b` may have to differ from `a` (`exists_certain_needs_other_action`).  For one action and the
-order-`d` record this is `LocallyRefutable d`.
+A record keeps the joint patterns on a collection `𝒮` of coordinate sets (`patterns`).  By `exists_certain_iff`, that
+some action from a stock is acceptable under every reading is preserved among the subfamilies of `B` exactly when for
+every action `a` there is an action `b` whose failures in `B` are each refuted, by a kept pattern, against the cases of
+`B` where `a` is acceptable; `b` may have to differ from `a` (`exists_certain_needs_other_action`).
 
 Let one coordinate `h` of the case assign the bay `bay (x h)`.  Over all cases, certainty that the assigned bay is good
 needs the assignment joined to each bay it can name, in some kept pattern, and nothing more (`header_joined_iff`, where
@@ -23,31 +20,7 @@ set_option autoImplicit false
 
 namespace Cascade.Records.PoolingCertificates
 
-variable {I V : Type*} {A : Sort*}
-
-/-- The tests of a record that keeps, for each set `s` in `𝒮`, the joint patterns occurring on `s`. -/
-def patterns (𝒮 : Set (Finset I)) : Set (Set (Case I V)) := {T | ∃ s ∈ 𝒮, ∃ x : Case I V, T = {y | ∀ i ∈ s, x i = y i}}
-
-theorem same_iff_patterns {d : ℕ} {F G : Family I V} :
-    Same d F G ↔ FutureTests.Calculus.Same (patterns {s | s.card ≤ d}) {x | F x} {x | G x} := by
-  constructor
-  · rintro ⟨h, h'⟩ _ ⟨s, hs, x, rfl⟩
-    exact ⟨fun ⟨y, hy, e⟩ => let ⟨z, hz, e'⟩ := h y hy s hs; ⟨z, hz, fun i hi => (e i hi).trans (e' i hi)⟩,
-      fun ⟨y, hy, e⟩ => let ⟨z, hz, e'⟩ := h' y hy s hs; ⟨z, hz, fun i hi => (e i hi).trans (e' i hi)⟩⟩
-  · exact fun h => ⟨fun x hx s hs => (h _ ⟨s, hs, x, rfl⟩).1 ⟨x, hx, fun _ _ => rfl⟩,
-      fun x hx s hs => (h _ ⟨s, hs, x, rfl⟩).2 ⟨x, hx, fun _ _ => rfl⟩⟩
-
-theorem exists_certain_iff (𝒮 : Set (Finset I)) (B : Family I V) (C : A → Case I V → Prop) :
-    (∀ F G : Family I V, F ≤ B → G ≤ B → FutureTests.Calculus.Same (patterns 𝒮) {x | F x} {x | G x} →
-      ((∃ a, Certain F (C a)) ↔ ∃ a, Certain G (C a))) ↔
-      ∀ a, ∃ b, ∀ x, B x → ¬ C b x → ∃ s ∈ 𝒮, ∀ y, B y → C a y → ¬ ∀ i ∈ s, x i = y i := by
-  refine Iff.trans ?_
-    ((FutureTests.Calculus.exists_subset_iff (patterns 𝒮) {x | B x} fun a => {x | C a x}).trans ?_)
-  · exact ⟨fun h D E hD hE => h (· ∈ D) (· ∈ E) hD hE, fun h F G hF hG => h {x | F x} {x | G x} hF hG⟩
-  refine forall_congr' fun a => exists_congr fun b => forall₃_congr fun x _ _ => ⟨?_, ?_⟩
-  · rintro ⟨_, ⟨s, hs, z, rfl⟩, hx, h⟩
-    exact ⟨s, hs, fun y hy hC e => h y hy hC fun i hi => (hx i hi).trans (e i hi)⟩
-  · exact fun ⟨s, hs, h⟩ => ⟨_, ⟨s, hs, x, rfl⟩, fun _ _ => rfl, h⟩
+variable {I V : Type*}
 
 theorem header_joined_iff (𝒮 : Set (Finset I)) {h : I} {bay : V → I} (hh : ∀ v, bay v ≠ h)
     (hv : ∀ v, ∃ v', bay v' ≠ bay v) {good : V → Prop} {g b : V} (hg : good g) (hb : ¬ good b) :

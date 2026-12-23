@@ -7,10 +7,14 @@ open Cascade.Organization.Lift.Visibility (fold inc2 inc3)
 # Lifts under maps of participants
 
 The every-pair and coverage lifts are invariant under any surjective map of participants along which membership of the
-wholes and the relation are both pulled back exactly (`all_pullback_iff`, `cov_pullback_iff`).  Such a map adds strict
-twins: a twin is in the same wholes as its original, and the relation of a twin to itself and to its original is copied
-too.  For a lax twin, whose relations to the old participants are copied and whose relation to itself is not, coverage
-survives and the every-pair lift can fail, as in a whole compared with itself (`lax_twin`).
+wholes and the relation are both pulled back exactly (`all_pullback_iff`, `cov_pullback_iff`).  For coverage and the
+some-pair lift it is enough that the surjection preserves the relation and lifts each related target
+(`cov_ex_iff_of_lifts`).
+
+A surjection with exact pullbacks adds strict twins: a twin is in the same wholes as its original, and the relation of
+a twin to itself and to its original is copied too. For a lax twin, whose relations to the old participants are copied
+and whose relation to itself is not, coverage survives and the every-pair lift can fail, as in a whole compared with
+itself (`lax_twin`).
 The map `Visibility.fold` pulls membership and a relation back exactly and is not surjective (`twin_strict`).
 -/
 
@@ -28,18 +32,25 @@ theorem all_pullback_iff (g : P' → P) (hg : Function.Surjective g) (R : P → 
     exact h a' ha b' hb
   · intro h a ha b hb; exact h _ ha _ hb
 
+theorem cov_ex_iff_of_lifts {g : P' → P} (hg : Function.Surjective g) {R : P → P → Prop} {R' : P' → P' → Prop}
+    (hR : ∀ x y, R' x y → R (g x) (g y)) (hback : ∀ x b, R (g x) b → ∃ y, g y = b ∧ R' x y) (U V : Set P) :
+    (Cov R' (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V) ∧ (Ex R' (g ⁻¹' U) (g ⁻¹' V) ↔ Ex R U V) := by
+  refine ⟨⟨fun h a ha => ?_, fun h x hx => ?_⟩, fun ⟨x, hx, y, hy, h⟩ => ⟨g x, hx, g y, hy, hR x y h⟩, ?_⟩
+  · obtain ⟨x, rfl⟩ := hg a
+    obtain ⟨y, hy, h⟩ := h x ha
+    exact ⟨g y, hy, hR x y h⟩
+  · obtain ⟨b, hb, h⟩ := h _ hx
+    obtain ⟨y, rfl, h'⟩ := hback x b h
+    exact ⟨y, hb, h'⟩
+  · rintro ⟨a, ha, b, hb, h⟩
+    obtain ⟨x, rfl⟩ := hg a
+    obtain ⟨y, rfl, h'⟩ := hback x b h
+    exact ⟨x, ha, y, hb, h'⟩
+
 theorem cov_pullback_iff (g : P' → P) (hg : Function.Surjective g) (R : P → P → Prop)
     (U V : Set P) :
-    Cov (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V := by
-  constructor
-  · intro h a ha
-    obtain ⟨a', rfl⟩ := hg a
-    obtain ⟨b', hb', r⟩ := h a' ha
-    exact ⟨g b', hb', r⟩
-  · intro h a ha
-    obtain ⟨b, hb, r⟩ := h _ ha
-    obtain ⟨b', rfl⟩ := hg b
-    exact ⟨b', hb, r⟩
+    Cov (fun x y => R (g x) (g y)) (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V :=
+  (cov_ex_iff_of_lifts hg (fun _ _ => id) (fun _ b h => let ⟨y, e⟩ := hg b; ⟨y, e, e ▸ h⟩) U V).1
 
 theorem lax_twin :
     All (fun (_ _ : Unit) => True) Set.univ Set.univ ∧

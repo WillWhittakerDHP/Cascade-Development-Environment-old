@@ -37,14 +37,6 @@ theorem mutual_blockers (hC : C.Finite) :
   exact ⟨grounds_eq_minimals_blocker isUpperSet_excluding hC,
     congrArg minimals (setOf_dies_eq_blocker isUpperSet_excluding (minComplete_of_finite _ hC))⟩
 
-theorem blocker_minimals_viol (hC : C.Finite) :
-    blocker (minimals (viol prem C '' {m ∈ base | q m ∈ X})) = blocker (viol prem C '' {m ∈ base | q m ∈ X}) := by
-  have hf : (viol prem C '' {m ∈ base | q m ∈ X}).Finite :=
-    hC.finite_subsets.subset (by rintro _ ⟨m, -, rfl⟩ p hp; exact hp.1)
-  refine Set.Subset.antisymm (fun S h V hV => ?_) fun S h V hV => h V hV.prop
-  obtain ⟨W, hW, hm⟩ := hf.exists_le_minimal hV
-  exact (h W hm).mono (Set.inter_subset_inter_left S hW)
-
 theorem ncard_viol_le (hb : base.Finite) : (viol prem C '' {m ∈ base | q m ∈ X}).ncard ≤ base.ncard :=
   (Set.ncard_image_le (hb.subset (Set.sep_subset _ _))).trans (Set.ncard_le_ncard (Set.sep_subset _ _) hb)
 

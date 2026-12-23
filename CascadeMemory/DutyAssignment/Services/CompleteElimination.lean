@@ -14,7 +14,7 @@ set_option autoImplicit false
 namespace Cascade.DutyAssignment.Services.Division
 
 theorem located_by_elimination_iff {ι : Type} (K L : Set ι) :
-    CoordLocatedTo {v : ι → Bool | (∃ i, v i = true) ∧ ∀ i ∈ L, v i = false} (fun _ => {false}) K ↔
+    LocatedTo {v : ι → Bool | (∃ i, v i = true) ∧ ∀ i ∈ L, v i = false} (fun i => {v | v i = false}) K ↔
       K ∪ L = Set.univ := by
   classical
   refine ⟨fun h => Set.eq_univ_of_forall fun i => ?_, fun h v ⟨⟨i, hi⟩, hL⟩ => ?_⟩

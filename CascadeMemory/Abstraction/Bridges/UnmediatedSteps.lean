@@ -325,7 +325,7 @@ theorem coarse_adjUnmediated_of_adjUnmediated {R : V → V → Prop} {f : V → 
   coarse_adjUnmediated_of_adjUnmediated' hne (fun b _ => hall b) h
 
 theorem adjUnmediated_iff_coarse {R : V → V → Prop} {f : V → β} {u v : V}
-    (hR : R u v) (hne : f u ≠ f v) (hall : ∀ b, BlockStrong R f b) :
+    (hne : f u ≠ f v) (hall : ∀ b, BlockStrong R f b) :
     AdjUnmediated R u v ↔
       AdjUnmediated (Coarse R f) (f u) (f v) ∧ UniqueCrossing R f u v :=
   ⟨fun h => ⟨coarse_adjUnmediated_of_adjUnmediated hne hall h,

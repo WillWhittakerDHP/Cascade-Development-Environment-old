@@ -1,4 +1,5 @@
 import Form.Witness
+import CascadeMemory.Form.Pres.PointWalks
 
 /-!
 # When the bottom is itself a completion
@@ -19,14 +20,11 @@ theorem bot_completes_iff {P : Pres} : P.Completes P.bot ↔
     (∀ e ∈ P.known, P.isHolder e.1 = true ∧ P.isHolder e.2 = true ∧ P.lic (some e.1) (some e.2) = true) ∧
       ∀ x ∈ P.refs, x ∉ P.unsettled → ∃ h, x ∈ P.ups h ∧
         (P.isHolder h = true ∧ h ∉ P.unsettled ∨ ∃ e ∈ P.known, h = e.1 ∨ h = e.2) := by
-  have idx {e} (he : e ∈ P.known) : ∃ i < P.known.length, P.kE i = e := by
-    obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem he
-    exact ⟨i, hi, by simp [kE, hi]⟩
   have edge {i} (hi : i < P.known.length) : (P.srcLeaf i, P.dstLeaf i) ∈ P.bot.E :=
     List.mem_map.2 ⟨i, List.mem_range.2 hi, rfl⟩
   constructor
   · refine fun h => ⟨fun e he => ?_, fun x hx hu => ?_⟩
-    · obtain ⟨i, hi, rfl⟩ := idx he
+    · obtain ⟨i, hi, rfl⟩ := exists_kE he
       have hl := h.edges _ (edge hi)
       have := h.lic _ (edge hi)
       simp only [bot, P.botOwner_src hi, P.botOwner_dst hi] at this
@@ -48,14 +46,14 @@ theorem bot_completes_iff {P : Pres} : P.Completes P.bot ↔
     · obtain ⟨h, hxh, hh | ⟨e, he, rfl | rfl⟩⟩ := hp x hx hu
       · have hh := P.mem_coreHolders.2 hh
         exact ⟨_, P.mem_botLeaves.2 (.inr ⟨h, hh, rfl⟩), h, P.botOwner_core hh, hxh⟩
-      all_goals obtain ⟨i, hi, rfl⟩ := idx he
+      all_goals obtain ⟨i, hi, rfl⟩ := exists_kE he
       · exact ⟨_, (P.bot_edges _ (edge hi)).1, _, P.botOwner_src hi, hxh⟩
       · exact ⟨_, (P.bot_edges _ (edge hi)).2, _, P.botOwner_dst hi, hxh⟩
     · obtain ⟨i, hi, rfl⟩ := List.mem_map.1 he
       have hi := List.mem_range.1 hi
       simp only [bot, P.botOwner_src hi, P.botOwner_dst hi]
       exact (hk _ (P.kE_mem hi)).2.2
-    · obtain ⟨i, hi, rfl⟩ := idx he
+    · obtain ⟨i, hi, rfl⟩ := exists_kE he
       exact ⟨_, edge hi, ⟨_, P.botOwner_src hi, P.self_mem_ups _⟩, _, P.botOwner_dst hi, P.self_mem_ups _⟩
 
 theorem bot_completes_not_resolved :

@@ -1,5 +1,6 @@
 import Cascade.Assembly
 import Cascade.Abstraction
+import CascadeMemory.Assembly.Surgery.DifunctionalComponents
 import Mathlib.Data.Fintype.Prod
 
 /-!
@@ -338,23 +339,10 @@ theorem tested_field (org : Drain.Org) {A : Type} (q : Inside → A) (o : Outsid
 
 theorem no_single_valued_interface {I : Type}
     (S : PreSurgery (Γ orgOut) Inside Outside I) (hins : S.ins = Prod.fst)
-    (hout : S.out = Prod.snd) : ¬ Amalg S := by
-  intro hA
-  have m1 : (xs 0 .seated .clear .quiet, (⟨false, false⟩ : Outside)) ∈ Γ orgOut := by decide
-  have m2 : (xs 2 .seated .clear .charged, (⟨false, false⟩ : Outside)) ∈ Γ orgOut := by decide
-  have m3 : (xs 2 .seated .clear .charged, (⟨true, false⟩ : Outside)) ∈ Γ orgOut := by decide
-  have c1 := S.compat _ m1
-  have c2 := S.compat _ m2
-  have c3 := S.compat _ m3
-  rw [hins, hout] at c1 c2 c3
-  have he : S.ι (S.ins (xs 0 .seated .clear .quiet, (⟨false, false⟩ : Outside))) =
-      S.κ (S.out (xs 2 .seated .clear .charged, (⟨true, false⟩ : Outside))) := by
-    rw [hins, hout]; exact c1.trans (c2.symm.trans c3)
-  obtain ⟨m, hm, e1, e2⟩ := hA _ m1 _ m3 he
-  rw [hins] at e1; rw [hout] at e2
-  have : m = (xs 0 .seated .clear .quiet, ⟨true, false⟩) := Prod.ext e1 e2
-  subst this
-  exact absurd hm (by decide)
+    (hout : S.out = Prod.snd) : ¬ Amalg S :=
+  Surgery.DifunctionalComponents.not_amalg_of_corner (x := xs 0 .seated .clear .quiet)
+    (x' := xs 2 .seated .clear .charged) (y := ⟨false, false⟩) (y' := ⟨true, false⟩) (by decide) (by decide)
+    (by decide) (by decide) S hins hout
 
 theorem charge_law_is_K (t : Bool) (s : Sewer) :
     (!t || s == .charged) = true ↔ NonDifunctional.K t (s == .charged) := by

@@ -15,19 +15,29 @@ statuses are read off the answer field `Cascade.Answer.Field Γ φ`, so what hol
 | `Excluded Γ φ` | `Field.Determined Γ φ False` (`excluded_iff`) |
 | `Mixed Γ φ` | `Field.Underdetermined Γ φ` (`mixed_iff`) |
 
-Two family–question pairs with the same field, possibly over different types of situations, have the same four statuses
-(`statuses_eq_of_field_eq`).
+A nonempty part of a family that excludes `φ` excludes it (`Excluded.anti`).  Two family–question pairs with the same
+field, possibly over different types of situations, have the same four statuses (`statuses_eq_of_field_eq`).
 -/
 
 namespace Cascade.Answer.Polar.Statuses
 open Cascade.Answer
 
-variable {M : Type} {Γ : Set M} {φ : M → Prop}
+section Statuses
+
+variable {M : Type*}
 
 def Inconsistent (Γ : Set M) : Prop := ¬ ∃ m, m ∈ Γ
-def Entailed (Γ : Set M) (φ : M → Prop) : Prop := (∃ m, m ∈ Γ) ∧ ∀ m, m ∈ Γ → φ m
-def Excluded (Γ : Set M) (φ : M → Prop) : Prop := (∃ m, m ∈ Γ) ∧ ∀ m, m ∈ Γ → ¬ φ m
+def Entailed (Γ : Set M) (φ : M → Prop) : Prop := Γ.Nonempty ∧ ∀ m, m ∈ Γ → φ m
+def Excluded (Γ : Set M) (φ : M → Prop) : Prop := Γ.Nonempty ∧ ∀ m, m ∈ Γ → ¬ φ m
 def Mixed (Γ : Set M) (φ : M → Prop) : Prop := (∃ m, m ∈ Γ ∧ φ m) ∧ (∃ m, m ∈ Γ ∧ ¬ φ m)
+
+theorem Excluded.anti {Γ Δ : Set M} {φ : M → Prop} (h : Excluded Γ φ) (hs : Δ ⊆ Γ) (hne : Δ.Nonempty) :
+    Excluded Δ φ :=
+  ⟨hne, fun m hm => h.2 m (hs hm)⟩
+
+end Statuses
+
+variable {M : Type} {Γ : Set M} {φ : M → Prop}
 
 theorem inconsistent_iff : Inconsistent Γ ↔ Field Γ φ = ∅ := by
   rw [Field.eq_empty_iff, Set.eq_empty_iff_forall_notMem]

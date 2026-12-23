@@ -6,9 +6,10 @@ import Mathlib.Data.Nat.Choose.Bounds
 /-!
 # The rectangle cover number of the off-diagonal table, for every size
 
-By Sperner's theorem `k` rectangles cover the `n × n` off-diagonal table iff `n ≤ C(k, ⌊k/2⌋)`
-(`coverNumber_le_iff`; the identity is de Caen, Gregory and Pullman's).  Hence for `n ≥ 2` the number `c`
-satisfies `n ≤ 2 ^ c ≤ 2 c n`: it is `log₂ n` up to a term of order `log₂ c` (`coverNumber_log_bounds`).
+By Sperner's theorem `k` rectangles cover the `n × n` off-diagonal table iff `n ≤ C(k, ⌊k/2⌋)` (`coverNumber_le_iff`;
+the identity is de Caen, Gregory and Pullman's).  For `n = 2, …, 6` the values are `2, 3, 4, 4, 4`
+(`coverNumber_small`).  Hence for `n ≥ 2` the number `c` satisfies `n ≤ 2 ^ c ≤ 2 c n`: it is `log₂ n` up to a term of
+order `log₂ c` (`coverNumber_log_bounds`).
 -/
 
 set_option autoImplicit false
@@ -38,6 +39,14 @@ theorem coverNumber_le_iff {n k : ℕ} : coverNumber n ≤ k ↔ n ≤ k.choose 
   rw [← antichainOf_iff, coverNumber, Nat.find_le_iff]
   exact ⟨fun ⟨m, hm, h⟩ => antichain_mono_k hm ((hasCover_iff_antichain n m).1 h),
     fun h => ⟨k, le_rfl, (hasCover_iff_antichain n k).2 h⟩⟩
+
+theorem coverNumber_eq_iff {n k : ℕ} :
+    coverNumber n = k + 1 ↔ n ≤ (k + 1).choose ((k + 1) / 2) ∧ k.choose (k / 2) < n := by
+  rw [← coverNumber_le_iff, ← not_le, ← coverNumber_le_iff]; omega
+
+theorem coverNumber_small : coverNumber 2 = 2 ∧ coverNumber 3 = 3 ∧ coverNumber 4 = 4 ∧ coverNumber 5 = 4 ∧
+    coverNumber 6 = 4 := by
+  simp only [coverNumber_eq_iff (k := 1), coverNumber_eq_iff (k := 2), coverNumber_eq_iff (k := 3)]; decide
 
 theorem coverNumber_log_bounds {n : ℕ} (hn : 2 ≤ n) :
     n ≤ 2 ^ coverNumber n ∧ 2 ^ coverNumber n ≤ 2 * coverNumber n * n := by

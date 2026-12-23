@@ -28,9 +28,6 @@ theorem run_eq_of_run_preset_eq (t : Tree E Y) {x x' : X} (h : ∀ w, M.run (pre
     simp only [run, he]
     exact congrArg _ (ih _ fun w => (List.cons.inj (h (e :: w))).2)
 
-/-- On the family `F`, `t` tells apart whatever `t'` does. -/
-def Refines (t t' : Tree E Y) : Prop := ∀ x x', F x → F x' → M.run t x = M.run t x' → M.run t' x = M.run t' x'
-
 variable {M F}
 
 theorem refines_of_greatest {w : List E} (h : ∀ w', M.Refines F (preset w) (preset w')) (t : Tree E Y) :

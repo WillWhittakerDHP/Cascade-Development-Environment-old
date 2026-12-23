@@ -1,11 +1,4 @@
-import CascadeMemory.Inquiry.ChangeVersusRevision.Change
-import CascadeMemory.Inquiry.ChangeVersusRevision.Characterizations
-import CascadeMemory.Inquiry.ChangeVersusRevision.PriorRestriction
 import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
-import CascadeMemory.Organization.Occupancy.Replacement.InstallBoundaries
-
-open Cascade.Inquiry.ChangeVersusRevision (before lawful pred present)
-
 
 /-!
 # Present effects of grounds about the past

@@ -19,7 +19,7 @@ set_option autoImplicit false
 
 namespace Cascade.Histories.JointReturns
 
-open Dynamics.Courses (PathIn ReachIn)
+open Dynamics.Courses (PathIn ReachIn exists_pathIn_through_iff)
 
 variable {S T X Y : Type}
 
@@ -28,25 +28,6 @@ The laws `HA` and `HB` concern whole histories, each in the time of its own part
 def timedJoint (HA : Set (S → X)) (HB : Set (T → Y)) (φ : S → T) (K : X → Y → Prop) (I : Set S) :
     Set ((S → X) × (T → Y)) :=
   Assembly.join HA HB fun x y => ∀ t ∈ I, K (x t) (y (φ t))
-
-theorem exists_pathIn_through_iff {R : X → X → Prop} {n k : ℕ} (hk : k ≤ n) {x y z : X} :
-    (∃ s, PathIn R n s ∧ s 0 = x ∧ s k = y ∧ s n = z) ↔ ReachIn R k x y ∧ ReachIn R (n - k) y z := by
-  constructor
-  · rintro ⟨s, hs, rfl, rfl, rfl⟩
-    refine ⟨⟨s, rfl, rfl, fun m hm => hs m (by omega)⟩, fun m => s (k + m), rfl, ?_, fun m hm => hs (k + m) (by omega)⟩
-    simp only [Nat.add_sub_cancel' hk]
-  · rintro ⟨⟨s, rfl, rfl, hs⟩, s', h0, rfl, hs'⟩
-    have e : ∀ m, k ≤ m → (if m ≤ k then s m else s' (m - k)) = s' (m - k) := fun m hm => by
-      split_ifs with h
-      · obtain rfl := le_antisymm h hm
-        simp [h0]
-      · rfl
-    refine ⟨fun m => if m ≤ k then s m else s' (m - k), fun m hm => ?_, by simp, by simp, e n hk⟩
-    rcases lt_or_ge m k with h | h
-    · simpa [h.le, Nat.succ_le_of_lt h] using hs m h
-    · have h' := hs' (m - k) (by omega)
-      rw [← Nat.sub_add_comm h] at h'
-      simpa only [e m h, e (m + 1) (h.trans m.le_succ)] using h'
 
 theorem ends_suffice_iff {R : X → X → Prop} {R' : Y → Y → Prop} {φ : ℕ → ℕ} (hφ : Monotone φ) (h0 : φ 0 = 0)
     {K : X → Y → Prop} {n : ℕ} :

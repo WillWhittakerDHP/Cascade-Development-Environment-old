@@ -16,14 +16,14 @@ namespace Cascade.Choice.Transversal
 open Family.UpperSets.Boundary _root_.Inquiry.Resolution
 
 theorem exists_breakers_eq {ι : Type} (E : Set (Set ι)) :
-    ∃ (X : Type) (t : ι → X → Prop) (I : Issue X), DownClosed I ∧
+    ∃ (X : Type) (t : ι → X → Prop) (I : Issue X), IsLowerSet I ∧
       breakers t '' {S | Minimal (Obstruction I t ∅ Set.univ) S} = E ∧ {J | Sufficient I t J Set.univ} = blocker E := by
   -- two cases for each `e ∈ E`, told apart by the tests in `e` alone; a set of cases resolves the issue when it
   -- contains no such pair
   let t (i : ι) (x : E × Bool) : Prop := i ∈ x.1.1 ∧ x.2
   let p (e : E) : Set (E × Bool) := {(e, false), (e, true)}
   let I : Issue (E × Bool) := {S | ∀ e, ¬ p e ⊆ S}
-  have hI : DownClosed I := fun s u hu hs e he => hs e (he.trans hu)
+  have hI : IsLowerSet I := fun s u hu hs e he => hs e (he.trans hu)
   have hb (e : E) : breakers t (p e) = e.1 := by
     ext i; simp [breakers, Breaks, t, p]
   have ho (e : E) : Obstruction I t ∅ Set.univ (p e) :=

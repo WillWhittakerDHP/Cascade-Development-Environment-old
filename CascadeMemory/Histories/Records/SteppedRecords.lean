@@ -29,7 +29,7 @@ section Steps
 variable {P Y : Type}
 
 /-- The histories left after `n` steps, the grounds `F j` being accepted after step `j`.  Every sequence of steps and
-acceptances has this form, since acceptances between two steps commute (`admitList_congr`). -/
+acceptances has this form, since acceptances between two steps commute (`restrictWord_congr`). -/
 def afterSteps (τ : P → P → Prop) (F : ℕ → Finset (Set P)) (H : Set P) : ℕ → Set P
   | 0 => {p ∈ H | ∀ ψ ∈ F 0, p ∈ ψ}
   | n + 1 => {p ∈ exImg τ (afterSteps τ F H n) | ∀ ψ ∈ F (n + 1), p ∈ ψ}

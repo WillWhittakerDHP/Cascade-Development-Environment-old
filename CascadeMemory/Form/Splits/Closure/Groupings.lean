@@ -1,7 +1,5 @@
 import Cascade.Assembly
-import Mathlib.Order.Minimal
 import Mathlib.Data.Fintype.Pi
-import Mathlib.Order.WellFounded
 import Mathlib.Order.Setoid.Basic
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Fin.VecNotation
@@ -9,8 +7,8 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Data.Fintype.Card
 import CascadeMemory.Form.Splits.Closure.Basic
 
-open Cascade.Form.Splits (RelSplits Splits SplitsS splits_iff_conj glue relSplits_iff_of_splits splitsS_inf
-  splitsS_top splits_meet splits_of_ker splits_trivial)
+open Cascade.Form.Splits (RelSplits Splits SplitsS splits_iff_conj glue relSplits_iff_of_splits splits_meet
+  splits_of_ker splits_trivial)
 
 
 /-!
@@ -24,12 +22,6 @@ along `blk` iff it is a conjunction of conditions each reading only one group (`
 * `splits_two_iff_rect`: for two groups splitting is rectangularity (`Assembly.Rect`).
 * `splits_coarsen`: coarser groupings preserve splitting.  `splits_meet`: if `C` splits along two groupings it splits
   along their common refinement.
-* `exists_finest`: for finitely many coordinates and nonempty `C` there is a finest grouping along which `C` splits, and
-  every splitting grouping is coarser.  This is the form for sets of configurations of Parikh's finite splitting
-  theorem (factorization in Schlechta).  It is relative to the given coordinates: parity of two bits does not split,
-  and after a bijective recoding of the pair it is a condition on one new bit (`Recoding.XorRecoding.rect_image`).
-  For infinitely many coordinates some hypothesis is needed (`Counterexamples.Infinite.no_finest`), and finite
-  exclusion is enough (`exists_finest_of_finiteExclusion`).
 * `Examples.RouteIsolation`: the criterion `(¬trap ∨ ¬valve) ∧ ¬plug` (passing = `true`) splits along
   `{trap, valve} | {plug}` (`plug_separable`) and along no grouping separating trap from valve
   (`not_splits_of_separates`).  The block `{trap, valve}` carries a disjunction of unary conditions (`route_disj`), so
@@ -58,7 +50,7 @@ theorem splits_coarsen {κ κ' : Type} (blk : ι → κ) (f : κ → κ') {C : S
 
 end General
 
-/-! ## Finest splitting -/
+/-! ## Finitely many coordinates -/
 
 section Finest
 
@@ -68,15 +60,6 @@ variable {ι : Type} {X : ι → Type}
 instance [Finite ι] : Finite (Setoid ι) :=
   Finite.of_injective (fun r : Setoid ι => (r : ι → ι → Prop))
     (fun r s h => Setoid.ext fun a b => Iff.of_eq (congrFun (congrFun h a) b))
-
-theorem exists_finest [Finite ι] (C : Set (∀ i, X i)) (hne : C.Nonempty) :
-    ∃ r : Setoid ι, SplitsS r C ∧ ∀ s : Setoid ι, SplitsS s C → r ≤ s := by
-  obtain ⟨r, -, hr⟩ := exists_minimal_le_of_wellFoundedLT (fun r : Setoid ι => SplitsS r C) ⊤
-    (splitsS_top C hne)
-  refine ⟨r, hr.prop, fun s hs => ?_⟩
-  have hrs := splitsS_inf hne hr.prop hs
-  have := hr.eq_of_le hrs inf_le_left
-  exact this ▸ inf_le_right
 
 end Finest
 

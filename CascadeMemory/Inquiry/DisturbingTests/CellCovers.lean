@@ -23,30 +23,15 @@ namespace Tree
 universe u v w x
 variable {Θ : Type x} {D : Type u} {Ω : Type v} {Ans : Type w} {r : Θ → D → Ω} {F : Set Θ} {A : Set D}
 
-/-- Continue with the inquiry `f` assigns to the first one's answer. -/
-def bind {B : Type*} : Tree D Ω Ans → (Ans → Tree D Ω B) → Tree D Ω B
-  | done a, f => f a
-  | ask d k, f => ask d fun o => (k o).bind f
-
-theorem run_bind {B : Type*} (f : Ans → Tree D Ω B) (θ : Θ) :
-    ∀ T : Tree D Ω Ans, run r (T.bind f) θ = run r (f (run r T θ)) θ
-  | done _ => rfl
-  | ask d k => run_bind f θ (k (r θ d))
-
-theorem UsesOnly.bind {B : Type*} {f : Ans → Tree D Ω B} (hf : ∀ a, UsesOnly A (f a)) :
-    ∀ {T : Tree D Ω Ans}, UsesOnly A T → UsesOnly A (T.bind f)
-  | done a, _ => hf a
-  | ask _ _, h => ⟨h.1, fun o => (h.2 o).bind hf⟩
-
 theorem exists_answers_comp_iff [Nonempty Ans] {B : Type*} {q : Θ → Ans} {f : Ans → B} (hf : f.Injective) :
     (∃ T : Tree D Ω B, UsesOnly A T ∧ Answers r F (f ∘ q) T) ↔ ∃ T : Tree D Ω Ans, UsesOnly A T ∧ Answers r F q T := by
   constructor
   · rintro ⟨T, hT, h⟩
-    exact ⟨T.bind fun b => done (f.invFun b), UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => by
-      rw [run_bind, h θ hθ]; exact Function.leftInverse_invFun hf _⟩
+    exact ⟨T.map f.invFun, UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => by
+      rw [Tree.map, run_bind, h θ hθ]; exact Function.leftInverse_invFun hf _⟩
   · rintro ⟨T, hT, h⟩
-    exact ⟨T.bind fun a => done (f a), UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => by
-      rw [run_bind, h θ hθ]; rfl⟩
+    exact ⟨T.map f, UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => by
+      rw [Tree.map, run_bind, h θ hθ]; rfl⟩
 
 /-- However finitely many allowed readings `S c` are chosen at each admitted law `c`, some inquiry returns at each
 admitted law `θ` an admitted `c` with which `θ` agrees on `S c`. -/
@@ -58,9 +43,9 @@ theorem FindsCells.exists_answers (h : FindsCells r F A) {q : Θ → Ans} (hq : 
     ∃ T : Tree D Ω Ans, UsesOnly A T ∧ Answers r F q T := by
   choose! S hS a ha using hq
   obtain ⟨T, hT, h⟩ := h S hS
-  refine ⟨T.bind fun c => done (q c), UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => ?_⟩
+  refine ⟨T.map q, UsesOnly.bind (fun _ => by trivial) hT, fun θ hθ => ?_⟩
   obtain ⟨hc, h⟩ := h θ hθ
-  rw [run_bind, run, ha _ hc _ hc fun _ _ => rfl, ha _ hc θ hθ h]
+  rw [Tree.map, run_bind, run, ha _ hc _ hc fun _ _ => rfl, ha _ hc θ hθ h]
 
 theorem findsCells_of_finite
     (h : ∀ S : Θ → Finset D, (∀ c ∈ F, ↑(S c) ⊆ A) → ∃ P : Finset Θ, ↑P ⊆ F ∧ ∃ T : Tree D Ω Θ, UsesOnly A T ∧

@@ -101,12 +101,6 @@ theorem foldl_append (u w : List (Letter ι L X)) : (u.map Sum.inl).foldl edit w
   | nil => simp
   | cons e u ih => simp [edit, ih]
 
-theorem run_append (R : L → X → X → Prop) (H : Set X) (w u : List (Letter ι L X)) :
-    run (act R) H (w ++ u) = run (act R) (run (act R) H w) u := by
-  induction w generalizing H with
-  | nil => rfl
-  | cons e w ih => exact ih _
-
 theorem sameTests_iff {K K' : Set X} :
     SameTests R v Λ K K' ↔ ∀ u, (∀ e ∈ u, e ∈ Λ) → v '' run (act R) K u = v '' run (act R) K' u := by
   rw [SameTests, same_tests]

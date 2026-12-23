@@ -1,7 +1,6 @@
 import Mathlib
 import Cascade.Observation
 import CascadeMemory.Observation.Recovery.LocalRankLimit
-import CascadeMemory.Observation.Recovery.LinearRecovery
 
 /-!
 # When an imprecise reading settles a criterion
@@ -16,8 +15,8 @@ can produce reading `w`"; `Γ` is the admitted family; `f : X → V`; `C : Set V
   `Cascade.Observation.Resolves` (`settled_exact_iff_resolves`).  A settled prior settles every reading
   (`settledAt_of_prior`), and not conversely (`settled_everywhere_not_prior`).
 * Under additive error in `A` at one condition and in `B` at another, the two can share a reading iff the difference of
-  their outputs lies in `B - A` (`confusable_iff_mem_sub`); for errors of norm at most `ε`, iff the outputs are within
-  `2ε` (`confusable_norm_iff`).
+  their outputs lies in `B - A` (`confusable_iff_mem_sub`); for errors of norm at most `r` and `s`, iff the outputs are
+  within `r + s` (`confusable_radii_iff`, and `confusable_norm_iff` for `r = s`).
 * `exp x` read with error at most `1/2`: at `1/2` the criterion `x ≤ 0` is accepted, and just above `1/2` it is open
   (`exp_unstable_at_half`).  On the family `Γgap` every reading settles `x ≤ 0`, while at `1/2` no estimate has a finite
   guaranteed error (`gap_no_finite_error`).
@@ -373,20 +372,19 @@ theorem settled_all_iff_sub [AddCommGroup G] {Γ : Set X} {O : X → G} {E : Set
   · intro h x hx y hy hxC hyC hc
     exact h x hx y hy hxC hyC (confusable_iff_mem_sub.1 hc)
 
+theorem confusable_radii_iff [NormedAddCommGroup G] [NormedSpace ℝ G] {a b : G} {r s : ℝ} (hr : 0 ≤ r)
+    (hs : 0 ≤ s) : (∃ w, ‖w - a‖ ≤ r ∧ ‖w - b‖ ≤ s) ↔ ‖a - b‖ ≤ r + s := by
+  simp only [← dist_eq_norm]
+  refine ⟨fun ⟨w, ha, hb⟩ => (dist_triangle_left a b w).trans (add_le_add ha hb), fun h => ?_⟩
+  obtain ⟨w, ha, hb⟩ := exists_dist_le_le hr hs (by rwa [add_comm s])
+  exact ⟨w, by rwa [dist_comm], hb⟩
+
 theorem confusable_norm_iff [NormedAddCommGroup G] [NormedSpace ℝ G] {ε : ℝ} (a b : G) :
     (∃ w, ‖w - a‖ ≤ ε ∧ ‖w - b‖ ≤ ε) ↔ ‖a - b‖ ≤ 2 * ε := by
-  constructor
-  · rintro ⟨w, ha, hb⟩
-    calc ‖a - b‖ = ‖(w - b) - (w - a)‖ := by congr 1; abel
-      _ ≤ ‖w - b‖ + ‖w - a‖ := norm_sub_le _ _
-      _ ≤ 2 * ε := by linarith
-  · intro h
-    have hh : ‖(1/2 : ℝ)‖ = 1/2 := by rw [Real.norm_eq_abs]; norm_num
-    refine ⟨a + (1/2 : ℝ) • (b - a), ?_, ?_⟩
-    · have e : a + (1/2 : ℝ) • (b - a) - a = (1/2 : ℝ) • (b - a) := by abel
-      rw [e, norm_smul, hh, norm_sub_rev]; linarith
-    · have e : a + (1/2 : ℝ) • (b - a) - b = (1/2 : ℝ) • (a - b) := by module
-      rw [e, norm_smul, hh]; linarith
+  rcases le_or_gt 0 ε with h | h
+  · rw [confusable_radii_iff h h, two_mul]
+  · exact iff_of_false (fun ⟨w, hw, _⟩ => by linarith [norm_nonneg (w - a)])
+      (fun hw => by linarith [norm_nonneg (a - b)])
 
 theorem confusable_abs_iff {ε : ℝ} (a b : ℝ) :
     (∃ w, |w - a| ≤ ε ∧ |w - b| ≤ ε) ↔ |a - b| ≤ 2 * ε := by
@@ -853,49 +851,6 @@ theorem guard_conservative_example :
   exact ⟨by simpa using this.1, by rw [Ravg_apply]; norm_num⟩
 
 end Guard
-
-/-! ## 7. Linear recovery through the guard and the confusion test -/
-
-section Corollaries
-
-variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
-  [NormedSpace ℝ W]
-
-theorem linear_recovery_bound {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] Z} {R : W →ₗ[ℝ] Z} (hR : R.comp O = f) {κ : ℝ}
-    (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x : V}
-    (hx : ‖O x - w‖ ≤ ε) : ‖f x - R w‖ ≤ κ * ε := by
-  have e : f x - R w = R (O x - w) := by rw [map_sub, ← hR]; rfl
-  rw [e]; exact (hκ _).trans (mul_le_mul_of_nonneg_left hx hκ0)
-
-/-- `Cascade.Observation.Recovery.guarded_decision` is the case of `guard_accepts` with `Γ = univ` and
-`P x w := ‖O x - w‖ ≤ ε`. -/
-example {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] ℝ} {R : W →ₗ[ℝ] ℝ} (hR : R.comp O = f)
-    {κ : ℝ} (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε c : ℝ}
-    (hmargin : R w + κ * ε ≤ c) {x : V} (hx : ‖O x - w‖ ≤ ε) : f x ≤ c := by
-  have hsub := guard_accepts (Γ := Set.univ) (P := fun x w => ‖O x - w‖ ≤ ε) (f := f) (R := R)
-    (w := w) (fun y hy => by
-      have := linear_recovery_bound hR hκ hκ0 hy.2
-      rw [Real.norm_eq_abs] at this
-      linarith [(abs_le.1 this).2]) hmargin
-  exact hsub ⟨x, ⟨trivial, hx⟩, rfl⟩
-
-/-- `Cascade.Observation.Recovery.target_error_bound` follows from `confusable_norm_iff`: two conditions
-compatible with one reading are within `2ε` in output. -/
-example {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℝ Z]
-    {O : V →ₗ[ℝ] W} {F : V →ₗ[ℝ] Z} {κ : ℝ}
-    (hκ : ∀ x, ‖F x‖ ≤ κ * ‖O x‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x x' : V}
-    (hx : ‖O x - w‖ ≤ ε) (hx' : ‖O x' - w‖ ≤ ε) : ‖F x - F x'‖ ≤ 2 * κ * ε := by
-  have h1 : ‖O (x - x')‖ ≤ 2 * ε := by
-    rw [map_sub]
-    exact (confusable_norm_iff (O x) (O x')).1 ⟨w, by rw [norm_sub_rev]; exact hx,
-      by rw [norm_sub_rev]; exact hx'⟩
-  calc ‖F x - F x'‖ = ‖F (x - x')‖ := by rw [map_sub]
-    _ ≤ κ * ‖O (x - x')‖ := hκ _
-    _ ≤ κ * (2 * ε) := mul_le_mul_of_nonneg_left h1 hκ0
-    _ = 2 * κ * ε := by ring
-
-end Corollaries
 
 section ExactTolerance
 

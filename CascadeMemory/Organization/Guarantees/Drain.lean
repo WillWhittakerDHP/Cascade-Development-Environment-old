@@ -1,6 +1,7 @@
 import Mathlib.Data.Fintype.Prod
 import Cascade.Assembly
 import Cascade.Abstraction
+import CascadeMemory.DutyAssignment.Services.Division
 import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
 /-!
@@ -11,8 +12,8 @@ The configurations `Inside`, the passage laws `passes`, the organizations `orgOu
 
 * Under `orgIn` every part-compliant configuration fails to isolate (`allPartsOK_orgIn_fails`), under `orgOut` every
   one isolates (`allPartsOK_orgOut_isolates`), and there are such configurations.
-* `Sound Γ W D := Γ ∩ ⋂ j, D j ⊆ W` is `Cascade.DutyAssignment.Services.Division.Sound` for an arbitrary carrier;
-  there histories are functions, and `Inside` is a structure.  With `Γ` all configurations, the four part conditions of
+* A division of duties is sound (`Cascade.DutyAssignment.Services.Division.Sound`) exactly when it has no compliant
+  failures (`sound_iff_compliantFailures_empty`).  With `Γ` all configurations, the four part conditions of
   `allPartsOK` as duties, each reading only its own part, and isolation as `W`, the guarantee holds for `orgOut` and
   fails for `orgIn`, where the compliant failures are the `allPartsOK` configurations.
 -/
@@ -20,6 +21,7 @@ The configurations `Inside`, the passage laws `passes`, the organizations `orgOu
 namespace Cascade.Organization.Guarantees.Drain
 
 open Inspection.HiddenConditions.SealAndCheckValve
+open DutyAssignment.Services.Division (Sound)
 
 /-! ## 1. The two organizations, decided over all 64 configurations -/
 
@@ -38,10 +40,6 @@ theorem card_allPartsOK :
       Fintype.card Inside = 64 := by decide
 
 /-! ## 2. The abstract setting: soundness of a duty division -/
-
-/-- Soundness of a duty assignment `D` for a service `W` on an admitted family `Γ`: every
-admitted configuration meeting every duty has the service. -/
-def Sound {α J : Type*} (Γ W : Set α) (D : J → Set α) : Prop := Γ ∩ ⋂ j, D j ⊆ W
 
 /-- The compliant failures: admitted configurations meeting every duty and lacking the service. -/
 def compliantFailures {α J : Type*} (Γ W : Set α) (D : J → Set α) : Set α :=

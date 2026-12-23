@@ -24,8 +24,9 @@ Main results:
 * Examples `E1`, `E2`, `E3`.
 * The answer field: `fieldStable_iff`, `verdictStable_iff`, `absorbing_iff_equal_readings`,
   `FieldStable.descentStable`, `fieldStable_all_targets_iff`; it asks more than stable descent (`E2_separates`).
-* `Bridge.zigzag_iff_retainsComp`: for a case family, retaining components is the zigzag condition
-  `Assembly.Surgery.Zigzag.Zigzag`.
+* For a case family, two cases are joined by links exactly when their inside values lie in one component
+  (`Bridge.eqvGen_link_iff_comp`), and retaining components is the zigzag condition `Assembly.Surgery.Zigzag.Zigzag`
+  (`Bridge.zigzag_iff_retainsComp`).
 
 Compatibility `Pres1 R I J`, that is `∀ x y, R x y → I x = J y`, is used only where a component must lie in one
 interface fiber (`fiberFerrers_iff_retains_and_compFerrers` and its corollaries).
@@ -503,11 +504,6 @@ def incidence (S : PreSurgery Γ X Y I) : X → Y → Prop :=
 theorem incidence_pres1 (S : PreSurgery Γ X Y I) : Pres1 (incidence S) S.ι S.κ := by
   rintro x y ⟨m, hm, rfl, rfl⟩; exact S.compat m hm
 
-/-- Case `m` sits at vertex `a`. -/
-def At (S : PreSurgery Γ X Y I) (m : M) : X ⊕ Y → Prop
-  | Sum.inl x => S.ins m = x
-  | Sum.inr y => S.out m = y
-
 theorem comp_of_eqvGen_link (S : PreSurgery Γ X Y I) {m m' : M}
     (h : Relation.EqvGen (Link S) m m') :
     StableDescent.Comp (incidence S) (Sum.inl (S.ins m)) (Sum.inl (S.ins m')) := by
@@ -520,53 +516,26 @@ theorem comp_of_eqvGen_link (S : PreSurgery Γ X Y I) {m m' : M}
   | symm _ _ _ ih => exact ih.symm
   | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
 
-theorem link_of_at (S : PreSurgery Γ X Y I) {m m' : M} (hm : m ∈ Γ) (hm' : m' ∈ Γ)
-    {a : X ⊕ Y} (h : At S m a) (h' : At S m' a) : Link S m m' := by
-  rcases a with x | y
-  · exact ⟨hm, hm', Or.inl ((h : S.ins m = x).trans (h' : S.ins m' = x).symm)⟩
-  · exact ⟨hm, hm', Or.inr ((h : S.out m = y).trans (h' : S.out m' = y).symm)⟩
-
-theorem eqvGen_link_of_comp (S : PreSurgery Γ X Y I) {a b : X ⊕ Y}
-    (h : StableDescent.Comp (incidence S) a b) :
-    a = b ∨ ((∃ m ∈ Γ, At S m a) ∧ (∃ m ∈ Γ, At S m b) ∧
-      ∀ m ∈ Γ, ∀ m' ∈ Γ, At S m a → At S m' b → Relation.EqvGen (Link S) m m') := by
-  induction h with
-  | rel u v huv =>
-    right
-    rcases u with x | y <;> rcases v with x' | y' <;> simp only [Step] at huv
-    · obtain ⟨m0, hm0, h1, h2⟩ := huv
-      refine ⟨⟨m0, hm0, h1⟩, ⟨m0, hm0, h2⟩, fun m hm m' hm' ha hb => ?_⟩
-      exact EqvGen.trans _ _ _
-        (EqvGen.rel _ _ (link_of_at S hm hm0 (a := Sum.inl x) ha h1))
-        (EqvGen.rel _ _ (link_of_at S hm0 hm' (a := Sum.inr y') h2 hb))
-    · obtain ⟨m0, hm0, h1, h2⟩ := huv
-      refine ⟨⟨m0, hm0, h2⟩, ⟨m0, hm0, h1⟩, fun m hm m' hm' ha hb => ?_⟩
-      exact EqvGen.trans _ _ _
-        (EqvGen.rel _ _ (link_of_at S hm hm0 (a := Sum.inr y) ha h2))
-        (EqvGen.rel _ _ (link_of_at S hm0 hm' (a := Sum.inl x') h1 hb))
-  | refl => exact Or.inl rfl
-  | symm _ _ _ ih =>
-    rcases ih with he | ⟨h1, h2, f⟩
-    · exact Or.inl he.symm
-    · exact Or.inr ⟨h2, h1, fun m hm m' hm' ha hb => EqvGen.symm _ _ (f m' hm' m hm hb ha)⟩
-  | trans _ _ _ _ _ ih1 ih2 =>
-    rcases ih1 with rfl | ⟨h1, ⟨mb, hmb, hb⟩, f1⟩
-    · exact ih2
-    rcases ih2 with rfl | ⟨-, h3, f2⟩
-    · exact Or.inr ⟨h1, ⟨mb, hmb, hb⟩, f1⟩
-    exact Or.inr ⟨h1, h3, fun m hm m' hm' ha hc =>
-      EqvGen.trans _ _ _ (f1 m hm mb hmb ha hb) (f2 mb hmb m' hm' hb hc)⟩
+theorem eqvGen_link_iff_comp (S : PreSurgery Γ X Y I) {m m' : M} (hm : m ∈ Γ) (hm' : m' ∈ Γ) :
+    EqvGen (Link S) m m' ↔ StableDescent.Comp (incidence S) (Sum.inl (S.ins m)) (Sum.inl (S.ins m')) := by
+  refine ⟨comp_of_eqvGen_link S, fun h => ?_⟩
+  have link {a b} (ha : a ∈ Γ) (hb : b ∈ Γ) (e : S.ins a = S.ins b ∨ S.out a = S.out b) :
+    EqvGen (Link S) a b := .rel _ _ ⟨ha, hb, e⟩
+  -- being the value of a case linked to `m` is invariant along the incidence
+  obtain ⟨a, ha, e, h⟩ := (comp_invariant (Sum.elim (fun x => ∃ a ∈ Γ, S.ins a = x ∧ EqvGen (Link S) m a)
+      fun y => ∃ a ∈ Γ, S.out a = y ∧ EqvGen (Link S) m a) (by
+    rintro _ _ ⟨b, hb, rfl, rfl⟩
+    exact ⟨fun ⟨a, ha, e, h⟩ => ⟨b, hb, rfl, h.trans _ _ _ (link ha hb (.inl e))⟩,
+      fun ⟨a, ha, e, h⟩ => ⟨b, hb, rfl, h.trans _ _ _ (link ha hb (.inr e))⟩⟩) h).1 ⟨m, hm, rfl, .refl _⟩
+  exact h.trans _ _ _ (link ha hm' (.inl e))
 
 theorem zigzag_iff_retainsComp (S : PreSurgery Γ X Y I) :
     Zigzag S ↔ RetainsComp (incidence S) S.ι := by
   constructor
   · rintro hz x x' y y' ⟨m, hm, rfl, rfl⟩ ⟨m', hm', rfl, rfl⟩ hI
     exact comp_of_eqvGen_link S (hz m hm m' hm' hI)
-  · intro h m hm m' hm' hι
-    have hc := h _ _ _ _ ⟨m, hm, rfl, rfl⟩ ⟨m', hm', rfl, rfl⟩ hι
-    rcases eqvGen_link_of_comp S hc with he | ⟨-, -, f⟩
-    · exact EqvGen.rel _ _ ⟨hm, hm', Or.inl (Sum.inl.inj he)⟩
-    · exact f m hm m' hm' (rfl : S.ins m = S.ins m) (rfl : S.ins m' = S.ins m')
+  · exact fun h m hm m' hm' hι =>
+      (eqvGen_link_iff_comp S hm hm').2 (h _ _ _ _ ⟨m, hm, rfl, rfl⟩ ⟨m', hm', rfl, rfl⟩ hι)
 
 theorem descent_all_targets_iff_zigzag_and_compFerrers {B : Type*} [Nontrivial B]
     (S : PreSurgery Γ X Y I) :

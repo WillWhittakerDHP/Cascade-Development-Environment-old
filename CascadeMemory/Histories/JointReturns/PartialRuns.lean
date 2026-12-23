@@ -15,7 +15,7 @@ namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open OrderedCuts BlockReturns
 open JointReturns (proj)
-open Inquiry.Revision.Redesignation (CompReturns DLTS DLTS.exec JointReturns JointWord jointPresent present)
+open DeterministicComposition (CompReturns DLTS DLTS.exec JointReturns JointWord jointPresent present)
 
 variable {L σ τ : Type}
 
@@ -59,8 +59,8 @@ theorem jointReturns_of_cuts (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
 
 theorem jointReturns_of_one_shared (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
-    (hj : Inquiry.Revision.Redesignation.proj B u = Inquiry.Revision.Redesignation.proj A v)
-    (h1 : (Inquiry.Revision.Redesignation.proj B u).length = 1)
+    (hj : DeterministicComposition.proj B u = DeterministicComposition.proj A v)
+    (h1 : (DeterministicComposition.proj B u).length = 1)
     (hS : CompReturns S u) (hT : CompReturns T v) :
     ∃ w, JointWord A B u v w ∧ JointReturns A B S T w := by
   have hj' : proj (fun a => P A a ∧ P B a) u = proj (fun a => P A a ∧ P B a) v := by

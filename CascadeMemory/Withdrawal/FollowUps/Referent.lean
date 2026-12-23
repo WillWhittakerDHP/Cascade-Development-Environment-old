@@ -14,10 +14,11 @@ families `Support.Grounds.Dset` of the relations `flip Q` and `Qneg Q`.
   acceptable (`yes_survival_of_same_supports`): the reply's own grounds do not fix the follow-up
   (`Examples.Valve.reply_grounds_do_not_fix_followup`).
 * **Interchangeable replies.**  `Interch` says that two replies give the same verdict on every part of the catalogue.
-  It is agreement of the Yes and No ground families (`interch_iff_grounds`), on complete catalogues of their supports
-  (`interch_iff_supports_of_minComplete` in `CompleteCatalogues`), and the coarsest equivalence that keeps those
-  verdicts (`interch_equivalence`, `interch_coarsest`).  Agreement on the whole catalogue is not enough
-  (`Examples.Valve.interch_at_C_not_interch`).
+  It is an equivalence (`interch_equivalence`), agreement of the Yes and No ground families (`interch_iff_grounds`),
+  and on complete catalogues agreement of their supports (`interch_iff_supports_of_minComplete` in
+  `CompleteCatalogues`).  Agreement on the whole catalogue is not enough (`Examples.Valve.interch_at_C_not_interch`).
+  It is the case of one base of `EvidenceInterch`, where each reply restricts the family by its own evidence and the
+  ground families are taken over the reply's own base (`evidenceInterch_iff_grounds`).
 * **Referent maps.**  When the follow-up after `a` asks about the referent `f a` of the same relation `R`, the ground
   families are those of `f a` (`interch_referent_iff`).
 * **Two valves.**  Each reply says that one valve works, and the follow-up asks about the other.  Withdrawing a premise
@@ -87,31 +88,31 @@ theorem yes_survival_of_same_supports {M P : Type} [DecidableEq P] {base : Set M
 /-! ## Interchangeability -/
 
 section Interch
-variable {M A P : Type} (base : Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop)
+variable {M A P : Type}
+
+/-- Interchangeability when reply `a` comes with its own evidence `base a`: the same follow-up verdict on every
+`S ⊆ C`.  A selection rule `o` gives `base a = {m ∈ base₀ | o m = a}`. -/
+def EvidenceInterch (base : A → Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop) (a b : A) : Prop :=
+  ∀ S ⊆ C, verdict (Q a) (fam (base a) prem S) = verdict (Q b) (fam (base b) prem S)
+
+theorem evidenceInterch_iff_grounds (base : A → Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop)
+    (a b : A) :
+    EvidenceInterch base prem C Q a b ↔
+      YesG (base a) prem C Q a = YesG (base b) prem C Q b ∧
+        NoG (base a) prem C Q a = NoG (base b) prem C Q b := by
+  simp only [EvidenceInterch, Prod.ext_iff, eq_iff_iff, verdict_fst_iff, verdict_snd_iff, forall_and, YesG, NoG,
+    Dset, Set.ext_iff, Set.mem_ofPred_eq, and_congr_right_iff]
+
+variable (base : Set M) (prem : P → M → Prop) (C : Set P) (Q : A → M → Prop)
 
 /-- `a ≈_C b`: replies `a` and `b` give the same follow-up verdict on every `Γ_S`, `S ⊆ C`.
-The family is the same for both replies, so a reply is treated as saying nothing about the situation; `EvidenceInterch`
-is the relation when a selection rule makes the reply evidence. -/
-def Interch (a b : A) : Prop :=
-  ∀ S ⊆ C, verdict (Q a) (fam base prem S) = verdict (Q b) (fam base prem S)
+The family is the same for both replies, so a reply is treated as saying nothing about the situation. -/
+def Interch (a b : A) : Prop := EvidenceInterch (fun _ => base) prem C Q a b
 
 theorem interch_iff_grounds (a b : A) :
     Interch base prem C Q a b ↔
-      YesG base prem C Q a = YesG base prem C Q b ∧ NoG base prem C Q a = NoG base prem C Q b := by
-  constructor
-  · intro H
-    refine ⟨Set.ext fun S => ⟨fun h => ⟨h.1, ?_⟩, fun h => ⟨h.1, ?_⟩⟩,
-      Set.ext fun S => ⟨fun h => ⟨h.1, ?_⟩, fun h => ⟨h.1, ?_⟩⟩⟩
-    · exact cast (congrArg Prod.fst (H S h.1)) h.2
-    · exact cast (congrArg Prod.fst (H S h.1)).symm h.2
-    · exact cast (congrArg Prod.snd (H S h.1)) h.2
-    · exact cast (congrArg Prod.snd (H S h.1)).symm h.2
-  · rintro ⟨hY, hN⟩ S hS
-    refine Prod.ext (propext ⟨fun h => ?_, fun h => ?_⟩) (propext ⟨fun h => ?_, fun h => ?_⟩)
-    · exact ((Set.ext_iff.1 hY S).1 ⟨hS, h⟩).2
-    · exact ((Set.ext_iff.1 hY S).2 ⟨hS, h⟩).2
-    · exact ((Set.ext_iff.1 hN S).1 ⟨hS, h⟩).2
-    · exact ((Set.ext_iff.1 hN S).2 ⟨hS, h⟩).2
+      YesG base prem C Q a = YesG base prem C Q b ∧ NoG base prem C Q a = NoG base prem C Q b :=
+  evidenceInterch_iff_grounds (fun _ => base) prem C Q a b
 
 end Interch
 
@@ -150,10 +151,6 @@ theorem interch_iff_future_eq (a b : A) :
 
 theorem interch_equivalence : Equivalence (Interch base prem C Q) :=
   ⟨fun _ _ _ => rfl, fun h S hS => (h S hS).symm, fun h h' S hS => (h S hS).trans (h' S hS)⟩
-
-theorem interch_coarsest (E : A → A → Prop) :
-    (∀ a b, E a b → ∀ S ⊆ C, verdict (Q a) (fam base prem S) = verdict (Q b) (fam base prem S)) ↔
-      ∀ a b, E a b → Interch base prem C Q a b := Iff.rfl
 
 end Kernel
 

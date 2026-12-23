@@ -8,6 +8,8 @@ Histories `x : ∀ i, X i`; an admitted family `Γ`; a whole requirement (the se
 per component.  A duty assignment is `D : J → Set (∀ i, X i)`; it is *window-local* when each `D j` reads only `u j`
 (`Cascade.Form.Splits.LocalHull.ReadsOnly`).
 
+`Sound`, `Clears` and `Faithful` are defined for histories of any type:
+
 * `Sound Γ W D`: `Γ ∩ ⋂ j, D j ⊆ W` (if all comply, the service holds).
 * `Clears G D`: `G ⊆ ⋂ j, D j` (the intended histories meet every duty).
 * `Faithful Γ W D`: `Γ ∩ W ⊆ ⋂ j, D j` (no duty is breached while the service holds).
@@ -35,13 +37,13 @@ what its bearer controls. -/
 def WindowLocal (D : J → Set (∀ i, X i)) : Prop := ∀ j, ReadsOnly (u j) (fun x => x ∈ D j)
 
 /-- Sound on `Γ`: every admitted history in which all components comply has the service. -/
-def Sound (Γ W : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) : Prop := Γ ∩ ⋂ j, D j ⊆ W
+def Sound {H J : Type*} (Γ W : Set H) (D : J → Set H) : Prop := Γ ∩ ⋂ j, D j ⊆ W
 
 /-- Clears `G`: every history of `G` meets every duty. -/
-def Clears (G : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) : Prop := G ⊆ ⋂ j, D j
+def Clears {H J : Type*} (G : Set H) (D : J → Set H) : Prop := G ⊆ ⋂ j, D j
 
 /-- Faithful on `Γ`: no duty is breached in an admitted history that has the service. -/
-def Faithful (Γ W : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) : Prop := Γ ∩ W ⊆ ⋂ j, D j
+def Faithful {H J : Type*} (Γ W : Set H) (D : J → Set H) : Prop := Γ ∩ W ⊆ ⋂ j, D j
 
 /-- The canonical assignment: component `j` must look, on its window, like some history of `G`. -/
 def canon (G : Set (∀ i, X i)) (j : J) : Set (∀ i, X i) := {x | ∃ g ∈ G, AgreeOn (u j) x g}
@@ -114,16 +116,6 @@ theorem breach_without_loss {Γ W : Set (∀ i, X i)} {x : ∀ i, X i}
   have hF : Clears (Γ ∩ W) D := fun y hy => Set.mem_iInter.2 fun j =>
     Classical.byContradiction fun hn => hc ⟨y, hy, j, hn⟩
   exact hxW (hS ⟨hxΓ, hull_subset_of_clears u hD hF hxH⟩)
-
-/-! ### Location, for duties given as sets of histories -/
-
-/-- Located to `K`: every case of the evidence `E` breaches some duty of a component in `K`.  The coordinatewise
-`CoordLocatedTo` is the case `D i = {v | v i ∈ P i}` (`locatedTo_coord`). -/
-def LocatedTo (E : Set (∀ i, X i)) (D : J → Set (∀ i, X i)) (K : Set J) : Prop :=
-  ∀ v ∈ E, ∃ j ∈ K, v ∉ D j
-
-theorem locatedTo_coord (E : Set (∀ i, X i)) (P : ∀ i, Set (X i)) (K : Set ι) :
-    CoordLocatedTo E P K ↔ LocatedTo E (fun i => {v : ∀ i, X i | v i ∈ P i}) K := Iff.rfl
 
 end General
 
@@ -476,7 +468,6 @@ end Cascade.DutyAssignment.Services.Division
 #print axioms Cascade.DutyAssignment.Services.Division.exact_division
 #print axioms Cascade.DutyAssignment.Services.Division.hullClosed_iff
 #print axioms Cascade.DutyAssignment.Services.Division.breach_without_loss
-#print axioms Cascade.DutyAssignment.Services.Division.locatedTo_coord
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call_tests
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call
 #print axioms Cascade.DutyAssignment.Services.Division.lost_call_no_division_Γ3

@@ -1,8 +1,11 @@
 import Mathlib
+import CascadeMemory.Form.Splits.Hull.LocalHull
 
 /-!
 # Finest splittings: the admission-respecting join, and infinite products with finite exclusion
 
+* `Splits blk C`: gluing members of `C` group by group stays in `C`; equivalently `C` is a conjunction of conditions
+  that each read one group (`splits_iff_conj`), that is `LocalHull.LocalConj` for the fibres of `blk` as windows.
 * `splitsS_iff_le_finest`: for nonempty `A` with finest splitting `r`, `A` splits along `s` iff `r ≤ s`.
 * `respecting_iff`: for nonempty `D = C ∩ Γ`, with `rΓ`, `rD` finest for `Γ` and `D`, a partition `b` respects `Γ`
   and implements `C` on `Γ` iff `rΓ ≤ b` and `rD ≤ b`; `finest_respecting`: the finest such partition is `rΓ ⊔ rD`.
@@ -33,35 +36,24 @@ def Splits {κ : Type} (blk : ι → κ) (C : Set (∀ i, X i)) : Prop :=
   ∀ y : κ → ∀ i, X i, (∀ k, y k ∈ C) → glue blk y ∈ C
 
 /-- Two configurations agree on group `k`. -/
-def Agree {κ : Type} (blk : ι → κ) (k : κ) (x y : ∀ i, X i) : Prop := ∀ i, blk i = k → x i = y i
+def Agree {κ : Type} (blk : ι → κ) (k : κ) (x y : ∀ i, X i) : Prop := LocalHull.AgreeOn {i | blk i = k} x y
 
 /-- A condition reads only group `k`. -/
 def Local {κ : Type} (blk : ι → κ) (k : κ) (P : (∀ i, X i) → Prop) : Prop :=
-  ∀ x y, Agree blk k x y → (P x ↔ P y)
+  LocalHull.ReadsOnly {i | blk i = k} P
 
 theorem glue_agree {κ : Type} (blk : ι → κ) (y : κ → ∀ i, X i) (k : κ) :
-    Agree blk k (glue blk y) (y k) := fun i hi => by simp [glue, hi]
+    Agree blk k (glue blk y) (y k) := fun i (hi : blk i = k) => by simp [glue, hi]
 
 theorem splits_iff_conj {κ : Type} (blk : ι → κ) (C : Set (∀ i, X i)) :
     Splits blk C ↔
       ∃ P : κ → (∀ i, X i) → Prop, (∀ k, Local blk k (P k)) ∧ ∀ x, x ∈ C ↔ ∀ k, P k x := by
-  constructor
-  swap
-  · rintro ⟨P, hloc, hC⟩ y hy
-    refine (hC _).2 fun k => ?_
-    exact ((hloc k) _ _ (glue_agree blk y k)).2 (((hC (y k)).1 (hy k)) k)
-  · intro h
-    refine ⟨fun k x => ∃ z ∈ C, Agree blk k x z, ?_, fun x => ⟨fun hx k => ⟨x, hx, fun _ _ => rfl⟩, ?_⟩⟩
-    · intro k x y hxy
-      constructor
-      · rintro ⟨z, hz, hxz⟩
-        exact ⟨z, hz, fun i hi => (hxy i hi).symm.trans (hxz i hi)⟩
-      · rintro ⟨z, hz, hyz⟩
-        exact ⟨z, hz, fun i hi => (hxy i hi).trans (hyz i hi)⟩
-    · intro hx
-      choose z hz hxz using hx
-      have e : glue blk z = x := funext fun i => ((hxz (blk i)) i rfl).symm
-      exact e ▸ h z hz
+  refine ⟨fun h => ?_, fun ⟨_, hloc, hC⟩ y hy => (hC _).2 fun k =>
+    (hloc k _ _ (glue_agree blk y k)).2 ((hC (y k)).1 (hy k) k)⟩
+  have : LocalHull.H (fun k => {i | blk i = k}) C = C := (LocalHull.subset_hull _ C).antisymm' fun x hx => by
+    choose z hz hxz using hx
+    exact (funext fun i => (hxz (blk i) i rfl).symm : glue blk z = x) ▸ h z hz
+  exact this ▸ LocalHull.hull_localConj _ C
 
 theorem splits_trivial (C : Set (∀ i, X i)) : Splits (fun _ : ι => ()) C := fun y hy => hy ()
 

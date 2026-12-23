@@ -8,6 +8,8 @@ import CascadeMemory.Agreement.Rejoining.Factorization
 Setting: constituents `Q` (any type), value types `V p` (any), windows `U : ι → Set Q` forming a
 directed family (`Directed (· ⊆ ·) U`) that covers `Q`.  Windows may be infinite; no countability.
 
+* `exists_limit`: when every local set is finite, assignments whose readings on each window eventually lie, along an
+  ultrafilter, in the local sets have a limit all of whose window readings lie in them.  The windows are arbitrary.
 * `extend_of_finite`: if `e` is pairwise compatible and every local set `e i` is finite, every
   `z ∈ e K` is the window reading of a full assignment `g` all of whose window readings lie in `e`.
 * `realized_canon_univ_of_finite`: such `e` is realized in the full product by `canon univ U e`.
@@ -24,7 +26,7 @@ set_option autoImplicit false
 
 namespace Cascade.Form.Glue.Windows.FiniteLocalSets
 
-open Cascade.Answer JoinDependency Agreement.Rejoining.Factorization
+open Cascade.Answer JoinDependency Agreement.Rejoining.Factorization Filter
 
 variable {Q ι : Type} {V : Q → Type}
 
@@ -37,57 +39,54 @@ lemma exists_agree {U : ι → Set Q} {e : ∀ i, Set (∀ p : U i, V p)} (hc : 
   obtain ⟨w, hw, hwy⟩ := hm
   exact ⟨w, hw, fun p hi hk => congrFun hwy ⟨p, hi, hk⟩⟩
 
+theorem exists_limit {α : Type} {U : ι → Set Q} {e : ∀ i, Set (∀ p : U i, V p)} (l : Ultrafilter α)
+    (hfin : ∀ i, (e i).Finite) (g : α → ∀ p, V p)
+    (h : ∀ i, ∃ y : α → ∀ p : U i, V p, (∀ᶠ a in l, y a ∈ e i) ∧ ∀ p : U i, ∀ᶠ a in l, y a p = g a p) :
+    ∃ w : ∀ p, V p, ∀ i, res (U i) w ∈ e i ∧ ∀ p : U i, ∀ᶠ a in l, g a p = w p := by
+  classical
+  have h' : ∀ i, ∃ y ∈ e i, ∀ p : U i, ∀ᶠ a in l, g a p = y p := fun i => by
+    obtain ⟨y, hy, hyg⟩ := h i
+    obtain ⟨x, hx, hxy⟩ := (Ultrafilter.finite_biUnion_mem_iff (s := fun x => {a | y a = x}) (hfin i)).1
+      (by filter_upwards [hy] with a ha using Set.mem_biUnion ha rfl)
+    refine ⟨x, hx, fun p => ?_⟩
+    filter_upwards [hyg p, hxy] with a h h' using h.symm.trans (congrFun h' p)
+  choose x hx hxg using h'
+  obtain ⟨a₀⟩ := l.nonempty_of_mem univ_mem |>.to_type
+  let w : ∀ p, V p := fun p => if h : ∃ i, p ∈ U i then x h.choose ⟨p, h.choose_spec⟩ else g a₀ p
+  have hw : ∀ i (p : U i), x i p = w p := fun i p => by
+    have h : ∃ i, p.1 ∈ U i := ⟨i, p.2⟩
+    obtain ⟨a, h1, h2⟩ := ((hxg i p).and (hxg _ ⟨p, h.choose_spec⟩)).exists
+    simpa [w, h] using h1.symm.trans h2
+  exact ⟨w, fun i => ⟨(funext (hw i) : x i = res (U i) w) ▸ hx i, fun p => hw i p ▸ hxg i p⟩⟩
+
 theorem extend_of_finite {U : ι → Set Q} (hdir : Directed (· ⊆ ·) U)
     (hcov : ∀ p, ∃ i, p ∈ U i) {e : ∀ i, Set (∀ p : U i, V p)} (hfin : ∀ i, (e i).Finite)
     (hc : PairwiseCompatible U e) (K : ι) (z : ∀ p : U K, V p) (hz : z ∈ e K) :
     ∃ g : ∀ p, V p, (∀ i, res (U i) g ∈ e i) ∧ res (U K) g = z := by
   classical
-  haveI : Nonempty ι := ⟨K⟩
-  letI : ∀ i, TopologicalSpace (e i) := fun _ => ⊥
-  haveI : ∀ i, DiscreteTopology (e i) := fun _ => ⟨rfl⟩
-  haveI : ∀ i, Finite (e i) := fun i => (hfin i).to_subtype
-  haveI : ∀ i, CompactSpace (e i) := fun _ => Finite.compactSpace
-  -- the stage condition and the pairwise agreement conditions are closed
-  let s0 : Set (∀ i, e i) := {x | (x K).1 = z}
-  let t : ι × ι → Set (∀ i, e i) := fun ij =>
-    {x | ∀ p (h1 : p ∈ U ij.1) (h2 : p ∈ U ij.2), (x ij.1).1 ⟨p, h1⟩ = (x ij.2).1 ⟨p, h2⟩}
-  have hs0 : IsCompact s0 := show IsCompact ((fun x : ∀ i, e i => x K) ⁻¹' {y : e K | y.1 = z}) from
-    ((isClosed_discrete {y : e K | y.1 = z}).preimage (continuous_apply K)).isCompact
-  have ht : ∀ ij, IsClosed (t ij) := fun ij =>
-    show IsClosed ((fun x : ∀ i, e i => (x ij.1, x ij.2)) ⁻¹'
-      {pr : e ij.1 × e ij.2 | ∀ p (h1 : p ∈ U ij.1) (h2 : p ∈ U ij.2),
-        pr.1.1 ⟨p, h1⟩ = pr.2.1 ⟨p, h2⟩}) from
-    (isClosed_discrete {pr : e ij.1 × e ij.2 | ∀ p (h1 : p ∈ U ij.1) (h2 : p ∈ U ij.2),
-      pr.1.1 ⟨p, h1⟩ = pr.2.1 ⟨p, h2⟩}).preimage
-      ((continuous_apply ij.1).prodMk (continuous_apply ij.2))
-  obtain ⟨x, hx0, hx⟩ := hs0.inter_iInter_nonempty t ht (by
-    intro u
-    obtain ⟨k, hk⟩ := hdir.finset_le (insert K (u.image Prod.fst ∪ u.image Prod.snd))
-    have hKk : U K ⊆ U k := hk K (Finset.mem_insert_self _ _)
-    have h1k : ∀ ij ∈ u, U ij.1 ⊆ U k := fun ij hij =>
-      hk _ (Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hij)))
-    have h2k : ∀ ij ∈ u, U ij.2 ⊆ U k := fun ij hij =>
-      hk _ (Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hij)))
+  have : Nonempty ι := ⟨K⟩
+  choose c hcp using hcov
+  -- extend `z` to a reading of one window that contains `U K` and the windows in `J`
+  have key : ∀ J : Finset ι, ∃ g : ∀ p, V p, res (U K) g = z ∧ ∀ j ∈ J, res (U j) g ∈ e j := fun J => by
+    obtain ⟨k, hk⟩ := hdir.finset_le (insert K J)
     obtain ⟨y, hy, hyz⟩ := exists_agree hc k K hz
     choose w hw hwy using fun i => exists_agree hc i k hy
-    refine ⟨fun i => ⟨w i, hw i⟩, ?_, ?_⟩
-    · show w K = z
-      funext ⟨p, hp⟩
-      exact (hwy K p hp (hKk hp)).trans (hyz p (hKk hp) hp)
-    · simp only [Set.mem_iInter]
-      intro ij hij p h1 h2
-      exact (hwy ij.1 p h1 (h1k ij hij h1)).trans (hwy ij.2 p h2 (h2k ij hij h2)).symm)
-  simp only [Set.mem_iInter] at hx
-  choose c hcp using hcov
-  refine ⟨fun p => (x (c p)).1 ⟨p, hcp p⟩, fun i => ?_, ?_⟩
-  · have : res (U i) (fun p => (x (c p)).1 ⟨p, hcp p⟩) = (x i).1 := by
-      funext ⟨p, hp⟩
-      exact hx (c p, i) p (hcp p) hp
-    rw [this]; exact (x i).2
-  · have : res (U K) (fun p => (x (c p)).1 ⟨p, hcp p⟩) = (x K).1 := by
-      funext ⟨p, hp⟩
-      exact hx (c p, K) p (hcp p) hp
-    rw [this]; exact hx0
+    refine ⟨fun p => if h : p ∈ U k then y ⟨p, h⟩ else w (c p) ⟨p, hcp p⟩, funext fun p => ?_, fun j hj => ?_⟩
+    · have := hk K (by simp) p.2
+      simpa [res, this] using hyz p this p.2
+    · convert hw j using 1
+      funext p
+      have := hk j (by simp [hj]) p.2
+      simpa [res, this] using (hwy j p p.2 this).symm
+  choose g hgz hg using key
+  let l : Ultrafilter (Finset ι) := .of atTop
+  have hl : (l : Filter (Finset ι)) ≤ atTop := Ultrafilter.of_le _
+  obtain ⟨w, hw⟩ := exists_limit l hfin g fun j => ⟨fun J => res (U j) (g J), by
+    filter_upwards [hl (eventually_ge_atTop {j})] with J hJ using hg J j (hJ (by simp)),
+    fun p => Eventually.of_forall fun _ => rfl⟩
+  refine ⟨w, fun i => (hw i).1, funext fun p => ?_⟩
+  obtain ⟨J, hJ⟩ := ((hw K).2 p).exists
+  exact hJ.symm.trans (congrFun (hgz J) p)
 
 theorem realized_canon_univ_of_finite {U : ι → Set Q} (hdir : Directed (· ⊆ ·) U)
     (hcov : ∀ p, ∃ i, p ∈ U i) (e : ∀ i, Set (∀ p : U i, V p)) (hfin : ∀ i, (e i).Finite)

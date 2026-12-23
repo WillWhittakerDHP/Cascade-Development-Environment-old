@@ -4,7 +4,7 @@ import Cascade.Family.Hull
 import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 
-open Cascade.Inquiry.RestrictionFutures (Γ₁)
+open Cascade.Inquiry.RestrictionFutures (Γ₁ restrictWord restrictWord_eq)
 
 /-!
 # What an image description retains
@@ -19,7 +19,7 @@ an evidence repertoire `𝓔 : Set (M → Prop)`, and an image description `α :
   along `e` exists iff `Cascade.Sufficiency.Recognizes D α e` (`Cascade.Sufficiency.image_update_iff`).
 * `serves_iff`, `serves_word`, `serves_iff_ker_joint`, `joint_serves`: serving images are those whose kernel on `D` lies
   inside the kernel of the joint map `m ↦ (ρ m, (e m)_{e ∈ 𝓔})`, so the joint map is the coarsest of them in the kernel
-  order; updates compose along finite restriction words.
+  order; updates compose along finite words of restrictions to the sets `{m | e m}`.
 * `fieldUpdates_iff`: the updated answer field is a function of the retained image iff `e` is fibre-uniform for `α` on
   `D` **and** `ρ` is constant on the `e`-part of each `α`-fibre.  Hence `fieldUpdates_recognizes`: recovering the
   updated field for all `Γ ⊆ D`, empty survivor sets included, forces an exact image update.  Without the families that
@@ -61,19 +61,11 @@ theorem serves_iff {D : Set M} {α : M → W} {ρ : M → V} {𝓔 : Set (M → 
     exact ⟨fun m hm m' hm' hα => (h m hm m' hm' hα).1,
       fun e he m hm m' hm' hα => (h m hm m' hm' hα).2 e he⟩
 
-/-- A finite restriction word: accept `e₁`, then `e₂`, … -/
-def restrictWord (Γ : Set M) (w : List (M → Prop)) : Set M := w.foldl restrict Γ
-
-theorem restrictWord_subset (Γ : Set M) (w : List (M → Prop)) : restrictWord Γ w ⊆ Γ := by
-  induction w generalizing Γ with
-  | nil => exact fun _ h => h
-  | cons e w ih => exact fun m hm => (ih (restrict Γ e) hm).1
-
 theorem serves_word {D : Set M} {α : M → W} {ρ : M → V} {𝓔 : Set (M → Prop)}
     (h : Serves D α ρ 𝓔) (w : List (M → Prop)) (hw : ∀ e ∈ w, e ∈ 𝓔) :
-    (∃ Φ : Set W → Set W, ∀ Γ ⊆ D, Φ (α '' Γ) = α '' restrictWord Γ w) ∧
-      (∃ Ψ : Set W → Set V, ∀ Γ ⊆ D, Ψ (α '' Γ) = ρ '' restrictWord Γ w) := by
-  have hΦ : ∃ Φ : Set W → Set W, ∀ Γ ⊆ D, Φ (α '' Γ) = α '' restrictWord Γ w := by
+    (∃ Φ : Set W → Set W, ∀ Γ ⊆ D, Φ (α '' Γ) = α '' restrictWord (w.map setOf) Γ) ∧
+      (∃ Ψ : Set W → Set V, ∀ Γ ⊆ D, Ψ (α '' Γ) = ρ '' restrictWord (w.map setOf) Γ) := by
+  have hΦ : ∃ Φ : Set W → Set W, ∀ Γ ⊆ D, Φ (α '' Γ) = α '' restrictWord (w.map setOf) Γ := by
     induction w with
     | nil => exact ⟨id, fun _ _ => rfl⟩
     | cons e w ih =>
@@ -86,7 +78,7 @@ theorem serves_word {D : Set M} {α : M → W} {ρ : M → V} {𝓔 : Set (M →
   obtain ⟨f, hf⟩ := (resolves_iff_image_factor D α ρ).1 h.1
   refine ⟨⟨Φ, hΦ⟩, f ∘ Φ, fun Γ hΓ => ?_⟩
   simp only [Function.comp, hΦ Γ hΓ]
-  exact hf _ ((restrictWord_subset Γ w).trans hΓ)
+  exact hf _ (((restrictWord_eq _ Γ).trans_subset Set.inter_subset_left).trans hΓ)
 
 /-- The joint map: the demand together with every evidence verdict. -/
 def joint (ρ : M → V) (𝓔 : Set (M → Prop)) (m : M) : V × (𝓔 → Prop) := (ρ m, fun e => e.1 m)

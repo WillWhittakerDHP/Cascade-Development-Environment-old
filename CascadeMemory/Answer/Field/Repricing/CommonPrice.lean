@@ -17,12 +17,13 @@ open Finset
 
 theorem common_price_intervals {ι E α : Type*} [DecidableEq ι] [Fintype E] (P : Repricing.Field ι E α) (S : Finset ι)
     (w : ι → ℕ∞) : ∃ C : Finset ℕ, #C ≤ Fintype.card E ^ 2 ∧ ∀ a b : ℕ, a ≤ b → (∀ c ∈ C, ¬ (a < c ∧ c ≤ b)) →
-      P.F (overwrite S (fun _ => a) w) = P.F (overwrite S (fun _ => b) w) := by
+      P.F (S.piecewise (fun _ => a) w) = P.F (S.piecewise (fun _ => b) w) := by
   let r (e : E) : ℕ∞ := P.c e + ∑ i ∈ P.D e \ S, w i
-  have cost (t : ℕ) (e : E) : P.K (overwrite S (fun _ => t) w) e = r e + ((#(P.D e ∩ S) * t : ℕ) : ℕ∞) := by
-    rw [K, ← Finset.sum_inter_add_sum_sdiff (P.D e) S, Finset.sum_congr rfl (g := fun _ => (t : ℕ∞)) (by
-      intro i hi; simp [overwrite, (Finset.mem_inter.1 hi).2]), Finset.sum_congr rfl (s₁ := P.D e \ S) (g := w) (by
-      intro i hi; simp [overwrite, (Finset.mem_sdiff.1 hi).2])]
+  have cost (t : ℕ) (e : E) : P.K (S.piecewise (fun _ => t) w) e = r e + ((#(P.D e ∩ S) * t : ℕ) : ℕ∞) := by
+    rw [K, ← Finset.sum_inter_add_sum_sdiff (P.D e) S,
+      Finset.sum_congr rfl (g := fun _ => (t : ℕ∞)) fun i hi => S.piecewise_eq_of_mem _ _ (Finset.mem_inter.1 hi).2,
+      Finset.sum_congr rfl (s₁ := P.D e \ S) (g := w) fun i hi =>
+        S.piecewise_eq_of_notMem _ _ (Finset.mem_sdiff.1 hi).2]
     simp [r, add_comm, add_left_comm]
   -- each comparison of two costs changes at most once
   have mono (p : ℕ → Prop) (h : Monotone p) : ∃ c, ∀ a b, a ≤ b → ¬ (a < c ∧ c ≤ b) → (p a ↔ p b) := by

@@ -6,10 +6,10 @@ import Mathlib
 A law is a nonnegative weight on a finite type `Ω` of joint configurations, a reading is a linear map `L` on weights
 (marginals, probabilities of named events, total mass, or several of these together), and the probability of a question
 `q` is `μ ⬝ᵥ q`.  The file proves which questions a reading fixes for all its values (`reading_determines_iff`) or at
-one value (`reading_determines_at_iff`), the sharp bounds otherwise (`le_of_reading_iff`), and which values are realized
-at all (`exists_law_iff`).  A reading that fixes every question of a set has at least the rank of their span
-(`finrank_span_le_of_reading_determines`), and some reading attains it (`exists_reading_finrank_eq`).  Farkas' lemma
-over `ℚ` is `exists_nonneg_combination_iff`.
+one value (`reading_determines_at_iff`), the sharp bounds otherwise (`le_of_reading_iff`, and for strict lower bounds
+`lt_of_reading_iff`), and which values are realized at all (`exists_law_iff`).  A reading that fixes every question of
+a set has at least the rank of their span (`finrank_span_le_of_reading_determines`), and some reading attains it
+(`exists_reading_finrank_eq`).  Farkas' lemma over `ℚ` is `exists_nonneg_combination_iff`.
 
 The law of the first of two bits does not fix the probability of the second (`first_passage_not_determines_second`).
 -/
@@ -300,6 +300,46 @@ theorem le_of_reading_iff (L : (Ω → ℚ) →ₗ[ℚ] W) (q μ₀ : Ω → ℚ
     refine le_trans ?_ hc
     rw [← hL, dual_reading]
     exact sum_le_sum fun ω _ => mul_le_mul_of_nonneg_left (hg ω) (hμ ω)
+
+theorem lt_of_reading_iff (L : (Ω → ℚ) →ₗ[ℚ] W) (q μ₀ : Ω → ℚ) (h₀ : ∀ ω, 0 ≤ μ₀ ω) (ℓ : ℚ) :
+    (∀ μ : Ω → ℚ, (∀ ω, 0 ≤ μ ω) → L μ = L μ₀ → ℓ < μ ⬝ᵥ q) ↔
+      ∃ g : Dual ℚ W, (∀ ω, g (L (Pi.single ω 1)) ≤ q ω) ∧ ℓ < g (L μ₀) := by
+  constructor
+  · intro h
+    -- no nonnegative unknowns with these readings and a slack give the question the value `ℓ`
+    have hn := (exists_nonneg_combination_iff
+      (fun o : Option Ω => o.elim ((0, 1) : W × ℚ) fun ω => (L (Pi.single ω 1), q ω)) (L μ₀, ℓ)).not.1 (by
+        rintro ⟨x, hx, e⟩
+        simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, Prod.ext_iff, Prod.fst_add, Prod.snd_add,
+          Prod.fst_sum, Prod.snd_sum, Prod.smul_fst, Prod.smul_snd, smul_zero, zero_add, smul_eq_mul, mul_one] at e
+        have := h (fun ω => x (some ω)) (fun _ => hx _) ((reading_eq_sum L _).trans e.1)
+        have h0 := hx none
+        simp only [dotProduct] at this
+        linarith [e.2])
+    push Not at hn
+    obtain ⟨g, hg, hlt⟩ := hn
+    have split (w : W) (r : ℚ) : g (w, r) = g (w, 0) + r * g (0, 1) := by
+      rw [← smul_eq_mul, ← map_smul, ← map_add]; simp
+    have ht : 0 ≤ g (0, 1) := hg none
+    have hω (ω) : 0 ≤ g (L (Pi.single ω 1), 0) + q ω * g (0, 1) := split _ _ ▸ hg (some ω)
+    rw [split] at hlt
+    rcases ht.eq_or_lt with ht | ht
+    · -- without the slack the readings `L μ₀` would themselves be impossible
+      have : 0 ≤ (g ∘ₗ LinearMap.inl ℚ W ℚ) (L μ₀) := by
+        rw [reading_eq_sum, map_sum]
+        exact sum_nonneg fun ω _ => by
+          simpa using mul_nonneg (h₀ ω) (by simpa [← ht] using hω ω)
+      simp [← ht] at hlt this
+      linarith
+    · refine ⟨-((g (0, 1))⁻¹ • (g ∘ₗ LinearMap.inl ℚ W ℚ)), fun ω => ?_, ?_⟩ <;>
+        simp only [LinearMap.neg_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.inl_apply, smul_eq_mul,
+          inv_mul_eq_div, ← neg_div]
+      · rw [div_le_iff₀ ht]; linarith [hω ω]
+      · rw [lt_div_iff₀ ht]; linarith
+  · rintro ⟨g, hg, hlt⟩ μ hμ e
+    refine hlt.trans_le ?_
+    rw [← e, reading_eq_sum, map_sum, dotProduct]
+    exact sum_le_sum fun ω _ => by simpa using mul_le_mul_of_nonneg_left (hg ω) (hμ ω)
 
 theorem finrank_span_le_of_reading_determines [FiniteDimensional ℚ W] (L : (Ω → ℚ) →ₗ[ℚ] W)
     (𝒬 : Set (Ω → ℚ))

@@ -24,12 +24,6 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
-/-- `σ` asks only tests in `A`, and at most `n` of them along any branch. -/
-def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.Within (A : Set ι) : Tree ι O Y → ℕ → Prop
-  | .done _, _ => True
-  | .ask _ _, 0 => False
-  | .ask i k, n + 1 => i ∈ A ∧ ∀ o, (k o).Within A n
-
 /-- The cell of `Γ` where test `i` gives `o`. -/
 def cell (t : ι → X → O) (Γ : Set X) (i : ι) (o : O) : Set X := {x | x ∈ Γ ∧ t i x = o}
 

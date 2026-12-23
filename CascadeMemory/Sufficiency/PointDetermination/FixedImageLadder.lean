@@ -31,6 +31,7 @@ contract, it holds for the possible fields of multi-readings, with the fibre sys
 namespace Cascade.Sufficiency.PointDetermination.Ladder
 open Cascade.Observation Cascade.Answer Cascade.Family Cascade.Sufficiency
 open Sufficiency.PointDetermination
+open Family.UpperSets.Boundary (blocker)
 
 /-! ## 1. One question at a fixed image -/
 section Ladder
@@ -88,22 +89,11 @@ theorem attainable_eq_hitting :
 
 theorem attainable_interval_iff (hS : S ⊆ α '' D) :
     (∃ L, attainable D α q S = Set.Icc L (amb D α q S)) ↔
-      Hits (fibres D α q S) (forced (fibres D α q S)) := by
+      forced (fibres D α q S) ∈ blocker (fibres D α q S) := by
   rw [attainable_eq_hitting]; exact hitting_interval_iff (fibres_wf hS)
 
-theorem hitting_eq_Icc_forced {X : Type} {𝒜 : Set (Set X)} {U : Set X}
-    (h𝒜 : ∀ B ∈ 𝒜, B ⊆ U ∧ B.Nonempty) (hf : Hits 𝒜 (forced 𝒜)) :
-    hitting 𝒜 U = Set.Icc (forced 𝒜) U := by
-  ext F; constructor
-  · intro hF
-    exact ⟨(sInter_hitting_eq_forced h𝒜) ▸ Set.sInter_subset_of_mem hF, hF.1⟩
-  · rintro ⟨h1, h2⟩
-    refine ⟨h2, fun B hB => ?_⟩
-    obtain ⟨a, ha, haf⟩ := hf B hB
-    exact ⟨a, ha, h1 haf⟩
-
 theorem attainable_eq_Icc_forced (hS : S ⊆ α '' D)
-    (hf : Hits (fibres D α q S) (forced (fibres D α q S))) :
+    (hf : forced (fibres D α q S) ∈ blocker (fibres D α q S)) :
     attainable D α q S = Set.Icc (forced (fibres D α q S)) (amb D α q S) := by
   rw [attainable_eq_hitting]; exact hitting_eq_Icc_forced (fibres_wf hS) hf
 
@@ -375,11 +365,11 @@ theorem updated_eq_hitting (hS : S ⊆ α '' D) :
 
 theorem updated_interval_iff (hS : S ⊆ α '' D) :
     (∃ L, updated D α e q S = Set.Icc L (gAmb D α e q S)) ↔
-      Hits (gFibres D α e q S) (forced (gFibres D α e q S)) := by
+      forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S) := by
   rw [updated_eq_hitting hS]; exact hitting_interval_iff (gFibres_wf hS)
 
 theorem updated_eq_Icc_forced (hS : S ⊆ α '' D)
-    (hf : Hits (gFibres D α e q S) (forced (gFibres D α e q S))) :
+    (hf : forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S)) :
     updated D α e q S = Set.Icc (forced (gFibres D α e q S)) (gAmb D α e q S) := by
   rw [updated_eq_hitting hS]; exact hitting_eq_Icc_forced (gFibres_wf hS) hf
 
@@ -407,7 +397,7 @@ theorem gAmb_of_suff {q' : V → A} (hq : SuffOn D q α q') :
 theorem updated_fields_eq_Icc {q' : V → A} (hq : SuffOn D q α q') (hS : S ⊆ α '' D) :
     {F | ∃ Γ ⊆ D, α '' Γ = S ∧ Field (restrict Γ e) q = F} =
       Set.Icc (q' '' lowerS D α e S) (q' '' upperS D α e S) := by
-  have hf : Hits (gFibres D α e q S) (forced (gFibres D α e q S)) := by
+  have hf : forced (gFibres D α e q S) ∈ blocker (gFibres D α e q S) := by
     rintro B ⟨w, hw, rfl⟩
     exact ⟨q' w, by rw [fibreField_of_suff hq (hS hw.1)]; rfl,
       by rw [forced_gFibres_of_suff hq hS]; exact ⟨w, hw, rfl⟩⟩
@@ -466,7 +456,7 @@ theorem will_example :
     · exact ⟨0, trivial, rfl⟩
     · exact ⟨1, trivial, rfl⟩
   refine ⟨?_, fun h => ?_⟩
-  · have hf : Hits (fibres Set.univ wα wq Set.univ) (forced (fibres Set.univ wα wq Set.univ)) := by
+  · have hf : forced (fibres Set.univ wα wq Set.univ) ∈ blocker (fibres Set.univ wα wq Set.univ) := by
       rw [w_forced]
       rintro B ⟨s, -, rfl⟩
       cases s
@@ -502,7 +492,7 @@ theorem readFibres_wf (Sp : Space Xr Sig A) (hne : ∀ x, Sp.base x → ∃ σ, 
   · obtain ⟨σ, hσ⟩ := hne x hb; exact ⟨_, σ, hσ, rfl⟩
 
 theorem readHits_iff (Sp : Space Xr Sig A) (F : Set A) :
-    ReadHits Sp F ↔ Hits (readFibres Sp) F := by
+    ReadHits Sp F ↔ F ∈ blocker (readFibres Sp) := by
   classical
   constructor
   · rintro h B ⟨x, hb, hc, rfl⟩

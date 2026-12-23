@@ -5,10 +5,10 @@ import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 
 * The reachability certificate is the least certificate (`reach_le_of_cert`).
 * `Between K U Bs` are the installations that contain the known edges `K`, lie in the pool `U` and avoid the bundles
-  `Bs`.  When `K` and the family are nonempty it is not down-closed (`not_downClosed_between_of_nonempty`, and
-  `not_downClosed_between` for an example), so `exists_reach_iff_exists_walk` does not apply.  Possible reach asks for a
-  walk whose edges together with `K` are allowed (`exists_between_reach_iff_walk`).  Necessary reach is reach along `K`
-  when `K` itself is allowed (`necessary_between_iff`).
+  `Bs`.  When `K` and the family are nonempty it is not down-closed (`not_downClosed_between_of_nonempty`), so
+  `exists_reach_iff_exists_walk` does not apply.  Possible reach asks for a walk whose edges together with `K` are
+  allowed (`exists_between_reach_iff_walk`).  Necessary reach is reach along `K` when `K` itself is allowed
+  (`necessary_between_iff`).
 * The presentations `P1` and `P2` give equal verdicts on every pair at every set of sources, and a withdrawal followed
   by one accepted claim about a pair tells them apart (`C3_pairs_defeated_after_withdraw_accept`).
 -/
@@ -16,10 +16,11 @@ import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Confinement (NoExit)
 
 theorem reach_le_of_cert {V Sel : Type*} {E : Sel → V → V → Prop} {s t : V} {I : V → Set Sel}
     (hI : Cert E s t I) (σ : Sel) (v : V) (h : ReflTransGen (E σ) s v) : σ ∈ I v :=
-  rtg_invariant {y | σ ∈ I y} (fun x y hxy hx => hI.2.2 σ x y hxy hx) h (hI.1 σ)
+  NoExit.mem (U := {y | σ ∈ I y}) (fun x y hx hxy => hI.2.2 σ x y hxy hx) (hI.1 σ) h
 
 section Between
 variable {V : Type*}
@@ -43,17 +44,11 @@ theorem necessary_between_iff (K U : Set (V × V)) (Bs : Set (Set (V × V))) (s 
     (∀ F ∈ Between K U Bs, Reach F s t) ↔ Reach K s t :=
   ⟨fun h => h K ⟨subset_rfl, hKU, hK⟩, fun h _ hF => Reach.mono hF.1 h⟩
 
-end Between
+theorem not_downClosed_between_of_nonempty {K U : Set (V × V)} {Bs : Set (Set (V × V))}
+    (hK : K.Nonempty) (h : (Between K U Bs).Nonempty) : ¬ IsLowerSet (Between K U Bs) :=
+  fun hd => hK.not_subset_empty (hd (Set.empty_subset _) h.some_mem).1
 
-theorem not_downClosed_between :
-    ¬ DownClosed (Between ({(1, 2)} : Set (Fin 3 × Fin 3)) U3 {B3}) := by
-  intro h
-  have hmem : ({(1, 2)} : Set (Fin 3 × Fin 3)) ∈ Between {(1, 2)} U3 {B3} := by
-    refine ⟨subset_rfl, by simp [U3], ?_⟩
-    rw [allowedBy_singleton]
-    exact ⟨(0, 1), by simp [B3], by simp⟩
-  have h0 := (h _ ∅ (Set.empty_subset _) hmem).1
-  simpa using h0 (Set.mem_singleton ((1 : Fin 3), (2 : Fin 3)))
+end Between
 
 theorem C3_pairs_defeated_after_withdraw_accept :
     Possible (fun ρ => ρ 1 2) (accept (fun ρ => ρ 0 1) (Models U3 P1 withdrawn)) ∧

@@ -16,7 +16,7 @@ set_option autoImplicit false
 namespace Cascade.Abstraction.Bridges
 
 open Relation
-open Cascade.Form.Graph.Certificates.TranslatedObservation (NReach)
+open Cascade.Form.Graph.Certificates.TranslatedObservation (NReach reflTransGen_iff_nreach)
 
 variable {V : Type*} {R : V → V → Prop} {x y : V}
 
@@ -24,17 +24,6 @@ variable {V : Type*} {R : V → V → Prop} {x y : V}
 intermediate vertices avoid `x` and `y`. The vertex `c` is the last one before `y`. -/
 def MediatedLe (R : V → V → Prop) (l : ℕ) (x y : V) : Prop :=
   ∃ c ∈ avoid x y, ∃ n < l, NReach (StepIn R (avoid x y)) n x c ∧ R c y
-
-theorem reflTransGen_iff_nreach : ReflTransGen R x y ↔ ∃ n, NReach R n x y := by
-  constructor
-  · intro h
-    induction h using ReflTransGen.head_induction_on with
-    | refl => exact ⟨0, rfl⟩
-    | head h _ ih => obtain ⟨n, hn⟩ := ih; exact ⟨n + 1, _, h, hn⟩
-  · rintro ⟨n, h⟩
-    induction n generalizing x with
-    | zero => exact h ▸ .refl
-    | succ n ih => obtain ⟨z, hz, h⟩ := h; exact (ih h).head hz
 
 theorem mediated_iff_mediatedLe : Mediated R x y ↔ ∃ l, MediatedLe R l x y := by
   simp only [mediated_iff_exists, reflTransGen_iff_nreach, MediatedLe]

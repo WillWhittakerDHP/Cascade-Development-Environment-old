@@ -1,8 +1,8 @@
-import CascadeMemory.Organization.Redescription.RelaxedSection
+import CascadeMemory.Organization.Redescription.MultiSection
 import Organization.Redescription.WithoutSection
 
 /-!
-# Joint conservativity without a relaxed section: the bipartite split
+# Joint conservativity without a section choosing one holder: the bipartite split
 
 Coarse: one open, settled holder `2`, the presentation `Form.Pres.OneHolder.P`.  Fine `Pf`: `2`
 becomes a closed whole of two open parts `5`, `6` (existence unsettled), with the exclusions `(5,5)`
@@ -10,20 +10,19 @@ and `(6,6)`: no connection runs inside a part, and only connections across the p
 leaves (`lic_table`).
 
 * `K` is a coarsening.
-* It has no relaxed section (`no_relSection`), hence no section (`no_section`): a section chooses one
-  fine holder for `2` and licenses a connection between it and itself.
-* It is jointly conservative (`jointConservative`): every coarse completion `G` lifts to its *bipartite
-  double cover* (`cover`, `up`), in which leaf `a` becomes `2a` (in `5`) and `2a+1` (in `6`), and each connection
-  `(a,c)` becomes `(2a, 2c+1)` and `(2a+1, 2c)`.  The cover answers every route question as `G` does, for any
-  presentation (`ans_cover`).
-* The coarse triangle `Gtri` is not the coarsening of a fine completion with the same connections and owners at their
-  ends (`no_reowning`), nor of any fine completion up to isolated leaves (`not_isoLeaf_image`): an odd cycle has no
-  2-colouring into `5`, `6`.  Its double cover, a hexagon, agrees with it on every route question (`triangle_lifts`).
+* It has no `MultiSection` with one holder for each coarse one (`no_single`), hence no section (`no_section`): such a
+  choice picks one fine holder for `2` and licenses a connection between it and itself.
+* It has one that chooses both `5` and `6` for `2` (`multiSection`), so it is jointly conservative
+  (`jointConservative`).
+* The *bipartite double cover* of a structure (`cover`) has the leaves `2a` and `2a+1` for each leaf `a` and the
+  connections `(2a, 2c+1)` and `(2a+1, 2c)` for each connection `(a,c)`.  It answers every route question as the
+  structure does, for any presentation (`ans_cover`).
+* The lift of the coarse triangle `Gtri` agrees with it on every route question (`triangle_lifts`).
 -/
 
 namespace Cascade.Organization.Redescription.BipartiteSplit
 open _root_.Form _root_.Form.Pres Organization.Redescription.Gen Organization.Redescription.Joint
-open RelaxedSection Cascade.Agreement
+open Cascade.Agreement
 open _root_.Organization.Redescription (cmap)
 
 /-! The redescription on referents, `5, 6 ↦ 2`, is `Organization.Redescription.cmap`. -/
@@ -34,7 +33,6 @@ def Pf : Pres := ⟨[2, 5, 6], [(5, 2), (6, 2)], [5, 6], [], [5, 6], [], [], [(5
 theorem wd : OneHolder.P.wellDeclared = true ∧ Pf.wellDeclared = «true» := by decide
 
 def K : Coarsening Pf OneHolder.P := Coarsening.ofCheck cmap (by decide)
-
 
 theorem Pf_holder {o : Nat} (h : Pf.isHolder o = true) : o = 5 ∨ o = 6 := by
   have hm := Pf.mem_refs_of_isHolder h
@@ -48,17 +46,16 @@ theorem lic_table : Pf.lic (some 5) (some 5) = false ∧ Pf.lic (some 6) (some 6
     Pf.lic (some 5) (some 6) = true ∧ Pf.lic (some 6) (some 5) = true ∧
     OneHolder.P.lic (some 2) (some 2) = «true» := by decide
 
-/-! ## No (relaxed) section -/
+/-! ## No section with one holder for each -/
 
-theorem no_relSection : RelSection K → False := by
-  intro R
-  obtain ⟨hh, -, -⟩ := R.sec_holder 2 (by decide)
-  have h2 : HolderOpt OneHolder.P (some 2) := fun o ho => by cases ho; decide
-  have := R.lic (some 2) (some 2) h2 h2 (by decide)
-  simp only [Option.map_some] at this
-  rcases Pf_holder hh with h | h <;> rw [h] at this <;> exact absurd this (by decide)
+theorem no_single (sec : Nat → Nat) (extras : List Nat) : ¬ MultiSection K (fun o => [sec o]) extras := fun M => by
+  have h := (M.chosen 2 (by decide)).2 (sec 2) (by simp)
+  have l := M.lic (some 2) (by decide) (some 2) (by decide) (by decide) (some (sec 2)) (by simp [over])
+  rcases Pf_holder h.1 with e | e <;>
+    simp only [over, List.map_cons, List.map_nil, List.mem_singleton, exists_eq_left, e] at l <;>
+    exact absurd l (by decide)
 
-theorem no_section : Section K → False := fun Sc => no_relSection (ofSection Sc)
+theorem no_section : Section K → False := fun S => no_single _ _ (.ofSection S)
 
 /-! ## The bipartite double cover -/
 
@@ -108,84 +105,21 @@ theorem walk_lift {G : Comp} : ∀ {k a c : Nat}, Walk G.E k a c →
 
 theorem ans_cover (P : Pres) (G : Comp) (S T : List Nat) (ℓ : Nat) :
     P.Ans (cover G) S T ℓ ↔ P.Ans G S T ℓ := by
-  unfold Pres.Ans
-  constructor
-  · exact RouteP.map (fun b => b / 2) (fun f hf => cover_proj hf) (fun _ h => h) (fun _ h => h)
-  · rintro ⟨a, c, k, ⟨x, hx, hdx⟩, ⟨y, hy, hdy⟩, h1, h2, w⟩
-    obtain ⟨j, hj, w'⟩ := walk_lift w 0 (by omega)
-    refine ⟨2 * a + 0, 2 * c + j, k, ⟨x, hx, ?_⟩, ⟨y, hy, ?_⟩, h1, h2, w'⟩
-    · show P.den G x ((2 * a + 0) / 2)
-      rw [show (2 * a + 0) / 2 = a by omega]; exact hdx
-    · show P.den G y ((2 * c + j) / 2)
-      rw [show (2 * c + j) / 2 = c by omega]; exact hdy
+  refine ans_iff_of_walk_lift P (· / 2) (fun e he => cover_proj he) (fun _ _ => ⟨rfl, rfl⟩) (fun k a c _ w => ?_) S T ℓ
+  obtain ⟨j, hj, w'⟩ := walk_lift w 0 (by omega)
+  exact ⟨2 * a + 0, 2 * c + j, by omega, by omega, w'⟩
 
-/-! ## The fine lift -/
+/-! ## Joint conservativity -/
 
-/-- The fine lift: the double cover, with the even copy of a leaf of `2` in `5` and the odd copy
-in `6`. -/
-def up (G : Comp) : Comp :=
-  ⟨(cover G).leaves, fun b => (G.owner (b / 2)).map (fun _ => if b % 2 = 0 then 5 else 6),
-    (cover G).E⟩
+theorem multiSection : MultiSection K (fun _ => [5, 6]) [] := by decide
 
-theorem up_owner_even (G : Comp) (a : Nat) : (up G).owner (2 * a) = (G.owner a).map (fun _ => 5) := by
-  have h1 : 2 * a / 2 = a := by omega
-  have h2 : 2 * a % 2 = 0 := by omega
-  simp [up, h1, h2]
+theorem jointConservative : JointConservative K := multiSection.jointConservative
 
-theorem up_owner_odd (G : Comp) (a : Nat) :
-    (up G).owner (2 * a + 1) = (G.owner a).map (fun _ => 6) := by
-  have h1 : (2 * a + 1) / 2 = a := by omega
-  have h2 : (2 * a + 1) % 2 = 1 := by omega
-  simp [up, h1, h2]
+theorem joint_without_single :
+    JointConservative K ∧ ∀ (sec : Nat → Nat) (extras : List Nat), ¬ MultiSection K (fun o => [sec o]) extras :=
+  ⟨jointConservative, no_single⟩
 
-theorem lic_cross (oa oc : Option Nat) :
-    Pf.lic (oa.map fun _ => 5) (oc.map fun _ => 6) = true ∧
-      Pf.lic (oa.map fun _ => 6) (oc.map fun _ => 5) = «true» := by
-  cases oa <;> cases oc <;> simp only [Option.map_some, Option.map_none] <;> decide
-
-theorem up_completes {G : Comp} (hG : OneHolder.P.Completes G) : Pf.Completes (up G) := by
-  refine ⟨cover_edges hG.edges, fun b _ o ho => ?_, fun x hx hu => ?_, fun f hf => ?_, fun e he => ?_⟩
-  · simp only [up, Option.map_eq_some_iff] at ho
-    obtain ⟨_, -, rfl⟩ := ho
-    split_ifs <;> exact ⟨by decide, fun h => absurd h (by decide)⟩
-  · have hx2 : x = 2 := by
-      simp only [Pf, List.mem_cons, List.not_mem_nil, or_false] at hx hu
-      omega
-    subst hx2
-    obtain ⟨a, ha, o, ho, -⟩ := hG.pres 2 (by decide) (by decide)
-    refine ⟨2 * a, mem_cover_leaves.2 (by rw [show 2 * a / 2 = a by omega]; exact ha), 5, ?_, by decide⟩
-    rw [up_owner_even, ho]; rfl
-  · simp only [up, cover, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false] at hf
-    obtain ⟨e, -, h | h⟩ := hf <;> subst h
-    · show Pf.lic ((up G).owner (2 * e.1)) ((up G).owner (2 * e.2 + 1)) = true
-      rw [up_owner_even, up_owner_odd]; exact (lic_cross _ _).1
-    · show Pf.lic ((up G).owner (2 * e.1 + 1)) ((up G).owner (2 * e.2)) = true
-      rw [up_owner_odd, up_owner_even]; exact (lic_cross _ _).2
-  · simp [Pf] at he
-
-theorem coarsen_up_owner {G : Comp} (hG : OneHolder.P.Completes G) {b : Nat}
-    (hb : b ∈ (cover G).leaves) :
-    (K.coarsen (up G)).owner b = (cover G).owner b := by
-  show ((G.owner (b / 2)).map (fun _ => if b % 2 = 0 then 5 else 6)).map cmap = G.owner (b / 2)
-  cases ho : G.owner (b / 2) with
-  | none => rfl
-  | some o =>
-    have := Organization.Redescription.WithoutSection.Pc_holder (hG.own _ (mem_cover_leaves.1 hb) o ho).1
-    subst this
-    simp only [Option.map_some, Option.some.injEq]
-    split_ifs <;> rfl
-
-theorem jointConservative : JointConservative K :=
-  (jointConservative_iff_lift K).2 fun G hG => ⟨up G, up_completes hG, agree_route_iff.2 fun S T ℓ => by
-    rw [ans_congr OneHolder.P (G := K.coarsen (up G)) (H := cover G) rfl
-      (fun e he => ⟨coarsen_up_owner hG (cover_edges hG.edges e he).1,
-        coarsen_up_owner hG (cover_edges hG.edges e he).2⟩) S T ℓ]
-    exact ans_cover OneHolder.P G S T ℓ⟩
-
-theorem joint_without_relSection : JointConservative K ∧ (RelSection K → False) :=
-  ⟨jointConservative, no_relSection⟩
-
-/-! ## The lift must change connections -/
+/-! ## A triangle -/
 
 /-- A coarse triangle inside `2`. -/
 def Gtri : Comp :=
@@ -194,51 +128,8 @@ def Gtri : Comp :=
 theorem Gtri_completes : OneHolder.P.Completes Gtri :=
   (OneHolder.P.completesB_iff Gtri).1 (by decide)
 
-theorem no_reowning {H : Comp} (hH : Pf.Completes H) (hE : ∀ e ∈ Gtri.E, e ∈ H.E)
-    (hown : ∀ e ∈ Gtri.E, (K.coarsen H).owner e.1 = Gtri.owner e.1 ∧
-      (K.coarsen H).owner e.2 = Gtri.owner e.2) : False := by
-  have col : ∀ a, (∃ e ∈ Gtri.E, e.1 = a) → H.owner a = some 5 ∨ H.owner a = some 6 := by
-    rintro a ⟨e, he, rfl⟩
-    have hl := (hH.edges e (hE e he)).1
-    have h := (hown e he).1
-    have hg : Gtri.owner e.1 = some 2 := by
-      simp only [Gtri, List.mem_cons, List.not_mem_nil, or_false] at he
-      rcases he with rfl | rfl | rfl <;> rfl
-    rw [hg] at h
-    cases ho : H.owner e.1 with
-    | none =>
-      have : (K.coarsen H).owner e.1 = none := by
-        show (H.owner e.1).map cmap = none; rw [ho]; rfl
-      rw [this] at h; cases h
-    | some o =>
-      rcases Pf_holder (hH.own _ hl o ho).1 with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-  have c1 := col 1 ⟨(1, 2), by decide, rfl⟩
-  have c2 := col 2 ⟨(2, 3), by decide, rfl⟩
-  have c3 := col 3 ⟨(3, 1), by decide, rfl⟩
-  have l12 := hH.lic (1, 2) (hE _ (by decide))
-  have l23 := hH.lic (2, 3) (hE _ (by decide))
-  have l31 := hH.lic (3, 1) (hE _ (by decide))
-  simp only at l12 l23 l31
-  rcases c1 with h1 | h1 <;> rcases c2 with h2 | h2 <;> rcases c3 with h3 | h3 <;>
-    simp only [h1, h2, h3] at l12 l23 l31 <;>
-    first
-    | exact absurd l12 (by decide)
-    | exact absurd l23 (by decide)
-    | exact absurd l31 (by decide)
-
-theorem not_isoLeaf_image :
-    ¬ ∃ H, Pf.Completes H ∧ IsoLeafEquiv OneHolder.P (K.coarsen H) Gtri := by
-  rintro ⟨H, hH, hE, hown, -⟩
-  exact no_reowning hH (fun e he => (hE e).2 he) (fun e he => by
-    have := hown e ((hE e).2 he); exact ⟨this.1, this.2⟩)
-
-theorem triangle_lifts : Agree (routeObs OneHolder.P) (K.coarsen (up Gtri)) Gtri :=
-  agree_route_iff.2 fun S T ℓ => by
-    rw [ans_congr OneHolder.P (G := K.coarsen (up Gtri)) (H := cover Gtri) rfl
-      (fun e he => ⟨coarsen_up_owner Gtri_completes (cover_edges Gtri_completes.edges e he).1,
-        coarsen_up_owner Gtri_completes (cover_edges Gtri_completes.edges e he).2⟩) S T ℓ]
-    exact ans_cover OneHolder.P Gtri S T ℓ
+theorem triangle_lifts :
+    Agree (routeObs OneHolder.P) (K.coarsen (MultiSection.lift Pf (fun _ => [5, 6]) [] Gtri)) Gtri :=
+  multiSection.lift_agree Gtri_completes
 
 end Cascade.Organization.Redescription.BipartiteSplit

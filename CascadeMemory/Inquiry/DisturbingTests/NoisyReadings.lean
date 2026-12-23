@@ -84,6 +84,12 @@ def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.errorWeight (
   | .done d, μ => ∑ f, ∑ x, if q f = d then 0 else μ f x
   | .ask e next, μ => ∑ y, (next y).errorWeight K q fun f => predict (fun x x' => K e x y x') (μ f)
 
+/-- The chance that the plan, performed on a subject in state `x`, ends in the decision `d`. -/
+def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.chance {B : Type*} [DecidableEq B]
+    (K : E → X → Y → X → ℝ≥0) : Tree E Y B → X → B → ℝ≥0
+  | .done d', _, d => if d' = d then 1 else 0
+  | .ask e next, x, d => ∑ y, ∑ x', K e x y x' * (next y).chance K x' d
+
 /-- The weights with the original's attribute `α` equal to `a`. -/
 def given (α : F → A) (a : A) (μ : F → X → ℝ≥0) (f : F) (x : X) : ℝ≥0 := if α f = a then μ f x else 0
 

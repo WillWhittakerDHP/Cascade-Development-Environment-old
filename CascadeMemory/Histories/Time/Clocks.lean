@@ -45,19 +45,11 @@ def reading (p : (E → T) × (T ≃ T)) : E → T := p.2 ∘ p.1
 /-- The claim `Q` about true times is invariant under the admissible re-gradings. -/
 def Invariant (G : Set (T ≃ T)) (Q : (E → T) → A) : Prop := ∀ t, ∀ g ∈ G, Q (g ∘ t) = Q t
 
-theorem invariant_imp_settled (G : Set (T ≃ T)) (Q : (E → T) → A) [Nonempty A] (hinv : Invariant G Q) :
-    ∃ Q' : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading Q' := by
-  classical
-  refine ⟨fun c => if h : ∃ p ∈ cases G, reading p = c then Q (Classical.choose h).1
-      else Classical.arbitrary A, fun p hp => ?_⟩
-  have h : ∃ p' ∈ cases G, reading p' = reading p := ⟨p, hp, rfl⟩
-  simp only [dif_pos h]
-  obtain ⟨hp', he⟩ := Classical.choose_spec h
-  have e1 : Q p.1 = Q (reading p) := (hinv p.1 p.2 hp).symm
-  have e2 : Q (Classical.choose h).1 = Q (reading (Classical.choose h)) := (hinv _ _ hp').symm
-  rw [e1, e2, he]
+theorem invariant_imp_settled (G : Set (T ≃ T)) (Q : (E → T) → A) (hinv : Invariant G Q) :
+    ∃ Q' : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading Q' :=
+  ⟨Q, fun p hp => (hinv p.1 p.2 hp).symm⟩
 
-theorem settled_iff_invariant (G : Set (T ≃ T)) (h1 : Equiv.refl T ∈ G) (Q : (E → T) → A) [Nonempty A] :
+theorem settled_iff_invariant (G : Set (T ≃ T)) (h1 : Equiv.refl T ∈ G) (Q : (E → T) → A) :
     (∃ Q' : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading Q') ↔ Invariant G Q := by
   constructor
   · rintro ⟨Q', hQ⟩ t g hg

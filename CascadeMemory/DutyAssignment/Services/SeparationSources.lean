@@ -24,11 +24,12 @@ set_option autoImplicit false
 namespace Cascade.DutyAssignment.Services.PumpDuties.Obstructed
 open Cascade.Answer Cascade.Family Cascade.DutyAssignment.Services.PumpDuties
 open Obstructed
+open Cascade.Support.Relevance (Determines)
 
 /-- The line held clear by law. -/
 def lawClear : Set Cfg := {x | x ∈ law ∧ x 1 = false}
 
-theorem deliver_local_clear : LocalOn lawClear pump deliver := by
+theorem deliver_local_clear : Determines lawClear deliver pump := by
   intro x ⟨hx, hx1⟩ y ⟨hy, hy1⟩ h
   have h0 : x 0 = y 0 := h 0 rfl
   have hx' : x 2 = (x 0 && !x 1) := hx
@@ -36,7 +37,7 @@ theorem deliver_local_clear : LocalOn lawClear pump deliver := by
   show x 2 = y 2
   rw [hx', hy', hx1, hy1, h0]
 
-theorem deliver_local_meter : LocalOn law ({0, 2} : Set (Fin 3)) deliver :=
+theorem deliver_local_meter : Determines law deliver ({0, 2} : Set (Fin 3)) :=
   fun _ _ _ _ h => h 2 (by simp)
 
 end Cascade.DutyAssignment.Services.PumpDuties.Obstructed

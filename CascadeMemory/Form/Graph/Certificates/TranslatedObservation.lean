@@ -1,4 +1,5 @@
 import Mathlib
+import Cascade.Excursion
 import CascadeMemory.Form.Graph.DirectedReach
 
 /-!
@@ -11,9 +12,11 @@ import CascadeMemory.Form.Graph.DirectedReach
   singleton families already decide this. Four installations show an inexpressible claim separating two families with
   equal translated profiles (`separation4`).
 * "The first exit was `a`" has three readings, whose negations are not equivalent.
+* `NReach E n x y` says that some walk of exactly `n` edges goes from `x` to `y`: composition (`NReach.trans`), the last
+  edge (`nreach_succ_iff`), reachability (`reflTransGen_iff_nreach`), and the inductive form (`nreach_iff_steps`).
 * Port contraction adds a free step `p → q` for an internal connection. It is exact for unbounded reachability when `q`
-  is reachable from `p`, and for bounded reachability when `p → q` is an edge; with an internal path of three edges it
-  adds a bounded verdict (`contract_reachLe_counterexample`).
+  is reachable from `p` (`DirectedReach.reach_add_eq_iff`), and for bounded reachability when `p → q` is an edge; with
+  an internal path of three edges it adds a bounded verdict (`contract_reachLe_counterexample`).
 -/
 
 namespace Cascade.Form.Graph.Certificates.TranslatedObservation
@@ -280,21 +283,6 @@ region (`firstExits_not_kept_by_contraction`). -/
 
 open Form.Graph.DirectedReach (add)
 
-theorem contract_reflTransGen_iff {E : V → V → Prop} {p q : V} (hpq : ReflTransGen E p q)
-    (x y : V) : ReflTransGen (add E p q) x y ↔ ReflTransGen E x y := by
-  constructor
-  · intro h
-    induction h with
-    | refl => exact ReflTransGen.refl
-    | tail _ hab ih =>
-      rcases hab with hab | ⟨rfl, rfl⟩
-      · exact ih.tail hab
-      · exact ih.trans hpq
-  · intro h
-    induction h with
-    | refl => exact ReflTransGen.refl
-    | tail _ hab ih => exact ih.tail (Or.inl hab)
-
 /-- Walks of exactly `n` edges: `Cascade.Excursion.Steps` by recursion on the length, in any universe. -/
 def NReach (E : V → V → Prop) : ℕ → V → V → Prop
   | 0, x, y => x = y
@@ -307,6 +295,45 @@ theorem NReach.mono {E E' : V → V → Prop} (hE : ∀ a b, E a b → E' a b) :
     ∀ {n x y}, NReach E n x y → NReach E' n x y
   | 0, _, _, h => h
   | _ + 1, _, _, ⟨z, hz, h⟩ => ⟨z, hE _ _ hz, NReach.mono hE h⟩
+
+theorem NReach.trans {E : V → V → Prop} {m k : ℕ} {x y z : V} (h : NReach E m x y) (h' : NReach E k y z) :
+    NReach E (m + k) x z := by
+  induction m generalizing x with
+  | zero => cases h; rwa [Nat.zero_add]
+  | succ m ih =>
+    obtain ⟨w, e, h⟩ := h
+    exact Nat.add_right_comm m k 1 ▸ ⟨w, e, ih h⟩
+
+theorem nreach_succ_iff {E : V → V → Prop} {n : ℕ} {x z : V} :
+    NReach E (n + 1) x z ↔ ∃ y, NReach E n x y ∧ E y z := by
+  induction n generalizing x with
+  | zero => simp [NReach]
+  | succ n ih =>
+    exact ⟨fun ⟨a, e, h⟩ => let ⟨y, h, e'⟩ := ih.1 h; ⟨y, ⟨a, e, h⟩, e'⟩,
+      fun ⟨y, ⟨a, e, h⟩, e'⟩ => ⟨a, e, ih.2 ⟨y, h, e'⟩⟩⟩
+
+theorem reflTransGen_iff_nreach {E : V → V → Prop} {x y : V} : ReflTransGen E x y ↔ ∃ n, NReach E n x y := by
+  constructor
+  · intro h
+    induction h using ReflTransGen.head_induction_on with
+    | refl => exact ⟨0, rfl⟩
+    | head h _ ih => obtain ⟨n, hn⟩ := ih; exact ⟨n + 1, _, h, hn⟩
+  · rintro ⟨n, h⟩
+    induction n generalizing x with
+    | zero => exact h ▸ .refl
+    | succ n ih => obtain ⟨z, hz, h⟩ := h; exact (ih h).head hz
+
+theorem nreach_iff_steps {V : Type} {E : V → V → Prop} {n : ℕ} {x y : V} :
+    NReach E n x y ↔ Excursion.Steps E n x y := by
+  constructor
+  · intro h
+    induction n generalizing x with
+    | zero => exact h ▸ .nil _
+    | succ n ih => obtain ⟨z, e, h⟩ := h; exact .cons e (ih h)
+  · intro h
+    induction h with
+    | nil => rfl
+    | cons e _ ih => exact ⟨_, e, ih⟩
 
 theorem reachLe_contract_of_reachLe {E : V → V → Prop} {p q x y : V} {n : ℕ}
     (h : ReachLe E x y n) : ReachLe (add E p q) x y n := by

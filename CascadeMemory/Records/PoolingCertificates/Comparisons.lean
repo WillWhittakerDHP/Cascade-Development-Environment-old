@@ -30,13 +30,13 @@ theorem locallyRefutable_one (C : Case (Fin 4) Bool → Prop) :
 
 theorem mark_wins_order1 {F G : Family (Fin 4) Bool} (hF : F ≤ ExactlyOne)
     (hG : G ≤ ExactlyOne) (h : Same 1 F G) :
-    MWins ev plan F ↔ MWins ev plan G :=
+    Wins ev plan F ↔ Wins ev plan G :=
   (invariant_certain_iff 1 ExactlyOne _).mpr (locallyRefutable_one _) F G hF hG h
 
 theorem mark_menu_bound {F G : Family (Fin 4) Bool} (h : Same (2 * 2 + 1) F G) :
-    MWins ev plan F ↔ MWins ev plan G :=
+    Wins ev plan F ↔ Wins ev plan G :=
   menu_wins_iff (B := fun _ => True) supp_supported supp_card (fun _ _ => trivial)
-    (fun _ _ => trivial) h plan
+    (fun _ _ => trivial) h plan_within
 
 end Cascade.Records.PoolingCertificates.Comparisons.MarkOrder
 
@@ -72,13 +72,13 @@ theorem same1 : Same 1 F BackgroundFamilies.G := by
         have hi0 : i ≠ 0 := fun h => h0 (h ▸ hi)
         simp [z, e, hi0]
 
-theorem F_wins : MWins ev plan F := by
+theorem F_wins : Wins ev plan F := by
   intro x hx
-  rcases hx with rfl | rfl <;> decide
+  rcases hx with rfl | rfl <;> (unfold Succeeds; decide)
 
-theorem G_not_wins : ¬ MWins ev plan BackgroundFamilies.G := by
+theorem G_not_wins : ¬ Wins ev plan BackgroundFamilies.G := by
   intro h
   have := h z (Or.inr (Or.inr rfl))
-  revert this; decide
+  revert this; (unfold Succeeds; decide)
 
 end Cascade.Records.PoolingCertificates.Comparisons.BackgroundFamilies

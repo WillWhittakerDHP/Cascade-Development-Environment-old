@@ -21,10 +21,11 @@ namespace Cascade.Choice.Transversal.Redescription
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses Settling Allowance
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
+open Cascade.Inquiry.DisturbingTests.AdaptivePlans (after)
 
 variable {S ι O Y : Type} (r : ι → S → O) (e : ι → S → S)
 
-theorem seqSufficient_insert {I : Issue S} (hI : DownClosed I) {α β : List ι} {i : ι} {Γ : Set S}
+theorem seqSufficient_insert {I : Issue S} (hI : IsLowerSet I) {α β : List ι} {i : ι} {Γ : Set S}
     (h : ∀ p ∈ prefSet β, ∀ s, hist r e p (e i s) = hist r e p s) (hs : SeqSufficient r e I (α ++ β) Γ) :
     SeqSufficient r e I (α ++ i :: β) Γ := by
   refine (forall_seqSufficient_imp_iff r e _ _ Γ).2 (fun x _ y _ => ?_) I hI hs
@@ -32,10 +33,10 @@ theorem seqSufficient_insert {I : Issue S} (hI : DownClosed I) {α β : List ι}
   rename_i hx hy; clear hx hy
   induction α generalizing x y with
   | nil =>
-    simp only [List.nil_append, readSeq, List.cons.injEq, readSeq_eq_iff]
+    simp only [List.nil_append, readSeq_cons, List.cons.injEq, readSeq_eq_iff]
     exact fun hxy p hp => by simpa only [h p hp] using hxy.2 p hp
   | cons j α ih =>
-    simp only [List.cons_append, readSeq, List.cons.injEq]
+    simp only [List.cons_append, readSeq_cons, List.cons.injEq]
     exact And.imp_right (ih _ _)
 
 theorem meetAt_ordered_of_disturbing :
@@ -46,7 +47,7 @@ theorem meetAt_ordered_of_disturbing :
   intro r e
   have h (σ : List Bool) (x y : Bool) : readSeq r e σ x = readSeq r e σ y ↔ ∀ i ∈ σ, x = y := by
     cases σ with
-    | nil => simp [readSeq]
+    | nil => simp [readSeq_nil]
     | cons i σ => exact ⟨fun h _ _ => (List.cons.inj h).1, fun h => by rw [h i (by simp)]⟩
   refine ⟨fun h => by simpa [r, e] using h true true true, fun ord hord J Γ x _ y _ => ?_⟩
   simp [ordered, h, hord]
@@ -63,15 +64,11 @@ def onHistories (τ : List ι) : Tree ι O Y → Tree (List ι × ι) O Y
 
 variable {r e} in
 theorem settles_onHistories_iff (R : S → Y → Prop) (σ : Tree ι O Y) (τ : List ι) (Γ : Set S) :
-    settles R (hist r e) (onHistories τ σ) Γ ↔ ∀ s ∈ Γ, R s (answer r e σ (run e τ s)) := by
-  have hrun (τ : List ι) (i : ι) (s : S) : run e (τ ++ [i]) s = e i (run e τ s) := by
-    induction τ generalizing s with
-    | nil => rfl
-    | cons j τ ih => exact ih _
+    settles R (hist r e) (onHistories τ σ) Γ ↔ ∀ s ∈ Γ, R s (answer r e σ (after e τ s)) := by
   induction σ generalizing τ Γ with
   | done y => rfl
   | ask i k ih =>
-    simp only [onHistories, settles, ih, answer, hrun]
+    simp only [onHistories, settles, ih, answer, List.foldl_append, List.foldl_cons, List.foldl_nil]
     exact ⟨fun h s hs => h _ s ⟨hs, rfl⟩, by rintro h _ s ⟨hs, rfl⟩; exact h s hs⟩
 
 theorem exists_answer_iff_splitOnRoute [Nonempty Y] (R : S → Y → Prop) (τ : Tree ι O Unit) (Γ : Set S) :
@@ -111,7 +108,7 @@ gives the next state. -/
 def chosenEffect (i : ι) (p : S × (ℕ → ι → S → S)) : S × (ℕ → ι → S → S) := (p.2 0 i p.1, fun n => p.2 (n + 1))
 
 theorem possibleRecords_mem_iff_hits {E : ι → S → Set S} (hE : ∀ i s, (E i s).Nonempty) {I : Issue S}
-    (hI : DownClosed I) (σ : List ι) (Γ : Set S) :
+    (hI : IsLowerSet I) (σ : List ι) (Γ : Set S) :
     (∀ s ∈ Γ, ∀ l ∈ possibleRecords r E σ s, {s' ∈ Γ | l ∈ possibleRecords r E σ s'} ∈ I) ↔
       ∀ T ⊆ {p : S × (ℕ → ι → S → S) | p.1 ∈ Γ ∧ ∀ n i s, p.2 n i s ∈ E i s}, T.Nonempty → Prod.fst '' T ∉ I →
         ∃ h, h.1 ++ [h.2] <+: σ ∧ Breaks (hist (fun i p => r i p.1) chosenEffect) h T := by
@@ -121,7 +118,7 @@ theorem possibleRecords_mem_iff_hits {E : ι → S → Set S} (hE : ∀ i s, (E 
     induction σ generalizing s l with
     | nil => exact ⟨fun h => ⟨fun _ => c, fun _ => hc, h.symm⟩, fun ⟨_, _, h⟩ => h.symm⟩
     | cons i σ ih =>
-      simp only [possibleRecords, Set.mem_setOf_eq, ih, readSeq, chosenEffect]
+      simp only [possibleRecords, Set.mem_setOf_eq, ih, readSeq_cons, chosenEffect]
       constructor
       · classical
         rintro ⟨s', hs', _, ⟨ω, hω, rfl⟩, rfl⟩
@@ -135,7 +132,7 @@ theorem possibleRecords_mem_iff_hits {E : ι → S → Set S} (hE : ∀ i s, (E 
       · rintro ⟨ω, hω, rfl⟩
         exact ⟨_, hω 0 i s, _, ⟨_, fun n => hω (n + 1), rfl⟩, rfl⟩
   refine Iff.trans ?_ (seqSufficient_iff_hits _ _ (I := {T | Prod.fst '' T ∈ I})
-    (fun _ _ h hs => hI _ _ (Set.image_mono h) hs) σ _)
+    (fun _ _ h hs => hI (Set.image_mono h) hs) σ _)
   have hcell (s : S) (ω : ℕ → ι → S → S) : Prod.fst '' seqCell (fun i p => r i p.1) chosenEffect σ
       {p | p.1 ∈ Γ ∧ ∀ n i s, p.2 n i s ∈ E i s} (s, ω) =
       {s' ∈ Γ | readSeq (fun i p => r i p.1) chosenEffect σ (s, ω) ∈ possibleRecords r E σ s'} := by

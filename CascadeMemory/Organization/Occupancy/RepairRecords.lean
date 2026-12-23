@@ -1,4 +1,3 @@
-import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
 import CascadeMemory.Organization.Occupancy.EvictingWords
 import CascadeMemory.Organization.Occupancy.OperationClasses
 

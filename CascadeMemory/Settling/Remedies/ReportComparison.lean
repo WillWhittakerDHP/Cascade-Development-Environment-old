@@ -25,6 +25,8 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.Schema
+
 variable {X Y ι O : Type}
 
 theorem Parity.better_not_refines :
@@ -69,7 +71,8 @@ theorem cheapest_not_coarsest :
         ∀ x x', h x = h x' ↔ f x = f x') ∧
       (∃ x x', f x = f x' ∧ g x ≠ g x') ∧ ∃ x x', g x = g x' ∧ f x ≠ f x' := by
   intro R t f g
-  simp only [ReportSuffices, settleable_zero_iff, mem_mentionSome_iff, fibre, Set.mem_setOf_eq, Set.mem_univ, true_and]
+  simp only [ReportSuffices, settleable_zero_iff, mem_mentionSome_iff, OutcomeCells.cell, Set.mem_setOf_eq,
+    Set.mem_univ, true_and]
   refine ⟨by decide, by decide, fun β h hs hc => ?_, by decide, by decide⟩
   have ne (a b : Fin 4) (hab : ¬ ∃ y, R a y ∧ R b y) : h a ≠ h b := fun e =>
     hab ((hs (h b)).imp fun y hy => ⟨hy a e, hy b rfl⟩)

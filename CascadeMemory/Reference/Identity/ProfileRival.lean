@@ -1,5 +1,6 @@
 import Cascade.Answer.Field
 import Cascade.Family
+import Cascade.Support
 import CascadeMemory.Reference.Kinds.DegreesOfFreedom
 import Mathlib.Data.Fintype.Basic
 import Organization.Incidence
@@ -11,7 +12,8 @@ The profile of a case is the set of records it satisfies.
 
 * Two cases have one profile iff they satisfy the same records (`profile_eq_iff`), and profiles are injective on a
   family iff the records separate it (`profile_injOn_iff_separates`).
-* A set of records can be realized pair by pair and not jointly (`triangle_pairwise_not_joint`).
+* Every two records of a set can be satisfied together by a case while no case satisfies them all
+  (`triangle_pairwise_not_joint`).
 * Two bodies with the same attribute records have one profile (`twins_collapse`).  With the records "this is body `b`"
   added the two are separated, and only by such records (`identity_records_separate`).  Records of position separate
   twins and name neither (`position_records` in `PositionRecords.lean`).
@@ -54,16 +56,13 @@ theorem profile_injOn_iff_separates (sat : M → R → Prop) (Γ : Set M) :
     obtain ⟨r, hr⟩ := h m hm m' hm' hne
     exact hr ((profile_eq_iff sat m m').1 e r)
 
-/-- A set of records is **jointly realized** on `Γ`. -/
-def JointlyRealized (sat : M → R → Prop) (Γ : Set M) (S : Set R) : Prop := ∃ m ∈ Γ, ∀ r ∈ S, sat m r
-
 /-- A set of records is **pairwise realized** on `Γ`. -/
 def PairwiseRealized (sat : M → R → Prop) (Γ : Set M) (S : Set R) : Prop :=
   ∀ r ∈ S, ∀ r' ∈ S, ∃ m ∈ Γ, sat m r ∧ sat m r'
 
 theorem triangle_pairwise_not_joint :
     PairwiseRealized (fun (m r : Fin 3) => r ≠ m) Set.univ Set.univ ∧
-      ¬ JointlyRealized (fun (m r : Fin 3) => r ≠ m) Set.univ Set.univ := by
+      ¬ (Support.fam Set.univ (fun r m : Fin 3 => r ≠ m) Set.univ).Nonempty := by
   refine ⟨fun r _ r' _ => ?_, fun ⟨m, _, h⟩ => h m trivial rfl⟩
   revert r r'
   decide

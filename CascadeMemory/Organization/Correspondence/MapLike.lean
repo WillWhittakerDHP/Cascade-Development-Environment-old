@@ -1,5 +1,6 @@
 import CascadeMemory.Organization.Correspondence.CoParticipation
 import CascadeMemory.Organization.Correspondence.Composites
+import CascadeMemory.Organization.Occupancy.SharedPlaces
 
 /-!
 # When a correspondence behaves like a map
@@ -56,16 +57,8 @@ theorem exists_middleExchange_iff_trans (hc : Organization.Grain.Covers C) :
 theorem covers_and_unique_iff :
     (Organization.Grain.Covers C ∧ ∀ (x : B) (a b : A), C a x → C b x → a = b) ↔
       ∃ g : B → Option A, (∀ a x, C a x ↔ g x = some a) ∧ ∀ a, ∃ x, g x = some a := by
-  classical
-  constructor
-  · rintro ⟨hc, hu⟩
-    have hg : ∀ a x, C a x ↔ (if h : ∃ a, C a x then some h.choose else none) = some a := fun a x => by
-      split_ifs with h
-      · exact ⟨fun ha => congrArg some (hu x _ _ h.choose_spec ha), fun e => Option.some.inj e ▸ h.choose_spec⟩
-      · simpa using fun ha => h ⟨a, ha⟩
-    exact ⟨_, hg, fun a => (hc a).imp fun x => (hg a x).1⟩
-  · rintro ⟨g, hg, hs⟩
-    exact ⟨fun a => (hs a).imp fun x => (hg a x).2,
-      fun x a b ha hb => Option.some.inj (((hg a x).1 ha).symm.trans ((hg b x).1 hb))⟩
+  rw [and_comm, show (∀ (x : B) (a b : A), C a x → C b x → a = b) ↔ _ from
+    ⟨fun h a b x => h x a b, fun h x a b => h a b x⟩, ← Occupancy.SharedPlaces.exists_place_iff, ← exists_and_right]
+  exact exists_congr fun g => and_congr_right fun h => forall_congr' fun a => exists_congr (h a)
 
 end Cascade.Organization.Correspondence.CoParticipation

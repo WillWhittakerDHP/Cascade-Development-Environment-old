@@ -3,10 +3,9 @@ import CascadeMemory.Organization.Occupancy.DatedResolution
 /-!
 # Records by a name whose bearer varies between worlds
 
-Over all condition histories with at least two values, a record by a name `n` keeps the as-made content of a
-dated report on `A` iff in every world of `A` the name denotes the occupant then (`name_preserves_iff`).  A
-constituent record is the case of a constant `n`.  A record that is right on `A` is right on `A'` iff it is right in
-the newly admitted worlds (`name_survives_iff`): excluding worlds never falsifies it, and admitting one can
+A record by a name `n` that keeps the as-made content of a dated report on `A`, over all condition histories with at
+least two values (`name_preserves_iff` in `DatedResolution.lean`), keeps it on `A'` iff the name denotes the occupant
+in the newly admitted worlds (`name_survives_iff`): excluding worlds never falsifies it, and admitting one can
 (`Examples.admitting_falsifies`).
 
 Rigidity of the occupancy is neither necessary nor sufficient for a given name (`Examples.name_and_rigidity`).
@@ -17,13 +16,6 @@ set_option autoImplicit false
 namespace Cascade.Organization.Occupancy.DatedResolution
 
 variable {W T R K V : Type}
-
-theorem name_preserves_iff [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R) (t : T) (n : W → K)
-    (v : V) :
-    (∀ c : W → T → K → V, PreservesOn A (asMade h c r t v) (fun w => c w t (n w) = v)) ↔
-      ∀ w ∈ A, h w t r = n w := by
-  rw [← core_separation A (fun w => h w t r) n v]
-  exact ⟨fun H c => H fun w _ => c w, fun H c => H fun w => c w t⟩
 
 theorem name_survives_iff [Nontrivial V] {A : Set W} (A' : Set W) {h : W → T → R → K} {r : R} {t : T}
     {n : W → K} {v : V}

@@ -18,6 +18,7 @@ error of an affine estimate `a + b Y` is `2/9`, attained at `(2/3, 0)` (`kalman_
 namespace Cascade.Observation.Filtering
 
 open Cascade.Family Filtering
+open Function (support)
 open _root_.Organization.Incidence (exImg)
 open scoped NNReal BigOperators
 
@@ -36,24 +37,21 @@ def bayes [Fintype M] (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ 
   | 0 => update L (y 0) p₀
   | k + 1 => update L (y (k + 1)) (predict T (bayes T L p₀ y k))
 
-/-- Support of a weight function: the cases with positive weight. -/
-def supp (p : M → ℝ≥0) : Set M := {m | p m ≠ 0}
-
 theorem supp_update (L : M → O → ℝ≥0) (y : O) (p : M → ℝ≥0) :
-    supp (update L y p) = restrict (supp p) (fun m => L m y ≠ 0) := by
+    support (update L y p) = restrict (support p) (fun m => L m y ≠ 0) := by
   ext m
-  simp [supp, update, restrict]
+  simp [update, restrict]
 
 theorem supp_predict [Fintype M] (T : M → M → ℝ≥0) (p : M → ℝ≥0) :
-    supp (predict T p) = exImg (fun m m' => T m m' ≠ 0) (supp p) := by
+    support (predict T p) = exImg (fun m m' => T m m' ≠ 0) (support p) := by
   ext m'
-  simp only [supp, predict, Set.mem_ofPred_eq, exImg, ne_eq]
+  simp only [Function.mem_support, predict, Set.mem_ofPred_eq, exImg, ne_eq]
   rw [Finset.sum_eq_zero_iff]
   simp only [Finset.mem_univ, true_implies, not_forall, mul_eq_zero, not_or]
 
 theorem support_bayes_eq_filt [Fintype M] (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ : M → ℝ≥0) (y : ℕ → O) :
-    ∀ k, supp (bayes T L p₀ y k) =
-      filt (fun m m' => T m m' ≠ 0) (fun m o => L m o ≠ 0) (supp p₀) y k := by
+    ∀ k, support (bayes T L p₀ y k) =
+      filt (fun m m' => T m m' ≠ 0) (fun m o => L m o ≠ 0) (support p₀) y k := by
   intro k
   induction k with
   | zero => simp [bayes, filt, supp_update]
@@ -61,14 +59,14 @@ theorem support_bayes_eq_filt [Fintype M] (T : M → M → ℝ≥0) (L : M → O
 
 theorem support_bayes_eq_consistent [Fintype M] (T : M → M → ℝ≥0) (L : M → O → ℝ≥0) (p₀ : M → ℝ≥0)
     (y : ℕ → O) (k : ℕ) :
-    supp (bayes T L p₀ y k) =
-      {m | ∃ x : ℕ → M, x 0 ∈ supp p₀ ∧ (∀ i < k, T (x i) (x (i + 1)) ≠ 0) ∧
+    support (bayes T L p₀ y k) =
+      {m | ∃ x : ℕ → M, x 0 ∈ support p₀ ∧ (∀ i < k, T (x i) (x (i + 1)) ≠ 0) ∧
         (∀ i ≤ k, L (x i) (y i) ≠ 0) ∧ x k = m} := by
   rw [support_bayes_eq_filt]
   exact (consistent_eq_filt _ _ _ _ k).symm
 
 theorem positive_likelihood_support (L : M → O → ℝ≥0) (hL : ∀ m o, L m o ≠ 0) (y : O)
-    (p : M → ℝ≥0) : supp (update L y p) = supp p := by
+    (p : M → ℝ≥0) : support (update L y p) = support p := by
   rw [supp_update]
   ext m
   simp [restrict, hL]

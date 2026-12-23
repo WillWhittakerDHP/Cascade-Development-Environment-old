@@ -1,10 +1,8 @@
 import Organization.Perspectives
 import Organization.Correspondence
-import Organization.Occurrence
-import Mathlib.Data.Fintype.BigOperators
 
 /-!
-# Composites along a correspondence, over occurrences, and under an allowed set of classes
+# Composites along a correspondence and under an allowed set of classes
 
 * `right_back_iff_all_left`: for one right factor `S`, the back condition `CBack C S` is necessary and sufficient for
   every coarse composite `R ; S` to lift, whatever the left factor `R`.  The other inclusion holds under covering
@@ -15,7 +13,6 @@ import Mathlib.Data.Fintype.BigOperators
   no coarse element has two fine partners.  An empty one does so trivially (`all_composites_empty`).  Transport can be
   exact for all composites while transported identity relates two distinct coarse points
   (`seam_with_exact_composition`).
-* `spanFibreEquiv`, `span_fibre_card`: composites of identified occurrences are counted by a sum over the middle value.
 * `allowed_class_iff`, `class_agreement_iff`: what class atoms report when only some signatures are allowed.
 -/
 
@@ -96,37 +93,6 @@ theorem back_eq {A B : Type} (f : A → B) : Back f (@Eq A) :=
   fun _ _ _ h e => ⟨_, h.trans (congrArg f e), rfl⟩
 
 end Correspondence
-
-section Occurrences
-open _root_.Organization.Occurrence
-variable {A B C U V : Type} (l : U → A × B) (r : V → B × C)
-
-/-- The composable pairs of occurrences from `a` to `c`, sorted by their middle value.  Both occurrences are kept, so
-parallel pairs with the same three positions stay distinct. -/
-def spanFibreEquiv (a : A) (c : C) :
-    fibre (spanEnds l r) (a,c) ≃ (Σ b : B, fibre l (a,b) × fibre r (b,c)) where
-  toFun p := ⟨(l p.val.val.1).2,
-    ⟨p.val.val.1, Prod.ext (congrArg (Prod.fst : A × C → A) p.property) rfl⟩,
-    ⟨p.val.val.2, Prod.ext p.val.property.symm (congrArg (Prod.snd : A × C → C) p.property)⟩⟩
-  invFun
-    | ⟨b, ⟨i, hi⟩, ⟨j, hj⟩⟩ =>
-      ⟨⟨(i, j), (congrArg Prod.snd hi).trans (congrArg Prod.fst hj).symm⟩,
-        Prod.ext (congrArg (Prod.fst : A × B → A) hi) (congrArg (Prod.snd : B × C → C) hj)⟩
-  left_inv p := rfl
-  right_inv := by
-    rintro ⟨b, ⟨i, hi⟩, ⟨j, hj⟩⟩
-    have hb : (l i).2 = b := congrArg Prod.snd hi
-    subst b
-    rfl
-
-theorem span_fibre_card [Fintype U] [Fintype V] [Fintype B]
-    [DecidableEq A] [DecidableEq B] [DecidableEq C] (a : A) (c : C) :
-    Fintype.card (fibre (spanEnds l r) (a,c)) =
-      ∑ b : B, Fintype.card (fibre l (a,b)) * Fintype.card (fibre r (b,c)) := by
-  rw [Fintype.card_congr (spanFibreEquiv l r a c), Fintype.card_sigma]
-  simp only [Fintype.card_prod]
-
-end Occurrences
 
 section AllowedClasses
 open _root_.Organization.Perspectives Cascade.PriorArt.Harel

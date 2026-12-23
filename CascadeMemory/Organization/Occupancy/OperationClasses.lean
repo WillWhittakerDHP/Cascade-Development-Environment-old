@@ -62,25 +62,13 @@ def rrAct [DecidableEq K] : R × V → Config R K V → Config R K V :=
   fun rv σ => repairRole rv.1 rv.2 σ
 
 theorem occ_eq_of_fut_rep [DecidableEq K] [Nontrivial V] (σ σ' : Config R K V)
-    (h : Fut (repAct (R := R)) σ σ') : σ.occ = σ'.occ := by
-  funext r
-  by_contra hne
-  obtain ⟨v, hv⟩ := exists_ne (σ.cond (σ.occ r))
-  have h0 : σ.cond (σ.occ r) = σ'.cond (σ'.occ r) := congrFun (h [] (by simp)) r
-  have h1 := congrFun (h [(σ.occ r, v)] (by simp)) r
-  have e1 : roleState (EntryLedger.runOps (fun σ a => repAct a σ) σ [(σ.occ r, v)]) r = v := by
-    simp [EntryLedger.runOps, repAct, roleState, repair]
-  have e2 : roleState (EntryLedger.runOps (fun σ a => repAct a σ) σ' [(σ.occ r, v)]) r = σ'.cond (σ'.occ r) := by
-    simp only [EntryLedger.runOps, List.foldl, repAct, roleState, repair, Function.comp_apply]
-    exact Function.update_of_ne (Ne.symm hne) _ _
-  rw [e1, e2] at h1
-  exact hv (h0.trans h1.symm).symm
+    (h : Fut (repAct (R := R)) σ σ') : σ.occ = σ'.occ :=
+  ((repairs_future_equiv_iff σ σ').1 fun w => h w fun _ _ => trivial).1
 
 theorem cond_eq_of_fut_ins [DecidableEq R] (r₀ : R) (σ σ' : Config R K V)
-    (h : Fut (insAct (V := V)) σ σ') : σ.cond = σ'.cond := by
-  funext k
-  have := congrFun (h [(r₀, k)] (by simp)) r₀
-  simpa [EntryLedger.runOps, insAct, roleState, install] using this
+    (h : Fut (insAct (V := V)) σ σ') : σ.cond = σ'.cond :=
+  have : Nonempty R := ⟨r₀⟩
+  ((installs_future_equiv_iff σ σ').1 fun w => h w fun _ _ => trivial).1
 
 theorem fut_rep_ins_iff [DecidableEq R] [DecidableEq K] (σ σ' : Config R K V) :
     Fut (Sum.elim (repAct (R := R)) (insAct (V := V))) σ σ' ↔
@@ -119,7 +107,7 @@ theorem fut_rep_rr_iff [DecidableEq K] (σ σ' : Config R K V) :
 namespace Examples.RoleWitness
 
 /-! The pair is `InstallOnly.a`, `InstallOnly.b` of
-`Organization/Occupancy/Replacement/InstallBoundaries.lean`: one role, pump 0 or pump 1 installed,
+`Organization/Occupancy/Replacement/FutureEquivalence.lean`: one role, pump 0 or pump 1 installed,
 both pumps failed. -/
 open Examples.InstallOnly (a b)
 
@@ -129,10 +117,8 @@ theorem fut_rr : Fut (rrAct (K := Fin 2)) a b := by
   funext u
   simp [rrAct, repairRole, repair, roleState]
 
-theorem fut_ins : Fut (insAct (V := Bool)) a b :=
-  EntryLedger.le_fut (fun σ σ' => σ.cond = σ'.cond ∧ roleState σ = roleState σ')
-    (fun _ _ h => h.2) (fun σ σ' rk _ h => install_preserves σ σ' h.1 h.2 rk.1 rk.2)
-    ⟨rfl, funext fun _ => rfl⟩
+theorem fut_ins : Fut (insAct (V := Bool)) a b := fun w _ =>
+  (installs_future_equiv_iff a b).2 ⟨rfl, funext fun _ => rfl⟩ w
 
 theorem not_fut_joint : ¬ Fut (Sum.elim (rrAct (K := Fin 2)) (insAct (V := Bool))) a b := by
   intro h

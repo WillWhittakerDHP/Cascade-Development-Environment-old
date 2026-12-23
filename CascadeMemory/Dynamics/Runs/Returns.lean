@@ -10,6 +10,8 @@ import Mathlib.Tactic
 
 A run of a labelled transition system (`Bisimulation.LTS`) with presents in `X` and operations or occurrences in `L`.
 
+* **Matching.**  If every step from a present is matched by a step of another system from each related present, every
+  run is matched by a run along the same word, and the ends are related (`Run.exists_of_matching`).
 * **Return.**  A sequence of occasions may revisit a present (`Returns`).  Under a stationary deterministic law a
   return forces eventual periodicity (`periodic_of_return`); under a relation it does not
   (`return_without_repetition`), and a return of an *observation class* does not even under a
@@ -72,6 +74,16 @@ theorem append {x y z : X} {u v : List L} (h₁ : Run S x u y) (h₂ : Run S y v
   induction h₁ with
   | nil => simpa using h₂
   | cons hs _ ih => exact Run.cons hs (ih h₂)
+
+theorem exists_of_matching {Y : Type} {T : LTS Y L} {r : X → Y → Prop}
+    (h : ∀ x y a x', r x y → S.step a x x' → ∃ y', T.step a y y' ∧ r x' y') {x x' : X} {y : Y} {w : List L}
+    (hr : Run S x w x') (hxy : r x y) : ∃ y', Run T y w y' ∧ r x' y' := by
+  induction hr generalizing y with
+  | nil => exact ⟨y, nil y, hxy⟩
+  | cons hs _ ih =>
+    obtain ⟨y₁, hs', h₁⟩ := h _ _ _ _ hxy hs
+    obtain ⟨y', hr', h'⟩ := ih h₁
+    exact ⟨y', cons hs' hr', h'⟩
 
 end Run
 

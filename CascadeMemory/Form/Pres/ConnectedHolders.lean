@@ -45,7 +45,7 @@ theorem exists_unconnected (hG : P.Completes G) {h : ℕ} (hh : P.isHolder h = t
   have hd : ∀ a ∈ [n, n + 1], P.den (addLeaves G [n, n + 1] (some h)) h a := fun a ha =>
     ⟨h, if_pos ha, P.self_mem_ups h⟩
   refine ⟨addLeaves G [n, n + 1] (some h),
-    addLeaves_completes hG hL fun w e => by cases e; exact ⟨hh, hp⟩, ans_addLeaves hG hL, fun hc => ?_⟩
+    addLeaves_completes hG hL fun w e => by cases e; exact ⟨hh, by simp [hp]⟩, ans_addLeaves hG hL, fun hc => ?_⟩
   obtain ⟨k, w⟩ := hc h (by simp) n (by simp [addLeaves]) (n + 1) (by simp [addLeaves]) (hd n (by simp))
     (hd (n + 1) (by simp))
   generalize hm : n + 1 = m at w

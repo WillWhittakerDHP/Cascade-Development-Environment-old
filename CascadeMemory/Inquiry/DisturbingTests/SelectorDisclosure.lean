@@ -121,7 +121,7 @@ theorem Triple.mem_winning_iff {e : DestructiveSettling.Test} (he : e ≠ .A)
       intro x x' h₁ h₂ hw hr hf
       obtain ⟨t, ht⟩ := h (Triple.model.run (.ask e k) x)
       have hl : Triple.model.leaves (.ask e k) x = Triple.model.leaves (.ask e k) x' := by
-        simp only [Model.leaves, Model.asks, Model.final, hr, hf]
+        simp only [Model.leaves, Model.asks, Model.final_cons, hr, hf]
       exact ht _ _ ⟨x, x', ⟨⟨trivial, trivial, hw⟩, h₁, h₂⟩, rfl, (Triple.model.run_ask_eq_of_twins hr hf k).symm, rfl,
         rfl⟩ (by rw [hl])
     cases e <;> cases a <;> simp at he hn

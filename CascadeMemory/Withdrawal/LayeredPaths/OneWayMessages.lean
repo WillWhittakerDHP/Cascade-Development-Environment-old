@@ -1,4 +1,5 @@
 import CascadeMemory.Withdrawal.LayeredPaths.Messages
+import CascadeMemory.Withdrawal.Records.SeparatingMessages
 
 /-!
 # How many values a one-way message needs
@@ -20,20 +21,10 @@ namespace Cascade.Withdrawal.LayeredPaths.Messages
 theorem exists_message_iff {X Y Z α : Type*} [Fintype α] [Nonempty Z] (f : X → Y → Z) :
     (∃ (msg : X → α) (answer : α → Y → Z), ∀ x y, answer (msg x) y = f x y) ↔
       (Set.range f).encard ≤ Fintype.card α := by
-  classical
-  constructor
-  · rintro ⟨msg, answer, h⟩
-    have sub : Set.range f ⊆ answer '' Set.univ := by
-      rintro _ ⟨x, rfl⟩
-      exact ⟨msg x, trivial, funext (h x)⟩
-    simpa using (Set.encard_le_encard sub).trans (Set.encard_image_le _ _)
-  · intro h
-    have fin : (Set.range f).Finite := Set.finite_of_encard_le_coe h
-    have := fin.fintype
-    obtain ⟨g⟩ : Nonempty (Set.range f ↪ α) := Function.Embedding.nonempty_of_card_le (by
-      rwa [Set.encard_eq_coe_toFinset_card, Set.toFinset_card, Nat.cast_le] at h)
-    refine ⟨fun x => g ⟨f x, x, rfl⟩, Function.extend g Subtype.val fun _ _ => Classical.arbitrary Z, fun x y => ?_⟩
-    rw [g.injective.extend_apply]
+  rw [← exists_separating_iff]
+  refine exists_congr fun r => ⟨fun ⟨a, h⟩ s s' e => funext fun y => by rw [← h, ← h, e], fun h => ?_⟩
+  obtain ⟨a, ha⟩ := (Function.factorsThrough_iff (f := r) f).1 fun {s s'} => h s s'
+  exact ⟨a, fun x y => (congrFun (congrFun ha x) y).symm⟩
 
 namespace OneWayCut
 

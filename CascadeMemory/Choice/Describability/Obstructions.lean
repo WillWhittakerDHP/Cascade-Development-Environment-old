@@ -43,7 +43,7 @@ def ObsWitnessed (I : Issue X) (t : ι → X → O) (Γ : Set X) (M : Set ι) : 
 
 variable {I : Issue X} {t : ι → X → O} {Γ : Set X} {F : Set (Set ι)}
 
-theorem obsWitnessed_of_obsDescribable (hI : DownClosed I) (hD : ObsDescribable I t Γ F)
+theorem obsWitnessed_of_obsDescribable (hI : IsLowerSet I) (hD : ObsDescribable I t Γ F)
     {M : Set ι} (hM : Maximal (· ∉ F) M) : ObsWitnessed I t Γ M := by
   obtain ⟨E, hEΓ, hE⟩ := hD
   have hMF : M ∉ F := hM.1
@@ -53,7 +53,7 @@ theorem obsWitnessed_of_obsDescribable (hI : DownClosed I) (hD : ObsDescribable 
   obtain ⟨hSΓ, ⟨x, hx⟩, hSI⟩ := hEΓ S hSE
   have hins : Inseparable t M S := inseparable_iff_not_breaks.2 fun i hi hb => hS i hi hb
   have hsub := subset_jointCell_of_inseparable hSΓ hx hins
-  refine ⟨x, hSΓ hx, fun hc => hSI (hI _ _ hsub hc), fun i => ⟨fun hb hi => ?_, fun hi => ?_⟩⟩
+  refine ⟨x, hSΓ hx, fun hc => hSI (hI hsub hc), fun i => ⟨fun hb hi => ?_, fun hi => ?_⟩⟩
   · exact inseparable_iff_not_breaks.1 (jointCell_inseparable x) i hi hb
   · have hins' : insert i M ∈ F := by
       by_contra hno
@@ -63,7 +63,7 @@ theorem obsWitnessed_of_obsDescribable (hI : DownClosed I) (hD : ObsDescribable 
     · exact hb.mono hsub
     · exact absurd hb (hS j hj)
 
-theorem obsDescribable_iff [Finite ι] (hI : DownClosed I) (hF : IsUpperSet F) :
+theorem obsDescribable_iff [Finite ι] (hI : IsLowerSet I) (hF : IsUpperSet F) :
     ObsDescribable I t Γ F ↔ ∀ M, Maximal (· ∉ F) M → ObsWitnessed I t Γ M := by
   refine ⟨fun hD _ hM => obsWitnessed_of_obsDescribable hI hD hM, fun hW => ?_⟩
   refine ⟨{S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I ∧ {i | ¬ Breaks t i S} ∉ F},

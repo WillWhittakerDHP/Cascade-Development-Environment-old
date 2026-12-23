@@ -28,7 +28,7 @@ theorem exists_serving_iff {n m k : ℕ} [NeZero k] (p : Standin n) (hidden : Fi
         ∀ i, ∃ j, ULinkQ n (Q i).ℓ (Q i).S (Q i).T (c j).2) ↔
       p.loOK = true ∧ ∃ (f : Fin m → Fin k) (W : Fin m → List (Fin n)),
         (∀ i, RouteSlots n (Q i).ℓ (Q i).S (Q i).T p.hiN (W i)) ∧
-        ∀ j, hiddenCount hidden (forced p ++ ((List.finRange m).filter (f · = j)).flatMap W) ≤ cap := by
+        ∀ j, hiddenCount hidden (p.minSlots ++ ((List.finRange m).filter (f · = j)).flatMap W) ≤ cap := by
   constructor
   · rintro ⟨c, hc, hq⟩
     choose f hf using hq
@@ -36,7 +36,7 @@ theorem exists_serving_iff {n m k : ℕ} [NeZero k] (p : Standin n) (hidden : Fi
     refine ⟨((edges_family p _).1 ⟨_, (hc 0).1⟩).1, f, W, hW, fun j => (hiddenCount_mono hidden ?_).trans (hc j).2⟩
     intro u hu
     rcases List.mem_append.1 hu with hu | hu
-    · exact forced_mem p (hc j).1 u hu
+    · exact minSlots_sub (hc j).1 u hu
     · obtain ⟨i, hi, hu'⟩ := List.mem_flatMap.1 hu
       obtain rfl : f i = j := by simpa using hi
       exact hs i u (List.mem_append_right _ hu')
@@ -80,7 +80,7 @@ theorem exists_cover_iff (k : ℕ) :
     · obtain ⟨j, -, rfl⟩ := List.mem_map.1 hu
       exact List.mem_append_right _ (List.mem_map_of_mem (List.mem_finRange j))
     · refine (Finset.card_le_card (t := B.image setSlot) fun u hu => ?_).trans (Finset.card_image_le.trans hB)
-      simp [forced, knownEnds, coverStandin, setSlot, pointSlot, Fin.ext_iff] at hu ⊢
+      simp [minSlots, coverStandin, setSlot, pointSlot, Fin.ext_iff] at hu ⊢
       obtain ⟨(h | ⟨a, h⟩) | h, ⟨b, h'⟩⟩ := hu
       all_goals omega
     · obtain ⟨j, hj, hx⟩ := hcov x
@@ -93,7 +93,7 @@ theorem exists_cover_iff (k : ℕ) :
         simp [coverStandin]
       · refine List.mem_filter.2 ⟨?_, (edgeOK_iff _ _).2 ⟨edge_on h1 h2 rfl rfl, by simp [coverStandin]⟩⟩
         simp [coverStandin]; exact ⟨j, ⟨x, hx, rfl⟩, rfl⟩
-      · simp [forced, coverStandin, hj, hinj.eq_iff]
+      · simp [minSlots, coverStandin, hj, hinj.eq_iff]
   · rintro ⟨c, ⟨hc, hk⟩, hq⟩
     refine ⟨Finset.univ.filter (setSlot · ∈ c.1), ?_, fun x => ?_⟩
     · refine le_trans ?_ hk

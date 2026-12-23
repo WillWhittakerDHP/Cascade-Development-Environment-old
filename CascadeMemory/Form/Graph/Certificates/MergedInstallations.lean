@@ -1,15 +1,17 @@
 import CascadeMemory.Form.Graph.Certificates.CutsAndBundles
+import CascadeMemory.Inquiry.Menus.SufficientPartitions
 
 /-!
 # Which installations a disconnection certificate may merge
 
-A partition of the installations is admissible for `(s, t)` when the pooled graph of every block
-leaves `t` unreachable from `s`. These are the partitions along which a certificate can be measurable
-(`exists_measurable_cert_iff_admissible`). They are closed under refinement (`Admissible.of_le`) but not under join, so
-there may be no coarsest one (`no_greatest_admissible`); each lies below a maximal one (`Admissible.exists_le_maximal`),
-and an admissible partition is maximal iff no two of its blocks can be merged (`Admissible.maximal_iff`). For the
-network `edgeNetwork H` of a graph `H` the kernel of `c` is admissible iff `c` is a proper colouring of `H`
-(`edgeNetwork_admissible_iff`).
+A partition of the installations is admissible for `(s, t)` when the pooled graph of every block leaves `t` unreachable
+from `s`. These are the partitions along which a certificate can be measurable
+(`exists_measurable_cert_iff_admissible`), and the sufficient partitions for the sets of installations whose pooled
+graph does not lead from `s` to `t` (`admissible_iff_sufficient`). They are closed under refinement (`Admissible.of_le`)
+but not under join, so there may be no coarsest one (`no_greatest_admissible`); each lies below a maximal one
+(`Admissible.exists_le_maximal`), and an admissible partition is maximal iff no two of its blocks can be merged
+(`Admissible.maximal_iff`). For the network `edgeNetwork H` of a graph `H` the kernel of `c` is admissible iff `c` is a
+proper colouring of `H` (`edgeNetwork_admissible_iff`).
 -/
 
 set_option autoImplicit false
@@ -17,6 +19,8 @@ set_option autoImplicit false
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Confinement (NoExit)
+open Cascade.Inquiry.Menus.SufficientPartitions
 
 variable {V Sel : Type*}
 
@@ -38,62 +42,41 @@ theorem exists_measurable_cert_iff_admissible {B : Type*} (π : Sel → B) :
     (∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔ Admissible E s t (Setoid.ker π) :=
   exists_measurable_cert_iff E s t π
 
+theorem isLowerSet_poolSeparates : IsLowerSet {S | PoolSeparates E s t S} := fun _ _ hST h => h.subset hST
+
+theorem admissible_iff_sufficient {r : Setoid Sel} :
+    Admissible E s t r ↔ Sufficient (Subtype.val : {S | PoolSeparates E s t S} → Set Sel) r := by
+  simp only [sufficient_val_iff isLowerSet_poolSeparates, Admissible, r.comm', Set.mem_setOf_eq]
+
 theorem Admissible.of_le {r r' : Setoid Sel} (h : Admissible E s t r) (hr : r' ≤ r) :
     Admissible E s t r' :=
-  fun σ => (h σ).subset fun _ hτ => hr hτ
+  admissible_iff_sufficient.2 ((admissible_iff_sufficient.1 h).of_le hr)
 
 theorem admissible_bot_iff : Admissible E s t ⊥ ↔ ∀ σ, ¬ ReflTransGen (E σ) s t := by
   simp [Admissible, PoolSeparates]
 
 theorem Admissible.exists_le_maximal {r : Setoid Sel} (h : Admissible E s t r) :
     ∃ m, r ≤ m ∧ Maximal (Admissible E s t) m := by
-  refine zorn_le_nonempty₀ {r | Admissible E s t r} (fun c hc hchain y hy => ?_) r h
-  have up : ∀ {a b}, a ∈ c → b ∈ c → ∃ m ∈ c, a ≤ m ∧ b ≤ m := fun {a b} ha hb =>
-    (hchain.total ha hb).elim (fun h => ⟨b, hb, h, le_rfl⟩) fun h => ⟨a, ha, le_rfl, h⟩
-  refine ⟨⟨fun a b => ∃ m ∈ c, m a b, fun a => ⟨y, hy, y.refl a⟩,
-    fun ⟨m, hm, h⟩ => ⟨m, hm, m.symm h⟩, fun ⟨m, hm, h⟩ ⟨n, hn, h'⟩ => ?_⟩,
-    fun σ hσ => ?_, fun m hm _ _ h => ⟨m, hm, h⟩⟩
-  · obtain ⟨k, hk, hmk, hnk⟩ := up hm hn
-    exact ⟨k, hk, k.trans (hmk h) (hnk h')⟩
-  · suffices ∀ v, ReflTransGen (fun x y => ∃ τ, (∃ m ∈ c, m τ σ) ∧ E τ x y) s v →
-        ∃ m ∈ c, ReflTransGen (fun x y => ∃ τ, m τ σ ∧ E τ x y) s v by
-      obtain ⟨m, hm, hr⟩ := this t hσ
-      exact hc hm σ hr
-    intro v hv
-    induction hv with
-    | refl => exact ⟨y, hy, .refl⟩
-    | tail _ e ih =>
-      obtain ⟨m, hm, hr⟩ := ih
-      obtain ⟨τ, ⟨n, hn, hτ⟩, e⟩ := e
-      obtain ⟨k, hk, hmk, hnk⟩ := up hm hn
-      exact ⟨k, hk, (ReflTransGen.mono (fun _ _ ⟨ρ, hρ, e⟩ => ⟨ρ, hmk hρ, e⟩) _ _ hr).tail ⟨τ, hnk hτ, e⟩⟩
+  simp only [funext fun r => propext (admissible_iff_sufficient (E := E) (s := s) (t := t) (r := r))] at h ⊢
+  refine h.exists_le_maximal fun c ⟨B, hB⟩ hch hA => (offers_val_iff isLowerSet_poolSeparates).2 fun hr => ?_
+  -- a chain of steps uses finitely many installations
+  suffices ∀ v, ReflTransGen (fun x y => ∃ σ ∈ ⋃₀ c, E σ x y) s v →
+      ∃ A ∈ c, ReflTransGen (fun x y => ∃ σ ∈ A, E σ x y) s v from
+    let ⟨A, h, hr⟩ := this t hr; (offers_val_iff isLowerSet_poolSeparates).1 (hA A h) hr
+  intro v hv
+  induction hv with
+  | refl => exact ⟨B, hB, .refl⟩
+  | tail _ e ih =>
+    obtain ⟨A, hA, hr⟩ := ih
+    obtain ⟨σ, ⟨A', hA', hσ⟩, e⟩ := e
+    obtain ⟨K, hK, h1, h2⟩ := hch.directedOn A hA A' hA'
+    exact ⟨K, hK, (ReflTransGen.mono (fun _ _ ⟨ρ, hρ, e⟩ => ⟨ρ, h1 hρ, e⟩) _ _ hr).tail ⟨σ, h2 hσ, e⟩⟩
 
 theorem Admissible.maximal_iff {r : Setoid Sel} (h : Admissible E s t r) :
     Maximal (Admissible E s t) r ↔
       ∀ σ τ, ¬ r σ τ → ¬ PoolSeparates E s t ({ρ | r ρ σ} ∪ {ρ | r ρ τ}) := by
-  refine ⟨fun hm σ τ hστ hp => ?_, fun hm => ⟨h, fun r' h' hr σ τ hστ => ?_⟩⟩
-  · -- merge the blocks of `σ` and `τ`
-    classical
-    let f : Sel → Quotient r := fun ρ => if r ρ τ then ⟦σ⟧ else ⟦ρ⟧
-    have hf : ∀ ρ, f ρ = if r ρ τ then ⟦σ⟧ else ⟦ρ⟧ := fun _ => rfl
-    have hle : r ≤ Setoid.ker f := fun a b hab => by
-      have : r a τ ↔ r b τ := ⟨r.trans (r.symm hab), r.trans hab⟩
-      simp only [Setoid.ker_def, hf, this, Quotient.sound hab]
-    refine hστ (hm.le_of_ge (y := Setoid.ker f) (fun ρ => ?_) hle ?_)
-    · by_cases hρ : f ρ = ⟦σ⟧
-      · refine hp.subset fun a (ha : f a = f ρ) => ?_
-        rw [hρ, hf] at ha
-        split_ifs at ha with h1
-        exacts [.inr h1, .inl (Quotient.exact ha)]
-      · have hρτ : ¬ r ρ τ := fun h1 => hρ (by simp [hf, h1])
-        refine (h ρ).subset fun a (ha : f a = f ρ) => ?_
-        by_cases h1 : r a τ
-        · exact absurd (ha.symm.trans (by simp [hf, h1])) hρ
-        · exact Quotient.exact (by simpa only [hf, h1, hρτ, if_false] using ha)
-    · simp [Setoid.ker_def, hf]
-  · by_contra hn
-    exact hm σ τ hn ((h' τ).subset (Set.union_subset (fun _ hρ => r'.trans (hr hρ) hστ)
-      fun _ hρ => hr hρ))
+  simp only [funext fun r => propext (admissible_iff_sufficient (E := E) (s := s) (t := t) (r := r))] at h ⊢
+  simp only [h.maximal_iff, offers_val_iff isLowerSet_poolSeparates, r.comm', Set.mem_setOf_eq]
 
 theorem E3_cert_explicit : Cert E3 0 2 ![Set.univ, {true}, ∅] := by
   refine ⟨by simp, by simp, ?_⟩
@@ -109,15 +92,15 @@ theorem no_greatest_admissible :
   have key : ∀ f : Fin 3 → Bool, f 0 ≠ f 1 → Admissible splitRoute 0 2 (Setoid.ker f) := by
     intro f hf σ h
     by_cases h0 : f σ = f 0
-    · have := rtg_invariant {v : Fin 3 | v ≠ 2} (by
-        rintro x y ⟨τ, hτ, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩ _
+    · have := NoExit.mem (U := {v : Fin 3 | v ≠ 2}) (by
+        rintro x y _ ⟨τ, hτ, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩
         · exact (by decide : (1 : Fin 3) ≠ 2)
-        · exact absurd (h0.symm.trans hτ.symm) hf) h (by decide : (0 : Fin 3) ≠ 2)
+        · exact absurd (h0.symm.trans hτ.symm) hf) (by decide : (0 : Fin 3) ≠ 2) h
       exact this rfl
-    · have := rtg_invariant {v : Fin 3 | v = 0} (by
-        rintro x y ⟨τ, hτ, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩ hx
+    · have := NoExit.mem (U := {v : Fin 3 | v = 0}) (by
+        rintro x y hx ⟨τ, hτ, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩
         · exact absurd hτ.symm h0
-        · exact absurd hx (by decide)) h rfl
+        · exact absurd hx (by decide)) rfl h
       exact absurd this (by decide)
   have h1 := key ![true, false, true] (by decide)
   have h2 := key ![true, false, false] (by decide)
@@ -138,13 +121,13 @@ theorem edgeNetwork_admissible_iff {W C : Type*} (H : SimpleGraph W) (c : W → 
   refine ⟨fun h u v huv hc => h v ?_, fun h w hr => ?_⟩
   · exact .tail (.single ⟨u, hc, u, v, huv, .inl ⟨rfl, rfl, rfl⟩⟩)
       ⟨v, rfl, u, v, huv, .inr ⟨rfl, rfl, rfl⟩⟩
-  · have := rtg_invariant {x | x = none ∨ ∃ u v, x = some (some (u, v)) ∧ c u = c w} (by
-      rintro x y ⟨a, ha, u, v, huv, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩ hx
+  · have := NoExit.mem (U := {x | x = none ∨ ∃ u v, x = some (some (u, v)) ∧ c u = c w}) (by
+      rintro x y hx ⟨a, ha, u, v, huv, ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩⟩
       · exact .inr ⟨a, v, rfl, ha⟩
       · obtain hx | ⟨u', v', hx, hu⟩ := hx
         · cases hx
         · cases hx
-          exact absurd (hu.trans ha.symm) (h _ _ huv)) hr (.inl rfl)
+          exact absurd (hu.trans ha.symm) (h _ _ huv)) (.inl rfl) hr
     simp at this
 
 end Cascade.Form.Graph.Certificates.CutsAndBundles

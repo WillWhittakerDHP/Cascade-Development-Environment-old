@@ -1,4 +1,4 @@
-import CascadeMemory.Settling.Remedies.ReportSufficiency
+import CascadeMemory.Settling.Remedies.ChangingAccess
 
 /-!
 # Adversary systems
@@ -15,6 +15,7 @@ cell kept may depend on the test asked.
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.Schema
 open Settling
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
@@ -25,19 +26,11 @@ def Adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (F : ℕ 
   (∀ k, ∀ S ∈ F k, ¬ ∃ y, ∀ x ∈ S, R x y) ∧
   (∀ k, ∀ S ∈ F (k + 1), ∀ i ∈ A, ∃ o, cell t S i o ∈ F k)
 
-theorem not_settles_of_adversary {R : X → Y → Prop} {t : ι → X → O} {A : Set ι}
-    {F : ℕ → Set (Set X)} (hF : Adversary R t A F) :
-    ∀ (σ : Tree ι O Y) (k : ℕ) (S : Set X), σ.Within A k → S ∈ F k → ¬ settles R t σ S
-  | .done y, k, S, _, hS, hs => hF.1 k S hS ⟨y, hs⟩
-  | .ask i c, 0, _, hw, _, _ => hw
-  | .ask i c, k + 1, S, hw, hS, hs => by
-      obtain ⟨o, ho⟩ := hF.2 k S hS i hw.1
-      exact not_settles_of_adversary hF (c o) k _ (hw.2 o) ho (hs o)
-
 theorem not_settleable_of_adversary {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ}
     {Γ : Set X} {F : ℕ → Set (Set X)} (hF : Adversary R t A F) (hΓ : Γ ∈ F n) :
     ¬ Settleable R t A n Γ := by
-  rintro ⟨σ, hw, hs⟩; exact not_settles_of_adversary hF σ n Γ hw hΓ hs
+  rw [settleable_iff_settleableFrom, not_settleableFrom_iff]
+  exact ⟨fun k => {s | s.2 ∈ F k}, fun k s hs => hF.1 k _ hs, fun k s hs => hF.2 k _ hs, hΓ⟩
 
 theorem adversary_unsettleable (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
     Adversary R t A (fun k => {S | ¬ Settleable R t A k S}) := by
@@ -63,7 +56,7 @@ may depend on `j`. -/
 theorem all_reports_fail_iff {J : Type} {β : J → Type} (R : X → Y → Prop) (t : ι → X → O)
     (A : Set ι) (n : ℕ) (Γ : Set X) (f : (j : J) → X → β j) :
     (∀ j, ¬ ReportSuffices R t A n Γ (f j)) ↔
-      ∀ j, ∃ b, ∃ F : ℕ → Set (Set X), Adversary R t A F ∧ fibre (f j) Γ b ∈ F n := by
+      ∀ j, ∃ b, ∃ F : ℕ → Set (Set X), Adversary R t A F ∧ OutcomeCells.cell Γ (f j) b ∈ F n := by
   refine forall_congr' fun j => ?_
   unfold ReportSuffices
   push_neg

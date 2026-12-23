@@ -1,3 +1,4 @@
+import Cascade.Excursion
 import Cascade.Frontier
 import Mathlib.Data.Set.Card
 import CascadeMemory.Inquiry.Wanted
@@ -19,8 +20,8 @@ open G
 /-- Some walk of at least one and at most `ℓ` of the edges `es`, each a source, a target and a gate, goes from `a` to
 `z`, with every gate on it true under `w`. -/
 def Linked {n : ℕ} (es : List (Fin n × Fin n × G)) (ℓ : ℕ) (w : GV → ℕ) (a z : Fin n) : Prop :=
-  ∃ k, 1 ≤ k ∧ k ≤ ℓ ∧ ∃ s : ℕ → Fin n, s 0 = a ∧ s k = z ∧
-    ∀ j < k, ∃ e ∈ es, e.1 = s j ∧ e.2.1 = s (j + 1) ∧ e.2.2.eval w = true
+  ∃ k, 1 ≤ k ∧ k ≤ ℓ ∧
+    Excursion.Steps (fun x y => ∃ e ∈ es, e.1 = x ∧ e.2.1 = y ∧ e.2.2.eval w = true) k a z
 
 def gatedLinks_narrow : Cascade.Wanted := ⟨
   ∃ c : ℕ, ∀ (n ℓ : ℕ) (es : List (Fin n × Fin n × G)), (∀ e ∈ es, ∀ u ∈ e.2.2.vars, ∀ j, u ≠ .aux j) →

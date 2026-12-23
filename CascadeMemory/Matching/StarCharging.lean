@@ -1,15 +1,17 @@
 import CascadeMemory.Matching.CapacitatedCovers
+import CascadeMemory.Organization.Correspondence.Wholes
 import Mathlib.Basic.Finite.Sum
 import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Rectangle-free relations: covers by stars, and Hall's condition
 
-A relation is rectangle-free if it contains no two-by-two rectangle. Its rectangles are then stars, and a cover with
-capacities (`CapacitatedCovers.CapCover`) exists iff every edge can be charged to one of its ends so that each end can
-hold the edges charged to it and, if some edge at it is charged to the other end, one thing more
-(`exists_iff_charging`). The direction from chargings to covers needs no rectangle-freeness (`exists_of_charging`);
-the other does (`Examples.Square.cover_without_charging`).
+A relation is rectangle-free if it contains no two-by-two rectangle; this is the pair law
+(`Organization.Correspondence.Wholes.PairLaw`). Its rectangles are then stars, and a cover with capacities
+(`CapacitatedCovers.CapCover`) exists iff every edge can be charged to one of its ends so that each end can hold the
+edges charged to it and, if some edge at it is charged to the other end, one thing more (`exists_iff_charging`). The
+direction from chargings to covers needs no rectangle-freeness (`exists_of_charging`); the other does
+(`Examples.Square.cover_without_charging`).
 
 For a locally finite relation with positive numbers `α`, `β` as capacities at the ends of edges, an end of degree `d`
 and capacity `k` can be charged `chargeBound d k` edges, and a cover exists iff every finite set of edges is no larger
@@ -21,14 +23,11 @@ set_option autoImplicit false
 namespace Cascade.Matching.StarCharging
 
 open CapacitatedCovers
+open Organization.Correspondence.Wholes (PairLaw)
 
 universe a c x y
 
 variable {A : Type a} {C : Type c} {T : A → C → Prop} {X : A → Type x} {Y : C → Type y}
-
-/-- `T` contains no rectangle with two left and two right points. -/
-def RectangleFree (T : A → C → Prop) : Prop :=
-  ∀ a a' c c', T a c → T a c' → T a' c → T a' c' → a = a' ∨ c = c'
 
 /-- What the point `a` holds when the edges in `χ` are charged to their left end: these edges, and one more element if
 some edge at `a` is not in `χ`. -/
@@ -90,7 +89,7 @@ theorem not_charged_of_subsingleton {S : Type*} [Subsingleton S] {χ : A → C �
       (Subsingleton.elim _ _))))
   · cases e.injective (a₁ := .inl ⟨c, hc, hχ⟩) (a₂ := .inr ⟨c', hc', hχ'⟩) (Subsingleton.elim _ _)
 
-theorem exists_iff_charging (hT : RectangleFree T) : (∃ 𝓡, CapCover T X Y 𝓡) ↔ ∃ χ, Charging T X Y χ := by
+theorem exists_iff_charging (hT : PairLaw T) : (∃ 𝓡, CapCover T X Y 𝓡) ↔ ∃ χ, Charging T X Y χ := by
   refine ⟨?_, fun ⟨_, h⟩ => exists_of_charging h⟩
   rintro ⟨𝓡, h⟩
   have hF : ∀ a c, ∃ ρ : Set A × Set C, T a c → ρ ∈ 𝓡 ∧ a ∈ ρ.1 ∧ c ∈ ρ.2 := fun a c => by
@@ -108,7 +107,7 @@ theorem exists_iff_charging (hT : RectangleFree T) : (∃ 𝓡, CapCover T X Y �
     have e : F a c = F a c' := congrArg Subtype.val e
     have hc' : c' ∈ (F a c).2 := by rw [e]; exact (hF a c' h2).2.2
     have t := fun c'' (hc : c'' ∈ (F a c).2) => (h.iff a' c'').2 ⟨_, (hF a c h1).1, ha', hc⟩
-    exact Subtype.ext ((hT a a' c c' h1 h2 (t c (hF a c h1).2.2) (t c' hc')).resolve_left hne.symm)
+    exact Subtype.ext (hT a a' c c' hne.symm h1 (t c (hF a c h1).2.2) h2 (t c' hc'))
   · refine (load_embedding_of_injOn (T := fun c a => T a c) (fun a => (⟨F a c, (hF a c a.2).1, (hF a c a.2).2.2⟩ :
       {ρ // ρ ∈ 𝓡 ∧ c ∈ ρ.2})) ?_).map (·.trans e)
     rintro ⟨a, h1⟩ ⟨a', h2⟩ hn e
@@ -179,7 +178,7 @@ theorem card_filter_le_iff {E : Type*} {P : E → Prop} [DecidablePred P] [Finit
       fun e e' h => Subtype.ext (by simpa using h)
 
 theorem exists_iff_hall [DecidableEq A] [DecidableEq C] [∀ a, Finite {c // T a c}] [∀ c, Finite {a // T a c}]
-    (hT : RectangleFree T) {α : A → ℕ} {β : C → ℕ} (h0 : ∀ a c, T a c → 0 < α a ∧ 0 < β c) :
+    (hT : PairLaw T) {α : A → ℕ} {β : C → ℕ} (h0 : ∀ a c, T a c → 0 < α a ∧ 0 < β c) :
     (∃ 𝓡, CapCover T (fun a => Fin (α a)) (fun c => Fin (β c)) 𝓡) ↔
       ∀ F : Finset {e : A × C // T e.1 e.2},
         F.card ≤ ∑ v ∈ F.biUnion (fun e => {.inl e.1.1, .inr e.1.2}), endBound T α β v := by

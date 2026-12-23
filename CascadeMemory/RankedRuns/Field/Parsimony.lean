@@ -1,17 +1,17 @@
-import CascadeMemory.RankedRuns.Field.Basic
+import CascadeMemory.RankedRuns.Field.GradedLaw
 
 /-!
 # Best explanations under positive additive rankings
 
 An additive ranking (`addRank`) has a feasible set `F` and charges a feasible explanation `h` the sum of the weights of
-its violated reports `V h`. Over all strictly positive natural weights, the best explanations are together the
-parsimonious ones (Reiter): the feasible ones whose `V h` is inclusion-minimal among feasible ones,
-`MinimalFor (· ∈ F) V h` (`iUnion_field_additive`, `forall_best_additive_iff`). A feasible explanation can be best under
-some ranking with the same feasible set and under no positive additive one (`exists_best_not_best_additive`). Graded law
-costs are treated in `CascadeMemory.RankedRuns.Field.GradedLaw`.
+its violated reports `V h`. It is the graded ranking (`gradedRank`) whose law cost is `0` on `F` and `⊤` off `F`. An
+explanation is best for some strictly positive natural weights iff it is parsimonious (Reiter): feasible, with `V h`
+inclusion-minimal among feasible ones, `MinimalFor (· ∈ F) V h` (`exists_mem_best_addRank_iff`,
+`iUnion_field_additive`, `forall_best_additive_iff`). A feasible explanation can be best under some ranking with the
+same feasible set and under no positive additive one (`exists_best_not_best_additive`).
 -/
 
-set_option linter.unusedSectionVars false
+set_option autoImplicit false
 
 namespace Cascade.RankedRuns.Field
 
@@ -19,72 +19,44 @@ namespace Parsimony
 
 open Set
 
-variable {H J α : Type*} [Fintype J] [DecidableEq J]
+variable {H J α : Type*}
 
 open Classical in
 /-- Additive ranking over a hard law: on `F`, the sum of the weights of the violated reports
 `V h`; off `F`, `⊤`. -/
-noncomputable def addRank (F : Set H) (V : H → Finset J) (w : J → ℕ) (h : H) : ℕ∞ :=
-  if h ∈ F then ((∑ j ∈ V h, w j : ℕ) : ℕ∞) else ⊤
+noncomputable def addRank (F : Set H) (V : H → Finset J) (w : J → ℕ) : H → ℕ∞ :=
+  gradedRank (fun h => if h ∈ F then 0 else ⊤) V w
 
 lemma feasible_addRank (F : Set H) (V : H → Finset J) (w : J → ℕ) :
     Feasible (addRank F V w) = F := by
-  ext h; by_cases hh : h ∈ F <;> simp [Feasible, addRank, hh]
+  ext h; by_cases hh : h ∈ F <;> simp [Feasible, addRank, gradedRank, hh]
+
+theorem exists_mem_best_addRank_iff (F : Set H) (V : H → Finset J) (h : H) :
+    (∃ w : J → ℕ, (∀ j, 0 < w j) ∧ h ∈ Best (addRank F V w)) ↔ MinimalFor (· ∈ F) V h := by
+  classical
+  refine (exists_mem_best_gradedRank_iff _ V h).trans ?_
+  by_cases hh : h ∈ F
+  · simp only [hh, if_true, MinimalFor, true_and, zero_add]
+    rw [and_iff_right (by simp)]
+    refine forall_congr' fun h' => ?_
+    by_cases hh' : h' ∈ F <;> simp [hh', Finset.sdiff_eq_empty_iff_subset]
+  · simp [hh, MinimalFor]
 
 theorem minimal_of_mem_best {F : Set H} {V : H → Finset J} {w : J → ℕ} (hw : ∀ j, 0 < w j)
-    {h : H} (hb : h ∈ Best (addRank F V w)) : MinimalFor (· ∈ F) V h := by
-  have hF : h ∈ F := by
-    have := hb.1; rwa [feasible_addRank] at this
-  refine ⟨hF, fun h' hF' hsub => ?_⟩
-  by_contra hne
-  obtain ⟨j, hjh, hjh'⟩ := Finset.exists_of_ssubset ⟨hsub, hne⟩
-  have hlt : ∑ i ∈ V h', w i < ∑ i ∈ V h, w i :=
-    Finset.sum_lt_sum_of_subset hsub hjh hjh' (hw j) (fun _ _ _ => Nat.zero_le _)
-  have hle := hb.2 h'
-  simp only [addRank, hF, hF', if_true, Nat.cast_le] at hle
-  omega
-
-/-- Weight 1 on `h`'s violated reports, `card J + 1` elsewhere. -/
-def sepWeight (V : H → Finset J) (h : H) (j : J) : ℕ :=
-  if j ∈ V h then 1 else Fintype.card J + 1
-
-lemma sepWeight_pos (V : H → Finset J) (h : H) (j : J) : 0 < sepWeight V h j := by
-  unfold sepWeight; split_ifs <;> omega
-
-theorem mem_best_of_minimal {F : Set H} {V : H → Finset J} {h : H} (hm : MinimalFor (· ∈ F) V h) :
-    h ∈ Best (addRank F V (sepWeight V h)) := by
-  refine ⟨by rw [feasible_addRank]; exact hm.1, fun h' => ?_⟩
-  by_cases hF' : h' ∈ F
-  · simp only [addRank, hm.1, hF', if_true, Nat.cast_le]
-    have hself : ∑ j ∈ V h, sepWeight V h j = (V h).card := by
-      rw [Finset.card_eq_sum_ones]
-      exact Finset.sum_congr rfl fun j hj => by simp [sepWeight, hj]
-    by_cases hsub : V h' ⊆ V h
-    · rw [hsub.antisymm (hm.2 hF' hsub)]
-    · obtain ⟨j, hj', hj⟩ := Finset.not_subset.1 hsub
-      have h1 : sepWeight V h j ≤ ∑ i ∈ V h', sepWeight V h i :=
-        Finset.single_le_sum (fun _ _ => Nat.zero_le _) hj'
-      have h2 : (V h).card ≤ Fintype.card J := Finset.card_le_univ _
-      have hj1 : sepWeight V h j = Fintype.card J + 1 := by simp [sepWeight, hj]
-      rw [hj1] at h1
-      rw [hself]; omega
-  · simp [addRank, hF']
+    {h : H} (hb : h ∈ Best (addRank F V w)) : MinimalFor (· ∈ F) V h :=
+  (exists_mem_best_addRank_iff F V h).1 ⟨w, hw, hb⟩
 
 theorem iUnion_field_additive (F : Set H) (V : H → Finset J) (q : H → α) :
     (⋃ w ∈ {w : J → ℕ | ∀ j, 0 < w j}, field (addRank F V w) q) = q '' {h | MinimalFor (· ∈ F) V h} := by
   ext a
-  simp only [mem_iUnion, mem_ofPred_eq, exists_prop]
-  constructor
-  · rintro ⟨w, hw, h, hb, rfl⟩; exact ⟨h, minimal_of_mem_best hw hb, rfl⟩
-  · rintro ⟨h, hm, rfl⟩
-    exact ⟨sepWeight V h, sepWeight_pos V h, h, mem_best_of_minimal hm, rfl⟩
+  simp only [mem_iUnion, mem_ofPred_eq, exists_prop, mem_image, ← exists_mem_best_addRank_iff]
+  exact ⟨fun ⟨w, hw, h, hb, e⟩ => ⟨h, ⟨w, hw, hb⟩, e⟩, fun ⟨h, ⟨w, hw, hb⟩, e⟩ => ⟨w, hw, h, hb, e⟩⟩
 
 theorem forall_best_additive_iff (F : Set H) (V : H → Finset J) (P : H → Prop) :
     (∀ w : J → ℕ, (∀ j, 0 < w j) → ∀ h ∈ Best (addRank F V w), P h) ↔
       ∀ h, MinimalFor (· ∈ F) V h → P h := by
-  constructor
-  · intro hP h hm; exact hP _ (sepWeight_pos V h) h (mem_best_of_minimal hm)
-  · intro hP w hw h hb; exact hP h (minimal_of_mem_best hw hb)
+  simp only [← exists_mem_best_addRank_iff]
+  exact ⟨fun H h ⟨w, hw, hb⟩ => H w hw h hb, fun H w hw h hb => H h ⟨w, hw, hb⟩⟩
 
 /-! ### An explanation that no positive additive ranking selects -/
 

@@ -1,3 +1,4 @@
+import Cascade.Observation
 import CascadeMemory.Organization.Occupancy.DatedResolution
 
 /-!
@@ -126,14 +127,11 @@ theorem recovers_kernel {ι M : Type} (U : Set W) (h : W → T → R → K) (L :
 theorem recovers_iff [Nonempty K] {ι M : Type} (U : Set W) (h : W → T → R → K)
     (L : ι → R × T) (enc : ι → M) :
     Recovers U h L enc ↔ ∀ i j, enc i = enc j → SameTarget U h (L i) (L j) := by
-  classical
   refine ⟨recovers_kernel U h L enc, fun H => ?_⟩
-  refine ⟨fun m w => if hm : ∃ i, enc i = m then target h (L hm.choose) w
-      else Classical.choice ‹Nonempty K›, fun i w hw => ?_⟩
-  have hm : ∃ j, enc j = enc i := ⟨i, rfl⟩
-  dsimp only
-  rw [dif_pos hm]
-  exact H _ _ hm.choose_spec w hw
+  obtain ⟨g, hg⟩ := (Observation.resolves_iff_factor (Γ := {p : ι × W | p.2 ∈ U}) (obs := fun p => (enc p.1, p.2))
+    (q := fun p => target h (L p.1) p.2)).1 (by
+      rintro ⟨i, w⟩ hw ⟨j, _⟩ - e; obtain ⟨e, rfl⟩ := Prod.mk.inj e; exact H i j e w hw)
+  exact ⟨fun m w => g (m, w), fun i w hw => (hg (i, w) hw).symm⟩
 
 theorem recovers_all_corrections_iff [Nonempty K] {ι M : Type} (𝒜 : Set (Set W))
     (h : W → T → R → K) (L : ι → R × T) (enc : ι → M) :

@@ -4,8 +4,8 @@ import Cascade.Agreement
 /-!
 # Which observations a question needs
 
-A set `S` of observation indices *resolves* `q` on a family `Γ` when the joint outcome of the observations in `S`
-resolves `q` in the sense of `Cascade.Observation.Resolves`.
+Each observation has its own type of outcomes.  A set `S` of observation indices *resolves* `q` on a family `Γ` when
+the joint outcome of the observations in `S` resolves `q` in the sense of `Cascade.Observation.Resolves`.
 
 * `resolvesBy_iff` — the pointwise form.
 * `ResolvesBy.mono` — more observations still resolve.
@@ -22,13 +22,13 @@ namespace Cascade.Observation.Necessity
 open Cascade.Observation
 
 section General
-variable {M ι α A : Type} {Γ : Set M} {obs : ι → M → α} {S T : Set ι} {q : M → A}
+variable {M ι A : Type} {α : ι → Type} {Γ : Set M} {obs : ∀ i, M → α i} {S T : Set ι} {q : M → A}
 
 /-- The joint outcome of the observations in `S`. -/
-def viewOn (obs : ι → M → α) (S : Set ι) (m : M) : S → α := fun i => obs i.1 m
+def viewOn (obs : ∀ i, M → α i) (S : Set ι) (m : M) : ∀ i : S, α i := fun i => obs i.1 m
 
 /-- The observations in `S` together resolve `q` on `Γ`. -/
-def ResolvesBy (Γ : Set M) (obs : ι → M → α) (S : Set ι) (q : M → A) : Prop :=
+def ResolvesBy (Γ : Set M) (obs : ∀ i, M → α i) (S : Set ι) (q : M → A) : Prop :=
   Resolves Γ (viewOn obs S) q
 
 theorem resolvesBy_iff :
@@ -44,7 +44,7 @@ theorem ResolvesBy.mono (hST : S ⊆ T) (h : ResolvesBy Γ obs S q) : ResolvesBy
   rw [resolvesBy_iff] at h ⊢
   exact fun m hm m' hm' he => h m hm m' hm' (fun i hi => he i (hST hi))
 
-theorem resolvesBy_univ_iff :
+theorem resolvesBy_univ_iff {α : Type} {obs : ι → M → α} :
     ResolvesBy Γ obs Set.univ q ↔ ∀ m ∈ Γ, ∀ m' ∈ Γ, Cascade.Agreement.Agree obs m m' → q m = q m' := by
   rw [resolvesBy_iff]
   exact ⟨fun h m hm m' hm' ha => h m hm m' hm' (fun i _ => ha i),
@@ -52,7 +52,7 @@ theorem resolvesBy_univ_iff :
 
 /-- A **separating witness** for observation `i` within `S`: two members of the family that agree on every
 other observation of `S` and answer differently. -/
-def SeparatedAt (Γ : Set M) (obs : ι → M → α) (S : Set ι) (q : M → A) (i : ι) : Prop :=
+def SeparatedAt (Γ : Set M) (obs : ∀ i, M → α i) (S : Set ι) (q : M → A) (i : ι) : Prop :=
   ∃ m ∈ Γ, ∃ m' ∈ Γ, (∀ j ∈ S, j ≠ i → obs j m = obs j m') ∧ q m ≠ q m'
 
 theorem not_resolvesBy_diff_iff {i : ι} :
@@ -69,7 +69,7 @@ theorem not_resolvesBy_diff_iff {i : ι} :
     exact hq (h m hm m' hm' (fun j hj => he j hj.1 hj.2))
 
 /-- `S` resolves `q` and no single observation of `S` can be dropped. -/
-def Irredundant (Γ : Set M) (obs : ι → M → α) (S : Set ι) (q : M → A) : Prop :=
+def Irredundant (Γ : Set M) (obs : ∀ i, M → α i) (S : Set ι) (q : M → A) : Prop :=
   ResolvesBy Γ obs S q ∧ ∀ i ∈ S, ¬ ResolvesBy Γ obs (S \ {i}) q
 
 theorem irredundant_iff_witnesses :

@@ -22,7 +22,7 @@ namespace Cascade.Choice.Transversal
 open _root_.Inquiry.Resolution
 
 theorem maximal_insufficient_iff {X ι O : Type} {I : Issue X} {t : ι → X → O} {A B J : Set ι} {Γ : Set X}
-    (hI : DownClosed I) :
+    (hI : IsLowerSet I) :
     Maximal (fun J => J ⊆ B ∧ ¬ Sufficient I t (A ∪ J) Γ) J ↔
       ∃ β, Minimal (· ∈ (fun S => B ∩ breakers t S) '' {S | Obstruction I t A Γ S}) β ∧ J = B \ β := by
   have h (J : Set ι) : ¬ Sufficient I t (A ∪ J) Γ ↔ ∃ S, Obstruction I t A Γ S ∧ Disjoint J (breakers t S) := by

@@ -4,6 +4,7 @@ import CascadeMemory.Withdrawal.Core
 import CascadeMemory.Withdrawal.Infinite
 
 open Cascade.Withdrawal (IsGround Grounds SameFuture infSets isUpperSet_infSets grounds_infSets)
+open Cascade.Family.UpperSets.Boundary (maximalsCompl exists_le_maximal_of_not_mem minimals_inj maximalsCompl_inj)
 
 
 /-!
@@ -19,7 +20,7 @@ the excluding catalogues (`Withdrawal/Survival/Futures.lean`).
 * The converse needs completeness (`grounds_eq_not_sameFuture_of_no_ground`, `infSets_counterexample`) and upward
   closure (`upper_needed`).
 * On a finite carrier an upward-closed family is determined by its minimal members, and also by its maximal non-members
-  `IsMaxOut U` (`mem_iff_exists_min`, `mem_iff_forall_maxOut`, `min_eq_iff_maxOut_eq`).
+  (`mem_iff_forall_maxOut`, `min_eq_iff_maxOut_eq`).
 -/
 
 namespace Cascade.Inquiry.RestrictionFutures.MeetFutures
@@ -29,14 +30,8 @@ section General
 variable {α : Type}
 
 theorem isGround_iff_minimal (U : Set (Set α)) (S : Set α) :
-    IsGround U S ↔ Minimal (· ∈ U) S := by
-  constructor
-  · rintro ⟨hS, hmin⟩
-    refine ⟨hS, fun T hT hTS => ?_⟩
-    by_contra hST
-    exact hmin T (Set.ssubset_iff_subset_ne.2 ⟨hTS, fun e => hST (e ▸ subset_rfl)⟩) hT
-  · rintro ⟨hS, hmin⟩
-    exact ⟨hS, fun T hT hTU => hT.2 (hmin hTU hT.1)⟩
+    IsGround U S ↔ Minimal (· ∈ U) S :=
+  Set.minimal_iff_forall_ssubset.symm
 
 theorem grounds_eq_not_sameFuture_of_no_ground {U : Set (Set α)} {Γ Γ' : Set α}
     (h₁ : Grounds U Γ = ∅) (h₂ : Grounds U Γ' = ∅) (hΓ : Γ ∈ U) (hΓ' : Γ' ∉ U) :
@@ -79,21 +74,8 @@ section Duality
 
 variable {α : Type}
 
-/-- `M` is a maximal non-member of `U`. -/
-def IsMaxOut (U : Set (Set α)) (M : Set α) : Prop := M ∈ Family.UpperSets.Boundary.maximalsCompl U
-
-theorem exists_maxOut_ge [Finite α] (U : Set (Set α)) {T : Set α} (hT : T ∉ U) :
-    ∃ M, T ⊆ M ∧ IsMaxOut U M :=
-  let ⟨M, hM, hTM⟩ := Family.UpperSets.Boundary.exists_le_maximal_of_not_mem hT
-  ⟨M, hTM, hM⟩
-
-theorem mem_iff_exists_min [Finite α] {U : Set (Set α)} (hup : IsUpperSet U) (T : Set α) :
-    T ∈ U ↔ ∃ S, IsGround U S ∧ S ⊆ T :=
-  ⟨fun hT => let ⟨S, hS, hm⟩ := Cascade.Withdrawal.exists_ground_of_finite U (Set.toFinite T) hT; ⟨S, hm, hS⟩,
-   fun ⟨_, hS, hST⟩ => hup hST hS.1⟩
-
 theorem mem_iff_forall_maxOut [Finite α] {U : Set (Set α)} (hup : IsUpperSet U) (T : Set α) :
-    T ∈ U ↔ ∀ M, IsMaxOut U M → (T ∩ Mᶜ).Nonempty := by
+    T ∈ U ↔ ∀ M ∈ maximalsCompl U, (T ∩ Mᶜ).Nonempty := by
   constructor
   · intro hT M hM
     by_contra hne
@@ -103,23 +85,16 @@ theorem mem_iff_forall_maxOut [Finite α] {U : Set (Set α)} (hup : IsUpperSet U
     exact hne ⟨x, hx, hxM⟩
   · intro h
     by_contra hT
-    obtain ⟨M, hTM, hM⟩ := exists_maxOut_ge U hT
+    obtain ⟨M, hM, hTM⟩ := exists_le_maximal_of_not_mem hT
     obtain ⟨x, hx, hxM⟩ := h M hM
     exact hxM (hTM hx)
 
-theorem not_mem_iff_forall_min [Finite α] {U : Set (Set α)} (hup : IsUpperSet U) (T : Set α) :
-    T ∉ U ↔ ∀ S, IsGround U S → ¬ S ⊆ T := by
-  rw [mem_iff_exists_min hup]; push Not; rfl
-
 theorem min_eq_iff_maxOut_eq [Finite α] {U V : Set (Set α)} (hU : IsUpperSet U)
     (hV : IsUpperSet V) :
-    ((∀ S, IsGround U S ↔ IsGround V S) ↔ U = V) ∧ ((∀ M, IsMaxOut U M ↔ IsMaxOut V M) ↔ U = V) := by
-  refine ⟨⟨fun h => ?_, fun h => h ▸ fun _ => Iff.rfl⟩,
-    ⟨fun h => ?_, fun h => h ▸ fun _ => Iff.rfl⟩⟩
-  · ext T; rw [mem_iff_exists_min hU, mem_iff_exists_min hV]
-    exact exists_congr fun S => by rw [h S]
-  · ext T; rw [mem_iff_forall_maxOut hU, mem_iff_forall_maxOut hV]
-    exact forall_congr' fun M => by rw [h M]
+    ((∀ S, IsGround U S ↔ IsGround V S) ↔ U = V) ∧
+      ((∀ M, M ∈ maximalsCompl U ↔ M ∈ maximalsCompl V) ↔ U = V) := by
+  simp only [isGround_iff_minimal]
+  exact ⟨Set.ext_iff.symm.trans (minimals_inj hU hV), Set.ext_iff.symm.trans (maximalsCompl_inj hU hV)⟩
 
 end Duality
 

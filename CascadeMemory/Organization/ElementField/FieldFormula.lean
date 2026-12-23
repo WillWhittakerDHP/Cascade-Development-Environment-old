@@ -25,8 +25,7 @@ Bearers `X`; a value type `V` (a bearer's joint classification); per-bearer admi
   any number of bearers, changes the field at most at the bearers whose set changes.  The changed sets must be nonempty
   too (`Limits.field_local_needs_new_nonempty`).
 * Two families of situations are instances: `Organization.Integrated.Γ` (`Integrated.landField_eq_elementField`), where
-  the assembly perspective is the eliminable coordinate (`Integrated.landField_Γ_eq_ΓS`) and withdrawing the premise
-  `Persp` adds the landing `0` (`Integrated.noPersp_field`), and
+  the assembly perspective is the eliminable coordinate (`Integrated.landField_Γ_eq_ΓS`), and
   `Organization.Indispensable.Γ`, which is rectangular (`Indispensable.landField_rect`,
   `Indispensable.landField_by_formula`).
 -/
@@ -195,23 +194,6 @@ theorem landField_eq_elementField :
     refine ⟨⟨hl, ⟨rfl, hr.symm⟩, rfl, (hv 0).2.2 trivial rfl, fun n hn => (hv n).2.1 hn,
       fun x => (hv x).1⟩, rfl⟩
 
-theorem reach_eq : {x | LicX x ∧ x ∈ reachSet (A True) R} = {1} := by
-  ext x
-  simp only [LicX, reachSet, A, R, Set.mem_setOf_eq, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨h3, ⟨b, c⟩, ⟨hx, hi, hp⟩, hb⟩
-    simp only at hx hi hp hb
-    subst hb
-    by_cases hn : Named x
-    · rcases hn with h | h | h
-      · exact absurd (hp trivial h) (by decide)
-      · exact h
-      · exact absurd h h3
-    · rw [hi hn] at hx; exact absurd hx (by simp [Cross])
-  · rintro rfl
-    exact ⟨by decide, (true, .body), ⟨trivial, fun h => absurd (Or.inr (Or.inl rfl)) h,
-      fun _ h => absurd h (by decide)⟩, rfl⟩
-
 /-! ### The assembly perspective is the eliminable coordinate -/
 
 /-- The projection of the admissible pairs onto the supply bit, which is all the record reads. -/
@@ -244,22 +226,6 @@ theorem landField_Γ_eq_ΓS : Field Γ Sit.land = Field ΓS Sit.land := by
   have e : (fun x => Prod.fst '' A True x) = AS := funext proj_A_eq
   rw [e] at h
   exact h
-
-theorem noPersp_agrees_off_zero (x : ℕ) (hx : x ≠ 0) : A True x = A False x := by
-  ext a; simp [A, hx]
-
-theorem noPersp_field :
-    Field (elementFamily (A False) LicX R) Prod.fst = {0, 1} := by
-  ext x
-  by_cases hx : x = 0
-  · subst hx
-    rw [field_elementFamily _ _ _ (A_nonempty False)]
-    simp only [Set.mem_setOf_eq, Set.mem_insert_iff, true_or, iff_true]
-    exact ⟨by decide, (true, .body), ⟨trivial, fun h => absurd (Or.inl rfl) h, False.elim⟩, rfl⟩
-  · rw [← field_local (A True) (A False) LicX R (A_nonempty True) (A_nonempty False)
-        (noPersp_agrees_off_zero x hx),
-      field_elementFamily (A True) LicX R (A_nonempty True), reach_eq]
-    simp [hx]
 
 end Integrated
 

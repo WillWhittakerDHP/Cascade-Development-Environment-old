@@ -3,7 +3,7 @@ import Mathlib
 import CascadeMemory.Feedback.Balance.LoopWellPosedness
 import CascadeMemory.Dynamics.Reactions.OrthogonalSteps
 
-open Cascade.Feedback.Balance (DownSlope SlopeAgg loopG residual_slope unified_exists_unique)
+open Cascade.Feedback.Balance (DownSlope SlopeAgg iterate_sub_fixed_le loopG residual_slope unified_exists_unique)
 open Cascade.Dynamics.Reactions (Consistent)
 open Cascade.Dynamics.Reactions.Compose (E2 Q par)
 
@@ -329,24 +329,8 @@ theorem relax_rate (hS : SlopeAgg pool m) (hd : DownSlope tgt c) (hh : 0 ≤ h)
     (hUp : ∀ a b, a ≤ b → loopG pool tgt h u b - loopG pool tgt h u a ≤ L * (b - a))
     (hκ : 0 < κ) (hκL : κ * L ≤ 1) {sstar : ℝ} (hstar : pool sstar = tgt (u - h * sstar))
     (s₀ : ℝ) (n : ℕ) :
-    |(relax pool tgt h u κ)^[n] s₀ - sstar| ≤ (1 - κ * (m - c * h)) ^ n * |s₀ - sstar| := by
-  have hfix := (relax_fixed_iff (pool := pool) (tgt := tgt) (h := h) (u := u) hκ.ne' sstar).2 hstar
-  have hq : 0 ≤ 1 - κ * (m - c * h) := by
-    have lo := residual_slope hS hd hh u (show (0 : ℝ) ≤ 1 by norm_num)
-    have up := hUp 0 1 (by norm_num)
-    nlinarith
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    calc |relax pool tgt h u κ ((relax pool tgt h u κ)^[n] s₀) - sstar|
-        = |relax pool tgt h u κ ((relax pool tgt h u κ)^[n] s₀) - relax pool tgt h u κ sstar| := by
-          rw [hfix]
-      _ ≤ (1 - κ * (m - c * h)) * |(relax pool tgt h u κ)^[n] s₀ - sstar| :=
-          relax_contraction hS hd hh hUp hκ hκL _ _
-      _ ≤ (1 - κ * (m - c * h)) * ((1 - κ * (m - c * h)) ^ n * |s₀ - sstar|) :=
-          mul_le_mul_of_nonneg_left ih hq
-      _ = (1 - κ * (m - c * h)) ^ (n + 1) * |s₀ - sstar| := by ring
+    |(relax pool tgt h u κ)^[n] s₀ - sstar| ≤ (1 - κ * (m - c * h)) ^ n * |s₀ - sstar| :=
+  iterate_sub_fixed_le (relax_contraction hS hd hh hUp hκ hκL) ((relax_fixed_iff hκ.ne' _).2 hstar) s₀ n
 
 theorem relax_tendsto (hS : SlopeAgg pool m) (hc : Continuous tgt) (hd : DownSlope tgt c)
     (hh : 0 ≤ h) (hgain : c * h < m)

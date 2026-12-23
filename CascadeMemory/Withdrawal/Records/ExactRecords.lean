@@ -1,4 +1,5 @@
 import CascadeMemory.Withdrawal.Records.Grounds
+import CascadeMemory.Withdrawal.Records.SeparatingMessages
 
 /-!
 # Records of the exact size
@@ -23,16 +24,9 @@ open Finset
 
 theorem exists_bits_iff {S C : Type*} (f : S → C) [Finite (Set.range f)] {b : ℕ} :
     (∃ r : S → Fin b → Bool, ∀ s s', r s = r s' → f s = f s') ↔ Nat.clog 2 (Nat.card (Set.range f)) ≤ b := by
-  have := Fintype.ofFinite (Set.range f)
-  rw [Nat.clog_le_iff_le_pow one_lt_two, Nat.card_eq_fintype_card,
-    show 2 ^ b = Fintype.card (Fin b → Bool) by simp, ← Function.Embedding.nonempty_iff_card_le]
-  constructor
-  · rintro ⟨r, hr⟩
-    refine ⟨fun c => r c.2.choose, fun c c' h => Subtype.ext ?_⟩
-    rw [← c.2.choose_spec, ← c'.2.choose_spec]
-    exact hr _ _ h
-  · rintro ⟨e⟩
-    exact ⟨fun s => e ⟨f s, s, rfl⟩, fun s s' h => congrArg Subtype.val (e.injective h)⟩
+  rw [exists_separating_iff, Nat.clog_le_iff_le_pow one_lt_two, Nat.card_coe_set_eq,
+    ← (Set.toFinite (Set.range f)).cast_ncard_eq, Nat.cast_le]
+  simp
 
 variable {d : ℕ}
 

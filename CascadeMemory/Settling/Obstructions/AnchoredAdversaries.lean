@@ -1,5 +1,6 @@
 import CascadeMemory.Settling.Obstructions.AdversarySystems
 import CascadeMemory.Settling.Strategies.Settleability
+import CascadeMemory.Choice.Transversal.Basic
 
 open Cascade.Settling
 open Examples.PointVersusUniform (R t)
@@ -23,14 +24,16 @@ open Examples.PointVersusUniform (R t)
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.Schema
 open Classical
+open Choice.Transversal (jointCell)
 
 variable {X Y ι O : Type}
 
 theorem reports_fail_iff_one_system {J : Type} {β : J → Type} (R : X → Y → Prop)
     (t : ι → X → O) (A : Set ι) (n : ℕ) (Γ : Set X) (f : (j : J) → X → β j) :
     (∀ j, ¬ ReportSuffices R t A n Γ (f j)) ↔
-      ∃ F : ℕ → Set (Set X), Adversary R t A F ∧ ∀ j, ∃ b, fibre (f j) Γ b ∈ F n := by
+      ∃ F : ℕ → Set (Set X), Adversary R t A F ∧ ∀ j, ∃ b, OutcomeCells.cell Γ (f j) b ∈ F n := by
   constructor
   · intro h
     refine ⟨_, adversary_unsettleable R t A, fun j => ?_⟩
@@ -42,14 +45,10 @@ theorem reports_fail_iff_one_system {J : Type} {β : J → Type} (R : X → Y �
     obtain ⟨b, hb⟩ := hj j
     exact not_settleable_of_adversary hF hb (hs b)
 
-/-- The agreement cell of `x` on the tests `T`. -/
-def agree (t : ι → X → O) (Γ : Set X) (x : X) (T : Finset ι) : Set X :=
-  {z | z ∈ Γ ∧ ∀ i ∈ T, t i z = t i x}
-
 theorem anchored_adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (Γ : Set X) (x : X)
-    (hx : ∀ T : Finset ι, (↑T ⊆ A) → T.card ≤ n → ¬ ∃ y, ∀ z ∈ agree t Γ x T, R z y) :
-    Adversary R t A (fun k => {S | ∃ T : Finset ι, ↑T ⊆ A ∧ T.card + k ≤ n ∧ S = agree t Γ x T})
+    (hx : ∀ T : Finset ι, (↑T ⊆ A) → T.card ≤ n → ¬ ∃ y, ∀ z ∈ jointCell t ↑T Γ x, R z y) :
+    Adversary R t A (fun k => {S | ∃ T : Finset ι, ↑T ⊆ A ∧ T.card + k ≤ n ∧ S = jointCell t ↑T Γ x})
     := by
   refine ⟨fun k S ⟨T, hT, hc, hS⟩ => hS ▸ hx T hT (by omega), ?_⟩
   rintro k S ⟨T, hT, hc, rfl⟩ i hi
@@ -72,10 +71,10 @@ theorem anchored_adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set 
 
 theorem not_settleable_of_anchored {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {n : ℕ}
     {Γ : Set X} (x : X)
-    (hx : ∀ T : Finset ι, (↑T ⊆ A) → T.card ≤ n → ¬ ∃ y, ∀ z ∈ agree t Γ x T, R z y) :
+    (hx : ∀ T : Finset ι, (↑T ⊆ A) → T.card ≤ n → ¬ ∃ y, ∀ z ∈ jointCell t ↑T Γ x, R z y) :
     ¬ Settleable R t A n Γ := by
   refine not_settleable_of_adversary (anchored_adversary R t A n Γ x hx) ⟨∅, by simp, by simp, ?_⟩
-  ext z; simp [agree]
+  ext z; simp [jointCell]
 
 theorem blockCert_adversary (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (x : X) (B : Fin (n + 1) → Set ι) (hB : ∀ a b, a ≠ b → Disjoint (B a) (B b))
@@ -122,7 +121,7 @@ namespace Examples.AnchoredAdversaryGap
 
 theorem no_anchor_one (x : Fin 3) :
     ¬ ∀ T : Finset (Fin 3), (↑T ⊆ (Set.univ : Set (Fin 3))) → T.card ≤ 1 →
-      ¬ ∃ y, ∀ z ∈ agree t Set.univ x T, R z y := by
+      ¬ ∃ y, ∀ z ∈ jointCell t ↑T Set.univ x, R z y := by
   intro h
   refine h {x} (by simp) (by simp) ⟨x, fun z hz => ?_⟩
   have := hz.2 x (by simp)

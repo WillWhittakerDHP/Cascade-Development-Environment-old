@@ -8,8 +8,9 @@ import CascadeMemory.Observation.Views.Components
 An inside and an outside value lie in one component of the bipartite graph of `K` iff the least difunctional relation
 containing `K` relates them, so `K` is difunctional iff each component is complete bipartite.  For a family read as
 inside and outside parts, some compatible interface amalgamates iff the relation of parts that occur together is
-difunctional, and every amalgamating interface tells members apart exactly as the components do.  Determining the
-component alone is weaker: `Cascade.Observation.Views.ell_no_amalgamating_interface`.
+difunctional, and every amalgamating interface tells members apart exactly as the components do.  In particular a
+family of pairs that contains three corners of a rectangle and not the fourth has none (`not_amalg_of_corner`).
+Determining the component alone is weaker: `Cascade.Observation.Views.ell_no_amalgamating_interface`.
 -/
 
 set_option autoImplicit false
@@ -49,6 +50,13 @@ theorem exists_amalg_iff_difunctional (ins : M → X) (out : M → Y) :
     obtain ⟨I, ι, κ, e⟩ := (eqRep_iff_difunctional _).2 h
     exact ⟨I, ⟨ins, out, ι, κ, fun m hm => (e _ _).1 ⟨m, hm, rfl, rfl⟩⟩, rfl, rfl,
       fun _ _ _ _ he => (e _ _).2 he⟩
+
+theorem not_amalg_of_corner {I : Type} {Γ : Set (X × Y)} {x x' : X} {y y' : Y} (h1 : (x, y) ∈ Γ) (h2 : (x', y) ∈ Γ)
+    (h3 : (x', y') ∈ Γ) (hn : (x, y') ∉ Γ) (S : PreSurgery Γ X Y I) (hi : S.ins = Prod.fst) (ho : S.out = Prod.snd) :
+    ¬ Amalg S := fun hA => hn <| by
+  obtain ⟨⟨_, _⟩, h, rfl, rfl⟩ := (exists_amalg_iff_difunctional Prod.fst Prod.snd).1 ⟨I, S, hi, ho, hA⟩
+    x x' y y' ⟨_, h1, rfl, rfl⟩ ⟨_, h2, rfl, rfl⟩ ⟨_, h3, rfl, rfl⟩
+  exact h
 
 theorem val_eq_iff_component {I : Type} (S : PreSurgery Γ X Y I) (hA : Amalg S) (m m' : Γ) :
     val S m = val S m' ↔

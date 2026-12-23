@@ -126,7 +126,7 @@ def adjoin (I : M → W → Prop) (S : Set M) : M → Option W → Prop
 
 /-- The pair law: two distinct participants lie together in at most one whole.  With participants as points and wholes
 as lines this is the axiom of a partial linear space. -/
-def PairLaw (I : M → W → Prop) : Prop :=
+def PairLaw {M W : Type*} (I : M → W → Prop) : Prop :=
   ∀ a b u v, a ≠ b → I a u → I b u → I a v → I b v → u = v
 
 /-- A retraction fixing every old participant and whole that preserves positive incidence. -/

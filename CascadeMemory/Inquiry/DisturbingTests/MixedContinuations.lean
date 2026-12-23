@@ -19,12 +19,6 @@ open BoundedDisturbance (Tree)
 
 variable {F X Y E A D : Type} [Fintype X] [Fintype Y] [DecidableEq D]
 
-/-- The chance that the plan, performed on a subject in state `x`, ends in the decision `d`. -/
-def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.chance (K : E → X → Y → X → ℝ≥0) :
-    Tree E Y D → X → D → ℝ≥0
-  | .done d', _, d => if d' = d then 1 else 0
-  | .ask e next, x, d => ∑ y, ∑ x', K e x y x' * (next y).chance K x' d
-
 /-- The tables of chances of each decision for each original that can be had by performing `e` first, when `α` of the
 original is disclosed after its reading. The original `f` starts in state `σ f`. -/
 def attainable (K : E → X → Y → X → ℝ≥0) (σ : F → X) (α : F → A) (D : Type) [DecidableEq D] (e : E) :

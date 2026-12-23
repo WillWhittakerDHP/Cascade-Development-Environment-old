@@ -21,7 +21,7 @@ open Transversal Settling _root_.Inquiry.Resolution Inquiry.Issues.MentionSome
 
 variable {X Y ι O : Type}
 
-theorem obsDescribable_iff_eq_sufficient {I : Issue X} (hI : DownClosed I) {t : ι → X → O} {Γ : Set X}
+theorem obsDescribable_iff_eq_sufficient {I : Issue X} (hI : IsLowerSet I) {t : ι → X → O} {Γ : Set X}
     {F : Set (Set ι)} (hF : F ⊆ {J | Sufficient I t J Γ}) :
     ObsDescribable I t Γ F ↔ F = {J | Sufficient I t J Γ} := by
   constructor

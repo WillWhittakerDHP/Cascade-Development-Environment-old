@@ -18,21 +18,22 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.Menus.SufficientPartitions
 
 open _root_.Inquiry.Resolution
+open Preservation (Offers)
 
 section
 
 variable {X Mv : Type*} {H : Mv → Set X}
 
 theorem unionClosed_iff_maximal_disjoint [Finite X] :
-    UnionClosed H ↔ {A | Maximal (Handled H) A}.PairwiseDisjoint id := by
+    UnionClosed H ↔ {A | Maximal (Offers H) A}.PairwiseDisjoint id := by
   rw [unionClosed_iff]
   refine ⟨fun h A hA B hB hne => ?_, fun h A B hA hB hAB => ?_⟩
   · by_contra hd
     have hU := h A B hA.1 hB.1 (Set.not_disjoint_iff_nonempty_inter.1 hd)
     exact hne ((hA.eq_of_subset hU Set.subset_union_left).trans
       (hB.eq_of_subset hU Set.subset_union_right).symm)
-  · obtain ⟨A', hA', hmA⟩ := (Set.toFinite {A | Handled H A}).exists_le_maximal hA
-    obtain ⟨B', hB', hmB⟩ := (Set.toFinite {A | Handled H A}).exists_le_maximal hB
+  · obtain ⟨A', hA', hmA⟩ := (Set.toFinite {A | Offers H A}).exists_le_maximal hA
+    obtain ⟨B', hB', hmB⟩ := (Set.toFinite {A | Offers H A}).exists_le_maximal hB
     obtain rfl := h.elim hmA hmB (Set.not_disjoint_iff_nonempty_inter.2 (hAB.mono (Set.inter_subset_inter hA' hB')))
     exact hmA.1.imp fun _ => (Set.union_subset hA' hB').trans
 

@@ -80,23 +80,21 @@ section Families
 
 variable {α : Type*}
 
-/-! The up-closure of a family of sets is `Cascade.Withdrawal.Generated`: the sets that contain a
+/-! `Cascade.Withdrawal.Generated` is the up-closure of a family of sets: the sets that contain a
 member of the family. -/
 
 theorem minSet_subset (F : Set (Set α)) : minimals F ⊆ F := fun _ h => h.1
-
-theorem subset_generated (F : Set (Set α)) : F ⊆ Generated F := fun A h => ⟨A, h, subset_rfl⟩
 
 theorem minSet_generated (F : Set (Set α)) : minimals (Generated F) = minimals F := by
   ext A
   constructor
   · rintro ⟨⟨B, hB, hBA⟩, hmin⟩
-    have hAB : A ⊆ B := hmin (subset_generated F hB) hBA
+    have hAB : A ⊆ B := hmin (subset_upperClosure hB) hBA
     have : A = B := Set.Subset.antisymm hAB hBA
     subst this
-    exact ⟨hB, fun C hC hCA => hmin (subset_generated F hC) hCA⟩
+    exact ⟨hB, fun C hC hCA => hmin (subset_upperClosure hC) hCA⟩
   · rintro ⟨hA, hmin⟩
-    refine ⟨subset_generated F hA, ?_⟩
+    refine ⟨subset_upperClosure hA, ?_⟩
     rintro D ⟨B, hB, hBD⟩ hDA
     exact (hmin hB (hBD.trans hDA)).trans hBD
 
@@ -211,15 +209,12 @@ theorem glueCond_iff_on_minimal (rL : W → XL) (rR : W → XR)
       (by rw [hx'σ, hx'q]; exact hA) (by rw [hy'σ, hy'q]; exact hB)
     exact ⟨w, h1.trans hx'q, h2.trans hy'q, h3.trans (union_subset_union hAx hBy)⟩
 
-/-- The glued model's whole witnesses: matching pairs. -/
-def Matched := {p : XL × XR // σL p.1 = σR p.2}
-
 theorem glueCond_matched :
-    GlueCond σL qL vL σR qR vR (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) :=
+    GlueCond σL qL vL σR qR vR (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) :=
   fun x y hxy => ⟨⟨(x, y), hxy⟩, rfl, rfl, subset_rfl⟩
 
 theorem compose_adm_shared (u : U) (v : V) (D : Set C) :
-    AdmW qL vL qR vR (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D ↔
+    AdmW qL vL qR vR (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D ↔
       Composed σL qL vL σR qR vR u v D :=
   admW_iff_composed σL qL vL σR qR vR _ _ (fun p => p.2) (glueCond_matched σL qL vL σR qR vR) u v D
 
@@ -229,7 +224,7 @@ theorem compose_adm {XL XR T U V CL CR : Type*}
     (σL : XL → T) (qL : XL → U) (vL : XL → Set CL)
     (σR : XR → T) (qR : XR → V) (vR : XR → Set CR) (u : U) (v : V) (D : Set (CL ⊕ CR)) :
     AdmW qL (fun x => Sum.inl '' vL x) qR (fun y => Sum.inr '' vR y)
-        (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D ↔
+        (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D ↔
       ∃ t, AdmS σL qL vL t u (Sum.inl ⁻¹' D) ∧ AdmS σR qR vR t v (Sum.inr ⁻¹' D) := by
   rw [compose_adm_shared]
   simp only [Composed, admS_image]
@@ -275,11 +270,11 @@ theorem minimal_form {XL XR T U V CL CR : Type*}
     (σR : XR → T) (qR : XR → V) (vR : XR → Set CR)
     (hfL : ∀ x, (vL x).Finite) (hfR : ∀ y, (vR y).Finite) (u : U) (v : V) :
     minimals {D | AdmW qL (fun x => Sum.inl '' vL x) qR (fun y => Sum.inr '' vR y)
-        (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D} =
+        (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D} =
       minimals {D | ∃ t, ∃ A ∈ minimals (VS σL qL vL t u), ∃ B ∈ minimals (VS σR qR vR t v),
         Sum.inl '' A ∪ Sum.inr '' B = D} := by
   have h1 : {D | AdmW qL (fun x => Sum.inl '' vL x) qR (fun y => Sum.inr '' vR y)
-        (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D} =
+        (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D} =
       Generated {D | ∃ t, ∃ A ∈ VS σL qL vL t u, ∃ B ∈ VS σR qR vR t v,
         Sum.inl '' A ∪ Sum.inr '' B = D} := by
     ext D
@@ -302,8 +297,8 @@ theorem minimal_form_needs_finite :
     let vR : Bool → Set ℕ := fun _ => ∅
     let qL : ℕ → Unit := fun _ => ()
     let qR : Bool → Unit := fun _ => ()
-    AdmW qL vL qR vR (W := Matched σL id) (fun p => p.1.1) (fun p => p.1.2) () () univ ∧
-    minimals {D | AdmW qL vL qR vR (W := Matched σL id) (fun p => p.1.1) (fun p => p.1.2) () () D}
+    AdmW qL vL qR vR (W := Function.Pullback σL id) (fun p => p.1.1) (fun p => p.1.2) () () univ ∧
+    minimals {D | AdmW qL vL qR vR (W := Function.Pullback σL id) (fun p => p.1.1) (fun p => p.1.2) () () D}
       = ∅ ∧
     univ ∈ minimals {D | ∃ t, ∃ A ∈ minimals (VS σL qL vL t ()), ∃ B ∈ minimals (VS id qR vR t ()),
         A ∪ B = D} := by
@@ -314,7 +309,7 @@ theorem minimal_form_needs_finite :
     rintro ⟨⟨⟨⟨n, b⟩, hnb⟩, -, -, hD⟩, hmin⟩
     have hsub : Ici (n + 1) ∪ (∅ : Set ℕ) ⊆ D :=
       (union_subset_union_left _ (Ici_subset_Ici.2 (Nat.le_succ n))).trans hD
-    have hadm : AdmW qL vL qR vR (W := Matched σL id) (fun p => p.1.1) (fun p => p.1.2) () ()
+    have hadm : AdmW qL vL qR vR (W := Function.Pullback σL id) (fun p => p.1.1) (fun p => p.1.2) () ()
         (Ici (n + 1) ∪ ∅) :=
       ⟨⟨(n + 1, false), by simp [σL]⟩, rfl, rfl, subset_rfl⟩
     have h := hmin hadm hsub
@@ -358,7 +353,7 @@ theorem supports_iff {CL CR : Type*}
     (σL : XL → T) (qL : XL → U) (vL : XL → Set CL)
     (σR : XR → T) (qR : XR → V) (vR : XR → Set CR) (u : U) (v : V) (S : Set (CL ⊕ CR)) :
     ¬ AdmW qL (fun x => Sum.inl '' vL x) qR (fun y => Sum.inr '' vR y)
-        (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v Sᶜ ↔
+        (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v Sᶜ ↔
       ∀ t, SupportsS σL qL vL t u (Sum.inl ⁻¹' S) ∨ SupportsS σR qR vR t v (Sum.inr ⁻¹' S) := by
   rw [compose_adm]
   simp only [SupportsS, preimage_compl, not_exists, not_and_or]
@@ -440,7 +435,7 @@ theorem admS_isUp {X T V : Type*} (σ : X → T) (q : X → V) (v : X → Set C)
 
 theorem compose_mat {XL XR T U V : Type*} (σL : XL → T) (qL : XL → U) (vL : XL → Set C)
     (σR : XR → T) (qR : XR → V) (vR : XR → Set C) :
-    (fun u v D => AdmW qL vL qR vR (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D) =
+    (fun u v D => AdmW qL vL qR vR (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D) =
       mul (AdmS qL σL vL) (AdmS σR qR vR) := by
   funext u v D
   refine propext ((compose_adm_shared σL qL vL σR qR vR u v D).trans ?_)
@@ -450,7 +445,7 @@ theorem compose_matDisj {XL XR T U V CL CR : Type*}
     (σL : XL → T) (qL : XL → U) (vL : XL → Set CL)
     (σR : XR → T) (qR : XR → V) (vR : XR → Set CR) :
     (fun u v D => AdmW qL (fun x => Sum.inl '' vL x) qR (fun y => Sum.inr '' vR y)
-        (W := Matched σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D) =
+        (W := Function.Pullback σL σR) (fun p => p.1.1) (fun p => p.1.2) u v D) =
       mulDisj (AdmS qL σL vL) (AdmS σR qR vR) := by
   funext u v D
   refine propext ((compose_adm σL qL vL σR qR vR u v D).trans ?_)

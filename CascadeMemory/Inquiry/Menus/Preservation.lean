@@ -145,8 +145,8 @@ end Agree
 
 /-! ## Directedness cannot be dropped: an antichain example
 
-`SD k = ℕ \ {k}`: the family is an antichain, so every directed subfamily is a singleton and bounded; finite menus are
-preserved from `Examples.OfferedMenus.SC`, all menus are not. -/
+`SD k = ℕ \ {k}`: the family is an antichain, so every nonempty directed subfamily is a singleton and its union is in
+the family (`closed_directed`); finite menus are preserved from `Examples.OfferedMenus.SC`, all menus are not. -/
 
 namespace Antichain
 
@@ -156,6 +156,16 @@ theorem antichain {k k' : ℕ} (h : SD k ⊆ SD k') : k = k' := by
   by_contra hne
   have : k' ∈ SD k := by simp [SD]; exact fun h' => hne h'.symm
   exact (h this) rfl
+
+theorem closed_directed {𝒮 : Set (Set ℕ)} (hS : 𝒮 ⊆ Set.range SD) (hne : 𝒮.Nonempty)
+    (hdir : DirectedOn (· ⊆ ·) 𝒮) : ⋃₀ 𝒮 ∈ Set.range SD := by
+  obtain ⟨A, hA⟩ := hne
+  suffices ⋃₀ 𝒮 = A from this ▸ hS hA
+  refine (Set.subset_sUnion_of_mem hA).antisymm' (Set.sUnion_subset fun B hB => ?_)
+  obtain ⟨C, hC, hAC, hBC⟩ := hdir A hA B hB
+  obtain ⟨a, rfl⟩ := hS hA
+  obtain ⟨c, rfl⟩ := hS hC
+  exact antichain hAC ▸ hBC
 
 theorem preserves_finite : Preserves {M | M.Finite} Examples.OfferedMenus.SC SD := by
   rw [preserves_finite_iff]

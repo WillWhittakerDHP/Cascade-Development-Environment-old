@@ -1,4 +1,6 @@
 import Cascade.Reorganization
+import CascadeMemory.FinHigraph.AtomsOfMeanings
+import CascadeMemory.Reference.Locality.AtomMaps
 
 /-!
 # A directional refinement of organizations
@@ -20,25 +22,9 @@ edge is added or removed (`NoNewEdges`).  In the names of the examples `furnace_
 -/
 
 namespace Cascade.Reorganization.Refinement
-open FinHigraph
+open FinHigraph Reference
 
 /-! ## Generic lemmas on meanings -/
-
-theorem constituent_of_means_atom {n : Nat} (H : FinHigraph n) (μ : Fin n → List Nat) {x : Fin n}
-    {b : Nat} (h : OrdMeans H μ x (.atom b)) : ConstituentOf H μ x b := by
-  suffices key : ∀ x' (v : Value Nat), OrdMeans H μ x' v → ∀ b', v = .atom b' →
-      ∃ a, H.SubStar x' a ∧ H.sub a = [] ∧ b' ∈ μ a by
-    exact key x _ h b rfl
-  intro x' v hv
-  induction hv using OrdMeans.rec (motive_2 := fun _ _ _ _ => True) with
-  | atom h1 h2 => intro b' e; cases e; exact ⟨_, Relation.ReflTransGen.refl, h1, h2⟩
-  | union _ _ hy _ ih =>
-    intro b' e
-    obtain ⟨a, ha, h1, h2⟩ := ih b' e
-    exact ⟨a, Relation.ReflTransGen.head hy ha, h1, h2⟩
-  | prod _ _ _ => intro b' e; cases e
-  | nil => trivial
-  | cons _ _ _ _ _ => trivial
 
 theorem mem_of_constituent_atomic {n : Nat} (H : FinHigraph n) (μ : Fin n → List Nat) {x : Fin n}
     {b : Nat} (hx : H.sub x = []) (h : ConstituentOf H μ x b) : b ∈ μ x := by
@@ -416,69 +402,35 @@ def _root_.Cascade.Fml.mapOrg (g : Nat → Nat) : Fml → Fml
   | .allQ κ p => .allQ (κ.mapOrg g) (p.mapOrg g)
   | .someQ κ p => .someQ (κ.mapOrg g) (p.mapOrg g)
 
+theorem mapOrg_orgFree (g : Nat → Nat) (φ : Fml) (h : φ.orgFree = true) : φ.mapOrg g = φ := by
+  induction φ <;> simp_all [Fml.orgFree, Fml.mapOrg]
+
+theorem atomwise_orgOK {m ic r : Bool} (φ : Fml) (h : φ.orgOK m ic r = true) :
+    Atomwise (fun a => a.orgOK m ic r = true) φ := by
+  induction φ <;> simp_all [Atomwise, Fml.orgOK]
+
+theorem orgOK_of_orgFree {m ic r : Bool} (φ : Fml) (h : φ.orgFree = true) : φ.orgOK m ic r = true := by
+  induction φ <;> simp_all [Fml.orgFree, Fml.orgOK]
+
 theorem fsem_org (I I' : Input) (hn : I'.nDesc = I.nDesc) (g : Nat → Nat) (bs : Nat → Prop)
     (m ic r : Bool) (hcc : ConstituencyCorrespondence I.org I'.org g bs)
     (hm : m = true → MemberCorrespondence I.org I'.org g bs)
     (hic : ic = true → InComponentCorrespondence I.org I'.org g bs)
     (hrc : r = true → ReachCorrespondence I.org I'.org g bs)
-    (W : World) (hW : ∀ d b, W.ref d = some b → bs b) :
-    ∀ (L : List Law) (env : List Nat) (φ : Fml), LawsOrgFree L → φ.orgOK m ic r = true →
-      (fsem I' W L env (φ.mapOrg g) ↔ fsem I W L env φ)
-  | L, env, .tt, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .ff, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .not p, hL, h => by
-    rw [Fml.mapOrg, fsem, fsem, fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L env p hL h]
-  | L, env, .and p q, hL, h => by
-    simp only [Fml.orgOK, Bool.and_eq_true] at h
-    rw [Fml.mapOrg, fsem, fsem, fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L env p hL h.1,
-      fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L env q hL h.2]
-  | L, env, .or p q, hL, h => by
-    simp only [Fml.orgOK, Bool.and_eq_true] at h
-    rw [Fml.mapOrg, fsem, fsem, fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L env p hL h.1,
-      fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L env q hL h.2]
-  | L, env, .denotes t, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .exists_ b, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .refIs t b, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .coref t u, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .attrIs a t v, _, _ => by rw [Fml.mapOrg, fsem, fsem]
-  | L, env, .constituent X t, _, _ => by
-    rw [Fml.mapOrg, fsem, fsem]
-    exact exists_congr fun b => and_congr_right fun hb => hcc X b (hW _ b hb)
-  | L, env, .member X t, _, h => by
-    simp only [Fml.orgOK] at h
-    rw [Fml.mapOrg, fsem, fsem]
-    exact exists_congr fun b => and_congr_right fun hb => hm h X b (hW _ b hb)
-  | L, env, .inComponent X c t, _, h => by
-    simp only [Fml.orgOK] at h
-    rw [Fml.mapOrg, fsem, fsem]
-    exact exists_congr fun b => and_congr_right fun hb => hic h X c b (hW _ b hb)
-  | L, env, .reaches t Y l, _, h => by
-    simp only [Fml.orgOK] at h
-    rw [Fml.mapOrg, fsem, fsem]
-    exact exists_congr fun b => and_congr_right fun hb => hrc h Y l b (hW _ b hb)
-  | L, env, .law i args, hL, _ => by
-    rw [Fml.mapOrg, fsem, fsem]
-    split
-    · rename_i lw hl
-      have hmem := List.mem_of_getElem? hl
-      exact fsem_orgFree I I' hn W (L.take i) _ lw.body (lawsOrgFree_take hL i) (hL lw hmem)
-    · exact Iff.rfl
-  | L, env, .allQ κ p, hL, h => by
-    simp only [Fml.orgOK, Bool.and_eq_true] at h
-    rw [Fml.mapOrg, fsem, fsem, hn]
-    exact forall_congr' fun x => imp_congr_right fun _ => imp_congr
-      (fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L _ κ hL h.1)
-      (fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L _ p hL h.2)
-  | L, env, .someQ κ p, hL, h => by
-    simp only [Fml.orgOK, Bool.and_eq_true] at h
-    rw [Fml.mapOrg, fsem, fsem, hn]
-    exact exists_congr fun x => and_congr_right fun _ => and_congr
-      (fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L _ κ hL h.1)
-      (fsem_org I I' hn g bs m ic r hcc hm hic hrc W hW L _ p hL h.2)
-termination_by _ _ φ => sizeOf φ
-decreasing_by
-  all_goals simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec, Fml.not.sizeOf_spec,
-    Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega
+    (W : World) (hW : ∀ d b, W.ref d = some b → bs b)
+    (L : List Law) (env : List Nat) (φ : Fml) (hL : LawsOrgFree L) (h : φ.orgOK m ic r = true) :
+    fsem I' W L env (φ.mapOrg g) ↔ fsem I W L env φ := by
+  have e : L.map (fun lw => { lw with body := lw.body.mapOrg g }) = L :=
+    (List.map_congr_left fun lw hl => by simp [mapOrg_orgFree g _ (hL lw hl)]).trans (List.map_id L)
+  rw [_root_.Organization.Atoms.fsem_iff_fsemA, _root_.Organization.Atoms.fsem_iff_fsemA, hn]
+  conv_lhs => rw [← e]
+  refine fsemA_atomMap (T := (·.mapOrg g)) (D := Eq) {} (fun _ => rfl) (fun a ha hP env env' he L L' => ?_) L env env φ
+    (fun _ _ _ lw hl => atomwise_orgOK _ (orgOK_of_orgFree _ (hL lw hl))) (fun _ => rfl) (atomwise_orgOK φ h)
+  cases a <;> simp only [Atomic] at ha <;> simp only [Fml.mapOrg, fsemA, he]
+  case constituent X t => exact exists_congr fun b => and_congr_right fun hb => hcc X b (hW _ b hb)
+  case member X t => exact exists_congr fun b => and_congr_right fun hb => hm hP X b (hW _ b hb)
+  case inComponent X c t => exact exists_congr fun b => and_congr_right fun hb => hic hP X c b (hW _ b hb)
+  case reaches t Y l => exact exists_congr fun b => and_congr_right fun hb => hrc hP Y l b (hW _ b hb)
 
 theorem Refines.fsem_member (I I' : Input) (hn : I'.nDesc = I.nDesc) (g : Nat → Nat)
     (hR : Refines I.org I'.org g) (h1 : NoNewOrthogonality I.org I'.org g hR.range)

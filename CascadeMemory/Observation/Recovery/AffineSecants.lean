@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.Observation.Recovery.LinearRecovery
 
 /-!
 # Realized secants and their span: arbitrary versus affine recovery
@@ -67,35 +68,11 @@ theorem affine_decoder_iff (Γ : Set V) (hΓ : Γ.Nonempty) (O : V →ₗ[K] W) 
     rw [← linear_part_on_span Γ O F D hD v hv, h, map_zero]
   · intro h
     obtain ⟨a, ha⟩ := hΓ
-    set L := Submodule.span K (secants Γ)
-    let OL : L →ₗ[K] W := O.comp L.subtype
-    let FL : L →ₗ[K] Z := F.comp L.subtype
-    have hker : LinearMap.ker OL ≤ LinearMap.ker FL := by
-      intro v hv
-      simp only [LinearMap.mem_ker, OL, FL, LinearMap.comp_apply, Submodule.subtype_apply] at hv ⊢
-      exact h v v.2 hv
-    let h0 : (L ⧸ LinearMap.ker OL) →ₗ[K] Z := (LinearMap.ker OL).liftQ FL hker
-    let h1 : LinearMap.range OL →ₗ[K] Z := h0.comp OL.quotKerEquivRange.symm.toLinearMap
-    obtain ⟨T, hT⟩ := LinearMap.exists_extend h1
-    have hTO : ∀ v : L, T (O v) = F v := by
-      intro v
-      have e1 : T (O v) = h1 ⟨OL v, LinearMap.mem_range_self OL v⟩ := by
-        rw [← hT]; rfl
-      rw [e1]
-      simp only [h1, h0, LinearMap.comp_apply, LinearEquiv.coe_coe,
-        LinearMap.quotKerEquivRange_symm_apply_image, Submodule.mkQ_apply,
-        Submodule.liftQ_apply]
-      rfl
-    refine ⟨⟨fun w => T (w - O a) + F a, T, ?_⟩, ?_⟩
-    · intro p v
-      simp only [vadd_eq_add, map_sub, map_add]
-      abel
-    · intro x hx
-      show T (O x - O a) + F a = F x
-      have hm : x - a ∈ L := Submodule.subset_span ⟨x, hx, a, ha, rfl⟩
-      have := hTO ⟨x - a, hm⟩
-      simp only [map_sub] at this
-      rw [map_sub, this, sub_add_cancel]
+    obtain ⟨T, hT⟩ := (exists_linear_recovery_on_iff _ O F).2 fun v hv => h v hv.1 hv.2
+    refine ⟨T.toAffineMap + AffineMap.const K W (F a - T (O a)), fun x hx => ?_⟩
+    have := hT _ (Submodule.subset_span ⟨x, hx, a, ha, rfl⟩)
+    rw [map_sub, map_sub, map_sub, sub_eq_iff_eq_add] at this
+    simp [this]
 
 theorem secants_affine (a : V) (P : Submodule K V) :
     secants ((fun p => a + p) '' (P : Set V)) = P := by

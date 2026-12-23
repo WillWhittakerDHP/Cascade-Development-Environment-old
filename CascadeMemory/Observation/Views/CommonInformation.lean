@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.Organization.Incidence.TwoSortedRoutes
 
 /-!
 # Realized incidence components classify the information readable from both sides of an interface
@@ -23,29 +24,30 @@ set_option autoImplicit false
 
 namespace Cascade.Observation.Views.CommonInformation
 
+open Organization.Incidence.TwoSortedRoutes (Step)
+
 variable {Case A B : Type} (inside : Case → A) (outside : Case → B)
 
-/-- The realized incidence relation on `A ⊕ B`. -/
-inductive Edge : A ⊕ B → A ⊕ B → Prop
-  | mk (c : Case) : Edge (Sum.inl (inside c)) (Sum.inr (outside c))
-
-/-- Components of the realized incidence graph (the quotient by the generated equivalence). -/
-def Comp : Type := Quot (Edge inside outside)
+/-- Components of the graph of the realized incidence (the quotient by the equivalence that its steps generate). -/
+def Comp : Type := Quot (Step fun a b => ∃ c, inside c = a ∧ outside c = b)
 
 /-- The component of a case's edge. -/
 def K (c : Case) : Comp inside outside := Quot.mk _ (Sum.inl (inside c))
 
 theorem K_eq_outside (c : Case) :
     K inside outside c = (Quot.mk _ (Sum.inr (outside c)) : Comp inside outside) :=
-  Quot.sound (Edge.mk c)
+  Quot.sound (show ∃ d, inside d = inside c ∧ outside d = outside c from ⟨c, rfl, rfl⟩)
 
 theorem common_factors {L : Type} (f : A → L) (g : B → L)
     (h : ∀ c, f (inside c) = g (outside c)) :
     ∃ φ : Comp inside outside → L,
       (∀ a, φ (Quot.mk _ (Sum.inl a)) = f a) ∧ (∀ b, φ (Quot.mk _ (Sum.inr b)) = g b) := by
   refine ⟨Quot.lift (Sum.elim f g) ?_, fun a => rfl, fun b => rfl⟩
-  rintro _ _ ⟨c⟩
-  exact h c
+  rintro (a | b) (a' | b') e
+  · exact e.elim
+  · obtain ⟨c, rfl, rfl⟩ := e; exact h c
+  · obtain ⟨c, rfl, rfl⟩ := e; exact (h c).symm
+  · exact e.elim
 
 theorem comp_readable {L : Type} (φ : Comp inside outside → L) :
     ∃ f : A → L, ∃ g : B → L, ∀ c, φ (K inside outside c) = f (inside c) ∧
@@ -93,7 +95,7 @@ theorem one_component (c c' : Fin 3) : K ins outs c = K ins outs c' := by
     rw [K_eq_outside ins outs 0]
     show (Quot.mk _ (Sum.inr (outs 0)) : Comp ins outs) = Quot.mk _ (Sum.inl (ins 2))
     have : (Quot.mk _ (Sum.inl (ins 2)) : Comp ins outs) = Quot.mk _ (Sum.inr (outs 2)) :=
-      Quot.sound (Edge.mk 2)
+      K_eq_outside ins outs 2
     rw [this]; rfl
   fin_cases c <;> fin_cases c' <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
     first | rfl | exact h01 | exact h01.symm | exact h02 | exact h02.symm |

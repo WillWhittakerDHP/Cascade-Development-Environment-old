@@ -1,4 +1,4 @@
-import Mathlib.Logic.Relation
+import Cascade.Excursion
 import Mathlib.Data.Set.Basic
 import Mathlib.Tactic.Tauto
 
@@ -182,24 +182,18 @@ theorem no_label_bound_criterion (n : ℕ) (K : (Bool × ℕ → Bool × ℕ →
     ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := fun h =>
   not_fixed n ((h _).1 ((hK _ _ fun _ _ hp => same_steps hp).1 ((h _).2 (fixed n))))
 
-/-- `StepsFrom T k a b`: `b` is reached from `a` by exactly `k` steps. -/
-inductive StepsFrom {X : Type} (T : X → X → Prop) : ℕ → X → X → Prop
-  | nil a : StepsFrom T 0 a a
-  | tail {k a b c} : StepsFrom T k a b → T b c → StepsFrom T (k + 1) a c
-
 theorem no_radius_criterion (n : ℕ) (K : (Bool × ℕ → Bool × ℕ → Prop) → Prop)
     (hK : ∀ T T' : Bool × ℕ → Bool × ℕ → Prop,
-      (∀ x k p, k < n → StepsFrom T k (x, 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
+      (∀ x k p, k < n → Steps T k (x, 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
     ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := by
   intro h
-  have ctx : ∀ e k x p, StepsFrom (S n e) k (x, 0) p → p.2 = k := by
-    intro e k x p hp
-    generalize ha : (x, 0) = a at hp
+  have ctx : ∀ {k p q}, Steps (S n False) k p q → q.2 = p.2 + k := by
+    intro k p q hp
     induction hp with
-    | nil => subst ha; rfl
-    | tail _ hs ih => rw [hs.1, ih ha]
+    | nil => rfl
+    | cons hs _ ih => rw [ih, hs.1]; omega
   exact not_fixed n ((h _).1 ((hK (S n False) (S n True) fun x k p hk hp q =>
-    same_steps ((ctx _ _ _ _ hp).trans_lt hk)).1 ((h _).2 (fixed n))))
+    same_steps (((ctx hp).trans (Nat.zero_add k)).trans_lt hk)).1 ((h _).2 (fixed n))))
 
 end Examples.LateExit
 

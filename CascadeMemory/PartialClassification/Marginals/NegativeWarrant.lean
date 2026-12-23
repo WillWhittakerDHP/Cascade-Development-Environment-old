@@ -1,14 +1,16 @@
+import CascadeMemory.Answer.Polar.Statuses
 import Mathlib
 
 /-!
 # When a determined negative excludes a target possibility
 
-A *determined negative* of a question `q` over a family `Γ` is `Γ.Nonempty ∧ ∀ x ∈ Γ, ¬ q x`.  A *warrant* is a
-correspondence `R` from target possibilities `T` to represented ones such that every target positive has a represented
-positive correspondent.  With a warrant, a family without positives excludes every target positive (`excludes`).
+A *determined negative* of a question `q` over a family `Γ` is `Answer.Polar.Statuses.Excluded Γ q`: `Γ` is nonempty
+and no member of it satisfies `q`.  A *warrant* is a correspondence `R` from target possibilities `T` to represented
+ones such that every target positive has a represented positive correspondent.  With a warrant, a family without
+positives excludes every target positive (`excludes`).
 
-* A determined negative survives nonempty restriction (`detNeg_restrict`) and can be lost by enlargement
-  (`enlarge_loses_negative`).
+* A determined negative survives nonempty restriction (`Answer.Polar.Statuses.Excluded.anti`) and can be lost
+  by enlargement (`enlarge_loses_negative`).
 * A warrant survives enlargement (`warrant_enlarge`) and can be lost by restriction (`restrict_loses_warrant`).  A
   restriction that keeps every represented positive corresponding to a target positive keeps the warrant
   (`warrant_restrict_sound`).
@@ -21,10 +23,9 @@ positive correspondent.  With a warrant, a family without positives excludes eve
 
 namespace Cascade.PartialClassification.NegativeWarrant
 
-variable {τ X Y : Type*}
+open Answer.Polar.Statuses (Excluded)
 
-/-- A determined negative of `q` over the admitted family `Γ`. -/
-def DetNeg (Γ : Set X) (q : X → Prop) : Prop := Γ.Nonempty ∧ ∀ x ∈ Γ, ¬ q x
+variable {τ X Y : Type*}
 
 /-- Every target positive has a represented positive correspondent. -/
 def Warrant (T : Set τ) (p : τ → Prop) (R : τ → X → Prop) (Γ : Set X) (q : X → Prop) : Prop :=
@@ -40,10 +41,6 @@ theorem excludes {T : Set τ} {p : τ → Prop} {R : τ → X → Prop} {Γ : Se
   obtain ⟨x, hx, -, hq⟩ := hw t ht hp
   exact hn x hx hq
 
-theorem detNeg_restrict {Γ Γ' : Set X} {q : X → Prop} (hs : Γ' ⊆ Γ) (hne : Γ'.Nonempty)
-    (h : DetNeg Γ q) : DetNeg Γ' q :=
-  ⟨hne, fun x hx => h.2 x (hs hx)⟩
-
 theorem warrant_enlarge {T : Set τ} {p : τ → Prop} {R : τ → X → Prop} {Γ Γ' : Set X}
     {q : X → Prop} (hs : Γ ⊆ Γ') (h : Warrant T p R Γ q) : Warrant T p R Γ' q := by
   intro t ht hp
@@ -51,8 +48,8 @@ theorem warrant_enlarge {T : Set τ} {p : τ → Prop} {R : τ → X → Prop} {
   exact ⟨x, hs hx, hr, hq⟩
 
 theorem enlarge_loses_negative :
-    DetNeg ({false} : Set Bool) (fun b => b = true) ∧
-      ¬ DetNeg (Set.univ : Set Bool) (fun b => b = true) := by
+    Excluded ({false} : Set Bool) (fun b => b = true) ∧
+      ¬ Excluded (Set.univ : Set Bool) (fun b => b = true) := by
   refine ⟨⟨⟨false, rfl⟩, ?_⟩, ?_⟩
   · intro x hx; simp only [Set.mem_singleton_iff] at hx; subst hx; simp
   · rintro ⟨-, h⟩; exact h true trivial rfl
@@ -60,7 +57,7 @@ theorem enlarge_loses_negative :
 theorem restrict_loses_warrant :
     Warrant (Set.univ : Set Unit) (fun _ => True) (fun _ _ => True) (Set.univ : Set Bool)
         (fun b => b = true) ∧
-      DetNeg ({false} : Set Bool) (fun b => b = true) ∧
+      Excluded ({false} : Set Bool) (fun b => b = true) ∧
       ¬ Warrant (Set.univ : Set Unit) (fun _ => True) (fun _ _ => True) ({false} : Set Bool)
         (fun b => b = true) := by
   refine ⟨fun _ _ _ => ⟨true, trivial, trivial, rfl⟩, enlarge_loses_negative.1, ?_⟩
@@ -86,8 +83,8 @@ theorem warrant_comp {T : Set τ} {p : τ → Prop} {R : τ → X → Prop} {Γ 
   exact ⟨y, hy, ⟨x, hx, hr, hq, hs⟩, hq'⟩
 
 theorem detNeg_transfer {Γ : Set X} {q : X → Prop} {Γ' : Set Y} {q' : Y → Prop}
-    {S : Y → X → Prop} (hacc : Warrant Γ' q' S Γ q) (hne : Γ'.Nonempty) (h : DetNeg Γ q) :
-    DetNeg Γ' q' :=
+    {S : Y → X → Prop} (hacc : Warrant Γ' q' S Γ q) (hne : Γ'.Nonempty) (h : Excluded Γ q) :
+    Excluded Γ' q' :=
   ⟨hne, fun y hy => excludes hacc h.2 y hy⟩
 
 theorem readout_negatives_exclude_iff {B K : Type*} (Allowed : B → Prop)

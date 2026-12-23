@@ -84,8 +84,7 @@ open OrdinalApprox in
 theorem exists_positional_concludes : ∃ f : S → Option X, ∀ s,
     (∀ n : ℕ, s ∈ stage T G n → Concludes T G (fun h => f h.2) n ([], s)) ∧
       (s ∈ mu T G → Concludes T G (fun h => f h.2) ⊤ ([], s)) := by
-  let F : Set S →o Set S := ⟨fun W => G ∪ preCtl T W,
-    fun _ _ h => Set.union_subset_union_right _ (preCtl_mono T h)⟩
+  let F : Set S →o Set S := muStep T G
   let A : Ordinal.{0} → Set S := lfpApprox F ⊥
   have hA : ∀ a s, s ∈ A a → s ∉ G → ∃ b < a, s ∈ preCtl T (A b) := fun a s hs hG => by
     simp only [A] at hs

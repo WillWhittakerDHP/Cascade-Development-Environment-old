@@ -1,17 +1,26 @@
-import Mathlib
+import CascadeMemory.FutureTests.Calculus.RestrictedClasses
+import CascadeMemory.Inquiry.DisturbingTests.BoundedDisturbance
 
 /-!
 # Certificates for order-d joint records
 
-A case assigns a value to each bay, `Case I V := I → V`.
+A case assigns a value to each bay, `Case I V := I → V`.  A plan is a tree (`BoundedDisturbance.Tree`) that makes
+observations of the case, each chosen on the earlier replies, and ends by naming a bay (`run`); it can read the bays
+themselves (`bay`) or make other observations of the case.
 
-* `invariant_certain_iff`: a claim's certainty is invariant under agreement of
-  order-d joint records, among subfamilies of a background `B`, exactly when every
-  background case where the claim fails is refuted, against all background cases
-  where it holds, by a pattern on at most `d` bays.
+* `exists_certain_iff`: suppose a record keeps the joint patterns on the sets of bays in `𝒮` (`patterns`).  That some
+  action from any stock, fixed before the reading, is acceptable under every reading is preserved among the subfamilies
+  of `B` exactly when for every action `a` there is an action `b` whose failures in `B` are each refuted, by a kept
+  pattern, against the cases of `B` where `a` is acceptable.  The order-`d` record keeps the patterns on at most `d`
+  bays (`same_iff_patterns`).
+* `invariant_certain_iff`, the case of one action and the order-`d` record: a claim's certainty is invariant under
+  agreement of order-d joint records, among subfamilies of a background `B`, exactly when every background case where
+  the claim fails is refuted, against all background cases where it holds, by a pattern on at most `d` bays.
+  Certainty then passes from one subfamily to another as soon as the first has every such pattern of the second
+  (`certain_of_covers`).
 * `invariant_possible_iff`: the dual for possibility.
-* `wins_iff_of_le`: plan-winning (adaptive reads) is preserved at order `k + 1` among subfamilies
-  of a background, as a corollary; the background of all cases allows any two families.
+* `wins_iff_of_le`: winning with a plan that reads at most `k` bays is preserved at order `k + 1` among subfamilies
+  of a background; the background of all cases allows any two families.
 * `sUnion_pooling_iff`: a predicate of sets that can be read from the union of any nonempty family of nonempty sets,
   as holding of each member, is one that tests the elements one at a time, equivalently inclusion in a fixed set
   (`pointwise_iff_subset`); `sUnion_pooling_exists_iff` is the dual, for holding of some member.
@@ -62,38 +71,41 @@ among subfamilies of `B` (the empty family included). -/
 def Invariant (d : ℕ) (B : Family I V) (Q : Family I V → Prop) : Prop :=
   ∀ F G : Family I V, F ≤ B → G ≤ B → Same d F G → (Q F ↔ Q G)
 
-theorem certain_of_covers {d : ℕ} {B F G : Family I V} {C : Case I V → Prop}
-    (h : LocallyRefutable d B C) (hF : F ≤ B) (hG : G ≤ B)
-    (hc : Covers d G F) (cert : Certain F C) : Certain G C := by
-  intro x hx
-  by_contra hn
-  obtain ⟨s, hs, ref⟩ := h x (hG x hx) hn
-  obtain ⟨y, hy, ha⟩ := hc x hx s hs
-  exact ref y (hF y hy) (cert y hy) ha
+/-- The tests of a record that keeps, for each set `s` in `𝒮`, the joint patterns occurring on `s`. -/
+def patterns (𝒮 : Set (Finset I)) : Set (Set (Case I V)) := {T | ∃ s ∈ 𝒮, ∃ x : Case I V, T = {y | ∀ i ∈ s, x i = y i}}
+
+theorem same_iff_patterns {d : ℕ} {F G : Family I V} :
+    Same d F G ↔ FutureTests.Calculus.Same (patterns {s | s.card ≤ d}) {x | F x} {x | G x} := by
+  constructor
+  · rintro ⟨h, h'⟩ _ ⟨s, hs, x, rfl⟩
+    exact ⟨fun ⟨y, hy, e⟩ => let ⟨z, hz, e'⟩ := h y hy s hs; ⟨z, hz, fun i hi => (e i hi).trans (e' i hi)⟩,
+      fun ⟨y, hy, e⟩ => let ⟨z, hz, e'⟩ := h' y hy s hs; ⟨z, hz, fun i hi => (e i hi).trans (e' i hi)⟩⟩
+  · exact fun h => ⟨fun x hx s hs => (h _ ⟨s, hs, x, rfl⟩).1 ⟨x, hx, fun _ _ => rfl⟩,
+      fun x hx s hs => (h _ ⟨s, hs, x, rfl⟩).2 ⟨x, hx, fun _ _ => rfl⟩⟩
+
+theorem exists_certain_iff {A : Sort*} (𝒮 : Set (Finset I)) (B : Family I V) (C : A → Case I V → Prop) :
+    (∀ F G : Family I V, F ≤ B → G ≤ B → FutureTests.Calculus.Same (patterns 𝒮) {x | F x} {x | G x} →
+      ((∃ a, Certain F (C a)) ↔ ∃ a, Certain G (C a))) ↔
+      ∀ a, ∃ b, ∀ x, B x → ¬ C b x → ∃ s ∈ 𝒮, ∀ y, B y → C a y → ¬ ∀ i ∈ s, x i = y i := by
+  refine Iff.trans ?_
+    ((FutureTests.Calculus.exists_subset_iff (patterns 𝒮) {x | B x} fun a => {x | C a x}).trans ?_)
+  · exact ⟨fun h D E hD hE => h (· ∈ D) (· ∈ E) hD hE, fun h F G hF hG => h {x | F x} {x | G x} hF hG⟩
+  refine forall_congr' fun a => exists_congr fun b => forall₃_congr fun x _ _ => ⟨?_, ?_⟩
+  · rintro ⟨_, ⟨s, hs, z, rfl⟩, hx, h⟩
+    exact ⟨s, hs, fun y hy hC e => h y hy hC fun i hi => (hx i hi).trans (e i hi)⟩
+  · exact fun ⟨s, hs, h⟩ => ⟨_, ⟨s, hs, x, rfl⟩, fun _ _ => rfl, h⟩
 
 theorem invariant_certain_iff (d : ℕ) (B : Family I V) (C : Case I V → Prop) :
     Invariant d B (fun F => Certain F C) ↔ LocallyRefutable d B C := by
-  constructor
-  · intro hinv x hBx hCx
-    by_contra hno
-    push Not at hno
-    have hsame : Same d (fun z => B z ∧ C z) (fun z => (B z ∧ C z) ∨ z = x) := by
-      refine ⟨fun z hz s _ => ⟨z, Or.inl hz, fun _ _ => rfl⟩, ?_⟩
-      intro z hz s hs
-      rcases hz with hz | hz
-      · exact ⟨z, hz, fun _ _ => rfl⟩
-      · rw [hz]
-        obtain ⟨y, hBy, hCy, ha⟩ := hno s hs
-        exact ⟨y, ⟨hBy, hCy⟩, ha⟩
-    have hG : (fun z => (B z ∧ C z) ∨ z = x) ≤ B := by
-      intro z hz
-      rcases hz with hz | hz
-      · exact hz.1
-      · rw [hz]; exact hBx
-    have key := (hinv _ _ (fun z hz => hz.1) hG hsame).mp (fun z hz => hz.2)
-    exact hCx (key x (Or.inr rfl))
-  · intro h F G hF hG hs
-    exact ⟨certain_of_covers h hF hG hs.2, certain_of_covers h hG hF hs.1⟩
+  have h := exists_certain_iff {s : Finset I | s.card ≤ d} B fun _ : Unit => C
+  simp only [← same_iff_patterns, exists_const, forall_const] at h
+  exact h
+
+theorem certain_of_covers {d : ℕ} {B F G : Family I V} {C : Case I V → Prop} (h : LocallyRefutable d B C)
+    (hF : F ≤ B) (hG : G ≤ B) (hc : Covers d G F) (cert : Certain F C) : Certain G C := fun x hx =>
+  by_contra fun hn => let ⟨s, hs, ref⟩ := h x (hG x hx) hn
+    let ⟨y, hy, ha⟩ := hc x hx s hs
+    ref y (hF y hy) (cert y hy) ha
 
 theorem possible_iff_not_certain (F : Family I V) (C : Case I V → Prop) :
     Possible F C ↔ ¬ Certain F (fun x => ¬ C x) := by
@@ -110,65 +122,6 @@ theorem invariant_possible_iff (d : ℕ) (B : Family I V) (C : Case I V → Prop
   simp only [possible_iff_not_certain, not_iff_not]
 
 end Records
-
-/-! ## Plans and the corollary `wins_iff_of_le` -/
-
-section Plans
-
-variable {I : Type u} {V : Type v}
-
-inductive Plan (I : Type u) (V : Type v) : ℕ → Type (max u v)
-  | name {k : ℕ} (i : I) : Plan I V k
-  | read {k : ℕ} (i : I) (next : V → Plan I V k) : Plan I V (k + 1)
-
-def run {k : ℕ} (p : Plan I V k) (x : Case I V) : I :=
-  match p with
-  | .name i => i
-  | .read i next => run (next (x i)) x
-
-theorem path_certificate {k : ℕ} (p : Plan I V k) (x : Case I V) :
-    ∃ s : Finset I, s.card ≤ k + 1 ∧ run p x ∈ s ∧
-      ∀ y : Case I V, (∀ i ∈ s, x i = y i) → run p y = run p x := by
-  classical
-  induction p with
-  | name i =>
-    exact ⟨{i}, by simp, by simp [run], fun y _ => rfl⟩
-  | @read k i next ih =>
-    obtain ⟨s, hs, hmem, cert⟩ := ih (x i)
-    refine ⟨insert i s, (Finset.card_insert_le _ _).trans (Nat.succ_le_succ hs),
-      Finset.mem_insert_of_mem hmem, ?_⟩
-    intro y agree
-    have he := agree i (Finset.mem_insert_self i s)
-    simp only [run, ← he]
-    exact cert y (fun j hj => agree j (Finset.mem_insert_of_mem hj))
-
-/-- The claim "the plan names a bay whose value is good". -/
-def Succeeds {k : ℕ} (good : V → Prop) (p : Plan I V k) : Case I V → Prop :=
-  fun x => good (x (run p x))
-
-theorem succeeds_locallyRefutable {k : ℕ} (good : V → Prop) (p : Plan I V k)
-    (B : Family I V) : LocallyRefutable (k + 1) B (Succeeds good p) := by
-  intro x _ hx
-  obtain ⟨s, hs, hmem, cert⟩ := path_certificate p x
-  refine ⟨s, hs, fun y _ hy ha => hx ?_⟩
-  simp only [Succeeds, cert y ha, ← ha _ hmem] at hy ⊢
-  exact hy
-
-theorem succeeds_locallyConfirmable {k : ℕ} (good : V → Prop) (p : Plan I V k)
-    (B : Family I V) : LocallyConfirmable (k + 1) B (Succeeds good p) := by
-  rw [locallyConfirmable_iff]
-  have := succeeds_locallyRefutable (fun v => ¬ good v) p B
-  exact this
-
-/-- The plan names a bay with value `true` in every case of the family. -/
-def Wins {k : ℕ} (p : Plan I Bool k) (F : Family I Bool) : Prop :=
-  Certain F (Succeeds (· = true) p)
-
-theorem wins_iff_of_le {k : ℕ} {B F G : Family I Bool} (hF : F ≤ B) (hG : G ≤ B)
-    (h : Same (k + 1) F G) (p : Plan I Bool k) : Wins p F ↔ Wins p G :=
-  (invariant_certain_iff (k + 1) B _).mpr (succeeds_locallyRefutable _ p B) F G hF hG h
-
-end Plans
 
 /-! ## Pooling sets by union -/
 
@@ -246,65 +199,78 @@ theorem pointwise_exists_iff_meets (Φ : Set α → Prop) :
 
 end Pooling
 
-/-! ## Observation menus with supports -/
+/-! ## Plans: choose observations one at a time, then name a bay -/
 
 section Menu
 
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
+
 variable {I : Type u} {V : Type v} {O : Type w} {W : Type z}
 
-inductive MPlan (I : Type u) (O : Type w) (W : Type z) : ℕ → Type (max u w z)
-  | name {k : ℕ} (i : I) : MPlan I O W k
-  | ask {k : ℕ} (o : O) (next : W → MPlan I O W k) : MPlan I O W (k + 1)
+/-- The bay a plan names in the case `x`, when observation `o` shows `ev o x`. -/
+abbrev run (ev : O → Case I V → W) (p : Tree O W I) (x : Case I V) : I := p.run (fun x o => ev o x) x
 
-def mrun {k : ℕ} (ev : O → Case I V → W) (p : MPlan I O W k) (x : Case I V) : I :=
-  match p with
-  | .name i => i
-  | .ask o next => mrun ev (next (ev o x)) x
+/-- The observations are the bays. -/
+abbrev bay (i : I) (x : Case I V) : V := x i
 
 /-- `f` depends only on the bays in `s`, among background cases. -/
 def Supported {β : Sort*} (B : Family I V) (f : Case I V → β) (s : Finset I) : Prop :=
   ∀ x y, B x → B y → (∀ i ∈ s, x i = y i) → f x = f y
 
-theorem menu_path_certificate {B : Family I V} {ev : O → Case I V → W}
-    {supp : O → Finset I} {m : ℕ} (hsupp : ∀ o, Supported B (ev o) (supp o))
-    (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} (p : MPlan I O W k) (x : Case I V)
-    (hx : B x) :
-    ∃ s : Finset I, s.card ≤ k * m + 1 ∧ mrun ev p x ∈ s ∧
-      ∀ y, B y → (∀ i ∈ s, x i = y i) → mrun ev p y = mrun ev p x := by
+theorem menu_path_certificate {B : Family I V} {ev : O → Case I V → W} {supp : O → Finset I} {m : ℕ}
+    (hsupp : ∀ o, Supported B (ev o) (supp o)) (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} {p : Tree O W I}
+    (hp : p.Within Set.univ k) (x : Case I V) (hx : B x) :
+    ∃ s : Finset I, s.card ≤ k * m + 1 ∧ run ev p x ∈ s ∧
+      ∀ y, B y → (∀ i ∈ s, x i = y i) → run ev p y = run ev p x := by
   classical
-  induction p with
-  | name i => exact ⟨{i}, by simp, by simp [mrun], fun _ _ _ => rfl⟩
-  | @ask k o next ih =>
-    obtain ⟨s, hs, hmem, cert⟩ := ih (ev o x)
-    refine ⟨supp o ∪ s, ?_, Finset.mem_union_right _ hmem, ?_⟩
-    · calc (supp o ∪ s).card ≤ (supp o).card + s.card := Finset.card_union_le _ _
-        _ ≤ m + (k * m + 1) := Nat.add_le_add (hcard o) hs
-        _ = (k + 1) * m + 1 := by ring
-    · intro y hy agree
-      have he : ev o x = ev o y :=
-        hsupp o x y hx hy (fun i hi => agree i (Finset.mem_union_left _ hi))
-      simp only [mrun, ← he]
-      exact cert y hy (fun j hj => agree j (Finset.mem_union_right _ hj))
+  refine ⟨insert (run ev p x) ((p.path (fun x o => ev o x) x).toFinset.biUnion supp), ?_, Finset.mem_insert_self _ _,
+    fun y hy h => (Tree.run_eq_of_agree _ p fun o ho => (hsupp o x y hx hy fun i hi => h i ?_).symm).1⟩
+  · refine (Finset.card_insert_le _ _).trans (Nat.succ_le_succ ?_)
+    exact (Finset.card_biUnion_le_card_mul _ _ m fun o _ => hcard o).trans
+      (Nat.mul_le_mul_right _ ((List.toFinset_card_le _).trans (Tree.length_path_le hp x)))
+  · exact Finset.mem_insert_of_mem (Finset.mem_biUnion.2 ⟨o, List.mem_toFinset.2 ho, hi⟩)
 
-def MWins {k : ℕ} (ev : O → Case I Bool → W) (p : MPlan I O W k) (F : Family I Bool) : Prop :=
-  Certain F (fun x => x (mrun ev p x) = true)
+theorem path_certificate {k : ℕ} {p : Tree I V I} (hp : p.Within Set.univ k) (x : Case I V) :
+    ∃ s : Finset I, s.card ≤ k + 1 ∧ run bay p x ∈ s ∧ ∀ y, (∀ i ∈ s, x i = y i) → run bay p y = run bay p x := by
+  simpa using menu_path_certificate (B := fun _ => True) (supp := fun i => {i}) (m := 1)
+    (fun o x y _ _ h => h o (by simp)) (by simp) hp x trivial
 
-theorem menu_locallyRefutable {B : Family I Bool} {ev : O → Case I Bool → W}
+/-- The claim "the plan names a bay whose value is good". -/
+def Succeeds (good : V → Prop) (ev : O → Case I V → W) (p : Tree O W I) : Case I V → Prop :=
+  fun x => good (x (run ev p x))
+
+theorem menu_locallyRefutable (good : V → Prop) {B : Family I V} {ev : O → Case I V → W}
     {supp : O → Finset I} {m : ℕ} (hsupp : ∀ o, Supported B (ev o) (supp o))
-    (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} (p : MPlan I O W k) :
-    LocallyRefutable (k * m + 1) B (fun x => x (mrun ev p x) = true) := by
+    (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} {p : Tree O W I} (hp : p.Within Set.univ k) :
+    LocallyRefutable (k * m + 1) B (Succeeds good ev p) := by
   intro x hx hn
-  obtain ⟨s, hs, hmem, cert⟩ := menu_path_certificate hsupp hcard p x hx
+  obtain ⟨s, hs, hmem, cert⟩ := menu_path_certificate hsupp hcard hp x hx
   refine ⟨s, hs, fun y hy hwin ha => hn ?_⟩
-  simp only at hwin ⊢
-  rw [cert y hy ha, ← ha _ hmem] at hwin
+  simp only [Succeeds, cert y hy ha, ← ha _ hmem] at hwin ⊢
   exact hwin
+
+theorem succeeds_locallyRefutable (good : V → Prop) {k : ℕ} {p : Tree I V I} (hp : p.Within Set.univ k)
+    (B : Family I V) : LocallyRefutable (k + 1) B (Succeeds good bay p) := by
+  simpa using menu_locallyRefutable good (B := B) (supp := fun i => {i}) (m := 1)
+    (fun o x y _ _ h => h o (by simp)) (by simp) hp
+
+theorem succeeds_locallyConfirmable (good : V → Prop) {k : ℕ} {p : Tree I V I} (hp : p.Within Set.univ k)
+    (B : Family I V) : LocallyConfirmable (k + 1) B (Succeeds good bay p) :=
+  (locallyConfirmable_iff ..).2 (succeeds_locallyRefutable (fun v => ¬ good v) hp B)
+
+/-- The plan names a bay with value `true` in every case of the family. -/
+def Wins (ev : O → Case I Bool → W) (p : Tree O W I) (F : Family I Bool) : Prop :=
+  Certain F (Succeeds (· = true) ev p)
 
 theorem menu_wins_iff {B F G : Family I Bool} {ev : O → Case I Bool → W}
     {supp : O → Finset I} {m : ℕ} (hsupp : ∀ o, Supported B (ev o) (supp o))
     (hcard : ∀ o, (supp o).card ≤ m) {k : ℕ} (hF : F ≤ B) (hG : G ≤ B)
-    (h : Same (k * m + 1) F G) (p : MPlan I O W k) : MWins ev p F ↔ MWins ev p G :=
-  (invariant_certain_iff _ B _).mpr (menu_locallyRefutable hsupp hcard p) F G hF hG h
+    (h : Same (k * m + 1) F G) {p : Tree O W I} (hp : p.Within Set.univ k) : Wins ev p F ↔ Wins ev p G :=
+  (invariant_certain_iff _ B _).mpr (menu_locallyRefutable _ hsupp hcard hp) F G hF hG h
+
+theorem wins_iff_of_le {k : ℕ} {B F G : Family I Bool} (hF : F ≤ B) (hG : G ≤ B)
+    (h : Same (k + 1) F G) {p : Tree I Bool I} (hp : p.Within Set.univ k) : Wins bay p F ↔ Wins bay p G :=
+  (invariant_certain_iff (k + 1) B _).mpr (succeeds_locallyRefutable _ hp B) F G hF hG h
 
 end Menu
 
@@ -337,13 +303,16 @@ theorem exactlyOne_eq {x : Case (Fin 4) Bool} (hx : ExactlyOne x) : ∃ j, x = e
 theorem exactlyOne_e (j : Fin 4) : ExactlyOne (e j) := ⟨j, by simp [e], fun i h => by simpa [e] using h⟩
 
 /-- Ask the mark; then read bay 0 or bay 2; name accordingly. -/
-def plan : MPlan (Fin 4) Obs Bool 2 :=
+def plan : Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree Obs Bool (Fin 4) :=
   .ask none fun b =>
-    if b then .ask (some 0) fun c => if c then .name 0 else .name 1
-    else .ask (some 2) fun c => if c then .name 2 else .name 3
+    if b then .ask (some 0) fun c => if c then .done 0 else .done 1
+    else .ask (some 2) fun c => if c then .done 2 else .done 3
 
-theorem plan_wins : MWins ev plan ExactlyOne := by
-  unfold MWins Certain
+theorem plan_within : plan.Within Set.univ 2 :=
+  ⟨trivial, by rintro (_ | _) <;> exact ⟨trivial, by rintro (_ | _) <;> trivial⟩⟩
+
+theorem plan_wins : Wins ev plan ExactlyOne := by
+  unfold Wins Certain Succeeds
   intro x hx
   obtain ⟨j, rfl⟩ := exactlyOne_eq hx
   fin_cases j <;> decide

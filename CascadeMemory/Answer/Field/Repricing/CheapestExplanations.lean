@@ -15,8 +15,8 @@ answers of explanations of finite, minimal cost (empty if every cost is `⊤`). 
   order-convex (an interval of `ℕ∞`).
 * `F_update_threshold`: above the finite cost of an explanation rejecting nothing, the price of a
   report no longer matters; at that cost it still can (`Examples.SharpSeparation.threshold_strict_needed`).
-* `overwrite_all_iff`: with finitely many reports, two price lists give the same field after every overwrite iff their
-  prices of each report are interchangeable (`Equiv`).
+* `overwrite_all_iff`: with finitely many reports, two price lists give the same field after every overwrite, by any
+  prices on any set of reports (`Finset.piecewise`), iff their prices of each report are interchangeable (`Equiv`).
 * `card_lt_of_separating`: an overwrite that separates two price lists misses a report.  In `Examples.SharpSeparation`,
   with `n + 1` reports, no overwrite of fewer than `n` separates the two lists (`agree`) and one of `n` does
   (`separate`).
@@ -272,67 +272,49 @@ lemma Equiv.symm {i : ι} {a b : ℕ∞} (h : P.Equiv i a b) : P.Equiv i b a :=
 lemma Equiv.trans {i : ι} {a b c : ℕ∞} (h : P.Equiv i a b) (h' : P.Equiv i b c) :
     P.Equiv i a c := fun w => (h w).trans (h' w)
 
-/-- Overwrite the coordinates in `S` by those of `v`. -/
-def overwrite (S : Finset ι) (v w : ι → ℕ∞) : ι → ℕ∞ := fun j => if j ∈ S then v j else w j
-
-lemma overwrite_univ [Fintype ι] (v w : ι → ℕ∞) : overwrite univ v w = v := by
-  funext j; simp [overwrite]
-
-lemma overwrite_erase_eq_update [Fintype ι] (i : ι) (v w : ι → ℕ∞) :
-    overwrite (univ.erase i) v w = update v i (w i) := by
-  funext j
-  by_cases h : j = i
-  · subst h; simp [overwrite]
-  · simp [overwrite, h]
-
 theorem F_eq_of_forall_equiv [Fintype ι] {w w' : ι → ℕ∞} (h : ∀ i, P.Equiv i (w i) (w' i)) :
     P.F w = P.F w' := by
-  have step : ∀ s : Finset ι, P.F (overwrite s w' w) = P.F w := by
+  have step : ∀ s : Finset ι, P.F (s.piecewise w' w) = P.F w := by
     intro s
     induction s using Finset.induction_on with
     | empty => congr 1
     | insert j s hj ih =>
-      have e1 : overwrite (insert j s) w' w = update (overwrite s w' w) j (w' j) := by
+      have e2 : s.piecewise w' w = update (s.piecewise w' w) j (w j) := by
         funext k
         by_cases hk : k = j
-        · subst hk; simp [overwrite]
-        · simp [overwrite, hk]
-      have e2 : overwrite s w' w = update (overwrite s w' w) j (w j) := by
-        funext k
-        by_cases hk : k = j
-        · subst hk; simp [overwrite, hj]
+        · subst hk; simp [Finset.piecewise, hj]
         · simp [update_of_ne hk]
-      rw [e1, ← (h j) (overwrite s w' w), ← e2, ih]
+      rw [piecewise_insert, ← (h j) (s.piecewise w' w), ← e2, ih]
   have := step univ
-  rw [overwrite_univ] at this
+  rw [piecewise_univ] at this
   exact this.symm
 
 theorem F_overwrite_eq_of_forall_equiv [Fintype ι] {w w' : ι → ℕ∞}
     (h : ∀ i, P.Equiv i (w i) (w' i)) (S : Finset ι) (v : ι → ℕ∞) :
-    P.F (overwrite S v w) = P.F (overwrite S v w') := by
+    P.F (S.piecewise v w) = P.F (S.piecewise v w') := by
   refine P.F_eq_of_forall_equiv fun j => ?_
   by_cases hj : j ∈ S
-  · simp only [overwrite, hj, ite_true]; exact P.equiv_refl j _
-  · simp only [overwrite, hj, ite_false]; exact h j
+  · simp only [Finset.piecewise, hj, ite_true]; exact P.equiv_refl j _
+  · simp only [Finset.piecewise, hj, ite_false]; exact h j
 
 theorem equiv_iff_overwrite_erase [Fintype ι] (w w' : ι → ℕ∞) (i : ι) :
     P.Equiv i (w i) (w' i) ↔
-      ∀ v, P.F (overwrite (univ.erase i) v w) = P.F (overwrite (univ.erase i) v w') := by
-  simp only [overwrite_erase_eq_update]
+      ∀ v, P.F ((univ.erase i).piecewise v w) = P.F ((univ.erase i).piecewise v w') := by
+  simp only [piecewise_erase_univ]
   rfl
 
 theorem overwrite_all_iff [Fintype ι] (w w' : ι → ℕ∞) :
-    (∀ S v, P.F (overwrite S v w) = P.F (overwrite S v w')) ↔ ∀ i, P.Equiv i (w i) (w' i) :=
+    (∀ (S : Finset ι) v, P.F (S.piecewise v w) = P.F (S.piecewise v w')) ↔ ∀ i, P.Equiv i (w i) (w' i) :=
   ⟨fun h i => (P.equiv_iff_overwrite_erase w w' i).mpr fun v => h _ v,
     fun h S v => P.F_overwrite_eq_of_forall_equiv h S v⟩
 
 /-! ## The size of a separating overwrite -/
 
 theorem card_lt_of_separating [Fintype ι] {w w' : ι → ℕ∞} {S : Finset ι} {v : ι → ℕ∞}
-    (h : P.F (overwrite S v w) ≠ P.F (overwrite S v w')) : S.card < Fintype.card ι := by
+    (h : P.F (S.piecewise v w) ≠ P.F (S.piecewise v w')) : S.card < Fintype.card ι := by
   rw [← Finset.card_univ]
   refine Finset.card_lt_card (Finset.ssubset_univ_iff.mpr fun hS => h ?_)
-  rw [hS, overwrite_univ, overwrite_univ]
+  rw [hS, piecewise_univ, piecewise_univ]
 
 end Field
 
@@ -377,7 +359,7 @@ lemma F_eq (n : ℕ) (w : Fin (n + 1) → ℕ∞) :
       cases f <;> simp [K_true, K_false, h]
 
 theorem agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) (v : Fin (n + 1) → ℕ∞) :
-    (P n).F (Field.overwrite S v (w₁ n)) = (P n).F (Field.overwrite S v (w₂ n)) := by
+    (P n).F (S.piecewise v (w₁ n)) = (P n).F (S.piecewise v (w₂ n)) := by
   -- some coordinate `j ≠ 0` is not overwritten
   have : ∃ j, j ≠ 0 ∧ j ∉ S := by
     by_contra hcon
@@ -389,8 +371,8 @@ theorem agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) (v : Fin (n
   obtain ⟨j, hj0, hjS⟩ := this
   have big : ∀ w : Fin (n + 1) → ℕ∞, w j = 2 → 2 ≤ ∑ k, w k := fun w hw =>
     hw ▸ Finset.single_le_sum (fun _ _ => zero_le) (mem_univ j)
-  have b1 := big (Field.overwrite S v (w₁ n)) (by simp [Field.overwrite, hjS, w₁, hj0])
-  have b2 := big (Field.overwrite S v (w₂ n)) (by simp [Field.overwrite, hjS, w₂])
+  have b1 := big (S.piecewise v (w₁ n)) (by simp [Finset.piecewise, hjS, w₁, hj0])
+  have b2 := big (S.piecewise v (w₂ n)) (by simp [Finset.piecewise, hjS, w₂])
   have e : ∀ s : ℕ∞, 2 ≤ s → {x : Bool | (x = true ∧ 1 ≤ s) ∨ (x = false ∧ s ≤ 1)} = {true} := by
     intro s hs
     have h1 : (1 : ℕ∞) ≤ s := le_trans (by norm_num) hs
@@ -399,9 +381,9 @@ theorem agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) (v : Fin (n
   rw [F_eq, F_eq, e _ b1, e _ b2]
 
 theorem separate (n : ℕ) :
-    (P n).F (Field.overwrite (univ.erase 0) 0 (w₁ n)) ≠
-      (P n).F (Field.overwrite (univ.erase 0) 0 (w₂ n)) := by
-  rw [F_eq, F_eq, Field.overwrite_erase_eq_update, Field.overwrite_erase_eq_update]
+    (P n).F ((univ.erase 0).piecewise 0 (w₁ n)) ≠
+      (P n).F ((univ.erase 0).piecewise 0 (w₂ n)) := by
+  rw [F_eq, F_eq, piecewise_erase_univ, piecewise_erase_univ]
   intro h
   have hmem := congrArg (fun s : Set Bool => false ∈ s) h
   simp [Finset.sum_update_of_mem, w₁, w₂] at hmem

@@ -31,6 +31,11 @@ is the transitive correction in which the computed entries re-derive (`computed_
 computed the reach is the whole closure (`reach_eq_down_of_computed`, `computed_correction_eq_fresh`), and a stored
 entry can stop it (`Examples.ChainComputed.stored_stops`).
 
+**Rules that read other entries.**  Let `reads d u` say that the rule of the computed entry `d` may read `u`, whether or
+not `d` rests on `u`.  If no infinite chain of computed entries reads on from entry to entry, there is still exactly one
+consistent assignment (`existsUnique_consistent`), and a change of what is stored at `e` changes only entries that lead
+back to `e` by such reading (`unchanged_of_not_reads`).
+
 **Nonempty families.**  The families of `Examples.Valves.correction_keeps_resolution` are nonempty
 (`valves_families_nonempty`).
 -/
@@ -410,53 +415,63 @@ rule applied to the current contents; a stored entry carries what was stored. -/
 def Consistent (kind : E → Bool) (rule : E → (E → Option C) → Option C) (σ κ : E → Option C) : Prop :=
   ∀ d, κ d = if kind d = true then rule d κ else σ d
 
-theorem consistent_unique (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
-    (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) {σ κ κ' : E → Option C}
-    (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ κ') : κ = κ' := by
-  funext d
-  refine hwf.induction (C := fun d => κ d = κ' d) d fun d ih => ?_
-  rw [h d, h' d]
-  split_ifs
-  · exact hloc d κ κ' fun u hu => ih u hu
-  · rfl
+/-- The rule of each computed entry reads only the entries that `reads` gives it. -/
+def ReadsOnly (kind : E → Bool) (reads : E → E → Prop) (rule : E → (E → Option C) → Option C) : Prop :=
+  ∀ d, kind d = true → ∀ κ κ' : E → Option C, (∀ u, reads d u → κ u = κ' u) → rule d κ = rule d κ'
 
-noncomputable def evalF (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
-    (σ : E → Option C) (d : E) (ih : ∀ y, flip S.Dep y d → Option C) : Option C :=
-  if kind d = true then rule d (fun u => if h : S.Dep d u then ih u h else none) else σ d
+section Reads
 
-noncomputable def eval (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
-    (hwf : WellFounded (flip S.Dep)) (σ : E → Option C) : E → Option C :=
-  hwf.fix (C := fun _ => Option C) (evalF S kind rule σ)
+variable {kind : E → Bool} {reads : E → E → Prop} {rule : E → (E → Option C) → Option C}
 
-theorem eval_consistent (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
-    (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (σ : E → Option C) :
-    Consistent kind rule σ (eval S kind rule hwf σ) := by
-  intro d
-  show hwf.fix (C := fun _ => Option C) (evalF S kind rule σ) d = _
-  rw [WellFounded.fix_eq]
-  simp only [evalF]
+omit [DecidableEq E] in
+theorem existsUnique_consistent (hwf : WellFounded (flip fun d u => kind d = true ∧ reads d u))
+    (h : ReadsOnly kind reads rule) (σ : E → Option C) : ∃! κ, Consistent kind rule σ κ := by
+  let F : ∀ d, (∀ u, flip (fun d u => kind d = true ∧ reads d u) u d → Option C) → Option C := fun d f =>
+    if kind d = true then rule d fun u => if hu : kind d = true ∧ reads d u then f u hu else none else σ d
+  have hc : Consistent kind rule σ (hwf.fix F) := fun d => by
+    rw [hwf.fix_eq]
+    by_cases hd : kind d = true
+    · simp only [F, hd, if_true]
+      exact h d hd _ _ fun u hu => by simp [hu]
+    · simp [F, hd]
+  refine ⟨_, hc, fun κ hκ => funext fun d => ?_⟩
+  refine hwf.induction (C := fun d => κ d = hwf.fix F d) d fun d ih => ?_
+  rw [hκ d, hc d]
   split_ifs with hk
-  · apply hloc; intro u hu
-    have hu' : S.Dep d u := hu
-    simp only [dif_pos hu']; rfl
-  · rfl
+  exacts [h d hk _ _ fun u hu => ih u ⟨hk, hu⟩, rfl]
+
+omit [DecidableEq E] in
+theorem unchanged_of_not_reads (hwf : WellFounded (flip fun d u => kind d = true ∧ reads d u))
+    (h : ReadsOnly kind reads rule) {e : E} {σ σ' κ κ' : E → Option C} (hσ : ∀ d, d ≠ e → σ' d = σ d)
+    (hκ : Consistent kind rule σ κ) (hκ' : Consistent kind rule σ' κ') {d : E}
+    (hd : ¬ Relation.ReflTransGen (fun d u => kind d = true ∧ reads d u) d e) : κ' d = κ d := by
+  revert hd
+  refine hwf.induction
+    (C := fun d => ¬ Relation.ReflTransGen (fun d u => kind d = true ∧ reads d u) d e → κ' d = κ d) d
+    fun d ih hd => ?_
+  rw [hκ d, hκ' d]
+  split_ifs with hk
+  · exact h d hk κ' κ fun u hu => ih u ⟨hk, hu⟩ fun hr => hd (.head ⟨hk, hu⟩ hr)
+  · exact hσ d fun hde => hd (hde ▸ .refl)
+
+end Reads
 
 theorem determined (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (σ : E → Option C) :
     ∃! κ, Consistent kind rule σ κ :=
-  ⟨eval S kind rule hwf σ, eval_consistent S kind rule hwf hloc σ,
-    fun κ hκ => consistent_unique S kind rule hwf hloc hκ (eval_consistent S kind rule hwf hloc σ)⟩
+  existsUnique_consistent (Subrelation.wf (fun h => h.2) hwf) (fun d _ => hloc d) σ
+
+theorem consistent_unique (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
+    (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) {σ κ κ' : E → Option C}
+    (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ κ') : κ = κ' :=
+  (determined S kind rule hwf hloc σ).unique h h'
 
 theorem consistent_outside_reach (S : Setup M E) (kind : E → Bool) (rule : E → (E → Option C) → Option C)
     (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E) {σ σ' κ κ' : E → Option C}
     (hσ : ∀ d, d ≠ e → σ' d = σ d) (h : Consistent kind rule σ κ) (h' : Consistent kind rule σ' κ')
-    (d : E) (hd : ¬ Reach S kind e d) : κ' d = κ d := by
-  revert hd
-  refine hwf.induction (C := fun d => ¬ Reach S kind e d → κ' d = κ d) d fun d ih hd => ?_
-  rw [h d, h' d]
-  split_ifs with hk
-  · exact hloc d κ' κ fun u hu => ih u hu fun hr => hd (Reach.step hr hu hk)
-  · exact hσ d fun hde => hd (hde ▸ Reach.self)
+    (d : E) (hd : ¬ Reach S kind e d) : κ' d = κ d :=
+  unchanged_of_not_reads (Subrelation.wf (fun h => h.2) hwf) (fun d _ => hloc d) hσ h h' fun hr =>
+    hd <| (reach_iff S kind e d).2 <| Relation.ReflTransGen.mono (fun _ _ h => ⟨h.2, h.1⟩) _ _ hr
 
 theorem changed_sub_computed_reach (S : Setup M E) (kind : E → Bool)
     (rule : E → (E → Option C) → Option C) (hwf : WellFounded (flip S.Dep)) (hloc : Local S rule) (e : E)

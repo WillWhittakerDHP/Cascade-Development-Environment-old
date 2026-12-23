@@ -8,8 +8,7 @@ open Cascade.Histories.Records (D D' P R adm typeOf StepDet stepDet_finite_iff_m
 # Limits of the criteria for steps and for the retained reading
 
 * Monotonicity of the next readings in the type does not suffice when types are infinite, even if every state has a
-  successor (`Examples.InfiniteTypes.mono_not_sufficient`); in
-  `Cascade.Histories.Records.Examples.InfiniteTypeChain.monotone_not_enough` some states have none.
+  successor (`Examples.InfiniteTypes.mono_not_sufficient`, `Examples.InfiniteTypes.σ_total`).
 * Whether the retained reading is enough depends on the attributions admitted.  Over those that contain every lawful
   continuation of the pasts they allow, it can be enough for a ground that is not constant on a predecessor set
   (`Examples.Markov.exact_on_full_but_not_constant`); `full_reading_congr_iff` (`Records/UnionSummaries.lean`) gives the
@@ -30,6 +29,8 @@ def ψ (n : ℕ) : Set (Option ℕ) := {h | ∀ m, h = some m → n ≤ m}
 def Ψ : Set (Set (Option ℕ)) := Set.range ψ
 def w : Option ℕ → Unit := fun _ => ()
 def σ : Option ℕ → Bool → Prop := fun z z' => z = none ∨ z' = false
+
+theorem σ_total (z : Option ℕ) : ∃ z', σ z z' := ⟨false, .inr rfl⟩
 
 theorem some_mem_ψ (n m : ℕ) : some m ∈ ψ n ↔ n ≤ m := by
   constructor

@@ -57,6 +57,7 @@ theorem holes_of_disjoint (hr : (r, true) ∈ spectrum Γ C) (hs : (s, false) �
   refine ⟨fun m => if Quotient.mk r m = Quotient.mk r i then x' m else y m, fun z hz hΓ =>
     hP2 z (fun hz' => hP1 ((hP _ _ fun m hm => ?_).1 hz')) hΓ
       (hQ2 z (fun hz' => hQ1 ((hQ _ _ fun m hm => ?_).1 hz')) hΓ)⟩
+  all_goals change Quotient.mk _ m = _ at hm
   · simpa [hm] using hz m (.inl hm)
   · simpa [show Quotient.mk r m ≠ Quotient.mk r i from fun h' => h m h' hm] using hz m (.inr hm)
 

@@ -1,4 +1,5 @@
 import CascadeMemory.Answer.Coarse.CoarseRecordFields
+import CascadeMemory.Withdrawal.Supports.Nogoods
 
 /-!
 # Labels of a conjunction of exclusions
@@ -14,6 +15,7 @@ set_option autoImplicit false
 namespace Cascade.Answer.Coarse
 
 open Cascade.Support
+open Cascade.Withdrawal.Supports (IsLabel isLabel_iff)
 
 variable {M A P : Type} {base : Set M} {prem : P → M → Prop} {q : M → A} {X X' : Set A} {C S : Set P}
 

@@ -1,3 +1,4 @@
+import CascadeMemory.Assembly.Surgery.DifunctionalComponents
 import CascadeMemory.Inspection.HiddenConditions.SealAndCheckValve
 
 /-!
@@ -98,24 +99,11 @@ theorem charged_coverage_iff (full seen : Org) :
 
 theorem silent_charge_obstructs (org : Org) (x : Inside) (hc : x.sewer = .charged)
     (hi : isolates org x = true) {I : Type} (S : PreSurgery (Γ org) Inside Drain.Outside I)
-    (hs : S.ins = Prod.fst) (ho : S.out = Prod.snd) : ¬ Amalg S := by
-  let z := xs 0 .stuck .loose .clear .quiet
-  let u : Drain.Outside := ⟨false,false⟩
-  let t : Drain.Outside := ⟨true,false⟩
-  have a : (z,u) ∈ Γ org := by simp [Γ, lawful, gasAtFixture, z, xs, u]
-  have b : (x,u) ∈ Γ org := by simp [Γ, lawful, gasAtFixture, u, hc, hi]
-  have c : (x,t) ∈ Γ org := by simp [Γ, lawful, gasAtFixture, t, hc, hi]
-  have e1 := S.compat _ a
-  have e2 := S.compat _ b
-  have e3 := S.compat _ c
-  rw [hs, ho] at e1 e2 e3
-  intro amalg
-  obtain ⟨m, hm, hm1, hm2⟩ := amalg _ a _ c (by rw [hs,ho]; exact e1.trans (e2.symm.trans e3))
-  rw [hs] at hm1
-  rw [ho] at hm2
-  have eqm : m = (z,t) := Prod.ext hm1 hm2
-  rw [eqm] at hm
-  simp [Γ, lawful, z, xs, t] at hm
+    (hs : S.ins = Prod.fst) (ho : S.out = Prod.snd) : ¬ Amalg S :=
+  Surgery.DifunctionalComponents.not_amalg_of_corner (x := xs 0 .stuck .loose .clear .quiet) (x' := x)
+    (y := ⟨false, false⟩) (y' := ⟨true, false⟩) (by simp [Γ, lawful, gasAtFixture, xs])
+    (by simp [Γ, lawful, gasAtFixture, hc, hi]) (by simp [Γ, lawful, gasAtFixture, hc, hi])
+    (by simp [Γ, lawful, xs]) S hs ho
 
 /-- The cut with the act on the exterior side and the gas value as interface.  If every charged inside leaks, that value
 is the charged bit. -/

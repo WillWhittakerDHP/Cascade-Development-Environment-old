@@ -24,12 +24,6 @@ theorem reachLe_merge_iff (hg : ∀ x y, g x = g y ↔ x = y ∨ x = p ∧ y = q
     ReachLe (zoomRel E g) (g a) (g b) n ↔ ReachLe E a b n ∨
       ∃ m k, (NReach E m a p ∧ NReach E k q b ∨ NReach E m a q ∧ NReach E k p b) ∧ m + k ≤ n := by
   have hpq : g p = g q := (hg p q).2 (.inr (.inl ⟨rfl, rfl⟩))
-  have trans : ∀ {m k x y z}, NReach (zoomRel E g) m x y → NReach (zoomRel E g) k y z →
-      NReach (zoomRel E g) (m + k) x z := by
-    intro m k x y z h h'
-    induction m generalizing x with
-    | zero => cases h; rwa [Nat.zero_add]
-    | succ m ih => obtain ⟨w, e, h⟩ := h; exact Nat.succ_add m k ▸ ⟨w, e, ih h⟩
   constructor
   · rintro ⟨l, hl, h⟩
     induction l generalizing a n with
@@ -53,8 +47,8 @@ theorem reachLe_merge_iff (hg : ∀ x y, g x = g y ↔ x = y ∨ x = p ∧ y = q
       · exact .inl ⟨k, by omega, h2⟩
   · rintro (⟨m, hm, h⟩ | ⟨m, k, ⟨h1, h2⟩ | ⟨h1, h2⟩, hn⟩)
     · exact ⟨m, hm, nreach_zoom h⟩
-    · exact ⟨m + k, hn, trans (nreach_zoom h1) (hpq ▸ nreach_zoom h2)⟩
-    · exact ⟨m + k, hn, trans (nreach_zoom h1) (hpq ▸ nreach_zoom h2)⟩
+    · exact ⟨m + k, hn, (nreach_zoom h1).trans (hpq ▸ nreach_zoom h2)⟩
+    · exact ⟨m + k, hn, (nreach_zoom h1).trans (hpq ▸ nreach_zoom h2)⟩
 
 theorem merge_reachLe_exact_iff (hg : ∀ x y, g x = g y ↔ x = y ∨ x = p ∧ y = q ∨ x = q ∧ y = p) (a b : V) :
     (∀ n, ReachLe (zoomRel E g) (g a) (g b) n ↔ ReachLe E a b n) ↔

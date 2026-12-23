@@ -1,10 +1,11 @@
-import CascadeMemory.Settling.Remedies.ReportSufficiency
+import CascadeMemory.Settling.Remedies.ChangingAccess
 
 /-!
 # Readings that destroy access to other tests
 
 After test `i` is read, the tests in `D i` are no longer accessible.  The case is unchanged, so `settles` applies as it
-stands.  With `D i = ∅` for every `i` this is settleability with undisturbed access (`settleableD_empty_iff`).
+stands: the access that is left is a state that readings change (`SettleableFrom`).  With `D i = ∅` for every `i` this
+is settleability with undisturbed access (`settleableD_empty_iff`).
 
 If `i` is accessible and each cell of `i` is settleable with the access that its reading leaves, one reading more
 settles the family (`settleableD_succ_of_cells`), and a strategy that first reads `i` gives such cells
@@ -14,11 +15,13 @@ destroys nothing accessible (`settleableD_succ_of_report_disjoint`).
 
 Disjointness is needed in the last statement: when each bit's reading destroys access to the other, parity is settleable
 at no allowance (`Examples.TwoSwitchParity.not_settleableD`), although the report of either bit is sufficient with one
-reading (`Examples.TwoSwitchParity.report_not_worth_reading`).
+reading (`Examples.TwoSwitchParity.report_not_worth_reading`).  The two tests together tell all four cases apart, so
+inseparable cases are not necessary for failure when readings remove access.
 -/
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.Schema
 open Settling
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
@@ -26,29 +29,28 @@ variable {X Y ι O : Type}
 
 /-- `σ` uses only accessible tests, at most `n` along any branch, where reading `i` removes the
 tests `D i` from access for the rest of that branch. -/
-def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.WithinD (D : ι → Set ι) :
-    Set ι → Tree ι O Y → ℕ → Prop
-  | _, .done _, _ => True
-  | _, .ask _ _, 0 => False
-  | A, .ask i k, n + 1 => i ∈ A ∧ ∀ o, (k o).WithinD D (A \ D i) n
+abbrev _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.WithinD (D : ι → Set ι) (A : Set ι)
+    (σ : Tree ι O Y) (n : ℕ) : Prop := σ.WithinFrom id (fun A i _ => A \ D i) A n
 
-def SettleableD (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι) (A : Set ι) (n : ℕ)
+/-- `Γ` is settleable within `n` readings from access `A`, where reading `i` removes the tests `D i`. -/
+abbrev SettleableD (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι) (A : Set ι) (n : ℕ)
     (Γ : Set X) : Prop :=
-  ∃ σ : Tree ι O Y, Tree.WithinD D A σ n ∧ settles R t σ Γ
+  SettleableFrom R t id (fun A i _ => A \ D i) A n Γ
 
 def ReportSufficesD {β : Type} (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι) (A : Set ι)
     (n : ℕ) (Γ : Set X) (f : X → β) : Prop :=
-  ∀ b, SettleableD R t D A n (fibre f Γ b)
+  ∀ b, SettleableD R t D A n (OutcomeCells.cell Γ f b)
 
 /-! ## No destruction -/
 
 theorem withinD_empty_iff (A : Set ι) :
     ∀ (σ : Tree ι O Y) (n : ℕ), Tree.WithinD (fun _ => ∅) A σ n ↔ σ.Within A n
-  | .done _, _ => by simp [Tree.WithinD, Tree.Within]
-  | .ask _ _, 0 => by simp [Tree.WithinD, Tree.Within]
+  | .done _, _ => by simp [Tree.WithinFrom, Tree.Within]
+  | .ask _ _, 0 => by simp [Tree.WithinFrom, Tree.Within]
   | .ask i k, n + 1 => by
-      simp only [Tree.WithinD, Tree.Within, Set.sdiff_empty]
-      exact and_congr_right fun _ => forall_congr' fun o => withinD_empty_iff A (k o) n
+      simp only [Tree.WithinFrom, Tree.Within, Set.sdiff_empty, id]
+      exact and_congr_right fun _ => forall_congr' fun o => by
+        simpa only [Tree.WithinD, Set.sdiff_empty] using withinD_empty_iff A (k o) n
 
 theorem settleableD_empty_iff (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) (n : ℕ)
     (Γ : Set X) : SettleableD R t (fun _ => ∅) A n Γ ↔ Settleable R t A n Γ :=
@@ -56,61 +58,45 @@ theorem settleableD_empty_iff (R : X → Y → Prop) (t : ι → X → O) (A : S
 
 /-! ## Basic facts -/
 
-theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.within_of_withinD (D : ι → Set ι) :
-    ∀ {A : Set ι} (σ : Tree ι O Y) (n : ℕ), Tree.WithinD D A σ n → σ.Within A n
-  | _, .done _, _, _ => trivial
-  | _, .ask _ _, 0, h => h
-  | _, .ask _ k, n + 1, ⟨hi, hk⟩ =>
-      ⟨hi, fun o => within_mono Set.sdiff_subset (k o) le_rfl
-        ((k o).within_of_withinD D n (hk o))⟩
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.within_of_withinD (D : ι → Set ι) {A : Set ι}
+    (σ : Tree ι O Y) (n : ℕ) (h : Tree.WithinD D A σ n) : σ.Within A n :=
+  Tree.WithinFrom.within (acc := id) (S := {B | B ⊆ A}) (fun _ h => h) (fun _ h _ _ => Set.sdiff_subset.trans h)
+    (Set.Subset.refl A) h
 
-theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_mono (D : ι → Set ι) :
-    ∀ {A B : Set ι}, A ⊆ B → ∀ (σ : Tree ι O Y) (n : ℕ), Tree.WithinD D A σ n → Tree.WithinD D B σ n
-  | _, _, _, .done _, _, _ => trivial
-  | _, _, _, .ask _ _, 0, h => h
-  | _, _, hAB, .ask _ k, n + 1, ⟨hi, hk⟩ =>
-      ⟨hAB hi, fun o => (k o).withinD_mono D (Set.sdiff_subset_sdiff_left hAB) n (hk o)⟩
+theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_mono (D : ι → Set ι) {A B : Set ι}
+    (h : A ⊆ B) (σ : Tree ι O Y) (n : ℕ) (hw : Tree.WithinD D A σ n) : Tree.WithinD D B σ n :=
+  Tree.WithinFrom.mono (acc := id) (next := fun A i _ => A \ D i) monotone_id
+    (fun _ _ _ _ h => Set.sdiff_subset_sdiff_left h) h hw
 
 theorem _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.withinD_one_iff (D : ι → Set ι)
     (A : Set ι) (σ : Tree ι O Y) :
     Tree.WithinD D A σ 1 ↔ σ.Within A 1 := by
   cases σ with
-  | done _ => simp [Tree.WithinD, Tree.Within]
+  | done _ => simp [Tree.WithinFrom, Tree.Within]
   | ask i k =>
-      simp only [Tree.WithinD, Tree.Within]
+      simp only [Tree.WithinFrom, Tree.Within, id]
       refine and_congr_right fun _ => forall_congr' fun o => ?_
-      cases k o <;> simp [Tree.WithinD, Tree.Within]
-
-theorem not_settles_of_inseparable_within (R : X → Y → Prop) (t : ι → X → O) {A : Set ι}
-    {a b : X} (hab : ∀ i ∈ A, t i a = t i b) (hR : ∀ y, ¬ (R a y ∧ R b y)) :
-    ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X), σ.Within A n → a ∈ Γ → b ∈ Γ → ¬ settles R t σ Γ
-  | .done y, _, _, _, ha, hb, hs => hR y ⟨hs a ha, hs b hb⟩
-  | .ask _ _, 0, _, hw, _, _, _ => hw
-  | .ask i k, n + 1, Γ, ⟨hi, hk⟩, ha, hb, hs =>
-      not_settles_of_inseparable_within R t hab hR (k (t i a)) n (cell t Γ i (t i a)) (hk _)
-        (show a ∈ cell t Γ i (t i a) from ⟨ha, rfl⟩)
-        (show b ∈ cell t Γ i (t i a) from ⟨hb, (hab i hi).symm⟩) (hs _)
+      cases k o <;> simp [Tree.WithinFrom, Tree.Within]
 
 /-! ## First readings and reports -/
 
 theorem settleableD_succ_of_cells (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
     {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} (hi : i ∈ A)
     (h : ∀ o, SettleableD R t D (A \ D i) n (cell t Γ i o)) :
-    SettleableD R t D A (n + 1) Γ := by
-  choose k hk using h
-  exact ⟨.ask i k, ⟨hi, fun o => (hk o).1⟩, fun o => (hk o).2⟩
+    SettleableD R t D A (n + 1) Γ :=
+  let ⟨_, h⟩ := settlesFrom_ask_iff.2 ⟨hi, h⟩; ⟨_, h⟩
 
 theorem cells_of_settles_ask (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
     {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Tree ι O Y}
     (hw : Tree.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
     i ∈ A ∧ ∀ o, SettleableD R t D (A \ D i) n (cell t Γ i o) :=
-  ⟨hw.1, fun o => ⟨k o, hw.2 o, hs o⟩⟩
+  settlesFrom_ask_iff.1 ⟨k, hw, hs⟩
 
 theorem reportSufficesD_of_settles_ask (R : X → Y → Prop) (t : ι → X → O) (D : ι → Set ι)
     {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} {k : O → Tree ι O Y}
     (hw : Tree.WithinD D A (.ask i k) (n + 1)) (hs : settles R t (.ask i k) Γ) :
-    ReportSufficesD R t D A n Γ (t i) := fun o =>
-  ⟨k o, Tree.withinD_mono D Set.sdiff_subset (k o) n (hw.2 o), hs o⟩
+    ReportSufficesD R t D A n Γ (t i) :=
+  reportSuffices_of_settlesFrom_ask (D := fun i _ => D i) hw hs
 
 theorem settleableD_succ_of_report_disjoint (R : X → Y → Prop) (t : ι → X → O)
     (D : ι → Set ι) {A : Set ι} {n : ℕ} {Γ : Set X} {i : ι} (hi : i ∈ A)

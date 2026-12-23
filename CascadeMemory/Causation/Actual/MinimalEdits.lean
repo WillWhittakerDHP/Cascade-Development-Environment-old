@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.Family.UpperSets.Boundary
 
 /-!
 # Minimal defeating edits and singleton actual causes over multivalued root coordinates
@@ -42,46 +43,11 @@ def IsTransversal (E : Set (Finset V)) (T : Finset V) : Prop := ∀ e ∈ E, (e 
 
 theorem exists_minimal_edge_mem_iff (E : Set (Finset V)) (v : V) :
     (∃ e, Minimal (· ∈ E) e ∧ v ∈ e) ↔ ∃ T, Minimal (IsTransversal E) T ∧ v ∈ T := by
-  constructor
-  · rintro ⟨e, he, hv⟩
-    have hT0 : IsTransversal E (Finset.univ \ e.erase v) := by
-      intro e' he'
-      by_contra hne
-      rw [Finset.not_nonempty_iff_eq_empty] at hne
-      have hsub : e' ⊆ e.erase v := by
-        intro w hw
-        by_contra hw'
-        have : w ∈ e' ∩ (Finset.univ \ e.erase v) := by simp [hw, hw']
-        rw [hne] at this
-        simp at this
-      have hle : e ≤ e' := he.2 he' (hsub.trans (Finset.erase_subset _ _))
-      have := hsub (hle hv)
-      simp at this
-    obtain ⟨T, hTle, hT⟩ := exists_minimal_le_of_wellFoundedLT _ _ hT0
-    refine ⟨T, hT, ?_⟩
-    obtain ⟨w, hw⟩ := hT.1 e he.1
-    rw [Finset.mem_inter] at hw
-    have hw0 := hTle hw.2
-    by_cases hwv : w = v
-    · exact hwv ▸ hw.2
-    · simp [hwv, hw.1] at hw0
-  · rintro ⟨T, hT, hv⟩
-    have hnot : ¬ IsTransversal E (T.erase v) := by
-      intro h
-      have := hT.2 h (Finset.erase_subset _ _)
-      have := this hv
-      simp at this
-    simp only [IsTransversal, not_forall, Finset.not_nonempty_iff_eq_empty] at hnot
-    obtain ⟨e', he', hempty⟩ := hnot
-    obtain ⟨e, hele, he⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ E) e' he'
-    refine ⟨e, he, ?_⟩
-    obtain ⟨w, hw⟩ := hT.1 e he.1
-    rw [Finset.mem_inter] at hw
-    by_cases hwv : w = v
-    · exact hwv ▸ hw.1
-    · have : w ∈ e' ∩ T.erase v := by simp [hele hw.1, hw.2, hwv]
-      rw [hempty] at this
-      simp at this
+  have h := Family.UpperSets.Boundary.exists_minimal_atom_le_iff (E := E) (Finset.isAtom_singleton v)
+    (fun e he => (exists_minimal_le_of_wellFoundedLT (· ∈ E) e he).imp fun _ h => h.symm)
+    (fun T hT => (exists_minimal_le_of_wellFoundedLT _ T hT).imp fun _ h => h.symm)
+  change _ ↔ ∃ T, Minimal (fun T => ∀ e ∈ E, (e ∩ T).Nonempty) T ∧ v ∈ T
+  simpa [Finset.not_disjoint_iff_nonempty_inter, Finset.singleton_subset_iff] using h
 
 end Hypergraph
 

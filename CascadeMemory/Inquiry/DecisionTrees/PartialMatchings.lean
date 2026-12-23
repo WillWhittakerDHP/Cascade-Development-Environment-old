@@ -17,15 +17,17 @@ determined by the records of order `k` (`existence_gap`).
 namespace Cascade.Inquiry.DecisionTrees.PartialMatchings
 
 open Records.PoolingCertificates
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {I : Type}
 
 /-- Some plan with at most `k` reads names a `true` bay in every case of `F`. -/
-def CanName (k : ℕ) (F : Family I Bool) : Prop := ∃ p : Plan I Bool k, Wins p F
+def CanName (k : ℕ) (F : Family I Bool) : Prop := ∃ p : Tree I Bool I, p.Within Set.univ k ∧ Wins bay p F
 
 theorem canName_iff {k : ℕ} {F G : Family I Bool} (h : Same (k + 1) F G) :
     CanName k F ↔ CanName k G :=
-  exists_congr (wins_iff_of_le (B := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial) h)
+  exists_congr fun _ => and_congr_right
+    (wins_iff_of_le (B := fun _ => True) (fun _ _ => trivial) (fun _ _ => trivial) h)
 
 def SomeIn (s : Finset I) : Family I Bool := fun x => ∃ i ∈ s, x i = true
 
@@ -54,9 +56,9 @@ theorem canName_someIn (k : ℕ) (s : Finset I) (hne : s.Nonempty) (hs : s.card 
   have one : ∀ d : ℕ, ∀ a : Finset I, a.card = 1 → CanName d (SomeIn a) := by
     intro d a ha
     obtain ⟨i, rfl⟩ := Finset.card_eq_one.mp ha
-    refine ⟨.name i, ?_⟩
+    refine ⟨.done i, trivial, ?_⟩
     intro x hx
-    simpa [SomeIn, Succeeds, run] using hx
+    simpa [SomeIn, Succeeds, run, Tree.run] using hx
   induction k generalizing s with
   | zero =>
     have := Finset.card_pos.mpr hne
@@ -67,13 +69,13 @@ theorem canName_someIn (k : ℕ) (s : Finset I) (hne : s.Nonempty) (hs : s.card 
     · exact one _ s ho
     obtain ⟨i, hi⟩ := hne
     have hcard := Finset.card_erase_of_mem hi
-    obtain ⟨p, hp⟩ := ih (s.erase i) (Finset.card_pos.mp (by omega)) (by omega)
-    refine ⟨.read i (fun b => if b then .name i else p), ?_⟩
+    obtain ⟨p, hw, hp⟩ := ih (s.erase i) (Finset.card_pos.mp (by omega)) (by omega)
+    refine ⟨.ask i (fun b => if b then .done i else p), ⟨trivial, by rintro (_ | _); exacts [hw, trivial]⟩, ?_⟩
     intro x hx
     cases he : x i with
-    | true => simp [Succeeds, run, he]
+    | true => simp [Succeeds, run, Tree.run, he]
     | false =>
-      simp only [Succeeds, run, he, Bool.false_eq_true, ↓reduceIte]
+      simp only [Succeeds, run, Tree.run, he, Bool.false_eq_true, ↓reduceIte]
       obtain ⟨j, hj, htrue⟩ := hx
       have hne : j ≠ i := by
         intro eq
@@ -85,8 +87,8 @@ theorem canName_iff_hits {k : ℕ} {F : Family I Bool} (hF : ∃ x, F x) :
     CanName k F ↔ ∃ s : Finset I, s.card ≤ k + 1 ∧ ∀ x, F x → SomeIn s x := by
   classical
   constructor
-  · rintro ⟨p, hp⟩
-    obtain ⟨s, hs, hmem, cert⟩ := path_certificate p (fun _ => false)
+  · rintro ⟨p, hw, hp⟩
+    obtain ⟨s, hs, hmem, cert⟩ := path_certificate hw (fun _ => false)
     refine ⟨s, hs, ?_⟩
     intro x hx
     by_contra hn
@@ -99,14 +101,14 @@ theorem canName_iff_hits {k : ℕ} {F : Family I Bool} (hF : ∃ x, F x) :
   · rintro ⟨s, hs, hit⟩
     obtain ⟨x, hx⟩ := hF
     obtain ⟨i, hi, _⟩ := hit x hx
-    obtain ⟨p, hp⟩ := canName_someIn k s ⟨i, hi⟩ hs
-    exact ⟨p, fun y hy => hp y (hit y hy)⟩
+    obtain ⟨p, hw, hp⟩ := canName_someIn k s ⟨i, hi⟩ hs
+    exact ⟨p, hw, fun y hy => hp y (hit y hy)⟩
 
 theorem cannotName_all {k : ℕ} (t : Finset I) (ht : k + 1 < t.card) :
     ¬ CanName k (HasSurvivor (I := I)) := by
   classical
-  rintro ⟨p, hp⟩
-  obtain ⟨s, hs, hmem, cert⟩ := path_certificate p (fun _ => false)
+  rintro ⟨p, hw, hp⟩
+  obtain ⟨s, hs, hmem, cert⟩ := path_certificate hw (fun _ => false)
   obtain ⟨i, _, hi⟩ := Finset.exists_mem_notMem_of_card_lt_card (lt_of_le_of_lt hs ht)
   let y : Case I Bool := fun j => decide (j = i)
   have hy : HasSurvivor y := ⟨i, by simp [y]⟩

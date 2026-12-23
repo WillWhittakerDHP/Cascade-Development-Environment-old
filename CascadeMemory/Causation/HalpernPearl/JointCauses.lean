@@ -1,14 +1,13 @@
 import CascadeMemory.Causation.Actual.RootModels
 import CascadeMemory.Causation.DifferenceHypergraph.Basic
-import CascadeMemory.Causation.HalpernPearl.FlatModel
 
 /-!
 # Joint modified causes in a model with roots only
 
 For a set of roots, the modified clauses AC1 and AC2(aᵐ) of `Actual.StructuralModel.Modified` are `JointButFor` on the
 full product, with any value types.  With inclusion-minimality (AC3), the modified causes made of roots are the
-`MinimalCause` sets, hence by `DifferenceHypergraph.minimalCause_iff` the minimal difference sets.  At one Boolean root
-the clauses are `ModHP`.
+`MinimalCause` sets, hence by `DifferenceHypergraph.minimalCause_iff` the minimal difference sets.  At one root
+the clauses, minimality included, are `Actual.MinimalEdits.ModifiedCause` (`Actual.StructuralModel.flat_singleton_iff`).
 -/
 
 set_option autoImplicit false
@@ -58,11 +57,5 @@ theorem minimal_modified_flat_iff_minimalCause (f : (∀ i, α i) → Prop) (a :
   · obtain ⟨S', -, rfl⟩ := Finset.subset_map_iff.1 hT.subset
     rw [modified_flat_iff_jointButFor]
     exact h _ (Finset.coe_ssubset.2 (Finset.map_ssubset_map.1 hT))
-
-theorem modHP_iff_modified_flat [Fintype ι] (C : (ι → Bool) → Bool) (a : ι → Bool) (i : ι) :
-    ModHP C a i ↔ Modified (flat (α := fun _ => Bool) (C · = true) a) Holds {some i} := by
-  rw [modHP_iff_pivotal, ← Function.Embedding.some_apply, ← Finset.map_singleton, modified_flat_iff_jointButFor]
-  simp [JointButFor, DutyAssignment.Contribution.Pivotal, DutyAssignment.Contribution.OnlyAt,
-    DutyAssignment.Contribution.OnlyOn, toSet]
 
 end Cascade.Causation.HalpernPearl

@@ -1,3 +1,5 @@
+import Mathlib.Logic.Equiv.Basic
+
 /-!
 # Label-free readings of a family of organizations
 
@@ -29,14 +31,8 @@ structure MultiOrg (K M G : Type) where
 /-- A relabelling of candidates and groups preserving every membership and every
 group's distinction kind (kinds are not relabelled). -/
 structure Auto {K M G : Type} (X : MultiOrg K M G) where
-  e : M → M
-  f : G → G
-  e_inv : M → M
-  f_inv : G → G
-  e_left : ∀ a, e_inv (e a) = a
-  e_right : ∀ a, e (e_inv a) = a
-  f_left : ∀ g, f_inv (f g) = g
-  f_right : ∀ g, f (f_inv g) = g
+  e : Equiv.Perm M
+  f : Equiv.Perm G
   kind_pres : ∀ g, X.kind (f g) = X.kind g
   mem_pres : ∀ a g, X.mem (e a) (f g) = X.mem a g
 
@@ -66,17 +62,8 @@ def CoInSome {K M G : Type} (S : K → Bool) (X : MultiOrg K M G) (a b : M) : Pr
 
 theorem labelFree_coIn {K M G : Type} (k : K) : LabelFree (fun (X : MultiOrg K M G) => CoIn X k) := by
   intro X φ a b
-  constructor
-  · rintro ⟨g, hg, ha, hb⟩
-    refine ⟨φ.f_inv g, ?_, ?_, ?_⟩
-    · have := φ.kind_pres (φ.f_inv g); rw [φ.f_right] at this; rw [← this]; exact hg
-    · have := φ.mem_pres a (φ.f_inv g); rw [φ.f_right] at this; rw [← this]; exact ha
-    · have := φ.mem_pres b (φ.f_inv g); rw [φ.f_right] at this; rw [← this]; exact hb
-  · rintro ⟨g, hg, ha, hb⟩
-    refine ⟨φ.f g, ?_, ?_, ?_⟩
-    · rw [φ.kind_pres]; exact hg
-    · rw [φ.mem_pres]; exact ha
-    · rw [φ.mem_pres]; exact hb
+  refine (φ.f.exists_congr fun g => ?_).symm
+  rw [φ.kind_pres, φ.mem_pres, φ.mem_pres]
 
 theorem labelFree_coInSome {K M G : Type} (S : K → Bool) : LabelFree (CoInSome (M := M) (G := G) S) := by
   intro X φ a b
@@ -118,14 +105,8 @@ def full : MultiOrg K3 C3 G3 where
 def swapWX : C3 → C3 | .w => .x | .x => .w | .s => .s
 
 def floorAuto : Auto floorOnly where
-  e := swapWX
-  f := id
-  e_inv := swapWX
-  f_inv := id
-  e_left := by intro a; cases a <;> rfl
-  e_right := by intro a; cases a <;> rfl
-  f_left := fun _ => rfl
-  f_right := fun _ => rfl
+  e := ⟨swapWX, swapWX, by intro a; cases a <;> rfl, by intro a; cases a <;> rfl⟩
+  f := .refl _
   kind_pres := fun _ => rfl
   mem_pres := by intro a g; cases a <;> cases g <;> rfl
 
@@ -136,14 +117,8 @@ theorem floorOnly_no_row (R : MultiOrg K3 C3 G3 → C3 → C3 → Prop) (hR : La
 def swapSX : C3 → C3 | .s => .x | .x => .s | .w => .w
 
 def floorAuto' : Auto floorOnly where
-  e := swapSX
-  f := id
-  e_inv := swapSX
-  f_inv := id
-  e_left := by intro a; cases a <;> rfl
-  e_right := by intro a; cases a <;> rfl
-  f_left := fun _ => rfl
-  f_right := fun _ => rfl
+  e := ⟨swapSX, swapSX, by intro a; cases a <;> rfl, by intro a; cases a <;> rfl⟩
+  f := .refl _
   kind_pres := fun _ => rfl
   mem_pres := by intro a g; cases a <;> cases g <;> rfl
 
@@ -204,14 +179,8 @@ def bath : MultiOrg K3 C4 G4 where
 def swapW : C4 → C4 | .w1 => .w2 | .w2 => .w1 | .s => .s
 
 def bathAuto : Auto bath where
-  e := swapW
-  f := id
-  e_inv := swapW
-  f_inv := id
-  e_left := by intro a; cases a <;> rfl
-  e_right := by intro a; cases a <;> rfl
-  f_left := fun _ => rfl
-  f_right := fun _ => rfl
+  e := ⟨swapW, swapW, by intro a; cases a <;> rfl, by intro a; cases a <;> rfl⟩
+  f := .refl _
   kind_pres := fun _ => rfl
   mem_pres := by intro a g; cases a <;> cases g <;> rfl
 

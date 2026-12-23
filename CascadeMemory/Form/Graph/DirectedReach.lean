@@ -11,8 +11,8 @@ A network is a binary relation on a type of labels; reachability allows paths of
 * Overlaying `probe x y` makes the whole network strongly connected exactly when `y` was reachable from `x` (`oneBit`).
   Two networks agree on strong connectedness under every overlay exactly when they have the same reachability
   (`oneBitFutures`).
-* An additional arc changes that answer under no overlay exactly when it joins two points already joined by a path
-  (`redundant_iff_reach`).
+* An additional arc `x → y` leaves reachability as it is exactly when `y` was reachable from `x` (`reach_add_eq_iff`),
+  and exactly then it changes the answer of `oneBit` under no overlay (`redundant_iff_reach`).
 * Deleting all arcs but one pair of distinct points and then overlaying `probe` tests whether that pair is an arc
   (`mixedTest`).
 
@@ -138,23 +138,18 @@ theorem oneBitFutures (G H : Graph V) :
     exact ⟨fun g i j => overlay_reach_mono G H K (by rw [h]; exact fun _ _ e => e) i j (g i j),
            fun g i j => overlay_reach_mono H G K (by rw [h]; exact fun _ _ e => e) i j (g i j)⟩
 
+theorem reach_add_eq_iff (G : Graph V) (x y : V) : reach (add G x y) = reach G ↔ reach G x y := by
+  refine ⟨fun h => h ▸ .single (.inr ⟨rfl, rfl⟩), fun h => ?_⟩
+  funext i j
+  refine propext ⟨ReflTransGen.lift' (p := G) id ?_ i j, ReflTransGen.mono (fun _ _ e => Or.inl e) i j⟩
+  rintro i j (e | ⟨rfl, rfl⟩)
+  · exact .single e
+  · exact h
+
 theorem redundant_iff_reach (G : Graph V) (x y : V) :
     (∀ K, allConnected (overlay (add G x y) K) ↔ allConnected (overlay G K)) ↔
-    reach G x y := by
-  rw [oneBitFutures]
-  constructor
-  · intro h
-    rw [← h]
-    exact .single (Or.inr ⟨rfl,rfl⟩)
-  · intro h
-    have hsub : reach (add G x y) ≤ reach G := by
-      apply ReflTransGen.lift' (p := G) id
-      intro i j e
-      rcases e with e | ⟨rfl, rfl⟩
-      · exact ReflTransGen.single e
-      · exact h
-    funext i j
-    exact propext ⟨hsub i j, ReflTransGen.mono (fun _ _ e => Or.inl e) i j⟩
+    reach G x y :=
+  (oneBitFutures ..).trans (reach_add_eq_iff G x y)
 
 def keep (G D : Graph V) : Graph V := fun i j => G i j ∧ D i j
 def only (x y : V) : Graph V := fun i j => i = x ∧ j = y

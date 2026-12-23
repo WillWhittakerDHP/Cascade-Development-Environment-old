@@ -15,14 +15,6 @@ set_option autoImplicit false
 
 namespace Cascade.Form.Graph.Certificates.TranslatedObservation
 
-theorem nreach_succ_iff {V : Type*} {E : V → V → Prop} {n : ℕ} {x z : V} :
-    NReach E (n + 1) x z ↔ ∃ y, NReach E n x y ∧ E y z := by
-  induction n generalizing x with
-  | zero => simp [NReach]
-  | succ n ih =>
-    exact ⟨fun ⟨a, e, h⟩ => let ⟨y, h, e'⟩ := ih.1 h; ⟨y, ⟨a, e, h⟩, e'⟩,
-      fun ⟨y, ⟨a, e, h⟩, e'⟩ => ⟨a, e, ih.2 ⟨y, h, e'⟩⟩⟩
-
 variable {V W : Type} (f : V → W) (E : V → V → Prop)
 
 theorem push_reachLe_exact_iff :

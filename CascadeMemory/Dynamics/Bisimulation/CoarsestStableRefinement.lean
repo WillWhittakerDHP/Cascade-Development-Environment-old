@@ -2,6 +2,7 @@ import Mathlib.Order.Setoid.Partition
 import Mathlib.Logic.Relation
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Basic.Finite.Prod
+import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
 
 /-!
 # Coarsest stable refinement and bisimilarity
@@ -405,9 +406,7 @@ variable {S : Type u} {L : Type v} {O : Type w} (D : Deterministic S L O)
 def toLTS : LTS S L := ⟨fun a x x' => x' = D.next a x⟩
 
 /-- Run a word from a state. -/
-def run : List L → S → S
-  | [], x => x
-  | a :: w, x => run w (D.next a x)
+def run (w : List L) (x : S) : S := Withdrawal.Ledgers.EntryLedger.runOps (fun x a => D.next a x) x w
 
 /-- The behaviour of a state: the output after each word. -/
 def beh (x : S) : List L → O := fun w => D.out (D.run w x)

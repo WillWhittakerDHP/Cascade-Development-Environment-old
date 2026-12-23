@@ -22,6 +22,8 @@ For a pooled member response `pool` with slope at least `m > 0` (`SlopeAgg`), a 
 * **At `c h = m` both existence and uniqueness can fail.**  For `tgt y = −y` and `u = 0` every value solves the loop
   (`Regimes.continuum`); for `tgt y = 1 − y` none does (`Regimes.none`).  The condition is not necessary:
   `Scalar.Examples` has unique balances at and beyond the boundary.
+* **Iteration.**  The iterates of a real map with Lipschitz constant `q` approach a fixed point at the rate `q ^ n`
+  (`iterate_sub_fixed_le`).
 -/
 
 set_option autoImplicit false
@@ -29,6 +31,13 @@ set_option autoImplicit false
 namespace Cascade.Feedback.Balance
 
 noncomputable section
+
+theorem iterate_sub_fixed_le {f : ℝ → ℝ} {q : ℝ} (h : ∀ a b, |f a - f b| ≤ q * |a - b|) {x : ℝ} (hx : f x = x)
+    (y : ℝ) (n : ℕ) : |f^[n] y - x| ≤ q ^ n * |y - x| := by
+  have hq : 0 ≤ q := by simpa using (abs_nonneg _).trans (h 1 0)
+  lift q to NNReal using hq
+  simpa [Function.iterate_fixed hx, Real.dist_eq] using
+    ((LipschitzWith.of_dist_le_mul (K := q) h).iterate n).dist_le_mul y x
 
 /-- A pooled response with slope at least `m > 0`. -/
 structure SlopeAgg (F : ℝ → ℝ) (m : ℝ) : Prop where

@@ -15,14 +15,15 @@ set_option autoImplicit false
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Confinement (NoExit)
 
 variable {V : Type*} {R : V → V → Prop}
 
 theorem reach_forced_exit {U : Set V} {D s b : V} (hD : ∀ x y, x ∈ U → R x y → y ∉ U → y = D)
     (hs : s ∈ U) (hb : b ∉ U) (h : ReflTransGen R s b) : ReflTransGen R s D := by
   by_contra hn
-  exact hb (rtg_invariant {y | y ∈ U ∧ ReflTransGen R s y} (fun x y e hx =>
-    ⟨by_contra fun hy => hn (hD x y hx.1 e hy ▸ hx.2.tail e), hx.2.tail e⟩) h ⟨hs, .refl⟩).1
+  exact hb (NoExit.mem (U := {y | y ∈ U ∧ ReflTransGen R s y}) (fun x y hx e =>
+    ⟨by_contra fun hy => hn (hD x y hx.1 e hy ▸ hx.2.tail e), hx.2.tail e⟩) ⟨hs, .refl⟩ h).1
 
 theorem forced_exit_premises_needed :
     ((∀ x y : Fin 3, x ∈ ({0} : Set (Fin 3)) → False → y ∉ ({0} : Set (Fin 3)) → y = 2) ∧
@@ -30,9 +31,9 @@ theorem forced_exit_premises_needed :
       (∃ b ∉ ({0} : Set (Fin 3)), ReflTransGen (fun x y : Fin 3 => x = 0 ∧ y = 1) 0 b) ∧
         ¬ ReflTransGen (fun x y : Fin 3 => x = 0 ∧ y = 1) 0 2 := by
   refine ⟨⟨fun _ _ _ h => h.elim, fun h => ?_⟩, ⟨1, by simp, .single ⟨rfl, rfl⟩⟩, fun h => ?_⟩
-  · exact absurd (rtg_invariant {v | v = 0} (fun _ _ h => h.elim) h rfl) (by decide : ¬ (2 : Fin 3) = 0)
-  · exact rtg_invariant {v | v ≠ 2} (fun _ _ ⟨_, h⟩ _ => h ▸ (by decide : (1 : Fin 3) ≠ 2)) h
-      (by decide : (0 : Fin 3) ≠ 2) rfl
+  · exact absurd (NoExit.mem (U := {v | v = 0}) (fun _ _ _ h => h.elim) rfl h) (by decide : ¬ (2 : Fin 3) = 0)
+  · exact NoExit.mem (U := {v | v ≠ 2}) (fun _ _ _ ⟨_, h⟩ => h ▸ (by decide : (1 : Fin 3) ≠ 2))
+      (by decide : (0 : Fin 3) ≠ 2) h rfl
 
 theorem sealed_iff_of_eqvGen {V : Type} {R : V → V → Prop} {In : V → Prop}
     (h : Excursion.Sealed R In fun _ => False) {a b : V} (hab : EqvGen R a b) : In a ↔ In b := by

@@ -1,16 +1,17 @@
 import CascadeMemory.Family.Expansion.Limits
-import Mathlib.Order.Setoid.Basic
-import Mathlib.Order.Zorn
+import CascadeMemory.Inquiry.Menus.SufficientPartitions
 
 /-!
 # Coarsest completions and their joint kernels
 
 An observation matters for completion only through its kernel on the family.  On the family, `o` completes `s` for `q`
 when `E ⊓ S ≤ Q` for the kernels `E`, `S`, `Q` of `o`, `s`, `q` (`resolves_pair_iff_inf_le`).  Every completion lies
-below a coarsest one (`exists_coarsest_completion`), and one that forgets everything `q` forgets has joint kernel
-exactly `Q ⊓ S` (`exact_of_le`); so some coarsest completion is always exact (`exists_exact_coarsest`).  All of them
-are, exactly when there are no two situations with the same `s` and `q` beside an unsettled `s`-cell other than theirs
-(`coarsest_exact_iff`): so it is in `Examples.XorAxis`, and not in the five points of `Examples.FinerJoint`
+below a coarsest one (`exists_coarsest_completion`), and a completion is coarsest iff any two of its classes contain a
+pair that `S` relates and `Q` does not (`maximal_completion_iff`): completions are the sufficient partitions for the
+sets on which `S` implies `Q` (`completes_iff_sufficient`).  A completion that forgets everything `q` forgets has joint
+kernel exactly `Q ⊓ S` (`exact_of_le`); so some coarsest completion is always exact (`exists_exact_coarsest`).  All of
+them are, exactly when there are no two situations with the same `s` and `q` beside an unsettled `s`-cell other than
+theirs (`coarsest_exact_iff`): so it is in `Examples.XorAxis`, and not in the five points of `Examples.FinerJoint`
 (`Examples.coarsest_exact_xor_not_fivePoint`).
 -/
 
@@ -19,6 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Family.Expansion.Refinement
 
 open Cascade.Observation
+open Cascade.Inquiry.Menus.SufficientPartitions
 
 theorem resolves_pair_iff_inf_le {M B C A : Type} {Γ : Set M} {s : M → B} {o : M → C} {q : M → A} :
     Resolves Γ (fun m => (s m, o m)) q ↔
@@ -28,14 +30,40 @@ theorem resolves_pair_iff_inf_le {M B C A : Type} {Γ : Set M} {s : M → B} {o 
 
 variable {X : Type*} {S Q E : Setoid X}
 
+theorem isLowerSet_completing : IsLowerSet {A : Set X | ∀ x ∈ A, ∀ y ∈ A, S x y → Q x y} :=
+  fun _ _ hBA h x hx y hy => h x (hBA hx) y (hBA hy)
+
+theorem completes_iff_sufficient {F : Setoid X} :
+    F ⊓ S ≤ Q ↔ Sufficient (Subtype.val : {A : Set X | ∀ x ∈ A, ∀ y ∈ A, S x y → Q x y} → Set X) F :=
+  Iff.trans ⟨fun h _ _ ha _ hb hs => h ⟨F.trans (F.symm ha) hb, hs⟩, fun h x _ ⟨hF, hS⟩ => h x _ (F.refl x) _ hF hS⟩
+    (sufficient_val_iff isLowerSet_completing).symm
+
 theorem exists_coarsest_completion (h : E ⊓ S ≤ Q) :
     ∃ F, E ≤ F ∧ Maximal (fun F : Setoid X => F ⊓ S ≤ Q) F := by
-  refine zorn_le_nonempty₀ {F : Setoid X | F ⊓ S ≤ Q} (fun c hc hch F hF => ?_) E h
-  let G : Setoid X := ⟨fun x y => ∃ F ∈ c, F x y, fun x => ⟨F, hF, F.refl x⟩,
-    fun ⟨F, hF, h⟩ => ⟨F, hF, F.symm h⟩, fun ⟨F, hF, h⟩ ⟨F', hF', h'⟩ =>
-      (hch.total hF hF').elim (fun hl => ⟨F', hF', F'.trans (hl h) h'⟩)
-        fun hl => ⟨F, hF, F.trans h (hl h')⟩⟩
-  exact ⟨G, fun x y ⟨⟨F, hF, h⟩, hS⟩ => hc hF ⟨h, hS⟩, fun F hF x y h => ⟨F, hF, h⟩⟩
+  simp only [completes_iff_sufficient] at h ⊢
+  refine h.exists_le_maximal fun c _ hch hA => (offers_val_iff isLowerSet_completing).2 ?_
+  rintro x ⟨A, hA', hx⟩ y ⟨B, hB, hy⟩
+  obtain ⟨K, hK, h1, h2⟩ := hch.directedOn A hA' B hB
+  exact (offers_val_iff isLowerSet_completing).1 (hA K hK) x (h1 hx) y (h2 hy)
+
+theorem maximal_completion_iff : Maximal (fun F : Setoid X => F ⊓ S ≤ Q) E ↔
+    E ⊓ S ≤ Q ∧ ∀ x y, ¬ E x y → ∃ x' y', E x x' ∧ E y y' ∧ S x' y' ∧ ¬ Q x' y' := by
+  suffices ∀ h : E ⊓ S ≤ Q, Maximal (fun F : Setoid X => F ⊓ S ≤ Q) E ↔
+      ∀ x y, ¬ E x y → ∃ x' y', E x x' ∧ E y y' ∧ S x' y' ∧ ¬ Q x' y' from
+    ⟨fun h => ⟨h.1, (this h.1).1 h⟩, fun h => (this h.1).2 h.2⟩
+  intro h
+  have h' := completes_iff_sufficient.1 h
+  simp only [completes_iff_sufficient, h'.maximal_iff, offers_val_iff isLowerSet_completing]
+  refine forall₂_congr fun x y => imp_congr_right fun _ => ⟨fun hn => ?_, ?_⟩
+  · by_contra! hn'
+    refine hn ?_
+    rintro a (ha | ha) b (hb | hb) hS
+    · exact h ⟨E.trans (E.symm ha) hb, hS⟩
+    · exact hn' a b ha hb hS
+    · exact Q.symm (hn' b a hb ha (S.symm hS))
+    · exact h ⟨E.trans (E.symm ha) hb, hS⟩
+  · rintro ⟨a, b, ha, hb, hS, hQ⟩ hh
+    exact hQ (hh a (.inl ha) b (.inr hb) hS)
 
 theorem exact_of_le (h : E ⊓ S ≤ Q) (hQ : Q ≤ E) : E ⊓ S = Q ⊓ S :=
   le_antisymm (le_inf h inf_le_right) (inf_le_inf_right S hQ)
@@ -77,23 +105,10 @@ theorem coarsest_exact_iff :
   · intro h E hE
     refine le_antisymm (le_inf hE.1 inf_le_right) (le_inf (fun x y hxy => ?_) inf_le_right)
     by_contra hn
-    -- merging the classes of `x` and `y` must confuse a pair, and its cell is not that of `x`
-    let g : X → Quotient E := fun m => if E m x then ⟦y⟧ else ⟦m⟧
-    have hle : E ≤ Setoid.ker g := fun a b hab => by
-      have : E a x ↔ E b x := ⟨E.trans (E.symm hab), E.trans hab⟩
-      simp only [Setoid.ker_def, g, this, Quotient.sound hab]
-    refine hn (hE.2 (y := Setoid.ker g) (fun a b ⟨hab, hS⟩ => ?_) hle (show g x = g y by simp [g]))
-    have key : ∀ {a b}, E a x → E b y → S a b → Q a b := fun {a b} ha hb hS => by_contra fun hq =>
-      have hx : ¬ S x a := fun hs => hq (Q.trans (hE.1 ⟨ha, S.symm hs⟩) (Q.trans hxy.1
-        (hE.1 ⟨E.symm hb, S.trans (S.symm hxy.2) (S.trans hs hS)⟩)))
-      h ⟨x, y, a, b, fun e => hn (e ▸ E.refl x), hxy.2, hxy.1, hS, hq, hx⟩
-    have hab : g a = g b := hab
-    simp only [g] at hab
-    split_ifs at hab with ha hb hb
-    · exact hE.1 ⟨E.trans ha (E.symm hb), hS⟩
-    · exact key ha (E.symm (Quotient.exact hab)) hS
-    · exact Q.symm (key hb (Quotient.exact hab) (S.symm hS))
-    · exact hE.1 ⟨Quotient.exact hab, hS⟩
+    obtain ⟨a, b, ha, hb, hS, hq⟩ := (maximal_completion_iff.1 hE).2 x y hn
+    have hx : ¬ S x a := fun hs => hq (Q.trans (hE.1 ⟨E.symm ha, S.symm hs⟩) (Q.trans hxy.1
+      (hE.1 ⟨hb, S.trans (S.symm hxy.2) (S.trans hs hS)⟩)))
+    exact h ⟨x, y, a, b, fun e => hn (e ▸ E.refl x), hxy.2, hxy.1, hS, hq, hx⟩
 
 end Cascade.Family.Expansion.Refinement
 

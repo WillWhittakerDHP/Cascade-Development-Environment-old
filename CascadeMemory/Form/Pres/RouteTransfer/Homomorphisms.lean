@@ -20,41 +20,12 @@ open Cascade.Language Cascade.Language.Completions _root_.Form
 section General
 variable {P : Pres} {G : Comp}
 
-theorem sat_walkTo' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) (T : List ℕ) :
-    ∀ (k v : ℕ) (ρ : Assign ℕ) (a : ℕ), ρ v = some a →
-      (sat (compInterp P G) ρ (walkTo T k v) ↔
-        ∃ c, Walk G.E k a c ∧ c ∈ G.leaves ∧ ∃ y ∈ T, P.den G y c)
-  | 0, v, ρ, a, hv => by
-    rw [walkTo, sat_anyDen hv]
-    constructor
-    · rintro ⟨hl, h⟩; exact ⟨a, .nil a, hl, h⟩
-    · rintro ⟨c, w, hl, h⟩; cases w; exact ⟨hl, h⟩
-  | k + 1, v, ρ, a, hv => by
-    rw [walkTo, sat]
-    constructor
-    · rintro ⟨b, hb, ⟨es, hes, he⟩, hw⟩
-      have h1 : (Function.update ρ (v + 1) (some b)) v = some a := by
-        rw [Function.update_of_ne (by omega)]; exact hv
-      simp only [Term.evalList, Term.eval, h1, Function.update_self] at hes
-      cases hes
-      obtain ⟨c, w, hl, hT⟩ := (sat_walkTo' hG T k (v + 1) _ b (by simp)).1 hw
-      exact ⟨c, .cons he w, hl, hT⟩
-    · rintro ⟨c, w, hl, hT⟩
-      cases w with
-      | cons he w =>
-        rename_i m
-        have hm := (hG _ he).2
-        have h1 : (Function.update ρ (v + 1) (some m)) v = some a := by
-          rw [Function.update_of_ne (by omega)]; exact hv
-        refine ⟨m, hm, ⟨[a, m], by simp only [Term.evalList, Term.eval, h1, Function.update_self], he⟩, ?_⟩
-        exact (sat_walkTo' hG T k (v + 1) _ m (by simp)).2 ⟨c, w, hl, hT⟩
-
 theorem walkTo_mp (T : List ℕ) :
     ∀ (k v : ℕ) (ρ : Assign ℕ) (a : ℕ), ρ v = some a →
-      sat (compInterp P G) ρ (walkTo T k v) → ∃ c, Walk G.E k a c ∧ ∃ y ∈ T, P.den G y c
+      sat (compInterp P G) ρ (walkTo T k v) → ∃ c, Walk G.E k a c ∧ c ∈ G.leaves ∧ ∃ y ∈ T, P.den G y c
   | 0, v, ρ, a, hv => by
     rw [walkTo, sat_anyDen hv]
-    rintro ⟨_, h⟩; exact ⟨a, .nil a, h⟩
+    exact fun h => ⟨a, .nil a, h⟩
   | k + 1, v, ρ, a, hv => by
     rw [walkTo, sat]
     rintro ⟨b, _, ⟨es, hes, he⟩, hw⟩
@@ -65,35 +36,39 @@ theorem walkTo_mp (T : List ℕ) :
     obtain ⟨c, w, hT⟩ := walkTo_mp T k (v + 1) _ b (by simp) hw
     exact ⟨c, .cons he w, hT⟩
 
-theorem ans_iff_sat_of_edges' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves)
-    (S T : List ℕ) (ℓ : ℕ) :
-    P.Ans G S T ℓ ↔ sat (compInterp P G) Assign.empty (routeFml S T ℓ) := by
-  rw [routeFml, sat_bigOr]
-  unfold Pres.Ans RouteP
-  constructor
-  · rintro ⟨a, c, k, ⟨x, hx, hdx⟩, ⟨y, hy, hdy⟩, h1, h2, w⟩
-    obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
-    have ha : a ∈ G.leaves := by
-      obtain ⟨m, hm⟩ := w.src_mem; exact (hG _ hm).1
-    have hc : c ∈ G.leaves := by
-      obtain ⟨m, hm⟩ := w.dst_mem; exact (hG _ hm).2
-    refine ⟨i, List.mem_range.2 (by omega), a, ha, ?_, ?_⟩
-    · exact (sat_anyDen (a := a) (by simp) S).2 ⟨ha, x, hx, hdx⟩
-    · exact (sat_walkTo' hG T (i + 1) 0 _ a (by simp)).2 ⟨c, w, hc, y, hy, hdy⟩
-  · rintro ⟨i, hi, a, ha, hS, hW⟩
-    obtain ⟨-, x, hx, hdx⟩ := (sat_anyDen (a := a) (by simp) S).1 hS
-    obtain ⟨c, w, -, y, hy, hdy⟩ := (sat_walkTo' hG T (i + 1) 0 _ a (by simp)).1 hW
-    exact ⟨a, c, i + 1, ⟨x, hx, hdx⟩, ⟨y, hy, hdy⟩, by omega, by
-      have := List.mem_range.1 hi; omega, w⟩
-
 theorem ans_of_sat {S T : List ℕ} {ℓ : ℕ}
     (h : sat (compInterp P G) Assign.empty (routeFml S T ℓ)) : P.Ans G S T ℓ := by
   rw [routeFml, sat_bigOr] at h
   obtain ⟨i, hi, a, _, hS, hW⟩ := h
   obtain ⟨-, x, hx, hdx⟩ := (sat_anyDen (a := a) (by simp) S).1 hS
-  obtain ⟨c, w, y, hy, hdy⟩ := walkTo_mp T (i + 1) 0 _ a (by simp) hW
+  obtain ⟨c, w, -, y, hy, hdy⟩ := walkTo_mp T (i + 1) 0 _ a (by simp) hW
   exact ⟨a, c, i + 1, ⟨x, hx, hdx⟩, ⟨y, hy, hdy⟩, by omega, by
     have := List.mem_range.1 hi; omega, w⟩
+
+theorem sat_walkTo_of_walk (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves) (T : List ℕ) :
+    ∀ {k v : ℕ} {ρ : Assign ℕ} {a c : ℕ}, ρ v = some a → Walk G.E k a c → c ∈ G.leaves → (∃ y ∈ T, P.den G y c) →
+      sat (compInterp P G) ρ (walkTo T k v)
+  | 0, v, ρ, a, _, hv, .nil _, hl, h => by rw [walkTo, sat_anyDen hv]; exact ⟨hl, h⟩
+  | k + 1, v, ρ, a, _, hv, .cons (m := m) he w, hl, h => by
+    rw [walkTo, sat]
+    have h1 : (Function.update ρ (v + 1) (some m)) v = some a := by
+      rw [Function.update_of_ne (by omega)]; exact hv
+    exact ⟨m, (hG _ he).2, ⟨[a, m], by simp only [Term.evalList, Term.eval, h1, Function.update_self], he⟩,
+      sat_walkTo_of_walk hG T (by simp) w hl h⟩
+
+theorem ans_iff_sat_of_edges' (hG : ∀ e ∈ G.E, e.1 ∈ G.leaves ∧ e.2 ∈ G.leaves)
+    (S T : List ℕ) (ℓ : ℕ) :
+    P.Ans G S T ℓ ↔ sat (compInterp P G) Assign.empty (routeFml S T ℓ) := by
+  refine ⟨?_, ans_of_sat⟩
+  rintro ⟨a, c, k, ⟨x, hx, hdx⟩, hT, h1, h2, w⟩
+  rw [routeFml, sat_bigOr]
+  obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
+  have ha : a ∈ G.leaves := by
+    obtain ⟨m, hm⟩ := w.src_mem; exact (hG _ hm).1
+  have hc : c ∈ G.leaves := by
+    obtain ⟨m, hm⟩ := w.dst_mem; exact (hG _ hm).2
+  exact ⟨i, List.mem_range.2 (by omega), a, ha, (sat_anyDen (a := a) (by simp) S).2 ⟨ha, x, hx, hdx⟩,
+    sat_walkTo_of_walk hG T (by simp) w hc hT⟩
 
 theorem ans_of_hom_src {A B : Comp} (f : Hom (compInterp P A) (compInterp P B))
     (hA : ∀ e ∈ A.E, e.1 ∈ A.leaves ∧ e.2 ∈ A.leaves) {S T : List ℕ} {ℓ : ℕ}

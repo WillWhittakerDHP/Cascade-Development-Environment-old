@@ -77,12 +77,9 @@ theorem exists_image {H : Comp} (hH : P.Completes H) {p : Nat → Nat}
     exact ⟨p b, List.mem_map_of_mem hb, (den x hx b hb).1 hd⟩
   · simp only [G, List.forall_mem_map]
     intro e he
-    have mem : ∀ b ∈ H.leaves, H.owner b ∈ none :: P.holders.map some := fun b hb => by
-      cases h : H.owner b with
-      | none => simp
-      | some o => simpa using P.mem_holders.2 (hH.own b hb o h).1
     simp only [endpointImage, key _ (hH.edges e he).1, key _ (hH.edges e he).2]
-    exact S.lic _ (mem _ (hH.edges e he).1) _ (mem _ (hH.edges e he).2) (hH.lic e he)
+    exact S.lic _ (MultiSection.owner_mem hH (hH.edges e he).1) _ (MultiSection.owner_mem hH (hH.edges e he).2)
+      (hH.lic e he)
   · obtain ⟨hk, h1, h2⟩ := S.kn e he
     obtain ⟨f, hf, d1, d2⟩ := hH.kn _ hk
     exact ⟨_, List.mem_map_of_mem hf, (den _ h1 _ (hH.edges f hf).1).1 d1, (den _ h2 _ (hH.edges f hf).2).1 d2⟩
@@ -91,18 +88,9 @@ theorem exists_lift {G : Comp} (hG : Pc.Completes G) {p : Nat → Nat} {copy : N
     {own : Nat → Option Nat} (hc : ∀ a ∈ G.leaves, ∀ h ∈ over fib (G.owner a), own (copy a h) = h ∧
       p (copy a h) = a ∧ ∀ o, h = some o → P.isPoint o = true → copy a h = o) :
     ∃ H, P.Completes H ∧ Projects P Pc ν H G p := by
-  let H : Comp := ⟨G.leaves.flatMap fun a => (over fib (G.owner a)).map (copy a), own,
-    G.E.flatMap fun e => ((over fib (G.owner e.1)).product (over fib (G.owner e.2))).filterMap fun h =>
-      if P.lic h.1 h.2 = true then some (copy e.1 h.1, copy e.2 h.2) else none⟩
-  have leaf : ∀ b, b ∈ H.leaves ↔ ∃ a ∈ G.leaves, ∃ h ∈ over fib (G.owner a), copy a h = b := by simp [H]
-  have edge : ∀ f, f ∈ H.E ↔ ∃ e ∈ G.E, ∃ h ∈ over fib (G.owner e.1), ∃ h' ∈ over fib (G.owner e.2),
-      P.lic h h' = true ∧ f = (copy e.1 h, copy e.2 h') := fun f => by
-    simp only [H, List.mem_flatMap, List.mem_filterMap, Prod.exists, List.pair_mem_product]
-    grind
-  have own_mem : ∀ a ∈ G.leaves, G.owner a ∈ none :: Pc.holders.map some := fun a ha => by
-    cases h : G.owner a with
-    | none => simp
-    | some o => simpa using Pc.mem_holders.2 (hG.own a ha o h).1
+  have leaf : ∀ b, b ∈ (liftBy P fib [] copy own G).leaves ↔
+      ∃ a ∈ G.leaves, ∃ h ∈ over fib (G.owner a), copy a h = b := by
+    simp [liftBy]
   have spec : ∀ a ∈ G.leaves, ∀ h ∈ over fib (G.owner a), h.map κ = G.owner a ∧ ∀ o, h = some o → P.isHolder o = true :=
     fun a ha h hh => by
       cases ho : G.owner a with
@@ -111,28 +99,10 @@ theorem exists_lift {G : Comp} (hG : Pc.Completes G) {p : Nat → Nat} {copy : N
         obtain ⟨g, hg, rfl⟩ := List.mem_map.1 (show h ∈ (fib o).map some by simpa [ho, over] using hh)
         have := (S.chosen o (Pc.mem_holders.2 (hG.own a ha o ho).1)).2 g hg
         exact ⟨by simp [this.2.1], by rintro _ ⟨⟩; exact this.1⟩
-  refine ⟨H, ⟨fun f hf => ?_, fun b hb o ho => ?_, fun x hx hu => ?_, fun f hf => ?_, fun e he => ?_⟩,
+  refine ⟨liftBy P fib [] copy own G, liftBy_completes (fun o ho h hh => ((S.chosen o ho).2 h hh).1) (by simp)
+      (fun x hx hu => .inr (S.pres_up x hx hu)) S.kn_up hG (by simp)
+      fun a ha h hh => ⟨(hc a ha h hh).1, (hc a ha h hh).2.2⟩,
     fun a => ⟨fun ha => ?_, ?_⟩, fun e => ⟨fun he => ?_, ?_⟩, fun x hx b hb => ?_⟩
-  · obtain ⟨e, he, h, hh, h', hh', -, rfl⟩ := (edge f).1 hf
-    exact ⟨(leaf _).2 ⟨_, (hG.edges e he).1, h, hh, rfl⟩, (leaf _).2 ⟨_, (hG.edges e he).2, h', hh', rfl⟩⟩
-  · obtain ⟨a, ha, h, hh, rfl⟩ := (leaf b).1 hb
-    have ho : h = some o := (hc a ha h hh).1.symm.trans ho
-    exact ⟨(spec a ha h hh).2 o ho, (hc a ha h hh).2.2 o ho⟩
-  · obtain ⟨y, hy, hyu, hall⟩ := S.pres_up x hx hu
-    obtain ⟨a, ha, o, ho, hyo⟩ := hG.pres y hy hyu
-    obtain ⟨h, hh, hxh⟩ := hall o (Pc.mem_holders.2 (hG.own a ha o ho).1) hyo
-    have hh : some h ∈ over fib (G.owner a) := ho ▸ List.mem_map_of_mem hh
-    exact ⟨_, (leaf _).2 ⟨a, ha, _, hh, rfl⟩, h, (hc a ha _ hh).1, hxh⟩
-  · obtain ⟨e, he, h, hh, h', hh', hl, rfl⟩ := (edge f).1 hf
-    simpa [H, (hc _ (hG.edges e he).1 h hh).1, (hc _ (hG.edges e he).2 h' hh').1] using hl
-  · obtain ⟨e', he', hall⟩ := S.kn_up e he
-    obtain ⟨f, hf, ⟨o, ho, hx⟩, ⟨o', ho', hx'⟩⟩ := hG.kn e' he'
-    have hm := hG.edges f hf
-    obtain ⟨h, hh, h', hh', h1, h2, hl⟩ := hall o (Pc.mem_holders.2 (hG.own _ hm.1 o ho).1) o'
-      (Pc.mem_holders.2 (hG.own _ hm.2 o' ho').1) ⟨hx, hx', by simpa [ho, ho'] using hG.lic f hf⟩
-    have hh : some h ∈ over fib (G.owner f.1) := ho ▸ List.mem_map_of_mem hh
-    have hh' : some h' ∈ over fib (G.owner f.2) := ho' ▸ List.mem_map_of_mem hh'
-    exact ⟨_, (edge _).2 ⟨f, hf, _, hh, _, hh', hl, rfl⟩, ⟨h, (hc _ hm.1 _ hh).1, h1⟩, ⟨h', (hc _ hm.2 _ hh').1, h2⟩⟩
   · obtain ⟨h, hh⟩ : ∃ h, h ∈ over fib (G.owner a) := by
       cases h : G.owner a with
       | none => exact ⟨none, by simp [over]⟩
@@ -144,17 +114,18 @@ theorem exists_lift {G : Comp} (hG : Pc.Completes G) {p : Nat → Nat} {copy : N
     obtain ⟨a, ha, h, hh, rfl⟩ := (leaf b).1 hb
     rwa [(hc a ha h hh).2.1]
   · have hm := hG.edges e he
-    obtain ⟨h, hh, h', hh', hl⟩ := S.lic_up _ (own_mem _ hm.1) _ (own_mem _ hm.2) (hG.lic e he)
-    exact ⟨_, (edge _).2 ⟨e, he, h, hh, h', hh', hl, rfl⟩,
+    obtain ⟨h, hh, h', hh', hl⟩ :=
+      S.lic_up _ (MultiSection.owner_mem hG hm.1) _ (MultiSection.owner_mem hG hm.2) (hG.lic e he)
+    exact ⟨_, mem_edges_liftBy.2 ⟨e, he, h, hh, h', hh', hl, rfl⟩,
       Prod.ext (hc _ hm.1 h hh).2.1 (hc _ hm.2 h' hh').2.1⟩
   · rintro ⟨f, hf, rfl⟩
-    obtain ⟨e, he, h, hh, h', hh', -, rfl⟩ := (edge f).1 hf
+    obtain ⟨e, he, h, hh, h', hh', -, rfl⟩ := mem_edges_liftBy.1 hf
     have hm := hG.edges e he
     simpa [endpointImage, (hc _ hm.1 h hh).2.1, (hc _ hm.2 h' hh').2.1] using he
   · obtain ⟨a, ha, h, hh, rfl⟩ := (leaf b).1 hb
     obtain ⟨c1, c2, -⟩ := hc a ha h hh
     obtain ⟨s1, s2⟩ := spec a ha h hh
-    simp only [Pres.den, H, c1, c2, ← s1]
+    simp only [Pres.den, liftBy, c1, c2, ← s1]
     cases h with
     | none => simp
     | some h => simpa using ((S.holder h (P.mem_holders.2 (s2 h rfl))).2 x hx).symm

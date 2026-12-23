@@ -43,7 +43,7 @@ theorem triangle_e13_eq_path :
 
 theorem chain_odd_odd : chain 2 (fun _ => odd) = {(z, z), (o, o), (s, s)} := by
   ext ⟨u, w⟩
-  simp only [chain, rcomp, odd, win_eq, Set.mem_ofPred_eq, Set.mem_insert_iff,
+  simp only [chain, SetRel.comp, odd, win_eq, Set.mem_ofPred_eq, Set.mem_insert_iff,
     Set.mem_singleton_iff, Prod.mk.injEq]
   constructor
   · rintro ⟨v, h1, v', h2, rfl⟩

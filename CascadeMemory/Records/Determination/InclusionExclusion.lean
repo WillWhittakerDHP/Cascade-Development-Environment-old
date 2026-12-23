@@ -17,7 +17,8 @@ The record of `w` on `R : Finset ι` is its marginal on the `R`-coordinates.
    Instances: `Q0 = AB ∨ CD` is not determined by `{A,B,C},{B,C,D}` nor by all four 3-subsets;
    `Q1 = AB ∨ CD ∨ BC` is determined by both.
 3. `recordsDetermineOn_of_decomp`: for laws vanishing off the admissible configurations `G`, a
-   decomposition `1_Q = ∑_j f_j` (on `G`) with `f_j` a function of the `R j`-coordinates suffices.
+   decomposition `1_Q = ∑_j f_j` (on `G`) with `f_j` a function of the `R j`-coordinates suffices, and for signed
+   weights too (`P_eq_of_decomp`).
    Instance `Q0_determinedOn_G4`: excluding "all four work", `Q0` becomes determined.
 4. `law_eq_of_parallel`: total mass plus all `P(some part of S works)` determine the law;
    `parallel_not_enough`: without the total mass they do not.
@@ -56,29 +57,25 @@ def coeff (Q : (ι → Bool) → Bool) (T : Finset ι) : ℚ :=
   ∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * qv Q (ind S)
 
 omit [Fintype ι] in
+lemma sum_sign_insert {a : ι} {T : Finset ι} (ha : a ∉ T) (h : Finset ι → ℚ) :
+    ∑ S ∈ (insert a T).powerset, (-1 : ℚ) ^ #(insert a T \ S) * h S =
+      ∑ S ∈ T.powerset, (-1 : ℚ) ^ #(T \ S) * h (insert a S) - ∑ S ∈ T.powerset, (-1 : ℚ) ^ #(T \ S) * h S := by
+  rw [sum_powerset_insert ha, sub_eq_add_neg, add_comm, ← sum_neg_distrib]
+  congr 1
+  · exact sum_congr rfl fun S _ => by rw [insert_sdiff_insert, sdiff_insert_of_notMem ha]
+  · refine sum_congr rfl fun S hS => ?_
+    have : a ∉ S := fun h => ha (mem_powerset.1 hS h)
+    rw [insert_sdiff_of_notMem _ this, card_insert_of_notMem (by simp [ha]), pow_succ]; ring
+
+omit [Fintype ι] in
 theorem mobius (U : Finset ι) : ∀ f : Finset ι → ℚ,
     ∑ T ∈ U.powerset, ∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * f S = f U := by
   induction U using Finset.induction_on with
   | empty => intro f; simp
   | insert a U ha ih =>
     intro f
-    rw [sum_powerset_insert ha]
-    have key : ∀ T ∈ U.powerset,
-        ∑ S ∈ (insert a T).powerset, (-1 : ℚ) ^ (insert a T \ S).card * f S
-          = -(∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * f S)
-            + ∑ S ∈ T.powerset, (-1 : ℚ) ^ (T \ S).card * f (insert a S) := by
-      intro T hT
-      have haT : a ∉ T := fun h => ha (mem_powerset.1 hT h)
-      rw [sum_powerset_insert haT, ← sum_neg_distrib]
-      congr 1
-      · refine sum_congr rfl fun S hS => ?_
-        have hS' : S ⊆ T := mem_powerset.1 hS
-        have haS : a ∉ S := fun h => haT (hS' h)
-        rw [insert_sdiff_of_notMem _ haS, card_insert_of_notMem (by simp [haT]), pow_succ]
-        ring
-      · refine sum_congr rfl fun S _ => ?_
-        rw [insert_sdiff_insert, sdiff_insert_of_notMem haT]
-    rw [sum_congr rfl key, sum_add_distrib, sum_neg_distrib, ih f, ih (fun S => f (insert a S))]
+    rw [sum_powerset_insert ha, sum_congr rfl fun T hT => sum_sign_insert (fun h => ha (mem_powerset.1 hT h)) f,
+      sum_sub_distrib, ih f, ih fun S => f (insert a S)]
     ring
 
 lemma qv_allWork (T : Finset ι) (ω : ι → Bool) :
@@ -256,24 +253,9 @@ theorem mobius_dual (T : Finset ι) : ∀ c : Finset ι → ℚ,
   | empty => intro c; simp
   | insert a T ha ih =>
     intro c
-    rw [sum_powerset_insert ha]
-    have h1 : ∀ S ∈ T.powerset, (-1 : ℚ) ^ (insert a T \ S).card * ∑ T' ∈ S.powerset, c T'
-        = -((-1 : ℚ) ^ (T \ S).card * ∑ T' ∈ S.powerset, c T') := by
-      intro S hS
-      have haS : a ∉ S := fun h => ha (mem_powerset.1 hS h)
-      rw [insert_sdiff_of_notMem _ haS, card_insert_of_notMem (by simp [ha]), pow_succ]
-      ring
-    have h2 : ∀ S ∈ T.powerset,
-        (-1 : ℚ) ^ (insert a T \ insert a S).card * ∑ T' ∈ (insert a S).powerset, c T'
-        = (-1 : ℚ) ^ (T \ S).card * ∑ T' ∈ S.powerset, c T'
-          + (-1 : ℚ) ^ (T \ S).card * ∑ T' ∈ S.powerset, c (insert a T') := by
-      intro S hS
-      have haS : a ∉ S := fun h => ha (mem_powerset.1 hS h)
-      rw [insert_sdiff_insert, sdiff_insert_of_notMem ha, sum_powerset_insert haS]
-      ring
-    rw [sum_congr rfl h1, sum_congr rfl h2, sum_add_distrib, sum_neg_distrib,
-      ih (fun T' => c (insert a T'))]
-    ring
+    rw [sum_sign_insert ha, ← sum_sub_distrib, ← ih fun T' => c (insert a T')]
+    refine sum_congr rfl fun S hS => ?_
+    rw [sum_powerset_insert fun h => ha (mem_powerset.1 hS h)]; ring
 
 theorem coeff_unique (Q : (ι → Bool) → Bool) (c : Finset ι → ℚ)
     (h : ∀ ω, qv Q ω = ∑ T : Finset ι, c T * qv (allWork T) ω) (T : Finset ι) :
@@ -312,11 +294,10 @@ theorem covered_of_repr (Q : (ι → Bool) → Bool) (L : Finset (Finset ι)) (a
 
 /-! ## Admissible configurations -/
 
-theorem recordsDetermineOn_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → Bool))
-    (R : κ → Finset ι) (Q : (ι → Bool) → Bool) (f : κ → (ι → Bool) → ℚ)
-    (hf : ∀ j, DependsOn (f j) (R j)) (hQ : ∀ ω ∈ G, qv Q ω = ∑ j, f j ω) :
-    RecordsDetermineOn G R Q := by
-  intro μ ν _ _ hμG hνG hr
+theorem P_eq_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → Bool)) (R : κ → Finset ι) (Q : (ι → Bool) → Bool)
+    (f : κ → (ι → Bool) → ℚ) (hf : ∀ j, DependsOn (f j) (R j)) (hQ : ∀ ω ∈ G, qv Q ω = ∑ j, f j ω)
+    {μ ν : (ι → Bool) → ℚ} (hμG : ∀ ω, ω ∉ G → μ ω = 0) (hνG : ∀ ω, ω ∉ G → ν ω = 0) (hr : SameRecords R μ ν) :
+    P μ Q = P ν Q := by
   have key : ∀ w : (ι → Bool) → ℚ, (∀ ω, ω ∉ G → w ω = 0) →
       P w Q = ∑ j, ∑ v : R j → Bool, f j (ext (R j) v) * record w (R j) v := by
     intro w hw
@@ -331,6 +312,12 @@ theorem recordsDetermineOn_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → 
     exact sum_congr rfl fun j _ => sum_of_dependsOn w (R j) (f j) (hf j)
   rw [key μ hμG, key ν hνG]
   exact sum_congr rfl fun j _ => by rw [hr j]
+
+theorem recordsDetermineOn_of_decomp {κ : Type*} [Fintype κ] (G : Set (ι → Bool))
+    (R : κ → Finset ι) (Q : (ι → Bool) → Bool) (f : κ → (ι → Bool) → ℚ)
+    (hf : ∀ j, DependsOn (f j) (R j)) (hQ : ∀ ω ∈ G, qv Q ω = ∑ j, f j ω) :
+    RecordsDetermineOn G R Q :=
+  fun _ _ _ _ => P_eq_of_decomp G R Q f hf hQ
 
 /-! ## Parallel groups -/
 

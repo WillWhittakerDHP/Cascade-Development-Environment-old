@@ -74,7 +74,7 @@ theorem second_cut_overadmits :
     let copy : Mat Bool Bool Req := AdmS id id fun _ => ∅
     let rest : Mat Bool Bool Req := AdmS (fun w : Bool × Bool × Bool => w.1) (fun w => w.2.2) viol
     let whole : Mat Bool Bool Req := AdmW id (fun _ => ∅) (fun w : Bool × Bool × Bool => w.2.2) viol
-      (W := Matched id fun w : Bool × Bool × Bool => w.1) (fun p => p.1.1) (fun p => p.1.2)
+      (W := Function.Pullback id fun w : Bool × Bool × Bool => w.1) (fun p => p.1.1) (fun p => p.1.2)
     whole = mul copy rest ∧ mul (mul copy (AdmS Prod.fst Prod.snd vL)) (AdmS Prod.fst Prod.snd vR) false false ∅ ∧
       ¬ whole false false ∅ := by
   intro vL vR viol copy rest whole

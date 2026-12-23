@@ -23,10 +23,10 @@ variable {X X' ι O : Type}
 theorem mem_iff_of_settleable_through (π : X' → X) {t : ι → X → O} {A : Set ι} {n : ℕ} {Γ H : Set X'}
     (h : Settleable (fun x (p : Prop) => p ↔ x ∈ H) (fun i x => t i (π x)) A n Γ) {a b : X'} (ha : a ∈ Γ) (hb : b ∈ Γ)
     (hab : π a = π b) : a ∈ H ↔ b ∈ H := by
-  obtain ⟨σ, -, hs⟩ := h
+  obtain ⟨σ, hw, hs⟩ := h
   by_contra hne
-  exact not_settles_of_inseparable (fun x (p : Prop) => p ↔ x ∈ H) (fun i x => t i (π x)) (fun i => congrArg (t i) hab)
-    (fun p hp => hne (hp.1.symm.trans hp.2)) σ Γ ha hb hs
+  exact not_settles_of_inseparable_within (fun x (p : Prop) => p ↔ x ∈ H) (fun i x => t i (π x))
+    (fun i _ => congrArg (t i) hab) (fun p hp => hne (hp.1.symm.trans hp.2)) σ n Γ hw ha hb hs
 
 namespace Examples.SharedVersusSeparateTests
 

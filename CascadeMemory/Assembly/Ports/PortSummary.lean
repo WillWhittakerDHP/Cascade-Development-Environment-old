@@ -1,23 +1,21 @@
-import Mathlib.Logic.Relation
+import CascadeMemory.Excursion.Pooling.PooledReach
 
 /-!
 # Port summaries for reach across blocks
 
-`B i` are blocks, `Rl i` step relations inside them, and `Glob Rl` is their union.  A bearer is *shared* when it lies in
-two distinct blocks.  The port summary of block `i` is local reach `(Rl i)*` between shared bearers of `B i`, and
-`PortStep` is the union of the summaries.  If the step relations stay inside their blocks, reach in the union factors
-through the summaries and the local reach of the two end blocks (`reach_iff_factored`).  The blocks and their shared
-bearers alone do not determine it (`membership_not_summary`).
+`B i` are blocks, `Rl i` step relations inside them, and `Excursion.Pooling.PooledStep Rl` is their union.  A bearer is
+*shared* when it lies in two distinct blocks.  The port summary of block `i` is local reach `(Rl i)*` between shared
+bearers of `B i`, and `PortStep` is the union of the summaries.  If the step relations stay inside their blocks, reach
+in the union factors through the summaries and the local reach of the two end blocks (`reach_iff_factored`).  The
+blocks and their shared bearers alone do not determine it (`membership_not_summary`).
 -/
 
 namespace Cascade.Assembly.Ports
 
 open Relation
+open Excursion.Pooling (PooledStep)
 
 variable {ι X : Type*}
-
-/-- The union of the local relations. -/
-def Glob (Rl : ι → X → X → Prop) (a b : X) : Prop := ∃ i, Rl i a b
 
 /-- A bearer lying in two distinct blocks. -/
 def Shared (B : ι → Set X) (p : X) : Prop := ∃ i j, i ≠ j ∧ p ∈ B i ∧ p ∈ B j
@@ -36,11 +34,11 @@ def Factored (B : ι → Set X) (Rl : ι → X → X → Prop) (x y : X) : Prop 
       ReflTransGen (Rl i) x p ∧ ReflTransGen (PortStep B Rl) p q ∧ ReflTransGen (Rl j) q y
 
 theorem local_le_glob {Rl : ι → X → X → Prop} {i : ι} {a b : X}
-    (h : ReflTransGen (Rl i) a b) : ReflTransGen (Glob Rl) a b :=
+    (h : ReflTransGen (Rl i) a b) : ReflTransGen (PooledStep Rl) a b :=
   ReflTransGen.mono (fun _ _ hab => ⟨i, hab⟩) _ _ h
 
 theorem port_le_glob {B : ι → Set X} {Rl : ι → X → X → Prop} {p q : X}
-    (h : ReflTransGen (PortStep B Rl) p q) : ReflTransGen (Glob Rl) p q := by
+    (h : ReflTransGen (PortStep B Rl) p q) : ReflTransGen (PooledStep Rl) p q := by
   induction h with
   | refl => exact ReflTransGen.refl
   | tail _ hs ih =>
@@ -56,7 +54,7 @@ theorem end_mem {B : ι → Set X} {Rl : ι → X → X → Prop}
 
 theorem reach_iff_factored [DecidableEq ι] {B : ι → Set X} {Rl : ι → X → X → Prop}
     (hB : ∀ i a b, Rl i a b → a ∈ B i ∧ b ∈ B i) (x y : X) :
-    ReflTransGen (Glob Rl) x y ↔ Factored B Rl x y := by
+    ReflTransGen (PooledStep Rl) x y ↔ Factored B Rl x y := by
   constructor
   · intro h
     induction h with
@@ -92,7 +90,7 @@ theorem reach_congr [DecidableEq ι] {B : ι → Set X} {Rl Rl' : ι → X → X
     (hB : ∀ i a b, Rl i a b → a ∈ B i ∧ b ∈ B i)
     (hB' : ∀ i a b, Rl' i a b → a ∈ B i ∧ b ∈ B i)
     (hloc : ∀ i a b, ReflTransGen (Rl i) a b ↔ ReflTransGen (Rl' i) a b) (x y : X) :
-    ReflTransGen (Glob Rl) x y ↔ ReflTransGen (Glob Rl') x y := by
+    ReflTransGen (PooledStep Rl) x y ↔ ReflTransGen (PooledStep Rl') x y := by
   have hport : ∀ p q, PortStep B Rl p q ↔ PortStep B Rl' p q := fun p q =>
     ⟨fun ⟨i, a, b, c, d, e⟩ => ⟨i, a, b, c, d, (hloc i p q).1 e⟩,
      fun ⟨i, a, b, c, d, e⟩ => ⟨i, a, b, c, d, (hloc i p q).2 e⟩⟩
@@ -143,13 +141,13 @@ theorem R2_inside : ∀ i a b, R2 i a b → a ∈ Bex i ∧ b ∈ Bex i := by
     have h' : False := h
     exact h'.elim
 
-theorem R1_reach : ReflTransGen (Glob R1) 0 2 := by
-  have h01 : Glob R1 0 1 := ⟨false, (⟨rfl, rfl⟩ : (0 : Fin 3) = 0 ∧ (1 : Fin 3) = 1)⟩
-  have h12 : Glob R1 1 2 := ⟨true, (⟨rfl, rfl⟩ : (1 : Fin 3) = 1 ∧ (2 : Fin 3) = 2)⟩
+theorem R1_reach : ReflTransGen (PooledStep R1) 0 2 := by
+  have h01 : PooledStep R1 0 1 := ⟨false, (⟨rfl, rfl⟩ : (0 : Fin 3) = 0 ∧ (1 : Fin 3) = 1)⟩
+  have h12 : PooledStep R1 1 2 := ⟨true, (⟨rfl, rfl⟩ : (1 : Fin 3) = 1 ∧ (2 : Fin 3) = 2)⟩
   exact (ReflTransGen.single h01).tail h12
 
-theorem R2_no_reach : ¬ ReflTransGen (Glob R2) 0 2 := by
-  have key : ∀ a b : Fin 3, ReflTransGen (Glob R2) a b → a = 0 → b ≠ 2 := by
+theorem R2_no_reach : ¬ ReflTransGen (PooledStep R2) 0 2 := by
+  have key : ∀ a b : Fin 3, ReflTransGen (PooledStep R2) a b → a = 0 → b ≠ 2 := by
     intro a b hab
     induction hab with
     | refl => intro h0; rw [h0]; decide
@@ -168,7 +166,7 @@ theorem R2_no_reach : ¬ ReflTransGen (Glob R2) 0 2 := by
 
 theorem membership_not_summary :
     (∀ i a b, R1 i a b → a ∈ Bex i ∧ b ∈ Bex i) ∧ (∀ i a b, R2 i a b → a ∈ Bex i ∧ b ∈ Bex i) ∧
-      ReflTransGen (Glob R1) 0 2 ∧ ¬ ReflTransGen (Glob R2) 0 2 :=
+      ReflTransGen (PooledStep R1) 0 2 ∧ ¬ ReflTransGen (PooledStep R2) 0 2 :=
   ⟨R1_inside, R2_inside, R1_reach, R2_no_reach⟩
 
 end Cascade.Assembly.Ports

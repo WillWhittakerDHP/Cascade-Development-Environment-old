@@ -14,9 +14,11 @@ relation `R : List (K → V)`, a finite list of global tuples read on `S` only: 
 * `relax full D T` replaces the relation of every withdrawn node by `full S`, keeping every schema and the shape.
 * `J D T` is the set of global tuples satisfying the relation of every node that is not withdrawn.
 
-Relaxing keeps running intersection, which reads only the schemas (`relax_runningIntersection_iff`).  With a covering
-`full` the full join of the relaxed tree is `J D T` (`fullJoin_relax`), and if the original tree has running
-intersection the pass is exact for it at every node, withdrawn or not (`exact_at_withdrawn`).  If `full` does not cover,
+Relaxing keeps running intersection, which reads only the schemas (`relax_runningIntersection_iff`).  Whatever relations
+are supplied, the full join of the relaxed tree is `J D T` cut down by them at the withdrawn nodes
+(`fullJoin_relax_eq`), and if the original tree has running intersection the pass is exact for this set at every node,
+withdrawn or not (`feasibleAt_relax_iff`).  With a covering `full` the set is `J D T` (`fullJoin_relax`,
+`exact_at_withdrawn`).  If `full` does not cover,
 this can fail (`Boundary.fullJoin_relax_needs_covers`).  Deleting the node instead can leave schemas that no join tree
 carries (`Scheme.not_hereditary`).
 -/
@@ -134,38 +136,41 @@ theorem mem_fullJoin_iff (T : RelTree K V) (u : K → V) :
 theorem J_none (T : RelTree K V) : Relaxation.J (fun _ => false) T = T.FullJoin := by
   ext u; simp only [Relaxation.J, Set.mem_ofPred_eq, forall_const]; exact (mem_fullJoin_iff T u).symm
 
-theorem fullJoin_relax (full : List K → List (K → V)) (hfull : Covers full) (D : List ℕ → Bool)
-    (T : RelTree K V) : (relax full D T).FullJoin = Relaxation.J D T := by
+theorem fullJoin_relax_eq {rel : List K → List (K → V)} {D : List ℕ → Bool} {T : RelTree K V} :
+    (relax rel D T).FullJoin =
+      {u ∈ Relaxation.J D T | ∀ p U, T.sub p = some U → D p = true → ∃ t ∈ rel U.S, ∀ k ∈ U.S, t k = u k} := by
   ext u
-  rw [mem_fullJoin_iff]
-  constructor
-  · intro h p U hp hD
-    have := h p (relax full (fun q => D (p ++ q)) U) (by rw [sub_relax, hp]; rfl)
-    simpa [NodeSat, relax, hD] using this
-  · intro h p U' hp
-    rw [sub_relax] at hp
-    cases hs : T.sub p with
-    | none => simp [hs] at hp
-    | some U =>
-      simp only [hs, Option.map_some, Option.some.injEq] at hp
-      subst hp
-      by_cases hD : D p = true
-      · simpa [NodeSat, relax, hD] using hfull U.S u
-      · have := h p U hs (by simpa using hD)
-        simpa [NodeSat, relax, hD] using this
+  simp only [mem_fullJoin_iff, sub_relax, Option.map_eq_some_iff, forall_exists_index, and_imp, Relaxation.J,
+    Set.mem_ofPred_eq, ← forall_and]
+  refine forall_congr' fun p => ⟨fun h U hU => ?_, fun h _ U hU e => ?_⟩
+  · have := h _ U hU rfl
+    constructor <;> intro hD <;> simpa [NodeSat, relax, hD] using this
+  · subst e
+    cases hD : D p
+    · simpa [NodeSat, relax, hD] using (h U hU).1 hD
+    · simpa [NodeSat, relax, hD] using (h U hU).2 hD
 
-theorem exact_at_withdrawn [DecidableEq K] [DecidableEq V] (d : K → V)
+theorem feasibleAt_relax_iff [DecidableEq K] [DecidableEq V] {rel : List K → List (K → V)} {D : List ℕ → Bool}
+    {T : RelTree K V} (hT : T.RunningIntersection) {p : List ℕ} {U : RelTree K V} (hp : T.sub p = some U) (w : K → V) :
+    (∃ t ∈ (relax rel D T).toTree.feasibleAt p, ∀ k ∈ U.S, t k = w k) ↔
+      ∃ u ∈ Relaxation.J D T, (∀ p U, T.sub p = some U → D p = true → ∃ t ∈ rel U.S, ∀ k ∈ U.S, t k = u k) ∧
+        ∀ k ∈ U.S, u k = w k := by
+  have := RelTree.project_fullJoin w _ ((relax_runningIntersection_iff rel D T).2 hT) (by rw [sub_relax, hp]; rfl) w
+  rw [fullJoin_relax_eq] at this
+  exact this.trans (exists_congr fun _ => and_assoc)
+
+theorem fullJoin_relax (full : List K → List (K → V)) (hfull : Covers full) (D : List ℕ → Bool)
+    (T : RelTree K V) : (relax full D T).FullJoin = Relaxation.J D T :=
+  fullJoin_relax_eq.trans (Set.sep_eq_self_iff_mem_true.2 fun u _ _ U _ _ => hfull U.S u)
+
+theorem exact_at_withdrawn [DecidableEq K] [DecidableEq V]
     (full : List K → List (K → V)) (hfull : Covers full) (D : List ℕ → Bool)
     (T : RelTree K V) (hT : T.RunningIntersection) {p : List ℕ} {U : RelTree K V}
     (hp : T.sub p = some U) (w : K → V) :
     (∃ t ∈ (relax full D T).toTree.feasibleAt p, ∀ k ∈ U.S, t k = w k) ↔
       ∃ u ∈ Relaxation.J D T, ∀ k ∈ U.S, u k = w k := by
-  have hp' : (relax full D T).sub p = some (relax full (fun q => D (p ++ q)) U) := by
-    rw [sub_relax, hp]; rfl
-  have := RelTree.project_fullJoin d (relax full D T)
-    ((relax_runningIntersection_iff full D T).2 hT) hp' w
-  rw [fullJoin_relax full hfull D T] at this
-  exact this
+  rw [feasibleAt_relax_iff hT hp]
+  exact exists_congr fun u => and_congr_right fun _ => and_iff_right fun _ U _ _ => hfull U.S u
 
 /-! ## A full relation from a list of all values -/
 
@@ -230,7 +235,7 @@ theorem J_star_empty : Relaxation.J (fun p => p == []) (star []) = ∅ := by
   ext u
   simp only [Set.mem_empty_iff_false, iff_false]
   intro hu
-  have h := (exact_at_withdrawn (fun _ => false) fullB covers_fullB (fun p => p == []) (star [])
+  have h := (exact_at_withdrawn fullB covers_fullB (fun p => p == []) (star [])
     (star_runningIntersection []) (p := []) (U := star []) rfl u).2 ⟨u, hu, fun _ _ => rfl⟩
   rw [relaxed_root_feasible_empty] at h
   simp at h

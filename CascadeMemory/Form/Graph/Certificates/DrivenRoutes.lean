@@ -42,13 +42,13 @@ theorem state_blind_cert_iff_cut (C : V → V → Prop) (s t : V) :
     · exact hxy ▸ .refl
     · exact .single ⟨fun v => if v = x then 1 else 0, e, by simp [Ne.symm hxy]⟩
 
-theorem exists_reach_in_state_iff_walk {State : Type*} {A : Set (Set (V × V))} (hA : DownClosed A)
+theorem exists_reach_in_state_iff_walk {State : Type*} {A : Set (Set (V × V))} (hA : IsLowerSet A)
     (usable : State → Set (V × V)) (s t : V) :
     (∃ F ∈ A, ∃ z, Reach (F ∩ usable z) s t) ↔ ∃ p : Walk s t, p.edges ∈ A ∧ ∃ z, p.edges ⊆ usable z := by
   constructor
   · rintro ⟨F, hF, z, h⟩
     obtain ⟨p, hp⟩ := h.exists_walk
-    exact ⟨p, hA _ _ (hp.trans Set.inter_subset_left) hF, z, hp.trans Set.inter_subset_right⟩
+    exact ⟨p, hA (hp.trans Set.inter_subset_left) hF, z, hp.trans Set.inter_subset_right⟩
   · rintro ⟨p, hp, z, hz⟩
     exact ⟨_, hp, z, p.reach.mono (Set.subset_inter subset_rfl hz)⟩
 

@@ -1,4 +1,5 @@
 import CascadeMemory.Choice.Transversal.ExactConverses
+import CascadeMemory.Inquiry.DisturbingTests.HarmlessTests
 
 /-!
 # Disturbing tests redescribed so the hitting theorem applies
@@ -12,7 +13,7 @@ import CascadeMemory.Choice.Transversal.ExactConverses
    tests are not choices of original tests: for `ExactConverses.tEx` the menu `{{a}, {a, b}}` is sufficient and the
    choice `{a, b}` is not (`compoundMenu_not_original`).
 2. Histories. States `S`, readings `r i : S → O`, effects `e i : S → S`. A history `(τ, i)`
-   is the non-disturbing test `hist r e (τ, i) s = r i (run e τ s)`. Reading a sequence `σ` in order
+   is the non-disturbing test `hist r e (τ, i) s = r i (after e τ s)`. Reading a sequence `σ` in order
    (`readSeq`) has the same cells as reading all histories of its nonempty prefixes (`prefSet σ`),
    so sequence sufficiency is an instance of `sufficient_iff_hits` over histories (`seqSufficient_iff_hits`), and is
    monotone under prefix extension (`seqSufficient_mono_prefix`). The `ExactConverses.tEx` example is the order
@@ -37,7 +38,7 @@ def singles (J : Set ι) : Set (Set ι) := (fun i => ({i} : Set ι)) '' J
 /-! Disturbing sufficiency of `J` is ordinary sufficiency of the one compound test `J`:
 it is written `Sufficient I tJ {J} Γ` throughout (its cells are `jointCell tJ {J} Γ x`). -/
 
-theorem sufficient_compound_iff_compound_hits {I : Issue X} (hI : DownClosed I) (tJ : Set ι → X → P)
+theorem sufficient_compound_iff_compound_hits {I : Issue X} (hI : IsLowerSet I) (tJ : Set ι → X → P)
     (J : Set ι) (Γ : Set X) :
     Sufficient I tJ {J} Γ ↔ ∀ S ⊆ Γ, S.Nonempty → S ∉ I → Breaks tJ J S := by
   rw [sufficient_iff_hits hI]
@@ -74,7 +75,7 @@ theorem sufficient_congr_cells {I : Issue X} {t : ι → X → P} {M N : Set ι}
 
 theorem meetAt_iff_compound_replaceable {tJ : Set ι → X → P} {J : Set ι} {Γ : Set X} :
     MeetAt tJ J Γ ↔
-      ∀ I : Issue X, DownClosed I → (Sufficient I tJ {J} Γ ↔ Sufficient I tJ (singles J) Γ) := by
+      ∀ I : Issue X, IsLowerSet I → (Sufficient I tJ {J} Γ ↔ Sufficient I tJ (singles J) Γ) := by
   rw [meetAt_iff_forall_iff]
   refine forall_congr' fun I => forall_congr' fun hI => ?_
   rw [sufficient_iff_hits hI (t := tJ) (J := singles J)]
@@ -85,7 +86,7 @@ theorem compoundMenu_not_original :
     Sufficient (partIssue (id : Bool → Bool)) tEx {({false} : Set Bool), {false, true}} Set.univ ∧
     ¬ Sufficient (partIssue (id : Bool → Bool)) tEx {{false, true}} Set.univ := by
   refine ⟨?_, tEx_not_sufficient_ab⟩
-  have hd : DownClosed (partIssue (id : Bool → Bool)) :=
+  have hd : IsLowerSet (partIssue (id : Bool → Bool)) :=
     fun s u hus ⟨a, ha⟩ => ⟨a, fun w hw => ha w (hus hw)⟩
   exact sufficient_mono hd (Set.singleton_subset_iff.2 (Or.inl rfl))
     tEx_sufficient_a
@@ -98,19 +99,19 @@ section Histories
 
 variable {S ι O : Type}
 
-/-- Apply the effects of a sequence of tests, first test first. -/
-def run (e : ι → S → S) : List ι → S → S
-  | [], s => s
-  | i :: τ, s => run e τ (e i s)
+open Cascade.Inquiry.DisturbingTests.AdaptivePlans (Model after preset)
 
 /-- The history test `(τ, i)`: perform `τ` (only its effects matter), then read test `i`. -/
 def hist (r : ι → S → O) (e : ι → S → S) : List ι × ι → S → O :=
-  fun h s => r h.2 (run e h.1 s)
+  fun h s => r h.2 (after e h.1 s)
 
 /-- Reading a sequence in order: the record of every reading, each after the earlier effects. -/
-def readSeq (r : ι → S → O) (e : ι → S → S) : List ι → S → List O
-  | [], _ => []
-  | i :: σ, s => r i s :: readSeq r e σ (e i s)
+def readSeq (r : ι → S → O) (e : ι → S → S) (σ : List ι) (s : S) : List O := (Model.mk r e).run (preset σ) s
+
+theorem readSeq_nil (r : ι → S → O) (e : ι → S → S) (s : S) : readSeq r e [] s = [] := rfl
+
+theorem readSeq_cons (r : ι → S → O) (e : ι → S → S) (i : ι) (σ : List ι) (s : S) :
+    readSeq r e (i :: σ) s = r i s :: readSeq r e σ (e i s) := rfl
 
 /-- The histories of the nonempty prefixes of `σ`. -/
 def prefSet : List ι → Set (List ι × ι)
@@ -144,12 +145,8 @@ variable (r : ι → S → O) (e : ι → S → S)
 
 theorem readSeq_eq_iff (σ : List ι) (x y : S) :
     readSeq r e σ x = readSeq r e σ y ↔ ∀ h ∈ prefSet σ, hist r e h x = hist r e h y := by
-  induction σ generalizing x y with
-  | nil => simp [readSeq, prefSet]
-  | cons i σ ih =>
-    simp only [readSeq, List.cons.injEq, ih, prefSet, Set.forall_mem_insert,
-      Set.forall_mem_image]
-    rfl
+  simp only [readSeq, Model.run_preset_eq_iff, mem_prefSet_iff, Prod.forall]
+  rfl
 
 /-- The sequential cell of `x` in `Γ`: initial states whose in-order record matches `x`'s. -/
 def seqCell (σ : List ι) (Γ : Set S) (x : S) : Set S :=
@@ -168,7 +165,7 @@ theorem seqSufficient_iff_sufficient {I : Issue S} (σ : List ι) (Γ : Set S) :
     SeqSufficient r e I σ Γ ↔ Sufficient I (hist r e) (prefSet σ) Γ := by
   simp only [SeqSufficient, Sufficient, seqCell_eq_jointCell]
 
-theorem seqSufficient_iff_hits {I : Issue S} (hI : DownClosed I) (σ : List ι) (Γ : Set S) :
+theorem seqSufficient_iff_hits {I : Issue S} (hI : IsLowerSet I) (σ : List ι) (Γ : Set S) :
     SeqSufficient r e I σ Γ ↔
       ∀ T ⊆ Γ, T.Nonempty → T ∉ I → ∃ h, h.1 ++ [h.2] <+: σ ∧ Breaks (hist r e) h T := by
   rw [seqSufficient_iff_sufficient, sufficient_iff_hits hI]
@@ -179,7 +176,7 @@ theorem prefSet_mono {σ σ' : List ι} (h : σ <+: σ') : prefSet σ ⊆ prefSe
   rw [mem_prefSet_iff] at hp ⊢
   exact hp.trans h
 
-theorem seqSufficient_mono_prefix {I : Issue S} (hI : DownClosed I) {σ σ' : List ι} {Γ : Set S}
+theorem seqSufficient_mono_prefix {I : Issue S} (hI : IsLowerSet I) {σ σ' : List ι} {Γ : Set S}
     (h : σ <+: σ') (hs : SeqSufficient r e I σ Γ) : SeqSufficient r e I σ' Γ := by
   rw [seqSufficient_iff_sufficient] at hs ⊢
   exact sufficient_mono hI (prefSet_mono h) hs
@@ -197,19 +194,12 @@ theorem hist_of_nonDisturbing (hnd : NonDisturbing r e) (h : List ι × ι) (s :
   induction τ generalizing s with
   | nil => rfl
   | cons i τ ih =>
-    show r j (run e τ (e i s)) = r j s
+    show r j (after e τ (e i s)) = r j s
     exact (ih (e i s)).trans (hnd i j s)
 
 theorem readSeq_eq_iff_of_nonDisturbing (hnd : NonDisturbing r e) (σ : List ι) (x y : S) :
-    readSeq r e σ x = readSeq r e σ y ↔ ∀ i ∈ σ, r i x = r i y := by
-  rw [readSeq_eq_iff]
-  simp only [hist_of_nonDisturbing hnd, mem_prefSet_iff]
-  constructor
-  · intro h i hi
-    obtain ⟨l₁, l₂, hl⟩ := List.mem_iff_append.1 hi
-    exact h (l₁, i) ⟨l₂, by simp [hl]⟩
-  · rintro h ⟨τ, j⟩ ⟨u, hu⟩
-    exact h j (by rw [← hu]; simp)
+    readSeq r e σ x = readSeq r e σ y ↔ ∀ i ∈ σ, r i x = r i y :=
+  Model.run_preset_eq_iff_of_read_effect (M := .mk r e) hnd
 
 theorem seqSufficient_iff_of_nonDisturbing {I : Issue S} (hnd : NonDisturbing r e) (σ : List ι)
     (Γ : Set S) : SeqSufficient r e I σ Γ ↔ Sufficient I r {i | i ∈ σ} Γ := by
@@ -242,11 +232,11 @@ theorem meetAt_ordered_iff (ord : Set ι → List ι) (hs : ∀ i, ord {i} = [i]
       ∀ x ∈ Γ, jointCell (hist r e) (prefSet (ord J)) Γ x = jointCell (hist r e) (firstSet J) Γ x := by
   have hsing : ∀ i (x y : S), ordered r e ord {i} x = ordered r e ord {i} y ↔ r i x = r i y := by
     intro i x y
-    simp [ordered, hs, readSeq]
+    simp [ordered, hs, readSeq_nil, readSeq_cons]
   have hfirst : ∀ x y : S, (∀ i ∈ J, r i x = r i y) ↔
       ∀ h ∈ firstSet J, hist r e h x = hist r e h y := by
     intro x y
-    simp [firstSet, hist, run]
+    simp [firstSet, hist]
   constructor
   · intro h x hx
     ext y
@@ -276,13 +266,13 @@ theorem ex_ab_sufficient :
   intro x _
   refine ⟨x, fun w hw => ?_⟩
   have h : readSeq rEx eEx [false, true] w = readSeq rEx eEx [false, true] x := hw.2
-  simpa [readSeq, rEx, eEx] using h
+  simpa [readSeq_nil, readSeq_cons, rEx, eEx] using h
 
 theorem ex_ba_not_sufficient :
     ¬ SeqSufficient rEx eEx (partIssue (id : Bool → Bool)) [true, false] Set.univ := by
   intro h
   obtain ⟨a, ha⟩ := h false trivial
-  have h1 : id true = a := ha true ⟨trivial, by simp [readSeq, rEx, eEx]⟩
+  have h1 : id true = a := ha true ⟨trivial, by simp [readSeq_nil, readSeq_cons, rEx, eEx]⟩
   have h2 : id false = a := ha false ⟨trivial, rfl⟩
   exact absurd (h1.trans h2.symm) (by decide)
 
@@ -291,13 +281,13 @@ theorem ex_a_sufficient :
   intro x _
   refine ⟨x, fun w hw => ?_⟩
   have h : readSeq rEx eEx [false] w = readSeq rEx eEx [false] x := hw.2
-  simpa [readSeq, rEx, eEx] using h
+  simpa [readSeq_nil, readSeq_cons, rEx, eEx] using h
 
 theorem tEx_cells_eq_ba (x y : Bool) :
     (tEx {false} x = tEx {false} y ↔ readSeq rEx eEx [false] x = readSeq rEx eEx [false] y) ∧
     (tEx {false, true} x = tEx {false, true} y ↔
       readSeq rEx eEx [true, false] x = readSeq rEx eEx [true, false] y) := by
-  simp [tEx_false, tEx_both, readSeq, rEx, eEx]
+  simp [tEx_false, tEx_both, readSeq_nil, readSeq_cons, rEx, eEx]
 
 theorem order_lost :
     {i | i ∈ [false, true]} = ({false, true} : Set Bool) ∧

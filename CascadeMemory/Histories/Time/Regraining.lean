@@ -1,3 +1,4 @@
+import CascadeMemory.Form.Splits.FiniteChanges
 import CascadeMemory.Histories.RunGrouping.Windows
 import CascadeMemory.Histories.Time.Durations
 import Mathlib.MeasureTheory.Measure.Basic
@@ -84,12 +85,8 @@ theorem regrained_profile_determined_iff {V V' : Type} [DecidableEq V] [Decidabl
       conv_lhs => rw [← Function.update_of_ne hq a u, Function.update_eq_self]
     simp only [e] at h
     rw [← h a, h (u p), Function.update_eq_self]
-  intro u v
-  have : ∀ s : Finset (Fin k), f (s.piecewise v u) = f u := fun s => by
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert p s _ ih => rw [Finset.piecewise_insert, one, ih]
-  simpa using (this Finset.univ).symm
+  exact fun u v => Form.Splits.ProfileTrees.eq_of_finite_ne (toFinite _) fun p u =>
+    (one u p _).trans (one u p _).symm
 
 theorem regrained_profile_determined_one_iff {V V' : Type} [DecidableEq V] [DecidableEq V'] {k : ℕ}
     (f : (Fin k → V) → V') :

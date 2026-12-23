@@ -291,21 +291,22 @@ theorem no_criterion_off_last (n : ℕ) (K : (Bool × Fin (n + 2) → Bool × Fi
 
 theorem no_radius_criterion_fin (n : ℕ) (K : (Bool × Fin (n + 2) → Bool × Fin (n + 2) → Prop) → Prop)
     (hK : ∀ T T' : Bool × Fin (n + 2) → Bool × Fin (n + 2) → Prop,
-      (∀ x k p, k ≤ n → StepsFrom T k (x, 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
+      (∀ x k p, k ≤ n → Steps T k (x, 0) p → ∀ q, T p q ↔ T' p q) → (K T ↔ K T')) :
     ¬ ∀ T, K T ↔ ∀ x y, Reachable T 0 x y ↔ ReflTransGen (InContext T 0) x y := by
   intro h
-  have ctx : ∀ k x p, StepsFrom (SFin n False) k (x, 0) p → p.2.val = k := by
-    intro k x p hp
-    generalize ha : (x, (0 : Fin (n + 2))) = a at hp
+  have ctx : ∀ {k p q}, Steps (SFin n False) k p q → q.2.val = p.2.val + k := by
+    intro k p q hp
     induction hp with
-    | nil => subst ha; rfl
-    | tail _ hs ih => rcases hs with hs | hs
-                      · rw [hs.2, ih ha]
-                      · exact hs.1.elim
+    | nil => rfl
+    | cons hs _ ih =>
+      rcases hs with hs | hs
+      · rw [ih, hs.2]; omega
+      · exact hs.1.elim
   refine sFin_not_fixed n ((h _).1 ((hK (SFin n False) (SFin n True) fun x k p hk hp q =>
     sFin_congr (fun hl => ?_) q).1 ((h _).2 (sFin_fixed n))))
-  have := ctx k x p hp
+  have := ctx hp
   rw [hl, Fin.val_last] at this
+  simp at this
   omega
 
 end LateExit

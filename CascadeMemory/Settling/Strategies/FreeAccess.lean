@@ -3,9 +3,11 @@ import CascadeMemory.Settling.Strategies.Settleability
 /-!
 # From a strategy for each case to one for all, with finite access
 
+A strategy with at most `n` tests from `A` along any branch that succeeds on `x` has a certificate: a set of at most `n`
+tests of `A` such that one response serves every case that agrees with `x` on them (`certificate_of_settlesAt_card`).
+
 If every case has a successful strategy with tests from a finite set `A`, and some response exists, then reading every
-test of `A` and answering settles the family, within `A.card` readings (`settleable_of_pointSettleable`): the cases that
-agree with `x` on all of `A` lie in the cell of `x` along any strategy with tests from `A` (`settlesAt_full_cell`).  So
+test of `A` and answering settles the family, within `A.card` readings (`settleable_of_pointSettleable`).  So
 pointwise and uniform settleability coincide once the allowance is at least `A.card`
 (`pointSettleable_iff_settleable_of_card_le`).
 -/
@@ -17,20 +19,26 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
-theorem settlesAt_full_cell (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
+theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O) (A : Set ι) :
     ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within A n → settlesAt R t σ Γ x →
-      ∃ y, ∀ x' ∈ Γ, (∀ i ∈ A, t i x' = t i x) → R x' y := by
+      ∃ F : Finset ι, ↑F ⊆ A ∧ F.card ≤ n ∧
+        ∃ y, ∀ x' ∈ Γ, (∀ i ∈ F, t i x' = t i x) → R x' y := by
+  classical
   intro σ
   induction σ with
-  | done y => intro n Γ x _ h; exact ⟨y, fun x' hx' _ => h x' hx'⟩
+  | done y => exact fun _ _ _ _ h => ⟨∅, by simp, by simp, y, fun x' hx' _ => h x' hx'⟩
   | ask i k ih =>
     intro n Γ x hw h
     cases n with
     | zero => exact hw.elim
     | succ n =>
       obtain ⟨hiA, hk⟩ := hw
-      obtain ⟨y, hy⟩ := ih (t i x) n _ x (hk _) h
-      exact ⟨y, fun x' hx' hag => hy x' ⟨hx', hag i hiA⟩ hag⟩
+      obtain ⟨F, hFA, hFn, y, hy⟩ := ih (t i x) n _ x (hk _) h
+      refine ⟨insert i F, ?_, (Finset.card_insert_le i F).trans (by omega), y,
+        fun x' hx' hag => hy x' ⟨hx', hag i (Finset.mem_insert_self _ _)⟩
+          fun j hj => hag j (Finset.mem_insert_of_mem hj)⟩
+      rw [Finset.coe_insert]
+      exact Set.insert_subset hiA hFA
 
 theorem settleable_readAll [Nonempty Y] (R : X → Y → Prop) (t : ι → X → O) (A : Set ι)
     (L : List ι) : (∀ i ∈ L, i ∈ A) → ∀ (Γ : Set X),
@@ -67,9 +75,8 @@ theorem settleable_of_pointSettleable [Nonempty Y] (R : X → Y → Prop)
     (Finset.mem_toList.1 hi))
   intro x hx
   obtain ⟨σ, hw, hs⟩ := h x hx
-  obtain ⟨y, hy⟩ := settlesAt_full_cell R t (↑A : Set ι) σ n Γ x hw hs
-  exact ⟨y, fun x' hx' hag => hy x' hx' (fun i hi =>
-    hag i (Finset.mem_toList.2 (Finset.mem_coe.1 hi)))⟩
+  obtain ⟨F, hF, -, y, hy⟩ := certificate_of_settlesAt_card R t (↑A : Set ι) σ n Γ x hw hs
+  exact ⟨y, fun x' hx' hag => hy x' hx' fun i hi => hag i (Finset.mem_toList.2 (Finset.mem_coe.1 (hF hi)))⟩
 
 theorem pointSettleable_iff_settleable_of_card_le [Nonempty Y] (R : X → Y → Prop)
     (t : ι → X → O) (A : Finset ι) (n : ℕ) (Γ : Set X) (hn : A.card ≤ n) :

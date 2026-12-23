@@ -241,7 +241,7 @@ theorem identifiedReturn_iff_courses :
   have e₁ := unavoidable_iff_courses hu hv h₁
   have e₂ := unavoidable_iff_courses hu hv h₂
   simp only [Unavoidable, h₁, h₂, true_and] at e₁ e₂
-  simp only [forall_and, e₁, e₂]
+  simp only [Set.mem_setOf_eq, forall_and, e₁, e₂]
 
 theorem possibleReturn_iff_courses (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) :
     PossibleReturn A B u v sA sB ↔ ∃ l, JointCourse A B u v l ∧ ¬ (states sA sB l).Nodup := by

@@ -20,8 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Observation.Views.CommonInformation
 
 open Cascade.Assembly
-open Inquiry.EvidenceRestriction.StableDescent (insideComp outsideComp insideComp_eq_iff iface_const_on_comp
-  retainsComp_iff_ifaceDet)
+open Inquiry.EvidenceRestriction.StableDescent (insideComp retainsComp_iff_ifaceDet)
 open Inquiry.EvidenceRestriction.StableDescent.Bridge (incidence zigzag_iff_retainsComp)
 
 section Cases
@@ -47,13 +46,10 @@ theorem K_eq_iff {c c' : Case} :
         rw [Setoid.ker_def, K_eq_outside, K_eq_outside, e])) h
 
 theorem K_eq_iff_insideComp {R : A → B → Prop} (hR : ∀ a b, R a b ↔ ∃ c, inside c = a ∧ outside c = b)
-    {c c' : Case} : K inside outside c = K inside outside c' ↔ insideComp R (inside c) = insideComp R (inside c') :=
-  ⟨fun h => interface_determined_by_K inside outside (fun c => insideComp R (inside c))
-      ⟨insideComp R, outsideComp R, fun c => ⟨rfl, Quot.sound ((hR _ _).2 ⟨c, rfl, rfl⟩)⟩⟩ h,
-    fun h => iface_const_on_comp (I := fun a => (Quot.mk _ (.inl a) : Comp inside outside))
-      (J := fun b => Quot.mk _ (.inr b)) (fun a b h => by
-        obtain ⟨c, rfl, rfl⟩ := (hR a b).1 h
-        exact Quot.sound (Edge.mk c)) (insideComp_eq_iff.1 h)⟩
+    {c c' : Case} : K inside outside c = K inside outside c' ↔
+      insideComp R (inside c) = insideComp R (inside c') := by
+  obtain rfl : R = fun a b => ∃ c, inside c = a ∧ outside c = b := funext₂ fun a b => propext (hR a b)
+  exact Iff.rfl
 
 theorem determines_outside_iff {L : Type} (q : A → L) :
     Function.FactorsThrough (fun c => q (inside c)) outside ↔

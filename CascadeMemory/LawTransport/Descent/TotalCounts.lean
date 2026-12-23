@@ -1,3 +1,4 @@
+import CascadeMemory.Form.Splits.FiniteChanges
 import CascadeMemory.LawTransport.Descent.Algebra
 import CascadeMemory.LawTransport.Descent.CountInterface
 
@@ -41,19 +42,12 @@ variable {G : Type*} [DecidableEq G] {X S : G → Type*}
 theorem descends_pi_iff [Finite G] (σ : ∀ g, X g → S g) (L : Set (∀ g, X g)) :
     Descends univ (fun x g => σ g (x g)) L ↔
       ∀ g a b, σ g a = σ g b → ∀ x, update x g a ∈ L ↔ update x g b ∈ L := by
-  have := Fintype.ofFinite G
   rw [descends_iff_fibre]
   constructor
   · refine fun h g a b e x => h _ trivial _ trivial (funext fun g' => ?_)
     obtain rfl | hg := eq_or_ne g' g <;> simp [*]
-  · intro h x _ y _ e
-    suffices H : ∀ s : Finset G, x ∈ L ↔ s.piecewise y x ∈ L by simpa using H Finset.univ
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert g s hg ih =>
-      rw [ih, Finset.piecewise_insert, ← h g (x g) (y g) (congrFun e g), ← Finset.piecewise_eq_of_notMem s y x hg,
-        update_eq_self]
+  · exact fun h x _ y _ e => iff_of_eq (Form.Splits.ProfileTrees.eq_of_finite_ne (Q := (· ∈ L)) (toFinite _)
+      fun g z => propext (h g _ _ (congrFun e g) z))
 
 theorem sum_mem_descends_iff [Fintype G] (w : ∀ g, X g → ℕ) (σ : ∀ g, X g → S g) (T : Set ℕ) :
     Descends univ (fun (x : ∀ g, X g) g => σ g (x g)) {x | ∑ g, w g (x g) ∈ T} ↔

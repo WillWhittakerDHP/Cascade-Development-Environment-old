@@ -18,11 +18,7 @@ open FutureTests.Calculus Withdrawal.Ledgers.EntryLedger
 theorem fut_post_iff {X O : Type} (R : O → X → X → Prop) (Q : Set (Set X)) (Ω : Set O) (D E : Set X) :
     Fut (fun D o => post R o D) (fun D => {T ∈ Q | Hit D T}) Ω D E ↔
       Same (Tests R Q {w | ∀ o ∈ w, o ∈ Ω}) D E := by
-  have hr (w : List O) (D : Set X) : runOps (fun D o => post R o D) D w = FutureTests.Calculus.run R D w := by
-    induction w generalizing D with
-    | nil => rfl
-    | cons o w ih => exact ih _
   rw [same_tests]
-  simp only [Fut, hr, Same, Set.ext_iff, Set.mem_ofPred_eq, and_congr_right_iff]
+  simp only [Fut, ← run_eq_runOps, Same, Set.ext_iff, Set.mem_ofPred_eq, and_congr_right_iff]
 
 end Cascade.Observation.Retention

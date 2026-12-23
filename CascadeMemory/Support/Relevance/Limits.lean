@@ -4,7 +4,9 @@ import CascadeMemory.Support.Relevance.SingleFlip
 # Limits of the flips and of gates on the coordinates
 
 * The finite determining set in `flip_least_of_finite` is needed: "eventually true" has no flip and is not constant
-  (`infinite_relevant_fails`).
+  (`infinite_relevant_fails`).  It has no minimal determining set (`ev_no_minDet`), and determination can be lost along
+  a descending chain: each tail of the coordinates determines it, and their intersection, which is empty, does not
+  (`ev_tails`).
 * For the box of `SingleFlip.Examples.OrBox`, the gate `{0}` is sound and accepts `(true, false)`, which the gate of the
   flips refuses (`OrBox.gate0_sound`, `OrBox.gate0_accepts_departure`).  No coordinate matters while the others stay
   within their contracts (`OrBox.no_relK`), and the empty gate is unsound (`OrBox.empty_gate_unsound`).
@@ -40,6 +42,17 @@ theorem infinite_relevant_fails :
   rw [e] at h1
   obtain ⟨n, hn⟩ := h1
   exact absurd (hn n le_rfl) (by simp)
+
+theorem ev_no_minDet : ¬ ∃ S, MinDet Set.univ ev S := fun ⟨_, hS⟩ =>
+  infinite_relevant_fails.2 (graft_minDet_eq_flip graftClosed_univ hS ▸ hS.1)
+
+theorem ev_tails :
+    (∀ N, Determines Set.univ ev {n | N ≤ n}) ∧ ¬ Determines Set.univ ev (⋂ N, {n | N ≤ n}) := by
+  refine ⟨fun N x _ y _ h => propext ?_, fun h => infinite_relevant_fails.2 (h.mono fun i hi => ?_)⟩
+  · have key {x y : ℕ → Bool} (h : ∀ n, N ≤ n → x n = y n) : ev x → ev y := fun ⟨K, hK⟩ =>
+      ⟨max N K, fun n hn => h n (by omega) ▸ hK n (by omega)⟩
+    exact ⟨key h, key fun n hn => (h n hn).symm⟩
+  · exact absurd (Set.mem_iInter.1 hi (i + 1)) (by simp)
 
 /-! ## Per-coordinate gates for the `T1 ∨ T2` box -/
 

@@ -1,7 +1,7 @@
 import Cascade.Supply
 import Cascade.Observation
 import Inquiry.Resolution
-import CascadeMemory.Inquiry.DisturbingTests.AdaptivePlans
+import CascadeMemory.Inquiry.DisturbingTests.DestructiveSettling
 import Mathlib.Tactic
 
 /-!
@@ -47,9 +47,10 @@ import Mathlib.Tactic
   correction can reach the result (`Examples.MissingB1.interpretive_correction_reaches`).  With a reply-independent law
   the outcome's restriction stays the same, so a correction can change the family only through the reply's content
   (`Examples.MissingB1.famOccI_of_const`, `Examples.MissingB1.correct_outcome_invariant`).
-* Let test 1 read `b` and destroy `c`, and test 2 read `c` and destroy `b`.  After test 1, test 2 reads `false` whatever
-  `c` was (`Examples.MissingB2.alt_after_constant`, `Examples.MissingB2.alt_after_not_original`), and no strategy run
-  afterwards settles the target on the corrected cell (`Examples.MissingB2.no_repair_after_selected`), which test 2
+* In `DestructiveSettling` test `B` reads `b` and destroys `c`, and test `C` reads `c` and destroys `b`.  After `B`, `C`
+  reads `false` whatever `c` was (`Examples.MissingB2.alt_after_constant`,
+  `Examples.MissingB2.alt_after_not_original`), and no strategy run afterwards settles the target on the corrected
+  cell (`Examples.MissingB2.no_repair_after_selected`), which `C`
   settles when run first (`Examples.MissingB2.alt_before_resolves`).  With non-destructive tests readings commute and
   re-running repairs (`Examples.MissingB2.rerun_repairs_of_commute`, `Examples.MissingB2.nd_repair`,
   `Examples.MissingB2.nd_order_irrelevant`, against `Examples.MissingB2.destructive_order_matters`).
@@ -590,53 +591,40 @@ end Cascade.Histories.Edits.Examples.MissingB1
 namespace Cascade.Histories.Edits.Examples.MissingB2
 open Cascade.Answer Cascade.Family Cascade.Supply Cascade.Observation
 
-/-- Test 0 reads `a`; test 1 reads `b`; test 2 reads `c`. -/
-def dObs : Fin 3 → Bool × Bool × Bool → Bool
-  | 0, m => m.1
-  | 1, m => m.2.1
-  | 2, m => m.2.2
-
-/-- Test 1 destroys `c`; test 2 destroys `b`. -/
-def dStep : Fin 3 → Bool × Bool × Bool → Bool × Bool × Bool
-  | 0, m => m
-  | 1, m => (m.1, m.2.1, false)
-  | 2, m => (m.1, false, m.2.2)
-
-/-- The target: `b` if `a` else `c`. -/
-def dQ (m : Bool × Bool × Bool) : Bool := if m.1 then m.2.1 else m.2.2
+open Cascade.Inquiry.DisturbingTests.DestructiveSettling (Test w)
 
 /-- Non-destructive tests: no test changes the unit. -/
-def ndStep : Fin 3 → Bool × Bool × Bool → Bool × Bool × Bool := fun _ m => m
+def ndStep : Test → Bool × Bool × Bool → Bool × Bool × Bool := fun _ m => m
 
-/-- The model with readings `dObs` and effects `step`.  Its adaptive strategies are
+/-- The model with readings `Test.read` and effects `step`.  Its adaptive strategies are
 `Cascade.Inquiry.DisturbingTests.AdaptivePlans.Tree`, and `Model.run` gives the transcript of a strategy on a unit that
 each test may change. -/
-abbrev tests (step : Fin 3 → Bool × Bool × Bool → Bool × Bool × Bool) :
-    Inquiry.DisturbingTests.AdaptivePlans.Model (Bool × Bool × Bool) (Fin 3) Bool := ⟨dObs, step⟩
+abbrev tests (step : Test → Bool × Bool × Bool → Bool × Bool × Bool) :
+    Inquiry.DisturbingTests.AdaptivePlans.Model (Bool × Bool × Bool) Test Bool := ⟨Test.read, step⟩
 
-theorem alt_before_resolves : Resolves {m | m.1 = false} (dObs 2) dQ := by
+theorem alt_before_resolves : Resolves {m | m.1 = false} (Test.read .C) w := by
   rintro ⟨a, b, c⟩ ha ⟨a', b', c'⟩ ha' h
   simp only [Set.mem_ofPred_eq] at ha ha'
   subst ha ha'
-  simpa [dQ, dObs] using h
+  simpa [w, Test.read] using h
 
-theorem alt_after_constant (m : Bool × Bool × Bool) : dObs 2 (dStep 1 m) = «false» := rfl
+theorem alt_after_constant (m : Bool × Bool × Bool) : Test.read .C (Test.eff .B m) = «false» := rfl
 
-theorem alt_after_not_original : ¬ Resolves Set.univ (fun m => dObs 2 (dStep 1 m)) (dObs 2) := by
+theorem alt_after_not_original : ¬ Resolves Set.univ (fun m => Test.read .C (Test.eff .B m)) (Test.read .C) := by
   intro h
   have := h (false, false, true) trivial (false, false, false) trivial rfl
-  simp [dObs] at this
+  simp [Test.read] at this
 
-theorem no_repair_after_selected (σ : Inquiry.DisturbingTests.AdaptivePlans.Tree (Fin 3) Bool) :
+theorem no_repair_after_selected (σ : Inquiry.DisturbingTests.AdaptivePlans.Tree Test Bool) :
     ¬ Resolves {m | m.1 = false}
-      (fun m => (dObs 1 m, (tests dStep).run σ (dStep 1 m))) dQ := by
+      (fun m => (Test.read .B m, (tests Test.eff).run σ (Test.eff .B m))) w := by
   intro h
   have := h (false, false, true) rfl (false, false, false) rfl rfl
-  simp [dQ] at this
+  simp [w] at this
 
 theorem destructive_order_matters :
-    (tests dStep).run (.ask 1 fun _ => .ask 2 fun _ => .done ()) (false, true, true) ≠
-      ((tests dStep).run (.ask 2 fun _ => .ask 1 fun _ => .done ()) (false, true, true)).reverse := by
+    (tests Test.eff).run (.ask .B fun _ => .ask .C fun _ => .done ()) (false, true, true) ≠
+      ((tests Test.eff).run (.ask .C fun _ => .ask .B fun _ => .done ()) (false, true, true)).reverse := by
   decide
 
 theorem rerun_repairs_of_commute {M E O A : Type} (Γ : Set M) (step : E → M → M) (obs : E → M → O)
@@ -646,18 +634,18 @@ theorem rerun_repairs_of_commute {M E O A : Type} (Γ : Set M) (step : E → M �
   simp only [hc] at he
   exact h m hm m' hm' he
 
-theorem nd_order_irrelevant (e e' : Fin 3) (m : Bool × Bool × Bool) :
+theorem nd_order_irrelevant (e e' : Test) (m : Bool × Bool × Bool) :
     (tests ndStep).run (.ask e fun _ => .ask e' fun _ => .done ()) m =
       ((tests ndStep).run (.ask e' fun _ => .ask e fun _ => .done ()) m).reverse := rfl
 
 theorem nd_repair :
     Resolves {m | m.1 = false}
-      (fun m => (dObs 1 m, (tests ndStep).run (.ask 2 fun _ => .done ()) (ndStep 1 m))) dQ := by
+      (fun m => (Test.read .B m, (tests ndStep).run (.ask .C fun _ => .done ()) (ndStep .B m))) w := by
   rintro ⟨a, b, c⟩ ha ⟨a', b', c'⟩ ha' h
   simp only [Set.mem_ofPred_eq] at ha ha'
   subst ha ha'
-  simp only [Inquiry.DisturbingTests.AdaptivePlans.Model.run, ndStep, dObs, Prod.mk.injEq, List.cons.injEq,
+  simp only [Inquiry.DisturbingTests.AdaptivePlans.Model.run, ndStep, Test.read, Prod.mk.injEq, List.cons.injEq,
     and_true] at h
-  simp [dQ, h.2]
+  simp [w, h.2]
 
 end Cascade.Histories.Edits.Examples.MissingB2

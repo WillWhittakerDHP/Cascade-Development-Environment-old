@@ -1,5 +1,6 @@
 import Form.OpenGlue
 import Cascade.Assembly.JoinTree
+import CascadeMemory.Form.Pres.HolderLeaves
 
 /-!
 # Sealed cuts and cuts of tree families
@@ -119,30 +120,16 @@ theorem push_fam {K : Comp} (hK : K ∈ C.fam nm) {φ : ℕ → ℕ} {ow : ℕ �
     rw [h a ha]; rfl
 
 /-- The completion with a further leaf `a`, owned by `o` and unconnected. -/
-def add (a o : ℕ) (K : Comp) : Comp := ⟨a :: K.leaves, fun b => if b = a then some o else K.owner b, K.E⟩
+def add (a o : ℕ) (K : Comp) : Comp := Cascade.Form.Pres.addLeaves K [a] (some o)
 
 theorem add_fam {K : Comp} (hK : K ∈ C.fam nm) {a o : ℕ} (ha : a ∉ K.leaves) (ho : R.isHolder o = true)
     (hp : R.isPoint o = true → a = o) (hs : C.side o = nm a) : add a o K ∈ C.fam nm := by
-  have ow : ∀ b ∈ K.leaves, (add a o K).owner b = K.owner b := fun b hb => if_neg (by rintro rfl; exact ha hb)
-  have hd : ∀ b ∈ K.leaves, ∀ x, R.den K x b → R.den (add a o K) x b := by
-    rintro b hb x ⟨o, ho, hx⟩; exact ⟨o, (ow b hb).trans ho, hx⟩
-  refine ⟨⟨fun e he => ⟨.tail _ (hK.1.edges e he).1, .tail _ (hK.1.edges e he).2⟩, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · intro b hb o' ho'
-    rcases List.mem_cons.1 hb with rfl | hb
-    · simp [add] at ho'; subst ho'; exact ⟨ho, hp⟩
-    · rw [ow b hb] at ho'; exact hK.1.own b hb o' ho'
-  · intro x hx hu
-    obtain ⟨b, hb, h⟩ := hK.1.pres x hx hu
-    exact ⟨b, .tail _ hb, hd b hb x h⟩
-  · intro e he
-    rw [ow _ (hK.1.edges e he).1, ow _ (hK.1.edges e he).2]; exact hK.1.lic e he
-  · intro e he
-    obtain ⟨f, hf, h1, h2⟩ := hK.1.kn e he
-    exact ⟨f, hf, hd _ (hK.1.edges f hf).1 _ h1, hd _ (hK.1.edges f hf).2 _ h2⟩
-  · intro b hb
-    rcases List.mem_cons.1 hb with rfl | hb
-    · simp [Cut.cls, add, hs]
-    · rw [← hK.2 b hb]; simp only [Cut.cls, ow b hb]
+  refine ⟨Cascade.Form.Pres.addLeaves_completes hK.1 (by simpa using ha) fun w e => by
+    cases e; exact ⟨ho, by simpa using hp⟩, fun b hb => ?_⟩
+  rcases List.mem_cons.1 hb with rfl | hb
+  · simp [Cut.cls, add, Pres.addLeaves, hs]
+  · have hne : b ≠ a := fun h => ha (h ▸ hb)
+    rw [← hK.2 b hb]; simp [Cut.cls, add, Pres.addLeaves, hne]
 
 /-- The completion without the leaf `a` and its connections. -/
 def del (a : ℕ) (K : Comp) : Comp :=
@@ -285,7 +272,7 @@ theorem faceOf_eq_of_two_fibres {G₁ G₂ H₁ H₂ : Comp} (g₁ : G₁ ∈ C.
       intro G hG hn'
       refine (hall _ hG).resolve_left fun h => hn' o ?_
       rw [← face_ins_eq h]
-      exact (mem_face hG).2 ⟨.head _, if_pos rfl, mf⟩
+      exact (mem_face hG).2 ⟨.head _, if_pos (.head _), mf⟩
     have e := (out k1 hn).trans (out k2 hn).symm
     apply go
     rw [out_iff k1 k2] at e
@@ -293,7 +280,7 @@ theorem faceOf_eq_of_two_fibres {G₁ G₂ H₁ H₂ : Comp} (g₁ : G₁ ∈ C.
     refine ⟨fun b hb => ?_, e.2⟩
     by_cases hba : b = a
     · subst hba; exact ⟨iff_of_false n1 n2, fun h => (n1 h).elim⟩
-    · simpa [add, hba] using e.1 b hb
+    · simpa [add, Pres.addLeaves, hba] using e.1 b hb
   have c2 : ∀ a o, (a, o) ∈ C.faceOf G₁ → ∃ o', (a, o') ∈ C.faceOf H₁ := by
     intro a o hm
     by_contra hn
@@ -309,7 +296,7 @@ theorem faceOf_eq_of_two_fibres {G₁ G₂ H₁ H₂ : Comp} (g₁ : G₁ ∈ C.
       intro G hG
       refine (hall _ hG).resolve_right fun h => hn o ?_
       rw [← face_out_eq h]
-      exact (mem_face hG).2 ⟨.head _, if_pos rfl, mf⟩
+      exact (mem_face hG).2 ⟨.head _, if_pos (.head _), mf⟩
     have e := (out k1).trans (out k2).symm
     apply hi
     rw [ins_iff k1 k2] at e
@@ -317,7 +304,7 @@ theorem faceOf_eq_of_two_fibres {G₁ G₂ H₁ H₂ : Comp} (g₁ : G₁ ∈ C.
     refine ⟨fun b hb => ?_, e.2⟩
     by_cases hba : b = a
     · subst hba; exact ⟨iff_of_false n1 n2, fun h => (n1 h).elim⟩
-    · simpa [add, hba] using e.1 b hb
+    · simpa [add, Pres.addLeaves, hba] using e.1 b hb
   -- so every member has the same interface leaves
   have dom : ∀ K ∈ C.fam nm, ∀ a o, (a, o) ∈ C.faceOf G₁ ∨ (a, o) ∈ C.faceOf H₁ → a ∈ K.leaves := by
     intro K hK a o h

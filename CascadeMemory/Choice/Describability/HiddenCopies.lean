@@ -63,14 +63,14 @@ theorem describable_copies [Finite ι] {t : ι → X → O} {Γ : Set X} {x₀ :
   · refine ⟨(·, none) '' S, Set.subset_union_of_subset_left (Set.image_mono hS) _, fun i => ?_⟩
     simp [← h i, Breaks, copyTests]
 
-theorem eq_sufficient_of_obsDescribable_refinement {I : Issue X} {I' : Issue X'} (hI' : DownClosed I')
-    {π : X' → X} (hπI : ∀ S, π '' S ∈ I → S ∈ I') (hI : DownClosed I) {t : ι → X → O} {t' : ι → X' → O'}
+theorem eq_sufficient_of_obsDescribable_refinement {I : Issue X} {I' : Issue X'} (hI' : IsLowerSet I')
+    {π : X' → X} (hπI : ∀ S, π '' S ∈ I → S ∈ I') (hI : IsLowerSet I) {t : ι → X → O} {t' : ι → X' → O'}
     {Γ : Set X} {Γ' : Set X'} (hπ : Set.MapsTo π Γ' Γ)
     (ht : ∀ i, ∀ x ∈ Γ', ∀ y ∈ Γ', t' i x = t' i y → t i (π x) = t i (π y))
     {F : Set (Set ι)} (hF : F ⊆ {J | Sufficient I t J Γ}) (hD : ObsDescribable I' t' Γ' F) :
     F = {J | Sufficient I t J Γ} := by
   have hs : {J | Sufficient I t J Γ} ⊆ {J | Sufficient I' t' J Γ'} := fun J hJ x hx =>
-    hπI _ (hI (jointCell t J Γ (π x)) _ (Set.image_subset_iff.2 fun y hy =>
+    hπI _ (hI (a := jointCell t J Γ (π x)) (Set.image_subset_iff.2 fun y hy =>
       ⟨hπ hy.1, fun i hi => ht i y hy.1 x hx (hy.2 i hi)⟩) (hJ _ (hπ hx)))
   exact hF.antisymm (hs.trans ((obsDescribable_iff_eq_sufficient hI' (hF.trans hs)).1 hD).ge)
 

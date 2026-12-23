@@ -23,6 +23,7 @@ set_option autoImplicit false
 namespace Cascade.Observation.Filtering
 
 open Cascade.Answer
+open Function (support)
 open scoped NNReal BigOperators
 
 variable {M O : Type} [Fintype M]
@@ -110,7 +111,7 @@ noncomputable def twoReports (copy : Bool) (m r r' : Bool) : ℝ≥0 :=
 
 theorem copy_vs_independent_posterior :
     (∀ c m r', ∑ r, twoReports c m r r' = 1 / 2 * report m r') ∧
-    (∀ c, supp (fun m => twoReports c m true true) = Set.univ) ∧
+    (∀ c, support (fun m => twoReports c m true true) = Set.univ) ∧
     (fun m => twoReports true m true true) = update report true (fun _ => 1 / 2) ∧
     (fun m => twoReports false m true true) = update report true (update report true fun _ => 1 / 2) ∧
     normalized (fun m => twoReports true m true true) true = 9 / 10 ∧
@@ -119,7 +120,7 @@ theorem copy_vs_independent_posterior :
   · intro c m r'
     rw [← NNReal.coe_inj]
     cases c <;> cases m <;> cases r' <;> norm_num [twoReports, report]
-  · intro c; ext m; cases c <;> cases m <;> norm_num [supp, twoReports, report]
+  · intro c; ext m; cases c <;> cases m <;> norm_num [support, twoReports, report]
   · funext m; simp [twoReports, update]
   · funext m; simp [twoReports, update]
   all_goals rw [← NNReal.coe_inj]; norm_num [normalized, twoReports, report]
@@ -156,10 +157,10 @@ theorem never_settles_iff_subset {Γ Γ' : Set M} (h : Γ.Nontrivial) (h' : Γ'.
     exact hne ((hd m (H hm)).trans (hd m' (H hm')).symm)
 
 omit [Fintype M] in
-theorem update_never_settles_iff (L : M → O → ℝ≥0) (y : O) {p : M → ℝ≥0} (h : (supp p).Nontrivial)
-    (h' : (supp (update L y p)).Nonempty) :
-    (∀ (q : M → Prop) (a : Prop), Field.Underdetermined (supp p) q →
-      ¬ Field.Determined (supp (update L y p)) q a) ↔ ∀ m ∈ supp p, L m y ≠ 0 := by
+theorem update_never_settles_iff (L : M → O → ℝ≥0) (y : O) {p : M → ℝ≥0} (h : (support p).Nontrivial)
+    (h' : (support (update L y p)).Nonempty) :
+    (∀ (q : M → Prop) (a : Prop), Field.Underdetermined (support p) q →
+      ¬ Field.Determined (support (update L y p)) q a) ↔ ∀ m ∈ support p, L m y ≠ 0 := by
   rw [never_settles_iff_subset h h', supp_update]
   exact ⟨fun H m hm => (H hm).2, fun H m hm => ⟨hm, H m hm⟩⟩
 

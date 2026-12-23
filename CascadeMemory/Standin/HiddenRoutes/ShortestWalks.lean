@@ -85,7 +85,7 @@ theorem RouteSlots.exists_simple (h : RouteSlots n ℓ S T es V) :
 
 /-- The weight of a slot: 1 if it is hidden and not forced, else 0. -/
 def weight (p : Standin n) (hidden : Finset (Fin n)) (u : Fin n) : ℕ :=
-  if u ∈ hidden \ (forced p).toFinset then 1 else 0
+  if u ∈ hidden \ p.minSlots.toFinset then 1 else 0
 
 /-- The sum of the weights along a slot list, without the start when the list ends where it starts. -/
 def routeCost (w : Fin n → ℕ) : List (Fin n) → ℕ
@@ -97,11 +97,11 @@ section
 variable (p : Standin n) (hidden : Finset (Fin n))
 
 theorem hiddenCount_eq_sum (V : List (Fin n)) :
-    hiddenCount (hidden \ (forced p).toFinset) V = ∑ u ∈ V.toFinset, weight p hidden u := by
+    hiddenCount (hidden \ p.minSlots.toFinset) V = ∑ u ∈ V.toFinset, weight p hidden u := by
   simp only [hiddenCount, weight, Finset.sum_boole, Nat.cast_id, Finset.filter_mem_eq_inter]
 
 theorem hiddenCount_le_sum (V : List (Fin n)) :
-    hiddenCount (hidden \ (forced p).toFinset) V ≤ (V.map (weight p hidden)).sum := by
+    hiddenCount (hidden \ p.minSlots.toFinset) V ≤ (V.map (weight p hidden)).sum := by
   rw [hiddenCount_eq_sum]
   induction V with
   | nil => simp
@@ -112,15 +112,15 @@ theorem hiddenCount_le_sum (V : List (Fin n)) :
     · rw [Finset.sum_insert ha]; omega
 
 theorem isLeast_leastCap (h : ULinkQ n ℓ S T p.hiN) :
-    IsLeast ((fun V => hiddenCount hidden (forced p ++ V)) '' {V | RouteSlots n ℓ S T p.hiN V})
+    IsLeast ((fun V => hiddenCount hidden (p.minSlots ++ V)) '' {V | RouteSlots n ℓ S T p.hiN V})
       (leastCap p hidden ℓ S T h) :=
   ⟨leastCap_attained p hidden h, by rintro _ ⟨V, hV, rfl⟩; exact leastCap_le p hidden h hV⟩
 
 theorem isLeast_routeCost (h : ULinkQ n ℓ S T p.hiN) :
-    IsLeast ((fun V => hiddenCount hidden (forced p) + routeCost (weight p hidden) V) ''
+    IsLeast ((fun V => hiddenCount hidden p.minSlots + routeCost (weight p hidden) V) ''
       {V | RouteSlots n ℓ S T p.hiN V}) (leastCap p hidden ℓ S T h) := by
   have hle (V : List (Fin n)) :
-      hiddenCount hidden (forced p ++ V) ≤ hiddenCount hidden (forced p) + routeCost (weight p hidden) V := by
+      hiddenCount hidden (p.minSlots ++ V) ≤ hiddenCount hidden p.minSlots + routeCost (weight p hidden) V := by
     rw [hiddenCount_append]
     refine Nat.add_le_add_left ?_ _
     cases V with
@@ -137,7 +137,7 @@ theorem isLeast_routeCost (h : ULinkQ n ℓ S T p.hiN) :
   obtain ⟨V', hV', hsub, hs⟩ := hV.exists_simple
   refine ⟨V', hV', le_antisymm ?_ ((hlb ⟨V', hV', rfl⟩).trans (hle V'))⟩
   rw [← hm]
-  refine le_trans ?_ (hiddenCount_mono hidden fun u hu => ?_ : hiddenCount hidden (forced p ++ V') ≤ _)
+  refine le_trans ?_ (hiddenCount_mono hidden fun u hu => ?_ : hiddenCount hidden (p.minSlots ++ V') ≤ _)
   · dsimp only
     rw [hiddenCount_append, hiddenCount_eq_sum]
     refine Nat.add_le_add_left ?_ _
@@ -192,7 +192,7 @@ theorem exists_stepCost_eq (w : Fin n → ℕ) (k : ℕ) (a : Fin n) (h : stepCo
 theorem leastCap_eq_inf (h : ULinkQ n ℓ S T p.hiN) :
     (leastCap p hidden ℓ S T h : WithTop ℕ) = S.toFinset.inf fun a =>
       T.toFinset.inf fun z => (Finset.Icc 1 ℓ).inf fun k =>
-      hiddenCount hidden (forced p) +
+      hiddenCount hidden p.minSlots +
         (stepCost (weight p hidden) p.hiN z k a + if z = a then 0 else (weight p hidden a : WithTop ℕ)) := by
   obtain ⟨⟨V, ⟨a, ha, z, hz, vs, rfl, h1, h2, w⟩, hm⟩, hlb⟩ := isLeast_routeCost p hidden h
   have hc {a z : Fin n} {vs : List (Fin n)} (w : VWalk n p.hiN a vs z) (h1 : 1 ≤ vs.length) :
@@ -220,7 +220,7 @@ theorem leastCap_eq_inf (h : ULinkQ n ℓ S T p.hiN) :
 /-! ## Hidden ends, and the budget of a baseline -/
 
 theorem leastCap_le_add (h : ULinkQ n ℓ S T p.hiN) :
-    leastCap p hidden ℓ S T h ≤ hiddenCount hidden (forced p) + (ℓ + 1) := by
+    leastCap p hidden ℓ S T h ≤ hiddenCount hidden p.minSlots + (ℓ + 1) := by
   obtain ⟨V, hV⟩ := ulinkQ_iff_routeSlots.1 h
   refine (leastCap_le p hidden h hV).trans ((hiddenCount_append_le _ _ _).trans (Nat.add_le_add_left ?_ _))
   obtain ⟨a, -, z, -, vs, rfl, -, h2, -⟩ := hV
@@ -239,8 +239,8 @@ def p (ℓ : ℕ) : Standin (ℓ + 1) :=
 
 theorem least_cap (hℓ : 1 ≤ ℓ) (cap : ℕ) :
     (∃ c ∈ capped (p ℓ) Finset.univ cap, ULinkQ (ℓ + 1) ℓ [0] [Fin.last ℓ] c.2) ↔
-      hiddenCount Finset.univ (forced (p ℓ)) + (ℓ + 1) ≤ cap := by
-  have h0 : hiddenCount Finset.univ (forced (p ℓ)) = 0 := by simp [hiddenCount, forced, knownEnds, p]
+      hiddenCount Finset.univ (p ℓ).minSlots + (ℓ + 1) ≤ cap := by
+  have h0 : hiddenCount Finset.univ (p ℓ).minSlots = 0 := by simp [hiddenCount, minSlots, p]
   have hN : (p ℓ).hiN = (ChainGeneral.p ℓ).hiN := by
     have hu (i : Fin (ℓ + 1)) : i ∈ (p ℓ).upSlots := by simp [p, Standin.upSlots]
     refine List.filter_congr fun e _ => Bool.eq_iff_iff.2 ?_

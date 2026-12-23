@@ -98,23 +98,24 @@ end GroundStep
 
 namespace DisturbingSteps
 open GroundStep (filtCur adm_comp)
+open AdaptivePlans (after)
 
 variable {E X Y Z : Type*} (r : E → X → Y) (T : E → X → X)
 
-theorem run_eq_comp (es : List (E × Y)) (H : SetRel X X) :
+theorem run_eq_comp {F : Type*} (es : List (E × Y)) (H : SetRel F X) :
     run r T es H =
-      H ○ {p : X × X | reads r T (es.map Prod.fst) p.1 = es.map Prod.snd ∧ p.2 = eff T (es.map Prod.fst) p.1} := by
+      H ○ {p : X × X | reads r T (es.map Prod.fst) p.1 = es.map Prod.snd ∧ p.2 = after T (es.map Prod.fst) p.1} := by
   ext ⟨f, x⟩
   rw [mem_run_iff]
   exact ⟨fun ⟨⟨_, x⟩, h, hf, h'⟩ => ⟨x, by subst hf; exact h, h'⟩, fun ⟨x, h, h'⟩ => ⟨(f, x), h, rfl, h'⟩⟩
 
 theorem run_filtCur_run (es es' : List (E × Y)) (G : Set X) :
-    run r T es' (filtCur G (run r T es diag)) = adm (eff T (es.map Prod.fst) ⁻¹' G) (run r T (es ++ es') diag) := by
-  have happ : ∀ H, run r T (es ++ es') H = run r T es' (run r T es H) := by
+    run r T es' (filtCur G (run r T es diag)) = adm (after T (es.map Prod.fst) ⁻¹' G) (run r T (es ++ es') diag) := by
+  have happ : ∀ H : Set (X × X), run r T (es ++ es') H = run r T es' (run r T es H) := by
     induction es with
     | nil => exact fun _ => rfl
     | cons e es ih => exact fun H => ih _
-  have h : filtCur G (run r T es diag) = adm (eff T (es.map Prod.fst) ⁻¹' G) (run r T es diag) :=
+  have h : filtCur G (run r T es diag) = adm (after T (es.map Prod.fst) ⁻¹' G) (run r T es diag) :=
     Set.ext fun ⟨a, x⟩ => and_congr_right fun hp => by simp [current_eq_eff r T hp]
   rw [h, happ, run_eq_comp r T es', run_eq_comp r T es', adm_comp]
 
@@ -130,12 +131,12 @@ theorem determined_adm_run_iff (es : List (E × Y)) (G : Set X) (f : X → Z) :
     exact h a ha b hb ((mem_run_diag_iff r T es a x).1 hp).1 ((mem_run_diag_iff r T es b x').1 hq).1
 
 theorem account_iff (r' : E → X → Y) (T' : E → X → X) :
-    (∀ es x, (x, eff T es x) ∈ run r' T' (es.zip (reads r T es x)) diag) ↔ r' = r ∧ T' = T := by
+    (∀ es x, (x, after T es x) ∈ run r' T' (es.zip (reads r T es x)) diag) ↔ r' = r ∧ T' = T := by
   constructor
   · intro h
     have h e x := (mem_run_diag_iff r' T' _ x _).1 (h [e] x)
     simp only [reads, AdaptivePlans.Model.run, AdaptivePlans.preset, List.zip_cons_cons, List.zip_nil_right,
-      List.map_cons, List.map_nil, eff, List.cons.injEq,
+      List.map_cons, List.map_nil, after, List.cons.injEq,
       and_true] at h
     exact ⟨funext₂ fun e x => (h e x).1, funext₂ fun e x => (h e x).2.symm⟩
   · rintro ⟨rfl, rfl⟩ es x
@@ -190,13 +191,12 @@ theorem command_and_flag :
   have h : DisturbingSteps.run r T [(false, true), (true, true)] DisturbingSteps.diag = {p | p.2 = true} := by
     ext ⟨a, b⟩
     rw [DisturbingSteps.mem_run_diag_iff]
-    simp [r, T, DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, DisturbingSteps.eff,
-      AdaptivePlans.Model.final]
+    simp [r, T, DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, AdaptivePlans.after]
   have h' : DisturbingSteps.run r' T' [(false, true), (true, true)] DisturbingSteps.diag = DisturbingSteps.diag := by
     ext ⟨a, b⟩
     rw [DisturbingSteps.mem_run_diag_iff]
-    simp [r', T', DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, DisturbingSteps.eff,
-      AdaptivePlans.Model.final, DisturbingSteps.diag]
+    simp [r', T', DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, AdaptivePlans.after,
+      DisturbingSteps.diag]
   refine ⟨by decide, h, h', ?_, ?_, ?_⟩
   · rw [h]
     exact Set.ext fun _ => and_self_iff
@@ -205,8 +205,7 @@ theorem command_and_flag :
     cases a <;> cases b <;> simp [GroundStep.filtCur, DisturbingSteps.diag]
   · ext ⟨a, b⟩
     rw [DisturbingSteps.mem_run_diag_iff]
-    simp [r', T, DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, DisturbingSteps.eff,
-      AdaptivePlans.Model.final]
+    simp [r', T, DisturbingSteps.reads, AdaptivePlans.Model.run, AdaptivePlans.preset, AdaptivePlans.after]
 
 end Examples
 

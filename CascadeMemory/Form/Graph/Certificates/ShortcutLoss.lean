@@ -13,14 +13,6 @@ namespace Cascade.Form.Graph.Certificates.TranslatedObservation
 
 open Form.Graph.DirectedReach (add)
 
-theorem NReach.trans {V : Type*} {E : V → V → Prop} {m k : ℕ} {x y z : V} (h : NReach E m x y) (h' : NReach E k y z) :
-    NReach E (m + k) x z := by
-  induction m generalizing x with
-  | zero => cases h; rwa [Nat.zero_add]
-  | succ m ih =>
-    obtain ⟨w, e, h⟩ := h
-    exact Nat.add_right_comm m k 1 ▸ ⟨w, e, ih h⟩
-
 theorem reachLe_of_reachLe_add {V : Type*} {E : V → V → Prop} {p q x y : V} {n d : ℕ} (hd : ReachLe E p q (d + 1))
     (h : ReachLe (add E p q) x y n) : ReachLe E x y (n + d) := by
   obtain ⟨m, hm, h⟩ | ⟨m, k, h1, h2, hn⟩ := reachLe_add_iff.1 h

@@ -1,4 +1,5 @@
 import CascadeMemory.Abstraction.Bridges.UnmediatedSteps
+import CascadeMemory.Excursion.Confinement.ConfinedRoutes
 
 /-!
 # Finite examples for unmediated steps and simple-graph quotients
@@ -33,14 +34,8 @@ instance {V β : Type*} [Fintype V] [DecidableEq V] [DecidableEq β] (R : V → 
   unfold UniqueCrossing; infer_instance
 
 theorem not_rtg_of_closed {V : Type*} {r : V → V → Prop} {x y : V} (P : V → Prop)
-    (hx : P x) (hy : ¬ P y) (hcl : ∀ a b, P a → r a b → P b) : ¬ ReflTransGen r x y := by
-  intro h
-  have : ∀ z, ReflTransGen r x z → P z := by
-    intro z hz
-    induction hz with
-    | refl => exact hx
-    | tail _ hab ih => exact hcl _ _ ih hab
-  exact hy (this y h)
+    (hx : P x) (hy : ¬ P y) (hcl : ∀ a b, P a → r a b → P b) : ¬ ReflTransGen r x y :=
+  fun h => hy (Excursion.Confinement.NoExit.mem (U := {z | P z}) hcl hx h)
 
 theorem blockStrong_of_complete {V β : Type*} {R : V → V → Prop} {f : V → β} {b : β}
     (h : ∀ p q, f p = b → f q = b → p = q ∨ R p q) : BlockStrong R f b := by

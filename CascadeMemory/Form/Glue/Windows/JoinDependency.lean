@@ -272,18 +272,22 @@ theorem glue_of_overlapRigid {S : Set (∀ p, V p)} {U : ι → Set P} (h : Over
     have : s' = s := h i j s' hs' s hs hys
     subst this; exact hy
 
-theorem glue_of_univ {S : Set (∀ p, V p)} {U : ι → Set P} {i : ι} (h : U i = Set.univ) : Glue S U := by
-  intro e hA hc
+theorem realized_of_univ {S : Set (∀ p, V p)} {U : ι → Set P} {i : ι} (h : U i = Set.univ)
+    {e : ∀ i, Set (∀ p : U i, V p)} (hA : e i ⊆ Field S (res (U i))) (hc : PairwiseCompatible U e) :
+    Realized S U e {s ∈ S | res (U i) s ∈ e i} := by
   have hp : ∀ p, p ∈ U i := fun p => h ▸ trivial
-  refine ⟨{s ∈ S | res (U i) s ∈ e i}, fun s hs => hs.1, fun j => Set.Subset.antisymm ?_ ?_⟩
+  refine ⟨fun s hs => hs.1, fun j => Set.Subset.antisymm ?_ ?_⟩
   · rintro _ ⟨s, hs, rfl⟩
     obtain ⟨y, hy, hys⟩ := (hc i j).subset ⟨_, hs.2, rfl⟩
     have : y = res (U j) s := funext fun p => congrFun hys ⟨p, hp p, p.2⟩
     exact Set.mem_of_eq_of_mem this.symm hy
   · intro x hx
     obtain ⟨y, hy, hys⟩ := (hc i j).superset ⟨_, hx, rfl⟩
-    obtain ⟨s, hs, rfl⟩ := hA i hy
+    obtain ⟨s, hs, rfl⟩ := hA hy
     exact ⟨s, ⟨hs, hy⟩, funext fun p => congrFun hys ⟨p, hp p, p.2⟩⟩
+
+theorem glue_of_univ {S : Set (∀ p, V p)} {U : ι → Set P} {i : ι} (h : U i = Set.univ) : Glue S U :=
+  fun _ hA hc => ⟨_, realized_of_univ h (hA i) hc⟩
 
 /-! ## The triangle: three Boolean constituents, windows omitting one each -/
 

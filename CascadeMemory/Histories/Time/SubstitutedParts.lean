@@ -108,7 +108,7 @@ variable {D : SegmentLaw T V} {Ev : O → V → V → Prop} {π : V → K}
 
 theorem Follows.image (hs : SegLifts D.Φ D.L.Adm π) : ∀ {a : T} {l : List (T × O)} {p : ℕ → T → V} {q : ℕ → T → K},
     Follows D Ev c a l p → (∀ n t, InGap c a l n t → π (p n t) = q n t) →
-      Follows (D.image π hs) (imageStep Ev π) c a l q
+      Follows (D.image π hs) (fun o => Relation.Map (Ev o) π π) c a l q
   | _, [], p, _, h, hq => ⟨h.1, p 0, h.2, fun t h1 h2 => hq 0 t ⟨h1, h2⟩⟩
   | _, _ :: _, p, _, h, hq => ⟨h.1, ⟨p 0, h.2.1, fun t h1 h2 => hq 0 t ⟨h1, h2⟩⟩,
       ⟨_, _, h.2.2.1, hq 0 _ ⟨h.1, le_rfl⟩, hq 1 _ h.2.2.2.start_mem⟩,
@@ -116,13 +116,13 @@ theorem Follows.image (hs : SegLifts D.Φ D.L.Adm π) : ∀ {a : T} {l : List (T
 
 theorem shows_iff_image (hs : SegLifts D.Φ D.L.Adm π) (hE : ∀ o, StepLifts D.Φ (Ev o) π) {x : V} (hx : D.Φ x)
     {q : ℕ → T → K} :
-    Shows D Ev π c a l x q ↔ Shows (D.image π hs) (imageStep Ev π) id c a l (π x) q := by
+    Shows D Ev π c a l x q ↔ Shows (D.image π hs) (fun o => Relation.Map (Ev o) π π) id c a l (π x) q := by
   constructor
   · rintro ⟨p, h, rfl, hq⟩
     exact ⟨_, h.image hs fun _ _ _ => rfl, rfl, hq⟩
   · rintro ⟨q', h, h0, hq⟩
     obtain ⟨p, h3, h4, h5⟩ :=
-      h.exists_answer (image_segAnswers hs) (fun o => imageStep_stepAnswers (hE o)) hx h0.symm
+      h.exists_answer (image_segAnswers hs) (fun o => map_stepAnswers (hE o)) hx h0.symm
     exact ⟨p, h3, h4, fun n t ht => (h5 n t ht).trans (hq n t ht)⟩
 
 theorem shows_couple_image_iff (hs : SegLifts D.Φ D.L.Adm π) (hE : ∀ o, StepLifts D.Φ (Ev o) π) {U : Type*}
@@ -130,7 +130,7 @@ theorem shows_couple_image_iff (hs : SegLifts D.Φ D.L.Adm π) (hE : ∀ o, Step
     let P := D.couple F fun v u => J (π v) u
     let Q := (D.image π hs).couple F J
     Shows P (fun o => pairStep P.Φ (Ev o) (Ef o)) Prod.snd c a l (x, u) r ↔
-      Shows Q (fun o => pairStep Q.Φ (imageStep Ev π o) (Ef o)) Prod.snd c a l (π x, u) r := by
+      Shows Q (fun o => pairStep Q.Φ (Relation.Map (Ev o) π π) (Ef o)) Prod.snd c a l (π x, u) r := by
   refine shows_couple_iff.trans (Iff.trans ?_ (shows_couple_iff (π := id)).symm)
   simp only [shows_iff_image hs hE hx]
 

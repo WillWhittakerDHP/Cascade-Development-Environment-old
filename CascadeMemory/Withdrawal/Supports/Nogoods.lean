@@ -10,7 +10,8 @@ reading of the cut-out carrier (`excludes_singleton_iff`).  The supports of `r` 
 within the whole catalogue `Set.univ`: the inclusion-minimal excluders (`isSupport_univ_iff_minimal`).
 
 * **Labels and nogoods.**  The label of `r` consists of its minimal consistent excluders, the nogoods are the minimal
-  inconsistent sets.  Every label member is a support, and every support is a label member or a nogood with no label
+  inconsistent sets.  The label members for a set of readings in a catalogue are the supports whose family is inhabited
+  (`isLabel_iff`).  Every label member is a support, and every support is a label member or a nogood with no label
   member below it (`label_subset_supports`, `supports_subset`).  If every consistent excluder contains a label member
   (`LabelCovers`), these are all the supports (`supports_eq`), that is, the minimal members of the label and the nogoods
   together (`supports_eq_minimal`).  The hypothesis holds on a complete catalogue (`labelCovers_of_minComplete`), so for
@@ -64,9 +65,15 @@ theorem setOf_isSupport_univ {Γ : Set X} {prem : ι → X → Prop} {ρ : X →
 def Inconsistent (Γ : Set X) (prem : ι → X → Prop) (S : Set ι) : Prop :=
   fam Γ prem S = ∅
 
+/-- A de Kleer label member for the exclusion of `A` in the catalogue `C`: a consistent environment that excludes `A`
+and is minimal among the consistent environments that do. -/
+def IsLabel (Γ : Set X) (prem : ι → X → Prop) (ρ : X → Y) (A : Set Y) (C S : Set ι) : Prop :=
+  S ⊆ C ∧ (fam Γ prem S).Nonempty ∧ Excludes Γ prem ρ A S ∧
+    ∀ T, T ⊂ S → (fam Γ prem T).Nonempty → ¬ Excludes Γ prem ρ A T
+
 /-- Label of `r`: inclusion-minimal consistent excluders. -/
 def Label (Γ : Set X) (prem : ι → X → Prop) (ρ : X → Y) (r : Y) : Set (Set ι) :=
-  {S | Minimal (fun T => Excludes Γ prem ρ {r} T ∧ (fam Γ prem T).Nonempty) S}
+  {S | IsLabel Γ prem ρ {r} Set.univ S}
 
 /-- Nogoods: inclusion-minimal inconsistent sets. -/
 def Nogoods (Γ : Set X) (prem : ι → X → Prop) : Set (Set ι) :=
@@ -79,22 +86,25 @@ def LabelCovers (Γ : Set X) (prem : ι → X → Prop) (ρ : X → Y) (r : Y) :
 
 variable {Γ : Set X} {prem : ι → X → Prop} {ρ : X → Y}
 
+theorem isLabel_iff {A : Set Y} {C S : Set ι} :
+    IsLabel Γ prem ρ A C S ↔ IsSupport Γ prem ρ A C S ∧ (fam Γ prem S).Nonempty :=
+  ⟨fun ⟨hSC, hne, hx, hmin⟩ => ⟨⟨hSC, hx, fun T hT => hmin T hT (hne.mono (fam_anti hT.1))⟩, hne⟩,
+    fun ⟨⟨hSC, hx, hmin⟩, hne⟩ => ⟨hSC, hne, hx, fun T hT _ => hmin T hT⟩⟩
+
 theorem label_subset_supports (r : Y) :
-    Label Γ prem ρ r ⊆ {S | IsSupport Γ prem ρ {r} Set.univ S} := by
-  rw [setOf_isSupport_univ]
-  exact fun _ hL => ⟨hL.1.1, fun _ hT hTL => hL.2 ⟨hT, hL.1.2.mono (fam_anti hTL)⟩ hTL⟩
+    Label Γ prem ρ r ⊆ {S | IsSupport Γ prem ρ {r} Set.univ S} := fun _ hL => (isLabel_iff.1 hL).1
 
 theorem supports_subset (r : Y) :
     {S | IsSupport Γ prem ρ {r} Set.univ S} ⊆
       Label Γ prem ρ r ∪ {N | N ∈ Nogoods Γ prem ∧ ¬ ∃ L ∈ Label Γ prem ρ r, L ⊆ N} := by
-  rw [setOf_isSupport_univ]
-  intro S hS
+  intro S hS'
+  have hS := isSupport_univ_iff_minimal.1 hS'
   by_cases hne : (fam Γ prem S).Nonempty
-  · exact Or.inl ⟨⟨hS.1, hne⟩, fun _ hT hTS => hS.2 hT.1 hTS⟩
+  · exact Or.inl (isLabel_iff.2 ⟨hS', hne⟩)
   · have hinc : Inconsistent Γ prem S := Set.not_nonempty_iff_eq_empty.mp hne
     refine Or.inr ⟨⟨hinc, fun _ hT hTS => hS.2 (conflict_excludes_everything hT {r}) hTS⟩, ?_⟩
-    rintro ⟨L, hL, hLS⟩
-    exact hne (hL.1.2.mono (fam_anti (hS.2 hL.1.1 hLS)))
+    rintro ⟨L, ⟨-, hLne, hLx, -⟩, hLS⟩
+    exact hne (hLne.mono (fam_anti (hS.2 hLx hLS)))
 
 theorem nogood_subset_supports {r : Y} (hcov : LabelCovers Γ prem ρ r) :
     {N | N ∈ Nogoods Γ prem ∧ ¬ ∃ L ∈ Label Γ prem ρ r, L ⊆ N} ⊆
@@ -116,7 +126,7 @@ theorem supports_eq {r : Y} (hcov : LabelCovers Γ prem ρ r) :
 theorem excludes_of_mem_union {r : Y} {T : Set ι}
     (hT : T ∈ Label Γ prem ρ r ∨ T ∈ Nogoods Γ prem) : Excludes Γ prem ρ {r} T := by
   rcases hT with h | h
-  · exact h.1.1
+  · exact h.2.2.1
   · exact conflict_excludes_everything h.1 {r}
 
 theorem supports_eq_minimal {r : Y} (hcov : LabelCovers Γ prem ρ r) :
@@ -137,15 +147,14 @@ theorem supports_eq_minimal {r : Y} (hcov : LabelCovers Γ prem ρ r) :
     · refine Or.inr ⟨hN, ?_⟩
       rintro ⟨L, hL, hLS⟩
       have hSL : S ⊆ L := hS.2 (Or.inl hL) hLS
-      have := hL.1.2.mono (fam_anti hSL)
+      have := hL.2.1.mono (fam_anti hSL)
       rw [show fam Γ prem S = ∅ from hN.1] at this
       exact Set.not_nonempty_empty this
 
 theorem labelCovers_of_minComplete {r : Y} (h : MinComplete (Excluding Γ prem ρ {r}) Set.univ) :
     LabelCovers Γ prem ρ r := fun T hT hne =>
   let ⟨S, hST, hS⟩ := h T T.subset_univ hT
-  ⟨S, ⟨⟨hS.1, hne.mono (fam_anti hST)⟩, fun _ hU hUS =>
-    (isSupport_univ_iff_minimal.1 ⟨S.subset_univ, hS⟩).2 hU.1 hUS⟩, hST⟩
+  ⟨S, isLabel_iff.2 ⟨⟨S.subset_univ, hS⟩, hne.mono (fam_anti hST)⟩, hST⟩
 
 end Supports
 
@@ -191,11 +200,11 @@ theorem label_eq_empty : Label Γ prem ρ True = ∅ := by
   ext L
   simp only [Set.mem_empty_iff_false, iff_false]
   intro hL
-  have hinf : L.Infinite := (excludes_iff L).1 hL.1.1
+  have hinf : L.Infinite := (excludes_iff L).1 hL.2.2.1
   obtain ⟨a, ha⟩ := hinf.nonempty
   have hL' : Excludes Γ prem ρ {True} (L \ {a}) := (excludes_iff _).2 (hinf.diff (Set.finite_singleton a))
   have hsub : L ⊆ L \ {a} :=
-    hL.2 ⟨hL', hL.1.2.mono (fam_anti Set.diff_subset)⟩ Set.diff_subset
+    (isSupport_univ_iff_minimal.1 (label_subset_supports _ hL)).2 hL' Set.diff_subset
   exact (hsub ha).2 rfl
 
 theorem univ_not_mem_supports : ¬ IsSupport Γ prem ρ {True} Set.univ (Set.univ : Set ℕ) := by
@@ -286,7 +295,7 @@ def ρ : Bool → Unit := fun _ => ()
 theorem label_eq_empty : Label Set.univ prem ρ () = ∅ := by
   ext L
   simp only [Set.mem_empty_iff_false, iff_false]
-  rintro ⟨⟨hex, x, hx⟩, -⟩
+  rintro ⟨-, ⟨x, hx⟩, hex, -⟩
   exact hex x hx rfl
 
 theorem univ_mem_nogoods : (Set.univ : Set (Fin 2)) ∈ Nogoods Set.univ prem := by

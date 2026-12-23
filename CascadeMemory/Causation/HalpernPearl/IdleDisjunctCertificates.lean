@@ -7,8 +7,8 @@ import CascadeMemory.Causation.HalpernPearl.FlatModel
 
 For `C = x₁ ∨ (x₀ ∧ x₂)` on the full cube, `x₀` belongs to no minimal defeating set and no minimal certificate at `110`,
 although it can matter at its value (`Counterexamples.Redundant.under`); at `101` and `111` it belongs to a minimal
-certificate.  Observing `x₀ = x₁ = 1` certifies `C` at both `110` and `111`, while updated HP attributes the outcome to
-`x₀ = 1` only at `111` (`certified_alike_attributed_apart`).
+certificate.  Observing `x₀ = x₁ = 1` certifies `C` at both `110` and `111`, while `x₀ = 1`
+is an updated cause only at `111` (`certified_alike_attributed_apart`).
 -/
 
 set_option autoImplicit false
@@ -70,9 +70,10 @@ theorem minimal_certificates (T : Set (Fin 3)) :
 theorem certified_alike_attributed_apart :
     (∀ x ∈ ({act, ![true, true, true]} : Set (Fin 3 → Bool)), x 0 = true ∧ x 1 = true ∧
       Certifies Set.univ (toSet C) {0, 1} x) ∧
-    ¬ UpdHP C act 0 ∧ UpdHP C ![true, true, true] 0 ∧
+    ¬ UpdatedCause (α := fun _ => Bool) (C · = true) act 0 ∧
+    UpdatedCause (α := fun _ => Bool) (C · = true) ![true, true, true] 0 ∧
     MinimalDefeatingEdit (α := fun _ => Bool) (C · = true) ![true, true, true] ![false, false, true] := by
-  refine ⟨?_, not_upd, ⟨rfl, {1}, by decide, fun _ => false, false, by decide, by decide⟩, ?_⟩
+  refine ⟨?_, not_upd, by unfold UpdatedCause; decide, ?_⟩
   · rintro x (rfl | rfl)
     · exact ⟨rfl, rfl, (certifies_110 _).2 (by simp)⟩
     · exact ⟨rfl, rfl, (certifies_111 _).2 (by simp)⟩

@@ -14,8 +14,9 @@ For linear `O : V → W` and `F : V → Z` over a field, `O` resolves `F` on the
 then some linear map recovers `F` from `O`.
 
 **1. Linear model restrictions.**  On a linear subspace `P` recovery is exact iff `P ⊓ ker O ≤ ker F`, and a linear
-recovery then exists on `P` (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`).  Either a linear recovery map
-or an unobserved direction that moves the target exists, never both (`recovery_dichotomy`).
+recovery then exists on `P` (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`); the case of the whole space is
+`LinearCriterion.exists_linear_recovery_iff`.  Either a linear recovery map or an unobserved direction that moves the
+target exists, never both (`recovery_dichotomy`).
 
 **2. Finite horizon.**  In dimension `n` the unobservable subspaces are constant from length `n` on
 (`unobSub_eq_of_ge`), so some finite history resolves a linear target iff the history of length `n` does
@@ -33,8 +34,9 @@ other not (`structural_split`).
 
 **5. Conditioning.**  When the reading space is finite-dimensional, exact linear recovery is equivalent to a bound
 `‖F x‖ ≤ κ‖O x‖` (`exists_stability_iff`).  Such a bound turns bounded reading error into bounded target error
-(`target_error_bound`), and an estimate at least `κ ε` inside a tolerance puts every state whose reading is within `ε`
-inside it (`guarded_decision`).  No one constant serves the recoverable family `(x, t y)`, `t ≠ 0`
+(`target_error_bound`).  A recovery map `R` with `‖R z‖ ≤ κ‖z‖`, applied to a reading within `ε`, gives the target
+within `κ ε` (`linear_recovery_bound`), so an estimate at least `κ ε` inside a tolerance puts every state whose reading
+is within `ε` inside it (`guarded_decision`).  No one constant serves the recoverable family `(x, t y)`, `t ≠ 0`
 (`conditioning_unbounded`, `conditioning_resolves`).  A nonlinear reading can resolve the state with no Lipschitz
 constant (`cube_resolves_not_stable`).
 -/
@@ -47,10 +49,8 @@ open Cascade.Observation
 
 section Restricted
 
-variable {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-  [AddCommGroup Z] [Module K Z]
-
-theorem resolves_submodule_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
+theorem resolves_submodule_iff {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+    [AddCommGroup Z] [Module K Z] (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     Resolves (P : Set V) O F ↔ P ⊓ LinearMap.ker O ≤ LinearMap.ker F := by
   constructor
   · intro h x hx
@@ -64,6 +64,9 @@ theorem resolves_submodule_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V �
     have := h hk
     rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at this
     exact this
+
+variable {K V W Z : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup Z] [Module K Z]
 
 theorem exists_linear_recovery_on_iff (P : Submodule K V) (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     (∃ R : W →ₗ[K] Z, ∀ x ∈ P, R (O x) = F x) ↔ P ⊓ LinearMap.ker O ≤ LinearMap.ker F := by
@@ -94,22 +97,16 @@ theorem exists_linear_recovery_on_iff (P : Submodule K V) (O : V →ₗ[K] W) (F
       Submodule.liftQ_apply]
     rfl
 
+theorem LinearCriterion.exists_linear_recovery_iff (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
+    (∃ R : W →ₗ[K] Z, R.comp O = F) ↔ LinearMap.ker O ≤ LinearMap.ker F := by
+  simpa [LinearMap.ext_iff] using exists_linear_recovery_on_iff ⊤ O F
+
 theorem recovery_dichotomy (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     ((∃ R : W →ₗ[K] Z, R.comp O = F) ∨ (∃ v, O v = 0 ∧ F v ≠ 0)) ∧
       ¬ ((∃ R : W →ₗ[K] Z, R.comp O = F) ∧ (∃ v, O v = 0 ∧ F v ≠ 0)) := by
-  have key : (∃ R : W →ₗ[K] Z, R.comp O = F) ↔ LinearMap.ker O ≤ LinearMap.ker F := by
-    rw [← (by simpa using exists_linear_recovery_on_iff ⊤ O F :
-      (∃ R : W →ₗ[K] Z, ∀ x, R (O x) = F x) ↔ LinearMap.ker O ≤ LinearMap.ker F)]
-    exact ⟨fun ⟨R, hR⟩ => ⟨R, fun x => LinearMap.congr_fun hR x⟩,
-      fun ⟨R, hR⟩ => ⟨R, LinearMap.ext hR⟩⟩
-  constructor
-  · by_cases h : LinearMap.ker O ≤ LinearMap.ker F
-    · exact Or.inl (key.2 h)
-    · right
-      obtain ⟨v, hv, hvF⟩ := Set.not_subset.1 h
-      exact ⟨v, hv, hvF⟩
-  · rintro ⟨hR, v, hv, hvF⟩
-    exact hvF (key.1 hR hv)
+  rw [LinearCriterion.exists_linear_recovery_iff, SetLike.le_def]
+  simp only [LinearMap.mem_ker, ← not_forall_not, not_and_not_right, ne_eq]
+  tauto
 
 end Restricted
 
@@ -342,9 +339,7 @@ theorem exists_stability_iff [FiniteDimensional ℝ W] (O : V →ₗ[ℝ] W) (F 
     rw [hx, norm_zero, mul_zero] at this
     exact norm_le_zero_iff.1 this
   · intro h
-    obtain ⟨R, hR⟩ : ∃ R : W →ₗ[ℝ] Z, R.comp O = F := by
-      obtain ⟨R, hR⟩ := (exists_linear_recovery_on_iff ⊤ O F).2 (by simpa using h)
-      exact ⟨R, LinearMap.ext fun x => hR x trivial⟩
+    obtain ⟨R, hR⟩ := (LinearCriterion.exists_linear_recovery_iff O F).2 h
     let Rc := LinearMap.toContinuousLinearMap R
     refine ⟨‖Rc‖, fun x => ?_⟩
     have : F x = Rc (O x) := by rw [← hR]; rfl
@@ -359,25 +354,20 @@ variable {V W Z : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCo
 theorem target_error_bound {O : V →ₗ[ℝ] W} {F : V →ₗ[ℝ] Z} {κ : ℝ}
     (hκ : ∀ x, ‖F x‖ ≤ κ * ‖O x‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x x' : V}
     (hx : ‖O x - w‖ ≤ ε) (hx' : ‖O x' - w‖ ≤ ε) : ‖F x - F x'‖ ≤ 2 * κ * ε := by
-  have h1 : ‖O (x - x')‖ ≤ 2 * ε := by
-    rw [map_sub]
-    calc ‖O x - O x'‖ = ‖(O x - w) - (O x' - w)‖ := by congr 1; abel
-      _ ≤ ‖O x - w‖ + ‖O x' - w‖ := norm_sub_le _ _
-      _ ≤ 2 * ε := by linarith
-  calc ‖F x - F x'‖ = ‖F (x - x')‖ := by rw [map_sub]
-    _ ≤ κ * ‖O (x - x')‖ := hκ _
-    _ ≤ κ * (2 * ε) := mul_le_mul_of_nonneg_left h1 hκ0
-    _ = 2 * κ * ε := by ring
+  have h := (norm_sub_le_norm_sub_add_norm_sub (O x) w (O x')).trans (add_le_add hx (norm_sub_rev w _ ▸ hx'))
+  rw [← map_sub] at h ⊢
+  linarith [(hκ (x - x')).trans (mul_le_mul_of_nonneg_left h hκ0)]
+
+theorem linear_recovery_bound {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] Z} {R : W →ₗ[ℝ] Z} (hR : R.comp O = f) {κ : ℝ}
+    (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε : ℝ} {x : V}
+    (hx : ‖O x - w‖ ≤ ε) : ‖f x - R w‖ ≤ κ * ε := by
+  have e : f x - R w = R (O x - w) := by rw [map_sub, ← hR]; rfl
+  rw [e]; exact (hκ _).trans (mul_le_mul_of_nonneg_left hx hκ0)
 
 theorem guarded_decision {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] ℝ} {R : W →ₗ[ℝ] ℝ} (hR : R.comp O = f)
     {κ : ℝ} (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖) (hκ0 : 0 ≤ κ) {w : W} {ε c : ℝ}
     (hmargin : R w + κ * ε ≤ c) {x : V} (hx : ‖O x - w‖ ≤ ε) : f x ≤ c := by
-  have e : f x - R w = R (O x - w) := by rw [map_sub, ← hR]; rfl
-  have h1 : |f x - R w| ≤ κ * ε := by
-    rw [e, ← Real.norm_eq_abs]
-    exact (hκ _).trans (mul_le_mul_of_nonneg_left hx hκ0)
-  have := (abs_le.1 h1).2
-  linarith
+  linarith [(abs_le.1 (linear_recovery_bound hR hκ hκ0 hx)).2]
 
 theorem conditioning_unbounded (t : ℝ) (κ : ℝ)
     (hκ : ∀ v : ℝ × ℝ, ‖v.2‖ ≤ κ * ‖((v.1, t * v.2) : ℝ × ℝ)‖) : 1 ≤ κ * |t| := by

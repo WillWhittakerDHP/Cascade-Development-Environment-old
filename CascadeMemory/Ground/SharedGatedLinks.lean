@@ -23,21 +23,29 @@ variable {n : ℕ} {es : List (Fin n × Fin n × G)}
 theorem linked_succ {ℓ : ℕ} {w : GV → ℕ} {a z : Fin n} : Linked es (ℓ + 1) w a z ↔
     ∃ e ∈ es, e.2.1 = z ∧ e.2.2.eval w = true ∧ (e.1 = a ∨ Linked es ℓ w a e.1) := by
   constructor
-  · rintro ⟨_ | k, h1, hk, s, rfl, rfl, h⟩
-    · omega
-    obtain ⟨e, he, hs, ht, hg⟩ := h k (by omega)
-    refine ⟨e, he, ht, hg, ?_⟩
-    rcases Nat.eq_zero_or_pos k with rfl | h0
-    · exact .inl hs
-    · exact .inr ⟨k, h0, by omega, s, rfl, hs.symm, fun j hj => h j (by omega)⟩
-  · rintro ⟨e, he, rfl, hg, rfl | ⟨k, h1, hk, s, rfl, hs, h⟩⟩
-    · exact ⟨1, le_rfl, by omega, fun j => if j = 0 then e.1 else e.2.1, rfl, rfl, fun j hj => ⟨e, he, by
-        obtain rfl : j = 0 := by omega
-        simp [hg]⟩⟩
-    · refine ⟨k + 1, by omega, by omega, fun j => if j ≤ k then s j else e.2.1, by simp, by simp, fun j hj => ?_⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with h' | rfl
-      · simpa [h'.le, Nat.succ_le_of_lt h'] using h j h'
-      · exact ⟨e, he, by simp [hs], by simp, hg⟩
+  · rintro ⟨k, h1, hk, h⟩
+    induction h generalizing ℓ with
+    | nil => omega
+    | @cons k a m z h₀ h ih =>
+      rcases Nat.eq_zero_or_pos k with rfl | h0
+      · cases h
+        obtain ⟨e, he, hs, ht, hg⟩ := h₀
+        exact ⟨e, he, ht, hg, .inl hs⟩
+      obtain ⟨l, rfl⟩ : ∃ l, ℓ = l + 1 := ⟨ℓ - 1, by omega⟩
+      obtain ⟨e, he, ht, hg, h'⟩ := ih (ℓ := l) h0 (by omega)
+      refine ⟨e, he, ht, hg, .inr ?_⟩
+      rcases h' with rfl | ⟨j, h1, hj, h'⟩
+      exacts [⟨1, le_rfl, by omega, .cons h₀ (.nil _)⟩, ⟨j + 1, by omega, by omega, .cons h₀ h'⟩]
+  · rintro ⟨e, he, rfl, hg, rfl | ⟨k, h1, hk, h⟩⟩
+    · exact ⟨1, le_rfl, by omega, .cons ⟨e, he, rfl, rfl, hg⟩ (.nil _)⟩
+    · exact ⟨k + 1, by omega, by omega, h.append (.cons ⟨e, he, rfl, rfl, hg⟩ (.nil _))⟩
+
+theorem linked_congr {ℓ : ℕ} {w w' : GV → ℕ} {a z : Fin n} (h : ∀ e ∈ es, e.2.2.eval w = e.2.2.eval w') :
+    Linked es ℓ w a z ↔ Linked es ℓ w' a z := by
+  have (x y : Fin n) : (∃ e ∈ es, e.1 = x ∧ e.2.1 = y ∧ e.2.2.eval w = true) ↔
+      ∃ e ∈ es, e.1 = x ∧ e.2.1 = y ∧ e.2.2.eval w' = true :=
+    exists_congr fun e => and_congr_right fun he => by rw [h e he]
+  simp only [Linked, this]
 
 theorem linked_min {ℓ : ℕ} {w : GV → ℕ} {a z : Fin n} : Linked es (min ℓ n) w a z ↔ Linked es ℓ w a z := by
   have mono {k m : ℕ} (h : k ≤ m) : Linked es k w a z → Linked es m w a z :=
@@ -169,12 +177,8 @@ theorem exists_linked_constraints (es : List (Fin n × Fin n × G)) (ℓ : ℕ)
       | u => w u
     have ho u (hu : ∀ j, u ≠ .aux j) : w' u = w u := by cases u <;> first | rfl | exact absurd rfl (hu _)
     have hg e (he : e ∈ es) : e.2.2.eval w' = e.2.2.eval w := eval_congr _ fun u hu => ho u (haux e he u hu)
-    have hl {k a z} : Linked es k w' a z ↔ Linked es k w a z :=
-      exists_congr fun _ => and_congr_right fun _ => and_congr_right fun _ => exists_congr fun _ =>
-        and_congr_right fun _ => and_congr_right fun _ => forall₂_congr fun _ _ => exists_congr fun e =>
-          and_congr_right fun he => by rw [hg e he]
     have hb k (a z : Fin n) : w' (.aux (linkBit k a z)) ≠ 0 ↔ Linked es k w' a z := by
-      rw [hl]
+      rw [linked_congr hg]
       simp only [w', ne_eq, ite_eq_right_iff, one_ne_zero, imp_false, not_not]
       constructor
       · rintro ⟨k', a', z', e, h⟩
@@ -199,27 +203,18 @@ theorem linkQ_iff_linked {W : World} {w : GV → ℕ} {ℓ : ℕ} {S T : List (F
     (h : ∀ x y : Fin n, (∃ e ∈ es, e.1 = x ∧ e.2.1 = y ∧ e.2.2.eval w = true) ↔
       ∃ e ∈ gs, e.src = x ∧ e.dst = y ∧ e.gate.Holds W) :
     Ops.LinkQ W n ℓ S T gs ↔ ∃ a ∈ S, ∃ z ∈ T, Linked es ℓ w a z := by
-  suffices ∀ k a z, Prep.GWalk W n gs k a z ↔ ∃ s : ℕ → Fin n, s 0 = a ∧ s k = z ∧
-      ∀ j < k, ∃ e ∈ es, e.1 = s j ∧ e.2.1 = s (j + 1) ∧ e.2.2.eval w = true by
+  suffices ∀ k a z, Prep.GWalk W n gs k a z ↔
+      Excursion.Steps (fun x y => ∃ e ∈ es, e.1 = x ∧ e.2.1 = y ∧ e.2.2.eval w = true) k a z by
     simp only [Ops.LinkQ, Linked, this]
-  intro k a z
   simp only [h]
-  constructor
-  · intro H
-    induction H with
-    | nil a => exact ⟨fun _ => a, rfl, rfl, by simp⟩
-    | @cons k a m z e he h1 h2 hg _ ih =>
-      obtain ⟨s, rfl, rfl, hs⟩ := ih
-      refine ⟨fun | 0 => a | j + 1 => s j, rfl, rfl, fun j hj => ?_⟩
-      cases j with
-      | zero => exact ⟨e, he, h1, h2, hg⟩
-      | succ j => exact hs j (by omega)
-  · rintro ⟨s, rfl, rfl, hs⟩
-    clear h
-    induction k generalizing s with
-    | zero => exact .nil _
-    | succ k ih =>
-      obtain ⟨e, he, h1, h2, hg⟩ := hs 0 (by omega)
-      exact .cons e he h1 h2 hg (ih (fun j => s (j + 1)) fun j hj => hs (j + 1) (by omega))
+  refine fun k a z => ⟨fun H => ?_, fun H => ?_⟩
+  · induction H with
+    | nil a => exact .nil a
+    | cons e he h1 h2 hg _ ih => exact .cons ⟨e, he, h1, h2, hg⟩ ih
+  · induction H with
+    | nil a => exact .nil a
+    | cons e _ ih =>
+      obtain ⟨e, he, h1, h2, hg⟩ := e
+      exact .cons e he h1 h2 hg ih
 
 end Cascade.Ground

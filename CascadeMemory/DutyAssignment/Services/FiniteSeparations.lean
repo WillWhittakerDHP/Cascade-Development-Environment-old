@@ -6,6 +6,7 @@ import Mathlib.Tactic.FinCases
 import CascadeMemory.DutyAssignment.Contribution.ButFor
 import CascadeMemory.Form.Splits.Hull.LocalHull
 import CascadeMemory.Reference.Kinds.ReadingFrames
+import CascadeMemory.Support.Relevance.QuestionRelevance
 
 /-!
 # Three pumps in one storm: duties, bearers, capacity, readiness and readings
@@ -13,9 +14,10 @@ import CascadeMemory.Reference.Kinds.ReadingFrames
 A coordinate that the criterion does not read is never but-for (`not_pivotal_of_readsOnly`), and the but-for verdict at
 `x` depends on the family only at the one-coordinate variants of `x` (`pivotal_congr`).  Finite models:
 
-* `Obstructed`: "deliver" is not local to the pump's window, and no pump-local duty met by the working pump is sound for
-  it (`no_sound_pump_local`).  Developing pressure and keeping the line clear are together equivalent to it
-  (`assignment_exact`).
+* `Obstructed`: a verdict is *local* to a window when the window determines it on the admitted family
+  (`Support.Relevance.Determines`).  "Deliver" is not local to the pump's window, and no pump-local duty met by the
+  working pump is sound for it (`no_sound_pump_local`).  Developing pressure and keeping the line clear are together
+  equivalent to it (`assignment_exact`).
 * `UnderCapacity`: the specified capacity is breached without a flood (`breach_without_loss`).  One history has
   different but-for verdicts in different families (`families_separate_pivotal`), and the record of a dry night leaves
   the but-for question open (`record_leaves_pivotal_open`).  A criterion that reads only a separate flood coordinate
@@ -30,6 +32,7 @@ set_option autoImplicit false
 
 open Cascade.DutyAssignment.Contribution (CanMatterAt Equipped OnlyAt Pivotal)
 open Cascade.Reference.Kinds.ReadingFrames (criterion_as_admission)
+open Cascade.Support.Relevance (Determines)
 
 namespace Cascade.DutyAssignment.Contribution
 
@@ -61,14 +64,6 @@ theorem pivotal_congr {Γ Γ' C : Set (∀ i, X i)} {i : ι} {x : ∀ i, X i}
 end Contribution
 
 open PumpDuties.Contribution
-
-/-! ## Window locality -/
-
-/-- A verdict `D` is **local to the window** `W` on the admitted family `Γ`: admitted configurations that
-agree on `W` get the same verdict. -/
-def LocalOn {ι : Type} {X : ι → Type} {V : Type} (Γ : Set (∀ i, X i)) (W : Set ι)
-    (D : (∀ i, X i) → V) : Prop :=
-  ∀ x ∈ Γ, ∀ y ∈ Γ, (∀ i ∈ W, x i = y i) → D x = D y
 
 /-! ## 1. The obstructed pump -/
 
@@ -105,13 +100,13 @@ theorem A_same_B_differs :
     develop hClear = true ∧ develop hObs = true ∧ deliver hClear = true ∧ deliver hObs = «false» :=
   ⟨rfl, rfl, rfl, rfl⟩
 
-theorem develop_local : LocalOn law pump develop :=
+theorem develop_local : Determines law develop pump :=
   fun _ _ _ _ h => h 0 rfl
 
-theorem clearLine_local : LocalOn law line clearLine :=
+theorem clearLine_local : Determines law clearLine line :=
   fun _ _ _ _ h => by simp only [clearLine, h 1 rfl]
 
-theorem deliver_not_local : ¬ LocalOn law pump deliver := fun h =>
+theorem deliver_not_local : ¬ Determines law deliver pump := fun h =>
   absurd (h hClear hClear_mem hObs hObs_mem (fun i hi => by rw [Set.mem_singleton_iff.1 hi]; rfl))
     (by decide)
 
@@ -121,15 +116,15 @@ theorem deliver_no_window_set : ¬ ∃ T : Set Bool, ∀ x ∈ law, (deliver x =
   have h2 : deliver hObs = «true» := (hT hObs hObs_mem).2 h1
   exact absurd h2 (by decide)
 
-theorem pump_local_agrees {V : Type} (D : Cfg → V) (hD : LocalOn law pump D) : D hObs = D hClear :=
+theorem pump_local_agrees {V : Type} (D : Cfg → V) (hD : Determines law D pump) : D hObs = D hClear :=
   hD hObs hObs_mem hClear hClear_mem (fun i hi => by rw [Set.mem_singleton_iff.1 hi]; rfl)
 
 theorem obstructed_failure :
     deliver hObs = false ∧ develop hObs = true ∧
-      ∀ D : Cfg → Bool, LocalOn law pump D → D hClear = true → D hObs = «true» :=
+      ∀ D : Cfg → Bool, Determines law D pump → D hClear = true → D hObs = «true» :=
   ⟨rfl, rfl, fun D hD h => (pump_local_agrees D hD).trans h⟩
 
-theorem no_sound_pump_local (D : Cfg → Bool) (hD : LocalOn law pump D)
+theorem no_sound_pump_local (D : Cfg → Bool) (hD : Determines law D pump)
     (hsound : ∀ x ∈ law, D x = true → deliver x = true) : D hClear = «false» := by
   cases h : D hClear
   · rfl

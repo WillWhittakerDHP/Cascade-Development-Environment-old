@@ -1,3 +1,4 @@
+import Cascade.Answer.Polar
 import CascadeMemory.Reference.Refusal.Guards
 
 /-!
@@ -16,20 +17,18 @@ set_option autoImplicit false
 namespace Cascade.Reference.Refusal
 open Cascade.Reference.Tokens (Wat adm_Wat)
 open Cascade.Examples.Supplied (Ione)
-
-/-- No quantifier over descriptions occurs. -/
-def QuantFree : Fml → Prop
-  | .allQ _ _ | .someQ _ _ => False
-  | .not p => QuantFree p
-  | .and p q | .or p q => QuantFree p ∧ QuantFree q
-  | _ => True
+open Cascade.Answer (hasQ)
 
 theorem fsemA_nDesc {A : Atoms} {n m : ℕ} {W : World} :
-    ∀ (L : List Law) (_ : ∀ lw ∈ L, QuantFree lw.body) (env : List ℕ) (φ : Fml), QuantFree φ →
+    ∀ (L : List Law) (_ : ∀ lw ∈ L, hasQ lw.body = false) (env : List ℕ) (φ : Fml), hasQ φ = false →
       (fsemA A n W L env φ ↔ fsemA A m W L env φ)
-  | L, hL, env, .not p, h => by rw [fsemA, fsemA, fsemA_nDesc L hL env p h]
-  | L, hL, env, .and p q, h => by rw [fsemA, fsemA, fsemA_nDesc L hL env p h.1, fsemA_nDesc L hL env q h.2]
-  | L, hL, env, .or p q, h => by rw [fsemA, fsemA, fsemA_nDesc L hL env p h.1, fsemA_nDesc L hL env q h.2]
+  | L, hL, env, .not p, h => by rw [fsemA, fsemA, fsemA_nDesc L hL env p (by simpa [hasQ] using h)]
+  | L, hL, env, .and p q, h => by
+    have h := Bool.or_eq_false_iff.1 h
+    rw [fsemA, fsemA, fsemA_nDesc L hL env p h.1, fsemA_nDesc L hL env q h.2]
+  | L, hL, env, .or p q, h => by
+    have h := Bool.or_eq_false_iff.1 h
+    rw [fsemA, fsemA, fsemA_nDesc L hL env p h.1, fsemA_nDesc L hL env q h.2]
   | L, hL, env, .law i args, _ => by
     rw [fsemA, fsemA]
     split
@@ -50,8 +49,8 @@ decreasing_by
 def declareNothing (I : InputA) : InputA := { I with nDesc := I.nDesc + 1, cands := I.cands ++ [[none]] }
 
 theorem declareNothing_answer {A : Atoms} {I : InputA} {q : Question} (hn : I.cands.length = I.nDesc)
-    (hc : ∀ c ∈ I.constraints, QuantFree c) (hl : ∀ lw ∈ I.laws, QuantFree lw.body)
-    (hp : QuantFree q.presup) (hb : QuantFree q.body) :
+    (hc : ∀ c ∈ I.constraints, hasQ c = false) (hl : ∀ lw ∈ I.laws, hasQ lw.body = false)
+    (hp : hasQ q.presup = false) (hb : hasQ q.body = false) :
     (∀ W, AdmissibleA A (declareNothing I) W ↔ AdmissibleA A I W) ∧
       semanticAnswerA A (declareNothing I) q = semanticAnswerA A I q := by
   have hcand : ∀ d, (declareNothing I).candOf d = I.candOf d := fun d => by
@@ -59,7 +58,7 @@ theorem declareNothing_answer {A : Atoms} {I : InputA} {q : Question} (hn : I.ca
     · simp [InputA.candOf, declareNothing, h, h.trans (Nat.lt_succ_self _), List.getD, hn]
     · simp [InputA.candOf, declareNothing, List.getD, ← hn]
     · simp [InputA.candOf, declareNothing, h.not_gt, show ¬ d < I.nDesc + 1 by omega]
-  have hs : ∀ W φ, QuantFree φ → (fsemA A (declareNothing I).nDesc W I.laws [] φ ↔ fsemA A I.nDesc W I.laws [] φ) :=
+  have hs : ∀ W φ, hasQ φ = false → (fsemA A (declareNothing I).nDesc W I.laws [] φ ↔ fsemA A I.nDesc W I.laws [] φ) :=
     fun W φ => fsemA_nDesc _ hl _ φ
   have hW : ∀ W, AdmissibleA A (declareNothing I) W ↔ AdmissibleA A I W := fun W => by
     refine ⟨fun h => ⟨fun d => hcand d ▸ h.dom d, fun d b hd => h.exist d b (hd.trans (Nat.lt_succ_self _)),

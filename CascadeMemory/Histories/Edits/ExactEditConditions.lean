@@ -8,7 +8,7 @@ open Cascade.Family (restrict_restrict)
 
 An entry contributes a condition `cond` on top of the other admitted conditions, whose family is `Γ₀`.  An edit that
 replaces the condition by `cond'`, through a new law, reply or content, leaves the family unchanged iff the two
-conditions agree on `Γ₀` (`edit_unchanged_iff`, `edit_unchanged_iff'`).  In terms of `Cascade.Supply`, the two
+conditions agree on `Γ₀` (`edit_unchanged_iff`).  In terms of `Cascade.Supply`, the two
 conditions on `Γ₀` decide whether the edit is conservative, properly restricting or reopening (`edit_trichotomy`).
 
 * **Correcting a supplied law.**  `Examples.MissingA3.supplied Γ law r l` is by definition `Γ` restricted to the
@@ -38,47 +38,8 @@ section General
 variable {M : Type}
 
 theorem edit_unchanged_iff (Γ₀ : Set M) (cond cond' : M → Prop) :
-    restrict Γ₀ cond' = restrict Γ₀ cond ↔ {m | cond' m} ∩ Γ₀ = {m | cond m} ∩ Γ₀ := by
-  constructor
-  · intro h
-    ext m
-    constructor
-    · rintro ⟨h1, h2⟩
-      have hx : m ∈ restrict Γ₀ cond' := ⟨h2, h1⟩
-      rw [h] at hx
-      exact ⟨hx.2, h2⟩
-    · rintro ⟨h1, h2⟩
-      have hx : m ∈ restrict Γ₀ cond := ⟨h2, h1⟩
-      rw [← h] at hx
-      exact ⟨hx.2, h2⟩
-  · intro h
-    ext m
-    constructor
-    · rintro ⟨h2, h1⟩
-      have hx : m ∈ {m | cond' m} ∩ Γ₀ := ⟨h1, h2⟩
-      rw [h] at hx
-      exact ⟨h2, hx.1⟩
-    · rintro ⟨h2, h1⟩
-      have hx : m ∈ {m | cond m} ∩ Γ₀ := ⟨h1, h2⟩
-      rw [← h] at hx
-      exact ⟨h2, hx.1⟩
-
-theorem edit_unchanged_iff' (Γ₀ : Set M) (cond cond' : M → Prop) :
-    restrict Γ₀ cond' = restrict Γ₀ cond ↔ ∀ m ∈ Γ₀, cond' m ↔ cond m := by
-  constructor
-  · intro h m hm
-    constructor
-    · intro hc
-      have hx : m ∈ restrict Γ₀ cond' := ⟨hm, hc⟩
-      rw [h] at hx
-      exact hx.2
-    · intro hc
-      have hx : m ∈ restrict Γ₀ cond := ⟨hm, hc⟩
-      rw [← h] at hx
-      exact hx.2
-  · intro h
-    ext m
-    exact ⟨fun ⟨hm, hc⟩ => ⟨hm, (h m hm).1 hc⟩, fun ⟨hm, hc⟩ => ⟨hm, (h m hm).2 hc⟩⟩
+    restrict Γ₀ cond' = restrict Γ₀ cond ↔ ∀ m ∈ Γ₀, cond' m ↔ cond m :=
+  Set.sep_ext_iff
 
 theorem edit_restricting_iff (Γ₀ : Set M) (cond cond' : M → Prop) :
     Restricting (restrict Γ₀ cond) (restrict Γ₀ cond') id ↔ ∀ m ∈ Γ₀, cond' m → cond m := by
@@ -94,7 +55,7 @@ theorem edit_conservative_iff (Γ₀ : Set M) (cond cond' : M → Prop) :
     Conservative (restrict Γ₀ cond) (restrict Γ₀ cond') id ↔ ∀ m ∈ Γ₀, cond' m ↔ cond m := by
   unfold Conservative
   rw [Set.image_id]
-  exact edit_unchanged_iff' Γ₀ cond cond'
+  exact edit_unchanged_iff Γ₀ cond cond'
 
 theorem edit_reopening_iff (Γ₀ : Set M) (cond cond' : M → Prop) :
     Reopening (restrict Γ₀ cond) (restrict Γ₀ cond') id ↔ ∃ m ∈ Γ₀, cond' m ∧ ¬ cond m := by
@@ -122,7 +83,7 @@ theorem edit_trichotomy (Γ₀ : Set M) (cond cond' : M → Prop) :
 
 theorem restrict_congr {Γ : Set M} {p q : M → Prop} (h : ∀ m ∈ Γ, p m ↔ q m) :
     restrict Γ p = restrict Γ q :=
-  (edit_unchanged_iff' Γ q p).2 h
+  (edit_unchanged_iff Γ q p).2 h
 
 end General
 
@@ -145,7 +106,7 @@ theorem interp_correction_unchanged_iff_of_content (Γ : Set M) (c : Rep → M �
     rw [restrict_congr hc]
     rfl
   rw [h1]
-  exact edit_unchanged_iff' _ _ _
+  exact edit_unchanged_iff _ _ _
 
 theorem interp_correction_decomposition (Γ : Set M) (c : Rep → M → Prop)
     (obsI : Rep → Test → M → O) (E : Occasion Rep Test O) (a' : Rep)
@@ -166,7 +127,7 @@ theorem interp_correction_unchanged_iff (Γ : Set M) (c : Rep → M → Prop)
         (c E.reply m ∧ obsI E.reply E.test m = E.outcome) := by
   show restrict (restrict Γ (c a')) _ = restrict (restrict Γ (c E.reply)) _ ↔ _
   rw [restrict_restrict, restrict_restrict]
-  exact edit_unchanged_iff' _ _ _
+  exact edit_unchanged_iff _ _ _
 
 theorem plain_correction_unchanged_iff (Γ : Set M) (c : Rep → M → Prop) (obs : Test → M → O)
     (E : Occasion Rep Test O) (a' : Rep) :
@@ -178,7 +139,7 @@ theorem plain_correction_unchanged_iff (Γ : Set M) (c : Rep → M → Prop) (ob
     ext m
     exact ⟨fun ⟨⟨hm, hc⟩, _, ho⟩ => ⟨⟨hm, ho⟩, hc⟩, fun ⟨⟨hm, ho⟩, hc⟩ => ⟨⟨hm, hc⟩, hm, ho⟩⟩
   rw [e a', e E.reply]
-  exact edit_unchanged_iff' _ _ _
+  exact edit_unchanged_iff _ _ _
 
 end Reply
 

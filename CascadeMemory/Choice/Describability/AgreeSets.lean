@@ -39,11 +39,11 @@ theorem Describable.mem_of_breaks {F : Set (Set ι)} (hD : Describable t Γ F) {
   obtain ⟨i, hi, hb⟩ := (hF J).1 hJ S hS
   exact h S (hE S hS) i hi hb
 
-theorem isUpperSet_sufficient_of_refines {P : Type} {I : Issue X} (hI : DownClosed I)
+theorem isUpperSet_sufficient_of_refines {P : Type} {I : Issue X} (hI : IsLowerSet I)
     {tJ : Set ι → X → P}
     (h : ∀ J K, J ⊆ K → ∀ x ∈ Γ, ∀ y ∈ Γ, tJ K x = tJ K y → tJ J x = tJ J y) :
     IsUpperSet {J | Sufficient I tJ {J} Γ} := by
-  refine fun J K hJK hJ x hx => hI (jointCell tJ {J} Γ x) _ (fun y hy => ⟨hy.1, ?_⟩) (hJ x hx)
+  refine fun J K hJK hJ x hx => hI (a := jointCell tJ {J} Γ x) (fun y hy => ⟨hy.1, ?_⟩) (hJ x hx)
   rintro _ rfl
   exact h _ K hJK y hy.1 x hx (hy.2 K rfl)
 

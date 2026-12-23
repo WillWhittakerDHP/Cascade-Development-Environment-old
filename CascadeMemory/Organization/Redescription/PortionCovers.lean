@@ -1,12 +1,11 @@
-import CascadeMemory.Organization.Redescription.LeafSplit
+import CascadeMemory.Form.LeafClaim.PortionFormulas
 
 /-!
 # Claims carried by a projection of leaves
 
 A projection of the leaves of one completion onto those of another carries every claim of the portion language, with
 features and incidence, when it respects the named referents and the connections, and every connection into a leaf
-lifts to one into each of its copies.  `LeafSplit.relabel_holds` is the case of the identity, `LeafSplit.clone_holds`
-the case of the portions split off one leaf.  Route answers alone need only that walks lift
+lifts to one into each of its copies (`PortionCover.holds`).  Route answers alone need only that walks lift
 (`ans_iff_of_walk_lift`).
 -/
 

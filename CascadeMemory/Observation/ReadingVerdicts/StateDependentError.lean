@@ -5,10 +5,10 @@ import CascadeMemory.Family.Expansion.ToleranceCompletion
 # Confusion when the error depends on the state
 
 For any relation between outputs and readings, two outputs are confused when some reading comes from both.  Every
-reading settles a criterion iff the output resolves it up to that tolerance (`settled_all_iff_resolvesUpTo`).  When
-the errors are balls the test compares the distance of the outputs with the sum of the two radii
-(`confusable_radii_iff`), and for a relative error `η < 1` of positive outputs it is a bound on their ratio
-(`confusable_relative_iff`).
+reading settles a criterion iff the output resolves it up to that tolerance (`settled_all_iff_resolvesUpTo`).  When the
+errors are balls the test compares the distance of the outputs with the sum of the two radii (`confusable_radii_iff`, in
+`Observation.ReadingVerdicts.Settlement`), and for a relative error `η < 1` of positive outputs it is a bound on their
+ratio (`confusable_relative_iff`).
 -/
 
 set_option autoImplicit false
@@ -23,13 +23,6 @@ theorem settled_all_iff_resolvesUpTo {X Y W V : Type} {Γ : Set X} {O : X → Y}
     fun h x hx y hy hxC hyC hw => hyC ((h x hx y hy hw).mp hxC)⟩
   · exact by_contra fun hn => h x hx y hy hC hn ⟨w, hxw, hyw⟩
   · exact by_contra fun hn => h y hy x hx hC hn ⟨w, hyw, hxw⟩
-
-theorem confusable_radii_iff {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {a b : G} {r s : ℝ} (hr : 0 ≤ r)
-    (hs : 0 ≤ s) : (∃ w, ‖w - a‖ ≤ r ∧ ‖w - b‖ ≤ s) ↔ ‖a - b‖ ≤ r + s := by
-  simp only [← dist_eq_norm]
-  refine ⟨fun ⟨w, ha, hb⟩ => (dist_triangle_left a b w).trans (add_le_add ha hb), fun h => ?_⟩
-  obtain ⟨w, ha, hb⟩ := exists_dist_le_le hr hs (by rwa [add_comm s])
-  exact ⟨w, by rwa [dist_comm], hb⟩
 
 theorem confusable_relative_iff {a b η : ℝ} (hb : 0 < b) (hab : b ≤ a) (h0 : 0 ≤ η) (h1 : η < 1) :
     (∃ w, |w - a| ≤ η * |a| ∧ |w - b| ≤ η * |b|) ↔ a / b ≤ (1 + η) / (1 - η) := by

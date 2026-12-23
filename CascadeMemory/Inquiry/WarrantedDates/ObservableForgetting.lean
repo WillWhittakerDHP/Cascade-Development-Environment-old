@@ -1,11 +1,12 @@
 import CascadeMemory.Inquiry.WarrantedDates.Warranted
+import CascadeMemory.LawTransport.Descent.Basic
 
 /-!
 # Forgetting a report when only observable facts can be learned
 
 Learnings are restricted to events an observation `O` can decide: preimages `O ⁻¹' A`.
 A cell `a` is *good at t* when every retained history (in `HK`) observed as `a` satisfies
-`C` at `t` (vacuously so if no retained history is observed as `a`).
+`C` at `t`, `LawTransport.must HK O {h | C h t} a` (vacuously so if no retained history is observed as `a`).
 
 A report is safe to forget at `t`, over every observable learning consistent with the retained record, iff either no
 retained history lies in a good cell, or every withdrawal-compatible history (in `HKr`) lying in a good cell satisfies
@@ -16,18 +17,14 @@ union of cells (`single_cell_form_insufficient`).  With `O = id` this is the pai
 
 namespace Cascade.Inquiry.WarrantedDates.ObservableForgetting
 
-open WarrantedDates
+open WarrantedDates LawTransport
 
 variable {Η T α : Type*}
 
-/-- Every retained history observed as `a` satisfies `C` at `t`. -/
-def goodCell (HK : Set Η) (O : Η → α) (C : Η → T → Prop) (t : T) (a : α) : Prop :=
-  ∀ h ∈ HK, O h = a → C h t
-
 theorem observable_never_needed_iff (HK HKr : Set Η) (O : Η → α) (C : Η → T → Prop) (t : T) :
     (∀ A : Set α, (HK ∩ O ⁻¹' A).Nonempty → t ∉ needed (HK ∩ O ⁻¹' A) (HKr ∩ O ⁻¹' A) C) ↔
-      ((∀ h ∈ HK, ¬ goodCell HK O C t (O h)) ∨
-        ∀ h' ∈ HKr, goodCell HK O C t (O h') → C h' t) := by
+      ((∀ h ∈ HK, ¬ must HK O {h | C h t} (O h)) ∨
+        ∀ h' ∈ HKr, must HK O {h | C h t} (O h') → C h' t) := by
   constructor
   · intro hsafe
     by_contra hcon

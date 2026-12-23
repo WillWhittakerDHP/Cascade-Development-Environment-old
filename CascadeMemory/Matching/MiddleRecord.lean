@@ -5,27 +5,16 @@ import Mathlib.SetTheory.Cardinal.SchroederBernstein
 /-!
 # What a composite assignment needs from its middle region
 
-A composite can relate every pair, and be a matching, although the middle region has points no source reaches and
-points without a target (`composite_matching_neither_coverage`).  Two choices of a middle point for each source can be
-continued along the same second steps exactly when equally many sources pick each middle point (`continues_iff_fibers`).
-For finitely many sources, a composite assignment exists exactly when, for some number `n b` of copies of each middle
-point `b`, the sources match onto the copies along the first step and the copies have an assignment along the second
-(`assignment_compVia_iff`).
+Two choices of a middle point for each source can be continued along the same second steps exactly when equally many
+sources pick each middle point (`continues_iff_fibers`).  For finitely many sources, a composite assignment exists
+exactly when, for some number `n b` of copies of each middle point `b`, the sources match onto the copies along the
+first step and the copies have an assignment along the second (`assignment_compVia_iff`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Matching
 open _root_.Organization.Lift
-
-theorem composite_matching_neither_coverage :
-    let R : Fin 2 → Fin 2 → Prop := fun _ b => b = 0
-    let S : Fin 2 → Fin 2 → Prop := fun b _ => b = 0
-    Matching (compVia R S Set.univ) Set.univ Set.univ ∧
-      ¬ CovR R Set.univ Set.univ ∧ ¬ Cov S Set.univ Set.univ := by
-  refine ⟨⟨id, Function.bijective_id, fun _ => ⟨0, trivial, rfl, rfl⟩⟩, fun h => ?_, fun h => ?_⟩
-  · obtain ⟨_, -, h⟩ := h 1 trivial; exact absurd h (by decide)
-  · obtain ⟨_, -, h⟩ := h 1 trivial; exact absurd h (by decide)
 
 /-- Sources that have picked middle points `f` can be sent on along `S`, each to its own target. -/
 def Continues {A B C : Type} (f : A → B) (S : B → C → Prop) : Prop :=

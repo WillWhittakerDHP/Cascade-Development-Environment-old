@@ -5,9 +5,9 @@ import CascadeMemory.Observation.Recovery.LinearRecovery
 
 A linear observation of an unrestricted vector space resolves a linear target iff the kernel of the observation lies in
 the kernel of the target (`resolves_univ_iff_ker_le`), and then a linear recovery map exists
-(`exists_linear_recovery_iff`).  This is the kernel form of the criterion for functional observability of Montanari,
-Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3.  Both are the case `P = ⊤` of the criteria on a subspace
-(`resolves_submodule_iff`, `exists_linear_recovery_on_iff`).
+(`exists_linear_recovery_iff`, in `Observation.Recovery.LinearRecovery`).  This is the kernel form of the criterion for
+functional observability of Montanari, Duan, Aguirre and Motter (2022), PNAS 119 e2113750119, Eq. 3.  Both are the case
+`P = ⊤` of the criteria on a subspace (`resolves_submodule_iff`, `exists_linear_recovery_on_iff`).
 
 * A target can be recovered from two readings and not from one (`snapshot_fails`, `history_resolves`), while no
   history recovers the full state (`state_never_resolved`).
@@ -31,10 +31,6 @@ variable {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup 
 theorem resolves_univ_iff_ker_le (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
     Resolves Set.univ O F ↔ LinearMap.ker O ≤ LinearMap.ker F := by
   simpa using resolves_submodule_iff ⊤ O F
-
-theorem exists_linear_recovery_iff (O : V →ₗ[K] W) (F : V →ₗ[K] Z) :
-    (∃ R : W →ₗ[K] Z, R.comp O = F) ↔ LinearMap.ker O ≤ LinearMap.ker F := by
-  simpa [LinearMap.ext_iff] using exists_linear_recovery_on_iff ⊤ O F
 
 end General
 

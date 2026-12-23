@@ -119,7 +119,7 @@ private theorem spoil {w : List (Option (ℕ × Bool))} {j : ℕ} {s : Bool} (h 
         split_ifs with hc
         · rfl
         · exact h₂ l t fun hl => by simpa [hl] using fun h' => hc ⟨hl, .inr h'⟩
-      rw [Model.run_preset_cons, Model.run_preset_cons, Model.final, Model.final, heff]
+      rw [Model.run_preset_cons, Model.run_preset_cons, Model.final_cons, Model.final_cons, heff]
       exact ⟨congrArg (· :: _) (congrArg Sum.inr (h₂ j i fun _ => rfl)), rfl⟩
     · obtain ⟨i, hi⟩ := ih ((List.mem_cons.1 h).resolve_left fun h' => he ⟨s, h'.symm⟩)
       refine ⟨i, fun u v h₁ h₂ => ?_⟩
@@ -127,7 +127,7 @@ private theorem spoil {w : List (Option (ℕ × Bool))} {j : ℕ} {s : Bool} (h 
         rcases e with _ | ⟨l, t⟩
         · exact congrArg Sum.inl h₁
         · exact congrArg Sum.inr (h₂ l t fun hl => (he ⟨t, by rw [hl]⟩).elim)
-      rw [Model.run_preset_cons, Model.run_preset_cons, hr, Model.final, Model.final]
+      rw [Model.run_preset_cons, Model.run_preset_cons, hr, Model.final_cons, Model.final_cons]
       have := hi ((model A both).effect e u) ((model A both).effect e v) (by cases e <;> exact h₁) fun l t hl => by
         cases e with
         | none => exact h₂ l t hl
@@ -155,7 +155,7 @@ private theorem run_patch {w : List (Option (ℕ × Bool))} {t m : ℕ} (h : ∀
         by_cases hi : i = j
         · subst hi; simp [this]
         · simp [hi]
-    rw [Model.run_preset_cons, Model.run_preset_cons, Model.final, Model.final, hr, he, (ih _).1, (ih _).2]
+    rw [Model.run_preset_cons, Model.run_preset_cons, Model.final_cons, Model.final_cons, hr, he, (ih _).1, (ih _).2]
     exact ⟨rfl, rfl⟩
 
 private theorem follow_copy (j : ℕ) (i c : Bool) {t m : ℕ} (h₁ : t ≤ j) (h₂ : j < t + m) :

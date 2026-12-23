@@ -21,7 +21,7 @@ set_option autoImplicit false
 
 namespace Cascade.Observation.Necessity
 
-variable {M ι α A : Type} {Γ : Set M} {obs : ι → M → α} {C : Set ι} {q : M → A}
+variable {M ι A : Type} {α : ι → Type} {Γ : Set M} {obs : ∀ i, M → α i} {C : Set ι} {q : M → A}
 
 theorem indispensable_tfae (hC : C.Finite) (h : ResolvesBy Γ obs C q) (i : ι) : List.TFAE [
     ∀ S ⊆ C, Irredundant Γ obs S q → i ∈ S,

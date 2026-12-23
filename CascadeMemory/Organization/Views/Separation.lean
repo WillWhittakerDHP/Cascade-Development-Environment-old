@@ -1,4 +1,5 @@
 import Mathlib.Data.Set.Image
+import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Function
 import Mathlib.Logic.Function.Basic
 import Mathlib.Tactic
@@ -26,6 +27,10 @@ condition is one that need not be a restriction.
   With three conditions none of them is injective (`Examples.ThreeParts.no_view_injective`).
 * `Examples.Coupled.separates`: under a law that makes two constituents agree, the restriction to one of them
   determines every admitted attribution.
+* `separates_card`: finitely many views that separate within a finite `S` have at least `|S|` local values in all.
+  Boolean views are at least `|S|` in number once `S` has three elements (`bool_separates_card`), while one is enough
+  for two (`bool_two_points_one_view`).  With three conditions or more no question "is the subject in condition `k`?" is
+  injective (`intended_not_injective`).
 -/
 
 set_option autoImplicit false
@@ -164,5 +169,87 @@ theorem separates : Separates S v := by
     rw [← hg, ← hg']; exact he
 
 end Examples.Coupled
+
+/-! ## How many views it takes -/
+
+section Card
+
+theorem isolating_injects (S : Set W) (v : ∀ i, W → L i) (h : ∀ w ∈ S, Isolates S v w) :
+    ∃ f : S → Σ i, L i, Function.Injective f := by
+  choose c hc using h
+  refine ⟨fun w => ⟨c w.1 w.2, v (c w.1 w.2) w.1⟩, ?_⟩
+  rintro ⟨x, hx⟩ ⟨y, hy⟩ hxy
+  obtain ⟨hi, hv⟩ := Sigma.mk.inj_iff.mp hxy
+  simp only at hi hv
+  have e : v (c y hy) x = v (c y hy) y := by
+    have := hv; revert this; rw [hi]; intro e; exact eq_of_heq e
+  exact Subtype.ext (hc y hy x hx e)
+
+theorem separates_card [Finite ι] [∀ i, Finite (L i)] (S : Set W)
+    (v : ∀ i, W → L i) (h : Separates S v) : S.ncard ≤ Nat.card (Σ i, L i) := by
+  obtain ⟨f, hf⟩ := isolating_injects S v ((separates_iff_isolating S v).mp h)
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_le_card_of_injective f hf
+
+theorem intended_not_injective {W : Type} [DecidableEq W] (a b c : W) (hab : a ≠ b) (hac : a ≠ c)
+    (hbc : b ≠ c) (k : W) : ¬ Function.Injective (fun w : W => decide (w = k)) := by
+  intro hk
+  by_cases ha : a = k
+  · subst ha
+    exact hbc (hk (by simp [Ne.symm hab, Ne.symm hac]))
+  · by_cases hb : b = k
+    · subst hb
+      exact hac (hk (by simp [hab, Ne.symm hbc]))
+    · exact hab (hk (by simp [ha, hb]))
+
+theorem bool_isolates_unique {W ι : Type} (S : Set W) (v : ι → W → Bool) (h3 : 2 < S.ncard)
+    (i : ι) (x y : W) (hx : x ∈ S) (hy : y ∈ S)
+    (hix : ∀ w' ∈ S, v i w' = v i x → w' = x) (hiy : ∀ w' ∈ S, v i w' = v i y → w' = y) :
+    x = y := by
+  by_contra hxy
+  have hvxy : v i x ≠ v i y := fun e => hxy (hiy x hx e)
+  obtain ⟨z, hz, hzx, hzy⟩ : ∃ z ∈ S, z ≠ x ∧ z ≠ y := by
+    by_contra hno
+    push Not at hno
+    have hsub : S ⊆ {x, y} := fun z hz => by
+      by_cases e : z = x
+      · exact Or.inl e
+      · exact Or.inr (hno z hz e)
+    have := Set.ncard_le_ncard hsub (Set.toFinite _)
+    have h2 : ({x, y} : Set W).ncard ≤ 2 := by
+      have := Set.ncard_insert_le x ({y} : Set W)
+      rw [Set.ncard_singleton] at this
+      exact this
+    omega
+  rcases Bool.eq_false_or_eq_true (v i z) with hz1 | hz1 <;>
+  rcases Bool.eq_false_or_eq_true (v i x) with hx1 | hx1 <;>
+  rcases Bool.eq_false_or_eq_true (v i y) with hy1 | hy1 <;>
+  first
+  | exact hvxy (hx1.trans hy1.symm)
+  | exact hzx (hix z hz (hz1.trans hx1.symm))
+  | exact hzy (hiy z hz (hz1.trans hy1.symm))
+
+theorem bool_separates_card {W ι : Type} [Finite ι] (S : Set W) (v : ι → W → Bool)
+    (h3 : 2 < S.ncard) (h : Separates S (L := fun _ => Bool) v) : S.ncard ≤ Nat.card ι := by
+  have hiso := (separates_iff_isolating (L := fun _ => Bool) S v).mp h
+  choose c hc using hiso
+  have hinj : Function.Injective (fun w : S => c w.1 w.2) := by
+    rintro ⟨x, hx⟩ ⟨y, hy⟩ e
+    simp only at e
+    have hy' := hc y hy
+    rw [← e] at hy'
+    exact Subtype.ext (bool_isolates_unique S v h3 (c x hx) x y hx hy (hc x hx) hy')
+  rw [← Nat.card_coe_set_eq]
+  exact Nat.card_le_card_of_injective _ hinj
+
+theorem bool_two_points_one_view :
+    Separates (Set.univ : Set Bool) (L := fun _ => Bool) (fun (_ : Unit) (b : Bool) => b) ∧
+      (Set.univ : Set Bool).ncard = 2 ∧ Nat.card Unit = 1 := by
+  refine ⟨?_, by simp, by simp⟩
+  rw [separates_iff_isolating]
+  intro w _
+  exact ⟨(), fun w' _ h => h⟩
+
+end Card
 
 end Cascade.Organization.Views

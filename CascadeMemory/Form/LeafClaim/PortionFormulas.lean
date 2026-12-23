@@ -6,9 +6,9 @@ import CascadeMemory.Form.Pres.HolderLeaves
 # Formulas about portions
 
 Formulas about one portion (`LF`) and claims that quantify over the portions of a referent (`QF`), read in a completion
-with a feature valuation of its leaves, and the one-holder example. A claim without incidence atoms does not
-distinguish a completion from the one with an extra, unconnected copy of a portion
-(`Counterexamples.dup_invariant_routes`).
+with a feature valuation of its leaves, the answer field of such a claim under a premise (`qField`), and the one-holder
+example. A claim without incidence atoms does not distinguish a completion from the one with an extra, unconnected copy
+of a portion (`Counterexamples.dup_invariant_routes`).
 -/
 
 namespace Cascade.Form.LeafClaim.PortionFormulas
@@ -125,6 +125,15 @@ def names : QF → List Nat
   | _ => []
 
 end Cascade.Form.LeafClaim.PortionFormulas.QF
+
+namespace Cascade.Form.LeafClaim.PortionFormulas
+open _root_.Form
+
+/-- The answers to `ψ` over the completions and valuations in which `φ` holds. -/
+def qField (P : Pres) (φ ψ : QF) : Set Bool :=
+  {b | ∃ G w, P.Completes G ∧ φ.holds P G w ∧ (ψ.holds P G w ↔ b = true)}
+
+end Cascade.Form.LeafClaim.PortionFormulas
 
 namespace Cascade.Form.LeafClaim.PortionFormulas.OneHolder
 open _root_.Form _root_.Form.Pres PortionFormulas

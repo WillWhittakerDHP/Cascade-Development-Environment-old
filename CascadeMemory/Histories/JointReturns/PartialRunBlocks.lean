@@ -15,13 +15,13 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open OrderedCuts BlockReturns UnavoidableCuts
-open Inquiry.Revision.Redesignation (DLTS DLTS.exec JointReturns JointWord present)
+open DeterministicComposition (DLTS DLTS.exec JointReturns JointWord present)
 
 variable {L σ τ : Type}
 
 theorem exists_jointReturns_iff_blocks_of_partial (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L)
     {u v : List L} (hu : ∀ l ∈ u, A l = true) (hv : ∀ l ∈ v, B l = true)
-    (hj : Inquiry.Revision.Redesignation.proj B u = Inquiry.Revision.Redesignation.proj A v) :
+    (hj : DeterministicComposition.proj B u = DeterministicComposition.proj A v) :
     (∃ w, JointWord A B u v w ∧ JointReturns A B S T w) ↔
       ∃ a₁ a₂ b₁ b₂, a₁ ≤ a₂ ∧ a₂ ≤ u.length ∧ b₁ ≤ b₂ ∧ b₂ ≤ v.length ∧ (a₁ < a₂ ∨ b₁ < b₂) ∧
         block (P A) (P B) u a₁ = block (P A) (P B) v b₁ ∧ block (P A) (P B) u a₂ = block (P A) (P B) v b₂ ∧

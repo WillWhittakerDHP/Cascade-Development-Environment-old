@@ -52,7 +52,7 @@ theorem run_preset_append (w w' : List E) (x : X) :
     M.run (preset (w ++ w')) x = M.run (preset w) x ++ M.run (preset w') (M.final w x) := by
   induction w generalizing x with
   | nil => rfl
-  | cons e w ih => simp only [List.cons_append, run_preset_cons, ih, final]
+  | cons e w ih => simp only [List.cons_append, run_preset_cons, ih, final_cons]
 
 theorem separates_mono {C D : Pairs X} (h : Sub C D) {r : X → Z} (hs : separates D r) :
     separates C r := fun u v hc => hs u v (h u v hc)

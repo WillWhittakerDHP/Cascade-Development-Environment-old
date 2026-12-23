@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.Form.Splits.FiniteChanges
 
 /-!
 # Response profiles on a tree of cuts
@@ -154,22 +155,8 @@ def childProf (j : J) (y : Y j) : (Π j, Y j) → E → O := fun z e => Q (Funct
 def nodeProf (y : Π j, Y j) : E → O := Q y
 
 theorem node_profile_congr (y y' : Π j, Y j) (h : ∀ j, childProf Q j (y j) = childProf Q j (y' j)) :
-    nodeProf Q y = nodeProf Q y' := by
-  funext e
-  have key : ∀ s : Finset J, Q (s.piecewise y' y) e = Q y e := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert j s hj ih =>
-      rw [Finset.piecewise_insert]
-      have hz : s.piecewise y' y j = y j := Finset.piecewise_eq_of_notMem _ _ _ hj
-      have h1 : Q (Function.update (s.piecewise y' y) j (y' j)) e =
-          Q (Function.update (s.piecewise y' y) j (y j)) e :=
-        (congrFun (congrFun (h j) (s.piecewise y' y)) e).symm
-      rw [h1, ← hz, Function.update_eq_self, ih]
-  have := key Finset.univ
-  simp only [Finset.piecewise_univ] at this
-  exact this.symm
+    nodeProf Q y = nodeProf Q y' :=
+  funext fun e => eq_of_finite_ne (Q := (Q · e)) (Set.toFinite _) fun j z => congrFun (congrFun (h j) z) e
 
 theorem node_profile_factors :
     ∃ φ : Set.range (fun y : (Π j, Y j) => fun j => childProf Q j (y j)) → (E → O),

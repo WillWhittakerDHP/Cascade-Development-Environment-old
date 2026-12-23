@@ -81,7 +81,7 @@ theorem necessary_iff_single_withdrawal (Γ : Set (U ≃ V)) (a : U) (b : V) :
     Necessary Γ a b ↔
       Set.univ ∈ Carrying Γ ∧ Set.univ \ {(a.1, b.1)} ∉ Carrying Γ := by
   have key : Set.univ \ {(a.1, b.1)} ∉ Carrying Γ ↔ ∀ S ∈ Grounds (Carrying Γ) Set.univ, (a.1, b.1) ∈ S :=
-    single_dies_iff (isUpperSet_generated _) (minComplete_carrying Γ Set.univ) _
+    single_dies_iff (upperClosure _).upper (minComplete_carrying Γ Set.univ) _
   rw [key, mem_carrying_iff]
   constructor
   · rintro ⟨⟨e, he⟩, hall⟩
@@ -129,7 +129,7 @@ theorem necessary_iff_in_every_allowed_ground (Γ : Set (U ≃ V)) (a : U) (b : 
     Necessary (Γ ∩ Allowed R U V) a b ↔
       edges R ∈ Carrying Γ ∧ ∀ S ∈ Grounds (Carrying Γ) (edges R), (a.1, b.1) ∈ S := by
   have key : edges R \ {(a.1, b.1)} ∉ Carrying Γ ↔ ∀ S ∈ Grounds (Carrying Γ) (edges R), (a.1, b.1) ∈ S :=
-    single_dies_iff (isUpperSet_generated _) (minComplete_carrying Γ (edges R)) _
+    single_dies_iff (upperClosure _).upper (minComplete_carrying Γ (edges R)) _
   rw [necessary_iff_withdrawn_from_edges, key]
 
 theorem not_compact_carrying :

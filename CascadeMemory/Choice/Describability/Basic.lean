@@ -202,17 +202,17 @@ section Sufficient
 
 open _root_.Inquiry.Resolution
 
-theorem describable_sufficient {I : Issue X} (hI : DownClosed I) :
+theorem describable_sufficient {I : Issue X} (hI : IsLowerSet I) :
     Describable t Γ {J | Sufficient I t J Γ} :=
   ⟨{S | S ⊆ Γ ∧ S.Nonempty ∧ S ∉ I}, fun _ hS => hS.1, fun J => by
     rw [Set.mem_setOf_eq, sufficient_iff_hits hI]
     exact ⟨fun h S hS => h S hS.1 hS.2.1 hS.2.2, fun h S h1 h2 h3 => h S ⟨h1, h2, h3⟩⟩⟩
 
-theorem sufficient_witnessed {I : Issue X} (hI : DownClosed I) {M : Set ι}
+theorem sufficient_witnessed {I : Issue X} (hI : IsLowerSet I) {M : Set ι}
     (hM : Maximal (· ∉ {J | Sufficient I t J Γ}) M) : Witnessed t Γ M :=
   witnessed_of_describable (describable_sufficient hI) hM
 
-theorem unresolved_cell_breakers {I : Issue X} (hI : DownClosed I) {M : Set ι}
+theorem unresolved_cell_breakers {I : Issue X} (hI : IsLowerSet I) {M : Set ι}
     (hM : Maximal (· ∉ {J | Sufficient I t J Γ}) M) {x : X} (hx : x ∈ Γ)
     (hC : jointCell t M Γ x ∉ I) (i : ι) :
     Breaks t i (jointCell t M Γ x) ↔ i ∉ M := by

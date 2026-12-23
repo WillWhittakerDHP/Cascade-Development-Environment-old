@@ -13,10 +13,11 @@ condition `v`" has as-made content `asMade h c r t₀ v w := c w t₀ (h w t₀ 
 re-reading at `t₁` is the as-made content of the other dated address `(r, t₁)`.  A
 constituent-resolved record of the same report keeps `constituentContent c k t₀ v w := c w t₀ k = v`.
 
-* *Which records preserve a report.*  Over all condition histories with at least two values, the
-  constituent record `k` preserves the as-made content on `A` iff the occupant of `r` at `t₀` is `k` on
-  all of `A` (`constituent_preserves_iff`); if there is a constituent (`K` nonempty), some constituent
-  record does iff the dated designation is rigid on `A` (`exists_constituent_iff_rigid`).  Both rest on
+* *Which records preserve a report.*  Over all condition histories with at least two values, a record by a
+  name whose bearer may vary between worlds preserves the as-made content on `A` iff in every world of `A` the
+  name denotes the occupant of `r` at `t₀` (`name_preserves_iff`).  So the constituent record `k` does iff that
+  occupant is `k` on all of `A` (`constituent_preserves_iff`); if there is a constituent (`K` nonempty), some
+  constituent record does iff the dated designation is rigid on `A` (`exists_constituent_iff_rigid`).  These rest on
   `core_separation`.  The dated-role record preserves its content on every `A` (`datedRole_preserves`).
 * *A later replacement* leaves earlier as-made content as it was (`asMade_eq_of_agree_upTo`,
   `Examples.Witnesses.later_replacement`).
@@ -81,16 +82,18 @@ theorem core_separation [Nontrivial V] (A : Set W) (k₁ k₂ : W → K) (v : V)
   · intro he c w hw
     rw [he w hw]
 
+theorem name_preserves_iff [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R) (t : T) (n : W → K)
+    (v : V) :
+    (∀ c : W → T → K → V, PreservesOn A (asMade h c r t v) (fun w => c w t (n w) = v)) ↔
+      ∀ w ∈ A, h w t r = n w := by
+  rw [← core_separation A (fun w => h w t r) n v]
+  exact ⟨fun H c => H fun w _ => c w, fun H c => H fun w => c w t⟩
+
 theorem constituent_preserves_iff [Nontrivial V] (A : Set W) (h : W → T → R → K) (r : R)
     (t₀ : T) (k : K) (v : V) :
     (∀ c : W → T → K → V, PreservesOn A (asMade h c r t₀ v) (constituentContent c k t₀ v)) ↔
-      ∀ w ∈ A, h w t₀ r = k := by
-  rw [← core_separation A (fun w => h w t₀ r) (fun _ => k) v]
-  constructor
-  · intro H c₀ w hw
-    exact H (fun w _ => c₀ w) w hw
-  · intro H c w hw
-    exact H (fun w => c w t₀) w hw
+      ∀ w ∈ A, h w t₀ r = k :=
+  name_preserves_iff A h r t₀ (fun _ => k) v
 
 theorem datedRole_preserves (A : Set W) (h : W → T → R → K) (c : W → T → K → V) (r : R)
     (t₀ : T) (v : V) : PreservesOn A (asMade h c r t₀ v) (asMade h c r t₀ v) :=

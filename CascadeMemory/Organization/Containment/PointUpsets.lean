@@ -7,9 +7,8 @@ A point `x` of a set realization `F` gives the set of names `{g | x ∈ F g}`. F
 these be an up-set and that together they separate the order (`faithful_iff_points`); a union inclusion is a
 condition on each point alone (`unionF_subset_iff_points`). So families of points of one carrier that meet both
 conditions are closed under nonempty unions (`admissible_sUnion`); with `U = Set G` and `F g = {S | g ∈ S}` the
-points are arbitrary sets of names. For a single point, the up-sets that the accepted inclusions allow are closed
-under unions of the up-sets themselves (`allowedUpset_sUnion`). The pair law is a condition on pairs of
-points (`pairLaw_iff_points`), and such a union can break it (`sum_breaks_pairLaw`).
+points are arbitrary sets of names. The pair law is a condition on pairs of points (`pairLaw_iff_points`), and
+such a union can break it (`sum_breaks_pairLaw`).
 -/
 
 set_option autoImplicit false
@@ -50,11 +49,5 @@ theorem admissible_sUnion {F : G → Set U} {Φ : Set (Set G × Set G)} {𝒱 : 
   obtain ⟨V, hV⟩ := hne
   obtain ⟨⟨x, hx⟩, hg, hk⟩ := (h V hV).1.2 g k hgk
   exact ⟨⟨x, V, hV, hx⟩, hg, hk⟩
-
-theorem allowedUpset_sUnion {Φ : Set (Set G × Set G)} {𝒮 : Set (Set G)}
-    (h : ∀ S ∈ 𝒮, IsUpperSet S ∧ ∀ φ ∈ Φ, (S ∩ φ.1).Nonempty → (S ∩ φ.2).Nonempty) :
-    IsUpperSet (⋃₀ 𝒮) ∧ ∀ φ ∈ Φ, (⋃₀ 𝒮 ∩ φ.1).Nonempty → (⋃₀ 𝒮 ∩ φ.2).Nonempty := by
-  refine ⟨isUpperSet_sUnion fun S hS => (h S hS).1, fun φ hφ ⟨g, ⟨S, hS, hg⟩, hg₁⟩ => ?_⟩
-  exact ((h S hS).2 φ hφ ⟨g, hg, hg₁⟩).mono (Set.inter_subset_inter_left _ (Set.subset_sUnion_of_mem hS))
 
 end Cascade.Organization.Containment

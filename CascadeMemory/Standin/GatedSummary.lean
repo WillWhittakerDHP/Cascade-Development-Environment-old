@@ -97,14 +97,11 @@ theorem exists_gatedTables (es : ℕ → List GEdge) {W : World} (hW : ∀ d, W.
     cases u <;> first | rfl | exact absurd rfl (hu _)
   have hl {t k a z} : Linked (compiledEdges n I (es t)) k (w ∘ tagVar t) a z ↔
       Linked (compiledEdges n I (es t)) k (encode W 0) a z := by
-    have hg x (hx : x ∈ compiledEdges n I (es t)) : x.2.2.eval (w ∘ tagVar t) = x.2.2.eval (encode W 0) := by
-      obtain ⟨e, -, -, -, h⟩ := mem_compiledEdges.1 hx
-      refine G.eval_congr _ fun u hu => ho u (fun j => ?_) t
-      rintro rfl
-      exact compile_vars I [] [] _ _ (h ▸ hu)
-    exact exists_congr fun _ => and_congr_right fun _ => and_congr_right fun _ => exists_congr fun _ =>
-      and_congr_right fun _ => and_congr_right fun _ => forall₂_congr fun _ _ => exists_congr fun x =>
-        and_congr_right fun hx => by rw [hg x hx]
+    refine linked_congr fun x hx => ?_
+    obtain ⟨e, -, -, -, h⟩ := mem_compiledEdges.1 hx
+    refine G.eval_congr _ fun u hu => ho u (fun j => ?_) t
+    rintro rfl
+    exact compile_vars I [] [] _ _ (h ▸ hu)
   have hb t k (a z : Fin n) : (w ∘ tagVar t) (.aux (linkBit k a z)) ≠ 0 ↔
       Linked (compiledEdges n I (es t)) k (w ∘ tagVar t) a z := by
     rw [hl]

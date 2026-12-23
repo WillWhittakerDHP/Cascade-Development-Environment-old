@@ -1,5 +1,6 @@
 import CascadeMemory.FutureTests.Calculus.Basic
 import CascadeMemory.Inquiry.Exclusion.Reopening
+import CascadeMemory.LawTransport.Descent.Basic
 
 /-!
 # What can be diagnosed about an exclusion
@@ -8,9 +9,11 @@ Setting of `Exclusion.Reopening`: an inquiry admits `H ⊆ G`, with record `T` a
 
 * Tests cannot tell `H` from `G` iff `G` lies in the hull of `H` for those tests (`same_iff_subset_hull`); for all
   tests built from `T` this says that `H` and `G` have the same records (`same_preimages_iff`).
-* Some admitted record confirms the exclusion unless every admitted record also comes from an excluded history
-  (`never_confirmed_iff`).  Equal record images do not imply that (`equal_images_confirm`); if `H` and `G` differ, they
-  imply only that some admitted record leaves the exclusion unconfirmed (`exists_unconfirmed`).
+* A record `t` *confirms* the exclusion when every history of `G` with this record is admitted,
+  `LawTransport.must G T H t`.  Some admitted record confirms it unless every admitted record also comes
+  from an excluded history (`never_confirmed_iff`).  Equal record images do not imply that (`equal_images_confirm`);
+  if `H` and `G` differ, they imply only that some admitted record leaves the exclusion unconfirmed
+  (`exists_unconfirmed`).
 * Let a history be a set of differences with the subset of them that controls exposed, and let the exclusion say that
   the whole set lies within a bound.  No exposed set confirms the exclusion, unless the bound is everything, and one
   refutes it iff some exposed difference lies outside the bound (`controls_one_sided`).
@@ -29,6 +32,7 @@ set_option autoImplicit false
 namespace Cascade.Inquiry.Exclusion
 
 open FutureTests.Calculus (Same hull hull_greatest)
+open LawTransport (must)
 
 variable {Ω τ α : Type*} (T : Ω → τ) (q : Ω → α) {H G K : Set Ω}
 
@@ -43,20 +47,16 @@ theorem same_preimages_iff : Same (Set.range (T ⁻¹' ·)) H G ↔ T '' H = T '
     simp [FutureTests.Calculus.Hit]
   rw [key, key, h]
 
-/-- The record `t` confirms the exclusion: every history of `G` with this record is admitted. -/
-def Confirmed (H G : Set Ω) (t : τ) : Prop := ∀ g ∈ G, T g = t → g ∈ H
+theorem never_confirmed_iff : (∀ t ∈ T '' H, ¬ must G T H t) ↔ T '' H ⊆ T '' (G \ H) :=
+  forall₂_congr fun t _ => (LawTransport.may_compl_iff G T H t).symm.trans (LawTransport.may_iff_mem_lawImage G T Hᶜ t)
 
-theorem never_confirmed_iff : (∀ t ∈ T '' H, ¬ Confirmed T H G t) ↔ T '' H ⊆ T '' (G \ H) := by
-  simp only [Confirmed, not_forall, Set.subset_def, Set.mem_image, Set.mem_diff]
-  exact forall₂_congr fun t _ => ⟨fun ⟨g, hg, e, hn⟩ => ⟨g, ⟨hg, hn⟩, e⟩, fun ⟨g, ⟨hg, hn⟩, e⟩ => ⟨g, hg, e, hn⟩⟩
-
-theorem exists_unconfirmed (himg : T '' H = T '' G) (h : ¬ G ⊆ H) : ∃ t ∈ T '' H, ¬ Confirmed T H G t :=
+theorem exists_unconfirmed (himg : T '' H = T '' G) (h : ¬ G ⊆ H) : ∃ t ∈ T '' H, ¬ must G T H t :=
   let ⟨g, hg, hn⟩ := Set.not_subset.1 h
   ⟨T g, himg ▸ ⟨g, hg, rfl⟩, fun hc => hn (hc g hg rfl)⟩
 
 theorem equal_images_confirm :
     let T : Fin 3 → Bool := ![false, true, true]
-    T '' {0, 1} = T '' Set.univ ∧ Confirmed T {0, 1} Set.univ false := by
+    T '' {0, 1} = T '' Set.univ ∧ must Set.univ T {0, 1} false := by
   refine ⟨Set.ext fun b => ?_, fun g _ => ?_⟩
   · cases b <;> simp
   · fin_cases g <;> simp
@@ -64,7 +64,7 @@ theorem equal_images_confirm :
 theorem controls_one_sided {δ : Type*} {B : Set δ} (hB : B ≠ Set.univ) (R : Set δ) :
     let G : Set (Set δ × Set δ) := {ω | ω.2 ⊆ ω.1}
     let H := {ω ∈ G | ω.1 ⊆ B}
-    ¬ Confirmed Prod.snd H G R ∧ (R ∉ Prod.snd '' H ↔ ∃ d ∈ R, d ∉ B) := by
+    ¬ must G Prod.snd H R ∧ (R ∉ Prod.snd '' H ↔ ∃ d ∈ R, d ∉ B) := by
   refine ⟨fun h => hB (Set.univ_subset_iff.1 (h (Set.univ, R) (Set.subset_univ R) rfl).2), ?_⟩
   rw [← Set.not_subset, not_iff_not]
   exact ⟨fun ⟨_, ⟨h, hD⟩, e⟩ => e ▸ h.trans hD, fun h => ⟨(R, R), ⟨Set.Subset.refl R, h⟩, rfl⟩⟩

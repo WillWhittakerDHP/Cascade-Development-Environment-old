@@ -31,7 +31,7 @@ open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome BoundaryWitnesses
 
 variable {X ι O : Type} {I : Issue X} {t : ι → X → O} {J : Set ι} {Γ : Set X}
 
-theorem exists_finite_sufficient_iff_ultrafilter (hI : DownClosed I) :
+theorem exists_finite_sufficient_iff_ultrafilter (hI : IsLowerSet I) :
     (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t K Γ) ↔
       ∀ 𝒰 : Ultrafilter (Set X), (∀ᶠ S in 𝒰, Obstruction I t ∅ Γ S) → ∃ i ∈ J, ∀ᶠ S in 𝒰, Breaks t i S := by
   constructor
@@ -76,7 +76,7 @@ theorem certificate_of_mem_closure {K : Finset ι} (hK : ↑K ⊆ J) (h : Suffic
   exact and_congr_right fun _ => ⟨fun hy i hi => (hy i (hK hi) hi).trans (hxp i (hK hi) hi).symm,
     fun hy i _ hi => (hy i hi).trans (hxp i _ hi)⟩
 
-theorem exists_finite_sufficient_iff_closure (hI : DownClosed I)
+theorem exists_finite_sufficient_iff_closure (hI : IsLowerSet I)
     (hc : IsCompact (closure ((fun x (i : J) => t i x) '' Γ))) :
     (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t K Γ) ↔ ∀ p ∈ closure ((fun x (i : J) => t i x) '' Γ),
       ∃ F : Finset J, {y ∈ Γ | ∀ i ∈ F, t i y = p i} ∈ I := by
@@ -87,7 +87,7 @@ theorem exists_finite_sufficient_iff_closure (hI : DownClosed I)
     set_pi_mem_nhds (F p).finite_toSet fun _ _ => mem_nhds_discrete.2 rfl
   refine ⟨(T.biUnion F).map (Function.Embedding.subtype _), by simp, fun x hx => ?_⟩
   obtain ⟨p, hp, hxp⟩ := Set.mem_iUnion₂.1 (hT (subset_closure ⟨x, hx, rfl⟩))
-  refine hI {y ∈ Γ | ∀ i ∈ F p, t i y = p i} _ (fun y hy => ⟨hy.1, fun i hi => ?_⟩) (hF p (hTc p hp))
+  refine hI (a := {y ∈ Γ | ∀ i ∈ F p, t i y = p i}) (fun y hy => ⟨hy.1, fun i hi => ?_⟩) (hF p (hTc p hp))
   exact (hy.2 i (by simpa using ⟨p, hp, hi⟩)).trans (hxp i hi)
 
 end Closure
@@ -156,12 +156,12 @@ theorem boolSeq_closed_not_sufficient :
   rw [Set.image_id] at hf
   exact Set.infinite_univ hf
 
-theorem exists_sufficient_card_le_obstructions (hI : DownClosed I) (hΓ : Γ.Finite) (h : Sufficient I t J Γ) :
+theorem exists_sufficient_card_le_obstructions (hI : IsLowerSet I) (hΓ : Γ.Finite) (h : Sufficient I t J Γ) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ K.card ≤ {S | S ⊆ Γ ∧ IsObstruction I S}.ncard ∧ Sufficient I t K Γ := by
   classical
   obtain rfl | ⟨x, hx⟩ := Γ.eq_empty_or_nonempty
   · exact ⟨∅, by simp, by simp, fun _ h => h.elim⟩
-  have h0 : ∅ ∈ I := hI _ _ (Set.empty_subset _) (h x hx)
+  have h0 : ∅ ∈ I := hI (Set.empty_subset _) (h x hx)
   have hfin : {S | S ⊆ Γ ∧ IsObstruction I S}.Finite := hΓ.finite_subsets.subset fun _ h => h.1
   have hne {S : Set X} (hS : IsObstruction I S) : S.Nonempty := Set.nonempty_iff_ne_empty.2 fun e => hS.1 (e ▸ h0)
   choose f hfJ hf using fun S (hS : S ⊆ Γ ∧ IsObstruction I S) =>

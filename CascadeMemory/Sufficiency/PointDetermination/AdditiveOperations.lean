@@ -1,6 +1,7 @@
 import Cascade.Sufficiency
 import Cascade.Observation
 import Cascade.Assembly
+import CascadeMemory.Family.UpperSets.Boundary
 
 /-!
 # Point determination of additive family operations
@@ -16,8 +17,8 @@ columns of a family, the relative Beck–Chevalley equation holds for every outs
 (`beckChevalley_iff_amalg`).
 
 For a system of nonempty sets of ambient answers, the intersection of the hitting sets is the set of forced answers
-(`sInter_hitting_eq_forced`), and the hitting sets form an interval up to the ambient set iff the forced answers hit the
-system (`hitting_interval_iff`).
+(`sInter_hitting_eq_forced`).  If the forced answers hit the system, the hitting sets form the interval from them to the
+ambient set (`hitting_eq_Icc_forced`), and otherwise they form no interval (`hitting_interval_iff_general`).
 -/
 
 namespace Cascade.Sufficiency.PointDetermination
@@ -181,16 +182,14 @@ end Amalgamation
 
 /-! ## Hitting families -/
 section Hitting
-variable {X : Type}
-
-/-- `F` meets every set of the fibre system. -/
-def Hits (𝒜 : Set (Set X)) (F : Set X) : Prop := ∀ A ∈ 𝒜, ∃ x ∈ A, x ∈ F
+open Family.UpperSets.Boundary (blocker)
+variable {X : Type*}
 
 /-- The forced answers: those forming a singleton member of the system. -/
 def forced (𝒜 : Set (Set X)) : Set X := {x | ({x} : Set X) ∈ 𝒜}
 
 /-- The hitting family inside an ambient set `U`. -/
-def hitting (𝒜 : Set (Set X)) (U : Set X) : Set (Set X) := {F | F ⊆ U ∧ Hits 𝒜 F}
+def hitting (𝒜 : Set (Set X)) (U : Set X) : Set (Set X) := {F | F ⊆ U ∧ F ∈ blocker 𝒜}
 
 theorem univ_mem_hitting {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) : U ∈ hitting 𝒜 U :=
@@ -220,29 +219,32 @@ theorem sInter_hitting_eq_forced {𝒜 : Set (Set X)} {U : Set X}
     obtain ⟨a, ha, haF⟩ := hF {x} hx
     rw [Set.mem_singleton_iff] at ha; subst ha; exact haF
 
+theorem hitting_eq_Icc_forced {𝒜 : Set (Set X)} {U : Set X} (h𝒜 : ∀ B ∈ 𝒜, B ⊆ U ∧ B.Nonempty)
+    (hf : forced 𝒜 ∈ blocker 𝒜) : hitting 𝒜 U = Set.Icc (forced 𝒜) U := by
+  ext F; constructor
+  · intro hF
+    exact ⟨(sInter_hitting_eq_forced h𝒜) ▸ Set.sInter_subset_of_mem hF, hF.1⟩
+  · rintro ⟨h1, h2⟩
+    refine ⟨h2, fun B hB => ?_⟩
+    obtain ⟨a, ha, haf⟩ := hf B hB
+    exact ⟨a, ha, h1 haf⟩
+
+theorem hitting_interval_iff_general {𝒜 : Set (Set X)} {U : Set X}
+    (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) :
+    (∃ L H, hitting 𝒜 U = Set.Icc L H) ↔ forced 𝒜 ∈ blocker 𝒜 := by
+  refine ⟨fun ⟨L, H, h⟩ => ?_, fun hf => ⟨_, _, hitting_eq_Icc_forced h𝒜 hf⟩⟩
+  have hU : U ∈ Set.Icc L H := h ▸ univ_mem_hitting h𝒜
+  have hL : L ∈ hitting 𝒜 U := h ▸ ⟨le_rfl, hU.1.trans hU.2⟩
+  have e : L = forced 𝒜 := by
+    rw [← sInter_hitting_eq_forced h𝒜, h]
+    exact (Set.subset_sInter fun F (hF : F ∈ Set.Icc L H) => hF.1).antisymm
+      (Set.sInter_subset_of_mem ⟨le_rfl, hU.1.trans hU.2⟩)
+  exact e ▸ hL.2
+
 theorem hitting_interval_iff {𝒜 : Set (Set X)} {U : Set X}
     (h𝒜 : ∀ A ∈ 𝒜, A ⊆ U ∧ A.Nonempty) :
-    (∃ L, hitting 𝒜 U = Set.Icc L U) ↔ Hits 𝒜 (forced 𝒜) := by
-  have hle : ∀ F ∈ hitting 𝒜 U, forced 𝒜 ⊆ F := fun F hF =>
-    (sInter_hitting_eq_forced h𝒜) ▸ Set.sInter_subset_of_mem hF
-  constructor
-  · rintro ⟨L, hL⟩
-    have hU := univ_mem_hitting h𝒜
-    have hLU : L ⊆ U := by rw [hL] at hU; exact hU.1
-    have hLmem : L ∈ hitting 𝒜 U := by rw [hL]; exact ⟨le_rfl, hLU⟩
-    have hLf : L ⊆ forced 𝒜 := by
-      rw [← sInter_hitting_eq_forced h𝒜]
-      intro x hx F hF
-      rw [hL] at hF
-      exact hF.1 hx
-    intro A hA
-    obtain ⟨a, ha, haL⟩ := hLmem.2 A hA
-    exact ⟨a, ha, hLf haL⟩
-  · intro hf
-    refine ⟨forced 𝒜, Set.ext fun F => ⟨fun hF => ⟨hle F hF, hF.1⟩, fun ⟨h1, h2⟩ => ⟨h2, ?_⟩⟩⟩
-    intro A hA
-    obtain ⟨a, ha, haf⟩ := hf A hA
-    exact ⟨a, ha, h1 haf⟩
+    (∃ L, hitting 𝒜 U = Set.Icc L U) ↔ forced 𝒜 ∈ blocker 𝒜 :=
+  ⟨fun ⟨L, h⟩ => (hitting_interval_iff_general h𝒜).1 ⟨L, U, h⟩, fun hf => ⟨_, hitting_eq_Icc_forced h𝒜 hf⟩⟩
 
 end Hitting
 end Cascade.Sufficiency.PointDetermination

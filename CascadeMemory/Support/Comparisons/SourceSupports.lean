@@ -23,7 +23,7 @@ variable {C S : Type} {src : C → S} {U : Set (Set C)}
 theorem lift_wholeSource_eq_generated (hU : IsUpperSet U) (hc : MinComplete U Set.univ) :
     lift (wholeSource src) U = Generated ((src '' ·) '' minimals U) := by
   ext T
-  simp only [lift, wholeSource, Generated, Set.mem_preimage, Set.exists_mem_image, Set.mem_setOf_eq,
+  simp only [lift, wholeSource, Generated, Set.mem_preimage, SetLike.mem_coe, mem_upperClosure, Set.exists_mem_image,
     Set.image_subset_iff]
   refine ⟨fun h => ?_, fun ⟨P, hP, h⟩ => hU h hP.1⟩
   obtain ⟨P, h, hP⟩ := hc _ (Set.subset_univ _) h

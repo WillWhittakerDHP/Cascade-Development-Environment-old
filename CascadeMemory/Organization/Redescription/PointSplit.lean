@@ -2,6 +2,7 @@ import Organization.Grain
 import Organization.Redescription
 import Form.LeafClaimWitness
 import Form.Check
+import CascadeMemory.Form.LeafClaim.AttachmentSupport
 import Mathlib.Data.Finset.Card
 
 /-!
@@ -91,6 +92,8 @@ theorem capacity_iff {α : Type} [DecidableEq α] (sites land : Finset α) (k : 
 
 namespace Model
 open _root_.Form _root_.Form.Pres
+open Form.LeafClaim.AttachmentSupport (Support)
+
 /-- Coarse 1 is a settled point. Fine 3 is a closed whole of two settled points.
 The known connections run between `0` and the point, and between `0` and the whole. -/
 def coarse : Pres := ⟨[0,1], [], [], [], [], [(0,1),(1,0)], [], []⟩
@@ -147,10 +150,6 @@ theorem same_coarse_opposite_fine :
     landsB fine (gFine 1) 0 3 w = true ∧ landsB fine (gFine 2) 0 3 w = false := by decide
 
 
-/-- Some leaf of `r` has the feature `a`. -/
-def supported (P : Pres) (G : Comp) (r : Nat) (w : Nat → Nat → Prop) (a : Nat) : Prop :=
-  ∃ x ∈ G.leaves, P.den G r x ∧ w a x
-
 /-- Some connection from `s` lands in `r` at a leaf with the feature `a`. -/
 def joint (P : Pres) (G : Comp) (s r : Nat) (w : Nat → Nat → Prop) (a : Nat) : Prop :=
   ∃ e ∈ G.E, P.den G s e.1 ∧ P.den G r e.2 ∧ w a e.2
@@ -160,12 +159,12 @@ abbrev Test := (Nat → Prop) → (Nat → Prop) → Prop → Prop
 
 def profilePossible (P : Pres) (r : Nat) (oldCell : Bool) (T : Test) : Prop :=
   ∃ G w, P.Completes G ∧
-    T (supported P G r w)
-      (if oldCell then fun a => supported P G r w a ∧ P.Realizes G (0,r)
+    T (fun a => Support P G w a r)
+      (if oldCell then fun a => Support P G w a r ∧ P.Realizes G (0,r)
        else joint P G 0 r w) (P.Realizes G (0,r))
 
 theorem coarse_joint_is_support {G : Comp} (hG : coarse.Completes G) (w : Nat → Nat → Prop) :
-    joint coarse G 0 1 w = supported coarse G 1 w := by
+    joint coarse G 0 1 w = fun a => Support coarse G w a 1 := by
   funext a
   apply propext
   constructor
@@ -179,7 +178,7 @@ theorem coarse_joint_is_support {G : Comp} (hG : coarse.Completes G) (w : Nat �
 
 theorem supported_const {P : Pres} {G : Comp} {r : Nat}
     (hG : P.Completes G) (hr : r ∈ P.refs) (hs : r ∉ P.unsettled) (b : Nat → Prop) :
-    supported P G r (fun a _ => b a) = b := by
+    (fun a => Support P G (fun a _ => b a) a r) = b := by
   funext a
   apply propext
   obtain ⟨x, hx, hd⟩ := hG.pres r hr hs

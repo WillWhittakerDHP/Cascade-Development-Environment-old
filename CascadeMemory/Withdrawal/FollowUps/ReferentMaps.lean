@@ -35,7 +35,7 @@ theorem interch_iff_own_grounds_of_symmetry {M A P : Type} {base : Set M} {prem 
   have key (S : Set P) (c : A) : verdict (fun m => R m (f c)) (fam base prem S) =
       verdict (fun m => R m c) (fam base prem (π ⁻¹' S)) := by
     simp only [verdict, ← σ.forall_congr_right (q := fun m => m ∈ fam base prem S → _), mem, hR]
-  simp only [Interch, key, id]
+  simp only [Interch, EvidenceInterch, key, id]
   refine ⟨fun h S hS => ?_, fun h S hS => h _ fun p hp => (hC p).1 (hS hp)⟩
   simpa using h (π.symm ⁻¹' S) fun p hp => by simpa using (hC _).2 (hS hp)
 

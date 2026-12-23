@@ -44,37 +44,37 @@ variable (p : Standin n) (hidden : Finset (Fin n)) (cap : ℕ) (Adm : World → 
 theorem capped_gated_yes_iff :
     (∃ c ∈ capped p hidden cap, ∃ W, Adm W ∧ Ops.LinkQ W n ℓ S T c.2) ↔
       p.loOK = true ∧ ∃ W, Adm W ∧ ∃ V, RouteSlots n ℓ S T (openEdges W p.hiN) V ∧
-        hiddenCount hidden (forced p ++ V) ≤ cap := by
+        hiddenCount hidden (p.minSlots ++ V) ≤ cap := by
   constructor
   · rintro ⟨c, ⟨hc, hcap⟩, W, hW, hq⟩
     obtain ⟨V, hV⟩ := ulinkQ_iff_routeSlots.1 (linkQ_iff_openEdges.1 hq)
     obtain ⟨hok, -, hhi⟩ := (edges_family p c.2).1 ⟨c.1, hc⟩
     refine ⟨hok, W, hW, V, hV.mono fun e he => ?_, (hiddenCount_mono hidden fun u hu => ?_).trans hcap⟩
     · exact mem_openEdges.2 ((mem_openEdges.1 he).imp_left (hhi e))
-    · exact (List.mem_append.1 hu).elim (forced_mem p hc u)
+    · exact (List.mem_append.1 hu).elim (minSlots_sub hc u)
         (hV.on (fun e he => hc.2.2.2.2.2 e (mem_openEdges.1 he).1) u)
   · rintro ⟨hok, W, hW, V, hV, hcap⟩
     refine ⟨slotCompletion p V, ⟨slotCompletion_mem p hok
       (hV.on fun e he => hiN_on p e (mem_openEdges.1 he).1), hcap⟩, W, hW, linkQ_iff_openEdges.2 ?_⟩
-    refine ulinkQ_mono (fun e he => ?_) (hV.lift fun u hu => List.mem_append_right (forced p) hu)
+    refine ulinkQ_mono (fun e he => ?_) (hV.lift fun u hu => List.mem_append_right p.minSlots hu)
     obtain ⟨h1, h2⟩ := List.mem_filter.1 he
     obtain ⟨h1, h3⟩ := mem_openEdges.1 h1
     exact mem_openEdges.2 ⟨List.mem_filter.2 ⟨h1, h2⟩, h3⟩
 
 theorem capped_gated_no_iff :
     (∃ c ∈ capped p hidden cap, ∃ W, Adm W ∧ ¬ Ops.LinkQ W n ℓ S T c.2) ↔
-      p.loOK = true ∧ (∃ W, Adm W ∧ ¬ Ops.LinkQ W n ℓ S T p.known) ∧ hiddenCount hidden (forced p) ≤ cap := by
+      p.loOK = true ∧ (∃ W, Adm W ∧ ¬ Ops.LinkQ W n ℓ S T p.known) ∧ hiddenCount hidden p.minSlots ≤ cap := by
   constructor
   · rintro ⟨c, ⟨hc, hcap⟩, W, hW, hq⟩
     obtain ⟨hok, hkn, -⟩ := (edges_family p c.2).1 ⟨c.1, hc⟩
-    exact ⟨hok, ⟨W, hW, fun h => hq (linkQ_mono hkn h)⟩, (hiddenCount_mono hidden (forced_mem p hc)).trans hcap⟩
+    exact ⟨hok, ⟨W, hW, fun h => hq (linkQ_mono hkn h)⟩, (hiddenCount_mono hidden (minSlots_sub hc)).trans hcap⟩
   · rintro ⟨hok, ⟨W, hW, hq⟩, hcap⟩
-    exact ⟨_, ⟨forced_completion p hok, hcap⟩, W, hW, hq⟩
+    exact ⟨_, ⟨bot_mem p hok, hcap⟩, W, hW, hq⟩
 
 theorem union_capped_gated_yes_iff (ps : List (Standin n)) (w : Option Worlds) :
     (∃ x ∈ unionFamily ps w, hiddenCount hidden x.1.1 ≤ cap ∧ Ops.LinkQ x.2 n ℓ S T x.1.2) ↔
       ∃ k p, ps[k]? = some p ∧ p.loOK = true ∧ ∃ W, worldOK w k W ∧
-        ∃ V, RouteSlots n ℓ S T (openEdges W p.hiN) V ∧ hiddenCount hidden (forced p ++ V) ≤ cap := by
+        ∃ V, RouteSlots n ℓ S T (openEdges W p.hiN) V ∧ hiddenCount hidden (p.minSlots ++ V) ≤ cap := by
   simp only [← capped_gated_yes_iff]
   constructor
   · rintro ⟨⟨c, W⟩, ⟨k, p, hk, hc, hW⟩, hcap, hq⟩
@@ -85,7 +85,7 @@ theorem union_capped_gated_yes_iff (ps : List (Standin n)) (w : Option Worlds) :
 theorem union_capped_gated_no_iff (ps : List (Standin n)) (w : Option Worlds) :
     (∃ x ∈ unionFamily ps w, hiddenCount hidden x.1.1 ≤ cap ∧ ¬ Ops.LinkQ x.2 n ℓ S T x.1.2) ↔
       ∃ k p, ps[k]? = some p ∧ p.loOK = true ∧ (∃ W, worldOK w k W ∧ ¬ Ops.LinkQ W n ℓ S T p.known) ∧
-        hiddenCount hidden (forced p) ≤ cap := by
+        hiddenCount hidden p.minSlots ≤ cap := by
   simp only [← capped_gated_no_iff]
   constructor
   · rintro ⟨⟨c, W⟩, ⟨k, p, hk, hc, hW⟩, hcap, hq⟩

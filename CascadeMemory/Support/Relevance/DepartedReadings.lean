@@ -22,9 +22,6 @@ namespace Cascade.Support.Relevance
 
 variable {ι β γ : Type}
 
-/-- The box `K` attains the value that `f` takes at `σ`. -/
-def Faithful (f : (ι → β) → γ) (K : ι → β → Prop) (σ : ι → β) : Prop := ∃ τ, Within K τ ∧ f τ = f σ
-
 theorem departures_decide_iff {K : ι → β → Prop} (hK : ∀ i, ∃ b, K i b) :
     (∀ (f : (ι → β) → Bool) (σ σ' : ι → β), (∀ i, K i (σ i) ↔ K i (σ' i)) →
         (Faithful f K σ ↔ Faithful f K σ')) ↔

@@ -1,4 +1,5 @@
 import Mathlib
+import CascadeMemory.Excursion.Confinement.ConfinedRoutes
 import CascadeMemory.Excursion.Pooling.PooledReach
 
 /-!
@@ -7,8 +8,9 @@ import CascadeMemory.Excursion.Pooling.PooledReach
 * Certificates.  In a family `E σ` of networks on common vertices, an invariant certificate (`Cert`) shows that no
   installation `σ` leads from `s` to `t`.  One that is measurable for a partition of the installations exists iff the
   pooled graph of no inhabited block leads from `s` to `t` (`exists_measurable_cert_iff`); for all blocks this needs
-  `s ≠ t` or an installation (`exists_measurable_cert_iff_blocks`, `blocks_statement_false`).  One cut for all
-  installations exists iff the pooled graph of the whole family does not lead from `s` to `t` (`fixed_cut_iff`); the
+  `s ≠ t` or an installation (`exists_measurable_cert_iff_blocks`, `blocks_statement_false`).  Sources and targets may
+  be sets that vary with the installation (`exists_measurable_cert_between_sets_iff`).  One cut for all installations
+  exists iff the pooled graph of the whole family does not lead from `s` to `t` (`fixed_cut_iff`); the
   same holds of a constant certificate when there is an installation (`exists_constant_cert_iff`,
   `constant_cert_statement_needs_nonempty`).
 * Forbidden bundles.  An installation is an edge set `Set (V × V)`.  Over a down-closed family of allowed ones,
@@ -22,16 +24,10 @@ import CascadeMemory.Excursion.Pooling.PooledReach
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Confinement (NoExit)
 open Cascade.Excursion.Pooling (PooledStep)
 
 universe u v w
-
-theorem rtg_invariant {V : Type u} {r : V → V → Prop} (S : Set V)
-    (hS : ∀ x y, r x y → x ∈ S → y ∈ S) {x y : V} (h : ReflTransGen r x y) (hx : x ∈ S) :
-    y ∈ S := by
-  induction h with
-  | refl => exact hx
-  | tail _ hbc ih => exact hS _ _ hbc ih
 
 /-! ## Certificates and fixed cuts -/
 
@@ -44,17 +40,6 @@ which `v` may be reached. -/
 def Cert (E : Sel → V → V → Prop) (s t : V) (I : V → Set Sel) : Prop :=
   (∀ σ, σ ∈ I s) ∧ (∀ σ, σ ∉ I t) ∧ (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y)
 
-theorem exists_cert_iff (E : Sel → V → V → Prop) (s t : V) :
-    (∃ I, Cert E s t I) ↔ ∀ σ, ¬ ReflTransGen (E σ) s t := by
-  constructor
-  · rintro ⟨I, hs, ht, hc⟩ σ h
-    exact ht σ (rtg_invariant {y | σ ∈ I y} (fun x y hxy hx => hc σ x y hxy hx) h (hs σ))
-  · intro h
-    refine ⟨fun v => {σ | ReflTransGen (E σ) s v}, fun σ => ReflTransGen.refl,
-      fun σ hσ => h σ hσ, ?_⟩
-    intro σ x y hxy hx
-    exact ReflTransGen.tail hx hxy
-
 /-- `I` is `π`-measurable: each `I v` is a union of fibres of `π`. -/
 def FibreMeasurable {B : Type w} (π : Sel → B) (I : V → Set Sel) : Prop :=
   ∀ v σ σ', π σ = π σ' → (σ ∈ I v ↔ σ' ∈ I v)
@@ -64,23 +49,34 @@ gives the pooled graph `PooledStep E` of the whole family (`blockGraph_const`). 
 def blockGraph {B : Type w} (E : Sel → V → V → Prop) (π : Sel → B) (b : B) (x y : V) : Prop :=
   ∃ σ, π σ = b ∧ E σ x y
 
+theorem exists_measurable_cert_between_sets_iff {B : Type w} (E : Sel → V → V → Prop) (S T : Sel → Set V)
+    (π : Sel → B) :
+    (∃ I : V → Set Sel, (∀ σ, ∀ x ∈ S σ, σ ∈ I x) ∧ (∀ σ, ∀ y ∈ T σ, σ ∉ I y) ∧
+      (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y) ∧ FibreMeasurable π I) ↔
+      ∀ σ τ, π σ = π τ → ∀ x ∈ S σ, ∀ y ∈ T τ, ¬ ReflTransGen (blockGraph E π (π τ)) x y := by
+  constructor
+  · rintro ⟨I, hS, hT, hc, hm⟩ σ τ hστ x hx y hy h
+    refine hT τ y hy (NoExit.mem (U := {v | τ ∈ I v}) ?_ ((hm x σ τ hστ).1 (hS σ x hx)) h)
+    rintro a b ha ⟨ρ, hρ, e⟩
+    exact (hm b ρ τ hρ).1 (hc ρ a b e ((hm a ρ τ hρ).2 ha))
+  · intro h
+    refine ⟨fun v => {τ | ∃ σ, π σ = π τ ∧ ∃ x ∈ S σ, ReflTransGen (blockGraph E π (π τ)) x v},
+      fun σ x hx => ⟨σ, rfl, x, hx, .refl⟩, fun τ y hy ⟨σ, hσ, x, hx, hr⟩ => h σ τ hσ x hx y hy hr,
+      fun τ a b e ⟨σ, hσ, x, hx, hr⟩ => ⟨σ, hσ, x, hx, hr.tail ⟨τ, rfl, e⟩⟩, fun v σ τ hστ => ?_⟩
+    simp only [Set.mem_ofPred_eq, hστ]
+
 theorem exists_measurable_cert_iff {B : Type w} (E : Sel → V → V → Prop) (s t : V)
     (π : Sel → B) :
     (∃ I, Cert E s t I ∧ FibreMeasurable π I) ↔
       ∀ σ, ¬ ReflTransGen (blockGraph E π (π σ)) s t := by
-  constructor
-  · rintro ⟨I, ⟨hs, ht, hc⟩, hm⟩ σ h
-    refine ht σ (rtg_invariant {y | σ ∈ I y} ?_ h (hs σ))
-    rintro x y ⟨σ', hσ', hxy⟩ hx
-    have hx' : σ' ∈ I x := (hm x σ σ' hσ'.symm).1 hx
-    exact (hm y σ σ' hσ'.symm).2 (hc σ' x y hxy hx')
-  · intro h
-    refine ⟨fun v => {σ | ReflTransGen (blockGraph E π (π σ)) s v},
-      ⟨fun σ => ReflTransGen.refl, fun σ hσ => h σ hσ, ?_⟩, ?_⟩
-    · intro σ x y hxy hx
-      exact ReflTransGen.tail hx ⟨σ, rfl, hxy⟩
-    · intro v σ σ' hσ
-      simp only [Set.mem_ofPred_eq, hσ]
+  simpa [Cert, and_assoc] using
+    (exists_measurable_cert_between_sets_iff E (fun _ => {s}) (fun _ => {t}) π).trans
+      ⟨fun h σ => h σ σ rfl s rfl t rfl, by rintro h σ τ - _ rfl _ rfl; exact h τ⟩
+
+theorem exists_cert_iff (E : Sel → V → V → Prop) (s t : V) :
+    (∃ I, Cert E s t I) ↔ ∀ σ, ¬ ReflTransGen (E σ) s t := by
+  have hb : ∀ σ, blockGraph E id σ = E σ := fun σ => by funext x y; simp [blockGraph]
+  simpa [FibreMeasurable, hb] using exists_measurable_cert_iff E s t id
 
 theorem exists_measurable_cert_iff_blocks {B : Type w} (E : Sel → V → V → Prop) (s t : V)
     (π : Sel → B) (hst : s ≠ t ∨ Nonempty Sel) :
@@ -92,8 +88,8 @@ theorem exists_measurable_cert_iff_blocks {B : Type w} (E : Sel → V → V → 
   · obtain ⟨σ, rfl⟩ := hfib
     exact h σ hb
   · have hseq : s = t := by
-      refine rtg_invariant (r := blockGraph E π b) {y | s = y} ?_ hb rfl
-      rintro x y ⟨σ, hσ, _⟩ _
+      refine NoExit.mem (U := {y | s = y}) ?_ rfl hb
+      rintro x y _ ⟨σ, hσ, _⟩
       exact absurd ⟨σ, hσ⟩ hfib
     rcases hst with hst | hne
     · exact hst hseq
@@ -115,7 +111,7 @@ theorem fixed_cut_iff (E : Sel → V → V → Prop) (s t : V) :
       ¬ ReflTransGen (PooledStep E) s t := by
   constructor
   · rintro ⟨S, hs, ht, hc⟩ h
-    exact ht (rtg_invariant S (fun x y ⟨σ, hxy⟩ hx => hc σ x y hxy hx) h hs)
+    exact ht (NoExit.mem (fun x y hx ⟨σ, hxy⟩ => hc σ x y hxy hx) hs h)
   · intro h
     refine ⟨{y | ReflTransGen (PooledStep E) s y}, ReflTransGen.refl, h, ?_⟩
     intro σ x y hxy hx
@@ -177,11 +173,8 @@ variable {V : Type u}
 def Reach (F : Set (V × V)) (x y : V) : Prop := ReflTransGen (fun a b => (a, b) ∈ F) x y
 
 theorem Reach.mono {F G : Set (V × V)} (h : F ⊆ G) {x y : V} (hr : Reach F x y) :
-    Reach G x y := by
-  unfold Reach at *
-  induction hr with
-  | refl => exact ReflTransGen.refl
-  | tail _ hbc ih => exact ih.tail (h hbc)
+    Reach G x y :=
+  ReflTransGen.mono (fun _ _ e => h e) _ _ hr
 
 /-- A walk is a finite vertex sequence from `x` to `y` (no edge set imposed). -/
 inductive Walk : V → V → Type u
@@ -209,15 +202,12 @@ theorem Reach.exists_walk {F : Set (V × V)} {x y : V} (h : Reach F x y) :
     obtain ⟨p, hp⟩ := ih
     exact ⟨.cons _ p, by simp only [Walk.edges]; exact Set.insert_subset hab hp⟩
 
-/-- Down-closed family of edge sets. -/
-def DownClosed (A : Set (Set (V × V))) : Prop := ∀ F G, G ⊆ F → F ∈ A → G ∈ A
-
-theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : DownClosed A) (s t : V) :
+theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : IsLowerSet A) (s t : V) :
     (∃ F ∈ A, Reach F s t) ↔ ∃ p : Walk s t, p.edges ∈ A := by
   constructor
   · rintro ⟨F, hF, h⟩
     obtain ⟨p, hp⟩ := h.exists_walk
-    exact ⟨p, hA F _ hp hF⟩
+    exact ⟨p, hA hp hF⟩
   · rintro ⟨p, hp⟩
     exact ⟨p.edges, hp, p.reach⟩
 
@@ -225,7 +215,7 @@ theorem exists_reach_iff_exists_walk {A : Set (Set (V × V))} (hA : DownClosed A
 def AllowedBy (Bs : Set (Set (V × V))) : Set (Set (V × V)) := {F | ∀ B ∈ Bs, ¬ B ⊆ F}
 
 theorem downClosed_allowedBy (U : Set (V × V)) (Bs : Set (Set (V × V))) :
-    DownClosed {F | F ⊆ U ∧ F ∈ AllowedBy Bs} := by
+    IsLowerSet {F | F ⊆ U ∧ F ∈ AllowedBy Bs} := by
   rintro F G hGF ⟨hFU, hF⟩
   exact ⟨hGF.trans hFU, fun B hB hBG => hF B hB (hBG.trans hGF)⟩
 
@@ -323,29 +313,16 @@ def Necessary (ψ : (V → V → Prop) → Prop) (Gs : Set (Set (V × V))) : Pro
   ∀ G ∈ Gs, ψ (Reach G)
 
 theorem profile_accept (φ : (V → V → Prop) → Prop) (Gs : Set (Set (V × V))) :
-    Profile (accept φ Gs) = Profile Gs ∩ {ρ | φ ρ} := by
-  ext ρ
-  constructor
-  · rintro ⟨G, ⟨hG, hφ⟩, rfl⟩
-    exact ⟨⟨G, hG, rfl⟩, hφ⟩
-  · rintro ⟨⟨G, hG, rfl⟩, hφ⟩
-    exact ⟨G, ⟨hG, hφ⟩, rfl⟩
+    Profile (accept φ Gs) = Profile Gs ∩ {ρ | φ ρ} :=
+  Set.image_inter_preimage _ _ {ρ | φ ρ}
 
 theorem possible_iff_profile {ψ : (V → V → Prop) → Prop} {Gs : Set (Set (V × V))} :
-    Possible ψ Gs ↔ ∃ ρ ∈ Profile Gs, ψ ρ := by
-  constructor
-  · rintro ⟨G, hG, h⟩
-    exact ⟨_, ⟨G, hG, rfl⟩, h⟩
-  · rintro ⟨_, ⟨G, hG, rfl⟩, h⟩
-    exact ⟨G, hG, h⟩
+    Possible ψ Gs ↔ ∃ ρ ∈ Profile Gs, ψ ρ :=
+  Set.exists_mem_image.symm
 
 theorem necessary_iff_profile {ψ : (V → V → Prop) → Prop} {Gs : Set (Set (V × V))} :
-    Necessary ψ Gs ↔ ∀ ρ ∈ Profile Gs, ψ ρ := by
-  constructor
-  · rintro h _ ⟨G, hG, rfl⟩
-    exact h G hG
-  · intro h G hG
-    exact h _ ⟨G, hG, rfl⟩
+    Necessary ψ Gs ↔ ∀ ρ ∈ Profile Gs, ψ ρ :=
+  Set.forall_mem_image.symm
 
 theorem verdicts_eq_of_profile_eq {Gs Gs' : Set (Set (V × V))}
     (h : Profile Gs = Profile Gs') (ψ : (V → V → Prop) → Prop) :
@@ -605,10 +582,9 @@ theorem C3_withdraw :
 theorem reach_sub_U3_01 {F : Set (Fin 3 × Fin 3)} (hF : F ⊆ U3) (h : Reach F 0 1) :
     ((0 : Fin 3), (1 : Fin 3)) ∈ F := by
   by_contra hn
-  have := rtg_invariant (r := fun a b => (a, b) ∈ F) {v | v ≠ 1} ?_ h
-    (show (0 : Fin 3) ≠ 1 by decide)
+  have := NoExit.mem (U := {v | v ≠ 1}) ?_ (show (0 : Fin 3) ≠ 1 by decide) h
   · exact (this : (1 : Fin 3) ≠ 1) rfl
-  · intro a b hab ha
+  · intro a b ha hab
     have hU := hF hab
     simp only [U3, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hU
     rcases hU with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -620,10 +596,9 @@ theorem reach_sub_U3_01 {F : Set (Fin 3 × Fin 3)} (hF : F ⊆ U3) (h : Reach F 
 theorem reach_sub_U3_12 {F : Set (Fin 3 × Fin 3)} (hF : F ⊆ U3) (h : Reach F 1 2) :
     ((1 : Fin 3), (2 : Fin 3)) ∈ F := by
   by_contra hn
-  have := rtg_invariant (r := fun a b => (a, b) ∈ F) {v | v = 1} ?_ h
-    (show (1 : Fin 3) = 1 from rfl)
+  have := NoExit.mem (U := {v | v = 1}) ?_ (show (1 : Fin 3) = 1 from rfl) h
   · exact absurd this (show ¬ ((2 : Fin 3) = 1) by decide)
-  · intro a b hab ha
+  · intro a b ha hab
     have hU := hF hab
     simp only [U3, Set.mem_insert_iff, Set.mem_singleton_iff, Prod.mk.injEq] at hU
     rcases hU with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩

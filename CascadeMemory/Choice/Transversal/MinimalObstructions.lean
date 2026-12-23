@@ -24,7 +24,7 @@ open Function (onFun)
 
 variable {X ι O : Type} {I : Issue X} {t : ι → X → O} {A B J : Set ι} {Γ : Set X}
 
-theorem sufficient_union_iff_minimal (hI : DownClosed I) (hΓ : Γ.Finite) :
+theorem sufficient_union_iff_minimal (hI : IsLowerSet I) (hΓ : Γ.Finite) :
     Sufficient I t (A ∪ B) Γ ↔ ∀ S, Minimal (Obstruction I t A Γ) S → ∃ i ∈ B, Breaks t i S := by
   rw [sufficient_union_iff hI]
   refine ⟨fun h S hS => h S hS.1, fun h S hS => ?_⟩
@@ -36,7 +36,7 @@ theorem sufficient_union_iff_minimal (hI : DownClosed I) (hΓ : Γ.Finite) :
 /-- The tests that break `S`. -/
 def breakers (t : ι → X → O) (S : Set X) : Set ι := {i | Breaks t i S}
 
-theorem setOf_sufficient_eq_blocker [Finite ι] (hI : DownClosed I) :
+theorem setOf_sufficient_eq_blocker [Finite ι] (hI : IsLowerSet I) :
     {J | Sufficient I t J Γ} = blocker (minimals (breakers t '' {S | Obstruction I t ∅ Γ S})) := by
   ext J
   rw [Set.mem_setOf_eq, sufficient_iff_hits' hI]
@@ -49,7 +49,7 @@ theorem setOf_sufficient_eq_blocker [Finite ι] (hI : DownClosed I) :
     obtain ⟨i, hi, hJ⟩ := h m hm
     exact ⟨i, hJ, hle hi⟩
 
-theorem card_le_of_disjoint_breakers {κ : Type} (hI : DownClosed I) {S : κ → Set X}
+theorem card_le_of_disjoint_breakers {κ : Type} (hI : IsLowerSet I) {S : κ → Set X}
     (hS : ∀ k, Obstruction I t ∅ Γ (S k)) (hd : Pairwise (onFun Disjoint fun k => breakers t (S k)))
     (hJ : Sufficient I t J Γ) : ENat.card κ ≤ J.encard := by
   choose f hf hb using fun k => (sufficient_iff_hits' hI).1 hJ (S k) (hS k)

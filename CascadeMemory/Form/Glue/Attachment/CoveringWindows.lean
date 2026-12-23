@@ -15,7 +15,7 @@ set_option autoImplicit false
 
 namespace Cascade.Form.Glue.Attachment
 
-open Windows.JoinDependency (res)
+open Windows.JoinDependency (realized_of_univ res)
 
 variable {P : Type} {V : P → Type}
 
@@ -29,17 +29,8 @@ theorem canon_range_familyOf {J : Type} (u : J → Set P) (D : Set (∀ p, V p))
 theorem realized_iff_eq_canon_of_univ_mem {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)}
     (hC : Set.univ ∈ C) (hc : Compatible C e) (G : Set (∀ p, V p)) :
     Realized C e G ↔ G = canon C e := by
-  rw [compatible_iff] at hc
-  have key : Realized C e {g | res Set.univ g ∈ e Set.univ} := realized_iff.2 fun U hU => by
-    ext s
-    constructor
-    · intro hs
-      obtain ⟨t, ht, h⟩ := (hc U hU _ hC).subset ⟨s, hs, rfl⟩
-      exact ⟨fun p => t ⟨p, trivial⟩, ht, funext fun p => congrFun h ⟨p, p.2, trivial⟩⟩
-    · rintro ⟨g, hg, rfl⟩
-      obtain ⟨t, ht, h⟩ := (hc U hU _ hC).superset ⟨_, hg, rfl⟩
-      have : t = res U g := funext fun p => congrFun h ⟨p, p.2, trivial⟩
-      exact this ▸ ht
+  have key := realized_of_univ (S := Set.univ) (U := fun U : C => U.1) (i := ⟨_, hC⟩) rfl
+    (fun x _ => ⟨fun p => x ⟨p, trivial⟩, trivial, rfl⟩) hc
   have inj : Function.Injective (res (V := V) Set.univ) :=
     fun g g' h => funext fun p => congrFun h ⟨p, trivial⟩
   have hK := realizable_iff_canon.1 ⟨_, key⟩

@@ -1,6 +1,7 @@
 import Mathlib
 import CascadeMemory.Withdrawal.Ledgers.Operations
 import CascadeMemory.Inquiry.ChangeVersusRevision.Change
+import CascadeMemory.Inquiry.RestrictionFutures.RestrictionFutures
 
 /-!
 # What must be kept of a set of possible histories when grounds about the past may still be accepted
@@ -186,29 +187,6 @@ theorem P_id_eq_inter_pred (τ : W → W → Prop) (A₀ : Set W) (y : W) :
   ext x
   simp only [P, pred, id, Set.mem_setOf_eq, Set.mem_inter_iff, exists_eq_right]
 
-/-- The statement of `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff`, from `reading_congr_iff`
-at `v = id`. -/
-example (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
-    (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
-        present H = present H' →
-        ∀ ψ ∈ Ψ, present (H ∩ before ψ) = present (H' ∩ before ψ)) ↔
-      (∀ ψ ∈ Ψ, ∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) := by
-  have key : ∀ ψ : Set W,
-      (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
-        present H = present H' → present (H ∩ before ψ) = present (H' ∩ before ψ)) ↔
-      (∀ w', A₀ ∩ pred τ w' ⊆ ψ ∨ A₀ ∩ pred τ w' ∩ ψ = ∅) := by
-    intro ψ
-    have e := reading_congr_iff τ A₀ (id : W → W) ψ
-    simp only [admissible_iff_lawful_before, adm_eq_inter_before, R_id_eq_present,
-      P_id_eq_inter_pred] at e
-    rw [e]
-    exact forall_congr' fun w' => (constant_on_iff _ ψ).symm
-  constructor
-  · intro h ψ hψ
-    exact (key ψ).mp fun H H' a b c => h H H' a b c ψ hψ
-  · intro h H H' a b c ψ hψ
-    exact (key ψ).mpr (h ψ hψ) H H' a b c
-
 theorem present_exact_iff (τ : W → W → Prop) (A₀ : Set W) (ψ : Set W) :
     (∃ f : Set W → Set W, ∀ H : Set (W × W), H ⊆ lawful τ ∩ before A₀ →
         present (H ∩ before ψ) = f (present H)) ↔
@@ -225,11 +203,12 @@ end Present
 
 The joint record is downward closed (`D_downward`), updates itself on admission of a ground in `Ψ` (`D_inter`), and is
 the same thing as the survivor function on finite subsets of `Ψ` (`D_eq_iff_surv`).  Admissions commute: what a sequence
-of them leaves depends only on the set of grounds admitted (`admitList_congr`, `image_admitList`). -/
+of them leaves depends only on the set of grounds admitted (`restrictWord_congr`, `image_restrictWord`). -/
 
 section SetupB
 
 open scoped Classical
+open Inquiry.RestrictionFutures (restrictWord restrictWord_eq)
 
 variable {Hist Y : Type*}
 
@@ -289,39 +268,18 @@ theorem D_eq_iff_surv (H H' : Set Hist) :
       rw [← mem_surv_iff v Ψ H' y hF, ← h F hF] at hFD
       exact (mem_surv_iff v Ψ H y hF).mp hFD
 
-/-- Admitting a list of grounds in sequence. -/
-def admitList (H : Set Hist) (l : List (Set Hist)) : Set Hist := l.foldl (fun K ψ => K ∩ ψ) H
+theorem restrictWord_congr (H : Set Hist) {l l' : List (Set Hist)} (hl : l.toFinset = l'.toFinset) :
+    restrictWord l H = restrictWord l' H := by
+  rw [restrictWord_eq, restrictWord_eq]
+  simp only [← List.mem_toFinset, hl]
 
-theorem admitList_eq (H : Set Hist) (l : List (Set Hist)) :
-    admitList H l = {h ∈ H | ∀ ψ ∈ l, h ∈ ψ} := by
-  induction l generalizing H with
-  | nil => ext h; simp [admitList]
-  | cons ψ l ih =>
-    rw [show admitList H (ψ :: l) = admitList (H ∩ ψ) l from rfl, ih]
-    ext h
-    simp only [Set.mem_setOf_eq, Set.mem_inter_iff, List.mem_cons, forall_eq_or_imp]
-    tauto
-
-theorem admitList_congr (H : Set Hist) {l l' : List (Set Hist)} (hl : l.toFinset = l'.toFinset) :
-    admitList H l = admitList H l' := by
-  rw [admitList_eq, admitList_eq]
-  ext h
-  simp only [Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨hH, hs⟩
-    refine ⟨hH, fun ψ hψ => hs ψ ?_⟩
-    rw [← List.mem_toFinset, hl, List.mem_toFinset]; exact hψ
-  · rintro ⟨hH, hs⟩
-    refine ⟨hH, fun ψ hψ => hs ψ ?_⟩
-    rw [← List.mem_toFinset, ← hl, List.mem_toFinset]; exact hψ
-
-theorem image_admitList (H : Set Hist) (l : List (Set Hist)) :
-    v '' admitList H l = surv v H l.toFinset := by
-  rw [admitList_eq]
+theorem image_restrictWord (H : Set Hist) (l : List (Set Hist)) :
+    v '' restrictWord l H = surv v H l.toFinset := by
+  rw [restrictWord_eq]
   unfold surv
   congr 1
   ext h
-  simp only [Set.mem_setOf_eq, List.mem_toFinset]
+  simp
 
 theorem D_eq_of_surv_factor {ρ : Type*} (r : Set Hist → ρ) (g : Finset (Set Hist) → ρ → Set Y)
     (hg : ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → ∀ H, surv v H F = g F (r H)) (H : Set Hist) :

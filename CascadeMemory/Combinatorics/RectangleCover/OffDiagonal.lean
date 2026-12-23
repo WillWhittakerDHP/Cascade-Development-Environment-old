@@ -1,7 +1,5 @@
 import Mathlib.Data.Fintype.Pi
 import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Fin.VecNotation
 
 /-!
 # Rectangle (biclique) cover number of the n × n off-diagonal table
@@ -12,7 +10,6 @@ off-diagonal cell.  `coverNumber n` is the least such `k`.
 
 * `hasCover_iff_antichain`: a cover by `k` rectangles exists iff there are `n` pairwise
   ⊆-incomparable subsets of `Fin k` (row `r` ↦ the rectangles using `r` as a row).
-* `coverNumber_two` … `coverNumber_six`: the values 2, 3, 4, 4, 4 for n = 2..6.
 * For every `n` the cover number is the least `k` with `n ≤ C(k, ⌊k/2⌋)` (de Caen, Gregory and Pullman,
   via Sperner's theorem): `coverNumber_le_iff` in `SpernerNumber.lean`.
 -/
@@ -49,11 +46,6 @@ theorem hasCover_iff_antichain (n k : ℕ) : Nonempty (Cover n k) ↔ AntichainO
       obtain ⟨t, ht, ht'⟩ := Finset.not_subset.1 (hf r c hrc)
       exact ⟨t, by simp [ht], by simp [ht']⟩
 
-theorem antichain_mono_n {m n k : ℕ} (h : m ≤ n) : AntichainOf n k → AntichainOf m k := by
-  rintro ⟨f, hf⟩
-  refine ⟨fun r => f (Fin.castLE h r), fun r c hrc => hf _ _ ?_⟩
-  intro e; exact hrc (Fin.castLE_injective h e)
-
 theorem antichain_mono_k {n k k' : ℕ} (h : k ≤ k') : AntichainOf n k → AntichainOf n k' := by
   rintro ⟨f, hf⟩
   refine ⟨fun r => (f r).map (Fin.castLEEmb h), fun r c hrc hsub => hf r c hrc ?_⟩
@@ -66,45 +58,5 @@ open Classical in
 /-- The rectangle (biclique) cover number of the `n × n` off-diagonal table. -/
 noncomputable def coverNumber (n : ℕ) : ℕ :=
   Nat.find (⟨n, (hasCover_iff_antichain n n).2 (antichain_self n)⟩ : ∃ k, Nonempty (Cover n k))
-
-theorem coverNumber_eq {n k : ℕ} (h1 : AntichainOf n k) (h0 : ¬ AntichainOf n (k - 1))
-    (hk : 0 < k) : coverNumber n = k := by
-  classical
-  unfold coverNumber
-  rw [Nat.find_eq_iff]
-  refine ⟨(hasCover_iff_antichain n k).2 h1, fun j hj hc => h0 ?_⟩
-  exact antichain_mono_k (by omega) ((hasCover_iff_antichain n j).1 hc)
-
-/-! ## Small tables -/
-
-/-- The six 2-subsets of `Fin 4`. -/
-def sixPairs : Fin 6 → Finset (Fin 4) :=
-  ![{0, 1}, {0, 2}, {0, 3}, {1, 2}, {1, 3}, {2, 3}]
-
-theorem antichain_6_4 : AntichainOf 6 4 := ⟨sixPairs, by decide +kernel⟩
-
-theorem not_antichain_2_1 : ¬ AntichainOf 2 1 := by unfold AntichainOf; decide
-
-theorem not_antichain_3_2 : ¬ AntichainOf 3 2 := by unfold AntichainOf; decide
-
-set_option maxRecDepth 100000 in
-theorem not_antichain_4_3 : ¬ AntichainOf 4 3 := by unfold AntichainOf; decide +kernel
-
-theorem coverNumber_two : coverNumber 2 = 2 :=
-  coverNumber_eq (antichain_self 2) not_antichain_2_1 (by decide)
-
-theorem coverNumber_three : coverNumber 3 = 3 :=
-  coverNumber_eq (antichain_self 3) not_antichain_3_2 (by decide)
-
-theorem coverNumber_four : coverNumber 4 = 4 :=
-  coverNumber_eq (antichain_self 4) not_antichain_4_3 (by decide)
-
-theorem coverNumber_five : coverNumber 5 = 4 :=
-  coverNumber_eq (antichain_mono_n (by decide) antichain_6_4)
-    (fun h => not_antichain_4_3 (antichain_mono_n (by decide) h)) (by decide)
-
-theorem coverNumber_six : coverNumber 6 = 4 :=
-  coverNumber_eq antichain_6_4
-    (fun h => not_antichain_4_3 (antichain_mono_n (by decide) h)) (by decide)
 
 end Cascade.Combinatorics.RectangleCover.OffDiagonal

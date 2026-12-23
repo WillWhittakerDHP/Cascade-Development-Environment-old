@@ -5,7 +5,7 @@ import CascadeMemory.Histories.Time.ReadoutLifting
 
 Let `π` read the values of timed histories, and let the segments of the law `D` lift along `π`.  Then the readouts have
 a segment law of their own, whose segments are the readouts of segments of `D` (`SegmentLaw.image`), and the steps of an
-operation between readouts are the readouts of its steps (`imageStep`).
+operation between readouts are the readouts of its steps (`Relation.Map (Ev o) π π`).
 
 Every history has a history of readouts, which has its steps and visits read by `π` (`Hist.exists_image`).  Conversely
 let a history of readouts be given, each segment and each step of it taken from some segment or step of its own.  If
@@ -46,16 +46,13 @@ def SegmentLaw.image [LinearOrder T] (D : SegmentLaw T V) (π : V → K) (hs : S
   formed := fun ⟨p, hp, e⟩ t h1 h2 => ⟨p t, D.formed hp t h1 h2, e t h1 h2⟩
   unit := fun a _ ⟨x, hx, e⟩ => ⟨fun _ => x, D.unit a x hx, fun _ _ _ => e⟩
 
-/-- The steps of `o` between readouts: the readouts of its steps. -/
-def imageStep (Ev : O → V → V → Prop) (π : V → K) (o : O) (k l : K) : Prop := ∃ x y, Ev o x y ∧ π x = k ∧ π y = l
-
 variable [LinearOrder T] {D : SegmentLaw T V} {Ev : O → V → V → Prop} {π : V → K} {a c : T}
 
 theorem Hist.exists_image (hs : SegLifts D.Φ D.L.Adm π) {x y : V} (h : Hist D Ev a c x y) :
-    ∃ g : Hist (D.image π hs) (imageStep Ev π) a c (π x) (π y), g.stepList = h.stepList.map (Step.map π) ∧
-      ∀ t k, g.Visits t k ↔ ∃ v, h.Visits t v ∧ π v = k := by
-  obtain ⟨_, rfl, g, h1, h2⟩ := h.exists_same_readouts (E := D.image π hs) (Ev' := imageStep Ev π) (Φ := fun _ => True)
-    (σ := id) (fun _ _ => trivial) (fun _ v _ e hv => ⟨v, hv, e.symm⟩)
+    ∃ g : Hist (D.image π hs) (fun o => Relation.Map (Ev o) π π) a c (π x) (π y),
+      g.stepList = h.stepList.map (Step.map π) ∧ ∀ t k, g.Visits t k ↔ ∃ v, h.Visits t v ∧ π v = k := by
+  obtain ⟨_, rfl, g, h1, h2⟩ := h.exists_same_readouts (E := D.image π hs) (Ev' := fun o => Relation.Map (Ev o) π π)
+    (Φ := fun _ => True) (σ := id) (fun _ _ => trivial) (fun _ v _ e hv => ⟨v, hv, e.symm⟩)
     (fun _ _ p _ hp _ _ e => ⟨fun t => π (p t), ⟨p, hp, fun _ _ _ => rfl⟩, e.symm, fun _ _ _ => rfl⟩)
     (fun _ _ x y ho _ _ e => ⟨π y, ⟨x, y, ho, e.symm, rfl⟩, trivial, rfl⟩) (w := π x) trivial rfl
   exact ⟨g, (List.map_id _).symm.trans h1, fun t k => by simpa using Hist.visits_readout_iff h2 t k⟩
@@ -67,24 +64,26 @@ theorem image_segAnswers (hs : SegLifts D.Φ D.L.Adm π) :
   exact ⟨p', hp', h0, fun t t1 t2 => (e' t t1 t2).trans (e t t1 t2)⟩
 
 omit [LinearOrder T] in
-theorem imageStep_stepAnswers {Φ : V → Prop} {o : O} (hE : StepLifts Φ (Ev o) π) :
-    StepAnswers (imageStep Ev π o) Φ (Ev o) fun v k => π v = k := by
+theorem map_stepAnswers {Φ : V → Prop} {o : O} (hE : StepLifts Φ (Ev o) π) :
+    StepAnswers (Relation.Map (Ev o) π π) Φ (Ev o) fun v k => π v = k := by
   rintro _ _ ⟨v, z, ho, rfl, rfl⟩ v' hv' e
   exact hE ho v' hv' e
 
 theorem Hist.exists_of_image {hs : SegLifts D.Φ D.L.Adm π} {k l : K}
-    (g : Hist (D.image π hs) (imageStep Ev π) a c k l) (hE : ∀ e ∈ g.ops, StepLifts D.Φ (Ev e.2) π) {x : V}
-    (hx : D.Φ x) (hk : π x = k) : ∃ y, π y = l ∧ ∃ h : Hist D Ev a c x y, h.stepList.map (Step.map π) = g.stepList ∧
+    (g : Hist (D.image π hs) (fun o => Relation.Map (Ev o) π π) a c k l)
+    (hE : ∀ e ∈ g.ops, StepLifts D.Φ (Ev e.2) π) {x : V} (hx : D.Φ x) (hk : π x = k) :
+    ∃ y, π y = l ∧ ∃ h : Hist D Ev a c x y, h.stepList.map (Step.map π) = g.stepList ∧
       ∀ t k, (∃ v, h.Visits t v ∧ π v = k) ↔ g.Visits t k := by
   obtain ⟨y, hy, h, h1, h2⟩ := g.exists_same_readouts (E := D) (Ev' := Ev) (ρ := id) (σ := π) (fun _ h => h)
-    (fun _ _ h _ _ => h) (image_segAnswers hs) (fun e he => imageStep_stepAnswers (hE e he)) hx hk
+    (fun _ _ h _ _ => h) (image_segAnswers hs) (fun e he => map_stepAnswers (hE e he)) hx hk
   exact ⟨y, hy, h, h1.trans (List.map_id _), fun t k => by simpa using Hist.visits_readout_iff h2 t k⟩
 
 theorem exists_hist_iff_image (hs : SegLifts D.Φ D.L.Adm π) (hE : ∀ o, StepLifts D.Φ (Ev o) π) {x : V} (hx : D.Φ x)
     {l : K} {s : List (Step T O K)} {R : T → K → Prop} :
     (∃ y, π y = l ∧ ∃ h : Hist D Ev a c x y, h.stepList.map (Step.map π) = s ∧
         ∀ t k, (∃ v, h.Visits t v ∧ π v = k) ↔ R t k) ↔
-      ∃ g : Hist (D.image π hs) (imageStep Ev π) a c (π x) l, g.stepList = s ∧ ∀ t k, g.Visits t k ↔ R t k := by
+      ∃ g : Hist (D.image π hs) (fun o => Relation.Map (Ev o) π π) a c (π x) l,
+        g.stepList = s ∧ ∀ t k, g.Visits t k ↔ R t k := by
   constructor
   · rintro ⟨y, rfl, h, rfl, hR⟩
     obtain ⟨g, h1, h2⟩ := h.exists_image hs

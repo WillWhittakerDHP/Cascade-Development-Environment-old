@@ -57,19 +57,12 @@ theorem eq_of_profile_eq_of_monotone [LinearOrder V] {x y : Fin n → V} (hx : M
 
 theorem settled_by_durations_iff [DecidableEq V] {A : Type} [Nonempty A] (Q : (Fin n → V) → A) :
     (∃ Q' : (V → ℕ) → A, ∀ x, Q x = Q' (profile x)) ↔ ∀ x (σ : Equiv.Perm (Fin n)), Q (x ∘ σ) = Q x := by
-  classical
-  constructor
-  · rintro ⟨Q', hQ⟩ x σ
-    rw [hQ, hQ, profile_perm]
-  · intro hinv
-    refine ⟨fun p => if h : ∃ x, profile x = p then Q (Classical.choose h) else Classical.arbitrary A,
-      fun x => ?_⟩
-    have h : ∃ x', profile x' = profile x := ⟨x, rfl⟩
-    dsimp only
-    rw [dif_pos h]
-    obtain ⟨σ, hσ⟩ := exists_perm_of_profile_eq (Classical.choose_spec h).symm
-    calc Q x = Q (Classical.choose h ∘ σ) := by rw [hσ]
-      _ = Q (Classical.choose h) := hinv _ σ
+  have := Function.factorsThrough_iff (f := profile (n := n) (V := V)) Q
+  simp only [funext_iff, Function.comp] at this
+  rw [← this]
+  refine ⟨fun h x σ => h (profile_perm x σ), fun h x y e => ?_⟩
+  obtain ⟨σ, rfl⟩ := exists_perm_of_profile_eq e
+  exact h y σ
 
 /-! ## Claims that need arrangement -/
 

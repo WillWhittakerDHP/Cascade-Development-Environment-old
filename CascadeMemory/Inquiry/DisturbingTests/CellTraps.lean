@@ -198,7 +198,7 @@ theorem not_pointSettleable (n : ℕ) :
   classical
   intro h
   obtain ⟨σ, hw, hs⟩ := h (List.replicate (n + 1) false) trivial
-  obtain ⟨S, -, hS, y, hy⟩ := Compactness.certificate_of_settlesAt_card _ _ _ σ n _ _ hw hs
+  obtain ⟨S, -, hS, y, hy⟩ := Settling.FreeAccess.certificate_of_settlesAt_card _ _ _ σ n _ _ hw hs
   obtain ⟨j, hj, hjS⟩ : ∃ j < n + 1, some j ∉ S := by
     by_contra! h
     have := Finset.card_le_card (s := (Finset.range (n + 1)).image some) (t := S) (by simpa [Finset.subset_iff] using h)

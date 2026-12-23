@@ -28,7 +28,8 @@ set_option autoImplicit false
 
 namespace Cascade.Support.Conflicts
 
-open State.Present.Accounts (profile profile_coherent maximal_is_profile)
+open _root_.Organization.Incidence (fib)
+open State.Present.Accounts (profile_coherent maximal_is_profile)
 open Withdrawal.Supports (Nogoods Inconsistent)
 
 variable {M ι : Type} {Γ : Set M} {c : ι → M → Prop}
@@ -37,20 +38,20 @@ theorem antitone_satisfiable (Γ : Set M) (c : ι → M → Prop) : Antitone fun
   fun _ _ h hT => hT.mono (fam_anti h)
 
 theorem maximal_satisfiable_iff {S : Set ι} :
-    Maximal (fun S => (fam Γ c S).Nonempty) S ↔ ∃ m, MaximalFor (· ∈ Γ) (profile c) m ∧ profile c m = S := by
+    Maximal (fun S => (fam Γ c S).Nonempty) S ↔ ∃ m, MaximalFor (· ∈ Γ) (fib c) m ∧ fib c m = S := by
   constructor
   · intro h
-    obtain ⟨m, hm, rfl⟩ := maximal_is_profile c ⟨h.1, fun T hT hS => (h.eq_of_subset hT hS).symm⟩
+    obtain ⟨m, hm, rfl⟩ := maximal_is_profile c h
     exact ⟨m, ⟨hm, fun m' hm' => h.2 (profile_coherent c hm')⟩, rfl⟩
   · rintro ⟨m, h, rfl⟩
     exact ⟨profile_coherent c h.1, fun T ⟨m', hm', hT⟩ hS => fun i hi => h.2 hm' (hS.trans hT) (hT i hi)⟩
 
 theorem biUnion_fam_maximal :
-    ⋃ S ∈ {S | Maximal (fun S => (fam Γ c S).Nonempty) S}, fam Γ c S = {m | MaximalFor (· ∈ Γ) (profile c) m} := by
+    ⋃ S ∈ {S | Maximal (fun S => (fam Γ c S).Nonempty) S}, fam Γ c S = {m | MaximalFor (· ∈ Γ) (fib c) m} := by
   ext m
   simp only [Set.mem_iUnion₂, Set.mem_ofPred_eq, exists_prop]
   constructor
-  · rintro ⟨S, hS, hm, hSm : S ⊆ profile c m⟩
+  · rintro ⟨S, hS, hm, hSm : S ⊆ fib c m⟩
     exact ⟨hm, fun m' hm' h => (hS.2 (profile_coherent c hm') (hSm.trans h)).trans hSm⟩
   · exact fun h => ⟨_, maximal_satisfiable_iff.2 ⟨m, h, rfl⟩, h.1, fun _ => id⟩
 
@@ -134,19 +135,19 @@ theorem Examples.common_entries_weaker :
     ⋂₀ {S | Maximal (fun S => (fam Set.univ c S).Nonempty) S} = ∅ ∧
       ⋃ S ∈ {S | Maximal (fun S => (fam Set.univ c S).Nonempty) S}, fam Set.univ c S = {m | m.2 = true} := by
   intro c
-  have h : {m | MaximalFor (· ∈ Set.univ) (profile c) m} = {m | m.2 = true} := by
+  have h : {m | MaximalFor (· ∈ Set.univ) (fib c) m} = {m | m.2 = true} := by
     ext m
-    simp only [MaximalFor, Set.mem_univ, true_and, forall_const, profile, Set.ofPred_subset_ofPred,
+    simp only [MaximalFor, Set.mem_univ, true_and, forall_const, fib, Set.ofPred_subset_ofPred,
       Set.mem_ofPred_eq, c, Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     revert m; decide
   refine ⟨Set.eq_empty_of_forall_notMem fun i hi => ?_, biUnion_fam_maximal.trans h⟩
-  have k (m : Bool × Bool) (hm : m.2 = true) : i ∈ profile c m :=
+  have k (m : Bool × Bool) (hm : m.2 = true) : i ∈ fib c m :=
     hi _ (maximal_satisfiable_iff.2 ⟨m, h.symm.subset hm, rfl⟩)
   have a := k (true, true) rfl
   have b := k (false, true) rfl
   fin_cases i
-  · simp [profile, c] at b
-  · simp [profile, c] at a
+  · simp [fib, c] at b
+  · simp [fib, c] at a
 
 theorem Examples.equal_unions_part :
     let u (n : ℕ) (c : Fin n → Bool → Prop) : Set Bool :=
@@ -158,11 +159,11 @@ theorem Examples.equal_unions_part :
   simp only [u, biUnion_fam_maximal]
   constructor
   · ext m
-    simp only [MaximalFor, Set.mem_univ, true_and, forall_const, profile, Set.ofPred_subset_ofPred,
+    simp only [MaximalFor, Set.mem_univ, true_and, forall_const, fib, Set.ofPred_subset_ofPred,
       Set.mem_ofPred_eq, c, c', Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     revert m; decide
   · intro h
     have := congrArg (false ∈ ·) h
-    simp [MaximalFor, profile, c, c'] at this
+    simp [MaximalFor, fib, c, c'] at this
 
 end Cascade.Support.Conflicts

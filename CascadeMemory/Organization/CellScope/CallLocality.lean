@@ -10,6 +10,9 @@ agreement at the keys of every law (`lawKeys I.laws`); here only the laws called
 
 * `ckeys L φ`: the keys `φ` reads when law calls are followed as `fsemA` follows them (positional lookup,
   then the prefix `L.take i`);
+* `reach n L env φ`: the pairs (key, description) at which `fsemA` can consult its supplier, law calls followed with
+  their evaluated arguments and a quantifier ranging over the `n` declared descriptions; agreement at these pairs keeps
+  every truth value (`fsemA_congr_reach`), and their keys are among `ckeys L φ` (`reach_keys`);
 * `fsemA_congrC`, `possibleAnsA_congrC`, `semanticAnswerA_congrC`: locality with these keys;
 * `ckeys_not_minimal`: the list can hold a key on which the truth value never depends;
 * `ckeys_subset`, `relevantKeysC_subset`: these keys are among those of `Cascade.Reference.relevantKeys`;
@@ -61,69 +64,73 @@ theorem ckeys_law_none {L : List Law} {i : Nat} {args : List Tm} (h : L[i]? = no
     ckeys L (.law i args) = [] := by
   rw [ckeys]; split <;> simp_all
 
-theorem fsemA_congrC {A A' : Atoms} {nDesc : Nat} {W : World} :
-    ∀ (L : List Law) (env : List Nat) (φ : Fml), AgreeAt A A' W (ckeys L φ) →
-      (fsemA A nDesc W L env φ ↔ fsemA A' nDesc W L env φ)
-  | L, env, .tt, _ => by rw [fsemA, fsemA]
-  | L, env, .ff, _ => by rw [fsemA, fsemA]
-  | L, env, .not p, h => by
-    rw [ckeys] at h
-    rw [fsemA, fsemA, fsemA_congrC L env p h]
-  | L, env, .and p q, h => by
-    rw [ckeys] at h
-    rw [fsemA, fsemA, fsemA_congrC L env p (h.mono fun _ hk => List.mem_append_left _ hk),
-      fsemA_congrC L env q (h.mono fun _ hk => List.mem_append_right _ hk)]
-  | L, env, .or p q, h => by
-    rw [ckeys] at h
-    rw [fsemA, fsemA, fsemA_congrC L env p (h.mono fun _ hk => List.mem_append_left _ hk),
-      fsemA_congrC L env q (h.mono fun _ hk => List.mem_append_right _ hk)]
-  | L, env, .denotes t, _ => by rw [fsemA, fsemA]
-  | L, env, .exists_ b, _ => by rw [fsemA, fsemA]
-  | L, env, .refIs t b, _ => by rw [fsemA, fsemA]
-  | L, env, .coref t u, _ => by rw [fsemA, fsemA]
-  | L, env, .attrIs a t v, _ => by rw [fsemA, fsemA]
-  | L, env, .constituent X t, h => by
-    rw [fsemA, fsemA]
-    exact exists_congr fun b => and_congr_right fun hb =>
-      h (.constituent X) (by simp [ckeys]) _ b hb
-  | L, env, .member X t, h => by
-    rw [fsemA, fsemA]
-    exact exists_congr fun b => and_congr_right fun hb =>
-      h (.member X) (by simp [ckeys]) _ b hb
-  | L, env, .inComponent X c t, h => by
-    rw [fsemA, fsemA]
-    exact exists_congr fun b => and_congr_right fun hb =>
-      h (.inComponent X c) (by simp [ckeys]) _ b hb
-  | L, env, .reaches t Y ℓ, h => by
-    rw [fsemA, fsemA]
-    exact exists_congr fun b => and_congr_right fun hb =>
-      h (.reaches Y ℓ) (by simp [ckeys]) _ b hb
-  | L, env, .law i args, h => by
-    rw [fsemA, fsemA]
-    split
-    · rename_i lw hL
-      have := (List.getElem?_eq_some_iff.mp hL).1
-      rw [ckeys_law_some hL] at h
-      exact fsemA_congrC (L.take i) _ lw.body h
-    · exact Iff.rfl
-  | L, env, .allQ κ p, h => by
-    rw [ckeys] at h
-    rw [fsemA, fsemA]
-    exact forall_congr' fun x => imp_congr_right fun _ => imp_congr
-      (fsemA_congrC L _ κ (h.mono fun _ hk => List.mem_append_left _ hk))
-      (fsemA_congrC L _ p (h.mono fun _ hk => List.mem_append_right _ hk))
-  | L, env, .someQ κ p, h => by
-    rw [ckeys] at h
-    rw [fsemA, fsemA]
-    exact exists_congr fun x => and_congr_right fun _ => and_congr
-      (fsemA_congrC L _ κ (h.mono fun _ hk => List.mem_append_left _ hk))
-      (fsemA_congrC L _ p (h.mono fun _ hk => List.mem_append_right _ hk))
+/-- The pairs (key, description) at which `fsemA` reads the supplier, `n` descriptions being declared.  An
+unbound variable evaluates to description `0`; reports read no structural atom and so reach nothing. -/
+def reach (n : ℕ) : List Law → List ℕ → Fml → List (Key × ℕ)
+  | L, env, .not p => reach n L env p
+  | L, env, .and p q => reach n L env p ++ reach n L env q
+  | L, env, .or p q => reach n L env p ++ reach n L env q
+  | _, env, .constituent X t => [(.constituent X, t.eval env)]
+  | _, env, .member X t => [(.member X, t.eval env)]
+  | _, env, .inComponent X c t => [(.inComponent X c, t.eval env)]
+  | _, env, .reaches t Y ℓ => [(.reaches Y ℓ, t.eval env)]
+  | L, env, .law i args =>
+      match _hL : L[i]? with
+      | some lw => reach n (L.take i) (args.map (Tm.eval env)) lw.body
+      | none => []
+  | L, env, .allQ κ p => (List.range n).flatMap fun x => reach n L (x :: env) κ ++ reach n L (x :: env) p
+  | L, env, .someQ κ p => (List.range n).flatMap fun x => reach n L (x :: env) κ ++ reach n L (x :: env) p
+  | _, _, _ => []
 termination_by L _ φ => (L.length, sizeOf φ)
 decreasing_by
   all_goals first
-    | (apply Prod.Lex.left; simp only [List.length_take]; omega)
+    | (apply Prod.Lex.left
+       have := (List.getElem?_eq_some_iff.mp _hL).1
+       simp only [List.length_take]; omega)
     | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
         Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
+
+/-- The suppliers agree at the bearers `W` refers to through the pairs of `R`. -/
+def AgreeReached (A A' : Atoms) (W : World) (R : List (Key × ℕ)) : Prop :=
+  ∀ p ∈ R, ∀ b, W.ref p.2 = some b → (A.holds p.1 b ↔ A'.holds p.1 b)
+
+theorem fsemA_congr_reach {A A' : Atoms} {n : ℕ} {W : World} (L : List Law) (env : List ℕ) (φ : Fml)
+    (h : AgreeReached A A' W (reach n L env φ)) : fsemA A n W L env φ ↔ fsemA A' n W L env φ := by
+  unfold AgreeReached at h
+  induction L, env, φ using reach.induct with
+  | case1 _ _ _ ih => rw [reach] at h; rw [fsemA, fsemA, ih h]
+  | case2 _ _ _ _ ih₁ ih₂ | case3 _ _ _ _ ih₁ ih₂ =>
+    simp only [reach, List.mem_append, or_imp, forall_and] at h
+    rw [fsemA, fsemA, ih₁ h.1, ih₂ h.2]
+  | case8 _ _ i args lw hL ih =>
+    simp only [List.map_subtype, List.unattach_attach] at ih
+    rw [reach] at h; rw [fsemA, fsemA]
+    grind
+  | case9 _ _ i args hL => rw [fsemA, fsemA]; grind
+  | case10 _ _ _ _ ih₁ ih₂ | case11 _ _ _ _ ih₁ ih₂ =>
+    simp only [reach, List.mem_flatMap, List.mem_range, List.mem_append] at h
+    have hκ x hx := ih₁ x fun p hp => h p ⟨x, hx, .inl hp⟩
+    have hp x hx := ih₂ x fun p hp => h p ⟨x, hx, .inr hp⟩
+    rw [fsemA, fsemA]
+    grind
+  | case4 | case5 | case6 | case7 =>
+    simp only [reach, List.mem_singleton, forall_eq, Atoms.holds] at h
+    rw [fsemA, fsemA]
+    exact exists_congr fun b => and_congr_right (h b)
+  | case12 _ _ φ => cases φ <;> simp_all [fsemA]
+
+theorem reach_keys (n : ℕ) (L : List Law) (env : List ℕ) (φ : Fml) :
+    ∀ p ∈ reach n L env φ, p.1 ∈ ckeys L φ := by
+  induction L, env, φ using reach.induct
+  case case12 => simp_all [reach]
+  all_goals
+    rw [reach, ckeys]
+    try simp_all only [List.map_subtype, List.unattach_attach]
+    grind
+
+theorem fsemA_congrC {A A' : Atoms} {nDesc : Nat} {W : World} (L : List Law) (env : List Nat) (φ : Fml)
+    (h : AgreeAt A A' W (ckeys L φ)) : fsemA A nDesc W L env φ ↔ fsemA A' nDesc W L env φ :=
+  fsemA_congr_reach L env φ fun p hp b hb => h p.1 (reach_keys _ _ _ _ p hp) _ b hb
 
 theorem ckeys_not_minimal (L : List Law) (X : Nat) (t : Tm) :
     .constituent X ∈ ckeys L (.or .tt (.constituent X t)) ∧
@@ -208,34 +215,35 @@ theorem relevantKeysC_subset (I : InputA) (q : Question) :
     · exact Or.inl (Or.inr ⟨c, hc, h⟩)
     · exact Or.inr h
 
+/-- The pairs reached by the presupposition, the body and the constraints. -/
+def reached (I : InputA) (q : Question) : List (Key × ℕ) :=
+  reach I.nDesc I.laws [] q.presup ++ reach I.nDesc I.laws [] q.body ++
+    I.constraints.flatMap (reach I.nDesc I.laws [])
+
+theorem admissibleA_congr_reach {A A' : Atoms} {I : InputA} {q : Question} {W : World}
+    (h : AgreeReached A A' W (reached I q)) (hW : AdmissibleA A I W) :
+    AdmissibleA A' I W ∧ answerOfA A I q W = answerOfA A' I q W := by
+  simp only [reached, AgreeReached, List.mem_append, List.mem_flatMap, or_imp, forall_and] at h
+  refine ⟨⟨hW.dom, hW.exist, fun c hc => (fsemA_congr_reach _ _ _ fun p hp =>
+    h.2 p ⟨c, hc, hp⟩).1 (hW.cons c hc), hW.rep⟩, ?_⟩
+  unfold answerOfA
+  rw [propext (fsemA_congr_reach _ _ _ h.1.1), propext (fsemA_congr_reach _ _ _ h.1.2)]
+
+theorem reached_keys {I : InputA} {q : Question} {p : Key × ℕ} (hp : p ∈ reached I q) :
+    p.1 ∈ relevantKeysC I q := by
+  simp only [reached, relevantKeysC, List.mem_append, List.mem_flatMap] at hp ⊢
+  exact hp.imp (.imp (reach_keys _ _ _ _ p) (reach_keys _ _ _ _ p)) fun ⟨c, hc, h⟩ => ⟨c, hc, reach_keys _ _ _ _ p h⟩
+
 theorem possibleAnsA_congrC {A A' : Atoms} {I : InputA} {q : Question}
     (h : ∀ k ∈ relevantKeysC I q, ∀ b ∈ I.candBearers, (A.holds k b ↔ A'.holds k b)) (a : Ans) :
     PossibleAnsA A I q a ↔ PossibleAnsA A' I q a := by
-  have trans : ∀ {B B' : Atoms} {W : World}, AdmissibleA B I W →
-      (∀ k ∈ relevantKeysC I q, ∀ b ∈ I.candBearers, (B.holds k b ↔ B'.holds k b)) →
-      AdmissibleA B' I W ∧ answerOfA B I q W = answerOfA B' I q W := by
-    intro B B' W hW hBB
-    have hA : AgreeAt B B' W (relevantKeysC I q) := fun k hk d b hb =>
-      hBB k hk b (hW.ref_mem_candBearers hb)
-    have ep : fsemA B I.nDesc W I.laws [] q.presup ↔ fsemA B' I.nDesc W I.laws [] q.presup :=
-      fsemA_congrC I.laws [] _ (hA.mono fun k hk => by simp [relevantKeysC, hk])
-    have eb : fsemA B I.nDesc W I.laws [] q.body ↔ fsemA B' I.nDesc W I.laws [] q.body :=
-      fsemA_congrC I.laws [] _ (hA.mono fun k hk => by simp [relevantKeysC, hk])
-    have ec : ∀ c ∈ I.constraints, (fsemA B I.nDesc W I.laws [] c ↔ fsemA B' I.nDesc W I.laws [] c) :=
-      fun c hc => fsemA_congrC I.laws [] _ (hA.mono fun k hk => by
-        simp only [relevantKeysC, List.mem_append, List.mem_flatMap]; exact Or.inr ⟨c, hc, hk⟩)
-    refine ⟨⟨hW.dom, hW.exist, fun c hc => (ec c hc).1 (hW.cons c hc), hW.rep⟩, ?_⟩
-    unfold answerOfA
-    rw [propext ep, propext eb]
-  have hsym : ∀ k ∈ relevantKeysC I q, ∀ b ∈ I.candBearers, (A'.holds k b ↔ A.holds k b) :=
-    fun k hk b hb => (h k hk b hb).symm
-  constructor
-  · rintro ⟨W, hW, ha⟩
-    obtain ⟨hW', he⟩ := trans hW h
-    exact ⟨W, hW', he ▸ ha⟩
-  · rintro ⟨W, hW, ha⟩
-    obtain ⟨hW', he⟩ := trans hW hsym
-    exact ⟨W, hW', he ▸ ha⟩
+  constructor <;> rintro ⟨W, hW, rfl⟩
+  · obtain ⟨h', e⟩ := admissibleA_congr_reach (fun p hp b hb =>
+      h p.1 (reached_keys hp) b (hW.ref_mem_candBearers hb)) hW
+    exact ⟨W, h', e.symm⟩
+  · obtain ⟨h', e⟩ := admissibleA_congr_reach (fun p hp b hb =>
+      (h p.1 (reached_keys hp) b (hW.ref_mem_candBearers hb)).symm) hW
+    exact ⟨W, h', e.symm⟩
 
 theorem semanticAnswerA_congrC {A A' : Atoms} {I : InputA} {q : Question}
     (h : ∀ k ∈ relevantKeysC I q, ∀ b ∈ I.candBearers, (A.holds k b ↔ A'.holds k b)) :

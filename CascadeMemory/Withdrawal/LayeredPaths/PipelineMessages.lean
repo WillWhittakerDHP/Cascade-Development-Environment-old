@@ -1,38 +1,39 @@
+import CascadeMemory.FutureTests.Calculus.Basic
 import CascadeMemory.Withdrawal.LayeredPaths.OneWayMessages
 
 /-!
 # Least messages at all cuts of a chain
 
 A chain of tables over `k` boundary values stands between two valves.  Pass on the set of boundary values reachable
-from an open left valve, and let each table turn the set it receives into the next.  This decides at every cut whether
-both valves can be open (`bothOpen_through_append`).  It uses `2 ^ k` messages, and at no cut do fewer suffice, even
-when every entry of every table is promised to extend to a whole (`card_message_at_cut_ge`).  So the least number
-of messages is attained at all cuts together, with the promise and without.  Under the promise, whether the left valve
-can be open is enough at every cut after a boundary that takes one value (`bothOpen_after_single_boundary`).
+from an open left valve, and let each table turn the set it receives into the next (`FutureTests.Calculus.run`).  This
+decides at every cut whether both valves can be open (`bothOpen_through_append`).  It uses `2 ^ k` messages, and at no
+cut do fewer suffice, even when every entry of every table is promised to extend to a whole (`card_message_at_cut_ge`).
+So the least number of messages is attained at all cuts together, with the promise and without.  Under the promise,
+whether the left valve can be open is enough at every cut after a boundary that takes one value
+(`bothOpen_after_single_boundary`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Withdrawal.LayeredPaths.Messages.OneWayCut
 
+open FutureTests.Calculus (run)
+
 variable {T : Type*}
 
 /-- The composite of a list of tables. -/
 def through (cs : List (T → T → Prop)) : T → T → Prop := cs.foldr Relation.Comp Eq
 
-/-- The boundary values reachable from the set `A` through a table. -/
-def reach (A : Set T) (C : T → T → Prop) : Set T := {t' | ∃ t ∈ A, C t t'}
-
 theorem bothOpen_through_append (L : Bool → T → Prop) (cs ds : List (T → T → Prop)) (R : T → Bool → Prop) :
-    BothOpen L (through (cs ++ ds)) R ↔ ∃ t ∈ cs.foldl reach {t | L true t}, ∃ t', through ds t t' ∧ R t' true := by
+    BothOpen L (through (cs ++ ds)) R ↔ ∃ t ∈ run id {t | L true t} cs, ∃ t', through ds t t' ∧ R t' true := by
   suffices ∀ A : Set T, (∃ t ∈ A, ∃ t', through (cs ++ ds) t t' ∧ R t' true) ↔
-      ∃ t ∈ cs.foldl reach A, ∃ t', through ds t t' ∧ R t' true by
+      ∃ t ∈ run id A cs, ∃ t', through ds t t' ∧ R t' true by
     simpa [BothOpen] using this {t | L true t}
   induction cs with
   | nil => exact fun _ => Iff.rfl
   | cons C cs ih =>
     intro A
-    rw [List.foldl_cons, ← ih]
+    rw [run, ← ih]
     constructor
     · rintro ⟨t, ht, t', ⟨s, h, h'⟩, hR⟩
       exact ⟨s, ⟨t, ht, h⟩, t', h', hR⟩

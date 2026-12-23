@@ -39,8 +39,8 @@ theorem sharp_without_labelCovers :
   refine ⟨fun r => (supports_subset r).antisymm (Set.union_subset (label_subset_supports r)
     fun N hN => ((hne N).ne_empty hN.1.1).elim), fun h => ?_⟩
   obtain ⟨L, hL, -⟩ := h _ ((hex _).2 Set.infinite_univ) (hne _)
-  have hi := (hex L).1 hL.1.1
+  have hi := (hex L).1 hL.2.2.1
   obtain ⟨a, ha⟩ := hi.nonempty
-  exact (hL.2 ⟨(hex _).2 (hi.sdiff (Set.finite_singleton a)), hne _⟩ Set.sdiff_subset ha).2 rfl
+  exact hL.2.2.2 _ (Set.sdiff_singleton_ssubset.2 ha) (hne _) ((hex _).2 (hi.sdiff (Set.finite_singleton a)))
 
 end Cascade.Withdrawal.Supports

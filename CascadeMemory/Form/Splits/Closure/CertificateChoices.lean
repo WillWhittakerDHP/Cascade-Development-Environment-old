@@ -31,7 +31,7 @@ theorem relSplits_iff_choice [Finite ι] {Γ C : Set (∀ i, X i)} (hD : (C ∩ 
   · intro h
     have (x) (hx : x ∈ Γ \ C) : ∃ S, Minimal (Certifies Γ Cᶜ · x) S ∧ ∀ i ∈ S, ∀ j ∈ S, b i j := by
       have := mt (h x hx.1) hx.2
-      simp only [ProductHull.hull, Set.mem_setOf_eq, not_forall, not_exists, not_and] at this
+      simp only [ProductHull.hull, LocalHull.H, Set.mem_setOf_eq, not_forall, not_exists, not_and] at this
       obtain ⟨k, hk⟩ := this
       obtain ⟨S, hS, hm⟩ := exists_minimal_le_of_wellFoundedLT (Certifies Γ Cᶜ · x) {i | Quotient.mk b i = k}
         fun y hy e hC => hk y ⟨hC, hy⟩ fun i hi => (e i hi).symm

@@ -16,6 +16,7 @@ namespace Cascade.Inquiry.Horizons.AnswerFields
 
 open ChoiceSystem.Viability.FormedPresents (Sys viabChoice mem_iter_viabChoice_succ_iff)
 open ChoiceSystem.Predecessor (iter L V V_sub_L)
+open Schema.OutcomeCells (cell)
 
 theorem finite_fiber_iff {S A : Type} (K : Set S) (q : S → A) (a : A) :
     {s | s ∈ K ∧ q s = a}.Finite ↔ ∀ T : Sys S Unit, T.adm = K → V (viabChoice T) = L (viabChoice T) →
@@ -58,7 +59,7 @@ theorem finite_fiber_iff {S A : Type} (K : Set S) (q : S → A) (a : A) :
     simpa [hV] using h T rfl (hV.trans hL.symm) fun n => ⟨e n, hi n n le_rfl, (e n).2.2⟩
 
 theorem Fan.finite_fiber_without_finite_witness :
-    (fiber sys q Ans.waiting).Finite ∧ Ans.waiting ∉ q '' V (viabChoice sys) ∧
+    (cell sys.adm q Ans.waiting).Finite ∧ Ans.waiting ∉ q '' V (viabChoice sys) ∧
       ∀ N, Ans.waiting ∈ q '' iter (viabChoice sys) N := by
   refine ⟨(Set.finite_singleton St.root).subset ?_, waiting_mem_L_not_viab.2, fun N => ⟨_, root_mem_iter N, rfl⟩⟩
   rintro (_ | n | _) ⟨-, h⟩

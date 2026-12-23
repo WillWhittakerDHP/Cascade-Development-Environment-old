@@ -45,37 +45,26 @@ end KnownEffects
 section Answers
 variable {F X Y E : Type} [Fintype X] [Fintype F] [Fintype Y]
 
-/-- The plan `c` with each answer `a` replaced by `σ a`. -/
-def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.map {A B : Type*} (σ : A → B) :
-    Tree E Y A → Tree E Y B
-  | .done a => .done (σ a)
-  | .ask e next => .ask e fun y => (next y).map σ
-
-/-- The weight on which a plan answers `a`, from the weight `μ` on the current state. -/
-def _root_.Cascade.Inquiry.DisturbingTests.BoundedDisturbance.Tree.answerWeight {A : Type*} [DecidableEq A]
-    (K : E → X → Y → X → ℝ≥0) : Tree E Y A → (X → ℝ≥0) → A → ℝ≥0
-  | .done b, μ, a => if b = a then ∑ x, μ x else 0
-  | .ask e next, μ, a => ∑ y, (next y).answerWeight K (predict (fun x x' => K e x y x') μ) a
-
-omit [Fintype Y] in
-theorem map_id {A : Type*} (c : Tree E Y A) : c.map id = c := by
-  induction c with
-  | done a => rfl
-  | ask e next ih => exact congrArg _ (funext ih)
-
 theorem error_map {A : Type*} {D : Type} [Fintype A] [DecidableEq A] [DecidableEq D] (K : E → X → Y → X → ℝ≥0)
     (q : F → D) (σ : A → D) (c : Tree E Y A) (μ : F → X → ℝ≥0) :
-    (c.map σ).errorWeight K q μ = ∑ f, ∑ a, c.answerWeight K (μ f) a * if σ a = q f then 0 else 1 := by
+    (c.map σ).errorWeight K q μ = ∑ f, ∑ a, (∑ x, μ f x * c.chance K x a) * if σ a = q f then 0 else 1 := by
   induction c generalizing μ with
   | done b =>
     refine Finset.sum_congr rfl fun f _ => ?_
-    simp only [Tree.answerWeight, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+    simp only [Tree.chance, mul_ite, mul_one, mul_zero]
+    rw [Finset.sum_eq_single b (fun a _ ha => by simp [Ne.symm ha]) (by simp)]
     by_cases h : σ b = q f
     · simp [h]
     · simp [h, Ne.symm h]
   | ask e next ih =>
-    simp only [BoundedDisturbance.Tree.map, Tree.errorWeight, Tree.answerWeight, ih, Finset.sum_mul]
-    exact Finset.sum_comm.trans (Finset.sum_congr rfl fun f _ => Finset.sum_comm)
+    have key (ν : X → ℝ≥0) (a : A) : ∑ x, ν x * (Tree.ask e next).chance K x a =
+        ∑ y, ∑ x', predict (fun x x' => K e x y x') ν x' * (next y).chance K x' a := by
+      simp only [Tree.chance, predict, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+      rw [Finset.sum_comm]
+      exact Finset.sum_congr rfl fun y _ => Finset.sum_comm
+    refine (Finset.sum_congr rfl fun y _ => ih y _).trans ?_
+    exact Finset.sum_comm.trans (Finset.sum_congr rfl fun f _ => Finset.sum_comm.trans
+      (Finset.sum_congr rfl fun a _ => by rw [key, Finset.sum_mul]))
 
 end Answers
 
@@ -190,13 +179,16 @@ theorem boolean_not_all :
 
 /-- The probability that the plan `c` answers `a` when the original is `f`. -/
 noncomputable def answerLaw {A : Type*} [DecidableEq A] (c : Tree Test (Fin 3) A) : Matrix (Fin 3) A ℝ :=
-  fun f a => c.answerWeight kernel (placed .fresh (fun _ => 1) f) a
+  fun f a => c.chance kernel (.fresh f) a
 
 theorem error_map_eq_answerLaw {A : Type*} [Fintype A] [DecidableEq A] (σ : A → Fin 3) (c : Tree Test (Fin 3) A) :
     ((c.map σ).errorWeight kernel id (placed .fresh fun _ => 1) : ℝ) =
       ∑ f, ∑ a, answerLaw c f a * if σ a = f then 0 else 1 := by
   rw [error_map]
-  simp only [answerLaw, NNReal.coe_sum, NNReal.coe_mul, id]
+  have h (f : Fin 3) (a : A) : ∑ x, placed .fresh (fun _ => 1) f x * c.chance kernel x a =
+      c.chance kernel (.fresh f) a := by
+    simp [placed]
+  simp only [h, answerLaw, NNReal.coe_sum, NNReal.coe_mul, id]
   exact Finset.sum_congr rfl fun f _ => Finset.sum_congr rfl fun a _ => by split <;> simp
 
 theorem not_garbles : ∃ next : Fin 3 → Tree Test (Fin 3) (Fin 3), ∀ (A : Type*) [Fintype A] [DecidableEq A]
@@ -208,7 +200,7 @@ theorem not_garbles : ∃ next : Fin 3 → Tree Test (Fin 3) (Fin 3), ∀ (A : T
     (fun a f => if a = f then 0 else 1) id
   refine (h fun y => (next' y).map σ).not_ge ?_
   have hr := error_map_eq_answerLaw id (.ask .read next)
-  rw [map_id] at hr
+  rw [Tree.map_id] at hr
   exact NNReal.coe_le_coe.1 ((error_map_eq_answerLaw σ (.ask .flag next')).trans_le (hσ.trans_eq hr.symm))
 
 end Gap

@@ -21,6 +21,7 @@ set_option autoImplicit false
 namespace Cascade.Matching.MinimalObstructions
 
 open CapacitatedCovers StarCharging
+open Organization.Correspondence.Wholes (PairLaw)
 
 /-- The points of the path are `0, …, n`, on the left where `p` holds and on the right elsewhere; the pendant of `i`
 has the same number and is on the other side. -/
@@ -48,10 +49,9 @@ theorem comb_swap (hp : ∀ i, p (i + 1) ↔ ¬ p i) :
   · rintro (h | ⟨h1, h2, h3⟩)
     exacts [.inl h.symm, .inr ⟨h2, h1, h3.symm⟩]
 
-theorem rectangleFree : RectangleFree (Comb p n) := by
-  intro a a' c c' h1 h2 h3 h4
-  by_contra! hne
-  obtain ⟨ha, hc⟩ := hne
+theorem rectangleFree : PairLaw (Comb p n) := by
+  intro a a' c c' ha h1 h3 h2 h4
+  by_contra hc
   simp only [Comb, Fin.ext_iff, ne_eq] at *
   rcases h1 with h1 | ⟨p1, q1, h1⟩ <;> rcases h2 with h2 | ⟨p2, q2, h2⟩ <;> rcases h3 with h3 | ⟨p3, q3, h3⟩ <;>
     rcases h4 with h4 | ⟨p4, q4, h4⟩ <;> first | omega | simp_all
@@ -218,7 +218,7 @@ theorem exists_cover_comap (hp : ∀ i, p (i + 1) ↔ ¬ p i) {A C : Type*} (f :
 /-! ## No bounded list of forbidden parts -/
 
 theorem exists_minimal (N : ℕ) :
-    ∃ n > N, ∃ (T : Fin n → Fin n → Prop) (α β : Fin n → ℕ), RectangleFree T ∧ (∀ i, 0 < α i ∧ α i ≤ 2) ∧
+    ∃ n > N, ∃ (T : Fin n → Fin n → Prop) (α β : Fin n → ℕ), PairLaw T ∧ (∀ i, 0 < α i ∧ α i ≤ 2) ∧
       (∀ i, 0 < β i ∧ β i ≤ 2) ∧ (¬ ∃ 𝓡, CapCover T (fun a => Fin (α a)) (fun c => Fin (β c)) 𝓡) ∧
       ∀ (A C : Type) (f : A → Fin n) (g : C → Fin n), ¬ (f.Surjective ∧ g.Surjective) →
         ∃ 𝓡, CapCover (fun a c => T (f a) (g c)) (fun a => Fin (α (f a))) (fun c => Fin (β (g c))) 𝓡 :=
@@ -259,7 +259,7 @@ end Capacitated
 open Capacitated
 
 theorem no_bounded_basis (N : ℕ) (F : Set Capacitated) (hF : ∀ G ∈ F, Finite G.A → Nat.card G.A ≤ N) :
-    ¬ ∀ H : Capacitated, Finite H.A → Finite H.C → RectangleFree H.T → (∀ a, H.α a ≤ 2) → (∀ c, H.β c ≤ 2) →
+    ¬ ∀ H : Capacitated, Finite H.A → Finite H.C → PairLaw H.T → (∀ a, H.α a ≤ 2) → (∀ c, H.β c ≤ 2) →
       (H.Coverable ↔ ∀ G ∈ F, ¬ G.IsPart H) := by
   intro h
   obtain ⟨n, hn, T, α, β, hT, hα, hβ, h1, h2⟩ := exists_minimal N
@@ -279,12 +279,12 @@ theorem no_bounded_basis (N : ℕ) (F : Set Capacitated) (hF : ∀ G ∈ F, Fini
     simp only [Nat.card_eq_fintype_card (α := Fin n), Fintype.card_fin] at h3 h4
     omega
   · refine (h ⟨A, C, fun a c => T (f a) (g c), fun a => α (f a), fun c => β (g c)⟩ fA fC
-      (fun a a' c c' k1 k2 k3 k4 => ?_) (fun a => (hα _).2) fun c => (hβ _).2).1
+      (fun a a' c c' k1 k2 k3 k4 k5 => ?_) (fun a => (hα _).2) fun c => (hβ _).2).1
       (h2 A C f g hs) _ hG ⟨.refl _, .refl _, fun _ _ => Iff.rfl, fun _ => rfl, fun _ => rfl⟩
-    exact (hT _ _ _ _ k1 k2 k3 k4).imp (fun e => f.injective e) fun e => g.injective e
+    exact g.injective (hT _ _ _ _ (f.injective.ne k1) k2 k3 k4 k5)
 
 theorem no_finite_basis (F : Set Capacitated) (hF : F.Finite) :
-    ¬ ∀ H : Capacitated, Finite H.A → Finite H.C → RectangleFree H.T → (∀ a, H.α a ≤ 2) → (∀ c, H.β c ≤ 2) →
+    ¬ ∀ H : Capacitated, Finite H.A → Finite H.C → PairLaw H.T → (∀ a, H.α a ≤ 2) → (∀ c, H.β c ≤ 2) →
       (H.Coverable ↔ ∀ G ∈ F, ¬ G.IsPart H) := by
   obtain ⟨N, hN⟩ := (hF.image fun G => Nat.card G.A).bddAbove
   exact no_bounded_basis N F fun G hG _ => hN ⟨G, hG, rfl⟩

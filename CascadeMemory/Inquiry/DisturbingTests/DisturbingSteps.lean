@@ -3,14 +3,15 @@ import CascadeMemory.Inquiry.DisturbingTests.ExperimentPlans
 import CascadeMemory.Inquiry.DisturbingTests.ClearingReads
 
 open Cascade.Inquiry.DisturbingTests (flow VExp vObs)
-open Cascade.Inquiry.DisturbingTests.AdaptivePlans (Model preset)
+open Cascade.Inquiry.DisturbingTests.AdaptivePlans (Model after preset)
 
 /-!
 # Disturbing steps: three targets of a disturbed subject
 
 Deterministic tests `e : E` have a reading `r e : X → Y` and an effect `T e : X → X`. A knowledge state is a set
-`H ⊆ X × X` of compatible (original, current) pairs, starting from the diagonal. Performing `e` and observing `y`
-gives `GroundStep.step (r e) (T e) y H = {(x₀, T e x) | (x₀, x) ∈ H, r e x = y}`.
+`H ⊆ F × X` of compatible (original, current) pairs. If the originals are states, it starts from the diagonal.
+Performing `e` and observing `y` gives
+`GroundStep.step (r e) (T e) y H = {(x₀, T e x) | (x₀, x) ∈ H, r e x = y}`.
 
 1. Three targets of one observable `g` (`before`, `now`, `undisturbed U n`), with undisturbed
    dynamics `U`. The target `undisturbed` is determined by `H` iff `g ∘ U^[n]`
@@ -29,18 +30,15 @@ namespace Cascade.Inquiry.DisturbingTests.DisturbingSteps
 
 section Frame
 
-variable {E X Y Z : Type*} (r : E → X → Y) (T : E → X → X)
+variable {F E X Y Z : Type*} (r : E → X → Y) (T : E → X → X)
 
 /-- Perform a sequence of tests with their observed readings. -/
-def run : List (E × Y) → Set (X × X) → Set (X × X)
+def run : List (E × Y) → Set (F × X) → Set (F × X)
   | [], H => H
   | (e, y) :: es, H => run es (GroundStep.step (r e) (T e) y H)
 
 /-- The initial knowledge state: original = current. -/
 def diag : Set (X × X) := {p | p.2 = p.1}
-
-/-- Composite effect of a plan: `Model.final`, which does not depend on the readings. -/
-abbrev eff (es : List E) (x : X) : X := (Model.mk (fun _ _ => ()) T).final es x
 
 /-- The readings a plan produces on a unit in state `x`. -/
 abbrev reads (es : List E) (x : X) : List Y := (Model.mk r T).run (preset es) x
@@ -50,12 +48,12 @@ theorem reads_length (plan : List E) (x : X) : (reads r T plan x).length = plan.
   | nil => rfl
   | cons e es ih => simp [reads, Model.run, preset, ih]
 
-theorem mem_run_iff (es : List (E × Y)) (H : Set (X × X)) (p : X × X) :
+theorem mem_run_iff (es : List (E × Y)) (H : Set (F × X)) (p : F × X) :
     p ∈ run r T es H ↔ ∃ q ∈ H, q.1 = p.1 ∧ reads r T (es.map Prod.fst) q.2 = es.map Prod.snd ∧
-      p.2 = eff T (es.map Prod.fst) q.2 := by
+      p.2 = after T (es.map Prod.fst) q.2 := by
   induction es generalizing H p with
   | nil =>
-    simp only [run, List.map_nil, reads, Model.run, preset, eff, Model.final, true_and]
+    simp only [run, List.map_nil, reads, Model.run, preset, after, true_and]
     constructor
     · intro h; exact ⟨p, h, rfl, rfl⟩
     · rintro ⟨q, hq, h1, h2⟩
@@ -63,7 +61,7 @@ theorem mem_run_iff (es : List (E × Y)) (H : Set (X × X)) (p : X × X) :
       exact this ▸ hq
   | cons ey es ih =>
     obtain ⟨e, y⟩ := ey
-    simp only [run, ih, List.map_cons, reads, Model.run, preset, eff, Model.final, List.cons.injEq]
+    simp only [run, ih, List.map_cons, reads, Model.run, preset, after, List.cons.injEq]
     constructor
     · rintro ⟨q, ⟨q', hq', hy, rfl⟩, h1, h2, h3⟩
       exact ⟨q', hq', h1, ⟨hy, h2⟩, h3⟩
@@ -72,7 +70,7 @@ theorem mem_run_iff (es : List (E × Y)) (H : Set (X × X)) (p : X × X) :
 
 theorem mem_run_diag_iff (es : List (E × Y)) (x₀ x : X) :
     (x₀, x) ∈ run r T es diag ↔
-      reads r T (es.map Prod.fst) x₀ = es.map Prod.snd ∧ x = eff T (es.map Prod.fst) x₀ := by
+      reads r T (es.map Prod.fst) x₀ = es.map Prod.snd ∧ x = after T (es.map Prod.fst) x₀ := by
   rw [mem_run_iff]
   constructor
   · rintro ⟨q, hq, h1, h2, h3⟩
@@ -84,7 +82,7 @@ theorem mem_run_diag_iff (es : List (E × Y)) (x₀ x : X) :
     exact ⟨(x₀, x₀), rfl, rfl, h2, h3⟩
 
 theorem current_eq_eff {es : List (E × Y)} {x₀ x : X} (h : (x₀, x) ∈ run r T es diag) :
-    x = eff T (es.map Prod.fst) x₀ := ((mem_run_diag_iff r T es x₀ x).1 h).2
+    x = after T (es.map Prod.fst) x₀ := ((mem_run_diag_iff r T es x₀ x).1 h).2
 
 theorem fst_image_run_diag (es : List (E × Y)) :
     Prod.fst '' run r T es diag = {x₀ | reads r T (es.map Prod.fst) x₀ = es.map Prod.snd} := by
@@ -92,7 +90,7 @@ theorem fst_image_run_diag (es : List (E × Y)) :
   simp only [Set.mem_image, Set.mem_ofPred_eq]
   constructor
   · rintro ⟨⟨a, x⟩, h, rfl⟩; exact ((mem_run_diag_iff r T es a x).1 h).1
-  · intro h; exact ⟨(x₀, eff T (es.map Prod.fst) x₀), (mem_run_diag_iff r T es _ _).2 ⟨h, rfl⟩, rfl⟩
+  · intro h; exact ⟨(x₀, after T (es.map Prod.fst) x₀), (mem_run_diag_iff r T es _ _).2 ⟨h, rfl⟩, rfl⟩
 
 /-- The cell of original `x₀` under a fixed plan: the originals left compatible after running the
 plan on `x₀` and observing its own readings. -/
@@ -111,38 +109,39 @@ theorem cell_eq (plan : List E) (x₀ : X) :
 /-- `H` determines the target `f` of (original, current) pairs. For the relation left by `run` this concerns one fixed
 sequence of tests with the readings obtained; choosing later tests by earlier readings is
 `AdaptivePlans.Model.adaptive`. -/
-def Determined (H : Set (X × X)) (f : X × X → Z) : Prop := ∀ p ∈ H, ∀ q ∈ H, f p = f q
-
-variable (g : X → Z)
+def Determined (H : Set (F × X)) (f : F × X → Z) : Prop := ∀ p ∈ H, ∀ q ∈ H, f p = f q
 
 /-- The value before any intervention: `g` of the original. -/
-def before : X × X → Z := fun p => g p.1
+def before (g : F → Z) : F × X → Z := fun p => g p.1
 /-- The value now: `g` of the current state. -/
-def now : X × X → Z := fun p => g p.2
+def now (g : X → Z) : F × X → Z := fun p => g p.2
+
+variable (g : F → Z)
+
 /-- The value now had no intervention occurred: `g (U^[n] x₀)`. The law `U` is given, and the effects of the
 tests do not include it. -/
-def undisturbed (U : X → X) (n : ℕ) : X × X → Z := fun p => g (U^[n] p.1)
+def undisturbed (U : F → F) (n : ℕ) : F × X → Z := fun p => g (U^[n] p.1)
 
-theorem undisturbed_determined_iff (U : X → X) (n : ℕ) (H : Set (X × X)) :
+theorem undisturbed_determined_iff (U : F → F) (n : ℕ) (H : Set (F × X)) :
     Determined H (undisturbed g U n) ↔
       ∀ a ∈ Prod.fst '' H, ∀ b ∈ Prod.fst '' H, g (U^[n] a) = g (U^[n] b) := by
   constructor
   · rintro h _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩; exact h p hp q hq
   · intro h p hp q hq; exact h _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
 
-theorem undisturbed_determined_after_run_iff (U : X → X) (n : ℕ) (es : List (E × Y)) :
+theorem undisturbed_determined_after_run_iff (g : X → Z) (U : X → X) (n : ℕ) (es : List (E × Y)) :
     Determined (run r T es diag) (undisturbed g U n) ↔
       ∀ a b, reads r T (es.map Prod.fst) a = es.map Prod.snd →
         reads r T (es.map Prod.fst) b = es.map Prod.snd → g (U^[n] a) = g (U^[n] b) := by
   rw [undisturbed_determined_iff, fst_image_run_diag]
   exact ⟨fun h a b ha hb => h a ha b hb, fun h a ha b hb => h a b ha hb⟩
 
-theorem undisturbed_determined_congr_fst (U : X → X) (n : ℕ) {H H' : Set (X × X)}
+theorem undisturbed_determined_congr_fst (U : F → F) (n : ℕ) {H H' : Set (F × X)}
     (h : Prod.fst '' H = Prod.fst '' H') :
     Determined H (undisturbed g U n) ↔ Determined H' (undisturbed g U n) := by
   rw [undisturbed_determined_iff, undisturbed_determined_iff, h]
 
-theorem now_of_original_after_run (es : List (E × Y))
+theorem now_of_original_after_run (g : X → Z) (es : List (E × Y))
     (h : Determined (run r T es diag) (before id)) : Determined (run r T es diag) (now g) := by
   rintro ⟨a, x⟩ hp ⟨b, x'⟩ hq
   have e1 := current_eq_eff r T hp
@@ -150,10 +149,10 @@ theorem now_of_original_after_run (es : List (E × Y))
   have hab : a = b := h _ hp _ hq
   simp only [now]; rw [e1, e2, hab]
 
-theorem twins_persist (plan : List E) {H : Set (X × X)} {x x' z : X} (hx : (x, z) ∈ H)
+theorem twins_persist (plan : List E) {H : Set (F × X)} {x x' : F} {z : X} (hx : (x, z) ∈ H)
     (hx' : (x', z) ∈ H) :
-    (x, eff T plan z) ∈ run r T (plan.zip (reads r T plan z)) H ∧
-      (x', eff T plan z) ∈ run r T (plan.zip (reads r T plan z)) H := by
+    (x, after T plan z) ∈ run r T (plan.zip (reads r T plan z)) H ∧
+      (x', after T plan z) ∈ run r T (plan.zip (reads r T plan z)) H := by
   have hl := reads_length r T plan z
   constructor <;> rw [mem_run_iff, List.map_fst_zip (by omega), List.map_snd_zip (by omega)]
   · exact ⟨(x, z), hx, rfl, rfl, rfl⟩
@@ -189,7 +188,7 @@ theorem feel_state (y : Bool) (x₀ x : PX) :
     (x₀, x) ∈ run pr pT [(.feel, y)] diag ↔ x₀.2 = y ∧ x = (y, y) := by
   rw [mem_run_diag_iff]
   obtain ⟨t, d⟩ := x₀
-  simp only [List.map_cons, List.map_nil, reads, Model.run, preset, pr, pT, eff, Model.final, List.cons.injEq, and_true]
+  simp only [List.map_cons, List.map_nil, reads, Model.run, preset, pr, pT, after, List.cons.injEq, and_true]
   constructor
   · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
   · rintro ⟨rfl, rfl⟩; exact ⟨rfl, rfl⟩
@@ -211,7 +210,7 @@ theorem thermo_state (y : Bool) (x₀ x : PX) :
     (x₀, x) ∈ run pr pT [(.thermo, y)] diag ↔ x₀.1 = y ∧ x = (x₀.2, x₀.2) := by
   rw [mem_run_diag_iff]
   obtain ⟨t, d⟩ := x₀
-  simp [reads, Model.run, preset, pr, pT, eff, Model.final]
+  simp [reads, Model.run, preset, pr, pT, after]
 
 theorem thermo_now_open (y : Bool) :
     ¬ Determined (run pr pT [(.thermo, y)] diag) (now Prod.fst) := by
@@ -351,7 +350,7 @@ def dT : DTest → Bool → Bool
 
 theorem strong_state (y θ₀ θ : Bool) :
     (θ₀, θ) ∈ run dr dT [(.strong, y)] diag ↔ θ₀ = y ∧ θ = «false» := by
-  rw [mem_run_diag_iff]; simp [reads, Model.run, preset, dr, dT, eff, Model.final]
+  rw [mem_run_diag_iff]; simp [reads, Model.run, preset, dr, dT, after]
 
 theorem strong_settles_original (y : Bool) :
     Determined (run dr dT [(.strong, y)] diag) (before id) := by
@@ -395,8 +394,8 @@ theorem counterfactual_ne_now (n : ℕ) :
 
 theorem gentle_open : ¬ Determined (run dr dT [(.gentle, false)] diag) (before id) := by
   intro h
-  have := h (true, true) (by rw [mem_run_diag_iff]; simp [reads, Model.run, preset, dr, dT, eff, Model.final])
-    (false, false) (by rw [mem_run_diag_iff]; simp [reads, Model.run, preset, dr, dT, eff, Model.final])
+  have := h (true, true) (by rw [mem_run_diag_iff]; simp [reads, Model.run, preset, dr, dT, after])
+    (false, false) (by rw [mem_run_diag_iff]; simp [reads, Model.run, preset, dr, dT, after])
   simp [before] at this
 
 end Damage

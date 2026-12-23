@@ -11,10 +11,19 @@ import CascadeMemory.Support.Comparisons.Menus
   minimal member and every non-member below a maximal non-member.  `U` need not be upper.
 * `determinesIn_interval_iff`: in the class `Interval L H` of upper sets `V` with `L ⊆ V ⊆ H`, over a finite poset, `D`
   determines `U` iff `D` contains every minimal `m` of `U` with `m ∉ L` and every maximal `n` of `Uᶜ` with `n ∈ H`.
-* `determines_iff_of_boundary`: if every member of `U` lies above a minimal member and every non-member below a maximal
-  non-member, `D` determines `U` among all upper sets iff `boundary U ⊆ D`, so `boundary U` is the least determining
-  set.  Over a finite poset this always holds (`determines_iff`).  `boundary U ⊆ D` is always necessary
-  (`boundary_subset_of_determines`).
+* `eq_of_agree_on_boundary`: if every member of `U` lies above a minimal member and every non-member below a maximal
+  non-member, an upper set that contains the minimal members of `U` and omits its maximal non-members is `U`.  An upper
+  set is determined by its minimal members alone when there is no infinite descent (`minimals_inj`), and by its maximal
+  non-members alone when there is no infinite ascent (`maximalsCompl_inj`).
+* `determines_iff_of_boundary`: under the same hypothesis on an upper set `U`, `D` determines `U` among all upper sets
+  iff `boundary U ⊆ D`, so `boundary U` is the least determining set.  Over a finite poset this always holds
+  (`determines_iff`).  `boundary U ⊆ D` is always necessary (`boundary_subset_of_determines`).
+* `forall_not_disjoint_iff`, `maximal_notMem_iff_minimal_compl`: in a Boolean algebra, the elements disjoint from no
+  member of an upper set `U` are the complements of its non-members, and `n` is a maximal non-member iff `nᶜ` is
+  minimal among them.
+* `exists_minimal_atom_le_iff`: for any `E` in a Boolean algebra such that every member lies above a minimal member and
+  every element disjoint from no member lies above a minimal such element, an atom lies below a minimal member of `E`
+  iff it lies below a minimal element disjoint from no member.
 * `mem_blocker_iff`, `compl_image_maximalsCompl_eq_minimals_blocker`, `blocker_blocker`: on `Set β`, with no finiteness,
   the transversal family of an upper family `U` is `{T | Tᶜ ∉ U}`, complementation carries the maximal non-members of
   `U` bijectively onto the minimal transversals, and `blocker (blocker U) = U`.
@@ -139,14 +148,37 @@ theorem boundary_subset_of_determines {U D : Set α} (hU : IsUpperSet U) (h : De
       ext x; simp only [Set.mem_inter_iff, Set.mem_insert_iff]; grind)
     exact hK.1 (this.subset (.inl rfl))
 
+theorem eq_of_agree_on_boundary {U V : Set α} (h1 : ∀ x ∈ U, ∃ m ∈ minimals U, m ≤ x)
+    (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) (hV : IsUpperSet V)
+    (hmin : ∀ m ∈ minimals U, m ∈ V) (hmax : ∀ n ∈ maximalsCompl U, n ∉ V) : U = V := by
+  ext x
+  refine ⟨fun hx => let ⟨m, hm, hle⟩ := h1 x hx; hV hle (hmin m hm), fun hx => by_contra fun hn => ?_⟩
+  obtain ⟨n, hn, hle⟩ := h2 x hn
+  exact hmax n hn (hV hle hx)
+
 theorem determines_iff_of_boundary {U D : Set α} (hU : IsUpperSet U) (h1 : ∀ x ∈ U, ∃ m ∈ minimals U, m ≤ x)
-    (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) : Determines D U ↔ boundary U ⊆ D := by
-  refine ⟨boundary_subset_of_determines hU, fun hD V hV he => Set.ext fun x => ⟨fun hx => ?_, fun hx => ?_⟩⟩
-  · by_contra hn
-    obtain ⟨n, hn, hle⟩ := h2 x hn
-    exact hn.1 (he.subset ⟨hV hle hx, hD (.inr hn)⟩).1
-  · obtain ⟨m, hm, hle⟩ := h1 x hx
-    exact hV hle (he.superset ⟨hm.1, hD (.inl hm)⟩).1
+    (h2 : ∀ x ∉ U, ∃ n ∈ maximalsCompl U, x ≤ n) : Determines D U ↔ boundary U ⊆ D :=
+  ⟨boundary_subset_of_determines hU, fun hD _ hV he => (eq_of_agree_on_boundary h1 h2 hV
+    (fun _ hm => (he.superset ⟨hm.1, hD (.inl hm)⟩).1)
+    fun _ hn hnV => hn.1 (he.subset ⟨hnV, hD (.inr hn)⟩).1).symm⟩
+
+theorem minimals_inj [WellFoundedLT α] {U V : Set α} (hU : IsUpperSet U) (hV : IsUpperSet V) :
+    minimals U = minimals V ↔ U = V := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  have key {U : Set α} (hU : IsUpperSet U) : U = upperClosure (minimals U) := by
+    ext x
+    exact ⟨fun hx => let ⟨m, h, hm⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ U) x hx; ⟨m, hm, h⟩,
+      fun ⟨m, hm, h⟩ => hU h hm.1⟩
+  rw [key hU, key hV, h]
+
+theorem maximalsCompl_inj [WellFoundedGT α] {U V : Set α} (hU : IsUpperSet U) (hV : IsUpperSet V) :
+    maximalsCompl U = maximalsCompl V ↔ U = V := by
+  refine ⟨fun h => ?_, fun h => h ▸ rfl⟩
+  have key {U : Set α} (hU : IsUpperSet U) : Uᶜ = lowerClosure (maximalsCompl U) := by
+    ext x
+    exact ⟨fun hx => let ⟨m, h, hm⟩ := exists_maximal_ge_of_wellFoundedGT (· ∈ Uᶜ) x hx; ⟨m, hm, h⟩,
+      fun ⟨m, hm, h⟩ hx => hm.1 (hU h hx)⟩
+  exact compl_injective ((key hU).trans (h ▸ (key hV).symm))
 
 theorem determines_iff [Finite α] {U D : Set α} (hU : IsUpperSet U) :
     Determines D U ↔ boundary U ⊆ D :=
@@ -163,7 +195,48 @@ theorem eq_boundary_of_determines_of_ncard_le [Finite α] {U D : Set α} (hU : I
 
 end Poset
 
-/-! ## Blocker duality on the Boolean lattice `Set β` -/
+/-! ## Blocker duality in a Boolean algebra -/
+
+section BooleanAlgebra
+
+variable {B : Type*} [BooleanAlgebra B]
+
+theorem forall_not_disjoint_iff {U : Set B} (hU : IsUpperSet U) (T : B) : (∀ S ∈ U, ¬ Disjoint S T) ↔ Tᶜ ∉ U :=
+  ⟨fun h hT => h _ hT disjoint_compl_left, fun h _ hS hd => h (hU hd.le_compl_right hS)⟩
+
+theorem maximal_notMem_iff_minimal_compl {U : Set B} (hU : IsUpperSet U) (n : B) :
+    Maximal (· ∉ U) n ↔ Minimal (fun T => ∀ S ∈ U, ¬ Disjoint S T) nᶜ := by
+  simp only [forall_not_disjoint_iff hU]
+  refine ⟨fun h => ⟨by simpa using h.1, fun T hT hTn => ?_⟩, fun h => ⟨by simpa using h.1, fun T hT hnT => ?_⟩⟩
+  · exact compl_le_of_compl_le (h.2 hT (le_compl_comm.1 hTn))
+  · exact compl_le_compl_iff_le.1 (h.2 (show Tᶜᶜ ∉ U by simpa using hT) (compl_le_compl hnT))
+
+theorem exists_minimal_atom_le_iff {E : Set B} {a : B} (ha : IsAtom a)
+    (h1 : ∀ e ∈ E, ∃ m, Minimal (· ∈ E) m ∧ m ≤ e)
+    (h2 : ∀ T, (∀ e ∈ E, ¬ Disjoint e T) → ∃ m, Minimal (fun T => ∀ e ∈ E, ¬ Disjoint e T) m ∧ m ≤ T) :
+    (∃ e, Minimal (· ∈ E) e ∧ a ≤ e) ↔ ∃ T, Minimal (fun T => ∀ e ∈ E, ¬ Disjoint e T) T ∧ a ≤ T := by
+  have no (x : B) : ¬ a ≤ x \ a := fun h => ha.1 (disjoint_self.1 (disjoint_sdiff_self_left.mono_left h))
+  have get {x y : B} (h : ¬ Disjoint x y) (hd : Disjoint x (y \ a)) : a ≤ x ⊓ y := by
+    have hle : x ⊓ y ≤ a := by
+      rw [← sdiff_eq_bot_iff, inf_sdiff_assoc]; exact hd.eq_bot
+    exact ((ha.le_iff.1 hle).resolve_left fun e => h (disjoint_iff.2 e)).ge
+  constructor
+  · rintro ⟨e, he, hae⟩
+    obtain ⟨T, hT, hle⟩ := h2 (e \ a)ᶜ fun e' he' hd => by
+      have h := disjoint_compl_right_iff.1 hd
+      exact no e (hae.trans ((he.2 he' (h.trans sdiff_le)).trans h))
+    refine ⟨T, hT, (get (x := T) (y := e) (fun h => hT.1 e he.1 h.symm) ?_).trans inf_le_left⟩
+    exact disjoint_compl_left.mono_left hle
+  · rintro ⟨T, hT, haT⟩
+    have : ¬ ∀ e ∈ E, ¬ Disjoint e (T \ a) := fun h => no T (haT.trans (hT.2 h sdiff_le))
+    push Not at this
+    obtain ⟨e', he', hd⟩ := this
+    obtain ⟨e, he, hle⟩ := h1 e' he'
+    exact ⟨e, he, (get (hT.1 e he.1) (hd.mono_left hle)).trans inf_le_left⟩
+
+end BooleanAlgebra
+
+/-! ## Transversals of a family of sets -/
 
 section Blocker
 
@@ -174,15 +247,7 @@ def blocker (U : Set (Set β)) : Set (Set β) := {T | ∀ S ∈ U, (S ∩ T).Non
 
 theorem mem_blocker_iff {U : Set (Set β)} (hU : IsUpperSet U) (T : Set β) :
     T ∈ blocker U ↔ Tᶜ ∉ U := by
-  constructor
-  · intro hT hTc
-    obtain ⟨x, hx1, hx2⟩ := hT _ hTc
-    exact hx1 hx2
-  · intro hTc S hS
-    by_contra hne
-    apply hTc
-    refine hU (fun x hxS hxT => ?_) hS
-    exact hne ⟨x, hxS, hxT⟩
+  simpa only [Set.not_disjoint_iff_nonempty_inter, blocker] using! forall_not_disjoint_iff hU T
 
 theorem blocker_eq {U : Set (Set β)} (hU : IsUpperSet U) : blocker U = {T | Tᶜ ∉ U} := by
   ext T; exact mem_blocker_iff hU T
@@ -194,21 +259,7 @@ theorem isUpperSet_blocker (U : Set (Set β)) : IsUpperSet (blocker U) := by
 
 theorem maximal_compl_iff_minimal_blocker {U : Set (Set β)} (hU : IsUpperSet U) (n : Set β) :
     Maximal (· ∉ U) n ↔ Minimal (· ∈ blocker U) nᶜ := by
-  constructor
-  · rintro ⟨hn, hmax⟩
-    refine ⟨(mem_blocker_iff hU _).2 (by rwa [compl_compl]), fun T hT hTn => ?_⟩
-    have hT' : Tᶜ ∉ U := (mem_blocker_iff hU T).1 hT
-    have h1 : n ⊆ Tᶜ := Set.subset_compl_comm.1 hTn
-    have h2 : Tᶜ ⊆ n := hmax hT' h1
-    exact Set.compl_subset_comm.1 h2
-  · rintro ⟨hn, hmin⟩
-    have hn' : n ∉ U := by
-      have := (mem_blocker_iff hU _).1 hn
-      rwa [compl_compl] at this
-    refine ⟨hn', fun T hT hnT => ?_⟩
-    have hTb : Tᶜ ∈ blocker U := (mem_blocker_iff hU _).2 (by rwa [compl_compl])
-    have h2 : nᶜ ⊆ Tᶜ := hmin hTb (Set.compl_subset_compl.2 hnT)
-    exact Set.compl_subset_compl.1 h2
+  simpa only [Set.not_disjoint_iff_nonempty_inter, blocker] using! maximal_notMem_iff_minimal_compl hU n
 
 theorem compl_image_maximalsCompl_eq_minimals_blocker {U : Set (Set β)} (hU : IsUpperSet U) :
     compl '' maximalsCompl U = minimals (blocker U) := by

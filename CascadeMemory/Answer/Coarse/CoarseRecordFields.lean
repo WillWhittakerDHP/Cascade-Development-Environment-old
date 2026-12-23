@@ -3,13 +3,12 @@ import Cascade.Relational
 import Mathlib.Tactic
 
 /-!
-# Coarse records, reachable readings, labels, and hold and slip sets
+# Coarse records, reachable readings, exclusions, and hold and slip sets
 
 1. The answers at a coarse record value are the union of the answers at the fine values over it (`field_coarse_iff`).
 2. A record resolves the set-valued question "which output readings are reachable" iff the back condition holds
    *between members of the family* (`resolves_outs_iff`); on the whole carrier this is `Cascade.Relational.RightSat`.
-3. The members of a de Kleer label are the supports (`Cascade.Support.IsSupport`) whose admitted family is inhabited
-   (`isLabel_iff`); exclusion of a union of answer sets is the conjunction of the exclusions (`excludes_union_iff`).
+3. Exclusion of a union of answer sets is the conjunction of the exclusions (`excludes_union_iff`).
 4. Hold and slip sets of series and parallel port relations.  The hold set of a series pair and the slip set of a
    parallel pair are Minkowski sums, for arbitrary relations (`hold_series`, `slip_parallel`); if the second member of
    a series pair holds only `0`, the pair holds what the first does (`hold_series_of_zero`).  The hold set of a
@@ -79,24 +78,10 @@ theorem resolves_outs_univ_iff_rightSat (R : X → Y → Prop) (r : X → B) (q 
 
 end Middle
 
-/-! ## 3. Labels and supports -/
+/-! ## 3. Exclusion of a union -/
 section Labels
 open Cascade.Support
 variable {M A P : Type} (base : Set M) (prem : P → M → Prop) (q : M → A) (X : Set A)
-
-/-- A de Kleer label member for the exclusion of `X`: a consistent environment that excludes `X`
-and is minimal among the consistent environments that do. -/
-def IsLabel (C S : Set P) : Prop :=
-  S ⊆ C ∧ (fam base prem S).Nonempty ∧ Excludes base prem q X S ∧
-    ∀ T, T ⊂ S → (fam base prem T).Nonempty → ¬ Excludes base prem q X T
-
-theorem isLabel_iff (C S : Set P) :
-    IsLabel base prem q X C S ↔ IsSupport base prem q X C S ∧ (fam base prem S).Nonempty := by
-  constructor
-  · rintro ⟨hSC, hne, hx, hmin⟩
-    exact ⟨⟨hSC, hx, fun T hT => hmin T hT (hne.mono (fam_anti hT.1))⟩, hne⟩
-  · rintro ⟨⟨hSC, hx, hmin⟩, hne⟩
-    exact ⟨hSC, hne, hx, fun T hT _ => hmin T hT⟩
 
 theorem excludes_union_iff (X' : Set A) (T : Set P) :
     Excludes base prem q (X ∪ X') T ↔ Excludes base prem q X T ∧ Excludes base prem q X' T := by

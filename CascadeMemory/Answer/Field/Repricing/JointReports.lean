@@ -50,9 +50,9 @@ theorem one_change {w : Fin 4 → ℕ∞} (h : 3 ≤ w 0 + w 1) (h2 : 3 ≤ w 2)
     exacts [hA.ge, h23.le.trans hB.1, h23.le.trans hB.2]
 
 theorem two_withdrawals :
-    account.F (Field.overwrite {1, 2} 0 ![1, 3, 3, 3]) = {1} ∧
-      account.F (Field.overwrite {1, 2} 0 ![2, 2, 3, 3]) = {0, 1} ∧
-        account.F (Field.overwrite {1, 2} 0 ![3, 1, 3, 3]) = {0} := by
+    account.F (Finset.piecewise {1, 2} 0 ![1, 3, 3, 3]) = {1} ∧
+      account.F (Finset.piecewise {1, 2} 0 ![2, 2, 3, 3]) = {0, 1} ∧
+        account.F (Finset.piecewise {1, 2} 0 ![3, 1, 3, 3]) = {0} := by
   refine ⟨?_, ?_, ?_⟩ <;> ext e <;> rw [mem_F, K_eq] <;> revert e <;> decide
 
 end DoubleWithdrawal
@@ -73,13 +73,13 @@ theorem mem_F (w : Fin 2 → ℕ∞) (e : Bool) : e ∈ account.F w ↔ if e the
   · simpa [h] using fun _ => ENat.natCast_lt_top 3
 
 theorem withdrawals_agree (Z : Finset (Fin 2)) :
-    account.F (Field.overwrite Z 0 ![1, 1]) = account.F (Field.overwrite Z 0 ![0, 2]) := by
+    account.F (Z.piecewise 0 ![1, 1]) = account.F (Z.piecewise 0 ![0, 2]) := by
   ext e
   rw [mem_F, mem_F]
   revert Z e; decide
 
 theorem not_by_report : ¬ ∃ r : Fin 2 → ℕ∞ → ℕ∞ → Prop, ∀ w w' : Fin 2 → ℕ∞,
-    (∀ Z, account.F (Field.overwrite Z 0 w) = account.F (Field.overwrite Z 0 w')) ↔ ∀ i, r i (w i) (w' i) := by
+    (∀ Z : Finset (Fin 2), account.F (Z.piecewise 0 w) = account.F (Z.piecewise 0 w')) ↔ ∀ i, r i (w i) (w' i) := by
   rintro ⟨r, h⟩
   have h1 := (h ![1, 1] ![0, 2]).1 withdrawals_agree
   have h2 := (h ![1, 1] ![1, 1]).1 fun _ => rfl

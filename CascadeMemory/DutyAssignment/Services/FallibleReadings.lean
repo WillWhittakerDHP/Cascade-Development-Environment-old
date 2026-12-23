@@ -28,9 +28,8 @@ theorem exceptions_chain_le {Ω X : Type*} [MeasurableSpace Ω] (μ : Measure Ω
 
 theorem false_violation_le {Ω S I : Type} [MeasurableSpace Ω] (μ : Measure Ω) [PseudoMetricSpace I] (C : Set (S × I))
     (s : Ω → S) (actual reading : Ω → I) (e : ℝ) :
-    μ {w | (s w, actual w) ∈ C ∧ WarrantedViolation {p | p.1 = s w ∧ dist p.2 (reading w) ≤ e} C} ≤
+    μ {w | (s w, actual w) ∈ C ∧ Answer.Polar.Statuses.Excluded {p | p.1 = s w ∧ dist p.2 (reading w) ≤ e} (· ∈ C)} ≤
       μ {w | e < dist (actual w) (reading w)} :=
-  measure_mono fun w ⟨hC, _, h⟩ => not_le.1 fun hle =>
-    Set.eq_empty_iff_forall_notMem.1 h (s w, actual w) ⟨⟨rfl, hle⟩, hC⟩
+  measure_mono fun w ⟨hC, _, h⟩ => not_le.1 fun hle => h (s w, actual w) ⟨rfl, hle⟩ hC
 
 end Cascade.DutyAssignment.Services.WarrantedComparison

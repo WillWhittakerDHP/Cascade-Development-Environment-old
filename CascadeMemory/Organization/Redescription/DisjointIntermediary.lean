@@ -14,6 +14,7 @@ set_option autoImplicit false
 namespace Cascade.Organization.Redescription.Mediation
 
 open _root_.Form _root_.Form.Pres _root_.Organization.Redescription.Gen
+open Cascade.Form.Graph.Certificates.TranslatedObservation (reflTransGen_iff_nreach)
 
 theorem apart_not_preserved :
     let P : Pres := ⟨[1, 2, 3, 5], [(1, 2), (3, 2), (5, 2)], [2, 5], [], [], [], [], []⟩
@@ -32,7 +33,7 @@ theorem apart_not_preserved :
       simp only [Apart, ← denB_iff]; decide
     rintro l ⟨a, b, d, c, ha, -, hb, hx, -, m, n, -, hm, -⟩
     refine h b ?_ hb
-    obtain h | ⟨e, -, he⟩ := (Abstraction.Bridges.reflTransGen_iff_nreach.2 ⟨m, hm⟩).cases_tail
+    obtain h | ⟨e, -, he⟩ := (reflTransGen_iff_nreach.2 ⟨m, hm⟩).cases_tail
     · exact absurd (h ▸ ha) hx
     · exact (((P.completesB_iff G).1 (by decide)).edges _ he.1).2
 

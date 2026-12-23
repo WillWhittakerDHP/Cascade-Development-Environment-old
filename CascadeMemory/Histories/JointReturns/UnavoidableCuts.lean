@@ -5,7 +5,8 @@ import CascadeMemory.Histories.JointReturns.OrderedCuts
 
 A cut is unavoidable when every joint word realizing the two local words passes through it (`Unavoidable`).  For a
 joinable pair, a cut is unavoidable iff it is consistent and comparable with every consistent cut (`unavoidable_iff`).
-By `no_jump`, between consecutive prefix cuts of a realizing word there is no consistent cut.
+A realizing word passes through every consistent cut that is comparable with all the cuts it reaches
+(`passes_of_comparable`).
 
 That a joint return occurs can be warranted to four degrees, each implying the next for a joinable pair
 (`grades_chain`):
@@ -13,6 +14,9 @@ That a joint return occurs can be warranted to four degrees, each implying the n
 * (iii) `CertainState`: one fixed joint state recurs in every realizing word;
 * (ii) `CertainReturn`: every realizing word has a joint return;
 * (i) `PossibleReturn`: some realizing word has one; `joint_return_iff` decides it by consistent cuts.
+
+They are `IdentifiedIn`, `CertainStateIn`, `CertainIn` and `PossibleIn` for the set of realizing words.  For any set `W`
+of words each of these implies the next, the last if `W` is nonempty.
 
 (iv) holds iff two distinct unavoidable cuts have equal states (`identifiedReturn_iff`), which
 `identifiedReturn_iff_consistent` states by consistent cuts alone.  `merges` lists all realizing words
@@ -65,50 +69,16 @@ theorem cutAt_length {w u v : List L} (hw : Realizes A B w u v) :
     cutAt A B w w.length = (u.length, v.length) := by
   simp [cutAt, List.take_length, hw.2.1, hw.2.2]
 
-theorem no_jump {w u v : List L} (hw : Realizes A B w u v) {k : ℕ} (hk : k < w.length)
-    {c : ℕ × ℕ} (h1 : cutAt A B w k ≤ c) (h2 : c ≤ cutAt A B w (k + 1))
-    (n1 : c ≠ cutAt A B w k) (n2 : c ≠ cutAt A B w (k + 1))
-    (hc : ConsistentCut A B u v c) : False := by
-  have hsucc : w.take (k + 1) = w.take k ++ [w[k]] := by
-    rw [List.take_add_one, List.getElem?_eq_getElem hk]; rfl
-  have pa : ∀ (P : L → Prop) [DecidablePred P], P w[k] →
-      (proj P (w.take (k + 1))).length = (proj P (w.take k)).length + 1 := by
-    intro P _ h
-    rw [hsucc, proj_append, proj_cons_pos P h, proj_nil, List.length_append]; rfl
-  have pn : ∀ (P : L → Prop) [DecidablePred P], ¬ P w[k] →
-      (proj P (w.take (k + 1))).length = (proj P (w.take k)).length := by
-    intro P _ h
-    rw [hsucc, proj_append, proj_cons_neg P h, proj_nil, List.append_nil]
-  have sA : ∀ m, proj (fun a => A a ∧ B a) (u.take (cutAt A B w m).1) =
-      proj (fun a => A a ∧ B a) (w.take m) := fun m => by
-    rw [← proj_take_eq_A A B hw m, shared_proj_left]
-  have sB : ∀ m, proj (fun a => A a ∧ B a) (v.take (cutAt A B w m).2) =
-      proj (fun a => A a ∧ B a) (w.take m) := fun m => by
-    rw [← proj_take_eq_B A B hw m, shared_proj_right]
-  rw [Prod.le_def] at h1 h2
-  rw [Ne, Prod.ext_iff] at n1 n2
-  obtain ⟨c1, c2⟩ := c
-  simp only at h1 h2 n1 n2
-  have hmem : w[k] ∈ w := List.getElem_mem hk
-  by_cases hA : A w[k] <;> by_cases hB : B w[k]
-  · have e1 : (cutAt A B w (k + 1)).1 = (cutAt A B w k).1 + 1 := pa A hA
-    have e2 : (cutAt A B w (k + 1)).2 = (cutAt A B w k).2 + 1 := pa B hB
-    have es : (proj (fun a => A a ∧ B a) (w.take (k + 1))).length = (proj (fun a => A a ∧ B a) (w.take k)).length + 1 :=
-      pa (fun a => A a ∧ B a) ⟨hA, hB⟩
-    have hc2 := congrArg List.length hc.2
-    simp only at hc2
-    rcases (show (c1 = (cutAt A B w (k + 1)).1 ∧ c2 = (cutAt A B w k).2) ∨
-        (c1 = (cutAt A B w k).1 ∧ c2 = (cutAt A B w (k + 1)).2) by omega) with ⟨r1, r2⟩ | ⟨r1, r2⟩
-    · rw [r1, r2, sA, sB] at hc2; omega
-    · rw [r1, r2, sA, sB] at hc2; omega
-  · have e1 : (cutAt A B w (k + 1)).1 = (cutAt A B w k).1 + 1 := pa A hA
-    have e2 : (cutAt A B w (k + 1)).2 = (cutAt A B w k).2 := pn B hB
-    omega
-  · have e1 : (cutAt A B w (k + 1)).1 = (cutAt A B w k).1 := pn A hA
-    have e2 : (cutAt A B w (k + 1)).2 = (cutAt A B w k).2 + 1 := pa B hB
-    omega
-  · rcases hw.1 _ hmem with h | h
-    exacts [hA h, hB h]
+theorem passes_of_comparable {w u v : List L} {c : ℕ × ℕ} (hw : Realizes A B w u v) (hc : ConsistentCut A B u v c)
+    (hcomp : ∀ k ≤ w.length, c ≤ cutAt A B w k ∨ cutAt A B w k ≤ c) : PassesThrough A B w u v c := by
+  have hu : ∀ a ∈ u, A a := fun a ha => ((mem_proj _).1 (hw.2.1 ▸ ha)).2
+  have hv : ∀ a ∈ v, B a := fun a ha => ((mem_proj _).1 (hw.2.2 ▸ ha)).2
+  have e : ∀ k, ManyPartCuts.cutAt (twoParts A B) w k = twoCut (cutAt A B w k) := fun k => by
+    funext i; cases i <;> rfl
+  obtain ⟨k, hk, h⟩ := ManyPartCuts.passes_of_comparable (A := twoParts A B) (u := twoWords u v)
+    (Bool.forall_bool.2 ⟨hw.2.2, hw.2.1⟩)
+    ((consistentCut_two A B hu hv).2 hc) fun k hk => by simpa only [e, twoCut_le] using hcomp k hk
+  exact ⟨k, hk, (cutAt_two A B hw hc.1).1 h⟩
 
 theorem unavoidable_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c : ℕ × ℕ} (hcut : IsCut u v c) :
@@ -120,28 +90,8 @@ theorem unavoidable_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
     refine ⟨consistent_of_passes A B hcut (hall w hw), fun d hd => ?_⟩
     obtain ⟨w', hw', hp⟩ := (realize_cut_iff A B hu hv hj hd.1).2 hd
     exact comparable_of_passes A B hcut hd.1 (hall w' hw') hp
-  · rintro ⟨hc, hcomp⟩
-    refine ⟨hcut, fun w hw => ?_⟩
-    by_contra hnp
-    have hne : ∀ k ≤ w.length, cutAt A B w k ≠ c := fun k hk he =>
-      hnp (he ▸ passes_cutAt A B hw hk)
-    have hle : ∀ k ≤ w.length, cutAt A B w k ≤ c := by
-      intro k
-      induction k with
-      | zero => intro _; simp [cutAt, Prod.le_def]
-      | succ k ih =>
-        intro hk
-        have ihk := ih (by omega)
-        rcases hcomp _ (consistent_of_passes A B (isCut_cutAt A B hw (k + 1))
-            (passes_cutAt A B hw hk)) with h | h
-        · exact (no_jump A B hw (by omega) ihk h (fun e => hne k (by omega) e.symm)
-            (fun e => hne (k + 1) hk e.symm) hc).elim
-        · exact h
-    have := hle w.length le_rfl
-    rw [cutAt_length A B hw] at this
-    apply hne w.length le_rfl
-    rw [cutAt_length A B hw]
-    exact le_antisymm this (Prod.le_def.2 hcut)
+  · exact fun ⟨hc, hcomp⟩ => ⟨hcut, fun _ hw => passes_of_comparable A B hw hc fun k hk =>
+      hcomp _ (consistent_of_passes A B (isCut_cutAt A B hw k) (passes_cutAt A B hw hk))⟩
 
 theorem unavoidable_comparable {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c d : ℕ × ℕ}
@@ -157,25 +107,39 @@ variable {X Y : Type}
 def ReturnAt (sA : ℕ → X) (sB : ℕ → Y) (w : List L) (k₁ k₂ : ℕ) : Prop :=
   k₁ < k₂ ∧ k₂ ≤ w.length ∧ jointState A B sA sB w k₁ = jointState A B sA sB w k₂
 
+/-- Some word of `W` returns. -/
+def PossibleIn (W : Set (List L)) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
+  ∃ w ∈ W, ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂
+
+/-- Every word of `W` returns. -/
+def CertainIn (W : Set (List L)) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
+  ∀ w ∈ W, ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂
+
+/-- One fixed joint state recurs in every word of `W`. -/
+def CertainStateIn (W : Set (List L)) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
+  ∃ p : X × Y, ∀ w ∈ W, ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂ ∧ jointState A B sA sB w k₁ = p
+
+/-- Every word of `W` returns at the same two cuts. -/
+def IdentifiedIn (W : Set (List L)) (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
+  ∃ c₁ c₂ : ℕ × ℕ, c₁ < c₂ ∧ IsCut u v c₁ ∧ IsCut u v c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 ∧
+    ∀ w ∈ W, PassesThrough A B w u v c₁ ∧ PassesThrough A B w u v c₂
+
 /-- (i) possible: some realizing word has a joint return. -/
 def PossibleReturn (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ w, Realizes A B w u v ∧ ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂
+  PossibleIn A B {w | Realizes A B w u v} sA sB
 
 /-- (ii) certain somewhere: every realizing word has a joint return. -/
 def CertainReturn (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∀ w, Realizes A B w u v → ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂
+  CertainIn A B {w | Realizes A B w u v} sA sB
 
 /-- (iii) certain state: one fixed pair of states recurs in every realizing word. -/
 def CertainState (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ p : X × Y, ∀ w, Realizes A B w u v →
-    ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂ ∧ jointState A B sA sB w k₁ = p
+  CertainStateIn A B {w | Realizes A B w u v} sA sB
 
 /-- (iv) identified endpoints: fixed cuts `c₁ < c₂` with equal `A`-states and equal `B`-states,
 passed through by every realizing word. -/
 def IdentifiedReturn (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ c₁ c₂ : ℕ × ℕ, c₁ < c₂ ∧ IsCut u v c₁ ∧ IsCut u v c₂ ∧
-    sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 ∧
-    ∀ w, Realizes A B w u v → PassesThrough A B w u v c₁ ∧ PassesThrough A B w u v c₂
+  IdentifiedIn A B {w | Realizes A B w u v} u v sA sB
 
 theorem jointState_of_passes (sA : ℕ → X) (sB : ℕ → Y) {w u v : List L} {c : ℕ × ℕ}
     (hc : IsCut u v c) {k : ℕ} (ha : proj A (w.take k) = u.take c.1)
@@ -183,8 +147,8 @@ theorem jointState_of_passes (sA : ℕ → X) (sB : ℕ → Y) {w u v : List L} 
     jointState A B sA sB w k = (sA c.1, sB c.2) := by
   simp only [jointState, ha, hb, List.length_take_of_le hc.1, List.length_take_of_le hc.2]
 
-theorem certainState_of_identified {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
-    (h : IdentifiedReturn A B u v sA sB) : CertainState A B u v sA sB := by
+theorem certainState_of_identified {W : Set (List L)} {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
+    (h : IdentifiedIn A B W u v sA sB) : CertainStateIn A B W sA sB := by
   obtain ⟨c₁, c₂, hlt, hc₁, hc₂, eA, eB, hall⟩ := h
   refine ⟨(sA c₁.1, sB c₁.2), fun w hw => ?_⟩
   obtain ⟨⟨k₁, hk₁, a1, b1⟩, ⟨k₂, hk₂, a2, b2⟩⟩ := hall w hw
@@ -202,16 +166,15 @@ theorem certainState_of_identified {u v : List L} {sA : ℕ → X} {sB : ℕ →
   · exact ⟨k₁, k₂, ⟨hk, hk₂, by rw [s1, s2, eA, eB]⟩, s1⟩
   · exact ⟨k₂, k₁, ⟨hk, hk₁, by rw [s1, s2, eA, eB]⟩, by rw [s2, ← eA, ← eB]⟩
 
-theorem certainReturn_of_certainState {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
-    (h : CertainState A B u v sA sB) : CertainReturn A B u v sA sB := by
+theorem certainReturn_of_certainState {W : Set (List L)} {sA : ℕ → X} {sB : ℕ → Y}
+    (h : CertainStateIn A B W sA sB) : CertainIn A B W sA sB := by
   obtain ⟨p, hp⟩ := h
   intro w hw
   obtain ⟨k₁, k₂, hr, -⟩ := hp w hw
   exact ⟨k₁, k₂, hr⟩
 
-theorem possibleReturn_of_certainReturn {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
-    (hex : ∃ w, Realizes A B w u v) (h : CertainReturn A B u v sA sB) :
-    PossibleReturn A B u v sA sB := by
+theorem possibleReturn_of_certainReturn {W : Set (List L)} {sA : ℕ → X} {sB : ℕ → Y}
+    (hex : W.Nonempty) (h : CertainIn A B W sA sB) : PossibleIn A B W sA sB := by
   obtain ⟨w, hw⟩ := hex
   exact ⟨w, hw, h w hw⟩
 

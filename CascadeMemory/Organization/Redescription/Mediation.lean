@@ -23,8 +23,8 @@ namespace Cascade.Organization.Redescription.Mediation
 
 open _root_.Form _root_.Form.Pres _root_.Organization.Redescription.Gen
 open Cascade.Form.Pres (Direct)
-open Abstraction.Bridges (StepIn RouteVia reflTransGen_iff_nreach)
-open Cascade.Form.Graph.Certificates.TranslatedObservation (NReach)
+open Abstraction.Bridges (StepIn RouteVia)
+open Cascade.Form.Graph.Certificates.TranslatedObservation (NReach reflTransGen_iff_nreach)
 
 /-- A connection to a leaf outside `x` and `y`. -/
 def Inner (P : Pres) (G : Comp) (x y : ℕ) : ℕ → ℕ → Prop :=

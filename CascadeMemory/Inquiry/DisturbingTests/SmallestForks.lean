@@ -20,11 +20,6 @@ variable {X E Y Z : Type}
 namespace Model
 variable (M : Model X E Y)
 
-theorem final_append (p w : List E) (x : X) : M.final (p ++ w) x = M.final w (M.final p x) := by
-  induction p generalizing x with
-  | nil => rfl
-  | cons e p ih => exact ih _
-
 theorem length_run_preset (w : List E) (x : X) : (M.run (preset w) x).length = w.length := by
   induction w generalizing x with
   | nil => rfl
@@ -98,7 +93,7 @@ private theorem exists_run_of_reached {D C : Pairs X} (h : M.Reached D C) : ∃ 
     rintro _ _ ⟨u, v, h, h₁, h₂, rfl, rfl⟩
     obtain ⟨x, x', hd, rfl, h₃, rfl, rfl⟩ := ih u v h
     exact ⟨x, x', hd, by simp [run_preset_append, run, preset, h₁], by simp [run_preset_append, run, preset, h₂, h₃],
-      by simp [final_append, final], by simp [final_append, final]⟩
+      by simp [final], by simp [final]⟩
 
 theorem fixed_of_boolean_of_card_le_four [Fintype X] (hX : Fintype.card X ≤ 4) {F : X → Prop}
     (hF : ∀ g : X → Bool, M.adaptive (disagreements F g) → M.fixed (disagreements F g)) (q : X → Z)
@@ -138,7 +133,7 @@ theorem fixed_of_boolean_of_card_le_four [Fintype X] (hX : Fintype.card X ≤ 4)
     obtain ⟨he, hL⟩ := (happ L x x').1 he
     rcases hpair x x' (fun h => hd'.2.2 (congrArg q h)) he with (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) | (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
     exacts [hL₁ hL, hL₁ hL.symm, hL₂ hL, hL₂ hL.symm]
-  have hf' : ∀ x, M.final G x = M.effect e (M.final p x) := fun x => by simp [G, final_append, final]
+  have hf' : ∀ x, M.final G x = M.effect e (M.final p x) := fun x => by simp [G, final]
   obtain ⟨w₁, hw₁⟩ := hw₁
   obtain ⟨w₂, hw₂⟩ := hw₂
   have hw₁ := hw₁ _ _ ⟨_, _, hab, rfl, h₁.symm, rfl, rfl⟩

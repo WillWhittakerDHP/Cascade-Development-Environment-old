@@ -31,6 +31,7 @@ set_option autoImplicit false
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Confinement (NoExit)
 
 variable {V : Type*}
 
@@ -139,10 +140,6 @@ theorem between_ne_Icc {K U B : Set (V × V)} (hKU : K ⊆ U) (hBU : B ⊆ U) {e
   have hm := h ▸ (maximal_between_sdiff_singleton hKU hBU he).prop
   exact not_isGreatest_between hKU hBU he he' hne M (h ▸ isGreatest_Icc (hm.1.trans hm.2))
 
-theorem not_downClosed_between_of_nonempty {K U : Set (V × V)} {Bs : Set (Set (V × V))}
-    (hK : K.Nonempty) (h : (Between K U Bs).Nonempty) : ¬ DownClosed (Between K U Bs) :=
-  fun hd => hK.not_subset_empty (hd _ ∅ (Set.empty_subset _) h.some_mem).1
-
 /-! ## Simple paths -/
 
 /-- The vertices of a walk, in order. -/
@@ -183,9 +180,9 @@ theorem exists_reach_iff_simple_of_known {A : Set (Set (V × V))} {K : Set (V ×
   · rintro ⟨p, _, hp⟩
     exact ⟨_, hp, Set.subset_union_left, p.reach.mono Set.subset_union_right⟩
 
-theorem exists_reach_iff_exists_simple {A : Set (Set (V × V))} (hA : DownClosed A) (s t : V) :
+theorem exists_reach_iff_exists_simple {A : Set (Set (V × V))} (hA : IsLowerSet A) (s t : V) :
     (∃ F ∈ A, Reach F s t) ↔ ∃ p : Walk s t, p.support.Nodup ∧ p.edges ∈ A := by
-  simpa using exists_reach_iff_simple_of_known (K := ∅) (fun F G _ => hA F G) s t
+  simpa using exists_reach_iff_simple_of_known (K := ∅) (fun _ _ _ h => hA h) s t
 
 theorem exists_capped_reach_iff_simple (K U : Set (V × V)) (Bs : Set (Set (V × V))) (k : ℕ∞) (s t : V) :
     (∃ F ∈ Between K U Bs, (F \ K).encard ≤ k ∧ Reach F s t) ↔
@@ -254,14 +251,14 @@ theorem exists_avoiding_pairs_iff_splitPool (R Q : Set (V × V)) (s t : V) :
       | tail _ e ih => exact (ih.tail (.inr ⟨_, e, rfl⟩)).tail (.inl ⟨_, e.2.2, rfl⟩)
   · rintro ⟨F, hF, hB, h⟩
     refine ⟨{v | through v ∈ F}, fun q hq hW => hB _ ⟨q, hq, rfl⟩ (Set.pair_subset hW.1 hW.2), ?_⟩
-    have := rtg_invariant {x : V × Bool | (x.2 = false ∧ (x.1 = s ∨ ∃ u, (u, x.1) ∈ R ∧ through s ∈ F ∧
+    have := NoExit.mem (U := {x : V × Bool | (x.2 = false ∧ (x.1 = s ∨ ∃ u, (u, x.1) ∈ R ∧ through s ∈ F ∧
         through u ∈ F ∧ Reach (R ∩ {v | through v ∈ F} ×ˢ {v | through v ∈ F}) s u)) ∨
         (x.2 = true ∧ through s ∈ F ∧ through x.1 ∈ F ∧
-          Reach (R ∩ {v | through v ∈ F} ×ˢ {v | through v ∈ F}) s x.1)} ?_ h (.inl ⟨rfl, .inl rfl⟩)
+          Reach (R ∩ {v | through v ∈ F} ×ˢ {v | through v ∈ F}) s x.1)}) ?_ (.inl ⟨rfl, .inl rfl⟩) h
     · obtain ⟨h, _⟩ | ⟨_, hs, _, hr⟩ := this
       · cases h
       · exact ⟨hs, hr⟩
-    · intro x y e hx
+    · intro x y hx e
       obtain ⟨v, hv⟩ | ⟨⟨u, v⟩, hR, hv⟩ := hF e <;> cases hv
       · obtain ⟨_, rfl | ⟨u, hR, hs, hu, hr⟩⟩ | ⟨h, _⟩ := hx
         · exact .inr ⟨rfl, e, e, .refl⟩

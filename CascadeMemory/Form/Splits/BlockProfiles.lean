@@ -62,22 +62,6 @@ theorem blockProf_congr {K : Set (Set J)} (hd : K.PairwiseDisjoint id) {y y' : �
   exact (congrArg Q (e y (.inl rfl))).trans
     ((key _ hf (Set.sep_subset _ _) _).trans (congrArg Q (e y' (.inr rfl))).symm)
 
-theorem eq_of_finite_ne [DecidableEq J] {y y' : ∀ j, Y j} (hf : {j | y j ≠ y' j}.Finite)
-    (h : ∀ j z, Q (Function.update z j (y j)) = Q (Function.update z j (y' j))) : Q y = Q y' := by
-  have hu (w z : ∀ j, Y j) (j) : blockProf Q {j} w z = Q (Function.update z j (w j)) := by
-    simp only [blockProf]; congr; ext i
-    by_cases hi : i = j
-    · subst hi; simp
-    · simp [hi]
-  have := blockProf_congr (Q := Q) (K := Set.range ({·})) (y := y) (y' := y')
-    (Set.pairwiseDisjoint_range_singleton) ((hf.image ({·})).subset ?_) ?_
-  · rw [show ⋃₀ Set.range ({·} : J → Set J) = Set.univ by ext; simp] at this
-    simpa [blockProf] using congrFun this y
-  · rintro _ ⟨⟨j, rfl⟩, hj⟩
-    exact ⟨j, by simpa using hj, rfl⟩
-  · rintro _ ⟨j, rfl⟩
-    exact funext fun z => by simp only [hu, h]
-
 /-- `m S` is the message of the block `S`: it depends on the state of `S`, at a divided block only through the
 messages of its children, and the message of the whole determines the outcome.  By `factor_iff_refines` the last two
 conditions say that combining functions exist. -/

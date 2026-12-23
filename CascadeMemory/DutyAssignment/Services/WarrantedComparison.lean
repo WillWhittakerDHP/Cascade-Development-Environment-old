@@ -6,16 +6,18 @@ import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Fintype.Basic
 import Cascade.Answer.Field
+import CascadeMemory.Answer.Polar.Statuses
 import Cascade.Observation
 
 /-!
 # What a comparison of two attributions warrants
 
 `C` is the relation of permitted pairs (specified value, installed or observed value).  `J` is the set of pairs
-compatible with the evidence.  A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance*
-is `J` nonempty and inside `C`.
+compatible with the evidence.  A *warranted violation* is `J` nonempty and disjoint from `C`,
+`Polar.Statuses.Excluded J (· ∈ C)`; a *warranted conformance* is `J` nonempty and inside `C`,
+`Polar.Statuses.Entailed J (· ∈ C)`.  Which pairs may enter `J`, and the relation `C`, are supplied.
 
-* `violation_of_refinement`: a warranted violation persists on every nonempty part of the evidence.
+* A warranted violation persists on every nonempty part of the evidence (`Polar.Statuses.Excluded.anti`).
   When the forbidden pairs are those of `D` outside `K`, a violation is warranted exactly when `J` is a nonempty part of
   `D \ K`, and conformance when `J` is nonempty and meets `D` only inside `K` (`warranted_of_relieved_iff`).
   `conformance_admission_erases`: admitting only the permitted pairs leaves no warranted violation.
@@ -37,35 +39,21 @@ is `J` nonempty and inside `C`.
 namespace Cascade.DutyAssignment.Services.WarrantedComparison
 
 open Cascade Cascade.Answer
+open Polar.Statuses (Entailed Excluded)
 
 section General
 
 variable {S I : Type}
 
-/-- Evidence-admitted pairs are nonempty and none is permitted.  Which pairs may enter `J`, and the relation `C`, are
-supplied. -/
-def WarrantedViolation (J C : Set (S × I)) : Prop := J.Nonempty ∧ J ∩ C = ∅
-
-/-- Evidence-admitted pairs are nonempty and all are permitted. -/
-def WarrantedConformance (J C : Set (S × I)) : Prop := J.Nonempty ∧ J ⊆ C
-
-theorem violation_of_refinement {J J' C : Set (S × I)} (h : WarrantedViolation J C)
-    (sub : J' ⊆ J) (ne : J'.Nonempty) : WarrantedViolation J' C :=
-  ⟨ne, Set.eq_empty_of_subset_empty (h.2 ▸ Set.inter_subset_inter_left C sub)⟩
-
 theorem warranted_of_relieved_iff (J D K : Set (S × I)) :
-    (WarrantedViolation J (D \ K)ᶜ ↔ J.Nonempty ∧ J ⊆ D \ K) ∧
-      (WarrantedConformance J (D \ K)ᶜ ↔ J.Nonempty ∧ J ∩ D ⊆ K) := by
-  refine ⟨and_congr_right fun _ => ?_, and_congr_right fun _ => ?_⟩
-  · rw [← Set.disjoint_iff_inter_eq_empty, Set.disjoint_compl_right_iff_subset]
-  · exact forall_congr' fun p => by simp only [Set.mem_compl_iff, Set.mem_diff, Set.mem_inter_iff]; tauto
+    (Excluded J (· ∈ (D \ K)ᶜ) ↔ J.Nonempty ∧ J ⊆ D \ K) ∧
+      (Entailed J (· ∈ (D \ K)ᶜ) ↔ J.Nonempty ∧ J ∩ D ⊆ K) := by
+  refine ⟨and_congr Iff.rfl (forall₂_congr fun _ _ => not_not), and_congr Iff.rfl ?_⟩
+  exact forall_congr' fun p => by simp only [Set.mem_compl_iff, Set.mem_diff, Set.mem_inter_iff]; tauto
 
 theorem conformance_admission_erases (J C : Set (S × I)) :
-    ¬ WarrantedViolation (J ∩ C) C := by
-  rintro ⟨⟨p, hpJ, hpC⟩, hempty⟩
-  have : p ∈ (J ∩ C) ∩ C := ⟨⟨hpJ, hpC⟩, hpC⟩
-  rw [hempty] at this
-  exact this
+    ¬ Excluded (J ∩ C) (· ∈ C) :=
+  fun ⟨⟨p, hp⟩, h⟩ => h p hp hp.2
 
 end General
 
@@ -83,9 +71,8 @@ def crossed : Set (Bool × Bool) := {p | p.1 ≠ p.2}
 theorem tf_mem : ((true, false) : Bool × Bool) ∈ crossed := by simp [crossed]
 theorem ft_mem : ((false, true) : Bool × Bool) ∈ crossed := by simp [crossed]
 
-theorem crossed_violation : WarrantedViolation crossed sameOutlet := by
-  refine ⟨⟨(true, false), tf_mem⟩, ?_⟩
-  ext p; simp [crossed, sameOutlet]
+theorem crossed_violation : Excluded crossed (· ∈ sameOutlet) :=
+  ⟨⟨(true, false), tf_mem⟩, fun _ h => h⟩
 
 theorem crossed_drawing_open : Field.Underdetermined crossed Prod.fst :=
   ⟨(true, false), tf_mem, (false, true), ft_mem, by decide⟩
@@ -93,7 +80,7 @@ theorem crossed_drawing_open : Field.Underdetermined crossed Prod.fst :=
 theorem crossed_installation_open : Field.Underdetermined crossed Prod.snd :=
   ⟨(true, false), tf_mem, (false, true), ft_mem, by decide⟩
 
-theorem crossed_conforms_reversed : WarrantedConformance crossed reversedOutlet := by
+theorem crossed_conforms_reversed : Entailed crossed (· ∈ reversedOutlet) := by
   refine ⟨⟨(true, false), tf_mem⟩, ?_⟩
   rintro ⟨a, b⟩ h
   simp [crossed, reversedOutlet] at *

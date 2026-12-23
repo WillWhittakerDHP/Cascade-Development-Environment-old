@@ -5,10 +5,9 @@ import CascadeMemory.Organization.Lift.TwinInvariance
 /-!
 # Maps that add twins
 
-Coverage and the some-pair lift survive a surjection of participants that preserves the member relation and lifts each
-related target, so they survive a twin whose relation to itself is left out; the every-pair lift does not (`lax_twin`).
-Coverage of the second whole is the same theorem at the converse relations (`Organization.Lift.covR_iff_cov_conv`), with
-each related source lifted in place of each related target.
+Coverage and the some-pair lift survive a twin whose relation to itself is left out (`cov_ex_iff_of_lifts`); the
+every-pair lift does not (`lax_twin`).  Coverage of the second whole is the same theorem at the converse relations
+(`Organization.Lift.covR_iff_cov_conv`), with each related source lifted in place of each related target.
 
 Pulling relations back along a map leaves the every-pair lift of every relation unchanged exactly when the map is
 surjective, and the same holds for coverage: either lift alone forces surjectivity.
@@ -28,21 +27,6 @@ open _root_.Organization.Lift Visibility Function Cascade.Language MatchingUndef
 open _root_.Organization.Language (wholes mapAssign_wholes)
 
 variable {P P' W : Type}
-
-theorem cov_ex_iff_of_lifts {g : P' → P} (hg : Surjective g) {R : P → P → Prop} {R' : P' → P' → Prop}
-    (hR : ∀ x y, R' x y → R (g x) (g y)) (hback : ∀ x b, R (g x) b → ∃ y, g y = b ∧ R' x y) (U V : Set P) :
-    (Cov R' (g ⁻¹' U) (g ⁻¹' V) ↔ Cov R U V) ∧ (Ex R' (g ⁻¹' U) (g ⁻¹' V) ↔ Ex R U V) := by
-  refine ⟨⟨fun h a ha => ?_, fun h x hx => ?_⟩, fun ⟨x, hx, y, hy, h⟩ => ⟨g x, hx, g y, hy, hR x y h⟩, ?_⟩
-  · obtain ⟨x, rfl⟩ := hg a
-    obtain ⟨y, hy, h⟩ := h x ha
-    exact ⟨g y, hy, hR x y h⟩
-  · obtain ⟨b, hb, h⟩ := h _ hx
-    obtain ⟨y, rfl, h'⟩ := hback x b h
-    exact ⟨y, hb, h'⟩
-  · rintro ⟨a, ha, b, hb, h⟩
-    obtain ⟨x, rfl⟩ := hg a
-    obtain ⟨y, rfl, h'⟩ := hback x b h
-    exact ⟨x, ha, y, hb, h'⟩
 
 theorem surjective_iff_all_cov_pullback {g : P' → P} :
     (Surjective g ↔ ∀ (R : P → P → Prop) (U V : Set P),

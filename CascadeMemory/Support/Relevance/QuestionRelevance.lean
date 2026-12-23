@@ -25,9 +25,10 @@ A coordinate is a flip on `D` exactly when it is a flip, on the full product, of
 (`flip_iff_forall_extension`).
 
 **Graft-closed families**, closed under copying one coordinate of a member into another, include full products and
-boxes.  There a relevant coordinate is a flip, with no finiteness (`flip_of_pRelevant`), and given a finite determining
-set the flips form the least determining set and the only support (`graft_least`, `graft_support_unique`).  On a
-correlated family this can fail (`Examples.CorrelatedFamily.separation`).
+boxes.  There a relevant coordinate is a flip and a minimal determining set is the set of flips, with no finiteness
+(`flip_of_pRelevant`, `graft_minDet_eq_flip`), and given a finite determining set the flips form the least determining
+set and the only support (`graft_least`, `graft_support_unique`).  On a correlated family this can fail
+(`Examples.CorrelatedFamily.separation`).
 
 **Premises switched on and off** (`flip_cube_iff_relevant`): for a finite catalogue, a premise is a single flip of the
 exclusion, as a function of the premises that are present, exactly when it is relevant.  It need not be essential
@@ -44,8 +45,10 @@ variable {ι β γ : Type} (D : Set (ι → β)) (f : (ι → β) → γ)
 /-- Premise `i` of the pair catalogue: the pair agrees at `i`. -/
 def pairPrem (i : ι) (xy : (ι → β) × (ι → β)) : Prop := xy.1 i = xy.2 i
 
-/-- `J` determines `f` on `D` (functional dependence `J → f`, dependence atom `=(J, f)`). -/
-def Determines (J : Set ι) : Prop := ∀ x ∈ D, ∀ y ∈ D, (∀ i ∈ J, x i = y i) → f x = f y
+/-- `J` determines `f` on `D` (functional dependence `J → f`, dependence atom `=(J, f)`).  The values at a coordinate
+may have a type that depends on it. -/
+def Determines {β : ι → Type} {γ : Type} (D : Set (∀ i, β i)) (f : (∀ i, β i) → γ) (J : Set ι) : Prop :=
+  ∀ x ∈ D, ∀ y ∈ D, (∀ i ∈ J, x i = y i) → f x = f y
 
 /-- A minimal determining set.  With `D` read as a relation instance, the coordinates as its attributes and `f = id`,
 these are the candidate keys of that instance. -/
@@ -72,7 +75,8 @@ theorem pExcludes_iff (J : Set ι) :
   · rintro h ⟨x, y⟩ ⟨⟨hx, hy, hne⟩, hJ⟩ -
     exact hne (h x hx y hy hJ)
 
-theorem Determines.mono {J K : Set ι} (h : Determines D f J) (hJK : J ⊆ K) : Determines D f K :=
+theorem Determines.mono {β : ι → Type} {γ : Type} {D : Set (∀ i, β i)} {f : (∀ i, β i) → γ} {J K : Set ι}
+    (h : Determines D f J) (hJK : J ⊆ K) : Determines D f K :=
   fun x hx y hy hK => h x hx y hy fun i hi => hK i (hJK hi)
 
 theorem determines_univ : Determines D f Set.univ := by
@@ -245,6 +249,10 @@ theorem flip_of_pRelevant (hD : GraftClosed D) {i : ι} (h : PRelevant D f i) :
     · simp only [Function.update_of_ne hji]; exact hag j ⟨hj, hji⟩
   rw [e]; exact hne
 
+theorem graft_minDet_eq_flip (hD : GraftClosed D) {S : Set ι} (hS : MinDet D f S) : S = {i | Flip D f i} :=
+  Set.Subset.antisymm (fun _ hi => flip_of_pRelevant hD ((pRelevant_iff_minDet _).2 ⟨S, hS, hi⟩))
+    fun _ => flip_mem_of_determines hS.1
+
 theorem graft_relevant_iff_flip (hD : GraftClosed D) (R : Finset ι) (hR : Determines D f ↑R)
     (i : ι) : PRelevant D f i ↔ Flip D f i :=
   ⟨flip_of_pRelevant hD, pRelevant_of_flip R hR⟩
@@ -259,15 +267,7 @@ theorem graft_least (hD : GraftClosed D) (R : Finset ι) (hR : Determines D f �
 theorem graft_support_unique (hD : GraftClosed D) (R : Finset ι) (hR : Determines D f ↑R)
     (S : Set ι) : MinDet D f S ↔ S = {i | Flip D f i} := by
   have hlt := graft_least hD R hR
-  constructor
-  · intro hS
-    apply Set.Subset.antisymm
-    · intro i hi
-      exact flip_of_pRelevant hD ⟨S, (pSupport_iff S).2 hS, hi⟩
-    · exact hlt.2 S hS.1
-  · rintro rfl
-    refine ⟨hlt.1, fun T hT hdT => ?_⟩
-    exact hT.2 (hlt.2 T hdT)
+  exact ⟨graft_minDet_eq_flip hD, fun h => h ▸ ⟨hlt.1, fun T hT hdT => hT.2 (hlt.2 T hdT)⟩⟩
 
 /-! ### Full products and boxes -/
 
@@ -304,10 +304,13 @@ theorem flip_least_of_finite [DecidableEq ι] (R : Finset ι) (hR : Determines S
 /-- A reading lies within a contract box. -/
 def Within {ι β : Type*} (K : ι → β → Prop) (σ : ι → β) : Prop := ∀ i, K i (σ i)
 
+/-- The box `K` attains the value that `f` takes at `σ`. -/
+def Faithful {ι β γ : Type*} (f : (ι → β) → γ) (K : ι → β → Prop) (σ : ι → β) : Prop := ∃ τ, Within K τ ∧ f τ = f σ
+
 /-- The gate `E` is **sound** for the box `K`: a reading within `K` at every coordinate of `E`
 gives a value that some reading within `K` everywhere also gives. -/
 def GateSound {ι β γ : Type*} (f : (ι → β) → γ) (E : Set ι) (K : ι → β → Prop) : Prop :=
-  ∀ σ₀, (∀ i ∈ E, K i (σ₀ i)) → ∃ τ, Within K τ ∧ f τ = f σ₀
+  ∀ σ₀, (∀ i ∈ E, K i (σ₀ i)) → Faithful f K σ₀
 
 theorem flip_gate_sound [DecidableEq ι] (R : Finset ι) (hR : Determines Set.univ f ↑R)
     (K : ι → β → Prop) (hK : ∀ i, ∃ b, K i b) : GateSound f {i | Flip Set.univ f i} K := by

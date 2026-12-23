@@ -27,20 +27,20 @@ open Cascade.Answer Inquiry.Acceptance
 
 namespace WarrantedComparison
 
+open Polar.Statuses (Entailed Excluded)
+
 theorem warranted_image_iff {M S I : Type} (Γ : Set M) (f : M → S × I) (C : Set (S × I)) :
     ((f '' Γ ∩ C).Nonempty ↔ ∃ m ∈ Γ, f m ∈ C) ∧
-      (WarrantedConformance (f '' Γ) C ↔ Field.Determined Γ (f · ∈ C) True) ∧
-      (WarrantedViolation (f '' Γ) C ↔ Field.Determined Γ (f · ∈ C) False) := by
+      (Entailed (f '' Γ) (· ∈ C) ↔ Field.Determined Γ (f · ∈ C) True) ∧
+      (Excluded (f '' Γ) (· ∈ C) ↔ Field.Determined Γ (f · ∈ C) False) := by
   refine ⟨by simp [Set.Nonempty], ?_, ?_⟩
-  · simp [WarrantedConformance, Field.Determined, Set.subset_def]
-  · simp [WarrantedViolation, Field.Determined, Set.eq_empty_iff_forall_notMem]
+  · simp [Entailed, Field.Determined]
+  · simp [Excluded, Field.Determined]
 
 theorem conflicting_standards_iff {ι S I : Type} (C : ι → Set (S × I)) :
-    (∀ J : Set (S × I), J.Nonempty → WarrantedViolation J (⋂ i, C i)) ↔ ⋂ i, C i = ∅ := by
-  refine ⟨fun h => ?_, fun h J hJ => ⟨hJ, by rw [h, Set.inter_empty]⟩⟩
-  by_contra hne
-  have := (h _ (Set.nonempty_iff_ne_empty.2 hne)).2
-  exact hne (by rwa [Set.inter_self] at this)
+    (∀ J : Set (S × I), J.Nonempty → Excluded J (· ∈ ⋂ i, C i)) ↔ ⋂ i, C i = ∅ := by
+  refine ⟨fun h => Set.not_nonempty_iff_eq_empty.1 fun ⟨p, hp⟩ => (h _ ⟨p, hp⟩).2 p hp hp, fun h J hJ => ⟨hJ, ?_⟩⟩
+  exact fun p _ => Set.eq_empty_iff_forall_notMem.1 h p
 
 end WarrantedComparison
 

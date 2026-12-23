@@ -76,7 +76,7 @@ theorem ex1_realizes_iff (w : List Ev) : Realizes A B w u1 v1 ↔ w ∈ admitted
 
 theorem ex1_certainReturn : CertainReturn A B u1 v1 sA1 sB1 := by
   intro w hw
-  rw [ex1_realizes_iff] at hw
+  rw [Set.mem_setOf_eq, ex1_realizes_iff] at hw
   simp only [admittedWords, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨2, 5, by decide, by decide, by decide⟩
@@ -134,7 +134,7 @@ theorem ex2_realizes_iff (w : List Ev) : Realizes A B w u2 v2 ↔ w ∈ W2 :=
 
 theorem ex2_certainState : CertainState A B u2 v2 sA2 sB2 := by
   refine ⟨(0, 0), fun w hw => ?_⟩
-  rw [ex2_realizes_iff] at hw
+  rw [Set.mem_setOf_eq, ex2_realizes_iff] at hw
   simp only [W2, List.mem_cons, List.not_mem_nil, or_false] at hw
   rcases hw with rfl | rfl | rfl
   · exact ⟨0, 1, ⟨by decide, by decide, by decide⟩, by decide⟩

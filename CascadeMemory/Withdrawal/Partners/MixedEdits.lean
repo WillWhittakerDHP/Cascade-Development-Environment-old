@@ -30,11 +30,7 @@ variable {U T N : Type}
 
 theorem fut_restrict_iff (𝒯 𝒜 : Set (Set T)) (L L' : U → T → Prop) :
     Fut restrict (profile 𝒯) 𝒜 L L' ↔ ProfileEq (Close 𝒯 𝒜) L L' := by
-  have run (L : U → T → Prop) (w : List (Set T)) : Ledgers.EntryLedger.runOps restrict L w = restrictList L w := by
-    induction w generalizing L with
-    | nil => rfl
-    | cons A w ih => exact ih _
-  simp only [Fut, run, profile_eq_iff, profileEq_close_iff]
+  simp only [Fut, profile_eq_iff, profileEq_close_iff]
 
 theorem performsEdits_iff_update (𝒜 𝒮 : Set (Set T)) :
     PerformsEdits U 𝒜 𝒮 ↔ ∀ B ∈ 𝒜, ∃ u : (U → 𝒮 → Prop) → (U → 𝒮 → Prop),

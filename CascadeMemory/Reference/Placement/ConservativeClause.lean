@@ -29,7 +29,6 @@ set_option autoImplicit false
 
 namespace Cascade.Reference.Placement
 open Cascade.Organization.CellScope.Listing (AgreeReached reached admissibleA_congr_reach)
-open Cascade.Reference.Identity.BearerAccounts (TokenAtoms)
 open Cascade.Reference.Supplier (noAtoms)
 open ExistenceRule EffectivePlacement
 
@@ -44,22 +43,22 @@ def testedIn : Fml → List ℕ
 def tested (I : InputA) (q : Question) : List ℕ :=
   (I.constraints ++ I.laws.map Law.body ++ [q.presup, q.body]).flatMap testedIn
 
-theorem tokenAtoms_testedIn {l : List ℕ} {φ : Fml} (h : ∀ b ∈ testedIn φ, b ∈ l) :
-    TokenAtoms (fun | .exists_ b => b ∈ l | _ => True) φ := by
-  induction φ <;> simp_all [TokenAtoms, testedIn, or_imp, forall_and]
+theorem atomwise_testedIn {l : List ℕ} {φ : Fml} (h : ∀ b ∈ testedIn φ, b ∈ l) :
+    Atomwise (fun | .exists_ b => b ∈ l | _ => True) φ := by
+  induction φ <;> simp_all [Atomwise, testedIn, or_imp, forall_and]
 
 theorem admissibleA_setEx {A : Atoms} {I : InputA} {q : Question} {W : World} {ex : ℕ → Bool}
     (href : ∀ d b, W.ref d = some b → ex b = true) (hex : ∀ b ∈ tested I q, ex b = W.ex b) (hW : AdmissibleA A I W) :
     AdmissibleA A I { W with ex } ∧ answerOfA A I q { W with ex } = answerOfA A I q W := by
   have hf (φ : Fml) (hφ : φ ∈ I.constraints ++ I.laws.map Law.body ++ [q.presup, q.body]) :
-      TokenAtoms (fun | .exists_ b => b ∈ tested I q | _ => True) φ :=
-    tokenAtoms_testedIn fun b hb => List.mem_flatMap.2 ⟨φ, hφ, hb⟩
+      Atomwise (fun | .exists_ b => b ∈ tested I q | _ => True) φ :=
+    atomwise_testedIn fun b hb => List.mem_flatMap.2 ⟨φ, hφ, hb⟩
   have e (φ : Fml) (hφ : φ ∈ I.constraints ++ I.laws.map Law.body ++ [q.presup, q.body]) :
       fsemA A I.nDesc { W with ex } I.laws [] φ ↔ fsemA A I.nDesc W I.laws [] φ :=
     Identity.BearerAccounts.fsemA_congr (P := fun | .exists_ b => b ∈ tested I q | _ => True) (W := W)
       (W' := { W with ex }) (fun _ => rfl) hex
       (fun _ _ _ _ => .rfl) (fun _ _ _ _ _ => .rfl) _ _ φ
-      (fun lw hl => hf _ (by simp [List.mem_map_of_mem hl])) (hf φ hφ)
+      (fun _ _ _ lw hl => hf _ (by simp [List.mem_map_of_mem hl])) (hf φ hφ)
   refine ⟨⟨hW.dom, fun d b _ => href d b, fun c hc => (e c (by simp [hc])).2 (hW.cons c hc), hW.rep⟩, ?_⟩
   unfold answerOfA
   rw [propext (e q.presup (by simp)), propext (e q.body (by simp))]

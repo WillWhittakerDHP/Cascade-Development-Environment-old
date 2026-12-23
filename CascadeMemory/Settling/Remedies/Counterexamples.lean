@@ -7,13 +7,15 @@ import CascadeMemory.Settling.Remedies.Disturbance
 * A question with no tests is never settled (`original_never`).  Lifting its cases along `π` and adding a test that
   factors through `π` settles it in one reading (`lifted_with_factoring_test_settles`), and so does that test on the
   original cases (`unlifted_test_settles`).
-* If reading `x` destroys access to `y` and not conversely, two readings settle parity (`oneWay_settles_two`).
+* If reading `x` destroys access to `y` and not conversely, a strategy that begins with `y` settles parity in two
+  readings (`oneWay_settles_two`), and none that begins with `x` settles it (`oneWay_x_first_never`).
 -/
 
 namespace Cascade.Settling.Remedies.Counterexamples
 
 open Remedies
 open Settling
+open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 /-! ## 1. A factoring new test that comes with a lift -/
 
@@ -59,5 +61,17 @@ theorem oneWay_settles_two :
   · rintro b a ⟨x, y⟩ ⟨⟨-, hb⟩, ha⟩
     simp [Examples.TwoSwitchParity.t] at ha hb
     simp [Examples.TwoSwitchParity.R, ha, hb]
+
+theorem oneWay_x_first_never (n : ℕ) (k : Bool → Tree Bool Bool Bool)
+    (hw : Tree.WithinD D1 Set.univ (.ask false k) n) :
+    ¬ settles Examples.TwoSwitchParity.R Examples.TwoSwitchParity.t (.ask false k) Set.univ := fun hs => by
+  cases n with
+  | zero => exact hw
+  | succ n =>
+    refine not_settles_of_inseparable_within _ _ (a := (false, false)) (b := (false, true)) ?_ ?_ (k false) n
+      (cell _ Set.univ false false) (Tree.within_of_withinD D1 _ n (hw.2 false))
+      ⟨trivial, rfl⟩ ⟨trivial, rfl⟩ (hs false)
+    · simp [D1, Examples.TwoSwitchParity.t]
+    · simp [Examples.TwoSwitchParity.R]
 
 end Cascade.Settling.Remedies.Counterexamples

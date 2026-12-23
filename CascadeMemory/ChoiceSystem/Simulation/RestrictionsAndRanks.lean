@@ -32,18 +32,13 @@ def IsSimFull (R : S → S → Prop) : Prop :=
 theorem isSim_of_isSimFull {R : S → S → Prop} (h : IsSimFull M R) : IsSim M R :=
   fun x y hxy hx c hc _ _ => h x y hxy hx c hc
 
+variable {M} in
+theorem IsSimFull.stay {R : S → S → Prop} (h : IsSimFull M R) : IsSimStay M R :=
+  ⟨isSim_of_isSimFull M h, fun x y hxy hx c hc he =>
+    (h x y hxy hx c hc).imp fun _ h' => ⟨h'.1, fun y' hy' => by obtain ⟨x', hx', -⟩ := h'.2 y' hy'; simp [he] at hx'⟩⟩
+
 theorem simFull_le_hle {R : S → S → Prop} (hR : IsSimFull M R)
-    (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := by
-  intro x y hxy n
-  induction n generalizing x y with
-  | zero => exact ha x y hxy
-  | succ n ih =>
-    change x ∈ P M (iter M n) → y ∈ P M (iter M n)
-    rintro ⟨hx, c, hc, hr⟩
-    obtain ⟨c', hc', hsim⟩ := hR x y hxy hx c hc
-    refine ⟨ha x y hxy hx, c', hc', fun y' hy' => ?_⟩
-    obtain ⟨x', hx', hR'⟩ := hsim y' hy'
-    exact ih x' y' hR' (hr hx')
+    (ha : AdmPres M R) : ∀ x y, R x y → hle M x y := fun _ _ h => (hR.stay.le_hle ha h).1
 
 theorem not_mem_iter_of_rank_le {W : Set S} {ρ : S → Ordinal.{0}} (h : IsRanking M W ρ) :
     ∀ n : ℕ, ∀ w ∈ W, ρ w ≤ n → w ∉ iter M (n + 1) := by

@@ -5,7 +5,8 @@ import CascadeMemory.Settling.Strategies.Settleability
 
 `Inseparable t A Δ`: every accessible test is constant on `Δ`. If such a nonempty `Δ` inside the live
 family has no common acceptable response, no strategy using tests from `A`, of any length, settles
-(`not_settleable_of_obstruction`).
+(`not_settleable_of_obstruction`); in particular two live cases that no accessible test tells apart need a common
+acceptable response (`not_settles_of_inseparable_within`).
 
 `Examples.Uncalibrated`: situations `X × E`, where `E` says how a test behaves.  The question is settleable for each
 behaviour alone (`each_behaviour_settles`), at no allowance when the behaviour is left open (`instrument_alone_never`),
@@ -32,6 +33,14 @@ theorem warrant_of_settles_inseparable (R : X → Y → Prop) (t : ι → X → 
       refine warrant_of_settles_inseparable R t A (k (t i d)) n (hw.2 _) (hs (t i d)) ?_ ⟨d, hd⟩ hsep
       intro x hx
       exact (⟨hΔ hx, hsep i hw.1 x hx d hd⟩ : x ∈ Γ ∧ t i x = t i d)
+
+theorem not_settles_of_inseparable_within (R : X → Y → Prop) (t : ι → X → O) {A : Set ι} {a b : X}
+    (hab : ∀ i ∈ A, t i a = t i b) (hR : ∀ y, ¬ (R a y ∧ R b y)) (σ : Tree ι O Y) (n : ℕ) (Γ : Set X)
+    (hw : σ.Within A n) (ha : a ∈ Γ) (hb : b ∈ Γ) : ¬ settles R t σ Γ := fun hs => by
+  obtain ⟨y, hy⟩ := warrant_of_settles_inseparable R t A σ n hw hs (Set.pair_subset ha hb) ⟨a, .inl rfl⟩ (by
+    rintro i hi _ (rfl | rfl) _ (rfl | rfl)
+    exacts [rfl, hab i hi, (hab i hi).symm, rfl])
+  exact hR y ⟨hy a (.inl rfl), hy b (.inr rfl)⟩
 
 theorem not_settleable_of_obstruction (R : X → Y → Prop) (t : ι → X → O) (A : Set ι)
     {Γ Δ : Set X} (hΔ : Δ ⊆ Γ) (hne : Δ.Nonempty) (hsep : Inseparable t A Δ)

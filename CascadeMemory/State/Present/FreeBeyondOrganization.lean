@@ -33,6 +33,7 @@ set_option autoImplicit false
 
 namespace Cascade.State.Present
 
+open Relation (ReflTransGen)
 open Cascade.Answer Cascade.Family Cascade.Sufficiency
 open Cascade.Reference.Kinds.DegreesOfFreedom (FreeOf)
 
@@ -81,12 +82,9 @@ structure Present (N : Type) where
 /-- The relation in effect: the links that are equipped and exercised. -/
 def effective (p : Present N) : N → N → Prop := fun a b => p.org.link a b ∧ p.mode a b = true
 
-/-- `b` can be reached from `a` along `R`. -/
-def connected (R : N → N → Prop) (a b : N) : Prop := Relation.ReflTransGen R a b
-
 theorem route_question_factors (Γ : Set (Present N)) (a b : N) :
-    Field Γ (fun p => connected (effective p) a b) = Field (effective '' Γ) (fun R => connected R a b) :=
-  field_view (α := effective) (q' := fun R => connected R a b) fun _ _ => rfl
+    Field Γ (fun p => ReflTransGen (effective p) a b) = Field (effective '' Γ) (fun R => ReflTransGen R a b) :=
+  field_view (α := effective) (q' := fun R => ReflTransGen R a b) fun _ _ => rfl
 
 /-- A closed valve between `0` and `1`. -/
 def closedValve : Present (Fin 2) := ⟨⟨fun a b => a = 0 ∧ b = 1⟩, fun _ _ => false⟩
@@ -96,18 +94,18 @@ def openValve : Present (Fin 2) := ⟨⟨fun a b => a = 0 ∧ b = 1⟩, fun _ _ 
 def noLink : Present (Fin 2) := ⟨⟨fun _ _ => False⟩, fun _ _ => true⟩
 
 theorem same_org_different_route :
-    closedValve.org = openValve.org ∧ connected (effective openValve) 0 1 ∧
-      ¬ connected (effective closedValve) 0 1 := by
-  refine ⟨rfl, Relation.ReflTransGen.single ⟨⟨rfl, rfl⟩, rfl⟩, fun h => ?_⟩
-  rcases Relation.ReflTransGen.cases_head h with e | ⟨c, hc, -⟩
+    closedValve.org = openValve.org ∧ ReflTransGen (effective openValve) 0 1 ∧
+      ¬ ReflTransGen (effective closedValve) 0 1 := by
+  refine ⟨rfl, ReflTransGen.single ⟨⟨rfl, rfl⟩, rfl⟩, fun h => ?_⟩
+  rcases ReflTransGen.cases_head h with e | ⟨c, hc, -⟩
   · exact absurd e (by decide)
   · exact Bool.noConfusion hc.2
 
 theorem valve_freeBeyond :
-    FreeOf (Set.univ : Set (Present (Fin 2))) (fun p => connected (effective p) 0 1) (fun p => p.org) :=
+    FreeOf (Set.univ : Set (Present (Fin 2))) (fun p => ReflTransGen (effective p) 0 1) (fun p => p.org) :=
   ⟨openValve, trivial, closedValve, trivial, rfl, fun e =>
     same_org_different_route.2.2
-      ((show connected (effective openValve) 0 1 = connected (effective closedValve) 0 1 from e) ▸
+      ((show ReflTransGen (effective openValve) 0 1 = ReflTransGen (effective closedValve) 0 1 from e) ▸
         same_org_different_route.2.1)⟩
 
 theorem equipped_not_recoverable :

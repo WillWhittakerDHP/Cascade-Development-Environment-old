@@ -3,10 +3,10 @@ import Form.Pres
 /-!
 # How many leaves a referent has
 
-When containment is sound, a point has no leaf but itself (`Form.Pres.point_leaf`).  To an open referent, or to no
-referent, any number of leaves may be added (`addLeaves_completes`), so a presentation with a completion has completions
-of every larger size.  A referent all of whose holders are settled points has exactly those leaves when containment is
-sound (`den_iff_of_points`).
+When containment is sound, a point has no leaf but itself (`Form.Pres.point_leaf`).  To a holder that is not a point, or
+to no referent, any number of leaves may be added, and to a point the point itself (`addLeaves_completes`), so a
+presentation with a completion has completions of every larger size.  A referent all of whose holders are settled points
+has exactly those leaves when containment is sound (`den_iff_of_points`).
 
 When the boundary of every referent is closed and no referent contains another, the connections of the greatest
 completion between distinct holders are the possible ones that are not excluded (`mem_topE_iff`).
@@ -24,15 +24,15 @@ def addLeaves (G : Comp) (L : List ℕ) (o : Option ℕ) : Comp :=
   ⟨L ++ G.leaves, fun a => if a ∈ L then o else G.owner a, G.E⟩
 
 theorem addLeaves_completes (hG : P.Completes G) {L : List ℕ} {o : Option ℕ} (hL : ∀ a ∈ L, a ∉ G.leaves)
-    (ho : ∀ w, o = some w → P.isHolder w = true ∧ P.isPoint w = false) : P.Completes (addLeaves G L o) := by
+    (ho : ∀ w, o = some w → P.isHolder w = true ∧ (P.isPoint w = true → ∀ a ∈ L, a = w)) :
+    P.Completes (addLeaves G L o) := by
   have ow : ∀ a ∈ G.leaves, (addLeaves G L o).owner a = G.owner a := fun a ha => if_neg fun h => hL a h ha
   have hd : ∀ x, ∀ a ∈ G.leaves, P.den G x a → P.den (addLeaves G L o) x a := fun x a ha ⟨w, hw, h⟩ =>
     ⟨w, (ow a ha).trans hw, h⟩
   refine ⟨fun e he => (hG.edges e he).imp (List.mem_append_right _) (List.mem_append_right _), fun a ha w hw => ?_,
     fun x hx hu => ?_, fun e he => ?_, fun e he => ?_⟩
   · by_cases h : a ∈ L
-    · have := ho w ((if_pos h).symm.trans hw)
-      exact ⟨this.1, fun hp => by simp [this.2] at hp⟩
+    · exact (ho w ((if_pos h).symm.trans hw)).imp_right (· · a h)
     · have ha := (List.mem_append.1 ha).resolve_left h
       exact hG.own a ha w (ow a ha ▸ hw)
   · obtain ⟨a, ha, h⟩ := hG.pres x hx hu

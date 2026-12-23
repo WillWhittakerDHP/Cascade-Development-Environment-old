@@ -1,3 +1,4 @@
+import CascadeMemory.Dynamics.Composition.JointReturn
 import CascadeMemory.Histories.JointReturns.ManyPartCuts
 
 /-!

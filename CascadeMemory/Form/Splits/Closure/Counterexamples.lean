@@ -32,9 +32,9 @@ open Cascade.Form.Splits (Agree Local RelSplits Splits SplitsS glue)
   through `x i` (`pivotalUnder_reads_only_value`).  In `Cascade.Causation.HalpernPearl.Counterexamples.Redundant`, with
   `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `CanMatterAt` (`under`) and not but-for (`not_butfor`), and taking the value of
   a witnessing contingency at `x₁` and the actual values elsewhere gives a configuration outside `C`
-  (`no_hp_contingency`).  In the flat Boolean model on the full cube the original definition agrees with `CanMatterAt`
-  (`HalpernPearl.origHP_iff_canMatterAt`) and accepts `x₀` (`Examples.IdleRoots.orig`), and the updated one rejects it
-  (`Examples.IdleRoots.not_upd`).
+  (`no_hp_contingency`).  On the full cube the original definition agrees with `CanMatterAt`
+  (`HalpernPearl.originalCause_iff_canMatterAt`) and accepts `x₀` (`Examples.IdleRoots.orig`), and the updated one
+  rejects it (`Examples.IdleRoots.not_upd`).
 * **E. Kernels** (`Cascade.ChoiceSystem.Viability.Counterexamples.Kernels`).  A set can have an admissible response to
   every input in it, as in Cardaliaguet's discriminating kernel, and not be invariant under every response, as in
   Aubin's invariance kernel (`inv_not_aubin`).  Without finiteness the viability kernel can be strictly smaller

@@ -25,10 +25,6 @@ open Cascade.Answer
 
 variable {X : Type}
 
-/-- `z` is reached from `x` in exactly `n` steps, with the present at each occasion `k ≤ n` in `P k`. -/
-def ReachWithin (R : X → X → Prop) (P : ℕ → Set X) (n : ℕ) (x z : X) : Prop :=
-  ∃ s : ℕ → X, s 0 = x ∧ s n = z ∧ PathIn R n s ∧ ∀ k ≤ n, s k ∈ P k
-
 /-- The laws of the family with their courses from `x` to `z` in `n` steps.  `P R k` holds the presents that the
 reports allow at occasion `k` if the law is `R`. -/
 def Cases (F : Set (X → X → Prop)) (P : (X → X → Prop) → ℕ → Set X) (n : ℕ) (x z : X) :
@@ -44,27 +40,10 @@ theorem excursion_possible_iff :
   · rintro ⟨⟨R, s⟩, ⟨hR, h0, hn, hp, hP⟩, h⟩
     push Not at h
     obtain ⟨k, hk, hC⟩ := h
-    refine ⟨R, hR, k, hk, s k, hC, ⟨s, h0, rfl, fun j hj => hp j (by omega), fun j hj => hP j (by omega)⟩,
-      fun j => s (k + j), rfl, ?_, fun j hj => hp (k + j) (by omega), fun j hj => hP (k + j) (by omega)⟩
-    dsimp only; rw [Nat.add_sub_cancel' hk]; exact hn
-  · rintro ⟨R, hR, k, hk, y, hC, ⟨s, h0, hs, hp, hP⟩, t, ht, hn, hq, hQ⟩
-    have hl {j} (hj : j ≤ k) : (if j ≤ k then s j else t (j - k)) = s j := if_pos hj
-    have hr {j} (hj : k ≤ j) : (if j ≤ k then s j else t (j - k)) = t (j - k) := by
-      split_ifs with h
-      · rw [show j = k by omega, hs, Nat.sub_self, ht]
-      · rfl
-    refine ⟨(R, fun j => if j ≤ k then s j else t (j - k)),
-      ⟨hR, (hl k.zero_le).trans h0, (hr hk).trans hn, fun j hj => ?_, fun j hj => ?_⟩, fun h => hC ?_⟩
-    · dsimp only
-      by_cases h : j < k
-      · rw [hl h.le, hl h]; exact hp j h
-      · rw [hr (by omega), hr (by omega), show j + 1 - k = j - k + 1 by omega]; exact hq _ (by omega)
-    · dsimp only
-      by_cases h : j ≤ k
-      · rw [hl h]; exact hP j h
-      · rw [hr (by omega)]; simpa [show k + (j - k) = j by omega] using hQ (j - k) (by omega)
-    · have := h k hk
-      dsimp only at this; rwa [hl le_rfl, hs] at this
+    exact ⟨R, hR, k, hk, s k, hC, (reachWithin_through_iff hk).1 ⟨s, h0, rfl, hn, hp, hP⟩⟩
+  · rintro ⟨R, hR, k, hk, y, hC, h⟩
+    obtain ⟨s, h0, rfl, hn, hp, hP⟩ := (reachWithin_through_iff hk).2 h
+    exact ⟨(R, s), ⟨hR, h0, hn, hp, hP⟩, fun H => hC (H k hk)⟩
 
 theorem persistence_determined_iff :
     Field.Determined (Cases F P n x z) (fun c => ∀ k ≤ n, C (c.2 k)) True ↔

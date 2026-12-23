@@ -5,8 +5,7 @@ import Form.Pres
 /-!
 # The conditions a disconnection certificate needs
 
-A certificate may start from a set of sources and avoid a set of targets, both varying with the installation
-(`exists_measurable_cert_between_sets_iff`). It then covers the completions of a presentation
+A certificate whose sources and targets vary with the installation covers the completions of a presentation
 (`exists_completion_cert_iff`). The installations that lead from `s` to `v` are a union, over simple walks, of
 intersections of the guards `{σ | E σ x y}` of the edges (`reach_eq_iUnion_walks`), so on finitely many vertices the
 conditions of a certificate can be taken from any lattice of sets of installations that has the set of all of them and
@@ -21,22 +20,6 @@ namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 open Relation
 
 variable {V Sel : Type*}
-
-theorem exists_measurable_cert_between_sets_iff {B : Type*} (E : Sel → V → V → Prop) (S T : Sel → Set V)
-    (π : Sel → B) :
-    (∃ I : V → Set Sel, (∀ σ, ∀ x ∈ S σ, σ ∈ I x) ∧ (∀ σ, ∀ y ∈ T σ, σ ∉ I y) ∧
-      (∀ σ x y, E σ x y → σ ∈ I x → σ ∈ I y) ∧ FibreMeasurable π I) ↔
-      ∀ σ τ, π σ = π τ → ∀ x ∈ S σ, ∀ y ∈ T τ, ¬ ReflTransGen (blockGraph E π (π τ)) x y := by
-  constructor
-  · rintro ⟨I, hS, hT, hc, hm⟩ σ τ hστ x hx y hy h
-    refine hT τ y hy (rtg_invariant {v | τ ∈ I v} ?_ h ((hm x σ τ hστ).1 (hS σ x hx)))
-    rintro a b ⟨ρ, hρ, e⟩ ha
-    exact (hm b ρ τ hρ).1 (hc ρ a b e ((hm a ρ τ hρ).2 ha))
-  · intro h
-    refine ⟨fun v => {τ | ∃ σ, π σ = π τ ∧ ∃ x ∈ S σ, ReflTransGen (blockGraph E π (π τ)) x v},
-      fun σ x hx => ⟨σ, rfl, x, hx, .refl⟩, fun τ y hy ⟨σ, hσ, x, hx, hr⟩ => h σ τ hσ x hx y hy hr,
-      fun τ a b e ⟨σ, hσ, x, hx, hr⟩ => ⟨σ, hσ, x, hx, hr.tail ⟨τ, rfl, e⟩⟩, fun v σ τ hστ => ?_⟩
-    simp only [Set.mem_ofPred_eq, hστ]
 
 theorem exists_completion_cert_iff (P : Form.Pres) (S T : List ℕ) :
     (∃ I : ℕ → Set {G // P.Completes G}, (∀ G, ∀ e ∈ G.1.E, (∃ x ∈ S, P.den G.1 x e.1) → G ∈ I e.2) ∧

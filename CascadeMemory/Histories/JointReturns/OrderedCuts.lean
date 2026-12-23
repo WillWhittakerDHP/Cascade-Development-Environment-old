@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import CascadeMemory.Histories.JointReturns.SharedOccurrences
+import CascadeMemory.Histories.JointReturns.ManyPartCuts
 import CascadeMemory.Dynamics.Composition.JointReturn
 
 /-!
@@ -18,8 +18,9 @@ both.  The local words are `u` (over `A`) and `v` (over `B`).
 **Results.**
 1. `realize_two_cuts`: two componentwise-ordered consistent cuts of a joinable pair are passed
    through by one realizing joint word.
-2. `realize_chain` (pairwise comparable finite family, any list order) and `realize_sorted`
-   (a list sorted by componentwise `≤`).
+2. `realize_chain` (pairwise comparable finite family, any list order), from
+   `ManyPartCuts.exists_history_through_iff` for the parts `twoParts A B`, and `realize_sorted` (a list sorted by
+   componentwise `≤`).
 3. `joint_return_iff`: with local state sequences `sA`, `sB`, some realizing joint word revisits
    a pair of local states at two distinct prefixes iff there are two distinct, componentwise
    ordered consistent cuts with equal `A`-state and equal `B`-state.
@@ -40,19 +41,6 @@ namespace Cascade.Histories.JointReturns.OrderedCuts
 variable {L : Type}
 
 /-! ## Shared projections, realization, cuts -/
-
-theorem mem_proj (A : L → Prop) [DecidablePred A] {a : L} {w : List L} :
-    a ∈ proj A w ↔ a ∈ w ∧ A a := by simp [proj]
-
-theorem proj_congr (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
-    (h : ∀ a ∈ w, P a ↔ Q a) : proj P w = proj Q w :=
-  List.filter_congr fun a ha => by simp [h a ha]
-
-theorem proj_proj_of_imp (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
-    (hPQ : ∀ a ∈ w, P a → Q a) : proj P (proj Q w) = proj P w := by
-  unfold proj
-  rw [List.filter_filter]
-  exact List.filter_congr fun a ha => by simpa using hPQ a ha
 
 section
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
@@ -110,94 +98,84 @@ theorem exists_realizes {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
 
 end
 
-theorem exists_top : ∀ (cs : List (ℕ × ℕ)), cs ≠ [] →
-    (∀ c ∈ cs, ∀ d ∈ cs, c ≤ d ∨ d ≤ c) → ∃ m ∈ cs, ∀ c ∈ cs, c ≤ m
-  | [], h, _ => absurd rfl h
-  | [c], _, _ => ⟨c, by simp, by simp⟩
-  | c :: d :: rest, _, hcomp => by
-    obtain ⟨m, hm, hmax⟩ := exists_top (d :: rest) (by simp)
-      (fun x hx y hy => hcomp x (List.mem_cons_of_mem _ hx) y (List.mem_cons_of_mem _ hy))
-    rcases hcomp c List.mem_cons_self m (List.mem_cons_of_mem _ hm) with h | h
-    · refine ⟨m, List.mem_cons_of_mem _ hm, ?_⟩
-      intro x hx
-      rcases List.mem_cons.1 hx with rfl | hx
-      exacts [h, hmax x hx]
-    · refine ⟨c, List.mem_cons_self, ?_⟩
-      intro x hx
-      rcases List.mem_cons.1 hx with rfl | hx
-      exacts [le_refl _, (hmax x hx).trans h]
-
 section
 variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 
-theorem realize_core : ∀ (n : ℕ) (cs : List (ℕ × ℕ)) (u v : List L), cs.length ≤ n →
-    (∀ a ∈ u, A a) → (∀ b ∈ v, B b) → proj B u = proj A v →
-    (∀ c ∈ cs, proj B (u.take c.1) = proj A (v.take c.2)) →
-    (∀ c ∈ cs, ∀ d ∈ cs, c ≤ d ∨ d ≤ c) →
-    ∃ w, Realizes A B w u v ∧ ∀ c ∈ cs, ∃ k ≤ w.length,
+/-! ### Two parts as the case `ι = Bool` of many -/
+
+/-- The alphabets `A` and `B` as a family over `Bool`: `true` is the part with alphabet `A`. -/
+def twoParts : Bool → L → Prop
+  | true => A
+  | false => B
+
+instance : ∀ b, DecidablePred (twoParts A B b)
+  | true => inferInstanceAs (DecidablePred A)
+  | false => inferInstanceAs (DecidablePred B)
+
+/-- The words `u` and `v` as a family over `Bool`. -/
+def twoWords (u v : List L) : Bool → List L
+  | true => u
+  | false => v
+
+/-- A pair of positions as a family over `Bool`. -/
+def twoCut (c : ℕ × ℕ) : Bool → ℕ
+  | true => c.1
+  | false => c.2
+
+section
+variable {u v w : List L} {c d : ℕ × ℕ}
+
+theorem twoCut_le : twoCut c ≤ twoCut d ↔ c ≤ d := by simp [Pi.le_def, twoCut, Prod.le_def, and_comm]
+
+theorem consistentCut_two (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b) :
+    ManyPartCuts.ConsistentCut (twoParts A B) (twoWords u v) (twoCut c) ↔ ConsistentCut A B u v c := by
+  have e : proj B (u.take c.1) = proj A (v.take c.2) ↔
+      proj (fun a => A a ∧ B a) (u.take c.1) = proj (fun a => A a ∧ B a) (v.take c.2) := by
+    rw [shared_eq_proj_right A B fun a ha => hu a (List.mem_of_mem_take ha),
+      shared_eq_proj_left A B fun b hb => hv b (List.mem_of_mem_take hb)]
+  constructor
+  · exact fun h => ⟨⟨h.1 true, h.1 false⟩, e.1 (h.2 true false)⟩
+  · rintro ⟨h, h'⟩
+    refine ⟨Bool.forall_bool.2 ⟨h.2, h.1⟩, ?_⟩
+    rintro (_ | _) (_ | _)
+    exacts [rfl, (e.2 h').symm, e.2 h', rfl]
+
+theorem cutAt_two (hw : Realizes A B w u v) (hc : IsCut u v c) {k : ℕ} :
+    ManyPartCuts.cutAt (twoParts A B) w k = twoCut c ↔
       proj A (w.take k) = u.take c.1 ∧ proj B (w.take k) = v.take c.2 := by
-  intro n
-  induction n with
-  | zero =>
-    intro cs u v hl hu hv hj _ _
-    have : cs = [] := List.length_eq_zero_iff.1 (by omega)
-    subst this
-    obtain ⟨w, hw⟩ := exists_realizes A B hu hv hj
-    exact ⟨w, hw, by simp⟩
-  | succ n ih =>
-    intro cs u v hl hu hv hj hcons hcomp
-    by_cases hcs : cs = []
-    · subst hcs
-      obtain ⟨w, hw⟩ := exists_realizes A B hu hv hj
-      exact ⟨w, hw, by simp⟩
-    obtain ⟨m, hm, hmax⟩ := exists_top cs hcs hcomp
-    have hlen : (cs.erase m).length ≤ n := by
-      rw [List.length_erase_of_mem hm]; omega
-    have hm1 := hcons m hm
-    obtain ⟨w₁, hw₁, hp₁⟩ := ih (cs.erase m) (u.take m.1) (v.take m.2) hlen
-      (fun a ha => hu a (List.mem_of_mem_take ha)) (fun b hb => hv b (List.mem_of_mem_take hb)) hm1
-      (fun c hc => by
-        have hcm := Prod.le_def.1 (hmax c (List.mem_of_mem_erase hc))
-        rw [List.take_take, List.take_take, min_eq_left hcm.1, min_eq_left hcm.2]
-        exact hcons c (List.mem_of_mem_erase hc))
-      (fun c hc d hd => hcomp c (List.mem_of_mem_erase hc) d (List.mem_of_mem_erase hd))
-    have hd : proj B (u.drop m.1) = proj A (v.drop m.2) := by
-      have e1 := congrArg (proj B) (List.take_append_drop m.1 u)
-      have e2 := congrArg (proj A) (List.take_append_drop m.2 v)
-      rw [proj_append] at e1 e2
-      have e := e1.trans (hj.trans e2.symm)
-      rw [hm1] at e
-      exact List.append_cancel_left e
-    obtain ⟨w₂, hw₂⟩ := exists_realizes A B (fun a ha => hu a (List.mem_of_mem_drop ha))
-      (fun b hb => hv b (List.mem_of_mem_drop hb)) hd
-    refine ⟨w₁ ++ w₂, ⟨?_, ?_, ?_⟩, ?_⟩
-    · intro a ha
-      rcases List.mem_append.1 ha with h | h
-      exacts [hw₁.1 a h, hw₂.1 a h]
-    · rw [proj_append, hw₁.2.1, hw₂.2.1, List.take_append_drop]
-    · rw [proj_append, hw₁.2.2, hw₂.2.2, List.take_append_drop]
-    · intro c hc
-      have htk : (w₁ ++ w₂).take w₁.length = w₁ := by simp
-      by_cases hcm : c = m
-      · subst hcm
-        exact ⟨w₁.length, by simp, by rw [htk, hw₁.2.1], by rw [htk, hw₁.2.2]⟩
-      · obtain ⟨k, hk, h1, h2⟩ := hp₁ c ((List.mem_erase_of_ne hcm).2 hc)
-        have hcm' := Prod.le_def.1 (hmax c hc)
-        refine ⟨k, by simp; omega, ?_, ?_⟩
-        · rw [List.take_append_of_le_length hk, h1, List.take_take, min_eq_left hcm'.1]
-        · rw [List.take_append_of_le_length hk, h2, List.take_take, min_eq_left hcm'.2]
+  have h : ∀ i, proj (twoParts A B i) w = twoWords u v i := Bool.forall_bool.2 ⟨hw.2.2, hw.2.1⟩
+  have a := ManyPartCuts.take_cutAt h k
+  constructor
+  · intro e; rw [e] at a; exact ⟨(a true).symm, (a false).symm⟩
+  · rintro ⟨h1, h2⟩
+    exact funext <| Bool.forall_bool.2 ⟨(congrArg List.length h2).trans (List.length_take_of_le hc.2),
+      (congrArg List.length h1).trans (List.length_take_of_le hc.1)⟩
+
+end
 
 theorem realize_chain {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
     (hc : ∀ c ∈ cs, ConsistentCut A B u v c) (hcomp : ∀ c ∈ cs, ∀ d ∈ cs, c ≤ d ∨ d ≤ c) :
     ∃ w, Realizes A B w u v ∧ ∀ c ∈ cs, PassesThrough A B w u v c := by
+  classical
   rw [shared_eq_proj_right A B hu, shared_eq_proj_left A B hv] at hj
-  exact realize_core A B cs.length cs u v le_rfl hu hv hj
-    (fun c h => by
-      have := (hc c h).2
-      rwa [shared_eq_proj_right A B (fun a ha => hu a (List.mem_of_mem_take ha)),
-        shared_eq_proj_left A B (fun b hb => hv b (List.mem_of_mem_take hb))] at this)
-    hcomp
+  obtain ⟨w₀, -, h1, h2⟩ := exists_realizes A B hu hv hj
+  obtain ⟨w, hw, hC⟩ := (ManyPartCuts.exists_history_through_iff (A := twoParts A B) (u := twoWords u v)
+    ⟨w₀, fun i _ => by cases i; exacts [h2, h1]⟩ (cs.toFinset.image twoCut)).2 (by
+      simp only [Finset.forall_mem_image, List.mem_toFinset, consistentCut_two A B hu hv, twoCut_le]; exact ⟨hc, hcomp⟩)
+  -- drop the letters nobody watches
+  have hp : ∀ x : List L, proj A (proj (fun a => A a ∨ B a) x) = proj A x ∧
+      proj B (proj (fun a => A a ∨ B a) x) = proj B x :=
+    fun x => ⟨proj_proj_of_imp A _ fun _ _ => .inl, proj_proj_of_imp B _ fun _ _ => .inr⟩
+  refine ⟨proj (fun a => A a ∨ B a) w, ⟨fun a ha => ((mem_proj _).1 ha).2, (hp w).1.trans (hw true),
+    (hp w).2.trans (hw false)⟩, fun c h => ?_⟩
+  obtain ⟨k, -, e⟩ := hC _ (Finset.mem_image_of_mem _ (List.mem_toFinset.2 h))
+  have a := ManyPartCuts.take_cutAt hw k
+  rw [e] at a
+  have pre : proj (fun a => A a ∨ B a) (w.take k) <+: proj (fun a => A a ∨ B a) w := (List.take_prefix k w).filter _
+  refine ⟨_, pre.length_le, ?_⟩
+  rw [← List.prefix_iff_eq_take.1 pre, (hp _).1, (hp _).2]
+  exact ⟨(a true).symm, (a false).symm⟩
 
 theorem realize_sorted {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
@@ -220,12 +198,6 @@ theorem realize_two_cuts {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ 
   exact ⟨w, hw, hp c₁ (by simp), hp c₂ (by simp)⟩
 
 /-! ### Converse: what a single realizing word forces -/
-
-theorem proj_take_prefix (P : L → Prop) [DecidablePred P] (w : List L) {k l : ℕ} (h : k ≤ l) :
-    proj P (w.take k) <+: proj P (w.take l) := by
-  have : w.take k = (w.take l).take k := by rw [List.take_take, min_eq_left h]
-  rw [this]
-  exact (List.take_prefix k _).filter _
 
 theorem consistent_of_passes {w u v : List L} {c : ℕ × ℕ} (hcut : IsCut u v c)
     (hp : PassesThrough A B w u v c) : ConsistentCut A B u v c := by

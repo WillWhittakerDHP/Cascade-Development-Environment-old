@@ -1,4 +1,5 @@
 import CascadeMemory.DutyAssignment.Rules.WeakestRule
+import CascadeMemory.Form.Splits.RivalRoots
 
 /-!
 # Separate local duties for two components
@@ -15,10 +16,13 @@ Three notions:
 
 Results:
 
-* `separable_iff`: an exact separate assignment exists iff `L ∩ hull2 L G a b ⊆ G`, where `hull2` keeps the histories
-  whose `a`-fact is that of some success in `L` and whose `b`-fact is that of some (possibly other) success in `L`.
+* `separable_iff`: an exact separate assignment exists iff `L ∩ hull a b (L ∩ G) ⊆ G`, where `RivalRoots.hull` keeps the
+  histories whose `a`-fact is that of some success in `L` and whose `b`-fact is that of some (possibly other) success
+  in `L`.
   The canonical pair `(a '' (L ∩ G), b '' (L ∩ G))` is then exact (`canonical_exact`) and contained in every exact
   pair (`canonical_least`).
+* `andRoot_iff_jointlyExact`: for a Boolean verdict, an exact separate assignment for its successes is an AND completion
+  along the two views (`RivalRoots.AndRoot`).
 * `conjAccepted_eq_iff`: the conjunction of the two weakest *individually* sufficient rules is exact iff each of `a`,
   `b` alone separates.  That is sufficient for separability (`separable_of_conjAccepted`) and not necessary
   (`Examples.TwoComponents.rect_not_conjAccepted`, for `{(true, true)}`).
@@ -34,6 +38,8 @@ set_option autoImplicit false
 
 namespace Cascade.DutyAssignment
 
+open Form.Splits.RivalRoots (AndRoot andRoot_iff_hull hull subset_hull Yes)
+
 variable {H X Y : Type*}
 
 /-- Within `L`, the service succeeds exactly when A meets `SA` (judged on `a`) and B meets `SB`
@@ -45,16 +51,9 @@ def JointlyExact (L G : Set H) (a : H → X) (b : H → Y) (SA : Set X) (SB : Se
 def JointlySufficient (L G : Set H) (a : H → X) (b : H → Y) (SA : Set X) (SB : Set Y) : Prop :=
   ∀ h ∈ L, a h ∈ SA → b h ∈ SB → h ∈ G
 
-/-- The two-window hull of the successes in `L`. -/
-def hull2 (L G : Set H) (a : H → X) (b : H → Y) : Set H :=
-  {h | a h ∈ a '' (L ∩ G) ∧ b h ∈ b '' (L ∩ G)}
-
 /-- The conjunction of the weakest individually sufficient rules for A and for B, within `L`. -/
 def conjAccepted (L G : Set H) (a : H → X) (b : H → Y) : Set H :=
   {h | h ∈ L ∧ a h ∈ accepted L G a ∧ b h ∈ accepted L G b}
-
-theorem subset_hull2 (L G : Set H) (a : H → X) (b : H → Y) : L ∩ G ⊆ hull2 L G a b :=
-  fun h hh => ⟨⟨h, hh, rfl⟩, ⟨h, hh, rfl⟩⟩
 
 theorem JointlyExact.sufficient {L G : Set H} {a : H → X} {b : H → Y} {SA : Set X} {SB : Set Y}
     (hE : JointlyExact L G a b SA SB) : JointlySufficient L G a b SA SB :=
@@ -66,23 +65,30 @@ theorem canonical_least {L G : Set H} {a : H → X} {b : H → Y} {SA : Set X} {
   · rintro _ ⟨g, ⟨hgL, hgG⟩, rfl⟩; exact ((hE g hgL).1 hgG).1
   · rintro _ ⟨g, ⟨hgL, hgG⟩, rfl⟩; exact ((hE g hgL).1 hgG).2
 
-theorem separable_iff (L G : Set H) (a : H → X) (b : H → Y) :
-    (∃ SA SB, JointlyExact L G a b SA SB) ↔ L ∩ hull2 L G a b ⊆ G := by
+theorem andRoot_iff_jointlyExact (Γ : Set H) (T : H → Bool) (a : H → X) (b : H → Y) :
+    AndRoot a b Γ T ↔ ∃ SA SB, JointlyExact Γ {x | T x = true} a b SA SB := by
+  classical
   constructor
-  · rintro ⟨SA, SB, hE⟩ h ⟨hL, ha, hb⟩
-    obtain ⟨hA, hB⟩ := canonical_least hE
-    exact (hE h hL).2 ⟨hA ha, hB hb⟩
-  · intro hsub
-    exact ⟨a '' (L ∩ G), b '' (L ∩ G), fun h hL =>
-      ⟨fun hG => (subset_hull2 L G a b ⟨hL, hG⟩), fun hab => hsub ⟨hL, hab⟩⟩⟩
+  · rintro ⟨f, g, h⟩
+    exact ⟨{u | f u = true}, {v | g v = true}, fun x hx => by simp [h x hx]⟩
+  · rintro ⟨A, B, h⟩
+    exact ⟨fun u => decide (u ∈ A), fun v => decide (v ∈ B), fun x hx => by
+      rw [Bool.eq_iff_iff]; simpa using h x hx⟩
+
+theorem separable_iff (L G : Set H) (a : H → X) (b : H → Y) :
+    (∃ SA SB, JointlyExact L G a b SA SB) ↔ L ∩ hull a b (L ∩ G) ⊆ G := by
+  classical
+  have h := (andRoot_iff_jointlyExact L (fun x => decide (x ∈ G)) a b).symm.trans andRoot_iff_hull
+  simp only [Yes, decide_eq_true_eq, Set.ofPred_mem_eq] at h
+  exact h.trans ⟨fun h x hx => h x hx.1 hx.2, fun h x hx hh => h ⟨hx, hh⟩⟩
 
 theorem separable_iff_eq (L G : Set H) (a : H → X) (b : H → Y) :
-    (∃ SA SB, JointlyExact L G a b SA SB) ↔ L ∩ hull2 L G a b = L ∩ G := by
+    (∃ SA SB, JointlyExact L G a b SA SB) ↔ L ∩ hull a b (L ∩ G) = L ∩ G := by
   rw [separable_iff]
   constructor
   · intro hsub
     exact Set.Subset.antisymm (fun _ hh => ⟨hh.1, hsub hh⟩)
-      fun _ hh => ⟨hh.1, subset_hull2 L G a b hh⟩
+      fun _ hh => ⟨hh.1, subset_hull a b _ hh⟩
   · intro he h hh
     rw [he] at hh; exact hh.2
 
@@ -97,9 +103,9 @@ theorem separable_iff_mixing (L G : Set H) (a : H → X) (b : H → Y) :
     exact hmix h hL g₁ hg₁ g₂ hg₂ ha.symm hb.symm
 
 theorem canonical_exact {L G : Set H} {a : H → X} {b : H → Y}
-    (hsep : L ∩ hull2 L G a b ⊆ G) :
+    (hsep : L ∩ hull a b (L ∩ G) ⊆ G) :
     JointlyExact L G a b (a '' (L ∩ G)) (b '' (L ∩ G)) :=
-  fun _ hL => ⟨fun hG => subset_hull2 L G a b ⟨hL, hG⟩, fun hab => hsep ⟨hL, hab⟩⟩
+  fun _ hL => ⟨fun hG => subset_hull a b _ ⟨hL, hG⟩, fun hab => hsep ⟨hL, hab⟩⟩
 
 /-! ### Individually sufficient versus jointly exact -/
 
@@ -162,7 +168,7 @@ theorem product_separable_iff_mixing (G : Set (X × Y)) :
 theorem rect_iff_eq_prod_images (G : Set (X × Y)) :
     (∃ s t, G = s ×ˢ t) ↔ G = (Prod.fst '' G) ×ˢ (Prod.snd '' G) := by
   rw [← product_separable_iff_rect, separable_iff_eq]
-  simp only [Set.univ_inter, hull2]
+  simp only [Set.univ_inter, hull]
   exact eq_comm
 
 theorem empty_separable :

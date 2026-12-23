@@ -26,14 +26,14 @@ open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
 variable {X Y ι O : Type}
 
-theorem exists_sufficient_card_le_of_cover {I : Issue X} (hI : DownClosed I) {t : ι → X → O} {J : Set ι} {Γ : Set X}
+theorem exists_sufficient_card_le_of_cover {I : Issue X} (hI : IsLowerSet I) {t : ι → X → O} {J : Set ι} {Γ : Set X}
     (P : Finset X) (F : X → Finset ι) (hF : ∀ p ∈ P, ↑(F p) ⊆ J ∧ jointCell t (F p) Γ p ∈ I)
     (hP : ∀ x ∈ Γ, ∃ p ∈ P, x ∈ jointCell t (F p) Γ p) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ K.card ≤ ∑ p ∈ P, (F p).card ∧ Sufficient I t K Γ := by
   classical
   refine ⟨P.biUnion F, by simpa using fun p hp => (hF p hp).1, Finset.card_biUnion_le, fun x hx => ?_⟩
   obtain ⟨p, hp, h⟩ := hP x hx
-  exact hI (jointCell t (F p) Γ p) _ (fun y hy => ⟨hy.1, fun i hi =>
+  exact hI (a := jointCell t (F p) Γ p) (fun y hy => ⟨hy.1, fun i hi =>
     (hy.2 i (Finset.mem_biUnion.2 ⟨p, hp, hi⟩)).trans (h.2 i hi)⟩) (hF p hp).2
 
 theorem exists_sufficient_card_le_of_settleable {R : X → Y → Prop} {t : ι → X → O} {A : Set ι} {k n : ℕ} {Γ : Set X}
@@ -208,7 +208,7 @@ theorem card_le_of_settleable {m : ℕ}
     Fintype.card ι ≤ m := by
   classical
   obtain ⟨σ, hw, hs⟩ := h
-  obtain ⟨F, -, hF, y, hy⟩ := Compactness.certificate_of_settlesAt_card _ _ _ σ m _ (fun _ => false) hw
+  obtain ⟨F, -, hF, y, hy⟩ := Settling.FreeAccess.certificate_of_settlesAt_card _ _ _ σ m _ (fun _ => false) hw
     ((settles_iff_forall_settlesAt ..).1 hs _ trivial)
   refine le_trans (Finset.card_le_card fun i _ => ?_) hF
   by_contra hi

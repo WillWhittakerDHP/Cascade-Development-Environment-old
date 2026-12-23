@@ -1,16 +1,17 @@
+import CascadeMemory.Dynamics.FiniteIterates
 import CascadeMemory.Organization.Containment.PointUpsets
 
 /-!
 # What an order and accepted covers entail
 
 Accepted union inclusions `Φ` constrain a faithful realization point by point, each point giving an up-set of names
-that respects `Φ` (`Respects`). Together with any set of negated inclusions they are realizable iff they are
-realizable alone and each negated inclusion fails at some such up-set (`realizable_with_negations_iff`).
-If `Φ` is realizable, it entails an inclusion iff every name on the left is derived from the right side by going
-down the order and applying the accepted covers (`entails_iff`), and one realization, `coverRep Φ`, satisfies
-exactly the entailed inclusions (`coverRep_iff`). Whether `Φ` is realizable is read off the same derivations
-(`coverRep_faithful_iff`). For finitely many names and covers, derivation ends within as many rounds as there are names
-(`mem_iterate_coverRound`).
+that respects `Φ` (`Respects`); unions of such up-sets respect `Φ` too (`Respects.sUnion`). Together with any set of
+negated inclusions they are realizable iff they are realizable alone and each negated inclusion fails at some such
+up-set (`realizable_with_negations_iff`). If `Φ` is realizable, it entails an inclusion iff every name on the left is
+derived from the right side by going down the order and applying the accepted covers (`entails_iff`), and one
+realization, `coverRep Φ`, satisfies exactly the entailed inclusions (`coverRep_iff`). Whether `Φ` is realizable is
+read off the same derivations (`coverRep_faithful_iff`). For finitely many names and covers, derivation ends within as
+many rounds as there are names (`mem_iterate_coverRound`).
 -/
 
 set_option autoImplicit false
@@ -25,6 +26,10 @@ variable {G : Type u} [Preorder G] {Φ : Set (Set G × Set G)}
 whenever it meets the left. -/
 def Respects (Φ : Set (Set G × Set G)) (S : Set G) : Prop :=
   IsUpperSet S ∧ ∀ φ ∈ Φ, (S ∩ φ.1).Nonempty → (S ∩ φ.2).Nonempty
+
+theorem Respects.sUnion {𝒮 : Set (Set G)} (h : ∀ S ∈ 𝒮, Respects Φ S) : Respects Φ (⋃₀ 𝒮) := by
+  refine ⟨isUpperSet_sUnion fun S hS => (h S hS).1, fun φ hφ ⟨g, ⟨S, hS, hg⟩, hg₁⟩ => ?_⟩
+  exact ((h S hS).2 φ hφ ⟨g, hg, hg₁⟩).mono (Set.inter_subset_inter_left _ (Set.subset_sUnion_of_mem hS))
 
 /-- The names whose fibre must lie in the union over `R`. -/
 inductive CoverDerives (Φ : Set (Set G × Set G)) (R : Set G) : G → Prop
@@ -134,15 +139,8 @@ theorem mem_iterate_coverRound (Φ : Finset (Finset G × Finset G)) (R : Finset 
   have hsub : ∀ S, S ⊆ coverRound Φ S := fun S => Finset.subset_union_left
   have hmono : Monotone fun n => (coverRound Φ)^[n] R := monotone_nat_of_le_succ fun n => by
     rw [Function.iterate_succ_apply']; exact hsub _
-  have hfix : (coverRound Φ)^[Fintype.card G + 1] R = (coverRound Φ)^[Fintype.card G] R := by
-    have := Nat.stabilises_of_monotone (f := fun n => ((coverRound Φ)^[n] R).card) (n := Fintype.card G + 1)
-      (fun _ _ h => Finset.card_le_card (hmono h)) (fun _ => Finset.card_le_univ _) (fun n hn => ?_)
-      (Nat.le_succ _)
-    · exact (Finset.eq_of_subset_of_card_le (hmono (Nat.le_succ _)) this.le).symm
-    · have : (coverRound Φ)^[n] R = (coverRound Φ)^[n + 1] R :=
-        Finset.eq_of_subset_of_card_le (hmono n.le_succ) hn.ge
-      simp only [Function.iterate_succ_apply'] at this ⊢
-      rw [← this, ← this]
+  have hfix : (coverRound Φ)^[Fintype.card G + 1] R = (coverRound Φ)^[Fintype.card G] R :=
+    Dynamics.FiniteIterates.iterate_eq_of_card_le hmono (Nat.le_succ _)
   rw [Function.iterate_succ_apply'] at hfix
   constructor
   · generalize Fintype.card G = n

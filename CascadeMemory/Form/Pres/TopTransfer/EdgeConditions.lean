@@ -3,9 +3,10 @@ import Form.Pres
 /-!
 # What the top transfer needs of its structure
 
-`Form.Pres.ans_top` assumes `P.Completes G`.  Two conditions on the connections of `G` suffice (`ans_top_of_edgeOK`):
-each endpoint is unowned or owned by a holder, and each connection is licensed between the owners of its endpoints.  The
-leaves of `G`, the presence of settled referents, the known connections and the point clause of ownership play no part.
+`Form.Pres.ans_top` assumes `P.Completes G`.  Two conditions on the connections of `G` suffice
+(`EdgeHomomorphism.ans_top_of_edgeOK`): each endpoint is unowned or owned by a holder, and each connection is licensed
+between the owners of its endpoints.  The leaves of `G`, the presence of settled referents, the known connections and
+the point clause of ownership play no part.
 
 A completion has the two conditions because of three of its fields: connections run between leaves, leaves are owned by
 holders, and connections are licensed.  None of the three can be dropped while the other fields stay:
@@ -22,55 +23,6 @@ none (`EdgeHomomorphism.Examples.VacuousTransfer`).
 
 namespace Cascade.Form.Pres.TopTransfer.EdgeConditions
 open _root_.Form
-
-theorem ans_top_of_edgeOK (P : Pres) {G : Comp}
-    (hown : ∀ e ∈ G.E, ∀ a ∈ [e.1, e.2], ∀ o, G.owner a = some o → P.isHolder o = true)
-    (hlic : ∀ e ∈ G.E, P.lic (G.owner e.1) (G.owner e.2) = true)
-    {S T : List Nat} {ℓ : Nat} (h : P.Ans G S T ℓ) : P.Ans P.top S T ℓ := by
-  let L := G.E.flatMap (fun e => [e.1, e.2])
-  have hL : ∀ e ∈ G.E, e.1 ∈ L ∧ e.2 ∈ L := fun e he =>
-    ⟨List.mem_flatMap.2 ⟨e, he, by simp⟩, List.mem_flatMap.2 ⟨e, he, by simp⟩⟩
-  have hok : ∀ a ∈ L, ∀ o, G.owner a = some o → P.isHolder o = true := by
-    intro a ha o ho
-    obtain ⟨e, he, hae⟩ := List.mem_flatMap.1 ha
-    exact hown e he a hae o ho
-  have spec : ∀ a ∈ L, P.toTop G a ∈ P.topLeaves ∧ P.topOwner (P.toTop G a) = G.owner a := by
-    intro a ha
-    unfold Pres.toTop
-    cases ho : G.owner a with
-    | none =>
-      simp only [Pres.topLeaves, List.mem_append, List.mem_singleton, or_true, true_and,
-        Pres.topOwner]
-      simp [P.hub_not_holder]
-    | some o =>
-      have hm : o ∈ P.holders := (P.mem_holders).2 (hok a ha o ho)
-      exact ⟨List.mem_append_left _ hm, by simp [Pres.topOwner, hm]⟩
-  have den : ∀ a ∈ L, ∀ x, P.den G x a → P.den P.top x (P.toTop G a) := by
-    rintro a ha x ⟨o, ho, hx⟩
-    refine ⟨o, ?_, hx⟩
-    have h1 : P.toTop G a = o := by simp [Pres.toTop, ho]
-    have h2 := (spec a ha).2
-    rw [h1] at h2
-    rw [h1]; exact h2.trans ho
-  unfold Pres.Ans at h ⊢
-  rw [RouteP.restrict hL] at h
-  refine RouteP.map (P.toTop G) (fun e he => ?_) ?_ ?_ h
-  · obtain ⟨l1, o1⟩ := spec e.1 (hL e he).1
-    obtain ⟨l2, o2⟩ := spec e.2 (hL e he).2
-    exact (P.mem_topE).2 ⟨l1, l2, by rw [o1, o2]; exact hlic e he⟩
-  · rintro a ⟨⟨x, hx, hd⟩, ha⟩; exact ⟨x, hx, den a ha x hd⟩
-  · rintro c ⟨⟨y, hy, hd⟩, hc⟩; exact ⟨y, hy, den c hc y hd⟩
-
-/-- `Form.Pres.ans_top` is the instance for completions. -/
-example (P : Pres) {G : Comp} (hG : P.Completes G) {S T : List Nat} {ℓ : Nat}
-    (h : P.Ans G S T ℓ) : P.Ans P.top S T ℓ :=
-  ans_top_of_edgeOK P
-    (fun e he a ha o ho => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl
-      · exact (hG.own _ (hG.edges e he).1 o ho).1
-      · exact (hG.own _ (hG.edges e he).2 o ho).1)
-    hG.lic h
 
 /-! ## Licensing cannot be dropped: an unlicensed connection between two points -/
 

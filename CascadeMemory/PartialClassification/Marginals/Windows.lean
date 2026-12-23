@@ -15,17 +15,18 @@ set_option autoImplicit false
 
 namespace Cascade.PartialClassification.NegativeWarrant
 
+open Answer.Polar.Statuses (Excluded)
 open Form.Splits.LocalHull Form.Glue.Windows.JoinDependency
 
 theorem windowAdequate_iff {ι J : Type} [Nonempty J] {X : ι → Type} (u : J → Set ι)
     (q : (∀ i, X i) → Prop) :
-    (∀ Γ Γ' : Set (∀ i, X i), (∀ j, res (u j) '' Γ = res (u j) '' Γ') → (DetNeg Γ q ↔ DetNeg Γ' q)) ↔
+    (∀ Γ Γ' : Set (∀ i, X i), (∀ j, res (u j) '' Γ = res (u j) '' Γ') → (Excluded Γ q ↔ Excluded Γ' q)) ↔
       H u {x | ¬ q x} = {x | ¬ q x} := by
   refine ⟨fun h => Set.Subset.antisymm (fun z hz => ?_) (subset_hull _ _), fun h => ?_⟩
   · obtain ⟨d, hd, -⟩ := hz (Classical.arbitrary J)
     exact ((h _ _ fun j => (proj_hull u {x | ¬ q x} j).symm).1 ⟨⟨d, hd⟩, fun _ hx => hx⟩).2 z hz
-  · have key {Γ Γ' : Set (∀ i, X i)} (e : ∀ j, res (u j) '' Γ = res (u j) '' Γ') (hΓ : DetNeg Γ q) :
-        DetNeg Γ' q := by
+  · have key {Γ Γ' : Set (∀ i, X i)} (e : ∀ j, res (u j) '' Γ = res (u j) '' Γ') (hΓ : Excluded Γ q) :
+        Excluded Γ' q := by
       refine ⟨?_, fun x hx => (h ▸ fun j => ?_ : x ∈ {x | ¬ q x})⟩
       · exact Set.image_nonempty.1 (e (Classical.arbitrary J) ▸ hΓ.1.image _)
       · obtain ⟨d, hd, hxd⟩ := hull_greatest u Γ Γ' (fun j => (e j).ge) hx j

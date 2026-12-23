@@ -5,7 +5,8 @@ import Mathlib
 
 * `BoundedDisturbance.Tree`: adaptive terminating inquiries as decision trees over arbitrary types. An inquiry that
   answers a target gives a finite certificate at each admitted law (`Tree.finite_certificate`), and a uniform
-  certificate gives a non-adaptive inquiry (`Tree.answers_of_uniform_certificate`).
+  certificate gives a non-adaptive inquiry (`Tree.answers_of_uniform_certificate`).  An inquiry can be continued
+  according to its answer (`Tree.bind`), and replacing its answers is the case where it is not continued (`Tree.map`).
 * `BoundedDisturbance.Gentle`: the gentle family `V θ i = 6 - i + (θ - i)₊ - θ (i - 1)₊` over `θ ∈ [0,1]`. One strong
   reading gives the unloaded value (`strong_answers`). Gentle readings separate any two laws (`separated`) and bracket
   the unloaded value within any error (`approx`), but no gentle inquiry answers it (`U_not_answerable`), though they
@@ -55,6 +56,40 @@ def UsesOnly (A : Set D) : Tree D Ω Ans → Prop
 /-- The inquiry answers `q` on the admitted set `F`. -/
 def Answers (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (T : Tree D Ω Ans) : Prop :=
   ∀ θ ∈ F, run r T θ = q θ
+
+/-- The inquiry asks only disturbances in `A`, and at most `n` of them along any branch. -/
+def Within (A : Set D) : Tree D Ω Ans → ℕ → Prop
+  | done _, _ => True
+  | ask _ _, 0 => False
+  | ask d k, n + 1 => d ∈ A ∧ ∀ o, (k o).Within A n
+
+theorem length_path_le {r : Θ → D → Ω} {A : Set D} :
+    ∀ {T : Tree D Ω Ans} {n : ℕ}, T.Within A n → ∀ θ, (path r T θ).length ≤ n
+  | done _, _, _, _ => Nat.zero_le _
+  | ask _ _, 0, h, _ => h.elim
+  | ask _ _, _ + 1, h, θ => Nat.succ_le_succ (length_path_le (h.2 _) θ)
+
+/-- Continue with the inquiry `f` assigns to the first one's answer. -/
+def bind {B : Type*} : Tree D Ω Ans → (Ans → Tree D Ω B) → Tree D Ω B
+  | done a, f => f a
+  | ask d k, f => ask d fun o => (k o).bind f
+
+theorem run_bind {r : Θ → D → Ω} {B : Type*} (f : Ans → Tree D Ω B) (θ : Θ) :
+    ∀ T : Tree D Ω Ans, run r (T.bind f) θ = run r (f (run r T θ)) θ
+  | done _ => rfl
+  | ask d k => run_bind f θ (k (r θ d))
+
+theorem UsesOnly.bind {A : Set D} {B : Type*} {f : Ans → Tree D Ω B} (hf : ∀ a, UsesOnly A (f a)) :
+    ∀ {T : Tree D Ω Ans}, UsesOnly A T → UsesOnly A (T.bind f)
+  | done a, _ => hf a
+  | ask _ _, h => ⟨h.1, fun o => (h.2 o).bind hf⟩
+
+/-- The inquiry with each answer `a` replaced by `f a`. -/
+def map {B : Type*} (f : Ans → B) (T : Tree D Ω Ans) : Tree D Ω B := T.bind fun a => done (f a)
+
+theorem map_id : ∀ T : Tree D Ω Ans, T.map id = T
+  | done _ => rfl
+  | ask d k => congrArg (ask d) (funext fun o => map_id (k o))
 
 theorem path_subset {r : Θ → D → Ω} {A : Set D} :
     ∀ {T : Tree D Ω Ans}, UsesOnly A T → ∀ θ, ∀ d ∈ path r T θ, d ∈ A

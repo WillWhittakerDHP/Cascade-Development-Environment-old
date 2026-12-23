@@ -5,7 +5,7 @@ import CascadeMemory.Histories.JointReturns.DeterministicRuns
 
 A deterministic system read as a transition system steps from `x` by `a` to `y` when its transition function gives
 `y` (`graph`).  On words over the union of the alphabets, a run of the composition of the graphs is an execution of
-the deterministic composition `Inquiry.Revision.Redesignation.sync` (`run_sync_graph_iff`).  On a letter in neither
+the deterministic composition `DeterministicComposition.sync` (`run_sync_graph_iff`).  On a letter in neither
 alphabet they differ: the first stands still, the second is undefined.
 -/
 
@@ -15,7 +15,7 @@ namespace Cascade.Histories.JointReturns.DeterministicRuns
 
 open Dynamics.Bisimulation (LTS)
 open Dynamics.Runs (Run)
-open Inquiry.Revision.Redesignation (DLTS DLTS.exec)
+open DeterministicComposition (DLTS DLTS.exec)
 
 variable {L σ τ : Type}
 
@@ -32,10 +32,10 @@ theorem run_graph_iff (S : DLTS σ L) {s s' : σ} {w : List L} : Run (graph S) s
 theorem run_sync_graph_iff (A B : L → Bool) (S : DLTS σ L) (T : DLTS τ L) {s s' : σ} {t t' : τ} {w : List L}
     (hw : ∀ l ∈ w, A l = true ∨ B l = true) :
     Run (sync (graph S) (graph T) (P A) (P B)) (s, t) w (s', t') ↔
-      (Inquiry.Revision.Redesignation.sync A B S T).exec (s, t) w = some (s', t') := by
-  rw [run_sync_iff, run_graph_iff, run_graph_iff, Inquiry.Revision.Redesignation.sync_exec A B S T w hw, ← proj_eq,
+      (DeterministicComposition.sync A B S T).exec (s, t) w = some (s', t') := by
+  rw [run_sync_iff, run_graph_iff, run_graph_iff, DeterministicComposition.sync_exec A B S T w hw, ← proj_eq,
     ← proj_eq]
-  cases S.exec s (Inquiry.Revision.Redesignation.proj A w) <;>
-    cases T.exec t (Inquiry.Revision.Redesignation.proj B w) <;> simp
+  cases S.exec s (DeterministicComposition.proj A w) <;>
+    cases T.exec t (DeterministicComposition.proj B w) <;> simp
 
 end Cascade.Histories.JointReturns.DeterministicRuns

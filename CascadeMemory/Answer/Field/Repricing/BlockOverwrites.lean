@@ -17,7 +17,7 @@ variable {ι κ E α : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq κ]
 
 /-- Write the block `k` of the partition `π` by the prices of `v` on it. -/
 def writeBlock (π : ι → κ) (w : ι → ℕ∞) (s : κ × (ι → ℕ∞)) : ι → ℕ∞ :=
-  Field.overwrite {i | π i = s.1} s.2 w
+  Finset.piecewise {i | π i = s.1} s.2 w
 
 theorem block_seq_iff (P : Repricing.Field ι E α) (π : ι → κ) (w w' : ι → ℕ∞) :
     (∀ l : List (κ × (ι → ℕ∞)), P.F (l.foldl (writeBlock π) w) = P.F (l.foldl (writeBlock π) w')) ↔
@@ -28,10 +28,10 @@ theorem block_seq_iff (P : Repricing.Field ι E α) (π : ι → κ) (w w' : ι 
         fun i => if π i ∈ js then v i else u i := by
       induction js generalizing u with
       | nil => simp
-      | cons j js ih => funext i; by_cases h1 : π i ∈ js <;> simp [ih, writeBlock, Field.overwrite, h1]
+      | cons j js ih => funext i; by_cases h1 : π i ∈ js <;> simp [ih, writeBlock, Finset.piecewise, h1]
     have := h ((((univ.image π).erase k).toList).map (·, v))
     simp only [run] at this
-    convert this using 2 <;> funext i <;> by_cases hi : π i = k <;> simp [writeBlock, Field.overwrite, hi]
+    convert this using 2 <;> funext i <;> by_cases hi : π i = k <;> simp [writeBlock, Finset.piecewise, hi]
   · intro h l
     induction l generalizing w w' with
     | nil =>
@@ -41,13 +41,13 @@ theorem block_seq_iff (P : Repricing.Field ι E α) (π : ι → κ) (w w' : ι 
         | insert k s hk ih =>
           rw [← ih]
           convert (h k fun i => if π i ∈ s then w' i else w i).symm using 2 <;> funext i <;>
-            by_cases hi : π i = k <;> simp [writeBlock, Field.overwrite, hi, hk]
+            by_cases hi : π i = k <;> simp [writeBlock, Finset.piecewise, hi, hk]
       simpa using (step (univ.image π)).symm
     | cons s l ih =>
       refine ih _ _ fun k v => ?_
       by_cases hk : k = s.1
       · subst hk
-        congr 1; funext i; by_cases hi : π i = s.1 <;> simp [writeBlock, Field.overwrite, hi]
-      · convert h k v using 2 <;> funext i <;> by_cases hi : π i = k <;> simp [writeBlock, Field.overwrite, hi, hk]
+        congr 1; funext i; by_cases hi : π i = s.1 <;> simp [writeBlock, Finset.piecewise, hi]
+      · convert h k v using 2 <;> funext i <;> by_cases hi : π i = k <;> simp [writeBlock, Finset.piecewise, hi, hk]
 
 end Cascade.Answer.Field.Repricing.Overwrites

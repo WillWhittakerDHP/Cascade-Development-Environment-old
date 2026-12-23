@@ -6,13 +6,14 @@ import CascadeMemory.Reference.Kinds.DegreesOfFreedom
 import Mathlib.Logic.Equiv.Defs
 import Cascade.Relational
 import Organization.Lift
+import CascadeMemory.Organization.Lift.Passage
 
 /-!
 # Transport of questions along correspondences between presentations
 
 1. **Transport characterization** (`transport_iff`).  For a relation `ρ` between cases, every restriction of the source
-family has the same labelled field as its `ρ`-image exactly when `ρ` is total on the source family and related admitted
-cases give the same answer.
+family has the same labelled field as its `ρ`-image in the target family (`Organization.Lift.Passage.Arr`) exactly when
+`ρ` is total on the source family and related admitted cases give the same answer.
 2. **Composition** (`respects_comp`, `transport_comp`, with `Organization.Lift.cov_compVia` for totality).
 Correspondences compose through the admitted middle cases.
 3. **Relabelling** (`relabel_same_kernel`, `relabel_field`, `relabel_respects_id_iff`).  A permuted labelling has the
@@ -39,30 +40,27 @@ set_option autoImplicit false
 namespace Cascade.Correspondence.Transfer.PresentationTransport
 
 open Cascade.Answer Cascade.Family Cascade.Sufficiency
+open Cascade.Organization.Lift.Passage (Arr)
 
 section Transport
 variable {M N L A : Type}
-
-/-- The `ρ`-image of a set of source cases inside the target family. -/
-def post (ρ : M → N → Prop) (Δ : Set N) (S : Set M) : Set N := {y | y ∈ Δ ∧ ∃ x ∈ S, ρ x y}
-
 
 /-- `ρ` respects the labelled answers `p` and `q` on admitted cases. -/
 def Respects (ρ : M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) : Prop :=
   ∀ x ∈ Γ, ∀ y ∈ Δ, ρ x y → p x = q y
 
 theorem transport_iff (ρ : M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) :
-    (∀ S ⊆ Γ, Field S p = Field (post ρ Δ S) q) ↔ Organization.Lift.Cov ρ Γ Δ ∧ Respects ρ Γ Δ p q := by
+    (∀ S ⊆ Γ, Field S p = Field (Arr ρ S Δ) q) ↔ Organization.Lift.Cov ρ Γ Δ ∧ Respects ρ Γ Δ p q := by
   constructor
   · intro h
-    have key : ∀ x ∈ Γ, ({p x} : Set A) = Field (post ρ Δ {x}) q := fun x hx => by
+    have key : ∀ x ∈ Γ, ({p x} : Set A) = Field (Arr ρ {x} Δ) q := fun x hx => by
       rw [← h {x} (Set.singleton_subset_iff.2 hx)]; exact Set.image_singleton.symm
     refine ⟨fun x hx => ?_, fun x hx y hy hxy => ?_⟩
-    · have hmem : p x ∈ Field (post ρ Δ {x}) q := by rw [← key x hx]; rfl
+    · have hmem : p x ∈ Field (Arr ρ {x} Δ) q := by rw [← key x hx]; rfl
       obtain ⟨y, ⟨hyΔ, x', hx', hr⟩, -⟩ := hmem
       rw [Set.mem_singleton_iff] at hx'
       exact ⟨y, hyΔ, hx' ▸ hr⟩
-    · have : q y ∈ Field (post ρ Δ {x}) q := ⟨y, ⟨hy, x, rfl, hxy⟩, rfl⟩
+    · have : q y ∈ Field (Arr ρ {x} Δ) q := ⟨y, ⟨hy, x, rfl, hxy⟩, rfl⟩
       rw [← key x hx] at this
       exact this.symm
   · rintro ⟨ht, hr⟩ S hS
@@ -79,13 +77,13 @@ theorem respects_family_iff {ι : Type} (ρ : ι → M → N → Prop) (Γ : Set
   ⟨fun h x hx y hy ⟨i, r⟩ => h i x hx y hy r, fun h i x hx y hy r => h x hx y hy ⟨i, r⟩⟩
 
 theorem transport_family_iff {ι : Type} (ρ : ι → M → N → Prop) (Γ : Set M) (Δ : Set N) (p : M → A) (q : N → A) :
-    (∀ i, ∀ S ⊆ Γ, Field S p = Field (post (ρ i) Δ S) q) ↔
+    (∀ i, ∀ S ⊆ Γ, Field S p = Field (Arr (ρ i) S Δ) q) ↔
       (∀ i, Organization.Lift.Cov (ρ i) Γ Δ) ∧ Respects (fun x y => ∃ i, ρ i x y) Γ Δ p q := by
   rw [← respects_family_iff, ← forall_and]
   exact forall_congr' fun i => transport_iff (ρ i) Γ Δ p q
 
 theorem field_post_family {ι : Type} (ρ : ι → M → N → Prop) (Δ : Set N) (S : Set M) (q : N → A) :
-    Field (post (fun x y => ∃ i, ρ i x y) Δ S) q = ⋃ i, Field (post (ρ i) Δ S) q := by
+    Field (Arr (fun x y => ∃ i, ρ i x y) S Δ) q = ⋃ i, Field (Arr (ρ i) S Δ) q := by
   ext a
   simp only [Set.mem_iUnion]
   exact ⟨fun ⟨y, ⟨hy, x, hx, i, r⟩, e⟩ => ⟨i, y, ⟨hy, x, hx, r⟩, e⟩,
@@ -100,7 +98,7 @@ theorem respects_comp {ρ : M → N → Prop} {σ : N → L → Prop} {Γ : Set 
 theorem transport_comp {ρ : M → N → Prop} {σ : N → L → Prop} {Γ : Set M} {Δ : Set N} {Θ : Set L}
     {p : M → A} {q : N → A} {r : L → A} (h₁ : Organization.Lift.Cov ρ Γ Δ ∧ Respects ρ Γ Δ p q)
     (h₂ : Organization.Lift.Cov σ Δ Θ ∧ Respects σ Δ Θ q r) :
-    ∀ S ⊆ Γ, Field S p = Field (post (fun x z => ∃ y ∈ Δ, ρ x y ∧ σ y z) Θ S) r := by
+    ∀ S ⊆ Γ, Field S p = Field (Arr (fun x z => ∃ y ∈ Δ, ρ x y ∧ σ y z) S Θ) r := by
   refine (transport_iff _ Γ Θ p r).2 ⟨fun x hx => ?_, respects_comp h₁.2 h₂.2⟩
   obtain ⟨y, hy, hxy⟩ := h₁.1 x hx
   obtain ⟨z, hz, hyz⟩ := h₂.1 y hy
@@ -161,7 +159,7 @@ theorem common_coarsening_total (v : M → W) (v' : M' → W) (Γ : Set M) (Γ' 
 
 theorem whole_question_transport (v : M → W) (v' : M' → W) (Γ : Set M) (Γ' : Set M')
     (hcov : v '' Γ ⊆ v' '' Γ') (qw : W → A) :
-    ∀ S ⊆ Γ, Field S (qw ∘ v) = Field (post (fibre v v') Γ' S) (qw ∘ v') :=
+    ∀ S ⊆ Γ, Field S (qw ∘ v) = Field (Arr (fibre v v') S Γ') (qw ∘ v') :=
   (transport_iff _ Γ Γ' _ _).2 ⟨common_coarsening_total v v' Γ Γ' hcov, common_coarsening_respects v v' Γ Γ' qw⟩
 
 theorem internal_counterpart_iff [Nonempty A] (v : M → W) (Γ : Set M) (q : M → A) :

@@ -55,15 +55,8 @@ theorem settleableOn_of_recurs {W m : ℕ} (hT : ∀ d, (T d).Nonempty) (hU : �
         (show n * (W + 1) ≤ m by omega) (h o)⟩
     exact hk.imp' _ fun _ => id
 
-theorem settleable_of_settleableOn (hT : ∀ d, T d ⊆ U) (h : SettleableOn R t T n Γ) : Settleable R t U n Γ := by
-  obtain ⟨σ, hw, hs⟩ := h
-  refine ⟨σ, ?_, hs⟩
-  clear hs
-  induction σ generalizing T n with
-  | done y => trivial
-  | ask i k ih =>
-    cases n with
-    | zero => exact hw
-    | succ n => exact ⟨hT 0 hw.1, fun o => ih o (fun d => hT _) (hw.2 o)⟩
+theorem settleable_of_settleableOn (hT : ∀ d, T d ⊆ U) : SettleableOn R t T n Γ → Settleable R t U n Γ :=
+  fun ⟨σ, hw, hs⟩ => ⟨σ, hw.within (S := {T : ℕ → Set ι | ∀ d, T d ⊆ U}) (fun _ h => h 0)
+    (fun _ h _ _ d => h (d + 1)) hT, hs⟩
 
 end Cascade.Settling.Remedies

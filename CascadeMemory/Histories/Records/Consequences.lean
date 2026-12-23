@@ -1,24 +1,20 @@
 import CascadeMemory.Histories.Records.Alignments
 import CascadeMemory.Histories.Records.ClockDecoders
 import CascadeMemory.Histories.Time.Clocks
-import CascadeMemory.Histories.Equivalence.SamePresent
 import CascadeMemory.Inquiry.Revision.Justification
 
 /-!
-# Overlapping names, calibrated clocks, transport along runs, and derivation
+# Overlapping names, calibrated clocks, and derivation
 
 * `sat_append_iff_agree`: when two lists of clauses with overlapping names are satisfied together.
 * `clock_decoder_iff_relative`, `local_clock_answers`: what a clock known up to a set of regradings lets one decode.
-* `scoped_transport_iff`: when equal keys of states carry over to the ends of runs.
 * `derivation_preserves_families_iff`: the rules of derivation that leave the family of cases unchanged are those sound
   at the worlds of the base.
 -/
 
 namespace Cascade.Histories.Records.Consequences
 
-open Cascade.Sufficiency Time.Clocks Histories.Records Dynamics.Runs Histories.Equivalence
-  Equivalence.Examples JointReturns JointReturns.Examples
-open Dynamics.Bisimulation (LTS)
+open Cascade.Sufficiency Time.Clocks Histories.Records
 
 theorem sat_append_iff_agree {H N O : Type} {cs ds : List (Clause H N O)}
     {U V : Set N} (hc : ∀ c ∈ cs, ReadsOnly c U) (hd : ∀ d ∈ ds, ReadsOnly d V) (h : H) :
@@ -56,19 +52,6 @@ theorem local_clock_answers {E T A : Type} (G : Set (T ≃ T)) (D : Set (E → T
     (Q := Q) (r := r) (a := a)
   simp only [answersAt, Set.mem_ofPred_eq, Set.exists_mem_image] at this
   exact this.symm
-
-theorem scoped_transport_iff {X L K : Type} (S : LTS X L) (κ : X → K) (P : Set X)
-    (hc : Closed S P) :
-    (∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ (w : List L) (z : X), Run S x w z →
-       ∃ z', Run S x' w z' ∧ κ z = κ z') ↔ KeySimOn S κ P := by
-  constructor
-  · intro h x hx x' hx' hk a y hstep
-    obtain ⟨z, hr, hz⟩ := h x hx x' hx' hk [a] y (Run.single hstep)
-    obtain ⟨y', hfirst, hempty⟩ := Run.cons_iff.1 hr
-    obtain rfl := Run.nil_iff.1 hempty
-    exact ⟨y', hfirst, hz⟩
-  · intro h x hx x' hx' hk w z hr
-    exact transportOn_of_keySimOn S κ hc h hx hx' hk hr
 
 open Inquiry.Revision.Justification
 

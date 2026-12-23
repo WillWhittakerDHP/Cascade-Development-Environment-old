@@ -1,9 +1,9 @@
 import Cascade.Agreement
 import Cascade.Sufficiency
-import CascadeMemory.Choice.Transversal.Redescription
-import CascadeMemory.Withdrawal.Ledgers.EntryLedgers
+import CascadeMemory.Inquiry.DisturbingTests.AdaptivePlans
+import CascadeMemory.Inquiry.Revision.Acts
 
-open Cascade.Choice.Transversal.Redescription (run)
+open Cascade.Inquiry.DisturbingTests.AdaptivePlans (after)
 
 /-!
 # The record needed to keep answering across repeated changes
@@ -12,7 +12,7 @@ A key is to answer a question after every finite sequence of commands, the empty
 no sequence tells apart by the question are future equivalent (`Withdrawal.Ledgers.EntryLedger.Fut`, for the whole
 repertoire).
 
-* `run`: the effect of a finite sequence of commands.
+* `after`: the effect of a finite sequence of commands.
 * `SuffAlong`: a key that keeps answering after every command sequence.
 * `suffAlong_iff_refines`: a key suffices along sequences iff it refines future equivalence.
 * `suffAlong_iff_factor`: for a nonempty answer type, iff the answer after each sequence is a function of the key.
@@ -33,41 +33,19 @@ open Cascade.Agreement Cascade.Withdrawal.Ledgers.EntryLedger
 section General
 variable {M C K A ι α : Type}
 
-@[simp] theorem run_nil (δ : C → M → M) (m : M) : run δ [] m = m := rfl
-@[simp] theorem run_cons (δ : C → M → M) (c : C) (w : List C) (m : M) :
-    run δ (c :: w) m = run δ w (δ c m) := rfl
-
-theorem run_append (δ : C → M → M) (w w' : List C) (m : M) :
-    run δ (w ++ w') m = run δ w' (run δ w m) := by
-  induction w generalizing m with
-  | nil => rfl
-  | cons c w ih => exact ih (δ c m)
-
-theorem run_eq_runOps (δ : C → M → M) (w : List C) (m : M) : run δ w m = runOps (fun s c => δ c s) m w := by
-  induction w generalizing m with
-  | nil => rfl
-  | cons c w ih => exact ih (δ c m)
-
 /-- The key `κ` keeps answering `q` after every finite sequence of commands. -/
 def SuffAlong (δ : C → M → M) (κ : M → K) (q : M → A) : Prop :=
-  ∀ m m', κ m = κ m' → ∀ w, q (run δ w m) = q (run δ w m')
+  ∀ m m', κ m = κ m' → ∀ w, q (after δ w m) = q (after δ w m')
 
 theorem suffAlong_iff_refines {δ : C → M → M} {κ : M → K} {q : M → A} :
-    SuffAlong δ κ q ↔ ∀ m m', κ m = κ m' → Fut (fun s c => δ c s) q Set.univ m m' := by
-  simp [SuffAlong, Fut, run_eq_runOps]
+    SuffAlong δ κ q ↔ ∀ m m', κ m = κ m' → Fut (fun s c => δ c s) q Set.univ m m' :=
+  forall₂_congr fun _ _ => imp_congr_right fun _ => ⟨fun h w _ => h w, fun h w => h w fun _ _ => trivial⟩
 
 theorem suffAlong_iff_factor [Nonempty A] {δ : C → M → M} {κ : M → K} {q : M → A} :
-    SuffAlong δ κ q ↔ ∃ g : List C → K → A, ∀ w m, q (run δ w m) = g w (κ m) := by
-  classical
-  constructor
-  · intro h
-    refine ⟨fun w k => if hk : ∃ m, κ m = k then q (run δ w hk.choose) else Classical.arbitrary A, ?_⟩
-    intro w m
-    have hk : ∃ m', κ m' = κ m := ⟨m, rfl⟩
-    simp only [hk, dite_true]
-    exact (h _ _ hk.choose_spec w).symm
-  · rintro ⟨g, hg⟩ m m' he w
-    rw [hg w m, hg w m', he]
+    SuffAlong δ κ q ↔ ∃ g : List C → K → A, ∀ w m, q (after δ w m) = g w (κ m) := by
+  rw [suffAlong_iff_refines, ← Inquiry.Revision.summary_suffices_iff]
+  exact ⟨fun ⟨r, h⟩ => ⟨fun w k => r k w, fun w m => h m w fun _ _ => trivial⟩,
+    fun ⟨g, h⟩ => ⟨fun k w => g w k, fun m w _ => h w m⟩⟩
 
 theorem suffAlong_of_respects {obs : ι → M → α} {δ : C → M → M} {q : M → A}
     (hq : ∀ m m', Agree obs m m' → q m = q m') (hδ : ∀ c, Respects obs (δ c)) :
@@ -80,17 +58,17 @@ theorem suffAlong_of_respects {obs : ι → M → α} {δ : C → M → M} {q : 
   | cons c w ih => exact ih _ _ (hδ c m m' ha)
 
 theorem respects_run {obs : ι → M → α} {δ : C → M → M} (hδ : ∀ c, Respects obs (δ c)) (w : List C) :
-    Respects obs (run δ w) := by
+    Respects obs (after δ w) := by
   induction w with
   | nil => exact fun _ _ h => h
   | cons c w ih => exact fun m m' h => ih _ _ (hδ c m m' h)
 
 theorem answer_descends {obs : ι → M → α} {δ : C → M → M} (hδ : ∀ c, Respects obs (δ c)) (w : List C) :
-    ∃ F : (ι → α) → (ι → α), ∀ m, view obs (run δ w m) = F (view obs m) :=
-  (respects_iff_descends obs (run δ w)).1 (respects_run hδ w)
+    ∃ F : (ι → α) → (ι → α), ∀ m, view obs (after δ w m) = F (view obs m) :=
+  (respects_iff_descends obs (after δ w)).1 (respects_run hδ w)
 
 theorem image_run {obs : ι → M → α} {δ : C → M → M} (hδ : ∀ c, Respects obs (δ c)) (w : List C) (Γ : Set M) :
-    ∃ F : (ι → α) → (ι → α), view obs '' (run δ w '' Γ) = F '' (view obs '' Γ) := by
+    ∃ F : (ι → α) → (ι → α), view obs '' (after δ w '' Γ) = F '' (view obs '' Γ) := by
   obtain ⟨F, hF⟩ := answer_descends hδ w
   exact ⟨F, image_of_descends obs hF Γ⟩
 
@@ -110,14 +88,14 @@ def adv : Unit → Fin 4 → Fin 4 := fun _ s => s + 1
 def q : Fin 4 → Bool := fun s => s == 0
 
 theorem agree_now_and_once_not_twice :
-    q (run adv [] 1) = q (run adv [] 2) ∧ q (run adv [()] 1) = q (run adv [()] 2) ∧
-      q (run adv [(), ()] 1) ≠ q (run adv [(), ()] 2) := by decide
+    q (after adv [] 1) = q (after adv [] 2) ∧ q (after adv [()] 1) = q (after adv [()] 2) ∧
+      q (after adv [(), ()] 1) ≠ q (after adv [(), ()] 2) := by decide
 
 /-- The key that merges the states `1` and `2`. -/
 def κ : Fin 4 → Fin 4 := fun s => if s = 2 then 1 else s
 
 theorem κ_now : ∀ s s', κ s = κ s' → q s = q s' := by decide
-theorem κ_once : ∀ s s', κ s = κ s' → q (run adv [()] s) = q (run adv [()] s') := by decide
+theorem κ_once : ∀ s s', κ s = κ s' → q (after adv [()] s) = q (after adv [()] s') := by decide
 
 theorem not_suffAlong : ¬ SuffAlong adv κ q := fun h =>
   agree_now_and_once_not_twice.2.2 (h 1 2 (by decide) [(), ()])

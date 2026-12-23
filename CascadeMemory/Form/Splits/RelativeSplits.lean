@@ -16,8 +16,10 @@ A *partial criterion* on `X1 × X2 × X3` is an admitted set `Γ` and a verdict
 Results:
 1. `and1_or2_iff_structure`: an AND split along `{1}` and an OR split along `{2}` exist iff `Structure12` holds for some
    predicates.
-2. `three_values_of_and1_or1`: AND and OR splits along `{1}`, a flip in coordinate 1 and one in coordinate 2 or 3 force
-   three values of `X1`, so `X1 = Bool` excludes them (`bool_not_flip1_and_flip23`).
+2. `three_values_of_and_or`: if the verdict is both an AND and an OR of two views, and changes with either view fixed,
+   the first view takes three values.  So AND and OR splits along `{1}`, a flip in coordinate 1 and one in coordinate 2
+   or 3 force three values of `X1` (`three_values_of_and1_or1`), and `X1 = Bool` excludes them
+   (`bool_not_flip1_and_flip23`).
 3. `Ternary.separating`: with `X1 = Fin 3` both splits along `{1}` and all three flips coexist.
 4. `Bool3.classification`: on three bits, a proper AND split, a proper OR split and flips in all coordinates exist
    together iff the criterion has a role form (`Bool3.RoleForm`); its verdict is then the majority of the three
@@ -42,10 +44,6 @@ theorem bool_pol (f : Bool → Bool) (a b : Bool) (h : f a ≠ f b) :
   cases t
   · simp
   · cases a <;> cases b <;> cases h1 : f true <;> cases h0 : f false <;> simp_all
-
-theorem bool_no_three (L P : Bool → Bool) (u v w : Bool) (h1 : L u = true) (h2 : P u = false)
-    (h3 : L v = true) (h4 : P v = true) (h5 : L w = false) (h6 : P w = false) : False := by
-  cases u <;> cases v <;> cases w <;> simp_all
 
 section General
 
@@ -167,44 +165,43 @@ theorem and1_or2_iff_structure :
 
 /-! ## 2. Same-singleton exclusion -/
 
-theorem mixed_of_flip2 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2))
-    (hO : ∀ x ∈ Γ, Q x = (P x.1 || q x.2.1 x.2.2)) (h : Flip2 Γ Q) :
-    ∃ u, L u = true ∧ P u = «false» := by
-  obtain ⟨a, b, b', c, h1, h2, hne⟩ := h
-  refine ⟨a, bool_mixed _ (g b c) (g b' c) _ (q b c) (q b' c) ?_
-    ((hA _ h1).symm.trans (hO _ h1)) ((hA _ h2).symm.trans (hO _ h2))⟩
-  rw [hA _ h1, hA _ h2] at hne; exact hne
+section Views
+variable {Ω U V : Type*} {π₁ : Ω → U} {π₂ : Ω → V} {Γ : Set Ω} {Q : Ω → Bool}
 
-theorem mixed_of_flip3 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2))
-    (hO : ∀ x ∈ Γ, Q x = (P x.1 || q x.2.1 x.2.2)) (h : Flip3 Γ Q) :
-    ∃ u, L u = true ∧ P u = «false» := by
-  obtain ⟨a, b, c, c', h1, h2, hne⟩ := h
-  refine ⟨a, bool_mixed _ (g b c) (g b c') _ (q b c) (q b c') ?_
-    ((hA _ h1).symm.trans (hO _ h1)) ((hA _ h2).symm.trans (hO _ h2))⟩
-  rw [hA _ h1, hA _ h2] at hne; exact hne
+theorem exists_three_states {L P : U → Bool} {g q : V → Bool} (hA : ∀ x ∈ Γ, Q x = (L (π₁ x) && g (π₂ x)))
+    (hO : ∀ x ∈ Γ, Q x = (P (π₁ x) || q (π₂ x))) (h1 : ∃ x ∈ Γ, ∃ y ∈ Γ, π₂ x = π₂ y ∧ Q x ≠ Q y)
+    (h2 : ∃ x ∈ Γ, ∃ y ∈ Γ, π₁ x = π₁ y ∧ Q x ≠ Q y) :
+    ∃ u v w, (L u = true ∧ P u = false) ∧ (L v = true ∧ P v = true) ∧ L w = false ∧ P w = false := by
+  obtain ⟨x, hx, y, hy, e, hne⟩ := h1
+  obtain ⟨z, hz, t, ht, e', hne'⟩ := h2
+  have a := hA x hx; have b := hA y hy; have c := hA z hz; have d := hA t ht
+  have a' := hO x hx; have b' := hO y hy; have c' := hO z hz; have d' := hO t ht
+  rw [e] at a a'
+  rw [e'] at c c'
+  have hu := bool_mixed _ _ _ _ _ _ (c ▸ d ▸ hne') (c.symm.trans c') (d.symm.trans d')
+  rcases bool_flip _ _ _ _ _ _ (a ▸ b ▸ hne) (a.symm.trans a') (b.symm.trans b') with h | h
+  exacts [⟨_, _, _, hu, ⟨h.1, h.2.1⟩, h.2.2⟩, ⟨_, _, _, hu, ⟨h.1, h.2.1⟩, h.2.2⟩]
 
-theorem split_of_flip1 {L P : X1 → Bool} {g q : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2))
-    (hO : ∀ x ∈ Γ, Q x = (P x.1 || q x.2.1 x.2.2)) (h : Flip1 Γ Q) :
-    ∃ v w, L v = true ∧ P v = true ∧ L w = false ∧ P w = «false» := by
-  obtain ⟨a, a', b, c, h1, h2, hne⟩ := h
-  rw [hA _ h1, hA _ h2] at hne
-  rcases bool_flip (L a) (L a') (P a) (P a') (g b c) (q b c) hne
-    ((hA _ h1).symm.trans (hO _ h1)) ((hA _ h2).symm.trans (hO _ h2)) with
-    ⟨e1, e2, e3, e4⟩ | ⟨e1, e2, e3, e4⟩
-  · exact ⟨a, a', e1, e2, e3, e4⟩
-  · exact ⟨a', a, e1, e2, e3, e4⟩
+theorem three_values_of_and_or (hA : ∃ (L : U → Bool) (g : V → Bool), ∀ x ∈ Γ, Q x = (L (π₁ x) && g (π₂ x)))
+    (hO : ∃ (P : U → Bool) (q : V → Bool), ∀ x ∈ Γ, Q x = (P (π₁ x) || q (π₂ x)))
+    (h1 : ∃ x ∈ Γ, ∃ y ∈ Γ, π₂ x = π₂ y ∧ Q x ≠ Q y)
+    (h2 : ∃ x ∈ Γ, ∃ y ∈ Γ, π₁ x = π₁ y ∧ Q x ≠ Q y) : ∃ u v w : U, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
+  obtain ⟨L, g, hA⟩ := hA
+  obtain ⟨P, q, hO⟩ := hO
+  obtain ⟨u, v, w, h⟩ := exists_three_states hA hO h1 h2
+  exact ⟨u, v, w, by rintro rfl; simp [h.1.2] at h, by rintro rfl; simp [h.1.1] at h,
+    by rintro rfl; simp [h.2.1.1] at h⟩
+
+end Views
 
 theorem three_values_of_and1_or1 (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) (h1 : Flip1 Γ Q)
     (h23 : Flip2 Γ Q ∨ Flip3 Γ Q) : ∃ u v w : X1, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
   obtain ⟨L, g, hA⟩ := hA
   obtain ⟨P, q, hO⟩ := hO
-  obtain ⟨u, hu1, hu2⟩ : ∃ u, L u = true ∧ P u = «false» :=
-    h23.elim (mixed_of_flip2 hA hO) (mixed_of_flip3 hA hO)
-  obtain ⟨v, w, hv1, hv2, hw1, hw2⟩ := split_of_flip1 hA hO h1
-  refine ⟨u, v, w, ?_, ?_, ?_⟩ <;> rintro rfl <;> simp_all
+  obtain ⟨a, a', b, c, h1, h2, hne⟩ := h1
+  refine three_values_of_and_or (π₁ := Prod.fst) (π₂ := Prod.snd) ⟨L, fun y => g y.1 y.2, hA⟩
+    ⟨P, fun y => q y.1 y.2, hO⟩ ⟨_, h1, _, h2, rfl, hne⟩ ?_
+  rcases h23 with ⟨a, b, b', c, h1, h2, hne⟩ | ⟨a, b, c, c', h1, h2, hne⟩ <;> exact ⟨_, h1, _, h2, rfl, hne⟩
 
 theorem bool_not_flip1_and_flip23 {Γ : Set (Bool × X2 × X3)} {Q : Bool × X2 × X3 → Bool}
     (hA : AndSplit1 Γ Q) (hO : OrSplit1 Γ Q) : ¬ (Flip1 Γ Q ∧ (Flip2 Γ Q ∨ Flip3 Γ Q)) := by
@@ -270,6 +267,8 @@ theorem crd_setc_self : ∀ (i : Fin 3) (x : B3) (b : Bool), crd i (setc i x b) 
 
 theorem crd_setc_ne : ∀ (i m : Fin 3) (x : B3) (b : Bool), m ≠ i →
     crd m (setc i x b) = crd m x := by decide
+
+theorem setc_setc : ∀ (i : Fin 3) (x : B3) (b : Bool), setc i (setc i x b) false = setc i x false := by decide
 
 theorem setc_crd_self : ∀ (i : Fin 3) (x : B3), setc i x (crd i x) = x := by decide
 
@@ -438,29 +437,14 @@ theorem flips_iff_forall : (Flip1 Γ Q ∧ Flip2 Γ Q ∧ Flip3 Γ Q) ↔ ∀ m,
 
 theorem excl_at {i m : Fin 3} (hA : AndAt Γ Q i) (hO : OrAt Γ Q i) (fi : FlipAt Γ Q i)
     (fm : FlipAt Γ Q m) (hm : m ≠ i) : False := by
-  obtain ⟨L, g, hgi, hA⟩ := hA
-  obtain ⟨P, q, hqi, hO⟩ := hO
-  obtain ⟨u, hu1, hu2⟩ : ∃ u, L u = true ∧ P u = «false» := by
-    obtain ⟨x, hx, b, hb, hne⟩ := fm
-    have hi : crd i (setc m x b) = crd i x := crd_setc_ne m i x b (Ne.symm hm)
-    have e1 := hA _ hx
-    have e2 := hA _ hb
-    have o1 := hO _ hx
-    have o2 := hO _ hb
-    rw [hi] at e2 o2
-    exact ⟨_, bool_mixed _ _ _ _ _ _ (by rw [← e1, ← e2]; exact fun h => hne h.symm)
-      (e1.symm.trans o1) (e2.symm.trans o2)⟩
+  obtain ⟨L, g, hg, hA⟩ := hA
+  obtain ⟨P, q, hq, hO⟩ := hO
   obtain ⟨x, hx, b, hb, hne⟩ := fi
-  have e1 := hA _ hx
-  have e2 := hA _ hb
-  have o1 := hO _ hx
-  have o2 := hO _ hb
-  rw [crd_setc_self, hgi] at e2
-  rw [crd_setc_self, hqi] at o2
-  rcases bool_flip _ _ _ _ _ _ (by rw [← e1, ← e2]; exact fun h => hne h.symm)
-      (e1.symm.trans o1) (e2.symm.trans o2) with ⟨h1, h2, h3, h4⟩ | ⟨h1, h2, h3, h4⟩
-  · exact bool_no_three L P u _ _ hu1 hu2 h1 h2 h3 h4
-  · exact bool_no_three L P u _ _ hu1 hu2 h1 h2 h3 h4
+  obtain ⟨y, hy, c, hc, hne'⟩ := fm
+  have := three_values_of_and_or (π₁ := crd i) (π₂ := (setc i · false)) ⟨L, g, fun x hx => by rw [hg, hA x hx]⟩
+    ⟨P, q, fun x hx => by rw [hq, hO x hx]⟩ ⟨_, hb, _, hx, setc_setc i x b, hne⟩
+    ⟨_, hc, _, hy, crd_setc_ne m i y c hm.symm, hne'⟩
+  revert this; decide
 
 /-! ### Role form -/
 

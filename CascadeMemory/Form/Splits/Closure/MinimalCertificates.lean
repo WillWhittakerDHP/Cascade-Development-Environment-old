@@ -9,6 +9,12 @@ under finite exclusion, `C` splits along a partition iff every finite inclusion-
 one group (`splitsS_iff_certificates`), so co-occurrence in a finite minimal certificate generates the
 finest splitting (`isFinest_certificates`); infinite minimal certificates need not be examined.  With `Cᶜ`
 in place of `C`, success certificates give the finest disjunctive splitting (`relSplits_compl_iff_disj`).
+
+With finitely many coordinates every nonempty `C` therefore has a finest grouping along which it splits
+(`exists_finest`).  This is the form for sets of configurations of Parikh's finite splitting theorem (factorization in
+Schlechta).  It is relative to the given coordinates: parity of two bits does not split, and after a bijective recoding
+of the pair it is a condition on one new bit (`Recoding.XorRecoding.rect_image`).  With infinitely many coordinates some
+hypothesis such as finite exclusion is needed (`Counterexamples.Infinite.no_finest`).
 -/
 
 set_option autoImplicit false
@@ -58,5 +64,9 @@ theorem isFinest_certificates {C : Set (∀ i, X i)} (hne : C.Nonempty) (hfe : F
     IsFinest (Relation.EqvGen.setoid (CoCertified C)) C :=
   ⟨(splitsS_iff_certificates hne hfe _).2 fun _ _ h => .rel _ _ h,
     fun s hs => Setoid.eqvGen_le ((splitsS_iff_certificates hne hfe s).1 hs)⟩
+
+theorem exists_finest [Finite ι] (C : Set (∀ i, X i)) (hne : C.Nonempty) :
+    ∃ r : Setoid ι, SplitsS r C ∧ ∀ s : Setoid ι, SplitsS s C → r ≤ s :=
+  ⟨_, isFinest_certificates hne (finiteExclusion_of_finite C)⟩
 
 end Cascade.Form.Splits.Closure

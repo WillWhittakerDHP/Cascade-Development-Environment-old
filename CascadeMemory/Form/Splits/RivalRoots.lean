@@ -1,6 +1,6 @@
 import Mathlib
 import CascadeMemory.Form.Splits.RelativeSplits
-import CascadeMemory.Form.Splits.CrossedCuts
+import CascadeMemory.Form.Splits.CrossedCutsAnti
 import CascadeMemory.Form.Splits.Hull.ProductHull
 
 open Cascade.Form.Splits (Agree RelSplits)
@@ -29,7 +29,9 @@ with `T y = f (π₁ y) && g (π₂ y)` for every admitted `y`; an *OR completio
    `ThreeCoords.orSplit2_iff`).
 4. `Cascade.Form.Splits.CrossedCuts.three_cases` in this vocabulary: `Square.diagonal_triple_disjoint`,
    `Square.diagonal_triple_decides`, the anti-diagonal versions, `diagonal_step`.
-5. On `X1 × X2 × X3` with AND along `1 | 23` and OR along `2 | 13`, a type I hole and flips at coordinates 1 and 2 force
+5. If the two views determine the configuration, an AND completion exists, some change of verdict keeps the second view,
+   and a hole lies in the hull of the admitted successes, then the first view takes three values (`three_values_fst`).
+   On `X1 × X2 × X3` with AND along `1 | 23` and OR along `2 | 13`, a type I hole and flips at coordinates 1 and 2 force
    three values in `X1` and in `X2` (`EmptyCell.three_values_of_typeI`).
 6. Examples: `Examples.Pump.hole_1001_decides` (a type I hole decides alone);
    `Examples.Sharpness.no_pair_decides`, `no_forced_opposite`, `triple_decides` (ternary rival:
@@ -61,6 +63,8 @@ variable (π₁ : Ω → U) (π₂ : Ω → V)
 /-- Two-view hull of `D`: the configurations whose first view is the first view of a
 member of `D` and whose second view is the second view of a (possibly different) member. -/
 def hull (D : Set Ω) : Set Ω := {x | (∃ z ∈ D, π₁ z = π₁ x) ∧ ∃ z ∈ D, π₂ z = π₂ x}
+
+theorem subset_hull (D : Set Ω) : D ⊆ hull π₁ π₂ D := fun x hx => ⟨⟨x, hx, rfl⟩, ⟨x, hx, rfl⟩⟩
 
 /-- `(f, g)` is an AND completion of `(Γ, T)` along the views. -/
 def AndFits (Γ : Set Ω) (T : Ω → Bool) (f : U → Bool) (g : V → Bool) : Prop :=
@@ -270,6 +274,32 @@ theorem or_forced_pass {Γ : Set Ω} {T : Ω → Bool} (hinj : JointlyInjective 
     have := h _ _ (orFits_iff.1 hpq)
     revert this; cases p (π₁ x) <;> cases q (π₂ x) <;> simp
 
+/-! ### Values of the first view that a completion needs -/
+
+theorem AndFits.accepts_two {Γ : Set Ω} {T : Ω → Bool} {f : U → Bool} {g : V → Bool} (hA : AndFits π₁ π₂ Γ T f g)
+    (hinj : JointlyInjective π₁ π₂) {x : Ω} (hx : x ∉ Γ) (hH : x ∈ hull π₁ π₂ (Yes Γ T)) :
+    ∃ u v, u ≠ v ∧ f u = true ∧ f v = «true» := by
+  obtain ⟨⟨y, ⟨hy, ty⟩, e⟩, ⟨z, ⟨hz, tz⟩, e'⟩⟩ := hH
+  have a := hA y hy
+  have b := hA z hz
+  rw [ty, eq_comm, Bool.and_eq_true] at a
+  rw [tz, eq_comm, Bool.and_eq_true] at b
+  exact ⟨π₁ x, π₁ z, fun h => hx (hinj z x h.symm e' ▸ hz), e ▸ a.1, b.1⟩
+
+theorem AndFits.rejects_one {Γ : Set Ω} {T : Ω → Bool} {f : U → Bool} {g : V → Bool} (hA : AndFits π₁ π₂ Γ T f g)
+    (hF : ∃ y ∈ Γ, ∃ z ∈ Γ, π₂ y = π₂ z ∧ T y ≠ T z) : ∃ w, f w = «false» := by
+  obtain ⟨y, hy, z, hz, e, hne⟩ := hF
+  by_contra! hc
+  exact hne (by rw [hA y hy, hA z hz, e, Bool.eq_true_of_not_eq_false (hc _), Bool.eq_true_of_not_eq_false (hc _)])
+
+theorem three_values_fst {Γ : Set Ω} {T : Ω → Bool} (hinj : JointlyInjective π₁ π₂) (hA : AndRoot π₁ π₂ Γ T)
+    (hF : ∃ y ∈ Γ, ∃ z ∈ Γ, π₂ y = π₂ z ∧ T y ≠ T z) {x : Ω} (hx : x ∉ Γ) (hH : x ∈ hull π₁ π₂ (Yes Γ T)) :
+    ∃ u v w : U, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
+  obtain ⟨f, g, hA⟩ := hA
+  obtain ⟨u, v, huv, hu, hv⟩ := hA.accepts_two hinj hx hH
+  obtain ⟨w, hw⟩ := hA.rejects_one hF
+  exact ⟨u, v, w, huv, by rintro rfl; simp_all, by rintro rfl; simp_all⟩
+
 end Views
 
 /-! ### `U × V` forms of the forced-verdict theorems -/
@@ -463,7 +493,8 @@ theorem jointlyInjective : JointlyInjective (res (X := X) blk true) (res blk fal
 
 theorem hull_iff (D : Set (∀ i, X i)) (x : ∀ i, X i) :
     x ∈ Splits.ProductHull.hull blk D ↔ x ∈ RivalRoots.hull (res blk true) (res blk false) D := by
-  simp only [Splits.ProductHull.hull, RivalRoots.hull, Set.mem_setOf_eq, agree_iff]
+  change (∀ k, ∃ z ∈ D, Agree blk k x z) ↔ _
+  simp only [RivalRoots.hull, Set.mem_setOf_eq, agree_iff]
   constructor
   · intro h
     obtain ⟨z, hz, e⟩ := h true
@@ -563,9 +594,6 @@ theorem orSplit2_iff : RelativeSplit.OrSplit2 Γ Q ↔ OrRoot v2 v13 Γ Q := by
   · rintro ⟨P, q, h⟩; exact ⟨P, fun p => q p.1 p.2, h⟩
   · rintro ⟨p, q, h⟩; exact ⟨p, fun a c => q (a, c), h⟩
 
-theorem jointlyInjective_12 : JointlyInjective (Prod.fst : X1 × X2 × X3 → X1) Prod.snd :=
-  fun _ _ h1 h2 => Prod.ext h1 h2
-
 theorem jointlyInjective_2_13 : JointlyInjective (v2 : X1 × X2 × X3 → X2) v13 := by
   rintro ⟨a, b, c⟩ ⟨a', b', c'⟩ h1 h2
   simp only [v2, v13, Prod.mk.injEq] at h1 h2
@@ -642,29 +670,10 @@ theorem antidiagonal_triple_disjoint {Γ : Set (A × B × C × D)} {T : A × B �
     (_hf : AndFits row1 row2 Γ T f g) (hp : OrFits col1 col2 Γ T p q) :
     (f (α₁, β₀) && g (γ₀, δ₁), f (α₁, β₀) && g (γ₁, δ₁), f (α₁, β₁) && g (γ₀, δ₁)) ≠
       (p (α₁, γ₀) || q (β₀, δ₁), p (α₁, γ₁) || q (β₀, δ₁), p (α₁, γ₀) || q (β₁, δ₁)) := by
-  have hD : Diagonal (colOr (fun b d => q (b, d)) (fun a c => p (a, c)))
-      β₀ β₁ β₂ α₀ α₁ δ₀ δ₁ γ₀ γ₁ γ₂ := by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · have := (hp _ h₀).symm.trans t₀
-      simp only [col1, col2] at this; simp only [colOr]; rw [Bool.or_comm]; exact this
-    · have := (hp _ h₁).symm.trans t₁
-      simp only [col1, col2] at this; simp only [colOr]; rw [Bool.or_comm]; exact this
-    · have := (hp _ h₂).symm.trans t₂
-      simp only [col1, col2] at this; simp only [colOr]; rw [Bool.or_comm]; exact this
-    · have := (hp _ h₃).symm.trans t₃
-      simp only [col1, col2] at this; simp only [colOr]; rw [Bool.or_comm]; exact this
-  obtain ⟨e1, e2⟩ := three_cases (fun b a => f (a, b)) (fun d c => g (c, d))
-    (fun b d => q (b, d)) (fun a c => p (a, c)) β₀ β₁ β₂ α₀ α₁ δ₀ δ₁ γ₀ γ₁ γ₂ hD
-  simp only [Triple, colOr, rowAnd] at e1 e2
-  intro h
-  apply e2
-  rw [← e1]
-  simp only [Prod.mk.injEq] at h ⊢
-  obtain ⟨k1, k2, k3⟩ := h
-  refine ⟨?_, ?_, ?_⟩
-  · rw [k1, Bool.or_comm]
-  · rw [k2, Bool.or_comm]
-  · rw [k3, Bool.or_comm]
+  obtain ⟨e1, e2⟩ := three_cases_anti (Function.curry f) (Function.curry g) (Function.curry p) (Function.curry q)
+    β₀ β₁ β₂ α₀ α₁ δ₀ δ₁ γ₀ γ₁ γ₂ ((hp _ h₀).symm.trans t₀) ((hp _ h₁).symm.trans t₁)
+    ((hp _ h₂).symm.trans t₂) ((hp _ h₃).symm.trans t₃)
+  exact fun h => e2 (Eq.trans h e1)
 
 end Square
 
@@ -683,88 +692,18 @@ def TypeIHole (Γ : Set (X1 × X2 × X3)) (Q : X1 × X2 × X3 → Bool) (x : X1 
     Prop :=
   x ∉ Γ ∧ x ∈ hull Prod.fst Prod.snd (Yes Γ Q) ∧ x ∈ hull v2 v13 (No Γ Q)
 
-theorem and_accepts_two {L : X1 → Bool} {g : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) {x : X1 × X2 × X3} (hx : x ∉ Γ)
-    (hH : x ∈ hull Prod.fst Prod.snd (Yes Γ Q)) :
-    ∃ u v, u ≠ v ∧ L u = true ∧ L v = «true» := by
-  obtain ⟨⟨y1, ⟨hy1, ty1⟩, e1⟩, ⟨y2, ⟨hy2, ty2⟩, e2⟩⟩ := hH
-  have a1 := hA y1 hy1
-  have a2 := hA y2 hy2
-  rw [ty1] at a1
-  rw [ty2] at a2
-  refine ⟨x.1, y2.1, fun h => hx ?_, ?_, ?_⟩
-  · have : y2 = x := Prod.ext h.symm e2
-    exact this ▸ hy2
-  · rw [← e1]; revert a1; cases L y1.1 <;> simp
-  · revert a2; cases L y2.1 <;> simp
-
-theorem and_rejects_one {L : X1 → Bool} {g : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) (hF : Flip1 Γ Q) : ∃ w, L w = «false» := by
-  obtain ⟨a, a', b, c, h1, h2, hne⟩ := hF
-  rw [hA _ h1, hA _ h2] at hne
-  by_contra hc
-  push Not at hc
-  simp only [ne_eq, Bool.not_eq_false] at hc
-  exact hne (by simp [hc a, hc a'])
-
-theorem and_two_accept_one_reject {L : X1 → Bool} {g : X2 → X3 → Bool}
-    (hA : ∀ x ∈ Γ, Q x = (L x.1 && g x.2.1 x.2.2)) (hF : Flip1 Γ Q) {x : X1 × X2 × X3}
-    (hx : x ∉ Γ) (hH : x ∈ hull Prod.fst Prod.snd (Yes Γ Q)) :
-    ∃ u v w, u ≠ v ∧ L u = true ∧ L v = true ∧ L w = «false» := by
-  obtain ⟨u, v, huv, hu, hv⟩ := and_accepts_two hA hx hH
-  obtain ⟨w, hw⟩ := and_rejects_one hA hF
-  exact ⟨u, v, w, huv, hu, hv, hw⟩
-
-theorem three_of_two_one {Y : Type*} {L : Y → Bool} {b : Bool}
-    (h : ∃ u v w, u ≠ v ∧ L u = b ∧ L v = b ∧ L w = !b) :
-    ∃ u v w : Y, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
-  obtain ⟨u, v, w, huv, hu, hv, hw⟩ := h
-  refine ⟨u, v, w, huv, ?_, ?_⟩ <;> rintro rfl <;> cases b <;> simp_all
-
 theorem three_values_X1 (hA : AndSplit1 Γ Q) (hF : Flip1 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hH : x ∈ hull Prod.fst Prod.snd (Yes Γ Q)) :
-    ∃ u v w : X1, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
-  obtain ⟨L, g, hA⟩ := hA
-  exact three_of_two_one (L := L) (b := true) (and_two_accept_one_reject hA hF hx hH)
-
-theorem or_rejects_two {H : X2 → Bool} {q : X1 → X3 → Bool}
-    (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) {x : X1 × X2 × X3} (hx : x ∉ Γ)
-    (hN : x ∈ hull v2 v13 (No Γ Q)) :
-    ∃ u v, u ≠ v ∧ H u = false ∧ H v = «false» := by
-  obtain ⟨⟨n1, ⟨hn1, tn1⟩, e1⟩, ⟨n2, ⟨hn2, tn2⟩, e2⟩⟩ := hN
-  have o1 := hO n1 hn1
-  have o2 := hO n2 hn2
-  rw [tn1] at o1
-  rw [tn2] at o2
-  refine ⟨x.2.1, n2.2.1, fun h => hx ?_, ?_, ?_⟩
-  · have : n2 = x := jointlyInjective_2_13 n2 x h.symm e2
-    exact this ▸ hn2
-  · have e1' : n1.2.1 = x.2.1 := e1
-    rw [← e1']; revert o1; cases H n1.2.1 <;> simp
-  · revert o2; cases H n2.2.1 <;> simp
-
-theorem or_accepts_one {H : X2 → Bool} {q : X1 → X3 → Bool}
-    (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) (hF : Flip2 Γ Q) : ∃ w, H w = «true» := by
-  obtain ⟨a, b, b', c, h1, h2, hne⟩ := hF
-  rw [hO _ h1, hO _ h2] at hne
-  by_contra hc
-  push Not at hc
-  simp only [ne_eq, Bool.not_eq_true] at hc
-  exact hne (by simp [hc b, hc b'])
-
-theorem or_two_reject_one_accept {H : X2 → Bool} {q : X1 → X3 → Bool}
-    (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) (hF : Flip2 Γ Q) {x : X1 × X2 × X3}
-    (hx : x ∉ Γ) (hN : x ∈ hull v2 v13 (No Γ Q)) :
-    ∃ u v w, u ≠ v ∧ H u = false ∧ H v = false ∧ H w = «true» := by
-  obtain ⟨u, v, huv, hu, hv⟩ := or_rejects_two hO hx hN
-  obtain ⟨w, hw⟩ := or_accepts_one hO hF
-  exact ⟨u, v, w, huv, hu, hv, hw⟩
+    ∃ u v w : X1, u ≠ v ∧ u ≠ w ∧ v ≠ w :=
+  let ⟨_, _, _, _, h1, h2, hne⟩ := hF
+  three_values_fst TwoBlock.jointlyInjective (andSplit1_iff.1 hA) ⟨_, h1, _, h2, rfl, hne⟩ hx hH
 
 theorem three_values_X2 (hO : OrSplit2 Γ Q) (hF : Flip2 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hN : x ∈ hull v2 v13 (No Γ Q)) :
-    ∃ u v w : X2, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
-  obtain ⟨H, q, hO⟩ := hO
-  exact three_of_two_one (L := H) (b := false) (or_two_reject_one_accept hO hF hx hN)
+    ∃ u v w : X2, u ≠ v ∧ u ≠ w ∧ v ≠ w :=
+  let ⟨_, _, _, _, h1, h2, hne⟩ := hF
+  three_values_fst jointlyInjective_2_13 (orRoot_iff.1 (orSplit2_iff.1 hO)) ⟨_, h1, _, h2, rfl, by simpa using hne⟩ hx
+    (by rwa [yes_not])
 
 theorem three_values_of_typeI (hA : AndSplit1 Γ Q) (hO : OrSplit2 Γ Q) (hF1 : Flip1 Γ Q)
     (hF2 : Flip2 Γ Q) {x : X1 × X2 × X3} (hx : TypeIHole Γ Q x) :

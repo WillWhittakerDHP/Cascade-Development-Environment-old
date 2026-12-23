@@ -24,7 +24,7 @@ def NoLiteral : Fml → Prop
 theorem renamed_iff_agree {A A' : Atoms} {W W' : World} (n : ℕ) (hW : {b | ∃ d, W.ref d = some b}.Finite) :
     (∃ σ : ℕ → ℕ, Function.Injective σ ∧ (∀ d, W'.ref d = (W.ref d).map σ) ∧
       ∀ d b, W.ref d = some b → profile A' W' (σ b) = profile A W b) ↔
-    ∀ φ, TokenAtoms NoLiteral φ → (fsemA A' n W' [] [] φ ↔ fsemA A n W [] [] φ) := by
+    ∀ φ, Atomwise NoLiteral φ → (fsemA A' n W' [] [] φ ↔ fsemA A n W [] [] φ) := by
   constructor
   · rintro ⟨σ, hσ, href, hp⟩ φ hφ
     refine fsemA_congr (P := NoLiteral) (fun d => ?_) (fun _ h => h.elim) (fun _ _ h => h.elim) (fun _ _ _ d e => ?_)

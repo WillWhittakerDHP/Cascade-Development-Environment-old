@@ -9,21 +9,20 @@ With the duties as premises and the evidence as background, a set of components 
 excludes every case of it (`locatedTo_iff_excludes`), and the minimal locating sets are the supports of that exclusion
 (`minimal_locatedTo_iff_isSupport`).  With finitely many components, the evidence is located to the components outside
 `Y` exactly when some minimal locating set avoids `Y` (`not_locatedTo_compl_iff`).  Empty evidence has the empty set as
-its only minimal locating set (`minimal_locatedTo_empty`), and evidence with a case that breaches no duty has no
-locating set (`not_locatedTo_of_compliant`).
+its only minimal locating set (`minimal_locatedTo_empty`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.DutyAssignment.Services.Division
 
-variable {ι J : Type} {X : ι → Type} (E : Set (∀ i, X i)) (D : J → Set (∀ i, X i))
+variable {H J : Type} (E : Set H) (D : J → Set H)
 
 theorem locatedTo_iff_excludes (K : Set J) :
     LocatedTo E D K ↔ Support.Excludes E (fun j v => v ∈ D j) (fun _ => ()) Set.univ K := by
   simp [LocatedTo, Support.Excludes, Support.fam]
 
-theorem viol_duties (v : ∀ i, X i) :
+theorem viol_duties (v : H) :
     Support.Transversals.viol (fun j v => v ∈ D j) Set.univ v = {j | v ∉ D j} := by
   simp [Support.Transversals.viol]
 
@@ -31,12 +30,6 @@ theorem minimal_locatedTo_empty {K : Set J} : Minimal (LocatedTo ∅ D) K ↔ K 
   have h (K : Set J) : LocatedTo ∅ D K := by simp [LocatedTo]
   exact ⟨fun hK => Set.subset_empty_iff.1 (hK.le_of_le (h ∅) (Set.empty_subset K)),
     fun e => e ▸ ⟨h ∅, fun T _ _ => Set.empty_subset T⟩⟩
-
-variable {E D} in
-theorem not_locatedTo_of_compliant {v : ∀ i, X i} (hv : v ∈ E) (h : ∀ j, v ∈ D j) (K : Set J) :
-    ¬ LocatedTo E D K := fun hK => by
-  obtain ⟨j, -, hj⟩ := hK v hv
-  exact hj (h j)
 
 theorem minimal_locatedTo_iff_isSupport (K : Set J) :
     Minimal (LocatedTo E D) K ↔ Support.IsSupport E (fun j v => v ∈ D j) (fun _ => ()) Set.univ Set.univ K := by

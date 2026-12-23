@@ -1,5 +1,6 @@
 import CascadeMemory.Form.Splits.Closure.GateTree
 import CascadeMemory.Form.Splits.Closure.MinimalCertificates
+import CascadeMemory.Form.Splits.FiniteChanges
 
 /-!
 # Existence of the canonical alternating tree
@@ -202,19 +203,13 @@ theorem mem_of_eq_on_equipped {C : Set (∀ i, X i)} (hfe : FiniteExclusion C) {
   classical
   by_contra hy
   obtain ⟨F, hF⟩ := hfe y hy
-  suffices ∀ G : Finset ι, (fun i => if i ∈ G then y i else x i) ∈ C from
-    hF _ (this F) fun i hi => if_pos hi
-  intro G
-  induction G using Finset.induction_on with
-  | empty => simpa using hx
-  | insert a G _ ih =>
-    by_contra hn
-    have ha : ¬ Equipped Set.univ C a := fun he => hn (by
-      convert ih using 2 with i
-      by_cases hi : i = a
-      · subst hi; simp [h i he]
-      · simp [hi])
-    exact ha ⟨_, trivial, ih, _, trivial, fun j hj => by simp [hj], hn⟩
+  refine hF (F.piecewise y x) ?_ fun i hi => by simp [hi]
+  refine ProfileTrees.rel_of_update (Q := (· ∈ C)) (fun a b : Prop => a → b) (fun _ => id) (fun _ _ _ f g => g ∘ f)
+    (F.finite_toSet.subset fun j hj => by by_contra hn; simp_all) (fun G a ha hG => ?_) hx
+  by_contra hn
+  have hne : ¬ Equipped Set.univ C a := fun he => hn (by
+    convert hG using 1; by_cases hF : a ∈ F <;> simp [ha, hF, h a he])
+  exact hne ⟨_, trivial, hG, _, trivial, fun j hj => by simp [hj], hn⟩
 
 theorem exists_on_equipped {C : Set (∀ i, X i)} (hfe : FiniteExclusion C) :
     ∃ D : Set (∀ i : {i // Equipped Set.univ C i}, X i.1),

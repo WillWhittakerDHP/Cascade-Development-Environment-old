@@ -172,22 +172,8 @@ theorem contraction (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x -
 
 theorem iterate_rate (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x - y|) (hh : 0 ≤ h)
     (u s₀ sstar : ℝ) (hstar : p sstar = t (u - h * sstar)) (n : ℕ) :
-    |(Φ hS t h u)^[n] s₀ - sstar| ≤ (Λ * h / m) ^ n * |s₀ - sstar| := by
-  have hfix := (fixed_iff_balance hS u sstar).2 hstar
-  have hq : 0 ≤ Λ * h / m := by
-    have := contraction hS hL hh u 1 0
-    have hpos : (0 : ℝ) ≤ |Φ hS t h u 1 - Φ hS t h u 0| := abs_nonneg _
-    have : 0 ≤ (Λ * h / m) * |(1 : ℝ) - 0| := le_trans hpos this
-    simpa using this
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply']
-    calc |Φ hS t h u ((Φ hS t h u)^[n] s₀) - sstar|
-        = |Φ hS t h u ((Φ hS t h u)^[n] s₀) - Φ hS t h u sstar| := by rw [hfix]
-      _ ≤ (Λ * h / m) * |(Φ hS t h u)^[n] s₀ - sstar| := contraction hS hL hh u _ _
-      _ ≤ (Λ * h / m) * ((Λ * h / m) ^ n * |s₀ - sstar|) := mul_le_mul_of_nonneg_left ih hq
-      _ = (Λ * h / m) ^ (n + 1) * |s₀ - sstar| := by ring
+    |(Φ hS t h u)^[n] s₀ - sstar| ≤ (Λ * h / m) ^ n * |s₀ - sstar| :=
+  iterate_sub_fixed_le (contraction hS hL hh u) ((fixed_iff_balance hS u sstar).2 hstar) s₀ n
 
 end
 end Cascade.Feedback.Balance.Scalar.Contraction

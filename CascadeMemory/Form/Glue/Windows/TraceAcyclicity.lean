@@ -19,30 +19,11 @@ namespace Cascade.Form.Glue.Windows.TraceAcyclicity
 
 open Filter JoinDependency ExactRealization ExposingFamilies AcyclicWindows
 open Agreement.Rejoining.Factorization (pairwiseCompatible_of_agree)
-open FiniteLocalSets (exists_agree)
+open FiniteLocalSets (exists_agree exists_limit)
 open Histories.JointReturns.CommonHistory (Together)
 open Histories.JointReturns.PossibleRecords (exists_order_iff_cliques exists_ring)
 
 variable {P ι : Type} {V : P → Type} {U : ι → Set P} {e : ∀ i, Set (∀ p : U i, V p)}
-
-theorem exists_limit {α : Type} (l : Ultrafilter α) (hfin : ∀ i, (e i).Finite) (g : α → ∀ p, V p)
-    (h : ∀ i, ∃ y : α → ∀ p : U i, V p, (∀ᶠ a in l, y a ∈ e i) ∧ ∀ p : U i, ∀ᶠ a in l, y a p = g a p) :
-    ∃ w : ∀ p, V p, ∀ i, res (U i) w ∈ e i ∧ ∀ p : U i, ∀ᶠ a in l, g a p = w p := by
-  classical
-  have h' : ∀ i, ∃ y ∈ e i, ∀ p : U i, ∀ᶠ a in l, g a p = y p := fun i => by
-    obtain ⟨y, hy, hyg⟩ := h i
-    obtain ⟨x, hx, hxy⟩ := (Ultrafilter.finite_biUnion_mem_iff (s := fun x => {a | y a = x}) (hfin i)).1
-      (by filter_upwards [hy] with a ha using Set.mem_biUnion ha rfl)
-    refine ⟨x, hx, fun p => ?_⟩
-    filter_upwards [hyg p, hxy] with a h h' using h.symm.trans (congrFun h' p)
-  choose x hx hxg using h'
-  obtain ⟨a₀⟩ := l.nonempty_of_mem univ_mem |>.to_type
-  let w : ∀ p, V p := fun p => if h : ∃ i, p ∈ U i then x h.choose ⟨p, h.choose_spec⟩ else g a₀ p
-  have hw : ∀ i (p : U i), x i p = w p := fun i p => by
-    have h : ∃ i, p.1 ∈ U i := ⟨i, p.2⟩
-    obtain ⟨a, h1, h2⟩ := ((hxg i p).and (hxg _ ⟨p, h.choose_spec⟩)).exists
-    simpa [w, h] using h1.symm.trans h2
-  exact ⟨w, fun i => ⟨(funext (hw i) : x i = res (U i) w) ▸ hx i, fun p => hw i p ▸ hxg i p⟩⟩
 
 theorem exists_finite_exposing (hfin : ∀ i, (e i).Finite) {i : ι} {z : ∀ p : U i, V p}
     (h : Exposes U e i z Set.univ) : ∃ J : Finset ι, Exposes U e i z J := by

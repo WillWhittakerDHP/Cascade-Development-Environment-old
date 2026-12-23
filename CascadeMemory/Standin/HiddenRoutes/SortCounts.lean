@@ -25,15 +25,15 @@ variable {n ℓ : ℕ} {S T : List (Fin n)} {α : Type*} [DecidableEq α]
 
 /-- The number of sorts met by the hidden slots of `V` that are not forced. -/
 def sortCount (p : Standin n) (hidden : Finset (Fin n)) (σ : Fin n → α) (V : List (Fin n)) : ℕ :=
-  ((V.toFinset ∩ (hidden \ (forced p).toFinset)).image σ).card
+  ((V.toFinset ∩ (hidden \ p.minSlots.toFinset)).image σ).card
 
 variable (p : Standin n) (hidden : Finset (Fin n)) (σ : Fin n → α)
 
 theorem isLeast_sorts_iff (h : ULinkQ n ℓ S T p.hiN) :
-    IsLeast ((fun V => hiddenCount hidden (forced p) + sortCount p hidden σ V) '' {V | RouteSlots n ℓ S T p.hiN V})
+    IsLeast ((fun V => hiddenCount hidden p.minSlots + sortCount p hidden σ V) '' {V | RouteSlots n ℓ S T p.hiN V})
         (leastCap p hidden ℓ S T h) ↔
       ∀ V, RouteSlots n ℓ S T p.hiN V → ∃ V', RouteSlots n ℓ S T p.hiN V' ∧
-        hiddenCount (hidden \ (forced p).toFinset) V' ≤ sortCount p hidden σ V := by
+        hiddenCount (hidden \ p.minSlots.toFinset) V' ≤ sortCount p hidden σ V := by
   obtain ⟨⟨V₀, h₀, hm⟩, hlb⟩ := isLeast_leastCap p hidden h
   simp only [hiddenCount_append] at hm hlb
   constructor
@@ -42,18 +42,18 @@ theorem isLeast_sorts_iff (h : ULinkQ n ℓ S T p.hiN) :
     exact ⟨V₀, h₀, by dsimp only at this; omega⟩
   · intro hs
     have hl : ∀ V, RouteSlots n ℓ S T p.hiN V →
-        leastCap p hidden ℓ S T h ≤ hiddenCount hidden (forced p) + sortCount p hidden σ V := fun V hV => by
+        leastCap p hidden ℓ S T h ≤ hiddenCount hidden p.minSlots + sortCount p hidden σ V := fun V hV => by
       obtain ⟨V', hV', hle⟩ := hs V hV
       exact (hlb ⟨V', hV', rfl⟩).trans (Nat.add_le_add_left hle _)
     refine ⟨⟨V₀, h₀, le_antisymm ?_ (hl V₀ h₀)⟩, by rintro _ ⟨V, hV, rfl⟩; exact hl V hV⟩
     rw [← hm]
     exact Nat.add_le_add_left Finset.card_image_le _
 
-theorem leastCap_le_sorts (h : ULinkQ n ℓ S T p.hiN) (hS : S ⊆ forced p) (hT : T ⊆ forced p)
+theorem leastCap_le_sorts (h : ULinkQ n ℓ S T p.hiN) (hS : S ⊆ p.minSlots) (hT : T ⊆ p.minSlots)
     (hs : ∀ V, RouteSlots n ℓ S T p.hiN V → ∃ V', RouteSlots n ℓ S T p.hiN V' ∧
-      hiddenCount (hidden \ (forced p).toFinset) V' ≤ sortCount p hidden σ V) :
+      hiddenCount (hidden \ p.minSlots.toFinset) V' ≤ sortCount p hidden σ V) :
     leastCap p hidden ℓ S T h ≤
-      hiddenCount hidden (forced p) + min (ℓ - 1) ((hidden \ (forced p).toFinset).image σ).card := by
+      hiddenCount hidden p.minSlots + min (ℓ - 1) ((hidden \ p.minSlots.toFinset).image σ).card := by
   obtain ⟨V, hV⟩ := ulinkQ_iff_routeSlots.1 h
   refine (((isLeast_sorts_iff p hidden σ h).2 hs).2 ⟨V, hV, rfl⟩).trans (Nat.add_le_add_left (le_min ?_ ?_) _)
   · obtain ⟨a, ha, z, hz, vs, rfl, h1, h2, w⟩ := hV
@@ -65,13 +65,13 @@ theorem leastCap_le_sorts (h : ULinkQ n ℓ S T p.hiN) (hS : S ⊆ forced p) (hT
     · exact (w.mem_dropLast u hu).resolve_right fun e => hn (hT (e ▸ hz))
   · exact Finset.card_le_card (Finset.image_subset_image Finset.inter_subset_right)
 
-theorem exists_route_le_sorts (ρ : Fin n → Fin n) (hρ : ∀ u ∉ hidden \ (forced p).toFinset, ρ u = u)
+theorem exists_route_le_sorts (ρ : Fin n → Fin n) (hρ : ∀ u ∉ hidden \ p.minSlots.toFinset, ρ u = u)
     (hS : ∀ a ∈ S, ρ a ∈ S) (hT : ∀ z ∈ T, ρ z ∈ T)
     (hE : ∀ e ∈ p.hiN, ∀ u v : Fin n, e.src = u.val → e.dst = v.val →
       ∃ e' ∈ p.hiN, e'.src = (ρ u).val ∧ e'.dst = (ρ v).val)
     (V : List (Fin n)) (hV : RouteSlots n ℓ S T p.hiN V) :
     ∃ V', RouteSlots n ℓ S T p.hiN V' ∧
-      hiddenCount (hidden \ (forced p).toFinset) V' ≤ sortCount p hidden ρ V := by
+      hiddenCount (hidden \ p.minSlots.toFinset) V' ≤ sortCount p hidden ρ V := by
   obtain ⟨a, ha, z, hz, vs, rfl, h1, h2, w⟩ := hV
   have w' : VWalk n p.hiN (ρ a) (vs.map ρ) (ρ z) := by
     clear ha hz h1 h2
@@ -89,9 +89,9 @@ theorem exists_route_le_sorts (ρ : Fin n → Fin n) (hρ : ∀ u ∉ hidden \ (
 
 theorem forall_isLeast_sorts_iff :
     (∀ (ℓ : ℕ) (S T : List (Fin n)) (h : ULinkQ n ℓ S T p.hiN),
-      IsLeast ((fun V => hiddenCount hidden (forced p) + sortCount p hidden σ V) '' {V | RouteSlots n ℓ S T p.hiN V})
+      IsLeast ((fun V => hiddenCount hidden p.minSlots + sortCount p hidden σ V) '' {V | RouteSlots n ℓ S T p.hiN V})
         (leastCap p hidden ℓ S T h)) ↔
-      ∀ u ∈ hidden \ (forced p).toFinset, ∀ v ∈ hidden \ (forced p).toFinset, u ≠ v → σ u = σ v →
+      ∀ u ∈ hidden \ p.minSlots.toFinset, ∀ v ∈ hidden \ p.minSlots.toFinset, u ≠ v → σ u = σ v →
         ∀ vs, ¬ VWalk n p.hiN u vs v := by
   constructor
   · intro H u hu v hv huv hσ vs w

@@ -4,8 +4,8 @@ import CascadeMemory.PartialClassification.Marginals.NegativeWarrant
 # Marginal adequacy of determined negatives
 
 Completions are `x : ι → α` over an index type `ι`. A family `Γ` determines the negative of a question `q` when it is
-nonempty and no member satisfies `q` (`NegativeWarrant.DetNeg`). The marginals of `Γ` are the sets of values that its
-members take at each coordinate.
+nonempty and no member satisfies `q` (`Answer.Polar.Statuses.Excluded`). The marginals of `Γ` are the sets of
+values that its members take at each coordinate.
 
 For finite `ι`:
 * `detNeg_iff_prodHull`: if the negatives of `q` are closed under coordinatewise mixing, a determined negative over `Γ`
@@ -26,7 +26,7 @@ whether two bearers are both in a class (`Examples.Bearers`).  Restricting a pro
 namespace Cascade.PartialClassification.Marginals
 
 open Set
-open NegativeWarrant (DetNeg)
+open Answer.Polar.Statuses (Excluded)
 
 variable {ι α : Type*}
 
@@ -42,7 +42,7 @@ def prodHull (Γ : Set (ι → α)) : Set (ι → α) := {x | ∀ i, x i ∈ mar
 
 /-- `q`'s determined negatives are carried by separate statuses. -/
 def MarginalAdequate (q : (ι → α) → Prop) : Prop :=
-  ∀ Γ Γ' : Set (ι → α), SameMarg Γ Γ' → (DetNeg Γ q ↔ DetNeg Γ' q)
+  ∀ Γ Γ' : Set (ι → α), SameMarg Γ Γ' → (Excluded Γ q ↔ Excluded Γ' q)
 
 /-- Closure under coordinatewise mixing of two members, along any set of coordinates. Mixing along finite sets only is
 `Support.Relevance.GraftClosed`, the same for finite `ι` (`mixClosed_iff_graftClosed`, in `EntrywiseChanges`). -/
@@ -121,14 +121,14 @@ theorem MixClosed.prodHull_subset {S : Set (ι → α)} (hS : MixClosed S) (hne 
   fun _ hz => let ⟨_, hx₀⟩ := hne; hS.mem_of_marg hx₀ hz
 
 theorem detNeg_prodHull_of_detNeg {q : (ι → α) → Prop} (hq : MixClosed {x | ¬ q x})
-    {Γ : Set (ι → α)} (h : DetNeg Γ q) : DetNeg (prodHull Γ) q := by
+    {Γ : Set (ι → α)} (h : Excluded Γ q) : Excluded (prodHull Γ) q := by
   obtain ⟨⟨x₀, hx₀⟩, hneg⟩ := h
   refine ⟨⟨x₀, subset_prodHull Γ hx₀⟩, fun z hz => ?_⟩
   exact hq.mem_of_marg (S := {x | ¬ q x}) (hneg x₀ hx₀)
     (fun i => let ⟨y, hy, hyi⟩ := hz i; ⟨y, hneg y hy, hyi⟩)
 
 theorem detNeg_iff_prodHull [Nonempty ι] {q : (ι → α) → Prop} (hq : MixClosed {x | ¬ q x})
-    (Γ : Set (ι → α)) : DetNeg Γ q ↔ DetNeg (prodHull Γ) q :=
+    (Γ : Set (ι → α)) : Excluded Γ q ↔ Excluded (prodHull Γ) q :=
   ⟨detNeg_prodHull_of_detNeg hq, fun ⟨hne, hneg⟩ =>
     ⟨nonempty_of_prodHull_nonempty hne, fun x hx => hneg x (subset_prodHull Γ hx)⟩⟩
 
@@ -141,7 +141,7 @@ theorem mixClosed_of_marginalAdequate {q : (ι → α) → Prop} (h : MarginalAd
     intro i
     simp only [marg, Set.image_insert_eq, Set.image_singleton]
     rcases hz i with h | h <;> rw [h] <;> ext a <;> simp; tauto
-  have hdn : DetNeg ({x, y} : Set (ι → α)) q := by
+  have hdn : Excluded ({x, y} : Set (ι → α)) q := by
     refine ⟨⟨x, by simp⟩, ?_⟩
     intro w hw
     simp only [mem_insert_iff, mem_singleton_iff] at hw
@@ -199,8 +199,8 @@ theorem not_marginalAdequate_of_isEmpty :
   exact Set.not_nonempty_empty this.1
 
 theorem not_detNeg_iff_prodHull_of_isEmpty :
-    ¬ (DetNeg (∅ : Set (Empty → Bool)) (fun _ => False) ↔
-      DetNeg (prodHull (∅ : Set (Empty → Bool))) (fun _ => False)) := by
+    ¬ (Excluded (∅ : Set (Empty → Bool)) (fun _ => False) ↔
+      Excluded (prodHull (∅ : Set (Empty → Bool))) (fun _ => False)) := by
   intro h
   have := h.2 ⟨⟨fun e => e.elim, fun i => i.elim⟩, fun _ _ h => h⟩
   exact Set.not_nonempty_empty this.1
@@ -224,22 +224,22 @@ theorem sameMarg : SameMarg Γ₁ Γ₂ := by
   ext a
   fin_cases i <;> cases a <;> simp [marg, Γ₁, Γ₂]
 
-theorem detNeg_Γ₁ : DetNeg Γ₁ (fun x => x 0 = true ∧ x 1 = true) := by
+theorem detNeg_Γ₁ : Excluded Γ₁ (fun x => x 0 = true ∧ x 1 = true) := by
   refine ⟨⟨_, Or.inl rfl⟩, ?_⟩
   intro x hx
   simp only [Γ₁, mem_insert_iff, mem_singleton_iff] at hx
   rcases hx with rfl | rfl <;> simp
 
-theorem not_detNeg_Γ₂ : ¬ DetNeg Γ₂ (fun x => x 0 = true ∧ x 1 = true) :=
+theorem not_detNeg_Γ₂ : ¬ Excluded Γ₂ (fun x => x 0 = true ∧ x 1 = true) :=
   fun h => h.2 ![true, true] (by simp [Γ₂]) (by simp)
 
-theorem detNeg_Γ₁_P : DetNeg (Γ₁ ∩ P) (fun x => x 1 = true) := by
+theorem detNeg_Γ₁_P : Excluded (Γ₁ ∩ P) (fun x => x 1 = true) := by
   refine ⟨⟨![true, false], by simp [Γ₁, P]⟩, ?_⟩
   intro x hx
   simp only [Γ₁, P, mem_inter_iff, mem_insert_iff, mem_singleton_iff, mem_ofPred_eq] at hx
   rcases hx with ⟨rfl | rfl, h⟩ <;> simp_all
 
-theorem detNeg_Γ₂_P : DetNeg (Γ₂ ∩ P) (fun x => ¬ x 1 = true) := by
+theorem detNeg_Γ₂_P : Excluded (Γ₂ ∩ P) (fun x => ¬ x 1 = true) := by
   refine ⟨⟨![true, true], by simp [Γ₂, P]⟩, ?_⟩
   intro x hx
   simp only [Γ₂, P, mem_inter_iff, mem_insert_iff, mem_singleton_iff, mem_ofPred_eq] at hx

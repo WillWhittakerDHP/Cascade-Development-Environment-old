@@ -56,8 +56,7 @@ theorem isOpen_agree (t : ∀ i, X → O i) (J : Set ι) (F : Finset ι) (x : X)
   exact isOpen_set_pi (F.finite_toSet.preimage Subtype.val_injective.injOn)
     (fun _ _ => isOpen_discrete _)
 
-theorem exists_finset_of_isCompact {I : Set (Set X)}
-    (hI : ∀ s u : Set X, u ⊆ s → s ∈ I → u ∈ I)
+theorem exists_finset_of_isCompact {I : Set (Set X)} (hI : IsLowerSet I)
     (t : ∀ i, X → O i) (J : Set ι) (Γ : Set X)
     (hc : IsCompact (profile t J '' Γ))
     (hloc : ∀ x ∈ Γ, ∃ F : Finset ι, ↑F ⊆ J ∧ {y | y ∈ Γ ∧ ∀ i ∈ F, t i y = t i x} ∈ I) :
@@ -78,9 +77,7 @@ theorem exists_finset_of_isCompact {I : Set (Set X)}
     have hx' := hT ⟨x, hx, rfl⟩
     simp only [Set.mem_iUnion] at hx'
     obtain ⟨z, hzT, hz⟩ := hx'
-    refine hI _ _ ?_ (hFI z z.2)
-    rintro y ⟨hy, hyK⟩
-    refine ⟨hy, fun i hi => ?_⟩
+    refine hI (a := {y | y ∈ Γ ∧ ∀ i ∈ F z z.2, t i y = t i z}) (fun y ⟨hy, hyK⟩ => ⟨hy, fun i hi => ?_⟩) (hFI z z.2)
     have h1 := hyK i (Finset.mem_biUnion.2 ⟨z, hzT, hi⟩)
     have h2 : t i x = t i z := hz ⟨i, hFJ z z.2 hi⟩ hi
     exact h1.trans h2
@@ -108,22 +105,21 @@ theorem locallyCertified_of_sufficient {K : Finset ι} (hK : ↑K ⊆ J)
     (h : Sufficient I t (↑K : Set ι) Γ) : LocallyCertified I t J Γ :=
   fun x hx => ⟨K, hK, h x hx⟩
 
-theorem LocallyCertified.sufficient (hI : DownClosed I) (h : LocallyCertified I t J Γ) :
+theorem LocallyCertified.sufficient (hI : IsLowerSet I) (h : LocallyCertified I t J Γ) :
     Sufficient I t J Γ := by
   intro x hx
   obtain ⟨F, hFJ, hF⟩ := h x hx
-  exact hI (jointCell t (↑F : Set ι) Γ x) (jointCell t J Γ x)
-    (fun y hy => ⟨hy.1, fun i hi => hy.2 i (hFJ hi)⟩) hF
+  exact hI (a := jointCell t (↑F : Set ι) Γ x) (fun y hy => ⟨hy.1, fun i hi => hy.2 i (hFJ hi)⟩) hF
 
 variable [TopologicalSpace O] [DiscreteTopology O]
 
-theorem exists_finite_sufficient_iff_locallyCertified (hI : DownClosed I)
+theorem exists_finite_sufficient_iff_locallyCertified (hI : IsLowerSet I)
     (hc : IsCompact ((fun x (i : J) => t i x) '' Γ)) :
     (∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ) ↔ LocallyCertified I t J Γ :=
   ⟨fun ⟨_, hK, h⟩ => locallyCertified_of_sufficient hK h,
     exists_finset_of_isCompact (O := fun _ => O) hI t J Γ hc⟩
 
-theorem exists_finite_sufficient_of_isClosed [Finite O] (hI : DownClosed I)
+theorem exists_finite_sufficient_of_isClosed [Finite O] (hI : IsLowerSet I)
     (hc : IsClosed ((fun x (i : J) => t i x) '' Γ)) (h : LocallyCertified I t J Γ) :
     ∃ K : Finset ι, ↑K ⊆ J ∧ Sufficient I t (↑K : Set ι) Γ :=
   (exists_finite_sufficient_iff_locallyCertified hI
@@ -207,7 +203,7 @@ theorem cantor_boundary :
 
 theorem sufficient_not_locallyCertified :
     ∃ (I : Issue (ℕ → Bool)) (t : ℕ → (ℕ → Bool) → Bool),
-      DownClosed I ∧ Sufficient I t Set.univ Set.univ ∧
+      IsLowerSet I ∧ Sufficient I t Set.univ Set.univ ∧
       ¬ LocallyCertified I t Set.univ Set.univ :=
   ⟨_, cT, mentionSome_down cR, cantor_boundary.2.1, cantor_boundary.2.2.1⟩
 
@@ -231,27 +227,6 @@ theorem locallyCertified_mentionSome_iff (R : X → Y → Prop) (t : ι → X �
   · intro h x hx
     obtain ⟨F, hFJ, y, hy⟩ := h x hx
     exact ⟨F, hFJ, y, fun x' hx' => hy x' hx'.1 hx'.2⟩
-
-theorem certificate_of_settlesAt_card (R : X → Y → Prop) (t : ι → X → O) (J : Set ι) :
-    ∀ (σ : Tree ι O Y) (n : ℕ) (Γ : Set X) (x : X), σ.Within J n → settlesAt R t σ Γ x →
-      ∃ F : Finset ι, ↑F ⊆ J ∧ F.card ≤ n ∧
-        ∃ y, ∀ x' ∈ Γ, (∀ i ∈ F, t i x' = t i x) → R x' y := by
-  classical
-  intro σ
-  induction σ with
-  | done y => exact fun _ _ _ _ h => ⟨∅, by simp, by simp, y, fun x' hx' _ => h x' hx'⟩
-  | ask i k ih =>
-    intro n Γ x hw h
-    cases n with
-    | zero => exact hw.elim
-    | succ n =>
-      obtain ⟨hiJ, hk⟩ := hw
-      obtain ⟨F, hFJ, hFn, y, hy⟩ := ih (t i x) n _ x (hk _) h
-      refine ⟨insert i F, ?_, (Finset.card_insert_le i F).trans (by omega), y,
-        fun x' hx' hag => hy x' ⟨hx', hag i (Finset.mem_insert_self _ _)⟩
-          fun j hj => hag j (Finset.mem_insert_of_mem hj)⟩
-      rw [Finset.coe_insert]
-      exact Set.insert_subset hiJ hFJ
 
 /-- Read the tests of `L` in order whatever the outcomes, then answer `y`. -/
 abbrev readThen (L : List ι) (y : Y) : Tree ι O Y :=
@@ -293,7 +268,7 @@ theorem locallyCertified_iff_forall_exists_settlesAt (R : X → Y → Prop) (t :
     exact fun x' hx' hag => hy x' hx' fun i hi => hag i (Finset.mem_toList.2 hi)
   · rintro h x hx
     obtain ⟨n, σ, hw, hs⟩ := h x hx
-    obtain ⟨F, hFJ, -, hy⟩ := certificate_of_settlesAt_card R t J σ n Γ x hw hs
+    obtain ⟨F, hFJ, -, hy⟩ := Settling.FreeAccess.certificate_of_settlesAt_card R t J σ n Γ x hw hs
     exact ⟨F, hFJ, hy⟩
 
 theorem locallyCertified_of_pointSettleable (R : X → Y → Prop) (t : ι → X → O) (J : Set ι)
@@ -392,7 +367,7 @@ theorem list_not_pointSettleable (n : ℕ) :
   intro h
   obtain ⟨σ, hw, hs⟩ := h (List.replicate (n + 1) false) trivial
   obtain ⟨F, -, hF, y, hy⟩ :=
-    certificate_of_settlesAt_card lR lT Set.univ σ n Set.univ _ hw hs
+    Settling.FreeAccess.certificate_of_settlesAt_card lR lT Set.univ σ n Set.univ _ hw hs
   exact list_no_small_certificate n F hF ⟨y, hy⟩
 
 theorem locallyCertified_not_pointSettleable :

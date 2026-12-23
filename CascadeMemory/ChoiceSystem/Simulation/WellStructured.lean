@@ -37,12 +37,13 @@ theorem hle_isSimAdm (hne : NoEmptyResp M) (h : V M = L M) : IsSimAdm M (hle M) 
 
 variable {M} {R : S → S → Prop}
 
-theorem IsSimAdm.preserves_V (hR : IsSimAdm M R) {x y : S} (h : R x y) (hx : x ∈ V M) : y ∈ V M := by
-  refine (P M).le_gfp (a := {y | ∃ x ∈ V M, R x y}) ?_ ⟨x, hx, h⟩
-  rintro y ⟨x, hx, h⟩
-  obtain ⟨ha, c, hc, hr⟩ := (P M).map_gfp.ge hx
-  obtain ⟨c', hc', h'⟩ := hR.2 x y h ha c hc (hr.trans (V_sub_adm M))
-  exact ⟨hR.1 x y h ha, c', hc', fun y' hy' => let ⟨x', hx', h⟩ := h' y' hy'; ⟨x', hr hx', h⟩⟩
+theorem IsSimAdm.stay (h : IsSimAdm M R) : IsSimStay M R :=
+  ⟨fun x y hxy hx c hc hr _ => h.2 x y hxy hx c hc hr,
+    fun x y hxy hx c hc he => (h.2 x y hxy hx c hc (he ▸ Set.empty_subset _)).imp fun _ h' =>
+      ⟨h'.1, fun y' hy' => by obtain ⟨x', hx', -⟩ := h'.2 y' hy'; simp [he] at hx'⟩⟩
+
+theorem IsSimAdm.preserves_V (hR : IsSimAdm M R) {x y : S} (h : R x y) (hx : x ∈ V M) : y ∈ V M :=
+  (hR.stay.le_hle hR.1 h).2 hx
 
 theorem IsSimAdm.subset_P_upperClosure (hR : IsSimAdm M R) (ht : ∀ x y z, R x y → R y z → R x z)
     {B : Set S} (hB : ∀ b ∈ B, b ∈ M.adm ∧ ∃ c, M.en b c ∧ ∀ t ∈ M.resp b c, ∃ b' ∈ B, R b' t) :

@@ -15,7 +15,8 @@ Bisimilar presents, relative to any initial partition, have the same failures (`
 continuation words and the same blocking.  The converse fails for words: `a.(b + c)` and `a.b + a.c` have the same words
 and are not bisimilar (`Examples.Branching.traceEq_not_bisimilar`).
 
-Equality of failures is future equivalence on the sets of possible presents, for the report that says which sets of
+The family of successors along a word of labels is the set of ends of the runs along it (`run_step_eq_post`), and
+equality of failures is future equivalence on the sets of possible presents, for the report that says which sets of
 labels some possible present refuses (`failEq_iff_fut`).  So what holds of future equivalence for total deterministic
 operations, such as the least record (`Observation.Retention.relational_record`) and the criterion for mixed repertoires
 (`Observation.Retention.fut_union_iff`), holds of failures.
@@ -27,8 +28,8 @@ namespace Cascade.Histories.Equivalence
 
 open Dynamics.Bisimulation (LTS)
 open Dynamics.Runs (Run)
-open Withdrawal.Ledgers.EntryLedger (Fut runOps)
-open FutureTests.Calculus (post)
+open Withdrawal.Ledgers.EntryLedger (Fut)
+open FutureTests.Calculus (post run_eq_runOps)
 
 variable {X L K : Type}
 
@@ -62,18 +63,20 @@ theorem keySim_pair_fails :
   · obtain ⟨y, hy, e⟩ := h 0 1 () 2 rfl (by decide)
     revert y; decide
 
+theorem run_step_eq_post (S : LTS X L) (D : Set X) (w : List L) :
+    FutureTests.Calculus.run S.step D w = Dynamics.Runs.post S D w := by
+  ext z
+  induction w generalizing D with
+  | nil => simp [FutureTests.Calculus.run, Dynamics.Runs.post, Run.nil_iff]
+  | cons a w ih =>
+    refine (ih _).trans ?_
+    simp only [Dynamics.Runs.post, post, Set.mem_ofPred_eq, Run.cons_iff]
+    grind
+
 theorem failEq_iff_fut (S : LTS X L) (x x' : X) :
     FailEq S x x' ↔ Fut (fun D a => post S.step a D)
       (fun D => {R | ∃ z ∈ D, Refuses S z R}) Set.univ {x} {x'} := by
-  have run (w : List L) (D : Set X) (z : X) :
-      z ∈ runOps (fun D a => post S.step a D) D w ↔ ∃ y ∈ D, Run S y w z := by
-    induction w generalizing D with
-    | nil => simp [runOps, Run.nil_iff]
-    | cons a w ih =>
-      refine (ih _).trans ?_
-      simp only [post, Set.mem_ofPred_eq, Run.cons_iff]
-      grind
-  simp only [FailEq, Failures, Fut, Set.ext_iff, Prod.forall, Set.mem_ofPred_eq, run, Set.mem_singleton_iff,
-    exists_eq_left, Set.mem_univ, implies_true, forall_const]
+  simp only [FailEq, Failures, Fut, Set.ext_iff, Prod.forall, Set.mem_ofPred_eq, ← run_eq_runOps, run_step_eq_post,
+    Dynamics.Runs.post, Set.mem_singleton_iff, exists_eq_left, Set.mem_univ, implies_true, forall_const]
 
 end Cascade.Histories.Equivalence

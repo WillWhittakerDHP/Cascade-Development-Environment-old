@@ -25,11 +25,12 @@ set_option autoImplicit false
 namespace Cascade.Choice.Transversal.Redescription
 
 open _root_.Inquiry.Resolution Inquiry.Issues.MentionSome Transversal ExactConverses Describability
+open Cascade.Inquiry.DisturbingTests.AdaptivePlans (after)
 
 variable {X ι O P : Type}
 
 theorem refines_of_tests {E : Type} {tJ : Set ι → X → P} {Γ : Set X} {t : ι → X × E → O}
-    (h : ∀ (J : Set ι) (I : Issue X), DownClosed I →
+    (h : ∀ (J : Set ι) (I : Issue X), IsLowerSet I →
       (Sufficient I tJ {J} Γ ↔ Sufficient {S | Prod.fst '' S ∈ I} t J (Γ ×ˢ Set.univ))) :
     (∀ x ∈ Γ, ∀ y ∈ Γ, tJ ∅ x = tJ ∅ y) ∧
       ∀ J K, J ⊆ K → ∀ x ∈ Γ, ∀ y ∈ Γ, tJ K x = tJ K y → tJ J x = tJ J y := by
@@ -50,7 +51,7 @@ theorem refines_of_tests {E : Type} {tJ : Set ι → X → P} {Γ : Set X} {t : 
       ⟨b, ⟨hb.1, fun i hi => hb.2 i (hJK hi)⟩, rfl⟩)
 
 theorem jam_no_tests :
-    ¬ ∃ (E O : Type) (t : Bool → Bool × E → O), ∀ (J : Set Bool) (I : Issue Bool), DownClosed I →
+    ¬ ∃ (E O : Type) (t : Bool → Bool × E → O), ∀ (J : Set Bool) (I : Issue Bool), IsLowerSet I →
       (Sufficient I jam {J} Set.univ ↔ Sufficient {S | Prod.fst '' S ∈ I} t J (Set.univ ×ˢ Set.univ)) := by
   rintro ⟨E, O, t, h⟩
   have := (refines_of_tests h).2 {false} {false, true} (by simp) false trivial true trivial (by simp [jam_both])
@@ -58,14 +59,14 @@ theorem jam_no_tests :
 
 theorem exists_tests_of_refines {tJ : Set ι → X → P} {Γ : Set X} (h0 : ∀ x ∈ Γ, ∀ y ∈ Γ, tJ ∅ x = tJ ∅ y)
     (h : ∀ J K, J ⊆ K → ∀ x ∈ Γ, ∀ y ∈ Γ, tJ K x = tJ K y → tJ J x = tJ J y) :
-    ∃ t : ι → X × Set ι → Set ι × (P ⊕ X), ∀ (J : Set ι) (I : Issue X), DownClosed I →
+    ∃ t : ι → X × Set ι → Set ι × (P ⊕ X), ∀ (J : Set ι) (I : Issue X), IsLowerSet I →
       (Sufficient I tJ {J} Γ ↔ Sufficient {S | Prod.fst '' S ∈ I} t J (Γ ×ˢ Set.univ)) := by
   classical
   -- the state of the instrument is the set of tests on which it is set to act jointly: a test in that set reports
   -- the set and its joint observation, and any other test reports the situation
   refine ⟨fun i s => (s.2, if i ∈ s.2 then .inl (tJ s.2 s.1) else .inr s.1), fun J I hI => ⟨?_, ?_⟩⟩
   · rintro hs ⟨x, K⟩ ⟨hx, -⟩
-    refine hI _ _ ?_ (hs x hx)
+    refine hI ?_ (hs x hx)
     rintro _ ⟨⟨y, L⟩, ⟨⟨hy, -⟩, hyL⟩, rfl⟩
     refine ⟨hy, ?_⟩
     rintro _ hJ
@@ -78,7 +79,7 @@ theorem exists_tests_of_refines {tJ : Set ι → X → P} {Γ : Set X} (h0 : ∀
     · obtain ⟨i, hi, hiL⟩ := Set.not_subset.1 hJ
       rw [show y = x by simpa [hiL] using hyL i hi]
   · intro hs x hx
-    refine hI _ _ ?_ (hs (x, J) ⟨hx, trivial⟩)
+    refine hI ?_ (hs (x, J) ⟨hx, trivial⟩)
     rintro y ⟨hy, hyx⟩
     exact ⟨(y, J), ⟨⟨hy, trivial⟩, fun i hi => by simp [hi, hyx J rfl]⟩, rfl⟩
 
@@ -86,7 +87,7 @@ theorem onlyTogether_two_states :
     (∀ (J : Set Bool) (I : Issue Bool), Sufficient I onlyTogether {J} Set.univ ↔
       Sufficient {S | Prod.fst '' S ∈ I} (fun i (s : Bool × Bool) => if i then xor s.1 s.2 else s.2) J
         (Set.univ ×ˢ Set.univ)) ∧
-    ∀ {E O : Type} [Subsingleton E] (t : Bool → Bool × E → O), ¬ ∀ (J : Set Bool) (I : Issue Bool), DownClosed I →
+    ∀ {E O : Type} [Subsingleton E] (t : Bool → Bool × E → O), ¬ ∀ (J : Set Bool) (I : Issue Bool), IsLowerSet I →
       (Sufficient I onlyTogether {J} Set.univ ↔
         Sufficient {S | Prod.fst '' S ∈ I} t J (Set.univ ×ˢ Set.univ)) := by
   refine ⟨fun J I => ?_, fun {E O} _ t h => ?_⟩
@@ -124,16 +125,16 @@ theorem exists_readSeq_iff {κ : Type} (o : κ → X → P) (σ : κ → List ι
   classical
   constructor
   · rintro ⟨S, O, f, r, e, h⟩
-    refine ⟨fun k hk x y => (h k x y).1 (by simp [hk, readSeq]), fun j k hjk x y hxy => (h j x y).1 ?_⟩
+    refine ⟨fun k hk x y => (h k x y).1 (by simp [hk, readSeq_nil]), fun j k hjk x y hxy => (h j x y).1 ?_⟩
     exact (readSeq_eq_iff r e _ _ _).2 fun p hp =>
       (readSeq_eq_iff r e _ _ _).1 ((h k x y).2 hxy) p (prefSet_mono hjk hp)
   · rintro ⟨h0, h⟩
     let r (i : ι) (s : X × List ι) : Option P := if hk : ∃ k, σ k = s.2 ++ [i] then some (o hk.choose s.1) else none
     let e (i : ι) (s : X × List ι) : X × List ι := (s.1, s.2 ++ [i])
-    have hrun (τ : List ι) (s : X × List ι) : run e τ s = (s.1, s.2 ++ τ) := by
+    have hrun (τ : List ι) (s : X × List ι) : after e τ s = (s.1, s.2 ++ τ) := by
       induction τ generalizing s with
-      | nil => simp [run]
-      | cons i τ ih => simp [run, ih, e]
+      | nil => simp
+      | cons i τ ih => simp_all [e]
     refine ⟨X × List ι, Option P, fun x => (x, []), r, e, fun k x y => ?_⟩
     simp only [readSeq_eq_iff, mem_prefSet_iff, hist, hrun, List.nil_append, r]
     constructor
@@ -150,14 +151,14 @@ theorem exists_readSeq_iff {κ : Type} (o : κ → X → P) (σ : κ → List ι
       · rfl
 
 theorem forall_seqSufficient_imp_iff (r : ι → X → O) (e : ι → X → X) (σ σ' : List ι) (Γ : Set X) :
-    (∀ I : Issue X, DownClosed I → SeqSufficient r e I σ Γ → SeqSufficient r e I σ' Γ) ↔
+    (∀ I : Issue X, IsLowerSet I → SeqSufficient r e I σ Γ → SeqSufficient r e I σ' Γ) ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, readSeq r e σ' x = readSeq r e σ' y → readSeq r e σ x = readSeq r e σ y := by
   constructor
   · intro h x hx y hy hxy
     exact h {S | ∀ a ∈ S, ∀ b ∈ S, readSeq r e σ a = readSeq r e σ b}
       (fun _ _ hu hs a ha b hb => hs a (hu ha) b (hu hb))
       (fun z _ a ha b hb => ha.2.trans hb.2.symm) x hx x ⟨hx, rfl⟩ y ⟨hy, hxy.symm⟩
-  · exact fun h I hI hs x hx => hI (seqCell r e σ Γ x) _ (fun y hy => ⟨hy.1, h y hy.1 x hx hy.2⟩) (hs x hx)
+  · exact fun h I hI hs x hx => hI (a := seqCell r e σ Γ x) (fun y hy => ⟨hy.1, h y hy.1 x hx hy.2⟩) (hs x hx)
 
 theorem some_order_not_describable :
     let r (i : Bool) (s : Bool × Bool) := i && s.1 && s.2
@@ -171,7 +172,7 @@ theorem some_order_not_describable :
     induction σ generalizing s with
     | nil => rfl
     | cons i σ ih =>
-      rw [readSeq, ih _ (by cases i <;> simp_all [e]), List.map_cons]
+      rw [readSeq_cons, ih _ (by cases i <;> simp_all [e]), List.map_cons]
       cases i <;> simp_all [r]
   have hF : F = {Set.univ} := by
     ext J
@@ -187,7 +188,7 @@ theorem some_order_not_describable :
     · rintro rfl
       refine ⟨[false, true], by simp, ?_⟩
       rintro ⟨a, _⟩ rfl
-      exact ⟨a, by rintro ⟨b, _⟩ ⟨rfl, h⟩; simpa [readSeq, r, e] using h⟩
+      exact ⟨a, by rintro ⟨b, _⟩ ⟨rfl, h⟩; simpa [readSeq_nil, readSeq_cons, r, e] using h⟩
   refine ⟨hF, fun hD => ?_⟩
   have := hD.mem_of_breaks (J := Set.univ) (M := ∅) (hF ▸ rfl) ?_
   · rw [hF] at this

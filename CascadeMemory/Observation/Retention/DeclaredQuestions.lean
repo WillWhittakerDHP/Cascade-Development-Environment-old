@@ -18,7 +18,8 @@ kernel of the map `futMap` (`futMap_eq_iff`), which is the canonical record with
 
 **3. Updating.**  Every admissible operation respects future equivalence (`fut_respects`), so the canonical record
 updates itself by a function of the record alone (`futMap_descends`).  On a family closed under the operations, every
-exactly self-updating summary that answers the present question refines it (`refines_futMap`).
+exactly self-updating summary that answers the present question refines it (`refines_futMap`; with every operation
+allowed, `Cascade.Observation.Recovery.Exactness.refines_fut`), as in Nerode's theorem.
 
 **4. Mixtures of operation classes.**  Future equivalence for `Ω₁ ∪ Ω₂` is the meet of the two separate equivalences iff
 every operation of either class preserves that meet (`fut_union_iff`).  If every `Ω₂` operation commutes with every
@@ -38,7 +39,6 @@ namespace Cascade.Observation.Retention
 open Cascade.Observation
 open Cascade.Agreement (view)
 open Inquiry.Revision
-open Sufficiency.Descent.RepeatedChanges (run_eq_runOps)
 open Withdrawal.Ledgers.EntryLedger (runOps Fut le_fut fut_act fut_mono)
 
 /-! ## 1. Retention for a declared class of questions -/
@@ -83,11 +83,9 @@ theorem fut_eq_iff_fut_univ (U : Op → S → S) (q : S → O) (s s' : S) :
     fut q U s = fut q U s' ↔ Fut (fun s o => U o s) q Set.univ s s' := by
   constructor
   · intro h w _
-    have := congrFun h w
-    simpa only [fut, run_eq_runOps] using this
+    exact congrFun h w
   · intro h
     funext w
-    simp only [fut, run_eq_runOps]
     exact h w fun _ _ => trivial
 
 /-- Admissible operation words of a class `Ω`. -/
@@ -140,6 +138,12 @@ theorem refines_futMap {Γ : Set S} {Ω : Set Op} {T : Type} {σ : S → T}
   refine le_fut (fun s s' => s ∈ Γ ∧ s' ∈ Γ ∧ σ s = σ s') (fun s s' ⟨h1, h2, h3⟩ => hq s h1 s' h2 h3)
     (fun s s' o ho ⟨h1, h2, h3⟩ => ⟨hclosed o ho s h1, hclosed o ho s' h2, hself o ho s h1 s' h2 h3⟩)
     ⟨hs, hs', he⟩
+
+theorem _root_.Cascade.Observation.Recovery.Exactness.refines_fut {I : Type} {𝓕 : Set I} {q : I → S} {U : O → I → I}
+    {T : Type} {σ : I → T} (hclosed : ∀ y, ∀ Γ ∈ 𝓕, U y Γ ∈ 𝓕) (hq : Resolves 𝓕 σ q)
+    (hself : ∀ y, Resolves 𝓕 σ (σ ∘ U y)) : Resolves 𝓕 σ (fut q U) := fun Γ hΓ Γ' hΓ' h =>
+  (fut_eq_iff_fut_univ U q Γ Γ').2 (futMap_eq_iff.1 (refines_futMap (act := fun Γ y => U y Γ) (Ω := Set.univ)
+    (fun y _ => hclosed y) hq (fun y _ => hself y) Γ hΓ Γ' hΓ' h))
 
 end Future
 

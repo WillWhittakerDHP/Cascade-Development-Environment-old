@@ -1,3 +1,4 @@
+import Form.Witness
 import Organization.ProductMeaning
 
 /-!
@@ -24,6 +25,16 @@ accepts it.  Only aspect nodes get distinct component labels (`comp x y = y`).
 
 namespace Cascade.Organization.ProductMeaning.NestedClassification
 open Cascade Cascade.FinHigraph _root_.Organization.CellGen
+
+theorem exists_forall₂_iff {α β : Type} {P : α → β → Prop} {l : List α} :
+    (∃ vs, List.Forall₂ P l vs) ↔ ∀ c ∈ l, ∃ w, P c w := by
+  refine ⟨fun ⟨_, h⟩ c hc => let ⟨w, _, hw⟩ := Form.Pres.forall₂_left h c hc; ⟨w, hw⟩, fun h => ?_⟩
+  induction l with
+  | nil => exact ⟨[], .nil⟩
+  | cons c l ih =>
+    obtain ⟨w, hw⟩ := h c (by simp)
+    obtain ⟨vs, hvs⟩ := ih fun c hc => h c (by simp [hc])
+    exact ⟨w :: vs, .cons hw hvs⟩
 
 inductive Kind | leaf | cls | asp
   deriving DecidableEq, Repr
@@ -462,22 +473,6 @@ theorem asp_meaning_small {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = 
 
 /-! ### Emptiness at every node -/
 
-theorem exists_forall₂ {β : Type} {P : ℕ → β → Prop} :
-    ∀ l : List ℕ, (∀ c ∈ l, ∃ w, P c w) → ∃ vs, List.Forall₂ P l vs
-  | [], _ => ⟨[], .nil⟩
-  | c :: l, h => by
-    obtain ⟨w, hw⟩ := h c List.mem_cons_self
-    obtain ⟨vs, hvs⟩ := exists_forall₂ l (fun c' hc' => h c' (List.mem_cons_of_mem _ hc'))
-    exact ⟨w :: vs, .cons hw hvs⟩
-
-theorem forall₂_left_mem {β : Type} {P : ℕ → β → Prop} :
-    ∀ {l : List ℕ} {vs : List β}, List.Forall₂ P l vs → ∀ c ∈ l, ∃ w, P c w
-  | [], _, _, c, hc => by simp at hc
-  | _ :: _, _, .cons h1 h2, c, hc => by
-    rcases List.mem_cons.1 hc with rfl | hc
-    · exact ⟨_, h1⟩
-    · exact forall₂_left_mem h2 c hc
-
 theorem asp_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp)
     (h2 : 2 ≤ (S.tkids x.val).length) :
     (∀ v, ¬ OrdMeans S.H S.μF x v) ↔
@@ -490,11 +485,11 @@ theorem asp_empty_iff {x : Fin S.N} (hx : x.val < S.m) (hk : S.kind x.val = .asp
       have hcN : c < S.N := by have := (S.mem_tkids.1 hc).1; unfold N; omega
       by_contra hw
       exact hne ⟨⟨c, hcN⟩, hc, fun w hm => hw ⟨w, _, rfl, hm⟩⟩
-    obtain ⟨vs, hvs⟩ := exists_forall₂ _ hall
+    obtain ⟨vs, hvs⟩ := exists_forall₂_iff.2 hall
     exact h _ ((S.asp_meaning hx hk h2 _).2 ⟨vs, rfl, hvs⟩)
   · rintro ⟨y, hy, hno⟩ v hv
     obtain ⟨vs, -, hvs⟩ := (S.asp_meaning hx hk h2 v).1 hv
-    obtain ⟨w, y', e, hm⟩ := forall₂_left_mem hvs _ hy
+    obtain ⟨w, y', e, hm⟩ := exists_forall₂_iff.1 ⟨vs, hvs⟩ _ hy
     have : y' = y := Fin.ext e
     subst this
     exact hno w hm

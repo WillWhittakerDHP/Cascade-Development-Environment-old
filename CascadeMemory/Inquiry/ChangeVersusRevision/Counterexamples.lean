@@ -1,35 +1,15 @@
-import Mathlib.Tactic
-import Mathlib.Data.Set.Card
-import Cascade.Answer.Field
 import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
-import CascadeMemory.Organization.Occupancy.Replacement.RepairVersusReplacement
-import CascadeMemory.Organization.Views.Separation
-import CascadeMemory.Form.Glue.CommutingInterfaces
-
-open Cascade.Inquiry.ChangeVersusRevision (before reviseFB)
-open Cascade.Organization.Occupancy.Replacement (Config install)
 
 /-!
-# Counterexamples and limits for change, views and replacement
+# Two failures of revision with a fallback
 
-* Change.  A revision with a fallback is not pointwise (`reviseFB_not_pointwise`), unlike `update` and `revise`, and
-  under it dated grounds that conflict remain order-dependent (`dated_conflict_order_dependent`).
-* Views.  Two views glue for every compatible pair exactly when every two conditions with matching interface values are
-  matched by one (`glue_two_iff`; for a commuting square, a weak pullback).  Through the one-point interface this fails
-  on a three-point carrier (`three_no_glue`) and under the law `g 0 = g 1` (`coupled_no_glue`).  The two partitions of
-  three points have a co-occurrence that is not difunctional, and no commuting interface glues them
-  (`partitions_not_difunctional`); the coupled coordinates have a difunctional one and glue through their common value
-  (`coupled_gluesThrough`).
-* Replacement.  `install` can create double occupancy (`install_double_occupancy`).
+A revision with a fallback is not pointwise (`reviseFB_not_pointwise`), unlike `update` and `revise`, and under it
+dated grounds that conflict remain order-dependent (`dated_conflict_order_dependent`).
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Inquiry.ChangeVersusRevision.Counterexamples
-
-/-! ## Change -/
-section Change
-variable {W : Type}
 
 theorem reviseFB_not_pointwise :
     reviseFB ({0, 1} : Set (Fin 3)) {1, 2} ≠ reviseFB {0} {1, 2} ∪ reviseFB {1} {1, 2} := by
@@ -45,118 +25,7 @@ theorem reviseFB_not_pointwise :
 theorem dated_conflict_order_dependent :
     reviseFB (reviseFB (Set.univ : Set (Bool × Bool)) (before {true}))
         (before {false}) ≠
-      reviseFB (reviseFB (Set.univ : Set (Bool × Bool)) (before {false})) (before {true}) := by
-  have ne : ∀ b : Bool, ((Set.univ : Set (Bool × Bool)) ∩ before {b}).Nonempty :=
-    fun b => ⟨(b, b), trivial, rfl⟩
-  have em1 : (before {true} ∩ before {false} : Set (Bool × Bool)) = ∅ := by
-    ext ⟨x, y⟩; cases x <;> simp [before]
-  have em2 : (before {false} ∩ before {true} : Set (Bool × Bool)) = ∅ := by
-    ext ⟨x, y⟩; cases x <;> simp [before]
-  have hT : reviseFB (Set.univ : Set (Bool × Bool)) (before {true}) = before {true} := by
-    rw [reviseFB, if_pos (ne true), Set.univ_inter]
-  have hF : reviseFB (Set.univ : Set (Bool × Bool)) (before {false}) = before {false} := by
-    rw [reviseFB, if_pos (ne false), Set.univ_inter]
-  rw [hT, hF, reviseFB, reviseFB, em1, em2]
-  simp only [Set.not_nonempty_empty, if_false]
-  intro h
-  have : ((false, false) : Bool × Bool) ∈ before ({true} : Set Bool) := by
-    rw [← h]; rfl
-  simp [before] at this
-
-end Change
-
-/-! ## Views -/
-section Views
-open Cascade.Answer
-variable {W : Type}
-
-theorem glue_two_iff {L₁ L₂ L₀ : Type} (S : Set W) (v₁ : W → L₁) (v₂ : W → L₂) (f₁ : L₁ → L₀)
-    (f₂ : L₂ → L₀) :
-    (∀ (e₁ : Set L₁) (e₂ : Set L₂), e₁ ⊆ v₁ '' S → e₂ ⊆ v₂ '' S → f₁ '' e₁ = f₂ '' e₂ →
-        ∃ G ⊆ S, v₁ '' G = e₁ ∧ v₂ '' G = e₂) ↔
-      (∀ x ∈ S, ∀ y ∈ S, f₁ (v₁ x) = f₂ (v₂ y) → ∃ z ∈ S, v₁ z = v₁ x ∧ v₂ z = v₂ y) := by
-  constructor
-  · intro h x hx y hy hxy
-    obtain ⟨G, hG, h1, h2⟩ := h {v₁ x} {v₂ y} (by simpa using ⟨x, hx, rfl⟩)
-      (by simpa using ⟨y, hy, rfl⟩) (by simp [hxy])
-    have : v₁ x ∈ v₁ '' G := h1 ▸ rfl
-    obtain ⟨z, hz, hzx⟩ := this
-    have : v₂ z ∈ ({v₂ y} : Set L₂) := h2 ▸ ⟨z, hz, rfl⟩
-    exact ⟨z, hG hz, hzx, this⟩
-  · intro h e₁ e₂ h1 h2 hc
-    refine ⟨{z | z ∈ S ∧ v₁ z ∈ e₁ ∧ v₂ z ∈ e₂}, fun z hz => hz.1, ?_, ?_⟩
-    · apply Set.Subset.antisymm
-      · rintro _ ⟨z, hz, rfl⟩; exact hz.2.1
-      · intro l hl
-        obtain ⟨x, hx, rfl⟩ := h1 hl
-        have : f₁ (v₁ x) ∈ f₂ '' e₂ := hc ▸ ⟨v₁ x, hl, rfl⟩
-        obtain ⟨m, hm, hfm⟩ := this
-        obtain ⟨y, hy, rfl⟩ := h2 hm
-        obtain ⟨z, hz, hzx, hzy⟩ := h x hx y hy hfm.symm
-        exact ⟨z, ⟨hz, hzx ▸ hl, hzy ▸ hm⟩, hzx⟩
-    · apply Set.Subset.antisymm
-      · rintro _ ⟨z, hz, rfl⟩; exact hz.2.2
-      · intro m hm
-        obtain ⟨y, hy, rfl⟩ := h2 hm
-        have : f₂ (v₂ y) ∈ f₁ '' e₁ := hc.symm ▸ ⟨v₂ y, hm, rfl⟩
-        obtain ⟨l, hl, hfl⟩ := this
-        obtain ⟨x, hx, rfl⟩ := h1 hl
-        obtain ⟨z, hz, hzx, hzy⟩ := h x hx y hy hfl
-        exact ⟨z, ⟨hz, hzx ▸ hl, hzy ▸ hm⟩, hzy⟩
-
-theorem three_no_glue :
-    ¬ ∀ x ∈ (Set.univ : Set (Fin 3)), ∀ y ∈ (Set.univ : Set (Fin 3)),
-      (fun _ : Bool => ()) (decide (x = 2)) = (fun _ : Bool => ()) (decide (y = 0)) →
-      ∃ z ∈ (Set.univ : Set (Fin 3)), decide (z = 2) = decide (x = 2) ∧
-        decide (z = 0) = decide (y = 0) := by
-  intro h
-  obtain ⟨z, -, h1, h2⟩ := h 2 trivial 0 trivial rfl
-  fin_cases z <;> simp_all
-
-open Form.Glue.JoinInterface Assembly in
-theorem partitions_not_difunctional :
-    ¬ Difunctional (K (L := fun _ => Bool) (fun i (s : Fin 3) => decide (s = if i then 0 else 2)) false true) ∧
-      ¬ ∃ (β : Type) (f g : Bool → β), (∀ s : Fin 3, f (decide (s = 2)) = g (decide (s = 0))) ∧
-        GluesThrough (L := fun _ => Bool) (fun i (s : Fin 3) => decide (s = if i then 0 else 2)) false true f g := by
-  have h : ¬ Difunctional
-      (K (L := fun _ => Bool) (fun i (s : Fin 3) => decide (s = if i then 0 else 2)) false true) := by
-    simp only [Difunctional, K]; decide
-  exact ⟨h, fun hg => h (exists_gluesThrough_iff.1 hg)⟩
-
-theorem coupled_no_glue :
-    ¬ ∀ x ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)), ∀ y ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)),
-      (fun _ : Bool => ()) (x 0) = (fun _ : Bool => ()) (y 1) →
-      ∃ z ∈ ({g | g 0 = g 1} : Set (Fin 2 → Bool)), z 0 = x 0 ∧ z 1 = y 1 := by
-  intro h
-  obtain ⟨z, hz, h1, h2⟩ := h (fun _ => true) rfl (fun _ => false) rfl rfl
-  simp only [Set.mem_setOf_eq] at hz
-  rw [hz, h2] at h1; exact Bool.false_ne_true h1
-
-open Form.Glue.JoinInterface Assembly in
-theorem coupled_gluesThrough :
-    Difunctional (K (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1) ∧
-      GluesThrough (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1 id id := by
-  have hK (a b : Bool) : K (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1 a b ↔ a = b :=
-    ⟨fun ⟨g, h1, h2⟩ => h1.symm.trans (g.2.trans h2), fun h => ⟨⟨fun _ => a, rfl⟩, rfl, h⟩⟩
-  have hd : Difunctional (K (fun i (g : {g : Fin 2 → Bool | g 0 = g 1}) => g.1 i) 0 1) := by
-    simp only [Difunctional, hK]; decide
-  refine ⟨hd, (gluesThrough_iff fun g => g.2).2 ⟨hd, fun s t => ⟨fun h => ?_, sound_interface_of_join fun g => g.2⟩⟩⟩
-  obtain ⟨u, hs, ht⟩ := (hK _ _).2 h
-  exact (joinSetoid _ 0 1).trans' (joinSetoid_of_left hs.symm) (joinSetoid_of_right ht)
-
-end Views
-
-/-! ## Replacement -/
-section Replacement
-variable {R K V : Type}
-
-theorem install_double_occupancy :
-    let σ : Config Bool (Fin 2) Bool := ⟨fun r => if r then 1 else 0, fun _ => true⟩
-    Function.Injective σ.occ ∧ ¬ Function.Injective (install true 0 σ).occ := by
-  refine ⟨fun a b h => ?_, fun h => ?_⟩
-  · cases a <;> cases b <;> simp_all
-  · exact absurd (h (a₁ := true) (a₂ := false) (by simp [install])) (by decide)
-
-end Replacement
+      reviseFB (reviseFB (Set.univ : Set (Bool × Bool)) (before {false})) (before {true}) :=
+  reviseFB_conflict_order_general _ _ _ (by ext ⟨x, y⟩; cases x <;> simp [before]) (.inl ⟨(true, true), rfl⟩)
 
 end Cascade.Inquiry.ChangeVersusRevision.Counterexamples

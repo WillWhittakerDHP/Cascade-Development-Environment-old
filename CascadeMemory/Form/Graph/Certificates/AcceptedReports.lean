@@ -19,6 +19,7 @@ set_option autoImplicit false
 namespace Cascade.Form.Graph.Certificates.CutsAndBundles
 
 open Relation
+open Cascade.Excursion.Confinement (NoExit)
 
 theorem image_exact_iff {I R : Type*} (o : I → R) (Ψ : Set (R → Prop)) (M M' : Set I) :
     (∀ l : List (R → Prop), ∀ ψ ∈ Ψ, (∃ G ∈ M, (∀ φ ∈ l, φ (o G)) ∧ ψ (o G)) ↔
@@ -123,10 +124,10 @@ theorem withdrawal_loses_fixed_cut :
     · exact absurd (Set.singleton_subset_iff.2 e) (hF.2 _ h1)
   · obtain ⟨e, he, heF⟩ := (allowedBy_singleton _ _).1 (h2 ▸ hF.2)
     obtain rfl | rfl := he
-    · refine absurd (rtg_invariant {v | v = 0} (fun x y e hx => ?_) h rfl) (by decide : ¬ (2 : Fin 3) = 0)
+    · refine absurd (NoExit.mem (U := {v | v = 0}) (fun x y hx e => ?_) rfl h) (by decide : ¬ (2 : Fin 3) = 0)
       obtain h | h := hF.1 e <;> cases h
       exacts [absurd e heF, absurd hx (by decide)]
-    · refine rtg_invariant {v | v ≠ 2} (fun x y e hx => ?_) h (by decide : (0 : Fin 3) ≠ 2) rfl
+    · refine NoExit.mem (U := {v | v ≠ 2}) (fun x y hx e => ?_) (by decide : (0 : Fin 3) ≠ 2) h rfl
       obtain h | h := hF.1 e <;> cases h
       exacts [(by decide : (1 : Fin 3) ≠ 2), absurd e heF]
   · rintro ⟨S, h0, h2', hc⟩

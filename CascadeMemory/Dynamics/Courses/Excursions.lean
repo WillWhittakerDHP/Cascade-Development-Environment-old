@@ -7,8 +7,10 @@ open Cascade.Dynamics.Runs (Run Run.cons Run.nil)
 /-!
 # Courses between observed endpoints: elapsed time, repeatability and evidence
 
-1. **Known elapsed time.**  Every lawful course of exactly `n` steps from `x` to `z` stays in `C`
-   iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
+1. **Known elapsed time.**  A course of `n` steps that is at `y` after `k ≤ n` steps is a course of `k` steps to `y`
+   and one of `n - k` steps from it (`exists_pathIn_through_iff`), also when the present at each occasion is
+   restricted to a given set (`reachWithin_through_iff`).  Every lawful course of exactly `n` steps from `x` to `z`
+   stays in `C` iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
    For a valve free to open or close at each tick, being closed at two inspections one tick apart gives
    persistence, and two ticks apart does not (`Examples.Valve.one_tick_persists`, `Examples.Valve.two_ticks_open`).
    For a mechanism that changes at every tick, the first is impossible and the second forces an excursion
@@ -42,47 +44,59 @@ def PathIn (n : ℕ) (s : ℕ → X) : Prop := ∀ k < n, R (s k) (s (k + 1))
 /-- `y` is reachable from `x` in exactly `n` steps. -/
 def ReachIn (n : ℕ) (x y : X) : Prop := ∃ s : ℕ → X, s 0 = x ∧ s n = y ∧ PathIn R n s
 
+/-- `z` is reached from `x` in exactly `n` steps, with the present at each occasion `k ≤ n` in `P k`. -/
+def ReachWithin (P : ℕ → Set X) (n : ℕ) (x z : X) : Prop :=
+  ∃ s : ℕ → X, s 0 = x ∧ s n = z ∧ PathIn R n s ∧ ∀ k ≤ n, s k ∈ P k
+
+theorem exists_glue {X : Type*} {k : ℕ} {s t : ℕ → X} (h : s k = t 0) :
+    ∃ r : ℕ → X, (∀ j ≤ k, r j = s j) ∧ ∀ j, r (k + j) = t j := by
+  refine ⟨fun j => if j ≤ k then s j else t (j - k), fun j hj => if_pos hj, fun j => ?_⟩
+  rcases j with _ | j
+  · simpa using h
+  · simp
+
+variable {R}
+
+theorem reachWithin_through_iff {P : ℕ → Set X} {n k : ℕ} (hk : k ≤ n) {x y z : X} :
+    (∃ s, s 0 = x ∧ s k = y ∧ s n = z ∧ PathIn R n s ∧ ∀ j ≤ n, s j ∈ P j) ↔
+      ReachWithin R P k x y ∧ ReachWithin R (fun j => P (k + j)) (n - k) y z := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hk
+  rw [Nat.add_sub_cancel_left]
+  constructor
+  · rintro ⟨s, rfl, rfl, rfl, hs, hP⟩
+    exact ⟨⟨s, rfl, rfl, fun j hj => hs j (by omega), fun j hj => hP j (by omega)⟩, fun j => s (k + j), rfl, rfl,
+      fun j hj => hs (k + j) (by omega), fun j hj => hP (k + j) (by omega)⟩
+  · rintro ⟨⟨s, rfl, rfl, hs, hP⟩, t, h0, rfl, ht, hQ⟩
+    obtain ⟨r, h1, h2⟩ := exists_glue h0.symm
+    refine ⟨r, h1 0 k.zero_le, h1 k le_rfl, h2 m, fun j hj => ?_, fun j hj => ?_⟩
+    · rcases lt_or_ge j k with h | h
+      · rw [h1 j h.le, h1 (j + 1) h]; exact hs j h
+      · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
+        rw [h2, Nat.add_assoc, h2]; exact ht i (by omega)
+    · rcases le_total j k with h | h
+      · rw [h1 j h]; exact hP j h
+      · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
+        rw [h2]; exact hQ i (by omega)
+
+theorem reachWithin_univ_iff {n : ℕ} {x z : X} : ReachWithin R (fun _ => Set.univ) n x z ↔ ReachIn R n x z := by
+  simp [ReachWithin, ReachIn]
+
+theorem exists_pathIn_through_iff {n k : ℕ} (hk : k ≤ n) {x y z : X} :
+    (∃ s, PathIn R n s ∧ s 0 = x ∧ s k = y ∧ s n = z) ↔ ReachIn R k x y ∧ ReachIn R (n - k) y z := by
+  rw [← reachWithin_univ_iff, ← reachWithin_univ_iff, ← reachWithin_through_iff (P := fun _ => Set.univ) hk]
+  exact exists_congr fun s => by simp; tauto
+
+variable (R)
+
 theorem timed_between_iff (C : X → Prop) (n : ℕ) (x z : X) :
     (∀ s : ℕ → X, s 0 = x → s n = z → PathIn R n s → ∀ k ≤ n, C (s k)) ↔
       ¬ ∃ k y, k ≤ n ∧ ¬ C y ∧ ReachIn R k x y ∧ ReachIn R (n - k) y z := by
   constructor
-  · rintro H ⟨k, y, hk, hy, ⟨s₁, h10, h1k, hp1⟩, ⟨s₂, h20, h2e, hp2⟩⟩
-    let s : ℕ → X := fun m => if m ≤ k then s₁ m else s₂ (m - k)
-    have hsk : s k = y := by simp [s, h1k]
-    have hs0 : s 0 = x := by simp [s, h10]
-    have hsn : s n = z := by
-      by_cases hnk : n ≤ k
-      · have hkn : k = n := le_antisymm hk hnk
-        subst hkn
-        simp only [Nat.sub_self] at h2e
-        simp [s, h1k, ← h2e, h20]
-      · simp [s, hnk, h2e]
-    have hp : PathIn R n s := by
-      intro m hm
-      by_cases h1 : m + 1 ≤ k
-      · have hmk : m ≤ k := by omega
-        simp only [s, hmk, h1, if_true]
-        exact hp1 m (by omega)
-      · by_cases h2 : m = k
-        · subst h2
-          have e : ¬ (m + 1 ≤ m) := by omega
-          simp only [s, le_refl, if_true, e, if_false, h1k]
-          have := hp2 0 (by omega)
-          rw [h20] at this
-          simpa [Nat.add_sub_cancel_left] using this
-        · have hmk : ¬ m ≤ k := by omega
-          simp only [s, hmk, h1, if_false]
-          have := hp2 (m - k) (by omega)
-          have e : m - k + 1 = m + 1 - k := by omega
-          rwa [e] at this
-    exact hy (hsk ▸ H s hs0 hsn hp k hk)
-  · rintro H s hs0 hsn hp k hk
-    by_contra hc
-    refine H ⟨k, s k, hk, hc, ⟨s, hs0, rfl, fun m hm => hp m (by omega)⟩,
-      ⟨fun m => s (m + k), by simp, ?_, fun m hm => ?_⟩⟩
-    · show s (n - k + k) = z; rw [Nat.sub_add_cancel hk, hsn]
-    · have := hp (m + k) (by omega)
-      rwa [show m + k + 1 = m + 1 + k by omega] at this
+  · rintro H ⟨k, y, hk, hy, h⟩
+    obtain ⟨s, hp, h0, rfl, hn⟩ := (exists_pathIn_through_iff hk).2 h
+    exact hy (H s h0 hn hp k hk)
+  · exact fun H s h0 hn hp k hk => by_contra fun hc =>
+      H ⟨k, s k, hk, hc, (exists_pathIn_through_iff hk).1 ⟨s, hp, h0, rfl, hn⟩⟩
 
 end Timed
 
@@ -186,13 +200,8 @@ def IsSim (S : LTS X L) (C : X → Prop) (r : X → X → Prop) : Prop :=
   (∀ x z, r x z → (C x ↔ C z)) ∧ ∀ x z a x', r x z → S.step a x x' → ∃ z', S.step a z z' ∧ r x' z'
 
 theorem sim_run {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSim S C r) {x z x' : X}
-    {w : List L} (hxz : r x z) (h : Run S x w x') : ∃ z', Run S z w z' ∧ r x' z' := by
-  induction h generalizing z with
-  | nil => exact ⟨z, Run.nil z, hxz⟩
-  | cons hs _ ih =>
-    obtain ⟨z₁, hs', hr₁⟩ := hr.2 _ _ _ _ hxz hs
-    obtain ⟨z', hrun, hr'⟩ := ih hr₁
-    exact ⟨z', Run.cons hs' hrun, hr'⟩
+    {w : List L} (hxz : r x z) (h : Run S x w x') : ∃ z', Run S z w z' ∧ r x' z' :=
+  h.exists_of_matching hr.2 hxz
 
 theorem permits_of_sim {S : LTS X L} {C : X → Prop} {r : X → X → Prop} (hr : IsSim S C r)
     {x z : X} {w : List L} (hxz : r x z) (h : Permits S C x w) : Permits S C z w := by

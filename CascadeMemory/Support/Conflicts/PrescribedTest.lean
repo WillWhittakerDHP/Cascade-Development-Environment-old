@@ -1,4 +1,5 @@
 import Cascade.Answer.Field
+import CascadeMemory.Withdrawal.Supports.Nogoods
 
 /-!
 # A prescribed test with an absent result
@@ -8,11 +9,11 @@ follows. `Failed` is the family of situations where the contract holds, the acti
 absent.
 
 * `some_prerequisite_fails`, `all_hold_determined_false`: some prerequisite fails, so on a nonempty family "every
-  prerequisite holds" is determined false.  The prerequisites form a conflict (`conflict_univ`).
+  prerequisite holds" is determined false.  The prerequisites together are inconsistent on `Failed` (`conflict_univ`).
 * `single_underdetermined`: a given prerequisite is open as soon as the family has one situation where it holds and one
   where it fails.
-* `conflict_minimal_iff`: no prerequisite can be dropped from the conflict exactly when for each prerequisite there is
-  a situation in which all the others hold.
+* `conflict_minimal_iff`: no prerequisite can be dropped from this inconsistent set exactly when for each prerequisite
+  there is a situation in which all the others hold.
 * `culprit_of_others_established`: on a nonempty family, prerequisite `i` is determined false once every other
   prerequisite is determined true.
 * `result_does_not_prove_prerequisites`: when the action was performed and the result seen, the prerequisites are open
@@ -21,6 +22,7 @@ absent.
 
 namespace Cascade.Support.Conflicts
 open Cascade.Answer
+open Withdrawal.Supports (Inconsistent)
 
 variable {M ι : Type} (P : ι → M → Prop) (A E : M → Prop)
 
@@ -41,25 +43,12 @@ theorem single_underdetermined {i : ι} {m m' : M} (hm : m ∈ Failed P A E Γ) 
     (h : P i m) (h' : ¬ P i m') : Field.Underdetermined (Failed P A E Γ) (P i) :=
   ⟨m, hm, m', hm', fun he => h' (he ▸ h)⟩
 
-/-- The prerequisites in `S` cannot all hold on the family. -/
-def Conflict (Δ : Set M) (S : Set ι) : Prop := ∀ m ∈ Δ, ∃ i ∈ S, ¬ P i m
-
-theorem conflict_univ : Conflict (P := P) (Failed P A E Γ) Set.univ :=
-  fun _ hm => let ⟨i, hi⟩ := some_prerequisite_fails hm; ⟨i, trivial, hi⟩
+theorem conflict_univ : Inconsistent (Failed P A E Γ) P Set.univ :=
+  Set.eq_empty_of_forall_notMem fun _ hm => let ⟨i, hi⟩ := some_prerequisite_fails hm.1; hi (hm.2 i trivial)
 
 theorem conflict_minimal_iff (Δ : Set M) :
-    (∀ i, ¬ Conflict (P := P) Δ (Set.univ \ {i})) ↔ ∀ i, ∃ m ∈ Δ, ∀ j, j ≠ i → P j m := by
-  refine forall_congr' fun i => ?_
-  constructor
-  · intro h
-    by_contra hne
-    apply h
-    intro m hm
-    by_contra hno
-    exact hne ⟨m, hm, fun j hj => by_contra fun hP => hno ⟨j, ⟨trivial, hj⟩, hP⟩⟩
-  · rintro ⟨m, hm, hall⟩ hc
-    obtain ⟨j, ⟨-, hj⟩, hP⟩ := hc m hm
-    exact hP (hall j hj)
+    (∀ i, ¬ Inconsistent Δ P (Set.univ \ {i})) ↔ ∀ i, ∃ m ∈ Δ, ∀ j, j ≠ i → P j m := by
+  simp [Inconsistent, fam, Set.eq_empty_iff_forall_notMem]
 
 theorem culprit_of_others_established (hne : (Failed P A E Γ).Nonempty) (i : ι)
     (hother : ∀ j, j ≠ i → Field.Determined (Failed P A E Γ) (P j) True) :
@@ -106,7 +95,7 @@ theorem each_open (b : Bool) :
       ⟨trivial, fun h _ => by have := h true; simp_all [prereq], rfl, by simp [discharged]⟩
       rfl (by simp [prereq])
 
-theorem minimal : ∀ b, ¬ Conflict (P := prereq) (Failed prereq acted discharged Set.univ) (Set.univ \ {b}) := by
+theorem minimal : ∀ b, ¬ Inconsistent (Failed prereq acted discharged Set.univ) prereq (Set.univ \ {b}) := by
   rw [conflict_minimal_iff]
   intro b
   cases b

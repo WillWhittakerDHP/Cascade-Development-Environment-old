@@ -50,10 +50,10 @@ theorem jam_not_ordered :
   | nil => rw [h] at hmem; simp at hmem
   | cons i rest =>
     have h1 := (hcells {false, true} false true).1 (by rw [jam_both, jam_both])
-    simp only [ordered, h, readSeq, List.cons.injEq] at h1
+    simp only [ordered, h, readSeq_cons, List.cons.injEq] at h1
     have h2 := hcells {i} false true
     rw [jam_single, jam_single] at h2
-    simp only [ordered, hs, readSeq, List.cons.injEq, and_true] at h2
+    simp only [ordered, hs, readSeq_nil, readSeq_cons, List.cons.injEq, and_true] at h2
     exact absurd (h2.2 h1.1) (by decide)
 
 end Cascade.Choice.Transversal.Redescription

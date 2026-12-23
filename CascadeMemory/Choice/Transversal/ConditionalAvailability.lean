@@ -7,8 +7,7 @@ import CascadeMemory.Settling.Obstructions.AccessWitnessBound
 Test `i` is available on `av i`, and a strategy may ask a test only when it is available throughout the current cell
 (`AsksAvailable`).  With finitely many tests and a response available, such a strategy settles exactly when every
 nonempty part without a common response is broken by some test available throughout that part
-(`settles_available_iff`).  With finitely many tests, a test lies in every minimal member of an upward closed family of
-sets of tests exactly when the set of all the other tests is not in the family (`mem_minimal_iff`).
+(`settles_available_iff`).
 -/
 
 set_option autoImplicit false
@@ -72,15 +71,5 @@ theorem settles_available_iff [Nonempty Y] (R : X → Y → Prop) (t : ι → X 
       refine ⟨.ask i k, ?_, ⟨hav, fun o => (hk o).2.1⟩, fun o => (hk o).2.2⟩
       rw [← Finset.card_erase_add_one hi]
       exact ⟨hi, fun o => within_mono (by simp) (k o) le_rfl (hk o).1⟩
-
-theorem mem_minimal_iff [Finite ι] {F : Set (Set ι)} (hF : IsUpperSet F) (i : ι) :
-    (∀ J, Minimal (· ∈ F) J → i ∈ J) ↔ {i}ᶜ ∉ F := by
-  constructor
-  · intro h hc
-    obtain ⟨J, hJ, hmin⟩ := (Set.toFinite F).exists_le_minimal hc
-    exact hJ (h J hmin) rfl
-  · intro h J hJ
-    by_contra hi
-    exact h (hF (fun x hx e => hi (e ▸ hx)) hJ.1)
 
 end Cascade.Choice.Transversal

@@ -5,9 +5,9 @@ import CascadeMemory.Histories.JointReturns.SimultaneousLetters
 /-!
 # Joint returns for a restricted set of joint words
 
-For a set `W` of joint words of `u` and `v`, the four grades of a joint return relative to `W` are quantifiers over `W`;
-for all joint words they are the grades of `UnavoidableCuts` (`grades_realizing`).  A possible return passes to larger
-sets and the three certain grades to smaller ones (`grades_mono`).
+Of the four grades of a joint return relative to a set `W` of joint words of `u` and `v` (`PossibleIn`, `CertainIn`,
+`CertainStateIn`, `IdentifiedIn`), possible return passes to larger sets and the three certain grades to smaller ones
+(`grades_mono`).
 
 If `W` consists of the joint words whose cuts all lie in a set `K` of consistent cuts, and one can pass within `K`,
 letter by letter, between any two comparable members (`Passable`), then `K` takes the place of the consistent cuts:
@@ -26,32 +26,7 @@ namespace Cascade.Histories.JointReturns.UnavoidableCuts
 
 open OrderedCuts BlockReturns
 
-variable {L X Y : Type} (A B : L → Prop) [DecidablePred A] [DecidablePred B]
-
-/-- Some word of `W` returns. -/
-def PossibleIn (W : Set (List L)) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ w ∈ W, ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂
-
-/-- Every word of `W` returns. -/
-def CertainIn (W : Set (List L)) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∀ w ∈ W, ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂
-
-/-- One fixed joint state recurs in every word of `W`. -/
-def CertainStateIn (W : Set (List L)) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ p : X × Y, ∀ w ∈ W, ∃ k₁ k₂, ReturnAt A B sA sB w k₁ k₂ ∧ jointState A B sA sB w k₁ = p
-
-/-- Every word of `W` returns at the same two cuts. -/
-def IdentifiedIn (W : Set (List L)) (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ c₁ c₂ : ℕ × ℕ, c₁ < c₂ ∧ IsCut u v c₁ ∧ IsCut u v c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 ∧
-    ∀ w ∈ W, PassesThrough A B w u v c₁ ∧ PassesThrough A B w u v c₂
-
-variable {A B} {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
-
-theorem grades_realizing : (PossibleIn A B {w | Realizes A B w u v} sA sB ↔ PossibleReturn A B u v sA sB) ∧
-    (CertainIn A B {w | Realizes A B w u v} sA sB ↔ CertainReturn A B u v sA sB) ∧
-    (CertainStateIn A B {w | Realizes A B w u v} sA sB ↔ CertainState A B u v sA sB) ∧
-    (IdentifiedIn A B {w | Realizes A B w u v} u v sA sB ↔ IdentifiedReturn A B u v sA sB) :=
-  ⟨.rfl, .rfl, .rfl, .rfl⟩
+variable {L X Y : Type} {A B : L → Prop} [DecidablePred A] [DecidablePred B] {u v : List L} {sA : ℕ → X} {sB : ℕ → Y}
 
 theorem grades_mono {W W' : Set (List L)} (h : W ⊆ W') :
     (PossibleIn A B W sA sB → PossibleIn A B W' sA sB) ∧ (CertainIn A B W' sA sB → CertainIn A B W sA sB) ∧
@@ -132,21 +107,8 @@ theorem forall_wordsWithin_passes_iff {c : ℕ × ℕ} (hc : IsCut u v c) :
       exact hw.2 k hk
     · obtain ⟨w, hw, hp⟩ := through d hd
       exact comparable_of_passes A B hc (hK.consistent d hd).1 (h w hw) hp
-  · rintro ⟨hcK, hcomp⟩ w ⟨hw, hwK⟩
-    by_contra hnp
-    have hne : ∀ k ≤ w.length, cutAt A B w k ≠ c := fun k hk he => hnp (he ▸ passes_cutAt A B hw hk)
-    have hle : ∀ k ≤ w.length, cutAt A B w k ≤ c := by
-      intro k
-      induction k with
-      | zero => intro _; simp [cutAt, Prod.le_def]
-      | succ k ih =>
-        intro hk
-        exact (hcomp _ (hwK _ hk)).resolve_left fun h => no_jump A B hw (by omega) (ih (by omega)) h
-          (fun e => hne k (by omega) e.symm) (fun e => hne (k + 1) hk e.symm) (hK.consistent c hcK)
-    have := hle w.length le_rfl
-    refine hne w.length le_rfl (le_antisymm this ?_)
-    rw [cutAt_length A B hw]
-    exact hc
+  · exact fun ⟨hcK, hcomp⟩ w hw => passes_of_comparable A B hw.1 (hK.consistent c hcK) fun k hk =>
+      hcomp _ (hw.2 k hk)
 
 theorem possibleIn_iff : PossibleIn A B (wordsWithin A B u v K) sA sB ↔
     ∃ c₁ ∈ K, ∃ c₂ ∈ K, c₁ < c₂ ∧ sA c₁.1 = sA c₂.1 ∧ sB c₁.2 = sB c₂.2 := by

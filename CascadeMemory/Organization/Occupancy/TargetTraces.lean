@@ -1,5 +1,5 @@
 import Mathlib.Tactic
-import CascadeMemory.Organization.Occupancy.Replacement.RepairVersusReplacement
+import CascadeMemory.Organization.Occupancy.Replacement
 
 open Cascade.Organization.Occupancy.Replacement (Config install repair repairRole)
 
@@ -425,33 +425,10 @@ theorem run_cond_eq (w : List (Letter R K V)) (σ : Config R K V) (k : K) :
 
 theorem final_cond_all_eq_iff [Nontrivial V] (w : List (Letter R K V)) (o o' : R → K) :
     (∀ c : K → V, (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond) ↔
-      lastWrite w o = lastWrite w o' := by
-  constructor
-  · intro h
-    funext k
-    have e : ∀ c : K → V, (lastWrite w o k).getD (c k) = (lastWrite w o' k).getD (c k) := by
-      intro c
-      have := congrFun (h c) k
-      rwa [run_cond_eq, run_cond_eq] at this
-    obtain ⟨x, y, hxy⟩ := exists_pair_ne V
-    cases h1 : lastWrite w o k with
-    | none =>
-      cases h2 : lastWrite w o' k with
-      | none => rfl
-      | some b =>
-        obtain ⟨z, hz⟩ := exists_ne b
-        have := e (fun _ => z); rw [h1, h2] at this; exact absurd this hz
-    | some a =>
-      cases h2 : lastWrite w o' k with
-      | none =>
-        obtain ⟨z, hz⟩ := exists_ne a
-        have := e (fun _ => z); rw [h1, h2] at this; exact absurd this.symm hz
-      | some b =>
-        have := e (fun _ => x); rw [h1, h2] at this; simpa using this
-  · intro h c
-    funext k
-    rw [run_cond_eq, run_cond_eq]
-    simp only [h]
+      lastWrite w o = lastWrite w o' :=
+  ⟨fun h => funext fun k => Replacement.option_eq_of_getD_eq fun v => by
+      simpa only [run_cond_eq] using congrFun (h fun _ => v) k,
+    fun h c => funext fun k => by rw [run_cond_eq, run_cond_eq]; simp only [h]⟩
 
 theorem lastWrite_eq_final_cond (w : List (Letter R K V)) (o o' : R → K) (c : K → V)
     (h : lastWrite w o = lastWrite w o') : (run w ⟨o, c⟩).cond = (run w ⟨o', c⟩).cond := by

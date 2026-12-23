@@ -20,7 +20,7 @@ open Set
 
 theorem ncard_minimal_supports {J : Type} [Fintype J] :
     let k : J → Unit := fun _ => ()
-    let adm := AdmW k (fun j => {(j, false)}) k (fun j => {(j, true)}) (W := Matched (id : J → J) id)
+    let adm := AdmW k (fun j => {(j, false)}) k (fun j => {(j, true)}) (W := Function.Pullback (id : J → J) id)
       (fun p => p.1.1) (fun p => p.1.2) () ()
     (minimals {D | adm D}).ncard = Fintype.card J ∧ (minimals {S | ¬ adm Sᶜ}).ncard = 2 ^ Fintype.card J := by
   intro k adm

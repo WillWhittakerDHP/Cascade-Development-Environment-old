@@ -1,29 +1,24 @@
-import Form.Witness
 import Form.LeafClaim
-import CascadeMemory.Form.LeafClaim.PortionFormulas
-
-open Cascade.Form.LeafClaim.PortionFormulas (LVal)
-
+import CascadeMemory.Organization.Redescription.MultiSection
 
 /-!
 # A portion split into open parts keeps every answer field of the portion language
 
-The coarse presentation `P0` has an open portion `3`; the fine one `P1` gives it the open parts `4` and `5`.
-Relabelling the owners of a fine completion by `k10` preserves every claim whose names are old (`relabel_holds`), and
-every coarse completion has a fine one with the same answers, obtained by adding two copies of a leaf of `3` with all
-their connections (`clone_holds`).  So the answer fields of old questions under old premises agree
-(`full_split_fields`).  The fields are sets of answers over the whole families; two completions related by the split can
-answer differently (`related_pair_not_invariant`).  For a settled point split into a closed whole of two points a route
-field changes (`PointSplit.Model.route_fields_split`).  The language of bound leaves `Form.LeafClaim.Claim`, which has
-equality, separates the two presentations: that `3` has at least two leaves is true in every completion of `P1` and
-undetermined on `P0` (`native_separates_full_split`).
+Relabelling the owners of a completion preserves every claim whose names the relabelling respects (`relabel_holds`).
+
+The coarse presentation `P0` has an open portion `3`; the fine one `P1` gives it the open parts `4` and `5`. Choosing
+`4` and `5` for `3` is a `MultiSection` (`multiSection`) along which connections also lift backwards, so the answer
+fields of old questions under old premises agree (`full_split_fields`). The fields are sets of answers over the whole
+families; two completions related by the split can answer differently (`related_pair_not_invariant`). For a settled
+point split into a closed whole of two points a route field changes (`PointSplit.Model.route_fields_split`). The
+language of bound leaves `Form.LeafClaim.Claim`, which has equality, separates the two presentations: that `3` has at
+least two leaves is true in every completion of `P1` and undetermined on `P0` (`native_separates_full_split`).
 -/
 
 namespace Cascade.Organization.Redescription.LeafSplit
-open _root_.Form _root_.Form.Pres Form.LeafClaim.PortionFormulas
+open _root_.Form _root_.Form.Pres _root_.Organization.Redescription.Gen
+open Cascade.Form.LeafClaim.PortionFormulas (QF LVal qField)
 
-def qField (P : Pres) (φ ψ : Form.LeafClaim.PortionFormulas.QF) : Set Bool :=
-  {b | ∃ G w, P.Completes G ∧ φ.holds P G w ∧ (ψ.holds P G w ↔ b = true)}
 def relabel (κ : Nat → Nat) (G : Comp) : Comp := ⟨G.leaves, fun b => (G.owner b).map κ, G.E⟩
 
 section Relabel
@@ -39,27 +34,12 @@ structure RelabelOK (Pf Pc : Pres) (κ : Nat → Nat) (V : List Nat) : Prop wher
   closedB : Pc.closedB = []
   excluded : Pc.excluded = []
 
-/-- The boolean check of `RelabelOK` on the holders and referents. -/
-def relabelB (Pf Pc : Pres) (κ : Nat → Nat) (V : List Nat) : Bool :=
-  Pf.holders.all (fun o => Pc.isHolder (κ o) && (!Pc.isPoint (κ o) || (κ o == o && Pf.isPoint o)) &&
-    V.all (fun x => decide (x ∈ Pc.ups (κ o)) == decide (x ∈ Pf.ups o))) &&
-  Pc.refs.all (fun x => decide (x ∈ Pc.unsettled) ||
-    (decide (x ∈ V) && decide (x ∈ Pf.refs) && !decide (x ∈ Pf.unsettled))) &&
-  Pc.known.all (fun e => decide (e ∈ Pf.known) && decide (e.1 ∈ V) && decide (e.2 ∈ V)) &&
-  Pc.closedB.isEmpty && Pc.excluded.isEmpty
-
-theorem relabelOK_of {V : List Nat} (h : relabelB Pf Pc κ V = true) : RelabelOK Pf Pc κ V := by
-  simp only [relabelB, Bool.and_eq_true, List.all_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-    beq_iff_eq, decide_eq_true_eq, List.isEmpty_iff, decide_eq_decide] at h
-  obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := h
-  refine ⟨fun o ho => (h1 o ho).1.1, fun o ho hp => ?_, fun o ho x hx => (h1 o ho).2 x hx,
-    fun x hx hu => ?_, fun e he => ⟨(h3 e he).1.1, (h3 e he).1.2, (h3 e he).2⟩, h4, h5⟩
-  · rcases (h1 o ho).1.2 with h | h
-    · rw [hp] at h; cases h
-    · exact ⟨h.1, h.2⟩
-  · rcases h2 x hx with h | h
-    · exact absurd h hu
-    · exact ⟨h.1.1, h.1.2, by simpa using h.2⟩
+set_option synthInstance.maxSize 512 in
+set_option synthInstance.maxHeartbeats 200000 in
+instance (Pf Pc : Pres) (κ : Nat → Nat) (V : List Nat) : Decidable (RelabelOK Pf Pc κ V) :=
+  @decidable_of_iff _ (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _)
+    ⟨fun ⟨a, b, c, d, e, f, g⟩ => ⟨a, b, c, d, e, f, g⟩, fun ⟨a, b, c, d, e, f, g⟩ => ⟨a, b, c, d, e, f, g⟩⟩
+    inferInstance
 
 theorem lic_trivial (hc : Pc.closedB = []) (hx : Pc.excluded = []) (oa oc : Option Nat) :
     Pc.lic oa oc = «true» := by
@@ -102,340 +82,30 @@ theorem relabel_completes {V : List Nat} (ok : RelabelOK Pf Pc κ V) (hG : Pf.Co
     obtain ⟨l1, l2⟩ := hG.edges f hf
     exact ⟨f, hf, (relabel_den ok hG h1 l1).2 d1, (relabel_den ok hG h2 l2).2 d2⟩
 
+theorem relabel_cover {V : List Nat} (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) :
+    PortionCover Pf Pc V G (relabel κ G) id :=
+  ⟨hG.edges, fun _ h => h, fun a h => ⟨a, h, rfl⟩, fun _ hx _ hb => (relabel_den ok hG hx hb).symm,
+    fun _ h => h, fun _ _ a h => ⟨a, rfl, h⟩⟩
+
+theorem relabel_holds {V : List Nat} {w : LVal} (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) (φ : QF)
+    (hφ : ∀ x ∈ φ.names, x ∈ V) : φ.holds Pc (relabel κ G) w ↔ φ.holds Pf G w :=
+  ((relabel_cover ok hG).holds hG.edges w φ hφ).symm
+
 end Relabel
-
-section RelabelHolds
-variable {Pf Pc : Pres} {κ : Nat → Nat} {G : Comp} {V : List Nat} {w : LVal}
-
-theorem relabel_lf (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) {ℓ : Nat} (hℓ : ℓ ∈ G.leaves) :
-    ∀ ψ : Form.LeafClaim.PortionFormulas.LF, (∀ x ∈ ψ.names, x ∈ V) → (ψ.holds Pc (relabel κ G) w ℓ ↔ ψ.holds Pf G w ℓ)
-  | .tt, _ => Iff.rfl
-  | .ff, _ => Iff.rfl
-  | .feat _, _ => Iff.rfl
-  | .under y, hn => relabel_den ok hG (hn y (by simp [Form.LeafClaim.PortionFormulas.LF.names])) hℓ
-  | .inFrom s, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.LF.holds]
-    show (∃ f ∈ G.E, _) ↔ ∃ f ∈ G.E, _
-    exact exists_congr fun f => and_congr_right fun hf => and_congr_left fun _ =>
-      relabel_den ok hG (hn s (by simp [Form.LeafClaim.PortionFormulas.LF.names])) (hG.edges f hf).1
-  | .not p, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.LF.holds]
-    rw [relabel_lf ok hG hℓ p (by simpa [Form.LeafClaim.PortionFormulas.LF.names] using hn)]
-  | .and p q, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.LF.holds]
-    rw [relabel_lf ok hG hℓ p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx])),
-      relabel_lf ok hG hℓ q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx]))]
-  | .or p q, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.LF.holds]
-    rw [relabel_lf ok hG hℓ p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx])),
-      relabel_lf ok hG hℓ q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names, hx]))]
-
-theorem relabel_holds (ok : RelabelOK Pf Pc κ V) (hG : Pf.Completes G) :
-    ∀ φ : Form.LeafClaim.PortionFormulas.QF, (∀ x ∈ φ.names, x ∈ V) → (φ.holds Pc (relabel κ G) w ↔ φ.holds Pf G w)
-  | .tt, _ => Iff.rfl
-  | .ff, _ => Iff.rfl
-  | .route S T ℓ, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds, Pres.Ans]
-    show RouteP G.E _ _ ℓ ↔ RouteP G.E _ _ ℓ
-    exact RouteP.congr_on (L := G.leaves) hG.edges
-      (fun a ha => exists_congr fun x => and_congr_right fun hx =>
-        relabel_den ok hG (hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx])) ha)
-      (fun a ha => exists_congr fun x => and_congr_right fun hx =>
-        relabel_den ok hG (hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx])) ha)
-  | .ex x, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds, Pres.Exists]
-    exact exists_congr fun a => and_congr_right fun ha =>
-      relabel_den ok hG (hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])) ha
-  | .exs x ψ, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds]
-    exact exists_congr fun a => and_congr_right fun ha => and_congr
-      (relabel_den ok hG (hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])) ha)
-      (relabel_lf ok hG ha ψ (fun y hy => hn y (by simp [Form.LeafClaim.PortionFormulas.QF.names, hy])))
-  | .alls x ψ, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds]
-    exact forall_congr' fun a => forall_congr' fun ha => imp_congr
-      (relabel_den ok hG (hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])) ha)
-      (relabel_lf ok hG ha ψ (fun y hy => hn y (by simp [Form.LeafClaim.PortionFormulas.QF.names, hy])))
-  | .not p, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds]
-    rw [relabel_holds ok hG p (by simpa [Form.LeafClaim.PortionFormulas.QF.names] using hn)]
-  | .and p q, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds]
-    rw [relabel_holds ok hG p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx])),
-      relabel_holds ok hG q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx]))]
-  | .or p q, hn => by
-    simp only [Form.LeafClaim.PortionFormulas.QF.holds]
-    rw [relabel_holds ok hG p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx])),
-      relabel_holds ok hG q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names, hx]))]
-
-end RelabelHolds
 
 def P0 : Pres := ⟨[1, 2, 3], [(3, 2)], [2, 3], [], [], [(1, 2)], [], []⟩
 def P1 : Pres := ⟨[1, 2, 3, 4, 5], [(3, 2), (4, 3), (5, 3)], [2, 3, 4, 5], [], [], [(1, 2)], [], []⟩
 def V0 : List Nat := [1, 2, 3]
 def k10 : Nat → Nat := fun o => if o = 4 ∨ o = 5 then 3 else o
 
-def base (P : Pres) (G : Comp) : Nat := (G.leaves ++ P.refs).foldr max 0 + 1
+def K : Coarsening P1 P0 := Coarsening.ofCheck k10 (by decide)
 
-theorem lt_base_leaf {P : Pres} {G : Comp} {a : Nat} (h : a ∈ G.leaves) : a < LeafSplit.base P G := by
-  have := len_le_foldr_max _ _ (List.mem_append_left P.refs h); unfold LeafSplit.base; omega
-section SplitConstruction
-variable {Gc : Comp} {wc : LVal} {L0 : Nat} {hom : List Nat}
+/-- `4` and `5` are chosen for `3`. -/
+theorem multiSection : MultiSection K (fun o => if o = 3 then [4, 5] else [o]) [] := by decide
 
-/-- The two leaves added by `splitC`, owned by `4` and `5`. -/
-def n1 (Gc : Comp) : Nat := LeafSplit.base P0 Gc
-def n2 (Gc : Comp) : Nat := LeafSplit.base P0 Gc + 1
-
-def splitC (Gc : Comp) : Comp :=
-  ⟨Gc.leaves ++ [n1 Gc, n2 Gc],
-    fun b => if b = n1 Gc then some 4 else if b = n2 Gc then some 5 else Gc.owner b, Gc.E⟩
-
-def splitρ (Gc : Comp) (L0 : Nat) : Nat → Nat := fun b => if b = n1 Gc ∨ b = n2 Gc then L0 else b
-
-theorem old_ne {b : Nat} (hb : b ∈ Gc.leaves) : b ≠ n1 Gc ∧ b ≠ n2 Gc := by
-  have := lt_base_leaf (P := P0) hb
-  unfold n1 n2; omega
-
-theorem P0_holders_in_P1 : ∀ o ∈ P0.holders, P1.isHolder o = true ∧ P1.isPoint o = P0.isPoint o ∧
-    ∀ x ∈ V0, (x ∈ P1.ups o ↔ x ∈ P0.ups o) := by decide
-
-theorem ups41 : ∀ x ∈ V0, (x ∈ P1.ups 4 ↔ x ∈ P0.ups 3) := by decide
-theorem ups51 : ∀ x ∈ V0, (x ∈ P1.ups 5 ↔ x ∈ P0.ups 3) := by decide
-
-theorem split_den_old (hG : P0.Completes Gc) {x b : Nat} (hx : x ∈ V0) (hb : b ∈ Gc.leaves) :
-    P1.den (splitC Gc) x b ↔ P0.den Gc x b := by
-  obtain ⟨h1, h2⟩ := old_ne hb
-  simp only [den, splitC, h1, h2, ite_false]
-  constructor
-  · rintro ⟨o, ho, hxo⟩
-    have hh := (P0.mem_holders).2 (hG.own b hb o ho).1
-    exact ⟨o, ho, ((P0_holders_in_P1 o hh).2.2 x hx).1 hxo⟩
-  · rintro ⟨o, ho, hxo⟩
-    have hh := (P0.mem_holders).2 (hG.own b hb o ho).1
-    exact ⟨o, ho, ((P0_holders_in_P1 o hh).2.2 x hx).2 hxo⟩
-
-theorem split_completes (hG : P0.Completes Gc) (_hL0 : L0 ∈ Gc.leaves) : P1.Completes (splitC Gc) where
-  edges e he := by
-    obtain ⟨h1, h2⟩ := hG.edges e he
-    exact ⟨List.mem_append_left _ h1, List.mem_append_left _ h2⟩
-  own a ha o ho := by
-    simp only [splitC, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at ha ho
-    rcases ha with ha | ha | ha
-    · obtain ⟨h1, h2⟩ := old_ne ha
-      simp only [h1, h2, ite_false] at ho
-      have hh := (P0.mem_holders).2 (hG.own a ha o ho).1
-      obtain ⟨hH, hP, -⟩ := P0_holders_in_P1 o hh
-      exact ⟨hH, fun hp => (hG.own a ha o ho).2 (hP ▸ hp)⟩
-    · subst ha; simp at ho; subst ho
-      exact ⟨by decide, fun h => absurd h (by decide)⟩
-    · subst ha
-      have : n2 Gc ≠ n1 Gc := by unfold n1 n2; omega
-      simp [this] at ho; subst ho
-      exact ⟨by decide, fun h => absurd h (by decide)⟩
-  pres x hx hm := by
-    have hx' : x ∈ [1, 2, 3, 4, 5] := hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
-    rcases hx' with rfl | rfl | rfl | rfl | rfl
-    · obtain ⟨a, ha, hd⟩ := hG.pres 1 (by decide) (by decide)
-      exact ⟨a, List.mem_append_left _ ha, (split_den_old hG (by decide) ha).2 hd⟩
-    · obtain ⟨a, ha, hd⟩ := hG.pres 2 (by decide) (by decide)
-      exact ⟨a, List.mem_append_left _ ha, (split_den_old hG (by decide) ha).2 hd⟩
-    · obtain ⟨a, ha, hd⟩ := hG.pres 3 (by decide) (by decide)
-      exact ⟨a, List.mem_append_left _ ha, (split_den_old hG (by decide) ha).2 hd⟩
-    · exact ⟨n1 Gc, by simp [splitC], 4, by simp [splitC], by decide⟩
-    · have : n2 Gc ≠ n1 Gc := by unfold n1 n2; omega
-      exact ⟨n2 Gc, by simp [splitC], 5, by simp [splitC, this], by decide⟩
-  lic e _ := lic_trivial rfl rfl _ _
-  kn e he := by
-    have he' : e = (1, 2) := by simpa [P1] using he
-    subst he'
-    obtain ⟨f, hf, d1, d2⟩ := hG.kn (1, 2) (by decide)
-    obtain ⟨l1, l2⟩ := hG.edges f hf
-    exact ⟨f, hf, (split_den_old hG (by decide) l1).2 d1, (split_den_old hG (by decide) l2).2 d2⟩
-
-theorem old_projection {b : Nat} (hb : b ∈ Gc.leaves) : splitρ Gc L0 b = b := by
-  obtain ⟨h1,h2⟩ := old_ne hb
-  simp [splitρ,h1,h2]
-
-theorem split_den_all (hG : P0.Completes Gc) (hown : Gc.owner L0 = some 3)
-    {x ℓ : Nat} (hx : x ∈ V0) (hℓ : ℓ ∈ (splitC Gc).leaves) :
-    P1.den (splitC Gc) x ℓ ↔ P0.den Gc x (splitρ Gc L0 ℓ) := by
-    simp only [splitC, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hℓ
-    rcases hℓ with hℓ | rfl | rfl
-    · have := old_ne hℓ
-      simp only [splitρ, this.1, this.2, or_self, ite_false]
-      exact split_den_old hG hx hℓ
-    · simp only [splitρ, true_or, ite_true, den, splitC, ite_true, Option.some.injEq,
-        exists_eq_left', hown]
-      exact ups41 x hx
-    · have : n2 Gc ≠ n1 Gc := by unfold n1 n2; omega
-      simp only [splitρ, or_true, ite_true, den, splitC, this, ite_false, ite_true,
-        Option.some.injEq, exists_eq_left', hown]
-      exact ups51 x hx
-theorem exists_L0 (hG : P0.Completes Gc) : ∃ L0 ∈ Gc.leaves, Gc.owner L0 = some 3 := by
-  obtain ⟨a, ha, o, ho, hu⟩ := hG.pres 3 (by decide) (by decide)
-  have hh := P0.mem_holders.mpr (hG.own a ha o ho).1
-  have hk : ∀ z ∈ P0.holders, 3 ∈ P0.ups z → z = 3 := by decide
-  exact ⟨a, ha, (hk o hh hu) ▸ ho⟩
-
-end SplitConstruction
-
-/-! ## Pullback of the connections along the projection of leaves -/
-
-section Pullback
-variable {G : Comp} {L : Nat}
-
-/-- The leaves and owners of `splitC G`, with every connection whose projected ends are connected in `G`. -/
-def clone (G : Comp) (L : Nat) : Comp :=
-  let H := splitC G
-  let p := splitρ G L
-  { H with E := (H.leaves.product H.leaves).filter fun e => decide ((p e.1, p e.2) ∈ G.E) }
-
-theorem clone_edge {a b : Nat} :
-    (a,b) ∈ (clone G L).E ↔ a ∈ (splitC G).leaves ∧ b ∈ (splitC G).leaves ∧
-      (splitρ G L a, splitρ G L b) ∈ G.E := by
-  simp [clone, and_assoc]
-
-theorem old_leaf {a : Nat} (ha : a ∈ G.leaves) : a ∈ (splitC G).leaves :=
-  List.mem_append_left _ ha
-
-theorem clone_old_edge (hG : P0.Completes G) {a b : Nat} (he : (a,b) ∈ G.E) :
-    (a,b) ∈ (clone G L).E := by
-  obtain ⟨ha,hb⟩ := hG.edges _ he
-  exact clone_edge.mpr ⟨old_leaf ha, old_leaf hb, by simpa [old_projection ha,old_projection hb] using he⟩
-
-theorem clone_completes (hG : P0.Completes G) (hL : L ∈ G.leaves) :
-    P1.Completes (clone G L) where
-  edges e he := ⟨(clone_edge.mp he).1, (clone_edge.mp he).2.1⟩
-  own := (split_completes hG hL).own
-  pres := (split_completes hG hL).pres
-  lic _ _ := lic_trivial rfl rfl _ _
-  kn e he := by
-    obtain ⟨f,hf,hd,hd'⟩ := (split_completes hG hL).kn e he
-    exact ⟨f, clone_old_edge hG hf, hd,hd'⟩
-
-theorem projects_leaf (hL : L ∈ G.leaves) {a : Nat} (ha : a ∈ (clone G L).leaves) :
-    splitρ G L a ∈ G.leaves := by
-  change a ∈ G.leaves ++ [n1 G,n2 G] at ha
-  rcases List.mem_append.mp ha with hold | hnew
-  · simpa [old_projection hold] using hold
-  · simp only [List.mem_cons,List.not_mem_nil,or_false] at hnew
-    rcases hnew with rfl | rfl <;> simpa [splitρ] using hL
-
-theorem clone_den (hG : P0.Completes G) (ho : G.owner L = some 3)
-    {x a : Nat} (hx : x ∈ V0) (ha : a ∈ (clone G L).leaves) :
-    P1.den (clone G L) x a ↔ P0.den G x (splitρ G L a) :=
-  split_den_all hG ho hx ha
-
-def cloneVal (G : Comp) (L : Nat) (w : LVal) : LVal := fun a f => w a (splitρ G L f)
-
-theorem clone_incoming (hG : P0.Completes G) (ho : G.owner L = some 3)
-    {a s : Nat} (ha : a ∈ (clone G L).leaves) (hs : s ∈ V0) :
-    (∃ e ∈ (clone G L).E, P1.den (clone G L) s e.1 ∧ e.2 = a) ↔
-      ∃ e ∈ G.E, P0.den G s e.1 ∧ e.2 = splitρ G L a := by
-  constructor
-  · rintro ⟨⟨u,v⟩, he, hu, rfl⟩
-    obtain ⟨hf, _, hc⟩ := clone_edge.mp he
-    exact ⟨_, hc, (clone_den hG ho hs hf).mp hu, rfl⟩
-  · rintro ⟨⟨u,v⟩, he, hu, hv⟩
-    have hu' := (hG.edges _ he).1
-    refine ⟨(u,a), clone_edge.mpr ⟨old_leaf hu', ha, ?_⟩, (clone_den hG ho hs (old_leaf hu')).mpr ?_, rfl⟩
-    · simpa [old_projection hu', ←hv] using he
-    · simpa [old_projection hu'] using hu
-
-theorem clone_local (hG : P0.Completes G) (ho : G.owner L = some 3)
-    {w : LVal} {a : Nat} (ha : a ∈ (clone G L).leaves) :
-    ∀ t : Form.LeafClaim.PortionFormulas.LF, (∀ x ∈ t.names, x ∈ V0) →
-      (t.holds P1 (clone G L) (cloneVal G L w) a ↔ t.holds P0 G w (splitρ G L a))
-  | .tt, _ | .ff, _ | .feat _, _ => Iff.rfl
-  | .under x, hx => clone_den hG ho (hx x (by simp [Form.LeafClaim.PortionFormulas.LF.names])) ha
-  | .inFrom x, hx => clone_incoming hG ho ha (hx x (by simp [Form.LeafClaim.PortionFormulas.LF.names]))
-  | .not p, hn => not_congr (clone_local hG ho ha p hn)
-  | .and p q, hn => and_congr
-      (clone_local hG ho ha p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names,hx])))
-      (clone_local hG ho ha q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names,hx])))
-  | .or p q, hn => or_congr
-      (clone_local hG ho ha p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names,hx])))
-      (clone_local hG ho ha q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.LF.names,hx])))
-
-theorem route_map_on {P P' : Pres} {H H' : Comp} (hH : P.Completes H)
-    (f : Nat → Nat) (he : ∀ e ∈ H.E, (f e.1, f e.2) ∈ H'.E)
-    {S T : List Nat} {k : Nat}
-    (hd : ∀ x ∈ S ++ T, ∀ a ∈ H.leaves, P.den H x a → P'.den H' x (f a)) :
-    P.Ans H S T k → P'.Ans H' S T k := by
-  intro h
-  have h' := (RouteP.restrict hH.edges).mp h
-  apply RouteP.map f he _ _ h'
-  · rintro a ⟨⟨x,hx,hxa⟩,ha⟩
-    exact ⟨x,hx,hd x (List.mem_append_left _ hx) a ha hxa⟩
-  · rintro a ⟨⟨x,hx,hxa⟩,ha⟩
-    exact ⟨x,hx,hd x (List.mem_append_right _ hx) a ha hxa⟩
-
-theorem clone_route (hG : P0.Completes G) (hL : L ∈ G.leaves) (ho : G.owner L = some 3)
-    {S T : List Nat} {k : Nat} (hn : ∀ x ∈ S ++ T, x ∈ V0) :
-    P1.Ans (clone G L) S T k ↔ P0.Ans G S T k := by
-  constructor
-  · apply route_map_on (clone_completes hG hL) (splitρ G L)
-    · exact fun _ he => (clone_edge.mp he).2.2
-    · exact fun x hx _ ha => (clone_den hG ho (hn x hx) ha).mp
-  · apply route_map_on hG id
-    · exact fun _ he => clone_old_edge hG he
-    · exact fun x hx _ ha => (split_den_old hG (hn x hx) ha).mpr
-
-theorem clone_holds (hG : P0.Completes G) (hL : L ∈ G.leaves) (ho : G.owner L = some 3) (w : LVal) :
-    ∀ t : Form.LeafClaim.PortionFormulas.QF, (∀ x ∈ t.names, x ∈ V0) →
-      (t.holds P1 (clone G L) (cloneVal G L w) ↔ t.holds P0 G w)
-  | .tt, _ | .ff, _ => Iff.rfl
-  | .route _ _ _, hn => clone_route hG hL ho hn
-  | .ex x, hn => by
-    have hx := hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])
-    constructor
-    · rintro ⟨a,ha,hd⟩
-      exact ⟨_, projects_leaf hL ha, (clone_den hG ho hx ha).mp hd⟩
-    · rintro ⟨a,ha,hd⟩
-      exact ⟨a,old_leaf ha,(split_den_old hG hx ha).mpr hd⟩
-  | .exs x p, hn => by
-    have hx := hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])
-    have hp := fun y (hy : y ∈ p.names) => hn y (by simp [Form.LeafClaim.PortionFormulas.QF.names,hy])
-    constructor
-    · rintro ⟨a,ha,hd,ht⟩
-      exact ⟨_,projects_leaf hL ha,(clone_den hG ho hx ha).mp hd,(clone_local hG ho ha p hp).mp ht⟩
-    · rintro ⟨a,ha,hd,ht⟩
-      refine ⟨a,old_leaf ha,(split_den_old hG hx ha).mpr hd,(clone_local hG ho (old_leaf ha) p hp).mpr ?_⟩
-      simpa [old_projection ha] using ht
-  | .alls x p, hn => by
-    have hx := hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names])
-    have hp := fun y (hy : y ∈ p.names) => hn y (by simp [Form.LeafClaim.PortionFormulas.QF.names,hy])
-    constructor
-    · intro h a ha hd
-      have := (clone_local hG ho (old_leaf ha) p hp).mp (h a (old_leaf ha) ((split_den_old hG hx ha).mpr hd))
-      simpa [old_projection ha] using this
-    · intro h a ha hd
-      exact (clone_local hG ho ha p hp).mpr (h _ (projects_leaf hL ha) ((clone_den hG ho hx ha).mp hd))
-  | .not p, hn => not_congr (clone_holds hG hL ho w p hn)
-  | .and p q, hn => and_congr
-      (clone_holds hG hL ho w p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names,hx])))
-      (clone_holds hG hL ho w q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names,hx])))
-  | .or p q, hn => or_congr
-      (clone_holds hG hL ho w p (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names,hx])))
-      (clone_holds hG hL ho w q (fun x hx => hn x (by simp [Form.LeafClaim.PortionFormulas.QF.names,hx])))
-
-end Pullback
-
-theorem full_split_fields (p q : Form.LeafClaim.PortionFormulas.QF) (hp : ∀ x ∈ p.names, x ∈ V0)
-    (hq : ∀ x ∈ q.names, x ∈ V0) :
-    qField P1 p q = qField P0 p q := by
-  ext b
-  constructor
-  · rintro ⟨G,w,hG,hp',hq'⟩
-    have ok : RelabelOK P1 P0 k10 V0 := relabelOK_of (by decide)
-    exact ⟨_,w,relabel_completes ok hG,(relabel_holds ok hG p hp).mpr hp',
-      (relabel_holds ok hG q hq).trans hq'⟩
-  · rintro ⟨G,w,hG,hp',hq'⟩
-    obtain ⟨L,hL,ho⟩ := exists_L0 hG
-    exact ⟨_,_,clone_completes hG hL,(clone_holds hG hL ho w p hp).mpr hp',
-      (clone_holds hG hL ho w q hq).trans hq'⟩
-
+theorem full_split_fields (p q : QF) (hp : ∀ x ∈ p.names, x ∈ V0) (hq : ∀ x ∈ q.names, x ∈ V0) :
+    qField P1 p q = qField P0 p q :=
+  multiSection.qField_eq (by decide) hp hq
 
 /-! ## The same pair in the language of bound leaves
 
@@ -485,8 +155,7 @@ theorem native_separates_full_split :
     (∃ G, P1.Completes G) ∧ (∀ G, P1.Completes G → Claim.holds P1 G Env.empty atLeastTwo) ∧
     (∃ G, P0.Completes G ∧ Claim.holds P0 G Env.empty atLeastTwo) ∧
     (∃ G, P0.Completes G ∧ ¬ Claim.holds P0 G Env.empty atLeastTwo) := by
-  obtain ⟨G,hG,_⟩ := coarse_both_counts.1
-  obtain ⟨L,hL,_⟩ := exists_L0 hG
-  exact ⟨⟨_,clone_completes hG hL⟩,fun _ h => fine_needs_two h, coarse_both_counts⟩
+  exact ⟨⟨⟨[1, 4, 5], some, [(1, 4)]⟩, (P1.completesB_iff _).1 (by decide)⟩, fun _ h => fine_needs_two h,
+    coarse_both_counts⟩
 
 end Cascade.Organization.Redescription.LeafSplit

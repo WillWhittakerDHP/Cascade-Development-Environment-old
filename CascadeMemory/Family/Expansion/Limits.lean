@@ -3,11 +3,9 @@ import Cascade.Answer.Field
 import Cascade.Family
 import Mathlib.Tactic
 import CascadeMemory.Family.Expansion.Progress
-import CascadeMemory.Support.Relevance.QuestionRelevance
 
 open Cascade.Family.Expansion.Refinement (Confused)
 open Cascade.Family.Expansion.Examples.FourPoint (s)
-open Cascade.Support.Relevance (Determines Flip GraftClosed MinDet)
 
 
 /-!
@@ -24,9 +22,7 @@ gives neither of the others (`Examples.FirstBlock`); without a nonempty block, `
 that the family lacks (`Refinement.confused_mono`), so `G3` can be lost under restriction and not gained.
 An `o` that resolves `q` alone completes every `s` (`Cascade.Observation.Resolves.trans`).
 
-A coarsest completion can have a joint kernel strictly finer than that of `(s, q)` (`Examples.FinerJoint`).  On a
-graft-closed family every minimal determining set is the set of flip coordinates (`graft_minDet_eq_flip`), and there
-may be none when no finite set determines the question (`evZero_no_minDet`).
+A coarsest completion can have a joint kernel strictly finer than that of `(s, q)` (`Examples.FinerJoint`).
 -/
 
 namespace Cascade.Family.Expansion.Limits
@@ -213,66 +209,3 @@ theorem coarsest {C : Type} (g : Fin 3 → C) (i j : Fin 3) (hij : i ≠ j) (hg 
 theorem strictly_finer : (FinerJoint.s 0, o 0) ≠ (FinerJoint.s 1, o 1) ∧
     (FinerJoint.s 0, q 0) = (FinerJoint.s 1, q 1) := by decide
 end Cascade.Family.Expansion.Examples.FinerJoint
-namespace Cascade.Family.Expansion.Limits
-open Cascade.Observation Cascade.Family Classical
-
-/-! ## Graft-closed families without a finite determining set -/
-section Graft
-variable {ι β γ : Type}
-
-
-theorem graft_minDet_eq_flip [DecidableEq ι] {D : Set (ι → β)} {f : (ι → β) → γ}
-    (hD : GraftClosed D) {S : Set ι} (hS : MinDet D f S) : S = {i | Flip D f i} := by
-  apply Set.Subset.antisymm
-  · intro i hi
-    have hnd := hS.2 _ (Set.sdiff_singleton_ssubset.2 hi)
-    simp only [Determines, not_forall] at hnd
-    obtain ⟨x, hx, y, hy, hag, hne⟩ := hnd
-    refine ⟨x, hx, Function.update x i (y i), hD x hx y hy i, fun j hj => by simp [hj], ?_⟩
-    have e : f (Function.update x i (y i)) = f y := hS.1 _ (hD x hx y hy i) y hy fun j hj => by
-      by_cases hji : j = i
-      · subst hji; simp
-      · simp only [Function.update_of_ne hji]; exact hag j ⟨hj, hji⟩
-    rw [e]; exact hne
-  · intro i hi
-    by_contra hn
-    obtain ⟨x, hx, y, hy, hag, hne⟩ := hi
-    exact hne (hS.1 x hx y hy fun j hj => hag j fun e => hn (e ▸ hj))
-
-/-- The sequence is eventually false. -/
-def evZero (x : ℕ → Bool) : Prop := ∃ N, ∀ n ≥ N, x n = false
-
-theorem evZero_no_flip (i : ℕ) : ¬ Flip Set.univ evZero i := by
-  rintro ⟨x, -, y, -, hag, hne⟩
-  apply hne
-  apply propext
-  constructor
-  · rintro ⟨N, hN⟩
-    refine ⟨max N (i + 1), fun n hn => ?_⟩
-    rw [← hag n (by omega)]; exact hN n (by omega)
-  · rintro ⟨N, hN⟩
-    refine ⟨max N (i + 1), fun n hn => ?_⟩
-    rw [hag n (by omega)]; exact hN n (by omega)
-
-theorem evZero_no_minDet : (∀ x ∈ (Set.univ : Set (ℕ → Bool)), ∀ y ∈ (Set.univ : Set (ℕ → Bool)),
-      ∀ i, Function.update x i (y i) ∈ (Set.univ : Set (ℕ → Bool))) ∧
-    Determines (Set.univ : Set (ℕ → Bool)) evZero Set.univ ∧
-    {i | Flip Set.univ evZero i} = ∅ ∧
-    ¬ ∃ S, MinDet (Set.univ : Set (ℕ → Bool)) evZero S := by
-  have hflip : {i | Flip Set.univ evZero i} = ∅ :=
-    Set.eq_empty_of_forall_notMem fun i hi => evZero_no_flip i hi
-  refine ⟨fun _ _ _ _ _ => trivial, fun x _ y _ h => by rw [show x = y from funext fun i => h i trivial],
-    hflip, ?_⟩
-  rintro ⟨S, hS⟩
-  have hS' := graft_minDet_eq_flip (fun _ _ _ _ _ => trivial) hS
-  rw [hflip] at hS'
-  subst hS'
-  have := hS.1 (fun _ => false) trivial (fun _ => true) trivial (fun _ h => absurd h (Set.notMem_empty _))
-  have h1 : evZero (fun _ => false) := ⟨0, fun _ _ => rfl⟩
-  rw [this] at h1
-  obtain ⟨N, hN⟩ := h1
-  exact Bool.noConfusion (hN N le_rfl)
-
-end Graft
-
-end Cascade.Family.Expansion.Limits

@@ -15,6 +15,7 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Obstructions
 
+open Choice.Transversal (jointCell)
 open Settling Remedies BlockSensitivity
 
 section
@@ -23,12 +24,12 @@ variable {X Y ι O : Type} {R : X → Y → Prop} {t : ι → X → O} {A : Set 
 
 theorem exists_anchored_adversary_iff (x : X) :
     (∃ F, Adversary R t A F ∧ Γ ∈ F n ∧ ∀ k, ∀ S ∈ F k, x ∈ S) ↔
-      x ∈ Γ ∧ ∀ T : Finset ι, ↑T ⊆ A → T.card ≤ n → ¬ ∃ y, ∀ z ∈ agree t Γ x T, R z y := by
+      x ∈ Γ ∧ ∀ T : Finset ι, ↑T ⊆ A → T.card ≤ n → ¬ ∃ y, ∀ z ∈ jointCell t ↑T Γ x, R z y := by
   classical
-  have h0 : agree t Γ x ∅ = Γ := by ext z; simp [agree]
+  have h0 : jointCell t ↑(∅ : Finset ι) Γ x = Γ := by ext z; simp [jointCell]
   constructor
   · rintro ⟨F, hF, hΓ, hx⟩
-    have key (T : Finset ι) : ↑T ⊆ A → T.card ≤ n → ∃ S ∈ F (n - T.card), S ⊆ agree t Γ x T := by
+    have key (T : Finset ι) : ↑T ⊆ A → T.card ≤ n → ∃ S ∈ F (n - T.card), S ⊆ jointCell t ↑T Γ x := by
       induction T using Finset.induction_on with
       | empty => exact fun _ _ => ⟨Γ, hΓ, h0.ge⟩
       | insert i T hiT ih =>
@@ -62,7 +63,7 @@ def R {n : ℕ} (x : Finset (Fin (2 * n + 1))) (b : Bool) : Prop := b = decide (
 def G (n : ℕ) : Set (Finset (Fin (2 * n + 1))) := {x | x = ∅ ∨ x.card = n + 1}
 
 theorem anchored (n : ℕ) (T : Finset (Fin (2 * n + 1))) (hT : T.card ≤ n) :
-    ¬ ∃ y, ∀ z ∈ agree (t n) (G n) ∅ T, R z y := by
+    ¬ ∃ y, ∀ z ∈ jointCell (t n) ↑T (G n) ∅, R z y := by
   rintro ⟨y, hy⟩
   obtain ⟨s, hs, hc⟩ := Finset.exists_subset_card_eq (s := Tᶜ) (n := n + 1)
     (by rw [Finset.card_compl, Fintype.card_fin]; omega)

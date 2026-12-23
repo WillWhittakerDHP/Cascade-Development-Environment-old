@@ -29,6 +29,7 @@ set_option autoImplicit false
 
 namespace Cascade.Settling.Remedies
 
+open Cascade.Inquiry.Schema
 open _root_.Inquiry.Resolution Choice.Transversal Choice.Transversal.Allowance
 open Cascade.Inquiry.DisturbingTests.BoundedDisturbance (Tree)
 
@@ -39,7 +40,8 @@ theorem reportSuffices_of_refines_of_nonempty {γ : Type} {f : X → β} {g : X 
     ReportSuffices R t A n Γ g := by
   obtain ⟨x, hx⟩ := hΓ
   obtain ⟨σ, hw, hs⟩ := h (f x)
-  obtain ⟨y, -⟩ := FreeAccess.settlesAt_full_cell R t A σ n _ x hw ((settles_iff_forall_settlesAt ..).1 hs x ⟨hx, rfl⟩)
+  obtain ⟨-, -, -, y, -⟩ := FreeAccess.certificate_of_settlesAt_card R t A σ n _ x hw
+    ((settles_iff_forall_settlesAt ..).1 hs x ⟨hx, rfl⟩)
   have : Inhabited Y := ⟨y⟩
   exact reportSuffices_of_refines R t hfg h
 
@@ -115,8 +117,8 @@ theorem Parity.reportSuffices_iff (g : Bool × Bool → β) :
       have h2 := (settleable_one_iff _).1 (hs (g c))
       have h3 : ({a, b, c} : Set (Bool × Bool)).ncard = 3 :=
         Set.ncard_eq_three.2 ⟨a, b, c, hne.1, hne.2.1, hne.2.2, rfl⟩
-      have := Set.ncard_le_ncard (s := {a, b, c}) (t := fibre g Set.univ (g c))
-        (by rintro _ (rfl | rfl | rfl) <;> simp [fibre, h, h'])
+      have := Set.ncard_le_ncard (s := {a, b, c}) (t := OutcomeCells.cell Set.univ g (g c))
+        (by rintro _ (rfl | rfl | rfl) <;> simp [OutcomeCells.cell, h, h'])
       omega
     have h1 := key (false, false) (false, true) (true, false)
     have h2 := key (false, false) (false, true) (true, true)

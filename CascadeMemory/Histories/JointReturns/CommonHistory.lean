@@ -1,5 +1,5 @@
 import Mathlib
-import CascadeMemory.Histories.JointReturns.OrderedCuts
+import CascadeMemory.Histories.JointReturns.SharedOccurrences
 
 /-!
 # A common history for several records

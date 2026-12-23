@@ -1,5 +1,5 @@
 import Mathlib
-import CascadeMemory.Observation.ReadingVerdicts.Settlement
+import CascadeMemory.Observation.Recovery.LinearRecovery
 
 /-!
 # Decoders whose guard is exact, and least decoder gains
@@ -133,7 +133,7 @@ theorem guard_fires {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [No
     {O : V →ₗ[ℝ] W} {f : V →ₗ[ℝ] ℝ} {R : W →ₗ[ℝ] ℝ} (hR : R.comp O = f) {κ : ℝ} (hκ : ∀ z, ‖R z‖ ≤ κ * ‖z‖)
     (hκ0 : 0 ≤ κ) {w : W} {ε c : ℝ} {x : V} (hx : ‖O x - w‖ ≤ ε) :
     (f x ≤ c - 2 * κ * ε → R w + κ * ε ≤ c) ∧ (c + 2 * κ * ε ≤ f x → c ≤ R w - κ * ε) := by
-  have := abs_le.1 (ReadingVerdicts.linear_recovery_bound hR hκ hκ0 hx)
+  have := abs_le.1 (linear_recovery_bound hR hκ hκ0 hx)
   exact ⟨fun h => by linarith, fun h => by linarith⟩
 
 theorem scaled_reading_decided_poorly_estimated {t ε : ℝ} (ht : t ≠ 0) (hε : 0 ≤ ε) (v : ℝ × ℝ) :

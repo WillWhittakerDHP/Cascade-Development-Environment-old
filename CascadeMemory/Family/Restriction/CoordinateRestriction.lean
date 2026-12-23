@@ -8,11 +8,13 @@ A situation is a pair: a physical account and a body of guidance.  A guidance ac
 situations by a condition on the guidance coordinate alone, a physical act (`physicalAct`) by one on the physical
 coordinate alone.
 
-* `physical_fields_iff`: a guidance act leaves the answer field of every physical question unchanged iff it
-  removes no physical account from the family (`Prod.fst '' guidanceAct Γ g = Prod.fst '' Γ`).
+* `fields_through_iff`: two families have the same answer field for every question that reads a situation only through
+  a map `α` iff they have the same image under `α`.  So a guidance act leaves the answer field of every physical
+  question unchanged iff it removes no physical account from the family, and the same holds for physical acts and
+  questions about guidance.
 * `rectangle_silent`: on a product of accounts and guidance, every guidance act that leaves some guidance standing
   removes no physical account.
-* `physical_act_silent_iff`, `rectangle_physical_silent`: the same for physical acts and questions about guidance.
+* `rectangle_physical_silent`: the same for physical acts and guidance.
 * `Examples.Correlated.guidance_act_changes_physics`: on a family that is not a product, a guidance act can settle a
   physical question.
 * `Examples.Compliance.silent_and_conclusion_changes`: a guidance act that removes no physical account can settle a
@@ -25,16 +27,15 @@ open Cascade.Answer
 variable {P G A : Type}
 
 /-- Restrict a family by a condition on the guidance coordinate alone. -/
-def guidanceAct (Γ : Set (P × G)) (g : G → Prop) : Set (P × G) := {s | s ∈ Γ ∧ g s.2}
+def guidanceAct (Γ : Set (P × G)) (g : G → Prop) : Set (P × G) := restrict Γ fun s => g s.2
 
 /-- Restrict a family by a condition on the physical coordinate alone. -/
-def physicalAct (Γ : Set (P × G)) (p : P → Prop) : Set (P × G) := {s | s ∈ Γ ∧ p s.1}
+def physicalAct (Γ : Set (P × G)) (p : P → Prop) : Set (P × G) := restrict Γ fun s => p s.1
 
 theorem guidanceAct_subset (Γ : Set (P × G)) (g : G → Prop) : guidanceAct Γ g ⊆ Γ := fun _ h => h.1
 
-theorem physical_fields_iff (Γ : Set (P × G)) (g : G → Prop) :
-    (∀ (B : Type) (q : P → B), Field (guidanceAct Γ g) (q ∘ Prod.fst) = Field Γ (q ∘ Prod.fst)) ↔
-      Prod.fst '' guidanceAct Γ g = Prod.fst '' Γ := by
+theorem fields_through_iff {M V : Type} (Γ Δ : Set M) (α : M → V) :
+    (∀ (B : Type) (q : V → B), Field Δ (q ∘ α) = Field Γ (q ∘ α)) ↔ α '' Δ = α '' Γ := by
   simp only [Field.comp]; exact Field.eq_iff_forall
 
 theorem rectangle_silent (S : Set P) (T : Set G) (g : G → Prop) (hg : ∃ t ∈ T, g t) :
@@ -44,11 +45,6 @@ theorem rectangle_silent (S : Set P) (T : Set G) (g : G → Prop) (hg : ∃ t �
   · exact Set.image_mono (guidanceAct_subset _ g)
   · rintro _ ⟨⟨p, t'⟩, ⟨hp, -⟩, rfl⟩
     exact ⟨(p, t), ⟨⟨hp, ht⟩, hgt⟩, rfl⟩
-
-theorem physical_act_silent_iff (Γ : Set (P × G)) (p : P → Prop) :
-    (∀ (B : Type) (q : G → B), Field (physicalAct Γ p) (q ∘ Prod.snd) = Field Γ (q ∘ Prod.snd)) ↔
-      Prod.snd '' physicalAct Γ p = Prod.snd '' Γ := by
-  simp only [Field.comp]; exact Field.eq_iff_forall
 
 theorem rectangle_physical_silent (S : Set P) (T : Set G) (p : P → Prop) (hp : ∃ s ∈ S, p s) :
     Prod.snd '' physicalAct (S ×ˢ T) p = Prod.snd '' (S ×ˢ T) := by

@@ -19,7 +19,7 @@ theorem never_needed_of_meets_withdrawn_iff (HK HKr : Set Η) (O : Η → α) (C
     (t : T) :
     (∀ A : Set α, (HKr ∩ O ⁻¹' A).Nonempty →
         t ∉ needed (HK ∩ O ⁻¹' A) (HKr ∩ O ⁻¹' A) C) ↔
-      ∀ h' ∈ HKr, goodCell HK O C t (O h') → C h' t := by
+      ∀ h' ∈ HKr, LawTransport.must HK O {h | C h t} (O h') → C h' t := by
   constructor
   · intro H h' h'r hg
     by_contra hC

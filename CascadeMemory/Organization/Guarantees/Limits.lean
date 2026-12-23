@@ -1,20 +1,17 @@
 import CascadeMemory.Organization.Guarantees.Diagnosis
 
 /-!
-# Limits of guarantees, catalogues and choosing
+# Limits of guarantees and choosing
 
 * Adding a duty leaves the compliant admissible histories unchanged iff they all meet it already
   (`addConstituent_same_iff`).
 * A failing history can breach a duty while the guarantee fails too (`pump_breached_failure_with_org_failure`).
-* A sound catalogue certificate for `R` exists iff `hull R ⊆ S` (`catalogue_certifiable_iff`).
-* Row covers and choosing sets bound each other (`choosing_of_rowCover`, `rowCover_of_choosing`).  An exact cover is a
-  row cover if every row has a success (`rowCover_of_exact`).  Without that hypothesis `chooseNum` can be `sInf ∅ = 0`
-  (`chooseNum_junk`).
+* A choosing set gives a row cover with at most as many rectangles (`rowCover_of_choosing`), the converse of
+  `choosing_of_rowCover`.  If some row has no success, `chooseNum` can be `sInf ∅ = 0` (`chooseNum_junk`).
 -/
 
 namespace Cascade.Organization.Guarantees.Limits
 open Set Guarantees
-open Agreement.Rejoining.MarginalHull (hull subset_hull)
 
 /-! ## Adding a duty -/
 
@@ -89,34 +86,10 @@ theorem pumpDuty3_every_history_breached :
   rw [pumpDuty3_infeasible] at hm
   exact hm
 
-/-! ## A sound catalogue certificate for `R` exists iff `hull R ⊆ S`. -/
-
-theorem catalogue_certifiable_iff {α β : Type*} (S R : Set (α × β)) :
-    (∃ Φ, CatalogueSound S Φ ∧ Φ (Prod.fst '' R) (Prod.snd '' R)) ↔ hull R ⊆ S := by
-  constructor
-  · rintro ⟨Φ, hΦ, hR⟩; exact catalogue_guarantee_hull hΦ hR
-  · intro h
-    refine ⟨fun A B => A ×ˢ B ⊆ S, ?_, h⟩
-    intro R' hR'
-    exact (subset_hull R').trans hR'
-
 /-! ## Row covers
 
 If every row has a success, `chooseNum` is the least number of success rectangles (each inside the successes) such
 that every row lies in one with a nonempty column set. -/
-
-def IsRowCover {m n : ℕ} (M : Fin m → Fin n → Bool)
-    (K : Finset (Finset (Fin m) × Finset (Fin n))) : Prop :=
-  (∀ k ∈ K, ∀ r ∈ k.1, ∀ c ∈ k.2, M r c = true) ∧ ∀ r, ∃ k ∈ K, r ∈ k.1 ∧ k.2.Nonempty
-
-theorem choosing_of_rowCover {m n : ℕ} (M : Fin m → Fin n → Bool)
-    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsRowCover M K) :
-    ∃ C : Finset (Fin n), C.card ≤ K.card ∧ IsChoosing M C := by
-  obtain ⟨C, hcard, hC⟩ := exists_transversal K
-  refine ⟨C, hcard, fun r => ?_⟩
-  obtain ⟨k, hk, hr, hne⟩ := hK.2 r
-  obtain ⟨c', hc'C, hc'k⟩ := hC k hk hne
-  exact ⟨c', hc'C, hK.1 k hk r hr c' hc'k⟩
 
 theorem rowCover_of_choosing {m n : ℕ} (M : Fin m → Fin n → Bool) {C : Finset (Fin n)}
     (hC : IsChoosing M C) :
@@ -130,13 +103,6 @@ theorem rowCover_of_choosing {m n : ℕ} (M : Fin m → Fin n → Bool) {C : Fin
   · intro r
     obtain ⟨c, hcC, hc⟩ := hC r
     exact ⟨_, Finset.mem_image_of_mem _ hcC, by simpa using hc, Finset.singleton_nonempty _⟩
-
-theorem rowCover_of_exact {m n : ℕ} (M : Fin m → Fin n → Bool) (hM : ∀ r, ∃ c, M r c = true)
-    {K : Finset (Finset (Fin m) × Finset (Fin n))} (hK : IsExactCover M K) : IsRowCover M K := by
-  refine ⟨fun k hk r hr c hc => (hK r c).2 ⟨k, hk, hr, hc⟩, fun r => ?_⟩
-  obtain ⟨c, hc⟩ := hM r
-  obtain ⟨k, hk, hr, hck⟩ := (hK r c).1 hc
-  exact ⟨k, hk, hr, c, hck⟩
 
 theorem chooseNum_junk : chooseNum (fun (_ : Fin 1) (_ : Fin 1) => false) = 0 := by
   unfold chooseNum

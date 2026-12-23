@@ -20,23 +20,24 @@ set_option autoImplicit false
 
 namespace Cascade.Inquiry.DisturbingTests
 
-open AdaptivePlans (Tree preset Model disagreements)
-open Histories.Edits.Examples.MissingB2 (dStep tests)
+open AdaptivePlans (Tree preset Model Triple.model disagreements)
 
 theorem maximal_lists :
-    (∀ x x', (tests dStep).run (preset [0, 1]) x = (tests dStep).run (preset [0, 1]) x' ↔ x.1 = x'.1 ∧ x.2.1 = x'.2.1) ∧
-    (∀ x x', (tests dStep).run (preset [0, 2]) x = (tests dStep).run (preset [0, 2]) x' ↔ x.1 = x'.1 ∧ x.2.2 = x'.2.2) ∧
-    (∀ w : List (Fin 3),
-      (∀ x x', (tests dStep).run (preset [0, 1]) x = (tests dStep).run (preset [0, 1]) x' →
-        (tests dStep).run (preset w) x = (tests dStep).run (preset w) x') ∨
-      ∀ x x', (tests dStep).run (preset [0, 2]) x = (tests dStep).run (preset [0, 2]) x' →
-        (tests dStep).run (preset w) x = (tests dStep).run (preset w) x') ∧
-    ¬ ∃ w : List (Fin 3), ∀ x x', (tests dStep).run (preset w) x = (tests dStep).run (preset w) x' →
-      (tests dStep).run (preset [0, 1]) x = (tests dStep).run (preset [0, 1]) x' ∧
-        (tests dStep).run (preset [0, 2]) x = (tests dStep).run (preset [0, 2]) x' := by
-  have h₁ : ∀ x x', (tests dStep).run (preset [0, 1]) x = (tests dStep).run (preset [0, 1]) x' ↔
+    (∀ x x', Triple.model.run (preset [.A, .B]) x = Triple.model.run (preset [.A, .B]) x' ↔
+      x.1 = x'.1 ∧ x.2.1 = x'.2.1) ∧
+    (∀ x x', Triple.model.run (preset [.A, .C]) x = Triple.model.run (preset [.A, .C]) x' ↔
+      x.1 = x'.1 ∧ x.2.2 = x'.2.2) ∧
+    (∀ w : List DestructiveSettling.Test,
+      (∀ x x', Triple.model.run (preset [.A, .B]) x = Triple.model.run (preset [.A, .B]) x' →
+        Triple.model.run (preset w) x = Triple.model.run (preset w) x') ∨
+      ∀ x x', Triple.model.run (preset [.A, .C]) x = Triple.model.run (preset [.A, .C]) x' →
+        Triple.model.run (preset w) x = Triple.model.run (preset w) x') ∧
+    ¬ ∃ w : List DestructiveSettling.Test, ∀ x x', Triple.model.run (preset w) x = Triple.model.run (preset w) x' →
+      Triple.model.run (preset [.A, .B]) x = Triple.model.run (preset [.A, .B]) x' ∧
+        Triple.model.run (preset [.A, .C]) x = Triple.model.run (preset [.A, .C]) x' := by
+  have h₁ : ∀ x x', Triple.model.run (preset [.A, .B]) x = Triple.model.run (preset [.A, .B]) x' ↔
       x.1 = x'.1 ∧ x.2.1 = x'.2.1 := by decide
-  have h₂ : ∀ x x', (tests dStep).run (preset [0, 2]) x = (tests dStep).run (preset [0, 2]) x' ↔
+  have h₂ : ∀ x x', Triple.model.run (preset [.A, .C]) x = Triple.model.run (preset [.A, .C]) x' ↔
       x.1 = x'.1 ∧ x.2.2 = x'.2.2 := by decide
   refine ⟨h₁, h₂, ?_⟩
   constructor

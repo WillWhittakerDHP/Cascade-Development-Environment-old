@@ -50,6 +50,29 @@ theorem proj_cons_neg (A : L → Prop) [DecidablePred A] {a : L} (h : ¬ A a) (w
 theorem proj_append (A : L → Prop) [DecidablePred A] (u v : List L) :
     proj A (u ++ v) = proj A u ++ proj A v := List.filter_append u v
 
+namespace OrderedCuts
+
+theorem mem_proj (A : L → Prop) [DecidablePred A] {a : L} {w : List L} :
+    a ∈ proj A w ↔ a ∈ w ∧ A a := by simp [proj]
+
+theorem proj_congr (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
+    (h : ∀ a ∈ w, P a ↔ Q a) : proj P w = proj Q w :=
+  List.filter_congr fun a ha => by simp [h a ha]
+
+theorem proj_proj_of_imp (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
+    (hPQ : ∀ a ∈ w, P a → Q a) : proj P (proj Q w) = proj P w := by
+  unfold proj
+  rw [List.filter_filter]
+  exact List.filter_congr fun a ha => by simpa using hPQ a ha
+
+theorem proj_take_prefix (P : L → Prop) [DecidablePred P] (w : List L) {k l : ℕ} (h : k ≤ l) :
+    proj P (w.take k) <+: proj P (w.take l) := by
+  have : w.take k = (w.take l).take k := by rw [List.take_take, min_eq_left h]
+  rw [this]
+  exact (List.take_prefix k _).filter _
+
+end OrderedCuts
+
 theorem run_sync_iff (S : LTS X L) (T : LTS Y L) (A B : L → Prop) [DecidablePred A]
     [DecidablePred B] {x x' : X} {y y' : Y} {w : List L} :
     Dynamics.Runs.Run (sync S T A B) (x, y) w (x', y') ↔

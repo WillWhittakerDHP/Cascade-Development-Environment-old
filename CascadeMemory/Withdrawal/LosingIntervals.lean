@@ -1,4 +1,4 @@
-import CascadeMemory.Observation.PointDetermination.Hitting
+import CascadeMemory.Sufficiency.PointDetermination.AdditiveOperations
 import CascadeMemory.Withdrawal.Exclusion
 
 /-!
@@ -17,8 +17,7 @@ set_option autoImplicit false
 
 namespace Cascade.Withdrawal
 
-open Sufficiency.PointDetermination (hitting forced)
-open Observation.PointDetermination.Hitting (hitting_interval_iff_general)
+open Sufficiency.PointDetermination (hitting forced hitting_eq_Icc_forced hitting_interval_iff_general)
 
 variable {α : Type} {U : Set (Set α)} {C : Set α}
 
@@ -29,12 +28,9 @@ theorem losing_eq_hitting (hU : IsUpperSet U) (hc : MinComplete U C) :
 theorem losing_eq_Icc (hU : IsUpperSet U) (hc : MinComplete U C) (h : ∀ S ∈ Grounds U C, ∃ p, S = {p}) :
     {D | D ⊆ C ∧ C \ D ∉ U} = Set.Icc {p | {p} ∈ Grounds U C} C := by
   rw [losing_eq_hitting hU hc]
-  ext D
-  refine ⟨fun ⟨hD, hh⟩ => ⟨fun p hp => ?_, hD⟩, fun ⟨hL, hD⟩ => ⟨hD, fun S hS => ?_⟩⟩
-  · obtain ⟨_, rfl, hx⟩ := hh _ hp
-    exact hx
-  · obtain ⟨p, rfl⟩ := h S hS
-    exact ⟨p, rfl, hL hS⟩
+  refine hitting_eq_Icc_forced (fun A hA => ⟨hA.1, ?_⟩) fun A hA => ?_ <;> obtain ⟨p, rfl⟩ := h A hA
+  · exact Set.singleton_nonempty p
+  · exact ⟨p, rfl, hA⟩
 
 theorem losing_interval_iff (hU : IsUpperSet U) (hc : MinComplete U C) (h0 : ∅ ∉ U) :
     (∃ L H, {D | D ⊆ C ∧ C \ D ∉ U} = Set.Icc L H) ↔ ∀ S ∈ Grounds U C, ∃ p, S = {p} := by

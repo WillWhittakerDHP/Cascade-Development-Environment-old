@@ -29,9 +29,9 @@ def p : Standin 4 :=
 
 def hidden : Finset (Fin 4) := {1, 2}
 
-theorem forced_eq : forced p = [0, 3] := by decide
+theorem forced_eq : p.minSlots = [0, 3] := by decide
 
-theorem hiddenCount_forced : hiddenCount hidden (forced p) = 0 := by decide
+theorem hiddenCount_forced : hiddenCount hidden p.minSlots = 0 := by decide
 
 theorem route : RouteSlots 4 3 [0] [3] p.hiN [0, 1, 2, 3] :=
   ⟨0, by simp, 3, by simp, [1, 2, 3], rfl, by decide, by decide,
@@ -63,7 +63,7 @@ theorem least_cap (cap : Nat) :
       exact absurd (routeB_iff.mpr this) (by decide)
   · intro hcap
     refine (capped_yes_iff p hidden cap 3 [0] [3]).mpr ⟨by decide, _, route, ?_⟩
-    have : hiddenCount hidden (forced p ++ [0, 1, 2, 3]) = 2 := by decide
+    have : hiddenCount hidden (p.minSlots ++ [0, 1, 2, 3]) = 2 := by decide
     omega
 
 theorem leastCap_eq (h : ULinkQ 4 3 [0] [3] p.hiN) : leastCap p hidden 3 [0] [3] h = 2 := by
@@ -81,12 +81,12 @@ def p : Standin 5 :=
 
 def hidden : Finset (Fin 5) := {1, 2, 4}
 
-theorem forced_eq : forced p = [0, 3, 0, 4] := by decide
+theorem forced_eq : p.minSlots = [0, 3, 0, 4] := by decide
 
-theorem hiddenCount_forced : hiddenCount hidden (forced p) = 1 := by decide
+theorem hiddenCount_forced : hiddenCount hidden p.minSlots = 1 := by decide
 
 theorem four_in_every (c : List (Fin 5) × List GEdge) (hc : c ∈ p.Γ) : (4 : Fin 5) ∈ c.1 :=
-  forced_mem p hc 4 (by decide)
+  minSlots_sub hc 4 (by decide)
 
 theorem route : RouteSlots 5 3 [0] [3] p.hiN [0, 1, 2, 3] :=
   ⟨0, by simp, 3, by simp, [1, 2, 3], rfl, by decide, by decide,
@@ -121,7 +121,7 @@ theorem least_cap (cap : Nat) :
       exact absurd (routeB_iff.mpr this) (by decide)
   · intro hcap
     refine (capped_yes_iff p hidden cap 3 [0] [3]).mpr ⟨by decide, _, route, ?_⟩
-    have : hiddenCount hidden (forced p ++ [0, 1, 2, 3]) = 3 := by decide
+    have : hiddenCount hidden (p.minSlots ++ [0, 1, 2, 3]) = 3 := by decide
     omega
 
 theorem internal_count_insufficient : ¬ ∃ c ∈ capped p hidden 2, ULinkQ 5 3 [0] [3] c.2 :=
@@ -181,8 +181,8 @@ theorem shared_cap2 :
     ∃ c ∈ capped p hidden 2, ULinkQ 5 2 [0] [3] c.2 ∧ ULinkQ 5 2 [0] [4] c.2 := by
   refine ⟨slotCompletion p ([0, 1, 3] ++ [0, 2, 4]),
     ⟨slotCompletion_mem p (by decide) (by decide), by decide⟩, ?_, ?_⟩
-  · exact route1.lift (P := forced p ++ ([0, 1, 3] ++ [0, 2, 4])) (by decide)
-  · exact route2.lift (P := forced p ++ ([0, 1, 3] ++ [0, 2, 4])) (by decide)
+  · exact route1.lift (P := p.minSlots ++ ([0, 1, 3] ++ [0, 2, 4])) (by decide)
+  · exact route2.lift (P := p.minSlots ++ ([0, 1, 3] ++ [0, 2, 4])) (by decide)
 
 end TwoTargets
 
@@ -273,14 +273,14 @@ theorem walk_to_last {ℓ : Nat} : ∀ j, ∀ a : Fin (ℓ + 1), a.val + j = ℓ
     exact ⟨⟨a.val + 1, by omega⟩ :: vs, by simp [hl],
       VWalk.cons (ge a.val (a.val + 1)) (chain_mem_hiN (by omega)) rfl rfl w⟩
 
-theorem hiddenCount_forced (ℓ : Nat) : hiddenCount (hidden ℓ) (forced (p ℓ)) = 0 := by
+theorem hiddenCount_forced (ℓ : Nat) : hiddenCount (hidden ℓ) (p ℓ).minSlots = 0 := by
   unfold hiddenCount
   rw [Finset.card_eq_zero]
   ext i
   simp only [Finset.mem_inter, List.mem_toFinset, Finset.notMem_empty, iff_false, not_and]
   intro hi hh
   have hh := mem_hidden.mp hh
-  simp only [forced, knownEnds, p, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
+  simp only [minSlots, p, List.mem_append, List.mem_cons, List.not_mem_nil, or_false,
     List.mem_filter, List.any_nil, Bool.false_eq_true, and_false] at hi
   rcases hi with rfl | rfl
   · simp at hh
@@ -319,7 +319,7 @@ theorem least_cap {ℓ : Nat} (hℓ : 1 ≤ ℓ) (cap : Nat) :
 
 theorem leastCap_eq {ℓ : Nat} (hℓ : 1 ≤ ℓ) (h : ULinkQ (ℓ + 1) ℓ [0] [Fin.last ℓ] (p ℓ).hiN) :
     leastCap (p ℓ) (hidden ℓ) ℓ [0] [Fin.last ℓ] h =
-      hiddenCount (hidden ℓ) (forced (p ℓ)) + (ℓ - 1) := by
+      hiddenCount (hidden ℓ) (p ℓ).minSlots + (ℓ - 1) := by
   rw [hiddenCount_forced, Nat.zero_add]
   have e := fun cap =>
     (capped_yes_iff_leastCap (p ℓ) (hidden ℓ) rfl h cap).symm.trans (least_cap hℓ cap)

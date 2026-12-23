@@ -1,3 +1,4 @@
+import CascadeMemory.FinHigraph.AtomsOfMeanings
 import CascadeMemory.Organization.ProductMeaning.NestedClassification
 import Form.Witness
 
@@ -40,22 +41,8 @@ def Opt0 (Ms : List (α → Prop)) (os : List (Option α)) : Prop := List.Forall
 /-- **Optional-component product**: all-absent tuple excluded. -/
 def Opt (Ms : List (α → Prop)) (os : List (Option α)) : Prop := Opt0 Ms os ∧ ∃ w, some w ∈ os
 
-
-theorem hprod_nonempty_iff : ∀ Ms : List (α → Prop), (∃ vs, HProd Ms vs) ↔ ∀ M ∈ Ms, ∃ w, M w
-  | [] => ⟨fun _ M hM => by simp at hM, fun _ => ⟨[], .nil⟩⟩
-  | M :: Ms => by
-    constructor
-    · rintro ⟨vs, h⟩
-      cases h with
-      | cons h1 h2 =>
-        intro M' hM'
-        rcases List.mem_cons.1 hM' with rfl | hM'
-        · exact ⟨_, h1⟩
-        · exact (hprod_nonempty_iff Ms).1 ⟨_, h2⟩ M' hM'
-    · intro h
-      obtain ⟨w, hw⟩ := h M List.mem_cons_self
-      obtain ⟨vs, hvs⟩ := (hprod_nonempty_iff Ms).2 (fun M' hM' => h M' (List.mem_cons_of_mem _ hM'))
-      exact ⟨w :: vs, .cons hw hvs⟩
+theorem hprod_nonempty_iff (Ms : List (α → Prop)) : (∃ vs, HProd Ms vs) ↔ ∀ M ∈ Ms, ∃ w, M w :=
+  NestedClassification.exists_forall₂_iff
 
 theorem opt0_allAbsent : ∀ Ms : List (α → Prop), Opt0 Ms (Ms.map fun _ => none)
   | [] => .nil
@@ -420,19 +407,6 @@ theorem optMeans_participation {x : Fin n} (hp : H.partitioned x = true) {c : �
     ∃ os, OptMeans H μ x os ∧ some w ∈ os := by
   obtain ⟨os, h1, h2⟩ := opt0_single hw (comps H μ x) (List.mem_map_of_mem hc)
   exact ⟨os, ⟨hp, h1, w, h2⟩, h2⟩
-
-theorem constituent_of_means_atom {y : Fin n} {b : D} (h : OrdMeans H μ y (.atom b)) :
-    ConstituentOf H μ y b := by
-  suffices key : ∀ y (v : Value D), OrdMeans H μ y v → ∀ b, v = .atom b → ConstituentOf H μ y b from
-    key _ _ h b rfl
-  intro y v hv
-  induction hv using OrdMeans.rec (motive_2 := fun _ _ _ _ => True) with
-  | atom h1 h2 => intro b e; cases e; exact ⟨_, Relation.ReflTransGen.refl, h1, h2⟩
-  | union _ _ hy _ ih =>
-    intro b e; obtain ⟨a, ha, h1, h2⟩ := ih b e; exact ⟨a, Relation.ReflTransGen.head hy ha, h1, h2⟩
-  | prod _ _ _ => intro b e; cases e
-  | nil => trivial
-  | cons _ _ _ _ _ => trivial
 
 theorem optMeans_present_constituent {x : Fin n} {os : List (Option (Value D))}
     (h : OptMeans H μ x os) {b : D} (hb : some (.atom b) ∈ os) : ConstituentOf H μ x b := by

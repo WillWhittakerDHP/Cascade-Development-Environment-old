@@ -1,4 +1,3 @@
-import CascadeMemory.Inquiry.ChangeVersusRevision.PresentSufficiency
 import CascadeMemory.Inquiry.Wanted
 import CascadeMemory.Organization.Occupancy.Replacement
 import Mathlib.GroupTheory.Congruence.Basic

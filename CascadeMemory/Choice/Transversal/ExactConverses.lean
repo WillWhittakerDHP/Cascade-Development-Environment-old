@@ -42,7 +42,7 @@ theorem jointCell_empty (t : ι → X → O) (Γ : Set X) (x : X) : jointCell t 
   ext y
   simp [jointCell]
 
-theorem sufficient_empty_iff {I : Issue X} (t : ι → X → O) {Γ : Set X} (hI : DownClosed I)
+theorem sufficient_empty_iff {I : Issue X} (t : ι → X → O) {Γ : Set X} (hI : IsLowerSet I)
     (h0 : (∅ : Set X) ∈ I) : Sufficient I t ∅ Γ ↔ Γ ∈ I := by
   constructor
   · intro h
@@ -51,7 +51,7 @@ theorem sufficient_empty_iff {I : Issue X} (t : ι → X → O) {Γ : Set X} (hI
     · have := h x hx
       rwa [jointCell_empty] at this
   · intro h x _
-    exact hI Γ _ (jointCell_subset x) h
+    exact hI (jointCell_subset x) h
 
 end Empty
 
@@ -65,7 +65,7 @@ variable {X : Type}
 def PairCriterion {ι O : Type} (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : Set X) : Prop :=
   ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y
 
-theorem pairCriterion_sufficient_iff {I : Issue X} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) :
+theorem pairCriterion_sufficient_iff {I : Issue X} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I) :
     (∀ (ι O : Type) (t : ι → X → O) (J : Set ι) (Γ : Set X),
         PairCriterion I t J Γ → Sufficient I t J Γ) ↔ PairwiseWitnessed I := by
   constructor
@@ -76,7 +76,7 @@ theorem pairCriterion_sufficient_iff {I : Issue X} (hI : DownClosed I) (h0 : (�
   · intro hP ι O t J Γ hc
     exact (sufficient_iff_separates_pairs hI hP).2 hc
 
-theorem pairCriterion_sufficient_iff_fixed {I : Issue X} (hI : DownClosed I)
+theorem pairCriterion_sufficient_iff_fixed {I : Issue X} (hI : IsLowerSet I)
     (h0 : (∅ : Set X) ∈ I) :
     (∀ (t : Unit → X → Bool) (J : Set Unit) (Γ : Set X),
         PairCriterion I t J Γ → Sufficient I t J Γ) ↔ PairwiseWitnessed I := by
@@ -102,7 +102,7 @@ def KCriterion (k : ℕ) (I : Issue X) (t : ι → X → O) (J : Set ι) (Γ : S
   ∀ T ⊆ Γ, T.encard ≤ k → T ∉ I → ∃ i ∈ J, Breaks t i T
 
 theorem sufficient_iff_kCriterion {k : ℕ} {I : Issue X} {t : ι → X → O} {J : Set ι}
-    {Γ : Set X} (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) (hk : KWitnessed k I) :
+    {Γ : Set X} (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I) (hk : KWitnessed k I) :
     Sufficient I t J Γ ↔ KCriterion k I t J Γ := by
   rw [sufficient_iff_hits hI]
   constructor
@@ -120,7 +120,7 @@ theorem sufficient_iff_kCriterion {k : ℕ} {I : Issue X} {t : ι → X → O} {
     obtain ⟨i, hi, hb⟩ := h T (hTS.trans hS) hTk hTI
     exact hc i hi (hb.mono hTS)
 
-theorem kCriterion_sufficient_iff (k : ℕ) {I : Issue X} (hI : DownClosed I)
+theorem kCriterion_sufficient_iff (k : ℕ) {I : Issue X} (hI : IsLowerSet I)
     (h0 : (∅ : Set X) ∈ I) :
     (∀ (ι O : Type) (t : ι → X → O) (J : Set ι) (Γ : Set X),
         KCriterion k I t J Γ → Sufficient I t J Γ) ↔ KWitnessed k I := by
@@ -133,7 +133,7 @@ theorem kCriterion_sufficient_iff (k : ℕ) {I : Issue X} (hI : DownClosed I)
     exact (sufficient_iff_kCriterion hI h0 hk).2 hc
 
 theorem kCriterion_needs_empty_mem (k : ℕ) (t : ι → X → O) (J : Set ι) :
-    DownClosed (∅ : Issue X) ∧ KWitnessed k (∅ : Issue X) ∧
+    IsLowerSet (∅ : Issue X) ∧ KWitnessed k (∅ : Issue X) ∧
     Sufficient (∅ : Issue X) t J ∅ ∧ ¬ KCriterion k (∅ : Issue X) t J ∅ := by
   refine ⟨fun _ _ _ h => absurd h (Set.notMem_empty _), fun Γ h => ?_,
     fun x hx => absurd hx (Set.notMem_empty _), fun h => ?_⟩
@@ -182,19 +182,19 @@ theorem sufficient_compound_iff_single (h : MeetAt tJ J Γ) :
   · intro hs x hx; rw [← jointCell_compound_eq_single h hx]; exact hs x hx
   · intro hs x hx; rw [jointCell_compound_eq_single h hx]; exact hs x hx
 
-theorem sufficient_compound_iff_hits (hI : DownClosed I) (h : MeetAt tJ J Γ) :
+theorem sufficient_compound_iff_hits (hI : IsLowerSet I) (h : MeetAt tJ J Γ) :
     Sufficient I tJ {J} Γ ↔ HitsD I tJ J Γ := by
   rw [sufficient_compound_iff_single h]
   exact sufficient_iff_hits hI
 
 theorem meetAt_iff_forall_iff :
-    MeetAt tJ J Γ ↔ ∀ I : Issue X, DownClosed I → (Sufficient I tJ {J} Γ ↔ HitsD I tJ J Γ) := by
+    MeetAt tJ J Γ ↔ ∀ I : Issue X, IsLowerSet I → (Sufficient I tJ {J} Γ ↔ HitsD I tJ J Γ) := by
   refine ⟨fun h _ hI => sufficient_compound_iff_hits hI h, fun h => ?_⟩
   intro x hx y hy
   constructor
   · intro hxy i hi
     let I2 : Issue X := {S | Inseparable (single tJ) J S}
-    have hd : DownClosed I2 := fun s u hus hs i hi a ha b hb => hs i hi a (hus ha) b (hus hb)
+    have hd : IsLowerSet I2 := fun s u hus hs i hi a ha b hb => hs i hi a (hus ha) b (hus hb)
     have hhits : HitsD I2 tJ J Γ := fun S _ _ hSI => by
       by_contra hc
       push_neg at hc
@@ -205,7 +205,7 @@ theorem meetAt_iff_forall_iff :
   · intro hall
     by_contra hne
     let I1 : Issue X := {S | ∃ c, ∀ a ∈ S, tJ J a = c}
-    have hd : DownClosed I1 := fun s u hus ⟨c, hc⟩ => ⟨c, fun a ha => hc a (hus ha)⟩
+    have hd : IsLowerSet I1 := fun s u hus ⟨c, hc⟩ => ⟨c, fun a ha => hc a (hus ha)⟩
     have hsuff : Sufficient I1 tJ {J} Γ := fun z _ => ⟨tJ J z, fun a ha => ha.2 J rfl⟩
     have hnot : ({x, y} : Set X) ∉ I1 := by
       rintro ⟨c, hc⟩

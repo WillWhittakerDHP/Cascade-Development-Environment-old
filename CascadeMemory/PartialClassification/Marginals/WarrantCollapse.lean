@@ -3,7 +3,8 @@ import CascadeMemory.PartialClassification.Marginals.NegativeWarrant
 import CascadeMemory.PartialClassification.Marginals.Basic
 
 open Cascade.PartialClassification.Marginals (MarginalAdequate SameMarg marg)
-open Cascade.PartialClassification.NegativeWarrant (DetNeg Warrant)
+open Cascade.PartialClassification.NegativeWarrant (Warrant)
+open Cascade.Answer.Polar.Statuses (Excluded)
 
 /-!
 # What a warrant says at a fixed negative; granularity of marginal adequacy
@@ -82,7 +83,7 @@ theorem exactlyOne_not_adequate_entry : ¬ MarginalAdequate exactlyOne := by
   have hs : SameMarg Γ₁ Γ₂ := by
     intro i; ext a
     fin_cases i <;> cases a <;> simp [marg, Γ₁, Γ₂]
-  have h2 : DetNeg Γ₂ exactlyOne := by
+  have h2 : Excluded Γ₂ exactlyOne := by
     refine ⟨⟨![false, false], by simp [Γ₂]⟩, ?_⟩
     intro x hx
     simp only [Γ₂, Set.mem_insert_iff, Set.mem_singleton_iff] at hx

@@ -1,6 +1,6 @@
-import CascadeMemory.State.Present.RecordProfiles
 import CascadeMemory.State.Present.Stages
 import Mathlib.Tactic.FinCases
+import Organization.Incidence
 
 /-!
 # Four descriptions of a socket over three stages
@@ -19,9 +19,9 @@ from absent (`closed_absent_collapse_B`).  On the worlds with no installed-and-c
 **(B⁺) Occupant and mode** (`descRich`).  It determines the world (`rich_injective`).  On the worlds where only body `0`
 occurs, (A) determines it (`A_determines_rich_of_oneBody`).
 
-**(C) Record profiles** (`profile`, in `RecordProfiles.lean`).  A profile is the set of records a world satisfies.
-Records that say when something is installed and when it connects, and do not name the body, leave `sameBody` open
-(`sameBody_free_beyond_profile`).
+**(C) Record profiles** (`Organization.Incidence.fib`).  A profile is the set of records a world
+satisfies.  Records that say when something is installed and when it connects, and do not name the body, leave
+`sameBody` open (`sameBody_free_beyond_profile`).
 
 **(D) Coordinates, admission, order.**
 * The admitted configurations of occupant and mode are not a product (`admitted_not_product`).
@@ -44,6 +44,7 @@ set_option autoImplicit false
 namespace Cascade.State.Present.Accounts
 
 open Cascade.Answer Cascade.Family
+open _root_.Organization.Incidence (fib)
 
 /-- The two bodies that can occupy the socket. -/
 abbrev Body := Fin 2
@@ -198,8 +199,8 @@ def socketSem : SocketRec → Accounts.World → Prop
   | SocketRec.conn s, w => connects s w = true
 
 theorem sameBody_free_beyond_profile :
-    profile socketSem kept = profile socketSem replaced ∧ sameBody 0 2 kept ≠ sameBody 0 2 replaced := by
-  refine ⟨(profile_eq_iff_agree socketSem kept replaced).2 fun r => ?_, by decide⟩
+    fib socketSem kept = fib socketSem replaced ∧ sameBody 0 2 kept ≠ sameBody 0 2 replaced := by
+  refine ⟨Set.ext fun r => ?_, by decide⟩
   cases r with
   | inst s => fin_cases s <;> exact Iff.rfl
   | conn s => fin_cases s <;> exact Iff.rfl

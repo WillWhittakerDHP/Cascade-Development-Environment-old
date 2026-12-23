@@ -1,7 +1,6 @@
 import Mathlib.Data.Fin.Basic
 import Mathlib.Tactic
-import CascadeMemory.Organization.Occupancy.Replacement.RepairVersusReplacement
-import CascadeMemory.Inquiry.ChangeVersusRevision.Boundaries
+import CascadeMemory.Organization.Occupancy.Replacement.FutureEquivalence
 
 open Cascade.Organization.Occupancy.Replacement (Config install repair repairRole roleState)
 
@@ -10,7 +9,7 @@ open Cascade.Organization.Occupancy.Replacement (Config install repair repairRol
 
 The configurations and operations `Config`, `roleState`, `repair`, `install`, `repairRole` are those of
 `Organization/Occupancy/Replacement/RepairVersusReplacement.lean`; `runInstalls`, `RIOp`, `RIOp.act` and
-`runRI` are in `Organization/Occupancy/Replacement/InstallBoundaries.lean`.
+`runRI` are in `Organization/Occupancy/Replacement/FutureEquivalence.lean`.
 
 **Future equivalence** for an alphabet: agreement of `roleState` after every word.
 
@@ -19,8 +18,7 @@ The configurations and operations `Config`, `roleState`, `repair`, `install`, `r
 
 1. Total occupancy, installations alone, with a role: two configurations are future-equivalent iff they
    have the same conditions and the same role state, so occupancy beyond what the role state shows is
-   forgotten (`installs_future_equiv_iff` in `Inquiry/ChangeVersusRevision/Boundaries.lean`; one step is
-   `install_preserves`).
+   forgotten (`installs_future_equiv_iff`; one step is `install_preserves`).
 2. Evicting partial occupancy (`Evicting.ECfg`):
    (a) with two roles, future equivalence under installations is equality (`Evicting.installs_future_equiv_iff`),
        also when a constituent may start at several roles (`Evicting.evictOcc_future_equiv_iff`);

@@ -17,9 +17,7 @@ composites are counted by the matrix product:
 * `supp_mul`: the support of a product of ℕ-matrices is the relational composite of the supports
   (support `ℕ → Prop`, `n ↦ 0 < n`, sends `+` to `∨`, `*` to `∧`, `0` to `False`, `1` to `True`;
   `decide_pos_add`, `decide_pos_mul` give the same in `Bool`);
-* `img_spanComp_of_mult`: `img_spanComp` for finite structures, from the counting theorem;
-* `spanComp_isoOver`: isomorphism classes of finite spans compose like ℕ-matrices; the middle type need not be
-  finite (`spanComp_isoOver_direct`);
+* `spanComp_isoOver`: isomorphism over the ends is preserved by span composition, without finiteness;
 * `card_matchings_eq_permanent`, `matching_univ_iff_permanent_pos`: perfect matchings are counted
   by the permanent of the 0/1 matrix, so `Organization.Lift.Matching` on full sets is positivity of
   the permanent.
@@ -121,38 +119,17 @@ theorem mult_spanComp_apply (a : A) (c : C) :
     mult (spanEnds e₁ e₂) a c = ∑ b, mult e₁ a b * mult e₂ b c := by
   rw [mult_spanComp, Matrix.mul_apply]
 
-theorem img_spanComp_of_mult (a : A) (c : C) :
-    img (spanEnds e₁ e₂) a c ↔ Organization.Lift.comp (img e₁) (img e₂) a c := by
-  rw [img_eq_supp (spanEnds e₁ e₂), mult_spanComp, supp_mul, img_eq_supp e₁, img_eq_supp e₂]
-
-theorem spanComp_isoOver {O₁' O₂' : Type} [Fintype O₁'] [Fintype O₂']
-    (e₁' : O₁' → A × B) (e₂' : O₂' → B × C)
-    (h₁ : IsoOver e₁ e₁') (h₂ : IsoOver e₂ e₂') :
-    IsoOver (spanEnds e₁ e₂) (spanEnds e₁' e₂') := by
-  rw [isoOver_iff_mult_eq] at h₁ h₂ ⊢
-  rw [mult_spanComp, mult_spanComp, h₁, h₂]
-
 end Span
 
-theorem spanComp_isoOver_direct {O₁ O₂ O₁' O₂' A B C : Type} [Fintype O₁] [Fintype O₂]
-    [Fintype O₁'] [Fintype O₂'] [DecidableEq A] [DecidableEq B] [DecidableEq C]
+theorem spanComp_isoOver {O₁ O₂ O₁' O₂' A B C : Type}
     (e₁ : O₁ → A × B) (e₂ : O₂ → B × C) (e₁' : O₁' → A × B) (e₂' : O₂' → B × C)
     (h₁ : IsoOver e₁ e₁') (h₂ : IsoOver e₂ e₂') :
     IsoOver (spanEnds e₁ e₂) (spanEnds e₁' e₂') := by
-  obtain ⟨φ₁, hφ₁⟩ := h₁
-  obtain ⟨φ₂, hφ₂⟩ := h₂
-  refine ⟨{ toFun := fun p => ⟨(φ₁ p.1.1, φ₂ p.1.2), by
-              show (e₁' (φ₁ p.1.1)).2 = (e₂' (φ₂ p.1.2)).1
-              rw [hφ₁, hφ₂]; exact p.2⟩
-            invFun := fun q => ⟨(φ₁.symm q.1.1, φ₂.symm q.1.2), by
-              show (e₁ (φ₁.symm q.1.1)).2 = (e₂ (φ₂.symm q.1.2)).1
-              rw [← hφ₁, ← hφ₂, φ₁.apply_symm_apply, φ₂.apply_symm_apply]; exact q.2⟩
-            left_inv := fun p => by
-              apply Subtype.ext; simp
-            right_inv := fun q => by
-              apply Subtype.ext; simp }, fun p => ?_⟩
-  show ((e₁' (φ₁ p.1.1)).1, (e₂' (φ₂ p.1.2)).2) = ((e₁ p.1.1).1, (e₂ p.1.2).2)
-  rw [hφ₁, hφ₂]
+  obtain ⟨φ₁, h1⟩ := h₁
+  obtain ⟨φ₂, h2⟩ := h₂
+  refine ⟨(φ₁.prodCongr φ₂).subtypeEquiv fun p => by simp [h1, h2], fun p => ?_⟩
+  change ((e₁' (φ₁ p.1.1)).1, (e₂' (φ₂ p.1.2)).2) = ((e₁ p.1.1).1, (e₂ p.1.2).2)
+  rw [h1, h2]
 
 /-! ## Examples and boundary cases -/
 

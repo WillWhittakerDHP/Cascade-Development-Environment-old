@@ -20,7 +20,7 @@ def Below (B : ℕ) : Fml → Prop
   | .exists_ b | .refIs _ b => b < B
   | _ => True
 
-theorem exists_below : ∀ φ : Fml, ∃ B, ∀ C ≥ B, TokenAtoms (Below C) φ
+theorem exists_below : ∀ φ : Fml, ∃ B, ∀ C ≥ B, Atomwise (Below C) φ
   | .not p => exists_below p
   | .and p q | .or p q | .allQ p q | .someQ p q =>
     let ⟨B, hB⟩ := exists_below p
@@ -30,7 +30,7 @@ theorem exists_below : ∀ φ : Fml, ∃ B, ∀ C ≥ B, TokenAtoms (Below C) φ
   | .tt | .ff | .denotes _ | .attrIs _ _ _ | .constituent _ _ | .member _ _ | .inComponent _ _ _ | .reaches _ _ _
   | .law _ _ | .coref _ _ => ⟨0, fun _ _ => trivial⟩
 
-theorem exists_below_laws : ∀ L : List Law, ∃ B, ∀ C ≥ B, ∀ lw ∈ L, TokenAtoms (Below C) lw.body
+theorem exists_below_laws : ∀ L : List Law, ∃ B, ∀ C ≥ B, ∀ lw ∈ L, Atomwise (Below C) lw.body
   | [] => ⟨0, by simp⟩
   | lw :: L =>
     let ⟨B, hB⟩ := exists_below lw.body
@@ -42,8 +42,8 @@ def Apart (B : ℕ) (W : World) : Prop :=
   (∀ d b, W.ref d = some b → B ≤ b) ∧ ∀ d e, corefA W d e → d = e
 
 theorem exists_refEqFree (n B : ℕ) : ∀ (L : List Law) (env : List ℕ) (φ : Fml),
-    (∀ lw ∈ L, TokenAtoms (Below B) lw.body) → TokenAtoms (Below B) φ →
-      ∃ ψ, (RefEqFree ψ ∧ TokenAtoms (Below B) ψ) ∧
+    (∀ lw ∈ L, Atomwise (Below B) lw.body) → Atomwise (Below B) φ →
+      ∃ ψ, (RefEqFree ψ ∧ Atomwise (Below B) ψ) ∧
         ∀ A W, Apart B W → (fsemA A n W L env φ ↔ fsemA A n W [] [] ψ)
   | L, env, .tt, _, _ => ⟨.tt, ⟨trivial, trivial⟩, by simp [fsemA]⟩
   | L, env, .ff, _, _ => ⟨.ff, ⟨trivial, trivial⟩, by simp [fsemA]⟩
@@ -104,8 +104,8 @@ decreasing_by
     | (apply Prod.Lex.right; simp only [Fml.allQ.sizeOf_spec, Fml.someQ.sizeOf_spec,
         Fml.not.sizeOf_spec, Fml.and.sizeOf_spec, Fml.or.sizeOf_spec]; omega)
 where
-  conj (m : ℕ) (g : ℕ → Fml) (hg : ∀ x, RefEqFree (g x) ∧ TokenAtoms (Below B) (g x)) :
-      ∃ ψ, (RefEqFree ψ ∧ TokenAtoms (Below B) ψ) ∧
+  conj (m : ℕ) (g : ℕ → Fml) (hg : ∀ x, RefEqFree (g x) ∧ Atomwise (Below B) (g x)) :
+      ∃ ψ, (RefEqFree ψ ∧ Atomwise (Below B) ψ) ∧
         ∀ A W, fsemA A n W [] [] ψ ↔ ∀ x < m, fsemA A n W [] [] (g x) := by
     induction m with
     | zero => exact ⟨.tt, ⟨trivial, trivial⟩, by simp [fsemA]⟩
@@ -120,7 +120,7 @@ theorem merge_invariant_iff (n : ℕ) (L : List Law) (env : List ℕ) (φ : Fml)
   refine ⟨fun H => ?_, fun ⟨ψ, hψ, h⟩ A W f hf => by rw [h, h, merge_invariant hf n [] ψ [] hψ]⟩
   obtain ⟨B₁, h₁⟩ := exists_below φ
   obtain ⟨B₂, h₂⟩ := exists_below_laws L
-  obtain ⟨B, hφ, hL⟩ : ∃ B, TokenAtoms (Below B) φ ∧ ∀ lw ∈ L, TokenAtoms (Below B) lw.body :=
+  obtain ⟨B, hφ, hL⟩ : ∃ B, Atomwise (Below B) φ ∧ ∀ lw ∈ L, Atomwise (Below B) lw.body :=
     ⟨max B₁ B₂, h₁ _ (le_max_left _ _), h₂ _ (le_max_right _ _)⟩
   obtain ⟨ψ, ⟨hψ, hψB⟩, hiff⟩ := exists_refEqFree n B L env φ hL hφ
   refine ⟨ψ, hψ, fun A W => ?_⟩
@@ -143,9 +143,10 @@ theorem merge_invariant_iff (n : ℕ) (L : List Law) (env : List ℕ) (φ : Fml)
   have href : ∀ d, (merge (σ ∘ ρ) W₁).ref d = (W.ref d).map σ := fun d => by
     cases h : W.ref d <;> simp [merge, W₁, h, hρτ d]
   have hinj : Function.Injective σ := Function.LeftInverse.injective hρσ
-  have key : ∀ L env φ, (∀ lw ∈ L, TokenAtoms (Below B) lw.body) → TokenAtoms (Below B) φ →
+  have key : ∀ L env φ, (∀ lw ∈ L, Atomwise (Below B) lw.body) → Atomwise (Below B) φ →
       (fsemA A₁ n (merge (σ ∘ ρ) W₁) L env φ ↔ fsemA A n W L env φ) := by
-    refine fsemA_congr (fun d => ?_) (fun b hb => ?_) (fun t b hb d => ?_) fun t u _ d e => ?_
+    refine fun L env φ hL h => fsemA_congr (P := Below B) (fun d => ?_) (fun b hb => ?_) (fun t b hb d => ?_)
+      (fun t u _ d e => ?_) L env φ (fun _ _ _ => hL) h
     · rw [href, Option.map_map]
       exact congrArg (Option.map · _) (funext fun b => by simp [profile, A₁, W₁, merge, hρσ])
     · exact congrArg W.ex (if_pos hb)

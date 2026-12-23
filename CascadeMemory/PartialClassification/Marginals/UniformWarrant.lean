@@ -12,6 +12,8 @@ set_option autoImplicit false
 
 namespace Cascade.PartialClassification.NegativeWarrant
 
+open Answer.Polar.Statuses (Excluded)
+
 variable {σ τ X : Type*}
 
 /-- The warrant holds in every situation `s` of `S`, where the targets are `T s` and the represented family is `Γ s`. -/
@@ -25,7 +27,7 @@ theorem warrant_of_map {T : Set τ} {p : τ → Prop} {Γ : Set X} {q : X → Pr
 
 theorem negatives_exclude_iff (S : Set σ) (T : σ → Set τ) (p : σ → τ → Prop) (R : σ → τ → X → Prop) (Γ : σ → Set X)
     (q : X → Prop) :
-    (∀ s ∈ S, DetNeg (Γ s) q → ∀ t ∈ T s, ¬ p s t) ↔ UniformWarrant {s ∈ S | DetNeg (Γ s) q} T p R Γ q :=
+    (∀ s ∈ S, Excluded (Γ s) q → ∀ t ∈ T s, ¬ p s t) ↔ UniformWarrant {s ∈ S | Excluded (Γ s) q} T p R Γ q :=
   ⟨fun h s hs => (Marginals.WarrantCollapse.warrant_iff_excludes _ hs.2.2).2 (h s hs.1 hs.2),
     fun h s hs hn => excludes (h s ⟨hs, hn⟩) hn.2⟩
 
@@ -34,8 +36,8 @@ theorem not_uniformWarrant_of_negatives_exclude :
     let p : Bool → Unit → Prop := fun s _ => s = true
     let R : Bool → Unit → Bool → Prop := fun _ _ _ => False
     let Γ : Bool → Set Bool := fun s => {s}
-    (∃ s, DetNeg (Γ s) (· = true)) ∧ UniformWarrant {s | DetNeg (Γ s) (· = true)} T p R Γ (· = true) ∧
+    (∃ s, Excluded (Γ s) (· = true)) ∧ UniformWarrant {s | Excluded (Γ s) (· = true)} T p R Γ (· = true) ∧
       ¬ UniformWarrant Set.univ T p R Γ (· = true) := by
-  simp [UniformWarrant, Warrant, DetNeg]
+  simp [UniformWarrant, Warrant, Excluded]
 
 end Cascade.PartialClassification.NegativeWarrant

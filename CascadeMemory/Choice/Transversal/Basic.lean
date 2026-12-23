@@ -30,9 +30,6 @@ section General
 
 variable {X ι O : Type}
 
-/-- Downward closure of an issue. -/
-abbrev DownClosed (I : Issue X) : Prop := ∀ s u : Set X, u ⊆ s → s ∈ I → u ∈ I
-
 /-- The joint cell of `x` in `Γ`: the situations of `Γ` agreeing with `x` on every chosen test. -/
 def jointCell (t : ι → X → O) (J : Set ι) (Γ : Set X) (x : X) : Set X :=
   {x' | x' ∈ Γ ∧ ∀ i ∈ J, t i x' = t i x}
@@ -88,16 +85,16 @@ theorem jointCell_eq_preimage (t : ι → X → O) (J : Set ι) (Γ : Set X) (x 
   simp only [jointCell, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_preimage,
     Set.mem_singleton_iff, funext_iff, Subtype.forall]
 
-theorem sufficient_iff_no_obstruction (hI : DownClosed I) :
+theorem sufficient_iff_no_obstruction (hI : IsLowerSet I) :
     Sufficient I t J Γ ↔ ∀ S, ¬ Obstruction I t J Γ S := by
   constructor
   · rintro h S ⟨hSΓ, ⟨x, hx⟩, hSI, hins⟩
-    exact hSI (hI _ S (subset_jointCell_of_inseparable hSΓ hx hins) (h x (hSΓ hx)))
+    exact hSI (hI (subset_jointCell_of_inseparable hSΓ hx hins) (h x (hSΓ hx)))
   · intro h x hx
     by_contra hc
     exact h _ ⟨jointCell_subset x, ⟨x, mem_jointCell_self hx⟩, hc, jointCell_inseparable x⟩
 
-theorem sufficient_iff_hits (hI : DownClosed I) :
+theorem sufficient_iff_hits (hI : IsLowerSet I) :
     Sufficient I t J Γ ↔ ∀ S ⊆ Γ, S.Nonempty → S ∉ I → ∃ i ∈ J, Breaks t i S := by
   rw [sufficient_iff_no_obstruction hI]
   constructor
@@ -109,14 +106,14 @@ theorem sufficient_iff_hits (hI : DownClosed I) :
     obtain ⟨i, hi, hb⟩ := h S hSΓ hne hSI
     exact inseparable_iff_not_breaks.1 hins i hi hb
 
-theorem sufficient_mono (hI : DownClosed I) {J' : Set ι} (hJ : J ⊆ J')
+theorem sufficient_mono (hI : IsLowerSet I) {J' : Set ι} (hJ : J ⊆ J')
     (h : Sufficient I t J Γ) : Sufficient I t J' Γ := by
   rw [sufficient_iff_hits hI] at h ⊢
   intro S hSΓ hne hSI
   obtain ⟨i, hi, hb⟩ := h S hSΓ hne hSI
   exact ⟨i, hJ hi, hb⟩
 
-theorem sufficient_union_iff (hI : DownClosed I) {A B : Set ι} :
+theorem sufficient_union_iff (hI : IsLowerSet I) {A B : Set ι} :
     Sufficient I t (A ∪ B) Γ ↔ ∀ S, Obstruction I t A Γ S → ∃ i ∈ B, Breaks t i S := by
   rw [sufficient_iff_hits hI]
   constructor
@@ -133,7 +130,7 @@ theorem sufficient_union_iff (hI : DownClosed I) {A B : Set ι} :
       obtain ⟨i, hi, hb⟩ := h S ⟨hSΓ, hne, hSI, inseparable_iff_not_breaks.2 hA⟩
       exact ⟨i, Or.inr hi, hb⟩
 
-theorem sufficient_iff_hits' (hI : DownClosed I) :
+theorem sufficient_iff_hits' (hI : IsLowerSet I) :
     Sufficient I t J Γ ↔ ∀ S, Obstruction I t ∅ Γ S → ∃ i ∈ J, Breaks t i S := by
   rw [← sufficient_union_iff hI, Set.empty_union]
 
@@ -150,14 +147,14 @@ theorem sufficient_iff_cells (h0 : (∅ : Set X) ∈ I) :
     rw [jointCell_eq_preimage]
     exact h _
 
-theorem sufficient_iff_no_minimal_obstruction_in_cell [Finite X] (hI : DownClosed I)
+theorem sufficient_iff_no_minimal_obstruction_in_cell [Finite X] (hI : IsLowerSet I)
     (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔
       ¬ ∃ S ⊆ Γ, IsObstruction I S ∧ ∃ c : J → O, ∀ w ∈ S, (fun (i : J) => t i w) = c := by
   rw [sufficient_iff_cells h0]
-  exact outcome_cells_resolve_iff hI (fun y (i : J) => t i y) Γ
+  exact outcome_cells_resolve_iff (fun _ _ h => hI h) (fun y (i : J) => t i y) Γ
 
-theorem sufficient_iff_hits_minimal [Finite X] (hI : DownClosed I) (h0 : (∅ : Set X) ∈ I) :
+theorem sufficient_iff_hits_minimal [Finite X] (hI : IsLowerSet I) (h0 : (∅ : Set X) ∈ I) :
     Sufficient I t J Γ ↔ ∀ S ⊆ Γ, IsObstruction I S → ∃ i ∈ J, Breaks t i S := by
   rw [sufficient_iff_hits hI]
   constructor
@@ -167,11 +164,11 @@ theorem sufficient_iff_hits_minimal [Finite X] (hI : DownClosed I) (h0 : (∅ : 
     · exact absurd h0 hS.1
     · exact hne
   · intro h S hSΓ _ hSI
-    obtain ⟨S₀, hS₀S, hob⟩ := (not_mem_iff_exists_obstruction hI (Set.toFinite S)).1 hSI
+    obtain ⟨S₀, hS₀S, hob⟩ := (not_mem_iff_exists_obstruction (fun _ _ h => hI h) (Set.toFinite S)).1 hSI
     obtain ⟨i, hi, hb⟩ := h S₀ (hS₀S.trans hSΓ) hob
     exact ⟨i, hi, hb.mono hS₀S⟩
 
-theorem sufficient_iff_separates_pairs (hI : DownClosed I) (hP : PairwiseWitnessed I) :
+theorem sufficient_iff_separates_pairs (hI : IsLowerSet I) (hP : PairwiseWitnessed I) :
     Sufficient I t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y := by
   rw [sufficient_iff_hits hI]
@@ -194,7 +191,7 @@ theorem sufficient_iff_separates_pairs (hI : DownClosed I) (hP : PairwiseWitness
     obtain ⟨i, hi, hne'⟩ := h x (hSΓ hx) y (hSΓ hy) hxy
     exact ⟨i, hi, x, hx, y, hy, hne'⟩
 
-theorem sufficient_iff_separates_pairs_of_small_obstructions [Finite X] (hI : DownClosed I)
+theorem sufficient_iff_separates_pairs_of_small_obstructions [Finite X] (hI : IsLowerSet I)
     (h0 : (∅ : Set X) ∈ I) (hS : ∀ S, IsObstruction I S → S.ncard ≤ 2) :
     Sufficient I t J Γ ↔
       ∀ x ∈ Γ, ∀ y ∈ Γ, ({x, y} : Set X) ∉ I → ∃ i ∈ J, t i x ≠ t i y :=
@@ -219,7 +216,7 @@ end General
 section Boundary
 
 theorem hits_minimal_needs_finite :
-    DownClosed ({s : Set ℕ | s.Finite} : Issue ℕ) ∧ (∅ : Set ℕ) ∈ ({s : Set ℕ | s.Finite} : Issue ℕ) ∧
+    IsLowerSet ({s : Set ℕ | s.Finite} : Issue ℕ) ∧ (∅ : Set ℕ) ∈ ({s : Set ℕ | s.Finite} : Issue ℕ) ∧
     (∀ S ⊆ (Set.univ : Set ℕ), IsObstruction {s : Set ℕ | s.Finite} S →
         ∃ i ∈ (∅ : Set Unit), Breaks (fun (_ : Unit) (_ : ℕ) => ()) i S) ∧
     ¬ Sufficient {s : Set ℕ | s.Finite} (fun (_ : Unit) (_ : ℕ) => ()) ∅ Set.univ := by
@@ -229,7 +226,7 @@ theorem hits_minimal_needs_finite :
   exact h1.subset fun y _ => ⟨trivial, fun i hi => hi.elim⟩
 
 theorem hits_minimal_needs_empty_mem :
-    DownClosed (∅ : Issue Unit) ∧ Sufficient (∅ : Issue Unit) (fun (_ : Unit) (_ : Unit) => ()) ∅ ∅ ∧
+    IsLowerSet (∅ : Issue Unit) ∧ Sufficient (∅ : Issue Unit) (fun (_ : Unit) (_ : Unit) => ()) ∅ ∅ ∧
     ¬ (∀ S ⊆ (∅ : Set Unit), IsObstruction (∅ : Issue Unit) S →
         ∃ i ∈ (∅ : Set Unit), Breaks (fun (_ : Unit) (_ : Unit) => ()) i S) := by
   refine ⟨fun _ _ _ h => h.elim, fun _ hx => hx.elim, fun h => ?_⟩
@@ -267,7 +264,7 @@ theorem Tri_split_sufficient : Sufficient (mentionSome Tri) split0 Set.univ Set.
 
 theorem pair_separation_not_sufficient :
     ∃ (I : Issue (Fin 3)) (t : Unit → Fin 3 → Bool) (J : Set Unit),
-      DownClosed I ∧
+      IsLowerSet I ∧
       (∀ x ∈ (Set.univ : Set (Fin 3)), ∀ y ∈ (Set.univ : Set (Fin 3)),
         ({x, y} : Set (Fin 3)) ∉ I → ∃ i ∈ J, t i x ≠ t i y) ∧
       ¬ Sufficient I t J Set.univ :=
