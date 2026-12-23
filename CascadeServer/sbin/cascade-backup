@@ -158,7 +158,11 @@ seal_inherited() {
   local MEM=${CASCADE_MEMORY_ROOT:-/srv/cascade-research} PILOT=${CASCADE_PILOT_ROOT:-/srv/cascade-research-pilot} t head tag e n f why
   local ARCH=$ROOT/shared/atlas-archive
   ensure_repo
-  if f=$(latest inherited) && [ -n "$f" ]; then log "inherited: already sealed, $(basename "$f")"; else
+  if f=$(latest inherited) && [ -n "$f" ]; then
+    log "inherited: already sealed, $(basename "$f")"
+    # Made once, so pushed once: the daily run keeps it in every later snapshot. No later deploy waits for GitHub.
+    if [ -n "${CASCADE_BACKUP_REPO:-}" ] && offsite_has inherited "$f"; then log "inherited: already off-server"; return 0; fi
+  else
     head=$(sed -n 's/^ *"head": "\([0-9a-f]*\)".*/\1/p' "$MEM/cards-frozen" 2>/dev/null || true)
     tag=$(sed -n 's/^ *"tag": "\([^"]*\)".*/\1/p' "$MEM/cards-frozen" 2>/dev/null || true)
     [ -n "$head" ] && [ -n "$tag" ] || { log "inherited: the cards are not frozen under a tag; nothing sealed"; exit 1; }
@@ -191,6 +195,14 @@ seal_inherited() {
     log "inherited: sealed and read back, $(basename "$f") ($(( $(stat -c %s "$REPO_DIR/inherited/$(basename "$f")") >> 20 )) MB): $why"
   fi
   offsite || { log "inherited: sealed here, NOT off-server; run this again"; exit 1; }
+}
+
+offsite_has() {  # offsite_has KIND FILE: the last snapshot this host pushed holds FILE, whole or in parts (nothing is fetched)
+  local p="origin/main:$1/$(basename "$2")" np i
+  [ "$(git -C "$OFF_DIR" rev-parse -q --verify "$p" 2>/dev/null)" = "$(git -C "$OFF_DIR" hash-object "$2" 2>/dev/null)" ] && return 0
+  np=$(git -C "$OFF_DIR" show "$p.parts" 2>/dev/null | sed -n 's/^parts //p' || true)
+  case "$np" in ''|*[!0-9]*) return 1;; esac
+  [ "$(for i in $(seq 0 $((np - 1))); do git -C "$OFF_DIR" cat-file blob "$p.part$(printf %03d "$i")" 2>/dev/null; done | sha256sum)" = "$(sha256sum < "$2")" ]
 }
 
 inherited_holds() {  # inherited_holds DIR SCRATCH: the unpacked archive is whole; prints what it holds, or what is wrong
@@ -688,8 +700,9 @@ drill() {
          && [ "$(git -c safe.directory='*' -C "$CM/repo" cat-file -t "$want" 2>/dev/null)" = commit ] \
          && bundle_holds "$a/records.bundle" "$a/HEAD" "$a/refs" >/dev/null; then
         nc=$(git -C "$C" ls-tree -r --name-only "$want" 2>/dev/null | grep -c '/commission\.yaml$' || true)
-        pin=$(git -C "$C" show "$want:legacy/ARCHIVE.json" 2>/dev/null | sed -n 's/.*"card_head": "\([0-9a-f]*\)".*/\1/p')
-        note commissions ok "HEAD ${want:0:12}, $nc commissions, archive pin ${pin:0:12}"
+        pin=$(git -C "$C" show "$want:legacy/ARCHIVE.json" 2>/dev/null | sed -n 's/.*"card_head": "\([0-9a-f]*\)".*/\1/p' || true)
+        if [ -n "$pin" ]; then note commissions ok "HEAD ${want:0:12}, $nc commissions, archive pin ${pin:0:12}"
+        else note commissions FAIL "the commissions restore at ${want:0:12}, but without legacy/ARCHIVE.json, which pins the card repository"; fi
       else note commissions FAIL "the commissions bundle does not restore its recorded HEAD ${want:0:12} into a complete repository"; fi
     fi
   fi

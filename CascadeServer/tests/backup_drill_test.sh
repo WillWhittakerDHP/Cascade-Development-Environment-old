@@ -397,6 +397,12 @@ check "with the cards, the working editions, the atlas's editions and the archiv
   "has -x ./cards/records.bundle < $T/inh.names && has -x ./editions/c-old/records.bundle < $T/inh.names && has -x ./atlas/editions/old.json < $T/inh.names && has -x ./atlas-archive/cards/a.json < $T/inh.names && ! has -e atlas-archive/editions -e secrets < $T/inh.names"
 "$T/cascade-backup" seal-inherited > "$T/inh2.log" 2>&1; rc=$?
 check "a second time it changes nothing" "[ $rc = 0 ] && grep -q 'already sealed' $T/inh2.log && [ \$(ls $R/inherited | wc -l) = 1 ]"
+was=$(git -C "$T/remote.git" rev-parse main); mv "$T/remote.git" "$T/remote-away"
+"$T/cascade-backup" seal-inherited > "$T/inh3.log" 2>&1; rc=$?; mv "$T/remote-away" "$T/remote.git"
+check "nor does it push again, or need GitHub, once it is off-server" "[ $rc = 0 ] && grep -q 'already off-server' $T/inh3.log && [ \$(git -C $T/remote.git rev-parse main) = $was ]"
+git -C "$O" update-ref -d refs/remotes/origin/main
+"$T/cascade-backup" seal-inherited > "$T/inh4.log" 2>&1; rc=$?
+check "control: not known to be off-server, it is pushed" "[ $rc = 0 ] && grep -q 'pushed off-server' $T/inh4.log"
 touch -d '400 days ago' "$IN"
 "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
 check "the drill passes it however old it is" "[ $rc = 0 ] && cj inherited 1 'the frozen head under tag $ft'"
@@ -417,6 +423,9 @@ mkdir "$CS/repo/legacy"; printf '{\n "card_head": "%s"\n}\n' "$fh" > "$CS/repo/l
 mv "$M" "$T/cards-away"
 sleep 1; "$T/cascade-backup" run > "$T/nocards.log" 2>&1; rc=$?; "$T/cascade-backup" drill > "$T/nocards-d.log" 2>&1; rd=$?
 check "with no card repository the commissions are sealed and restore" "[ $rc = 0 ] && [ $rd = 0 ] && cj commissions 1 '1 commissions, archive pin ${fh:0:12}' && cj research 1 'no card repository here'"
+git -C "$CS/repo" rm -q legacy/ARCHIVE.json; git -C "$CS/repo" commit -qm unpinned
+sleep 1; "$T/cascade-backup" run > /dev/null 2>&1; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
+check "commissions without the pin to the card repository fail the drill, in a sentence" "[ $rd = 1 ] && cj commissions 0 'without legacy/ARCHIVE.json'"
 mv "$CS/repo" "$T/coms-away"
 sleep 1; "$T/cascade-backup" run > "$T/nocoms.log" 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
 check "an active Commissions store without its repository fails the run and the drill" "[ $rc != 0 ] && [ $rd = 1 ] && cj commissions 0 'holds no commissions bundle'"
