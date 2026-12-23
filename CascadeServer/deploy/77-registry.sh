@@ -63,6 +63,12 @@ if [ "$WANT" = renewed ] && [ "$HAVE" = inherited ]; then
     python3 -I -B "$TOOL" check --old "$CM/repo" --cards "$R/repo" $([ ! -d "$ed" ] || echo --edition "$ed") || die "the registry lacks what is named above. Nothing was changed"
   fi
   map="$CASCADE_RECOVERY_ROOT/declarations.json"
+  # the map may be handed over in a workspace, which registry.state names; the build below refuses anything but ids, names and digests
+  from=$(sed -n 's/^declarations=\([a-z0-9-]*\)$/\1/p' "$DEPLOY_DIR/files/registry.state" | head -1)
+  if [ -n "$from" ] && [ ! -f "$map" ]; then
+    src="$CASCADE_ROOT/workspaces/$from/declarations.json"
+    { [ -f "$src" ] && [ ! -L "$src" ] && [ "$(stat -c %s "$src")" -lt 20000000 ]; } || die "registry.state names the workspace $from, and it holds no declarations.json. Nothing was changed"
+    install -d -m 700 "$CASCADE_RECOVERY_ROOT"; install -m 600 "$src" "$map"; fi
   if [ -f "$map" ]; then install -m 600 -o cascade-research -g cascade-research "$map" "$CM/declarations.json"
   else log "WARNING: $map is absent: former claims keep their ids, and name no declarations"; fi
   held=yes; pause true

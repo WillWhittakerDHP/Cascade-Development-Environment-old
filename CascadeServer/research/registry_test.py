@@ -194,7 +194,10 @@ try:
     put(REC / "declarations.json", json.dumps({"card0001": ["Cascade.A@" + "a" * 64, "some text"]}))
     code, out = step(77)
     ok(code != 0 and state() == was, "and for one that holds anything but names and digests", out)
-    put(REC / "declarations.json", json.dumps({"card0001": ["Cascade.A@" + "a" * 64]})); was = state()
+    (REC / "declarations.json").unlink(); put(D / "files/registry.state", "registry=renewed\ndeclarations=map-1\n"); was = state()
+    code, out = step(77)
+    ok(code != 0 and "holds no declarations.json" in out and state() == was and not ask("/status")["commissions"]["paused"], "a map promised in a workspace and absent there: refused, nothing changed", out)
+    put(T / "srv/cascade/workspaces/map-1/declarations.json", json.dumps({"card0001": ["Cascade.A@" + "a" * 64]})); was = state()
     put(T / "fail-start", ""); code, out = step(77)
     now = state()
     ok(code != 0 and "the store was put back" in out and now[0] == was[0] and now[2] == was[2] and set(now[1]) - set(was[1]) == {"repo.failed"}

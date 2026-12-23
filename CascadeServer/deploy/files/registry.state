@@ -3,4 +3,6 @@
 #              The store it came from is sealed off-server and set aside, root only.
 #   inherited  that store put back, with everything written since replayed on it. Set it, deploy step 77, and only then
 #              deploy a commit from before the renewal (apply.sh refuses one until this is done).
+# `declarations=<workspace>`: step 77 takes the map from former identifiers to declarations from that workspace's declarations.json, once.
 registry=renewed
+declarations=ce40-map
