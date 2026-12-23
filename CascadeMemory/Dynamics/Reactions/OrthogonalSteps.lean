@@ -3,9 +3,7 @@ import Mathlib.Order.FixedPoints
 import Mathlib.Data.Set.Lattice
 
 /-!
-# What is in a step?  Communication among orthogonal components as a fixed-point problem (B3-A08, on N-r2)
-
-Nothing here is adopted.  Books I–II are imported, not changed.
+# What is in a step?  Communication among orthogonal components as a fixed-point problem
 
 Harel (1987, §7) left open what happens when orthogonal components broadcast events that trigger one
 another within one reaction, including generated events and negated triggers.  Two answers became
@@ -22,26 +20,25 @@ established:
   compositional, fully abstract semantics in a richer (intuitionistic Kripke) domain.
 
 This file studies a deliberately simpler abstraction — **event-emission fixed points**, in which every
-enabled transition fires and a step is a set of emitted signals.  That is closer to Esterel's
-constructive semantics (Berry; Shiple–Berry–Touati) than to Pnueli–Shalev transition-set steps, which are
-*not* modelled here.  (The first draft attributed the abstraction to Pnueli–Shalev; the independent
-critic corrected this — `CRITIC.md`, finding 9.)
+enabled transition fires and a step is a set of emitted signals.  Consistency and leastness of such sets are
+order-theoretic; neither is the constructive justification of signal statuses that Esterel requires (Berry;
+Shiple–Berry–Touati), and Pnueli–Shalev transition-set steps are *not* modelled here (both are compared in
+`Dynamics/Reactions/JustifiedSteps.lean`).
 
 * `stepMap`, `Consistent E G := G = F (E ∪ G)` (global consistency of emitted signals).
 * `lfp_consistent`, `lfp_least` (**Knaster–Tarski**): a *monotone* reaction (no negated triggers) has a
-  least consistent step, the constructive one.  This covers only the negation-free case.
+  least consistent step.  This covers only the negation-free case, and leastness is not constructive justification.
 * `Selfish.two_consistent`: the trigger `f / f` admits two consistent steps, `∅` and `{f}`;
-  `Selfish.causal_empty`: the constructive step is `∅` (Esterel's non-determinism / self-justification).
+  `Selfish.causal_empty`: the least one is `∅`.  Constructive Esterel rejects this program, since neither the
+  presence nor the absence of `f` is established (`Selfish.statuses_empty`).
 * `Paradox.no_consistent`: the trigger `¬f / f` admits no consistent step (non-reactivity).
 * `Compose.parts_total_whole_not`: two components, `¬a / b` and `b / a`, each have exactly one
   consistent step for every external stimulus, while their composition has none at the empty stimulus.
   This is a **causality-cycle** failure (an instantaneous cyclic dependency through a negation).  It is
-  *not* the replay's `RMoore.not_total_couple` deadlock: `RMoore.couple` is Moore-style (each member
-  reads the partner's *previous* readout — already a delayed convention) and deadlocks because its joint
-  admissibility excludes every successor, a *constraint* failure with a different repair.  Nor is it the
-  Huizing–Gerth phenomenon, which concerns compositionality, not existence.  The replay therefore
-  contains both conventions: delayed coupling (`RMoore`) and an instantaneous algebraic loop
-  (`Feedback`).
+  *not* the deadlock of a delayed coupling, such as `Histories.Equivalence.couple`, where each member
+  reads the partner's readout *before* the step: that one arises when the joint admissibility excludes
+  every successor, a *constraint* failure with a different repair.  Nor is it the
+  Huizing–Gerth phenomenon, which concerns compositionality, not existence.
 * `Chain.differ`: with `A: e/f` and `B: f/·`, the configuration after one *step* is `(A₁, B₁)` under
   synchrony and `(A₁, B₀)` under the next-step convention; STATEMATE's asynchronous *superstep* reaches
   `(A₁, B₁)` too.  "The state after the event" depends on the convention and on step versus superstep
@@ -100,7 +97,8 @@ def F : Set Unit → Set Unit := fun S => S
 theorem two_consistent : Consistent F ∅ ∅ ∧ Consistent F ∅ Set.univ := by
   constructor <;> simp [Consistent, F]
 
-/-- The causal step is the empty one. -/
+/-- The least consistent step is the empty one.  Despite the name, this does not justify the absence of `f`:
+constructive Esterel rejects `f / f`. -/
 theorem causal_empty : OrderHom.lfp (stepHom F (fun _ _ h => h) ∅) = ∅ :=
   Set.subset_empty_iff.1 (lfp_least F (fun _ _ h => h) ∅ (by simp [Consistent, F]))
 
@@ -253,7 +251,8 @@ inductive Sub | s₁ | s₂
   deriving DecidableEq
 
 /-- Operational status: the active substate of `D` (`none` when outside `D`) and the retained
-last-visited substate. -/
+last-visited substate.  An operational state keeps the distinctions the selected operations need, so entry history
+or pending events may belong to it beyond the active configuration. -/
 abbrev Status := Option Sub × Sub
 
 /-- Leave `D`, retaining the substate left. -/
@@ -271,7 +270,8 @@ def b : Status := leave (some .s₂, .s₁)
 /-- **Same active configuration, different retained condition, different re-entry through `H`.** -/
 theorem retained_matters : a.1 = b.1 ∧ (enterHist a).1 ≠ (enterHist b).1 := by decide
 
-/-- **The default entry ignores the retained condition.** -/
+/-- **The default entry ignores the retained condition** in the active substate it gives.  The status after it
+still carries that condition, which a later operation may read: `enterHist (enterDefault st) = enterHist st`. -/
 theorem default_ignores : (enterDefault a).1 = (enterDefault b).1 := rfl
 
 end History

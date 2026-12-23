@@ -2,26 +2,24 @@ import CascadeMemory.Excursion.Hiding.Passage
 import CascadeMemory.Observation.Retention.DeclaredQuestions
 
 /-!
-# B3-A11 · Interfaces — what testing a hidden part from its ports can learn
-
-Nothing here is adopted.  Imports locked N-r2 and the B3-A11 modules `Passage` and `Retention`.
+# What testing a hidden part from its ports can learn
 
 A **part** `P` with interior `In` and interface `Face` sits inside a **context** `C` (everything else
 of the whole, including other parts).  An experimenter chooses a context and asks route questions
 between endpoints outside the interior.
 
-**Scope, after independent criticism.**  The experiments here are a *bench test*: the experimenter may
+**Scope.**  The experiments here are a *bench test*: the experimenter may
 choose **any** context avoiding the interior — including none, i.e. the part detached — and may use
-**interface vertices as endpoints**.  Completeness uses exactly that freedom (the critic's
-`empty_ctx_suffices`).  For an experimenter outside a whole that stays assembled, the answer changes:
+**interface vertices as endpoints**.  Completeness needs no more than that freedom
+(`Counterexamples.empty_ctx_suffices`).  For an experimenter outside a whole that stays assembled, the answer changes:
 with every admissible context containing a fixed organization `C₀`, the retained record is the
 `C₀`-relative least-weight walk relation between ports
 (`Counterexamples.restricted_bounded_full_abstraction`), which can be strictly coarser — a bypass
 can conceal whether the part passes at all (`Counterexamples.Bypass.bypass_conceals_passage`), and
 restricting endpoints to accessible vertices conceals more
 (`Counterexamples.Drain.drain_accessible_conceals_trap`).  Passage is **stateless**: traversal does
-not change the part.  And the observations are of the same kind as the hidden behaviour (routes), so
-a condition that does not affect passage is invisible by construction.
+not change the part (`ChangingParts` treats one that does).  And the observations are of the same kind as the hidden
+behaviour (routes), so a condition that does not affect passage is invisible by construction.
 
 Within that scope, the answer depends on the declared class of questions, and for three classes it is
 exact (**full abstraction**: indistinguishability is equality of a stated port summary).
@@ -41,8 +39,8 @@ so every hidden condition such experiments settle factors through the least-weig
 **Concealment is single-time**
 (`Interfaces.Examples.EvaporatingTrap.same_exterior_now_different_future`).  A trap passes gas only
 when dry.  Depths `1` and `2` give the same port relation, hence the same answer to every bench
-experiment now; under a declared loss law A10's future equivalence separates them.  The critic
-proves more: under that law future equivalence is equality of depth
+experiment now; under a declared loss law the future equivalence `Withdrawal.Ledgers.EntryLedger.Fut` separates
+them.  Under that law future equivalence is equality of depth
 (`Counterexamples.TrapTime.trap_fut_iff`), so repeated observation while waiting recovers the depth
 exactly.  Waiting is an experiment.
 -/
@@ -256,12 +254,14 @@ theorem exact_full_abstraction (hd : Interfaces.Disjoint In Face) (hP : PartOf P
       have ⟨hx, hy, _⟩ := ht
       have hj := pos_trav hpos j x y ht
       exact (exact_empty_iff hx hy hj).1 ((h ⟨none, none_ctx In, none_pos⟩ (· = x) (· = y)
-        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).1 ((exact_empty_iff hx hy hj).2 ht))
+        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).1
+          ((exact_empty_iff hx hy hj).2 ht))
     · intro ht
       have ⟨hx, hy, _⟩ := ht
       have hj := pos_trav hpos' j x y ht
       exact (exact_empty_iff hx hy hj).1 ((h ⟨none, none_ctx In, none_pos⟩ (· = x) (· = y)
-        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).2 ((exact_empty_iff hx hy hj).2 ht))
+        (fun a (ha : a = x) => ha ▸ hd x hx) (fun c (hc : c = y) => hc ▸ hd y hy) j).2
+          ((exact_empty_iff hx hy hj).2 ht))
   · intro h C S T hS hT k
     exact exact_sound hP hP' C.avoids h hS hT k
 
@@ -359,7 +359,10 @@ theorem minEq_iff_portBound {P P' : WRel V} (hpos : Pos P) (hpos' : Pos P') :
       exact ⟨k, hk, ht'⟩
 
 /-- **The least-weight port record restates the canonical record of all bounded exterior
-experiments** (`Cascade.Agreement.view`), on any family of configurations. -/
+experiments** (`Cascade.Agreement.view`), on any family of configurations.  That record is ideal: it holds the answers
+to all bounded experiments at once and may be infinite.  No finite list of them need suffice
+(`ProbeLimits.finite_menu_blind`), no policy that always stops need find the port record
+(`AdaptiveProbes.absent_or_heavy`), and nothing here says that the contexts and endpoints can be set up or read. -/
 theorem bounded_restates (hd : Interfaces.Disjoint In Face) (hP : ∀ c, PartOf (part c) In Face)
     (hpos : ∀ c, Pos (part c)) (Γ : Set Cfg) :
     Restates Γ (fun c => portBound (part c) Face) (Cascade.Agreement.view (outcome (In := In) part)) := by
@@ -539,10 +542,11 @@ def passes (d : Nat) : Bool := decide (d = 0)
 
 /-- **The same answer to every exterior experiment now, different answers later.**  Depths `1` and `2`
 have the same port record, so (by `bounded_restates`) every bounded exterior experiment in every
-context answers alike; under evaporation, A10's future equivalence separates them. -/
+context answers alike; under evaporation, future equivalence separates them. -/
 theorem same_exterior_now_different_future :
     portBound (part 1) Face = portBound (part 2) Face ∧
-      Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 1 = Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 2 ∧
+      Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 1 =
+        Cascade.Agreement.view (outcome (In := EvaporatingTrap.In) part) 2 ∧
       ¬ Withdrawal.Ledgers.EntryLedger.Fut evaporate passes Set.univ 1 2 := by
   have hport : portBound (part 1) Face = portBound (part 2) Face := by
     rw [portBound_wet (by decide), portBound_wet (by decide)]
@@ -552,8 +556,8 @@ theorem same_exterior_now_different_future :
     have := h [()] (by simp)
     simp [Withdrawal.Ledgers.EntryLedger.runOps, evaporate, passes] at this
 
-/-- Within a horizon of one step, depths `2` and `3` agree.  (Over all horizons they do not: the
-critic's `TrapTime.trap_fut_iff` shows future equivalence is equality of depth.) -/
+/-- Within a horizon of one step, depths `2` and `3` agree.  (Over all horizons they do not:
+`Counterexamples.TrapTime.trap_fut_iff` shows that future equivalence is equality of depth.) -/
 theorem two_three_one_step :
     ∀ w : List Unit, w.length ≤ 1 →
       passes (Withdrawal.Ledgers.EntryLedger.runOps evaporate 2 w) =

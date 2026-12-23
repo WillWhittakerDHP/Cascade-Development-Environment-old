@@ -4,22 +4,16 @@ import CascadeMemory.Inquiry.ChangeVersusRevision.Characterizations
 import Mathlib.Data.Set.Card
 
 /-!
-# RR-15 critic-1: review probe for the B3-A13 cards
+# Boolean views, and recovery of the past from the present
 
-Nothing here is adopted.  Statements on the modules' own definitions.  The `Views` section was
-copied (declarations) by RR-17 critic-3 from lab/critic-rr15-state-change c658d5e
-(COMMISSIONS/B3-A13/state/ReviewProbeRR15.lean, sha256 addb3bc8...) to re-elaborate the cited
-Views declarations on the current build; the `Change` section is what only that version of the
-file (and its excerpt at `lab/critic2-rr17-present-suff`) held.
-
-* `Views`: `intended_not_injective`, `bool_separates_card` (Boolean separation costs `|S|` readings
-  once `|S| ≥ 3`).
-* `present_injective_iff`: under a fixed law the present determines the past exactly when
-  the law is backward-deterministic.
-* `Examples.BookTable.H₁_lawful`, `Examples.BookTable.H₂_lawful`: both history attributions of
-  `Examples.BookTable.present_forgets_past` lie inside `lawful onlyBook` (the identity law is
-  contained in the reflexive `onlyBook`), so that example is already an instance of the fixed-law
-  failure in `present_sufficient_iff`; it does not need a second law.
+* No Boolean reading "is the subject in condition `k`?" is injective when there are three or more conditions
+  (`intended_not_injective`), and to separate the attributions within a finite set `S` of three or more takes at least
+  `|S|` Boolean views (`bool_separates_card`).
+* Under a fixed law the present determines the past exactly when the law is backward-deterministic
+  (`present_injective_iff`).
+* Both history attributions of `Examples.BookTable.present_forgets_past` are lawful under `onlyBook`, since the identity
+  law is contained in it.  So that example is already an instance of the failure in `present_sufficient_iff` for one
+  fixed law (`Examples.BookTable.present_forgets_past_fixed_law`).
 -/
 
 set_option autoImplicit false
@@ -65,7 +59,6 @@ theorem bool_isolates_unique {W ι : Type} (S : Set W) (v : ι → W → Bool) (
   | exact hzx (hix z hz (hz1.trans hx1.symm))
   | exact hzy (hiy z hz (hz1.trans hy1.symm))
 
-/-- **Boolean separation costs `|S|` readings once `|S| ≥ 3`.** -/
 theorem bool_separates_card {W ι : Type} [Finite ι] (S : Set W) (v : ι → W → Bool)
     (h3 : 2 < S.ncard) (h : Separates S (L := fun _ => Bool) v) : S.ncard ≤ Nat.card ι := by
   have hiso := (separates_iff_isolating (L := fun _ => Bool) S v).mp h
@@ -83,10 +76,8 @@ end Cascade.Organization.Views
 
 namespace Cascade.Inquiry.ChangeVersusRevision
 
-/-- **Rival to `present_sufficient_iff`**: under a fixed law, the present projection is injective
-on lawful history attributions (it recovers the whole history attribution) exactly when the law is
-backward-deterministic.  Together with `present_sufficient_iff`, the card's condition "the present
-determines every later ground about the past" is equivalent to "the present determines the past". -/
+/-- With `present_sufficient_iff`: under a fixed law, the present determines the effect of every ground about the past
+iff it determines the past. -/
 theorem present_injective_iff {W : Type} (τ : W → W → Prop) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ → H' ⊆ lawful τ → present H = present H' → H = H') ↔
       (∀ w v w', τ w w' → τ v w' → w = v) := by
@@ -122,8 +113,6 @@ theorem H₂_lawful : H₂ ⊆ lawful onlyBook := by
   simp only [lawful, Set.mem_ofPred_eq] at h ⊢
   subst h; rfl
 
-/-- `present_forgets_past` exhibits the failure of the fixed-law sufficiency condition for
-`onlyBook` itself. -/
 theorem present_forgets_past_fixed_law :
     H₁ ⊆ lawful onlyBook ∧ H₂ ⊆ lawful onlyBook ∧ present H₁ = present H₂ ∧
       present (H₁ ∩ before bookOn) ≠ present (H₂ ∩ before bookOn) := by
@@ -134,8 +123,3 @@ theorem present_forgets_past_fixed_law :
   simp at this
 
 end Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable
-
-#print axioms Cascade.Organization.Views.intended_not_injective
-#print axioms Cascade.Organization.Views.bool_separates_card
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_injective_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.present_forgets_past_fixed_law

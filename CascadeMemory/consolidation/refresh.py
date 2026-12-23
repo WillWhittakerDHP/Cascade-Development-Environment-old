@@ -51,7 +51,7 @@ STAGES = {
     "families": (["families.py", "equivalences.py", "finder.py"], ["settings.json"], ["dump"]),
     "residuals": (["account.py", "migrate.py", "families.py"], ["settings.json", "ledger", "index"], ["families"]),
     "index": (["index.py", "families.py", "equivalences.py", "migrate.py", "finder.py", "tree.py"],
-              ["settings.json", "population.workspaces.json", "alternates.json", "index", "ledger/relocations.jsonl"],
+              ["settings.json", "withheld.json", "index", "ledger/relocations.jsonl"],
               ["residuals"]),
     "population": (["population.py", "/" + TRACE], list(LISTS), ["dump"]),
     "facts": (["facts.py", "Status.lean", "families.py", "population.py", "/" + TRACE], list(LISTS), ["dump"]),

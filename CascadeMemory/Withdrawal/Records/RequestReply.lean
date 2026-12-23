@@ -11,6 +11,11 @@ namespace Cascade.Withdrawal.RequestReply
 
 variable {Q R : Type*} [Fintype Q] [Fintype R] {c : ℕ}
 
+/-- A single cut: the two investigators are its sides, and `F` is the relation that the answering side holds, a question
+being a pair of interface values when that relation is between two of them.  A state that serves every question has
+`2 ^ card Q` values (`state_card_ge`); one question named at a time takes `card Q ≤ card R * c` (`exists_correct_iff`).
+Left out are any tree of cuts, whether `F` can arise from the constraints on the answering side, and the number of
+coordinates, as against bits, in a message. -/
 structure Protocol (Q R : Type*) (c : ℕ) where
   req : Q → R
   rep : (Q → Bool) → R → (Fin c → Bool)

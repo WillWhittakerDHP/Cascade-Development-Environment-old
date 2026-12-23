@@ -40,7 +40,12 @@ def Arr (R : A → M → Prop) (X : Set A) (Y : Set M) : Set M := {y | y ∈ Y �
 /-- Departure witnesses: members of `Y` that reach `Z` by `S`. -/
 def Dep (S : M → C → Prop) (Y : Set M) (Z : Set C) : Set M := {y | y ∈ Y ∧ ∃ z ∈ Z, S y z}
 
-/-- The through-passage fact `Ex (R ; P|_Y ; S) X Z`. -/
+/-- The through-passage fact `Ex (R ; P|_Y ; S) X Z`.  `R` into the middle and `S` out of it are supplied: when they
+are contacts between cells, composition uses them, and neither produces nor warrants them.  `P` is the passage available to one kind of thing carried: what
+stops debris may let water through.  It may run outside `Y` or be bounded in length; `restrict` keeps it inside.
+Whether passing is permitted, and whether a given amount gets through, which can turn on duration, capacity or a
+threshold, are further facts (`CarriedAmounts`).  What an account of `Y` must keep to give the verdicts is in
+`PassageAccounts`. -/
 def Through (R : A → M → Prop) (P : M → M → Prop) (S : M → C → Prop)
     (X : Set A) (Y : Set M) (Z : Set C) : Prop :=
   ∃ x ∈ X, ∃ y ∈ Y, ∃ y' ∈ Y, ∃ z ∈ Z, R x y ∧ P y y' ∧ S y' z
@@ -169,7 +174,9 @@ section States
 
 variable {A M C St : Type}
 
-/-- Passage on members with states: `P` on members and compatibility `K` on states. -/
+/-- Passage on members with states: `P` on members and compatibility `K` on states.  The states are the same type for
+every member; a member present only in some states is a middle whole that is not a product, which
+`through_forget_state` does not cover. -/
 def prodRel (P : M → M → Prop) (K : St → St → Prop) : M × St → M × St → Prop :=
   fun p q => P p.1 q.1 ∧ K p.2 q.2
 

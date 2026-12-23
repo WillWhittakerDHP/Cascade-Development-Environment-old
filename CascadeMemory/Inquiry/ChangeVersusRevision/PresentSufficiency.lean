@@ -7,31 +7,25 @@ import Mathlib.Algebra.Module.Submodule.Ker
 
 
 /-!
-# B3-A13 · Openings (RR-15 formalizer-4)
+# When the present suffices for grounds about the past, and what operations and views reveal
 
-Nothing here is adopted.  Statements on the modules' own definitions
-(`Cascade.Inquiry.ChangeVersusRevision`, `Cascade.Organization.Occupancy.Replacement`,
-`Cascade.Organization.Views`), answering three open items.
-
-1. **Present sufficiency, relativized** (w33xyqtz, b2r4p929).  For a prior `A₀` and a family `Ψ`
-   of grounds about the earlier time, the present determines the effect of every `ψ ∈ Ψ` over
-   lawful history attributions with past in `A₀` iff every `ψ ∈ Ψ` is constant on each
-   `A₀ ∩ pred τ w'` (`present_sufficient_on_grounds_iff`).  w33xyqtz is the case `A₀ = univ`
-   (`present_sufficient_grounds_iff`, as conjectured); b2r4p929's `present_sufficient_on_iff` and
-   w6bdvzf5's `present_sufficient_iff` are the cases `Ψ = all grounds` (the corollaries that
-   re-derived them here, `present_sufficient_on_iff_of_grounds` and
-   `present_sufficient_iff_of_grounds`, repeated their statements and were merged into them).  Linear instance
-   over any ring: `ker A ≤ ker g` (`present_sufficient_linear_iff`), and `ker A ⊓ P ≤ ker g` on a
-   submodule prior `P` (`present_sufficient_linear_on_iff`).
-2. **Operation classes** (s42n33p2).  Under constituent repairs alone the Nerode state is
-   (occupancy, conditions on occupied constituents) (`repairs_future_equiv_iff`); under
-   role-addressed repairs alone it is (role state, co-occupancy pattern)
-   (`roleRepairs_future_equiv_iff`), so with one role it is the role state
-   (`one_role_roleRepairs_iff`); under {repairRole, install} it is the whole configuration
-   (`roleInstall_future_equiv_iff`).
-3. **Views on `{00, 01, 10}`** (v2e6h3kd).  The coordinate views neither separate nor glue there;
-   on the free product they glue but do not separate; under the coupled law they separate but do
-   not glue (`Views.coord_boundaries`).
+* **Sufficiency relative to a prior and to grounds.**  For a prior `A₀` and a family `Ψ`
+  of grounds about the earlier time, the present determines the effect of every `ψ ∈ Ψ` over
+  lawful history attributions with past in `A₀` iff every `ψ ∈ Ψ` is constant on each
+  `A₀ ∩ pred τ w'` (`present_sufficient_on_grounds_iff`).  The case `A₀ = univ` is
+  `present_sufficient_grounds_iff`; when `Ψ` holds all grounds the condition is backward determinism on `A₀`
+  (`all_grounds_constant_iff`), as in `present_sufficient_on_iff` and `present_sufficient_iff`.  For a linear law
+  `w' = A w` over any ring and the level sets of a linear `g` it is `ker A ≤ ker g` (`present_sufficient_linear_iff`),
+  and `ker A ⊓ P ≤ ker g` on a submodule prior `P` (`present_sufficient_linear_on_iff`).
+* **Operation classes.**  With nontrivial conditions, configurations are future-equivalent under constituent repairs
+  alone iff they agree in occupancy and in the conditions of occupied constituents (`repairs_future_equiv_iff`); under
+  role-addressed repairs alone, iff they agree in role state and in which roles share an occupant
+  (`roleRepairs_future_equiv_iff`), so with one role iff they agree in role state
+  (`one_role_roleRepairs_iff`); and under role-addressed repair and installation, if there is a role, iff they are equal
+  (`roleInstall_future_equiv_iff`).
+* **Views on `{00, 01, 10}`.**  The coordinate views neither separate nor glue there;
+  on the free product they glue but do not separate; under the coupled law they separate but do
+  not glue (`Views.coord_boundaries`).
 -/
 
 set_option autoImplicit false
@@ -40,7 +34,7 @@ namespace Cascade.Inquiry.ChangeVersusRevision
 
 variable {W : Type}
 
-/-- **Joint relaxation (prior and grounds), pointwise form.**  Over history attributions whose
+/-- **Prior and grounds restricted, pointwise form.**  Over history attributions whose
 past lies in the prior `A₀`, the present determines the effect of every ground in `Ψ` iff each
 ground in `Ψ` has the same membership at any two `A₀`-predecessors of a common successor. -/
 theorem present_sufficient_on_grounds_iff' (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
@@ -81,10 +75,6 @@ theorem present_sufficient_on_grounds_iff' (τ : W → W → Prop) (A₀ : Set W
     intro H H' hH hH' hp ψ hψ
     exact Set.Subset.antisymm (key H H' hH hH' hp ψ hψ) (key H' H hH' hH hp.symm ψ hψ)
 
-/-- **Joint relaxation (item 1b), in the card's form**: restricted to the prior `A₀` and the
-family `Ψ`, the present suffices iff every ground in `Ψ` is constant on each `A₀ ∩ pred τ w'`.
-(B027's `Histories/Records/Retention.lean` derives the same statement from its reading theorem at
-`v = id`.) -/
 theorem present_sufficient_on_grounds_iff (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
         present H = present H' →
@@ -97,9 +87,6 @@ theorem present_sufficient_on_grounds_iff (τ : W → W → Prop) (A₀ : Set W)
   · intro h w hw v hv; exact h w hw.1 v hv.1 hw.2 hv.2
   · intro h w hw v hv htw htv; exact h w ⟨hw, htw⟩ v ⟨hv, htv⟩
 
-/-- **w33xyqtz, proved as stated** (the prior is everything): over all lawful history
-attributions, the present determines the effect of every ground in `Ψ` iff each ground in `Ψ` is
-constant on every predecessor set. -/
 theorem present_sufficient_grounds_iff (τ : W → W → Prop) (Ψ : Set (Set W)) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ → H' ⊆ lawful τ → present H = present H' →
         ∀ ψ ∈ Ψ, present (H ∩ before ψ) = present (H' ∩ before ψ)) ↔
@@ -121,26 +108,18 @@ theorem all_grounds_constant_iff (τ : W → W → Prop) (A₀ : Set W) :
   · intro h ψ _ w' w hw v hv htw htv
     rw [h w hw v hv w' htw htv]
 
-
-/-- **w33xyqtz is the case `A₀ = univ` of the joint theorem** and coincides with
-`present_sufficient_grounds_iff`; stated here as the explicit specialization. -/
-theorem present_sufficient_grounds_iff_eq_joint (τ : W → W → Prop) (Ψ : Set (Set W)) :
-    (∀ ψ ∈ Ψ, ∀ w', pred τ w' ⊆ ψ ∨ pred τ w' ∩ ψ = ∅) ↔
-      (∀ ψ ∈ Ψ, ∀ w', (Set.univ : Set W) ∩ pred τ w' ⊆ ψ ∨
-        (Set.univ : Set W) ∩ pred τ w' ∩ ψ = ∅) := by
-  simp only [Set.univ_inter]
-
 namespace Examples.MagazineTable
 
 /-- The magazine is on the table. -/
 def magOn : Set BookTable.C := {w | w.2 = true}
 
-/-- **A relativized instance on the card's own law**: `onlyBook` is not backward-deterministic,
+/-- `onlyBook` is not backward-deterministic,
 yet over *all* lawful history attributions the present determines the effect of the ground
 "the magazine was on the table" (the magazine cannot move, so the ground is constant on every
 predecessor set), while it does not for "the book was on the table". -/
 theorem present_sufficient_magazine :
-    (∀ H H' : Set (BookTable.C × BookTable.C), H ⊆ lawful BookTable.onlyBook → H' ⊆ lawful BookTable.onlyBook → present H = present H' →
+    (∀ H H' : Set (BookTable.C × BookTable.C),
+        H ⊆ lawful BookTable.onlyBook → H' ⊆ lawful BookTable.onlyBook → present H = present H' →
         ∀ ψ ∈ ({magOn} : Set (Set BookTable.C)), present (H ∩ before ψ) = present (H' ∩ before ψ)) ∧
       ¬ (∀ H H' : Set (BookTable.C × BookTable.C), H ⊆ lawful BookTable.onlyBook → H' ⊆ lawful BookTable.onlyBook →
         present H = present H' →
@@ -161,7 +140,7 @@ theorem present_sufficient_magazine :
 
 end Examples.MagazineTable
 
-/-! ### The linear instance (item 1c) -/
+/-! ### The linear instance -/
 
 section Linear
 
@@ -195,9 +174,6 @@ theorem levelSets_constant_iff (A : M →ₗ[R] M) (g : M →ₗ[R] N) (P : Subm
     rw [LinearMap.mem_ker, map_sub, sub_eq_zero] at hg
     simp only [Set.mem_preimage, Set.mem_singleton_iff, hg]
 
-/-- **Linear instance on a linearly admitted prior** (h66n9zy6's restricted inclusion): among
-history attributions whose past lies in the submodule `P`, the present determines the effect of
-every level-set ground of `g` iff `P ∩ ker A ⊆ ker g`. -/
 theorem present_sufficient_linear_on_iff (A : M →ₗ[R] M) (g : M →ₗ[R] N) (P : Submodule R M) :
     (∀ H H' : Set (M × M), H ⊆ lawful (graph A) ∩ before (P : Set M) →
         H' ⊆ lawful (graph A) ∩ before (P : Set M) → present H = present H' →
@@ -205,9 +181,6 @@ theorem present_sufficient_linear_on_iff (A : M →ₗ[R] M) (g : M →ₗ[R] N)
       LinearMap.ker A ⊓ P ≤ LinearMap.ker g := by
   rw [present_sufficient_on_grounds_iff', levelSets_constant_iff]
 
-/-- **Linear instance (item 1c; dbs72p77's kernel inclusion)**: over all lawful history
-attributions of the linear law `w' = A w`, the present determines the effect of every level-set
-ground of the linear map `g` iff `ker A ⊆ ker g`. -/
 theorem present_sufficient_linear_iff (A : M →ₗ[R] M) (g : M →ₗ[R] N) :
     (∀ H H' : Set (M × M), H ⊆ lawful (graph A) → H' ⊆ lawful (graph A) →
         present H = present H' →
@@ -222,18 +195,16 @@ end Linear
 
 end Cascade.Inquiry.ChangeVersusRevision
 
-/-! ## Item 2: operation classes on configurations -/
+/-! ## Operation classes on configurations -/
 
 namespace Cascade.Organization.Occupancy.Replacement
 
 variable {R K V : Type}
 
-/-! ### Item 2a: constituent-addressed repairs alone -/
+/-! ### Constituent-addressed repairs alone -/
 
-/-- **Nerode state under constituent-addressed repairs (item 2a)**: with nontrivial conditions,
-two configurations agree at role level after every repair sequence iff they have equal occupancy
-and equal conditions on occupied constituents.  `←` is `shelf_invisible_under_repairs`; `→` is
-its converse, so that summary is the coarsest sufficient one. -/
+/-- `←` is `shelf_invisible_under_repairs`, for which `V` may be trivial; `→` says that this summary is the coarsest
+sufficient one. -/
 theorem repairs_future_equiv_iff [DecidableEq K] [Nontrivial V] (σ σ' : Config R K V) :
     (∀ w : List (K × V), roleState (runRepairs σ w) = roleState (runRepairs σ' w)) ↔
       σ.occ = σ'.occ ∧ ∀ r, σ.cond (σ.occ r) = σ'.cond (σ.occ r) := by
@@ -262,7 +233,7 @@ theorem repairs_distinguish_occupancy [DecidableEq K] [Nontrivial V] (σ σ' : C
   simp only [not_exists, not_not] at hc
   exact h ((repairs_future_equiv_iff σ σ').mp hc).1
 
-/-! ### Item 2b: role-addressed repairs alone -/
+/-! ### Role-addressed repairs alone -/
 
 /-- Run a sequence of role-addressed repairs. -/
 def runRoleRepairs [DecidableEq K] (σ : Config R K V) (w : List (R × V)) : Config R K V :=
@@ -325,9 +296,8 @@ theorem roleRepairs_future_equiv_iff [DecidableEq K] [Nontrivial V] (σ σ' : Co
   · rintro ⟨h0, hk⟩ w
     exact roleRepairs_sufficient σ σ' h0 hk w
 
-/-- **Item 2b**: with exactly one role, role-addressed repairs never distinguish configurations
-with equal role state, whatever their occupancy: future equivalence under role-addressed repairs is
-equality of role state. -/
+/-- Whatever the occupancy, then, no sequence of role-addressed repairs tells two configurations with one role apart
+unless their role states differ. -/
 theorem one_role_roleRepairs_iff [DecidableEq K] [Subsingleton R] (σ σ' : Config R K V) :
     (∀ w : List (R × V), roleState (runRoleRepairs σ w) = roleState (runRoleRepairs σ' w)) ↔
       roleState σ = roleState σ' := by
@@ -360,7 +330,7 @@ theorem roleRepair_exposes_sharing :
 
 end Examples.TwoRoles
 
-/-! ### Item 2c: role-addressed repair together with installation -/
+/-! ### Role-addressed repair together with installation -/
 
 /-- The alphabet {repairRole, install}. -/
 inductive Op (R K V : Type) where
@@ -377,9 +347,7 @@ def runOps [DecidableEq R] [DecidableEq K] (σ : Config R K V) (w : List (Op R K
     Config R K V :=
   w.foldl (fun s o => o.act s) σ
 
-/-- **Item 2c**: with at least one role and nontrivial conditions, future equivalence under
-{repairRole, install} is equality of configurations (as for {repair, install},
-`one_step_separates`). -/
+/-- For constituent-addressed repair and installation, `one_step_separates`. -/
 theorem roleInstall_future_equiv_iff [DecidableEq R] [DecidableEq K] [Nontrivial V] (r₀ : R)
     (σ σ' : Config R K V) :
     (∀ w : List (Op R K V), roleState (runOps σ w) = roleState (runOps σ' w)) ↔ σ = σ' := by
@@ -409,7 +377,7 @@ theorem repairRole_install_self [DecidableEq R] [DecidableEq K] (r : R) (k : K) 
 
 end Cascade.Organization.Occupancy.Replacement
 
-/-! ## Item 3: views on a non-product admissible class -/
+/-! ## Views on a non-product admissible class -/
 
 namespace Cascade.Organization.Views
 
@@ -424,7 +392,7 @@ def CoordGlue (S : Set (Fin 2 → Bool)) : Prop :=
     ((e 0).Nonempty ↔ (e 1).Nonempty) → ∃ G, Realized S coord e G
 
 /-- **Gluing is the weak-pullback (matching-pair) condition** for the coordinate views
-(`glue_two_iff` specialised to an empty overlap, proved on the module's `Realized`). -/
+(`glue_two_iff` at an empty overlap, stated for `Realized`). -/
 theorem coordGlue_iff (S : Set (Fin 2 → Bool)) :
     CoordGlue S ↔ ∀ x ∈ S, ∀ y ∈ S, ∃ z ∈ S, z 0 = x 0 ∧ z 1 = y 1 := by
   constructor
@@ -499,7 +467,8 @@ theorem proper_windows_not_separate :
     exact hU (Set.eq_univ_of_forall hc)
   have hS : Function.update (fun _ : Fin 2 => false) p true ∈ S := by
     fin_cases p <;> simp [S]
-  have hres : Form.Glue.Windows.JoinDependency.res (V := fun _ => Bool) U (Function.update (fun _ : Fin 2 => false) p true) =
+  have hres : Form.Glue.Windows.JoinDependency.res (V := fun _ => Bool) U
+      (Function.update (fun _ : Fin 2 => false) p true) =
       Form.Glue.Windows.JoinDependency.res (V := fun _ => Bool) U (fun _ => false) := by
     funext q
     simp only [Form.Glue.Windows.JoinDependency.res]
@@ -613,7 +582,7 @@ end Cascade.Organization.Occupancy.Replacement.Examples.Pinned
 namespace Cascade.Organization.Views
 
 /-- **Separation and gluing have different boundaries once the admissible class is not a full
-product** (v2e6h3kd's hand check, item 3).  For the two coordinate views:
+product.**  For the two coordinate views:
 free product — no separation, gluing;
 `{00, 01, 10}` — no separation, no gluing;
 coupled law `g 0 = g 1` — separation, no gluing;
@@ -623,26 +592,9 @@ theorem coord_boundaries :
       (¬ Separates Examples.NonProduct.S coord ∧ ¬ CoordGlue Examples.NonProduct.S) ∧
       (Separates Examples.Coupled.S coord ∧ ¬ CoordGlue Examples.Coupled.S) ∧
       (Separates Occupancy.Replacement.Examples.Pinned.S coord ∧ CoordGlue Occupancy.Replacement.Examples.Pinned.S) :=
-  ⟨⟨Occupancy.Replacement.Examples.Free.not_separates, Occupancy.Replacement.Examples.Free.coordGlue⟩, ⟨Examples.NonProduct.not_separates, Examples.NonProduct.not_coordGlue⟩,
-    ⟨Examples.Coupled.coords_separate, Examples.Coupled.not_coordGlue⟩, ⟨Occupancy.Replacement.Examples.Pinned.coords_separate, Occupancy.Replacement.Examples.Pinned.coordGlue⟩⟩
+  ⟨⟨Occupancy.Replacement.Examples.Free.not_separates, Occupancy.Replacement.Examples.Free.coordGlue⟩,
+    ⟨Examples.NonProduct.not_separates, Examples.NonProduct.not_coordGlue⟩,
+    ⟨Examples.Coupled.coords_separate, Examples.Coupled.not_coordGlue⟩,
+    ⟨Occupancy.Replacement.Examples.Pinned.coords_separate, Occupancy.Replacement.Examples.Pinned.coordGlue⟩⟩
 
 end Cascade.Organization.Views
-
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_grounds_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.Examples.MagazineTable.present_sufficient_magazine
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_linear_on_iff
-#print axioms Cascade.Inquiry.ChangeVersusRevision.present_sufficient_linear_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.repairs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.roleRepairs_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.one_role_roleRepairs_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.Pump.roleRepairs_never_distinguish
-#print axioms Cascade.Organization.Occupancy.Replacement.Examples.TwoRoles.roleRepair_exposes_sharing
-#print axioms Cascade.Organization.Occupancy.Replacement.roleInstall_future_equiv_iff
-#print axioms Cascade.Organization.Occupancy.Replacement.runRoleRepairs_eq_runRepairs
-#print axioms Cascade.Organization.Views.coordGlue_iff
-#print axioms Cascade.Organization.Views.Examples.NonProduct.proper_windows_not_separate
-#print axioms Cascade.Organization.Views.Examples.NonProduct.no_glue
-#print axioms Cascade.Organization.Views.coord_boundaries

@@ -422,7 +422,15 @@ theorem clone_holds (hG : P0.Completes G) (hL : L ∈ G.leaves) (ho : G.owner L 
 end Pullback
 
 /-- Every old-vocabulary premise and question, including local incoming incidence and
-bounded positive-length routes, has the same answer field on these two presentations. -/
+bounded positive-length routes, has the same answer field on these two presentations.  The fields are sets of answers
+over the whole families: a coarse completion and a fine one related to it by the split can answer differently
+(`related_pair_not_invariant`).  The proof keeps the old portion beside its copies, still owned by `3`, which is open at
+both grains; for a settled point split into a closed whole of two points no such portion remains, and a route field
+changes (`PointSplit.Model.route_fields_split`).  Nor do equal fields say how features of a coarse portion come from its fine
+ones.  If two features both aggregate existentially, a coarse portion with both leaves open whether some fine portion has
+both (`Organization.Grain.co_not_lift`); if one is constant across each fibre, some fine portion has both
+(`Organization.Grain.co_lift_of_inh`).  Which law applies physically, and any quantitative transport, needs its own
+warrant. -/
 theorem full_split_fields (p q : Form.LeafClaim.PortionFormulas.QF) (hp : ∀ x ∈ p.names, x ∈ V0) (hq : ∀ x ∈ q.names, x ∈ V0) :
     qField P1 p q = qField P0 p q := by
   ext b

@@ -22,8 +22,9 @@ variable {E E' α β γ : Type*}
 def Feasible (κ : E → ℕ∞) : Set E := {e | κ e < ⊤}
 
 /-- Feasible explanations of minimal cost. Only finite-rank minimisers count: when every
-explanation has rank `⊤`, `Best` is empty. This departs from the convention of sk5cgwj8
-(`Cascade.RankedRuns`), where in that case every run ties and is 'most plausible'. -/
+explanation has rank `⊤`, `Best` is empty. `RankedRuns.best` keeps every minimiser, so there every run
+then ties. The two agree when something is feasible (`best_eq_minimisers_iff`, in `BestAnswers`); whether an
+account of revision that has emptied should report no answer or every answer is a choice this leaves open. -/
 def Best (κ : E → ℕ∞) : Set E := {e | e ∈ Feasible κ ∧ ∀ e', κ e ≤ κ e'}
 
 /-- The answers to `q` given by the best explanations. -/
@@ -32,7 +33,9 @@ def field (κ : E → ℕ∞) (q : E → α) : Set α := q '' Best κ
 /-- The question `q` is settled with answer `a`. -/
 def Settled (κ : E → ℕ∞) (q : E → α) (a : α) : Prop := field κ q = {a}
 
-/-- Cheapest explanation giving answer `a` (`⊤` if none). -/
+/-- Cheapest explanation giving answer `a` (`⊤` if none): the min-marginal of the supplied ranking, not a
+marginal probability. Its results do not carry over to summed probabilities
+(`most_probable_explanation_not_answer`, in `BestAnswers`). -/
 noncomputable def projCost (κ : E → ℕ∞) (q : E → α) (a : α) : ℕ∞ := ⨅ (e) (_ : q e = a), κ e
 
 lemma best_subset_feasible (κ : E → ℕ∞) : Best κ ⊆ Feasible κ := fun _ h => h.1
@@ -279,14 +282,17 @@ theorem iUnion_field_eq_image (F : Set E) (q : E → α) :
   · rintro ⟨e, he, rfl⟩; exact ⟨pick F e, feasible_pick he, e, mem_best_pick F e, rfl⟩
 
 /-- **A5 (forced).** A property holds of every best explanation under every ranking with
-feasible set `F` iff it holds of every explanation in `F`. -/
+feasible set `F` iff it holds of every explanation in `F`. So 'forced' here means forced by what is encoded
+as hard (cost `⊤`): evidence taken as infallible, law as inviolable. When every report is soft, `F` is all the
+law allows and little is forced; `Parsimony.forall_best_additive_iff` is then the informative notion. -/
 theorem forall_best_iff (F : Set E) (P : E → Prop) :
     (∀ θ : E → ℕ∞, Feasible θ = F → ∀ e ∈ Best θ, P e) ↔ ∀ e ∈ F, P e := by
   constructor
   · intro h e he; exact h (pick F e) (feasible_pick he) e (mem_best_pick F e)
   · rintro h θ rfl e he; exact h e he.1
 
-/-- The Θ-robust field: answers given by some ranking in `Θ`. -/
+/-- The Θ-robust field: answers given by some ranking in `Θ`, that is, the pool
+(`Answer.Readings.Pooling.pool`) of the fields of the rankings in `Θ`. -/
 def robustField (Θ : Set (E → ℕ∞)) (q : E → α) : Set α := ⋃ θ ∈ Θ, field θ q
 
 theorem robustField_mono {Θ Θ' : Set (E → ℕ∞)} (h : Θ ⊆ Θ') (q : E → α) :

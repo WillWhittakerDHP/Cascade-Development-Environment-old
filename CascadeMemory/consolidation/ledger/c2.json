@@ -1,6 +1,5 @@
 {
  "schema": "CASCADE-CONSOLIDATION-LEDGER-HAND-1",
- "engineer": "engineer-13",
  "entries": [
   {
    "family": "c2:B027.HistoryRecords.B3A13Copy (pairs 13, 15)",
@@ -65,18 +64,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    "B027 item-2 restatement kept as an example"
-   ],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B027/Bridge.lean": "open B3A13.Change (...)",
-    "CascadeMemory/Successor/Research/B027/OpeningsBoundaries.lean": "open",
-    "CascadeMemory/Successor/Research/B027/PriorRestrictedSufficiency.lean": "open",
-    "CascadeMemory/Successor/Research/B027/PresentSufficiencyProbeRR17.lean": "open, #print axioms",
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/critic/CriticProbe.lean": "open (forced; not in c2-files)",
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean": "import removed, #print axioms"
-   },
-   "why": "A namespace named Copy holding B3-A13 definitions taken from Change/Openings, which then imported B027 to get them back (rule 2). Definitions restored under their own names in Change.lean; pred and constant_on_iff moved from Openings to Change (stated reason in a docstring) so B027 needs only Change. B027 imports Change and opens the names; its lemmas about them renamed without Copy; the item-2 restatement is an example. Openings no longer imports B027.",
    "commit": "494d32f790ec821c824fe268ab840c79de44eddb"
   },
   {
@@ -97,9 +84,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Brief: fold ReviewProbeRR15Change into ReviewProbeRR15. Its four declarations moved into ReviewProbeRR15, header rewritten; the file had no importers and is deleted.",
    "commit": "494d32f790ec821c824fe268ab840c79de44eddb"
   },
   {
@@ -120,11 +104,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B1A06/ScopeInstances.lean": "comment names B1A06F1.relational_label_iff (forced)"
-   },
-   "why": "A name saying Copy for the only definition there is: the namespace is now B1A06F1; header rewritten.",
    "commit": "3e6ec1d95dc6bea19716575104536096ff6a8d01"
   },
   {
@@ -145,9 +124,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "The engine had emptied the Copied namespace; the empty block and its open are removed, the header says what is imported.",
    "commit": "3e6ec1d95dc6bea19716575104536096ff6a8d01"
   },
   {
@@ -162,9 +138,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B1B90 consolidates B1-A05 under proper names (engine merge kept). Prose in both files says what is imported.",
    "commit": "4e14beb5009563a8b3b817a0b32314f8d2911237"
   },
   {
@@ -179,9 +152,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "False positive of the copy-evidence scan (the docstring word \"mirrors\"); the critic probe uses the subject file it reviews, direction correct, nothing to change.",
    "commit": null
   },
   {
@@ -237,13 +207,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/CriticProbe.lean": "open B3A05 (...) (forced)",
-    "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/A05Review.lean": "open added (forced)",
-    "CascadeMemory/Successor/COMMISSIONS/B3-A05/exterior/Recovery.lean": "~45 references qualified Redundant.X because the B3A05 prefix shadows the open (forced)"
-   },
-   "why": "Drain is the first construction; the engine had moved its vocabulary into Redundant. Drain restored from 0c710500; Redundant imports Drain and its copies are deleted (comments in their place).",
    "commit": "4e14beb5009563a8b3b817a0b32314f8d2911237"
   },
   {
@@ -273,9 +236,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Restored in the critic probe where first defined; B041 imports the probe and opens them; prose fixed. Heavier import for B041 (lead may prefer a neutral home).",
    "commit": "268fd787271c53b0f929bbef6d45eb95605a7556"
   },
   {
@@ -296,11 +256,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/PumpDuties/Probe.lean": "#print axioms (forced)"
-   },
-   "why": "Restored in B3-A07 Readings; PumpDuties (B055) imports and opens it; header rewritten.",
    "commit": "88de8ba72ba0aae3c1fe49265c2cd575a82d8adb"
   },
   {
@@ -336,12 +291,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A08/organized/CriticProbe.lean": "open/qualified (forced)",
-    "CascadeMemory/Successor/Research/PumpDutiesCritique.lean": "qualified Pivotal (forced)"
-   },
-   "why": "Restored in B3-A08 Contribution; PumpDuties imports and opens them.",
    "commit": "88de8ba72ba0aae3c1fe49265c2cd575a82d8adb"
   },
   {
@@ -362,11 +311,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/AndOrDecision.lean": "imports the B3-A08 probe (forced)"
-   },
-   "why": "ProductHullTest was a verbatim copy file of the probe section; section restored in the probe, copy file deleted.",
    "commit": "c375fc96c43faf95c1827f489fb5d9eb52bc4378"
   },
   {
@@ -381,9 +325,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: organized later file under proper names stands. Its section named Copied renamed Splitting; Grouping header says it imports the vocabulary.",
    "commit": "5fb5f680fa1719aa2df7c4deb82b273c45ccaac1"
   },
   {
@@ -404,9 +345,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Restored in the A09 critic probe (which had imported Retention to get it back, rule 2); Retention imports the probe; prose fixed.",
    "commit": "5fb5f680fa1719aa2df7c4deb82b273c45ccaac1"
   },
   {
@@ -457,16 +395,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/CriticProbe.lean": "open (forced)",
-    "CascadeMemory/Successor/Research/B048/BlockReturns.lean": "opens (forced)",
-    "CascadeMemory/Successor/Research/B048/UnavoidableCuts.lean": "opens (forced)",
-    "CascadeMemory/Successor/Research/B048/OneSharedPartialRuns.lean": "opens (forced)",
-    "CascadeMemory/Successor/Research/B048/ReturnGradesExamples.lean": "open (forced)",
-    "CascadeMemory/Successor/COMMISSIONS/B3-A10/histories/Ladder.lean": "open removed (forced)"
-   },
-   "why": "Restored in B3-A10 Joint (which had imported OrderedCuts, rule 2); OrderedCuts imports A010 JointReturn (which imports Joint) and opens them.",
    "commit": "b18d10fcee78269d5580f16deb0fa32db5b55d2c"
   },
   {
@@ -487,9 +415,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 5 related: the critic probes that very file, merge kept. The engine had overwritten the prose word \"bypass\" with the qualified name; prose restored, uses shortened to `short` with a comment.",
    "commit": "d2a1c470da769e211fa246ebcb6aa7183bcc50b8"
   },
   {
@@ -504,9 +429,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: Bridge is the organized home; the critic probe imports it. Probe header rewritten and opens merged.",
    "commit": "78de134b239e41575402d9f62fb479df07f2b92b"
   },
   {
@@ -527,13 +449,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/state/Openings.lean": "open removed",
-    "CascadeMemory/Successor/COMMISSIONS/B3-A13/critic/CriticProbe.lean": "import/open (forced)",
-    "CascadeMemory/Successor/Research/OperationClassComposition.lean": "open (forced)"
-   },
-   "why": "Restored in Bridge where first defined; ReplacementTargetTrace imports Bridge; header fixed.",
    "commit": "78de134b239e41575402d9f62fb479df07f2b92b"
   },
   {
@@ -548,9 +463,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "See entry c2:B027.HistoryRecords.B3A13Copy.",
    "commit": "494d32f790ec821c824fe268ab840c79de44eddb"
   },
   {
@@ -565,9 +477,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: the general iff in Bridge stands; Openings header says its _of_grounds corollary was merged.",
    "commit": "494d32f790ec821c824fe268ab840c79de44eddb"
   },
   {
@@ -582,9 +491,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "See entry c2:B027.HistoryRecords.B3A13Copy.",
    "commit": "494d32f790ec821c824fe268ab840c79de44eddb"
   },
   {
@@ -599,9 +505,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B001 LocalAmalg is the later research home under a proper name (engine merge kept); prose in LocalAmalg and the RR-14 AnyQuestion header made true (fieldEq_q_iff_amalg is B001.Local.fieldEqQ_iff_amalg).",
    "commit": "afe4dd306f025f039bffa8c83bc5b15cfd73b256"
   },
   {
@@ -616,9 +519,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B001 LocalAmalg is the later research home under a proper name (engine merge kept); prose in LocalAmalg and the RR-14 AnyQuestion header made true (fieldEq_q_iff_amalg is B001.Local.fieldEqQ_iff_amalg).",
    "commit": "afe4dd306f025f039bffa8c83bc5b15cfd73b256"
   },
   {
@@ -633,9 +533,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B001 LocalAmalg is the later research home under a proper name (engine merge kept); prose in LocalAmalg and the RR-14 AnyQuestion header made true (fieldEq_q_iff_amalg is B001.Local.fieldEqQ_iff_amalg).",
    "commit": "afe4dd306f025f039bffa8c83bc5b15cfd73b256"
   },
   {
@@ -656,11 +553,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/Ladder.lean": "imports RECOVERIES.«B1-A03».Critic1 (forced)"
-   },
-   "why": "Research/Critic1.lean was a partial copy of the recovery critic; C1 and C3 restored in the recovery, copy file deleted.",
    "commit": "afe4dd306f025f039bffa8c83bc5b15cfd73b256"
   },
   {
@@ -681,11 +573,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B1B90/ExplainTransversal.lean": "imports the critic (forced)"
-   },
-   "why": "Section C8 restored in the critic; the verbatim copy file deleted.",
    "commit": "ce1e0a7518c170b506ed088751ebda685ed23037"
   },
   {
@@ -700,9 +587,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B1B91 ext stands; docstring says it is RR-06 outputs.",
    "commit": "788cf983a216142cf56b9a66ac20d65a0f0826b4"
   },
   {
@@ -763,11 +647,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    "B012 same_scope_report re-derivation as example"
-   ],
-   "callers_rewritten": {},
-   "why": "RR-11 file restored from 0c710500; B012 imports it, its model section deleted, its re-derivation of same_scope_report kept as an example.",
    "commit": "788cf983a216142cf56b9a66ac20d65a0f0826b4"
   },
   {
@@ -793,9 +672,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Designation restored from 0c710500; BlockReturnsDLTS imports it, its A010 namespace deleted, A010W keeps only its theorem.",
    "commit": "b18d10fcee78269d5580f16deb0fa32db5b55d2c"
   },
   {
@@ -820,9 +696,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "proj_append restored in JointReturn; the rest are B3-A10 Joint (pair 9).",
    "commit": "b18d10fcee78269d5580f16deb0fa32db5b55d2c"
   },
   {
@@ -843,15 +716,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B013/ObstructionDuality.lean": "open (forced)",
-    "CascadeMemory/Successor/Research/B012/WitnessBound.lean": "open (forced)",
-    "CascadeMemory/Successor/Research/B012/AccessWitnessExact.lean": "open (forced)",
-    "CascadeMemory/Successor/Research/B005/CriticB004Progress.lean": "open (forced)",
-    "CascadeMemory/Successor/Research/B004/CriticProgress.lean": "open (forced)"
-   },
-   "why": "Restored in B004 Progress; Choice.Beyond imports it.",
    "commit": "13fae5de0f38116688f2d7071fa9835995e54a12"
   },
   {
@@ -872,11 +736,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {
-    "CascadeMemory/Successor/Research/B069/Admissible.lean": "open added (forced)"
-   },
-   "why": "Restored in Reliability; Records imports it.",
    "commit": "86670db9b4c41339abdb8c8f00db9f935a6c3693"
   },
   {
@@ -897,9 +756,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 5 related (Describable uses this very test function): merge kept, survivor moved to the original; Describable imports Allowance; its section-4 header made true.",
    "commit": "b6ecfb3af6dfb96b907944eda1819b92b8a54a4b"
   },
   {
@@ -914,11 +770,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    "alternative proof via sufficient_iff_hits, as example"
-   ],
-   "callers_rewritten": {},
-   "why": "Same-file duplicate statement (engine deleted the primed one); its proof through the general theorem kept as an example.",
    "commit": "dd0290fd18eef2d2a3220580d7fa2270f1c1b8c0"
   },
   {
@@ -933,9 +784,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B055 DutyDivision is the later organized home (with locatedTo_coord to its general LocatedTo); the critic imports it. \"restated verbatim\" docstring and the critic header (\"self-contained\") made true.",
    "commit": "5187fcbeaea5f5b7109336a9afb0bb8003623a1c"
   },
   {
@@ -950,9 +798,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3: B049 ClearingRead is the later research home; the B039 critique imports it. \"copied verbatim\" prose rewritten in ClearingRead; the critique says where item 1 lives; its unused open removed.",
    "commit": "2dce424e3560545a55b9d0096c29075e1e7799f7"
   },
   {
@@ -967,9 +812,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 3 / natural direction: the B044 critic imports the file it reviews. \"verbatim copies\" prose rewritten; the empty Tree namespace left by the engine removed.",
    "commit": "8964d99173541c3cd88deb326c95f57ae69982ab"
   },
   {
@@ -1005,9 +847,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "Rule 2: FlatHalpernPearl imported its critic bridge to get its own definitions back. File restored from 0c710500 (also restores Idle.act); the bridge imports it and its verbatim copies are deleted; header rewritten.",
    "commit": "65348eef9f09407fdc5938dbdf6ebf69e627e684"
   },
   {
@@ -1022,9 +861,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "See pair 12. ReplacementOccupancyMonoid imports Bridge; prose fixed.",
    "commit": "78de134b239e41575402d9f62fb479df07f2b92b"
   },
   {
@@ -1039,9 +875,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "See pair 27 (related files: merge kept, survivor is the original).",
    "commit": "b6ecfb3af6dfb96b907944eda1819b92b8a54a4b"
   },
   {
@@ -1060,9 +893,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "coinciding example values in unrelated files (rule 5); restored",
    "commit": "65348eef9f09407fdc5938dbdf6ebf69e627e684"
   },
   {
@@ -1081,9 +911,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "coinciding example values in unrelated files (rule 5); restored",
    "commit": "4e14beb5009563a8b3b817a0b32314f8d2911237"
   },
   {
@@ -1098,9 +925,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "See pair 10 (a critic probe of that very file: merge kept).",
    "commit": "d2a1c470da769e211fa246ebcb6aa7183bcc50b8"
   },
   {
@@ -1119,9 +943,6 @@
    ],
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "coinciding example values in unrelated files (rule 5); restored",
    "commit": "268fd787271c53b0f929bbef6d45eb95605a7556"
   }
  ]

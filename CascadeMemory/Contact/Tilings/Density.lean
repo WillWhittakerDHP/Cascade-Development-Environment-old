@@ -1,22 +1,20 @@
 import CascadeMemory.Contact.Tilings.Contact
 
 /-!
-# B023 critic-1: what the tiling contact results rest on
+# What the tiling contact results rest on
 
-Research Lean, commission B023 (critic-1). Not part of any release.
-
-1. Density is load-bearing on both sides. In `ℤ` (not densely ordered), with the `Sorted` clauses
+1. Density is needed on both sides. In `ℤ` (not densely ordered), with the `Sorted` clauses
    written out:
    * `int_covers_not_meets`: `[0,1]`, `[2,3]` are nondegenerate, sorted, with disjoint open
      interiors, their union is `[0,3]`, yet they do not meet (covering without contact);
-   * `int_meets_nonadjacent`: `[0,2]`, `[1,3]`, `[2,4]` likewise, yet intervals 0 and 2 meet
-     (contact outside adjacency: `adj_of_meets` fails).
+   * `int_meets_nonadjacent`: `[0,2]`, `[1,3]`, `[2,4]` likewise nondegenerate, sorted and with disjoint
+     open interiors, yet intervals 0 and 2 meet (contact outside adjacency: `Sorted.adj_of_meets` fails).
 2. `leftOrder_const_on_sorted`: on the whole sorted family the left-endpoint order is the index
-   order, so it is constant there and carries no information (A3 with `leftOrder` is A3 with the
-   constant observation).
+   order, so it is constant there and carries no information: `not_resolves_sorted_leftOrder` says no more
+   than that a constant observation does not resolve contact.
 3. `contact_iff_gapPattern`, `resolves_sorted_gapPattern`: on the sorted family contact is
-   determined by the gap pattern (which consecutive pairs share an endpoint); this is the
-   non-degenerate factorization that A2 is the constant special case of.
+   determined by the gap pattern (which consecutive pairs share an endpoint).  On the tilings the gap
+   pattern is constant, which is why any observation resolves contact there (`resolves_tile`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -67,7 +65,7 @@ theorem int_meets_nonadjacent :
   · simp [ja, jb]
   · simp [ja, jb]
 
-/-! ## 2 and 3. The observation in A2/A3 is degenerate; the gap pattern is the real factor -/
+/-! ## 2 and 3. The left-endpoint order is constant; contact factors through the gap pattern -/
 
 section General
 
@@ -102,7 +100,6 @@ theorem contact_iff_gapPattern (c : Config α n) (hc : c ∈ GammaSorted α n) (
     · exact (Sorted.consecutive_meets_iff hc h).mpr e
     · exact meets_symm ((Sorted.consecutive_meets_iff hc h).mpr e)
 
-/-- On the sorted family (gaps allowed), the gap pattern resolves contact. -/
 theorem resolves_sorted_gapPattern :
     Resolves (GammaSorted α n) gapPattern (fun c => Meets c.1 c.2) := by
   intro c hc c' hc' he

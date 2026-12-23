@@ -1,14 +1,14 @@
 import CascadeMemory.Answer.RelationalScope.SupportBridge
 
 /-!
-# RR-13 Target B: hand-built cases for the scope bridge
+# Small cases of the scope report and its supports
 
-The three listed situations of `tests/ReplyScope.lean` (restated): `Ta` has `R(0)`, `Tb` has `S(0)`, `Tc`
-has neither; the question is "`R(0)`?".  The reports are computed by `decide` on the actual
+There are three listed situations: `Ta` has `R(0)`, `Tb` has `S(0)`, `Tc`
+has neither; the question is "`R(0)`?".  The reports are computed by `decide` on
 `Setting.askScoped relationalCatalogue`; the support statements follow from
 `Cascade.Answer.RelationalScope.SupportBridge`.
 
-* **emptied by added supply** (adverse: the reply is *no admissible situation*, outside the nonempty
+* **emptied by added supply** (the reply is *no admissible situation*, outside the nonempty
   hypothesis of `Cascade.Withdrawal.Recovers.rr13_determined_sub_iff_support`): recorded `R(0)`, hypothetical `¬R(0)`;
 * **alternative supports**: two hypothetical copies of `¬S(0)` with recorded `R(0) ∨ S(0)`;
 * **warranted**: recorded `R(0)` with an idle hypothesis;

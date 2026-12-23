@@ -24,9 +24,11 @@ determined `yes` in one and determined `no` in the other.
 * `no_org_invariant_rule` — every rule on inputs that is constant on inputs with the same
   organization is wrong, over every organization, on one of the two inputs.
 
-What this does not show: that no rule works on a *restricted* class of inputs (e.g. inputs whose
-laws are themselves defined from structural atoms, or inputs carrying geometry).  The space
-quantified over is the release's input space, in which the law body is a free parameter.
+What this does not show: that no rule works on a *restricted* class of inputs.  The space
+quantified over is the release's input space, in which the law body is a free parameter, so the
+separation comes from varying that body alone, and it neither tests nor refutes the hypothesis that
+adjacency is an organizational pattern.  For laws written in structural atoms see
+`Organization.Adjacency.StructuralLaws`; for geometry, `Contact.Tilings`.
 -/
 
 namespace Cascade.Organization.Adjacency

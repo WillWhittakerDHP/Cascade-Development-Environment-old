@@ -168,7 +168,10 @@ open Cascade.Support.Relevance Cascade.Observation Cascade.Family
 
 /-- **Image-family transfer** (generic): a menu `φ : M → (κ → β)` of observations; `J ⊆ κ`
 determines `q` on `Γ` (members agreeing on the `J`-observations agree on `q`) iff the `J`-coordinates
-determine `g` on the image family `φ '' Γ`, whenever `q = g ∘ φ` on `Γ`. -/
+determine `g` on the image family `φ '' Γ`, whenever `q = g ∘ φ` on `Γ`.  So coordinates and observations have
+the same determining sets.  Whether relevance should instead be about the partitions observations induce is left open, and the choice bears on
+uniqueness: `q` itself is always a coarsest observation resolving `q` (`Observation.restates_iff_coarsest`), while minimal
+determining sets can be several and incomparable (`Examples.CorrelatedFamily.separation`, `Examples.Menu.menu_example`). -/
 theorem menu_transfer {M κ β γ : Type} (Γ : Set M) (φ : M → κ → β) (q : M → γ)
     (g : (κ → β) → γ) (hg : ∀ m ∈ Γ, q m = g (φ m)) (J : Set κ) :
     (∀ x ∈ Γ, ∀ y ∈ Γ, (∀ j ∈ J, φ x j = φ y j) → q x = q y) ↔ Determines (φ '' Γ) g J := by

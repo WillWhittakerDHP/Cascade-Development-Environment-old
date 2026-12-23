@@ -5,7 +5,7 @@ import Mathlib.Data.Fintype.EquivFin
 /-!
 # Destructive tests on `Bool × Bool × Bool`: adaptive settling, fixed plans, late disclosure
 
-Self-contained finite model (B039). Carrier `X = Bool × Bool × Bool`, `x = (a, b, c)`.
+The carrier is `X = Bool × Bool × Bool`, `x = (a, b, c)`.
 Tests: `A` reads `a`, no effect; `B` reads `b`, sets `c := false`; `C` reads `c`, sets `b := false`.
 A knowledge cell is a list of pairs `(original, current)`; performing `e` with reading `y`
 keeps the pairs whose current state reads `y` and applies the effect to the current state.
@@ -247,7 +247,8 @@ def adTree (f : X → Bool) : Tree :=
 theorem adTree_depth (f : X → Bool) : (adTree f).depth ≤ 2 := by
   unfold adTree; split <;> split <;> decide
 
-theorem adTree_ok_all : ∀ v : B8, (∀ α, SliceB (ofB8 v) α ∨ SliceC (ofB8 v) α) → (adTree (ofB8 v)).ok H0 (ofB8 v) = true := by
+theorem adTree_ok_all : ∀ v : B8, (∀ α, SliceB (ofB8 v) α ∨ SliceC (ofB8 v) α) →
+    (adTree (ofB8 v)).ok H0 (ofB8 v) = true := by
   decide +kernel
 
 theorem adTree_settles {f : X → Bool} (h : ∀ α, SliceB f α ∨ SliceC f α) : (adTree f).Settles H0 f := by
@@ -259,7 +260,7 @@ theorem adSettle_iff_slices (f : X → Bool) : AdSettle f ↔ ∀ α, SliceB f �
   ⟨fun ⟨t, ht⟩ α => slice_of_tree α t H0 (fun b c => diag_mem_H0 _) ht,
    fun h => ⟨_, adTree_settles h⟩⟩
 
-/-- **Depth 2 suffices** (stronger than the requested depth-4 bound). -/
+/-- **Depth 2 suffices**. -/
 theorem adSettle_iff_depth_le_two (f : X → Bool) :
     AdSettle f ↔ ∃ t : Tree, t.depth ≤ 2 ∧ t.Settles H0 f :=
   ⟨fun h => ⟨_, adTree_depth f, adTree_settles ((adSettle_iff_slices f).1 h)⟩,
@@ -394,7 +395,8 @@ theorem fixPlan_ok_all :
 theorem fixPlan_settles {f : X → Bool} (h : (∀ α, SliceB f α) ∨ (∀ α, SliceC f α)) :
     PlanSettles (fixPlan f) H0 f := by
   rw [planSettles_iff_ok]
-  exact forall_target (P := fun f => ((∀ α, SliceB f α) ∨ (∀ α, SliceC f α)) → planOK (fixPlan f) H0 f = true) fixPlan_ok_all f h
+  exact forall_target (P := fun f => ((∀ α, SliceB f α) ∨ (∀ α, SliceC f α)) → planOK (fixPlan f) H0 f = true)
+    fixPlan_ok_all f h
 
 /-- **Characterization (fixed plans).** -/
 theorem fixSettle_iff_slices (f : X → Bool) :
@@ -424,13 +426,13 @@ theorem card_fixSettle_parts :
     Fintype.card {f : X → Bool // (∀ α, SliceB f α) ∧ (∀ α, SliceC f α)} = 4 := by
   refine ⟨?_, ?_, ?_⟩ <;> rw [card_subtype_via_B8] <;> decide +kernel
 
-/-- **Item 1, counts:** exactly 36 of the 256 targets are adaptively settleable. -/
+/-- Exactly 36 of the 256 targets are adaptively settleable. -/
 theorem card_adSettle : (Finset.univ.filter AdSettle).card = 36 := by
   rw [Finset.filter_congr (fun f _ => adSettle_iff_slices f), ← Fintype.card_subtype,
     card_subtype_via_B8]
   decide
 
-/-- **Item 1, counts:** exactly 28 of the 256 targets are settleable by a fixed plan. -/
+/-- Exactly 28 of the 256 targets are settleable by a fixed plan. -/
 theorem card_fixSettle : (Finset.univ.filter FixSettle).card = 28 := by
   rw [Finset.filter_congr (fun f _ => fixSettle_iff_slices f), ← Fintype.card_subtype,
     card_subtype_via_B8]
@@ -439,7 +441,7 @@ theorem card_fixSettle : (Finset.univ.filter FixSettle).card = 28 := by
 theorem card_targets : Fintype.card (X → Bool) = 256 := by
   rw [Fintype.card_congr b8Equiv]; decide +kernel
 
-/-! ## Item 2: the witness `if a then b else c` -/
+/-! ## The witness `if a then b else c` -/
 
 def w (x : X) : Bool := if x.1 then x.2.1 else x.2.2
 
@@ -449,7 +451,7 @@ theorem witness_adSettle : AdSettle w :=
 theorem witness_not_fixSettle : ¬ FixSettle w := by
   rw [fixSettle_iff_slices]; decide
 
-/-! ## Item 3: late disclosure -/
+/-! ## Late disclosure -/
 
 /-- Late-disclosure strategies with `k` destructive tests before `a` is disclosed:
 `A` is unavailable before disclosure (`test` requires `e ≠ A`); after the `k`-th destructive
@@ -584,7 +586,7 @@ theorem lateSettle_of_slices {f : X → Bool} (h : (∀ α, SliceB f α) ∨ (�
       subst ha hc
       cases b <;> cases b' <;> first | rfl | exact h a c | exact (h a c).symm
 
-/-- **Item 3 (any delay):** for every `k ≥ 1`, a guaranteed late-disclosure strategy exists
+/-- For every `k ≥ 1`, a guaranteed late-disclosure strategy exists
 iff `f` is settled by a fixed plan (same set). -/
 theorem lateSettle_iff_fixSettle {k : Nat} (hk : 1 ≤ k) (f : X → Bool) :
     LateSettle k f ↔ FixSettle f := by
@@ -592,7 +594,7 @@ theorem lateSettle_iff_fixSettle {k : Nat} (hk : 1 ≤ k) (f : X → Bool) :
   rw [fixSettle_iff_slices]
   exact ⟨slices_of_lateSettle, fun h => lateSettle_of_slices h j⟩
 
-/-- **Item 3 (W criterion):** with disclosure right after the first destructive test, a
+/-- With disclosure right after the first destructive test, a
 guaranteed settling strategy exists iff `W_false(f) ∩ W_true(f)` is nonempty. -/
 theorem lateSettle_one_iff_W (f : X → Bool) :
     LateSettle 1 f ↔ ∃ e, InW false f e ∧ InW true f e := by
@@ -635,7 +637,7 @@ theorem W_iff_fixSettle (f : X → Bool) :
 instance (k : Nat) : DecidablePred (LateSettle (k + 1)) :=
   fun f => decidable_of_iff _ (lateSettle_iff_fixSettle (Nat.le_add_left 1 k) f).symm
 
-/-- **Item 3, counts:** for every delay `k + 1 ≥ 1`, exactly 28 targets, and the set equals the
+/-- For every delay `k + 1 ≥ 1`, exactly 28 targets, and the set equals the
 fixed-plan set. -/
 theorem card_lateSettle (k : Nat) : (Finset.univ.filter (LateSettle (k + 1))).card = 28 ∧
     Finset.univ.filter (LateSettle (k + 1)) = Finset.univ.filter FixSettle := by
@@ -643,7 +645,7 @@ theorem card_lateSettle (k : Nat) : (Finset.univ.filter (LateSettle (k + 1))).ca
     Finset.filter_congr (fun f _ => lateSettle_iff_fixSettle (Nat.le_add_left 1 k) f)
   exact ⟨hset ▸ card_fixSettle, hset⟩
 
-/-! ## Item 4: correction loss -/
+/-! ## What `B` loses, however late `a` is learned -/
 
 theorem twins_B : Test.read .B (false, false, false) = Test.read .B (false, false, true) ∧
     Test.eff .B (false, false, false) = Test.eff .B (false, false, true) := by decide

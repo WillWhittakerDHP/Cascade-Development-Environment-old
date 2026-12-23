@@ -31,7 +31,9 @@ open RankedRuns
 variable {W : Type*}
 
 /-- The two reports: `false` is the earlier report `ψ` about time `0`, `true` the later report `φ`
-about time `1`. -/
+about time `1`. Comparing the explanations chooses between change and error. It does not choose among several changes
+(`which_change_open`) or date a change found later (`Diagnosis.change_date_open`). Re-scoping a report to another part
+of the subject or another condition of exposure is not among the explanations; `readdressedCost` prices one form of it. -/
 def reports (ψ φ : Set W) (eψ eφ : ℕ∞) : Bool → RankedRuns.Report W 1
   | false => ⟨0, ψ, eψ⟩
   | true => ⟨1, φ, eφ⟩

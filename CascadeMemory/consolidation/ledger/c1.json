@@ -1,6 +1,5 @@
 {
  "schema": "CASCADE-CONSOLIDATION-LEDGER-HAND-1",
- "engineer": "engineer-12",
  "entries": [
   {
    "family": "closed-example:RR18.CommonInformation.ThreeCorner.ins",
@@ -12,20 +11,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "RR18.CommonInformation.ThreeCorner.ins",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "B3A09.InformationStates.rα",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in COMMISSIONS/B3-A09/inquiry/InformationStates.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/Observability/CommonInformation.lean": 15
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; imports of B3-A09 InformationStates and RelativeSplitThreeCoords dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -44,9 +29,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: same subject (B028 §D): SharedFaults imported Fields before the merge; the witness's docstring now names θF as B's law",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -65,9 +47,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: critic-1's critique of the B028 work; it imports SharedFaults, which imported Fields before the merge; prose reads correctly",
    "commit": null
   },
   {
@@ -86,9 +65,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: B3-A05 critic probe of Drain.lean, which it imported before the merge; the probe's P5 prose (already rewritten by an earlier pass) names B3A05.lawfulLimit and ΓLimit",
    "commit": null
   },
   {
@@ -101,20 +77,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B035.GateProfiles.sel",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "B007.Missing.B1.coordObs",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/B007/Missing.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/B035/GateProfiles.lean": 8
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.B007.Missing dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -127,20 +89,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.B030.CriticCensus.mem4",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "SixStateReplacement.tgt",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/SixStateReplacement.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/B030/Critic/BooleanTriangleCensus.lean": 6
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.SixStateReplacement dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -153,20 +101,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B3A13.Views.Three.intended",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "A009.Settle.Gap.t",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/A009/Settle.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "COMMISSIONS/B3-A13/state/Views.lean": 2
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.A009.Settle dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -179,20 +113,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B042.Mirror.unit",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "A009.Settle.Gap.t",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/A009/Settle.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/B042/CarryOver.lean": 5
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.A009.Settle dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -205,20 +125,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.A010.Lamp.cObs",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "B003.Refinement.FourPoint.q",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/B003/Refinement.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/A010/Recurrence.lean": 6
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.B003.Refinement dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -231,20 +137,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B005.Compression.qL",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "B003.Refinement.FourPoint.q",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/B003/Refinement.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/B005/Compression.lean": 14
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.B003.Refinement dropped; file is engineer-14's (Research/B005/*): only the lines of this undo were changed",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -263,9 +155,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: same file: the author defined the value twice (D2's blocks {0,2},{1}); f3 carries the same docstring",
    "commit": null
   },
   {
@@ -278,20 +167,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Gen9Recovery.RepeatedChanges.Cycle.κ",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "Cascade.Abstraction.α6",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in F:Cascade/Abstraction.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "RECOVERIES/gen9-recovery/lean/Gen9Recovery/RepeatedChanges.lean": 5
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Cascade.Abstraction (added by the engine) dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -304,20 +179,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Research.B030.Windows.chHex",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "CascadeResearch.Additivity.uI",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/B046/Additivity.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/B030/WindowExamples.lean": 1
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.B046.Additivity dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -336,9 +197,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: same file: the author defined the value twice (D1's blocks {0},{1},{2,3}); f2 carries the same docstring",
    "commit": null
   },
   {
@@ -357,9 +215,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: same subject: Research/B1B90/Relevance.lean consolidates the B1-A05 question-relevance cluster; the deleted docstring is kept as a section comment in B1-A05 Or2. Direction (the B1-A05 original now imports the later B1B90 consolidation) is left for the lead",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -372,20 +227,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "B007.CorrectionReach.ChainComputed.mixC",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "Cascade.Support.Alternatives.q",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in F:Cascade/Support.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/B007/CorrectionReach.lean": 2
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Cascade.Support (added by the engine) dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -398,20 +239,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "RR13.ShrinkComplete.Example.X",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "Cascade.Support.Alternatives.q",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in F:Cascade/Support.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/RR13/ShrinkComplete.lean": 7
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; foundation example; the file's own import of Cascade.Support was there before and stays",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -430,9 +257,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [],
-   "callers_rewritten": {},
-   "why": "related files; merge by research-copies-2 stands: critic-2's critique of WitnessFamilyExtremes, which it imported before the merge; sat' had no docstring",
    "commit": null
   },
   {
@@ -445,20 +269,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "RR18.CommonInformation.ThreeCorner.outs",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "RelativeSplit.Ternary.P3",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/RelativeSplitThreeCoords.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/Observability/CommonInformation.lean": 15
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; imports of B3-A09 InformationStates and RelativeSplitThreeCoords dropped",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -471,20 +281,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Gen9Coverage.Withdrawal.SameFamily.prem₁",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "Cascade.Support.Alternatives.prem",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in F:Cascade/Support.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "RECOVERIES/gen9-coverage/lean/Gen9Coverage/Withdrawal.lean": 2
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; foundation example; no import had been added",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -497,20 +293,6 @@
    },
    "deleted": [],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Cascade.Research.Representatives.Subsets.bAbsent",
-     "why": "restored in its own file with its docstring"
-    },
-    {
-     "name": "Research.PatternLadder.Congruence.Ex.lacksQ",
-     "why": "the unrelated value the engine had pointed uses at; unchanged in Research/PatternLadderCongruence.lean"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/Representatives/Examples.lean": 10
-   },
-   "why": "coinciding example values in unrelated files (rule 5); restored; import Research.PatternLadderCongruence dropped (round 3 merge)",
    "commit": "587a6a2e3a7216e4708ae242b68933b2d3998437"
   },
   {
@@ -529,14 +311,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "reduced, reduced_sub, reduced_withdraw_sub, reduced_empty, viol, mem_J_iff_viol, extends_iff_viol, isSupport_iff, isSupport_mono, extends_iff_hits, extends_iff_hits_minimal",
-     "why": "moved into Joint.lean's Withdraw section, same names, docstrings and section prose"
-    }
-   ],
-   "callers_rewritten": {},
-   "why": "one file holds A007's generic part; header rewritten. Research/A007/Triangle.lean (failing on unknown `reduced` since before CE-36) now compiles and Research/A007/TwoNodeTriangle.lean is unblocked",
    "commit": "19c32ccf000c86808671e232dbe7a7f0cb55e5ac"
   },
   {
@@ -555,14 +329,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "Cascade.Research.B1A04.empty_counterexample, const_counterexample, sig1, named, sig2, onlyT, onlyF, someR, sat_someR, pair_example",
-     "why": "moved into DisjointUnion.lean after section Union; qualified names unchanged (a card cites const_counterexample and empty_counterexample)"
-    }
-   ],
-   "callers_rewritten": {},
-   "why": "one file holds the subject; header no longer says the boundary section is omitted",
    "commit": "cc2f6e8ae3348249ae813f3ce79c465940da4492"
   },
   {
@@ -581,14 +347,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "empty_family_boundary, Correlated.no_pool_route_one, Correlated.one_excursion_example, shareMsg_* section",
-     "why": "moved to the end of OneExcursion.lean, same names and docstrings; the boundary file's account of the results is now the main header"
-    }
-   ],
-   "callers_rewritten": {},
-   "why": "one file holds the subject; header no longer says those sections are omitted",
    "commit": "cc2f6e8ae3348249ae813f3ce79c465940da4492"
   },
   {
@@ -607,20 +365,6 @@
     }
    ],
    "bridges_deleted": [],
-   "retained": [
-    {
-     "name": "RR18.FeedbackBalance.{Contraction,ZeroMargin,NegMargin,Evolution}.*",
-     "why": "moved into FeedbackBalance.lean, same names"
-    },
-    {
-     "name": "B3A08.Feedback.SlopeAgg.bijective, B3A08.Feedback.SlopeAgg.abs_le",
-     "why": "moved from RR18.FeedbackBalance.SlopeAgg into the structure's namespace so dot notation resolves"
-    }
-   ],
-   "callers_rewritten": {
-    "Research/Organized/FeedbackBalance.lean": 4
-   },
-   "why": "one file holds the subject; the four uses (3 bijective, 1 abs_le; the brief expected five, only four exist) now use hS.bijective / hS.abs_le; header rewritten",
    "commit": "cc2f6e8ae3348249ae813f3ce79c465940da4492"
   }
  ]

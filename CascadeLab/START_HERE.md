@@ -104,7 +104,7 @@ From Python: `from cascadelab.finite import relational, history, relations`, `fr
 - **`kernel_checked`** (`relational --kernel`): Lean proved `q.verdict family.denote = v` for that exact
   declared family, via `decide +kernel` and `askWith_sound_relational`. Axioms are listed, and
   `sorryAx` counts as failure. Whether the family encodes your record faithfully is *your* claim.
-- **Book I has no kernel route through `ask`** (MATH_RETURN O-2). Cite `#eval`/`#guard` results as
+- **Book I has no kernel route through `ask`** (`decide` cannot reduce the reply: `examples/probes/BookIKernel.lean`). Cite `#eval`/`#guard` results as
   compiled evaluation, or prove from N's definitions.
 - **CLI exit codes:** 0 ok/agree · 1 disagreement or failing check · 2 execution failed or unperformed ·
   3 bank or runtime refusal, resource unavailable · 4 invalid input/spec. Never read a printed answer
@@ -145,6 +145,4 @@ Follow `PROCEDURE.md` §3:
 
 A change to N or to mathematical meaning is never a Lab update.
 
-More: `ASSESSMENT.md` · `CHANGES.md` · `docs/CRITIQUE.md` (CL-01) and `docs/CRITIQUE_CL02.md` (each with
-its disposition) · `docs/BOOK_III_INTEGRATION.md` · `docs/EXTENSION_DOCKET.md` · `docs/MATH_RETURN.md` ·
-`INVESTIGATIONS/` (CL-01 and CL-02 paired rounds).
+More: `CHANGES.md` · `docs/INHERITANCE_REVIEWER.md` · `docs/TOYBOX_AND_TRIALS.md` · `docs/PORTABLE_LEDGER.md`.

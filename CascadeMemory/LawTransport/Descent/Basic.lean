@@ -23,7 +23,9 @@ open Set
 
 variable {X Y : Type*}
 
-/-- The lawful coarse family. -/
+/-- The lawful coarse family.  That `f` redescribes the same subject is supplied with `f`: a reindexing or a retained
+tuple (`f` injective) keeps every law (`descends_of_injective`), forgetting distinctions can lose one, and nothing here
+tells either from a physical change of the subject, which a map between cases can also represent. -/
 def lawImage (Γ : Set X) (f : X → Y) (L : Set X) : Set Y := f '' (Γ ∩ L)
 
 /-- Existential reading over the fibre in `Γ`. -/
@@ -32,7 +34,8 @@ def may (Γ : Set X) (f : X → Y) (L : Set X) (y : Y) : Prop := ∃ x ∈ Γ, f
 /-- Universal reading over the fibre in `Γ`. -/
 def must (Γ : Set X) (f : X → Y) (L : Set X) (y : Y) : Prop := ∀ x ∈ Γ, f x = y → x ∈ L
 
-/-- Truth descent: some coarse predicate decides the law at every case of the background. -/
+/-- Truth descent: some coarse predicate decides the law at every case of the background.  `Γ` is the family before the
+law is imposed: if `Γ ⊆ L`, the predicate `univ` decides `L` along every `f`, so descent there tests nothing. -/
 def Descends (Γ : Set X) (f : X → Y) (L : Set X) : Prop :=
   ∃ L' : Set Y, ∀ x ∈ Γ, x ∈ L ↔ f x ∈ L'
 
@@ -182,7 +185,8 @@ variable {ι : Type*} {Z : ι → Type*}
 def Local (π : ∀ u, Y → Z u) (S : Set Y) : Prop :=
   ∃ A : ∀ u, Set (Z u), S = ⋂ u, π u ⁻¹' A u
 
-/-- The local hull. -/
+/-- The local hull.  Relative to `Ω`, `Ω ∩ hull π K` is the reconstruction from the extracts of `K`,
+`Agreement.Rejoining.Reconstruction.R Ω π (E π K)`. -/
 def hull (π : ∀ u, Y → Z u) (K : Set Y) : Set Y := ⋂ u, π u ⁻¹' (π u '' K)
 
 theorem subset_hull (π : ∀ u, Y → Z u) (K : Set Y) : K ⊆ hull π K :=

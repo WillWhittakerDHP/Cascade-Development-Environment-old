@@ -78,8 +78,7 @@ try:
 except (OSError, subprocess.CalledProcessError):
     sha = None
 out["checkout"] = {"head": sha, "present": [p for p in (
-    "CascadeLab/CAPABILITIES.md", "CascadeMemory/memory.py", "CascadeMemory/recovery/objects.py",
-    "CascadeMemory/consolidation/tree.py", "CascadeMemory/consolidation/finder.py"
+    "CascadeLab/CAPABILITIES.md", "CascadeMemory/consolidation/tree.py", "CascadeMemory/consolidation/finder.py"
 ) if (repo / p).is_file()]}
 client = None
 if args.client_tools:

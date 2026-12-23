@@ -122,7 +122,9 @@ def satAll (m : Fin 2) : TRec → Prop
 theorem twins_collapse : wholesOf satAttr 0 = wholesOf satAttr 1 := by
   ext r; cases r <;> simp [wholesOf, satAttr, twinAttr]
 
-/-- **Identity records separate them**, and every separating record is an identity record. -/
+/-- **Identity records separate them**, and every separating record is an identity record.  The second part is due to this
+vocabulary, whose other records are the same for both twins; records of position separate twins and name neither
+(`position_records` in `PositionRecords.lean`). -/
 theorem identity_records_separate :
     Separates satAll Set.univ ∧ ∀ r : TRec, ¬ (satAll 0 r ↔ satAll 1 r) → ∃ b, r = .isBody b := by
   refine ⟨fun m _ m' _ hne => ⟨.isBody m, by simp [satAll, Ne.symm hne]⟩, fun r hr => ?_⟩

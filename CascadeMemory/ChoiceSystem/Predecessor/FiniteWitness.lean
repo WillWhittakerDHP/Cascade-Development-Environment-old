@@ -4,33 +4,34 @@ import CascadeMemory.ChoiceSystem.Viability.FiniteSuccessors
 import CascadeMemory.ChoiceSystem.Viability.Robust
 
 /-!
-# Choice-family predecessors and the finite-witness condition (B040)
+# Choice-family predecessors and the finite-witness condition
 
 The choice systems, their predecessor `P D = {s ∈ adm | ∃ c, en s c ∧ resp s c ⊆ D}`, the iterates
 `iter`, the limit `L` and the greatest post-fixed point `V` are those of
-`ChoiceSystem/Predecessor/Basic.lean`, which this file imports.
+`ChoiceSystem/Predecessor/Basic.lean`.
 
 `U` *defeats* `s` when every enabled choice at `s` has a response in `U`.  The *finite-witness
 condition* at `s` (`FW`) says that every set defeating `s` contains a finite subset defeating `s`.
 
-Main results.
 * `fw_iff_codirected`: for admitted `s`, `FW s` holds iff `P` commutes at `s` with the intersection
-  of every nonempty codirected family of sets.
+  of every nonempty codirected family of sets.  Nonemptiness cannot be dropped
+  (`Examples.Deadlock.empty_family_fails`).
 * `V_eq_L_of_fw`: if `FW` holds at every point of `L = ⋂ₙ Fₙ` (`F₀ = adm`, `Fₙ₊₁ = P Fₙ`), then the
   greatest post-fixed point `V` of `P` equals `L`.
-* `fw_of_finiteBasis`: a finite basis of enabled choices implies `FW`.
-* `ViabInstance`: at A08's `viabChoice T` (the singleton instance, whose `V` is the viability kernel)
-  `FW s ↔ succSet s` finite, recovering `Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`
-  (hypothesis localized to `L`) by a second proof.
-* `RViabInstance`: at the A11 critic's `rviabChoice T` (the full-response-set instance, whose `V` is
-  controller-input, nature-response viability) a finite basis gives `V = L`.
-* Examples: `ExampleCofinite` (FW without finite basis); `ExampleCountable` (FW fails yet `P`
-  commutes with every ℕ-indexed intersection at the state); `fw_iff_chain` (countable state type:
-  ℕ-chain co-continuity at `s` implies `FW s`).
+* `fw_of_finiteBasis`: a finite basis of enabled choices implies `FW`; the converse fails
+  (`Examples.Cofinite`).
+* `fw_iff_chain`: on a countable state type, `FW s` holds iff `P` commutes at `s` with the intersection
+  of every antitone ℕ-chain.  On an uncountable one it can fail although `P` commutes with every
+  ℕ-indexed intersection (`Examples.Uncountable` in `ChoiceSystem/Predecessor/Limits.lean`).
+* `Examples.Viability`: for `viabChoice T`, whose choices are single admitted successors and whose `V`
+  is the viability kernel, `FW s` holds iff `succSet s` is finite.  This gives
+  `Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc` a second proof.
 
-`Sys` and `viabChoice` are those of `Cascade.ChoiceSystem.Viability.FormedPresents`, and `succSet`
-and `rviabChoice` are those of `Cascade.ChoiceSystem.Viability`
-(`ChoiceSystem/Viability/Robust.lean`); this file imports them.
+For `rviabChoice T`, whose choices are the enabled inputs with all their responses and whose `V` is
+controller-input, nature-response viability, a finite basis at `s` is a finite set of enabled inputs
+`x₁ … x_k` such that every enabled input `x` has some `xⱼ` whose responses are all responses of `x`.
+`V_eq_L_of_finiteBasis` then says that the `∃ x ∀ s'` kernel is the limit if there is such a set at every
+state of `L`.
 -/
 
 set_option autoImplicit false
@@ -45,7 +46,10 @@ variable {S C : Type} (M : ChoiceSys S C)
 /-- `U` defeats `s`: every enabled choice at `s` has some response in `U`. -/
 def Defeats (U : Set S) (s : S) : Prop := ∀ c, M.en s c → (M.resp s c ∩ U).Nonempty
 
-/-- Finite-witness condition at `s`: every set defeating `s` has a finite subset defeating `s`. -/
+/-- Finite-witness condition at `s`: every set defeating `s` has a finite subset defeating `s`.  It is
+`Cascade.Withdrawal.Compact` for the family of sets defeating `s`, the form in which an exclusion is said
+to be finitely witnessed: `U` defeats `s` when, for the situations `c` enabled at `s` and the premises
+`x ∉ M.resp s c` indexed by states `x`, the premises in `U` exclude every situation. -/
 def FW (s : S) : Prop :=
   ∀ U : Set S, Defeats M U s → ∃ F : Finset S, (↑F : Set S) ⊆ U ∧ Defeats M (↑F) s
 
@@ -216,7 +220,7 @@ theorem fw_iff_chain [Countable S] {s : S} (hs : s ∈ M.adm) :
 
 end General
 
-/-! ## Specialization (a): the viability kernel (A08's `viabChoice`), choices = admitted successors -/
+/-! ## The viability kernel: choices are admitted successors -/
 
 namespace Examples.Viability
 
@@ -237,8 +241,6 @@ theorem defeats_viabChoice_iff {U : Set S} {s : S} :
   · rintro h ⟨x, t⟩ ⟨hst, ht⟩
     exact ⟨t, rfl, h ⟨ht, x, hst⟩⟩
 
-/-- **3(a).** For the viability predecessor (A08's `viabChoice`), the finite-witness condition at `s`
-is exactly finiteness of the admitted successor set of `s`. -/
 theorem fw_viabChoice_iff (s : S) : FW (viabChoice T) s ↔ (succSet T s).Finite := by
   constructor
   · intro h
@@ -249,43 +251,15 @@ theorem fw_viabChoice_iff (s : S) : FW (viabChoice T) s ↔ (succSet T s).Finite
     · rw [Set.Finite.coe_toFinset]; exact (defeats_viabChoice_iff T).1 hU
     · rw [defeats_viabChoice_iff, Set.Finite.coe_toFinset]
 
-/-- **Localized finite-successor theorem**, recovered from the finite-witness condition.  Finitely
-many admitted successors at each state of the limit `L` (not every admitted state) suffice for the
-viability kernel to be the limit: this is the statement of
-`Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`, proved here a second way, through
-`V_eq_L_of_fw` for the viability choice system. -/
+/-- A second proof of `Cascade.ChoiceSystem.Viability.viab_eq_iInter_of_finiteSucc`, through the
+finite-witness condition: finitely many admitted successors at each state of the limit `L` (not at every
+admitted state) suffice for the viability kernel to be the limit. -/
 example (h : ∀ s ∈ L (viabChoice T), (succSet T s).Finite) : V (viabChoice T) = L (viabChoice T) :=
   V_eq_L_of_fw _ fun s hs => (fw_viabChoice_iff T s).2 (h s hs)
 
 end Examples.Viability
 
-/-! ## Specialization (b): controller-input, nature-response viability (choices = enabled inputs,
-response = full response set) -/
-
-namespace Examples.RobustViability
-
-open Viability.FormedPresents (Sys)
-open ChoiceSystem.Viability (rviabChoice)
-
-variable {S X : Type} (T : Sys S X)
-
-theorem mem_P_rviabChoice_iff (D : Set S) (s : S) :
-    s ∈ P (Viability.rviabChoice T) D ↔
-      s ∈ T.adm ∧ ∃ x, (∃ s', T.step s x s') ∧ ∀ s', T.step s x s' → s' ∈ D :=
-  Iff.rfl
-
-/-- **3(b).** If at every state of the limit `L` finitely many enabled inputs `x₁ … x_k` are such
-that every enabled input `x` has some `xⱼ` whose responses are all responses of `x`, then the
-`∃ x ∀ s'` kernel is the limit (`D₀ = adm`, `Dₙ₊₁ = P Dₙ`). -/
-theorem rviab_eq_iInter_of_finiteBasis
-    (h : ∀ s ∈ L (Viability.rviabChoice T), ∃ B : Finset X, (∀ y ∈ B, ∃ s', T.step s y s') ∧
-      ∀ x, (∃ s', T.step s x s') → ∃ y ∈ B, ∀ s', T.step s y s' → T.step s x s') :
-    V (Viability.rviabChoice T) = L (Viability.rviabChoice T) :=
-  V_eq_L_of_finiteBasis _ h
-
-end Examples.RobustViability
-
-/-! ## Example 4(a): finite witnesses without a finite basis -/
+/-! ## Finite witnesses without a finite basis -/
 
 namespace Examples.Cofinite
 
@@ -322,50 +296,6 @@ theorem no_finiteBasis (s : ℕ) : ¬ HasFiniteBasis M s := by
   exact hc (hbc' ▸ hb)
 
 end Examples.Cofinite
-
-/-! ## Example 4(b): ℕ-chain co-continuity without finite witnesses -/
-
-namespace Examples.Countable
-
-/-- States ℝ, all admitted; a choice is a countable set `A`, with response set `Aᶜ`. -/
-def M : ChoiceSys ℝ (Set ℝ) where
-  adm := Set.univ
-  en _ A := A.Countable
-  resp _ A := Aᶜ
-
-theorem defeats_iff (U : Set ℝ) (s : ℝ) : Defeats M U s ↔ ¬ U.Countable := by
-  constructor
-  · intro h hU
-    obtain ⟨t, ht, htU⟩ := h U hU
-    exact ht htU
-  · intro h A hA
-    by_contra hne
-    apply h
-    refine hA.mono fun t htU => ?_
-    by_contra htA
-    exact hne ⟨t, htA, htU⟩
-
-theorem mem_P_iff (D : Set ℝ) (s : ℝ) : s ∈ P M D ↔ Dᶜ.Countable := by
-  rw [mem_P_iff_not_defeats M (Set.mem_univ s), defeats_iff, not_not]
-
-theorem not_fw (s : ℝ) : ¬ FW M s := by
-  intro h
-  obtain ⟨F, -, hF⟩ := h Set.univ ((defeats_iff _ s).2 Cardinal.not_countable_real)
-  exact (defeats_iff _ s).1 hF F.countable_toSet
-
-/-- `P` commutes at every state with the intersection of every ℕ-indexed family (antitone or not). -/
-theorem mem_P_iInter (s : ℝ) (D : ℕ → Set ℝ) (h : ∀ n, s ∈ P M (D n)) :
-    s ∈ P M (⋂ n, D n) := by
-  simp only [mem_P_iff] at h ⊢
-  rw [Set.compl_iInter]
-  exact Set.countable_iUnion h
-
-/-- Consequently codirected co-continuity fails at every state (by `fw_iff_codirected`). -/
-theorem not_codirected (s : ℝ) : ¬ ∀ 𝒟 : Set (Set ℝ), 𝒟.Nonempty → DirectedOn (· ⊇ ·) 𝒟 →
-    (s ∈ P M (⋂₀ 𝒟) ↔ ∀ D ∈ 𝒟, s ∈ P M D) :=
-  fun h => not_fw s ((fw_iff_codirected M (Set.mem_univ s)).2 h)
-
-end Examples.Countable
 
 /-! ## Boundary: the nonemptiness hypothesis on `𝒟` cannot be dropped -/
 

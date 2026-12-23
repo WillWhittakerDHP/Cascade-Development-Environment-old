@@ -1,7 +1,7 @@
 import CascadeMemory.ChoiceSystem.Simulation.Basic
 
 /-!
-# Adjoining a fresh state (B068, targets 3 and 4)
+# Adjoining a fresh state
 
 `adjoin M r` adds to `M` one fresh admitted state `none` with exactly one enabled choice `none`,
 whose response set is `r`; original states `some s` keep their choices `some c` and responses
@@ -130,7 +130,7 @@ theorem L_star : L (star M) = lift (L M) := L_adjoin M (subset_refl _)
 
 theorem V_star : V (star M) = lift (V M) := V_adjoin M (subset_refl _)
 
-/-! ## Target 3: `V = L` iff the horizon preorder of the self-loop extension is a simulation -/
+/-! ## `V = L` iff the horizon preorder of the self-loop extension is a simulation -/
 
 theorem none_mem_P_neChoices_L_star :
     (none : Option S) ∈ P (neChoices (star M)) (L (star M)) := by
@@ -138,8 +138,6 @@ theorem none_mem_P_neChoices_L_star :
   rw [L_star]
   exact Set.singleton_subset_iff.2 (none_mem_lift _)
 
-/-- **3.** For every choice system, `V = L` iff the horizon preorder of the system with an adjoined
-self-loop is a simulation. -/
 theorem V_eq_L_iff_star_isSim : V M = L M ↔ IsSim (star M) (hle (star M)) := by
   rw [hle_isSim_iff_dichotomy]
   constructor
@@ -153,9 +151,8 @@ theorem V_eq_L_iff_star_isSim : V M = L M ↔ IsSim (star M) (hle (star M)) := b
     · rw [V_star, L_star] at h
       exact lift_injective h
 
-/-! ## Target 4: the self-loop sees `V` through simulations and `L` through `hle` -/
+/-! ## The self-loop sees `V` through simulations and `L` through `hle` -/
 
-/-- **4.** `y ∈ V M` iff some admittedness-preserving simulation of `star M` relates `⋆` to `y`. -/
 theorem mem_V_iff_exists_sim (y : S) :
     y ∈ V M ↔ ∃ R : Option S → Option S → Prop,
       IsSim (star M) R ∧ AdmPres (star M) R ∧ R none (some y) := by
@@ -187,7 +184,6 @@ theorem mem_V_iff_exists_sim (y : S) :
         exact hR'
     exact (P M).le_gfp hD hy
 
-/-- **4 (horizon side).** `hle (star M) ⋆ (some y)` iff `y ∈ L M`. -/
 theorem hle_star_none_iff (y : S) : hle (star M) none (some y) ↔ y ∈ L M := by
   rw [mem_L_iff]
   simp only [hle, iter_star, some_mem_lift, none_mem_lift, true_imp_iff]

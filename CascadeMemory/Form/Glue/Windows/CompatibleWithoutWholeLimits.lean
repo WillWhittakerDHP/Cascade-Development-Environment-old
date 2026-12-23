@@ -1,12 +1,13 @@
 import CascadeMemory.Form.Glue.Windows.CompatibleWithoutWhole
 
 /-!
-# Critic probe (B065, critic-1): the row-cover hypothesis of `exists_common_iff_bounded`
+# The row-cover hypothesis of `exists_common_iff_bounded`
 
 The family of all inspections with no full rows has unbounded segment lengths, yet the
-all-dark assignment is allowed at every member. So "a family refutes a whole exactly when its
-segment lengths are unbounded mod finite" needs the hypothesis that the family's full rows
-cover (infinitely many) rows.
+all-dark assignment is allowed at every member. So "a family has no common assignment exactly when its
+segment lengths have no eventual common bound" needs a hypothesis on the rows seen in full. That every
+row is seen in full by some member is enough (`exists_common_iff_bounded`); `exists_common_iff` bounds
+the lengths only on the rows that some member sees in full, and needs no hypothesis.
 -/
 
 namespace Cascade.Form.Glue.Windows.CompatibleWithoutWhole.Limits
@@ -34,7 +35,7 @@ theorem rowless_not_refuting :
     ∃ g : ℕ × ℕ → Bool, ∀ I ∈ {I : Inspection | I.F = ∅}, Allowed I g :=
   ⟨fun _ => false, fun I hI => dark_allowed_of_F_empty I hI⟩
 
-/-- So the unconditional reading of the title criterion fails. -/
+/-- The criterion of `exists_common_iff_bounded` fails for some family without its hypothesis on full rows. -/
 theorem title_criterion_needs_row_cover :
     ¬ ∀ J : Set Inspection,
       ((∃ g, ∀ I ∈ J, Allowed I g) ↔ ∃ p : ℕ → ℕ, ∀ I ∈ J, I.ℓ ≤ᶠ[atTop] p) := by

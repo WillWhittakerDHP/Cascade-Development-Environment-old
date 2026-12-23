@@ -3,15 +3,13 @@ import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 /-!
 # Controller-input, nature-response viability
 
-For a relational system `Cascade.ChoiceSystem.Viability.FormedPresents.Sys`, the choice system in which a choice is an enabled
-input and its response set is every response to it, inadmissible ones included (`rviabChoice`).  A
+For a relational system `T : FormedPresents.Sys S X`, `rviabChoice T` is the choice system in which a
+choice is an enabled input and its response set is every response to it, inadmissible ones included.  A
 set is post-fixed for its predecessor when some input is enabled at each member and every response to
 it stays inside (`∃ x ∀ s'`); the kernel `V (rviabChoice T)` of the general construction
-(`ChoiceSystem/Predecessor/Basic.lean`) is controller-input, nature-response viability.  First
-stated by the critic of B3-A11 (`Excursion/Hiding/Counterexamples.lean` §6, which proves it
-lies inside A08's viability and separates the two); `ChoiceSystem/Predecessor/FiniteWitness.lean`
-uses it.  The definition is here so that the second file does not import the critic's examples.
-Nothing here is adopted.
+(`ChoiceSystem/Predecessor/Basic.lean`) is controller-input, nature-response viability.  It lies
+inside the viability kernel `V (viabChoice T)`, in general strictly
+(`Excursion.Hiding.Counterexamples.rviab_sub_viab`, `Counterexamples.QuantifierSquare.quantifier_square`).
 -/
 
 namespace Cascade.ChoiceSystem.Viability

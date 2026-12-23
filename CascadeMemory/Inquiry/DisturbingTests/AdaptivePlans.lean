@@ -1,11 +1,14 @@
 import Std
+import Mathlib.Tactic.TypeStar
 
 /-!
-Adaptive tests on a single subject. Each test reads the current state and
+# Adaptive tests on a single subject
+
+Each test reads the current state and
 then changes it. All tests are total and the readings are exact.
 
 A position D is a relation of current-state pairs still requiring separation.
-At the start use 'disagreements F q'. After a reading we keep only pairs
+At the start use `disagreements F q`. After a reading we keep only pairs
 consistent with that reading and apply the effect on both sides. A diagonal
 pair must be retained because it represents a lost distinction.
 
@@ -16,13 +19,13 @@ The comparison allows fixed lists of any finite length.
 
 namespace Cascade.Inquiry.DisturbingTests.AdaptivePlans
 
-variable {X E Y Z : Type}
+variable {X E Y Z : Type*}
 
-structure Model (X E Y : Type) where
+structure Model (X E Y : Type*) where
   read : E → X → Y
   effect : E → X → X
 
-abbrev Pairs (X : Type) := X → X → Prop
+abbrev Pairs (X : Type*) := X → X → Prop
 
 def disagreements (F : X → Prop) (q : X → Z) : Pairs X :=
   fun x x' => F x ∧ F x' ∧ q x ≠ q x'
@@ -30,7 +33,7 @@ def disagreements (F : X → Prop) (q : X → Z) : Pairs X :=
 def separates (D : Pairs X) (record : X → Z) : Prop :=
   ∀ x x', D x x' → record x ≠ record x'
 
-theorem separates_iff_resolves (F : X → Prop) (q : X → Z) {V : Type} (r : X → V) :
+theorem separates_iff_resolves (F : X → Prop) (q : X → Z) {V : Type*} (r : X → V) :
     separates (disagreements F q) r ↔
     ∀ x x', F x → F x' → r x = r x' → q x = q x' := by
   constructor
@@ -39,7 +42,7 @@ theorem separates_iff_resolves (F : X → Prop) (q : X → Z) {V : Type} (r : X 
   · rintro h x x' ⟨hx, hx', hn⟩ hr
     exact hn (h x x' hx hx' hr)
 
-inductive Tree (E Y : Type) where
+inductive Tree (E Y : Type*) where
   | stop
   | ask (e : E) (k : Y → Tree E Y)
 

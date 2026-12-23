@@ -181,7 +181,8 @@ def CPStable (S : Spec) (I : Input) (q : Question) : Prop :=
     semanticAnswer { I with org := S'.org } q = semanticAnswer { I with org := S.org } q
 
 /-- **A marker**: every candidate listed, and every call-closed key names a blob of `S` (cells
-included).  Out-of-range numbers are still refused: a new cell may occupy them. -/
+included).  The refusal of other numbers is conservative: a new cell may occupy them, but it holds no bearer that
+`S` lists, so with every candidate listed the verdict is stable at every key (`cpStable_of_listed`, `CellPreservation.lean`). -/
 def cpListed (S : Spec) (I : Input) (q : Question) : Bool :=
   I.toA.candBearers.all (fun b => S.bs.contains b) &&
     (relevantKeysC I.toA q).all (fun k => decide (k.whole < S.n))

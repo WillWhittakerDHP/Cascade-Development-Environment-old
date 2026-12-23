@@ -3,11 +3,10 @@ import Mathlib
 /-!
 # Response warrants: existence, determinacy and settling of a behaviour's admitted responses
 
-Commission B031. A behaviour `R : U → A → Prop` admits, at drive `u`, the response family
+A behaviour `R : U → A → Prop` admits, at drive `u`, the response family
 `B R u = {x | R u x}`. A question is any map `π : A → Ans`.
 
-* `Existence R u`  : the family is nonempty (named `Existence`, not `Exists`, to avoid
-  shadowing the core `Exists` used by `∃`-notation).
+* `Existence R u`  : the family is nonempty.
 * `Determines R π u` : `π` is constant on the family (vacuous when it is empty).
 * `Settles R π u`  : both.
 * `Necessarily` / `Possibly` : modal readings of a criterion `P` on answers.
@@ -20,7 +19,15 @@ open Function Filter Topology
 
 variable {U A Ans C : Type*}
 
-/-- The admitted response family at drive `u`. -/
+/-- The admitted response family at drive `u`.  The member laws and their interconnection supply it (slope and
+Lipschitz data of those laws supply certificates about it).  Calling one admitted response *the* response is a
+convention, which the family itself supplies only when it has exactly one member; that the realized response lies
+in the family is evidence about the occasion.
+
+`R`, the questions, and any evolution law or map used to study the family are premises, as is every hypothesis tying
+such a law to the family; no theorem here shows that a system has these laws.  Membership says that a response is
+permitted at the drive, not that it occurs: compatible endpoints are not a transition, a command is not a completed
+motion, and permission with a selected drive is not an actual transfer. -/
 def B (R : U → A → Prop) (u : U) : Set A := {x | R u x}
 
 /-- Some response is admitted at `u`. -/
@@ -34,7 +41,8 @@ def Determines (R : U → A → Prop) (π : A → Ans) (u : U) : Prop :=
 def Settles (R : U → A → Prop) (π : A → Ans) (u : U) : Prop :=
   Existence R u ∧ Determines R π u
 
-/-- Every admitted response satisfies the criterion `P` on its answer. -/
+/-- Every admitted response satisfies the criterion `P` on its answer.  When `P` is a tolerance band and this
+holds at every drive of a set (the drive may include which laws are in force), it is reliability over that set. -/
 def Necessarily (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) : Prop :=
   ∀ x ∈ B R u, P (π x)
 
@@ -42,7 +50,9 @@ def Necessarily (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : 
 def Possibly (R : U → A → Prop) (π : A → Ans) (P : Ans → Prop) (u : U) : Prop :=
   ∃ x ∈ B R u, P (π x)
 
-/-- Responses admitted under some drive in `D` (drive uncertainty). -/
+/-- Responses admitted under some drive in `D` (drive uncertainty).  Which drives `D` holds is evidence about
+the occasion.  Uncertainty about the laws has the same form: for laws `R m`, take the pairs `(u, m)` as drives and the
+behaviour `fun p => R p.2 p.1`. -/
 def DriveB (R : U → A → Prop) (D : Set U) : Set A := ⋃ u ∈ D, B R u
 
 /-- Robust existence: every drive in `D` admits a response. -/
@@ -76,10 +86,6 @@ theorem Determines.comp {R : U → A → Prop} {ρ : A → C} {u : U}
     (h : Determines R ρ u) (f : C → Ans) : Determines R (f ∘ ρ) u := by
   intro x hx y hy; simp [h x hx y hy]
 
-theorem determines_of_factor {R : U → A → Prop} {ρ : A → C} {π : A → Ans} {f : C → Ans}
-    {u : U} (hπ : π = f ∘ ρ) (h : Determines R ρ u) : Determines R π u :=
-  hπ ▸ h.comp f
-
 /-- Uniqueness (at most one response) determines every question. -/
 theorem determines_of_unique {R : U → A → Prop} {u : U} (h : Determines R id u)
     (π : A → Ans) : Determines R π u :=
@@ -89,16 +95,12 @@ theorem determines_of_unique {R : U → A → Prop} {u : U} (h : Determines R id
 theorem determines_id_iff {R : U → A → Prop} {u : U} :
     Determines R id u ↔ (B R u).Subsingleton := Iff.rfl
 
-/-- Converse failure: two admitted responses, a constant question. -/
+/-- A determined question does not make the response unique: two admitted responses, a constant question. -/
 theorem determines_const_two_responses :
     Determines (fun (_ : Unit) (_ : Bool) => True) (fun _ => ()) () ∧
       ¬ Determines (fun (_ : Unit) (_ : Bool) => True) id () := by
   refine ⟨fun _ _ _ _ => rfl, fun h => ?_⟩
   exact Bool.false_ne_true (h false trivial true trivial)
-
-theorem not_determines_id_of_determines :
-    ¬ ∀ (R : Unit → Bool → Prop) (π : Bool → Unit), Determines R π () → Determines R id () :=
-  fun h => determines_const_two_responses.2 (h _ _ determines_const_two_responses.1)
 
 /-! ## 2. Existence is independent of determinacy; vacuity -/
 
@@ -112,7 +114,8 @@ theorem existence_without_determines :
       ¬ Determines (fun (_ : Unit) (_ : Bool) => True) id () :=
   ⟨⟨true, trivial⟩, determines_const_two_responses.2⟩
 
-/-- Vacuity: with no admitted response, every criterion holds necessarily. -/
+/-- Vacuity: with no admitted response, every criterion holds necessarily, so an empty family establishes nothing
+positive about a response. -/
 theorem necessarily_of_not_existence {R : U → A → Prop} {u : U} (h : ¬ Existence R u)
     (π : A → Ans) (P : Ans → Prop) : Necessarily R π P u :=
   fun x hx => (h ⟨x, hx⟩).elim
@@ -174,14 +177,6 @@ theorem settles_of_robustDetermines {R : U → A → Prop} {π : A → Ans} {D :
   exact ⟨⟨he, fun x hx y hy => hd x (hsub hx) y (hsub hy)⟩,
     fun x hx y hy => hd x (hsub hx) y hy⟩
 
-/-- Same, with a named common value `c`. -/
-theorem settles_of_const_on_DriveB {R : U → A → Prop} {π : A → Ans} {D : Set U} {u0 : U}
-    {c : Ans} (hu0 : u0 ∈ D) (he : Existence R u0) (hc : ∀ x ∈ DriveB R D, π x = c) :
-    Settles R π u0 ∧ ∀ x ∈ B R u0, π x = c := by
-  have hsub : B R u0 ⊆ DriveB R D := fun x hx => mem_DriveB.2 ⟨u0, hu0, hx⟩
-  exact ⟨⟨he, fun x hx y hy => (hc x (hsub hx)).trans (hc y (hsub hy)).symm⟩,
-    fun x hx => hc x (hsub hx)⟩
-
 /-- The identity behaviour on `Bool` (response = drive): each drive is uniquely determined. -/
 def idBehaviour : Bool → Bool → Prop := fun u x => x = u
 
@@ -200,14 +195,11 @@ theorem settles_each_not_robust :
     have h2 := hc true trivial true rfl
     exact Bool.false_ne_true (h1.trans h2.symm)
 
-theorem not_robust_of_settles_each :
-    ¬ ∀ (R : Bool → Bool → Prop) (π : Bool → Bool) (D : Set Bool),
-      (∀ u ∈ D, Settles R π u) → RobustDetermines R π D :=
-  fun h => settles_each_not_robust.2.1 (h _ _ _ settles_each_not_robust.1)
-
 /-! ## 5. Loop reduction (interconnection) -/
 
-/-- Interconnection of a functional component `x1 = g1 u x2` with a relational one. -/
+/-- Interconnection of a functional component `x1 = g1 u x2` with a relational one.  Each law is one
+component's and the interconnection is fixed: assignments shared by the components and borne by neither, and
+reconfiguration over time, are not treated. -/
 def interconnect {X1 X2 : Type*} (g1 : U → X2 → X1) (R2 : U → X1 → X2 → Prop) (u : U) :
     Set (X1 × X2) :=
   {p | p.1 = g1 u p.2 ∧ R2 u p.1 p.2}
@@ -288,7 +280,8 @@ theorem settles_id_all_iff_bijective (hW : ∀ u x, R u x ↔ W x = u) :
     exact ⟨(existence_all_iff_surjective hW).2 h.2 u,
       (determines_id_all_iff_injective hW).2 h.1 u⟩
 
-/-- `π` is determined at every drive iff `π` is constant on the fibres of `W`. -/
+/-- `π` is determined at every drive iff `π` is constant on the fibres of `W` (Mathlib's
+`Function.FactorsThrough π W`). -/
 theorem determines_all_iff_fibres (hW : ∀ u x, R u x ↔ W x = u) (π : A → Ans) :
     (∀ u, Determines R π u) ↔ ∀ x y, W x = W y → π x = π y := by
   constructor
@@ -393,12 +386,6 @@ theorem neg_unique_fixed_not_convergent :
     rw [hl0, abs_zero] at this
     exact one_ne_zero this
 
-theorem not_convergent_of_unique_fixed :
-    ¬ ∀ T : ℝ → ℝ, Continuous T → Function.fixedPoints T = {0} →
-      ∀ x, ∃ l, Tendsto (fun n => T^[n] x) atTop (𝓝 l) :=
-  fun h => neg_unique_fixed_not_convergent.2.2
-    (h _ neg_unique_fixed_not_convergent.1 neg_unique_fixed_not_convergent.2.1 1)
-
 end Convergence
 
 /-! ## 8. Monotone bracketing -/
@@ -462,12 +449,6 @@ theorem band_iff [Preorder Ans] {π : A → Ans} (hπ : Monotone π)
   · rintro ⟨ha, hb⟩ x hx
     have := bracket hπ hfix hx
     exact ⟨ha.trans this.1, this.2.trans hb⟩
-
-theorem image_subset_Icc_iff [Preorder Ans] {π : A → Ans} (hπ : Monotone π)
-    (hfix : Function.fixedPoints Φ = B R u) (a b : Ans) :
-    π '' B R u ⊆ Set.Icc a b ↔ a ≤ π (OrderHom.lfp Φ) ∧ π (OrderHom.gfp Φ) ≤ b := by
-  rw [← band_iff hπ hfix a b, Set.image_subset_iff]
-  rfl
 
 /-- Counterexample: `Φ = id` on `Bool` has every point a balance; `lfp` is not the only
 response and `id` is not determined. -/

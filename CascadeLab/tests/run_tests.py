@@ -2895,7 +2895,7 @@ class FoundationSelection(unittest.TestCase):
 
 
 class CritiqueRegressions(unittest.TestCase):
-    """One test per CL-01 critic finding (docs/CRITIQUE.md); each failed on 0.1.0."""
+    """Regressions of the instruments."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
 
     def cli(self, *args, cwd=None):
@@ -3598,7 +3598,7 @@ class CL03Ledger(unittest.TestCase):
         self.assertTrue(nchecks.uses_sorry("F.lean:3:8: warning: declaration uses 'sorry'"))
         self.assertFalse(nchecks.uses_sorry("F.lean:3:8: warning: unused variable `sorry_x`"))
 
-    # ---- CL-03 independent critic regressions (docs/CRITIQUE_CL03.md) ----
+    # ---- CL-03 independent critic regressions ----
     def test_B1_out_of_band_collection_change_refused(self):
         with tempfile.TemporaryDirectory() as td:
             wd = Path(td) / "wd"; bank.init_synthetic(wd, n_cases=40)
@@ -3904,7 +3904,7 @@ class CL02ParseAuthority(unittest.TestCase):
         # A 2^70 bearer index is a natural for N and Python alike.
         r = self.cli("book1-diff", "--files", self.M9 / "huge_cand.json")
         self.assertEqual(r.returncode, 0, r.stdout[-800:])
-        # Duplicate object keys follow the foundation's Lean JSON parser (N is the authority, MATH_RETURN O-4):
+        # Duplicate object keys follow the foundation's Lean JSON parser (N is the authority):
         # Lean 4.35 keeps the LAST key and N and Python agree; from Lean 4.36 the parser rejects the file
         # ("duplicate object key"), so the Lab must report the file rejected and give it no semantic answer.
         r = self.cli("book1-diff", "--files", self.M9 / "dup_key.json")
@@ -3968,7 +3968,7 @@ class CL02Environment(unittest.TestCase):
 
 
 class CL02Critique(unittest.TestCase):
-    """One test per CL-02 critic finding repaired (docs/CRITIQUE_CL02.md); fixtures tests/fixtures/cl02."""
+    """Regressions; fixtures tests/fixtures/cl02."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
     C = FIX / "cl02"
 

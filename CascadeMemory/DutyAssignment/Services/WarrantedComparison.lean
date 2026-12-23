@@ -11,16 +11,21 @@ import Cascade.Observation
 /-!
 # What a comparison of two attributions warrants
 
-`C` is the relation of permitted pairs (specified value, installed/observed value).
-`J` is the set of pairs compatible with the evidence under grounded readings.
-A *warranted violation* is `J` nonempty and disjoint from `C`.
+`C` is the relation of permitted pairs (specified value, installed/observed value).  With guidance as the specified
+value, `{x | (g, x) ∈ C}` is what the guidance `g` permits.  `J` is the set of pairs compatible with the evidence
+under grounded readings. A *warranted violation* is `J` nonempty and disjoint from `C`; a *warranted conformance* is
+`J` nonempty and inside `C`.
+
+When it is uncertain whether a requirement applies, let `D` be the pairs to which it applies and which breach it, and
+`K` those that a grant relieves.  The permitted pairs are `Dᶜ` without a grant and `Dᶜ ∪ K` with one.  Without a grant
+a violation is warranted iff `J` is nonempty and `J ⊆ D`, the test of
+`Inquiry.Acceptance.owed_everywhere_without_grant_iff`; with one, iff `J` is nonempty and `J ⊆ D \ K`.  With a grant
+conformance is warranted iff `J` is nonempty and `J ∩ D ⊆ K`, the test of `Inquiry.Acceptance.no_owed_iff`.
 
 Results: monotonicity under grounded refinement; conformance-for-admission erases violations;
-the crossed family settles a violation while both coordinates stay open; a correspondence
-chosen post hoc for label agreement always exists when the partitions agree (so it can detect
-nothing); violation without a culprit (two valves); anchoring and coupling; and a pressure-drop
-model in which the shortfall is located while its apportionment stays open until an
-intermediate reading on the same occasion is supplied.
+the crossed family settles a violation while both coordinates stay open; violation without a culprit (two valves);
+anchoring and coupling; and a pressure-drop model in which the shortfall is located while its apportionment stays open
+until an intermediate reading on the same occasion is supplied.
 -/
 
 namespace Cascade.DutyAssignment.Services.WarrantedComparison
@@ -31,7 +36,11 @@ section General
 
 variable {S I : Type}
 
-/-- Evidence-admitted pairs are nonempty and none is permitted. -/
+/-- Evidence-admitted pairs are nonempty and none is permitted.  Each side of a pair presupposes a proposed subject, an
+occasion, a kind of attribution, a source and an interpretation; the subject may be uncertain and the two sides may use
+different coordinates.  None of this is represented: which pairs may enter `J`, and the correspondence behind `C`, are
+supplied, and no reliability of a trace or error of observation is modelled (`FallibleReadings` adds a bound with
+exceptions). -/
 def WarrantedViolation (J C : Set (S × I)) : Prop := J.Nonempty ∧ J ∩ C = ∅
 
 /-- Evidence-admitted pairs are nonempty and all are permitted. -/
@@ -44,7 +53,9 @@ theorem violation_of_refinement {J J' C : Set (S × I)} (h : WarrantedViolation 
   ⟨ne, Set.eq_empty_of_subset_empty (h.2 ▸ Set.inter_subset_inter_left C sub)⟩
 
 /-- Admitting only conforming pairs (`J ∩ C`) makes a warranted violation impossible:
-either the admitted family is empty or it conforms. -/
+either the admitted family is empty or it conforms.  On evidence that warrants a violation it is empty, as with
+contradictory evidence; the family before admission tells the two apart.  A population restricted in this way can
+describe what accepted installations do; it cannot serve an inquiry that is meant to include defects. -/
 theorem conformance_admission_erases (J C : Set (S × I)) :
     ¬ WarrantedViolation (J ∩ C) C := by
   rintro ⟨⟨p, hpJ, hpC⟩, hempty⟩
@@ -52,22 +63,22 @@ theorem conformance_admission_erases (J C : Set (S × I)) :
   rw [hempty] at this
   exact this
 
-/-- In particular, on a family that warrants a violation, conformance-for-admission leaves
-the empty family. -/
-theorem conformance_admission_empties {J C : Set (S × I)} (h : WarrantedViolation J C) :
-    J ∩ C = ∅ := h.2
-
 end General
 
 section Crossed
 
-/-- Permitted: installed outlet equals specified outlet under the identity port correspondence. -/
+/-- Permitted: installed outlet equals specified outlet under the identity port correspondence.  Three things are
+supplied separately here: the correspondence between drawn and installed ports (identity, or reversal in
+`reversedOutlet`), the relation that counts as permitted, and the grounds connecting a trace to the installed outlet,
+which put a pair into `crossed`.  Equal partitions or equal fields of the two route questions supply none of them. -/
 def sameOutlet : Set (Bool × Bool) := {p | p.1 = p.2}
 
 /-- Permitted under the reversed port correspondence. -/
 def reversedOutlet : Set (Bool × Bool) := {p | p.1 = !p.2}
 
-/-- Evidence: the trace shows the installed route crosses the drawn one, nothing more. -/
+/-- Evidence: the trace shows the installed route crosses the drawn one, nothing more.  It is stipulated in the
+vocabulary of the identity correspondence, as the complement of `sameOutlet`, so both verdicts below are immediate: they
+show that the verdict depends on the permitted relation, not how a correspondence is warranted. -/
 def crossed : Set (Bool × Bool) := {p | p.1 ≠ p.2}
 
 theorem tf_mem : ((true, false) : Bool × Bool) ∈ crossed := by simp [crossed]
@@ -86,7 +97,9 @@ theorem crossed_installation_open : Field.Underdetermined crossed Prod.snd :=
   ⟨(true, false), tf_mem, (false, true), ft_mem, by decide⟩
 
 /-- The same evidence conforms under the reversed correspondence: the verdict is fixed by
-which correspondence is warranted, not by the evidence alone. -/
+which correspondence is warranted, not by the evidence alone.  Withdrawing the premise that fixes the correspondence
+admits several.  What holds under all of them held under the one; not conversely: with identity and reversal both
+admitted, the violation holds under the first (`crossed_violation`) and not under the second. -/
 theorem crossed_conforms_reversed : WarrantedConformance crossed reversedOutlet := by
   refine ⟨⟨(true, false), tf_mem⟩, ?_⟩
   rintro ⟨a, b⟩ h
@@ -95,36 +108,13 @@ theorem crossed_conforms_reversed : WarrantedConformance crossed reversedOutlet 
 
 end Crossed
 
-section Correspondence
-
-variable {M A B : Type}
-
-/-- **Post-hoc correspondences see only partitions.** If two questions induce the same
-partition of a family, some relabelling `σ` makes them agree everywhere on it. (Exactly: such a
-`σ` exists iff `q` resolves `p`, `Cascade.Observation.resolves_iff_factor`; it is injective on
-the field iff the partitions coincide.) So agreement under a correspondence chosen afterwards
-tests partition refinement and nothing finer: a pointwise discrepancy, or a false one, is
-relative to a correspondence warranted on other grounds. -/
-theorem restates_gives_correspondence [Nonempty A] (Γ : Set M) (p : M → A) (q : M → B)
-    (h : Cascade.Observation.Restates Γ p q) :
-    ∃ σ : B → A, ∀ m ∈ Γ, p m = σ (q m) := by
-  classical
-  have hr := Cascade.Observation.restates_iff.mp h
-  refine ⟨fun b => if hb : ∃ m ∈ Γ, q m = b then p hb.choose else Classical.arbitrary A, ?_⟩
-  intro m hm
-  have hb : ∃ m' ∈ Γ, q m' = q m := ⟨m, hm, rfl⟩
-  simp only [hb, dite_true]
-  obtain ⟨hm', hq⟩ := hb.choose_spec
-  exact ((hr _ hm' m hm).mpr hq).symm
-
-end Correspondence
-
 section TwoValves
 
 /-- `true` = open. Both valves are required closed. -/
 def allClosed : Set (Fin 2 → Bool) := {v | ∀ i, v i = false}
 
-/-- A reliable "open" report whose subject is one of the two valves, unidentified. -/
+/-- A reliable "open" report whose subject is one of the two valves, unidentified.  That the report is reliable and its
+subject unidentified is supplied by this definition, not modelled. -/
 def someOpen : Set (Fin 2 → Bool) := {v | ∃ i, v i = true}
 
 /-- Located at valve `i`: in every surviving case valve `i` is outside its permission. -/
@@ -160,7 +150,7 @@ theorem coupled_neighbour_settles :
 
 /-- Location by elimination: a conforming reading of the other valve, together with the
 violation, locates the fault at the target. (The completeness of the component list is built
-in by the type `Fin 2`.) -/
+in by the type `Fin 2`; for any list, see `Division.located_by_elimination_iff`.) -/
 theorem located_by_elimination : LocatedAt (someOpen ∩ {v | v 1 = false}) 0 := by
   rintro v ⟨⟨i, hi⟩, h1⟩
   simp only [Set.mem_setOf_eq] at h1
@@ -174,28 +164,13 @@ section Location
 
 variable {ι : Type} {X : ι → Type}
 
-/-- For a componentwise requirement, a violation says every surviving case breaks *some*
-component (∀∃); location at a component is the stronger ∃∀. -/
-theorem violation_iff_each_case_breaks (J : Set (∀ i, X i)) (P : ∀ i, Set (X i)) :
-    J ∩ {v | ∀ i, v i ∈ P i} = ∅ ↔ ∀ v ∈ J, ∃ i, v i ∉ P i := by
-  constructor
-  · intro h v hv
-    by_contra hc
-    push Not at hc
-    have : v ∈ J ∩ {v | ∀ i, v i ∈ P i} := ⟨hv, hc⟩
-    rw [h] at this; exact this
-  · intro h
-    ext v
-    simp only [Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, not_and]
-    intro hv hall
-    obtain ⟨i, hi⟩ := h v hv
-    exact hi (hall i)
-
-/-- When the evidence fixes the case completely, the two coincide: a violation is located. -/
+/-- When the evidence fixes the case completely, a violation is located at one component.  In general it says only that
+every surviving case breaks some component (`Limits.locatedTo_iff`, `Limits.locatedTo_univ_iff`). -/
 theorem singleton_violation_located (v : ∀ i, X i) (P : ∀ i, Set (X i))
     (h : {v} ∩ {w | ∀ i, w i ∈ P i} = ∅) : ∃ i, ∀ w ∈ ({v} : Set (∀ i, X i)), w i ∉ P i := by
-  obtain ⟨i, hi⟩ := (violation_iff_each_case_breaks _ P).mp h v rfl
-  exact ⟨i, fun w hw => by rw [hw]; exact hi⟩
+  by_contra hc
+  push Not at hc
+  exact (h ▸ ⟨rfl, fun i => by obtain ⟨w, rfl, hw⟩ := hc i; exact hw⟩ : v ∈ (∅ : Set (∀ i, X i)))
 
 end Location
 
@@ -243,7 +218,9 @@ end Shortfall
 section FourValues
 
 /-- Four readings of one quantity: what was declared, the setting actually in use, the
-physical value, and the indication. -/
+physical value, and the indication.  A ground that fixes one of them also needs a grade (observed, indicated, reported,
+established, stipulated or unknown), which is not represented here: it has to be weighed in choosing the family
+admitted and the passages between readings that count as licensed. -/
 structure Readings (X : Type) where
   declared : X
   setting : X

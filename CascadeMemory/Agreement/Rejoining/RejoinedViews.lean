@@ -2,15 +2,12 @@ import Cascade.Agreement
 import Cascade.Family
 
 /-!
-# Cascade.Agreement.Rejoining — rejoining views: what the finite views of a family determine
+# Rejoining views: what the finite views of a family determine
 
-Recovered lead (Gen 9 `FUTURE_PLANNING.md` §2, "Rejoining views"; inherited from the Gen 8 plan): *full pair
-projections need not justify a full joint tuple.  The parity triple excludes `(0,0,1)` despite its pairwise
-coverage; for arbitrary families, the eventually-false-sequence example exposes the role of closedness.*
-
-Version N has the two-coordinate separation (`Cascade.Agreement.Separating.marginals_not_joint`,
-`Cascade.Family.pair_field_strict`) and a pairwise-not-joint countermodel in the organization of possibilities.
-This module states the general operator behind them and the infinite case N does not treat.
+A tuple whose projections to all pairs of coordinates occur in a family need not belong to the family; in two
+coordinates the same happens with the two marginals (`Cascade.Agreement.Separating.marginals_not_joint`,
+`Cascade.Family.pair_field_strict`).  This module states the operator behind such examples for any class of views.  With
+infinitely many coordinates even all finite views need not recover a family, and closedness decides whether they do.
 
 For a family `Γ` of situations `ι → α` and a class `𝒮` of index sets ("the views one may consult"), a situation
 is **realized on `𝒮`** when each of its views in `𝒮` is the view of some member of the family.

@@ -3,31 +3,22 @@ import CascadeMemory.Feedback.Balance.LoopWellPosedness
 
 open Cascade.Feedback.Balance (SlopeAgg)
 
-
 /-!
 # Scalar feedback balances: slope aggregates, the drive fibre, contraction, boundary examples, evolution
 
-Cards x527arm2, snsqw6x9, hdrgc9p4, y4wak78q (B3-A08).  The loop balance at drive `u` is
-`p s = t (u - h s)`.  `SlopeAgg` is `Cascade.Feedback.Balance.SlopeAgg`; this file adds its lemmas `bijective`
-and `abs_le` (in the structure's namespace, so `hS.bijective`, `hS.abs_le`).
+The loop balance at drive `u` is `p s = t (u - h s)`.  `SlopeAgg` is `Cascade.Feedback.Balance.SlopeAgg`; this file adds
+its lemmas `bijective` and `abs_le` (in the structure's namespace, so `hS.bijective`, `hS.abs_le`).
 
-Sources: lines 1–171 of `Research/Organized/FeedbackBalance.lean` at
-exp:3b4f40628651b0b8d5038f1ba2b40792215af987 (sha256 05f2248e…; B031 formalizer-2's verbatim
-excerpt: the header options, `SlopeAgg` and `Fibre`), and the `Contraction`, `ZeroMargin`,
-`NegMargin` and `Evolution` sections of the `lab/formal-rr18-coverage` version of the same file.
-
-* `Fibre.*` (snsqw6x9): the fibres of the drive map `U e = e + h k e` are the balances, so balances
+* `Fibre.*`: the fibres of the drive map `U e = e + h k e` are the balances, so balances
   exist, are at most one, or are unique at every drive iff `U` is surjective, injective or bijective.
-* `Contraction.*` (x527arm2): with `p` of lower slope `m > 0`, `t` `Λ`-Lipschitz, `h ≥ 0`, `Λ h < m`,
+* `Contraction.*`: with `p` of lower slope `m > 0`, `t` `Λ`-Lipschitz, `h ≥ 0`, `Λ h < m`,
   `Φ s = p⁻¹ (t (u - h s))` is a `Λ h / m`-contraction whose fixed points are exactly the balances,
   and `|Φ^[n] s₀ - s*| ≤ (Λ h / m)^n |s₀ - s*|` at a balance `s*`.  That there is exactly one balance
-  is `Cascade.Form.Splits.Closure.Counterexamples.small_gain_nonlinear_pool`
-  (`Form/Splits/Closure/Counterexamples.lean`), which needs no sign condition on `Λ`; the Banach
-  proof this file had of the same conclusion under `0 ≤ Λ` was a special case of it.
-* `ZeroMargin.*`, `NegMargin.*` (hdrgc9p4): `p s = s + s³` (lower slope 1), `t y = -y`, `h = 1`: a unique
+  is `Cascade.Feedback.Balance.small_gain_nonlinear_pool`, which needs no sign condition on `Λ`.
+* `Examples.ZeroMargin.*`, `Examples.NegativeMargin.*`: `p s = s + s³` (lower slope 1), `t y = -y`, `h = 1`: a unique
   balance at every drive, but the response is not bounded by any `L |u|` near `0`; `p s = s`, `t y = -2y`:
   unique balance `s = 2u`.
-* `Evolution.*` (y4wak78q): for the balance `s = 2(u - s)`, the iteration `s ↦ 2(u - s)` satisfies
+* `Evolution.*`: for the balance `s = 2(u - s)`, the iteration `s ↦ 2(u - s)` satisfies
   `s_n - s* = (-2)^n (s₀ - s*)`, while `s(τ) = s* + (s₀ - s*) exp(-3τ)` solves `ds/dτ = 2u - 3s`, tends to `s*`,
   and is the only solution with that initial value.
 -/
@@ -57,7 +48,7 @@ theorem abs_le (h : SlopeAgg F m) (s t : ℝ) : m * |s - t| ≤ |F s - F t| := b
 
 end Cascade.Feedback.Balance.SlopeAgg
 
-/-! ## The drive-fibre criterion (snsqw6x9) -/
+/-! ## The drive-fibre criterion -/
 
 namespace Cascade.Feedback.Balance.Scalar.Fibre
 noncomputable section
@@ -70,7 +61,8 @@ def k (e : ℝ) : ℝ := p.symm (t e)
 /-- The drive map `U e = e + h k e`. -/
 def U (e : ℝ) : ℝ := e + h * k p t e
 
-/-- Balances at drive `u`. -/
+/-- Balances at drive `u`, over the whole real line: nothing says that `s` lies in the domain where `p` and `t` are
+justified as member laws. -/
 def Balance (u s : ℝ) : Prop := p s = t (u - h * s)
 
 /-- **Fibres of the drive map are the balances.** -/
@@ -139,7 +131,7 @@ theorem existsUnique_iff_bijective :
 end
 end Cascade.Feedback.Balance.Scalar.Fibre
 
-/-! ## Two-sided small gain: a convergent iteration (x527arm2) -/
+/-! ## Two-sided small gain: a convergent iteration -/
 
 namespace Cascade.Feedback.Balance.Scalar.Contraction
 noncomputable section
@@ -160,7 +152,8 @@ theorem pinv_lip (hS : SlopeAgg p m) (a b : ℝ) : m * |pinv hS a - pinv hS b| �
   have := hS.abs_le (pinv hS a) (pinv hS b)
   rwa [p_pinv hS, p_pinv hS] at this
 
-/-- The iteration map. -/
+/-- The iteration map, a way of computing the balance.  Its convergence says nothing about a physical trajectory, which
+needs an evolution law of its own, and its divergence says nothing against existence or uniqueness of the balance. -/
 def Φ (hS : SlopeAgg p m) (t : ℝ → ℝ) (h u : ℝ) (s : ℝ) : ℝ := pinv hS (t (u - h * s))
 
 /-- **Fixed points of `Φ` are exactly the balances.** -/
@@ -209,7 +202,7 @@ theorem iterate_rate (hS : SlopeAgg p m) (hL : ∀ x y, |t x - t y| ≤ Λ * |x 
 end
 end Cascade.Feedback.Balance.Scalar.Contraction
 
-/-! ## Unique balances on and beyond the slope boundary (hdrgc9p4) -/
+/-! ## Unique balances on and beyond the slope boundary -/
 
 namespace Cascade.Feedback.Balance.Scalar.Examples.ZeroMargin
 noncomputable section
@@ -306,7 +299,7 @@ theorem lipschitz (u u' s s' : ℝ) (hs : s = -2 * (u - 1 * s)) (hs' : s' = -2 *
 end
 end Cascade.Feedback.Balance.Scalar.Examples.NegativeMargin
 
-/-! ## One balance, opposite evolution laws (y4wak78q) -/
+/-! ## One balance, opposite evolution laws -/
 
 namespace Cascade.Feedback.Balance.Scalar.Evolution
 noncomputable section

@@ -1,0 +1,30 @@
+import CascadeMemory.Settling.Obstructions.NoisyTests
+
+/-!
+# From a noisy course for each case to one for all
+
+With noisy tests a course is judged by an error `δ`.  A course for the case `x` may decline to respond; it must respond
+acceptably at `x`, and respond unacceptably at no case, except with chance at most `δ`.  With finitely many cases and
+outcomes and no bound on the readings, such courses for every case and every error give, for every error, one course that
+serves all cases (`exists_error_le_iff_pointwise`).  This is the noisy form of `FreeAccess.settleable_of_pointSettleable`.
+-/
+
+set_option autoImplicit false
+
+namespace Cascade.Settling
+
+variable {X Y ι O : Type} [Fintype O] {R : X → Y → Prop} {K : ι → X → O → ℝ} {A : Set ι}
+
+/-- The demand on a course for the case `x`: the response `none` declines, and is acceptable except at `x`. -/
+def orDecline (R : X → Y → Prop) (x x' : X) (o : Option Y) : Prop := o.elim (x' ≠ x) (R x')
+
+theorem exists_error_le_iff_pointwise [Finite X] [Nonempty Y] (h0 : ∀ i x o, 0 ≤ K i x o)
+    (h1 : ∀ i x, ∑ o, K i x o = 1) :
+    (∀ δ > 0, ∃ (σ : Strat ι O Y) (n : ℕ), σ.Within A n ∧ ∀ x, σ.error R K x ≤ δ) ↔
+      ∀ x, ∀ δ > 0, ∃ (σ : Strat ι O (Option Y)) (n : ℕ), σ.Within A n ∧ ∀ x', σ.error (orDecline R x) K x' ≤ δ := by
+  simp only [exists_error_le_iff h0 h1]
+  refine ⟨fun h x Δ hne hs => (h Δ hne hs).imp' some fun _ hy => hy, fun h Δ ⟨x, hx⟩ hs => ?_⟩
+  obtain ⟨_ | y, hy⟩ := h x Δ ⟨x, hx⟩ hs
+  exacts [(hy x hx rfl).elim, ⟨y, hy⟩]
+
+end Cascade.Settling

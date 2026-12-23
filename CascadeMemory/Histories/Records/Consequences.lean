@@ -1,15 +1,24 @@
 import CascadeMemory.Histories.Records.Alignments
+import CascadeMemory.Histories.Records.ClockDecoders
 import CascadeMemory.Histories.Time.Clocks
 import CascadeMemory.Histories.Equivalence.SamePresent
 import CascadeMemory.Inquiry.Revision.Justification
 
-/-! Retrospective consequences in the B3-A10 experimental vocabulary. -/
+/-!
+# Overlapping names, calibrated clocks, transport along runs, and derivation
+
+Consequences that combine the records of this folder with other parts: when two lists of clauses with overlapping names
+are satisfied together, what a clock known up to a set of regradings lets one decode, when equal keys of states carry
+over to the ends of runs, and which rules of derivation leave the family of cases unchanged.
+-/
 
 namespace Cascade.Histories.Records.Consequences
 
-open Cascade.Sufficiency Time.Clocks Histories.Records Dynamics.Runs Histories.Equivalence Equivalence.Examples JointReturns JointReturns.Examples
+open Cascade.Sufficiency Time.Clocks Histories.Records Dynamics.Runs Histories.Equivalence
+  Equivalence.Examples JointReturns JointReturns.Examples
 
-/-- Overlapping name scopes glue exactly when some two witnesses agree on the overlap. -/
+/-- If `U` and `V` are disjoint the last condition is empty, and clauses about disjoint names combine by intersection.
+-/
 theorem sat_append_iff_agree {H N O : Type} {cs ds : List (Clause H N O)}
     {U V : Set N} (hc : ∀ c ∈ cs, ReadsOnly c U) (hd : ∀ d ∈ ds, ReadsOnly d V) (h : H) :
     Sat (cs ++ ds) h ↔ ∃ u v : N → O,
@@ -29,39 +38,27 @@ theorem sat_append_iff_agree {H N O : Type} {cs ds : List (Clause H N O)}
       · simpa [hnU] using huv n hnU hn
       · simp [hnU]
 
-/-- Relative regradings characterize global decodability for an arbitrary calibration family. -/
+/-- `G` need not contain the identity, as `Time.Clocks.settled_iff_invariant` asks: only the regradings of `G` relative
+to one another matter. -/
 theorem clock_decoder_iff_relative {E T A : Type} [Nonempty A] (G : Set (T ≃ T))
     (Q : (E → T) → A) :
     (∃ d : (E → T) → A, SuffOn (cases G) (fun p => Q p.1) reading d) ↔
       ∀ t : E → T, ∀ g ∈ G, ∀ k ∈ G, Q (k.symm ∘ (g ∘ t)) = Q t := by
-  constructor
-  · rintro ⟨d, hd⟩ t g hg k hk
-    have heq : reading (k.symm ∘ (g ∘ t), k) = reading (t, g) := by
-      funext e
-      simp [reading, Function.comp_def]
-    exact (hd (k.symm ∘ (g ∘ t), k) hk).trans ((congrArg d heq).trans (hd (t, g) hg).symm)
-  · intro h
-    classical
-    by_cases hn : G.Nonempty
-    · obtain ⟨k, hk⟩ := hn
-      exact ⟨fun r => Q (k.symm ∘ r), fun p hp => (h p.1 p.2 hp k hk).symm⟩
-    · exact ⟨fun _ => Classical.arbitrary A, fun p hp => False.elim (hn ⟨p.2, hp⟩)⟩
+  have := decoder_iff_relative Set.univ ((fun g : T ≃ T => sourceReading (Equiv.refl E) fun _ => g) '' G) Q
+  simp only [Set.mem_univ, true_implies, Set.forall_mem_image] at this
+  exact Iff.trans ⟨fun ⟨d, h⟩ => ⟨d, fun t g hg => (h (t, g) hg).symm⟩,
+    fun ⟨d, h⟩ => ⟨d, fun p hp => (h p.1 hp).symm⟩⟩ this
 
 /-- The fibre at an actual clock reading can also be restricted by an independent history law. -/
 theorem local_clock_answers {E T A : Type} (G : Set (T ≃ T)) (D : Set (E → T))
     (r : E → T) (Q : (E → T) → A) (a : A) :
     (∃ t ∈ D, ∃ g ∈ G, g ∘ t = r ∧ Q t = a) ↔
       ∃ g ∈ G, g.symm ∘ r ∈ D ∧ Q (g.symm ∘ r) = a := by
-  constructor
-  · rintro ⟨t, ht, g, hg, rfl, hq⟩
-    have heq : g.symm ∘ (g ∘ t) = t := by funext e; simp [Function.comp_def]
-    exact ⟨g, hg, heq.symm ▸ ht, heq.symm ▸ hq⟩
-  · rintro ⟨g, hg, ht, hq⟩
-    refine ⟨g.symm ∘ r, ht, g, hg, ?_, hq⟩
-    funext e
-    simp [Function.comp_def]
+  have := mem_answersAt_iff (D := D) (H := (fun g : T ≃ T => sourceReading (Equiv.refl E) fun _ => g) '' G)
+    (Q := Q) (r := r) (a := a)
+  simp only [answersAt, Set.mem_ofPred_eq, Set.exists_mem_image] at this
+  exact this.symm
 
-/-- Closed-scope step simulation and word/ending-key transport are equivalent. -/
 theorem scoped_transport_iff {X L K : Type} (S : LTS X L) (κ : X → K) (P : Set X)
     (hc : Closed S P) :
     (∀ x ∈ P, ∀ x' ∈ P, κ x = κ x' → ∀ (w : List L) (z : X), Run S x w z →
@@ -77,7 +74,9 @@ theorem scoped_transport_iff {X L K : Type} (S : LTS X L) (κ : X → K) (P : Se
 
 open Inquiry.Revision.Justification
 
-/-- Derivation leaves every asserted world family unchanged exactly for rules sound on the base. -/
+/-- Derivation leaves every asserted world family unchanged exactly for rules sound on the base.  Soundness is asked of
+the worlds in the supplied base only: a rule false at a world outside it passes, and whether the base rightly excludes
+that world is a premise this does not test. -/
 theorem derivation_preserves_families_iff {M Tok : Type} (J : JInquiry M Tok) :
     (∀ E, fam J E = Cascade.Support.fam J.base J.content E) ↔
       ∀ t A, A ∈ J.just t → ∀ m ∈ J.base, (∀ s ∈ A, J.content s m) → J.content t m := by

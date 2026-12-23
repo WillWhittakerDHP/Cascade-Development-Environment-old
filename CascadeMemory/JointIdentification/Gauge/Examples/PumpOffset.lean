@@ -16,7 +16,8 @@ inductive Pump | P | Q
 
 open Pump
 
-/-- One round of data: A's start time for each pump, and B's reading. -/
+/-- One round of data: A's start time for each pump, and B's reading.  A's start times are given data and B's reading is one
+exact number: noise, and drift within a round, are not modelled. -/
 structure Round where
   a : Pump → ℤ
   b : ℤ

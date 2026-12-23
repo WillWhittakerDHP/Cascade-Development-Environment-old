@@ -12,11 +12,13 @@ open Organization.Grain
 
 variable {F C : Type}
 
-/-- A coarse label is supplied independently (for example by direct edges). -/
+/-- Some coarse site labelled as landed holds a site with the feature `P`.  The label `L` is a fixed summary supplied
+independently of `P` (for example by direct edges); nothing here determines where a physical occurrence lands. -/
 def coarseTest (R : F → C → Prop) (L : C → Prop) (P : F → Prop) : Prop :=
   ∃ c, coarsen R P c ∧ L c
 
-/-- The ordinary fine answer uses a single leaf for the feature and landing. -/
+/-- The ordinary fine answer uses a single leaf for the feature and landing.  The landing support `L` is given, as in
+`coarseTest`. -/
 def fineTest (L P : F → Prop) : Prop := ∃ f, P f ∧ L f
 
 /-- Singleton features detect exactly which fine points the coarse landing test accepts. -/

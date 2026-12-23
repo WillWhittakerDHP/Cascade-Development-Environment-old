@@ -1,60 +1,29 @@
 import Mathlib
-import CascadeMemory.Family.UpperSets.Certificates
 
 /-!
-# Scope of the upper-set certificate theorems (critic-1, B013, review of ndm9ca9t)
+# Which upper-set certificates need a finite carrier
 
-Which halves of `Cascade.Family.UpperSets.Certificates` need a finite carrier, for families of
-`Finset α`.
+For families of `Finset α`.
 
-* `witness_bound'`: holds for every type `α` (no `Fintype`): the subsets of a finite set are
-  finitely many, so minimal members always exist below a member (Mathlib's
-  `exists_minimal_le_of_wellFoundedLT`, at any type).
-* `boundary_subset_of_teaches`: the necessity half of `teaches_iff` holds for every `α`.
-* `teaches_suff_fails_nat`: the sufficiency half fails on `Finset ℕ`: `U = ∅` is an upper set
-  with empty boundary, yet `univ` is an upper set agreeing with it on the boundary.
-  The witness is in `Finset ℕ`, not the `infSets` family of `Set ℕ` cited by the card.
+* `witness_bound'` holds for every type `α`: the subsets of a finite set are finitely many, so minimal members exist
+  below every member (Mathlib's `exists_minimal_le_of_wellFoundedLT`).  `witness_bound_sharp`: the bound cannot be
+  lowered below the size of a minimal member.
+* That a determining set contains the boundary also holds for every `α` (`Boundary.boundary_subset_of_determines`).
+* That the boundary determines `U` fails on `Finset ℕ` (`teaches_suff_fails_nat`): `U = ∅` is an upper set with empty
+  boundary, yet `univ` is another upper set, which agrees with it on the boundary.  So `Boundary.determines_iff` needs
+  its finiteness hypothesis.
 -/
 
 namespace Cascade.Family.UpperSets.Certificates.Scope
 
-/-- The witness bound needs no finiteness of the carrier (nor an upper set). -/
+/-- Witness bound: if every minimal member has at most `k` elements, every member contains a member of size at most `k`.
+`U` need not be upper here, so the small member `t` is found from `s ∈ U`; it shows that `s` is a member only when `U`
+is upper.  On one point, `∅ ∈ {∅}` lies below the whole set, which is not in `{∅}`. -/
 theorem witness_bound' {α : Type*} (U : Set (Finset α)) (k : ℕ)
     (hk : ∀ m, Minimal (· ∈ U) m → m.card ≤ k) {s : Finset α} (hs : s ∈ U) :
     ∃ t, t ⊆ s ∧ t ∈ U ∧ t.card ≤ k := by
   obtain ⟨m, hms, hm⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ U) _ hs
   exact ⟨m, hms, hm.prop, hk m hm⟩
-
-/-- Necessity half of `teaches_iff`, for any carrier. -/
-theorem boundary_subset_of_teaches {α : Type*} {U : Set (Finset α)} (hU : IsUpperSet U)
-    (T : Set (Finset α))
-    (h : ∀ V, IsUpperSet V → (∀ K ∈ T, K ∈ U ↔ K ∈ V) → V = U) :
-    {K | Minimal (· ∈ U) K} ∪ {K | Maximal (· ∉ U) K} ⊆ T := by
-  intro K hK
-  by_contra hKT
-  rcases hK with hm | hM
-  · have hV : U \ {K} = U := h (U \ {K}) (by
-        intro a b hab ha
-        refine ⟨hU hab ha.1, ?_⟩
-        rintro rfl
-        exact ha.2 (le_antisymm hab (hm.2 ha.1 hab)))
-      (fun L hL => ⟨fun hLU => ⟨hLU, fun hLK => hKT (by rw [Set.mem_singleton_iff.mp hLK] at hL; exact hL)⟩,
-        fun hLV => hLV.1⟩)
-    have : K ∈ U \ {K} := by rw [hV]; exact hm.prop
-    exact this.2 rfl
-  · have hV : insert K U = U := h (insert K U) (by
-        intro a b hab ha
-        rcases ha with rfl | ha
-        · by_cases hb : b ∈ U
-          · exact Or.inr hb
-          · exact Or.inl (le_antisymm (hM.2 hb hab) hab)
-        · exact Or.inr (hU hab ha))
-      (fun L hL => ⟨fun hLU => Or.inr hLU, by
-        rintro (rfl | hLU)
-        · exact absurd hL hKT
-        · exact hLU⟩)
-    have : K ∈ U := by rw [← hV]; exact Or.inl rfl
-    exact (show Maximal (· ∉ U) K from hM).prop this
 
 /-- No finset of naturals is a maximal one. -/
 theorem not_maximal_nat (K : Finset ℕ) : ¬ Maximal (fun _ : Finset ℕ => True) K := by
@@ -86,16 +55,7 @@ theorem teaches_suff_fails_nat :
     rw [h] at this
     exact this
 
-/-- Hence the `Fintype` hypothesis of `teaches_iff` cannot be dropped (the right-to-left half
-fails): with `T = ∅ ⊇ boundary U`, `T` does not single out `U`. -/
-theorem teaches_iff_needs_finite :
-    ∃ U : Set (Finset ℕ), IsUpperSet U ∧
-      ({K | Minimal (· ∈ U) K} ∪ {K | Maximal (· ∉ U) K} : Set (Finset ℕ)) ⊆ ∅ ∧
-      ¬ (∀ V, IsUpperSet V → (∀ K ∈ (∅ : Set (Finset ℕ)), K ∈ U ↔ K ∈ V) → V = U) := by
-  obtain ⟨U, hU, hb, V, hV, hne⟩ := teaches_suff_fails_nat
-  exact ⟨U, hU, hb.le, fun h => hne (h V hV (fun K hK => absurd hK (Set.notMem_empty K)))⟩
-
-/-- Exactness of the witness bound (argued in the card's reading, proved here): if some minimal
+/-- Exactness of the witness bound: if some minimal
 member has more than `k` elements, the bound at `k` fails at that member. -/
 theorem witness_bound_sharp {α : Type*} (U : Set (Finset α)) (k : ℕ) {m : Finset α}
     (hm : Minimal (· ∈ U) m) (hk : k < m.card) :

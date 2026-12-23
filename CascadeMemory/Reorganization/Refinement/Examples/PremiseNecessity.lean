@@ -46,7 +46,10 @@ theorem E3_does_work : Refines OC OD id ∧
 
 /-- **(E4) does work, for components only**: relabelling the components of `OC` refines it along
 the identity with (E1)–(E3), so membership is preserved (`memberCorrespondence_of`), but the
-labels change and the `inComponent` atom "bearer 0 is in component 0 of place 0" is lost. -/
+labels change and the `inComponent` atom "bearer 0 is in component 0 of place 0" is lost.  The shift
+by 5 is injective, so the parts are divided as before: the atom is lost only because it names a
+component by its raw label, while `Fml.mapOrg` renames blobs and not labels.  With the label shifted
+too it is kept (`inComponent_iff_of_relabel`). -/
 theorem E4_does_work : Refines OC OE id ∧
     NoNewOrthogonality OC OE id (fun _ h => h) ∧ KeepsChildren OC OE id (fun _ h => h) ∧
     KeepsPartitioned OC OE id (fun _ h => h) ∧ ¬ KeepsLabels OC OE id (fun _ h => h) ∧

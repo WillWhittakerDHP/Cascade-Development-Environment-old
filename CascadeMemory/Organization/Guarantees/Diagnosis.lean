@@ -19,7 +19,9 @@ open Set
 section Guarantee
 variable {H ι κ : Type*}
 
-/-- Breach set: the constituents whose duty the history `h` violates. -/
+/-- Breach set: the constituents whose duty the history `h` violates. A failure of `h` is laid to no
+part when `h` is certified to have an empty breach set. A breach is responsible for a failure only if
+the compliant counterpart of `h` would have succeeded; the breach set alone does not say so. -/
 def breaches (P : ι → Set H) (h : H) : Set ι := {i | h ∉ P i}
 
 @[simp] lemma mem_breaches {P : ι → Set H} {h : H} {i : ι} :
@@ -54,7 +56,9 @@ theorem guarantee_iff_failures_covered (Γ W : Set H) (P : ι → Set H) :
     exact hi.2 (mem_iInter.1 hP i)
 
 /-- A(2): organization-failure witness. The guarantee fails iff some admissible history fails
-with an empty breach set. -/
+with an empty breach set. Failure of the organization is thus a fact about the design `Γ`, `P`, `W`
+(such a history also shows the duties jointly satisfiable in `Γ`), and it can hold on an occasion
+whose actual history breaches a duty (`Limits.pump_breached_failure_with_org_failure`). -/
 theorem not_guarantee_iff (Γ W : Set H) (P : ι → Set H) :
     ¬ (Γ ∩ (⋂ i, P i) ⊆ W) ↔ ∃ h ∈ Γ, h ∉ W ∧ breaches P h = ∅ := by
   simp only [not_subset, mem_inter_iff, breaches_eq_empty_iff]
@@ -119,7 +123,9 @@ theorem not_diagnoses_of_compliant (P : ι → Set H) (E : Set H) {h : H} (hE : 
   rw [hF] at this
   exact this
 
-/-- Observation `o` (under `obs`, within `Γ`) reveals a breach. -/
+/-- Observation `o` (under `obs`, within `Γ`) reveals a breach. It warrants a breach in the actual history
+only if that history lies in `Γ`: a `Γ` that is too narrow manufactures revelations (`reveals_of_narrow`;
+`reveals_antitone`, read backwards). -/
 def Reveals (P : ι → Set H) (Γ : Set H) (obs : H → O) (o : O) : Prop :=
   ∀ h ∈ Γ, obs h = o → breaches P h ≠ ∅
 
@@ -164,26 +170,13 @@ section Catalogue
 variable {α β : Type*}
 
 -- The product hull of a relation (the product of its two catalogues) is `Cascade.Agreement.Rejoining.MarginalHull.hull`.
-open Agreement.Rejoining.MarginalHull (hull subset_hull)
-
-/-- The hull is the least product set containing `R`. -/
-theorem hull_subset_of_subset_prod (R : Set (α × β)) (A : Set α) (B : Set β)
-    (h : R ⊆ A ×ˢ B) : hull R ⊆ A ×ˢ B := by
-  rintro ⟨a, b⟩ ⟨⟨p, hp, rfl⟩, ⟨q, hq, rfl⟩⟩
-  exact ⟨(h hp).1, (h hq).2⟩
-
-theorem fst_image_hull (R : Set (α × β)) : Prod.fst '' hull R = Prod.fst '' R := by
-  apply Subset.antisymm
-  · rintro a ⟨x, hx, rfl⟩; exact hx.1
-  · exact image_mono (subset_hull R)
-
-theorem snd_image_hull (R : Set (α × β)) : Prod.snd '' hull R = Prod.snd '' R := by
-  apply Subset.antisymm
-  · rintro b ⟨x, hx, rfl⟩; exact hx.2
-  · exact image_mono (subset_hull R)
+open Agreement.Rejoining.MarginalHull (hull subset_hull hull_marginals)
 
 /-- A certificate `Φ` that reads only the two catalogues is sound for success set `S` if
-whenever it accepts the catalogues of a relation, that relation lies inside `S`. -/
+whenever it accepts the catalogues of a relation, that relation lies inside `S`. A catalogue here
+is a part's own value set; one that also records an interface variable falls outside this model, and
+the results below do not say that separate inspection fails then. A linkage keeps the catalogues
+and shrinks the relation inside its hull. -/
 def CatalogueSound (S : Set (α × β)) (Φ : Set α → Set β → Prop) : Prop :=
   ∀ R : Set (α × β), Φ (Prod.fst '' R) (Prod.snd '' R) → R ⊆ S
 
@@ -191,7 +184,7 @@ def CatalogueSound (S : Set (α × β)) (Φ : Set α → Set β → Prop) : Prop
 theorem catalogue_guarantee_hull {S : Set (α × β)} {Φ : Set α → Set β → Prop}
     (hΦ : CatalogueSound S Φ) {R : Set (α × β)} (hR : Φ (Prod.fst '' R) (Prod.snd '' R)) :
     hull R ⊆ S :=
-  hΦ (hull R) (by rw [fst_image_hull, snd_image_hull]; exact hR)
+  hΦ (hull R) (by rw [(hull_marginals R).1, (hull_marginals R).2]; exact hR)
 
 /-- Equivalently: a catalogue certificate can certify `R` only if it could certify its hull. -/
 theorem no_catalogue_certificate_of_hull {S : Set (α × β)} {R : Set (α × β)}
@@ -257,7 +250,8 @@ end Catalogue
 
 section Pump
 
-/-- Volume at (real) time `t` with inlet rate `a` and outlet rate `b`. -/
+/-- Volume at (real) time `t` with inlet rate `a` and outlet rate `b`, both constant. Faults that vary during
+the run are not modelled; for them the final volume does not decide success. -/
 def vol (a b : ℤ) (t : ℝ) : ℝ := 10 + ((a : ℝ) - b) * t
 
 /-- Success over `[0, T]`: the volume stays in `[6, 14]` throughout. -/
@@ -400,7 +394,7 @@ theorem final18_witnesses :
 theorem final18_no_diagnosis (S : Set Station) : ¬ Diagnoses pumpDuty (evidence4 18) S :=
   not_diagnoses_of_compliant _ _ final18_witnesses.1.1 final18_witnesses.1.2 S
 
-/-- Refined observation: inlet reading together with final volume. -/
+/-- Refined observation: inlet reading, by an exact sensor, together with final volume. -/
 def inletFinal (h : ℤ × ℤ) : ℤ × ℤ := (h.1, final4 h)
 
 theorem final4_factor : final4 = Prod.snd ∘ inletFinal := rfl
@@ -450,15 +444,20 @@ instance (M : Fin m → Fin n → Bool) (K : Finset (Finset (Fin m) × Finset (F
     Decidable (IsExactCover M K) := by
   unfold IsExactCover; infer_instance
 
-/-- Least size of a choosing set (one-way message to a column chooser). -/
+/-- Least size of a choosing set: when every row has a success, the fewest messages, sent once by
+someone who sees only the row, from which a receiver can secure success by choosing one column for
+the whole run. This is what a designer needs. -/
 noncomputable def chooseNum (M : Fin m → Fin n → Bool) : ℕ :=
   sInf {k | ∃ C : Finset (Fin n), C.card = k ∧ IsChoosing M C}
 
-/-- Least size of an exact rectangle cover. -/
+/-- Least size of an exact rectangle cover: the fewest shared modes, each a set of rows with a set of
+columns, that describe the success relation exactly. This is what coordination by shared modes needs. -/
 noncomputable def coverNum (M : Fin m → Fin n → Bool) : ℕ :=
   sInf {k | ∃ K : Finset (Finset (Fin m) × Finset (Fin n)), K.card = k ∧ IsExactCover M K}
 
-/-- Number of distinct rows. -/
+/-- Number of distinct rows (response profiles): the fewest messages, sent once by someone who sees
+only the row, from which a receiver can judge every column. This is what a verdict on an arbitrary
+pairing needs. -/
 def rowsNum (M : Fin m → Fin n → Bool) : ℕ := (Finset.univ.image M).card
 
 theorem chooseNum_le (M : Fin m → Fin n → Bool) {C : Finset (Fin n)} (hC : IsChoosing M C) :

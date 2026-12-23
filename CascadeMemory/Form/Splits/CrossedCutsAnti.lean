@@ -1,19 +1,15 @@
 import CascadeMemory.Form.Splits.CrossedCuts
 
 /-!
-# How many cases distinguish two fixed cuts? — the critic's re-check
+# How many cases distinguish two fixed cuts?  The anti-diagonal cells
 
-This file was a verbatim copy (for independent re-check by B061 critic-1) of
-companion-crossed-cuts Research/CrossedCuts.lean, with one addition.  The copied
-declarations are those of `Form/Splits/CrossedCuts.lean`, which this file now imports;
-what remains here is the critic's addition (`three_cases_anti`) and the axiom audit.
+`three_cases` for witnessed flips in the cells `b` and `c` instead of `a` and `d`, by exchanging the two columns
+(`a ↔ b`, `c ↔ d`).
 -/
 namespace Cascade.Form.Splits.CrossedCuts
 
 variable {A B C D : Type}
 
-/-- Critic addition: the anti-diagonal case {b,c} by relabelling (swap the two
-column blocks: a ↔ b, c ↔ d). Flips at a coordinate of cell b and of cell c. -/
 theorem three_cases_anti (f : A → B → Bool) (g : C → D → Bool) (p : A → C → Bool)
     (q : B → D → Bool) (b₀ b₁ b₂ : B) (a₀ a₁ : A) (d₀ d₁ : D) (c₀ c₁ c₂ : C)
     (h₀ : colOr p q a₀ b₀ c₂ d₁ = false) (h₁ : colOr p q a₀ b₁ c₂ d₁ = true)
@@ -31,9 +27,3 @@ theorem three_cases_anti (f : A → B → Bool) (g : C → D → Bool) (p : A �
   simpa [Triple, colOr, rowAnd, Bool.or_comm, Bool.and_comm] using this
 
 end Cascade.Form.Splits.CrossedCuts
-
-#print axioms Cascade.Form.Splits.CrossedCuts.three_cases
-#print axioms Cascade.Form.Splits.CrossedCuts.three_cases_anti
-#print axioms Cascade.Form.Splits.CrossedCuts.Sharp.decisive
-#print axioms Cascade.Form.Splits.CrossedCuts.Sharp.two_insufficient
-#print axioms Cascade.Form.Splits.CrossedCuts.Sharp.adaptive_two

@@ -1,8 +1,12 @@
 import CascadeMemory.Correspondence.Harel.Configurations.GenericStep
 
-/-! Which source-target pairs admit the uniform guarded bridge on Y19?
-The original theorem suffices for distinct siblings. Self-transitions on basic
-states also commute. The absent-guard experiment rules out every other pair. -/
+/-!
+# Which transitions admit the uniform bridge
+
+`opT_fire` covers the transitions between distinct sibling basic states of `Y19`.  Self-transitions on basic states
+also commute with the value-level step, and already the unguarded transition rules out every other pair
+(`uniform_bridge_iff`).
+-/
 
 namespace Cascade.Correspondence.Harel.Configurations.GuardedMenus
 

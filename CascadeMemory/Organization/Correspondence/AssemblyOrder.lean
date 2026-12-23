@@ -20,6 +20,7 @@ import CascadeMemory.Inquiry.Issues.MentionSome
   (three factors, two middle identifications), `orderC_exact_iff_via`,
   `orderC_exact_iff_explicit`, graph case `orderC_graph_iff_image` (recovers
   `order_exact_iff_image`).  Join-based variant: `joinExact_iff`, `joinExact_of_compExact`,
+  `joinExact_iff_compExact_of_difunctional` (functional correspondences are a special case),
   `joinExact_iff_compExact_of_functional`, `SeamCounter.join_not_comp` (strict for a seam).
 -/
 
@@ -235,7 +236,10 @@ end Examples.EmptyCounter
 section Corr
 variable {X Y X' Y' : Type}
 
-/-- Composite-of-transports exactness for assembly along correspondences. -/
+/-- Composite-of-transports exactness for assembly along correspondences.  Transporting each family and then joining
+(`thenAssembleC`) is another reading of assembly order along correspondences.  Both extend the case of maps.  This one
+implies the other (`joinExact_of_compExact`), and they agree when both correspondences are difunctional.  Which of them
+assembly order along a correspondence should mean is a choice that is not made here. -/
 def CompExactC (C₁ : X → X' → Prop) (C₂ : Y → Y' → Prop) (Γ₁ : Set X) (Γ₂ : Set Y)
     (K : X → Y → Prop) : Prop :=
   ∀ x' y', comp (comp (tH C₁ C₁ (Δ Γ₁)) (tH C₁ C₂ K)) (tH C₂ C₂ (Δ Γ₂)) x' y' →
@@ -361,18 +365,24 @@ theorem joinExact_of_compExact {C₁ : X → X' → Prop} {C₂ : Y → Y' → P
 /-- A correspondence is functional if each fine element lies in at most one coarse element. -/
 def Functional (C : X → X' → Prop) : Prop := ∀ x a b, C x a → C x b → a = b
 
-/-- **For functional correspondences (partial maps) the two notions coincide.** -/
-theorem joinExact_iff_compExact_of_functional {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop}
-    (hf₁ : Functional C₁) (hf₂ : Functional C₂) {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
-    thenAssembleC C₁ C₂ Γ₁ Γ₂ (tH C₁ C₂ K) ⊆ assembleThenC C₁ C₂ Γ₁ Γ₂ K ↔
-      CompExactC C₁ C₂ Γ₁ Γ₂ K := by
+theorem Functional.difunctional {C : X → X' → Prop} (h : Functional C) : Difunctional C :=
+  fun _ x' _ _ h1 h2 h3 => h x' _ _ h2 h3 ▸ h1
+
+theorem joinExact_iff_compExact_of_difunctional {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop}
+    (h₁ : Difunctional C₁) (h₂ : Difunctional C₂) {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
+    thenAssembleC C₁ C₂ Γ₁ Γ₂ (tH C₁ C₂ K) ⊆ assembleThenC C₁ C₂ Γ₁ Γ₂ K ↔ CompExactC C₁ C₂ Γ₁ Γ₂ K := by
   refine ⟨fun H => ?_, joinExact_of_compExact⟩
   rw [joinExact_iff] at H
   rw [orderC_exact_iff_explicit]
   rintro x'' y'' x x₀ y₀ y hx hxc ⟨x', h1, h2⟩ hk ⟨y', h3, h4⟩ hy hyc
-  obtain rfl := hf₁ x x'' x' hxc h1
-  obtain rfl := hf₂ y y'' y' hyc h4
-  exact H x'' y'' x hx hxc y hy hyc x₀ y₀ h2 h3 hk
+  exact H x'' y'' x hx hxc y hy hyc x₀ y₀ (h₁ _ _ _ _ h2 h1 hxc) (h₂ _ _ _ _ h3 h4 hyc) hk
+
+/-- **For functional correspondences (partial maps) the two notions coincide.** -/
+theorem joinExact_iff_compExact_of_functional {C₁ : X → X' → Prop} {C₂ : Y → Y' → Prop}
+    (hf₁ : Functional C₁) (hf₂ : Functional C₂) {Γ₁ : Set X} {Γ₂ : Set Y} {K : X → Y → Prop} :
+    thenAssembleC C₁ C₂ Γ₁ Γ₂ (tH C₁ C₂ K) ⊆ assembleThenC C₁ C₂ Γ₁ Γ₂ K ↔
+      CompExactC C₁ C₂ Γ₁ Γ₂ K :=
+  joinExact_iff_compExact_of_difunctional hf₁.difunctional hf₂.difunctional
 
 end Join
 

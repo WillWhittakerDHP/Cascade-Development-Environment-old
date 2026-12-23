@@ -38,11 +38,14 @@ theorem estimate_correct_iff (r x a b : Bool) :
   cases r <;> cases x <;> cases a <;> cases b <;> decide
 
 /-- Circular certification: if the reference value was itself taken from a reading of the reference
-by the same procedure on the same occasion (`rhat = u`), the estimate is the raw subject reading. -/
+by the same procedure on the same occasion (`rhat = u`), the estimate is the raw subject reading.
+Such certification adds nothing: the reference then always reads as certified, so no data could show a reversal. -/
 theorem circular_certification (u v : Bool) : ((u ^^ u) ^^ v) = v := by
   cases u <;> cases v <;> rfl
 
-/-- If the certifying reading had reversal `c`, the estimate errs by `c ^^ a ^^ b`. -/
+/-- If the certifying reading had reversal `c`, the estimate errs by `c ^^ a ^^ b`.  So certification by the same
+procedure on an earlier occasion gives the right subject value exactly when `c ^^ a ^^ b = false`: a further premise of
+stability, linking three occasions, and not an independent warrant for the value of the reference. -/
 theorem certified_estimate (r x a b c : Bool) :
     (((r ^^ c) ^^ (r ^^ a)) ^^ (x ^^ b)) = (x ^^ ((c ^^ a) ^^ b)) := by
   cases r <;> cases x <;> cases a <;> cases b <;> cases c <;> rfl

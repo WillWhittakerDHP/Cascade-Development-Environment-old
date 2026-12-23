@@ -25,7 +25,8 @@ open Cascade Cascade.FinHigraph _root_.Organization.CellGen
 inductive Kind | leaf | cls | asp
   deriving DecidableEq, Repr
 
-/-- A finite nested classification. -/
+/-- A finite nested classification.  Nodes placed below a leaf are unreachable, since a leaf's subblobs are its cells: they
+do not affect the meanings or constituents of the leaf and its ancestors, but `NoShare` still applies to them. -/
 structure NSpec where
   /-- number of tree nodes; node `0` is the root -/
   m : ℕ

@@ -1,52 +1,21 @@
 import CascadeMemory.Assembly.FieldLocality.SeparatorBridge
 
 /-!
-# B1-A02 critic-1 probes on `Cascade.Assembly.FieldLocality.SeparatorBridge`
+# What the interface values of a join do and do not give
 
-1. `iface_not_amalg`: the interface-value conclusion of `iface_of_join` does not give amalgamation
-   (the abstract converse fails).
-2. `amalg_empty`: amalgamation (hence `FieldEq` for all evidences, by `fieldEq_iff_amalg`) holds
-   vacuously on the empty family even when two side families share an interface value, so
-   `Amalg`/`FieldEq` alone cannot supply the separator's gluing direction; that needs the
-   side-family identification in `Tree.cut_image`.
-3. `iface_of_join_general`: the same conclusion for an arbitrary compatibility `K` (covers edges).
-(The dependency audit is in `Tooling/Deps.lean`.)
+The conclusion of `SeparatorBridge.iface_of_join` does not give amalgamation: on the diagonal of `Bool × Bool` over a
+one-point interface the values realized by the family are those realized on both sides (`CutImage.Diag.separation`).
+Conversely amalgamation, and with it `FieldEq` for all evidences, holds for the empty family even when two side families
+share an interface value (`CutImage.Empty.separation`), so it does not supply the gluing direction of the separator;
+that needs the identification of the side families in `Tree.cut_image`.
+
+`iface_of_join_general` is the conclusion for an arbitrary compatibility `K`, which covers the edges of a tree.
 -/
 
 open Cascade.Assembly
 
 namespace Cascade.Assembly.FieldLocality.SeparatorBridgeLimits
 
-/-- Family `{(false,false), (true,true)}` read by `Prod.fst`/`Prod.snd`, one-point interface. -/
-def Sdiag : PreSurgery {p : Bool × Bool | p.1 = p.2} Bool Bool Unit :=
-  ⟨Prod.fst, Prod.snd, fun _ => (), fun _ => (), fun _ _ => rfl⟩
-
-/-- Converse fails: the interface values realized are exactly those realized on both sides, yet the
-family does not amalgamate. -/
-theorem iface_not_amalg :
-    (∀ v : Unit, v ∈ (fun m => Sdiag.ι (Sdiag.ins m)) '' {p : Bool × Bool | p.1 = p.2} ↔
-        v ∈ Sdiag.ι '' (Sdiag.ins '' {p : Bool × Bool | p.1 = p.2}) ∧
-        v ∈ Sdiag.κ '' (Sdiag.out '' {p : Bool × Bool | p.1 = p.2})) ∧
-      ¬ Amalg Sdiag := by
-  refine ⟨fun v => ⟨fun _ => ⟨⟨false, ⟨(false, false), rfl, rfl⟩, rfl⟩,
-      ⟨false, ⟨(false, false), rfl, rfl⟩, rfl⟩⟩, fun _ => ⟨(false, false), rfl, rfl⟩⟩, ?_⟩
-  intro h
-  obtain ⟨m, hm, h1, h2⟩ := h (false, false) rfl (true, true) rfl rfl
-  simp only [Sdiag] at h1 h2
-  have : m.1 = m.2 := hm
-  rw [h1, h2] at this
-  exact Bool.false_ne_true this
-
-/-- `Amalg` holds on the empty family while side families `{0}`, `{0}` share interface value `0`
-that the family does not realize. -/
-theorem amalg_empty :
-    let S : PreSurgery (∅ : Set Unit) ℕ ℕ ℕ := ⟨fun _ => 0, fun _ => 0, id, id, fun _ h => h.elim⟩
-    Amalg S ∧ (0 ∈ S.ι '' ({0} : Set ℕ) ∧ 0 ∈ S.κ '' ({0} : Set ℕ)) ∧
-      0 ∉ (fun m => S.ι (S.ins m)) '' (∅ : Set Unit) := by
-  intro S
-  exact ⟨fun _ h => h.elim, ⟨⟨0, rfl, rfl⟩, ⟨0, rfl, rfl⟩⟩, fun ⟨_, h, _⟩ => h.elim⟩
-
-/-- `iface_of_join` for an arbitrary compatibility. -/
 theorem iface_of_join_general {M X Y I : Type} {Γ : Set M} (ins : M → X) (out : M → Y)
     (ι : X → I) (Γ₁ : Set X) (Γ₂ : Set Y) (K : X → Y → Prop)
     (h : (fun m => (ins m, out m)) '' Γ = join Γ₁ Γ₂ K) (v : I) :

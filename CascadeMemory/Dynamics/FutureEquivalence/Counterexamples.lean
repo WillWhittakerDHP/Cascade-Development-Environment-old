@@ -3,13 +3,16 @@ import CascadeMemory.Dynamics.Courses.Excursions
 
 open Cascade.Dynamics.Courses.Examples.ClassReturn (C)
 
-
 open Cascade.Dynamics.Runs (LTS Run Run.cons Run.nil)
 
 /-!
-# A010 critic-1 probes (not adopted)
+# Limits of the tests for repetition, persistence and passage
 
-Witnesses bearing on cards n32bbdpc, ak9jggr4, kwf2dx49, resq4et5.
+* A description whose returns all warrant repetition need not be a congruence (`Kappa`), and a return can repeat though
+  the laws in force differ at the matching occasions (`repeat_without_law_match`).
+* Elapsed time can warrant persistence through what the law allows (`SlowValve`).
+* One present can permit every passage another permits without simulating it (`NoSimulation`), and a forced passage can
+  still jam (`Jam`).
 -/
 
 set_option autoImplicit false
@@ -18,7 +21,7 @@ namespace Cascade.Dynamics.FutureEquivalence.Counterexamples
 
 open FutureEquivalence
 
-/-! ## n32bbdpc: a coarse description that is not a congruence, yet every one of its returns
+/-! ## A coarse description that is not a congruence, yet every one of its returns
 warrants repetition along every trajectory; and a relation strictly coarser than `FutEq` under
 which every return warrants repetition. -/
 
@@ -61,7 +64,7 @@ theorem kernel_not_le_futEq : κ 0 = κ 2 ∧ ¬ FutEq f κ 0 2 := by
 
 end Kappa
 
-/-! ## ak9jggr4: laws disagreeing at the matching occasions, yet the return repeats. -/
+/-! ## Laws disagreeing at the matching occasions, yet the return repeats. -/
 
 theorem repeat_without_law_match :
     ∃ (F : ℕ → Bool → Bool) (x : ℕ → Bool), (∀ n, x (n + 1) = F n (x n)) ∧ x 0 = x 2 ∧
@@ -73,7 +76,8 @@ theorem repeat_without_law_match :
     have := congrFun H true
     simp at this
 
-/-! ## kwf2dx49: a non-degenerate witness that elapsed time warrants persistence.
+/-! ## Elapsed time warrants persistence through the law
+
 A valve that needs at least three ticks for any excursion (`0` closed, `1`, `2` open): closed (0)
 may stay closed or begin to open (1); 1 goes to 2; 2 closes (0).  Unlike
 `Courses.Examples.Valve.one_tick_persists`, which holds for any law because one tick has no interior
@@ -107,7 +111,8 @@ theorem three_ticks_excursion :
 
 end SlowValve
 
-/-! ## resq4et5 (i): permission inclusion without any C-respecting simulation.
+/-! ## Permission inclusion without any `C`-respecting simulation
+
 States: `0` closed, `1` open, `2` closed (dead), `3` open (dead); `4` closed, `5` open. -/
 
 namespace NoSimulation
@@ -181,7 +186,8 @@ theorem no_sim : ¬ ∃ r, IsSim S NoSimulation.C r ∧ r 0 4 := by
 
 end NoSimulation
 
-/-! ## resq4et5 (ii): `Forces` ignores courses that block before the word is spent.
+/-! ## `Forces` ignores courses that block before the word is spent
+
 `0` closed, `1` open, `2` closed and jammed (no steps). -/
 
 namespace Jam

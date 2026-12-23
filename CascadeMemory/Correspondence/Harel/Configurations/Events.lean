@@ -1,24 +1,22 @@
 import CascadeMemory.Correspondence.Harel.Configurations
 
 /-!
-# When a result question is not a present-configuration question (B3-A04, after critique)
+# When a result question is not a present-configuration question
 
-`Config.stepβ` presumes that event `β` occurs.  Then every result question is a present question
-`q ∘ step` (critic, `afterB_eq_inG_on_ΓA`).  Here the step reads a **status**: the configuration
-and whether `β` occurs in this step (a fragment of Harel–Naamad's status, which contains more).
+`stepβ` presumes that event `β` occurs.  Then every result question is a present question `q ∘ step`
+(`Counterexamples.afterB_eq_inG_on_ΓA` is a case).  Here the step reads a **status**: the configuration and whether
+`β` occurs in this step (a fragment of Harel–Naamad's status, which contains more).
 
-* With the configuration **fully determined** as `(C, G)` and the occurrence of `β` open, every
-  question about the configuration is determined while "in `B` after the step?" is not
-  (`config_determined_result_open`).
-* That result question does not factor through the configuration (`result_not_config_question`),
-  and Book I's `image_update_iff` shows that no update of the configuration image computes the
-  statuses in which `β` fires (`no_update_from_config`).
-* Evidence of the event settles it without changing the configuration family
-  (`event_evidence_settles`).
+* With the configuration **fully determined** as `(C, G)` and the occurrence of `β` open, every question about the
+  configuration is determined while "in `B` after the step?" is not (`config_determined_result_open`).
+* That result question does not factor through the configuration (`result_not_config_question`), and by
+  `Sufficiency.image_update_iff` no update of the configuration image computes the statuses in which `β` fires
+  (`no_update_from_config`).
+* Evidence of the event settles it without changing the configuration family (`event_evidence_settles`).
 
-So a result answer can differ from every present-configuration answer, but only through status the
-configuration does not fix.  Nothing here makes the configuration less than the bearer's present
-condition or defines it by what it predicts.
+So a result answer can differ from every present-configuration answer, but only through status the configuration does
+not fix.  Nothing here makes the configuration less than the bearer's present condition or defines it by what it
+predicts.
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations
@@ -43,7 +41,8 @@ def Γev : Set Configurations.Status := {s | s.1 = (.C, .G)}
 theorem config_determined_result_open :
     (∀ {A : Type} (q : Cfg → A), Answer.Field.Determined Γev (fun s => q s.1) (q (.C, .G))) ∧
       Answer.Field Γev afterBS = {true, false} := by
-  refine ⟨fun q => ⟨⟨((.C, .G), true), rfl⟩, fun s hs => by show q s.1 = _; rw [show s.1 = _ from hs]⟩, ?_⟩
+  refine ⟨fun q => ⟨⟨((.C, .G), true), rfl⟩, fun s hs => by
+    show q s.1 = _; rw [show s.1 = _ from hs]⟩, ?_⟩
   ext b
   simp only [Answer.Field, Set.mem_image, Γev, Set.mem_ofPred_eq, Set.mem_insert_iff,
     Set.mem_singleton_iff]
@@ -55,7 +54,6 @@ theorem config_determined_result_open :
     · exact ⟨((.C, .G), true), rfl, rfl⟩
     · exact ⟨((.C, .G), false), rfl, rfl⟩
 
-/-- The result question does not factor through the configuration. -/
 theorem result_not_config_question :
     ¬ ∃ q' : Cfg → Bool, SuffOn Set.univ afterBS Prod.fst q' := by
   rintro ⟨q', h⟩
@@ -65,8 +63,6 @@ theorem result_not_config_question :
   rw [← h1] at h2
   exact absurd h2 (by decide)
 
-/-- **Book I's criterion, again**: no function of the configuration image of a family of statuses
-computes the configuration image of the statuses in which `β` fires. -/
 theorem no_update_from_config :
     ¬ ∃ Φ : Set Cfg → Set Cfg, ∀ Γ ⊆ (Set.univ : Set Configurations.Status),
       Φ (Prod.fst '' Γ) = Prod.fst '' restrict Γ firedS := by

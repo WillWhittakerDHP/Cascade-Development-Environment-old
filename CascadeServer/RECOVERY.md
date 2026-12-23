@@ -5,6 +5,12 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 `ops_backup_drill`, then `ops_status` on that op. Its `drill` holds `checks`, the storage `inventory` and the
 `manifest` digests. Background: CE-20 (#386).
 
+This file describes the arrangement while the conversion still needs the inherited cards. **From CE-40.6, restoring the
+infrastructure never puts cards, returns, transcripts, card atlas editions or historical archives back into service.**
+They stay sealed in archives of their own, which only disaster recovery opens. The commission store then has a separate
+archive, the steps below that clone or start the card store go, and a restored host passes the checks against historical
+thinking (CE-40.7) before it serves.
+
 ## What exists, and how each part comes back
 
 | Data | Authoritative home | Copies | Comes back by |
@@ -24,7 +30,8 @@ records arrived intact. What stays true lives here. Current sizes, drill results
 Every archive is age-encrypted to the server's key **and** the Owner's offline recovery key, kept on the server (14 per kind, from daily backups)
 and force-pushed as a snapshot (the newest 4 per kind) to the private backup repository `Cascade-Case-Bank`. The
 server's drill shows that the server's key decrypts and restores every kind, and that the remote holds byte-identical
-archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026: [plan](proposals/mathematical-memory/IMPLEMENTATION.md#backup-follow-through) to stop sealing the kinds that have no confidentiality reason).
+archives. The Owner's key is the way back from the loss of the whole server. Nobody is asked to test it routinely (decision of 19 Dec 2026).
+Every kind stays sealed: the inherited material to keep it outside investigative access, whatever its confidentiality.
 
 An archive over GitHub's 100 MB file limit (the `lab` archive is the first: 149 MB from 17 Dec 2026, when it began failing
 `cascade-backup.service`) leaves the server as numbered parts of at most 90 MB (`NAME.age.part000…`) beside a manifest

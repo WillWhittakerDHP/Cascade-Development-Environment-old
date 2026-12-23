@@ -1,30 +1,26 @@
 import CascadeMemory.Inquiry.Issues.ResidualPairs
 
 /-!
-# B004 — progress by breaking obstructions; the k-witnessed hierarchy; three progress measures
+# Progress by breaking obstructions, the k-witnessed hierarchy, and three progress measures
 
-Research Lean (not adopted), commission B004, participant formalizer-2, against Cascade 1.0.1.
+**Breaking obstructions.** `breaksSomeIn_partIssue_iff`: for `partIssue q`, breaking an obstruction inside one `s`-cell
+is separating some pair that `s` confuses.  Hypothesis `Nonempty A ∨ Nonempty O`; without both it
+holds exactly when `B` is empty (`Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty`;
+`breaksSomeIn_partIssue_empty_counterexample` has `B = Unit`).
 
-New notions (the release lacks them): `BreaksSome`, `BreaksSomeIn`, `KWitnessed`, `AllBut`,
-`Acq`, `UpGrows`, `ExShrinks`.
-
-**P1.** `breaksSomeIn_partIssue_iff`: for `partIssue q`, breaking an in-`s`-cell obstruction is
-B003's "`o` separates some confused pair".  Hypothesis `Nonempty A ∨ Nonempty O` (exact);
-without both it fails (`breaksSomeIn_partIssue_empty_counterexample`).
-
-**P2.** `kWitnessed_iff` (finite `W`, no downward closure needed); strictness via `AllBut`
+**The hierarchy.** `kWitnessed_iff` (finite `W`, no downward closure needed); strictness via `AllBut`
 (`allBut_strict`, `kWitnessed_hierarchy_strict`); level 2 = `PairwiseWitnessed` up to `∅ ∈ I`
 (`pairwiseWitnessed_iff_kWitnessed_two`).
 
-**P3.** For `Γ' ⊆ Γ` and a relation `R`: (a) `Acq`: `Γ ∉ I`, `Γ' ∈ I`; (b) `UpGrows`:
+**Progress measures.** For `Γ' ⊆ Γ` and a relation `R`: (a) `Acq`: `Γ ∉ I`, `Γ' ∈ I`; (b) `UpGrows`:
 `up R Γ ⊂ up R Γ'`; (c) `ExShrinks`: `exImg R Γ' ⊂ exImg R Γ`.
 
 | a | b | c | status   | witness / proof                                          |
 |---|---|---|----------|----------------------------------------------------------|
 | T | T | T | possible | `pattern_TTT` (Idg, `{0,1} → {0}`)                       |
 | T | T | F | possible | `pattern_TTF` (Tri, `univ → {0,1}`)                      |
-| T | F | T | impossible | `not_acq_and_not_upGrows` ((a) ⇒ (b), `Acq.upGrows`)   |
-| T | F | F | impossible | `not_acq_and_not_upGrows`                              |
+| T | F | T | impossible | `Acq.upGrows`: (a) ⇒ (b)                             |
+| T | F | F | impossible | `Acq.upGrows`                                        |
 | F | T | T | possible | `pattern_FTT` (Rftt, `univ → {1}`, both resolve)         |
 | F | T | F | possible | `pattern_FTF` (Rftf, `univ → {1}`, both resolve)         |
 | F | F | T | possible | `pattern_FFT` (Idg, `univ → {0,1}`)                      |
@@ -33,7 +29,7 @@ without both it fails (`breaksSomeIn_partIssue_empty_counterexample`).
 The only implication is (a) ⇒ (b).  Further: (b) ⇒ `Γ' ∈ I` (`UpGrows.mem`), so (b) without (a)
 happens only between two resolving states (`UpGrows.mem_of_not_acq`).  (c) is independent of both.
 
-**P4.** (a) is issue-level (`acq_congr`); (b) and (c) are not (`upGrows_not_issue_level`,
+**Issue or relation.** (a) is issue-level (`acq_congr`); (b) and (c) are not (`upGrows_not_issue_level`,
 `exShrinks_not_issue_level`, with `Rc1`, `Rc2` posing the same issue).
 -/
 
@@ -42,7 +38,7 @@ namespace Cascade.Inquiry.Issues.ObstructionBreaking
 open _root_.Inquiry.Resolution _root_.Organization.Incidence MentionSome Family.Expansion.Refinement
   ResidualPairs
 
-/-! ## P1. Breaking obstructions -/
+/-! ## Breaking obstructions -/
 
 section P1
 
@@ -73,10 +69,11 @@ theorem breaksSomeIn_iff_cells (I : Issue W) (Γ : Set W) (s : W → B) (o : W �
   · rintro ⟨b, S, hS', hS, ho⟩
     exact ⟨S, fun w hw => (hS' hw).1, hS, ⟨b, fun w hw => (hS' hw).2⟩, ho⟩
 
-/-- **P1.** For the partition issue of `q`, breaking an in-cell obstruction is exactly B003's
-"`o` separates some still-confused pair", as soon as an answer *or an outcome* exists: this is the
-exact hypothesis (without both it fails, `breaksSomeIn_partIssue_empty_counterexample`).  When `A`
-is empty so is `M`; then both sides fail iff `O` is nonempty. -/
+/-- For the partition issue of `q`, breaking an in-cell obstruction is separating some still-confused pair, as
+soon as an answer *or an outcome* exists.  The exact
+condition is `Nonempty A ∨ Nonempty O ∨ IsEmpty B`: when `A` is empty so is `M`, the right side fails, and the
+left side fails iff `O` is nonempty or `B` is empty
+(`Limits.ObstructionBreaking.breaksSomeIn_partIssue_iff_exact_of_isEmpty`). -/
 theorem breaksSomeIn_partIssue_iff (hAO : Nonempty A ∨ Nonempty O) (Γ : Set M) (s : M → B)
     (q : M → A) (o : M → O) :
     BreaksSomeIn (partIssue q) Γ s o ↔ ∃ x y, Confused Γ s q x y ∧ o x ≠ o y := by
@@ -100,14 +97,13 @@ theorem breaksSomeIn_partIssue_iff (hAO : Nonempty A ∨ Nonempty O) (Γ : Set M
     · rintro ⟨x, -⟩
       exact (hM.«false» x).elim
 
-/-- **P1, absolute form.** -/
 theorem breaksSome_partIssue_iff [Nonempty A] (Γ : Set M) (q : M → A) (o : M → O) :
     BreaksSome (partIssue q) Γ o ↔ ∃ x y, Confused Γ (fun _ => ()) q x y ∧ o x ≠ o y := by
   rw [breaksSome_iff_in_const]; exact breaksSomeIn_partIssue_iff (Or.inl inferInstance) Γ _ q o
 
-/-- **P1, the hypothesis is needed.** With no situations, no answers and no outcomes, `∅` is an
-obstruction of the partition issue lying in no fibre of `o`, so `o` "breaks" it, yet there is no
-confused pair. -/
+/-- Some hypothesis is needed in `breaksSomeIn_partIssue_iff`.  With no situations, no answers and no outcomes, but a
+value of `s`, `∅` is an obstruction of the partition issue lying in no fibre of `o`, so `o` "breaks" it, yet there is
+no confused pair. -/
 theorem breaksSomeIn_partIssue_empty_counterexample :
     BreaksSomeIn (partIssue (fun e : Empty => e)) Set.univ (fun _ => ()) (fun e : Empty => e) ∧
       ¬ ∃ x y, Confused Set.univ (fun _ : Empty => ()) (fun e : Empty => e) x y ∧
@@ -118,7 +114,7 @@ theorem breaksSomeIn_partIssue_empty_counterexample :
 
 end P1
 
-/-! ## P2. The k-witnessed hierarchy -/
+/-! ## The k-witnessed hierarchy -/
 
 section P2
 
@@ -126,12 +122,15 @@ variable {W : Type}
 
 /-- `I` is **k-witnessed**: a state resolves as soon as every sub-state with at most `k` elements
 resolves.  The size bound is `encard ≤ k` (so infinite `T` are never tested); with `ncard`, an
-infinite `T` would have `ncard = 0` and would be tested.  Over finite `W` the two coincide. -/
+infinite `T` would have `ncard = 0` and would be tested.  Over finite `W` the two coincide.
+For `mentionSome R` this says that the response sets `wholesOf R m` have Helly number at most `k`: every subfamily of
+which every at most `k` members have a common member has one.  The size belongs to `R` as modelled: the responses a
+practice lists and all those that would serve can give different sizes, and one more response acceptable everywhere
+makes every state resolve, so a claim about a practice must say which of the two it means. -/
 def KWitnessed (k : ℕ) (I : Issue W) : Prop :=
   ∀ Γ : Set W, (∀ T ⊆ Γ, T.encard ≤ k → T ∈ I) → Γ ∈ I
 
-/-- **P2.** Over finite `W`, `I` is k-witnessed iff every obstruction has at most `k` elements.
-No downward closure and no condition on `∅` are needed. -/
+/-- No downward closure and no condition on `∅` are needed. -/
 theorem kWitnessed_iff [Finite W] (k : ℕ) (I : Issue W) :
     KWitnessed k I ↔ ∀ S, IsObstruction I S → S.ncard ≤ k := by
   constructor
@@ -246,15 +245,12 @@ theorem isIssue_allBut_iff (n : ℕ) : IsIssue (mentionSome (AllBut (W := Fin n)
     have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.2 hn
     exact ⟨⟨⟨0, by omega⟩⟩, fun w => exists_ne w⟩
 
-/-- **P2, strictness.** `AllBut` on `Fin n` is k-witnessed exactly when `n ≤ k`. -/
 theorem allBut_kWitnessed_iff (n k : ℕ) :
     KWitnessed k (mentionSome (AllBut (W := Fin n))) ↔ n ≤ k := by
   rw [kWitnessed_iff]
   simp only [allBut_obstruction_iff, forall_eq, Set.ncard_univ, Nat.card_eq_fintype_card,
     Fintype.card_fin]
 
-/-- **P2, strictness at every level.** For `n ≥ 1`, `AllBut` on `Fin n` is `n`-witnessed but not
-`(n-1)`-witnessed; its only obstruction is `univ`, of size `n`. -/
 theorem allBut_strict (n : ℕ) (hn : 1 ≤ n) :
     KWitnessed n (mentionSome (AllBut (W := Fin n))) ∧
       ¬ KWitnessed (n - 1) (mentionSome (AllBut (W := Fin n))) ∧
@@ -265,8 +261,8 @@ theorem allBut_strict (n : ℕ) (hn : 1 ≤ n) :
   have := (allBut_kWitnessed_iff n (n - 1)).1 h
   omega
 
-/-- **P2, the hierarchy is strict among genuine issues** from level 2 on: for every `k ≥ 1` there is
-an issue that is `(k+1)`-witnessed but not `k`-witnessed. -/
+/-- The hierarchy is strict among genuine issues from level 1 on; levels 0 and 1 coincide for them over finite `W`
+(`IsIssue.kWitnessed_one_iff_zero`). -/
 theorem kWitnessed_hierarchy_strict (k : ℕ) (hk : 1 ≤ k) :
     ∃ (n : ℕ) (I : Issue (Fin n)), IsIssue I ∧ KWitnessed (k + 1) I ∧ ¬ KWitnessed k I :=
   ⟨k + 1, _, (isIssue_allBut_iff _).2 (by omega), (allBut_kWitnessed_iff _ _).2 le_rfl,
@@ -300,7 +296,7 @@ example : KWitnessed 3 (mentionSome Tri) ∧ ¬ KWitnessed 2 (mentionSome Tri) :
 
 end P2
 
-/-! ## P3. Three progress measures under restriction -/
+/-! ## Three progress measures under restriction -/
 
 section P3
 
@@ -332,7 +328,7 @@ theorem exShrinks_iff (R : M → A → Prop) {Γ Γ' : Set M} (h : Γ' ⊆ Γ) :
   rw [Set.ssubset_iff_of_subset (exImg_mono R h)]
   rfl
 
-/-- **P3, (a) ⇒ (b).** Acquisition strictly enlarges `up` (from `∅` to nonempty).  No `Γ' ⊆ Γ`
+/-- (a) ⇒ (b): acquisition takes `up` from `∅` to nonempty.  No `Γ' ⊆ Γ`
 is needed. -/
 theorem Acq.upGrows {R : M → A → Prop} {Γ Γ' : Set M} (ha : Acq R Γ Γ') :
     UpGrows R Γ Γ' := by
@@ -342,22 +338,16 @@ theorem Acq.upGrows {R : M → A → Prop} {Γ Γ' : Set M} (ha : Acq R Γ Γ') 
   rw [UpGrows, hup]
   exact Set.empty_ssubset.2 ⟨a, fun m hm => ha' m hm⟩
 
-/-- **P3, (b) ⇒ `Γ'` resolves.**  Growth of `up` needs a response at the end. -/
 theorem UpGrows.mem {R : M → A → Prop} {Γ Γ' : Set M} (hb : UpGrows R Γ Γ') :
     Γ' ∈ mentionSome R := by
   obtain ⟨a, ha, -⟩ := Set.exists_of_ssubset hb
   exact ⟨a, fun m hm => ha hm⟩
 
-/-- **P3.** Hence (b) without (a) happens only between two resolving states. -/
+/-- Hence (b) without (a) happens only between two resolving states. -/
 theorem UpGrows.mem_of_not_acq {R : M → A → Prop} {Γ Γ' : Set M} (hb : UpGrows R Γ Γ')
     (ha : ¬ Acq R Γ Γ') : Γ ∈ mentionSome R := by
   by_contra hΓ
   exact ha ⟨hΓ, hb.mem⟩
-
-/-- **P3, the impossible patterns** `(a, ¬b, c)` and `(a, ¬b, ¬c)`. -/
-theorem not_acq_and_not_upGrows {R : M → A → Prop} {Γ Γ' : Set M} (h : Γ' ⊆ Γ) :
-    ¬ (Acq R Γ Γ' ∧ ¬ UpGrows R Γ Γ') :=
-  fun ⟨ha, hb⟩ => hb ha.upGrows
 
 /-- A two-situation relation: `R 0 = {0,1}`, `R 1 = {0,2}`. -/
 def Rftt (m : Fin 2) (a : Fin 3) : Prop := a = 0 ∨ a.val = m.val + 1
@@ -441,13 +431,12 @@ theorem pattern_FFF :
 
 end P3
 
-/-! ## P4. Issue-level versus relation-level -/
+/-! ## Issue-level versus relation-level -/
 
 section P4
 
 variable {M A A' : Type}
 
-/-- **P4 (a).** Acquisition depends only on the issue. -/
 theorem acq_congr {R : M → A → Prop} {R' : M → A' → Prop}
     (h : mentionSome R = mentionSome R') (Γ Γ' : Set M) : Acq R Γ Γ' ↔ Acq R' Γ Γ' := by
   unfold Acq; rw [h]
@@ -468,7 +457,7 @@ theorem Rc_same_issue : Rc1 ≠ Rc2 ∧ mentionSome Rc1 = mentionSome Rc2 := by
   · ext Γ
     exact ⟨fun _ => ⟨0, fun _ _ => Or.inl rfl⟩, fun _ => ⟨0, fun _ _ => rfl⟩⟩
 
-/-- **P4 (b).** Same issue, same restriction `univ → {1}`: `up` strictly grows for `Rc2` and not
+/-- Same issue, same restriction `univ → {1}`: `up` strictly grows for `Rc2` and not
 for `Rc1`. -/
 theorem upGrows_not_issue_level :
     mentionSome Rc1 = mentionSome Rc2 ∧
@@ -478,7 +467,7 @@ theorem upGrows_not_issue_level :
   · rw [upGrows_iff _ h]; simp only [Set.mem_univ, true_implies]; decide
   · rw [upGrows_iff _ h]; simp only [Set.mem_univ, true_implies]; decide
 
-/-- **P4 (c).** Same issue, same restriction `univ → {0}`: `exImg` strictly shrinks for `Rc2` and
+/-- Same issue, same restriction `univ → {0}`: `exImg` strictly shrinks for `Rc2` and
 not for `Rc1`. -/
 theorem exShrinks_not_issue_level :
     mentionSome Rc1 = mentionSome Rc2 ∧

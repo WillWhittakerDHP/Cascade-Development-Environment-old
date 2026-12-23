@@ -7,19 +7,25 @@ import Cascade.Assembly
 import CascadeMemory.Form.Glue.Windows.JoinDependency
 
 /-!
-# B3-A12 · Attachment — state of a bearer versus state of its organizations
+# State of a bearer against state of its organizations
 
-Nothing here is adopted.  Imports Mathlib, locked N-r2 (`Cascade.Assembly`, for its cyclic
-marginals example) and the restriction maps of `Form/Glue/Windows/JoinDependency.lean`.
+State can be attributed **directly to the bearer**, **to an organization** (blob, grouping) of the bearer, or to a
+**relationship carrying both**.  This module makes the first two precise and measures the gap between them; the third
+is what the gap calls for.  A fourth candidate is the whole family indexed by organizations; a set of pairs of an
+organization and a local condition on it is the same thing, and need not come from complete conditions.
 
-Will's question keeps three attachments live: state attributed **directly to the bearer**, state
-attributed **to an organization** (blob, grouping) of the bearer, and state attached to a
-**relationship carrying both**.  This module makes the first two precise and measures the gap; the
-third is what the gap forces.
+Which of them carries state through a change of organization, membership, description or components, the subject
+staying the same, is open; different kinds of attribution may need different ones.  To state it one would have to say
+when an attribution before such a change and one after it concern the same subject, and what the relationship is.
+
+The model here is flat: fixed constituents, with subsets of them as organizations.  Rivals exist, with
+arbitrary readings in place of subsets (`Organization.Views`) and with conditions depending on a varying
+membership (`Organization.Sections`).  Which assumptions of the flat model capture the subject, and which
+hide the question where state attaches, is open.
 
 ## The setting
 
-A bearer has constituents `P`; constituent `p` takes values in `V p` (heterogeneous, as Will asked).
+A bearer has constituents `P`; constituent `p` takes values in `V p`, a type that may vary with `p`.
 A *bearer-level attribution* is a set `G` of complete conditions `g : ∀ p, V p`.  An *organization*
 is a set `U` of constituents; a *local condition* on `U` is a section `∀ p : U, V p`.  A cover `C`
 is a family of organizations, and an *organization-level attribution* gives each `U ∈ C` a set
@@ -37,22 +43,29 @@ questions are the two halves of a sheaf condition:
   bearer attribution iff it is realised by the canonical one (`realizable_iff_canon`,
   `realized_sub_canon`).
 * Realisable families are **compatible** — organizations agree on their overlaps (`realized_compat`).
-* **Two organizations always glue** (`glue_two`): compatibility on the overlap suffices.  This is
-  Book II's assembly along an interface in sheaf form.
+* **Two organizations always glue** (`glue_two`): when every `V p` is inhabited, compatibility on the overlap
+  suffices.  This is assembly along a shared interface, for sets of conditions.
 * **Three cyclically overlapping organizations need not** (`Examples.CyclicTriangle.compatible`,
   `Examples.CyclicTriangle.not_realizable`): each organization says "my two constituents differ",
   every overlap agrees, and no condition of the bearer satisfies all three.  The Boolean core is
-  N-r2's `CyclicMarginals.cyclic`, reused here.  This is the possibilistic form of
+  `Cascade.Assembly.CyclicMarginals.cyclic`.  This is the possibilistic form of
   Abramsky–Brandenburger contextuality, and the acyclic/cyclic boundary is the one studied by
   Vorob'ev (1962) and by Beeri–Fagin–Maier–Yannakakis (1983) for database schemes.
-* **Separation for every attribution needs an organization that takes in the whole bearer**
-  (`separates_all_iff`): if every constituent can vary, then organization-level attributions
-  determine all bearer-level ones exactly when some organization in the cover is the whole.
+* **Separation for every attribution needs an organization that takes in all that can vary**
+  (`separates_iff_effective`, in `Attachment/Realization.lean`): when every `V p` is inhabited, organization-level
+  attributions determine all bearer-level ones exactly when some organization in the cover contains every
+  constituent with two possible values.  If every constituent can vary, that organization is the whole bearer.
 
 ## What it means
 
 Attaching state to organizations and attaching it to the bearer agree only under conditions on the
-*shape* of the organizations: a whole-level organization for separation, acyclic overlap for gluing.
+*shape* of the organizations: one that contains all that can vary for separation, acyclic overlap for gluing.
+Acyclic means that the organizations can be listed in a running-intersection order, each meeting the union
+of the earlier ones inside a single earlier one; it does not mean that no organizations among them overlap
+in a cycle.  The triangle's three organizations together with the whole glue every compatible family, in
+exactly one way (`realized_iff_eq_canon_of_univ_mem`).  So the triangle's failure condemns neither every
+cover containing a cycle nor every larger cover, and it does not rank organizations by expressiveness.
+
 Where gluing fails, the reading of the organizations matters: if they are simultaneous descriptions
 of one bearer at one time (intended and observed, say), an unrealisable compatible family is an
 **inconsistency to be located**; if they are different occasions or measurement contexts, it may be
@@ -86,7 +99,12 @@ theorem res_eq_iff {U : Set P} {g g' : ∀ p, V p} : res U g = res U g' ↔ ∀ 
 /-- The organization-level attribution induced by a bearer-level one. -/
 def familyOf (G : Set (∀ p, V p)) (U : Set P) : Set (Local V U) := res U '' G
 
-/-- `G` realises `e` on the cover `C`. -/
+/-- `G` realises `e` on the cover `C`, whose members need not together contain every constituent.
+
+This is attribution over one fixed set of constituents, with fixed value types and flat subsets as
+organizations: time, hierarchy, ports, directed reach and change of constituents are not represented.
+The subject is given: nothing here waits on the question what makes two attributions concern one bearer,
+nor answers it, and partial results on identifying handles do not answer it either. -/
 def Realized (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U)) (G : Set (∀ p, V p)) : Prop :=
   ∀ U ∈ C, e U = res U '' G
 
@@ -100,7 +118,9 @@ theorem realized_sub_canon {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)
     {G : Set (∀ p, V p)} (h : Realized C e G) : G ⊆ canon C e :=
   fun g hg U hU => (h U hU).symm ▸ ⟨g, hg, rfl⟩
 
-/-- **A family has a bearer-level realisation iff the canonical candidate realises it.** -/
+/-- **A family has a bearer-level realisation iff the canonical candidate realises it.**  Constituents,
+values, organizations and local sets are arbitrary, possibly empty, and `e` is read only on `C`.  The
+criterion is logical: it gives no procedure for computing the candidate or testing the equalities. -/
 theorem realizable_iff_canon {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)} :
     (∃ G, Realized C e G) ↔ Realized C e (canon C e) := by
   refine ⟨fun ⟨G, hG⟩ U hU => ?_, fun h => ⟨_, h⟩⟩
@@ -114,11 +134,11 @@ def Compatible (C : Set (Set P)) (e : ∀ U : Set P, Set (Local V U)) : Prop :=
     resSub (Set.inter_subset_left : U ∩ W ⊆ U) '' e U =
       resSub (Set.inter_subset_right : U ∩ W ⊆ W) '' e W
 
-/-- **Realisable families are compatible.** -/
 theorem compat_mono {C C' : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)} (h : C' ⊆ C)
     (hc : Compatible C e) : Compatible C' e :=
   fun U hU W hW => hc U (h hU) W (h hW)
 
+/-- **Realisable families are compatible.** -/
 theorem realized_compat {C : Set (Set P)} {e : ∀ U : Set P, Set (Local V U)}
     {G : Set (∀ p, V p)} (h : Realized C e G) : Compatible C e := by
   intro U hU W hW
@@ -166,8 +186,6 @@ theorem canon_pair (U W : Set P) (e : ∀ U : Set P, Set (Local V U)) :
     canon {U, W} e = {g | res U g ∈ e U ∧ res W g ∈ e W} := by
   ext g; simp [canon]
 
-/-- **Two organizations always glue**: on a two-organization cover, compatibility suffices for a
-bearer-level realisation.  (Book II's interface assembly, in sheaf form.) -/
 theorem glue_two [∀ p, Nonempty (V p)] (U W : Set P) (e : ∀ U : Set P, Set (Local V U))
     (hc : Compatible {U, W} e) : Realized {U, W} e (canon {U, W} e) := by
   intro X hX
@@ -278,7 +296,9 @@ theorem compatible : Compatible cover e := by
   rw [overlap_full (U ∩ W) U _ a b hab hUe c hc, overlap_full (U ∩ W) W _ a' b' hab' hWe c hc]
 
 /-- **No condition of the bearer realises it**: the canonical candidate is empty, while each
-organization attributes something.  The Boolean core is N-r2's `CyclicMarginals.cyclic`. -/
+organization attributes something.  The Boolean core is `Cascade.Assembly.CyclicMarginals.cyclic`.  This is
+stronger than the failure in `Agreement.Rejoining.Parity.pairs_full_not_joint`, where admitted triples
+exist and only some compatible choices of pair views extend to none. -/
 theorem canon_empty : canon cover e = ∅ := by
   ext g
   simp only [Set.mem_empty_iff_false, iff_false]
@@ -299,7 +319,8 @@ theorem canon_empty : canon cover e = ∅ := by
     rw [← he3 2 (by simp [U20]), ← he3 0 (by simp [U20])]; exact hg3
   exact Cascade.Assembly.CyclicMarginals.cyclic.2.2.2 ⟨g 0, g 1, g 2, x1, x2, x3⟩
 
-/-- **The compatible family has no bearer-level realisation.** -/
+/-- **The compatible family has no bearer-level realisation.**  The accepted descriptions are jointly
+inconsistent; that is no statement that the bearer has no physical state. -/
 theorem not_realizable : ¬ ∃ G, Realized cover e G := by
   rw [realizable_iff_canon, canon_empty]
   intro h
@@ -311,7 +332,12 @@ theorem not_realizable : ¬ ∃ G, Realized cover e G := by
 
 /-- **Withdrawing any one organization's attribution restores a bearer-level realisation**: the
 remaining two organizations glue.  The minimal withdrawals are exactly the single organizations —
-the diagnoses of the conflict, in the sense of consistency-based diagnosis (Reiter 1987). -/
+the diagnoses of the conflict, in the sense of consistency-based diagnosis (Reiter 1987).
+
+Withdrawing here deletes a description from the cover and keeps the other local sets.  It changes what
+the accepted descriptions allow; the bearer undergoes no change of state, and nothing tests which
+description was true.  Reading `e` as intended conditions, actual conditions or accepted reports is a
+further choice. -/
 theorem withdraw_restores : ∀ U ∈ cover, ∃ G, Realized (cover \ {U}) e G := by
   have two : ∀ A B : Set Q, A ∈ cover → B ∈ cover → ∃ G, Realized {A, B} e G :=
     fun A B hA hB => ⟨_, glue_two A B e (compat_mono (by
@@ -359,51 +385,5 @@ theorem withdraw_restores : ∀ U ∈ cover, ∃ G, Realized (cover \ {U}) e G :
     rw [this]; exact two _ _ h01 h12
 
 end Examples.CyclicTriangle
-
-/-! ## Separation needs a whole-level organization -/
-
-/-- **If every constituent can vary, organization-level attributions determine every bearer-level
-attribution exactly when some organization of the cover is the whole bearer.** -/
-theorem separates_all_iff [∀ p, Nonempty (V p)] [∀ p, Nontrivial (V p)] (C : Set (Set P)) :
-    (∀ G G' : Set (∀ p, V p), (∀ U ∈ C, res U '' G = res U '' G') → G = G') ↔
-      Set.univ ∈ C := by
-  constructor
-  · intro hsep
-    by_contra hno
-    let g0 : ∀ p, V p := fun _ => Classical.arbitrary _
-    have key : ∀ U ∈ C, res U '' Set.univ = res U '' (Set.univ \ {g0}) := by
-      intro U hU
-      apply Set.Subset.antisymm _ (Set.image_mono Set.sdiff_subset)
-      rintro _ ⟨g, -, rfl⟩
-      by_cases hg : g = g0
-      · subst hg
-        have hU' : U ≠ Set.univ := fun h => hno (h ▸ hU)
-        obtain ⟨p, hp⟩ : ∃ p, p ∉ U := by
-          by_contra h
-          exact hU' (Set.eq_univ_of_forall fun p => by by_contra hp; exact h ⟨p, hp⟩)
-        obtain ⟨v, hv⟩ := exists_ne (g0 p)
-        refine ⟨Function.update g0 p v, ⟨trivial, ?_⟩, ?_⟩
-        · intro h
-          have := congrFun h p
-          simp at this; exact hv this
-        · rw [res_eq_iff]; intro q hq
-          have : q ≠ p := fun h => hp (h ▸ hq)
-          simp [this]
-      · exact ⟨g, ⟨trivial, hg⟩, rfl⟩
-    have := hsep _ _ key
-    have hm : g0 ∈ (Set.univ \ {g0} : Set (∀ p, V p)) := this ▸ trivial
-    exact hm.2 rfl
-  · intro hC G G' h
-    have := h _ hC
-    ext g
-    constructor
-    · intro hg
-      obtain ⟨g', hg', he⟩ : res Set.univ g ∈ res Set.univ '' G' := this ▸ ⟨g, hg, rfl⟩
-      have : g' = g := funext fun p => (res_eq_iff.1 he) p trivial
-      exact this ▸ hg'
-    · intro hg
-      obtain ⟨g', hg', he⟩ : res Set.univ g ∈ res Set.univ '' G := this.symm ▸ ⟨g, hg, rfl⟩
-      have : g' = g := funext fun p => (res_eq_iff.1 he) p trivial
-      exact this ▸ hg'
 
 end Cascade.Form.Glue.Attachment

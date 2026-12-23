@@ -6,54 +6,46 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Analysis.Normed.Order.Lattice
-import CascadeMemory.Feedback.Balance.LoopWellPosedness
 import CascadeMemory.Form.Splits.Closure.Basic
 import CascadeMemory.Form.Splits.Hull.ProductHull
 import CascadeMemory.DutyAssignment.Services.FiniteSeparations
 import CascadeMemory.ChoiceSystem.Viability.FormedPresents
 import CascadeMemory.Form.Splits.Closure.Groupings
 
-open Cascade.ChoiceSystem.Viability.FormedPresents (InvDomain Sys viabChoice mem_iter_viabChoice_succ_iff subset_P_viabChoice_iff exists_step_of_mem_V)
+open Cascade.ChoiceSystem.Viability.FormedPresents (InvDomain Sys viabChoice mem_iter_viabChoice_succ_iff
+  subset_P_viabChoice_iff exists_step_of_mem_V)
 open Cascade.ChoiceSystem.Predecessor (P iter L V)
-open Cascade.Feedback.Balance (SlopeAgg)
 open Cascade.DutyAssignment.Contribution (Pivotal)
 open Cascade.Form.Splits (Agree Local RelSplits Splits SplitsS glue)
 
 
 /-!
-# Independent critic's probes for B3-A08 `organized/` (on N-r2)
-
-Nothing here is adopted.  The definitions needed are the investigator's own
-(`Form/Splits/Closure/Groupings.lean`, `ChoiceSystem/Viability/FormedPresents.lean` and the files
-they rest on), imported; the probes live in `Cascade.Form.Splits.Closure.Counterexamples`.
+# Limits of splitting, of `CanMatterAt` and of kernels
 
 * **A. Relative splitting has a canonical test and a positive meet theorem.**
-  `relSplits_iff_hull`: `C` splits along `blk` relative to `Γ` iff the *product hull* of `C ∩ Γ` (the
+  `ProductHull.relSplits_iff_hull`: `C` splits along `blk` relative to `Γ` iff the *product hull* of `C ∩ Γ` (the
   product of its block projections) meets `Γ` only inside `C`.  If `Γ` itself splits along `blk`,
-  relative splitting is ordinary splitting of `C ∩ Γ` (`Cascade.Form.Splits.relSplits_iff_of_splits`;
-  a second proof, through the hull, is given below as an `example`), and among groupings along which `Γ`
-  splits the meet theorem returns (`Cascade.Form.Splits.Closure.relSplits_meet`).
-  `Correlated.Γ_not_splits_g₁/g₂`: the investigator's two incomparable answers both cut `Γ`'s own
-  correlation — which is exactly where the meet theorem may fail.
-* **B. Finiteness is essential to the finest splitting.**  `Infinite.no_finest`: on `ℕ → Bool`, the
-  finitely-supported configurations split along every grouping with finitely many blocks yet have no
+  relative splitting is ordinary splitting of `C ∩ Γ` (`Cascade.Form.Splits.relSplits_iff_of_splits`), and
+  among groupings along which `Γ` splits the meet theorem holds (`Cascade.Form.Splits.Closure.relSplits_meet`).
+  `Correlated.Γ_not_splits_g₁`, `Correlated.Γ_not_splits_g₂`: the two incomparable answers of
+  `Examples.CorrelatedFamily.no_meet` both cut `Γ`'s own correlation, so that theorem does not apply to them.
+* **B. Infinitely many coordinates need a hypothesis for a finest splitting.**  `Infinite.no_finest`: on `ℕ → Bool`,
+  the finitely supported configurations split along every grouping with finitely many blocks yet have no
   finest splitting grouping.  (Kourousias–Makinson's infinite-language theorem does not transfer to
   arbitrary configuration sets; it relies on logical closure / compactness.)
 * **C. Conjunctive atoms do not distinguish redundancy from interaction.**  `Atoms.route_atom`,
   `Atoms.parity_atom`: the series route `¬t ∨ ¬v` and the parity `t ≠ v` are both conjunctively
   prime; `Atoms.route_compl_splits` vs `Atoms.parity_compl_not_splits`: the route is a *disjunction* of
   unary conditions, parity is neither.
-* **D. One well-posedness theorem contains both feedback routes.**  `unified_exists_unique`: a pooled
-  slope `m`, a target whose *downward* slope is at most `c`, gain `h ≥ 0` and `c h < m` give a unique
-  loop solution.  `monotone_route` (`c = 0`) and `small_gain_route` (Lipschitz `Λ`, linear pool) are
-  corollaries; the small-gain route no longer needs a linear pool (`small_gain_nonlinear_pool`).
-* **E. `CanMatterAt` is not Halpern–Pearl actual causation.**  `pivotalUnder_reads_only_value`: it
-  depends on the actual configuration only through `x i` (and `x ∈ Γ ∩ C`).  `Redundant`: in
-  `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`, `x₀` is `CanMatterAt`, yet every witnessing contingency violates
-  HP's AC2(b) for the sub-contingency `{x₁}` (`no_hp_contingency`), and `x₀` is not but-for.
-* **F. Kernels.**  `Kernels.inv_not_aubin`: the investigator's `Inv` (∀ input ∃ response) is
-  Cardaliaguet's discriminating-kernel pattern, not Aubin's invariance kernel (∀ responses).
-  `Kernels.root_formed_not_viab`: without finiteness the viability kernel can be strictly smaller than
+* **D. `CanMatterAt` is not updated or modified Halpern–Pearl causation.**
+  `pivotalUnder_reads_only_value`: it depends on the actual configuration only through `x i` (and
+  `x ∈ Γ ∩ C`).  `Cascade.Causation.HalpernPearl.Counterexamples.Redundant`: in `x₁ ∨ (x₀ ∧ x₂)` at `(1,1,0)`,
+  `x₀` is `CanMatterAt`, yet every witnessing contingency violates the updated clause AC2(bᵘ) for the
+  sub-contingency `{x₁}` (`no_hp_contingency`), and `x₀` is not but-for.  The original definition accepts `x₀`: in
+  the flat Boolean model on the full cube it is `CanMatterAt` (`HalpernPearl.origHP_iff_canMatterAt`).
+* **E. Kernels** (`Cascade.ChoiceSystem.Viability.Counterexamples.Kernels`).  `inv_not_aubin`: `Inv` (∀ input
+  ∃ response) is Cardaliaguet's discriminating-kernel pattern, not Aubin's invariance kernel (∀ responses).
+  `root_formed_not_viab`: without finiteness the viability kernel can be strictly smaller than
   the limit `L (viabChoice T)` of the formed sets (a root formed to every finite depth, not viable).
 -/
 
@@ -69,14 +61,14 @@ namespace Correlated
 
 open Examples.CorrelatedFamily (Γ g₁ g₂)
 
-/-- The investigator's first answer cuts the correlation that defines `Γ`. -/
+/-- The grouping `{0,2} | {1}` cuts the correlation that defines `Γ`. -/
 theorem Γ_not_splits_g₁ : ¬ Splits g₁ Γ := by
   intro h
   have := h (fun k => if k then ![true, true, true] else ![false, false, false]) (by
     intro k; cases k <;> simp [Γ])
   simp [Γ, glue, g₁] at this
 
-/-- So does the second. -/
+/-- So does `{1,2} | {0}`. -/
 theorem Γ_not_splits_g₂ : ¬ Splits g₂ Γ := by
   intro h
   have := h (fun k => if k then ![true, true, true] else ![false, false, false]) (by
@@ -137,10 +129,7 @@ namespace Atoms
 
 open DutyAssignment.Contribution.Examples.OverlappingDisjuncts (Cfg C)
 
-/-! The series route of two interrupters (`false` = interrupts) is the investigator's
-`DutyAssignment.Contribution.Examples.OverlappingDisjuncts.C` ("the route is interrupted"), over the
-same `DutyAssignment.Contribution.Examples.OverlappingDisjuncts.Cfg`; it is used here under that
-name. -/
+/-! `C` is the series route of two interrupters (`false` = interrupts): "the route is interrupted". -/
 
 /-- A balance-like parity coupling. -/
 def parity : Set Cfg := {x | x 0 ≠ x 1}
@@ -174,78 +163,14 @@ theorem parity_compl_not_splits : ¬ Splits (id : Fin 2 → Fin 2) parityᶜ := 
 
 end Atoms
 
-/-! ## D. One strong-monotonicity theorem for both feedback routes -/
-
-section Feedback
-
-variable {pool tgt : ℝ → ℝ} {m c h : ℝ}
-
-/-- **Unified well-posedness.**  A target whose downward slope is at most `c` (`c = 0`: monotone;
-`c = Λ`: any `Λ`-Lipschitz target) and `c h < m`. -/
-theorem unified_exists_unique (hS : SlopeAgg pool m) (hc : Continuous tgt)
-    (hdown : ∀ y y', y' ≤ y → -(c * (y - y')) ≤ tgt y - tgt y') (hh : 0 ≤ h) (hgain : c * h < m)
-    (u : ℝ) : ∃! s, pool s = tgt (u - h * s) := by
-  have hG : SlopeAgg (fun s => pool s - tgt (u - h * s)) (m - c * h) := by
-    refine ⟨by linarith, hS.cont.sub (hc.comp (continuous_const.sub
-      (continuous_const.mul continuous_id))), fun s t hst => ?_⟩
-    have h1 := hS.slope s t hst
-    have h2 := hdown (u - h * s) (u - h * t) (by nlinarith)
-    have e : c * (u - h * s - (u - h * t)) = c * h * (t - s) := by ring
-    rw [e] at h2
-    nlinarith
-  obtain ⟨s, hs⟩ := hG.surjective 0
-  refine ⟨s, by simp only at hs; linarith, fun t ht => hG.injective ?_⟩
-  simp only at hs ⊢
-  linarith
-
-/-- The investigator's monotone route is the case `c = 0`. -/
-theorem monotone_route (hS : SlopeAgg pool m) (hm : Monotone tgt) (hc : Continuous tgt) (hh : 0 ≤ h)
-    (u : ℝ) : ∃! s, pool s = tgt (u - h * s) :=
-  unified_exists_unique (c := 0) hS hc (fun y y' hyy => by
-    have := hm hyy; simp; linarith) hh (by simpa using hS.pos) u
-
-theorem down_of_lip {Λ : ℝ} (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) :
-    ∀ y y', y' ≤ y → -(Λ * (y - y')) ≤ tgt y - tgt y' := by
-  intro y y' hyy
-  have := hL y y'
-  rw [abs_of_nonneg (sub_nonneg.2 hyy)] at this
-  linarith [neg_abs_le (tgt y - tgt y')]
-
-/-- **Small gain without a linear pool**: any pooled slope `m`, any `Λ`-Lipschitz target, `Λ h < m`. -/
-theorem small_gain_nonlinear_pool {Λ : ℝ} (hS : SlopeAgg pool m)
-    (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|) (hh : 0 ≤ h) (hgain : Λ * h < m) (u : ℝ) :
-    ∃! s, pool s = tgt (u - h * s) := by
-  have hc : Continuous tgt := by
-    rcases le_or_gt Λ 0 with hΛ | hΛ
-    · have : ∀ x y, tgt x = tgt y := fun x y => by
-        have := hL x y
-        have := abs_nonneg (tgt x - tgt y)
-        have := mul_nonpos_of_nonpos_of_nonneg hΛ (abs_nonneg (x - y))
-        exact sub_eq_zero.1 (abs_nonpos_iff.1 (by linarith))
-      have e : tgt = fun _ => tgt 0 := funext fun x => this x 0
-      rw [e]; exact continuous_const
-    · refine Metric.continuous_iff.2 fun b ε hε => ⟨ε / Λ, div_pos hε hΛ, fun a ha => ?_⟩
-      rw [Real.dist_eq] at ha ⊢
-      calc |tgt a - tgt b| ≤ Λ * |a - b| := hL a b
-        _ < Λ * (ε / Λ) := mul_lt_mul_of_pos_left ha hΛ
-        _ = ε := by field_simp
-  exact unified_exists_unique hS hc (down_of_lip hL) hh hgain u
-
-/-- The investigator's small-gain route (linear pool `k s`) is a special case. -/
-theorem small_gain_route {Λ k : ℝ} (hk : 0 < k) (hL : ∀ x y, |tgt x - tgt y| ≤ Λ * |x - y|)
-    (hh : 0 ≤ h) (hgain : Λ * h < k) (u : ℝ) : ∃! s, k * s = tgt (u - h * s) :=
-  small_gain_nonlinear_pool (pool := fun s => k * s)
-    ⟨hk, continuous_const.mul continuous_id, fun s t _ => by ring_nf; rfl⟩ hL hh hgain u
-
-end Feedback
-
-/-! ## E. `CanMatterAt` versus Halpern–Pearl -/
+/-! ## D. `CanMatterAt` versus Halpern–Pearl -/
 
 section Contribution
 variable {ι : Type} {X : ι → Type}
 
 
-/-- **`Cascade.DutyAssignment.Contribution.CanMatterAt` reads the actual configuration only through the value `x i`.** -/
+/-- **`Cascade.DutyAssignment.Contribution.CanMatterAt` reads the actual configuration only through the
+value `x i`**, on `Γ ∩ C`. -/
 theorem pivotalUnder_reads_only_value {Γ C : Set (∀ i, X i)} {i : ι} {x x' : ∀ i, X i}
     (hx : x ∈ Γ ∩ C) (hx' : x' ∈ Γ ∩ C) (e : x i = x' i) :
     DutyAssignment.Contribution.CanMatterAt Γ C i x ↔ DutyAssignment.Contribution.CanMatterAt Γ C i x' := by
@@ -278,9 +203,11 @@ theorem not_butfor : ¬ Pivotal Γ C 0 act := by
   rintro ⟨-, -, x', -, hx', hn⟩
   exact hn (Or.inl ((hx' 1 (by decide)).symm))
 
-/-- **Every witnessing contingency fails HP's AC2(b)**: restoring the actual value of `x₂` while
-keeping the contingency on `x₁` (the sub-contingency `W' = {x₁}`) breaks `C` with `x₀` at its actual
-value.  So `x₀ = 1` is not an HP actual cause (original or updated), though it is `CanMatterAt`. -/
+/-- **Restoring `x₂` breaks every witnessing contingency**: taking the contingency's value at `x₁` and
+the actual values elsewhere gives a configuration outside `C`.  This is a statement about substituting configurations
+and encodes no Halpern–Pearl definition.  In the flat root-copy model it is the failure of the updated clause
+AC2(bᵘ) at the sub-contingency `{x₁}`, so updated HP rejects `x₀ = 1` (`Examples.IdleRoots.not_upd`);
+original HP accepts it (`Examples.IdleRoots.orig`). -/
 theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
     (hflip : Function.update w 0 false ∉ C) :
     (fun j => if j = 1 then w 1 else act j) ∉ C := by
@@ -292,7 +219,7 @@ theorem no_hp_contingency (w : Cfg) (_h0 : w 0 = act 0) (_hw : w ∈ C)
 
 end Cascade.Causation.HalpernPearl.Counterexamples.Redundant
 
-/-! ## F. Kernels -/
+/-! ## E. Kernels -/
 
 namespace Cascade.ChoiceSystem.Viability.Counterexamples.Kernels
 

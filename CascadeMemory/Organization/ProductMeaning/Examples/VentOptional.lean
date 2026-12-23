@@ -34,7 +34,7 @@ theorem ventOpt_root_computed :
         .tup [.atom 90, .atom 91]] := by decide
 
 /-- **Cost: the markers are constituents of the configuration**, placed at atomic blobs as if
-they were bearers. -/
+they were bearers.  `μ` places bearers at blobs; a marker uses the placement to record that a component is absent. -/
 theorem ventOpt_marker_constituent :
     ConstituentOf ventOpt.H ventOpt.μF ⟨0, by decide⟩ 90 ∧
       ConstituentOf ventOpt.H ventOpt.μF ⟨0, by decide⟩ 91 := by

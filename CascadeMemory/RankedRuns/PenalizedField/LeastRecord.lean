@@ -54,6 +54,11 @@ lemma exists_eq_m {c : Q → B → ℕ∞} {b : B} (h : Feas c b) : ∃ q, c q b
   obtain ⟨q', hq'⟩ := ciInf_mem (fun q => c q b)
   exact ⟨q', hq'⟩
 
+lemma S_of_not_feas {c : Q → B → ℕ∞} {b : B} (h : ¬ Feas c b) : S c b = univ := by
+  have := feas_iff.not.1 h
+  rw [not_lt, top_le_iff] at this
+  exact eq_univ_of_forall fun q => (top_le_iff.1 (this ▸ m_le c q b)).trans this.symm
+
 lemma le_m_add {c : Q → B → ℕ∞} {ρ : B → ℕ∞} {x : ℕ∞} {b : B}
     (h : ∀ q, x ≤ c q b + ρ b) : x ≤ m c b + ρ b := by
   by_cases hb : Feas c b
@@ -409,7 +414,12 @@ section General
 
 variable {E E' α β : Type*}
 
-/-- The joint `(q, r)` min-marginal of a B028 ranking, as a cost table. -/
+/-- The joint `(q, r)` min-marginal of a B028 ranking, as a cost table. Follow-ups that change the system are covered
+by enlarging the explanations: take triples (state before, response, state after), ranked by the rank of the state
+before plus that of the response and state after given it; `r` is the response, and `q` asks about the state before or
+the state after, which gives two tables. There is one least record for each intervention and each of the two questions.
+For a sequence of interventions the explanations carry every response and `r` is the sequence of responses; separate
+penalties on two of them are those of `SameSeparableRecord`. -/
 noncomputable def joint (κ : E → ℕ∞) (q : E → α) (r : E → β) : α → β → ℕ∞ :=
   fun a b => RankedRuns.Field.projCost κ (fun e => (q e, r e)) (a, b)
 

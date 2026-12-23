@@ -35,7 +35,9 @@ def HProd (Ms : List (α → Prop)) (vs : List α) : Prop := List.Forall₂ (fun
 /-- Entry relation of the optional product: absent, or present in the component's meaning. -/
 def OptEntry (M : α → Prop) (o : Option α) : Prop := ∀ w, o = some w → M w
 
-/-- Optional product, all-absent tuple included. -/
+/-- Optional product, all-absent tuple included.  It reads a varying set of present components as a total assignment into
+`Option`, one coordinate per component (`opt0_ofFn_iff`): an element of `Sections.Padded` over the components' members,
+whose support, by `Sections.sigma_equiv_padded`, is the set of components present. -/
 def Opt0 (Ms : List (α → Prop)) (os : List (Option α)) : Prop := List.Forall₂ OptEntry Ms os
 
 /-- **Optional-component product** (chosen reading): all-absent tuple excluded. -/
@@ -211,7 +213,7 @@ theorem exists_one_absent : ∀ Cs : List ((α → Prop) × Bool), (∀ C ∈ Cs
 
 /-- **Equality iff every component is mandatory** (for at least two components, each nonempty).
 Both hypotheses are needed: with all components empty, or with one component, an optional flag
-changes nothing (`optR_single_optional`). -/
+changes nothing (`optR_iff_hprod_of_empty`, `optR_single_optional`). -/
 theorem optR_eq_hprod_iff {Cs : List ((α → Prop) × Bool)} (hne : ∀ C ∈ Cs, ∃ w, C.1 w)
     (h2 : 2 ≤ Cs.length) :
     (∀ os, OptR Cs os ↔ ∃ vs, os = vs.map some ∧ HProd (Cs.map Prod.fst) vs) ↔
@@ -341,7 +343,9 @@ theorem dec_collision {M : α → Prop} {a : α} (h : M a) :
 
 /-- **The rival without the all-absent tuple is not a Harel product.**  With two nonempty
 components and fresh markers, no pair of component meanings has as its product exactly the
-encodings of the optional configurations (water heater alone, furnace alone, both). -/
+encodings of the optional configurations (water heater alone, furnace alone, both).  The same holds of every entrywise
+encoding that distinguishes absence (`not_product_of_distinguishes`).  For a union of products in place of one
+product, and its limits, see `Examples.OptionalLimits.alternatives_root`. -/
 theorem enc_not_rectangular {M1 M2 : α → Prop} {a1 a2 w1 w2 : α} (hw1 : M1 w1) (hw2 : M2 w2)
     (hf1 : ¬ M1 a1) (hf2 : ¬ M2 a2) :
     ¬ ∃ N1 N2 : α → Prop, ∀ vs, HProd [N1, N2] vs ↔ ∃ os, Opt [M1, M2] os ∧ vs = dec os [a1, a2] := by
@@ -387,7 +391,8 @@ def compM (x : Fin n) (c : ℕ) : Value D → Prop := fun w => ∃ y ∈ H.compo
 /-- The components of `x`, in label order. -/
 def comps (x : Fin n) : List (Value D → Prop) := (H.labels x).map (compM H μ x)
 
-/-- **The optional-component meaning** of a partitioned blob. -/
+/-- **The optional-component meaning** of a partitioned blob, one level deep: the entries are Harel meanings, so a
+partitioned blob inside a component still annihilates.  `OptOrd` is the reading at every level. -/
 def OptMeans (x : Fin n) (os : List (Option (Value D))) : Prop :=
   H.partitioned x = true ∧ Opt (comps H μ x) os
 

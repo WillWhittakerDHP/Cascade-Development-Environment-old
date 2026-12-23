@@ -1,5 +1,5 @@
 /-!
-# Census of the Boolean triangle carriers (B030 critic-1, computed)
+# Census of the Boolean triangle carriers
 
 All 256 carriers `S ⊆ (Fin 2)^3` with the three pair readings `xy, yz, xz`. For each carrier,
 every attainable family `e k ⊆ range (v k)` is enumerated, and we test:
@@ -8,7 +8,9 @@ every attainable family `e k ⊆ range (v k)` is enumerated, and we test:
 * eliminability of the full index set (as `Cascade.Form.Glue.JoinInterface.Eliminable`, unfolded for
   three indices: some `i`, `j ≠ i`, with (a), (b) for `R = others i`, and the two kernels of `R`
   permuting).
-This is an independent re-implementation (computed, not proved).
+The counts are evaluated, not proved: 67 carriers glue under overlap agreement, 131 under join-consistency, and the
+same 131 are eliminable. The corresponding theorems are `OverlapAgreement.card_joinOfTwo`,
+`BooleanTriangle.glues_iff_eliminable` and `BooleanTriangle.ncard_eliminable`.
 -/
 
 namespace Cascade.Form.Glue.Windows.Census

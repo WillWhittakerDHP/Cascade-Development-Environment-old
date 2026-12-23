@@ -4,24 +4,19 @@ import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Basic.Finite.Prod
 
 /-!
-# Cascade.Dynamics.Bisimulation — coarsest stable refinement and bisimilarity
+# Coarsest stable refinement and bisimilarity
 
-Companion formalization for CascadeLibrary (commission LIB-P01). **This file never imports canonical
-Cascade**; it imports only Mathlib, at the revision pinned in `COMMISSIONS/LIB-P01/lakefile.toml`
-(the same Mathlib as the CascadeRuntime lock of the Cascade release the bridges pin).
-
-It renders three external notions on a labelled transition system `T` over states `S` with labels
+Three notions on a labelled transition system `T` over states `S` with labels
 `L`, relative to an initial partition `p : Setoid S` (the partition "by observation"):
 
 * **Park–Milner bisimulation** (the labelled-powerset instance of coalgebraic bisimulation):
   `IsBisim T R` — the back-and-forth condition for an arbitrary relation `R`; `IsBisimWrt T p R`
   adds `R ⊆ p`; `Bisimilar T p` is the union of all such relations.
-* **Paige–Tarjan stability** (standard statement of the relational coarsest partition problem; the
-  1987 paper was **not consulted**): a partition `r` is stable when, for every label `a` and every
-  block `C` of `r`, related states either both or neither have an `a`-successor in `C`.  For a
-  partition this is the back-and-forth condition (`isBisim_iff_blocks`), so there is one definition:
-  a stable partition is a setoid `r` with `IsBisim T r`.
-  `coarsestStableRefinement T p` is the supremum of the stable partitions below `p`.
+* **Paige–Tarjan stability** (the relational coarsest partition problem): a partition `r` is stable when, for every
+  label `a` and every block `C` of `r`, related states either both or neither have an `a`-successor in `C`.  For a
+  partition this is the back-and-forth condition (`isBisim_iff_blocks`), so there is one definition: a stable
+  partition is a setoid `r` with `IsBisim T r`. `coarsestStableRefinement T p` is the supremum of the stable
+  partitions below `p`.
 * **The splitting iteration** `approx T p n`: `p`, then repeatedly keep only those pairs whose
   `a`-successors meet the same blocks of the current partition (`split`, `split_iff_blocks`).
   This is the *semantics* of naive partition refinement, not Paige–Tarjan's `O(m log n)` algorithm.
@@ -36,10 +31,11 @@ It renders three external notions on a labelled transition system `T` over state
    `p` is the coarsest stable refinement of `p`.
 4. `csr_le_approx`, `approx_fixed_eq_csr` — the iteration never drops below the coarsest stable
    refinement, and if it ever stops changing it has reached it.
-5. `exists_approx_eq_csr` — **finite state spaces**: it is reached after finitely many rounds.
+5. On **finite state spaces** it is reached after as many rounds as there are states (`approx_card_eq_csr`, in
+   `CascadeMemory.Dynamics.Bisimulation.RefinementRounds`).
 6. `omegaApprox_eq_csr` — **image-finite systems** (finitely many `a`-successors of each state for
    each `a`), any state space: the intersection of the ω-many iterates is it.
-7. `Counter.omegaApprox_ne_csr` — without image-finiteness the intersection of the iterates can be
+7. `Examples.Counter.omegaApprox_ne_csr` — without image-finiteness the intersection of the iterates can be
    strictly coarser: two states agree at every finite stage and are not bisimilar.
 8. Deterministic systems (`Deterministic`): the coarsest stable refinement of the kernel of the
    output is the kernel of the behaviour map `beh : S → (List L → O)` (`Deterministic.csr_iff_beh`),
@@ -284,22 +280,6 @@ theorem approx_fixed_eq_csr (p : Setoid S) (n : ℕ) (h : approx T p (n + 1) = a
     approx T p n = coarsestStableRefinement T p := by
   apply le_antisymm _ (csr_le_approx T p n)
   exact le_csr T (approx_antitone T p (Nat.zero_le n)) ((split_eq_iff_isBisim T _).1 h)
-
-/-- **Finite state spaces**: the iteration reaches the coarsest stable refinement after finitely
-many rounds. -/
-theorem exists_approx_eq_csr [Finite S] (p : Setoid S) :
-    ∃ n, approx T p n = coarsestStableRefinement T p := by
-  have hfin : Finite (Setoid S) :=
-    Finite.of_injective (fun r : Setoid S => fun q : S × S => r q.1 q.2) (fun r s h => by
-      ext x y; exact iff_of_eq (congrFun h (x, y)))
-  obtain ⟨i, j, hij, heq⟩ := Finite.exists_ne_map_eq_of_infinite (approx T p)
-  rcases lt_or_gt_of_ne hij with h | h
-  · refine ⟨i, approx_fixed_eq_csr T p i (le_antisymm (approx_succ_le T p i) ?_)⟩
-    calc approx T p i = approx T p j := heq
-      _ ≤ approx T p (i + 1) := approx_antitone T p h
-  · refine ⟨j, approx_fixed_eq_csr T p j (le_antisymm (approx_succ_le T p j) ?_)⟩
-    calc approx T p j = approx T p i := heq.symm
-      _ ≤ approx T p (j + 1) := approx_antitone T p h
 
 /-- **Image-finite**: each state has finitely many `a`-successors for each label `a`. -/
 def ImageFinite : Prop := ∀ a x, Set.Finite {x' | T.step a x x'}

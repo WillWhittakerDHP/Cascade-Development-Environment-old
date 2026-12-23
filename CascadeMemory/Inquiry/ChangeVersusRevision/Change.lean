@@ -4,12 +4,10 @@ import Mathlib.Tactic
 import CascadeMemory.Observation.Filtering.SetMembership
 
 /-!
-# B3-A13 · Change of the subject versus revision of the grounds
+# Change of the subject versus revision of the grounds
 
-Nothing here is adopted.  Provisional Phase A research; imports Mathlib only.
-
-The commission asks how a revision of accepted descriptions differs from a change in the subject
-itself.  A10 (`Inquiry/Revision/Bitemporal.lean`) separated "it changed" from "we were wrong" by a
+A revision of accepted descriptions differs from a change in the subject itself.
+`Inquiry/Revision/Bitemporal.lean` separates "it changed" from "we were wrong" by a
 second time index over two Boolean valid times.  This module isolates the same distinction at the
 level of a *present attribution* — a set `A` of possible conditions of the subject — and connects it
 to the Katsuno–Mendelzon (1991) distinction between belief **revision** (new information about an
@@ -19,13 +17,11 @@ unchanged world) and belief **update** (information that the world has changed).
 * `update τ A φ = post τ A ∩ φ` — the subject has undergone a change admitted by the supplied law
   `τ`, and its new condition satisfies `φ`.
 
-## What is proved
-
-* **Update is pointwise** (`update_union`, Katsuno–Mendelzon's U8).  So is `revise` as defined
-  here: intersection is AGM *expansion*, the consistent case of revision.  Revision proper differs
-  from update only when the new ground is inconsistent with `A`; that case is not modelled (see the
-  critique's `reviseFB_not_pointwise`).  Within this module, revision and update differ only through
-  the law.
+* **Update is pointwise** (`update_iUnion`; for two attributions, Katsuno–Mendelzon's U8).  So is
+  `revise` as defined here (`revise_union`): intersection is AGM *expansion*, the consistent case of
+  revision.  A revision that puts a ground inconsistent with `A` in its place is not pointwise
+  (`Counterexamples.reviseFB_not_pointwise`); that case is not modelled here.  Within this module,
+  revision and update differ only through the law.
 * **The two coincide exactly for the identity law** (`update_eq_revise_iff`).
 * **The book and the magazine** (Winslett; Katsuno–Mendelzon): "exactly one of book, magazine is on
   the table"; then "the book is on the table".  Read as revision, the magazine is inferred absent
@@ -43,14 +39,16 @@ unchanged world) and belief **update** (information that the world has changed).
   the later time are both intersections, so they commute (`dated_past_then_present`), while the
   same undated description read as about the earlier or the later condition gives different results
   (`Examples.BookTable.undated_order`).  An undated ground is ambiguous about its valid time.
-  Consistent dated admissions commute; conflicting dated grounds under a recency policy do not
-  (A10's "we were wrong", critique `dated_conflict_order_dependent`), so this module covers
-  admission, not correction.
+  Dated admissions commute; conflicting dated grounds under a revision that must accept the latest
+  one do not (`Counterexamples.dated_conflict_order_dependent`), so this module covers admission,
+  not correction.
 * **The present attribution forgets what a later revision of the past needs**
   (`Examples.BookTable.present_forgets_past`): two history attributions with the same present
-  projection respond differently when a ground about the earlier time is accepted.  The rival uses a
-  different law; the exact statement with the law fixed is the critique's `present_sufficient_iff`:
-  the present determines every later revision of the past iff the law is backward-deterministic.
+  projection respond differently when a ground about the earlier time is accepted.  The rival is
+  defined from the identity law, which the reflexive law `onlyBook` contains, so both are lawful
+  under `onlyBook` (`Examples.BookTable.present_forgets_past_fixed_law`).  With the law fixed, the
+  present determines every later revision of the past, over all lawful history attributions, iff the
+  law is backward-deterministic (`present_sufficient_iff`).
 
 Precedent.  `update_eq_present` is the two-time, possibilistic case of Friedman and Halpern's
 treatment of revision and update as conditioning over runs (JAIR 1999).
@@ -66,8 +64,8 @@ namespace Cascade.Inquiry.ChangeVersusRevision
 
 variable {W : Type}
 
-/- `post τ A` — the conditions reachable from a possible condition in `A` under the supplied change
-law `τ` — is B3-A06's successor family `Cascade.Observation.Filtering.post`. -/
+/- `post τ A` is the set of conditions reachable from a possible condition in `A` under the supplied change
+law `τ`. -/
 open Observation.Filtering (post)
 
 /-- Revision: the grounds now also include `φ`; the subject is unchanged. -/
@@ -77,19 +75,6 @@ def revise (A φ : Set W) : Set W := A ∩ φ
 def update (τ : W → W → Prop) (A φ : Set W) : Set W := post τ A ∩ φ
 
 theorem revise_sub (A φ : Set W) : revise A φ ⊆ A := Set.inter_subset_left
-
-/-- **Update is pointwise** (Katsuno–Mendelzon U8). -/
-theorem update_union (τ : W → W → Prop) (A B φ : Set W) :
-    update τ (A ∪ B) φ = update τ A φ ∪ update τ B φ := by
-  ext w'
-  simp only [update, post, Set.mem_inter_iff, Set.mem_union, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨⟨w, hw | hw, ht⟩, hφ⟩
-    · exact Or.inl ⟨⟨w, hw, ht⟩, hφ⟩
-    · exact Or.inr ⟨⟨w, hw, ht⟩, hφ⟩
-  · rintro (⟨⟨w, hw, ht⟩, hφ⟩ | ⟨⟨w, hw, ht⟩, hφ⟩)
-    · exact ⟨⟨w, Or.inl hw, ht⟩, hφ⟩
-    · exact ⟨⟨w, Or.inr hw, ht⟩, hφ⟩
 
 /-- Update by the identity law is revision. -/
 theorem revise_eq_update_id (A φ : Set W) : revise A φ = update (fun w w' => w = w') A φ := by
@@ -147,10 +132,7 @@ def after (φ : Set W) : Set (W × W) := {h | h.2 ∈ φ}
 /-- The present attribution of a history attribution: the past is hidden. -/
 def present (H : Set (W × W)) : Set W := Prod.snd '' H
 
-/-- The possible predecessors of `w'` under the law `τ`.  (Introduced by RR-15's
-`Inquiry/ChangeVersusRevision/PresentSufficiency.lean`; kept here beside `lawful`, `before` and
-`present` so that B027's `Histories/Records/Retention.lean`, which specializes its reading theorems
-to this vocabulary, needs only this module.) -/
+/-- The possible predecessors of `w'` under the law `τ`. -/
 def pred (τ : W → W → Prop) (w' : W) : Set W := {w | τ w w'}
 
 /-- A ground is constant on a set (wholly contains it or misses it) iff membership agrees
@@ -200,8 +182,7 @@ abbrev C := Bool × Bool
 /-- Exactly one of them is on the table. -/
 def A : Set C := {w | w.1 ≠ w.2}
 
-/-- The book is on the table.  (Reducible: A011's ranked-run reading of this example decides
-membership in it by instance.) -/
+/-- The book is on the table.  (Reducible, so that membership in it is decided by instance.) -/
 abbrev bookOn : Set C := {w | w.1 = true}
 
 /-- Only the book may have moved. -/
@@ -247,7 +228,9 @@ theorem only_change_explains :
     exact ⟨(false, true), by simp [A], rfl⟩
 
 /-- **An undated ground is ambiguous about its valid time**: "the book is on the table" read as about
-the earlier condition, versus the same description read as about the later condition. -/
+the earlier condition, versus the same description read as about the later condition.  These are two grounds, not one
+ground applied in two orders: undated, the description denotes neither `before bookOn` nor `after bookOn`, and taking it
+to be about the later condition because it arrived now supplies a date. -/
 theorem undated_order : update onlyBook (revise A bookOn) Set.univ ≠ update onlyBook A bookOn := by
   intro h
   have h1 : ((true, true) : C) ∈ update onlyBook A bookOn := by rw [update_eq]; simp

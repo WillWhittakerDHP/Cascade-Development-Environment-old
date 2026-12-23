@@ -4,26 +4,19 @@ import Mathlib.Data.Fintype.Basic
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import CascadeMemory.DutyAssignment.Contribution.ButFor
+import CascadeMemory.Form.Splits.Hull.LocalHull
 import CascadeMemory.Reference.Kinds.ReadingFrames
 
 /-!
-# Three pumps in one storm: duties, bearers, capacity, readiness and readings (B055)
+# Three pumps in one storm: duties, bearers, capacity, readiness and readings
 
-Nothing here is adopted.  Research module on release 1.0.1.  Small finite models only.
+Small finite models.
 
 * `Obstructed`: a delivery requirement is not a duty tested on the pump's own record.
 * `UnderCapacity`: breach without loss; a dry basement does not fix but-for contribution.
 * `Standby`: vacuous compliance on an uncalled night; readiness is a disposition the record leaves open.
 * `Readings`: one figure read as requirement, claim or recommendation; acceptance as amendment vs as
   admission.
-
-The contribution notions (`OnlyAt`, `Pivotal`, `Equipped`, `CanMatterAt`) are
-`Cascade.DutyAssignment.Contribution`'s (card ntj9an97,
-exp:65074903006883cc580ad3e9325fe4514288df19, COMMISSIONS/B3-A08/organized/Contribution.lean), and
-`criterion_as_admission` is `Cascade.Reference.Kinds.ReadingFrames.criterion_as_admission`
-(exp:15058c290f0bb94524939b78cb622dda0d61288c, COMMISSIONS/B3-A07/attribution/Readings.lean); both
-are imported (an earlier version of this file restated them verbatim, when those modules were not
-importable from it).
 -/
 
 set_option autoImplicit false
@@ -31,11 +24,23 @@ set_option autoImplicit false
 open Cascade.DutyAssignment.Contribution (CanMatterAt Equipped OnlyAt Pivotal)
 open Cascade.Reference.Kinds.ReadingFrames (criterion_as_admission)
 
+namespace Cascade.DutyAssignment.Contribution
+
+/-- **A coordinate the criterion does not read is never but-for.**  For a history of running, `s` holds the instants at
+which the criterion was at risk: running outside them does not contribute, provided the criterion reads nothing else.
+If heat stored earlier counts, the instants of storing it are read and belong to `s`. -/
+theorem not_pivotal_of_readsOnly {ι : Type} {X : ι → Type} {Γ C : Set (∀ i, X i)} {i : ι} {s : Set ι}
+    (hC : Form.Splits.LocalHull.ReadsOnly s (· ∈ C)) (hi : i ∉ s) (x : ∀ i, X i) : ¬ Pivotal Γ C i x := by
+  rintro ⟨-, hx, x', -, ho, hn⟩
+  exact hn ((hC x x' fun j hj => ho j fun h => hi (h ▸ hj)).1 hx)
+
+end Cascade.DutyAssignment.Contribution
+
 namespace Cascade.DutyAssignment.Services.PumpDuties
 
 open Cascade.Answer Cascade.Family
 
-/-! ## Two facts about `Cascade.DutyAssignment.Contribution`'s but-for contribution -/
+/-! ## But-for contribution depends on the family only near the history -/
 
 namespace Contribution
 
@@ -50,13 +55,6 @@ theorem pivotal_congr {Γ Γ' C : Set (∀ i, X i)} {i : ι} {x : ∀ i, X i}
     exact ⟨(h x (fun _ _ => rfl)).1 hx, hC, x', (h x' ho).1 hx', ho, hn⟩
   · rintro ⟨hx, hC, x', hx', ho, hn⟩
     exact ⟨(h x (fun _ _ => rfl)).2 hx, hC, x', (h x' ho).2 hx', ho, hn⟩
-
-/-- **A coordinate the criterion does not read is never but-for.**  If `C` depends only on coordinate
-`j ≠ i` (for instance a law-determined "flooded" coordinate), no admitted change at `i` alone defeats it. -/
-theorem not_pivotal_of_reads_other {Γ C : Set (∀ i, X i)} {i j : ι} (hij : i ≠ j)
-    (hC : ∀ x y : ∀ i, X i, x j = y j → (x ∈ C ↔ y ∈ C)) (x : ∀ i, X i) : ¬ Pivotal Γ C i x := by
-  rintro ⟨-, hx, x', -, ho, hn⟩
-  exact hn ((hC x x' (ho j (Ne.symm hij))).1 hx)
 
 end Contribution
 
@@ -222,8 +220,8 @@ theorem families_separate_pivotal :
     actual ∈ Γ ∧ actual ∈ ΓFloat ∧ Pivotal Γ dry 2 actual ∧ ¬ Pivotal ΓFloat dry 2 actual :=
   ⟨actual_mem, actual_mem_float, running_pivotal, running_not_pivotal_float⟩
 
-/-- **Fixing demand by a law does not change the but-for verdict** (the lead's suggested example does
-not separate): but-for holds demand at its actual value, so `ΓLow` and `Γ` agree. -/
+/-- **Fixing demand by a law does not change the but-for verdict**: but-for holds demand at its actual value, so
+`ΓLow` and `Γ` agree. -/
 theorem demand_law_irrelevant_to_pivotal : Pivotal ΓLow dry 2 actual ↔ Pivotal Γ dry 2 actual := by
   apply pivotal_congr
   intro x' ho
@@ -290,11 +288,12 @@ requirement is met while `S` is breached. -/
 theorem demand_relative_vs_spec : actual ∈ meetsDemand ∧ actual ∉ specCap :=
   ⟨by show demand actual ≤ (actual 1).val; decide, by show ¬ actual 1 = 2; decide⟩
 
-/-- Boundary (why flooding is computed, not a coordinate): with a separate law-fixed flood coordinate,
-a criterion reading only that coordinate makes no other coordinate but-for. -/
+/-- Why flooding is computed and not a coordinate: a criterion that reads only a separate flood coordinate makes no
+other coordinate but-for.  This holds for every family `Δ`, so no law that fixes the flood coordinate is involved. -/
 theorem flood_coordinate_never_pivotal {Y : Type} (Δ : Set (Fin 4 → Y)) (dryVal : Y) (x : Fin 4 → Y)
     (i : Fin 4) (hi : i ≠ 3) : ¬ Pivotal Δ {y | y 3 = dryVal} i x :=
-  not_pivotal_of_reads_other hi (fun a b h => by show a 3 = dryVal ↔ b 3 = dryVal; rw [h]) x
+  DutyAssignment.Contribution.not_pivotal_of_readsOnly (s := {3})
+    (fun a b h => by show a 3 = dryVal ↔ b 3 = dryVal; rw [h 3 rfl]) hi x
 
 end UnderCapacity
 
@@ -368,7 +367,10 @@ end Standby
 
 namespace Readings
 
-/-- A history: (installed capacity, measured capacity), in units. -/
+/-- A history: (installed capacity, measured capacity), in units.  What is built and what is verified are its two
+coordinates; what is required is the figure `κ`, which no history contains, and what was designed would be a third
+coordinate.  A requirement can belong to one stage of construction, so a history can meet today's figure and miss the
+final one. -/
 abbrev Hist := Fin 3 × Fin 3
 
 /-- The figure. -/
@@ -387,11 +389,17 @@ def evidence (Γ : Set Hist) : Set Hist := restrict Γ (fun h => meas h = 1)
 inductive Verdict | met | breached
   deriving DecidableEq
 
-/-- (a) `κ` as a requirement on the tested equipment: a verdict on the record. -/
+/-- (a) `κ` as a requirement on the tested equipment: a verdict on the record.  A manual mixes seven kinds of statement:
+identification and applicability, installation requirement, physical explanation, operating limit, procedure,
+maintenance requirement, and troubleshooting guidance.  The two requirements and the limit are read as here;
+applicability and explanation, like `asClaim`, are true or false; a procedure or guidance yields no verdict
+(`asRecommendation`) unless following it is itself required. -/
 def asRequirement (h : Hist) : Option Readings.Verdict := some (if κ ≤ meas h then .met else .breached)
 /-- (b) `κ` as a claim about the equipment: "capacity ≥ κ". -/
 def asClaim (h : Hist) : Bool := decide (κ ≤ cap h)
-/-- (c) `κ` as a recommendation: no failure criterion, no verdict. -/
+/-- (c) `κ` as a recommendation: no failure criterion, no verdict.  It answers alike in every history, so it does not
+show that what it recommends is necessary: `UnderCapacity.breach_without_loss` has the service without the specified
+rate. -/
 def asRecommendation (_ : Hist) : Option Readings.Verdict := none
 
 def actual : Hist := (1, 1)
@@ -429,7 +437,8 @@ theorem claim_open_tol : Field.Underdetermined (evidence tolLaw) asClaim :=
 
 /-- Duty `D`: measured capacity at least `κ`. -/
 def dutyMet (h : Hist) : Bool := decide (κ ≤ meas h)
-/-- Accepted deviation `A`: measured capacity 1. -/
+/-- Accepted deviation `A`: measured capacity 1.  It is a breach of `D` with an acceptance on record.  An unnoticed
+deviation is a breach with neither an acceptance nor a record of the miss, and a defect is a breach not accepted. -/
 def acceptedDev (h : Hist) : Bool := decide (meas h = 1)
 /-- The amended duty `D ∪ A`. -/
 def amendedMet (h : Hist) : Bool := dutyMet h || acceptedDev h

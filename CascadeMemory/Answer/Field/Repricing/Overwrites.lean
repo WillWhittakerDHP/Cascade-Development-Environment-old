@@ -1,18 +1,20 @@
 import CascadeMemory.Answer.Field.Repricing.CheapestExplanations
 
 /-!
-# Critic bridges for gf2j9x2v (B062, critic-1)
+# Sequences of overwrites, and repricing several reports together
 
 * `overwrite_overwrite`: a sequence of overwrites is one overwrite, so "every prefix of every
   sequence" reduces to `overwrite_all_iff`.
 * `seq_iff`: agreement after every step of every finite sequence ↔ coordinatewise `Equiv`.
-* `equiv_ordConnected`: each `~ᵢ` class is order-convex (corollary of `F_update_interval`).
-* `equiv_of_threshold`: all prices above a free explanation's cost are `~ᵢ`.
-* `withdraw_card_lt`, `Sharp.withdraw_agree`, `Cascade.Answer.Field.Repricing.Examples.SharpSeparation.separate`: the n−1 horizon and
-  its witness for withdrawal-only (`v = 0`) instructions.
-* `two_coord_difference_separates_now`: class tuples differing at two coordinates can already
+* `equiv_ordConnected`: with finitely many explanations, each `~ᵢ` class is order-convex (from `F_update_interval`).
+* `two_coord_difference_separates_now`: price lists whose classes differ at two reports can already
   differ in the present field (so "differ only at r and s" does not by itself explain why a
   single repricing fails to separate).
+* `Diag_not_interval`: repricing two reports together, the prices that give a fixed field need not form an interval.
+
+All prices above the cost of an explanation that rejects nothing are `~ᵢ`, by `Field.F_update_threshold`.  The bound
+`card ι - 1` of `Field.card_lt_of_separating`, and `Examples.SharpSeparation`, which attains it, hold for overwrites
+with any prices, so also when the only instruction is to withdraw reports (price `0`).
 -/
 
 namespace Cascade.Answer.Field.Repricing.Overwrites
@@ -58,21 +60,6 @@ theorem equiv_ordConnected [Fintype E] (P : Repricing.Field ι E α) (i : ι) {a
     (hab : a ≤ b) (hbc : b ≤ c) (h : P.Equiv i a c) : P.Equiv i a b :=
   fun w => (P.F_update_interval w i hab hbc (h w)).symm
 
-theorem equiv_of_threshold (P : Repricing.Field ι E α) (i : ι) {f : E} (hf : P.D f = ∅)
-    {t t' : ℕ∞} (ht : P.c f < t) (ht' : P.c f < t') : P.Equiv i t t' :=
-  fun w => P.F_update_threshold w i hf ht ht'
-
-theorem withdraw_card_lt [Fintype ι] (P : Repricing.Field ι E α) {w w' : ι → ℕ∞} {S : Finset ι}
-    (h : P.F (Field.overwrite S 0 w) ≠ P.F (Field.overwrite S 0 w')) :
-    S.card < Fintype.card ι :=
-  P.card_lt_of_separating h
-
-theorem Sharp.withdraw_agree (n : ℕ) (S : Finset (Fin (n + 1))) (hS : S.card < n) :
-    (Examples.SharpSeparation.P n).F (Field.overwrite S 0 (Examples.SharpSeparation.w₁ n)) =
-      (Examples.SharpSeparation.P n).F (Field.overwrite S 0 (Examples.SharpSeparation.w₂ n)) :=
-  Examples.SharpSeparation.agree n S hS 0
-
-
 /-- Two price lists on two reports whose classes differ at both coordinates and whose present
 fields already differ (no instruction needed). -/
 theorem two_coord_difference_separates_now :
@@ -82,8 +69,9 @@ theorem two_coord_difference_separates_now :
   have := congrArg (fun s : Set Bool => true ∈ s) h
   simp at this
 
-/-! ## Moving two reports together breaks the interval property (j6yprft4 "Open: several
-reports").  Explanations (`Fin 3`): `0` rejects both reports, cost 0, answer `true`;
+/-! ## Moving two reports together breaks the interval property
+
+Explanations (`Fin 3`): `0` rejects both reports, cost 0, answer `true`;
 `1` rejects nothing, cost 5, answer `true`; `2` rejects report `0`, cost 2, answer `false`.
 Setting both prices to `t`: the field is `{true}` at `t = 1` and `t = 4` but contains `false`
 at `t = 2`. -/

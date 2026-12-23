@@ -3,29 +3,26 @@ import CascadeMemory.Dynamics.Runs.Returns
 
 open Cascade.Dynamics.Runs (LTS Run Run.cons Run.nil)
 
-
 /-!
-# A010 · Courses between observed endpoints: elapsed time, repeatability, and revised evidence
-
-Nothing here is adopted.  Imports only Mathlib.
+# Courses between observed endpoints: elapsed time, repeatability, and revised evidence
 
 1. **Known elapsed time.**  Every lawful course of exactly `n` steps from `x` to `z` stays in `C`
    iff no `y ∉ C` is reachable from `x` in `k` steps and reaches `z` in `n - k` (`timed_between_iff`).
-   The untimed criterion (B3-A10 `between_iff`) is its union over `n`.  Elapsed time can warrant
-   persistence that the untimed law leaves open (`Valve.one_tick_persists`, `Valve.two_ticks_open`)
-   and can force an excursion (`Examples.AlternatingLaw.two_ticks_forced`).
+   The untimed criterion (`Runs.between_iff`) is its union over `n`.  Elapsed time can warrant
+   persistence that the untimed law leaves open (`Examples.Valve.one_tick_persists`,
+   `Examples.Valve.two_ticks_open`) and can force an excursion (`Examples.AlternatingLaw.two_ticks_forced`).
 2. **A witnessed excursion and its repetition.**  A word *permits* a passage out of `C` and back
    when some course along it makes the passage, and *forces* it when it can be applied and every
    course along it (not every endpoint) leaves `C` and ends in `C`.  Under a deterministic law a
    permitted passage is forced (`det_permits_forces`); under a relation it may only be permitted
-   (`Stiction.permits_not_forces`).  A passage permitted at `x` is permitted at any `z` simulating
+   (`Examples.Stiction.permits_not_forces`).  A passage permitted at `x` is permitted at any `z` simulating
    `x` respecting `C` (`permits_of_sim`), in particular after a full return; a return of the class
    `C` alone does not suffice (`Examples.ClassReturn.class_return_blocks`).
 3. **Evidence, designation and an independent ground.**  An answer is possible when some admissible
    history meeting the evidence has it, warranted when such histories exist and all have it.
    Re-attributing one reading to another bearer acts, for the first bearer, as removing that report
-   (`Log.redesignate_removes_warrant`); a law-backed report preserves the return
-   (`Log.independent_ground`).  Every history the inquiry considers is a completed course; only the
+   (`Evidence.redesignate_removes_warrant`); a law-backed report preserves the return
+   (`Evidence.independent_ground`).  Every history the inquiry considers is a completed course; only the
    family changes.
 -/
 
@@ -146,7 +143,9 @@ inductive RunIn (S : LTS X L) (C : X → Prop) : X → List L → X → Prop
       RunIn S C x (a :: w) z
 
 /-- The word **forces** the passage: it can be applied, and every course along it (not merely every
-endpoint) leaves `C`, and every course ends in `C`. -/
+endpoint) leaves `C`, and every course ends in `C`.  Only courses that spend the whole word count: one that blocks
+earlier is ignored (`ForcesMax` in `ConditionTraces.lean` counts it).  Under a total law none blocks and the two
+agree. -/
 def Forces (S : LTS X L) (C : X → Prop) (x : X) (w : List L) : Prop :=
   (∃ z, Run S x w z) ∧ (∀ z, Run S x w z → C z) ∧ ¬ ∃ z, RunIn S C x w z
 
@@ -293,7 +292,7 @@ theorem readings_warrant_return :
   unfold Warranted Possible; decide
 
 /-- **Re-attributing the second reading to another valve removes the warrant for this valve's
-return** while leaving it possible; nothing was deleted from the log. -/
+return** while leaving it possible.  The reading still stands, as evidence about the other valve. -/
 theorem redesignate_removes_warrant :
     ¬ Warranted [.closed0] Ret ∧ Possible [.closed0] Ret := by
   unfold Warranted Possible; decide

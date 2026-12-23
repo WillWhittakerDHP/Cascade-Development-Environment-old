@@ -1,10 +1,11 @@
 import CascadeMemory.Inquiry.Issues.ExperimentOrder
 
 /-!
-# B006 critic-1 probe of `B006.ExperimentOrder` (e5f31e4)
+# When `∅ ∈ I` is redundant in the issue order
 
 `∅ ∈ I` is redundant as soon as the situation type `M` is inhabited (then `O₂` is inhabited,
-`v` being a function out of `M`). So `empty_mem_needed` lives only at `M = Empty`.
+`v` being a function out of `M`).  So the failure in `Issues.ExperimentOrder.empty_mem_needed` occurs only with `M`
+empty.
 -/
 
 namespace Cascade.Support.Resolution.Limits.ObstructionCatalogue

@@ -31,12 +31,8 @@ batch mapping σ over declarations, namespaces and module paths, and prove that 
 for a namespace split across files: in that module's file its `namespace`/`end` lines follow the rule, its
 declarations take the longest matching rule (a file rule winning a tie with a global one), and auto-named instances are predicted from it.  An `open F (a b)`
 list whose names go to several namespaces becomes one line per namespace; an `open F` of a namespace σ empties opens
-where its members went.  Files in compiled directories (Inherited, Pinned, Tooling) are compiled and read
-with the tree but never edited.  When a batch changes subjects' modules, namespaces or sources, subject.json is
-rewritten, the account's declaration references (`{{lean …}}`, `{{use …}}`, `grounds:`, `partial:`) that σ would
-leave naming nothing or something else are rewritten to a form naming the same declaration (prose is not touched),
-and `memory.py facts SUBJECT` and `memory.py check all` must pass, or the batch rolls back.  Frozen subjects
-(`subjects/FROZEN.json`) are left as they are.
+where its members went.  Files in compiled directories (Pinned, Tooling) are compiled
+and read with the tree but never edited.
 
 Runs from a Lab workspace through `python_script`: standard library only, no network, no git.  The tree, the build
 and the data directory come from `tree.py`'s settings.  Exit codes are `consolidate.py`'s.  `migrate.py rename` and
@@ -1240,16 +1236,6 @@ class Planner:
         return bool(set(IDENT_TOKEN.findall(text)) & self.scope_words or
                     {parts(t)[-1] for t in IDENT_TOKEN.findall(text) if "." in t} & self.scope_words)
 
-    def subject_namespace(self, ns):
-        """Where a subject's namespace went: its new name under a rule, else the namespaces σ sent its members to
-        when it is emptied, else None (unchanged)."""
-        nt = self.ex.namespace(ns)
-        if nt != ns:
-            return [nt]
-        if ns in self.emptied:
-            return sorted(x for x in self.ns_image[ns] if x and x != ns)
-        return None
-
     def _open_new(self, t, module):
         """The namespaces an `open` of `t` in `module`'s file names afterwards, besides `t` itself: its new name if a
         rule moves it, else, if σ empties it, every namespace its members went to (a split)."""
@@ -2013,7 +1999,7 @@ class Planner:
                "spec_digest": spec_digest(self.spec, self.to_layout),
                "bound_to": {"sources": tree.digest_obj(self.hashes), "build": self.receipt.get("rows"),
                             "facts_digest": self.facts_digest, "tools": tool_digests(),
-                            "layout": st.layout.describe(), "subjects": subjects_digest(st.repo)},
+                            "layout": st.layout.describe()},
                "grants_authority": False,
                "authority_note": "A plan records an intention. Applying it needs the authority of the commission "
                                  "that owns the sources (relocate.py apply --commission); this document confers none.",
@@ -2178,19 +2164,6 @@ def scope_facts(dump, modules):
     return compare.Facts(rows, None, None, None, imports, ident)
 
 
-SUBJECTS = "CascadeMemory/subjects"
-MEMORY = "CascadeMemory/memory.py"
-
-
-def subjects_digest(repo):
-    """The subjects' files and the memory tool: what a batch's memory check reads besides the Lean."""
-    root = repo / SUBJECTS
-    files = sorted(p for p in root.rglob("*") if p.is_file()) if root.is_dir() else []
-    if (repo / MEMORY).is_file():
-        files.append(repo / MEMORY)
-    return tree.digest_obj([(p.relative_to(repo).as_posix(), tree.file_sha(p)) for p in files])
-
-
 def snap_file(snap, path):
     """Keep a file's bytes (or its absence) in a batch's snapshot before the batch changes it."""
     path = pathlib.Path(path)
@@ -2221,186 +2194,6 @@ def follow_controls(state, moves, snap):
         snap_file(snap, path)
         path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return hit
-
-
-class _SubjectNames:
-    """The names an account can write for a declaration, resolved as `memory.py`'s `Subject.resolve` does: the
-    full name; a subject namespace followed by the name; the one declaration of the subject whose name ends in
-    `.` + the written name; a declaration another subject maintains (origin `subject`), by its full name or
-    within that subject's namespaces."""
-
-    def __init__(self, decls, namespaces, others):
-        self.decls, self.namespaces, self.others = set(decls), list(namespaces), others
-        self.short = {}
-        for n in self.decls:
-            self.short.setdefault(n.split(".")[-1], []).append(n)
-
-    def resolve(self, name):
-        name = name.strip("`")
-        if name in self.decls:
-            return name
-        for ns in self.namespaces:
-            if f"{ns}.{name}" in self.decls:
-                return f"{ns}.{name}"
-        c = [x for x in self.short.get(name.split(".")[-1], []) if x.endswith("." + name)]
-        if c:
-            return c[0] if len(c) == 1 else None
-        for own, nss in self.others:
-            for full in [name] + [f"{ns}.{name}" for ns in nss]:
-                if full in own:
-                    return full
-        return None
-
-
-ACCOUNT_REF = re.compile(r"(\s*\{\{(?:lean|use)\s+)(.+?)(\}\}\s*)$")
-ACCOUNT_META = re.compile(r"(>\s*(?:grounds|partial):\s*)(.*)$")
-
-
-def account_references(text, old, new, renamed):
-    """account.md with every declaration reference (`{{lean …}}`, `{{use …}}`, a block's `grounds:` and
-    `partial:`) that σ would leave pointing elsewhere rewritten: a name that resolves under `old` to N and no
-    longer resolves to σ(N) under `new` is written as the shortest trailing part of σ(N), with at least as many
-    components as written, that resolves to σ(N), else σ(N) in full.  Prose and fenced text are not touched.
-    Returns (text, [(written, rewritten)])."""
-    changes = []
-
-    def fix(tok):
-        core = tok.strip("`")
-        if not core:
-            return tok
-        n = old.resolve(core)
-        if n is None:
-            return tok
-        target = renamed.get(n, n)
-        if new.resolve(core) == target:
-            return tok
-        ps = target.split(".")
-        k = min(len(core.split(".")), len(ps))
-        form = next((".".join(ps[-j:]) for j in range(k, len(ps) + 1) if new.resolve(".".join(ps[-j:])) == target),
-                    target)
-        changes.append((core, form))
-        return tok.replace(core, form)
-
-    def fix_list(s):
-        return re.sub(r"[^\s,]+", lambda m: fix(m.group(0)), s)
-
-    lines, fence, in_block = text.split("\n"), False, False
-    for i, line in enumerate(lines):
-        if line.startswith("```"):
-            fence = not fence
-            continue
-        if fence:
-            continue
-        if not line.startswith(">"):
-            in_block = False
-        if re.match(r">\s*\[!(\w+)\]\s*([\w-]*)\s*$", line):
-            in_block = True
-            continue
-        m = ACCOUNT_REF.match(line)
-        if m:
-            lines[i] = m.group(1) + fix_list(m.group(2)) + m.group(3)
-            continue
-        m = ACCOUNT_META.match(line) if in_block else None
-        if m:
-            lines[i] = m.group(1) + fix_list(m.group(2))
-    return "\n".join(lines), changes
-
-
-def subject_changes(state, module_map, ns_new, edited, renamed=None):
-    """The subjects a batch touches: subject.json `modules`, `namespaces` and `display_strip` rewritten to where
-    they went (`module_map`; `ns_new(ns)` -> list of new namespaces or None), account.md's declaration references
-    rewritten where σ (`renamed`: (old name, old module) -> new name) would leave them naming nothing or something
-    else, and every
-    subject whose facts.json was generated from a file the batch edits or moves (`edited`, repository paths).
-    Returns (texts, subject ids).  Frozen subjects (subjects/FROZEN.json, CE-40.3) record the corpus they were frozen
-    with: nothing in them follows it."""
-    if (state.repo / SUBJECTS / "FROZEN.json").is_file():
-        return {}, []
-    out, sids = {}, []
-    renamed = renamed or {}
-    docs, facts, news = {}, {}, {}
-    for sj in sorted((state.repo / SUBJECTS).glob("*/subject.json")):
-        docs[sj] = json.loads(sj.read_text(encoding="utf-8"))
-        facts[sj] = tree.read_json(sj.parent / "facts.json")
-    for sj, doc in docs.items():
-        new = dict(doc)
-        new["modules"] = {module_map.get(m, m): r for m, r in (doc.get("modules") or {}).items()}
-        for field in ("namespaces", "display_strip"):
-            if field not in doc:
-                continue
-            vals = []
-            for ns in doc[field]:
-                dot = ns.endswith(".")
-                got = ns_new(ns.rstrip("."))
-                for v in ([g + ("." if dot else "") for g in got] if got else [ns]):
-                    if v not in vals:
-                        vals.append(v)
-            new[field] = vals
-        news[sj] = new
-
-    # a subject's facts name a declaration with its module, so an Inherited copy that keeps its name is not
-    # taken for the original σ renames
-    image = {}
-    for t in docs:
-        for d in facts[t].get("decls") or []:
-            if isinstance(d, dict) and "name" in d:
-                image.setdefault(d["name"], renamed.get((d["name"], d.get("module")), d["name"]))
-
-    def names(s, after):
-        """How subject `s`'s account resolves names before σ, or after it (`after`)."""
-        def decls(t, own=False):
-            ns = [d["name"] for d in facts[t].get("decls") or []
-                  if isinstance(d, dict) and "name" in d and (not own or d.get("origin") == "subject")]
-            return [image[n] for n in ns] if after else ns
-        meta = news if after else docs
-        return _SubjectNames(decls(s), meta[s].get("namespaces") or [],
-                             [(set(decls(t, True)), meta[t].get("namespaces") or []) for t in docs if t != s])
-
-    for sj, doc in docs.items():
-        new, touched = news[sj], False
-        account = sj.parent / "account.md"
-        if renamed and account.is_file():
-            text = account.read_text(encoding="utf-8")
-            fixed, _ = account_references(text, names(sj, False), names(sj, True), image)
-            if fixed != text:
-                out[account], touched = fixed, True
-        sources = set((facts[sj].get("sources") or {}))
-        if new != doc:
-            out[sj] = json.dumps(new, indent=1, ensure_ascii=False) + "\n"
-        if new != doc or touched or sources & set(edited):
-            sids.append(sj.parent.name)
-    return out, sids
-
-
-def subjects_step(state, texts, sids, snap):
-    """Rewrite the subjects' files, regenerate the affected subjects' facts and run the memory check over every
-    subject (`memory.py facts SID`, `memory.py check all`).  Returns (ok, record).  The snapshot keeps every file of
-    each subject directory, so a failure restores them byte for byte."""
-    if not sids:
-        return True, {"subjects": []}
-    for sid in sids:
-        for p in sorted((state.repo / SUBJECTS / sid).rglob("*")):
-            if p.is_file():
-                snap_file(snap, p)
-    for path, text in texts.items():
-        snap_file(snap, path)
-        path.write_text(text, encoding="utf-8")
-    memory = state.repo / MEMORY
-    commands = state.memory_commands(sids) if callable(getattr(state, "memory_commands", None)) else \
-        [[sys.executable, str(memory), "facts", sid, "--portable"] for sid in sids] + \
-        [[sys.executable, str(memory), "check", "all"]]
-    record = {"subjects": sids, "rewritten": sorted(pathlib.Path(p).relative_to(state.repo).as_posix() for p in texts),
-              "commands": []}
-    if not memory.is_file() and not callable(getattr(state, "memory_commands", None)):
-        record["note"] = f"{MEMORY} is not in this repository: the subjects were rewritten and not checked"
-        return False, record
-    for cmd in commands:
-        p = subprocess.run(cmd, cwd=state.repo, capture_output=True, text=True)
-        record["commands"].append({"command": [pathlib.Path(c).name if i < 2 else c for i, c in enumerate(cmd)],
-                                   "exit": p.returncode, "tail": (p.stdout + p.stderr)[-1500:]})
-        if p.returncode:
-            return False, record
-    return True, record
 
 
 def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2, setup=None, inject=None,
@@ -2502,16 +2295,6 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
                        or [str(result.get("execution"))])
         if extra and failure is None:
             failure = ("scope", [f"{p}: changed although the plan does not edit it" for p in extra])
-        if failure is None:
-            texts, sids = subject_changes(state, planner.module_map, planner.subject_namespace,
-                                          {state.repo_rel(r) for r in planner.touched} | set(planner.file_moves.values()),
-                                          renamed={(e["old"], e["old_module"]): e["new"]
-                                                   for e in planner.sigma_entry()["declarations"]})
-            ok, res["subjects"] = subjects_step(state, texts, sids, snap)
-            if not ok:
-                failure = ("memory check", [f"{' '.join(c['command'])}: exit {c['exit']}: {c['tail'][-400:]}"
-                                            for c in res["subjects"]["commands"] if c["exit"]]
-                           or [res["subjects"].get("note", "the subjects were not checked")])
     except Halt:
         raise
     except SystemExit as exc:
@@ -2562,7 +2345,7 @@ def apply_batch(state, spec, authority, store, to_layout=None, kind=None, jobs=2
              "evidence": {"verification": {"certified": True, "check": result.get("check"),
                                            "result_digest": tree.digest_obj(res["verification"])},
                           "files": sorted(planner.touched), "moves": planner.file_moves,
-                          "subjects": res.get("subjects"), "negative_controls": res.get("controls"),
+                          "negative_controls": res.get("controls"),
                           "joined": res.get("joined", []),
                           "residue": {"current": left["current"][:500], "current_total": len(left["current"]),
                                       "history_total": len(left["history"]),
@@ -2742,7 +2525,7 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
                                 "which is outside this tree's graph (set it aside where that file is in the population)")
     public = [{k: v for k, v in i.items() if not k.startswith("_")} for i in plan_items]
     base_sources = tree.digest_obj(state.hashes())
-    key = tree.digest_obj([public, base_sources, subjects_digest(state.repo), tool_digests()])
+    key = tree.digest_obj([public, base_sources, tool_digests()])
     res = {"schema": RESULT_SCHEMA, "action": "set-aside", "files": len(items), "imports_rewritten": len(import_edits)}
     if refusals:
         res.update(verdict="refused", status="refused", reasons=refusals[:40])
@@ -2824,14 +2607,6 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
                        and (not os.path.exists(p) or pathlib.Path(p).read_bytes() != data))
         if extra and failure is None:
             failure = ("scope", [f"{p}: changed although set-aside does not change it" for p in extra])
-        if failure is None:
-            texts, sids = subject_changes(state, mods, lambda ns: None,
-                                          {state.repo_rel(u) for u in import_edits} | {i["from"] for i in plan_items})
-            ok, res["subjects"] = subjects_step(state, texts, sids, snap)
-            if not ok:
-                failure = ("memory check", [f"{' '.join(c['command'])}: exit {c['exit']}: {c['tail'][-400:]}"
-                                            for c in res["subjects"]["commands"] if c["exit"]]
-                           or [res["subjects"].get("note", "the subjects were not checked")])
     except SystemExit as exc:
         failure = ("tool", [str(exc)])
     if failure:
@@ -2870,7 +2645,7 @@ def set_aside(state, items, authority, store=None, jobs=2, setup=None, inject=No
                                            "result_digest": tree.digest_obj(res["verification"]),
                                            "compared": "A without the modules set aside out of the build, against B"},
                           "imports_rewritten": {state.repo_rel(u): len(e) for u, e in sorted(import_edits.items())},
-                          "negative_controls": controls, "subjects": res.get("subjects")},
+                          "negative_controls": controls},
              "authority": authority, "tools": tool_digests(), "at": now()}
     entry["id"] = tree.digest_obj(entry)[:16]
     store.append(entry)

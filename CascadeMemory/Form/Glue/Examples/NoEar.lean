@@ -5,10 +5,12 @@ import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Tauto
 
 /-!
-# 4(a): gluing without an elimination order
+# Gluing without an elimination order
 
 `S = {000, 002, 011, 021, 110, 202} ⊆ (Fin 3)^3`, indexed by `Fin 6`, readings the three
-pair projections `xy, yz, xz` (indices `0, 1, 2`).
+pair projections `xy, yz, xz` (indices `0, 1, 2`).  Every attainable join-consistent family is realized (`realized`),
+yet the readings cannot be eliminated one by one (`not_eliminable`): the first condition of the ear step fails for
+every reading (`ear_condition_fails`).
 -/
 
 namespace Cascade.Form.Glue.Examples.NoEar
@@ -97,10 +99,10 @@ theorem core (X0 X1 X2 X3 X4 Y0 Y1 Y2 Y3 Y4 Z0 Z1 Z2 Z3 Z4 : Prop)
 /-- One pairwise implication, read off from join-consistency. -/
 syntax "jc" term:max term:max term:max term:max : tactic
 macro_rules
-  | `(tactic| jc $hJ $k $l $s) => `(tactic| (intro h; obtain ⟨t, ht, hc⟩ := jc_step $hJ $k $l (by decide) $s h; fin_cases t <;> first | exact absurd hc (by decide) | exact ht | exact Or.inl ht | exact Or.inr ht))
+  | `(tactic| jc $hJ $k $l $s) => `(tactic|
+      (intro h; obtain ⟨t, ht, hc⟩ := jc_step $hJ $k $l (by decide) $s h
+       fin_cases t <;> first | exact absurd hc (by decide) | exact ht | exact Or.inl ht | exact Or.inr ht))
 
-/-- **4(a), gluing:** every attainable join-consistent family on the three readings is
-realized. -/
 theorem realized (e : ∀ _ : Fin 3, Set (Fin 3 × Fin 3)) (hA : Attainable va Set.univ e)
     (hJ : JoinConsistent va Set.univ e) : RealizedOn va Set.univ e := by
   obtain ⟨q1, q2, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, q13, q14, q15⟩ :=
@@ -154,8 +156,8 @@ theorem two_determine : ∀ i : Fin 3, ∀ s t : Fin 6, (∀ k, k ≠ i → va k
 theorem not_ker_le : ∀ i j : Fin 3, i ≠ j → ∃ s t : Fin 6, va j s = va j t ∧ va i s ≠ va i t := by
   decide
 
-/-- **4(a), no ear:** for every reading `i` (with `R` the other readings) and every `j ∈ R`,
-condition (a) of the ear step fails. -/
+/-- For every reading `i` (with `R` the other readings) and every `j ∈ R`,
+the first condition of the ear step (`Eliminable`) fails. -/
 theorem ear_condition_fails (R : Set (Fin 3)) (i j : Fin 3) (hi : i ∉ R) (hj : j ∈ R)
     (hU : insert i R = Set.univ) :
     ker (va i) ⊔ kerOn va R ≠ ker (va i) ⊔ ker (va j) := by
@@ -175,7 +177,6 @@ theorem ear_condition_fails (R : Set (Fin 3)) (i j : Fin 3) (hi : i ∉ R) (hj :
   obtain ⟨s, t, h1, h2⟩ := not_ker_le i j (fun h => hi (h ▸ hj))
   exact h2 (ker_def.mp (Setoid.le_def.mp hji (ker_def.mpr h1)))
 
-/-- **4(a), no elimination order:** the full index set is not eliminable. -/
 theorem not_eliminable : ¬ Eliminable va (Set.univ : Set (Fin 3)) := by
   intro hE
   generalize hU : (Set.univ : Set (Fin 3)) = U at hE

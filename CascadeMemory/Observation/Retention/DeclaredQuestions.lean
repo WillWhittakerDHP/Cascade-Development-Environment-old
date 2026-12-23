@@ -48,12 +48,14 @@ greatest-post-fixed-point argument).  The informative condition, added after tha
 the present answer (respects its kernel), then retention for `Ω₁` alone already suffices for every
 interleaving.  The counterexample keeps two presents alike under every word of either class and
 separates them by one interleaving; it violates the kernel condition.  Its two operation classes act
-on one carrier, so it does not by itself model physical change against change of information (the
-critic's repair: a product carrier).
+on one carrier, so it does not by itself model physical change against change of information;
+on a product carrier the failure remains (`Examples.ProductCarrier.separate_not_joint` in `SeparateNotJoint.lean`).
 
-**Scope: deterministic, total operations.**  `act : S → Op → S`.  For relational operations (A08's
-`Sys`, which A10's formation also uses) the retained record depends on a further semantic choice — may, must,
-failures, bisimulation; see the critic's `Branch.may_equiv` and `Branch.must_separates`.
+**Scope: deterministic, total operations.**  `act : S → Op → S`.  Relational operations are covered on sets of
+possible states, where the post-image is such an `act` (`relational_record` in `InfiniteHistories.lean`).  The record
+then depends on the question asked of the set — may, must, or whether some run goes on forever; see
+`Branch.may_equiv` and `Branch.must_separates`.  Bisimilarity, which
+compares states successor by successor, has its own account (`Cascade.Dynamics.Bisimulation.bisimilar_iff_csr`).
 
 What this does not supply: a finite representation, an effective minimizer, a physical meaning for
 the retained classes, or a probability model.  Those are different demands (see the synthesis).
@@ -147,7 +149,11 @@ theorem a09_fut_eq_iff_a10_fut (U : Op → S → S) (q : S → O) (s s' : S) :
 /-- Admissible operation words of a class `Ω`. -/
 abbrev Words (Ω : Set Op) := {w : List Op // ∀ o ∈ w, o ∈ Ω}
 
-/-- **The scoped future-answer map**: the answer after every admissible word. -/
+/-- **The scoped future-answer map**: the answer after every admissible word.  Its values depend on the operations as
+well as the states: a set of retained values alone fixes neither how later alternatives branch nor how attributes depend
+on one another.  When a new question or operation is not resolved by what was retained, one may retain a richer record,
+express the replacement or withdrawal in the original operations, keep identity and provenance as further observations,
+or supply a justified refinement. -/
 def futMap (act : S → Op → S) (obs : S → O) (Ω : Set Op) (s : S) : Words Ω → O :=
   fun w => obs (runOps act s w.1)
 
@@ -304,9 +310,10 @@ theorem separate_not_joint :
     Fut act obs {true} 0 1 ∧ Fut act obs {false} 0 1 ∧ ¬ Fut act obs ({true} ∪ {false}) 0 1 :=
   ⟨fut_a, fut_b, not_fut_ab⟩
 
-/-- The same failure for a retained summary: the summary that forgets the difference between `0` and
-`1` and between `2` and `3` suffices for each class separately, through A10's `summary_suffices_iff`,
-and fails for the mixture. -/
+/-- The summary that forgets the difference between `0` and `1` and between `2` and `3`.  It suffices for `true` alone
+and fails for the mixture (`summary_separate_not_joint`).  It fails for `false` alone too, since `false` takes `2` to `4`
+and fixes `3`; a summary that suffices for each class separately and not for the mixture is `lam`
+(`lam_separate_not_joint` in `SeparateNotJoint.lean`). -/
 def κ : Fin 5 → Fin 3 := fun s => if s.val ≤ 1 then 0 else if s.val ≤ 3 then 1 else 2
 
 theorem summary_separate_not_joint :

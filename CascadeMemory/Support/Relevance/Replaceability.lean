@@ -19,6 +19,13 @@ Research corollaries, not adopted mathematics.
   the view; under the identity view every determined deletion is replaceable.
 * `withdraw_duplicate`: withdrawal on a premise record removes one occurrence; a premise accepted twice is
   not withdrawn by one withdrawal, although the family ignores multiplicity.
+
+Left open: whether persistent facts, repeated reports from one source, consumable capacities and one-use opportunities
+need different rules of reuse, and whether an affine or other resource-sensitive logic accounts for these rules and for
+the use, copying, support and withdrawal of premises.  An answer has to compare the operations and assumptions of the
+two theories.  In particular logical weakening has not been identified with evidential withdrawal: removing an unused
+assumption (`Cascade.Withdrawal.Survival.withdraw_irrelevant_excludes`) differs from removing support that a conclusion
+uses (`Cascade.Support.Essential`).
 -/
 
 namespace Cascade.Support.Relevance
@@ -81,7 +88,10 @@ section Withdrawal
 variable {M : Type}
 
 /-- **One withdrawal does not withdraw a premise accepted twice**: the premise record keeps
-multiplicity, the family does not. -/
+multiplicity, the family does not.  So a repeated acceptance counts as independent support.  If withdrawing a report
+should take its copies with it, content does not suffice and the record must say which occurrence rests on which
+(`Inquiry.Revision.Copy.copy_vs_independent`, `Inquiry.Revision.Copy.dependence_is_retained`); whether a premise record
+should treat copies as this one does is left open. -/
 theorem withdraw_duplicate [DecidableEq (M → Prop)] (base : Set M) (p : M → Prop)
     (ps : List (M → Prop)) :
     Cascade.Supply.famOf base ((p :: p :: ps).erase p) = Cascade.Supply.famOf base (p :: p :: ps) := by

@@ -15,6 +15,7 @@ import CascadeMemory.Inquiry.Resolution.LinearTargets
 namespace Cascade.Inquiry.Resolution.LinearTargets
 
 open Filter Topology
+open Cascade.Observation.Recovery (neverSeen mem_neverSeen)
 
 section RealDichotomy
 
@@ -41,14 +42,13 @@ theorem ediam_submodule_eq_zero_or_top (S : Submodule ℝ Y) :
       _ ≤ Metric.ediam (S : Set Y) := Metric.edist_le_ediam_of_mem S.zero_mem hmem
 
 /-- The extended diameter of the consistent target values does not depend on the true initial
-state: it is the extended diameter of `(F ∘ Aᵗ)(unseen A C)`. -/
+state: it is the extended diameter of `(F ∘ Aᵗ)(neverSeen A C)`. -/
 theorem ediam_consistentValues (A : V →ₗ[ℝ] V) (C : V →ₗ[ℝ] W) (F : V →ₗ[ℝ] Y) (t : ℕ) (x : V) :
     Metric.ediam (consistentValues A C F t x) =
-      Metric.ediam (((unseen A C).map (F ∘ₗ (A ^ t)) : Submodule ℝ Y) : Set Y) := by
+      Metric.ediam (((neverSeen A C).map (F ∘ₗ (A ^ t)) : Submodule ℝ Y) : Set Y) := by
   rw [consistentValues_eq]
   exact (IsometryEquiv.addLeft (F ((A ^ t) x))).isometry.ediam_image _
 
-/-- **Item 6b.** At each date the consistent target values have extended diameter `0` or `⊤`. -/
 theorem ediam_consistentValues_eq_zero_or_top (A : V →ₗ[ℝ] V) (C : V →ₗ[ℝ] W) (F : V →ₗ[ℝ] Y)
     (t : ℕ) (x : V) :
     Metric.ediam (consistentValues A C F t x) = 0 ∨
@@ -63,7 +63,7 @@ theorem ediam_consistentValues_eq_zero_iff (A : V →ₗ[ℝ] V) (C : V →ₗ[�
   rw [ediam_consistentValues, datedResolved_iff]
   constructor
   · intro h u hu
-    have hm : F ((A ^ t) u) ∈ (((unseen A C).map (F ∘ₗ (A ^ t)) : Submodule ℝ Y) : Set Y) :=
+    have hm : F ((A ^ t) u) ∈ (((neverSeen A C).map (F ∘ₗ (A ^ t)) : Submodule ℝ Y) : Set Y) :=
       ⟨u, hu, rfl⟩
     have := Metric.edist_le_ediam_of_mem (Submodule.zero_mem _) hm
     rw [h, nonpos_iff_eq_zero, edist_eq_zero] at this
@@ -74,8 +74,6 @@ theorem ediam_consistentValues_eq_zero_iff (A : V →ₗ[ℝ] V) (C : V →ₗ[�
     simp only [LinearMap.comp_apply]
     rw [h u hu, h u' hu']
 
-/-- **Item 6b'.** The consistent target values at date `t` are the single true value or an
-unbounded set. -/
 theorem consistentValues_singleton_or_unbounded (A : V →ₗ[ℝ] V) (C : V →ₗ[ℝ] W)
     (F : V →ₗ[ℝ] Y) (t : ℕ) (x : V) :
     consistentValues A C F t x = {F ((A ^ t) x)} ∨
@@ -88,9 +86,9 @@ theorem consistentValues_singleton_or_unbounded (A : V →ₗ[ℝ] V) (C : V →
     rw [Metric.isBounded_iff_ediam_ne_top, h]
     exact fun h' => h' rfl
 
-/-- **Item 6c.** No gradual improvement: if the extended diameter of the consistent target values
-(for some initial state `x`; it is the same for all) tends to `0`, then the target is resolved at
-every date from some date on. -/
+/-- No gradual improvement. The hypothesis for one initial state `x` is the hypothesis for all
+(`ediam_consistentValues`). The extended diameter is essential: Mathlib's real `Metric.diam` is `0`
+on unbounded sets, so with it the hypothesis would hold for `halfHidden`, which resolves no date. -/
 theorem eventually_datedResolved_of_tendsto_ediam (A : V →ₗ[ℝ] V) (C : V →ₗ[ℝ] W)
     (F : V →ₗ[ℝ] Y) (x : V)
     (h : Tendsto (fun t => Metric.ediam (consistentValues A C F t x)) atTop (𝓝 0)) :
@@ -106,7 +104,7 @@ theorem eventually_datedResolved_of_tendsto_ediam (A : V →ₗ[ℝ] V) (C : V �
 
 end RealDichotomy
 
-/-! ## Item 5: a nilpotent shift where the eigenvector test is not exact -/
+/-! ## A nilpotent shift where the eigenvector test is not exact -/
 
 section NilpotentExample
 
@@ -137,8 +135,8 @@ theorem readZ_shift3_pow_succ (k : ℕ) (p : ℝ × ℝ × ℝ) : readZ ((shift3
   simp
 
 /-- The unseen subspace of the shift is the plane `z = 0`. -/
-theorem mem_unseen_shift3 (u : ℝ × ℝ × ℝ) : u ∈ unseen shift3 readZ ↔ u.2.2 = 0 := by
-  rw [mem_unseen_iff]
+theorem mem_unseen_shift3 (u : ℝ × ℝ × ℝ) : u ∈ neverSeen shift3 readZ ↔ u.2.2 = 0 := by
+  rw [mem_neverSeen]
   constructor
   · intro h
     simpa using h 0
@@ -154,7 +152,7 @@ theorem shift3_not_resolved_zero : ¬ DatedResolved shift3 readZ targetY 0 := by
   have := h (0, 1, 0) ((mem_unseen_shift3 _).2 rfl)
   simp at this
 
-/-- The date-1 target is resolved. -/
+/-- The date-1 target is resolved: it is the first reading itself, since `targetY ∘ shift3 = readZ`. -/
 theorem shift3_resolved_one : DatedResolved shift3 readZ targetY 1 := by
   rw [datedResolved_iff]
   intro u hu
@@ -190,12 +188,12 @@ theorem shift3_eigenvector {μ : ℝ} {v : ℝ × ℝ × ℝ}
       · exact h
     exact hne (by rw [ha, hb, hc]; rfl)
 
-/-- **Item 5.** The eigenvector test is not exact: the target vanishes on every eigenvector of
+/-- The eigenvector test is not exact: the target vanishes on every eigenvector of
 the shift (and these lie in the unseen subspace), yet `(0, 1, 0)` is unseen with target value
 `1`, so the date-0 target is not resolved; the date-1 target is resolved. -/
 theorem shift3_eigenvector_test_not_exact :
-    (∀ μ v, Module.End.HasEigenvector shift3 μ v → v ∈ unseen shift3 readZ ∧ targetY v = 0) ∧
-      ((0, 1, 0) : ℝ × ℝ × ℝ) ∈ unseen shift3 readZ ∧ targetY (0, 1, 0) ≠ 0 ∧
+    (∀ μ v, Module.End.HasEigenvector shift3 μ v → v ∈ neverSeen shift3 readZ ∧ targetY v = 0) ∧
+      ((0, 1, 0) : ℝ × ℝ × ℝ) ∈ neverSeen shift3 readZ ∧ targetY (0, 1, 0) ≠ 0 ∧
       ¬ DatedResolved shift3 readZ targetY 0 ∧ DatedResolved shift3 readZ targetY 1 := by
   refine ⟨fun μ v hv => ?_, (mem_unseen_shift3 _).2 rfl, by simp, shift3_not_resolved_zero,
     shift3_resolved_one⟩
@@ -204,7 +202,7 @@ theorem shift3_eigenvector_test_not_exact :
 
 end NilpotentExample
 
-/-! ## Item 6d: pointwise decay without resolution -/
+/-! ## Pointwise decay without resolution -/
 
 section ContractionExample
 
@@ -229,14 +227,14 @@ theorem halfHidden_pow_apply (k : ℕ) (p : ℝ × ℝ) :
     simp only [halfHidden, LinearMap.coe_mk, AddHom.coe_mk, pow_succ]
     ext <;> simp; ring
 
-theorem mem_unseen_halfHidden (u : ℝ × ℝ) : u ∈ unseen halfHidden readFst ↔ u.1 = 0 := by
-  rw [mem_unseen_iff]
+theorem mem_unseen_halfHidden (u : ℝ × ℝ) : u ∈ neverSeen halfHidden readFst ↔ u.1 = 0 := by
+  rw [mem_neverSeen]
   simp [readFst, halfHidden_pow_apply]
 
-/-- **Item 6d.** On every unseen state the date-`t` target tends to `0`, yet the target is
-resolved at no date. -/
+/-- The dynamics contract the unseen difference, but no history narrows the set of
+possible values; a supplied bound on the initial state does that, not the readings. -/
 theorem halfHidden_tendsto_but_never_resolved :
-    (∀ v ∈ unseen halfHidden readFst,
+    (∀ v ∈ neverSeen halfHidden readFst,
         Tendsto (fun t : ℕ => targetSnd ((halfHidden ^ t) v)) atTop (𝓝 0)) ∧
       ∀ t, ¬ DatedResolved halfHidden readFst targetSnd t := by
   constructor

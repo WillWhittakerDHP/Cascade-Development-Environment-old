@@ -2,22 +2,18 @@ import CascadeMemory.Inquiry.Issues.PartitionDecomposition
 import Mathlib.Data.Set.Finite.Lattice
 
 /-!
-# B004 critic-2: checks on PartitionDecomposition (claims 5-7)
+# Limits of the inquisitive form and of Gilmore's criterion
 
-Research Lean (not adopted), commission B004, participant critic-2.
+With no situations and some outcome, an observation resolves a question without answers although `Γ` does not support
+the implication.  If there is some response, Gilmore's condition gives pairwise witnessing on the finite states over
+any type of situations; the converse fails over infinitely many (`Gap`).
 -/
 
 namespace Cascade.Inquiry.Issues.Limits.PartitionDecomposition
 
 open _root_.Inquiry.Resolution _root_.Organization.Incidence Issues.MentionSome Issues.PartitionDecomposition
 
-/-! ## Claim 5: PairTransitive is Mathlib's `Transitive` (if present) -/
-
--- Checked by critic-2: `#check @Transitive` fails with "Unknown identifier `Transitive`" on
--- 1.0.1+lean4.36.0, so `PairTransitive` restating its body is justified.
-
-/-! ## Claim 6: `Nonempty A` in `resolves_iff_inqImp` is a real edge (W empty, O nonempty). -/
-
+/-- `Nonempty A` is needed in `resolves_iff_inqImp`: here there are no situations and no answers, but one outcome. -/
 theorem resolves_iff_inqImp_needs_hyp :
     Cascade.Observation.Resolves (Set.univ : Set Empty) (fun e : Empty => (e.elim : Unit))
         (fun e : Empty => e) ∧
@@ -27,7 +23,7 @@ theorem resolves_iff_inqImp_needs_hyp :
   obtain ⟨a, -⟩ := h ∅ (Set.empty_subset _) ⟨(), fun w hw => hw.elim⟩
   exact a.elim
 
-/-! ## Claim 7: Gilmore gives finite pairwise witnessing over ANY situation type. -/
+/-! ## Gilmore's condition and the finite states, over any type of situations -/
 
 /-- Pairwise witnessing restricted to finite states. -/
 def FinPairwiseWitnessed {W : Type} (I : Issue W) : Prop :=

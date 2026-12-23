@@ -1,5 +1,5 @@
 import CascadeMemory.Organization.ElementField.FieldFormula
-import CascadeMemory.Organization.Laws.Separable
+import CascadeMemory.Organization.Laws.SingleCoordinate
 import Organization.PerspectiveCells
 
 open Cascade.Organization.SeparableLaws (exLaw_not_separable_general)
@@ -11,9 +11,13 @@ open Cascade.Organization.SeparableLaws (exLaw_not_separable_general)
 1. `field_local_needs_new_nonempty`: locality (A5) fails when the changed set `A' y` is empty:
    changing one bearer's admissible set to `∅` changes the field at every other bearer.
 2. `exLaw_not_separable_general`: the existential law is not separable on any bearer type with two
-   distinct bearers (any `P`, `C`); and `exLaw_separable_unique`: with one bearer it is separable.
+   distinct bearers (any `P`, `C`); and `exLaw_separable_unique`: with one bearer it is separable,
+   as every law is (`SeparableLaws.pointwise_of_unique`).
 3. `combination_iff_reach`: `Organization.PerspectiveCells.CombinationFact` is exactly the
    per-bearer statement "the joint record value is realized only on the joint reach set".
+   `reach_law_weakest`: for any family `A` and record `R`, the per-bearer constraint "a value satisfying
+   `R` occurs only on the reach set of `A`" has that same reach set, and contains every family whose
+   reach set lies inside it.
 4. `rect_B_indispensable`: in a general rectangular element family, deleting perspective B
    entirely (its admissible sets and its record) and adding any fact about A's assignment that the
    full family entails leaves the answer open whenever `Lic ∩ F₁` has two points, one of them in
@@ -46,8 +50,7 @@ theorem field_local_needs_new_nonempty :
 open Organization.Laws SeparableLaws in
 theorem exLaw_separable_unique {P C : Type} (p : P) (x : C) :
     Separable (ExLaw (β := Unit) p x) :=
-  ⟨fun _ => {s | x ∈ s p}, fun c => ⟨fun ⟨b, hb⟩ b' => by cases b; cases b'; exact hb,
-    fun h => ⟨(), h ()⟩⟩⟩
+  pointwise_separable (pointwise_of_unique _)
 
 /-! ## 3. The combination fact is the joint reach set, as a per-bearer law -/
 
@@ -90,12 +93,12 @@ theorem combination_iff_reach (s : Sit) :
 
 end Comb
 
-/-- General form: the weakest per-bearer constraint with a given reach set. Any admissible family
-with the same reach set lies inside it. -/
-theorem reach_law_weakest {X V : Type} (A A' : X → Set V) (R : V → Prop)
-    (h : reachSet A' R ⊆ reachSet A R) (x : X) :
-    A' x ⊆ {a | R a → x ∈ reachSet A R} :=
-  fun a ha hr => h ⟨a, ha, hr⟩
+theorem reach_law_weakest {X V : Type} (A : X → Set V) (R : V → Prop) :
+    reachSet (fun x => {a | R a → x ∈ reachSet A R}) R = reachSet A R ∧
+    ∀ A' : X → Set V, reachSet A' R ⊆ reachSet A R →
+      ∀ x, A' x ⊆ {a | R a → x ∈ reachSet A R} :=
+  ⟨Set.Subset.antisymm (fun _ ⟨_, ha, hr⟩ => ha hr) fun _ h => let ⟨a, _, hr⟩ := h; ⟨a, fun _ => h, hr⟩,
+    fun _ h _ a ha hr => h ⟨a, ha, hr⟩⟩
 
 /-! ## 4. "Two perspectives needed" in a general rectangular element family -/
 

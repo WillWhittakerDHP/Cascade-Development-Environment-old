@@ -1,11 +1,7 @@
 import CascadeMemory.Family.UpperSets.Boundary
 
 /-!
-# B013 — a Sperner bound for the boundary of an upper set of finite sets
-
-Research Lean (not adopted), commission B013, participant formalizer-2, Cascade 1.0.1
-(build 1.0.1+lean4.36.0). Pure order theory over Mathlib, plus B012's `minimals`,
-`maximalsCompl`, `boundary`, `Determines` (`Family/UpperSets/Boundary.lean`).
+# A Sperner bound for the boundary of an upper set of finite sets
 
 For an upper set `U` of `Finset α` with `|α| = n`:
 
@@ -18,7 +14,7 @@ For an upper set `U` of `Finset α` with `|α| = n`:
   `{K | r ≤ |K|}` with `1 ≤ r ≤ n`, `|Min| = choose n r` and `|Max Uᶜ| = choose n (r-1)`;
   so the sum is `choose (n+1) r`.
 * `middle_threshold_eq`: equality in the bound for `r = n/2 + 1`.
-* `ncard_boundary_le`, `exists_determining_le`, `middle_threshold_teaching`: in B012's terms,
+* `ncard_boundary_le`, `exists_determining_le`, `middle_threshold_teaching`:
   every upper set is determined among upper sets by at most `choose n (n/2) + choose n (n/2+1)`
   labelled sets, and the middle threshold needs exactly that many.
 -/
@@ -142,13 +138,6 @@ theorem card_minimal_add_card_maximal_le' (U : Set (Finset α)) (hU : IsUpperSet
   rw [← choose_succ_half]
   exact card_minimal_add_card_maximal_le U hU
 
-/-- The same on `Finset (Fin n)`. -/
-theorem card_minimal_add_card_maximal_le_fin (n : ℕ) (U : Set (Finset (Fin n)))
-    (hU : IsUpperSet U) :
-    {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤
-      n.choose (n / 2) + n.choose (n / 2 + 1) := by
-  simpa using card_minimal_add_card_maximal_le' U hU
-
 /-! ## Threshold families: the bound is attained -/
 
 /-- Minimal members of `{K | r ≤ |K|}` are the `r`-sets. -/
@@ -233,7 +222,7 @@ theorem middle_threshold_eq :
 theorem isUpperSet_threshold (r : ℕ) : IsUpperSet {L : Finset α | r ≤ L.card} :=
   fun _ _ hab ha => le_trans ha (Finset.card_le_card hab)
 
-/-! ## In B012's vocabulary: teaching dimension of upper sets -/
+/-! ## Teaching dimension of upper sets -/
 
 theorem ncard_boundary (U : Set (Finset α)) :
     (boundary U).ncard = {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard := by
@@ -250,7 +239,7 @@ theorem ncard_boundary_le (U : Set (Finset α)) (hU : IsUpperSet U) :
   rw [ncard_boundary]; exact card_minimal_add_card_maximal_le' U hU
 
 /-- Every upper set is determined among upper sets by a labelled set of at most
-`choose n (n/2) + choose n (n/2+1)` points (B012's `Determines`). -/
+`choose n (n/2) + choose n (n/2+1)` points. -/
 theorem exists_determining_le (U : Set (Finset α)) (hU : IsUpperSet U) :
     ∃ D, Determines D U ∧ D.ncard ≤ (Fintype.card α).choose (Fintype.card α / 2) +
       (Fintype.card α).choose (Fintype.card α / 2 + 1) :=
@@ -278,6 +267,6 @@ example : {K | Minimal (· ∈ {L : Finset (Fin 3) | 2 ≤ L.card}) K}.ncard +
 /-- `n = 0` (boundary case): only `∅`; the bound is `1`. -/
 example (U : Set (Finset (Fin 0))) (hU : IsUpperSet U) :
     {K | Minimal (· ∈ U) K}.ncard + {K | Maximal (· ∉ U) K}.ncard ≤ 1 := by
-  simpa using card_minimal_add_card_maximal_le_fin 0 U hU
+  simpa using card_minimal_add_card_maximal_le' U hU
 
 end Cascade.Family.UpperSets.SpernerBoundary

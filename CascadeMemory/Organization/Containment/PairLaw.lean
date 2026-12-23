@@ -136,7 +136,9 @@ theorem psi_not_forced :
   simp at hr
   rcases hr with rfl | rfl <;> exact absurd har (by decide)
 
-/-- Accepting `A ⊆ C ∪ B` forces `A ⊆ P ∪ B`. -/
+/-- Accepting `A ⊆ C ∪ B` forces `A ⊆ P ∪ B`, and not conversely (`EntailmentLimits.lean`), although each taken singly
+is possible and not forced. So a translation that keeps only the separate verdicts of such inclusions loses which
+entails which; it must keep the order together with the accepted covers. -/
 theorem phi_entails_psi (U : Type) (F : FourNames → Set U) (hF : Faithful F)
     (hφ : unionF F {A} ⊆ unionF F {C, B}) : unionF F {A} ⊆ unionF F {P, B} := by
   intro x hx

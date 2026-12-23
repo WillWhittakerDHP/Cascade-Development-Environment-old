@@ -1,8 +1,6 @@
 {
  "schema": "CASCADE-CONSOLIDATION-PIN-1",
  "name": "BookIIIPreparation",
- "what": "Ten modules of the Book III pre-Phase-A preparation (sources/BookIII-preparation/lean: six BookIII modules and four historical ASI modules), held here because COMMISSIONS/B3-A01/preparation/{Present,Stages,Accounts}.lean import BookIII.Furnace.Orders and BookIII.Source.Coordinates and these are their import closure. They import Mathlib only.",
- "standing": "pinned history: not a target of consolidation. Nothing is moved onto these files and they are not edited; a family whose only other members are here is not live duplication.",
  "repository": "WillWhittakerDHP/Cascade-Development-Environment",
  "commit": "7d4d2af93c7b7e73e46e28219b0c8b17469e1df9",
  "modification": "Each file is the pinned blob byte for byte except the import lines listed under import_lines_changed, which name the same modules by their path in the tree (the tree builds a module under the name of its path). No other byte differs.",

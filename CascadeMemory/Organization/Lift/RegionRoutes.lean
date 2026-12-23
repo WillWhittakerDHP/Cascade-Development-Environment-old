@@ -6,7 +6,8 @@ import CascadeMemory.Family.Fibres.FibreFamily
 # A001 — Region routes and zoom: one theorem, partition as a special case
 
 `Organization.Lift.tc_of_tc_lift` (Book II §4.2) concludes only a route between *some* members of
-the end regions.  Under the same internal-connectivity premise the conclusion strengthens to *every*
+the end regions.  Under the same premise, that any two points of a region are joined by a route (`Connected`; the route
+may leave the region), the conclusion strengthens to *every*
 pair (an `All` lift of reachability), the premise becomes exactly necessary (with reflexive routes
 of regions), and Book I's `Cascade.Abstraction.zoom_exact` is the case where the regions are the
 fibres of a map.
@@ -17,7 +18,8 @@ open _root_.Organization.Lift
 
 variable {X : Type} {𝒱 : Set (Set X)} {R : X → X → Prop}
 
-/-- **Region routes are every-pair routes under internal connectivity.** -/
+/-- **Region routes are every-pair routes when any two points of each region are joined by a route**, inside the region or
+not. -/
 theorem all_of_rtc_lift (hconn : Connected 𝒱 R) {U W : Set X} (hU : U ∈ 𝒱)
     (h : Relation.ReflTransGen (onRegions 𝒱 R) U W) :
     All (fun a c => Relation.ReflTransGen R a c) U W := by
@@ -28,8 +30,10 @@ theorem all_of_rtc_lift (hconn : Connected 𝒱 R) {U W : Set X} (hU : U ∈ �
     intro a ha c hc
     exact ((ih a ha b hb).tail hr).trans (hconn W' hW' c' hc' c hc)
 
-/-- **Exact converse**: region routes lift to every-pair routes for all regions iff every region is
-internally connected. -/
+/-- **Exact converse**: region routes lift to every-pair routes for all regions iff any two
+points of each region are joined by a route, which may leave the region.  Connection by routes inside each region is
+sufficient and not necessary: no route inside the block of `Cascade.Abstraction.Bridges.C3_block0_disconnected` joins its
+two members, and `Cascade.Abstraction.Bridges.C2_C3_connected_through_carrier` gives `Connected` there. -/
 theorem all_of_rtc_lift_iff :
     (∀ U W, U ∈ 𝒱 → Relation.ReflTransGen (onRegions 𝒱 R) U W →
         All (fun a c => Relation.ReflTransGen R a c) U W) ↔ Connected 𝒱 R := by
@@ -89,7 +93,7 @@ theorem zoomRel_iff_onRegions {u v : M} :
   ⟨fun ⟨a, b, ha, hb, e⟩ => ⟨⟨u, rfl⟩, ⟨v, rfl⟩, a, ha, b, hb, e⟩,
     fun ⟨_, _, a, ha, b, hb, e⟩ => ⟨a, b, ha, hb, e⟩⟩
 
-/-- Fibre connectivity is internal connectivity of the fibre family. -/
+/-- For the fibres of a map, `Connected` says that points with the same image are joined by a route in the whole carrier. -/
 theorem connected_fibres_iff :
     Connected (Family.Fibres.fibres f) E ↔ ∀ u v, f u = f v → Relation.ReflTransGen E u v := by
   constructor

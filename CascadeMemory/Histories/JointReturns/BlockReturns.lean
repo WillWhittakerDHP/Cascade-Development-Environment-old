@@ -1,10 +1,7 @@
-import CascadeMemory.Histories.JointReturns.OrderedCuts
+import CascadeMemory.Histories.JointReturns.UnavoidableCuts
 
 /-!
-# B048 · Blocks of shared occurrences and possible joint returns
-
-Nothing here is adopted.  Builds on `Research/B048/OrderedCuts.lean` (lab/formal-b048-ordered-cuts
-@ 7028eb83), unchanged.
+# Blocks of shared occurrences and possible joint returns
 
 * `block A B x i`: the number of shared occurrences among the first `i` letters of `x`.
 * `consistentCut_iff_block` (block lemma): for a joinable pair, a cut is consistent iff it is a cut
@@ -23,6 +20,7 @@ set_option autoImplicit false
 namespace Cascade.Histories.JointReturns.BlockReturns
 
 open OrderedCuts
+open UnavoidableCuts (PossibleReturn)
 open JointReturns (exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos proj_nil proj_of_all proj_proj)
 
 variable {L : Type}
@@ -48,7 +46,8 @@ variable (A B : L → Prop) [DecidablePred A] [DecidablePred B]
 among the first `i` letters of `x`. -/
 def block (x : List L) (i : ℕ) : ℕ := (proj (fun a => A a ∧ B a) (x.take i)).length
 
-theorem shared_take_prefix (x : List L) (i : ℕ) : proj (fun a => A a ∧ B a) (x.take i) <+: proj (fun a => A a ∧ B a) x :=
+theorem shared_take_prefix (x : List L) (i : ℕ) :
+    proj (fun a => A a ∧ B a) (x.take i) <+: proj (fun a => A a ∧ B a) x :=
   (List.take_prefix i x).filter _
 
 @[simp] theorem block_zero (x : List L) : block A B x 0 = 0 := by simp [block]
@@ -77,7 +76,8 @@ theorem exists_block_eq (x : List L) {n : ℕ} (hn : n ≤ (proj (fun a => A a �
 
 /-- **Block lemma.**  For a joinable pair (equal shared projections), a cut is consistent iff its
 two prefixes contain the same number of shared occurrences. -/
-theorem consistentCut_iff_block {u v : List L} (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (c : ℕ × ℕ) :
+theorem consistentCut_iff_block {u v : List L} (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v)
+    (c : ℕ × ℕ) :
     ConsistentCut A B u v c ↔ IsCut u v c ∧ block A B u c.1 = block A B v c.2 := by
   constructor
   · rintro ⟨hc, h⟩
@@ -88,12 +88,6 @@ theorem consistentCut_iff_block {u v : List L} (hj : proj (fun a => A a ∧ B a)
     have p2 := shared_take_prefix A B v c.2
     rw [hj] at p1
     exact (List.prefix_of_prefix_length_le p1 p2 (le_of_eq h)).eq_of_length h
-
-/-- Some joint word realizing `(u, v)` has two distinct prefixes with the same pair of local
-states (the left side of `joint_return_iff`). -/
-def PossibleJointReturn {X Y : Type} (u v : List L) (sA : ℕ → X) (sB : ℕ → Y) : Prop :=
-  ∃ w, Realizes A B w u v ∧ ∃ k₁ k₂, k₁ < k₂ ∧ k₂ ≤ w.length ∧
-    jointState A B sA sB w k₁ = jointState A B sA sB w k₂
 
 /-- The local state sequence `s` along `x` returns within one block: two positions `i₁ < i₂ ≤ |x|`
 with equal state and no shared occurrence between them. -/
@@ -113,10 +107,9 @@ some realizing joint word has a joint return iff `A` returns within one block, o
 one block, or both return between the same two blocks. -/
 theorem joint_return_iff_blocks {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a)
     (hv : ∀ b ∈ v, B b) (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (sA : ℕ → X) (sB : ℕ → Y) :
-    PossibleJointReturn A B u v sA sB ↔
+    PossibleReturn A B u v sA sB ↔
       ReturnWithinBlock A B u sA ∨ ReturnWithinBlock A B v sB ∨ CrossReturn A B u v sA sB := by
-  unfold PossibleJointReturn
-  rw [joint_return_iff A B hu hv hj sA sB]
+  refine (joint_return_iff A B hu hv hj sA sB).trans ?_
   constructor
   · rintro ⟨⟨a₁, b₁⟩, ⟨a₂, b₂⟩, h12, hne, h₁, h₂, eA, eB⟩
     rw [consistentCut_iff_block A B hj] at h₁ h₂
@@ -162,7 +155,7 @@ theorem joint_return_of_one_shared {X Y : Type} {u v : List L} (hu : ∀ a ∈ u
     (h1 : (proj (fun a => A a ∧ B a) u).length = 1)
     (hA : ∃ a₁ a₂, a₁ < a₂ ∧ a₂ ≤ u.length ∧ sA a₁ = sA a₂)
     (hB : ∃ b₁ b₂, b₁ < b₂ ∧ b₂ ≤ v.length ∧ sB b₁ = sB b₂) :
-    PossibleJointReturn A B u v sA sB := by
+    PossibleReturn A B u v sA sB := by
   rw [joint_return_iff_blocks A B hu hv hj]
   obtain ⟨a₁, a₂, ha, ha₂, eA⟩ := hA
   obtain ⟨b₁, b₂, hb, hb₂, eB⟩ := hB
@@ -204,7 +197,7 @@ theorem two_shared_no_joint_return :
     (proj (fun a => all a ∧ all a) [true, true]).length = 2 ∧
     (∃ a₁ a₂, a₁ < a₂ ∧ a₂ ≤ [true, true].length ∧ sA a₁ = sA a₂) ∧
     (∃ b₁ b₂, b₁ < b₂ ∧ b₂ ≤ [true, true].length ∧ sB b₁ = sB b₂) ∧
-    ¬ PossibleJointReturn all all [true, true] [true, true] sA sB := by
+    ¬ PossibleReturn all all [true, true] [true, true] sA sB := by
   refine ⟨rfl, by decide, ⟨0, 2, by decide, le_rfl, rfl⟩, ⟨0, 1, by decide, by decide, rfl⟩, ?_⟩
   rw [joint_return_iff_blocks all all (fun _ _ => trivial) (fun _ _ => trivial) rfl]
   rintro (⟨a₁, a₂, h, h2, e, eb⟩ | ⟨a₁, a₂, h, h2, e, eb⟩ |
@@ -217,14 +210,15 @@ theorem two_shared_no_joint_return :
     interval_cases a₂ <;> interval_cases a₁ <;> interval_cases b₂ <;> interval_cases b₁ <;>
       revert eA eB e₁ e₂ <;> decide
 
-/-- Positive hand-built example with one shared occurrence (alphabets `A3 = {0,1}`,
-`B3 = {1,2}`, `u = [0,1,0]`, `v = [2,1,2]`): both returns straddle the shared occurrence; the
-theorem gives a joint return, and the explicit word `[0,2,1,0,2]` has one at prefixes `0` and `3`. -/
+/-- States `0, 1, 0` along `u = [0, 1, 0]`, over the alphabet `A3 = {0, 1}`. -/
 def sA3 : ℕ → ℕ := fun i => if i = 1 then 1 else 0
+/-- States `0, 1, 0` along `v = [2, 1, 2]`, over the alphabet `B3 = {1, 2}`. -/
 def sB3 : ℕ → ℕ := fun i => if i = 1 then 1 else 0
 
+/-- One shared occurrence, the letter `1`, which both returns straddle.  The first part is
+`joint_return_of_one_shared`; the second exhibits a word with a return, at prefixes `0` and `3`. -/
 theorem one_shared_example :
-    PossibleJointReturn A3 B3 [0, 1, 0] [2, 1, 2] sA3 sB3 ∧
+    PossibleReturn A3 B3 [0, 1, 0] [2, 1, 2] sA3 sB3 ∧
     (Realizes A3 B3 [0, 2, 1, 0, 2] [0, 1, 0] [2, 1, 2] ∧
       jointState A3 B3 sA3 sB3 [0, 2, 1, 0, 2] 0 = jointState A3 B3 sA3 sB3 [0, 2, 1, 0, 2] 3) := by
   refine ⟨?_, ⟨?_, by decide, by decide⟩, by decide⟩

@@ -55,7 +55,9 @@ theorem reachesLeft_value (left : Bool) : reachesLeft left = left := by
   cases left <;> decide
 
 /-- Keep precisely the worlds in which the two attributed layouts have opposite outlet edges: the
-drawn layout of a world answers `reachesLeft world`, the built one answers for the opposite layout. -/
+drawn layout of a world answers `reachesLeft world`, the built one answers for the opposite layout.
+The pairs `(reachesLeft world, built world)` are exactly `DutyAssignment.Services.WarrantedComparison.crossed`; so
+`crossed_violation` there is `opposite_answers` on pairs, and `reversedOutlet` is agreement after negating one answer. -/
 def built (world : Bool) := reachesLeft (!world)
 
 theorem same_partition : Restates Set.univ reachesLeft built := by

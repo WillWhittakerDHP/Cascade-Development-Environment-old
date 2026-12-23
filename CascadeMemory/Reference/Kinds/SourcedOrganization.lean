@@ -33,9 +33,13 @@ Claims are sourced.  An **organizational claim** says the candidate has part `p`
    includes which *kind* of claim a source made and how it presupposes another kind.
 
 *Limit, recorded after criticism.*  Organization here is only "has part `p`", and the two policies transpose Book I
-§3.2's `strict` and `ifDenotes` from denotation to part presence.  Connections, interfaces and regroupings are not
-modelled here; `Reference/Identity/OrganizationAlgebra.lean` takes a first step by separating a link
-layer from a grouping layer.
+§3.2's `strict` and `ifDenotes` from denotation to part presence.  The witness is an instance of the general failure of
+accepted families to determine withdrawal (`Supply.no_withdraw_on_families`), with a Boolean *has part* attribute and a
+domain law: it exhibits no logical structure peculiar to organization, and no case in it changes its organization; only
+the accepted sources change.
+Connections, interfaces and regroupings are not modelled here; `PresupposedClaims.lean` treats claims that presuppose
+others and reports of links, and `Reference/Identity/OrganizationAlgebra.lean` separates a link layer from a grouping
+layer.
 -/
 
 set_option autoImplicit false

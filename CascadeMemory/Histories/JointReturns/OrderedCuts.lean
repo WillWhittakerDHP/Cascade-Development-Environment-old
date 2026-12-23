@@ -3,10 +3,10 @@ import CascadeMemory.Histories.JointReturns.SharedOccurrences
 import CascadeMemory.Dynamics.Composition.JointReturn
 
 /-!
-# B048 · Realizing ordered consistent cuts by one joint word
+# Realizing ordered consistent cuts by one joint word
 
-Nothing here is adopted.  Two components with alphabets `A` and `B` (predicates on a label type
-`L`); the shared letters are those satisfying both.  Local words `u` (over `A`) and `v` (over `B`).
+Two components have alphabets `A` and `B` (predicates on a label type `L`); the shared letters are those satisfying
+both.  The local words are `u` (over `A`) and `v` (over `B`).
 
 * `Realizes A B w u v`: `w` is a joint word over `A ∪ B` whose projections are `u` and `v`.
 * `IsCut u v c`: `c.1 ≤ u.length ∧ c.2 ≤ v.length`.
@@ -14,13 +14,6 @@ Nothing here is adopted.  Two components with alphabets `A` and `B` (predicates 
   projection to `A ∩ B`, `proj (fun a => A a ∧ B a)`; there is no separate definition).
 * `PassesThrough A B w u v c`: some prefix `w.take k` (`k ≤ w.length`) projects to
   `(u.take c.1, v.take c.2)`.
-
-**Provenance.**  `proj`, `proj_append`, `proj_cons_pos`, `proj_cons_neg`, `proj_proj`, `proj_of_all` and
-`exists_merge_iff` are imported from `Histories/JointReturns/SharedOccurrences.lean` (`proj_append`
-was first stated in `Research/A010/JointReturn.lean`; an earlier version of this file copied them,
-statement and proof, from `JointReturn.lean` at Dev-Env commit
-`ef7d540796e81b32cbfbb6d77912fda7bbbb328f`, which had copied them from `Joint.lean` at `166b6d6f`).
-Everything else is new.
 
 **Results.**
 1. `realize_two_cuts`: two componentwise-ordered consistent cuts of a joinable pair are passed
@@ -32,27 +25,24 @@ Everything else is new.
    ordered consistent cuts with equal `A`-state and equal `B`-state.
 4. Converse (`consistent_of_passes`, `comparable_of_passes`, `exists_realizing_through_iff`):
    every cut passed through is consistent, and any two cuts passed through by one word are
-   comparable.  Minimal witnesses in `Witness`.
+   comparable.  Neither condition is automatic (`Examples.SharedLetters.incomparable`,
+   `Examples.SharedLetters.inconsistent`); incomparable cuts need a letter in each word (`incomparable_needs_letters`),
+   an inconsistent cut a letter in one of them (`inconsistent_needs_letter`).
 -/
 
 set_option autoImplicit false
 
-open Cascade.Histories.JointReturns (exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos proj_nil proj_of_all proj_proj)
+open Cascade.Histories.JointReturns (exists_merge_iff proj proj_append proj_cons_neg proj_cons_pos proj_nil
+  proj_of_all proj_proj)
 
 namespace Cascade.Histories.JointReturns.OrderedCuts
 
 variable {L : Type}
 
-/-! ## Projections
-
-`proj`, `proj_nil`, `proj_append`, `proj_cons_pos`, `proj_cons_neg`, `proj_proj`, `proj_of_all` and the
-merge theorem `exists_merge_iff` are B3-A10's (`Cascade.Dynamics.Runs`,
-`Histories/JointReturns/SharedOccurrences.lean`). -/
+/-! ## Shared projections, realization, cuts -/
 
 theorem mem_proj (A : L → Prop) [DecidablePred A] {a : L} {w : List L} :
     a ∈ proj A w ↔ a ∈ w ∧ A a := by simp [proj]
-
-/-! ## New: shared projections, realization, cuts -/
 
 theorem proj_congr (P Q : L → Prop) [DecidablePred P] [DecidablePred Q] {w : List L}
     (h : ∀ a ∈ w, P a ↔ Q a) : proj P w = proj Q w :=
@@ -220,7 +210,6 @@ theorem realize_chain {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, 
         shared_eq_proj_left A B (fun b hb => hv b (List.mem_of_mem_take hb))] at this)
     hcomp
 
-/-- **Item 2 (n cuts), list form.**  A list of consistent cuts sorted by componentwise `≤`. -/
 theorem realize_sorted {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
     (hc : ∀ c ∈ cs, ConsistentCut A B u v c) (hs : cs.Pairwise (· ≤ ·)) :
@@ -233,7 +222,6 @@ theorem realize_sorted {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v,
   · subst hcd; exact Or.inl le_rfl
   · exact hs'.forall hc' hd hcd
 
-/-- **Item 1 (two ordered cuts).** -/
 theorem realize_two_cuts {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
     (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) {c₁ c₂ : ℕ × ℕ}
     (h₁ : ConsistentCut A B u v c₁) (h₂ : ConsistentCut A B u v c₂) (h₁₂ : c₁ ≤ c₂) :
@@ -280,7 +268,8 @@ theorem comparable_of_passes {w u v : List L} {c d : ℕ × ℕ}
 /-- **Characterization.**  For a joinable pair and a finite family of cuts, one realizing joint
 word passes through all of them iff each is consistent and they are pairwise comparable. -/
 theorem exists_realizing_through_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v, B b)
-    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ)) (hcut : ∀ c ∈ cs, IsCut u v c) :
+    (hj : proj (fun a => A a ∧ B a) u = proj (fun a => A a ∧ B a) v) (cs : List (ℕ × ℕ))
+    (hcut : ∀ c ∈ cs, IsCut u v c) :
     (∃ w, Realizes A B w u v ∧ ∀ c ∈ cs, PassesThrough A B w u v c) ↔
       (∀ c ∈ cs, ConsistentCut A B u v c) ∧ ∀ c ∈ cs, ∀ d ∈ cs, c ≤ d ∨ d ≤ c := by
   constructor
@@ -299,7 +288,7 @@ theorem realize_cut_iff {u v : List L} (hu : ∀ a ∈ u, A a) (hv : ∀ b ∈ v
   rw [this]
   exact ⟨fun h => h.1, fun h => ⟨h, Or.inl le_rfl⟩⟩
 
-/-! ### Item 3: possible joint return -/
+/-! ### Possible joint return -/
 
 /-- The pair of local states after the prefix `w.take k`, read through the local state sequences
 `sA` (state of `A` after `u.take i`) and `sB` (state of `B` after `v.take j`). -/
@@ -378,9 +367,8 @@ theorem joint_return_iff {X Y : Type} {u v : List L} (hu : ∀ a ∈ u, A a) (hv
     · exact ⟨k₁, k₂, h, hk₂, by rw [s1, s2, eA, eB]⟩
     · exact ⟨k₂, k₁, h, hk₁, by rw [s1, s2, eA, eB]⟩
 
-/-! ### Item 4: minimality of the necessary conditions -/
+/-! ### Letters that a failure needs -/
 
-/-- Incomparable cuts need both words nonempty. -/
 theorem incomparable_needs_letters {u v : List L} {c d : ℕ × ℕ} (hc : IsCut u v c)
     (hd : IsCut u v d) (h1 : ¬ c ≤ d) (h2 : ¬ d ≤ c) : 1 ≤ u.length ∧ 1 ≤ v.length := by
   rw [Prod.le_def] at h1 h2
@@ -388,7 +376,6 @@ theorem incomparable_needs_letters {u v : List L} {c d : ℕ × ℕ} (hc : IsCut
   obtain ⟨hd1, hd2⟩ := hd
   omega
 
-/-- An inconsistent cut needs a nonempty word. -/
 theorem inconsistent_needs_letter {u v : List L} {c : ℕ × ℕ} (hc : IsCut u v c)
     (h : ¬ ConsistentCut A B u v c) : u ≠ [] ∨ v ≠ [] := by
   by_contra hh
@@ -437,9 +424,7 @@ theorem incomparable :
     rcases comparable_of_passes A B c1.1 c2.1 p1 p2 with h | h
     exacts [n1 h, n2 h]
 
-/-! All letters shared: the alphabet `all` of
-`Cascade.Dynamics.Composition.Examples.ComponentsReturnWholeNever` (with its decidability instance),
-used for both systems. -/
+/-! All letters shared: both alphabets are `all`, which every letter satisfies. -/
 open Dynamics.Composition.Examples.ComponentsReturnWholeNever (all) in
 /-- **Inconsistent cut.**  With every letter shared and `u = v = [true]`, the cut `(1,0)` is not
 consistent, and no word (realizing or not) passes through it. -/
@@ -450,7 +435,7 @@ theorem inconsistent :
     rintro ⟨-, h⟩; revert h; decide
   exact ⟨h, fun ⟨w, hp⟩ => h (consistent_of_passes all all ⟨by simp, by simp⟩ hp)⟩
 
-/-! Hand-built example with a shared letter: alphabets `A = {0,1}`, `B = {1,2}` over `Fin 3`,
+/-! An example with one shared letter: alphabets `A = {0,1}`, `B = {1,2}` over `Fin 3`,
 shared `{1}`; `u = [0,1,0]`, `v = [2,1,2]`; ordered consistent cuts `(1,1) ≤ (3,2)`, passed by
 `[0,2,1,0,2]` at prefixes 2 and 4; the cut `(2,1)` is inconsistent. -/
 

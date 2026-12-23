@@ -4,7 +4,7 @@
     index.py build --source-revision SHA [--out DIR] [--include-unpublished] [--withhold FILE ...]
                    [--revision-note TEXT] [--routine-result FILE]
                                     from the workspace's current dump, families and account (`finder.py dump`,
-                                    `finder.py families`, `finder.py coverage`, `account.py report`,
+                                    `finder.py families`, `account.py report`,
                                     `account.py residuals`): every declaration's canonical digest, the families
                                     with where each stands, deleted names with their survivors, coverage and
                                     compression, and META.json with the provenance of all of it
@@ -19,8 +19,8 @@ The index is generated: never edited, replaced as a whole by `build`, and compar
 the checkout (default `CascadeMemory/consolidation/index/`, `index` in settings.json) so that a fresh workspace
 has it; every file stays under the Lab's 2 MB read limit.  `existing.py` is its reader.
 
-Unpublished sources.  Files that reached the tree only from an unpublished Lab workspace (the `successor` entries
-of population.workspaces.json and alternates.json beside this file, or any list given with --withhold) are left
+Unpublished sources.  Files that reached the tree only from an unpublished Lab workspace (the entries
+of a list given with --withhold, or of `withheld.json` beside this file) are left
 out by default: no name, path, digest or statement of a declaration whose only source is such a file is written,
 families and survivor records that would name one are dropped or reduced, and META.json counts what was left
 out.  `--include-unpublished` writes everything.
@@ -108,24 +108,14 @@ def read_json(path, default=None):
 # -- which units are left out
 
 def withheld_paths(files):
-    """Tree-relative paths named by the withhold lists.  A list is population.workspaces.json (`files`),
-    alternates.json (`workspace_versions`) or a plain JSON list of paths."""
+    """Tree-relative paths named by the withhold lists.  A list is a plain JSON list of paths."""
     out, sources = set(), []
     for f in files:
         doc = read_json(f)
         if doc is None:
             continue
         before = len(out)
-        if isinstance(doc, list):
-            out.update(str(p) for p in doc)
-        else:
-            for row in doc.get("files", []) if isinstance(doc.get("files"), list) else []:
-                if isinstance(row, dict) and row.get("successor"):
-                    out.add(row["successor"])
-            for rows in (doc.get("workspace_versions") or {}).values():
-                for row in rows:
-                    if isinstance(row, dict) and row.get("successor"):
-                        out.add(row["successor"])
+        out.update(str(p) for p in doc)
         sources.append({"list": pathlib.Path(f).name, "sha256": sha_file(f), "paths": len(out) - before})
     return out, sources
 
@@ -176,11 +166,8 @@ def build(a):
     if fam_doc["input"].get("tool") != pop.index.get("tool"):
         raise SystemExit("families.json and the dump name different readers: rerun finder.py families")
 
-    lists = [] if a.include_unpublished else (a.withhold or [HERE / "population.workspaces.json", HERE / "alternates.json"])
+    lists = [] if a.include_unpublished else (a.withhold or [HERE / "withheld.json"])
     paths, list_sources = withheld_paths(lists)
-    if not a.include_unpublished and not list_sources:
-        raise SystemExit("no list of unpublished sources found (population.workspaces.json, alternates.json or "
-                         "--withhold FILE); pass --include-unpublished to index every unit")
     held_files = {tree.TREE_PREFIX + p for p in paths}
     held_units = {i for i, u in enumerate(pop.unit_ids) if pop.file[i] in held_files}
     tool_units = [u for u, r in pop.index["units"].items() if r.get("file") in held_files]
@@ -594,7 +581,7 @@ def main(argv=None):
     bp.add_argument("--routine-result", help="the consolidation routine's last result (written by consolidate.py), "
                     "summarized in META.json and REPORT.md")
     bp.add_argument("--withhold", action="append", type=pathlib.Path,
-                    help="a list of tree paths to leave out (default: the two lists beside this file)")
+                    help="a list of tree paths to leave out (default: `withheld.json` beside this file)")
     for name in ("check", "show"):
         p = sub.add_parser(name)
         p.add_argument("--index")

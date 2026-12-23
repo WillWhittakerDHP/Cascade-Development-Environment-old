@@ -14,6 +14,11 @@ namespace Cascade.JointIdentification.Gauge
 
 variable {G : Type*} [AddCommGroup G]
 
+/-- The offset of B's clock and the delays of the two directions.  Delays are constant and readings exact: noise, drift and
+the transport of clocks are not modelled.  Parameters related by `gauge` give the same observations and differ on which
+occurrences of the two records are simultaneous, as with the choice of `ε` in ε-synchrony.  So "at the same time" across
+the two records has a meaning only relative to a supplied convention or delay law.  Results on whether causal structure
+singles out one convention are not modelled either. -/
 structure Params (G : Type*) where
   δ : G
   τ : G
@@ -104,7 +109,7 @@ theorem obs_eq_iff_gauge {θ θ' : Params G} {EA EB : Set G} (hA : EA.Nonempty)
   rw [obs_eq_iff hA hB, invariants_eq_iff_gauge]
 
 /-- Symmetry convention `τ = τ'` (on both parameter sets): `δ` is determined.
-Stated over `ℝ` (needs halving / no 2-torsion). -/
+For any commutative group see `delta_determined_iff`: this needs exactly that `c + c = 0` only for `c = 0`. -/
 theorem delta_determined_of_symmetric {θ θ' : Params ℝ} {EA EB : Set ℝ} (hA : EA.Nonempty)
     (hB : EB.Nonempty) (hs : θ.τ = θ.τ') (hs' : θ'.τ = θ'.τ')
     (h : obs θ EA EB = obs θ' EA EB) : θ.δ = θ'.δ := by

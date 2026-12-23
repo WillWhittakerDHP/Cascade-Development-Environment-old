@@ -1,26 +1,20 @@
 import Cascade.Answer.SuppliedScope
 
 /-!
-# B1-A06 (formalizer-1) — a supplied answer whose scope is `notAnalysed`
+# A supplied answer whose scope is `notAnalysed` for want of states
 
-Target B: a concrete `SuppliedAsk`, tags and policy where `Setting.supplied.askWith` answers but
-`Setting.askScoped suppliedCatalogue` reports `notAnalysed`.
+Two descriptions, each with candidates bearer 0 or bearer 1; the one constraint `refIs d0 0` pins the first; the
+question is whether they corefer, over one fixed supplier.  With the constraint the largest frontier of the unbudgeted
+search has 3 states, without it 6.  Under the policy `⟨3, 16⟩` the question is answered, while the comparison run
+without the constraint, which is tagged hypothetical, exceeds the budget and is refused.  So the scope is `notAnalysed`
+and the single ablation `notRun`.  This witness is checked by evaluation (`#guard`), not proved.  At the default policy
+the same is proved for other questions, by `Examples.DefaultBudget.determined_notAnalysed` (premises that pin the
+references) and `answered_notAnalysed` (a contradictory premise).
 
-**Mechanism: the state budget.**  Two descriptions, each with candidates bearer 0 or bearer 1; one
-constraint `refIs d0 0` pins the first; the question "do d0 and d1 corefer?" over one fixed supplier.
-With the constraint the largest frontier of the unbudgeted search is 3 states; without it, 6.  Under the
-policy `⟨3, 16⟩` the question is answered, while the comparison run with the constraint removed (tagged
-hypothetical, so the warranted-only question has no constraint) exceeds the budget and is refused; the
-same refusal makes the single ablation `notRun`.
-
-**Evidence grade.**  The witness is *computed* (`#guard`, compiled evaluation), not proved:
-kernel and elaborator reduction of the evaluator gets stuck (at `Cascade.Supplied.compile` /
-`allVars2`), so `decide`, `decide +kernel` and `rfl` do not close it.
-
-**The open-entry allowance cannot produce `notAnalysed`** (proved): `relevantKeys` contains the keys of
-the constraints, so keeping a subset of the premises never increases the relevant open entries
-(`openCount_keep_le`).  The only refusal a kept question can meet that the full one escaped is therefore
-the state budget.
+The open-entry allowance cannot have this effect: the relevant keys contain those of the constraints, so keeping a
+subset of the premises never increases the relevant open entries (`openCount_keep_le`).  The only refusal that a kept
+question can meet when the full one is answered is therefore that of the state budget
+(`supplied_keep_answered_or_budget`).
 -/
 
 namespace Cascade.Answer.Scope.Converse.Examples.SuppliedStateBudget

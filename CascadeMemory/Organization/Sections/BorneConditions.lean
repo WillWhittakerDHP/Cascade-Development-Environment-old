@@ -31,12 +31,12 @@ membership `m : Set B`; a **borne condition** of that organization is a dependen
   and does not route shared assignments (the replay's `valid3_iff_nested` is the substantive,
   wire-aware regrouping).  What a grouping changes is which criteria are conjunctions of group-local
   conditions.  Groupings are representational, but the *finest* conjunctive splitting of a criterion is
-  a fact about the criterion (`Form.Splits.Closure.exists_finest`) — so a non-splitting verdict
-  along one chosen grouping is not yet a fact about the whole.  (Reconciled after critic finding
+  a fact about the criterion in its given coordinates (`Form.Splits.Closure.exists_finest`) — so a
+  non-splitting verdict along one chosen grouping is not yet a fact about the whole.  (Reconciled after critic finding
   10.)
-* Not here: a gluing (sheaf) condition for borne conditions over overlapping memberships.  Its failure
-  — compatible local conditions that do not glue into an admitted joint one — is where correlation lost
-  by projecting first lives; N-r2's join trees give the positive case.
+* Not here: when borne conditions on overlapping memberships glue into an admitted joint one
+  (`Organization/Sections/Gluing.lean`), and which laws stay conditions on the separate groups after
+  regrouping (`Organization/Sections/Regrouping.lean`).
 -/
 
 set_option autoImplicit false
@@ -100,7 +100,10 @@ abbrev Reading := Option Bool
 /-- Configurations: is the participant a member, and if so, its reading. -/
 abbrev Cfg := Option Reading
 
-/-- Flattening the two `Option` layers. -/
+/-- Flattening the two `Option` layers.  A representation that does not separate kinds of absence, here a non-member from
+a member without a reading, does not carry the laws of the absent case; a translation has to impose them separately.
+Identification of absent subjects is another instance: links between pairs of handles do not make it transitive
+(`Reference.Identity.Counterexamples.intransitive_absent_admitted`). -/
 def flat : Cfg → Option Bool := Option.join
 
 def nonMember : Cfg := none

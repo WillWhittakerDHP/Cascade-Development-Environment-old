@@ -35,6 +35,11 @@ here defines "state".  Each section tests one hypothesis with the current defini
 7. **A whole description and its part states.**  `aggregate_leaves_parts_open`, `aggregate_with_law_determines`,
    `aggregate_unrealized`: an aggregate can have several compatible realizations, one under a further law, or
    none; membership supplies none of this.
+
+**Open.**  Whether state is an irreducible degree of freedom of an organized bearer, and which operations (forming,
+qualifying, combining, observing, changing, with products, composition, converses and re-presentation) give it its
+logic.  To state this one would have to supply the admitted constituent facts and relations, and a criterion for a
+complete set of operations.
 -/
 
 set_option autoImplicit false

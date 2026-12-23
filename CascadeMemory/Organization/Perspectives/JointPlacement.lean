@@ -9,7 +9,11 @@ open Cascade Cascade.PriorArt.Harel _root_.Organization.Perspectives
 
 variable {P B : Type} {C : P → Type}
 
-/-- Exactly the class readouts realizable by one optional place per bearer and perspective. -/
+/-- Exactly the class readouts realizable by one optional place per bearer and perspective.  Reading an optional place
+of the November 27 joint organization as the classes of its bearer in one perspective is a modelling choice argued for, not
+a theorem.  Under it optional places are single-valued class readings; the criterion compares class readouts only, gives
+no equivalence of whole higraphs, and leaves the paths of the source higraph as further data
+(`same_classification_different_reach`). -/
 theorem optional_places_iff
     (cls : (p : P) → B → C p → Prop) :
     (∃ loc : (p : P) → B → Option (C p), ∀ p b c,

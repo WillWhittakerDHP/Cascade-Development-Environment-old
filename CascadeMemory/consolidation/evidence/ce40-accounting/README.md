@@ -50,7 +50,7 @@ put it. They say what the plan yields if it is carried out and nothing else is e
    name something that is gone. Corrected, their bodies change, which is M3 and makes the edition major.
 5. **The families waiting on the foundation** (#516): 114, of which 107 lie inside it and 7 include a corpus declaration.
    Adding a stronger corpus result beside an adopted one is minor; replacing the adopted one is major (decision 95).
-   Another 49 families across the two sides were examined and kept as different, and 2 are pinned history. Members and reasons are in
+   Another 49 families across the two sides were examined and kept as different, and 2 are pinned history. Members are in
    [residuals.json](../../residuals.json); the ids are in `result.json`. The seven:
 
    | family | adopted | corpus |

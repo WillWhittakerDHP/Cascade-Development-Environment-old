@@ -1,32 +1,52 @@
 import CascadeMemory.Organization.Occupancy.Replacement.InstallBoundaries
 
 /-!
-# RR-17 critic-4 · Which component does each familiar loss lie in?
+# Subject, organization and grounds: which component does each loss lie in?
 
-Probe for the review of research card kz6qmyn9 (state attribution as a triple). Nothing here is
-adopted. Reads B3-A13's own definitions (`Replacement`, `Views`) unchanged.
+Conjecturally a state attribution has three components, each acted on by its own kind of operation: a history under a
+supplied law, acted on by change of the subject; an organization, given by views or by an occupancy, acted on by
+reorganization; and dated grounds, acted on by revision of what is accepted.  The present attribution is then read
+through the views after hiding the past of the histories that satisfy the law and the grounds
+(`profile_update`, from `Cascade.Inquiry.ChangeVersusRevision.update_eq_present`).
 
-kz6qmyn9 classifies repair-vs-replacement as "a projection forgets something inside one component
-(occupancy inside the organization)" and correlated-vs-uncorrelated attributions as "two components
-conflated (condition with organization)".
-Organization/Occupancy/Replacement/RepairVersusReplacement.lean labels `repair` as acting on the
-subject (`cond`) and `install` on the organization (`occ`). Against that labelling:
+Each familiar loss of information would be traced to a component.  For three of them:
 
-* `pump_differs_in_both`: the pump's repaired and replaced configurations, which role-level
-  observation identifies, differ in BOTH components (occupancy and constituent conditions).
-* `repairs_loss_is_subject_only`: under constituent repairs alone, two configurations with the same
-  occupancy (same organization) but different conditions are future-equivalent: the forgotten
-  difference lies wholly in the subject component, not in occupancy.
-* `views_loss_is_attribution_only`: with one fixed organization (the two coordinate views), the
-  attributions {00,11} and {01,10} are distinct but have the same profile; the forgotten difference
-  lies wholly in the attribution, under a single unchanged organization.
+* repair against replacement, which observation of the roles identifies, lies in two components at once, the occupancy
+  and the conditions of the constituents (`pump_differs_in_both`);
+* what repairs of constituents never reveal at the roles can lie in the conditions alone, with the same occupancy
+  (`repairs_loss_is_subject_only`);
+* what two coordinate views forget of correlated conditions lies in the attribution alone, with one organization
+  (`views_loss_is_attribution_only`).
+
+So a loss need not lie in a single component.  Relative to the operations admitted, two states with one report are
+conflated if they differ in components on which different operations act, and the report is a projection if they differ
+within one component.  Repair and replacement are conflated, and so are change of the subject and revision of the grounds
+when only the resulting attribution is kept (`Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.both_explain`).  The
+coordinate views are a projection, and so is the present attribution, which forgets the past of the history
+(`Cascade.Inquiry.ChangeVersusRevision.Examples.BookTable.present_forgets_past`).  Which it is depends on the operations
+admitted, as future equivalence does, and not on the case: with other operations the same report can change type.
+
+**Open.**  Is the triple more than a grouping of examples?  That a summary suffices for every future answer exactly when
+its kernel lies in future equivalence (`Cascade.Inquiry.Revision.summary_suffices_iff`) applies to the whole state with
+the operations of all three kinds together, and does not mention the division.  If every loss is an instance of it, the
+division adds nothing.  What is wanted is a theorem that joins records of the three components, uses the division, and
+does not follow from that criterion, nor from the one for a union of operation classes
+(`Cascade.Observation.Retention.fut_union_iff`), for the undivided state.  For two components, one reading the other
+through an interface, `Cascade.FutureTests.Calculus.future_iface` joins component records; it has no component of
+grounds.  Without such a theorem the same losses are described as well by a carrier with views, by attributions indexed
+by organizations, or by future equivalence under the operations alone.
 -/
 
 set_option autoImplicit false
 
 namespace Cascade.Organization.Views.ComponentTracing
 
-open Occupancy.Replacement Views
+open Occupancy.Replacement Views Inquiry.ChangeVersusRevision
+
+theorem profile_update {W ι : Type} {L : ι → Type} (v : ∀ i, W → L i) (τ : W → W → Prop) (A φ : Set W) :
+    profile v (update τ A φ) = profile (fun i h => v i h.2) (lawful τ ∩ before A ∩ after φ) := by
+  rw [update_eq_present]
+  exact funext fun i => Set.image_image (v i) Prod.snd _
 
 /-- Repaired vs replaced: same role-level state, different occupancy AND different conditions. -/
 theorem pump_differs_in_both :

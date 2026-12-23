@@ -3,10 +3,6 @@ import Std
 /-!
 # How many cases distinguish two fixed cuts?
 
-Verbatim copy of `Research/CrossedCuts.lean` from the informal workspace
-`companion-crossed-cuts` (B061 brief), so that `Form/Splits/RivalRoots.lean` can cite
-`Cascade.Form.Splits.CrossedCuts.three_cases` from a published commit.
-
 Write the four intersections of the two cuts as a square with entries a,b
 in the top row and c,d in the bottom row. Each entry can itself be a tuple.
 AND combines two row tests, OR combines two column tests. The local tests

@@ -17,7 +17,8 @@ of length at least 4 and every triangle is watched by one observer (`pairwise_su
 `k ≥ 3` it is exactly that no induced cycle is longer than `k` (`locally_common_suffices_iff`).  The proofs
 treat triangles and longer cycles together, as `Circuit`s.
 
-`Examples.ThreeRecords` agree in pairs and have no common history.  The history need not be unique.
+`Examples.ThreeRecords` agree in pairs and have no common history.  The history need not be unique:
+`unique_iff` says when it is.
 `PossibleRecords` takes up sets of possible records.
 -/
 
@@ -522,7 +523,8 @@ private theorem Circuit.counterexample [DecidableEq L] {n k : ℕ} {c : ZMod n �
     exact ⟨i, trivial, [c (e i)], by simp [hui], by simp, by simp [hne], by simp [hui]⟩
 
 /-- The criterion in terms of circuits; it includes groups of two.  It fails for `k = 1`
-(`Examples.SameKind.two_le_needed`). -/
+(`Examples.SameKind.two_le_needed`): for `k ≤ 1` the criterion is that no kind has two observers
+(`suffices_le_one_iff`).  For infinitely many observers see `locally_common_suffices_tfae`. -/
 theorem locally_common_suffices_iff_circuit [Finite ι] {k : ℕ} (hk : 2 ≤ k) :
     (∀ u, RecordsWithin A u → (∀ S : Finset ι, S.card ≤ k → HasCommonHistory A u S) →
       HasCommonHistory A u Set.univ) ↔

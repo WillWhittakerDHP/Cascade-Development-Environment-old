@@ -3,7 +3,10 @@ import Mathlib.Data.Finset.Card
 namespace Cascade.Withdrawal.SurvivalDepth
 
 /-- For a fixed base case, the finite set of sources whose claims it violates.
-The case survives deleting a set D of sources precisely when D contains this set. -/
+The case survives deleting a set D of sources precisely when D contains this set.
+The same definition compares grounds blocked jointly by finite sets of obstacles, with D the obstacles corrected,
+provided a ground reopens exactly when all its obstacles are corrected; corrections that can also block it are
+compared in `corrections_upTo_iff` (`BlockingSets`). -/
 def SameAtDepth {α : Type*} (h : Nat) (A B : Finset α) : Prop :=
   ∀ D : Finset α, D.card ≤ h → (A ⊆ D ↔ B ⊆ D)
 

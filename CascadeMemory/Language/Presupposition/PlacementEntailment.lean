@@ -1,7 +1,7 @@
 import CascadeMemory.Language.Presupposition.Placement
 
 /-!
-# Placement: the exact sense of "only a presupposed condition is established" (critic of m7an829z)
+# Placement: the exact sense of "only a presupposed condition is established"
 
 Over any class Γ of interpretations, the body-form `no` entails `c` on Γ iff the presupposition
 already entails `c` on Γ. And the presupposing form's `inapplicable` merges the body form's

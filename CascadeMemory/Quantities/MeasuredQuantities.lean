@@ -87,10 +87,14 @@ variable {K : Type} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 /-- Shared path: the bearer carries one fixed fraction of every source. -/
 def SharedPath {n : ℕ} (T r : Fin n → K) : Prop := ∃ ρ : K, 0 < ρ ∧ ρ < 1 ∧ ∀ i, r i = ρ * T i
 
-/-- One source only: the bearer carries all of a source or none of it. -/
+/-- The bearer carries each source whole or not at all. It may carry several sources whole, or none; `TiedTo` is the case
+of exactly one. -/
 def OneSource {n : ℕ} (T r : Fin n → K) : Prop := ∀ i, r i = 0 ∨ r i = T i
 
-/-- **The per-source profile separates the two organizations.** -/
+/-- **The per-source profile separates the two organizations.**  Entry `i` of `r` is the bearer's reading in the operating
+state with source `i` alone on, and `T i` is what that source sends.  An organization by itself supplies neither, so a
+verdict about an interpreted subject needs both supplied: that each source can be operated alone, and the quantity
+read. -/
 theorem profile_separates {n : ℕ} (T r : Fin n → K) (i : Fin n) (hT : 0 < T i) :
     ¬ (SharedPath T r ∧ OneSource T r) := by
   rintro ⟨⟨ρ, h0, h1, hr⟩, hone⟩
@@ -102,7 +106,9 @@ theorem profile_separates {n : ℕ} (T r : Fin n → K) (i : Fin n) (hT : 0 < T 
     rw [one_mul] at this
     exact absurd h (ne_of_lt this)
 
-/-- **The aggregate does not**: two profiles on two unit sources with the same total, one of each kind. -/
+/-- **The aggregate does not**: two profiles on two unit sources with the same total, one of each kind.  The profile is a
+joint reading over operating states, one source on in each, and the total loses what it says, as the marginals of a
+joint family do.  The total is the reading with every source on only if the contributions add, which coupled sources need not do. -/
 theorem aggregate_not_sufficient :
     ∃ r r' : Fin 2 → K, SharedPath (fun _ => (1 : K)) r ∧ OneSource (fun _ => (1 : K)) r' ∧
       r 0 + r 1 = r' 0 + r' 1 := by

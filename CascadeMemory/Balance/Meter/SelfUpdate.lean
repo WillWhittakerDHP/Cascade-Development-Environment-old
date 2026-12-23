@@ -3,15 +3,15 @@ import CascadeMemory.Balance.Meter.Basic
 /-!
 # Two-branch meter at rate `1/2`: the self-updating record
 
-* Part 1: the field after `t+1` transitions is obtained from the field after
+* The field after `t+1` transitions is obtained from the field after
   `t` transitions, the last reading `s t`, the remaining budget `ρ_t` and the
   new reading `s (t+1)` alone (`mem_field_half_succ_iff`), and `ρ` updates by
   `ρ_{t+1} = ρ_t - (s (t+1) - s t / 2)` (`remainingBudget_succ`).
-* Part 2: an abstract record `(σ, Q, r)` with next-step field
+* An abstract record `(σ, Q, r)` with next-step field
   `next (σ, Q, r) s' = {q ∈ Q | (σ+q)/2 ≤ s' ≤ (σ+q)/2 + r q}`. When `r ≥ 0` on
   `Q`, the map `s' ↦ next R s'` determines `Q`, `r` on `Q`, and (if `Q` is
   nonempty) `σ` (`MeterRecord.eq_of_next_eq`).
-* Part 3: the record of a history `(s t, field (1/2) s t, q ↦ ρ_t + t q / 2)`
+* The record of a history `(s t, field (1/2) s t, q ↦ ρ_t + t q / 2)`
   has `next (s (t+1)) = field (1/2) s (t+1)`.
 -/
 
@@ -19,7 +19,7 @@ open Finset
 
 namespace Cascade.Balance.Meter
 
-/-! ## Part 1: self-update -/
+/-! ## Self-update -/
 
 /-- `ρ_{t+1} = ρ_t - (s (t+1) - s t / 2)`. -/
 theorem remainingBudget_succ (s : ℕ → ℝ) (t : ℕ) :
@@ -48,12 +48,7 @@ theorem mem_field_half_succ_iff (s : ℕ → ℝ) (t : ℕ) (q : ℝ) :
     · exact h3 k hk
     · linarith
 
-theorem field_half_succ_eq (s : ℕ → ℝ) (t : ℕ) :
-    field (1 / 2) s (t + 1) = {q | q ∈ field (1 / 2) s t ∧ (s t + q) / 2 ≤ s (t + 1) ∧
-        s (t + 1) ≤ (s t + q) / 2 + (remainingBudget s t + t * q / 2)} := by
-  ext q; exact mem_field_half_succ_iff s t q
-
-/-! ## Part 2: abstract records and minimality -/
+/-! ## Abstract records and what the next-step map determines -/
 
 /-- An abstract record: last reading `σ`, current field `Q`, slack function `r`. -/
 structure MeterRecord where
@@ -66,8 +61,6 @@ namespace MeterRecord
 /-- The next-step field of a record on a new reading `s'`. -/
 def next (R : MeterRecord) (s' : ℝ) : Set ℝ :=
   {q | q ∈ R.Q ∧ (R.σ + q) / 2 ≤ s' ∧ s' ≤ (R.σ + q) / 2 + R.r q}
-
-theorem next_subset (R : MeterRecord) (s' : ℝ) : R.next s' ⊆ R.Q := fun _ h => h.1
 
 /-- With `r ≥ 0` on `Q`, the union over new readings of the next-step fields is `Q`. -/
 theorem iUnion_next (R : MeterRecord) (hr : ∀ q ∈ R.Q, 0 ≤ R.r q) :
@@ -117,8 +110,6 @@ theorem r_eqOn_of_next_eq (hr₁ : ∀ q ∈ R₁.Q, 0 ≤ R₁.r q) (hr₂ : �
   exact le_antisymm (r_le_of_next_eq h hσ hq (hr₁ q₀ hq))
     (r_le_of_next_eq (fun s' => (h s').symm) hσ.symm hq₂ (hr₂ q₀ hq₂))
 
-/-- Minimality: with nonnegative slack, the next-step map `s' ↦ next R s'`
-determines `Q`, `r` on `Q`, and `σ` when `Q` is nonempty. -/
 theorem eq_of_next_eq (hr₁ : ∀ q ∈ R₁.Q, 0 ≤ R₁.r q) (hr₂ : ∀ q ∈ R₂.Q, 0 ≤ R₂.r q)
     (h : ∀ s', R₁.next s' = R₂.next s') :
     R₁.Q = R₂.Q ∧ Set.EqOn R₁.r R₂.r R₁.Q ∧ (R₁.Q.Nonempty → R₁.σ = R₂.σ) :=
@@ -153,7 +144,7 @@ theorem next_neg_slack (σ : ℝ) (s' : ℝ) :
 
 end MeterRecord
 
-/-! ## Part 3: the record of a history -/
+/-! ## The record of a history -/
 
 /-- The record of readings `s 0, …, s t` at rate `1/2`. -/
 noncomputable def historyRecord (s : ℕ → ℝ) (t : ℕ) : MeterRecord :=

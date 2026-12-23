@@ -6,7 +6,7 @@ import CascadeMemory.Organization.Containment.PairLaw
 
 The sum of two realizations over the same names puts their carriers side by side
 (`sumRep F₁ F₂ g = inl '' F₁ g ∪ inr '' F₂ g`). A union inclusion holds in the sum iff it holds in both
-(`sum_unionF_iff`); the sum of faithful realizations is faithful (`sum_faithful`). Hence, over all
+(`sumRep_subset_iff`); the sum of faithful realizations is faithful (`sum_faithful`). Hence, over all
 faithful realizations, accepted inclusions together with two negated ones are jointly realizable iff
 each negation is realizable with the accepted ones (`joint_negations_iff`).
 
@@ -72,7 +72,8 @@ theorem sum_faithful {U₁ U₂ : Type u} {F₁ : G → Set U₁} {F₂ : G → 
   rw [sumRep_single, ← h₁, ← h₂, and_self]
 
 /-- Over all faithful realizations, accepted inclusions `Φ` and two negated inclusions are jointly
-realizable iff each negation is realizable together with `Φ`. -/
+realizable iff each negation is realizable together with `Φ`. A negated inclusion restricts the realization; to deny only
+that an inclusion is forced restricts nothing, and `downRep` witnesses all such denials at once (`unforced_jointly`). -/
 theorem joint_negations_iff (Φ : Set (Set G × Set G)) (ψ₁ ψ₂ : Set G × Set G) :
     (∃ (U : Type u) (F : G → Set U), Faithful F ∧ (∀ φ ∈ Φ, unionF F φ.1 ⊆ unionF F φ.2) ∧
         ¬ unionF F ψ₁.1 ⊆ unionF F ψ₁.2 ∧ ¬ unionF F ψ₂.1 ⊆ unionF F ψ₂.2) ↔

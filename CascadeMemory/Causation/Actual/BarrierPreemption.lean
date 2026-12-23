@@ -1,8 +1,6 @@
 import CascadeMemory.Inquiry.Attribution.InterventionEquivalence
 /-!
-# Barrier preemption with production variables: Halpern–Pearl names the arrester (its clauses decided by kernel evaluation)
-
-B036 critic-1, against card j992cq2c (B036/ArrestSeparation at exp:5dd933e1…).
+# Barrier preemption with production variables
 
 Barriers `B0`, `B1` (true = closed); the cart stops at the first closed barrier.  Structural model
 with the production variables of the Halpern–Pearl rock-throwing analysis:
@@ -13,15 +11,14 @@ with the production variables of the Halpern–Pearl rock-throwing analysis:
 
 Variables open to intervention, indexed 0..3: `B0, B1, S0, S1` (`Stop` itself is the effect; adding it
 to `W` cannot help any AC2 clause because its actual value is `true`).  Context: both barriers closed.
-A vector over the four variables is a 4-tuple of `Bool`; `all4` lists all 16.  HP clauses are
-Bool-valued and decided by kernel evaluation.  The route orders are B036's `Order`, imported (so this
-file now imports Mathlib through `CascadeMemory.Inquiry.Attribution.InterventionEquivalence`); the
-definitions decided here are its own.
+A vector over the four variables is a 4-tuple of `Bool`; `all4` lists all 16.  The Halpern–Pearl (HP) clauses are
+Bool-valued, so they can be decided by kernel evaluation.  `ProductionVariables.lean` shows that they name the
+barrier that arrested the cart (`cause_iff_arrester`), although the two orders agree on `Stop` under every
+intervention (`stopOf_eq`).
 -/
 
 namespace Cascade.Causation.Actual.BarrierPreemption
 
--- The two route orders are B036's own (`Cascade.Inquiry.Attribution.InterventionEquivalence.Order`).
 open Inquiry.Attribution.InterventionEquivalence (Order)
 
 abbrev V4 := Bool × Bool × Bool × Bool
@@ -55,11 +52,6 @@ def stopOf (o : Order) (s0 s1 : Bool) (I : Nat → Option Bool) : Bool :=
   let v := vals o s0 s1 I
   v.2.2.1 || v.2.2.2
 
-/-- **Same stop profile under every setting of the barriers** (no other variable intervened). -/
-theorem profile_eq : ∀ s0 s1 : Bool,
-    stopOf .firstThenSecond s0 s1 (fun _ => none) = stopOf .secondThenFirst s0 s1 (fun _ => none) := by
-  decide
-
 def actual (o : Order) : V4 := vals o true true (fun _ => none)
 
 /-- Intervention `X_k := x`, `W := w` on mask `m`, `Z' := actual` on mask `z`. -/
@@ -87,14 +79,5 @@ def updHP (o : Order) (k : Nat) : Bool :=
       if idx.all (fun j => (!(get m' j) || get m j) && (!(get z j) || (!(get m j) && j != k)))
       then stopOf o true true (iv o k (get (actual o) k) m' w z)
       else true
-
-theorem modHP_first : modHP .firstThenSecond 0 = true ∧ modHP .firstThenSecond 1 = «false» := by
-  decide
-theorem modHP_second : modHP .secondThenFirst 1 = true ∧ modHP .secondThenFirst 0 = «false» := by
-  decide
-theorem updHP_first : updHP .firstThenSecond 0 = true ∧ updHP .firstThenSecond 1 = «false» := by
-  decide +kernel
-theorem updHP_second : updHP .secondThenFirst 1 = true ∧ updHP .secondThenFirst 0 = «false» := by
-  decide +kernel
 
 end Cascade.Causation.Actual.BarrierPreemption

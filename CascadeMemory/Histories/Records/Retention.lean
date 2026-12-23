@@ -3,15 +3,17 @@ import CascadeMemory.Withdrawal.Ledgers.Operations
 import CascadeMemory.Inquiry.ChangeVersusRevision.Change
 
 /-!
-# B027 · History records (formalizer-1)
+# What must be kept of a set of possible histories when grounds about the past may still be accepted
 
-Nothing here is adopted.  Plain set theory.
-
-* Setup A (two times with a reading `v`): exactness of the retained reading under admission of a
-  past ground (items 1–3), with a bridge to `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff`
-  (item 2: at `Y = Z`, `v = id` the reading theorems speak of B3-A13's own `lawful`, `before`,
-  `present` and `pred`, imported from `Inquiry/ChangeVersusRevision/Change.lean`).
-* Setup B (histories as an abstract type): the joint-satisfiability record `D` (items 4–10).
+* Two times with a reading `v` of the later one.  The retained reading is enough to update on a ground about the past
+  exactly when the ground is constant on the admissible predecessors of each reading (`reading_exact_iff`); the update
+  is then intersection with a fixed set of readings (`R_adm_eq_inter`).  The relation `K` between past and reading is
+  what the readings after all possible admissions determine (`R_adm_all_iff_K`).  At `Y = Z`, `v = id` these are
+  statements about `lawful`, `before`, `present` and `pred` of `Inquiry/ChangeVersusRevision/Change.lean`.
+* Histories of any type, with a set `Ψ` of grounds that may be accepted.  The joint record `D` keeps, for each
+  reading, the finite sets of grounds that some history with that reading satisfies together.  It answers every question
+  about later admissions of finitely many of them (`mem_surv_iff`), and any record that answers these determines it
+  (`D_factors_through`).
 -/
 
 set_option autoImplicit false
@@ -85,8 +87,6 @@ theorem mem_R_adm_singleton (v : Z → Y) (ψ : Set X) (x : X) (z : Z) :
   · intro hx
     exact ⟨(x, z), ⟨rfl, hx⟩, rfl⟩
 
-/-- **Congruence form of item 1**: equal readings give equal readings after admitting `ψ`, over
-admissible attributions, iff `ψ` is constant on every admissible predecessor set of a reading. -/
 theorem reading_congr_iff (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X) :
     (∀ H H' : Set (X × Z), Records.Admissible τ A₀ H → Records.Admissible τ A₀ H' → R v H = R v H' →
         R v (adm ψ H) = R v (adm ψ H')) ↔
@@ -107,27 +107,21 @@ theorem reading_congr_iff (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (
   · intro hψ H H' hH hH' hR
     rw [R_adm_eq_inter τ A₀ v ψ hψ H hH, R_adm_eq_inter τ A₀ v ψ hψ H' hH', hR]
 
-/-- **Item 1 (`reading_exact_iff`).**  The reading after admitting `ψ` is a function of the
-reading before, over admissible attributions, iff `ψ` is constant on every `P y`. -/
 theorem reading_exact_iff (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X) :
     (∃ f : Set Y → Set Y, ∀ H : Set (X × Z), Records.Admissible τ A₀ H → R v (adm ψ H) = f (R v H)) ↔
       ∀ y, ∀ x₁ ∈ P τ A₀ v y, ∀ x₂ ∈ P τ A₀ v y, (x₁ ∈ ψ ↔ x₂ ∈ ψ) := by
   rw [← reading_congr_iff]
   exact exists_factor_iff (Records.Admissible τ A₀) (fun H => R v (adm ψ H)) (R v)
 
-/-- Item 1, the explicit factor: `f S = S ∩ {y | P y ⊆ ψ}`. -/
-theorem reading_exact_factor (τ : X → Z → Prop) (A₀ : Set X) (v : Z → Y) (ψ : Set X)
-    (hψ : ∀ y, ∀ x₁ ∈ P τ A₀ v y, ∀ x₂ ∈ P τ A₀ v y, (x₁ ∈ ψ ↔ x₂ ∈ ψ)) :
-    ∀ H : Set (X × Z), Records.Admissible τ A₀ H →
-      R v (adm ψ H) = (fun S => S ∩ {y | P τ A₀ v y ⊆ ψ}) (R v H) :=
-  fun H hH => R_adm_eq_inter τ A₀ v ψ hψ H hH
+/-! ### The past–reading relation
 
-/-! ### Item 3: the past–reading relation -/
+It gives the reading after every admission (`R_adm_eq_snd_K`) and updates itself (`K_adm`).  The readings after
+admitting single pasts already determine it (`K_eq_of_singletons`).  Nothing here asks that the attributions be
+admissible. -/
 
 /-- The past–reading relation of an attribution. -/
 def K (v : Z → Y) (H : Set (X × Z)) : Set (X × Y) := {q | ∃ z, (q.1, z) ∈ H ∧ v z = q.2}
 
-/-- Item 3(a). -/
 theorem R_adm_eq_snd_K (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
     R v (adm ψ H) = Prod.snd '' (K v H ∩ ψ ×ˢ (univ : Set Y)) := by
   ext y
@@ -137,7 +131,6 @@ theorem R_adm_eq_snd_K (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
   · rintro ⟨⟨x, y'⟩, ⟨⟨z, hxz, hz⟩, hx, -⟩, rfl⟩
     exact ⟨(x, z), ⟨hxz, hx⟩, hz⟩
 
-/-- Item 3(b): exact self-update of `K`. -/
 theorem K_adm (v : Z → Y) (ψ : Set X) (H : Set (X × Z)) :
     K v (adm ψ H) = K v H ∩ ψ ×ˢ (univ : Set Y) := by
   ext ⟨x, y⟩
@@ -157,13 +150,11 @@ theorem mem_R_adm_singleton_iff_K (v : Z → Y) (H : Set (X × Z)) (x : X) (y : 
   · rintro ⟨z, hxz, rfl⟩
     exact ⟨(x, z), ⟨hxz, rfl⟩, rfl⟩
 
-/-- Item 3(c), singleton grounds suffice. -/
 theorem K_eq_of_singletons (v : Z → Y) (H H' : Set (X × Z))
     (h : ∀ x : X, R v (adm {x} H) = R v (adm {x} H')) : K v H = K v H' := by
   ext ⟨x, y⟩
   rw [← mem_R_adm_singleton_iff_K, ← mem_R_adm_singleton_iff_K, h x]
 
-/-- Item 3(c): `K` is exactly what all post-admission readings determine (no admissibility). -/
 theorem R_adm_all_iff_K (v : Z → Y) (H H' : Set (X × Z)) :
     (∀ ψ : Set X, R v (adm ψ H) = R v (adm ψ H')) ↔ K v H = K v H' :=
   ⟨fun h => K_eq_of_singletons v H H' fun x => h {x},
@@ -171,13 +162,13 @@ theorem R_adm_all_iff_K (v : Z → Y) (H H' : Set (X × Z)) :
 
 end SetupA
 
-/-! ### Item 2: the specialization `Y = Z`, `v = id` and B3-A13
+/-! ### The later state itself as the reading
 
-At `Y = Z` and `v = id` the setup is B3-A13's two-time vocabulary
-(`Inquiry/ChangeVersusRevision/Change.lean`): admissibility is `H ⊆ lawful τ ∩ before A₀`, admission
-of `ψ` is `· ∩ before ψ`, the reading is `present`, and the predecessors are `A₀ ∩ pred τ y`. -/
+At `Y = Z` and `v = id`, in the vocabulary of `Inquiry/ChangeVersusRevision/Change.lean`, admissibility is
+`H ⊆ lawful τ ∩ before A₀`, admission of `ψ` is `· ∩ before ψ`, the reading is `present`, and the predecessors are
+`A₀ ∩ pred τ y`. -/
 
-section Item2
+section Present
 
 open Inquiry.ChangeVersusRevision (before constant_on_iff lawful pred present)
 
@@ -198,8 +189,8 @@ theorem P_id_eq_inter_pred (τ : W → W → Prop) (A₀ : Set W) (y : W) :
   ext x
   simp only [P, pred, id, Set.mem_setOf_eq, Set.mem_inter_iff, exists_eq_right]
 
-/-- **Item 2.**  B3-A13's `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff` (proved there from its
-pointwise form), derived here from item 1's congruence form at `v = id`. -/
+/-- `Cascade.Inquiry.ChangeVersusRevision.present_sufficient_on_grounds_iff`, proved there from its pointwise form,
+also follows from `reading_congr_iff` at `v = id`. -/
 example (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
     (∀ H H' : Set (W × W), H ⊆ lawful τ ∩ before A₀ → H' ⊆ lawful τ ∩ before A₀ →
         present H = present H' →
@@ -221,7 +212,6 @@ example (τ : W → W → Prop) (A₀ : Set W) (Ψ : Set (Set W)) :
   · intro h H H' a b c ψ hψ
     exact (key ψ).mpr (h ψ hψ) H H' a b c
 
-/-- Item 1 at `v = id`, in the function-existence form. -/
 theorem present_exact_iff (τ : W → W → Prop) (A₀ : Set W) (ψ : Set W) :
     (∃ f : Set W → Set W, ∀ H : Set (W × W), H ⊆ lawful τ ∩ before A₀ →
         present (H ∩ before ψ) = f (present H)) ↔
@@ -232,9 +222,13 @@ theorem present_exact_iff (τ : W → W → Prop) (A₀ : Set W) (ψ : Set W) :
   rw [e]
   exact forall_congr' fun w' => (constant_on_iff _ ψ).symm
 
-end Item2
+end Present
 
-/-! ## Setup B: histories as an abstract type -/
+/-! ## Setup B: histories as an abstract type
+
+The joint record is downward closed (`D_downward`), updates itself on admission of a ground in `Ψ` (`D_inter`), and is
+the same thing as the survivor function on finite subsets of `Ψ` (`D_eq_iff_surv`).  Admissions commute: what a sequence
+of them leaves depends only on the set of grounds admitted (`admitList_congr`, `image_admitList`). -/
 
 section SetupB
 
@@ -252,14 +246,12 @@ def D (v : Hist → Y) (Ψ : Set (Set Hist)) (H : Set Hist) (y : Y) : Set (Finse
 
 variable (v : Hist → Y) (Ψ : Set (Set Hist))
 
-/-- Item 4(a): downward closed. -/
 theorem D_downward (H : Set Hist) (y : Y) {F G : Finset (Set Hist)} (hGF : G ⊆ F)
     (hF : F ∈ D v Ψ H y) : G ∈ D v Ψ H y := by
   obtain ⟨hFΨ, h, hH, hv, hs⟩ := hF
   exact ⟨fun ψ hψ => hFΨ (Finset.mem_coe.mpr (hGF (Finset.mem_coe.mp hψ))), h, hH, hv,
     fun ψ hψ => hs ψ (hGF hψ)⟩
 
-/-- Item 4(b): exact update. -/
 theorem D_inter (H : Set Hist) (y : Y) {ψ : Set Hist} (hψ : ψ ∈ Ψ) :
     D v Ψ (H ∩ ψ) y = {F | ↑F ⊆ Ψ ∧ insert ψ F ∈ D v Ψ H y} := by
   ext F
@@ -275,14 +267,12 @@ theorem D_inter (H : Set Hist) (y : Y) {ψ : Set Hist} (hψ : ψ ∈ Ψ) :
     exact ⟨hF, h, ⟨hH, hs ψ (Finset.mem_insert_self ψ F)⟩, hv,
       fun φ hφ => hs φ (Finset.mem_insert_of_mem hφ)⟩
 
-/-- Item 4(c): answers from the record. -/
 theorem mem_surv_iff (H : Set Hist) (y : Y) {F : Finset (Set Hist)} (hF : ↑F ⊆ Ψ) :
     y ∈ surv v H F ↔ F ∈ D v Ψ H y := by
   constructor
   · rintro ⟨h, ⟨hH, hs⟩, rfl⟩; exact ⟨hF, h, hH, rfl, hs⟩
   · rintro ⟨-, h, hH, rfl, hs⟩; exact ⟨h, ⟨hH, hs⟩, rfl⟩
 
-/-- Item 4(d): `D` is exactly the survivor function on finite subsets of `Ψ`. -/
 theorem D_eq_iff_surv (H H' : Set Hist) :
     D v Ψ H = D v Ψ H' ↔ ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → surv v H F = surv v H' F := by
   constructor
@@ -315,8 +305,6 @@ theorem admitList_eq (H : Set Hist) (l : List (Set Hist)) :
     simp only [Set.mem_setOf_eq, Set.mem_inter_iff, List.mem_cons, forall_eq_or_imp]
     tauto
 
-/-- Item 4(d), commutation: the family after a sequence of admissions depends only on the
-underlying set of the list. -/
 theorem admitList_congr (H : Set Hist) {l l' : List (Set Hist)} (hl : l.toFinset = l'.toFinset) :
     admitList H l = admitList H l' := by
   rw [admitList_eq, admitList_eq]
@@ -330,7 +318,6 @@ theorem admitList_congr (H : Set Hist) {l l' : List (Set Hist)} (hl : l.toFinset
     refine ⟨hH, fun ψ hψ => hs ψ ?_⟩
     rw [← List.mem_toFinset, ← hl, List.mem_toFinset]; exact hψ
 
-/-- Item 4(d): survivors after a sequence of admissions are `surv` of its underlying set. -/
 theorem image_admitList (H : Set Hist) (l : List (Set Hist)) :
     v '' admitList H l = surv v H l.toFinset := by
   rw [admitList_eq]
@@ -339,8 +326,6 @@ theorem image_admitList (H : Set Hist) (l : List (Set Hist)) :
   ext h
   simp only [Set.mem_setOf_eq, List.mem_toFinset]
 
-/-- Item 4(e), explicit form: if each survivor set is `g F` of the record `r`, then `D` is read
-off `r`. -/
 theorem D_eq_of_surv_factor {ρ : Type*} (r : Set Hist → ρ) (g : Finset (Set Hist) → ρ → Set Y)
     (hg : ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → ∀ H, surv v H F = g F (r H)) (H : Set Hist) :
     D v Ψ H = fun y => {F | ↑F ⊆ Ψ ∧ y ∈ g F (r H)} := by
@@ -355,7 +340,6 @@ theorem D_eq_of_surv_factor {ρ : Type*} (r : Set Hist → ρ) (g : Finset (Set 
     rw [← hg F hF H, mem_surv_iff v Ψ H y hF] at hy
     exact hy
 
-/-- **Item 4(e).**  Any record from which every survivor set is a function determines `D`. -/
 theorem D_factors_through {ρ : Type*} (r : Set Hist → ρ)
     (hr : ∀ F : Finset (Set Hist), ↑F ⊆ Ψ → ∃ g : ρ → Set Y, ∀ H, surv v H F = g (r H)) :
     ∃ G : ρ → Y → Set (Finset (Set Hist)), ∀ H, D v Ψ H = G (r H) := by
@@ -367,10 +351,11 @@ theorem D_factors_through {ρ : Type*} (r : Set Hist → ρ)
     exact (hr F hF).choose_spec H
   exact ⟨fun x y => {F | ↑F ⊆ Ψ ∧ y ∈ g F x}, fun H => D_eq_of_surv_factor v Ψ r g hg H⟩
 
-/-! ### Item 6: collapse -/
+/-! ### Grounds that the reading decides
 
-/-- **Item 6.**  If every ground is constant on the `v`-fibres within `Amb`, then for `H ⊆ Amb` the
-record depends on `H` only through `y ∈ v '' H`. -/
+If every ground is constant on the fibres of `v` within `Amb`, the record of a family within `Amb` depends only on its
+set of readings; `D_congr_iff` (`Records/SteppedRecords.lean`) gives the converse. -/
+
 theorem D_collapse (Amb : Set Hist)
     (hΨ : ∀ ψ ∈ Ψ, ∀ h ∈ Amb, ∀ h' ∈ Amb, v h = v h' → (h ∈ ψ ↔ h' ∈ ψ))
     (H : Set Hist) (hH : H ⊆ Amb) (y : Y) :
@@ -384,14 +369,9 @@ theorem D_collapse (Amb : Set Hist)
   · rintro ⟨hF, ⟨h, hh, rfl⟩, hs⟩
     exact ⟨hF, h, hh, rfl, fun ψ hψ => hs ψ hψ h (hH hh) rfl⟩
 
-theorem D_collapse_congr (Amb : Set Hist)
-    (hΨ : ∀ ψ ∈ Ψ, ∀ h ∈ Amb, ∀ h' ∈ Amb, v h = v h' → (h ∈ ψ ↔ h' ∈ ψ))
-    (H H' : Set Hist) (hH : H ⊆ Amb) (hH' : H' ⊆ Amb) (he : v '' H = v '' H') :
-    D v Ψ H = D v Ψ H' := by
-  funext y
-  rw [D_collapse v Ψ Amb hΨ H hH, D_collapse v Ψ Amb hΨ H' hH', he]
+/-! ### The type record
 
-/-! ### Item 7: the type record -/
+It determines `D` (`D_congr_of_KT`), and can keep more (`Examples.TypeNotMinimal.KT_not_minimal`). -/
 
 /-- The `Ψ`-type of a history. -/
 def typeOf (Ψ : Set (Set Hist)) (h : Hist) : Set (Set Hist) := {ψ ∈ Ψ | h ∈ ψ}
@@ -399,7 +379,6 @@ def typeOf (Ψ : Set (Set Hist)) (h : Hist) : Set (Set Hist) := {ψ ∈ Ψ | h �
 /-- The type record. -/
 def KT (H : Set Hist) : Set (Set (Set Hist) × Y) := (fun h => (typeOf Ψ h, v h)) '' H
 
-/-- Item 7: `KT` determines `D`. -/
 theorem D_eq_of_KT (H : Set Hist) (y : Y) :
     D v Ψ H y = {F : Finset (Set Hist) | ↑F ⊆ Ψ ∧ ∃ T, (T, y) ∈ KT v Ψ H ∧ ↑F ⊆ T} := by
   ext F
@@ -415,7 +394,11 @@ theorem D_congr_of_KT (H H' : Set Hist) (h : KT v Ψ H = KT v Ψ H') : D v Ψ H 
   funext y
   rw [D_eq_of_KT, D_eq_of_KT, h]
 
-/-! ### Item 9: a physical step -/
+/-! ### A step
+
+If the readings that can follow a state depend on its reading alone, the new record is a union of old ones
+(`D'_eq_iUnion`), so over all families the old record determines it.  The converse needs a hypothesis
+(`exists_T_of_D_determines`, `Examples.RichnessNeeded.converse_needs_richness`). -/
 
 section Step
 
@@ -426,7 +409,6 @@ def D' (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y') (Ψ : Set (S
     (y' : Y') : Set (Finset (Set Hist)) :=
   {F | ↑F ⊆ Ψ ∧ ∃ h ∈ H, ∃ z', σ (fin h) z' ∧ v' z' = y' ∧ ∀ ψ ∈ F, h ∈ ψ}
 
-/-- **Item 9, forward.**  Relational lumpability gives the new record as a union of old ones. -/
 theorem D'_eq_iUnion (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y') (w : Z → Y)
     (Ψ : Set (Set Hist)) (T : Y → Y' → Prop)
     (hT : ∀ z y', (∃ z', σ z z' ∧ v' z' = y') ↔ T (w z) y') (H : Set Hist) (y' : Y') :
@@ -440,8 +422,9 @@ theorem D'_eq_iUnion (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y'
     obtain ⟨z', hσ, hv'⟩ := (hT (fin h) y').mpr hTy
     exact ⟨hF, h, hh, z', hσ, hv', hs⟩
 
-/-- **Item 9, converse (Nerode form).**  If equal old records give equal new records, and states
-of equal reading have preimage histories of equal `Ψ`-type, then a reading-level `T` exists. -/
+/-- If equal old records give equal new records, and states
+of equal reading have preimage histories of equal `Ψ`-type, then a reading-level `T` exists.  The second
+hypothesis, at `z₁ = z₂`, makes every state the last state of some history. -/
 theorem exists_T_of_D_determines (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y')
     (w : Z → Y) (Ψ : Set (Set Hist))
     (hdet : ∀ H H' : Set Hist, D (w ∘ fin) Ψ H = D (w ∘ fin) Ψ H' →
@@ -473,20 +456,13 @@ theorem exists_T_of_D_determines (fin : Hist → Z) (σ : Z → Z' → Prop) (v'
   rw [Set.mem_singleton_iff] at hh; subst hh
   exact ⟨z'', hσ', hv''⟩
 
-/-- Item 9, converse in the function form asked for. -/
-theorem exists_T_of_D'_function (fin : Hist → Z) (σ : Z → Z' → Prop) (v' : Z' → Y')
-    (w : Z → Y) (Ψ : Set (Set Hist))
-    (hΦ : ∃ Φ : (Y → Set (Finset (Set Hist))) → Y' → Set (Finset (Set Hist)),
-      ∀ H, D' fin σ v' Ψ H = Φ (D (w ∘ fin) Ψ H))
-    (hrich : ∀ z₁ z₂, w z₁ = w z₂ →
-      ∃ h₁ h₂, fin h₁ = z₁ ∧ fin h₂ = z₂ ∧ ∀ ψ ∈ Ψ, (h₁ ∈ ψ ↔ h₂ ∈ ψ)) :
-    ∃ T : Y → Y' → Prop, ∀ z y', (∃ z', σ z z' ∧ v' z' = y') ↔ T (w z) y' := by
-  obtain ⟨Φ, hΦ⟩ := hΦ
-  exact exists_T_of_D_determines fin σ v' w Ψ (fun H H' h => by rw [hΦ, hΦ, h]) hrich
-
 end Step
 
-/-! ### Item 10: withdrawal -/
+/-! ### Withdrawal
+
+The joint record of the base family together with the set now admitted answers for every sequence of admissions and
+withdrawals (`surv_run_eq`).  The record of the family now surviving does not
+(`Examples.WithdrawalWitness.no_withdrawal_map`). -/
 
 -- Admitting or withdrawing a ground, and running a sequence of such operations on the admitted
 -- set, are `Cascade.Withdrawal.Ledgers.Operations.Op` and
@@ -511,19 +487,11 @@ theorem run_subset (ops : List (Op (Set Hist))) (F : Finset (Set Hist)) (hF : �
     · intro o' ho'
       exact hops o' (List.mem_cons_of_mem _ ho')
 
-/-- **Item 10, the state `(D H_base, F)` suffices.**  After any admit/withdraw sequence, the
-answer `surv base (run ops F)` is read off `D base` and the current admitted set. -/
 theorem surv_run_eq (H : Set Hist) (ops : List (Op (Set Hist))) (F : Finset (Set Hist))
     (hF : ↑F ⊆ Ψ) (hops : ∀ o ∈ ops, o.ground ∈ Ψ) :
     surv v H (run ops F) = {y | run ops F ∈ D v Ψ H y} := by
   ext y
   exact mem_surv_iff v Ψ H y (run_subset Ψ ops F hF hops)
-
-theorem surv_run_determined (H H' : Set Hist) (hD : D v Ψ H = D v Ψ H')
-    (ops : List (Op (Set Hist))) (F : Finset (Set Hist))
-    (hF : ↑F ⊆ Ψ) (hops : ∀ o ∈ ops, o.ground ∈ Ψ) :
-    surv v H (run ops F) = surv v H' (run ops F) := by
-  rw [surv_run_eq v Ψ H ops F hF hops, surv_run_eq v Ψ H' ops F hF hops, hD]
 
 end SetupB
 
@@ -533,7 +501,7 @@ section Examples
 
 open scoped Classical
 
-/-! ### Item 5: the separating example -/
+/-! ### Equal survivors under each ground alone, different joint records -/
 
 namespace Examples.Separation
 
@@ -585,8 +553,6 @@ theorem surv_AB_cross : surv v Hcross {A, B} = ∅ := by
   · simp [A] at hA
   · simp [B] at hB
 
-/-- **Item 5.**  Same reading and same survivors on `∅`, `{A}`, `{B}`, but different joint
-records (they differ on `{A, B}`). -/
 theorem separating :
     v '' Hpar = v '' Hcross ∧ surv v Hpar ∅ = surv v Hcross ∅ ∧
       surv v Hpar {A} = surv v Hcross {A} ∧ surv v Hpar {B} = surv v Hcross {B} ∧
@@ -604,7 +570,7 @@ theorem separating :
 
 end Examples.Separation
 
-/-! ### Item 7: `KT` is not minimal -/
+/-! ### The type record is not minimal -/
 
 namespace Examples.TypeNotMinimal
 
@@ -616,7 +582,6 @@ theorem sat_true {F : Finset (Set Bool)} (hF : ↑F ⊆ Ψ) : ∀ ψ ∈ F, true
   have : ψ = {true} := hF (Finset.mem_coe.mpr hψ)
   rw [this]; exact Set.mem_singleton true
 
-/-- **Item 7 example.**  `KT univ ≠ KT {true}` but the joint records agree. -/
 theorem KT_not_minimal :
     KT v Ψ (univ : Set Bool) ≠ KT v Ψ {true} ∧ D v Ψ (univ : Set Bool) = D v Ψ {true} := by
   constructor
@@ -637,7 +602,10 @@ theorem KT_not_minimal :
 
 end Examples.TypeNotMinimal
 
-/-! ### Item 8: composition through an interface -/
+/-! ### Composition through an interface
+
+The joint record of a composite of two stages is computed from what each interface value `b` allows on either side
+(`joint_mem_D_iff`), so the first stage can be kept as its record indexed by `b` (`joint_mem_D_iff_stage`). -/
 
 section Composition
 
@@ -679,7 +647,6 @@ theorem joint_subset {Ψ₁ : Set (Set X₀)} {Ψ₂ : Set (Set X₁)} {F₁ : F
   · obtain ⟨ψ, hψ, rfl⟩ := Finset.mem_image.mp hφ
     exact Or.inr ⟨ψ, hF₂ (Finset.mem_coe.mpr hψ), rfl⟩
 
-/-- **Item 8.**  The joint record of the composite is computed through the interface. -/
 theorem joint_mem_D_iff (E₁ : Set (X₀ × X₁)) (E₂ : Set (X₁ × Y)) (Ψ₁ : Set (Set X₀))
     (Ψ₂ : Set (Set X₁)) (F₁ : Finset (Set X₀)) (F₂ : Finset (Set X₁))
     (hF₁ : ↑F₁ ⊆ Ψ₁) (hF₂ : ↑F₂ ⊆ Ψ₂) (c : Y) :
@@ -696,7 +663,6 @@ theorem joint_mem_D_iff (E₁ : Set (X₀ × X₁)) (E₂ : Set (X₁ × Y)) (Ψ
 def stage₁ (E₁ : Set (X₀ × X₁)) (Ψ₁ : Set (Set X₀)) (b : X₁) : Set (Finset (Set X₀)) :=
   {F₁ | ↑F₁ ⊆ Ψ₁ ∧ ∃ a, (a, b) ∈ E₁ ∧ ∀ ψ ∈ F₁, a ∈ ψ}
 
-/-- Item 8, through the interface-indexed stage record. -/
 theorem joint_mem_D_iff_stage (E₁ : Set (X₀ × X₁)) (E₂ : Set (X₁ × Y)) (Ψ₁ : Set (Set X₀))
     (Ψ₂ : Set (Set X₁)) (F₁ : Finset (Set X₀)) (F₂ : Finset (Set X₁))
     (hF₁ : ↑F₁ ⊆ Ψ₁) (hF₂ : ↑F₂ ⊆ Ψ₂) (c : Y) :
@@ -717,19 +683,15 @@ def E₁par : Set (Bool × Bool) := {(false, false), (true, true)}
 def E₁cross : Set (Bool × Bool) := {(false, true), (true, false)}
 def E₂ : Set (Bool × Unit) := univ
 
+open TypeNotMinimal (sat_true)
+
 abbrev Dpar := D fin3 (liftΨ Ψ₁ Ψ₂) (comp E₁par E₂)
 abbrev Dcross := D fin3 (liftΨ Ψ₁ Ψ₂) (comp E₁cross E₂)
 
-theorem sat_true {F : Finset (Set Bool)} (hF : ↑F ⊆ ({{true}} : Set (Set Bool))) :
-    ∀ ψ ∈ F, true ∈ ψ := by
-  intro ψ hψ
-  have : ψ = {true} := hF (Finset.mem_coe.mpr hψ)
-  rw [this]; exact Set.mem_singleton true
-
 theorem empty_sub {α : Type*} (S : Set (Set α)) : ↑(∅ : Finset (Set α)) ⊆ S := by simp
 
-/-- **Item 8, forgetting the interface.**  The per-language records indexed by the final reading
-agree for the parallel and crossed composites, but the joint records differ. -/
+/-- The interface cannot be forgotten: indexed by the final reading, the records for the grounds of each stage alone
+agree for the two composites, and the joint records differ. -/
 theorem forget_interface :
     (∀ F₁ : Finset (Set Bool), ↑F₁ ⊆ Ψ₁ → ∀ c,
         (joint F₁ ∅ ∈ Dpar c ↔ joint F₁ ∅ ∈ Dcross c)) ∧
@@ -761,7 +723,7 @@ theorem forget_interface :
 
 end Examples.CompositionWitness
 
-/-! ### Item 9: the richness hypothesis cannot be dropped -/
+/-! ### The richness hypothesis cannot be dropped -/
 
 namespace Examples.RichnessNeeded
 
@@ -785,8 +747,7 @@ theorem mem_iff_D (H : Set Bool) (b : Bool) :
     rw [Finset.mem_singleton.mp hψ]
     exact Set.mem_singleton b
 
-/-- **Item 9 boundary.**  Here `D` determines `D'` (indeed `D` determines `H`), yet no
-reading-level `T` exists: the converse needs the richness hypothesis. -/
+/-- Here `D` determines even `H` (`mem_iff_D`), yet the next reading is not decided by the reading. -/
 theorem converse_needs_richness :
     (∀ H H' : Set Bool, D (w ∘ id) Ψ H = D (w ∘ id) Ψ H' →
         D' id σ id Ψ H = D' id σ id Ψ H') ∧
@@ -806,7 +767,7 @@ theorem converse_needs_richness :
 
 end Examples.RichnessNeeded
 
-/-! ### Item 10: the withdrawal witness -/
+/-! ### Withdrawal is not a function of the current record -/
 
 namespace Examples.WithdrawalWitness
 
@@ -815,8 +776,6 @@ def ψ : Set Bool := {true}
 def H₁ : Set Bool := {true}
 def H₂ : Set Bool := univ
 
-/-- **Item 10 witness.**  `H₁ ⊂ H₂`, equal records after admitting `ψ`, different records before:
-no function of the current record recovers the record after withdrawing `ψ`. -/
 theorem withdrawal_witness :
     H₁ ⊂ H₂ ∧ ψ ∈ Ψ ∧ D id Ψ (H₁ ∩ ψ) = D id Ψ (H₂ ∩ ψ) ∧ D id Ψ H₁ ≠ D id Ψ H₂ := by
   refine ⟨?_, Set.mem_singleton _, ?_, ?_⟩

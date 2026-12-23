@@ -2,12 +2,21 @@ import Form.OpenGlue
 import Organization.Rival
 import Mathlib.Tactic
 
-/-! First Draft D1. Check which set of observations has a single representative,
-and distinguish surjectivity onto pairs of parts from literal injectivity. -/
+/-!
+# Representatives of completions along a cut, and the map to pairs of parts
+
+For answering route questions the disciplined completions of one naming suffice: together they have the same route
+functions as all completions (`normalized_profile_image`), and one disciplined completion preserves the whole route
+function of a given one.
+
+The map from a disciplined family to compatible pairs of parts is onto (`Form.Pres.Open.Cut.fibre_product`), but it is
+not injective when a completion of the family has a connection: listing a connection twice gives a different completion
+with the same two parts (`parts_forget_repetition`).
+-/
+
 namespace Cascade.Form.OpenGlue.Cuts
 open _root_.Form Form.Pres.Open
 
-/-- A single disciplined representative preserves a completion's entire route function. -/
 theorem normalized_profile_image {R : Pres} (C : Cut R) {N : Nat}
     (hN : ∀ x ∈ R.refs, x < N) :
     R.Ans '' {G | R.Completes G} = R.Ans '' C.fam (C.stdName N) := by
@@ -19,8 +28,6 @@ theorem normalized_profile_image {R : Pres} (C : Cut R) {N : Nat}
   · rintro ⟨G,⟨hG,_⟩,rfl⟩
     exact ⟨G,hG,rfl⟩
 
-/-- Repeated listing of an existing edge changes the raw completion but leaves
-both observed parts identical. The result applies inside any disciplined family with an edge. -/
 theorem parts_forget_repetition {R : Pres} (C : Cut R) (nm : Nat → Side)
     {G : Comp} (hG : G ∈ C.fam nm) {e : Edge} (he : e ∈ G.E) :
     ∃ H ∈ C.fam nm, H ≠ G ∧ C.ins H = C.ins G ∧ C.out H = C.out G := by

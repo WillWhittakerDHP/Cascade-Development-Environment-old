@@ -138,8 +138,8 @@ class PartsTest(unittest.TestCase):
     def test_withhold_lists(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = pathlib.Path(tmp)
-            (tmp / "a.json").write_text(json.dumps({"files": [{"successor": "X/A.lean"}, {"successor": None}]}))
-            (tmp / "b.json").write_text(json.dumps({"workspace_versions": {"X/B.lean": [{"successor": "X/B__ws.lean"}]}}))
+            (tmp / "a.json").write_text(json.dumps(["X/A.lean"]))
+            (tmp / "b.json").write_text(json.dumps(["X/A.lean", "X/B__ws.lean"]))
             (tmp / "c.json").write_text(json.dumps(["Y/C.lean"]))
             paths, sources = index.withheld_paths([tmp / "a.json", tmp / "b.json", tmp / "c.json", tmp / "absent.json"])
         self.assertEqual(paths, {"X/A.lean", "X/B__ws.lean", "Y/C.lean"})

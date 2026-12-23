@@ -210,7 +210,12 @@ theorem inter_compl_iff {W : Type} (V I D : Set W) :
 
 /-- Over finite `X`: a set `D` of states determines the downward-closed issue `I` among all
 downward-closed issues iff `D` contains every obstruction of `I` and every maximal resolving
-state of `I`. (The boundary of the upper set `Iᶜ`, read back through complements.) -/
+state of `I`. (The boundary of the upper set `Iᶜ`, read back through complements.)
+
+So if a later inquirer knows of the demand only that it is downward closed, the verdicts handed on fix it exactly when they
+include all of these.  If the demand is already known to lie between two bounds, only those the bounds leave open are needed
+(`Family.UpperSets.Boundary.determinesIn_interval_iff`).  An inquirer who needs only the verdict that one state does not
+resolve needs a single obstruction inside it. -/
 theorem determines_lowerIssue_iff [Finite X] {I : Issue X} (hI : IsLowerSet (I : Set (Set X)))
     (D : Set (Set X)) :
     (∀ J : Issue X, IsLowerSet (J : Set (Set X)) → J ∩ D = I ∩ D → J = I) ↔

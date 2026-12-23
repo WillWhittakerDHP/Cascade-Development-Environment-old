@@ -13,7 +13,8 @@ profile on the question class `Qs`). A witness family of a carrier `G` is a subf
 
 * A. Greatest elements and up-set evidence; a down-set cap that destroys the singleton.
 * B. Signed join-closure: the explicit signed bound is a member and the greatest one;
-  outside the closure it is sound only for "no".
+  when it is not a member of the carrier it is sound only for "no".  Closure is sufficient for membership
+  and not necessary (`sbound_mem_tfae` and `sbound_mem_not_sjoinClosed` in `SignedBoundExactness`).
 * C. Fresh versus reusable witness families: `max fresh ≤ reuse ≤ Σ fresh`, with an
   example where every fresh value is ≤ 1 and reuse is 6.
 * D. Withdrawal from a base family; source-supported premises.

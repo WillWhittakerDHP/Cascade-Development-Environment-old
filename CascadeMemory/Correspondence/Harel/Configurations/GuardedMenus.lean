@@ -3,9 +3,10 @@ import CascadeMemory.Correspondence.Harel.Configurations
 /-!
 # Observation under menus of guarded transitions
 
-Retrospective research on B3-A04. The probes are separately selectable experiments
-on the same initial configuration. Their availability is supplied. Only beta is
-the particular guarded operation selected in the original investigation.
+The tests of a menu are separately selectable experiments on the same initial configuration, and their availability
+is supplied.  Among these guarded moves of `A` only `β` belongs to the source fragment.  `MenuBlocks.lean` says which
+menus separate which configurations: two of the three `D` guards at each source suffice, since failing both
+identifies the third (`separates_iff`).
 -/
 
 namespace Cascade.Correspondence.Harel.Configurations.GuardedMenus
@@ -58,7 +59,8 @@ theorem local_beta_suff_iff (Γ : Set Cfg) :
     by_cases hg : ((AMode.C, DMode.G) : Cfg) ∈ Γ
     · refine ⟨fun _ => true, ?_⟩
       rintro ⟨a, d⟩ hmem
-      cases a <;> cases d <;> first | rfl | exact (h ⟨hg, Or.inl hmem⟩).elim | exact (h ⟨hg, Or.inr hmem⟩).elim
+      cases a <;> cases d <;>
+        first | rfl | exact (h ⟨hg, Or.inl hmem⟩).elim | exact (h ⟨hg, Or.inr hmem⟩).elim
     · refine ⟨fun a => a == .B, ?_⟩
       rintro ⟨a, d⟩ hmem
       cases a <;> cases d <;> first | rfl | exact (hg hmem).elim
@@ -90,15 +92,6 @@ theorem menuEquiv_iff (available : AMode → DMode → Prop) (c c' : Cfg) :
     refine ⟨ha, fun s g hg => (probe_agree_iff s g c c' ha).2 ?_⟩
     rintro rfl
     exact hguards g hg
-
-/-- Two of the three D guards at each source suffice, since all-negative identifies G. -/
-theorem two_guards_separate : ∀ c c' : Cfg,
-    (viewA c = viewA c' ∧ ∀ g : DMode, g ≠ .G → (c.2 = g ↔ c'.2 = g)) ↔ c = c' := by
-  decide
-
-theorem separating_menu (c c' : Cfg) :
-    menuEquiv (fun _ g => g ≠ .G) c c' ↔ c = c' :=
-  (menuEquiv_iff _ c c').trans (two_guards_separate c c')
 
 /-- Once occurrence tokens are forgotten, a mixed pair can be realized on a third occasion. -/
 theorem free_equals_joint_iff {I A D : Type} (a : I → A) (d : I → D) :

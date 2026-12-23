@@ -5,8 +5,7 @@ import Mathlib.Data.Set.Defs
 
 `cell Γ u o` is the set of cases of `Γ` at which `u` reads `o`; it is empty when `o` is not realized on
 `Γ`.  `Inquiry/Issues/ExperimentOrder.lean` states its issue order of experiments through these
-cells and `Inquiry/Schema/Residual.lean` its relative completion; the definition is here so that the
-second does not import the first.  Nothing here is adopted.
+cells and `Inquiry/Schema/Residual.lean` its relative completion.
 -/
 
 namespace Cascade.Inquiry.Schema.OutcomeCells

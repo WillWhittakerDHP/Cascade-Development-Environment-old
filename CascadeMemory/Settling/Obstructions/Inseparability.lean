@@ -50,11 +50,15 @@ namespace Examples.Uncalibrated
 
 /-- Situation: the true state `x`, and how the instrument behaves `e` (`false`: reports `x`,
 `true`: reports `¬x`). The question asks for `x` only. Test `0` is the instrument; test `1`,
-calibration against a known reference, reports `e`. -/
+calibration against a known reference, reports `e`.  A real calibration reads a reference of value `r` on another
+occasion, with behaviour `a`, and reports `xor r a`; that gives `e` only if the value of `r` is warranted independently
+of the readings and the behaviour carries over (`a = e`).  Test `1` has both supplies built in. -/
 def R (s : Bool × Bool) (y : Bool) : Prop := y = s.1
 def t (i : Fin 2) (s : Bool × Bool) : Bool := if i = 0 then xor s.1 s.2 else s.2
 
-/-- With the behaviour known (either one), the instrument alone settles the question. -/
+/-- With the behaviour known (either one), the instrument alone settles the question.  It gives
+both readings under `e = false` as it does with `e` left open, so no reading refutes a mistaken exclusion of `e = true`
+(`Inquiry.Exclusion.never_refuted`), though the answer depends on it. -/
 theorem each_behaviour_settles (e : Bool) :
     Settleable R t {0} 1 {s : Bool × Bool | s.2 = e} := by
   refine ⟨.ask 0 (fun o => .stop (xor o e)), ⟨rfl, fun _ => trivial⟩, ?_⟩
@@ -89,6 +93,15 @@ theorem calibrated_settles : Settleable R t Set.univ 2 (Set.univ : Set (Bool × 
   obtain ⟨⟨-, he⟩, ho⟩ := hs
   subst he ho
   simp [R, t]
+
+theorem one_reading_not_settles : ¬ Settleable R t Set.univ 1 (Set.univ : Set (Bool × Bool)) := by
+  have key : ∀ i : Fin 2, ∃ s s' : Bool × Bool, t i s = t i s' ∧ s.1 ≠ s'.1 := by decide
+  intro h
+  obtain ⟨y, hy⟩ | ⟨i, -, h⟩ := (settleable_succ_iff ..).1 h
+  · exact Bool.false_ne_true ((hy (false, false) trivial).symm.trans (hy (true, false) trivial))
+  · obtain ⟨s, s', hs, hne⟩ := key i
+    obtain ⟨y, hy⟩ := (settleable_zero_iff ..).1 (h (t i s))
+    exact hne ((hy s ⟨trivial, rfl⟩).symm.trans (hy s' ⟨trivial, hs.symm⟩))
 
 end Examples.Uncalibrated
 

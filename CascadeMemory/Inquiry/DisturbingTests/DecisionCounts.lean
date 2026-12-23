@@ -101,7 +101,7 @@ theorem within_empty (n : ℕ) : M.within n (emptyPairs : Pairs X) := by
   | zero => exact M.fixed_empty
   | succ n ih => exact ⟨[], fun s => M.within_mono (M.branchList_nil_sub _ s) n ih⟩
 
-/-- (a) One more decision never hurts. -/
+/-- One more decision never hurts. -/
 theorem within_succ {n : ℕ} {D : Pairs X} (h : M.within n D) : M.within (n + 1) D :=
   ⟨[], fun s => M.within_mono (M.branchList_nil_sub D s) n h⟩
 
@@ -134,7 +134,7 @@ theorem seq_iff (D : Pairs X) (w : List E) (k : List Y → Tree E Y) :
     · intro h y
       exact (ih _ _).mpr (fun s => h (y :: s))
 
-/-- (b) A bounded number of decisions is an adaptive strategy. -/
+/-- A bounded number of decisions is an adaptive strategy. -/
 theorem within_adaptive {n : ℕ} {D : Pairs X} (h : M.within n D) : M.adaptive D := by
   induction n generalizing D with
   | zero =>
@@ -155,7 +155,7 @@ theorem within_succ_of_branch {n : ℕ} {D : Pairs X} (e : E)
   | [y] => exact h y
   | _ :: _ :: _ => exact M.within_empty n
 
-/-- (c) Over finitely many readings an adaptive strategy has bounded decision count. -/
+/-- Over finitely many readings an adaptive strategy has bounded decision count. -/
 theorem adaptive_within [Finite Y] {D : Pairs X} (h : M.adaptive D) : ∃ n, M.within n D := by
   obtain ⟨t, ht⟩ := h
   induction t generalizing D with
@@ -172,12 +172,11 @@ theorem adaptive_iff_exists_within [Finite Y] (D : Pairs X) :
     M.adaptive D ↔ ∃ n, M.within n D :=
   ⟨M.adaptive_within, fun ⟨_, h⟩ => M.within_adaptive h⟩
 
-/-- (d) Trap criterion, one level. -/
 theorem not_within_succ_iff (n : ℕ) (D : Pairs X) :
     ¬ M.within (n + 1) D ↔ ∀ w, ∃ s, ¬ M.within n (M.branchList D w s) := by
   simp only [within, not_exists, not_forall]
 
-/-- (d') Trap form: a family of positions that defeats every block at level `n+1`. -/
+/-- A family of positions that defeats every block at level `n+1`. -/
 theorem not_within_succ_iff_trap (n : ℕ) (D : Pairs X) :
     ¬ M.within (n + 1) D ↔
     ∃ L : Pairs X → Prop, L D ∧ ∀ C, L C → ∀ w, ∃ s, ¬ M.within n (M.branchList C w s) := by
@@ -187,7 +186,7 @@ theorem not_within_succ_iff_trap (n : ℕ) (D : Pairs X) :
   · rintro ⟨L, hD, hL⟩
     exact (M.not_within_succ_iff n D).mpr (hL D hD)
 
-/-- (e) A fork needs exactly one decision. -/
+/-- A fork needs exactly one decision. -/
 theorem fork_within {D : Pairs X} (h : M.fork D) : M.within 1 D ∧ ¬ M.within 0 D := by
   obtain ⟨hn, e, he⟩ := h
   exact ⟨M.within_succ_of_branch e he, hn⟩
@@ -495,13 +494,6 @@ theorem inst2_not_adaptive (n : ℕ) [NeZero n] : ¬ (inst n true).adaptive (Dm 
   · obtain ⟨hocc, hstep⟩ := (inst n true).diagonal_trap C hC
     exact ⟨hocc, fun e => (hstep e).imp fun _ h => Or.inr h⟩
 
-/-- Target 3, instrument 1 (three modes): adaptive but not fixed. -/
-theorem three_inst1 : (inst 3 false).adaptive (Dm 3) ∧ ¬ (inst 3 false).fixed (Dm 3) :=
-  ⟨inst1_adaptive 1, not_fixed 3 false⟩
-
-/-- Target 3, instrument 2 (three modes): not adaptive. -/
-theorem three_inst2 : ¬ (inst 3 true).adaptive (Dm 3) := inst2_not_adaptive 3
-
 /-- The two instruments do not induce the same partition for every fixed list:
 `[M, T 0]` separates `(1, true)` from `(1, false)` on instrument 1 only. -/
 theorem partition_differs :
@@ -511,7 +503,7 @@ theorem partition_differs :
       (inst 3 true).run (preset [.M, .T 0]) (1, false) := by
   decide
 
-/-! ### Target 4: the obstruction to a fixed list has arity `n`. -/
+/-! ### The obstruction to a fixed list has arity `n` -/
 
 theorem branch_M_pair (n : ℕ) (i : Fin n) :
     (inst n false).branch (Dm n) .M (.inl i) (i, true) (i, false) :=
@@ -559,7 +551,9 @@ theorem inst1_exactly_one (n : ℕ) :
     rintro u v ⟨x, x', -, h1, -⟩
     simp [inst] at h1
 
-/-! ### Target 3, partitions: the two instruments realise the same eight partitions
+/-! ### The partitions of the two instruments
+
+With three modes the two instruments realise the same eight partitions
 (as a family), though not list by list. A list's partition is fixed by whether it
 reads the mode and which assay it effectively reads first. -/
 

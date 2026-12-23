@@ -3,13 +3,14 @@ import CascadeMemory.Form.Glue.Windows.FiniteLocalSets
 /-!
 # Countable cofinality for coordinate windows
 
-Informal research file, based on Cascade development commit
-94ef71f926aac1a348c7533cc949a4dddd9db985.  Uses the actual restriction,
-compatibility, realization and free realization definitions.
+On a nonempty directed cover, free realization in the full product holds for all
+value types iff countably many windows are cofinal (`universal_free_iff`).
 
 The general inverse-system result is Henkin's.  For the converse here the
 bonding maps must be literal restrictions on the prescribed windows.
 A single family of labels (natural number, window index) suffices.
+A reading extends over any family of windows that countably many windows
+cover; the extension over all windows is the countably cofinal case.
 -/
 
 set_option autoImplicit false
@@ -25,6 +26,11 @@ variable {P ι : Type} {V : P → Type} {U : ι → Set P}
 enumeration to be increasing.  A largest window may be repeated. -/
 def CountablyCofinal (U : ι → Set P) : Prop :=
   ∃ c : ℕ → ι, ∀ i, ∃ n, U i ⊆ U (c n)
+
+/-- Each window of `J` lies, as a whole, in one of countably many windows.  For the family of all windows this is
+`CountablyCofinal`. -/
+def CountablyCovered (U : ι → Set P) (J : Set ι) : Prop :=
+  ∃ c : ℕ → ι, ∀ j ∈ J, ∃ n, U j ⊆ U (c n)
 
 /-- At each point give a number and the name of a window containing it.
 Only boundedly many numbers are used locally. Equal numbers name the same window. -/
@@ -115,21 +121,48 @@ theorem cofinal_of_labels [Nonempty ι] (hd : Directed (· ⊆ ·) U)
   obtain ⟨n, hn⟩ := (hg i).1
   exact ⟨n, fun p hp => hc n p (hn ⟨p, hp⟩)⟩
 
-/-! ## Extension along a cofinal sequence -/
+/-! ## Extension along an increasing sequence -/
 
-/-- Start with a specified window, then include each term of a cofinal
-sequence in turn. Directedness makes the resulting sequence increasing. -/
-lemma cofinal_chain (hd : Directed (· ⊆ ·) U) (h : CountablyCofinal U) (K : ι) :
-    ∃ F : ℕ → ι, F 0 = K ∧ Monotone (fun n => U (F n)) ∧
-      ∀ i, ∃ n, U i ⊆ U (F n) := by
+theorem exists_chain (hd : Directed (· ⊆ ·) U) {J : Set ι} (hJ : CountablyCovered U J) (i : ι) :
+    ∃ F : ℕ → ι, F 0 = i ∧ Monotone (U ∘ F) ∧ ∀ j ∈ J, ∃ n, U j ⊆ U (F n) := by
+  obtain ⟨c, hc⟩ := hJ
+  choose b hb hb' using hd
+  let F : ℕ → ι := Nat.rec i fun n v => b v (c n)
+  exact ⟨F, rfl, monotone_nat_of_le_succ fun n => hb (F n) (c n), fun j hj =>
+    (hc j hj).elim fun n h => ⟨n + 1, h.trans (hb' (F n) (c n))⟩⟩
+
+theorem extend_over (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
+    {J : Set ι} (hJ : CountablyCovered U J) {e : ∀ i, Set (∀ p : U i, V p)}
+    (hc : PairwiseCompatible U e) (K : ι) {z : ∀ p : U K, V p} (hz : z ∈ e K) :
+    ∃ g : ∀ p, V p, (∀ j ∈ J, res (U j) g ∈ e j) ∧ res (U K) g = z := by
   classical
-  obtain ⟨c, hc⟩ := h
-  choose b hb hb' using fun i j => hd i j
-  let F : ℕ → ι := Nat.rec K (fun n v => b v (c n))
-  refine ⟨F, rfl, monotone_nat_of_le_succ (fun n => hb (F n) (c n)), ?_⟩
-  intro i
-  obtain ⟨n, hn⟩ := hc i
-  exact ⟨n+1, hn.trans (hb' (F n) (c n))⟩
+  obtain ⟨F, rfl, hm, hF⟩ := exists_chain hd hJ K
+  have ext : ∀ {n} (y : ∀ p : U (F n), V p) (g₀ : ∀ p, V p), ∃ g : ∀ p, V p, res (U (F n)) g = y := fun y g₀ =>
+    ⟨fun p => if h : p ∈ U (F _) then y ⟨p, h⟩ else g₀ p, funext fun p => by simp [res]⟩
+  -- every value type is inhabited, by a reading that agrees with `z`
+  choose w hw using hv
+  choose x hx _ using fun p => exists_agree hc (w p) (F 0) hz
+  obtain ⟨g₀, h₀⟩ := ext z fun p => x p ⟨p, hw p⟩
+  have step : ∀ n (g : ∀ p, V p), res (U (F n)) g ∈ e (F n) →
+      ∃ g', res (U (F (n + 1))) g' ∈ e (F (n + 1)) ∧ ∀ p ∈ U (F n), g' p = g p := fun n g hg => by
+    obtain ⟨y, hy, hyg⟩ := exists_agree hc (F (n + 1)) (F n) hg
+    obtain ⟨g', rfl⟩ := ext y g
+    exact ⟨g', hy, fun p hp => hyg p (hm n.le_succ hp) hp⟩
+  choose s hs hsa using step
+  let G : ∀ n, {g : ∀ p, V p // res (U (F n)) g ∈ e (F n)} :=
+    Nat.rec ⟨g₀, h₀ ▸ hz⟩ fun n g => ⟨s n g.1 g.2, hs n g.1 g.2⟩
+  have hG : ∀ {n m}, n ≤ m → ∀ p ∈ U (F n), (G m).1 p = (G n).1 p := fun {n m} h p hp => by
+    induction m, h using Nat.le_induction with
+    | base => rfl
+    | succ m h ih => exact (hsa m _ (G m).2 p (hm h hp)).trans ih
+  let g : ∀ p, V p := fun p => if h : ∃ n, p ∈ U (F n) then (G (Nat.find h)).1 p else g₀ p
+  have hg : ∀ n, ∀ p ∈ U (F n), g p = (G n).1 p := fun n p hp => by
+    have h : ∃ n, p ∈ U (F n) := ⟨n, hp⟩
+    simpa [g, h] using (hG (Nat.find_min' h hp) p (Nat.find_spec h)).symm
+  refine ⟨g, fun j hj => ?_, h₀ ▸ funext fun p => hg 0 p p.2⟩
+  obtain ⟨n, hn⟩ := hF j hj
+  obtain ⟨y, hy, he⟩ := exists_agree hc j (F n) (G n).2
+  exact (funext fun p => (hg n p (hn p.2)).trans (he p p.2 (hn p.2)).symm : res (U j) g = y) ▸ hy
 
 /-- Every specified local possibility extends. No size restriction on the
 windows, the value types or the sets of admitted readings. -/
@@ -137,44 +170,7 @@ theorem extend (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     (h : CountablyCofinal U) {e : ∀ i, Set (∀ p : U i, V p)}
     (hc : PairwiseCompatible U e) (K : ι) {z : ∀ p : U K, V p} (hz : z ∈ e K) :
     ∃ g : ∀ p, V p, (∀ i, res (U i) g ∈ e i) ∧ res (U K) g = z := by
-  classical
-  obtain ⟨F, h0, hm, hf⟩ := cofinal_chain hd h K
-  subst K
-  choose step hs ha using fun n (x : ∀ p : U (F n), V p) (hx : x ∈ e (F n)) =>
-    exists_agree hc (F (n+1)) (F n) hx
-  let xs : ∀ n, e (F n) := Nat.rec (motive := fun n => e (F n)) ⟨z, hz⟩
-    (fun n x => ⟨step n x.1 x.2, hs n x.1 x.2⟩)
-  have coh : ∀ n m, n ≤ m → ∀ p (hn : p ∈ U (F n)) (hm' : p ∈ U (F m)),
-      (xs m).1 ⟨p, hm'⟩ = (xs n).1 ⟨p, hn⟩ := by
-    intro n m hnm
-    induction m, hnm using Nat.le_induction with
-    | base => intro p hp hp'; rfl
-    | succ m hnm ih =>
-      intro p hp hp'
-      have hpM : p ∈ U (F m) := hm hnm hp
-      exact (ha m (xs m).1 (xs m).2 p hp' hpM).trans (ih p hp hpM)
-  have cover : ∀ p, ∃ n, p ∈ U (F n) := by
-    intro p
-    obtain ⟨i, hi⟩ := hv p
-    obtain ⟨n, hn⟩ := hf i
-    exact ⟨n, hn hi⟩
-  choose f hf' using cover
-  let g : ∀ p, V p := fun p => (xs (f p)).1 ⟨p, hf' p⟩
-  have hg : ∀ n p (hp : p ∈ U (F n)), g p = (xs n).1 ⟨p, hp⟩ := by
-    intro n p hp
-    rcases le_total n (f p) with hle | hle
-    · exact coh n (f p) hle p hp (hf' p)
-    · exact (coh (f p) n hle p (hf' p) hp).symm
-  refine ⟨g, fun i => ?_, ?_⟩
-  · obtain ⟨n, hn⟩ := hf i
-    obtain ⟨w, hw, he⟩ := exists_agree hc i (F n) (xs n).2
-    have heq : res (U i) g = w := by
-      funext p
-      exact (hg n p.1 (hn p.2)).trans (he p.1 p.2 (hn p.2)).symm
-    rw [heq]
-    exact hw
-  · funext p
-    exact hg 0 p.1 p.2
+  simpa using extend_over hd hv (J := Set.univ) (h.imp fun _ h i _ => h i) hc K hz
 
 theorem free_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ U i)
     (h : CountablyCofinal U) (S : Set (∀ p, V p)) : FreeRealization S U := by
@@ -186,8 +182,8 @@ theorem free_of_cofinal (hd : Directed (· ⊆ ·) U) (hv : ∀ p, ∃ i, p ∈ 
     obtain ⟨g, hg, hgz⟩ := extend hd hv h hc i hz
     exact ⟨g, ⟨trivial, hg⟩, hgz⟩
 
-/-- One designated test family has a whole iff every value type admits
-exact realization on this cover. -/
+/-- The labels family, which is nonempty and compatible on every cover (`labels_nonempty`, `labels_compatible`),
+decides countable cofinality: the windows are countably cofinal iff it has a whole. -/
 theorem cofinal_iff_one_test [Nonempty ι] (hd : Directed (· ⊆ ·) U)
     (hv : ∀ p, ∃ i, p ∈ U i) :
     CountablyCofinal U ↔
@@ -209,7 +205,7 @@ theorem universal_free_iff [Nonempty ι] (hd : Directed (· ⊆ ·) U)
   constructor
   · intro h
     obtain ⟨G, _, hG⟩ := h (fun _ => ℕ × ι) _ (labels_attainable U) (labels_compatible U)
-    -- B065 repair: state `hG` in beta-reduced form so that `rw` finds it (Lean 4.36).
+    -- in beta-reduced form, so that `rw` finds it
     have hG : ∀ j, Field G (res (V := fun _ => ℕ × ι) (U j)) = labels U (U j) := hG
     let i := Classical.arbitrary ι
     obtain ⟨x, hx⟩ := labels_nonempty U i

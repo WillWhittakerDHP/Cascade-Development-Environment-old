@@ -15,8 +15,9 @@ import Mathlib
   compositional (`collapse_eval_strong_negFree`); weak Kleene is not even there.
 * A3: gated classical formulas; weak Kleene is exactly "one gate for the whole formula"
   (`eval_weak_eq_gate`).
-* A4: complement tokens; the Horn nogood `¬(R̄ ∧ S̄)` says "strong Kleene disjunction is not false",
-  and coincides with `R ∨ S` exactly on bivalent pairs. An edit preserves that coincidence for all
+* A4: complement tokens; on codes, the Horn nogood `¬(R̄ ∧ S̄)` says "strong Kleene disjunction is not
+  false". It coincides with `R ∨ S` on bivalent pairs, and on codes exactly where that disjunction is
+  defined (`Exactness.or_eq_nogood_iff_sOr_defined`), so also for `inap` with `yes`. An edit preserves that coincidence for all
   bivalent inputs iff it maps bivalent pairs to bivalent pairs (`edit_preserves_convention_iff`).
 -/
 
@@ -324,7 +325,10 @@ theorem nogood_iff_sOr_ne_no' (p q : Bool × Bool) (hp : p ≠ (true, true)) (hq
   obtain ⟨a, rfl⟩ := hp'; obtain ⟨b, rfl⟩ := hq'
   exact ⟨a, b, rfl, rfl, nogood_iff_sOr_ne_no a b⟩
 
-/-- Withdrawing the source of the `R` token sets it false; likewise for `R̄`. -/
+/-- Withdrawing the source of the `R` token sets it false; likewise for `R̄`.  These, `withdrawBoth` and `refill`
+are operations on pairs of Booleans that model a convention; by themselves they say nothing of a clause
+`Cascade.Language.Clause.Horn` or of a withdrawn report.  `Cascade.Language.ComplementTokens.tokens_withdraw` gives
+the case in which withdrawing a source of a reported atom is `withdrawR`. -/
 def withdrawR (p : Bool × Bool) : Bool × Bool := (false, p.2)
 def withdrawRbar (p : Bool × Bool) : Bool × Bool := (p.1, false)
 

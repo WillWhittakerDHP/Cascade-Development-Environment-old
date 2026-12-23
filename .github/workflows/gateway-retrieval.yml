@@ -1,6 +1,6 @@
 name: Gateway retrieval and workspace continuity
-# The gateway without a server: search, inspection, workspaces, reviews and the Atlas over fixtures, and the register of
-# everything the server answers (CascadeServer/config/surface.json).
+# The gateway without a server: search, inspection, workspaces, reviews and the Atlas over fixtures, the register of
+# everything the server answers (CascadeServer/config/surface.json), and the committed consolidation index it reads.
 on:
   pull_request:
     branches: [main]

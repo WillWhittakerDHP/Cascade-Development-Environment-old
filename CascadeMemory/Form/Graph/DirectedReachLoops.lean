@@ -1,13 +1,13 @@
 import CascadeMemory.Form.Graph.DirectedReach
 
 /-!
-# The consequence law recovered by observation is reflexive (B034, critic-1)
+# The consequence law recovered by observation is reflexive
 
-`redundant_iff_reach` recovers `ReflTransGen` as the consequence law of the addition
-repertoire.  In particular every loop is a consequence of the empty network: adding a loop
-is invisible in every overlay context, and no keep-then-overlay test detects a loop.
-So the observationally grounded reachability law puts loops in `cl ∅`, like identification
-on ordered pairs, and unlike `Cascade.Language.ConsequenceSystems.Reach.cl` (TransGen).
+`redundant_iff_reach` recovers `ReflTransGen` as the consequence law of the addition repertoire.  In particular every
+loop is a consequence of the empty network: adding a loop is invisible in every overlay context (`loop_redundant`),
+and no keep-then-overlay test detects a loop (`loops_invisible`).  So the reachability law grounded in these
+observations puts loops in `cl ∅`, like identification on ordered pairs, and unlike
+`Cascade.Language.ConsequenceSystems.Reach.cl`, which uses `TransGen`.
 -/
 
 namespace Cascade.Form.Graph.DirectedReach
@@ -18,7 +18,6 @@ theorem loop_redundant (G : Graph V) (x : V) (K : Graph V) :
     allConnected (overlay (add G x x) K) ↔ allConnected (overlay G K) :=
   (redundant_iff_reach G x x).2 .refl K
 
-/-- No keep-mask-then-overlay observation distinguishes a network from its loop-free part. -/
 theorem loops_invisible (G D K : Graph V) :
     allConnected (overlay (keep G D) K) ↔
       allConnected (overlay (keep (fun i j => G i j ∧ i ≠ j) D) K) := by

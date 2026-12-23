@@ -3,7 +3,7 @@ import Mathlib.Data.Set.Image
 import Cascade.Assembly
 
 /-!
-# The join interface of reading kernels (B030)
+# The join interface of reading kernels
 
 Setting: a carrier type `S`, readings `v i : S → L i`. The kernel setoid of `v i` is
 `Setoid.ker (v i)` (Mathlib). For a pair `i j` the *join interface* is the setoid
@@ -70,7 +70,12 @@ end Permute
 
 variable {S : Type} {ι : Type*} {L : ι → Type} (v : ∀ i, S → L i)
 
-/-- The join interface of readings `i` and `j`: `ker (v i) ⊔ ker (v j)`. -/
+/-- The join interface of readings `i` and `j`: `ker (v i) ⊔ ker (v j)`.  It is computed from which values occur
+together on the carrier, and on attained values it is the only interface commuting with both readings that can glue
+them (`gluesThrough_iff`).  To declare the interface that glues is therefore to supply joint content, which
+needs its own warrant; it is no way of doing without it.  Even to say that two reports agree on what they share is to
+know which value of one goes with which value of the other: here the carrier says so, in practice it may take a joint
+observation. -/
 def joinSetoid (i j : ι) : Setoid S := ker (v i) ⊔ ker (v j)
 
 /-- Image of a local set `A` (along a reading `f`) in the quotient by `r`. -/
@@ -258,7 +263,9 @@ end Pushout
 
 section Exactness
 
-/-- Co-occurrence: `K a b ↔ ∃ s, v i s = a ∧ v j s = b`. -/
+/-- Co-occurrence: `K a b ↔ ∃ s, v i s = a ∧ v j s = b`.  Declared as the compatibility of two values, it makes
+each compatible pair of values jointly occur by definition, and so decides nothing: the joint content sought has been
+put into the compatibility. -/
 def K (v : ∀ i, S → L i) (i j : ι) : L i → L j → Prop := fun a b => ∃ s, v i s = a ∧ v j s = b
 
 /-- Join-class agreement on the images. -/
@@ -446,7 +453,11 @@ theorem ear_step {R : Set ι} {i j : ι} (hi : i ∉ R) (hj : j ∈ R)
       exact ⟨u, hu, hR' k hkR⟩
 
 variable (v) in
-/-- Index sets reachable from a single index by ear steps. -/
+/-- Index sets reachable from a single index by ear steps.  The two conditions of a step are facts about the
+carrier: given what `i` shares with one partner `j`, reading `i` is independent of the joint reading of `R`
+(`ear_conditions_iff_condIndep`).  On a full product they follow from the layout of the windows when these have running
+intersection (`eliminable_of_runningIntersection`); on any other carrier they are claims that need their own
+evidence. -/
 inductive Eliminable : Set ι → Prop
   | single (j : ι) : Eliminable {j}
   | step {R : Set ι} {i j : ι} : i ∉ R → j ∈ R →

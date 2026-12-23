@@ -84,7 +84,13 @@ theorem settles_iff_separates {R : Set (Set X)} {M : Set X} {d : Set X → D} :
     obtain ⟨K, hK, hn⟩ := h U hU V hV hd
     exact hn (ha K hK)
 
-/-- The observation "run every comparison of `M`": the report of `U` on `M`. -/
+/-- The observation "run every comparison of `M`": the report of `U` on `M`.  Each run gives one of two results and leaves
+`U` as it is, and `U` is the family for one answer.  Left out are runs that report a value or a different answer, that
+have a third outcome, or that are refused for a reason that depends on `U`; families indexed by answers; corrections that
+add grounds; premises that say something else when their source is removed; and acts that create or close a ground and so
+change `U`, or that dissolve the decision so that the loss does not occur.  `U` may be any family here, but the results
+that use the order of the comparisons take it closed upward, and so leave out grounds that a further premise can
+defeat. -/
 def report (M U : Set X) : M → Prop := fun K => (K : X) ∈ U
 
 theorem report_eq_iff {M U V : Set X} : report M U = report M V ↔ Agree M U V := by

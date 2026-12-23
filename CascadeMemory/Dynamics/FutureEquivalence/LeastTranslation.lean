@@ -3,33 +3,28 @@ import CascadeMemory.Assembly.Ports.Translation
 
 open Cascade.Assembly.Ports (Latent Quantity Quantity.eval base pressure)
 
-
 /-!
-# B018: the least translation of labelled report states (future equivalence)
-
-Mathlib-only.
+# The least translation of labelled report states (future equivalence)
 
 A report state is a finite list of labelled literals over a type `X` of latent
 points; its family is the set of points of a fixed base `B` satisfying every
 literal; its observation is the image of the family under a fixed `π : X → Y`.
 Operations: accept a content (`acc`), accept its negation (`neg`), withdraw a
-label (`wd`, removes every literal carrying that label). Future equivalence
-(`Fut`, as in card pg9r8kkf: equal observation after every finite word over an
-alphabet; restated locally) is characterized:
+label (`wd`, removes every literal carrying that label).  Future equivalence
+(`Fut`) is equal observation after every finite word over an alphabet, the notion of
+`Withdrawal.Ledgers.EntryLedger.Fut` for the operations `step`.
 
-* A1 `fut_accNeg_iff`: over accept/negate words, `Fut` is equality of families;
-* A2 `fut_full_iff`: with withdrawal, `Fut` is equality of the families after
+* `fut_accNeg_iff`: over accept/negate words, `Fut` is equality of families;
+* `fut_full_iff`: with withdrawal, `Fut` is equality of the families after
   removing every finite set of labels.
 
-The pressure instance (`Latent`, `pressure`, `base` copied verbatim from
-`Research/B018/PortTranslation.lean`, workspace `formal-b018-ports`, commit
-2a5117b4, namespace `B018.Ports`) satisfies the separation hypothesis with node
-reports and `π = Prod.snd`; item 5 of that file is revisited in section C.
+Both are proved for contents that separate families (`Separating`).  On the pressure path of `Cascade.Assembly.Ports`
+node reports do, with `π = Prod.snd` (`pressure_separating`).
 -/
 
 namespace Cascade.Dynamics.FutureEquivalence.LeastTranslation
 
-/-! ## A. General setting -/
+/-! ## General setting -/
 
 section General
 
@@ -72,7 +67,7 @@ def run : List (Op L X) → State L X → State L X
   | [], S => S
   | o :: w, S => run w (step o S)
 
-/-- Future equivalence for the alphabet `A` (restated from card pg9r8kkf):
+/-- Future equivalence for the alphabet `A`:
 every finite word over `A` yields equal observations. -/
 def Fut (B : Set X) (π : X → Y) (A : Op L X → Prop) (S S' : State L X) : Prop :=
   ∀ w : List (Op L X), (∀ o ∈ w, A o) → obs B π (run w S) = obs B π (run w S')
@@ -221,14 +216,11 @@ theorem fut_of_remove (B : Set X) (π : X → Y) (A : Op L X → Prop) {S S' : S
   intro w _
   simp only [obs, Fam_run, h]
 
-/-- A1, easy half: over accept/negate words, equal families are future equivalent. -/
 theorem fut_accNeg_of_Fam (B : Set X) (π : X → Y) (C : Set (Set X)) {S S' : State L X}
     (h : Fam B S = Fam B S') : Fut B π (AccNeg C) S S' := by
   intro w hw
   simp only [obs, Fam_run, wdSet_eq_empty_of_accNeg C w hw, remove_empty, h]
 
-/-- A1. Without withdrawal, and with `C` separating, future equivalence over
-accept/negate words with contents in `C` is equality of latent families. -/
 theorem fut_accNeg_iff [Nonempty L] {B : Set X} {π : X → Y} {C : Set (Set X)}
     (hsep : Separating B C π) (S S' : State L X) :
     Fut B π (AccNeg C) S S' ↔ Fam B S = Fam B S' := by
@@ -251,9 +243,7 @@ lemma added_wds_acc (ls : List L) (l : L) (φ : Set X) :
   | nil => simp [added, wdSet]
   | cons a ls ih => simpa [added] using ih
 
-/-- A2. With withdrawal of any label (state labels and fresh ones alike), and
-`C` separating, future equivalence over the full alphabet is equality of the
-families after removing every finite set of labels. No freshness assumption on
+/-- Any label can be withdrawn, those of the state and fresh ones alike, and no freshness assumption on
 the labels used by `acc`/`neg` is needed. -/
 theorem fut_full_iff [Nonempty L] {B : Set X} {π : X → Y} {C : Set (Set X)}
     (hsep : Separating B C π) (S S' : State L X) :
@@ -275,7 +265,6 @@ theorem fut_full_iff [Nonempty L] {B : Set X} {π : X → Y} {C : Set (Set X)}
     ext x; simp [addedSet, added_wds_acc, Lit.holds]
   rwa [hA] at this
 
-/-- Corollary: full-alphabet future equivalence implies the accept/negate one. -/
 theorem fut_accNeg_of_full {B : Set X} {π : X → Y} {C : Set (Set X)} {S S' : State L X}
     (h : Fut B π (Full C) S S') : Fut B π (AccNeg C) S S' := by
   intro w hw
@@ -319,46 +308,32 @@ theorem separating_of_fibres {Z : Type*} (B : Set X) (C : Set (Set X)) (π : X �
 
 end General
 
-/-! ## B. The pressure instance -/
+/-! ## The pressure instance -/
 
 section Pressure
-
 
 /-- Node-report contents `{pressure x k = r}`, together with `True`. -/
 def nodeReports : Set (Set Latent) :=
   insert Set.univ {φ | ∃ k r, φ = {x | pressure x k = r}}
 
-/-- B. Node reports separate latent families through `Prod.snd`: accepting
+/-- Node reports separate latent families through `Prod.snd`: accepting
 `node0 = r` for every `r` recovers each slice. -/
 theorem pressure_separating : Separating base nodeReports Prod.snd :=
   separating_of_fibres base nodeReports Prod.snd (fun x => pressure x 0)
     (fun x y h1 h2 => Prod.ext (by simpa [pressure] using h1) h2)
     (fun r => Set.mem_insert_of_mem _ ⟨0, r, rfl⟩)
 
-/-- B, without withdrawal: for labelled report states over `base` (any label
-type), future equivalence over node-report acceptances/negations is equality
-of latent families. -/
-theorem pressure_fut_accNeg_iff {L : Type*} [DecidableEq L] [Nonempty L]
-    (S S' : State L Latent) :
-    Fut base Prod.snd (AccNeg nodeReports) S S' ↔ Fam base S = Fam base S' :=
-  fut_accNeg_iff pressure_separating S S'
-
-/-- B, with withdrawal: the A2 characterization in the pressure setting. -/
-theorem pressure_fut_full_iff {L : Type*} [DecidableEq L] [Nonempty L]
-    (S S' : State L Latent) :
-    Fut base Prod.snd (Full nodeReports) S S' ↔
-      ∀ W : Finset L, Fam base (remove S W) = Fam base (remove S' W) :=
-  fut_full_iff pressure_separating S S'
-
 end Pressure
 
-/-! ## C. Item 5 of `Cascade.Assembly.Ports` revisited -/
+/-! ## Three states with one family
 
-section Item5
+On the pressure path `R`, `R'` (which adds the valve drop) and `R''` (which repeats a report under a new label) have the
+same family.  Without withdrawal they are future equivalent; once labels can be withdrawn, neither addition is. -/
+
+section PressureStates
 
 inductive Label | a | b | c | e | f
   deriving DecidableEq
-
 
 /-- A positive labelled report `q = v`. -/
 def rep (l : Label) (q : Quantity) (v : ℝ) : Lit Label Latent :=
@@ -454,6 +429,6 @@ theorem fut_accNeg_R_R' : Fut base Prod.snd (AccNeg nodeReports) R R' :=
 theorem fut_accNeg_R_R'' : Fut base Prod.snd (AccNeg nodeReports) R R'' :=
   fut_accNeg_of_Fam _ _ _ Fam_R_eq_R''
 
-end Item5
+end PressureStates
 
 end Cascade.Dynamics.FutureEquivalence.LeastTranslation

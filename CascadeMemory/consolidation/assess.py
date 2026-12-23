@@ -9,7 +9,7 @@
                     the reading before it, and the comparison with the last adopted edition
     assess.py plan --base COMMIT [--reader]
                     whether the change could alter any mathematics: `needs=true|false`, without Lean
-    assess.py remove NAME [NAME ...] --reason TEXT [--commission ID]
+    assess.py remove NAME [NAME ...] [--commission ID]
                     record that a declaration is meant to go, in ledger/removals.json
 
 `compare.py` says what became of every declaration.  This says what follows from that.  A FACTS is a dump directory or
@@ -68,10 +68,11 @@ def ledger(directory):
         if p.name == REMOVALS:
             for r in doc["removals"]:
                 out.append((C.digest_obj(r)[:16], [C.ledger_entry("remove", None, None, removals=[
-                    {"name": n, "reason": r["reason"]} for n in r["names"]], authority=r.get("authority"))]))
+                    {"name": n, "reason": r.get("reason") or "recorded removal"} for n in r["names"]], authority=r.get("authority"))]))
         elif isinstance(doc, dict) and (str(doc.get("schema", "")).startswith("CASCADE-CONSOLIDATION-LEDGER")
                                         or isinstance(doc.get("entries"), list)):
-            out.append((p.name + ":" + C.file_sha(p), C.legacy_entries([(p.stem, doc)])))
+            es = C.legacy_entries([(p.stem, doc)])
+            out.append((p.name + ":" + C.digest_obj(es)[:16], es))        # by what it maps, not by its bytes
     return out
 
 
@@ -189,7 +190,7 @@ def judge(a, b, evidence=(), cited=None, activated=False, historical=lambda modu
     if hit:
         refused.append({"why": "cited outside the corpus, and gone or renamed with no ledger entry", **names(hit),
                         "cited_by": {r["name"]: who[r["name"]] for r in hit[:CAP]},
-                        "remedy": "make the rename with migrate (or relocate.py), record a declaration moved by hand with assess.py moved OLD=NEW --reason …, or record the removal: assess.py remove NAME --reason …"})
+                        "remedy": "make the rename with migrate (or relocate.py), record a declaration moved by hand with assess.py moved OLD=NEW, or record the removal: assess.py remove NAME"})
     elif unknown and at_stake:
         refused.append({"why": f"{len(at_stake)} name(s) vanished with no ledger entry, and whether anything cites them is not known: {unknown}",
                         **names(gone + renamed), "remedy": "record a rename or a move with assess.py moved OLD=NEW, so that whatever cites the old name is led to the new one; for a removal, run the check again when the server answers"})
@@ -351,7 +352,7 @@ def plan(base, repo, reader=False):
             or reader and n in (tools + "tree.py", tools + "finder.py", tools + "Dump.lean")]
 
 
-def moved(pairs, reason, commission, path):
+def moved(pairs, commission, path):
     """Record declarations moved from one existing module to another (or renamed) by hand.  The entry only says which
     is which; the comparison decides whether the statement is the same."""
     decls = []
@@ -361,7 +362,7 @@ def moved(pairs, reason, commission, path):
             raise SystemExit(f"{x!r}: write OLD=NEW, two different full names")
         decls.append({"old": old, "new": new})
     e = C.ledger_entry("move", None, None, mapping={"declarations": decls, "modules": {}},
-                       authority={"commission": commission} if commission else {}, evidence={"reason": reason})
+                       authority={"commission": commission} if commission else {})
     with open(path, "a", encoding="utf-8") as f:
         f.write(json.dumps(e, sort_keys=True, ensure_ascii=False) + "\n")
     return e
@@ -398,18 +399,18 @@ def main(argv=None):
     q = sub.add_parser("plan")
     q.add_argument("--base", required=True); q.add_argument("--reader", action="store_true")
     r = sub.add_parser("remove")
-    r.add_argument("names", nargs="+"); r.add_argument("--reason", required=True); r.add_argument("--commission")
+    r.add_argument("names", nargs="+"); r.add_argument("--commission")
     m = sub.add_parser("moved", help="record declarations moved or renamed by hand")
-    m.add_argument("pairs", nargs="+", metavar="OLD=NEW"); m.add_argument("--reason", required=True); m.add_argument("--commission")
+    m.add_argument("pairs", nargs="+", metavar="OLD=NEW"); m.add_argument("--commission")
     a = ap.parse_args(argv)
     if a.cmd == "moved":
-        e = moved(a.pairs, a.reason, a.commission, HERE / "ledger" / "relocations.jsonl")
+        e = moved(a.pairs, a.commission, HERE / "ledger" / "relocations.jsonl")
         print(f"recorded {len(e['mapping']['declarations'])} declaration(s) as {e['id']}; the comparison checks that each is the same")
         return 0
     if a.cmd == "remove":
         path = HERE / "ledger" / REMOVALS
         doc = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"schema": "CASCADE-REMOVALS-1", "removals": []}
-        doc["removals"].append({"names": sorted(set(a.names)), "reason": a.reason,
+        doc["removals"].append({"names": sorted(set(a.names)),
                                 **({"authority": {"commission": a.commission}} if a.commission else {})})
         path.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"recorded {len(set(a.names))} removal(s) in {path}")

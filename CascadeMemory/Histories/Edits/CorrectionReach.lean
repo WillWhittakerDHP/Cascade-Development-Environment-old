@@ -1,23 +1,35 @@
 import CascadeMemory.Histories.Edits.EditTargets
 
 /-!
-# B007 · Where does a correction stop?
+# Where a correction stops
 
-Builds on `Research/B007/EditTargets.lean` (commit 80e651e7, unchanged).  Not adopted.
+* `Down S e` is the downstream closure of `e`: the entries that rest on `e` through a chain of justifications.
+* `Reach S mode e` holds the entries reached from the corrected entry `e` through entries that re-derive
+  (`mode d = true`; `false`: the entry keeps its content).  `tcorrect` replaces the content of exactly the reached
+  entries by recomputed contents `new`; the rule that computes them is left open.
 
-* `Down S e`: the downstream closure of `e` (entries resting on `e` through a chain of justifications).
-* `Reach S mode e`: entries reached from the corrected entry `e` through re-deriving entries
-  (`mode d = true`: re-derive; `false`: keep).  `tcorrect` replaces the content of exactly the reached
-  entries by the policy's recomputed contents `new` (the rule that computes `new` is abstracted).
-* (a) `reach_iff`, `reach_sub_down`, `reach_rederive_all`, `reach_keep_all`, `keep_not_reach`,
-  `changed_eq`, `changed_sub_down`; `rederive_all_eq_fresh`, `withdraw_fresh_eq_iff`,
-  `Examples.ThreeAlternatives.fresh_differs`.
-* (b) `condChanged_sub_changed`, `Reading.content_changes_family_does_not`.
-* (c) `in_diff_iff`, `withdraw_reach_sub_down`, `Examples.ThreeAlternatives.alternative_support`.
-* Computed vs stored (critic-4): `Consistent`, `determined`, `consistent_outside_reach`,
-  `changed_sub_computed_reach`, `computed_eq_tcorrect`, `reach_eq_down_of_computed`,
-  `computed_correction_eq_fresh`, `ChainComputed.stored_stops`; nonempty families:
-  `valves_families_nonempty`.
+**The reach of a transitive correction.**  An entry is reached iff some justification path from it down to `e` has only
+re-deriving entries before `e` (`reach_iff`), so the reach lies in the closure (`reach_sub_down`), is all of it when
+every entry re-derives (`reach_rederive_all`), and is `e` alone when every entry keeps (`reach_keep_all`).  Re-deriving
+every dependent retracts the closure and admits fresh entries with the new contents (`rederive_all_eq_fresh`).  That can
+differ from withdrawing the closure from the environment and then admitting the fresh entries
+(`Examples.ThreeAlternatives.fresh_differs`), because an entry of the closure may keep standing through support outside
+it.  The two leave the same old entries standing exactly when no entry of the closure does (`withdraw_fresh_eq_iff`),
+and then the families agree; `withdraw_fresh_fam_eq_iff`, in `RevisionReach`, says exactly when the families agree.
+
+**The family can stop earlier.**  An entry whose content changes need not change its condition on situations, nor the
+family (`condChanged_sub_changed`, `Examples.Reading.content_changes_family_does_not`).
+
+**The reach of a withdrawal** lies in the downstream closure of what is withdrawn (`withdraw_reach_sub_down`), and
+alternative support can stop it earlier (`Inquiry.Revision.Justification.in_diff_iff`, which holds for `In` by
+`justification_in_iff`; `Examples.ThreeAlternatives.closure_survivor`).
+
+**Computed and stored contents.**  When each entry is either stored or computed from its antecedents by a rule, on a
+well-founded justification graph, there is exactly one consistent assignment (`determined`), and a change of what is
+stored at `e` changes only entries reached from `e` through computed ones (`consistent_outside_reach`).  So the
+assignment of kinds is the policy of the correction (`computed_eq_tcorrect`); with every dependent computed the reach is
+the whole closure (`reach_eq_down_of_computed`, `computed_correction_eq_fresh`), and a stored entry can stop it
+(`Examples.ChainComputed.stored_stops`).
 -/
 
 set_option autoImplicit false
@@ -31,7 +43,7 @@ open Edits Classical
 
 variable {M E C : Type} [DecidableEq E]
 
-/-! ## (a) Reach of a transitive correction -/
+/-! ## Reach of a transitive correction -/
 
 def Down (S : Setup M E) (e : E) : Set E := {d | Relation.ReflTransGen S.Dep d e}
 
@@ -108,8 +120,8 @@ theorem changed_sub_down (S : Setup M E) (mode : E → Bool) (e : E) (new : E �
     Changed s (tcorrect S mode e new s) ⊆ Down S e := by
   rw [changed_eq]; exact fun d hd => reach_sub_down S mode e hd.1
 
-/-- Family over old premises `O` (old contents) and fresh premises `F` (new contents), as Book I's
-family over the premise type `E ⊕ E`. -/
+/-- Family over old premises `O` (old contents) and fresh premises `F` (new contents): the family
+over the premise type `E ⊕ E`. -/
 def famWith (S : Setup M E) (s : St M E C) (new : E → Option C) (O F : Set E) : Set M :=
   Cascade.Support.fam S.base
     (Sum.elim (Histories.Edits.cond s) (fun d m => ∀ c, new d = some c → s.law d c m))
@@ -172,8 +184,8 @@ theorem in_outside_down (S : Setup M E) (e : E) (D : Set E) {t : E} (ht : t ∉ 
       intro ht
       refine In.derived hB fun u hu => ih u hu fun huD => ht (down_up_closed S e ⟨B, hB, hu⟩ huD)
 
-/-- **When the environment withdrawal agrees with retracting the closure**: exactly when no closure
-entry keeps standing through support that avoids the closure. -/
+/-- The entries left standing by withdrawing the closure from the environment are those outside it that stood, exactly
+when no closure entry keeps standing through support that avoids the closure. -/
 theorem withdraw_fresh_eq_iff (S : Setup M E) (e : E) (D : Set E) :
     {t | In S (D \ Down S e) t} = {t | t ∉ Down S e ∧ In S D t} ↔
       ∀ d ∈ Down S e, ¬ In S (D \ Down S e) d := by
@@ -188,15 +200,7 @@ theorem withdraw_fresh_eq_iff (S : Setup M E) (e : E) (D : Set E) :
     · exact ⟨fun hin => absurd hin (h t ht), fun hh => absurd ht hh.1⟩
     · rw [in_outside_down S e D ht]; exact ⟨fun hin => ⟨ht, hin⟩, fun hh => hh.2⟩
 
-/-- Consequently, under that condition, transitive re-derivation equals A10-style withdrawal of the
-closure from the environment followed by fresh admission. -/
-theorem rederive_all_eq_withdraw_fresh (S : Setup M E) (e : E) (new : E → Option C) (s : St M E C)
-    (h : ∀ d ∈ Down S e, ¬ In S (env s \ Down S e) d) :
-    fam S (tcorrect S (fun _ => true) e new s) =
-      famWith S s new {t | In S (env s \ Down S e) t} {d | d ∈ Down S e ∧ In S (env s) d} := by
-  rw [rederive_all_eq_fresh, (withdraw_fresh_eq_iff S e (env s)).2 h]
-
-/-! ## (b) The family can stop before the content reach -/
+/-! ## The family can stop before the content reach -/
 
 def CondChanged (s s' : St M E C) : Set E :=
   {d | Histories.Edits.cond s' d ≠ Histories.Edits.cond s d}
@@ -270,8 +274,10 @@ theorem dep_iff (x y : Fin 3) : S.Dep x y ↔ (x = 1 ∧ y = 0) ∨ (x = 2 ∧ y
 /-- **Mixed policy**: entry `1` keeps.  `2` lies in the downstream closure of `0` but outside the
 reach; with all entries re-deriving, it is reached. -/
 theorem keep_stops_reach :
-    (2 : Fin 3) ∈ CorrectionReach.Down S 0 ∧ ¬ CorrectionReach.Reach S (fun t => decide (t ≠ 1)) 0 2 ∧ CorrectionReach.Reach S (fun _ => true) 0 2 := by
-  have hd : (2 : Fin 3) ∈ CorrectionReach.Down S 0 := Relation.ReflTransGen.head dep21 (Relation.ReflTransGen.single dep10)
+    (2 : Fin 3) ∈ CorrectionReach.Down S 0 ∧ ¬ CorrectionReach.Reach S (fun t => decide (t ≠ 1)) 0 2 ∧
+      CorrectionReach.Reach S (fun _ => true) 0 2 := by
+  have hd : (2 : Fin 3) ∈ CorrectionReach.Down S 0 :=
+    Relation.ReflTransGen.head dep21 (Relation.ReflTransGen.single dep10)
   refine ⟨hd, ?_, ?_⟩
   · intro h
     cases h with
@@ -280,7 +286,8 @@ theorem keep_stops_reach :
       rcases hdep with ⟨h, -⟩ | ⟨-, rfl⟩
       · exact absurd h (by decide)
       · exact CorrectionReach.keep_not_reach S _ 0 1 (by decide) (by decide) hu
-  · have : (2 : Fin 3) ∈ {d | CorrectionReach.Reach S (fun _ => true) 0 d} := by rw [CorrectionReach.reach_rederive_all]; exact hd
+  · have : (2 : Fin 3) ∈ {d | CorrectionReach.Reach S (fun _ => true) 0 d} := by
+      rw [CorrectionReach.reach_rederive_all]; exact hd
     exact this
 
 end Cascade.Histories.Edits.Examples.Chain
@@ -288,18 +295,8 @@ namespace Cascade.Histories.Edits.CorrectionReach
 open Cascade.Histories.Edits Classical
 variable {M E C : Type} [DecidableEq E]
 
-/-! ## (c) Alternative support stops withdrawal reach -/
+/-! ## Reach of a withdrawal -/
 
-/-- A10 `in_diff_iff`, restated: an entry survives withdrawing `W` iff some sub-environment avoiding
-`W` derives it. -/
-theorem in_diff_iff (S : Setup M E) (D W : Set E) (t : E) :
-    In S (D \ W) t ↔ ∃ D' ⊆ D, Disjoint D' W ∧ In S D' t := by
-  constructor
-  · intro h; exact ⟨D \ W, fun u hu => hu.1, Set.disjoint_left.2 fun u hu hw => hu.2 hw, h⟩
-  · rintro ⟨D', hD', hd, h⟩
-    exact in_mono (fun u hu => (⟨hD' hu, Set.disjoint_left.1 hd hu⟩ : u ∈ D \ W)) h
-
-/-- **Withdrawal reach lies in the downstream closure of what is withdrawn.** -/
 theorem withdraw_reach_sub_down (S : Setup M E) (D W : Set E) {t : E} (h : In S D t)
     (hlost : ¬ In S (D \ W) t) : ∃ w ∈ W, t ∈ Down S w := by
   induction h with
@@ -320,53 +317,13 @@ namespace Cascade.Histories.Edits.Examples.ThreeAlternatives
 open Cascade.Histories.Edits Classical
 variable {M E C : Type} [DecidableEq E]
 
-/-- A10 `Alt`: `2` is justified by `{0}` or by `{1}`. -/
-def S : Setup Unit (Fin 3) := ⟨Set.univ, fun t => if t = 2 then {{0}, {1}} else ∅⟩
-
-theorem in_two (D : Set (Fin 3)) : In S D 2 ↔ 2 ∈ D ∨ 0 ∈ D ∨ 1 ∈ D := by
-  rw [in_iff_of_flat S ?_ D 2]
-  · simp [S]
-  · intro t B hB u _
-    by_cases ht : t = 2
-    · subst ht
-      simp only [S, if_true, Set.mem_insert_iff, Set.mem_singleton_iff] at hB
-      rcases hB with rfl | rfl <;> simp_all [S]
-    · simp [S, ht] at hB
-
-/-- **A10 `Inquiry.Revision.Justification.Examples.Alternatives.alternative_support`, restated.** -/
-theorem alternative_support :
-    In S ({0, 1} \ {0}) 2 ∧ In S ({0, 1} \ {1}) 2 ∧ ¬ In S ({0, 1} \ {0, 1}) 2 := by
-  simp [in_two]
-
-theorem down0 : CorrectionReach.Down S 0 = {0, 2} := by
-  ext d
-  simp only [CorrectionReach.Down, Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff]
-  constructor
-  · intro h
-    rcases Relation.ReflTransGen.cases_head h with h | ⟨c, hc, hr⟩
-    · exact Or.inl h
-    · obtain ⟨B, hB, hcB⟩ := hc
-      by_cases hd : d = 2
-      · exact Or.inr hd
-      · simp [S, hd] at hB
-  · rintro (rfl | rfl)
-    · exact Relation.ReflTransGen.refl
-    · exact Relation.ReflTransGen.single ⟨{0}, by simp [S], rfl⟩
-
-/-- **The criterion of `withdraw_fresh_eq_iff` can fail**: `2` is downstream of `0`, yet keeps standing
-after the closure `{0, 2}` is withdrawn from the environment `{0, 1}`, through `1`. -/
-theorem closure_survivor :
-    (2 : Fin 3) ∈ CorrectionReach.Down S 0 ∧ In S ({0, 1} \ CorrectionReach.Down S 0) 2 := by
-  rw [down0]; refine ⟨by simp, ?_⟩; rw [in_two]; simp
-
-/-- Family-level witness: entries say "the value is `c`" (`Bool`), `1` says nothing.  Correcting `0`
-from `true` to `false` with `2` re-derived to `false`: transitive re-derivation gives `{false}`; withdrawing
-the closure from the environment and admitting fresh contents gives `∅`, because the old `2` survives
-through `1`. -/
+/-- Entries say "the value is `c`", and entry `2` is justified by `{0}` or by `{1}`. -/
 def SB : Setup Bool (Fin 3) := ⟨Set.univ, fun t => if t = 2 then {{0}, {1}} else ∅⟩
 def lawB : Bool → Bool → Prop := fun c m => m = c
+/-- Entries `0` and `1` are asserted; `0` and `2` say `true`, and `1` says nothing. -/
 def s : St Bool (Fin 3) Bool :=
   ⟨fun t => if t = 2 then 0 else 1, fun t => if t = 1 then none else some true, fun _ => lawB⟩
+/-- Entry `0` is corrected to `false`, and `2` re-derived to `false`. -/
 def new : Fin 3 → Option Bool := fun t => if t = 1 then none else some false
 
 theorem in_twoB (D : Set (Fin 3)) : In SB D 2 ↔ 2 ∈ D ∨ 0 ∈ D ∨ 1 ∈ D := by
@@ -407,9 +364,18 @@ theorem downB : CorrectionReach.Down SB 0 = {0, 2} := by
 theorem env_s : env s = {0, 1} := by
   ext t; fin_cases t <;> simp [env, s]
 
+/-- **The criterion of `withdraw_fresh_eq_iff` can fail**: `2` is downstream of `0`, yet keeps standing
+after the closure `{0, 2}` is withdrawn from the environment `{0, 1}`, through `1`. -/
+theorem closure_survivor :
+    (2 : Fin 3) ∈ CorrectionReach.Down SB 0 ∧ In SB ({0, 1} \ CorrectionReach.Down SB 0) 2 := by
+  rw [downB]; refine ⟨by simp, ?_⟩; rw [in_twoB]; simp
+
+/-- Transitive re-derivation gives `{false}`; withdrawing the closure from the environment and admitting fresh contents
+gives `∅`, because the old `2` survives through `1`. -/
 theorem fresh_differs :
     fam SB (CorrectionReach.tcorrect SB (fun _ => true) 0 new s) = {false} ∧
-      CorrectionReach.famWith SB s new {t | In SB (env s \ CorrectionReach.Down SB 0) t} {d | d ∈ CorrectionReach.Down SB 0 ∧ In SB (env s) d} = ∅ := by
+      CorrectionReach.famWith SB s new {t | In SB (env s \ CorrectionReach.Down SB 0) t}
+        {d | d ∈ CorrectionReach.Down SB 0 ∧ In SB (env s) d} = ∅ := by
   constructor
   · rw [CorrectionReach.rederive_all_eq_fresh, downB, env_s]
     ext m
@@ -612,9 +578,10 @@ namespace Cascade.Histories.Edits.CorrectionReach
 open Cascade.Histories.Edits Classical
 variable {M E C : Type} [DecidableEq E]
 
-/-! ## Warrant needs a nonempty family (critic-4 point 3) -/
+/-! ## Warrant over a nonempty family -/
 
-/-- The families of `EditTargets` target 5 are nonempty, so its warrants are not ex falso. -/
+/-- The families of `Examples.Valves.correction_keeps_resolution` are nonempty, so its warrants do not hold vacuously.
+-/
 theorem valves_families_nonempty :
     (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.h0)).Nonempty ∧
       (fam Examples.Valves.S (run Examples.Valves.S Examples.Valves.pol Examples.Valves.hC)).Nonempty ∧

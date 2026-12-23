@@ -177,7 +177,14 @@ theorem admW_sound (rL : W → XL) (rR : W → XR) (hσ : ∀ w, σL (rL w) = σ
     ⟨rR w, (hσ w).symm, rfl, subset_union_right.trans h⟩⟩
 
 /-- The gluing condition: every matching pair of halves is dominated by a whole witness with the
-same reading and no more violations. -/
+same reading and no more violations.  It holds when every matching pair is the pair of halves of a whole, and it is
+weaker: the example cited below has a matching pair that comes from no whole.  Like answer preservation (`Agreement.Rejoining.AnswerPreservation`: every
+reconstructed point has an original with an equal answer) and joint conservativity
+(`Organization.Redescription.Joint.jointConservative_iff_lift`: every coarse completion agrees on all route questions
+with the coarsening of one fine completion), it asks that what is assembled have an original counterpart; the
+counterpart here agrees on the readings and only bounds the violations, so none of the three is stated as an instance
+of another, and preservation of answers can fail under `GlueCond`
+(`Agreement.Rejoining.Examples.DominatedGluing.glueCond_not_preserves`). -/
 def GlueCond (rL : W → XL) (rR : W → XR) : Prop :=
   ∀ x y, σL x = σR y → ∃ w, qL (rL w) = qL x ∧ qR (rR w) = qR y ∧
     vL (rL w) ∪ vR (rR w) ⊆ vL x ∪ vR y
@@ -544,7 +551,9 @@ variable {X V : Type*}
 def Valid (inp out : ℕ → X → V) (n : ℕ) (xs : ℕ → X) : Prop :=
   ∀ i < n, out i (xs i) = inp (i + 1) (xs (i + 1))
 
-/-- Whole witnesses of a path of `n + 1` segments (`n` cuts). -/
+/-- Whole witnesses of a path of `n + 1` segments (`n` cuts). Every matching sequence is a whole, so gluing is part of
+the definition; when only some matching sequences are wholes, the product of the segment matrices is an upper bound and
+can admit more (`diagonal_overadmits` at one cut). -/
 def PW (inp out : ℕ → X → V) (n : ℕ) := {xs : ℕ → X // Valid inp out n xs}
 
 /-- Violations of a path witness: the union of its segments'. -/

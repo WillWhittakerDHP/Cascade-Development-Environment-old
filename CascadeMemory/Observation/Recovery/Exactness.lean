@@ -129,8 +129,9 @@ theorem rot_pbh_vacuous_not_fo :
 
 section Gain
 
-variable {K V W U : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-  [AddCommGroup U] [Module K U]
+section
+
+variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 
 theorem gain_invisible_on_neverSeen (A : Module.End K V) (C : V →ₗ[K] W) (L : W →ₗ[K] V) :
     ∀ (n : ℕ) (x : V), x ∈ neverSeen A C → ((A - L.comp C) ^ n) x = (A ^ n) x := by
@@ -143,6 +144,11 @@ theorem gain_invisible_on_neverSeen (A : Module.End K V) (C : V →ₗ[K] W) (L 
     rw [pow_succ, Module.End.mul_apply, pow_succ, Module.End.mul_apply]
     have : (A - L.comp C) x = A x := by simp [hC]
     rw [this, ih _ (neverSeen_invariant A C x hx)]
+
+end
+
+variable {K V W U : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup U] [Module K U]
 
 /-- **Every Luenberger observer's error on a never-seen initial error evolves by `A` alone**, so
 convergence for such errors requires `A^n x → 0` there: detectability is necessary for every mode,

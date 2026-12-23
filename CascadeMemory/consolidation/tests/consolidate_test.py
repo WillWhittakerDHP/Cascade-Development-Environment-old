@@ -212,8 +212,6 @@ class Checkout:
         self.tools.mkdir(parents=True)
         for path in [*TOOLS.glob("*.py"), TOOLS / "Dump.lean"]:
             shutil.copyfile(path, self.tools / path.name)
-        for name in ("population.workspaces.json", "alternates.json"):        # nothing is withheld here
-            (self.tools / name).write_text('{"files": []}\n')
         (self.repo / ".gitignore").write_text(".work/\n__pycache__/\n")
         for rel, text in (files or FILES).items():
             self.write(rel, text)
@@ -354,15 +352,6 @@ class PartsTest(unittest.TestCase):
             self.assertTrue((root / "T" / "Hand.lean").is_file())                                    # nothing is removed
             self.assertTrue((root / "Pinned" / "New.lean").is_file())
             self.assertEqual(elsewhere, ["Pinned/New.lean", "T/C.lean", "T/Hand.lean"])               # and they are named
-
-    def test_the_saved_baseline_figures_are_the_ones_the_account_was_made_with(self):
-        """A workspace on the server has no git, so without them every apply there ends incomplete."""
-        saved = tree.read_json(TOOLS / "baseline.stats.json")
-        account = tree.read_json(TOOLS / "account.json")
-        later = json.loads((TOOLS / "baseline.declarations.json").read_text(encoding="utf-8")).get("added_later", [])
-        self.assertTrue(saved["base"].startswith(account["base"]) or account["base"] == saved["base"])
-        self.assertEqual(saved["files"] + sum(len(e["files"]) for e in later), account["files"]["before"])
-        self.assertEqual(saved["lines"] + sum(e.get("lines", 0) for e in later), account["lines"]["before"])
 
     def test_an_imported_file_outside_the_population_is_not_reported_as_changed_when_it_is_not(self):
         """The round's start records what the graph reads, `Inherited/` and `Pinned/` files included, which
@@ -1612,7 +1601,7 @@ class RoutineTest(unittest.TestCase):
         self.assertEqual((code, "unchanged" in doc), (0, False), doc)           # (the record names the other place now)
         self.assertEqual((doc["refresh"]["rewritten"], doc["refresh"]["index"].startswith(".work/")), (False, True), doc)
         # a list that cuts the index changed: the index is written again
-        (co.tools / "population.workspaces.json").write_text(json.dumps({"files": [{"successor": "T/Z.lean"}]}))
+        (co.tools / "withheld.json").write_text(json.dumps(["T/Z.lean"]))
         code, doc = self.apply(*resume)
         self.assertEqual((code, "unchanged" in doc, doc["refresh"]["rewritten"]), (0, False, True), doc)
         # account files an earlier run left in the shared scratch directory are not this tree's account

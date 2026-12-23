@@ -52,6 +52,10 @@ Results.
    identification (`Presentations.Counterexamples.merge_eq_join_pair`), so this non-locality is the
    transitivity law.  The stronger, class-relative statement is the critic's: no faithful encoding
    into a distributive lattice carries merge and common refinement.
+
+State is proposed as a further kind beside these three.  `Cascade.State.Present.FreeBeyond` is non-derivability of a
+question from the organization on a family of presents, with a witness in `valve_freeBeyond`; whether state is
+irreducible in the class-relative sense of 3 is not settled there.
 -/
 
 set_option autoImplicit false
@@ -148,7 +152,9 @@ theorem joint_eq_law (law : K → L → Prop) :
   · intro h; exact ⟨(a, b), h, rfl⟩
 
 /-- **Encoding is cheap.**  Any two attributions are represented faithfully, on every question that reads only
-them, by two coordinates of a product restricted by their joint law. -/
+them, by two coordinates of a product restricted by their joint law.  The two views are supplied.  How the
+participants they view are to be found, and how direct adjacency between them is represented or determined, are
+open: the joint image does not determine adjacency (`jointImage_direct_eq_mediated`). -/
 theorem joint_represents (Γ : Set M) (k : M → K) (l : M → L) {A : Type} (q : K × L → A) :
     Field Γ (fun m => q (k m, l m)) = Field (jointImage Γ k l) q :=
   Field.comp Γ (fun m => (k m, l m)) q

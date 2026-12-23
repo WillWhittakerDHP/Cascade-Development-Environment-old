@@ -7,7 +7,7 @@ open Cascade.Form.Splits (Agree RelSplits)
 
 
 /-!
-# Deciding between rival AND and OR roots (card vtv682xs)
+# Deciding between rival AND and OR roots
 
 Configurations form a type `Ω`; a two-block cut is given by two *views*
 `π₁ : Ω → U`, `π₂ : Ω → V` (for a product `U × V`, the projections; for configurations
@@ -15,10 +15,10 @@ Configurations form a type `Ω`; a two-block cut is given by two *views*
 An *AND completion* of a partial verdict `(Γ, T)` is a pair `f : U → Bool`, `g : V → Bool`
 with `T y = f (π₁ y) && g (π₂ y)` for every admitted `y`; an *OR completion* uses `||`.
 
-1. Forced verdicts (§2 of vtv682xs): `and_forced_pass`, `and_forced_fail`,
+1. Forced verdicts: `and_forced_pass`, `and_forced_fail`,
    `or_forced_fail`, `or_forced_pass`, and their `U × V` forms `TwoBlock.*`.
 2. The one-case criterion: `decides_single_iff_forced`, `decides_single_iff`, and in the
-   `Cascade.Form.Splits.Closure.Counterexamples` vocabulary for cuts given by a cell map,
+   vocabulary of `RelSplits` and `ProductHull` for cuts given by a cell map,
    `Blocks.cell_decides_single_iff`.
 3. Bridges: `andRoot_iff_hull`; to `Cascade.Form.Splits.ProductHull.relSplits_iff_hull`
    (`Blocks.andRoot_iff_relSplits`, `Blocks.orRoot_iff_relSplits`, `Blocks.hull_iff`);
@@ -26,11 +26,9 @@ with `T y = f (π₁ y) && g (π₂ y)` for every admitted `y`; an *OR completio
 4. `Cascade.Form.Splits.CrossedCuts.three_cases` in this vocabulary: `Square.diagonal_triple_disjoint`,
    `Square.diagonal_triple_decides`, the anti-diagonal versions, `diagonal_step`.
 5. The empty-cell lemma on `X1 × X2 × X3`: `EmptyCell.*`.
-6. Examples: `Pump.hole_1001_decides` (a type I hole decides alone);
+6. Examples: `Examples.Pump.hole_1001_decides` (a type I hole decides alone);
    `Examples.Sharpness.no_pair_decides`, `no_forced_opposite`, `triple_decides` (ternary rival:
    no pair decides, no hole is forced-opposite, the diagonal triple decides).
-
-B061, formalizer-1. Nothing here is adopted.
 -/
 
 namespace Cascade.Form.Splits.RivalRoots
@@ -314,7 +312,7 @@ theorem K2_eq (Γ : Set (U × V)) (T : U × V → Bool) :
   · rintro ⟨u, ⟨y, hy, e⟩, hn⟩
     exact ⟨(u, v), hn, rfl, y, hy, e⟩
 
-/-- **Goal 1(a) on `U × V`.** If some AND `f u && g v` agrees with `T` on `Γ`, every such AND
+/-- **Forced passes on `U × V`.** If some AND `f u && g v` agrees with `T` on `Γ`, every such AND
 passes `x` iff `x ∈ Y|U × Y|V`. -/
 theorem and_forced_pass {Γ : Set (U × V)} {T : U × V → Bool}
     (hA : ∃ (f : U → Bool) (g : V → Bool), ∀ y ∈ Γ, T y = (f y.1 && g y.2)) (x : U × V) :
@@ -323,7 +321,7 @@ theorem and_forced_pass {Γ : Set (U × V)} {T : U × V → Bool}
       x ∈ (Prod.fst '' Yes Γ T) ×ˢ (Prod.snd '' Yes Γ T) := by
   rw [← hull_eq]; exact RivalRoots.and_forced_pass hA x
 
-/-- **Goal 1(b) on `U × V`.** If some AND agrees with `T` on `Γ` and `x ∉ Γ`, every such AND
+/-- **Forced failures on `U × V`.** If some AND agrees with `T` on `Γ` and `x ∉ Γ`, every such AND
 fails `x` iff `x.1 ∈ K1` or `x.2 ∈ K2`, with
 `K1 = {u | ∃ v ∈ Y|V, (u, v) ∈ N}`, `K2 = {v | ∃ u ∈ Y|U, (u, v) ∈ N}`. -/
 theorem and_forced_fail {Γ : Set (U × V)} {T : U × V → Bool}
@@ -369,7 +367,11 @@ section Decision
 variable {Ω U V U' V' : Type*} (π₁ : Ω → U) (π₂ : Ω → V) (ρ₁ : Ω → U') (ρ₂ : Ω → V')
 
 /-- `S` *decides* between an AND root along `(π₁, π₂)` and an OR root along `(ρ₁, ρ₂)`:
-no total verdict agreeing with `T` on `Γ` keeps both roots on `Γ ∪ S`. -/
+no total verdict agreeing with `T` on `Γ` keeps both roots on `Γ ∪ S`.  The cases of `S` are read together, none
+chosen after the answer to another.  Whatever the answers, one of the two roots is then excluded; that the other holds
+follows only under the promise that the true verdict has one of them.  A configuration `x ∉ Γ` is an *indispensable*
+hole if `{x}` decides, so that no verdict on `x` lets a family with both roots admit it (`decides_single_iff` for when
+both roots fit `Γ`).  At any other hole some verdict keeps both. -/
 def Decides (Γ : Set Ω) (T : Ω → Bool) (S : Set Ω) : Prop :=
   ∀ T' : Ω → Bool, (∀ y ∈ Γ, T' y = T y) →
     ¬ (AndRoot π₁ π₂ (Γ ∪ S) T' ∧ OrRoot ρ₁ ρ₂ (Γ ∪ S) T')
@@ -448,7 +450,7 @@ theorem decides_single_iff_forced {Γ : Set Ω} {T : Ω → Bool} (hA : AndRoot 
         | (rw [hAP f g hf] at e1; rw [hOF p q hp] at e2; rw [e1] at e2; exact Bool.noConfusion e2)
         | (rw [hAF f g hf] at e1; rw [hOP p q hp] at e2; rw [e1] at e2; exact Bool.noConfusion e2)
 
-/-- **Goal 2: the one-case criterion.** Given rival roots (an AND completion along
+/-- **The one-case criterion.** Given rival roots (an AND completion along
 `(π₁, π₂)` and an OR completion along `(ρ₁, ρ₂)`), views that determine configurations,
 and a new configuration `x ∉ Γ`, the single case `x` decides iff `x` is forced-opposite:
 type I (`x ∈ H_P(Y) ∩ H_Q(N)`) or type II (`π₁ x ∈ K1 ∨ π₂ x ∈ K2`, and
@@ -465,7 +467,7 @@ theorem decides_single_iff {Γ : Set Ω} {T : Ω → Bool} (hP : JointlyInjectiv
 
 end Decision
 
-/-! ### Bridge to `Cascade.Form.Splits.Closure.Counterexamples` (cuts of `∀ i, X i` as block maps) -/
+/-! ### Bridge to `RelSplits` and `ProductHull` (cuts of `∀ i, X i` as block maps) -/
 
 namespace Blocks
 
@@ -521,8 +523,8 @@ theorem orRoot_iff_relSplits (Γ : Set (∀ i, X i)) (T : (∀ i, X i) → Bool)
 
 variable (cell : ι → Bool × Bool)
 
-/-- Decision in the `Cascade.Form.Splits.Closure.Counterexamples` vocabulary, for two cuts given by
-a cell map: the AND cut is the first component, the OR cut the second. -/
+/-- Decision between relative splits, for two cuts given by a cell map: the AND cut is the first component,
+the OR cut the second. -/
 def CellDecides (Γ : Set (∀ i, X i)) (T : (∀ i, X i) → Bool) (S : Set (∀ i, X i)) : Prop :=
   ∀ T' : (∀ i, X i) → Bool, (∀ y ∈ Γ, T' y = T y) →
     ¬ (RelSplits (fun i => (cell i).1) (Γ ∪ S) {x | T' x = true} ∧
@@ -534,7 +536,7 @@ theorem cellDecides_iff (Γ : Set (∀ i, X i)) (T : (∀ i, X i) → Bool) (S :
         (res (fun i => (cell i).2) true) (res (fun i => (cell i).2) false) Γ T S := by
   simp only [CellDecides, Decides, andRoot_iff_relSplits, orRoot_iff_relSplits]
 
-/-- **Goal 2 in the `Cascade.Form.Splits.Closure.Counterexamples` vocabulary.** For two cuts given
+/-- **The one-case criterion for relative splits.** For two cuts given
 by a cell map `cell : ι → Bool × Bool` (AND along the first component, OR along the second), rival
 relative splits on `(Γ, T)` and a new configuration `x ∉ Γ`: `x` alone decides iff it is type I
 (in the product hull of the successes along the AND cut and in that of the failures along the
@@ -558,7 +560,7 @@ theorem cell_decides_single_iff {Γ : Set (∀ i, X i)} {T : (∀ i, X i) → Bo
   exact decides_single_iff (jointlyInjective _) (jointlyInjective _)
     ((andRoot_iff_relSplits _ _ _).2 hA) ((orRoot_iff_relSplits _ _ _).2 hO) hx
 
-/-- **Diagonal step (goal 3).** Two proper bipartitions, given by a cell map, have a nonempty
+/-- **Diagonal step.** Two proper bipartitions, given by a cell map, have a nonempty
 diagonal cell pair `{(t,t), (f,f)}` or a nonempty anti-diagonal pair `{(t,f), (f,t)}`. -/
 theorem diagonal_step (hP : ∃ i, (cell i).1 = true) (hP' : ∃ i, (cell i).1 = false)
     (hQ : ∃ i, (cell i).2 = true) (hQ' : ∃ i, (cell i).2 = false) :
@@ -580,7 +582,7 @@ theorem diagonal_step (hP : ∃ i, (cell i).1 = true) (hP' : ∃ i, (cell i).1 =
 
 end Blocks
 
-/-! ### Bridge to `RelativeSplit` (card e6e3cbqd) -/
+/-! ### Bridge to `RelativeSplit` -/
 
 namespace ThreeCoords
 
@@ -757,7 +759,7 @@ theorem and_rejects_one {L : X1 → Bool} {g : X2 → X3 → Bool}
   simp only [ne_eq, Bool.not_eq_false] at hc
   exact hne (by simp [hc a, hc a'])
 
-/-- **Goal 4, AND side.** Under an AND split along `{1} | {2,3}` with a flip at coordinate 1,
+/-- Under an AND split along `{1} | {2,3}` with a flip at coordinate 1,
 a non-admitted point of `H_P(Y)` makes every AND presentation accept two distinct values of
 `X1` and reject a third. -/
 theorem and_two_accept_one_reject {L : X1 → Bool} {g : X2 → X3 → Bool}
@@ -774,7 +776,6 @@ theorem three_of_two_one {Y : Type*} {L : Y → Bool} {b : Bool}
   obtain ⟨u, v, w, huv, hu, hv, hw⟩ := h
   refine ⟨u, v, w, huv, ?_, ?_⟩ <;> rintro rfl <;> cases b <;> simp_all
 
-/-- **Goal 4, `X1` has three values.** -/
 theorem three_values_X1 (hA : AndSplit1 Γ Q) (hF : Flip1 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hH : x ∈ hull Prod.fst Prod.snd (Yes Γ Q)) :
     ∃ u v w : X1, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
@@ -809,7 +810,6 @@ theorem or_accepts_one {H : X2 → Bool} {q : X1 → X3 → Bool}
   simp only [ne_eq, Bool.not_eq_true] at hc
   exact hne (by simp [hc b, hc b'])
 
-/-- **Goal 4, OR side.** -/
 theorem or_two_reject_one_accept {H : X2 → Bool} {q : X1 → X3 → Bool}
     (hO : ∀ x ∈ Γ, Q x = (H x.2.1 || q x.1 x.2.2)) (hF : Flip2 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hN : x ∈ hull v2 v13 (No Γ Q)) :
@@ -818,14 +818,13 @@ theorem or_two_reject_one_accept {H : X2 → Bool} {q : X1 → X3 → Bool}
   obtain ⟨w, hw⟩ := or_accepts_one hO hF
   exact ⟨u, v, w, huv, hu, hv, hw⟩
 
-/-- **Goal 4, `X2` has three values.** -/
 theorem three_values_X2 (hO : OrSplit2 Γ Q) (hF : Flip2 Γ Q) {x : X1 × X2 × X3}
     (hx : x ∉ Γ) (hN : x ∈ hull v2 v13 (No Γ Q)) :
     ∃ u v w : X2, u ≠ v ∧ u ≠ w ∧ v ≠ w := by
   obtain ⟨H, q, hO⟩ := hO
   exact three_of_two_one (L := H) (b := false) (or_two_reject_one_accept hO hF hx hN)
 
-/-- **Goal 4 (combined).** Rival AND along `{1} | {2,3}` and OR along `{2} | {1,3}`, flips at
+/-- Rival AND along `{1} | {2,3}` and OR along `{2} | {1,3}`, flips at
 coordinates 1 and 2, and a type I hole force three distinct values in `X1` and in `X2`. -/
 theorem three_values_of_typeI (hA : AndSplit1 Γ Q) (hO : OrSplit2 Γ Q) (hF1 : Flip1 Γ Q)
     (hF2 : Flip2 Γ Q) {x : X1 × X2 × X3} (hx : TypeIHole Γ Q x) :
@@ -932,7 +931,9 @@ theorem no_single_decides (x : Row) : ¬ Decides row1 row2 col1 col2 Γ6 T6 {x} 
   have := no_pair_decides x x
   rwa [Set.pair_eq_singleton] at this
 
-/-- Hence, by `decides_single_iff`, no hole of the ternary rival is forced-opposite. -/
+/-- Hence, by `decides_single_iff`, no hole of the ternary rival is forced-opposite.  The three cases of
+`triple_decides` separate the roots only jointly, so a search for single configurations on which the two roots already
+force opposite answers misses such rivals. -/
 theorem no_forced_opposite (x : Row) (hx : x ∉ Γ6) :
     ¬ ((x ∈ hull row1 row2 (Yes Γ6 T6) ∧ x ∈ hull col1 col2 (No Γ6 T6)) ∨
       ((row1 x ∈ K1 row1 row2 Γ6 T6 ∨ row2 x ∈ K2 row1 row2 Γ6 T6) ∧

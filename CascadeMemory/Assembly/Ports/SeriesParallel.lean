@@ -16,7 +16,10 @@ theorem downstream_eq (p : ℝ) (ds : List ℝ) :
     rw [downstream, ih, List.sum_cons]
     ring
 
-/-- Read the end of each successive block, starting at the measured inlet. -/
+/-- Read the end of each successive block, starting at the measured inlet.  The drops are those of the path as it is
+while it is read.  An instrument that draws flow can change the levels it reads, though it need not
+(`AffineWriterReader.ideal_writer_loaded`), and carrying the block totals back to the path without the instrument needs
+the joint law of the two (`AffineWriterReader.value_eq_E_iff`). -/
 def readings (p : ℝ) : List (List ℝ) → List ℝ
   | [] => []
   | ds :: blocks =>

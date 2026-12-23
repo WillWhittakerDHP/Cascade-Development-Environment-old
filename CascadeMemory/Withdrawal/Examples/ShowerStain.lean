@@ -12,13 +12,17 @@ and the general theorems are applied to a case whose answers can be checked by h
 leak; it is seen exactly when it appears, the area was watched throughout and moisture there is visible; a
 sensitive meter reads wet exactly when it appears; the area is wet the next day for an `immediate` or a
 `slow` leak.  These laws are assumptions of the model, not findings about any house.  Time is not modelled:
-the test, the meter reading and the next-day check are separate premises, not dated events.
+the test, the meter reading and the next-day check are separate premises, not dated events, and the old stain
+has no date.
 -/
 
 namespace Cascade.Withdrawal.Examples.ShowerStain
 open Cascade.Support
 
-/-- How the shower leaks, if it does. -/
+/-- How the shower leaks, if it does.  The four behaviours are stipulated exhaustive and exclusive; other
+sources, and several at once, are left out.  So the model can exclude a way this shower might leak but cannot
+attribute the stain to a source.  Excluding one listed behaviour does not depend on the list being exhaustive;
+inferring a cause elsewhere, or the one behaviour left, would. -/
 inductive Leak | none | immediate | loadOnly | slow
   deriving DecidableEq, Repr
 
@@ -44,7 +48,9 @@ def all : List Sit :=
   [Leak.none, .immediate, .loadOnly, .slow].flatMap fun l =>
     [true, false].flatMap fun w => [true, false].flatMap fun v => [true, false].map fun s => ⟨l, w, v, s⟩
 
-/-- The premises on record. -/
+/-- The premises on record.  That nothing was seen (`report`), that the area was watched and that moisture
+there is visible are three premises, so the observation stays on record when a condition it depended on is
+withdrawn; alone it excludes no leak (`report_excludes_nothing`, in `ShowerVariants`). -/
 inductive Prem | report | watched | visible | meterDry | meterSensitive | dryNextDay
   deriving DecidableEq, Repr
 
@@ -56,6 +62,9 @@ def prem : Prem → Sit → Bool
   | .meterSensitive, m => m.sensitive
   | .dryNextDay, m => !m.wetNextDay
 
+/-- The whole record.  A withdrawal removes premises from it and keeps what each premise says, the situations
+and the answers.  Adding an observation, rereading a premise (a meter with a threshold) or admitting another
+source changes the model, and is no withdrawal. -/
 def catalogue : List Prem := [.report, .watched, .visible, .meterDry, .meterSensitive, .dryNextDay]
 
 /-- "The leak is `l`." -/

@@ -143,8 +143,9 @@ end Restricted
 
 section Horizon
 
-variable {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-  [AddCommGroup Z] [Module K Z]
+section
+
+variable {K V W : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
 
 /-- Initial conditions whose first `N` readings vanish, as a subspace. -/
 def unobSub (A : Module.End K V) (C : V →ₗ[K] W) (N : ℕ) : Submodule K V where
@@ -155,6 +156,11 @@ def unobSub (A : Module.End K V) (C : V →ₗ[K] W) (N : ℕ) : Submodule K V w
 
 theorem mem_unobSub {A : Module.End K V} {C : V →ₗ[K] W} {N : ℕ} {x : V} :
     x ∈ unobSub A C N ↔ ∀ k < N, C ((A ^ k) x) = 0 := Iff.rfl
+
+end
+
+variable {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+  [AddCommGroup Z] [Module K Z]
 
 theorem unobSub_anti (A : Module.End K V) (C : V →ₗ[K] W) {N N' : ℕ} (h : N ≤ N') :
     unobSub A C N' ≤ unobSub A C N := fun _ hx k hk => hx k (lt_of_lt_of_le hk h)
@@ -271,7 +277,7 @@ end Horizon
 
 section PBH
 
-variable {K V W Z : Type} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+variable {K V W Z : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   [AddCommGroup Z] [Module K Z]
 
 /-- Conditions never seen by any reading. -/

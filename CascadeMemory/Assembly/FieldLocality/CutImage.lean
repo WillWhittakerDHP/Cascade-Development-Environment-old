@@ -1,18 +1,17 @@
 import Cascade.Assembly
 
 /-!
-# B002 — when is the image of a family the fibre product of two side sets? (abstract)
+# When the image of a family is the fibre product of two side sets
 
-For a `PreSurgery S` on a family `Γ` and arbitrary side sets `Γ₁ ⊆ X`, `Γ₂ ⊆ Y`:
+For a `PreSurgery S` on a family `Γ` and arbitrary side sets `Γ₁ ⊆ X`, `Γ₂ ⊆ Y`, the image of `S` is
+`join Γ₁ Γ₂ (ι x = κ y)` iff three things hold (`image_eq_join_iff`):
 
-  image(S) = join Γ₁ Γ₂ (ι x = κ y)
-    ↔ Amalg S
-      ∧ ins '' Γ = {x ∈ Γ₁ | ∃ y ∈ Γ₂, ι x = κ y}     (realized inside halves = feasible ones with a partner)
-      ∧ out '' Γ = {y ∈ Γ₂ | ∃ x ∈ Γ₁, ι x = κ y}     (likewise outside)
+* `Amalg S`;
+* `ins '' Γ = {x ∈ Γ₁ | ∃ y ∈ Γ₂, ι x = κ y}`: the realized inside halves are the feasible ones with a partner;
+* `out '' Γ = {y ∈ Γ₂ | ∃ x ∈ Γ₁, ι x = κ y}`: likewise outside.
 
-(`image_eq_join_iff`).  The three conjuncts are independent (`Indep`), the empty family separates
-`Amalg` from the fibre product (`Empty`), and the diagonal of `Bool × Bool` separates the two
-identifications (and the interface-value form) from `Amalg` (`Diag`).
+The three are independent (`Indep`, `Diag`).  The empty family separates `Amalg` from the fibre product (`Empty`), and
+the diagonal of `Bool × Bool` separates the two identifications, and the interface-value form, from `Amalg` (`Diag`).
 -/
 
 namespace Cascade.Assembly.CutImage
@@ -91,7 +90,6 @@ theorem image_eq_join_of {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) 
     obtain ⟨m'', hm'', e1, e2⟩ := hA m hm m' hm' he
     exact ⟨m'', hm'', by show (S.ins m'', S.out m'') = _; rw [e1, e2]⟩
 
-/-- **T1. The abstract characterization** (true as proposed). -/
 theorem image_eq_join_iff {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X) (Γ₂ : Set Y) :
     (fun m => (S.ins m, S.out m)) '' Γ = join Γ₁ Γ₂ (fun x y => S.ι x = S.κ y) ↔
       Amalg S ∧ S.ins '' Γ = {x | x ∈ Γ₁ ∧ ∃ y ∈ Γ₂, S.ι x = S.κ y} ∧
@@ -100,8 +98,7 @@ theorem image_eq_join_iff {Γ : Set M} (S : PreSurgery Γ X Y I) (Γ₁ : Set X)
       out_image_of_image_eq_join S Γ₁ Γ₂ h⟩,
     fun ⟨hA, hi, ho⟩ => image_eq_join_of S Γ₁ Γ₂ hA hi ho⟩
 
-/-- Amalgamation is interface-indexed rectangularity of the image (so `T1` with `Γ₁, Γ₂` the
-projections of the image is `Cascade.Assembly.irect_iff`). -/
+/-- With `Γ₁, Γ₂` the projections of the image, `image_eq_join_iff` is therefore `Cascade.Assembly.irect_iff`. -/
 theorem amalg_iff_irect_image {Γ : Set M} (S : PreSurgery Γ X Y I) :
     Amalg S ↔ IRect S.ι S.κ ((fun m => (S.ins m, S.out m)) '' Γ) := by
   constructor
@@ -137,8 +134,11 @@ def insS : PreSurgery (Set.univ : Set Unit) Bool Unit Unit :=
 /-- **Inside identification is independent**: Amalg and the outside identification hold, the inside
 identification fails (side sets `univ`, `univ`: the feasible inside half `true` is not realized). -/
 theorem ins_independent :
-    Amalg insS ∧ ¬ insS.ins '' Set.univ = {x | x ∈ (Set.univ : Set Bool) ∧ ∃ y ∈ (Set.univ : Set Unit), insS.ι x = insS.κ y} ∧
-      insS.out '' Set.univ = {y | y ∈ (Set.univ : Set Unit) ∧ ∃ x ∈ (Set.univ : Set Bool), insS.ι x = insS.κ y} := by
+    Amalg insS ∧
+      ¬ insS.ins '' Set.univ =
+        {x | x ∈ (Set.univ : Set Bool) ∧ ∃ y ∈ (Set.univ : Set Unit), insS.ι x = insS.κ y} ∧
+      insS.out '' Set.univ =
+        {y | y ∈ (Set.univ : Set Unit) ∧ ∃ x ∈ (Set.univ : Set Bool), insS.ι x = insS.κ y} := by
   refine ⟨fun _ _ _ _ _ => ⟨(), trivial, rfl, rfl⟩, ?_, ?_⟩
   · intro h
     have : true ∈ {x | x ∈ (Set.univ : Set Bool) ∧ ∃ y ∈ (Set.univ : Set Unit), insS.ι x = insS.κ y} :=
@@ -155,8 +155,11 @@ def outS : PreSurgery (Set.univ : Set Unit) Unit Bool Unit :=
 
 /-- **Outside identification is independent.** -/
 theorem out_independent :
-    Amalg outS ∧ outS.ins '' Set.univ = {x | x ∈ (Set.univ : Set Unit) ∧ ∃ y ∈ (Set.univ : Set Bool), outS.ι x = outS.κ y} ∧
-      ¬ outS.out '' Set.univ = {y | y ∈ (Set.univ : Set Bool) ∧ ∃ x ∈ (Set.univ : Set Unit), outS.ι x = outS.κ y} := by
+    Amalg outS ∧
+      outS.ins '' Set.univ =
+        {x | x ∈ (Set.univ : Set Unit) ∧ ∃ y ∈ (Set.univ : Set Bool), outS.ι x = outS.κ y} ∧
+      ¬ outS.out '' Set.univ =
+        {y | y ∈ (Set.univ : Set Bool) ∧ ∃ x ∈ (Set.univ : Set Unit), outS.ι x = outS.κ y} := by
   refine ⟨fun _ _ _ _ _ => ⟨(), trivial, rfl, rfl⟩, ?_, ?_⟩
   · ext x
     exact ⟨fun _ => ⟨trivial, false, trivial, rfl⟩, fun _ => ⟨(), trivial, rfl⟩⟩
@@ -169,7 +172,7 @@ theorem out_independent :
 
 end Indep
 
-/-! ## T5 (a). The empty family: Amalg without the fibre product -/
+/-! ## The empty family: Amalg without the fibre product -/
 
 namespace Empty
 
@@ -192,7 +195,7 @@ theorem amalg_and_join_iff (S : PreSurgery (∅ : Set M) X Y I) (Γ₁ : Set X) 
 /-- The empty family on `Unit`, identity interface. -/
 def S : PreSurgery (∅ : Set Unit) Unit Unit Unit := ⟨id, id, id, id, fun _ h => h.elim⟩
 
-/-- **T5 (a).** Amalg holds; the side sets `univ, univ` share an interface value; the image is not
+/-- Amalg holds; the side sets `univ, univ` share an interface value; the image is not
 their join; both identifications fail. -/
 theorem separation :
     Amalg S ∧ (∃ x ∈ (Set.univ : Set Unit), ∃ y ∈ (Set.univ : Set Unit), S.ι x = S.κ y) ∧
@@ -214,18 +217,19 @@ theorem separation :
 
 end Empty
 
-/-! ## T5 (b). The Bool × Bool diagonal: identifications and interface values without Amalg -/
+/-! ## The diagonal of `Bool × Bool`: identifications and interface values without Amalg -/
 
 namespace Diag
 
-/-- **T5 (b)**, on the release's own `Cascade.Assembly.diagS` (diagonal of `Bool × Bool`, one-point
-interface), with side sets `univ, univ`: both identifications hold, hence the interface-value
-(separator) form holds, but Amalg fails and the image is not the join.  This also shows that
-Amalg is independent of the two identifications. -/
+/-- On `Cascade.Assembly.diagS` (diagonal of `Bool × Bool`, one-point interface), with side sets `univ, univ`, both
+identifications hold, hence also the interface-value (separator) form, but `Amalg` fails and the image is not the join.
+So `Amalg` does not follow from the two identifications. -/
 theorem separation :
     ¬ Amalg diagS ∧
-      diagS.ins '' diag = {x | x ∈ (Set.univ : Set Bool) ∧ ∃ y ∈ (Set.univ : Set Bool), diagS.ι x = diagS.κ y} ∧
-      diagS.out '' diag = {y | y ∈ (Set.univ : Set Bool) ∧ ∃ x ∈ (Set.univ : Set Bool), diagS.ι x = diagS.κ y} ∧
+      diagS.ins '' diag =
+        {x | x ∈ (Set.univ : Set Bool) ∧ ∃ y ∈ (Set.univ : Set Bool), diagS.ι x = diagS.κ y} ∧
+      diagS.out '' diag =
+        {y | y ∈ (Set.univ : Set Bool) ∧ ∃ x ∈ (Set.univ : Set Bool), diagS.ι x = diagS.κ y} ∧
       diagS.ι '' (diagS.ins '' diag) =
         {v | (∃ x ∈ (Set.univ : Set Bool), diagS.ι x = v) ∧ ∃ y ∈ (Set.univ : Set Bool), diagS.κ y = v} ∧
       (fun m => (diagS.ins m, diagS.out m)) '' diag ≠

@@ -92,7 +92,8 @@ end Cascade.Records.MenuPreservation.TwoChannelLog
 
 namespace Cascade.Records.MenuPreservation.DirectedUnion
 
-/-- D's menu family: S(r_n) = ℕ \ {n}. -/
+/-- D's menu family: S(r_n) = ℕ \ {n}.  This is an infinite fault log in which procedure `r_n` arms every channel
+except `n`. -/
 def fam : Set (Set ℕ) := Set.range (fun n : ℕ => ({n}ᶜ : Set ℕ))
 
 lemma compl_singleton_subset {a c : ℕ} (h : ({a}ᶜ : Set ℕ) ⊆ {c}ᶜ) : c = a := by

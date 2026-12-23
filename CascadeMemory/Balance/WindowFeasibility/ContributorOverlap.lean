@@ -1,12 +1,19 @@
 import Mathlib
 
-/-! x6cf5awj §5, the k = 3 remark "no branch need contribute twice — even with the storage trajectory
-known exactly" holds only for some trajectories. Brief instance: c = 1/3 per branch per interval,
-h_2 + h_3 = 1. If the known trajectory gives h_2 = h_3 = 1/2, each interval needs at least
-⌈(1/2)/(1/3)⌉ = 2 contributing branches out of 3, and any two 2-element sets of branches meet. -/
+/-!
+# When two contributors are needed in each of two intervals
 
-/-- Each interval with h = 1/2 needs at least two contributors when each passes at most 1/3. -/
-theorem Cascade.Balance.WindowFeasibility.two_needed (x : Fin 3 → ℚ) (hx : ∀ j, x j ≤ 1/3) (hsum : ∑ j, x j = 1/2) :
+With three branches, each passing at most `1/3` in an interval, a total of `1/2` needs two contributing branches
+(`two_needed`), and two pairs among three branches meet.  So if a known storage trajectory gives the totals `1/2` and
+`1/2`, some branch contributes in both intervals (`some_branch_twice`).  Shares are not assumed nonnegative.  Whether a
+trajectory forces a repeated contributor depends on its totals: `1/3` and `2/3` do not (`repeat_open`, in
+`Balance/WindowFeasibility/RepeatedContributors.lean`, where `exists_none_twice_iff` is the criterion for nonnegative
+shares).
+-/
+
+namespace Cascade.Balance.WindowFeasibility
+
+theorem two_needed (x : Fin 3 → ℚ) (hx : ∀ j, x j ≤ 1/3) (hsum : ∑ j, x j = 1/2) :
     2 ≤ (Finset.univ.filter (fun j => 0 < x j)).card := by
   by_contra h
   push_neg at h
@@ -24,13 +31,13 @@ theorem Cascade.Balance.WindowFeasibility.two_needed (x : Fin 3 → ℚ) (hx : �
   have hc : ((Finset.univ.filter (fun j => 0 < x j)).card : ℚ) ≤ 1 := by exact_mod_cast hle
   nlinarith
 
-/-- Two sets of at least two branches out of three share a branch. -/
-theorem Cascade.Balance.WindowFeasibility.overlap (A B : Finset (Fin 3)) (hA : 2 ≤ A.card) (hB : 2 ≤ B.card) : (A ∩ B).Nonempty := by
+theorem overlap (A B : Finset (Fin 3)) (hA : 2 ≤ A.card) (hB : 2 ≤ B.card) : (A ∩ B).Nonempty := by
   revert A B; decide
 
-/-- Hence with k = 3 and h_2 = h_3 = 1/2 some branch contributes in both intervals. -/
-theorem Cascade.Balance.WindowFeasibility.some_branch_twice (x2 x3 : Fin 3 → ℚ) (h2 : ∀ j, x2 j ≤ 1/3) (h3 : ∀ j, x3 j ≤ 1/3)
+theorem some_branch_twice (x2 x3 : Fin 3 → ℚ) (h2 : ∀ j, x2 j ≤ 1/3) (h3 : ∀ j, x3 j ≤ 1/3)
     (s2 : ∑ j, x2 j = 1/2) (s3 : ∑ j, x3 j = 1/2) : ∃ j, 0 < x2 j ∧ 0 < x3 j := by
-  obtain ⟨j, hj⟩ := Cascade.Balance.WindowFeasibility.overlap _ _ (Cascade.Balance.WindowFeasibility.two_needed x2 h2 s2) (Cascade.Balance.WindowFeasibility.two_needed x3 h3 s3)
+  obtain ⟨j, hj⟩ := overlap _ _ (two_needed x2 h2 s2) (two_needed x3 h3 s3)
   simp at hj
   exact ⟨j, hj⟩
+
+end Cascade.Balance.WindowFeasibility

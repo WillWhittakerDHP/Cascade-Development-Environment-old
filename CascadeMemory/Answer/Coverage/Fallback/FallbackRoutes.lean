@@ -3,16 +3,21 @@ import Cascade.Answer.Which
 import Cascade.Answer.Request
 
 /-!
-# Cascade.Answer.Coverage.Fallback — why a reference fallback is never counted as coverage
+# Why a reference fallback is never counted as coverage
 
-Book I §15.4.  A claim of an account (`Setting.Claim`) is proved **for every policy**.  So if some policy
+A claim of an account (`Setting.Claim`) is proved **for every policy**.  So if some policy
 registers no route flagged as a reference fallback (`RouteInfo.fallback`), then the covering route of every
-answering or covering claim with a nonempty class is not a fallback (`claim_route_not_fallback`).  The
-library's prose says that "no claim counts" a fallback as question-directed coverage
-(`Cascade.Answer.Coverage`); for the three settings that have fallbacks (polar, `which`, request) this is a
-consequence of the policy quantifier and the strict policy (`polar_account_directed` etc.), not a separate
-check.  Conversely: in a setting whose only route is a reference procedure that every policy registers
-(the supplied setting of §15.2), nothing prevents that procedure from being the covering route.
+answering or covering claim with a nonempty class is not a fallback (`claim_route_not_fallback`).  So in the
+three settings that have fallbacks (polar, `which`, request) no claim counts a fallback as question-directed coverage:
+this follows from the policy quantifier and the strict policy (`polar_account_directed`, `which_account_directed`,
+`request_account_directed`) and is not a separate check.  In a setting whose only route is a reference procedure that
+every policy registers, such as the supplied setting, nothing prevents that procedure from being the covering route.
+
+Open: an exact procedure that exploits nested or correlated quantifiers.  The polar routes that use the form of a
+quantified question cover one quantifier at the top, with or without a qualification (`unaryQuantifierPoss_eq`,
+`covers_polar_qualified`).  Other quantified questions already have an exact general procedure over acyclic containment
+(`Inquiry.closureRun_complete`), so to state the question one has to supply a class of them, given by an executable
+test, and a measure of work by which the special procedure is to beat the general one.
 -/
 
 namespace Cascade.Answer.Coverage.Fallback

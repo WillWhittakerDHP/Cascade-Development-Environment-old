@@ -1,22 +1,19 @@
 import Cascade.Support
 
 /-!
-# Realizing antitone supplier-indexed fields (B033, nb729bxa)
+# Realizing antitone supplier-indexed fields
 
 `Cascade.Support.field_anti`: the answer field of `fam base prem S` is antitone in `S`.
 Converse: every antitone `F : Set P → Set A` is the field family of some carrier,
 readout and premise predicates (with unrestricted witnesses). Also: any realizing
-witness's satisfied-set `Sat e` lies in the allowed down-set of its readout, so every
-inclusion-maximal allowed `T` is exactly some witness's satisfied-set (lower bound on
-witness counts; the canonical carrier meets it in the finite case).
+witness's satisfied-set `{s | p s e}` lies in the allowed down-set of its readout, so every
+inclusion-maximal allowed `T` is exactly some witness's satisfied-set.  This bounds the number of witnesses from
+below; with finitely many suppliers one witness per maximal set is enough (`realize_max`).
 -/
 
 namespace Cascade.Answer.Field.Realization
 
 open Cascade
-
-#print Cascade.Support.fam
-#print Cascade.Answer.Field
 
 variable {A P : Type}
 
@@ -34,14 +31,6 @@ theorem realize (F : Set P → Set A) (hF : ∀ ⦃S T : Set P⦄, S ⊆ T → F
   · intro ha
     exact ⟨⟨a, S⟩, ⟨ha, fun s hs => hs⟩, rfl⟩
 
-/-- Any realization by a carrier `E`, readout `q`, premises `p` is antitone (the direction of
-`field_anti`, restated in this form). -/
-theorem realized_anti {E : Type} (base : Set E) (q : E → A) (p : P → E → Prop)
-    {S T : Set P} (h : S ⊆ T) :
-    q '' {e ∈ base | ∀ s ∈ T, p s e} ⊆ q '' {e ∈ base | ∀ s ∈ S, p s e} := by
-  rintro a ⟨e, ⟨he, hT⟩, rfl⟩
-  exact ⟨e, ⟨he, fun s hs => hT s (h hs)⟩, rfl⟩
-
 /-- Lower bound: in any realization, an inclusion-maximal `T` with `a ∈ F T` is exactly the set
 of suppliers satisfied by some witness reading out `a`. Distinct maximal `T` therefore need
 distinct witnesses. -/
@@ -56,7 +45,7 @@ theorem maximal_is_witnessed {E : Type} (base : Set E) (q : E → A) (p : P → 
   · intro s hs; exact hT s hs
   · rw [hR]; exact ⟨e, ⟨he, fun s hs => hs⟩, rfl⟩
 
-/-- The brief's three-pump example: answers `no`/`yes` to "did the backup pass?",
+/-- Three pumps `P`, `Q`, `R`: answers `no`/`yes` to "did the backup pass?",
 suppliers `A` (backup ∈ {P,R}) and `B` (backup ∈ {Q,R}); only R passed.
 `no` is allowed at ∅, {A}, {B} but not {A,B}: two maximal sets, so two witnesses. -/
 inductive Src | sA | sB deriving DecidableEq

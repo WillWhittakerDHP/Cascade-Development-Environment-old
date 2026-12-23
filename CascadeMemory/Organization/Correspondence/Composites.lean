@@ -116,7 +116,10 @@ open _root_.Organization.Perspectives Cascade.PriorArt.Harel
 variable {P D : Type} {Cl : P → Type} (cls : (p : P) → D → Cl p → Prop)
 variable (allow : Set ((p : P) → Set (Cl p)))
 
-/-- A class atom reports exactly the positive memberships of bearers whose signature is allowed. -/
+/-- A class atom reports exactly the positive memberships of bearers whose signature is allowed.  So a negative
+readout has two sources: the classification does not put the bearer in the class, or the supplied allowability leaves
+out the bearer's realized signature.  Neither says whether the listing of bearers or of their classes is exhaustive,
+which is a further supply. -/
 theorem allowed_class_iff (p : P) (c : Cl p) (d : D) :
     SetMeans (AllowOrg allow) (allowModel cls allow) (.cls p c) (.atom d) ↔
       sig cls d ∈ allow ∧ cls p d c := by
