@@ -11,6 +11,7 @@
   alternative is retired by retiring its versions. `trial branch` copies a version; `trial grounds --accept` replaces
   the recorded digests.
 - **`nchecks`** answers `unavailable` on a source that is the Lean alone. It runs in CI's release tier.
+- **`bank find`** records which cases were shown to whom, and no longer the words that were searched for.
 - **`bank note` and `bank flag`: `--reference`** is a case's id, a Library record's or a full commit, as the bank takes it.
 - **Removed:** `dir cites`, `dir passage`, `trace`, `toy reinterpret`, and the `historical` freshness state with the pins
   it served.

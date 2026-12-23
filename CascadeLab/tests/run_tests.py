@@ -784,7 +784,8 @@ class ReferenceShelf(unittest.TestCase):
         r = self.F.find(self.wd, "synthetic situation", "C-1", "p", "reference", limit=3)
         fams = {x["family"] for x in r["results"]}
         e = [x for x in bank._ledger(self.wd)["events"] if x["event"] == "find"][-1]
-        self.assertEqual((e["participant_id"], e["commission"], e["topic"]), ("p", "C-1", "synthetic situation"))
+        self.assertEqual((e["participant_id"], e["commission"]), ("p", "C-1"))
+        self.assertNotIn("synthetic situation", json.dumps(e) + (self.wd / e["shown_file"]).read_text())      # what was asked for is not kept
         self.assertEqual(bank.sha_bytes((self.wd / e["shown_file"]).read_bytes()), e["shown_sha256"])
         s = bank.state(bank._ledger(self.wd))
         self.assertEqual(s["scoped"][("p", "C-1")], fams)

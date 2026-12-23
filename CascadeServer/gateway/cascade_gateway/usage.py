@@ -87,11 +87,8 @@ def keyless(args):
 
 def summarize(tool, args):
     args = keyless(args) if isinstance(args, dict) else {}
-    out = {"workspace": args.get("workspace") if isinstance(args.get("workspace"), str) else None,
-           "commission": args.get("commission") if isinstance(args.get("commission"), str) else None,
-           "participant": (args.get("participant_id") or args.get("sealed_by") or None)}
-    if not isinstance(out["participant"], str):
-        out["participant"] = None
+    out = {k: _short(v) if isinstance(v, str) else None for k, v in (("workspace", args.get("workspace")), ("commission", args.get("commission")),
+                                                                     ("participant", args.get("participant_id") or args.get("sealed_by") or None))}
     if tool == "lab" and isinstance(args.get("args"), list):
         words = [a for a in args["args"][:2] if isinstance(a, str) and re.fullmatch(r"[a-z][a-z0-9-]*", a)]
         out["instrument"] = " ".join(words) or None

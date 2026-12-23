@@ -357,7 +357,7 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: the original sampler does every selection and opening; labels never say fresh/unseen; added cases travel with protected artifacts in snapshots; branches that add cases are not reconciled
-- source: `CascadeLab/cascadelab/bank/living.py` · digest `9d8e9470c213754c` (14 files)
+- source: `CascadeLab/cascadelab/bank/living.py` · digest `6080e011b53d18d7` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
 
@@ -373,7 +373,7 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: searches only families in no unclosed draw and not recorded as reserved; results count as looked at (excluded for that participant in that commission); 1.1.0 openings are scoped the same way (1.2.1); authoring and outside uses are noted and exclude nothing
-- source: `CascadeLab/cascadelab/bank/shelf.py` · digest `9d8e9470c213754c` (14 files)
+- source: `CascadeLab/cascadelab/bank/shelf.py` · digest `6080e011b53d18d7` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
 
@@ -389,7 +389,7 @@ that anything was tested (freshness comes from receipts).
 - bound: -
 - lean_boundary: -
 - limits: participant IDs are declarations, not authentication; a claim sealed in an isolated branch is unsealed in that branch (reconciliation does not carry protected claim files)
-- source: `CascadeLab/cascadelab/bank/sealed.py` · digest `9d8e9470c213754c` (14 files)
+- source: `CascadeLab/cascadelab/bank/sealed.py` · digest `6080e011b53d18d7` (14 files)
 - trust: Ledger mechanics, not mathematics: every selection goes through the original Gen 9 sampler, and the hash chain, journal and exclusions are tested adversarially (tampering, interrupted writes, forgery against a recorded checkpoint) on synthetic banks; the Lab cannot judge whether questions are neutral or readings faithful.
 - cites: none (relies on no Cascade module)
 

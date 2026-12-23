@@ -56,8 +56,8 @@ def _write(path, doc):
 
 def check_scope(scope):
     if scope is not None and (not isinstance(scope, list) or len(scope) > 50
-                              or any(not isinstance(s, str) or not 0 < len(s) <= 300 for s in scope)):
-        raise C.GatewayError("scope: up to 50 declarations, namespaces, modules, files or developments, or leave it out")
+                              or any(not isinstance(s, str) or not re.fullmatch(r"\S{1,300}", s) for s in scope)):
+        raise C.GatewayError("scope: up to 50 names of declarations, namespaces, modules, files or developments, or leave it out")
 
 
 def assign(commission, participant, purpose, scope, independent):

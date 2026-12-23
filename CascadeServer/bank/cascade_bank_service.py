@@ -672,6 +672,10 @@ def catalogue(body):
     return res
 
 
+CASEBOOK_TAKES = {"define": ("title", "description", "sketches", "expected_revision"), "assign": ("members",),
+                  "unassign": ("families", "reason"), "retire": ("reason", "merged_into", "expected_revision")}
+
+
 def casebook(body):
     if CB is None:
         raise Bad("casebook: this bank runs a CascadeLab without casebooks (needs 1.13.0)")
@@ -685,10 +689,16 @@ def casebook(body):
     com, part = name(body, "commission"), name(body, "participant_id")
     if body.get("coverage") is not None:
         raise Bad("coverage: a casebook has a title, a description of the situations it collects, sketches and members")
+    if foreign := [k for k in ("title", "description", "sketches", "members", "families", "reason", "merged_into", "expected_revision")
+                   if body.get(k) is not None and k not in CASEBOOK_TAKES[action]]:
+        raise Bad(f"{action} takes no {', '.join(foreign)}: nothing was done")
     if len(body.get("description") or "") > 400:
         raise Bad("description: the situations it collects, up to 400 characters")
     if any(isinstance(m, dict) and set(m) - {"family", "case_id"} for m in body.get("members") or []):
         raise Bad('members: each {"family": …} or {"case_id": …}')
+    if action == "unassign" and (not isinstance(body.get("families"), list)
+                                 or not set(map(str, body["families"])) <= {c.get("family") for c in _collection()}):
+        raise Bad("families: a list of families of the bank")
     if action in ("unassign", "retire"):
         one_of(body, "reason", WITHDRAWN)
     params = {k: body.get(k) for k in ("action", "casebook", "title", "description", "sketches", "coverage",

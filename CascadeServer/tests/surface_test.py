@@ -9,9 +9,9 @@
 2. A store in the earlier format is made with a distinctive synthetic marker in a finished brief, a return, a handoff and
    a card (and in the records, transcript and journal beside them). The real service serves it, and every tool, operation
    and route is called with the identifiers and paths of what was planted. No answer or refusal may carry a marker.
-3. Every tool and every route of the research service is called with a sentence of its own in each argument. No sentence
-   may be in a file of any store afterwards unless the register says that this argument is kept (`keeps`), and a tool
-   that writes nothing leaves no file made or changed but the record of the call.
+3. Every route of the research service is called with a sentence of its own in each argument. No sentence may be in a
+   file of its stores afterwards unless the register says that this argument is kept (`keeps`). The tools, over every
+   service, are kept_words_test's.
 """
 import ast, asyncio, contextlib, io, json, logging, os, re, socket, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -78,16 +78,22 @@ LISTENS = re.compile(r"serve_forever|HTTPServer|(?:TCP|Stream|UDP|Datagram)Serve
 
 
 def routes_of(path):
-    """(the routes a service answers, the uses of a request's path that are not a comparison with a route or a look-up in a
-    table of them), from its source."""
+    """(the routes a service answers, whatever else in it may answer a request), from its source. A route is a string a
+    request's path is compared with, or a key of the table it is looked up in. Anything else done with a path anywhere in the
+    file is unread; so are a handler that passes itself on, one for another method, a header other than the length, and a string
+    that looks like a route and is none."""
     tree, out, unread = ast.parse(path.read_text()), set(), []
     up = {c: n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
     tables = {t.id: n.value for n in ast.walk(tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name) and isinstance(n.value, ast.Dict)}
     handlers = [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and any("Handler" in ast.unparse(b) for b in n.bases)]
-    for n in (x for h in handlers for x in ast.walk(h)):
-        if isinstance(n, ast.Attribute) and n.attr in ("requestline", "raw_requestline") or isinstance(n, ast.Constant) and n.value == "path":
-            unread.append(ast.unparse(up[n]))
-        if not (isinstance(n, ast.Attribute) and n.attr == "path"):
+    inside = {x for h in handlers for x in ast.walk(h)}
+    for n in ast.walk(tree):
+        name = next((v for v in (getattr(n, k, None) for k in ("name", "attr", "id", "value")) if isinstance(v, str)), "")
+        if re.match(r"do_[A-Z]", name) and not (isinstance(n, ast.FunctionDef) and name in ("do_GET", "do_POST")) or name in ("requestline", "raw_requestline", "parse_request", "handle", "handle_one_request", "__getattr__", "__getattribute__") \
+                or n in inside and (isinstance(n, ast.Constant) and name == "path" or isinstance(n, ast.Name) and name == "self" and not isinstance(up[n], ast.Attribute)) \
+                or isinstance(n, ast.Attribute) and name == "headers" and ast.unparse(up[up[n]]) != "self.headers.get('Content-Length')":
+            unread.append(ast.unparse(up[n])[:200])
+        if not (isinstance(n, ast.Attribute) and n.attr == "path") or ast.unparse(n) in ("os.path", "sys.path"):
             continue
         by, found = up[n], None
         if isinstance(by, ast.Compare) and by.left is n and len(by.ops) == 1:
@@ -102,7 +108,8 @@ def routes_of(path):
             out |= {k.value for k in names}
         else:
             unread.append(ast.unparse(by))
-    return out, unread
+    texts = {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
+    return out, unread + sorted(x for x in texts - out if re.fullmatch(r"/[a-z][\w-]*(/[\w-]+)*/?", x) and not x.startswith(("/srv/", "/run/", "/opt/", "/usr/")))
 
 
 tools = {t.name: t for t in asyncio.run(A.mcp.list_tools())}
@@ -130,8 +137,8 @@ for k, rows in listed.items():
             bad.append(f"{k} {name}: says what it reads, writes, whether that is free text, and who reads it back")
         elif not writes and e["free_text"]:
             bad.append(f"{k} {name}: free text where nothing is written")
-        elif not e["free_text"] and e.get("keeps"):
-            bad.append(f"{k} {name}: keeps an argument's words, and says it holds no free text")
+        elif k == "tools" and ("keeps" in e) != bool(e["free_text"]):
+            bad.append(f"{k} {name}: `keeps` is said of a tool that stores free text, and of no other")
         elif k == "tools" and e.get("parameters") != sorted(tools[name].input_schema.get("properties", {})):
             bad.append(f"{k} {name}: its parameters are {sorted(tools[name].input_schema.get('properties', {}))}")
 ok(not bad, "each entry is complete, and lists a tool's parameters", bad)
@@ -184,13 +191,7 @@ def service(path, body, method="POST"):
     return d.decode()
 
 
-def files():
-    """Every file of the stores but the record of calls: what it is now."""
-    return {f: (f.stat().st_mtime_ns, f.stat().st_size) for root in (R, CM, T / "gw", T / "srv") for f in root.rglob("*")
-            if f.is_file() and ".git" not in f.parts and T / "srv/state/usage" not in f.parents}
-
-
-said, kept, read = {}, {}, {}           # sentence -> (tool or route, argument); (tool or route, argument) -> the file with its sentence
+said, kept, read = {}, {}, {}           # sentence -> (route, argument); (route, argument) -> the file with its sentence
 
 
 def sentence(where, argument):
@@ -199,30 +200,12 @@ def sentence(where, argument):
 
 
 def changed():
-    """The files made or changed since this was last asked, and what they hold noted in `kept`."""
-    now = files()
-    new = [f for f, x in now.items() if read.get(f) != x]
-    read.update(now)
-    for f in new:
-        for text in re.findall(r"zqsaid\d{5}7f3a we first tried this", f.read_text(errors="replace")):
-            kept.setdefault(said[text], str(f.relative_to(T)))
-    return sorted(str(f.relative_to(T)) for f in new)
-
-
-async def told_to_every_tool():
-    made = {}
-    for name, t in tools.items():
-        props = t.input_schema.get("properties", {})
-        base = next(variants(props, t.input_schema.get("required", [])))
-        changed()
-        for p in props:
-            for value in sentence(name, p):
-                for more in ({}, {"commission": "CE-02", "participant_id": "lead"}):
-                    with contextlib.suppress(Exception):
-                        await asyncio.wait_for(A.mcp.call_tool(name, {k: v for k, v in {**base, **more, p: value}.items() if k in props}), 30)
-        if (new := changed()) and SURFACE["tools"][name].get("writes") == "nothing":
-            made[name] = new
-    return made
+    """What the files made or changed since this was last asked hold, noted in `kept`."""
+    for f in (f for d in (R, CM) for f in d.rglob("*") if f.is_file() and ".git" not in f.parts):
+        if read.get(f) != (at := (f.stat().st_mtime_ns, f.stat().st_size)):
+            read[f] = at
+            for text in re.findall(r"zqsaid\d{5}7f3a we first tried this", f.read_text(errors="replace")):
+                kept.setdefault(said[text], str(f.relative_to(T)))
 
 
 def body_keys():
@@ -313,15 +296,12 @@ try:
             look(f"/atlas/{x}", r.text)
             ok(r.status_code == 410 and "/atlas/lean/" in r.text, f"/atlas/{x.split('/')[0]}…: gone", r.status_code)
     told_to_the_service()
-    with contextlib.redirect_stderr(io.StringIO()):
-        made = asyncio.run(told_to_every_tool())
     for text in re.findall(r"zqsaid\d{5}7f3a we first tried this", git(CM / "repo", "log", "--all", "-p")):
         kept.setdefault(said[text], "the history of commissions")
-    entries = {**SURFACE["services"]["research"], **SURFACE["tools"]}
+    entries = SURFACE["services"]["research"]
     extra = {f"{w}: {a}": f for (w, a), f in kept.items() if a not in entries[w].get("keeps", SURFACE["tools"].get(entries[w].get("as"), {}).get("keeps", ()))}
     ok(("/commission/open", "text") in kept, "a sentence that is kept is found")
     ok(not extra, f"of {len(said)} sentences, each in an argument of its own, only those the register says are kept are in a store", extra)
-    ok(not made, "a tool that writes nothing makes or changes no file", made)
     ok(not seen, f"no answer to {asked} calls carries a planted marker", seen)
 finally:
     proc.terminate()
