@@ -5,6 +5,7 @@ one added later included, since the arguments are judged and not the name.
 import asyncio
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -17,15 +18,56 @@ from cascade_gateway import core as C, inspect as I, present as PR, research as 
 
 for d in ("workspaces", "published"):
     (T / "gw" / d).mkdir(parents=True)
-OWN, NAMED, OTHER = "a" * 40, "b" * 40, "c" * 40
-for ws, m in {"mine": {"commission": "B9-A01"}, "theirs": {"commission": "B9-A02"}, "nobody": {}, "probe": {"system": True}}.items():
+
+# A development repository: main; a research, an experimental and two commissions' branches; the mirror holds them all.
+SRC = T / "src"
+SRC.mkdir()
+
+
+def git(*a):
+    return subprocess.check_output(["git", "-C", str(SRC), "-c", "user.name=F", "-c", "user.email=f@example.invalid", *a], text=True, stderr=subprocess.DEVNULL).strip()
+
+
+def commit(files, msg):
+    for f, text in files.items():
+        (SRC / f).parent.mkdir(parents=True, exist_ok=True)
+        (SRC / f).write_text(text)
+    git("add", "-A"); git("commit", "-qm", msg)
+    return git("rev-parse", "HEAD")
+
+
+git("init", "-qb", "main")
+NAMED = commit({"CascadeMemory/A.lean": "theorem a : True := trivial\n", "COMMISSIONS/B9-A09/X.lean": "theorem x : True := trivial\n"}, "one")
+UNNAMED = commit({"CascadeMemory/A.lean": "theorem a2 : True := trivial\n"}, "two")
+BR = {}
+for branch, f in (("research/old", "R"), ("experimental/try", "E"), ("lab/b9-a02", "Theirs"), ("lab/b9-a01", "Own")):
+    git("checkout", "-qb", branch, "main")
+    if f == "Own":
+        BR["first"] = commit({"COMMISSIONS/B9-A01/First.lean": "theorem f : True := trivial\n"}, "first")
+    BR[branch] = commit({f"COMMISSIONS/B9-A01/{f}.lean": f"theorem {f} : True := trivial\n", f"CascadeMemory/{f}.lean": "theorem n : True := trivial\n"}, f)
+OWN, OTHER, RESEARCH, EXPERIMENTAL = BR["lab/b9-a01"], BR["lab/b9-a02"], BR["research/old"], BR["experimental/try"]
+(T / "shared/mirror").mkdir(parents=True)
+subprocess.run(["git", "clone", "-q", "--bare", str(SRC), str(C.MIRROR)], check=True)
+
+for ws, m in {"mine": {"commission": "B9-A01"}, "theirs": {"commission": "B9-A02"}, "stopped": {"commission": "B9-A03"}, "nobody": {}, "probe": {"system": True}}.items():
     (T / "gw/workspaces" / f"{ws}.json").write_text(json.dumps({"ws": ws, **m}))
 (T / "gw/published" / f"{OWN}.json").write_text(json.dumps({"commission": "B9-A01"}))
 (T / "gw/published" / f"{OTHER}.json").write_text(json.dumps({"commission": "B9-A02"}))
 
 
-async def request(method, path, body=None, sock=None):
-    return 200, {"commission": {"brief": f"Continue from the Lean at `{NAMED[:12]}`." if body["commission"] == "B9-A01" else "Something else."}}
+BRIEF = f"Continue from the Lean at `{NAMED[:12]}`, `{RESEARCH}` and `{EXPERIMENTAL}`."
+ISSUED = {"B9-A01": {"lead", "critic-1"}, "B9-A02": {"lead"}, "B9-A03": {"lead"}}
+
+
+async def request(method, path, body=None, sock=None, timeout=0):
+    if DOWN:
+        raise R.Unavailable("the commission registry is not running")
+    cid = body["commission"]
+    if path == "/commission/check":
+        if body["participant_id"] not in ISSUED.get(cid, ()):
+            return 400, {"error": f"participant_id: {body['participant_id']} was not issued in commission {cid}"}
+        return 200, {"commission": cid, "participant_id": body["participant_id"], "state": "stopped" if cid == "B9-A03" else "open"}
+    return 200, {"commission": {"brief": BRIEF if cid == "B9-A01" else "Something else."}}
 
 
 async def sock(cid):
@@ -37,14 +79,18 @@ I._source_for, I.sources_registry = lambda *a: "N-r2", lambda: ({"N-r2": {}, "N-
 C.ordinary_build_name, C.foundation_identity = lambda: "b1", lambda n: {"build_id": "id1"}
 INV, ENG = C.Principal("t", "oauth:Claude", ["lean", "inspect", "source", "experiment"]), C.Principal("e", "eng", ["ops", "lean", "source", "inspect"])
 passed = failed = 0
+DOWN = False
+LAST = ""
 
 
 def reads(want, what_, tool, who=INV, **args):
-    global passed, failed
+    global passed, failed, LAST
+    if args.get("commission") and "participant_id" not in args:
+        args["participant_id"] = "lead"
     try:
-        asyncio.run(PR.gate(tool, args, who)); got = True
-    except PR.NotHere:
-        got = False
+        asyncio.run(PR.gate(tool, args, who)); got, LAST = True, ""
+    except C.GatewayError as e:
+        got, LAST = False, str(e)
     passed, failed = passed + (got is want), failed + (got is not want)
     print(("PASS " if got is want else "FAIL ") + what_)
 
@@ -56,7 +102,24 @@ for tool in ("file_read", "workspace_status", "a_tool_added_later"):
     reads(False, f"{tool}: the server's own", tool, workspace="theirs", commission="")
 reads(True, "a workspace of no commission", "file_read", workspace="nobody")
 reads(True, "engineering reads any workspace", "file_read", ENG, workspace="theirs")
-for value, want, what in ((OWN, True, "one its workspaces published"), (NAMED, True, "one its brief names"), (OTHER, False, "another commission's")):
+for part, want, what in ((None, False, "no participant id"), ("critic-1", True, "its specialist's id"), ("critic-2", False, "an id nobody was issued")):
+    for tool, args in (("file_read", {"workspace": "mine"}), ("source_read", {"path": "A.lean", "source": "exp:" + OWN}), ("retrieve_draw", {"request_id": "d1"}),
+                       ("search_theorems", {"query": "x", "population": "workspace:mine"}), ("workspace_list", {}), ("lab_usage", {}),
+                       ("workspace_create", {"workspace": "new"}), ("inspect_sampling_provenance", {"batch_or_request_id": "d1"})):
+        reads(want, f"{tool}, of its commission, with {what}", tool, commission="B9-A01", participant_id=part, **args)
+        if not want and "critic-1" in LAST:
+            failed += 1; print("FAIL the refusal names an issued participant", LAST)
+for tool, args in (("file_read", {"workspace": "stopped"}), ("retrieve_draw", {"request_id": "d1"}), ("search_theorems", {"population": "workspace:stopped"}),
+                   ("workspace_list", {}), ("a_tool_added_later", {"workspace": "stopped"})):
+    reads(False, f"{tool}: a stopped commission's", tool, commission="B9-A03", **args)
+    reads(True, f"{tool}: engineering reads it", tool, ENG, commission="B9-A03", **args)
+DOWN = True
+reads(False, "with the registry down a commission's workspace is refused", "file_read", workspace="mine", commission="B9-A01")
+reads(True, "and the corpus is still read", "search_theorems", query="x", commission="B9-A01")
+DOWN = False
+for value, want, what in ((OWN, True, "one its workspaces published"), (BR["first"], True, "an earlier one of its own branch"), (NAMED, True, "one of main its brief names"),
+                          (OTHER, False, "another commission's"), (UNNAMED, False, "one of main nobody named"),
+                          (RESEARCH, False, "a research branch, though the brief names it"), (EXPERIMENTAL, False, "an experimental branch, though the brief names it")):
     reads(want, f"base: {what}", "workspace_create", workspace="new", base=value, commission="B9-A01")
     reads(want, f"source: {what}", "source_read", path="A.lean", source="exp:" + value, commission="B9-A01")
     reads(want, f"population: {what}", "search_theorems", query="x", population="revision:" + value, commission="B9-A01")
@@ -74,5 +137,21 @@ reads(True, "engineering compares releases", "compare_versions", ENG, module_or_
 reads(True, "engineering reruns a declaration at its receipt's commit", "inspect_experimental", ENG, workspace="mine", source="exp:" + OTHER, path="A.lean", name="x")
 reads(False, "and is not given the old files", "source_read", ENG, path="A.lean", source="exp:" + OTHER)
 reads(False, "nor the old list", "source_list", ENG, source="archive:sha256:" + "0" * 64)
+
+
+# ---- what of a bound revision is read
+def text(rel, value, who=INV):
+    C.ENGINEERING.set(C.engineering(who))
+    try:
+        return bool(I.experimental_source_read(rel, "exp:" + value)["text"])
+    except C.NotFound:
+        return False
+
+
+for rel, value, want in (("CascadeMemory/A.lean", NAMED, True), ("COMMISSIONS/B9-A09/X.lean", NAMED, False), ("CascadeMemory/A.lean", OWN, True),
+                         ("COMMISSIONS/B9-A01/Own.lean", OWN, True), ("COMMISSIONS/B9-A01/First.lean", OWN, True), ("COMMISSIONS/B9-A09/X.lean", OWN, False)):
+    got = text(rel, value)
+    passed, failed = passed + (got is want), failed + (got is not want)
+    print("PASS" if got is want else "FAIL", rel, "of", "main" if value == NAMED else "its own branch", "is read" if want else "is not read")
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(bool(failed))

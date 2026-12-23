@@ -544,7 +544,7 @@ def new_checkout(ws, repo_url, branch, base, *host_args, fixed_base=False):
             allocated = True
             git(ws, "config", "core.bare", "false")
             if host_args[0] == "ws-create" and base != "atlas":
-                leave_out_prose(ws, earlier=start in on_main())
+                leave_out_prose(ws, earlier=not ENGINEERING.get() and base != "main" and start in on_main())
             git(ws, "checkout", "-q", "-B", branch, start)
             yield git(ws, "rev-parse", "HEAD").strip(), existed
         except Exception:

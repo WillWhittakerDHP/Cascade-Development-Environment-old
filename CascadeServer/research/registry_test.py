@@ -220,7 +220,7 @@ try:
     ok(not list((R / "requests").iterdir()), "the registry starts with an empty journal")
     rows = {q["id"][:5]: q for q in ask("/decl/reviews", {"all": True})["reviews"]}
     ok(rows["00002"] == {"id": "00002-CE-01-critic-1", "declarations": [DIG], "verdict": "stands", "commission": "CE-01", "participant_id": "critic-1", "filed_at": "2026-12-02T00:00:00Z",
-       "filed_by": "claude", "first_readings": ["CE-01-critic-1-01"], "revision": "e" * 40, "text": "", "answered_by": [f"{i:05d}-CE-01-critic-1" for i in range(3, 9)]}, "a review is what was judged, by whom, when and how", rows["00002"])
+       "filed_by": "claude", "first_readings": ["CE-01-critic-1-01"], "revision": "e" * 40, "answered_by": [f"{i:05d}-CE-01-critic-1" for i in range(3, 9)]}, "a review is what was judged, by whom, when and how", rows["00002"])
     ok({k: (q.get("verdict"), q.get("needs_fresh_reading"), q.get("grounds"), q.get("scope")) for k, q in rows.items() if k > "00002"} == {
         "00003": (None, True, None, None), "00004": (None, True, None, None), "00005": (None, True, None, None), "00006": ("fails", None, G, None),
         "00007": ("narrowed", None, G, ["0 < n"]), "00008": (None, True, None, None)}, "one that says nothing without its prose needs a fresh reading, and shows no verdict", rows)
@@ -287,8 +287,8 @@ try:
     # ----------------------------------------------------------------------------------------------------- the way back
     ok(ask("/commission/amend", {"commission": "CE-02", "participant_id": "lead", "text": "amended"})["ok"] and ask("/commission/open", {"commission": "CE-04", "text": "# CE-04\nnew"})["ok"]
        and ask("/commission/participant", {"commission": "CE-02", "role": "critic"})["participant_id"] == "critic-2" and ask("/commission/state", {"commission": "CE-01", "state": "open"})["ok"]
-       and ask("/decl/review", {"commission": "CE-02", "participant_id": "critic-2", "verdict": "stands", "text": "new judgment", "declarations": [DIG]})["ok"]
-       and ask("/decl/reading/record", {"commission": "CE-02", "participant_id": "critic-1", "text": "an account"})["ok"], "work goes on in the renewed registry")
+       and ask("/decl/review", {"commission": "CE-02", "participant_id": "critic-2", "verdict": "stands", "declarations": [DIG]})["ok"]
+       and ask("/decl/reading/record", {"commission": "CE-02", "participant_id": "critic-1", "account_sha256": "9" * 64})["ok"], "work goes on in the renewed registry")
     put(D / "files/registry.state", "registry=inherited\n")
     code, out = step(77)
     ok(code == 0 and "the store is back" in out, "registry=inherited puts the earlier store back", out)
@@ -297,7 +297,7 @@ try:
        and [p["id"] for p in c["participants"]] == ["lead", "critic-1", "critic-2"] and c["participants"][1]["purpose"] == mark("purpose") and (C / "CE-04/commission.yaml").exists()
        and len(list((CM / "repo/declaration-reviews").iterdir())) == 9 and not (CM / "repo/REGISTRY.json").exists(), "with what it held and what was written since", (c, c1))
     t = {x: (CM / "repo" / x).read_text() for x in ("declaration-reviews/00003-CE-01-critic-1.md", "first-readings/CE-02-critic-1-01.md")}
-    ok("verdict: fails" in t["declaration-reviews/00003-CE-01-critic-1.md"] and all(x in t["first-readings/CE-02-critic-1-01.md"] for x in (mark("claim"), "recorded_at", "an account")),
+    ok("verdict: fails" in t["declaration-reviews/00003-CE-01-critic-1.md"] and all(x in t["first-readings/CE-02-critic-1-01.md"] for x in (mark("claim"), "recorded_at", "9" * 64)),
        "its reviews are its own, and a reading opened there and recorded since is both", t)
     ok((R / "requests/old-request.json").exists() and len(list((R / "requests").iterdir())) > 3 and (CM / "transcripts/CE-01/s1.json").exists()
        and (T / "srv/cascade/shared/historical-archives/aa/source.zip").exists() and (T / "var/lib/cascade-backup/repo/research/x.age").exists(), "and both journals, the transcripts, the archives and their kinds")

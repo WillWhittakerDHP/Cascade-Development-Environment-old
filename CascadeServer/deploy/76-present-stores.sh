@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The live stores without what investigators wrote to one another, once. Goes after 60-services and 66-library (the code
-# that no longer writes or serves it). In order, and nothing before the originals are sealed and read back:
+# that no longer writes or serves it) and 70-backups (the command that seals), before 77-registry. In order, and nothing before the originals are sealed and read back:
 #   1. cascade-backup seal-before-present   the originals, as the backup kind `before-present`, pushed off-server
 #   2. the gateway's records and logs, with the gateway stopped (seconds)
 #   3. the Library's sources, cards and question records, with its service stopped (seconds)

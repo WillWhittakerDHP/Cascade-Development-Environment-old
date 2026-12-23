@@ -160,11 +160,11 @@ async def member(principal: C.Principal, commission, participant_id) -> dict:
     return res
 
 
-async def known(principal: C.Principal) -> bool:
+async def known(principal: C.Principal, commission=None, participant=None) -> bool:
     """Whether this call gave a participant id issued in the open commission it names: only then is it shown others'."""
     if C.ENGINEERING.get():
         return True
-    commission, participant = (C.CALL.get() or (None, None, None))[2], C.CALL_PARTICIPANT.get()
+    commission, participant = commission or (C.CALL.get() or (None, None, None))[2], participant or C.CALL_PARTICIPANT.get()
     if not is_commission_number(commission) or not participant:
         return False
     try:

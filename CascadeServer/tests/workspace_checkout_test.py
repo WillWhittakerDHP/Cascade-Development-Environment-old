@@ -70,6 +70,7 @@ with tempfile.TemporaryDirectory() as tmp:
             else:
                 raise AssertionError("metadata write unexpectedly succeeded")
         assert not C.ws_gitdir(name).exists() and not (C.WS_ROOT / name).exists()
+        C.ENGINEERING.set(True)
         m = create("exp:" + pin)
         assert m["head_at_creation"] == pin and C.read_file(name, rel) == "theorem original : True := trivial\n"
         refused(lambda: create(pin), "already exists")
@@ -79,6 +80,7 @@ with tempfile.TemporaryDirectory() as tmp:
         C.retire_ws(who, name)
         assert I.source_list(source="exp:" + pin)["files"] == [rel]
         assert I.source_read(rel, source="exp:" + pin)["text"].startswith("theorem original")
+        C.ENGINEERING.set(False)
         refused(lambda: create(pin), "already exists")
     print("PASS exact commit, failed allocation retry, checkout rollback, 31-character label and source access after retirement")
 
@@ -89,6 +91,7 @@ with tempfile.TemporaryDirectory() as tmp:
         C.MIRROR = src / ".git"
         name = C.RESEARCH_SLOT
         m = create(pin)
+        assert not (C.WS_ROOT / name / "repo" / rel).exists(), "an investigator's checkout of an earlier commit of main leaves past work out"
         draft = C.WS_ROOT / name / "repo" / "draft"
         draft.write_text("unpublished")
         resumed = create(pin)

@@ -71,7 +71,7 @@ commission)
   api ws_create '{"workspace":"e2e-unbound-probe","commission":"'"$COM"'","participant_id":"critic-99"}' | jqok '(not d["ok"]) and "was not issued" in d["error"]'; ok $? "a write by an unissued participant is refused"
   # What the registry serves, and that nothing else is there to ask (config/surface.json).
   c=$(curl -s -o /dev/null -w '%{http_code}' -H @"$TH" -H 'Content-Type: application/json' -X POST $U/api/v1/commission_status -d '{"commission":"list"}'); [ "$c" = 403 ]; ok $? "research,bank token → commissions 403 ($c)"
-  m commission_status "{\"commission\":\"$COM\"}" | jqok 'set(d["result"]) <= {"commission","brief","participants","questions","orientation","request_id"} and d["result"]["brief"] and all(set(p) <= {"id","role","issued_at","last_call","first_reading_open"} for p in d["result"]["participants"])'; ok $? "an open commission is its record, its brief and its participants"
+  m commission_status "{\"commission\":\"$COM\",\"participant_id\":\"lead\"}" | jqok 'set(d["result"]) <= {"commission","brief","participants","questions","orientation","request_id"} and d["result"]["brief"] and all(set(p) <= {"id","role","issued_at","last_call","first_reading_open"} for p in d["result"]["participants"])'; ok $? "an open commission is its record, its brief and its participants"
   m commission_status '{"commission":"list"}' | jqok 'd["ok"] and set(d["result"]) <= {"open","next"} and any(c["id"] == "'"$COM"'" for c in d["result"]["open"])'; ok $? "the open commissions and the next free numbers"
   for op in research_status research_get return_file handoff_post search_history; do
     c=$(curl -s -o /dev/null -w '%{http_code}' -H @"$MH" -H 'Content-Type: application/json' -X POST $U/api/v1/$op -d '{}'); [ "$c" = 404 ]; ok $? "no operation $op ($c)"
@@ -161,7 +161,7 @@ lab)
   # Usage (CE-15): a read carrying attribution is recorded with it, and lab_usage reports calls and Lab jobs.
   api search_theorems '{"query":"Nat.add_comm","limit":1,"commission":"'"$COM"'","participant_id":"lead"}' | jqok 'd["ok"]'
   ok $? "a read accepts commission and participant_id"
-  api lab_usage '{"days":1}' > /tmp/e2e-usage.json
+  api lab_usage "{$BIND,\"days\":1}" > /tmp/e2e-usage.json
   jqok 'd["ok"] and d["result"]["calls"]["by_tool"].get("search_theorems",0) >= 1 and d["result"]["calls"]["by_participant"].get("'"$COM"'/lead",0) >= 1 and d["result"]["lab_jobs"]["by_instrument"] and d["result"]["calls"]["by_class"].get("test",0) >= 1' < /tmp/e2e-usage.json
   ok $? "lab_usage: calls recorded and attributed, Lab jobs counted" "$(show 'd.get("result",d)' 400 < /tmp/e2e-usage.json)" ;;
 decl)
@@ -289,7 +289,7 @@ d=json.loads(out); allf=[f for v in d["fam"].values() for f in v]; print(len(d["
 sys.exit(0 if d["ok"] and len(allf)==len(set(allf)) else 1)
 EOF
   systemctl restart cascade-bank; sleep 2
-  api bank_draw "{\"families\":3,$BIND,\"purpose\":\"synthetic service test\",\"request_id\":\"$rid\"}" | jqok 'd["result"]["replayed"]'; ok $? "after bank restart, request replays from durable record" ;;
+  api bank_draw "{\"families\":3,$BIND,\"request_id\":\"$rid\"}" | jqok 'd["result"]["replayed"]'; ok $? "after bank restart, request replays from durable record" ;;
 concurrency)
   t0=$(date +%s)
   api lean_snippet '{"workspace":"'"$WA"'","code":"import Mathlib\nexample : (2:ℝ) + 2 = 4 := by norm_num\n"}' > /tmp/e2e-ca.json &

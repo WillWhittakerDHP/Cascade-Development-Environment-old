@@ -9,6 +9,8 @@ HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE / "gateway"))
 from cascade_gateway import inspect as I, core as C
 
+C.ENGINEERING.set(True)      # which files of a commit there are; what an investigator reads of one is present_gate_test's
+
 with tempfile.TemporaryDirectory(prefix="exp-source-") as tmp:
     root = Path(tmp)
     C.MIRROR = root / ".git"

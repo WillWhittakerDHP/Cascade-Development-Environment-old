@@ -62,14 +62,17 @@ archive when the newest one did not arrive complete.
   private evidence goes to `/srv/cascade-recovery/conversion/`, and is sealed with `inherited-records`.
 - **Software rollback and reversal.** `apply.sh` refuses a commit that cannot read the renewed store. To go back: merge
   `registry=inherited` and deploy step 77, which puts the earlier store back with everything written since replayed on it;
-  then merge a commit that reverts the removal and deploy it with `60 65 70 71 74`. If the set-aside store is lost, unpack
+  then merge a commit that reverts the removal and deploy it with `60 65 66 70 71 74`. If the set-aside store is lost, unpack
   the archive `inherited-records` into `/srv/cascade-recovery/records/<time>/` first.
+- **Order.** Forward: `65 60 66 70 76 77` in one deploy, or the whole list, whose numeric order also serves. Back:
+  `registry=inherited` with step 77 first, then the commit that reverts the removal. The texts step 76 took out are not
+  needed by the earlier code; putting them back is separate (next section), and is done after the revert is deployed.
 - **Pause.** `/commission/pause` (principal beginning `cutover:`) holds commission writes while reads and bindings go on.
   A flag file in the store survives a restart; step 77 lifts one it left itself.
 
 ## The live stores without free text: step 76 and the kind `before-present`
 
-Step 76 (`76-present-stores.sh`, after 60 and 66, before 77) takes free text out of the gateway's records and logs and the
+Step 76 (`76-present-stores.sh`, after 60, 66 and 70, before 77) takes free text out of the gateway's records and logs and the
 Library's sources, cards and question records, and cuts live research workspaces to their own commits. It seals the
 originals first as the backup kind `before-present`, once, read back and pushed; the monthly drill checks them. To see
 what it would do: `present_stores.py gateway`, `workspaces` or `library` without `--apply`. To go back: stop

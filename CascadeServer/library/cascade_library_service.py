@@ -4,7 +4,6 @@
 Runs as cascade-library, the only identity that can read the library's data: the public-tier registry (sources,
 extraction cards, formalizations, bridges) and the restricted store of full texts. Listens on a
 Unix socket that only the gateway's group (cascade-libraryclient) can open; no TCP listener, no network namespace.
-Design: RESEARCH/library/CascadeLibrary_Registry_Design.md (draft 0.2, approved with amendments 3 Dec 2026).
 
 Principles enforced here, not just documented:
   * Holding a text and delivering it are separate permissions. Every path that returns source text (read, search

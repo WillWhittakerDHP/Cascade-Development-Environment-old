@@ -1,9 +1,6 @@
 """Seeded generator of small relational specs, for differential testing of N's relational setting.
 
-Promoted from the CL-01 critic's `docs/critic_scripts/fuzz_rel.py` (CascadeLab 1.9.0, issue #216; CE-02 Ruling 3.2).
-The draws are the critic's, unchanged, with one repair: an interval family's open tuples are de-duplicated. The
-critic's generator repeated an open tuple in about 27% of seeds, which `validate_spec` refuses, so those batches
-stopped before N ran. Deliberately ill-sorted specs are kept: the comparison of N's `invalid` refusal against
+An interval family's open tuples are de-duplicated, because `validate_spec` refuses a repeated one. Deliberately ill-sorted specs are kept: the comparison of N's `invalid` refusal against
 `well_typed` needs them.
 
 Pure standard library: `gen(seed)` is a deterministic function of the seed (`random.Random`).

@@ -41,7 +41,7 @@ For generalizations and specializations by instantiation use `search_theorems(ma
 | To get ready for the first rename or move in a workspace | `"prepare"`, which takes most of an hour |
 | To see what the changes do to the existing mathematics | `"assess"` |
 
-To move one declaration into another existing module, move it by hand, build, and record it by running `CascadeMemory/consolidation/assess.py` with `python_script` and the arguments `moved OLD=NEW --reason TEXT`. The reason says what moved where.
+To move one declaration into another existing module, move it by hand, build, and record it by running `CascadeMemory/consolidation/assess.py` with `python_script` and the arguments `moved OLD=NEW`.
 
 Verification accounts for every declaration that disappeared, checks the survivors and compares each rename with the intended mapping. It lists as residue each retired name still present in text outside the build. A retired name can denote a specific instance, as `A_noPersp` denotes `A False`. A significant difference in proof dependencies can point to an independent argument worth keeping. The server refreshes the index on integration.
 

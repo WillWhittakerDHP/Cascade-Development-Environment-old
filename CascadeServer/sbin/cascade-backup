@@ -413,7 +413,8 @@ for r, cov in cover.items():
                                               for c, b in kids.items()}}
 CMR = os.environ.get("CASCADE_COMMISSIONS_ROOT", "/srv/cascade-commissions")
 if os.path.isdir(CMR):
-    roots[CMR] = {"bytes": du(CMR), "children": {c: {"mib": G(b), "covered": "sealed (commissions)" if c in ("repo", "ACTIVE") else "NOT sealed"}
+    roots[CMR] = {"bytes": du(CMR), "children": {c: {"mib": G(b), "covered": "sealed (commissions)" if c in ("repo", "ACTIVE") else
+                                                     "not kept (what an open first reading is compared with, until it is recorded)" if c == "held-claims" else "NOT sealed"}
                                                  for c, b in children(CMR).items()}}
 for old in (os.environ.get("CASCADE_EDITIONS_ROOT", "/srv/cascade-research-editions"), os.environ.get("CASCADE_RECOVERY_ROOT", "/srv/cascade-recovery")):
     if os.path.isdir(old): roots[old] = {"bytes": du(old), "children": {c: {"mib": G(b), "covered": "sealed once (inherited, inherited-records)"} for c, b in children(old).items()}}

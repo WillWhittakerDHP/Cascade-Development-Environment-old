@@ -14,8 +14,7 @@ For seeds SEED0..SEED0+COUNT-1, `finite.relational_gen.gen` draws a spec. Every 
 so a working comparison must report seed I as bad.
 
 Agreement is evidence on the sampled bounded specs only. Both sides share the spec encoding, and the comparison
-covers outcome and possible-set, not witnesses or routes (index `trust`). Promoted from the CL-01 critic's
-`fuzz_rel.py` (CascadeLab 1.9.0, issue #216).
+covers outcome and possible-set, not witnesses or routes (index `trust`).
 """
 import hashlib
 import json

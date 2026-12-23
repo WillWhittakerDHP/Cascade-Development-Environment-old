@@ -1,7 +1,6 @@
 """Exact linear observability of x_{t+1} = A x_t, y_t = C x_t over the rationals (CascadeLab 1.6.0, CE-02 step 4).
 
-Promoted from B3-A06's machinery (`COMMISSIONS/B3-A06/observability/check.py`: exact-rational rank, observability
-matrix, PBH test). Standard library only; every number is an exact `Fraction`.
+Standard library only; every number is an exact `Fraction`.
 
 Two questions, each answered by more than one route:
 

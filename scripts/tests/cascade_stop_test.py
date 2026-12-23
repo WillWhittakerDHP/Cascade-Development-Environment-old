@@ -229,7 +229,7 @@ class Asking(BaseHTTPRequestHandler):
 
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        r = {"commission": {"id": b.get("commission"), "state": STATE[0]}, "brief": "B", "participants": [{"id": "critic-1", "role": "critic"}]}
+        r = {"commission": {"id": b.get("commission"), "state": STATE[0]}, "brief": "B"}
         if STATE[0] != "open":
             r = {"commission": r["commission"]}
         if self.path.endswith("/session_brief"):
@@ -246,7 +246,7 @@ AENV = dict(ENV, CASCADE_LAB_URL=f"http://127.0.0.1:{asking.server_port}", CASCA
 ce_t = transcript("ce-ask.jsonl", "Commission: CE-71\n\nRepair.")
 said = lambda o: (o or {}).get("hookSpecificOutput", {}).get("additionalContext", "")  # noqa: E731
 rc, o, _ = hook({"hook_event_name": "UserPromptSubmit", "session_id": "ask1", "transcript_path": ce_t, "prompt": "Commission: CE-71"}, env=AENV)
-ok(all(x in said(o) for x in (QA, "cascade-critic", "EVIDENCE", "critic-1", "CE-60 and 13 earlier")), "the start names the participants, the question, its specialist, its packet and open engineering commissions", said(o))
+ok(all(x in said(o) for x in (QA, "cascade-critic", "EVIDENCE", "participant_issue", "CE-60 and 13 earlier")), "the start names the question, its specialist, its packet and open engineering commissions", said(o))
 pub = {"hook_event_name": "PostToolUse", "session_id": "ask1", "transcript_path": ce_t, "tool_name": "mcp__Cascade_Lab__workspace_publish", "tool_input": {}}
 ok(hook(pub, env=AENV)[1] is None, "after a publish, what was already said is not repeated")
 WAITING.append(QB)

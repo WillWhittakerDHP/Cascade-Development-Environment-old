@@ -69,7 +69,7 @@ def ledger(directory):
         if p.name == REMOVALS:
             for r in doc["removals"]:
                 out.append((C.digest_obj(r)[:16], [C.ledger_entry("remove", None, None, removals=[
-                    {"name": n, "reason": f"{r['kind']}: {', '.join(r['by'])}" if r["by"] else r["kind"]} for n in r["names"]], authority=r.get("authority"))]))
+                    {"name": n, "reason": f"{r['kind']}: {', '.join(r['by'])}" if r.get("by") else r.get("kind")} for n in r["names"]], authority=r.get("authority"))]))
         elif isinstance(doc, dict) and (str(doc.get("schema", "")).startswith("CASCADE-CONSOLIDATION-LEDGER")
                                         or isinstance(doc.get("entries"), list)):
             es = C.legacy_entries([(p.stem, doc)])

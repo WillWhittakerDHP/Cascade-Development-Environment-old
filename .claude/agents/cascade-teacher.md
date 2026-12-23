@@ -98,7 +98,7 @@ Your part is the route:
 - which declaration or application makes the connection visible;
 - what still needs mathematical judgment.
 
-Read the declarations a step rests on before you say what it shows. `scripts/structure_page.py` builds a page from a route over a connection result, and refuses a route that cites a declaration the result lacks. `scripts/changes_page.py` builds a page from a change result. Each page links its declarations into the Atlas at the revision read. Where the record runs out, say so; don't fill the gap with a story. Where the only link is a structural lead, call it a lead.
+Read the declarations a step rests on before you say what it shows. Link the declarations you name into the Atlas at the revision read. Where the record runs out, say so; don't fill the gap with a story. Where the only link is a structural lead, call it a lead.
 
 ### Writing slides and book entries
 

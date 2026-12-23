@@ -1747,7 +1747,7 @@ async def commission_status(commission: str, participant_id: str | None = None) 
     if res["commission"]["state"] != "open":
         return res
     com = res["commission"]["id"]
-    if await R.known(me()):
+    if await R.known(me(), com, participant_id):
         calls = await asyncio.to_thread(U.last_calls, 24 * 14, com)
         for p in res["participants"]:
             p["last_call"] = calls.get(p["id"])

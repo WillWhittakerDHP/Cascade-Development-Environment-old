@@ -25,7 +25,7 @@ ID_RE = re.compile(r"^(?:[A-Z]{1,3}\d{1,3}|[A-Z]{1,3}\d?-[A-Z]?\d{1,3}|CT-\d{2,3
 
 def public_dirs():
     """Commission directories already public: the top-level COMMISSIONS/ and any COMMISSIONS/ directory inside the
-    corpus (CascadeMemory/Successor/COMMISSIONS/ held B3-A02, B3-A12 and B3-A13, which the registry does not list)."""
+    corpus, if there is one."""
     out = set()
     for top in [ROOT / "COMMISSIONS"] + sorted((ROOT / "CascadeMemory").glob("**/COMMISSIONS")):
         if top.is_dir():

@@ -368,6 +368,15 @@ check "after the renewal the snapshot goes without the kind \`research\`, and th
 f=$(ls -1t "$R"/commissions/*.age | head -1)
 check "and the kind \`commissions\` holds the registry and its journal alone" \
   "[ \"\$(age -d -i $T/etc/cascade/secrets/backup-age-key $f | zstd -dq | tar -t | grep -v '/\$' | sort | tr '\\n' ' ')\" = './HEAD ./records.bundle ./refs ./requests.tar ' ]"
+# The live stores as they were before step 76: sealed once, read back, pushed, and checked by the drill.
+"$T/cascade-backup" seal-before-present > "$T/bp.log" 2>&1; rc=$?
+BP=$(ls "$R"/before-present/*.age 2>/dev/null | head -1)
+check "the stores before step 76 are sealed, read back and pushed" "[ $rc = 0 ] && grep -q 'before-present: sealed and read back' $T/bp.log && git -C $T/remote.git ls-tree -r --name-only main | has \"before-present/$(basename "$BP")\""
+"$T/cascade-backup" seal-before-present > "$T/bp2.log" 2>&1; rc=$?
+check "once" "[ $rc = 0 ] && grep -q 'already off-server' $T/bp2.log && [ \$(ls $R/before-present | wc -l) = 1 ]"
+touch -d '400 days ago' "$BP"; "$T/cascade-backup" drill > /dev/null 2>&1; rc=$?
+check "and the drill reads them back, however old" "[ $rc = 0 ] && cj before-present 1 'files as recorded'"
+
 oci() { CASCADE_RECOVERY_GITHUB=$T/gh CASCADE_RECOVERY_BACKUP_REPO=$T/remote.git CASCADE_RECOVERY_REPOS= CASCADE_RECOVERY_REQUIRE="library commissions inherited inherited-records" \
         bash "$OWN" "$T/owner-key" "$T/mac3" > "$T/own3.log" 2>&1; }
 oci; rc=$?

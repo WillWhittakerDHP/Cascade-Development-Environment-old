@@ -27,7 +27,7 @@ MARK = "PLANTED we suspect that the gauge lemma was never worth repairing"
 subprocess.run([sys.executable, "-I", "-B", str(REPO / "CascadeLab/bin/cascadelab"), "bank", "init-synthetic", str(root / "bank/wd"),
                 "--cases", "80"], check=True, stdout=subprocess.DEVNULL, env={**os.environ, "HOME": str(root)})
 (root / "bank/requests").mkdir()
-for d in ("code", "library", "gw/workspaces", "srv/state"):
+for d in ("code", "library", "memory", "gw/workspaces", "srv/state"):
     (root / d).mkdir(parents=True)
 for f in ("bank/cascade_bank_service.py", "library/cascade_library_service.py"):
     shutil.copy(REPO / "CascadeServer" / f, root / "code")
@@ -38,8 +38,8 @@ ROWS = {n: {"name": n, "digests": {k: (c + str(i)) * 16 for i, k in enumerate(("
 (root / "VERSIONS.json").write_text(json.dumps({"cascade": {"active_release": "1.0.0", "releases": {"1.0.0": {"source": "N-r2"}}}}))
 ENV = dict(CASCADE_BANK_ROOT=str(root / "bank"), CASCADE_BANK_SOCKET=str(root / "bank.sock"), CASCADE_BANK_LAB=str(REPO / "CascadeLab"),
            CASCADE_LIBRARY_ROOT=str(root / "library"), CASCADE_LIBRARY_SOCKET=str(root / "library.sock"), CASCADE_RESOLVER_TABLE=str(root / "resolver.json"),
-           CASCADE_RESEARCH_ROOT=str(root / "memory"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"), CASCADE_RESEARCH_REMOTE="",
-           CASCADE_VERSIONS_JSON=str(root / "VERSIONS.json"), CASCADE_RESEARCH_FORMAT=str(REPO / "CascadeServer/research/FORMAT.md"),
+           CASCADE_RESEARCH_ROOT=str(root / "memory"), CASCADE_COMMISSIONS_ROOT=str(root / "commissions"), CASCADE_RESEARCH_SOCKET=str(root / "research.sock"), CASCADE_RESEARCH_REMOTE="",
+           CASCADE_VERSIONS_JSON=str(root / "VERSIONS.json"), CASCADE_REPO_SNAPSHOT=str(REPO),
            CASCADE_ROOT=str(root / "srv"), CASCADE_GW_STATE=str(root / "gw"), CASCADE_LESSONS_SOCKET=str(root / "none.sock"))
 os.environ.update(ENV)
 services = [subprocess.Popen([sys.executable, "-I", "-B", str(root / "code" / f)], stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
@@ -47,7 +47,7 @@ services = [subprocess.Popen([sys.executable, "-I", "-B", str(root / "code" / f)
 spec = importlib.util.spec_from_file_location("rsvc", REPO / "CascadeServer/research/cascade_research_service.py")
 RS = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(RS)
-RS.init_repo(); RS.ensure_skeleton()
+RS.init_commissions()
 RS.log = lambda *a, **k: None
 RS.Handler.log_message = lambda *a, **k: None
 threading.Thread(target=RS.Server(RS.SOCK, RS.Handler).serve_forever, daemon=True).start()
@@ -93,15 +93,12 @@ async def call(tool, args, rest=False):
         r = await asyncio.wait_for(A.mcp.call_tool(tool, copy.deepcopy(args)), 60)
         return not getattr(r, "is_error", False), json.dumps(getattr(r, "structured_content", None), default=str) + "".join(getattr(c, "text", "") for c in r.content)
     except Exception as e:  # noqa: BLE001 — a refusal is an answer too, and is searched like one
-        return False, f"{type(e).__name__}: {e}"
+        return False, f"{type(e).__name__}: {e}" + (f" ({e.__cause__!r})" if type(e).__name__ == "UnexpectedToolError" else "")
 
 
 # ---- which tools there are. A new one has to be put in one of these
-OTHERS_STORE = """commission_open commission_close commission_stop commission_status commission_preservation commission_covers participant_issue
- handoff_post return_file return_mark search_history commission_transcript session_brief research_on research_search research_get research_history
- research_view research_between research_partners research_changes research_log research_reuse research_grounds research_revise research_schema
- research_status research_validate research_record research_record_batch research_relate research_maintain research_rekey research_settle
- research_review commission_amend""".split()                    # the commissions' own store, tested where it is defined
+OTHERS_STORE = """commission_open commission_amend commission_close commission_stop commission_status participant_issue session_brief
+ question_answer""".split()                    # the commissions' own store: commissions_test, commission_binding_test, surface_test
 KEEPS = """bank_draw bank_add bank_open bank_note bank_flag bank_retire bank_apply bank_seal bank_answers bank_unseal bank_amend bank_close
  bank_casebook bank_survey library_register review_declaration first_reading sweep_mark""".split()
 IN_A_WORKSPACE = """workspace_create ws_create workspace_retire ws_retire workspace_publish publish workspace_sync sync file_write file_edit
@@ -170,6 +167,96 @@ def planted(tool, args, params):
 def strings(root_, *skip):
     return [str(p.relative_to(root_)) for p in root_.rglob("*") if p.is_file() and ".git" not in p.parts and not p.name.startswith(skip or ("\0",))
             and MARK in p.read_text(errors="ignore")]
+
+
+def origin():
+    """A development repository, its mirror, and a host that makes checkouts as plain directories."""
+    src, host = root / "origin", root / "host.sh"
+    src.mkdir()
+    g = lambda *a: subprocess.run(["git", "-C", str(src), "-c", "user.name=F", "-c", "user.email=f@example.invalid", *a], check=True, capture_output=True)  # noqa: E731
+    g("init", "-qb", "main")
+    (src / "CascadeMemory").mkdir()
+    (src / "CascadeMemory/A.lean").write_text("theorem a : True := trivial\n")
+    g("add", "-A"); g("commit", "-qm", "one")
+    C.MIRROR.parent.mkdir(parents=True)
+    subprocess.run(["git", "clone", "-q", "--bare", str(src), str(C.MIRROR)], check=True)
+    for d in (C.WS_ROOT, C.STATE / "git"):
+        d.mkdir(parents=True, exist_ok=True)
+    host.write_text(f'set -eu\ncase "$1" in\nws-create*) mkdir -p "{C.WS_ROOT}/$2/repo";;\nws-retire) mv "{C.WS_ROOT}/$2" "{C.WS_ROOT}/retired-$2";;\nesac\n')
+    C.JOB_CMD, C.REPO_URL = ["sh", str(host)], str(src)
+    C.ordinary_build_name = lambda *a: "ordinary"
+    C.foundation_identity = lambda *a: {"status": "verified-build", "release": "1.0.0", "build_id": "local", "toolchain": {"elan": "local"}}
+
+    def push(ws, branch, head="HEAD"):
+        subprocess.run(["git", f"--git-dir={C.ws_gitdir(ws)}", "push", "-q", str(src), f"{head}:refs/heads/{branch}"], check=True)
+        return {"pushed": True}
+    C.push_branch = push
+
+
+async def work_in_a_workspace(names, tools, draw):
+    """What one commission writes with the file and publishing tools is its own while it is open, and engineering's after."""
+    origin()
+    one, two, rel = {"commission": "B9-A01", "participant_id": "lead"}, {"commission": "B9-A02", "participant_id": "lead"}, "COMMISSIONS/B9-A01/Own.lean"
+    said, ws = "PLANTED we wrote this beside the Lean", "cascade-research"
+    done, r = await call("workspace_create", {**one, "workspace": ws})
+    ok(done, "a commission makes a workspace", r)
+    done, r = await call("file_write", {**one, "workspace": ws, "path": rel, "content": f"/-- {said} -/\ntheorem own : True := trivial\n"})
+    ok(done, "writes in it", r)
+    done, r = await call("file_edit", {**one, "workspace": ws, "path": rel, "edits": [{"old_text": "trivial", "new_text": f"trivial -- {said}"}]})
+    ok(done, "edits it", r)
+    done, r = await call("workspace_publish", {**one, "workspace": ws})
+    published = list((root / "gw/published").glob("*.json"))
+    ok(done and len(published) == 1, "and publishes it", r)
+    head = published[0].stem
+    own = [("file_read", {"workspace": ws, "path": rel}), ("source_read", {"path": rel, "source": "exp:" + head}), ("retrieve_draw", {"request_id": draw}),
+           ("inspect_sampling_provenance", {"batch_or_request_id": draw}), ("workspace_status", {"workspace": ws}), ("workspace_list", {})]
+    for tool, args in own:
+        done, r = await call(tool, {**args, **one})
+        ok(done and (tool not in ("file_read", "source_read") or said in r), f"{tool}: it reads its own", r)
+    values = {"workspace": [ws], "path": [rel, "", "../" + ws + "/repo/" + rel], "source": ["exp:" + head, "exp:" + head[:9]], "population": ["workspace:" + ws, "revision:" + head],
+              "base": [head, "lab/b9-a01"], "name": ["own"], "query": ["own"], "a": ["own"], "b": ["own"], "files": [[rel]], "code": ["#check own"], "module_or_path": [rel], "id": ["src:" + rel],
+              "content": ["x"], "edits": [[{"old_text": "theorem", "new_text": "lemma"}]], "branch": ["lab/b9-a01"], "op": ["hover"], "expression": ["own"], "script": ["x"], "declaration": ["own"], "line": [1], "column": [1]}
+    leaked, touched, tried = [], [], 0
+    before = C.read_file(ws, rel)
+    for tool in sorted({*IN_A_WORKSPACE, *READS} & names - {"job_cancel"}):
+        t = tools.get(tool)
+        params = list(t.input_schema.get("properties", {})) if t else ["workspace", "path", "source", "population", "base", "name", "files"]
+        for who in ({}, two, {"commission": "B9-A01"}, {"commission": "B9-A01", "participant_id": "critic-9"}, {"commission": "B9-A02", "participant_id": "critic-9"}):
+            for i in range(3):
+                args = {k: values[k][i % len(values[k])] for k in params if k in values}
+                if not {"workspace", "source", "population", "base"} & set(args):
+                    continue
+                if tool in ("workspace_create", "ws_create"):
+                    args["workspace"] = "cascade-research-2"
+                for rest in {t is None, tool in A.REST}:
+                    done, r = await call(tool, {**args, **who}, rest)
+                    tried += 1
+                    if said in r:
+                        leaked.append((tool, args, who, r[:300]))
+                    if "banker-1" in r:
+                        leaked.append((tool, who, "names a participant", r[:300]))
+    ok(tried > 200 and not leaked, f"no tool gave it to another commission, to none, or to an id that was not issued ({tried} calls)", leaked[:3])
+    ok(C.read_file(ws, rel) == before, "nor changed it")
+    for who in ({}, {"participant_id": "critic-9"}):
+        done, r = await call("commission_status", {"commission": "B9-A01", **who})
+        ok(done and "banker-1" not in r and "participants" not in r, "commission_status names no participant to a caller that gave none", r)
+    done, r = await call("commission_status", one)
+    ok(done and "banker-1" in r, "and does to one that did", r)
+    done, r = await call("commission_stop", {**one, "reason": "done"}, rest=True)
+    if not done:
+        done, r = await call("commission_stop", one, rest=True)
+    ok(done, "the commission is stopped", r)
+    for tool, args in own + [("search_theorems", {"query": "own", "population": "workspace:" + ws}), ("workspace_create", {"workspace": "cascade-research-2", "base": head})]:
+        for who in (one, two, {}):
+            if (tool, who) in (("workspace_list", two), ("workspace_list", {})):
+                continue
+            done, r = await call(tool, {**args, **who})
+            ok(not done and said not in r, f"{tool}: a stopped commission's is refused to {who.get('commission', 'a call that names none')}", r)
+    token = A.PRINCIPAL.set(C.Principal("t2", "engineering", [*SCOPES, "ops"]))
+    for tool, args in own[:1] + own[3:]:
+        done, r = await call(tool, {**args, **one})
+        ok(done, f"{tool}: engineering still reads it", r)
+    A.PRINCIPAL.reset(token)
 
 
 async def main():
@@ -320,11 +407,11 @@ async def main():
     must = {"bank_exposure", "bank_catalogue", "bank_find", "bank_applications", "inspect_sampling_provenance", "library_query", "library_search", "lab_usage",
             "sweep_candidates", "workspace_list"}
     ok(must <= reached, "the stores it reads did answer it", must - reached)
-    done, r = await call("retrieve_draw", {"request_id": d1, "commission": "B9-A02"})
+    done, r = await call("retrieve_draw", {"request_id": d1, "commission": "B9-A02", "participant_id": "lead"})
     ok(not done, "another commission's packet is refused", r)
-    done, r = await call("retrieve_draw", {"request_id": d1, "commission": "B9-A01"})
+    done, r = await call("retrieve_draw", {"request_id": d1, "commission": "B9-A01", "participant_id": "lead"})
     ok(done and drawn["provenance"]["families"][0] in r, "the drawing commission still reads its own", r)
-    done, r = await call("inspect_sampling_provenance", {"batch_or_request_id": seal_draw, "commission": "B9-A02"})
+    done, r = await call("inspect_sampling_provenance", {"batch_or_request_id": seal_draw, "commission": "B9-A02", "participant_id": "lead"})
     ok(done and '"select"' in r and "answers" in r, "and anyone sees that and how a draw was made", r)
 
     # ---- where the sentence lies on disk: the places that keep it for its owner, and what was put there as old data
@@ -332,6 +419,7 @@ async def main():
     planted_here = {"gw/workspaces/theirs.json", "gw/sweep/ledger.json", "library/records/question/OQ-0001.json", f"library/records/source/{src['id']}.json"}
     ok(not (stray := [f for f in held if f not in planted_here and "/requests/" not in f]), "no other store, log or cache holds it", stray)
     ok(critic, "setup")
+    await work_in_a_workspace(names, tools, d1)
 
 
 try:
