@@ -291,6 +291,8 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 *How it is held.* `deploy/files/cards.state` says `frozen`; deploy step 74 makes the service refuse every card write, tags the head `cards-frozen-<head>` on the private memory repository and seals a backup, which the restore drill then checks against that tag. `CascadeMemory/subjects/FROZEN.json` holds the subject accounts' digests, and CI refuses any change to them. Each is reversed by its one file ([RECOVERY](../../RECOVERY.md#frozen-cards-ce-403)): writes resume on the frozen head, and step 74 lists the corpus changes made since. CE-40.4 may still remove a whole subject.
 
+*Done, 23 December 2026.* Frozen on 22 December at `1213d0c4d6e5` with the trial edition at `de3aeb23e1e3`. e2e passed 128 of 128 with every card write refused. The restore drill at the freeze (`backup-20261223T034339Z-227ef2`) restored that head under its tag, and every check passed.
+
 **CE-40.4 · Convert** (DESIGN §12, stages 8–11; decisions 9, 40, 90).
 
 - Finish [#513](https://github.com/WillWhittakerDHP/Cascade-Development-Environment/issues/513) by reviewing remaining comments, old names and the `BookIIQ` rename residue, including redundant opens and empty namespace blocks. Preserve historical citations. Check affected Lean files after cleanup.
