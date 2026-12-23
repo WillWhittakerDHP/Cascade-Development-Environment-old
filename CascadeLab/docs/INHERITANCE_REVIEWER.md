@@ -55,9 +55,8 @@ Worked examples (in `examples/traces/`), written by the CL-03 investigator:
   same statement. That linkage was established by the investigator's own Lean file, not by the directory.
 - **`T-CL03-INV-SEAM` (checked counterexample).** A seam defeats the correspondence back condition even for identity.
   At the seam the composition equation still holds, so the back condition is sufficient, not necessary.
-- **`T-CL03-INV-HIST-SUFF` (conjectural, deliberately).** Can weaker facts about relationships among organizations,
-  states or histories preserve answers and extend Book I sufficiency? This is a research lead with a next
-  discriminator. It is not a result, and it does not identify histories with products.
+- **`T-CL03-INV-HIST-SUFF` (synthetic).** The form of a conjectural trace: no later source, unrun evidence, and the next
+  discriminator the validator requires. Its text claims nothing.
 
 **Keep.** Failed converses, separations, and names worth considering. Nothing obliges reuse.
 
