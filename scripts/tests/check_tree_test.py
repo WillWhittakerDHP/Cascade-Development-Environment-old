@@ -52,10 +52,24 @@ class CheckTreeTest(unittest.TestCase):
                      "data/a.json.bak", "NOTES.org"):
             self.assertEqual(self.ask(BASE, named, **{name: "we first tried"}), [f"{name}: neither code nor data, and named nowhere"])
             self.assertEqual(self.ask(BASE, [*named, name], **{name: ""}), [])
-        self.assertEqual(self.ask(BASE, named, **{"docs/two.json": "{}"}), [])
+        for name in ("data/two.yml", "data/two.jsonl", "data/two.toml", ".github/notes.yml"):
+            self.assertIn(f"{name}: neither code nor data, and named nowhere", self.ask(BASE, named, **{name: "a: b"}))
+        self.assertEqual(self.ask(BASE + [entry(".github/", readers=["run.py"])], named, **{".github/workflows/a.yml": "", "run.py": "data lib notes .github"}), [])
         self.assertEqual(self.ask(BASE, [*named, "docs/gone.md"]), ["docs/gone.md: named in the register, not tracked"])
         guide = {"GUIDANCE/reachable.json": '["GUIDANCE/a.md"]', "GUIDANCE/a.md": "", "run.py": "data lib notes GUIDANCE"}
-        self.assertEqual(self.ask(BASE + [entry("GUIDANCE/", "guidance", ["run.py"])], named, **guide), [])
+        self.assertEqual(self.ask(BASE + [entry("GUIDANCE/", "guidance", ["run.py"])], [*named, "GUIDANCE/reachable.json"], **guide), [])
+
+    def test_whatever_stands_among_the_guidance_is_named(self):
+        named = [p for p in FILES if not p.endswith(C.CODE)]
+        for name in ("docs/leads.json", "docs/notes.py", "docs/deep/a.sha256", "lib/notes/A.sh"):
+            self.assertEqual(self.ask(BASE, named, **{name: "{}"}), [f"{name}: stands among the guidance, and named nowhere"])
+            self.assertEqual(self.ask(BASE, [*named, name], **{name: "{}"}), [])
+
+    def test_a_json_file_holds_data(self):
+        named = [p for p in FILES if not p.endswith(C.CODE)]
+        for text in ("we first tried this", '"we first tried this"', "", "{} and then this"):
+            self.assertEqual(self.ask(BASE, named, **{"data/two.json": text}), ["data/two.json: not the data its ending says, and named nowhere"])
+        self.assertEqual(self.ask(BASE, named, **{"data/two.json": "[1]"}), [])
 
     def test_one_file_can_be_an_entry(self):
         one = BASE + [entry("lib/guide.md", "guidance", ["run.py"])]

@@ -118,21 +118,49 @@ class Tree(unittest.TestCase):
                 self.assertIn("what its main holds", self.problems(at)[0])
                 self.setUp()
 
+    def test_past_work_by_a_way_around(self):
+        for at in ("WillWhittakerDHP/Cascade/blob/main/../../pull/9", "WillWhittakerDHP/Cascade/blob/main/%2e%2e/%2E%2E/pull/9", "WillWhittakerDHP/Cascade/tree/main/..//./../issues",
+                   "WillWhittakerDHP/Cascade\\pull\\9", "leanprover/lean4/../../WillWhittakerDHP/Cascade/pulls", "WillWhittakerDHP/Cascade/blob/main@{yesterday}/README.md",
+                   "search?q=user%3AWillWhittakerDHP+lattice&type=pullrequests", "pulls?q=user%3AWillWhittakerDHP", "issues", "WillWhittakerDHP?tab=repositories", "WillWhittakerDHP",
+                   "someone/Cascade/pull/3", "someone/Cascade", "orgs/x/repositories", "leanprover/lean4/pull/7", "WillWhittakerDHP/another"):
+            for text in (f"https://github.com/{at}", f"[a](https://www.github.com/{at})", f"[a](//GitHub.com./{at})", f"github.com/{at}"):
+                with self.subTest(text=text):
+                    self.assertIn("what its main holds", " ".join(self.problems(text)))
+                    self.setUp()
+        for at in ("https://codeload.github.com/WillWhittakerDHP/Cascade/zip/main", "ssh.github.com:WillWhittakerDHP/Cascade", "https://willwhittakerdhp.github.io/x"):
+            with self.subTest(at=at):
+                self.assertIn("what its main holds", " ".join(self.problems(at)))
+                self.setUp()
+
+    def test_a_file_that_is_no_page(self):
+        for name in ("GUIDANCE/leads.json", "GUIDANCE/WHAT_WE_LEARNED.yml", "GUIDANCE/story.txt", ".claude/skills/phase-a/notes.html"):
+            self.put(name, "we first tried this")
+            for text in (f"[a](../{name})", f"[a]({BLOB}blob/main/{name})", f"Read `{name}`."):
+                with self.subTest(text=text):
+                    self.refused(text, "is no page")
+                    self.setUp(); self.put(name, "we first tried this")
+        self.put("GUIDANCE/notes.py", "x")
+        self.refused("[a](notes.py)", "is no page")
+        self.put("VERSIONS.json", "{}")
+        self.assertEqual(self.problems("[a](../VERSIONS.json), `VERSIONS.json`, [b](../GUIDANCE)", "GUIDANCE/A.md")[1:], [])
+
     def test_past_work_by_number_or_command(self):
         for text in ("See #712.", "WillWhittakerDHP/Cascade#712", "pull request 712 has it", "PR 712", "Run `gh pr view`.", "`git log -p`", "git -C x show abc",
-                     "`git diff HEAD~3`", "at commit `8af7a75c`", "git fetch origin ce40-prose"):
+                     "`git diff HEAD~3`", "at commit `8af7a75c`", "git fetch origin ce40-prose",
+                     "`git --no-pager log -p`", "git -c a=b --git-dir x --no-pager show y", "git -C 'a b' log", "git annotate README.md", "git format-patch main",
+                     "git shortlog", "git diff 8af7a75c", "PR-548", "GH-547", "issue-3", "PR548", "pull-request 12", "pull/9", "PR no. 12", "PR&nbsp;548", "pull request **548**", "git worktree add x 8af7a75c", "gh repo view", "gh browse 12"):
             with self.subTest(text=text):
                 self.assertIn("leads to past work", " ".join(self.problems(text)))
                 self.setUp()
 
     def test_another_site(self):
-        for at in ("https://tinyurl.com/x", "[a](//gist.github.com/x)", "<https://claude.ai/share/x>"):
+        for at in ("https://tinyurl.com/x", "https://github.com@example.org/x", "[a](//example.org/x)", "<https://claude.ai/share/x>"):
             with self.subTest(at=at):
                 self.refused(at, "no page leads to")
                 self.setUp()
 
     def test_front_pages_and_other_sites_pass(self):
-        self.assertEqual(self.problems("https://github.com/WillWhittakerDHP/Cascade#releases, https://github.com/leanprover/lean4/pull/7, "
+        self.assertEqual(self.problems("https://github.com/WillWhittakerDHP/Cascade#releases, https://github.com/leanprover/lean4, `git -C x status`, a pull request, 12 issues, the digit 7, "
                                        f"{BLOB}tree/main/GUIDANCE, [a](A.md#one-heading), `git status`, git diff"), [])
 
     def test_what_a_tool_or_the_gateway_says(self):

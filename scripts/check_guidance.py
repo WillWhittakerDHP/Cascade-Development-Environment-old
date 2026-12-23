@@ -8,9 +8,10 @@ backquotes, and names of agents and skills. It fails when
 
   * a reachable page isn't in GUIDANCE/reachable.json, or the register lists a page that isn't reached;
   * a link or a named page doesn't exist, or a link's anchor doesn't;
+  * a link leads to a file that is no page, or a page names one that is no program, and FILES doesn't list it;
   * a link leads to an engineering plan or decision page, or a removed directory, or a page names one;
-  * a page, or a text of the gateway or of a hook, holds the address of anything in Cascade's repositories but the front
-    page and what `main` now holds, however the address is written;
+  * a page, or a text of the gateway or of a hook, holds an address on GitHub other than the front page of one of
+    REPOSITORIES and what its `main` now holds, however the address is written;
   * a page leads to a site that isn't in SITES;
   * a page or a tool's description names an issue or a pull request by number, or a command that reads Git's past;
   * a page or an agent's tool list names a tool the server doesn't register;
@@ -29,14 +30,20 @@ ENTRY = ("README.md", "CLAUDE.md", "AGENTS.md")
 BOUNDARY = {"ENGINEERING.md", "CascadeServer/OPERATIONS.md", "CascadeServer/RECOVERY.md"}
 CLOSED = ("RESEARCH/", "COMMISSIONS/", "RECOVERIES/", "CascadeServer/proposals/", "CascadeServer/research/")
 CLOSED_NAME = re.compile(r"(^|/)(DECISIONS?|DESIGN)[^/]*\.md$")
-# Any host, with or without a scheme: github.com, raw., api., codeload., a mirror.
-REPOSITORY = re.compile(r"(?:([\w.-]+\.[a-z]+)[/:](?:repos/)?)?\bWillWhittakerDHP/([\w.-]*[\w-])(/[^\s#?<>()\[\]\"'`]*)?([#?][^\s<>()\[\]\"'`]*)?", re.I)
-BY_NUMBER = re.compile(r"(?<![\w&/#])(?:[\w.-]+/[\w.-]+)?#\d+\b(?!-)|\b(?:issues?|pull requests?|PRs?)\s+(?:no\.?\s*)?\d+\b"
-                       r"|\bgh\s+(?:pr|issue|search|api)\b", re.I)
-SITE = re.compile(r"(?:https?:)?//([\w-]+(?:\.[\w-]+)+)", re.I)
+# The repositories a text may lead to. A new one is a change to this file.
+REPOSITORIES = {"willwhittakerdhp/cascade", "willwhittakerdhp/cascade-development-environment", "leanprover/lean4",
+                "leanprover-community/mathlib4", "nomeata/loogle"}
+# Any host of GitHub's, or before the owner's name; with or without a scheme.
+ADDRESS = re.compile(r"(?:((?:[\w-]+\.)*github\w*\.[a-z]+|[\w.-]+\.[a-z]+(?=[/:]+WillWhittakerDHP/))\.?[/:\\]+|(?<![\w/.-])(?=WillWhittakerDHP/))"
+                     r"([^\s#?<>()\[\]\"'`]*)([#?][^\s<>()\[\]\"'`]*)?", re.I)
+BY_NUMBER = re.compile(r"(?<![\w&/#])(?:[\w.-]+/[\w.-]+)?#\d+\b(?!-)|(?<![\w/])(?:issues?|pull[- ]requests?|PRs?|GH)[\s/*_`#-]*(?:(?:nos?\.?|numbers?)\s*)?\d+\b"
+                       r"|(?<![\w/])pulls?/\d+|\bgh\s+(?:pr|issue|search|api|browse|repo|run|release|workflow)\b", re.I)
+SITE = re.compile(r"(?:https?:)?//(?:[^\s/@]*@)?([\w-]+(?:\.[\w-]+)+)", re.I)
 # The sites a page may lead to. A new one is a change to this file.
 SITES = {"github.com", "api.cascadelab.dev", "code.claude.com"}
-PAST = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?(?:log|show|blame|reflog|whatchanged|rev-list|cat-file|ls-remote|fetch|clone|archive|checkout|switch|restore)\b|\b(?:HEAD|main|master)[~^@]"
+GIT = (r"(?:log|shortlog|show|show-ref|show-branch|for-each-ref|blame|annotate|reflog|whatchanged|rev-list|format-patch|range-diff|cherry|cherry-pick"
+       r"|revert|bisect|bundle|fast-export|cat-file|ls-remote|fetch|clone|archive|checkout|switch|restore)\b")
+PAST = re.compile(rf"\bgit\s+(?:-\S+\s+(?:(?!{GIT}|-)(?:\"[^\"]*\"|'[^']*'|\S+)\s+)?)*{GIT}|\bgit\b[^\n`]*\b[0-9a-f]{{7,40}}\b" r"|\b(?:HEAD|main|master)[~^@]"
                   r"|\b(?:commit|revision)\s+`?[0-9a-f]{7,40}\b", re.I)
 HERE = "cascade-development-environment"
 # Still registered in the gateway, or only just gone; no instruction may name them.
@@ -54,6 +61,14 @@ MENTION = re.compile(r"research/book-iii|(?<![\w/-])(?:RESEARCH|COMMISSIONS|RECO
 LINK = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)|^ {0,3}\[[^\]\n]+\]:\s*<?([^\s>]+)"
                   r"|<[a-z][^>]*?\b(?:href|src)\s*=\s*[\"']?([^\s\"'>]+)", re.M | re.I)
 NAMED_PAGE = re.compile(r"`([\w.][\w./-]*\.md)`")
+NAMED_FILE = re.compile(r"`([\w.][\w./-]*)`")
+PROGRAM = (".py", ".sh", ".lean")
+# What a page may send its reader to that is no page. A new one is a change to this file.
+FILES = {"VERSIONS.json", ".git", ".mcp.json", "CascadeLab/VERSION", "scripts/cascade_versions.py", "scripts/foundation.py",
+         ".github/workflows/cascade-integration.yml", ".github/workflows/cascade-release-verify.yml", ".github/workflows/lean-smoke.yml",
+         ".github/workflows/foundation-publish.yml", "CascadeRuntime/RUNTIME_LOCK.json", "CascadeRuntime/locks/1.0.1.json",
+         "CascadeLab/bin/cascadelab", "CascadeServer/sbin/cascade-job",
+         *(f"CascadeLab/examples/sql/{x}.json" for x in ("cells", "crossed", "diagonal", "halves_delete", "halves_insert", "leftjoin"))}
 SNAKE = re.compile(r"(?<![\w./-])(?:mcp__Cascade_[A-Za-z]+__)?([a-z]+(?:_[a-z]+)+)\b(?![./]\w)")
 
 
@@ -129,20 +144,22 @@ def closed(path):
 def addresses(text):
     """[(address, why it may not stand or None, the page of this repository it names or None)]"""
     out = []
-    for m in REPOSITORY.finditer(unquote(html.unescape(text))):
-        rest = [x for x in (m[3] or "").rstrip(".,;:").split("/") if x]
-        if (m[1] or "").lower().startswith("raw."):
-            rest = ["blob", *rest]
-        now = ".wiki" not in m[2] and (not rest or rest[0] in ("blob", "tree", "raw") and rest[1:2] in ([], ["main"])) and not (m[4] or "").startswith("?")
-        out.append((m[0], None if now else "is neither the front page of a repository nor what its main holds",
-                    "/".join(rest[2:]) if now and m[2].lower() == HERE and len(rest) > 2 else None))
+    for m in ADDRESS.finditer(unquote(html.unescape(text))):
+        at = []
+        for x in re.split(r"[/\\]+", m[2].rstrip(".,;:*")):
+            at = at[:-1] if x == ".." else at if x in ("", ".") else [*at, x]
+        rest, query = at[2:], (m[3] or "").startswith("?")
+        now = (m[1] or "github.com").lower() in ("github.com", "www.github.com") and not query and (
+            not at or "/".join(at[:2]).lower().removesuffix(".git") in REPOSITORIES and (not rest or rest[0] in ("blob", "tree", "raw") and rest[1:2] in ([], ["main"])))
+        out.append((m[0], None if now else "is neither the front page of a repository (REPOSITORIES) nor what its main holds",
+                    "/".join(rest[2:]) if now and len(rest) > 2 and at[1].lower() == HERE else None))
     return out
 
 
 def past(text):
     """What in `text` sends its reader to Cascade's past: addresses, numbers of issues and pull requests, Git's history."""
     return [f"{a} {why}" for a, why, _ in addresses(text) if why] + \
-           [f"`{m[0]}` leads to past work" for x in (BY_NUMBER, PAST) for m in x.finditer(text)] + \
+           [f"`{m[0]}` leads to past work" for x in (BY_NUMBER, PAST) for m in x.finditer(html.unescape(text))] + \
            [f"{m[0]} is a site no page leads to (SITES)" for m in SITE.finditer(unquote(html.unescape(text))) if m[1].lower() not in SITES]
 
 
@@ -191,6 +208,8 @@ def walk(root):
                     problems.append(f"{page}: {target} has no anchor #{anchor}")
             if target.endswith(".md"):
                 queue.append((target, page))
+            elif target not in FILES and not (root / target).is_dir():
+                problems.append(f"{page}: {target} is no page, and not a file a page may lead to (FILES)")
 
     while queue:
         page, source = queue.pop(0)
@@ -220,6 +239,10 @@ def walk(root):
                 add(hit or name, page)
             elif "/" in name and not name.startswith(RELEASE):
                 problems.append(f"{page}: `{name}` does not exist")
+        for name in NAMED_FILE.findall(text):
+            hit = next((t for t in (posixpath.normpath(posixpath.join(b, name)) for b in (here, "")) if (root / t).is_file()), None)
+            if hit and not hit.endswith((".md", *PROGRAM)):
+                add(hit, page)
         if by_name:
             for name in by_name.findall(text):
                 add(names[name], page)

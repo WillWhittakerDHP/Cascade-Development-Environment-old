@@ -28,6 +28,9 @@ permissions:
 concurrency:
   group: memory-${{ github.ref }}
   cancel-in-progress: true
+defaults:
+  run:
+    shell: bash                              # with pipefail: a step fails when what it pipes to `tee` does
 jobs:
   memory:
     runs-on: ubuntu-24.04
