@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Take what investigators wrote to one another out of the live stores, once (deploy step 76).
+"""Take what investigators wrote to one another out of the live stores (deploy step 76).
 
     present_stores.py gateway [--apply]             as cascade-gw, the gateway stopped: its records and logs
     present_stores.py workspaces [--hold|--apply]   as cascade-gw: each live workspace's checkout and Git store
     present_stores.py library --root DIR [--apply]  as cascade-library: sources, cards and question records
 
-Without --apply it only counts, at any time; for workspaces it also names each whose Git store cannot be read (and exits 1),
-which is worth knowing before a deploy. It prints counts and never a text. Step 76 seals the originals first (cascade-backup
+Without --apply it only counts, at any time, and exits 1 if there is something to take out: step 76 decides by that whether to
+run. For workspaces it names each whose Git store cannot be read, and exits 1 for those, which is worth knowing before a deploy. It prints counts and never a text. Step 76 seals the originals first (cascade-backup
 seal-before-present). What it does not touch is withheld when it is read: the bank's ledger (hash-chained), bridges,
 formalizations and assessments (an assessment is pinned to a digest of what it judged) and the commissions' store.
 Running it again changes nothing.
@@ -75,7 +75,7 @@ def gateway(apply):
         return n
 
     def purpose(m):
-        return m.pop("purpose", None) is not None
+        return not m.get("system") and m.pop("purpose", None) is not None
 
     def answers(q):
         return any([a.pop(k, None) is not None for a in q.get("answers") or [] for k in ("remedy", "discovery")])
@@ -163,7 +163,8 @@ def main():
     a = ap.parse_args()
     done = library(a.root, a.apply) if a.store == "library" else gateway(a.apply) if a.store == "gateway" else workspaces(a.apply, a.hold)
     print(json.dumps({"applied": a.apply, **done}, indent=1))
-    return 1 if done.get("Git stores that cannot be read") and not (a.apply or a.hold) else 0
+    left = done["Git stores that cannot be read"] if a.store == "workspaces" else any(done.values())
+    return 1 if left and not (a.apply or a.hold) else 0
 
 
 if __name__ == "__main__":

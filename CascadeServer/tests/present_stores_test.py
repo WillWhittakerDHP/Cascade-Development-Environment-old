@@ -51,6 +51,7 @@ put(STATE / "sweep/ledger.json", {"f1": {"state": "rejected", "marks": [{"state"
 put(STATE / "sweep/editions/e.json", {"f1": {"state": "new", "marks": [{"state": "new", "note": MARK}]}})
 put(STATE / "questions/Q-1.json", {"key": "Q-1", "answers": [{"response": "r", "remedy": MARK, "discovery": MARK}]})
 put(STATE / "expindex/pointers.json", {"x": MARK})
+put(STATE / "workspaces/probes.json", {"ws": "probes", "system": True, "purpose": "inspection probes"})          # the gateway's own words
 call = {"tool": "existing", "args": {"name": "A.b", "query": MARK, "path": MARK}, "error": f"no {MARK!r} here", "outcome": "error"}
 plain = '{"tool":"lab_status","args":{},"error":null}'            # already in today's form, whatever its spacing
 day = put(T / "state/usage/2026-01-01.jsonl", json.dumps(call) + "\n" + plain + "\n{broken\n")
@@ -95,7 +96,7 @@ active = put(T / "active", "#!/bin/sh\n[ \"$1\" = cascade-job-j1.service ]\n"); 
 
 before = everything(T / "state")
 code, r = run("gateway")
-ok(code == 0 and r["applied"] is False and everything(T / "state") == before, "without --apply it counts and changes nothing", r)
+ok(code == 1 and r["applied"] is False and everything(T / "state") == before, "without --apply it counts, says by its exit that there is something, and changes nothing", r)
 ok(MARK not in json.dumps(r) and r["workspace purposes"] == 2 and r["usage records"] == 1 and r["job records"] == 1, "and says how many, never what", r)
 code, r = run("gateway", "--apply")
 after = everything(T / "state")
@@ -197,6 +198,33 @@ ok(f.returncode == 0 and G("rev-list", "--objects", "--quiet", "--all", "HEAD").
 code, r = run("workspaces", "--apply")
 ok(code == 0 and not r["Git stores that cannot be read"] and (gd / "shallow").exists() and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own,
    "and it is cut and served again, its own commit in place", r)
+
+# the step itself, as a deploy runs it: root, systemd and the backup stand in
+opt, stub, said = T / "opt", T / "stub", T / "said"
+for name, body in {"id": "echo 0", "sudo": 'shift 2; exec "$@"', "systemctl": f'echo "$*" >> {said}', "systemd-run": ":", "cascade-backup": f'echo "$*" >> {said}'}.items():
+    put(stub / name, f"#!/bin/sh\n{body}\n").chmod(0o755)
+put(opt / "venv/bin/python", f'#!/bin/sh\nexec {sys.executable} "$@"\n').chmod(0o755)
+for name in ("gateway", "library"):
+    (opt / name).symlink_to(REPO / "CascadeServer" / name)
+
+
+def step():
+    said.write_text("")
+    p = subprocess.run(["bash", str(REPO / "CascadeServer/deploy/76-present-stores.sh")], capture_output=True, text=True, env={
+        **os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "CASCADE_OPT": str(opt), "CASCADE_ROOT": str(T), "CASCADE_GW_STATE": str(STATE),
+        "CASCADE_LIBRARY_ROOT": str(lib), "CASCADE_GATEWAY_CODE": str(opt / "gateway"), "CASCADE_UNIT_ACTIVE": str(active)})
+    return p.returncode, said.read_text().split("\n"), p.stdout + p.stderr
+
+
+code, did, out = step()
+ok(code == 0 and did == [""] and "nothing to take out" in out, "the step ends at once where there is nothing to take out: no service stops", out)
+for what, p, doc in (("Library", lib / "records/card/CARD-0002.json", {"id": "CARD-0002", "type": "card", "our_reading": MARK}),
+                     ("gateway state", STATE / "questions/Q-2.json", {"key": "Q-2", "answers": [{"remedy": MARK}]})):
+    put(p, doc)
+    code, did, out = step()
+    ok(code == 0 and MARK not in p.read_text() and did[:2] == ["stop cascade-gateway cascade-library", "seal-before-present"] and did[-2].startswith("start"),
+       f"after a restore of an older {what} it runs again, however often it has run", out + str(did))
+ok(step()[1] == [""], "and then finds nothing")
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(bool(failed))
