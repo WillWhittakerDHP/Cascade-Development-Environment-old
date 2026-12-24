@@ -1,4 +1,4 @@
-"""What a claim is about (CascadeLab 1.20.0; CE-39.6): comparing the `claim_record`s of draws, cases and applications.
+"""What a claim is about (CascadeLab 1.20.0): comparing the `claim_record`s of draws, cases and applications.
 
 A `claim_record` is a research card's id, or a Lean declaration at the statement digest it had when cited, written
 `Cascade.Some.name@<32 hex digits>`. It is never rewritten: names move, so two references are compared when they are

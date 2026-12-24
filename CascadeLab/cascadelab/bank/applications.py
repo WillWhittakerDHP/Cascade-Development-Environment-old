@@ -1,4 +1,4 @@
-"""Applications of the mathematics to cases (CascadeLab 1.20.0; CE-39.9, decisions 27, 32 and 33).
+"""Applications of the mathematics to cases (CascadeLab 1.20.0).
 
 The bank refers to the Lean and never the reverse. An application says which declarations were used on an existing
 case, which premises each one requires, what in the case or elsewhere supplies each premise, and what is still open.

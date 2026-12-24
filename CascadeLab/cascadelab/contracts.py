@@ -1,4 +1,4 @@
-"""Contract review at a release move (CascadeLab 1.7.0, commission CE-02 step 6).
+"""Contract review at a release move (CascadeLab 1.7.0).
 
 An instrument's `cites` name the Cascade modules and declarations its meaning relies on. When a release move changes
 any of them, a passing self-test is not enough: someone has to judge whether the instrument still means what it

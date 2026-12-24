@@ -1,6 +1,6 @@
 {
  "schema": "CASCADELAB-OBSERVABILITY-1",
- "name": "Adverse control: B3-A06 Jordan target (row-space PBH passes, target not recoverable)",
+ "name": "Adverse control: Jordan target (row-space PBH passes, target not recoverable)",
  "n": 3,
  "readings_per_step": 1,
  "horizon": 3,
@@ -111,7 +111,7 @@
   },
   "pbh_rowspace_diagnostic": {
    "holds": true,
-   "meaning": "rank[λI−A; C; F] = rank[λI−A; C] at every eigenvalue λ; NOT a recovery criterion outside the diagonalizable/lead-column class (record 2026-12-04-a06-jordan-pbh); shown for comparison only"
+   "meaning": "rank[λI−A; C; F] = rank[λI−A; C] at every eigenvalue λ; NOT a recovery criterion outside the diagonalizable/lead-column class; shown for comparison only"
   }
  },
  "witness_search": {
@@ -168,7 +168,7 @@
     }
    ]
   },
-  "lean": "none: no route is Lean-certified; B3-A06's Lean (`resolves_univ_iff_ker_le`, `hist_resolves_iff`) proves the criteria the rank and invariant routes implement, not these computations",
+  "lean": "none: no route is Lean-certified; `Cascade.Observation.Recovery.LinearCriterion.resolves_univ_iff_ker_le` proves the kernel criterion the rank and invariant routes implement, not these computations",
   "shared_assumptions": [
    "discrete time",
    "autonomous linear dynamics",

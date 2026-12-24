@@ -1,4 +1,4 @@
-# CascadeRuntime 1.1.3 — start here
+# CascadeRuntime 1.1.4 — start here
 
 Exact execution resources for a **Cascade foundation**: Lean, Mathlib
 and every pinned dependency at the versions its lock names, their compiled caches, and the foundation's own compiled build.
@@ -11,6 +11,8 @@ digests of the artifacts made from that source. Locks: `locks/1.0.1.json` (Casca
 chosen by `--foundation ID` / `$CASCADE_FOUNDATION` / the source of `VERSIONS.json` `cascade.active_release`, whose lock digest is checked against
 `VERSIONS.json` · standalone, `RUNTIME_LOCK.json`. Every report carries the lock in use (`"lock": {...}`). In the
 repository the home defaults to `$CASCADE_HOME/runtime-home`, as `scripts/env.sh` sets it.
+
+**The source it accepts** is the whole `NATIVE/` tree, or `NATIVE/LEAN` alone beside `NATIVE_MANIFEST.sha256`, which is what CascadeLab extracts. Either is checked byte for byte against the manifest.
 
 **Kernel checks.** `verify --export-check DIR` runs Lean's own kernel over the whole exported environment (`lake check` with `LAKE_CHECK_EXPORT=1`, then `lake check --from-export`), and `--replay-advisory` records the `leanchecker` replay without letting it decide. The release tier gates on the export check and keeps the batched `leanchecker` replay as advisory: on 1.0.1, `leanchecker` from Lean 4.36 segfaults on 21 modules that every export-based kernel accepts.
 

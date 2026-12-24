@@ -336,7 +336,7 @@ def restore(snapshot, new_wd, archive=None, trust=None, branch=None, protected=N
                 L["branch"] = branch
                 e = w._append(wd, L, "branch_from", base_head=S["head"], base_seq=S["seq"], branch=branch)
             elif last != "handoff" and S["branch"] == "main":
-                # CL-03 recheck I3: only a snapshot exported with --handoff carries the authority to write as main;
+                # only a snapshot exported with --handoff carries the authority to write as main;
                 # any other copy of main is a read-only reference (use --branch to work on it in isolation)
                 e = w._append(wd, L, "reference_copy", note="restored from a snapshot that was not handed off: read-only "
                                                             "reference copy (use --branch NAME for isolated work)")

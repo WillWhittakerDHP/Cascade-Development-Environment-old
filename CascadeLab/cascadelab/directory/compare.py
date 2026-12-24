@@ -1,4 +1,4 @@
-"""Candidate comparison, Mode A (decision sheet B4, Dec 2026): an original declaration of the selected foundation
+"""Candidate comparison, Mode A: an original declaration of the selected foundation
 against a candidate replacement written in a Lean file, compiled ALONGSIDE the original. Nothing is substituted.
 
 `compare(original, file, candidate, ixs, equiv=None, ...)` assembles, into one report:
@@ -21,7 +21,7 @@ against a candidate replacement written in a Lean file, compiled ALONGSIDE the o
                               the cost lemmas that mention it, each with what Mode A found
 
 Everything about the replacement is PREDICTED, labelled so, and never presented as verified: only a real substitution
-and rebuild (Mode B, decision sheet D2) verifies it. Where dependency information is incomplete, the report says so.
+and rebuild (Mode B) verifies it. Where dependency information is incomplete, the report says so.
 """
 import hashlib
 import json

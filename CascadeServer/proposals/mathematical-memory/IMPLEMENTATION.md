@@ -266,7 +266,7 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 
 - **Archives of end-to-end slots.** Reuse stops accounts from growing, not storage: each run still leaves about five retired checkouts with their Git directories, by the 13 December inventory's averages (59 MB and 30 MB) near half a gigabyte a run. With 413 GB free this is months away, not urgent. Keep the last few archives of each `e2e-pool-*` slot and delete older ones, after measuring one real run. Research and probe archives stay until CE-40.6.
 
-**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (removed: it imported modules that no longer exist, and of its nine statements four are true by definition, one stood in the corpus, and the four that did not are now in `Support/Grounds/Grounds.lean`), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changed on the `atlas` branch, and its edition of the frozen cards goes in CE-40.6.
+**Belongs to CE-40.** #513 (old names in prose), #514 with `B007Bridge.lean` (removed), the Atlas page's card vocabulary, and what is left of #455, which concerns cards and subjects and becomes moot at CE-40.6. The Atlas wording changed on the `atlas` branch, and its edition of the frozen cards goes in CE-40.6.
 
 **Waits for a foundation change.** #516. #481 is a separate candidate and settles none of it.
 
@@ -292,8 +292,6 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 *Result.* 31,855 declarations: 12,971 M0, 18,050 M1, none M2 or M3, and 834 unresolved, all from four instance names. The number calculated is at least 1.1.0 ([evidence](../../../CascadeMemory/consolidation/evidence/ce40-accounting/README.md)).
 
 **CE-40.3 · Switch and freeze, together** (DESIGN §7; decisions 7, 96). Once Will has commissioned CE-40, CE-39.17 has passed and reversal is verified: merge the switch PR, have the server refuse card writes, tag the memory repository at the frozen head, and let a restore drill at that moment verify the bundle. Freeze subject accounts the same way. There is never a period in which the same mathematics is kept in two places.
-
-*How it is held.* `deploy/files/cards.state` says `frozen`; deploy step 74 makes the service refuse every card write, tags the head `cards-frozen-<head>` on the private memory repository and seals a backup, which the restore drill then checks against that tag. It is reversed by that one file ([RECOVERY](../../RECOVERY.md#frozen-cards-ce-403)): writes resume on the frozen head, and step 74 lists the corpus changes made since. CE-40.4 may still remove a whole subject.
 
 *Done, 23 December 2026.* Frozen on 22 December at `1213d0c4d6e5` with the trial edition at `de3aeb23e1e3`. e2e passed 128 of 128 with every card write refused. The restore drill at the freeze (`backup-20261223T034339Z-227ef2`) restored that head under its tag, and every check passed.
 
@@ -321,7 +319,7 @@ Will accepted CE-39 on 22 December 2026 with its limitations carried forward. Ea
 - **What is sealed.** The frozen store stays sealed in the off-server backup, for disaster recovery only. Give the commission store an archive kind of its own, so that restoring it unpacks nothing historical. The restore procedure and `apply.sh` no longer clone, start or index the card store or its atlas editions, and a restored host passes CE-40.7's checks before it serves. Archive the private repository `Cascade-Research-Memory`, revoke the server's key to it, and leave no agent session or connector with access; anything only Will's account can remove goes to him as one step.
 - **The conversion's evidence.** Once CE-40.7 has verified the dispositions, seal the conversion's private evidence with the frozen store. The resolver keeps one bare map, from old identifier to declaration name and digest, inside the gateway and the bank, for citations, exposure and draw eligibility. No tool displays it.
 
-Record retiring tool names and any successors in INVENTORY for later renaming. The commit that removes step 74 sets `cards=archived` in `deploy/files/cards.state`, or `apply.sh` refuses it while the cards are frozen (RECOVERY, Frozen cards).
+Record retiring tool names and any successors in INVENTORY for later renaming.
 
 **CE-40.7 · Independent eradication pass** (decisions 97–102; the last substantive step). A multi-agent investigation, repair and mechanical verification, after the recovery, the fresh-reader verification and the removals.
 

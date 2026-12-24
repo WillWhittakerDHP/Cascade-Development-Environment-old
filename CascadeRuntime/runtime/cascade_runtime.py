@@ -36,7 +36,7 @@ import urllib.request
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parent.parent
-KIT_VERSION = "1.1.3"
+KIT_VERSION = "1.1.4"
 LOCK = None            # set by select_lock() before any command runs
 LOCK_INFO = {}
 RT_ID = f"CascadeRuntime-{KIT_VERSION}"
@@ -460,7 +460,8 @@ def lean_env(lean):
 
 
 def check_project(project):
-    """N must be byte-exact (374 files against the exact manifest) and its pins must equal the lock."""
+    """N must be byte-exact against its exact manifest and its pins must equal the lock. A tree that holds NATIVE/LEAN
+    alone is checked against the manifest's LEAN/ rows (1.1.4)."""
     proj = Path(project).resolve()
     nroot = proj.parent.parent  # .../N/NATIVE/LEAN -> .../N
     man = nroot / "NATIVE_MANIFEST.sha256"
@@ -471,17 +472,21 @@ def check_project(project):
         raise Refused("NATIVE_MANIFEST.sha256 is not the exact manifest of the source this runtime lock binds "
                       f"({LOCK['n']['manifest_sha256'][:16]}…, lock {LOCK_INFO.get('path')}); select the matching "
                       "foundation instead of reusing this tree")
-    bad, n = [], 0
+    native = nroot / "NATIVE"
+    alone = os.listdir(native) == ["LEAN"]
+    bad, n, checked = [], 0, 0
     for line in man.read_text().splitlines():
         if line.strip():
             dg, rel = line.split(None, 1)
             rel = rel.lstrip("*").strip()
             n += 1
+            if alone and not rel.removeprefix("./").startswith("LEAN/"):
+                continue
+            checked += 1
             p = nroot / "NATIVE" / rel
             if not p.exists() or sha256_file(p) != dg:
                 bad.append(rel)
     listed = {ln.split(None, 1)[1].lstrip("*").strip().removeprefix("./") for ln in man.read_text().splitlines() if ln.strip()}
-    native = nroot / "NATIVE"
     unlisted = []
     for dp, dns, fns in os.walk(native):
         rel = Path(dp).relative_to(native).as_posix()
@@ -492,12 +497,13 @@ def check_project(project):
             if r not in listed:
                 unlisted.append(r)
     unlisted.sort()
-    res["n_files_checked"], res["n_bad"], res["n_unlisted"] = n, bad, unlisted
+    res["part"] = "NATIVE/LEAN" if alone else "NATIVE"
+    res["n_files_checked"], res["n_bad"], res["n_unlisted"] = checked, bad, unlisted
     if unlisted:
         raise Refused(f"files not in N's manifest under NATIVE/ (e.g. {unlisted[:3]}): Lake/Lean could load them "
                       "(a lakefile.lean overrides lakefile.toml); refusing")
     if bad or n != LOCK["n"]["files"]:
-        raise Refused(f"N source differs from its manifest ({len(bad)} bad of {n}; first: {bad[:3]}): refusing to "
+        raise Refused(f"N source differs from its manifest ({len(bad)} bad of {checked}; first: {bad[:3]}): refusing to "
                       "provision caches for a different source identity")
     m = json.loads((proj / "lake-manifest.json").read_text())
     pins = [{"name": p["name"], "url": p["url"], "rev": p["rev"]} for p in m["packages"]]

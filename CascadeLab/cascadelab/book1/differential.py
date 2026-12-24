@@ -156,7 +156,7 @@ def differential(docs, modes=("default",), transforms=(), max_worlds=200_000, ru
 
 
 def rows(report):
-    """One flat row per (document, query, mode) — docket X-1 (CL-01 T1 friction F3).  Nothing is dropped from the
+    """One flat row per (document, query, mode).  Nothing is dropped from the
     report; rows are a projection of it (fields named below), with `compare_status` exactly as compared."""
     out = []
     for it in report["items"]:

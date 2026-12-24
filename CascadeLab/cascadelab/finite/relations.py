@@ -15,7 +15,7 @@ def compose(R, S):
 
 
 def _check_domain(R, carrier):
-    """Pairs must lie in carrier × carrier (CL-02 critique m9: no negative-index aliasing, no silent drops)."""
+    """Pairs must lie in carrier × carrier (no negative-index aliasing, no silent drops)."""
     cs = set(carrier)
     bad = [p for p in R if p[0] not in cs or p[1] not in cs]
     if bad:

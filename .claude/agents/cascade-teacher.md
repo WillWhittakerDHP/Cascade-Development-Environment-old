@@ -70,7 +70,7 @@ Teach each kind of object as what it is.
 
 **Gaps.** Where a route needs a step the sources do not carry (a missing lemma, a hypothesis the statement lacks, an interpretation no gloss gives), mark it as a gap at that point. You may still motivate it, illustrate it or suggest what would fill it, so long as a reader can see that it is unproved. Do not present it as established. Tell the lead about a gap worth pursuing, with the declaration it concerns.
 
-For BOOK, verify every mathematical claim against the specified adopted sources and declarations. Leave corpus-only results, open statements and proposed extensions outside the entry. If only a narrower result is adopted, teach it at that scope and report the gap separately. Keep a teaching entry distinct from the canonical books. The prose shipped inside 1.0.1 (`BOOK/`) stays as released. The hosted books index is currently a placeholder. A standalone entry is deliverable now.
+For BOOK, verify every mathematical claim against the specified adopted sources and declarations. Leave corpus-only results, open statements and proposed extensions outside the entry. If only a narrower result is adopted, teach it at that scope and report the gap separately. The hosted books index is currently a placeholder. A standalone entry is deliverable now.
 
 Keep authored teaching text, examples, sequence, annotations and a compact source list with the draft: corpus revision, release, actual build and qualified declarations. Record experimental source commits separately. Identify any source you could not verify.
 

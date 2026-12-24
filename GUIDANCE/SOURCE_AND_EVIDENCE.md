@@ -16,7 +16,7 @@ Stable sources make comparison and reproduction possible. Phase A can still reve
 
 A branch can move; a commit identifies a source state. Archive digests identify delivered bytes, and native manifests identify their payloads. Preserve these identities and existing qualifications when citing, comparing or rebuilding results. Source-dependent caches, directories and traces belong to the source and toolchain that produced them; a matching name alone does not establish compatibility.
 
-The adopted archives are retained under `sources/`. Source selection is recorded in `VERSIONS.json`.
+`VERSIONS.json` records each registered release: its tag and commit, the digest of its archive, the digest of its native manifest and its number of files. `active_release` there is the source in use. `inspect_definition`, `search_theorems` and `source_read` read its Lean, and `get_active_foundation` gives its identity.
 
 ## What the evidence establishes
 

@@ -1,5 +1,5 @@
 /-!
-CascadeLab duplicate check (Lab-owned; decision sheet B3, Dec 2026). Imports are prepended by
+CascadeLab duplicate check (Lab-owned). Imports are prepended by
 `cascadelab.directory.duplicates` from the source's module list. Reads candidate pairs from `$CASCADELAB_PAIRS` (one
 JSON object per line: `a`, `b`, `mode` = "statement" | "definition", optional `rename`: [[from, to], ...]) and writes
 one JSON line per pair to `$CASCADELAB_OUT`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SYNTHETIC end-to-end demonstration of the CL-03 ledger workflow (synthetic cases only; NOT the real ledger).
+# SYNTHETIC end-to-end demonstration of the ledger workflow (synthetic cases only; NOT the real ledger).
 # usage: examples/ledger_demo/run_demo.sh OUT_DIR       (from the Lab root; ~20 s; no Lean, no network)
 set -euo pipefail
 O="$(mkdir -p "$1" && cd "$1" && pwd)"; L="python3 -I -B bin/cascadelab"

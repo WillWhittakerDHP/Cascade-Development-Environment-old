@@ -1,4 +1,4 @@
-"""Implementation trials: competing, versioned working alternatives of one capability (CE-24).
+"""Implementation trials: competing, versioned working alternatives of one capability.
 
 A trial is a directory holding TRIAL.json (schema CASCADELAB-TRIAL-1) and the files it names.  Maintained trials
 live in `CascadeLab/trials/<capability>/`; an investigator's own in `Research/Trials/<capability>/` of a workspace.

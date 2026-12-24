@@ -1,4 +1,4 @@
-"""The Toy Box: small instruments for developing mathematical understanding (CE-24).
+"""The Toy Box: small instruments for developing mathematical understanding.
 
 Scratch work needs no paperwork: run any Lab instrument (`sql run`, `history`, `relational`, a `python_script`, a
 `toy determine`) and throw the output away.  Two things are added here:

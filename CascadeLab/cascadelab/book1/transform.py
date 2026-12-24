@@ -102,7 +102,7 @@ def _fml_bearers(f, acc):
 
 def bearers(doc):
     """Every bearer named anywhere: candidates, μ, and `exists`/`refIs` atoms (a relabeling must be a
-    bijection on all of them, or names can collide — CL-01 critique M1)."""
+    bijection on all of them, or names can collide)."""
     inp = doc["input"]
     s = {b for cs in inp["cands"] for b in cs if b is not None}
     s |= {b for m in inp["org"]["mu"] for b in m}

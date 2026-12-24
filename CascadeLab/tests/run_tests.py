@@ -46,7 +46,7 @@ FIX = ROOT / "tests" / "fixtures"
 FID = foundation.current()["id"]                 # the native foundation these tests exercise
 # A skip is valid only on documented grounds that do not depend on the test's outcome (release rule 1).  Such grounds
 # start with INAPPLICABLE; any other skip in a `--lean` run is reported as unperformed, which a receipt counts as failed.
-# One Owner-ruled exception (CE-02, Ruling 1): a protected test (receipts.PROTECTED_TESTS) on a copy that doesn't hold
+# One exception: a protected test (receipts.PROTECTED_TESTS) on a copy that doesn't hold
 # its input skips with PROTECTED INPUT ABSENT, and still needs a passing receipt from where the input lives.
 INAPPLICABLE = "INAPPLICABLE: "
 
@@ -238,7 +238,7 @@ class History(unittest.TestCase):
         self.assertEqual(fr.field(sp)["possible"], ["no", "yes"])
 
 
-    def test_group_key_and_coarsest_partition(self):  # 0.1.1 — contributed by the T3 Lab-arm investigator (CL-01)
+    def test_group_key_and_coarsest_partition(self):
         # fixture: 0 -a-> 1, 1 -a-> 1, 2 -a-> 2 ; obs [0,1,1]; group {0,2} together: a then obs differs
         S = h.System(3, [(1, 1, 2)])
         obs = [0, 1, 0]
@@ -687,7 +687,7 @@ class SealedClaims(unittest.TestCase):
 
 
 class ReferenceShelf(unittest.TestCase):
-    """CascadeLab 1.2.0: bank_find, scoped reference exclusions (Owner rule, 2026-12-03) and exposure kinds."""
+    """CascadeLab 1.2.0: bank_find, scoped reference exclusions and exposure kinds."""
 
     def setUp(self):
         from cascadelab.bank import living, portable, shelf
@@ -829,7 +829,7 @@ class ReferenceShelf(unittest.TestCase):
 
 
 class Casebooks(unittest.TestCase):
-    """CascadeLab 1.13.0 (Owner, 8 Dec 2026): casebooks over the one bank; casebook draws by the casebook sampler;
+    """CascadeLab 1.13.0: casebooks over the one bank; casebook draws by the casebook sampler;
     random reading that is not an examination; authoring that records its origin."""
 
     def setUp(self):
@@ -1127,7 +1127,7 @@ class Casebooks(unittest.TestCase):
 
 
 class CasebookGuardsAndPooling(unittest.TestCase):
-    """CascadeLab 1.15.0 (Owner, 9 Dec 2026; issues #307, #308): a revision must name the revision it replaces;
+    """CascadeLab 1.15.0: a revision must name the revision it replaces;
     casebooks can be retired (merged_into); whole-bank draws pool small fields into one 'other fields' slot;
     bank_add reports domain values outside the vocabulary."""
 
@@ -1227,7 +1227,7 @@ class CasebookGuardsAndPooling(unittest.TestCase):
         self.assertEqual(len(set(p["families"])), 4)
         self.CB.assign(self.wd, "measurement", [{"family": f"syn-family-{i}"} for i in range(10, 16)], "c", "C")
         c = self.L.draw(self.wd, "pool-draw-0002", 2, "lead", "C-2", "casebook", casebook="measurement")
-        # 1.16.0 (Owner, 9 Dec 2026): casebook draws pool too; every field of this small casebook is under 20, so
+        # 1.16.0: casebook draws pool too; every field of this small casebook is under 20, so
         # pooling would leave too few values and the rule records that it was not applied
         self.assertIn("not_applied", c["provenance"]["pooling"])
 
@@ -1240,7 +1240,7 @@ class CasebookGuardsAndPooling(unittest.TestCase):
 
 
 class SettingsAndSplits(unittest.TestCase):
-    """CascadeLab 1.16.0 (Owner, 9 Dec 2026): a case's setting (residential or other) follows from its domains unless
+    """CascadeLab 1.16.0: a case's setting (residential or other) follows from its domains unless
     it states one, and a draw may name a setting; a split (#327) moves a variant into a family of its own that
     carries all of the old family's exposure."""
 
@@ -1360,7 +1360,7 @@ class SettingsAndSplits(unittest.TestCase):
 
 
 class DrawsMarkNotSpend(unittest.TestCase):
-    """CascadeLab 1.17.0 (Owner, 9 Dec 2026: a used case is marked, not disabled). A drawn family is excluded from
+    """CascadeLab 1.17.0 (a used case is marked, not disabled). A drawn family is excluded from
     later draws only in the same line of work, for the same claim record, or while its draw is open."""
 
     def setUp(self):
@@ -1432,7 +1432,7 @@ class DrawsMarkNotSpend(unittest.TestCase):
 
 
 class ClaimsFollowTheLean(unittest.TestCase):
-    """CascadeLab 1.20.0 (CE-39.6, .9): a claim is a Lean declaration at a digest, compared through a resolver; a
+    """CascadeLab 1.20.0: a claim is a Lean declaration at a digest, compared through a resolver; a
     seal binds it privately; applications are recorded against it and read under the shelf's rules. Synthetic bank."""
     D = "a" * 32
     OLD, NEW, OTHER = f"Old.name@{D}", f"New.name@{D}", f"New.other@{'b' * 32}"
@@ -1642,7 +1642,7 @@ class LedgerCompat110(unittest.TestCase):
     def test_loads_unchanged_with_exclusions_intact(self):
         from cascadelab.bank import portable, living
         exp = json.loads((self.FX / "expected.json").read_text())   # what 1.1.0 derived
-        # 1.2.1 (Owner rule): authoring and outside uses exclude nothing, and a 1.1.0 opening is scoped to its reader
+        # 1.2.1: authoring and outside uses exclude nothing, and a 1.1.0 opening is scoped to its reader
         # and commission (nothing, if it recorded no commission). Only the evaluation draw stays global, and from
         # 1.17.0 through the scoped draw rule: the draw is still open, so it is held for everyone.
         self.assertEqual(sorted(exp["draw_families"]), ["syn-family-14", "syn-family-2", "syn-family-9"])
@@ -1708,7 +1708,7 @@ class LabSource(unittest.TestCase):
         self.assertEqual((ROOT / "CAPABILITIES.md").read_text(), render() + "\n",
                          "CAPABILITIES.md is stale: regenerate with `cascadelab capabilities > CascadeLab/CAPABILITIES.md`")
 
-    def test_custody_fields(self):                           # 1.5.0 (CE-02 step 3)
+    def test_custody_fields(self):                           # 1.5.0
         from cascadelab.registry import CAPABILITIES
         man = Path(foundation.current()["archive_path"]).parent / "NATIVE_MANIFEST.sha256"
         listed = {l.split(None, 1)[1].strip().removeprefix("./") for l in man.read_text().splitlines() if l.strip()} \
@@ -1746,7 +1746,7 @@ class LabSource(unittest.TestCase):
                     continue
                 with self.subTest(instrument=c["id"]):
                     if c.get("required_in") == "ci-release" and os.environ.get("CASCADE_VERIFY_TIER") != "release":
-                        self.skipTest(INAPPLICABLE + "required only in CI's release tier")    # Owner ruling, CE-02
+                        self.skipTest(INAPPLICABLE + "required only in CI's release tier")
                     if not c.get("example"):
                         self.skipTest(INAPPLICABLE + "the index gives no runnable example for this entry")
                     absent = [f for f in c.get("repository", []) if not (ROOT.parent / f).is_file()]
@@ -1768,7 +1768,7 @@ def full_answer(d):
 
 @unittest.skipUnless(lean_ready(), "Lean/N build unavailable or --lean not given: UNPERFORMED, not passed")
 class OracleFullAnswer(unittest.TestCase):
-    """CascadeLab 1.7.1 (CE-02 step 7): the oracle's complete answers, under N's parse authority, for hand-checked
+    """CascadeLab 1.7.1: the oracle's complete answers, under N's parse authority, for hand-checked
     fixtures. Comparison covers everything but the incidental `file` path (and the exit status is compared too)."""
 
     def test_full_answers(self):
@@ -1798,7 +1798,7 @@ class RelationalFuzz(unittest.TestCase):
             self.assertEqual(out[k], exp[k], k)
 
     def test_generator_never_repeats_an_open_tuple(self):
-        """The repair over the critic's script: 27% of its seeds repeated an open tuple and crashed the batch."""
+        """No seed repeats an open tuple, which would crash the batch."""
         from cascadelab.finite import relational as fr, relational_gen as G
         for s in range(3000):
             fr.validate_spec(G.gen(s))
@@ -2063,7 +2063,7 @@ class DirCompare(unittest.TestCase):
 
 
 class ExistingMathematics(unittest.TestCase):
-    """CascadeLab 1.19.0 (CE-36): `cascadelab existing` is CascadeMemory/consolidation/existing.py of the same checkout,
+    """CascadeLab 1.19.0: `cascadelab existing` is CascadeMemory/consolidation/existing.py of the same checkout,
     unchanged.  The Lab adds no lookup of its own, so the full-answer check is identity with the script: the same
     bytes on both streams and the same exit status, whatever the committed index holds when it is refreshed.  The
     script's own behaviour is tested beside it (CascadeMemory/consolidation/tests/existing_test.py)."""
@@ -2155,7 +2155,7 @@ class ExistingMathematics(unittest.TestCase):
 
 
 class SQLExperiments(unittest.TestCase):
-    """CE-12: `cascadelab sql`. Full-answer fixtures for the worked examples, the mathematically meaningful values
+    """`cascadelab sql`. Full-answer fixtures for the worked examples, the mathematically meaningful values
     stated by hand (so the fixtures are not the only check), and adverse controls."""
     EX = ROOT / "examples" / "sql"
     FX = ROOT / "tests" / "fixtures" / "sql"
@@ -2354,7 +2354,7 @@ class SQLExperiments(unittest.TestCase):
 
 
 class ToyBoxAndTrials(unittest.TestCase):
-    """CE-24: the Toy Box (`cascadelab toy`) and implementation trials (`cascadelab trial`), on the acceptance trial:
+    """The Toy Box (`cascadelab toy`) and implementation trials (`cascadelab trial`), on the acceptance trial:
     the diagonal and crossed families, a counts-only shortcut that fails, its narrowing, witnesses, staleness."""
     EX = ROOT / "examples" / "toybox"
     TR = ROOT / "trials"
@@ -2572,7 +2572,7 @@ class ToyBoxAndTrials(unittest.TestCase):
 
 
 class Observability(unittest.TestCase):
-    """CascadeLab 1.6.0 (CE-02 step 4): B3-A06's exact observability machinery as a Lab instrument."""
+    """CascadeLab 1.6.0: exact linear observability."""
     OBS = FIX / "observability"
 
     def run_cli(self, spec, *extra):
@@ -2581,7 +2581,7 @@ class Observability(unittest.TestCase):
         return p.returncode, (json.loads(p.stdout) if p.stdout.strip().startswith("{") else p.stdout)
 
     def test_full_answer_fixtures(self):
-        """Every fixture's complete answer (hand-checked against B3-A06's recorded results) is reproduced; only
+        """Every fixture's complete answer (hand-checked) is reproduced; only
         incidental fields (environment: Lab, build, tested digest, spec path) are ignored."""
         for spec in sorted(self.OBS.glob("*.json")):
             if spec.name.endswith(".expected.json"):
@@ -2594,7 +2594,7 @@ class Observability(unittest.TestCase):
                 self.assertEqual(full_answer(out), expected)
 
     def test_adverse_control_jordan_pbh_diagnostic_is_not_trusted(self):
-        """B3-A06's Jordan target: the row-space PBH condition holds at every eigenvalue, yet no history resolves the
+        """A Jordan target: the row-space PBH condition holds at every eigenvalue, yet no history resolves the
         target. An instrument that answered from that condition would say 'recoverable'; this one must not."""
         from cascadelab.finite import observability as ob
         spec = json.loads((self.OBS / "jordan_adverse.json").read_text())
@@ -2628,7 +2628,7 @@ class Observability(unittest.TestCase):
                                       [[Fr(v) for v in row] for row in spec["C"]], n)
                     RO = [sum(Fr(R[0][i]) * O[i][j] for i in range(len(O))) for j in range(n)]
                     self.assertEqual(RO, [Fr(v) for v in spec["F"][0]])
-                # CE-02 Ruling 3: a failing answer carries a certificate; check it independently of the instrument
+                # A failing answer carries a certificate; check it independently of the instrument
                 O = ob.obs_matrix([[Fr(v) for v in row] for row in spec["A"]],
                                   [[Fr(v) for v in row] for row in spec["C"]], n)
                 for key, F in (("state_observable", None), ("target_recoverable", spec["F"])):
@@ -2658,7 +2658,7 @@ class Observability(unittest.TestCase):
 
 @unittest.skipUnless(lean_ready(), "Lean/N build unavailable or --lean not given: UNPERFORMED, not passed")
 class NChecksRelease(unittest.TestCase):
-    """Owner ruling (CE-02 follow-up, 2): `nchecks` is required in CI's release tier, where the foundation is compiled
+    """`nchecks` is required in CI's release tier, where the foundation is compiled
     fresh (a built tree, so the docs and order checks can run). The release tier exports CASCADE_VERIFY_TIER=release;
     elsewhere this test is inapplicable, and receipts from those runs leave `nchecks` to the release tier."""
 
@@ -2672,8 +2672,8 @@ class NChecksRelease(unittest.TestCase):
 
 
 class NChecksLists(unittest.TestCase):
-    """1.7.3: nchecks takes its tests and controls from the foundation's README (CE-02 contract review found 1.0.1's
-    README had gained a test and six controls that the hard-coded N lists skipped)."""
+    """1.7.3: nchecks takes its tests and controls from the foundation's README (1.0.1's README names a
+    test and six controls that N's does not)."""
     README = ("lake env lean tests/A.lean        # a\nlake env lean tests/B.lean\n"
               "for c in X Y \\\n         Z; do\n  ! lake env lean controls/$c.lean   # must fail\ndone\n")
 
@@ -2681,8 +2681,24 @@ class NChecksLists(unittest.TestCase):
         from unittest.mock import patch
         from cascadelab import nchecks
         with tempfile.TemporaryDirectory() as td, patch.dict(os.environ, CASCADELAB_N=str(lean_copy(Path(td) / "N"))):
+            os.environ.pop("CASCADE_VERIFY_TIER", None)                      # in the release tier the archive is unpacked
             s = nchecks.run_all()
         self.assertEqual((s["status"], s["total"]), ("unavailable", 0))
+
+    def test_what_the_archive_ships_beside_its_lean_is_unpacked_for_the_release_tier(self):
+        from cascadelab import nchecks
+        if not Path(foundation.current()["archive_path"]).is_file():         # a research checkout does not have it
+            self.skipTest(INAPPLICABLE + "the foundation's archive is not in this checkout")
+        with tempfile.TemporaryDirectory() as td:
+            nchecks.unpack_beside(td)
+            self.assertTrue(nchecks.compatibility(Path(td))["compatible"])
+            t, c = nchecks.readme_checks(Path(td))                           # the selected foundation's own README
+            self.assertIn("tests/CaseBank.lean", t)
+            self.assertIn("ConflictingIdentifier", c)
+            if FID == "1.0.1":
+                self.assertIn("tests/CtorIdxGenuine.lean", t)
+                self.assertEqual(len([x for x in c if x.startswith("CtorIdx")]), 6)
+            self.assertTrue((Path(td) / "NATIVE" / "LEAN").is_symlink())
 
     def test_lists_follow_the_readme_and_refuse_when_absent(self):
         from cascadelab import nchecks
@@ -2695,17 +2711,10 @@ class NChecksLists(unittest.TestCase):
             (Path(td) / "NATIVE" / "README.md").write_text("no checks here\n")
             with self.assertRaises(ValueError):
                 nchecks.readme_checks(td)
-        if (env.n_root() / "NATIVE" / "README.md").is_file():               # the selected foundation's own README
-            t, c = nchecks.readme_checks()
-            self.assertIn("tests/CaseBank.lean", t)
-            self.assertIn("ConflictingIdentifier", c)
-            if FID == "1.0.1":
-                self.assertIn("tests/CtorIdxGenuine.lean", t)
-                self.assertEqual(len([x for x in c if x.startswith("CtorIdx")]), 6)
 
 
 class ContractReview(unittest.TestCase):
-    """CascadeLab 1.7.0 (CE-02 step 6): a release move with a changed cited module or declaration flags exactly the
+    """CascadeLab 1.7.0: a release move with a changed cited module or declaration flags exactly the
     instruments that cite it; a passing self-test never clears the flag; freshness shows both properties apart."""
 
     def snaps(self):
@@ -2778,7 +2787,7 @@ class ContractReview(unittest.TestCase):
 
 
 class Receipts(unittest.TestCase):
-    """CascadeLab 1.4.0 (CE-02 step 2): tested digests, release-rule outcomes, freshness from receipts only."""
+    """CascadeLab 1.4.0: tested digests, release-rule outcomes, freshness from receipts only."""
 
     def lab_copy(self, td):
         dst = Path(td) / "lab"
@@ -2812,7 +2821,7 @@ class Receipts(unittest.TestCase):
         self.assertEqual(R.classify_skip(INAPPLICABLE + "another foundation is selected"), "skip")
         self.assertEqual(R.classify_skip("Lean/N unavailable: UNPERFORMED"), "fail")   # unable to run is a failure
         t = "run_tests.CL03Ledger.test_real_bank_initial_state_unresolved_and_exploratory"
-        self.assertEqual(R.classify_skip(R.PROTECTED_ABSENT + "no companion", t), "skip")  # Owner ruling, CE-02
+        self.assertEqual(R.classify_skip(R.PROTECTED_ABSENT + "no companion", t), "skip")
         self.assertEqual(R.classify_skip(R.PROTECTED_ABSENT + "no companion", "run_tests.X.test_y"), "fail")
         self.assertEqual(R.combine(["pass", "skip"]), "pass")
         self.assertEqual(R.combine(["pass", "fail", "skip"]), "fail")
@@ -2857,7 +2866,7 @@ class Receipts(unittest.TestCase):
 
     @unittest.skipUnless(foundation.resolver(), INAPPLICABLE + "standalone Lab: no repository registry")
     def test_protected_bank_test_needs_a_pass_where_the_companion_lives(self):
-        """Owner ruling (CE-02, 1): shared-copy receipts (which skip the real-bank test) leave the bank instruments
+        """Shared-copy receipts (which skip the real-bank test) leave the bank instruments
         unchecked; a receipt where the companion lives, with that test passing, makes them current."""
         from cascadelab import receipts as R
         from cascadelab.bank import workflow as W
@@ -2868,7 +2877,7 @@ class Receipts(unittest.TestCase):
                 self.receipt(d, active, "pass", inst=inst, tests=[{"test": t, "outcome": "skip"}])
                 st = self.state(d, inst)
                 self.assertEqual(st["execution"], "unchecked")
-                self.assertIn("CE-02, 1", st["why"])
+                self.assertIn("needs a passing receipt", st["why"])
                 self.receipt(d, active, "pass", inst=inst, t="2026-12-05T11:00:00Z", tests=[{"test": t, "outcome": "pass"}])
                 self.assertEqual(self.state(d, inst)["execution"], "current")
                 self.receipt(d, active, "pass", inst=inst, t="2026-12-05T12:00:00Z", tests=[{"test": t, "outcome": "skip"}])
@@ -2955,6 +2964,50 @@ class FoundationSelection(unittest.TestCase):
                 r = json.loads(self.run_lab("--foundation", fid, "verify-n", "--root", td).stdout)
                 self.assertFalse(r["ok"]); self.assertEqual(r["foundation"], fid)
                 self.assertIn(fid, r["error"])
+
+    def test_setup_verifies_the_whole_archive_and_extracts_the_lean_alone(self):
+        import zipfile
+        from unittest.mock import patch
+        files = {"LEAN/A.lean": b"theorem a : True := trivial\n", "LEAN/tests/B.lean": b"", "README.md": b"MARKER-7f3a",
+                 "BOOK/BookI.md": b"MARKER-7f3a", "BOOK/technical/01.md": b"MARKER-7f3a", "BENCH/README.md": b"MARKER-7f3a"}
+        man = "".join(f"{env.sha256_bytes(b)}  ./{n}\n" for n, b in files.items()).encode()
+
+        def setup(td, inside):
+            z = Path(td) / "f.zip"
+            with zipfile.ZipFile(z, "w") as f:
+                for n, b in inside.items():
+                    f.writestr(n, b)
+            c = {"id": "SYN", "selected_by": "test", "archive_path": str(z), "archive_sha256": env.sha256_file(z),
+                 "native_manifest_sha256": env.sha256_bytes(man), "native_files": len(files)}
+            with patch.object(foundation, "current", lambda: c), patch.object(foundation, "identity", lambda: {}), \
+                 patch.object(env, "server_build", lambda: None), patch.object(env, "lean_version", lambda: "none"), \
+                 patch.object(foundation, "work_dir", lambda: Path(td) / "work"), patch.dict(os.environ):
+                os.environ.pop("CASCADELAB_N", None)
+                r = env.setup()
+                root = foundation.default_root()
+                return r, root, sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+        whole = {f"NATIVE/{n}": b for n, b in files.items()} | {"NATIVE_MANIFEST.sha256": man}
+        lean = ["NATIVE/LEAN/A.lean", "NATIVE/LEAN/tests/B.lean", "NATIVE_MANIFEST.sha256"]
+        with tempfile.TemporaryDirectory() as td:
+            for _ in range(2):                                                    # and a second setup finds it so
+                r, root, there = setup(td, whole)
+                self.assertEqual((r["archive_members"]["ok"], r["archive_members"]["checked"]), (True, len(files)), r)
+                self.assertEqual(there, lean)
+                v = r["verify_before_build"]
+                self.assertEqual((v["ok"], v["part"], v["checked"]), (True, "NATIVE/LEAN", 2), v)
+            (root / "NATIVE/BOOK").mkdir()                                        # what a whole extraction left there
+            (root / "NATIVE/BOOK/BookI.md").write_bytes(files["BOOK/BookI.md"])
+            r, _, there = setup(td, whole)
+            self.assertEqual((there, r["verify_before_build"]["ok"]), (lean, True))
+        for name, inside in {"changed": whole | {"NATIVE/BOOK/BookI.md": b"other"},   # a file that is not extracted counts too
+                             "missing": {n: b for n, b in whole.items() if n != "NATIVE/README.md"},
+                             "unlisted": whole | {"NATIVE/BOOK/x.md": b""}, "unsafe": whole | {"../x": b""},
+                             "manifest": whole | {"NATIVE_MANIFEST.sha256": man + b"\n"}}.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as td:
+                r, _, there = setup(td, inside)
+                self.assertFalse(r["archive_members"]["ok"])
+                self.assertIn("error", r)
+                self.assertEqual(there, [])
 
     def test_records_name_the_foundation_in_force(self):
         from cascadelab import run as R
@@ -3249,7 +3302,7 @@ class LeanRunner(unittest.TestCase):
 
 
 class CL03Ledger(unittest.TestCase):
-    """CL-03: portable ledger, branches, journal, roles, reader packets (synthetic fixtures; real bank only for
+    """Portable ledger, branches, journal, roles, reader packets (synthetic fixtures; real bank only for
     identity/import checks — no live draw, no narrative opened)."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
 
@@ -3561,11 +3614,11 @@ class CL03Ledger(unittest.TestCase):
         families excluded) and the default unresolved items; an export of it carries no narratives and validates."""
         from cascadelab.bank import portable as P
         from cascadelab.bank import workflow as W
-        if not W.companion_present():                 # Owner ruling (CE-02, 1): skipped on shared copies only
+        if not W.companion_present():                 # skipped on shared copies only
             from cascadelab.receipts import PROTECTED_ABSENT
             self.skipTest(PROTECTED_ABSENT + "this copy doesn't hold the bank companion, a protected input withheld "
                           "from shared copies (ledger/README.md); the question applies everywhere, so this test needs a "
-                          "passing receipt from where the companion lives (Owner ruling, CE-02)")
+                          "passing receipt from where the companion lives")
         # Where the companion is held the test runs: a missing REAL ledger or a failed verification is a failure.
         ledger = W.default_real_ledger()
         self.assertIsNotNone(ledger, "companion held but no REAL ledger: set CASCADE_BANK_LEDGER or put "
@@ -3613,7 +3666,7 @@ class CL03Ledger(unittest.TestCase):
             self.assertEqual(L["events"][0]["v1_events"], [{"event": "init"}])
             self.assertTrue(bank.status(wd)["chain_ok"])
 
-    def test_located_diagnostic_for_controls(self):           # CL-03 (CI supplement item 4)
+    def test_located_diagnostic_for_controls(self):
         from cascadelab import nchecks
         good = "controls/FalseCertificate.lean:12:4: error: Type mismatch\n  ..."
         env_fail = "error: object file .../Cascade/Answer.olean of module Cascade.Answer does not exist"
@@ -3622,13 +3675,13 @@ class CL03Ledger(unittest.TestCase):
         self.assertIsNone(nchecks.located_error(env_fail, "controls/FalseCertificate.lean"))
         self.assertIsNone(nchecks.located_error(other, "controls/FalseCertificate.lean"))
 
-    def test_sorry_warning_detected_in_both_forms(self):        # CL-03: 0.2.x matched only the quoted form
+    def test_sorry_warning_detected_in_both_forms(self):
         from cascadelab import nchecks
         self.assertTrue(nchecks.uses_sorry("F.lean:3:8: warning: declaration uses `sorry`"))
         self.assertTrue(nchecks.uses_sorry("F.lean:3:8: warning: declaration uses 'sorry'"))
         self.assertFalse(nchecks.uses_sorry("F.lean:3:8: warning: unused variable `sorry_x`"))
 
-    # ---- CL-03 independent critic regressions ----
+    # ---- regressions ----
     def test_B1_out_of_band_collection_change_refused(self):
         with tempfile.TemporaryDirectory() as td:
             wd = Path(td) / "wd"; bank.init_synthetic(wd, n_cases=40)
@@ -3895,7 +3948,7 @@ class NativeLean(unittest.TestCase):
 
 @unittest.skipUnless(lean_ready(), "Lean/N build unavailable or --lean not given: UNPERFORMED, not passed")
 class CL02ParseAuthority(unittest.TestCase):
-    """CL-02 repair of M9: N's parser is the authority for N-backed comparisons (fixtures tests/fixtures/m9)."""
+    """N's parser is the authority for N-backed comparisons (fixtures tests/fixtures/m9)."""
     L = [sys.executable, "-I", str(ROOT / "bin" / "cascadelab")]
     M9 = FIX / "m9"
 
@@ -4071,7 +4124,7 @@ class CL02Critique(unittest.TestCase):
             self.assertEqual(len({i["stored_as"] for i in rec["inputs"]}), 2)
             self.assertEqual(len(list((Path(td) / "inputs").iterdir())), 2)
 
-    def test_E1_axiom_parsing_primed_names_and_status(self):   # CL-02 T5-Lab investigator finding
+    def test_E1_axiom_parsing_primed_names_and_status(self):
         from cascadelab.lean import client
         out = ("'T5W.ext_S_S'' depends on axioms: [propext, Quot.sound]\n"
                "'x.nd' depends on axioms: [propext, Lean.ofReduceBool]\n'y' does not depend on any axioms\n")

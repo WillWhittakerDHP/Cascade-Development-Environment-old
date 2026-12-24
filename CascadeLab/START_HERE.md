@@ -20,9 +20,9 @@ bin/cascadelab selftest --lean                          # all tests; exit 2 if L
 ```
 
 `up` does the following:
-1. Extracts the selected foundation's exact archive into `$CASCADELAB_WORK/foundations/<id>-<manifest16>/`
-   and verifies every native file against its manifest (the count is in `VERSIONS.json`). Any file that is not
-   listed fails, including a stray `lakefile.lean`.
+1. Verifies every native file in the selected foundation's exact archive against its manifest (the count is in
+   `VERSIONS.json`), extracts the Lean and the manifest into `$CASCADELAB_WORK/foundations/<id>-<manifest16>/`, and
+   verifies them there. Any file that is not listed fails, including a stray `lakefile.lean`.
 2. Provisions the Lean, Mathlib and compiled build named in that foundation's runtime lock (`CascadeRuntime/locks/`)
    through **CascadeRuntime**, passing it that foundation's runtime lock. It looks for the kit at
    `../CascadeRuntime` or `$CASCADE_RUNTIME_KIT`.

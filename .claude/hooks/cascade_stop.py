@@ -5,7 +5,8 @@
                   (lead only) stop the commission in the lab.
   SessionStart    matcher compact: inject the stop notice. matcher startup: name the phase skill from the commission
                   number's letter, and say whether the commission is open and what waits for a specialist.
-  PreToolUse      while this agent's marker exists, refuse everything except what is needed to stop properly.
+  PreToolUse      while this agent's marker exists, refuse everything except what is needed to stop properly. In a
+                  research commission (phases A to D and their trials), refuse reads of other sessions and artifacts.
 
 Engineering (CE) leads: before stopping, PreCompact saves the session's unfinished repository work (uncommitted edits,
 new files, deletions and unpushed commits) as one WIP commit on top of HEAD and pushes it to the session's branch (see
@@ -30,8 +31,8 @@ import time
 import urllib.request
 from pathlib import Path
 
-CID = re.compile(r"\b(?:B\d{1,2}-[AB]-?\d{2,3}|C[ET]-?\d{2,3}|[ABC]\d{3})\b")  # B3-A14 (B3-A-14 as ChatGPT writes it), CE-01, C001, CT-01
-CID_LINE = re.compile(r"(?im)^[\s>*#_`-]*commission(?:\s+(?:id|number|no\.?))?[\s*_`]*[:\-\u2014][\s*_`]*(B\d{1,2}-[AB]-?\d{2,3}|C[ET]-?\d{2,3}|[ABC]\d{3})\b")
+CID = re.compile(r"\b(?:B\d{1,2}-[AB]-?\d{2,3}|C[ET]-?\d{2,3}|[ABCD]\d{3})\b")  # B3-A14 (B3-A-14 as ChatGPT writes it), CE-01, C001, CT-01
+CID_LINE = re.compile(r"(?im)^[\s>*#_`-]*commission(?:\s+(?:id|number|no\.?))?[\s*_`]*[:\-\u2014][\s*_`]*(B\d{1,2}-[AB]-?\d{2,3}|C[ET]-?\d{2,3}|[ABCD]\d{3})\b")
 STATE = Path(os.environ.get("CASCADE_HOME") or Path.home() / ".cascade")
 STOPPED = STATE / "stopped"
 # What a stopped agent may still do: read, wait for running specialists, and tell Will.
@@ -68,9 +69,9 @@ def first_user_text(transcript_path):
 
 
 def phase(cid):
-    """A, B, C, E (engineering) or None (recovery RR-…), from the number: A001/B001/C001, B3-A14, CE-01, CT-01 (a
+    """A, B, C, D, E (engineering) or None (recovery RR-…), from the number: A001/B001/C001, B3-A14, CE-01, CT-01 (a
     Phase C trial), RR-13."""
-    if re.fullmatch(r"[ABC]\d{3}", cid):
+    if re.fullmatch(r"[ABCD]\d{3}", cid):
         return cid[0]
     if cid.startswith("CT-"):
         return "C"
@@ -697,9 +698,32 @@ def phase_c_guard(inp):
                                     f"CASCADE PHASE C: this session works in commission {cid}'s corpus revision. " + why)}})
 
 
+# Reads of other sessions' transcripts and of published artifacts, by whatever connector. A calendar also has events, and
+# a terminal tool sessions of its own: those are neither.
+ELSEWHERE = re.compile(r"^mcp__(?!.*(?:calendar|commander)).*__(list_events|get_event|list_sessions|get_session"
+                       r"|list_artifacts|read_artifact|read_shared_artifact)$", re.I)
+
+
+def research_guard(inp):
+    """Deny those reads in a research commission, whose investigators work from the mathematics, the evidence and the
+    question. A session may still read about itself, and talk with its specialists."""
+    m = ELSEWHERE.match(inp.get("tool_name") or "")
+    if not m or phase(commission(inp) or "") not in ("A", "B", "C", "D"):
+        return
+    if m[1].lower() in ("list_events", "get_event", "get_session"):
+        other = (inp.get("tool_input") or {}).get("session_id")
+        own = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or ""
+        if (m[1].lower() == "get_session" and not other) or (own and str(other).split("_")[-1] == own.split("_")[-1]):
+            return
+    out({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                "permissionDecisionReason": "A research commission does not read other sessions or published artifacts; "
+                                                            "work from the corpus, the case bank and the question in commission_status."}})
+
+
 def pretooluse(inp):
     m = marker(inp)
     if not m.exists():
+        research_guard(inp)
         phase_c_guard(inp)
         sys.exit(0)
     name = inp.get("tool_name") or ""

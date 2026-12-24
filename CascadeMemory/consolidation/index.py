@@ -462,6 +462,22 @@ def load_meta(index):
     return meta
 
 
+def same_foundation(meta, build_id):
+    """Whether an index made on a portable build was made on the foundation of server build `build_id`: the two name one
+    build differently. The server build is the adopted release's, and its Lean, Mathlib and packages (the pinned
+    files) are the ones the index records."""
+    then = (meta["source"].get("tree_build") or {}).get("foundation") or {}
+    root, pins = os.environ.get("CASCADE_FOUNDATION"), then.get("pins")
+    if then.get("kind") != "portable" or then.get("build_id") != meta["source"]["foundation"] or not pins or not root:
+        return False
+    cascade = (read_json(tree.REPO / "VERSIONS.json") or {}).get("cascade") or {}
+    adopted = (cascade.get("releases", {}).get(cascade.get("active_release")) or {}).get("ordinary_build")
+    if build_id.rsplit("-", 1)[0] != adopted:
+        return False
+    here = pathlib.Path(root)
+    return all((here / name).is_file() and sha_file(here / name) == digest for name, digest in pins.items())
+
+
 def problems(index, index_only=False, data=None):
     """Why the index at `index` cannot be relied on here; empty when it can."""
     meta = load_meta(index)
@@ -484,7 +500,8 @@ def problems(index, index_only=False, data=None):
                    "comparable; rebuild the dump, the families and the index")
     build_id = tree.selected_build()        # a candidate's own ID when `candidate.py run` started this
     # the refresh names the build by its content; the server's own name for the same build stands beside it
-    if build_id and build_id not in (meta["source"]["foundation"], meta["source"].get("foundation_build")):
+    if build_id and build_id not in (meta["source"]["foundation"], meta["source"].get("foundation_build")) \
+            and not same_foundation(meta, build_id):
         bad.append(f"this workspace is on foundation build {build_id}; the index was built on "
                    f"{meta['source']['foundation']}")
     compared = ["the index's files", "the digest tools"] + (["the foundation build"] if build_id else [])

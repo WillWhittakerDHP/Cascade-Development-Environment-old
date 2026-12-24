@@ -78,19 +78,19 @@ With neither "family" nor "corrects" the case starts a new family. The bank assi
 authoring is recorded, with your commission, as your exposure to the case.
 """
 LABELS = ("domains", "scale", "complexity", "difficulty", "source_channel")
-# 1.15.0 (Owner, 9 Dec 2026). Whole-bank draws: a domain with fewer eligible families than this shares one
+# 1.15.0. Whole-bank draws: a domain with fewer eligible families than this shares one
 # 'other fields' slot. 20 keeps every house trade (smallest: pests, 94) and water-quality (22) in its own slot as
 # before, pools every field added since (each under 10 families), and lets a field graduate to its own slot once
 # 20 eligible families can bear the per-slot rate of use; see CHANGES.md for the arithmetic.
 POOL_BELOW = 20
-# The domain vocabulary (Owner, 9 Dec 2026: normalize labels). bank_add accepts other values but says so.
+# The domain vocabulary. bank_add accepts other values but says so.
 DOMAINS = ("structure", "plumbing", "finished-surfaces", "appliances", "HVAC", "drainage", "ventilation",
            "thermal-envelope", "combustion", "roofing", "fire", "electrical", "condensation", "exteriors",
            "landscaping", "pests", "water-quality",
            "metrology", "laboratory", "experimental-physics", "surveying", "archives", "health", "law-and-regulation",
            "field-science", "social-research")
 HOUSE_TRADES = DOMAINS[:17]
-# 1.16.0 (Owner, 9 Dec 2026: a `setting` label with a draw filter). A case's setting is `residential` when every
+# 1.16.0. A case's setting is `residential` when every
 # domain it carries is a house trade, `other` when it carries any other field; a case may state its own `setting`
 # (one of SETTINGS), which then decides. A family is in a setting when any of its current cases is.
 SETTINGS = ("residential", "other")
@@ -103,7 +103,7 @@ SHARES_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,79}$")
 
 
 def shared_sources(cases, families):
-    """1.20.0 (#309; Owner, 9 Dec 2026): families that carry the same `shares_with` label rest on one source or one
+    """1.20.0: families that carry the same `shares_with` label rest on one source or one
     physical subject. They stay separate families and a draw may take several; it then says so. Returns the groups
     and how many independent sources the families amount to."""
     old = {c["corrects"] for c in cases.values() if c.get("corrects")}
@@ -231,7 +231,7 @@ def add(wd, case, participant_id, commission="case-authoring", developed_for=Non
     is missing (authoring record, placement): a request never creates two cases."""
     from . import casebooks as CB
     split_of = None
-    if isinstance(case, dict) and "split_of" in case:      # 1.16.0 (#327): a split, not an ordinary field
+    if isinstance(case, dict) and "split_of" in case:      # 1.16.0: a split, not an ordinary field
         case = dict(case)
         split_of = case.pop("split_of")
         if not isinstance(split_of, str) or not ID_RE.match(split_of):
@@ -362,7 +362,7 @@ def _complete_add(wd, done, participant_id, commission, placement, developed_for
 
 
 def _complete_split(wd, out, split_of, participant_id, commission):
-    """1.16.0 (#327, Owner 9 Dec 2026). After the split's new case exists in its new family: make sure the ledger
+    """1.16.0. After the split's new case exists in its new family: make sure the ledger
     records the split (the `add_case` event carries it; a recovered, interrupted add gets a `split_family` event),
     then retire the moved case with its correction chain. Each step is skipped if already done. From the split on,
     the new family carries every exposure of the family it left (see workflow.split_descendants)."""
@@ -392,7 +392,7 @@ def _complete_split(wd, out, split_of, participant_id, commission):
 
 def open_case(wd, case_id, participant_id, reason, commission=None, purpose=None, _return_case=True):
     """Open a known case for reference.  1.2.0: `commission` is required, and the opening excludes the family from
-    evaluation draws only for this participant within this commission (Owner rule, 2026-12-03); from 1.2.1, 1.1.0
+    evaluation draws only for this participant within this commission; from 1.2.1, 1.1.0
     openings already in a ledger are read the same way (none if they recorded no commission)."""
     if not ID_RE.match(case_id or ""):
         raise SystemExit("case_id: letters, digits and . _ : - (1-80 characters, starting with a letter or digit)")
@@ -593,7 +593,7 @@ def exposure(wd, ids=None):
                                                        "text": e["text"]})
     out = {}
     lx = ledger_exposure(L)
-    parents = {}                                     # 1.16.0 (#327): split family -> the families it came from
+    parents = {}                                     # 1.16.0: split family -> the families it came from
     for a, b in W.state(L).get("splits", []):
         parents.setdefault(b, []).append(a)
 
@@ -641,10 +641,10 @@ def draw(wd, request_id, families, participant_id, commission, purpose, *, role=
     casebook's families (recorded in the rule; drawn by the casebook sampler); `claim_record` names the research
     record a claim is about, so families authored for it are excluded.  1.16.0: `setting` (residential or other)
     restricts the population to families in that setting (within the casebook, if one is named); the families are
-    recorded in the rule, so the draw reproduces from it.  Casebook draws pool small fields too (Owner, 9 Dec 2026).
+    recorded in the rule, so the draw reproduces from it.  Casebook draws pool small fields too.
     1.17.0: `commission_line` is the commission followed by every commission it continues (the gateway supplies it
     from the research memory); an earlier draw's families are excluded only within that line of work, for the same
-    claim record, or while the earlier draw is open (Owner, 9 Dec 2026: a used case is marked, not disabled)."""
+    claim record, or while the earlier draw is open (a used case is marked, not disabled)."""
     if commission_line is not None:
         if not (isinstance(commission_line, list) and commission_line and commission_line[0] == commission
                 and all(isinstance(x, str) and x for x in commission_line)):
@@ -683,7 +683,7 @@ def draw(wd, request_id, families, participant_id, commission, purpose, *, role=
                 raise SystemExit(f"setting: no {setting} families" + (f" in casebook {casebook}" if casebook else ""))
             pop = dict(pop or {}, setting=setting, families=sorted(fams))
         where = (f" within casebook {casebook}" if casebook else "") + (f" in the {setting} setting" if setting else "")
-        # 1.15.0 / 1.16.0 (Owner, 9 Dec 2026): small fields share one 'other fields' slot, in every draw
+        # 1.15.0 / 1.16.0: small fields share one 'other fields' slot, in every draw
         pool = POOL_BELOW
         try:     # spread the draw across distinct label values when the eligible population allows it
             rule = W.rule_template(wd, families=families, label=label, seed=request_id,

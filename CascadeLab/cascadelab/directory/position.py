@@ -1,4 +1,4 @@
-"""Where a declaration stands relative to the place an investigator would use it (decision sheet B2, Dec 2026).
+"""Where a declaration stands relative to the place an investigator would use it.
 
 `position(target, from_module, ixs, at=None)` reports, for a declaration of the selected foundation, whether it can be
 used from `from_module` (optionally at declaration `at` of that module) as the library is organized now:

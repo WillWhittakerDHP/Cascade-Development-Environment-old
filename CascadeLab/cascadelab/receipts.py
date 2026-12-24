@@ -1,4 +1,4 @@
-"""Self-test receipts and execution freshness (CascadeLab 1.4.0, commission CE-02 step 2).
+"""Self-test receipts and execution freshness (CascadeLab 1.4.0).
 
 A **receipt** is what one `cascadelab selftest --lean --receipt` run established: the Lab version, the exact build it
 ran on, the Lean/Mathlib/Python and dependency versions, and for each instrument one of the release-rule outcomes
@@ -187,7 +187,7 @@ def environment():
 
 # ----------------------------------------------------------------------------------------------- outcomes
 
-# Owner ruling (CE-02 follow-up, 1): these tests may be recorded as Skip on copies that don't hold their protected
+# These tests may be recorded as Skip on copies that don't hold their protected
 # input. The grounds are not inapplicability (the question applies everywhere) but that this venue doesn't hold the
 # input, so they carry their own prefix, honoured only for the tests named here; any other test giving it fails.
 # An instrument that owns one is `current` only when a receipt for its exact source shows the test PASSING where the
@@ -333,7 +333,7 @@ def freshness(capabilities, names=None, receipt_dirs=None, contract=None):
                                                                    "created_at": ok[-1][0]["created_at"]}
                 else:
                     row["execution"] = "unchecked"
-                    row["why"] = (f"Owner ruling (CE-02, 1): {t} needs a passing receipt for this exact source from "
+                    row["why"] = (f"{t} needs a passing receipt for this exact source from "
                                   f"where {PROTECTED_TESTS[t]} live; the receipts here ran on shared copies, which skip it")
         else:
             row["execution"] = "unchecked"

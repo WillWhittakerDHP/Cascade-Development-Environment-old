@@ -5,11 +5,11 @@ from a casebook.
 IDs with one-line descriptions; the search and exactly what it showed are recorded. Viewing goes through
 `living.open_case` as before.
 
-Eligibility (Owner decisions, 2026-12-03):
+Eligibility:
   * no holdouts: a family with any case in a draw that is not yet closed (an evaluation draw still being read is
     the holdout; any other unclosed draw is a reservation) is not on the shelf;
   * nothing reserved: families the ledger records as reserved (history evidence, reconciled branches) are not on it;
-  * D3: not treated specially (the Owner set the D3 designation aside for the shelf);
+  * D3: not treated specially;
   * the case is a current research case (not retired, not superseded by a correction).
 
 Looking is exposure. Each result line shows part of the case, so every family returned is excluded from evaluation
@@ -57,7 +57,7 @@ def describe(c, n=160):
 
 
 def eligible_families(wd, L, coll=None):
-    """Families on the shelf: not in any unclosed draw, not recorded as reserved.  1.16.0 (#327): a family split from
+    """Families on the shelf: not in any unclosed draw, not recorded as reserved.  1.16.0: a family split from
     a family in an unclosed draw is held with it."""
     s = W.state(L)
     d = coll or json.loads(W._coll(wd).read_text())

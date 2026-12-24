@@ -152,8 +152,7 @@ def lean_source(spec, name="labAsk", entry="askWith", kernel_check=None, trace=F
     implication, enumerated under the allowance) with answer or decline reason, in registry order.
     This exposes declines of routes tried before the answering one.  It is evaluation of N's exec
     functions, not a new route, and an exec output is never reported for an invalid input.
-    (Contributed by the CL-01 T2 Lab-arm investigator; validation gate added after their own
-    friction report showed an exec 'answer' on an ill-typed input.)"""
+    """
     allowance = int(spec.get("allowance", 16))
     lines = ["import Cascade.Ask", "import Cascade.Json", PRELUDE] + _defs(spec, name)
     if entry == "ask":

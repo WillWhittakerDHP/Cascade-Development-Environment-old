@@ -47,7 +47,7 @@ class System:
 
 
 class SystemError_(ValueError):
-    """Invalid system or key map (CL-02 critique I6): never evaluated as some other system."""
+    """Invalid system or key map: never evaluated as some other system."""
 
 
 def _nat(x):

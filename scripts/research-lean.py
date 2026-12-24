@@ -187,16 +187,19 @@ def verify_source(source_dir, source):
     rows = [line.split(None, 1) for line in manifest.read_text().splitlines() if line.strip()]
     if len(rows) != source["native_files"]:
         raise Refused("Foundation native file count differs from the selected source.")
+    native = source_dir / "NATIVE"
+    alone = native.is_dir() and os.listdir(native) == ["LEAN"]      # as extracted for use: checked against the LEAN/ rows
     listed = set()
     for expected, rel in rows:
         rel = rel.lstrip("*").removeprefix("./")
+        if alone and not rel.startswith("LEAN/"):
+            continue
         if Path(rel).is_absolute() or ".." in Path(rel).parts:
             raise Refused("Unsafe native manifest path.")
         p = source_dir / "NATIVE" / rel
         listed.add(rel)
         if not p.is_file() or p.is_symlink() or digest(p) != expected:
             raise Refused(f"Foundation source mismatch: {rel}")
-    native = source_dir / "NATIVE"
     for directory, dirs, names in os.walk(native):
         rel_dir = Path(directory).relative_to(native)
         if rel_dir.as_posix() in ("LEAN", "BENCH"):
@@ -207,8 +210,16 @@ def verify_source(source_dir, source):
                 raise Refused(f"Unlisted file in foundation source: {rel}")
 
 
+def lean_alone(root):
+    """Remove what a foundation's archive ships beside its Lean, as CascadeLab's `setup` does."""
+    for p in (root / "NATIVE").iterdir():
+        if p.name != "LEAN":
+            shutil.rmtree(p) if p.is_dir() and not p.is_symlink() else p.unlink()
+
+
 def extract_source(archive, root, source):
-    """Extract the exact archive to `root` once (atomically), then verify it as the selected source."""
+    """Extract the exact archive once (atomically), verify every file of it as the selected source, and keep its Lean
+    and the manifest at `root`. A historical kit refuses a source that is not whole, so that route keeps all of it."""
     if not root.exists():
         root.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(dir=root.parent, prefix=".extract-") as tmp:
@@ -217,7 +228,11 @@ def extract_source(archive, root, source):
                     raise Refused("Unsafe foundation archive path.")
                 z.extractall(tmp)
             verify_source(Path(tmp), source)
+            if not source.get("historical"):
+                lean_alone(Path(tmp))
             Path(tmp).rename(root)
+    elif not source.get("historical"):
+        lean_alone(root)
     verify_source(root, source)
 
 

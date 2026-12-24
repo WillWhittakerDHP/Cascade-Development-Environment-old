@@ -195,6 +195,46 @@ class ResearchCheck(unittest.TestCase):
         with self.assertRaisesRegex(r.Refused, "Unlisted file"):
             r.verify_source(self.repo / "source", source)
 
+    def test_whole_archive_is_verified_and_its_lean_is_what_stays(self):
+        import zipfile
+        files = {"LEAN/A.lean": "example : True := trivial\n", "BOOK/BookI.md": "MARKER-7f3a", "README.md": "MARKER-7f3a"}
+        man = "".join(f"{hashlib.sha256(t.encode()).hexdigest()}  ./{n}\n" for n, t in files.items())
+        source = {"native_manifest_sha256": hashlib.sha256(man.encode()).hexdigest(), "native_files": 3}
+
+        def archive(name, inside):
+            with zipfile.ZipFile(self.repo / name, "w") as z:
+                z.writestr("NATIVE_MANIFEST.sha256", man)
+                for n, t in inside.items():
+                    z.writestr("NATIVE/" + n, t)
+            return self.repo / name
+        spec = importlib.util.spec_from_file_location("kit", Path(__file__).resolve().parents[2] / "CascadeRuntime/runtime/cascade_runtime.py")
+        kit = importlib.util.module_from_spec(spec); spec.loader.exec_module(kit)
+        good, root = archive("good.zip", files), self.repo / "work/root"
+
+        def kept():
+            return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+        def kit_reads():
+            """The kit's own byte check of the same tree: it goes on to the package pins only when that passes."""
+            with patch.object(kit, "LOCK", {"n": {"manifest_sha256": source["native_manifest_sha256"], "files": 3}, "packages": []}):
+                kit.check_project(root / "NATIVE/LEAN")
+        r.extract_source(good, root, source)
+        self.assertEqual(kept(), ["NATIVE/LEAN/A.lean", "NATIVE_MANIFEST.sha256"])
+        with self.assertRaisesRegex(FileNotFoundError, "lake-manifest"):
+            kit_reads()
+        (root / "NATIVE/BOOK").mkdir(); (root / "NATIVE/BOOK/BookI.md").write_text(files["BOOK/BookI.md"])
+        with self.assertRaisesRegex(kit.Refused, "differs from its manifest"):
+            kit_reads()                                             # neither whole nor the Lean alone
+        r.extract_source(good, root, source)                        # a tree an earlier version left there
+        self.assertEqual(kept(), ["NATIVE/LEAN/A.lean", "NATIVE_MANIFEST.sha256"])
+        (root / "NATIVE/LEAN/A.lean").write_text("changed")
+        with self.assertRaisesRegex(r.Refused, "source mismatch"):
+            r.extract_source(good, root, source)
+        with self.assertRaisesRegex(kit.Refused, "differs from its manifest"):
+            kit_reads()
+        with self.assertRaisesRegex(r.Refused, "BookI"):            # what is not kept is verified all the same
+            r.extract_source(archive("bad.zip", files | {"BOOK/BookI.md": "other"}), self.repo / "work/other", source)
+
     def test_archive_mismatch_stops_before_runtime(self):
         self.write("bad.zip", "wrong archive")
         source = {"archive": "bad.zip", "archive_sha256": "not-the-digest"}

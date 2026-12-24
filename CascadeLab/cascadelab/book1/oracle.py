@@ -16,7 +16,7 @@ existence bits of bearers named in `exists` atoms that are not referents, then o
 not proved — the documented reduction of the original oracle).  Validation mirrors N's order:
 `checkWF` failure → invalid/malformed; question scope failure → invalid/outOfScope.
 
-Shared-algorithm caveat (CL-01 critique M10): `Harel.means_atom` (member) transcribes N's executable
+Shared-algorithm caveat: `Harel.means_atom` (member) transcribes N's executable
 label-ordered meaning with fuel n+1 rather than enumerating the inductive `OrdMeans`; agreement on
 `member` atoms is therefore weaker evidence than on the other atoms.
 
