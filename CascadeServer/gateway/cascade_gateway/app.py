@@ -2150,6 +2150,7 @@ async def _watch_edition(every=60):
             key = ED.key()
             if key and key != seen:
                 await asyncio.to_thread(I.warm_population)
+                await asyncio.to_thread(W.index)
                 print(f"corpus edition {key} loaded; sweep: {(await CA.run_sweep())['run']}", flush=True)
                 seen = key
         except Exception as e:  # noqa: BLE001 — the watcher must never take the gateway down; it tries again

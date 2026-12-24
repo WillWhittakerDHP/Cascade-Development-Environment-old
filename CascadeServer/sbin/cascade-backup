@@ -21,10 +21,6 @@
 #                            local one, and each kind's newest archive checked for age (CASCADE_BACKUP_MAXAGE_H, 30);
 #                            writes /var/lib/cascade-backup/DRILL.json and exits 1 on any failure. Touches no service.
 #                            Monthly, by cascade-backup-drill.timer; on demand through ops_backup_drill.
-#   cascade-backup seal-before-present   the gateway's records and logs and the Library's records as they stand
-#                            before deploy step 76 takes free text out of them, sealed as the kind `before-present`, read
-#                            back from its own archive before it counts, and pushed. A further archive each time the step
-#                            has something to take out; none is ever deleted here.
 #   cascade-backup inventory measured storage of every data root, classified by how each part comes back (sealed,
 #                            GitHub, rebuilt by deploy, or NOT covered); /var/lib/cascade-backup/INVENTORY.json. The
 #                            drill runs it and puts it in DRILL.json (CASCADE_BACKUP_INVENTORY=0 skips it).
@@ -50,11 +46,8 @@ lab() { sudo -u cascade-bank env HOME=$BANK python3 -I -B /opt/cascade/bank-lab/
 log() { echo "[cascade-backup] $*"; }
 
 ensure_repo() {
-  # $REPO_DIR is a plain directory of archives (the local store). Until #238 it was a git clone of the backup
-  # repository, whose history kept every archive ever written and outgrew GitHub's limits; that .git is set aside
-  # once (nothing in it is lost: its newest tree is the directory itself).
+  # $REPO_DIR is a plain directory of archives (the local store); $OFF_DIR is the Git clone the snapshot is pushed from.
   install -d -m 700 /var/lib/cascade-backup "$REPO_DIR"
-  [ -d "$REPO_DIR/.git" ] && mv "$REPO_DIR/.git" "/var/lib/cascade-backup/repo.git.pre-238-$(date -u +%Y%m%dT%H%M%SZ)"
   [ -n "${CASCADE_BACKUP_REPO:-}" ] || { log "CASCADE_BACKUP_REPO unset: archives kept locally only"; return; }
   export GIT_SSH_COMMAND="ssh -i $KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/etc/cascade/secrets/known_hosts"
   if [ ! -d "$OFF_DIR/.git" ]; then
@@ -91,7 +84,7 @@ keeps_kinds() {  # the snapshot replaces the remote's whole: refuse one without 
 offsite() {  # one fresh commit holding the newest $OKEEP archives of each kind + HEAD.txt, force-pushed
   [ -n "${CASCADE_BACKUP_REPO:-}" ] || return 0
   local k f n split="" lock
-  exec {lock}>/var/lib/cascade-backup/offsite.lock; flock "$lock"      # one snapshot at a time (`run`, `seal-before-present`)
+  exec {lock}>/var/lib/cascade-backup/offsite.lock; flock "$lock"      # one snapshot at a time
   keeps_kinds || return 1
   find "$OFF_DIR" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
   # The newest $OKEEP archives of each kind (hard links: same filesystem, no copy). GitHub refuses a file over 100 MB,
@@ -160,50 +153,6 @@ restores() {  # restores DIR SCRATCH.git: DIR's bundle comes back whole, at the 
     && git -C "$2" fsck --no-dangling --no-progress --connectivity-only >/dev/null 2>&1 \
     && [ "$(git -C "$2" rev-parse -q --verify "$want^{commit}" 2>/dev/null)" = "$want" ] \
     && bundle_holds "$1/records.bundle" "$1/HEAD" "$1/refs"      # prints what it lacks
-}
-
-whole() {  # whole FROM TO [TAR OPTION…] -- NAME…: a copy during which nothing changed. The services are stopped; a timer
-  local from=$1 to=$2 opt=() n names=() rc; shift 2          # (alerts, the corpus refresh) may still write, so it is tried again
-  while [ "$1" != -- ]; do opt+=("$1"); shift; done; shift
-  for n; do [ ! -e "$from/$n" ] || names+=("$n"); done
-  [ ${#names[@]} -gt 0 ] || return 0
-  for n in 1 2 3 4 5; do
-    rm -rf "$to"; install -d "$to"; rc=0
-    { tar -C "$from" "${opt[@]}" -cf - "${names[@]}" 2>"$t/copy.err" || echo $? > "$t/copy.rc"; } | tar -C "$to" -xf - || rc=2
-    if [ -s "$t/copy.rc" ]; then rc=$(cat "$t/copy.rc"); rm -f "$t/copy.rc"; fi
-    case $rc in 0) return 0;; 1) sleep 2;; *) break;; esac
-  done
-  log "before-present: $from could not be copied whole: $(head -c 400 "$t/copy.err" | tr '\n' ' ')"; return 1
-}
-
-seal_before_present() {
-  local t f lib=${CASCADE_LIBRARY_ROOT:-/srv/cascade-library}
-  ensure_repo
-  t=$(mktemp -d); trap "rm -rf '$t'" EXIT; chmod 700 "$t"; install -d "$t/in/state" "$t/in/library" "$t/out"
-  whole "$ROOT/state" "$t/in/state" --exclude=gateway/git --exclude=gateway/test-history -- gateway usage jobs || exit 1
-  whole "$lib" "$t/in/library" -- records requests || exit 1
-  (cd "$t/in"; find . -type f ! -name MANIFEST -print0 | sort -z | xargs -0 sha256sum > MANIFEST)
-  f=$(latest before-present) || true
-  if [ -n "$f" ] && $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -xOf - ./MANIFEST | cmp -s - "$t/in/MANIFEST"; then
-    log "before-present: sealed already as they stand, $(basename "$f")"
-    if [ -n "${CASCADE_BACKUP_REPO:-}" ] && offsite_has before-present "$f"; then log "before-present: already off-server"; return 0; fi
-  else
-    f=$(seal "$t/in" .before-present-unverified)
-    $AGE -d "${IDS[@]}" "$f" | zstd -dq | tar -C "$t/out" -xf -
-    if ! cmp -s "$t/in/MANIFEST" "$t/out/MANIFEST" || ! (cd "$t/out" && sha256sum -c --status --strict MANIFEST); then
-      rm -rf "$REPO_DIR/.before-present-unverified"; log "before-present: what was sealed does not read back; nothing kept"; exit 1; fi
-    install -d -m 700 "$REPO_DIR/before-present"; mv "$f" "$REPO_DIR/before-present/"; rm -rf "$REPO_DIR/.before-present-unverified"
-    log "before-present: sealed and read back, $(basename "$f"): $(wc -l < "$t/in/MANIFEST") files"
-  fi
-  offsite || { log "before-present: sealed here, NOT off-server; run this again"; exit 1; }
-}
-
-offsite_has() {  # offsite_has KIND FILE: the last snapshot this host pushed holds FILE, whole or in parts (nothing is fetched)
-  local p="origin/main:$1/$(basename "$2")" np i
-  [ "$(git -C "$OFF_DIR" rev-parse -q --verify "$p" 2>/dev/null)" = "$(git -C "$OFF_DIR" hash-object "$2" 2>/dev/null)" ] && return 0
-  np=$(git -C "$OFF_DIR" show "$p.parts" 2>/dev/null | sed -n 's/^parts //p' || true)
-  case "$np" in ''|*[!0-9]*) return 1;; esac
-  [ "$(for i in $(seq 0 $((np - 1))); do git -C "$OFF_DIR" cat-file blob "$p.part$(printf %03d "$i")" 2>/dev/null; done | sha256sum)" = "$(sha256sum < "$2")" ]
 }
 
 ws_work() {  # ws_work WORKTREE NAME OUT [FILECAP WSCAP]: OUT.bundle (commits not on GitHub), OUT.changed +
@@ -571,19 +520,6 @@ drill() {
     else note commissions FAIL "no archive, or it does not decrypt"; fi
   else note commissions ok "no commissions on this host"; fi
 
-  # The live stores as they were before each run of step 76: every file of every archive as its manifest says, however old.
-  if [ -d "$REPO_DIR/before-present" ]; then
-    n=0; out=""
-    for f in "$REPO_DIR"/before-present/*.age; do
-      rm -rf "$D/before-present"; install -d "$D/before-present"
-      if [ -e "$f" ] && $AGE -d "${IDS[@]}" "$f" 2>/dev/null | zstd -dq 2>/dev/null | tar -C "$D/before-present" -xf - 2>/dev/null \
-         && [ -s "$D/before-present/MANIFEST" ] && (cd "$D/before-present" && sha256sum -c --status --strict MANIFEST); then n=$((n + 1))
-      else out="$out $(basename "$f")"; fi
-    done
-    if [ -z "$out" ]; then note before-present ok "$n archives, their files as recorded"
-    else note before-present FAIL "no archive, or it does not decrypt, or a file is not as recorded:$out"; fi
-  fi
-
   # Library: the registry and restricted texts unpack, with records inside.
   if [ -d /srv/cascade-library/records ]; then
     if f=$(open_ library) && install -d -m 700 "$D/library/x" && tar -C "$D/library/x" -xf "$D/library/library.tar"; then
@@ -712,4 +648,4 @@ open(sys.argv[2], "w").write(json.dumps(r, indent=1) + "\n"); print(json.dumps(r
   if grep -q '^[a-z-]* FAIL ' "$R"; then exit 1; fi
 }
 
-case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; seal-before-present) seal_before_present ;; *) sed -n 2,20p "$0"; exit 2 ;; esac
+case "${1:-run}" in run) run ;; verify) verify ;; drill) drill ;; inventory) inventory ;; manifest) manifest ;; *) sed -n 2,20p "$0"; exit 2 ;; esac

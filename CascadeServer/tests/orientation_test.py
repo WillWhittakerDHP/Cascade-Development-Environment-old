@@ -12,6 +12,7 @@ import os
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -144,6 +145,14 @@ async def main():
     r = await call("search_theorems", query="zeppelins", match="words")
     ok(r["results"] == [] and r["words_nothing_has"] == ["zeppelins"], "and names the words nothing has", r)
     ok("REFUSED" in str(await call("search_theorems", query="pot", match="words", population="adopted")), "it reads one population")
+    # many who ask at once of an edition nobody has read yet: it is read once and indexed once
+    F._CACHE.clear()
+    read, made, real, index = [], [], F._read, A.W.Index
+    F._read = lambda d: (read.append(d), time.sleep(.05), real(d))[-1]
+    A.W.Index = lambda f: (made.append(f), time.sleep(.05), index(f))[-1]
+    got = await asyncio.gather(*(asyncio.to_thread(A.W.search, "pot") for _ in range(8)))
+    F._read, A.W.Index = real, index
+    ok((len(read), len(made)) == (1, 1) and all(g == got[0] and g["results"] for g in got), "eight who ask at once wait for one index", (len(read), len(made)))
     # a file's opening comment finds the file's declarations and the part they are in, behind a word of their own
     f, _ = F.load()
     with_header = F.Facts(f.path, f.meta, f.rows, f.wanted, {"CascadeMemory/Stove/Basic.lean": "# A griddle and a pot (B072)"})

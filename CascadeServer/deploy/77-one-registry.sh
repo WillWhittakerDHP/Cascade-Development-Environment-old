@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The renewed commission registry is the one store: the stores before it are deleted, here and off-server, with their
 # sealed copies (Owner, 23 December 2026). Irreversible. Nothing else goes: the kinds bank, commissions, library, lessons,
-# lab, retired and before-present stay as they are. It runs only over a renewed registry that is valid, served and has an archive of its own.
+# lab and retired stay as they are. It runs only over a renewed registry that is valid, served and has an archive of its own.
 # Cut short, it finishes when it is run again; once done it does nothing.
 . "$(dirname "$0")/lib.sh"; need_root
 CM="$CASCADE_COMMISSIONS_ROOT"; R="$CASCADE_MEMORY_ROOT"; B="${CASCADE_BACKUP_ROOT:-/var/lib/cascade-backup}"
