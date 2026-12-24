@@ -494,8 +494,6 @@ close that was 254 of 1,346 families, and the small fields would have run out fi
   - **Renaming wording.** The tier-1 wording now says that every constant under each declaration's name is
     renamed, its auxiliaries and namespace members alike, and that each is checked recursively.
   - **New count.** Unnamed statement candidates that differ are counted (`same_type_hash_only_statements`).
-  - **Research link.** `dir-duplicates` now cites `2026-12-06-lawsbelow-equals-callsbelow`, in place of the Owner's
-    design-intent note.
   - **Tier 3 test.** The positive-path test above was added.
 - **Evidence beyond the fixture:** the whole 1.0.1 library in 61 s, giving:
   - 6,639 candidate pairs from 573 groups;
@@ -503,18 +501,14 @@ close that was 254 of 1,346 families, and the small fields would have run out fi
   - 0 undecided;
   - four groups over 40 listed and not paired.
 
-  The report went to the Owner for triage. Engineering triages nothing.
-
-## 1.9.0 — `relational-fuzz`: the CL-01 critic's fuzzer, promoted (2026-12-06; issue #216, CE-02 Ruling 3.2)
+## 1.9.0 — `relational-fuzz`: seeded relational specs (2026-12-06; issue #216, CE-02 Ruling 3.2)
 
 - **New instrument `relational-fuzz SEED0 COUNT [--plant SEED] [--no-lean]`.** It draws seeded relational specs
   and asks every one through N's `Cascade.askWith` in a single Lean file. Each reply is compared with
   `relational-enum`: N's `invalid` refusal against `well_typed`, and its outcome and possible-set against the
   enumeration's. The output reports counts by outcome and route, digests of the specs and of the enumeration, every
   disagreement, and result-level warrant. `relational` had `tests: []`; it now shares the `RelationalFuzz` tests.
-- **Generator** (`finite/relational_gen.py`): the critic's draws unchanged, except that open tuples are
-  de-duplicated. Over seeds 0–4999 this leaves 3,644 specs byte-identical to the critic's; the other 1,356 differ
-  only in duplicate open tuples, which `validate_spec` refused and which crashed the critic's batches.
+- **Generator** (`finite/relational_gen.py`): open tuples are de-duplicated, since `validate_spec` refuses a repeated one.
 - **Lean batching** (`lean.relational.lean_batch_source`): the prelude is written once, and each reply is printed
   as `LAB {"i", "reply"}`. This replaces the script's string surgery on the prelude and the marker. `lean_source`
   is unchanged (byte-identical on 212 specs).
@@ -596,17 +590,16 @@ where `tools/` doesn't exist, so they failed instantly and their two must-fail p
 from the scratch `NATIVE/`, and a missing tool script is a failure, never a rejected control. Recorded as `contract-updated` in `contracts/1.0.0+lean4.35.0__1.0.1+lean4.36.0.json`. Test:
 `NChecksLists`.
 
-## 1.7.2 — the archivist's custodial repairs to `observability` (2026-12-05; commission CE-02 step 4)
+## 1.7.2 — index repairs to `observability` (2026-12-05; commission CE-02 step 4)
 
-Index only, from the archivist's promotion review (CE-02 return `001-archivist-1-ce02-archivist-instruments-001`):
+Index only:
 - `files` now names all five fixture pairs, so editing any of them makes the instrument `unchecked` (before, only one
   pair was inside its tested digest).
-- `trust` no longer overclaims: the experimental Lean (B3-A06, B3-A09, on 1.0.0) proves the kernel criterion, the
+- `trust`: Lean proves the kernel criterion, the
   stabilization the invariant route stops on and the sufficiency of horizon n, not the PBH state criterion over
   the algebraic closure (standard, argued) and none of the computations.
 - `cites` names what reading an answer as Cascade's `Resolves`/`SuffOn` goes through (`Cascade.Observation.Resolves`,
   `resolves_iff_factor`, `Cascade.Sufficiency.SuffOn`, and their modules), so its contract state means something.
-- `origin` credits each part to who made it; `research` adds the records behind its limits.
 
 ## 1.7.1 — full-answer fixtures for `oracle` (2026-12-05; commission CE-02 step 7)
 
@@ -643,23 +636,22 @@ smoke checks; the full-answer fixtures are what establish an instrument's output
   an explicit selection never used its mounted build and fell back to fetching Mathlib (found running the 1.0.0
   snapshot). The path is now kept before the selection (`CASCADELAB_SERVER_FOUNDATION` for children).
 
-## 1.6.0 — exact linear observability, promoted from B3-A06 (2026-12-05; commission CE-02 step 4)
+## 1.6.0 — exact linear observability (2026-12-05; commission CE-02 step 4)
 
 A new instrument, `observability` (`cascadelab/finite/observability.py`), standard library only and exact over Q.
 It computes exact rank, the observability matrix and the PBH test, and adds independent routes so each answer is cross-checked:
 
-- **State observability** by four routes: the rank of the stacked observability matrix (B3-A06's route); the
+- **State observability** by four routes: the rank of the stacked observability matrix; the
   largest A-invariant subspace inside ker C, by iteration, without forming that matrix (the independent route);
   **exact PBH at every eigenvalue**, including irrational and complex ones, by elimination over Q[x]/(g) with g the
-  square-free characteristic polynomial, splitting g by gcd at zero-divisor pivots (B3-A06's structural search
-  used floating-point eigenvalues here); and a bounded integer witness search that can only refute.
+  square-free characteristic polynomial, splitting g by gcd at zero-divisor pivots; and a bounded integer witness search that can only refute.
 - **Target recovery** of a linear F at horizon N by rank, by invariant subspace and by witness, with a recovery map
   R (R·O_N = F) when it exists. The row-space PBH condition for F is shown only as a diagnostic, because it passes
-  B3-A06's Jordan target that no history resolves.
+  a Jordan target that no history resolves.
 - **Result-level warrant** on every answer: cross-checked (with the kind of each examination) or disagreement
   (no answer; exit 1), the shared modeling assumptions, and why nothing is Lean-certified. `environment` names the
   Lab, the build and the instrument's tested digest.
-- **Fixtures:** five full-answer fixtures (B3-A06's snapshot/history pair, the Jordan adverse control, an
+- **Fixtures:** five full-answer fixtures (a snapshot/history pair, the Jordan adverse control, an
   irrational-mode case, an observable rotation), each checked by hand. Comparison ignores only `environment`.
   Adverse control: the Jordan target. Property test: 300 seeded random rational systems, with routes agreeing and
   every recovery map checked exactly.

@@ -237,7 +237,7 @@ def _ledger(wd):
     p = Path(wd) / "LEDGER.json"
     L = json.loads(p.read_text())
     if L.get("schema") == SCHEMA_V1:
-        raise LedgerError(f"{p} is a CL-02 v1 ledger; run `bank migrate {wd}` once (its events are kept verbatim)")
+        raise LedgerError(f"{p} is a v1 ledger; run `bank migrate {wd}` once (its events are kept verbatim)")
     return L
 
 
@@ -1391,7 +1391,7 @@ def status(wd, trust=None):
 # --------------------------------------------------------------------------------- v1 migration
 
 def migrate(wd):
-    """Convert a CL-02 v1 working directory once: a new chained ledger whose first event carries the v1 file's
+    """Convert a v1 working directory once: a new chained ledger whose first event carries the v1 file's
     digest and its events, imports and exclusions verbatim (nothing is dropped or reinterpreted)."""
     wd = Path(wd).resolve()
     with _locked(wd):
