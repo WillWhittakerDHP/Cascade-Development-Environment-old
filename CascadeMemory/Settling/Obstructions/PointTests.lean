@@ -20,8 +20,11 @@ sensitive blocks (`settleable_cube_of_blockCert`).  In the other direction, a st
 within `n` readings has a certificate of size at most `n` there
 (`Cascade.Settling.FreeAccess.certificate_of_settlesAt_card`).
 
-A certificate contains every place at which changing the string alone changes the value (`Certifies.mem_of_ne`).  For a
-monotone function the certificates at a minimal string of value `true` are the sets that contain its ones
+A certificate contains every place at which changing the string alone changes the value (`Certifies.mem_of_ne`).  A
+finite set of places certifies the value of a monotone function iff the value is `true` with zeros at all other places,
+or `false` with ones there (`certifies_iff_of_monotone`).  If the places are the valves of an installation, some of them
+inspected, and the value says whether the open ones give a route, this says when the inspected valves settle whether
+there is a route.  For a monotone function the certificates at a minimal string of value `true` are the sets that contain its ones
 (`certifies_iff_of_minimal`), and at a maximal string of value `false` those that contain its zeros
 (`certifies_iff_of_maximal`).  So, for finitely many bits, the least size that suffices for certificates of the value
 `true` is the largest number of ones of a minimal such string (`forall_exists_certificate_iff_minimal`), and for `false`
@@ -198,21 +201,32 @@ section Monotone
 
 variable {f : (ι → Bool) → Bool} {T : Finset ι} {x m : ι → Bool}
 
-/- The strings that keep the ones of `m` lie above `m`, and those that keep its zeros below. -/
-private theorem certifies_of_monotone (hf : Monotone f) {b : Bool} (hm : f m = b)
-    (h : ∀ i, m i = b → x i = b ∧ i ∈ T) : Certifies f T x := by
-  have key (z : ι → Bool) (hz : ∀ i, m i = b → z i = b) : f z = b := by
-    cases b with
-    | true => exact Bool.eq_true_of_true_le (hm ▸ hf fun i => Bool.le_iff_imp.2 (hz i))
-    | false => exact Bool.eq_false_of_le_false (hm ▸ hf fun i => Bool.le_iff_imp.2 fun hi => by
-        by_contra h; simp [hz i (by simpa using h)] at hi)
-  exact fun z hz => (key z fun i hi => (hz i (h i hi).2).trans (h i hi).1).trans (key x fun i hi => (h i hi).1).symm
+theorem certifies_iff_of_monotone [DecidableEq ι] (hf : Monotone f) :
+    Certifies f T x ↔ f (fun i => x i && decide (i ∈ T)) = true ∨ f (fun i => x i || decide (i ∉ T)) = false := by
+  constructor
+  · intro h
+    cases hx : f x with
+    | true => exact .inl ((h _ fun i hi => by simp [hi]).trans hx)
+    | false => exact .inr ((h _ fun i hi => by simp [hi]).trans hx)
+  · have key (z : ι → Bool) (hz : ∀ i ∈ T, z i = x i) :
+        (fun i => x i && decide (i ∈ T)) ≤ z ∧ z ≤ fun i => x i || decide (i ∉ T) := by
+      refine ⟨fun i => ?_, fun i => ?_⟩ <;> by_cases hi : i ∈ T <;> simp [hi, hz, Bool.le_true]
+    rintro (h | h) z hz
+    · have up (z : ι → Bool) (hz : ∀ i ∈ T, z i = x i) : f z = true := Bool.eq_true_of_true_le (h ▸ hf (key z hz).1)
+      exact (up z hz).trans (up x fun _ _ => rfl).symm
+    · have low (z : ι → Bool) (hz : ∀ i ∈ T, z i = x i) : f z = false :=
+        Bool.eq_false_of_le_false (h ▸ hf (key z hz).2)
+      exact (low z hz).trans (low x fun _ _ => rfl).symm
 
 theorem certifies_iff_of_minimal (hf : Monotone f) (hx : Minimal (f · = true) x) :
     Certifies f T x ↔ ∀ i, x i = true → i ∈ T := by
   classical
   refine ⟨fun hT i hi => hT.mem_of_ne (z := Function.update x i false) (fun j hj => by simp [hj]) fun h => ?_,
-    fun h => certifies_of_monotone hf hx.1 fun i hi => ⟨hi, h i hi⟩⟩
+    fun h => (certifies_iff_of_monotone hf).2 (.inl ?_)⟩
+  swap
+  · convert hx.1 using 2
+    funext i
+    cases hi : x i <;> simp [hi, h]
   have := Bool.le_iff_imp.1 (hx.2 (h.trans hx.1) (update_le_self_iff.2 (Bool.false_le _)) i)
   simp [hi] at this
 
@@ -220,7 +234,11 @@ theorem certifies_iff_of_maximal (hf : Monotone f) (hx : Maximal (f · = false) 
     Certifies f T x ↔ ∀ i, x i = false → i ∈ T := by
   classical
   refine ⟨fun hT i hi => hT.mem_of_ne (z := Function.update x i true) (fun j hj => by simp [hj]) fun h => ?_,
-    fun h => certifies_of_monotone hf hx.1 fun i hi => ⟨hi, h i hi⟩⟩
+    fun h => (certifies_iff_of_monotone hf).2 (.inr ?_)⟩
+  swap
+  · convert hx.1 using 2
+    funext i
+    cases hi : x i <;> simp [hi, h]
   have := Bool.le_iff_imp.1 (hx.2 (h.trans hx.1) (le_update_self_iff.2 (Bool.le_true _)) i)
   simp [hi] at this
 
@@ -236,8 +254,9 @@ theorem forall_exists_certificate_iff_minimal (hf : Monotone f) {b : ℕ} :
     exact ((Set.ncard_le_ncard fun i hi => (certifies_iff_of_minimal hf hx).1 hc i hi).trans_eq
       (Set.ncard_coe_finset T)).trans hT
   · obtain ⟨m, hmx, hm⟩ := (Set.toFinite {x | f x = true}).exists_le_minimal hx
-    exact ⟨({i | m i = true} : Set ι).toFinset, by simpa [Set.ncard_eq_toFinset_card'] using h m hm,
-      certifies_of_monotone hf hm.1 fun i hi => ⟨Bool.eq_true_of_true_le (hi ▸ hmx i), by simpa using hi⟩⟩
+    refine ⟨({i | m i = true} : Set ι).toFinset, by simpa [Set.ncard_eq_toFinset_card'] using h m hm,
+      (certifies_iff_of_monotone hf).2 (.inl (Bool.eq_true_of_true_le (hm.1.symm.trans_le (hf fun i => ?_))))⟩
+    exact Bool.le_iff_imp.2 fun hi => by simpa [hi] using Bool.le_iff_imp.1 (hmx i) hi
 
 theorem forall_exists_certificate_iff_maximal (hf : Monotone f) {b : ℕ} :
     (∀ x, f x = false → ∃ T : Finset ι, T.card ≤ b ∧ Certifies f T x) ↔
@@ -249,8 +268,11 @@ theorem forall_exists_certificate_iff_maximal (hf : Monotone f) {b : ℕ} :
     exact ((Set.ncard_le_ncard fun i hi => (certifies_iff_of_maximal hf hx).1 hc i hi).trans_eq
       (Set.ncard_coe_finset T)).trans hT
   · obtain ⟨m, hxm, hm⟩ := (Set.toFinite {x | f x = false}).exists_le_maximal hx
-    exact ⟨({i | m i = false} : Set ι).toFinset, by simpa [Set.ncard_eq_toFinset_card'] using h m hm,
-      certifies_of_monotone hf hm.1 fun i hi => ⟨Bool.eq_false_of_le_false (hi ▸ hxm i), by simpa using hi⟩⟩
+    refine ⟨({i | m i = false} : Set ι).toFinset, by simpa [Set.ncard_eq_toFinset_card'] using h m hm,
+      (certifies_iff_of_monotone hf).2 (.inr (Bool.eq_false_of_le_false ((hf fun i => ?_).trans_eq hm.1)))⟩
+    exact Bool.le_iff_imp.2 fun hi => by
+      rcases Bool.or_eq_true_iff.1 hi with hi | hi
+      exacts [Bool.le_iff_imp.1 (hxm i) hi, by simpa using hi]
 
 theorem certificate_tfae_of_monotone (hf : Monotone f) {b : ℕ} : List.TFAE [
     ∀ x, ∃ T : Finset ι, T.card ≤ b ∧ Certifies f T x,
