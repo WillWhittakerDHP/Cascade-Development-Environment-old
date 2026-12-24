@@ -12,11 +12,19 @@ import CascadeMemory.Inquiry.Issues.FiniteResponseSets
   witnessing (`overlapUnionClosed_not_partition`, the finite subsets of `ℕ`), so
   `Inquiry.Resolution.partition_iff_overlapClosed` needs `Finite W`.  Without finiteness, partition issues are those
   with `PairwiseWitnessed ∧ OverlapUnionClosed` (`partition_iff_pairwise_overlapClosed`).
+* **Greatest resolving states.** A set of states is a partition issue iff it contains `∅`, is downward closed, and every
+  situation lies in a greatest state among those that resolve and contain it (`partition_iff_exists_isGreatest`),
+  with no finiteness and no covering assumed.  A maximal state does not suffice in place of the greatest: over finitely
+  many situations a covering issue always has one, and `Inquiry.Resolution.mentionSome_not_partition` is such an issue.
 * **Cells.** The cell condition `∀ c, Γ ∩ o ⁻¹' {c} ∈ I` is `Γ ∈ inqImp (partIssue o) I` for downward-closed `I`
   (`cells_iff_inqImp`); downward closure is needed from left to right (`cells_not_imp_inqImp`).
   `Cascade.Observation.Resolves Γ o q` is `Γ ∈ inqImp (partIssue o) (partIssue q)`, the dependence atom `=(o; q)` on the
   team `Γ`, for `Nonempty A` (`resolves_iff_inqImp`), which is needed when there are no situations but some outcome
   (`Limits.PartitionDecomposition.resolves_iff_inqImp_needs_hyp`).
+* **Conditional questions.** "If `p`, then `q`?" is `inqImp {s | s ⊆ p} (partIssue q)`.  It is an issue
+  whenever `partIssue q` is one (`isIssue_inqImp`), which is so iff there is some answer (`isIssue_mentionSome_iff`);
+  with no answers, and so no situations, no state belongs to it.  It is a partition issue iff `p` holds everywhere or
+  already settles `q` (`conditional_partition_iff`).
 * **Gilmore.** Gilmore's criterion for `mentionSome R`, with `Nonempty A` and at most finitely many situations that
   accept infinitely many responses (`pairwiseWitnessed_mentionSome_iff_gilmore`); so for finitely many situations, and
   for any number if each accepts finitely many responses.  This finiteness is needed from right to left
@@ -92,6 +100,27 @@ theorem pairwise_transitive_of_partIssue {A : Type} [Nonempty A] (f : W → A) :
     PairwiseWitnessed (partIssue f) ∧ PairTransitive (partIssue f) :=
   ⟨partIssue_pairwiseWitnessed f, fun x y z hxy hyz => (pairRel_partIssue f x z).2
       (((pairRel_partIssue f x y).1 hxy).trans ((pairRel_partIssue f y z).1 hyz))⟩
+
+/-! ### Partition = a greatest resolving state at every situation -/
+
+theorem partition_iff_exists_isGreatest (I : Issue W) :
+    (∃ f : W → Set W, I = partIssue f) ↔ ∅ ∈ I ∧ (∀ s t, t ⊆ s → s ∈ I → t ∈ I) ∧
+      ∀ w, ∃ s, IsGreatest {s | s ∈ I ∧ w ∈ s} s := by
+  constructor
+  · rintro ⟨f, rfl⟩
+    refine ⟨⟨∅, fun _ h => h.elim⟩, fun s t hts ⟨a, ha⟩ => ⟨a, fun w hw => ha w (hts hw)⟩, fun w =>
+      ⟨{v | f v = f w}, ⟨⟨f w, fun _ h => h⟩, rfl⟩, ?_⟩⟩
+    rintro t ⟨⟨a, ha⟩, hw⟩ v hv
+    exact (ha v hv).trans (ha w hw).symm
+  · rintro ⟨he, hdown, h⟩
+    choose A hA using h
+    have sub {s : Set W} {v w : W} (hs : s ∈ I) (hv : v ∈ s) (hw : w ∈ s) : A v ⊆ A w :=
+      (hA w).2 ⟨(hA v).1.1, (hA v).2 ⟨hs, hv⟩ hw⟩
+    refine ⟨A, Set.ext fun s => ?_⟩
+    rcases s.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
+    · exact ⟨fun _ => ⟨∅, fun _ h => h.elim⟩, fun _ => he⟩
+    · refine ⟨fun hs => ⟨A w, fun v hv => (sub hs hv hw).antisymm (sub hs hw hv)⟩, fun ⟨a, ha⟩ => ?_⟩
+      exact hdown (A w) s (fun v hv => ha w hw ▸ ha v hv ▸ (hA v).1.2) (hA w).1.1
 
 /-! ### Both conjuncts are needed -/
 
@@ -183,6 +212,33 @@ theorem resolves_iff_inqImp {A O : Type} [Nonempty A] (q : W → A) (o : W → O
     Cascade.Observation.Resolves Γ o q ↔ Γ ∈ inqImp (partIssue o) (partIssue q) :=
   (resolves_iff_cells_partIssue q o Γ).trans
     (cells_iff_inqImp (mentionSome_down (fun m a => q m = a)) o Γ)
+
+theorem isIssue_inqImp (P : Issue W) {Q : Issue W} (hQ : IsIssue Q) : IsIssue (inqImp P Q) where
+  empty_mem t ht _ := hQ.down ∅ t ht hQ.empty_mem
+  down _ _ hts hs u hu := hs u (hu.trans hts)
+  cover w t ht _ := hQ.down {w} t ht (hQ.cover w)
+
+theorem conditional_partition_iff {A : Type} (p : Set W) (q : W → A) :
+    (∃ (B : Type) (f : W → B), inqImp {s | s ⊆ p} (partIssue q) = partIssue f) ↔ p = Set.univ ∨ p ∈ partIssue q := by
+  have mem (s : Set W) : s ∈ inqImp {s | s ⊆ p} (partIssue q) ↔ s ∩ p ∈ partIssue q :=
+    ⟨fun h => h _ Set.inter_subset_left Set.inter_subset_right,
+      fun ⟨a, ha⟩ t hts htp => ⟨a, fun w hw => ha w ⟨hts hw, htp hw⟩⟩⟩
+  constructor
+  · rintro ⟨B, f, h⟩
+    refine or_iff_not_imp_left.2 fun hp => ?_
+    obtain ⟨w, hw⟩ := (Set.ne_univ_iff_exists_notMem p).1 hp
+    have hf (v : W) (hv : v ∈ p) : f v = f w := by
+      obtain ⟨b, hb⟩ : ({v, w} : Set W) ∈ partIssue f := by
+        refine h ▸ (mem _).2 ⟨q v, ?_⟩
+        rintro x ⟨rfl | rfl, hx⟩
+        exacts [rfl, absurd hx hw]
+      exact (hb v (.inl rfl)).trans (hb w (.inr rfl)).symm
+    have : p ∈ inqImp {s | s ⊆ p} (partIssue q) := h ▸ ⟨f w, hf⟩
+    rwa [mem, Set.inter_self] at this
+  · rintro (rfl | ⟨a, ha⟩)
+    · exact ⟨A, q, Set.ext fun s => by rw [mem, Set.inter_univ]⟩
+    · exact ⟨Unit, fun _ => (), Set.ext fun s => (mem s).trans
+        ⟨fun _ => ⟨(), fun _ _ => rfl⟩, fun _ => ⟨a, fun w hw => ha w hw.2⟩⟩⟩
 
 end
 
