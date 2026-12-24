@@ -1,4 +1,4 @@
-/-! What the dump does not record about a declaration, read from the compiled corpus (facts.py, CE-39.4).
+/-! What the dump does not record about a declaration, read from the compiled corpus (facts.py).
 
 facts.py puts this after `import` lines and the definitions of DeclTrace.body.lean (for `stree`), so the statement
 trees here are the ones search and the sweep match against.  One JSON line per declaration that has something to say:
