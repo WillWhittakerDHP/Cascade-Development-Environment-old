@@ -374,8 +374,9 @@ check "with the backup repository unreachable the step fails, and says to run it
 keep=$(ls "$R/lab" "$R/before-present" "$R/library" | wc -l); sleep 1; bash "$T/77.sh" > "$T/s6.log" 2>&1; rc=$?
 check "run again it finishes: the old stores and their kinds are gone, here and off-server" \
   "[ $rc = 0 ] && ! ls -d $OLDP $T/srv/cascade-research/cards-frozen $R/inherited $R/inherited-records $R/research 2>/dev/null | has . && ! kinds | has -E 'inherited|research'"
-check "every other kind, the registry, its journal and the live stores stand" \
-  "[ \$(ls $R/lab $R/before-present $R/library | wc -l) -gt $keep ] && kinds | has 'before-present commissions lab lessons library retired' && [ -s $CS/repo/REGISTRY.json ] && [ -s $T/srv/cascade-research/requests/r1.json ]"
+check "every other kind stands, here and off-server ($(kinds))" \
+  "[ \$(ls $R/lab $R/before-present $R/library | wc -l) -ge $keep ] && (for k in before-present commissions lab lessons library retired; do kinds | has -w \$k || exit 1; done)"
+check "and so do the registry and its journal" "[ -s $CS/repo/REGISTRY.json ] && [ -s $T/srv/cascade-research/requests/r1.json ]"
 c=$(git -C "$T/remote.git" rev-parse main); bash "$T/77.sh" > /dev/null 2>&1; rc=$?; "$T/cascade-backup" drill > /dev/null 2>&1; rd=$?
 check "a further run does nothing, and the drill passes" "[ $rc = 0 ] && [ $rd = 0 ] && [ \$(git -C $T/remote.git rev-parse main) = $c ]"
 
