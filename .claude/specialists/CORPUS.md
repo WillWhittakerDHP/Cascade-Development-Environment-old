@@ -35,7 +35,7 @@ Keep to the modules you were asked about. Mathematics that belongs elsewhere can
 | Architect | When asked, contribute a theorem connecting developments, or a structural result that shows an obstacle. |
 | Lexicographer | Write glosses when asked. Under NAME and CONSOLIDATE, rename, move, merge and delete across every consumer. |
 | Archivist | None when finding mathematics and homes. Under ENACT, exactly the settled portions of a C replacement that the lead named. |
-| Banker or Librarian | None in the corpus. They work in the case bank and the Library. A Library bridge is Lean in the Library’s build. |
+| Banker or Librarian | None in the corpus. They work in the case bank and the Library. |
 | Juror, witness or reader of a candidate replacement | None in that capacity. |
 
 The Teacher and Migration assistant have separate remits.

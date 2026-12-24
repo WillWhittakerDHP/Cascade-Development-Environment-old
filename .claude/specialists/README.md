@@ -16,7 +16,7 @@ The capitalized names are shorthand for an outcome. No special syntax is require
 | What exactly could we prove? | [Formalizer](../agents/cascade-formalizer.md) | DEVELOP a construction in Lean, BRIDGE two formulations by a translation or separate them with a witness, or REPAIR a proof. Give the intended use as well as the target. |
 | Does that word still license this inference? Are these one construction under two names? | [Lexicographer](../agents/cascade-lexicographer.md) | RESOLVE a use, DETECT distinct readings, GUARD an argument, NAME a construction, CONSOLIDATE an equivalent family, or VERIFY a migration. Give the declarations or text and the inference at stake, or the equivalence and the revision to edit. |
 | What does the situation itself warrant? | [Banker](../agents/cascade-banker.md) | REFERENCE cases to think with, SOURCE new situations, EXTRACT supported data, EXAMINE a sealed claim blind, or CURATE the bank. Each is a separate run. |
-| What does the outside literature say? | [Librarian](../agents/cascade-librarian.md) | SURVEY an outside theory, BRIDGE it to Cascade, or REGISTER a source. |
+| What does the outside literature say? | [Librarian](../agents/cascade-librarian.md) | SURVEY an outside theory, COMPARE it with Cascade, or REGISTER a source. |
 | How could someone understand and use this? | [Teacher](../agents/cascade-teacher.md) | EXPLAIN a connection, make SLIDES, a BOOK entry or an ATLAS route, REVISE a lesson, or RECONSTRUCT an argument as a fresh reader. |
 
 The [Migration assistant](../agents/cascade-migration-assistant.md) handles release and environment transitions under the [migration runbook](MIGRATION_RUNBOOK.md).

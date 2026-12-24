@@ -16,7 +16,9 @@ backquotes, and names of agents and skills. It fails when
   * a page or a tool's description names an issue or a pull request by number, or a command that reads Git's past;
   * a page or an agent's tool list names a tool the server doesn't register;
   * a call written out, `tool(argument=…)`, gives an argument the tool doesn't have. The server refuses such a call. This
-    also reads the engineering pages, the session hooks and the text the gateway itself sends.
+    also reads the engineering pages, the session hooks and the text the gateway itself sends;
+  * the Library's service takes a record that isn't in LIBRARY_RECORDS, or a page, the server's code or the Lab's bank
+    names another kind of record, tool or route for what a publication says. That is Lean.
 
 BOUNDARY pages belong to engineering. They are listed and must exist, but their own text and links aren't checked.
 """
@@ -48,8 +50,16 @@ PAST = re.compile(rf"\bgit\s+(?:-\S+\s+(?:(?!{GIT}|-)(?:\"[^\"]*\"|'[^']*'|\S+)\
 HERE = "cascade-development-environment"
 # Still registered in the gateway, or only just gone; no instruction may name them.
 REMOVED = {"return_file", "return_mark", "handoff_post", "commission_transcript", "commission_preservation",
-           "commission_covers", "search_history"}
+           "commission_covers", "search_history", "library_rebuild", "library_export"}
 REMOVED_PREFIX = "research_"
+# The Library holds publications: what may be registered there, and in what code or page another kind may not be named.
+LIBRARY = "CascadeServer/library/cascade_library_service.py"
+LIBRARY_RECORDS = {"source", "delivery"}
+SERVER_CODE = ("CascadeServer/library/*.py", "CascadeServer/gateway/cascade_gateway/*.py", "CascadeServer/bank/*.py", "CascadeServer/sandbox/*.py",
+               "CascadeServer/research/cascade_research_service.py", "CascadeServer/sbin/*", "CascadeServer/config/surface.json", "CascadeLab/cascadelab/bank/*.py")
+OTHER_RECORD = re.compile(r"\b(?:CARD|FRM|BRG)\b(?:-|\||\))|\bextraction cards?\b|\blibrary[\s_](?:cards?|formalizations?|bridges?|assessments?|rebuild|export)\b"
+                          r"|\brecord_build\b|\blakebuild\b|\bv_(?:card|formalization|bridge|assessment)\b"
+                          r"|\brecord_type\W{1,6}(?:card|formalization|bridge|assessment|review|question)\b|\blibrary_register:(?!source\b)[a-z]+", re.I)
 # Named by the instructions before the gateway registers them. Delete an entry once it is registered.
 COMING = set()
 # Words with a tool family's prefix that are fields or arguments, not tools.
@@ -163,6 +173,25 @@ def past(text):
            [f"{m[0]} is a site no page leads to (SITES)" for m in SITE.finditer(unquote(html.unescape(text))) if m[1].lower() not in SITES]
 
 
+def registers(path):
+    """The record types the Library's service takes: the keys of its table WRITES."""
+    for n in ast.parse(path.read_text()).body:
+        if isinstance(n, ast.Assign) and [getattr(t, "id", "") for t in n.targets] == ["WRITES"] and isinstance(n.value, ast.Dict):
+            return {k.value for k in n.value.keys}
+    return set()
+
+
+def other_records(root, pages):
+    """Where the Library takes, or a page or the server's code names, a record that is no publication."""
+    out = []
+    if (root / LIBRARY).is_file() and (got := registers(root / LIBRARY)) != LIBRARY_RECORDS:
+        out.append(f"{LIBRARY}: it registers {', '.join(sorted(got)) or 'nothing that can be read'}, and the Library's records are {', '.join(sorted(LIBRARY_RECORDS))}")
+    for p in dict.fromkeys([*sorted(pages), *(x.relative_to(root).as_posix() for g in SERVER_CODE for x in sorted(root.glob(g)) if x.is_file())]):
+        out += [f"{p}: `{m[0]}` is no record, tool or route of the Library: what a publication says is stated in Lean"
+                for m in OTHER_RECORD.finditer((root / p).read_text(errors="ignore"))]
+    return out
+
+
 def frontmatter_tools(text):
     m = re.match(r"---\n(.*?)\n---\n", text, re.S)
     return set(re.findall(r"mcp__Cascade_[A-Za-z]+__(\w+)", m[1])) if m else set()
@@ -256,6 +285,7 @@ def walk(root):
             problems += [f"{page}: {a} {why}" for a, why, _ in addresses(text) if why]
         problems += [f"{page}: {t}({a}=…), and {t} takes no `{a}`" for t, a in wrong_arguments(text, tools)]
     problems += [f"the description of {t}: {x}" for t, (_, says) in described(root).items() for x in past(says)]
+    problems += other_records(root, reached)
     return reached, list(dict.fromkeys(problems))
 
 

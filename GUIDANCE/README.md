@@ -50,7 +50,8 @@ An equivalence anyone finds or proves is an instruction to consolidate within it
 | Open statements the corpus should keep | A `Cascade.Wanted` constant in the corpus |
 | Experiments, competing constructions, unfinished proofs, `proof_wanted`, `sorry` | The commission's workspaces, free to use and not maintained |
 | Situations, their sealed claims, exposure and examinations | The case bank |
-| Outside mathematics and its correspondence to ours | The Library, citing existing declarations by name and digest. A bridge in Lean only where it establishes a substantive relationship between distinct formulations. |
+| A result or notion from a publication | Lean, in the ordinary corpus. The publication is registered in the Library, and the module header (or a definition's docstring) says which declaration states what of it, with the edition and the place: "`Cascade.X.y` is Theorem 1 of SRC-0176 (arXiv 2012.12126v1, p. 10)"; "as reported by …" when only a secondary source was opened. |
+| Whether a declaration says what the publication says | A review whose `claim_source` is the place (`review_declaration`), made by someone who has read it there. |
 | Computational behaviour and implementation trials | The Laboratory, with receipts |
 | Reviews: verdict, independence, scope | The review store, keyed to declaration digests |
 
