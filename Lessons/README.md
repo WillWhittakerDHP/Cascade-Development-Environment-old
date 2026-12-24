@@ -2,7 +2,7 @@
 
 Teaching pages for Cascade, served openly at `https://cascadelab.dev`: anyone can read the lessons, `/slides/`, `/books/` and the Atlas, the map of the current corpus, at `/atlas/lean/`, with no invitation (Owner, 9 Dec 2026). A lesson is a teaching page, not a research record.
 
-The existing interactive slide deck opens at `/slides/` and `/` with the same station links and reader feedback.
+The directory at `/` links to the Lab and Scheduler. The interactive slide deck opens at `/slides/`. Root URLs with a station fragment still open that station.
 The `/books/` page currently says “Coming soon.” Its source is `Lessons/books.html`.
 
 ## Readers
