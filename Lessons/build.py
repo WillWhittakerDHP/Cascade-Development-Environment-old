@@ -8,7 +8,7 @@ is served only to invited readers (deploy step 67). Each lesson's version is a d
 answers stay comparable across deploys that don't touch the lesson.
 
 Each lesson directory holds a lesson.json naming its shell, styles, engine (models, UI) and content (stations,
-questions, and the cases it teaches with: each original with its sha256 and the lesson's reading of it).
+questions, and the cases it teaches with: each original with its sha256).
 """
 import argparse, hashlib, html, json, pathlib, subprocess, sys
 

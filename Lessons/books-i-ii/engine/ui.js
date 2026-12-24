@@ -111,7 +111,7 @@ function mountRound(box) {
     const scored = cfg.qs.map((q, k) => [q, st.res[k]]).filter(([q]) => !q.transfer);
     const good = scored.filter(([, r]) => r === true).length;
     const missed = scored.filter(([, r]) => r === false);
-    box.append(App.h('p', { class: 'lede', html: `<b>${good} of ${scored.length}</b> predictions held. The transfer exercise is not scored: its point is the reading you wrote against mine.` }));
+    box.append(App.h('p', { class: 'lede', html: `<b>${good} of ${scored.length}</b> predictions held. The transfer exercise is not scored: its point is the reading you wrote.` }));
     if (missed.length) box.append(App.h('div', { class: 'board', html: '<b>Worth another look:</b><ul>' + missed.map(([q]) => `<li>${q.revisit}</li>`).join('') + '</ul>' }));
     else box.append(App.h('p', { html: 'Nothing to revisit. Carry the transfer exercise forward: the question to keep asking of any record is <i>which premise is doing the work, and who supplied it?</i>' }));
     box.append(App.h('button', { class: 'btn', html: 'Retake the round', onclick: () => { st.i = 0; st.res = []; draw(); } }));
@@ -120,10 +120,10 @@ function mountRound(box) {
   draw();
 }
 
-/* ---- transfer exercise: original and a neutral question first, my reading afterwards ---- */
+/* ---- transfer exercise: the original, a neutral question and room for the reader's own notes ---- */
 App.mountTransfer = function (el, c) {
   const key = c.id;
-  const mk = (k, label) => `<label class="small"><b>${label}</b></label><textarea class="ta" data-k="${k}" placeholder="Write it down before you open my reading."></textarea>`;
+  const mk = (k, label) => `<label class="small"><b>${label}</b></label><textarea class="ta" data-k="${k}" placeholder="In your own words."></textarea>`;
   el.innerHTML = `
     <div class="board">
       <div class="small muted">Case bank record <code>${c.id}</code> · family <code>${c.family}</code> · slot “${c.slot}” · batch ${c.batch}</div>
@@ -132,19 +132,9 @@ App.mountTransfer = function (el, c) {
       <h3>A neutral question</h3>
       <p class="say q">Taking only what the record gives you, write down <b>what follows</b>, <b>what remains open</b>, and <b>a plausible rival reading</b>. If another fact is needed to settle something, say which. That is a good answer.</p>
       ${mk('follows', 'What follows')}${mk('open', 'What remains open (and which further fact would settle it)')}${mk('rival', 'A plausible rival reading')}
-      <p><button type="button" class="btn pri" data-reveal>Reveal my reading</button> <span class="small muted">Your notes stay in this browser only.</span></p>
-    </div>
-    <div class="reading hide"></div>`;
-  $$('.ta', el).forEach(t => { const v = store.get('ta:' + key + ':' + t.dataset.k); if (v) t.value = v; t.addEventListener('input', () => store.set('ta:' + key + ':' + t.dataset.k, t.value)); });
-  $('[data-reveal]', el).addEventListener('click', () => {
-    const r = $('.reading', el); r.classList.remove('hide');
-    r.innerHTML = `<div class="board" style="margin-top:12px">
-      <div class="kicker">My reading of ${c.id}</div>
-      <p>${App.chip('m')} <span class="small">Translated by hand from the books’ definitions. I did not run the Lean library, so none of this is output of <code>Cascade.ask</code>. Facts I introduced are listed, each with its source.</span></p>
-      ${c.reading}
+      <p class="small muted">Your notes stay in this browser only.</p>
     </div>`;
-    r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
+  $$('.ta', el).forEach(t => { const v = store.get('ta:' + key + ':' + t.dataset.k); if (v) t.value = v; t.addEventListener('input', () => store.set('ta:' + key + ':' + t.dataset.k, t.value)); });
 };
 
 /* ---- shell ---- */

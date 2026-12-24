@@ -32,7 +32,7 @@ Lessons/
     shell.html              the page frame
     engine/                 machinery: styles, the reasoning core, the UI, reader feedback and the widgets
     content/                stations and questions (slides_*.js); the cases it teaches with (cases.json: each
-                            original, its sha256 and the lesson's reading of it)
+                            original and its sha256)
 ```
 
 A revision of the teaching changes `content/` and leaves `engine/` alone. The stations are still JavaScript (`S({...})` calls with HTML in template strings), not a pure data format. They are kept separate from the engine, which is what a revision needs.
@@ -51,7 +51,7 @@ The split was checked when it was made: reassembled without a stamp, it reproduc
 
 1. **Declarations.** Every Lean name the lesson cites (`Cascade.…`) must be in the active release's declaration directory, which is the server's index for the ordinary build.
 2. **Sections.** Every § reference must name a section of the active release's books: kickers, "Where in the book" lists and inline mentions alike. A bare § in prose belongs to the book its act covers, unless a book is named just before it. A cited title fails if it named the section, a subsection or a run-in head in the version the lesson teaches and no longer does. Words that never named a heading ("last bullet") are a note.
-3. **The run.** Under Node and jsdom, every station opens and every option, toggle, checkbox and select in it runs (941 interactions today) without a script error.
+3. **The run.** Under Node and jsdom, every station opens and every option, toggle, checkbox and select in it runs (937 interactions today) without a script error.
 
 ```sh
 cd Lessons/check && npm ci --ignore-scripts && cd ../..
