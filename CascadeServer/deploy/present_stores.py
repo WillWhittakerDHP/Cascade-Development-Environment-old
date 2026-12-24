@@ -3,12 +3,11 @@
 
     present_stores.py gateway [--apply]             as cascade-gw, the gateway stopped: its records and logs, and
                                                     the foundation's books in the workspaces' homes
-    present_stores.py workspaces [--hold|--apply]   as cascade-gw: each live workspace's checkout and Git store
+    present_stores.py workspaces [--apply]          as cascade-gw: each live workspace's checkout and Git store
     present_stores.py library --root DIR [--apply]  as cascade-library: sources, cards and question records
 
 Without --apply it only counts, at any time, and exits 1 if there is something to take out: step 76 decides by that whether to
-run. For workspaces it names each whose Git store cannot be read, and exits 1 for those, which is worth knowing before a deploy. It prints counts and never a text. Step 76 seals the originals first (cascade-backup
-seal-before-present). What it does not touch is withheld when it is read: the bank's ledger (hash-chained), bridges,
+run. For workspaces it names each whose Git store cannot be read, and exits 1 for those, which is worth knowing before a deploy. It prints counts and never a text. What it does not touch is withheld when it is read: the bank's ledger (hash-chained), bridges,
 formalizations and assessments (an assessment is pinned to a digest of what it judged) and the commissions' store.
 Running it again changes nothing.
 """
@@ -124,14 +123,13 @@ def gateway(apply):
     return done
 
 
-def workspaces(apply, hold=False):
-    """Live research workspaces, each cut to its own commits and the present tree (core.cut). `hold` only bundles the commits that
-    a cut would drop and nothing else has, so that the seal holds them. One whose store cannot be read is left whole, named,
+def workspaces(apply):
+    """Live research workspaces, each cut to its own commits and the present tree (core.cut). One whose store cannot be read is left whole, named,
     and marked: the gateway serves nothing from it until this runs clean on it, or it is retired. One at work is cut when
     its job ends."""
     sys.path.insert(0, os.environ.get("CASCADE_GATEWAY_CODE", "/opt/cascade/gateway"))
     from cascade_gateway import core as C
-    n, held, broken, owed = 0, 0, [], []
+    n, broken, owed = 0, [], []
     for ws in sorted(p.stem for p in (C.STATE / "workspaces").glob("*.json")):
         m = read(C.ws_meta_path(ws)) or {}
         if not live(C, ws, m):
@@ -140,9 +138,7 @@ def workspaces(apply, hold=False):
         try:
             C.git(ws, "rev-parse", "--verify", "HEAD^{commit}")
             C.git(ws, "rev-list", "--objects", "--quiet", "--all", "HEAD")          # everything it refers to is there
-            if hold:
-                held += C.hold_commits(ws)
-            elif apply:
+            if apply:
                 C.cut(ws) or owed.append(ws)
             elif C.at_work(ws):
                 owed.append(ws)
@@ -150,8 +146,7 @@ def workspaces(apply, hold=False):
             broken.append(f"{ws} ({type(e).__name__})")
             if apply:
                 C._mark(ws, unreadable=type(e).__name__)
-    return {"live research workspaces": n, **({"commits bundled that nothing refers to": held} if hold else {}),
-            "Git stores that cannot be read": broken, "at work": owed}
+    return {"live research workspaces": n, "Git stores that cannot be read": broken, "at work": owed}
 
 
 def library(root, apply):
@@ -179,12 +174,11 @@ def main():
     ap.add_argument("store", choices=("gateway", "workspaces", "library"))
     ap.add_argument("--root", type=Path, default=Path("/srv/cascade-library"))
     ap.add_argument("--apply", action="store_true")
-    ap.add_argument("--hold", action="store_true")
     a = ap.parse_args()
-    done = library(a.root, a.apply) if a.store == "library" else gateway(a.apply) if a.store == "gateway" else workspaces(a.apply, a.hold)
+    done = library(a.root, a.apply) if a.store == "library" else gateway(a.apply) if a.store == "gateway" else workspaces(a.apply)
     print(json.dumps({"applied": a.apply, **done}, indent=1))
     left = done["Git stores that cannot be read"] if a.store == "workspaces" else any(done.values())
-    return 1 if left and not (a.apply or a.hold) else 0
+    return 1 if left and not a.apply else 0
 
 
 if __name__ == "__main__":

@@ -62,7 +62,7 @@ Steps, and what triggers each:
 | 67 | lessons | `Lessons/`, `CascadeServer/lessons`; also after an adoption, since lessons are checked against the active release |
 | 70 | backups | `sbin/cascade-backup`, backup units, schedule, layout or `70-backups.sh` |
 | 73 | corpus refresh | `73-corpus-refresh.sh`, `sbin/cascade-corpus-refresh`, its units |
-| 76 | free text out of the live stores, once | After 60, 66 and 70. Later runs find nothing to do. |
+| 76 | free text out of the live stores, once | After 60 and 66. Later runs find nothing to do. |
 | 77 | the stores before the registry, deleted once | After 65 and 70. Later runs find nothing to do. |
 
 Check the full merged diff from the last verified revision of each affected component and read the step scripts. Table order is not execution order. Run 65 before 60 when the gateway depends on a new memory endpoint.

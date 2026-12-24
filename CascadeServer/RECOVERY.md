@@ -46,17 +46,17 @@ refuses a commit from before the registry was renewed, which would write another
 `/commission/pause` (principal beginning `cutover:`) holds commission writes while reads and bindings go on. A flag file in
 the store survives a restart.
 
-## The live stores without free text: step 76 and the kind `before-present`
+## The live stores without free text: step 76
 
-Step 76 (`76-present-stores.sh`, after 60, 66 and 70, before 77) takes free text out of the gateway's records and logs and the
-Library's sources, cards and question records, and cuts live research workspaces to their own commits. It seals the
-originals first as the backup kind `before-present`, read back and pushed: a further archive each time it has something to take
-out, all kept on the server and the newest few off it. The monthly drill checks every one. Each time it is deployed it counts three
+Step 76 (`76-present-stores.sh`, after 60 and 66) takes free text out of the gateway's records and logs and the
+Library's sources, cards and question records, and cuts live research workspaces to their own commits. It
+makes no copy of what it takes out of the records; a daily archive older than the run holds it until that archive ages out.
+Each time it is deployed it counts three
 things: what there is to take out of the records, the copies of the foundation an earlier Lab made in a workspace's home, and the
 live research workspaces, not of an engineering (`CE-`) commission, that stand on a commit of `main` investigators are not
 served. It ends there when there are none. After either store is
 restored from an archive, run it: `apply.sh COMMIT 76`. The
-gateway and the Library are stopped from before the seal until the end, so nothing written in between is missed. A trap
+gateway and the Library are stopped until the end, so nothing is written meanwhile. A trap
 starts them again, and a transient unit (`cascade-present-stores-guard-<pid>`) does so if the step is killed.
 
 To see what it would do, and which workspaces it could not cut, at any time and without changing anything:
@@ -89,14 +89,12 @@ it back. Commits only the workspace had are in the backup's workspace archive. T
 A workspace listed `at work` is cut by the gateway at its next chance: when a job of it ends, when it is taken up again, or
 when the gateway starts. A job that was running when the gateway stopped is waited for in the same way.
 
-To go back: stop
-`cascade-gateway` and `cascade-library`, unpack `state/` over `/srv/cascade/state` and `library/` over
-`/srv/cascade-library` from the archive sealed before the run you undo (records made since would be lost: copy single files instead), start both, and leave step 76 out of deploys while the
-earlier texts are to stay. What was cut from a workspace is in two places. Commits of `main`
+If a run damages a record, take that file from the newest daily `lab` archive (the gateway's) or `library` archive (the
+Library's) that has it whole, with both services stopped, and run the step again. What is cut from a workspace is in two places. Commits of `main`
 and of branches in the server's mirror come back with `git fetch --unshallow` (if that stops at a line with `unshallow <commit>`, with `shallow` moved aside and
 `--refetch`, as above). Commits that only a reflog or an older
-stash named were on neither: they are in `/srv/cascade/state/gateway/held-commits/<name>/*.bundle`, inside `before-present`
-and every daily `lab` archive since. In a full clone, `git fetch <bundle> 'refs/held/*:refs/held/*'` gives them, each
+stash named were on neither: they are in `/srv/cascade/state/gateway/held-commits/<name>/*.bundle`, and in
+every daily `lab` archive. In a full clone, `git fetch <bundle> 'refs/held/*:refs/held/*'` gives them, each
 under its own id. The gateway cuts a store again whenever a workspace is synchronized, and bundles there first in the same way. The bank
 and the commissions are not touched by it.
 

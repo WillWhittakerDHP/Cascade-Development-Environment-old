@@ -131,12 +131,10 @@ ok(code == 0 and r.pop("workspaces holding an extracted foundation") == 1 and no
 code, r = run("workspaces")
 ok(code == 1 and r["Git stores that cannot be read"] == ["broken (GatewayError)"] and r["at work"] == ["busy"] and "unreadable" not in (STATE / "workspaces/broken.json").read_text(),
    "before a deploy: which stores cannot be read, which are at work, and nothing changed", r)
-code, r = run("workspaces", "--hold")
 bundles = lambda: sorted((STATE / "held-commits/one").glob("*.bundle"))  # noqa: E731
-ok(code == 0 and r["commits bundled that nothing refers to"] >= 2 and len(bundles()) == 1 and "refs/held" not in g(repo, "for-each-ref"), "commits nothing refers to are bundled for the seal", r)
 code, r = run("workspaces", "--apply")
 have = lambda c: subprocess.run(["git", "-C", str(repo), "cat-file", "-e", c], capture_output=True).returncode == 0  # noqa: E731
-ok(code == 0 and r["live research workspaces"] == 4 and len(bundles()) == 1, "the live workspaces are cut, and nothing is bundled twice", r)
+ok(code == 0 and r["live research workspaces"] == 4 and len(bundles()) == 1 and "refs/held" not in g(repo, "for-each-ref"), "the live workspaces are cut, and the commits nothing refers to are bundled first", r)
 ok(r["Git stores that cannot be read"] == ["broken (GatewayError)"] and json.loads((STATE / "workspaces/broken.json").read_text())["unreadable"] == "GatewayError",
    "one whose store cannot be read is named and marked, and the rest go on", r)
 m, left = json.loads((STATE / "workspaces/past.json").read_text()), g(past, "ls-files").splitlines()
@@ -233,9 +231,9 @@ only.write_bytes(kept)
 code, r = run("workspaces", "--apply")
 ok(code == 0 and "unreadable" not in meta.read_text() and g(repo, "rev-parse", "HEAD") == own, "and put back by hand, it is served again", r)
 
-# the step itself, as a deploy runs it: root, systemd and the backup stand in
+# the step itself, as a deploy runs it: root and systemd stand in
 opt, stub, said = T / "opt", T / "stub", T / "said"
-for name, body in {"id": "echo 0", "sudo": 'shift 2; exec "$@"', "systemctl": f'echo "$*" >> {said}', "systemd-run": ":", "cascade-backup": f'echo "$*" >> {said}'}.items():
+for name, body in {"id": "echo 0", "sudo": 'shift 2; exec "$@"', "systemctl": f'echo "$*" >> {said}', "systemd-run": ":"}.items():
     put(stub / name, f"#!/bin/sh\n{body}\n").chmod(0o755)
 put(opt / "venv/bin/python", f'#!/bin/sh\nexec {sys.executable} "$@"\n').chmod(0o755)
 for name in ("gateway", "library"):
@@ -256,7 +254,7 @@ for what, p, doc in (("Library", lib / "records/card/CARD-0002.json", {"id": "CA
                      ("gateway state", STATE / "questions/Q-2.json", {"key": "Q-2", "answers": [{"remedy": MARK}]})):
     put(p, doc)
     code, did, out = step()
-    ok(code == 0 and MARK not in p.read_text() and did[:2] == ["stop cascade-gateway cascade-library", "seal-before-present"] and did[-2].startswith("start"),
+    ok(code == 0 and MARK not in p.read_text() and did == ["stop cascade-gateway cascade-library", "start cascade-library cascade-gateway", ""],
        f"after a restore of an older {what} it runs again, however often it has run", out + str(did))
 late = T / "workspaces/late/repo"
 late.parent.mkdir(parents=True)
@@ -264,7 +262,7 @@ subprocess.run(["git", "clone", "-q", f"--separate-git-dir={STATE / 'git/late.gi
 g(late, "checkout", "-qb", "lab/late", first)
 put(STATE / "workspaces/late.json", {"ws": "late", "kind": "research", "branch": "lab/late", "base": "main", "commission": "B9-A01"})
 code, did, out = step()
-ok(code == 0 and "seal-before-present" in did and g(late, "rev-parse", "HEAD") == base, "and for a workspace that stands on an earlier tree, when no record holds anything", out + str(did))
+ok(code == 0 and did[0].startswith("stop") and g(late, "rev-parse", "HEAD") == base, "and for a workspace that stands on an earlier tree, when no record holds anything", out + str(did))
 ok(step()[1] == [""], "and then finds nothing")
 
 print(f"\n{passed} passed, {failed} failed")
