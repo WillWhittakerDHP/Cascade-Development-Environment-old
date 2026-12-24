@@ -200,7 +200,7 @@ class Tree(unittest.TestCase):
         self.put(G.LIBRARY, "WRITES = table()\n")
         self.assertIn("nothing that can be read", " ".join(G.check(self.root)[1]))
         self.setUp()
-        for text in ("CARD-0001", "an extraction card", "a Library bridge", 'record_type="formalization"', "`library_rebuild`", "library_register:review", "FRM-0001"):
+        for text in ("CARD-0001", "an extraction card", "a Library bridge", "a `bridge` record", "the Library's cards", 'record_type="formalization"', "`library_rebuild`", "library_register:review", "FRM-0001"):
             with self.subTest(text=text):
                 self.assertTrue(self.problems(f"See {text}."))
                 self.setUp()

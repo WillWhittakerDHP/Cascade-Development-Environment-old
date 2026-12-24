@@ -57,7 +57,7 @@ LIBRARY = "CascadeServer/library/cascade_library_service.py"
 LIBRARY_RECORDS = {"source", "delivery"}
 SERVER_CODE = ("CascadeServer/library/*.py", "CascadeServer/gateway/cascade_gateway/*.py", "CascadeServer/bank/*.py", "CascadeServer/sandbox/*.py",
                "CascadeServer/research/cascade_research_service.py", "CascadeServer/sbin/*", "CascadeServer/config/surface.json", "CascadeLab/cascadelab/bank/*.py")
-OTHER_RECORD = re.compile(r"\b(?:CARD|FRM|BRG)\b(?:-|\||\))|\bextraction cards?\b|\blibrary[\s_](?:cards?|formalizations?|bridges?|assessments?|rebuild|export)\b"
+OTHER_RECORD = re.compile(r"\b(?:CARD|FRM|BRG)\b(?:-|\||\))|`(?:card|formalization|bridge)`|\bLibrary's\s(?:card|formalization|bridge)|\b(?:cards?|formalizations?|bridges?) in the Library\b|\bextraction cards?\b|\blibrary[\s_](?:cards?|formalizations?|bridges?|assessments?|rebuild|export)\b"
                           r"|\brecord_build\b|\blakebuild\b|\bv_(?:card|formalization|bridge|assessment)\b"
                           r"|\brecord_type\W{1,6}(?:card|formalization|bridge|assessment|review|question)\b|\blibrary_register:(?!source\b)[a-z]+", re.I)
 # Named by the instructions before the gateway registers them. Delete an entry once it is registered.

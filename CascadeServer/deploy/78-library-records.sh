@@ -9,8 +9,8 @@
 #   3. the gateway and the Library stop, the records go, and step 66 installs and starts the Library that has none
 #   4. the gateway starts
 # So nothing is served between the old records and the service that does not know them. If it is killed in 3, both services
-# start again and the step is run again. With nothing to delete, and that Library installed, it stops no service, so it can
-# be run at any time, as after a restore (RECOVERY.md). It always lists the sources the Library does not serve, for someone to look at.
+# start again and the step is run again. With nothing to delete it only runs step 66, so it can be run at any time, as after
+# a restore (RECOVERY.md). It always lists the sources the Library does not serve, for someone to look at.
 . "$(dirname "$0")/lib.sh"; need_root
 P="$DEPLOY_DIR/library_records.py"
 bank() { sudo -u cascade-bank python3 -I -B - ledger "$CASCADE_BANK_ROOT/wd" < "$P"; }
@@ -20,7 +20,7 @@ unserved() { lib unserved "$CASCADE_OPT/library/cascade_library_service.py"; }
 bank || die "the case bank refers to records this step deletes, at the places above, or could not be read: nothing was deleted"
 found=0; lib records || found=$?
 case $found in 0|3) ;; *) die "the Library's store could not be read, as said above: nothing was deleted and no service stopped";; esac
-if [ $found = 0 ] && cmp -s "$SERVER_DIR/library/cascade_library_service.py" "$CASCADE_OPT/library/cascade_library_service.py"; then log "nothing to delete"; unserved; exit 0; fi
+if [ $found = 0 ]; then log "nothing to delete"; bash "$DEPLOY_DIR/66-library.sh"; unserved; exit 0; fi
 t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 for k in library lab; do
   reads_back $k "$t" 2>/dev/null || die "the newest $k archive is missing, over 30 hours old or does not read back (cascade-backup run makes one): nothing was deleted"; done

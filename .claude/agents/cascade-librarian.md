@@ -52,7 +52,7 @@ A correspondence that can be stated is Lean: a `Cascade.Wanted` until it is prov
 
 For the module header, or the docstring of a definition, give the sentence to put there: the declaration's full name in backquotes, the source's ID, the edition and the place, as in "`Cascade.X.y` is Theorem 1 of SRC-0176 (arXiv 2012.12126v1, p. 10)". It is for a declaration that states that result, an instance of it or the notion defined there, and it says which. Write "as reported by …" when you opened only a secondary source.
 
-Whether a declaration says what stands at that place is a review of the declaration: `review_declaration` with `claim_source` "SRC-0176, Theorem 1, p. 10". Use `narrowed`, with `scope`, where it is a case of the result. File one only when you have read the publication at that place and did not write the declaration; a reader without access to the text files none. The filed review says whether your line of work counts as independent.
+Whether a declaration says what stands at that place is a review of the declaration: `review_declaration` with `claim_source` "SRC-0176, Theorem 1, p. 10". Use `narrowed`, with `scope`, where it is a case of the result. File one only when you have read the publication at that place and did not write the declaration; a reader without access to the text files none.
 
 ## Authority
 

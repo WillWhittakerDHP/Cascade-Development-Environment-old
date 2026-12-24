@@ -23,7 +23,7 @@ from pathlib import Path
 
 GONE = {"card": "CARD", "formalization": "FRM", "bridge": "BRG", "question": "OQ"}
 OF_ONE = re.compile(rf"({'|'.join(GONE.values())})-\d{{4,6}}")
-CITED = re.compile(r"\b(?:CARD|FRM|BRG)-\d{4,6}\b")
+CITED = re.compile(r"\b(?:CARD|FRM|BRG|OQ)-\d{4,6}\b")
 
 
 def about(entry):
@@ -61,6 +61,9 @@ def ledger(wd):
 
 
 def records(root, apply):
+    sources = [read(p) for p in sorted((root / "records/source").glob("*.json"))]
+    if not sources:
+        sys.exit(f"{root}/records/source has no source: this is not the Library's store")
     done = {}
     for typ in GONE:                                    # the requests and the journal first: a run cut short is seen by the records
         done[f"{typ} records"] = len(list((root / "records" / typ).glob("*.json")))
@@ -99,7 +102,7 @@ def records(root, apply):
     if apply:
         for d in folders:
             shutil.rmtree(d)
-    keeps = {"sources": len(list((root / "records/source").glob("*.json"))),
+    keeps = {"sources": len(sources),
              "texts": len([d for d in (root / "restricted").glob("SRC-*") if d.is_dir()])}
     print(json.dumps({"deleted" if apply else "to delete": done, "kept": keeps}, indent=1))
     return 3 if not apply and (any(done.values()) or folders) else 0

@@ -1457,7 +1457,8 @@ async def first_reading(declaration: str, commission: str, participant_id: str, 
     the rest (the words come back to you and are not kept), then discloses the intended claim, the
     glosses and earlier reviews. Until then every other tool is refused to calls naming your participant. The lead can
     open one for a reader about to be dispatched (`reader`), with the `claim` the statement is meant to express and
-    where that is from (`claim_source`: a declaration, a path of the repository, a full commit or a commission's number); the reader is shown these only after recording."""
+    where that is from (`claim_source`: a declaration, a path of the repository, a full commit or a commission's number,
+    or a place in a publication, "SRC-0176, Theorem 1, p. 10"); the reader is shown these only after recording."""
     C.require(me(), "memory")
     return await RV.first_reading(me(), declaration, commission, participant_id, reader, account, claim, claim_source, request_id)
 
@@ -1476,9 +1477,8 @@ async def review_declaration(declarations: list[dict], verdict: str, commission:
     application's id) or intended_claim (where the claim is from). `claim_source`: where the version of the intended
     claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number;
     or a place in a publication you read there, "SRC-0176, Theorem 1, p. 10" (`narrowed`, with its scope, where the declaration is a
-    case of what stands there). Such a review is outrun too when the Library's text of it changes,
-    or its record of which work and
-    edition it is. It counts as independent only if you did not write the statement, which nothing here checks.
+    case of what stands there). Such a `stands` is outrun too when the Library's text of it changes,
+    or its record of which work and edition it is. It counts as independent only if you did not write the statement, which nothing here checks.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
     changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read; once the
     edition you read is no longer kept, its hypotheses cannot be looked up and only declarations can be named. Never

@@ -15,7 +15,7 @@ Its hypotheses are looked up in the version it judged, once, when it is filed (s
 
 A review may compare with a publication: `claim_source` is then a source of the Library and a place in it. It keeps the
 digest of the source's record (which work and edition it is) and of the text the Library held, and is outrun as well when
-either changes. It says who made it. It is independent only if the reader did not write the statement, and nothing here
+either changes, unless it is an objection. It says who made it. It is independent only if the reader did not write the statement, and nothing here
 checks that.
 
 A first reading is an account of a statement given before anything but the statement is seen. While one is open for a
@@ -37,11 +37,12 @@ GROUNDS = ("hypothesis", "declaration", "limit", "bank_evidence", "intended_clai
 SOURCE = "where the claim is from: a declaration, a path of the repository, a full commit or a commission's number"
 # A place in a publication: what it is called and its number, so that nothing else is said there.
 PLACE = re.compile(r"(SRC-\d{4,6}), ([\w§().,:;'′*– -]{1,120})")
-PLACES = set("""main theorem theorems thm lemma lemmas lem proposition propositions prop corollary cor definition definitions def
-example examples counterexample remark remarks conjecture claim fact axiom axioms postulate property properties condition
-conditions assumption hypothesis principle scholium notation question result entry construction algorithm equation equations
-figure fig table exercise problem item case step section sections sect sec chapter appendix part book volume vol page pages
-line lines column footnote note observation proof abstract introduction pdf eqs thms and the""".split())
+PLACES = set("""main theorem théorème satz thm lemma lem proposition prop corollary corollaries cor definition def example
+counterexample remark conjecture claim fact axiom postulate property properties condition assumption hypothesis hypotheses
+principle scholium notation question result entry construction algorithm equation eqn figure fig table diagram exercise
+problem item case step section subsection sect sec chapter appendix part paragraph book volume vol page line column footnote
+note observation proof abstract introduction preface pdf and the p pp eq eqs ex rem ch of""".split())
+ROMAN = re.compile(r"[ivxlc]+|[IVXLC]+")
 APPLICATION = re.compile(r"app-[0-9a-f]{16}")
 _HAS: set = set()                                        # the draws and applications the bank has said it has
 DIGESTS = ("statement", "closure", "gloss")
@@ -111,9 +112,9 @@ def standing(review, f):
 def publication(v):
     """The source a claim is compared with, when it is a place in a publication; else None."""
     m = PLACE.fullmatch(v) if isinstance(v, str) else None
-    words = re.findall(r"[^\W\d_]{3,}", m[2]) if m else ()
-    return m[1] if m and re.search(r"\d|theorem|abstract|introduction", m[2], re.I) and all(
-        w.lower() in PLACES or re.fullmatch(r"[ivxlc]+|[IVXLC]+", w) for w in words) else None
+    words = [w for w in re.findall(r"[^\W\d_]{2,}", m[2]) if not ROMAN.fullmatch(w)] if m else ()
+    placed = m and re.search(r"\d|\b(?:[A-Z]|[IVXLC]+)\b|(?i:abstract|introduction|preface|main theorem)", m[2])
+    return m[1] if placed and all({w.lower(), w.lower().removesuffix("s")} & PLACES for w in words) else None
 
 
 def ground(kind, v, f, texts, bank):
@@ -173,19 +174,33 @@ async def texts_of(reviews):
     return await L.texts(ids) if ids else {}
 
 
+async def looked_up(claim_source, f):
+    """What the Library has of the publication this names; None where it names something else there is. Refused otherwise."""
+    if source := publication(claim_source):
+        if (held := await L.texts({source})) is None:
+            raise C.GatewayError("claim_source: the Library did not answer, so the source could not be looked up; nothing was filed, try again")
+        if source not in held:
+            raise C.GatewayError(f"claim_source: the Library has no source {source} (library_search finds sources)")
+        return held[source]
+    if claim_source is not None and not ST.reference(claim_source, f):
+        raise C.GatewayError(f"claim_source: {SOURCE}; or a publication in the Library and the place in it, \"SRC-0176, Theorem 1, p. 10\"")
+    return None
+
+
 def comparison(r, held):
-    """What a comparison with a publication says of itself now, and whether the source or the text it read has changed."""
+    """What a comparison with a publication says of itself now, and whether it is outrun: the source or the text it read
+    has changed. An objection is not: it stands until somebody answers it or the statement changes."""
     if not (source := publication(r.get("claim_source"))):
         return None, False
-    now, was = (held or {}).get(source), r.get("source_text")
-    other = bool(now) and now["record"] != r.get("source_record")
+    now, was, pinned = (held or {}).get(source), r.get("source_text"), r.get("source_record")
+    other = bool(now and pinned) and now["record"] != pinned
     text = bool(now) and was is not None and now["sha256"] != was
     if held is None:
         return {"text": "the Library did not answer, so whether the source or its text changed is not known"}, False
     if now is None:
-        return {"source": "the Library does not serve this source now"}, True
-    return {**({"source": "its record in the Library says another work or edition, or says it otherwise"} if other else {}),
-            **({"text": "changed"} if text else {})}, other or text
+        return {"source": "the Library does not serve this source now"}, r["verdict"] == "stands"
+    return {**({"source": "its record in the Library says another work or edition, or says it otherwise"} if other else {} if pinned else {"source": "which record of it was read is not recorded"}),
+            **({"text": "changed"} if text else {})}, (other or text) and r["verdict"] == "stands"
 
 
 async def _shown(r, f, named=True, library=None):
@@ -290,21 +305,14 @@ async def file(principal, declarations, verdict, grounds, commission, participan
                              f"statement does not have is stated by a declaration of its own{why}")
     if any(g["kind"] == "intended_claim" and publication(g["name"]) and g["name"] != claim_source for g in grounds or ()):
         raise C.GatewayError("grounds: a publication as the intended claim is the one `claim_source` names")
-    held = {}
-    if source := publication(claim_source):
-        if (held := await L.texts({source})) is None:
-            raise C.GatewayError("claim_source: the Library did not answer, so the source could not be looked up; nothing was filed, try again")
-        if source not in held:
-            raise C.GatewayError(f"claim_source: the Library has no source {source} (library_search finds sources)")
-    elif claim_source is not None and not ST.reference(claim_source, f):
-        raise C.GatewayError(f"claim_source: {SOURCE}; or a publication in the Library and the place in it, \"SRC-0176, Theorem 1, p. 10\"")
+    source = await looked_up(claim_source, f)
     stamp = ED.stamp()
     res = await R.call(principal, "/decl/review", {
         "declarations": want, "verdict": verdict, "grounds": grounds or None, "scope": scope,
         "checked": _mark({"declarations": want, "grounds": grounds, "scope": scope}),
         "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
-        "source_text": held[source]["sha256"] if source and held[source]["held"] else None,
-        "source_record": held[source]["record"] if source else None,
+        "source_text": source["sha256"] if source and source["held"] else None,
+        "source_record": source["record"] if source else None,
         "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"), "application": application,
         "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
     return res
@@ -488,8 +496,7 @@ async def gate(tool, args):
 async def first_reading(principal, declaration, commission, participant_id, reader=None, account=None, claim=None,
                         claim_source=None, request_id=None):
     f = F.served()
-    if claim_source is not None and not ST.reference(claim_source, f):
-        raise C.GatewayError(f"claim_source: {SOURCE}")
+    await looked_up(claim_source, f)
     who = reader or participant_id
     key = (R.canonical(commission) if R.is_commission_number(commission) else commission, who)
     if account is None:
@@ -528,7 +535,7 @@ async def first_reading(principal, declaration, commission, participant_id, read
     return {"recorded": res["reading"], "declaration": res["digests"], "account": account,
             **({"changed_since": "the statement, a definition or a gloss changed after you opened it; your account is of "
                                  "the version named"} if changed else {}),
-            "intended_claim": res.get("claim"), "claim_source": res["claim_source"] if ST.reference(res.get("claim_source"), f) else None, "glosses": glosses,
+            "intended_claim": res.get("claim"), "claim_source": res["claim_source"] if publication(res.get("claim_source")) or ST.reference(res.get("claim_source"), f) else None, "glosses": glosses,
             "reviews": await of(principal, [declaration]) or [],
             "next": "compare your account with the claim and the glosses; review_declaration files a judgment, with the "
                     "digests in `declaration`"}

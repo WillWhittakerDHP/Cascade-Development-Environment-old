@@ -46,12 +46,13 @@ async def main():
 
     # ---- filing
     for v, why in (("SRC-0002, Theorem 1", "no source SRC-0002"), ("SRC-0001", "claim_source: where"), ("SRC-0001, the gauge route is dead", "claim_source: where"),
-                   ("SRC-0001, Theorem 1 is false", "claim_source: where"), ("SRC-0001, Theorem 1 (False), p. 3", "claim_source: where")):
+                   ("SRC-0001, Theorem 1 is false", "claim_source: where"), ("SRC-0001, Theorem 5, no proof", "claim_source: where"), ("SRC-0001, Theorem 1 (False), p. 3", "claim_source: where")):
         done, r = await review(claim_source=v)
         ok(not done and why in r, f"refused: {v}", r)
     done, r = await review(**dict(narrowed, grounds=[{"kind": "intended_claim", "name": "SRC-0002, Theorem 1"}]))
     ok(not done and "the one `claim_source` names" in r, "a ground names the publication the review compares with, and no other", r)
-    for v in ("Main Theorem", "Scholium 2", "Notation 2.1", "Hypothesis 3, p. 4", "Principle 1", "entry 5", "Book I, Proposition 47", "Theorem A.1(ii), p. 45", "Eq. (18), pp. 4-5", "Definitions 16–18 and Theorem 5, PDF p. 40", "§5, Cor. 5.6"):
+    for v in ("Main Theorem", "Scholium 2", "Notation 2.1", "Hypothesis 3, p. 4", "Principle 1", "entry 5", "Book I, Proposition 47", "Theorem A.1(ii), p. 45", "Eq. (18), pp. 4-5", "Definitions 16–18 and Theorem 5, PDF p. 40", "§5, Cor. 5.6", "Lemma A", "Section III", "Tables 1-2",
+              "Corollaries 2 and 3", "Preface, p. 2", "Satz 3", "Subsection 2.1", "Exercise 9.3", "Main theorem", "Abstract"):
         ok(RV.publication(f"SRC-0001, {v}") == "SRC-0001", f"a place: {v}")
     answers, L.SOCK = L.SOCK, str(root / "nobody.sock")
     done, r = await review()
@@ -66,6 +67,13 @@ async def main():
     v = await seen(n)
     ok(v["verdict"] == "narrowed" and v["scope"] == ["readOnce g"] and v["grounds"] == narrowed["grounds"], "a narrowed one says the case and the publication", v)
 
+    # ---- a first reading
+    done, r = await call("first_reading", {"declaration": "T.other", "commission": "B9-A02", "participant_id": "lead", "claim_source": "SRC-0002, Theorem 1"}, rest=True)
+    ok(not done and "no source SRC-0002" in r, "a first reading names a source the Library has", r)
+    opened = await do("first_reading", declaration="T.other", commission="B9-A02", participant_id="lead", claim_source=PLACE)
+    told = await do("first_reading", declaration="T.other", commission="B9-A02", participant_id="lead", account="It is true.")
+    ok(PLACE not in json.dumps(opened) and told["claim_source"] == PLACE, "and its place is told once the reading is recorded", (opened, told))
+
     # ---- the source's record
     async def record(**k):
         await do("library_register", record_type="source", id="SRC-0001", record={"kind": "paper", "title": "A theorem", "authors": ["A"], "identifiers": {"arxiv": "1706.03762"},
@@ -75,6 +83,10 @@ async def main():
         v, w = await seen(a), await seen(bare)
         ok(v["state"] == w["state"] == "outrun" and "another work or edition" in v["comparison"]["source"] and "text" not in v["comparison"] and v["verdict"] == "stands",
            f"a source that now says {k} outruns a review that compared with it, its text held or not", (v, w))
+    v = await seen(n)
+    ok(v["state"] == "current" and v["unanswered_objection"] and "another work" in v["comparison"]["source"], "an objection stands when the source's record changes, and says that it did", v)
+    old = {"verdict": "stands", "claim_source": PLACE}
+    ok(RV.comparison(old, await L.texts({"SRC-0001"})) == ({"source": "which record of it was read is not recorded"}, False), "one filed without the record it read is not called changed")
     await record(access={"provenance": "elsewhere", "license": "CC0"}, traditions=["x"])
     ok((await seen(a))["state"] == "current", "where our copy came from, its terms and its traditions are not the work's identity")
 
