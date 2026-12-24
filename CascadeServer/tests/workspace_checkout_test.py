@@ -3,6 +3,7 @@ import asyncio
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 from unittest.mock import patch
 
@@ -235,6 +236,18 @@ with tempfile.TemporaryDirectory() as tmp:
             alone = make("cascade-research-6", None)
             (C.WS_ROOT / "cascade-research-6/repo/Loose.lean").write_text("PLANTED-NOTE")
             assert make("cascade-research-6", two)["commission"] == "B002" and not (C.WS_ROOT / "cascade-research-6/repo/Loose.lean").exists()
+            # So is a damaged one, which its own commission, still open, is told of.
+            C._mark("cascade-research-6", unreadable=C.BEYOND)
+            refused(lambda: make("cascade-research-6", two), "lacks objects")
+            refused(lambda: make("cascade-research-6", one), "lacks objects")
+            with C._CUTTING.setdefault("cascade-research-6", threading.Lock()):
+                refused(lambda: make("cascade-research-6", one, ended=True), "being repaired")
+            before = len(list((C.STATE / "handed-on/cascade-research-6").iterdir()))
+            refused(lambda: make("cascade-research-6", two, ended=True), "lacks objects")
+            (C.WS_ROOT / "retired-cascade-research-6").rename(root / "handed-on-6")
+            assert make("cascade-research-6", {"commission": "B003", "participant_id": "lead"}, ended=True)["commission"] == "B003" and "unreadable" not in C.get_ws("cascade-research-6")
+            assert len(list((C.STATE / "handed-on/cascade-research-6").iterdir())) == before + 1
+            (C.WS_ROOT / "retired-cascade-research-6").rename(root / "handed-on-6b")
             # What an open commission could never publish does not hold its workspace for good.
             (C.WS_ROOT / "cascade-research-6/repo/job.log").write_text("x")
             assert make("cascade-research-6", one)["commission"] == "B001"
