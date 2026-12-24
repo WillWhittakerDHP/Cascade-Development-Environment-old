@@ -2687,9 +2687,11 @@ class NChecksLists(unittest.TestCase):
 
     def test_what_the_archive_ships_beside_its_lean_is_unpacked_for_the_release_tier(self):
         from cascadelab import nchecks
+        if not Path(foundation.current()["archive_path"]).is_file():         # a research checkout does not have it
+            self.skipTest(INAPPLICABLE + "the foundation's archive is not in this checkout")
         with tempfile.TemporaryDirectory() as td:
             nchecks.unpack_beside(td)
-            self.assertTrue(nchecks.compatibility(Path(td))["ok"])
+            self.assertTrue(nchecks.compatibility(Path(td))["compatible"])
             t, c = nchecks.readme_checks(Path(td))                           # the selected foundation's own README
             self.assertIn("tests/CaseBank.lean", t)
             self.assertIn("ConflictingIdentifier", c)
