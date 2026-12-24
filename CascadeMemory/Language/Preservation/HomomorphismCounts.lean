@@ -12,6 +12,11 @@ images of maps, such as the visible interpretations.  Whether a homomorphism exi
 determines an interpretation only up to homomorphic equivalence (`Hom.id` and `Hom.comp`; `isolated_addition_counted`
 separates the two relations).  Injective homomorphisms both ways between finite interpretations are isomorphisms
 (`iso_of_injective_homs`); with `f = g` this says that an injective endomorphism is an automorphism.
+
+A finite interpretation is a **core** when each of its endomorphisms is injective (`IsCore`).  Every finite
+interpretation retracts onto a core (`exists_retract_isCore`), and two are homomorphically equivalent iff their cores
+are isomorphic (`homEquiv_iff_cores_iso`), so the core is determined up to isomorphism.  Cores of graphs are the
+subject of SRC-0090 (Hell and Nešetřil, *The core of a graph*).
 -/
 
 set_option autoImplicit false
@@ -140,5 +145,56 @@ theorem iso_iff_card_hom_eq [Finite E] [Finite E'] {I : Interp σ E} {J : Interp
     obtain ⟨⟨f, hf⟩⟩ := (Nat.card_pos_iff.1 h₁).1
     obtain ⟨⟨g, hg⟩⟩ := (Nat.card_pos_iff.1 h₂).1
     exact (iso_of_injective_homs f g hf hg).nonempty
+
+/-! ## Cores -/
+
+/-- The inverse isomorphism. -/
+def Iso.symm {I : Interp σ E} {J : Interp σ E'} (h : Iso I J) : Iso J I where
+  equiv := h.equiv.symm
+  dom_iff s e := by simpa using (h.dom_iff s (h.equiv.symm e)).symm
+  const_eq c := by simp [h.const_eq]
+  holds_iff r es := by rw [← h.holds_iff]; simp
+
+/-- Every endomorphism is injective.  For a finite interpretation this says that every endomorphism is an automorphism
+(`iso_of_injective_homs`); infinite cores are usually defined by a stronger condition. -/
+def IsCore (I : Interp σ E) : Prop := ∀ f : Hom I I, Function.Injective f.toFun
+
+theorem exists_retract_isCore [Finite E] (I : Interp σ E) :
+    ∃ (F : Type) (_ : Finite F) (K : Interp σ F) (r : Hom I K) (i : Hom K I), IsCore K ∧ r.comp i = Hom.id K := by
+  classical
+  -- a homomorphically equivalent interpretation with the fewest elements
+  have hP : ∃ n, ∃ (F : Type) (_ : Finite F) (K : Interp σ F), HomEquiv I K ∧ Nat.card F = n :=
+    ⟨_, E, inferInstance, I, ⟨⟨Hom.id I⟩, ⟨Hom.id I⟩⟩, rfl⟩
+  obtain ⟨F, _, K, ⟨⟨a⟩, ⟨b⟩⟩, hc⟩ := Nat.find_spec hP
+  have hK : IsCore K := fun f => by
+    let g : F → Set.range f.toFun := Set.rangeFactorization f.toFun
+    have hg : Function.Surjective g := Set.rangeFactorization_surjective
+    let p : Hom K (K.image g) := ⟨g, fun s e he => ⟨e, he, rfl⟩, fun c e he => by simp [Interp.image, he],
+      fun r es h => ⟨es, h, rfl⟩⟩
+    let q : Hom (K.image g) K := ⟨Subtype.val, by rintro s _ ⟨e, he, rfl⟩; exact f.dom s e he, by
+        intro c e he
+        obtain ⟨d, hd, rfl⟩ := Option.map_eq_some_iff.1 he
+        exact f.const c d hd, by
+        rintro r _ ⟨ds, h, rfl⟩; rw [List.map_map]; exact f.holds r ds h⟩
+    have hle := Nat.find_min' hP ⟨_, inferInstance, K.image g, ⟨⟨p.comp a⟩, ⟨b.comp q⟩⟩, rfl⟩
+    have he := (hc.trans_le hle).antisymm (Nat.card_le_card_of_surjective g hg)
+    exact fun x y hxy => ((Nat.bijective_iff_surjective_and_card g).2 ⟨hg, he⟩).1 (Subtype.ext hxy)
+  obtain ⟨h, hh⟩ := iso_of_injective_homs (a.comp b) (a.comp b) (hK _) (hK _)
+  refine ⟨F, inferInstance, K, a, b.comp h.symm.toHom, hK, Hom.ext_toFun (funext fun e => ?_)⟩
+  exact (hh _).symm.trans (h.equiv.apply_symm_apply e)
+
+theorem homEquiv_iff_cores_iso {F F' : Type} [Finite F] [Finite F'] {I : Interp σ E} {J : Interp σ E'}
+    {K : Interp σ F} {L : Interp σ F'} (hK : IsCore K) (hL : IsCore L) (hIK : HomEquiv I K) (hJL : HomEquiv J L) :
+    HomEquiv I J ↔ Nonempty (Iso K L) := by
+  obtain ⟨⟨a⟩, ⟨a'⟩⟩ := hIK
+  obtain ⟨⟨b⟩, ⟨b'⟩⟩ := hJL
+  constructor
+  · rintro ⟨⟨f⟩, ⟨g⟩⟩
+    let u : Hom K L := b.comp (f.comp a')
+    let v : Hom L K := a.comp (g.comp b')
+    exact (iso_of_injective_homs u v (Function.Injective.of_comp (f := v.toFun) (hK (v.comp u)))
+      (Function.Injective.of_comp (f := u.toFun) (hL (u.comp v)))).nonempty
+  · rintro ⟨e⟩
+    exact ⟨⟨b'.comp (e.toHom.comp a)⟩, ⟨a'.comp (e.symm.toHom.comp b)⟩⟩
 
 end Cascade.Language
