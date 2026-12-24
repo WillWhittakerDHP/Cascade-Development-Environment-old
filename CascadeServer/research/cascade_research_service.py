@@ -297,7 +297,7 @@ def chain(cid):
 
 
 # ---------------------------------------------------------------- reviews of declarations
-# Evidence about the mathematics, kept beside the commissions that produced it and not with the cards: one file per
+# Evidence about the mathematics, kept beside the commissions that produced it: one file per
 # review, never edited. A review names each declaration it judged with the digests it was read at: its statement, the
 # closure of definitions the statement unfolds through, and the glosses of its primitives. The service stores and
 # returns them; whether a review still speaks of today's mathematics is for the reader of the current facts to say
@@ -465,6 +465,9 @@ def decl_review(b):
     text = b.get("source_text")                             # the digest of the publication's text it was compared with, if the Library holds it
     if text is not None and not (isinstance(text, str) and re.fullmatch(r"[0-9a-f]{64}", text)):
         raise Bad("source_text: a digest")
+    record = b.get("source_record")                         # the digest of what the Library's record said the publication is
+    if record is not None and not (isinstance(record, str) and re.fullmatch(r"[0-9a-f]{64}", record)):
+        raise Bad("source_record: a digest")
     made = b.get("introduced_by")                           # the commissions that wrote the declarations, as the gateway found them; None: not known
     if made is not None and not (isinstance(made, list) and made and len(made) <= 40 and all(isinstance(x, str) and CID_RE.match(x) for x in made)):
         raise Bad("introduced_by: commission numbers")
@@ -503,7 +506,7 @@ def decl_review(b):
                     and r["participant_id"] == bound["participant_id"] and r["declaration"] in {d["name"] for d in decls}]
         meta = {"declarations": decls, "application": app, "verdict": verdict, "scope": scope, "grounds": grounds, "checked": checked, "commission": bound["commission"],
                 "participant_id": bound["participant_id"], "line": bound.get("line"), "filed_at": now(), "filed_by": who,
-                "claim_source": _text(b, "claim_source", 300, required=False), "source_text": text, "introduced_by": made, "answers": answers,
+                "claim_source": _text(b, "claim_source", 300, required=False), "source_text": text, "source_record": record, "introduced_by": made, "answers": answers,
                 "first_readings": readings, "revision": b.get("revision"), "foundation_build": b.get("foundation_build"),
                 **({"older_scope": True} if b.get("older_scope") else {})}
         return {"review_id": name, "verdict": verdict, "declarations": decls, **({"application": app} if app else {}),

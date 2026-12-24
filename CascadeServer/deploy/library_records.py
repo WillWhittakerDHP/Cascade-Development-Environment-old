@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """The Library holds sources and their texts, and no other record (deploy step 78).
 
-    library_records.py ledger WD                       as cascade-bank: which entries of the case bank's ledger, or the
-                                                       applications they record, refer to a record that goes. Exits 1
-                                                       and names the entries if there are any
+    library_records.py ledger WD                       as cascade-bank: which entries of the case bank's ledger, the
+                                                       applications they record, or cases of its collection refer to a
+                                                       record that goes. Exits 1 and names them if there are any
     library_records.py records ROOT [--apply]          as cascade-library: the other records, what requests/ and the
                                                        journal hold of them, and their counters. Without --apply it
-                                                       only counts, and exits 1 if there is any
+                                                       only counts, and exits 3 if there is any
     library_records.py unserved ROOT SERVICE           as cascade-library: the id and title of each source the service
                                                        (its file) does not serve
 
-It prints counts, ids and those titles, and never a text. Sources, their history and the texts are not opened for
+Any other exit means that a store could not be read. It prints counts, ids and those titles, and never a text. Sources, their history and the texts are not opened for
 writing. Running it again finds nothing.
 """
 import importlib.util
@@ -40,14 +40,23 @@ def replace(p, text):
     os.replace(tmp, p)
 
 
+def read(p):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError) as e:
+        sys.exit(f"{p} cannot be read ({type(e).__name__})")
+
+
 def ledger(wd):
-    entries = json.loads((wd / "LEDGER.json").read_text())["events"]
+    entries = read(wd / "LEDGER.json")["events"]
     where = {e["application_id"]: e["seq"] for e in entries if e.get("application_id")}
     hits = {e["seq"] for e in entries if CITED.search(json.dumps(e))}
     for p in sorted((wd / "applications").glob("*.json")):
         if CITED.search(p.read_text()):
             hits.add(where.get(p.stem, f"application {p.stem}"))
-    print(json.dumps({"ledger entries": len(entries), "that refer to a record that goes": sorted(hits, key=str)}))
+    cases = read(wd / "working/collection.json")["cases"]
+    hits |= {f"case {c['id']}" for c in cases if CITED.search(json.dumps(c))}
+    print(json.dumps({"ledger entries": len(entries), "cases": len(cases), "that refer to a record that goes": sorted(hits, key=str)}))
     return bool(hits)
 
 
@@ -57,11 +66,11 @@ def records(root, apply):
         done[f"{typ} records"] = len(list((root / "records" / typ).glob("*.json")))
     kept, gone = [], []
     for p in sorted((root / "requests").glob("*.json")):
-        r = json.loads(p.read_text())
+        r = read(p)
         if isinstance(r.get("result"), dict) and about(r["result"]):
             gone.append(p)
     done["requests"] = len(gone)
-    left = [p for d in ("requests", "records/source") for p in (root / d).glob(".*.tmp")]
+    left = [p for d in (".", "requests", "records/source") for p in (root / d).glob(".*.tmp")]
     done["unfinished files"] = len(left)
     if apply:
         for p in gone + left:
@@ -79,7 +88,7 @@ def records(root, apply):
     if apply and len(kept) < len(lines):
         replace(journal, "".join(kept))
     ids = root / "ids.json"
-    counters = json.loads(ids.read_text()) if ids.exists() else {}
+    counters = read(ids) if ids.exists() else {}
     done["counters"] = len(set(counters) - {"source"})
     if apply and done["counters"]:
         if "source" in counters:
@@ -93,7 +102,7 @@ def records(root, apply):
     keeps = {"sources": len(list((root / "records/source").glob("*.json"))),
              "texts": len([d for d in (root / "restricted").glob("SRC-*") if d.is_dir()])}
     print(json.dumps({"deleted" if apply else "to delete": done, "kept": keeps}, indent=1))
-    return not apply and bool(any(done.values()) or folders)
+    return 3 if not apply and (any(done.values()) or folders) else 0
 
 
 def unserved(root, service):

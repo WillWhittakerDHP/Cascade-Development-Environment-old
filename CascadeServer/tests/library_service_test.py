@@ -71,6 +71,14 @@ c, r = call("/search", {"query": "zzz"}); check(r["records"] == [] and r["texts"
 c, r = call("/search", {"query": "largest homomorphisms absentword"})
 check(sorted(r["texts"][0]["pages"]) == [1, 2] and r["texts"][0]["snippets"], "texts likewise, page by page", r["texts"])
 
+# a snippet shows the rarest word of the query that the page has, where most of the others stand with it
+S = {}
+exec(open(os.path.join(here, "../library/cascade_library_service.py")).read().split("# ------------------------------------------------------------------------------------------- HTTP")[0], S)
+page = "the start of it all and nothing of note. " * 20 + "A bisimulation. " + "the end of it. " * 40 + "the largest bisimulation is defined"
+order, weight = S["ranked"]([page, "the other page of the text", "the largest of all"], ["the", "of", "largest", "bisimulation", "absent"])
+check("the largest bisimulation is defined" in S["snippet"](page, weight), "a snippet is centred on the rarest word, not on the first common one", S["snippet"](page, weight))
+check("bisimulation" in S["snippet"](page, {"the": 0.1, "bisimulation": 1}), "with one rare word too")
+
 # the record types there are, and no other
 for t in ("card", "formalization", "bridge", "review", "assessment", "question"):
     c, r = reg(t, {"source": "SRC-0001"}); check(c == 400 and r["error"] == "record_type must be one of ['source', 'delivery']", f"{t}: an unknown record type", r)
@@ -93,7 +101,13 @@ c, r = call("/query", {"ids": ["SRC-0001"]}); check(r["view"] == "full" and r["r
 check(call("/query", {"view": "summary"})[0] == 400, "view is brief or full")
 import hashlib
 c, r = call("/texts", {"ids": ["SRC-0001", s2, "SRC-0999"]})
+kept = {i: r["sources"][i].pop("record") for i in ("SRC-0001", s2)}
 check(c == 200 and r["sources"] == {"SRC-0001": {"held": True, "sha256": hashlib.sha256(txt.encode()).hexdigest()}, s2: {"held": False, "sha256": None}}, "the digest of a held text, and no text", r)
+of_record = lambda: call("/texts", {"ids": ["SRC-0001"]})[1]["sources"]["SRC-0001"]["record"]
+reg("source", dict(src, title="Universal coalgebra", access=dict(src["access"], provenance="another copy")), id="SRC-0001")
+same = of_record(); reg("source", dict(src, title="Another work"), id="SRC-0001"); differs = of_record()
+check(same == kept["SRC-0001"] != kept[s2] and differs != same, "the digest of a record is of the work and edition it names, and of nothing else")
+reg("source", dict(src, title="Universal coalgebra"), id="SRC-0001")
 
 # numbers are never reused
 last = more(4, "To be removed"); os.remove(root + f"/records/source/{last}.json")

@@ -27,11 +27,15 @@ async def request(method, path, body=None, timeout=900):
     raw = json.dumps(body or {}).encode()
     writer.write(f"{method} {path} HTTP/1.1\r\nHost: library\r\nContent-Type: application/json\r\n"
                  f"Content-Length: {len(raw)}\r\nConnection: close\r\n\r\n".encode() + raw)
-    await writer.drain()
-    data = await asyncio.wait_for(reader.read(), timeout)
-    writer.close()
-    head, _, payload = data.partition(b"\r\n\r\n")
-    return int(head.split()[1]), json.loads(payload or b"{}")
+    try:
+        await writer.drain()
+        data = await asyncio.wait_for(reader.read(), timeout)
+        head, _, payload = data.partition(b"\r\n\r\n")
+        return int(head.split()[1]), json.loads(payload)
+    except (OSError, asyncio.TimeoutError, IndexError, ValueError):
+        raise C.GatewayError("the library service did not finish its answer; it may have done what was asked, so repeat a write with the same request_id")
+    finally:
+        writer.close()
 
 
 async def call(p: C.Principal, path, body=None, method="POST"):
@@ -76,11 +80,11 @@ async def op_register(p, record_type: str, record: dict, commission: str | None 
 
 
 async def texts(sources):
-    """{source: {"held", "sha256"}} for those of these the Library serves; None when it does not answer. For the reviews
+    """{source: {"held", "sha256", "record"}} for those of these the Library serves; None when it does not answer. For the reviews
     that compare a declaration with a publication, so it asks for no permission and returns no text."""
     try:
         code, res = await request("POST", "/texts", {"ids": sorted(sources)}, timeout=30)
-    except (C.GatewayError, OSError, ValueError, asyncio.TimeoutError):
+    except C.GatewayError:
         return None
     return res.get("sources") if code == 200 else None
 

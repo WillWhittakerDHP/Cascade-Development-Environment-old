@@ -14,10 +14,11 @@ statement changed since, the review is refused, or kept for exactly the older ve
 Its hypotheses are looked up in the version it judged, once, when it is filed (stated.mark).
 
 A review may compare with a publication: `claim_source` is then a source of the Library and a place in it. It keeps the
-digest of the text the Library held, and is outrun as well when that text changes. Such a comparison is independent when
-it comes from another line of work than every commission whose published changes wrote the declarations; the mirror of the
-repository is asked once, when the review is filed, and where it does not say, or names an engineering commission,
-which also moves the mathematics of others, independence is not established.
+digest of the source's record (which work and edition it is) and of the text the Library held, and is outrun as well when
+either changes. Such a comparison is independent when it comes from another line of work than every commission whose
+published changes wrote the declarations; the mirror of the repository is asked once, when the review is filed, and where
+it does not say so of each declaration, or names an engineering commission, which also moves the mathematics of others,
+independence is not established.
 
 A first reading is an account of a statement given before anything but the statement is seen. While one is open for a
 participant, every other tool that could show a comment, gloss, claim, lead or earlier judgment is refused to calls
@@ -38,9 +39,9 @@ GROUNDS = ("hypothesis", "declaration", "limit", "bank_evidence", "intended_clai
 SOURCE = "where the claim is from: a declaration, a path of the repository, a full commit or a commission's number"
 # A place in a publication, in the words places are given in, so that nothing else is said there.
 LABEL = r"\(?(?:[A-Z]{0,3}[.-]?\d[\w.:'′*-]{0,11}|[ivxlcIVXLC]{1,7}|[A-Za-z]|\*{1,3})'?\)?(?:\s?\((?:\d{1,3}|[ivxlc]{1,5}|[A-Za-z]|\*{1,3})'?\))?"
-PART = (r"(?:§§?|(?:theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|def|example|ex|counterexample|remark|rem|conjecture|claim|fact|axiom|postulate|"
-        r"property|condition|assumption|construction|algorithm|equation|eq|figure|fig|table|exercise|problem|item|case|step|section|sect|sec|chapter|ch|appendix|"
-        r"part|volume|vol|page|pp?|line|column|footnote|note|observation|proof|abstract|introduction)s?\b\.?)"
+PART = (r"(?:§§?|(?:main theorem|theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|def|example|ex|counterexample|remark|rem|conjecture|claim|fact|axiom|postulate|"
+        r"property|condition|assumption|hypothesis|principle|scholium|notation|question|result|entry|construction|algorithm|equation|eq|figure|fig|table|exercise|problem|item|case|step|section|sect|sec|chapter|ch|appendix|"
+        r"part|book|volume|vol|page|pp?|line|column|footnote|note|observation|proof|abstract|introduction)s?\b\.?)"
         rf"(?:\s?{LABEL}(?:\s?[-–]\s?{LABEL}|(?:,| and) {LABEL}(?![\w.]))*)?")
 PLACE = re.compile(rf"(SRC-\d{{4,6}}), (?=.{{1,120}}$)({PART}(?:(?:, | of | and |; ){PART})*)", re.I)
 COMMISSION = re.compile(r"(?<![\w-])(?:B\d{1,2}-[AB]-?\d{2,3}|(?:CE|CT|RR)-?\d{2,3}|[ABC]\d{3})(?![\w-])")
@@ -116,25 +117,112 @@ def publication(v):
     return m and m[1]
 
 
-def writers(names, f):
-    """The commissions whose changes to main added or moved these declarations, under any name recorded for them. None,
-    not known, where such a change names no commission, none is found, or one is the foundation's, which is written
-    elsewhere. A change names one in its subject or a `Cascade-Lab-Commission:` line. Any declaration of the same last
-    name counts: that can only make a comparison less independent."""
-    if any((f.get(n) or {}).get("tier") == "foundation" for n in names):
-        return None
-    last = "|".join(sorted({re.escape(o.rsplit(".", 1)[-1]) for n in names for o in (n, *recorded(CI.earlier).get(n, ()))}))
-    try:
-        out = C.git("mirror", "-c", f"safe.directory={C.MIRROR}", "log", "refs/heads/main", "--no-renames", "--format=%x1e%s%x1f%B", "--pickaxe-regex",
-                    "-S" + r"(theorem|lemma|def|abbrev|structure|class|inductive|instance|opaque|axiom)[[:space:]]+([^[:space:]]*\.)?(" + last
-                    + r")($|[^[:alnum:]_'.!?])", "--", "*.lean", bare_dir=C.MIRROR) if C.MIRROR.is_dir() else ""
-    except (C.GatewayError, OSError):
-        return None
-    found = []
+KEYWORD = "(theorem|lemma|def|abbrev|structure|class|inductive|instance|opaque|axiom)"
+COMMAND = re.compile(r"^(?=@\[|/--|/-!|#|(?:private|protected|noncomputable|nonrec|partial|unsafe|public|meta|theorem|lemma|def|abbrev|structure|class|inductive|coinductive|"
+                     r"instance|opaque|axiom|example|mutual|namespace|section|end|variable|universe|open|export|include|omit|set_option|attribute|local|scoped|notation|"
+                     r"infix[lr]?|prefix|postfix|macro|macro_rules|syntax|elab|elab_rules|initialize|deriving|import)\b)", re.M)
+CONTEXT = re.compile(r"(?:variable|universe|open|include|omit|set_option|local|scoped|notation|infix[lr]?|prefix|postfix)\b")
+COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.S)
+MOST_FILES = 40
+
+
+def _log(*args):
+    """[(commit, the commissions it names or None, [(path, blob, its parents' blobs)])], from the mirror's history."""
+    out = _mirror("log", "--no-renames", "--no-abbrev", "--raw", "--format=%x1e%H%x1f%s%x1f%B%x1f", *args)
+    rows = []
     for row in out.split("\x1e")[1:]:
-        subject, _, body = row.partition("\x1f")
-        found.append(set(COMMISSION.findall(" ".join([subject, *re.findall(r"^\s*Cascade-Lab-Commission:(.*)$", body, re.M)]))))
-    return sorted(set().union(*found))[:40] if found and all(found) else None
+        commit, subject, body, raw = row.split("\x1f", 3)
+        said = COMMISSION.findall(" ".join(re.findall(r"^\s*Cascade-Lab-Commission:(.*)$", body, re.M)))
+        files = [(m[2], m[1].split()[-1], m[1].split()[:-1]) for m in re.finditer(r"^:+(?:\d{6} )+((?:[0-9a-f]{40} ?)+) [A-Z]+\t(.*)$", raw, re.M)]
+        rows.append((commit, {*said, *COMMISSION.findall(subject)} if said else None, files))
+    return rows
+
+
+def _mirror(*args, **k):
+    return C.git("mirror", "-c", f"safe.directory={C.MIRROR}", "-c", "core.quotePath=false", *args, bare_dir=C.MIRROR, **k)
+
+
+def _header(names, space, other, word):
+    """An expression for where a declaration of one of these last names starts, in git's syntax or in Python's."""
+    last = "|".join(sorted({re.escape(n.rsplit(".", 1)[-1]) for n in names}))
+    return rf"{KEYWORD}({space}*\(priority[^)]*\))?{space}+({other}*\.)?({last})($|\.\{{|[^{word}'.!?])"
+
+
+def _as_written(text, header):
+    """The declarations of these last names in a file, each with the lines before it that say what its variables and
+    notation are."""
+    context, out = "", set()
+    for part in COMMAND.split(text):
+        if CONTEXT.match(part):
+            context += " " + " ".join(part.split())
+        elif header.search(part):
+            out.add((context, " ".join(part.split())))
+    return out
+
+
+def _writers(name, f, revision):
+    """The commissions of every change that wrote or moved this one declaration, or None."""
+    row = f.get(name) or {}
+    if row.get("tier") == "foundation" or not (row.get("file") and row.get("line") and row.get("end")):
+        return None
+    names = (name, *recorded(CI.earlier).get(name, ()))
+    lines = _mirror("show", f"{revision}:{row['file']}").split("\n")[row["line"] - 1:row["end"]]
+    if not re.search(_header((name,), r"\s", r"\S", r"\w"), COMMENT.sub(" ", "\n".join(lines))):
+        return None                                      # a field, or an instance without a name: its history is not found by name
+    hits = _log(revision, "--pickaxe-regex", "-S" + _header(names, "[[:space:]]", "[^[:space:]]", "[:alnum:]_"), "--", "*.lean")
+    found = {c: who for c, who, _ in hits}
+    if not all(found.values()):
+        return None
+    header, moved = re.compile(_header(names, r"\s", r"\S", r"\w")), {c: files for c, _, files in hits}
+    todo, seen = [row["file"]], set()
+    while todo:
+        path = todo.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        if len(seen) > MOST_FILES:
+            return None
+        history = [(c, who, new, old) for c, who, files in _log("-c", revision, "--", f":(literal){path}") for p, new, old in files if p == path]
+        want = sorted({b for _, _, new, old in history for b in (new, *old) if b.strip("0")})
+        parts = re.split(r"^([0-9a-f]{40}) blob \d+\n", _mirror("cat-file", "--batch", input="".join(b + "\n" for b in want)), flags=re.M)
+        said = {b: _as_written(x, header) for b, x in zip(parts[1::2], parts[2::2])}
+        if set(want) - set(said):
+            return None
+        wrote = False
+        for c, who, new, old in history:
+            now, before = said.get(new), [said.get(b) for b in old]
+            if now and all(now != b for b in before):
+                if not who:
+                    return None
+                wrote, found[c] = True, who
+                if not any(before):                      # it came to this file here: from the files that lost it, if any did
+                    if c not in moved:                   # a merge wrote it here: where it was before is not looked for
+                        return None
+                    todo += [p for p, _, _ in moved[c]]
+        if not wrote:
+            return None
+    return set().union(*found.values())
+
+
+def writers(names, f):
+    """The commissions whose changes to main wrote these declarations as they stand: every change that added one, moved
+    it, or changed its text or the variables and notation declared before it in its file, under any name recorded for it.
+    None, not known, unless that is known of each of them: where one is the foundation's, which is written elsewhere, is
+    not found where the edition has it with its name, or was so changed by a commit without a `Cascade-Lab-Commission:`
+    line. A commission in a commit's subject may be there for another reason, so it is counted beside that line and never
+    in its place; and so is every change that added or removed a declaration of the same last name. Both only make a
+    comparison less independent. Definitions a statement is made of have writers of their own, who are not looked for."""
+    try:
+        if not C.MIRROR.is_dir():
+            return None
+        revision, out = ED.stamp().get("revision") or "refs/heads/main", set()
+        for name in names:
+            if not (found := _writers(name, f, revision)):
+                return None
+            out |= found
+    except (C.GatewayError, OSError, ValueError):
+        return None
+    return sorted(out) if len(out) <= 40 else None
 
 
 def ground(kind, v, f, texts, bank):
@@ -195,14 +283,17 @@ async def texts_of(reviews):
 
 
 def comparison(r, held):
-    """What a comparison with a publication says of itself now, and whether the text it read has changed."""
+    """What a comparison with a publication says of itself now, and whether the source or the text it read has changed."""
     if not (source := publication(r.get("claim_source"))):
         return None, False
     now, was = (held or {}).get(source), r.get("source_text")
-    changed = held is not None and (now is None or was is not None and now["sha256"] != was)
+    other = bool(now) and now["record"] != r.get("source_record")
+    text = bool(now) and was is not None and now["sha256"] != was
+    changed = held is not None and (now is None or other or text)
     return {"independent": "not established" if r.get("independent") is None else r["independent"],
-            **({"text": "the Library did not answer, so whether its text changed is not known"} if held is None else
-               {"text": "changed" if now else "the Library does not serve this source now"} if changed else {})}, changed
+            **({"text": "the Library did not answer, so whether the source or its text changed is not known"} if held is None else
+               {"source": "the Library does not serve this source now"} if not now else
+               {**({"source": "its record in the Library says another work or edition, or says it otherwise"} if other else {}), **({"text": "changed"} if text else {})})}, changed
 
 
 async def _shown(r, f, named=True, library=None):
@@ -321,7 +412,8 @@ async def file(principal, declarations, verdict, grounds, commission, participan
         "declarations": want, "verdict": verdict, "grounds": grounds or None, "scope": scope,
         "checked": _mark({"declarations": want, "grounds": grounds, "scope": scope}),
         "claim_source": claim_source, "answers": answers, "older_scope": older_scope or None,
-        "source_text": held[source]["sha256"] if source and held[source]["held"] else None, "introduced_by": made,
+        "source_text": held[source]["sha256"] if source and held[source]["held"] else None,
+        "source_record": held[source]["record"] if source else None, "introduced_by": made,
         "revision": stamp.get("revision"), "foundation_build": stamp.get("foundation_build"), "application": application,
         "commission": commission, "participant_id": participant_id, "request_id": request_id}, write=True)
     return res

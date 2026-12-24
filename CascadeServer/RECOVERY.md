@@ -102,8 +102,8 @@ and the commissions are not touched by it.
 
 Step 78 (`78-library-records.sh`) leaves sources and their texts in the Library's store and deletes every other record. After
 the Library is restored from an archive, run it: `apply.sh COMMIT 78`. An archive older than the run holds the records until
-that archive ages out. If the step stops at the bank's ledger, the entries it names refer to a record it would delete: nothing
-was changed, and what to do about those entries is the Owner's decision. If it fails after the services stopped, they start
+that archive ages out. If the step stops at the bank, the ledger entries and cases it names refer to a record it would delete: nothing
+was changed, and what to do about them is the Owner's decision. If it says that the Library's store cannot be read, no service was stopped. If it fails after the services stopped, they start
 again; run it again. To see what it would delete, changing nothing:
 
 ```sh

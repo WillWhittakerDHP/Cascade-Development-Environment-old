@@ -1476,7 +1476,7 @@ async def review_declaration(declarations: list[dict], verdict: str, commission:
     application's id) or intended_claim (where the claim is from). `claim_source`: where the version of the intended
     claim a fidelity review compared with is: a declaration, a path of the repository, a full commit or a commission's number;
     or a place in a publication you read there, "SRC-0176, Theorem 1, p. 10" (`narrowed`, with its scope, where the declaration is a
-    case of what stands there). Such a review is outrun too when the Library's text changes, and `comparison.independent`
+    case of what stands there). Such a review is outrun too when the Library's text of it changes, or its record of which work and edition it is, and `comparison.independent`
     says whether it comes from another line of work than the one that introduced the declarations.
     `answers`: ids of earlier reviews this one answers. Refused when a statement, a definition under it or a gloss has
     changed since you read it, unless older_scope=true, which keeps the judgment for exactly what you read; once the

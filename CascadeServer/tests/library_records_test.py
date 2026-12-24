@@ -66,8 +66,9 @@ def fill():
     return [json.dumps(x) + "\n" for x in keep]
 
 
-def led(*events, **apps):
+def led(*events, cases=(), **apps):
     shutil.rmtree(bank, ignore_errors=True)
+    put(bank / "wd/working/collection.json", {"cases": [{"id": "case-0", "source_ref": "SRC-0001, p. 3"}, *cases]})
     put(bank / "wd/LEDGER.json", {"events": [{"seq": i, **e} for i, e in enumerate(events)]})
     for k, v in apps.items():
         put(bank / f"wd/applications/{k}.json", v)
@@ -118,7 +119,8 @@ clean = {"event": "note", "reference": "SRC-0001", "text": "a DISCARD-0001x and 
 app = {"event": "application", "application_id": "app-1"}
 for what, args, names in (("an entry of the ledger", ((clean, {"event": "note", "reference": "CARD-0002"}), {}), "[1]"),
                           ("an entry of a reconciled branch", (({"event": "reconcile", "events": [{"reference": "FRM-0001"}]}, clean), {}), "[0]"),
-                          ("the application an entry records", ((clean, clean, app), {"app-1": {"premises": [{"evidence": "BRG-0001", "says": MARK}]}}), "[2]")):
+                          ("the application an entry records", ((clean, clean, app), {"app-1": {"premises": [{"evidence": "BRG-0001", "says": MARK}]}}), "[2]"),
+                          ("where a case says it was read", ((clean,), {"cases": [{"id": "case-7", "original": MARK, "source_ref": "CARD-0012, p. 3"}]}), '["case case-7"]')):
     led(*args[0], **args[1])
     code, did, out = step()
     ok(code == 1 and names in out and MARK not in out and did == [] and tree(lib) == was, f"it stops at a reference in {what}, naming the entry and no words", out)
@@ -127,6 +129,16 @@ led(clean, app, **{"app-1": {"premises": [{"evidence": "SRC-0002"}]}})
 code, did, out = step()
 ok(code == 1 and did == [] and tree(lib) == was, "and where the ledger cannot be read", out)
 (bank / "away").rename(bank / "wd/LEDGER.json")
+(bank / "wd/working/collection.json").rename(bank / "away")
+code, did, out = step()
+ok(code == 1 and "collection.json cannot be read" in out and did == [] and tree(lib) == was, "or its cases cannot", out)
+(bank / "away").rename(bank / "wd/working/collection.json")
+for kind in ("library", "lab"):
+    archive(kind)
+put(lib / "requests/half-1.json", '{"result": {"id": "SR')
+code, did, out = step()
+ok(code == 1 and "half-1.json cannot be read" in out and "no service stopped" in out and did == [], "where the Library's store cannot be read it stops no service", out)
+(lib / "requests/half-1.json").unlink()
 for kind in ("library", "lab"):
     for k in ("library", "lab"):
         archive(k)
@@ -164,6 +176,11 @@ fill()
 put(dep / "66-library.sh", "exit 3\n")
 code, did, out = step()
 ok(code != 0 and did[-1] == "start cascade-library cascade-gateway", "if it fails half way both services start", did)
+fill()
+for f in (".journal.jsonl.77.tmp", ".ids.json.77.tmp"):
+    put(lib / f, "half")
+subprocess.run([sys.executable, str(dep / "library_records.py"), "records", str(lib), "--apply"], capture_output=True)
+ok(tree(lib) == now, "what a run killed while it rewrote the journal or the counters left behind goes too")
 fill()
 (lib / "ids.json").write_text(json.dumps({"card": 2}))
 ok(subprocess.run([sys.executable, str(dep / "library_records.py"), "records", str(lib), "--apply"], capture_output=True).returncode == 0

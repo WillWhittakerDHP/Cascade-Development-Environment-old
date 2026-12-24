@@ -375,12 +375,12 @@ def said(x):
 
 
 def ranked(texts, terms):
-    """[(score, position)] of the texts that have any of the words, best first. A word counts by how few of the texts
-    have it, and a little more where it is repeated."""
+    """[(score, position)] of the texts that have any of the words, best first, and what each word counts. A word counts by
+    how few of the texts have it, and a little more where it is repeated."""
     texts = [t.lower() for t in texts]
     weight = {t: math.log(1 + len(texts) / n) for t in terms if (n := sum(t in x for x in texts))}
     scores = [(sum(w * (1 + math.log(x.count(t)) / 4) for t, w in weight.items() if t in x), i) for i, x in enumerate(texts)]
-    return sorted(((round(a, 3), i) for a, i in scores if a), key=lambda h: (-h[0], h[1]))
+    return sorted(((round(a, 3), i) for a, i in scores if a), key=lambda h: (-h[0], h[1])), weight
 
 
 def search(b):
@@ -391,12 +391,13 @@ def search(b):
         raise Bad("query needs at least one word")
     limit = min(max(int(b.get("limit", 20)), 1), 100)
     rows = [view(r) for r in served()]
-    hits = [{"id": rows[i]["id"], "title": rows[i]["title"], "score": a} for a, i in ranked(map(said, rows), terms)]
+    hits = [{"id": rows[i]["id"], "title": rows[i]["title"], "score": a} for a, i in ranked(map(said, rows), terms)[0]]
     texts = []
     if b.get("include_texts", True):
         held = [(src, n, p) for src in all_sources() for n, p in enumerate(pages_of(src["id"]) or (), 1)]
         found = {}
-        for a, i in ranked((p for _, _, p in held), terms):
+        order, weight = ranked((p for _, _, p in held), terms)
+        for a, i in order:
             src, n, p = held[i]
             e = found.setdefault(src["id"], {"source": src["id"], "title": src["title"], "score": a, "pages": [],
                                              "license": src["access"]["license"], "snippets": [] if may_snippets(src, c) else None})
@@ -405,15 +406,17 @@ def search(b):
             if e["snippets"] is None:
                 e["note"] = "text matches exist; this source's delivery setting does not allow snippets to you"
             elif len(e["snippets"]) < 5:
-                e["snippets"].append({"page": n, "text": snippet(p, terms)})
+                e["snippets"].append({"page": n, "text": snippet(p, weight)})
         texts = list(found.values())
     return {"query": q, "records": hits[:limit], "texts": texts[:limit]}
 
 
-def snippet(page, terms, width=240):
+def snippet(page, weight, width=240):
+    """The page around the rarest of the words it has: where that one stands with the most of the others."""
     low = page.lower()
-    i = min([low.find(t) for t in terms if low.find(t) >= 0] or [0])
-    a = max(0, i - width // 2)
+    rarest = max((t for t in weight if t in low), key=lambda t: (weight[t], len(t)))
+    starts = [max(0, m.start() - width // 2) for m in re.finditer(re.escape(rarest), low)]
+    a = max(starts, key=lambda a: sum(w for t, w in weight.items() if t in low[a:a + width]))
     return re.sub(r"\s+", " ", page[a:a + width]).strip()
 
 
@@ -470,11 +473,16 @@ def brief(r):
             "year": r.get("year"), "held": (r.get("access") or {}).get("holding") == "stored", "passages": delivery_of(r)["passages"]}
 
 
+IDENTITY = ("kind", "title", "authors", "year", "venue", "identifiers")
+
+
 def texts(b):
-    """For each of these sources that is served, whether its text is held and the digest of the text last held. Never the
-    text: this is what a review that compares a declaration with a publication is checked against."""
+    """For each of these sources that is served, whether its text is held, the digest of the text last held, and that of
+    which work and edition the record says it is. Never the text: this is what a review that compares a declaration with
+    a publication is checked against."""
     ids = strs(b, "ids", 200, 20, True)
-    return {"sources": {r["id"]: {"held": r["access"].get("holding") == "stored", "sha256": text_of(r["id"]).get("sha256") or r["access"].get("sha256")}
+    return {"sources": {r["id"]: {"held": r["access"].get("holding") == "stored", "sha256": text_of(r["id"]).get("sha256") or r["access"].get("sha256"),
+                                 "record": hashlib.sha256(canon([r.get(k) for k in IDENTITY]).encode()).hexdigest()}
                         for r in served() if r["id"] in ids}}
 
 
