@@ -14,9 +14,9 @@ when `n` is a power of two: polynomial in `n` for fixed `k` and `β`, while the 
 the search for a report separating two withdrawals (`Layered.cutAnswer`, `Layered.exists_cut_search`).
 
 The depth in `Cascade.Withdrawal.LayeredPaths.Layered.availFormula` is of the least possible order when `k` is about
-`n ^ 0.1` and `β` is fixed: Karchmer and Wigderson's theorem, as reported by SRC-0243 (arXiv 2504.08914v1, Theorem 3.4, p. 7), gives
-layered graphs with `n` layers of `n ^ 0.1` vertices on which every monotone circuit has depth of order at least
-`(log n) ^ 2`. That lower bound is not stated here.
+`n ^ 0.1` and `β` is fixed: Karchmer and Wigderson's theorem, as reported by SRC-0243 (arXiv 2504.08914v1, Theorem 3.4,
+p. 7), gives layered graphs with `n` layers of `n ^ 0.1` vertices on which every monotone circuit has depth of order at
+least `(log n) ^ 2`. That lower bound is not stated here.
 -/
 
 set_option autoImplicit false

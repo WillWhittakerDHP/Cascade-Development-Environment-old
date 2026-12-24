@@ -5,11 +5,11 @@ import Mathlib.Data.Fintype.Prod
 /-!
 # Harel configurations as conditions of one bearer
 
-**Source fragment.**  Harel 1987 (*Statecharts*, Sci. Comput. Program. 8; SRC-0038, not read here), §3, Figs. 19–20, pp.
-242–243, as stated in the text: `Y` is the orthogonal product of `A` (states `B`, `C`) and `D` (states `E`, `F`, `G`);
-entering `Y` by default is entering `(B, F)`; `α` at `(B, F)` gives `(C, G)` (both components move); `μ` at `(B, F)`
-gives `(B, E)` (only `D` moves); the `β`-transition from `C` to `B` carries the condition "in G".  Fig. 20 is the
-six-state AND-free equivalent, with the condition explicit.  Only the transitions named in the text are used.
+**Source fragment.**  Harel 1987 (*Statecharts*, Sci. Comput. Program. 8; SRC-0038), §3, Figs. 19–20, pp. 242–243, as
+stated in the text: `Y` is the orthogonal product of `A` (states `B`, `C`) and `D` (states `E`, `F`, `G`); entering `Y`
+by default is entering `(B, F)`; `α` at `(B, F)` gives `(C, G)` (both components move); `μ` at `(B, F)` gives `(B, E)`
+(only `D` moves); the `β`-transition from `C` to `B` carries the condition "in G".  Fig. 20 is the six-state AND-free
+equivalent, with the condition explicit.  Only the transitions named in the text are used.
 
 **Carriers.**  The nodes are the blobs `Fin 8` of the presentation `Y19`: `0 Y, 1 A, 2 D, 3 B, 4 C, 5 E, 6 F, 7 G`.
 A configuration of the one bearer is a pair of modes, `Cfg = AMode × DMode`.  `Cfg` is in bijection with

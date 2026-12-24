@@ -11,11 +11,13 @@ premise from each pair (`isSupport_pairs_iff`, `ncard_supports_pairs`).  Two sta
 listed violation sets of the unwanted situations, the supports can be listed one after another in quasi-polynomial time
 (`next_support_quasipolynomial`) and in polynomial time (`next_support_polynomial`) in the length of both lists.
 
-`Cascade.Support.Transversals.next_support_quasipolynomial` is the search form of the theorem of Fredman and Khachiyan
-as reported by SRC-0138 (arXiv cs/0204009v3, p. 3): whether two monotone formulas are dual is decided in time
-`n ^ O(log² n)`, and by a second algorithm in time `n ^ o(log n)`.
-`Cascade.Support.Transversals.next_support_polynomial` is the question that SRC-0138 (p. 2) calls open, whether the dual can be computed in time polynomial in the combined
-size of input and output.
+`Cascade.Support.Transversals.next_support_quasipolynomial` is a search form of the theorem of Fredman and Khachiyan as
+reported by SRC-0138 (arXiv cs/0204009v3, pp. 3-4): whether two monotone formulas are dual is decided in time
+`n ^ o(log n)`, by the second of their two algorithms.  The bound asked for here, `k ^ O(log k)` in the length `k` of
+the input, allows that time; the time `n ^ O(log² n)` of their first algorithm exceeds it.
+`Cascade.Support.Transversals.next_support_polynomial` is the incremental form, one further support at a time, of the
+question that SRC-0138 (p. 2) calls open: whether the dual can be computed in time polynomial in the combined size of
+input and output.
 -/
 
 set_option autoImplicit false

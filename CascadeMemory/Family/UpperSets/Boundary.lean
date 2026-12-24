@@ -34,9 +34,10 @@ import CascadeMemory.Support.Comparisons.Menus
   containing every pair (`Cascade.Support.Comparisons.R₈`) is an interval class, and a set determines a member within
   the class iff it contains the three singletons.
 
-On the subsets of a finite set, `Cascade.Family.UpperSets.Boundary.blocker_blocker` is the identity `X** = X` for the
-Alexander dual `X* = {σ | V \ σ ∉ X}` of a simplicial complex, in SRC-0139 (arXiv 0710.1172v3, §1, p. 1). The duality
-of homology and cohomology proved there is not stated here.
+The non-faces of a simplicial complex `X` on a finite set `V` form an upper family, and its blocker is the family of
+non-faces of the Alexander dual `X* = {σ | V \ σ ∉ X}`.  Read through non-faces in this way,
+`Cascade.Family.UpperSets.Boundary.blocker_blocker` on the subsets of a finite set is the identity `X** = X` of SRC-0139
+(arXiv 0710.1172v3, §1, p. 1).  The duality of homology and cohomology proved there is not stated here.
 -/
 
 namespace Cascade.Family.UpperSets.Boundary
