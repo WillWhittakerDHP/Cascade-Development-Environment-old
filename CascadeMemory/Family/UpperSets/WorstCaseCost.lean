@@ -22,9 +22,10 @@ On a single `U` the cost can exceed the size of its boundary: in a finite bounde
 every strategy spends at least two comparisons on some upper set whose boundary has one member
 (`exists_boundary_lt_cost`).
 
-`Cascade.Family.UpperSets.settleable_upperSets_iff` is the theorem of Korobkov 1965 (SRC-0131) for the lower bound and
-of Hansel 1966 (SRC-0129) for the upper, whole, as reported by SRC-0135 (arXiv 2411.19833v2, p. 2) and by SRC-0154
-(arXiv 2611.13062v1, section 5.1, pp. 87-88).
+`Cascade.Family.UpperSets.settleable_upperSets_iff` is the theorem of V. K. Korobkov, *O monotonnykh funktsiyakh algebry
+logiki* (On monotone functions of the algebra of logic), Problemy Kibernetiki 13 (1965), 5-28 (SRC-0131), for the lower
+bound and of Hansel 1966 (SRC-0129) for the upper, whole, as reported by SRC-0135 (arXiv 2411.19833v2, p. 2) and by
+SRC-0154 (arXiv 2611.13062v1, section 5.1, pp. 87-88).
 `Cascade.Family.UpperSets.ncard_upperSets_le` is attributed to Hansel (SRC-0129), which is not read here.
 -/
 

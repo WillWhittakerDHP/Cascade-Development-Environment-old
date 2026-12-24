@@ -15,12 +15,14 @@ import CascadeMemory.Observation.Calibration.Sufficiency
   modes `0` and `2` add to less than `1`.  No calibration is weakest in the garbling order among those from which some
   strategy meets it (`no_weakest_of_failure`), for instance failure with probability at most `δ < 1/2` in every mode
   (`no_weakest_of_failure_le`).
-* Two noisy calibrations need not have a strongest common garbling (`garbling_not_lattice`).
+* Over any finite number of modes above two there are noisy calibrations `P`, `Q` and common garblings `A`, `B` of them
+  such that no common garbling of `P` and `Q` has both `A` and `B` as garblings (`garbling_not_lattice`).  So `P` and
+  `Q` have no greatest lower bound in the garbling order, and `A` and `B` no least upper bound.
 
 `Cascade.Observation.Calibration.garbles_iff_forall_loss` is the finite case of Blackwell's theorem (SRC-0212), as
 reported by SRC-0296 (arXiv 1401.3146v1, Theorem 4(1), p. 3), where it is also credited to Sherman and Stein.
-`Cascade.Observation.Calibration.garbling_not_lattice` is the case of four modes, for greatest lower bounds, of
-Theorem 19 of SRC-0296 (p. 9), which has every number of modes above two and least upper bounds as well.
+`Cascade.Observation.Calibration.garbling_not_lattice` is Theorem 19 of SRC-0296 (p. 9) for the garbling
+order.
 -/
 
 set_option autoImplicit false
@@ -145,39 +147,63 @@ theorem no_weakest_of_failure_le {δ : ENNReal} (hδ : δ < 1 / 2) :
   no_weakest_of_failure (Φ := fun a => ∀ m, a m ≤ δ) (fun _ => bot_le) fun a ha =>
     (add_le_add (ha 0) (ha 2)).trans_lt (by have := ENNReal.add_lt_add hδ hδ; rwa [ENNReal.add_halves] at this)
 
-theorem garbling_not_lattice :
-    ∃ (P : Matrix (Fin 4) (Fin 3) ℝ) (Q : Matrix (Fin 4) (Fin 4) ℝ) (A B : Matrix (Fin 4) (Fin 2) ℝ),
-      (∀ m, P m ∈ stdSimplex ℝ _) ∧ (∀ m, Q m ∈ stdSimplex ℝ _) ∧
+theorem garbling_not_lattice {M : Type*} (hM : 2 < Nat.card M) :
+    ∃ (P Q : Matrix M (Fin 3) ℝ) (A B : Matrix M (Fin 2) ℝ), (∀ m, P m ∈ stdSimplex ℝ _) ∧ (∀ m, Q m ∈ stdSimplex ℝ _) ∧
       Garbles P A ∧ Garbles Q A ∧ Garbles P B ∧ Garbles Q B ∧
-      ∀ (O : Type) [Fintype O] (C : Matrix (Fin 4) O ℝ),
-        Garbles P C → Garbles Q C → Garbles C A → ¬ Garbles C B := by
-  refine ⟨!![1, 0, 0; 1, 0, 0; 0, 1, 0; 0, 0, 1], !![1/2, 1/2, 0, 0; 0, 0, 1/2, 1/2; 1, 0, 0, 0; 0, 0, 1, 0],
-    !![1/2, 1/2; 1/2, 1/2; 1, 0; 1, 0], !![1/2, 1/2; 1/2, 1/2; 1, 0; 0, 1], ?_, ?_,
-    ⟨!![1/2, 1/2; 1, 0; 1, 0], ?_, ?_⟩, ⟨!![1, 0; 0, 1; 1, 0; 0, 1], ?_, ?_⟩,
-    ⟨!![1/2, 1/2; 1, 0; 0, 1], ?_, ?_⟩, ⟨!![1, 0; 0, 1; 0, 1; 1, 0], ?_, ?_⟩, ?_⟩
-  case refine_11 =>
-    rintro O _ C ⟨J, -, hJ⟩ ⟨G, hG, hC⟩ ⟨H, hH, hA⟩ ⟨K, hK, hB⟩
-    have c (o) : C 0 o = C 1 o := by simp [← hJ]
-    have e (o) : C 0 o = 1/2 * G 0 o + 1/2 * G 1 o ∧ C 1 o = 1/2 * G 2 o + 1/2 * G 3 o ∧ C 2 o = G 0 o ∧
-        C 3 o = G 2 o := by simp [← hC, Matrix.vecMul, dotProduct, Fin.sum_univ_succ]
-    have hA' (m) := congrFun (congrFun hA m) 0
-    have hB' (m) := congrFun (congrFun hB m) 0
-    have a1 := hA' 1; have a2 := hA' 2; have a3 := hA' 3; have b2 := hB' 2; have b3 := hB' 3
-    simp [Matrix.mul_apply] at a1 a2 a3 b2 b3
-    have hle (o) : C 2 o * H o 0 + C 2 o * K o 0 - G 0 o ≤ C 3 o * K o 0 + (2 * (C 1 o * H o 0) - C 3 o * H o 0) := by
-      obtain ⟨e0, e1, e2, e3⟩ := e o
-      have h1 := (hH o).2; have k1 := (hK o).2
-      simp only [Fin.sum_univ_two] at h1 k1
-      have := (hH o).1 0; have := (hH o).1 1; have := (hK o).1 0; have := (hK o).1 1
-      have := (hG 0).1 o; have := (hG 1).1 o; have := (hG 2).1 o; have := (hG 3).1 o; have := c o
-      rw [e1, e2, e3]
-      rcases le_total (H o 0 + K o 0) 1 <;> nlinarith
+      ∀ (O : Type) [Fintype O] (C : Matrix M O ℝ), Garbles P C → Garbles Q C → Garbles C A → ¬ Garbles C B := by
+  have := Nat.finite_of_card_ne_zero (by omega : Nat.card M ≠ 0)
+  have := Fintype.ofFinite M
+  obtain ⟨s⟩ : Nonempty (Fin 3 ↪ M) := Function.Embedding.nonempty_of_card_le (by
+    rw [Fintype.card_fin, ← Nat.card_eq_fintype_card]; exact hM)
+  -- three modes suffice; each other mode behaves like one of these
+  obtain ⟨r, hr⟩ : ∃ r : M → Fin 3, ∀ i, r (s i) = i := ⟨_, Function.leftInverse_invFun s.injective⟩
+  let P : Matrix (Fin 3) (Fin 3) ℝ := !![0, 0, 1; 0, 1, 0; 1/2, 1/2, 0]
+  let Q : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, 1, 0; 1/2, 0, 1/2]
+  let A : Matrix (Fin 3) (Fin 2) ℝ := !![1, 0; 1, 0; 1/2, 1/2]
+  let B : Matrix (Fin 3) (Fin 2) ℝ := !![1, 0; 0, 1; 1/2, 1/2]
+  have hP i : P i ∈ stdSimplex ℝ _ := by
+    fin_cases i <;> simp [P, stdSimplex, Fin.forall_fin_succ, Fin.sum_univ_succ]; norm_num
+  have hQ i : Q i ∈ stdSimplex ℝ _ := by
+    fin_cases i <;> simp [Q, stdSimplex, Fin.forall_fin_succ, Fin.sum_univ_succ]; norm_num
+  have pull {D : Matrix (Fin 3) (Fin 3) ℝ} {E : Matrix (Fin 3) (Fin 2) ℝ} (G : Matrix (Fin 3) (Fin 2) ℝ)
+      (hG : ∀ o, G o ∈ stdSimplex ℝ _) (e : D * G = E) : Garbles (fun m => D (r m)) fun m => E (r m) :=
+    ⟨G, hG, funext fun m => congrFun e (r m)⟩
+  refine ⟨fun m => P (r m), fun m => Q (r m), fun m => A (r m), fun m => B (r m), fun m => hP (r m), fun m => hQ (r m),
+    pull !![0, 1; 1, 0; 1, 0] ?_ ?_, pull !![1, 0; 1, 0; 0, 1] ?_ ?_, pull !![1, 0; 0, 1; 1, 0] ?_ ?_,
+    pull !![1, 0; 0, 1; 0, 1] ?_ ?_, ?_⟩
+  case refine_9 =>
+    rintro O _ C ⟨G, hG, hP⟩ ⟨G', hG', hQ⟩ ⟨H, hH, hA⟩ ⟨K, hK, hB⟩
+    have p i o : ∑ j, P i j * G j o = C (s i) o := by
+      rw [← hP]; change _ = ∑ j, P (r (s i)) j * G j o; rw [hr]
+    have q i o : ∑ j, Q i j * G' j o = C (s i) o := by
+      rw [← hQ]; change _ = ∑ j, Q (r (s i)) j * G' j o; rw [hr]
+    have a i : ∑ o, C (s i) o * H o 1 = A i 1 := by simpa [Matrix.mul_apply, hr] using congrFun (congrFun hA (s i)) 1
+    have b i : ∑ o, C (s i) o * K o 1 = B i 1 := by simpa [Matrix.mul_apply, hr] using congrFun (congrFun hB (s i)) 1
+    have c1 i : ∑ o, C (s i) o = 1 := by
+      simp only [← p, Finset.sum_comm (s := Finset.univ (α := O)), ← Finset.mul_sum, (hG _).2]
+      fin_cases i <;> simp [P, Fin.sum_univ_succ]; norm_num
+    have hle (o) : C (s 2) o * H o 1 ≤ C (s 2) o - C (s 0) o / 2 + C (s 0) o * K o 1 / 2 - C (s 1) o * K o 1 / 2 +
+        C (s 0) o * H o 1 / 2 + C (s 1) o * H o 1 / 2 := by
+      have p0 := p 0 o; have p1 := p 1 o; have p2 := p 2 o; have q0 := q 0 o; have q1 := q 1 o; have q2 := q 2 o
+      simp [P, Q, Fin.sum_univ_succ] at p0 p1 p2 q0 q1 q2
+      have h0 := (hH o).1 1; have k0 := (hK o).1 1
+      have h1 : H o 1 ≤ 1 := by have := (hH o).2; have := (hH o).1 0; simp only [Fin.sum_univ_two] at *; linarith
+      have k1 : K o 1 ≤ 1 := by have := (hK o).2; have := (hK o).1 0; simp only [Fin.sum_univ_two] at *; linarith
+      have g := (hG 0).1 o; have g1 := (hG 1).1 o; have g2 := (hG 2).1 o
+      have g' := (hG' 0).1 o; have g1' := (hG' 1).1 o; have g2' := (hG' 2).1 o
+      have c0 : 0 ≤ C (s 0) o := by linarith
+      have c1 : 0 ≤ C (s 1) o := by linarith
+      have d0 : 0 ≤ C (s 2) o - C (s 0) o / 2 := by linarith
+      have d1 : 0 ≤ C (s 2) o - C (s 1) o / 2 := by linarith
+      nlinarith [mul_nonneg (mul_nonneg d0 (sub_nonneg.2 k1)) (sub_nonneg.2 h1),
+        mul_nonneg (mul_nonneg d1 k0) (sub_nonneg.2 h1), mul_nonneg (mul_nonneg c0 k0) h0,
+        mul_nonneg (mul_nonneg c1 (sub_nonneg.2 k1)) h0]
     have := Finset.sum_le_sum fun o (_ : o ∈ Finset.univ) => hle o
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, a1, a2, a3, b2, b3, (hG 0).2] at this
-    norm_num at this
+    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_div, a, b, c1] at this
+    norm_num [A, B] at this
   all_goals first
-    | (intro i; fin_cases i <;> simp [stdSimplex, Fin.forall_fin_succ, Fin.sum_univ_succ] <;> norm_num)
-    | (ext i j; fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_succ])
+    | (intro i; fin_cases i <;> simp [stdSimplex, Fin.forall_fin_succ, Fin.sum_univ_succ])
+    | (ext i j; fin_cases i <;> fin_cases j <;> simp [P, Q, A, B, Matrix.mul_apply, Fin.sum_univ_succ])
 
 theorem certain_success_iff {M O S : Type*} {wins : S → M → Prop} (W : M → PMF O) :
     (∃ σ : O → S, ∀ m, (W m).toOuterMeasure {o | wins (σ o) m} = 1) ↔
