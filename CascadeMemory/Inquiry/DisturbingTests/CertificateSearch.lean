@@ -36,10 +36,10 @@ theorem UsesOnly.mono {A' : Set D} (h : A' ⊆ A) : ∀ {T : Tree D Ω Ans}, Use
   | ask _ _, hT => ⟨h hT.1, fun o => (hT.2 o).mono h⟩
 
 theorem eventually_observational_iff {P : F → Prop} {θ : F} :
-    (∀ᶠ θ' : F in @nhds F (observational r F A) θ, P θ') ↔
-      ∃ S : Finset D, ↑S ⊆ A ∧ ∀ θ' : F, (∀ d ∈ S, r θ' d = r θ d) → P θ' := by
+    let t : TopologicalSpace F := observational r F A
+    (∀ᶠ θ' in 𝓝 θ, P θ') ↔ ∃ S : Finset D, ↑S ⊆ A ∧ ∀ θ' : F, (∀ d ∈ S, r θ' d = r θ d) → P θ' := by
   classical
-  let _ := observational r F A
+  intro t
   constructor
   · intro h
     obtain ⟨U, hU, hUo, hθ⟩ := eventually_nhds_iff.1 h
@@ -66,8 +66,9 @@ theorem eventually_observational_iff {P : F → Prop} {θ : F} :
     exact this.mono h
 
 theorem locallyCertified_iff_isLocallyConstant {q : Θ → Ans} :
-    LocallyCertified r F A q ↔ @IsLocallyConstant F Ans (observational r F A) fun θ => q θ := by
-  let _ := observational r F A
+    let t : TopologicalSpace F := observational r F A
+    LocallyCertified r F A q ↔ IsLocallyConstant fun θ : F => q θ := by
+  intro t
   rw [IsLocallyConstant.iff_eventually_eq]
   simp only [eventually_observational_iff, LocallyCertified, Subtype.forall]
   refine forall₂_congr fun θ hθ => exists_congr fun S => and_congr_right fun _ => ⟨?_, fun h => ⟨_, h⟩⟩
@@ -80,8 +81,10 @@ def Sound (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (T : Tree D Ω (Op
 
 theorem Sound.eventually_eq {q : Θ → Ans} {T : Tree D Ω (Option Ans)} (hA : UsesOnly A T) (hT : Sound r F q T)
     {θ : F} {a : Ans} (h : run r T θ = some a) :
-    ∀ᶠ θ' : F in @nhds F (observational r F A) θ, q θ' = q θ := by
+    let t : TopologicalSpace F := observational r F A
+    ∀ᶠ θ' : F in 𝓝 θ, q θ' = q θ := by
   classical
+  intro t
   refine eventually_observational_iff.2 ⟨(path r T θ).toFinset,
     fun d hd => path_subset (r := r) hA θ d (List.mem_toFinset.1 (Finset.mem_coe.1 hd)),
     fun θ' h' => ?_⟩
@@ -104,8 +107,9 @@ theorem sound_search (r : Θ → D → Ω) (F : Set Θ) (q : Θ → Ans) (a : �
   · cases hv
 
 theorem search_eq_some_iff {q : Θ → Ans} {a : ℕ → D} {θ : F} :
-    (∃ N, ∀ n ≥ N, run r (search r F q a n) θ = some (q θ)) ↔
-      ∀ᶠ θ' : F in @nhds F (observational r F (Set.range a)) θ, q θ' = q θ := by
+    let t : TopologicalSpace F := observational r F (Set.range a)
+    (∃ N, ∀ n ≥ N, run r (search r F q a n) θ = some (q θ)) ↔ ∀ᶠ θ' : F in 𝓝 θ, q θ' = q θ := by
+  intro t
   constructor
   · rintro ⟨N, h⟩
     exact (sound_search r F q a N).eventually_eq (usesOnly_ofList _ _ (by simp [Set.mem_range])) (h N le_rfl)
@@ -128,8 +132,10 @@ namespace Gentle
 open BoundedDisturbance.Tree
 
 theorem eventually_U_eq_iff {A : Set ℝ} (hA : A ⊆ gentle) (h0 : ∀ ε > 0, ∃ i ∈ A, i < ε) (θ : admitted) :
-    (∀ᶠ θ' : admitted in @nhds admitted (observational V admitted A) θ, U θ' = U θ) ↔ 0 < (θ : ℝ) := by
-  rw [eventually_observational_iff]
+    let t : TopologicalSpace admitted := observational V admitted A
+    (∀ᶠ θ' : admitted in 𝓝 θ, U θ' = U θ) ↔ 0 < (θ : ℝ) := by
+  intro t
+  refine eventually_observational_iff.trans ?_
   constructor
   · rintro ⟨S, hS, h⟩
     refine θ.2.1.lt_of_ne fun hθ => ?_

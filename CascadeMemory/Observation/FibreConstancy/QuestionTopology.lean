@@ -56,8 +56,9 @@ def monotoneTopology (le : M → M → Prop) : TopologicalSpace M where
   isOpen_sUnion _ hS x y h := fun ⟨U, hU, hx⟩ => ⟨U, hU, hS U hU x y h hx⟩
 
 theorem closure_monotoneTopology (Γ : Set M) :
-    closure[monotoneTopology le] Γ = {x | ∃ m ∈ Γ, ReflTransGen le x m} := by
-  let := monotoneTopology le
+    let t : TopologicalSpace M := monotoneTopology le
+    closure Γ = {x | ∃ m ∈ Γ, ReflTransGen le x m} := by
+  intro t
   ext x
   rw [mem_closure_iff]
   constructor
@@ -68,8 +69,8 @@ theorem closure_monotoneTopology (Γ : Set M) :
     exact ⟨m, mono_iff_closure.1 hU x m hxm hx, hm⟩
 
 theorem tops_iff_isGenericPoint {Γ : Set M} {t : M} :
-    Tops (ReflTransGen le) Γ t ↔
-      @IsGenericPoint M (monotoneTopology le) t (closure[monotoneTopology le] Γ) :=
+    let T : TopologicalSpace M := monotoneTopology le
+    Tops (ReflTransGen le) Γ t ↔ IsGenericPoint t (closure Γ) :=
   tops_iff.symm.trans <| .trans ⟨fun h U hU => h (· ∈ U) hU, fun h q hq => h {x | q x} hq⟩
     (@decides_open_iff M (monotoneTopology le) Γ t)
 

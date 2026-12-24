@@ -55,10 +55,10 @@ theorem realize_iff_of_backForth (t : X → Finset F) (u : Y → Finset F) {e : 
     (back : ∀ {k n xs ys}, E (k + 1) n xs ys → ∀ y, ∃ x, E k _ (Fin.snoc xs x) (Fin.snoc ys y))
     {n : ℕ} (φ : (unary F).BoundedFormula Empty n) (hφ : EqFree φ ∨ e) {k : ℕ} (hk : rank φ ≤ k)
     {xs : Fin n → X} {ys : Fin n → Y} (h : E k n xs ys) :
-    @BoundedFormula.Realize _ X (struct t) _ _ φ default xs ↔
-      @BoundedFormula.Realize _ Y (struct u) _ _ φ default ys := by
-  let := struct t
-  let := struct u
+    let T : (unary F).Structure X := struct t
+    let U : (unary F).Structure Y := struct u
+    φ.Realize default xs ↔ φ.Realize default ys := by
+  intro T U
   induction φ generalizing k with
   | falsum => rfl
   | equal a b =>

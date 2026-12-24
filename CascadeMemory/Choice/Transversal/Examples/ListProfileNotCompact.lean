@@ -10,9 +10,9 @@ compactness is needed in `pointSettleable_iff_locallyCertified_of_isCompact`.
 namespace Cascade.Choice.Transversal.Compactness
 
 theorem list_profile_not_compact :
-    letI : TopologicalSpace (Option Bool) := ⊥
+    let t : TopologicalSpace (Option Bool) := ⊥
     ¬ IsCompact ((fun w (i : (Set.univ : Set ℕ)) => lT i w) '' (Set.univ : Set (List Bool))) := by
-  letI : TopologicalSpace (Option Bool) := ⊥
+  intro t
   haveI : DiscreteTopology (Option Bool) := ⟨rfl⟩
   intro hc
   obtain ⟨n, hn⟩ := (pointSettleable_iff_locallyCertified_of_isCompact lR lT Set.univ Set.univ
